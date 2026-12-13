@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPEngine/_at_006f0000.cpp -- migrated from slice(s) s006ff170, s006fd520, s006fc540, s006f9250, s006f8380, s006f7430, s006f6430, s006f54a0, s006f43e0, s006f3410 by tools/migrate/rewrite.py
 // Object file: SPEngine/_at_006f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -1385,29 +1386,27 @@ Vec0C& Vec0C::Assign(const Vec0C* x)
 // @ 0x006f5e00
 Vec8& Vec8::Assign(const Vec8* x)
 {
+    typedef VectorCopy::Iterator<Elem8> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00714bc0(Elem8*, Elem8*, Elem8*, VectorCopy::Tag); // 0x00714bc0
+
     if (x != this) {
-        Elem8* xBegin = x->mpBegin;
-        int cap = (int)(mpCapacity - mpBegin);
-        int n = (int)(x->mpEnd - xBegin);
-        if ((unsigned)n > (unsigned)cap) {
-            Elem8* p = AllocCopy((unsigned)n, xBegin, x->mpEnd);
-            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                operator_delete_((void*)mpBegin);
-            mpCapacity = p + n;
-            mpBegin = p;
-            mpEnd = p + n;
-            return *this;
+        const unsigned n = x->mpEnd - x->mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            Elem8* data = AllocCopy(n, x->mpBegin, x->mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator_delete_(mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            FUN_00ac4440((int)x->mpBegin, (int)(x->mpBegin + (mpEnd - mpBegin)), (int)mpBegin);
+            Elem8* dest = mpEnd;
+            Elem8* last = x->mpEnd;
+            Elem8* first = x->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00714bc0(first, last, dest, VectorCopy::Tag());
+        } else {
+            FUN_00ac4440((int)x->mpBegin, (int)x->mpEnd, (int)mpBegin);
         }
-        int have = (int)(mpEnd - mpBegin);
-        if ((unsigned)n > (unsigned)have) {
-            FUN_00ac4440((int)x->mpBegin, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)mpBegin);
-            Elem8* tail = x->mpEnd;
-            CopyPairs_00714bc0((void**)&tail, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)tail,
-                         (int)mpEnd, (int)x);
-            mpEnd = mpBegin + n;
-            return *this;
-        }
-        FUN_00ac4440((int)x->mpBegin, (int)x->mpEnd, (int)mpBegin);
         mpEnd = mpBegin + n;
     }
     return *this;

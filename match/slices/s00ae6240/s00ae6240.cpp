@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // Slice s00ae6240 -- the city simulator object (retail: SPGonzago/SPMissionUtilities.obj).
 //
 // Recovered layout of the object (offsets come from the asm; the 2008 PDB layout is older):
@@ -80,7 +81,6 @@ struct VecT;
 struct VecTB;
 
 void* vec_alloc_copy(int n, IRefA** first, IRefA** last);                                  // 0x00ae6a10 (see VecT::allocCopy)
-void  vec_destroy_range(IRefA** first, IRefA** last);                                      // 0x00ae6710
 void  vec_destroy_range_b(IRefB** first, IRefB** last);                                    // 0x00ae6ed0-adjacent
 IRefA** vec_copy_construct(IRefA*** out, IRefA** first, IRefA** last, IRefA** dst);        // 0x00ae6780
 IRefA** vec_copy_assign(IRefA** first, IRefA** last, IRefA** result);                      // 0x00ae67d0
@@ -90,6 +90,7 @@ void  vec_insert(VecT* self, int, IRefA** pos, IRefA* const* value);            
 void  vec_insert_b(VecTB* self, int, IRefB** pos, IRefB* const* value);                     // 0x00ae6ed0
 
 struct VecT {
+    void vec_destroy_range(IRefA** first, IRefA** last); // 0x00ae6710
     IRefA** mpBegin;
     IRefA** mpEnd;
     IRefA** mpCapacity;
@@ -447,30 +448,31 @@ cCitySimulator::~cCitySimulator()
 // @ 0x00ae6bd0
 VecT* VecT::assign(const VecT* src)
 {
-    if (src == this)
-        return this;
-    const int n = (int)(src->mpEnd - src->mpBegin);
-    if ((unsigned)n > (unsigned)(mpCapacity - mpBegin)) {
-        IRefA** const pNew = (IRefA**)allocCopy(n, src->mpBegin, src->mpEnd);
-        vec_destroy_range(mpBegin, mpEnd);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpCapacity = pNew + n;
-        mpEnd = pNew + n;
-        mpBegin = pNew;
-        return this;
-    }
-    const int cap = (int)(mpEnd - mpBegin);
-    if ((unsigned)n > (unsigned)cap) {
-        vec_copy_assign(src->mpBegin, src->mpBegin + cap, mpBegin);
-        IRefA** mid = mpBegin + cap;
-        vec_copy_construct(&mid, src->mpBegin + cap, src->mpEnd, mpEnd);
+    typedef VectorCopy::Iterator<IRefA*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00ae6780(IRefA**, IRefA**, IRefA**, VectorCopy::Tag); // 0x00ae6780
+
+    if (src != this) {
+        const unsigned n = src->mpEnd - src->mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            IRefA** data = (IRefA**)allocCopy(n, src->mpBegin, src->mpEnd);
+            vec_destroy_range(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator delete[](mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            vec_copy_assign(src->mpBegin, src->mpBegin + (mpEnd - mpBegin), mpBegin);
+            IRefA** dest = mpEnd;
+            IRefA** last = src->mpEnd;
+            IRefA** first = src->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00ae6780(first, last, dest, VectorCopy::Tag());
+        } else {
+            IRefA** tail = vec_copy_assign(src->mpBegin, src->mpEnd, mpBegin);
+            vec_destroy_range(tail, mpEnd);
+        }
         mpEnd = mpBegin + n;
-        return this;
     }
-    IRefA** const pEnd = vec_copy_assign(src->mpBegin, src->mpEnd, mpBegin);
-    vec_destroy_range(pEnd, mpEnd);
-    mpEnd = mpBegin + n;
     return this;
 }
 

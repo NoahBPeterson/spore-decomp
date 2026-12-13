@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPEngine/SPAppStateManager.cpp -- migrated from slice(s) s007e2960, s007e27a0, s007e2700, s007e2680, s007e2600, s007e2520, s007e2450, s006a32a0, s007e5220, s007e4260, s007e32c0, s007e20a0, s007e17a0, s007e06b0, s006a7e40 by tools/migrate/rewrite.py
 // Object file: SPEngine/SPAppStateManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -1024,35 +1025,32 @@ void cAppStateManagerOps::DoStateTransitionView(int a, int b)
 // @ 0x007e3160
 AutoRef* AVec::assign(const AVec* o)
 {
-    AVec* self = this;
-    if (o == self)
-        return (AutoRef*)self;
-    AutoRef* const first = o->mpBegin;
-    AutoRef* const last = o->mpEnd;
-    unsigned n = (unsigned)(last - first);
-    unsigned cap = (unsigned)((self->mpCapacity - self->mpBegin));
-    if (n > cap) {
-        AutoRef* p = self->grow(n, first, last);
-        self->destroy(self->mpBegin, self->mpEnd);
-        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4))
-            EASTL_allocator_deallocate(self->mpBegin);
-        self->mpCapacity = p + n;
-        self->mpEnd = p + n;
-        self->mpBegin = p;
-        return (AutoRef*)self;
+    typedef VectorCopy::Iterator<AutoRef> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_007e17a0(AutoRef*, AutoRef*, AutoRef*, VectorCopy::Tag); // 0x007e17a0
+
+    if (o != this) {
+        const unsigned n = o->mpEnd - o->mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            AutoRef* data = grow(n, o->mpBegin, o->mpEnd);
+            destroy(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                EASTL_allocator_deallocate(mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            FUN_007e1b00(o->mpBegin, o->mpBegin + (mpEnd - mpBegin), mpBegin);
+            AutoRef* dest = mpEnd;
+            AutoRef* last = o->mpEnd;
+            AutoRef* first = o->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_007e17a0(first, last, dest, VectorCopy::Tag());
+        } else {
+            AutoRef* tail = FUN_007e1b00(o->mpBegin, o->mpEnd, mpBegin);
+            destroy(tail, mpEnd);
+        }
+        mpEnd = mpBegin + n;
     }
-    unsigned have = (unsigned)(self->mpEnd - self->mpBegin);
-    if (n > have) {
-        FUN_007e1b00(first, first + have, self->mpBegin);
-        // retail reuses the dead argument slot of `o` as the iterator the helper advances, and still pushes the old `o`
-        FUN_007e17a0((AutoRef**)&o, o->mpBegin + (self->mpEnd - self->mpBegin), o->mpEnd, self->mpEnd, (AutoRef*)o);
-        self->mpEnd = self->mpBegin + n;
-        return (AutoRef*)self;
-    }
-    AutoRef* e = FUN_007e1b00(first, last, self->mpBegin);
-    self->destroy(e, self->mpEnd);
-    self->mpEnd = self->mpBegin + n;
-    return (AutoRef*)self;
+    return (AutoRef*)this;
 }
 
 // @ 0x007e32c0

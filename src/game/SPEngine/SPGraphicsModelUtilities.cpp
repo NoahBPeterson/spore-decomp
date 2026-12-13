@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPEngine/SPGraphicsModelUtilities.cpp
 // Object file: SPEngine/SPGraphicsModelUtilities.obj.
 // Canonical headers under src/game/include are used for all available types.
@@ -1966,23 +1967,28 @@ bool ModelPropUpdateJob::UpdateProps(int)
 // @ 0x007552e0
 GlyphVec& GlyphVec::Assign(const GlyphVec& x)
 {
+    typedef VectorCopy::Iterator<GlyphInfo> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_0076ffd0(GlyphInfo*, GlyphInfo*, GlyphInfo*, VectorCopy::Tag); // 0x0076ffd0
+
     if (&x != this) {
-        const unsigned nNewSize = (unsigned)(x.mpEnd - x.mpBegin);
-        if (nNewSize > (unsigned)(mpCapacity - mpBegin)) {
-            GlyphInfo* pNewData = DoRealloc(nNewSize, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0) delete[] mpBegin;
-            mpBegin = pNewData;
-            mpCapacity = pNewData + nNewSize;
-            mpEnd = pNewData + nNewSize;
-        } else if (nNewSize > (unsigned)(mpEnd - mpBegin)) {
+        const unsigned n = x.mpEnd - x.mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            GlyphInfo* data = DoRealloc(n, x.mpBegin, x.mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator delete[](mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
             CopyGlyphRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            char sret[4];
-            EastlCopyGlyphs(sret, x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd, &x);
-            mpEnd = mpBegin + nNewSize;
+            GlyphInfo* dest = mpEnd;
+            GlyphInfo* last = x.mpEnd;
+            GlyphInfo* first = x.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_0076ffd0(first, last, dest, VectorCopy::Tag());
         } else {
             CopyGlyphRange(x.mpBegin, x.mpEnd, mpBegin);
-            mpEnd = mpBegin + nNewSize;
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }

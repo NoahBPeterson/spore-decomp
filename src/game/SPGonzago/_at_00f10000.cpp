@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPGonzago/_at_00f10000.cpp -- migrated from slice(s) s00f1ef90, s00f1c690, s00f19e70, s00f19530, s00f1faa0, s00f1e020, s00f1bcf0, s00f1ae10, s00f18eb0, s00f17f70, s00f170c0, s00f16580, s00f15890, s00f145a0, s00f13330, s00f12340, s00f114a0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00f10000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -4844,36 +4845,31 @@ void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_,
 // @ 0x00f145a0
 Vec12* Vec12::assign(const Vec12* src)
 {
-    if (src == this)
-        return this;
+    typedef VectorCopy::Iterator<void*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_01022c60(void**, void**, void**, VectorCopy::Tag); // 0x01022c60
 
-    uint32_t n = (uint32_t)(((char*)src->mpEnd - (char*)src->mpBegin) >> 2);
-    if (n > (uint32_t)(((char*)mpCapacity - (char*)mpBegin) >> 2)) {
-        void* pNew = DoAllocate(n, src->mpBegin, src->mpEnd);
-        DoDestroy(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpCapacity = (char*)pNew + n * 4;
-        mpEnd = (char*)pNew + n * 4;
-        mpBegin = pNew;
-        return this;
+    if (src != this) {
+        const unsigned n = (void**)src->mpEnd - (void**)src->mpBegin;
+        if (n > unsigned((void**)mpCapacity - (void**)mpBegin)) {
+            void** data = (void**)DoAllocate(n, (void**)src->mpBegin, (void**)src->mpEnd);
+            DoDestroy(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator delete[](mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned((void**)mpEnd - (void**)mpBegin)) {
+            do_copy((void**)src->mpBegin, (void**)src->mpBegin + ((void**)mpEnd - (void**)mpBegin), (void**)mpBegin);
+            void** dest = (void**)mpEnd;
+            void** last = (void**)src->mpEnd;
+            void** first = (void**)src->mpBegin + ((void**)mpEnd - (void**)mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_01022c60(first, last, dest, VectorCopy::Tag());
+        } else {
+            void** tail = (void**)do_copy((void**)src->mpBegin, (void**)src->mpEnd, (void**)mpBegin);
+            DoDestroy(tail, mpEnd);
+        }
+        mpEnd = (void**)mpBegin + n;
     }
-
-    if (n > (uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 2)) {
-        do_copy(src->mpBegin,
-                (char*)src->mpBegin + (uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 2) * 4,
-                mpBegin);
-        void* out;
-        uninit_copy(&out,
-                    (char*)src->mpBegin + (uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 2) * 4,
-                    src->mpEnd, mpEnd, (void*)src);
-        mpEnd = (char*)mpBegin + n * 4;
-        return this;
-    }
-
-    void* r = do_copy(src->mpBegin, src->mpEnd, mpBegin);
-    DoDestroy(r, mpEnd);
-    mpEnd = (char*)mpBegin + n * 4;
     return this;
 }
 

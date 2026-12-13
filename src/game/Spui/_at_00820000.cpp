@@ -1167,12 +1167,12 @@ cPropLayout::cPropLayout()
 PropRefVec& PropRefVec::operator=(const PropRefVec& x)
 {
     typedef VectorCopy::Iterator<IRef*> CopyResult;
-    extern CopyResult __cdecl UninitializedCopy_00829110(IRef**, IRef**, IRef**, VectorCopy::Tag);
+    extern CopyResult __cdecl UninitializedCopy_00829110(IRef**, IRef**, IRef**, VectorCopy::Tag); // 0x00829110
 
     if (&x != this) {
         const unsigned n = x.mpEnd - x.mpBegin;
         if (n > unsigned(mpCap - mpBegin)) {
-            IRef** data = (IRef**)DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            IRef** data = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             DoDestroy(mpBegin, mpEnd);
             if (VectorCopy::ownsStorage(mpBegin))
                 operator delete[](mpBegin);
@@ -1186,7 +1186,7 @@ PropRefVec& PropRefVec::operator=(const PropRefVec& x)
             _ReadWriteBarrier();
             UninitializedCopy_00829110(first, last, dest, VectorCopy::Tag());
         } else {
-            IRef** tail = (IRef**)CopyRefsRange(x.mpBegin, x.mpEnd, mpBegin);
+            IRef** tail = CopyRefsRange(x.mpBegin, x.mpEnd, mpBegin);
             DoDestroy(tail, mpEnd);
         }
         mpEnd = mpBegin + n;

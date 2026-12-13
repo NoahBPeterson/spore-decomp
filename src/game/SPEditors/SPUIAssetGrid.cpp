@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPEditors/SPUIAssetGrid.cpp -- migrated from slice(s) s00656310, s00654730, s006535b0, s0064eb60, s006553b0, s006525d0, s006515a0, s00650630, s0064fa20, s0064dbd0, s00647f40 by tools/migrate/rewrite.py
 // Object file: SPEditors/SPUIAssetGrid.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -3450,25 +3451,30 @@ void StatsGrid::UpdateStatsText()
 // @ 0x00652ba0
 GridVec_s0065_25d0& GridVec_s0065_25d0::operator=(const GridVec_s0065_25d0& x)
 {
-    if (this != &x) {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (n > (unsigned)(mpCapacity - mpBegin)) {
-            GridEntry_s0065_25d0* pNewData = ReallocateAndCopy(n, x.mpBegin, x.mpEnd);
+    typedef VectorCopy::Iterator<GridEntry_s0065_25d0> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_0064f730(GridEntry_s0065_25d0*, GridEntry_s0065_25d0*, GridEntry_s0065_25d0*, VectorCopy::Tag); // 0x0064f730
+
+    if (&x != this) {
+        const unsigned n = x.mpEnd - x.mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            GridEntry_s0065_25d0* data = ReallocateAndCopy(n, x.mpBegin, x.mpEnd);
             DoDestroyValues(mpBegin, mpEnd);
-            if (mpBegin && ((unsigned*)mpBegin)[-1])
+            if (VectorCopy::ownsStorage(mpBegin))
                 operator delete[](mpBegin);
-            mpBegin = pNewData;
-            mpEnd = pNewData + n;
-            mpCapacity = pNewData + n;
-        } else if ((unsigned)(mpEnd - mpBegin) < n) {
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
             CopyRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            UninitializedCopy(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
-            mpEnd = mpBegin + n;
+            GridEntry_s0065_25d0* dest = mpEnd;
+            GridEntry_s0065_25d0* last = x.mpEnd;
+            GridEntry_s0065_25d0* first = x.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_0064f730(first, last, dest, VectorCopy::Tag());
         } else {
-            CopyRange(x.mpBegin, x.mpEnd, mpBegin);
-            DoDestroyValues(mpBegin + n, mpEnd);
-            mpEnd = mpBegin + n;
+            GridEntry_s0065_25d0* tail = CopyRange(x.mpBegin, x.mpEnd, mpBegin);
+            DoDestroyValues(tail, mpEnd);
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }

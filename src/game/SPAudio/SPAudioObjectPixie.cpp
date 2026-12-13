@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPAudio/SPAudioObjectPixie.cpp -- migrated from slice(s) s00a3ec00, s00a3dbd0, s00a3cbb0 by tools/migrate/rewrite.py
 // Object file: SPAudio/SPAudioObjectPixie.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -517,35 +518,31 @@ void pixie_free(t_pixie* self)
 // @ 0x00a3e130
 VecTItem* VecTItem::AssignItems(const VecTItem* x)
 {
-    if (this == x) return this;
-    unsigned n = static_cast<unsigned>(x->mpEnd - x->mpBegin);
-    if (n > static_cast<unsigned>(mpCapacity - mpBegin)) {
-        tItem* pNewData = AllocCopy(static_cast<int>(n), x->mpBegin, x->mpEnd);
-        DestroyItems(mpBegin, mpEnd);
-        if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-            operator delete(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewData + n;
-        mpCapacity = pNewData + n;
-        return this;
-    }
-    if (n <= static_cast<unsigned>(mpEnd - mpBegin)) {
-        tItem* pNewEnd = reinterpret_cast<tItem*>(CopyForwardItems(
-            (tItem*)(reinterpret_cast<uint32_t*>(x->mpBegin)),
-            (tItem*)(reinterpret_cast<uint32_t*>(x->mpEnd)),
-            (tItem*)(reinterpret_cast<uint32_t*>(mpBegin))));
-        DestroyItems(pNewEnd, mpEnd);
+    typedef VectorCopy::Iterator<tItem> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00a3d810(tItem*, tItem*, tItem*, VectorCopy::Tag); // 0x00a3d810
+
+    if (x != this) {
+        const unsigned n = x->mpEnd - x->mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            tItem* data = AllocCopy(n, x->mpBegin, x->mpEnd);
+            DestroyItems(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator delete[](mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            CopyForwardItems(x->mpBegin, x->mpBegin + (mpEnd - mpBegin), mpBegin);
+            tItem* dest = mpEnd;
+            tItem* last = x->mpEnd;
+            tItem* first = x->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00a3d810(first, last, dest, VectorCopy::Tag());
+        } else {
+            tItem* tail = CopyForwardItems(x->mpBegin, x->mpEnd, mpBegin);
+            DestroyItems(tail, mpEnd);
+        }
         mpEnd = mpBegin + n;
-        return this;
     }
-    tItem* position = x->mpBegin + (mpEnd - mpBegin);
-    CopyForwardItems((tItem*)(reinterpret_cast<uint32_t*>(x->mpBegin)),
-               (tItem*)(reinterpret_cast<uint32_t*>(position)),
-               (tItem*)(reinterpret_cast<uint32_t*>(mpBegin)));
-    TrackUninitCopy(TrackIt(reinterpret_cast<TrackEntryCopy*>(position)),
-                    TrackIt(reinterpret_cast<TrackEntryCopy*>(x->mpEnd)),
-                    TrackIt(reinterpret_cast<TrackEntryCopy*>(mpEnd)));
-    mpEnd = mpBegin + n;
     return this;
 }
 

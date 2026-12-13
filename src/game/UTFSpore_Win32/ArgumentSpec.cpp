@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/UTFSpore_Win32/ArgumentSpec.cpp -- ArgScript argument specification and parsing.
 // Object file: UTFSpore_Win32/ArgumentSpec.obj.
 
@@ -346,6 +347,7 @@ struct ArgInfoVecCopy : ArgInfoVecBase {
 };
 
 struct ArgInfoVector : ArgInfoVec {
+    cArgInfo* AllocateAndCopy(unsigned n, cArgInfo* first, cArgInfo* last); // 0x00838e20
     ArgInfoVector& operator=(const ArgInfoVector& x);
     void DoInsertValue(cArgInfo* pos, const cArgInfo& v); // 0x0083a3c0
     void DestroyRange(cArgInfo* first, cArgInfo* last);     // 0x0076e430
@@ -1225,28 +1227,33 @@ cOptionsSpec* DestroyOptionsRange(cOptionsSpec* first, cOptionsSpec* last, cOpti
     return result;
 }
 
-// @ 0x0083a740
+// @ 0x0083a740 ??4ArgInfoVector@@QAEAAU0@ABU0@@Z
 ArgInfoVector& ArgInfoVector::operator=(const ArgInfoVector& x)
 {
+    typedef VectorCopy::Iterator<cArgInfo> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00838bc0(cArgInfo*, cArgInfo*, cArgInfo*, VectorCopy::Tag); // 0x00838bc0
+
     if (&x != this) {
-        unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (n > (unsigned)(mpCapacity - mpBegin)) {
-            cArgInfo* p = AllocArgInfoArray(n);
-            UninitCopyArgInfo(x.mpBegin, x.mpEnd, p);
-            FreeArgInfoRange(mpBegin, mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
-            mpBegin = p; mpEnd = p + n; mpCapacity = p + n;
-        } else if (n > (unsigned)(mpEnd - mpBegin)) {
-            unsigned m = (unsigned)(mpEnd - mpBegin);
-            MoveArgInfoRange(x.mpBegin, x.mpBegin + m, mpBegin);
-            cArgInfo* tmp = 0;
-            UninitCopyArgEH(&tmp, x.mpBegin + m, x.mpEnd, mpEnd, &x);
-            mpEnd = mpBegin + n;
+        const unsigned n = x.mpEnd - x.mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            cArgInfo* data = AllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            DestroyRange(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                EASTL_allocator_deallocate(mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            MoveArgInfoRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            cArgInfo* dest = mpEnd;
+            cArgInfo* last = x.mpEnd;
+            cArgInfo* first = x.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00838bc0(first, last, dest, VectorCopy::Tag());
         } else {
-            cArgInfo* q = MoveArgInfoRange(x.mpBegin, x.mpEnd, mpBegin);
-            FreeArgInfoRange(q, mpEnd);
-            mpEnd = mpBegin + n;
+            cArgInfo* tail = MoveArgInfoRange(x.mpBegin, x.mpEnd, mpBegin);
+            DestroyRange(tail, mpEnd);
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }

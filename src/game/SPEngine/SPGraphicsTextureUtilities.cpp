@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPEngine/SPGraphicsTextureUtilities.cpp -- retail SPGraphicsTextureUtilities.obj
 // Each function keeps its '// @ 0xVA' marker.
 
@@ -450,8 +451,6 @@ struct RefIt {
 };
 
 struct VecReserve { void Reserve(int n); };
-struct VecGrow { void* Grow(int n, void* first, void* last); };
-struct VecCore { void DestroyRange(void* first, void* last); };
 void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
 
 struct T20 {
@@ -526,6 +525,8 @@ struct VecDst {                                                 // a vector of r
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
+    void** Grow(unsigned n, void** first, void** last); // 0x007b0370
+    void DestroyRange(void** first, void** last); // 0x00b007f0
     void** Assign(MipVec* other);                               // @ 0x007b0980
 };
 struct Owner { void* vt0; IRc sub; };
@@ -1893,31 +1894,30 @@ SP::cTexturePreload::cTexturePreload(int n)
 // @ 0x007b0980
 void** VecDst::Assign(MipVec* other)
 {
-    if ((void*)other == (void*)this)
-        return (void**)this;
-    void** otherBegin = (void**)other->b;
-    void** otherEnd = (void**)other->e;
-    unsigned int n = (unsigned int)(otherEnd - otherBegin);
-    if ((unsigned int)(mpCapacity - mpBegin) < n) {
-        void** p = (void**)((VecGrow*)this)->Grow(n, otherBegin, otherEnd);
-        ((VecCore*)this)->DestroyRange(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1])
-            EASTLFree(mpBegin);
-        mpCapacity = p + n;
-        mpEnd = p + n;
-        mpBegin = p;
-    } else {
-        unsigned int cur = (unsigned int)(mpEnd - mpBegin);
-        if (n > cur) {
-            CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)(otherBegin + cur), (IRefCounted**)mpBegin);
-            void* scratch[4];
-            ApplyCopyLoop8ee0((void**)scratch, otherBegin + cur, otherEnd, mpEnd, other);
-            mpEnd = mpBegin + n;
+    typedef VectorCopy::Iterator<void*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_004e8ee0(void**, void**, void**, VectorCopy::Tag); // 0x004e8ee0
+
+    if ((void*)other != this) {
+        const unsigned n = (void**)other->e - (void**)other->b;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            void** data = Grow(n, (void**)other->b, (void**)other->e);
+            DestroyRange(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                EASTLFree(mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            CopyPtrs_0042f530((IRefCounted**)((void**)other->b), (IRefCounted**)((void**)other->b + (mpEnd - mpBegin)), (IRefCounted**)mpBegin);
+            void** dest = mpEnd;
+            void** last = (void**)other->e;
+            void** first = (void**)other->b + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_004e8ee0(first, last, dest, VectorCopy::Tag());
         } else {
-            void** copyEnd = (void**)CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
-            ((VecCore*)this)->DestroyRange(copyEnd, mpEnd);
-            mpEnd = mpBegin + n;
+            void** tail = (void**)CopyPtrs_0042f530((IRefCounted**)((void**)other->b), (IRefCounted**)((void**)other->e), (IRefCounted**)mpBegin);
+            DestroyRange(tail, mpEnd);
         }
+        mpEnd = mpBegin + n;
     }
     return (void**)this;
 }

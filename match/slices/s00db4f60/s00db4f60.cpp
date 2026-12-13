@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // Slice s00db4f60 -- SP::TRIBE_TAKE_OUT_TOOL_Tick (0x00db5300, 2089 bytes), the tribe-mode behavior-tree
 // tick of a citizen creature that takes its tool out (PDB candidate name, caller-scored).
 //
@@ -465,29 +466,30 @@ extern "C" void operator_delete__(void* p);                                     
 // @ 0x00db5b30
 RefVec* RefVec::FUN_00db5b30(RefVec* other)
 {
-    if (this != other) {
-        unsigned otherCount = (unsigned)(other->mpEnd - other->mpBegin);
-        unsigned thisCap = (unsigned)(mpCapacity - mpBegin);
-        if (otherCount > thisCap) {
-            cSpatialObject** newBegin = FUN_00db48a0(otherCount, other->mpBegin, other->mpEnd);
+    typedef VectorCopy::Iterator<cSpatialObject*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00bdaa40(cSpatialObject**, cSpatialObject**, cSpatialObject**, VectorCopy::Tag); // 0x00bdaa40
+
+    if (other != this) {
+        const unsigned n = other->mpEnd - other->mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            cSpatialObject** data = FUN_00db48a0(n, other->mpBegin, other->mpEnd);
             FUN_00ad80d0(mpBegin, mpEnd);
-            if (mpBegin != 0 && ((AllocHeader*)mpBegin)[-1].mSize != 0)
+            if (VectorCopy::ownsStorage(mpBegin))
                 operator_delete__(mpBegin);
-            mpCapacity = newBegin + otherCount;
-            mpEnd = newBegin + otherCount;
-            mpBegin = newBegin;
-            return this;
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            FUN_00c83c90(other->mpBegin, other->mpBegin + (mpEnd - mpBegin), mpBegin);
+            cSpatialObject** dest = mpEnd;
+            cSpatialObject** last = other->mpEnd;
+            cSpatialObject** first = other->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00bdaa40(first, last, dest, VectorCopy::Tag());
+        } else {
+            cSpatialObject** tail = FUN_00c83c90(other->mpBegin, other->mpEnd, mpBegin);
+            FUN_00ad80d0(tail, mpEnd);
         }
-        unsigned thisCount = (unsigned)(mpEnd - mpBegin);
-        if (otherCount > thisCount) {
-            FUN_00c83c90(other->mpBegin, other->mpBegin + thisCount, mpBegin);
-            FUN_00bdaa40(&other, other->mpBegin + thisCount, other->mpEnd, mpEnd, other);
-            mpEnd = mpBegin + otherCount;
-            return this;
-        }
-        cSpatialObject** newEnd = FUN_00c83c90(other->mpBegin, other->mpEnd, mpBegin);
-        FUN_00ad80d0(newEnd, mpEnd);
-        mpEnd = mpBegin + otherCount;
+        mpEnd = mpBegin + n;
     }
     return this;
 }

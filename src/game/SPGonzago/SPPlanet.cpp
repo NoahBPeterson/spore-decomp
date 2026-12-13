@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPGonzago/SPPlanet.cpp -- migrated from slice(s) s00c6f6e0, s00b0b3d0, s00b0a590, s00b08670, s00b07980, s00b06e10, s00b05980, s00b03820, s0134f690, s01315a50, s00c73cb0, s00c72c60, s00b0c190, s00b09570, s00b047b0, s00b02830, s00b01690, s00b00520, s00afef10, s00ac0180 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPPlanet.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -6868,31 +6869,31 @@ Vector3* XformObj::F05a00(Vector3* out, uint32_t index)
 // @ 0x00b05c60
 EffectVec* EffectVec::F05c60(EffectVec* other)
 {
-    if (other == this) return this;
-    EffectRec* ob = other->begin;
-    EffectRec* oe = other->end;
-    unsigned otherN = (unsigned)((char*)oe - (char*)ob) >> 5;
-    if ((unsigned)((char*)cap - (char*)begin) >> 5 < otherN) {
-        EffectRec* nb = allocateCopy(otherN, ob, oe);
-        destroyRange(begin, end);
-        EffectRec* old = begin;
-        if (old != 0 && *(int*)((char*)old - 4) != 0) operator delete[](old);
-        end   = (EffectRec*)((char*)nb + otherN * 0x20);
-        cap   = (EffectRec*)((char*)nb + otherN * 0x20);
-        begin = nb;
-        return this;
+    typedef VectorCopy::Iterator<EffectRec> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00b02710(EffectRec*, EffectRec*, EffectRec*, VectorCopy::Tag); // 0x00b02710
+
+    if (other != this) {
+        const unsigned n = other->end - other->begin;
+        if (n > unsigned(cap - begin)) {
+            EffectRec* data = allocateCopy(n, other->begin, other->end);
+            destroyRange(begin, end);
+            if (VectorCopy::ownsStorage(begin))
+                operator delete[](begin);
+            begin = data;
+            cap = data + n;
+        } else if (n > unsigned(end - begin)) {
+            FUN_00b027f0(other->begin, other->begin + (end - begin), begin);
+            EffectRec* dest = end;
+            EffectRec* last = other->end;
+            EffectRec* first = other->begin + (end - begin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00b02710(first, last, dest, VectorCopy::Tag());
+        } else {
+            EffectRec* tail = (EffectRec*)FUN_00b027f0(other->begin, other->end, begin);
+            destroyRange(tail, end);
+        }
+        end = begin + n;
     }
-    unsigned myN = (unsigned)((char*)end - (char*)begin) >> 5;
-    if (myN < otherN) {
-        FUN_00b027f0((char*)ob + myN * 0x20, oe, begin);
-        void* mid = (char*)other->begin + ((unsigned)((char*)end - (char*)begin) >> 5) * 0x20;
-        FUN_00b02710(&other, mid, other->end, end, other);
-        end = (EffectRec*)((char*)begin + otherN * 0x20);
-        return this;
-    }
-    void* stop = FUN_00b027f0(ob, oe, begin);
-    destroyRange((EffectRec*)stop, end);
-    end = (EffectRec*)((char*)begin + otherN * 0x20);
     return this;
 }
 

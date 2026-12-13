@@ -24,3 +24,4 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?InsertAt@GridVec_s0064_7f40@@QAEXPAUEntry14_s0064_7f40@@ABU2@@Z  006485e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?ParseHelper@@YA_NPAVcPropertyList@SP@@I_N@Z  0064f350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?SetEntryState@cSPUIAssetGrid_s0064_eb60@SP@@QAEXH_N@Z  0064eb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ??4GridVec_s0065_25d0@@QAEAAU0@ABU0@@Z  00652ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
