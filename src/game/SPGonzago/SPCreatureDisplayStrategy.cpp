@@ -895,10 +895,7 @@ public:
     void FUN_00d2d560(float value);              // 0x00d2d560
     void FUN_00d2d0b0(int tick);                 // 0x00d2d0b0
 };
-class cPlanetModel {
-public:
-    Vector3* GetNormalAt(Vector3* pOut, const Vector3* pPos);    // 0x00b7e3b0
-};
+using SP::cPlanetModel;
 cPlanetModel* PlanetModel();                                     // 0x00b3d350
 void  OrthogonalVector(Vector3* pOut, const Vector3* pIn);       // 0x006985b0
 void* Matrix3FromFacingAndUp(Matrix3Rows* pOut, const Vector3* pFacing,
@@ -1884,7 +1881,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
             Vector3 normal;
             Vector3 tangent;
             Matrix3Rows matrix;
-            PlanetModel()->GetNormalAt(&normal, &pos);
+            PlanetModel()->GetNormal((cSPVector3*)&normal, (cSPVector3*)&pos);
             OrthogonalVector(&tangent, &normal);
             Matrix3FromFacingAndUp(&matrix, &tangent, &normal);
             xmsg.mMatrix = matrix;

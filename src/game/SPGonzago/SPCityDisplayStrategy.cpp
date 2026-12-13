@@ -470,9 +470,7 @@ virtual void s44();
     uint8_t m_isPlanetSurface;     // +0x77
 };
 struct cSpatialObjectComponent { uint8_t pad[0xb1c]; int m_state; };   // +0xb1c
-struct cPlanetModel {
-    const Vector3* FUN_00b7e3b0(Vector3* out, const Vector3* in);          // 0x00b7e3b0
-};
+using SP::cPlanetModel;
 struct IAppLayer {
 virtual void a0();
 virtual void a1();
@@ -2791,7 +2789,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
         Vector3 dirTmp, up;
         const Vector3* dp;
         if (terrainMode && obj->m_isPlanetSurface) {
-            dp = planet->FUN_00b7e3b0(&dirTmp, pp);
+            dp = (const Vector3*)planet->GetNormal((cSPVector3*)&dirTmp, (cSPVector3*)pp);
         } else {
             float x = pp->x, y = pp->y, z = pp->z;
             float inv = (float)(1.0 / sqrt((double)(z * z + (y * y + x * x) + 1e-08f)));

@@ -21,9 +21,7 @@ extern "C" char g_16c45b4[];
 struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
     int Fn2();  // 0x00b1de80
 };
-struct cPlanetModel {  // defined in SPGonzago/_at_00b7daf0_b.cpp
-    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
-};
+using SP::cPlanetModel;
 struct MatOwner {  // defined in SPEngine/_at_006b0000.cpp
     void SetB(int, int);  // 0x006ba840
 };
@@ -755,7 +753,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
             if (Vector3Equal(&p, &gZeroVec))
                 p = *mpCreature->GetPosition();
             Vec3 dir;
-            ((::cPlanetModel*)PlanetModel())->FUN_00b7e3b0((unsigned int)(&dir), (unsigned int)(&p));
+            ((::cPlanetModel*)PlanetModel())->GetNormal((cSPVector3*)(&dir), (cSPVector3*)(&p));
             ((::MatOwner*)&tr)->SetB((int)(&(Vec3(0.0f, 0.0f, 1.0f))), (int)(&(dir)));
             const Vec3* w = &p;
             Vec3 surf;
