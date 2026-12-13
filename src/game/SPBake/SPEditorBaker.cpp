@@ -2313,6 +2313,24 @@ struct Iter28_s0040_a170 { uint32_t v[7]; };
 // v[4] flags|index<<16, v[5..11] refcounted pointers.
 struct KeyedRecord_s0040_a170 { uint32_t v[12]; };
 extern void* EASTL_allocator_allocate(uint32_t size, const char* name, uint32_t, uint32_t, uint32_t, uint32_t);
+struct PropList_s0040_a590 { bool GetBool(uint32_t id) const; };   // 0x006a25a0
+extern "C" char vtbl_SlotMessage[];   // 0x013eb844
+// The 0x40-byte slot messages HandleKey posts (SP::MessageBasicRC<5>).
+struct MsgBase_s0040_a590 {
+    void* vtbl;
+    uint32_t refCount;
+    struct Slot { uint32_t v, pad; } slot[5];
+    uint32_t id30, pad34, f38, pad3c;
+    explicit MsgBase_s0040_a590(uint32_t id);   // 0x00423110
+    static void* operator new(unsigned size, const char* name) { return EASTL_allocator_allocate(size, name, 0, 0, 0, 0); }
+    void Set(int i, uint32_t v) { slot[i].v = v; }
+};
+struct Msg_s0040_a590 : MsgBase_s0040_a590 {
+    explicit Msg_s0040_a590(uint32_t id) : MsgBase_s0040_a590(id) { vtbl = vtbl_SlotMessage; f38 = 0; }
+};
+struct SlotMsg_s0040_a590 : MsgBase_s0040_a590 {
+    explicit SlotMsg_s0040_a590(uint32_t id);   // 0x00421c80
+};
 // The container helpers take `this` in ECX and pop their stack arguments themselves (ret N); model
 // that with __fastcall plus an unused EDX filler.
 bool IsOutsideReservedRange(const ResourceKey* key);                         // @ 0x00401d90
@@ -4777,16 +4795,45 @@ struct Owned_s0041_1b90 {
 };
 }
 namespace A {
+struct Shared;
+struct SharedOwner_s0041_1b90 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41();
+    virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53();
+    virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
+    virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65();
+    virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69(); virtual void v70(); virtual void v71();
+    virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77();
+    virtual void v78(); virtual void v79(); virtual void v80(); virtual void v81(); virtual void v82(); virtual void v83();
+    virtual void v84(); virtual void v85(); virtual void v86(); virtual void v87(); virtual void v88(); virtual void v89();
+    virtual void v90(); virtual void v91();
+    virtual void OnRelease(Shared* s, bool flag);   // +0x170
+};
+struct Bits32_s0041_1b90 {
+    uint32_t word;
+    bool test(uint32_t i) const { if (i < 32) { uint32_t w = word; return (w & (1u << (i % 32))) != 0; } return false; }
+};
 struct Shared {
-    char pad[0x40];
-    int refCount;
-    void __thiscall Release();      // 0x0040f360
+    SharedOwner_s0041_1b90* owner;   // 0x00
+    Bits32_s0041_1b90 flags;         // 0x04
+    char pad[0x38];
+    int refCount;                    // 0x40
+    void Release() {                 // 0x0040f360
+        if (refCount > 1) { refCount = refCount - 1; return; }
+        owner->OnRelease(this, flags.test(31));
+    }
 };
 }
 namespace A {
-inline void AssignShared(Shared** pdst, Shared* src) {
+inline void AssignShared(Shared* src, Shared** pdst) {
     if (src != *pdst) { Shared* old = *pdst; if (src) src->refCount++; *pdst = src; if (old) old->Release(); }
-}                            // 40f360
+}
 }
 namespace A {
 struct Opaque4 {
@@ -4824,7 +4871,7 @@ struct Block80 {
     uint8_t flag;
     uint8_t q[3];
     void __thiscall CopyBase(const Block80&);   // 0x004269b0
-    inline void Assign(const Block80& o) { const Block80* sr = &o; Block80* d = this; d->CopyBase(*sr); uint8_t t = sr->flag; d->flag = t; }
+    inline void Assign(const Block80& o) { CopyBase(o); uint8_t t = o.flag; flag = t; }
 };
 }
 namespace A {
@@ -4838,6 +4885,7 @@ struct Range_s0041_1b90 {
     uint32_t* first;
     uint32_t* last;
     void __thiscall Assign(uint32_t*, uint32_t*);   // 0x00423650
+    Range_s0041_1b90& operator=(const Range_s0041_1b90& x) { if (&x != this) Assign(x.first, x.last); return *this; }
 };
 }
 namespace A {
@@ -4875,7 +4923,7 @@ struct Obj_s0041_1b90 {
     uint32_t f8;
     SeqG fc;
     uint32_t big[(0xdc8 - 0x110) / 4];
-    uint32_t t0, t1;
+    struct Tail { uint32_t t0, t1; } tail;
     Obj_s0041_1b90& operator=(const Obj_s0041_1b90&);
 };
 }
@@ -6007,55 +6055,72 @@ struct EditorHost2 {
 
 // ---- items of slice s004111e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SendSel {
-extern void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, uint32_t a, uint32_t b, uint32_t c, uint32_t d);
+extern void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00f473a0
 }
 namespace SendSel {
 struct Variant_s0041_11e0 {
     uint8_t data[16];
     uint16_t flags;
     uint16_t type;
-    void SetFlags(uint16_t f) { flags = f; }
-    void SetType(uint16_t t) { type = t; }
-    void Construct(const bool* b);  // 0x0093dd80 (SendSel::Variant::Construct)
-    void Free(int);
-    Variant_s0041_11e0(const bool* b) { SetFlags(0); SetType(0); SetType(1); SetFlags(2); Construct(b); }
+    Variant_s0041_11e0(const bool& b) : flags(0), type(0) {
+        type = 1;
+        flags = 2;
+        Construct((bool*)&b);
+    }
+    void Construct(bool* b);        // 0x00422e20
+    void Free(int);                 // 0x0093db80
     ~Variant_s0041_11e0() { if (flags & 4) Free(0); }
 };
 }
 namespace SendSel {
-struct Id {
-    uint32_t raw;
-    uint32_t Type() const { return (raw >> 16) & 0xff; }
-    void SetClass(uint32_t v) { raw = (raw & 0xe0ffffff) | ((v & 0x1f) << 24); }
-};
+struct IdBits { uint32_t lo : 16; uint32_t tag : 8; uint32_t flags : 5; uint32_t hi : 3; };
 }
 namespace SendSel {
-inline Id WithClass(Id i, uint32_t c) { i.SetClass(c); return i; }
-}
-namespace SendSel {
-inline uint32_t TypeOf(uint32_t raw) { return (raw >> 16) & 0xff; }
+inline uint32_t TypeOf(const uint32_t& v) { return (v >> 16) & 0xff; }
+inline uint32_t WithClass(uint32_t v, uint32_t n) { ((IdBits*)&v)->flags = n; return v; }
 }
 namespace SendSel {
 struct Slots {
     struct Slot { uint32_t v, pad; } slot[5];
     uint32_t id30;
     uint32_t pad34;
-    void Set(int i, uint32_t v) { slot[i].v = v; }
-    void SetF(int i, float v) { *(float*)&slot[i].v = v; }
+    void SetId(uint32_t id) { id30 = id; }
 };
 }
+extern "C" unsigned char g_013eb918[];       // 0x013eb918
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
 namespace SendSel {
 struct Msg_s0041_11e0 {
     void* vtbl;
-    uint32_t pad4;
+    long mRefCount;
     Slots s;
     uint32_t f38;
     uint32_t pad3c;
-    Msg_s0041_11e0(uint32_t id);        // 0x423110
-    void Base2Init();        // 0x40fd50
-    void Destroy();          // 0x421cf0
-    void Set(int i, uint32_t v) { s.Set(i, v); }
-    void SetF(int i, float v) { s.SetF(i, v); }
+    Msg_s0041_11e0* InitBase();   // 0x0040fd50
+    Msg_s0041_11e0(uint32_t id) { Slots* sl = &s; sl->SetId(id); InitBase(); vtbl = vtbl_UI_BehaviorMessage; }   // 0x00423110
+    static void* operator new(unsigned size, const char* name) { return EASTL_allocator_allocate(size, name, 0, 0, 0, 0); }
+    ~Msg_s0041_11e0() { vtbl = vtbl_UI_BehaviorMessage; vtbl = g_013eb918; }
+    void Set(int i, uint32_t v) { s.slot[i].v = v; }
+    void SetF(int i, float v) { *(float*)&s.slot[i].v = v; }
+};
+}
+namespace SendSel {
+struct SlotObj_s0041_11e0 {
+    virtual void v0();
+    virtual void Release();     // +4
+};
+}
+namespace SendSel {
+struct SlotMsg_s0041_11e0 : Msg_s0041_11e0 {
+    SlotMsg_s0041_11e0(uint32_t id) : Msg_s0041_11e0(id) { vtbl = vtbl_SlotMessage; f38 = 0; }
+    ~SlotMsg_s0041_11e0() {                     // 0x00421cf0
+        vtbl = vtbl_SlotMessage;
+        for (int i = 0; i < 32; i++) {
+            if ((1 << i) & f38) {
+                if (s.slot[i].v) ((SlotObj_s0041_11e0*)s.slot[i].v)->Release();
+            }
+        }
+    }
 };
 }
 namespace SendSel {
@@ -6065,8 +6130,8 @@ virtual void v1();
 virtual void v2();
 virtual void v3();
 virtual void v4();
-virtual void v5();
-    virtual void Post(uint32_t id, Msg_s0041_11e0* m, uint32_t a, uint32_t b);
+    virtual void Send(uint32_t id, Msg_s0041_11e0* m, uint32_t a);              // +0x14
+    virtual void Post(uint32_t id, Msg_s0041_11e0* m, uint32_t a, uint32_t b);  // +0x18
 };
 }
 namespace SendSel {
@@ -6076,7 +6141,7 @@ struct Target {
 virtual void v2();
 virtual void v3();
 virtual void v4();
-    virtual void SetProp(uint32_t id, Variant_s0041_11e0* v);  // +0x14
+    virtual void SetProp(uint32_t id, const Variant_s0041_11e0& v);  // +0x14
     virtual void v6();
     virtual bool Has(uint32_t id);                  // +0x1c
 };
@@ -6084,9 +6149,12 @@ virtual void v4();
 namespace SendSel {
 struct TRef {
     Target* p;
-    Target** Out();                 // 0x41d870
-    bool Has(uint32_t id) { return p->Has(id); }
-    void SetBool(uint32_t id, bool b) { Variant_s0041_11e0 v(&b); p->SetProp(id, &v); }
+    ~TRef() { if (p) p->Release(); }
+    TRef() : p(0) {}
+    Target** Out();                 // 0x0041d870
+    Target** AsOutParam() { return Out(); }
+    Target* operator->() { return p; }
+    Target* get() const { return p; }
 };
 }
 namespace SendSel {
@@ -6106,10 +6174,14 @@ virtual void v10();
 };
 }
 namespace SendSel {
-struct Params { uint32_t a, b, c; };
+struct Params {
+    uint32_t a, b, c;   // instance, type, group
+    uint32_t GetGroup() const { return c; }
+};
 }
 namespace SendSel {
 extern MsgMgr* __cdecl GetMsgMgr();
+inline MsgMgr* MessageManager() { return GetMsgMgr(); }
 }
 namespace SendSel {
 extern Lookup* __cdecl GetLookup();
@@ -6126,28 +6198,6 @@ struct Panel_s0041_11e0 {
     uint8_t sentFlag;
 
     void PostSelectionMessages(Params* p, float f1, float f2);
-};
-}
-namespace SendSel {
-#define NEW_HMSG(var, idv) \
-    Msg_s0041_11e0* tmp##var; \
-    void* raw##var = EASTL_allocator_allocate(0x40, "Editor", 0, 0, 0, 0); \
-    if (raw##var) { \
-        Slots* sl = (Slots*)((char*)raw##var + 8); \
-        sl->id30 = idv; \
-        ((Msg_s0041_11e0*)raw##var)->Base2Init(); \
-        ((Msg_s0041_11e0*)raw##var)->vtbl = (void*)0x13eb90c; \
-        ((Msg_s0041_11e0*)raw##var)->vtbl = (void*)0x13eb844; \
-        ((Msg_s0041_11e0*)raw##var)->f38 = 0; \
-        tmp##var = (Msg_s0041_11e0*)raw##var; \
-    } else tmp##var = 0; \
-    var = tmp##var;
-}
-namespace ResetSel {
-struct TmpA {
-    uint32_t d[12];
-    TmpA* Init();      // 0x004036e0
-    void Fini();       // 0x00401f20
 };
 }
 namespace ResetSel {
@@ -6174,20 +6224,15 @@ struct SPtr {
     Obj330* p;
     Obj330* Get() { return p; }
     Obj330* operator->() { return p; }
-    void Reset() {
-        if (p) {
-            Obj330* o = p;
-            Obj330* n = 0;
+    SPtr& operator=(Obj330* n) {
+        if (n != p) {
+            Obj330* const o = p;
             if (n) n->AddRef();
             p = n;
             if (o) o->Free();
         }
+        return *this;
     }
-};
-}
-namespace ResetSel {
-struct Sel {
-    void Set(const TmpA*);     // 0x00405440
 };
 }
 namespace ResetSel {
@@ -6211,7 +6256,7 @@ struct Msg_s0041_11e0 {
 }
 namespace ResetSel {
 struct BMsg : Msg_s0041_11e0 {
-    BMsg(uint32_t id) : Msg_s0041_11e0(id) { vtbl = (void*)0x13eb844; f38 = 0; }
+    BMsg(uint32_t id) : Msg_s0041_11e0(id) { vtbl = vtbl_SlotMessage; f38 = 0; }
 };
 }
 namespace ResetSel {
@@ -6234,11 +6279,7 @@ virtual void v5();
 namespace ResetSel {
 struct Panel_s0041_11e0 {
     uint8_t pad0[0x228];
-    uint32_t selId;      // 0x228
-    uint32_t arg22c;
-    uint32_t arg230;
-    uint32_t arg234;
-    uint8_t pad238[0x258 - 0x238];
+    BakeEntry mCurrent;  // 0x228
     uint8_t sentFlag;    // 0x258
     uint8_t flag259;
     uint8_t pad25a[2];
@@ -8137,57 +8178,74 @@ void EditorList::ApplyEntry(const ResourceKey* key, const KeyFlags* info)
 // @ 0x0040a590
 bool EditorList::HandleKey(const ResourceKey* key, const KeyFlags* info)
 {
-    bool needNotify;
-    if (((key->groupID >> 30) & 3) != 1)
+    union G {
+        uint32_t value;
+        struct {
+            uint32_t low : 8;
+            uint32_t sub : 8;
+            uint32_t kind : 8;
+            uint32_t variant : 5;
+            uint32_t high : 3;
+        };
+    };
+    struct H {
+        static __forceinline bool IsLocal(volatile uint32_t g) { return ((g >> 30) & 3) == 1; }
+        static __forceinline G MakeGroup(uint32_t v) { return (G&)v; }
+        static __forceinline bool IsEditorType(const ResourceKey* k)
+        {
+            bool r = k->typeID == 0x2b978c46 || k->typeID == 0x438f6347 || k->typeID == 0x3d97a8e4;
+            return r;
+        }
+        static __forceinline bool GetBool(const PropList_s0040_a590* props, uint32_t id) { return props->GetBool(id); }
+    };
+
+    const KeyFlags* keyFlags = info;
+    bool needNotify = false;
+    if (!H::IsLocal(key->groupID))
         needNotify = true;
-    else
-        needNotify = IsOutsideReservedRange(key);
+    else if (IsOutsideReservedRange(key))
+        needNotify = true;
 
     if (needNotify) {
-        uint32_t* msg = (uint32_t*)EASTL_allocator_allocate(0x40, "Editor", 0, 0, 0, 0);
-        if (msg) {
-            FUN_00423110(msg, 0, 0x695e243);
-            msg[0]  = 0x13eb844;   // message vtable
-            msg[14] = 0;           // +0x38
-        }
-        msg[2]  = key->instanceID;
-        msg[4]  = key->groupID;
-        msg[6]  = key->typeID;
-        msg[8]  = info->id;
-        msg[10] = 1;
+        MsgBase_s0040_a590* msg = new ("Editor") Msg_s0040_a590(0x695e243);
+        msg->Set(0, key->instanceID);
+        msg->Set(1, key->groupID);
+        msg->Set(2, key->typeID);
+        msg->Set(3, keyFlags->id);
+        msg->Set(4, 1);
         GetNotifier()->Post(0x695e243, msg, 0, 0);
         return false;
     }
 
-    if (IsEditorType(key)) {
-        struct { uint32_t id; uint16_t f; uint16_t i; } ki = { info->id, info->flags, info->index };
-        ResourceKey k = *key;
-        if (((key->groupID >> 16) & 0xff) == 0x6b) ki.f |= 0x10;
-        if (((k.groupID >> 16) & 0xff) == 0x62) FUN_0068c700(&k, 0);
-        EditorList_Forward(this, 0, &k, &ki);
-        return true;
+    if (H::IsEditorType(key)) {
+        KeyFlags ki = *keyFlags;
+        if (H::MakeGroup(key->groupID).kind == 0x6b)
+            ki.flags |= 0x10;
+        ResourceKey key2 = *key;
+        if (H::MakeGroup(key2.groupID).kind == 0x62)
+            FUN_0068c700(&key2, 0);
+        return ((Handler_s0041_57d0*)this)->HandleMessage((const MsgKey*)&key2, (const MsgArgs*)&ki);
     }
 
-    ResourceKey k = *key;
-    if (((key->groupID >> 8) & 0xff) == 0x7e) FUN_0068c6d0(&k, 0x62, 0);
+    ResourceKey nk = *key;
+    if (H::MakeGroup(key->groupID).sub == 0x7e)
+        FUN_0068c6d0(&nk, 0x62, 0);
 
-    bool handled = false;
-    if (!(info->flags & 0x20) && FUN_006a25a0(g_Manager, 0, 0x26cd3a5))
-        handled = Accept(&k, (info->flags & 0x100) != 0);
-
-    if (handled) {
-        SlotMessage* msg = (SlotMessage*)EASTL_allocator_allocate(0x40, "Editor", 0, 0, 0, 0);
-        if (msg) msg = msg->Construct(0x695e243);
-        msg->body[0] = key->instanceID;
-        msg->body[2] = key->groupID;
-        msg->body[4] = key->typeID;
-        msg->body[6] = info->id;
-        msg->body[8] = 0;
-        GetNotifier()->Post(0x695e243, msg, 0, 0);
+    bool ok = !(keyFlags->flags & 0x20) && H::GetBool((const PropList_s0040_a590*)g_Manager, 0x26cd3a5) &&
+                  Accept(&nk, (keyFlags->flags & 0x100) != 0);
+    if (ok) {
+        ScratchSlots<2>();
+        SlotMsg_s0040_a590* msg2 = new ("Editor") SlotMsg_s0040_a590(0x695e243);
+        msg2->Set(0, key->instanceID);
+        msg2->Set(1, key->groupID);
+        msg2->Set(2, key->typeID);
+        msg2->Set(3, keyFlags->id);
+        msg2->Set(4, 0);
+        GetNotifier()->Post(0x695e243, msg2, 0, 0);
         return true;
     }
-    EditorList_Prepare(this, 0, &k);
-    ApplyEntry(&k, info);
+    ((SettingsBuilder*)this)->BuildGraphicsProperties((ResourceKey_s0040_7280*)&nk);
+    ApplyEntry(&nk, keyFlags);
     return true;
 }
 
@@ -9362,60 +9420,51 @@ namespace SendSel {
 void Panel_s0041_11e0::PostSelectionMessages(Params* p, float f1, float f2)
 {
     Msg_s0041_11e0* mm;
-    Msg_s0041_11e0* m2;
-    bool owns = !(flags238 & 2);
+    Msg_s0041_11e0* sel;
+    bool ownsT = !(flags238 & 2);
     TRef target;
-    target.p = 0;
-    GetLookup()->Find(p->a, p->c, target.Out());
+    GetLookup()->Find(p->a, p->c, target.AsOutParam());
     if (target.p) {
-        if (target.Has(0x3704e55)) {
-            target.SetBool(0x3704e55, true);
-            Msg_s0041_11e0 m(0xf62def);
-            m.vtbl = (void*)0x13eb844;
-            m.f38 = 0;
+        if (target->Has(0x3704e55)) {
+            target->SetProp(0x3704e55, Variant_s0041_11e0(true));
+            SlotMsg_s0041_11e0 m(0xf62def);
             m.Set(0, 0xb1b104);
             m.Set(1, p->c);
             m.Set(2, p->a);
-            GetMsgMgr()->Post(0xf62def, &m, 0, 0);
-            if (owns) FreeTarget(target.p, 1);
-            m.Destroy();
+            MessageManager()->Send(0xf62def, &m, 0);
+            if (ownsT) FreeTarget(target.get(), 1);
         }
     }
-    uint32_t idc = p->c;
-    if (TypeOf(idc) == 0x62) {
-        Id id2 = WithClass(*(Id*)&p->c, 1);
-        GetLookup()->Find(p->a, id2.raw, target.Out());
+    if (TypeOf(p->GetGroup()) == 0x62) {
+        uint32_t id2 = WithClass(p->c, 1);
+        GetLookup()->Find(p->a, id2, target.AsOutParam());
         if (target.p) {
-            if (target.Has(0x3704e55)) {
-                target.SetBool(0x3704e55, true);
-                Msg_s0041_11e0 m(0xf62def);
-                m.vtbl = (void*)0x13eb844;
-                m.f38 = 0;
+            if (target->Has(0x3704e55)) {
+                target->SetProp(0x3704e55, Variant_s0041_11e0(true));
+                SlotMsg_s0041_11e0 m(0xf62def);
                 m.Set(0, 0xb1b104);
-                m.Set(1, id2.raw);
+                m.Set(1, id2);
                 m.Set(2, p->a);
-                GetMsgMgr()->Post(0xf62def, &m, 0, 0);
-                if (owns) FreeTarget(target.p, 1);
-                m.Destroy();
+                MessageManager()->Send(0xf62def, &m, 0);
+                if (ownsT) FreeTarget(target.get(), 1);
             }
         }
     }
-    NEW_HMSG(mm, 0x4d18324)
+    mm = new ("Editor") SlotMsg_s0041_11e0(0x4d18324);
     mm->Set(0, p->a);
     mm->Set(1, p->c);
     mm->Set(2, p->b);
     mm->SetF(3, f1);
     mm->SetF(4, f2);
-    GetMsgMgr()->Post(0x4d18324, mm, 0, 0);
-    NEW_HMSG(m2, 0x695e243)
-    m2->Set(0, p->a);
-    m2->Set(1, p->c);
-    m2->Set(2, p->b);
-    m2->Set(3, arg234);
-    m2->Set(4, 0);
-    GetMsgMgr()->Post(0x695e243, m2, 0, 0);
+    MessageManager()->Post(0x4d18324, mm, 0, 0);
+    sel = new ("Editor") SlotMsg_s0041_11e0(0x695e243);
+    sel->Set(0, p->a);
+    sel->Set(1, p->c);
+    sel->Set(2, p->b);
+    sel->Set(3, arg234);
+    sel->Set(4, 0);
+    MessageManager()->Post(0x695e243, sel, 0, 0);
     sentFlag = 1;
-    if (target.p) target.p->Release();
 }
 }  // namespace SendSel
 
@@ -9424,21 +9473,22 @@ namespace ResetSel {
 void Panel_s0041_11e0::CommitAndReset(bool flag)
 {
     TmpB b;
-    if ((flag2c4 || flag259) && !sentFlag && selId != 0 && selId != (uint32_t)-1) {
+    if ((flag2c4 || flag259) && !sentFlag && mCurrent.mKey.mInstance != 0 && mCurrent.mKey.mInstance != (uint32_t)-1) {
         Msg_s0041_11e0* m = new ("Editor") BMsg(0x695e243);
-        m->Set(0, selId);
-        m->Set(1, arg230);
-        m->Set(2, arg22c);
-        m->Set(3, arg234);
+        m->Set(0, mCurrent.mKey.mInstance);
+        m->Set(1, mCurrent.mKey.mType);
+        m->Set(2, mCurrent.mKey.mGroup);
+        m->Set(3, mCurrent.mFormat.mTypeID);
         m->Set(4, (flag != 0) + 1);
         GetMsgMgr()->Post(0x695e243, m, 0, 0);
     }
     preloader.Reset();
-    { TmpA a; ((Sel*)&selId)->Set(a.Init()); a.Fini(); }
+    mCurrent = BakeEntry();
     if (obj330.Get()) {
         obj330->Release(1);
-        obj330.Reset();
+        obj330 = 0;
     }
+    ScratchSlots<5>();  // retail: 5 dead dwords, left by rejected inline preparations of the next three calls
     ((PtrHolder*)&obj330)->Set(b.Init()); b.Fini();
     flag2c4 = 0;
     flag259 = 0;
@@ -9465,20 +9515,22 @@ Obj_s0041_1b90& Obj_s0041_1b90::operator=(const Obj_s0041_1b90& o)
     f44.Assign(o.f44);
     f58.Assign(o.f58);
     f6c.Assign(o.f6c);
+    ScratchSlots<2>();
     f80.Assign(o.f80);
     f98.Assign(o.f98);
     fac.Assign(o.fac);
-    AssignShared(&c0, o.c0);
-    AssignShared(&c4, o.c4);
+    AssignShared(o.c0, &c0);
+    AssignShared(o.c4, &c4);
     c8 = o.c8;
     cc = o.cc;
-    if (&o.d0 != &d0) d0.Assign(o.d0.first, o.d0.last);
+    d0 = o.d0;
+    ScratchSlots<8>();
     fe0.Assign(o.fe0);
     f4a = o.f4a;
     f4b = o.f4b;
     f8 = o.f8;
     fc.Assign(o.fc);
-    t0 = o.t0; t1 = o.t1;
+    tail = o.tail;
     return *this;
 }
 }  // namespace A
