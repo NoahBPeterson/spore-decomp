@@ -53,3 +53,6 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba3ef0@@YIPAXPAX@Z  00ba3ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Match@BannerList@@QAE_NPAX@Z  00ba6e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?SetupPlanetSpots@@YAXI_N@Z  00ba0770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?Assign@PPD@@QAEPAU1@ABU1@@Z  00ba4430  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?Assign@VBlk@@QAEAAU1@ABU1@@Z  00ba3550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?Assign@VBlk8@@QAEAAU1@ABU1@@Z  00ba3620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -4,15 +4,12 @@
 00ba1280 611 complete (star-record re-index: stack SimObj hash map filled from NounManager game-data vector, per-key sort/link/refcount pass, map teardown); size 758 vs 774, diff 629; EQUIV UNSUPPORTED 0/400 valid (fault(read)=400); NounManager singleton at 0xb3d300 returns image .data value 0x1d, so the original faults on every default input flags: /O2 /MD /Gy /EHsc /TP
 00ba28a0 153 relationship-state code (/O2 /MD /Gy /TP /arch:SSE /fp:fast): return type is int (original xor eax,eax), f4c8 is a byte flag and case 1 uses the unsigned (f4ac-1)<=1 test; equiv PASS; remaining bytes are the switch jump-table block order and the loop pre-test shape flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ba31d0 83 hashtable erase: complete; unlink pointer bookkeeping differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ba3550 120 other: vector assignment with 16-byte elements copies the live range but omits the uninitialized tail flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ba3620 128 other: vector assignment with 8-byte elements needs the allocation call and the uninitialized tail copy flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ba3860 219 callback-driven scenegoal sync loop transcribed structurally; scheduler/register allocation diverges heavily flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba39f0 109 hashtable find-or-insert (Ht at Goal+0x20); compiles and equivalence-WEAK, codegen register allocation differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba3b10 294 string/list visitor; eastl wstring temp lifetime + bucket-walk induction differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba3ca0 378 PlayerPlanetData copy ctor; five vector-block copies inlined vs out-of-line, field order differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba3f90 708 goal-state resolver; large multi-branch fn, register pressure and branch layout diverge flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba43b0 105 regalloc: vector lower_bound+insert; WKeyLess is inlined twice on both sides. The `at` choice is now a ternary so cl materialises the begin/pos update on the two paths like retail, and self->end/self->flag are read through `this` (retail reloads [edi+0x14] per path). 120 vs 128 bytes: retail duplicates the whole LowerBound16 argument setup once per path (`push eax` + `mov eax,[edi]` before a shared jmp) where cl shares one block after joining with `je`, and the second WKeyLess reads key/at in the opposite register order. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE fix1: quick check DIFFERS
-00ba4430 160 PlayerPlanetData assign; same inlining/order issues as copy ctor flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba47b0 125 mode-vector rebuild (CModeObj::Update): EASTL temp vector construction/cleanup not recovered; 165 vs 246 bytes; equiv UNSUPPORTED 0/400 valid. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba4e60 156 map find-or-insert: EASTL iterator/temp layout differs; equiv FAIL 5/9 valid flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba4f30 392 embassy/scan handler: EASTL hashtable insert and achievement path not reconstructed; 566 vs 691 bytes; equiv FAIL 5/5, fault at 00b3d526. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
