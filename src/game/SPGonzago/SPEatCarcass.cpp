@@ -262,11 +262,7 @@ typedef unsigned short u16;
 extern Vector3 g_v0169ee40;          // 0x0169ee40, unit Z
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
-class cPlanetModel {
-public:
-    void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
-    void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
-};
+using SP::cPlanetModel;
 cPlanetModel* PlanetModel();                                   // 0x00b3d350
 class Stimuli {
 public:
@@ -715,7 +711,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
                 spot = *(Vector3*)loco->v2c();
 
             Vector3 surface;
-            PlanetModel()->ToSurface(&surface, &spot);
+            *(cSPVector3*)&surface = PlanetModel()->DirectionToSurfaceOrWaterPosition(*(cSPVector3*)&spot);
 
             Vector3 dir;
             Vector3* here = (Vector3*)loco->v2c();
