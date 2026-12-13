@@ -1,0 +1,3 @@
+# 0x0065d6a0: c2's choices that make cl 15.00 build retail's bytes from SPUIFeedEdit.cpp (tools/c2force/c2force.py)
+reg ?erase@HashtableU64@@QAEPAHPAH00@Z this ebx
+scratch ?erase@HashtableU64@@QAEPAHPAH00@Z t243 ecx
