@@ -76,7 +76,7 @@ extern "C" const f32 g_f1486110;   // 0x01486110  5.0f
 extern const f32 g_f1488874;   // 0x01488874  0.1f
 struct cBehaviorTreeData;
 struct HomeInfo;
-struct cPlanetModel;
+using SP::cPlanetModel;
 class cSPCreatureBase;
 struct Combatant;
 struct RandomLCG {
@@ -139,10 +139,7 @@ public:
     HomeInfo* FUN_00c04590();                 // 0x00c04590
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
 };
-struct cPlanetModel {
-    void DirectionToSurfacePosition(Vec3* out, const Vec3* pos);              // 0x00b815a0 (ret 8)
-    void MakeRandomWorldPosition(Vec3* out, const Vec3* center, f32 minR, f32 maxR);  // 0x00b81780 (ret 0x10)
-};
+
 // ---- items of slice s00d61c20 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -610,10 +607,10 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
             want.z = pos->z - nd.z * back;
 
             Vec3 surf;
-            PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+            PlanetModel()->DirectionToSurfacePosition((cSPVector3*)&surf, (cSPVector3*)&want);
 
             Vec3 rnd;
-            PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+            PlanetModel()->MakeRandomWorldPosition((cSPVector3*)&rnd, (cSPVector3*)&surf, 0.0f, len);
 
             cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)other)->GetTargetAsCreature());
             c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
@@ -644,7 +641,7 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
         want.z = pos->z - nd.z * back;
 
         Vec3 surf;
-        PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+        PlanetModel()->DirectionToSurfacePosition((cSPVector3*)&surf, (cSPVector3*)&want);
 
         Vec3 d;
         d.x = pos->x - surf.x;
@@ -653,7 +650,7 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
 
         if (d.z * d.z + d.y * d.y + d.x * d.x > len * len) {
             Vec3 rnd;
-            PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+            PlanetModel()->MakeRandomWorldPosition((cSPVector3*)&rnd, (cSPVector3*)&surf, 0.0f, len);
 
             cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)other)->GetTargetAsCreature());
             c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
@@ -706,10 +703,10 @@ bool __cdecl FUN_00d624f0(cSPCreatureBase* c, int, int, int, int, int* st)
     want.z = p->z + dz * inv * g_f147bbdc;
 
     Vec3 surf;
-    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+    PlanetModel()->DirectionToSurfacePosition((cSPVector3*)&surf, (cSPVector3*)&want);
 
     Vec3 rnd;
-    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, g_f1488874, g_f1486110);
+    PlanetModel()->MakeRandomWorldPosition((cSPVector3*)&rnd, (cSPVector3*)&surf, g_f1488874, g_f1486110);
 
     ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
     return true;
