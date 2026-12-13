@@ -6,13 +6,12 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cPlanetModel.h"
 struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
     void goStop();  // 0x00ad7dc0
     void goExit();  // 0x00ad7df0
 };
-struct cPlanetModel {  // defined in SPGonzago/_at_00b80000.cpp
-    void Shutdown();  // 0x00b8c0f0
-};
+using SP::cPlanetModel;
 struct cPlanetModel_s00b8_c330 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void UpdateMinimap(int, int, int);  // 0x00b8c330
 };
