@@ -2230,9 +2230,7 @@ struct NounMgr {
     uint8_t pad00[0x74];
     void* mpTerrainSphere;      // +0x74
 };
-struct cPlanetModel {
-    bool SetPosition(Vector3* pos, int a, int b);   // 0x00b8d8a0
-};
+using SP::cPlanetModel;
 struct cPlanetLoader {
     void Reset();                                   // 0x00b7dec0
 };
@@ -12752,7 +12750,7 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
             cStarName* pName = gi->GetStarRecord()->GetName(0);
             Vector3 pos = *((Vector3*)((cModelObj_s00b8_d8e0*)pName)->GetPos());
             pName->mName = gi->mPath;
-            ((cPlanetModel*)GetPlanetModel())->SetPosition(&pos, 0, 1);
+            ((cPlanetModel*)GetPlanetModel())->FUN_00b8d8a0((unsigned int)&pos, false, 1);
             ((cSystemX*)GetSystemX())->PostMessage(0x7b023a50);
             ((cTriggerMgr*)GetTriggerMgr())->PostTrigger("GGE2CLG", 1, 0, 0, 0, 0);
         }
