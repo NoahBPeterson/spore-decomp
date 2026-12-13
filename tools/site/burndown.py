@@ -426,6 +426,7 @@ def credits(bd, prs_path):
     went down: new matches add code (and its stand-ins) too, and that is not held against anybody."""
     if not prs_path or not os.path.exists(prs_path):
         return {}
+    import build as BLD          # deferred: build imports this module
     prs = [p for p in json.load(open(prs_path)) if (p.get("mergeCommit") or {}).get("oid")
            and (p.get("mergedAt") or "")[:10] >= CREDIT_FROM]
     # A pull request merged into another branch (#901 into ci-object-cache, deleted since) has a merge commit the
@@ -451,7 +452,7 @@ def credits(bd, prs_path):
         after, before = bd.days[oid], bd.days[parents[oid]]
         gains = [max(0, sum(before.get(k, 0) - after.get(k, 0) for k in keys)) for _g, keys in GROUPS]
         if any(gains):
-            w = who[(p.get("author") or {}).get("login", "?")]
+            w = who[BLD.author(p)]
             w[0] += 1
             for i, g in enumerate(gains):
                 w[i + 1] += g
