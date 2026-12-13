@@ -9,6 +9,8 @@
 #include <math.h>
 #include <intrin.h>
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetViewWindowArgs(float, float);  // 0x007c4b00
     void SetCameraToWorldFromBasis(float*);  // 0x007c4d20
@@ -43,18 +45,17 @@ extern "C" void AddColourSample(float* colour, int n, float* dir, void* dst);
 // ---- items of slice s006e2b50 end
 
 // ---- items of slice s006e3100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
-static inline Vec3 V3(float x, float y, float z) { Vec3 v; v.x = x; v.y = y; v.z = z; return v; }
-static inline Vec3 Cross(const Vec3& a, const Vec3& b)
+static inline Vector3 V3(float x, float y, float z) { Vector3 v; v.x = x; v.y = y; v.z = z; return v; }
+static inline Vector3 Cross(const Vector3& a, const Vector3& b)
 {
     return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
-static inline Vec3 NormalizeSafe(const Vec3& v)
+static inline Vector3 NormalizeSafe(const Vector3& v)
 {
     float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
     return V3(v.x * inv, v.y * inv, v.z * inv);
 }
-static inline Vec3 Neg(const Vec3& v) { return V3(-v.x, -v.y, -v.z); }
+static inline Vector3 Neg(const Vector3& v) { return V3(-v.x, -v.y, -v.z); }
 struct Xform { float m[4][4]; };
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // EA 6-arg new (0x00f473a0)
 struct Handle {                  // {object, id} pair returned by the device; default is {-1,-1}
@@ -414,7 +415,7 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
         cFaceCamera* cam = cameras[face];
         ((SP::cViewer*)cam)->SetFarClip(farClip);
 
-        Vec3 d;
+        Vector3 d;
         switch (face) {
         case 0: d = V3(1.0f, 0.0f, 0.0f); break;
         case 1: d = V3(-1.0f, 0.0f, 0.0f); break;
@@ -424,10 +425,10 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
         case 5: d = V3(0.0f, -1.0f, 0.0f); break;
         }
 
-        Vec3 fwd = NormalizeSafe(d);
+        Vector3 fwd = NormalizeSafe(d);
 
         // side vector: d x X for the +-Z faces, d x Y for the others
-        Vec3 side;
+        Vector3 side;
         if (d.x == 0.0f && ((d.y == 0.0f && d.z == 1.0f) || (d.y == 0.0f && d.z == -1.0f)))
             side = NormalizeSafe(Cross(d, V3(1.0f, 0.0f, 0.0f)));
         else
@@ -441,17 +442,17 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
                 side = V3(0.0f, 0.0f, 1.0f);
         }
 
-        Vec3 up = NormalizeSafe(Cross(side, fwd));
+        Vector3 up = NormalizeSafe(Cross(side, fwd));
         if ((d.x == 0.0f && d.y == -1.0f && d.z == 0.0f) || (d.x == 1.0f && d.y == 0.0f && d.z == 0.0f))
             up = Neg(up);
 
-        Vec3 right = Neg(NormalizeSafe(Cross(up, fwd)));
+        Vector3 right = Neg(NormalizeSafe(Cross(up, fwd)));
         if (flip)
             right = Neg(right);
 
         Xform xf;
-        Vec3 negUp = Neg(up);
-        Vec3 negFwd = Neg(fwd);
+        Vector3 negUp = Neg(up);
+        Vector3 negFwd = Neg(fwd);
         xf.m[0][0] = negUp.x;   xf.m[0][1] = negUp.y;   xf.m[0][2] = negUp.z;
         xf.m[1][0] = right.x;   xf.m[1][1] = right.y;   xf.m[1][2] = right.z;
         xf.m[2][0] = negFwd.x;  xf.m[2][1] = negFwd.y;  xf.m[2][2] = negFwd.z;

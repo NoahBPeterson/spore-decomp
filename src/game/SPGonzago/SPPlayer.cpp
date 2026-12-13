@@ -39,6 +39,8 @@ extern "C" void FUN_00c76300();
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -378,7 +380,6 @@ public:
 // ---- items of slice s00c7c0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_0150d6dc;                    // 0x0150d6dc
 extern uint32_t g_01687968;                 // 0x01687968
-struct Vec3 { float x, y, z; };
 class  cRefObj;
 class  cCollectableItems;
 class  cPlayer_s00c7_c0c0;
@@ -4754,7 +4755,7 @@ bool cPlayer_s00c7_c0c0::Read(void* stream)
 
     ver = ((cStream*)stream)->v3c();
     if (ver > 0x1c0013) {
-        Vec3 v;
+        Vector3 v;
         StreamReadInt32(stream, &v);
         FUN_00b6f140(v.x, v.y, v.z);
     }

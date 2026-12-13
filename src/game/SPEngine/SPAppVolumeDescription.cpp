@@ -7,6 +7,8 @@
 #include "EA/ArgScript/cArguments.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace EA {
 namespace Swarm {
 struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
@@ -61,12 +63,9 @@ static void ReadBytes(void* r, void* p, int n) {
   typedef void(__thiscall *F0)(void*, void*, int);
   ((F0)VSLOT(r, 0x30))(r, p, n);
 }
-struct Vec3f {
-  float x, y, z;
-};
 struct VolumeCorner {
-  Vec3f mPos;    // +0x0
-  Vec3f mNormal; // +0xc
+  Vector3 mPos;    // +0x0
+  Vector3 mNormal; // +0xc
 };
 namespace EA {
 namespace Swarm {
@@ -80,9 +79,9 @@ struct cDescription_s007e_e060 {
 namespace SP {
 struct cVolumeDescription : public EA::Swarm::cDescription_s007e_e060 {
   // Retail vtable 0x01453948 (folded with other description types).
-  Vec3f mSeedPoint;               // +0x8
+  Vector3 mSeedPoint;               // +0x8
   float mSliceSpacing;            // +0x14
-  Vec3f mColor;                   // +0x18
+  Vector3 mColor;                   // +0x18
   float mAlpha;                   // +0x24
   uint64_t mResourceID;           // +0x28
   VolumeCorner mCorners[8];       // +0x30
@@ -95,7 +94,7 @@ struct cVolumeDescription : public EA::Swarm::cDescription_s007e_e060 {
 struct VolumeEffectParams {
   uint8_t mUnknown00[0x1c]; // +0x00
   float mSliceSpacing;      // +0x1c
-  Vec3f mColor;             // +0x20
+  Vector3 mColor;             // +0x20
   float mAlpha;             // +0x2c
 };
 struct VolumeCmd {
@@ -265,8 +264,8 @@ void VolumeCmd::Alpha(EA::ArgScript::cArguments_s007e_e060* args)
 void VolumeCmd::Color(EA::ArgScript::cArguments_s007e_e060* args)
 {  void** vt = *(void***)mArgConverter;
   char const* const* p = ((EA::ArgScript::cArguments*)args)->MainArguments(1);
-  Vec3f tmp;
-  Vec3f* r = ((Vec3f*(__thiscall*)(void*, Vec3f*, void*))vt[0xb0 / 4])(mArgConverter, &tmp, (void*)const_cast<char*>(*p));
+  Vector3 tmp;
+  Vector3* r = ((Vector3*(__thiscall*)(void*, Vector3*, void*))vt[0xb0 / 4])(mArgConverter, &tmp, (void*)const_cast<char*>(*p));
   mParams->mColor = *r;}
 
 // 0x007ee7b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007ee7b0/s007ee7b0.cpp

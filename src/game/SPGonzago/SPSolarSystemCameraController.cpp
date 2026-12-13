@@ -23,6 +23,7 @@ extern "C" char g_13ec458[];
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "Spui/cUIHints.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P8;
 struct cSPPlayerInventory;
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
@@ -89,7 +90,6 @@ float  __cdecl  FUN_01041cd0(float a, float b, float c);  // 0x01041cd0 (ret 0xc
 extern float g_1485720;    // 1.0f
 extern float g_13ec4d0;
 extern float g_13ebca0;
-struct Vec3 { float x, y, z; };
 struct Property {
     u8  pad_00[0x12];
     u16 mType_12;                       // +0x12
@@ -122,8 +122,8 @@ struct UFOInv {
 struct cSPCameraControllerSolarSystem {
     // vtable-using base (cDefaultCameraController) occupies 0x00..0x67
     u8  pad_00[0x68];
-    Vec3 mVec_68;                                      // +0x68 (saved/desired)
-    Vec3 mVec_74;                                      // +0x74 (current)
+    Vector3 mVec_68;                                      // +0x68 (saved/desired)
+    Vector3 mVec_74;                                      // +0x74 (current)
     u8   pad_80[4];                                    // 0x80..0x83
     void* mpProperty_84;                               // +0x84 (property manager)
     u8   pad_88[8];                                    // 0x88..0x8f
@@ -739,16 +739,15 @@ extern "C" const float k1488874;         // 0x01488874 (0.1f)
 extern "C" char vtbl_UI_BehaviorMessage[];     // 0x013eb90c (UI::BehaviorMessage base vtable)
 extern "C" char vtbl_SlotMessage[];         // 0x013eb844 (SlotMessage derived vtable)
 extern const float kEffectMaxDistance;  // 0x013fec70 (1500.0f)
-struct Vec4 { float x, y, z, w; };
 struct Matrix34 {
-    Vec4 xAxis;    // +0x00
-    Vec4 yAxis;    // +0x10
-    Vec4 zAxis;    // +0x20
+    Vector4 xAxis;    // +0x00
+    Vector4 yAxis;    // +0x10
+    Vector4 zAxis;    // +0x20
 };
 struct Vec3Row {
     float x, y, z;
     Vec3Row() {}
-    Vec3Row(const Vec4& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3Row(const Vector4& v) : x(v.x), y(v.y), z(v.z) {}
 };
 struct Matrix33 {
     Vec3Row xAxis, yAxis, zAxis;

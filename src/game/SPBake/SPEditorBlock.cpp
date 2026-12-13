@@ -35,6 +35,7 @@
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPEditorBlockSnap.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
@@ -2677,7 +2678,6 @@ struct cSPEditorBlock_s0044_8380 {
 // ---- items of slice s00449ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kRotAngle;                              // 0x015d257c
 template<int N> inline void ScratchSlots_s0044_9ed0() { uint32_t s[N]; }
-struct V3 { float x, y, z; };            // plain POD (SSE copies / integer stores)
 struct V3u {                             // cSPVector3-style with user copy ops (fld/fstp copies)
     float x, y, z;
     V3u() {}
@@ -2691,9 +2691,9 @@ struct Mat : M3 {                        // block member matrix (user operator=,
 V3u __cdecl operator-(const V3u& a, const V3u& b);        // 0x0041db10
 V3u __cdecl operator+(const V3u& a, const V3u& b);        // 0x0041dc10
 V3u __cdecl operator*(const V3u& a, const float& s);      // 0x0041dca0
-V3* __cdecl VecAdd(V3* out, const V3* a, const V3* b);        // 0x0041dc10
-V3* __cdecl VecScale(V3* out, const V3* a, const float* s);   // 0x0041dca0
-V3* __cdecl VecMulMat(V3* out, const V3* a, const M3* m);     // 0x0041daf0
+Vector3* __cdecl VecAdd(Vector3* out, const Vector3* a, const Vector3* b);        // 0x0041dc10
+Vector3* __cdecl VecScale(Vector3* out, const Vector3* a, const float* s);   // 0x0041dca0
+Vector3* __cdecl VecMulMat(Vector3* out, const Vector3* a, const M3* m);     // 0x0041daf0
 M3* __cdecl MulMat(M3* out, const M3* a, const M3* b);        // 0x0041de20
 void __cdecl Orthonormalize(M3* m);                      // 0x00698650
 __declspec(align(16)) struct hkVec4 {
@@ -2718,19 +2718,19 @@ struct hkRigidBodyStub {
     void setTransform(const hkTransformStub& t);          // 0x01087890
 };
 void __cdecl RotationFromMatrix(const M3* m, hkRot* out);   // 0x004a8fc0
-M3* __cdecl MatrixFromAxisAngle(M3* out, const V3* axis, float angle);
+M3* __cdecl MatrixFromAxisAngle(M3* out, const Vector3* axis, float angle);
 struct Matrix3Obj : M3 {
     Matrix3Obj(const M3& o);                               // 0x0041cb40
 };
 extern const M3 kIdentity;                                 // 0x015d2428
-extern const V3 kZeroVec;                                  // 0x015d255c
+extern const Vector3 kZeroVec;                                  // 0x015d255c
 struct BBox {
     V3u mMin, mMax;
     BBox() {}
     BBox(const BBox&);                                     // 0x00511140
     void Reset();                                          // 0x00409c00
     void GetCenter(V3u* out) const;                         // 0x00409b90
-    void SetCenterRadius(const V3* c, float r);            // 0x00409ce0
+    void SetCenterRadius(const Vector3* c, float r);            // 0x00409ce0
     void TransformBy(const struct Xform* x);               // 0x00409dd0
     void Scale(float s);                                   // 0x0044ad00
     float MinAt(int i) const { return (&mMin.x)[i]; }
@@ -2741,7 +2741,7 @@ struct BBox {
 struct Xform {
     uint16_t flags;
     uint16_t version;
-    V3 pos;
+    Vector3 pos;
     float scale;
     M3 orient;
     Xform();                                               // 0x00409930
@@ -2851,7 +2851,7 @@ struct Blk_s0044_9ed0 {
     EditorModelStub* mEditorModel;     // +0x28
     bool mIsFullInit;                  // +0x2c
     char pad2d[0x48 - 0x2d];
-    V3 mPosition;                      // +0x48
+    Vector3 mPosition;                      // +0x48
     char pad54[0x60 - 0x54];
     Mat mOrientation;                  // +0x60
     char pad84[0xa8 - 0x84];
@@ -2871,7 +2871,7 @@ struct Blk_s0044_9ed0 {
     HandleStub* mChildHandleA;         // +0x3ec
     ModelStub* mChildModelB;           // +0x3f0
     char pad3f4[0x40c - 0x3f4];
-    V3 mOffsetVec;                     // +0x40c
+    Vector3 mOffsetVec;                     // +0x40c
     char pad418[0x6cc - 0x418];
     HandleVec mDeformHandles;          // +0x6cc
     char pad6d8[0xdc8 - 0x6d8];
@@ -4530,7 +4530,7 @@ struct Entity {
     void Attach(struct Tracker_s0043_7b00* t);       // 0x00438700
 };
 struct Target_s0043_7b00;
-struct Vec3List { V3* b; V3* e; V3* c; bool IsEmpty(); };   // 0x00526430
+struct Vec3List { Vector3* b; Vector3* e; Vector3* c; bool IsEmpty(); };   // 0x00526430
 struct Target_s0043_7b00 {
     char pad0[4];
     int mId;                            // 4
@@ -4539,7 +4539,7 @@ struct Target_s0043_7b00 {
 };
 struct Hull { int a, b, c; };
 struct Ctx { void ComputeHull(Hull* out); };      // 0x00440b90
-bool __cdecl HullContains(Hull* h, V3* p);        // 0x004a9a90
+bool __cdecl HullContains(Hull* h, Vector3* p);        // 0x004a9a90
 struct Tracker_s0043_7b00 {
     char pad0[0x48];
     Vector3_s0043_7b00 mOrigin;            // 0x48
@@ -4819,7 +4819,7 @@ bool Tracker_s0043_7b00::HasRelevantPoints(Ctx* ctx)
             Hull h;
             ctx->ComputeHull(&h);
             for (int i = 0, n = (int)(p->e - p->b); i < n; i++) {
-                V3 pt = p->b[i];
+                Vector3 pt = p->b[i];
                 if (HullContains(&h, &pt)) {
                     a = true;
                     break;
@@ -4836,7 +4836,7 @@ bool Tracker_s0043_7b00::HasRelevantPoints(Ctx* ctx)
             Hull h;
             ctx->ComputeHull(&h);
             for (int i = 0, n = (int)(p->e - p->b); i < n; i++) {
-                V3 pt = p->b[i];
+                Vector3 pt = p->b[i];
                 if (HullContains(&h, &pt)) {
                     b = true;
                     break;
@@ -7813,8 +7813,8 @@ void Blk_s0044_9ed0::A4a0e0(M3 orient, bool updatePhysics)
         xf->orient = mOrientation;
         xf->flags |= 2;
         xf->version += 1;
-        V3 t0, t1, t2, t3;
-        V3 p = *VecAdd(&t3, &mPosition, VecMulMat(&t2, VecScale(&t1, &mOffsetVec, &mUniformScale), &mOrientation));
+        Vector3 t0, t1, t2, t3;
+        Vector3 p = *VecAdd(&t3, &mPosition, VecMulMat(&t2, VecScale(&t1, &mOffsetVec, &mUniformScale), &mOrientation));
         xf = &mChildModelB->xf;
         xf->pos = p;
         xf->flags |= 4;
@@ -7823,7 +7823,7 @@ void Blk_s0044_9ed0::A4a0e0(M3 orient, bool updatePhysics)
 
     Matrix3Obj m(kIdentity);
     if (!mFlags.test(0)) {
-        V3 axis = *(V3*)&mOrientation;
+        Vector3 axis = *(Vector3*)&mOrientation;
         float angle = -kRotAngle;
         M3 rtmp;
         Matrix3Obj r2(*MatrixFromAxisAngle(&rtmp, &axis, angle));

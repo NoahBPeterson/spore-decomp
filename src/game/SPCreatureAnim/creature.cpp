@@ -21,6 +21,8 @@
 #include <xmmintrin.h>
 #include <new>
 #include "eastl/memory.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 float* NormalizeVec3(float*, float const*, float*);  // 0x009a49d0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 
@@ -2478,17 +2480,16 @@ struct creature_instance_data_s009b_b360 {
 
 // ---- items of slice s009be260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct V3_s009b_e260 { float x, y, z; };
-struct V4 { float x, y, z, w; };
 struct AnimDesc {                       // *slot : creature animation descriptor
     uint32_t pad0[0x10c / 4];           // 0x00..0x10b
     float scaleX, scaleY, scaleZ;       // 0x10c..0x114
-    V4 tint;                            // 0x118..0x127
+    Vector4 tint;                            // 0x118..0x127
 };
 struct BoneSlot {                       // 700 bytes
     AnimDesc* desc;                     // 0x00
     uint32_t pad04[3];                  // 0x04..0x0f
     V3_s009b_e260 pos;                             // 0x10
-    V4 tint;                            // 0x1c
+    Vector4 tint;                            // 0x1c
     V3_s009b_e260 zero;                            // 0x2c
     uint8_t flag38;                     // 0x38
     uint8_t pad39[3];
@@ -2500,9 +2501,9 @@ struct CreatureAnim {
     V3_s009b_e260 a18;                             // 0x18
     V3_s009b_e260 b24;                             // 0x24
     V3_s009b_e260 c30;                             // 0x30
-    V4 d3c;                             // 0x3c
-    V4 e4c;                             // 0x4c
-    V4 f5c;                             // 0x5c
+    Vector4 d3c;                             // 0x3c
+    Vector4 e4c;                             // 0x4c
+    Vector4 f5c;                             // 0x5c
     float g6c;                          // 0x6c
     float h70;                          // 0x70
     V3_s009b_e260 i74;                             // 0x74

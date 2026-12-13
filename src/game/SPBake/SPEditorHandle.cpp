@@ -133,7 +133,6 @@ struct Bitset32 {
         }
     }
 };
-struct V3 { float x, y, z; };
 struct HandleV : IUnknown32 {
 virtual void s2();
 virtual void s3();
@@ -149,8 +148,8 @@ virtual void s12();
 virtual void s13();
     virtual float GetHighlight(int state);                              // 0x38
     virtual float GetOverdrawHighlight(int state);                      // 0x3c
-    virtual const V3* GetColor(V3* out, int state);         // 0x40
-    virtual const V3* GetOverdrawColor(V3* out, int state); // 0x44
+    virtual const Vector3* GetColor(Vector3* out, int state);         // 0x40
+    virtual const Vector3* GetOverdrawColor(Vector3* out, int state); // 0x44
     virtual float GetScale();                                           // 0x48
 };
 #define MDL(F) (((ModelRef*)&this->F)->get())
@@ -186,8 +185,8 @@ virtual void s13();
         }                                                                                \
         {                                                                                \
             cMWModel* mdl = MDL(FIELD);                                                 \
-            V3 tmp;                                                                      \
-            *(V3*)((char*)mdl + 0x4c) = *((HandleV*)this)->VSLOT_COLOR(&tmp, this->mCurrentState); \
+            Vector3 tmp;                                                                      \
+            *(Vector3*)((char*)mdl + 0x4c) = *((HandleV*)this)->VSLOT_COLOR(&tmp, this->mCurrentState); \
         }                                                                                \
         {                                                                                \
             cMWModel* mdl = MDL(FIELD);                                                 \

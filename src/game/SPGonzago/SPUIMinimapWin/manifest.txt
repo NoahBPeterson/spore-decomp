@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0a950@@YA_NXZ  00e0a950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0a9a0@@YAXPBUFloat3@@II@Z  00e0a9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0a9a0@@YAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@II@Z  00e0a9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0aba0@@YIXPAUcPaletteGrid@@PAX1@Z  00e0aba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0abc0@@YI_NPAUcPaletteGrid@@PAXIII1@Z  00e0abc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0ad00@@YIXPAUcPaletteGrid@@PAXI@Z  00e0ad00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -24,4 +24,4 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  _e0e9a0@8  00e0e9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?RemoveAllIcons@cSPUIMinimapWin_s00e0_f050@@QAE_NXZ  00e0fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0bdc0@ObjC@@QAEPAU1@ABU1@@Z  00e0bdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIMinimapWin.cpp  ?ProjectEvent@cMinimapOverlay@@QAE_NPBUVec2@cCityMusicNoteEditor@Audio@SP@@PAUVec3@@@Z  00e0de40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?ProjectEvent@cMinimapOverlay@@QAE_NPBUVec2@cCityMusicNoteEditor@Audio@SP@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00e0de40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -17,6 +17,7 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP {
 struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
     unsigned int GetColorID() const;  // 0x006c0200
@@ -192,7 +193,6 @@ extern "C" void* FUN_00efc910() throw(...);              // 0x00efc910
 extern "C" void* FUN_00efc8f0() throw(...);              // 0x00efc8f0
 extern "C" void AudioSetListener3(void* s, float x, float y, float z);  // 0x009fbc50
 extern "C" float __cdecl sqrtf(float);
-struct Vec3 { float x, y, z; };
 struct RefObj {
     virtual void v0();
     virtual void v1();
@@ -284,7 +284,7 @@ struct GameDataView {
     bool Write(void* stream);                               // 0x00b18590
 };
 extern "C" AudioSysAT* Audio_GetSystemAT();                   // 0x00a206f0
-extern "C" void LogEvent_3475331(int a, int handle, const Vec3* pos) throw(...);  // 0x00657240
+extern "C" void LogEvent_3475331(int a, int handle, const Vector3* pos) throw(...);  // 0x00657240
 void operator delete(void* p);
 namespace EA {
 namespace IO {
@@ -386,7 +386,7 @@ struct cPlaceableSound {
     float GetVolumeScaled();
     void Shutdown();
     void Update();
-    void SetPosition(const Vec3* p);
+    void SetPosition(const Vector3* p);
     bool Write(void* stream);
     cPlaceableSound* Destroy(uint8_t flags);
 };
@@ -649,7 +649,7 @@ void cPlaceableSound::CommitAllProperties()
     AudioSysAT* at = Audio_GetSystemAT();
     int handle = at ? at->v20() : 0;
     m114 = handle;
-    LogEvent_3475331(m118, handle, (const Vec3*)&mSpatX);
+    LogEvent_3475331(m118, handle, (const Vector3*)&mSpatX);
     RecordEvent4((uint32_t)m114, 0xc57f4567, m98, 0);
     RecordEvent4((uint32_t)m114, 0x25df0108, level1, 0);
     if (m121 != 0) {
@@ -870,7 +870,7 @@ void cPlaceableSound::Update()
             cGameNounManager* mgr = SP::NounManager();
             void* avatar = mgr->GetAvatar();
             if (avatar) {
-                Vec3* pos = (Vec3*)((VObj*)((char*)avatar + 0xc0))->v2c();
+                Vector3* pos = (Vector3*)((VObj*)((char*)avatar + 0xc0))->v2c();
                 float dx = pos->x - mSpatX;
                 float dy = pos->y - mSpatY;
                 float dz = pos->z - mSpatZ;
@@ -917,7 +917,7 @@ void cPlaceableSound::Update()
 }
 
 // @ 0x00eac310
-void cPlaceableSound::SetPosition(const Vec3* p)
+void cPlaceableSound::SetPosition(const Vector3* p)
 {
     ((VecThing*)this)->Set3((float*)p);
     uint8_t wasActive = m74;

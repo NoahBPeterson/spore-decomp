@@ -23,6 +23,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/cGonzagoTimer.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoTimer;
 namespace SP { class cSPPaletteItem; }
 namespace SP {
@@ -71,12 +72,11 @@ static const float kViewAngle = 50.0f;                         // 0x014998d4
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
-struct Vec3 { float x, y, z; };
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
 struct Transform {
     uint16_t mFlags;                          // +0x00
     uint16_t mnChangeCount;                   // +0x02
-    Vec3     mPosition;                       // +0x04
+    Vector3     mPosition;                       // +0x04
     float    mfScale;                         // +0x10
     Matrix3  mOrientation;                    // +0x14
 };
@@ -114,7 +114,7 @@ virtual void _v3c();
     virtual void _v40();
     virtual void Apply(int a, void* p, int b);         // +0x44
 };
-struct PositionOwner_s0103_6830 { Vec3* __thiscall FUN_00c8b360(); };
+struct PositionOwner_s0103_6830 { Vector3* __thiscall FUN_00c8b360(); };
 struct cEffectsManager {
 virtual void _v00();
 virtual void _v04();
@@ -178,7 +178,7 @@ public:
 
     void SetEffectEnabled(char enable);                // 0x01036830
     void UpdateSpaceColor(float x, float y, float z);  // 0x01036940
-    void SetEffectTransform(const Vec3& position);           // 0x01036d30
+    void SetEffectTransform(const Vector3& position);           // 0x01036d30
     void ShutdownForGame();                            // 0x010372b0
     void AllianceGraphCreate();                        // 0x01037700
     void FUN_010367e0(char);            // 0x010367e0
@@ -227,13 +227,13 @@ public:
     uint8_t mTimerC8[0x38];                            // +0xc8  SP::cGonzagoTimer
     bool  mb100;                                       // +0x100
     uint8_t pad101[0x0f];                              // +0x101
-    Vec3  mSpaceColor;                                 // +0x110
-    Vec3  mPrevColor;                                  // +0x11c
+    Vector3  mSpaceColor;                                 // +0x110
+    Vector3  mPrevColor;                                  // +0x11c
     int   mn128;                                       // +0x128
     uint8_t pad12c[0x10];                              // +0x12c
     void* mp13c;                                       // +0x13c
 };
-extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
+extern "C" Vector3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
@@ -299,7 +299,7 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-    virtual Vec3* GetPosition();                       // +0x2c
+    virtual Vector3* GetPosition();                       // +0x2c
 };
 struct cEffect34 {                                     // slot 0x2c -> Vector3
 virtual void _v00();
@@ -313,7 +313,7 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-    virtual Vec3* GetPosition(int index);              // +0x2c
+    virtual Vector3* GetPosition(int index);              // +0x2c
 };
 struct cEffectC0 {
 virtual void _v00();
@@ -399,7 +399,7 @@ virtual void _v28();
 virtual void _v2c();
     virtual void _v30();
     virtual void Collect(cSearchElem*** ppBegin, cSearchElem*** ppEnd, int a, int b); // +0x34
-    virtual void GetProbe(Vec3* pOut, int a, Vec3 in); // +0x38
+    virtual void GetProbe(Vector3* pOut, int a, Vector3 in); // +0x38
 virtual void _v3c();
 virtual void _v40();
 virtual void _v44();
@@ -460,7 +460,7 @@ struct cSubSys {
 // ---- items of slice s01036830 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
+extern "C" Vector3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
 extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 
 // ---- items of slice s010377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -590,9 +590,9 @@ struct Entry {                                  // record returned through Tunin
 };
 struct Loco {                                   // locomotion sub-object
     PV_s0103_3de0(0) PV_s0103_3de0(1) PV_s0103_3de0(2) PV_s0103_3de0(3) PV_s0103_3de0(4) PV_s0103_3de0(5) PV_s0103_3de0(6) PV_s0103_3de0(7) PV_s0103_3de0(8) PV_s0103_3de0(9) PV_s0103_3de0(10)
-    virtual Vec3* pv11();                       // +0x2c  GetPosition
+    virtual Vector3* pv11();                       // +0x2c  GetPosition
     PV_s0103_3de0(12) PV_s0103_3de0(13)
-    virtual void pv14(const Vec3* pos);         // +0x38
+    virtual void pv14(const Vector3* pos);         // +0x38
     void FUN_c41d60(void* str);                 // 0x00c41d60
     void FUN_c41d90(void* str);                 // 0x00c41d90
 };
@@ -649,12 +649,12 @@ struct IfaceBank {                              // interface bank used by FUN_01
     Iface*   mIface94;                          // +0x94
     Iface*   mIface98;                          // +0x98
     uint8_t  mPad9C[0x110 - 0x9c];
-    Vec3     mVec110;                           // +0x110
+    Vector3     mVec110;                           // +0x110
 };
 struct Iface44 {                                // +0x80 sub-object, slot 0x44 method
     PV_s0103_3de0(0) PV_s0103_3de0(1) PV_s0103_3de0(2) PV_s0103_3de0(3) PV_s0103_3de0(4) PV_s0103_3de0(5) PV_s0103_3de0(6) PV_s0103_3de0(7) PV_s0103_3de0(8) PV_s0103_3de0(9) PV_s0103_3de0(10) PV_s0103_3de0(11)
     PV_s0103_3de0(12) PV_s0103_3de0(13) PV_s0103_3de0(14) PV_s0103_3de0(15) PV_s0103_3de0(16)
-    virtual void pv17(int mode, const Vec3* value, int count);   // +0x44
+    virtual void pv17(int mode, const Vector3* value, int count);   // +0x44
 };
 struct Behavior {                               // large behaviour/editor subject
     PV_s0103_3de0(0) PV_s0103_3de0(1) PV_s0103_3de0(2) PV_s0103_3de0(3) PV_s0103_3de0(4) PV_s0103_3de0(5) PV_s0103_3de0(6) PV_s0103_3de0(7) PV_s0103_3de0(8) PV_s0103_3de0(9)
@@ -903,7 +903,7 @@ void Behavior::FUN_01034950(int mode, int unused)
         self->mIface84->pv3(1);
         self->mIface88->pv3(1);
         self->mIface98->pv3(0);
-        Vec3 surface;
+        Vector3 surface;
         surface.x = self->mVec110.x;
         surface.y = self->mVec110.y;
         surface.z = self->mVec110.z;
@@ -1062,7 +1062,7 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
         xform.mfScale = kOne;
         xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
-        Vec3* pPos = ((PositionOwner_s0103_6830*)SP::GetActiveStarID())->FUN_00c8b360();
+        Vector3* pPos = ((PositionOwner_s0103_6830*)SP::GetActiveStarID())->FUN_00c8b360();
         xform.mPosition = *pPos;
         xform.mFlags |= 4;
         xform.mnChangeCount++;
@@ -1151,7 +1151,7 @@ void FUN_01036af0()
     xform.mfScale = kOne;
     xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
-    Vec3* pPos = ((cEffectByKey*)pGfx->mpEffectBC)->GetPosition();
+    Vector3* pPos = ((cEffectByKey*)pGfx->mpEffectBC)->GetPosition();
     xform.mPosition = *pPos;
     xform.mFlags |= 4;
     xform.mnChangeCount++;
@@ -1159,7 +1159,7 @@ void FUN_01036af0()
 
     void* pC0 = pGfx->mpEffectC0;
     cEffectByName* pB8 = (cEffectByName*)pGfx->mpEffectB8;
-    Vec3* pPos2 = ((cEffect34*)&((cEffectC0*)pC0)->mp34)->GetPosition(1);
+    Vector3* pPos2 = ((cEffect34*)&((cEffectC0*)pC0)->mp34)->GetPosition(1);
     pB8->SetEffectIndexed(9, pPos2);
 }
 
@@ -1222,7 +1222,7 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
 }
 
 // @ 0x01036d30
-void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
+void cSPSpaceGfx::SetEffectTransform(const Vector3& position)
 {
     cEffectByName* pEffect = (cEffectByName*)mpPlanetBackgroundDustEffect;
     if (pEffect == 0)
@@ -1255,7 +1255,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
 extern "C" int FUN_01036e20() throw(...)
 {
     cSearchSource* pSource = (cSearchSource*)SP::GameViewManager();
-    Vec3 probe;
+    Vector3 probe;
     probe.x = kPickA;
     probe.y = kPickB;
     probe.z = kPickC;

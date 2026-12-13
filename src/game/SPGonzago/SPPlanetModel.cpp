@@ -32,6 +32,8 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include "SP/cRenderer.h"
 #include "eastl/allocator.h"
 #include "SP/EastlStandIns.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::random_access_iterator_tag;
 void operator delete[](void*);  // 0x00f47380
 void FUN_00761cf0(int);  // 0x00761cf0
@@ -1376,7 +1378,6 @@ void vector_s0047_2b80<T,A>::resize(uint32_t n)
 
 // ---- items of slice s00b7ea80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VTC(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-struct Quat { float x, y, z, w; };
 struct S18V { float x, y, z; S18V(const S18V& o) : x(o.x), y(o.y), z(o.z) {} };
 struct S18 { int a; S18V v; char e; char f; int g; };  // +0x12..+0x13 implicit padding
 struct S24a { float a, b, c, d; int e; float f, g, h; int i; };
@@ -1411,11 +1412,11 @@ struct cPlanetModel_s00b7_ea80 {
     void  FUN_f390(int v);                            // 0x00b7f390
     void  FUN_f510(unsigned n);                       // 0x00b7f510
 
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3* a);                     // 0x00b7f190
-    Quat* BuildSurfaceOrientation_2(Quat* out, const Vec3* a, const Vec3* b);    // 0x00b7f1f0
-    Quat* BuildSurfaceOrientation2(Quat* out, const Vec3* a, const Vec3* b);     // 0x00b7f250
-    Quat* BuildPitchedSurfaceOrientation(Quat* out, const Vec3* a, const Vec3* b, float c); // 0x00b7f2b0
-    Quat* BuildSurfaceNormalOrientation(Quat* out, const Vec3* a, const Vec3* b, float c);  // 0x00b7f320
+    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vec3* a);                     // 0x00b7f190
+    Quaternion* BuildSurfaceOrientation_2(Quaternion* out, const Vec3* a, const Vec3* b);    // 0x00b7f1f0
+    Quaternion* BuildSurfaceOrientation2(Quaternion* out, const Vec3* a, const Vec3* b);     // 0x00b7f250
+    Quaternion* BuildPitchedSurfaceOrientation(Quaternion* out, const Vec3* a, const Vec3* b, float c); // 0x00b7f2b0
+    Quaternion* BuildSurfaceNormalOrientation(Quaternion* out, const Vec3* a, const Vec3* b, float c);  // 0x00b7f320
 };
 // ---- items of slice s00b7ea80 end
 
@@ -2942,7 +2943,7 @@ void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3
         sn = sinf(t);
         cs = cosf(t);
     }
-    Quat q;
+    Quaternion q;
     q.w = cs;
     q.x = sn * (inv * cx);
     q.y = (cy * inv) * sn;
@@ -4650,11 +4651,11 @@ void cPlanetModel_s00b8_d190::FUN_00b8d2f0()
 
 // @ 0x00b7f190
 extern "C" float g_156b614[4];  // identity quaternion (0 0 0 1)
-Quat* cPlanetModel_s00b7_ea80::BuildSurfaceOrientation(Quat* out, const Vec3* a)
+Quaternion* cPlanetModel_s00b7_ea80::BuildSurfaceOrientation(Quaternion* out, const Vec3* a)
 {
     if (mpISphere) {
         void** vt = *(void***)mpSphere;
-        ((void(__thiscall*)(void*, Quat*, const Vec3*))vt[0x10c / 4])(mpSphere, out, a);
+        ((void(__thiscall*)(void*, Quaternion*, const Vec3*))vt[0x10c / 4])(mpSphere, out, a);
         return out;
     }
     out->x = g_156b614[0];

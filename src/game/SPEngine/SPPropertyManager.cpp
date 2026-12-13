@@ -55,6 +55,8 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct HashStrNode;
 namespace eastl { struct cString8; }
@@ -1119,11 +1121,10 @@ void cCommandStateB::OnRegister(void* parser, int b)
 }
 
 // @ 0x006a3920
-struct Float3 { float x, y, z; };
-Float3* FUN_006a3920(Float3* out, const float* m)
+Vector3* FUN_006a3920(Vector3* out, const float* m)
 {
-    Float3 tmp;
-    Float3* p = (Float3*)EulerFromMatrix((float*)&tmp, m);
+    Vector3 tmp;
+    Vector3* p = (Vector3*)EulerFromMatrix((float*)&tmp, m);
     out->x = p->x;
     out->y = p->y;
     out->z = p->z;

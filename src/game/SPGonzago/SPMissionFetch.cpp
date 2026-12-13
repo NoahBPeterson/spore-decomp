@@ -16,6 +16,8 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct MissionWideString;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -142,14 +144,9 @@ static inline int AllocSize(void* payload)
 {
     return ((cAllocHeader*)payload)[-1].mSize;
 }
-struct cVec3 {
-    float x;                       // 0x00
-    float y;                       // 0x04
-    float z;                       // 0x08
-};
 struct cVec3Vector {
-    cVec3* mpBegin;                // 0x00
-    cVec3* mpEnd;                  // 0x04
+    Vector3* mpBegin;                // 0x00
+    Vector3* mpEnd;                  // 0x04
 };
 static inline int VT_60_0(void* p)
 {
@@ -187,7 +184,7 @@ struct cPlayerInventory {
 struct cSPSimulatorSpaceGame {
 };
 cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();    // 0x00ffbe50
-cVec3* __cdecl FindInventoryItem(cVec3* out, cVec3Vector* list,
+Vector3* __cdecl FindInventoryItem(Vector3* out, cVec3Vector* list,
                                  cVec3Vector* inventory);  // 0x00c4bdc0
 struct SimCivObject_c7;
 struct cWorldObj_c7 {
@@ -1001,13 +998,13 @@ void cSPMissionFetch::EnterStateTwo()
 }
 
 // @ 0x00c52f20
-bool FindPlayerItem(cVec3Vector* list, cVec3* out)
+bool FindPlayerItem(cVec3Vector* list, Vector3* out)
 {
     if (list->mpBegin != list->mpEnd) {
         cSPSimulatorSpaceGame* sim = GetUFOSimulator();
         cPlayerInventory* inventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
-        cVec3 local;
-        cVec3* item = FindInventoryItem(&local, list, &inventory->mItems718);
+        Vector3 local;
+        Vector3* item = FindInventoryItem(&local, list, &inventory->mItems718);
         *out = *item;
         return true;
     }

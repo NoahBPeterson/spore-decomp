@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 
 #pragma intrinsic(fabs)
@@ -32,9 +34,6 @@ struct Mat9 {
     }
 };
 
-struct Vec3 {
-    float x, y, z;
-};
 
 struct Xf {
     Xf();                         // 0x00409930
@@ -310,7 +309,7 @@ void   BoneDefaultCtor(void* self);                                             
 struct TransformOps_s009c66a0 { TransformOps_s009c66a0* FUN_00537dc0(const TransformOps_s009c66a0* src); };   // 0x00537dc0 (ret 4)
 Mat9*  QuatMulMat(Mat9* out, const float* quat, const Mat9* m);                  // 0x0099c0b0
 Mat9*  ConvMat(Mat9* out, const Mat9* in);                                       // 0x009a46a0
-Vec3*  QuaternionVectorTrans(Vec3* out, const void* q, const Vec3* v);           // 0x0099c1a0
+Vector3*  QuaternionVectorTrans(Vector3* out, const void* q, const Vector3* v);           // 0x0099c1a0
 Mat9*  MatCopyOut(Mat9* out, const Mat9* in);                                    // 0x009c6660
 Mat9*  Matrix3FromQuaternion(Mat9* out, const float* quat);                      // 0x0059c190
 void   EyeLookAtCallback(void*);                                                 // 0x009c5e90
@@ -848,7 +847,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                 if (idx >= nBones)
                     continue;
 
-                Vec3 lp;
+                Vector3 lp;
                 lp.x = invScale * bi->pos[0];
                 lp.y = bi->pos[1] * invScale;
                 lp.z = bi->pos[2] * invScale;
@@ -881,19 +880,19 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                     Mat9 r1;
                     ConvMat(&r1, q);
                     float s = c->scale;
-                    Vec3 lv;
+                    Vector3 lv;
                     lv.x = bm->local_origin[0] * s;
                     lv.y = bm->local_origin[1] * s;
                     lv.z = bm->local_origin[2] * s;
-                    Vec3 t1;
-                    Vec3* p1 = QuaternionVectorTrans(&t1, &bi->rot, &lv);
-                    Vec3 w;
+                    Vector3 t1;
+                    Vector3* p1 = QuaternionVectorTrans(&t1, &bi->rot, &lv);
+                    Vector3 w;
                     w.x = bi->pos[0] + p1->x;
                     w.y = bi->pos[1] + p1->y;
                     w.z = bi->pos[2] + p1->z;
-                    Vec3 t2;
-                    Vec3* p2 = QuaternionVectorTrans(&t2, c->quat, &w);
-                    Vec3 pos;
+                    Vector3 t2;
+                    Vector3* p2 = QuaternionVectorTrans(&t2, c->quat, &w);
+                    Vector3 pos;
                     pos.x = c->pos[0] + p2->x;
                     pos.y = p2->y + c->pos[1];
                     pos.z = p2->z + c->pos[2];

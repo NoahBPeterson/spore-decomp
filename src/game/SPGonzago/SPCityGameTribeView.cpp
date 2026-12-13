@@ -21,6 +21,8 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSpatialObject;
 struct Sim {  // defined in SPGonzago/_at_00ae2e20.cpp
     bool HasId(int);  // 0x00ae3d40
@@ -67,12 +69,10 @@ float kDamageScaleA = 0.0f;                               // 0x016c5c7c
 float kDamageScaleB = 0.0f;                               // 0x016c5c80
 uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
-struct Quat { float x, y, z, w; };
-extern const Vec3     kDefaultOffset;                        // 0x016c5c70
-float* Matrix3FromQuaternion(float* out, const Quat* q);     // 0x0059c190
-void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
-Vec3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
+extern const Vector3     kDefaultOffset;                        // 0x016c5c70
+float* Matrix3FromQuaternion(float* out, const Quaternion* q);     // 0x0059c190
+void*  GonzagoModelWorld(void* model, const Vector3* color);    // 0x00b3d520
+Vector3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
 namespace SP {
 class cSpatialObjectView;
 }
@@ -111,12 +111,12 @@ namespace SP {
 class cSpatial {
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual const Vec3* GetPosition();                       // +0x2c
+    virtual const Vector3* GetPosition();                       // +0x2c
     PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
     virtual float* GetBounds();                              // +0x68
     PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36)
-    virtual void  SetPos(const Vec3* p);                     // +0x94
-    virtual Vec3* GetVec3();                                 // +0x98
+    virtual void  SetPos(const Vector3* p);                     // +0x94
+    virtual Vector3* GetVec3();                                 // +0x98
     PV(39) PV(40) PV(41) PV(42)
     virtual cEffectsView* GetEffectsView();                  // +0xac
     virtual void* SlotB0();                                  // +0xb0
@@ -129,7 +129,7 @@ class cEffectsView {
     uint8_t  pad00[0x04];
     uint32_t mFlags_4;                                       // +0x04
     uint8_t  pad08[0x4c - 0x08];
-    Vec3     mColor_4c;                                      // +0x4c
+    Vector3     mColor_4c;                                      // +0x4c
     float    mFloat_58;                                      // +0x58
     uint8_t  mState_5c;                                      // +0x5c
 };
@@ -163,10 +163,10 @@ class cTribe_s00e9_3c60 {
     uint8_t  pad124[0x170 - 0x124];
     uint32_t mFlags_170;                                     // +0x170
     uint8_t  pad174[0x1e8 - 0x174];
-    Vec3     mPosA_1e8;                                      // +0x1e8
-    Vec3     mPosB_1f4;                                      // +0x1f4
-    Vec3     mPosC_200;                                      // +0x200
-    Vec3     mPosD_20c;                                      // +0x20c
+    Vector3     mPosA_1e8;                                      // +0x1e8
+    Vector3     mPosB_1f4;                                      // +0x1f4
+    Vector3     mPosC_200;                                      // +0x200
+    Vector3     mPosD_20c;                                      // +0x20c
     uint8_t  mByte_218;                                      // +0x218
     uint8_t  pad219[0x21c - 0x219];
     int      mInt_21c;                                       // +0x21c
@@ -209,7 +209,7 @@ class cSpatialObjectView {
     uint8_t  pad04[0x08];
     cSpatialObjectView* mpObject;                            // +0x0c
     uint8_t  pad10[0x08];
-    Vec3     mColor;                                         // +0x18
+    Vector3     mColor;                                         // +0x18
     OpaqueModel mModel_24;                                   // +0x24
     uint8_t  mbTransition_35;                                // +0x35
     uint8_t  pad36[0x02];
@@ -265,11 +265,11 @@ using EA::ResourceMan::Key;
 struct XformMsg {
     uint16_t mFlags;                         // +0x00  bit 2 translation, bit 1 rotation
     uint16_t mModCount;                      // +0x02
-    Vec3     mTranslation;                   // +0x04
+    Vector3     mTranslation;                   // +0x04
     float    mScale;                         // +0x10
     Matrix33 mRotation;                      // +0x14
     XformMsg();                              // 0x00434040
-    void SetPosition(const Vec3* p);         // 0x00571d40
+    void SetPosition(const Vector3* p);         // 0x00571d40
 };
 struct EffectInfo {
     int32_t mId;                             // +0x00
@@ -329,7 +329,7 @@ virtual void v24();
     void*           mpObjectCombatant;                   // +0x10
     uint8_t mField14;                                    // +0x14
     char    pad_15[3];
-    Vec3    mColor;                                      // +0x18
+    Vector3    mColor;                                      // +0x18
     Key      mModelKey;                                  // +0x24
     uint8_t mbField30;                                   // +0x30
     uint8_t mbDamageState;                               // +0x31
@@ -361,7 +361,7 @@ inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 cTribeView_s00e9_2ca0::cTribeView_s00e9_2ca0()
 : mbDrawPerimeter(false), mbTransition(false), mTransitionEnd(0)
 {
-    Vec3 v = { 0.0f, 1.0f, 0.0f };
+    Vector3 v = { 0.0f, 1.0f, 0.0f };
     mColor = v;
     Key key(0xd749c1, 0, 0x5c4fce4c);
     mModelKey = key;
@@ -389,7 +389,7 @@ cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
     {
         mColor = *FUN_00b6f0c0(tribe->mpObj_234);
     }
-    Vec3* sp = t->mSpatial.GetVec3();
+    Vector3* sp = t->mSpatial.GetVec3();
     if (sp->x == 0.0f && sp->y == 0.0f && sp->z == 0.0f)
     {
         view->Slot28(iface, GonzagoModelWorld(&mModel_24, &mColor));
@@ -508,12 +508,12 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
     {
         mpObject->RemoveEffect(id);
         void* e = ((Simulator::cSpatialObject*)mpObject)->FindEntry(id);
-        Vec3 off = kDefaultOffset;
+        Vector3 off = kDefaultOffset;
         Matrix3 rot(kDefaultRotationMatrix);
-        const Vec3* pos = param_2->mSpatial.GetPosition();
+        const Vector3* pos = param_2->mSpatial.GetPosition();
         float len;
         {
-            Vec3 dir = *pos;
+            Vector3 dir = *pos;
             float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + kEpsilon);
             dir.x *= inv;
             dir.y *= inv;
@@ -525,7 +525,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
             off.z += dir.z * h;
             len = h;
         }
-        Quat* q = (Quat*)mpObject->Slot30();
+        Quaternion* q = (Quaternion*)mpObject->Slot30();
         float rot3[9];
         Matrix3FromQuaternion(rot3, q);
         for (int i = 0; i < 9; ++i)
@@ -638,7 +638,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         return;
     }
 
-    Vec3 target;
+    Vector3 target;
     target.x = target.y = target.z = 0.0f;
     switch (state)
     {
@@ -711,7 +711,7 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
         cEffectsView* e = (cEffectsView*)((Simulator::cSpatialObject*)mpObject)->FindEntry(id);
         if (e != 0)
         {
-            Vec3 pos;
+            Vector3 pos;
             pos.x = 0.0f;
             pos.y = kDefaultOffset.x;
             pos.z = kDefaultOffset.y;
@@ -720,7 +720,7 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
             (void)pos;
             float* b = (float*)param_2->mSpatial.GetBounds();
             float scale = b[5] - b[2];
-            const Vec3* p = param_2->mSpatial.GetPosition();
+            const Vector3* p = param_2->mSpatial.GetPosition();
             float inv = 1.0f / sqrtf(p->x * p->x + p->y * p->y + p->z * p->z + kEpsilon);
             e->mColor_4c.x = p->x * inv * scale + pos.x;
             e->mColor_4c.y = p->y * inv * scale + pos.y;

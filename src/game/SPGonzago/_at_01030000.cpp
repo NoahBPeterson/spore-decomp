@@ -30,6 +30,8 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c70a20();  // 0x00c70a20
 };
@@ -169,7 +171,6 @@ inline int RoundUp(float value)
 
 // ---- items of slice s01033de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
 #define G_STR_15B79B8    ((void*)g_15b79b8)
 #define G_STR_15B7844    ((void*)g_15b7844)
 #define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
@@ -202,9 +203,9 @@ struct TuningSource {                           // object pointed at by +0x13c
 };
 struct Loco {                                   // locomotion sub-object
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual Vec3* pv11();                       // +0x2c  GetPosition
+    virtual Vector3* pv11();                       // +0x2c  GetPosition
     PV(12) PV(13)
-    virtual void pv14(const Vec3* pos);         // +0x38
+    virtual void pv14(const Vector3* pos);         // +0x38
     void FUN_c41d60(void* str);                 // 0x00c41d60
     void FUN_c41d90(void* str);                 // 0x00c41d90
 };
@@ -280,7 +281,7 @@ struct IfaceBank {                              // interface bank used by FUN_01
     Iface*   mIface94;                          // +0x94
     Iface*   mIface98;                          // +0x98
     uint8_t  mPad9C[0x110 - 0x9c];
-    Vec3     mVec110;                           // +0x110
+    Vector3     mVec110;                           // +0x110
 };
 struct Gfx94 {                                  // object stored at behaviour+0x94
     PV(0) PV(1) PV(2)
@@ -527,7 +528,7 @@ void Behavior::FUN_01034b90(void* star)
         return;
     }
     ((cSolarSystem_s00c8_6aa0*)sys)->ActivateGraphics(1);
-    Vec3 buf;
+    Vector3 buf;
     for (int i = 0; i < G_PARTICLE_COUNT; i++) {
         ((Gfx94*)self->mIface94)->pv15(G_PARTICLE_RADIUS, G_PARTICLE_RADIUS, &buf);
     }

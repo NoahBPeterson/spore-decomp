@@ -48,6 +48,8 @@ using SP::cCity;
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/cObstacle.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cPlanet;
 struct VObj;
 void* FUN_00b676e0(VObj*);  // 0x00b676e0
@@ -739,7 +741,6 @@ struct ModeTable { int __thiscall FUN_00f3e900(u32 key); };
 
 // ---- items of slice s00b677e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec2 { float x, y; };
-struct Vec4 { float x, y, z, w; };
 struct Obj;
 struct Vtbl
 {
@@ -2190,7 +2191,7 @@ void*  __cdecl FUN_00b676e0(IV_s00b6_94a0* o);         // 0x00b676e0
 int    __cdecl FUN_00b687d0(int handle);    // 0x00b687d0
 bool   __cdecl FUN_00b67ef0(void* ctx, Vec2* out, Vec2* out2);  // 0x00b67ef0
 void*  __cdecl GetUniverseContext_s00b6_94a0();        // 0x01021080
-Vec4*  __cdecl GetMainWindowArea(Vec4* out);                 // 0x00805ea0
+Vector4*  __cdecl GetMainWindowArea(Vector4* out);                 // 0x00805ea0
 void*  __cdecl GetLayoutManager();          // 0x00805070
 struct LayoutMgr { };  // 0x00810620
 struct Layout { };  // 0x008121b0
@@ -3532,7 +3533,7 @@ bool FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2)
 	Vec2 s;
 	bool ok = FUN_00b67dc0(&p, &s);
 
-	SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)((Vec4*)def));
+	SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)((Vector4*)def));
 
 	float fx = ((s.x + DAT_01485720) * def[2]) * DAT_01471064;
 	float fy = ((DAT_01485720 - s.y) * def[3]) * DAT_01471064;
@@ -4278,11 +4279,11 @@ static void FUN_00b694a0(Label_s00b6_94a0* e)
             IV_s00b6_94a0* q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[g_layout[i * 4]], 1);
             IV_s00b6_94a0* t = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0xf0))(q, 0x7392bd8, 0);
             ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(t, 0x7c))(t, 1, 0);
-            AnchorWindowToScreen((float*)((Vec4*)box), (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
+            AnchorWindowToScreen((float*)((Vector4*)box), (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
 
-            Vec4 r1 = *(Vec4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x38))(w));
+            Vector4 r1 = *(Vector4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x38))(w));
             IV_s00b6_94a0* par = (IV_s00b6_94a0*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x10))(w));
-            Vec4* r2 = (Vec4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(par, 0x38))(par));
+            Vector4* r2 = (Vector4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(par, 0x38))(par));
             if (r1.x >= r2->x && r1.y >= r2->y && r1.x < r2->z && r1.y < r2->w &&
                 r1.z >= r2->x && r1.w >= r2->y && r1.z < r2->z && r1.w < r2->w) {
                 idx = i;
@@ -4312,7 +4313,7 @@ static void FUN_00b694a0(Label_s00b6_94a0* e)
     }
     IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(last, 0xf0))(last, 0x7392bd8, 0);
     e->mpWidget2 = win;
-    AnchorWindowToScreen((float*)((Vec4*)box), (UIWindowInterface*)win, 0x300, (UIWindowInterface*)w);
+    AnchorWindowToScreen((float*)((Vector4*)box), (UIWindowInterface*)win, 0x300, (UIWindowInterface*)w);
 }
 
 // @ 0x00b69890
@@ -4431,7 +4432,7 @@ static Vec2* FUN_00b69bd0(Vec2* result, const Vec2* pt, const Vec2* a)
     result->y = a->y;
     float px = pt->x;
     float py = pt->y;
-    Vec4 area;
+    Vector4 area;
     GetMainWindowArea(&area);
     if (result->y > py) {
         float ox = result->x, oy = result->y;
@@ -4491,7 +4492,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
     char cv = vis;
     for (;;) {
         if (cv) {
-            Vec4 area;
+            Vector4 area;
             GetMainWindowArea(&area);
             out->x = ((cur.x + g_1f) * area.z) * g_half;
             out->y = ((g_1f - cur.y) * area.w) * g_half;
@@ -4502,7 +4503,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
                 pos.z = uz * h + dz;
                 vis = FUN_00b67dc0(&pos, &cur);
                 if (vis) {
-                    Vec4 a2;
+                    Vector4 a2;
                     GetMainWindowArea(&a2);
                     Vec2 t;
                     t.x = ((out->x + g_1f) * a2.z) * g_half;
@@ -4518,7 +4519,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
                 pos.z = uz * step + dz;
                 vis = FUN_00b67dc0(&pos, &cur);
                 if (vis) {
-                    Vec4 a3;
+                    Vector4 a3;
                     GetMainWindowArea(&a3);
                     out2->x = ((cur.x + g_1f) * a3.z) * g_half;
                     out2->y = ((g_1f - cur.y) * a3.w) * g_half;
@@ -4581,7 +4582,7 @@ bool FUN_00b6a200(IV_s00b6_94a0* o, Vec2* out)
                  *(float*)(cam + 0x44) * pos.x) + *(float*)(cam + 0x74)) * g_1687944;
     float sum = f0 + f1 + f2;
     if (sum < 0.0f) return false;
-    Vec4 area;
+    Vector4 area;
     GetMainWindowArea(&area);
     out->x = ((q.x + g_1f) * area.z) * g_half;
     out->y = ((g_1f - q.y) * area.w) * g_half;

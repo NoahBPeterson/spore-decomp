@@ -30,6 +30,8 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTribe;
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
@@ -336,9 +338,6 @@ typedef unsigned char u8;
 struct IEmpty {};
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
-struct Vec3 {
-    float x, y, z;
-};
 struct cProperty_s00c4_cb90;
 struct cPropertyList_s00c4_cb90 : VPad<9, IEmpty> {
     virtual bool GetProperty(u32 key, cProperty_s00c4_cb90** out);          // 0x24
@@ -376,7 +375,7 @@ struct cHerdPtrVector {
     void    Erase(cHerd** first, cHerd** last);              // 0x00e25bd0
 };
 struct cLocomotive : VPad<11, IEmpty> {
-    virtual const Vec3* GetPosition();                       // 0x2c
+    virtual const Vector3* GetPosition();                       // 0x2c
 };
 class cCreatureBase {
   public:
@@ -415,11 +414,11 @@ struct cB3d3d0Obj {                                          // object returned 
 };
 struct cPlanetEco {                                          // object stored at planet+0x13c
     u8     pad000[0xbc];
-    Vec3*  mpVecA_bc;                                        // +0xbc
-    Vec3*  mpVecAEnd_c0;                                     // +0xc0
+    Vector3*  mpVecA_bc;                                        // +0xbc
+    Vector3*  mpVecAEnd_c0;                                     // +0xc0
     u8     padC4[0xd0 - 0xc4];
-    Vec3*  mpVecB_d0;                                        // +0xd0
-    Vec3*  mpVecBEnd_d4;                                     // +0xd4
+    Vector3*  mpVecB_d0;                                        // +0xd0
+    Vector3*  mpVecBEnd_d4;                                     // +0xd4
     void   SetBiostabilizer(void* key);                      // 0x00b8e040
 };
 class cPlanet_s00c4_cb90 {
@@ -472,7 +471,7 @@ class cSPMissionBiosphere : public cSPMission_s00c4_cb90 {
     cSPTimer       mTimer_218;                               // +0x218
     cHerdPtrVector mHerds_248;                               // +0x248
 
-    char FindClosestDiseasedAnimal(void* outHerd, Vec3* outPos);   // 0x00c4cb90 (ret 8)
+    char FindClosestDiseasedAnimal(void* outHerd, Vector3* outPos);   // 0x00c4cb90 (ret 8)
     int  FailCurrentPhase();                                       // 0x00c4ccd0
     void OnPlanetDeactivate();                                     // 0x00c4d050
     int  UpdateStateMachine(int delta);                            // 0x00c4d150 (ret 4)

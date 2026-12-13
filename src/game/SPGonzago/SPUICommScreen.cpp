@@ -32,6 +32,7 @@ extern "C" char g_1667bae[];
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "Spui/cUIHints.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cStarManager;
 namespace EA { namespace ResourceMan { class Key; } }
 struct ShadowDesc {  // defined in Spui/_at_0082f9a0_b.cpp
@@ -949,8 +950,6 @@ struct ListNode {
     IWindow* mpData;                                        // +0x08
 };
 struct Float2 { float x, y; };
-struct Float3 { float x, y, z; };
-struct Float4 { float x, y, z, w; };
 struct CommScreenProcView {
     void* mpVtbl;                                           // +0x00 (screen+0x04)
     void* mF04;                                             // +0x04
@@ -2408,12 +2407,12 @@ void cSPUICommScreen_s00dd_3ed0::SetResponseCount(int n)
             ((void (__thiscall*)(void*, uint32_t))
              (*(void***)parent)[0x54 / 4])(parent, 0x4b417d4);
 
-            Float4 rc;
+            Vector4 rc;
             rc.x = 0.0f;
             rc.y = 0.0f;
             rc.z = width;
             rc.w = gFloat18;
-            ((void (__thiscall*)(void*, Float4*))
+            ((void (__thiscall*)(void*, Vector4*))
              (*(void***)parent)[0x60 / 4])(parent, &rc);
 
             ((void (__thiscall*)(void*, int, int))
@@ -2655,12 +2654,12 @@ bool CommScreenProcView::HandleMessage(uint32_t msg, void* param)
         IWindow* pTarget = mCommButtons;
         if (pTarget != 0) {
             float* f = (float*)param;
-            Float3 pos;
+            Vector3 pos;
             pos.x = f[0];
             pos.y = f[1];
             pos.z = f[2];
             _ReadWriteBarrier();
-            ((void (__thiscall*)(void*, Float3*))
+            ((void (__thiscall*)(void*, Vector3*))
              (*(void***)pTarget)[0x30 / 4])(pTarget, &pos);
         }
     }

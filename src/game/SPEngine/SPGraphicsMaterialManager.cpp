@@ -20,6 +20,8 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "SP/cFragmentShader.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cFragmentShader;
 struct TextureRefPtr;
 namespace EA { namespace IO { class IStream; } }
@@ -246,7 +248,6 @@ void WriteUint32(Stream* s, const uint32_t* v, uint32_t n, int flags);
 void WriteUint16(Stream* s, const uint32_t* v, uint32_t n, int flags);
 bool ReadUint32(Stream* s, uint32_t* v, uint32_t n, int flags);
 
-struct Float3 { float x, y, z; };
 typedef void(__cdecl* SpriteDispatchFn)(unsigned short, unsigned short, int);
 struct SpriteDispatchSlot {
     SpriteDispatchFn fn;
@@ -316,14 +317,14 @@ struct ByteVec {
     }
 };
 struct Float3Vec {
-    Float3 *b, *e, *c;
+    Vector3 *b, *e, *c;
     int al[2];
-    void __thiscall FillInsert(Float3* pos, unsigned int n, const Float3* val);
+    void __thiscall FillInsert(Vector3* pos, unsigned int n, const Vector3* val);
 };
-extern Float3* __cdecl CopyRange(Float3* first, Float3* last, Float3* dest);
-extern void __cdecl UninitCopyImpl(Float3** result, Float3* a, Float3* b, Float3* c, Float3* d);
-extern void __cdecl CopyBackward(Float3* first, Float3* last, Float3* destEnd);
-extern void __cdecl FillRange(Float3* first, Float3* last, const Float3* val);
+extern Vector3* __cdecl CopyRange(Vector3* first, Vector3* last, Vector3* dest);
+extern void __cdecl UninitCopyImpl(Vector3** result, Vector3* a, Vector3* b, Vector3* c, Vector3* d);
+extern void __cdecl CopyBackward(Vector3* first, Vector3* last, Vector3* destEnd);
+extern void __cdecl FillRange(Vector3* first, Vector3* last, const Vector3* val);
 
 struct ShaderState {
     uint8_t mHead[0x14];
@@ -974,9 +975,9 @@ ShaderState::~ShaderState()
 }
 
 // @ 0x006e5760
-extern "C" void FillFloat3N(Float3* dst, unsigned int count, const Float3* value) throw(...)
+extern "C" void FillFloat3N(Vector3* dst, unsigned int count, const Vector3* value) throw(...)
 {
-    Float3* p = dst;
+    Vector3* p = dst;
     while (count > 0) {
         if (p) {
             *p = *value;
@@ -1015,15 +1016,15 @@ ShaderState::ShaderState()
 }
 
 // @ 0x006e5870
-void __thiscall Float3Vec::FillInsert(Float3* pos, unsigned int n, const Float3* val)
+void __thiscall Float3Vec::FillInsert(Vector3* pos, unsigned int n, const Vector3* val)
 {
     if ((unsigned int)(c - e) >= n) {
         if (n) {
-            Float3 tmp = *val;
-            Float3* oldEnd = e;
+            Vector3 tmp = *val;
+            Vector3* oldEnd = e;
             unsigned int after = oldEnd - pos;
             if (n < after) {
-                Float3* mid = oldEnd - n;
+                Vector3* mid = oldEnd - n;
                 UninitCopyImpl(&pos, mid, oldEnd, oldEnd, pos);
                 e += n;
                 CopyBackward(pos, mid, oldEnd);
@@ -1032,7 +1033,7 @@ void __thiscall Float3Vec::FillInsert(Float3* pos, unsigned int n, const Float3*
                 unsigned int extra = n - after;
                 FillFloat3N(oldEnd, extra, &tmp);
                 e += extra;
-                Float3* start = pos;
+                Vector3* start = pos;
                 UninitCopyImpl(&pos, start, oldEnd, e, start);
                 e += after;
                 FillRange(start, oldEnd, &tmp);
@@ -1044,13 +1045,13 @@ void __thiscall Float3Vec::FillInsert(Float3* pos, unsigned int n, const Float3*
         if (size == 0) cap = 1;
         unsigned int need = size + n;
         if (need < cap) need = cap;
-        Float3* nb = 0;
+        Vector3* nb = 0;
         if (need) {
-            nb = (Float3*)AllocatorAllocate(need * 12, "Graphics", 0, 0, kAllocFile, 0xd1);
+            nb = (Vector3*)AllocatorAllocate(need * 12, "Graphics", 0, 0, kAllocFile, 0xd1);
         }
-        Float3* p = CopyRange(b, pos, nb);
+        Vector3* p = CopyRange(b, pos, nb);
         FillFloat3N(p, n, val);
-        Float3* q = CopyRange(pos, e, p + n);
+        Vector3* q = CopyRange(pos, e, p + n);
         if (b && ((int*)b)[-1] != 0) {
             operator delete[](b);
         }

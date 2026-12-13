@@ -2,12 +2,13 @@
 #include "types.h"
 #include <math.h>
 #include "SP/cSPTimer.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPTimer;
 
 typedef unsigned int  uint;
 typedef unsigned char uchar;
 
-struct Vec3 { float x, y, z; };
 
 struct cGameNounManager;
 struct cPlanetModel;
@@ -83,7 +84,7 @@ struct cCivilization {
 
     void PickSuperweaponTarget();                 // 0x00bf8710
     bool CanUseSuperweapon(int type);             // 0x00bf8a00
-    void UseSuperweapon(int type, Vec3* pos);     // 0x00bf8a70
+    void UseSuperweapon(int type, Vector3* pos);     // 0x00bf8a70
     bool city_on_continent(void* cont);           // 0x00bf00a0
     bool ShouldReact(int type);                   // 0x00bf7730
     bool SuperweaponOnCooldown(int type);         // 0x00bf1790

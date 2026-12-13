@@ -29,6 +29,8 @@ extern "C" char g_1601760[];
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cSPUIEventLog.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPUIEventLog;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
@@ -463,7 +465,6 @@ typedef unsigned int       u32;
 typedef int                s32;
 typedef unsigned char      u8;
 typedef unsigned __int64   u64;
-struct Vec3 { float x, y, z; };
 struct U32Vec {                          // eastl::vector<unsigned int>
   u32* mpBegin;                          // 0x00
   u32* mpEnd;                            // 0x04
@@ -603,7 +604,7 @@ struct cGameData {
   u32 GetGameDataOwner();                // Simulator::cGameData::GetGameDataOwner
 };
 struct cGameNounManager_s0101_37b0 {
-  Vec3* GetCities();                     // 0x005c65e0
+  Vector3* GetCities();                     // 0x005c65e0
 };
 struct cNounBase {                       // `anonymous_namespace'::BioProtectorSort
   cGameNounManager_s0101_37b0* BioProtectorSort();  // 0x00b8de30 (this = the noun)
@@ -657,7 +658,7 @@ extern "C" void* __cdecl FUN_0107bcb0() throw(...);                          // 
 void  __cdecl FUN_01024df0(u32* first, u32* last, void* cmp);   // 0x01024df0
 extern "C" void  __cdecl UninitCopyRefs_00829110(U32Vec* out, u32* a, u32* b, u32* c, void* d) throw(...);
 void  __cdecl FUN_010144c0(void* self, cStarRefVec* refs);       // 0x010144c0
-void  __cdecl FUN_01012d70(void* a, void* b, Vec3 pos);          // 0x01012d70
+void  __cdecl FUN_01012d70(void* a, void* b, Vector3 pos);          // 0x01012d70
 static MapNode* LowerBoundKey(MapNode* node, MapNode* end, u32 key)
 {
   MapNode* best = end;
@@ -1928,7 +1929,7 @@ void __cdecl FUN_010144c0(void* self, cStarRefVec* refs)
 {  struct LocalCmp {
     float x, y, z;
     LocalCmp(const LocalCmp& o) : x(o.x), y(o.y), z(o.z) {}
-    static inline void Sort(void* first, void* last, Vec3 pos) {
+    static inline void Sort(void* first, void* last, Vector3 pos) {
       ((void(__cdecl*)(void*, void*, LocalCmp))FUN_01012d70)(first, last, *(LocalCmp*)&pos);
     }
   };

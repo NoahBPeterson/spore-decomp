@@ -18,6 +18,7 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct RefObj4;
 struct cTurret_s00bc_e480 {  // defined in SPGonzago/SmallFunctions.cpp
     void FaceAtTarget(RefObj4*);  // 0x00bce480
@@ -178,8 +179,7 @@ extern char gPlanetMode;                             // 0x01654c10
 extern const float kRingRadius;                      // 0x01583d24
 extern "C" const float kOffsetBase;                      // 0x01582e04
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
-typedef Vec3 Vector3;
+typedef Vector3 Vector3;
 struct NounSub {                                     // polymorphic member at Noun+0xc0
 virtual void s0();
 virtual void s1();
@@ -192,7 +192,7 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
 virtual void s10();
-    virtual const Vec3* GetPosition();               // +0x2c
+    virtual const Vector3* GetPosition();               // +0x2c
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -204,7 +204,7 @@ virtual void s19();
 virtual void s20();
 virtual void s21();
 virtual void s22();
-    virtual void GetDirection(Vec3* out);            // +0x5c
+    virtual void GetDirection(Vector3* out);            // +0x5c
 virtual void s24();
 virtual void s25();
 virtual void s26();
@@ -225,7 +225,7 @@ struct Entry {
 };
 struct NounMgr { };               // 0x00b1fdb0
 NounMgr* NounManager();                              // 0x00b3d300
-struct PlanetModelT { Vec3* Project(Vec3* out, const Vec3* in); };   // 0x00b816f0 (ret 8)
+struct PlanetModelT { Vector3* Project(Vector3* out, const Vector3* in); };   // 0x00b816f0 (ret 8)
 PlanetModelT* PlanetModel();                         // 0x00b3d350
 struct cCreatureHungerView {
 };
@@ -260,7 +260,7 @@ static __forceinline void SortEntries(Entry** first, Entry** last, Cmp_s00d5_3b5
         }
     }
 }
-static inline void RotateAxis(Vec3* u, const Vec3& n, float angle, const Vec3& v)
+static inline void RotateAxis(Vector3* u, const Vector3& n, float angle, const Vector3& v)
 {
     float s = sinf(angle * 0.5f);
     float c = cosf(angle * 0.5f);
@@ -280,7 +280,7 @@ public:
     Entry** mpBegin;                                 // +0x20
     Entry** mpEnd;                                   // +0x24
 
-    Entry* Place(Noun* target, Vec3* outPos);
+    Entry* Place(Noun* target, Vector3* outPos);
 };
 namespace SP {
 struct SPObject
@@ -694,28 +694,28 @@ void PosseSim_InitPosse(PosseSim* self)
 }
 
 // @ 0x00d53b50
-Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
+Entry* cRingPlacer::Place(Noun* target, Vector3* outPos)
 {
     NounSub* av = (NounSub*)((char*)((SP::cGameNounManager*)NounManager())->GetAvatar() + 0xc0);
-    const Vec3* p = av->GetPosition();
+    const Vector3* p = av->GetPosition();
     float px = p->x;
     float invLen = 1.0f / sqrtf((px * px + p->y * p->y) + p->z * p->z + 1e-8f);
-    Vec3 n;
+    Vector3 n;
     n.x = px * invLen;
     n.y = p->y * invLen;
     n.z = p->z * invLen;
-    Vec3 v;
+    Vector3 v;
     av->GetDirection(&v);
 
-    const Vec3* ap = av->GetPosition();
+    const Vector3* ap = av->GetPosition();
     NounSub* tsub = &target->mSub;
-    const Vec3* tp = tsub->GetPosition();
+    const Vector3* tp = tsub->GetPosition();
     float dy = tp->y - ap->y;
     float dz = tp->z - ap->z;
     float dx = tp->x - ap->x;
     float distSq = (dz * dz + dy * dy) + dx * dx;
     float invD = 1.0f / sqrtf(distSq + 1e-8f);
-    Vec3 t;
+    Vector3 t;
     t.x = invD * dx;
     t.y = dy * invD;
     t.z = dz * invD;
@@ -745,8 +745,8 @@ Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
         }
         Noun* cur = chosen->mpNoun;
         if (cur && cur != target) {
-            const Vec3* a1 = av->GetPosition();
-            const Vec3* t1 = cur->mSub.GetPosition();
+            const Vector3* a1 = av->GetPosition();
+            const Vector3* t1 = cur->mSub.GetPosition();
             float ey = t1->y - a1->y;
             float ez = t1->z - a1->z;
             float ex = t1->x - a1->x;
@@ -772,15 +772,15 @@ Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
     float rt = tsub->GetRadius();
     float ra = av->GetRadius();
     float r = (ra + rt) + k1;
-    Vec3 off;
+    Vector3 off;
     off.x = t.x * r;
     off.y = t.y * r;
     off.z = t.z * r;
-    const Vec3* pa = av->GetPosition();
+    const Vector3* pa = av->GetPosition();
     t.x = off.x + pa->x;
     t.z = pa->z + off.z;
     t.y = pa->y + off.y;
-    Vec3* proj = PlanetModel()->Project(&off, &t);
+    Vector3* proj = PlanetModel()->Project(&off, &t);
     *outPos = *proj;
     ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)(tsub->GetPosition()), (rw::math::fpu::Vector3Template<float, 0>*)outPos);
     return chosen;

@@ -35,6 +35,8 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "EA/ArgScript/cCommandBase.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x0099c970
 };
@@ -221,7 +223,6 @@ struct EventDesc {
     float  f10;        // +0x10
     float  m[9];       // +0x14
 };
-struct V3 { float x, y, z; };
 struct M9 { float m[9]; };
 __declspec(noinline)
 
@@ -1136,7 +1137,7 @@ void EffectsEmitEvent(void* self, int group, void* mat)
     if (group) {
         desc.flags |= 4;
         desc.count += 1;
-        *(V3*)&desc.f04 = *(V3*)group;
+        *(Vector3*)&desc.f04 = *(Vector3*)group;
     }
     if (mat) {
         float* s = (float*)mat;

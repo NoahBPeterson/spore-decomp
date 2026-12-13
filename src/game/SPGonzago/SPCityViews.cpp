@@ -134,7 +134,6 @@ typedef unsigned int       u32;
     ((R (__thiscall*)(void*, T1, T2, T3))VS(o, off))((void*)(o), (a1), (a2), (a3))
 extern const float kOne;           // 0x01485720 (1.0f)
 extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
-struct Vec3 { float x, y, z; };
 struct cGonzagoTimer {
     void Construct();                                // 0x00b63890
     void Destruct();                                 // 0x00b638b0
@@ -167,7 +166,7 @@ virtual void v24();
     void*   mpObjectCombatant;                           // +0x10
     u8      mField14;                                    // +0x14
     char    pad_15[3];
-    Vec3    mColor;                                      // +0x18
+    Vector3    mColor;                                      // +0x18
     u32     mField24;                                    // +0x24
     u32     mField28;                                    // +0x28
     u32     mField2c;                                    // +0x2c
@@ -247,7 +246,7 @@ virtual void v24();
     void* mpObjectCombatant;            // +0x10
     u8    mField14;                     // +0x14
     char  pad_15[3];
-    Vec3  mColor;                       // +0x18
+    Vector3  mColor;                       // +0x18
     u32   mField24;                     // +0x24
     u32   mField28;                     // +0x28
     u32   mField2c;                     // +0x2c
@@ -386,7 +385,7 @@ public:
 };
 extern "C" void  SetKeyKind(void* v, u32 kind, int flag);  // 0x0068c6d0
 extern "C" void  GetPropertyT_int(void* obj, u32 tag, int* out);  // 0x0040cf10
-extern "C" Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec)
+extern "C" Vector3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec)
 // ---- items of slice s00e88c30 end
 
 // ---- items of slice s00e899b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -847,7 +846,7 @@ struct cCity_s00e8_a510 {
 struct cBuilding_s00e8_a510 {                                    // the QI(0x0E9CB8BA) object
     int   sub_bd1080();                               // 0x00bd1080
 };
-struct cCamera { void GetRight(Vec3* out); };
+struct cCamera { void GetRight(Vector3* out); };
 struct cCombatantQI { };      // 0x00c3f540 (ecx = QI(0xE9CB8BA) obj)         // 0x00b13900 (ret 4)
 struct cEntityPtr { cNounInfo* GetInfo(); };          // 0x00ca71d0
 struct cNounRef { };     // 0x00ac8d60
@@ -857,7 +856,7 @@ void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = r
 cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
 void*          sub_b3d240();                          // 0x00b3d240
-extern "C" Vec3*          Normalize3(Vec3* out, const Vec3* in) throw(...);   // 0x006e6df0
+extern "C" Vector3*          Normalize3(Vector3* out, const Vector3* in) throw(...);   // 0x006e6df0
 float*         Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
 float*         sub_4a9b40(float* out, void* q);              // 0x004a9b40
 namespace SP {
@@ -1730,7 +1729,7 @@ void UpdateCloudTendril(cSpatialObjectView * view)
     centre[1] = (ext[1] + ext[4]) * DAT_01471064;
     centre[2] = (ext[2] + ext[5]) * DAT_01471064;
 
-    Vec3 pts[10];
+    Vector3 pts[10];
     float stepX = (centre[0] - dir[0]) * kTenth;
     float stepY = (centre[1] - dir[1]) * kTenth;
     float stepZ = (centre[2] - dir[2]) * kTenth;
@@ -2240,17 +2239,17 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         mColor = g_cityColor_15a87b4;
     } else {
-        Vec3* w = (Vec3*)VC0(void*, p, 0x84);
-        Vec3* q = (Vec3*)FUN_00bd99e0(w, 0);
+        Vector3* w = (Vector3*)VC0(void*, p, 0x84);
+        Vector3* q = (Vector3*)FUN_00bd99e0(w, 0);
         mColor = *q;
     }
 
-    Vec3  local;
-    Vec3* ref;
+    Vector3  local;
+    Vector3* ref;
     if (VC0(char, &p->mSub, 0x90) == 0) {
-        ref = (Vec3*)&mField24;
+        ref = (Vector3*)&mField24;
     } else {
-        Vec3* w = (Vec3*)VC0(void*, &p->mSub, 0x98);
+        Vector3* w = (Vector3*)VC0(void*, &p->mSub, 0x98);
         local = *w;
         ref = &local;
     }
@@ -2260,8 +2259,8 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
     if (mpObject != 0) {
         cCombatant* c = (cCombatant*)VC1(void*, mpObject, 0xb8, u32, 0x13f94d4);
         if (c != 0 && c->GetDamageState() == 2) {
-            Vec3* w = (Vec3*)VC0(void*, mpObject, 0x98);
-            Vec3  key = *w;
+            Vector3* w = (Vector3*)VC0(void*, mpObject, 0x98);
+            Vector3  key = *w;
             SetKeyKind(&key, 0x7e, 0);
             VC1(void, mpObject, 0x94, void*, &key);
             cXform* x = (cXform*)VC0(void*, this, 0x2c);
@@ -2988,10 +2987,10 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
         if (VC0(int, C, 0x20) == 0x18ea1eb && SP::GetCurrentGameMode() != 0x1654c10) {
             bool facing = false;
             if (GetCamera()) {
-                Vec3 camv;
+                Vector3 camv;
                 GetCamera()->GetRight(&camv);
-                Vec3 t;
-                Vec3* n = (Vec3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&t, (rw::math::fpu::Vector3Template<float, 0> const*)((const Vec3*)VC0(void*, C + 0x34, 0x2c)));
+                Vector3 t;
+                Vector3* n = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&t, (rw::math::fpu::Vector3Template<float, 0> const*)((const Vector3*)VC0(void*, C + 0x34, 0x2c)));
                 facing = ((n->y * camv.y + n->z * camv.z) + n->x * camv.x) > 0.0f;
             }
             cCity_s00e8_a510* city = (cCity_s00e8_a510*)H;
@@ -3037,13 +3036,13 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
             const float* pc = (const float*)VC0(void*, sub34, 0x2c);
             char* hs = H + 0x120;
             const float* p2 = (const float*)VC0(void*, hs, 0x2c);
-            Vec3 d;
+            Vector3 d;
             d.x = p2[0] - pc[0];
             d.y = p2[1] - pc[1];
             d.z = p2[2] - pc[2];
             float r = FF32(H, 0x300);
-            Vec3 tmpn;
-            Vec3* nn = Normalize3(&tmpn, (const Vec3*)VC0(void*, hs, 0x2c));
+            Vector3 tmpn;
+            Vector3* nn = Normalize3(&tmpn, (const Vector3*)VC0(void*, hs, 0x2c));
             float x = r * nn->x + d.x;
             float y = nn->y * r + d.y;
             float z = nn->z * r + d.z;
@@ -3070,18 +3069,18 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
             long long thresh = (long long)(((0x4b1 - *sel) * 4000) / 0x4b0 + 2000);
             if (elapsed > (u64)thresh) {
                 const float* p = (const float*)VC0(void*, sub34, 0x2c);
-                Vec3 v1;
+                Vector3 v1;
                 v1.x = p[0]; v1.y = p[1]; v1.z = p[2];
                 const float* q = (const float*)VC0(void*, sub34, 0x68);
                 float len = q[5] - q[2];
-                Vec3 t;
-                Vec3* n = (Vec3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&t, (rw::math::fpu::Vector3Template<float, 0> const*)&v1);
-                Vec3 pos;
+                Vector3 t;
+                Vector3* n = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&t, (rw::math::fpu::Vector3Template<float, 0> const*)&v1);
+                Vector3 pos;
                 pos.x = len * n->x + v1.x;
                 pos.y = n->y * len + v1.y;
                 pos.z = n->z * len + v1.z;
                 void* mgr = sub_b3d240();
-                Vec3 out;
+                Vector3 out;
                 void* r5c = VC1(void*, sub34, 0x5c, void*, &out);
                 VC3(void, mgr, 0x60, int, 0x6257fd5 + (isSpace ? 1 : 0), void*, &pos, void*, r5c);
                 ((SP::cSPTimer*)&mTimer)->Restart();

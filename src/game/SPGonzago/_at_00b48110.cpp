@@ -1,11 +1,12 @@
 // Functions near 0x00b48110 whose own source file is not known yet.
 #include <math.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 typedef unsigned int  uint;
 typedef unsigned char uchar;
 
-struct Vec3 { float x, y, z; };
 
 struct cGameObject {
     char  mPad00[0x75];                                          // +0x00
@@ -89,7 +90,7 @@ inline uint   vtGetId(cGameObject* p)             { return ((cGameVtbl*)vtOf(p))
 struct cSurfaceObj {
     char  mPad00[0x0c];
     int   mKind;                                                 // +0x0c
-    Vec3* FUN_00b3da90(Vec3* pOut, int nIndex, cSurfaceObj* pOther);  // 0x00b3da90
+    Vector3* FUN_00b3da90(Vector3* pOut, int nIndex, cSurfaceObj* pOther);  // 0x00b3da90
 };
 
 extern "C" void* __cdecl FUN_00c83c90(cGameObject** pFirst, cGameObject** pLast,

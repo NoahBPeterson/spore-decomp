@@ -10,6 +10,8 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "SP/cObstacle.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -53,7 +55,6 @@ extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d) t
 void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
 void   __cdecl   FUN_00b22930(void* noun);              // 0x00b22930 (ret 4)
 void*  __cdecl   FUN_00c04590();                        // 0x00c04590
-struct Vec3 { float x, y, z; };
 struct Mat3 {
 };
 struct TriggerMgr {
@@ -176,7 +177,7 @@ struct NewPlant {
     float mFloat_44;                                   // +0x44
 };
 struct SpeciesMgr {
-    void* FUN_00b2b430(Vec3 v, int a, void* profile, void* key, void* desc); // ret 0x1c
+    void* FUN_00b2b430(Vector3 v, int a, void* profile, void* key, void* desc); // ret 0x1c
 };
 struct SpeciesProfile {
     u8 pad_00[0x90];
@@ -293,7 +294,7 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
     if (profile == 0)
         return;
 
-    Vec3 v = { desc.x, desc.y, desc.z };
+    Vector3 v = { desc.x, desc.y, desc.z };
     SpeciesMgr* mgr = (SpeciesMgr*)SP::GamePlantManager();
     NewPlant* np = (NewPlant*)mgr->FUN_00b2b430(v, 0, profile, &pa->mpKey_7c, &desc);
     ((::NewPlant_s00c3_e270*)np)->FUN_00c3e270(pa->mFloat_44);

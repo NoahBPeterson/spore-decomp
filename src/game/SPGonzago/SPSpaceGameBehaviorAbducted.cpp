@@ -17,6 +17,8 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Any;
 struct V3;
 struct V3_;
@@ -482,16 +484,11 @@ static const float g_01485720 = 1.0f;        // 0x01485720  1.0f
 extern const float g_014996fc;        // 0x014996fc  FLT_MAX
 extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f
 typedef void* Vp;
-struct cVec3 {
-    float x;
-    float y;
-    float z;
-};
 struct cBehaviorHost {
 };
 struct cPlanetModel {
-    cVec3* DirectionToSurfacePosition(cVec3* out, void* value);   // 0x00b815a0
-    cVec3* F81630(cVec3* out, void* value);                       // 0x00b81630
+    Vector3* DirectionToSurfacePosition(Vector3* out, void* value);   // 0x00b815a0
+    Vector3* F81630(Vector3* out, void* value);                       // 0x00b81630
     float  F7E430(void* value, char flag);                        // 0x00b7e430
 };
 struct cAgentTargetA {
@@ -522,7 +519,7 @@ struct cAgentEvent {
     void* mpField08;             // +0x08  cleared
     void* mpField0C;             // +0x0c
     void* mpField10;             // +0x10
-    cVec3 mOrigin;               // +0x14
+    Vector3 mOrigin;               // +0x14
     float mf20;                  // +0x20
     void* mpField24;             // +0x24  cleared
     unsigned mField28;           // +0x28
@@ -883,7 +880,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
     if (agent == 0)
         return;
 
-    cVec3 surfaceDir;
+    Vector3 surfaceDir;
 
     // ---- first hash: 0xce9f6639 -------------------------------------------------------------
     Vp obj1 = VC1U(agent, 0x08, 0xce9f6639u);
@@ -907,7 +904,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
 
         Vp value = VC0(&target->mHost, 0x2c);
         cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
-        cVec3* dir = planet->DirectionToSurfacePosition(&surfaceDir, value);
+        Vector3* dir = planet->DirectionToSurfacePosition(&surfaceDir, value);
         VC1P(&target->mHost, 0x38, dir);
 
         target->mField224 = 0;
@@ -920,8 +917,8 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
         ((::cCreaturePart_s00c4_1d60*)&target->mHost)->SetStimulusTarget((*(V3_ const*)(&g_016ded38)));
 
         Vp source = VC0(&target->mHost, 0x2c);
-        cVec3* slot = ((cVec3*)((::V3Map*)&mOwner)->FindOrAdd((*(Any* const const*)(&obj2))));
-        *slot = *(const cVec3*)source;
+        Vector3* slot = ((Vector3*)((::V3Map*)&mOwner)->FindOrAdd((*(Any* const const*)(&obj2))));
+        *slot = *(const Vector3*)source;
 
         target->mbField528 = 0;
     }
@@ -940,7 +937,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
 
         Vp value = VC0(&target->mHost, 0x2c);
         cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
-        cVec3* dir = planet->F81630(&surfaceDir, value);
+        Vector3* dir = planet->F81630(&surfaceDir, value);
         VC1P(&target->mHost, 0x38, dir);
 
         Vp probe = VC0(&target->mHost, 0x2c);

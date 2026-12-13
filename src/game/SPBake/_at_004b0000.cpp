@@ -7,14 +7,15 @@
 #include <string.h>
 #include <new>
 #include "eastl/allocator.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 using eastl::sp_vector_allocator;
 
 // ---- items of slice s004b0490 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct V3 { float x, y, z; };
-struct B24 { V3 a; V3 b; };
+struct B24 { Vector3 a; Vector3 b; };
 struct Vec24 {
     char* mpBegin;
     char* mpEnd;

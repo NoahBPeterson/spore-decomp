@@ -62,7 +62,6 @@ typedef uint32_t u32;
 typedef uint16_t u16;
 typedef uint8_t  u8;
 typedef int16_t  i16;
-struct Vec3 { float x, y, z; };
 struct Mat3 { float m[9]; Mat3* Assign(const void* src); };   // Assign 0x41cb40
 struct cSPModelManager {
 virtual void v0();
@@ -98,7 +97,7 @@ virtual void v4();
 virtual void v6();
 virtual void v7();
 virtual void v8();
-    virtual void GetHandlePosition(Vec3* out);     // slot 9 (+0x24)
+    virtual void GetHandlePosition(Vector3* out);     // slot 9 (+0x24)
 virtual void v10();
 virtual void v11();
 virtual void v12();
@@ -128,8 +127,8 @@ struct cModelDeformationHandle {
     u32 mField0;                 // +0
     cSPTransformOps mTransform;  // +4
     u32 mField3c;                // +0x3c
-    Vec3 mVec40;                 // +0x40
-    Vec3 mVec4c;                 // +0x4c
+    Vector3 mVec40;                 // +0x40
+    Vector3 mVec4c;                 // +0x4c
     float mFloat58;              // +0x58
     cModelDeformationHandle* Copy(const cModelDeformationHandle* src);  // 0x47fda0
 };
@@ -145,9 +144,9 @@ struct cSPEditorHandleDeform_s0047_f520 : cSPEditorHandle {
     char* mpSoundEnd;                          // +0x120
     char* mpSoundCap;                          // +0x124
     char pad128[4];                            // +0x128
-    Vec3 mVec12c;                              // +0x12c
-    Vec3 mVec138;                              // +0x138
-    Vec3 mVec144;                              // +0x144
+    Vector3 mVec12c;                              // +0x12c
+    Vector3 mVec138;                              // +0x138
+    Vector3 mVec144;                              // +0x144
     char pad150[0x184 - 0x150];
     float mPreviewDelta;                       // +0x184
     cSPEditorTrianglePinningInfo mTriangleInfo; // +0x188
@@ -173,9 +172,9 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
     char* mpSoundEnd;                          // +0x120
     char* mpSoundCap;                          // +0x124
     char pad128[4];                            // +0x128
-    Vec3 mVec12c;                              // +0x12c
-    Vec3 mVec138;                              // +0x138
-    Vec3 mVec144;                              // +0x144
+    Vector3 mVec12c;                              // +0x12c
+    Vector3 mVec138;                              // +0x138
+    Vector3 mVec144;                              // +0x144
     char pad150[0x184 - 0x150];
     float mPreviewDelta;                       // +0x184
     cSPEditorTrianglePinningInfo mTriangleInfo; // +0x188
@@ -191,17 +190,17 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
 };
 extern void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self);   // 0x47fcb0
 struct DeformIface { void* QueryInterface(u32 id); };
-extern float Vec3_Dot(Vec3* a, void* b);                                  // FUN_00455cc0
+extern float Vec3_Dot(Vector3* a, void* b);                                  // FUN_00455cc0
 // helpers used by cSPEditorHandleDeform::SetData / UpdateDirection / Init (slice s0047f520)
 static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
 {
     if (bit < 0x40)
         m->mGroups[bit >> 5] |= 1u << (bit % 32);
 }
-extern Vec3* Vec3_Sub(Vec3* out, void* a, void* b);                       // FUN_0041db10
+extern Vector3* Vec3_Sub(Vector3* out, void* a, void* b);                       // FUN_0041db10
 extern "C" Mat3* Matrix3_Transposed(void* out, void* xf) throw(...);                         // FUN_0041ded0
-extern Vec3* Mat3_TransformDir(Vec3* out, Mat3* m, Vec3* v);              // FUN_0047ff90
-extern Vec3* Vec3_Normalize(Vec3* out, Vec3* v);                          // FUN_00436ce0
+extern Vector3* Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v);              // FUN_0047ff90
+extern Vector3* Vec3_Normalize(Vector3* out, Vector3* v);                          // FUN_00436ce0
 // ---- items of slice s0047f520 end
 
 // ---- items of slice s00480320 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -349,7 +348,7 @@ void* __fastcall cSPEditorHandleDeform_Ctor(cSPEditorHandle* self)
     d->mpSoundEnd = d->mpSoundBegin;
     d->mpSoundCap = d->mpSoundBegin + 1;
     for (int off = 0; off < 3; off++) {
-        Vec3* v = (Vec3*)((char*)d + 0x12c + off * 0xc);
+        Vector3* v = (Vector3*)((char*)d + 0x12c + off * 0xc);
         v->x = kDeformVec0;
         v->y = kDeformVec1;
         v->z = kDeformVec2;
@@ -439,7 +438,7 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
     }
     Vec3_s0048_0320 tmp;
     {
-        Vec3 diff;
+        Vector3 diff;
         tmp = *(Vec3_s0048_0320*)Vec3_Sub(&diff, &mData.mVec4c, &mData.mVec40);
         {
             MCopy m;
@@ -447,11 +446,11 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
                 Mat3 xf;
                 m.Set(*Matrix3_Transposed(&xf, (char*)H::Mdl(mBlock) + 0x1c));
                 {
-                    Vec3 dir;
-                    *(Vec3POD*)&tmp = *(Vec3POD*)Mat3_TransformDir(&dir, &m.v, (Vec3*)&tmp);
+                    Vector3 dir;
+                    *(Vec3POD*)&tmp = *(Vec3POD*)Mat3_TransformDir(&dir, &m.v, (Vector3*)&tmp);
                     {
-                        Vec3 nrm;
-                        mVec12c = *Vec3_Normalize(&nrm, (Vec3*)&tmp);
+                        Vector3 nrm;
+                        mVec12c = *Vec3_Normalize(&nrm, (Vector3*)&tmp);
                     }
                 }
             }
@@ -462,11 +461,11 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
 }
 
 // 0x0047ff90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047ff90/s0047ff90.cpp
-Vec3* Mat3_TransformDir_(Vec3* out, char* mat, void* v)
+Vector3* Mat3_TransformDir_(Vector3* out, char* mat, void* v)
 {
-    float a = Vec3_Dot((Vec3*)v, mat);
-    float b = Vec3_Dot((Vec3*)v, mat + 0xc);
-    float c = Vec3_Dot((Vec3*)v, mat + 0x18);
+    float a = Vec3_Dot((Vector3*)v, mat);
+    float b = Vec3_Dot((Vector3*)v, mat + 0xc);
+    float c = Vec3_Dot((Vector3*)v, mat + 0x18);
     out->x = a; out->y = b; out->z = c;
     return out;
 }

@@ -50,13 +50,15 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "eastl/list.h"
 #include "SPGonzago/LayoutTables.h"
 #include "SP/SPUILayoutHelpers.h"
-namespace SP { struct Vec3; }
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+namespace SP { struct Vector3; }
 struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void* GetActiveTool();  // 0x00c23290
 };
 namespace SP {
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
-    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+    SP::Vector3 const* GetPosition();  // 0x00c6acc0
 }; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
@@ -121,23 +123,22 @@ struct RBTree
     Node* NewNode(const Node* src, void* parent);   // 0x00af08e0
     Node* Clone(Node* src, void* parent);
 };
-struct Vec3 { float x, y, z; };
 struct World
 {
     RBTree tree;         // +0x00 .. +0x1b
     u32 gap1c;           // +0x1c
     u32 f20;             // +0x20
     u32 f24;             // +0x24
-    Vec3 p;              // +0x28
+    Vector3 p;              // +0x28
     u32 d34, d38, d3c;   // +0x34
     u8 flag40;           // +0x40
     u8 pad41[7];
-    Vec3 q;              // +0x48
+    Vector3 q;              // +0x48
     float f54;           // +0x54
     u32 pad58[0x1d];     // +0x58 .. +0xcb
-    Vec3 r6;             // +0xcc
-    Vec3 r5;             // +0xd8
-    Vec3 r7;             // +0xe4
+    Vector3 r6;             // +0xcc
+    Vector3 r5;             // +0xd8
+    Vector3 r7;             // +0xe4
 };
 struct Pair { u32 key; World w; };
 struct ListHead { eastl::ListNodeBase* next; eastl::ListNodeBase* prev; };               // 0x08

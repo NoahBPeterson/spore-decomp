@@ -19,6 +19,8 @@
 #include "eastl/string.h"
 #include "eastl/memory.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
     V_006a40a0* init(unsigned int, int);  // 0x006a40a0
 };
@@ -274,7 +276,6 @@ struct EAString16A {
 };
 EAString16A EAConvertToString16A(const char* in, int len);   // 0x0093c5a0
 struct NameKey { unsigned int a, b, c; };
-struct Vec3 { float x, y, z; };
 
 // EA::ArgScript::cIParser retail vtable is shifted +1 slot (+4B) relative to dev header
 struct ArgParser {
@@ -320,9 +321,9 @@ struct ArgParser {
     virtual int ParseInt(const char* s);                      // slot 39 (+0x9c)
     virtual uint32_t ParseUInt(const char* s);                // slot 40 (+0xa0)
     virtual void v41();
-    virtual Vec3 ParseVector3(const char* s);                // slot 42 (+0xa8)
+    virtual Vector3 ParseVector3(const char* s);                // slot 42 (+0xa8)
     virtual void v43();
-    virtual void GetVec(Vec3* out, const void* in);           // slot 44 (+0xb0)
+    virtual void GetVec(Vector3* out, const void* in);           // slot 44 (+0xb0)
 };
 
 struct EffectsParserProxy {
@@ -931,7 +932,7 @@ void cGroupGameModelCommand::Execute(cArguments* args)
 
     a = args->OptionArguments("color", 1);
     if (a != 0) {
-        Vec3 v;
+        Vector3 v;
         parser->GetVec(&v, a[0]);
         desc->mCX = v.x;
         desc->mCY = v.y;

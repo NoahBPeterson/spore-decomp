@@ -25,6 +25,8 @@ using EA::Swarm::cEffectParams;
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int Count() const;  // 0x008d3ac0
 };
@@ -589,12 +591,11 @@ struct AbilityDesc {
     char           pad30[0x10];
     float*         mScale;     // +0x40
 };
-struct Vec3f { float x, y, z; };
 struct Mat3f { float m[9]; };
 struct TransformTemp {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
-    Vec3f          mTranslation;        // +0x04
+    Vector3          mTranslation;        // +0x04
     float          mScale;              // +0x10
     Mat3f          mRotation;           // +0x14
 };

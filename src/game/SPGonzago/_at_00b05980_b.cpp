@@ -1,9 +1,10 @@
 // Functions near 0x00b05980 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 template<class T> static inline T& At(void* p, unsigned o) { return *(T*)((char*)p + o); }
 
-struct Vec3 { float x, y, z; };
 
 typedef void  (__thiscall *F0v)(void*);
 typedef int   (__thiscall *F0i)(void*);
@@ -24,7 +25,7 @@ extern "C" {
     void*  FUN_00b3d300(void* obj);                               // SP::NounManager(obj)
     void   FUN_00f47380(void* p);                                 // operator delete
     void*  FUN_00f473a0(uint32_t sz, const char* name, int a, int b, const char* file, int line);
-    void   FUN_006271a0(Vec3* out, void* elem, void* xform);      // translateTransform
+    void   FUN_006271a0(Vector3* out, void* elem, void* xform);      // translateTransform
     void   FUN_0093a780(void* dst, void* count, int n, int c);    // ReadInt32
     void   FUN_0093a800(void* dst, void* val, int n, int c);      // ReadXXX
     void   FUN_00ac44a0(void* self, void* other);                 // vector<GlyphInfo>::operator=

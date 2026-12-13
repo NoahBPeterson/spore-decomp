@@ -43,6 +43,8 @@ extern "C" char g_145ef78[];
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
@@ -1653,11 +1655,6 @@ public:
 
     cListenerBase();                                        // 0x00b232b0
     void FUN_00b23560(cInteractable* pObject);              // 0x00b23560
-};
-struct tVec3 {
-    float x;                                    // +0x00
-    float y;                                    // +0x04
-    float z;                                    // +0x08
 };
 class cInteractable {
 public:
@@ -3538,7 +3535,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
             if (pQueried->v2c())
                 continue;
         }
-        tVec3* pObjectPos = (tVec3*)pObject->v2c();
+        Vector3* pObjectPos = (Vector3*)pObject->v2c();
         float dx = pObjectPos->x - vPosition.x;
         float dy = pObjectPos->y - vPosition.y;
         float dz = pObjectPos->z - vPosition.z;

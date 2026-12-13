@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_005a0000.cpp  ?SetSomething@Cam@@QAEXUVec3@@_N@Z  005a2010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005a0000.cpp  ?SetSomething@Cam@@QAEXV?$Vector3Template@M$0A@@fpu@math@rw@@_N@Z  005a2010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005a0000.cpp  ?OnKeyDown@Cam@@QAE_NHH@Z  005a2080  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005a0000.cpp  ?OnKeyUp@Cam@@QAE_NHH@Z  005a2120  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005a0000.cpp  ?OnMouseUp@Cam@@QAE_NHMMH@Z  005a21c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

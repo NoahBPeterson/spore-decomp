@@ -22,6 +22,8 @@ extern "C" char g_147f604[];
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
 #include "SP/StimulusUtil.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
@@ -134,7 +136,6 @@ extern "C" void*  __cdecl memcpy(void*, const void*, unsigned int);
 #pragma warning(disable : 4305)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-struct Float3 { float x, y, z; };
 struct cPaletteGrid;
 struct IWin;
 struct ISlot {

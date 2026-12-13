@@ -42,6 +42,9 @@ extern "C" char g_16ac2c8[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 extern "C" void HelpWFun(void*, void*) throw(...);  // 0x00804ed0
 struct cTribeDisplayStrategy {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     char FUN_00cca090();  // 0x00cca090
@@ -531,23 +534,12 @@ void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
 // ---- items of slice s00e21880 end
 
 // ---- items of slice s00e22860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cVec3 {
-    float x;                       // 0x00
-    float y;                       // 0x04
-    float z;                       // 0x08
-};
 struct cVec2 {
     cVec2() {}
     cVec2(float ax, float ay) : x(ax), y(ay) {}
     cVec2(const cVec2& other) : x(other.x), y(other.y) {}
     float x;                       // 0x00
     float y;                       // 0x04
-};
-struct cVec4 {
-    float x;                       // 0x00
-    float y;                       // 0x04
-    float z;                       // 0x08
-    float w;                       // 0x0c
 };
 struct cSPUIWindow;
 struct cSPUILayout_s00e2_2860 {
@@ -574,9 +566,9 @@ static inline int VT_1C_0(void* p)
 {
     return ((int (__thiscall*)(void*))(*(void***)p)[0x07])(p);
 }
-static inline cVec4* VT_38_0(void* p)
+static inline Vector4* VT_38_0(void* p)
 {
-    return ((cVec4* (__thiscall*)(void*))(*(void***)p)[0x0e])(p);
+    return ((Vector4* (__thiscall*)(void*))(*(void***)p)[0x0e])(p);
 }
 static inline void* VT_0C_1(void* p, int a)
 {
@@ -594,9 +586,9 @@ static inline float VT_C0_0(void* p)
 {
     return ((float (__thiscall*)(void*))(*(void***)p)[0x30])(p);
 }
-static inline void VT_6C_1(void* p, const cVec4* v)
+static inline void VT_6C_1(void* p, const Vector4* v)
 {
-    ((void (__thiscall*)(void*, const cVec4*))(*(void***)p)[0x1b])(p, v);
+    ((void (__thiscall*)(void*, const Vector4*))(*(void***)p)[0x1b])(p, v);
 }
 static inline void VT_70_2F(void* p, float a, float b)
 {
@@ -638,7 +630,7 @@ struct cSPUIPosse_s00e2_2860 {
     int           mField60;                // 0x60
     u8            mPad0064[0x6c - 0x64];
     int           mField6c;                // 0x6c
-    cVec3         mRect70;                 // 0x70
+    Vector3         mRect70;                 // 0x70
     cSPUILayout_s00e2_2860   mLayout7c;               // 0x7c
     u8            mPad0094[0xa4 - 0x94];
     cAudioEntry*  mpAudioBeginA4;          // 0xa4
@@ -664,7 +656,7 @@ struct cSPUIPosse_s00e2_2860 {
     void  SetToolWindowState(int a, int b);// 0x00e21bd0
     void  RefreshToolWindow(int a);        // 0x00e21ca0
 
-    cVec4 GetWindowBounds();               // 0x00e22860
+    Vector4 GetWindowBounds();               // 0x00e22860
     void  SnapToPosition();                // 0x00e22a60
     void  SetScaleF(float scale);          // 0x00e23130
     bool  SetVisibility(void* window);     // 0x00e231a0
@@ -674,7 +666,7 @@ struct cSPUIPosse_s00e2_2860 {
     void  GetWindowImageRange(int* out);   // 0x00e23680
     void  ClearToolWindow(int a, int b);   // 0x00e236a0
     void  ClearToolWindowOne(int a);       // 0x00e236b0
-    void  SetWindowRect(const cVec3* rect, int unused);   // 0x00e236c0
+    void  SetWindowRect(const Vector3* rect, int unused);   // 0x00e236c0
 };
 // ---- items of slice s00e22860 end
 
@@ -2013,13 +2005,13 @@ void cSPUIPosse::SetPlacement(float fX, float fY, int32_t nUnused, bool bVisible
 }
 
 // @ 0x00e22860
-cVec4 cSPUIPosse_s00e2_2860::GetWindowBounds()
+Vector4 cSPUIPosse_s00e2_2860::GetWindowBounds()
 {
-    cVec4 result = { 0.0f, 0.0f, 0.0f, 0.0f };
+    Vector4 result = { 0.0f, 0.0f, 0.0f, 0.0f };
 
     cSPUIWindow* window = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d98298, 0));
     if (window != 0) {
-        cVec4* rect = VT_38_0(window);
+        Vector4* rect = VT_38_0(window);
         result.x = rect->x;
         result.y = rect->y;
         result.z = rect->z;
@@ -2036,8 +2028,8 @@ cVec4 cSPUIPosse_s00e2_2860::GetWindowBounds()
 
     cSPUIWindow* handle = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3dae412, 1));
     if (handle != 0 && (VT_28_0(handle) & 1) != 0) {
-        cVec4* rect = VT_38_0(handle);
-        cVec4 area;
+        Vector4* rect = VT_38_0(handle);
+        Vector4 area;
         area.x = rect->x;
         area.y = rect->y;
         area.z = rect->z;
@@ -2058,19 +2050,19 @@ cVec4 cSPUIPosse_s00e2_2860::GetWindowBounds()
 // @ 0x00e22a60
 void cSPUIPosse_s00e2_2860::SnapToPosition()
 {    cSPUIWindow* window = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d98298, 0));
-    cVec4* area = VT_38_0(window);
-    cVec4 v;
+    Vector4* area = VT_38_0(window);
+    Vector4 v;
     v.x = area->x;
     v.y = area->y;
     v.z = area->z;
     v.w = area->w;
     float offset = mField1d8;
-    cVec4 mainArea;
+    Vector4 mainArea;
     if (mFlag1ec == 0) {
-        cVec4* m = (cVec4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
+        Vector4* m = (Vector4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
         offset = ((m->z - m->x) - mField1d8) - (v.z - v.x);
     }
-    cVec4* m2 = (cVec4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
+    Vector4* m2 = (Vector4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
     VT_70_2F(window, offset, ((m2->w - m2->y) - mField1dc) - (v.w - v.y));
 }
 
@@ -2096,7 +2088,7 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
             void* pItem = *mpItemBegin0c;
             cSPUIWindow* pItemWin = ((cSPUIWindow*)((cSPUILayout*)((char*)pItem + 0x7c))->FindWindowByID(0x3d98299, 1));
             fItemHeight = VT_C0_0(pItem);
-            cVec4* pRect = VT_38_0(pItemWin);
+            Vector4* pRect = VT_38_0(pItemWin);
             fItemWidth = pRect->z - pRect->x;
             pRect = VT_38_0(pItemWin);
             fHeight = pRect->w - pRect->y;
@@ -2110,11 +2102,11 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
         float fScaledHeight = fScale * fHeight;
 
         cSPUIWindow* pWinA = (cSPUIWindow*)VT_F0_2(pSel, 0x3dae410, 1);
-        cVec4* pRectA = VT_38_0(pWinA);
+        Vector4* pRectA = VT_38_0(pWinA);
         float fHeightA = pRectA->w - pRectA->y;
 
         cSPUIWindow* pWinB = (cSPUIWindow*)VT_F0_2(pSel, 0x3dae411, 1);
-        cVec4* pRectB = VT_38_0(pWinB);
+        Vector4* pRectB = VT_38_0(pWinB);
         float fHeightB = pRectB->w - pRectB->y;
 
         int nCount = (int)(mpAudioEndA8 - mpAudioBeginA4);
@@ -2124,14 +2116,14 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
         float fBaseY = fRows * fScaledHeight + fHeightB + fHeightA;
 
         cSPUIWindow* pHandle = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3dae412, 1));
-        cVec4* pRectH = VT_38_0(pHandle);
+        Vector4* pRectH = VT_38_0(pHandle);
         float fHandleX = pRectH->x;
         float fHandleY = pRectH->y;
         float fHandleZ = pRectH->z;
         float fHandleW = pRectH->w;
 
-        cVec4 mainArea;
-        cVec4* pMain = (cVec4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
+        Vector4 mainArea;
+        Vector4* pMain = (Vector4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
         float fHandleHeight = fHandleW - fHandleY;
         float fAvailable = ((pMain->w - pMain->y) - mField1dc) - fHandleHeight;
 
@@ -2148,7 +2140,7 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
         float fColumnCount = (float)floor(((double)(u32)nCount + fRows - 1.0f) / fRows);
         float fRowExtent = fColumnCount * fScaledWidth + fItemHeight;
 
-        cVec4 v;
+        Vector4 v;
         v.z = fRowExtent;
         v.x = 0.0f;
         v.y = 0.0f;
@@ -2298,10 +2290,10 @@ void cSPUIPosse_s00e2_2860::ClearToolWindowOne(int a)
 }
 
 // @ 0x00e236c0
-void cSPUIPosse_s00e2_2860::SetWindowRect(const cVec3* rect, int unused)
+void cSPUIPosse_s00e2_2860::SetWindowRect(const Vector3* rect, int unused)
 {
     if (mpField50 != 0) {
-        cVec3& target = mRect70;
+        Vector3& target = mRect70;
         u32 x = *(const u32*)rect;
         cPossePart* part = mpPartD4;
         *(u32*)&target = x;

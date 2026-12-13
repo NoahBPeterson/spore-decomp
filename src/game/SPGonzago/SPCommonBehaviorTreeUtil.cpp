@@ -111,10 +111,9 @@ struct Query     { bool Run(); };                      // 0x00b35bf0
 struct Socialable { };            // 0x00c0e6a0
 struct GoalBlob  { }; // 0x00ba3f90 (__thiscall, ret 0xc)
 int   FUN_00d999d0(void* p);                           // 0x00d999d0
-struct Vec3 { float x, y, z; };
 struct CreatureTail {
     uint8_t pad00[0xb28];
-    Vec3    mCachedFlockGoal;      // +0xb28
+    Vector3    mCachedFlockGoal;      // +0xb28
 };
 struct Playable {
 };
@@ -415,7 +414,7 @@ float FUN_00d9aea0(char* self, void* a2, void* a3, uint flags)
     int   goal = ((CCM_s00c0_ddb0*)self)->e6a0();
     if (goal == 0) return 0.0f;
     if ((flags & 0x4000000) != 0) return 1.0f;
-    Vec3* pcVar3 = &((CreatureTail*)self)->mCachedFlockGoal;
+    Vector3* pcVar3 = &((CreatureTail*)self)->mCachedFlockGoal;
     char* pcVar4 = self;
     int q = ((Goal*)SP::SpeciesRelationshipManager())->Resolve((float*)pcVar3, pcVar4, (void*)mem);
     if (q == 5) {

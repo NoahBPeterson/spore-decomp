@@ -1,6 +1,8 @@
 // Functions near 0x010414c0 whose own source file is not known yet.
 #include "types.h"
 #include "EA/Messaging/AutoHandler.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::AutoHandler;
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
@@ -97,7 +99,6 @@ typedef void  (__thiscall *VfnV)(void*);
 typedef void  (__thiscall *VfnVUI)(void*, void*, uint32_t);
 typedef bool  (__thiscall *VfnBU)(void*, uint32_t);
 
-struct Vec3f { float x, y, z; };
 
 struct Civilization;
 
@@ -108,7 +109,7 @@ struct MinimapWin {
 
 struct MinimapIconData {
     uint32_t mColor;      // +0x00
-    Vec3f    mPos;        // +0x04
+    Vector3    mPos;        // +0x04
     uint32_t mType;       // +0x10
     void*    mpRef;       // +0x14
     float    mF18;        // +0x18
@@ -117,9 +118,9 @@ struct MinimapIconData {
 };
 
 struct SpatialSub { VtblTable* mpVtbl; };
-inline const Vec3f* GetSpatialPosition(SpatialSub* s)
+inline const Vector3* GetSpatialPosition(SpatialSub* s)
 {
-    return (const Vec3f*)((VfnP)s->mpVtbl->mSlots[0x2c / 4])(s);
+    return (const Vector3*)((VfnP)s->mpVtbl->mSlots[0x2c / 4])(s);
 }
 
 inline void RefAdd(void* o) { ((VfnV)(*(void***)o)[0])(o); }

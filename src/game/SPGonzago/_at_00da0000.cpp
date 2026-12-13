@@ -22,6 +22,8 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 struct cSPCreatureCitizen_s00da_5900;
 bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
 class cSPCreatureBase;
@@ -34,7 +36,6 @@ typedef unsigned char      u8;
 typedef unsigned int       u32;
 typedef unsigned __int64   u64;
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
-struct Quat { float x, y, z, w; };
 extern "C" void* __cdecl FUN_00b3d510() throw(...);                      // 0x00b3d510: returns a global
 void* __cdecl FUN_01021080();                      // 0x01021080: GetUniverseContext
 void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
@@ -43,7 +44,7 @@ void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
 void* __cdecl FUN_00d998d0(void* block, u32 key);  // 0x00d998d0
 Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0059aed0 RotateByQuat
 extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f) throw(...);       // 0x00b0fd00 RotateTowards
-extern "C" Quat* __cdecl QuaternionFromFacingAndUp_0069b600(Quat* out, const Vec3* f, const Vec3* u) throw(...);      // 0x0069b600 QuaternionFromFacingAndUp
+extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vec3* f, const Vec3* u) throw(...);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
 extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
@@ -100,7 +101,7 @@ virtual void s10();
     virtual void s12();                            // +0x30
     virtual void s13();                            // +0x34
     virtual void SetFacing(Vec3* v);               // +0x38
-    virtual void SetOrientation(Quat* q);          // +0x3c
+    virtual void SetOrientation(Quaternion* q);          // +0x3c
 };
 struct SpatialPos {
 virtual void p00();
@@ -795,7 +796,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
     float s  = (float)sin(ha);
     float cq = (float)cos(ha);
 
-    Quat q;
+    Quaternion q;
     q.x = s * gRotationAxis[0];
     q.y = s * gRotationAxis[1];
     q.z = s * gRotationAxis[2];
@@ -837,7 +838,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
                 dir.y = f.y * n;
                 dir.z = f.z * n;
             }
-            Quat out;
+            Quaternion out;
             QuaternionFromFacingAndUp_0069b600(&out, &dir, &dir);
             c->mSpat.SetOrientation(&out);
         }

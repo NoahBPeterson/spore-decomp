@@ -2100,7 +2100,6 @@ struct MsgHandler {
 
 // ---- items of slice s00eea7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct View;
-struct Vec3 { float x, y, z; };
 float*   ColorToVector3(float* out, uint32_t c);        // 0x576ab0
 extern "C" void     FUN_00bbe970(void* b, void* e) throw(...);                            // 0xbbe970
 void     FUN_00b90a40(void* b, void* e);                            // 0xb90a40
@@ -2304,10 +2303,10 @@ struct FloatVec {
     void DoInsertValue(float* pos, const float& v);   // 0x00455660
 };
 struct Vec3Vec {
-    Vec3* begin;             // +0x00
-    Vec3* end;               // +0x04
-    Vec3* cap;               // +0x08
-    void DoInsertValue(Vec3* pos, const Vec3& v);     // 0x004b5ad0
+    Vector3* begin;             // +0x00
+    Vector3* end;               // +0x04
+    Vector3* cap;               // +0x08
+    void DoInsertValue(Vector3* pos, const Vector3& v);     // 0x004b5ad0
 };
 void __fastcall f_00eeb920(CCList* c, int dummy, FloatVec* out1, Vec3Vec* out2);
 struct PlanetObj {
@@ -6851,7 +6850,7 @@ void __fastcall f_00eeb920(CCList* c, int dummy, FloatVec* out1, Vec3Vec* out2)
         char* b = (char*)out2->begin;
         char* e = (char*)out2->end;
         int d = (int)(e - b) / 12 * 12;
-        out2->end = (Vec3*)(e - d);                   // erase(begin, end)
+        out2->end = (Vector3*)(e - d);                   // erase(begin, end)
     }
 
     ListEntry** it = c->begin;
@@ -6866,12 +6865,12 @@ void __fastcall f_00eeb920(CCList* c, int dummy, FloatVec* out1, Vec3Vec* out2)
         } else {
             out1->DoInsertValue(out1->end, v);
         }
-        Vec3 v3;
+        Vector3 v3;
         v3.x = *(float*)((char*)e + 0x34);
         v3.y = *(float*)((char*)e + 0x38);
         v3.z = *(float*)((char*)e + 0x3c);
         if (out2->end < out2->cap) {
-            Vec3* d = out2->end;
+            Vector3* d = out2->end;
             out2->end = d + 1;
             if (d != 0) {
                 d->x = v3.x; d->y = v3.y; d->z = v3.z;
@@ -6938,7 +6937,7 @@ float __cdecl f_00eec0f0(float* dir, char a2, int* out, char a4)
         return pm->GetRadiusAt(dir);
     }
 
-    Vec3 pos;
+    Vector3 pos;
     pm->DirectionToSurfacePosition(&pos.x, dir);
 
     float dist = 0.0f;
@@ -6946,7 +6945,7 @@ float __cdecl f_00eec0f0(float* dir, char a2, int* out, char a4)
     float f1 = pos.z * pos.z + (pos.x * pos.x + pos.y * pos.y);
     float f2 = (float)sqrt((double)f1);
 
-    Vec3 v;
+    Vector3 v;
     if (a4 == 0) {
         v.x = dir[0];
         v.y = dir[1];

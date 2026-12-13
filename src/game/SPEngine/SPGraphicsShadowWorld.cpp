@@ -11,6 +11,8 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetViewOffsetArgs(float, float);  // 0x007c4ad0
     void SetViewWindowArgs(float, float);  // 0x007c4b00
@@ -84,18 +86,17 @@ extern const float g_DotToStrength; // 0x0153a2f0
 extern const float g_BiasScale;     // 0x01633bc4
 extern const bool  g_UseViewWindow; // 0x0153a2ec
 
-struct Vec3 { float x, y, z; };
 
-static __forceinline Vec3 Vec3Mul(const Vec3& v, float s) {
-    Vec3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r;
+static __forceinline Vector3 Vec3Mul(const Vector3& v, float s) {
+    Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r;
 }
 struct InvDistBox { float v; };
-static __forceinline void SetVec3(Vec3& out, float px, float py, float pz) {
+static __forceinline void SetVec3(Vector3& out, float px, float py, float pz) {
     _ReadWriteBarrier();
     out.x = px; out.y = py; out.z = pz;
 }
-extern "C" const Vec3  g_CameraBase;    // 0x01633bd0
-extern "C" const Vec3  g_AxisUp;        // 0x0153a124
+extern "C" const Vector3  g_CameraBase;    // 0x01633bd0
+extern "C" const Vector3  g_AxisUp;        // 0x0153a124
 
 struct Mat33 {
     float m[9];
@@ -143,8 +144,8 @@ struct ShadowCtx {
     unsigned char f04;               // +0x04
     uint8_t m05[3];
     uint32_t m08[(0x17c - 0x08) / 4];
-    Vec3 mTargetLocation;            // +0x17c
-    Vec3 mTargetUp;                  // +0x188
+    Vector3 mTargetLocation;            // +0x17c
+    Vector3 mTargetUp;                  // +0x188
     uint32_t m194[(0x1b4 - 0x194) / 4];
     int f1b4;                        // +0x1b4
     uint32_t m1b8[(0x208 - 0x1b8) / 4];
@@ -543,7 +544,7 @@ struct ShadowViewerWrapper : cViewer {
     void SetViewWindow(float w, float h);                     // 0x007c5440
     void GetViewWindow(float* w, float* h);                   // 0x007c40c0
     void SetViewScale(float w, float h);                      // 0x007c4b00
-    void ProjectPoint(Vec3* out, const Vec3* p);              // 0x007c4180
+    void ProjectPoint(Vector3* out, const Vector3* p);              // 0x007c4180
     void SetViewShift(float x, float y);                      // 0x007c4ad0
 };
 
@@ -590,7 +591,7 @@ struct ShadowVec3 {
     float x, y, z;
     ShadowVec3() {}
     __forceinline ShadowVec3(const ShadowVec3& o) { x = o.x; y = o.y; z = o.z; }
-    __forceinline ShadowVec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+    __forceinline ShadowVec3(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
 };
 
 struct ShadowVec2 {
@@ -598,14 +599,14 @@ struct ShadowVec2 {
     ShadowVec2() {}
     __forceinline ShadowVec2(const ShadowVec2& o) { y = o.y; z = o.z; }
 };
-static __forceinline ShadowVec2 SVec2Mul(const Vec3& v, float s) {
+static __forceinline ShadowVec2 SVec2Mul(const Vector3& v, float s) {
     ShadowVec2 r; r.y = v.y * s; r.z = v.z * s; return r;
 }
-static __forceinline ShadowVec2 SVec2Add(const ShadowVec2& a, const Vec3& b) {
+static __forceinline ShadowVec2 SVec2Add(const ShadowVec2& a, const Vector3& b) {
     ShadowVec2 r; r.y = a.y + b.y; r.z = a.z + b.z; return r;
 }
-struct ShadowNegated : Vec3 {
-    __forceinline ShadowNegated(const Vec3& v, int sel) {
+struct ShadowNegated : Vector3 {
+    __forceinline ShadowNegated(const Vector3& v, int sel) {
         float nx, ny, nz;
         if (sel & 1) {
             nx = -v.x;
@@ -625,12 +626,12 @@ struct ShadowNegated : Vec3 {
 struct cShadowXform {
     uint16_t mFlags;                                          // +0x00
     uint16_t mModCount;                                       // +0x02
-    Vec3 mTranslation;                                        // +0x04
+    Vector3 mTranslation;                                        // +0x04
     float mScale;                                             // +0x10
     Mat33 mRotation;                                          // +0x14
     uint32_t m38[2];
-    __forceinline cShadowXform(const Vec3& t, const Mat33& r) : mFlags(0), mModCount(0), mTranslation(t), mScale(1.0f), mRotation(r) {}
-    void LookAlong(const Vec3& up, const Vec3& dir);          // 0x006bac90
+    __forceinline cShadowXform(const Vector3& t, const Mat33& r) : mFlags(0), mModCount(0), mTranslation(t), mScale(1.0f), mRotation(r) {}
+    void LookAlong(const Vector3& up, const Vector3& dir);          // 0x006bac90
 };
 
 struct cShadowXformLocal {
@@ -640,8 +641,8 @@ struct cShadowXformLocal {
     float mScale;                                             // +0x10
     Mat33 mRotation;                                          // +0x14
     uint32_t m38[2];
-    __forceinline cShadowXformLocal(const Vec3& t, const Mat33& r) : mFlags(0), mModCount(0), mTranslation(t), mScale(1.0f), mRotation(r) {}
-    void LookAlong(const Vec3& up, const Vec3& dir);          // 0x006bac90
+    __forceinline cShadowXformLocal(const Vector3& t, const Mat33& r) : mFlags(0), mModCount(0), mTranslation(t), mScale(1.0f), mRotation(r) {}
+    void LookAlong(const Vector3& up, const Vector3& dir);          // 0x006bac90
 };
 
 struct cShadowUpdater {
@@ -659,20 +660,20 @@ struct cShadowUpdater {
     float mDepthScale;                                        // +0x44
     float mStrength;                                          // +0x48
     float mOne;                                               // +0x4c
-    Vec3 mLightDir;                                           // +0x50
+    Vector3 mLightDir;                                           // +0x50
     float mLightBias;                                         // +0x5c
     ShadowFocusShift mFocusShift;                             // +0x60..+0x6c
     ShadowMat44 mLightMatrix;                                 // +0x70
     ShadowViewMat34 mViewMatrix;                              // +0xb0
     uint32_t mE0[(0x164 - 0xe0) / 4];
-    Vec3 mShadowDirection;                                    // +0x164
-    Vec3 mTargetShadowDirection;                              // +0x170
-    Vec3 mTargetLocation;                                     // +0x17c
-    Vec3 mTargetUp;                                           // +0x188
-    Vec3 mViewerLocation;                                     // +0x194
+    Vector3 mShadowDirection;                                    // +0x164
+    Vector3 mTargetShadowDirection;                              // +0x170
+    Vector3 mTargetLocation;                                     // +0x17c
+    Vector3 mTargetUp;                                           // +0x188
+    Vector3 mViewerLocation;                                     // +0x194
     float mShadowScale;                                       // +0x1a0
     float mFocus;                                             // +0x1a4
-    Vec3 mCameraOffset;                                       // +0x1a8
+    Vector3 mCameraOffset;                                       // +0x1a8
     RenderConvolutionShadow* mRenderShadow;                   // +0x1b4
     int mCachedVersion;                                       // +0x1b8
     uint32_t m1bc;
@@ -999,8 +1000,8 @@ void ShadowCtx::FUN_0077f5a0(float* a, float* b)
     float dz = a[2] - *(float*)(th + 0x184);
     float r = *(float*)(th + 0x208);
     if (r * r < (dx * dx + dy * dy) + dz * dz) {
-        *(Vec3*)(th + 0x17c) = *(Vec3*)a;
-        *(Vec3*)(th + 0x188) = *(Vec3*)b;
+        *(Vector3*)(th + 0x17c) = *(Vector3*)a;
+        *(Vector3*)(th + 0x188) = *(Vector3*)b;
     }
 }
 
@@ -1360,8 +1361,8 @@ void cShadowUpdater::UpdateShadows()
         }
     }
 
-    const Vec3& targetLoc = mTargetLocation;
-    Vec3 toViewer;
+    const Vector3& targetLoc = mTargetLocation;
+    Vector3 toViewer;
     toViewer.x = mViewerLocation.x - targetLoc.x;
     toViewer.y = mViewerLocation.y - targetLoc.y;
     toViewer.z = mViewerLocation.z - targetLoc.z;
@@ -1374,7 +1375,7 @@ void cShadowUpdater::UpdateShadows()
     if (fabs((double)(mShadowScale - scaleTarget)) > mScaleSnap)
         mShadowScale = scaleTarget;
 
-    const Vec3& sd21 = mShadowDirection;
+    const Vector3& sd21 = mShadowDirection;
     const float* __restrict lp = &mShadowDirLerp;
     float ax = sd21.x * (1.0f - *lp);
     float ay = sd21.y * (1.0f - *lp);
@@ -1399,20 +1400,20 @@ void cShadowUpdater::UpdateShadows()
     } else {
         ox = nx; oy = ny; oz = nz;
     }
-    Vec3 nd;
+    Vector3 nd;
     nd.x = ox; nd.y = oy; nd.z = oz;
     mShadowDirection = nd;
 
-    const Vec3& up = mTargetUp;
-    const Vec3& up22 = mTargetUp;
-    const Vec3& sd22 = mShadowDirection;
+    const Vector3& up = mTargetUp;
+    const Vector3& up22 = mTargetUp;
+    const Vector3& sd22 = mShadowDirection;
     float dot = (sd22.z * up22.z + sd22.y * up22.y) + sd22.x * up22.x;
     float s = (float)fabs((double)dot) * g_DotToStrength;
     float dotFactor = SseClamp01(s);
     strength *= dotFactor;
     if (dot < mDotSnap) {
-        Vec3* __restrict sdDst = &mShadowDirection;
-        const Vec3* __restrict upSrc = &up;
+        Vector3* __restrict sdDst = &mShadowDirection;
+        const Vector3* __restrict upSrc = &up;
         *sdDst = *upSrc;
     }
 
@@ -1430,18 +1431,18 @@ void cShadowUpdater::UpdateShadows()
     float nearB = camDist - nearLimit;
     float farB = nearLimit + camDist;
 
-    const Vec3& upY23 = mTargetUp;
+    const Vector3& upY23 = mTargetUp;
     float along = (upY23.y * toViewer.y + up.z * toViewer.z) + up.x * toViewer.x;
     float perpSq = SseMaxZero(dist * dist - along * along);
-    Vec3 uVec = Vec3Mul(up, along);
+    Vector3 uVec = Vec3Mul(up, along);
     toViewer.x -= uVec.x;
     toViewer.y -= uVec.y;
     toViewer.z -= uVec.z;
     float room = (float)(window * mCasterRadiusScale - sqrt((double)perpSq));
     float roomClamped = SseMaxZero(room);
-    Vec3 aim;
+    Vector3 aim;
     InvDistBox invDist = { 0.0f };
-    Vec3 away;
+    Vector3 away;
     away.y = (-toViewer.y) * roomClamped;
     away.z = (-toViewer.z) * roomClamped;
     if ((int)this & 1)
@@ -1465,8 +1466,8 @@ void cShadowUpdater::UpdateShadows()
     if ((aimDz * aimDz + aimDy * aimDy) + aimDx * aimDx > mTargetSnap * mTargetSnap)
         mCameraOffset = aim;
 
-    const Vec3& sd24 = mShadowDirection;
-    const Vec3& off24 = mCameraOffset;
+    const Vector3& sd24 = mShadowDirection;
+    const Vector3& off24 = mCameraOffset;
     float bias = (((sd24.z * mCameraOffset.z + sd24.y * mCameraOffset.y)
                    + off24.x * sd24.x)) * g_BiasScale;
     nearA += bias;
@@ -1494,7 +1495,7 @@ void cShadowUpdater::UpdateShadows()
         xform.mFlags |= 4;
         xform.mModCount++;
         xform.mTranslation.x = xform.mTranslation.x;
-        const Vec3& tl27 = mTargetLocation;
+        const Vector3& tl27 = mTargetLocation;
         float sdX = mShadowDirection.x * camDist;
         ShadowVec2 v1yz = SVec2Add(SVec2Mul(mShadowDirection, camDist), tl27);
         float sumX, ny27, nz27;
@@ -1527,10 +1528,10 @@ void cShadowUpdater::UpdateShadows()
                 ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewScale(w, h);
                 ShadowViewerWrapper* v0 = (ShadowViewerWrapper*)&mRenderShadow->mViewers[0];
                 if (mCasterRadiusScale > 0.0f) {
-                    Vec3 p0, p1, probe;
+                    Vector3 p0, p1, probe;
                     v0->ProjectPoint(&p0, &targetLoc);
-                    const Vec3& off2 = mCameraOffset;
-                    const Vec3& tl2 = mTargetLocation;
+                    const Vector3& off2 = mCameraOffset;
+                    const Vector3& tl2 = mTargetLocation;
                     SetVec3(probe, tl2.x + off2.x, tl2.y + off2.y, tl2.z + off2.z);
                     ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->ProjectPoint(&p1, &probe);
                     shiftY = p0.y - p1.y;
@@ -1570,7 +1571,7 @@ void cShadowUpdater::UpdateShadows()
         fs.y = shiftY;
         mFocusShift = fs;
     }
-    const Vec3& sd = mShadowDirection;
+    const Vector3& sd = mShadowDirection;
     SetVec3(mLightDir, mLightDirScale * sd.x, sd.y * mLightDirScale, sd.z * mLightDirScale);
     mLightBias = -(mLightBiasScale * mLightDirScale);
 }

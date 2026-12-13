@@ -85,7 +85,6 @@ extern "C" double __cdecl cos(double);
 // ---- items of slice s00e0a4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-struct Float3 { float x, y, z; };
 struct cPaletteGrid;
 float g_15a4bfc;
 float g_15a4c00;
@@ -866,7 +865,6 @@ extern "C" float GetElapsedSeconds();                                    // 0x00
 float g_fxThreshold = 250.0f;                                           // 0x015a4cb8
 float g_fxScale = 0.0f;                                               // 0x016a203c
 extern float    g_lastDirX, g_lastDirY, g_lastDirZ;                      // 0x016a1fa4 / a8 / ac
-struct Vec3 { float x, y, z; };
 struct Image_s00e0_d100 { char pad[0x1c]; int mW; int mH; };
 struct Vertex2D {                       // 0x14 bytes
     float x, y;
@@ -906,7 +904,7 @@ struct ITerrain {
 };
 struct PlanetModel_s00e0_d100 {
     char pad[0x24]; ITerrain* mpTerrain;
-    Vec3* DirectionToSurfacePosition(const Vec3* pDir, Vec3* pOut);     // 0xb815a0 (thiscall ret 8)
+    Vector3* DirectionToSurfacePosition(const Vector3* pDir, Vector3* pOut);     // 0xb815a0 (thiscall ret 8)
 };
 PlanetModel_s00e0_d100* GetPlanetModel();                                           // 0xb3d350 (SP::PlanetModel)
 struct MinimapWin_s00e0_d100 {
@@ -916,14 +914,14 @@ struct MinimapWin_s00e0_d100 {
     char pad1[0x250 - 0x244];
     Image_s00e0_d100* mpImage;                     // +0x250
     char pad2[0x304 - 0x254];
-    Vec3 mCenter;                       // +0x304
-    Vec3 mUp;                           // +0x310
+    Vector3 mCenter;                       // +0x304
+    Vector3 mUp;                           // +0x310
     char pad3[0x338 - 0x31c];
-    Vec3 mAxisA;                        // +0x338
-    Vec3 mAxisB;                        // +0x344
+    Vector3 mAxisA;                        // +0x338
+    Vector3 mAxisB;                        // +0x344
     float mScale;                       // +0x350
 
-    bool ProjectCenter(const Vec3* pos, Vec2* out, int flag);           // 0xe0bcb0 (thiscall ret 0xc)
+    bool ProjectCenter(const Vector3* pos, Vec2* out, int flag);           // 0xe0bcb0 (thiscall ret 0xc)
     float RemapX(float x, float y);                                      // 0xe0aa80 (thiscall ret 8, float in ST0)
     bool DrawCameraArrow(RenderContext* ctx, int unused);  // 0x00e0d2e0 (MinimapWin::DrawCameraArrow)
 };
@@ -1011,7 +1009,7 @@ struct IDirectionProvider {              // subobject holding the surface direct
     virtual void d20();                  // +0x20
     virtual void d24();                  // +0x24
     virtual void d28();                  // +0x28
-    virtual const Vec3* GetDirection();  // +0x2c
+    virtual const Vector3* GetDirection();  // +0x2c
 };
 struct IMinimapTargetA {                 // feedback target, direction subobject at +0x34
     virtual void a00();                  // +0x00
@@ -1076,7 +1074,7 @@ struct IMapSetProjection {               // ITerrain slot +0x0c is variadic (0 o
     virtual void p00();                  // +0x00
     virtual void p04();                  // +0x04
     virtual void p08();                  // +0x08
-    virtual Vec2* Project(Vec2* pUV, const Vec3* pA, const Vec3* pB, float scale);  // +0x0c
+    virtual Vec2* Project(Vec2* pUV, const Vector3* pA, const Vector3* pB, float scale);  // +0x0c
 };
 struct MinimapEventNode;                 // eastl rbtree node (event id + feedback event)
 struct MinimapEventTree {                // eastl::rbtree keyed by the event id
@@ -1098,7 +1096,7 @@ struct MinimapEventNode {
     uint32_t          mColor;            // +0x0c
     uint32_t          mKey;              // +0x10
     AutoRefCountEvent mEvent;            // +0x14
-    Vec3              mPos;              // +0x18 direction of the event on the surface
+    Vector3              mPos;              // +0x18 direction of the event on the surface
     uint32_t          mFlags;            // +0x24
     IMinimapTargetA*  mpTarget;          // +0x28
     float             mTime;             // +0x2c
@@ -1117,22 +1115,22 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     char             pad_254[0xc8];      // +0x254
     MinimapEventTree mEvents;            // +0x31c
     char             pad_330[8];         // +0x330
-    Vec3             mAxisA;             // +0x338
-    Vec3             mAxisB;             // +0x344
+    Vector3             mAxisA;             // +0x338
+    Vector3             mAxisB;             // +0x344
     float            mScale;             // +0x350
     char             pad_354[0x638];     // +0x354
     IMinimapIcon*    mpIcon;             // +0x98c
 
     void DrawIcon(void* pWindow, float angle, void* pOwner);                  // 0x00e0d100
-    bool ProjectEvent(const Vec2* pMapPos, Vec3* pOut);                       // 0x00e0de40
+    bool ProjectEvent(const Vec2* pMapPos, Vector3* pOut);                       // 0x00e0de40
     AutoRefCountEvent* FindEvent(uint32_t key);                               // 0x00e0df30
     uint32_t OnTick();                                                        // 0x00e0d940
 
     float AngleFromPoint(float x, float y);                                   // 0x00e0a9e0
-    bool ProjectCenter(const Vec3* pPos, Vec2* pOut, int flag);               // 0xe0bcb0
+    bool ProjectCenter(const Vector3* pPos, Vec2* pOut, int flag);               // 0xe0bcb0
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
 };
-extern "C" Vec3* ExpandCoord(Vec3* pOut, void* pMapSet, const Vec2* pUV, const Vec3* pAxisA, const Vec3* pAxisB, float scale);  // 0x00e0cea0 (returns pOut)
+extern "C" Vector3* ExpandCoord(Vector3* pOut, void* pMapSet, const Vec2* pUV, const Vector3* pAxisA, const Vector3* pAxisB, float scale);  // 0x00e0cea0 (returns pOut)
 extern "C" void* FUN_00ac80d0_00ac80d0(IMinimapTargetC* pTarget, const void* pEventId) throw(...);   // 0x00ac80d0
 struct Stopwatch { __int64 GetElapsed(); };                              // 0x0093a3a0
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
@@ -1889,7 +1887,7 @@ bool __cdecl FUN_00e0a950()
 }
 
 // @ 0x00e0a9a0
-void __cdecl FUN_00e0a9a0(const Float3* p, u32 a, u32 b)
+void __cdecl FUN_00e0a9a0(const Vector3* p, u32 a, u32 b)
 {
     const u32* q = (const u32*)p;
     g_16a1fa0 = 1;
@@ -2533,7 +2531,7 @@ void* cTerrainRenderer::Destroy(u8 flags)
 // @ 0x00e0d2e0
 bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
 {
-    const Vec3* pc = &mCenter;
+    const Vector3* pc = &mCenter;
     if ((pc->x * pc->x + pc->y * pc->y) + pc->z * pc->z <= 0.1f) return true;
     if ((mUp.x * mUp.x + mUp.y * mUp.y) + mUp.z * mUp.z <= 0.9f) return true;
 
@@ -2554,12 +2552,12 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
         Vec2 t0, t1, t2;
         Vec2 tmp;
         t0 = *(Vec2*)FUN_00e0b580((float*)&tmp, ter->GetTerrainMapSet(), (float*)pc, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
-        Vec3 q;
+        Vector3 q;
         q.x = mUp.x * 0.3f + pc->x;
         q.y = pc->y + mUp.y * 0.3f;
         q.z = pc->z + mUp.z * 0.3f;
         t1 = *(Vec2*)FUN_00e0b580((float*)&tmp, ter->GetTerrainMapSet(), (float*)&q, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
-        Vec3 r;
+        Vector3 r;
         r.x = pc->x - mUp.x * 0.3f;
         r.y = pc->y - mUp.y * 0.3f;
         r.z = pc->z - mUp.z * 0.3f;
@@ -2640,7 +2638,7 @@ uint32_t cMinimapOverlay::OnTick()
         if ((p->mFlags & 0x100) && p->mpTarget) {
             IMinimapTargetA* pTargetA = (IMinimapTargetA*)p->mpTarget->Find(0x137e8e0);
             if (pTargetA) {
-                const Vec3* pDir = pTargetA->mDirection.GetDirection();
+                const Vector3* pDir = pTargetA->mDirection.GetDirection();
                 float len2 = pDir->x * pDir->x + pDir->y * pDir->y + pDir->z * pDir->z + 1e-8f;
                 float inv = 1.0f / sqrt((double)len2);
                 p->mPos.x = pDir->x * inv;
@@ -2659,7 +2657,7 @@ uint32_t cMinimapOverlay::OnTick()
         if ((p->mFlags & 0x2000) && p->mpTarget) {
             IMinimapTargetB* pTargetB = (IMinimapTargetB*)p->mpTarget->Find(0x4f176642);
             if (pTargetB) {
-                const Vec3* pDir = pTargetB->mDirection.GetDirection();
+                const Vector3* pDir = pTargetB->mDirection.GetDirection();
                 float len2 = pDir->x * pDir->x + pDir->y * pDir->y + pDir->z * pDir->z + 1e-8f;
                 float inv = 1.0f / sqrt((double)len2);
                 p->mPos.x = pDir->x * inv;
@@ -2739,7 +2737,7 @@ uint32_t cMinimapOverlay::OnTick()
 }
 
 // @ 0x00e0de40
-bool cMinimapOverlay::ProjectEvent(const Vec2* pMapPos, Vec3* pOut)
+bool cMinimapOverlay::ProjectEvent(const Vec2* pMapPos, Vector3* pOut)
 {
     PlanetModel_s00e0_d100* pm = GetPlanetModel();
     ITerrain* __restrict ter = pm ? pm->mpTerrain : 0;
@@ -2751,11 +2749,11 @@ bool cMinimapOverlay::ProjectEvent(const Vec2* pMapPos, Vec3* pOut)
     uv.x = angle / mW;
     uv.y = pMapPos->y / (float)mH;
 
-    Vec3 local;
-    Vec3* pLocal = ExpandCoord(&local, ter->GetTerrainMapSet(), &uv, &mAxisA, &mAxisB, mScale);
+    Vector3 local;
+    Vector3* pLocal = ExpandCoord(&local, ter->GetTerrainMapSet(), &uv, &mAxisA, &mAxisB, mScale);
     *pOut = *pLocal;
 
-    Vec3* pSurface = pm->DirectionToSurfacePosition(&local, pOut);
+    Vector3* pSurface = pm->DirectionToSurfacePosition(&local, pOut);
     *pOut = *pSurface;
     return true;
 }
@@ -3241,7 +3239,7 @@ void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f100(float a1, float a2, uin
 {
     cMinimapOverlay* self = (cMinimapOverlay*)this;
     Vec2 uv;
-    Vec3 pos;
+    Vector3 pos;
     uv.x = ((MinimapWin_s00e0_d100*)this)->RemapX(a1, a2);
     uv.y = a2;
     self->ProjectEvent(&uv, &pos);

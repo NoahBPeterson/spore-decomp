@@ -8,6 +8,7 @@ using EA::UTFWin::IWindow;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 #pragma pack(push, 4)
@@ -194,13 +195,12 @@ struct EAStopwatch {
     void SetBoolProperty();                                       // 0x0093a2e0
 };
 
-struct Vec3 { float x, y, z; };
 
 struct cSPUIThrobber {
     uint32_t pad00[3];                  // +0x00
-    Vec3 mPosition;                     // +0x0c  design position
+    Vector3 mPosition;                     // +0x0c  design position
     uint32_t pad18[9];                  // +0x18
-    Vec3 mSoundPosition;                // +0x3c  position the 3d sound is started at
+    Vector3 mSoundPosition;                // +0x3c  position the 3d sound is started at
     uint32_t pad48[0x14];               // +0x48
     float mf98;                         // +0x98  offset applied to the window
     uint32_t pad9c[3];                  // +0x9c
@@ -220,9 +220,9 @@ void __stdcall FUN_00dd8f50(cSPUIThrobber* pTarget);                  // 0x00dd8
 void __stdcall FUN_00dd8ff0(cSPUIThrobber* pTarget);                  // 0x00dd8ff0
 void __stdcall FUN_00dd9040(cSPUIThrobber* pTarget);                  // 0x00dd9040
 bool __stdcall FUN_00dd9050(cSPUIThrobber* pTarget, int unused);      // 0x00dd9050
-void FUN_00dd9130(const float* pDirection, Vec3* pOutA, Vec3* pOutB); // 0x00dd9130
-Quaternion* FUN_00dd91b0(const Vec3* pA, const Vec3* pB, Quaternion* pOut);   // 0x00dd91b0
-Vec3* FUN_00dd93d0(Vec3* pOut);                                       // 0x00dd93d0
+void FUN_00dd9130(const float* pDirection, Vector3* pOutA, Vector3* pOutB); // 0x00dd9130
+Quaternion* FUN_00dd91b0(const Vector3* pA, const Vector3* pB, Quaternion* pOut);   // 0x00dd91b0
+Vector3* FUN_00dd93d0(Vector3* pOut);                                       // 0x00dd93d0
 
 #pragma pack(pop)
 
@@ -259,8 +259,8 @@ void __stdcall FUN_00dd9040(cSPUIThrobber* pTarget);
 
 bool __stdcall FUN_00dd9050(cSPUIThrobber* pTarget, int unused);
 
-void FUN_00dd9130(const float* pDirection, Vec3* pOutA, Vec3* pOutB);
+void FUN_00dd9130(const float* pDirection, Vector3* pOutA, Vector3* pOutB);
 
-Quaternion* FUN_00dd91b0(const Vec3* pA, const Vec3* pB, Quaternion* pOut);
+Quaternion* FUN_00dd91b0(const Vector3* pA, const Vector3* pB, Quaternion* pOut);
 
-Vec3* FUN_00dd93d0(Vec3* pOut);
+Vector3* FUN_00dd93d0(Vector3* pOut);

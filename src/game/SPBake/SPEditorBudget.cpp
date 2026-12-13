@@ -18,6 +18,8 @@ extern "C" int   FUN_00458b80(int id) throw(...);                  // 0x00458b80
 static const float kOne = 1.0f;                                  // 0x01485720
 #include <xmmintrin.h>
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct cSPUITooltipWinProc_s0083_56e0 {  // defined in Spui/SPUITooltip.cpp
     void SetText(wchar_t const*, void*, char);  // 0x00835ed0
 };
@@ -28,7 +30,6 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 using SP::cSPEditorEconomy;
 
 // ---- items of slice s004575d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Float4 { float x, y, z, w; };
 struct IWinX {                             // EA::UTFWin::IWindow slots used here
     virtual int AddRef();                  // +0
     virtual int Release();                 // +4
@@ -268,7 +269,7 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
         if (w) {
             unsigned int fontID = 0x323b4096;
             w->SetTextFontID(fontID);
-            Float4 col;
+            Vector4 col;
             col.x = kBudgetColor[0];
             col.y = kBudgetColor[1];
             col.z = kBudgetColor[2];

@@ -40,6 +40,8 @@ extern "C" char g_145c748[];
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3247,7 +3249,6 @@ struct FVec3 : Vector3 {
     FVec3& operator=(const FVec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 struct Mat3 { float m[9]; };
-struct Quat { float x, y, z, w; };
 extern FVec3 g_zeroVec;     // 0x0167af5c
 extern FVec3 g_axisVec;     // 0x0167b84c
 extern Mat3 g_identity;    // 0x0167b554
@@ -3301,7 +3302,7 @@ virtual void l8();
 virtual void l9();
     virtual void l10();
     virtual const Vector3* GetPosition();     // +0x2c
-    virtual const Quat* GetOrientation();  // +0x30
+    virtual const Quaternion* GetOrientation();  // +0x30
 };
 struct Avatar { uint32_t pad[0xc0 / 4]; Located loc; };
 struct NounObj;
@@ -3390,7 +3391,7 @@ AppSub* __cdecl App_s00b0_a590();                       // 0x0067dd10
 NounManager_s00b0_a590* __cdecl GetNounManager_s00b0_a590();       // 0x00b3d300
 SpaceGame* __cdecl SpaceGameGet();           // 0x01002bd0
 AimSource* __cdecl GetAimSource();           // 0x00b3d240
-Vector3* __cdecl RotateByQuat(Vector3* out, const Vector3* v, const Quat* q);   // 0x0059aed0
+Vector3* __cdecl RotateByQuat(Vector3* out, const Vector3* v, const Quaternion* q);   // 0x0059aed0
 struct Key3 { uint32_t a, b, c; };
 extern uint32_t g_1567410_s00b0_a590;   // 0x01567410
 extern uint32_t g_156741c_s00b0_a590;   // 0x0156741c

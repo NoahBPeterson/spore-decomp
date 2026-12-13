@@ -48,7 +48,7 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DequeDoPopFront@@YIXPAH@Z  00745630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UninitCopy24@@YAPAUVec6@@PAU1@00@Z  00745ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetHullBoundingBox@CModelWorldStub@@QAEXPAXPAUcSPBoundingBox_s0074_5ac0@@@Z  00746560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdateOccluder@CModelWorld@@QAEXHPAUVec3@@M@Z  00746b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdateOccluder@CModelWorld@@QAEXHPAV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z  00746b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0Rec48@@QAE@XZ  00746de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ReleaseTransformedHull@cModelWorld_s0074_a290_s0074_a290@SP@@QAEXPAPAX@Z  0074a650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetBakedMeshes@cModelWorld_s0074_a290_s0074_a290@SP@@QAE_NPAX0@Z  0074a690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

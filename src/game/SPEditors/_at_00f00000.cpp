@@ -41,6 +41,9 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "cSPUILayout.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Scenario9 {  // defined in SPGonzago/_at_00f455e0_b.cpp
     void f45970();  // 0x00f45970
     void f45a80();  // 0x00f45a80
@@ -185,11 +188,10 @@ struct Mgr {
     void*    end90;                // +0x90  list end
 };
 struct Vec3 { float x, y, z; };
-struct Quat { float x, y, z, w; };
 struct Node {
     void*    vtable;               // +0x00
     Vec3     pos;                  // +0x04
-    Quat     rot;                  // +0x10
+    Quaternion     rot;                  // +0x10
     float    f20;                  // +0x20
     uint32_t f24;                  // +0x24
     char*    p28;                  // +0x28  record array begin
@@ -325,7 +327,6 @@ extern "C" double sqrt(double);
 extern "C" double fabs(double);
 extern char g_ChecklistTutorialUI;                         // 0x016c7c08
 static inline float fabsf_(float v) { return (float)fabs((double)v); }
-struct V3 { float x, y, z; };
 #define P4(n) virtual void p##n##a(); virtual void p##n##b(); virtual void p##n##c(); virtual void p##n##d();
 struct Viewer {
 };
@@ -365,12 +366,12 @@ struct SnapOpt {
   SnapOpt() : on(true) {}
 };
 struct Planet {
-  V3* Project(V3* sret, V3* from, V3* dir);             // 0x00b82110 (ret 12)
-  V3* ProjectOpt(V3* sret, V3* from, V3* dir, SnapOpt* o);  // 0x00b82620 (ret 16)
+  Vector3* Project(Vector3* sret, Vector3* from, Vector3* dir);             // 0x00b82110 (ret 12)
+  Vector3* ProjectOpt(Vector3* sret, Vector3* from, Vector3* dir, SnapOpt* o);  // 0x00b82620 (ret 16)
 };
-bool __cdecl RayPlanet(V3* from, V3* dir, V3* zero, float maxT, float* t);  // 0x00ebaa20
-void __cdecl QuaternionFromDirections(Quat* out, const V3* a, const V3* b); // 0x00698180
-Quat* __cdecl QuatMul(Quat* out, const Quat* a, const Quat* b);             // 0x007dcb00
+bool __cdecl RayPlanet(Vector3* from, Vector3* dir, Vector3* zero, float maxT, float* t);  // 0x00ebaa20
+void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* a, const Vector3* b); // 0x00698180
+Quaternion* __cdecl QuatMul(Quaternion* out, const Quaternion* a, const Quaternion* b);             // 0x007dcb00
 float* __cdecl SurfaceDir(float* out, float* dir, int lead, int* flag, int a5);  // 0x00eec2b0
 struct EntMgr {
   void Commit(Ent* e, int arg);                         // 0x00f3da90 (ret 8)
@@ -385,7 +386,7 @@ struct UICtx {
   int m68;                // +0x68  active editor mode (1..3)
   char pad6c[0x78 - 0x6c];
   float maxT;             // +0x78
-  V3 m7c;                 // +0x7c
+  Vector3 m7c;                 // +0x7c
   float m88;              // +0x88
   char snapVec[0x14];     // +0x8c
   char m_a0[0x10];        // +0xa0
@@ -397,13 +398,13 @@ struct Services {
 #define g_UI (*(UICtx**)0x016c7b88)        // 0x016c7b88
 #define g_Svc (*(Services**)0x016c7aa4)    // 0x016c7aa4
 #define g_Flag (*(char*)0x015acb40)        // 0x015acb40
-#define g_Zero (*(V3*)0x016c7b98)          // 0x016c7b98
-static __forceinline void Reorient(Ent* e, const V3* oldPos, const V3* newPos) {
-  Quat q1;
+#define g_Zero (*(Vector3*)0x016c7b98)          // 0x016c7b98
+static __forceinline void Reorient(Ent* e, const Vector3* oldPos, const Vector3* newPos) {
+  Quaternion q1;
   q1.x = e->qx; q1.y = e->qy; q1.z = e->qz; q1.w = e->qw;
-  Quat dq, prod;
+  Quaternion dq, prod;
   QuaternionFromDirections(&dq, oldPos, newPos);
-  Quat r = *QuatMul(&prod, &dq, &q1);
+  Quaternion r = *QuatMul(&prod, &dq, &q1);
   float inv = 1.0f / (float)sqrt((double)(r.w * r.w + r.z * r.z + r.y * r.y + r.x * r.x));
   e->qx = r.x * inv;
   e->qy = r.y * inv;
@@ -536,10 +537,9 @@ extern "C" void  __cdecl SP_QuaternionFromDirections(void*, const void*, const v
 extern "C" char g_148b708[];   // 0x0148b708  (the PL vtable itself)
 extern "C" char g_148b76c[] = "Simulator/ScearioMode/UI";   // 0x0148b76c  "Simulator/ScearioMode/UI"
 extern void* g_vtbl_148b788[];   // 0x0148b788  (the ScenarioTutorialsPlacement vtable)
-struct Quat4 { float x, y, z, w; };                 // EA::Quaternion (16 bytes)
 struct Plane4 { float x, y, z, w; void build(); };  // 0x00efd8e0 (plane ctor)
 struct RectT  { void assign(const void*); };        // 0x00572600 ret 4
-struct PM     { V3* f_b82110(Plane4*, V3*, V3*); };  // 0x00b82110 ret 0xc
+struct PM     { Vector3* f_b82110(Plane4*, Vector3*, Vector3*); };  // 0x00b82110 ret 0xc
 struct SW {                       // EA::Stopwatch at +0xb0
     void ctor(int, int);          // 0x93a560
 };
@@ -875,7 +875,7 @@ struct Q2c {
     virtual void* d20();
     virtual void* d24();
     virtual void* d28();
-    virtual V3*   v2c(V3* out, void* id);
+    virtual Vector3*   v2c(Vector3* out, void* id);
 };
 struct MessageListenerBase { void* mpVtable; char mUnmodeled[0x0c]; };
 struct Str16 { void* begin; void* pad4; void* end; void* padC; };
@@ -911,7 +911,7 @@ struct UI_s00f0_31a0 {
     void f03e90();
     void f03fa0();
     void f03fc0(int);
-    bool f03ff0(unsigned, V3*, char);
+    bool f03ff0(unsigned, Vector3*, char);
     void f04070(char);
     void f040e0(int);
 };
@@ -1302,7 +1302,7 @@ void BuildScene()
         hit.y = dirB.y * radius + g2;
         hit.z = dirB.z * radius + g3;
 
-        Quat q;
+        Quaternion q;
         FUN_00698180(&q, &n->pos, &hit);
 
         float rx = n->rot.x, ry = n->rot.y, rz = n->rot.z, rw = n->rot.w;
@@ -1346,7 +1346,7 @@ void DragObjectToSurface()
   unsigned h = g_UI->handle;
   Thing* thing = GetThing(h);
   Ent* e = GetEnt(h);
-  V3 plane;
+  Vector3 plane;
   ObjPlaneVec((Obj*)h, (V3_s00ef_d020*)&plane);
   Query q;
   q.mode = 2;
@@ -1356,9 +1356,9 @@ void DragObjectToSurface()
   q.flags = 0;
   f00eed720((cNoun*)e, (SpinOwner*)thing, (SpinOut*)&q);
   bool lead = ((q.flags >> 4) & 1) != 0;
-  V3 origin, dir;
+  Vector3 origin, dir;
   ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
-  V3 from;
+  Vector3 from;
   from.x = plane.x + origin.x;
   from.y = origin.y + plane.y;
   from.z = origin.z + plane.z;
@@ -1367,13 +1367,13 @@ void DragObjectToSurface()
   if (thing != 0 && thing->QueryInterface(0x137e8e0) != 0)
     has = true;
   Planet* pm = (Planet*)SP::PlanetModel();
-  V3 sret;
-  V3 hit;
+  Vector3 sret;
+  Vector3 hit;
   if (lead) {
-    V3* r = pm->ProjectOpt(&sret, &from, &dir, has ? &opt : 0);
+    Vector3* r = pm->ProjectOpt(&sret, &from, &dir, has ? &opt : 0);
     hit.x = r->x; hit.y = r->y; hit.z = r->z;
   } else {
-    V3* r = pm->Project(&sret, &from, &dir);
+    Vector3* r = pm->Project(&sret, &from, &dir);
     hit.x = r->x; hit.y = r->y; hit.z = r->z;
   }
   bool moved;
@@ -1386,7 +1386,7 @@ void DragObjectToSurface()
     float t;
     if (!RayPlanet(&from, &dir, &g_Zero, g_UI->maxT, &t))
       return;
-    V3 p2;
+    Vector3 p2;
     p2.x = dir.x * t + from.x;
     p2.y = dir.y * t + from.y;
     p2.z = dir.z * t + from.z;
@@ -1399,10 +1399,10 @@ void DragObjectToSurface()
     } else {
       hit = p2;
     }
-    V3 oldPos;
+    Vector3 oldPos;
     oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
     Reorient(e, &oldPos, &hit);
-    V3 sdir = hit;
+    Vector3 sdir = hit;
     float scratch[3];
     int dummy;
     float* np = SurfaceDir(scratch, &sdir.x, lead, &dummy, g_Flag == 0);
@@ -1418,7 +1418,7 @@ void DragObjectToSurface()
     if (g_Flag != 0)
       FUN_00eee760(e, g_UI->snapVec);
   } else if (moved) {
-    V3 oldPos;
+    Vector3 oldPos;
     oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
     Reorient(e, &oldPos, &hit);
     e->px = hit.x; e->py = hit.y; e->pz = hit.z;
@@ -1523,7 +1523,7 @@ void PL::f02160()
         GObj_s00f0_2160* sc = ((GObj_s00f0_2160*)pGame)->f3e8a0(eso->h0);
         if (((Obj*)sc)->fn253e0() != 0) {
             void* sub = ((void*(__thiscall*)(void*))((void**)wp->sub34.vtable)[0x2c / 4])(&wp->sub34);
-            Quat4 q;
+            Quaternion q;
             SP_QuaternionFromDirections(&q, eso->v1e8, sub);
             eso->v1e8[0] = ((float*)sub)[0];
             eso->v1e8[1] = ((float*)sub)[1];
@@ -1623,21 +1623,21 @@ void PL::f02700()
     plane.build();                       // 0x00efd8e0
 
     void* app = SP::App();
-    V3 a, b;
+    Vector3 a, b;
     cViewer* viewer = (cViewer*)((void*(__thiscall*)(void*))vslot(app, 0x58))(app);
     ((SP::cViewer*)viewer)->GetWorldRayFromCursor((cSPVector3*)((cSPVector3*)&a), (cSPVector3*)((cSPVector3*)&b));
     a.x += plane.x; a.y += plane.y; a.z += plane.z;
 
     void* pm = (Planet*)SP::PlanetModel();
-    V3* res = ((PM*)pm)->f_b82110(&plane, &a, &b);
+    Vector3* res = ((PM*)pm)->f_b82110(&plane, &a, &b);
     if (res->x == g_f16c7b98 && res->y == g_f16c7b9c && res->z == g_f16c7ba0)
         return;
 
-    V3 target = *res;
-    V3* pFrom = (V3*)((void*(__thiscall*)(void*))((void**)it)[0x2c / 4])(it);   // slot 0x2c
-    V3 from = *pFrom;
-    Quat4* pw = (Quat4*)((void*(__thiscall*)(void*))((void**)it)[0x30 / 4])(it); // slot 0x30
-    Quat4 q;
+    Vector3 target = *res;
+    Vector3* pFrom = (Vector3*)((void*(__thiscall*)(void*))((void**)it)[0x2c / 4])(it);   // slot 0x2c
+    Vector3 from = *pFrom;
+    Quaternion* pw = (Quaternion*)((void*(__thiscall*)(void*))((void**)it)[0x30 / 4])(it); // slot 0x30
+    Quaternion q;
     SP_QuaternionFromDirections(&q, &from, &target);
 
     float t0 = pw->z * q.y - pw->y * q.z;
@@ -1648,11 +1648,11 @@ void PL::f02700()
     float nz = (q.w * pw->z + pw->w * q.z) + t2;
     float nw = pw->w * q.w - ((pw->z * q.z + pw->y * q.y) + pw->x * q.x);
     float inv = 1.0f / sqrtf(ny * ny + (nz * nz + (nx * nx + nw * nw)));
-    Quat4 norm;
+    Quaternion norm;
     norm.x = inv * nx; norm.y = inv * ny; norm.z = inv * nz; norm.w = inv * nw;
 
-    ((void(__thiscall*)(void*, V3*))((void**)it)[0x38 / 4])(it, &target);     // slot 0x38
-    ((void(__thiscall*)(void*, Quat4*))((void**)it)[0x3c / 4])(it, &norm);    // slot 0x3c
+    ((void(__thiscall*)(void*, Vector3*))((void**)it)[0x38 / 4])(it, &target);     // slot 0x38
+    ((void(__thiscall*)(void*, Quaternion*))((void**)it)[0x3c / 4])(it, &norm);    // slot 0x3c
 }
 
 // @ 0x00f02a10
@@ -2418,13 +2418,13 @@ void UI_s00f0_31a0::f03fc0(int b)
 }
 
 // @ 0x00f03ff0
-bool UI_s00f0_31a0::f03ff0(unsigned idx, V3* out, char alt)
+bool UI_s00f0_31a0::f03ff0(unsigned idx, Vector3* out, char alt)
 {
     bool ok = idx < (unsigned)(mHandlesEnd - mHandlesBegin);    if (ok) {
         void** base = alt ? mAltHandlesBegin : mHandlesBegin;
         void* h = base[idx];
-        V3 tmp;
-        V3* r = ((Q2c*)FUN_0067dd60())->v2c(&tmp, h);
+        Vector3 tmp;
+        Vector3* r = ((Q2c*)FUN_0067dd60())->v2c(&tmp, h);
         *out = *r;
     }
     return ok;

@@ -43,6 +43,7 @@ extern char vtbl_5a2300_b;
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Transform;
 struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
     void TransformBy(Transform const&);  // 0x00409dd0
@@ -54,7 +55,6 @@ using SP::cLocalInputState;
 // ---- items of slice s005a1920 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
 inline float Abs(float x) { float r = (float)fabs(x); return r; }
-struct Vec3 { float x, y, z; };
 struct Cam {
     char  pad0[0x14];
     float m14;          // +0x14
@@ -70,15 +70,15 @@ struct Cam {
     float m58;          // +0x58
     float m5c;          // +0x5c
     char  pad60[0x74 - 0x60];
-    Vec3  m74;          // +0x74
-    Vec3  m80;          // +0x80
+    Vector3  m74;          // +0x74
+    Vector3  m80;          // +0x80
     float m8c;          // +0x8c
     char  pad90[0x9c - 0x90];
     char  m9c;          // +0x9c
     char  pad9d[0xa0 - 0x9d];
     cLocalInputState mInput;   // +0xa0
 
-    void SetSomething(Vec3 v, bool immediate);                       // 0x005a2010
+    void SetSomething(Vector3 v, bool immediate);                       // 0x005a2010
     bool OnKeyDown(int key, int x);                                  // 0x005a2080
     bool OnKeyUp(int key, int x);                                    // 0x005a2120
     bool OnMouseUp(int a, float x, float y, int b);                  // 0x005a21c0
@@ -395,7 +395,7 @@ virtual void Unk7();
 // ---- items of slice s005a8d20 end
 
 // @ 0x005a2010
-void Cam::SetSomething(Vec3 v, bool immediate)
+void Cam::SetSomething(Vector3 v, bool immediate)
 {
     m80 = v;
     if (immediate)

@@ -1,7 +1,8 @@
 // Functions near 0x004553b0 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-struct Vec3 { float x, y, z; };
 
 extern void  FUN_0050d750(void* p);
 
@@ -19,7 +20,7 @@ void __cdecl FUN_00f47380_dealloc(void* block);                                 
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
-float Dot3(const Vec3* a, const Vec3* b);
+float Dot3(const Vector3* a, const Vector3* b);
 
 // @ 0x00455f50
 extern "C" short* FindFirst_00455f50(short* begin, short* end, short* valsBegin, short* valsEnd) throw(...) {

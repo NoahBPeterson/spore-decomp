@@ -13,6 +13,8 @@ extern "C" char gSig2[];  // 0x0156ad88
 #include "SP/GonzagoSystems.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; }
 struct Vertex3D;
 namespace SP { class cIObjectDatabaseOStream; }
@@ -55,7 +57,7 @@ class cTool;
 namespace SP { class cGameData; }
 namespace SP { class cTerrainSphere; }
 namespace SP { class cTribe; }
-namespace SP { struct Vec3; }
+namespace SP { struct Vector3; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace eastl { struct rbtree_node_base; }
 namespace SP {
@@ -83,7 +85,7 @@ struct SimHashOwner {  // defined in SPGonzago/_at_00bb0000.cpp
 };
 namespace SP {
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
-    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+    SP::Vector3 const* GetPosition();  // 0x00c6acc0
 }; }
 struct TribeStrategy_s00cc_8ed0 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     void FUN_00cc93b0(int);  // 0x00cc93b0
@@ -712,7 +714,6 @@ extern uint64_t g_t15812c0;     // 0x015812c0  elapsed-time threshold (64-bit)
 extern void DoInsertKey4(void* v, uint32_t* where, const uint32_t& value);   // 0x00b96600
 extern void FillEntryPushBack(void* v, const void* value);                   // 0x004e19a0
 extern float g_f13f9428;        // 0x013f9428  seconds->milliseconds scale
-struct Vec3 { float x, y, z; };
 class cSpatial
 {
 public:
@@ -727,7 +728,7 @@ virtual void s07();
 virtual void s08();
 virtual void s09();
 virtual void s10();
-    virtual const Vec3* GetPosition();          // +0x2c
+    virtual const Vector3* GetPosition();          // +0x2c
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -917,7 +918,7 @@ extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40() throw(...);           
 uint32_t* FUN_00c8ea70(uint32_t n);
 struct cG1581208 { uint32_t GetDefault(); };
 extern "C" cG1581208 g_1581208;  // 0x01581208
-cTribe* CreateTribe(const Vec3* pos, uint32_t a, uint32_t b, uint32_t c, uint32_t d, void* e);   // 0x00c93160
+cTribe* CreateTribe(const Vector3* pos, uint32_t a, uint32_t b, uint32_t c, uint32_t d, void* e);   // 0x00c93160
 void ValidateHerdLocationsForTribe(cTribe* t);          // 0x00cc5850
 void FUN_00cd4770(cNearNoun* n, cTribe* t);             // cdecl
 struct cTribeModeStrategy_s00cc_5fe0
@@ -955,7 +956,7 @@ extern "C" cTribeModeStrategy_s00cc_5fe0* TribeModeStrategy() throw(...);       
 struct cTribeUI { };           // 0x00cc93b0 (ret 4)
 struct cEventLog
 {
-    void PostFeedbackEvent(uint32_t a, uint32_t b, const Vec3* pos, int c, int d, int e);   // 0x00dd8640 (ret 0x18)
+    void PostFeedbackEvent(uint32_t a, uint32_t b, const Vector3* pos, int c, int d, int e);   // 0x00dd8640 (ret 0x18)
 };
 cEventLog* EventLog();                                  // 0x00b3d3e0
 struct ActionTargetArg
@@ -977,8 +978,8 @@ extern "C" cSList* g_pSList;                                // 0x0169b41c
 struct cTerraformingMgr { };   // 0x00bbec60 (ret 4)
 struct cPlanetModel_s00cc_5fe0
 {
-    void FUN_00b83c40(const Vec3* pos, float f, uint32_t flags, int z);   // ret 0x10
-    void FUN_00b81020(const Vec3* pos, float f, uint32_t flags);          // ret 0xc
+    void FUN_00b83c40(const Vector3* pos, float f, uint32_t flags, int z);   // ret 0x10
+    void FUN_00b81020(const Vector3* pos, float f, uint32_t flags);          // ret 0xc
 };
 cPlanetModel_s00cc_5fe0* PlanetModel_s00cc_5fe0();                            // 0x00b3d350
 struct ResKey { uint32_t id; uint16_t a; uint16_t b; };
@@ -1759,7 +1760,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
 
     ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
     cTribe* player = ((cTribe*)((SP::cGameNounManager*)NounManager_s00cc_5fe0())->GetPlayerTribe());
-    const Vec3* playerPos = player->mSpatial.GetPosition();
+    const Vector3* playerPos = player->mSpatial.GetPosition();
 
     int last = nTribes - 1;
     if (mpTribeObjsBegin != mpTribeObjsEnd)
@@ -1811,7 +1812,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
         cHerdNoun* h = (cHerdNoun*)*it;
         if (h->mKind == 0x57f09e5e)
         {
-            const Vec3* p = h->mSpatial.GetPosition();
+            const Vector3* p = h->mSpatial.GetPosition();
             float dy = playerPos->y - p->y;
             float dx = playerPos->x - p->x;
             float dz = playerPos->z - p->z;
@@ -1851,7 +1852,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     }
 
     ((SimHashOwner*)SP::TerraformingManager())->FUN_00bbec60(best->mTerraformId);
-    const Vec3* tribePos = tribe->mSpatial.GetPosition();
+    const Vector3* tribePos = tribe->mSpatial.GetPosition();
     float radius = tribe->GetRadius();
     float pa = GetPropertyFloat(gPropertyList, 0x80e984f, 1.0f);
     float pb = GetPropertyFloat(gPropertyList, 0x22748972, 0.0f);
@@ -1876,7 +1877,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
         cNearNoun* n = (cNearNoun*)*nit;
         if (!n->IsExcluded())
         {
-            const Vec3* p = ((const Vec3*)((SP::cNearNoun*)n)->GetPosition());
+            const Vector3* p = ((const Vector3*)((SP::cNearNoun*)n)->GetPosition());
             float dx = p->x - tribePos->x;
             float dy = p->y - tribePos->y;
             float dz = p->z - tribePos->z;

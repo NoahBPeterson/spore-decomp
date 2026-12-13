@@ -13,6 +13,8 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 class cTool;
 struct cTribe {  // defined in SPGonzago/SPTribe.cpp
     cTool* GetToolOfType(int);  // 0x00c8f6e0
@@ -243,16 +245,15 @@ struct cTribeToolView_s00d0_c010 {
 #define FI32(p, off)  (*(int32_t*)((char*)(p) + (off)))
 #define FU32(p, off)  (*(uint32_t*)((char*)(p) + (off)))
 #define FF32(p, off)  (*(float*)((char*)(p) + (off)))
-struct Vec3 { float x, y, z; };
 struct Matrix33 { float m[9]; };
 struct XformMsg {
     uint16_t mFlags;                         // +0x00  bit 2 translation, bit 1 rotation
     uint16_t mModCount;                      // +0x02
-    Vec3     mTranslation;                   // +0x04
+    Vector3     mTranslation;                   // +0x04
     float    mScale;                         // +0x10
     Matrix33 mRotation;                      // +0x14
     XformMsg();                              // 0x00434040
-    void SetPosition(const Vec3* p);         // 0x00571d40
+    void SetPosition(const Vector3* p);         // 0x00571d40
 };
 struct EffectInfo {
     int32_t mId;                             // +0x00
@@ -352,7 +353,7 @@ virtual void v24();
     void*           mpObjectCombatant;                   // +0x10
     uint8_t mField14;                                    // +0x14
     char    pad_15[3];
-    Vec3    mColor;                                      // +0x18
+    Vector3    mColor;                                      // +0x18
     uint32_t mField24;                                   // +0x24
     uint32_t mField28;                                   // +0x28
     uint32_t mField2c;                                   // +0x2c
@@ -528,12 +529,12 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             Matrix3Assign(&msg.mRotation, (void*)0x016c5bdc);
             float* pos = (float*)((void*(__thiscall*)(void*))VS((char*)obj + 0x34, 0x2c))((char*)obj + 0x34);
             float inv = 1.0f / sqrtf(pos[0]*pos[0] + pos[1]*pos[1] + pos[2]*pos[2] + 1e-08f);
-            Vec3 dir;
+            Vector3 dir;
             dir.x = pos[0] * inv;
             dir.y = inv * pos[1];
             dir.z = inv * pos[2];
             float s = FF32(VC0(void*, mpObject, 0x68), 0x14);
-            Vec3 p2;
+            Vector3 p2;
             p2.x = s * dir.x;
             p2.y = s * dir.y;
             p2.z = s * dir.z;

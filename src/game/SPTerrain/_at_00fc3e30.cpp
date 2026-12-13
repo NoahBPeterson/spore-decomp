@@ -3,12 +3,12 @@
 #include "sse_helpers.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 
 inline int RoundToInt_s00fc_3e30(float f) { return SseRoundToInt(f); }
 inline int TruncToInt_s00fc_3e30(float f) { return SseTruncToInt(f); }
 
-struct Vec3    { float x, y, z; };
 struct ColorRGB_s00fc_3e30 { float r, g, b; };
 
 struct MapUV_s00fc_3e30 { int x, y, face; };
@@ -30,9 +30,9 @@ template <class T> struct cTerrainMap_s00fc_3e30 : cTerrainMapBase_s00fc_3e30 {
 };
 
 template <class T>
-static __forceinline MapUV_s00fc_3e30 DirToMapUV(const Vec3& dir, const cTerrainMap_s00fc_3e30<T>* map)
+static __forceinline MapUV_s00fc_3e30 DirToMapUV(const Vector3& dir, const cTerrainMap_s00fc_3e30<T>* map)
 {
-    Vec3 v;
+    Vector3 v;
     v.x = dir.x;
     v.y = dir.y;
     v.z = dir.z;
@@ -137,11 +137,11 @@ public:
     void SetWeatherOn(bool on);                                       // 0x00fc3f00
     void UpdateTerraformState();                                      // 0x00fc3f30
     void RebuildControlMaps(void* arg);                               // 0x00fc42a0
-    float GetTerrainFloat(const Vec3& dir);                           // 0x00fc4380
-    void  GetTerrainColor(Vector4& out, const Vec3& dir);             // 0x00fc4540
-    float GetTerrainMagnitude(const Vec3& dir);                       // 0x00fc4730
-    void  GetTerrainVector(Vec3& out, const Vec3& dir);               // 0x00fc4900
-    void  GetTerrainVectorDead(Vec3& out, const Vec3& dir);           // 0x00fc4ae0
+    float GetTerrainFloat(const Vector3& dir);                           // 0x00fc4380
+    void  GetTerrainColor(Vector4& out, const Vector3& dir);             // 0x00fc4540
+    float GetTerrainMagnitude(const Vector3& dir);                       // 0x00fc4730
+    void  GetTerrainVector(Vector3& out, const Vector3& dir);               // 0x00fc4900
+    void  GetTerrainVectorDead(Vector3& out, const Vector3& dir);           // 0x00fc4ae0
 
     template <class T> __forceinline cTerrainMap_s00fc_3e30<T>* GetTerrainMap()
     {

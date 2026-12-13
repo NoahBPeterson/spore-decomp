@@ -801,7 +801,6 @@ extern "C" void* g_vtblMixDisp;       // 0x013eb394  base dtor vtable 1
 extern "C" void* g_vtblMixRes;        // 0x014426a0  base dtor vtable 2
 extern "C" void* g_vtblMixContent;    // 0x013ec458  base dtor vtable 3
 typedef signed   int   i32;
-struct Vec3 { float x, y, z; };
 #define VTSLOT(obj, off) ((*(void***)(obj))[(off) / 4])
 typedef char     (__thiscall *Fn_c_v)(void*);
 typedef void     (__thiscall *Fn_void_v)(void*);
@@ -810,7 +809,7 @@ typedef void     (__thiscall *Fn_void_p)(void*, void*);
 typedef void*    (__thiscall *Fn_p_v)(void*);
 typedef float    (__thiscall *Fn_f_v)(void*);
 typedef float*   (__thiscall *Fn_fp_v)(void*);
-typedef Vec3*    (__thiscall *Fn_v3_v)(void*);
+typedef Vector3*    (__thiscall *Fn_v3_v)(void*);
 static inline void* At(void* p, int o)        { return (char*)p + o; }
 static inline u32   Ld32(const void* p, int o) { return *(const u32*)((const char*)p + o); }
 static inline u8    Ld8 (const void* p, int o) { return *(const u8*)((const char*)p + o); }
@@ -893,7 +892,7 @@ struct CitizenTree {                       // strategy +0x94  eastl::rbtree<...>
 };
 struct IconDef_s00cc_c190 {                           // 0x24-byte icon description handed to AddIcon
     u32   mColor;                          // +0x00
-    Vec3  mPos;                            // +0x04
+    Vector3  mPos;                            // +0x04
     u32   mKind;                           // +0x10
     void* mRef;                            // +0x14  AutoRefCount<cSPCreatureCitizen>
     float mScale;                          // +0x18
@@ -3137,7 +3136,7 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
 
     // Position from the citizen's embedded spatial object.
     {
-        Vec3* pos = ((Fn_v3_v)VTSLOT(At(citizen, 0xc0), 0x2c))(At(citizen, 0xc0));
+        Vector3* pos = ((Fn_v3_v)VTSLOT(At(citizen, 0xc0), 0x2c))(At(citizen, 0xc0));
         icon.mPos = *pos;
     }
 
@@ -3275,14 +3274,14 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
 
             // Swept-vocal marker: world position plus the actor's transform.
             {
-                Vec3 pos;
+                Vector3 pos;
                 pos.x = g_xfPosX;
                 pos.y = g_xfPosY;
                 pos.z = g_xfPosZ;
 
                 if (target != 0) {
                     void* s = ((Fn_p_v)VTSLOT(target, 0x08))(target);
-                    Vec3* p = ((Fn_v3_v)VTSLOT(s, 0x2c))(s);
+                    Vector3* p = ((Fn_v3_v)VTSLOT(s, 0x2c))(s);
                     pos = *p;
                     void* s2 = ((Fn_p_v)VTSLOT(target, 0x08))(target);
                     float radius = ((Fn_f_v)VTSLOT(s2, 0x74))(s2);

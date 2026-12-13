@@ -29,6 +29,8 @@ extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     void FUN_00c70a00(float);  // 0x00c70a00
     void FUN_00c70a50(float);  // 0x00c70a50
@@ -135,7 +137,6 @@ extern "C" bool LookupName8(const char* text, const void* table, int* out) throw
 extern "C" int ParseRangedInt(cIParser* parser, const char* text, int lo, int hi) throw(...);                 // 0x00840dc0 (cdecl)
 extern const char kEnumNames[];       // 0x015b8618: { "...", -10 }, ... word table for atmosphere/temperature
 extern const char kCubemapNames[];    // 0x015b8658
-struct Vec3 { float x, y, z; };
 struct ResourceKey { uint32_t instance, type, group; };
 struct cInventoryItem
 {
@@ -202,7 +203,7 @@ virtual void pv31();
 struct cPlantSpeciesManager { };            // 0x00b90410
 struct cAnimalSpeciesManager
 {
-	void MakeInventoryItemFromSpecies(cInventoryItem** out, const Vec3* pos, int amount, int flags);  // 0x00ac0cb0
+	void MakeInventoryItemFromSpecies(cInventoryItem** out, const Vector3* pos, int amount, int flags);  // 0x00ac0cb0
 };
 struct cPlanetData
 {
@@ -210,8 +211,8 @@ struct cPlanetData
 	ResourceKey* mPlantKeysBegin;     // +0xbc
 	ResourceKey* mPlantKeysEnd;       // +0xc0
 	uint32_t pad1[(0xd0 - 0xc4) / 4];
-	Vec3* mAnimalPosBegin;            // +0xd0
-	Vec3* mAnimalPosEnd;              // +0xd4
+	Vector3* mAnimalPosBegin;            // +0xd0
+	Vector3* mAnimalPosEnd;              // +0xd4
 };
 struct cPlanetExtra
 {
@@ -235,7 +236,7 @@ struct cSpaceGame { };    // 0x00a1ad60 / 0x00b1fdb0
 struct cAvatar { };                                                          // 0x00ff74f0
 struct cUfoState
 {
-	void SetTarget(const Vec3* v, unsigned int arg);   // 0x00c3aa40
+	void SetTarget(const Vector3* v, unsigned int arg);   // 0x00c3aa40
 	void SetFlag(bool b);                             // 0x00c37130
 };
 struct cUfoSim { };  // 0x00a1ad60
@@ -252,7 +253,7 @@ virtual void pv7();
 virtual void pv8();
 virtual void pv9();
 virtual void pv10();
-	virtual const Vec3* GetPosition();       // +0x2c
+	virtual const Vector3* GetPosition();       // +0x2c
 	virtual unsigned int GetSomething();     // +0x30
 };
 struct cCityHall { uint32_t pad[0x34 / 4]; cHallSub sub; };          // sub-object at +0x34
@@ -266,11 +267,11 @@ struct cNounManager
 struct cTerraformMgr
 {
 	void Plants(bool b);                                                   // 0x00b2bf10 (on the b3d3b0 object)
-	void Kill(const Vec3* v, float radius);                                // 0x00bbdbf0 (on the b3d430 object)
-	Vec3* Eradicate123(Vec3* out, int n, uint32_t id, int z);              // 0x00bbc870
-	Vec3* Eradicate45(Vec3* out, int n, int which, int z);                 // 0x00bbc950
-	Vec3* Eradicate6(Vec3* out, int n, int z);                             // 0x00bbca30
-	void Apply123(const Vec3* v, int z);                                   // 0x00bbc540
+	void Kill(const Vector3* v, float radius);                                // 0x00bbdbf0 (on the b3d430 object)
+	Vector3* Eradicate123(Vector3* out, int n, uint32_t id, int z);              // 0x00bbc870
+	Vector3* Eradicate45(Vector3* out, int n, int which, int z);                 // 0x00bbc950
+	Vector3* Eradicate6(Vector3* out, int n, int z);                             // 0x00bbca30
+	void Apply123(const Vector3* v, int z);                                   // 0x00bbc540
 };
 struct cPlantFloodMgr { void Flood(bool b); };                             // 0x00b2bf10
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
@@ -342,7 +343,7 @@ void cCommandTerraform::Execute(cArguments* args)
 			int m = (int)(data->mAnimalPosEnd - data->mAnimalPosBegin);
 			for (int j = 0; j < m; ++j)
 			{
-				Vec3 pos = data->mAnimalPosBegin[j];
+				Vector3 pos = data->mAnimalPosBegin[j];
 				cInventoryItem* item = 0;
 				AnimalSpeciesManager()->MakeInventoryItemFromSpecies(&item, &pos, 0x32, 0);
 				if (item)
@@ -444,7 +445,7 @@ void cCommandTerraform::Execute(cArguments* args)
 
 	if (args->HasFlag("plantsKill"))
 	{
-		Vec3 zero;
+		Vector3 zero;
 		zero.x = 0.0f;
 		zero.y = 0.0f;
 		zero.z = 0.0f;
@@ -525,10 +526,10 @@ void cCommandTerraform::Execute(cArguments* args)
 			if (hall && SpaceGameGet())
 			{
 				cHallSub* sub = &hall->sub;
-				const Vec3* p = sub->GetPosition();
+				const Vector3* p = sub->GetPosition();
 				float inv = (float)(1.0 / sqrt((double)((float)((double)p->x * p->x + (double)p->y * p->y + (double)p->z * p->z) + 1e-8f)));
 				const float* comp = &p->y;
-				Vec3 delta;
+				Vector3 delta;
 				delta.x = comp[-1];
 				delta.y = comp[0];
 				delta.z = comp[1];
@@ -538,12 +539,12 @@ void cCommandTerraform::Execute(cArguments* args)
 				delta.x *= 35.0f;
 				delta.y *= 35.0f;
 				delta.z *= 35.0f;
-				const Vec3* q = sub->GetPosition();
-				Vec3 pos;
+				const Vector3* q = sub->GetPosition();
+				Vector3 pos;
 				pos.x = q->x;
 				pos.y = q->y;
 				pos.z = q->z;
-				Vec3 target;
+				Vector3 target;
 				target.x = pos.x + delta.x;
 				target.y = pos.y + delta.y;
 				target.z = pos.z + delta.z;
@@ -572,15 +573,15 @@ void cCommandTerraform::Execute(cArguments* args)
 	{
 		int n = ParseRangedInt(mParser, opt[0], 1, 3);
 		int kind = ParseRangedInt(mParser, opt[1], 1, 6);
-		union { Vec3 v; uint32_t iv[3]; } vu;
-		Vec3& v = vu.v;
+		union { Vector3 v; uint32_t iv[3]; } vu;
+		Vector3& v = vu.v;
 		vu.iv[0] = 0;
 		vu.iv[1] = 0;
 		vu.iv[2] = 0;
 		cTerraformMgr* mgr = TerraformingManager();
 		if (mgr)
 		{
-			Vec3 t1, t2, t3, t4, t5, t6;
+			Vector3 t1, t2, t3, t4, t5, t6;
 			switch (kind)
 			{
 			case 1:

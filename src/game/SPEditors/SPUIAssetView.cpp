@@ -13,6 +13,8 @@
 #include "SP/cPropertyList.h"
 #include <math.h>
 #include "cSPUIAnimator.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
 };
@@ -140,9 +142,8 @@ virtual void v19();
   virtual void EndEvent();                               // 0x58
 };
 ITelemetry* GetTelemetry();  // FUN_00a206f0
-struct Vec3 { float x, y, z; };
-extern Vec3 g_1526560;
-struct Vec3Holder { Vec3 Get(); };
+extern Vector3 g_1526560;
+struct Vec3Holder { Vector3 Get(); };
 struct VObj {
 virtual void v0();
 virtual void v1();
@@ -642,7 +643,7 @@ extern "C" int GetGlobal_15f9f40() throw(...)
 { return g_15f9f40; }
 
 // @ 0x006573f0
-Vec3 Vec3Holder::Get()
+Vector3 Vec3Holder::Get()
 { return g_1526560; }
 
 // @ 0x00657420

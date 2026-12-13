@@ -20,6 +20,8 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 struct Transform;
 struct EffectVecDtor_s00c8_95f0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Destroy();  // 0x00c895f0
@@ -101,10 +103,9 @@ bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endi
 // ---- items of slice s00c88e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_vtable1473758[]; // 0x01473758
 uint32_t g_init1695310 = 0; // 0x01695310
-struct Vec3 { float x, y, z; };
 struct Transform;
 struct cViewerShim {
-    void ProjectToScreen(Vec3* out, const Vec3* in) const;                  // 0x007c4180
+    void ProjectToScreen(Vector3* out, const Vector3* in) const;                  // 0x007c4180
 };
 struct cSPVector3_s00c8_8e30 {
     float x, y, z;
@@ -112,28 +113,27 @@ struct cSPVector3_s00c8_8e30 {
     cSPVector3_s00c8_8e30(const cSPVector3_s00c8_8e30& o) { x = o.x; y = o.y; z = o.z; }
     cSPVector3_s00c8_8e30& operator=(const cSPVector3_s00c8_8e30& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-struct Quat { float x, y, z, w; };
-struct BBox { Vec3 mn; Vec3 mx; };
+struct BBox { Vector3 mn; Vector3 mx; };
 struct Matrix3 { float m[9]; };
 struct Transform {
     uint16_t flags;
     uint16_t version;
-    Vec3     pos;
+    Vector3     pos;
     float    scale;
     Matrix3  rot;
-    void SetOffset(const Vec3& v) { pos = v; flags |= 4; ++version; }
+    void SetOffset(const Vector3& v) { pos = v; flags |= 4; ++version; }
     void SetRotation(const Matrix3& m) { rot = m; flags |= 2; ++version; }
 };
-extern Vec3    g_vec1695248;   // 0x01695248
-extern "C" Quat    g_quat157a1c8;  // 0x0157a1c8
+extern Vector3    g_vec1695248;   // 0x01695248
+extern "C" Quaternion    g_quat157a1c8;  // 0x0157a1c8
 cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
-Vec3 g_vec1695304;   // 0x01695304
+Vector3 g_vec1695304;   // 0x01695304
 void*         FUN_00b3d3c0(void);                               // 0x00b3d3c0
 struct Mgr { void Fn(void* p); };                               // 0x00b76ef0 (thiscall ret 4)
-void          Matrix3FromQuaternion(Matrix3* m, Quat* q);       // 0x0059c190
+void          Matrix3FromQuaternion(Matrix3* m, Quaternion* q);       // 0x0059c190
 struct Matrix3Shim { float m[9]; };  // 0x0041cb40
-struct BBoxShim { Vec3 mn; Vec3 mx; };  // 0x00409dd0
+struct BBoxShim { Vector3 mn; Vector3 mx; };  // 0x00409dd0
 struct cPropertyF {
 };
 void          SPUIHelpers_GetMainWindowArea(float* out);        // 0x00805ea0
@@ -147,8 +147,8 @@ struct cSO;
 #define VT(slot) (*(void***)this)[(slot) / 4]
 struct cSO {
     void**   vt;            // +0x00
-    Vec3     mPosition;     // +0x04
-    Quat     mOrientation;  // +0x10
+    Vector3     mPosition;     // +0x04
+    Quaternion     mOrientation;  // +0x10
     BBox     mLocalExtents; // +0x20
     BBox     mWorldExtents; // +0x38
     uint32_t mFlags;        // +0x50
@@ -437,9 +437,9 @@ bool cSO::funcE30()
 {
     void* app = App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
-    Vec3 camLoc;
+    Vector3 camLoc;
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camLoc, 0, 0, 0);
-    Vec3* pos = (Vec3*)((void*(__thiscall*)(cSO*))VT(0x2c))(this);
+    Vector3* pos = (Vector3*)((void*(__thiscall*)(cSO*))VT(0x2c))(this);
     float px = pos->x;
     float py = pos->y;
     float pz = pos->z;
@@ -475,10 +475,10 @@ bool cSO::funcE30()
 // @ 0x00c89160
 void cSO::SetLocalExtents(float* e, float scale)
 {
-    *(Vec3*)&mLocalExtents.mx = *(Vec3*)(e + 3);
-    *(Vec3*)&mLocalExtents.mn = *(Vec3*)(e + 0);
-    *(Vec3*)&mWorldExtents.mx = *(Vec3*)(e + 3);
-    *(Vec3*)&mWorldExtents.mn = *(Vec3*)(e + 0);
+    *(Vector3*)&mLocalExtents.mx = *(Vector3*)(e + 3);
+    *(Vector3*)&mLocalExtents.mn = *(Vector3*)(e + 0);
+    *(Vector3*)&mWorldExtents.mx = *(Vector3*)(e + 3);
+    *(Vector3*)&mWorldExtents.mn = *(Vector3*)(e + 0);
 
     mWorldExtents.mn.x *= scale;
     mWorldExtents.mn.y *= scale;
@@ -652,8 +652,8 @@ struct SpatialTransformV {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v10();
-    virtual const Vec3* GetPosition();      // +0x2c
-    virtual Quat* GetOrientation();         // +0x30
+    virtual const Vector3* GetPosition();      // +0x2c
+    virtual Quaternion* GetOrientation();         // +0x30
 };
 
 // @ 0x00c897e0
@@ -745,9 +745,9 @@ bool cSO::func7Ch(char a4, float* out)
         pB = (BBox*)((void*(__thiscall*)(cSO*))VT(0x68))(this);
     }
     float ext = pB->mx.z * 0.9f;
-    Vec3* pos = (Vec3*)((void*(__thiscall*)(cSO*))VT(0x2c))(this);
+    Vector3* pos = (Vector3*)((void*(__thiscall*)(cSO*))VT(0x2c))(this);
     float px = pos->x, py = pos->y, pz = pos->z;
-    Vec3 ctr;
+    Vector3 ctr;
     if (a4 != 0) {
         volatile float inv = 1.0f / sqrtf(px * px + (py * py + pz * pz));
         volatile float m;
@@ -775,7 +775,7 @@ bool cSO::func7Ch(char a4, float* out)
 
     void* app = App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
-    Vec3 v;
+    Vector3 v;
     ((cViewerShim*)viewer)->ProjectToScreen(&v, &ctr);
 
     const float* M = (const float*)((char*)viewer + 0x40);

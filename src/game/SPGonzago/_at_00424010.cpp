@@ -1,6 +1,7 @@
 // Functions near 0x00424010 whose own source file is not known yet.
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
@@ -132,28 +133,27 @@ inline Ref* RefVec_Move(Ref* first, Ref* last, Ref* dest)
     return r0;
 }
 
-struct Vec4 { float x, y, z, w; };
 struct P16;
 struct Elem16Iter_s0047_9830 { P16* mIterator; Elem16Iter_s0047_9830(P16* p) : mIterator(p) {} };
 struct false_type2 { false_type2() {} };
 Elem16Iter_s0047_9830 __cdecl UninitializedCopy_Elem16(Elem16Iter_s0047_9830 first, Elem16Iter_s0047_9830 last, Elem16Iter_s0047_9830 dest, false_type2);   // 0x0047a500
 
 struct Vec4Vec {
-    Vec4* mpBegin; Vec4* mpEnd; Vec4* mpCap; Alloc alloc;
-    Vec4* DoAllocateAndCopy(unsigned n, Vec4* first, Vec4* last);
+    Vector4* mpBegin; Vector4* mpEnd; Vector4* mpCap; Alloc alloc;
+    Vector4* DoAllocateAndCopy(unsigned n, Vector4* first, Vector4* last);
 };
 
 // @ 0x004246e0
-Vec4* Vec4Vec::DoAllocateAndCopy(unsigned n, Vec4* first, Vec4* last)
+Vector4* Vec4Vec::DoAllocateAndCopy(unsigned n, Vector4* first, Vector4* last)
 {
-    Vec4* sz = n ? (Vec4*)AllocatorAllocate(&alloc, n << 4, 4, 0) : 0;
+    Vector4* sz = n ? (Vector4*)AllocatorAllocate(&alloc, n << 4, 4, 0) : 0;
     struct CopyRange {
         static __forceinline void Reserve()
         {
             // Keep the inlined copy wrapper's /Od frame slots after the call.
             int idx, tag2, j2, p1;
         }
-        static __forceinline void CopyDirect(Vec4*& first, Vec4*& last, Vec4*& dest)
+        static __forceinline void CopyDirect(Vector4*& first, Vector4*& last, Vector4*& dest)
         {
             Elem16Iter_s0047_9830 copyEnd = UninitializedCopy_Elem16(
                 Elem16Iter_s0047_9830(reinterpret_cast<P16*>(first)),
@@ -163,7 +163,7 @@ Vec4* Vec4Vec::DoAllocateAndCopy(unsigned n, Vec4* first, Vec4* last)
                 (false_type2(), false_type2()));
             Reserve();
         }
-        static __forceinline void Copy(Vec4* first, Vec4* last, Vec4* dest)
+        static __forceinline void Copy(Vector4* first, Vector4* last, Vector4* dest)
         {
             CopyDirect(first, last, dest);
         }
@@ -173,9 +173,9 @@ Vec4* Vec4Vec::DoAllocateAndCopy(unsigned n, Vec4* first, Vec4* last)
 }
 
 // @ 0x00424770
-extern "C" Vec4* __cdecl CopyVec4_00424770(Vec4* first, Vec4* last, Vec4* dest) throw(...)
+extern "C" Vector4* __cdecl CopyVec4_00424770(Vector4* first, Vector4* last, Vector4* dest) throw(...)
 {
-    bool b2 = false; bool tag = false; bool tag1 = false; Vec4* src = dest; Vec4* c = first;
+    bool b2 = false; bool tag = false; bool tag1 = false; Vector4* src = dest; Vector4* c = first;
     for (; c != last; ++src, ++c) { src->x = c->x; src->y = c->y; src->z = c->z; src->w = c->w; }
     return src;
 }

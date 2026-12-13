@@ -42,6 +42,8 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCity;
 struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
     void FUN_00aeb760(int, int, int, int, int, int);  // 0x00aeb760
@@ -308,7 +310,6 @@ struct cSpeciesKey {
 extern "C" char g_civAttributes_s00bf_1ba0[];                             // 0x0156faa8
 int g_civUpdateCounter = 0;                            // 0x0168cb50
 extern float g_civConst1;                                 // 0x01485378
-struct Vec3 { float x, y, z; };
 struct RandomLCG { };   // 0x00a68fb0
 extern RandomLCG sMathRandom;                                          // 0x01601760
 struct SPTimer
@@ -457,7 +458,7 @@ int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
 int GetChaseTarget(void* e);                                // 0x00c9fee0
 struct PlanetMdl
 {
-    int   GetContinent(const Vec3* p);                    // 0x00b88590
+    int   GetContinent(const Vector3* p);                    // 0x00b88590
 };
 struct CommMgr
 {
@@ -528,7 +529,7 @@ extern "C" void* GetSystemAT() throw(...);                                      
 int   EA_IO_WriteUint32(void* s, const void* v, int a, int b);    // 0x0093aa70
 typedef void* (__fastcall* VFP)(void*);
 typedef int   (__fastcall* VFI)(void*);
-static inline const Vec3* GetPos(SpatialSub* s) { return (const Vec3*)((VFP)((*(void***)s)[0x2c / 4]))(s); }
+static inline const Vector3* GetPos(SpatialSub* s) { return (const Vector3*)((VFP)((*(void***)s)[0x2c / 4]))(s); }
 static inline int         Slot08(SpatialSub* s) { return ((VFI)((*(void***)s)[0x08 / 4]))(s); }
 static inline int         Slot2c(void* o) { return ((VFI)((*(void***)o)[0x2c / 4]))(o); }
 // ---- items of slice s00bf0be0 end
@@ -833,7 +834,7 @@ public:
 
     int         m40;                                 // +0x40
     char        mPad44[0x1c];                        // +0x44
-    Vec3        m60;                                 // +0x60
+    Vector3        m60;                                 // +0x60
     Map6C       m6C;                                 // +0x6c
     uint8       m88, m89, m8A, m8B, m8C, m8D, m8E, m8F, m90, m91, m92, m93, m94;  // +0x88
     char        mPad95[3];                           // +0x95
@@ -842,7 +843,7 @@ public:
     char        mPadA8[8];                           // +0xa8
     Vec<void*>  mUnits;                              // +0xb0
     char        mPadBC[8];                           // +0xbc
-    Vec3        mC4;                                 // +0xc4
+    Vector3        mC4;                                 // +0xc4
     int         mD0;                                 // +0xd0
     Vec<void*>  mD4Vec;                              // +0xd4
     char        mPadE0[8];                           // +0xe0
@@ -1205,8 +1206,8 @@ void cCivilization::UpdateCityMusicPosition()
     if (mCitiesBegin == mCitiesEnd) return;
     if (sys == 0) return;
 
-    const Vec3* p = (const Vec3*)((VFP)((*(void***)sys)[0x10 / 4]))(sys);
-    Vec3 pos;
+    const Vector3* p = (const Vector3*)((VFP)((*(void***)sys)[0x10 / 4]))(sys);
+    Vector3 pos;
     pos.x = p->x;
     pos.y = p->y;
     pos.z = p->z;
@@ -1631,14 +1632,14 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
 
     if (key == 0x53dbcf2 && playerOwned) {
         m40 = 0x53dbcf1;
-        Vec3* p = (Vec3*)FUN_00b6f0c0(0x53dbcf1);
+        Vector3* p = (Vector3*)FUN_00b6f0c0(0x53dbcf1);
         mC4 = *p;
-        Vec3 tmp = { mC4.x, mC4.y, mC4.z };
+        Vector3 tmp = { mC4.x, mC4.y, mC4.z };
         m60 = tmp;
     } else {
         int k = (key == 0x53dbcf2) ? FUN_00b6e050() : key;
         m40 = k;
-        Vec3* p = (Vec3*)FUN_00b6f0c0(k);
+        Vector3* p = (Vector3*)FUN_00b6f0c0(k);
         mC4 = *p;
     }
 

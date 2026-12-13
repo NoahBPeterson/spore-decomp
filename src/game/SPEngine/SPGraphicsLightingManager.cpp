@@ -32,6 +32,8 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void CalcAtmosphereZH(int, float const*, int, void*);  // 0x00796420
 struct Node00d0c930;
@@ -105,10 +107,9 @@ struct W5970 {
     float f(int a2, float p3);
 };
 struct V4 { float x, y, z, w; };
-struct V3 { float x, y, z; };
 struct W5a20 {
     uint32_t pad[0x12];     // 0x00
-    V3    mSun;             // 0x48
+    Vector3    mSun;             // 0x48
     int   nphases;          // 0x54
     V4    phases[1];        // 0x58
     void setAtm(float* v, int n, float* ph);
@@ -235,14 +236,13 @@ struct W6840 {
     TreeFind tree;          // 0x2c  (rbtree with anchor at 0x30)
     int GetLightingWorld(int key);
 };
-struct Vec3f { float x, y, z; };
 struct Mat3f { float m[9]; };
 extern "C" void FUN_00794e60(const float* dir, int n, const __m128* in, __m128* out) throw(...);      // 0x00794e60 -> 0x00784560
 extern "C" void FUN_00794e70(const float* dir, int n, const __m128* in, __m128* out) throw(...);     // 0x00794e70 -> 0x00785500
 extern "C" void FUN_00795eb0(const Mat3f* m, int n, const __m128* in, __m128* out) throw(...);            // 0x00795eb0 -> 0x007864c0
 void SH_AddGroundBounce(int n, __m128* buf, const __m128* a, const __m128* b);   // 0x00784420
 extern "C" void ApplyNormalizationConstants(int n, __m128* buf) throw(...);                         // 0x00783590
-void MatrixFromDirection(const Vec3f* dir, Mat3f* out);                          // 0x006983a0
+void MatrixFromDirection(const Vector3* dir, Mat3f* out);                          // 0x006983a0
 struct SHGroundQuery {
 virtual void q0();
 virtual void q1();
@@ -255,10 +255,10 @@ virtual void q7();
 virtual void q8();
 virtual void q9();
 virtual void q10();
-    virtual float* Query(float* scratch, const Vec3f* pos);                      // +0x2c
+    virtual float* Query(float* scratch, const Vector3* pos);                      // +0x2c
 };
 struct Q4 { uint32_t x, y, z, w; };
-extern const Vec3f  g_litTriple;          // 0x01629884  (g84,g88,g8c)
+extern const Vector3  g_litTriple;          // 0x01629884  (g84,g88,g8c)
 extern "C" const Q4     g_litQuad;            // 0x01629864
 struct LightCfg {
     void* m00; void* m04;            // +0x00 (zeroed as integers, like the two embedded vectors)
@@ -316,12 +316,12 @@ struct EnvSample {
     char pad00;
     unsigned char bandsByte;         // +1
     char pad02[2];
-    Vec3f sunDir;                    // +4
+    Vector3 sunDir;                    // +4
     float blendA;                    // +0x10
     char pad14[0xc];
     __m128 hdr;                      // +0x20
     __m128 coeffs[25];               // +0x30 ...
-    Vec3f pos;                       // +0x1c0
+    Vector3 pos;                       // +0x1c0
     char pad1cc[4];
     int groundFlag;                  // +0x1d0
 };
@@ -337,7 +337,7 @@ struct EnvLW {
     __m128 dayCoeffs[7];             // +0xf0
     __m128 nightCoeffs[7];           // +0x160
     char padD0[0x240 - 0x160 - 7 * 16];
-    Vec3f sunDir;                    // +0x240
+    Vector3 sunDir;                    // +0x240
     SHGroundQuery* ground;           // +0x24c
 
     void UpdateEnvLightSample(EnvSample* out);
@@ -2073,7 +2073,7 @@ void W5a20::setAtm(float* v, int n, float* ph)
     // doubles are x87), and `inv` reaches the products rounded to float first.
     double len = (double)v[0] * v[0] + (double)v[1] * v[1] + (double)v[2] * v[2] + 1e-8f;
     volatile float inv = (float)(1.0 / sqrt(len));
-    V3 sun = { v[0] * inv, inv * v[1], inv * v[2] };
+    Vector3 sun = { v[0] * inv, inv * v[1], inv * v[2] };
     mSun = sun;
     nphases = n;
     int cnt = std::min(n, 10);
@@ -2249,7 +2249,7 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
 
     MatrixFromDirection(&out->pos, &m);
     LightCfg* cfg = this->cfg;
-    const Vec3f* dir = &sunDir;
+    const Vector3* dir = &sunDir;
     float t0 = (dir->y * m.m[7] + dir->z * m.m[8]) + dir->x * m.m[6];
     float blend = 0.0f;
     float one = 1.0f;
@@ -2266,7 +2266,7 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
         blend = x;
     }
 
-    Vec3f d;
+    Vector3 d;
     d.x = lightPos[0] - out->pos.x;
     d.y = lightPos[1] - out->pos.y;
     d.z = lightPos[2] - out->pos.z;
@@ -2283,7 +2283,7 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
     if (blend < 1.0f) {
         if (out->groundFlag >= 0 && ground != 0 &&
             (out->pos.x * out->pos.x + out->pos.y * out->pos.y) + out->pos.z * out->pos.z > 10.0f) {
-            Vec3f d2;
+            Vector3 d2;
             d2.x = m.m[0] * dir->x + m.m[1] * dir->y + m.m[2] * dir->z;
             d2.y = m.m[3] * dir->x + m.m[4] * dir->y + m.m[5] * dir->z;
             d2.z = m.m[6] * dir->x + m.m[7] * dir->y + m.m[8] * dir->z;

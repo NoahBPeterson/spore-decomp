@@ -40,6 +40,8 @@ extern "C" char g_147ffc8[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "Spui/SPUIHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPMission;
 void FUN_00c485d0();  // 0x00c485d0
 struct Q0fd_s0098_92e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -1311,7 +1313,6 @@ struct cUICard_s00e1_3b50 {
     void UpdateLayout();                                // 0x00e132c0
     void ResizeToContent(bool animate, int style);      // @ 0x00e13b50
 };
-struct Vec3 { float x, y, z; };
 struct IMissionBase;
 struct IUIMission {                                     // object at card +0x9c
 virtual void u00();
@@ -1439,7 +1440,7 @@ struct IMissionMultiStep : IMissionBase {
 };
 struct CMissionView {                                   // object returned by q->GetView()
     char mPad[0x504];
-    Vec3 mPoint;                                        // +0x504
+    Vector3 mPoint;                                        // +0x504
 };
 struct CMissionTarget {
 virtual void q00();
@@ -2011,7 +2012,7 @@ struct EventCtx {                                       // 0x40-byte draw contex
     uint16_t mPad11;                                    // +0x11
     uint8_t  mFlag13;                                   // +0x13
     uint32_t mPad14;                                    // +0x14
-    Vec3     mPos;                                      // +0x18
+    Vector3     mPos;                                      // +0x18
     uint8_t  mFlag24;                                   // +0x24
     uint8_t  mPad25[0x40 - 0x25];                       // +0x25
     void Init();                                        // 0x00644b10
@@ -2844,7 +2845,7 @@ struct cPlanet {
     cPlanetRecord* mpRecord;                         // +0x13c
 };
 struct cCelestialBody {
-    Vec3* GetPosition();                             // 0x005c65e0
+    Vector3* GetPosition();                             // 0x005c65e0
 };
 struct cPlanetRecord {
     cCelestialBody* GetCelestialBody();              // 0x00b8de30
@@ -2854,22 +2855,22 @@ struct cGameState {
     cCelestialBody* mpReferenceBody;                 // +0x48
 };
 cGameState* GetGameState();                          // 0x01021230
-inline Vec3 DeltaToReference(cCelestialBody* body, cGameState* game) {
-    Vec3* ref = game->mpReferenceBody->GetPosition();
-    Vec3* pos = body->GetPosition();
-    Vec3 d;
+inline Vector3 DeltaToReference(cCelestialBody* body, cGameState* game) {
+    Vector3* ref = game->mpReferenceBody->GetPosition();
+    Vector3* pos = body->GetPosition();
+    Vector3 d;
     d.x = pos->x - ref->x;
     d.y = pos->y - ref->y;
     d.z = pos->z - ref->z;
     return d;
 }
-inline float LengthSqA(const Vec3& v) {
+inline float LengthSqA(const Vector3& v) {
     float r = v.y * v.y;
     r = r + v.z * v.z;
     r = r + v.x * v.x;
     return r;
 }
-inline float LengthSqB(const Vec3& v) {
+inline float LengthSqB(const Vector3& v) {
     float r = v.z * v.z;
     r = r + v.y * v.y;
     r = r + v.x * v.x;
@@ -3316,7 +3317,7 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
                 }
                 ctx.mFlag13 = 0;
                 ctx.mFlag24 = 1;
-                Vec3* p = &q->GetView()->mPoint;
+                Vector3* p = &q->GetView()->mPoint;
                 ctx.mPos = *p;
                 FUN_0064a990((cSPUIAssetBrowserLaunch*)&ctx);
                 ctx.Destroy();

@@ -25,6 +25,8 @@
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct CtrlObj;
 struct cBBoxPOD;
 struct cTransformData;
@@ -58,7 +60,6 @@ void* translateTransform(void*, void*, void*);  // 0x006271a0
 void FUN_00777c10();  // 0x00777c10
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new (moved out of the s00743b20 block by hand: rewrite.py drops it as a <new> duplicate)
-struct Vec3 { float x, y, z; };   // hand-placed before all slice blocks: rewrite.py emitted it after the s00745ac0 DrawRecord that uses it (C2146)
 
 // ---- items of slice s00742b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cModelWorld56 {
@@ -409,15 +410,15 @@ struct Small7 { uint32_t d[7]; uint8_t b; void* Init(); };
     extern float g_f162ec38; // 0x0162ec38
 struct cSPTransform_s0074_5ac0;
 struct cSPBoundingBox_s0074_5ac0 {
-    Vec3 mMin;   // +0x00
-    Vec3 mMax;   // +0x0c
+    Vector3 mMin;   // +0x00
+    Vector3 mMax;   // +0x0c
     void Transform(const cSPTransform_s0074_5ac0& xf);   // 0x00409dd0
     void CopyFrom(const void* src);                      // 0x00511140
 };
 struct cSPTransform_s0074_5ac0 {
     unsigned short mFlags;             // +0x00
     unsigned short mModificationCount; // +0x02
-    Vec3 mTranslation;                 // +0x04
+    Vector3 mTranslation;                 // +0x04
     float mScale;                      // +0x10
     float mRotation[9];                // +0x14
     void AssignFrom(const cSPTransform_s0074_5ac0* src); // 0x00537dc0
@@ -474,13 +475,13 @@ struct DrawRecord {
     int   mFlags;          // +0x04
     unsigned short mA;     // +0x08
     unsigned short mB;     // +0x0a
-    Vec3  mPos;            // +0x0c
+    Vector3  mPos;            // +0x0c
     float mScale;          // +0x18
     float mRotation[9];    // +0x1c
     int   mR0;             // +0x40
     int   mR1;             // +0x44
     int   mR2;             // +0x48
-    Vec3  mDir;            // +0x4c
+    Vector3  mDir;            // +0x4c
     float mDirScale;       // +0x58
     bool  mB0;             // +0x5c
     bool  mB1;             // +0x5d
@@ -533,13 +534,13 @@ struct MWInternal {
 };
 struct HullModel {
     unsigned char pad0[0xa8];
-    Vec3 mMin;     // +0xa8
-    Vec3 mMax;     // +0xb4
+    Vector3 mMin;     // +0xa8
+    Vector3 mMax;     // +0xb4
 };
 struct ModelInternal {
     unsigned char pad0[0x78];
-    Vec3 mMin;     // +0x78
-    Vec3 mMax;     // +0x84
+    Vector3 mMin;     // +0x78
+    Vector3 mMax;     // +0x84
     unsigned char pad90[0xac - 0x90];
     HullModel* mHull;   // +0xac
     unsigned char padB0[0xe4 - 0xb0];
@@ -596,15 +597,15 @@ struct RCObj {
     virtual void s7();
     int mRefCount;   // +4
 };
-struct OccInfo { int mId; Vec3 mPosition; float mRadius; };   // 0x14
+struct OccInfo { int mId; Vector3 mPosition; float mRadius; };   // 0x14
 struct CModelWorld {
     unsigned char pad0[0x14];
     int mNumModels;                      // +0x14 (anchor of mModelList dummy)
     unsigned char pad18[0x2bc - 0x18];
     OccInfo* mOccluders;                 // +0x2bc
 
-    void SetWorldBounds(Vec3 bounds[2], float a, float b);
-    void UpdateOccluder(int idx, Vec3* pos, float radius);
+    void SetWorldBounds(Vector3 bounds[2], float a, float b);
+    void UpdateOccluder(int idx, Vector3* pos, float radius);
     void ShutdownModel(int model);
 };
 struct VViewer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -615,7 +616,7 @@ struct Rec48 {
     int a, b, c;      // +0 +4 +8
     short d;          // +0xc
     short e;          // +0xe
-    Vec3 pos;         // +0x10
+    Vector3 pos;         // +0x10
     float scale;      // +0x1c
     Mat3 rot;         // +0x20
     unsigned char f;  // +0x44
@@ -704,10 +705,10 @@ extern float g_f162ec4c[9];   // 0x0162ec4c
 #pragma pack(pop)
 struct cSPTransform_s0074_8800 {
     unsigned short mFlags; unsigned short mModificationCount;
-    Vec3 mTranslation; float mScale; float mRotation[9];
+    Vector3 mTranslation; float mScale; float mRotation[9];
 };
 struct cSPBoundingBox_s0074_8800 {
-    Vec3 mMin; Vec3 mMax;
+    Vector3 mMin; Vector3 mMax;
     cSPBoundingBox_s0074_8800() {}
     cSPBoundingBox_s0074_8800(const cSPBoundingBox_s0074_8800& o);           // 0x00511140
     void Transform(const void* xf);                                          // 0x00409dd0
@@ -762,7 +763,7 @@ struct QModelInst {
 };
 struct QXform {
     unsigned short mFlags, mCount;
-    Vec3 mTranslation; float mScale; float mRot[9];
+    Vector3 mTranslation; float mScale; float mRot[9];
     QXform();
     QXform& operator=(const QXform&);     // 0x00537dc0
 };
@@ -797,7 +798,7 @@ struct QNode {
 struct QCollection {
     int Query(int a, int b, float f, int cap, QNode** out);   // 0x00702860
 };
-bool FUN_00700c80(int a, int b, Vec3* pos, float radius, float* outDist);
+bool FUN_00700c80(int a, int b, Vector3* pos, float radius, float* outDist);
 bool FUN_00744050(int a, int b, QXform* xf, float* box, float* outDist);
 __forceinline void ConsiderModel(QNode* m, int a, int b, QueryArg* q, float& best, QNode*& bestM)
 {
@@ -816,7 +817,7 @@ __forceinline void ConsiderModel(QNode* m, int a, int b, QueryArg* q, float& bes
         local.mCount++;
         local.mScale = g_f1485720;
     }
-    Vec3 pos;
+    Vector3 pos;
     pos.x = local.mTranslation.x;
     pos.y = local.mTranslation.y;
     pos.z = local.mTranslation.z;
@@ -858,7 +859,7 @@ struct cModelWorld_s0074_8800 {
 // ---- items of slice s00749370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPTransform_s0074_9370 {
     unsigned short mFlags; unsigned short mModificationCount;
-    Vec3 mTranslation; float mScale; float mRotation[9];
+    Vector3 mTranslation; float mScale; float mRotation[9];
 };
 int   FUN_00700c80(const void* a, const void* b, const float* p, float r, void* out);
 int   FUN_00744050(const void* a, const void* b, const void* xf, const void* box, void* out);
@@ -974,13 +975,12 @@ struct cLoadQueue {
     ~cLoadQueue();
 };
 }
-struct Vec3f { float x, y, z; };
 struct Mat3f { float m[9]; };
 struct FloatField {                              // float member assigned through a user operator=
     float v;
     FloatField& operator=(const float& o) { v = o; return *this; }
 };
-struct BBoxf { Vec3f mMin, mMax; };
+struct BBoxf { Vector3 mMin, mMax; };
 struct Matrix33Template {                       // rw::math::fpu::Matrix33Template<float,0>
     float m[9];
     Matrix33Template() {}
@@ -1001,7 +1001,7 @@ Matrix33Template Matrix33FromEulerXYZ(const V3& angles);   // 0x00453920
 struct XForm {                                  // cSPTransform, 0x38 bytes
     uint16_t mFlags;
     uint16_t mCount;
-    Vec3f mOffset;
+    Vector3 mOffset;
     float mScale;
     Mat3f mRot;
 };
@@ -1022,7 +1022,7 @@ struct Property {
         return mnType ? (void*)this : 0;
     }
 };
-extern "C" const Vec3f* DefaultVector3() throw(...);      // 0x006bb5e0
+extern "C" const Vector3* DefaultVector3() throw(...);      // 0x006bb5e0
 extern "C" const BBoxf* FUN_006bb630() throw(...);      // 0x006bb630
 extern "C" const float* DefaultColor() throw(...);      // 0x006bb610
 __forceinline const bool* ValBool(Property* p)
@@ -1030,9 +1030,9 @@ __forceinline const bool* ValBool(Property* p)
     if (p->mnType == 1 || p->mnType == 0x10) return (const bool*)p->Items();
     return &kDefaultBoolValue;
 }
-__forceinline const Vec3f* ValVec3(Property* p)
+__forceinline const Vector3* ValVec3(Property* p)
 {
-    if (p->mnType == 0x31 || p->mnType == 0x10) return (const Vec3f*)p->Items();
+    if (p->mnType == 0x31 || p->mnType == 0x10) return (const Vector3*)p->Items();
     return DefaultVector3();
 }
 __forceinline const BBoxf* ValBBox(Property* p)
@@ -1076,8 +1076,8 @@ struct ModelRec {                               // model record passed to Update
     uint8_t mCount129;                          // +0x129
 };
 extern const Mat3f gIdentity3;      // 0x0162ec4c
-extern const Vec3f gZeroVec3;       // 0x0162eb0c
-static __forceinline float Len3(const Vec3f& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+extern const Vector3 gZeroVec3;       // 0x0162eb0c
+static __forceinline float Len3(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 static __forceinline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
 __forceinline const float* ValFloat(Property* p);  // (defined below; used by a stub's inline body)
 void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused)
@@ -1105,10 +1105,10 @@ void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, ui
         V3 v(*(const V3*)ValVec3(prop));
         t->mFlags |= 4;
         t->mCount++;
-        t->mOffset = *(Vec3f*)&v;
+        t->mOffset = *(Vector3*)&v;
     }
     if (pl->Get(0xfba613, &prop)) {
-        const Vec3f* d = ValVec3(prop);
+        const Vector3* d = ValVec3(prop);
         float dx = d->x, dy = d->y, dz = d->z;
         V3 e(dx * 0.017453292f, dy * 0.017453292f, dz * 0.017453292f);
         RwMat33 rot(Matrix33FromEulerXYZ(e));
@@ -1161,11 +1161,11 @@ void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, ui
         }
         m->mFlags |= 0x20000;
     } else if (hasBBox) {
-        Vec3f n;
+        Vector3 n;
         n.x = -box->mMin.x;
         n.y = -box->mMin.y;
         n.z = -box->mMin.z;
-        const Vec3f& mx = m->mBox.mMax;
+        const Vector3& mx = m->mBox.mMax;
         const float& cz = MaxF(n.z, mx.z);
         const float& cy = MaxF(n.y, mx.y);
         const float& cx = MaxF(n.x, mx.x);
@@ -2662,8 +2662,8 @@ void DrawRecord_CtorProto(void* owner);
 // ---- items of slice s00747920 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPTransform_s0074_7920 {
     unsigned short mFlags; unsigned short mModificationCount;
-    Vec3 mTranslation; float mScale; float mRotation[9];
-    void FUN_004ff6d0(Vec3* p);   // 0x004ff6d0 BackTransformPoint
+    Vector3 mTranslation; float mScale; float mRotation[9];
+    void FUN_004ff6d0(Vector3* p);   // 0x004ff6d0 BackTransformPoint
 };
 void* operator_new(uint32_t n, const char* name, int a, int b, const char* file, int line);
 struct CullModel_s0074_7920 {
@@ -4665,10 +4665,10 @@ int __fastcall FUN_007466e0(void* self, int, void* handle, float* box)
     if (!((*(uint32_t*)((char*)p + 0xc) >> 9) & 1)) {
         HullModel* h = (HullModel*)*(void**)((char*)p + 0xac);
         (void)h;
-        Vec3 mn = *(Vec3*)((char*)p + 0xa8);
+        Vector3 mn = *(Vector3*)((char*)p + 0xa8);
         (void)mn;
         // Copy bounding box out of the model instance (offsets as in retail).
-        Vec3 srcMax = *(Vec3*)((char*)p + 0xc0);
+        Vector3 srcMax = *(Vector3*)((char*)p + 0xc0);
         (void)srcMax;
         float scale = p->mTransform.mScale;
         if (scale != g_f1485720 || (*(unsigned char*)&p->mTransform & 6)) {
@@ -4684,7 +4684,7 @@ int __fastcall FUN_007466e0(void* self, int, void* handle, float* box)
 }
 
 // @ 0x007467f0
-int FUN_007467f0(void* self, void* a, void* b, Vec3* out1, Vec3* out2, Vec3* out3)
+int FUN_007467f0(void* self, void* a, void* b, Vector3* out1, Vector3* out2, Vector3* out3)
 {
     char buf[36];
     char* p = buf;
@@ -4752,7 +4752,7 @@ void GroupWorld::AssignGroup(void* newObj, int idx, bool flag)
 }
 
 // @ 0x007469b0
-void CModelWorld::SetWorldBounds(Vec3 bounds[2], float param_3, float param_4)
+void CModelWorld::SetWorldBounds(Vector3 bounds[2], float param_3, float param_4)
 {
     float d0 = bounds[0].x - bounds[0].y;  // placeholder (real shape below)
     (void)d0;
@@ -4781,7 +4781,7 @@ void CModelWorld::SetWorldBounds(Vec3 bounds[2], float param_3, float param_4)
 }
 
 // @ 0x00746b40
-void CModelWorld::UpdateOccluder(int idx, Vec3* pos, float radius)
+void CModelWorld::UpdateOccluder(int idx, Vector3* pos, float radius)
 {
     mOccluders[idx].mPosition = *pos;
     mOccluders[idx].mRadius = radius;
@@ -5651,7 +5651,7 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, float radius, Sph
         return cModelInstance_PickLine(model->mInst2, pos, radius, tmp, true) == 0;
     }
     if (b >= 1 && model->mBoxMinX <= model->mBoxMaxX) {
-        Vec3 p = { pos[0], pos[1], pos[2] };
+        Vector3 p = { pos[0], pos[1], pos[2] };
         float r = radius;
         local.FUN_004ff6d0(&p);
         if (local.mScale != g_f1485720)
@@ -6530,10 +6530,10 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
         V3 v(*(const V3*)ValVec3(prop));
         t->mFlags |= 4;
         t->mCount++;
-        t->mOffset = *(Vec3f*)&v;
+        t->mOffset = *(Vector3*)&v;
     }
     if (pl->Get(0xfba613, &prop)) {
-        const Vec3f* d = ValVec3(prop);
+        const Vector3* d = ValVec3(prop);
         float dx = d->x, dy = d->y, dz = d->z;
         V3 e(dx * 0.017453292f, dy * 0.017453292f, dz * 0.017453292f);
         RwMat33 rot(Matrix33FromEulerXYZ(e));
@@ -6586,11 +6586,11 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
         }
         m->mFlags |= 0x20000;
     } else if (hasBBox) {
-        Vec3f n;
+        Vector3 n;
         n.x = -box->mMin.x;
         n.y = -box->mMin.y;
         n.z = -box->mMin.z;
-        const Vec3f& mx = m->mBox.mMax;
+        const Vector3& mx = m->mBox.mMax;
         const float& cz = MaxF(n.z, mx.z);
         const float& cy = MaxF(n.y, mx.y);
         const float& cx = MaxF(n.x, mx.x);

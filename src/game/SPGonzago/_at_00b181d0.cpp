@@ -1,12 +1,11 @@
 // Functions near 0x00b181d0 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 typedef unsigned int u32;
 typedef unsigned char u8;
 
-struct Vec3 {
-  float x, y, z;
-};
 
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
@@ -151,8 +150,8 @@ using SP::cGameData;
 
 struct cBounds {
   char pad0[0x48];
-  Vec3* mpBegin;  // +0x48
-  Vec3* mpEnd;    // +0x4c
+  Vector3* mpBegin;  // +0x48
+  Vector3* mpEnd;    // +0x4c
   char pad1[0xcc - 0x50];
   float mRadius;  // +0xcc
   int m_d0;       // +0xd0

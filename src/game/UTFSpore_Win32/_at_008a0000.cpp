@@ -10,6 +10,8 @@ extern "C" char g_1432218[];
 #include <math.h>
 #include <intrin.h>
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 static const float kScale31 = 31.0f;      // 0x014321FC (31.0f)
@@ -17,11 +19,10 @@ static const float kScale63 = 63.0f;      // 0x014321F8 (63.0f)
 static const float kRoundHalf = 0.5f;    // 0x01471064 (0.5f)
 
 // ---- items of slice s008a47f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
-static inline Vec3 Load(const Vec3* a, int i) { return a[i]; }
-static inline Vec3 Scale(const Vec3& a, float s) { Vec3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
-static inline Vec3 AddScaled(const Vec3& a, const Vec3& p, float s) { Vec3 r; r.x = p.x * s + a.x; r.y = p.y * s + a.y; r.z = p.z * s + a.z; return r; }
-static inline Vec3 Sub(const Vec3& a, float x, float y, float z) { Vec3 r; r.x = a.x - x; r.y = a.y - y; r.z = a.z - z; return r; }
+static inline Vector3 Load(const Vector3* a, int i) { return a[i]; }
+static inline Vector3 Scale(const Vector3& a, float s) { Vector3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+static inline Vector3 AddScaled(const Vector3& a, const Vector3& p, float s) { Vector3 r; r.x = p.x * s + a.x; r.y = p.y * s + a.y; r.z = p.z * s + a.z; return r; }
+static inline Vector3 Sub(const Vector3& a, float x, float y, float z) { Vector3 r; r.x = a.x - x; r.y = a.y - y; r.z = a.z - z; return r; }
 // ---- items of slice s008a47f0 end
 
 // ---- items of slice s008a5700 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -189,12 +190,12 @@ unsigned __fastcall FUN_008a4900(const float* rgb)
 }
 
 // @ 0x008a4a20
-extern "C" void WeightedCovariance(float* cov, int n, const Vec3* pts, const float* w) throw(...)
+extern "C" void WeightedCovariance(float* cov, int n, const Vector3* pts, const float* w) throw(...)
 {
-    Vec3 mean; mean.x = 0.0f; mean.y = 0.0f; mean.z = 0.0f;
+    Vector3 mean; mean.x = 0.0f; mean.y = 0.0f; mean.z = 0.0f;
     float sw = 0.0f;
     for (int i = 0; i < n; ++i) {
-        Vec3 p = Load(pts, i);
+        Vector3 p = Load(pts, i);
         float wi = w[i];
         sw += wi;
         mean = AddScaled(mean, p, wi);
@@ -203,9 +204,9 @@ extern "C" void WeightedCovariance(float* cov, int n, const Vec3* pts, const flo
     float mx = mean.x * inv, my = mean.y * inv, mz = mean.z * inv;
     for (int k = 0; k < 6; ++k) cov[k] = 0.0f;
     for (int i = 0; i < n; ++i) {
-        Vec3 p = Load(pts, i);
-        Vec3 d = Sub(p, mx, my, mz);
-        Vec3 dw = Scale(d, w[i]);
+        Vector3 p = Load(pts, i);
+        Vector3 d = Sub(p, mx, my, mz);
+        Vector3 dw = Scale(d, w[i]);
         cov[0] += dw.x * d.x;
         cov[1] += dw.y * d.x;
         cov[2] += dw.z * d.x;

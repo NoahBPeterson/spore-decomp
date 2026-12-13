@@ -3,6 +3,8 @@
 #include <xmmintrin.h>
 #include <stddef.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #define DAT_015b117c (*(int*)((int)g_15b117c))
 #define DAT_015b1180 (*(int*)((int)g_15b1180))
@@ -19,8 +21,7 @@
 #define DAT_016c9e90 (*(float*)(0x016c9e90))
 #define DAT_016c9e94 (*(float*)(0x016c9e94))
 
-struct Vec3 { float x, y, z; };
-extern "C" bool __cdecl TerrainRayCast(void* map, float, float, Vec3*, Vec3*, Vec3*) throw(...);  // 0x00f8e6c0
+extern "C" bool __cdecl TerrainRayCast(void* map, float, float, Vector3*, Vector3*, Vector3*) throw(...);  // 0x00f8e6c0
 
 namespace SP {
 
@@ -75,7 +76,7 @@ class cTerrainSphere
     void  m00f96d40();
     void  m00f96f90();
     void  m00f97130();
-    Vec3* m00f974d0(Vec3* out, Vec3* p1, Vec3* p2);
+    Vector3* m00f974d0(Vector3* out, Vector3* p1, Vector3* p2);
     void  m00f97530(int idx, const float* bounds);
     bool  m00f975d0(int value);
     void  m00f97660();
@@ -101,7 +102,7 @@ extern "C" void __cdecl FUN_00f96e70(E20* dst, E20* end, const E20* src) throw(.
 
 void __cdecl FUN_00f96eb0(int* base, int top, int pos, int v0, int v1, unsigned key, int v3);
 
-Vec3* cTerrainSphere::m00f974d0(Vec3* out, Vec3* p1, Vec3* p2)
+Vector3* cTerrainSphere::m00f974d0(Vector3* out, Vector3* p1, Vector3* p2)
 {
     void* m = *(void**)((char*)this + 0x2c);
     float x = DAT_016c9e8c;

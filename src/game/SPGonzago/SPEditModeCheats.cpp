@@ -18,6 +18,9 @@ extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct Quat;
 struct Vec3;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
@@ -33,17 +36,6 @@ extern "C" char g_13fc890[];
 extern "C" char g_14799b0[];
 extern "C" char g_1479a6c[];
 extern "C" char g_1479aac[];
-struct cVec3 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-};
-struct cVec4 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-    float w;                                                // +0x0c
-};
 struct cSpatial {
     virtual void  p000();                                   // +0x00
     virtual void  p004();                                   // +0x04
@@ -212,8 +204,8 @@ struct cCameraCtl {
     virtual void  v034();                                   // +0x34
     virtual void  v038();                                   // +0x38
 
-    void  GetForward(cVec3* pForward);                      // 0x00b13a10
-    void  BlendTo(const cVec3* pPosition, const cVec4* pOrientation, int32_t nFlag);   // 0x00b12dd0
+    void  GetForward(Vector3* pForward);                      // 0x00b13a10
+    void  BlendTo(const Vector3* pPosition, const Vector4* pOrientation, int32_t nFlag);   // 0x00b12dd0
 };
 namespace SP {
 struct cPlanetModel_s00d1_4a60 {
@@ -229,8 +221,8 @@ extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
-extern cVec3      gDefaultPosition;                         // 0x0169d620
-extern cVec4      gDefaultOrientation;                      // 0x0169d62c
+extern Vector3      gDefaultPosition;                         // 0x0169d620
+extern Vector4      gDefaultOrientation;                      // 0x0169d62c
 extern const char* kCommandName;                            // 0x015825e0
 struct cCommandGameplayMarker {
     void*          mpVTable;                                // +0x000
@@ -243,8 +235,8 @@ struct cCommandGameplayMarker {
     int32_t        mID;                                     // +0x120
     int32_t        mDefinitionID;                           // +0x124
     int32_t        mGroupID;                                // +0x128
-    cVec3          mPosition;                               // +0x12c
-    cVec4          mOrientation;                            // +0x138
+    Vector3          mPosition;                               // +0x12c
+    Vector4          mOrientation;                            // +0x138
     cNoun*         mpGameplayMarker;                        // +0x148
 
     void* Init();                                           // 0x00d14e50
@@ -257,12 +249,12 @@ struct cCommandGameplayMarker {
     static void* ParseTypeEnum(const char* pName);          // 0x00d14600
 };
 struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker {
-    cVec3  mAlphaVector;                                    // +0x14c
-    cVec3  mBetaVector;                                     // +0x158
+    Vector3  mAlphaVector;                                    // +0x14c
+    Vector3  mBetaVector;                                     // +0x158
     float  mAlpha;                                          // +0x164
     float  mBeta;                                           // +0x168
 
-    void* Init(const cVec3* pAlpha, const cVec3* pBeta);    // 0x00d14f70
+    void* Init(const Vector3* pAlpha, const Vector3* pBeta);    // 0x00d14f70
     bool  Parse(const wchar_t** ppArguments);               // 0x00d14690
     void  UpdateMarker(cArguments* pArguments);             // 0x00d14a60
 };
@@ -270,8 +262,8 @@ struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
-extern cVec3      gDefaultPosition;                         // 0x0169d620
-extern cVec4      gDefaultOrientation;                      // 0x0169d62c
+extern Vector3      gDefaultPosition;                         // 0x0169d620
+extern Vector4      gDefaultOrientation;                      // 0x0169d62c
 
 // @ 0x00d14460
 const char* cCommandGameplayMarker::Description(int32_t nFlags)
@@ -287,14 +279,14 @@ void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
     if (!pCamera)
         return;
 
-    cVec3 vBuffer;
-    cVec3 vPosition = *(cVec3*)mpParser->v0a8(&vBuffer, pArgs[0]);
+    Vector3 vBuffer;
+    Vector3 vPosition = *(Vector3*)mpParser->v0a8(&vBuffer, pArgs[0]);
 
-    cVec4 vOrientation;
-    cVec4 vBlend = *(cVec4*)mpParser->v0ac(&vOrientation, pArgs[1]);
+    Vector4 vOrientation;
+    Vector4 vBlend = *(Vector4*)mpParser->v0ac(&vOrientation, pArgs[1]);
     pCamera->BlendTo(&vPosition, &vBlend, 1);
 
-    cVec3 vLookAt = *(cVec3*)mpParser->v0a8(&vBuffer, pArgs[2]);
+    Vector3 vLookAt = *(Vector3*)mpParser->v0a8(&vBuffer, pArgs[2]);
     ((cTerrainCameraController_s00b1_0200*)pCamera)->FUN_00b10760(vLookAt.x, vLookAt.y, vLookAt.z);
 }
 
@@ -451,12 +443,12 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
     if (mAlpha > 0.0f && mAlpha < 1.52587890625e-05f &&
         mBeta > 0.0f && mBeta < 1.52587890625e-05f) {
         pMarker->mSpatial.SetPosition(&mAlphaVector);
-        cVec3 vSurface;
+        Vector3 vSurface;
         pMarker->mSpatial.SetOrientation(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&vSurface, (Vec3 const*)&mAlphaVector));
         return;
     }
 
-    cVec3 vAlpha = mAlphaVector;
+    Vector3 vAlpha = mAlphaVector;
     float fAlphaLength = 1.0f / sqrtf(vAlpha.x * vAlpha.x + vAlpha.y * vAlpha.y +
                                        vAlpha.z * vAlpha.z + 1e-08f);
     vAlpha.x *= fAlphaLength;
@@ -465,7 +457,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 
     float fDot = mBetaVector.x * vAlpha.x + mBetaVector.y * vAlpha.y +
                  mBetaVector.z * vAlpha.z;
-    cVec3 vBeta;
+    Vector3 vBeta;
     vBeta.x = mBetaVector.x - vAlpha.x * fDot;
     vBeta.y = mBetaVector.y - vAlpha.y * fDot;
     vBeta.z = mBetaVector.z - vAlpha.z * fDot;
@@ -476,7 +468,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
     vBeta.y *= fBetaLength;
     vBeta.z *= fBetaLength;
 
-    cVec3 vPosition;
+    Vector3 vPosition;
     vPosition.x = mAlphaVector.x + mAlpha * (vBeta.y * vAlpha.z - vBeta.z * vAlpha.y) +
                   mBeta * vBeta.x;
     vPosition.y = mAlphaVector.y + mAlpha * (vBeta.z * vAlpha.x - vBeta.x * vAlpha.z) +
@@ -484,10 +476,10 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
     vPosition.z = mAlphaVector.z + mAlpha * (vAlpha.y * vBeta.x - vBeta.y * vAlpha.x) +
                   mBeta * vBeta.z;
 
-    cVec3 vSurface;
+    Vector3 vSurface;
     pMarker->mSpatial.SetPosition(((SP::cPlanetModel_s00d1_4a60*)SP::PlanetModel())->DirectionToSurfacePosition(&vSurface, &vPosition));
 
-    cVec3 vOrientation;
+    Vector3 vOrientation;
     pMarker->mSpatial.SetOrientation(
         ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&vOrientation, (Vec3 const*)(pMarker->mSpatial.GetPosition())));
 }
@@ -526,7 +518,7 @@ void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
 }
 
 // @ 0x00d14f70
-void* cCommandGameplayMarkerTemplate::Init(const cVec3* pAlpha, const cVec3* pBeta)
+void* cCommandGameplayMarkerTemplate::Init(const Vector3* pAlpha, const Vector3* pBeta)
 {
     cCommandGameplayMarker::Init();
     mpVTable = (void*)g_1479a6c;
@@ -550,5 +542,5 @@ void* cCommandGameplayMarkerTemplate::Init(const cVec3* pAlpha, const cVec3* pBe
 // globals this file uses, with the values the game starts with
 extern "C" char g_13fc890[500] = { 105, 100, 0, 0, 115, 105, 110, 99, 101, 0, 0, 0, 112, 97, 103, 101, 0, 0, 0, 0, 97, 115, 115, 101, 116, 46, 102, 117, 110, 99, 116, 105, 111, 110, 0, 0, 37, 117, 0, 0, 97, 115, 115, 101, 116, 0, 0, 0, 115, 99, 78, 97, 109, 101, 0, 0, 115, 99, 82, 101, 109, 111, 118, 101, 0, 0, 0, 0, 115, 99, 65, 100, 100, 0, 0, 0, 115, 99, 73, 100, 0, 0, 0, 0, 115, 99, 68, 101, 115, 99, 0, 0, 69, 118, 101, 110, 116, 83, 121, 115, 116, 101, 109, 0, 83, 0, 80, 0, 42, 0, 46, 0, 101, 0, 118, 0, 116, 0, 0, 0, 46, 0, 101, 0, 118, 0, 116, 0, 0, 0, 0, 0, 83, 0, 80, 0, 0, 0, 0, 0, 60, 47, 101, 118, 101, 110, 116, 115, 62, 10, 0, 0, 60, 101, 118, 101, 110, 116, 115, 62, 10, 0, 0, 0, 60, 47, 115, 116, 114, 105, 110, 103, 62, 10, 0, 0, 32, 32, 32, 32, 32, 32, 60, 115, 116, 114, 105, 110, 103, 62, 0, 0, 60, 47, 98, 111, 111, 108, 62, 10, 0, 0, 0, 0, 32, 32, 32, 32, 32, 32, 60, 98, 111, 111, 108, 62, 0, 0, 0, 0, 60, 47, 97, 114, 103, 62, 10, 0, 32, 32, 32, 32, 32, 32, 60, 97, 114, 103, 62, 0, 32, 32, 32, 60, 47, 101, 118, 101, 110, 116, 62, 10, 0, 0, 0, 0, 32, 32, 32, 60, 101, 118, 101, 110, 116, 32, 118, 101, 114, 98, 61, 34, 48, 120, 37, 48, 56, 120, 34, 32, 97, 115, 115, 101, 116, 105, 100, 61, 34, 48, 120, 37, 48, 49, 54, 73, 54, 52, 120, 34, 32, 116, 105, 109, 101, 115, 116, 97, 109, 112, 61, 34, 37, 52, 117, 45, 37, 48, 50, 117, 45, 37, 48, 50, 117, 84, 37, 48, 50, 117, 58, 37, 48, 50, 117, 58, 37, 48, 50, 117, 90, 34, 62, 10, 0, 0, 0, 0, 0, 0, 0, 0, 32, 32, 32, 60, 101, 118, 101, 110, 116, 32, 118, 101, 114, 98, 61, 34, 48, 120, 37, 48, 56, 120, 34, 32, 116, 105, 109, 101, 115, 116, 97, 109, 112, 61, 34, 37, 52, 117, 45, 37, 48, 50, 117, 45, 37, 48, 50, 117, 84, 37, 48, 50, 117, 58, 37, 48, 50, 117, 58, 37, 48, 50, 117, 90, 34, 62, 10, 0, 0, 0, 0, 0, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 0, 0, 0, 0, -16, 127, 0, 0, 127, 67, -1, -1, 127, 127, -1, -1, -1, -1, 0, 0, 0, 63, 111, 18, -125, 58, -37, 15, 73, 64, 0, 0, 0, 52 };  // 0x013fc890
 extern "C" char g_1479aac[] = "beta";  // 0x01479aac
-cVec3 gDefaultPosition;  // 0x0167889c
-cVec4 gDefaultOrientation;  // 0x0169d62c
+Vector3 gDefaultPosition;  // 0x0167889c
+Vector4 gDefaultOrientation;  // 0x0169d62c

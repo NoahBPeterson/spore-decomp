@@ -9,6 +9,7 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+#include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Random {
@@ -446,7 +447,6 @@ public:
 }
 typedef EA::Random::RandomLinearCongruential_s00a7_8ce0 ExtRandom;
 extern ExtRandom g_Random;                                       // 0x016778dc shared math RNG
-struct Vec3 { float x, y, z; };
 struct Rec7 { float f[7]; };                                      // 0x1c
 using EA::Swarm::cRandomWalk;
 using EA::Swarm::cAttractor;
@@ -455,13 +455,13 @@ using EA::Swarm::cTransform;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct KeyRec {                                                   // 0x1c stream record
     float f0;                     // +0x00
-    Vec3  a;                      // +0x04
-    Vec3  b;                      // +0x10
+    Vector3  a;                      // +0x04
+    Vector3  b;                      // +0x10
     float c;                      // +0x18
 };
 struct KeyRecB {                                                  // 0x1c stream record (no id)
-    Vec3  a;                      // +0x00
-    Vec3  b;                      // +0x0c
+    Vector3  a;                      // +0x00
+    Vector3  b;                      // +0x0c
     float c;                      // +0x18
 };
 struct IStream_s00a7_8ce0 {

@@ -7,6 +7,9 @@
 #include "EA/Audio/Allocator.h"
 using EA::Audio::Allocator;
 #include "EA/UTFWin/ISerializer.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::ISerializer;
 
 #define PVCAT2(a, b) a##b
@@ -117,11 +120,10 @@ void DirtyState::SetBlock(const Block36& b)
     mRevision++;
 }
 
-struct Vec3 { float x, y, z; };
 
 struct VecPair {
-    Vec3 mA;
-    Vec3 mB;
+    Vector3 mA;
+    Vector3 mB;
     VecPair& operator=(const VecPair& o);
 };
 
@@ -250,14 +252,13 @@ extern uint32_t g_value74, g_value78, g_value7c, g_value80, g_value84, g_value88
 
 uint32_t __cdecl LookupByHash(uint32_t hash);
 
-struct Vec4 { float x, y, z, w; };
-extern Vec4 g_defaultColor;   // 0x15dac10
+extern Vector4 g_defaultColor;   // 0x15dac10
 
 struct ColorSource {
     char pad0[0x48];
-    Vec4 mColor;     // +0x48
-    Vec4 GetDefaultColor() const;
-    Vec4 GetColor() const;
+    Vector4 mColor;     // +0x48
+    Vector4 GetDefaultColor() const;
+    Vector4 GetColor() const;
 };
 
 struct Rect16 { uint32_t d[4]; };

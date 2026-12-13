@@ -19,6 +19,7 @@ extern "C" char g_1486b1c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
@@ -33,7 +34,6 @@ extern float g_defR;            // 0x016c5a60
 extern float g_defG;            // 0x016c5a64
 extern float g_defB;            // 0x016c5a68
 float g_k13ebc68 = 18.0f;        // 0x013ebc68  (1.0f)
-struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 extern "C" void  __cdecl DefaultVector3() throw(...);                                       // 0x006bb5e0
 extern "C" void  __cdecl FUN_006bb600() throw(...);                                       // 0x006bb600
@@ -54,7 +54,7 @@ struct cModel {
     uint8_t  pad_1c[0x24];
     uint32_t mRefCount;    // +0x40
     uint8_t  pad_44[0x08];
-    V3       mColor;       // +0x4c
+    Vector3       mColor;       // +0x4c
     float    mField58;     // +0x58
     uint8_t  pad_5c[0x30];
     float    mField8c;     // +0x8c
@@ -136,7 +136,7 @@ public:
     void*    mpObjectCombatant;                 // +0x10
     uint8_t  mField14;                          // +0x14
     char     pad_15[3];
-    V3       mColor;                            // +0x18
+    Vector3       mColor;                            // +0x18
 };
 inline void cSpatialObjectView::BaseInit()
 {
@@ -163,8 +163,8 @@ inline void cSpatialObjectView::BaseInit()
 
 uint32_t __cdecl SPIDFromName(const char* name);                        // 0x00571cf0
 
-V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def); // 0x00e91410
-V3* __cdecl GetPropertyV3b(V3* out, uint32_t group, int a, uint32_t prop, V3 def); // 0x00e914f0
+Vector3* __cdecl GetPropertyV3a(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def); // 0x00e91410
+Vector3* __cdecl GetPropertyV3b(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def); // 0x00e914f0
 int __cdecl GetPropertyI(uint32_t group, int a, uint32_t prop, int def);      // 0x00bda3b0
 
 void* Matrix3FromFacingAndUp(void* out, const void* facing, const void* up); // 0x0069b440
@@ -211,7 +211,7 @@ bool cViewA::GetFlag0()
 }
 
 // @ 0x00e91410
-V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def)
+Vector3* __cdecl GetPropertyV3a(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def)
 {
     void* guard = 0;
     void* obj = SP::PropertyManager();
@@ -250,7 +250,7 @@ V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def
 }
 
 // @ 0x00e914f0
-V3* __cdecl GetPropertyV3b(V3* out, uint32_t group, int a, uint32_t prop, V3 def)
+Vector3* __cdecl GetPropertyV3b(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def)
 {
     void* guard = 0;
     void* obj = SP::PropertyManager();
@@ -362,7 +362,7 @@ void cViewA::Update_916a0(int a, int b)
     float colg = g_defG;
     float colb = g_defB;
     uint32_t p2 = id((const char*)0x1486acc);
-    V3 c;
+    Vector3 c;
     c.x = colr;
     c.y = colg;
     c.z = colb;
@@ -571,9 +571,9 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
 
     float ringScale = FUN_00bcea30(id("CommunityEditor"), 0,
                                    id("CityRotationRingScaleFactor"), f_13ebc68);
-    V3 ringOffset;
+    Vector3 ringOffset;
     GetPropertyV3a(&ringOffset, id("CommunityEditor"), 0,
-                   id("CityRotationRingOffset"), *(V3*)0x016c5ac0);
+                   id("CityRotationRingOffset"), *(Vector3*)0x016c5ac0);
 
     if (SP::GetCurrentGameMode() != 0x1654c10) {
         void* pi = (void*)VC0(void*, mpObject, 0x70);
@@ -582,25 +582,25 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
                                      SPIDFromName("TribeRotationRingScaleFactor"),
                                      f_147b9f0);
             GetPropertyV3a(&ringOffset, SPIDFromName("CommunityEditor"), 0,
-                           SPIDFromName("TribeRotationRingOffset"), *(V3*)0x016c5ac0);
+                           SPIDFromName("TribeRotationRingOffset"), *(Vector3*)0x016c5ac0);
         }
     }
 
     VC0(void, (char*)mpObject + 0x34, 0x30);
 
     void* mw = (void*)VC0(void*, mpObject, 0x58);
-    V3 off2;
+    Vector3 off2;
     Mat3MulV3(&off2, &ringOffset, (void*)VC0(void*, mw, 0x30));
 
     void* mw2 = (void*)VC0(void*, mpObject, 0x58);
-    V3 base;
-    memcpy(&base, (void*)VC1(void*, mw2, 0x2c, void*, 0), sizeof(V3));
+    Vector3 base;
+    memcpy(&base, (void*)VC1(void*, mw2, 0x2c, void*, 0), sizeof(Vector3));
 
     void* mw3 = (void*)VC0(void*, mpObject, 0x58);
-    V3 dir;
+    Vector3 dir;
     VC1(void, mw3, 0x60, void*, &dir);
     float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + f_13ec4b8);
-    V3 ndir;
+    Vector3 ndir;
     ndir.x = dir.x * inv;
     ndir.y = inv * dir.y;
     ndir.z = inv * dir.z;
@@ -608,21 +608,21 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     Matrix33 mat;
     mat.Assign(g_16c5afc);
 
-    V3 sum;
+    Vector3 sum;
     sum.x = base.x + off2.x;
     sum.y = base.y + off2.y;
     sum.z = base.z + off2.z;
 
-    V3 upv;
+    Vector3 upv;
     VC1(void, (void*)VC0(void*, mpObject, 0x58), 0x5c, void*, &upv);
-    V3 faceOut;
+    Vector3 faceOut;
     Matrix3FromFacingAndUp(&faceOut, &ndir, &upv);
 
     // transform message (0x38 bytes): flags/modcount/translation/scale/rotation
     struct Xform {
         uint16_t flags;      // +0x00
         uint16_t modcount;   // +0x02
-        V3       trans;      // +0x04
+        Vector3       trans;      // +0x04
         float    scale;      // +0x10
         Matrix33 rot;        // +0x14
     } xf;
@@ -644,15 +644,15 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     else
         rollover = true;
 
-    V3 color;
+    Vector3 color;
     if (!rollover)
         GetPropertyV3b(&color, id("CommunityEditor"), 0, id("HandleColorDefault"),
-                       *(V3*)0x1486aa4);
+                       *(Vector3*)0x1486aa4);
     else
         GetPropertyV3b(&color, id("CommunityEditor"), 0, id("HandleColorRollover"),
-                       *(V3*)0x1486ab8);
+                       *(Vector3*)0x1486ab8);
     void* model = mModel;
-    *(V3*)((char*)model + 0x4c) = color;
+    *(Vector3*)((char*)model + 0x4c) = color;
 
     float f0 = 0.0f;
     float f1 = 0.0f;
