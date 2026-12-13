@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
 import readability as RD   # noqa: E402
 
-VERSION = 4           # bump when a blob's counts change meaning: the cache is then rebuilt
+VERSION = 5           # bump when a blob's counts change meaning: the cache is then rebuilt
 PATHS = ("src/game", "match/slices")   # types / readability / placement: src/game only; migration: match/slices
 AGG = 5                   # bump when what a commit's totals count changes (the blob counts stay)
 GEN = "src/game/include/"
@@ -385,7 +385,7 @@ CSS = """.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px
 
 CREDIT_FROM = "2026-12-01"    # the leaderboard counts pull requests merged from this day on (UTC), not earlier ones
 GROUPS = (("types", ("copies", "copies_pdb", "address", "partial", "view_casts")),
-          ("readability", ("rd_offsets", "rd_casts", "rd_names", "rd_locals", "rd_caselits", "rd_protos")),
+          ("readability", ("rd_offsets", "rd_casts", "rd_names", "rd_locals", "rd_caselits", "rd_protos", "rd_clinkage")),
           ("placement", ("at_functions",)),
           ("migration", ("slice_functions",)),
           ("integration", ("int_flag_functions", "int_dup_symbols", "int_misnamed", "int_data")))
@@ -516,7 +516,10 @@ def body(fps, cache=None, prs_path=None, link=None):
                              ("rd_caselits", "Numbered cases", "<code>case 0x5d68776:</code> where the original names "
                               "an enum value or constant."),
                              ("rd_protos", "Declarations without parameter types", "<code>void FUN_00abcdef(...);</code>: "
-                              "the real parameter list is not written yet.")):
+                              "the real parameter list is not written yet."),
+                             ("rd_clinkage", "C declarations of C++ code", "<code>extern \"C\"</code> on a function or "
+                              "global the development build has as C++: the declaration hides its class, namespace "
+                              "and signature.")):
         h.append(tile(pts, key, title, what, "var(--equiv)"))
     h.append('</div><h2>Placement</h2><p class="note">Files under <code>src/game</code> are named after the development '
              'build\'s object files. Functions whose object file is not known yet live in placeholder files named by '
