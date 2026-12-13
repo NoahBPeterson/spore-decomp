@@ -226,10 +226,7 @@ class cTreeQuery {
     void FUN_00b0a0c0(void** out, void* buf, void* ctx, float d,
                       int a, int b, int c);                  // 0x00b0a0c0
 };
-class cPlanetModel {
- public:
-    void* DirectionToSurfacePosition(float* out, float* in); // 0x00b815a0
-};
+using SP::cPlanetModel;
 cSpeciesMgr* FUN_00b3d420();                            // 0x00b3d420
 cObject*     __stdcall FUN_00b3d2b0(void* a, void* b);                // 0x00b3d2b0
 cTreeQuery*  FUN_00b3d440(float* pos, float radius,
@@ -650,7 +647,7 @@ extern "C" uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2) throw(...
 {
     Vector3 base;
     cPlanetModel* pm = PlanetModel((float*)&base, (float*)&a2->mPos10);
-    pm->DirectionToSurfacePosition((float*)&base, (float*)&a2->mPos10);
+    *(cSPVector3*)&base = pm->DirectionToSurfacePosition(*(cSPVector3*)&a2->mPos10);
 
     float h = (float)a2->GetFruitHeight();
 
@@ -761,7 +758,7 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
 
         Vector3 out;
         cPlanetModel* pm = PlanetModel3();
-        void* dir = pm->DirectionToSurfacePosition((float*)&out, (float*)&v);
+        void* dir = &(*(cSPVector3*)&out = pm->DirectionToSurfacePosition(*(cSPVector3*)&v));
         a1->MoveToPointAtSpeed(2, dir, d, kTwo);
         a6->m00 = 1;
         return 1;
