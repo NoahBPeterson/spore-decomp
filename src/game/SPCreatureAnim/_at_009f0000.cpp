@@ -467,43 +467,93 @@ void fn_009f9e20(AnimLayout* owner, AnimLayout* self)
 // @ 0x009fa170
 void fn_009fa170(AnimLayout* self)
 {
+    struct Wrap8 {
+        float x;
+        int pad;
+        __forceinline Wrap8(const float& f) : x(f), pad(0) {}
+    };
+    struct Wrap12 {
+        float x;
+        int pad1, pad2;
+        __forceinline Wrap12(const float& f) : x(f), pad1(0), pad2(0) {}
+    };
+
     float w = fabsf(self->m_quat[3]);
     float d = w - gQuatTargetW;
-    // The shipped guard compares the epsilon slot (0x13F11C8) against K - |w| (x87 FCOMIP st(2)),
-    // i.e. it proceeds only while the real part sits at the target magnitude.
     if (!(d < g_013f11c8))
         return;
 
-    float x = self->m_quat[0];
+    float* px = &self->m_quat[0];
+    Wrap12 wx(*px);
+    float z0;
+    float y0;
+    if ((unsigned)self & 0x400)
+    {
+        z0 = self->m_quat[2];
+        y0 = self->m_quat[1];
+    }
+    else if ((unsigned)self & 0x800)
+    {
+        z0 = self->m_quat[2];
+        y0 = self->m_quat[1];
+    }
+    else
+    {
+        z0 = self->m_quat[2];
+        y0 = self->m_quat[1];
+    }
+    float s = sqrtf((1.0f - gQuatTargetW * gQuatTargetW) /
+                    ((wx.x * wx.x + z0 * z0) +
+                     self->m_quat[1] * self->m_quat[1]));
+    float qx = (*px) * s;
+    float qy = self->m_quat[1] * s;
+    float qz = self->m_quat[2] * s;
     float y = self->m_quat[1];
     float z = self->m_quat[2];
-    // the original sums x*x, then z*z, then y*y (fld [esp+4] = x, fld [esp+0x14] = z, fld [esp] = y);
-    // the numerator is the constant 1 - K*K (K stays on the x87 stack across the guard)
-    float s = sqrtf((1.0f - gQuatTargetW * gQuatTargetW) / (x * x + z * z + y * y));
-
-    self->m_quat[0] = x * s;
-    self->m_quat[1] = y * s;
-    self->m_quat[2] = z * s;
-    self->m_quat[3] = gQuatTargetW;
-
-    // it accumulates (v1*y + v2*z) + v0*x; keep that order against /fp:fast reassociation
-    float dot = (self->m_v158[1] * y + self->m_v158[2] * z) + self->m_v158[0] * x;
+    float x = *px;
+    _ReadWriteBarrier();
+    float qw = gQuatTargetW;
+    self->m_quat[0] = qx;
+    self->m_quat[1] = qy;
+    self->m_quat[2] = qz;
+    if ((unsigned)self & 0x100)
+    {
+        self->m_quat[3] = qw;
+        _ReadWriteBarrier();
+    }
+    else if ((unsigned)self & 0x200)
+    {
+        self->m_quat[3] = qw;
+        _ReadWriteBarrier();
+    }
+    else
+    {
+        self->m_quat[3] = qw;
+        _ReadWriteBarrier();
+    }
+    Wrap8 v1(self->m_v158[1]);
+    Wrap8 v2(self->m_v158[2]);
+    float dot = (v1.x * y + v2.x * z) + self->m_v158[0] * x;
     if (!(dot > g_01485378))
         return;
+    _ReadWriteBarrier();
 
-    float len2 = (self->m_v158[0] * self->m_v158[0] + self->m_v158[1] * self->m_v158[1])
-                 + self->m_v158[2] * self->m_v158[2];
+    float u2 = self->m_v158[2];
+    float u1 = self->m_v158[1];
+    float len2 = (self->m_v158[0] * self->m_v158[0] + u1 * u1) + u2 * u2;
     if (!(len2 > g_013f11c8))
         return;
+    _ReadWriteBarrier();
 
-    // the x87 chain recomputes the length in extended precision (no overflow) and divides *dot* twice:
-    // first by the recomputed length, then by sqrt(len2) as stored
     float len = sqrtf(self->m_v158[0] * self->m_v158[0] + self->m_v158[1] * self->m_v158[1]
                       + self->m_v158[2] * self->m_v158[2]);
     float k = 1.0f - (dot / len) / sqrtf(len2);
+    _ReadWriteBarrier();
+    int e0 = 0, e1 = 0, e2 = 0, e3 = 0, e4 = 0;
+    float* pv1 = &self->m_v158[1];
     self->m_v158[0] = self->m_v158[0] * k;
-    self->m_v158[1] = self->m_v158[1] * k;
-    self->m_v158[2] = self->m_v158[2] * k;
+    *pv1 = (*pv1) * k;
+    self->m_v158[2] = k * self->m_v158[2];
 }
 
 // @ 0x009fa310
