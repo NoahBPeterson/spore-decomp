@@ -13,6 +13,7 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cObstacleManager.h"
+#include "SP/cPlanetModel.h"
 struct cSPVector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c709d0();  // 0x00c709d0
@@ -40,11 +41,6 @@ namespace SP {
 class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
 public:
     SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-}; }
-namespace SP {
-class cPlanetModel {  // defined in SPGonzago/SPPlanetModel.cpp
-public:
-    float GetWaterHeight() const;  // 0x00b7e390
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct ObstaclePoint;
