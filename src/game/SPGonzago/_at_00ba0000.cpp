@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPGonzago/_at_00ba0000.cpp -- migrated from slice(s) s00ba9810, s00ba8830, s00ba7720, s00ba6750, s00ba47b0, s00ba3860, s00ba2590, s00ba0770, s00b9f9b0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00ba0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -729,8 +730,6 @@ struct VecHdr {
 struct PosseReload {
   void __thiscall Run();                                    // 0xba2af0
 };
-void* __cdecl FUN_00bc3e60(unsigned, int, int);            // 0xbc3e60
-void  __cdecl FUN_00ac4440(void*, void*, void*);           // 0xac4440
 extern "C" SP::cDataSerializerGeneric g_156c370[];   // 0x156c370 cDataSerializerGeneric table
 static inline void WriteU32_ba2670(EA::IO::IStream* s, uint32_t v) { EA::IO::WriteUint32(s, &v, 1, 0); }
 struct CGZSub { void __thiscall Dtor(); };
@@ -749,8 +748,6 @@ struct W {
   void* __thiscall Run_00ba31d0(void* out, void* node, void** head);
   void __thiscall Run_00ba3310();
   void __thiscall Run_00ba3350();
-  void* __thiscall Run_00ba3550(void* src);
-  void* __thiscall Run_00ba3620(void* src);
   void __thiscall Run_00ba37a0();
 };
 struct RelCell { char pad00[0x4a8]; int f4a8; int f4ac; char pad4b0[0x18]; uint8_t f4c8; char pad4c9[3]; void* f4cc; void* f4d0; };
@@ -831,13 +828,23 @@ struct Eh {
 };
 struct VBlk8 {
     char* begin; char* end; char* cap; char pad0c[8]; u8 flag; char pad15[3];
-    void* __thiscall Assign(VBlk8* src);                    // 0x00ba3620
+    VBlk8& Assign(const VBlk8& src);                    // 0x00ba3620
+    enum { kElementShift = 3 };
+    char* AllocateAndCopy(unsigned count, char* first, char* last);             // 0x00ac4000
+    static char* Copy(char* first, char* last, char* dest);                    // 0x00ac4440
+    static VectorCopy::Iterator<char> UninitializedCopy(
+        char* first, char* last, char* dest, VectorCopy::Tag);                  // 0x0076ffd0
     void* __thiscall Reserve(uint n, void* flags);          // 0x00ac20d0
 };
 struct WKey { uint k0, k1, k2; };
 struct VBlk {
     char* begin; char* end; char* cap; char pad0c[8]; u8 flag; char pad15[3];
-    void* __thiscall Assign(VBlk* src);                      // 0x00ba3550
+    VBlk& Assign(const VBlk& src);                      // 0x00ba3550
+    enum { kElementShift = 4 };
+    char* AllocateAndCopy(unsigned count, char* first, char* last);             // 0x00bc3e60
+    static char* Copy(char* first, char* last, char* dest);                    // 0x00705250
+    static VectorCopy::Iterator<char> UninitializedCopy(
+        char* first, char* last, char* dest, VectorCopy::Tag);                  // 0x007f1890
     void* __thiscall Reserve(uint n, void* flags);           // 0x00ba2ec0
     __declspec(noinline) void* __thiscall InsertAt(char* pos, const WKey* key);   // 0x00ba43b0
     void* __thiscall FindOrAdd2(const WKey* key);            // 0x00ba4520
@@ -2308,46 +2315,48 @@ void __cdecl FUN_00ba33e0(SP::cIObjectDatabaseIStream* p1, void* p2)
   EA::IO::ReadInt32(rd, &count, 1, 0);
 }
 
-// @ 0x00ba3550
-void* __thiscall W::Run_00ba3550(void* src)
+// PlayerPlanetData stores the block bounds as byte pointers. Capacity and
+// allocation counts are in elements, with one stride for each block type.
+template<class Block>
+static __forceinline Block& AssignPlanetBlock(Block& dst, const Block& src)
 {
-  if (src == this) return this;
-  char* sb = *(char**)src; char* se = *((char**)src + 1);
-  unsigned n = (unsigned)((se - sb) >> 4);
-  char* db = *(char**)this;
-  unsigned cap = (unsigned)((*((char**)this + 2) - db) >> 4);
-  if (cap < n) {
-    char* nb = (char*)FUN_00bc3e60(n, (int)sb, (int)se);
-    if (db) operator_delete__(db);
-    *(char**)this = nb; *((char**)this + 1) = nb + n * 0x10; *((char**)this + 2) = nb + n * 0x10;
-    return this;
-  }
-  unsigned have = (unsigned)((*((char**)this + 1) - db) >> 4);
-  if (have < n) { FUN_00ac4440(sb, sb + have * 0x10, db); *((char**)this + 1) = db + n * 0x10; return this; }
-  FUN_00ac4440(sb, se, db);
-  *((char**)this + 1) = db + n * 0x10;
-  return this;
+    if (&src != &dst) {
+        const unsigned n = (src.end - src.begin) >> Block::kElementShift;
+        if (n > unsigned((dst.cap - dst.begin) >> Block::kElementShift)) {
+            char* data = dst.AllocateAndCopy(n, src.begin, src.end);
+            if (dst.begin)
+                operator delete[](dst.begin);
+            dst.begin = data;
+            dst.cap = data + (n << Block::kElementShift);
+        } else if (n > unsigned((dst.end - dst.begin) >> Block::kElementShift)) {
+            const unsigned used = (dst.end - dst.begin) >> Block::kElementShift;
+            Block::Copy(src.begin, src.begin + (used << Block::kElementShift), dst.begin);
+
+            // Reload the bounds after copying the live range, before constructing the tail.
+            char* dest = dst.end;
+            char* last = src.end;
+            const unsigned count = (dst.end - dst.begin) >> Block::kElementShift;
+            char* first = src.begin + (count << Block::kElementShift);
+            _ReadWriteBarrier();
+            Block::UninitializedCopy(first, last, dest, VectorCopy::Tag());
+        } else {
+            Block::Copy(src.begin, src.end, dst.begin);
+        }
+        dst.end = dst.begin + (n << Block::kElementShift);
+    }
+    return dst;
+}
+
+// @ 0x00ba3550
+VBlk& VBlk::Assign(const VBlk& src)
+{
+    return AssignPlanetBlock(*this, src);
 }
 
 // @ 0x00ba3620
-void* __thiscall W::Run_00ba3620(void* src)
+VBlk8& VBlk8::Assign(const VBlk8& src)
 {
-  if (src == this) return this;
-  char* sb = *(char**)src; char* se = *((char**)src + 1);
-  unsigned n = (unsigned)((se - sb) >> 3);
-  char* db = *(char**)this;
-  unsigned cap = (unsigned)((*((char**)this + 2) - db) >> 3);
-  if (cap < n) {
-    if (db) operator_delete__(db);
-    char* nb = 0;
-    *(char**)this = nb; *((char**)this + 1) = nb + n * 8; *((char**)this + 2) = nb + n * 8;
-    return this;
-  }
-  unsigned have = (unsigned)((*((char**)this + 1) - db) >> 3);
-  if (have < n) { FUN_00ac4440(sb, sb + have * 8, db); *((char**)this + 1) = db + n * 8; return this; }
-  FUN_00ac4440(sb, se, db);
-  *((char**)this + 1) = db + n * 8;
-  return this;
+    return AssignPlanetBlock(*this, src);
 }
 
 // @ 0x00ba36f0
@@ -2740,21 +2749,34 @@ void* __thiscall VBlk::InsertAt(char* pos, const WKey* key)
     return at;
 }
 
+// The flag belongs to the planet data block, outside the vector assignment.
+template<class Block>
+static __forceinline void AssignBlockWithFlag(Block& dst, const Block& src)
+{
+    dst.Assign(src);
+    const u8 flag = src.flag;
+    _ReadWriteBarrier();
+    dst.flag = flag;
+}
+
 // @ 0x00ba4430
 PPD* PPD::Assign(const PPD& src)
 {
-    PPD* s = this;
-    const PPD& o = src;
-    s->b0.Assign((VBlk*)&o.b0); s->b0.flag = o.b0.flag;
-    s->b1.Assign((VBlk*)&o.b1); s->b1.flag = o.b1.flag;
-    s->b2.Assign((VBlk*)&o.b2); s->b2.flag = o.b2.flag;
-    s->b3.Assign((VBlk*)&o.b3); s->b3.flag = o.b3.flag;
-    s->b4.Assign((VBlk8*)&o.b4); s->b4.flag = o.b4.flag;
-    s->f88 = o.f88; s->f8c = o.f8c; s->f90 = o.f90; s->f94 = o.f94;
-    s->f98 = o.f98;
-    s->f9c = o.f9c;
-    s->fa0 = o.fa0; s->fa1 = o.fa1; s->fa2 = o.fa2;
-    return s;
+    AssignBlockWithFlag(b0, src.b0);
+    AssignBlockWithFlag(b1, src.b1);
+    AssignBlockWithFlag(b2, src.b2);
+    AssignBlockWithFlag(b3, src.b3);
+    AssignBlockWithFlag(b4, src.b4);
+    f88 = src.f88;
+    f8c = src.f8c;
+    f90 = src.f90;
+    f94 = src.f94;
+    f98 = src.f98;
+    f9c = src.f9c;
+    fa0 = src.fa0;
+    fa1 = src.fa1;
+    fa2 = src.fa2;
+    return this;
 }
 
 // @ 0x00ba4520
