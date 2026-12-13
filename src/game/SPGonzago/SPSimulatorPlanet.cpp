@@ -413,7 +413,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef float          f32;
 struct Vec3 { f32 x, y, z; };
-struct cPlanetModel;
+using SP::cPlanetModel;
 struct cGameNounManager;
 struct cTerraformingManager;
 struct cTriggerMgr;
@@ -561,12 +561,7 @@ struct cZooMarkerMgr {
     ResourceKey* mBegin;               // +0xd0
     ResourceKey* mEnd;                 // +0xd4
 };
-struct cPlanetModel {
-    void  GetRandomSurfacePoint(Vec3*);   // 0x00b84730
-    void* FUN_00b81720(void*);            // 0x00b81720
-    bool  FUN_00b7e3e0(Vec3*);            // 0x00b7e3e0
-    bool  FUN_00b83870(Vec3*);            // 0x00b83870
-};
+
 struct cNounObj_s00ff_9100 {
     virtual void v00();
     virtual void v04();
@@ -2393,9 +2388,9 @@ cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactPar
             for (u32 i = 0; i < 100; i++) {
                 Vec3* p = (Vec3*)mdl->FUN_00b81720(&key);
                 v = *p;
-                if (mdl->FUN_00b7e3e0(&v))
+                if (mdl->IsUnderWater(*(cSPVector3*)&v))
                     continue;
-                if (!mdl->FUN_00b83870(&v))
+                if (!mdl->FUN_00b83870((cSPVector3*)&v))
                     break;
             }
         } else {
@@ -2410,7 +2405,7 @@ cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactPar
         sub->v38(&v);
         void* ori = ((cPlanetModel_s00b7_ea80*)mdl)->BuildSurfaceOrientation((Quat*)&key, (Vec3 const*)(sub->v2c()));
         sub->v3c(ori);
-        if (mdl->FUN_00b7e3e0((Vec3*)sub->v2c()))
+        if (mdl->IsUnderWater(*(cSPVector3*)sub->v2c()))
             art->m224 = 6;
         art->m65e = (pm->flags28 >> 5) & 1;
     }
@@ -2581,7 +2576,7 @@ void __cdecl FUN_00ff6380()
     cZooMarkerMgr* mgr = (cZooMarkerMgr*)FUN_010212a0();
     for (ResourceKey* it = mgr->mBegin; it != mgr->mEnd; ++it) {
         Vec3 pt;
-        pm->GetRandomSurfacePoint(&pt);
+        pm->GetRandomSurfacePoint((cSPVector3*)&pt);
         SP::SetZooMarker(mgr, it, &pt, 0);
     }
 }

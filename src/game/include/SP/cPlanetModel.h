@@ -133,6 +133,9 @@ class cPlanetModel : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGo
   EA::ResourceMan::Key const & GetPlanetKey();                           // 0x00b7e380
   float GetWaterHeight() const;                                          // 0x00b7e390
   float GetMinAltitude() const;                                          // 0x00b7e4d0
+  void GetRandomSurfacePoint(cSPVector3* pOut);                          // 0x00b84730
+  bool FUN_00b83870(cSPVector3* pos);                                    // 0x00b83870
+  void* FUN_00b81720(void* pOut);                                        // 0x00b81720
   void* FUN_00b894a0(cSPVector3 const* pos);                             // 0x00b894a0
   void Shutdown();                                                       // 0x00b8c0f0
   cSPQuaternion* BuildSurfaceNormalOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPQuaternion const* orient, float pitch) const; // 0x00b7f320
