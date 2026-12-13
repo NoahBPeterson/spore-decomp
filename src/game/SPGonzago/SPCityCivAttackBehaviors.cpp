@@ -561,11 +561,7 @@ static __forceinline Vector3_s00d5_57f0* GetObjectDirection(void* obj)
     void** vtbl = *(void***)obj;
     return ((Vector3_s00d5_57f0* (__thiscall*)(void*))vtbl[0x2c / 4])(obj);
 }
-struct cPlanetModel {
-    char pad[0x100];
-    Vector3_s00d5_57f0* DirectionToSurfacePosition(Vector3_s00d5_57f0* out, const Vector3_s00d5_57f0* dir);        // 0x00b815a0
-    Vector3_s00d5_57f0* MakeRandomWorldPosition(Vector3_s00d5_57f0* out, const Vector3_s00d5_57f0* dir, float a, float b); // 0x00b81780
-};
+using SP::cPlanetModel;
 cPlanetModel* PlanetModel();        // 0x00b3d350
 struct Matrix3 { float m[9]; };
 void __cdecl MatrixFromTwoVectors(Matrix3* out, const Vector3_s00d5_57f0* a, const Vector3_s00d5_57f0* b);  // 0x0069b1c0
@@ -1503,9 +1499,9 @@ void UpdateFirePattern(Vec3Vector& out, int count, cBehaviorSpaceTurret_s00d5_57
         if ((float)sqrt(sq) > 0.0f) {
             Vector3_s00d5_57f0 pos;
             Vector3_s00d5_57f0* dirRaw = GetObjectDirection(loco);
-            Vector3_s00d5_57f0* surf = PlanetModel()->DirectionToSurfacePosition(&pos, dirRaw);
+            Vector3_s00d5_57f0* surf = (Vector3_s00d5_57f0*)PlanetModel()->DirectionToSurfacePosition((cSPVector3*)&pos, (cSPVector3*)dirRaw);
             Vector3_s00d5_57f0 v = *surf;
-            Vector3_s00d5_57f0 rnd = *PlanetModel()->MakeRandomWorldPosition(&pos, &v, 0.0f, 20.0f);
+            Vector3_s00d5_57f0 rnd = *(Vector3_s00d5_57f0*)PlanetModel()->MakeRandomWorldPosition((cSPVector3*)&pos, (cSPVector3*)&v, 0.0f, 20.0f);
             Vector3_s00d5_57f0* pdir = GetObjectDirection(loco);
             float sqSpeed = pdir->x * pdir->x + pdir->y * pdir->y + pdir->z * pdir->z;
             float speed = (float)sqrt(sqSpeed);
