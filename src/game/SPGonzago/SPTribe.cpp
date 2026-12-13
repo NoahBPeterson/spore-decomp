@@ -823,10 +823,7 @@ virtual void v4c();
   virtual void v50();
   virtual u32  AddTransform(void* xform, u32 id);   // 0x54
 };
-struct cPlanetModel {
-  u8           mPad_00[0x24];           // 0x00
-  cPlanetBody* mpBody_24;                // 0x24
-};
+using SP::cPlanetModel;
 struct cTransform {
   u16      mFlags_00;                    // 0x00
   u16      mStamp_02;                    // 0x02
@@ -5446,7 +5443,7 @@ void cTribe_s00c9_0b40::UpdateToolPositions()
 void cTribe_s00c9_0b40::RefreshAreaEffect()
 {
   cPlanetModel* planet = (cPlanetModel*)PlanetModel();
-  cPlanetBody* body = planet->mpBody_24;
+  cPlanetBody* body = (cPlanetBody*)planet->mpISphere;
   if (body == 0 || mAreaEffect_19d4 != 0)
     return;
 

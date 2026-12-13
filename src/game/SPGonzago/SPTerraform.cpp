@@ -231,7 +231,7 @@ struct cBiomeSub
 };
 struct cBiomeHolder { virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
                       virtual cBiomeSub* GetSub(); };   // +0x10
-struct cPlanetModel { uint32_t pad[0x24 / 4]; cBiomeHolder* mHolder; };
+using SP::cPlanetModel;
 struct cSpaceGame { };    // 0x00a1ad60 / 0x00b1fdb0
 struct cAvatar { };                                                          // 0x00ff74f0
 struct cUfoState
@@ -360,7 +360,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	if (args->HasFlag("biomecolors"))
 	{
 		cPlanetModel* model = (cPlanetModel*)SP::PlanetModel();
-		cBiomeHolder* holder = model->mHolder;
+		cBiomeHolder* holder = (cBiomeHolder*)model->mpISphere;
 		cBiomeSub* sub = holder->GetSub();
 		if (gBiomeColorsOn)
 		{

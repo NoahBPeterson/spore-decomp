@@ -375,10 +375,7 @@ struct cPlanetModelInner {
     PV32 PV8 PV4                                            // +0x000 .. +0x0ac
     virtual int GetPlanetList(void** ppList);               // +0x0b0
 };
-struct cPlanetModel {
-    uint8_t pad00[0x24];
-    cPlanetModelInner* mp24;                                // +0x24
-};
+using SP::cPlanetModel;
 struct cPlanetType {
     uint32_t pad00[2];
     uint32_t mHash;                 // +0x08
@@ -964,7 +961,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         if (mpScannedPlanet == pMessagePlanet) {
             if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
-                int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
+                int count = ((cPlanetModelInner*)((cPlanetModel*)SP::PlanetModel())->mpISphere)->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
                 for (int i = 0; i < count; i++) {
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];
@@ -986,7 +983,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         } else if (Mission()->GetTargetPlanet() == pMessagePlanet) {
             if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
-                int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
+                int count = ((cPlanetModelInner*)((cPlanetModel*)SP::PlanetModel())->mpISphere)->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
                 for (int i = 0; i < count; i++) {
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];
