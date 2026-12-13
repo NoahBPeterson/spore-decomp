@@ -36,7 +36,7 @@ page: counts and directory names only, as on the rest of the site.
 
     tools/site/burndown.py [--cache FILE] [--print]      the latest point, and how long the history took
 """
-import collections, datetime, json, os, re, subprocess, sys
+import collections, datetime, json, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -305,10 +305,16 @@ class Burndown:
             sha, when = line.split()
             last.setdefault(datetime.datetime.fromisoformat(when).astimezone(datetime.timezone.utc).date().isoformat(), sha)
         pts = []
+        saved = time.time()
         for day in sorted(last):
             key = last[day]
             if key not in self.days:
                 self.days[key] = self.at(key)
+                # a rebuild after a VERSION bump reads every blob in history (over an hour on CI); save as it goes, so
+                # a build cancelled by the next merge leaves its work for that one (site.yml saves the cache always)
+                if time.time() - saved > 120:
+                    self.save()
+                    saved = time.time()
             if self.days[key].get("game_functions") or self.days[key].get("slice_functions"):
                 pts.append((day, self.days[key]))
         self.save()
@@ -593,7 +599,7 @@ def body(fps, cache=None, prs_path=None, link=None):
 
 
 def main():
-    import argparse, time
+    import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=os.path.join(ROOT, "work", "burndown_cache.json"))
     a = ap.parse_args()
