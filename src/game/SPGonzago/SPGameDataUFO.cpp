@@ -1728,7 +1728,7 @@ class cGameObject;
 class cSpaceToolData_s0105_b960;
 class cSpaceShip;
 class cLocatable;
-class cPlanetModel;
+using SP::cPlanetModel;
 class cApp;
 class cConfigNode;
 int  FUN_00c70880(cSpaceToolData_s0105_b960* pTool);                             // 0x00c70880
@@ -1859,12 +1859,7 @@ virtual void v05();
     uint32_t mLastErrorID;                                       // +0x170
     float FUN_0104bdb0();                                        // 0x0104bdb0 (first scalar, ecx = this)
 };
-class cPlanetModel {
-public:
-    bool FUN_00b7e3e0(const Vector3_s0105_b960& position);                   // 0x00b7e3e0
-    const Vector3_s0105_b960* FUN_00b81630(Vector3_s0105_b960* out, const Vector3_s0105_b960& position);  // 0x00b81630
-    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3_s0105_b960& position);  // 0x00b7f190
-};
+
 class cSpaceShip {
 public:
 virtual void v00();
@@ -3748,7 +3743,7 @@ extern "C" void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960*
 void __stdcall FUN_0105c7e0(cSpaceShip* ship, const Vector3_s0105_b960& position, float extra)
 {
     Vector3_s0105_b960 surface;
-    const Vector3_s0105_b960* offset = ((cPlanetModel*)SP::PlanetModel())->FUN_00b81630(&surface, position);
+    const Vector3_s0105_b960* offset = (const Vector3_s0105_b960*)((cPlanetModel*)SP::PlanetModel())->DirectionToSurfaceOrWaterPosition((cSPVector3*)&surface, (cSPVector3*)&position);
     float radius = Length(*offset) + extra;
     float reach = ((cSpaceShip_s00c3_7120*)ship)->GetReach();
     if (radius > reach) {
