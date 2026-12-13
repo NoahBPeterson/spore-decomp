@@ -68,7 +68,7 @@ extern const f32 g_f13f08e4;   // 0x013f08e4  1.25f
 extern const f32 g_f1470f1c;   // 0x01470f1c  2.0f
 struct cBehaviorTreeData;
 struct HomeInfo;
-struct cPlanetModel;
+using SP::cPlanetModel;
 class cSPCreatureBase;
 struct cAvatar {
     void* FUN_00d51660();                     // 0x00d51660 lazy cDramaManager singleton
@@ -130,10 +130,7 @@ public:
     HomeInfo* FUN_00c04590();                 // 0x00c04590
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
 };
-struct cPlanetModel {
-    void DirectionToSurfacePosition(Vec3* out, const Vec3* pos);              // 0x00b815a0 (ret 8)
-    void MakeRandomWorldPosition(Vec3* out, const Vec3* center, f32 minR, f32 maxR);  // 0x00b81780 (ret 0x10)
-};
+
 // ---- items of slice s00d61c20 end
 
 // ---- items of slice s00d65250 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -415,10 +412,10 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     want.z = wz;
 
     Vec3 surf;
-    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+    PlanetModel()->DirectionToSurfacePosition((cSPVector3*)&surf, (cSPVector3*)&want);
 
     Vec3 rnd;
-    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+    PlanetModel()->MakeRandomWorldPosition((cSPVector3*)&rnd, (cSPVector3*)&surf, 0.0f, len);
 
     cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature());
     c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
