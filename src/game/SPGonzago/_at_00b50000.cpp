@@ -1628,7 +1628,7 @@ struct PhantomVector {
     void push_back(hkSimpleShapePhantom* const& value);                      // 0x00c072f0
 };
 extern hkWorld_s00b5_a750* sWorld;                  // 0x0167ecd0
-Vector3 sZeroVector;
+extern Vector3 sZeroVector;   // 0x0169f28c, defined in SPCitizenBehaviorTree.cpp
 extern BodyMap sBuildingBodies;          // 0x01683e98
 extern BodyVector sPlanetBodies;         // 0x01569b68
 extern PhantomVector sPlanetPhantoms;    // 0x01569c00

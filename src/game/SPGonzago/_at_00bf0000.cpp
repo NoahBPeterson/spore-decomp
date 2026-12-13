@@ -266,6 +266,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 // ---- items of slice s00befc40 end
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vec3 { float x, y, z; };
 struct SPTimer
 {
     unsigned __int64 GetElapsedTime();   // 0x00bc3190
@@ -304,9 +305,9 @@ int GetCurrentGameMode();                                 // 0x00b5b800
 int FUN_00c9fee0(void* e);                                // 0x00c9fee0
 int   FUN_00c75420(void* sphere);                                 // 0x00c75420
 int   FUN_00ca71d0(void* self);                                   // 0x00ca71d0
-void* FUN_00befee0(cCivilization* civ, const Vector3* pos, int b);   // 0x00befee0 (ret 8)
+void* FUN_00befee0(cCivilization* civ, const Vec3* pos, int b);   // 0x00befee0 (ret 8)
 typedef void* (__fastcall* VFP)(void*);
-static inline const Vector3* GetPos(SpatialSub* s) { return (const Vector3*)((VFP)((*(void***)s)[0x2c / 4]))(s); }
+static inline const Vec3* GetPos(SpatialSub* s) { return (const Vec3*)((VFP)((*(void***)s)[0x2c / 4]))(s); }
 // ---- items of slice s00bf0be0 end
 
 // ---- items of slice s00bf1ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -892,7 +893,7 @@ struct VehicleFactory
 };
 struct VecC
 {
-    Vector3* m_data;                    // +0x00
+    Vec3* m_data;                    // +0x00
     int   m_count;                   // +0x04
     int   m_cap;                     // +0x08
 };
@@ -900,7 +901,7 @@ struct VehicleSnapshot
 {
     void* m_alloc;                   // +0x00
     char  m_pad4[0x0c];              // +0x04
-    Vector3  m_pos;                     // +0x10
+    Vec3  m_pos;                     // +0x10
     char  m_pad1C[0x24 - 0x1c];      // +0x1c
     float m_f24;                     // +0x24
     char  m_pad28[0x70 - 0x28];      // +0x28
@@ -928,7 +929,7 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
     virtual void s10();
-    virtual Vector3* GetPos();            // slot 11 (+0x2c)
+    virtual Vec3* GetPos();            // slot 11 (+0x2c)
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -996,19 +997,19 @@ virtual void s22();
     Inter* GetInter();                        // 0xca71d0
     void Order(Entity* target, int type, int z);   // 0xcac000
     Entity** GetHostiles();                   // 0xc9e860 (vector begin/end at +0/+4)
-    bool CanOccupyTerrain(Vector3* p);           // 0xc9e960
+    bool CanOccupyTerrain(Vec3* p);           // 0xc9e960
     bool CanReach();                          // 0xc9f410
     bool CanTarget(Entity* t);                // 0xca8340
     bool CanTargetCity(Entity* c);            // 0xc9fe40
     void SetCount(int n);                     // 0xc9ee30
-    void MoveTo(Vector3 p, int z);               // 0xcac0e0
+    void MoveTo(Vec3 p, int z);               // 0xcac0e0
     Civ* GetCivilization();                   // 0xbd9bf0
     Civ* GetCivOf();                          // 0xbfdf80
     Entity* GetCityOf();                      // 0xbd84e0
     int GetCapacity();                        // 0xbd9b70
     float GetFactor();                        // 0xbd7d00
     int GetBase();                            // 0xbd8960
-    void GetPoint(Vector3* out, unsigned id);    // 0xbdca30
+    void GetPoint(Vec3* out, unsigned id);    // 0xbdca30
 };
 struct RelMgr_s00bf_5cb0 {
     int GetRelation(int a, int b, int c);     // 0xd00a70
@@ -1028,7 +1029,7 @@ struct NounMgr_s00bf_5cb0 {
 };
 struct Sphere { int GetKind(); };             // 0xc75420
 struct PlanetMdl_s00bf_5cb0 {
-    float DistanceBetweenPoints(Vector3* a, Vector3* b);   // 0xb81470
+    float DistanceBetweenPoints(Vec3* a, Vec3* b);   // 0xb81470
     float GetRadius();                        // 0xb7e4d0
 };
 struct Rand { unsigned RandomUint32Uniform(unsigned n); };  // 0xa68fb0
@@ -1223,7 +1224,7 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
     virtual void s10();
-    virtual Vector3* GetPos();            // slot 11 (+0x2c)
+    virtual Vec3* GetPos();            // slot 11 (+0x2c)
 };
 struct Inter_s00bf_b020 {
     struct Entity_s00bf_b020* target;             // +0x00
@@ -1243,14 +1244,14 @@ struct Entity_s00bf_b020 {
     bool CanTargetCity(Entity_s00bf_b020* c);             // 0x00c9fe40
     void Order(Entity_s00bf_b020* target, int type, int z); // 0x00cac000
     bool CanTarget(Entity_s00bf_b020* t);                 // 0x00ca8340
-    void MoveTo(Vector3 p, int z);                // 0x00cac0e0
+    void MoveTo(Vec3 p, int z);                // 0x00cac0e0
     float FUN_00bfdea0();                      // 0x00bfdea0 (ret 0)
     int GetVehicleSpecialty();                 // 0x00bd81d0
     bool FUN_00bd9260(Entity_s00bf_b020* other);          // 0x00bd9260 (ret 4)
     int FUN_00bd8210();                        // 0x00bd8210 (ret 0)
-    Vector3* FUN_00fa0e00();                      // 0x00fa0e00 (ret 0; position)
+    Vec3* FUN_00fa0e00();                      // 0x00fa0e00 (ret 0; position)
     bool FUN_00bdb930(int a, int b);           // 0x00bdb930 (ret 8)
-    void GetPoint(Vector3* out, unsigned id);     // 0x00bdca30 (ret 8)
+    void GetPoint(Vec3* out, unsigned id);     // 0x00bdca30 (ret 8)
     Entity_s00bf_b020* FUN_00bddda0(int specialty, int index, Key key, bool spaceStage); // 0x00bddda0 (ret 0x18)
     int FUN_00bd9b60();                        // 0x00bd9b60 (ret 0)
     void SetJustEyeCandy(bool eyeCandy);       // 0x00c9ecb0 (ret 4)
@@ -1267,12 +1268,12 @@ struct Reg {
     Key* FUN_00bf9700(int type);           // 0x00bf9700 (ret 4)
 };
 struct PlanetMdl_s00bf_b020 {
-    float DistanceBetweenPoints(Vector3* a, Vector3* b);   // 0x00b81470 (ret 8)
+    float DistanceBetweenPoints(Vec3* a, Vec3* b);   // 0x00b81470 (ret 8)
     float GetRadius();                               // 0x00b7e4d0
-    int GetContinent(Vector3* p);                       // 0x00b88590 (ret 4)
+    int GetContinent(Vec3* p);                       // 0x00b88590 (ret 4)
 };
 extern Rand sMathRandom_s00bf_b020;               // 0x01601760
-Vector3 g_ZeroVec;                 // 0x0168c514
+Vec3 g_ZeroVec;                 // 0x0168c514
 struct Game;
 struct PairVec_s00bf_b020 { Game** begin; Game** end; };
 struct NounMgr_s00bf_b020 { PairVec_s00bf_b020* GetEmpires(); };         // 0x00b25ca0
@@ -1360,7 +1361,7 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
     virtual void s10();
-    virtual Vector3* GetPosition();       // slot 11 (+0x2c): lea eax,[ecx+4]; ret
+    virtual Vec3* GetPosition();       // slot 11 (+0x2c): lea eax,[ecx+4]; ret
 };
 struct CityMusic_s00bf_bbf0 {
 virtual void s0();
@@ -1372,10 +1373,10 @@ virtual void s5();
 virtual void s6();
 virtual void s7();
 virtual void s8();
-    virtual void Start(Vector3* pos);     // slot 9 (+0x24)
+    virtual void Start(Vec3* pos);     // slot 9 (+0x24)
     virtual void Stop();               // slot 10
     virtual void Pause(bool pause);    // slot 11 (+0x2c)
-    virtual void SetPosition(Vector3*);   // slot 12
+    virtual void SetPosition(Vec3*);   // slot 12
     virtual int  IsPlaying();          // slot 13 (+0x34)
 };
 struct City {
@@ -1509,7 +1510,7 @@ struct RelMgr_s00bf_bbf0 {
     int GetRelation(int a, int b, int c);   // 0xd00a70, ret 0xc
 };
 struct StrategyMgr {
-    int Apply(Civ_s00bf_bbf0* civ, int tableEntry, unsigned key, Vector3* pos, Color4* color, int zero, int pid);   // 0xcf90a0, ret 0x1c
+    int Apply(Civ_s00bf_bbf0* civ, int tableEntry, unsigned key, Vec3* pos, Color4* color, int zero, int pid);   // 0xcf90a0, ret 0x1c
 };
 extern unsigned GetCurrentGameMode_s00bf_bbf0();          // 0xb5b800
 extern NounMgr_s00bf_bbf0* NounManager_s00bf_bbf0();                 // 0xb3d300
@@ -3946,11 +3947,11 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
 
     ((FeedbackSink*)this)->AddPair(vehicle);
 
-    Vector3 pos;
+    Vec3 pos;
     pos.x = *(float*)&p4;
     pos.y = *(float*)&p5;
     pos.z = *(float*)&p6;
-    ((void (__thiscall*)(void*, void*, void*, Vector3))FUN_00ca6630)
+    ((void (__thiscall*)(void*, void*, void*, Vec3))FUN_00ca6630)
         (vehicle, p3, p2, pos);
 
     void* spatial = (char*)vehicle + 0x34;
@@ -4016,11 +4017,11 @@ void CityThing::UpdateDistances()
         (&pts, (unsigned)count, &flag);
 
     if (count > 0) {
-        Vector3* dst = pts.m_data;
+        Vec3* dst = pts.m_data;
         for (int i = 0; i < count; ++i) {
             void* city = m_citiesBegin[i];
             void* sub = (char*)city + 0x120;
-            Vector3* src = (Vector3*)((void* (__thiscall*)(void*))_vt(sub, 0x2c))(sub);
+            Vec3* src = (Vec3*)((void* (__thiscall*)(void*))_vt(sub, 0x2c))(sub);
             dst->x = src->x;
             dst->y = src->y;
             dst->z = src->z;
@@ -4045,16 +4046,16 @@ void CityThing::UpdateDistances()
         for (; cityIt != cityEnd; ++cityIt) {
             void* city = *cityIt;
             void* sub = (char*)city + 0x120;
-            Vector3* src = (Vector3*)((void* (__thiscall*)(void*))_vt(sub, 0x2c))(sub);
+            Vec3* src = (Vec3*)((void* (__thiscall*)(void*))_vt(sub, 0x2c))(sub);
 
-            Vector3 cur;
+            Vec3 cur;
             cur.x = src->x;
             cur.y = src->y;
             cur.z = src->z;
 
             float best = 3.402823466e38f;
             for (int i = 0; i < count; ++i) {
-                float d = ((float (__thiscall*)(void*, Vector3*, Vector3*))FUN_00b81470)
+                float d = ((float (__thiscall*)(void*, Vec3*, Vec3*))FUN_00b81470)
                               (model, &cur, &pts.m_data[i]);
                 if (d < best)
                     best = d;
@@ -4226,8 +4227,8 @@ void TribeAI::Update()
                 if (owner->GetPlayerID() != GetPlayerID()) continue;
                 if (!IsValidFireTarget(&v->pos508, &e->pos508)) continue;
                 if (!v->CanOccupyTerrain(e->pos34.GetPos())) continue;
-                Vector3* a = e->pos34.GetPos();
-                Vector3* b = v->pos34.GetPos();
+                Vec3* a = e->pos34.GetPos();
+                Vec3* b = v->pos34.GetPos();
                 float dx = b->x - a->x, dy = b->y - a->y, dz = b->z - a->z;
                 float d = sqrtf(dz * dz + dy * dy + dx * dx);
                 if (d < bestD) { best = e; bestD = d; }
@@ -4474,19 +4475,19 @@ void TribeAI::Update()
         for (int i = 0; i < n; ++i) {
             Entity* o = mListBegin[i];
             if (!v->CanTarget(o)) continue;
-            Vector3* pv = v->pos34.GetPos();
-            Vector3* po = o->pos120.GetPos();
+            Vec3* pv = v->pos34.GetPos();
+            Vec3* po = o->pos120.GetPos();
             float dist = PlanetModel_s00bf_5cb0()->DistanceBetweenPoints(po, pv);
             float score = (2.0f - dist / (PlanetModel_s00bf_5cb0()->GetRadius() * kRadiusScale)) * 100.0f;
             if (bestScore < score) { best = o; bestScore = score; }
         }
         if (best) {
-            Vector3* a = best->pos120.GetPos();
-            Vector3* b = v->pos34.GetPos();
+            Vec3* a = best->pos120.GetPos();
+            Vec3* b = v->pos34.GetPos();
             float dx = b->x - a->x, dy = b->y - a->y, dz = b->z - a->z;
             float d = sqrtf(dz * dz + dy * dy + dx * dx);
             if (120.0f < d) {
-                Vector3 p;
+                Vec3 p;
                 best->GetPoint(&p, v->mId);
                 v->MoveTo(p, 0);
             }
@@ -4953,9 +4954,9 @@ checkTimer:
                         if (c2->FUN_00bd9260(best) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
                             if (c2->FUN_00bd8210() == best->FUN_00bd8210())
                                 ++same;
-                            Vector3* p1 = c2->FUN_00fa0e00();
+                            Vec3* p1 = c2->FUN_00fa0e00();
                             if (p1->x != g_ZeroVec.x || p1->y != g_ZeroVec.y || p1->z != g_ZeroVec.z) {
-                                Vector3* p2 = best->FUN_00fa0e00();
+                                Vec3* p2 = best->FUN_00fa0e00();
                                 if (p2->x != g_ZeroVec.x || p2->y != g_ZeroVec.y || p2->z != g_ZeroVec.z) {
                                     int k1 = pm->GetContinent(c2->FUN_00fa0e00());
                                     int k2 = pm->GetContinent(best->FUN_00fa0e00());
@@ -5052,8 +5053,8 @@ restart:
                 for (int i = 0; i < n; ++i) {
                     Entity_s00bf_b020* c = mCitiesBegin[i];
                     if (u->CanTarget(c)) {
-                        Vector3* pu = u->pos34.GetPos();
-                        Vector3* pc = c->pos120.GetPos();
+                        Vec3* pu = u->pos34.GetPos();
+                        Vec3* pc = c->pos120.GetPos();
                         float d = PlanetModel_s00bf_b020()->DistanceBetweenPoints(pc, pu);
                         float score = (2.0f - d / (PlanetModel_s00bf_b020()->GetRadius() * kRadiusScale)) * 100.0f;
                         if (score > bestScore) {
@@ -5063,14 +5064,14 @@ restart:
                     }
                 }
                 if (bestC) {
-                    Vector3* pc = bestC->pos120.GetPos();
-                    Vector3* pu = u->pos34.GetPos();
+                    Vec3* pc = bestC->pos120.GetPos();
+                    Vec3* pu = u->pos34.GetPos();
                     float dx = pu->x - pc->x;
                     float dy = pu->y - pc->y;
                     float dz = pu->z - pc->z;
                     float dist = (float)sqrt((dz * dz + dy * dy) + dx * dx);
                     if (120.0f < dist) {
-                        Vector3 pt;
+                        Vec3 pt;
                         bestC->GetPoint(&pt, u->mId);
                         u->MoveTo(pt, 0);
                     }
@@ -5167,7 +5168,7 @@ void Civ_s00bf_b020::SubTick1()
             }
             int count = FUN_00bf2f00(1);
             int remaining = count - used;
-            Vector3* p = city->FUN_00fa0e00();
+            Vec3* p = city->FUN_00fa0e00();
             bool nonZero = p->x != g_ZeroVec.x || p->y != g_ZeroVec.y
                         || p->z != g_ZeroVec.z;
             if (!(remaining > 0 && nonZero))

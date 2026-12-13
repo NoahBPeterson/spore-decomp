@@ -23,8 +23,6 @@ extern "C" char g_16e0688[];
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
-#include "rw/math/fpu/VectorTemplates.h"
-typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
@@ -348,6 +346,7 @@ float  __cdecl FUN_010434c0(void* a, void* b);                        // 0x01043
 bool   __cdecl FUN_00bba870(void* a, int b);                          // 0x00bba870
 void*  __cdecl FUN_00921580(void* a);                                 // 0x00921580
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
+struct V3 { float x, y, z; };
 struct VecPtr {                 // std::vector<ptr> header (12 bytes)
     void** mFirst;
     void** mLast;
@@ -2203,16 +2202,16 @@ void cPropView::Pump_010463b0(uint32_t key)
             tmp.mEnd   = 0;
             FUN_004e0880(&tmp, 0x1c5);
 
-            Vector3 va;
+            V3 va;
             va.x = ca[0]; va.y = ca[1]; va.z = ca[2];
-            Vector3 vb;
+            V3 vb;
             vb.x = cb[0]; vb.y = cb[1]; vb.z = cb[2];
 
             float dx = vb.x - va.x;
             float dy = vb.y - va.y;
             float dz = vb.z - va.z;
             float len = 1.0f / (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-            Vector3 n;
+            V3 n;
             n.x = dx * len * g_1488874;
             n.y = dy * len * g_1488874;
             n.z = dz * len * g_1488874;
