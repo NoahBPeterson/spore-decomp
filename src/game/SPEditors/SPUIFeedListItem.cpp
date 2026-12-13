@@ -1530,6 +1530,7 @@ void __fastcall FUN_00669410(FeedItem* self)
         self->mNeedsRefreshing = true;
 }
 
+// ReloadCallback is built with /fp:fast: retail computes the SetSize sum and the area differences in SSE.
 // @ 0x00669430
 void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 {
@@ -1547,19 +1548,26 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         return;
     }
 
+    {
+    struct H {
+        static __forceinline void* Props() { return ((cAssetBrowser*)SP::AssetBrowser())->mpProps; }
+        static __forceinline void Set(FeedItem_s0066_9430* s, unsigned k1, unsigned k2, const cSPColorRGBA& a, const cSPColorRGBA& b) {
+            cSPColorRGBA buf;
+            s->mColorD4 = *GetColorProperty(&buf, Props(), k1, a);
+            s->mColorF4 = *GetColorProperty(&buf, Props(), k2, b);
+        }
+        static __forceinline void* Props2() { cAssetBrowser* b = (cAssetBrowser*)SP::AssetBrowser(); void* p = b->mpProps; return p; }
+        static __forceinline void Count(NumberHolder* __restrict n, int c) { n->mCount = c; }
+    };
+    float pad;
+    float rect[4];
     AssignWin(&self->mWinRoot, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xf3c6dc19, 1)));
 
     if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps) {
-        cSPColorRGBA buf;
-        unsigned id2;
-        if (self->mType == 0xb) {
-            self->mColorD4 = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x139ac029, kColorDefaultA);
-            id2 = 0xe025f710;
-        } else {
-            self->mColorD4 = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x6b9f30ed, kColorDefaultA);
-            id2 = 0x2695d23c;
-        }
-        self->mColorF4 = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, id2, kColorDefaultB);
+        if (self->mType == 0xb)
+            H::Set(self, 0x139ac029, 0xe025f710, kColorDefaultA, kColorDefaultB);
+        else
+            H::Set(self, 0x6b9f30ed, 0x2695d23c, kColorDefaultA, kColorDefaultB);
         self->mColorE4 = self->mColorD4;
         self->mColor104 = self->mColorF4;
     }
@@ -1580,22 +1588,25 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     }
 
     if (self->mWinA4 && self->mWinB4) {
-        float h = self->mWinA4->GetArea()[1];
-        float w = self->mWinB4->GetArea()[2];
-        float pad;
-        float x;
+        struct RA { float v[4]; };
+        (void)pad;
+        rect[1] = self->mWinA4->GetArea()[1];
+        RA rb;
+        IWin* __restrict wb = self->mWinB4;
+        rb.v[2] = wb->GetArea()[2];
+        float& h = rect[1];
+        float& w = rb.v[2];
         if (self->mIconKey[0]) {
             pad = 2.0f;
             if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps)
-                GetFloatProperty(((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x02beb75e, &pad);
-            x = w + pad;
+                GetFloatProperty(H::Props2(), 0x02beb75e, &pad);
+            self->mWinA4->SetSize(w + pad, h);
         } else {
             pad = 6.0f;
             if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps)
-                GetFloatProperty(((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0xa05a01c6, &pad);
-            x = pad;
+                GetFloatProperty(H::Props2(), 0xa05a01c6, &pad);
+            self->mWinA4->SetSize(pad, h);
         }
-        self->mWinA4->SetSize(x, h);
     }
 
     if (self->mType == 0xb) {
@@ -1608,10 +1619,11 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 
     AssignWin(&self->mWinB8, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x14c87a12, 1)));
     if (self->mWinB8) {
-        gNumberHolder->mCount = self->mCount;
+        H::Count(gNumberHolder, self->mCount);
         cString s;
-        s.Load(0x21671745, 0xf4c87cf6 + (self->mCount != 1), L"*Num Subscribers*");
-        self->mWinB8->SetCaption(s.c_str());
+        s.Load(0x21671745, (self->mCount != 1 ? 0xf4c87cf7 : 0xf4c87cf6), L"*Num Subscribers*");
+        IWin* w8 = (IWin*)self->mWinB8;
+        w8->SetCaption(s.c_str());
     }
 
     AssignWin(&self->mWinA8, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xb48e225b, 1)));
@@ -1620,21 +1632,35 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 
     if (self->mWinRoot) {
         const float* r = self->mWinRoot->GetArea();
-        float a[4] = { r[0], r[1], r[2], r[3] };
-        float rect[4] = { 0.0f, 0.0f, a[2] - a[0], a[3] - a[1] };
+        rect[0] = r[0];
+        rect[1] = r[1];
+        rect[2] = r[2];
+        rect[3] = r[3];
+        float x = rect[2] - rect[0];
+        float y = rect[3] - rect[1];
+        rect[0] = 0.0f;
+        rect[1] = 0.0f;
+        rect[2] = x;
+        rect[3] = y;
         self->mWinRoot->SetArea(rect);
         self->mArea[0] = rect[0];
         self->mArea[1] = rect[1];
         self->mArea[2] = rect[2];
         self->mArea[3] = rect[3];
         float h = rect[3] - rect[1];
-        self->mHeightC8 = h;
-        self->mHeightCC = h;
+        float* hp = &self->mHeightC8;
+        hp[0] = h;
+        hp[1] = h;
     }
     if (self->mWinRoot)
         self->mWinRoot->AddWinProc(self);
 
-    WinVec wins = { 0, 0, 0 };
+    struct WV { WinVec v; void* mAllocator[2]; };   // eastl::vector with its 8-byte allocator
+    WV wv;
+    wv.v.mpBegin = 0;
+    wv.v.mpEnd = 0;
+    wv.v.mpCapacity = 0;
+    WinVec& wins = wv.v;
     wins.push_back(*(AutoWin*)&self->mWinA4);
     wins.push_back(*(AutoWin*)&self->mWinB8);
     wins.push_back(*(AutoWin*)&self->mWinBC);
@@ -1647,16 +1673,20 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     }
     RefObj* nh = (RefObj*)helper;
     RefObj* old = self->mpHelper;
+    unsigned int s8;
     if (nh != old) {
         if (nh) nh->AddRef();
         self->mpHelper = nh;
         if (old) old->Release();
-    }
-    ((::Handler*)self->mpHelper)->Func1((ObjT1*)(self->mWinRoot), (unsigned int)(&wins), (ObjT1*)(self->mField9C), (unsigned int)(self->mSub08));
+        s8 = (unsigned int)(self->mSub08);
+    } else
+        s8 = (unsigned int)(self->mSub08);
+    ((::Handler*)self->mpHelper)->Func1((ObjT1*)(self->mWinRoot), (unsigned int)(&wins), (ObjT1*)(self->mField9C), s8);
 
     self->mCount60 = ((FeedItem*)self)->FUN_006693c0();
     if (self->mCount60 != self->mCount64)
         self->mChanged = 1;
+    }
 }
 
 // @ 0x00669c90

@@ -1,1 +1,0 @@
-00669430 2139 Complete SP::cSPUIFeedListItem::ReloadCallback (flags /O2 /MD /Gy /TP /arch:SSE /GS-); 2070 vs 2139 bytes, layout, window-assign inlining and register allocation differ; the earlier 1717 number predates the 2026-10-21 migration rewrite
