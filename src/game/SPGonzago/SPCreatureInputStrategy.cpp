@@ -28,6 +28,9 @@
 #include "cSPVector3.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+#include "SP/cDirectPropertyList.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/IHandler.h"
 #include "SP/cConfigManager.h"
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
@@ -510,13 +513,10 @@ struct CNounManager
 };
 CNounManager* GetNounManager();                 // 0x00b3d300
 uint32_t ClassifyTarget(uint32_t nValue, bool* pbIsTarget);
-struct CSpTimer
-{
-};
 struct CRBTreeNode
 {
     /* 000h */ uint8_t   mPad_000[0x14];
-    /* 014h */ CSpTimer* mpTimer;    // tree value
+    /* 014h */ SP::cSPTimer* mpTimer;    // tree value
 };
 struct CRBTreeIterator
 {
@@ -610,6 +610,14 @@ struct Vector3 {
   Vector3() {}
   Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
   Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+  void Set(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+  Vector3 operator-() const { return Vector3(-x, -y, -z); }
+  Vector3 operator+(const Vector3& v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
+  Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+  Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+  friend Vector3 operator*(float f, const Vector3& v) { return Vector3(v.x * f, v.y * f, v.z * f); }
+  Vector3& operator+=(const Vector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+  Vector3& operator*=(float f) { x *= f; y *= f; z *= f; return *this; }
 };
 }
 namespace SP {
@@ -1466,32 +1474,16 @@ public:
                     int nArg3, int nArg4);                          // 0x00802050
 };
 CursorTable* GetCursorTable();                                      // 0x0067cab0
-class cMessageServer_s00d3_66c0 {
-public:
-    void* mpVtable;                                                 // 0x00
-};
 class cMessageHandler {
 public:
     uint32_t mUnk000[0x10];                                         // 0x00
 };
 namespace EA {
 namespace Messaging {
-    cMessageServer_s00d3_66c0* GetServer();                                    // 0x00883860
+    Server* GetServer();                                    // 0x00883860
 }
 }
-class cProperty {
-public:
-    uint32_t mUnk000[4];                                            // 0x00
-    uint16_t mUnk010;                                               // 0x10
-    uint16_t mnType;                                                // 0x12
-
-    char* GetBool();                                                // 0x0041e920
-};
-class cDirectPropertyList {
-public:
-    void* mpVtable;                                                 // 0x00
-};
-extern cDirectPropertyList* gAppProperties;                         // 0x015fd918
+extern SP::cDirectPropertyList* gAppProperties;                         // 0x015fd918
 extern uint32_t gMessageIds[0x1b];                                  // 0x0147a610
 class cStrategyBase {
 public:
@@ -1500,7 +1492,7 @@ public:
 class cCreatureModeInputStrategy_s00d3_66c0 : public cStrategyBase,
                                    public cMessageHandler {
 public:
-    cMessageServer_s00d3_66c0* mpMessageServer;                                // 0x088
+    EA::Messaging::Server* mpMessageServer;                                // 0x088
     cMessageHandler* mpMessageHandler;                              // 0x08c
     uint32_t* mpMessageTable;                                       // 0x090
     uint32_t mnMessageCount;                                        // 0x094
@@ -1517,23 +1509,7 @@ public:
 
 // ---- items of slice s00d32330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vector3_s00d3_2330 {
-  float x, y, z;
-  Vector3_s00d3_2330() {}
-  Vector3_s00d3_2330(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-  Vector3_s00d3_2330(const Vector3_s00d3_2330& v) : x(v.x), y(v.y), z(v.z) {}
-  void Set(const Vector3_s00d3_2330& v) { x = v.x; y = v.y; z = v.z; }
-  Vector3_s00d3_2330 operator-() const { return Vector3_s00d3_2330(-x, -y, -z); }
-  Vector3_s00d3_2330 operator+(const Vector3_s00d3_2330& v) const { return Vector3_s00d3_2330(x + v.x, y + v.y, z + v.z); }
-  Vector3_s00d3_2330 operator-(const Vector3_s00d3_2330& v) const { return Vector3_s00d3_2330(x - v.x, y - v.y, z - v.z); }
-  Vector3_s00d3_2330 operator*(float f) const { return Vector3_s00d3_2330(x * f, y * f, z * f); }
-  friend Vector3_s00d3_2330 operator*(float f, const Vector3_s00d3_2330& v) { return Vector3_s00d3_2330(v.x * f, v.y * f, v.z * f); }
-  Vector3_s00d3_2330& operator+=(const Vector3_s00d3_2330& v) { x += v.x; y += v.y; z += v.z; return *this; }
-  Vector3_s00d3_2330& operator*=(float f) { x *= f; y *= f; z *= f; return *this; }
-};
-}
-namespace SP {
-inline float Dot(const Vector3_s00d3_2330& a, const Vector3_s00d3_2330& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 }
 namespace SP {
 struct Quaternion_s00d3_2330 {
@@ -1543,23 +1519,23 @@ struct Quaternion_s00d3_2330 {
 };
 }
 namespace SP {
-Vector3_s00d3_2330 Normalize(const Vector3_s00d3_2330& v);                           // 0x00436ce0
+Vector3 Normalize(const Vector3& v);                           // 0x00436ce0
 }
 namespace SP {
-Vector3_s00d3_2330 normalized_safe(const Vector3_s00d3_2330& v);                     // 0x00449c20
+Vector3 normalized_safe(const Vector3& v);                     // 0x00449c20
 }
 namespace SP {
-Quaternion_s00d3_2330 AxisAngle(const Vector3_s00d3_2330& axis, float angle);        // 0x0059b060
+Quaternion_s00d3_2330 AxisAngle(const Vector3& axis, float angle);        // 0x0059b060
 }
 namespace SP {
 Quaternion_s00d3_2330 Normalize(const Quaternion_s00d3_2330& q);                     // 0x00799320
 }
 namespace SP {
-Vector3_s00d3_2330 Rotate(const Vector3_s00d3_2330& v, const Quaternion_s00d3_2330& q);         // 0x0059aed0
+Vector3 Rotate(const Vector3& v, const Quaternion_s00d3_2330& q);         // 0x0059aed0
 }
 namespace SP {
 struct tNavigationGoal_s00d3_2330 : cLocomotionRequest {
-  tNavigationGoal_s00d3_2330(const Vector3_s00d3_2330& target, const Vector3_s00d3_2330& dir, float minDist, float maxDist);   // 0x00ad2a50
+  tNavigationGoal_s00d3_2330(const Vector3& target, const Vector3& dir, float minDist, float maxDist);   // 0x00ad2a50
 };
 }
 namespace SP {
@@ -1579,7 +1555,7 @@ public:
   virtual void vf20();
   virtual void vf24();
   virtual void vf28();
-  virtual const Vector3_s00d3_2330& GetPosition();              // 0x2c
+  virtual const Vector3& GetPosition();              // 0x2c
   virtual void vf30();
   virtual void vf34();
   virtual void vf38();
@@ -1591,7 +1567,7 @@ public:
   virtual void vf50();
   virtual void vf54();
   virtual void vf58();
-  virtual Vector3_s00d3_2330 GetDirection();                     // 0x5c
+  virtual Vector3 GetDirection();                     // 0x5c
   virtual void vf60();
   virtual void vf64();
   virtual void vf68();
@@ -1624,13 +1600,13 @@ public:
   virtual void vfd4();
   virtual void vfd8();
   virtual void RequestMove(const cLocomotionRequest& request);   // 0xdc
-  const Vector3_s00d3_2330& GetVelocity();                       // 0x00d20610
+  const Vector3& GetVelocity();                       // 0x00d20610
 };
 }
 namespace SP {
 class cSpatialObject_s00d3_2330 {
 public:
-  const Vector3_s00d3_2330* GetPosition();      // 0x00c423c0
+  const Vector3* GetPosition();      // 0x00c423c0
   char pad00[0x5c];
   void* mpTarget;                    // +0x5c
 };
@@ -1733,10 +1709,10 @@ bool IsWindowFocused();                       // 0x00805180
 namespace SP {
 }
 namespace SP {
-void GetCameraMoveVectors(Vector3_s00d3_2330* forward, Vector3_s00d3_2330* right);   // 0x00d2ee70
+void GetCameraMoveVectors(Vector3* forward, Vector3* right);   // 0x00d2ee70
 }
 namespace SP {
-void SetAvatarMoveTarget(cCreatureAnimal_s00d3_2330* avatar, const Vector3_s00d3_2330& target);   // 0x00d2ec50
+void SetAvatarMoveTarget(cCreatureAnimal_s00d3_2330* avatar, const Vector3& target);   // 0x00d2ec50
 }
 namespace SP {
 bool g_bMouseCaptured = false;            // 0x0169e22c
@@ -1754,7 +1730,7 @@ namespace SP {
 extern char g_KeyboardGoalActive;        // 0x0169e381
 }
 namespace SP {
-extern Vector3_s00d3_2330 g_KeyboardGoalDir;        // 0x0169e388
+extern Vector3 g_KeyboardGoalDir;        // 0x0169e388
 }
 namespace SP {
 float g_TurnSpeed = 20.0f;                // 0x01582bb4
@@ -1781,7 +1757,7 @@ namespace SP {
 static float GetScenarioTurnSpeed(cCreatureAnimal_s00d3_2330* avatar)
 {
   cLocomotiveObject_s00d3_2330* loco = &avatar->mLoco;
-  const Vector3_s00d3_2330& v = loco->GetVelocity();
+  const Vector3& v = loco->GetVelocity();
   float speed = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
   float standard = loco->GetStandardSpeed();
   float desired = loco->GetDesiredSpeed();
@@ -1895,7 +1871,7 @@ public:
   bool mbAllowWASDGoals;       // +0xc1
   char padc2[0xe0 - 0xc2];
   cAvatarMarker* mpMarker;     // +0xe0
-  Vector3_s00d3_2330 mLastMarkerPos;      // +0xe4
+  Vector3 mLastMarkerPos;      // +0xe4
 };
 }
 // ---- items of slice s00d32330 end
@@ -2083,9 +2059,7 @@ public:
     u32    mField50;                       // +0x50
     u8     mFlag54;                        // +0x54
     u8     mPad55[3];                      // +0x55
-    u32    mField58;                       // +0x58
-    u32    mField5c;                       // +0x5c
-    u32    mField60;                       // +0x60
+    ModelVec mCreatureHitBoxes;            // +0x58
     u32    mField64;                       // +0x64
     u32    mField68;                       // +0x68
     RBTree mTree6c;                        // +0x6c
@@ -2850,15 +2824,15 @@ bool cCreatureModeInputStrategy_s00d3_0830::DidDoubleClick(uint32_t nKey)
     mTimerMap.find(&it, nKey);
     if (it.mpNode != &mTimerMap.mAnchor)
     {
-        CSpTimer* pcTimer = it.mpNode->mpTimer;
-        if (((SP::cSPTimer*)pcTimer)->IsRunning() && ((SP::cSPTimer*)pcTimer)->GetElapsedTime() <= gnDoubleClickThreshold)
+        SP::cSPTimer* pcTimer = it.mpNode->mpTimer;
+        if (pcTimer->IsRunning() && pcTimer->GetElapsedTime() <= gnDoubleClickThreshold)
         {
-            ((SP::cSPTimer*)pcTimer)->Restart();
+            pcTimer->Restart();
             bResult = true;
         }
         else
         {
-            ((SP::cSPTimer*)pcTimer)->Restart();
+            pcTimer->Restart();
         }
     }
     return bResult;
@@ -2922,12 +2896,12 @@ void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const Vec3_s
 }
 
 // @ 0x00d317e0
-bool FUN_00d317e0(int param_1)
+bool FUN_00d317e0(int noun)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         return false;
     }
-    switch (FUN_00d30830((void*)param_1)) {
+    switch (FUN_00d30830((void*)noun)) {
     case 3:
     case 5:
     case 7:
@@ -3156,7 +3130,7 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
   else
     edgeTurn = false;
 
-  Vector3_s00d3_2330 forward, right;
+  Vector3 forward, right;
   GetCameraMoveVectors(&forward, &right);
 
   if (IsWindowFocused() && mbAllowWASDGoals &&
@@ -3168,7 +3142,7 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
     g_bKeyboardTurning = false;
     g_bKeyboardMoving = false;
 
-    Vector3_s00d3_2330 move(0.0f, 0.0f, 0.0f);
+    Vector3 move(0.0f, 0.0f, 0.0f);
     if (input->IsKeyDown(1)) {
       move.Set(forward);
       g_bKeyboardMoving = true;
@@ -3229,12 +3203,12 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
 
     bool strafing = IsStrafeLeftDown() || IsStrafeRightDown();
     if (g_bKeyboardTurning && !strafing) {
-      Vector3_s00d3_2330 up = Normalize(avatar->mLoco.GetPosition());
+      Vector3 up = Normalize(avatar->mLoco.GetPosition());
       g_KeyboardGoalDir = Normalize(g_KeyboardGoalDir - up * Dot(up, g_KeyboardGoalDir));
       Quaternion_s00d3_2330 q = Normalize(AxisAngle(up, angle));
       g_KeyboardGoalDir.Set(Rotate(g_KeyboardGoalDir, q));
     } else {
-      Vector3_s00d3_2330 up = Normalize(avatar->mLoco.GetPosition());
+      Vector3 up = Normalize(avatar->mLoco.GetPosition());
       g_KeyboardGoalDir = Normalize(g_KeyboardGoalDir - up * Dot(up, g_KeyboardGoalDir));
       g_bKeyboardTurning = false;
     }
@@ -3248,12 +3222,12 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
     if (g_KeyboardGoalActive == 1 && !g_bLastAutoRun) {
       // Keys released: one last short move along the current velocity.
       cLocomotiveObject_s00d3_2330* loco = &avatar->mLoco;
-      Vector3_s00d3_2330 target = loco->GetPosition();
+      Vector3 target = loco->GetPosition();
       target += g_StopLookAhead * normalized_safe(loco->GetVelocity());
       SetAvatarMoveTarget(avatar, target);
 
-      const Vector3_s00d3_2330& pos = loco->GetPosition();
-      Vector3_s00d3_2330 delta = target - pos;
+      const Vector3& pos = loco->GetPosition();
+      Vector3 delta = target - pos;
       float dist = sqrtf(Dot(delta, delta));
       if (dist > g_StopMaxDistance) {
         target = delta * (g_StopMaxDistance / dist) + pos;
@@ -3303,7 +3277,7 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateInput(cGameInputManager_s00d3_
       bool bLeft = true;
       cSpatialObject_s00d3_2330* pSpatial = ((cSpatialObject_s00d3_2330*)((Spatial*)&avatar->mLoco)->GetContext());
       if (pSpatial->mpTarget != 0) {
-        const Vector3_s00d3_2330* pPos = pSpatial->GetPosition();
+        const Vector3* pPos = pSpatial->GetPosition();
         float dx = pPos->x - mLastMarkerPos.x;
         float dz = pPos->z - mLastMarkerPos.z;
         float dy = pPos->y - mLastMarkerPos.y;
@@ -3885,7 +3859,7 @@ void cCreatureModeInputStrategy_s00d3_66c0::InitCursors()
     pCursors->AddCursor(0xf36a0c84, L"cursor-target-creature", 1, 0, 0);
     pCursors->AddCursor(0x342d221f, L"cursor_skeleton2", 1, 0, 0);
 
-    cMessageServer_s00d3_66c0* pServer = EA::Messaging::GetServer();
+    EA::Messaging::Server* pServer = EA::Messaging::GetServer();
     cMessageHandler* pHandler = this;
     mpMessageServer = pServer;
     mpMessageHandler = pHandler;
@@ -3893,23 +3867,17 @@ void cCreatureModeInputStrategy_s00d3_66c0::InitCursors()
     mnMessageCount = 0x1b;
     mnUnk098 = 0;
     if (pServer != 0 && pHandler != 0) {
-        for (uint32_t nOffset = 0; nOffset < 0x6c; nOffset += 4)
-            ((void (__thiscall*)(cMessageServer_s00d3_66c0*, cMessageHandler*, uint32_t))
-                 ((void**)pServer->mpVtable)[0x24 / 4])(
-                pServer, pHandler,
-                *(uint32_t*)((char*)gMessageIds + nOffset));
+        for (uint32_t i = 0; i < 0x1b; ++i)
+            pServer->AddHandler((EA::Messaging::IHandler*)pHandler, gMessageIds[i]);
     }
 
     SetInputPriorityStrategy(0);
     ((cCreatureModeInputStrategy_s00d3_4f90*)this)->InitSubstate();
 
-    cDirectPropertyList* pProperties = gAppProperties;
-    cProperty* pProperty;
-    if (pProperties != 0 &&
-        ((bool (__thiscall*)(cDirectPropertyList*, int, cProperty**))
-             ((void**)pProperties->mpVtable)[0x24 / 4])(
-            pProperties, 0x064a44a8, &pProperty) &&
-        pProperty->mnType == 1) {
+    SP::cDirectPropertyList* pProperties = gAppProperties;
+    const EA::Variant* pProperty;
+    if (pProperties != 0 && pProperties->GetProperty(0x064a44a8, &pProperty) &&
+        pProperty->mTypeId == 1) {
         mbUseKeyArray = *pProperty->GetBool();
     }
     mbUnk105 = false;
@@ -4033,9 +4001,9 @@ cScenarioEditModeInputStrategy* cScenarioEditModeInputStrategy::Construct()
     mpSubVtbl4c = (void*)0x147a860;
 
     mFlag54 = 1;
-    mField58 = 0;
-    mField5c = 0;
-    mField60 = 0;
+    mCreatureHitBoxes.mpBegin = 0;
+    mCreatureHitBoxes.mpEnd = 0;
+    mCreatureHitBoxes.mpCapacity = 0;
 
     mTree6c.mEnd = 0; mTree6c.mCount = 0; mTree6c.mField14 = 0;
     mTree6c.mSelf = &mTree6c.mSelf;
@@ -4125,7 +4093,7 @@ void cScenarioEditModeInputStrategy::Destroy()
 
     ((LocalTree*)&mTree6c)->Clear();
 
-    ModelVec* mv = (ModelVec*)((char*)this + 0x58);
+    ModelVec* mv = &mCreatureHitBoxes;
     mv->DoDestroyValues(mv->mpBegin, mv->mpEnd);
     if (mv->mpBegin != 0)
     {

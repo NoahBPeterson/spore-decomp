@@ -20,6 +20,7 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "SP/cBuildingData.h"
 #include "SP/cCity.h"
 #include "SP/cCityTerritory.h"
+#include "Simulator/cSpatialObjectView.h"
 #include "SP/cCombatant.h"
 #include "SP/cSPTimer.h"
 #include "SP/cSpatialObject.h"
@@ -34,6 +35,7 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "SP/Accessor.h"
 #include "SP/DirtyState.h"
 using SP::cSpatialObject;
+using Simulator::cSpatialObjectView;
 #include "SP/cGameTimeManager.h"
 #include "SPEditors/EditorHelpers.h"
 struct DirtyStateKey;
@@ -78,15 +80,6 @@ namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct ILink;
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace Simulator { struct SpatialEffect; }
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
-    void F00(int, float);  // 0x00c88a00
-    void DestroyEffect(int, int);  // 0x00c8ad30
-    bool sub_b220(int, int, char, void**);  // 0x00c8b220
-    bool HasEffect(int);  // 0x00c88910
-    void DestroyAllEffects(int);  // 0x00c8b0a0
-}; }
 namespace SP {
 struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
@@ -119,6 +112,7 @@ namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using SP::cSPTimer;
 using SP::cCombatant;
 
@@ -138,42 +132,6 @@ struct cGonzagoTimer {
     void Construct();                                // 0x00b63890
     void Destruct();                                 // 0x00b638b0
     u32 mData[8];                                    // +0x00 .. +0x1f
-};
-class cSpatialObjectView {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-    virtual void v28(void*);
-    virtual void* GetModel();                            // +0x2c
-    virtual void* GetTransform();                        // +0x30
-
-    cSpatialObjectView();                                // 0x00e92af0
-    ~cSpatialObjectView();                               // 0x00e92660
-    void Init(void* gameData);                           // 0x00e92910
-    void Init(void* a, void* b, void* c, void* d);       // 0x00e92740
-
-    u32     mField04;                                    // +0x04
-    u32     mField08;                                    // +0x08
-    void*   mpObject;                                    // +0x0c
-    void*   mpObjectCombatant;                           // +0x10
-    u8      mField14;                                    // +0x14
-    char    pad_15[3];
-    Vector3    mColor;                                      // +0x18
-    u32     mField24;                                    // +0x24
-    u32     mField28;                                    // +0x28
-    u32     mField2c;                                    // +0x2c
-    u8      mbField30;                                   // +0x30
-    u8      mbDamageState;                               // +0x31
-    u8      mbField32;                                   // +0x32
-    char    pad_33[1];
 };
 class cBuildingView : public cSpatialObjectView {
 public:
@@ -255,10 +213,10 @@ virtual void v24();
     u8    mbField32;                    // +0x32
     char  pad_33[1];
 };
-struct cCityTerritory : cSpatialObjectView_s00e8_8c30 {
+struct cCityTerritory : Simulator::cSpatialObjectView {
     void* deleting_dtor(char flag);
 };
-struct cCitySoundLoopView : cSpatialObjectView_s00e8_8c30 {
+struct cCitySoundLoopView : Simulator::cSpatialObjectView {
     void* mpEffect_34;                  // +0x34
     void* deleting_dtor(char flag);
 };
@@ -1325,24 +1283,18 @@ cCitySoundLoopView_s00e8_7cf0::cCitySoundLoopView_s00e8_7cf0()
 // ---- items of slice s00e87cf0 end
 
 // ---- items of slice s00e893a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_00e893a0 {
-    float x, y, z;
-};
-struct Mat33_00e893a0 {
-    float m[9];
-};
 struct cEffectPlacement_00e893a0 {
     u16 mFlags;                        // +0x00
     u16 mRevision;                     // +0x02
-    Vec3_00e893a0 mPosition;           // +0x04
+    Vector3 mPosition;           // +0x04
     float mScale;                      // +0x10
-    Mat33_00e893a0 mOrientation;       // +0x14
+    Matrix33 mOrientation;       // +0x14
     cEffectPlacement_00e893a0();       // 0x00434040
 };
 struct cUFOSimulator_00e893a0 {
 };
 void* GetUFOSimulator();                                        // 0x00ffbe50
-Mat33_00e893a0* QuatToMatrix(Mat33_00e893a0* out, const float* quat);  // 0x0059c190
+Matrix33* QuatToMatrix(Matrix33* out, const float* quat);  // 0x0059c190
 struct cEffectView_00e893a0 {
     char  pad00[0x0c];
     void* mpObject;                    // +0x0c
@@ -1353,12 +1305,9 @@ struct cEffectView_00e893a0 {
 // ---- items of slice s00e893a0 end
 
 // ---- items of slice s00e897a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Float3_s00e8_97a0 {
-    float x, y, z;
-};
-Float3_s00e8_97a0 gZeroPosition;              // 0x016c45d8
-bool __cdecl Vector3Equal(const Float3_s00e8_97a0* a, const Float3_s00e8_97a0* b);     // 0x004232c0
-bool __cdecl Vector3_NotEqual(const Float3_s00e8_97a0* a, const Float3_s00e8_97a0* b);  // 0x0041dd30
+Vector3 gZeroPosition;              // 0x016c45d8
+bool __cdecl Vector3Equal(const Vector3* a, const Vector3* b);     // 0x004232c0
+bool __cdecl Vector3_NotEqual(const Vector3* a, const Vector3* b);  // 0x0041dd30
 u32  __cdecl GetUniverseContext();                                // 0x01021080
 #define PAD_VIRT_s00e8_97a0(n) virtual void pad##n()
 struct IObjectBounds_s00e8_97a0 {
@@ -1373,7 +1322,7 @@ PAD_VIRT_s00e8_97a0(7);
 PAD_VIRT_s00e8_97a0(8);
 PAD_VIRT_s00e8_97a0(9);
 PAD_VIRT_s00e8_97a0(10);
-    virtual const Float3_s00e8_97a0* GetPosition();          // +0x2c
+    virtual const Vector3* GetPosition();          // +0x2c
 PAD_VIRT_s00e8_97a0(12);
 PAD_VIRT_s00e8_97a0(13);
 PAD_VIRT_s00e8_97a0(14);
@@ -1433,7 +1382,7 @@ PAD_VIRT_s00e8_97a0(7);
 PAD_VIRT_s00e8_97a0(8);
 PAD_VIRT_s00e8_97a0(9);
 PAD_VIRT_s00e8_97a0(10);
-    virtual const Float3_s00e8_97a0* GetPosition();          // +0x2c
+    virtual const Vector3* GetPosition();          // +0x2c
 PAD_VIRT_s00e8_97a0(12);
 PAD_VIRT_s00e8_97a0(13);
 PAD_VIRT_s00e8_97a0(14);
@@ -1509,7 +1458,7 @@ struct cCityTerritoryView_s00e8_97a0 {
     cSpatialObjectView_s00e8_97a0* mpObject;                 // +0x0c
     u32 pad10[(0x34 - 0x10) / 4];
     int mPlacementState;                          // +0x34
-    Float3_s00e8_97a0 mCenter;                               // +0x38
+    Vector3 mCenter;                               // +0x38
     float mRadius;                                // +0x44
 
     void HandleSimulationUpdate(int a, int b);    // 0x00e897a0
@@ -1656,7 +1605,7 @@ void cBuildingView::ViewInit1(void* gameData)
 // @ 0x00e87580
 void cBuildingView::ViewInit4(void* a, void* b, void* c, void* d)
 {
-    Init(a, b, c, d);
+    MakeView_740(a, b, c, d);
     mbFlag_58 = 0;
 }
 
@@ -2320,13 +2269,13 @@ void cEffectView_00e893a0::Update()
             cEffectPlacement_00e893a0 placement;
             void* spatial = (char*)effectOwner + 0x120;
 
-            const Vec3_00e893a0* pos = VC0(const Vec3_00e893a0*, spatial, 0x2c);
+            const Vector3* pos = VC0(const Vector3*, spatial, 0x2c);
             placement.mPosition = *pos;
             placement.mFlags |= 4;
             placement.mRevision = (u16)(placement.mRevision + 1);
 
             const float* quat = VC0(const float*, spatial, 0x30);
-            Mat33_00e893a0 basis;
+            Matrix33 basis;
             placement.mOrientation = *QuatToMatrix(&basis, quat);
 
             placement.mRevision = (u16)(placement.mRevision + 1);
@@ -2355,7 +2304,7 @@ void* cCityTerritory::deleting_dtor(char flag)
 {
     *(void**)this = &vtbl_cCityTerritory;
     ((Simulator::cSpatialObject*)mpObject)->DestroyAllEffects(1);
-    ((cSpatialObjectView_s00e8_8c30*)this)->Dtor();
+    Simulator::cSpatialObjectView::~cSpatialObjectView();
     if (flag & 1)
         operator delete[](this);
     return this;
@@ -2388,8 +2337,8 @@ void cCityTerritoryView_s00e8_97a0::HandleSimulationUpdate(int a, int b)
     if (city == 0)
         return;
 
-    const Float3_s00e8_97a0* cityPos = city->GetPosition();
-    Float3_s00e8_97a0 pos;
+    const Vector3* cityPos = city->GetPosition();
+    Vector3 pos;
     pos.x = cityPos->x;
     pos.y = cityPos->y;
     pos.z = cityPos->z;
@@ -2438,7 +2387,7 @@ void* cCitySoundLoopView::deleting_dtor(char flag)
     }
     if (mpEffect_34 != 0)
         VC0(void, mpEffect_34, 4);
-    ((cSpatialObjectView_s00e8_8c30*)this)->Dtor();
+    Simulator::cSpatialObjectView::~cSpatialObjectView();
     if (flag & 1)
         operator delete[](this);
     return this;

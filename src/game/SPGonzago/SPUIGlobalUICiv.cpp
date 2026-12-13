@@ -66,6 +66,10 @@ struct EaWString {
     u32 mpEnd;     // +0x04
     u32 mpCap;     // +0x08
 };
+struct KeyVec {
+    u32 mWords[5];  // 0x14 bytes
+    KeyVec& operator=(const KeyVec& o);
+};
 struct cClassInfo {
     u32 mField00;   // +0x00
     u32 mField04;   // +0x04
@@ -78,12 +82,10 @@ struct cClassInfo {
     u32 mField14;   // +0x14
     u32 mField18;   // +0x18
     u32 mField1C;   // +0x1c
+    KeyVec mKeysA;  // +0x20
+    KeyVec mKeysB;  // +0x34
 
     cClassInfo& operator=(const cClassInfo& other);   // 0x00bab010
-};
-struct KeyVec {
-    u32 mWords[5];  // 0x14 bytes
-    KeyVec& operator=(const KeyVec& o);
 };
 void* __cdecl SP_PropertyManager();                                 // 0x0067de30
 extern "C" void  __cdecl SetModelTypeKey(u32 key, void* value) throw(...);                   // 0x00bf4a60
@@ -1437,8 +1439,8 @@ cClassInfo& cClassInfo::operator=(const cClassInfo& other)
     mField14 = other.mField14;
     mField18 = other.mField18;
     mField1C = other.mField1C;
-    *(KeyVec*)((char*)this + 0x20) = *(const KeyVec*)((const char*)&other + 0x20);
-    *(KeyVec*)((char*)this + 0x34) = *(const KeyVec*)((const char*)&other + 0x34);
+    mKeysA = other.mKeysA;
+    mKeysB = other.mKeysB;
     return *this;
 }
 
@@ -1708,7 +1710,7 @@ extern "C" u8 FUN_00bab740(char* self, int* tree) throw(...)
 }
 
 // @ 0x00bac830
-void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int param_2, int param_3, int mode, char flag, KeyVec_s00ba_c830* out)
+void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount, int mode, char flag, KeyVec_s00ba_c830* out)
 {
     out->clear();
     SpeciesManager* mgr = (SpeciesManager*)SP::PlantSpeciesManager();
@@ -1732,8 +1734,8 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int param_2, int param_3,
     bool b2 = (mode == 3) || (mode == 2 && r != 1) || (mode == 1 && r == 1);
     bool b1 = (mode == 3) || (mode == 2 && r != 2) || (mode == 1 && r == 2);
 
-    int n1 = param_2;
-    if (flag == 0 && !b1 && (b2 || b3)) n1 = param_3;
+    int n1 = nCount;
+    if (flag == 0 && !b1 && (b2 || b3)) n1 = nAltCount;
 
     int c1 = 0;
     for (; c1 < n1; ++c1) {                     // phase 1: vC
@@ -1745,8 +1747,8 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int param_2, int param_3,
         vC.mEnd = end - 1;
     }
 
-    int n2 = param_2;
-    if (flag == 0 && !b2 && (c1 == param_2 || b3)) n2 = param_3;
+    int n2 = nCount;
+    if (flag == 0 && !b2 && (c1 == nCount || b3)) n2 = nAltCount;
 
     int c2 = 0;
     for (; c2 < n2; ++c2) {                     // phase 2: vB
@@ -1758,8 +1760,8 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int param_2, int param_3,
         vB.mEnd = end - 1;
     }
 
-    int n3 = param_2;
-    if (flag == 0 && !b3 && (c2 == param_2 || c1 == param_2)) n3 = param_3;
+    int n3 = nCount;
+    if (flag == 0 && !b3 && (c2 == nCount || c1 == nCount)) n3 = nAltCount;
 
     for (int c3 = 0; c3 < n3; ++c3) {           // phase 3: vA
         if (vA.mBegin == vA.mEnd) break;
@@ -1888,30 +1890,30 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
 }
 
 // @ 0x00bad440
-void Self440::FUN_00bad440(Obj440* param_1, Cfg440* param_2)
+void Self440::FUN_00bad440(Obj440* pItem, Cfg440* pConfig)
 {
-    int m28 = param_1->m28;
+    int m28 = pItem->m28;
     int mode;
     if (m28 == 3) mode = 1;
     else if (m28 == 4) mode = 2;
     else if (m28 == 5) mode = 3;
     else return;
 
-    if (param_2) {
-        if (mode < 3) param_2->m10 &= 0xfffffff7;
-        if (mode < 2) param_2->m10 &= 0xfffffffb;
-        if (mode < 1) param_2->m10 &= 0xfffffffd;
-        if (mode > 1) param_2->m10 &= 0xfffffffe;
-        if (mode > 2) param_2->m10 &= 0xfffffffd;
-        if (param_2->m10 == 0) {
-            if (mode == 1) param_2->m10 |= 1;
-            else if (mode == 2) param_2->m10 |= 2;
-            else if (mode == 3) param_2->m10 |= 4;
+    if (pConfig) {
+        if (mode < 3) pConfig->m10 &= 0xfffffff7;
+        if (mode < 2) pConfig->m10 &= 0xfffffffb;
+        if (mode < 1) pConfig->m10 &= 0xfffffffd;
+        if (mode > 1) pConfig->m10 &= 0xfffffffe;
+        if (mode > 2) pConfig->m10 &= 0xfffffffd;
+        if (pConfig->m10 == 0) {
+            if (mode == 1) pConfig->m10 |= 1;
+            else if (mode == 2) pConfig->m10 |= 2;
+            else if (mode == 3) pConfig->m10 |= 4;
         }
     }
 
     KeyVec_s00ba_c830 vout = { 0, 0, 0 };
-    if (!param_2 || param_2->m20.mBegin == param_2->m20.mEnd) {
+    if (!pConfig || pConfig->m20.mBegin == pConfig->m20.mEnd) {
         Key base = *FUN_00b8d8e0();
         Key tmp = base;
         PropMgr* pm = PropertyManager();
@@ -1926,63 +1928,63 @@ void Self440::FUN_00bad440(Obj440* param_1, Cfg440* param_2)
         FUN_00bad080(&tmp, &vout);
         if (ref) ref->Release();
     } else {
-        FUN_00baa080(&param_2->m20);
+        FUN_00baa080(&pConfig->m20);
     }
 
     int flagVar;
-    int arg3;
-    int iVar10;
+    int nAltCount;
+    int nTier;
     int roll = 6;
     bool haveRoll = false;
 
-    if (param_2 == 0) {
+    if (pConfig == 0) {
         flagVar = 0;
-        arg3 = (mode == 0) ? 0 : mode - 1;
+        nAltCount = (mode == 0) ? 0 : mode - 1;
     } else {
-        flagVar = param_2->m0c;
+        flagVar = pConfig->m0c;
         if (flagVar != 0) {
-            iVar10 = 3;
-            arg3 = mode;
+            nTier = 3;
+            nAltCount = mode;
             haveRoll = true;
         } else {
-            arg3 = FUN_00ba6ab0(&param_2->m10);
+            nAltCount = FUN_00ba6ab0(&pConfig->m10);
         }
     }
 
     if (!haveRoll) {
         roll = (int)Rnd(6) + 1;
-        if (param_2 == 0) iVar10 = (2 < roll) ? 3 : roll;
-        else iVar10 = FUN_00ba6ab0(&param_2->m14);
+        if (pConfig == 0) nTier = (2 < roll) ? 3 : roll;
+        else nTier = FUN_00ba6ab0(&pConfig->m14);
     }
 
-    FUN_00bac830(&vout, mode, arg3, iVar10, (char)flagVar, &param_1->mBc);
+    FUN_00bac830(&vout, mode, nAltCount, nTier, (char)flagVar, &pItem->mBc);
 
     KeyVec_s00ba_c830 v2 = { 0, 0, 0 };
-    if (param_2 && param_2->m34.mBegin != param_2->m34.mEnd) FUN_00baa080(&param_2->m34);
+    if (pConfig && pConfig->m34.mBegin != pConfig->m34.mEnd) FUN_00baa080(&pConfig->m34);
 
     int iv9 = 0;
-    if (2 < iVar10) {
+    if (2 < nTier) {
         if (flagVar == 0) {
-            if (param_2 == 0) {
+            if (pConfig == 0) {
                 int a = roll - 3;
                 int v = (1 < a) ? 2 : a;
                 if (v < 1) v = 0;
                 iv9 = v;
-            } else iv9 = FUN_00ba6ab0(&param_2->m18);
+            } else iv9 = FUN_00ba6ab0(&pConfig->m18);
         } else iv9 = 2;
     }
 
-    if (iVar10 < 3) iVar10 = 0;
+    if (nTier < 3) nTier = 0;
     else if (flagVar == 0) {
-        if (param_2 == 0) {
+        if (pConfig == 0) {
             int c = roll - 5;
             int v = ClampHi(c, 1);
             if (v < 1) v = 0;
-            iVar10 = v;
-        } else iVar10 = FUN_00ba6ab0(&param_2->m1c);
-    } else iVar10 = 1;
+            nTier = v;
+        } else nTier = FUN_00ba6ab0(&pConfig->m1c);
+    } else nTier = 1;
 
-    FUN_00baccd0(&v2, mode, arg3, iv9, iVar10, &param_1->mD0);
+    FUN_00baccd0(&v2, mode, nAltCount, iv9, nTier, &pItem->mD0);
 }
 
 // @ 0x00bad7a0

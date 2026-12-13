@@ -63,13 +63,13 @@ public:
     void   Serialize(void* stream);
     unsigned CeilScaledTime(unsigned v);
     void   UpdatePauseState();
-    int    GetPauseGateCount(unsigned id);
+    int    GetPauseGateCount(unsigned id);                                // 0x00b320d0
     void   ClearPauseGates();
     void   RegisterPauseGate(unsigned id, unsigned bits, const char* name);
     int    IncPauseGate(unsigned id);
     unsigned __int64 GetTimeAtStartOfFrame();                             // 0x00b316c0
     int    DecPauseGate(unsigned id);                                     // 0x00b32250
-    bool   TogglePauseGate(unsigned id);
+    bool   TogglePauseGate(unsigned id);                                  // 0x00b32280
     void   SetTimeFlowRate(float rate);
     void   RegisterDefaultPauseGates();
     void   SetTimeFlowSetting(int idx);

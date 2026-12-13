@@ -13,6 +13,7 @@ extern "C" char g_14771e0[];
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+#include <new>
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cPlanet.h"
 #include "SP/cSPSwatch.h"
@@ -22,7 +23,9 @@ extern "C" char g_14771e0[];
 #include "SP/cVehicle.h"
 #include "SP/cPollinator.h"
 #include "SP/cSpeciesProfile.h"
+#include "SP/cSPUIFeedListItem.h"
 #include "SP/GameMode.h"
+#include "SP/cGameTimeManager.h"
 #include "SP/cGameNounManager.h"
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -43,13 +46,6 @@ struct COps_s00b2_fa60 {  // defined in SPGonzago/SmallFunctions.cpp
 struct Sim {  // defined in SPGonzago/_at_00bd70b0_b.cpp
     bool FUN_00bd7fc0(int);  // 0x00bd7fc0
 };
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
-namespace SP {
-struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
-    unsigned int GetSporeGuideStringTable() const;  // 0x00cf7500
-}; }
 struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
 };
@@ -94,11 +90,6 @@ namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 struct cCity_s00ca_75e0;
 struct IWindow;
 namespace SP { class cTerrainSphere; }
-namespace SP {
-class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-public:
-    int DecPauseGate(unsigned int);  // 0x00b32250
-}; }
 namespace SP {
 struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
     SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
@@ -208,7 +199,14 @@ void* __cdecl FUN_00a206f0();                                     // 0x00a206f0
 void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
 extern "C" Simulator::cCityDisplayStrategy* __cdecl FUN_00ce8cf0() throw(...);                                     // 0x00ce8cf0
-struct CityElemKey;
+struct CityElemPrimary {
+    virtual void AddRef();     // +0x00
+    virtual void Release();    // +0x04
+    char pad04[0x30];
+};
+struct CityElemKey { int mKey; };                     // base at +0x34
+struct CityElem : CityElemPrimary, CityElemKey {};
+__forceinline CityElemKey* ElemKey(void* e) { return static_cast<CityElemKey*>((CityElem*)e); }  // null stays null
 struct CityElemCompare {
     float x, y, z;                                                  // the reference position the order is measured from
     bool FUN_00ac0730(CityElemKey* a, CityElemKey* b) const;       // 0x00ac0730
@@ -539,10 +537,6 @@ struct ArgCmd {
     void Finish();                   // 0x00b19b60
     u8   mPad[0x14];
 };
-struct Stopwatch {
-    void Ctor(int a, int b);         // 0x0093a560
-    u8   mPad[0x18];
-};
 struct PieMenu {
     PieMenu* Ctor();                 // 0x00b7d170
 };
@@ -675,7 +669,7 @@ struct CityInputStrategy {
     union { u32 mnB0; u8 mbB0; };   // +0x0b0
     u32   mnB4;              // +0x0b4
     u8    mPadB8[8];         // +0x0b8
-    Stopwatch mStopwatch;    // +0x0c0
+    EA::Stopwatch mStopwatch;    // +0x0c0
     void* mpD8;              // +0x0d8
     u8    mbDC;              // +0x0dc
     u8    mPadDD[3];         // +0x0dd
@@ -982,11 +976,6 @@ struct CVecHost {                                          // what AppModeSpace 
     Vec3_s00cf_3bf0    mVec;                                          // +0x7c
 };
 extern "C" CVecHost* __cdecl AppModeSpace() throw(...);                          // 0x00fd9c60
-struct cGameTimeManager {
-    void DecPauseGate(uint32_t gate);                      // 0x00b32250
-    int  GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
-    void TogglePauseGate(uint32_t gate);                   // 0x00b32280
-};
 struct cGameInputManager {
     uint32_t mPad000[0x110 / 4];                           // +0x000
     int32_t  mField110;                                    // +0x110
@@ -1033,13 +1022,6 @@ struct GameDataList {
     uint32_t    mPad00;                                    // +0x00
     GameDataVec mEntries;                                  // +0x04
 };
-struct SpeciesProfileKey {
-    uint32_t mWords[4];
-};
-struct cSpeciesProfile {
-    uint8_t           mPad000[0x504];                      // +0x000
-    SpeciesProfileKey mKey;                                // +0x504
-};
 extern "C" cPollinator* __cdecl Pollinator_0067cb30() throw(...);                       // 0x0067cb30
 struct cAppGlobal {
 };
@@ -1066,11 +1048,10 @@ inline cSimSingleton* cSimSingleton::Instance()
 // ---- items of slice s00cf3bf0 end
 
 // @ 0x00cf0e20
-void cCityInputStrategy::FUN_00cf0e20(u32 param_1, u32 param_2)
+void cCityInputStrategy::FUN_00cf0e20(u32, u32 mode)
 {
-    (void)param_1;
-    mField138 = param_2;
-    if (param_2 == 0x5107b1a)
+    mField138 = mode;
+    if (mode == 0x5107b1a)
     {
         void* ms = FUN_0067dcc0();
         ((void (__thiscall*)(void*, u32, u32, u32))VT(ms)[0x14 / 4])(ms, 0x37033e2, 0, 0);
@@ -1085,16 +1066,14 @@ void cCityInputStrategy::FUN_00cf0e20(u32 param_1, u32 param_2)
         void* gim = SP::GameInputManager();
         ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x4e540ed, 1);
     }
-    void* timeManager = (cGameTimeManager*)SP::GameTimeManager();
-    ((SP::cGameTimeManager*)MOPS(timeManager))->DecPauseGate(0x4bf38a7);
+    SP::cGameTimeManager* timeManager = SP::GameTimeManager();
+    timeManager->DecPauseGate(0x4bf38a7);
     mField136 = 0;
 }
 
 // 0x00cf0f80 (byte-exact lifted version: match/slices/s00cf0f80/s00cf0f80.cpp)
-u32 __stdcall FUN_00cf0f80(void* param_1, void* param_2)
+u32 __stdcall FUN_00cf0f80(void*, void*)
 {
-    (void)param_1;
-    (void)param_2;
     ((COps_s00cf_7470*)MOPS(FUN_00cf74c0()))->FUN_00cf7470(1);
     if (FUN_00ce8cf0())
     {
@@ -1117,18 +1096,17 @@ u32 cCityInputStrategy::FUN_00cf0fe0()
 }
 
 // @ 0x00cf1000
-u32 cCityInputStrategy::FUN_00cf1000(void* param_1, u32 param_2)
+u32 cCityInputStrategy::FUN_00cf1000(void*, u32 cityNumber)
 {
-    (void)param_1;
     void* cam = SP::ActiveGameCamera();
     void* city;
-    if (param_2 == 1)
+    if (cityNumber == 1)
     {
         city = ((cGameNounManager_s00b2_5c30*)MOPS(SP::NounManager()))->FUN_00b25c30();
     }
     else
     {
-        city = (void*)((::cCivModeStrategy_s00cf_ab90*)MOPS(mField4c))->GetNumberedCity(param_2 - 1);
+        city = (void*)((::cCivModeStrategy_s00cf_ab90*)MOPS(mField4c))->GetNumberedCity(cityNumber - 1);
     }
     if (city && cam)
     {
@@ -1140,9 +1118,8 @@ u32 cCityInputStrategy::FUN_00cf1000(void* param_1, u32 param_2)
 }
 
 // @ 0x00cf1060
-u32 __stdcall FUN_00cf1060(void* param_1, u32 param_2)
+u32 __stdcall FUN_00cf1060(void*, u32 param_2)
 {
-    (void)param_1;
     cSPPieMenu_HideUTFMenu(1);
     if (param_2 == 8)
     {
@@ -1153,12 +1130,12 @@ u32 __stdcall FUN_00cf1060(void* param_1, u32 param_2)
 }
 
 // 0x00cf10d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00cf10d0/s00cf10d0.cpp
-void __cdecl FUN_00cf10d0(void** param_1, void** param_2, CityElemCompare compare)
+void __cdecl FUN_00cf10d0(void** first, void** last, CityElemCompare compare)
 {
-    if (param_1 == param_2)
+    if (first == last)
         return;
-    void** p = param_1 + 1;
-    if (p == param_2)
+    void** p = first + 1;
+    if (p == last)
         return;
     do
     {
@@ -1166,11 +1143,11 @@ void __cdecl FUN_00cf10d0(void** param_1, void** param_2, CityElemCompare compar
         if (val)
             (**(void (__thiscall***)(void*))val)(val);
         void** q = p;
-        while (q != param_1)
+        while (q != first)
         {
             void* prev = *(q - 1);
-            u8 less = compare((CityElemKey*)(val ? (void*)((u8*)val + 0x34) : 0),
-                              (CityElemKey*)(prev ? (void*)((u8*)prev + 0x34) : 0));
+            u8 less = compare(ElemKey(val),
+                              ElemKey(prev));
             if (!less)
                 break;
             void* a = *(q - 1);
@@ -1197,23 +1174,23 @@ void __cdecl FUN_00cf10d0(void** param_1, void** param_2, CityElemCompare compar
         if (val)
             Release(val);
         p++;
-    } while (p != param_2);
+    } while (p != last);
 }
 
 // @ 0x00cf11b0
-void __cdecl FUN_00cf11b0(void** param_1, void** param_2, CityElemCompare compare)
+void __cdecl FUN_00cf11b0(void** first, void** last, CityElemCompare compare)
 {
-    for (; param_1 != param_2; param_1++)
+    for (; first != last; first++)
     {
-        void* val = *param_1;
-        void** q = param_1;
+        void* val = *first;
+        void** q = first;
         if (val)
             (**(void (__thiscall***)(void*))val)(val);
         for (;;)
         {
             void* prev = *(q - 1);
-            u8 less = compare((CityElemKey*)(val ? (void*)((u8*)val + 0x34) : 0),
-                              (CityElemKey*)(prev ? (void*)((u8*)prev + 0x34) : 0));
+            u8 less = compare(ElemKey(val),
+                              ElemKey(prev));
             if (!less)
                 break;
             void* a = *(q - 1);
@@ -1243,76 +1220,76 @@ void __cdecl FUN_00cf11b0(void** param_1, void** param_2, CityElemCompare compar
 }
 
 // @ 0x00cf1280
-void** __cdecl FUN_00cf1280(void** param_1, void** param_2, void** param_3,
+void** __cdecl FUN_00cf1280(void** pFirst, void** pSecond, void** pThird,
                             CityElemCompare compare)
 {
-    if (compare((CityElemKey*)(*param_1 ? (void*)((u8*)*param_1 + 0x34) : 0),
-                (CityElemKey*)(*param_2 ? (void*)((u8*)*param_2 + 0x34) : 0)))
+    if (compare(ElemKey(*pFirst),
+                ElemKey(*pSecond)))
     {
-        if (compare((CityElemKey*)(*param_2 ? (void*)((u8*)*param_2 + 0x34) : 0),
-                    (CityElemKey*)(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0)))
+        if (compare(ElemKey(*pSecond),
+                    ElemKey(*pThird)))
         {
-            return param_2;
+            return pSecond;
         }
-        if (compare((CityElemKey*)(*param_1 ? (void*)((u8*)*param_1 + 0x34) : 0),
-                    (CityElemKey*)(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0)))
+        if (compare(ElemKey(*pFirst),
+                    ElemKey(*pThird)))
         {
-            return param_3;
+            return pThird;
         }
-        return param_1;
+        return pFirst;
     }
-    if (compare((CityElemKey*)(*param_1 ? (void*)((u8*)*param_1 + 0x34) : 0),
-                (CityElemKey*)(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0)))
+    if (compare(ElemKey(*pFirst),
+                ElemKey(*pThird)))
     {
-        return param_1;
+        return pFirst;
     }
-    if (compare((CityElemKey*)(*param_2 ? (void*)((u8*)*param_2 + 0x34) : 0),
-                (CityElemKey*)(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0)))
+    if (compare(ElemKey(*pSecond),
+                ElemKey(*pThird)))
     {
-        return param_3;
+        return pThird;
     }
-    return param_2;
+    return pSecond;
 }
 
 // @ 0x00cf1380
-void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_4,
+void __cdecl FUN_00cf1380(void** pHeap, i32 top, i32 position, void* pValue,
                           CityElemCompare compare)
 {
-    i32 iVar4 = param_3;
-    i32 iParent = (iVar4 - 1) >> 1;
-    if (iVar4 > param_2)
+    i32 hole = position;
+    i32 iParent = (hole - 1) >> 1;
+    if (hole > top)
     {
         do
         {
-        u8 less = compare((CityElemKey*)(param_1[iParent] ? (void*)((u8*)param_1[iParent] + 0x34) : 0),
-                          (CityElemKey*)(param_4 ? (void*)((u8*)param_4 + 0x34) : 0));
+        u8 less = compare(ElemKey(pHeap[iParent]),
+                          ElemKey(pValue));
         if (!less)
             break;
-        void* a = param_1[iParent];
-        void* b = param_1[iVar4];
+        void* a = pHeap[iParent];
+        void* b = pHeap[hole];
         if (a != b)
         {
             if (a)
                 (**(void (__thiscall***)(void*))a)(a);
-            param_1[iVar4] = a;
+            pHeap[hole] = a;
             if (b)
                 Release(b);
         }
-        iVar4 = iParent;
-        iParent = (iVar4 - 1) >> 1;
-        } while (iVar4 > param_2);
+        hole = iParent;
+        iParent = (hole - 1) >> 1;
+        } while (hole > top);
     }
-    void* b = param_1[iVar4];
-    if (param_4 != b)
+    void* b = pHeap[hole];
+    if (pValue != b)
     {
-        if (param_4)
-            (**(void (__thiscall***)(void*))param_4)(param_4);
-        param_1[iVar4] = param_4;
+        if (pValue)
+            (**(void (__thiscall***)(void*))pValue)(pValue);
+        pHeap[hole] = pValue;
         if (b)
             Release(b);
     }
-    if (param_4)
-        Release(param_4);
+    if (pValue)
+        Release(pValue);
 }
 
 
@@ -1393,12 +1370,12 @@ void cCityInputStrategy::FUN_00cf14d0()
 }
 
 // @ 0x00cf1500
-void cCityInputStrategy::FUN_00cf1500(u32 param_1)
+void cCityInputStrategy::FUN_00cf1500(u32 visible)
 {
     if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
-        MOPS(mFielde4)->FUN_00e34ea0((void*)param_1);
-        MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetVisibility(param_1);
+        MOPS(mFielde4)->FUN_00e34ea0((void*)visible);
+        MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetVisibility(visible);
     }
 }
 
@@ -1416,14 +1393,14 @@ u32 cCityInputStrategy::FUN_00cf1540()
 
 // @ 0x00cf1560
 struct BoolArg_cf1560 { bool b; };
-u32 __stdcall FUN_00cf1560(void* param_1, u32 param_2)
+u32 __stdcall FUN_00cf1560(void* pObject, u32 mode)
 {
-    BoolArg_cf1560 uVar3;
-    uVar3.b = false;
-    switch (param_2)
+    BoolArg_cf1560 flag;
+    flag.b = false;
+    switch (mode)
     {
     case 0:
-        uVar3.b = true;
+        flag.b = true;
         break;
     case 1:
         ((TerrainCursor_s00b2_fba0*)MOPS(SP_GetGameTerrainCursor()))->SetMode(2);
@@ -1437,22 +1414,22 @@ u32 __stdcall FUN_00cf1560(void* param_1, u32 param_2)
     default:
         break;
     }
-    u32 uVar1 = param_1 ? ((u32 (__thiscall*)(void*, void*))VT(param_1)[0x0c / 4])(param_1, (void*)0x01186577) : 0;
+    u32 targetIface = pObject ? ((u32 (__thiscall*)(void*, void*))VT(pObject)[0x0c / 4])(pObject, (void*)0x01186577) : 0;
     void* cur = SP_GetGameTerrainCursor();
-    ((void (__thiscall*)(void*, BoolArg_cf1560, u32))VT(cur)[0xa0 / 4])(cur, uVar3, uVar1);
+    ((void (__thiscall*)(void*, BoolArg_cf1560, u32))VT(cur)[0xa0 / 4])(cur, flag, targetIface);
     return 0;
 }
 
 // @ 0x00cf15e0
-u32 __stdcall FUN_00cf15e0(void* param_1, u32 param_2)
+u32 __stdcall FUN_00cf15e0(void* pObject, u32 mode)
 {
-    if (param_2 == 0)
+    if (mode == 0)
     {
         ((TerrainCursor_s00b2_fba0*)MOPS(SP_GetGameTerrainCursor()))->SetMode(0);
     }
     void* cur = SP_GetGameTerrainCursor();
-    u32 uVar2 = param_1 ? ((u32 (__thiscall*)(void*, void*))VT(param_1)[0x0c / 4])(param_1, (void*)0x01186577) : 0;
-    ((void (__thiscall*)(void*, u32, u32))VT(cur)[0x9c / 4])(cur, 0, uVar2);
+    u32 targetIface = pObject ? ((u32 (__thiscall*)(void*, void*))VT(pObject)[0x0c / 4])(pObject, (void*)0x01186577) : 0;
+    ((void (__thiscall*)(void*, u32, u32))VT(cur)[0x9c / 4])(cur, 0, targetIface);
     return 0;
 }
 
@@ -1463,10 +1440,10 @@ struct Vec3C_cf1630 {
 };
 
 // @ 0x00cf1630
-u32 cCityInputStrategy::FUN_00cf1630(void* param_1, u32)
+u32 cCityInputStrategy::FUN_00cf1630(void* pObject, u32)
 {
-    u32 uVar1 = param_1 ? ((u32 (__thiscall*)(void*, void*))VT(param_1)[0x0c / 4])(param_1, (void*)0x01186577) : 0;
-    mpField104 = (void*)uVar1;
+    u32 pPicked = pObject ? ((u32 (__thiscall*)(void*, void*))VT(pObject)[0x0c / 4])(pObject, (void*)0x01186577) : 0;
+    mpField104 = (void*)pPicked;
     GetCursorPosition((int*)&gCursorPosB, (int*)&gCursorPosA);
     void* pm = SP::GameViewManager();
     Vec3C_cf1630 tmp;
@@ -1520,10 +1497,8 @@ LAB:
 }
 
 // @ 0x00cf17b0
-u32 cCityInputStrategy::FUN_00cf17b0(void* param_1, void* param_2)
+u32 cCityInputStrategy::FUN_00cf17b0(void*, void*)
 {
-    (void)param_1;
-    (void)param_2;
     void* cam = SP::ActiveGameCamera();
     if (cam)
     {
@@ -1540,9 +1515,9 @@ u32 cCityInputStrategy::FUN_00cf17b0(void* param_1, void* param_2)
 }
 
 // @ 0x00cf1810
-void cCityInputStrategy::FUN_00cf1810(void* param_1, u8 param_2)
+void cCityInputStrategy::FUN_00cf1810(void* pObject, u8 bReset)
 {
-    if (param_2)
+    if (bReset)
     {
         mFieldc0 = 0;
         mFieldc4 = 0;
@@ -1559,21 +1534,19 @@ void cCityInputStrategy::FUN_00cf1810(void* param_1, u8 param_2)
     else
     {
         ((EA::Stopwatch*)MOPS(&mFieldc0))->Restart();
-        if (param_1)
+        if (pObject)
         {
-            u32 r = ((u32 (__thiscall*)(void*, u32))VT(param_1)[0x0c / 4])(param_1, 0xed7fc07);
+            u32 r = ((u32 (__thiscall*)(void*, u32))VT(pObject)[0x0c / 4])(pObject, 0xed7fc07);
             if (r == 0)
-                MOPS(&mpFieldd8)->FUN_00b5f950(param_1);
+                MOPS(&mpFieldd8)->FUN_00b5f950(pObject);
         }
     }
     MOPS(FUN_00cf74c0())->FUN_00cf8d70(0);
 }
 
 // @ 0x00cf18b0
-u32 cCityInputStrategy::FUN_00cf18b0(void* param_1, void* param_2)
+u32 cCityInputStrategy::FUN_00cf18b0(void*, void*)
 {
-    (void)param_1;
-    (void)param_2;
     if (mpField104)
     {
         void* pm = SP::GameViewManager();
@@ -1601,12 +1574,11 @@ u32 cCityInputStrategy::FUN_00cf18b0(void* param_1, void* param_2)
 }
 
 // @ 0x00cf1aa0
-u32 __stdcall FUN_00cf1aa0(void* param_1, void* param_2)
+u32 __stdcall FUN_00cf1aa0(void* pObject, void*)
 {
-    (void)param_2;
-    if (param_1)
+    if (pObject)
     {
-        void* p = (void*)((u32 (__thiscall*)(void*, u32))VT(param_1)[0x0c / 4])(param_1, 0x4f396a66);
+        void* p = (void*)((u32 (__thiscall*)(void*, u32))VT(pObject)[0x0c / 4])(pObject, 0x4f396a66);
         if (p)
             ((void (__thiscall*)(void*, u32))VT(p)[0x98 / 4])(p, 1);
     }
@@ -1614,10 +1586,8 @@ u32 __stdcall FUN_00cf1aa0(void* param_1, void* param_2)
 }
 
 // @ 0x00cf1ad0
-u32 cCityInputStrategy::FUN_00cf1ad0(void* param_1, void* param_2)
+u32 cCityInputStrategy::FUN_00cf1ad0(void*, void*)
 {
-    (void)param_1;
-    (void)param_2;
     cSPPieMenu_HideUTFMenu(1);
     mFieldc0 = 0;
     mFieldc4 = 0;
@@ -1656,30 +1626,30 @@ u32 cCityInputStrategy::FUN_00cf1ad0(void* param_1, void* param_2)
 }
 
 // @ 0x00cf1be0
-void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
+void cCityInputStrategy::FUN_00cf1be0(i32 toolMode)
 {
-    if (mField140 == param_1)
+    if (mField140 == toolMode)
         return;
     SP::cGameNounManager* noun = SP::NounManager();
     void* civ = noun->GetPlayerCivilization();
     if (!civ)
         return;
-    if (!MOPS(civ)->FUN_00bf8a00((u32)param_1))
+    if (!MOPS(civ)->FUN_00bf8a00((u32)toolMode))
         return;
-    switch (param_1)
+    switch (toolMode)
     {
     case 2:
     case 5:
     case 8:
-        mField140 = param_1;
+        mField140 = toolMode;
         FUN_00cf1ad0(0, 0);
-        MOPS(civ)->FUN_00bf8a70((u32)param_1, (void*)&gEditorCursor[0]);
+        MOPS(civ)->FUN_00bf8a70((u32)toolMode, (void*)&gEditorCursor[0]);
         mField140 = -1;
         break;
     default:
-        mField140 = param_1;
+        mField140 = toolMode;
         FUN_00cf1ad0(0, 0);
-        mField140 = param_1;
+        mField140 = toolMode;
         {
             void* gim = SP::GameInputManager();
             ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x58b3913, 1);
@@ -1697,29 +1667,29 @@ void __cdecl FUN_00cf1ca0(int* first, int top, int last, int pos, AutoRefCount* 
     int i = pos;
     int child = i * 2 + 2;
     while (child < last) {
-        int l = *(int*)((char*)base + (child - 1) * 4);
+        int l = base[child - 1];
         void* lp = (l == 0) ? 0 : (void*)(l + 0x34);
-        int r = *(int*)((char*)base + child * 4);
+        int r = base[child];
         void* rp = (r == 0) ? 0 : (void*)(r + 0x34);
         if (compare((CityElemKey*)rp, (CityElemKey*)lp)) {
             child = i * 2 + 1;
         }
-        AutoRefCount* cl = (AutoRefCount*)*(int*)((char*)base + child * 4);
-        AutoRefCount* ci = (AutoRefCount*)*(int*)((char*)base + i * 4);
+        AutoRefCount* cl = (AutoRefCount*)base[child];
+        AutoRefCount* ci = (AutoRefCount*)base[i];
         if (cl != ci) {
             if (cl) cl->AddRef();
-            *(int*)((char*)base + i * 4) = (int)cl;
+            base[i] = (int)cl;
             if (ci) ci->Release();
         }
         i = child;
         child = i * 2 + 2;
     }
     if (child == last) {
-        AutoRefCount* cl = (AutoRefCount*)*(int*)((char*)base + (child - 1) * 4);
-        AutoRefCount* ci = (AutoRefCount*)*(int*)((char*)base + i * 4);
+        AutoRefCount* cl = (AutoRefCount*)base[child - 1];
+        AutoRefCount* ci = (AutoRefCount*)base[i];
         if (cl != ci) {
             if (cl) cl->AddRef();
-            *(int*)((char*)base + i * 4) = (int)cl;
+            base[i] = (int)cl;
             if (ci) ci->Release();
         }
         i = child - 1;
@@ -1760,13 +1730,6 @@ bool cCityInputStrategy_s00cf_1ca0::RestoreCommunityEditorOrShopping(int id)
 }
 }  // namespace SP
 
-struct CityElemPrimary {
-    virtual void AddRef();     // +0x00
-    virtual void Release();    // +0x04
-    char pad04[0x30];
-};
-struct CityElemKey { int mKey; };                     // base at +0x34
-struct CityElem : CityElemPrimary, CityElemKey {};
 struct CityElemRef {
     CityElem* mpObject;
     CityElemRef(const CityElemRef& x);
@@ -1798,9 +1761,7 @@ void __cdecl FUN_00cf20b0(int* first, int* last, int* value, CityElemCompare com
     FUN_00cf1e70(first, last, compare.x, compare.y, compare.z);
     int* p = last;
     while (p < value) {
-        int lp = (*first == 0) ? 0 : *first + 0x34;
-        int vp = (*p == 0) ? 0 : *p + 0x34;
-        if (!compare((CityElemKey*)vp, (CityElemKey*)lp)) {
+        if (!compare(ElemKey((void*)*p), ElemKey((void*)*first))) {
             p++;
             continue;
         }
@@ -1843,15 +1804,15 @@ struct MsgOwner_00cf2330 {
 // @ 0x00cf2330
 void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
 {
-    char* self = (char*)ecx_this;
-    if (*(int*)(self + 0xe0) == 1) {
-        *(int*)(self + 0xe0) = 0;
+    CityInputStrategy* self = (CityInputStrategy*)ecx_this;
+    if (self->mnE0 == 1) {
+        self->mnE0 = 0;
         if (SP::ActiveGameCamera() != 0) {
             ((::cTerrainCameraController*)SP::ActiveGameCamera())->LoadZoomProgram((void*)(0xf31f49a1));
         }
         ((::TimerOwner*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->Add((void const*)&(WStr_00cf2330(L"Free Camera OFF")));
     } else {
-        *(int*)(self + 0xe0) = 1;
+        self->mnE0 = 1;
         ((::TimerOwner*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->Add((void const*)&(WStr_00cf2330(L"Free Camera ON")));
         if (SP::ActiveGameCamera() != 0) {
             ((::cTerrainCameraController*)SP::ActiveGameCamera())->LoadZoomProgram((void*)(0xcf14603b));
@@ -2083,7 +2044,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         int rem = (id - 0x321) % 5;
         Obj* hall = mp110->GetOwner();
         City* city = hall ? (City*)hall->Cast(0xee9b2232) : 0;
-        Civilization* civ = ((Civilization*)((::cCity_s00bd_9bf0*)city)->GetCivilization());
+        Civilization* civ = ((Civilization*)((SP::cCity*)city)->GetCivilization());
         ResourceKey* key = civ->GetModelTypeKey(RadiusTableValue(quot, rem));
         city->Func_BDDDA0(quot, rem, *key, 0);
     }
@@ -2200,11 +2161,11 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     }
 
     case 0x37eaf27: {
-        Obj* hall = VC0<Obj*>(mp10c, 0x30);
+        Obj* hall = mp10c->GetOwner();
         City* city = hall ? (City*)hall->Cast(0xee9b2232) : 0;
         Sel* sel = mp10c;
-        ((CStub*)((Civilization*)((::cCity_s00bd_9bf0*)city)->GetCivilization()))->FUN_00befd80(CivModeStrategy()->Func_CF7A50() * sel->GetCostA(), false);
-        Obj* hall2 = VC0<Obj*>(mp10c, 0x30);
+        ((CStub*)((Civilization*)((SP::cCity*)city)->GetCivilization()))->FUN_00befd80(CivModeStrategy()->Func_CF7A50() * sel->GetCostA(), false);
+        Obj* hall2 = mp10c->GetOwner();
         City* city2 = hall2 ? (City*)hall2->Cast(0xee9b2232) : 0;
         ((cAgentAction*)city2)->DestroyAgent((cNoun*)mp10c);
         mp10c = 0;
@@ -2220,7 +2181,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
 
     case 0x37eaf2a: {
         City* city = (City*)FUN_00ac86d0((VObj*)(mp10c->GetOwner()));
-        Civilization* civ = ((Civilization*)((::cCity_s00bd_9bf0*)city)->GetCivilization());
+        Civilization* civ = ((Civilization*)((SP::cCity*)city)->GetCivilization());
         float cost = mp10c->GetCostB();
         if (civ->mMoney >= cost) {
             Sel* sel = mp10c;
@@ -2241,7 +2202,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
 
     case 0x39a6152:
         if (mp118) {
-            Civilization* civ = ((Civilization*)((::cCity_s00bd_9bf0*)((cCreatureLike_s00bc_e5c0*)mp118)->GetCommunity())->GetCivilization());
+            Civilization* civ = ((Civilization*)((SP::cCity*)((cCreatureLike_s00bc_e5c0*)mp118)->GetCommunity())->GetCivilization());
             if (civ) {
                 float cost = mp118->Func_BD0110();
                 if (civ->mMoney >= cost) {
@@ -2538,9 +2499,9 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
     AppModeSpace()->mVec = pos;
     mpRollover->Func_E35350();
 
-    ((SP::cGameTimeManager*)SP::GameTimeManager())->DecPauseGate(0x4bf38a6);
-    if (((cGameTimeManager*)SP::GameTimeManager())->GetPauseGateCount(0x4bf38a8) > 0)
-        ((cGameTimeManager*)SP::GameTimeManager())->TogglePauseGate(0x4bf38a8);
+    SP::GameTimeManager()->DecPauseGate(0x4bf38a6);
+    if (SP::GameTimeManager()->GetPauseGateCount(0x4bf38a8) > 0)
+        SP::GameTimeManager()->TogglePauseGate(0x4bf38a8);
 
     GameInputManager_s00cf_3bf0()->mField110--;
     cCameraControl* cam = (cCameraControl*)SP::ActiveGameCamera();
@@ -2559,7 +2520,7 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
     cSimSingleton::Instance()->Func_AE37C0(10, gSelectionPoint);
 
     void* profile = ((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile();
-    ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0x3d1afc95, (*(EA::ResourceMan::Key const*)(&((cSpeciesProfile*)profile)->mKey)));
+    ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0x3d1afc95, ((SP::cSpeciesProfile*)profile)->animatedCreatureKey);
     ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(gAppNameTag);
     return true;
 }
@@ -2837,7 +2798,7 @@ CityInputStrategy* CityInputStrategy::Ctor(u32 param)
     mnAC = 0;
     mbB0 = 0;
     mnB4 = 0;
-    mStopwatch.Ctor(4, 0);
+    new (&mStopwatch) EA::Stopwatch(4, false);
     mpD8 = 0;
     mbDC = 0;
     mnE0 = 0;

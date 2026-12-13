@@ -334,12 +334,6 @@ extern "C" char g_simulatorName_13f09b4[];    // [0x013f09b4] "Simulator"
 
 // ---- items of slice s00ff4d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_1654c05[];    // [0x01654c05] active-vignette identifier
-extern char g_67b69c4[];    // [0x067b69c4] UFO-count message fragments
-extern char g_67b69d0[];    // [0x067b69d0]
-extern char g_67b69d8[];    // [0x067b69d8]
-extern char g_67b69e3[];    // [0x067b69e3]
-extern char g_67b69eb[];    // [0x067b69eb]
-extern char g_67b69f1[];    // [0x067b69f1]
 struct VObj { void** vt; };
 typedef void* (__thiscall *FnVp0)(void*);
 struct IStream;
@@ -2252,22 +2246,21 @@ public:
 // ---- items of slice s00ff6a50 end
 
 // @ 0x00ff5930
-int __cdecl FUN_00ff5930(void* param_1)
+int __cdecl FUN_00ff5930(void* planetRecord)
 {
-    CB8de30* nounMgr = (CB8de30*)((CB8de30*)param_1)->GetNounManager();
+    SP::cGameNounManager* nounMgr = (SP::cGameNounManager*)((CB8de30*)planetRecord)->GetNounManager();
     if (((CC8b560*)FUN_01021230())->IsSomething() == 0) {
-        if (((SimCivObject_c7_s00b8_dab0*)param_1)->GetRecordType() == 5) {
-            CAvatar* avatarMgr = (CAvatar*)nounMgr;
-            if (((SP::cGameNounManager*)avatarMgr)->GetAvatar() != (void*)SP::GetPlayerEmpireID()) {
-                void* starMgr = FUN_00b3d2a0(((SP::cGameNounManager*)avatarMgr)->GetAvatar());
+        if (((SimCivObject_c7_s00b8_dab0*)planetRecord)->GetRecordType() == 5) {
+            if (nounMgr->GetAvatar() != (void*)SP::GetPlayerEmpireID()) {
+                void* starMgr = FUN_00b3d2a0(nounMgr->GetAvatar());
                 void* empire = ((CStarManager*)starMgr)->GetEmpireByID();
                 void* starMgr2 = FUN_00b3d2a0(empire);
                 void* ufo = ((CStarManager*)starMgr2)->FUN_00baf700();
 
-                if (FUN_00c6fe50(param_1) != 0)
+                if (FUN_00c6fe50(planetRecord) != 0)
                     return FUN_0102b010(ufo, ((char*)0x067b69e3), ((char*)0x067b69f1));
 
-                CTerraforming* terra = (CTerraforming*)FUN_00b3d430(param_1);
+                CTerraforming* terra = (CTerraforming*)FUN_00b3d430(planetRecord);
                 if (terra->IsEnabled() != 0)
                     return FUN_0102b010(ufo, ((char*)0x067b69d8), ((char*)0x067b69eb));
 
@@ -2319,14 +2312,14 @@ extern "C" void __cdecl FUN_00ff5b50() throw(...)
 }
 
 // @ 0x00ff5ba0
-void __cdecl FUN_00ff5ba0(int* param_1, int* param_2)
+void __cdecl FUN_00ff5ba0(int* first, int* last)
 {
-    int* it = param_1;
-    if (param_1 != param_2) {
-        while (it = it + 1, it != param_2) {
+    int* it = first;
+    if (first != last) {
+        while (it = it + 1, it != last) {
             int v = *it;
             int* p;
-            for (p = it; p != param_1 && v < p[-1]; p = p - 1)
+            for (p = it; p != first && v < p[-1]; p = p - 1)
                 *p = p[-1];
             *p = v;
         }
@@ -2334,9 +2327,9 @@ void __cdecl FUN_00ff5ba0(int* param_1, int* param_2)
 }
 
 // @ 0x00ff5be0
-void __cdecl FUN_00ff5be0(int* param_1, int* param_2)
+void __cdecl FUN_00ff5be0(int* first, int* last)
 {
-    for (int* it = param_1; it != param_2; it = it + 1) {
+    for (int* it = first; it != last; it = it + 1) {
         int v = *it;
         int* p = it;
         int prev = p[-1];
@@ -2413,7 +2406,7 @@ cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactPar
         pm->x4  = v.x;
         pm->y8  = v.y;
         pm->z_c = v.z;
-        cHallSub* sub = (cHallSub*)((char*)art + 0x34);
+        cHallSub* sub = &art->mSub;
         sub->v38(&v);
         void* ori = ((cPlanetModel_s00b7_ea80*)mdl)->BuildSurfaceOrientation((Quat*)&key, (Vec3 const*)(sub->v2c()));
         sub->v3c(ori);
@@ -2441,7 +2434,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartCVG2SPG(u32 param2, u8 flag)
         ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory());
     cCityHall* hall = mpCity->GetCityHall();
     if (inv != 0 && hall != 0) {
-        cHallSub* sub = (cHallSub*)((char*)hall + 0x34);
+        cHallSub* sub = &hall->mSub;
         void* r = sub->vac();
         f32 f = sub->v34() * *(f32*)((char*)r + 0x84);
         Vec3 tmp;
@@ -2481,7 +2474,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::ShowUFOForTransition()
     u32  unk;
     city->FUN_00bd7f70(&v, &unk);
     inv->m624 = 1;
-    cHallSub* sub = (cHallSub*)((char*)hall + 0x34);
+    cHallSub* sub = &hall->mSub;
     inv->FUN_00c3aa40(&v, sub->v30());
     ((UFO*)inv)->func3daa0(sqrtf(v.z * v.z + v.x * v.x + v.y * v.y) + kUFOTransitionDistanceOffset);
     inv->FUN_00c37130(1);
@@ -2529,7 +2522,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6200()
             if (civ) {
                 cGovernment* gov = ((cGovernment*)((CObjBef8e0_s00be_f8e0*)civ)->AsReference());
                 if (gov) {
-                    cHallSub2* sub = (cHallSub2*)((char*)inv + 0x34);
+                    cHallSub2* sub = &inv->m34;
                     gov->FUN_01062e70(5, sub->v2c(g_f13eb1bc));
                 }
             }
@@ -2695,7 +2688,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartUFOCelebration(cCity* param)
         inv = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory());
     cCityHall* hall = mpCity->GetCityHall();
     if (inv != 0 && hall != 0) {
-        cHallSub* sub = (cHallSub*)((char*)hall + 0x34);
+        cHallSub* sub = &hall->mSub;
         void* r = sub->vac();
         f32 f = sub->v34() * *(f32*)((char*)r + 0x84);
         Vec3 tmp;
@@ -2720,7 +2713,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartUFOCelebration(cCity* param)
     if (em->v2c(0x60713c20, 0, &mp18)) {
         cCityHall* hall2 = mpCity->GetCityHall();
         if (hall2 != 0) {
-            cHallSub* sub = (cHallSub*)((char*)hall2 + 0x34);
+            cHallSub* sub = &hall2->mSub;
             XformMsg m1;
             m1.ctor();
             m1.mPos = *(Vec3*)sub->v2c();
@@ -2781,12 +2774,14 @@ void __cdecl FUN_00ff69c0(u32* begin, u32* end)
 
 // @ 0x00ff6a00
 void __cdecl FUN_00ff6a00(u32* begin, u32* end)
-{    for (; (int)(end - begin) > 1; --end) {
+{
+    for (; (int)(end - begin) > 1; --end) {
         u32* p = end - 1;
         u32 v = *p;
         *p = *begin;
         FUN_00ff6570((int*)begin, 0, (int)(end - begin) - 1, 0, (int)v);
-    }}
+    }
+}
 
 // @ 0x00ff6a50
 void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
@@ -3004,17 +2999,17 @@ static int Log2(int n)
 }
 
 // @ 0x00ff84f0
-void FUN_00ff84f0(int a, int b)
+void FUN_00ff84f0(int first, int last)
 {
-    if (a == b)
+    if (first == last)
         return;
-    int n = (b - a) >> 2;
-    quick_sort_impl(a, b, 2 * Log2((b - a) >> 2));
+    int n = (last - first) >> 2;
+    quick_sort_impl(first, last, 2 * Log2((last - first) >> 2));
     if (n > 28) {
-        FUN_00ff5ba0(a, a + 0x70);
-        FUN_00ff5be0(a + 0x70, b);
+        FUN_00ff5ba0(first, first + 0x70);
+        FUN_00ff5be0(first + 0x70, last);
     } else {
-        FUN_00ff5ba0(a, b);
+        FUN_00ff5ba0(first, last);
     }
 }
 
@@ -3232,7 +3227,8 @@ void cSPSimPlanetHighLOD_s00ff_8460::SpawnRallyChargeup(void* pTarget, float* pP
 
 // @ 0x00ff9070
 void FUN_00ff9070(void)
-{    cGameNounManager_s00ff_8460* mgr = (cGameNounManager_s00ff_8460*)SP_NounManager();
+{
+    cGameNounManager_s00ff_8460* mgr = (cGameNounManager_s00ff_8460*)SP_NounManager();
     GameDataList* v = mgr->GetGameDataVector((void*)&FUN_00b21080, (void*)Fn_00d3d420,
                                              (void*)FUN_00b236c0, (void*)FUN_00b1e500,
                                              (void*)0x018c816a);
@@ -3264,7 +3260,8 @@ void FUN_00ff9070(void)
             GameDataSlotFn f = *(GameDataSlotFn*)((char*)*(void**)obj + 0x40);
             f(obj);
         }
-    }}
+    }
+}
 
 struct cSpeciesProfile_s00ff_9100 {
     uint8_t mPad_000[0x504];                    // +0x000
@@ -3473,7 +3470,7 @@ void FUN_00ffa690()
 
     PlanetRecord* pr = GetActivePlanetRecord();
     ElemList* list = &pr->mElemList;
-    for (RecElem* e = list->m00; ; e = (RecElem*)((char*)e + 0x2c)) {
+    for (RecElem* e = list->m00; ; e = e + 1) {
         if (e == list->m04) break;
         if ((e->m28 & 8) && e->m12 == 7 && (uint32_t)e->m18 < u && (u - (uint32_t)e->m18) > 300) {
             list->FUN_00b8e540(e);

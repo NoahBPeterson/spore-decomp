@@ -14,6 +14,7 @@ extern "C" char g_1667bae[];
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
@@ -144,6 +145,7 @@ struct UIWindowInterface;
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
 class tIWindow;
 void FUN_00e2e6e0(unsigned int, tIWindow*);  // 0x00e2e6e0
+void FUN_00e2e6e0(unsigned int, EA::UTFWin::IWindow*);  // 0x00e2e6e0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -332,12 +334,6 @@ class IEffectNode {
 };
 }
 namespace SP {
-class cSPUILayout {
- public:
-    IWin* FindWindowByID(int id, int flags);                 // 0x008105b0
-};
-}
-namespace SP {
 class cSPUIGlobalUI {
  public:
 };
@@ -382,11 +378,6 @@ namespace SP {
 class cRelationshipManager_s00dd_2240 {
  public:
     char  FUN_00d01b50(void* a, void* b);                    // 0x00d01b50
-};
-}
-namespace SP {
-class cGameNounManager_s00dd_2240 {
- public:
 };
 }
 namespace SP {
@@ -457,16 +448,6 @@ class cMessageServer {
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
     virtual void RegisterHandler(void* a, void* b);          // +0x24
-};
-}
-namespace SP {
-class cMissionCardPanel {
- public:
-};
-}
-namespace SP {
-class cPanelB {
- public:
 };
 }
 namespace SP {
@@ -573,7 +554,7 @@ class cSPUICommScreen {
     void  FUN_00dd2d00();                                    // 0x00dd2d00
     void  FUN_00dd2d30();                                    // 0x00dd2d30
     void  FUN_00dd27c0();                                    // 0x00dd27c0
-    void  FUN_00dd2800(void* w);                             // 0x00dd2800
+    void  FUN_00dd2800(EA::UTFWin::IWindow* parent);                             // 0x00dd2800
     void  FUN_00dd2780(int kind, int count);                 // 0x00dd2780
     IWin* FUN_00dd2320(cKindObj* obj, void* other);          // 0x00dd2320
     char  FUN_00dd2650(cCreature* param_2, void** out);      // 0x00dd2650
@@ -1687,13 +1668,13 @@ void cSPUICommScreen::FUN_00dd2780(int kind, int count)
 namespace SP {
 void cSPUICommScreen::FUN_00dd27c0()
 {
-    IWin* w = mLayout_0c->FindWindowByID(0x4a4504f, 1);
+    EA::UTFWin::IWindow* w = mLayout_0c->FindWindowByID(0x4a4504f, true);
     if (w != 0)
     {
         cLocation_s00dd_2240* loc = (cLocation_s00dd_2240*)((cDatabasePackedFile*)SP::GetCommManager())->GetLocation();
         if (loc != 0)
         {
-            FUN_00e2e6e0(((SP::cCivData*)loc)->GetColorID(), (tIWindow*)w);
+            FUN_00e2e6e0(((SP::cCivData*)loc)->GetColorID(), w);
         }
     }
 }
@@ -1701,10 +1682,10 @@ void cSPUICommScreen::FUN_00dd27c0()
 
 // @ 0x00dd2800
 namespace SP {
-void cSPUICommScreen::FUN_00dd2800(void* w)
+void cSPUICommScreen::FUN_00dd2800(EA::UTFWin::IWindow* parent)
 {
     if (mLayout_0c != 0)
-        ((::cSPUILayout*)mLayout_0c)->SetParentWin((EA::UTFWin::IWindow*)((IWin*)w), true, 0x5b598fa);
+        mLayout_0c->SetParentWin(parent, true, 0x5b598fa);
 }
 }  // namespace SP
 
@@ -1907,9 +1888,9 @@ void cSPUICommScreen::GetMainCreatureScreen()
 namespace SP {
 void cSPUICommScreen::FUN_00dd2d00()
 {
-    IWin* w = mLayout_0c->FindWindowByID(-1, 1);
-    IWin* c = (IWin*)w->pv04();
-    c->pv58(w);
+    EA::UTFWin::IWindow* w = mLayout_0c->FindWindowByID(-1, true);
+    EA::UTFWin::IWindow* parent = w->GetParent();
+    parent->ChildToFront(w);
 }
 }  // namespace SP
 
@@ -1963,8 +1944,8 @@ void cSPUICommScreen::Show()
     if (mbShown_40 != 0) return;
 
     ((cUIHints*)FUN_0067cac0())->SetFlag(0, 1);
-    IWin* ebx = mLayout_0c->FindWindowByID(0x1c3bb0c, 1);
-    if (ebx == 0) return;
+    EA::UTFWin::IWindow* commWindow = mLayout_0c->FindWindowByID(0x1c3bb0c, true);
+    if (commWindow == 0) return;
 
     mbShown_40 = 1;
     cEffectsManager* em = (cEffectsManager*)SP::EffectsManager();
@@ -1993,23 +1974,23 @@ void cSPUICommScreen::Show()
     }
 
     if (mLayout_0c != 0)
-        ((::cSPUILayout*)mLayout_0c)->SetParentWin((EA::UTFWin::IWindow*)((IWin*)win), true, 0x5b598fa);
+        mLayout_0c->SetParentWin((EA::UTFWin::IWindow*)win, true, 0x5b598fa);
 
     if (FUN_00b3d400() != 0)
         ((SP::cUIMissionCardPanel*)FUN_00b3d400())->SetCardsVisibility(false);
 
     ((cRelationsStrip*)FUN_00b3d4f0())->FUN_00e2f270(1);
 
-    ebx->pv31(1, 1);
+    commWindow->SetFlag(1, true);
 
-    IWin* w = mLayout_0c->FindWindowByID(0x5e4e5f8, 1);
-    if (w != 0) w->pv31(1, 1);
-    w = mLayout_0c->FindWindowByID(0x5e4e5f0, 1);
-    if (w != 0) w->pv31(1, 1);
-    w = mLayout_0c->FindWindowByID(0x6429c80, 1);
-    if (w != 0) w->pv31(1, 1);
-    w = mLayout_0c->FindWindowByID(0x5e3c090, 1);
-    if (w != 0) w->pv31(1, 0);
+    EA::UTFWin::IWindow* w = mLayout_0c->FindWindowByID(0x5e4e5f8, true);
+    if (w != 0) w->SetFlag(1, true);
+    w = mLayout_0c->FindWindowByID(0x5e4e5f0, true);
+    if (w != 0) w->SetFlag(1, true);
+    w = mLayout_0c->FindWindowByID(0x6429c80, true);
+    if (w != 0) w->SetFlag(1, true);
+    w = mLayout_0c->FindWindowByID(0x5e3c090, true);
+    if (w != 0) w->SetFlag(1, false);
 
     void* out2 = 0;
     cEffectsManager* em2 = (cEffectsManager*)SP::EffectsManager();

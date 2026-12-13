@@ -13,6 +13,7 @@ extern "C" char g_13ec458[];
 #include "SP/cSPTimer.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include <math.h>
 #include <string.h>
 #include "cSPMatrix4.h"
@@ -32,10 +33,6 @@ struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
 struct hkCylinderShape_s00a0_ab60 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     float getCylinderRadius();  // 0x00a0ab60
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct cNibbleHolder {  // defined in SPGonzago/_at_00b181d0.cpp
     bool HasBits();  // 0x00b18e40
 };
@@ -99,17 +96,8 @@ static inline char* vpt(void* o) { return *(char**)o; }
 // Clamp: the vetted SseClamp in sse_helpers.h
 
 struct Blk64 { u32 w[16]; };
-struct cVarListSerializer {
-    u32  mData[0xa14 / 4];
-    void Ctor(void* a, void* b, u32 c);      // 0x00692f90 ret 0xc
-    void Serialize(void* o);                 // 0x00692900 ret 4
-    u8   Read(void* o);                      // 0x00693e10 ret 4
-};
 void __cdecl EA_IO_WriteUint32(void* stream, void* val, int n, int b); // 0x0093aa70 ret 0x10
 void __cdecl EA_IO_ReadInt32(void* stream, void* out, int n, int b);   // 0x0093a780 ret 0x10
-struct cSPSimulatorSpaceGame {
-    void* GetPlayerInventory();              // 0x00a1ad60 ret 4
-};
 struct UFOInv {
     void FUN_00c3daa0(float f);              // 0x00c3daa0 ret 4
     void PopToDestination();                 // 0x00c37e60
@@ -148,7 +136,7 @@ struct cSPCameraControllerSolarSystem {
     u32  FUN_01017260();                               // 01017260
     void FUN_01017270(char b);                         // 01017270 ret 4
     void Write(void* stream);                          // 01017290 ret 4
-    u8   Read(void* stream);                           // 01017300 ret 4
+    u8   Read(struct ISerStream_1017* stream);                           // 01017300 ret 4
     float FUN_01017410(int a);                         // 01017410 ret 4
 };
 // ---- items of slice s01016540 end
@@ -775,18 +763,6 @@ struct cViewer {
     Matrix34 mCameraToWorldTransform;              // +0x00
     Vector3_s0101_9f50  mEye;                                 // +0x30
 };
-namespace EA {
-class Stopwatch_s0101_9f50 {
-public:
-    enum Units { kUnitsCycles = 0, kUnitsSeconds = 5 };
-    Stopwatch_s0101_9f50() {}
-    Stopwatch_s0101_9f50(int units, bool bStartImmediately);       // 0x0093a560
-    uint64_t mnStartTime;                               // +0x00
-    uint64_t mnTotalElapsedTime;                        // +0x08
-    int      mnUnits;                                   // +0x10
-    float    mfStopwatchCyclesToUnitsCoefficient;       // +0x14
-};
-}
 struct IRefCounted {
     virtual void AddRef();
     virtual void Release();
@@ -829,7 +805,7 @@ struct cCameraControllerBase : cCameraControllerPrimary, cListenerBase, cContent
     void*        m24;                                   // +0x24
     void*        m28;                                   // +0x28
     uint32_t     m2c;                                   // +0x2c
-    EA::Stopwatch_s0101_9f50 mStopwatch;                           // +0x30
+    EA::Stopwatch mStopwatch;                           // +0x30
     void*        m48;                                   // +0x48
     void*        m4c;                                   // +0x4c
     void*        m50;                                   // +0x50
@@ -1492,7 +1468,7 @@ struct S {
 // @ 0x01017150
 void FUN_01017150()
 {
-    cSPSimulatorSpaceGame* sim = (cSPSimulatorSpaceGame*)SP_GetUFOSimulator();
+    SP::cSPSimulatorSpaceGame* sim = (SP::cSPSimulatorSpaceGame*)SP_GetUFOSimulator();
     UFOInv* inv = (UFOInv*)sim->GetPlayerInventory();
     inv->FUN_00c37120();
 }
@@ -1517,21 +1493,19 @@ static __forceinline void WriteU32_1017(void* s, u32 v) { EA_IO_WriteUint32(s, &
 void cSPCameraControllerSolarSystem::Write(void* stream)
 {
     WriteU32_1017(((ISerStream_1017*)stream)->GetHolder()->GetStream(), 0x303154cc);
-    cVarListSerializer buf;
-    buf.Ctor(this, g_props_0c40, 0x1a80d26);
-    ((SP::cVarListSerializer*)&buf)->Serialize((*(SP::cIObjectDatabaseOStream*)(stream)));
+    SP::cVarListSerializer buf(this, (SP::cDataSerializerGeneric*)g_props_0c40, 0x1a80d26);
+    buf.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
 
 // @ 0x01017300
-u8 cSPCameraControllerSolarSystem::Read(void* stream)
+u8 cSPCameraControllerSolarSystem::Read(ISerStream_1017* in)
 {
-    cVarListSerializer buf;
     u32 tmp;
-    void* io = ((ISerStream_1017*)stream)->GetHolder()->GetStream();
+    void* io = in->GetHolder()->GetStream();
     EA_IO_ReadInt32(io, &tmp, 1, 0);
-    buf.Ctor(this, g_props_0c40, 0x1a80d26);
-    u8 ok = buf.Read(stream);
-    if (((ISerStream_1017*)stream)->GetVersion() < 0x220001) {
+    SP::cVarListSerializer buf(this, (SP::cDataSerializerGeneric*)g_props_0c40, 0x1a80d26);
+    u8 ok = buf.Serialize(*(SP::cIObjectDatabaseIStream*)in);
+    if (in->GetVersion() < 0x220001) {
         mVec_74 = mVec_68;
     }
     return ok;
@@ -2332,7 +2306,7 @@ void cSPSpacePlanetCameraController_s0101_9f50::SetSourceInterpolation(cViewer* 
 cCameraControllerBase::cCameraControllerBase(IRefCounted* target)
 : mTarget(target),
       mField14(), m18(0), m1c(0), m20(0), m24(0), m28(0),
-      mStopwatch(EA::Stopwatch_s0101_9f50::kUnitsCycles, false),
+      mStopwatch(EA::Stopwatch::kUnitsCycles, false),
       m48(0), m4c(0), m50(0), m5c(0), m60(0.0f), m64(0.0f) {
 }
 

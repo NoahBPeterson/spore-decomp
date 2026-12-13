@@ -49,6 +49,8 @@ using EA::Messaging::IHandler;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cPlayerViews.h"
 struct RefObj3;
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace SP { class cTerrainSphere; }
@@ -76,10 +78,6 @@ struct PropHost_s00c4_1d00 {  // defined in SPGonzago/SmallFunctions.cpp
 struct LocoPart_s00c4_21b0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetLocomotion(RefObj3*);  // 0x00c421b0
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 namespace SP {
 struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
@@ -110,13 +108,6 @@ struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
 struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
     void SetUFOKey(int*);  // 0x00c35740
 };
-struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
-    bool Contains(unsigned int);  // 0x00c772c0
-};
-namespace SP {
-struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
-    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
-}; }
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
 };
@@ -163,15 +154,6 @@ extern float       g_kZero;        // 0x01485378
 extern float       g_kEpsilon;     // 0x0146bb74
 extern u32         g_168df70;      // 0x0168df70
 extern u32         g_168df6c;      // 0x0168df6c
-struct PlanetGlob {
-  u8    pad00[0x0c];   // +0x000
-  float f0c;           // +0x00c
-  float f10;           // +0x010
-  u8    pad14[0x08];   // +0x014
-  float f1c;           // +0x01c
-  float f20;           // +0x020
-};
-extern PlanetGlob* g_planetGlob;   // 0x0168df68
 void*  __cdecl FUN_01021300();                 // 0x01021300 (GetPlayerEmpire)
 struct SpaceGameC;
 SpaceGameC* __cdecl SpaceGameGet();           // 0x01002bd0
@@ -317,7 +299,6 @@ struct Big28 {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern u32         g_168df70;      // 0x0168df70
 extern u32         g_168df6c;      // 0x0168df6c
-extern PlanetGlob* g_planetGlob;   // 0x0168df68
 
 // ---- items of slice s00c389f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -355,8 +336,6 @@ struct UFOThing {
 struct UFOObj     { };                 // 0x00ffc020
 struct TerrainSphere {
 };
-struct cTerrainEditor {
-};
 struct MsgObj     { };                 // 0x0106dcd0
 UFOObj*         GetUFOSimulator_s00c3_89f0();          // 0x00ffbe50
 struct MsgHandler5 { uint32_t a, b, c, d, e; };
@@ -381,32 +360,9 @@ struct OffsetHolder {
 // ---- items of slice s00c389f0 end
 
 // ---- items of slice s00c38d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Property {
-  char pad[0x12];
-  unsigned short mType;  // +0x12
-  float* GetFloat();     // 0x0041EA70
-  bool* GetBool();       // 0x0041E920
-};
-class cPropertyList {
- public:
-  virtual void v000();
-  virtual void v004();
-  virtual void v008();
-  virtual void v00c();
-  virtual void v010();
-  virtual void v014();
-  virtual void v018();
-  virtual void v01c();
-  virtual void v020();
-  virtual bool GetProperty(uint32_t id, Property*& result);  // +0x24
-};
-template <class T>
-struct AutoRefCount {
-  T* mpObject;
-};
 class cUFOKinestheticsTuning : public IHandler {
  public:
-  AutoRefCount<cPropertyList> mPropList;  // +0x04
+  EA::AutoRefCount<SP::cPropertyList> mPropList;  // +0x04
 
   float mHitTerrainDamage;                  // +0x08
   float mMinAltitude;                       // +0x0C
@@ -517,13 +473,14 @@ class cUFOKinestheticsTuning : public IHandler {
 
   void ReadProps();
 };
-inline void GetFloatProp(cPropertyList* list, uint32_t id, float& out) {
-  Property* p;
-  if (list && list->GetProperty(id, p) && p->mType == 0xd) out = *p->GetFloat();
+cUFOKinestheticsTuning* gUFOKinestheticsTuning;  // 0x0168df68
+inline void GetFloatProp(SP::cPropertyList* list, uint32_t id, float& out) {
+  const EA::Variant* p;
+  if (list && list->GetProperty(id, &p) && p->mTypeId == EA::Variant::kTypeFloat) out = *p->GetFloat();
 }
-inline void GetBoolProp(cPropertyList* list, uint32_t id, bool& out) {
-  Property* p;
-  if (list && list->GetProperty(id, p) && p->mType == 1) out = *p->GetBool();
+inline void GetBoolProp(SP::cPropertyList* list, uint32_t id, bool& out) {
+  const EA::Variant* p;
+  if (list && list->GetProperty(id, &p) && p->mTypeId == EA::Variant::kTypeBool) out = *p->GetBool();
 }
 // ---- items of slice s00c38d00 end
 
@@ -1302,7 +1259,6 @@ float gF_13f7670 = 35.0f;   // 0x013f7670  35.0f
 float gF_13eecd8 = 20.0f;   // 0x013eecd8  RandomRange bound
 float gF_1473c70 = 10.0f;   // 0x01473c70  RandomRange bound
 float gF_142eae0 = 700.0f;   // 0x0142eae0  float constant
-void* g_168df68 = 0;    // 0x0168df68
 // ---- items of slice s00c3daa0 end
 
 // ---- items of slice s00c3a180 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2241,7 +2197,7 @@ inline u32 SerializedObjectID(void* object)
 }
 
 // @ 0x00c36ee0
-u8 __fastcall FUN_00c36ee0(Ufo* self, void* dummy, void* stream)
+u8 __fastcall Write(Ufo* self, void* dummy, void* stream)
 {
   UFODatabaseStream* context = static_cast<UFODatabaseStream*>(stream);
   UFOWriter* __restrict writer = context->GetWriter();
@@ -2269,7 +2225,7 @@ u8 __fastcall FUN_00c36ee0(Ufo* self, void* dummy, void* stream)
 }
 
 // @ 0x00c37040
-bool __fastcall FUN_00c37040(Ufo* self, void* dummy)
+bool __fastcall CanWarp(Ufo* self, void* dummy)
 {
   (void)dummy;
   switch (self->state714) {
@@ -2312,7 +2268,7 @@ extern "C" void __fastcall FUN_00c37130(Ufo* self, void* dummy, u8 v) throw(...)
 }
 
 // @ 0x00c37180
-extern "C" void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag) throw(...)
+extern "C" void __fastcall SetDesiredModel(Ufo* self, void* dummy, u32* key, u8 flag) throw(...)
 {
   (void)dummy;
   if (self->k780 == key[0]) {
@@ -2405,9 +2361,9 @@ extern "C" float __cdecl FUN_00c375d0(float* pos) throw(...)
   float water = ((SP::cPlanetModel*)SP::PlanetModel())->GetWaterHeight();
   float base = (water > radius) ? water : radius;
   float h = FUN_00b7e4d0((PlanetModelC*)SP::PlanetModel());
-  PlanetGlob* pg = g_planetGlob;
-  float t = (sqrtf(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) - (pg->f0c + base)) /
-            ((pg->f10 + h) - (pg->f0c + base));
+  cUFOKinestheticsTuning* pg = gUFOKinestheticsTuning;
+  float t = (sqrtf(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) - (pg->mMinAltitude + base)) /
+            ((pg->mMaxAltitude + h) - (pg->mMinAltitude + base));
   float r = (1.0f - t) * base + t * h;
   return (r > base) ? r : base;
 }
@@ -2415,8 +2371,8 @@ extern "C" float __cdecl FUN_00c375d0(float* pos) throw(...)
 // @ 0x00c376b0
 float __cdecl FUN_00c376b0()
 {
-  float top = g_planetGlob->f10;
-  return FUN_00b7e4d0((PlanetModelC*)SP::PlanetModel()) + top;
+  float top = gUFOKinestheticsTuning->mMaxAltitude;
+  return ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude() + top;
 }
 
 // @ 0x00c37740
@@ -2491,7 +2447,7 @@ u8 __fastcall FUN_00c37890(Ufo* self, void* dummy, ParamObj* param, s32 which)
 }
 
 // @ 0x00c379a0
-void __fastcall FUN_00c379a0(Ufo* self, void* dummy, ParamObj* param)
+void __fastcall NotifyAttack(Ufo* self, void* dummy, ParamObj* param)
 {
   (void)dummy;
   ((CCombatant0*)self)->NotifyAttack(param);
@@ -2525,8 +2481,8 @@ void __fastcall FUN_00c37a30(Ufo* self, void* dummy, s32 effectId)
   CInteractable* p = (CInteractable*)self->p7a4;
   if (p == 0) return;
   float m;
-  if (self->u6e0 != 3) m = g_planetGlob->f1c;
-  else m = g_planetGlob->f20;
+  if (self->u6e0 != 3) m = gUFOKinestheticsTuning->mHitSphereRadius;
+  else m = gUFOKinestheticsTuning->mHitSphereActiveDistance;
   float r = ((TFf0)((void**)self->vtbl)[0x34 / 4])(self);
   p->SetEffectId(effectId, r * m);
 }
@@ -3545,11 +3501,11 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         }
     }
 
-    void* glob = g_168df68;
+    cUFOKinestheticsTuning* kinesthetics = gUFOKinestheticsTuning;
     float fA;
-    if (*(int*)(self + 0x714) == 3) fA = *(float*)((char*)glob + 0x20);
-    else                          fA = *(float*)((char*)glob + 0x1c);
-    float fB = *(float*)((char*)glob + 0x24);
+    if (*(int*)(self + 0x714) == 3) fA = kinesthetics->mHitSphereActiveDistance;
+    else                          fA = kinesthetics->mHitSphereRadius;
+    float fB = kinesthetics->mMinExtent;
 
     char* sp34 = self + 0x34;
     void* sub = *(void**)sp34;
@@ -4040,7 +3996,6 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
     }
 }
 
-void* gUFOKinestheticsTuning;  // 0x0168df68
 namespace SP { extern "C" void* GetUFOKinestheticsTuning() throw(...); }
 
 // @ 0x00c37360

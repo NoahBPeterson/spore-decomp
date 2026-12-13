@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c36ee0@@YIEPAUUfo@@PAX1@Z  00c36ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37040@@YI_NPAUUfo@@PAX@Z  00c37040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?Write@@YIEPAUUfo@@PAX1@Z  00c36ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?CanWarp@@YI_NPAUUfo@@PAX@Z  00c37040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c370e0@8  00c370e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37130@12  00c37130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37230@16  00c37230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -11,7 +11,7 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37550@@YIMPAULocoF@@PAXH@Z  00c37550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37570@@YIMPAULocoF@@PAXH@Z  00c37570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c376b0@@YAMXZ  00c376b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c379a0@@YIXPAUUfo@@PAXPAUParamObj@@@Z  00c379a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?NotifyAttack@@YIXPAUUfo@@PAXPAUParamObj@@@Z  00c379a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37a00@@YIXPAUUfo@@PAX@Z  00c37a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37a30@@YIXPAUUfo@@PAXH@Z  00c37a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c38b10@UFOThing@@QAEXXZ  00c38b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -483,7 +483,10 @@ public:
     void FUN_00fdabf0();
     uint8_t             pad000[0xa8];                    // +0x000 .. +0x0a7
     SP::cSPTimer        mTimerA8;                        // +0x0a8
-    uint8_t             pad0c8[0x158 - 0xc8];            // +0x0c8 .. +0x157
+    SP::cLocalInputState mLocalInput;                    // +0x0c8 .. +0x10f
+    uint8_t             pad110[0x130 - 0x110];           // +0x110 .. +0x12f
+    bool                mFlag130;                        // +0x130
+    uint8_t             pad131[0x158 - 0x131];           // +0x131 .. +0x157
     bool                mFlag158;                        // +0x158
     uint8_t             pad159[0x3];                     // +0x159 .. +0x15b
     cSPSpaceGameState*  mpSpaceState;                    // +0x15c
@@ -1562,10 +1565,6 @@ struct StateMachineBuilder {
     void __thiscall Init(void* tree);                       // 0xb198d0
     void __thiscall AddStateName(int idx, const char* s);   // 0xb1c080
     void __thiscall AddTransition(int, int, int, int, unsigned, int, unsigned, int, int, int, BoolVec*, int); // 0xb1c8d0
-};
-struct CommandBase {
-};
-struct NodeTree {
 };
 struct BuilderCleanup {
     void __thiscall Destroy(uint32_t x);      // 0xb1b830
@@ -2922,7 +2921,6 @@ struct cSPUILayoutCollection { };  // 0x00801360
 cSPUILayoutCollection* LayoutCollection();      // 0x0067cab0
 struct cGameInputManager { uint32_t pad[0x110 / 4]; int mInputLock; };   // +0x110
 cGameInputManager* GameInputManager_s00fd_eac0();          // 0x00b3d250
-struct cTribeTool_s00fd_eac0 { };   // 0x00fe5430
 struct cSpaceGameData { };   // 0x00bfc5f0
 cSpaceGameData* SpaceGameGet_s00fd_eac0();                 // 0x01002bd0
 struct cGonzagoTransition { void Begin(); };    // 0x00b7dec0
@@ -3009,8 +3007,6 @@ struct IdVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-};
-struct cTutorialManager {
 };
 struct cTutorialSystem {
 };
@@ -3486,8 +3482,6 @@ struct cGameNounManager_s00fe_2ab0 {
 };
 struct IEmpire {
 };
-struct ISpeciesManager {
-};
 namespace SP {
 struct cTestSystem {
     struct ListNode { ListNode* mpNext; ListNode* mpPrev; };
@@ -3621,7 +3615,6 @@ class cAppModeSpace_s00fe_2ab0 : public IModeStrategy, public ISubsystem, public
 // ---- items of slice s00fe2ab0 end
 
 // ---- items of slice s010414c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct VtblTable { void* mSlots[0x100]; };
 typedef void* (__thiscall *VfnP)(void*);
 void* __cdecl App_s0104_14c0();                                                                  // 0x0067dd10
 void* __cdecl GetUFOSimulator_s0104_14c0();                                                      // 0x00ffbe50
@@ -3632,9 +3625,6 @@ struct TerrainSphere {
     bool IsInTerrainSphere(void* arg);   // 0x00c772c0 (callee pops the argument)
     bool HasFlagOrInsert(void* arg);     // 0x00c77bf0
 };
-struct TerrainEditor {
-    void* GetCurrentTerrainSphere();
-};
 struct CommScreen {
     bool IsActive();
 };
@@ -3642,15 +3632,8 @@ struct GameTimeMgr {
     uint8_t mPad00[0x48];
     uint8_t mFlags48;
 };
-struct GameObj74 {
-    void* mPad00;
-    VtblTable* mpVtbl;             // not used: methods called directly
-    bool FUN_00ff3bf0();
-};
 struct UFOSim {
     void* GetPlayerInventory();
-};
-struct UFOData {
 };
 struct Inventory {
     uint8_t mPad00[0x74c];
@@ -3964,21 +3947,21 @@ struct V5cMouse : B22 { virtual bool OnMouseMove(float x, float y, int button) =
 namespace SP {
 bool __thiscall cAppModeSpace::FUN_00fda1f0(float x, float y, int button)
 {
-    float oldX = *(float*)((char*)this + 0xf4);
-    float oldY = *(float*)((char*)this + 0xf8);
-    ((MouseInputState*)((char*)this + 0xc8))->OnMouseDown(x, y, button);
+    float oldX = mLocalInput.mMouseX;
+    float oldY = mLocalInput.mMouseY;
+    ((MouseInputState*)&mLocalInput)->OnMouseDown(x, y, button);
     bool result = ((V5cMouse*)SP::GameInputManager())->OnMouseMove(x, y, button);
 
     bool pan;
     int context = FUN_01021080();
     if (context != 0)
-        pan = (unsigned int)(context - 1) <= 1 && (*(bool*)((char*)this + 0xed) || *(bool*)((char*)this + 0xee));
+        pan = (unsigned int)(context - 1) <= 1 && (mLocalInput.mMouseButtons[1] || mLocalInput.mMouseButtons[2]);
     else
         pan = ((V18b*)SP::GameInputManager())->Probe(0xcdcdcdcd);
     if (pan)
         ((SP::cSPSimulatorSpaceGame*)mpSpaceState)->ChangeCameraByOffset(oldX - x, oldY - y);
 
-    *(bool*)((char*)this + 0x130) = true;
+    mFlag130 = true;
     return result;
 }
 }  // namespace SP
