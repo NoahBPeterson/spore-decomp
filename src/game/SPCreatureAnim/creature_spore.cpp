@@ -771,10 +771,15 @@ void creature_mesh_instance_data::BodyToWorld(float* out, uint* outIdx, RetailBo
 {
     if ((b->caps.flags0 & 0x60) == 0) {
         *outIdx = b->bidx;
-        Vec3f v = QuaternionVectorTransformPtr(&b->rest_orientation.x, &b->local_original_r.x);
-        out[0] = b->rest_center.x - v.x;
-        out[1] = b->rest_center.y - v.y;
-        out[2] = b->rest_center.z - v.z;
+        Vec3f v;
+        Vec3f* pv = QuaternionVectorTransform(&v, &b->rest_orientation, &b->local_original_r);
+        Vec3f d;
+        d.x = b->rest_center.x - pv->x;
+        d.y = b->rest_center.y - pv->y;
+        d.z = b->rest_center.z - pv->z;
+        out[0] = d.x;
+        out[1] = d.y;
+        out[2] = d.z;
         return;
     }
     *outIdx = b->parent_bidx;

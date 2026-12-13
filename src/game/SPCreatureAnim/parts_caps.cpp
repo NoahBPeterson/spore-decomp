@@ -475,29 +475,54 @@ void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c)
 // @ 0x009fc6c0
 void ElemFill(Elem14* dst, unsigned n, Elem14* src)
 {
-    for (; n > 0; --n, ++dst) {
-        if (dst) {
-            dst->b = 0;
-            dst->e = 0;
-            dst->c = 0;
-            unsigned len = (unsigned)((char*)src->e - (char*)src->b);
-            unsigned sz = len + 1;
-            if (sz > 1) {
-                char* p = (char*)operator new[](sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
-                dst->b = p;
-                dst->e = p;
-                dst->c = p + sz;
-            } else {
-                dst->b = (void*)0x1667bac;
-                dst->e = (void*)0x1667bac;
-                dst->c = (void*)0x1667bad;
-            }
-            DoInsertValue(dst->b, src->b, len);
-            dst->e = (char*)dst->b + len;
-            *((char*)dst->b + len) = 0;
-            dst->val = src->val;
+    struct LocalStr {
+        char* b;
+        char* e;
+        char* c;
+        uint32 allocFlag;
+        static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+        {
+            DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+            return pDestination + (pSourceEnd - pSource);
         }
-    }
+        __forceinline char* DoAllocate(unsigned n)
+        {
+            return (char*)operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        }
+        __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+        {
+            unsigned sz = (unsigned)(pEnd - pBegin) + 1;
+            if (sz > 1) {
+                b = DoAllocate(sz);
+                e = b;
+                c = b + sz;
+            } else {
+                b = g_emptyStr;
+                e = g_emptyStr;
+                c = g_emptyStr + 1;
+            }
+            e = CharStringUninitializedCopy(pBegin, pEnd, b);
+            *e = 0;
+        }
+        __forceinline LocalStr(const LocalStr& o)
+            : b(0), e(0), c(0)
+        {
+            RangeInitialize(o.b, o.e);
+        }
+    };
+    struct LocalElem {
+        LocalStr name;
+        uint32 val;
+        static __forceinline void* operator new(size_t, void* p) { return p; }
+        __forceinline LocalElem(const LocalElem& o)
+            : name(o.name), val(o.val)
+        {}
+    };
+    int z = 0;
+    if (z) DoInsertValue(&dst, &dst, 0);
+    LocalElem* d = (LocalElem*)dst;
+    for (; n > 0; --n, ++d)
+        new ((void*)d) LocalElem(*(const LocalElem*)src);
 }
 
 // @ 0x009fc8b0
@@ -730,31 +755,66 @@ void sort_elem(CapName* first, CapName* last, CapCmp compare)
 // @ 0x009fe1a0
 void PurgeCapabilityTables()
 {
-    {
-        CapVec* caps = (CapVec*)g_CapabilitiesVec;
-        Elem14* r = ElemMove((Elem14*)caps->begin, (Elem14*)caps->end, (Elem14*)caps->end);
-        ((VecErase*)caps)->f(r, caps->end);
-        uint32 count = (uint32)(caps->end - caps->begin);
-        caps->end += count;
-    }
-    {
-        RawTree* t = (RawTree*)g_CapabilityNameMap;
-        ((Nuke1*)t)->f(t->root);
-        t->minNode = (RawTreeNode*)&t->anchor;
-        t->root = 0;
-        t->color = 0;
-        t->size = 0;
-        t->anchor = (RawTreeNode*)&t->anchor;
-    }
-    {
-        RawTree* t = (RawTree*)g_CapabilityExtraMap;
-        ((Nuke2*)t)->DoNukeSubtree(t->root);
-        t->root = 0;
-        t->anchor = (RawTreeNode*)&t->anchor;
-        t->minNode = (RawTreeNode*)&t->anchor;
-        t->color = 0;
-        t->size = 0;
-    }
+    struct LocalCapVec {
+        CapName* begin;
+        CapName* end;
+        CapName* cap;
+        __forceinline void erase(CapName* first, CapName* last)
+        {
+            Elem14* r = ElemMove((Elem14*)last, (Elem14*)end, (Elem14*)first);
+            ((VecErase*)this)->f(r, end);
+            end -= (last - first);
+        }
+        __forceinline void clear()
+        {
+            erase(begin, end);
+        }
+    };
+    struct LocalTree {
+        void*        f0;
+        RawTreeNode* anchor;
+        RawTreeNode* minNode;
+        RawTreeNode* root;
+        uint8        color;
+        uint32       size;
+        __forceinline void clear1()
+        {
+            ((Nuke1*)this)->f(root);
+            minNode = (RawTreeNode*)&anchor;
+            root = 0;
+            color = 0;
+            size = 0;
+            anchor = (RawTreeNode*)&anchor;
+        }
+        __forceinline void clear2()
+        {
+            ((Nuke2*)this)->DoNukeSubtree(root);
+            root = 0;
+            anchor = (RawTreeNode*)&anchor;
+            minNode = (RawTreeNode*)&anchor;
+            color = 0;
+            size = 0;
+        }
+        __forceinline void clear3()
+        {
+            RawTreeNode* r = root;
+            while (r != 0) {
+                RawTreeNode* left = r->left;
+                ((Nuke1*)this)->f(left);
+                RawTreeNode* right = r->right;
+                operator delete[](r);
+                r = right;
+            }
+            color = 0;
+            size = 0;
+            minNode = (RawTreeNode*)&anchor;
+            root = 0;
+            anchor = (RawTreeNode*)&anchor;
+        }
+    };
+    ((LocalCapVec*)g_CapabilitiesVec)->clear();
+    ((LocalTree*)g_CapabilityNameMap)->clear1();
+    ((LocalTree*)g_CapabilityExtraMap)->clear2();
     {
         RawTree* t = (RawTree*)g_DeformBlocksMap;
         RawTreeNode* anchor = (RawTreeNode*)&t->anchor;
@@ -769,20 +829,8 @@ void PurgeCapabilityTables()
             }
             node = (RawTreeNode*)RBTreeIncrement((RBNode*)node);
         }
-        RawTreeNode* root = t->root;
-        while (root != 0) {
-            RawTreeNode* left = root->left;
-            ((Nuke1*)t)->f(left);
-            RawTreeNode* right = root->right;
-            operator delete[](root);
-            root = right;
-        }
-        t->color = 0;
-        t->size = 0;
-        t->minNode = anchor;
-        t->root = 0;
-        t->anchor = anchor;
     }
+    ((LocalTree*)g_DeformBlocksMap)->clear3();
 }
 
 // @ 0x009fe2d0
@@ -810,6 +858,7 @@ void cSetThresholdCommand::Execute(ArgArgs* args)
 void cAddCapabilityCommand::Execute(ArgArgs* args)
 {
     if (!(g_ThresholdLimit >= pc->thr)) {
+        struct CapVal { uint32 val; uint32 idx; };
         CapVec* v = (CapVec*)g_CapabilitiesVec;
         const char** a = (const char**)((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(2));
         v->resize((uint32)(v->end - v->begin) + 1);
@@ -817,14 +866,19 @@ void cAddCapabilityCommand::Execute(ArgArgs* args)
         uint32 fourcc = PackFourCC(a[1]);
         v->end[-1].val = fourcc;
         uint32 idx = (uint32)(v->end - v->begin - 1);
-        uint32 h1 = EA::Hash::FNV1_String8((const char*)v->end[-1].name.b, 0x811c9dc5, 1);
-        uint32* n1 = (uint32*)((MapIdxA*)g_CapabilityNameMap)->insert(h1);
-        n1[0] = fourcc;
-        n1[1] = idx;
-        uint32 h2 = EA::Hash::FNV1_String8(a[1], 0x811c9dc5, 1);
-        uint32* n2 = (uint32*)((MapIdxA*)g_CapabilityNameMap)->insert(h2);
-        n2[0] = fourcc;
-        n2[1] = idx;
+        MapIdxA* map = (MapIdxA*)g_CapabilityNameMap;
+        const char* s = (const char*)v->end[-1].name.b;
+        uint32 h = EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
+        CapVal val;
+        val.val = fourcc;
+        val.idx = idx;
+        *(CapVal*)map->insert(h) = val;
+        const char* s2 = a[1];
+        h = EA::Hash::FNV1_String8(s2, 0x811c9dc5, 1);
+        CapVal val2;
+        val2.val = fourcc;
+        val2.idx = idx;
+        *(CapVal*)map->insert(h) = val2;
     }
 }
 

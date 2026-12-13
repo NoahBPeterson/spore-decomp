@@ -393,33 +393,45 @@ void PerpPair(float* n, float* out1, float* out2)
 // @ 0x009a4c70
 QuatRect& QuatRect::RotA(float c, float s)
 {
-    float qx = x, qy = y, qz = z, qw = w;
-    x = qx * c + qw * s;
-    y = qy * c + qz * s;
-    z = qz * c - qy * s;
-    w = qw * c - qx * s;
+    QuatRect r;
+    r.x = x * c + w * s - z * 0.0f + y * 0.0f;
+    r.y = y * c + z * s + w * 0.0f - x * 0.0f;
+    r.z = z * c - y * s + x * 0.0f + w * 0.0f;
+    r.w = w * c - x * s - y * 0.0f - z * 0.0f;
+    x = r.x;
+    y = r.y;
+    z = r.z;
+    w = r.w;
     return *this;
 }
 
 // @ 0x009a4d60
 QuatRect& QuatRect::RotB(float c, float s)
 {
-    float qx = x, qy = y, qz = z, qw = w;
-    x = qx * c - qz * s;
-    y = qy * c + qw * s;
-    z = qz * c + qx * s;
-    w = qw * c - qy * s;
+    QuatRect r;
+    r.x = x * c + w * 0.0f - z * s + y * 0.0f;
+    r.y = y * c + w * s + z * 0.0f - x * 0.0f;
+    r.z = z * c - y * 0.0f + x * s + w * 0.0f;
+    r.w = w * c - x * 0.0f - y * s - z * 0.0f;
+    x = r.x;
+    y = r.y;
+    z = r.z;
+    w = r.w;
     return *this;
 }
 
 // @ 0x009a4e40
 QuatRect& QuatRect::RotC(float c, float s)
 {
-    float qx = x, qy = y, qz = z, qw = w;
-    x = qx * c + qy * s;
-    y = qy * c - qx * s;
-    z = qz * c + qw * s;
-    w = qw * c - qz * s;
+    QuatRect r;
+    r.x = x * c + w * 0.0f - z * 0.0f + y * s;
+    r.y = y * c + z * 0.0f + w * 0.0f - x * s;
+    r.z = z * c - y * 0.0f + w * s + x * 0.0f;
+    r.w = w * c - x * 0.0f - y * 0.0f - z * s;
+    x = r.x;
+    y = r.y;
+    z = r.z;
+    w = r.w;
     return *this;
 }
 

@@ -48,3 +48,6 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??$uninitialized_copy_ptr@UGait@@@eastl@@YAPAUGait@@PAU1@00@Z  009d8de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??$do_copy@US_s009d_9620@@@copy_backward_impl@eastl@@SAPAUS_s009d_9620@@PAU2@00@Z  009d9d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  _AdjustHeapIdx  009da170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009d0b80@HostH@@QAEXXZ  009d0b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  _AdjustHeapWord  009da2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?TotalItems@Track2@@QAEHXZ  009dc6a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

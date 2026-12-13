@@ -1425,18 +1425,21 @@ void HostG::FUN_009d0b10()
 // @ 0x009d0b80
 void HostH::FUN_009d0b80()
 {
-    uint n = (uint)((char*)end - (char*)begin) >> 2;
-    if (1 < n) {
-        float ss = 0.0f;
-        float sc = 0.0f;
-        SA** p = begin;
-        for (uint i = n; i != 0; --i) {
-            SA* e = *p++;
+    struct V2 {
+        float x, y;
+        V2(float a, float b) : x(a), y(b) {}
+        V2& operator+=(const V2& o) { x += o.x; y += o.y; return *this; }
+    };
+    uint n = end - begin;
+    if (n > 1) {
+        V2 acc(0.0f, 0.0f);
+        _ReadWriteBarrier();
+        for (uint i = 0; i < n; ++i) {
+            SA* e = begin[i];
             float a = e->f6c * g_2pi;
-            ss = ss + sinf(a);
-            sc = sc + cosf(a);
+            acc += V2(sinf(a), cosf(a));
         }
-        f34 = sqrtf(ss * ss + sc * sc) / (float)n;
+        f34 = sqrtf(acc.x * acc.x + acc.y * acc.y) / (float)n;
     }
 }
 
@@ -3835,12 +3838,12 @@ extern "C" void __cdecl AdjustHeapIdx(S_s009d_9620* first, int top, int len, int
 }
 
 // @ 0x009da2d0
-extern "C" void __cdecl AdjustHeapWord(S_s009d_9620* first, int top, int len, int hole, S_s009d_9620 value) throw(...)
+extern "C" void __cdecl AdjustHeapWord(S_s009d_9620* first, int top, int len, int hole, S_pushheap value) throw(...)
 {
-    LessWord_s009d_9620 predW;
+    LessWord_s009d_9620* predW = (LessWord_s009d_9620*)(&value + 1);
     int child = hole * 2 + 2;
     while (child < len) {
-        if (predW(first[child], first[child - 1]))
+        if ((*predW)(first[child], first[child - 1]))
             --child;
         first[hole] = first[child];
         hole = child;
@@ -3850,7 +3853,7 @@ extern "C" void __cdecl AdjustHeapWord(S_s009d_9620* first, int top, int len, in
         first[hole] = first[child - 1];
         hole = child - 1;
     }
-    PushHeapWord((S_pushheap*)first, top, hole, *(S_pushheap*)&value, LessWord_pushheap());
+    PushHeapWord((S_pushheap*)first, top, hole, value, *(LessWord_pushheap*)predW);
 }
 
 // @ 0x009da430
@@ -3866,7 +3869,7 @@ void __cdecl PopHeapWord(S_s009d_9620* first, S_s009d_9620* last)
 {
     S_s009d_9620 val(last[-1]);
     last[-1] = *first;
-    AdjustHeapWord(first, 0, (int)(last - first) - 1, 0, val);
+    ((void (__cdecl*)(S_s009d_9620*, int, int, int, S_s009d_9620))&AdjustHeapWord)(first, 0, (int)(last - first) - 1, 0, val);
 }
 
 // @ 0x009da5b0
@@ -4316,24 +4319,16 @@ void BlendQ::All(const BlendQ* a, float t, const BlendQ* b)
 // @ 0x009dc6a0
 int Track2::TotalItems()
 {
-    int n = count;
-    int sumA = 0;
-    int sumB = 0;
-    int tail = 0;
-    unsigned i = 0;
-    if (n > 1) {
-        const Path104* p = paths;
-        unsigned pairs = ((unsigned)(n - 2) >> 1) + 1;
-        i = pairs * 2;
-        do {
-            sumA += (int)(p[0].end - p[0].begin) * 8;
-            sumB += (int)(p[1].end - p[1].begin) * 8;
-            p += 2;
-        } while (--pairs != 0);
+    struct Vec {
+        Val3* begin;
+        Val3* end;
+        int size() const { return (int)(end - begin); }
+    };
+    int sum = 0;
+    for (unsigned i = 0; i < (unsigned)count; ++i) {
+        sum += ((const Vec*)&paths[i].begin)->size() * 8;
     }
-    if (i < (unsigned)n)
-        tail = (int)(paths[i].end - paths[i].begin) * 8;
-    return sumA + sumB + tail;
+    return sum;
 }
 
 // @ 0x009dd6a0

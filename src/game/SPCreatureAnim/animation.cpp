@@ -697,21 +697,11 @@ struct S9a35b0 { void f(); };
 // @ 0x0099c0b0
 float* FUN_0099c0b0(float* out, const float* a, const float* b)
 {
-  float b0 = b[0];
-  float b3 = b[3];
-  float a3 = a[3];
-  float a2 = a[2];
-  float b2 = b[2];
-  float a1 = a[1];
-  float b1 = b[1];
-  out[0] = ((b0 * a3 + a[0] * b3) - b[1] * a2) + b2 * a1;
-  float a0 = a[0];
-  out[1] = ((a2 * b0 + b1 * a3) + a1 * b3) - b2 * a0;
-  float c1 = b[1];
-  float c2 = a[2];
-  out[2] = ((a[2] * b3 - a1 * b0) + b2 * a3) + b[1] * a0;
-  out[3] = ((a3 * b3 - b0 * a0) - a1 * c1) - b2 * c2;
-  // The original leaves `out` in eax (the caller at 0x9a59e0 reads it back).
+  float* __restrict p = out;
+  p[0] = b[0] * a[3] + a[0] * b[3] - b[1] * a[2] + b[2] * a[1];
+  p[1] = a[2] * b[0] + b[1] * a[3] + a[1] * b[3] - b[2] * a[0];
+  p[2] = a[2] * b[3] - a[1] * b[0] + b[2] * a[3] + b[1] * a[0];
+  p[3] = a[3] * b[3] - b[0] * a[0] - a[1] * b[1] - b[2] * a[2];
   return out;
 }
 
@@ -810,35 +800,46 @@ bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float valu
 // @ 0x0099c9f0
 extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int* outOther) throw(...)
 {
-  int v = *cur;
   int n = *(int*)(self + 0xd4);
-  if (v == n) {
-    v = n - 1;
-    *cur = v;
-    *outNext = v;
-  } else if (v != 0) {
-    v = v - 1;
-    *outNext = v;
-  } else {
+  if (*cur == n) {
+    *cur = n - 1;
+    *outNext = n - 1;
+  } else if (*cur == 0) {
     *outNext = 0;
-    v = 0;
-  }
-  if (0 < v) {
-    v = v - 1;
-  } else if ((*(unsigned char*)(*(int*)(self + 4) + 0x118) & 8) == 0) {
-    v = *outNext;
   } else {
-    v = WrapIndex99(*outNext - 2, n);
+    *outNext = *cur - 1;
   }
-  *outPrev = v;
-  v = *cur;
-  if (v < n - 1) {
-    v = v + 1;
+  if (*outNext > 0) {
+    *outPrev = *outNext - 1;
   } else if ((*(unsigned char*)(*(int*)(self + 4) + 0x118) & 8) != 0) {
-    *outOther = WrapIndex99(v + 2, n);
-    return;
+    int v = *outNext - 2;
+    int r;
+    if (v >= 0) {
+      r = v % n;
+    } else {
+      r = -v % n;
+      if (r != 0) r = n - r;
+    }
+    *outPrev = r;
+  } else {
+    *outPrev = *outNext;
   }
-  *outOther = v;
+  int c = *cur;
+  if (c < n - 1) {
+    *outOther = c + 1;
+  } else if ((*(unsigned char*)(*(int*)(self + 4) + 0x118) & 8) != 0) {
+    int v = c + 2;
+    int r;
+    if (v >= 0) {
+      r = v % n;
+    } else {
+      r = -v % n;
+      if (r != 0) r = n - r;
+    }
+    *outOther = r;
+  } else {
+    *outOther = c;
+  }
 }
 
 // @ 0x0099cae0
@@ -1335,77 +1336,81 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
     void* src = operator new[]((unsigned int)size, "Anim/Anim", 0, 0, 0, 0);
     s->vRead((char*)src, (unsigned int)size);
 
-    unsigned int magic = *(unsigned int*)src;
-    if (magic != 0x4d494e41) {
-        if (magic == 0x67726f75 || magic == 0x756f7267) {
-            operator delete(src);
-            return data;
-        }
-        const char* who = name ? name : "";
-        EA_Log("Unknown magic value (0x%08x) in animation, instance id: 0x%08x (\"%s\")\n", magic,
-               instanceId, who);
-        operator delete(src);
-        return data;
-    }
-
-    unsigned int version = *(unsigned int*)((char*)src + 8);
-    bool badVersion = false;
-    if (version > 0x19)
-        badVersion = true;
-    else if (version < 6)
-        badVersion = true;
-    if (badVersion) {
-        const char* who = name ? name : "";
-        EA_Log("Bad version (%d) in animation, instance id: 0x%08x (\"%s\")\n", version,
-               instanceId, who);
-        operator delete(src);
-        return data;
-    }
-
-    data = src;
-    unsigned int need = nSPCreatureAnim::ComputeAnimationStaticDataSizeBytesForVersion((nSPCreatureAnim::latest_version::animation_static_data*)src);
-    if ((unsigned int)size != need) {
-        data = operator new[](need, "Anim/Anim", 0, 0, 0, 0);
-        VecBoolInsert(data, src, (unsigned int)size);
-    } else {
-        src = 0;
-    }
-
-    bool corrupt = false;
-    if (data && *(unsigned int*)((char*)data + 4) &&
-        *(unsigned int*)((char*)data + 0x14c)) {
-        unsigned int n = *(unsigned int*)((char*)data + 0x14c);
-        int* tbl = (int*)((char*)data + *(unsigned int*)((char*)data + 0x150));
-        for (unsigned int i = 0; i < n; i++) {
-            int* p = (int*)((char*)data + tbl[i]);
-            int off = *p;
-            if (off > (int)*(unsigned int*)((char*)data + 4)) {
-                corrupt = true;
-                break;
+    for (bool _run = true; _run; _run = false, operator delete(src)) {
+        unsigned int magic = *(unsigned int*)src;
+        if (magic != 0x4d494e41) {
+            if (magic == 0x67726f75 || magic == 0x756f7267) {
+                continue;
             }
-            *p = off + (int)data;
+            const char* who = name ? name : "";
+            EA_Log("Unknown magic value (0x%08x) in animation, instance id: 0x%08x (\"%s\")\n", magic,
+                   instanceId, who);
+            continue;
         }
-        if (!corrupt && UpdateAnimationStaticDataVersion(data, need)) {
-            *(unsigned int*)((char*)data + 0x118) &= ~2u;
-            *(unsigned int*)((char*)data + 4) = need;
-            *(unsigned int*)((char*)data + 0x110) = instanceId;
-            *(unsigned int*)((char*)data + 0x114) = 0;
-            unsigned int tag = gNextAnimationSerial;
-            *(unsigned int*)((char*)data + 0x12c) = tag;
-            gNextAnimationSerial = tag + 1;
-            *(unsigned int*)((char*)data + 0x130) = version;
-            DisableUnusedDeforms(data);
+
+        unsigned int version = *(unsigned int*)((char*)src + 8);
+        bool badVersion = false;
+        if (version > 0x19)
+            badVersion = true;
+        else if (version < 6)
+            badVersion = true;
+        if (!badVersion) {
+            data = src;
+            unsigned int need = nSPCreatureAnim::ComputeAnimationStaticDataSizeBytesForVersion((nSPCreatureAnim::latest_version::animation_static_data*)src);
+            if ((unsigned int)size == need) {
+                src = 0;
+            } else {
+                data = operator new[](need, "Anim/Anim", 0, 0, 0, 0);
+                VecBoolInsert(data, src, (unsigned int)size);
+            }
+
+            bool corrupt = false;
+            if (data && *(unsigned int*)((char*)data + 4) &&
+                *(unsigned int*)((char*)data + 0x14c)) {
+                unsigned int n = *(unsigned int*)((char*)data + 0x14c);
+                int* tbl = (int*)((char*)data + *(unsigned int*)((char*)data + 0x150));
+                for (unsigned int i = 0; i < n; i++) {
+                    int* p = (int*)((char*)data + tbl[i]);
+                    int off = *p;
+                    if (off > (int)*(unsigned int*)((char*)data + 4)) {
+                        corrupt = true;
+                        break;
+                    }
+                    *p = off + (int)data;
+                }
+                if (!corrupt && UpdateAnimationStaticDataVersion(data, need)) {
+                    *(unsigned int*)((char*)data + 0x118) &= ~2u;
+                    *(unsigned int*)((char*)data + 4) = need;
+                    *(unsigned int*)((char*)data + 0x110) = instanceId;
+                    *(unsigned int*)((char*)data + 0x114) = 0;
+                    *(unsigned int*)((char*)data + 0x12c) = gNextAnimationSerial++;
+                    *(unsigned int*)((char*)data + 0x130) = version;
+                    DisableUnusedDeforms(data);
+                    continue;
+                }
+            }
+
+            const char* who = name ? name : "";
+            EA_Log("reading corrupt animation, instance id: 0x%08x (\"%s\")\n", instanceId, who);
+            if (data)
+                operator delete(data);
+            data = 0;
             operator delete(src);
-            return data;
+            break;
+        } else {
+            _ReadWriteBarrier();
+            const char* who = name ? name : "";
+            unsigned int badVer = *(unsigned int*)((char*)src + 8);
+            EA_Log("Bad version (%d) in animation, instance id: 0x%08x (\"%s\")\n", badVer,
+                   instanceId, who);
+            if ((unsigned int)src & 0x400)
+                operator delete[](src);
+            else
+                operator delete[](src);
+            break;
         }
     }
-
-    const char* who = name ? name : "";
-    EA_Log("reading corrupt animation, instance id: 0x%08x (\"%s\")\n", instanceId, who);
-    if (data)
-        operator delete(data);
-    operator delete(src);
-    return 0;
+    return data;
 }
 
 // @ 0x0099efa0
