@@ -1,3 +1,4 @@
+#include "assign_vector.h"
 // src/game/SPGonzago/SPCityVisualizer.cpp -- migrated from slice(s) s00d60ce0, s00d5a260, s00d5b0c0, s00d59b00, s00d56c30, s00beb6d0, s00af9aa0, s00ad0510, s00ace5a0, s00acc140, s00ac7ab0, s00d5fb60, s00d5e730, s00d5d880, s00d5ccf0, s00d5bfa0, s00d58a80, s00d57b50, s00ad20e0, s00acf4c0, s00acd4a0, s00ac8d00, s00ac4060 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCityVisualizer.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -4514,15 +4515,20 @@ struct CityVehicles {
     int           mTier;            // +0x7a0
 };
 struct SlotRange {
-    void* mpBegin;                               // +0x00
-    void* mpEnd;                                 // +0x04
-    void* mpCap;                                 // +0x08
-    void Assign(const SlotRange* src);           // 0x00d5bdb0
+    typedef SP::cActionCircle::tSlot Value;
+    Value* mpBegin;                              // +0x00
+    Value* mpEnd;                                // +0x04
+    Value* mpCap;                                // +0x08
+    SlotRange& Assign(const SlotRange* src);      // 0x00d5bdb0
+
+    typedef VectorAssignment::OutputIterator<Value> CopyResult;
+    Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x00d596f0
+    void DestroyRange(Value* first, Value* last); // 0x00afa150
+    static void Free(void* data); // 0x00f47380
+    static Value* Copy(Value* first, Value* last, Value* dest); // 0x00afa430
+    static CopyResult* UninitializedCopy(CopyResult* out, Value* first, Value* last,
+                                         Value* dest, VectorAssignment::CopyTag); // 0x00c266c0
 };
-void* __stdcall AllocSlotRange(unsigned n, void* first, void* last);              // 0x00d596f0
-void* AskCopySlots(void* dst, void* first, void* last);                 // 0x00afa430
-void  __stdcall DestroySlotRange(void* first, void* end);                         // 0x00afa150
-void  SlotCopyCtorWrap(void* result, void* srcEnd, void* dstEnd);       // 0x00c266c0
 struct Vec3Slots {
     Vector3* mpBegin;                               // +0x00
     Vector3* mpEnd;                                 // +0x04
@@ -7425,31 +7431,10 @@ void Vec3Slots::DoInsertValue(unsigned index, const Vector3* value)
 }
 
 // @ 0x00d5bdb0
-void SlotRange::Assign(const SlotRange* src)
+SlotRange& SlotRange::Assign(const SlotRange* src)
 {
-    if (src == this)
-        return;
-    unsigned n = (unsigned)((char*)src->mpEnd - (char*)src->mpBegin) / 0x18;
-    if ((unsigned)((char*)mpCap - (char*)mpBegin) / 0x18 < n) {
-        void* mem = AllocSlotRange(n, src->mpBegin, src->mpEnd);
-        DestroySlotRange(mpBegin, mpEnd);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
-        mpCap = (char*)mem + n * 0x18;
-        mpBegin = mem;
-        mpEnd = (char*)mem + n * 0x18;
-        return;
-    }
-    unsigned have = (unsigned)((char*)mpEnd - (char*)mpBegin) / 0x18;
-    if (have < n) {
-        AskCopySlots(mpBegin, src->mpBegin, (char*)src->mpBegin + have * 0x18);
-        SlotCopyCtorWrap(src->mpEnd, (char*)src->mpBegin + have * 0x18, mpEnd);
-        mpEnd = (char*)mpBegin + n * 0x18;
-        return;
-    }
-    AskCopySlots(mpBegin, src->mpBegin, src->mpEnd);
-    DestroySlotRange((char*)mpBegin + n * 0x18, mpEnd);
-    mpEnd = (char*)mpBegin + n * 0x18;
+    return VectorAssignment::assign(*this, *src,
+        &SlotRange::mpBegin, &SlotRange::mpEnd, &SlotRange::mpCap);
 }
 
 // @ 0x00d5bfa0

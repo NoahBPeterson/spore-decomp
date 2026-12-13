@@ -1,3 +1,4 @@
+#include "assign_vector.h"
 // src/game/SPEngine/_at_007a0000.cpp -- migrated from slice(s) s007a8a50, s007a7d50, s007a41c0, s007a3260, s007a1740, s007a07b0, s0079f8d0 by tools/migrate/rewrite.py
 // Object file: SPEngine/_at_007a0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -62,8 +63,6 @@ struct Tc {
   void  m_0079a6c0(int a);                       // shallow-copy-construct into this (1 stack arg)
   void  m_0079f640(int a);                       // copy-assign into this (1 stack arg)
   void  m_0079f4e0(int a, int b);                // push_back (2 stack args)
-  int   m_0079ae00(int n, int a, int b);         // allocate n (3 stack args, ret 0xc)
-  void  m_0079b0d0(int a, int b);                // destroy range (2 stack args)
   void  m_0079b150(int a);                       // construct a vector temp into this (1 stack arg, ret 4)
   void  m_01023030(int a, int b);                // destroy [a,b) 0x14-elements (2 stack args)
   int   m_00424cf0(int src, int nbytes);         // DoInsertValue: move nbytes to `this`
@@ -77,19 +76,10 @@ struct Tc {
   void  m_0079fa70(int pos, int n, int value);
   __declspec(noinline) void m_007a0010(int n);
   void  m_007a0110(void* pos, int n, void* value);
-  void* m_007a0460(void* other);
   void  m_007a0600(void* pos, void* value);
   int   m_0079ff40(void* src);
 };
-void  FUN_0079a710(int a, int b, int c, int d, int e);
 int   FUN_0079ab00(int a, int b, int c);
-int   FUN_0079f730(int a, int b, int c);         // returns dst
-static inline int count14(void* beg, void* end) {
-  return (int)((char*)end - (char*)beg) / 0x14;   // signed /20, matches 0x66666667 reciprocal
-}
-static inline bool spNeedsDelete(void* p) {
-  return p != 0 && *((int*)p - 1) != 0;
-}
 inline void Tc::m_0079fa20(int first, int last) {
   VecBase* v = (VecBase*)this;
   char* res = (char*)FUN_0079ab00(last, (int)v->mpEnd, first);  // relink tail
@@ -127,6 +117,15 @@ struct VecV20 {
     void InsertC(V20* pos, unsigned n, const V20& val);   // same routine, by-reference spelling   // 0x7a07b0
     void Resize(unsigned n);                              // 0x7a1100
     V20* EraseTail(V20* first, V20* last);                // 0x7a05b0
+
+    VecV20& Assign(const VecV20& src); // 0x007a0460
+    typedef VectorAssignment::OutputIterator<V20> CopyResult;
+    V20* AllocateAndCopy(unsigned n, V20* first, V20* last); // 0x0079ae00
+    void DestroyRange(V20* first, V20* last); // 0x0079b0d0
+    static void Free(void* data); // 0x00f47380
+    static V20* Copy(V20* first, V20* last, V20* dest); // 0x0079f730
+    static CopyResult* UninitializedCopy(CopyResult* out, V20* first, V20* last,
+                                         V20* dest, VectorAssignment::CopyTag); // 0x0079a710
 };
 struct VecPod20 {
     V20Pod* mpBegin; V20Pod* mpEnd; V20Pod* mpCapacity;
@@ -588,37 +587,9 @@ struct TextureListOwner {
 // ---- items of slice s007a8a50 end
 
 // @ 0x007a0460
-void* Tc::m_007a0460(void* other_)
+VecV20& VecV20::Assign(const VecV20& src)
 {
-  VecBase* self = (VecBase*)this;
-  VecBase* other = (VecBase*)other_;
-  if (other == self) return self;
-  char* oBegin = (char*)other->mpBegin;
-  char* oEnd   = (char*)other->mpEnd;
-  uint uVar2 = (uint)count14(oBegin, oEnd);
-  if ((uint)count14(self->mpBegin, self->mpCapacity) < uVar2) {
-    char* nb = (char*)((Tc*)self)->m_0079ae00((int)uVar2, (int)oBegin, (int)oEnd);
-    ((Tc*)self)->m_0079b0d0((int)self->mpBegin, (int)self->mpEnd);
-    if (spNeedsDelete(self->mpBegin)) operator delete[](self->mpBegin);
-    self->mpCapacity = nb + uVar2 * 0x14;
-    self->mpBegin = nb;
-    self->mpEnd = nb + uVar2 * 0x14;
-    return self;
-  }
-  uint uVar3 = (uint)count14(self->mpBegin, self->mpEnd);
-  if (uVar3 < uVar2) {
-    FUN_0079f730((int)oBegin, (int)(oBegin + uVar3 * 0x14), (int)self->mpBegin);
-    char* p = (char*)other->mpEnd;
-    FUN_0079a710((int)&p,
-                         (int)(oBegin + count14(self->mpBegin, self->mpEnd) * 0x14),
-                         (int)p, (int)self->mpEnd, (int)p);
-    self->mpEnd = (char*)self->mpBegin + uVar2 * 0x14;
-    return self;
-  }
-  char* dst = (char*)FUN_0079f730((int)oBegin, (int)oEnd, (int)self->mpBegin);
-  ((Tc*)self)->m_0079b0d0((int)dst, (int)self->mpEnd);
-  self->mpEnd = (char*)self->mpBegin + uVar2 * 0x14;
-  return self;
+    return VectorAssignment::assign(*this, src);
 }
 
 // @ 0x007a09f0

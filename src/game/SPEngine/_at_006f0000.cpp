@@ -1,3 +1,4 @@
+#include "assign_vector.h"
 #include "vector_copy.h"
 // src/game/SPEngine/_at_006f0000.cpp -- migrated from slice(s) s006ff170, s006fd520, s006fc540, s006f9250, s006f8380, s006f7430, s006f6430, s006f54a0, s006f43e0, s006f3410 by tools/migrate/rewrite.py
 // Object file: SPEngine/_at_006f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -433,7 +434,7 @@ struct FilterElem28 {
   uint8_t* mBufBegin;   // +0x10
   uint8_t* mBufEnd;     // +0x14
   uint8_t* mBufCap;     // +0x18
-  uint32_t mTail[4];    // +0x1c
+  uint32_t mTail[3];    // +0x1c, 0x28-byte stride
 };
 struct FilterDesc78 {
   FilterElem28* mBegin;     // +0x00
@@ -549,22 +550,22 @@ struct EvChain {
   void Notify(int a0, int a1, int a2, int a3);  // 0x006f94b0
 };
 void* EASTL_allocate_(unsigned n, const char* name, int flags, int dbg, const char* file, int line); // 0x00f473a0
-struct FilterElem28_s006f_9250 {                                  // 0x28 bytes
-  FilterElem28_s006f_9250& operator=(const FilterElem28_s006f_9250&);
-};
 struct Vec28 {
-  FilterElem28_s006f_9250* begin;   // +0
-  FilterElem28_s006f_9250* end;     // +4
-  FilterElem28_s006f_9250* cap;     // +8
+  FilterElem28* begin;   // +0
+  FilterElem28* end;     // +4
+  FilterElem28* cap;     // +8
   void* alloc[2];                   // +0xc
   Vec28& operator=(const Vec28&);                      // 0x006f9730
-  FilterElem28_s006f_9250* Realloc(int count, const FilterElem28_s006f_9250* first,
-                                   const FilterElem28_s006f_9250* last);   // 0x006f9430
-  void DestroyRange(FilterElem28_s006f_9250* first, FilterElem28_s006f_9250* last);   // 0x006f5170
+
+  typedef VectorAssignment::OutputIterator<FilterElem28> CopyResult;
+  FilterElem28* AllocateAndCopy(unsigned n, FilterElem28* first, FilterElem28* last); // 0x006f9430
+  void DestroyRange(FilterElem28* first, FilterElem28* last); // 0x006f5170
+  static void Free(void* data); // 0x00f47380
+  static FilterElem28* Copy(FilterElem28* first, FilterElem28* last, FilterElem28* dest); // 0x006f8140
+  static CopyResult* UninitializedCopy(CopyResult* out, FilterElem28* first, FilterElem28* last,
+                                       FilterElem28* dest, VectorAssignment::CopyTag); // 0x006f8710
 };
 extern "C" void* __cdecl CopyFilterRange_s006f_9250(void** dst, const void* first, const void* last, void* result, void* extra); // 0x6f8710
-FilterElem28_s006f_9250* __cdecl AssignFilterRange(FilterElem28_s006f_9250* dst, const FilterElem28_s006f_9250* first,
-                                        const FilterElem28_s006f_9250* last);                // 0x006f8140
 struct Vec8_s006f_9250 {                                          // generic 8-byte-element vector
   void* begin; void* end; void* cap;
   void* alloc[2];
@@ -1757,18 +1758,18 @@ void EvChain::Notify(int a0, int a1, int a2, int a3)
 // @ 0x006f9520
 void FilterDesc::AssignDescA(const FilterDesc* src)
 {
-  int n = (int)((src->v00.end - src->v00.begin) / 0x28);
-  FilterElem28_s006f_9250* newBuf = 0;
+  int n = src->v00.end - src->v00.begin;
+  FilterElem28* newBuf = 0;
   if (n != 0) {
-    newBuf = (FilterElem28_s006f_9250*)EASTL_allocate_((unsigned)(n * 0x28), "Graphics", 0, 0,
+    newBuf = (FilterElem28*)EASTL_allocate_((unsigned)(n * 0x28), "Graphics", 0, 0,
                                             (const char*)0x013ebb38, 0xd1);
   }
   v00.begin = newBuf;
   v00.end = newBuf;
-  v00.cap = (FilterElem28_s006f_9250*)((char*)newBuf + n * 0x28);
+  v00.cap = newBuf + n;
   void* endSlot = v00.end;
   CopyFilterRange_s006f_9250(&endSlot, src->v00.begin, src->v00.end, newBuf, (void*)src);
-  v00.end = (FilterElem28_s006f_9250*)endSlot;
+  v00.end = static_cast<FilterElem28*>(endSlot);
 }
 
 // @ 0x006f95e0
@@ -1812,39 +1813,7 @@ void FilterDesc::AssignDescB(const FilterDesc* src)
 // @ 0x006f9730
 Vec28& Vec28::operator=(const Vec28& src)
 {
-  if (this == &src)
-    return *this;
-  int srcCount = (int)(src.end - src.begin) / 0x28;
-  FilterElem28_s006f_9250* curBegin = begin;
-  FilterElem28_s006f_9250* curEnd = end;
-
-  if (srcCount > (int)(cap - begin) / 0x28) {
-    // grow: build a fresh buffer, tear down the old storage, install it
-    FilterElem28_s006f_9250* buf = Realloc(srcCount, src.begin, src.end);
-    DestroyRange(curBegin, curEnd);
-    if (curBegin != 0 && *((int*)curBegin - 1) != 0)
-      EASTL_deallocate_(curBegin);
-    begin = buf;
-    end = (FilterElem28_s006f_9250*)((char*)buf + srcCount * 0x28);
-    cap = end;
-    return *this;
-  }
-
-  int curCount = (int)(curEnd - curBegin) / 0x28;
-  if (srcCount > curCount) {
-    // copy over the live elements, then uninitialized_copy the remainder
-    const FilterElem28_s006f_9250* mid = (const FilterElem28_s006f_9250*)((const char*)src.begin + curCount * 0x28);
-    FilterElem28_s006f_9250* dst = AssignFilterRange(curBegin, src.begin, mid);
-    void* endSlot = curEnd;
-    CopyFilterRange_s006f_9250(&endSlot, mid, src.end, dst, endSlot);
-    end = (FilterElem28_s006f_9250*)((char*)begin + srcCount * 0x28);
-    return *this;
-  }
-
-  FilterElem28_s006f_9250* newEnd = AssignFilterRange(begin, src.begin, src.end);
-  DestroyRange(newEnd, curEnd);
-  end = (FilterElem28_s006f_9250*)((char*)begin + srcCount * 0x28);
-  return *this;
+  return VectorAssignment::assign(*this, src, &Vec28::begin, &Vec28::end, &Vec28::cap);
 }
 
 // @ 0x006f9910
