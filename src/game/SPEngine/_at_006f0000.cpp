@@ -5,6 +5,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "assign_vector_range.h"
+#include "EA/Text/AnalysisInfo.h"
 #include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "SP/cViewer.h"
@@ -184,8 +186,6 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
 
 // ---- items of slice s006f54a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl operator_delete_(void* p);
-void  __cdecl FUN_00b84c80(int a, int b, int c);
-void  __cdecl FUN_00951740(void** a, int b, int c, int d, int e);
 void  __cdecl FUN_00ac4440(int a, int b, int c);
 extern "C" void  __cdecl CopyPairs_00714bc0(void** a, int b, int c, int d, int e) throw(...);
 struct cColorCtx {
@@ -269,13 +269,16 @@ struct cState {
 static inline void BlobCall(cState* self, int a, float b, float c, float d, float e) {
     ((GfxConst*)((char*)self + 0x10))->FUN_0077ca20(a, b, c, d, e);
 }
-struct Elem0C { unsigned d[3]; };   // Text::AnalysisInfo, 0xc bytes
+using EA::Text::AnalysisInfo;
+AnalysisInfo* CopyAnalysisRange(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
+VectorCopy::CopyCursor<AnalysisInfo>* ConstructAnalysisRange(VectorCopy::CopyCursor<AnalysisInfo>* out,
+    AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest, VectorCopy::Tag);  // 0x00951740
 struct Vec0C {
-    Elem0C* mpBegin;
-    Elem0C* mpEnd;
-    Elem0C* mpCapacity;
-    Elem0C* AllocCopy(unsigned n, Elem0C* first, Elem0C* last);   // 0x006f4f30
-    Vec0C& Assign(const Vec0C* x);
+    AnalysisInfo* mpBegin;
+    AnalysisInfo* mpEnd;
+    AnalysisInfo* mpCapacity;
+    AnalysisInfo* AllocCopy(unsigned n, AnalysisInfo* first, AnalysisInfo* last);   // 0x006f4f30
+    Vec0C& Assign(const Vec0C* src);
 };
 struct Elem8 { unsigned d[2]; };   // Text::GlyphInfo, 8 bytes
 struct Vec8 {
@@ -1354,34 +1357,10 @@ after_second:
 }
 
 // @ 0x006f5cd0
-Vec0C& Vec0C::Assign(const Vec0C* x)
+Vec0C& Vec0C::Assign(const Vec0C* src)
 {
-    if (x != this) {
-        Elem0C* xBegin = x->mpBegin;
-        int cap = (int)(mpCapacity - mpBegin);
-        int n = (int)(x->mpEnd - xBegin);
-        if ((unsigned)n > (unsigned)cap) {
-            Elem0C* p = AllocCopy((unsigned)n, xBegin, x->mpEnd);
-            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                operator_delete_((void*)mpBegin);
-            mpCapacity = p + n;
-            mpBegin = p;
-            mpEnd = p + n;
-            return *this;
-        }
-        int have = (int)(mpEnd - mpBegin);
-        if ((unsigned)n > (unsigned)have) {
-            FUN_00b84c80((int)x->mpBegin, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)mpBegin);
-            Elem0C* tail = x->mpEnd;
-            FUN_00951740((void**)&tail, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)tail,
-                         (int)mpEnd, (int)tail);
-            mpEnd = mpBegin + n;
-            return *this;
-        }
-        FUN_00b84c80((int)x->mpBegin, (int)x->mpEnd, (int)mpBegin);
-        mpEnd = mpBegin + n;
-    }
-    return *this;
+    return VectorCopy::assign(*this, *src, &Vec0C::AllocCopy,
+                              CopyAnalysisRange, ConstructAnalysisRange, operator_delete_);
 }
 
 // @ 0x006f5e00

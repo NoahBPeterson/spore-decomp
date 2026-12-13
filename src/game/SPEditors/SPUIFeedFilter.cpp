@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern const float kFMConstraintTolerance = 1e-5f;
 
+#include "assign_vector_range.h"
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -238,15 +239,16 @@ struct AreaInner {
 Key*  __cdecl KeyLowerBound(Key* first, Key* last, const Key* key);   // 0x00660430
 bool  __cdecl KeyContains(Key* first, Key* last, const Key* key);     // 0x00660650
 struct KeyVec {
-    Key* mBegin;    // +0x00
-    Key* mEnd;      // +0x04
-    Key* mCap;      // +0x08
-    KeyVec& operator=(const KeyVec& o);
+    Key* mpBegin;    // +0x00
+    Key* mpEnd;      // +0x04
+    Key* mpCapacity;      // +0x08
+    Key* AllocateAndCopy(unsigned n, Key* first, Key* last);  // 0x006604b0
+    KeyVec& operator=(const KeyVec& src);
     KeyVec* CopyConstruct(const KeyVec& o);   // 0x006606a0 (uninitialized copy, used by FeedUninitCopy)
 };
-void  __cdecl CopyOverlap(Key* first, Key* last, Key* dest);   // 0x00b84c80
-void  __cdecl UninitCopyPtr(void** out, void* first, void* last, void* dest, void* extra);  // 0x00512050
-Key*  __stdcall KeyVecAlloc(uint32_t n, Key* first, Key* last);  // 0x006604b0
+Key* CopyOverlap(Key* first, Key* last, Key* dest);  // 0x00b84c80
+VectorCopy::CopyCursor<Key>* UninitCopyPtr(VectorCopy::CopyCursor<Key>* out,
+    Key* first, Key* last, Key* dest, VectorCopy::Tag);  // 0x00512050
 struct FeedEntry {
     uint32_t m0;             // +0x00
     bool     m4;             // +0x04
@@ -1356,9 +1358,9 @@ bool FeedOwner::Matches(KeyProvider* p, char useOther)
     KeyVec* vec = useOther ? &mOther : &mMain;
     if (p == 0) return true;
     uint32_t key = p->k09();
-    int count = (int)(vec->mEnd - vec->mBegin) / 0x34;
+    int count = (int)(vec->mpEnd - vec->mpBegin) / 0x34;
     for (int i = 0; i < count; ++i) {
-        FeedEntry* e = (FeedEntry*)((char*)vec->mBegin + i * 0x34);
+        FeedEntry* e = (FeedEntry*)((char*)vec->mpBegin + i * 0x34);
         if (e->m0 != key) continue;
         bool bad = false;
         if (e->m4) {
@@ -1380,32 +1382,10 @@ bool FeedOwner::Matches(KeyProvider* p, char useOther)
 }
 
 // @ 0x006609a0
-KeyVec& KeyVec::operator=(const KeyVec& o)
+KeyVec& KeyVec::operator=(const KeyVec& src)
 {
-    if (&o == this) return *this;
-    uint32_t n = (uint32_t)(o.mEnd - o.mBegin);
-    if ((uint32_t)(mCap - mBegin) < n) {
-        Key* p = KeyVecAlloc(n, o.mBegin, o.mEnd);
-        if (mBegin) {
-            if (*(int*)((char*)mBegin - 4) != 0)
-                operator delete[](mBegin);
-        }
-        mCap = p + n;
-        mBegin = p;
-        mEnd = p + n;
-        return *this;
-    }
-    uint32_t have = (uint32_t)(mEnd - mBegin);
-    if (have < n) {
-        CopyOverlap(o.mBegin, o.mBegin + have, mBegin);
-        void* last = o.mEnd;
-        UninitCopyPtr((void**)&last, o.mBegin + have, o.mEnd, mEnd, o.mEnd);
-        mEnd = mBegin + n;
-        return *this;
-    }
-    CopyOverlap(o.mBegin, o.mEnd, mBegin);
-    mEnd = mBegin + n;
-    return *this;
+    return VectorCopy::assign(*this, src, &KeyVec::AllocateAndCopy,
+                              CopyOverlap, UninitCopyPtr, operator delete[]);
 }
 
 struct FeedIter_00660ad0 {

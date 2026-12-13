@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEditors/SPUIFeedFilter.cpp  ??4KeyVec@@QAEAAU0@ABU0@@Z  006609a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
