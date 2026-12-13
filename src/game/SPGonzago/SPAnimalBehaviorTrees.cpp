@@ -468,10 +468,7 @@ class cGameNounManager_s00d7_b550 {
 public:
     cSPCreatureBase* GetAvatar();       // 0x00b1fdb0
 };
-class cPlanetModel {
-public:
-    void MakeRandomWorldPosition(Vector3* pOut, Vector3* pIn, float fNear, float fRange);  // 0x00b81780
-};
+using SP::cPlanetModel;
 cPlanetModel* __cdecl PlanetModel_s00d7_b7a0(); // 0x00b3d350
 class cCreatureModeStrategy_s00d7_b550 {
 public:
@@ -8184,7 +8181,7 @@ bool __cdecl FUN_00d7b7a0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
             float fRadius = pNoun->mSpatial.v74() + pCreature->mLoco.v74() * g_kTwo;
             Vector3* pPoint = pNoun->mSpatial.v2c();
             Vector3 vSpot;
-            PlanetModel_s00d7_b7a0()->MakeRandomWorldPosition(&vSpot, pPoint, pNoun->mSpatial.v74(), fRadius);
+            PlanetModel_s00d7_b7a0()->MakeRandomWorldPosition((cSPVector3*)&vSpot, (cSPVector3*)pPoint, pNoun->mSpatial.v74(), fRadius);
             pCreature->MoveToPointAtSpeed(2, &vSpot, fReach * g_kOneHalf, fReach * g_kThree);
         }
     }
