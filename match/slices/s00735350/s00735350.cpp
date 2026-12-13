@@ -2,6 +2,7 @@
 // a refcounted element fill.  Small operations are reconstructed; the two large ones are
 // skeletons.
 #include "types.h"
+#include "assign_vector.h"
 #include <string.h>
 
 struct EltArray
@@ -53,8 +54,6 @@ int   FUN_007330d0(int, int, int*, int);
 int   FUN_0072ac10(int*);
 void  FUN_007348a0(int*);
 void* FUN_00723680(int);
-int   FUN_0071e7d0(int, int, int); // 0x71e7d0 cdecl copy helper
-void  FUN_0047b290(void**, int, int, int, void*);
 void  FUN_0072a1a0(uint32_t, int*);
 void* EAAlloc(int, const char*, int, int, const char*, int);
 void* EAAllocate(unsigned size, const char* area, int a, int b, void* alloc, int d); // 0x00F473A0
@@ -146,9 +145,6 @@ struct Vec
     int*   FUN_00734660(int* a, int* b); // 0x734660 (thiscall helper, ecx = this)
     void   FUN_00b85500(int* dst, int* src); // 0xb85500 Vertex3DVec::CopyUninit (thiscall)
     void   FUN_007346d0(int* dst, int count, int value); // 0x7346d0 fill/construct (thiscall)
-    int*   FUN_007334b0(uint32_t n, int src, int srcEnd); // 0x7334b0 realloc (thiscall)
-    void   FUN_00714b10(int from, int to); // 0x714b10 destroy range (thiscall)
-    int*   operator=(int* other);       // 0x735dd0
     int*   findLower(int* key);         // 0x735ec0
     void   resize24(uint32_t n, int v); // 0x735f30
     void   fill(uint32_t n, int* v);   // 0x736090
@@ -226,40 +222,26 @@ void Vec::resize24(uint32_t param_2, int param_3)
     FUN_00b85500((int*)(v->mB + param_2 * 0x24), (int*)v->mE);
 }
 
-// @ 0x00735dd0
-int* Vec::operator=(int* param_2)
+struct KeyVector {
+    struct Key { uint32_t words[8]; };
+    typedef Key Value;
+    Value* mpBegin;
+    Value* mpEnd;
+    Value* mpCapacity;
+
+    Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x007334b0
+    void DestroyRange(Value* first, Value* last); // 0x00714b10
+    static void Free(void* data); // 0x00f47380
+    static Value* Copy(Value* first, Value* last, Value* dest); // 0x0071e7d0
+    static VectorAssignment::Iterator<Value> UninitializedCopy(
+        Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x0047b290
+    KeyVector& operator=(const KeyVector& x);
+};
+
+// @ 0x00735dd0 ??4KeyVector@@QAEAAU0@ABU0@@Z
+KeyVector& KeyVector::operator=(const KeyVector& x)
 {
-    if (param_2 != (int*)this)
-    {
-        int iVar1 = *param_2;
-        int iVar4 = (int)mBegin;
-        int iVar2 = param_2[1];
-        uint32_t uVar7 = (uint32_t)(iVar2 - iVar1) >> 5;
-        if ((uint32_t)((int)mCap - iVar4) >> 5 < uVar7)
-        {
-            iVar4 = (int)FUN_007334b0(uVar7, iVar1, iVar2);
-            FUN_00714b10((int)mBegin, (int)mEnd);
-            if (mBegin != 0 && *(int*)((int)mBegin - 4) != 0)
-                EAFree(mBegin);
-            mEnd = (int*)(uVar7 * 0x20 + iVar4);
-            mCap = (int*)(uVar7 * 0x20 + iVar4);
-            mBegin = (int*)iVar4;
-            return (int*)this;
-        }
-        uint32_t uVar5 = (uint32_t)((int)mEnd - iVar4) >> 5;
-        if (uVar5 < uVar7)
-        {
-            FUN_0071e7d0(iVar1, uVar5 * 0x20 + iVar1, iVar4);
-            FUN_0047b290((void**)&param_2, ((int)((int)mEnd - (int)mBegin) >> 5) * 0x20 + *param_2,
-                         param_2[1], (int)mEnd, param_2);
-            mEnd = (int*)(uVar7 * 0x20 + (int)mBegin);
-            return (int*)this;
-        }
-        int uVar6 = FUN_0071e7d0(iVar1, iVar2, iVar4);
-        FUN_00714b10(uVar6, (int)mEnd);
-        mEnd = (int*)(uVar7 * 0x20 + (int)mBegin);
-    }
-    return (int*)this;
+    return VectorAssignment::assign(*this, x);
 }
 
 // @ 0x00735fa0
