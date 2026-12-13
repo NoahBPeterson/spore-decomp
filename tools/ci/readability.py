@@ -17,8 +17,9 @@ What counts, outside comments and string literals (each is one point):
            (`*(int*)(p + 4)`, `*(int*)((char*)(int)p + 4)`, `(Foo*)(self + 0x10)`), a pointer cast of a name indexed
            by a literal (`((int*)p)[3]`), a byte view of `this` (`(char*)this`), a byte offset from a global's address
            (`(char*)&g_1483f74 + 0x126c`).
-  casts    C-style casts to a built-in or pointer type (not `(void)x`), and reinterpret_cast: `(int)x`, `(unsigned char*)p`,
-           `(Foo*)p`. Real types make most of them unnecessary.
+  casts    casts to a built-in or pointer type, however spelled (not `(void)x`): C-style `(int)x`, `(unsigned char*)p`,
+           `(Foo*)p`, and `static_cast` / `const_cast` to such a type, and every reinterpret_cast. Real types make most
+           of them unnecessary.
   names    placeholder names by address or by tool: FUN_/DAT_/sub_/LAB_/PTR_/off_/g_<address>, lift2il's stand-in
            types (`C_00a8c440`, `il2c_vc0`), tidy64's `VObject` and calls of placeholder virtuals (`->Unk_0C()`, lift2il's `->s12()`), address-suffixed stand-in classes
            (`cExpression_s0083_d3d0`).
@@ -72,7 +73,10 @@ CATEGORIES = {
     "offsets": OFFSETS,
     # a cast is followed by its operand; `(int)` in a declaration such as `void f(int)` is not
     "casts": [re.compile(r"(?<![\w)\]])\((?!\s*void\s*\))\s*(?:" + _SCALAR + r"\s*\**|" + _TYPE + _PTR + r")\s*\)\s*(?=[\w(&*!~\-\"'])"),
-              re.compile(r"\breinterpret_cast\s*<")],
+              re.compile(r"\breinterpret_cast\s*<"),
+              # the same casts spelled the C++ way: static_cast / const_cast to a built-in or pointer type
+              # (`static_cast<Foo*>(p)`, `static_cast<int>(x)`); a cast to a class or enum type is not counted, as above
+              re.compile(r"\b(?:static_cast|const_cast)\s*<\s*(?:" + _SCALAR + r"\s*\**|" + _TYPE + _PTR + r")\s*>")],
     "names": [re.compile(r"\b(?:FUN|DAT|sub|LAB|PTR|off|g|unk|UNK)_[0-9A-Fa-f]{6,8}\b"),
               re.compile(r"\bC_[0-9a-f]{8}\b"), re.compile(r"\bil2c_\w+"),
               re.compile(r"\bVObject\d*\b"), re.compile(r"(?:->|\.)\s*(?:Unk_[0-9A-F]{2,3}|s\d{1,3})\s*\("),
