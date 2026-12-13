@@ -1,3 +1,4 @@
+#include "assign_trivial_vector.h"
 // src/game/Spui/SPUILayout.cpp -- migrated from slice(s) s008124a0, s009a9600, s008117f0, s008107d0, s0080f7c0 by tools/migrate/rewrite.py
 // Object file: Spui/SPUILayout.obj.  Each function keeps its '// @ 0xVA' marker.
 
@@ -109,11 +110,9 @@ extern "C" void __cdecl FUN_005c1dc0(void *, void *, void *) throw(...);        
 extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x00572620
 extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
 extern void __cdecl InsertWorldNode(void *, void *, void *);           // 0x00810b90
-extern void *__stdcall AllocAndCopyPtrRange(u32, void *, void *);      // 0x00810f80
 extern "C" bool __cdecl LayerProc1(cSPUILayoutResource *) throw(...);    // 0x0082e1d0
 extern u8   __cdecl ReadTokenList(IStream *);                          // 0x00902d40
 extern "C" bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *) throw(...); // 0x00902fc0
-extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
@@ -183,6 +182,7 @@ struct PtrVec {
 
     void __thiscall dtor();                                            // 0x00810a50
     void __thiscall insert(RefCountedObj **pos, RefCountedObj **val);  // 0x00810e30
+    RefCountedObj** AllocateAndCopy(u32 n, RefCountedObj** first, RefCountedObj** last); // 0x00810f80
     PtrVec *__thiscall operator=(const PtrVec &rhs);                   // 0x00811260
     void __thiscall swap(PtrVec &rhs);                                 // 0x00811a20
 };
@@ -1137,29 +1137,7 @@ __declspec(noinline) IWindow *__thiscall LayoutManagerOps::EnsureWorld(u32 a, u3
 // @ 0x00811260
 PtrVec *__thiscall PtrVec::operator=(const PtrVec &rhs)
 {
-    if (&rhs == this)
-        return this;
-    RefCountedObj **rb = rhs.mBegin, **re = rhs.mEnd;
-    u32 n = static_cast<u32>(re - rb);
-    if (static_cast<u32>(mCap - mBegin) < n) {
-        RefCountedObj **nb = static_cast<RefCountedObj **>(AllocAndCopyPtrRange(n, rb, re));
-        if (mBegin && reinterpret_cast<int *>(mBegin)[-1] != 0)
-            operator delete[](mBegin);
-        mBegin = nb;
-        mCap = nb + n;
-        mEnd = nb + n;
-        return this;
-    }
-    u32 cur = static_cast<u32>(mEnd - mBegin);
-    if (cur < n) {
-        MemMoveBytes(mBegin, rb, cur * sizeof(RefCountedObj *));
-        MemMoveBytes(mEnd, rb + cur, (n - cur) * sizeof(RefCountedObj *));
-        mEnd = mBegin + n;
-        return this;
-    }
-    MemMoveBytes(mBegin, rb, n * sizeof(RefCountedObj *));
-    mEnd = mBegin + n;
-    return this;
+    return &VectorCopy::assignTrivial(*this, rhs, &PtrVec::mBegin, &PtrVec::mEnd, &PtrVec::mCap);
 }
 
 // @ 0x00811330

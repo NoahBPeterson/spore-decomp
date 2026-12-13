@@ -1,3 +1,4 @@
+#include "assign_trivial_vector.h"
 // src/game/SPAudio/AudioSound.cpp -- migrated from slice(s) s00a1f2b0, s00a1d400, s00a1b480, s00a1a590, s00a36d60, s00a20060, s00a1e320, s00a1c460 by tools/migrate/rewrite.py
 // Object file: SPAudio/AudioSound.obj.  Each function keeps its '// @ 0xVA' marker.
 
@@ -619,7 +620,8 @@ struct SoundCellVec {
             operator delete[](mpBegin);
     }
     SoundCellVec* Assign(const SoundCellVec& other);                                 // 0x00a1e520
-    void* DoAssign(unsigned count, void* first, void* last);
+    RetailAudioSound** AllocateAndCopy(unsigned count, RetailAudioSound** first,
+                                       RetailAudioSound** last); // 0x00957b60
 };
 
 struct CopyOnWriteVec {
@@ -2074,30 +2076,8 @@ FixedHashLarge::FixedHashLarge(const AudioHashTag& h, const AudioHashTag& p)
 // @ 0x00a1e520
 SoundCellVec* SoundCellVec::Assign(const SoundCellVec& other)
 {
-    if (&other == this) return this;
-    unsigned count = (unsigned)(other.mpEnd - other.mpBegin);
-    unsigned cap = (unsigned)(mpCapacity - mpBegin);
-    if (count > cap) {
-        RetailAudioSound** buf = (RetailAudioSound**)DoAssign(count, other.mpBegin, other.mpEnd);
-        RetailAudioSound** old = mpBegin;
-        if (old != 0 && ((int*)old)[-1] != 0)
-            operator delete[](old);
-        mpBegin = buf;
-        mpCapacity = buf + count;
-        mpEnd = buf + count;
-        return this;
-    }
-    unsigned curCount = (unsigned)(mpEnd - mpBegin);
-    if (count > curCount) {
-        MemCopyBytes(mpBegin, other.mpBegin, curCount * sizeof(RetailAudioSound*));
-        RetailAudioSound** src = other.mpBegin + curCount;
-        MemCopyBytes(mpEnd, src, (unsigned)((other.mpEnd - src) * sizeof(RetailAudioSound*)));
-        mpEnd = mpBegin + count;
-        return this;
-    }
-    MemCopyBytes(mpBegin, other.mpBegin, (unsigned)((other.mpEnd - other.mpBegin) * sizeof(RetailAudioSound*)));
-    mpEnd = mpBegin + count;
-    return this;
+    return &VectorCopy::assignTrivial(*this, other,
+        &SoundCellVec::mpBegin, &SoundCellVec::mpEnd, &SoundCellVec::mpCapacity);
 }
 
 // @ 0x00a1e5f0
