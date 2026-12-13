@@ -7,6 +7,7 @@ extern "C" char g_13ebb38[];
 extern "C" char g_13f09b4[];
 
 #include "game/types.h"
+#include "eastl/string.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "SP/cVarListSerializer.h"
@@ -167,14 +168,63 @@ struct Vec38 {
 // ---- items of slice s00f27670 end
 
 // ---- items of slice s00f28680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char A_01667bac;   // eastl::gEmptyString16  (empty wide buffer)
-extern "C" char B_01667bae;   // gEmptyString16 + 2 bytes
+namespace eastl { extern wchar_t gEmptyString16[2]; }
 char gTextObjVarList[8];   // variable list read by TextObj::fn28c50
 extern "C" char g_015aefd0;
 int   FUN_00ef1990(void* a, void* b);
-extern "C" int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type) throw(...);
-extern "C" int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type) throw(...);
-struct String16 { unsigned short* b; unsigned short* e; unsigned short* c; };
+bool WriteScenarioResource(void* writer, const wchar_t* name, void* value, const wchar_t* type);  // 0x00f26590
+bool WriteScenarioClass(void* writer, const wchar_t* name, void* value, const wchar_t* type);  // 0x00f26630
+bool WriteScenarioAct(void* writer, const wchar_t* name, void* value, const wchar_t* type);  // 0x00f266d0
+extern "C" bool FUN_00f26770(void* writer, const wchar_t* name, void* value, const wchar_t* type) throw(...);
+extern "C" bool FUN_00f26810(void* writer, const wchar_t* name, void* value, const wchar_t* type) throw(...);
+
+namespace Simulator {
+    struct ScenarioFieldName : eastl::string16 {
+        ScenarioFieldName()
+        {
+            mpBegin = eastl::gEmptyString16;
+            mpEnd = eastl::gEmptyString16;
+            mpCapacity = mpBegin + 1;
+        }
+
+        // The copy constructor at 0x0056e2d0 builds a separate buffer from the source range.
+        __declspec(noinline) ScenarioFieldName(const ScenarioFieldName& other)
+        {
+            mpBegin = 0;
+            mpEnd = 0;
+            mpCapacity = 0;
+            RangeInitialize(other.mpBegin, other.mpEnd);
+        }
+
+        __declspec(noalias) void RangeInitialize(const wchar_t* first, const wchar_t* last);  // 0x00423820
+
+        ~ScenarioFieldName()
+        {
+            if (mpCapacity - mpBegin > 1 && mpBegin)
+                operator delete[](mpBegin);
+        }
+    };
+}
+
+namespace EA {
+    Simulator::ScenarioFieldName ConvertToString16(const char* text, int length);  // 0x0093c5a0
+}
+
+namespace Simulator {
+    typedef bool (*ScenarioWriter)(void*, const wchar_t*, void*, const wchar_t*);
+
+    static __forceinline bool WriteScenarioField(void* writer, const char* name, void* value,
+                                                  const wchar_t* type, ScenarioWriter write)
+    {
+        if (value) {
+            ScenarioFieldName field(name ? EA::ConvertToString16(name, -1) : ScenarioFieldName());
+            return write(writer, field.empty() ? 0 : field.c_str(), value, type);
+        }
+        return true;
+    }
+}
+
+struct String16 { wchar_t* b; wchar_t* e; wchar_t* c; };
 struct WStr {
   wchar_t* b; wchar_t* e; wchar_t* c;
   void ctor(const String16* src);                          // 0x0056e2d0
@@ -234,10 +284,10 @@ struct Str {
 // triples and ids that Obj8c::init fills in.
 struct CStrCtor {
   char _pad[0x14];
-  int a14, a18, a1c;    // +0x14
+  WStr firstString;     // +0x14
   int _g20;             // +0x20
   int a24, a28;         // +0x24
-  int a2c, a30, a34;    // +0x2c
+  WStr secondString;    // +0x2c
   void ctor();
 };
 struct Obj8c {
@@ -257,9 +307,9 @@ static void buildName(const char* name, String16* src, WStr* out) {
   if (name != 0) {
     FUN_0093c5a0(src, name, -1);
   } else {
-    src->b = (unsigned short*)&A_01667bac;
+    src->b = eastl::gEmptyString16;
     src->e = src->b;
-    src->c = (unsigned short*)&B_01667bae;
+    src->c = eastl::gEmptyString16 + 1;
   }
   out->ctor(src);
 }
@@ -1921,41 +1971,43 @@ void Vec38::reserve(unsigned n)
 }
 
 // @ 0x00f28380
-char fn28380(void* a, int b, int c)
-{ (void)a; (void)b; (void)c; return 1; }
+namespace Simulator {
+bool ToXmlScenarioResource(void* writer, const char* name, void* value)
+{
+    return WriteScenarioField(writer, name, value, L"cScenarioResource", WriteScenarioResource);
+}
+}
 
 // @ 0x00f28480
-char fn28480(void* a, int b, int c)
-{ (void)a; (void)b; (void)c; return 1; }
+namespace Simulator {
+bool ToXmlScenarioClass(void* writer, const char* name, void* value)
+{
+    return WriteScenarioField(writer, name, value, L"cScenarioClass", WriteScenarioClass);
+}
+}
 
 // @ 0x00f28580
-char fn28580(void* a, int b, int c)
-{ (void)a; (void)b; (void)c; return 1; }
+namespace Simulator {
+bool ToXmlScenarioAct(void* writer, const char* name, void* value)
+{
+    return WriteScenarioField(writer, name, value, L"cScenarioAct", WriteScenarioAct);
+}
+}
 
 // @ 0x00f28680
-int fn28680(void* ser, const char* name, int flag)
+namespace Simulator {
+bool ToXmlScenarioGoal(void* writer, const char* name, void* value)
 {
-  if (flag == 0) return 1;
-  String16 src;
-  WStr w;
-  buildName(name, &src, &w);
-  freeString16(src);
-  int r = FUN_00f26770(ser, (w.b != w.e) ? w.b : 0, flag, L"cScenarioGoal");
-  freeWStr(w);
-  return r;
+    return WriteScenarioField(writer, name, value, L"cScenarioGoal", FUN_00f26770);
+}
 }
 
 // @ 0x00f28780
-int fn28780(void* ser, const char* name, int flag)
+namespace Simulator {
+bool ToXmlScenarioClassAct(void* writer, const char* name, void* value)
 {
-  if (flag == 0) return 1;
-  String16 src;
-  WStr w;
-  buildName(name, &src, &w);
-  freeString16(src);
-  int r = FUN_00f26810(ser, (w.b != w.e) ? w.b : 0, flag, L"cScenarioClassAct");
-  freeWStr(w);
-  return r;
+    return WriteScenarioField(writer, name, value, L"cScenarioClassAct", FUN_00f26810);
+}
 }
 
 // @ 0x00f28880
@@ -2019,17 +2071,17 @@ Obj8c* Obj8c::init()
   f00 = 0;
   CStrCtor& s = cs;
   s.ctor();
-  s.a14 = (int)&A_01667bac;
-  s.a18 = (int)&A_01667bac;
+  s.firstString.b = eastl::gEmptyString16;
+  s.firstString.e = eastl::gEmptyString16;
   _ReadWriteBarrier();
-  s.a1c = (int)&B_01667bae;
+  s.firstString.c = eastl::gEmptyString16 + 1;
   _ReadWriteBarrier();
   s.a24 = 0;
   s.a28 = 0;
   _ReadWriteBarrier();
-  s.a2c = (int)&A_01667bac;
-  s.a30 = (int)&A_01667bac;
-  s.a34 = (int)&B_01667bae;
+  s.secondString.b = eastl::gEmptyString16;
+  s.secondString.e = eastl::gEmptyString16;
+  s.secondString.c = eastl::gEmptyString16 + 1;
   a40 = 0;
   return this;
 }

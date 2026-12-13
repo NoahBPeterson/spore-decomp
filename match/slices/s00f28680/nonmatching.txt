@@ -1,6 +1,4 @@
 # va        diff-bytes  reason
-00f28680  207  complete; serialize wrapper around FUN_00f26770 (L"cScenarioGoal"); size 188 vs 256; equiv FAIL (eax upper bits, byte return)
-00f28780  207  complete; serialize wrapper around FUN_00f26810 (L"cScenarioClassAct"); size 188 vs 256; equiv FAIL (eax upper bits, byte return)
 00f28880  278  complete; cString group writer (BeginGroup/SetValue/EndGroup); size 272 vs 327; equiv FAIL (eax upper bits)
 00f289d0  292  complete; cScenarioDialog wrapper around 00f28880; size 292 vs 338; equiv FAIL (eax upper bits)
 00f28ce0  209  complete; cVarListSerializer over 0x238-stride array; size 249 vs 226; equiv UNSUPPORTED (0 valid inputs)
