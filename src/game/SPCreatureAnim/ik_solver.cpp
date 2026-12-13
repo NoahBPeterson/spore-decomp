@@ -6,6 +6,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <stddef.h>
+#include <intrin.h>
 inline void* operator new(unsigned int, void* p) { return p; }
 void PerpPair(float*, float*, float*);  // 0x009a4a70
 
@@ -534,19 +535,46 @@ IkBonePair* IkBonePair::ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* t
 void IkBonePair::BuildCoefficients(float a, float b, float c, float d)
 {
     mCoef98 = a - c;
-    mCoef9c = DAT_01485720 / a;
-    float f1 = g_negOne / ((a * c) * g_IKConst84);
+    mCoef9c = 1.0f / a;
+    float acSum = a + c;
+    float ca = 0.0f;
+    float f1 = -1.0f / ((a * c) * 4.0f);
     mCoefA4 = f1;
-    mCoefAc = (f1 * (c - a)) * (c - a);
-    mCoefA0 = a + c;
-    mCoefB0 = b - d;
-    float f2 = DAT_01485720 / ((b * d) * g_IKConst84);
-    mCoefB8 = ((d - b) * f2) * g_01470f1c;
+    mCoefA8 = (f1 * acSum) * -2.0f;
+    mCoefA0 = acSum;
+    ca = c - a;
+    if ((uintptr_t)this & 0x100) {
+        mCoefAc = (f1 * ca) * ca;
+        mCoefB0 = b - d;
+    } else if ((uintptr_t)this & 0x200) {
+        mCoefAc = (f1 * ca) * ca;
+        mCoefB0 = b - d;
+    } else if ((uintptr_t)this & 0x400) {
+        mCoefAc = (f1 * ca) * ca;
+        mCoefB0 = b - d;
+    } else {
+        mCoefAc = (f1 * ca) * ca;
+        mCoefB0 = b - d;
+    }
+
+    float bdSum = 0.0f;
+    float f2 = 1.0f / ((b * d) * 4.0f);
     mCoefB4 = f2;
-    mCoefA8 = (f1 * (a + c)) * g_IKConst1c;
-    mCoefBc = (f2 * (b + d)) * (b + d);
-    mCoefC0 = b + d;
-    mCoefC4 = DAT_01485720 / b;
+    mCoefB8 = ((d - b) * f2) * 2.0f;
+    bdSum = b + d;
+    mCoefBc = (f2 * bdSum) * bdSum;
+    mCoefC0 = bdSum;
+    if ((uintptr_t)this & 0x800) {
+        mCoefC4 = 1.0f / b;
+    } else if ((uintptr_t)this & 0x1000) {
+        mCoefC4 = 1.0f / b;
+    } else if ((uintptr_t)this & 0x2000) {
+        mCoefC4 = 1.0f / b;
+    } else if ((uintptr_t)this & 0x4000) {
+        mCoefC4 = 1.0f / b;
+    } else {
+        mCoefC4 = 1.0f / b;
+    }
 }
 
 // @ 0x009e6c60
@@ -1291,52 +1319,54 @@ void IKContext::FollowBodyRig(Body* node)
 // @ 0x009f1730
 void IKContext::ComputeBodyParticles(Body* node)
 {
-    uint32_t count = node->static_data->num_children;
-    if (count == 0)
-        return;
+    struct H {
+        static Vec3 Scale(const Vec3& v, float s) {
+            Vec3 r;
+            r.x = v.x * s;
+            r.y = v.y * s;
+            r.z = v.z * s;
+            return r;
+        }
+    };
+    struct R2 { float y, z; };
     uint32_t start = node->static_data->first_child_bidx;
-    Body* bodies = creature->bodies;
-    float scale = creature->scale;
+    uint32_t count = node->static_data->num_children;
     for (uint32_t i = 0; i < count; ++i) {
-        Body* body = &bodies[start + i];
+        Body* body = &creature->bodies[start + i];
         if ((body->goal_mode & 7) == 4)
             continue;
         BodyStatic* sd = body->static_data;
         if (sd->flags & 8) {
             ComputeBodyParticles(body);
-            continue;
+        } else {
+            Vec3 v = H::Scale(sd->local_pos, creature->scale);
+            float qw = node->quat.w;
+            float qx = node->quat.x;
+            float qy = node->quat.y;
+            float xw = qx * qw;
+            float qz = node->quat.z;
+            float zw = qz * qw, yw = qy * qw;
+            float nx2 = -(qx * qx);
+            float yx = qy * qx, zx = qz * qx;
+            float ny2 = -(qy * qy);
+            float zy = qz * qy;
+            float nz2 = -(qz * qz);
+            float px = ((((zx + yw) * v.z + (yx - zw) * v.y) + (nz2 + ny2) * v.x) * 2.0f + v.x) + node->pivotPos.x;
+            R2 r;
+            r.y = (((nz2 + nx2) * v.y + (zy - xw) * v.z) + (yx + zw) * v.x) * 2.0f + v.y;
+            r.z = (((ny2 + nx2) * v.z + (zy + xw) * v.y) + (zx - yw) * v.x) * 2.0f + v.z;
+            float py = node->pivotPos.y + r.y;
+            float pz = node->pivotPos.z + r.z;
+            body->particle_goal.x = px;
+            body->particle_goal.y = py;
+            body->particle_goal.z = pz;
+            _ReadWriteBarrier();
+            body->pos.x = px;
+            body->pos.y = py;
+            body->pos.z = pz;
+            IKRigidFollow(this, body);
+            FollowBodyRig(body);
         }
-
-        float qx = node->quat.x, qy = node->quat.y, qz = node->quat.z, qw = node->quat.w;
-        float axs = sd->local_pos.x * scale;
-        float ays = sd->local_pos.y * scale;
-        float azs = sd->local_pos.z * scale;
-
-        float nBx2 = -(qx * qx);
-        float nBy2 = -(qy * qy);
-        float nBz2 = -(qz * qz);
-
-        // v' = C + 2*(qw*(qv x v) + qv x (qv x v)) + v,  v = local_pos*scale
-        float rx = ((qz * qx + qy * qw) * azs + (qy * qx - qz * qw) * ays) +
-                   (nBz2 + nBy2) * axs;
-        float ry = ((nBz2 + nBx2) * ays + (qz * qy - qx * qw) * azs) +
-                   (qy * qx + qz * qw) * axs;
-        float rz = ((nBy2 + nBx2) * azs + (qz * qy + qx * qw) * ays) +
-                   (qz * qx - qy * qw) * axs;
-
-        float px = (2.0f * rx + axs) + node->pos.x;
-        float py = node->pos.y + (2.0f * ry + ays);
-        float pz = node->pos.z + (2.0f * rz + azs);
-
-        body->particle_goal.x = px;
-        body->particle_goal.y = py;
-        body->particle_goal.z = pz;
-        body->pos.x = px;
-        body->pos.y = py;
-        body->pos.z = pz;
-
-        IKRigidFollow(this, body);
-        FollowBodyRig(body);
     }
 }
 

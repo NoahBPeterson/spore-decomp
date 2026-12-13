@@ -25,3 +25,4 @@
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?Init@AnimGoal@@QAEXXZ  009fee90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?f_009fb090@@YAXPAMPAUCr_s009fa9a0@@PAUB_s009fa9a0@@@Z  009fb090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  _animLayoutResetAll  009fa870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009f0000.cpp  ?f_009fb510@@YAXPAUCr_s009fa9a0@@PAUB_s009fa9a0@@M@Z  009fb510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

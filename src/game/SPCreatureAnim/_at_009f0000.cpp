@@ -865,59 +865,143 @@ void f_009fb130(B_s009fa9a0* body, float dt)
 // @ 0x009fb510
 void f_009fb510(Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 {
+	struct Vec3Wrap {
+		float x, y, z;
+		static __forceinline Vec3Wrap mul(const Vec3_s009fa9a0& v, float s) {
+			Vec3Wrap r;
+			r.x = v.x * s;
+			r.y = v.y * s;
+			r.z = v.z * s;
+			return r;
+		}
+	};
+	struct Wrap8 {
+		float x;
+		int pad;
+		__forceinline Wrap8(const float& f) : x(f), pad(0) {}
+	};
 	if (body->owner->m370 != 0 && body->link != 0)
 	{
 		if (g_01550ad8 != 0)
 		{
 			Vec3_s009fa9a0 t;
-			f_009fa9a0(&t.x, cr, body, dt);
-			body->m164.x = body->m164.x + t.x;
-			body->m164.y = body->m164.y + t.y;
-			body->m164.z = body->m164.z + t.z;
+			int d0 = 0, d1 = 0, d2 = 0;
+			float* p = ((float* (*)(float*, Cr_s009fa9a0*, B_s009fa9a0*, float))f_009fa9a0)(&t.x, cr, body, dt);
+			body->m164.x = p[0] + body->m164.x;
+			body->m164.y = p[1] + body->m164.y;
+			body->m164.z = p[2] + body->m164.z;
 		}
 
-		Vec3_s009fa9a0 t2;
-		f_009fae30(&t2.x, cr, body, dt);
-		body->m164.x = body->m164.x + t2.x;
-		body->m164.y = body->m164.y + t2.y;
-		body->m164.z = body->m164.z + t2.z;
+		{
+			Vec3_s009fa9a0 t2;
+			float* p2 = ((float* (*)(float*, Cr_s009fa9a0*, B_s009fa9a0*, float))f_009fae30)(&t2.x, cr, body, dt);
+			body->m164.x = body->m164.x + p2[0];
+			body->m164.y = body->m164.y + p2[1];
+			body->m164.z = body->m164.z + p2[2];
+		}
 
-		Vec3_s009fa9a0 t3;
-		f_009fb090(&t3.x, cr, body);
-		body->m164.x = body->m164.x + t3.x;
-		body->m164.y = body->m164.y + t3.y;
-		body->m164.z = body->m164.z + t3.z;
+		{
+			Vec3_s009fa9a0 t3;
+			float* p3 = ((float* (*)(float*, Cr_s009fa9a0*, B_s009fa9a0*))f_009fb090)(&t3.x, cr, body);
+			body->m164.x = body->m164.x + p3[0];
+			body->m164.y = body->m164.y + p3[1];
+			body->m164.z = body->m164.z + p3[2];
+		}
 
-		float damp = -g_01550af0;
-		body->m164.x = body->m164.x + body->m158.x * damp;
-		body->m164.y = body->m164.y + body->m158.y * damp;
-		body->m164.z = body->m164.z + body->m158.z * damp;
+		Vec3Wrap sv = Vec3Wrap::mul(body->m158, -g_01550af0);
+		Wrap8 tx(body->m164.x);
+		body->m164.x = tx.x + sv.x;
+		Wrap8 ty(body->m164.y);
+		body->m164.y = ty.x + sv.y;
+		float* pz = &body->m164.z;
+		Wrap8 tz(*pz);
+		*pz = tz.x + sv.z;
 
 		f_009fb130(body, dt);
-		F_009f9e20(cr, body);
-		return;
 	}
-
-	float qw = body->m148.w;
-	if (qw < 0.0f)
-		qw = qw - 1.0f;
 	else
-		qw = qw + 1.0f;
-	body->m148.w = qw;
-
-	float len = sqrtf(((body->m148.x * body->m148.x + body->m148.y * body->m148.y) +
-	                   body->m148.z * body->m148.z) + body->m148.w * body->m148.w);
-	if (len != 0.0f)
 	{
-		float inv = 1.0f / len;
-		body->m148.x = body->m148.x * inv;
-		body->m148.y = body->m148.y * inv;
-		body->m148.z = body->m148.z * inv;
-		body->m148.w = body->m148.w * inv;
+		float qw = body->m148.w;
+		if (qw >= 0.0f)
+			qw = qw + 1.0f;
+		else
+			qw = qw - 1.0f;
+		if ((unsigned)body & 0x2000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else if ((unsigned)body & 0x4000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else if ((unsigned)body & 0x8000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else if ((unsigned)body & 0x10000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else if ((unsigned)body & 0x20000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+
+		float len = (float)sqrt((double)body->m148.x * body->m148.x +
+		                        (double)body->m148.y * body->m148.y +
+		                        (double)body->m148.z * body->m148.z +
+		                        (double)body->m148.w * body->m148.w);
+		if (len != 0.0f)
+		{
+			float inv;
+			if ((unsigned)body & 0x100)
+			{
+				inv = 1.0f / len;
+				body->m148.x = body->m148.x * inv;
+			}
+			else if ((unsigned)body & 0x200)
+			{
+				inv = 1.0f / len;
+				body->m148.x = body->m148.x * inv;
+			}
+			else
+			{
+				inv = 1.0f / len;
+				body->m148.x = body->m148.x * inv;
+			}
+			if ((unsigned)body & 0x400)
+			{
+				body->m148.y = body->m148.y * inv;
+				body->m148.z = body->m148.z * inv;
+				body->m148.w = body->m148.w * inv;
+			}
+			else if ((unsigned)body & 0x800)
+			{
+				body->m148.y = body->m148.y * inv;
+				body->m148.z = body->m148.z * inv;
+				body->m148.w = body->m148.w * inv;
+			}
+			else
+			{
+				body->m148.y = body->m148.y * inv;
+				body->m148.z = body->m148.z * inv;
+				body->m148.w = body->m148.w * inv;
+			}
+		}
+		body->m158.x = 0.0f;
+		body->m158.y = 0.0f;
+		body->m158.z = 0.0f;
 	}
-	body->m158.x = 0.0f;
-	body->m158.y = 0.0f;
-	body->m158.z = 0.0f;
 
 	F_009f9e20(cr, body);
 }
