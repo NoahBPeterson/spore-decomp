@@ -486,11 +486,7 @@ extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f
 typedef void* Vp;
 struct cBehaviorHost {
 };
-struct cPlanetModel {
-    Vector3* DirectionToSurfacePosition(Vector3* out, void* value);   // 0x00b815a0
-    Vector3* F81630(Vector3* out, void* value);                       // 0x00b81630
-    float  F7E430(void* value, char flag);                        // 0x00b7e430
-};
+using SP::cPlanetModel;
 struct cAgentTargetA {
     unsigned char mPad00[0x34];               // +0x00
     cBehaviorHost mHost;                      // +0x34
@@ -904,7 +900,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
 
         Vp value = VC0(&target->mHost, 0x2c);
         cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
-        Vector3* dir = planet->DirectionToSurfacePosition(&surfaceDir, value);
+        Vector3* dir = (Vector3*)planet->DirectionToSurfacePosition((cSPVector3*)&surfaceDir, (cSPVector3*)value);
         VC1P(&target->mHost, 0x38, dir);
 
         target->mField224 = 0;
@@ -937,11 +933,11 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
 
         Vp value = VC0(&target->mHost, 0x2c);
         cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
-        Vector3* dir = planet->F81630(&surfaceDir, value);
+        Vector3* dir = (Vector3*)planet->DirectionToSurfaceOrWaterPosition((cSPVector3*)&surfaceDir, (cSPVector3*)value);
         VC1P(&target->mHost, 0x38, dir);
 
         Vp probe = VC0(&target->mHost, 0x2c);
-        float distance = ((cPlanetModel*)SP::PlanetModel())->F7E430(probe, 1);
+        float distance = ((cPlanetModel*)SP::PlanetModel())->GetWaterDepth(*(cSPVector3*)probe, true);
         target->mField224 = (distance > 0.0f) ? 6 : 0;
 
         cAgentEvent event;
