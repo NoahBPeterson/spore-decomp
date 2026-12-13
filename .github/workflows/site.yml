@@ -38,7 +38,7 @@ jobs:
       # each build computes only the merges since the last one (all ~500 took four minutes). The file carries a
       # version key and is rebuilt from git when it does not match; a new key per run saves the updated file.
       - name: Restore the per-merge credit facts
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             ${{ runner.temp }}/credit-facts.json
@@ -50,6 +50,17 @@ jobs:
         run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
       - name: Build
         run: python3 tools/site/build.py --out _site --prs "$RUNNER_TEMP/prs.json" --repo "$GITHUB_REPOSITORY" --credit-cache "$RUNNER_TEMP/credit-facts.json" --burndown-cache "$RUNNER_TEMP/burndown-cache.json" --link-report "$RUNNER_TEMP/link_report.json"
+      # saved even when the build fails or the next merge cancels it: a burndown rebuild saves its progress as it
+      # goes (tools/site/burndown.py), and only a save here carries it to the next run
+      - name: Save the per-merge credit facts
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/credit-facts.json
+            ${{ runner.temp }}/burndown-cache.json
+          key: site-credit-facts-${{ github.run_id }}
       - name: PROGRESS.md (byte-exact counts by size band), served beside the pages
         run: |
           python3 -m pip install --quiet --break-system-packages pefile
