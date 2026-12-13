@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCreatureBehaviorTrees.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "sort_heap_by_position.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
@@ -2956,19 +2957,9 @@ void Fd9ef40(int* first, int* last, Vector3 vec)
 }
 
 // @ 0x00d9efa0
-void Fd9efa0(int* first, int* last, Vector3 vec)
+void SortCreatureHeap(int* first, int* last, Vector3 position)
 {
-    int n = last - first;
-    if (n < 2)
-        return;
-    int* e = last - 1;
-    do {
-        int v = *e;
-        *e = *first;
-        Fd9da80(first, 0, n - 1, 0, v, vec);
-        --e;
-        n = (int)((char*)e + 4 - (char*)first) >> 2;
-    } while (n > 1);
+    GonzagoHeap::sort<int*>(first, last, position, Fd9da80);
 }
 
 // @ 0x00d9f010
@@ -3188,7 +3179,7 @@ extern "C" void Fd9f6f0(int* first, int* mid, int* last, Vector3 vec) throw(...)
             Fd9da80(first, 0, (int)((char*)mid - (char*)first) >> 2, 0, v, vec);
         }
     }
-    Fd9efa0(first, mid, vec);
+    SortCreatureHeap(first, mid, vec);
 }
 
 // @ 0x00d9f7e0

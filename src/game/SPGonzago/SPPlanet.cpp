@@ -1,3 +1,4 @@
+#include "sort_heap_by_position.h"
 #include "vector_copy.h"
 // src/game/SPGonzago/SPPlanet.cpp -- migrated from slice(s) s00c6f6e0, s00b0b3d0, s00b0a590, s00b08670, s00b07980, s00b06e10, s00b05980, s00b03820, s0134f690, s01315a50, s00c73cb0, s00c72c60, s00b0c190, s00b09570, s00b047b0, s00b02830, s00b01690, s00b00520, s00afef10, s00ac0180 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPPlanet.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -997,7 +998,6 @@ struct HeapPos {
     HeapPos(const HeapPos& o) : x(o.x), y(o.y), z(o.z) {}
 };
 void  make_heap_range2(void* a, void* b, HeapPos pos);       // 0x00b03e40
-void  sort_heap_range2(void* a, void* b, float x, float y, float z);       // 0x00b03ea0
 void  heap_adjust(void* a, int n, int i, int j, void* v, float x, float y, float z); // 0x00b02a40
 void* make_heap_a(void* a, void* b, void* c, void* d);                     // 0x00b00cd0
 void* sort_partition_a(void* a, void* b, void* c, int d);                  // 0x00b038e0
@@ -2351,9 +2351,7 @@ struct BigElem80 {
     void CopyConstructFrom(const BigElem80& src);  // 0x00b03680
     void CopyAssignFrom(const BigElem80& src);     // 0x00b03740
 };
-void  __cdecl FUN_00b02930(void*, int, int, int, void*, float, float, float);
 void  __cdecl FUN_00b02930(void*, int, int, int, void*, HeapPos);
-void  __cdecl FUN_00b02a40(void*, int, int, int, void*, float, float, float);
 void  __cdecl FUN_00b02a40(void*, int, int, int, void*, HeapPos);
 void  __cdecl FUN_00ac8050_ish(void* a, const char* b, int c);      // per-node visitor
 void  __cdecl FUN_00921880(void* node, void* head);                 // eastl::RBTreeErase
@@ -6023,18 +6021,9 @@ void __cdecl make_heap_range(void* first, void* last, HeapPos pos)
 }
 
 // @ 0x00b03dd0
-void __cdecl sort_heap_range(void* first, void* last, float px, float py, float pz)
+void __cdecl sort_heap_range(void** first, void** last, HeapPos position)
 {
-    int n = (int)(((char*)last - (char*)first) >> 2);
-    while (n > 1) {
-        void** e = (void**)((char*)last - 4);
-        void*  v = *e;
-        *e = *(void**)first;
-        FUN_00b02930(first, 0, n - 1, 0, v, px, py, pz);
-        --e;
-        last = e;
-        n = (int)(((char*)last - (char*)first) >> 2);
-    }
+    GonzagoHeap::sort<void*>(first, last, position, FUN_00b02930);
 }
 
 // @ 0x00b03e40
@@ -6051,18 +6040,9 @@ void __cdecl make_heap_range2(void* first, void* last, HeapPos pos)
 }
 
 // @ 0x00b03ea0
-void __cdecl sort_heap_range2(void* first, void* last, float px, float py, float pz)
+void __cdecl sort_heap_range2(void** first, void** last, HeapPos position)
 {
-    int n = (int)(((char*)last - (char*)first) >> 2);
-    while (n > 1) {
-        void** e = (void**)((char*)last - 4);
-        void*  v = *e;
-        *e = *(void**)first;
-        FUN_00b02a40(first, 0, n - 1, 0, v, px, py, pz);
-        --e;
-        last = e;
-        n = (int)(((char*)last - (char*)first) >> 2);
-    }
+    GonzagoHeap::sort<void*>(first, last, position, FUN_00b02a40);
 }
 
 // @ 0x00b03f10

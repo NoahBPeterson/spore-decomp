@@ -120,3 +120,5 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ??$quick_sort_impl@PAUcNode@@UcNearestNodeFirst@@@eastl@@YAXPAPAUcNode@@0HUcNearestNodeFirst@@@Z  00b054a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ??$sort@PAUcNode@@UcNearestNodeFirst@@@eastl@@YAXPAPAUcNode@@0UcNearestNodeFirst@@@Z  00b06340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?F05c60@EffectVec@@QAEPAU1@PAU1@@Z  00b05c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?sort_heap_range@@YAXPAPAX0UHeapPos@@@Z  00b03dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?sort_heap_range2@@YAXPAPAX0UHeapPos@@@Z  00b03ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
