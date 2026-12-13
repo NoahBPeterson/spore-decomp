@@ -120,9 +120,7 @@ struct cSPUIAssetBrowserLayout {
     void SetVisibility(int a, int b, int c);  // 0x0064a400
     void LaunchEditorEnd();                   // 0x0064acd0
 };
-typedef void (__fastcall *VCall_IntInt)(void*, int, int, int);
 typedef unsigned int (__fastcall *VCall_UInt)(void*);
-typedef void (__fastcall *VCall_Ptr)(void*, int, void*);
 static void** VTableOf(void* p) { return *(void***)p; }
 void* __cdecl FUN_0067cab0(void);                                         // 0x0067cab0
 void* __cdecl FUN_00401010(void);                                         // 0x00401010
@@ -135,10 +133,6 @@ struct SpVector {
 void  __fastcall FUN_00801360(void* self);                        // 0x00801360
 bool  __cdecl FUN_004bbe90(uint32_t id);                          // 0x004bbe90
 bool  __cdecl FUN_004bbed0(uint32_t id);                          // 0x004bbed0
-typedef AssetKey* (__fastcall *VCall_Key)(void*);
-typedef bool (__fastcall *VCall_Bool_Ptr)(void*, int, void*);
-typedef bool (__fastcall *VCall_Bool_PtrIdx)(void*, int, void*, void*);
-typedef bool (__fastcall *VCall_Bool_PtrInt)(void*, int, void*, int);
 __declspec(noinline) void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self);
 struct OutKey {
     uint32_t mInstance;   // +0x00
@@ -318,47 +312,65 @@ void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
         }
     }
     if (self->mField1c7) {
-        ((Vec12*)&self->mpVec2Begin)->erase((T12*)self->mpVec2Begin, (T12*)self->mpVec2End);
-        if ((int)(self->mpEntriesEnd - self->mpEntriesBegin) != 0) {
-            for (int i = 0; i < (int)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
-                void* obj = self->mpEntriesBegin[i].mpObject;
-                if (!obj)
-                    continue;
-                AssetKey* src = ((VCall_Key)VTableOf(obj)[0x40 / 4])(obj);
-                if (!FUN_004bbe90(src->mType) && !FUN_004bbed0(src->mType))
-                    continue;
-                OutKey out;
-                out.mInstance = EA::Hash::FNV1_String8("AssetBrowser", 0x811c9dc5, 1);
-                out.mType = 0x101;
-                out.mGroup = 0;
-                void* tracker = FUN_00401010();
-                if (!((VCall_Bool_Ptr)VTableOf(tracker)[0x18 / 4])(tracker, 0, src)) {
-                    if (self->mpVec2End < self->mpVec2Cap) {
-                        AssetKey* dst = self->mpVec2End;
-                        self->mpVec2End = dst + 1;
-                        if (dst) {
-                            dst->mInstance = src->mInstance;
-                            dst->mType = src->mType;
-                            dst->mGroup = src->mGroup;
-                        }
-                    } else {
-                        ((SpVector*)&self->mpVec2Begin)->DoInsertKey(self->mpVec2End, src);
+        // A named pointer to the entries' begin: its low symbol key sorts the element address as
+        // [offset + begin], retail's SIB base/index order.
+        AssetEntry* const* ents = &self->mpEntriesBegin;
+        SpVector* vec = (SpVector*)&self->mpVec2Begin;
+        ((Vec12*)vec)->erase((T12*)vec->mpBegin, (T12*)vec->mpEnd);
+        for (unsigned i = 0; i < (unsigned)(int)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
+            void* obj = (*ents)[i].mpObject;
+            if (!obj)
+                continue;
+            // Real virtual calls: the arguments are evaluated before the vtable load, as in retail.
+            struct IObj {
+                virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0;
+                virtual void s4() = 0; virtual void s5() = 0; virtual void s6() = 0; virtual void s7() = 0;
+                virtual void s8() = 0; virtual void s9() = 0; virtual void s10() = 0; virtual void s11() = 0;
+                virtual void s12() = 0; virtual void s13() = 0; virtual void s14() = 0; virtual void s15() = 0;
+                virtual AssetKey* GetKey() = 0;
+            };
+            struct ITracker {
+                virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0;
+                virtual void s4() = 0; virtual void s5() = 0; virtual bool Has(AssetKey* k) = 0;
+                virtual bool Add(AssetKey* k, int n) = 0; virtual void s8() = 0; virtual void s9() = 0;
+                virtual void s10() = 0; virtual void s11() = 0; virtual void s12() = 0; virtual void s13() = 0;
+                virtual void s14() = 0; virtual void s15() = 0; virtual void s16() = 0; virtual void s17() = 0;
+                virtual void s18() = 0; virtual bool Find(AssetKey* k, OutKey* out) = 0;
+            };
+            AssetKey* src = ((IObj*)obj)->GetKey();
+            if (!FUN_004bbe90(src->mType) && !FUN_004bbed0(src->mType))
+                continue;
+            OutKey out;
+            out.mInstance = EA::Hash::FNV1_String8("AssetBrowser", 0x811c9dc5, 1);
+            out.mType = 0x101;
+            out.mGroup = 0;
+            void* tracker = FUN_00401010();
+            if (!((ITracker*)tracker)->Has(src)) {
+                if (vec->mpEnd < vec->mpCap) {
+                    AssetKey* dst = vec->mpEnd;
+                    vec->mpEnd = dst + 1;
+                    if (dst) {
+                        dst->mInstance = src->mInstance;
+                        dst->mType = src->mType;
+                        dst->mGroup = src->mGroup;
                     }
+                } else {
+                    vec->DoInsertKey(vec->mpEnd, src);
                 }
-                void* tracker2 = FUN_00401010();
-                if (((VCall_Bool_PtrIdx)VTableOf(tracker2)[0x4c / 4])(tracker2, 0, src, &out)) {
-                    void* tracker3 = FUN_00401010();
-                    if (!((VCall_Bool_PtrInt)VTableOf(tracker3)[0x1c / 4])(tracker3, 0, src, 1))
-                        self->mExpanded = 1;
-                }
+            }
+            void* tracker2 = FUN_00401010();
+            if (((ITracker*)tracker2)->Find(src, &out)) {
+                void* tracker3 = FUN_00401010();
+                if (!((ITracker*)tracker3)->Add(src, 1))
+                    self->mExpanded = 1;
             }
         }
         if (self->mExpanded) {
             FUN_00801360(FUN_0067cab0());
             if (self->mpSomething80 && self->mpSomething5c) {
-                ((VCall_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0, 1, 1);
-                ((VCall_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0, 0x40, 1);
-                ((VCall_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, 0, self->mpSomething80);
+                ((void(__thiscall*)(void*, int, int))VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 1, 1);
+                ((void(__thiscall*)(void*, int, int))VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0x40, 1);
+                ((void(__thiscall*)(void*, void*))VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, self->mpSomething80);
                 self->mField1f = 1;
             }
             return;

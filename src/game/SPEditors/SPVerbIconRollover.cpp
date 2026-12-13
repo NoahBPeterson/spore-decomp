@@ -211,7 +211,7 @@ extern const float g_1485378;   // 0x01485378
 // @ 0x006053a0
 void cSPVerbIconRollover_s0060_4890::Layout()
 {
-  IWindow_s0060_4890* root = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
+  IWindow_s0060_4890* __restrict root = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
   if (!root) return;
   float y = 0.0f;
   IWindow_s0060_4890* const icon = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4d982f8u, 1));
@@ -235,14 +235,15 @@ void cSPVerbIconRollover_s0060_4890::Layout()
       FUN_005994b0(w4)->SetVisible(0);
       Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)w4->GetRect();
       h2 = rect.y1;
-      newW4 = rect.x1 - rect.x0;
+      struct G_ { static const float& X1(const Rect_s0060_53a0& a) { return a.x1; } };
+      newW4 = G_::X1(rect) - rect.x0;
       const float delta = oldW4 - newW4;
       rect.x0 = delta + rect.x0;
       rect.x1 = rect.x1 + delta;
       w4->SetArea(&rect.x0);
     }
-    const float tallest = h1 > h2 ? h1 : h2;
-    area.y1 = tallest + g_f1486110 + area.y0;
+    struct M_ { static const float& Max(const float& a, const float& b) { return a > b ? a : b; } };
+    area.y1 = M_::Max(h1, h2) + g_f1486110 + area.y0;
     icon->SetArea(&area.x0);
     y = ((const Rect_s0060_53a0*)icon->GetRect())->y1 + g_f1486110;
     float grow = newW3 - oldW3 + newW4 - oldW4;
@@ -255,9 +256,10 @@ void cSPVerbIconRollover_s0060_4890::Layout()
   IWindow_s0060_4890* const w5 = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4d97710u, 1));
   if (w5 && (w5->GetFlag28() & 1)) {
     Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)w5->GetRect();
-    const float bottom = rect.y1 - rect.y0 + y;
+    float bottom = rect.y1 - rect.y0;
     rect.y0 = y;
-    rect.y1 = bottom;
+    rect.y1 = bottom + y;
+    bottom = rect.y1;
     w5->SetArea(&rect.x0);
     y = bottom + g_f1486110;
   }
@@ -269,7 +271,7 @@ void cSPVerbIconRollover_s0060_4890::Layout()
     rect.y0 = y;
     rect.y1 = bottom;
     w6->SetArea(&rect.x0);
-    y = bottom + g_f1486110;
+    y = rect.y1 + g_f1486110;
   }
   Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)root->GetRect();
   rect.y1 = rect.y0 + y;

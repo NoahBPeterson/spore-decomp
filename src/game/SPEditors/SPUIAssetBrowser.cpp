@@ -1425,7 +1425,7 @@ AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindowS* win, int a
 AnimTarget* __cdecl CreateScaleTarget(AnimTarget* out, IWindowS* win, float scale, float dur);           // 0x7f81d0
 void __cdecl SetScale(IWindowS* win, float sx, float sy);                                                // UI::cWindowTransform::SetScale (0x808190)
 #define ASSIGN(k) { \
-        key = (k); \
+        unsigned int key = (k); \
         cISPLargeAssetView*& slot = mLargeAssetViews[key]; \
         cISPLargeAssetView* old = slot; \
         if (p != old) { if (p) p->AddRef(); slot = p; if (old) old->Release(); } }
@@ -2233,24 +2233,26 @@ void SP::cSPUIAssetBrowser::PreloadTextures()
 void Browser::Fn_160()
 {
     VecEnt20& v = AT(VecEnt20, 0xcc);
+    struct VE : VecEnt20 { Ent20& at(uint32_t n) { return mpBegin[n]; } };
     uint32_t i = 0;
     Key3 out; out.a = 0; out.b = 0; out.c = 0;
     if ((uint32_t)(AT(Ent20*, 0xd0) - AT(Ent20*, 0xcc)) != 0) {
-        int off = 0;
         do {
-            Obj3* o = (Obj3*)((Ent20*)(off + (char*)v.mpBegin))->e;
+            Obj3* o = (Obj3*)((VE&)v).at(i).e;
             Key3 k; k.a = 0; k.b = 0; k.c = 0;
             if (o) {
                 Key3* kp = o->GetKey();
-                k = *kp;
+                Key3 t = *kp;
+                k.a = t.a; k.b = t.b; k.c = t.c;
             }
             if (!Query(&k, &out)) {
+                char* p = &AT(char, 4);
+                __assume(p != 0);
                 AT(uint32_t, 0x230) = 7;
-                ErrDlg(&AT(char, 4), &out);
+                ErrDlg(p, &out);
                 return;
             }
             ++i;
-            off += 0x14;
         } while (i < (uint32_t)(AT(Ent20*, 0xd0) - AT(Ent20*, 0xcc)));
     }
     GetWindowManager()->SetWin(0, AT(void*, 0x64));
@@ -2797,23 +2799,16 @@ void Vec14::reserve(uint32_t n)
 // @ 0x006470b0
 void __thiscall cSPUIAssetBrowser_s0064_70b0::CreateLargeAssetViews()
 {
-    unsigned int key;
-    LargeAssetView* volatile view;
-    LargeAssetView* v;
+    LargeAssetView* view;
     cISPLargeAssetView* p;
     void* mem = operator new(0xd0, g_allocTag, 0, 0, 0, 0);
-    if (mem == 0) {
-        view = 0;
-        p = 0;
+    LargeAssetView* v = mem ? ((LargeAssetView*)mem)->Construct(1) : 0;
+    view = v;
+    if (v) {
+        ((IRefCounted*)v)->AddRef();
+        p = static_cast<cISPLargeAssetView*>(v);
     } else {
-        v = ((LargeAssetView*)mem)->Construct(1);
-        view = v;
-        if (v) {
-            ((IRefCounted*)v)->AddRef();
-            p = static_cast<cISPLargeAssetView*>(v);
-        } else {
-            p = 0;
-        }
+        p = 0;
     }
     ASSIGN(0xdfad9f51);
     NEXT_P();

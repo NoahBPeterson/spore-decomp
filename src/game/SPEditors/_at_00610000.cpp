@@ -1362,28 +1362,31 @@ void cFeedManager::OnPoll(void* pFeed)
   if (pFeed != 0) {
     ((FBool_V)Vt(pFeed)[6])(pFeed);         // +0x18
     PollinatorRequest* reqObj = (PollinatorRequest*)operator new[](0x214, "Pollinator", 0, 0, 0, 0);
-    void* req = reqObj;
-    if (req == 0) {
-      req = 0;
-    } else {
-      // The inlined base and derived constructors install their vftables and
-      // zero the refcount before the virtual slot-0 call.
-      reqObj->mpVtbl0 = kVtbl13f1ab0;
-      reqObj->mpVtbl1 = kVtbl13ef094;
-      reqObj->mRefCount = 0;
-      reqObj->mpVtbl0 = kVtbl13fca84;
-      reqObj->mpVtbl1 = kVtbl14188c0;
-      ((void(__thiscall*)(void*))Vt(req)[0])(req);
+    // The inlined base and derived constructors install their vftables and
+    // zero the refcount; a null allocation gives a null request.
+    void* req = reqObj != 0
+        ? (reqObj->mpVtbl0 = kVtbl13f1ab0,
+           reqObj->mpVtbl1 = kVtbl13ef094,
+           _InterlockedExchange((long volatile*)&reqObj->mRefCount, 0),
+           *(void* volatile*)&reqObj->mpVtbl0 = kVtbl13fca84,
+           *(void* volatile*)&reqObj->mpVtbl1 = kVtbl14188c0,
+           (void*)reqObj)
+        : 0;
+    if (req != 0) {
+      ((void(__thiscall*)(void*))(*(void** volatile*)req)[0])(req);
       Job* job = 0;
       void* mgr = JobManager();
       if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
-      bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
+      struct IJobMgr {
+        virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0;
+        virtual bool CreateJob(Job** out) = 0;  // +0x10
+      };
+      bool ok = ((IJobMgr*)mgr)->CreateJob(&job);
       if (ok) {
         job->AddRequest(req);
         int n = ((FInt_VPV)Vt(pFeed)[17])(pFeed, reqObj->mPayload, 0x104);  // +0x44
         if ((unsigned)n > 0) {
-          job->mpCallback = (void*)FUN_0061eca0;
-          job->mpData = this;
+          { Job* j = job; j->mpCallback = (void*)FUN_0061eca0; j->mpData = this; }
           job->mAffinity = 4;
           FUN_006b47a0((cJob*)job);
           ((SP::cJob*)job)->Resume();
@@ -1395,11 +1398,18 @@ void cFeedManager::OnPoll(void* pFeed)
       if (job) ((SP::cJob*)job)->Release();
     }
     char buf[0x104];
-    int r = ((FInt_VPV)Vt(pFeed)[18])(pFeed, buf, 0x104);  // +0x48
+    // Real virtual calls (arguments before the vtable load, as retail orders them).
+    struct IFeed {
+      virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0;
+      virtual void s4() = 0; virtual void s5() = 0; virtual void s6() = 0; virtual void s7() = 0;
+      virtual void s8() = 0; virtual void s9() = 0; virtual void s10() = 0; virtual void s11() = 0;
+      virtual void s12() = 0; virtual void s13() = 0; virtual void s14() = 0; virtual void s15() = 0;
+      virtual void s16() = 0; virtual void s17() = 0;
+      virtual int GetText(char* out, int size) = 0;  // +0x48
+    };
+    int r = ((IFeed*)pFeed)->GetText(buf, 0x104);
     if (r == 0) {
-      *(uint32_t*)buf = 0x4c554e3c;        // "<NUL"
-      *(uint16_t*)(buf + 4) = 0x3e4c;      // "L>"
-      buf[6] = 0;
+      memcpy(buf, "<NULL>", 7);
     }
     if (req) ((FReq_V)Vt(req)[1])(req);
   }
