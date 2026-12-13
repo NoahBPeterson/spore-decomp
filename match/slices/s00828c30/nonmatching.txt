@@ -4,4 +4,3 @@
 008294c0  425  SetRect2: complete; branch layout/scheduling differs
 00829690  9  GetRectLocal: complete; ecx load order
 008297b0  540  Tick: complete; scheduling differs
-00829ad0  143  RefVec::operator=: complete; prologue push placement differs; difftest PASS with --alias 0.5 --inputs 800 (332 valid, 69.2% coverage; WEAK 174 valid/41% at defaults) after naming it ?4RefVec in symbols/slices (the checker cannot match operator= by name)
