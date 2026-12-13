@@ -1,3 +1,4 @@
+#include "assign_vector.h"
 // src/game/SPCreatureAnim/SPCreatureAnimManager.cpp -- migrated from slice(s) s00a0d2d0, s00a0bcf0, s00a08b00, s00a07ae0, s00a06600, s00a05c20, s00a04d20, s00a027a0, s00a00980, s009ffa00, s009feb30, s00a0f350, s00a0e4c0, s00a0c690, s00a0aca0, s00a099e0, s00a06d50, s00a03da0, s00a02da0, s00a01810 by tools/migrate/rewrite.py
 // Object file: SPCreatureAnim/SPCreatureAnimManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -3400,9 +3401,16 @@ struct KVec {                                                        // vector<K
     void* copyCtor(const KVec& src);                                 // 0x00a0d350
     KVec& operator=(const KVec& o);                                  // 0x00a0dd90
     void  resize(uint a);                                            // 0x00a0e0b0
-    KF*   AllocateCopy(uint n, const KF* first, const KF* last);    // 0x00a0d740 (ret 0xc)
     void  EraseRange(KF* first, KF* last);                           // 0x00a0dee0 (ret 8)
     void  insertAt(KF* pos, uint count, const KF& value);            // 0x00a0da40
+
+    typedef VectorAssignment::OutputIterator<KF> CopyResult;
+    KF* AllocateAndCopy(unsigned n, KF* first, KF* last); // 0x00a0d740
+    void DestroyRange(KF* first, KF* last); // 0x00a0aca0
+    static void Free(void* data); // 0x00f47380
+    static KF* Copy(KF* first, KF* last, KF* dest); // 0x00a0d3e0
+    static CopyResult* UninitializedCopy(CopyResult* out, KF* first, KF* last,
+                                         KF* dest, VectorAssignment::CopyTag); // 0x00a0c090
 };
 struct RecVec {                                                      // vector<Rec>
     Rec_s00a0_d2d0* begin;                                                      // +0x00
@@ -9014,7 +9022,7 @@ void* KVec::copyCtor(const KVec& src)
 }
 
 // @ 0x00a0d3e0
-KF* __cdecl FUN_00a0d3e0(KF* first, KF* last, KF* dst)
+KF* KVec::Copy(KF* first, KF* last, KF* dst)
 {
     while (first != last) {
         dst->b = first->b;
@@ -9199,33 +9207,7 @@ void KVec::insertAt(KF* pos, uint count, const KF& value)
 // @ 0x00a0dd90
 KVec& KVec::operator=(const KVec& o)
 {
-    if (&o != this) {
-        uint n = (uint)(o.end - o.begin);
-        if ((uint)(cap - begin) < n) {
-            KF* nb = AllocateCopy(n, o.begin, o.end);
-            VHelper* vh = (VHelper*)this;
-            vh->dtor(begin, end);
-            if (begin != 0 && *(int*)((char*)begin - 4) != 0)
-                operator delete[](begin);
-            cap = (KF*)((char*)nb + n * 0x18);
-            begin = nb;
-            end = (KF*)((char*)nb + n * 0x18);
-        } else {
-            uint have = (uint)(end - begin);
-            if (have < n) {
-                FUN_00a0d3e0(o.begin, o.begin + have, begin);
-                void* out;
-                FUN_00a0c090(&out, o.begin + have, o.end, end, o.end);
-                end = (KF*)((char*)begin + n * 0x18);
-            } else {
-                KF* r = FUN_00a0d3e0(o.begin, o.end, begin);
-                VHelper* vh = (VHelper*)this;
-                vh->dtor(r, end);
-                end = (KF*)((char*)begin + n * 0x18);
-            }
-        }
-    }
-    return *this;
+    return VectorAssignment::assign(*this, o, &KVec::begin, &KVec::end, &KVec::cap);
 }
 
 // @ 0x00a0df30
@@ -9338,7 +9320,7 @@ void S::reset()
     KVec* v = &vec;
     KF* b = v->begin;
     KF* e = v->end;
-    KF* r = FUN_00a0d3e0(e, e, b);
+    KF* r = KVec::Copy(e, e, b);
     ((VHelper*)v)->dtor(r, v->end);
     v->end -= (e - b);
 }

@@ -1,3 +1,4 @@
+#include "assign_trivial_vector.h"
 // src/game/SPGonzago/_at_00b80000.cpp -- migrated from slice(s) s00b8f230, s00b8e180, s00b8d190, s00b8bb70 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00b80000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -571,11 +572,11 @@ struct RuleObj {
 };
 #define ObjDtor(o) ((RuleObj*)(o))->Destroy()
 struct PtrVec {
-    void* begin;   // +0
-    void* end;     // +4
-    void* cap;     // +8
+    void** begin;   // +0
+    void** end;     // +4
+    void** cap;     // +8
     // 0x00b968b0 (__thiscall): grow to hold n elements; returns the new buffer.
-    void* allocateToFit(unsigned n, void* srcBegin, void* srcEnd);
+    void** AllocateAndCopy(unsigned n, void** first, void** last);
     // 0x00b8ef40 (__thiscall): copy assignment.
     PtrVec* assignSlow(const PtrVec& o);
     // 0x00fea240 (__thiscall, two stack args): erase a range.
@@ -1456,29 +1457,7 @@ static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s)
 // @ 0x00b8ef40
 PtrVec* PtrVec::assignSlow(const PtrVec& o)
 {
-    if (&o == this)
-        return this;
-    int n = (int)((char*)o.end - (char*)o.begin) >> 2;
-    if ((unsigned)((int)((char*)cap - (char*)begin) >> 2) < (unsigned)n) {
-        void* p = allocateToFit((unsigned)n, o.begin, o.end);
-        if (begin != 0 && *(int*)((int)begin - 4) != 0)
-            operator_delete(begin);
-        begin = p;
-        cap = (void*)((int)p + n * 4);
-        end = (void*)((int)p + n * 4);
-        return this;
-    }
-    unsigned have = (unsigned)((int)((char*)end - (char*)begin) >> 2);
-    if (have < (unsigned)n) {
-        VectorInsert(begin, o.begin, have * 4);
-        void* src = (void*)((int)o.begin + ((int)((char*)end - (char*)begin) >> 2) * 4);
-        VectorInsert(end, src, (unsigned)((int)((char*)o.end - (int)src)));
-        end = (void*)((int)begin + n * 4);
-        return this;
-    }
-    VectorInsert(begin, o.begin, (unsigned)((int)((char*)o.end - (int)o.begin)));
-    end = (void*)((int)begin + n * 4);
-    return this;
+    return &VectorCopy::assignTrivial(*this, o, &PtrVec::begin, &PtrVec::end, &PtrVec::cap);
 }
 
 // @ 0x00b8f030

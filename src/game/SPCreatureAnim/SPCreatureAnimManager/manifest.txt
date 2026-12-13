@@ -79,7 +79,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ReverseCopySubs@@YAPAUSub_s00a0_bcf0@@PAU1@00@Z  00a0c230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?c640@AnimFbOwner@@QAEIIPAI@Z  00a0c640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?c670@AnimFbOwner@@QAEXIPAI@Z  00a0c670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a0d3e0@@YAPAUKF@@PAU1@00@Z  00a0d3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Copy@KVec@@SAPAUKF@@PAU2@00@Z  00a0d3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Clear@ViewerData@@QAEXXZ  00a0d420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?nukeSubtree@AnimTree@@QAEXPAUAnimNode_s00a0_d2d0@@@Z  00a0d9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??4S@@QAEAAU0@ABU0@@Z  00a0df30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -109,3 +109,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetRestIdleAnimHandle@cAnimatingCreature_s00a0_27a0@@QAEXXZ  00a02c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?v0a520@SL71@@QAEPAXPAX@Z  00a0a520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FeedbackJob@Mgr@@QAEPAUJob@@ID@Z  00a08090  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??4KVec@@QAEAAU0@ABU0@@Z  00a0dd90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

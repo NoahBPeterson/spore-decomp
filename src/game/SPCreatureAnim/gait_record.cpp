@@ -7,6 +7,7 @@ extern "C" void* kGaitPosKeyVtbl[];  // 0x01447cc0
 extern "C" void* kGaitRotKeyVtbl[];  // 0x01447cc4
 extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 
+#include "assign_vector_range.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -302,7 +303,9 @@ void CopyGaitItem(GaitFoot* first, GaitFoot* last, GaitFoot* result);     // 0x0
 void CopyConstructGaitA(void* outEnd, GaitPosKey* first, GaitPosKey* last, GaitPosKey* dst, int n);  // 0x009dd530
 void CopyConstructInfo(void* outEnd, AnalysisInfo* first, AnalysisInfo* last,
                        AnalysisInfo* dst, int tag);                       // 0x00898b80
-void CopyInfo(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* result);  // 0x00b84c80
+AnalysisInfo* CopyInfo(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
+VectorCopy::CopyCursor<AnalysisInfo>* ConstructInfoTail(VectorCopy::CopyCursor<AnalysisInfo>* out,
+    AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest, VectorCopy::Tag);  // 0x00898b80
 
 void CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc230
 void CopyRotKeys(GaitRotKey* first, GaitRotKey* last, GaitRotKey* result);  // 0x009dc270
@@ -1356,32 +1359,11 @@ template <> GaitVec<GaitFoot>::GaitVec(unsigned int n, const GaitFoot& value, in
     mpEnd = mpBegin + n;
 }
 
-// @ 0x009df9b0
-template <> GaitVec<AnalysisInfo>& GaitVec<AnalysisInfo>::operator=(const GaitVec<AnalysisInfo>& other)
+// @ 0x009df9b0 ??4?$GaitVec@UAnalysisInfo@Text@EA@@@@QAEAAU0@ABU0@@Z
+template <> GaitVec<AnalysisInfo>& GaitVec<AnalysisInfo>::operator=(const GaitVec<AnalysisInfo>& src)
 {
-    if (this != &other) {
-        int n = other.size();
-        if (capacity() < (unsigned int)n) {
-            AnalysisInfo* p = allocate_copy(n, other.mpBegin, other.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                FreeMemory(mpBegin);
-            mpCapacity = p + n;
-            mpBegin = p;
-            mpEnd = p + n;
-        } else {
-            int live = size();
-            if (live < n) {
-                CopyInfo(other.mpBegin, other.mpBegin + live, mpBegin);
-                CopyConstructInfo(&n, other.mpBegin + live, other.mpEnd, mpEnd,
-                                  (int)(uint32_t)other.mpEnd);
-                mpEnd = mpBegin + n;
-            } else {
-                CopyInfo(other.mpBegin, other.mpEnd, mpBegin);
-                mpEnd = mpBegin + n;
-            }
-        }
-    }
-    return *this;
+    return VectorCopy::assign(*this, src, &GaitVec<AnalysisInfo>::allocate_copy,
+                              CopyInfo, ConstructInfoTail, FreeMemory);
 }
 
 // @ 0x009dfc40
