@@ -139,3 +139,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?UpdateModels@Updater@@QAE_NPAURequestState@@@Z  00419780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Bake@Part_s0041_a0c0@@QAE_NH@Z  0041a0c0  /Od /Ob1 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0SubState@@QAE@XZ  00418120  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?CommitAndReset@Panel_s0041_11e0@ResetSel@@QAEX_N@Z  00411890  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?PostSelectionMessages@Panel_s0041_11e0@SendSel@@QAEXPAUParams@2@MM@Z  004111e0  /Od /MD /Gy /TP /Ob1 /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??4Obj_s0041_1b90@A@@QAEAAU01@ABU01@@Z  00411b90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?HandleKey@EditorList@@QAE_NPBUResourceKey@@PBUKeyFlags@@@Z  0040a590  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
