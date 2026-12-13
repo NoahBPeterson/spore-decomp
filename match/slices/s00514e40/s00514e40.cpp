@@ -29,11 +29,11 @@ struct DequeBase {
 // @ 0x00514e40
 void DequeBase::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide)
 {
-    const unsigned int nOldSize = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
-    const unsigned int nNewSize = nOldSize + nAdditionalCapacity;
+    const unsigned int nSubarrays = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned int nRequiredCapacity = nSubarrays + nAdditionalCapacity;
     void** pPtrArrayBegin;
 
-    if (mnPtrArraySize <= nNewSize * 2) {
+    if (mnPtrArraySize <= nRequiredCapacity * 2) {
         const unsigned int nNewPtrArraySize = mnPtrArraySize + max_of(mnPtrArraySize, nAdditionalCapacity) + 2;
         void** const pNewPtrArray = DoAllocatePtrArray(nNewPtrArraySize);
         pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) + (allocationSide ? 0 : nAdditionalCapacity);
@@ -43,13 +43,13 @@ void DequeBase::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocati
         mpPtrArray = pNewPtrArray;
         mnPtrArraySize = nNewPtrArraySize;
     } else {
-        pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - nNewSize) / 2) + (allocationSide ? 0 : nAdditionalCapacity);
+        pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - nRequiredCapacity) / 2) + (allocationSide ? 0 : nAdditionalCapacity);
         if (pPtrArrayBegin < mItBegin.mpCurrentArrayPtr)
             memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (char*)(mItEnd.mpCurrentArrayPtr + 1) - (char*)mItBegin.mpCurrentArrayPtr);
         else
-            memmove(pPtrArrayBegin + nOldSize - (mItEnd.mpCurrentArrayPtr + 1 - mItBegin.mpCurrentArrayPtr),
+            memmove(pPtrArrayBegin + nSubarrays - (mItEnd.mpCurrentArrayPtr + 1 - mItBegin.mpCurrentArrayPtr),
                     mItBegin.mpCurrentArrayPtr, (char*)(mItEnd.mpCurrentArrayPtr + 1) - (char*)mItBegin.mpCurrentArrayPtr);
     }
     mItBegin.SetSubarray(pPtrArrayBegin);
-    mItEnd.SetSubarray(pPtrArrayBegin + nOldSize - 1);
+    mItEnd.SetSubarray(pPtrArrayBegin + nSubarrays - 1);
 }
