@@ -48,7 +48,7 @@ enum {
   kWindowSetText = 0x80 / 4,       // IWindow::SetText
 };
 struct BigInt { int lo; int hi; };
-void QueryPerformanceCounter(BigInt* out);
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(BigInt* out);
 
 struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); };
 struct WStrAssignStub { };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
@@ -181,30 +181,34 @@ void cSPUISearchBox::SetParentWindow(void* w)
     this->mWinParent = w;
     ReleaseObj(old);
   }
-  void* obj = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
-  if (obj) obj = ((LayoutCtorStub*)obj)->Ctor();
+  void* mem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
+  void* obj;
+  if (mem) obj = ((LayoutCtorStub*)mem)->Ctor();
+  else obj = 0;
   void* oldL = this->mLayout;
   if (obj != oldL) {
     if (obj) ((FnV1)((VObj*)obj)->vt[1])(obj);
     this->mLayout = obj;
     if (oldL) ((FnV1)((VObj*)oldL)->vt[2])(oldL);
   }
-  EA::ResourceMan::Key key;
-  key.mInstance = 0xdecdb609; key.mType = 0x510a95b; key.mGroup = g_1528cf0;
-  ((cSPUILayout*)this->mLayout)->Init(key, true, 0x5b598fa);
+  {
+    EA::ResourceMan::Key key;
+    key.mInstance = 0xdecdb609; key.mType = 0x510a95b; key.mGroup = g_1528cf0;
+    ((cSPUILayout*)this->mLayout)->Init(key, true, 0x5b598fa);
+  }
   ((cSPUILayout*)this->mLayout)->SetParentWin((EA::UTFWin::IWindow*)this->mWinParent, true, 0x5b598fa);
   ((cSPUILayout*)this->mLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))ReloadCallback_s0067_1840, this);
   ReloadCallback_s0067_1840(this, this->mLayout, 1);   // retail: push 1; push layout; push self; call 0x00671CA0
   if (*(int*)((char*)this + 0x28) == 1) {
     unsigned long long t = __rdtsc();
-    *(int*)((char*)this + 0x24) = 0;
     *(int*)((char*)this + 0x20) = 0;
+    *(int*)((char*)this + 0x24) = 0;
     *(unsigned long long*)((char*)this + 0x18) = t;
   } else {
     BigInt local;
     QueryPerformanceCounter(&local);
-    *(int*)((char*)this + 0x24) = 0;
     *(int*)((char*)this + 0x20) = 0;
+    *(int*)((char*)this + 0x24) = 0;
     *(long long*)((char*)this + 0x18) = *(long long*)&local;
   }
 }
