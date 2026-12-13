@@ -131,7 +131,7 @@ extern "C" const float DAT_01485720;             // 0x01485720 (1.0f)
 extern const float DAT_01471064;            // 0x01471064 (0.5f)
 extern const float g_01470f1c;             // 0x01470f1c (2.0f)
 extern const float kFloatSmall;           // 0x013eb960 (0.01f)
-extern const float kFloatMax;             // 0x01447408 (FLT_MAX)
+#define kFloatMax 3.402823466e+38f        // 0x01447408 (FLT_MAX)
 extern const float kFootClearanceRatio;   // 0x0155123c
 extern const char kFormatString[];        // 0x013f5b98 ("%s")
 extern const char kDefaultFootName[] = "0x40600000!0x6b2c0771.prop";     // 0x014478ac
@@ -718,22 +718,38 @@ static __forceinline float AbsSSE1(float v) { __m128 m = _mm_load_ss(&v); return
 // @ 0x009c8630
 void creature_mesh_instance_data::MinClearance(float* minOut, RetailCreatureStaticData* sd)
 {
-    int n = sd->Bodies.mpEnd - sd->Bodies.mpBegin;
+    struct H {
+        static __forceinline int Size(const nSPCreatureAnim::BodyStaticVec& v) {
+            return (int)(v.mpEnd - v.mpBegin);
+        }
+        static __forceinline Mat33f AbsZ(float zx, float zy, float zz) {
+            Mat33f r;
+            r.zAxis.z = 1.0f;
+            r.zAxis.x = fabsf(zx);
+            r.zAxis.y = fabsf(zy);
+            r.zAxis.z = fabsf(zz);
+            return r;
+        }
+        static __forceinline Vec3f Mul(const Mat33f& m, const Vec3f& v) {
+            Vec3f r;
+            r.z = m.zAxis.z * v.z + m.zAxis.y * v.y + m.zAxis.x * v.x;
+            return r;
+        }
+    };
+    int n = H::Size(sd->Bodies);
     if (n > 0) {
-        RetailBodyStaticData* b = sd->Bodies.mpBegin;
+        RetailBodyStaticData* p = sd->Bodies.mpBegin + 1;
         do {
+            RetailBodyStaticData* b = p - 1;
             if (b->caps.flags0 & 8) {
-                float a0 = Abs(b->rest_parent_rel_orientation.z);
-                float a1 = Abs(b->rest_parent_rel_orientation.w);
-                float a2 = Abs(b->local_half_extents.x);
-                float h = b->rest_center.z - ((b->local_half_extents.y * a1 + b->local_half_extents.z * a2) + b->local_half_extents.x * a0);
-                __m128 mh = _mm_set_ss(h);
-                __m128 mm = _mm_load_ss(minOut);
-                __m128 mn = _mm_min_ss(mm, mh);
-                if (_mm_comilt_ss(mh, mm) && _mm_comile_ss(mn, mm))
-                    _mm_store_ss(minOut, mn);
+                const Vec3f& ext = b->local_half_extents;
+                Mat33f m = H::AbsZ(b->rest_parent_rel_orientation.z, b->rest_parent_rel_orientation.w, ext.x);
+                Vec3f e = H::Mul(m, ext);
+                float h = b->rest_center.z - e.z;
+                if (h < *minOut)
+                    *minOut = h;
             }
-            ++b;
+            ++p;
             --n;
         } while (n);
     }
@@ -742,20 +758,42 @@ void creature_mesh_instance_data::MinClearance(float* minOut, RetailCreatureStat
 // @ 0x009c86e0
 void creature_mesh_instance_data::MinClearanceIdx(float* minOut, uint* idxOut, RetailCreatureStaticData* sd)
 {
+    struct H {
+        static __forceinline Mat33f AbsMat(const Mat33f& src) {
+            Mat33f r;
+            r.xAxis.x = 1.0f;
+            r.yAxis.y = 1.0f;
+            r.zAxis.z = 1.0f;
+            r.xAxis.x = fabsf(src.xAxis.x);
+            r.xAxis.y = fabsf(src.xAxis.y);
+            r.xAxis.z = fabsf(src.xAxis.z);
+            r.yAxis.x = fabsf(src.yAxis.x);
+            r.yAxis.y = fabsf(src.yAxis.y);
+            r.yAxis.z = fabsf(src.yAxis.z);
+            r.zAxis.x = fabsf(src.zAxis.x);
+            r.zAxis.y = fabsf(src.zAxis.y);
+            r.zAxis.z = fabsf(src.zAxis.z);
+            return r;
+        }
+        static __forceinline Vec3f Mul(const Mat33f& m, const Vec3f& v) {
+            Vec3f r;
+            r.x = m.xAxis.x * v.x + m.xAxis.y * v.y + m.xAxis.z * v.z;
+            r.y = m.yAxis.x * v.x + m.yAxis.y * v.y + m.yAxis.z * v.z;
+            r.z = m.zAxis.x * v.x + m.zAxis.y * v.y + m.zAxis.z * v.z;
+            return r;
+        }
+    };
     int n = sd->Bodies.mpEnd - sd->Bodies.mpBegin;
     int i = 0;
     if (n > 0) {
-        RetailBodyStaticData* base = sd->Bodies.mpBegin;
         do {
-            RetailBodyStaticData* b = base + i;
+            RetailBodyStaticData* b = &sd->Bodies.mpBegin[i];
             if (b->num_children == 0 && (b->caps.flags0 & 2) && !(b->caps.flags0 & 4)) {
-                float a0 = AbsSSE1(b->rest_parent_rel_orientation.z);
-                float a1 = AbsSSE1(b->rest_parent_rel_orientation.w);
-                float a2 = AbsSSE1(b->local_half_extents.x);
-                float t = b->local_half_extents.y * a1;
-                t += b->local_half_extents.z * a2;
-                t += a0 * b->local_half_extents.x;
-                float h = b->rest_center.z - t;
+                const Vec3f& rc = b->rest_center;
+                const Vec3f& ext = b->local_half_extents;
+                Mat33f m = H::AbsMat(*(Mat33f*)&b->rest_orientation);
+                Vec3f e = H::Mul(m, ext);
+                float h = rc.z - e.z;
                 if (h < *minOut) {
                     *minOut = h;
                     *idxOut = i;

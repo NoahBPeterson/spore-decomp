@@ -17,6 +17,7 @@ extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 #include "EA/ArgScript/cState.h"
 #include <math.h>
 #include <string.h>
+#include "sse_helpers.h"
 #include "nSPCreatureAnim/gait_record.h"
 #include "nSPCreatureAnim/gait_record_static_data.h"
 #include "EA/Text/AnalysisInfo.h"
@@ -1634,19 +1635,10 @@ void GaitBlockCommand::PushFlag(bool flag)
 // @ 0x009e1030
 GaitPath::GaitPath()
 {
-    GaitPosKey* ba = a.mpBegin;
-    GaitPosKey* ea = a.mpEnd;
-    CopyPosKeys(ea, ea, ba);
-    a.mpEnd += ea - ba;
-    GaitRotKey* bb = b.mpBegin;
-    GaitRotKey* eb = b.mpEnd;
-    CopyRotKeys(eb, eb, bb);
-    b.mpEnd += eb - bb;
-    GaitBndKey* bc = c.mpBegin;
-    GaitBndKey* ec = c.mpEnd;
-    CopyBndKeys(ec, ec, bc);
-    c.mpEnd += ec - bc;
-    id = (int)g_gait_default_id;
+    id = SseRoundToInt(50.0f);
+    a.clear();
+    b.clear();
+    c.clear();
 }
 
 // @ 0x009e1100

@@ -659,6 +659,9 @@ struct TreeObj {                                         // eastl::rbtree anchor
     int32_t  count;                                      // +0x14
     void* find(void** out, const void* key);             // 0x00e5c780
 };
+struct JobTreeNoAlias {                                  // eastl::rbtree lookup (0x00e5c780, noalias)
+    __declspec(noalias) void* find(void** out, const void* key); // 0x00e5c780
+};
 struct SL71
 {
     uint8_t  pad00[0x34];                                // +0x00 .. +0x33
@@ -6751,24 +6754,36 @@ void* Mgr::FbApplyFilter(const void* key, uint* filter)
 // @ 0x00a08090
 Job* Mgr::FeedbackJob(uint key, char flag)
 {
+    Job* res = 0;
+    struct Helper {
+        static inline bool IsDone(int st) {
+            switch (st) {
+            case 7:
+            case 8:
+                return true;
+            default:
+                return false;
+            }
+        }
+    };
     JobNode* n;
-    ((TreeObj*)((char*)this + 0x34))->find((void**)&n, &key);
-    if (n == (JobNode*)((char*)this + 0x38))
-        return 0;
-
-    if (!flag && n->job != 0 && (uint)(n->job->ContinueJob() - 7) > 1)
-        return 0;
-
-    if (n->job != 0) {
-        n->job->Wait();
-        OutObj* p = n->job->out;
-        if (p) {
-            p->o1();
-            p->o2();
-            return (Job*)p;
+    ((JobTreeNoAlias*)((char*)this + 0x34))->find((void**)&n, &key);
+    if (n != (JobNode*)((char*)this + 0x38)) {
+        Job* j;
+        if (flag || (j = n->job) == 0 || Helper::IsDone(j->ContinueJob())) {
+            j = n->job;
+            if (j != 0) {
+                j->Wait();
+                OutObj* p = n->job->out;
+                if (p) {
+                    p->o1();
+                    p->o2();
+                    res = (Job*)p;
+                }
+            }
         }
     }
-    return 0;
+    return res;
 }
 
 // @ 0x00a08110

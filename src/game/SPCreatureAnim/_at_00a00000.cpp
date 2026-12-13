@@ -454,7 +454,12 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
     if (idx >= 0x10) return 0;
     AnimCommand* c = &b->mCommands[idx];
     ((AnimGoal_s009f_fa00*)c)->Reset();
-    if (gAnimObjectFreeList[0] == gAnimObjectFreeList[1]) {
+    struct FreeList {
+        void** begin;
+        void** end;
+    };
+    uint* cr;
+    if (((FreeList*)gAnimObjectFreeList)->begin == ((FreeList*)gAnimObjectFreeList)->end) {
         void* p = operator new[](0xe0, "Anim/aid", 0, 0, 0, 0);
         void* nv = p ? ((XC*)p)->FUN_009a34a0() : 0;
         void* old = c->mAnim;
@@ -463,27 +468,28 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
             c->mAnim = nv;
             if (old) ((XC*)old)->FUN_009a3630();
         }
+        cr = (uint*)b->mCreature;
     } else {
-        void* nv = (void*)*(uint*)(gAnimObjectFreeList[1] - 4);
+        void* nv = *(((FreeList*)gAnimObjectFreeList)->end - 1);
         void* old = c->mAnim;
         if (nv != old) {
             if (nv) ((XC*)nv)->FUN_0099c970();
             c->mAnim = nv;
             if (old) ((XC*)old)->FUN_009a3630();
         }
-        uint* tail = gAnimObjectFreeList;
-        tail[1] -= 4;
-        void* v = (void*)*(uint*)(tail[1]);
+        uint* tail = &gAnimObjectFreeList[1];
+        *tail -= 4;
+        void* v = (void*)*(uint*)(*tail);
         if (v) ((XC*)v)->FUN_009a3630();
+        cr = (uint*)b->mCreature;
     }
-    uint r = FUN_009a4550(*(uint*)b->mCreature, a2);
-    ((XC*)c->mAnim)->FUN_009a3220(a2, (uint)b->mCreature, r);
+    ((XC*)c->mAnim)->FUN_009a3220(a2, (uint)b->mCreature, FUN_009a4550(*cr, a2));
     ((AnimGoal*)c)->Init();
     c->mActiveD4 = true;
-    ((AnimCommand*)c->mAnim)->mActiveD4 = true;
+    ((GoalObj*)c->mAnim)->field_ad = 1;
     c->mSeqGen = b->mSeq;
     c->mLinkedHandle = handle;
-    src->mLinkedHandle = b->mSeq * 0x100 + 1 + (idx & 0xff);
+    src->mLinkedHandle = c->mSeqGen * 0x100 + 1 + (idx & 0xff);
     return c;
 }
 
