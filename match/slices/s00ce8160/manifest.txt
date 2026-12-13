@@ -2,3 +2,4 @@
 slices/s00ce8160/s00ce8160.cpp  ?FUN_00ce8d80@@YIXPAX0@Z  00ce8d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ce8160/s00ce8160.cpp  ?FUN_00ce8db0@@YIPAXPAX0@Z  00ce8db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ce8160/s00ce8160.cpp  ?FUN_00ce90a0@@YIXPAX00@Z  00ce90a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ce8160/s00ce8160_lift.cpp  @FUN_00ce8160@8  00ce8160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

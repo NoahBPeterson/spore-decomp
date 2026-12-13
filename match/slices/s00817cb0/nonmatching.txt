@@ -1,4 +1,1 @@
-008181e0  94  item loop colour set: register allocation / pointer increment differs
-00818250  96  item loop text-colour set: register allocation / pointer increment differs
-008182c0  96  item loop position assign: register allocation / pointer increment differs
 008183a0  284 FUN_008183a0 (pie ray quad/tri draw): complete; xmm allocation differs around inline fsqrt [equiv: UNSUPPORTED fake-arity]

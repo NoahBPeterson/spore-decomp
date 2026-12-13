@@ -2,3 +2,4 @@
 slices/s00711220/s00711220.cpp  ?clear@FixedClear@@QAEXXZ  00711380  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00711220/s00711220.cpp  ?WriteExternalReferences@MaterialManagerBig@@QAEHHPAIPAUStream@@PAX@Z  00711490  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00711220/s00711220.cpp  ?RemoveAllRegisteredMaterials@MaterialManagerBig@@QAEXXZ  00711d10  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00711220/s00711220_lift.cpp  ?FUN_00711220@@YIXPADHH@Z  00711220  /O2 /MD /Gy /EHsc /TP /GS-

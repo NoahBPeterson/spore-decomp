@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00892970/s00892970_lift.cpp  ?FUN_00892970@D_00892970@@QAE?AUil2c_R@@H@Z  00892970  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE

@@ -6,3 +6,4 @@ slices/s00de5040/s00de5040.cpp  ?FUN_00de53d0@cGalaxyGameEntryImpl@@QAEXD@Z  00d
 slices/s00de5040/s00de5040.cpp  ?FUN_00de58c0@@YAPAURecBC@@PAU1@00@Z  00de58c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00de5040/s00de5040.cpp  ?FUN_00de5ee0@@YGXPAURecBC@@0@Z  00de5ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00de5040/s00de5040.cpp  ??0cGameData@@QAE@I@Z  00de60f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00de5040/s00de5040_lift.cpp  @FUN_00de5040@12  00de5040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

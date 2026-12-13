@@ -1,2 +1,1 @@
-008387c0  150  cArgumentSpec::ArgTypeFromName - complete; only name/this register swap (ebx/edi); equiv: WEAK (53% cov, no mismatch, /EHsc /GS-)
 00839090  358  cFileParser::AddFilePath (token split, EH, /EHsc /GS- flags) - complete; register allocation and one-store scheduling differ; equiv: WEAK (57% cov, no mismatch)

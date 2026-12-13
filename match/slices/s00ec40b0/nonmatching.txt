@@ -2,4 +2,3 @@
 00ec4570   95  complete source; equiv PASS 400 valid 100% coverage (EASTL median-of-three, regalloc) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec46c0  138  complete source; equiv UNSUPPORTED (original reads ecx at entry: __thiscall) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4750  300  complete source; equiv UNSUPPORTED (original reads ecx at entry: __thiscall) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ec4bb0   88  complete source; equiv UNSUPPORTED (original reads ecx at entry: __thiscall ctor) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
