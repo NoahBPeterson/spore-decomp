@@ -177,30 +177,29 @@ void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * text, int price
 
   float textBottom = mWinText->GetPhysicalArea().mBottom;
   float priceBottom = mWinPrice->GetPhysicalArea().mBottom;
-  const float* pick = &textBottom;
-  if (priceBottom > textBottom)
-    pick = &priceBottom;
+  const float* pick = (priceBottom > textBottom) ? &priceBottom : &textBottom;
   float h = *pick;
 
-  float textRight = mWinText->GetArea().mRight;
-  mWinPrice->SetPosition(textRight + kFive, kFive);
-  mWinPriceShadow->SetPosition(textRight + kSeven, kSeven);
+  EA::RectT<float> rootR;
+  rootR.mRight = mWinText->GetArea().mRight;
+  mWinPrice->SetPosition(rootR.mRight + kFive, kFive);
+  mWinPriceShadow->SetPosition(rootR.mRight + kSeven, kSeven);
 
   const EA::RectT<float>& rootArea = mWinRoot->GetArea();
-  float rootL = rootArea.mLeft;
-  float rootT = rootArea.mTop;
+  rootR.mLeft = rootArea.mLeft;
+  rootR.mTop = rootArea.mTop;
   const EA::RectT<float>& stdArea = mWinBackgroundStandard->GetArea();
-  float stdL = stdArea.mLeft;
-  float stdT = stdArea.mTop;
+  EA::RectT<float> stdR;
+  stdR.mLeft = stdArea.mLeft;
+  stdR.mTop = stdArea.mTop;
   float right = mWinPrice->GetArea().mRight + kSeven;
-  float bottom = stdT + h + kFive;
-
-  EA::RectT<float> rectStd = {stdL, stdT, right, bottom};
-  mWinBackgroundStandard->SetArea(rectStd);
-  rectStd.mLeft = stdL; rectStd.mTop = stdT; rectStd.mRight = right; rectStd.mBottom = bottom;
-  mWinBackgroundNoFunds->SetArea(rectStd);
-  EA::RectT<float> rectRoot = {rootL, rootT, right, rootT + h + kFive};
-  mWinRoot->SetArea(rectRoot);
+  float bottom;
+  EA::RectT<float> rect = {stdR.mLeft, stdR.mTop, right, bottom = stdR.mTop + h + kFive};
+  mWinBackgroundStandard->SetArea(rect);
+  rect.mLeft = stdR.mLeft; rect.mTop = stdR.mTop; rect.mRight = right; rect.mBottom = bottom;
+  mWinBackgroundNoFunds->SetArea(rect);
+  rect.mLeft = rootR.mLeft; rect.mTop = rootR.mTop; rect.mRight = right; rect.mBottom = rootR.mTop + h + kFive;
+  mWinRoot->SetArea(rect);
 
   mWinPrice->SetShadeColor(bVisible ? 0xffffffff : 0xffff0000);
   mWinBackgroundStandard->SetFlag(1, bVisible);

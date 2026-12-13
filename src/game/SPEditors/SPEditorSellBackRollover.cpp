@@ -118,30 +118,29 @@ void SP::cSPEditorSellBackRollover::Show(wchar_t const * text, int price, bool b
 
   float textBottom = mWinText->GetPhysicalArea().mBottom;
   float priceBottom = mWinPrice->GetPhysicalArea().mBottom;
-  const float* pick = &textBottom;
-  if (priceBottom > textBottom)
-    pick = &priceBottom;
+  const float* pick = (priceBottom > textBottom) ? &priceBottom : &textBottom;
   float h = *pick;
 
-  float textRight = mWinText->GetArea().mRight;
-  mWinPrice->SetPosition(textRight + g_13f8698, g_f1486110);
-  mWinPriceShadow->SetPosition(textRight + g_13f8734, g_13f8698);
+  EA::RectT<float> rootR;
+  rootR.mRight = mWinText->GetArea().mRight;
+  mWinPrice->SetPosition(rootR.mRight + g_13f8698, g_f1486110);
+  mWinPriceShadow->SetPosition(rootR.mRight + g_13f8734, g_13f8698);
 
   const EA::RectT<float>& rootArea = mWinRoot->GetArea();
-  float rootL = rootArea.mLeft;
-  float rootT = rootArea.mTop;
+  rootR.mLeft = rootArea.mLeft;
+  rootR.mTop = rootArea.mTop;
   const EA::RectT<float>& stdArea = mWinBackgroundStandard->GetArea();
-  float stdL = stdArea.mLeft;
-  float stdT = stdArea.mTop;
+  EA::RectT<float> stdR;
+  stdR.mLeft = stdArea.mLeft;
+  stdR.mTop = stdArea.mTop;
   float right = mWinPrice->GetArea().mRight + g_13f8734;
-  float bottom = stdT + h + g_13f8698;
-
-  EA::RectT<float> rectStd = {stdL, stdT, right, bottom};
-  mWinBackgroundStandard->SetArea(rectStd);
-  rectStd.mLeft = stdL; rectStd.mTop = stdT; rectStd.mRight = right; rectStd.mBottom = bottom;
-  mWinBackgroundNoFunds->SetArea(rectStd);
-  EA::RectT<float> rectRoot = {rootL, rootT, right, rootT + h + g_13f8698};
-  mWinRoot->SetArea(rectRoot);
+  float bottom;
+  EA::RectT<float> rect = {stdR.mLeft, stdR.mTop, right, bottom = stdR.mTop + h + g_13f8698};
+  mWinBackgroundStandard->SetArea(rect);
+  rect.mLeft = stdR.mLeft; rect.mTop = stdR.mTop; rect.mRight = right; rect.mBottom = bottom;
+  mWinBackgroundNoFunds->SetArea(rect);
+  rect.mLeft = rootR.mLeft; rect.mTop = rootR.mTop; rect.mRight = right; rect.mBottom = rootR.mTop + h + g_13f8698;
+  mWinRoot->SetArea(rect);
 
   mWinBackgroundStandard->GetPhysicalArea();
   mWinBackgroundNoFunds->GetPhysicalArea();
