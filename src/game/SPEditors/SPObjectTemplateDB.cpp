@@ -5234,13 +5234,12 @@ c5594e0::c5594e0()
 }
 }}  // namespace Editor::W1G2_58
 
+template<> inline int EA::RefCountTemplate<int>::AddRef() { return (mRefCount++) + 1; }
+
 // @ 0x00559500
 int SP::cSPObjectTemplateDB::AddRef()
 {
-    uint32_t* v33 = (uint32_t*)((char*)this + 0xc);
-    int len = (int)v33[1] + 1;
-    v33[1] = v33[1] + 1;
-    return len;
+    return EA::RefCountTemplate<int>::AddRef();
 }
 
 // 0x00559590: not byte-exact; the byte-exact version is the lifted one in match/slices/s00559590/s00559590.cpp
