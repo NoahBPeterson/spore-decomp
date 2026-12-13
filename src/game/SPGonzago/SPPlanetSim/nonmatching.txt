@@ -1,7 +1,5 @@
 # va  diff-bytes  reason
 00f278f0 119 complete; 0x44-stride loop register allocation + inline wcslen differ flags: /O2 /MD /Gy /TP /arch:SSE
-00f28680 139 other: the wrapper returns a byte. The converted and empty UTF-16 temporaries have separate cleanup paths. Deletion tests the capacity limit, not the string end. flags: /O2 /MD /Gy /TP /arch:SSE
-00f28780 139 other: the wrapper returns a byte. The converted and empty UTF-16 temporaries have separate cleanup paths. Deletion tests the capacity limit, not the string end. flags: /O2 /MD /Gy /TP /arch:SSE
 00f28880 223 complete; cString group writer (BeginGroup/SetValue/EndGroup); size 272 vs 327; equiv FAIL (eax upper bits)
 00f289d0 225 complete; cScenarioDialog wrapper around 00f28880; size 292 vs 338; equiv FAIL (eax upper bits)
 00f28ce0 186 complete; cVarListSerializer over 0x238-stride array; size 249 vs 226; equiv UNSUPPORTED (0 valid inputs)

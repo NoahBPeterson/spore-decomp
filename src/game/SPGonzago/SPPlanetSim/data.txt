@@ -2,3 +2,4 @@
 015aff90 gTextObjVarList
 015b52b0 gOrnamentDataVarList
 015b4e38 gDefaultOrnamentRotation
+01667bac eastl::gEmptyString16
