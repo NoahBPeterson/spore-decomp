@@ -1,3 +1,4 @@
+#include "assign_trivial_vector.h"
 // src/game/SPEngine/SPGraphicsMorphModel.cpp
 // Object file: SPEngine/SPGraphicsMorphModel.obj.
 
@@ -47,7 +48,6 @@ extern char g_vtbl_Holder841_0[];       // 0x0140da88
 extern char g_vtbl_Holder841_1[];       // 0x0140da84
 extern char g_vtbl_cCreatureAbility[];  // 0x013ef094
 
-extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 __declspec(dllimport) void __cdecl memmove(void*, const void*, unsigned);
 void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -214,7 +214,7 @@ struct Elem14 {
   int* cap;
   int a, b;
   void Init(int n, void* src);                     // 0x00733070
-  int* DoInit(unsigned n, int* first, int* last);  // 0x00758630
+  int* AllocateAndCopy(unsigned n, int* first, int* last);  // 0x00758630
   Elem14* OpAssign(Elem14* o);                     // 0x00758a10
 };
 
@@ -722,30 +722,7 @@ void IVecFillN(IVecIt first, unsigned n, const IVec& value)
 // @ 0x00758a10
 Elem14* Elem14::OpAssign(Elem14* o)
 {
-  if (o != this) {
-    int n = (int)(o->end - o->begin);
-    if ((unsigned)(cap - begin) < (unsigned)n) {
-      int* nb = DoInit((unsigned)n, o->begin, o->end);
-      int* old = begin;
-      if (old && old[-1] != 0)
-        operator delete[](old);
-      begin = nb;
-      cap = nb + n;
-      end = nb + n;
-      return this;
-    }
-    int have = (int)(end - begin);
-    if ((unsigned)have < (unsigned)n) {
-      memcpy(begin, o->begin, (unsigned)have * 4);
-      int* src = o->begin + have;
-      memcpy(end, src, (unsigned)((char*)o->end - (char*)src));
-      end = begin + n;
-      return this;
-    }
-    memcpy(begin, o->begin, (unsigned)n * 4);
-    end = begin + n;
-  }
-  return this;
+    return &VectorCopy::assignTrivial(*this, *o, &Elem14::begin, &Elem14::end, &Elem14::cap);
 }
 
 // @ 0x00758b60

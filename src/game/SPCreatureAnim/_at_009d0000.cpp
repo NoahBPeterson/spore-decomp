@@ -1,3 +1,4 @@
+#include "assign_trivial_vector.h"
 // src/game/SPCreatureAnim/_at_009d0000.cpp -- migrated from slice(s) s009dd6a0, s009db6d0, s009da640, s009d9620, s009d8720, s009d75b0, s009d63e0, s009d5600, s009d3950, s009d29b0, s009d1b40, s009d0c90, s009cfd40 by tools/migrate/rewrite.py
 // Object file: SPCreatureAnim/_at_009d0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -804,7 +805,7 @@ struct PtrVec {
     u32* e;
     u32* c;
     u32 alloc;
-    u32* DoAllocate(u32 n, u32* first, u32* last);      // 0x9d7560
+    u32* AllocateAndCopy(u32 n, u32* first, u32* last); // 0x009d7560
     void DoAllocateN(u32 n, void* a);                   // 0x9d69b0
     PtrVec& Assign(const PtrVec& o);                    // 0x9d7bb0 operator= (named so the checker finds it)
 };
@@ -3043,33 +3044,7 @@ bool LessWord::operator()(S a, S b)
 // @ 0x009d7bb0
 PtrVec& PtrVec::Assign(const PtrVec& o)
 {
-    if (&o != this) {
-        u32* oe = o.e;
-        u32* ob = o.b;
-        u32* tb = b;
-        u32 n = ((char*)oe - (char*)ob) >> 2;
-        u32 capn = ((char*)c - (char*)tb) >> 2;
-        if (n > capn) {
-            u32* p = DoAllocate(n, ob, oe);
-            FreeArr(b);
-            b = p;
-            c = p + n;
-            e = p + n;
-            return *this;
-        }
-        u32 cur = ((char*)e - (char*)tb) >> 2;
-        if (cur < n) {
-            memcpy(tb, ob, cur * 4);
-            u32 cur2 = ((char*)e - (char*)b) >> 2;
-            u32* src = (u32*)((char*)ob + cur2 * 4);
-            memcpy(e, src, (char*)oe - (char*)src);
-            e = b + n;
-        } else {
-            memcpy(tb, ob, (char*)oe - (char*)ob);
-            e = b + n;
-        }
-    }
-    return *this;
+    return VectorCopy::assignTrivial(*this, o, &PtrVec::b, &PtrVec::e, &PtrVec::c);
 }
 
 // @ 0x009d7c80
