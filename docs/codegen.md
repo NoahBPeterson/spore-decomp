@@ -210,9 +210,14 @@ and cl 15.00 share with VC6 in outline. The Spore-specific shape of each rule:
   written twice without a local; a **kept `lea`** means a `T& ref = v[i];` local.
   Calling a trivial inline accessor instead of the raw member fixes stubborn
   register swaps (Papercut `bfs4 s00902460…`).
-- **First assignment matters, declaration order usually does not.** cl 15 at
-  `/Od` is the exception: there, slot order is a name hash (§6.4). At `/O2`,
-  permuting declarations is normally byte-identical.
+- **First assignment matters; declaration order matters less, but it is not
+  free.** At `/Od` slot order is a name hash (§6.4). At `/O2`, permuting
+  declarations is often byte-identical, yet cl 15 orders two operands by a
+  hash of each symbol's key, and a declaration (even an unused initialized
+  local) can move a symbol's key. That flipped a folded memory operand at
+  0x008a6430, an `addss` operand order at 0x00aa5de0, and a scratch-register
+  pick at 0x00843320 (§20, "Symbol keys"). Try both declaration orders before
+  calling a register or operand-order residual a wall.
 - **Write a local's initializer where it is first used, not at the top of the
   scope.** A `void* h = 0;` declared early and passed as `&h` to a later call can
   force a `push ebp` frame and shift the prologue; moving the declaration down to
@@ -430,8 +435,12 @@ unconditional skip, and switch lowering to range-check + jump table or a
 - **`do { if (a) break; ... } while (0)`** is the idiom for a guarded block with
   several forward exits to one join; nested ifs/early returns often compile
   identically because cross-jumping rebuilds shared exits.
-- **`goto` ladders** are occasionally the only exact form where an if-chain and
-  a switch both fail (`matching.md` grim_is_key_active).
+- **No `goto`, ever.** The project forbids `goto` in all source. Functions once
+  thought to need one have matched in goto-free forms: write a shared
+  failure block inline at each site so `FgTailMerge` merges it (0x00945ed0), a
+  tail-recursive self-call, a flag-driven `while`, nested `if`/`else`, or a
+  per-case local plus one copy after the `switch` (§20, "Switch dispatch and
+  goto-free control flow").
 - **[13] vs [15]:** Havok code under cl 13.10 loses the compare structure only
   when the compiler version is wrong; the block shapes themselves are the same
   family.
@@ -902,7 +911,10 @@ original's `strlen` loop + `rep movsd/movsb` instead of unrolled `movs`
 ## 13. Toolchain and flags
 
 Fix the profile from Rich/`@comp.id`/archive provenance first, then work on
-source. Flag matrices almost never explain a residual in game code.
+source. Then sweep the row's flags before editing source: #380 matched 17
+near-misses by changing row flags alone, and a later repair round matched more
+the same way (0x00723d60, 0x0080fc50, 0x008093b0). The diff signature names the
+flag (§20, "Flag sweep first").
 
 ### 13.1 Recovered build settings
 
@@ -1049,7 +1061,7 @@ The dec1 and mig waves (reports in `work/claude/dec1_reports/`, requests in `wor
 - What does move bytes is what the casts usually stand in for: a wrong member TYPE (`void*` locals vs a typed self-referential node), a wrong layout or padding, and missing language constructs (arrays of destructible objects, `bool` returns, base destructors). The higher exact rate of member-style code in the slices comes from those, not from the syntax.
 
 **Still without a lever**
-- the `sub eax,N / je` dispatch chain (0x7e0340, 0x7e05e0), where switch, if-chain and unsigned switch all give range compares;
+- the `sub eax,N / je` dispatch chain (0x7e0340, 0x7e05e0), where switch, if-chain and unsigned switch all give range compares. An explicit `case` that returns the default value is a lever for this shape (§20, "Switch dispatch and goto-free control flow", 0x00cf7a50);
 - the property-UI `Modify*` frame of 0x60 against the original's 0x4c (nine functions);
 - a callee's ABI that is custom register arguments.
 
@@ -1124,7 +1136,8 @@ Mined from the final-report lessons of 127 DeepSeek sessions and 45 `work/match/
 
 **Not source-controllable** (confirmed across many slices; record the function as complete and move on after two rounds without a diff drop)
 - Which callee-saved register holds `this` or a loop pointer (`esi`/`edi`/`ebx` swaps), and `edx`/`ecx` swaps in the same instruction stream.
-- MSVC 2008 stores a constructor's `field = 0` before the base vptr, and cl15 does the reverse.
+- Where a constructor stores a field relative to the base vptr is source-controllable: give the field a
+  non-polymorphic first base, which is constructed first (§20, "Constructor store order"; 0x010593e0).
 - The frame sharing around pushed `double` varargs, which costs 12 bytes in `cSetC`/`V2`/`V3`/`V4`.
 - Six `push`es against `sub esp,0x18` plus six stores for a by-value 6-int block (five 0xba5xxx functions).
 - Extended-precision x87 ordering that differs by one ULP.
@@ -1233,6 +1246,427 @@ Havok versions (pull request #985, notes in #986). They are about Havok 3.1's ow
 - **Index the array each time** (`elements.m_data[i].x`) instead of caching a reference to the element. That gives
   retail's loop shape in `combineMassProperties`.
 - **`invSqrtOrZero`** is `len2 != 0 ? 1 / sqrt(len2) : 0`.
+
+## 20. Levers from davurphy's matching lessons (2026-12)
+
+These come from the matching field guide that davurphy wrote while matching several hundred functions
+([pull request #1096](https://github.com/NoahBPeterson/spore-decomp/pull/1096)). Each item is restated here as a
+symptom, a spelling and evidence addresses. Tags **[15]** and **[13]** are as in the rest of this guide: cl 15.00, and cl 13.10
+(`/vc71`). An item with no tag is a [15] item. As always, a rule explains a mechanism; retest it at your address. Many items
+are *steering*: they match, but they are not how the original author wrote the code. Say so in the pull request.
+Try plain levers (a real type, a real signature, a real idiom) before a steering construct.
+
+Names of c2 passes used below (c2 is the cl 15.00 backend):
+
+- **FgTailMerge**: merges identical blocks. A late flow pass (FgDoLateFlowOpts) runs it again after register allocation, which
+  is why copies that exist during allocation can still cost no bytes.
+- **Color**: the global register allocator. It gives callee-saved registers out in priority order.
+  A variable's priority counts its references per block, weighted by `P`, the number of variables referenced in that block.
+- **Globregs**: chooses which variables Color gets to colour (the global-register candidates).
+- **RegAssign**: picks the scratch registers (`eax`, `ecx`, `edx`) for temporaries, with a cursor that rotates.
+- **OPENTERLOAD**: the IL node for a load that is issued again at a block entry (a reload).
+- **AddrModes**: folds address arithmetic and memory operands into one instruction.
+- **OptFuncExpr**: rebuilds each call's expression tree, so it decides where the argument pushes and the call go.
+- **StackPack**: packs locals into frame slots by size and use count.
+- **HshBuildTable**: the hashing pass behind common-subexpression elimination.
+- **MdmCanShrinkWrap**: decides whether callee-saved pushes may move past an early exit (shrink-wrapping).
+
+### 20.1 Flag sweep first
+
+Before editing source, change the row's flags on the signature the diff shows. #380 matched 17 near-misses with unchanged
+source this way (seven needed `/GS-`; four `/arch:SSE`, four `/arch:SSE /fp:fast` and eight `/fp:fast`; one dropped
+`/arch:SSE`), and a later repair round found more (the addresses below).
+
+| Diff shows | Try |
+|---|---|
+| Ours alone has a stack cookie (`xor eax,esp`) | `/GS-` (0x00723d60, 0x006aa4c0, 0x00756c70, 0x00756d80, 0x006f69c0) |
+| x87 where retail is SSE, or `ucomiss` against `fcomp` | `/arch:SSE`, `/arch:SSE /fp:fast`, or `/fp:fast` |
+| Under `/arch:SSE`, float compares or conversions still differ in SSE2 forms | add `/arch:SSE2` (0x0065f820, 0x0074fea0, 0x00c65b50) |
+| A 36-byte struct copy is `movq` where retail has `rep movsd` | the row's `/arch:SSE2` is wrong: use `/arch:SSE` (0x0080fc50, 0x0080dfe0) |
+| Retail has no `fs:[0]` frame | drop `/EHsc` (0x008093b0, 0x00962360) |
+| Retail has an EH frame and no cookie | `/EHsc /GS-` (0x007de7d0) |
+
+Two source-side ways to lose a `/GS` cookie without `/GS-`: a byte array (`char[N]`, `uint8_t[N]`) inside a local struct
+counts as a buffer, so spell the storage as scalar fields or `uint32_t` arrays of the same size (0x00679ff0, 0x00902640,
+0x00a71a00, 0x008b3ae0); and an `__m128` helper can add a `$GSCopy` (0x00a8b420). A header struct that embeds a fixed array
+needs `/GS-` for real (0x0050aac0). Count a module's other manifest rows before probing a flag: a note's flags apply to one
+row, and a wrong `/vc71` in a note is overridden by the module's rows (0x01140b20, 0x011433b0).
+
+### 20.2 Constructor store order, and symbol keys
+
+- **A constructor that stores a field before the base vptr** has a non-polymorphic first base that holds the field.
+  The first base is constructed first, so its members are stored before the derived vptr, with every offset unchanged
+  (`struct ToolHitMessageData { ... }` as the first base, 0x010593e0). Pitfall: if the first base has no `virtual`
+  but a later base does, MSVC moves the polymorphic base to offset 0 and breaks the layout (0x00da6880).
+  A real non-polymorphic base and `static_cast<Base*>(this)` also pick registers for a sub-object passed by address
+  (0x00df3be0), and a derived-to-base cast turns `add reg,off` into `lea eax,[reg+off]` (0x00d9af60).
+- **Let real base and member lifetime supply the order.** Declare the real base constructor and the members' inline default
+  constructors, then write `: hkShapeCollection(), m_radius(radius) {}` (0x010c6890). A derived-table assignment written before
+  a whole-colour copy gets the compiler's table store between the scalar stores (0x00e90d80, 0x00e90d00).
+- **Symbol keys.** cl 15 orders two commutative operands, and some scratch picks, by a hash of each symbol's key, and
+  a declaration moves a key. This is why declaration order is not always free (§4).
+  - `Vec3 const& metric = m_metric;` declared before `e1` made the multiply fold `mulss xmm1,[esi+0x1d8]` as retail does;
+    declared after, it changed nothing (0x008a6430).
+  - An unused local such as `int d0 = cnt;` before the pointer local moved the key and gave retail's `addss` order
+    (0x00aa5de0); six unused initialized locals shifted a `[base+index]` choice (0x00629220).
+  - Declaring `const char* pScope = scope.mpBegin;` after `unsigned n = ...;` removed a register preference and
+    matched all 30 scratch picks (0x00843320). Declared before a call, a NULL result local gave `xor edx,edx` under `/vc71`
+    (0x011fe030) **[13]**.
+  - A value-side copy of the loop counter (`int j = i;` used in `(short)(base + j)`) flipped a base/index pair, where a
+    copy on the address side was neutral (0x0071ff50). A copy of a parameter (`int n = rows;` first) did it at 0x007aceb0.
+    Writing the walk as a slot-index loop (`for (k...) r = (Region*)(g + 4) + k;`) did it at 0x00eca010.
+  - Net-zero changes to parentheses shift the key's parity (0x008f1c40, 0x00728c90). Such keys break after any edit
+    above the line, so retest them.
+  - Cross-reference: §6.2 for the id-keyed SIB family.
+
+### 20.3 Narrow `__restrict` on an output or local pointer
+
+Symptom: a load sits after a store that retail does before it; a tail-call `jmp` is blocked after a lookup whose result
+shares a stack temp; a loop counter is reloaded after an inlined `push_back` store; or a copy loop lacks the `d - s`
+pointer difference. Spelling: qualify only the pointer whose non-aliasing you can show from the callers.
+- Output buffer: `T* __restrict out` gave load-before-store (0x00a529c0). Native callers pass separate stack result
+  buffers, which is the contract. Explicit snapshot locals failed. Rebind the manifest symbol if the qualifier changes the mangling.
+- Output read once through a volatile pointer as well: `ResourceKey* __restrict result = *(ResourceKey* volatile*)&out;`
+  (0x006414e0). Either alone failed.
+- Local result of a lookup: `cAnimatingCreature* __restrict c = GetCreature(id);` unlocked `jmp` (0x0059cbd0, 0x0059cd20).
+- Stream holder or output struct to hoist vtable loads (0x005957d0, 0x008ffa20); `int* __restrict p` in a fast path to
+  stop a counter reload (0x0071ec20, 0x0071ee10); both pointers of `while ((*d++ = *s++) != 0) {}` (0x0092fa50).
+- A restricted receiver after an early key snapshot matched 0x00e532e0, but do not restrict a pointer that reaches a
+  separately allocated buffer.
+
+### 20.4 EH frame construction: write real lifetimes
+
+Symptom: retail alone has `push -1; push handler; mov eax,fs:[0]` and state stores, and hand-written cleanup never
+makes one. Write the function as a real class whose bases and members have inline destructors; cl then emits the frame, the
+state numbers and the unwind order. A pull request of 22 such functions, and later ones of 38 and 72, used these rules.
+- Use bases whose inline destructors restore their vtables, members that release through the real vtable slot, and
+  vector-storage bases that free after the derived destructor has released the elements.
+- `__declspec(novtable)` on the derived class when retail stores no vtable of its own on entry. A base without a destructor
+  (an interface at `+0`) gives no exit store. Grouping two bases under an intermediate class merges them into one state.
+- Declare the free helper `throw()` (0x00f47380) so no state is pushed around the final free. Keep release callees C++:
+  under `/EHsc`, cl treats an `extern "C"` callee as nothrow, and an `extern "C"` definition gets no frame
+  (0x007a4380, 0x006b8ca0, 0x007a8810, 0x006e10a0, 0x00a150e0).
+- Constructors: list members in initializer order, so a throw in a later member unwinds the earlier ones. Placement `new` needs a
+  matching placement `operator delete` or cl emits no cleanup (`NewKeyNode`, `CloneBigPair`, which is `__stdcall`).
+  An empty struct in `new (args) T(x)` makes cl allocate 1 byte and drop the frame, so give `T` its real size (0x00688dd0).
+- A function that is not itself a destructor can get its frame from a scoped lock (`cJobManager::GetJobStatus`) or from a
+  temporary with a destructor passed to a reallocating insert (`IObjVec::PushNull`).
+- Define view and lifetime classes at namespace scope: a class local to a function has internal linkage, and its unwind
+  funclets pass `this` in `eax` where retail uses `ecx` (0x00a3b890). Declare a base's virtual destructor without a body:
+  a visible empty one is nothrow and drops that base's state (0x006b6490). A qualified `p->T::~T()` is inlined; an
+  unqualified one is not. Destructor `throw()` specifications can decide the cleanup state (0x00a683b0).
+- Retail keeping `first` in a stack slot in a copy loop does not mean a try/catch (0x006f8710, 0x0079b1c0, 0x0079b2a0).
+- Rows need `/GS-`. Some factories need no `/EHsc` at all, with no frame in retail (0x010e68d0, 0x010e1340, 0x010cff30).
+
+**Dead-folded constructs still create EH states.** A construct whose code folds away can leave its state in the unwind
+table, which is what an otherwise exact function may lack: a 1-byte struct with a destructor in an unreachable constant-folded
+branch raised the table from 5 to 6 states with no bytes (0x00a17da0); an `if (q) q->Release()` whose branch folds away
+(0x00740e90); a default-argument constructor whose `AddRef()` or `DoAllocate()` folds at 0 still emits retail's empty frame
+(0x0068c040, 0x007c75e0).
+
+### 20.5 Delayed zero offset
+
+Symptom: a load that retail does not fold, or an operand order or register that the compiler's copy propagation and load
+CSE (common-subexpression elimination) erase. Spelling: give an index a zero that survives the early passes and folds only
+afterwards. Declare `T a2 = x; T a3 = x;` so that `x` has two uses and the copies are kept, then write
+`&var + ((a2 + a3) - 2 * x)`. The late `OptFuncExpr` pass folds the term to 0, so the code is unchanged and no
+barrier or `volatile` remains (0x009cb5a0, 0x006eae40).
+- If both `a2` and `a3` have another real use (for example `if (a2 & 0x100)` and `arr[a3]`), `GlobalOptimize` cannot fold it
+  before Lower. This matched 0x00808d40, 0x006f87f0, 0x008220e0, 0x00a71580, and later 0x0073cbc0 and 0x00aa5de0.
+- It fails when `x` is the copied variable itself (c1xx reassociates it), or when the register allocator merges a
+  single-definition copy back into its source (0x008b9400, 0x00760450). Use it only as steering.
+- A neighbour: `p[this - this]` is a zero index that is not folded, so a second load of a member survives (0x0073d6b0).
+
+### 20.6 `__declspec(noalias)` on a callee declaration
+
+Symptom: the frame is larger than retail's because a local whose address goes to a call stays live until the last call, so no
+later temp shares its slot. Spelling: add `__declspec(noalias)` to the **declaration** of the function that receives the
+address. It matched 0x006f69c0 (callee 0x006ec4a0), 0x00692900 (0x0093aa70) and 0x006a8610 (0x006a3920).
+- Use it only for a callee that touches nothing but its pointer arguments, as far as the caller can tell, and gate the whole file:
+  the declaration affects every caller.
+- It does nothing for a virtual call (0x007e67a0). If it makes the frame smaller than retail's, retail had none (0x009cbee0).
+  If the callee's body is in the same file, c2 summarises that body per parameter instead (0x0073e410).
+- Variants: a forward declaration of an out-of-line helper defeats same-TU interprocedural register allocation, so a value spills
+  around the call (0x00a86590); `noalias` on an out-of-line vector `push_back` helper removed redundant reloads
+  without `__restrict` side effects (0x0080fc50).
+
+### 20.7 Dead-folded address-taken marker
+
+Symptom: a local that retail keeps in memory, or in a slot of its own, is promoted to a register or shares a slot.
+Spelling: `int z = 0; if (z) Touch(&x);`, with `Touch` any declared function (no body needed). The call folds away and emits
+no code, but `x` is then treated as address-taken. Check the frame offsets after each use.
+- Keep one loop pointer in two variables: read through a short-lived `cur`, advance `cur = Next(node); node = cur;`, and mark
+  `node` address-taken (0x00a17da0).
+- Keep a local out of another's slot (0x007269b0); bring back a local's stores (0x00f8fe60). It can also hurt: at 0x00843320 it
+  spilled a member and let blocks merge.
+- A parameter whose address is taken is never in a register; take the address of a copy instead (0x007011d0). A `volatile`
+  store to a local is not a kill: it keeps the local live from entry (0x007d3b60).
+- Cross-reference: §15 "MSVC reuses a dead parameter's stack slot"; StackPack sizes in 20.21.
+
+### 20.8 Register ties: equal-arm `else if` chains and clean edits first
+
+Symptom: two callee-saved registers are swapped (`esi`/`edi`, `ebx`/`ebp`), or a value should stay in `ebx` across a
+split. Order of attempts:
+1. Clean edits that change `P`. Unwrap trivial inline wrappers (0x0080a0f0, 0x007ee780); move a shared fetch into each branch
+   (0x007632f0); split `r == 4 || r != 7` into `if`/`else if` (0x00630470); separate combined lookup arrays (0x00df2920).
+2. Steering fallback: flat equal-arm branches with a dummy bit test, `if ((uintptr_t)p & 0x100) S; else if
+   ((uintptr_t)p & 0x200) S; else S;`, survive to Color, and FgTailMerge then collapses them to **zero bytes**
+   (0x00901c60, 0x00943910, 0x007206b0, 0x00994b00, 0x00c27be0, 0x0065f820). Nested equal arms collapse before allocation
+   and change nothing.
+3. Variants of the same idea: duplicate `x = 0` into both arms so `ebx = 0` survives a spill, and the late merge folds it back
+   (0x009440e0, 0x00a8a450); duplicate a shared tail into both arms to give a web a fourth use (0x00fc8660, 0x00cf31f0);
+   raise other variables' priority above a stack argument (0x008b3040, 0x008b2da0).
+
+### 20.9 Alignment and frame realignment
+
+- **A local of 64 bytes or more gets 8-byte alignment** in cl 15.00, while retail's is 4-aligned; every slot below it then shifts
+  by 4. `__declspec(align(4))` on the local's type overrides it (0x0095b310, 0x008f1c40, 0x00a8f6a0).
+  An earlier note called this a wall (0x008f1c40); the same rule explains the 8-byte frame shifts at 0x008e8af0.
+- **`/Od` 16-aligns large class locals** where retail has them 4-aligned (every slot 8 bytes low, frame `0xa98` against `0xa90`):
+  `__declspec(align(4))` on the locals (0x004bcc50). A trailing dead `ScratchSlots<N>()` supplies leftover bytes at the frame's bottom.
+- **`and esp,-8`:** a 64-bit local qualified `__declspec(align(8))` emits `push ebp; mov ebp,esp; and esp,-8`
+  (0x0068c220, 0x006afcb0).
+- **`and esp,-16` with no visible vector local:** a dead `__m128 sseScratch = _mm_setzero_ps();` makes cl realign with no
+  instructions and no cookie (0x00b5a390); for Havok see §19.
+
+### 20.10 Switch dispatch and goto-free control flow
+
+Switch lowering (FgLowerSwitches) and tail merging respond to statement structure. For the `sub eax,N / je` chain that §15
+listed as lever-less:
+- An explicit `case 1: return kDefault;` that returns the same value as `default` keeps retail's successive subtract-by-one
+  compares (0x00cf7a50).
+- A separate `return` per case stops stacked labels from narrowing to a byte-index table (0x00729430); grouping labels
+  controls the entry count and index map (0x00e04450). Explicit zero-delta cases such as `case 0: amount += 0; break;` keep
+  dense jump tables (0x00cfe820), and `switch (id)` in place of an `if` chain gives the binary-search tree (0x00e62700).
+  Splitting `case 0: case 1:` into two blocks changed register colouring (0x00925220).
+- `switch (hash)` with the work done inside each case matched binary-search dispatch (0x00817c40, 0x00572260). A sparse
+  switch is laid out by case value, so moving a case changes nothing, but a standalone `return true` merges into the first
+  matching exit in source order (0x01074bb0).
+
+**The project forbids `goto`.** Goto-free forms that matched functions once thought to need one:
+- A block that several later failures jump back to: write it **inline at each failure site**
+  (`if (RetryJob(info, true)) bRelockOnly = true; else bOk = false; break;`). FgTailMerge keeps the first copy and turns
+  the rest into backward jumps (0x00945ed0, 1,601 bytes).
+- A retry loop: a tail-recursive self-call (`if (nSize == 0) return AddCore(0, ...);`, 0x00926650), or a flag-driven
+  `bool found = true; while (found) {...}` that stays top-tested (0x00e2a760).
+- An error ladder: nested `if`/`else` with one `return m;` (0x008d10f0).
+- A switch whose null result jump-threads past a merge: assign each case into its own local and copy once after the `switch`,
+  `p0 = pTmp;` (0x0091a7a0). A three-way compare `c = 0 / -1 / 1;` in a binary search lets cl place the cold arms past the
+  epilogue (0x008bdf80). A small call+flag tail copied into both arms shares the call (0x00bc20e0).
+
+### 20.11 One `bool ok` exit
+
+Symptom: retail returns false with `mov al, bl` (a copy of a zero register) where ours has `xor al, al`; or a `je` goes
+to the wrong exit. Spelling: declare `bool ok = false;` at the top, assign it on **every** path, and end with one `return ok;`
+(0x00a656b0). A kept `bool ok = false;` with one early `return Init(...)` merged `ok` into `bl` and came out larger. Related:
+- Deleting a redundant inner `else { return false; }` let jump threading route to the common exit (0x006ab120);
+  `bool ret = false;` before a callee pins 0 in `bl` across calls (0x00a57b60, 0x005973a0).
+- A cross-block bool: a value consumer (`shown = (vcall & 1); return shown;`) keeps it in `bl` (0x01065b30); a predicate
+  consumer always gets the `push ecx` / `pop ecx` homing pair (0x005dfb40), so change the consumer.
+- Re-test the variable instead of keeping a flag for the same condition (0x00aa5de0).
+- A helper that is inlined at several sites needs one `return`, not early returns, or later sites tail-duplicate the
+  epilogue (0x00e68b30).
+
+### 20.12 `switch ((int)c)` and other block-order levers
+
+Symptom: the same instructions with an arm or loop set-up on the other side of a branch. If no `if`/`else` spelling moves it,
+write the condition as `switch ((int)cond) { case 0: ... default: ... }`: blocks then follow the case list, where `if`/`else`
+keeps them in place (0x0083bcd0 with 2,682 bytes; 0x00945ed0). It is steering. Other levers, in the order to try:
+- Early `if (!c) return R;` or `if (!c) continue;` in place of a trailing `if (c) {...}`, or the reverse. Read retail's
+  fall-through layout (0x00a49990, 0x00a49f20).
+- Explicit `if`/`else` for a ternary, and flipping the branch polarity, rotated cold blocks past `ret` (0x00aa3040).
+- A `bool err5 = false;` set inside cases and tested after the `switch` steers tail merge and cold-block rotation
+  (0x0098ad40, 0x00942ff0).
+- A phi-shaped ternary (`s = M ? M->GetSkin(1) : 0;`) defeats a fused `test eax,eax` fold (0x0058a350); collapsing an
+  `else if` ladder into one return expression flipped a merge target (0x00b0f0c0).
+- A branch-polarity residual can be an inverted sense: read the target block first (0x00ce8ee0).
+
+### 20.13 The `add` / `sub` family
+
+cl 15 turns a source negative-constant add into `sub`. To get retail's `add reg,-N`:
+- A two-constant select `r = (d > 0) ? 0x20u : 0xffffffe0u;` (0x008ac070).
+- A closed-range test on a pre-widened 32-bit value, `int t = ch; if (t >= 0x30 && t <= 0x39)` (0x008f3a10); on a 16-bit value it
+  stays `lea`/`cmp r16`.
+- A typed pre-decrement as its own statement, `int* q = (int*)r; --q; if (q == 0) ...` (0x0095fc50).
+- A bool-temp closed range, `bool inRange = (mode >= A) && (mode <= A+1);` (0x00c8fbb0).
+- `_ReadWriteBarrier()` immediately before `int n = rc - 1;` gives `add eax,-1` (0x00840420).
+- An unsigned `((unsigned)(a - b) - 1u) * 8u` avoids the signed `-8` reassociation and gives `lea edi,[edx+ecx*8-8]`
+  (0x00884100).
+The RTM and SP1 compilers were byte-identical for this family, so it is source shape, not provenance.
+
+### 20.14 Shrink-wrap blockers and enablers
+
+Symptom: retail pushes callee-saved registers after an early exit and ours pushes at entry, or the reverse.
+- A class argument passed by value and built in place turns shrink-wrapping off for the **whole function**, even inside an
+  inlined helper (0x00eff790, from `Vector3 operator*(Vector3 v, float s)`). A const-reference parameter restored it.
+  So if retail pushes at entry, a by-value struct parameter (0x006a1e80), a by-value functor argument (0x009aa5e0), or a
+  4-byte copy-constructible wrapper (0x00958570) is the blocker you want.
+- A named local whose address is passed blocks a tail call; a compiler temporary does not. Closing the local's `{ }` block before
+  the last call restores the tail call (0x01035900). Restoring a callback's full arity blocks a sibling `jmp` (0x0068da70).
+- Merging cold paths into one trailing cleanup lets `pop esi` precede the final call (0x00921bc0).
+
+### 20.15 Scope destructible locals in `{ }`
+
+An inner block runs the destructor early, before a `return` or an unlock tail. It removed a save-and-copy spill
+(0x005bf470), enabled the `Unlock` tail call (0x00998d70), and cleared a `LiveOnDef` conflict so the frame fell from `0x2c` to
+`0x28` (0x0098ab40). Disjoint inner scopes share storage (0x006f65d0); one local declared above two sequential loops shares
+a slot (0x008f9ed0). Discard a placement `new` result when the pointer is already known (0x0070e6b0).
+
+### 20.16 Same-TU interprocedural facts
+
+cl 15.00 summarises same-file callees, so where a helper is defined matters.
+- Define the lookup helper in the file: escape analysis then proves a stack address does not escape, which unlocked a
+  tail `jmp` (0x00615330). Same-TU EASTL definitions let it prove a temporary is never mutated, and that `mpEnd` is invariant
+  (0x005f0b40, 0x00613860, 0x00613b10).
+- A callee's register kill set changes its caller's allocation. Compiling two unmatched x87 callees as SSE kept constants in
+  `xmm1` across the calls (0x009cbdb0). Avoid `volatile` or a barrier in such a callee: it then looks like it touches memory.
+- Interprocedural analysis sees an out-of-line definition above the caller, not an inline member body deferred to the end of
+  the file (0x009e5070). A static helper needs its real caller in the file, or cl drops it (0x008b2be0).
+- When an in-TU body fixes one function but `unmatched_check` flags its other callers, put the body on a dedicated helper used
+  only by the target (0x00846c80, 0x009e5070).
+- Also: `static` plus `__declspec(noinline)` keeps a convention or an out-of-line constructor (0x0085d830, 0x0107e820);
+  changing an `extern` global to TU-local `static` removed stray relocations on VC7.1 **[13]** (0x0107f050, 0x0107f250).
+
+### 20.17 `OptFuncExpr`: call argument order
+
+Symptom: a push is on the wrong side of a call, or a vtable load is after the pushes. `c2force` `order` lines cannot move an
+instruction across a call, so this needs a source change.
+- A plain deref of a call's result, `*prop->GetFloatValue()`, moves the other pushes after the call; an indexed deref,
+  `prop->GetFloatValue()[k]`, does not (with `k` a delayed zero, 20.5; 0x00826960).
+- An inline call in an argument list (`operator[]`, `begin()`, a smart-pointer conversion) is computed before the whole
+  statement and leaves a temporary that Color allocates. Write plain member access (`mHolderWindow.mpObject`).
+- A virtual call's vtable load comes before the argument pushes, and a class-type argument does not change that (0x007f6a60, still unmatched after about 30 probes).
+- A call argument computed into a named local inside a small early-return helper moves its setup chain ahead of the pushes
+  (0x0076edf0). Cross-reference: §17 "Keep a virtual call a single expression".
+
+### 20.18 Operand folding, stack arguments and barrier variants
+
+- **Defeat `AddrModes` folding.** An equal-arm phi on `off = i * 4` blocks `[reg*4]` scaling (0x007206b0). A barrier around a
+  float store prevents memory folding under `/fp:fast` (0x00a7c350). Local 8- and 12-byte wrapper structs (`Wrap8`, `Vec2Wrap`)
+  unfold `[esi+0x68]` into a load (0x00a89a90, 0x00a86590); a 4-byte `Wrap4` does it without growing the frame (0x0073cdf0).
+  Declaring a local before a struct that is passed by reference flips the key order (0x00aa3a30).
+- **A stack argument that retail reloads from its incoming slot, where cl promotes it to a register** (0x008b3040, 0x008b2da0,
+  0x00a12f90). `T* volatile keep = &arg;` gives the allocation but costs 2-3 instructions. Better: equal-arm chains (20.8) that
+  raise other variables' priority above the argument, so it spills back to its slot with no `volatile`.
+- **Narrow volatile before a barrier.** `void* k = *(void* volatile*)&key;` placed **immediately before** an existing
+  `_ReadWriteBarrier()` keeps each lazy callee-saved push beside its own initialization (0x00fa42e0, 0x00fa4360). In the entry
+  block, or after the barrier, it failed. A volatile read of one element, `int f = *(volatile int*)first;`, pins an integer
+  load pair (0x00d9f6f0).
+- **Barrier variants.** Barrier after a zeroed counter, not inside the loop (`unsigned i = 0; _ReadWriteBarrier(); for (...)`,
+  0x01137cd0). One fence in the next member's initializer, `mpRef((_ReadWriteBarrier(), static_cast<IRefV08*>(0)))`, when the
+  boundary is a constructor's member store (0x00d2ba60). One fence per constant at each first use (0x00b63bd0). A full-width
+  snapshot before bool extraction, `unsigned s = m; _ReadWriteBarrier(); bool w = (s & 1) != 0;` (0x00b322c0). A destructor-entry
+  barrier orders a compiler vptr store, and a named virtual target followed by a barrier is in §17.
+- **VC7.1 needs the declaration** **[13]**, or `_ReadWriteBarrier` is an unknown name (the local `intrin.h` shim lacks it):
+
+  ```cpp
+  extern "C" void _ReadWriteBarrier();
+  #pragma intrinsic(_ReadWriteBarrier)
+  ```
+
+  It restored store/load order at 0x010dcd00 and 0x0108fb40. Under cl 15.00 use `#include <intrin.h>`. Look for the declaration
+  in the file before proposing a barrier.
+
+### 20.19 Floating point
+
+- **x87 clamp.** A fresh result variable with an explicit final `else` kills the deeper bound first; reassigning the live value
+  discards the top first: `double res; if (v >= h) res = h; else if (v < l) res = l; else res = v; out[0] = (float)res;`
+  gave retail's `fstp st(2); fstp st(1)` (0x00abda70). Negating the sense, `!(fabsf(v) <= K) && v > L`, removed an `fxch` (0x00ed83f0).
+- **`/fp:fast` sums.** The order locals are first assigned shapes a rebuilt sum, and separate `-=` lines set the load order:
+  deltas copied in order y, z, x then `dx -= pos->x; dy -= ...` (0x00e8c120). The compiler reorders a sum by symbol key, so a
+  body-local sum can give retail's z, y, x loads (0x010593e0). `(float)((double)p->x*p->x + ...)` gave `fadd dword`, which equals
+  the float sum only under `/fp:fast` (0x01049040). Flag such a spelling.
+- **A single float result.** If retail spills through `movss [esp],xmm0; fld [esp]` and ours folds to `fld [const]`, use one float
+  result variable assigned on every path and returned once, or `return c ? 1.0f : 0.0f;`, with float-typed constants where retail loads
+  `fld dword`. A single-site `volatile float` local makes the spilled `fld [esp]` lead a multiply (0x00ffda80; §9.1).
+- **Division and conversion.** `in[0] / len` directly gives SSE `divss`, where a precomputed `1.0f / len` folds to x87 `fdivrp`
+  (0x005ce2a0). Direct `(unsigned)f` gives inline `fistp qword`, where `(unsigned)(__int64)f` calls `_ftol2` (0x00a54560);
+  `(float)(unsigned)x * 0.001f` adds the `+ 2^32` adjustment by itself (0x00bc1690). `if (*pf > *pg) res = pf; else res = pg;`
+  removes an unwanted `cmov` under `/arch:SSE2` (0x00c65b50).
+
+### 20.20 `/Od` levers
+
+- Sequential and nested `{ }` blocks place locals at exact `[ebp-N]` offsets (0x00415310, 0x004a2350, 0x0056def0).
+  A body-local `struct Helper` with `static __forceinline` methods controls right-to-left argument evaluation (0x00423160), and
+  nested helpers reproduce deleting-destructor tails and slot layouts (0x004055b0, 0x0041e770, 0x004207e0).
+- Byte-flag packing follows inline-depth scope: a depth-1 helper's bool creates the pack and a depth-2 helper's joins it
+  (0x00565f50). A trailing `const Alloc& a = Alloc()` empty-struct default argument shifts a following const-ref temp by one byte
+  (0x0056bd30, 0x0056c2d0). Name hashes govern named locals only (§6.4).
+- A union returned by value is copied through a hidden temp; return the raw `unsigned int` (0x00403af0). A copy passed by address
+  (`lea ecx,[ebp-N]`) is an implicit conversion temporary: declare the callee again with the parameter types that force the
+  conversions, and call it with the original arguments (0x00532fe0); that function also needed `#pragma inline_depth(0)` with
+  `__forceinline` on the helpers.
+- Unary `+` binds a copied scalar temporary to a `const T&` (0x00433210). A file-scope `inline float fabs(float)` from the
+  VS2008 `<math.h>` gave a conversion temporary at `ebp-0x41c` where `fabsf` did not (0x004f01f0).
+- An `if (0) {}` at the end of a file-local `static inline` helper emits no code but leaves a label, and `/Od` resets its register
+  cursor to `eax` at a label (0x00469bb0, 0x0046aac0). A declaration-only member at one call site removes an inline call's dead
+  frame region (`T& IndexOutOfLine(const K&); // 0x005526a0`, 0x0054fb00).
+
+### 20.21 Smaller levers
+
+- **`#pragma optimize("", off)` leaks** from earlier in the file into a function: restore optimization around the target
+  (0x00c8b520).
+- **A call target may be a writable `.data` slot** holding an import thunk, not an IAT call. Call through an extern global function
+  pointer (0x0107f6c0, `/vc71`) **[13]**; a normal `dllimport` let cl hoist the load out of the loop.
+- **Trailing-padding residual.** A body that is instruction-exact, with differing bytes only after its `ret` (`int3` padding and
+  a folded one-byte empty function), is a link-layout fact. Write the adjacent empty `void f() {}` after the target and use the
+  `/GL` + `/LTCG` lane; reproduce each separate return (0x013c1b90, 0x013c21d0, 0x013cb7d0).
+- **Parameter types supply temp chains.** Declaring the callee's parameter `bool` gives the `sete al; movzx ecx,al; push ecx` chain
+  (0x00da7f40). A `push imm32` where the source passes a global's address means a value parameter (0x010593e0). `fld`/`fstp [esp]`
+  before a call means a float parameter, not a bit pattern (0x01374720). Void returns changed to `void*` closed 0x00b2c2a0,
+  0x0070ebf0, 0x009c65b0.
+- **PMF and static float.** A real multiple-inheritance pointer-to-member gives the 8-byte `{fnptr, this_delta}` argument
+  (0x00c7ed00). A function-local `static float` cache proves non-aliasing with `this` members (0x010678e0).
+- **Dead high half of a 64-bit argument.** A retail-only zeroed dword at `[esp+0x14]` can be it (0x00756d80). A combined
+  `u64` parameter gives StackPack an 8-byte home that an 8-byte local reuses (0x006f54a0, 0x00a24bf0).
+- **Integer widths.** An unsigned 64-bit snapshot with an all-ones sentinel (0x00abe440). `char c = (uint8_t)m; c &= 1;` keeps byte
+  ops (0x00e8d760). An explicit `& 0xff` in place of a narrowing cast (0x011ffa70). `static_cast<signed char>(hi) != -1` stops a
+  shared AL constant (0x00983f50). A word/byte union gives `test ch,ch` (0x011ffae0). A `0x77777777` multiplier means divide by
+  negative 60 (0x005af1c0). Single `&&` return, `len == n && memcmp(...) == 0`, enables the equality-only intrinsic (0x00b198f0).
+- **Frame-slot levers.** Locals sort by size ascending, then by memory-use count; a local joins a slot only if it is at most twice
+  the slot's size, so give each local its real size (a 44-byte struct for three locals, 0x0073cdf0; a real 64-byte matrix,
+  0x0073cbc0). Drop `= 0` on out-parameter locals so they pack into a dead parameter slot (0x0083b9d0); copy an incoming pointer
+  parameter into a local at entry to free its home slot (0x00d6abe0); `while (i < n && j < m)` makes a loop exit dominated so a
+  parameter home is safe to reuse (0x0071ed30); breaking NRVO aliasing on an `sret` temp lets StackPack coalesce (0x00605ee0).
+- **Constructor micro-levers.** Construct the flag aggregate before the null guard (0x010c8c10). An explicit `{}` destructor adds
+  derived-vptr stores that the implicit one does not (0x00b2afb0); trivial in-file base destructor bodies let cl emit exit stores
+  inline, the inverse of §6.5's body-less rule (0x00ee6ef0). A class-local `operator delete` with the proven memory class fixes
+  the deleting destructor (0x010c0110). `mNode()` value-initialization before `DoInit()` keeps the early zero (0x00ba2250). A
+  default owning reference differs from explicit null construction (0x00e8d770). A default-initialized local `T f;` drops a spurious
+  zero store (0x007d61f0). An EASTL empty tag must be `struct Tag { Tag() {} };` passed as `Tag()`, or cl stores a zero byte
+  (0x007269b0, 0x00885010).
+- **Register-web internals.** A constant's immediate web is a weighted neighbour in Color; copying a shared tail into each case
+  removed it and FgTailMerge folded the copies back (0x00cf31f0). A web splits only when it is in the split-point pressure set
+  (0x00728c90, 0x009cbee0). A single-definition copy is merged back into its source unless an interference exists, and reading a
+  stored field through a different alias spelling keeps a real load (0x00724100).
+- **Bind to a local, or fold.** Binding intermediates to scoped locals promotes RegAssign scratch temps into Color (0x007e67a0).
+  `T& dst = obj->m;` or `float* p = obj->arr;` breaks spurious memory-output chains (0x006a6340, 0x007ba350). `memcpy(d, &v, n)`
+  stops null-check folding (0x007bbf80). `T* p = &x; T*& rp = p; T v = *rp;` stops definition folding (0x009d00a0).
+- **EASTL idioms.** Write the algorithm in EASTL's own shape: `erase` (0x0059faa0, 0x00663430), `insertion_sort_simple`
+  (0x00692d20), `binary_search` (0x00660650), `list` `insert`/`splice` (0x007010b0, 0x008fe6d0), `deque` `DoInsertValue`
+  (0x00885010, 0x00885610). Never hoist an rbtree anchor into a local; write it fresh at each use (0x005d3100). A retained empty
+  `for (; d != end; ++d) ;` keeps two induction pointers (0x00d018d0).
+- **One temporary decides it.** `? 1 : 0` in both case tails supplies the temp that blocks tail merging (0x00c9fe40); a
+  `static inline` element fetch changed register ownership (0x00c9f250); comma staging `(f = (void*)msg[6], callee((void*)msg[0], f))`
+  (0x00f46d60); an inline identity helper adds one folded temporary (0x00756c70, 0x00756d80).
+- **Zeroed struct return.** `T none; *(unsigned long long*)&none = 0; return none;` gives retail's two immediate stores where
+  `return T();` builds the zero in registers (0x01082600) **[13]**.
+
+### 20.22 Diagnostics: how to stop wasting launches
+
+- **Look for the residual's byte pattern in matched functions first.** Scan retail `.text`, restricted to functions with a manifest
+  row, for the pattern, then read the matched sources. For `mov al, bl` before the pops there were 577 hits, 12 after keeping
+  functions whose `ebx` is written only by `xor ebx,ebx`, and four of those shared the `bool ok` shape (0x00a656b0). The scan does
+  not always find one (0x00826960, 0x008b9400).
+- **Measure a suspected cause with a probe that is not equivalent, and never publish the probe.** Replacing a null test with
+  `(unsigned)mViewers[0] < 1u` showed that one decision held the whole residual (0x00760450). It gives a retry a target; it does
+  not prove that no source reaches it.
+- **Scope every wall to the spellings you tried, and re-evaluate when a sibling lever lands.** 0x00423320 was stopped as a
+  dual-NaN `addss` blocker, citing 0x00423160, which then matched through `__forceinline Helper::Add3`.
+- **Re-check a wall's premise, and name the pass that sets the difference.** Four "proved" walls fell to a changed premise:
+  a use count that included a hidden `false_type` tag (0x00885010), a `goto`-shaped retry block (0x00945ed0), a return that
+  kept `xor al,al` (0x00a656b0), and a plain deref that reordered pushes (0x00826960). Check use counts, which argument is which and
+  the callee's `ret N`, then look at the IL after each phase to find the first pass where the difference appears.
 
 ## Appendix: where to look
 
