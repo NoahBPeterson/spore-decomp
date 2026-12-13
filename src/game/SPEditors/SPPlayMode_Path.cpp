@@ -160,21 +160,24 @@ cSPCasual_Path::~cSPCasual_Path()
 // @ 0x0062df10
 void cSPCasual_Path::ExpandNode(PathNode* node)
 {
-  PathNode* cur;
+  struct H { static __forceinline PathNode* I(PathNode* p) { return p; } };
   PathNode* pn = node;
+  PathNode* par = node->mParent;
   node->mProcessed = true;
-  if (node->mParent == 0) {
+  if (par != 0) {
+    par->mChild = node;
+  } else {
     node->mDistFromStart = 0.0f;
     node->mEstDistToGoal = 0.0f;
     node->mTotalDistance = 0.0f;
-  } else {
-    node->mParent->mChild = node;
   }
   RemoveFromOpenList(node);
-  PathNode** pl = &node->mLinks[0];
+  PathNode** volatile* ppl = (PathNode** volatile*)&node;
   int i = 0;
+  *ppl = &pn->mLinks[0];
   do {
-    cur = *pl;
+    PathNode* cur = **ppl;
+    PathNode* const& tr = H::I(cur);
     if (cur == mGoalNode) {
       cur->mParent = pn;
       pn->mChild = cur;
@@ -186,15 +189,21 @@ void cSPCasual_Path::ExpandNode(PathNode* node)
       float dx = cur->mPosition.x - mGoalNode->mPosition.x;
       float dy = cur->mPosition.y - mGoalNode->mPosition.y;
       cur->mEstDistToGoal = sqrtf(dy * dy + dx * dx);
-      float d = sqrtf((cur->mPosition.y - pn->mPosition.y) * (cur->mPosition.y - pn->mPosition.y) +
-                      (cur->mPosition.x - pn->mPosition.x) * (cur->mPosition.x - pn->mPosition.x)) +
-                pn->mDistFromStart;
+      volatile Vec2* vp = &cur->mPosition;
+      float ex = vp->x - pn->mPosition.x;
+      float ey = vp->y - pn->mPosition.y;
+      float d = sqrtf(ey * ey + ex * ex) + pn->mDistFromStart;
       cur->mDistFromStart = d;
       cur->mTotalDistance = d + cur->mEstDistToGoal;
-      cur->mProcessed = true;
-      mOpenList.push_back(cur);
+      *(volatile bool*)&cur->mProcessed = true;
+      NodeVector* ol = &mOpenList;
+      if (ol->mpEnd < ol->mpCapacity) {
+        new (ol->mpEnd++) PathNode*(cur);
+      } else {
+        ol->DoInsertValue(ol->mpEnd, tr);
+      }
     }
-    pl++;
+    *ppl += 1;
     i++;
   } while (i < 8);
 }

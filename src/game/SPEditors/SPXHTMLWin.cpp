@@ -1797,16 +1797,16 @@ void cXHTMLWin_s0062_3f90::GetFormControlValue(FormControl* pCtl, WString* pOut)
         return;
     }
     int idx = 0;
-    LinkNode* pAnchor = &pCtl->mChildren;
-    Element* pNode = pAnchor->mpNext ? (Element*)((char*)pAnchor->mpNext - 4) : 0;
+    LinkNode* pHead = (LinkNode*)((char*)pCtl + 0x18);
+    Element* pNode = pHead->mpNext ? (Element*)((char*)pHead->mpNext - 4) : 0;
     for (;;) {
+        LinkNode* pAnchor = (LinkNode*)((char*)pCtl + 0x18);
         Element* pEnd = pAnchor ? (Element*)((char*)pAnchor - 4) : 0;
         if (pNode == pEnd)
             return;
         if (pNode->Type() == 1) {
-            int cur = idx++;
-            if (*(int*)(pSel + 0x8ac) == cur) {
-                const wchar_t* v = pNode->GetAttrValue(gAttrValue);
+            if (*(int*)(pSel + 0x8ac) == (int)idx++) {
+                const wchar_t* v = pNode->GetAttrValue(SP::Pollen::gAttrValue_s0062_2f20);
                 if (!v) {
                     pNode->GetText(pOut);
                     return;

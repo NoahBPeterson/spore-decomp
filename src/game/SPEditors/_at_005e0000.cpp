@@ -1739,6 +1739,7 @@ void VehicleTray::SetList(void* list)
             ColorRGBA color1 = m88->GetData()->mColor;
             ColorRGBA color2 = m8c->GetData()->mColor;
 
+            __declspec(noalias) uint32_t ColorRGBAToU32(const ColorRGBA* color);
             m6c->SetColor(ColorRGBAToU32(&color0));
             m70->SetColor(ColorRGBAToU32(&color1));
             m74->SetColor(ColorRGBAToU32(&color2));

@@ -1,1 +1,0 @@
-0059c830  322  AddCreature(skin, model): register allocation (this spilled, skinned kept in ebx) and frame size 0x48 vs 0x44
