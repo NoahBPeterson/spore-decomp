@@ -1,3 +1,4 @@
+#include "assign_vector.h"
 // src/game/SPEngine/_at_00680000.cpp -- migrated from slice(s) s00682f40, s0068e670, s0068d840, s0068c330, s0068b150, s00687c20, s006870a0, s00683f80, s00681f10, s00680c30 by tools/migrate/rewrite.py
 // Object file: SPEngine/_at_00680000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -70,10 +71,8 @@ extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x09
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
 extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
-extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
 extern "C" void  __cdecl CopyN_230(void* first, void* last, void* dest); // 0x00680230
-extern "C" void  __cdecl CtorN_420(void** pv, void* first, void* last, void* dest, void* last2); // 0x00680420
 
 // ---- items of slice s00680c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -85,10 +84,8 @@ extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x09
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
 extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
-extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
 extern "C" void  __cdecl CopyN_230(void* first, void* last, void* dest); // 0x00680230
-extern "C" void  __cdecl CtorN_420(void** pv, void* first, void* last, void* dest, void* last2); // 0x00680420
 struct S8 {
     char* mpBegin;
     char* mpEnd;
@@ -139,10 +136,16 @@ struct V48 {
     N48* mpBegin;
     N48* mpEnd;
     N48* mpEndCap;
-    N48* ReallocN7a0(int n, N48* first, N48* last);   // 0x006807a0
-    void Destroy3f0(N48* first, N48* last);           // 0x006803f0
     void insert(N48* pos, const N48& x);              // 0x00680cc0 (below)
     V48& operator=(const V48* other);                 // 0x00680e70 (below)
+
+    typedef VectorAssignment::OutputIterator<N48> CopyResult;
+    N48* AllocateAndCopy(unsigned n, N48* first, N48* last); // 0x006807a0
+    void DestroyRange(N48* first, N48* last); // 0x006803f0
+    static void Free(void* data); // 0x00f47380
+    static N48* Copy(N48* first, N48* last, N48* dest); // 0x00680270
+    static CopyResult* UninitializedCopy(CopyResult* out, N48* first, N48* last,
+                                         N48* dest, VectorAssignment::CopyTag); // 0x00680420
 };
 struct VF {
     char* mpBegin;
@@ -1383,34 +1386,7 @@ void V48::insert(N48* pos, const N48& x)
 // @ 0x00680e70
 V48& V48::operator=(const V48* other)
 {
-    if (other != this) {
-        uint32_t n = (uint32_t)((other->mpEnd - other->mpBegin) / 72);
-        uint32_t cap = (uint32_t)((mpEndCap - mpBegin) / 72);
-        if (n > cap) {
-            N48* pNew = ReallocN7a0(n, other->mpBegin, other->mpEnd);
-            N48* begin = mpBegin;
-            Destroy3f0(begin, mpEnd);
-            if (begin && ((int*)begin)[-1])
-                EASTL_dealloc(begin);
-            mpEndCap = pNew + n;
-            mpBegin = pNew;
-            mpEnd = pNew + n;
-        } else {
-            int m = (int)(mpEnd - mpBegin) / 72;
-            N48* begin = mpBegin;
-            if (m < n) {
-                CopyN_270(other->mpBegin, other->mpBegin + m, begin);
-                N48* pX = other->mpEnd;
-                CtorN_420((void**)&pX, other->mpBegin + m, pX, mpEnd, pX);
-                mpEnd = mpBegin + n;
-            } else {
-                N48* pEnd = (N48*)CopyN_270(other->mpBegin, other->mpEnd, begin);
-                Destroy3f0(pEnd, mpEnd);
-                mpEnd = mpBegin + n;
-            }
-        }
-    }
-    return *this;
+    return VectorAssignment::assign(*this, *other, &V48::mpBegin, &V48::mpEnd, &V48::mpEndCap);
 }
 
 // @ 0x00680fc0

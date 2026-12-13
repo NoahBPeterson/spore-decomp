@@ -49,3 +49,4 @@
 ../src/game/SPEngine/_at_00680000.cpp  _FUN_0068da70  0068da70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ??0NameMapCtor@@QAE@XZ  0068db70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?DecodeBit@Coder@@QAE_NPAE@Z  0068dfd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ??4V48@@QAEAAU0@PBU0@@Z  00680e70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
