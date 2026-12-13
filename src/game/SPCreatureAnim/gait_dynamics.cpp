@@ -1880,21 +1880,26 @@ void __cdecl PromoteFootHeap(RetailDynamicsFoot* base, int low, int index, Retai
 // @ 0x009cede0
 Vec4f* RetailDynamicsFoot::SampleBlendPos(Vec4f* out, float t)
 {
-    float f = ratio;
-    float g = 1.0f - f;
+    float g = 1.0f - ratio;
 
     float a[0x11];
     float b[0x11];
-    curve_68->mPosCurve.Sample(a, t);
-    float ax = a[2] * f, ay = a[3] * f, az = a[4] * f;
-    curve_64->mPosCurve.Sample(b, t);
-
-    out->x = b[2] * g + ax;
-    out->y = b[3] * g + ay;
-    out->z = b[4] * g + az;
+    float d0 = t, d1 = t, d2 = t;
+    Vec3f* pa = (Vec3f*)((char*)curve_68->mPosCurve.Sample(a, t) + 8);
+    float f = ratio;
+    Vec3f s;
+    s.x = f * pa->x;
+    s.y = f * pa->y;
+    s.z = f * pa->z;
+    Vec3f* pb = (Vec3f*)((char*)curve_64->mPosCurve.Sample(b, t) + 8);
+    float rx = pb->x * g + s.x;
+    float ry = pb->y * g + s.y;
+    out->x = rx;
+    float rz = pb->z * g + s.z;
+    out->y = ry;
+    out->z = rz;
     return out;
 }
-
 // @ 0x009ceec0
 Vec4f* RetailDynamicsFoot::SampleBlendRot(Vec4f* out, float t)
 {
