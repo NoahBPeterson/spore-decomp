@@ -271,12 +271,7 @@ public:
     Vec3* GetPosition(Vec3* pOut);
     uint8_t mPad00[0x98];
 };
-class cPlanetModel {
-public:
-    Vec3* DirectionToSurfacePosition(Vec3* pOut, Vec3* pDirection);
-    Vec3* MakeRandomWorldPosition(Vec3* pOut, Vec3* pDirection, float a, float b);
-    uint8_t mPad00[0x20];
-};
+using SP::cPlanetModel;
 cPlanetModel* PlanetModel();
 cPlanetModel* PlanetModel(Vec3* pOut);
 cPlanetModel* PlanetModel(Vec3* pOut, Vec3* pDirection);
@@ -767,7 +762,6 @@ public:
     uint8_t mPad000[0x13c];     // +0x000
     void* mpObjectList;         // +0x13c
 };
-class cPlanetModel;
 class cSPPlaceObjectToolStrategy {
 public:
     virtual void* Slot00();                                         // +0x00
@@ -3065,7 +3059,7 @@ Vec3* cSPToolStrategy::FindTestTerrainLocation(Vec3* pOut, int nTarget)
         if (pModel != nullptr) {
             Vec3 local;
             pModel = PlanetModel(&local, &direction);
-            Vec3* pPoint = pModel->DirectionToSurfacePosition(&local, &direction);
+            Vec3* pPoint = (Vec3*)pModel->DirectionToSurfacePosition((cSPVector3*)&local, (cSPVector3*)&direction);
             pOut->mX = pPoint->mX;
             pOut->mY = pPoint->mY;
             pOut->mZ = pPoint->mZ;
@@ -3078,7 +3072,7 @@ Vec3* cSPToolStrategy::FindTestTerrainLocation(Vec3* pOut, int nTarget)
             break;
         Vec3 local;
         cPlanetModel* pModel = PlanetModel(&local, pOut, 50.0f, 200.0f);
-        Vec3* pPoint = pModel->MakeRandomWorldPosition(&local, pOut, 50.0f, 200.0f);
+        Vec3* pPoint = (Vec3*)pModel->MakeRandomWorldPosition((cSPVector3*)&local, (cSPVector3*)pOut, 50.0f, 200.0f);
         pOut->mX = pPoint->mX;
         pOut->mY = pPoint->mY;
         pOut->mZ = pPoint->mZ;
