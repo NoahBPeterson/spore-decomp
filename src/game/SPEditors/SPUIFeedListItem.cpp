@@ -794,22 +794,28 @@ void CItem::Refresh(unsigned short* s)
 void CW::SetImg(void* img, int b, int c)
 {
   if (!ma4 || !mb4) return;
-  float f1 = ((float*)((FnV0)((VObj*)ma4)->vt[14])(ma4))[1];
-  float f2 = ((float*)((FnV0)((VObj*)mb4)->vt[14])(mb4))[2];
+  struct H {
+    static __forceinline void* Props2() { Asset* a = AssetBrowser(); void* p = a->m18; return p; }
+  };
+  struct MyRect {
+    float l, t, r, b;
+    __forceinline MyRect(const EA::RectT<float>& o) : l(o.mLeft), t(o.mTop), r(o.mRight), b(o.mBottom) {}
+  };
+  MyRect r1(((EA::UTFWin::IWindow*)ma4)->GetPhysicalArea());
+  MyRect r2(((EA::UTFWin::IWindow*)mb4)->GetPhysicalArea());
   if (img) {
-    m78 = img;
-    m7c = (void*)b;
-    m80 = (void*)c;
+    struct K { void* a; void* b; void* c; };
+    *(K*)&m78 = *(K*)&img;
     SPUIHelpers_SetWindowImage(mb4, &img, 0);
     float v = 2.0f;
     if (AssetBrowser() && AssetBrowser()->m18)
-      GetFloatProperty(AssetBrowser()->m18, 0x2beb75e, &v);
-    ((FnV2f)((VObj*)ma4)->vt[28])(ma4, f2 + v, f1);
+      GetFloatProperty(H::Props2(), 0x2beb75e, &v);
+    ((EA::UTFWin::IWindow*)ma4)->SetPhysicalPosition(r2.r + v, r1.t);
   } else {
     float v = 6.0f;
     if (AssetBrowser() && AssetBrowser()->m18)
-      GetFloatProperty(AssetBrowser()->m18, 0xa05a01c6, &v);
-    ((FnV2f)((VObj*)ma4)->vt[28])(ma4, v, f1);
+      GetFloatProperty(H::Props2(), 0xa05a01c6, &v);
+    ((EA::UTFWin::IWindow*)ma4)->SetPhysicalPosition(v, r1.t);
   }
 }
 

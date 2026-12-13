@@ -10,3 +10,5 @@
 ../src/game/SPEditors/SPPlayModeBGMgr.cpp  ?ChangeEnvironmentMode@@YAHHH@Z  00b1e0c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeBGMgr.cpp  ?SetPlayMode@PaintSystemHost@@QAE_NH@Z  00b1e410  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeBGMgr.cpp  ?ShowBGThumbnails@cSPPlayModeBGMgr@SP@@QAEXXZ  0062f6e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPlayModeBGMgr.cpp  ?HandleButton@cSPPlayModeBGMgr_s0062_f6e0@@QAE_NI@Z  0062f7f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPlayModeBGMgr.cpp  ?FUN_0062f610@cSPPlayModeBGMgr@@QAEXXZ  0062f610  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

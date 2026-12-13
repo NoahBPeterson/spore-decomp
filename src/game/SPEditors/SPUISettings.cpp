@@ -2930,12 +2930,24 @@ bool Handler13::HandleMessage(uint32_t msg, int p3)
 // @ 0x006031c0
 void cSPUISettings_s0060_2940::AddTab(cSettingsTab_s0060_2940* tab, const wchar_t* ui, uint32_t id)
 {
-  tab->Init(ui, this, id);
+  struct TabVec : cTabVec {
+    void push_back(cSettingsTab_s0060_2940* t, cSettingsTab_s0060_2940* const& ref) {
+      if (mpEnd < mpCapacity) {
+        cSettingsTab_s0060_2940** e = mpEnd++;
+        if (e) *e = t;
+      } else {
+        DoInsertValue(mpEnd, ref);
+      }
+    }
+  };
+  cSettingsTab_s0060_2940* t = *(cSettingsTab_s0060_2940* volatile*)&tab;
+  t->Init(ui, this, id);
   IWin* host = mpLayout->FindWindowByID(0x46967c0, 1);
-  cSPUILayout_s0060_2940* tl = tab->L();
-  host->AddChildWin(tl->FindWindowByID(tab->mWinID, 1));
-  SPUIHelpers::SetWindowAreaToParent_00806bf0(tl->FindWindowByID(tab->mWinID, 1));
-  mTabs.push_back(tab);
+  cSPUILayout_s0060_2940* tl = t->L();
+  IWin* child = tl->FindWindowByID(t->mWinID, 1);
+  host->AddChildWin(child);
+  SPUIHelpers::SetWindowAreaToParent_00806bf0(tl->FindWindowByID(t->mWinID, 1));
+  ((TabVec*)&mTabs)->push_back(t, tab);
 }
 
 // @ 0x00603260
@@ -3031,6 +3043,20 @@ bool ShowSettingsWindow(int param)
 // @ 0x00603650
 void cGraphicsTab_s0060_2940::init_profile_data()
 {
+  struct Vec : cProfVec {
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(uint32_t h, uint32_t v, const ProfPair& pr) {
+      if (mpEnd < mpCapacity) {
+        ProfPair* e = mpEnd++;
+        if (e) {
+          e->hash_s0060_2940 = h;
+          e->value = v;
+        }
+      } else {
+        DoInsertValue(mpEnd, pr);
+      }
+    }
+  };
   IRefObj* props = 0;
   IPropMgr* pm = PropertyManager();
   if (props) {
@@ -3040,22 +3066,21 @@ void cGraphicsTab_s0060_2940::init_profile_data()
   }
   pm->GetPropertyList(0xe280c622, 0, &props);
   if (props) {
-    int count = 0;
     Str16* data = 0;
+    int count = 0;
     if (GetPropertyAsString16Array(props, 0x9f9c97de, &count, &data) && count > 0) {
-      mProfiles.erase(mProfiles.mpBegin, mProfiles.mpEnd);
+      ((Vec*)&mProfiles)->clear();
       for (int i = 0; i < count; i += 2) {
         ProfPair pr;
-        pr.hash_s0060_2940 = EA::Hash::FNV1_String16(data[i].b, 0x811c9dc5, 1);
-        pr.value = wcstoul(data[i + 1].b + 2, 0, 16);
-        if (pr.hash_s0060_2940 && pr.value) {
-          if (mProfiles.mpEnd < mProfiles.mpCapacity) {
-            ProfPair* e = mProfiles.mpEnd;
-            mProfiles.mpEnd = e + 1;
-            if (e) *e = pr;
-          } else {
-            mProfiles.DoInsertValue(mProfiles.mpEnd, pr);
-          }
+        uint32_t h = EA::Hash::FNV1_String16(data[i].b, 0x811c9dc5, 1);
+        Str16* d = data;
+        _ReadWriteBarrier();
+        const wchar_t* s = d[i + 1].b + 2;
+        pr.hash_s0060_2940 = h;
+        uint32_t v = wcstoul(s, 0, 16);
+        pr.value = v;
+        if (h && v) {
+          ((Vec*)&mProfiles)->push_back(h, v, pr);
         }
       }
     }

@@ -1613,6 +1613,7 @@ struct prime_rehash_policy_s005f_c330 {
   float mfMaxLoadFactor;
   float mfGrowthFactor;
   uint32_t mnNextResize;
+  prime_rehash_policy_s005f_c330(float fMaxLoadFactor = 1.0f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
   RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);
 };
 }
@@ -1636,9 +1637,10 @@ class hashtable_s005f_c330 {
   prime_rehash_policy_s005f_c330 mRehashPolicy;
   allocator_s005f_c330 mAllocator;
 
-  hashtable_s005f_c330() : mpBucketArray((node_type**)&gEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
-    mRehashPolicy.mfMaxLoadFactor = g_1485720;
-    mRehashPolicy.mfGrowthFactor = g_1470f1c;
+  hashtable_s005f_c330() : mRehashPolicy() {
+    mnBucketCount = 1;
+    mpBucketArray = (node_type**)&gEmptyBucketArray;
+    mnElementCount = 0;
     mRehashPolicy.mnNextResize = 0;
   }
 
@@ -1753,9 +1755,8 @@ struct RefVec8 {
   }
 };
 struct IHandlerBase8 {
-  virtual void s0();
-  virtual void s1();
   virtual ~IHandlerBase8() {}
+  virtual bool HandleMessage(uint32_t, void*);
 };
 struct Coder {
   RefVec8 v0;
@@ -1926,8 +1927,13 @@ struct cImportExportCtor : IHandlerBase8 {
   uint32_t mnMachineID;                        // +0x44
   SP::Thumbnail::GuidKeyMap_s005f_c330 mGuidToKeyMap;     // +0x48
   SP::Thumbnail::KeyGuidMap_s005f_c330 mKeyToGuidMap;     // +0x68
+  struct ZeroU32_s005f_c330 {
+    uint32_t v;
+    __forceinline ZeroU32_s005f_c330() : v(0) {}
+    __forceinline void operator=(uint32_t x) { v = x; }
+  };
   Coder mEmbed;                                // +0x88
-  uint32_t xf8, xfc, x100;                     // +0xf8
+  ZeroU32_s005f_c330 xf8, xfc, x100;           // +0xf8
   eastl::string16_s005f_c330 s104, s114, s124, s134, s144, s154, s164, s174;
   unsigned char mFlag184;                      // +0x184
 
@@ -3474,10 +3480,6 @@ extern "C" char g_13fa0c0[];   // cImportExportCtor vtable
 // @ 0x005fcf40
 cImportExportCtor::cImportExportCtor()
 {
-  xf8 = 0;
-  xfc = 0;
-  x100 = 0;
-  *(const void**)this = g_13fa0c0;
 }
 
 // @ 0x005fd0a0

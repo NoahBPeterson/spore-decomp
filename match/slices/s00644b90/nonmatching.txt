@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00645260 21 Browser::Fn_260 (error-dialog key select): complete; original pushes the key address in each arm (push imm; jmp), mine materializes in eax
-006453e0 90 uninitialized_copy with out-param (Ent20): complete; register assignment (3 vs 4 callee-saved) differs

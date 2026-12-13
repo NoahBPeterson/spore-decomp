@@ -2333,14 +2333,17 @@ Ent20** UninitCopyOut(Ent20** out, Ent20* first, Ent20* last, Ent20* dest)
         do {
             Ent20* p = *out;
             if (p) {
-                p->a = first->a; p->b = first->b; p->c = first->c;
-                p->d = first->d; if (p->d) p->d->AddRef();
-                p->e = first->e; if (p->e) p->e->AddRef();
+                Ent20* s = first;
+                p->a = s->a; p->b = s->b; p->c = s->c;
+                p->d = s->d; if (p->d) p->d->AddRef();
+                p->e = s->e; if (p->e) p->e->AddRef();
             }
+            _ReadWriteBarrier();
             *out = *out + 1;
             ++first;
         } while (first != last);
     }
+    if (0) uninit_destroy14(&first, &last, 0);
     return out;
 }
 
@@ -3311,7 +3314,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
     }
 
     EA::ResourceMan::Key key;
-    key.mInstance = ((-(unsigned int)(param_3 != 0)) & 0xbb5ca683) + 0x7c6511a1;
+    key.mInstance = ((unsigned char)param_3 != 0) ? 0x37c1b824u : 0x7c6511a1u;
     key.mType = 0x510a95b;
     key.mGroup = g_152579c;
     mpLayout->Init(key, 0, 0x5b598fa);
@@ -3319,11 +3322,11 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
     mpLayout->SetReloadCallback(FUN_00649340, this);
     FUN_00649340(this, mpLayout, 1);
 
-    void* msg = SP::MessageServer();
-    mpField184 = this;
-    mpField190 = 0;
-    mpField180 = msg;
     if (param_3 != 0) {
+        void* msg = SP::MessageServer();
+        mpField184 = this;
+        mpField190 = 0;
+        mpField180 = msg;
         mpField188 = g_13ff904;
         mField18C = 3;
         if (msg) {
@@ -3332,6 +3335,10 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
                     (*(void ***)msg)[0x24 / 4])(msg, this, g_13ff904[i]);
         }
     } else {
+        void* msg = SP::MessageServer();
+        mpField184 = this;
+        mpField190 = 0;
+        mpField180 = msg;
         mpField188 = g_13ff890;
         mField18C = 0x1d;
         if (msg) {
@@ -3692,9 +3699,8 @@ extern "C" void __cdecl FUN_0064a990(cSPUIAssetBrowserLaunch* param) throw(...)
     bool bl = (param->mField24 != 0 && param->mField18 != 0 && param->mField13 == 0);
 
     if (b->mpField60) {
-        b->mField2A = (uint8_t)(bl ? 0 : 1);
-        ((void (__thiscall *)(void *, int, int))(*(void ***)b->mpField60)[0x7c / 4])
-            (b->mpField60, 1, bl ? 0 : 1);
+        b->mField2A = !bl;
+        ((EA::UTFWin::IWindow*)b->mpField60)->SetFlag(1, !bl);
     }
     if (b->mpField84) {
         unsigned int arg = bl ? 0 : 0x8d3c5672;
@@ -3724,30 +3730,31 @@ extern "C" void __cdecl FUN_0064a990(cSPUIAssetBrowserLaunch* param) throw(...)
         }
     }
 
+    extern char vtbl_013ff7f0[];
+    extern char vtbl_013f6c9c[];
     MsgAssoc msg;
-    msg.mField00 = 0x13ff7f0;
-    msg.mField04 = 0x13f6c9c;
     msg.mField08 = 0;
+    msg.mField00 = (unsigned int)vtbl_013ff7f0;
+    msg.mField04 = (unsigned int)vtbl_013f6c9c;
     msg.mField0C = 0x54495773;
-    msg.mField10 = param->mField08;
-    msg.mField14 = param->mField30;
-    msg.mField18 = (uint8_t)param->mField2C;
-    msg.pad19[0] = 0; msg.pad19[1] = 0; msg.pad19[2] = 0;
     msg.mField1C = param->mField38;
     msg.mField20 = param->mField3C;
+    msg.mField14 = param->mField30;
+    msg.mField18 = param->mField2C;
     msg.mField24 = param->mField18;
     msg.mField28 = param->mField1C;
     msg.mField2C = param->mField20;
-    msg.mField30 = (uint8_t)param->mField24;
+    msg.mField30 = param->mField24;
     msg.mField31 = 0;
-    msg.mField32 = flag ? 1 : 0;
+    msg.mField32 = flag;
     msg.mField33 = 0;
+    msg.mField10 = param->mField08;
     msg.mField34 = param->mField34;
     msg.mField38 = param->mField28;
 
     void* ms = SP::MessageServer();
     ((void (__thiscall *)(void *, unsigned int, void *, int))(*(void ***)ms)[0x14 / 4])
-        (ms, 0x54495773, &msg.mField04, 0);
+        (ms, 0x54495773, &msg, 0);
 }
 
 // @ 0x0064ab20

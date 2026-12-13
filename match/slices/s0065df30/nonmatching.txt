@@ -1,2 +1,1 @@
 0065e110 963  Populate: complete; fixed the per-view initialiser, which set mTickMask (+0x44) to 0xffffffff while the retail blocks (0x0065e193 and 0x0065e3bb) store 0 there -- that was the only memory difference (`pool @4092004c: orig 0 / ours ffffffff`). Both allocation blocks now store 0, and equivalence is WEAK (206 valid inputs, 21.8% coverage, no mismatches; the truncated cases fault on the junk root-window pointers). Residual: vector-creation and float-placement scheduling, so it is not byte-exact.
-0065e720 321 ResetPanel - complete, hashset/window path not byte-exact

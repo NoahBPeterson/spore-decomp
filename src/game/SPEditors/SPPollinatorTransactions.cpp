@@ -4244,7 +4244,43 @@ bool cFeedGetTx::ConstructRequestA(HTTPRequest** ppOut)
 
 // @ 0x00617c90
 bool cFeedGetTx::ConstructRequestB(HTTPRequest** ppOut)
-{ return BuildGetRequest(this, 0x539f705, ppOut); }
+{
+    struct LocalReqRef {
+        HttpReqRef r;
+        HTTPRequest** AsPPTypeParam()
+        {
+            if (r.mp) {
+                HTTPRequest* const pTemp = r.mp;
+                r.mp = 0;
+                pTemp->Release();
+            }
+            return &r.mp;
+        }
+    };
+    if (mUri.mpBegin != mUri.mpEnd) {
+        string8_s0061_7130 url;
+        url.mpBegin = gEmptyString8;
+        url.mpEnd = gEmptyString8;
+        url.mpCapacity = gEmptyString8 + 1;
+        MapLookup(0x539f705, (String8*)&url);
+        LocalReqRef req;
+        req.r.mp = 0;
+        void* mem = operator new(8, "Pollinator", 0, 0, 0, 0);
+        void* stream = mem ? ((StreamObj*)mem)->Ctor() : 0;
+        if (CreateHTTPGetRequest(url.mpBegin, stream, req.AsPPTypeParam())) {
+            const char* uri = mUri.mpBegin;
+            if (req.r.mp->AddHeader("uri", uri)) {
+                req.r.mp->mpHandlerVtbl = kVtbl15206f0;
+                _InterlockedIncrement(&req.r.mp->mnRef);
+                *ppOut = req.r.mp;
+                req.r.Dtor();
+                return true;
+            }
+        }
+        if (req.r.mp) req.r.mp->Release();
+    }
+    return false;
+}
 
 // @ 0x00617e00
 bool cFeedUnsubscribeTransaction::HandleResult(int err, cHttpResult_s0061_7130* r, void* unused)
@@ -4284,52 +4320,58 @@ void cSnapshotUploadTransaction::Dtor()
 // @ 0x00617f10
 bool cSnapshotUploadTransaction::ConstructRequest(HTTPRequest** ppOut)
 {
+    struct BodyRef {
+        HTTPMultipartFormDataPostBodyStream* p;
+        BodyRef(HTTPMultipartFormDataPostBodyStream* x) : p(x) { if (p) p->AddRef(); }
+        ~BodyRef() { if (p) p->Release(); }
+    };
+    struct HeldRef {
+        IRefHolder h;
+        HeldRef() { h.mp = 0; }
+        ~HeldRef() { if (h.mp) h.mp->ReleaseSlot2(); }
+    };
+    struct ReqGuard {
+        HttpReqRef r;
+        ReqGuard() { r.mp = 0; }
+        ~ReqGuard() { r.Dtor(); }
+    };
     void* mem = operator new(0x48, "Pollinator", 0, 0, 0, 0);
-    if (mem) {
-        HTTPMultipartFormDataPostBodyStream* body = ((HTTPMultipartFormDataPostBodyStream*)mem)->Ctor();
-        if (body) {
-            body->AddRef();
-            void* mem2 = operator new(0x24, "Pollinator", 0, 0, 0, 0);
-            cImageRequest* img = mem2 ? ((cImageRequest*)mem2)->Ctor(0, 0, "UTF/MemoryStream") : 0;
-            ((EA::IO::GraphicsFactoryAsyncRequest*)img)->SetProperty(1, 1.0f);
-            if (body->AddField("locale", mLocale.mpBegin)) {
-                if (body->AddField("myEmail", mMyEmailAddress.mpBegin)) {
-                    if (body->AddField("destEmail", mDestinationEmailAddress.mpBegin)) {
-                        if (body->AddField("msgTxt", mMessageText.mpBegin)) {
-                            IDb* db = ((IResMgr*)SP::ResourceManager())->FindDatabaseByKey(&mKey);
-                            IRefHolder held;
-                            held.mp = 0;
-                            if (db) {
-                                if (db->OpenRecord(&mKey, (void**)held.Reset(), 1, 6, 1, 0)) {
-                                    if (body->AddFile("imagedata", held.mp->GetStream(), "image/jpeg", "postcard.tmp", 0)) {
-                                        string8_s0061_7130 url;
-                                        url.mpBegin = gEmptyString8;
-                                        url.mpEnd = gEmptyString8;
-                                        url.mpCapacity = gEmptyString8 + 1;
-                                        MapLookup(0x53c3e41, (String8*)&url);
-                                        HttpReqRef req;
-                                        req.mp = 0;
-                                        if (CreateHTTPPostRequest(url.mpBegin, body, img, req.GetAddressOutOfLine())) {
-                                            _InterlockedExchangeAdd(&req.mp->mnRef, 1);
-                                            req.mp->mpHandlerVtbl = kVtbl15206f0;
-                                            *ppOut = req.mp;
-                                            req.Dtor();
-                                            url.~string8_s0061_7130();
-                                            if (held.mp) held.mp->ReleaseSlot2();
-                                            body->Release();
-                                            return true;
-                                        }
-                                        req.Dtor();
-                                        url.~string8_s0061_7130();
-                                    }
-                                }
-                                if (held.mp) held.mp->ReleaseSlot2();
-                            }
-                        }
+    BodyRef body(mem ? ((HTTPMultipartFormDataPostBodyStream*)mem)->Ctor() : 0);
+    if (body.p) {
+        void* mem2 = operator new(0x24, "Pollinator", 0, 0, 0, 0);
+        cImageRequest* img = mem2 ? ((cImageRequest*)mem2)->Ctor(0, 0, "UTF/MemoryStream") : 0;
+        ((EA::IO::GraphicsFactoryAsyncRequest*)img)->SetProperty(1, 1.0f);
+        const char* sLoc = mLocale.mpBegin;
+        if (!body.p->AddField("locale", sLoc)) return false;
+        const char* sMy = mMyEmailAddress.mpBegin;
+        if (!body.p->AddField("myEmail", sMy)) return false;
+        const char* sDest = mDestinationEmailAddress.mpBegin;
+        if (!body.p->AddField("destEmail", sDest)) return false;
+        const char* sMsg = mMessageText.mpBegin;
+        if (!body.p->AddField("msgTxt", sMsg)) return false;
+        IDb* db = ((IResMgr*)SP::ResourceManager())->FindDatabaseByKey(&mKey);
+        HeldRef held;
+        if (db) {
+            if (db->OpenRecord(&mKey, (void**)held.h.Reset(), 1, 6, 1, 0)) {
+                void* st = held.h.mp->GetStream();
+                if (body.p->AddFile("imagedata", st, "image/jpeg", "postcard.tmp", 0)) {
+                    string8_s0061_7130 url;
+                    url.mpBegin = gEmptyString8;
+                    url.mpEnd = gEmptyString8;
+                    url.mpCapacity = gEmptyString8 + 1;
+                    MapLookup(0x53c3e41, (String8*)&url);
+                    const char* urlStr = url.mpBegin;
+                    ReqGuard req;
+                    if (CreateHTTPPostRequest(urlStr, body.p, img, req.r.GetAddressOutOfLine())) {
+                        _InterlockedIncrement(&req.r.mp->mnRef);
+                        req.r.mp->mpHandlerVtbl = kVtbl15206f0;
+                        *ppOut = req.r.mp;
+                        return true;
                     }
                 }
+            } else {
+                return false;
             }
-            body->Release();
         }
     }
     return false;

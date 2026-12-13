@@ -18,3 +18,4 @@
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00667b00@FeedItem@@QAEXXZ  00667b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?Reserve@CFeed@@QAEXHH@Z  00666630  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?ReloadCallback@@YAXPAUFeedItem_s0066_9430@@H_N@Z  00669430  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?SetImg@CW@@QAEXPAXHH@Z  006668e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

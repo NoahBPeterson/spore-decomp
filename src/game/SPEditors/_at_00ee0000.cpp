@@ -5145,6 +5145,17 @@ void __thiscall SpuEd::DtorDerived()
 void __thiscall SpuEd::SetMode(int mode, u8 on)
 {
     if (mode == -1) return;
+    struct VI8 {
+        virtual void v00() = 0;
+        virtual void v01() = 0;
+        virtual void v02() = 0;
+        virtual void v03() = 0;
+        virtual void v04() = 0;
+        virtual void v05() = 0;
+        virtual void v06(u8) = 0;
+        virtual void v07() = 0;
+        virtual void v08(u8) = 0;
+    };
     switch (mode)
     {
     case 0:
@@ -5154,10 +5165,10 @@ void __thiscall SpuEd::SetMode(int mode, u8 on)
             ((XHint*)*(u32*)(u + 0xd4))->ToggleHint(0x89, 0x8a);
         }
         break;
-    case 1: ((VI*)o00c)->v08(on); break;
-    case 2: ((VI*)o018)->v06(on); break;
-    case 3: ((VI*)o014)->v06(on); break;
-    case 4: ((VI*)o010)->v06(on); break;
+    case 4: ((VI8*)o010)->v06(on); break;
+    case 1: ((VI8*)o00c)->v08(on); break;
+    case 3: ((VI8*)o014)->v06(on); break;
+    case 2: ((VI8*)o018)->v06(on); break;
     }
     if (on) o028 = (u32)mode;
     else o028 = 0xffffffff;
@@ -6988,14 +6999,20 @@ void __cdecl f_00eec2b0(float* out, float* dir, int a3, int* flag, int a5)
     } else {
         hh = h;
     }
-    float x = dir[0];
-    float inv = (float)(1.0 / sqrt((double)x * x + (double)dir[1] * dir[1] + (double)dir[2] * dir[2]));
-    float xi = (float)(x * inv);
-    float yi = (float)(dir[1] * inv);
-    float zi = (float)(dir[2] * inv);
-    out[0] = (float)(xi * hh);
-    out[1] = (float)(yi * hh);
-    out[2] = (float)(zi * hh);
+    struct H {
+        static inline Vector3 Normalize(const Vector3& v) {
+            float inv = (float)(1.0 / sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z));
+            Vector3 r;
+            r.x = v.x * inv;
+            r.y = v.y * inv;
+            r.z = v.z * inv;
+            return r;
+        }
+    };
+    Vector3 n = H::Normalize(*(const Vector3*)dir);
+    out[0] = n.x * hh;
+    out[1] = n.y * hh;
+    out[2] = n.z * hh;
 }
 
 // @ 0x00eec370

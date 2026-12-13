@@ -6910,35 +6910,28 @@ void CScenarioTutorialsChecklistUI::sub_ef7b40()
 // @ 0x00ef7c00
 void CHash::DoRehash(uint32_t n)
 {
-    char* self = (char*)this;
-    void* buckets = AllocBuckets(n);
-    uint32_t i = 0;
-    while (i < *(uint32_t*)(self + 8)) {
-        void** p = (void**)(*(char**)(self + 4) + i * 4);
-        while (*p != 0) {
-            void* node = *p;
-            uint32_t h = *(uint32_t*)node;
-            *p = *(void**)((char*)node + 4);
-            uint32_t idx = h % n;
-            *(void**)((char*)node + 4) = *(void**)((char*)buckets + idx * 4);
-            *(void**)((char*)buckets + idx * 4) = node;
-            p = (void**)(*(char**)(self + 4) + i * 4);
+    StepSet* self = (StepSet*)this;
+    StepNode** nb = (StepNode**)AllocBuckets(n);
+    for (uint32_t i = 0; i < self->mnBucketCount; ++i) {
+        while (StepNode* node = self->mpBucketArray[i]) {
+            uint32_t idx = (uint32_t)node->mKey % n;
+            self->mpBucketArray[i] = node->mpNext;
+            node->mpNext = nb[idx];
+            nb[idx] = node;
         }
-        i++;
     }
-    void* old = *(void**)(self + 4);
-    if (*(uint32_t*)(self + 8) > 1 && old != *(void**)(self + 0x30)) {
-        if (old >= *(void**)(self + 0x24) && old < *(void**)(self + 0x28)) {
-            *(void**)old = *(void**)(self + 0x1c);
-            *(void**)(self + 0x1c) = old;
-            *(void**)(self + 4) = buckets;
-            *(uint32_t*)(self + 8) = n;
-            return;
+    StepNode** old = self->mpBucketArray;
+    if (self->mnBucketCount > 1 && (void*)old != self->mAllocator.mpBucketBuffer) {
+        if ((void*)old >= self->mAllocator.mPool.mpPoolBegin && (void*)old < self->mAllocator.mPool.mpPoolEnd) {
+            *old = (StepNode*)self->mAllocator.mPool.mpHead;
+            self->mAllocator.mPool.mpHead = (eastl::Link*)old;
+            _ReadWriteBarrier();
+        } else {
+            operator delete[](old);
         }
-        operator delete[](old);
     }
-    *(void**)(self + 4) = buckets;
-    *(uint32_t*)(self + 8) = n;
+    self->mnBucketCount = n;
+    self->mpBucketArray = nb;
 }
 
 struct BucketCountNode {

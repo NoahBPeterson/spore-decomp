@@ -566,6 +566,22 @@ struct GridEntry_s0065_15a0 {
 namespace eastl {
 template <typename It, typename Distance, typename T, typename Compare>
 void promote_heap_ref(It first, Distance topPosition, Distance position, T value, Compare& compare);
+template <class ForwardIterator, class T, class Compare>
+ForwardIterator lower_bound(ForwardIterator first, ForwardIterator last, const T& value, Compare compare)
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        int d2 = d >> 1;
+        ForwardIterator mid = first + d2;
+        if (compare(*mid, value)) {
+            first = mid + 1;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return first;
+}
 }
 struct Vec2 {
     float x, y;
@@ -3594,44 +3610,67 @@ void GridVec_s0065_35b0::DoInsertValue(GridEntry_s0065_35b0* position, const Gri
 // @ 0x006536e0
 extern "C" int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int* unused6, char* attr) throw(...)
 {
-    int* lo = keysBegin;
-    for (; p != end; p += 4) {
-        if (!(bool)SetAssetData((void*)p[1], 0))
-            continue;
-        int n = (int)(keysEnd - keysBegin);
-        if (n > 0) {
-            do {
-                if (lo[n >> 1] < (unsigned)p[1]) {
-                    lo = lo + (n >> 1) + 1;
-                    n = n - 1 - (n >> 1);
-                } else {
-                    n = n >> 1;
-                }
-            } while (n > 0);
-        }
-        if ((lo == keysEnd) || ((unsigned)p[1] < (unsigned)*lo) || (lo == lo + 1))
-            break;
+    int* first;
+    if (p != end) {
+        do {
+            const char ok = SetAssetData((void*)p[1], 0);
+            first = *(int* const volatile*)&keysBegin;
+            if (!ok) {
+                p += 4;
+                continue;
+            }
+            int* last = *(int* const volatile*)&keysEnd;
+            int* lo = first;
+            int n = (int)(last - first);
+            if (n > 0) {
+                do {
+                    if (lo[n >> 1] < (unsigned)p[1]) {
+                        lo = lo + (n >> 1) + 1;
+                        n = n - 1 - (n >> 1);
+                    } else {
+                        n = n >> 1;
+                    }
+                } while (n > 0);
+            }
+            if ((lo == keysEnd) || ((unsigned)p[1] < (unsigned)*lo) || (lo == lo + 1))
+                break;
+            p += 4;
+        } while (p != end);
+    } else {
+        first = keysBegin;
     }
-    if (keysBegin && keysBegin != (int*)attr)
-        operator delete[](keysBegin);
+    if (first && first != (int*)attr)
+        operator delete[](first);
     return p;
 }
 
 // @ 0x00653780
 extern "C" void* Filter16Copy(int* p, int* end, int* out, int* keysBegin, int* keysEnd, char* attr) throw(...)
 {
+    struct Record { int m00; unsigned int m04; int m08, m0c; };
+    struct FakeSet {
+        unsigned int* mpBegin;
+        unsigned int* mpEnd;
+        unsigned int* mpCap;
+        void* mAlloc;
+        int* mAllocBuf;
+        void* mAllocSize;
+        unsigned int mStore[30];
+        eastl::less<unsigned int> mCompare;
+    };
+    FakeSet* kv = (FakeSet*)&keysBegin;
+    if (p != p) SetAssetData(kv, 0);
     for (; p != end; p += 4) {
-        bool keep = true;
-        if ((bool)SetAssetData((void*)p[1], 0)) {
-            int* lo = FUN_00555a20(keysBegin, keysEnd, p + 1, *attr);
-            keep = (lo != keysEnd) && !((unsigned)p[1] < (unsigned)*lo) && (lo != lo + 1);
+        if (SetAssetData((void*)p[1], 0)) {
+            unsigned int* lo = eastl::lower_bound(kv->mpBegin, kv->mpEnd, *(const unsigned int*)(p + 1), kv->mCompare);
+            unsigned int* r2 = ((lo == kv->mpEnd) || ((unsigned)p[1] < *lo)) ? lo : (lo + 1);
+            if (lo == r2)
+                continue;
         }
-        if (!keep)
-            continue;
-        out[0] = p[0]; out[1] = p[1]; out[2] = p[2]; out[3] = p[3];
+        *(Record*)out = *(const Record*)p;
         out += 4;
     }
-    if (keysBegin && (char*)keysBegin != attr)
+    if (keysBegin && keysBegin != kv->mAllocBuf)
         operator delete[](keysBegin);
     return out;
 }

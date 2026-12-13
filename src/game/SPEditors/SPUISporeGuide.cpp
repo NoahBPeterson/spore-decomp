@@ -443,30 +443,50 @@ void* FUN_00672910(void* first, void* last, void* dst)
 // @ 0x006729d0
 bool Detokenizer::detokenize()
 {
-  char* self = (char*)this;
-  ((DetokSink*)this)->ProcessString(*(unsigned short**)(self + 0x84),
-                                    *(void**)(self + 0x94));
-  void* p94 = *(void**)(self + 0x94);
-  if (p94 != self + 0x84)
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)(self + 0x84))->assign((wchar_t const*)(*(void**)p94), (wchar_t const*)(*(void**)((char*)p94 + 4)));
-  if (*(int*)(self + 0x60) != 1)
-    return true;
-  int off = 0;
-  for (int i = 0;
-       i < (int)(*(char**)(self + 0xa4) - *(char**)(self + 0xa0)) / 0x63c; ++i) {
-    char* outer = *(char**)(self + 0xa0) + off;
-    *(void**)(self + 0x98) = outer;
-    for (int j = 0;
-         j < (int)(*(char**)(outer + 0xb0) - *(char**)(outer + 0xac)) / 0x58; ++j) {
-      char* inner = *(char**)(*(char**)(self + 0x98) + 0xac) + j * 0x58;
-      *(void**)(self + 0x9c) = inner;
-      ((void (__thiscall*)(void*, void*, void*))*(void**)(inner + 0x54))(
-          self, *(void**)(self + 0x98), inner);
-      void* q = *(void**)(self + 0x94);
-      if (q != self + 0x84)
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)(self + 0x84))->assign((wchar_t const*)(*(void**)q), (wchar_t const*)(*(void**)((char*)q + 4)));
+  struct Outer;
+  struct Inner {
+    char pad[0x54];
+    void (__thiscall *mpFn)(void*, Outer*, Inner*);
+  };
+  struct InnerVec {
+    Inner* mpBegin;
+    Inner* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  };
+  struct Outer {
+    char pad0[0xac];
+    InnerVec mInnerVec;
+    char pad1[0x63c - 0xb4];
+  };
+  struct OuterVec {
+    Outer* mpBegin;
+    Outer* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  };
+  struct Self {
+    char pad0[0x60];
+    int mMode;
+    char pad1[0x20];
+    eastl::basic_string<wchar_t, eastl::allocator> mStr;
+    eastl::basic_string<wchar_t, eastl::allocator>* mpOutStr;
+    Outer* mpCurrentOuter;
+    Inner* mpCurrentInner;
+    OuterVec mOuterVec;
+  };
+  Self* self = (Self*)this;
+  ((DetokSink*)this)->ProcessString((unsigned short*)self->mStr.mpBegin, self->mpOutStr);
+  if (self->mpOutStr != &self->mStr)
+    self->mStr.assign(self->mpOutStr->mpBegin, self->mpOutStr->mpEnd);
+  if (self->mMode == 1) {
+    for (unsigned int i = 0; i < self->mOuterVec.size(); ++i) {
+      self->mpCurrentOuter = &self->mOuterVec.mpBegin[i];
+      for (unsigned int j = 0; j < self->mpCurrentOuter->mInnerVec.size(); ++j) {
+        self->mpCurrentInner = &self->mpCurrentOuter->mInnerVec.mpBegin[j];
+        self->mpCurrentInner->mpFn(self, self->mpCurrentOuter, self->mpCurrentInner);
+        if (self->mpOutStr != &self->mStr)
+          self->mStr.assign(self->mpOutStr->mpBegin, self->mpOutStr->mpEnd);
+      }
     }
-    off += 0x63c;
   }
   return true;
 }

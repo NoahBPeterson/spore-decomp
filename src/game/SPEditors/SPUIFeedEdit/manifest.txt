@@ -47,3 +47,5 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?OnTick@cSPUIFeedEditAssetView@SP@@QAE_NPAVIWindow@UTFWin@EA@@@Z  0065c9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?UpdateGrid@cSPUIFeedEdit_s0065_d050@@QAEXXZ  0065d260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?ShowAsset@cSPUIFeedEdit_s0065_d050@@QAE_NHH@Z  0065d570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?ResetPanel@cSPUIFeedEdit_s0065_df30@@QAEXXZ  0065e720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?SetMode@cSPUIFeedEditAssetView@SP@@QAEXW4Mode@12@@Z  0065c840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

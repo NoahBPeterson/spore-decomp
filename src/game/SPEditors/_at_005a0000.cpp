@@ -567,27 +567,32 @@ SP::cSPVector3* SP::cSPEditorHandleSpine_s005a_7d00::GetAttachPoint(cSPVector3* 
         float* bp = mBlock->mProvider->GetBounds(id);
         cSPBoundingBox bb(*(cSPBoundingBox*)bp);
         cSPBBTransform t;
+        const cSPVector3* __restrict src = &mBlock->mPos;
+        cSPVector3* __restrict dst = &t.offset;
+        *dst = *src;
         t.flags |= 4;
-        t.offset = mBlock->mPos;
         t.count += 1;
         t.rot = mBlock->mRot;
         t.count += 1;
         t.flags |= 2;
         ((::BoundingBox*)&bb)->TransformBy((*(Transform const*)&(t)));
         const float* M = mBlock->mRot.m;
-        float ox = mOffset.x, oy = mOffset.y, oz = mOffset.z;
-        float rx = (M[3] * oy + M[6] * oz) + M[0] * ox;
-        float ry = (M[1] * ox + M[4] * oy) + M[7] * oz;
-        float rz = (M[2] * ox + M[5] * oy) + M[8] * oz;
-        out->x = (bb.v[3] + bb.v[0]) * 0.5f + rx;
-        out->y = (bb.v[4] + bb.v[1]) * 0.5f + ry;
-        out->z = (bb.v[5] + bb.v[2]) * 0.5f + rz;
+        cSPVector3 r(
+            M[0] * mOffset.x + M[3] * mOffset.y + M[6] * mOffset.z,
+            M[1] * mOffset.x + M[4] * mOffset.y + M[7] * mOffset.z,
+            M[2] * mOffset.x + M[5] * mOffset.y + M[8] * mOffset.z);
+        cSPVector3 s(bb.v[0] + bb.v[3], bb.v[1] + bb.v[4], bb.v[2] + bb.v[5]);
+        cSPVector3 c(s.x * 0.5f, s.y * 0.5f, s.z * 0.5f);
+        out->x = r.x + c.x;
+        out->y = r.y + c.y;
+        out->z = r.z + c.z;
         return out;
     }
-    float x = gSpineOffset.x; out->x = x;
-    float y = gSpineOffset.y; out->y = y;
-    float z = gSpineOffset.z; out->z = z;
-    return out;
+    cSPVector3* __restrict p = out;
+    p->x = gSpineOffset.x;
+    p->y = gSpineOffset.y;
+    p->z = gSpineOffset.z;
+    return p;
 }
 
 // @ 0x005a8d20

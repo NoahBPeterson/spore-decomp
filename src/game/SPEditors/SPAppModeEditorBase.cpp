@@ -10394,19 +10394,28 @@ Bits128 SP::cAppModeEditorBase_s0057_9e20::GetMask()
 // @ 0x0057a9e0
 Bits128 SP::cAppModeEditorBase_s0057_9e20::GetDefaultMask()
 {
-    Bits128 t(g_d40, g_d44, g_d48, g_d4c);
+    struct BitsetOps : Bits128 {
+        BitsetOps(Uninit u) : Bits128(u) {}
+        BitsetOps(unsigned a, unsigned b, unsigned c, unsigned d) : Bits128(a, b, c, d) {}
+        BitsetOps operator~() const {
+            BitsetOps r((Uninit()));
+            for (int i = 0; i < 4; ++i)
+                r.w[i] = ~w[i];
+            return r;
+        }
+        BitsetOps& operator&=(const BitsetOps& rhs) {
+            for (int i = 0; i < 4; ++i)
+                w[i] &= rhs.w[i];
+            return *this;
+        }
+    };
+
     Bits128 out;
-    out = t;
-    out.w[0] &= ~g_mec;
-    out.w[1] &= ~g_mf0;
-    out.w[2] &= ~g_mf4;
-    out.w[3] &= ~g_mf8;
+    out = *(const Bits128*)&kValidityWarning;
+    static_cast<BitsetOps&>(out) &= ~BitsetOps(g_mec, g_mf0, g_mf4, g_mf8);
     if (*(int*)((char*)this + 0x1cc) != 0) {
         Bits128 m = GetMask();
-        out.w[0] &= ~m.w[0];
-        out.w[1] &= ~m.w[1];
-        out.w[2] &= ~m.w[2];
-        out.w[3] &= ~m.w[3];
+        static_cast<BitsetOps&>(out) &= ~static_cast<const BitsetOps&>(m);
     }
     return out;
 }
@@ -11457,10 +11466,12 @@ void cEditorBase::UpdateBaker()
     BakerData* d2 = At<BakerData*>(this, 0x4bc);
     d2->mField34 = (uint32_t)At<IUnk*>(this, 0x434)->V1(0);
     At<BakerData*>(this, 0x4bc)->mField38 = At<uint32_t>(this, 0x34c);
+    EditorUI* u3 = At<EditorUI*>(this, 0x78);
     BakerData* d3 = At<BakerData*>(this, 0x4bc);
-    d3->mField3c = (uint32_t)At<EditorUI*>(this, 0x78)->F5dc2b0();
+    d3->mField3c = (uint32_t)u3->F5dc2b0();
+    EditorUI* u4 = At<EditorUI*>(this, 0x78);
     BakerData* d4 = At<BakerData*>(this, 0x4bc);
-    d4->mField40 = (uint32_t)At<EditorUI*>(this, 0x78)->F5dc2c0();
+    d4->mField40 = (uint32_t)u4->F5dc2c0();
 }
 
 // @ 0x0057ea30
