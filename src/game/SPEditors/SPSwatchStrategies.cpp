@@ -5764,10 +5764,10 @@ bool __fastcall FUN_00ed1380(void* self)
 {
     if (!((SwatchExt_005f3060*)self)->HasCapture_005f3060())
         return false;
-    float bounds[2];
+    float bounds[4];
     FUN_00805fe0(bounds, *(int*)((char*)self + 0x18c));
-    if ((*(float*)((char*)self + 0x84) <= bounds[1] && bounds[1] != *(float*)((char*)self + 0x84)) ||
-        (*(float*)((char*)self + 0x88) <= bounds[0] && bounds[0] != *(float*)((char*)self + 0x88))) {
+    if (bounds[0] > *(float*)((char*)self + 0x84) ||
+        bounds[1] > *(float*)((char*)self + 0x88)) {
         if (FUN_00efc9c0() != 0)
             return true;
     }

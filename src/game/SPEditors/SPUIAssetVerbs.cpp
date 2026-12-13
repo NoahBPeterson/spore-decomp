@@ -253,28 +253,29 @@ bool cSPUIAssetVerbs::IsVerb(int idx)
     return false;
 }
 
+extern "C" char g_13ffc00[];  // 0x013ffc00: the verb window ids retail indexes at 00656770 (s00656310.cpp names it too)
+
 // @ 0x00656770
 void SP::cSPUIAssetVerbs::Update(unsigned int p)
 {
-    int* ids1 = (int*)0x13ffc00;
-    int* ids2 = (int*)0x13ffc18;
+    struct UpdateInfo {
+        int id;
+        int pad1;
+        int pad2;
+        bool flag;
+    };
+    const unsigned int* ids1 = (const unsigned int*)g_13ffc00;
+    const unsigned int* ids2 = ids1 + 6;
     for (int i = 0; i < 6; ++i) {
-        void* w1 = ((cSPUILayout*)mLayout.mpObject)->FindWindowByID(ids1[i], 1);
-        void* w2 = ((cSPUILayout*)mLayout.mpObject)->FindWindowByID(ids2[i], 1);
-        if (w1) vc2(w1, 0x7c, 1, 0);
+        IWindow* w1 = mLayout->FindWindowByID(ids1[i], true);
+        IWindow* w2 = mLayout->FindWindowByID(ids2[i], true);
+        if (w1) w1->SetFlag(1, false);
         if (w2) {
-            if (i == 5) {
-                if (*(int*)p == 0xad0e52) vc2(w2, 0x7c, 1, 1);
-                else vc2(w2, 0x7c, 1, 0);
-            }
-            else if (i == 3) {
-                if (*(char*)((char*)p + 0xc)) vc2(w2, 0x7c, 1, 1);
-                else vc2(w2, 0x7c, 1, 0);
-            }
-            else {
-                vc2(w2, 0x7c, 1, 1);
-            }
-            vc2(w2, 0x7c, 0x10, 0);
+            if ((i == 5 && ((UpdateInfo*)p)->id != 0xad0e52) || (i == 3 && !((UpdateInfo*)p)->flag))
+                w2->SetFlag(1, false);
+            else
+                w2->SetFlag(1, true);
+            w2->SetFlag(0x10, false);
         }
     }
     if (mAutoMsgHandler.mpServer) vc2(mAutoMsgHandler.mpServer, 0x7c, 1, 0);

@@ -1002,23 +1002,32 @@ FactoryObject* FactoryObject::Destroy(uint32_t param_2)
 // @ 0x004bc080
 bool SP::cSPEditorResourceFactory::Init()
 {
-    if (!g_typeTableInit) {
-        for (TypeEntry* e = g_typeTable; e != g_typeTableEnd;
-             e = (TypeEntry*)((char*)e + 0x18)) {
-            e->mHash = EA::Hash::FNV1_String16((wchar_t const*)e->mName, 0x811c9dc5, 0);
+    struct OrderTag { unsigned char f; };
+    struct SortHelper {
+        static __forceinline void Run(TypeEntry* a, TypeEntry* b, OrderTag tag) {
+            FUN_004c07e0(a, b, tag.f);
         }
-        FUN_004c07e0(g_typeTable, g_typeTableEnd, 0);
+    };
+    if (!g_typeTableInit) {
+        TypeEntry* end;
+        {
+            TypeEntry* begin = g_typeTable;
+            end = begin + 0x24;
+            for (TypeEntry* e = begin; e != end; ++e) {
+                e->mHash = EA::Hash::FNV1_String16((wchar_t const*)e->mName, 0x811c9dc5, 0);
+            }
+            SortHelper::Run(begin, end, OrderTag());
+        }
         g_typeTableInit = true;
     }
     IResourceManager2* mgr = (IResourceManager2*)SP::ResourceManager();
-    uint32_t local_c = 0x1a99b06b;
-    uint32_t local_8;
-    local_8 = 0x2399be55; mgr->Register(0x2399be55, &local_c, 2);
-    local_8 = 0x2b978c46; mgr->Register(0x2b978c46, &local_c, 2);
-    local_8 = 0x3d97a8e4; mgr->Register(0x3d97a8e4, &local_c, 2);
-    local_8 = 0x438f6347; mgr->Register(0x438f6347, &local_c, 2);
-    local_8 = 0x24682294; mgr->Register(0x24682294, &local_c, 2);
-    local_8 = 0x476a98c7; mgr->Register(0x476a98c7, &local_c, 2);
+    uint32_t ids[2] = { 0x1a99b06b, 0 };
+    ids[1] = 0x2399be55; mgr->Register(0x2399be55, ids, 2);
+    ids[1] = 0x2b978c46; mgr->Register(0x2b978c46, ids, 2);
+    ids[1] = 0x3d97a8e4; mgr->Register(0x3d97a8e4, ids, 2);
+    ids[1] = 0x438f6347; mgr->Register(0x438f6347, ids, 2);
+    ids[1] = 0x24682294; mgr->Register(0x24682294, ids, 2);
+    ids[1] = 0x476a98c7; mgr->Register(0x476a98c7, ids, 2);
     FUN_006adc60(10, 0x14);
     FUN_006adc60(9, 0x20);
     return 1;
@@ -1056,38 +1065,68 @@ bool SP::cSPEditorResourceFactory::CanConvert(unsigned int inType, unsigned int 
 // @ 0x004bc300
 bool cSPEditorResourceFactory::CreateResource(StreamObject_s004b_bfb0* obj, int* out, uint32_t param_4, int typeHash)
 {
-    RefCounted_s004b_bfb0* local_8 = 0;
-    if (!IsBakeableType((uint32_t)typeHash, 0)) {
-        if (typeHash != 0xf43029a)
-            return false;
-        EditorCreature* c = (EditorCreature*)operator new[](0x128, "Editor", 0, 0, 0, 0);
-        if (c)
-            c = (EditorCreature*)c->FUN_004b9da0();
-        if (c)
-            c->v0();
-        local_8 = c;
-    } else {
-        RefCounted_s004b_bfb0* local_28 = (RefCounted_s004b_bfb0*)operator new[](0xac, "Editor", 0, 0, 0, 0);
-        if (local_28)
-            local_28 = local_28->FUN_004b9c70();
-        if (local_28)
-            local_28->v0();
-        SetCachingType(10, local_28);
-        if (local_28) {
-            local_28->v0();
-            local_8 = local_28;
+    struct ResourceKey { uint32_t mInstance, mType, mGroup; };
+    struct ResourceView : RefCounted_s004b_bfb0 {
+        uint32_t mRefCount;
+        ResourceKey mKey;
+        __forceinline void SetKey(const ResourceKey& k) { mKey = k; }
+    };
+    struct AssetHolder {
+        RefCounted_s004b_bfb0* mp;
+        __forceinline void Init(RefCounted_s004b_bfb0* p) { mp = p; if (mp) mp->v0(); }
+        __forceinline void Release() { if (mp) mp->Release(); }
+        __forceinline RefCounted_s004b_bfb0* get() const { return mp; }
+    };
+    struct CreatureRef {
+        ResourceView* mp;
+        __forceinline CreatureRef() : mp(0) {}
+        __forceinline ~CreatureRef() { if (mp) mp->Release(); }
+        __forceinline CreatureRef& operator=(ResourceView* p) {
+            if (p != mp) {
+                ResourceView* old = mp;
+                if (p) p->v0();
+                mp = p;
+                if (old) old->Release();
+            }
+            return *this;
         }
-        ReleaseRef(local_28);
+        __forceinline ResourceView* get() const { return mp; }
+        __forceinline ResourceView* operator->() const { return mp; }
+        __forceinline ResourceView* detach() { ResourceView* t = mp; mp = 0; return t; }
+    };
+
+    CreatureRef ref;
+    {
+        AssetHolder local;
+        {
+            ResourceKey info;
+            {
+                RefCounted_s004b_bfb0* raw1;
+                {
+                    RefCounted_s004b_bfb0* raw2;
+                    if (IsBakeableType((uint32_t)typeHash, 0)) {
+                        raw1 = (RefCounted_s004b_bfb0*)operator new[](0xac, "Editor", 0, 0, 0, 0);
+                        local.Init(raw1 ? raw1->FUN_004b9c70() : 0);
+                        SetCachingType(10, local.get());
+                        ref = (ResourceView*)local.get();
+                        local.Release();
+                    } else if (typeHash == 0xf43029a) {
+                        raw2 = (RefCounted_s004b_bfb0*)operator new[](0x128, "Editor", 0, 0, 0, 0);
+                        ref = (ResourceView*)(raw2 ? raw2->FUN_004b9da0() : 0);
+                    } else {
+                        return false;
+                    }
+                    if (this->v24((int*)obj, (int*)ref.get(), param_4, typeHash)) {
+                        info = *(ResourceKey*)obj->v10();
+                        info.mType = typeHash;
+                        ref->SetKey(info);
+                        *out = (int)ref.detach();
+                        return true;
+                    }
+                }
+            }
+        }
     }
-    if (this->v24((int*)obj, (int*)local_8, param_4, typeHash)) {
-        int* p = obj->v10();
-        ((EditorCreature*)local_8)->f8 = p[0];
-        ((EditorCreature*)local_8)->fC = typeHash;
-        ((EditorCreature*)local_8)->f10 = p[2];
-        *out = (int)local_8;
-        return true;
-    }
-    ReleaseRef(local_8);
     return false;
 }
 

@@ -60,3 +60,5 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?AllocateAndCopy@FeedDescriptionVector@Pollen@SP@@QAEPAUFeedDescription@Feed@3@IUFeedReverseIterator@23@0@Z  0061c1c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??1cFeedStateTransaction@Pollen@SP@@UAE@XZ  0061d240  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cModelUploadTransaction_s0061_4f20@@UAE_NHPAUcHttpResult@@PAUcTransactionQueue_s0061_4f20@@@Z  00615ed0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cSnapshotUploadTransaction@@QAE_NPAPAUHTTPRequest@@@Z  00617f10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequestB@cFeedGetTx@@QAE_NPAPAUHTTPRequest@@@Z  00617c90  /O2 /MD /Gy /TP /GS- /Isrc/game/include

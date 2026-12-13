@@ -2244,14 +2244,16 @@ CtorObj* CtorObj::FUN_0065c790(void* a, void* b, void* c)
 // @ 0x0065c840
 void SP::cSPUIFeedEditAssetView::SetMode(SP::cSPUIFeedEditAssetView::Mode mode)
 {
-  if (mode == kModeNormal) {
+  switch (mode) {
+  case kModeNormal:
     mfBlinkStart = 0.0f;
     mpAssetWin->SetFlag(1, true);
     mpBackdropWin->SetFlag(1, true);
     mpGlowWin->SetFlag(1, false);
     mpEmptyWin->SetFlag(1, false);
     mpButtonWin->SetFlag(1, false);
-  } else if (mode == kModeFlash) {
+    break;
+  case kModeFlash:
     mfBlinkStart = SPUIHelpers::GetElapsedSeconds();
     mpAssetWin->SetFlag(1, true);
     mpBackdropWin->SetFlag(1, true);
@@ -2262,20 +2264,23 @@ void SP::cSPUIFeedEditAssetView::SetMode(SP::cSPUIFeedEditAssetView::Mode mode)
       mTickMask = 2;
       mpRootWin->AddProc(this);
     }
-  } else if (mode == kModeSelected) {
+    break;
+  case kModeSelected:
     mfBlinkStart = 0.0f;
     mpAssetWin->SetFlag(1, true);
     mpBackdropWin->SetFlag(1, true);
     mpGlowWin->SetFlag(1, true);
     mpEmptyWin->SetFlag(1, false);
     mpButtonWin->SetFlag(1, true);
-  } else {
+    break;
+  default:
     mfBlinkStart = 0.0f;
     mpAssetWin->SetFlag(1, false);
     mpBackdropWin->SetFlag(1, false);
     mpGlowWin->SetFlag(1, false);
     mpEmptyWin->SetFlag(1, true);
     mpButtonWin->SetFlag(1, false);
+    break;
   }
   mpRootWin->Invalidate();
   mnMode = mode;
@@ -3134,15 +3139,18 @@ void cSPUIFeedEdit_s0065_df30::ResetPanel()
     char* p = (char*)this;
     AssetVec& list = mAssetList;
     list.erase(list.begin, list.end);
-    HashSet& newAssets = mNewAssets;
-    newAssets.DoFreeNodes(*(void**)(p + 0xdc), *(void**)(p + 0xe0)); newAssets.count = 0;
-    HashSet& delAssets = mDeleteAssets;
-    delAssets.DoFreeNodes(*(void**)(p + 0xfc), *(void**)(p + 0x100)); delAssets.count = 0;
-    HashSet& oldAssets = mExistingAssets;
-    oldAssets.DoFreeNodes(*(void**)(p + 0x11c), *(void**)(p + 0x120)); oldAssets.count = 0;
+    void** newAssetsF = (void**)&mNewAssets;
+    HashSet& newAssets = *(HashSet*)newAssetsF;
+    newAssets.DoFreeNodes(newAssetsF[1], newAssetsF[2]); newAssets.count = 0;
+    void** delAssetsF = (void**)(p + 0xf8);
+    HashSet& delAssets = *(HashSet*)delAssetsF;
+    delAssets.DoFreeNodes(delAssetsF[1], delAssetsF[2]); delAssets.count = 0;
+    void** oldAssetsF = (void**)(p + 0x118);
+    HashSet& oldAssets = *(HashSet*)oldAssetsF;
+    oldAssets.DoFreeNodes(oldAssetsF[1], oldAssetsF[2]); oldAssets.count = 0;
 
-    void** it = (void**)*(void**)(p + 0xb0);
     void** end = (void**)*(void**)(p + 0xb4);
+    void** it = (void**)*(void**)(p + 0xb0);
     for (; it != end; ++it) ((cSPUIFeedEditAssetView_s0065_df30*)*it)->ClearAsset();
 
     *(int*)(p + 0xac) = -1;
@@ -3150,19 +3158,19 @@ void cSPUIFeedEdit_s0065_df30::ResetPanel()
     *(int*)(p + 0xa4) = 0;
 
     void* w = *(void**)(p + 0x80);
-    void* r = (*(void*(__thiscall*)(void*, uint32_t, int))Vslot(w, 0xf0))(w, 0x58b5d5b, 1);
+    void* r = ((EA::UTFWin::IWindow*)w)->GetChild(0x58b5d5b, true);
     if (r) {
-        void* q = (*(void*(__thiscall*)(void*, uint32_t))Vslot(r, 0xc))(r, 0xcf428691);
+        void* q = ((EA::UTFWin::IWindow*)r)->AsInterface((EA::COM::InterfaceId)0xcf428691);
         if (q) {
             (*(void(__thiscall*)(void*, void*, int))Vslot(q, 0x60))(q, (void*)g_13ec468, 0);
-            void* q2 = (*(void*(__thiscall*)(void*))Vslot(q, 0x10))(q);
+            void* q2 = ((FProc*)q)->GetParent();
             (*(void(__thiscall*)(void*, int, int))Vslot(q2, 0x7c))(q2, 2, 1);
         }
     }
     w = *(void**)(p + 0x80);
-    r = (*(void*(__thiscall*)(void*, uint32_t, int))Vslot(w, 0xf0))(w, 0x58b5d76, 1);
+    r = ((EA::UTFWin::IWindow*)w)->GetChild(0x58b5d76, true);
     if (r) {
-        void* q = (*(void*(__thiscall*)(void*, uint32_t))Vslot(r, 0xc))(r, 0xcf428691);
+        void* q = ((EA::UTFWin::IWindow*)r)->AsInterface((EA::COM::InterfaceId)0xcf428691);
         if (q) (*(void(__thiscall*)(void*, void*, int))Vslot(q, 0x60))(q, (void*)g_13ec468, 0);
     }
     *(uint32_t*)(p + 0x8c) = 0;
@@ -3170,7 +3178,8 @@ void cSPUIFeedEdit_s0065_df30::ResetPanel()
     *(char*)(p + 0x14a) = 0;
 
     uint32_t n = (uint32_t)(((char*)list.end - (char*)list.begin) >> 4);
-    uint32_t per = (uint32_t)((*(int*)(p + 0xb4) - *(int*)(p + 0xb0)) >> 2);
+    int* views = (int*)&mViewBegin;
+    uint32_t per = (uint32_t)((views[1] - views[0]) >> 2);
     uint32_t pages = n / per;
     *(uint32_t*)(p + 0xa8) = pages;
     if (pages * per != n) *(uint32_t*)(p + 0xa8) = pages + 1;

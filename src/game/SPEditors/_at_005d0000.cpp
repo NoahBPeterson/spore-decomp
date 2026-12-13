@@ -198,14 +198,23 @@ E20* CopyE20Range(E20* first, E20* last, E20* dest)
 // @ 0x005d5160
 void Curve2D::Arc(float* out, float t)
 {
+  struct Vec2 {
+    float x, y;
+    __forceinline Vec2 operator+(const Vec2& o) const { Vec2 r; r.x = x + o.x; r.y = y + o.y; return r; }
+    __forceinline Vec2 operator-(const Vec2& o) const { Vec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
+    __forceinline void Set(const Vec2& o) { x = o.x; y = o.y; }
+  };
+  const Vec2& c0 = *(const Vec2*)&x0;
+  const Vec2& c1 = *(const Vec2*)&x1;
   float a = -(angle * t);
-  float c = cosf(a);
+  Vec2 d = c1 - c0;
+  float c;
+  *(volatile float*)&c = cosf(a);
   float s = sinf(a);
-  float dyc = (y1 - y0) * c;
-  float dxc = (x1 - x0) * c;
-  float dxs = (x1 - x0) * s;
-  out[1] = dxs + dyc + y0;
-  out[0] = dxc - (y1 - y0) * s + x0;
+  Vec2 rot;
+  rot.x = d.x * c - d.y * s;
+  rot.y = d.x * s + d.y * c;
+  ((Vec2*)out)->Set(c0 + rot);
 }
 
 // @ 0x005d51e0
@@ -235,28 +244,35 @@ void Curve2D::Lerp(float* out, float t)
 // @ 0x005d5250
 int CircXY::Intersect(const CircXY* b, float* out)
 {
-  float dx = b->x - x;
-  float dy = b->y - y;
-  float dist2 = dx * dx + dy * dy;
+  struct Vec2 {
+    float x, y;
+    __forceinline Vec2 operator+(const Vec2& o) const { Vec2 r; r.x = x + o.x; r.y = y + o.y; return r; }
+    __forceinline Vec2 operator-(const Vec2& o) const { Vec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
+    __forceinline Vec2 operator*(float s) const { Vec2 r; r.x = x * s; r.y = y * s; return r; }
+    __forceinline Vec2 operator/(float s) const { Vec2 r; r.x = x / s; r.y = y / s; return r; }
+    __forceinline float LengthSq() const { float s = y * y; s += x * x; return s; }
+    static __forceinline float Sqr(const float& v) { return v * v; }
+    __forceinline void Set(const Vec2& o) { x = o.x; y = o.y; }
+  };
+  const Vec2& c0 = *(const Vec2*)&x;
+  const Vec2& c1 = *(const Vec2*)&b->x;
+  Vec2 d = c1 - c0;
+  float dist2 = d.LengthSq();
   float dist = sqrtf(dist2);
   if (dist > r + b->r) return 0;
   if (fabsf(b->r - r) > dist) return 0;
-  float t = (r * r - b->r * b->r + dist2) / (dist * 2.0f);
-  float h = sqrtf(r * r - t * t);
-  float inv = 1.0f / dist;
-  float X1 = x + dx * t * inv;
-  float Y1 = y + dy * t * inv;
+  float a = (Vec2::Sqr(r) - Vec2::Sqr(b->r) + dist2) / (dist * 2.0f);
+  float h = (float)sqrt((double)r * (double)r - (double)a * (double)a);
+  Vec2 p2 = c0 + (d * a) / dist;
   if (h < 1.5258789e-05f) {
-    out[0] = X1;
-    out[1] = Y1;
+    *(Vec2*)out = p2;
     return 1;
   }
-  float ox = dy * h * inv;
-  float oy = dx * h * inv;
-  out[0] = X1 + ox;
-  out[1] = Y1 - oy;
-  out[2] = X1 - ox;
-  out[3] = Y1 + oy;
+  Vec2 perp; perp.x = d.y; perp.y = -d.x;
+  Vec2 rvec = (perp * h) / dist;
+  Vec2* pOut = (Vec2*)out;
+  pOut[0].Set(p2 + rvec);
+  pOut[1].Set(p2 - rvec);
   return 2;
 }
 

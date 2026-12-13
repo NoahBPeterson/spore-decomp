@@ -1855,28 +1855,36 @@ struct cVertebraShape {
 // @ 0x005ce680
 void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, unsigned char* shape, float* out)
 {
+  struct LocalVec3 {
+    float x, y, z;
+    LocalVec3() {}
+    LocalVec3(float a, float b, float c) : x(a), y(b), z(c) {}
+    void store(float* dst) const { dst[0] = x; dst[1] = y; dst[2] = z; }
+  };
   cVertebraShape* vs = (cVertebraShape*)shape;
-  __declspec(align(16)) float offset = SP::EditorUtils::GetExactSkinRadiusFromVertebra(scale) +
+  float offset = SP::EditorUtils::GetExactSkinRadiusFromVertebra(scale) +
                  (mVertebraHalfWidth + mVertebraHalfWidth) * mSpineVertebraMaxMassProportion * 0.25f;
-  float dx = scale * -0.15993178f;
-  float x = 0.0f;
-  float y = 0.0f;
-  float z = dx;
+  hkVector4_s005c_dd00 p;
+  p.z = scale * -0.15993178f;
+  p.x = 0.0f;
+  p.y = 0.0f;
   if (vs->mFlags & 2) {
-    x = (vs->mRow1X + vs->mRow0X) * 0.0f + vs->mRow2X * dx;
-    y = (vs->mRow1Y + vs->mRow0Y) * 0.0f + vs->mRow2Y * dx;
-    z = (vs->mRow1Z + vs->mRow0Z) * 0.0f + vs->mRow2Z * dx;
+    hkVector4_s005c_dd00 r(
+        vs->mRow0X * p.x + vs->mRow1X * p.y + vs->mRow2X * p.z,
+        vs->mRow0Y * p.x + vs->mRow1Y * p.y + vs->mRow2Y * p.z,
+        vs->mRow0Z * p.x + vs->mRow1Z * p.y + vs->mRow2Z * p.z,
+        0.0f);
+    p.x = r.x;
+    p.y = r.y;
+    p.z = r.z;
   }
-  float m01 = vs->mScale;
-  float cx = vs->mCenterX + m01 * x;
-  float cy = vs->mCenterY + m01 * y;
-  float cz = vs->mCenterZ + m01 * z;
-  out[0] = cx - offset;
-  out[1] = cy - offset;
-  out[2] = cz - offset;
-  out[3] = cx + offset;
-  out[4] = cy + offset;
-  out[5] = cz + offset;
+  float s = vs->mScale;
+  p.x *= s;
+  p.y *= s;
+  p.z *= s;
+  hkVector4_s005c_dd00 c(vs->mCenterX + p.x, vs->mCenterY + p.y, vs->mCenterZ + p.z, 0.0f);
+  LocalVec3(c.x - offset, c.y - offset, c.z - offset).store(out);
+  LocalVec3(c.x + offset, c.y + offset, c.z + offset).store(out + 3);
 }
 
 
@@ -3817,13 +3825,29 @@ void cPathShape::IntersectWith(cPathShape* other)
   Vector2 points[2];
   int count = mCircle.Intersect(other->mCircle, points);
   if (count >= 1) {
-    PathIntersection entry(this, other, points[0], 0);
-    mIntersections.push_back_inline(entry);
-    other->mIntersections.push_back_inline(entry);
+    eastl::sp_vector_s005d_53e0<PathIntersection>* v1 = &mIntersections;
+    PathIntersection entry;
+    entry.mpShape = this;
+    entry.mpOther = other;
+    entry.mPosition = points[0];
+    entry.mFlags = 0;
+    if (v1->mpEnd < v1->mpCapacity) {
+      PathIntersection* __restrict p = v1->mpEnd++;
+      ::new (p) PathIntersection(entry);
+    } else {
+      v1->DoInsertValue(v1->mpEnd, entry);
+    }
+    eastl::sp_vector_s005d_53e0<PathIntersection>* v2 = &other->mIntersections;
+    if (v2->mpEnd < v2->mpCapacity) {
+      PathIntersection* __restrict p = v2->mpEnd++;
+      ::new (p) PathIntersection(entry);
+    } else {
+      v2->DoInsertValue(v2->mpEnd, entry);
+    }
     if (count >= 2) {
       entry.mPosition = points[1];
-      mIntersections.push_back(entry);
-      other->mIntersections.push_back(entry);
+      v1->push_back(entry);
+      v2->push_back(entry);
     }
   }
 }

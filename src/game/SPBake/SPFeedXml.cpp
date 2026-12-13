@@ -707,19 +707,33 @@ size_type WideStringOps::find_last_not_of(const wchar_t* p, size_type position, 
 // @ 0x00548910
 SP::Feed::LinkRange* SP::Feed::LinkMap::FindRange(LinkRange* outRange, const wchar_t* const* key)
 {
-    LinkNode* beginNode = static_cast<LinkNode*>(static_cast<void*>(mpBegin));
-    LinkNode* endNode = static_cast<LinkNode*>(static_cast<void*>(mpEnd));
-    LinkNode* it = LowerBoundLinkNode(beginNode, endNode, key, mCompare);
-    if (it != endNode) {
-        int cmp = CompareWideString(it->mpKey, *key);
-        if (cmp >= 0) {
-            outRange->first = it;
-            outRange->second = it + 1;
-            return outRange;
+    struct H {
+        static __forceinline LinkNode* Begin(LinkMap* self) {
+            return static_cast<LinkNode*>(static_cast<void*>(self->mpBegin));
         }
+        static __forceinline LinkNode* End(LinkMap* self) {
+            return static_cast<LinkNode*>(static_cast<void*>(self->mpEnd));
+        }
+        static __forceinline const wchar_t* GetKey(LinkNode* node) {
+            LinkNode* p = node;
+            return p->mpKey;
+        }
+        static __forceinline bool Less(const wchar_t* const& k, LinkNode* node) {
+            const wchar_t* b = GetKey(node);
+            const wchar_t* a = k;
+            return wcscmp(a, b) < 0;
+        }
+    };
+    LinkNode* lower = LowerBoundLinkNode(H::Begin(this), H::End(this), key, mCompare);
+    if (lower == H::End(this) || H::Less(*key, lower)) {
+        outRange->first = lower;
+        outRange->second = lower;
+        return outRange;
     }
-    outRange->first = it;
-    outRange->second = it;
+    LinkNode* upper = lower;
+    ++upper;
+    outRange->first = lower;
+    outRange->second = upper;
     return outRange;
 }
 

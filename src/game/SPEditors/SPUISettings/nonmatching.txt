@@ -4,6 +4,4 @@
 00601fd0 1070 complete cGameTab::Init (/O2 /MD /Gy /TP /arch:SSE /fp:fast); 94 vs 94 calls, identical vtable slot sequence; frame 0x24 vs 0x28 and register scheduling differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 006026f0  -  complete draft carried over from s00601fd0 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 568, retail 588
 00602940 1743 SP::cOnlineTab::InitUIState: complete (all branches/calls); /O2 scheduling and register assignment differ.
-006031c0 116 SP::cSPUISettings::AddTab: complete; tab ptr is reloaded from the stack in ours (address-taken param) vs held in esi.
 00603260 630 SP::cSPUISettings::Init: complete; scheduling/regalloc differ (float rotation compare, AddTab call sequence).
-00603650 167 SP::cGraphicsTab::init_profile_data: complete; register allocation differs (edi vs ebp zero reg, loop shape).

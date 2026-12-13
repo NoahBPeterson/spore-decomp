@@ -474,11 +474,13 @@ void cSPPlayModeBGMgr::UpdateBGCountText()
 void cSPPlayModeBGMgr::FUN_0062f610()
 {
   if (!mbChangeInitiated && !mChangingEnvironment &&
-      ((uint32_t)((char*)mBackGroundInfo.mpEnd - (char*)mBackGroundInfo.mpBegin) & 0xfffffffcu) != 0) {
+      (mBackGroundInfo.mpEnd - mBackGroundInfo.mpBegin) != 0) {
     uint32_t next = mCurrBkgEffectID;
     if (mCurrThumbnailNum != next) {
       mCurrThumbnailNum = next;
+      _ReadWriteBarrier();
       if (next < (uint32_t)(mBackGroundInfo.mpEnd - mBackGroundInfo.mpBegin)) {
+        _ReadWriteBarrier();
         BGInfo* info = (BGInfo*)mBackGroundInfo.mpBegin[next];
         if (info != 0) {
           if (info->mType == 4) {
@@ -488,10 +490,10 @@ void cSPPlayModeBGMgr::FUN_0062f610()
             mLightingWorld->SetLighting(0xf1fac055);
             return;
           }
-          uint32_t prev = mLastBkgEffectID;
-          mCrossFadeEffectID = prev;
+          mCrossFadeEffectID = mLastBkgEffectID;
           mLastBkgEffectID = info->mEffectID;
-          if (mLastBkgEffectID != prev) ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mEntryEffectID, 1);
+          if (mLastBkgEffectID != mCrossFadeEffectID)
+            ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mEntryEffectID, 1);
           mbChangeInitiated = true;
         }
       }
@@ -537,24 +539,33 @@ void SP::cSPPlayModeBGMgr::ShowBGThumbnails()
 bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
 {
     bool result = false;
+    bool bSelect = false;
     uint32_t base = mPageCount * 4;
-    uint32_t target;
     switch (id) {
     case 0x445b018:
-        target = base;
-        break;
-    case 0x445b318: target = base + 1; break;
-    case 0x445b340: target = base + 2; break;
-    case 0x445b388: target = base + 3; break;
-    case 0x47ed5b8:
-        if (mPageCount > 0) {
-            mPageCount = mPageCount - 1;
-            ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
-            ShowBGThumbnails();
-            ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
-            result = true;
+        if (mCurrBkgEffectID != base && base < mBG.size()) {
+            mCurrBkgEffectID = base;
+            bSelect = true;
         }
-        return result;
+        break;
+    case 0x445b318:
+        if (mCurrBkgEffectID != base + 1 && base + 1 < mBG.size()) {
+            mCurrBkgEffectID = base + 1;
+            bSelect = true;
+        }
+        break;
+    case 0x445b340:
+        if (mCurrBkgEffectID != base + 2 && base + 2 < mBG.size()) {
+            mCurrBkgEffectID = base + 2;
+            bSelect = true;
+        }
+        break;
+    case 0x445b388:
+        if (mCurrBkgEffectID != base + 3 && base + 3 < mBG.size()) {
+            mCurrBkgEffectID = base + 3;
+            bSelect = true;
+        }
+        break;
     case 0x47ed640:
         if (mPageCount < mLightingWorld) {
             mPageCount = mPageCount + 1;
@@ -563,18 +574,22 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
             ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
-        return result;
-    default:
-        return result;
+        break;
+    case 0x47ed5b8:
+        if (mPageCount > 0) {
+            mPageCount = mPageCount - 1;
+            ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
+            ShowBGThumbnails();
+            ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
+            result = true;
+        }
+        break;
     }
-    if (mCurrBkgEffectID == target)
-        return result;
-    if (mBG.size() <= target)
-        return result;
-    mCurrBkgEffectID = target;
-    result = true;
-    ((SP::cSPPlayModeBGMgr*)this)->SetBGHilite(id);
-    ((cSPPlayModeBGMgr*)this)->FUN_0062f610();
+    if (bSelect) {
+        result = true;
+        ((SP::cSPPlayModeBGMgr*)this)->SetBGHilite(id);
+        ((cSPPlayModeBGMgr*)this)->FUN_0062f610();
+    }
     return result;
 }
 

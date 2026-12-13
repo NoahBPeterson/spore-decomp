@@ -887,28 +887,49 @@ void* Obj_s0062_cdb0::FUN_0062cdb0(unsigned flag)
 // @ 0x0062d8a0
 void GridTable::Build(float width, float height)
 {
-  mStepX = width * kGridStep;
   mWidth = width;
   mHeight = height;
-  mStepY = height * kGridStep;
-  mOriginX = width * kNegHalf;
-  mOriginY = height * kNegHalf;
+  mStepX = width / 63.0f;
+  mStepY = height / 63.0f;
+  mOriginX = width * -0.5f;
+  mOriginY = height * -0.5f;
   for (int row = 0; row < 64; ++row) {
     for (int col = 0; col < 64; ++col) {
-      GridCell* c = &mCells[row * 64 + col];
-      c->x = (float)row * mStepX + mOriginX;
-      c->y = (float)col * mStepY + mOriginY;
-      c->flag = 0;
+      mCells[row * 64 + col].x = (float)row * mStepX + mOriginX;
+      mCells[row * 64 + col].y = (float)col * mStepY + mOriginY;
+      mCells[row * 64 + col].flag = 0;
       for (int k = 0; k < 8; ++k) {
         switch (k) {
-          case 0: c->n[0] = col > 0 ? c - 1 : 0; break;
+          case 0:
+            if (col > 0)
+              mCells[row * 64 + col].n[k] = &mCells[row * 64 + col - 1];
+            else
+              mCells[row * 64 + col].n[k] = 0;
+            break;
+          case 2:
+            if (row < 63)
+              mCells[row * 64 + col].n[k] = &mCells[(row + 1) * 64 + col];
+            else
+              mCells[row * 64 + col].n[k] = 0;
+            break;
+          case 4:
+            if (col < 63)
+              mCells[row * 64 + col].n[k] = &mCells[row * 64 + col + 1];
+            else
+              mCells[row * 64 + col].n[k] = 0;
+            break;
+          case 6:
+            if (row > 0)
+              mCells[row * 64 + col].n[k] = &mCells[(row - 1) * 64 + col];
+            else
+              mCells[row * 64 + col].n[k] = 0;
+            break;
           case 1:
           case 3:
           case 5:
-          case 7: c->n[k] = 0; break;
-          case 2: c->n[2] = row < 63 ? c + 64 : 0; break;
-          case 4: c->n[4] = col < 63 ? c + 1 : 0; break;
-          case 6: c->n[6] = row > 0 ? c - 64 : 0; break;
+          case 7:
+            mCells[row * 64 + col].n[k] = 0;
+            break;
         }
       }
     }
