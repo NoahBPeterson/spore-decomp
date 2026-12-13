@@ -194,7 +194,7 @@ class Burndown:
             os.replace(tmp, self.cache_path)
 
     def read_blobs(self, shas):
-        need = [s for s in shas if s not in self.blobs]
+        need = [s for s in shas if s[0] not in self.blobs]   # (blob, kind) pairs, cached by blob
         for k in range(0, len(need), 2000):
             part = need[k:k + 2000]
             out = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, capture_output=True, check=True,
@@ -207,7 +207,9 @@ class Burndown:
                 self.blobs[sha] = count_rows(text) if generated == "rows" else count_blob(text, generated)
                 i = hdr_end + 1 + size + 1
 
-    def at(self, commit):
+    @staticmethod
+    def tree(commit):
+        """the commit's counted files: ([(path, blob)] of source, [(path, blob)] of row files, {(blob, kind)} to read)"""
         files, rowfiles = [], []
         for line in git("ls-tree", "-r", commit, "--", *PATHS).splitlines():
             meta, path = line.split("\t", 1)
@@ -217,7 +219,11 @@ class Burndown:
                 files.append((path, meta.split()[2]))
             elif path.startswith("src/game/") and path.rsplit("/", 1)[-1] in ROWS:
                 rowfiles.append((path, meta.split()[2]))
-        self.read_blobs({(sha, path.startswith(GEN)) for path, sha in files} | {(sha, "rows") for _p, sha in rowfiles})
+        return files, rowfiles, {(sha, path.startswith(GEN)) for path, sha in files} | {(sha, "rows") for _p, sha in rowfiles}
+
+    def at(self, commit):
+        files, rowfiles, need = self.tree(commit)
+        self.read_blobs(need)
         top, every = header_classes(self.blobs[sha] for path, sha in files if path.startswith(GEN))
         real = self.real | every
         p = collections.Counter()
@@ -228,7 +234,7 @@ class Burndown:
             b = self.blobs[sha]
             marked_any |= set(b["marks"])
             if path.startswith("match/slices/"):
-                slice_vas[path.split("/")[2]] |= {int(v, 16) for v in b["marks"]} & set(self.fps)
+                slice_vas[path.split("/")[2]] |= {int(v, 16) for v in b["marks"]} & self.fps.keys()
                 continue
             if path.startswith(GEN):
                 continue
@@ -249,7 +255,7 @@ class Burndown:
                     p["name_clash"] += 1
             p["view_casts"] += sum(n for name, n in b["casts"].items() if name not in real)
             if path.startswith("src/game/"):
-                vas = {int(v, 16) for v in b["marks"]} & set(self.fps)
+                vas = {int(v, 16) for v in b["marks"]} & self.fps.keys()
                 game_vas |= vas
                 m = _AT.search(path)
                 if m:
@@ -305,14 +311,31 @@ class Burndown:
             sha, when = line.split()
             last.setdefault(datetime.datetime.fromisoformat(when).astimezone(datetime.timezone.utc).date().isoformat(), sha)
         pts = []
-        saved = time.time()
+        # a rebuild after a VERSION bump reads every blob in history (over an hour on CI): count what is left first,
+        # so the log shows progress and an ETA
+        todo = [day for day in sorted(last) if last[day] not in self.days]
+        blobs = set()
+        for day in todo:
+            blobs |= {s for s, _k in self.tree(last[day])[2] if s not in self.blobs}
+        total, start = len(blobs), time.time()
+        if todo:
+            print("burndown: %d of %d days to count, %d blobs to read" % (len(todo), len(last), total), flush=True)
+        saved = shown = start
         for day in sorted(last):
             key = last[day]
             if key not in self.days:
                 self.days[key] = self.at(key)
-                # a rebuild after a VERSION bump reads every blob in history (over an hour on CI); save as it goes, so
-                # a build cancelled by the next merge leaves its work for that one (site.yml saves the cache always)
-                if time.time() - saved > 120:
+                now = time.time()
+                if now - shown > 30 or day == todo[-1]:
+                    done = total - len(blobs - self.blobs.keys())
+                    eta = (now - start) * (total - done) / done if done else 0
+                    print("burndown: %s (%d/%d days), %d/%d blobs (%.0f%%), %.0f s so far, about %.0f s left"
+                          % (day, todo.index(day) + 1, len(todo), done, total, 100.0 * done / max(total, 1),
+                             now - start, eta), flush=True)
+                    shown = now
+                # save as it goes, so a build cancelled by the next merge leaves its work for that one (site.yml saves
+                # the cache always)
+                if now - saved > 120:
                     self.save()
                     saved = time.time()
             if self.days[key].get("game_functions") or self.days[key].get("slice_functions"):
@@ -333,7 +356,7 @@ class Burndown:
                 continue
             if path.endswith(".cpp") and "/ltcg/" not in path:
                 rows[d][0].add(path)
-            rows[d][1] |= {int(v, 16) for v in b["marks"]} & set(self.fps)
+            rows[d][1] |= {int(v, 16) for v in b["marks"]} & self.fps.keys()
         out = [(d, len(f), len(v), sum(self.fps[x] for x in v)) for d, (f, v) in rows.items()]
         return sorted(out, key=lambda r: -r[3])
 

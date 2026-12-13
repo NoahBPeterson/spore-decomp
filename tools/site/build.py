@@ -19,7 +19,7 @@ Open-source libraries (the "Open-source libraries" module) are not in the headli
 function counts (decision 2026-11-20): compiling their published sources recovers none of Spore's own code. They have
 their own line and their module row; the credits leave them out.
 """
-import argparse, bisect, collections, datetime, glob, html, json, os, re, subprocess
+import argparse, bisect, collections, datetime, glob, html, json, os, re, subprocess, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BANDS = [(0, 63), (64, 255), (256, 1023), (1024, 4095), (4096, 1 << 30)]
@@ -543,6 +543,12 @@ def hover(pts, sf, sb, se, st, x, y, W, H, L, R, T, B):
 
 
 def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None):
+    t0 = time.time()
+
+    def step(what):                      # the CI log's progress: each phase as it starts, with the time so far
+        print("site: %s (%.0f s)" % (what, time.time() - t0), flush=True)
+
+    step("current counts")
     size = sizes()
     fps_all = instructions(size)
     modof = module_of(fps_all)
@@ -559,12 +565,14 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None
     tsf, tsb = len(tst), sum(fps[v] for v in tst)
     meta = {"repo": repo, "sha": git("rev-parse", "HEAD").strip(),
             "when": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
+    step("history chart")
     hist = history(fps)
     mods = collections.defaultdict(lambda: [0, 0, 0, 0])
     for va, m in modof.items():
         r = mods[m]; r[0] += 1; r[1] += fps_all[va]
         if va in done or va in oss_done:
             r[2] += 1; r[3] += fps_all[va]
+    step("contributor credit")
     prs = pr_credits(prs_path, fps, oss, done, credit_cache)
 
     # --- progress page
@@ -708,6 +716,7 @@ through: join the <a href="https://discord.gg/5svSGHpFA">Discord server</a>.</p>
     map_page = addrmap.map_body()[0]
     b.insert(3, '<p class="note">See every function on the <a href="map.html">map of the program</a>, and watch it fill in.</p>')
 
+    step("burndown")
     import burndown                      # the second phase's counts (types, readability, placeholder files)
     burn_page, _burn_last = burndown.body({v: size[v] for v in fps}, burndown_cache, prs_path, link)
 
