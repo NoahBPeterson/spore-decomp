@@ -9,6 +9,10 @@ extern "C" char g_13ef094[];
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
 #include "SP/cGameData.h"
+#include "SP/cTerrainEditor.h"
+#include "Simulator/cSelectionEffectStreamer.h"
+#include "cSPUIPosse.h"
+#include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/cGameNounManager.h"
 #include "cSPUILayout.h"
 #include <math.h>
@@ -46,10 +50,6 @@ struct Tree00eb6280 {  // defined in SPGonzago/SPLinkMissingB.cpp
     void Erase(Node00eb6280*);  // 0x00eb6280
 };
 namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
-namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
@@ -58,10 +58,6 @@ namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0
 struct cInteractiveOrnament_s00c4_04c0 {  // defined in SPGonzago/SPOrnament.cpp
     void Update_00c408f0(int);  // 0x00c408f0
 };
-namespace Simulator {
-struct cSelectionEffectStreamer {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
-    void DestroyEffect();  // 0x00ce8d80
-}; }
 void operator delete[](void*);  // 0x00f47380
 struct Model {  // defined in SPGonzago/SPFruitManager.cpp
     void SetFlag(bool);  // 0x00437f70
@@ -75,16 +71,6 @@ struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct cTribeModeStrategy_s00cd6980 {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     void RaiseEvent(unsigned int);  // 0x00cd6980
-};
-struct cSPUIPosse {  // defined in SPAudio/AudioSystem.cpp
-    int GetAudioCount();  // 0x00e23250
-    void ToggleSelectedButton(bool);  // 0x00e26a90
-};
-struct cSPUIPosseItemBase {  // defined in SPGonzago/SPUIPosse.cpp
-    void SetWindowImages(int);  // 0x00e235e0
-};
-struct cSPUIPosseItemTribeGhostShell {  // defined in SPGonzago/SPUIPosse.cpp
-    void* ctor();  // 0x00e25b50
 };
 struct cSPUIPosseItem_s00e2_7310 {  // defined in SPGonzago/SPUIPosse.cpp
     void FUN_00e28230();  // 0x00e28230

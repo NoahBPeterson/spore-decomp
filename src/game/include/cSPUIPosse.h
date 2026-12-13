@@ -32,6 +32,7 @@ struct cSPUIPosse : public cRefObject {
     cSPUIPosse* PosseCtor();                                                 // 0x00e25710
     void SetItemFlag(bool bValue);                                           // 0x00e22700
     void UpdateCaption();                                                    // 0x00e26680
+    int GetAudioCount();                                                     // 0x00e23250
     void ToggleSelectedButton(bool flag);                                    // 0x00e26a90
 };
 #endif  // GAME_CSPUIPOSSE_H

@@ -4,26 +4,8 @@
 // Object file: SPGonzago/_at_00af0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_145c1bc[];
-
 #include "game/types.h"
 
-// unnamed retail callees and globals (address in the comment)
-extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
-extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
-extern "C" void* __cdecl PropertyManager();                                                 // 0x67de30
-extern "C" extern const float g_zero;           // 0x01485378
-extern "C" extern const float g_one;            // 0x01485720
-extern "C" extern const float g_two;            // 0x01470f1c
-extern "C" extern const float g_secPerDay;      // 0x0145c194 (86400.0f)
-extern "C" extern const float g_invDay;         // 0x0145c198 (1.1574074e-05f)
-extern "C" extern const float g_msPerSec;       // 0x013ec5b4 (1000.0f)
-extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
-extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
-extern "C" extern const float g_eps;            // 0x0145c190 (1.5258789e-05f)
-extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h)
-extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
@@ -58,8 +40,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // ---- items of slice s00af08e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
 typedef unsigned char u8;
-typedef unsigned long long u64;
-struct Node;
 struct Node
 {
     Node* left;    // +0x00
@@ -72,28 +52,6 @@ struct Node
     int t1;        // +0x18
     u32 v;         // +0x1c (float value, copied verbatim)
 };
-struct HashNode
-{
-    u32 key;        // +0x00
-    u32 unk04;      // +0x04
-    u32 unk08;      // +0x08
-    u32 unk0c;      // +0x0c
-    Node* tree;     // +0x10
-    u32 unk14;      // +0x14
-    u32 unk18;      // +0x18
-    u32 unk1c;      // +0x1c
-    HashNode* next; // +0x20
-};
-struct HIter
-{
-    void* a;
-    void* b;
-};
-struct InnerNode
-{
-    void* val;       // +0x00
-    InnerNode* next; // +0x04
-};
 struct RBTree
 {
     u32 unk00;      // +0x00
@@ -104,24 +62,6 @@ struct RBTree
     u8 pad[3];
     u32 size;       // +0x14
     u32 unk18;      // +0x18
-
-    void FindBounds(HIter* out, const int* key);
-    Node* NewNode(const Node* src, void* parent);   // 0x00af08e0
-    Node* Clone(Node* src, void* parent);
-};
-struct HashTable
-{
-    u32 unk00;           // +0x00
-    HashNode** buckets;  // +0x04
-    u32 bucketCount;     // +0x08
-    u32 size;            // +0x0c
-    float f10;           // +0x10
-    float f14;           // +0x14
-    u32 unk18;           // +0x18
-    u32 pad1c;           // +0x1c (padding: object is 0x20 bytes)
-
-    void __thiscall FreeChains(HashNode** buckets, u32 count);
-    void* __thiscall GetOrCreate(const u32* key);
 };
 struct Block { u32 q[8]; };
 struct World
@@ -141,136 +81,12 @@ struct World
     Vector3 r5;             // +0xd8
     Vector3 r7;             // +0xe4
 };
-struct Pair { u32 key; World w; };
-struct LayoutMgr
-{
-    HashTable t1;   // +0x00
-    HashTable t2;   // +0x20
-    u8 mbInit;      // +0x40
-
-    void ClearBucketChains();
-    void BuildTables();
-    bool LookupA(void* entity, int key, float* out);
-    bool LookupB(void* entity, int key, float* out);
-    bool LookupC(void* entity, int key, float* out);
-};
-struct ListHead { ListNode* next; ListNode* prev; };               // 0x08
-struct TimerOwner
-{
-    u32 vtable;      // +0x00 = 0x0145c1bc
-    u32 pad04;
-    ListHead head;   // +0x08
-    u32 pad10;
-    u32 pad14;
-    u8 timer[0x28];  // +0x18 SP::cGonzagoTimer
-
-    void Dtor();
-    void Add(const void* wstr);
-    TimerOwner* Ctor();
-    TimerOwner* Delete(u32 flags);
-};
-struct XComp
-{
-    u32 __thiscall Get();           // 0xc04590
-    u32 __thiscall GetPosition();   // 0xc6acc0
-    u32 __thiscall GetAlt();        // 0xc23290
-};
-struct XTimeOfDay
-{
-    float __thiscall GetSeconds(u32 pos);   // 0xbc2b30
-};
-struct XSpeciesMgr
-{
-    void* __thiscall GetArchetype();        // 0x4e0050
-};
-struct XGonzago
-{
-    void __thiscall Dtor();
-    void __thiscall Ctor();
-};
-struct XSPTimer
-{
-    void __thiscall Restart();
-    void __thiscall Start();
-};
-struct XStopwatch
-{
-    u32 lo;              // +0x00
-    u32 hi;              // +0x04
-    u32 pad08;           // +0x08
-    u32 pad0c;           // +0x0c
-    u32 units;           // +0x10
-    void __thiscall SetUnits(int units);
-};
-struct XList
-{
-    void __thiscall DoClear();
-};
-struct XWString
-{
-    void __thiscall Ctor(const void* src);
-};
-struct XClear
-{
-    void __thiscall ClearValue(void* p);    // 0x9a9600
-};
-struct XHash
-{
-    void __thiscall HashFind(HIter* out, const u32* key);              // 0xafb0d0
-    void __thiscall HashInsert(HIter* result, const void* value, u8 unique);
-};
-struct XTreeCopy
-{
-    void __thiscall CopyFrom(const void* src);              // 0xaf0d40
-};
-struct XTreeNuke
-{
-    void __thiscall Nuke(void* root);                       // 0x9a9600
-};
-struct XHashIns
-{
-    void __thiscall InsertVal(HIter* out, const void* val, u8 unique);  // 0xaf0e40
-};
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
-extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
-extern "C" Node* __cdecl RBTreeInc(Node* node);                                             // 0x921580
-extern "C" void __cdecl RBTreeInsert(Node* node, void* parent, void* base, int side);       // 0x9216a0
-extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
-extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
-extern "C" void* __cdecl PropertyManager();                                                 // 0x67de30
-extern "C" bool __cdecl FindProperty(void* rec, u32 key, int* count, int* data);            // 0x6a0990
-extern "C" extern u32 g_singleton_167ad74;      // 0x0167ad74
-extern "C" extern XStopwatch g_stopwatch;       // 0x0167adf0
 extern "C" extern u32 g_default34;              // 0x0167ae24
 extern "C" extern u32 g_default38;              // 0x0167ae28
 extern "C" extern u32 g_default3c;              // 0x0167ae2c
-extern "C" extern const float g_zero;           // 0x01485378
-extern "C" extern const float g_one;            // 0x01485720
-extern "C" extern const float g_two;            // 0x01470f1c
-extern "C" extern const float g_secPerDay;      // 0x0145c194 (86400.0f)
-extern "C" extern const float g_invDay;         // 0x0145c198 (1.1574074e-05f)
-extern "C" extern const float g_msPerSec;       // 0x013ec5b4 (1000.0f)
-extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
-extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
-extern "C" extern const float g_eps;            // 0x0145c190 (1.5258789e-05f)
-extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h)
-extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
-union LI { struct { u32 lo; int hi; } s; u64 q; };
-extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
-typedef u32 (__thiscall* VCall1)(void* self, void* arg);
-typedef u32 (__thiscall* VCall0)(void* self);
-typedef u8  (__thiscall* VFlag)(void* self);
-bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out);
-struct PropEntry { u32 key; int idx; };
-struct SrcEntry { u32 id; HashTable* tbl; };
-struct VecU32 { u32* begin; u32* end; u32* cap; };
 // ---- items of slice s00af08e0 end
 
 // ---- items of slice s00af1910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPTransform_s00af_1910 {
-    u32 mElems[0x38 / 4];                           // +0x00 transform payload
-    cSPTransform_s00af_1910* Assign(const cSPTransform_s00af_1910& src);  // 0x00537DC0
-};
 struct cSweepResult {
     // The +0x00..+0x1F head is copied as one 32-byte aggregate.
     struct Head {
@@ -291,13 +107,11 @@ struct cSweepResult {
     float        mRadius;          // +0x54
     Vector3         mBoxMax;          // +0x58
     Vector3         mBoxMin;          // +0x64
-    cSPTransform_s00af_1910 mTransform;       // +0x70 (0x38 bytes)
+    cSPTransform    mTransform;       // +0x70 (0x38 bytes)
     Vector3         mMeshPoint;       // +0xa8
     u32          mVertCount;       // +0xb4
     void*        mpVerts;          // +0xb8
-    u32          mSurfaceId;       // +0xbc
-    u32          mSurfaceFlags;    // +0xc0
-    u32          mExtraC4;         // +0xc4
+    Vector3         mContact;         // +0xbc
     float        mExtraRadius;     // +0xc8
     Vector3         mExtraCC;         // +0xcc
     Vector3         mExtraD8;         // +0xd8
@@ -319,9 +133,6 @@ struct cSPVector3_s00af_1a90;
 struct cSPBoundingBox_s00af_1a90 {
     void GetCorners(cSPVector3_s00af_1a90* out) const;                                  // 0x00466320
 };
-#define OF(off) (*(float*)((char*)p + (off)))
-#define OI(off) (*(int*)((char*)p + (off)))
-#define OB(off) (*(unsigned char*)((char*)p + (off)))
 #define PROC_SAMPLE(px, py, pz)                                                  \
     {                                                                            \
         float _x = (px), _y = (py), _z = (pz);                                   \
@@ -332,7 +143,7 @@ struct cSPBoundingBox_s00af_1a90 {
         fVar20 = fVar20 - fVar14 * local_e0;                                     \
         fVar21 = fVar21 - local_dc * fVar14;                                     \
         if (0.0f < -(((local_fc - local_cc) * (fVar21 - local_c8) -              \
-                       (fVar20 - local_cc) * (local_f8 - local_c8)) * param_4)) {\
+                       (fVar20 - local_cc) * (local_f8 - local_c8)) * side)) {\
             local_fc = fVar20;                                                   \
             local_f8 = fVar21;                                                   \
             local_f4 = _r - local_d8 * fVar14;                                   \
@@ -340,10 +151,10 @@ struct cSPBoundingBox_s00af_1a90 {
     }
 #define WTEST1(x, y)                                                             \
     (0.0f < -(((y - fVar13) * (local_f0 - fVar19) -                              \
-               (local_ec - fVar13) * (x - fVar19)) * param_4))
+               (local_ec - fVar13) * (x - fVar19)) * side))
 #define WTEST2(x, y)                                                             \
     (0.0f < -(((y - fVar13) * (local_fc - fVar19) -                              \
-               (x - fVar19) * (local_f8 - fVar13)) * param_4))
+               (x - fVar19) * (local_f8 - fVar13)) * side))
 // ---- items of slice s00af1a90 end
 
 // ---- items of slice s00af3e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -417,8 +228,6 @@ typedef float          f32;
 extern "C" u8    __cdecl FUN_0069a240(const f32* a, const f32* b, const f32* poly, int n, f32* outA, f32* outB); // 0x0069a240 SP::ClipSegmentToPolygon
 extern "C" f32   __cdecl FUN_00698b30(const f32* q, const f32* a, const f32* b); // 0x00698b30 SP::QuaternionSlerp
 extern "C" f32   __cdecl FUN_00698e00(const f32* out, const f32* p, const f32* a, const f32* b); // 0x00698e00 SP::DistancePointSegment
-extern "C" f32 DAT_013f51ac;   // -FLT_MAX
-extern "C" f32 DAT_01485720;   // _HK_REAL_ONE (1.0f)
 extern "C" f32 DAT_0167ae24;
 extern "C" f32 DAT_0167ae28;
 extern "C" f32 DAT_0167ae2c;
@@ -644,10 +453,6 @@ static inline void StoreHitPoint(Hit_s00af_6bf0* dst, const Hit_s00af_6bf0* src)
 
 // ---- items of slice s00af7c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;     // 0x01485378 (0.0f, loaded from memory by the original)
-extern const float kDefaultPointX;     // 0x016e42d0
-extern const float kDefaultPointY;     // 0x016e42d4
-extern const float kDefaultPointZ;     // 0x016e42d8
-extern const float kDefaultPointW;     // 0x016e42dc
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 struct Transform {
     uint16_t mFlags;        // +0x00
@@ -743,75 +548,6 @@ bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, void* owner, const Vecto
                        Transform* xf, const Vector3* meshCenter, float meshRadius,
                        Vector3* tris, uint32_t numVerts, float radius, int flags,
                        cSweepResult_s00af_7c60* result2);                                    // 0x00af5400
-struct __declspec(align(16)) Vector4 { float x, y, z, w; };
-struct hkTransform_s00af_7c60 { uint32_t mData[0x40 / 4]; };
-struct hkVector4_s00af_7c60 : Vector4 {
-    void setTransformedInversePos(const hkTransform_s00af_7c60* xf, const Vector4* pos);   // 0x010813d0
-};
-class D961;   // entity tracked by a proxy (also an hkEntity)
-struct cContactRecord {
-    uint32_t  mType;        // +0x00  source type, or the query's hit flag
-    uint32_t  pad04[3];     // +0x04
-    Vector4   mPoint;       // +0x10  hit point / source point
-    Vector4*  mpPoint;      // +0x20  point storage (query result array)
-    uint32_t  pad24;        // +0x24
-    void*     mpOwner;      // +0x28
-    D961*     mpEntity;     // +0x2c
-};
-struct SweepInput {
-    Vector4 m_vec00;        // +0x00
-    float   mRadius;        // +0x10
-    float   m_f14;          // +0x14
-    uint32_t pad18[2];      // +0x18
-};
-struct cContactOwner {
-    void** mpVtbl;                                 // +0x00
-    uint32_t pad04[3];                             // +0x04
-    void* GetEntity(uint32_t id);                  // vtable slot 3
-};
-struct cProxySource {
-    uint32_t mField0;       // +0x00
-    uint32_t mField4;       // +0x04
-    uint32_t mCount8;       // +0x08
-};
-struct cEntityHolder {
-    uint32_t    pad00[4];   // +0x00
-    hkTransform_s00af_7c60 mTransform; // +0x10
-};
-void SurfaceHitQuery(const Vector4* pos, void* surface, cContactRecord* out);             // 0x00b665c0
-void SurfaceRayQuery(const Vector4* from, void* surface, int kind, cContactRecord* out);  // 0x00b66ed0
-void SurfaceSweepQuery(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
-                       cContactRecord* out, int zero);                                    // 0x00b669b0
-Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
-class cContactProxy {
-public:
-    void**    mpVtbl;         // +0x00
-    uint32_t  pad04[3];       // +0x04
-    Vector4   m_vec10;        // +0x10  current surface direction
-    uint32_t  pad20[(0x48 - 0x20) / 4];
-    uint8_t   m_b48;          // +0x48
-    uint8_t   pad49[3];
-    uint32_t  m_type4c;       // +0x4c
-    Vector4   m_vec50;        // +0x50  closest surface point
-    void*     m_listenerVtbl; // +0x60  embedded hkEntityListener
-    uint32_t  pad64;
-    D961*     mpEntity;       // +0x68
-    hkVector4_s00af_7c60 m_vec70;        // +0x70  world position
-    hkVector4_s00af_7c60 m_vec80;        // +0x80  local position
-    uint32_t  pad90[(0x9c - 0x90) / 4];
-    void*     mpCtx9c;        // +0x9c
-    uint32_t  padA0[(0xa8 - 0xa0) / 4];
-    float     m_fA8;          // +0xa8
-    float     m_fAC;          // +0xac
-    void*     mpB0;           // +0xb0
-    void*     mpB4;           // +0xb4
-
-    void  ReleaseSource(cProxySource* src);                              // 0x00af84f0
-    void  UpdateClosestPoint();                                          // 0x00af8540
-    void  SetEntity(void* owner, D961* entity, const Vector4* pos);       // 0x00af8840
-    void  SetFromSource(cContactRecord* src);                            // 0x00af8920
-    void  Update(bool useLocal, float extra);                            // 0x00af8a10
-};
 struct cGameDataTransform {
     void** mpVtbl;                             // +0x00
     const Vector3* GetPosition();              // vtable slot 0x2c/4
@@ -957,13 +693,11 @@ cSweepResult& cSweepResult::operator=(const cSweepResult& src)
     mRadius    = src.mRadius;           // +0x54
     mBoxMin    = src.mBoxMin;           // +0x64 (assigned before the +0x58 box)
     mBoxMax    = src.mBoxMax;           // +0x58
-    mTransform.Assign(src.mTransform);  // +0x70, 0x00537DC0
+    mTransform = src.mTransform;        // +0x70, 0x00537DC0
     mMeshPoint    = src.mMeshPoint;     // +0xa8
     mVertCount    = src.mVertCount;     // +0xb4
     mpVerts       = src.mpVerts;        // +0xb8
-    mSurfaceId    = src.mSurfaceId;     // +0xbc
-    mSurfaceFlags = src.mSurfaceFlags;  // +0xc0
-    mExtraC4      = src.mExtraC4;       // +0xc4
+    mContact      = src.mContact;       // +0xbc
     mExtraRadius  = src.mExtraRadius;   // +0xc8
     mExtraCC      = src.mExtraCC;       // +0xcc
     mExtraD8      = src.mExtraD8;       // +0xd8
@@ -972,7 +706,7 @@ cSweepResult& cSweepResult::operator=(const cSweepResult& src)
 }
 
 // @ 0x00af1a90
-bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4, float param_5, void* p)
+bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin, cSweepResult* hit)
 {
     char  cVar2;
     float *pfVar3, *pfVar8;
@@ -993,99 +727,99 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
     float local_v[3];
     float local_va[3];
 
-    switch (OI(0x24)) {
+    switch (hit->mHitSlot) {
     case 0: {
-        local_v[0] = OF(0x28) - param_1[0];
-        local_v[1] = OF(0x2c) - param_1[1];
-        local_v[2] = OF(0x30) - param_1[2];
-        pfVar3 = (float*)((char*)p + 0x28);
+        local_v[0] = hit->mHitCenter.x - pos[0];
+        local_v[1] = hit->mHitCenter.y - pos[1];
+        local_v[2] = hit->mHitCenter.z - pos[2];
+        pfVar3 = &hit->mHitCenter.x;
         pfVar8 = normalized_safe(local_6c, local_v);
         local_fc = pfVar8[0];
         local_f8 = pfVar8[1];
         local_f4 = pfVar8[2];
         pfVar8 = normalized_safe(local_a8, pfVar3);
-        local_v[0] = (pfVar8[2] * local_f8 - pfVar8[1] * local_f4) * param_4;
-        local_v[1] = (pfVar8[0] * local_f4 - local_fc * pfVar8[2]) * param_4;
-        local_v[2] = (local_fc * pfVar8[1] - pfVar8[0] * local_f8) * param_4;
-        pfVar8 = FUN_00699800(local_84, pfVar3, OF(0x54), param_1, local_v);
-        param_3[0] = pfVar8[0];
-        param_3[1] = pfVar8[1];
-        param_3[2] = pfVar8[2];
-        if (((param_3[0] == DAT_0167ae24) && (param_3[1] == DAT_0167ae28)) &&
-            (param_3[2] == DAT_0167ae2c)) {
-            fVar19 = OF(0x54);
-            fVar13 = OF(0x2c);
-            fVar16 = OF(0x30);
-            param_3[0] = pfVar3[0] - local_fc * fVar19;
-            param_3[1] = fVar13 - fVar19 * local_f8;
-            param_3[2] = fVar16 - fVar19 * local_f4;
-            cVar2 = FUN_004232c0(param_3, &DAT_0167ae24);
+        local_v[0] = (pfVar8[2] * local_f8 - pfVar8[1] * local_f4) * side;
+        local_v[1] = (pfVar8[0] * local_f4 - local_fc * pfVar8[2]) * side;
+        local_v[2] = (local_fc * pfVar8[1] - pfVar8[0] * local_f8) * side;
+        pfVar8 = FUN_00699800(local_84, pfVar3, hit->mRadius, pos, local_v);
+        outPt[0] = pfVar8[0];
+        outPt[1] = pfVar8[1];
+        outPt[2] = pfVar8[2];
+        if (((outPt[0] == DAT_0167ae24) && (outPt[1] == DAT_0167ae28)) &&
+            (outPt[2] == DAT_0167ae2c)) {
+            fVar19 = hit->mRadius;
+            fVar13 = hit->mHitCenter.y;
+            fVar16 = hit->mHitCenter.z;
+            outPt[0] = pfVar3[0] - local_fc * fVar19;
+            outPt[1] = fVar13 - fVar19 * local_f8;
+            outPt[2] = fVar16 - fVar19 * local_f4;
+            cVar2 = FUN_004232c0(outPt, &DAT_0167ae24);
             if (cVar2 != 0)
                 return 0;
         }
-        fVar19 = param_1[2];
-        fVar13 = param_1[1];
-        fVar15 = param_3[2] - fVar19;
-        fVar11 = param_3[1] - fVar13;
-        fVar16 = param_3[0] - param_1[0];
+        fVar19 = pos[2];
+        fVar13 = pos[1];
+        fVar15 = outPt[2] - fVar19;
+        fVar11 = outPt[1] - fVar13;
+        fVar16 = outPt[0] - pos[0];
         if ((fVar15 * fVar15 + fVar11 * fVar11) + fVar16 * fVar16 < 1.5258789e-05f) {
-            fVar16 = OF(0x54);
-            param_3[0] = local_v[0] * fVar16 + param_1[0];
-            param_3[1] = fVar16 * local_v[1] + fVar13;
-            param_3[2] = fVar16 * local_v[2] + fVar19;
+            fVar16 = hit->mRadius;
+            outPt[0] = local_v[0] * fVar16 + pos[0];
+            outPt[1] = fVar16 * local_v[1] + fVar13;
+            outPt[2] = fVar16 * local_v[2] + fVar19;
         }
-        if (1.5258789e-05f < param_5) {
-            fVar19 = param_3[0];
-            local_d4 = param_3[1];
-            local_c0 = param_3[2];
+        if (1.5258789e-05f < margin) {
+            fVar19 = outPt[0];
+            local_d4 = outPt[1];
+            local_c0 = outPt[2];
             local_v[0] = fVar19 - pfVar3[0];
-            local_v[1] = local_d4 - OF(0x2c);
-            local_v[2] = local_c0 - OF(0x30);
+            local_v[1] = local_d4 - hit->mHitCenter.y;
+            local_v[2] = local_c0 - hit->mHitCenter.z;
             pfVar3 = normalized_safe(local_9c, local_v);
             fVar13 = pfVar3[1];
             fVar16 = pfVar3[2];
-            param_3[0] = pfVar3[0] * param_5 + fVar19;
-            param_3[1] = local_d4 + fVar13 * param_5;
-            param_3[2] = local_c0 + fVar16 * param_5;
+            outPt[0] = pfVar3[0] * margin + fVar19;
+            outPt[1] = local_d4 + fVar13 * margin;
+            outPt[2] = local_c0 + fVar16 * margin;
             return 1;
         }
         break;
     }
     case 1: {
-        pfVar3 = (float*)((char*)p + 0x28);
+        pfVar3 = &hit->mHitCenter.x;
         FUN_00436ce0(local_va, pfVar3);
         local_e0 = local_va[0];
         local_dc = local_va[1];
         local_d8 = local_va[2];
-        local_c8 = param_1[1] - OF(0x2c);
-        fVar19 = OF(0x48);
-        fVar16 = (local_d8 * (param_1[2] - OF(0x30)) + local_dc * local_c8) +
-                 (param_1[0] - pfVar3[0]) * local_e0;
-        local_cc = (param_1[0] - pfVar3[0]) - local_e0 * fVar16;
-        fVar13 = OF(0x4c);
+        local_c8 = pos[1] - hit->mHitCenter.y;
+        fVar19 = hit->mHitPos.x;
+        fVar16 = (local_d8 * (pos[2] - hit->mHitCenter.z) + local_dc * local_c8) +
+                 (pos[0] - pfVar3[0]) * local_e0;
+        local_cc = (pos[0] - pfVar3[0]) - local_e0 * fVar16;
+        fVar13 = hit->mHitPos.y;
         local_c8 = local_c8 - local_dc * fVar16;
-        fVar16 = OF(0x50);
-        local_108 = (OF(0x84) * fVar19 + OF(0x9c) * fVar16) + OF(0x90) * fVar13;
-        local_104 = (fVar16 * OF(0xa0) + fVar13 * OF(0x94)) + OF(0x88) * fVar19;
-        local_100 = (OF(0x8c) * fVar19 + fVar16 * OF(0xa4)) + fVar13 * OF(0x98);
+        fVar16 = hit->mHitPos.z;
+        local_108 = (hit->mTransform.mRotation.xAxis.x * fVar19 + hit->mTransform.mRotation.zAxis.x * fVar16) + hit->mTransform.mRotation.yAxis.x * fVar13;
+        local_104 = (fVar16 * hit->mTransform.mRotation.zAxis.y + fVar13 * hit->mTransform.mRotation.yAxis.y) + hit->mTransform.mRotation.xAxis.y * fVar19;
+        local_100 = (hit->mTransform.mRotation.xAxis.z * fVar19 + fVar16 * hit->mTransform.mRotation.zAxis.z) + fVar13 * hit->mTransform.mRotation.yAxis.z;
         fVar19 = (local_108 * local_e0 + local_104 * local_dc) + local_100 * local_d8;
         local_108 = local_108 - fVar19 * local_e0;
         local_104 = local_104 - local_dc * fVar19;
         local_100 = local_100 - local_d8 * fVar19;
         float m[24];
-        ((const cSPBoundingBox_s00af_1a90*)((char*)p + 0x58))->GetCorners((cSPVector3_s00af_1a90*)m);
+        ((const cSPBoundingBox_s00af_1a90*)&hit->mBoxMax)->GetCorners((cSPVector3_s00af_1a90*)m);
         local_fc = local_108;
         local_f8 = local_104;
         local_f4 = local_100;
-        fVar19 = OF(0x9c);
-        fVar13 = OF(0x90);
-        fVar16 = OF(0x84);
-        fVar11 = OF(0xa0);
-        fVar15 = OF(0x94);
-        fVar10 = OF(0x88);
-        fVar9 = OF(0xa4);
-        fVar12 = OF(0x98);
-        fVar17 = OF(0x8c);
+        fVar19 = hit->mTransform.mRotation.zAxis.x;
+        fVar13 = hit->mTransform.mRotation.yAxis.x;
+        fVar16 = hit->mTransform.mRotation.xAxis.x;
+        fVar11 = hit->mTransform.mRotation.zAxis.y;
+        fVar15 = hit->mTransform.mRotation.yAxis.y;
+        fVar10 = hit->mTransform.mRotation.xAxis.y;
+        fVar9 = hit->mTransform.mRotation.zAxis.z;
+        fVar12 = hit->mTransform.mRotation.yAxis.z;
+        fVar17 = hit->mTransform.mRotation.xAxis.z;
         pfVar8 = m + 1;
         iVar7 = 2;
         do {
@@ -1097,40 +831,40 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
             iVar7 = iVar7 - 1;
         } while (iVar7 != 0);
         local_fc = pfVar3[0] + local_fc;
-        local_f8 = OF(0x2c) + local_f8;
-        local_f4 = OF(0x30) + local_f4;
-        param_3[0] = local_fc;
-        param_3[1] = local_f8;
-        param_3[2] = local_f4;
-        if (1.5258789e-05f < param_5) {
-            fVar9 = param_1[0] - pfVar3[0];
-            fVar11 = param_1[2] - OF(0x30);
-            fVar16 = param_1[1] - OF(0x2c);
+        local_f8 = hit->mHitCenter.y + local_f8;
+        local_f4 = hit->mHitCenter.z + local_f4;
+        outPt[0] = local_fc;
+        outPt[1] = local_f8;
+        outPt[2] = local_f4;
+        if (1.5258789e-05f < margin) {
+            fVar9 = pos[0] - pfVar3[0];
+            fVar11 = pos[2] - hit->mHitCenter.z;
+            fVar16 = pos[1] - hit->mHitCenter.y;
             fVar12 = local_fc - pfVar3[0];
-            fVar10 = local_f4 - OF(0x30);
-            fVar15 = local_f8 - OF(0x2c);
+            fVar10 = local_f4 - hit->mHitCenter.z;
+            fVar15 = local_f8 - hit->mHitCenter.y;
             fVar19 = 1.0f / sqrtf((fVar16 * fVar16 + (fVar11 * fVar11 + fVar9 * fVar9)) + 1e-08f);
             fVar13 = 1.0f / sqrtf((fVar15 * fVar15 + (fVar10 * fVar10 + fVar12 * fVar12)) + 1e-08f);
             fVar9 = fVar13 * fVar12 + fVar19 * fVar9;
             fVar11 = fVar10 * fVar13 + fVar11 * fVar19;
             fVar13 = fVar15 * fVar13 + fVar16 * fVar19;
             fVar19 = 1.0f / sqrtf((fVar13 * fVar13 + (fVar11 * fVar11 + fVar9 * fVar9)) + 1e-08f);
-            param_3[1] = (fVar13 * fVar19) * param_5 + local_f8;
-            param_3[2] = (fVar11 * fVar19) * param_5 + local_f4;
-            param_3[0] = (fVar19 * fVar9) * param_5 + local_fc;
+            outPt[1] = (fVar13 * fVar19) * margin + local_f8;
+            outPt[2] = (fVar11 * fVar19) * margin + local_f4;
+            outPt[0] = (fVar19 * fVar9) * margin + local_fc;
             return 1;
         }
         break;
     }
     case 2: {
-        float* base = (float*)(size_t)OI(0xb8);
-        int    cnt  = OI(0xb4);
-        fVar19 = OF(0xbc);
-        local_f0 = OF(0x48);
-        fVar13 = OF(0xc0);
-        fVar16 = OF(0xc4);
-        local_ec = OF(0x4c);
-        local_e8 = OF(0x50);
+        float* base = (float*)hit->mpVerts;
+        int    cnt  = hit->mVertCount;
+        fVar19 = hit->mContact.x;
+        local_f0 = hit->mHitPos.x;
+        fVar13 = hit->mContact.y;
+        fVar16 = hit->mContact.z;
+        local_ec = hit->mHitPos.y;
+        local_e8 = hit->mHitPos.z;
         local_e4 = -1;
         if (((fVar19 == local_f0) && (fVar13 == local_ec)) && (fVar16 == local_e8)) {
             iVar5 = cnt;
@@ -1257,8 +991,8 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
             } while (iVar7 < iVar5);
         }
         if (local_e4 == -1) {
-            local_fc = OF(0xa8);
-            local_f8 = OF(0xac);
+            local_fc = hit->mMeshPoint.x;
+            local_f8 = hit->mMeshPoint.y;
             iVar7 = 0;
             if (3 < iVar5) {
                 pfVar3 = base + 3;
@@ -1312,9 +1046,9 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
             if (local_e4 == -1)
                 return 0;
         }
-        param_3[0] = fVar16;
-        param_3[1] = local_ec;
-        param_3[2] = local_e8;
+        outPt[0] = fVar16;
+        outPt[1] = local_ec;
+        outPt[2] = local_e8;
         iVar4 = (local_e4 - 1 + cnt) % cnt;
         local_d0 = 0.0f;
         float* pcur = base + local_e4 * 3;
@@ -1351,7 +1085,7 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
         fVar19 = pcur[0];
         fVar13 = pcur[1];
         fVar16 = pcur[2];
-        local_bc = OF(0x54);
+        local_bc = hit->mRadius;
         pfVar3 = pcur;
         float* pa = base + iVar4 * 3;
         fVar11 = pa[0];
@@ -1362,7 +1096,7 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
         local_ac = pb[0];
         local_d0 = pb[2];
         local_b4 = local_ac - fVar19;
-        fVar15 = local_bc + param_5;
+        fVar15 = local_bc + margin;
         if ((local_b4 * (fVar11 - fVar19) + (local_d0 - fVar16) * (local_b0 - fVar16)) +
                 (local_c0 - fVar13) * (local_d4 - fVar13) <= 0.0f) {
             fVar13 = pcur[1] - local_d4;
@@ -1397,31 +1131,31 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
             if (fVar16 <= 1.5258789e-05f) {
                 if ((fVar13 == 0.0f) && (fVar12 * fVar10 - fVar20 * fVar21 == 0.0f))
                     return 0;
-                param_3[0] = (fVar18 + fVar19) + fVar18;
-                param_3[1] = fVar9 + fVar17;
-                param_3[2] = 0.0f;
+                outPt[0] = (fVar18 + fVar19) + fVar18;
+                outPt[1] = fVar9 + fVar17;
+                outPt[2] = 0.0f;
             } else {
                 fVar13 = (1.0f / fVar16) * fVar13;
-                param_3[0] = fVar13 * fVar10 + fVar11;
-                param_3[1] = fVar13 * fVar21 + local_d4;
-                param_3[2] = 0.0f;
+                outPt[0] = fVar13 * fVar10 + fVar11;
+                outPt[1] = fVar13 * fVar21 + local_d4;
+                outPt[2] = 0.0f;
             }
         } else {
-            local_d8 = param_1[2] - OF(0x7c);
-            fVar19 = param_1[0] - OF(0x74);
-            fVar13 = param_1[1] - OF(0x78);
-            if (OF(0x80) != 1.0f) {
-                fVar16 = 1.0f / OF(0x80);
+            local_d8 = pos[2] - hit->mTransform.mTranslation.z;
+            fVar19 = pos[0] - hit->mTransform.mTranslation.x;
+            fVar13 = pos[1] - hit->mTransform.mTranslation.y;
+            if (hit->mTransform.mScale != 1.0f) {
+                fVar16 = 1.0f / hit->mTransform.mScale;
                 fVar19 = fVar16 * fVar19;
                 fVar13 = fVar13 * fVar16;
                 local_d8 = local_d8 * fVar16;
             }
             local_e0 = fVar19;
             local_dc = fVar13;
-            if ((OB(0x70) & 2) != 0) {
-                local_e0 = (OF(0x8c) * local_d8 + OF(0x88) * fVar13) + fVar19 * OF(0x84);
-                local_dc = (OF(0x98) * local_d8 + OF(0x94) * fVar13) + OF(0x90) * fVar19;
-                local_d8 = (OF(0xa4) * local_d8 + OF(0xa0) * fVar13) + OF(0x9c) * fVar19;
+            if ((hit->mTransform.mFlags & cSPTransform::kHasRotation) != 0) {
+                local_e0 = (hit->mTransform.mRotation.xAxis.z * local_d8 + hit->mTransform.mRotation.xAxis.y * fVar13) + fVar19 * hit->mTransform.mRotation.xAxis.x;
+                local_dc = (hit->mTransform.mRotation.yAxis.z * local_d8 + hit->mTransform.mRotation.yAxis.y * fVar13) + hit->mTransform.mRotation.yAxis.x * fVar19;
+                local_d8 = (hit->mTransform.mRotation.zAxis.z * local_d8 + hit->mTransform.mRotation.zAxis.y * fVar13) + hit->mTransform.mRotation.zAxis.x * fVar19;
             }
             fVar19 = pcur[0] - local_e0;
             local_104 = pcur[1] - local_dc;
@@ -1431,78 +1165,78 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
             local_100 = local_100 * local_108;
             local_104 = local_104 * local_108;
             local_108 = local_108 * fVar19;
-            local_f0 = (local_104 * DAT_0167ae80 - local_100 * DAT_0167ae7c) * param_4;
-            local_ec = (local_100 * DAT_0167ae78 - local_108 * DAT_0167ae80) * param_4;
-            local_e8 = (local_108 * DAT_0167ae7c - local_104 * DAT_0167ae78) * param_4;
+            local_f0 = (local_104 * DAT_0167ae80 - local_100 * DAT_0167ae7c) * side;
+            local_ec = (local_100 * DAT_0167ae78 - local_108 * DAT_0167ae80) * side;
+            local_e8 = (local_108 * DAT_0167ae7c - local_104 * DAT_0167ae78) * side;
             pfVar8 = FUN_00699800(local_90, pcur, local_bc, &local_e0, &local_f0);
-            param_3[0] = pfVar8[0];
-            param_3[1] = pfVar8[1];
-            param_3[2] = pfVar8[2];
-            if (((param_3[0] == DAT_0167ae24) && (param_3[1] == DAT_0167ae28)) &&
-                (param_3[2] == DAT_0167ae2c)) {
-                fVar19 = OF(0x54) * param_5;
+            outPt[0] = pfVar8[0];
+            outPt[1] = pfVar8[1];
+            outPt[2] = pfVar8[2];
+            if (((outPt[0] == DAT_0167ae24) && (outPt[1] == DAT_0167ae28)) &&
+                (outPt[2] == DAT_0167ae2c)) {
+                fVar19 = hit->mRadius * margin;
                 fVar13 = pcur[0] - local_108 * fVar19;
                 fVar16 = pcur[1] - local_104 * fVar19;
                 fVar19 = pcur[2] - local_100 * fVar19;
-                param_3[0] = fVar13;
-                param_3[1] = fVar16;
-                param_3[2] = fVar19;
+                outPt[0] = fVar13;
+                outPt[1] = fVar16;
+                outPt[2] = fVar19;
                 if (((fVar13 == DAT_0167ae24) && (fVar16 == DAT_0167ae28)) &&
                     (fVar19 == DAT_0167ae2c))
                     return 0;
             }
-            if (((param_3[0] - local_e0) * (param_3[0] - local_e0) +
-                 (param_3[2] - local_d8) * (param_3[2] - local_d8)) +
-                    (param_3[1] - local_dc) * (param_3[1] - local_dc) < 1.5258789e-05f) {
-                fVar19 = OF(0x54);
-                param_3[0] = local_f0 * fVar19 + local_e0;
-                param_3[1] = local_ec * fVar19 + local_dc;
-                param_3[2] = local_e8 * fVar19 + local_d8;
+            if (((outPt[0] - local_e0) * (outPt[0] - local_e0) +
+                 (outPt[2] - local_d8) * (outPt[2] - local_d8)) +
+                    (outPt[1] - local_dc) * (outPt[1] - local_dc) < 1.5258789e-05f) {
+                fVar19 = hit->mRadius;
+                outPt[0] = local_f0 * fVar19 + local_e0;
+                outPt[1] = local_ec * fVar19 + local_dc;
+                outPt[2] = local_e8 * fVar19 + local_d8;
             }
-            if (1.5258789e-05f < param_5) {
-                fVar11 = param_3[2] - pcur[2];
-                fVar13 = param_3[0] - pcur[0];
-                fVar16 = param_3[1] - pcur[1];
+            if (1.5258789e-05f < margin) {
+                fVar11 = outPt[2] - pcur[2];
+                fVar13 = outPt[0] - pcur[0];
+                fVar16 = outPt[1] - pcur[1];
                 fVar19 = 1.0f / sqrtf((fVar16 * fVar16 + (fVar11 * fVar11 + fVar13 * fVar13)) + 1e-08f);
-                param_3[0] = (fVar19 * fVar13) * param_5 + param_3[0];
-                param_3[1] = (fVar19 * fVar16) * param_5 + param_3[1];
-                param_3[2] = (fVar19 * fVar11) * param_5 + param_3[2];
+                outPt[0] = (fVar19 * fVar13) * margin + outPt[0];
+                outPt[1] = (fVar19 * fVar16) * margin + outPt[1];
+                outPt[2] = (fVar19 * fVar11) * margin + outPt[2];
             }
-            fVar13 = param_2[2] - OF(0x7c);
-            fVar19 = param_2[0] - OF(0x74);
-            local_c8 = param_2[1] - OF(0x78);
-            if (OF(0x80) != 1.0f) {
-                fVar16 = 1.0f / OF(0x80);
+            fVar13 = end[2] - hit->mTransform.mTranslation.z;
+            fVar19 = end[0] - hit->mTransform.mTranslation.x;
+            local_c8 = end[1] - hit->mTransform.mTranslation.y;
+            if (hit->mTransform.mScale != 1.0f) {
+                fVar16 = 1.0f / hit->mTransform.mScale;
                 fVar19 = fVar16 * fVar19;
                 local_c8 = fVar16 * local_c8;
                 fVar13 = fVar16 * fVar13;
             }
             local_cc = fVar19;
-            if ((OB(0x70) & 2) != 0) {
-                local_cc = (OF(0x8c) * fVar13 + OF(0x88) * local_c8) + fVar19 * OF(0x84);
-                local_c8 = (OF(0x98) * fVar13 + OF(0x94) * local_c8) + fVar19 * OF(0x90);
+            if ((hit->mTransform.mFlags & cSPTransform::kHasRotation) != 0) {
+                local_cc = (hit->mTransform.mRotation.xAxis.z * fVar13 + hit->mTransform.mRotation.xAxis.y * local_c8) + fVar19 * hit->mTransform.mRotation.xAxis.x;
+                local_c8 = (hit->mTransform.mRotation.yAxis.z * fVar13 + hit->mTransform.mRotation.yAxis.y * local_c8) + fVar19 * hit->mTransform.mRotation.yAxis.x;
             }
             local_108 = pcur[0] - local_cc;
             local_104 = pcur[1] - local_c8;
             local_100 = pcur[2];
-            param_4 = -param_4;
+            side = -side;
             local_c4 = 0;
             fVar19 = 1.0f / sqrtf((local_108 * local_108 +
                                    (local_104 * local_104 + local_100 * local_100)) + 1e-08f);
-            local_f0 = param_4 * ((local_104 * fVar19) * DAT_0167ae80 -
+            local_f0 = side * ((local_104 * fVar19) * DAT_0167ae80 -
                                   (local_100 * fVar19) * DAT_0167ae7c);
             local_ec = ((local_100 * fVar19) * DAT_0167ae78 -
-                        DAT_0167ae80 * (fVar19 * local_108)) * param_4;
+                        DAT_0167ae80 * (fVar19 * local_108)) * side;
             local_e8 = (DAT_0167ae7c * (fVar19 * local_108) -
-                        (local_104 * fVar19) * DAT_0167ae78) * param_4;
-            pfVar3 = FUN_00699800(local_78, pcur, OF(0x54), &local_cc, &local_f0);
+                        (local_104 * fVar19) * DAT_0167ae78) * side;
+            pfVar3 = FUN_00699800(local_78, pcur, hit->mRadius, &local_cc, &local_f0);
             if (((pfVar3[0] != DAT_0167ae24) || (pfVar3[1] != DAT_0167ae28)) ||
                 (pfVar3[2] != DAT_0167ae2c)) {
-                fVar19 = param_3[0];
+                fVar19 = outPt[0];
                 fVar10 = fVar19 - pfVar3[0];
-                fVar13 = param_3[1];
+                fVar13 = outPt[1];
                 fVar11 = fVar13 - pfVar3[1];
-                fVar16 = param_3[2];
+                fVar16 = outPt[2];
                 fVar15 = fVar16 - pfVar3[2];
                 local_e0 = fVar19 - local_e0;
                 local_d8 = fVar16 - local_d8;
@@ -1510,59 +1244,59 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
                 fVar11 = sqrtf(fVar10 * fVar10 + (fVar11 * fVar11 + fVar15 * fVar15)) * 0.5f;
                 fVar15 = 1.0f / sqrtf((local_dc * local_dc +
                                        (local_d8 * local_d8 + local_e0 * local_e0)) + 1e-08f);
-                param_3[0] = fVar19 + fVar11 * (fVar15 * local_e0);
-                param_3[1] = (local_dc * fVar15) * fVar11 + fVar13;
-                param_3[2] = (local_d8 * fVar15) * fVar11 + fVar16;
+                outPt[0] = fVar19 + fVar11 * (fVar15 * local_e0);
+                outPt[1] = (local_dc * fVar15) * fVar11 + fVar13;
+                outPt[2] = (local_d8 * fVar15) * fVar11 + fVar16;
             }
         }
-        if ((OB(0x70) & 2) != 0) {
-            fVar19 = param_3[2];
-            fVar13 = param_3[1];
-            fVar16 = param_3[0];
-            fVar11 = OF(0x94);
-            fVar15 = OF(0xa0);
-            fVar10 = OF(0x88);
-            fVar9 = OF(0xa4);
-            fVar12 = OF(0x98);
-            fVar17 = OF(0x8c);
-            param_3[0] = (OF(0x9c) * fVar19 + OF(0x90) * fVar13) + fVar16 * OF(0x84);
-            param_3[1] = (fVar15 * fVar19 + fVar11 * fVar13) + fVar10 * fVar16;
-            param_3[2] = (fVar9 * fVar19 + fVar12 * fVar13) + fVar17 * fVar16;
+        if ((hit->mTransform.mFlags & cSPTransform::kHasRotation) != 0) {
+            fVar19 = outPt[2];
+            fVar13 = outPt[1];
+            fVar16 = outPt[0];
+            fVar11 = hit->mTransform.mRotation.yAxis.y;
+            fVar15 = hit->mTransform.mRotation.zAxis.y;
+            fVar10 = hit->mTransform.mRotation.xAxis.y;
+            fVar9 = hit->mTransform.mRotation.zAxis.z;
+            fVar12 = hit->mTransform.mRotation.yAxis.z;
+            fVar17 = hit->mTransform.mRotation.xAxis.z;
+            outPt[0] = (hit->mTransform.mRotation.zAxis.x * fVar19 + hit->mTransform.mRotation.yAxis.x * fVar13) + fVar16 * hit->mTransform.mRotation.xAxis.x;
+            outPt[1] = (fVar15 * fVar19 + fVar11 * fVar13) + fVar10 * fVar16;
+            outPt[2] = (fVar9 * fVar19 + fVar12 * fVar13) + fVar17 * fVar16;
         }
-        fVar19 = OF(0x80);
-        fVar13 = param_3[1];
-        fVar16 = param_3[2];
-        param_3[0] = fVar19 * param_3[0];
-        param_3[1] = fVar19 * fVar13;
-        param_3[2] = fVar19 * fVar16;
-        fVar11 = OF(0x78);
-        fVar15 = OF(0x7c);
-        param_3[0] = OF(0x74) + param_3[0];
-        param_3[1] = fVar11 + fVar19 * fVar13;
-        param_3[2] = fVar15 + fVar19 * fVar16;
+        fVar19 = hit->mTransform.mScale;
+        fVar13 = outPt[1];
+        fVar16 = outPt[2];
+        outPt[0] = fVar19 * outPt[0];
+        outPt[1] = fVar19 * fVar13;
+        outPt[2] = fVar19 * fVar16;
+        fVar11 = hit->mTransform.mTranslation.y;
+        fVar15 = hit->mTransform.mTranslation.z;
+        outPt[0] = hit->mTransform.mTranslation.x + outPt[0];
+        outPt[1] = fVar11 + fVar19 * fVar13;
+        outPt[2] = fVar15 + fVar19 * fVar16;
         return 1;
     }
     case 3: {
-        if (param_4 <= 0.0f) {
-            fVar19 = OF(0xd8);
-            fVar13 = OF(0xdc);
-            fVar16 = OF(0xe0);
+        if (side <= 0.0f) {
+            fVar19 = hit->mExtraD8.x;
+            fVar13 = hit->mExtraD8.y;
+            fVar16 = hit->mExtraD8.z;
         } else {
-            fVar19 = OF(0xcc);
-            fVar13 = OF(0xd0);
-            fVar16 = OF(0xd4);
+            fVar19 = hit->mExtraCC.x;
+            fVar13 = hit->mExtraCC.y;
+            fVar16 = hit->mExtraCC.z;
         }
-        fVar19 = fVar19 - OF(0x48);
-        fVar16 = fVar16 - OF(0x50);
-        fVar13 = fVar13 - OF(0x4c);
+        fVar19 = fVar19 - hit->mHitPos.x;
+        fVar16 = fVar16 - hit->mHitPos.z;
+        fVar13 = fVar13 - hit->mHitPos.y;
         fVar11 = sqrtf(fVar13 * fVar13 + (fVar16 * fVar16 + fVar19 * fVar19));
         fVar10 = 1.0f / (fVar11 + 1.5258789e-05f);
-        param_5 = (OF(0x54) + fVar11) + param_5;
-        fVar11 = OF(0x48);
-        fVar15 = OF(0x50);
-        param_3[1] = OF(0x4c) + (fVar13 * fVar10) * param_5;
-        param_3[2] = fVar15 + (fVar16 * fVar10) * param_5;
-        param_3[0] = (fVar10 * fVar19) * param_5 + fVar11;
+        margin = (hit->mRadius + fVar11) + margin;
+        fVar11 = hit->mHitPos.x;
+        fVar15 = hit->mHitPos.z;
+        outPt[1] = hit->mHitPos.y + (fVar13 * fVar10) * margin;
+        outPt[2] = fVar15 + (fVar16 * fVar10) * margin;
+        outPt[0] = (fVar10 * fVar19) * margin + fVar11;
         break;
     }
     }
