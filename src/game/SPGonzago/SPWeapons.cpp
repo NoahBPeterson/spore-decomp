@@ -1221,10 +1221,7 @@ virtual void p44();
     virtual void  Release();                     // 0xc0
 };
 struct VecList { Vec3* begin; Vec3* end; Vec3* cap; };
-struct cPlanetModel {
-    Vec3* MakeRandomWorldPosition(Vec3*, Vec3*, float, float);
-    void  DirectionToSurfacePosition(Vec3*, Vec3*);
-};
+using SP::cPlanetModel;
 extern "C" IObj*  FUN_00b3d240();
 extern "C" char   FUN_00cbd620(IObj*, IObj*, VecList*, float, float, float);
 extern "C" char   FUN_00cbcde0(float, float, float, float, float, float, VecList*);
@@ -6778,7 +6775,7 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
         f18 = g_0157e904;
         f17 = g_0157e904 + 1.0f;
         cPlanetModel* pm = PlanetModelCtor4(&vB, &vA, g_0157e904, f17);
-        float* pf = (float*)pm->MakeRandomWorldPosition(&vB, &vA, f18, f17);
+        float* pf = (float*)pm->MakeRandomWorldPosition((cSPVector3*)&vB, (cSPVector3*)&vA, f18, f17);
         f384 = pf[0]; f380 = pf[1]; f37c = pf[2];
         PlanetModelDtor();
         fVar14 = (float)FUN_00b7e4d0();
@@ -6849,8 +6846,8 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
             piStack_304 = 0;
             piStack_300 = 0;
             uStack_2fc = 0;
-            PlanetModelCtor2(&P, &sV)->DirectionToSurfacePosition(&P, &sV);
-            PlanetModelCtor2(&Q, &tV)->DirectionToSurfacePosition(&Q, &tV);
+            PlanetModelCtor2(&P, &sV)->DirectionToSurfacePosition((cSPVector3*)&P, (cSPVector3*)&sV);
+            PlanetModelCtor2(&Q, &tV)->DirectionToSurfacePosition((cSPVector3*)&Q, (cSPVector3*)&tV);
             Vec3 dvec; dvec.x = f390; dvec.y = f38c; dvec.z = f388;
             pf = normalized_safe(&dvec, &P);
             P.x = pf->x * 2.0f + P.x;
