@@ -1366,14 +1366,7 @@ struct AutoRefCount_s00d1_78a0 {
     cUiObject_s00d1_78a0* mpObject;
     void Assign(cUiObject_s00d1_78a0* value);                 // 0x00c70110
 };
-class cPlanetModel {
-public:
-    Vector3*    DirectionToSurfacePosition(Vector3* out, const Vector3* direction);   // 0xb815a0
-    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* position);   // 0xb7f190
-    Quaternion* BuildSurfaceOrientation2(Quaternion* out, const Vector3* position,
-                                         const Vector3* up);                         // 0xb7f250
-    Vector3*    GetNormalAt(Vector3* out, const Vector3* position);                  // 0xb7e3b0
-};
+using SP::cPlanetModel;
 class IReferencePoint {
 public:
     virtual void r00();                            // 0x00
@@ -3253,10 +3246,10 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
             target.z = cur->z + delta.z;
 
             Vector3 placed;
-            Vector3* position = pm->DirectionToSurfacePosition(&placed, &target);
+            Vector3* position = (Vector3*)pm->DirectionToSurfacePosition((cSPVector3*)&placed, (cSPVector3*)&target);
             sub->v38(position);
             Quaternion orient;
-            Quaternion* rotation = pm->BuildSurfaceOrientation(&orient, (Vector3*)sub->v2c());
+            Quaternion* rotation = (Quaternion*)pm->BuildSurfaceOrientation((cSPQuaternion*)&orient, (cSPVector3*)sub->v2c());
             sub->v3c(rotation);
 
             if (mode != 0x29b || info->mpField1a4 == 0)
@@ -3285,7 +3278,7 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
                 Vector3 facing;
                 FUN_0059aed0(&facing, &placed, &matrix);
                 Quaternion frame;
-                pm->BuildSurfaceOrientation2(&frame, &placed, &facing);
+                (Quaternion*)pm->BuildSurfaceOrientation((cSPQuaternion*)&frame, (cSPVector3*)&placed, (cSPVector3*)&facing);
                 Vector3 up;
                 FUN_0059aed0(&up, &g_v169dc88, &frame);
                 Vector3 upDir;
@@ -3313,17 +3306,17 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
                     spot.y = offset.y * radius + placed.y;
                     spot.z = offset.z * radius + placed.z;
                     Vector3 home;
-                    creature->mSpatial.v38(pm->DirectionToSurfacePosition(&home, &spot));
+                    creature->mSpatial.v38((Vector3*)pm->DirectionToSurfacePosition((cSPVector3*)&home, (cSPVector3*)&spot));
                     Quaternion creatureFrame;
-                    creature->mSpatial.v3c(pm->BuildSurfaceOrientation(
-                        &creatureFrame, (Vector3*)creature->mSpatial.v2c()));
+                    creature->mSpatial.v3c((Quaternion*)pm->BuildSurfaceOrientation(
+                        (cSPQuaternion*)&creatureFrame, (cSPVector3*)creature->mSpatial.v2c()));
                     creature->v6c(100);
                     ++index;
                 }
             } else {
                 handler->v38(position);
                 Vector3 normal;
-                pm->GetNormalAt(&normal, position);
+                pm->GetNormal((cSPVector3*)&normal, (cSPVector3*)position);
                 Vector3 tangent;
                 OrthogonalVector(&tangent, &normal);
                 Quaternion rotation2;

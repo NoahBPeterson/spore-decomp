@@ -133,6 +133,11 @@ class cPlanetModel : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGo
   EA::ResourceMan::Key const & GetPlanetKey();                           // 0x00b7e380
   float GetWaterHeight() const;                                          // 0x00b7e390
   float GetMinAltitude() const;                                          // 0x00b7e4d0
+  cSPQuaternion* BuildSurfaceNormalOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPQuaternion const* orient, float pitch) const; // 0x00b7f320
+  cSPQuaternion* BuildPitchedSurfaceOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPQuaternion const* orient, float pitch) const; // 0x00b7f2b0
+  cSPQuaternion* BuildSurfaceOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPQuaternion const* orient) const; // 0x00b7f1f0
+  cSPQuaternion* BuildSurfaceOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPVector3 const* up) const; // 0x00b7f250
+  cSPQuaternion* BuildSurfaceOrientation(cSPQuaternion* out, cSPVector3 const* pos) const; // 0x00b7f190
   cSPVector3* ProjectToSurface(cSPVector3* out, cSPVector3 const* in, int a, int b, int c, int d); // 0x00b82df0
   cSPVector3* SnapB(cSPVector3* out, cSPVector3 const* in, char flag);   // 0x00b82970
   cSPVector3* SnapA(cSPVector3* out, cSPVector3 const* in, char flag);   // 0x00b82b40

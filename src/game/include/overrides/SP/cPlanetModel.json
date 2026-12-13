@@ -10,7 +10,12 @@
       "bool FUN_00b8d8a0(unsigned int, bool, unsigned int); // 0x00b8d8a0",
       "cSPVector3* SnapA(cSPVector3* out, cSPVector3 const* in, char flag); // 0x00b82b40",
       "cSPVector3* SnapB(cSPVector3* out, cSPVector3 const* in, char flag); // 0x00b82970",
-      "cSPVector3* ProjectToSurface(cSPVector3* out, cSPVector3 const* in, int a, int b, int c, int d); // 0x00b82df0"
+      "cSPVector3* ProjectToSurface(cSPVector3* out, cSPVector3 const* in, int a, int b, int c, int d); // 0x00b82df0",
+      "cSPQuaternion* BuildSurfaceOrientation(cSPQuaternion* out, cSPVector3 const* pos) const; // 0x00b7f190",
+      "cSPQuaternion* BuildSurfaceOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPVector3 const* up) const; // 0x00b7f250",
+      "cSPQuaternion* BuildSurfaceOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPQuaternion const* orient) const; // 0x00b7f1f0",
+      "cSPQuaternion* BuildPitchedSurfaceOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPQuaternion const* orient, float pitch) const; // 0x00b7f2b0",
+      "cSPQuaternion* BuildSurfaceNormalOrientation(cSPQuaternion* out, cSPVector3 const* pos, cSPQuaternion const* orient, float pitch) const; // 0x00b7f320"
     ],
     "evidence": "retail 0x00b7e4d0 is a byte-exact thiscall member that reads cPlanetModel fields; the development build's class has no such method; the added out-pointer spellings of DirectionToSurfacePosition (0x00b815a0), DirectionToSurfaceOrWaterPosition (0x00b81630), MakeRandomWorldPosition (0x00b81780), GetNormal (0x00b7e3b0) and WorldRayToSurfacePosition (0x00b82060) are the same retail functions as the dev build's by-value ones: a by-value return is a hidden out pointer plus the arguments, and callers that write the result straight into their own vector (retail does, with no temporary) need this form to get the same bytes"
   }
