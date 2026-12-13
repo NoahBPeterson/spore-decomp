@@ -194,6 +194,28 @@ def module_of(fps):
     return {va: mod(va) for va in fps}
 
 
+def author(p):
+    """the GitHub login to credit for merged pull request p (gh pr list --json author,mergeCommit). A pull request opened
+    through a GitHub App that was later deleted has the author "app/" (an app with no name), and one whose account was
+    deleted has "ghost": credit the fork owner its merge commit names ("Merge pull request #N from <owner>/<branch>"),
+    or for a squash merge the commit's author"""
+    login = (p.get("author") or {}).get("login") or ""
+    if login and login not in ("app/", "ghost"):
+        return login
+    oid = (p.get("mergeCommit") or {}).get("oid")
+    if oid:
+        try:
+            subject, name = git("log", "-1", "--format=%s%n%an", oid).split("\n")[:2]
+        except (subprocess.CalledProcessError, ValueError):
+            return login or "?"
+        m = re.match(r"Merge pull request #\d+ from ([A-Za-z0-9-]+)/", subject)
+        if m:
+            return m.group(1)
+        if name:
+            return name
+    return login or "?"
+
+
 def model_field(body):
     m = re.search(r"##\s*Model or tool\s*\n(.*?)(?:\n##|\Z)", body or "", re.S)
     text = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S).strip() if m else ""
@@ -381,7 +403,7 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
         mine = [v for v, n in owner.items() if n == p["number"]]
         new = [v for v in mine if v not in oss]
         eq = [v for v, n in eowner.items() if n == p["number"]]
-        out.append({"n": p["number"], "who": (p.get("author") or {}).get("login", "?"), "when": (p.get("mergedAt") or "")[:10],
+        out.append({"n": p["number"], "who": author(p), "when": (p.get("mergedAt") or "")[:10],
                     "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": len(readable.get(p["number"], set()) | {v for v, n in named.items() if n == p["number"]}),
                     "ef": len(eq), "eb": sum(fps[v] for v in eq), "model": model_field(p.get("body"))[:48]})
     return sorted(out, key=lambda r: -r["n"])
