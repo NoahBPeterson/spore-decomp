@@ -422,17 +422,7 @@ virtual void p1();
 virtual void p2();
     virtual ISphereLevel* GetLevel();   // +0xc
 };
-struct cPlanetModel {
-    char pad[0x24];
-    ISphereIface* mpISphere;                                                       // +0x24
-    Vector3* __thiscall FUN_00b81630(Vector3* out, Vector3* in);                    // 0xb81630
-    void    __thiscall FUN_00b82060(Vector3* out, Vector3* cam, Vector3* dir);      // 0xb82060
-    float   __thiscall GetRadiusAt(Vector3* dir);                                   // 0xb7ef70
-    Vector3* __thiscall DirectionToSurfacePosition(Vector3* out, Vector3* dir);     // 0xb815a0
-    Vector3* __thiscall MakeRandomWorldPosition(Vector3* out, Vector3* center, float r0, float r1); // 0xb81780
-    uint32_t __thiscall GetAverageRadius(Vector3* pos);                             // 0xb7e840
-    Plant*   __thiscall FindPlantNear(Vector3* pos);                                // 0xb894a0
-};
+using SP::cPlanetModel;
 struct cTerrainCameraController { Vector3* __thiscall GetAnchorDirection0(); };    // 0xb10200
 struct cPlanet {
     char pad[0x13c];
@@ -3212,19 +3202,19 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
         Vector3 a = *ctl->GetAnchorDirection0();
         if (a.x != g_InvalidPos.x || a.y != g_InvalidPos.y || a.z != g_InvalidPos.z) {
             Vector3 t;
-            Vector3* r = model->FUN_00b81630(&t, &a);
+            Vector3* r = (Vector3*)model->DirectionToSurfaceOrWaterPosition((cSPVector3*)&t, (cSPVector3*)&a);
             a = *r;
             UpdateCullCenter(&a, cullRX, cullRZ);
         }
     } else {
         Vector3 d;
-        model->FUN_00b82060(&d, &camPos, &camDir);
+        model->WorldRayToSurfacePosition((cSPVector3*)&d, (cSPVector3*)&camPos, (cSPVector3*)&camDir);
         if (d.x != g_InvalidPos.x || d.y != g_InvalidPos.y || d.z != g_InvalidPos.z)
             UpdateCullCenter(&d, cullRX, cullRZ);
     }
 
     {
-        Vector3* r = model->FUN_00b81630(&tmp, &camPos);
+        Vector3* r = (Vector3*)model->DirectionToSurfaceOrWaterPosition((cSPVector3*)&tmp, (cSPVector3*)&camPos);
         camPos = *r;
     }
     float hx = cullRX * 0.5f;
@@ -3260,7 +3250,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
         if (SP::GetCurrentGameMode() == SP::kCivMode)
             plantTypes = 5;
 
-        ISphereLevel* lvl = model->mpISphere->GetLevel();
+        ISphereLevel* lvl = ((ISphereIface*)model->mpISphere)->GetLevel();
         uint8_t* texels = lvl->d->data;
         int dim = lvl->d->dim;
         int faceSize = dim * dim;
@@ -3304,7 +3294,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
                         dir[ax[0]] = sl * v;
                         dir[ax[1]] = len * u;
                         dir[ax[2]] = sl;
-                        float rad = model->GetRadiusAt((Vector3*)dir);
+                        float rad = model->GetRadiusAt(*(cSPVector3*)dir);
                         float r = rad > waterHeight ? rad : waterHeight;
                         float u2 = (fu * 0.25f) * 2.0f - 1.0f;
                         float v2 = (fv * 0.25f) * 2.0f - 1.0f;
@@ -3316,7 +3306,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
                         dir2[ax[1]] = len2 * u2;
                         dir2[ax[2]] = sl2;
                         Vector3 other;
-                        model->FUN_00b81630(&other, (Vector3*)dir2);
+                        model->DirectionToSurfaceOrWaterPosition((cSPVector3*)&other, (cSPVector3*)dir2);
                         node->pos.x = dir[0] * r;
                         node->pos.y = dir[1] * r;
                         node->pos.z = dir[2] * r;
@@ -3387,14 +3377,14 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
                                         removeIt = true;
                                     } else {
                                         Vector3 sp2;
-                                        Vector3* s = model->DirectionToSurfacePosition(&sp2, np);
+                                        Vector3* s = (Vector3*)model->DirectionToSurfacePosition((cSPVector3*)&sp2, (cSPVector3*)np);
                                         float d2 = (np->x - s->x) * (np->x - s->x) +
                                                    (np->z - s->z) * (np->z - s->z) +
                                                    (np->y - s->y) * (np->y - s->y);
                                         if (d2 > 1.0f) {
                                             removeIt = true;
                                         } else {
-                                            Plant* near1 = model->FindPlantNear(np);
+                                            Plant* near1 = (Plant*)model->FUN_00b894a0((cSPVector3*)np);
                                             if (near1) {
                                                 float rr = near1->GetModel()->radius + g_PlantRadiusBias;
                                                 Vector3* q = near1->GetModel()->holder.GetPosition();
@@ -3416,10 +3406,10 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
                                         bool again;
                                         do {
                                             Vector3 tmpv;
-                                            Vector3* pr = model->MakeRandomWorldPosition(&tmpv, &node->pos,
+                                            Vector3* pr = (Vector3*)model->MakeRandomWorldPosition((cSPVector3*)&tmpv, (cSPVector3*)&node->pos,
                                                 node->dist * g_RingMin, node->dist * g_RingMax);
                                             cand = *pr;
-                                            uint32_t flags = model->GetAverageRadius(&cand);
+                                            uint32_t flags = model->GetPathFindingDataFlags(*(cSPVector3*)&cand);
                                             if ((flags & 0x98000000) == 0) {
                                                 float h = (float)dim * 0.5f;
                                                 float axx = fabs(cand.x);
@@ -3445,7 +3435,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
                                                 if (iu == dim) iu = iu - 1;
                                                 if (iv == dim) iv = iv - 1;
                                                 if ((float)texels[3 + (iv * dim + f * faceSize + iu) * 4] * 0.3921569f <= densityThresh) {
-                                                    Plant* near2 = model->FindPlantNear(&cand);
+                                                    Plant* near2 = (Plant*)model->FUN_00b894a0((cSPVector3*)&cand);
                                                     bool blocked = false;
                                                     if (near2) {
                                                         float rr = near2->GetModel()->radius + g_PlantRadiusBias;
