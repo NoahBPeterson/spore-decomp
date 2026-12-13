@@ -44,6 +44,7 @@ extern "C" char g_13ebb38[];
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cTerrainSphere.h"
+#include "SP/cTerrainEditor.h"
 using SP::cTerrainSphere;
 class PieWindow;
 class cListIterator;
@@ -73,13 +74,6 @@ struct cStarRecordVector_s00ae_6970 {  // defined in SPGonzago/SmallFunctions.cp
 };
 struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetIndex();  // 0x00c75420
-};
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
-struct Transform {  // defined in SPBake/SPEditorBaker.cpp
-    void RotateY(float);  // 0x004099b0
 };
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
@@ -335,7 +329,6 @@ void  __cdecl Fn_00c69760(void* pParam, uint32_t arg);                          
 struct IStream;
 struct FeedbackTree;
 struct FeedbackNode;
-struct cGameDataVector;
 struct cFeedbackEvent;
 namespace eastl {
 struct nb {
@@ -445,22 +438,12 @@ struct cOwner : cGonzagoBase {
     void ReadFeedback(IStream* pStream);      // 0x00b71a60
     void RemoveFeedback(IStream* pStream);    // 0x00b71af0
 };
-struct cGameNounManager {
-    void RemoveNoun(void* pNoun);    // 0x00b225d0
-    void* CreateNoun(uint32_t id);   // 0x00b20c60
-    cGameDataVector* GetGameDataVector(void*, void*, void*, void*, uint32_t);  // 0x00b21340
-};
-cGameNounManager* __cdecl SP_NounManager();                              // 0x00b3d300
+SP::cGameNounManager* __cdecl SP_NounManager();                              // 0x00b3d300
 cOwner::~cOwner()
 {
     FeedbackTree& rTree = mFeedback;
     rTree.Purge((FeedbackNode*)rTree.mAnchor.mpNodeParent);
 }
-struct cGameDataVector {
-    char   pad0[4];
-    void** mpBegin;                  // +0x04
-    void** mpEnd;                    // +0x08
-};
 struct cMessagingServer {
 virtual void  Slot0();
 virtual void  Slot1();
@@ -529,18 +512,7 @@ struct cModeTuning {
     float mField54a4;                // +0x54a4
     void UpdateFromGameMode(void* pArg);   // 0x00b72640
 };
-struct cPropertyList {
-    virtual void  Slot0();                                   // 0 (0x00)
-    virtual void  Release();                                 // 1 (0x04)
-    virtual void  Slot1();                                   // 2 (0x08)
-    virtual void  Slot2();                                   // 3 (0x0c)
-    virtual void  Slot3();                                   // 4 (0x10)
-    virtual void  Slot4();                                   // 5 (0x14)
-    virtual void  Slot5();                                   // 6 (0x18)
-    virtual void  Slot6();                                   // 7 (0x1c)
-    virtual void  Slot7();                                   // 8 (0x20)
-    virtual bool  GetProperty(uint32_t id, cProp** ppOut);   // 9 (0x24)
-};
+using SP::cPropertyList;
 struct GameModeMgr {
     cPropertyList* Fn1(void* mode, int flag);                // 0x00b1daf0
 };
@@ -2866,7 +2838,7 @@ void cOwner::RemoveFeedback(IStream* pStream)
 
     if (it.mpNode != (eastl::rbtree_node_base*)&mFeedback.mAnchor) {
         void* pNoun = ((FeedbackNode*)it.mpNode)->mpEvent;
-        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)pNoun);
+        SP_NounManager()->RemoveNoun((SP::cGameData*)pNoun);
         ((MotiveMap*)&mFeedback)->erase(it);
     }
 }
@@ -2975,17 +2947,17 @@ void __cdecl Fn_00b71ee0(int nMilliseconds)
     // (the original scale constants are read from globals)
 
     double dElapsed = 0.0;           // filled from the game-time clock below
-    cGameDataVector* pVec =
-        SP_NounManager()->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                                            (void*)0x00b71d40, (void*)0x00b1e500, 0x6ef0f11);
-    for (void** it = pVec->mpBegin; it != pVec->mpEnd; ++it)
+    SP::cGameNounManager::tGameDataVector* pVec =
+        SP_NounManager()->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())0x00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0x00d3d420,
+                                            (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00b71d40, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500, 0x6ef0f11);
+    for (SP::cGameData** it = pVec->mObjects.begin(); it != pVec->mObjects.end(); ++it)
         Fn_00c696a0(*it, fSeconds, dElapsed);
 }
 
 // @ 0x00b71fb0
 void* __cdecl Fn_00b71fb0(cFeedbackEvent* pSource, uint32_t arg)
 {
-    void* pNoun = SP_NounManager()->CreateNoun(0x6ef0f11);
+    void* pNoun = SP_NounManager()->CreateNoun((EA::COM::ClassId)0x6ef0f11);
     cFeedbackEvent* pEvent = pNoun ? (cFeedbackEvent*)((IStream*)pNoun)->Cast(0x6ef0ec9) : 0;
 
     void* pParam = pSource ? ((IStream*)pSource)->Slot46(0x17f243b) : 0;
@@ -3166,7 +3138,7 @@ char* __cdecl Fn_00b72430(char* first, char* last, char (*pPred)(char*, char*))
 // @ 0x00b72520
 void cXform::PreRotateXYZ(float a, float b, float c)
 {
-    ((::Transform*)this)->RotateY(a);
+    this->PreRotateY(a);
     this->PreRotateX(b);
     ((::MatX*)this)->Rotate(c);
 }
@@ -3217,7 +3189,7 @@ void cModeTuning::UpdateFromGameMode(void* pArg)
     cPropertyList* pList = GameModeManager()->Fn1(pArg, 1);
     if (!pList)
         return;
-    pList->Slot0();
+    pList->AddRef();
 
     mField5480 = gTune_0156b390;
     mField5484 = gTune_0156b394;
@@ -3228,24 +3200,24 @@ void cModeTuning::UpdateFromGameMode(void* pArg)
     mField54a0 = gTune_0156b3a4;
     mField54a4 = gTune_0156b3a8;
 
-    cProp* pProp;
-    if (pList->GetProperty(0x4d04a47, &pProp) && pProp->mType == 0xd)
-        mField5480 = *((EA::Variant*)pProp)->GetFloat();
-    if (pList->GetProperty(0x27b6c6e, &pProp) && pProp->mType == 0xd)
-        mField5484 = *((EA::Variant*)pProp)->GetFloat();
-    if (pList->GetProperty(0x27b6d2a, &pProp) && pProp->mType == 0xd)
-        mField5488 = *((EA::Variant*)pProp)->GetFloat();
+    EA::Variant const* pProp;
+    if (pList->GetProperty(0x4d04a47, &pProp) && pProp->mTypeId == 0xd)
+        mField5480 = *pProp->GetFloat();
+    if (pList->GetProperty(0x27b6c6e, &pProp) && pProp->mTypeId == 0xd)
+        mField5484 = *pProp->GetFloat();
+    if (pList->GetProperty(0x27b6d2a, &pProp) && pProp->mTypeId == 0xd)
+        mField5488 = *pProp->GetFloat();
 
     SP_GetPropertyAsVector3(pList, 0x27b6d44, &mField548c);
 
-    if (pList->GetProperty(0x55c1350, &pProp) && pProp->mType == 0xd)
-        mField5498 = *((EA::Variant*)pProp)->GetFloat();
-    if (pList->GetProperty(0x55c1357, &pProp) && pProp->mType == 0xd)
-        mField549c = *((EA::Variant*)pProp)->GetFloat();
-    if (pList->GetProperty(0x56bf073, &pProp) && pProp->mType == 0xd)
-        mField54a0 = *((EA::Variant*)pProp)->GetFloat();
-    if (pList->GetProperty(0x5b59e03, &pProp) && pProp->mType == 0xd)
-        mField54a4 = *((EA::Variant*)pProp)->GetFloat();
+    if (pList->GetProperty(0x55c1350, &pProp) && pProp->mTypeId == 0xd)
+        mField5498 = *pProp->GetFloat();
+    if (pList->GetProperty(0x55c1357, &pProp) && pProp->mTypeId == 0xd)
+        mField549c = *pProp->GetFloat();
+    if (pList->GetProperty(0x56bf073, &pProp) && pProp->mTypeId == 0xd)
+        mField54a0 = *pProp->GetFloat();
+    if (pList->GetProperty(0x5b59e03, &pProp) && pProp->mTypeId == 0xd)
+        mField54a4 = *pProp->GetFloat();
 
     pList->Release();
 }

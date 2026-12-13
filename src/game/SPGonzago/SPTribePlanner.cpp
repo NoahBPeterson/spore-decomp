@@ -20,6 +20,9 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
 struct PtrList;
 namespace SP { class cTribe; }
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -31,10 +34,6 @@ struct GObj {  // defined in SPGonzago/SPLinkMissingB.cpp
 namespace SP {
 struct cTribe_s00c8_fbb0 {  // defined in SPGonzago/SPTribe.cpp
     void* GetChieftain();  // 0x00c8fd30
-}; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
 }; }
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -66,7 +65,6 @@ namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned in
 struct Tribe;
 bool __fastcall FUN_00c8e850(Tribe*);  // 0x00c8e850
 class cTool;
-struct Variant;
 struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
     Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
 };
@@ -131,26 +129,9 @@ struct cTribePlanConfiguration {
 extern void __fastcall GetAny(void* pStimuli);                                   // 0x00d997e0
 extern void* FUN_00d99420(void* pObject, int iFilter);                           // 0x00d99420
 extern void FUN_00d996e0(void* pList, void* pStimuli);                           // 0x00d996e0
-struct Variant {
-    union {
-        int32_t  i;
-        uint32_t u;
-        float    f;
-        void*    p;
-    } mValue;               // +0x00
-    uint32_t mPad04[3];     // +0x04 .. +0x0f
-    uint8_t  mFlags;        // +0x10
-    uint8_t  mPad11;        // +0x11
-    uint16_t mType;         // +0x12
-    Variant* SetInt(int const*);  // 0x00427fd0
-};
 enum { kVariantTypeBool = 1, kVariantTypeInt = 9, kVariantTypeUInt = 10,
        kVariantTypeFloat = 13, kVariantTypeNull = 16 };
-inline bool VariantIsInline(const Variant& v) { return (v.mFlags & 0x30) == 0; }
-class cPropertyList {
-public:
-    virtual bool GetProperty(uint32_t uPropertyId, Variant** ppValue);   // +0x24
-};
+inline bool VariantIsInline(const EA::Variant& v) { return (v.mFlags & 0x30) == 0; }
 enum {
     kPropInitialCheckTimeDelay = 0xb2176a80,
     kPropCheckTime             = 0x920a2318,
@@ -275,7 +256,7 @@ struct FrameContext {
 struct cOrderObject {
     uint32_t mPad00[0x13];          // +0x00 .. +0x4b
     uint8_t  mPad4c;                // +0x4c
-    Variant  mTargetVariant;        // +0x4d (packed: the variant is not 4-aligned in retail)
+    EA::Variant  mTargetVariant;        // +0x4d (packed: the variant is not 4-aligned in retail)
 };
 #pragma pack(pop)
 struct cPlanRecord {
@@ -287,8 +268,8 @@ struct cPlanRecord {
 struct cPlanTimer {
     uint32_t mPad00[0xe];           // +0x00 .. +0x37
     uint8_t  mbActive;              // +0x38
-    Variant  mValue39;              // +0x39
-    Variant  mValue4d;              // +0x4d
+    EA::Variant  mValue39;              // +0x39
+    EA::Variant  mValue4d;              // +0x4d
 };
 #pragma pack(pop)
 struct Vec3 {
@@ -297,7 +278,7 @@ struct Vec3 {
     float z;    // +0x08
 };
 extern void FUN_00bc97f0(int iA, uint32_t uFlags, float fRange, int iB);         // 0x00bc97f0
-extern void AssignVariantUInt(Variant* pVariant, uint32_t uValue);               // Variant::operator=
+extern void AssignVariantUInt(EA::Variant* pVariant, uint32_t uValue);               // Variant::operator=
 extern void GetOrderPosition(void* pOrder, Vec3* pPosition);                     // +0x120 vtable +0x2c
 extern bool GetPropertyAsUint32Array(cPropertyList* pList, uint32_t uPropertyId,
                                      uint32_t** ppArray, int* piCount);          // property helper
@@ -312,45 +293,45 @@ PlanTableEntry* __fastcall GetPlanData(PlanTable* pTable, int iUnused, uint32_t 
 extern void __fastcall FUN_00ce0bf0(PlanConfigTable* pTable, int iUnused, uint32_t** ppResult, const uint32_t* pKey);   // 0x00ce0bf0
 extern void __fastcall FUN_00ce0c50(PlanConfigTable* pTable, int iUnused, uint32_t** ppResult, PlanConfigPair* pValue, uint32_t uFlags);   // 0x00ce0c50
 PlanTableEntry* __cdecl FUN_00612db0(PlanTableEntry* pFirst, PlanTableEntry* pLast, const uint32_t* pKey, uint32_t uFlag);   // 0x00612db0 (lower_bound)
-static bool ReadVariant(cPropertyList* pList, uint32_t uPropertyId, Variant** ppValue)
+static bool ReadVariant(cPropertyList* pList, uint32_t uPropertyId, EA::Variant const** ppValue)
 {
     if (!pList)
         return false;
     return pList->GetProperty(uPropertyId, ppValue);
 }
-static float VariantFloat(const Variant* pValue)
+static float VariantFloat(const EA::Variant* pValue)
 {
-    if (pValue->mType == kVariantTypeFloat || pValue->mType == kVariantTypeNull) {
+    if (pValue->mTypeId == kVariantTypeFloat || pValue->mTypeId == kVariantTypeNull) {
         if (VariantIsInline(*pValue))
-            return pValue->mValue.f;
-        return *(const float*)pValue->mValue.p;
+            return pValue->mFloat;
+        return *(const float*)pValue->mPointer.mpData;
     }
     return 0.0f;
 }
-static uint32_t VariantUInt(const Variant* pValue)
+static uint32_t VariantUInt(const EA::Variant* pValue)
 {
-    if (pValue->mType == kVariantTypeUInt || pValue->mType == kVariantTypeNull) {
+    if (pValue->mTypeId == kVariantTypeUInt || pValue->mTypeId == kVariantTypeNull) {
         if (VariantIsInline(*pValue))
-            return pValue->mValue.u;
-        return *(const uint32_t*)pValue->mValue.p;
+            return pValue->mUint32;
+        return *(const uint32_t*)pValue->mPointer.mpData;
     }
     return 0;
 }
-static int32_t VariantInt(const Variant* pValue)
+static int32_t VariantInt(const EA::Variant* pValue)
 {
-    if (pValue->mType == kVariantTypeInt || pValue->mType == kVariantTypeNull) {
+    if (pValue->mTypeId == kVariantTypeInt || pValue->mTypeId == kVariantTypeNull) {
         if (VariantIsInline(*pValue))
-            return pValue->mValue.i;
-        return *(const int32_t*)pValue->mValue.p;
+            return pValue->mInt32;
+        return *(const int32_t*)pValue->mPointer.mpData;
     }
     return 0;
 }
-static bool VariantBool(const Variant* pValue)
+static bool VariantBool(const EA::Variant* pValue)
 {
-    if (pValue->mType == kVariantTypeBool || pValue->mType == kVariantTypeNull) {
+    if (pValue->mTypeId == kVariantTypeBool || pValue->mTypeId == kVariantTypeNull) {
         if (VariantIsInline(*pValue))
-            return pValue->mValue.i != 0;
-        return *(const uint8_t*)pValue->mValue.p != 0;
+            return pValue->mInt32 != 0;
+        return *(const uint8_t*)pValue->mPointer.mpData != 0;
     }
     return false;
 }
@@ -884,9 +865,6 @@ public:
     uint8_t mPad34[0x1f0];                  // 0x34
     uint32_t mTribeId;                      // 0x224
 };
-class cGameNounManager {
-public:
-};
 struct PlannerStep {
     uint32_t mOwnerId;              // 0x00
     uint32_t mKind;                 // 0x04
@@ -925,7 +903,7 @@ public:
 void* GetSimulatorContext();
 void* GetActiveContext();
 cTribePlanConfiguration_s00ce_3eb0* GetTribePlanConfiguration(uint32_t tribeId);
-cGameNounManager* NounManager();
+SP::cGameNounManager* NounManager();
 void* FindToolByType(uint32_t nType);
 uint32_t GameTimeFlags();
 uint64_t GameTimeDelta(uint nFlags);
@@ -1284,7 +1262,7 @@ PlanEntry* PlanEntry::Assign(const PlanEntry* pSrc)
 // @ 0x00ce0150
 void LoadTuning(cTribePlanConfiguration_s00cd_fea0* pThis)
 {
-    Variant* pValue = 0;
+    EA::Variant const* pValue = 0;
     cPropertyList* pList = (cPropertyList*)pThis->mpPropertyList;
 
     pThis->mInitialCheckTimeDelay = ReadVariant(pList, kPropInitialCheckTimeDelay, &pValue)
@@ -1681,8 +1659,8 @@ bool PLANNER_STEAL_CONGREGATE_Activate(cTribePlannerContext* ctx, int, int, int,
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     plan->mState = 4;
-                    int four = 4;
-                    ((Variant*)&order->mOption)->SetInt(&four);
+                    unsigned four = 4;
+                    *(EA::Variant*)&order->mOption = four;
                     st->mTimer = 0.0f;
                     st->mPhase = 0;
                     float radius = target->GetRadius() + g_f_01473c70;
@@ -1773,8 +1751,8 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                     {
                         WorkerFilter filter;
                         plan->mState = 4;
-                        int four = 4;
-                        ((Variant*)&order->mOption)->SetInt(&four);
+                        unsigned four = 4;
+                        *(EA::Variant*)&order->mOption = four;
                         st->mTimer = 0.0f;
                         WorkerIter it;
                         it.Init(&plan->mWorkers, &filter);
@@ -1841,8 +1819,8 @@ bool PLANNER_GIFTING_Activate(cTribePlannerContext* ctx, int, int, int, int, Gif
                 cTribe* target = (cTribe*)pTargetOrder->AsInterface(0x4f396a66);
                 if (target) {
                     plan->mState = 4;
-                    int four = 4;
-                    ((Variant*)&order->mOption)->SetInt(&four);
+                    unsigned four = 4;
+                    *(EA::Variant*)&order->mOption = four;
                     st->mTimer = 0.0f;
                     cCreature** pCur = (cCreature**)plan->mWorkers.mpBegin;
                     cCreature** pEnd = (cCreature**)plan->mWorkers.mpEnd;
@@ -2787,8 +2765,8 @@ void cGonzagoSimulator::Update(float fDeltaTime, uint nFlags)
             nDirty |= 1u << (nDamageState & 0x1f);
     }
 
-    cGameNounManager* pNouns = NounManager();
-    cTribe_s00ce_3eb0* pPlayerTribe = ((cTribe_s00ce_3eb0*)((SP::cGameNounManager*)pNouns)->GetPlayerTribe());
+    SP::cGameNounManager* pNouns = NounManager();
+    cTribe_s00ce_3eb0* pPlayerTribe = ((cTribe_s00ce_3eb0*)pNouns->GetPlayerTribe());
     if (pPlayerTribe != nullptr) {
         uint32_t nPlayer = ((cTribe*)pPlayerTribe)->GetAdultPopulation();
         uint32_t nLocal = ((cTribe*)mpTribe)->GetAdultPopulation();

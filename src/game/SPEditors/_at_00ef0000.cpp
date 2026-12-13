@@ -65,6 +65,11 @@ using SP::cString;
 #include "Spui/cUIHints.h"
 #include "Spui/cSPUICursorManager.h"
 #include "SP/EditorBaseHelpers.h"
+using EA::AutoRefCount;
+#include "Simulator/cSpatialObject.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cGameTimeManager.h"
 void* FUN_010408b0();  // 0x010408b0
 struct VObj;
 void* FUN_00b18e00(VObj*);  // 0x00b18e00
@@ -73,10 +78,6 @@ struct node_0068fb70;
 struct TutorialRoot_s0098_5e40 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int GetState();  // 0x00985e40
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct cTerrainCameraController {  // defined in SPTerrain/_at_00b11160.cpp
     void LoadZoomProgram(void*);  // 0x00b11870
 };
@@ -105,16 +106,6 @@ struct cMorphHandle_s00c6_5940 {  // defined in SPGonzago/_at_00c60000.cpp
     void SetTLerp(float);  // 0x00c65b50
     void SetRange(float, float);  // 0x00c666f0
 };
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
-    void F00(int, float);  // 0x00c88a00
-    void DestroyEffect(int, int);  // 0x00c8ad30
-}; }
-namespace SP {
-struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-    int DecPauseGate(unsigned int);  // 0x00b32250
-    int IncPauseGate(unsigned int);  // 0x00b32220
-}; }
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
     void FUN_00b104c0(float);  // 0x00b104c0
     void FUN_00b10760(float, float, float);  // 0x00b10760
@@ -135,10 +126,6 @@ struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 namespace SP {
 struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
@@ -936,7 +923,6 @@ struct cSim {
 struct cModelWorld;
 struct cMWModel;
 struct cScenarioNode;
-struct cGameNounManager;
 struct PlanetFlow;
 struct PlayMode;
 struct cMWModel {
@@ -957,15 +943,14 @@ inline void cMWModel::Release()
         f(mpWorld, this, (int)((mFlags >> 31) & 1));
     }
 }
-struct AutoRefCount { cMWModel* mpObject; };
 struct MWVec {
-    AutoRefCount* mpBegin;      // +0x00
-    AutoRefCount* mpEnd;        // +0x04
-    AutoRefCount* mpCapacity;   // +0x08
+    AutoRefCount<cMWModel>* mpBegin;      // +0x00
+    AutoRefCount<cMWModel>* mpEnd;        // +0x04
+    AutoRefCount<cMWModel>* mpCapacity;   // +0x08
     void reserve(uint32_t n);                                   // 0x4e0880
-    void DoInsertValue(AutoRefCount* pos, AutoRefCount* value); // 0x423c40
-    void DoDestroyValues(AutoRefCount* first, AutoRefCount* last); // 0x5f3680
-    inline void erase(AutoRefCount* first, AutoRefCount* last);
+    void DoInsertValue(AutoRefCount<cMWModel>* pos, AutoRefCount<cMWModel>* value); // 0x423c40
+    void DoDestroyValues(AutoRefCount<cMWModel>* first, AutoRefCount<cMWModel>* last); // 0x5f3680
+    inline void erase(AutoRefCount<cMWModel>* first, AutoRefCount<cMWModel>* last);
 };
 extern "C" MWVec g_15acca4;
 struct ByteVec {
@@ -1064,8 +1049,8 @@ struct PlayMode {
     void FEF0EE0();                 // 0xef0ee0
 };
 typedef void*  (__thiscall* PFN_p)(void*);
-void*   __cdecl SP_NounManager();                       // 0xb3d300
-void*   __cdecl SP_GameTimeManager();                   // 0xb3d380
+SP::cGameNounManager* __cdecl SP_NounManager();                   // 0xb3d300
+SP::cGameTimeManager* __cdecl SP_GameTimeManager();                   // 0xb3d380
 void*   __cdecl SP_PlanetModel();                       // 0xb3d350
 struct INoun {
     virtual void v00();                                // +0x00
@@ -1091,24 +1076,17 @@ extern "C" void    __cdecl UninitCopyRefs_00829110(void* a0, void* a1, void* a2,
 void    __cdecl FUN_00ef2b20(float);                    // 0xef2b20
 void    __cdecl FUN_011e0744(void* pos, void* last, int n); // 0x11e0744
 void*   __cdecl FUN_005f4e10(void* first, void* last, void* out); // 0x5f4e10
-inline void MWVec::erase(AutoRefCount* first, AutoRefCount* last)
+inline void MWVec::erase(AutoRefCount<cMWModel>* first, AutoRefCount<cMWModel>* last)
 {
-    AutoRefCount* p = (AutoRefCount*)FUN_005f4e10(last, mpEnd, first);
+    AutoRefCount<cMWModel>* p = (AutoRefCount<cMWModel>*)FUN_005f4e10(last, mpEnd, first);
     DoDestroyValues(p, mpEnd);
     mpEnd += -(last - first);
 }
-struct NounVec {
-    uint32_t mUnk0;      // +0x00
-    void**   mpBegin;    // +0x04
-    void**   mpEnd;      // +0x08
-    uint32_t mUnk0c;     // +0x0c
-    void*    mField10;   // +0x10
-};
-struct cGameNounManager {
-    void ProcessPending();                                          // 0xb22960
-    NounVec* GetGameDataVector(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e); // 0xb21340
-    void RemoveNoun(void* noun);                                    // 0xb225d0
-};
+extern "C" SP::cGameNounManager::tGameDataVector* __cdecl FUN_00cd7d10(void);   // 0x00cd7d10
+extern "C" void __cdecl FUN_00d3d420(SP::cGameNounManager::tGameDataVector*);          // 0x00d3d420
+extern "C" void __cdecl FUN_00ef2640(SP::cGameNounManager::tGameDataVector*, SP::cGameData*);   // 0x00ef2640
+extern "C" void __cdecl FUN_00ace0f0(SP::cGameNounManager::tGameDataVector*, SP::cGameData*);   // 0x00ace0f0
+extern "C" bool __cdecl FUN_00b1e500(SP::cGameData*, unsigned int);                    // 0x00b1e500
 struct IObjAc {
     V16 V16 V8 V2 V
     virtual void* vac();                               // +0xac
@@ -1639,8 +1617,8 @@ struct cSPScenarioModeSporepediaLargeAssetView : IWinProc {
     {
         IAuthManager* am = SP::Pollen::AuthManager();
         cAssetMetadata_s00ef_50a0* md = mpMetadata;
-        return am->GetUserID() == md->GetAssetKey() || mpMetadata->GetAssetKey() == (uint64_t)-2 ||
-               mpMetadata->GetAssetKey() == (uint64_t)-1;
+        return am->GetUserID() == md->GetAssetKey() || mpMetadata->GetAssetKey() == 0xfffffffffffffffeULL ||
+               mpMetadata->GetAssetKey() == 0xffffffffffffffffULL;
     }
     void UpdateStats();                                            // 0x00ef4bd0
     void UpdateButtons();                                          // 0x00ef4e40
@@ -2443,19 +2421,6 @@ public:
     const wchar_t* c_str();                                         // 0x006b55c0
     uint32_t pad[5];
 };
-struct Variant {
-    char mValue[0x10];
-    uint16_t mFlags;
-    uint16_t mTypeId;
-    Variant() { mTypeId = 10; mFlags = 2; }
-    Variant& operator=(const int& v);                               // 0x00427fd0
-    void Destruct(int flags);                                       // 0x0093db80
-    ~Variant()
-    {
-        if (mFlags & 4)
-            ((EA::Variant*)this)->Destruct(0);
-    }
-};
 class IPropertyList {
 public:
 virtual void s00();
@@ -2463,7 +2428,7 @@ virtual void s04();
 virtual void s08();
 virtual void s0c();
 virtual void s10();
-    virtual void SetProperty(uint32_t id, const Variant* value);    // +0x14
+    virtual void SetProperty(uint32_t id, const EA::Variant* value);    // +0x14
 };
 extern IPropertyList* gAppPreferences_s00ef_8dc0;                              // 0x015fd91c
 struct cSaveArea;
@@ -2608,7 +2573,7 @@ struct StepSet {
     }
     ~StepSet()
     {
-        ((pool_0068fb70*)this)->FUN_0068fb70((node_0068fb70**)((node_0068fb70**)mpBucketArray), mnBucketCount);
+        ((pool_0068fb70*)this)->FUN_0068fb70((node_0068fb70**)mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         DoFreeBuckets(mpBucketArray, mnBucketCount);
     }
@@ -3057,13 +3022,13 @@ extern "C" void  __cdecl HelpWFun(float*, float*) throw(...);
 void  __cdecl FUN_00efcae0();
 extern "C" void* __cdecl GetSystemAT() throw(...);
 void* __cdecl SP_ConfigManager_s00ef_b4e0();
-struct MapIter { void* first; void* second; };
-static __forceinline MapIter HashFind_s00ef_b4e0(char* map, int key)
+struct HashFindResult { void* first; void* second; };
+static __forceinline HashFindResult HashFind_s00ef_b4e0(char* map, int key)
 {
-    MapIter it;
+    HashFindResult it;
     uint32_t count = *(uint32_t*)(map + 8);          // +0x008 bucket count
     void**   buckets = *(void***)(map + 4);          // +0x004 bucket array
-    uint32_t idx = (uint32_t)key % count;
+    uint32_t idx = key % count;
     void*    node = buckets[idx];
     while (node != 0) {
         if (*(int*)node == key) {
@@ -4901,7 +4866,7 @@ u8 cSim::FUN_00ef25a0(void)
 // @ 0x00ef26c0
 void PlanetFlow::RebuildModels()
 {
-    ((SP::cGameNounManager*)SP_NounManager())->OnIdle();
+    SP_NounManager()->OnIdle();
 
     uint8_t flag = 0;
     {
@@ -4917,10 +4882,10 @@ void PlanetFlow::RebuildModels()
 
     if (g_16c7aa4->mFieldCc == 2 && flag != 0) {
         MWVec* v = &this->mModels;
-        AutoRefCount* begin = v->mpBegin;
-        AutoRefCount* end = v->mpEnd;
+        AutoRefCount<cMWModel>* begin = v->mpBegin;
+        AutoRefCount<cMWModel>* end = v->mpEnd;
         void* p = FUN_005f4e10(end, end, begin);
-        v->DoDestroyValues((AutoRefCount*)p, v->mpEnd);
+        v->DoDestroyValues((AutoRefCount<cMWModel>*)p, v->mpEnd);
         int n = (int)((char*)end - (char*)begin);
         v->mpEnd += -(n >> 2);
 
@@ -4943,9 +4908,9 @@ void PlanetFlow::RebuildModels()
                     if (model != 0) {
                         cMWModel* mod = (cMWModel*)model;
                         mod->AddRef();
-                        AutoRefCount tmp; tmp.mpObject = mod;
+                        AutoRefCount<cMWModel> tmp; tmp.mpObject = mod;
                         if (v->mpEnd < v->mpCapacity) {
-                            AutoRefCount* slot = v->mpEnd++;
+                            AutoRefCount<cMWModel>* slot = v->mpEnd++;
                             if (slot != 0) { slot->mpObject = mod; mod->AddRef(); }
                         } else {
                             ((CountedPtrVector*)v)->DoInsertValue((Counted**)v->mpEnd, (Counted**)&tmp);
@@ -5077,8 +5042,8 @@ void PlanetFlow::AdvanceStage()
 // @ 0x00ef2b20
 void FUN_00ef2b20(float)
 {
-    cGameNounManager* m = (cGameNounManager*)SP_NounManager();
-    NounVec* src = m->GetGameDataVector(0xcd7d10, 0xd3d420, 0xef2640, 0xb1e500, 0x70703b3);
+    SP::cGameNounManager* m = SP_NounManager();
+    SP::cGameNounManager::tGameDataVector* src = m->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00ef2640, FUN_00b1e500, 0x70703b3);
 
     void*  local[8];
     PtrVec vec;
@@ -5086,9 +5051,9 @@ void FUN_00ef2b20(float)
     vec.mpEnd = local;
     vec.mpCapacity = local + 8;
 
-    int n = (int)(src->mpEnd - src->mpBegin);
+    int n = src->mObjects.mpEnd - src->mObjects.mpBegin;
     for (int i = 0; i < n; ++i) {
-        INoun* noun = (INoun*)src->mpBegin[i];
+        INoun* noun = (INoun*)src->mObjects.mpBegin[i];
         if (noun == 0) continue;
         if (noun->v2c() != 0) continue;
         if (((cTribeTool*)noun)->bcc800() <= g_15acb44) continue;
@@ -5107,9 +5072,9 @@ void FUN_00ef2b20(float)
             ((INoun*)item)->v04();
     }
 
-    int cnt = (int)(vec.mpEnd - vec.mpBegin);
+    int cnt = vec.mpEnd - vec.mpBegin;
     for (int i = 0; i < cnt; ++i)
-        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)vec.mpBegin[i]);
+        SP_NounManager()->RemoveNoun((SP::cGameData*)vec.mpBegin[i]);
 
     for (void** p = vec.mpBegin; p < vec.mpEnd; ++p) {
         if (*p != 0)
@@ -5122,16 +5087,16 @@ void FUN_00ef2b20(float)
 // @ 0x00ef2e90
 void FUN_00ef2e90(int ms)
 {
-    if (((uint8_t*)SP_GameTimeManager())[0x48] & 1) return;
-    cGameNounManager* m = (cGameNounManager*)SP_NounManager();
-    NounVec* v = m->GetGameDataVector(0xcd7d10, 0xd3d420, 0xace0f0, 0xb1e500, 0x18eb45e);
-    int n = (int)(v->mpEnd - v->mpBegin);
+    if (SP_GameTimeManager()->mCachedPauseState & 1) return;
+    SP::cGameNounManager* m = SP_NounManager();
+    SP::cGameNounManager::tGameDataVector* v = m->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00ace0f0, FUN_00b1e500, 0x18eb45e);
+    int n = v->mObjects.mpEnd - v->mObjects.mpBegin;
 
     PtrVec local;
-    local.ctor((uint32_t)n, &v->mField10);
-    UninitCopyRefs_00829110(&local, v->mpBegin, v->mpEnd, local.mpEnd, local.mpBegin);
+    local.ctor((uint32_t)n, &v->mObjects.mAllocatorSlot);
+    UninitCopyRefs_00829110(&local, v->mObjects.mpBegin, v->mObjects.mpEnd, local.mpEnd, local.mpBegin);
 
-    int cnt = (int)(local.mpEnd - local.mpBegin);
+    int cnt = local.mpEnd - local.mpBegin;
     for (int i = 0; i < cnt; ++i) {
         INoun* p = (INoun*)local.mpBegin[i];
         if (p != 0 && p->mFlag135 != 0)
@@ -7403,7 +7368,7 @@ void CUI::f_ef8a10(int key)   // ret 4
         case 0x72:
         case 0x73:
         case 0x74:
-            ((SP::cGameTimeManager*)SP_GameTimeManager())->DecPauseGate(0x4bf38a7);
+            SP_GameTimeManager()->DecPauseGate(0x4bf38a7);
             break;
         case 0x88: view->sub_ef7600(0, 0x89, 0x8a); view->sub_ef76a0(0, 1); break;
         case 0x8e: view->sub_ef7600(1, 0x8f, 0x90); view->sub_ef76a0(1, 1); break;
@@ -7468,12 +7433,16 @@ void cScenarioTutorials::SavePrefs()
 {
     mHandler.Remove();
     IPropertyList* props = gAppPreferences_s00ef_8dc0;
-    int a = GetCompletedCount(0);
-    Variant v1;
+    unsigned a = GetCompletedCount(0);
+    EA::Variant v1;
+    v1.mTypeId = EA::Variant::kTypeUint32;
+    v1.mFlags = EA::Variant::kfInvariant;
     v1 = a;
     props->SetProperty(0x7abf095, &v1);
-    int b = GetCompletedCount(1);
-    Variant v2;
+    unsigned b = GetCompletedCount(1);
+    EA::Variant v2;
+    v2.mTypeId = EA::Variant::kTypeUint32;
+    v2.mFlags = EA::Variant::kfInvariant;
     v2 = b;
     props->SetProperty(0x7abf09d, &v2);
     props = gAppPreferences_s00ef_8dc0;
@@ -7965,7 +7934,7 @@ void CUI::f_efb9c0(int pNewWin, int mode)
     for (int k = 0; k < *(int*)(self + 0x30); k++) {
         char* tutorials = *(char**)((char*)gSimulator_s00ef_b4e0 + 0xd4);
         char* page = tutorials + *(int*)(self + 0x28) * 0x14c;
-        MapIter it = HashFind_s00ef_b4e0(page + 0x4a8, k);
+        HashFindResult it = HashFind_s00ef_b4e0(page + 0x4a8, k);
         bool changed = it.first != *(void**)(*(int*)(tutorials + 0x60) + *(int*)(tutorials + 100) * 4);
         void* w = ((cSPUILayout*)*(void**)(self + 0x10))->FindWindowByID(k + 1000, 1);
         void* target = 0;

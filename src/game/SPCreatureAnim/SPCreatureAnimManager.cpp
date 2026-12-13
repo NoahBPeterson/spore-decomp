@@ -49,6 +49,7 @@ using nSPCreatureAnim::queued_blender;
 #include "rw/math/fpu/VectorTemplates.h"
 #include <new>
 #include "eastl/memory.h"
+#include "SP/cPropertyList.h"
 struct VT3_00a02d80;
 void FUN_00a02d80(VT3_00a02d80*);  // 0x00a02d80
 struct creature_mesh_instance_data;
@@ -74,7 +75,6 @@ struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
 };
 struct ResKey;
-struct Variant;
 struct cIModelWorld;
 struct creature_instance_data;
 struct BlobShadowThreadedObject;
@@ -1277,10 +1277,12 @@ struct Property_s00a0_c690 {
         return def;
     }
 };
-struct cPropertyList {
-    VPAD(0); VPAD(1); VPAD(2); VPAD(3); VPAD(4); VPAD(5); VPAD(6); VPAD(7); VPAD(8); VPAD(9);
-    virtual Property_s00a0_c690* GetProperty(uint32_t id);                         // +0x28
-};
+using SP::cPropertyList;
+typedef Property_s00a0_c690 AnimProperty;
+static inline AnimProperty& PropOf(cPropertyList* list, uint32_t id)
+{
+    return (AnimProperty&)list->GetProperty(id);
+}
 struct cViewer_s00a0_c690 {
     uint32_t pad[0xc0 / 4];
     uint32_t mViewProjection[0x10];                                     // +0xc0
@@ -2557,13 +2559,6 @@ struct XC_s00a0_5c20 {                             // object helpers (Prepare / 
 struct FbHandle {                       // object looked up into `p`
     void Release();                                             // 0x0099f0b0
 };
-struct Variant {                        // 0x14 bytes
-    void*    mValue;                    // +0x00
-    uint32_t pad04[3];                  // +0x04 .. +0x0f
-    uint16_t mFlags;                    // +0x10
-    uint16_t mType;                     // +0x12
-    Variant* SetU32(unsigned int const*);  // 0x00422eb0
-};
 struct PropHolder {                     // property bag at mManager + 0x50
 virtual void v0();
 virtual void v1();
@@ -2575,7 +2570,7 @@ virtual void v6();
 virtual void v7();
 virtual void v8();
 virtual void v9();
-    virtual Variant* GetProperty(uint32_t id);          // slot 10 (vtbl+0x28)
+    virtual EA::Variant* GetProperty(uint32_t id);          // slot 10 (vtbl+0x28)
 };
 struct cViewer_s00a0_5c20 {
 virtual void c0();
@@ -5890,14 +5885,14 @@ void cAnimatingCreature_s00a0_4d20::ApplyAnimState(uint32_t mode)
         v1.type = 0;
         v1.f14 = 0;
         int v1_val = 0;
-        ((Variant*)&v1)->SetU32((unsigned int const*)&v1_val);
+        *(EA::Variant*)&v1 = v1_val;
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
         if ((v1.flags & 4) != 0) ((EA::Variant*)&v1)->Destruct(false);
         var_t v2;
         v2.type = 0;
         v2.f14 = 0;
         int v2_val = 0;
-        ((Variant*)&v2)->SetU32((unsigned int const*)&v2_val);
+        *(EA::Variant*)&v2 = v2_val;
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
         if ((v2.flags & 4) != 0) ((EA::Variant*)&v2)->Destruct(false);
     } else {
@@ -5905,14 +5900,14 @@ void cAnimatingCreature_s00a0_4d20::ApplyAnimState(uint32_t mode)
         v1.type = 0;
         v1.f14 = 0;
         int v1_val = 1;
-        ((Variant*)&v1)->SetU32((unsigned int const*)&v1_val);
+        *(EA::Variant*)&v1 = v1_val;
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
         if ((v1.flags & 4) != 0) ((EA::Variant*)&v1)->Destruct(false);
         var_t v2;
         v2.type = 0;
         v2.f14 = 0;
         int v2_val = -1;
-        ((Variant*)&v2)->SetU32((unsigned int const*)&v2_val);
+        *(EA::Variant*)&v2 = v2_val;
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
         if ((v2.flags & 4) != 0) ((EA::Variant*)&v2)->Destruct(false);
     }
@@ -6146,13 +6141,13 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
 
     PropHolder* props = (PropHolder*)((char*)world->mManager + 0x50);
 
-    Variant* dv = props->GetProperty(0xf29f5604u);
+    EA::Variant* dv = props->GetProperty(0xf29f5604u);
     float dtScale;
     {
-        uint16_t t = dv->mType;
+        uint16_t t = dv->mTypeId;
         float* p;
         if (t == 0xd || t == 0x10)
-            p = (dv->mFlags & 0x30) ? (float*)dv->mValue : (t ? (float*)dv : 0);
+            p = (dv->mFlags & 0x30) ? (float*)dv->mPointer.mpData : (t ? (float*)dv : 0);
         else
             p = &g_variantFloatDefault;
         dtScale = *p;
@@ -6160,38 +6155,32 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
     dt = dtScale * dt;
 
     uint32_t flag;
-    bool     madeVariant = false;
-    Variant  tmp;
-    Variant* fv;
+    EA::Variant tmp;
+    EA::Variant* fv;
     if (world->mAutoBaking) {
         fv = props->GetProperty(0xda61d1cu);
     } else {
-        tmp.mFlags = 0;
-        tmp.mType  = 0;
-        uint32_t zero = 0;
-        ((Variant*)&tmp)->SetU32((unsigned int const*)&zero);
-        madeVariant = true;
+        int zero = 0;
+        tmp = zero;
         fv = &tmp;
     }
     {
-        uint16_t t = fv->mType;
+        uint16_t t = fv->mTypeId;
         uint32_t* p;
         if (t == 9 || t == 0x10)
-            p = (fv->mFlags & 0x30) ? (uint32_t*)fv->mValue : (t ? (uint32_t*)fv : 0);
+            p = (fv->mFlags & 0x30) ? (uint32_t*)fv->mPointer.mpData : (t ? (uint32_t*)fv : 0);
         else
             p = &g_defaultInt;
         flag = *p;
     }
-    if (madeVariant && (tmp.mFlags & 4))
-        ((EA::Variant*)&tmp)->Destruct(false);
 
     bool  bakeFlag;
     {
-        Variant* bv = props->GetProperty(0xe0e98b25u);
-        uint16_t t = bv->mType;
+        EA::Variant* bv = props->GetProperty(0xe0e98b25u);
+        uint16_t t = bv->mTypeId;
         uint8_t* p;
         if (t == 1 || t == 0x10)
-            p = (bv->mFlags & 0x30) ? (uint8_t*)bv->mValue : (t ? (uint8_t*)bv : 0);
+            p = (bv->mFlags & 0x30) ? (uint8_t*)bv->mPointer.mpData : (t ? (uint8_t*)bv : 0);
         else
             p = &g_variantBoolDefault;
         bakeFlag = *p != 0;
@@ -8803,19 +8792,19 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
     if (mCreatures.mpBegin == mCreatures.mpEnd)
         return;
 
-    dt *= *mpManager->mpProperties->GetProperty(0xf29f5604)->GetValueFloat(&kDefaultFloatValue);
-    gAnimFlagB04 = *mpManager->mpProperties->GetProperty(0xf113323d)->GetValueBool(&gDefaultBoolValue);
-    gAnimIntB6C = *mpManager->mpProperties->GetProperty(0xcbb76b7a)->GetValueInt32();
-    float lod2Size = *mpManager->mpProperties->GetProperty(0xa22260b1)->GetValueFloat(&kAnimDefaultFloatValue);
-    CreatureSizeCompare sizeCompare(*mpManager->mpProperties->GetProperty(0x18c01e40)->GetValueFloat(&kAnimDefaultFloatValue));
-    bool hideWhenOutOfGroup = *mpManager->mpProperties->GetProperty(0xe0e98b25)->GetValueBool(&kAnimDefaultBoolValue);
-    SetMaxCreatureByLOD(2, *mpManager->mpProperties->GetProperty(0x17128238)->GetValueInt32());
-    SetMaxCreatureByLOD(1, *mpManager->mpProperties->GetProperty(0xf2f23c29)->GetValueInt32());
-    SetMaxCreatureByLOD(0, *mpManager->mpProperties->GetProperty(0xf987c782)->GetValueInt32());
-    gAnimFloatB74 = *mpManager->mpProperties->GetProperty(0xb9a5e29c)->GetValueFloat(&kDefaultFloatValue);
-    gAnimFloatB78 = *mpManager->mpProperties->GetProperty(0xee48fd58)->GetValueFloat(&kDefaultFloatValue);
-    gAnimUIntB7C = *mpManager->mpProperties->GetProperty(0x52451e18)->GetValueUInt32();
-    gAnimUIntB80 = *mpManager->mpProperties->GetProperty(0x71ae0ceb)->GetValueUInt32();
+    dt *= *PropOf(mpManager->mpProperties, 0xf29f5604).GetValueFloat(&kDefaultFloatValue);
+    gAnimFlagB04 = *PropOf(mpManager->mpProperties, 0xf113323d).GetValueBool(&gDefaultBoolValue);
+    gAnimIntB6C = *PropOf(mpManager->mpProperties, 0xcbb76b7a).GetValueInt32();
+    float lod2Size = *PropOf(mpManager->mpProperties, 0xa22260b1).GetValueFloat(&kAnimDefaultFloatValue);
+    CreatureSizeCompare sizeCompare(*PropOf(mpManager->mpProperties, 0x18c01e40).GetValueFloat(&kAnimDefaultFloatValue));
+    bool hideWhenOutOfGroup = *PropOf(mpManager->mpProperties, 0xe0e98b25).GetValueBool(&kAnimDefaultBoolValue);
+    SetMaxCreatureByLOD(2, *PropOf(mpManager->mpProperties, 0x17128238).GetValueInt32());
+    SetMaxCreatureByLOD(1, *PropOf(mpManager->mpProperties, 0xf2f23c29).GetValueInt32());
+    SetMaxCreatureByLOD(0, *PropOf(mpManager->mpProperties, 0xf987c782).GetValueInt32());
+    gAnimFloatB74 = *PropOf(mpManager->mpProperties, 0xb9a5e29c).GetValueFloat(&kDefaultFloatValue);
+    gAnimFloatB78 = *PropOf(mpManager->mpProperties, 0xee48fd58).GetValueFloat(&kDefaultFloatValue);
+    gAnimUIntB7C = *PropOf(mpManager->mpProperties, 0x52451e18).GetValueUInt32();
+    gAnimUIntB80 = *PropOf(mpManager->mpProperties, 0x71ae0ceb).GetValueUInt32();
 
     mCurrentCreatureByLOD[0] = 0;
     mCurrentCreatureByLOD[1] = 0;

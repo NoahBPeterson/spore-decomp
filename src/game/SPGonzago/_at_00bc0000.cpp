@@ -60,6 +60,9 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
+#include "Simulator/cSpatialObject.h"
 struct Owner;
 struct Src;
 void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
@@ -122,10 +125,6 @@ struct cSPCreatureBase_s00c1_7350 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureBase_s00c1_d640 {  // defined in SPGonzago/SPCreatureBase.cpp
     bool StartIndependentSound(char const*, Vec3f const*, UIntVec*);  // 0x00c1db40
 };
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void sub_b2e0();  // 0x00c8b2e0
-}; }
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed& Assign(void const*, void const*);  // 0x00836910
 };
@@ -154,18 +153,7 @@ struct Property {
     uint16_t mnFlags;     // +0x10
     uint16_t mnType;      // +0x12
 };
-struct cPropertyList {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-    virtual void v20();
-    virtual bool GetProperty(uint32_t id, void** out);          // vtable +0x24
-};
+using SP::cPropertyList;
 struct Entry;
 struct PtrVector {
     Entry** mpBegin;   // +0x00
@@ -270,11 +258,6 @@ struct GameDataVector {
     void**   mpBegin;   // +0x04
     void**   mpEnd;     // +0x08
 };
-struct cGameNounManager {
-    void* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type);  // 0x00b21340
-    void* CreateNoun(uint32_t type);                                             // 0x00b20c60
-};
-inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)SP::NounManager(); }
 struct WNode {
     uint8_t  pad00[0x3c];
     void**   mpBegin;   // +0x3c
@@ -1161,12 +1144,6 @@ struct PropRecord_s00bc_5730 {
     uint32_t mU7A8;                                // +0x7a8
     uint32_t mBitMask;                             // +0x7ac
     uint32_t mFourCC;                              // +0x7b0
-};
-template <typename T>
-struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
 };
 // ---- items of slice s00bc5730 end
 
@@ -2136,8 +2113,8 @@ extern "C" void* __cdecl operator_new__(void* dst, int count, unsigned size);   
 extern void* vtbl_cAnimalTrap[1];                                               // 0x01466b40
 extern void* vtbl_cAnimalTrapRef[1];                                            // 0x01466b2c
 extern void* vtbl_cAnimalTrapSpatial[1];                                        // 0x01466a68
-extern "C" int s_serializerGeneric;                                                 // 0x0156d600
-extern int s_serializerGenericList;                                             // 0x0156d2a8
+extern "C" SP::cDataSerializerGeneric s_serializerGeneric;                                                 // 0x0156d600
+extern SP::cDataSerializerGeneric s_serializerGenericList;                                             // 0x0156d2a8
 extern "C" float g_matrixSeed;                                                      // 0x0168b5fc
 extern float g_eps0;                                                            // 0x013ec4b8
 float g_defaultRadius = 10.0f;                                                   // 0x01473c70
@@ -2302,12 +2279,7 @@ struct cSpatialObjectPart {     // 0xd4 bytes, cAnimalTrap +0x34..+0x107
     uint32_t m98;               // +0x98  (0x00cc absolute: tribal-tools hash)
     uint32_t m9c[0x38 / 4];     // +0x9c..+0xd3
 };
-struct cVarListSerializer;                                                      // 0xa14 bytes
-struct cVarListSerializer {
-    uint32_t mData[0xa14 / 4];
-    cVarListSerializer* Construct(void* obj, void* generic, unsigned sig); // 0x00692f90
-    bool Serialize(void* stream);                                          // 0x00692900
-};
+
 struct cAnimalTrap {
     void** vptr;                // +0x000
     void* mRefVtbl;             // +0x004
@@ -2416,9 +2388,9 @@ class cTribeTool : public cSerializableNoun {
 // @ 0x00bc0000
 void FUN_00bc0000(void* planet)
 {
-    cGameNounManager* nm = SP_NounManager();
+    SP::cGameNounManager* nm = SP::NounManager();
     GameDataVector* dv = (GameDataVector*)nm->GetGameDataVector(
-        (void*)0xcd7d10, (void*)0xd3d420, (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
+        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())0xcd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0xd3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0xae5ea0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0xb1e500, 0x403df5c);
 
     int count = (int)(dv->mpEnd - dv->mpBegin);
 
@@ -2464,13 +2436,13 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     Entry** it  = mVec.mpBegin;
     Entry** end = mVec.mpEnd;
     for (; it != end; ++it)
-        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(*it));
+        SP::NounManager()->RemoveNoun((SP::cGameData*)(*it));
     mVec.erase(mVec.mpBegin, mVec.mpEnd);
 
     if (flag == 0) {
-        cGameNounManager* nm = SP_NounManager();
+        SP::cGameNounManager* nm = SP::NounManager();
         GameDataVector* dv = (GameDataVector*)nm->GetGameDataVector(
-            (void*)0xcd7d10, (void*)0xd3d420, (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
+            (SP::cGameNounManager::tGameDataVector* (__cdecl*)())0xcd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0xd3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0xae5ea0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0xb1e500, 0x403df5c);
         void** begin = dv->mpBegin;
         void** dend  = dv->mpEnd;
         int cnt = (int)(dend - begin);
@@ -2508,7 +2480,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
         if (pl == 0)
             continue;
         Property* prop = 0;
-        if (pl->GetProperty(0x3f6d22a, (void**)&prop) && prop->mnType == 1) {
+        if (pl->GetProperty(0x3f6d22a, (EA::Variant const**)&prop) && prop->mnType == 1) {
             char* value = (char*)prop;
             if (prop->mnFlags & 0x30)
                 value = (char*)prop->mpData;
@@ -2540,7 +2512,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
         if (pl == 0)
             continue;
         Property* prop = 0;
-        if (!pl->GetProperty(0x3f6d22a, (void**)&prop) || prop->mnType != 1)
+        if (!pl->GetProperty(0x3f6d22a, (EA::Variant const**)&prop) || prop->mnType != 1)
             continue;
         char* value = (char*)prop;
         if (prop->mnFlags & 0x30)
@@ -2577,14 +2549,14 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
                 cPropertyList* pl2 = planet->mpPropList;
                 if (((planet->flags4 >> 0x11) & 1) == 0 && pl2 != 0) {
                     Property* prop2 = 0;
-                    if (pl2->GetProperty(0x254cf89, (void**)&prop2) && prop2->mnType == 0xd) {
+                    if (pl2->GetProperty(0x254cf89, (EA::Variant const**)&prop2) && prop2->mnType == 0xd) {
                         char* v2 = (char*)prop2;
                         if (prop2->mnFlags & 0x30)
                             v2 = (char*)prop2->mpData;
                         dist = *(float*)v2;
                     }
                 }
-                Entry* node = (Entry*)SP_NounManager()->CreateNoun(0x403df5c);
+                Entry* node = (Entry*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x403df5c);
                 if (node != 0)
                     node = (Entry*)node->v0c((void*)0x403df5f);
                 Entry* saved = node;
@@ -6955,9 +6927,8 @@ void __cdecl ReadListProperty(SP::cIObjectDatabaseIStream* stream, RawList* list
         rec.mVec.x = g_readVecSeed.x;
         rec.mVec.y = g_readVecSeed.y;
         rec.mVec.z = g_readVecSeed.z;
-        cVarListSerializer ser;
-        ser.Construct(&rec, &s_serializerGenericList, 0x1a80d26);
-        ser.Serialize(stream);
+        SP::cVarListSerializer ser(&rec, &s_serializerGenericList, 0x1a80d26);
+        ser.Serialize(*stream);
 
         ListNode* node = 0;
         FixedAllocatorBase* const alloc = &list->mAlloc;
@@ -7034,9 +7005,8 @@ bool cAnimalTrap::Write(SP::cIObjectDatabaseOStream* stream)
     TrapWriteUint32_bcbad0(stream->GetRecord()->GetStream(), 0x61494bd);
     bool ok = ((CGameDataOps*)this)->Write(stream)
            && ((CSpatialOps*)&mSpatial)->Write(stream);
-    cVarListSerializer ser;
-    ser.Construct(this, &s_serializerGeneric, 0x1a80d26);
-    if (ok && ser.Serialize(stream))
+    SP::cVarListSerializer ser(this, &s_serializerGeneric, 0x1a80d26);
+    if (ok && ser.Serialize(*stream))
         return true;
     return false;
 }
@@ -7272,4 +7242,4 @@ void __thiscall cTribeTool::bcc230(int elapsed)
 extern "C" float g_kEpsilon = 0.006f;  // 0x014666c0
 float gZeroFloat = 0.0f;  // 0x01485378
 extern "C" float g_matrixSeed = 0.0f;  // 0x0168b5fc
-extern "C" int s_serializerGeneric = 0;  // 0x0156d600
+extern "C" SP::cDataSerializerGeneric s_serializerGeneric;  // 0x0156d600

@@ -33,14 +33,14 @@ extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
 #include "SP/cVarListSerializer.h"
 
 // unnamed retail callees and globals (address in the comment)
-char gArtilleryProjectileSerializerList[0x440];   // zero-initialized serializer table
-char gFlakProjectileSerializerList[0x5a4];   // zero-initialized serializer table
-extern char g_157dd7c;   // [0x0157dd7c]
-char gResourceProjectileSerializerList[0x5a0];   // zero-initialized serializer table
-char gDefaultAoEAreaSerializerList[0x220];   // zero-initialized serializer table
-char gCulturalProjectileWSerializerList[0x1e0];   // zero-initialized serializer table
-char gResourceProjectileW2SerializerList[0x130];   // zero-initialized serializer table
-char gICBMProjectileSerializerList[0x78];   // zero-initialized serializer table
+extern SP::cDataSerializerGeneric gArtilleryProjectileSerializerList[];   // zero-initialized serializer table (retail size 0x440 bytes)
+extern SP::cDataSerializerGeneric gFlakProjectileSerializerList[];   // zero-initialized serializer table (retail size 0x5a4 bytes)
+extern SP::cDataSerializerGeneric g_157dd7c[];   // 0x0157dd7c
+extern SP::cDataSerializerGeneric gResourceProjectileSerializerList[];   // zero-initialized serializer table (retail size 0x5a0 bytes)
+extern SP::cDataSerializerGeneric gDefaultAoEAreaSerializerList[];   // zero-initialized serializer table (retail size 0x220 bytes)
+extern SP::cDataSerializerGeneric gCulturalProjectileWSerializerList[];   // zero-initialized serializer table (retail size 0x1e0 bytes)
+extern SP::cDataSerializerGeneric gResourceProjectileW2SerializerList[];   // zero-initialized serializer table (retail size 0x130 bytes)
+extern SP::cDataSerializerGeneric gICBMProjectileSerializerList[];   // zero-initialized serializer table (retail size 0x78 bytes)
 #include <math.h>
 #include "SP/cCommunity.h"
 #include "SP/cDefaultAoEArea.h"
@@ -64,19 +64,20 @@ char gICBMProjectileSerializerList[0x78];   // zero-initialized serializer table
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+using SP::cVarListSerializer;
 void FUN_00cbcc40(float, float, float, float, float, float, void*);  // 0x00cbcc40
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cDataSerializationInfo;
 using SP::cCity;
+using SP::cGameData;
 
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VObj { void** vt; };
 typedef void* (__thiscall *FnVp0)(void*);
 bool __cdecl EA_IO_WriteUint32(void* s, const void* p, uint32_t n, int endian); // 0x0093aa70
 bool __cdecl EA_IO_ReadInt32(void* s, void* p, uint32_t n, int endian);         // 0x0093a780
-struct IStream;
 struct ProjectileArchiveStreamHolder {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
     virtual void slot3(); virtual void slot4(); virtual void slot5();
@@ -88,35 +89,16 @@ struct ProjectileArchive {
     virtual void slot6(); virtual void slot7();
     virtual ProjectileArchiveStreamHolder* GetStreamHolder(); // +0x20
 };
-struct cGameData {
-    void* mpVtbl;        // +0x00
-    char  pad04[0x30];   // +0x04
-    void __thiscall Write(IStream* s);   // 0x00b18590
-    void __thiscall Read(IStream* s);    // 0x00b18600
-};
 struct cLocomotiveObject {
     char  pad00[0x1000];
-    void __thiscall Write(IStream* s);   // 0x00c448a0
-    void __thiscall Read(IStream* s);    // 0x00c43c10
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);   // 0x00c448a0
+    void __thiscall Read(SP::cIObjectDatabaseIStream* s);    // 0x00c43c10
 };
 struct cSpatialObject {
     char  pad00[0x1000];
-    void __thiscall Write(IStream* s);   // 0x00c88a90
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);   // 0x00c88a90
 };
-class cVarListSerializer {
-public:
-    cDataSerializationInfo mInfos[128]; // +0x0000
-    int      mSerializableVarCount;     // +0x0a00
-    int      mSerializedVarCount;       // +0x0a04
-    uint32_t mSignature;                // +0x0a08
-    void*    mpObject;                  // +0x0a0c
-    void*    mpSerializerList;          // +0x0a10
-
-    cVarListSerializer(void* obj, void* list, uint32_t sig); // 0x00692f90
-    bool __thiscall Serialize(IStream* s);                   // 0x00692900
-    bool __thiscall SerializeRead(IStream* s);               // 0x00693e10
-};
-static inline void* StreamWriter(IStream* s) {
+static inline void* StreamWriter(void* s) {
     return ((FnVp0)((VObj*)s)->vt[0x20 / 4])(s);
 }
 static inline void* WriterValue(void* w) {
@@ -159,17 +141,17 @@ struct CObj3760 : CProjectileCastBase {
 struct CArtilleryProjectile {
     cGameData         mGameData;   // +0x00
     cLocomotiveObject mLoco;       // +0x34
-    bool __thiscall Write(IStream* s);
+    bool __thiscall Write(SP::cIObjectDatabaseOStream* s);
 };
 struct CArtilleryProjectileR {
     cGameData         mGameData;   // +0x00
     cLocomotiveObject mLoco;       // +0x34
-    bool __thiscall Read(IStream* s);
+    bool __thiscall Read(SP::cIObjectDatabaseIStream* s);
 };
 struct CFlakProjectile {
     cGameData         mGameData;   // +0x00
     cLocomotiveObject mLoco;       // +0x34
-    void __thiscall Write(IStream* s);
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);
 };
 struct CObj3ad0 : CProjectileCastBase {
     void* __thiscall Cast(int type);
@@ -177,7 +159,7 @@ struct CObj3ad0 : CProjectileCastBase {
 struct CCulturalProjectile {
     cGameData         mGameData;   // +0x00
     cLocomotiveObject mLoco;       // +0x34
-    void __thiscall Write(IStream* s);
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);
 };
 struct CObj3c80 : CProjectileCastBase {
     void* __thiscall Cast(int type);
@@ -185,7 +167,7 @@ struct CObj3c80 : CProjectileCastBase {
 struct CResourceProjectile {
     cGameData      mGameData;    // +0x00
     cSpatialObject mSpatial;     // +0x34
-    void __thiscall Write(IStream* s);
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);
 };
 struct CObj3e20 : CProjectileCastBase {
     void* __thiscall Cast(int type);
@@ -193,18 +175,18 @@ struct CObj3e20 : CProjectileCastBase {
 struct CDefaultAoEArea {
     cGameData      mGameData;    // +0x00
     cSpatialObject mSpatial;     // +0x34
-    void __thiscall Write(IStream* s);
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);
 };
 #define BARYDEN ((((((f7 * f3 - f7 * f2) + f10 * f2) - f10 * f1) + f9 * f1) - f9 * f3))
 struct CCulturalProjectileW {
     cGameData         mGameData;   // +0x00
     cLocomotiveObject mLoco;       // +0x34
-    void __thiscall Write(IStream* s);
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);
 };
 struct CResourceProjectileW2 {
     cGameData         mGameData;   // +0x00
     cLocomotiveObject mLoco;       // +0x34
-    void __thiscall Write(IStream* s);
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);
 };
 // ---- items of slice s00cb2f70 end
 
@@ -1514,18 +1496,16 @@ public:
     float FUN_00c41d40();          // 0x00c41d40  fld [ecx+0x1e0]
     float FUN_0104be50();          // 0x0104be50  fld [ecx+0x1d8]
 };
-class cInteractableObject : public IVtblObject {
+class cInteractableObject : public SP::cGameData {
 public:
     void SetEffectId(int id);              // 0x00c3f160
     void FUN_00c3f1b0(float a, float b);   // 0x00c3f1b0
     void FUN_00c3f2d0(void* owner);        // 0x00c3f2d0
 };
-class cGameNounManager {
-public:
-    IVtblObject* CreateNoun(uint32_t nameHash);   // 0x00b20c60
-    void RemoveNoun(IVtblObject* pNoun);          // 0x00b225d0
-};
-extern "C" cGameNounManager* __cdecl NounManager();    // 0x00b3d300
+extern "C" SP::cGameNounManager* __cdecl NounManager();    // 0x00b3d300
+enum { kHitSphereClassIdValue = 0x2e72cae, kHitSphereInterfaceIdValue = 0x2e71a5a };
+static const EA::COM::ClassId kHitSphereClassId = static_cast<EA::COM::ClassId>(kHitSphereClassIdValue);
+static const EA::COM::InterfaceId kHitSphereInterfaceId = static_cast<EA::COM::InterfaceId>(kHitSphereInterfaceIdValue);
 class cSpaceDefenseMissileLocomotion {
 public:
     Vtbl* volatile    mpVtbl;        // +0x00
@@ -2934,45 +2914,45 @@ void* CObj3760::Cast(int type)
 }
 
 // @ 0x00cb37d0
-bool CArtilleryProjectile::Write(IStream* s)
+bool CArtilleryProjectile::Write(SP::cIObjectDatabaseOStream* s)
 {
     ProjectileArchiveStreamHolder* __restrict holder = reinterpret_cast<ProjectileArchive*>(s)->GetStreamHolder();
     uint32_t id = 0x01428a48;
     void* output = holder->GetStream();
     EA_IO_WriteUint32(output, &id, 1, 0);
-    mGameData.Write(s);
+    mGameData.SP::cGameData::Write(*s);
     mLoco.Write(s);
     SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(gArtilleryProjectileSerializerList),
+        gArtilleryProjectileSerializerList,
         SP::cVarListSerializer::kSignature);
     serializer.Serialize(*reinterpret_cast<SP::cIObjectDatabaseOStream*>(s));
     return true;
 }
 
 // @ 0x00cb3850
-bool CArtilleryProjectileR::Read(IStream* s)
+bool CArtilleryProjectileR::Read(SP::cIObjectDatabaseIStream* s)
 {
     uint32_t id;
     void* w = StreamWriter(s);
     void* v = WriterValue(w);
     EA_IO_ReadInt32(v, &id, 1, 0);
-    mGameData.Read(s);
+    mGameData.SP::cGameData::Read(*s);
     mLoco.Read(s);
-    cVarListSerializer ser(this, gArtilleryProjectileSerializerList, 0x1a80d26);
-    ser.SerializeRead(s);
+    SP::cVarListSerializer ser(this, gArtilleryProjectileSerializerList, 0x1a80d26);
+    ser.Serialize(*s);
     return true;
 }
 
 // @ 0x00cb3940
-void CFlakProjectile::Write(IStream* s)
+void CFlakProjectile::Write(SP::cIObjectDatabaseOStream* s)
 {
     void* w = StreamWriter(s);
     void** it = *(void***)w;
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x240e3b7);
-    mGameData.Write(s);
+    mGameData.SP::cGameData::Write(*s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, gFlakProjectileSerializerList, 0x1a80d26);
-    ser.Serialize(s);
+    SP::cVarListSerializer ser(this, gFlakProjectileSerializerList, 0x1a80d26);
+    ser.Serialize(*s);
 }
 
 // @ 0x00cb3ad0
@@ -2997,15 +2977,15 @@ void* CObj3ad0::Cast(int type)
 }
 
 // @ 0x00cb3b70
-void CCulturalProjectile::Write(IStream* s)
+void CCulturalProjectile::Write(SP::cIObjectDatabaseOStream* s)
 {
     void* w = StreamWriter(s);
     void** it = *(void***)w;
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x244d3c0);
-    mGameData.Write(s);
+    mGameData.SP::cGameData::Write(*s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, &g_157dd7c, 0x1a80d26);
-    ser.Serialize(s);
+    SP::cVarListSerializer ser(this, g_157dd7c, 0x1a80d26);
+    ser.Serialize(*s);
 }
 
 // @ 0x00cb3c80
@@ -3027,15 +3007,15 @@ void* CObj3c80::Cast(int type)
 }
 
 // @ 0x00cb3d20
-void CResourceProjectile::Write(IStream* s)
+void CResourceProjectile::Write(SP::cIObjectDatabaseOStream* s)
 {
     void* w = StreamWriter(s);
     void** it = *(void***)w;
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x24630ce);
-    mGameData.Write(s);
+    mGameData.SP::cGameData::Write(*s);
     mSpatial.Write(s);
-    cVarListSerializer ser(this, gResourceProjectileSerializerList, 0x1a80d26);
-    ser.Serialize(s);
+    SP::cVarListSerializer ser(this, gResourceProjectileSerializerList, 0x1a80d26);
+    ser.Serialize(*s);
 }
 
 // @ 0x00cb3e20
@@ -3054,15 +3034,15 @@ void* CObj3e20::Cast(int type)
 }
 
 // @ 0x00cb3e90
-void CDefaultAoEArea::Write(IStream* s)
+void CDefaultAoEArea::Write(SP::cIObjectDatabaseOStream* s)
 {
     void* w = StreamWriter(s);
     void** it = *(void***)w;
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x4167194);
-    mGameData.Write(s);
+    mGameData.SP::cGameData::Write(*s);
     mSpatial.Write(s);
-    cVarListSerializer ser(this, gDefaultAoEAreaSerializerList, 0x1a80d26);
-    ser.Serialize(s);
+    SP::cVarListSerializer ser(this, gDefaultAoEAreaSerializerList, 0x1a80d26);
+    ser.Serialize(*s);
 }
 
 // @ 0x00cb3f80
@@ -3085,45 +3065,45 @@ void __cdecl FUN_00cb3f80(float* a, float* b, float* c, float* out1, float* out2
 }
 
 // @ 0x00cb41c0
-void CCulturalProjectileW::Write(IStream* s)
+void CCulturalProjectileW::Write(SP::cIObjectDatabaseOStream* s)
 {
     void* w = StreamWriter(s);
     void** it = *(void***)w;
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x4f76f08);
-    mGameData.Write(s);
+    mGameData.SP::cGameData::Write(*s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, gCulturalProjectileWSerializerList, 0x1a80d26);
-    ser.Serialize(s);
+    SP::cVarListSerializer ser(this, gCulturalProjectileWSerializerList, 0x1a80d26);
+    ser.Serialize(*s);
 }
 
 // @ 0x00cb4350
-void CResourceProjectileW2::Write(IStream* s)
+void CResourceProjectileW2::Write(SP::cIObjectDatabaseOStream* s)
 {
     void* w = StreamWriter(s);
     void** it = *(void***)w;
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x5776a28);
-    mGameData.Write(s);
+    mGameData.SP::cGameData::Write(*s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, gResourceProjectileW2SerializerList, 0x1a80d26);
-    ser.Serialize(s);
+    SP::cVarListSerializer ser(this, gResourceProjectileW2SerializerList, 0x1a80d26);
+    ser.Serialize(*s);
 }
 
 struct CICBMProjectile {
     cGameData         mGameData;   // +0x00 (Write at 0x00b18590)
     cLocomotiveObject mLoco;       // +0x34 (Write at 0x00c448a0)
-    void __thiscall Write(IStream* s);
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);
 };
 
 // @ 0x00cb44b0
-void CICBMProjectile::Write(IStream* s)
+void CICBMProjectile::Write(SP::cIObjectDatabaseOStream* s)
 {
     void* w = StreamWriter(s);                     // vtable +0x20
     void** it = *(void***)w;                       // w's vtable
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x49cec5c);   // cICBM class id
-    mGameData.Write(s);
+    mGameData.SP::cGameData::Write(*s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, gICBMProjectileSerializerList, 0x1a80d26);
-    ser.Serialize(s);
+    SP::cVarListSerializer ser(this, gICBMProjectileSerializerList, 0x1a80d26);
+    ser.Serialize(*s);
 }
 
 // @ 0x00cb4670
@@ -3608,7 +3588,7 @@ void cSpaceDefenseMissile::RemoveOwner()
         cInteractableObject* hit = mpHitSphere;
         if (hit != 0) {
             mpHitSphere = 0;
-            ((VfnV)hit->mpVtbl->mSlots[kVt04])(hit);
+            hit->Release();
         }
     }
 }
@@ -4939,7 +4919,7 @@ void* cSpaceDefenseMissile::FUN_00cb84f0()
 void cSpaceDefenseMissile::FUN_00cb86a0()
 {
     if (mpHitSphere)
-        ((VfnV)mpHitSphere->mpVtbl->mSlots[kVt04])(mpHitSphere);
+        mpHitSphere->Release();
     mLifeTimer.Destroy();
     if (mpTarget)
         ((VfnV)mpTarget->mpVtbl->mSlots[kVt64])(mpTarget);
@@ -4978,20 +4958,20 @@ void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
     *(Vector3*)&mProjSuper.mTargetPosX = *pos;     // copied as a struct (three dwords)
     mLifeTimer.Restart();
     if (cSPLivingUniverse_GetUniverseContext() == 0) {
-        cGameNounManager* manager = NounManager();
-        IVtblObject* noun = manager->CreateNoun(0x2e72cae);
-        IVtblObject* hitSphere;
+        SP::cGameNounManager* manager = NounManager();
+        SP::cGameData* noun = manager->CreateNoun(kHitSphereClassId);
+        cInteractableObject* hitSphere;
         if (noun)
-            hitSphere = (IVtblObject*)((VfnPU)noun->mpVtbl->mSlots[kVt0C])(noun, 0x2e71a5a);
+            hitSphere = static_cast<cInteractableObject*>(noun->AsInterface(kHitSphereInterfaceId));
         else
             hitSphere = 0;
-        IVtblObject* prev = mpHitSphere;
+        cInteractableObject* prev = mpHitSphere;
         if (hitSphere != prev) {
             if (hitSphere)
-                ((VfnV)hitSphere->mpVtbl->mSlots[kVt00])(hitSphere);
-            mpHitSphere = (cInteractableObject*)hitSphere;
+                hitSphere->AddRef();
+            mpHitSphere = hitSphere;
             if (prev)
-                ((VfnV)prev->mpVtbl->mSlots[kVt04])(prev);
+                prev->Release();
         }
         cInteractableObject* sphere = mpHitSphere;
         float turnRate = ((VfnF0)mLoco.mpVtbl->mSlots[kVt34])(&mLoco) * g0157d350;

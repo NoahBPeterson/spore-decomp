@@ -21,6 +21,7 @@
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeAction.h"
 #include "SP/cString.h"
+using SP::cString;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cSPPlayModePhotoBrowser.h"
 #include "SP/cPropertyList.h"
@@ -68,77 +69,9 @@ void CreateImageFromKeyIds(unsigned int, unsigned int, unsigned int, void**, cha
 void UpdateMouseFocus(int);  // 0x00804f50
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using SP::cSPEditorNaming;
+using EA::UTFWin::IWindow;
 
 // ---- items of slice s006354c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class IWindow {
-public:
-    virtual int AddRef();
-    virtual int Release();
-    virtual void v2();
-    virtual IWindow* Cast(uint32_t type);
-    virtual IWindow* GetParent();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual uint32_t GetFlags();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual float* GetRealArea();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual void SetShadeColor(uint32_t c);
-    virtual void v24();
-    virtual void SetLocation(float x, float y);
-    virtual void v26();
-    virtual void v27();
-    virtual void SetLayoutLocation(float x, float y);
-    virtual void v29();
-    virtual void v30();
-    virtual void SetFlag(int flag, bool v);
-    virtual void v32();
-    virtual void v33();
-    virtual void v34();
-    virtual void v35();
-    virtual int Invalidate();
-    virtual void v37();
-    virtual void v38();
-    virtual void v39();
-    virtual void v40();
-    virtual void v41();
-    virtual void v42();
-    virtual void v43();
-    virtual void v44();
-    virtual void v45();
-    virtual void v46();
-    virtual void v47();
-    virtual void v48();
-    virtual void v49();
-    virtual void v50();
-    virtual void v51();
-    virtual void v52();
-    virtual void v53();
-    virtual void AddWindow(IWindow* w);
-    virtual void RemoveWindow(IWindow* w);
-    virtual void v56();
-    virtual void v57();
-    virtual void v58();
-    virtual void v59();
-    virtual IWindow* FindWindowByID(uint32_t id, bool recursive);
-    virtual void v61();
-    virtual void v62();
-    virtual void v63();
-    virtual void v64();
-    virtual void AddWinProc(void* p);
-};
 class IButton {
 public:
 virtual void v0();
@@ -969,7 +902,7 @@ void EndModal(UIWin* w, int a, int b);
 struct cSPUITooltipWinProc_s0063_4490 : IRefCountU {
     uint32_t pad[0x68 / 4 - 1];
     cSPUITooltipWinProc_s0063_4490(const wchar_t* cls, uint32_t id, const wchar_t* text);   // 0x00835e30
-    void SetText(const wchar_t* t);                              // 0x00835ed0
+    void SetText(const wchar_t* t);           // 0x00835ed0
 };
 // ---- items of slice s00634490 end
 
@@ -1026,8 +959,8 @@ struct cSPPlayModeUI_s0063_4490_b : IWinProcU, RefCountBaseU {
     void SetEditorUIEnabled(uint32_t id, bool v);  // 0x00634f20 (cSPPlayModeUI::SetEditorUIEnabled)
     void SetHideOut(uint32_t id, bool v);  // 0x00634f50 (cSPPlayModeUI::SetHideOut)
     void SetEditorText(uint32_t id, const wchar_t** text);  // 0x00635010 (cSPPlayModeUI::SetEditorText)
-    void ShowToolTip(uint32_t id, uint32_t a, uint32_t b, struct cSPUITooltipWinProc_s0063_4490_b* existing, float* pos);
-    void ShowEditorUIToolTip(uint32_t id, uint32_t a, uint32_t b, struct cSPUITooltipWinProc_s0063_4490_b* existing, float* pos);
+    void ShowToolTip(uint32_t id, uint32_t a, const wchar_t* b, struct cSPUITooltipWinProc_s0063_4490_b* existing, float* pos);
+    void ShowEditorUIToolTip(uint32_t id, uint32_t a, const wchar_t* b, struct cSPUITooltipWinProc_s0063_4490_b* existing, float* pos);
     void RemoveTooltip(uint32_t id, void* tip);  // 0x00635290 (cSPPlayModeUI::RemoveTooltip)
     void DoCommand103();  // 0x006352d0 (cSPPlayModeUI::DoCommand103)
     void DoCommand102();  // 0x006352f0 (cSPPlayModeUI::DoCommand102)
@@ -1039,18 +972,10 @@ struct cSPPlayModeUI_s0063_4490_b : IWinProcU, RefCountBaseU {
     void SetSendEmailDialogVisibility(bool v);  // 0x00635400 (cSPPlayModeUI::SetSendEmailDialogVisibility)
     void UpdateButtonEffects(int unused);  // 0x00634c80 (cSPPlayModeUI::UpdateButtonEffects)
 };
-struct cString {
-    uint32_t pad[5];
-    cString();                                                   // 0x006b5060
-    ~cString();                                                  // 0x006b5240
-    void Load(uint32_t id, uint32_t a, uint32_t b);              // 0x006b54b0
-    const wchar_t* Format(float* pos, int a, const wchar_t* fmt, int b);   // 0x006b55c0
-    const wchar_t* Format2(int len, int flag);                   // 0x006b55c0
-};
 struct cSPUITooltipWinProc_s0063_4490_b : IRefCountU {
     uint32_t pad[0x68 / 4 - 1];
-    cSPUITooltipWinProc_s0063_4490_b(const wchar_t* cls, uint32_t id, const wchar_t* text);   // 0x00835e30
-    void SetText(const wchar_t* t);                              // 0x00835ed0
+    cSPUITooltipWinProc_s0063_4490_b(const wchar_t* cls, uint32_t id, const wchar_t* text, float* pos, int a, const wchar_t* b, int c);   // 0x00835e30
+    void SetText(const wchar_t* t, int len, int flag);           // 0x00835ed0
 };
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);
 struct RectF {
@@ -1263,7 +1188,7 @@ void cSPPlayModeUI_s0063_4490::SetEditorText(uint32_t id, const wchar_t** text)
 }
 
 // @ 0x00635040
-void cSPPlayModeUI_s0063_4490_b::ShowToolTip(uint32_t id, uint32_t a2, uint32_t a3, cSPUITooltipWinProc_s0063_4490_b* existing, float* pos)
+void cSPPlayModeUI_s0063_4490_b::ShowToolTip(uint32_t id, uint32_t a2, const wchar_t* a3, cSPUITooltipWinProc_s0063_4490_b* existing, float* pos)
 {
     float defaults[2];
     defaults[0] = gTipDefault0;
@@ -1280,14 +1205,14 @@ void cSPPlayModeUI_s0063_4490_b::ShowToolTip(uint32_t id, uint32_t a2, uint32_t 
         if (!tip) {
             void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             if (mem) {
-                tip = new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, str.Format(pos, 0, L"", 0));
+                tip = new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, str.c_str(), pos, 0, L"", 0);
                 if (tip) {
                     tip->AddRef();
                     result = tip;
                 }
             }
         } else {
-            tip->SetText(str.Format2(-1, 1));
+            tip->SetText(str.c_str(), -1, 1);
             tip->AddRef();
             result = tip;
         }
@@ -1298,7 +1223,7 @@ void cSPPlayModeUI_s0063_4490_b::ShowToolTip(uint32_t id, uint32_t a2, uint32_t 
 }
 
 // @ 0x00635160
-void cSPPlayModeUI_s0063_4490_b::ShowEditorUIToolTip(uint32_t id, uint32_t a2, uint32_t a3, cSPUITooltipWinProc_s0063_4490_b* existing, float* pos)
+void cSPPlayModeUI_s0063_4490_b::ShowEditorUIToolTip(uint32_t id, uint32_t a2, const wchar_t* a3, cSPUITooltipWinProc_s0063_4490_b* existing, float* pos)
 {
     float defaults[2];
     defaults[0] = gTipDefault0;
@@ -1316,14 +1241,14 @@ void cSPPlayModeUI_s0063_4490_b::ShowEditorUIToolTip(uint32_t id, uint32_t a2, u
         if (!tip) {
             void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             if (mem) {
-                tip = new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, str.Format(pos, 0, L"", 0));
+                tip = new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, str.c_str(), pos, 0, L"", 0);
                 if (tip) {
                     tip->AddRef();
                     result = tip;
                 }
             }
         } else {
-            tip->SetText(str.Format2(-1, 1));
+            tip->SetText(str.c_str(), -1, 1);
             tip->AddRef();
             result = tip;
         }
@@ -1424,8 +1349,8 @@ void SP::cSPPlayModeUI_s0063_54c0::SetUpSendEmailWindow()
 {
     IWindow* w = FindPlayModeUIWindow(0x3f67620);
     if (w) w->AddRef();
-    w->GetParent()->RemoveWindow(w);
-    mApp->mpEditorUI->FindWindowByID(-1)->AddWindow(w);
+    w->GetParent()->ChildRemove(w);
+    mApp->mpEditorUI->FindWindowByID(-1)->ChildAdd(w);
     w->Release();
 }
 
@@ -1434,8 +1359,8 @@ void SP::cSPPlayModeUI_s0063_54c0::ResetSendEmailWindow()
 {
     IWindow* w = mApp->mpEditorUI->FindWindowByID(0x3f67620);
     if (w) w->AddRef();
-    w->GetParent()->RemoveWindow(w);
-    FindPlayModeUIWindow(-1)->AddWindow(w);
+    w->GetParent()->ChildRemove(w);
+    FindPlayModeUIWindow(-1)->ChildAdd(w);
     w->Release();
 }
 
@@ -1532,13 +1457,14 @@ bool SP::cSPPlayModeUI_s0063_54c0::Init(SP::cAppModeEditorBase_s0063_54c0* app, 
     mbWaitForUI_Init_Timer = true;
     root = mLayout.FindWindowByID(-1, true);
     if (root) {
-        root->AddWinProc(this);
-        root->SetLocation(0.0f, 0.0f);
+        SP::cSPPlayModeUI* ui = (SP::cSPPlayModeUI*)this;
+        root->AddProc(ui);
+        root->SetPosition(0.0f, 0.0f);
         root->SetFlag(1, true);
         w = mApp->mpEditorUI->FindWindowByID(0x4816f20);
-        w->AddWindow(root);
+        w->ChildAdd(root);
         SetUpSendEmailWindow();
-        ((SP::cSPPlayModeUI*)this)->AttachWinProc();
+        ui->AttachWinProc();
         cam = mApp->mpEditorUI->FindWindowByID(0x4fcc582);
         if (cam) {
             cSPUILayout_s0063_54c0* cl = &mCameraControlsLayout;
@@ -1675,9 +1601,9 @@ void SP::cSPPlayModeUI_s0063_54c0::ShowYouTubeLoginDialog()
     IWindow* c = FindPlayModeUIWindow(0x5b5bd80);
     SPUIHelpers::AutoSizeWindowForText(c, true, false);
     if (a && c) {
-        float* ra = a->GetRealArea();
-        float* rc = c->GetRealArea();
-        c->SetLayoutLocation(ra[0] - (rc[2] - rc[0]), rc[1]);
+        const EA::RectT<float>& ra = a->GetPhysicalArea();
+        const EA::RectT<float>& rc = c->GetPhysicalArea();
+        c->SetPhysicalPosition(ra.mLeft - (rc.mRight - rc.mLeft), rc.mTop);
     }
     if (!mpYouTubeDlg) {
         IWindow* d = FindPlayModeUIWindow(0x5650568);
@@ -1687,7 +1613,7 @@ void SP::cSPPlayModeUI_s0063_54c0::ShowYouTubeLoginDialog()
             mpYouTubeDlg = d;
             if (old) old->Release();
         }
-        mpYouTubeDlg->GetParent()->RemoveWindow(mpYouTubeDlg);
+        mpYouTubeDlg->GetParent()->ChildRemove(mpYouTubeDlg);
     }
     SPUIHelpers::BeginModal(mpYouTubeDlg, 0, 0);
     void* m = GetWindowManager()->GetCurrent();
@@ -1703,8 +1629,8 @@ void SP::cSPPlayModeUI_s0063_54c0::HideYouTubeLoginDialog()
         SPUIHelpers::EndModal(mpYouTubeDlg, 0, 0);
     IWindow* w = FindPlayModeUIWindow(0x5650630);
     if (w && mpYouTubeDlg) {
-        mpYouTubeDlg->GetParent()->RemoveWindow(mpYouTubeDlg);
-        w->AddWindow(mpYouTubeDlg);
+        mpYouTubeDlg->GetParent()->ChildRemove(mpYouTubeDlg);
+        w->ChildAdd(mpYouTubeDlg);
     }
     IWindow* d = mpYouTubeDlg;
     if (d) {

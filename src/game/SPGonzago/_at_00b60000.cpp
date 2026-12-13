@@ -25,6 +25,7 @@ extern "C" char g_14613b8[];
 #include "SP/cPropertyManager.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cString.h"
+using SP::cString;
 #include "SP/cCity.h"
 #include "SP/cCivData.h"
 #include "SP/cEmpire.h"
@@ -49,6 +50,8 @@ using SP::cCity;
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/cObstacle.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cTerrainEditor.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cPlanet;
 struct VObj;
@@ -70,10 +73,6 @@ struct ObjC37710_s00c3_7710 {  // defined in SPGonzago/SmallFunctions.cpp
 struct CommunityEditor_s00d0_9660 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsActive();  // 0x00d09660
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 namespace SP { extern "C" void* TribeModeStrategy() throw(...); }  // 0x00cd40b0
@@ -107,11 +106,6 @@ namespace SP { class cCivilization; }
 namespace SP { class cCivilization_s00cf_e160; }
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; }
 namespace eastl { struct rbtree_node_base; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
-    SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
-}; }
 struct cTribe {  // defined in SPGonzago/SPTribe.cpp
     int GetAdultPopulation();  // 0x00c8f370
     int FUN_00c8f3a0();  // 0x00c8f3a0
@@ -1115,12 +1109,6 @@ struct eastl_string {
     eastl_string& operator=(const wchar_t*);
     eastl_string& operator+=(const wchar_t*);
     const wchar_t* c_str() const { return mpBegin; }
-};
-struct cString {
-    eastl_string mStr;
-    cString(uint32_t table, uint32_t id, int flag);
-    ~cString();
-    const wchar_t* GetText();
 };
 struct Stopwatch {
     uint64_t mnStart;
@@ -4843,15 +4831,15 @@ void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
                         eastl_string tt;
                         tt = L"";
                         cString s1(0xc0152a6d, 0x65fc366, 0);
-                        tt += s1.GetText();
+                        tt += s1.c_str();
                         TribeObj* tr = (TribeObj*)((NounMgr*)SP_NounManager())->Func_bfc5f0();
                         if (tr) {
                             if (((cTribe*)tr)->FUN_00c8f3a0() < gTokenValue) {
                                 cString s2(0xc0152a6d, 0x65fc367, 0);
-                                tt += s2.GetText();
+                                tt += s2.c_str();
                             } else if (((cTribe*)tr)->FUN_00c8f3a0() >= tr->GetMaxPopulation()) {
                                 cString s3(0xc0152a6d, FUN_00a1ad10((void*)tr) < 2 ? 0x65fc368 : 0x65fc369, 0);
-                                tt += s3.GetText();
+                                tt += s3.c_str();
                             }
                         }
                         SetTooltipText(win, tt.c_str(), -1, 1);

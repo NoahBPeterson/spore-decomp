@@ -53,6 +53,8 @@ extern "C" char g_1695460[];
 #include "SP/cSPTimer.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "cSPTransform.h"
+using SP::cVarListSerializer;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct IdVec;
 IdVec* GetRelationshipEvents();  // 0x00d026d0
@@ -473,7 +475,7 @@ virtual void vac();
     void FUN_00c8f660(int32_t nValue);
     bool FUN_00c8f730(int32_t nId);
     void ResetDefaultToolPlacement(int32_t nType);
-    bool Write(void* pStream);
+    bool Write(SP::cIObjectDatabaseOStream* pStream);
     bool FUN_00c8fa60();
     void FUN_00c8fb50();
 
@@ -502,8 +504,8 @@ virtual void vac();
     void** mppToolBegin;                                    // 0x36c
     void** mppToolEnd;                                      // 0x370
     uint8_t mPad374[0x1558];                                // 0x374
-    void* mpField18CC;                                      // 0x18cc
-    void* mpField18D0[13];                                  // 0x18d0
+    SP::cSpeciesProfile* mpField18CC;                       // 0x18cc
+    SP::cSpeciesProfile* mpField18D0[13];                                  // 0x18d0
     cSpeciesKey* mpKeys;                                    // 0x1904
     uint8_t mPad1908[0xbc];                                 // 0x1908
     cRefCountedNode* mpField19C4;                           // 0x19c4
@@ -550,14 +552,7 @@ public:
 class cSpeciesManager {
 public:
     bool GetReplacementKey(const cSpeciesKey& key, uint32_t nId, cSpeciesKey* pOut);   // 0x004df7d0
-    void* GetProfile(const cSpeciesKey& key);                                           // 0x004df550
-};
-class cVarListSerializer {
-public:
-    cVarListSerializer(cTribe* pOwner, const void* pVarList, int32_t nFlags);   // 0x00692f90
-    bool Serialize(void* pStream);                                             // 0x00692900
-
-    uint8_t mPad000[0xa00];                                 // 0x000
+    SP::cSpeciesProfile* GetProfile(const cSpeciesKey& key);                                           // 0x004df550
 };
 class cValueSink {
 public:
@@ -1214,25 +1209,9 @@ __forceinline Quaternion MulConj(const Quaternion& a, const Quaternion& b)
     r.w = a.y * b.y + a.z * b.z + a.w * b.w + a.x * b.x;
     return r;
 }
-struct Matrix3 {
-    float m[9];
-};
-struct Transform {
-    unsigned short mFlags;     // bit0 scaled, bit1 rotated, bit2 translated
-    unsigned short mVersion;   // bumped on every change
-    Vector3 mPos;
-    float mScale;
-    Matrix3 mRot;
-
-    Transform();                                // 0x00409930
-    void RotateY(float angle);                  // 0x004099b0
-    void SetRotation(const Matrix3& m) { mRot = m; mFlags |= 2; mVersion++; }
-    void SetOffset(const Vector3& v) { mFlags |= 4; mVersion++; mPos = v; }
-    void SetScale(float s) { mScale = s; mVersion++; }
-};
 Vector3 normalized_safe(const Vector3& v);                                         // 0x00449c20
 Quaternion QuaternionFromDirections(const Vector3& from, const Vector3& to);       // 0x00698180
-Matrix3 Matrix3FromQuaternion(const Quaternion& q);                                // 0x0059c190
+cSPMatrix3 Matrix3FromQuaternion(const Quaternion& q);                                // 0x0059c190
 Vector3 RotateByQuaternion(const Quaternion& q, const Vector3& v);                  // 0x0099c310
 void Start3dSoundByName(uint32_t name, int system, Vector3 pos);                   // 0x00571f80
 extern const Vector3 kXAxis;           // 0x0157aad8
@@ -1387,7 +1366,7 @@ struct cCreatureCitizen {
 };
 struct cTribeDisplayStrategy {
     int GetGroundSpearIndex(bool tribe);                                                     // 0x00cc89f0
-    void SetGroundSpearTransform(bool tribe, int index, const Transform& t, int lifetimeMs);  // 0x00cca9e0
+    void SetGroundSpearTransform(bool tribe, int index, const cSPTransform& t, int lifetimeMs);  // 0x00cca9e0
     cInteractiveOrnament* GetSpearOrnament(cTribe_s00c9_1ca0* tribe);                                   // 0x00cc98e0
 };
 struct cTribeModeStrategy_s00c9_1ca0 {
@@ -1450,7 +1429,7 @@ struct cSpear {
 
 // ---- items of slice s00c92a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char FUN_00_ALLOC_FILE[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                                                   // EASTL allocator.h path string
-extern int DAT_0157b7d0;                                              // type descriptor handed to the serializer
+extern SP::cDataSerializerGeneric DAT_0157b7d0;                                              // type descriptor handed to the serializer
 #define VF(p, off) (*(void**)((char*)(*(void**)p) + (off)))
 struct Vec3_s00c9_2a90 {
     float x; // @0x00
@@ -1474,13 +1453,7 @@ struct Rec60 {
     void*    f48;      // @0x48  (owned array pointer, -4 holds a flag)
     uint8_t  pad4c[0x60 - 0x4c];
 };
-class cVarListSerializer_s00c9_2a90 {
-public:
-    void Init(void* list, void* type, int id);  // 0x00692f90
-    bool Serialize(void* out);                  // 0x00692900
-private:
-    unsigned char mData[0xa14];
-};
+
 struct Rec1c {
     uint8_t b0;         // @0x00
     uint8_t pad[3];
@@ -2988,19 +2961,11 @@ struct Property {
         return 0;
     }
 };
-class cPropertyList {
-public:
-    virtual int  AddRef();                                       // 0x00
-    virtual int  Release();                                      // 0x04
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual bool GetProperty(uint32_t id, Property*& result);    // 0x24
-};
+using SP::cPropertyList;
+static inline bool GetPropOf(cPropertyList* pl, uint32_t id, Property*& out)
+{
+    return pl->GetProperty(id, (EA::Variant const**)&out);
+}
 struct Vec2_s00c9_7220 { float x, y; };
 bool __cdecl GetPropertyAsUint32Array(cPropertyList* pl, uint32_t id, int* count, uint32_t** data);   // 0x006a0840
 void __cdecl GetPropertyAsVector2(cPropertyList* pl, uint32_t id, Vec2_s00c9_7220* out);                        // 0x006a10c0
@@ -3271,14 +3236,14 @@ struct cTribe_s00c9_7220 {
 static inline void LoadU32(cPropertyList* pl, uint32_t id, uint32_t* dst)
 {
     Property* p;
-    if (pl && pl->GetProperty(id, p) && p->mnType == 10)
+    if (pl && GetPropOf(pl, id, p) && p->mnType == 10)
         *dst = *(uint32_t*)p->GetValuePtr();
 }
 static inline float PropFloat(Property* p) { return *(float*)p->GetValuePtr(); }
 static inline void LoadFloat(cPropertyList* pl, uint32_t id, float* dst)
 {
     Property* p;
-    if (pl && pl->GetProperty(id, p) && p->mnType == 13)
+    if (pl && GetPropOf(pl, id, p) && p->mnType == 13)
         *dst = PropFloat(p);
 }
 // ---- items of slice s00c97220 end
@@ -4844,7 +4809,7 @@ void cTribe::ResetDefaultToolPlacement(int32_t nType)
 }
 
 // @ 0x00c8f820
-bool cTribe::Write(void* pStream)
+bool cTribe::Write(SP::cIObjectDatabaseOStream* pStream)
 {
     cOutStream* pOut = (cOutStream*)pStream;
     uint32_t nMagic = 0x4f396a66;
@@ -4862,20 +4827,20 @@ bool cTribe::Write(void* pStream)
         }
     }
 
-    void** ppObjects = &mpField18CC;
+    SP::cSpeciesProfile** ppObjects = &mpField18CC;
     cSpeciesKey* pKeys = mpKeys;
     for (int32_t i = 0; i < 7; ++i) {
-        void* pFirst = ppObjects[i * 2];
-        void* pSecond = ppObjects[i * 2 + 1];
+        SP::cSpeciesProfile* pFirst = ppObjects[i * 2];
+        SP::cSpeciesProfile* pSecond = ppObjects[i * 2 + 1];
 
         if (pFirst != nullptr)
-            pKeys[i].mnA = *(uint32_t*)((uint8_t*)pFirst + 0x504);
+            pKeys[i].mnA = pFirst->animatedCreatureKey.mInstance;
         else
             pKeys[i].mnA = 0;
 
         if (pSecond != nullptr) {
-            pKeys[i].mnB = *(uint32_t*)((uint8_t*)pSecond + 0x504);
-            pKeys[i].mnC = *(uint32_t*)((uint8_t*)pSecond + 0x508);
+            pKeys[i].mnB = pSecond->animatedCreatureKey.mInstance;
+            pKeys[i].mnC = pSecond->animatedCreatureKey.mType;
         }
         else {
             pKeys[i].mnB = 0;
@@ -4900,9 +4865,9 @@ bool cTribe::Write(void* pStream)
         pNode->Release();
     }
 
-    cVarListSerializer serializer(this, &g_szSimulator, 0x1a80d26);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&g_szSimulator, 0x1a80d26);
     if (bOk) {
-        if (serializer.Serialize(pStream))
+        if (serializer.Serialize(*pStream))
             return true;
     }
 
@@ -5592,10 +5557,10 @@ bool cSpear::Update()
                             Quaternion q = QuaternionFromDirections(kXAxis, -n);
                             int index = display->GetGroundSpearIndex(tribe->mPolitical.GetTribeIndex());
                             if (index >= 0) {
-                                Transform t;
+                                cSPTransform t;
                                 t.SetRotation(Matrix3FromQuaternion(loco->GetOrientation()));
-                                t.RotateY(kHalfPi);
-                                t.SetOffset(hitPos);
+                                t.PreRotateY(kHalfPi);
+                                t.SetTranslation(cSPVector3(hitPos.x, hitPos.y, hitPos.z));
                                 t.SetScale(loco->GetScale());
                                 display->SetGroundSpearTransform(tribe->mPolitical.GetTribeIndex(), index, t, 15000);
                             }
@@ -5759,9 +5724,8 @@ void __cdecl FUN_00c92a90(void* p1, int** p2)
     for (int* cur = p2[0], *end = p2[1]; cur != end; cur += 0x18) {
         WriteU32_s00c92a90(out->GetStream()->GetRaw(), *cur);
         out->Done();
-        cVarListSerializer_s00c9_2a90 ser;
-        ser.Init(cur + 2, &DAT_0157b7d0, 0x1a80d26);
-        ser.Serialize(p1);
+        SP::cVarListSerializer ser(cur + 2, &DAT_0157b7d0, 0x1a80d26);
+        ser.Serialize(*(SP::cIObjectDatabaseOStream*)p1);
         out->Done();
     }
     out->Done();
@@ -7087,7 +7051,7 @@ bool LoadTribeArchetypeData()
                 }
                 Property* p;
                 if (pm->GetPropertyList(instanceID, groupID, &pl.p) && pl.p &&
-                    pl.p->GetProperty(0x64aaf64e, p) && p->mnType == 10) {
+                    GetPropOf(pl.p, 0x64aaf64e, p) && p->mnType == 10) {
                     uint32_t idx = *(uint32_t*)p->GetValuePtr();
                     if (idx - 1 <= 0x1e) {
                         TribeArchetype* a = &gTribeArchetypes[(g << 5) + idx];

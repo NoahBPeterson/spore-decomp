@@ -60,13 +60,6 @@ static inline void** VTBL(void* p) { return *(void***)p; }
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
-struct NounVec {                           // cGameNounManager::GetGameDataVector result
-    u32   mField00;                        // +0x00
-    void** mpBegin;                        // +0x04
-    void** mpEnd;                          // +0x08
-    u32   mField0c;                        // +0x0c
-    u32   mField10;                        // +0x10
-};
 struct PtrVec {                            // local eastl vector<void*> used by the sweep
     void** mpBegin;                        // +0x00
     void** mpEnd;                          // +0x04
@@ -134,11 +127,6 @@ struct cARC {                              // EA::AutoRefCount<mission>
     cARC* Assign(void* p);                 // 0x00b5f950
     void  FUN_ac9480(cARC* src);           // 0x00ac9480
     void  FUN_572660(void* p);             // 0x00572660  AutoRefCount ctor
-};
-struct cGameNounManager {
-    void*     GetAvatar();                                     // 0x00b1fdb0
-    void*     CreateNoun(u32 typeID);                          // 0x00b20c60
-    NounVec*  GetGameDataVector(u32,u32,u32,u32,u32);          // 0x00b21340
 };
 struct cMissionCardPanel {
     void RemoveMissionCard(void* mission);                     // 0x00e17fb0
@@ -330,18 +318,18 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
 {
     (void)unused;
 
-    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
-    NounVec* v = nm->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00d384b0, 0x00b1e500, 0x1406a572);
+    SP::cGameNounManager* nm = SP::NounManager();
+    SP::cGameNounManager::tGameDataVector* v = nm->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())0x00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0x00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00d384b0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500, 0x1406a572);
 
     PtrVec local;
-    ((::V_00b93c60*)&local)->init((u32)(v->mpEnd - v->mpBegin), (int)(&v->mField10));
+    ((::V_00b93c60*)&local)->init(v->mObjects.size(), (int)(&v->mObjects.mAllocatorSlot.mAllocator));
 
-    UninitCopyRefs_00829110(&local, v->mpBegin, v->mpEnd, local.mpEnd, nm);
+    UninitCopyRefs_00829110(&local, v->mObjects.begin(), v->mObjects.end(), local.mpEnd, nm);
 
     for (void** it = local.mpBegin; it != local.mpEnd; ++it)
     {
-        void* noun = *it;
-        if (((cMission*)noun)->FUN_c2e780() != 0)
+        cMission* noun = (cMission*)*it;
+        if (noun->FUN_c2e780() != 0)
             continue;
 
         // remove the matching mission from the +0x14 list
@@ -354,11 +342,11 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
         mMissionList.Erase(first, mMissionList.mpEnd);
 
         // drop it from both hash maps
-        mSpeciesMissions.Erase((u32*)((cMission*)noun)->FUN_c2e7a0());
+        mSpeciesMissions.Erase((u32*)noun->FUN_c2e7a0());
         if (*(void**)((char*)noun + 0x78) != 0)
             ((StratMapErase*)&mCreatureMissions)->Erase((u32*)((char*)noun + 0x78));
 
-        ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)noun);
+        nm->RemoveNoun((SP::cGameData*)noun);
 
         if (mDisplayedSpeciesMission.mpObj == noun)
         {

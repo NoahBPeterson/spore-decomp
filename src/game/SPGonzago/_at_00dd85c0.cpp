@@ -8,6 +8,7 @@ using EA::UTFWin::IWindow;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cPropertyList.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -38,38 +39,15 @@ float GetElapsedSeconds();                                        // 0x00805080
 
 extern float g_016a09ac;       // animation duration
 
-struct Property {
-    uint32_t pad0[4];
-    uint16_t mnFlags;     // +0x10 (low byte holds the 0x30 "indirect" bits)
-    uint16_t mnType;      // +0x12
-    bool* GetBool();      // 0x0041e920
-};
+using SP::cPropertyList;
 
-struct cPropertyList {
-    virtual int AddRef();
-    virtual int Release();
-    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void v6();
-    virtual bool HasProperty(uint32_t id);                         // +0x1c
-    virtual void v8();
-    virtual bool GetProperty(uint32_t id, Property** out);         // +0x24
-};
-
-inline Property* GetPropertyOfType(cPropertyList* list, uint32_t id, uint32_t type)
+inline EA::Variant const* GetPropertyOfType(cPropertyList* list, uint32_t id, uint32_t type)
 {
-    Property* prop;
-    if (list && list->GetProperty(id, &prop) && prop->mnType == type)
+    EA::Variant const* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mTypeId == type)
         return prop;
     return 0;
 }
-inline void* PropertyData(Property* prop)
-{
-    void* p = prop;
-    if (prop->mnFlags & 0x30)
-        p = *(void**)prop;
-    return p;
-}
-
 struct WString {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     void assign(const wchar_t* first, const wchar_t* last);       // 0x00423650

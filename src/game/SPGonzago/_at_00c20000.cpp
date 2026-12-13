@@ -956,11 +956,6 @@ void SweepSphereVsWater(const Vector3* pos, const Vector3* dir, float radius, fl
 void SweepSphereVsPlanet(const Vector3* pos, const Vector3* dir, float scale,
                          cSweepResult* result, float* dist);                       // 0x00af82e0
 namespace __equiv_ann1 {
-struct Transform {
-    Transform();   // 0x00409930 (equiv t2)
-};
-}
-namespace __equiv_ann1 {
 struct cBuilding {
     void GetCollisionMeshes();   // 0x00bd6180 (equiv t3)
 };

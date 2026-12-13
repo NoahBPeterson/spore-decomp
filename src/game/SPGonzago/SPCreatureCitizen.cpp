@@ -45,6 +45,8 @@ extern "C" char g_146ad60[];
 #include "sse_helpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+using SP::cVarListSerializer;
+#include "SP/cGameTimeManager.h"
 using SP::cGameNounManager;
 struct VObj;
 void* FUN_00ae3390(VObj*);  // 0x00ae3390
@@ -104,11 +106,6 @@ struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void FUN_00c1c9f0(char);  // 0x00c1c9f0
     cVObj* FUN_00c1d400(unsigned int, unsigned int);  // 0x00c1d400
 };
-namespace SP {
-class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-public:
-    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
-}; }
 struct SpeciesDB {  // defined in SPBake/SPEditorSpeciesManager.cpp
     unsigned int FindField8(int);  // 0x004d46d0
 };
@@ -327,13 +324,6 @@ public:
     PVN(0) PVN(1) PVN(2) PVN(3) PVN(4) PVN(5)
     virtual void* GetStream();                // 0x18
 };
-class cVarListSerializer {
-public:
-    uint8_t mStorage[0xa14];      // stack storage
-    cVarListSerializer(void* pOwner, void* pList, uint32_t nId);  // 0x692f90
-    char SerializeOut(void* pStream);   // 0x692900
-    char SerializeIn(void* pStream);    // 0x693e10
-};
 class cSub58 {
 public:
     PVN(0) PVN(1) PVN(2) PVN(3) PVN(4) PVN(5) PVN(6) PVN(7) PVN(8) PVN(9)
@@ -489,8 +479,8 @@ public:
     void  FUN_00c227f0(int x, int y, int z);            // 0x00c227f0
     int   FUN_00c22830(int nValue);                      // 0x00c22830
     void  FUN_00c22870();                                // 0x00c22870
-    void  FUN_00c228c0Write(void* pStream);              // 0x00c228c0
-    void  FUN_00c22930Read(void* pStream);               // 0x00c22930
+    void  FUN_00c228c0Write(SP::cIObjectDatabaseOStream& stream);  // 0x00c228c0
+    void  FUN_00c22930Read(SP::cIObjectDatabaseIStream& stream);   // 0x00c22930
     char  FUN_00c229a0();                                // 0x00c229a0
     void  FUN_00c22a30();                                // 0x00c22a30
     char  FUN_00c22a80(cInteractionTarget* pTarget);     // 0x00c22a80
@@ -1925,32 +1915,32 @@ void cSPCreatureBase::FUN_00c22870()
 }
 
 // @ 0x00c228c0
-void cSPCreatureBase::FUN_00c228c0Write(void* pStream)
+void cSPCreatureBase::FUN_00c228c0Write(SP::cIObjectDatabaseOStream& stream)
 {
     struct LocalWrite {
         static inline void WriteU32(void* s, uint32_t value) {
             EA::IO::WriteUint32(s, &value, 1, 0);
         }
     };
-    cOutStream* pOuter = (cOutStream*)pStream;
+    cOutStream* pOuter = (cOutStream*)&stream;
     cSerTarget* pTarget = (cSerTarget*)pOuter->GetSerializationTarget();
     LocalWrite::WriteU32(pTarget->GetStream(), 0x4f176642);
-    this->FUN_00c0bc20Write(pStream);
-    cVarListSerializer ser(this, (void*)&g_tbl_15721f0, 0x1a80d26);
-    ser.SerializeOut(pStream);
+    this->FUN_00c0bc20Write(&stream);
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)&g_tbl_15721f0, 0x1a80d26);
+    ser.Serialize(stream);
 }
 
 // @ 0x00c22930
-void cSPCreatureBase::FUN_00c22930Read(void* pStream)
+void cSPCreatureBase::FUN_00c22930Read(SP::cIObjectDatabaseIStream& stream)
 {
-    cOutStream* pOuter = (cOutStream*)pStream;
+    cOutStream* pOuter = (cOutStream*)&stream;
     cSerTarget* pTarget = (cSerTarget*)pOuter->GetSerializationTarget();
     int nTag;
     void* pS = pTarget->GetStream();
     EA::IO::ReadInt32(pS, &nTag, 1, 0);
-    this->FUN_00c14aa0(pStream);
-    cVarListSerializer ser(this, (void*)&g_tbl_15721f0, 0x1a80d26);
-    ser.SerializeIn(pStream);
+    this->FUN_00c14aa0(&stream);
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)&g_tbl_15721f0, 0x1a80d26);
+    ser.Serialize(stream);
 }
 
 // @ 0x00c229a0

@@ -59,6 +59,12 @@ using EA::Stopwatch;
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cUIHints.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWindow;
+#include "SP/cGameTimeManager.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::LimitStopwatch;
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
@@ -104,12 +110,6 @@ struct cSPPlayModeUI_s0063_7f80 {  // defined in SPEditors/SPPlayModeUI.cpp
 struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
     void OnKeyDown();  // 0x008143a0
 };
-namespace SP {
-class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-public:
-    int IncPauseGate(unsigned int);  // 0x00b32220
-    public: int DecPauseGate(unsigned int);  // 0x00b32250
-}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct IPropertyMap;
 extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
@@ -147,75 +147,6 @@ extern char g15247b0[], g15247bc[], g15247c8[], g15247d4[], g15247f8[], g1524804
 extern char gDefaultSaveData[];                                         // 0x013EC468
 
 // ---- items of slice s0063aa90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class IWindow {
-public:
-    virtual int AddRef();
-    virtual int Release();
-    virtual void v2();
-    virtual IWindow* Cast(uint32_t type);
-    virtual IWindow* GetParent();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual uint32_t GetFlags();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual float* GetRealArea();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual void SetShadeColor(uint32_t c);
-    virtual void v24();
-    virtual void SetLocation(float x, float y);
-    virtual void v26();
-    virtual void SetLayoutArea(const float* rect);
-    virtual void SetLayoutLocation(float x, float y);
-    virtual void SetLayoutSize(float w, float hgt);
-    virtual void v30();
-    virtual void SetFlag(int flag, bool v);
-    virtual void SetCaption(const wchar_t* s);
-    virtual void v33();
-    virtual void v34();
-    virtual void v35();
-    virtual int Invalidate();
-    virtual void v37();
-    virtual void v38();
-    virtual void v39();
-    virtual void v40();
-    virtual void v41();
-    virtual void v42();
-    virtual void v43();
-    virtual void v44();
-    virtual void v45();
-    virtual void v46();
-    virtual void v47();
-    virtual void v48();
-    virtual void v49();
-    virtual void v50();
-    virtual void v51();
-    virtual void v52();
-    virtual void v53();
-    virtual void AddWindow(IWindow* w);
-    virtual void RemoveWindow(IWindow* w);
-    virtual void v56();
-    virtual void v57();
-    virtual void v58();
-    virtual void v59();
-    virtual IWindow* FindWindowByID(uint32_t id, bool recursive);
-    virtual void v61();
-    virtual void v62();
-    virtual void v63();
-    virtual void v64();
-    virtual void AddWinProc(void* p);
-};
 class cSPUILayout_s0063_aa90 {
 public:
     ~cSPUILayout_s0063_aa90();                                                     // 0x00811FE0
@@ -286,9 +217,9 @@ virtual void v10();
     char pad22c2[0x22e4 - 0x22c2];
     int mState;                                                         // +0x22e4
 };
-struct cDialog2 {
+struct cDialog2 : EA::UTFWin::IWinProc {
     bool Init();
-    char pad[0x2c];
+    char pad[0x28];
     cSPUILayout_s0063_aa90 mLayout;                                                // +0x2c
 };
 namespace {
@@ -1938,31 +1869,6 @@ struct AtomicRefCounted {
             _InterlockedExchangeAdd(&mnRefCount, 0);
     }
 };
-template <typename T>
-class AutoRefCount {
-public:
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    AutoRefCount& operator=(T* pObject) {
-        if (pObject != mpObject) {
-            T* const pOld = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pOld) pOld->Release();
-        }
-        return *this;
-    }
-    T*& AsOutParam() {
-        if (mpObject) {
-            T* const pObject = mpObject;
-            mpObject = 0;
-            pObject->Release();
-        }
-        return mpObject;
-    }
-    operator T*() const { return mpObject; }
-};
 struct IWindow_s00f0_4140;
 struct IWindowVtbl {
     void  (__thiscall* AddRef)(void*);                          // +0x00
@@ -2581,7 +2487,7 @@ bool cDialog2::Init()
     if (mLayout.Init(key, true, 0x5b598fa)) {
         IWindow* w = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x431e538, true));
         if (w) {
-            w->AddWinProc(this);
+            w->AddProc(this);
             return true;
         }
         ((cSPUILayout*)&mLayout)->Shutdown(true);
@@ -2611,7 +2517,7 @@ void cConnectingDialog::SetDialogText(int state)
             a->SetFlag(2, true);
             break;
         }
-        t->SetCaption(s.c_str());
+        t->SetText(s.c_str());
     }
 }
 

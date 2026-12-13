@@ -38,6 +38,9 @@ using SP::cSpatialObject;
 using Simulator::cSpatialObjectView;
 #include "SP/cGameTimeManager.h"
 #include "SPEditors/EditorHelpers.h"
+#include "EA/Variant.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+using SP::cSPSimulatorSpaceGame;
 struct DirtyStateKey;
 struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCivilization();  // 0x00bd9bf0
@@ -72,10 +75,6 @@ struct cUFOSimulator_s00ff_c320 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetPlayerShip();  // 0x00ffc320
 };
 struct cSPPlayerInventory;
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct ILink;
 namespace SP { class cSPEditorPhysicsWorld; }
@@ -83,10 +82,6 @@ namespace Simulator { struct SpatialEffect; }
 namespace SP {
 struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
-}; }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
 }; }
 namespace SP {
 namespace Pollen {
@@ -1047,8 +1042,6 @@ struct cSPSpaceColonyTuning {
 };
 struct cPlayerInventory {
     void Refresh();                                             // 0x00ff3f00 (result unused)
-};
-struct cSPSimulatorSpaceGame {
 };
 cSPSimulatorSpaceGame* __cdecl SpaceGameGet_s00e8_7cf0();                                 // 0x01002bd0
 cPlanetModel* __cdecl PlanetModel();                                           // 0x00b3d350

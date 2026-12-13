@@ -25,6 +25,7 @@ extern "C" char g_1473354[];
 #include <new>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
@@ -58,10 +59,6 @@ struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
     void* FindOrAdd2(WKey const*);  // 0x00ba4520
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
-    void* f5180(int);  // 0x01005180
-}; }
 bool FUN_00c7d090(void*, int*);  // 0x00c7d090
 namespace SP { class cPropertyList; }
 bool ParseHelper(SP::cPropertyList*, unsigned int, bool);  // 0x0064f350
