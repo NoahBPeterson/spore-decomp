@@ -1668,8 +1668,10 @@ void __cdecl FUN_00cf1ca0(int* first, int top, int last, int pos, AutoRefCount* 
     int child = i * 2 + 2;
     while (child < last) {
         int l = base[child - 1];
+        void* lp = (l == 0) ? 0 : (void*)(l + 0x34);
         int r = base[child];
-        if (compare(ElemKey((void*)r), ElemKey((void*)l))) {
+        void* rp = (r == 0) ? 0 : (void*)(r + 0x34);
+        if (compare((CityElemKey*)rp, (CityElemKey*)lp)) {
             child = i * 2 + 1;
         }
         AutoRefCount* cl = (AutoRefCount*)base[child];
