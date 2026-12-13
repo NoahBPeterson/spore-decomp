@@ -2,6 +2,7 @@
 // (0x14-byte slots, 0x84-byte records), a string-keyed hashtable node insert,
 // and 0x58/0x24-stride record teardown loops.
 // flags: /O2 /MD /Gy /EHsc /TP
+#include "assign_vector_range.h"
 #include "types.h"
 
 void* __cdecl operator_new(size_t, const char*, int, int, const char*, int);  // 0x00f473a0
@@ -12,8 +13,6 @@ extern const char kEastlTag[];        // 0x013f2150
 extern void* (__cdecl* g_pMemmove)(void*, const void*, unsigned);             // 0x013cc480
 
 // out-of-slice helpers (relocations are masked: only arg count/order matters)
-void* __cdecl DoCopy12(void* first, void* last, void* dest);                              // 0x00b84c80
-void  __cdecl UninitCopy12(void** out, void* first, void* last, void* dest, void* src);   // 0x00898b80
 void  __cdecl UninitCopy84(void** out, void* first, void* last, void* dest, void* src);   // 0x00a6a9c0
 void* __cdecl MoveBack12(void* first, void* last, void* dest);                            // 0x00d3b3c0
 void* __cdecl DestroySlotRange3(void* first, void* last, void* out);                      // 0x00a69d60
@@ -85,10 +84,18 @@ struct Trans {           // 0x38
     Trans* Assign(const void* src);   // 0x00537dc0
 };
 
-struct Vec12 {           // 0x0c
-    char* b; char* e; char* cap;
-    char* AllocCopy12(unsigned n, char* first, char* last);   // 0x00a3d520
-    Vec12& assign(const Vec12& o);                            // 0x00a6a6a0
+// The range in Rec84B contains three words per element.
+typedef unsigned SlotValue[3];
+SlotValue* DoCopy12(SlotValue* first, SlotValue* last, SlotValue* dest);  // 0x00b84c80
+VectorCopy::CopyCursor<SlotValue>* UninitCopy12(VectorCopy::CopyCursor<SlotValue>* out,
+    SlotValue* first, SlotValue* last, SlotValue* dest, VectorCopy::Tag);  // 0x00898b80
+
+struct Vec12 {
+    SlotValue* mpBegin;
+    SlotValue* mpEnd;
+    SlotValue* mpCapacity;
+    SlotValue* AllocCopy12(unsigned n, SlotValue* first, SlotValue* last);  // 0x00a3d520
+    Vec12& assign(const Vec12& src);  // 0x00a6a6a0
 };
 
 struct VecRec84 {        // 0x0c
@@ -301,31 +308,10 @@ char* __cdecl FreeRecs58(char* p, char* end, char* out)
 // ===========================================================================
 // 0x00a6a6a0
 // @ 0x00a6a6a0
-Vec12& Vec12::assign(const Vec12& o)
+Vec12& Vec12::assign(const Vec12& src)
 {
-    if (&o == this)
-        return *this;
-    unsigned n = (unsigned)((o.e - o.b) / 0xc);
-    if ((unsigned)((cap - b) / 0xc) < n) {
-        char* nb = AllocCopy12(n, o.b, o.e);
-        if (b != 0 && *(int*)(b - 4) != 0)
-            operator_delete__(b);
-        cap = nb + n * 0xc;
-        b = nb;
-        e = nb;
-    } else {
-        unsigned have = (unsigned)((e - b) / 0xc);
-        if (have < n) {
-            DoCopy12(o.b, o.b + have * 0xc, b);
-            char* tmp = o.e;
-            UninitCopy12((void**)&tmp, o.b + have * 0xc, tmp, e, tmp);
-            e = b + n * 0xc;
-        } else {
-            DoCopy12(o.b, o.e, b);
-            e = b + n * 0xc;
-        }
-    }
-    return *this;
+    return VectorCopy::assign(*this, src, &Vec12::AllocCopy12,
+                              DoCopy12, UninitCopy12, operator_delete__);
 }
 
 // ===========================================================================

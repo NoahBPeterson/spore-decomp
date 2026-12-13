@@ -4,6 +4,7 @@
 //   - two eastl-vector assignment helpers (AnalysisInfo / GlyphInfo)
 //   - the layer enable/notify path and the effect/planet spawn helper
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+#include "assign_vector_range.h"
 #include "types.h"
 
 typedef unsigned int  uint;
@@ -267,7 +268,6 @@ void __thiscall cEditorRes::dtor()
     *(void**)self       = vt_final_0;
 }
 
-// @ 0x00b375f0  eastl vector<AnalysisInfo>::operator=
 struct AnalysisInfo {
     int m0;
     int m4;
@@ -277,43 +277,21 @@ struct AnalysisInfo {
 struct AnalysisVector {
     AnalysisInfo* mpBegin;
     AnalysisInfo* mpEnd;
-    AnalysisInfo* mpCap;
+    AnalysisInfo* mpCapacity;
 
-    __declspec(noinline) AnalysisVector& assign(const AnalysisVector& other);
+    AnalysisInfo* AllocateAndCopy(unsigned n, AnalysisInfo* first, AnalysisInfo* last);  // 0x00b84c20
+    __declspec(noinline) AnalysisVector& assign(const AnalysisVector& src);
 };
 
-AnalysisInfo* __stdcall vecGrow(unsigned n, AnalysisInfo* first, AnalysisInfo* last);   // 0x00b84c20
-AnalysisInfo* __cdecl vecCopy(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dst); // 0x00b84c80
-void* __cdecl vecUninitCopy(void* result, AnalysisInfo* first, AnalysisInfo* last,
-                            AnalysisInfo* dst, void* extra);                          // 0x00898b80
+AnalysisInfo* vecCopy(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
+VectorCopy::CopyCursor<AnalysisInfo>* vecUninitCopy(VectorCopy::CopyCursor<AnalysisInfo>* out,
+    AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest, VectorCopy::Tag);  // 0x00898b80
 
-AnalysisVector& AnalysisVector::assign(const AnalysisVector& other)
+// @ 0x00b375f0  eastl vector<AnalysisInfo>::operator=
+AnalysisVector& AnalysisVector::assign(const AnalysisVector& src)
 {
-    if (this == &other)
-        return *this;
-
-    unsigned n = (unsigned)(other.mpEnd - other.mpBegin);
-    if ((unsigned)(mpEnd - mpBegin) < n) {
-        AnalysisInfo* nb = vecGrow(n, other.mpBegin, other.mpEnd);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            opdel(mpBegin);
-        mpCap   = nb + n;
-        mpBegin = nb;
-        mpEnd   = nb + n;
-        return *this;
-    }
-
-    unsigned have = (unsigned)(mpEnd - mpBegin);
-    if (have < n) {
-        vecCopy(other.mpBegin, other.mpBegin + have, mpBegin);
-        vecUninitCopy((void*)0, other.mpBegin + have, other.mpEnd, mpEnd, (void*)0);
-        mpEnd = mpBegin + n;
-        return *this;
-    }
-
-    vecCopy(other.mpBegin, other.mpEnd, mpBegin);
-    mpEnd = mpBegin + n;
-    return *this;
+    return VectorCopy::assign(*this, src, &AnalysisVector::AllocateAndCopy,
+                              vecCopy, vecUninitCopy, opdel);
 }
 
 // @ 0x00b37720  eastl vector<GlyphInfo>::insert
