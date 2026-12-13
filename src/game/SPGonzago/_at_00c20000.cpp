@@ -246,12 +246,7 @@ public:
     u8   mPad1018[0x14];                        // +0x1018
     i32  mnToolEffectIndex;                     // +0x102c
 };
-class cPlanetModel {
-public:
-    void  FUN_00b7e430(void* pOut, i32 nFlag);            // 0x00b7e430
-    void* FUN_00b816f0(void* pOut, void* pIn);            // 0x00b816f0
-    void  FUN_00b7f250(void* pOut, void* pPos, void* pDir); // 0x00b7f250
-};
+using SP::cPlanetModel;
 cPlanetModel* __cdecl PlanetModel();            // 0x00b3d350
 class cTribe {
 public:
@@ -1183,7 +1178,7 @@ u8* __cdecl FUN_00c28000(u8* pBegin, u8* pEnd, u8* pOut, bool (__cdecl* pPred)(u
 void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, float* p5, float* p6, float* p7)
 {
     if (bUseModel != 0) {
-        PlanetModel()->FUN_00b7e430(p5, 1);
+        PlanetModel()->GetWaterDepth(*(cSPVector3*)p5, true);
 
         f32 dx = p5[0] - p1[0];
         f32 dy = p5[1] - p1[1];
@@ -1225,7 +1220,7 @@ void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, fl
     }
 
     Vec3 local;
-    PlanetModel()->FUN_00b816f0(&local, p5);
+    PlanetModel()->FUN_00b816f0((cSPVector3*)&local, (cSPVector3*)p5);
     p6[0] = local.x;
     p6[1] = local.y;
     p6[2] = local.z;
