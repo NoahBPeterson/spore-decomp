@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00415030  480  BoundsSampler::Init: original clamp compiles to xorps/maxss/minss and a 0xE0 frame (unknown inline helper); mine uses branches
