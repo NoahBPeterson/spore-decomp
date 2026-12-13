@@ -5,4 +5,3 @@
 009bed40  99  copy<BodyVertex28> (first, last, dst): complete (returns advanced dst, matching the original's eax); equivalence UNSUPPORTED (0/400 valid inputs, pool-limit faults). own 87 vs 110 bytes - same centre-biased-base (+0x14) + extra register difference.
 009bee30  134  uninitialized_copy<creature_body_wiggle_instance_data> (out, first, last, dst): complete (returns out); equivalence WEAK. own 117 vs 137 bytes - same centre-biased-base (+0x10) codegen difference.
 009beec0  105  copy<creature_body_wiggle_instance_data> (first, last, src): complete; equivalence WEAK. own 98 vs 106 bytes - same centre-biased-base codegen difference.
-009bef30  91  fill_n<creature_body_wiggle_instance_data> (dst, n, src): complete; equivalence FAIL (hidden eax: the original leaves the biased base pointer dst+0x10+n*0x2c, ours leaves dst+n*0x2c) - identical +0x10 base-pointer codegen difference, memory effects match 100%.

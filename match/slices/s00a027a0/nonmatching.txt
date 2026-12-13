@@ -6,4 +6,3 @@
 # 14 of 16 functions are byte-exact (manifest.txt). The two below are complete and
 # behaviourally identical but differ in codegen.
 #
-00a02c40  113  cAnimatingCreature::SetRestIdleAnimHandle: complete 16-slot scan (live flags, index table, node id match, packed handle store); identical instruction sequence but cl picks ecx/edx/eax roles differently for the spilled `this`, the idx*0xf0 scratch and the packed value, and enters the loop without the latch-head `jmp` | difftest PASS (228 valid, 85.1% coverage)

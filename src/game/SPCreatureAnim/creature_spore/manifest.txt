@@ -35,3 +35,4 @@
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?resize@BodyStaticVec@nSPCreatureAnim@@QAEXK@Z  009cb840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?AddMissingFootBodies@nSPCreatureAnim@@YAXPAURetailCreatureStaticData@1@@Z  009cbdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?AttachEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAE?AUEffectHashIteratorAttach@2@PAU12@U32@KPAUEffectHashIterator@2@@Z  009cb5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?BodyToWorld@creature_mesh_instance_data@nSPCreatureAnim@@SAXPAMPAIPAURetailBodyStaticData@2@@Z  009c87e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -3351,8 +3351,22 @@ void FillBoneXforms(nSPCreatureAnim::bone_xform_s009b_3e40* first, nSPCreatureAn
 // @ 0x009b44e0
 void FillXform12(nSPCreatureAnim::xform12* dest, uint32_t n, const nSPCreatureAnim::xform12* value)
 {
-    for (; n != 0; --n, ++dest)
-        if (dest) *dest = *value;
+    struct X12 {
+        float m[9];
+        float v[3];
+        X12(const X12& o) {
+            float* dm = m; const float* sm = o.m;
+            dm[0] = sm[0]; dm[3] = sm[3]; dm[6] = sm[6];
+            dm[1] = sm[1]; dm[4] = sm[4]; dm[7] = sm[7];
+            dm[2] = sm[2]; dm[5] = sm[5]; dm[8] = sm[8];
+            float* dv = v; const float* sv = o.v;
+            dv[0] = sv[0]; dv[1] = sv[1]; dv[2] = sv[2];
+        }
+    };
+    X12* p = (X12*)dest;
+    const X12* val = (const X12*)value;
+    for (; n > 0; --n, ++p)
+        ::new ((void*)p) X12(*val);
 }
 
 // @ 0x009b4550
@@ -4265,17 +4279,20 @@ float CA::Creature::set_workspace_dir(const CA::Vec3* dir, CA::Vec3* out)
   float result = 0.0f;
   CA::WorkspaceSource* src = mpSource;
   if (src && src->mCallback) {
-    if (src->mUseOrigin ||
+    _ReadWriteBarrier();
+    if (!src->mUseOrigin ||
         dir->x * dir->x + dir->y * dir->y + dir->z * dir->z > CA::kWorkspaceDirEps) {
       result = ((float (__cdecl*)(void*, void*, const CA::Vec3*, CA::Vec3*, int, int))
                 src->mCallback)(src->mContext, m04, dir, out, 0, 0);
-      return result;
+    } else if (out) {
+      out->z = CA::kWorkspaceOne;
+      out->y = 0.0f;
+      out->x = 0.0f;
     }
-  }
-  if (out) {
-    out->x = 0.0f;
-    out->y = 0.0f;
+  } else if (out) {
     out->z = CA::kWorkspaceOne;
+    out->y = 0.0f;
+    out->x = 0.0f;
   }
   return result;
 }
@@ -6423,18 +6440,27 @@ void __cdecl FUN_009beec0(WiggleInstance* first, WiggleInstance* last, const Wig
 // @ 0x009bef30
 void __cdecl FUN_009bef30(WiggleInstance* dst, unsigned n, const WiggleInstance* src)
 {
-    if (n == 0) return;
-    do {
-        if (dst) {
-            dst->static_data = src->static_data;
-            dst->enabled = src->enabled;
-            dst->force_override = src->force_override;
-            dst->world_vel = src->world_vel;
-            dst->world_pos = src->world_pos;
-            dst->world_pos_old = src->world_pos_old;
+    struct WI {
+        const void* static_data;
+        bool enabled;
+        bool force_override;
+        V3_s009b_e260 world_vel;
+        V3_s009b_e260 world_pos;
+        V3_s009b_e260 world_pos_old;
+        WI(const WI& o) {
+            static_data = o.static_data;
+            enabled = o.enabled;
+            force_override = o.force_override;
+            float* d = &world_vel.x; const float* s = &o.world_vel.x;
+            d[0] = s[0]; d[1] = s[1]; d[2] = s[2];
+            d[3] = s[3]; d[4] = s[4]; d[5] = s[5];
+            d[6] = s[6]; d[7] = s[7]; d[8] = s[8];
         }
-        n--; dst++;
-    } while (n != 0);
+    };
+    WI* p = (WI*)dst;
+    const WI* s = (const WI*)src;
+    for (; n > 0; --n, ++p)
+        ::new ((void*)p) WI(*s);
 }
 
 // @ 0x009befa0

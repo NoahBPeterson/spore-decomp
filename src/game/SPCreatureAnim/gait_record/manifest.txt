@@ -59,3 +59,5 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?BuildGaits@@YGXPAUGaitStaticTable@@@Z  009e2490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Eval@StepLengthCurve@@QAEXMPAUCurveOut@@@Z  009dbf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?find_or_insert@RBTree@@QAEPAPAXPDI@Z  009e17d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?UninitCopyGait@@YAPAUGaitPath@@PBU1@0PAU1@@Z  009e1690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?EntryAssignRange@@YAPAUGaitKeyEntry@@PAU1@00@Z  009e41e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

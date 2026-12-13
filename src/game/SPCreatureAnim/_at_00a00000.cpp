@@ -407,32 +407,38 @@ uint FUN_00a009e0(QueuedBlender_s00a0_0980* b)
                 return (uint)best;
         }
         if ((uint)best <= 0x10) {
-            AnimCommand* c = &b->mCommands[best];
-            if (c->mAnim == 0) {
-                uint h = c->mHandle;
-                if (h == 0) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
-                AnimCommand* s = &b->mCommands[(h & 0xff) - 1];
-                if (s->mSeqGen != (h >> 8)) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
-                if (s->mAnim == 0) {
-                    uint h2 = s->mLinkedHandle;
-                    if (h2 == 0) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
-                    AnimCommand* s2 = &b->mCommands[(h2 & 0xff) - 1];
-                    if (s2->mSeqGen != (h2 >> 8)) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
-                    if (s2->mAnim == 0) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
+            if (b->mCommands[best].mAnim == 0) {
+                uint h = b->mCommands[best].mLinkedHandle;
+                AnimCommand* p = 0;
+                if (h != 0) {
+                    AnimCommand* s = &b->mCommands[(h & 0xff) - 1];
+                    if (s->mSeqGen == (h >> 8)) {
+                        if (s->mAnim != 0) {
+                            p = s;
+                        } else {
+                            uint h2 = s->mLinkedHandle;
+                            if (h2 != 0) {
+                                AnimCommand* s2 = &b->mCommands[(h2 & 0xff) - 1];
+                                if (s2->mSeqGen == (h2 >> 8) && s2->mAnim != 0)
+                                    p = s2;
+                            }
+                        }
+                    }
+                }
+                if (p == 0) {
+                    ((AnimGoal_s009f_fa00*)&b->mCommands[best])->Reset();
+                    return (uint)best;
                 }
             }
         }
         uint t = b->mCommandsTail;
         int nx = (int)(t + 1);
         if (nx >= 0) {
-            best = nx;
-            best = (int)((uint)best & 0x8000000fu);
-            if (best < 0) best = (int)((((uint)best - 1) | 0xfffffff0u) + 1);
+            best = nx % 16;
         } else {
-            uint m = (uint)(-nx) & 0x8000000fu;
-            if ((int)m < 0) m = ((m - 1) | 0xfffffff0u) + 1;
-            if (m != 0) m = 0x10 - m;
-            best = (int)m;
+            int m = (-nx) % 16;
+            if (m != 0) m = 16 - m;
+            best = m;
         }
         if (t == 0xf) b->mSeq++;
         it++;

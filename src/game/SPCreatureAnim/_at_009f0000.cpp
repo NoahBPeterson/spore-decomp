@@ -665,10 +665,9 @@ extern "C" void animLayoutResetAll(AnimLayout* owner, AnimLayout* self) throw(..
     AnimHierarchy* h = self->m_hier;
     int idx = h->m_204;
     unsigned n = (unsigned)h->m_20c;
-    int off = idx * 0x2bc;
     for (unsigned i = 0; i < n; i++)
     {
-        AnimLayout* e = (AnimLayout*)((char*)owner->m_poolBegin + off);
+        AnimLayout* e = (AnimLayout*)((char*)owner->m_poolBegin + (idx + i) * 0x2bc);
         e->m_quat[0] = gIdentityQuat[0];
         e->m_quat[1] = gIdentityQuat[1];
         e->m_quat[2] = gIdentityQuat[2];
@@ -676,6 +675,7 @@ extern "C" void animLayoutResetAll(AnimLayout* owner, AnimLayout* self) throw(..
         e->m_v158[0] = 0.0f;
         e->m_v158[1] = 0.0f;
         e->m_v158[2] = 0.0f;
+        _ReadWriteBarrier();
         e->m_v164[0] = 0.0f;
         e->m_v164[1] = 0.0f;
         e->m_v164[2] = 0.0f;
@@ -687,7 +687,6 @@ extern "C" void animLayoutResetAll(AnimLayout* owner, AnimLayout* self) throw(..
         e->m_mat[4] = e->m_src[4];
         e->m_mat[5] = e->m_src[5];
         e->m_mat[6] = e->m_src[6];
-        off += 0x2bc;
     }
 }
 

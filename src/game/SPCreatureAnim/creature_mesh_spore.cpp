@@ -589,20 +589,17 @@ body_mesh_data* CopyRangeOut(body_mesh_data* first, body_mesh_data* last, body_m
 // @ 0x009c68f0
 body_mesh_data* CopyRangeBackward(body_mesh_data* first, body_mesh_data* last, body_mesh_data* dst)
 {
-    if (last == first)
-        return dst;
-
-    do {
+    while (last != first) {
         --dst;
         --last;
 
         dst->local_origin[0] = last->local_origin[0];
         dst->local_origin[1] = last->local_origin[1];
-        dst->local_origin[2] = last->local_origin[2];
+        *(volatile float*)&dst->local_origin[2] = last->local_origin[2];
 
         cMWModel* src = last->model;
-        cMWModel* old = dst->model;
-        if (old != src) {
+        cMWModel* old = *(cMWModel* volatile*)&dst->model;
+        if (src != old) {
             if (src != 0)
                 ++src->mnRefCount;
             dst->model = src;
@@ -610,7 +607,7 @@ body_mesh_data* CopyRangeBackward(body_mesh_data* first, body_mesh_data* last, b
                 old->Release();
         }
         dst->modcount = last->modcount;
-    } while (last != first);
+    }
 
     return dst;
 }
@@ -648,16 +645,16 @@ bone* BoneVector::erase(bone* first, bone* last)
     bone* dst = first;
     bone* src = last;
 
-    if (last != end) {
-        do {
-            *dst = *src;
-            ++dst;
-            ++src;
-        } while (src != end);
+    while (src != end) {
+        *dst = *src;
+        ++dst;
+        ++src;
     }
 
-    int n = static_cast<int>(first - last);
-    mpEnd += n;
+    for (; dst != end; ++dst)
+        ;
+
+    mpEnd -= (last - first);
     return first;
 }
 
@@ -726,14 +723,12 @@ void MeshHandle::Clear()
 // @ 0x009c6c90
 void BoneVector::resize(uint32_t n)
 {
-    uint32_t used = static_cast<uint32_t>(mpEnd - mpBegin);
-    if (used < n) {
-        bone tmp;
-        BoneDefaultCtor(&tmp);
-        insert_fill(mpEnd, n - used, &tmp);
-        return;
+    if (n > static_cast<uint32_t>(mpEnd - mpBegin)) {
+        bone tmp = {};
+        insert_fill(mpEnd, n - static_cast<uint32_t>(mpEnd - mpBegin), &tmp);
+    } else {
+        erase(mpBegin + n, mpEnd);
     }
-    erase(mpBegin + n, mpEnd);
 }
 
 // @ 0x009c6d70

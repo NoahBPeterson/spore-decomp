@@ -4697,8 +4697,7 @@ void __thiscall cAnimatingCreature_s00a0_27a0::SetRestIdleAnimHandle()
         if (t->live[i]) {
             uint32 idx = t->tbl[i];
             Node* n = &t->nodes[idx];
-            if (n->id == 0x2481de5 || n->id == 0x27844ad || n->id == 0x4330667 || n->id == 0x5b6ddae ||
-                IsOrientIdleAnim(n->id))
+            if (((SP::cAnimatingCreature*)this)->IsRestIdleAnim(n->id))
                 f188 = packHandle(n->value, (uint8)idx);
         }
     }
@@ -7847,7 +7846,11 @@ void* SL71::v0a520(void* a2)
     Vec28* src = (Vec28*)a2;
     self->Construct((int)(((char*)src->end - (char*)src->begin) / 0x1c), (int)((char*)a2 + 0xc));
     void* out;
-    FUN_00a09560(&out, src->begin, src->end, self->begin, a2);
+    struct Tag { Tag() {} };
+    struct Iter { void* p; Iter(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
+    Fn fn = (Fn)(void (__cdecl *)(void*, void*, void*, void*, void*))FUN_00a09560;
+    fn(&out, Iter(src->begin), Iter(src->end), Iter(self->begin), Tag());
     self->end = out;
     return this;
 }

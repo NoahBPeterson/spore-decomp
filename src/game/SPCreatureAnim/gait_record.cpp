@@ -1757,17 +1757,8 @@ void StepLengthArray::Add(const StepLengthKey* value)
 // @ 0x009e1690
 GaitPath* UninitCopyGait(const GaitPath* first, const GaitPath* last, GaitPath* result)
 {
-    while (first != last) {
-        result->a.mpBegin = result->a.mpEnd = result->a.mpCapacity = 0;
-        result->b.mpBegin = result->b.mpEnd = result->b.mpCapacity = 0;
-        result->c.mpBegin = result->c.mpEnd = result->c.mpCapacity = 0;
-        result->id = first->id;
-        result->a = first->a;
-        result->b = first->b;
-        result->c = first->c;
-        ++first;
-        ++result;
-    }
+    for (; first != last; ++first, ++result)
+        ::new ((void*)result) GaitPath(*first);
     return result;
 }
 
@@ -2303,16 +2294,27 @@ void EntryConstructN(GaitKeyEntry* dst, unsigned n, const GaitKeyEntry* src, int
 // @ 0x009e41e0
 GaitKeyEntry* EntryAssignRange(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* dst)
 {
-    for (; first != last; first++, dst++) {
-        if (dst) {
-            dst->key = first->key;
-            if (&dst->in != &first->in) {
-                dst->in.Assign(&first->in);
-                dst->in.AssignItems(&first->in);
-                if (g_useGaitPaths) dst->in.AssignGaits(&first->in);
-            }
+    struct Inner {
+        int f0;
+        float f4;
+        int f8;
+        GaitVec<GaitFoot> items;
+        GaitVec<GaitPath> gaits;
+        float p[26];
+        bool flag;
+        Inner(const GaitKeyData& o) {
+            ((GaitKeyData*)this)->Assign(&o);
+            ((GaitKeyData*)this)->AssignItems(&o);
+            if (g_useGaitPaths) ((GaitKeyData*)this)->AssignGaits(&o);
         }
-    }
+    };
+    struct Entry {
+        float key;
+        Inner in;
+        Entry(const GaitKeyEntry& o) : key(o.key), in(o.in) {}
+    };
+    for (; first != last; ++first, ++dst)
+        ::new ((void*)dst) Entry(*first);
     return dst;
 }
 

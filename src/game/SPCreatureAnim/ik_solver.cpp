@@ -6,6 +6,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <stddef.h>
+inline void* operator new(unsigned int, void* p) { return p; }
 void PerpPair(float*, float*, float*);  // 0x009a4a70
 
 #pragma intrinsic(sin, cos, atan2, sqrt, fabs, pow)
@@ -226,8 +227,8 @@ struct IkBonePair {
     unsigned m108;                                      // +0x108
 
     void Construct(Body* aim, Body* target, float weight, unsigned mode);            // 0x009e68f0
-    void ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target,
-                     Vec3* targetSub, float bLen, float weight, unsigned mode);      // 0x009e6a20
+    IkBonePair* ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target,
+                            Vec3* targetSub, float bLen, float weight, unsigned mode); // 0x009e6a20
     void BuildCoefficients(float a, float b, float c, float d);                      // 0x009e6b40
 };
 
@@ -472,34 +473,61 @@ void IkBonePair::Construct(Body* aim, Body* target, float weight, unsigned mode)
 }
 
 // @ 0x009e6a20
-void IkBonePair::ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target, Vec3* targetSub, float bLen, float weight, unsigned mode)
-{
-    mAim = aim;
-    mTarget = target;
-    mAimSub = aimSub;
-    mWeight = weight;
-    mTargetSub = targetSub;
-    mPosA[2] = 0.0f; mPosA[1] = 0.0f; mPosA[0] = 0.0f;
-    mPosB[2] = 0.0f; mPosB[1] = 0.0f; mPosB[0] = 0.0f;
-    mPosC[2] = 0.0f; mPosC[1] = 0.0f; mPosC[0] = 0.0f;
-    mPosD[2] = 0.0f; mPosD[1] = 0.0f; mPosD[0] = 0.0f;
-    mPosE[2] = 0.0f; mPosE[1] = 0.0f; mPosE[0] = 0.0f;
-    mPosF[2] = 0.0f; mPosF[1] = 0.0f; mPosF[0] = 0.0f;
-    mPosG[2] = 0.0f; mPosG[1] = 0.0f; mPosG[0] = 0.0f;
-    mPosH[2] = 0.0f; mPosH[1] = 0.0f; mPosH[0] = 0.0f;
-    mPosI[2] = 0.0f; mPosI[1] = 0.0f; mPosI[0] = 0.0f;
+IkBonePair* IkBonePair::ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target, Vec3* targetSub, float bLen, float weight, unsigned mode)
+{    __assume(this != 0);
+    struct ZeroVec3 {
+        float x, y, z;
+        __forceinline ZeroVec3() { z = 0.0f; y = 0.0f; x = 0.0f; }
+    };
+    struct LocalCtor {
+        Body*    mAim;
+        Body*    mTarget;
+        Vec3*    mAimSub;
+        Vec3*    mTargetSub;
+        float    mWeight;
+        float    mBoneALength;
+        float    mBoneBLength;
+        ZeroVec3 mPosA;
+        ZeroVec3 mPosB;
+        ZeroVec3 mPosC;
+        ZeroVec3 mPosD;
+        ZeroVec3 mPosE;
+        ZeroVec3 mPosF;
+        ZeroVec3 mPosG;
+        ZeroVec3 mPosH;
+        ZeroVec3 mPosI;
+        float    mRadiiCacheA;
+        float    mCachedALength;
+        float    mCachedBLength;
+        unsigned mMode;
+        uint8_t  pad098[0x0cc - 0x098];
+        unsigned mCC;
+        unsigned mD0;
+        unsigned mD4;
+        uint8_t  pad0d8[0x108 - 0x0d8];
+        unsigned m108;
 
-    mMode = mode;
-    mCC = 0;
-    mD0 = 0;
-    mD4 = 0;
-    m108 = 0;
-    mCachedALength = aLen;
-    mCachedBLength = bLen;
-    mBoneALength = mCachedALength;
-    mBoneBLength = mCachedBLength;
-    aim->active = 1;
-    target->active = 1;
+        __forceinline LocalCtor(Body* aim, Vec3* aimSub, float aLen, Body* target, Vec3* targetSub, float bLen, float weight, unsigned mode)
+            : mAim(aim)
+            , mTarget(target)
+            , mAimSub(aimSub)
+            , mTargetSub(targetSub)
+            , mWeight(weight)
+            , mMode(mode)
+            , mCC(0)
+            , mD0(0)
+            , mD4(0)
+            , m108(0)
+        {
+            mCachedALength = aLen;
+            mCachedBLength = bLen;
+            mBoneALength = aLen;
+            mBoneBLength = bLen;
+            mAim->active = 1;
+            mTarget->active = 1;
+        }
+    };
+    return (IkBonePair*)::new ((void*)this) LocalCtor(aim, aimSub, aLen, target, targetSub, bLen, weight, mode);
 }
 
 // @ 0x009e6b40
