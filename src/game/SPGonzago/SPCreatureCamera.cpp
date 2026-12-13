@@ -147,7 +147,7 @@ struct Matrix44 {
 extern const Vec2  kInputConst;   // 0x0169dea8
 extern const Vector3  kZeroVec;      // 0x0169deb0  (0,0,0)
 struct cGameNounManager;
-struct cPlanetModel;
+using SP::cPlanetModel;
 struct cApp;
 cGameNounManager* NounManager();                       // 0x00b3d300
 cPlanetModel* PlanetModel();                           // 0x00b3d350
@@ -256,10 +256,7 @@ struct cAvatar {
     char padC0[0xc0];
     cLoco mLoco;                                       // +0xc0
 };
-struct cPlanetModel {
-    Vector3* DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
-    Vector3* FUN_00b81630(Vector3* out, const Vector3* in);                // 0x00b81630
-};
+
 struct cViewer {
     Matrix44 mCameraToWorldTransform;   // +0x00
     void GetCameraLocationInfo(Vector3* pos, Vector3* dir, Vector3* up, Vector3* right);  // 0x007c3d30
@@ -1707,7 +1704,7 @@ float cCreatureCamera::GetPitch(float a, float b)
             scaled.z = (mV48.z * inv) * len;
 
             Vector3 target;
-            ((cPlanetModel*)PlanetModel())->FUN_00b81630(&target, &mV48);
+            ((cPlanetModel*)PlanetModel())->DirectionToSurfaceOrWaterPosition((cSPVector3*)&target, (cSPVector3*)&mV48);
 
             Vector3 d;
             d.x = scaled.x - pos.x;
@@ -1772,7 +1769,7 @@ Vector3* cCreatureCamera::GetAudioAnchorPosition(Vector3* out)
 {
     cPlanetModel* planet = (cPlanetModel*)PlanetModel();
     if (planet) {
-        planet->DirectionToSurfacePosition(out, &mAudioAnchor);
+        planet->DirectionToSurfacePosition((cSPVector3*)out, (cSPVector3*)&mAudioAnchor);
         return out;
     }
     out->x = mAudioAnchor.x;

@@ -19,9 +19,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cCursorMgr_s0080_13c0 {  // defined in Spui/SmallFunctions.cpp
     int GetCursor();  // 0x008013c0
 };
-struct cPlanetModel {  // defined in SPGonzago/_at_00b7daf0_b.cpp
-    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
-};
+using SP::cPlanetModel;
 struct IObj;
 extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int) throw(...);  // 0x00ac80d0
 struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -457,7 +455,7 @@ extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
         else
         {
             Vector3 tmp;
-            Vector3* r = ((Vector3*)((::cPlanetModel*)PlanetModel())->FUN_00b7e3b0((unsigned int)(&tmp), (unsigned int)(&vec)));
+            Vector3* r = ((Vector3*)((::cPlanetModel*)PlanetModel())->GetNormal((cSPVector3*)(&tmp), (cSPVector3*)(&vec)));
             facing.x = r->x;
             facing.y = r->y;
             facing.z = r->z;

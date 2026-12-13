@@ -780,10 +780,7 @@ inline Vector3 Reject(const Vector3& v, const Vector3& n)
 }
 Vector3 RotateVector(const Vector3& v, const Quaternion& q);                  // 0x0059aed0
 float SignedAngle(const Vector3& a, const Vector3& b, const Vector3& axis);   // 0x0069b760
-struct cPlanetModel {
-    static cPlanetModel* Get();                       // 0x00b3d350
-    Vector3 SurfaceNormal(const Vector3& position);   // 0x00b7e3b0
-};
+using SP::cPlanetModel;
 static inline float WrapAngleMod(float a)
 {
     float x = (float)fmod((double)a, (double)gTwoPi);
@@ -10001,7 +9998,8 @@ extern "C" void FUN_00c104d0(Vector3* out, const Vector3& up, const Vector3& fwd
     Vector3 side = NormalizeSafe(dp.Cross(n));
     float angle = WrapAngleMod(SignedAngle(dp, d, side));
 
-    Vector3 surfUp = cPlanetModel::Get()->SurfaceNormal(up);
+    Vector3 surfUp;
+    ((cPlanetModel*)SP::PlanetModel())->GetNormal((cSPVector3*)&surfUp, (cSPVector3*)&up);
     Vector3 fpSide = NormalizeSafe(fp.Cross(n));
     float baseAngle = WrapAngleMod(SignedAngle(fp, Reject(fp, surfUp), fpSide));
 
