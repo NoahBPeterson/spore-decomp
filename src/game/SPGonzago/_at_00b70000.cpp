@@ -2210,11 +2210,7 @@ struct PieEditor {
     uchar   mPad2e[2];       // +0x2e..+0x2f
     void*   mpField30;       // +0x30
 };
-struct cPlanetModel {
-    uchar mPad00[0x24];      // +0x00
-    void* mpPlanet24;        // +0x24
-    bool  FUN_00b8d8a0(unsigned a, bool refresh, unsigned c);   // 0x00b8d8a0
-};
+using SP::cPlanetModel;
 struct cPlanet {
     void SetRampEnabled(bool on);                               // 0x00fbd6b0
 };
@@ -7636,7 +7632,7 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     case 0: {
         if (self->mList.mpPrev != &self->mList && self->mpField30 == 0) {
             cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
-            void* planet = pm->mpPlanet24;
+            void* planet = pm->mpISphere;
             EditorTarget* target = (EditorTarget*)self->mList.mpPrev->mpPayload;
             if (target->mpField13c == 0) {
                 FUN_00b7d7b0((ListNode**)&self->mList);
@@ -7652,7 +7648,7 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
                 if (g->mpField00 == 0) {
                     void* x = ((void*(__fastcall*)(void*, int, void*, void*))FUN_00c713e0)(o30, 0, 0, 0);
                     pm->FUN_00b8d8a0((unsigned)x, false, 0);
-                    void* planet2 = pm->mpPlanet24;
+                    void* planet2 = pm->mpISphere;
                     void* key = FUN_0067dd50();
                     ((void(__thiscall*)(void*, void*))VT(planet2, 0x8c))(planet2, key);
                     self->mFlag2d = 1;
@@ -7692,14 +7688,14 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     }
     case 1: {
         cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
-        void* planet = pm->mpPlanet24;
+        void* planet = pm->mpISphere;
         void* key = FUN_0067dd50();
         if (!((char(__thiscall*)(void*, void*))VT(planet, 0x94))(planet, key)) {
-            planet = pm->mpPlanet24;
+            planet = pm->mpISphere;
             key = FUN_0067dd50();
             ((void(__thiscall*)(void*, void*))VT(planet, 0x8c))(planet, key);
         }
-        planet = pm->mpPlanet24;
+        planet = pm->mpISphere;
         if (planet != 0 &&
             ((char(__thiscall*)(void*))VT(planet, 0x50))(planet) != 0) {
             self->mState28 = 2;
