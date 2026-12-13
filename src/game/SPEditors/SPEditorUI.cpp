@@ -1043,7 +1043,7 @@ struct Widget {
     virtual void v102();
     virtual void v103();
     virtual void v104();
-    virtual void GridSetItem(int, int, void* v);
+    virtual void GridSetItem(int, int, const wchar_t* text, int, int, int);
     virtual void v106();
     virtual void v107();
     virtual void v108();
@@ -1070,9 +1070,9 @@ struct BlockerA : BlockerBase { virtual void a(); virtual void rcv(); BlockerA()
 struct BlockerB : BlockerBase { virtual void a(); virtual void rcv(); BlockerB() { app = 0; } };
 void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
 struct TooltipProc {
-    void Ctor();                       // 0x00835cc0
+    TooltipProc* Ctor();               // 0x00835cc0 (returns this)
 };
-void* AllocTooltip(int size, const char* name, int a, void* pool);   // 0x009512d0 (cdecl)
+void* AllocTooltip(int size, int a, const char* name, void* pool);   // 0x009512d0 (cdecl)
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                // 0x009512c0
 struct WMgr { virtual void v0(); virtual Widget* GetRoot(); };
 WMgr* WindowManager_s005d_dd60();                                 // 0x0067caa0
@@ -1081,7 +1081,7 @@ LayoutMgr* GetLayoutManager();    // 0x00805070
 struct CursorMgr { };           // 0x00801bb0
 CursorMgr* GetCursorManager();         // 0x0067cab0
 extern "C" Widget* FUN_005dc6a0(Widget* w) throw(...);                      // 0x005dc6a0 (cdecl)
-extern "C" void* FUN_004bb510(void* item, int a, int b, int c) throw(...);   // 0x004bb510 (cdecl)
+extern "C" const wchar_t* FUN_004bb510(int type) throw(...);   // 0x004bb510 (cdecl, one argument: retail add esp,4)
 unsigned ColorRGBAToU32(const float* c);               // 0x004580c0 (cdecl)
 struct TerrainTool { void Brush5a2200(float v); void Brush5a2240(float v); };   // 0x005a2200 / 0x005a2240
 struct AppMode {
@@ -2203,6 +2203,15 @@ void cSPEditorUI_s005d_cd80::SetMode(int mode)
 // @ 0x005ddd60
 bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
 {
+    // Look a window up in the editor layout, then in the camera layout.
+    struct UI {
+        static __forceinline Widget* Find(Layout* layout, cSPUILayout* cam, unsigned id)
+        {
+            Widget* w = (Widget*)((cSPUILayout*)layout)->FindWindowByID(id, 1);
+            return w ? w : (Widget*)cam->FindWindowByID(id, 1);
+        }
+    };
+    void* winProc = (char*)this + 4;
     mApp = app;
     if (!app)
         return false;
@@ -2212,26 +2221,28 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         if (!mLayout.Init(&key, 1, 0x5b598fa))
             return false;
     }
-    if (!mCamera.Init(L"EditorSharedUI", a3, 1, 0x5b598fa))
+    cSPUILayout* cam = (cSPUILayout*)&mCamera;
+    if (!cam->Init(L"EditorSharedUI", a3, 1, 0x5b598fa))
         return false;
     mPalette.Init(L"CameraControls", a3, 1, 0x5b598fa);
 
     Widget* a = ((Widget*)((cSPUILayout*)&mLayout)->FindWindowByID(-1, 1));
-    Widget* b = ((Widget*)((cSPUILayout*)&mCamera)->FindWindowByID(-1, 1));
+    // Retail keeps the camera root window in a4's stack slot and returns whether it was found.
+    a4 = (int)cam->FindWindowByID(-1, 1);
     if (a) {
-        a->AddWinProc((char*)this + 4);
+        a->AddWinProc(winProc);
         a->SetFlag(1, 0);
         if (mHighlight)
             mHighlight->SetFlag(1, 0);
-        mBudget = FindWindow(this, 0x5100b176);
-        mComplexity = FindWindow(this, 0xf006f308);
-        mHighlight = FindWindow(this, 0xf006f309);
+        mBudget = UI::Find(&mLayout, cam, 0x5100b176);
+        mComplexity = UI::Find(&mLayout, cam, 0xf006f308);
+        mHighlight = UI::Find(&mLayout, cam, 0xf006f309);
         if (mHighlight)
             mHighlight->SetFlag(1, 0);
         if (mComplexity)
             mComplexity->SetFlag(1, 1);
-        f80 = FindWindow(this, 0x908891a7);
-        f84 = FindWindow(this, 0xf383c97d);
+        f80 = UI::Find(&mLayout, cam, 0x908891a7);
+        f84 = UI::Find(&mLayout, cam, 0xf383c97d);
 
         WindowManager_s005d_dd60();
         Widget* world = ((Widget*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa));
@@ -2263,48 +2274,49 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         mBlock.p->AddWinProc(mBlockProc.p);
 
         FUN_005dc5a0(0x58a3350);
-        Widget* tip = FindWindow(this, 0x612efea);
+        Widget* tip = UI::Find(&mLayout, cam, 0x612efea);
         if (tip) {
-            void* mem = AllocTooltip(0x68, "UI/Tooltip", 4, GetDefaultAllocator_009512c0());
-            TooltipProc* tp = 0;
-            if (mem) {
-                tp = (TooltipProc*)mem;
-                tp->Ctor();
-            }
+            void* mem = AllocTooltip(0x68, 4, "UI/Tooltip", GetDefaultAllocator_009512c0());
+            TooltipProc* tp = mem ? ((TooltipProc*)mem)->Ctor() : 0;
             mTooltip.Set(tp);
             tip->AddWinProc(mTooltip.p);
         }
     }
-    if (b) {
-        b->AddWinProc((char*)this + 4);
-        b->SetFlag(1, 1);
-        mCapture = FindWindow(this, 0xd0353720);
+    if (a4) {
+        ((Widget*)a4)->AddWinProc(winProc);
+        ((Widget*)a4)->SetFlag(1, 1);
+        mCapture = UI::Find(&mLayout, cam, 0xd0353720);
         if (mCapture) {
             Widget* g = FUN_005dc310(0x503517b0);
             if (g)
                 mGrid = FUN_005dc6a0(g);
-            int n = (int)(mApp->mItemsEnd - mApp->mItemsBegin);
+            struct ItemVec {
+                void** mpBegin;
+                void** mpEnd;
+                int size() const { return (int)(mpEnd - mpBegin); }
+                void*& operator[](int i) { return mpBegin[i]; }
+            };
+            int n = ((ItemVec*)&mApp->mItemsBegin)->size();
             if (n == 1) {
                 mCapture->SetFlag(n, 0);
             } else {
                 mCapture->SetFlag(1, 1);
                 for (int i = 0; i < n; ++i) {
-                    void* item = mApp->mItemsBegin[i];
-                    mGrid->GridSetItem(0, i, FUN_004bb510(item, 0, 1, 0));
+                    mGrid->GridSetItem(0, i, FUN_004bb510((int)(*(ItemVec*)&mApp->mItemsBegin)[i]), 0, 1, 0);
                     mGrid->GridSetData(0, i, mApp->mItemsBegin[i]);
                 }
                 mGrid->Slot42(0, 0);
             }
         }
     }
-    Widget* bw = FindWindow(this, 0x1140129d);
+    Widget* bw = UI::Find(&mLayout, cam, 0x1140129d);
     if (bw)
         bw->SetFlag(1, mApp->IsAvailable());
     ((cSPUICursorManager*)GetCursorManager())->SetLocalCursor(0x1002);
     if (*(int*)(*(char**)(g_ptr15fd918 + 0x3c) + 0x118) != 0) {
-        Widget* w1 = FindWindow(this, 0x4766ff0);
+        Widget* w1 = UI::Find(&mLayout, cam, 0x4766ff0);
         w1->SetFlag(1, 1);
-        Widget* w2 = FindWindow(this, 0x47bc9d0);
+        Widget* w2 = UI::Find(&mLayout, cam, 0x47bc9d0);
         w2->SetFlag(1, 1);
     }
     Widget* pp = ((Widget*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4fcc580, 1));
@@ -2315,7 +2327,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         ((cSPUILayout*)&mPalette)->SetVisibility(0);
     }
     ((SP::cSPEditorUI_s005d_cd80*)this)->SetSelected(0xf019c2e7, 1, 1);
-    WindowManager_s005d_dd60()->GetRoot()->AddWinProc((char*)this + 4);
+    WindowManager_s005d_dd60()->GetRoot()->AddWinProc(winProc);
     ((SP::cSPEditorUI_s005d_cd80*)this)->SetInputBlocked(1);
     ((SP::cSPEditorUI_s005d_bd20*)this)->StartListeningToMessages();
     return a4 != 0;

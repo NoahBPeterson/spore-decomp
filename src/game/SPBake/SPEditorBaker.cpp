@@ -1399,7 +1399,7 @@ template <typename T> struct vector_s0040_4660 : VectorBase_s0040_4660<T> {
 typedef vector_s0040_4660<ResourceKey_s0040_4660> KeyVector;
 struct StringAllocator { StringAllocator() {} };
 struct allocator {
-    void deallocate(void* p, unsigned int) { delete[] (char*)p; }
+    void deallocate(void* p, unsigned int) { EASTL_allocator_deallocate(p); }
     unsigned int mFlags;
 };
 struct string16 {
@@ -7386,6 +7386,7 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
             resourceKeys.push_back(key);
     } else if (GameModeManager()->GetActiveModeID() == 0xdbdba1) {
         cEditor* activeMode = GameModeManager()->GetActiveMode();
+        ScratchSlots<1>();
         cEditorModel* pEditorModel = 0;
         cEditor* pEditor = activeMode;
         pEditorModel = pEditor->GetEditorModel();
@@ -7431,6 +7432,7 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
         }
         if (mOptions.IsSet(0xb)) {
             GameModeManager()->SetActiveMode(0xb44a3f);
+            ScratchSlots<2>();
             intrusive_ptr_s0040_4660<ViewModelMessage> pMsg = new("Editor", 0, 0, 0, 0) ViewModelMessage;
             pMsg->mArgs.SetValue(0, resourceKeys.front().instanceID);
             pMsg->mArgs.SetValue(1, SetGroupSubtype(resourceKeys.front().groupID, 0x62));

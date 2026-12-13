@@ -7170,21 +7170,21 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
 // @ 0x00eed720
 void __cdecl f00eed720(cNoun* noun, SpinOwner* owner, SpinOut* out)
 {
+    int  state = 1;
     char bGlobalFlag = DAT_015acb40;
     Mgr* mgr = DAT_016c7aa4_s00ee_d3f0->mManager;
     int  iconSentinel;
     bool bSpinFlag;
-    int  state = 1;
 
     if (noun != mgr->fn3f00()) {
         cNoun* asset = mgr->fn3e8a0(noun->mInstanceID);
         if (FUN_00eece20_s00ee_d3f0(asset) != 0xe34e8a60) {
-            if (owner->mField71 == 0) {
-                iconSentinel = 1;
-                bSpinFlag = true;
-            } else {
+            if (owner->mField71 != 0) {
                 iconSentinel = 0;
                 bSpinFlag = false;
+            } else {
+                iconSentinel = 1;
+                bSpinFlag = true;
             }
             PropRef38* prop = (PropRef38*)VC1(owner, 0xb8, 0x175cdc9);
             if (prop != 0 && prop->mType == 9)
@@ -7199,12 +7199,12 @@ void __cdecl f00eed720(cNoun* noun, SpinOwner* owner, SpinOut* out)
                     state = 3;
             }
         } else {
-            iconSentinel = 0;
             bSpinFlag = true;
+            iconSentinel = 0;
         }
     } else {
-        iconSentinel = 0;
         bSpinFlag = true;
+        iconSentinel = 0;
     }
 
     out->mFlags |= 2;
@@ -7215,13 +7215,14 @@ void __cdecl f00eed720(cNoun* noun, SpinOwner* owner, SpinOut* out)
     out->mField04 = iconSentinel;
     out->mState = state;
     out->mValue = noun->mField220;
-    out->mFlags2 = 0;
+    *(volatile unsigned*)&out->mFlags2 = 0;
     if (bSpinFlag)
         out->mFlags2 |= 0x10;
     else
         out->mFlags2 &= ~0x10u;
-    out->mFlags2 &= ~4u;
-    out->mFlags2 |= 2;
+    volatile unsigned* vf = &out->mFlags2;
+    *vf &= ~4u;
+    *vf |= 2;
 }
 
 // @ 0x00eed840
