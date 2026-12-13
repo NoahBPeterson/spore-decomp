@@ -415,12 +415,7 @@ struct IEffectsManager {
     virtual bool CreateEffect(uint32_t id, uint32_t group, EffectPtr* out);   // 0x2c
 };
 IEffectsManager* __cdecl EffectsManager();           // 0x0067ddd0
-struct cPlanetModel {
-    Vec3* SnapA(Vec3* out, const Vec3* in, int flag);     // 0x00b82b40
-    Vec3* SnapB(Vec3* out, const Vec3* in, int flag);     // 0x00b82970
-    Vec3* Facing(Vec3* out, const Vec3* in);              // 0x00b7e3b0
-    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
-};
+using SP::cPlanetModel;
 cPlanetModel* __cdecl PlanetModel();                      // 0x00b3d350
 void __cdecl normalized_safe(Vec3* out, const Vec3* in);  // 0x00449c20
 void __cdecl OrthogonalVector(Vec3* out, const Vec3* in);         // 0x006985b0
@@ -2583,9 +2578,9 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
         cPlanetModel* pm = PlanetModel();
         Vec3 up;
         if (snapA) {
-            ((::DirtyState*)&xform)->SetKey((*(DirtyStateKey const*)(pm->SnapA(&up, &xform.mOffset, 0))));
+            ((::DirtyState*)&xform)->SetKey((*(DirtyStateKey const*)(pm->SnapA((cSPVector3*)&up, (cSPVector3*)&xform.mOffset, 0))));
         } else if (snapB) {
-            ((::DirtyState*)&xform)->SetKey((*(DirtyStateKey const*)(pm->SnapB(&up, &xform.mOffset, 0))));
+            ((::DirtyState*)&xform)->SetKey((*(DirtyStateKey const*)(pm->SnapB((cSPVector3*)&up, (cSPVector3*)&xform.mOffset, 0))));
         }
         Matrix3 rot;
         if (orient) {
@@ -2596,7 +2591,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             xform.mFlags |= 2;
             xform.mModCount++;
         } else if (facing) {
-            pm->Facing(&dir, &xform.mOffset);
+            pm->GetNormal((cSPVector3*)&dir, (cSPVector3*)&xform.mOffset);
             OrthogonalVector(&up, &dir);
             Matrix3FromFacingAndUp(&rot, &up, &dir);
             xform.mRotation = rot;
@@ -2881,7 +2876,7 @@ void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const Vec3_s
             xform.SetPos(*planet->ProjectToSurface((Vec3_s00d3_0fb0*)tmp.projected, *goal));
         } else {
             GoalTemps tmp;
-            ((::cPlanetModel*)planet)->FUN_00b7e3b0((unsigned int)(&tmp.up), (unsigned int)(&(*goal)));
+            ((::cPlanetModel*)planet)->GetNormal((cSPVector3*)(&tmp.up), (cSPVector3*)(&(*goal)));
             OrthogonalVector((Vec3_s00d3_0fb0*)tmp.ortho, &tmp.up);
             Matrix3_s00d3_0fb0 m;
             Matrix3FromFacingAndUp(&m, (Vec3_s00d3_0fb0*)tmp.ortho, &tmp.up);
