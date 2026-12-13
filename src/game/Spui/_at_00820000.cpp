@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/Spui/_at_00820000.cpp -- migrated from slice(s) s0082dc00, s0082cd30, s00829bc0, s00828c30, s00827bf0 by tools/migrate/rewrite.py
 // Object file: Spui/_at_00820000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -1165,30 +1166,32 @@ cPropLayout::cPropLayout()
 // @ 0x00829ad0 ??4PropRefVec@@QAEAAV0@ABV0@@Z
 PropRefVec& PropRefVec::operator=(const PropRefVec& x)
 {
-  if (&x != this) {
-    const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-    if (n > (unsigned)(mpCap - mpBegin)) {
-      IRef** pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
-      DoDestroy(mpBegin, mpEnd);
-      if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-      mpCap = pNew + n;
-      mpEnd = pNew + n;
-      mpBegin = pNew;
-      return *this;
+    typedef VectorCopy::Iterator<IRef*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00829110(IRef**, IRef**, IRef**, VectorCopy::Tag);
+
+    if (&x != this) {
+        const unsigned n = x.mpEnd - x.mpBegin;
+        if (n > unsigned(mpCap - mpBegin)) {
+            IRef** data = (IRef**)DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            DoDestroy(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator delete[](mpBegin);
+            mpBegin = data;
+            mpCap = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            CopyRefsRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            IRef** dest = mpEnd;
+            IRef** last = x.mpEnd;
+            IRef** first = x.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00829110(first, last, dest, VectorCopy::Tag());
+        } else {
+            IRef** tail = (IRef**)CopyRefsRange(x.mpBegin, x.mpEnd, mpBegin);
+            DoDestroy(tail, mpEnd);
+        }
+        mpEnd = mpBegin + n;
     }
-    unsigned sz = (unsigned)(mpEnd - mpBegin);
-    if (n > sz) {
-      CopyRefsRange(x.mpBegin, x.mpBegin + sz, mpBegin);
-      IRef** res;
-      UninitCopyRefs5(&res, x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd, &x);
-      mpEnd = mpBegin + n;
-      return *this;
-    }
-    IRef** p = CopyRefsRange(x.mpBegin, x.mpEnd, mpBegin);
-    DoDestroy(p, mpEnd);
-    mpEnd = mpBegin + n;
-  }
-  return *this;
+    return *this;
 }
 
 // @ 0x00829bc0
