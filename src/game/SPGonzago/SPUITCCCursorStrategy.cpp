@@ -442,7 +442,7 @@ struct cGameNounManager {
 };
 cGameNounManager* __cdecl NounManager();                          // 0x00B3D300
 struct cCityInfo { bool IsArrowHidden(int); };                    // 0x00BDC4A0
-struct cPlanetModel { void UpdateTerrainPoint(Vector3* pos); };   // 0x00B88590
+using SP::cPlanetModel;   // 0x00B88590
 cPlanetModel* __cdecl PlanetModel();                              // 0x00B3D350
 extern Vector3 gInvalidScreenPos;                                 // 0x016AC67C
 extern Vector3 gEffectDirection;                                  // 0x016ACC38
@@ -1006,7 +1006,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     }
                     GameView()->GetTerrainPoint(&pos, 0, gInvalidScreenPos);
                     if (!Vector3Equal(pos, gInvalidScreenPos) && !building && !turret && !commodity) {
-                        PlanetModel()->UpdateTerrainPoint(&pos);
+                        PlanetModel()->GetContinent(*(cSPVector3*)&pos);
                         bool canReach = false;
                         static eastl::vector_s00e3_5370<ObjectRef> sVehicles;
                         terrainCursor->GetSelectedVehicles(&sVehicles);

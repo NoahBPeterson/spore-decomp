@@ -822,10 +822,7 @@ struct cConfigManager : Vt10 {
 struct cCivModeStrategy {
     bool HasCivTutorialOccurred(uint32_t id);   // 0x00cf7830
 };
-struct cPlanetModel {
-    uint32_t GetAverageRadius(int data);    // 0x00b7e840
-    int      GetContinent(int data);        // 0x00b88590
-};
+using SP::cPlanetModel;
 struct cCivilization {
     uint32_t pad00[(0x430) / 4];            // +0x000
     uint8_t  mField430;                     // +0x430
@@ -3289,11 +3286,11 @@ extern "C" bool TerrainFlagForType(int type, int data) throw(...)
     cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     switch (type) {
     case 0:
-        return (int)(pModel->GetAverageRadius(data) & 0x98000000) == 0;
+        return (int)(pModel->GetPathFindingDataFlags(*(cSPVector3*)data) & 0x98000000) == 0;
     case 1:
-        return (int)(pModel->GetAverageRadius(data) & 0x58000000) == 0;
+        return (int)(pModel->GetPathFindingDataFlags(*(cSPVector3*)data) & 0x58000000) == 0;
     case 2:
-        return ((~(pModel->GetAverageRadius(data) >> 29)) & 1) != 0;
+        return ((~(pModel->GetPathFindingDataFlags(*(cSPVector3*)data) >> 29)) & 1) != 0;
     }
     return true;
 }
@@ -3306,8 +3303,8 @@ bool cVehicle::CanOccupyTerrain(int data)
     if (mFieldB1c == 2)
         return true;
     cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
-    int continent = pModel->GetContinent(mLoco.Slot2c());
-    return continent == pModel->GetContinent(data);
+    int continent = pModel->GetContinent(*(cSPVector3*)mLoco.Slot2c());
+    return continent == pModel->GetContinent(*(cSPVector3*)data);
 }
 
 extern "C" SP::cDataSerializerGeneric gVehicleSerializationFields[]; // 0x0157cac8

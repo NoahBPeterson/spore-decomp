@@ -2324,10 +2324,7 @@ struct cProfile;
 struct cSpeciesManager { cProfile* GetAvatarProfile(); };             // 0x004df420
 extern cSpeciesManager* __cdecl FUN_00401090_s00d4_25f0();                       // 0x00401090
 extern cOwner* __cdecl GetDesiredAvatarHerd(int which);               // 0x00d40b40
-struct cPlanetModel {
-    float GetRadius();                                                // 0x00b7e4d0
-    int GetContinent(uint32_t key);                                   // 0x00b88590
-};
+using SP::cPlanetModel;
 extern cPlanetModel* __cdecl PlanetModel();                           // 0x00b3d350
 struct cQuery { void Run(const Vec3* pos, float radius, void* out, int a, int b); };   // 0x00b09340
 extern cQuery* __cdecl FUN_00b3d440_s00d4_25f0();                                // 0x00b3d440
@@ -7061,7 +7058,7 @@ void __cdecl sUpdateMinimap(float dt)
         g_t2 = 2.5f;
         cProfile* profile = FUN_00401090_s00d4_25f0()->GetAvatarProfile();
         cOwner* herd = GetDesiredAvatarHerd(0);
-        float ratio = aggro / PlanetModel()->GetRadius();
+        float ratio = aggro / PlanetModel()->GetMinAltitude();
         float range2 = ratio * ratio;
         const Vec3* cam = g_minimap->GetOrigin();
         cGameDataResult* list = NounManager_s00d4_25f0()->GetGameDataVector(CreateGameDataVector, FUN_00d3d420, FUN_00bbf9b0,
@@ -7143,7 +7140,7 @@ void __cdecl sUpdateMinimap(float dt)
         g_flag2 = 0;
         g_minimap->Clear(0x8000);
         cPlanetModel* pm = PlanetModel();
-        int cont = pm->GetContinent(((cInfoB*)avatar->GetInfo())->GetKey());
+        int cont = pm->GetContinent(*(cSPVector3*)((cInfoB*)avatar->GetInfo())->GetKey());
         FixedPtrVec found;
         found.mpBegin = (void**)found.mBuf;
         found.mpEnd = found.mpBegin;
@@ -7156,7 +7153,7 @@ void __cdecl sUpdateMinimap(float dt)
         g_list.mpEnd = g_list.mpEnd - (ge - gb);
         g_list.Reserve((uint32_t)(found.mpEnd - found.mpBegin));
         for (void** q = found.mpBegin; q != found.mpEnd; ++q) {
-            if (pm->GetContinent((uint32_t)*q) == cont) {
+            if (pm->GetContinent(*(cSPVector3*)(uint32_t)*q) == cont) {
                 if (g_list.mpEnd < g_list.mpCap) {
                     void** slot = g_list.mpEnd;
                     g_list.mpEnd = slot + 1;

@@ -1039,9 +1039,7 @@ PAD_VIRT(45);
     void SetIsVisible(bool b);                                  // 0x00e889f0
     bool IsVisible();                                           // 0x00e88a10
 };
-struct cPlanetModel {
-    void ProjectToSurface(Vector3* dst, const Vector3* src);    // 0x00b81630
-};
+using SP::cPlanetModel;
 struct cSPSpaceColonyTuning {
     float GetRingHeightOffset();                                // 0x010298b0
 };
@@ -1883,8 +1881,8 @@ void cCityTerritoryView::UpdateSelection()
             b.y = mCenter.y + by;
             b.z = mCenter.z + ((((zx - wy) * cs + (wx + zy) * ss) * 2.0f) + (1.0f - (yy + xx) * 2.0f) * zeroScaled);
 
-            planet->ProjectToSurface(&inner, &a);
-            planet->ProjectToSurface(&outer, &b);
+            planet->DirectionToSurfaceOrWaterPosition((cSPVector3*)&inner, (cSPVector3*)&a);
+            planet->DirectionToSurfaceOrWaterPosition((cSPVector3*)&outer, (cSPVector3*)&b);
 
             const float inv = (float)(1.0 / sqrt((double)inner.x * inner.x + ((double)inner.y * inner.y + (double)inner.z * inner.z)));
             const float ox = (inner.x * inv) * heightOffset;
