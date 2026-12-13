@@ -1342,11 +1342,7 @@ virtual void v5c();
 virtual void v60();
     virtual void PlaceAt(const Transform& t, uint32_t id, int flags);       // +0x64
 };
-struct cPlanetModel {
-    uint32_t pad[0x24 / 4];
-    IPlanetEffects* mpEffects;                              // +0x24
-    Quaternion BuildSurfaceOrientation(const Vector3& pos); // 0x00b7f190
-};
+using SP::cPlanetModel;
 cPlanetModel* PlanetModel_s0105_1850();                // 0x00b3d350
 struct cSimulationEvent {   // 0x30 bytes; ctor 0x00ad79d0, dtor 0x00ad7ad0
     uint32_t pad[0x30 / 4];
@@ -3736,7 +3732,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         transform.SetScale(xf->mfScale);
         IVisualEffectPtr effect;
         if (((IEffectsManager*)SP::PropertyManager())->CreateVisualEffect(effectID, 0x40828100, ((IVisualEffect**)((AutoRefCount*)&effect)->AsPPTypeParam()))) {
-            int handle = PlanetModel_s0105_1850()->mpEffects->AttachEffect(transform, effect.get());
+            int handle = ((IPlanetEffects*)PlanetModel_s0105_1850()->mpISphere)->AttachEffect(transform, effect.get());
             if (holder)
                 holder->mEffectHandle = handle;
         }
@@ -3744,10 +3740,10 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x04a32d09:
-        if (PlanetModel_s0105_1850() && PlanetModel_s0105_1850()->mpEffects) {
+        if (PlanetModel_s0105_1850() && PlanetModel_s0105_1850()->mpISphere) {
             uint32_t id = msg->mID;
             Transform* xf = msg->mpTransform;
-            PlanetModel_s0105_1850()->mpEffects->PlaceAt(*xf, id, 0);
+            ((IPlanetEffects*)PlanetModel_s0105_1850()->mpISphere)->PlaceAt(*xf, id, 0);
             return true;
         }
         return true;
@@ -3760,7 +3756,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
             if (ornament) {
                 ((::SimOrnament*)ornament)->SetStyleModel(0x0345bd5d, (void*)(-1), 0x1a4f418e);
                 ornament->mSpatial.SetPosition(field_290);
-                ornament->mSpatial.SetOrientation(PlanetModel_s0105_1850()->BuildSurfaceOrientation(field_290));
+                ornament->mSpatial.SetOrientation(*(Quaternion*)&PlanetModel_s0105_1850()->BuildSurfaceOrientation(*(cSPVector3*)&field_290));
                 cToolObjectData_s0104_e290 data((SP::cToolObjectData::eToolObjectFlags)7, field_290);
                 GetActivePlanet()->mpPlanetRecord->mPlanetObjects.push_back_planetobj(data);
             }
