@@ -1,1 +1,2 @@
 slices/s00e84850/s00e84850.cpp  ?FUN_00e85190@@YAXXZ  00e85190  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+slices/s00e84850/s00e84850_lift.cpp  @FUN_00e84850@12  00e84850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -18,7 +18,6 @@
                shared tail (99 bytes, 3 conditional branches alike).  fix1: quick check EQUIVALENT
                inlined into a different shape (smaller stack frame).  Equiv FAIL 1/398 valid
                inputs: our extra call (inline-calls tolerated 2) is the only difference.
-00a82500  157  cVisualEffect::SelectDescriptionState: complete; the jump table/branch layout and
                the two flag stores are scheduled differently.  Equiv WEAK (239 valid, 19.4%
                coverage; most generated inputs fault on read before reaching the body).
 00a825c0  311  cVisualEffect::PrerollEffect: complete; the original uses x87 sqrtf and a tighter

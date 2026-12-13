@@ -9,7 +9,6 @@
 # and has correct semantics; the residual diffs are codegen-scheduling / register
 # allocation artifacts that this compiler cannot be steered into reproducing.
 
-0098f950  ?FUN_0098f950@UTFWinControls@EA@@YIXPAX00PAUTreeNode@12@PAM@Z   337 vs 336 bytes, 196 diff DrawTreeNode.  The two colour-selection ladders, the batch Begin2D / SetColor / DrawIcon / DrawText dispatch and the Layout::Assign sequence all reproduce. Residual: MSVC keeps the colour baseline in ecx and folds `hot` into [esp+0x0f], whereas retail uses callee-saved ebp and [esp+0x13] (one extra 4-byte local + push ebp).  Purely a register-allocation / frame-layout choice.
 
 
 

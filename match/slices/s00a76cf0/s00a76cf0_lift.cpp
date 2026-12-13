@@ -1,0 +1,74 @@
+// 0x00a76cf0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00a76cf0/s00a76cf0.cpp, src/game/Swarm/Maps.cpp.
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_0145761c[];
+extern "C" unsigned char g_01457620[];
+extern "C" unsigned char g_01676da0[];
+extern "C" unsigned char g_01676da4[];
+extern "C" unsigned char g_01676da8[];
+extern "C" unsigned char g_01676dac[];
+
+extern "C" int __fastcall FUN_00a76cf0(char* self, int edx_unused)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    float t1004;
+    float t1005;
+    float t1006;
+    float t1007;
+    float t1008;
+    float t1009;
+    float t1010;
+    float t1011;
+    float t1012;
+    float t1013;
+    float t1014;
+    float t1015;
+    t1001 = (int)((int)(self));
+    *(volatile int*)((char*)(t1001) + 4) = (int)((int)g_013ef094);
+    t1002 = (int)((int)0);
+    char* op1 = (char*)(t1001) + 8;
+    *(int*)(op1) = (int)(t1002);
+    *(int*)((char*)(t1001)) = (int)((int)g_01457620);
+    *(int*)((char*)(t1001) + 4) = (int)((int)g_0145761c);
+    *(int*)((char*)(t1001) + 12) = (int)(t1002);
+    *(int*)((char*)(t1001) + 16) = (int)(t1002);
+    *(int*)((char*)(t1001) + 20) = (int)((int)1);
+    t1003 = (int)((int)(-1));
+    *(int*)((char*)(t1001) + 40) = (int)(t1003);
+    *(int*)((char*)(t1001) + 44) = (int)(t1003);
+    *(int*)((char*)(t1001) + 48) = (int)(t1003);
+    *(int*)((char*)(t1001) + 52) = (int)(t1003);
+    *(int*)((char*)(t1001) + 56) = (int)(t1003);
+    *(int*)((char*)(t1001) + 60) = (int)(t1003);
+    t1004 = *(float*)g_01676da0;
+    *(float*)((char*)(t1001) + 64) = t1004;
+    t1005 = *(float*)g_01676da4;
+    *(float*)((char*)(t1001) + 68) = t1005;
+    t1006 = *(float*)g_01676da8;
+    *(float*)((char*)(t1001) + 72) = t1006;
+    t1007 = *(float*)g_01676dac;
+    *(float*)((char*)(t1001) + 76) = t1007;
+    t1008 = *(float*)g_01676da0;
+    *(float*)((char*)(t1001) + 80) = t1008;
+    t1009 = *(float*)g_01676da4;
+    *(float*)((char*)(t1001) + 84) = t1009;
+    t1010 = *(float*)g_01676da8;
+    *(float*)((char*)(t1001) + 88) = t1010;
+    t1011 = *(float*)g_01676dac;
+    *(float*)((char*)(t1001) + 92) = t1011;
+    t1012 = *(float*)g_01676da0;
+    *(float*)((char*)(t1001) + 96) = t1012;
+    t1013 = *(float*)g_01676da4;
+    *(float*)((char*)(t1001) + 100) = t1013;
+    t1014 = *(float*)g_01676da8;
+    *(float*)((char*)(t1001) + 104) = t1014;
+    t1015 = *(float*)g_01676dac;
+    *(int*)((char*)(t1001) + 112) = (int)(t1002);
+    *(int*)((char*)(t1001) + 116) = (int)(t1002);
+    *(int*)((char*)(t1001) + 120) = (int)(t1002);
+    *(float*)((char*)(t1001) + 108) = t1015;
+    *(int*)((char*)(t1001) + 124) = (int)(t1002);
+    return (int)(t1001);
+}

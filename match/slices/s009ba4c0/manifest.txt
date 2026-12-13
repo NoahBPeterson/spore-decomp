@@ -1,1 +1,2 @@
 # byte-exact functions for slice s009ba4c0 (none; all five functions are listed in nonmatching.txt)
+slices/s009ba4c0/s009ba4c0_lift.cpp  _FUN_009ba4c0  009ba4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
