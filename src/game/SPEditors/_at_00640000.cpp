@@ -155,16 +155,18 @@ struct cSPUIAssetGridRaw {
 // @ 0x00648730
 void* cSPUIAssetGridRaw::Ctor()
 {
-    AT(void*, 8) = (void*)0x14426a0;
-    AT(void*, 0xc) = (void*)0x13ec458;
-    AT(void*, 0x10) = 0;
-    AT(void*, 0) = (void*)0x13ff844;
-    AT(void*, 4) = (void*)0x13ff838;
-    AT(void*, 8) = (void*)0x13ff81c;
-    AT(void*, 0xc) = (void*)0x13ff80c;
-    AT(void*, 0x14) = 0;
-    AT(void*, 0x18) = 0;
-    AT(uint8_t, 0x1c) = 0;
+    extern char g_14426a0[], g_13ec458[], g_13ff844[], g_13ff838[], g_13ff81c[], g_13ff80c[];
+    struct B8 {
+        void* v0; void* v1; int r;
+        __forceinline void Init() { v0 = g_14426a0; v1 = g_13ec458; r = 0; }
+    };
+    ((B8*)((char*)this + 8))->Init();
+    struct B0 {
+        void* v0; void* v1; void* v2; void* v3; int skip; void* m14; void* m18;
+        __forceinline void Init() { v0 = g_13ff844; v1 = g_13ff838; v2 = g_13ff81c; v3 = g_13ff80c; m14 = 0; m18 = 0; }
+    };
+    ((B0*)this)->Init();
+    AT(uint8_t volatile, 0x1c) = 0;
     AT(uint8_t, 0x1d) = 0;
     AT(uint8_t, 0x1e) = 0;
     AT(uint8_t, 0x1f) = 0;
@@ -177,7 +179,8 @@ void* cSPUIAssetGridRaw::Ctor()
     AT(uint8_t, 0x29) = 0;
     AT(uint8_t, 0x2a) = 1;
     AT(float, 0x3c) = 0.0f;
-    ((void(__thiscall*)(void*, int, int))FUN_0093a560)((char*)this + 0x40, 4, 0);    AT(void*, 0x58) = 0;
+    ((void(__thiscall*)(void*, int, int))FUN_0093a560)((char*)this + 0x40, 4, 0);
+    AT(void*, 0x58) = 0;
     AT(void*, 0x5c) = 0;
     AT(void*, 0x60) = 0;
     AT(void*, 0x64) = 0;
@@ -198,6 +201,9 @@ void* cSPUIAssetGridRaw::Ctor()
     AT(void*, 0xa0) = 0;
     AT(void*, 0xa4) = 0;
     AT(void*, 0xa8) = 0;
+    _ReadWriteBarrier();
+    float one = 1.0f;
+    float two = 2.0f;
     AT(void*, 0xac) = 0;
     AT(void*, 0xb0) = 0;
     AT(void*, 0xb4) = 0;
@@ -212,29 +218,31 @@ void* cSPUIAssetGridRaw::Ctor()
     AT(void*, 0xe4) = 0;
     AT(void*, 0xe8) = 0;
     AT(void*, 0xec) = 0;
-    AT(float, 0x108) = 1.0f;
-    AT(float, 0x10c) = 2.0f;
+    AT(float, 0x108) = one;
+    AT(float, 0x10c) = two;
     AT(uint32_t, 0x100) = 1;
-    AT(void*, 0xfc) = &gEmptyBucketArray;
+    _ReadWriteBarrier();
+    void* empty = &gEmptyBucketArray;
+    AT(void*, 0xfc) = empty;
     AT(uint32_t, 0x104) = 0;
     AT(void*, 0x110) = 0;
-    AT(float, 0x128) = 1.0f;
-    AT(float, 0x12c) = 2.0f;
+    AT(float, 0x128) = one;
+    AT(float, 0x12c) = two;
     AT(uint32_t, 0x120) = 1;
-    AT(void*, 0x11c) = &gEmptyBucketArray;
+    AT(void*, 0x11c) = empty;
     AT(uint32_t, 0x124) = 0;
     AT(void*, 0x130) = 0;
-    AT(float, 0x148) = 1.0f;
-    AT(float, 0x14c) = 2.0f;
+    AT(float, 0x148) = one;
+    AT(float, 0x14c) = two;
     AT(uint32_t, 0x140) = 1;
-    AT(void*, 0x13c) = &gEmptyBucketArray;
+    AT(void*, 0x13c) = empty;
     AT(uint32_t, 0x144) = 0;
     AT(void*, 0x150) = 0;
     AT(void*, 0x158) = 0;
-    AT(float, 0x16c) = 1.0f;
-    AT(float, 0x170) = 2.0f;
+    AT(float, 0x16c) = one;
+    AT(float, 0x170) = two;
     AT(uint32_t, 0x164) = 1;
-    AT(void*, 0x160) = &gEmptyBucketArray;
+    AT(void*, 0x160) = empty;
     AT(uint32_t, 0x168) = 0;
     AT(void*, 0x174) = 0;
     AT(void*, 0x17c) = 0;
@@ -288,12 +296,12 @@ void* cSPUIAssetGridRaw::Ctor()
     AT(void*, 0x240) = 0;
     AT(void*, 0x244) = 0;
     AT(void*, 0x248) = 0;
-    AT(uint8_t, 0x24c) = 0;
-    AT(uint8_t, 0x24d) = 0;
-    AT(uint8_t, 0x24e) = 0;
-    AT(uint8_t, 0x24f) = 0;
-    return this;
-}
+    struct Tail4 {
+        uint8_t a, b, c, d;
+        __forceinline void Init() { a = 0; b = 0; c = 0; d = 0; }
+    };
+    ((Tail4*)((char*)this + 0x24c))->Init();
+    return (void*)this;}
 
 struct cSPUIAssetVerbsSel {   // the real cSPUIAssetVerbs header lacks this member
 };

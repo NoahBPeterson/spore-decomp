@@ -28,3 +28,5 @@
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?f_009fb510@@YAXPAUCr_s009fa9a0@@PAUB_s009fa9a0@@M@Z  009fb510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  _BehaviorTableDedup  009fc220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?insert@MapIdxC@@QAEPAIABI@Z  009fe560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009f0000.cpp  ?ResetBodyRenderState@@YAXH@Z  009fb8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009f0000.cpp  _fn_009f9e20  009f9e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

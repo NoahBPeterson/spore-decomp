@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00656510 372 complete cSPUIAssetVerbs::UpdatePos: behavior and calls match; register allocation / bool-branch shape differ
 00656c70  243  Panel::Update(vector): register alloc of copied Params.id (ebp phi) differs in prologue, 2-byte shift cascades; rest of body matches flags: /O2 /MD /Gy /EHsc /TP

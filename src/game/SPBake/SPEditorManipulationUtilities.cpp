@@ -1954,7 +1954,7 @@ struct BlockVec_s004a_1a70 {
     BlockRef_s004a_1a70* mpCapEnd;
     Alloc_s004a_1a70 mAlloc;
     BlockVec_s004a_1a70(const Alloc_s004a_1a70& a);                          // 0x00540470 (out-of-line ctor)
-    BlockVec_s004a_1a70() : mpBegin(0), mpEnd(0), mpCapEnd(0), mAlloc(Alloc_s004a_1a70()) {}
+    BlockVec_s004a_1a70(int = 0, const Alloc_s004a_1a70& a = Alloc_s004a_1a70()) : mpBegin(0), mpEnd(0), mpCapEnd(0), mAlloc(a) {}
     ~BlockVec_s004a_1a70();                                       // 0x00453eb0
     void push_back(const BlockRef_s004a_1a70& r);                 // 0x004541f0
     void DoDestroy(BlockRef_s004a_1a70* first, BlockRef_s004a_1a70* last);   // 0x00454280
@@ -7088,17 +7088,25 @@ void UpdateSymmetryRec(cSPEditorBlock_s0048_ef30* block, int sign)
                     PtrVec v33(len->size());                               // copy of the child pointers
                     for (int p38 = 0, p17 = len->size(); p38 < p17; ++p38)
                         v33[p38] = (*len)[p38];
-                    BlockRefVec n40;                         // blocks whose symmetric partner must be linked
+                    struct LocalBlockRefVec : BlockRefVec {
+                        __forceinline LocalBlockRefVec() : BlockRefVec(EditorAllocTag()) {}
+                        __forceinline ~LocalBlockRefVec() { uint32_t s[2]; }
+                    };
+                    LocalBlockRefVec n40;                         // blocks whose symmetric partner must be linked
                     for (int p38 = 0, p17 = (int)(v33.mpEnd - v33.mpBegin); p38 < p17; ++p38) {
                         int t40 = v33[p38]->CalculateSymmetrySign();       // cs
                         bool t32 = (t40 == sign) || (t40 == 0 && sign == -1);   // match
                         if (v33[p38]->mSymmetricBlock == 0) {
                             UpdateSymmetryRec(v33[p38], sign);
-                            if (v33[p38]->mSymmetricBlock != 0 && t32)
-                                n40.push_back(AutoRefCount_s0048_ef30<cSPEditorBlock_s0048_ef30>(v33[p38]->mSymmetricBlock));
+                            if (v33[p38]->mSymmetricBlock != 0 && t32) {
+                                n40.push_back(AutoRefCount_s0048_ef30<cSPEditorBlock_s0048_ef30>((cSPEditorBlock_s0048_ef30*)v33[p38]->mSymmetricBlock));
+                                ScratchSlots<2>();
+                            }
                         }
-                        if (!t32)
-                            n40.push_back(AutoRefCount_s0048_ef30<cSPEditorBlock_s0048_ef30>(v33[p38]));
+                        if (!t32) {
+                            n40.push_back(AutoRefCount_s0048_ef30<cSPEditorBlock_s0048_ef30>(v33.mpBegin[p38]));
+                            ScratchSlots<2>();
+                        }
                     }
                     block->mpEditorModel->SetColliding(0);
                     if (block->mSymmetricBlock != 0) {
@@ -7107,6 +7115,7 @@ void UpdateSymmetryRec(cSPEditorBlock_s0048_ef30* block, int sign)
                     }
                     block->mpEditorModel->SetColliding(1);
                 }
+                ScratchSlots<3>();
                 ChildList* tmp = &block->mChildren;
                 for (int p38 = 0, p17 = tmp->size(); p38 < p17; ++p38)
                     UpdateSymmetryRec((*tmp)[p38], sign);
@@ -9791,36 +9800,39 @@ void SetBlockScale(cSPEditorBlock_s0049_de30* block, float scale, bool clamp, bo
 // @ 0x0049e880
 cSPMatrix3_s0049_de30 FUN_49e880(cSPEditorBlock_s0049_de30* block, cSPMatrix3_s0049_de30 m)
 {
-    cSPMatrix3_s0049_de30 orig(m);
-    int a, b, c;
-    block->FUN_44c0e0(&a, &b, &c);
-    Vec3_s0049_de30 v0 = ((Vec3_s0049_de30*)&m)[c];
-    Vec3_s0049_de30 v1 = ((Vec3_s0049_de30*)&m)[b];
-    Vec3_s0049_de30 v2 = ((Vec3_s0049_de30*)&m)[a];
-    ((float*)&v0)[a] = 0.0f;
-    ((float*)&v1)[a] = 0.0f;
-    v1 = normalized_safe(v1);
-    v0 = normalized_safe(v0);
-    if (v0.x * v0.x + v0.y * v0.y + v0.z * v0.z > 0.9f && v1.x * v1.x + v1.y * v1.y + v1.z * v1.z > 0.9f) {
-        switch (a) {
-        case kAxisX: v2 = normalized_safe(Cross(v1, v0)); break;
-        case kAxisY: v2 = normalized_safe(Cross(v0, v1)); break;
-        case kAxisZ: v2 = normalized_safe(Cross(v0, v1)); break;
+    struct H { static __forceinline float Add3(float a, float b, float c) { return (a + b) + c; } };
+    cSPMatrix3_s0049_de30 mat(m);
+    Vec3_s0049_de30 q, g, m2;
+    int l, z, k;
+    block->FUN_44c0e0(&k, &l, &z);
+    m2 = ((Vec3_s0049_de30*)&m)[z];
+    g = ((Vec3_s0049_de30*)&m)[l];
+    q = ((Vec3_s0049_de30*)&m)[k];
+    ((float*)&m2)[k] = 0.0f;
+    ((float*)&g)[k] = 0.0f;
+    g = normalized_safe(g);
+    m2 = normalized_safe(m2);
+    if (H::Add3(m2.x * m2.x, m2.y * m2.y, m2.z * m2.z) > 0.9f && H::Add3(g.x * g.x, g.y * g.y, g.z * g.z) > 0.9f) {
+        switch (k) {
+        case kAxisX: q = normalized_safe(Cross(g, m2)); break;
+        case kAxisY: q = normalized_safe(Cross(m2, g)); break;
+        case kAxisZ: q = normalized_safe(Cross(m2, g)); break;
         }
-        switch (c) {
-        case kAxisX: v0 = normalized_safe(Cross(v1, v2)); break;
-        case kAxisY: v0 = normalized_safe(Cross(v1, v2)); break;
+        switch (z) {
+        case kAxisX: m2 = normalized_safe(Cross(g, q)); break;
+        case kAxisY: m2 = normalized_safe(Cross(g, q)); break;
         case kAxisZ:
-            if (b < a) v0 = normalized_safe(Cross(v1, v2));
-            else v0 = normalized_safe(Cross(v2, v1));
+            m2 = (l < k) ? normalized_safe(Cross(g, q)) : normalized_safe(Cross(q, g));
             break;
         }
-        ((Vec3_s0049_de30*)&m)[a] = v2;
-        ((Vec3_s0049_de30*)&m)[b] = v1;
-        ((Vec3_s0049_de30*)&m)[c] = v0;
+        ((Vec3_s0049_de30*)&m)[k] = q;
+        ((Vec3_s0049_de30*)&m)[l] = g;
+        ((Vec3_s0049_de30*)&m)[z] = m2;
+        ScratchSlots<20>();
         return cSPMatrix3_s0049_de30(m);
+    } else {
+        return cSPMatrix3_s0049_de30(g_DefaultMatrix);
     }
-    return cSPMatrix3_s0049_de30(g_DefaultMatrix);
 }
 
 // @ 0x0049ec40
@@ -10403,36 +10415,34 @@ void cSPEditorBlock_s004a_1a70::FUN_4a1d60(const cSPVector3_s004a_1a70* p)
 bool FUN_4a1e10(cSPEditorBlock_s004a_1a70* block)
 {
     bool result = false;
-    if (block->GetBooleanAttribute(0x2a)) {
-        void* ctx = SP::EditorTactilityManager();
-        if (ctx) {
+    if (block->mFlags.test(0x2a)) {
+        void* mgr = SP::EditorTactilityManager();
+        int count; (void)&count;
+        if (mgr) {
             BlockVec_s004a_1a70 vec;
-            {
-                BlockRef_s004a_1a70 r(block);
-                vec.push_back(r);
-            }
+            vec.push_back(BlockRef_s004a_1a70(block));
+            ScratchSlots<2>();
             BuildPileList(block, &vec, 0);
             if (block->mPinTarget) {
-                cSPEditorBlock_s004a_1a70* pin0 = block->mPinTarget;
-                {
-                    BlockRef_s004a_1a70 r(pin0);
-                    vec.push_back(r);
-                }
-                BuildPileList(pin0, &vec, 0);
+                vec.push_back(BlockRef_s004a_1a70((cSPEditorBlock_s004a_1a70*)block->mPinTarget));
+                ScratchSlots<2>();
+                BuildPileList(block->mPinTarget, &vec, 0);
             }
-            for (int i = 0, n = vec.size(); i < n; i++) {
-                cSPEditorBlock_s004a_1a70* b = vec[i];
+            int index = 0;
+            for (int cnt = vec.size(); index < cnt; index++) {
+                cSPEditorBlock_s004a_1a70* b = vec[index];
                 b->FUN_4a1d60(&kSnapZero);
                 b->SetBooleanAttribute(0x2a, false);
                 b->FUN_44bcf0(0, 0);
-                if (b->mPinTarget) {
-                    cSPEditorBlock_s004a_1a70* pin = b->mPinTarget;
-                    pin->SetBooleanAttribute(0x2a, false);
-                }
+                ScratchSlots<5>();
+                if (b->mPinTarget)
+                    b->mPinTarget->SetBooleanAttribute(0x2a, false);
             }
         }
-        if (!block->FUN_44c030())
+        if (!block->FUN_44c030()) {
             block->FUN_44bcf0(1, 1);
+            ScratchSlots<5>();
+        }
         SetSymmetricBlocksUIState(block, 0, 0);
         FUN_4a6d20(block, 0, 0, 0, 0, 0, 1, 1);
         MessageManager_s004a_1a70()->Post(0x3f1bf59, 0, block, 0);

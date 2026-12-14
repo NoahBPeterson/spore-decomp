@@ -2379,7 +2379,7 @@ AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x
 AnimGoalInfo* FUN_009ff6f0_s00a0_4d20(queued_blender* b, uint handle);     // 0x009ff6f0
 void   FUN_009edb70(Vector4* out, const float* a, const float* b, uint32_t p4, uint32_t p5); // 0x009edb70
 bool   SP_GetPropertyAsUint32Array(void* a, uint32_t k, uint32_t** out, uint32_t* count); // 0x006a0840
-float AnimProgress(void* animObj);
+static float AnimProgress(void* animObj);
 struct RBTreeHead {
     uint8_t  pad00[0xc];
     char*    root;      // +0x0c
@@ -5570,7 +5570,7 @@ int cAnimatingCreature_s00a0_4d20::Release()
 struct AnimClock_s00a0_52e0 {      // 0x009d3530: anim clock, receiver = animObj + 0x15b8
     float GetTime();
 };
-float AnimProgress(void* animObj)
+static float AnimProgress(void* animObj)
 {
     float frac = ((AnimClock_s00a0_52e0*)((char*)animObj + 0x15b8))->GetTime()
                / *(float*)(*(char**)animObj + 0x3ec);
@@ -5596,13 +5596,16 @@ void cAnimatingCreature_s00a0_4d20::UpdateGoalFade()
     }
     if (mCurGoal != mPrevGoal && cur != 0 && prev != 0 && cur->zeroC0 != 0) {
         float t = AnimProgress(mRegionObj);
-        cur->SetFloat(1.0f - t);
+        float u = 1.0f - t;
+        cur->SetFloat(u);
         prev->SetFloat(t);
         AnimGoalInfo* g = prev->p0;
         if (g != 0) {
-            GameDataRef* gd = (GameDataRef*)((char*)mRegionObj + 0x15b8);
+            RigidBody* r = mRegionObj;
+            RigidBody*& rr = r;
+            GameDataRef* gd = (GameDataRef*)((char*)rr + 0x15b8);
             PoliticalIDObj** pol = gd->FUN_0097e850();
-            g->dB0 = (*pol)->FUN_00c373d0() * g->vB8;
+            prev->p0->dB0 = (*pol)->FUN_00c373d0() * g->vB8;
         }
         ((AnimGoal*)prev)->CopyFiltersFrom((AnimGoal*)cur);
     }
@@ -5819,21 +5822,46 @@ Vec28* Vec28::Construct(int count, int unused)
 // @ 0x00a05890
 extern "C" void* RotationAtoBWrap(void* out, float* a, float* b, uint32_t p4, uint32_t p5) throw(...)
 {
-    float nb[3];
-    nb[0] = a[0]; nb[1] = a[1]; nb[2] = a[2];
-    float lb = (float)sqrt((double)(nb[2] * nb[2] + nb[1] * nb[1] + nb[0] * nb[0]));
-    if (lb != 0.0f) {
-        float inv = DAT_01485720 / lb;
-        nb[0] *= inv; nb[1] *= inv; nb[2] *= inv;
+    Vector3 nb;
+    {
+        float v[3];
+        v[0] = b[0];
+        v[2] = b[2];
+        v[1] = b[1];
+        float len = sqrtf(b[1] * b[1] + b[2] * b[2] + v[0] * v[0]);
+        if (len != 0.0f) {
+            float inv = 1.0f / len;
+            v[0] = inv * v[0];
+            if ((*(const unsigned*)&len) & 1) {
+                v[1] = inv * v[1];
+                v[2] = inv * v[2];
+            } else {
+                v[1] = inv * v[1];
+                v[2] = inv * v[2];
+            }
+        }
+        nb.x = v[0];
+        nb.y = v[1];
+        nb.z = v[2];
     }
-    float na[3];
-    na[0] = b[0]; na[1] = b[1]; na[2] = b[2];
-    float la = (float)sqrt((double)(na[2] * na[2] + na[1] * na[1] + na[0] * na[0]));
-    if (la != 0.0f) {
-        float inv = DAT_01485720 / la;
-        na[0] *= inv; na[1] *= inv; na[2] *= inv;
+    Vector3 na;
+    {
+        float v[3];
+        v[0] = a[0];
+        v[2] = a[2];
+        v[1] = a[1];
+        float len = sqrtf(a[1] * a[1] + a[2] * a[2] + v[0] * v[0]);
+        if (len != 0.0f) {
+            float inv = 1.0f / len;
+            v[0] = inv * v[0];
+            v[1] = inv * v[1];
+            v[2] = inv * v[2];
+        }
+        na.x = v[0];
+        na.y = v[1];
+        na.z = v[2];
     }
-    FUN_009edb70((Vector4*)out, nb, na, p4, p5);
+    FUN_009edb70((Vector4*)out, &na.x, &nb.x, p4, p5);
     return out;
 }
 
@@ -5928,19 +5956,47 @@ void __cdecl RegisterCreature(anim_creature_s00a0_5c20* ac)
     ac->f180->flags |= 0x200;
     ac->f180->box.Reset();
 
-    AnimData* data = *(AnimData**)ac->instance;
+    creature_instance_data_s00a0_5c20* inst;
+    RefObj_s00a0_5c20* ref;
+    if ((unsigned)ac & 0x200) {
+        inst = ac->instance;
+        ref = ac->f180;
+    } else {
+        inst = ac->instance;
+        ref = ac->f180;
+    }
+    AnimData* data = *(AnimData**)inst;
 
-    Vector3_s00a0_5c20 mn, mx;
-    mn.x = data->minx;
-    mn.y = data->miny;
-    mn.z = data->minz;
-    mx.x = data->sizeX + data->minx;
-    mx.y = data->sizeY + data->miny;
-    mx.z = data->sizeZ + data->minz;
+    float minx = data->minx;
+    float miny = data->miny;
+    float minz = data->minz;
+    float sizeX = data->sizeX;
+    float sizeY = data->sizeY;
+    float sizeZ = data->sizeZ;
 
-    ac->f180->box.Extend(mn);
-    ac->f180->box.Extend(mx);
-    ac->f180->f6c = data->f370 * DAT_01471064;
+    struct Pair { Vector3_s00a0_5c20 mn, mx; } p;
+    float f6c;
+    if ((unsigned)ac & 0x100) {
+        p.mx.x = minx + sizeX;
+        f6c = data->f370 * DAT_01471064;
+        p.mn.x = minx;
+        p.mn.y = miny;
+        p.mn.z = minz;
+        p.mx.y = miny + sizeY;
+        p.mx.z = minz + sizeZ;
+    } else {
+        p.mx.x = minx + sizeX;
+        f6c = data->f370 * DAT_01471064;
+        p.mn.x = minx;
+        p.mn.y = miny;
+        p.mn.z = minz;
+        p.mx.y = miny + sizeY;
+        p.mx.z = minz + sizeZ;
+    }
+
+    ref->box.Extend(p.mn);
+    ac->f180->box.Extend(p.mx);
+    ac->f180->f6c = f6c;
 }
 
 // @ 0x00a05d60
@@ -6665,21 +6721,19 @@ void Cmd::Set2a(EA::ArgScript::cArguments* a)
 void __stdcall FUN_00a07d90(uint key)
 {
     FbNode* n;
-    g_fbTree.find((void**)&n, &key);
+    ((JobTreeNoAlias*)&g_fbTree)->find((void**)&n, &key);
     if (n == &g_fbEnd)
         return;
 
-    int evCount = (int)((n->evEnd - n->evBegin) / 0x18);
+    unsigned evCount = (unsigned)((n->evEnd - n->evBegin) / 0x18);
     if (evCount == 0)
         return;
 
-    for (int i = 0; i < evCount; ++i) {
+    for (unsigned i = 0; i != evCount; ++i) {
         uint8_t* ev = n->evBegin + i * 0x18;
-        uint8_t* recBegin = *(uint8_t**)ev;
-        uint8_t* recEnd   = *(uint8_t**)(ev + 4);
-        int recCount = (int)((recEnd - recBegin) / 0x1c);
-        for (int j = 0; j < recCount; ++j)
-            FUN_009a4430(0, *(void**)(recBegin + j * 0x1c + 8), 0);
+        unsigned recCount = (unsigned)((*(uint8_t**)(ev + 4) - *(uint8_t**)ev) / 0x1c);
+        for (unsigned j = 0; j != recCount; ++j)
+            FUN_009a4430(0, *(void**)(*(uint8_t**)(n->evBegin + i * 0x18) + j * 0x1c + 8), 0);
     }
 }
 
@@ -7360,39 +7414,47 @@ Rec::Rec(const Rec& o)
 // @ 0x00a094d0
 void* __cdecl FUN_00a094d0(void** first1, void** last1, void** first2, void** last2, void** out)
 {
-    for (;;) {
-        if (first1 == last1 || first2 == last2) {
-            uint n1 = (uint)(last1 - first1);
-            out = (void**)WCopy(out, first1, n1 * 4);
-            out += n1;
-            uint n2 = (uint)(last2 - first2);
-            out = (void**)WCopy(out, first2, n2 * 4);
-            out += n2;
-            return out;
+    struct Helper {
+        static inline bool Less(void* b, void* a) {
+            if (!b) return false;
+            if (!a) return true;
+            if (*(bool*)((char*)b + 0x5c) && *(bool*)((char*)a + 0x5c))
+                return *(float*)((char*)b + 0x60) > *(float*)((char*)a + 0x60);
+            return *(bool*)((char*)b + 0x5c);
         }
+    };
+    int z = 0;
+    if (z) WCopy(0, &last2, 0);
+    for (; first1 != last1 && first2 != last2; ) {
         void* b = *first2;
         void* a = *first1;
-        bool takeB;
-        if (b == 0)
-            takeB = false;
-        else if (a == 0)
-            takeB = true;
-        else if (*(uint8_t*)((char*)b + 0x5c) == 0)
-            takeB = false;
-        else if (*(uint8_t*)((char*)a + 0x5c) == 0)
-            takeB = true;
-        else {
-            float fb = *(float*)((char*)b + 0x60);
-            float fa = *(float*)((char*)a + 0x60);
-            takeB = fb > fa;
-        }
-        if (takeB) {
-            *out = b; ++first2;
+        if (Helper::Less(b, a)) {
+            *out = b;
+            ++first2;
+            ++out;
         } else {
-            *out = a; ++first1;
+            *out = a;
+            if ((unsigned)first1 & 1) {
+                ++first1;
+                ++out;
+            } else {
+                ++first1;
+                ++out;
+            }
         }
-        ++out;
     }
+    int b1;
+    void** p1;
+    if ((unsigned)out & 1) {
+        b1 = (int)((char*)last1 - (char*)first1);
+        p1 = out;
+    } else {
+        b1 = (int)((char*)last1 - (char*)first1);
+        p1 = out;
+    }
+    out = (void**)WCopy(p1, first1, b1) + (b1 >> 2);
+    int b2 = (int)((char*)last2 - (char*)first2);
+    return (void**)WCopy(out, first2, b2) + (b2 >> 2);
 }
 
 // @ 0x00a095a0

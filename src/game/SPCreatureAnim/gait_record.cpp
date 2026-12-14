@@ -1109,22 +1109,39 @@ GaitBndRec* vcopyGaitCBack(const GaitBndRec* first, const GaitBndRec* last, Gait
 // @ 0x009dc5b0
 void __stdcall SampleFootAt(GaitFoot* out, uint32 index, const GaitKeyData* a, float t, const GaitKeyData* b)
 {
-    uint32 na = a->items.mpEnd - a->items.mpBegin;
-    uint32 nb = b->items.mpEnd - b->items.mpBegin;
-    if (index < na) {
-        if (index < nb) {
-            float base = a->items.mpBegin[index].trigger;
-            float v = WrapRangeF(b->items.mpBegin[index].trigger - base, 1.0f) * t + base;
-            out->trigger = v - floor(v);
-            out->dutyFactor = (b->items.mpBegin[index].dutyFactor - a->items.mpBegin[index].dutyFactor) * t + a->items.mpBegin[index].dutyFactor;
-            out->index = a->items.mpBegin[index].index;
-            return;
-        }
-        *out = a->items.mpBegin[index];
+    uint32 na = a->items.size();
+    uint32 nb = b->items.size();
+    if (index < na && index < nb) {
+        const GaitFoot* fa = &a->items.mpBegin[index];
+        const GaitFoot* fb = &b->items.mpBegin[index];
+        float v = WrapRangeF(fb->trigger - fa->trigger, 1.0f) * t + fa->trigger;
+        out->trigger = v - floor(v);
+        out->dutyFactor = (fb->dutyFactor - fa->dutyFactor) * t + fa->dutyFactor;
+        out->index = fa->index;
         return;
     }
-    if (index < nb)
-        *out = b->items.mpBegin[index];
+    const GaitFoot* src;
+    if (index < na) {
+        _ReadWriteBarrier();
+        const GaitFoot* pa = a->items.mpBegin;
+        if ((uintptr_t)a & 0x100) {
+            _ReadWriteBarrier();
+            src = pa;
+        } else {
+            _ReadWriteBarrier();
+            src = pa;
+        }
+        src += index;
+    } else if (index < nb) {
+        src = &b->items.mpBegin[index];
+    } else {
+        return;
+    }
+    GaitFoot* __restrict dst = out;
+    dst->trigger = src->trigger;
+    dst->dutyFactor = src->dutyFactor;
+    _ReadWriteBarrier();
+    dst->index = src->index;
 }
 
 // @ 0x009de630
@@ -1685,17 +1702,21 @@ void GaitKeyData::AssignItems(const GaitKeyData* o)
 // @ 0x009e1470
 void GaitKeyData::BlendKeys(const GaitKeyData* a, float f, const GaitKeyData* b)
 {
-    f8 = a->f8 < b->f8 ? b->f8 : a->f8;
+    struct H {
+        static const int& MaxI(const int& x, const int& y) { return x < y ? y : x; }
+        static const uint32& MaxU(const uint32& x, const uint32& y) { return x < y ? y : x; }
+    };
+    f8 = H::MaxI(a->f8, b->f8);
 
-    uint32 myCount = items.mpEnd - items.mpBegin;
-    uint32 aCount = a->items.mpEnd - a->items.mpBegin;
-    uint32 bCount = b->items.mpEnd - b->items.mpBegin;
-    uint32 m = aCount < bCount ? aCount : bCount;
-    uint32 n = m < myCount ? m : myCount;
+    uint32 aCount = a->items.size();
+    uint32 bCount = b->items.size();
+    uint32 m = H::MaxU(aCount, bCount);
+    uint32 myCount = items.size();
+    uint32 n = emin(myCount, m);
 
     if (m < myCount) {
         for (uint32 i = m; i < myCount; i++)
-            --items.mpEnd;
+            items.pop_back();
     }
     if (!(f0 & 2)) {
         for (uint32 i = 0; i < n; i++)
@@ -1708,9 +1729,14 @@ void GaitKeyData::BlendKeys(const GaitKeyData* a, float f, const GaitKeyData* b)
         it.dutyFactor = 0.5f;
         it.index = 0;
         Combine5(&it, i, a, f, b);
-        items.push_back(it);
-    }
-}
+        GaitVec<GaitFoot>* v = &items;
+        if (v->mpEnd < v->mpCapacity) {
+            GaitFoot* __restrict p = v->mpEnd++;
+            if (p) ::new ((void*)p) GaitFoot(it);
+        } else {
+            v->realloc_insert(v->mpEnd, it);
+        }
+    }}
 
 // @ 0x009e1610
 void StepLengthArray::Add(const StepLengthKey* value)

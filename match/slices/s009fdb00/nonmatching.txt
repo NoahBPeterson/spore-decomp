@@ -6,7 +6,6 @@
 # Three small leaf functions are byte-exact (manifest.txt); the rest are complete and
 # behaviourally equivalent but the inlined EASTL growth/sort loop-rotation shapes and the
 # virtual-dispatch scheduling do not reproduce cl 14.x output byte-for-byte.
-009fdb00  424  CapVec::DoInsertValues: complete grow+copy (EAAllocate + memcpy + tail); loop rotation/inline differs | difftest WEAK (25 valid, 13.2% cov)
 009fdd10  -    eastl::quick_sort<CapName*,less>: complete median-of-three partition + recursion; no similarly sized candidate symbol (inlined/merged) | difftest WEAK (36 valid, 17.2% cov)
 009fdec0  42   cRemapCommand::Execute: complete arg fetch + remap store; virtual dispatch scheduling differs | difftest WEAK (21 valid, 11.5% cov)
 009fdf80  108  cDeformBlocksEnabledCommand::Execute(bool): complete; branch layout differs | difftest WEAK (51 valid, 100% cov) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]

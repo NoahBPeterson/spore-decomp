@@ -66,3 +66,5 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?ResetDefault@GaitStaticTable@@QAEXXZ  009e4aa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Blend@GaitKeyData@@QAEXPBU1@M0@Z  009e37c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?BuildFromSource@GaitStaticTable@@QAEXPBUGaitParserHolder@@@Z  009e4c00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?BlendKeys@GaitKeyData@@QAEXPBU1@M0@Z  009e1470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?SampleFootAt@@YGXPAUGaitFoot@@IPBUGaitKeyData@@M1@Z  009dc5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
