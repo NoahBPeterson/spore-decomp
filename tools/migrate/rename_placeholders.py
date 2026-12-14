@@ -19,7 +19,9 @@ Only taken when all of these hold, per address in a file:
     headers declare (not a class: a method needs its call sites rewritten, which this tool does not do);
   - every declaration of the placeholder in the file is a one-line declaration at file scope, the file does not define
     it (no `// @ 0x<address>` marker), and no use calls it as a member (`p->FUN_x(`);
-  - the new name does not already appear in the file, and no scope part is a struct/class the file defines.
+  - the new name does not already appear in the file, and no scope part is a struct/class the file defines;
+  - no manifest/equivalent row or symbols/*.txt gives the qualified name another address, and no generated header
+    declares it with a different number of parameters (an overload tools/ci/targets.py cannot bind).
 A file whose build fails or whose gate fails is put back whole and logged.
 
     tools/migrate/rename_placeholders.py src/game/SPAudio [more dirs or .cpp files] [--jobs 4] [--dry-run] [--log F]
@@ -66,6 +68,49 @@ def load_names(evidence=STRONG):
     return good
 
 
+def arity(params):
+    """number of parameters in a parameter list ('', 'void' -> 0; '...' counts as one)"""
+    params = re.sub(r"\([^()]*\)|<[^<>]*>", "", params).strip()
+    return 0 if params in ("", "void") else params.count(",") + 1
+
+
+def header_arities():
+    """qualified name -> {parameter counts} of the free functions the generated headers declare in namespaces"""
+    out = collections.defaultdict(set)
+    tok = re.compile(r"\bnamespace\s+(\w+)\s*\{|\b(?:struct|class|union|enum)\b[^;{()]*\{|\{|\}"
+                     r"|\b([A-Za-z_]\w*)\s*\(((?:[^()]|\([^()]*\))*)\)")
+    for dp, _d, fs in os.walk(INC):
+        for f in fs:
+            if not f.endswith((".h", ".hpp", ".inl")):
+                continue
+            stack = []
+            for m in tok.finditer(masked(open(os.path.join(dp, f), errors="replace").read())):
+                if m.group(1):
+                    stack.append(m.group(1))
+                elif m.group(0) == "}":
+                    stack and stack.pop()
+                elif m.group(0).endswith("{"):
+                    stack.append(None)
+                elif m.group(2) and stack and None not in stack:
+                    out["::".join(stack + [m.group(2)])].add(arity(m.group(3)))
+    return out
+
+
+def bound_elsewhere():
+    """qualified name -> {addresses} that manifest/equivalent rows and symbols/*.txt give a mangled name of"""
+    out = collections.defaultdict(set)
+    rx = re.compile(r"\?(\w+)@((?:\w+@)+)@\S*\s+([0-9a-fA-F]{8})\b")
+    for top in ("src/game", "match/slices", "symbols"):
+        for dp, _d, fs in os.walk(os.path.join(ROOT, top)):
+            for f in fs:
+                if f in ("manifest.txt", "equivalent.txt") or (top == "symbols" and f.endswith(".txt")):
+                    for line in open(os.path.join(dp, f), errors="replace"):
+                        for m in rx.finditer(line):
+                            q = "::".join(reversed(m.group(2).rstrip("@").split("@"))) + "::" + m.group(1)
+                            out[q].add(m.group(3).lower())
+    return out
+
+
 def depth_at_lines(m):
     """brace depth at the start of each line of masked text m"""
     out, d = [], 0
@@ -75,8 +120,9 @@ def depth_at_lines(m):
     return out
 
 
-def rewrite(text, good):
-    """(new text, {address: qualified name}) for one file"""
+def rewrite(text, good, hdr=None, bound=None):
+    """(new text, {address: qualified name}) for one file. hdr: header_arities(); bound: bound_elsewhere()"""
+    hdr, bound = hdr or {}, bound or {}
     m = masked(text)
     lines, mlines = text.split("\n"), m.split("\n")
     depth = depth_at_lines(m)
@@ -109,6 +155,11 @@ def rewrite(text, good):
             continue                     # the name is taken in this file
         if any(re.search(r"\b(?:struct|class|union)\s+%s\b" % p, m) for p in parts[:-1]):
             continue
+        q = "::".join(parts)
+        if bound.get(q) and a not in bound[q]:
+            continue                     # a matched row already gives this name another address
+        if q in hdr and any(arity(_DECL.match(lines[i]).group("params")) not in hdr[q] for i in idx):
+            continue                     # a header declares it with other parameters: an overload the checks cannot bind
         done[a] = "::".join(parts)
         for i in idx:
             d = _DECL.match(lines[i])
@@ -159,6 +210,7 @@ def main():
                     help="pdb_names.json 'how' values to take (default: %(default)s; callee-inferred names are skipped)")
     a = ap.parse_args()
     good = load_names(tuple(a.evidence.split(",")))
+    hdr, bound = header_arities(), bound_elsewhere()
     files = []
     for p in a.paths:
         p = os.path.relpath(os.path.join(ROOT, p) if not os.path.isabs(p) else p, ROOT)
@@ -174,7 +226,7 @@ def main():
     def one(f):
         path = os.path.join(ROOT, f)
         old = open(path, encoding="utf-8", errors="surrogateescape").read()
-        new, done = rewrite(old, good)
+        new, done = rewrite(old, good, hdr, bound)
         if not done:
             return f, 0, ""
         uses = sum(len(_PH.findall(masked(old))) for _ in [0]) - len(_PH.findall(masked(new)))
