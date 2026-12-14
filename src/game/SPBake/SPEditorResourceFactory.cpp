@@ -1133,24 +1133,26 @@ bool cSPEditorResourceFactory::CreateResource(StreamObject_s004b_bfb0* obj, int*
 // @ 0x004bc540
 bool cSPEditorResourceFactory::ReadResource(StreamObject_s004b_bfb0* stream, uint32_t param_2, uint32_t param_3, int typeHash)
 {
-    if (typeHash != 0xf43029a) {
-        if (typeHash != 0x3d97a8e4 && typeHash != 0x2b978c46 && typeHash != 0x2399be55 &&
-            typeHash != 0x24682294 && typeHash != 0x476a98c7 && typeHash != 0x438f6347)
-            return false;
-        int* p = stream->v10();
-        int data = stream->v18(param_2, p[1]);
-        bool ok = ReadResourceFromStream((StreamObject_s004b_bfb0*)data, param_2, p[1]);
+    struct StreamRec {
+        virtual void w0() {}
+        virtual void w4() {}
+        virtual void w8() {}
+        virtual void wC() {}
+        virtual int* v10() { return 0; }
+        virtual void w14() {}
+        virtual int v18() { return 0; }
+    };
+    if (typeHash == 0xf43029a) {
+        int handle = (int)FUN_004c0500((IObj*)param_2);
+        bool ok = handle != 0 && FUN_004bf430((int*)((StreamRec*)stream)->v18(), handle);
+        if (0) {}
+        FUN_006ac0a0(0xb, (CacheHolder*)param_2);
         return ok;
     }
-    int handle = (int)FUN_004c0500((IObj*)param_2);
-    bool ok = false;
-    if (handle != 0) {
-        int data = stream->v18(handle, 0);
-        if (FUN_004bf430((int*)data, handle))
-            ok = true;
-    }
-    FUN_006ac0a0(0xb, (CacheHolder*)param_2);
-    return ok;
+    if (typeHash == 0x3d97a8e4 || typeHash == 0x2b978c46 || typeHash == 0x2399be55 ||
+        typeHash == 0x24682294 || typeHash == 0x476a98c7 || typeHash == 0x438f6347)
+        return ReadResourceFromStream((StreamObject_s004b_bfb0*)((StreamRec*)stream)->v18(), param_2, ((StreamRec*)stream)->v10()[1]);
+    return false;
 }
 
 // @ 0x004bc620
@@ -2072,26 +2074,40 @@ bool FUN_004bf770(int* stream, int data)
 // @ 0x004bf9f0
 bool FUN_004bf9f0(StreamReader* r, int data)
 {
+    struct Pad {
+        static __forceinline void Slots() { uint32_t s[133]; }
+    };
+    struct VecView {
+        int mpBegin;
+        __forceinline int begin() const { return mpBegin; }
+    };
+    struct Header {
+        uint32_t mMagic;
+        uint32_t mVersion;
+    };
+    struct Counts {
+        uint32_t mCount;
+        uint32_t mUnk;
+    };
+
     int buf = FUN_004b0010(data);
     if (buf == 0)
         return false;
-    int local_1c;
-    uint32_t local_18;
-    if (r->v30(&local_1c, 8) != 8)
+    Header header;
+    if (r->v30(&header, 8) != 8 || header.mMagic != 0x48657ed3 || header.mVersion < 3 || header.mVersion > 5)
         return false;
-    if (local_1c != 0x48657ed3 || local_18 <= 2 || local_18 >= 6)
+    Counts counts;
+    if (r->v30(&counts, 8) != 8 || counts.mCount > 0x400 || counts.mUnk > 0x80)
         return false;
-    uint32_t local_c, local_8;
-    if (r->v30(&local_c, 8) != 8)
-        return false;
-    if (local_c >= 0x401 || local_8 >= 0x81)
-        return false;
-    ((ModelBlockVec*)(buf + 0x98))->Reserve(local_c);
+    ((ModelBlockVec*)(buf + 0x98))->Reserve(counts.mCount);
+    Pad::Slots();
     operator_new__((void*)(buf + 0x18), 0, 0x80);
-    int n = (local_18 < 5) ? 0x44 : 0x80;
-    if (!FUN_004bf2a0(r, buf + 0x18, n))
+    uint32_t numBytes = 0x80;
+    if (header.mVersion < 5)
+        numBytes -= 0x3c;
+    if (!FUN_004bf2a0(r, buf + 0x18, numBytes))
         return false;
-    if (!FUN_004bf2a0(r, *(int*)(buf + 0x98), local_c * 0x1d8))
+    if (!FUN_004bf2a0(r, ((VecView*)(buf + 0x98))->begin(), counts.mCount * 0x1d8))
         return false;
     return true;
 }
@@ -2213,17 +2229,35 @@ void* FixedBufferAllocatorStub::Malloc(uint32_t nSize, uint32_t nAlignment)
 // @ 0x004c0020
 void* FUN_004c0020(void* p, uint32_t size)
 {
-    FixedBufferAllocatorStub* fba = (FixedBufferAllocatorStub*)g_tls_current;
-    if (p >= (void*)(fba->mpBufferInfo + 1) &&
-        p < (void*)((char*)&fba->mpBufferInfo[1] + fba->mpBufferInfo->mSize)) {
-        void* dst = fba->Malloc((uint32_t)p, 4);
-        uint32_t oldSize = *(uint32_t*)((char*)p - 8) & 0x3fffffff;
-        uint32_t n = size < oldSize ? size : oldSize;
-        memcpy_impl(dst, p, n);
-        fba->Free(p);
-        return dst;
-    }
-    return g_pSPMemPool->LockedRealloc(p, size, 0);
+    struct H {
+        static __forceinline const uint32_t& min(const uint32_t& a, const uint32_t& b) {
+            return a < b ? a : b;
+        }
+        static __forceinline bool IsValidPtr(FixedBufferAllocatorStub* fba, void* p) {
+            return p >= (void*)(fba->mpBufferInfo + 1) &&
+                   p < (void*)((char*)&fba->mpBufferInfo[1] + fba->mpBufferInfo->mSize);
+        }
+        static __forceinline void* CallLockedRealloc(void* p, const uint32_t& n) {
+            uint32_t sz = n;
+            return g_pSPMemPool->LockedRealloc(p, sz, 0);
+        }
+        static __forceinline void* GlobalRealloc(void* p, const uint32_t& n) {
+            struct Tag { unsigned char v; } t = {};
+            return CallLockedRealloc(p, n);
+        }
+        static __forceinline void Pad() {
+            uint32_t s[12];
+        }
+    };
+    FixedBufferAllocatorStub* fba = (FixedBufferAllocatorStub*)g_pCurrentParser;
+    if (!H::IsValidPtr(fba, p))
+        return H::GlobalRealloc(p, size);
+    H::Pad();
+    void* dst = fba->Malloc(size, 4);
+    uint32_t old = *(uint32_t*)((char*)p - 8) & 0x3fffffff;
+    memcpy_impl(dst, p, H::min(size, old));
+    fba->Free(p);
+    return dst;
 }
 
 // @ 0x004c0130

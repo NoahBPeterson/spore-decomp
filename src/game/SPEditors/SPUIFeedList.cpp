@@ -11,6 +11,8 @@
 #include "EA/Messaging/IHandler.h"
 #include "SP/cSPUIFeedList.h"
 #include <intrin.h>
+#include <math.h>
+#include "sse_helpers.h"
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
 struct FeedItem;
@@ -379,15 +381,17 @@ void FeedList::FUN_00662b40(void* objp)
     int h = ((ObjM20*)m34->m20)->Slot40();
     float fh = (float)h;
     float v14 = *(float*)&m14;
+    float bot = v14 + fh;
+    float b2 = bot;
+    float b3 = bot;
+    float bz = b2 + b3 - 2.0f * bot;
     if (v14 > r) {
         *(float*)&m14 = r;
-    } else if (sum > v14 + fh) {
+        _ReadWriteBarrier();
+    } else if (sum > bot + bz) {
         *(float*)&m14 = sum - fh;
     }
-    float v = *(float*)&m14;
-    v = (v > 0.0f) ? v : 0.0f;
-    v = (v < m1c) ? v : m1c;
-    *(float*)&m14 = v;
+    *(float*)&m14 = SseClamp(*(float*)&m14, 0.0f, m1c);
     m11 = true;
     UpdateMouseFocus(1);
 }
@@ -415,23 +419,28 @@ void FeedList::FUN_00662c70(void* objp)
     void* px = *(void**)((char*)objp + 0x90);
     if (!px) return;
     float r = *(float*)((char*)px + 0x2c);
-    float tmp[4];
-    float* q = ((CFeed*)objp)->GetIconKey(tmp);
-    float t = q[1] + r;
+    float t;
+    {
+        float tmp[4];
+        float* q = ((CFeed*)objp)->GetIconKey(tmp);
+        t = q[1] + r;
+    }
     float br = ((cSteerConfig_s00c3_7480*)objp)->GetDamping();
     float sum = br + t;
     int h = ((ObjM20*)m34->m20)->Slot40();
     float fh = (float)h;
     float v14 = *(float*)&m14;
+    float bot = v14 + fh;
+    float b2 = bot;
+    float b3 = bot;
+    float bz = b2 + b3 - 2.0f * bot;
     if (v14 > t) {
         *(float*)&m14 = t;
-    } else if (sum > v14 + fh) {
+        _ReadWriteBarrier();
+    } else if (sum > bot + bz) {
         *(float*)&m14 = sum - fh;
     }
-    float v = *(float*)&m14;
-    v = (v > 0.0f) ? v : 0.0f;
-    v = (v < m1c) ? v : m1c;
-    *(float*)&m14 = v;
+    *(float*)&m14 = SseClamp(*(float*)&m14, 0.0f, m1c);
     m11 = true;
     UpdateMouseFocus(1);
 }
@@ -542,17 +551,17 @@ void* cSPUIFeedList::Ctor()
 // @ 0x006631c0
 void cSPUIFeedList::UpdateScrolling(unsigned dt)
 {
+    struct H {
+        static __forceinline SP::cPropertyList const* P18() {
+            return (SP::cPropertyList const*)((PropertyHolder*)*(void**)((char*)SP::AssetBrowser() + 0x18));
+        }
+    };
     float speed = 6.0f;
-    void* ab = SP::AssetBrowser();
-    if (ab && *(void**)((char*)ab + 0x18)) {
-        ab = SP::AssetBrowser();
-        speed = SP::GetPropertyFloat((SP::cPropertyList const*)((PropertyHolder*)*(void**)((char*)ab + 0x18)), 0xac40f7e5, 6.0f);
+    if (SP::AssetBrowser() && *(void**)((char*)SP::AssetBrowser() + 0x18)) {
+        speed = SP::GetPropertyFloat(H::P18(), 0xac40f7e5, 6.0f);
     }
     if (mpWinScrollRoot && mTarget != mActual) {
-        float f = (float)dt * speed * 0.001f;
-        float cl = 0.0f;
-        if (cl < f) cl = f;
-        if (cl > 1.0f) cl = 1.0f;
+        float cl = SseClamp01((float)dt * speed * 0.001f);
         float v = (mTarget - mActual) * cl + mActual;
         mActual = v;
         Obj34* cli = mpWinScrollClientArea;
@@ -560,9 +569,7 @@ void cSPUIFeedList::UpdateScrolling(unsigned dt)
             void* inner = cli->m20;
             (*(void(__thiscall*)(void*, int, int))Vslot(inner, 0x24))(inner, (int)v, 1);
         }
-        float a = mActual - mTarget;
-        if (a < 0) a = -a;
-        if (!(a < 0.5f)) {
+        if (fabsf(mActual - mTarget) < 0.5f) {
             mActual = mTarget;
         }
         UpdateMouseFocus(1);

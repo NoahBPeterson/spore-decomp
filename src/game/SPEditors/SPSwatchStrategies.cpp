@@ -1922,6 +1922,7 @@ class cSPSwatchManager_s005f_5080 {
  public:
   cSPPaletteItemRollover* GetSwatchRollover();  // 0x0113ae10
   class cICameraManager* GetCameraManager();    // 0x01137690
+  void FUN_005f0380(void* creature);            // 0x005f0380
 };
 }
 namespace SP {
@@ -2044,6 +2045,12 @@ struct RefVec {
   AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpCapacity;
   void clear();  // 0x005f5970
   void DoDestroyValues(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* first, AutoRefCount_s005f_5080<cMWModel_s005f_5080>* last);  // 0x5f3680
+  inline void clear_005f5aa0() {
+    AutoRefCount_s005f_5080<cMWModel_s005f_5080>* first = mpBegin;
+    AutoRefCount_s005f_5080<cMWModel_s005f_5080>* last = mpEnd;
+    DoDestroyValues(first, last);
+    mpEnd -= (last - first);
+  }
 };
 }
 namespace SP {
@@ -5046,26 +5053,33 @@ struct cSPUILayeredObjectX_s005f_5080 : ::cSPUILayeredObject {
 // @ 0x005f5aa0
 void SP::cSwatch3DView::RemoveAllModels()
 {
-  if (mLayeredObject.mpObject == 0) {
-    if (mAnimWorld.mpObject == 0)
-      return;
-    ((RefVec*)&mModels)->clear();
-    if (mAnimatingCreature.mpObject == 0)
-      return;
-    ((cSwatchWindow_s005f_5080*)mAnimWorld.mpObject)->Vt3c(mAnimatingCreature.mpObject);
-  } else {
+  if (mLayeredObject.mpObject) {
     mLayeredObject.mpObject->RemoveAllModels();
     static_cast<cSPUILayeredObjectX_s005f_5080*>(mLayeredObject.mpObject)->FUN_008eb830(0);
-    if (mAnimatingCreature.mpObject == 0)
-      return;
-    SwatchManager();
-    FUN_005f0380();
+    if (mAnimatingCreature.mpObject) {
+      ((cSPSwatchManager_s005f_5080*)SwatchManager())->FUN_005f0380(mAnimatingCreature.mpObject);
+      if (mAnimatingCreature.mpObject) {
+        cAnimWorld_s005f_5080* w = (cAnimWorld_s005f_5080*)mAnimatingCreature.mpObject;
+        mAnimatingCreature.mpObject = 0;
+        w->Release();
+      }
+    }
+  } else if (mAnimWorld.mpObject) {
+    RefVec* const models = (RefVec*)&mModels;
+    AutoRefCount_s005f_5080<cMWModel_s005f_5080>* begin = models->mpBegin;
+    AutoRefCount_s005f_5080<cMWModel_s005f_5080>* end = models->mpEnd;
+    AutoRefCount_s005f_5080<cMWModel_s005f_5080>* p = copy_refs(end, end, begin);
+    models->DoDestroyValues(p, models->mpEnd);
+    models->mpEnd -= (end - begin);
+    if (mAnimatingCreature.mpObject) {
+      ((cSwatchWindow_s005f_5080*)mAnimWorld.mpObject)->Vt3c(mAnimatingCreature.mpObject);
+      if (mAnimatingCreature.mpObject) {
+        cAnimWorld_s005f_5080* w = (cAnimWorld_s005f_5080*)mAnimatingCreature.mpObject;
+        mAnimatingCreature.mpObject = 0;
+        w->Release();
+      }
+    }
   }
-  if (mAnimatingCreature.mpObject == 0)
-    return;
-  cAnimWorld_s005f_5080* w = (cAnimWorld_s005f_5080*)mAnimatingCreature.mpObject;
-  mAnimatingCreature.mpObject = 0;
-  w->Release();
 }
 
 // @ 0x005f5b40
@@ -5461,40 +5475,35 @@ void SP::cSPSwatch::OnModelLoad()
   *(float*)(s + 0xdc) = 0.0f;
   ((ThisCallExterns*)s)->FUN_005f5080();
 
-  void* list = 0;
+  EA::AutoRefCount<SP::cPropertyList> list;
   void* pm = PropertyManager();
-  if (list) {
-    list = 0;
-    ((void(__thiscall*)(void*))((*(void***)list)[4 / 4]))(list);
-  }
-  bool ok = ((bool(__thiscall*)(void*, uint32_t, uint32_t, void**))
+  bool ok = ((bool(__thiscall*)(void*, uint32_t, uint32_t, SP::cPropertyList**))
                  ((*(void***)pm)[0x2c / 4]))(pm, *(uint32_t*)(s + 0x4c),
-                                             *(uint32_t*)(s + 0x54), &list);
+                                             *(uint32_t*)(s + 0x54), list.AsPPTypeParam());
   if (ok) {
-    float vec[3];
-    if (SP::GetPropertyAsVector3((SP::cPropertyList const*)list, 0x72a87cc2, (cSPVector3*)vec)) {
+    cSPVector3 vec;
+    if (SP::GetPropertyAsVector3(list, 0x72a87cc2, &vec)) {
       SwatchMatrix3 tmp;
       float mat[9];
-      const float d2r = *(float*)0x13f9d60;
-      vec[0] *= d2r;
-      vec[1] *= d2r;
-      vec[2] *= d2r;
-      Matrix33FromEulerXYZ(mat, vec);
-      tmp.Assign(mat);
-      for (int i = 0; i < 9; i++)
-        ((float*)(s + 0x98))[i] = tmp.m[i];
+      const float d2r = 0.017453292f;
+      float t[3];
+      t[0] = vec.x * d2r;
+      t[1] = vec.y * d2r;
+      t[2] = vec.z * d2r;
+      for (int i = 0; i < 3; i++)
+        (&vec.x)[i] = t[i];
+      tmp.Assign(Matrix33FromEulerXYZ(mat, &vec));
+      *(SwatchMatrix3*)(s + 0x98) = tmp;
     }
-    if (*(uint8_t*)(s + 0x163)) {
-      if (*(uint8_t*)(s + 0x16c))
-        ((ThisCallExterns*)s)->FUN_005f40b0();
-      InitStaticEffects();
-      ((SP::cSPSwatch_s005f_2780*)s)->StartModelEffects();
-    }
-    if (*(uint8_t*)(s + 0x160) == 0)
-      ((ThisCallExterns*)s)->FUN_005f3cf0();
   }
-  if (list)
-    ((void(__thiscall*)(void*))((*(void***)list)[4 / 4]))(list);
+  if (*(uint8_t*)(s + 0x163)) {
+    if (*(uint8_t*)(s + 0x16c))
+      ((ThisCallExterns*)s)->FUN_005f40b0();
+    InitStaticEffects();
+    ((SP::cSPSwatch_s005f_2780*)s)->StartModelEffects();
+  }
+  if (*(uint8_t*)(s + 0x160) == 0)
+    ((ThisCallExterns*)s)->FUN_005f3cf0();
 }
 
 // @ 0x005f6bd0
@@ -5595,17 +5604,22 @@ bool Obj_ecdc70::FUN_00ecdc70()
 void __fastcall FUN_00ecdcc0(int self)
 {
     ((SwatchExt_005f4750*)self)->OnLeftMouseDown_005f4750();
-    FUN_00401020();
-    void* prop = (void*)FUN_0113ae10();
+    void* prop = ((SP::cSPSwatchManager*)FUN_00401020())->GetSwatchRollover();
     void* cand = *(void**)(*(int*)(self + 0x17c) + 0x14);
     if (cand && *(char*)(*(int*)(self + 0x17c) + 0x31) != 0)
         prop = cand;
     if (prop && *(char*)(self + 0x16b) != 0) {
         int* wm = SP_WindowManager();
-        int* w = (int*)K0(wm, 4);
-        float* r = (float*)K0(w, 0x34);
-        cSPUIPropertyLayout_SetPositionAndOffset(prop, *(float*)(self + 0x84),
-            *(float*)(self + 0x88), (r[2] - r[0]) * 0.09375f, (r[3] - r[1]) * -0.025f);
+        int* w = ((int*(__thiscall*)(void*))VTB(wm, 4))(wm);
+        float* r = ((float*(__thiscall*)(void*))VTB(w, 0x34))(w);
+        float l, ri, t, b;
+        if (self) {
+            l = r[0]; ri = r[2]; t = r[1]; b = r[3];
+        } else {
+            l = r[0]; ri = r[2]; t = r[1]; b = r[3];
+        }
+        ((::cSPUIPropertyLayout*)prop)->SetPositionAndOffset(*(float*)(self + 0x84),
+            *(float*)(self + 0x88), (ri - l) * 0.09375f, (b - t) * -0.025f);
     }
 }
 

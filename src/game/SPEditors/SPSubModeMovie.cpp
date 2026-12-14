@@ -4540,29 +4540,41 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::ShowSendVideoURLDialog()
 // @ 0x00f066c0
 bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::SelectRecording(int* pIndex, void* pOut)
 {
-    mVecA.Release_00760c40(&mVecA.mpBegin[*pIndex]);
+    struct VecView {
+        void** mpBegin;
+        void** mpEnd;
+        void** mpCap;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        void* operator[](int i) const { return mpBegin[i]; }
+    };
+    struct Out12 { u32 a, b, c; };
+    struct IMgr {
+        virtual void _v0() {} virtual void _v1() {} virtual void _v2() {} virtual void _v3() {}
+        virtual void _v4() {} virtual void _v5() {} virtual void _v6() {} virtual void _v7() {}
+        virtual void _v8() {} virtual void _v9() {} virtual void _v10() {}
+        virtual Out12 Get(void* id) { Out12 o = {0,0,0}; return o; }
+    };
+    VecView* const vecA = (VecView*)&mVecA;
+    mVecA.Release_00760c40(&vecA->mpBegin[*pIndex]);
     mVecB.Release_00760c40(&mVecB.mpBegin[*pIndex]);
 
-    int n = (int) (mVecA.mpEnd - mVecA.mpBegin);
+    int n = vecA->size();
     if (*pIndex == n && *pIndex != 0)
         --*pIndex;
-    bool sel = (*pIndex < (int) (mVecA.mpEnd - mVecA.mpBegin));
+    bool sel = (*pIndex < vecA->size());
     if (sel) {
-        void* mgr = FUN_0067dd60();
-        char loc[12];
-        void* res = ((FnR2) VT(mgr, 0x2c))(mgr, loc, (void*) (size_t) mVecA.mpBegin[*pIndex]);
-        *((u32*) pOut + 0) = *((u32*) res + 0);
-        *((u32*) pOut + 1) = *((u32*) res + 1);
-        *((u32*) pOut + 2) = *((u32*) res + 2);
+        IMgr* mgr = (IMgr*)FUN_0067dd60();
+        *(Out12*)pOut = mgr->Get((*vecA)[*pIndex]);
     }
-    bool bVar6 = ((u32) (mVecA.mpEnd - mVecA.mpBegin) < 0x32);
-    if (m38 != 0) {
-        void* w = ((FnR2) VT(m38, 0xf0))(m38, (void*) 0x78d57d8, (void*) 1);
+    bool bVar6 = ((u32)vecA->size() < 0x32);
+    if (IWindow_s00f0_4140* u = (IWindow_s00f0_4140*)m38) {
+        IWindow_s00f0_4140* w = (IWindow_s00f0_4140*)u->FindChild(0x78d57d8, 1);
         if (w != 0)
-            ((FnWin2) VT(w, 0x7c))(w, 2, (int) bVar6);
+            w->SetFlag(2, bVar6);
     }
-    if (*(u32*) 0x16c7aa4 != 0 && *(u32*) (0x16c7aa4 + 0x14) != 0)
-        FUN_00ed4f00((int) bVar6);
+    void* o = *(void**)((char*)gField_016c7aa4 + 0x14);
+    if (o != 0)
+        ((CEdObj*)o)->Method(bVar6);
     return sel;
 }
 

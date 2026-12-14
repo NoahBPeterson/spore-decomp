@@ -66,6 +66,7 @@ class vector_s0062_1830 { public:   // stub for vector<ControlDrawable>; receive
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 extern "C" ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* last, ControlDrawable* destEnd) throw(...);  // 0x00621d50 (stays in the slice: not this object's)
+extern "C" ControlDrawable* FUN_00621d10(ControlDrawable* first, ControlDrawable* last, ControlDrawable* dest) throw(...);  // 0x00621d10
 
 // ---- items of slice s00622130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned, void* p) { return p; }
@@ -219,38 +220,39 @@ extern "C" ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDr
 // @ 0x00621db0
 bool cXHTMLControlAppearance::CreateHitMaskFromResource(int* name, int* appearance, void** out)
 {
-  uint32_t hash = EA::Hash::FNV1_String16((wchar_t const*)name, 0x811c9dc5, 0);   // FNV over the wide name
+  struct ResMgr {
+    virtual void v0() = 0;
+    virtual void v1() = 0;
+    virtual void v2() = 0;
+    virtual bool GetResource(void*, void**, int, int, int, void*) = 0;
+  };
 
-  // Two 3-dword request descriptors built on the stack; slot 3 takes desc2 first
-  // and desc1 last.
-  DESC1 desc1;
-  desc1.hash  = hash;
-  desc1.kind  = 0x19aef76u;
-  desc1.owner = appearance;
+  uint32_t hash = EA::Hash::FNV1_String16((wchar_t const*)appearance, 0x811c9dc5, 0);
 
   DESC2 desc2;
   desc2.hash  = hash;
   desc2.magic = 0x2f7d0004u;
-  desc2.owner = appearance;
+  desc2.owner = name;
+
+  DESC1 desc1;
+  *(DESC2*)&desc1 = desc2;
+  desc1.kind  = 0x19aef76u;
 
   *out = 0;
-  void* req = 0;
-  void* mgr = FUN_008de1a0();
-  if (req) { void* o = req; req = 0; ((void(__thiscall*)(void*))Vt(o)[1])(o); }
+  ref_ptr<Drawable_s0062_2130> req;
+  ResMgr* mgr = (ResMgr*)FUN_008de1a0();
+  req = (Drawable_s0062_2130*)0;
 
-  bool ok = ((bool(__thiscall*)(void*, void*, void**, int, int, int, void*))Vt(mgr)[3])
-                (mgr, &desc2, &req, 0, 0, 0, &desc1);
+  bool ok = mgr->GetResource(&desc2, (void**)&req.mp, 0, 0, 0, &desc1);
   if (ok) {
-    if (appearance == 0) return false;
-    void* r = ((void*(__thiscall*)(void*, uint32_t))Vt(appearance)[3])(appearance, 0xf074e1c8);
+    if (req.mp == 0) return false;
+    void* r = req.mp->GetDrawable(0xf074e1c8);
     if (r) {
       *out = r;
-      ((void(__thiscall*)(void*))Vt(r)[0])(r);
-      if (appearance) ((void(__thiscall*)(void*))Vt(appearance)[1])(appearance);
+      ((RefObj*)r)->AddRef();
       return true;
     }
   }
-  if (appearance) ((void(__thiscall*)(void*))Vt(appearance)[1])(appearance);
   return false;
 }
 
@@ -294,52 +296,52 @@ ControlDrawable* eastl::vector_s0062_1830::erase(ControlDrawable* first, Control
 // @ 0x00621fc0
 void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const ControlDrawable& value)
 {
-  void* self = this;
-  ControlDrawable** pBegin = (ControlDrawable**)self;
-  ControlDrawable** pEnd = (ControlDrawable**)((char*)self + 4);
-  ControlDrawable** pCap = (ControlDrawable**)((char*)self + 8);
-  ControlDrawable* end = *pEnd;
-  if (end != *pCap) {
-    if (position <= end && end < (ControlDrawable*)pEnd) position += 1;
-    if (end) {
-      end->mId = end[-1].mId;
-      end->mpDrawable = end[-1].mpDrawable;
-      if (end->mpDrawable)
-        ((void(__thiscall*)(Drawable*))Vt(end->mpDrawable)[0])(end->mpDrawable);
+  if (mpEnd != mpCap) {
+    const ControlDrawable* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    ControlDrawable* e = mpEnd;
+    if (e) {
+      e->mId = e[-1].mId;
+      Drawable* d = e[-1].mpDrawable;
+      e->mpDrawable = d;
+      if (d)
+        ((void(__thiscall*)(Drawable*))Vt(d)[0])(d);
     }
-    UninitCopyBackward(position, end - 1, end);
-    position->mId = value.mId;
-    Drawable* p = value.mpDrawable;
-    Drawable* old = position->mpDrawable;
+    UninitCopyBackward(position, mpEnd - 1, mpEnd);
+    *(volatile uint32_t*)&position->mId = pValue->mId;
+    Drawable* p = pValue->mpDrawable;
+    Drawable* old = *(Drawable* volatile*)&position->mpDrawable;
     if (p != old) {
       if (p) ((void(__thiscall*)(Drawable*))Vt(p)[0])(p);
       position->mpDrawable = p;
       if (old) ((void(__thiscall*)(Drawable*))Vt(old)[1])(old);
     }
-    *pEnd = end + 1;
+    ++mpEnd;
     return;
   }
-  int n = (int)(end - *pBegin);
-  int cap;
-  if (n == 0) cap = 1;
-  else cap = n * 2;
-  ControlDrawable* newBuf = 0;
-  if (cap != 0)
-    newBuf = (ControlDrawable*)operator new[](cap * 8, "Editor", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-  ControlDrawable* mid = UninitCopy(*pBegin, position, newBuf);
-  UninitCopyBackward(*pBegin, position, newBuf);
+  uint32_t n = (uint32_t)(mpEnd - mpBegin);
+  uint32_t cap = (n > 0) ? (n * 2) : 1;
+  ControlDrawable* newBuf = (cap != 0)
+    ? (ControlDrawable*)operator new[](cap * 8, "Editor", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+    : 0;
+  ControlDrawable* first = mpBegin;
+  ControlDrawable* mid = UninitCopy(first, position, newBuf);
+  FUN_00621d10(first, position, newBuf);
   if (mid) {
     mid->mId = value.mId;
     mid->mpDrawable = value.mpDrawable;
     if (mid->mpDrawable)
       ((void(__thiscall*)(Drawable*))Vt(mid->mpDrawable)[0])(mid->mpDrawable);
   }
-  ControlDrawable* tail = UninitCopy(position, end, mid + 1);
-  if (*pBegin && *(int*)((char*)*pBegin - 4) != 0) operator delete[](*pBegin);
-  *pBegin = newBuf;
-  *pEnd = tail;
-  *pCap = newBuf + cap;
+  ControlDrawable* oldEnd = mpEnd;
+  ControlDrawable* tail = UninitCopy(position, oldEnd, mid + 1);
+  FUN_00621d10(position, oldEnd, mid + 1);
+  if (mpBegin && *(int*)((char*)mpBegin - 4) != 0) operator delete[](mpBegin);
+  mpBegin = newBuf;
+  mpEnd = tail;
+  mpCap = newBuf + cap;
 }
 
 // @ 0x00622130

@@ -3625,7 +3625,7 @@ public:
     Alloc mAlloc;
 
     basic_string_s0057_e480() : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(0); }
-    basic_string_s0057_e480(const basic_string_s0057_e480& x);                // 0x0056e2d0
+    __declspec(noalias) basic_string_s0057_e480(const basic_string_s0057_e480& x);                // 0x0056e2d0
     ~basic_string_s0057_e480()
     {
         if ((mpCapacity - mpBegin) > 1) {
@@ -10375,20 +10375,29 @@ void SP::cAppModeEditorBase_s0057_9e20::SendBehaviorMessage(BMsg* msg)
 // @ 0x0057a960
 Bits128 SP::cAppModeEditorBase_s0057_9e20::GetMask()
 {
-    Bits128 out;
+    struct BitsetOps : Bits128 {
+        BitsetOps(Uninit u) : Bits128(u) {}
+        BitsetOps(unsigned a, unsigned b, unsigned c, unsigned d) : Bits128(a, b, c, d) {}
+        BitsetOps operator~() const {
+            BitsetOps r((Uninit()));
+            for (int i = 0; i < 4; ++i)
+                r.w[i] = ~w[i];
+            return r;
+        }
+        BitsetOps& operator&=(const BitsetOps& rhs) {
+            for (int i = 0; i < 4; ++i)
+                w[i] &= rhs.w[i];
+            return *this;
+        }
+    };
+
     int p = *(int*)((char*)this + 0x1cc);
     if (p != 0) {
-        out.w[0] = *(unsigned*)((char*)p + 0x24) & ~g_mec;
-        out.w[1] = *(unsigned*)((char*)p + 0x28) & ~g_mf0;
-        out.w[2] = *(unsigned*)((char*)p + 0x2c) & ~g_mf4;
-        out.w[3] = *(unsigned*)((char*)p + 0x30) & ~g_mf8;
-    } else {
-        out.w[0] = 0;
-        out.w[1] = 0;
-        out.w[2] = 0;
-        out.w[3] = 0;
+        Bits128 out = *(const Bits128*)((char*)p + 0x24);
+        static_cast<BitsetOps&>(out) &= ~BitsetOps(g_mec, g_mf0, g_mf4, g_mf8);
+        return out;
     }
-    return out;
+    return Bits128();
 }
 
 // @ 0x0057a9e0
@@ -11242,63 +11251,52 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e220(float a, float b, void* block, 
 void cAppModeEditorBase_s0057_d710::FUN_0057e340(bool active)
 {
     mAnimatingCreatureActive = active;
-    int n = 0;
     if (mAnimCreatureManager) {
         void* creature = mAnimCreatureManager->GetCreature(mShadowViewer);
         if (creature && *(char**)((char*)creature + 0x17c)) {
             cSphereListItem* list = *(cSphereListItem**)(*(char**)((char*)creature + 0x17c) + 0x2c0);
             if (list) {
-                n = (int)((list->mpEnd - list->mpBegin) / 0x14);
-                if (n > 0) {
-                    unsigned off = 0;
-                    do {
-                        char* item = *(char**)&list->mpBegin[off + 0xc];
-                        if (item) {
-                            char* iface = *(char**)item;
-                            if (iface) {
-                                typedef void (__cdecl *Fn)(void*, int, int, int);
-                                Fn fn = *(Fn*)(*(char**)iface + 0xc4);
-                                int flag = active;
-                                fn(item, flag, flag, 0);
-                            }
+                struct SphereEntry { char pad[0xc]; char* item; char pad2[4]; };
+                int n = (int)((list->mpEnd - list->mpBegin) / 0x14);
+                for (int i = 0; i < n; ++i) {
+                    char* item = ((SphereEntry*)list->mpBegin)[i].item;
+                    if (item) {
+                        char* iface = *(char**)item;
+                        if (iface) {
+                            typedef void (__thiscall *Fn)(void*, void*, bool, bool, int);
+                            Fn fn = *(Fn*)(*(char**)iface + 0xc4);
+                            fn(iface, item, active, active, 0);
                         }
-                        off += 0x14;
-                        --n;
-                    } while (n != 0);
-                    n = active;   // written last: the loop's count keeps this slot (retail's [esp+0x10])
+                    }
                 }
             }
         }
     }
-    n = active;   // the value also has to be live past the loop (retail reloads it into n)
     if (!active) {
         m70 = 0.0f;
     } else if (mD4) {
         mD4->F_0043cfc0(0, 1);
     }
-    cEditorModel_s0057_d710* model = mEditorSaveModel;
-    int* modelBegin = *(int**)((char*)model + 0x18);
-    int  count = (int)((*(int**)((char*)model + 0x1c) - modelBegin));
-    n = count >> 2;
-    if (n > 0) {
-        int i = 0;
-        do {
-            char* item = (char*)modelBegin[i];
-            if (item) {
-                typedef void (__thiscall *Fn0)(void*);
-                (*(Fn0*)(*(char**)item + 4))(item);
-                void* a = *(void**)(item + 0x10);
+    struct ModelVec { char** mpBegin; char** mpEnd; };
+    ModelVec* vec = (ModelVec*)((char*)mEditorSaveModel + 0x18);
+    unsigned i = 0;
+    unsigned count = (unsigned)(vec->mpEnd - vec->mpBegin);
+    for (; i < count; ++i) {
+        char* item = vec->mpBegin[i];
+        if (item) {
+            typedef void (__thiscall *Fn0)(void*);
+            (*(Fn0*)(*(char**)item + 4))(item);
+            void* a = *(void**)(item + 0x10);
+            if (a) {
                 char* b = *(char**)(item + 0x18);
-                if (a && b) {
-                    typedef void (__cdecl *Fn3)(void*, int, int, int);
+                if (b) {
+                    typedef void (__thiscall *Fn3)(void*, void*, bool, bool, int);
                     Fn3 fn = *(Fn3*)(*(char**)b + 0xc4);
-                    int inv = !active;
-                    fn(a, inv, inv, 0);
+                    fn(b, a, !active, !active, 0);
                 }
-                (*(Fn0*)(*(char**)item + 8))(item);
             }
-            ++i;
-        } while (i < n);
+            (*(Fn0*)(*(char**)item + 8))(item);
+        }
     }
     ((cAppModeEditorBase*)this)->UpdateAnimatedCreature();
 }
@@ -11613,14 +11611,19 @@ template <> vector_s0057_e480<Rec18>& vector_s0057_e480<Rec18>::operator=(const 
 bool __cdecl PopulateScriptList(ListUI* ui, const char* name, CharVec* v)
 {
     bool ok = true;
-    if (v->mpBegin == v->mpEnd)
-        return ok;
-    const eastl::basic_string_s0057_e480<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string_s0057_e480<wchar_t>());
-    ui->BeginList(s.mpBegin == s.mpEnd ? L"list" : s.mpBegin);
-    char* const end = v->mpEnd;
-    for (char* it = v->mpBegin; it != end; ++it)
-        ok = ok && UpdateEffectsAndObjectsStats(ui, 0, it, L"bool");
-    ui->EndList(s.mpBegin == s.mpEnd ? L"list" : s.mpBegin);
+    if (v->mpBegin != v->mpEnd) {
+        const eastl::basic_string_s0057_e480<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string_s0057_e480<wchar_t>());
+        if (s.mpBegin != s.mpEnd)
+            ui->BeginList(s.mpBegin);
+        else
+            ui->BeginList(L"list");
+        for (char* it = v->mpBegin, *end = v->mpEnd; it != end; ++it)
+            ok = ok && UpdateEffectsAndObjectsStats(ui, 0, it, L"bool");
+        if (s.mpBegin != s.mpEnd)
+            ui->EndList(s.mpBegin);
+        else
+            ui->EndList(L"list");
+    }
     return ok;
 }
 

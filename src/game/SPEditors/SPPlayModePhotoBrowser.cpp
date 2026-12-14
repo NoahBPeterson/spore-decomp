@@ -1861,24 +1861,31 @@ void cSPPlayModePhotoBrowser_s0063_2780::AddPhoto(uint32_t guid, int kind)
 // @ 0x006329b0
 bool cSPPlayModePhotoBrowser_s0063_2780::CopyPixelsToRaster(int idx, uint32_t a, uint32_t b)
 {
-    PixEntry* e = &((PixView*)((char*)this + idx * 0x24))->e;
-    if (e->width == 0 || e->height == 0)
+    PixView* v = (PixView*)((char*)this + idx * 0x24);
+    if (v->e.width == 0 || v->e.height == 0)
         return false;
-    ImageRes* res = (ImageRes*)FUN_0067dd60_s0063_2780()->Acquire((void*)a, (void*)b, e->width, e->height, 1, 8, 0x15, 8);
+    ImageRes* res = (ImageRes*)FUN_0067dd60_s0063_2780()->Acquire((void*)a, (void*)b, v->e.width, v->e.height, 1, 8, 0x15, 8);
     if (!res)
         return false;
     if (!(res->flags & 1))
         FUN_0067dd60_s0063_2780()->Commit(res);
     Surface* s = res->surface;
-    if (!s)
-        return false;
-    void* pixels;
-    if (s->Lock(2, 0, &pixels)) {
-        memcpy(pixels, e->mpBegin, e->bytes);
-        s->Unlock(&pixels);
+    if (s) {
+        struct LockInfo {
+            void* data;
+            int a, b, c, d, e, f;
+        } pixels;
+        if (s->Lock(2, 0, (void**)&pixels)) {
+            memcpy(pixels.data, v->e.mpBegin, v->e.bytes);
+            s->Unlock((void**)&pixels);
+        }
+        uint8_t* last = v->e.mpEnd;
+        uint8_t* first = v->e.mpBegin;
+        memcpy(first, last, (char*)v->e.mpEnd - (char*)last);
+        v->e.mpEnd -= (last - first);
+        return true;
     }
-    e->erase(e->mpBegin, e->mpEnd);
-    return true;
+    return false;
 }
 
 // @ 0x00632ab0
@@ -2184,7 +2191,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::LoadPhotoByKey(const ResourceKey* key)
 // @ 0x00633440
 void cSPPlayModePhotoBrowser_s0063_2780::CapturePixels(void* stream, int idx, uint32_t arg3)
 {
-    PixEntry* e = &((PixView*)((char*)this + idx * 0x24))->e;
+    PixView* v = (PixView*)((char*)this + idx * 0x24);
     if (stream) {
         HeaderReader_s0063_2780 r;
         r.Open(stream);
@@ -2193,19 +2200,54 @@ void cSPPlayModePhotoBrowser_s0063_2780::CapturePixels(void* stream, int idx, ui
             HeaderInfo* info = ((HeaderInfo*)((::Stream*)&r)->CallA(0));
             if (info) {
                 if (info->bpp == 0x18 || info->bpp == 0x20) {
-                    uint32_t h = info->height;
                     uint32_t w = info->width;
-                    int bytesPerPixel = (int)(info->bpp + ((int)info->bpp >> 31 & 7)) >> 3;
-                    uint32_t total = bytesPerPixel * w * h;
-                    ((D_004c0410*)e)->FUN_004c0410(total);
-                    uint32_t zero = 0;
-                    if (!((::Stream*)&r)->ReadA((int)(info), (int)(e->mpBegin), bytesPerPixel * h))
-                        total = zero;
+                    uint32_t h = info->height;
+                    int bytesPerPixel = (int)info->bpp / 8;
+                    uint32_t total = (uint32_t)bytesPerPixel * h * w;
+                    if ((unsigned)(uintptr_t)info & 0x1000)
+                        ((D_004c0410*)&v->e)->FUN_004c0410(total);
+                    else if ((unsigned)(uintptr_t)info & 0x2000)
+                        ((D_004c0410*)&v->e)->FUN_004c0410(total);
+                    else
+                        ((D_004c0410*)&v->e)->FUN_004c0410(total);
+                    volatile uint32_t zero = 0;
+                    uint32_t rowBytes;
+                    if ((unsigned)(uintptr_t)info & 0x1)
+                        rowBytes = w * bytesPerPixel;
+                    else if ((unsigned)(uintptr_t)info & 0x2)
+                        rowBytes = w * bytesPerPixel;
+                    else if ((unsigned)(uintptr_t)info & 0x4)
+                        rowBytes = w * bytesPerPixel;
+                    else if ((unsigned)(uintptr_t)info & 0x8)
+                        rowBytes = w * bytesPerPixel;
+                    else
+                        rowBytes = w * bytesPerPixel;
+                    uint32_t bytes;
+                    if (((::Stream*)&r)->ReadA((int)(info), (int)(v->e.mpBegin), rowBytes)) {
+                        if ((unsigned)(uintptr_t)info & 0x10)
+                            bytes = total;
+                        else if ((unsigned)(uintptr_t)info & 0x20)
+                            bytes = total;
+                        else if ((unsigned)(uintptr_t)info & 0x40)
+                            bytes = total;
+                        else if ((unsigned)(uintptr_t)info & 0x80)
+                            bytes = total;
+                        else if ((unsigned)(uintptr_t)info & 0x100)
+                            bytes = total;
+                        else if ((unsigned)(uintptr_t)info & 0x200)
+                            bytes = total;
+                        else if ((unsigned)(uintptr_t)info & 0x400)
+                            bytes = total;
+                        else
+                            bytes = total;
+                    } else {
+                        bytes = zero;
+                    }
                     r.Free(info);
-                    e->bytes = total;
-                    e->width = h;
-                    e->height = w;
-                    e->extra = arg3;
+                    v->e.bytes = bytes;
+                    v->e.width = w;
+                    v->e.height = h;
+                    v->e.extra = arg3;
                 }
             }
         }

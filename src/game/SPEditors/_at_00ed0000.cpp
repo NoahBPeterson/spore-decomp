@@ -2211,26 +2211,26 @@ void ScnRecBody::Finish()
 // @ 0x00ed3b20
 void ScnRecBody::ChooseSubCategory(void* sub, int key)
 {
-    Sub* node = g_16c7aa4_s00ed_37c0->sub;
     int alloc = ((C_007f54d0*)sub)->Get();
     if (alloc == -1) {
-        int n = node->FUN_00f46450(key);
+        Sub* s = g_16c7aa4_s00ed_37c0->sub;
+        int n = s->FUN_00f46450(key);
         ((void(__thiscall*)(void*, int))(*(void***)sub)[0x1c / 4])(sub, n);
         RemoveIcon(n);
     } else {
-        if (alloc == -2) {
-            node->FUN_00f42580(key);
-            node->db[0x14c] = 0;
-            ((void(__thiscall*)(void*))(*(void***)sub)[0x14 / 4])(sub);
-        } else {
-            node->FUN_00f43af0(alloc, key);
-            Any* rec = node->FUN_00f3e8a0(alloc);
+        if (alloc != -2) {
+            g_16c7aa4_s00ed_37c0->sub->FUN_00f43af0(alloc, key);
+            Any* rec = g_16c7aa4_s00ed_37c0->sub->FUN_00f3e8a0(alloc);
             *((char*)rec + 0x1c) = 0;
             ((void(__thiscall*)(void*))(*(void***)sub)[0x14 / 4])(sub);
             DeselectTwo(alloc);
+        } else {
+            g_16c7aa4_s00ed_37c0->sub->FUN_00f42580(key);
+            g_16c7aa4_s00ed_37c0->sub->db[0x14c] = 0;
+            ((void(__thiscall*)(void*))(*(void***)sub)[0x14 / 4])(sub);
         }
-        node->FUN_00f40370();
-        node->FUN_00f427c0();
+        g_16c7aa4_s00ed_37c0->sub->FUN_00f40370();
+        g_16c7aa4_s00ed_37c0->sub->FUN_00f427c0();
     }
     MsgServer* m = (MsgServer*)SP::MessageServer();
     ((void(__thiscall*)(MsgServer*, unsigned, void*, void*))(*(void***)m)[5])(m, 0x07a12a49, 0, 0);
@@ -2731,30 +2731,35 @@ void __cdecl FUN_00ed8950(int id, int effect)
 // @ 0x00ed9040
 void* __cdecl FUN_00ed9040(int id, float* pos)
 {
-    float best = 3.402823466e+38f;
+    void FUN_013c8830();
     int* found = 0;
-    if (id == -1)
-        return 0;
-    if ((g_nounVecGuard & 1) == 0) {
-        g_nounVecGuard |= 1;
-        g_nounVec.begin = 0;
-        g_nounVec.end = 0;
-        g_nounVec.cap = 0;
-        atexit((void*)0x013c8830);
-    }
-    g_game8a30->holder->GetAllNouns(id, &g_nounVec);
-    int** end = (int**)g_nounVec.end;
-    for (int** it = (int**)g_nounVec.begin; it != end; ++it) {
-        int* noun = *it;
-        int* comp = noun ? (int*)((int(__thiscall*)(void*, int))(*(void***)noun)[3])(noun, 0x1186577) : 0;
-        float* p = (float*)((FVf_p)(*(void***)comp)[0x2c / 4])(comp);
-        float dx = p[0] - pos[0];
-        float dy = p[1] - pos[1];
-        float dz = p[2] - pos[2];
-        float d = dx * dx + dy * dy + dz * dz;
-        if (d < best) {
-            best = d;
-            found = comp;
+    float best = 3.402823466e+38f;
+    if (id != -1) {
+        if ((g_nounVecGuard & 1) == 0) {
+            g_nounVecGuard |= 1;
+            g_nounVec.begin = 0;
+            g_nounVec.end = 0;
+            g_nounVec.cap = 0;
+            atexit((void*)FUN_013c8830);
+        }
+        g_game8a30->holder->GetAllNouns(id, &g_nounVec);
+        int** end = (int**)g_nounVec.end;
+        int** it = (int**)g_nounVec.begin;
+        if (g_nounVec.begin != g_nounVec.end) {
+            do {
+                int* noun = *it;
+                int* comp = noun ? (int*)((int(__thiscall*)(void*, int))(*(void***)noun)[3])(noun, 0x1186577) : 0;
+                float* p = (float*)((FVf_p)(*(void***)comp)[0x2c / 4])(comp);
+                float dy = p[1] - pos[1];
+                float dx = p[0] - pos[0];
+                float dz = p[2] - pos[2];
+                float d = (dx * dx + dy * dy) + dz * dz;
+                if (d < best) {
+                    found = comp;
+                    best = d;
+                }
+                ++it;
+            } while (it != end);
         }
     }
     return found;

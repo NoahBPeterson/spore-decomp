@@ -31,3 +31,6 @@
 ../src/game/SPEditors/_at_00f00000.cpp  _FUN_00f01e60  00f01e60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00f00000.cpp  ?f036f0@PL_s00f0_31a0@@QAE_NXZ  00f036f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00f00000.cpp  ?f03890@PL_s00f0_31a0@@QAEHHHM@Z  00f03890  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00f00000.cpp  ?Teardown@UI@@QAEXXZ  00f00d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00f00000.cpp  ?f01140@@YA?AU?$generic_iterator_00f01140@PAURec@@@@U?$generic_iterator_00f01140@PBURec@@@@0U1@Ufalse_type_00f01140@@@Z  00f01140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00f00000.cpp  ?f030a0@PL@@QAEXXZ  00f030a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -718,29 +718,40 @@ FeedItem* cSPUIFeedListCategory::FUN_006646c0(int id)
 // @ 0x00664700
 void __cdecl FUN_00664700(AutoRefCountT* first, AutoRefCountT* last)
 {
-    if (first == last) return;
-    AutoRefCountT* i = first + 1;
-    if (i == last) return;
-    do {
-        FeedItem* value = i->mpObject;
-        if (value) value->AddRef();
-        AutoRefCountT* j = i;
-        while (j != first) {
-            FeedItem* prev = (j - 1)->mpObject;
-            if (!value || !prev) break;
-            if (value->mGroup == prev->mGroup) {
-                if (!value->mName || !prev->mName) break;
-                if (_wcsicmp(value->mName, prev->mName) >= 0) break;
-            } else if (!(prev->mGroup < value->mGroup)) {
-                break;
+    struct Cmp {
+        bool operator()(const AutoRefCountT& a, const AutoRefCountT& b) const {
+            FeedItem* pa = a.mpObject;
+            FeedItem* pb = b.mpObject;
+            if (!pa || !pb) return false;
+            if (pb->mGroup == pa->mGroup) {
+                if (!pa->mName || !pb->mName) return false;
+                if (_wcsicmp(pa->mName, pb->mName) < 0) return true;
+                return false;
             }
-            AssignRef(*j, prev);
-            --j;
+            return pa->mGroup < pb->mGroup;
         }
-        AssignRef(*j, value);
-        if (value) value->Release();
-        ++i;
-    } while (i != last);
+    };
+    struct Ref {
+        static inline void Assign(AutoRefCountT& dst, FeedItem* pObject) {
+            if (pObject != dst.mpObject) {
+                FeedItem* const pTemp = dst.mpObject;
+                if (pObject) pObject->AddRef();
+                dst.mpObject = pObject;
+                if (pTemp) pTemp->Release();
+            }
+        }
+    };
+    Cmp compare;
+    if (first != last) {
+        AutoRefCountT* current = first;
+        for (++current; current != last; ++current) {
+            AutoRefCountT value = *current;
+            AutoRefCountT* end = current;
+            for (; end != first && compare(value, *(end - 1)); --end)
+                Ref::Assign(*end, (end - 1)->mpObject);
+            Ref::Assign(*end, value.mpObject);
+        }
+    }
 }
 
 
@@ -1054,17 +1065,19 @@ void cSPUIFeedListCategory_s0066_4c90::Populate()
     if (!*(void**)(p + 0x7c) || !*(void**)(p + 0xb8)) return;
     SP::cString str;
     if (*(void**)(p + 0x78)) {
-        if (GetPropertyAsText(*(void**)(p + 0xb8), 0x744717c2, &str)) {
+        void* pb8 = *(void**)(p + 0xb8);
+        if (GetPropertyAsText(pb8, 0x744717c2, &str)) {
             void* obj = *(void**)(p + 0x78);
-            const wchar_t* s = str.c_str();
-            ((void(__thiscall*)(void*, const wchar_t*))Vslot(obj, 0x80))(obj, s);
+            void** slot = *(void***)obj + 0x20;
+            ((void(__thiscall*)(void*, const wchar_t*))*slot)(obj, str.c_str());
         }
     }
-    void* ptr = 0;
     int count = 0;
-    if (FUN_006a0ae0(*(void**)(p + 0xb8), 0x744717c1, &ptr, &count)) {
+    void* ptr = 0;
+    void* pb8_2 = *(void**)(p + 0xb8);
+    if (FUN_006a0ae0(pb8_2, 0x744717c1, (void**)&count, (int*)&ptr)) {
         for (int i = 0; i < count; ++i)
-            Refresh(*(int*)((char*)ptr + i * 0xc), 0);
+            Refresh(*(int*)((char*)ptr + i * 0xc), (int*)i);
     }
     FUN_006657f0(*(void**)(p + 0x88), *(void**)(p + 0x8c), ptr);
 }

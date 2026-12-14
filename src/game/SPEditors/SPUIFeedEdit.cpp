@@ -20,6 +20,7 @@ extern "C" char g_1489e8c[];
 extern "C" char g_1489e70[];
 extern "C" char g_1489e64[];
 extern "C" char g_1489e54[];
+extern "C" char g_1489fa0[];
 extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 
 #include "game/types.h"
@@ -1146,7 +1147,7 @@ struct CallbackStub {
     bool Cancel();           // 0x00929c60
 };
 struct NotifierStub {
-    void f(int v);           // 0x00ed1180
+    void f(bool v);          // 0x00ed1180
 };
 void* __cdecl FUN_00571db0(void*, void*, void*, void*, void*);     // 0x00571db0 RemoveHandler
 struct PaletteUIStub {
@@ -2151,7 +2152,7 @@ struct Panel_s00ed_6720 {                                       // primary objec
     char         mReady94;                           // +0x94
 
     void Rebuild(int which);                         // 0x00ed6720
-    void Activate2();                                // 0x00ed6a10
+    bool Activate2();                                // 0x00ed6a10
     void Deactivate2();                              // 0x00ed6b00
     void BadgeAutoTest();                            // 0x00ed7060
     void SelectionChanged(int a);                    // 0x00ed7490
@@ -2857,24 +2858,31 @@ FeedEditObj::FeedEditObj()
 bool cSPUIFeedEdit_s0065_d050::TranslateToken(const wchar_t* token, void* out)
 {
   unsigned int h = FNVHash16(token, 0x811c9dc5, 1);
-  unsigned int value;
-  if (h == 0x508cf9e5) {
-    value = mnNumPages;
-    if (!value)
-      value = 1;
-  } else if (h == 0x87b3e875) {
-    value = (unsigned int)(mAssetList.e - mAssetList.b);
-  } else if (h == 0xeca00430) {
-    value = mnCurPage + 1;
-  } else {
-    return false;
+  unsigned __int64 value;
+  switch (h) {
+    case 0x508cf9e5: {
+      unsigned int n = mnNumPages;
+      if (!n)
+        n = 1;
+      value = n;
+      break;
+    }
+    case 0x87b3e875:
+      value = (unsigned int)(int)(mAssetList.e - mAssetList.b);
+      break;
+    case 0xeca00430:
+      value = (unsigned int)(mnCurPage + 1);
+      break;
+    default:
+      return false;
   }
   wchar_t buf[64];
-  SetNumberString(value, 0, buf, 0x40);
-  wchar_t* e = buf;
-  while (*e)
-    ++e;
-  ((OutStr*)out)->Assign(buf, e);
+  SetNumberString((int)(value & 0xffffffff), (int)(value >> 32), buf, 0x40);
+  buf[63] = 0;
+  const wchar_t* p = buf;
+  while (*p)
+    ++p;
+  ((OutStr*)out)->Assign(buf, buf + (unsigned int)(p - buf));
   return true;
 }
 
@@ -3529,40 +3537,47 @@ void SP::cSPUIFeedEdit::Init(EA::UTFWin::IWindow * parent)
 // @ 0x00ed1fe0
 void __fastcall FUN_00ed1fe0(Container* self, int* unused, char show)
 {
-    int i;
-
     if (show == self->f48)
         return;
 
-    if (self->hPaletteCatUI != 0)
-        ((PaletteUIStub*)((FV_i)(*(void***)self->hPaletteCatUI)[0xc / 4])(self->hPaletteCatUI, 0x52deed23))->SetVisible(show != 0);
-    else
-        ((PaletteUIStub*)0)->SetVisible(show != 0);
+    void* cat = self->hPaletteCatUI;
+    PaletteUIStub* ui = cat != 0 ? (PaletteUIStub*)((FV_i)(*(void***)cat)[0xc / 4])(cat, 0x52deed23) : 0;
+    ui->SetVisible(*(bool*)&show);
+
+    struct HandlerBlock {
+        void* mpServer;
+        void* mpHandler;
+        void* mpIdArray;
+        int   mnIdArrayCount;
+        int   mnPriority;
+    };
+    HandlerBlock* hb = (HandlerBlock*)&self->hA;
 
     if (show != 0) {
         char* base = (char*)self + 8;
-        self->f08 = (int)FUN_0067dcc0(base, (void*)0x1489bd0, 0x0c);
-        self->pad0c; // unused
-        for (i = 0; i < 0x30; i += 4) {
-            void* h = *(void**)(0x1489bd0 + i);
-            if (self->f08 != 0 && base != 0)
-                ((FV_fff)(*(void***)self->f08)[0x24 / 4])((void*)self->f08, base, h);
+        void* srv = SP::MessageServer();
+        hb->mpServer = srv;
+        hb->mpHandler = base;
+        hb->mpIdArray = (void*)(kMsgIds + 7);
+        hb->mnIdArrayCount = 0xc;
+        hb->mnPriority = 0;
+        if (srv != 0 && base != 0) {
+            for (unsigned int i = 0; i < 0x30; i += 4) {
+                void* h = *(void**)((char*)(kMsgIds + 7) + i);
+                ((void(__thiscall*)(void*, void*, void*))(*(void***)srv)[9])(srv, base, h);
+            }
         }
         ((CallbackStub*)self->callback)->Schedule(false);
-        ((NotifierStub*)self->notifier)->f((int)show);
-        self->f48 = show;
     } else {
-        if (self->pad0c == 0)
-            ;
-        if (self->f08 != 0) {
-            int id = self->f08;
-            self->f08 = 0;
-            FUN_00571db0((void*)id, (void*)0, (void*)0x1489bd0, (void*)0x0c, 0);
+        if (hb->mpServer != 0) {
+            void* srv = hb->mpServer;
+            hb->mpServer = 0;
+            FUN_00571db0(srv, hb->mpHandler, hb->mpIdArray, (void*)hb->mnIdArrayCount, (void*)hb->mnPriority);
         }
         ((CallbackStub*)self->callback)->Cancel();
-        ((NotifierStub*)self->notifier)->f((int)show);
-        self->f48 = 0;
     }
+    ((NotifierStub*)self->notifier)->f(*(bool*)&show);
+    self->f48 = show;
 }
 
 // @ 0x00ed29b0
@@ -5027,7 +5042,7 @@ void Panel_s00ed_6720::Rebuild(int which)
 }
 
 // @ 0x00ed6a10
-void Panel_s00ed_6720::Activate2()
+bool Panel_s00ed_6720::Activate2()
 {
     cUIBanningContent_Init();
     FUN_00e09600();
@@ -5036,41 +5051,48 @@ void Panel_s00ed_6720::Activate2()
         ((cSPUILayout*)mLayout)->SetVisibility(true);
 
     int sel = mSel20;
+    int mode = 0;
     mReady94 = 1;
-    if (sel == -1)
-        sel = (int)mSet1c;
-    else {
+    if (sel != -1) {
         mSel20 = -1;
-        sel = mSel20;      // dead store, kept for shape
+        mode = sel;
+    } else {
+        int s = (int)mSet1c;
+        if (s != -1)
+            mode = s;
     }
 
-    Rebuild(sel);
+    Rebuild(mode);
 
     mOptions44->CreateDialog();
-    void* parent = mOptions44->GetAccessFlags();
-    (*(void(__thiscall**)(void*, void*))(*(uint32_t**)parent)[0x41])(parent, (char*)this + 8);
+    struct Pad8 { char p[8]; };
+    struct ProcBase { int x; };
+    struct Deriv : Pad8, ProcBase {};
+    void* proc = static_cast<ProcBase*>(reinterpret_cast<Deriv*>(this));
+    ((FeedWin*)mOptions44->GetAccessFlags())->AddProc((EA::UTFWin::IWinProc*)proc);
 
     Refresh();
 
     void* target = (char*)this + 0x10;
-    cMessageServer_s00ed_6720* server = (cMessageServer_s00ed_6720*)SP::MessageServer();
+    void* server = SP::MessageServer();
     mMsgServer  = server;
     mMsgTarget  = target;
-    mMsgHandler = (void*)0x01489fa0;
+    mMsgHandler = (void*)g_1489fa0;
     mMode68     = 10;
     mMsgFlags   = 0;
 
     if (server && target) {
-        for (int i = 0; i < 0x28; i += 4) {
-            void* h = *(void**)((char*)0x01489fa0 + i);
-            (*(void(__thiscall**)(void*, void*, void*))(*(uint32_t**)server)[9])(server, target, h);
+        for (unsigned int i = 0; i < 0x28; i += 4) {
+            void* h = *(void**)(g_1489fa0 + i);
+            ((void(__thiscall*)(void*, void*, void*))(*(void***)server)[9])(server, target, h);
         }
     }
 
     void* mgr = GetManager_00957f30();
-    void* h = (*(void*(__thiscall**)(void*, void*, int, int, int))(*(uint32_t**)mgr)[1])(
-                  mgr, &FUN_00ed4970, 0x40, 0, 0);
-    SetupTimers(h, 0);
+    AddWindowCallback(
+        (UIWindowInterface*)((void*(__thiscall*)(void*))(*(void***)mgr)[1])(mgr),
+        (void*)&FUN_00ed4970, 0x40, 0, 0);
+    return true;
 }
 
 // @ 0x00ed6b00

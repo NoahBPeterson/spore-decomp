@@ -2138,7 +2138,7 @@ void  __fastcall EA_Variant_SetBool(void*, void*);           // 0x00422e20
 void  __fastcall EA_Variant_Destruct(void*, int);            // 0x0093db80
 struct CAssetView {
     void Reset();
-    bool RemoveKey(void* key);
+    unsigned int RemoveKey(void* key);
     bool HandleMessage(uint32_t msg, void* arg1);
     void sub_ef75b0(int category, int a, int b);
     void sub_ef7600(int category, int a, int b);
@@ -6358,22 +6358,42 @@ void CAssetView::Reset()
 }
 
 // @ 0x00ef6ea0
-bool CAssetView::RemoveKey(void* key)
+unsigned int CAssetView::RemoveKey(void* key)
 {
-    char* self = (char*)this;
-    uint32_t* begin = *(uint32_t**)(self + 0);
-    uint32_t* end   = *(uint32_t**)(self + 4);
-    uint32_t* pos = (uint32_t*)FUN_00555a20(begin, end, key, *(uint8_t*)(self + 0x28));
-    if (pos == end || *(uint32_t*)key < *pos)
-        pos = end;
+    struct Pair {
+        uint32_t* first;
+        uint32_t* second;
+        Pair(uint32_t* f, uint32_t* s) : first(f), second(s) {}
+    };
+    struct View {
+        uint32_t* mpBegin;
+        uint32_t* mpEnd;
+        char pad[0x20];
+        uint8_t mCompare;
+        Pair equal_range(const uint32_t& k) {
+            uint32_t* it = (uint32_t*)FUN_00555a20(mpBegin, mpEnd, (void*)&k, mCompare);
+            if (it == mpEnd || k < *it)
+                return Pair(it, it);
+            return Pair(it, it + 1);
+        }
+        uint32_t* find(const uint32_t& k) {
+            Pair r = equal_range(k);
+            if (r.first != r.second)
+                return r.first;
+            return mpEnd;
+        }
+    };
+    View* const __restrict self = (View*)this;
+    uint32_t* pos = self->find(*(const uint32_t*)key);
+    uint32_t* end = self->mpEnd;
     if (pos != end) {
         uint32_t* src = pos + 1;
         if (src < end)
             memcpy(pos, src, (int)end - (int)src);
-        *(int*)(self + 4) -= 4;
-        return true;
+        *(int*)((char*)this + 4) -= 4;
+        return 1;
     }
-    return false;
+    return 0;
 }
 
 // @ 0x00ef6f20
@@ -6948,14 +6968,13 @@ void __fastcall FUN_00ef7ce0(char* p)
 void __cdecl FUN_00ef7d00()
 {
     void* prefs = gAppPreferences;
+    bool b = true;
     EA::Variant v;
-    v.mFlags = EA::Variant::kfInvariant;
     v.mTypeId = EA::Variant::kTypeBool;
-    // the source boolean is a nameless constant: cl materialises it with `mov byte,1` in place
-    bool trueFlag = true;
-    EA_Variant_SetBool(&v, &trueFlag);
-    ((FN2_ip)((*(void***)prefs)[5]))(prefs, 0x7be69ad, &v);
-    SP_SaveResource(prefs, SP_GetSaveArea(0x11ac192));
+    v.mFlags = EA::Variant::kfInvariant;
+    v = b;
+    ((IPropertyList*)prefs)->SetProperty(0x7be69ad, &v);
+    ((void (__cdecl*)(void*, void*, int))SP_SaveResource)(prefs, SP_GetSaveArea(0x11ac192), 0);
     GTM* gt = (GTM*)SP_GameTimeManager();
     ((SP::cGameTimeManager*)gt)->DecPauseGate(0x4bf38a7);
 }
@@ -7981,11 +8000,12 @@ void CUI::f_efbbe0(int param_2, int param_3)
 void CUI::f_efbc90(int param_2, int param_3)
 {
     char* self = (char*)this;
+    CMap* map = (CMap*)(self + 0x5c);
     int key = param_2;
     int local[2];
-    ((CMap*)(self + 0x5c))->f_00a23ef0(local, &key);
-    if (local[0] == *(int*)(*(int*)(self + 0x60) + *(int*)(self + 100) * 4))
-        ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(key, param_3);
+    map->f_00a23ef0(local, &key);
+    if (local[0] == map->mpEntries[map->mnIndex])
+        ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(param_2, param_3);
 }
 
 // @ 0x00efbce0

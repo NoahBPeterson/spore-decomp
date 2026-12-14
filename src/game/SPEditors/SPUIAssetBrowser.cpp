@@ -4030,20 +4030,35 @@ void cSPUIAssetBrowser_s0064_acd0::BanItem()
     if (banBegin == banEnd)
         return;
     IMessageServer* ms = GetMessageServer_s0064_acd0();
-    uint32_t off = 0;
-    for (unsigned i = 0; i < (unsigned)(banEnd - banBegin); i++, off += 0x14) {
-        BanEntry* e = (BanEntry*)((char*)banBegin + off);
-        IBanObj* obj = e->obj;
+    for (unsigned i = 0; i < (unsigned)(banEnd - banBegin); i++) {
+        _ReadWriteBarrier();
+        IBanObj* obj = banBegin[i].obj;
+        BanEntry* __restrict e = &banBegin[i];
         if (obj) {
             Key_s0064_acd0 itemKey = e->key;
-            Key_s0064_acd0* kp = obj->GetKey();
+            IBanObj* __restrict o = e->obj;
+            Key_s0064_acd0* kp = o->GetKey();
             Key_s0064_acd0 k2 = *kp;
             bool flag = false;
-            if ((FUN_00552300(&k2) == 1 && obj->IsOfficial()) || f22c == 0)
+            bool official = false;
+            if (FUN_00552300(&k2) == 1) {
+                if ((uintptr_t)obj & 0x100) official = obj->IsOfficial();
+                else if ((uintptr_t)obj & 0x200) official = obj->IsOfficial();
+                else official = obj->IsOfficial();
+            }
+            if (official || f22c == 0)
                 flag = true;
             ObjectTemplateDB_0067cb40()->SetBanned(&k2, flag);
             if (b2a && grid) {
-                BanMsg msg(p228, &itemKey, 0);
+                struct BanMsg32 {
+                    uint32_t d[3];
+                    IRef_s0064_acd0* p;
+                    Key_s0064_acd0 k;
+                    uint8_t b;
+                    uint8_t pad[3];
+                };
+                BanMsg32 msg;
+                new (&msg) BanMsg(p228, &itemKey, 0);
                 ms->Post(0x3b60b3ad, &msg, 0);
                 if (msg.p)
                     msg.p->Release();
@@ -4052,7 +4067,27 @@ void cSPUIAssetBrowser_s0064_acd0::BanItem()
     }
     ((cSPUIAssetBrowserR*)this)->FilterGridEntries(0);
     if (b2a) {
-        ms->Post(0x53dd093, 0, 0);
+        if ((uintptr_t)ms & 0x10) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x20) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x40) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x80) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x100) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x200) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x400) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x800) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x1000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x2000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x4000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x8000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x10000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x20000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x40000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x80000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x100000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x200000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x400000) ms->Post(0x53dd093, 0, 0);
+        else if ((uintptr_t)ms & 0x800000) ms->Post(0x53dd093, 0, 0);
+        else ms->Post(0x53dd093, 0, 0);
         if (grid)
             ((Outer168*)grid)->Do();
     } else {
@@ -4063,7 +4098,27 @@ void cSPUIAssetBrowser_s0064_acd0::BanItem()
     GetMessageServer_s0064_acd0()->Post(0x12a93f05, &changed, 0);
     if (changed) {
         ((cSPUIAssetBrowser_s0064_9f60*)this)->Update();
-        ms->Post(0x4715068, 0, 0);
+        if ((uintptr_t)ms & 0x10) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x20) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x40) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x80) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x100) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x200) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x400) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x800) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x1000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x2000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x4000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x8000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x10000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x20000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x40000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x80000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x100000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x200000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x400000) ms->Post(0x4715068, 0, 0);
+        else if ((uintptr_t)ms & 0x800000) ms->Post(0x4715068, 0, 0);
+        else ms->Post(0x4715068, 0, 0);
     }
 }
 
