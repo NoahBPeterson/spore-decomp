@@ -128,6 +128,7 @@ struct TCStr {                       // narrow string, begin/end/cap
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
+    int   mAlloc;
     ~TCStr() { if ((mpCap - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 bytes
@@ -170,9 +171,9 @@ struct TVar {                        // cBuildXHTMLDetokenizer::cVar, 0x63c byte
     void CopyConstruct(const TVar* o);   // 0x00673870
     void Destroy();                  // 0x00673360
 };
-class TArgs {                        // EA::ArgScript::cArguments, 0x38 bytes
+class TArgs {                        // EA::ArgScript::cArguments, 0x44 bytes
 public:
-    char mData[0x40];
+    char mData[0x44];
     TArgs(const char* text);                                                  // 0x008386d0
     ~TArgs();                                                                 // 0x00837fa0
 };
@@ -180,13 +181,13 @@ struct TArgList {                    // eastl::vector<const char*, sp_vector_all
     const char** mpBegin;
     const char** mpEnd;
     const char** mpCap;
-    int          mAlloc;
+    int          mAlloc[2];
     ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct TPropList { };   // 0x006a25a0
 extern TPropList* g_pAppProperties;                       // [0x015fd918]
-struct TString {                     // SP::cString, 0x1c bytes
-    unsigned mData[7];
+struct TString {                     // SP::cString, 0x14 bytes
+    unsigned mData[5];
     TString();                                            // 0x006b5060
     ~TString();                                           // 0x006b5240
     bool Load(unsigned table, unsigned inst, const wchar_t* def);   // 0x006b54b0
@@ -755,19 +756,21 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
         for (unsigned idx = 0; idx < (unsigned)(list.mpEnd - list.mpBegin); ++idx) {
             TVar tmp;
             TVar* t = tmp.Init();
-            if (vars.mpEnd < vars.mpCap) {
-                TVar* e = vars.mpEnd;
-                vars.mpEnd = e + 1;
+            TVarVec& vvec = vars;
+            if (vvec.mpEnd < vvec.mpCap) {
+                TVar* e = vvec.mpEnd;
+                vvec.mpEnd = e + 1;
                 if (e)
                     e->CopyConstruct(t);
             } else {
-                vars.DoInsertValue(vars.mpEnd, t);
+                vvec.DoInsertValue(vvec.mpEnd, t);
             }
             tmp.Destroy();
             TVar* v = vars.mpEnd - 1;
-            v->id = EA::Hash::FNV1_String8(list.mpBegin[idx], 0x811c9dc5, 1);
+            const char** pOpt = (const char**)((char*)list.mpBegin + idx * 4);
+            v->id = EA::Hash::FNV1_String8(*pOpt, 0x811c9dc5, 1);
             int count;
-            const char** vals = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments(list.mpBegin[idx], &count, 0, 0x7fffffff));
+            const char* const* vals = ((EA::ArgScript::cArguments*)&args)->OptionArguments(*(const char**)((char*)list.mpBegin + idx * 4), &count, 0, 0x7fffffff);
             for (int j = 0; j < count; ++j) {
                 if (j == 0) {
                     TWStrLocal w;
@@ -781,7 +784,9 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
                     v->params.push_back(&fs);
                 }
             }
-            for (TVar* d = mpDefsBegin; d != mpDefsEnd; d = (TVar*)((char*)d + 0x63c)) {
+            TVar* d = mpDefsBegin;
+            TVar* defEnd = mpDefsEnd;
+            for (; d != defEnd; d = (TVar*)((char*)d + 0x63c)) {
                 if (d->id == v->id) {
                     v->actions.assign(&d->actions);
                     break;
@@ -800,8 +805,8 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             return true;
         }
         if (wcscmp(token, L"value") == 0) {
-            if (mpCurVar->value.mpBegin != mpCurVar->value.mpEnd) {   // not empty
-                out.append(mpCurVar->value.mpBegin);
+            if (!((eastl::basic_string<wchar_t, eastl::allocator>*)&mpCurVar->value)->empty()) {
+                out.append(((eastl::basic_string<wchar_t, eastl::allocator>*)&mpCurVar->value)->c_str());
                 return true;
             }
         } else if (FindVar(&vars, token) == mpCurVar) {
@@ -812,8 +817,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
     out.assign_n(1, L'~');
     ((UrlString_s0059_9bb0*)&out)->AppendString(token);
     out.append_n(1, L'~');
-    return true;
-}
+    return true;}
 
 // @ 0x00674d30
 void Detok2::Detokenize(const unsigned short* s, void* a2)
