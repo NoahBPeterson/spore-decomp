@@ -118,3 +118,5 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09280@@YG_NPAX@Z  00a09280  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?v0aa20@SL71@@QAEXI@Z  00a0aa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Execute_470@Cmd_s00a0_d2d0@@QAEXPAX@Z  00a0d470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?UpdateGoalFade@cAnimatingCreature_s00a0_4d20@@QAEXXZ  00a05360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a07d90@@YGXI@Z  00a07d90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -12,3 +12,4 @@
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ??0wstring@eastl@@QAE@ABV01@II@Z  0065bce0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ??0cSPUIAssetWebBrowser@@QAE@XZ  0065b930  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?FUN_0065b440@cSPUIAssetWebBrowser@@QAEXHH@Z  0065b440  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?Init@cSPUIAssetWebBrowser@@QAE_NPAX0@Z  0065bac0  /O2 /MD /Gy /TP /Isrc/game/include

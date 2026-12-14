@@ -2086,7 +2086,7 @@ struct Solver {
     float SegmentLengthSum(Bone* b);
     float AverageSegment();
     void  MarkDeepBones();
-    int   IsDeeperRatio(Bone** a, Bone** b);
+    bool  IsDeeperRatio(Bone** a, Bone** b);
     int   FindMinIndex(int* from, int* to);
     void  SortRange(int* a, int* b);
     void  SortFlaggedRuns();
@@ -3859,32 +3859,40 @@ void nSPCreatureAnim::Solver::MarkDeepBones()
 }
 
 // @ 0x009b5700
-int nSPCreatureAnim::Solver::IsDeeperRatio(Bone** a, Bone** b)
+bool nSPCreatureAnim::Solver::IsDeeperRatio(Bone** a, Bone** b)
 {
     Solver* self = this;
-    /* Both epsilons are the global 0x014471fc (1e-06f); when the measured value
-       is at least the epsilon the address of the local is used instead. */
     float denom = self->mSizeA;
+    float sb = self->mSizeB;
     const float* pDenom = &CA::kWorkspaceDirEps;
     if (!(denom < *pDenom))
         pDenom = &denom;
-    int result = 1;
+    float d = *pDenom;
+    float lhs;
+    if ((uintptr_t)pDenom & 0x100)
+        lhs = sb / d;
+    else
+        lhs = sb / d;
+    bool result = true;
     if (a != b) {
-        Bone* ba = *a;
-        Bone* bb = *b;
-        float dx = ba->mOffsetX - bb->mOffsetX;
-        float dy = ba->mOffsetY - bb->mOffsetY;
-        float absdz = fabsf(ba->mOffsetZ - bb->mOffsetZ);
+        const float* pb = &(*b)->mOffsetX;
+        const float* pa = &(*a)->mOffsetX;
+        float dx = pa[0] - pb[0];
+        float dy = pa[1] - pb[1];
+        float absdz = fabsf(pa[2] - pb[2]);
         float len = sqrtf(fsq(dy) + fsq(dx));
-        const float* pLen = &CA::kWorkspaceDirEps;
-        if (!(len < *pLen))
+        const float* pLen;
+        if (len < CA::kWorkspaceDirEps)
+            pLen = &CA::kWorkspaceDirEps;
+        else
             pLen = &len;
-        if (self->mSizeB / *pDenom < absdz / *pLen)
-            return 1;
-        result = 0;
+        float l = *pLen;
+        _ReadWriteBarrier();
+        if (lhs < absdz / l)
+            return true;
+        result = false;
     }
-    return result;
-}
+    return result;}
 
 // @ 0x009b57b0
 int nSPCreatureAnim::Solver::FindMinIndex(int* from, int* to)
@@ -3929,19 +3937,17 @@ int nSPCreatureAnim::Solver::FindMinIndex(int* from, int* to)
 // @ 0x009b58b0
 void nSPCreatureAnim::Solver::SortRange(int* a, int* b)
 {
-    Solver* self = this;
-    (void)self;
-    if (3 < ((int)b - (int)a >> 3) + 1) {
-        int ok = self->IsDeeperRatio((Bone**)a, (Bone**)b);
-        if (ok == 0) {
-            FUN_009b3090(0x74667370, 1);
-            FUN_009b3090(0x74667370, 1);
+    typedef void (__thiscall* Fn_9b3090)(void*, unsigned int, int);
+    Fn_9b3090 fn = (Fn_9b3090)FUN_009b3090;
+    if ((((int)b - (int)a) >> 3) + 1 >= 4) {
+        if (!IsDeeperRatio((Bone**)a, (Bone**)b)) {
+            fn((char*)a[0] + 0x150, 0x74667370, 1);
+            fn((char*)b[0] + 0x150, 0x74667370, 1);
             return;
         }
     }
-    self->FindMinIndex(a, b);
-    FUN_009b3090(0x74667370, 1);
-}
+    int idx = FindMinIndex(a, b);
+    fn((char*)mOrderPairs[idx * 2] + 0x150, 0x74667370, 1);}
 
 // @ 0x009b5930
 void nSPCreatureAnim::Solver::SortFlaggedRuns()
