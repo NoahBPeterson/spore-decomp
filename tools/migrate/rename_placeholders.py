@@ -17,11 +17,12 @@ Only taken when all of these hold, per address in a file:
   - the address's evidence is strong (--evidence; by default the same object file, an anchor or gap alignment, not a
     name inferred from callees), the dev-build name is unique in pdb_names.json, has a scope, and every scope part is a namespace the generated
     headers declare (not a class: a method needs its call sites rewritten, which this tool does not do);
+  - no use sits in a function that still has a goto (CI fails any change to one);
   - every declaration of the placeholder in the file is a one-line declaration at file scope, the file does not define
     it (no `// @ 0x<address>` marker), and no use calls it as a member (`p->FUN_x(`);
   - the new name does not already appear in the file, and no scope part is a struct/class the file defines;
   - no manifest/equivalent row or symbols/*.txt gives the qualified name another address, and no generated header
-    declares it with a different number of parameters (an overload tools/ci/targets.py cannot bind).
+    declares it, unless both declarations take no parameters (otherwise an overload tools/ci/targets.py cannot bind).
 A file whose build fails or whose gate fails is put back whole and logged.
 
     tools/migrate/rename_placeholders.py src/game/SPAudio [more dirs or .cpp files] [--jobs 4] [--dry-run] [--log F]
@@ -127,11 +128,21 @@ def rewrite(text, good, hdr=None, bound=None):
     lines, mlines = text.split("\n"), m.split("\n")
     depth = depth_at_lines(m)
     marks = {a.lower().zfill(8) for a in re.findall(r"//\s*@\s*0x([0-9A-Fa-f]{6,8})", text)}
+    # top-level blocks (function bodies) that still have a goto: CI fails any change to such a function
+    block, cur = [], -1
+    for i in range(len(mlines)):
+        if depth[i] == 0 and i + 1 < len(depth) and depth[i + 1] > 0 or depth[i] == 0 and "{" in mlines[i]:
+            cur = i
+        block.append(cur if depth[i] > 0 or "{" in mlines[i] else -1)
+    goto_blocks = {block[i] for i, ml in enumerate(mlines) if block[i] >= 0 and re.search(r"\bgoto\b", ml)}
     decls, bad = collections.defaultdict(list), set()
     for i, ml in enumerate(mlines):
         for x in _PH.finditer(ml):
             a = x.group(1).lower().zfill(8)
             if a not in good or a in marks:
+                continue
+            if block[i] in goto_blocks:
+                bad.add(a)                # used in a function that still has a goto: renaming it changes that function
                 continue
             d = _DECL.match(lines[i]) if depth[i] == 0 else None
             if d and d.group("name").lower().endswith(x.group(1).lower()):
@@ -158,8 +169,9 @@ def rewrite(text, good, hdr=None, bound=None):
         q = "::".join(parts)
         if bound.get(q) and a not in bound[q]:
             continue                     # a matched row already gives this name another address
-        if q in hdr and any(arity(_DECL.match(lines[i]).group("params")) not in hdr[q] for i in idx):
-            continue                     # a header declares it with other parameters: an overload the checks cannot bind
+        if q in hdr and (hdr[q] != {0} or any(arity(_DECL.match(lines[i]).group("params")) for i in idx)):
+            continue                     # a header declares it with parameters (or none, where this file has some): the
+                                         # types may differ, and an overload is a name the checks cannot bind
         done[a] = "::".join(parts)
         for i in idx:
             d = _DECL.match(lines[i])
