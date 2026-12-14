@@ -22,7 +22,6 @@
 
 
 
-009e4030 454 EntryArr::Sample: complete; scans the entry array for the last key <= `key`, blends the two neighbours `(key - e0->key) / (e1->key - e0->key)` and otherwise copies v[prev].in; sets out->flag = (key == v[prev].key) (the original tests ZF|PF through lahf, i.e. equality, not inequality). Differences: MSVC unrolls our scan 4x (366 vs 229 B) and the copy path goes through Entry::operator= instead of the inlined Inner::Assign pair. difftest verdict WEAK (93/400 valid inputs, 100.0% coverage, no mismatch).
 
 009e4120 44 Entry::Entry(const Entry&): complete; key = o.key then Inner copy-ctor (items/gaits cleared, Assign, AssignItems, AssignGaits). Differences: this/zero live in ebx/edi instead of edi/ebp (the original's `mov edi,ecx; xor ebp,ebp`), the six zero stores are ordered 0x14..0x0c/0x28..0x20 instead of 0x0c..0x14/0x20..0x28, and ecx is reloaded before AssignItems (same-TU issue), 81 vs 79 B. difftest verdict WEAK (146/400 valid inputs, 100% coverage, no mismatch).
 

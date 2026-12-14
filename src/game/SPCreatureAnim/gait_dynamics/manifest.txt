@@ -33,3 +33,7 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UnguardedInsertionSortFeet@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@0@Z  009ceab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?InsertionSortFeet@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@0@Z  009cea00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?GetTurnFactor@GaitLocomotion@nSPCreatureAnim@@QAEMPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  009d3840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?InitFoot@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailCreatureInstance@2@MMMMMMM@Z  009cddf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcAxisAngle@RetailDynamicsFoot_009ce150@@QAEMHPAPAURootAxisHolder@nSPCreatureAnim@@V?$Vector3Template@M$0A@@fpu@math@rw@@@Z  009ce150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?BlendStyleWeights@@YAXPAMHPBM1M@Z  009ce430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SetBendAngle@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@MM@Z  009cf080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

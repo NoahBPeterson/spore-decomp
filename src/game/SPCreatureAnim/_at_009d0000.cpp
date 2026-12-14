@@ -705,7 +705,7 @@ struct Ent
 // ---- items of slice s009d63e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float kExtentScale;    // 1.0f 0x015514e0
 extern const float g_1447a38;    // 1.6651092f
-extern const float g_166c7d4;    // exp clamp threshold
+static float g_166c7d4 = -13.81551075f;  // exp clamp threshold (0x0166c7d4 = logf(1e-6f))
 extern int         g_15509f0;
 typedef unsigned int u32;
 #define EASTL_FILE                                                            \
@@ -1474,7 +1474,10 @@ float nSPCreatureAnimDynamics::getMinBoneValue() const
         if (v < best)
             best = v;
     }
-    return g_animEpsilon_014479b0 > best ? g_animEpsilon_014479b0 : best;
+    const float* p = &best;
+    if (g_animEpsilon_014479b0 > best)
+        p = &g_animEpsilon_014479b0;
+    return *p;
 }
 
 // @ 0x009d0ee0
@@ -2320,14 +2323,28 @@ void PathSection::GetSlotDirection(float* outLen, float* outDir)
 bool Locomotion::IsPointUnique(LimbPoint* p)
 {
     uint32_t nLimbs = (uint32_t)(mLimbsEnd - mLimbsBegin);
-    for (uint32_t i = 0; i < nLimbs; ++i) {
-        Limb* limb = &mLimbsBegin[i];
-        uint32_t nPoints = (uint32_t)(limb->mPointsEnd - limb->mPointsBegin);
-        LimbPoint* e = limb->mPointsBegin;
-        for (uint32_t j = 0; j < nPoints; ++j, ++e) {
-            if (p != e && p->mId == e->mId)
-                return false;
-        }
+    _ReadWriteBarrier();
+    uint32_t i = 0;
+    if (nLimbs != 0) {
+        char* limb = (char*)mLimbsBegin;
+        _ReadWriteBarrier();
+        limb += 0x4c;
+        do {
+            uint32_t nPoints = (uint32_t)(*(LimbPoint**)(limb + 4) - *(LimbPoint**)limb);
+            _ReadWriteBarrier();
+            uint32_t j = 0;
+            if (nPoints != 0) {
+                LimbPoint* e = *(LimbPoint**)limb;
+                do {
+                    if (p != e && p->mId == e->mId)
+                        return false;
+                    ++j;
+                    ++e;
+                } while (j < nPoints);
+            }
+            ++i;
+            limb += sizeof(Limb);
+        } while (i < nLimbs);
     }
     return true;
 }
@@ -2428,15 +2445,24 @@ void Locomotion::ComputeLimbs(LimbParams* p)
 Limb* Locomotion::FindLimbAboveThreshold(float threshold)
 {
     uint32_t n = (uint32_t)(mLimbsEnd - mLimbsBegin);
-    if (n > 6)
-        return 0;
-    Limb* limb = mLimbsBegin;
-    for (int i = 0; i < (int)n; ++i, ++limb) {
-        float ratio = ((nSPCreatureAnimDynamics*)limb)->getMaxBoneValue() / ((nSPCreatureAnimDynamics*)limb)->getMinBoneValue();
-        if (threshold < ratio && ratio > 1.0f)
-            return limb;
+    Limb* result = 0;
+    if (n <= 6) {
+        int i = 0;
+        if ((int)n > 0) {
+            Limb* const& lb = mLimbsBegin;
+            Limb* limb = lb;
+            do {
+                float ratio = ((nSPCreatureAnimDynamics*)limb)->getMaxBoneValue() / ((nSPCreatureAnimDynamics*)limb)->getMinBoneValue();
+                if (threshold < ratio && ratio > 1.0f) {
+                    result = limb;
+                    break;
+                }
+                ++i;
+                ++limb;
+            } while (i < (int)n);
+        }
     }
-    return 0;
+    return result;
 }
 
 // @ 0x009d34a0
@@ -2652,8 +2678,22 @@ void GaitState::FUN_009d3f70(Obj2* p)
 // @ 0x009d41b0
 R30* copy30(R30* first, R30* last, R30* result)
 {
-    for (; first != last; ++first, ++result)
-        *result = *first;
+    for (; first != last; ++result, ++first) {
+        result->i0 = first->i0;
+        result->i4 = first->i4;
+        float* d = &result->f8;
+        float* s = &first->f8;
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+        d[3] = s[3];
+        d[4] = s[4];
+        d[5] = s[5];
+        d[6] = s[6];
+        d[7] = s[7];
+        d[8] = s[8];
+        d[9] = s[9];
+    }
     return result;
 }
 
@@ -2811,18 +2851,24 @@ void Anim::m63e0(float dt)
 // @ 0x009d65f0
 float Anim::m65f0(float dt, void* e)
 {
-    if (!(dt > g_14479b0))
-        return *(float*)((char*)e + 0xdc);
-    float p = (float)pow(0.1, (double)(dt / f70));
-    float a = (float)fabs((double)f64) * kExtentScale;
-    float r = (float)sqrt((double)(f4c * f4c + f50 * f50 + f54 * f54));
-    float m = (a > r) ? a : r;
-    f6c = (1.0f - p) * m + f6c * p;
-    float x = f6c * g_1447a38;
-    x = x * x;
-    if (x > -g_166c7d4)
-        return DAT_01485720;
-    return 1.0f - (float)exp((double)-x);
+    float res;
+    if (dt > g_14479b0) {
+        float p = (float)pow((double)0.1f, (double)(dt / f70));
+        float a = (float)fabs((double)f64) * kExtentScale;
+        float r = (float)sqrt((double)(f4c * f4c + f50 * f50 + f54 * f54));
+        const float& m = Max(r, a);
+        f6c = (1.0f - p) * m + f6c * p;
+        float x = f6c * g_1447a38;
+        x = x * x;
+        if (x > -g_166c7d4) {
+            res = 1.0f;
+        } else {
+            return 1.0f - (float)exp((double)-x);
+        }
+    } else {
+        res = *(float*)((char*)e + 0xdc);
+    }
+    return res;
 }
 
 // @ 0x009d6a10
@@ -3105,13 +3151,21 @@ Item& Item::operator=(const Item& o)
 // @ 0x009d7f20
 Item* __cdecl CopyAnimItems(Item* first, Item* last, Item* dst)
 {
-    if (first != last) {
-        do {
-            *dst = *first;
-            ++first;
-            ++dst;
-        } while (first != last);
-        return dst;
+    for (; first != last; ++dst, ++first) {
+        dst->key = first->key;
+        dst->v.Assign(first->v);
+        float* d = &dst->f18;
+        float* s = &first->f18;
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+        dst->b24 = first->b24;
+        float* d2 = &dst->f28;
+        float* s2 = &first->f28;
+        d2[0] = s2[0];
+        d2[1] = s2[1];
+        d2[2] = s2[2];
+        d2[3] = s2[3];
     }
     return dst;
 }
@@ -3906,18 +3960,58 @@ void FUN_009da790(Elem* first, Elem* last, Compare cmp)
     }
 }
 
+Elem* FUN_009da860(Elem* first, Elem* last, Elem pivot, Compare cmp);  // 0x009da860
+Elem* FUN_009dab00(Elem* first, Elem* last, Elem pivot, Compare cmp);  // 0x009dab00
+struct Elem_009da860 {
+    union {
+        char b[0x104];
+        struct {
+            u32 w0[4];
+            float wf[14];
+            Owner* owner;
+            Item_s009d_9620* items_b;
+            Item_s009d_9620* items_e;
+            Item_s009d_9620* items_c;
+            u32 items_alloc;
+            u32 itemsPad;
+            float w1[22];
+            u32 hw;
+            int* idx_b;
+            int* idx_e;
+            int* idx_c;
+            u32 idx_alloc;
+            u32 idx_pad;
+            float w2[13];
+        };
+    };
+
+    Elem_009da860() { ((Ops*)this)->Ctor(); }
+    Elem_009da860(const Elem_009da860& o);  // 0x009d8720
+    Elem_009da860& operator=(const Elem_009da860& o) { ((Ops*)this)->Assign((void*)&o); return *this; }
+    __forceinline ~Elem_009da860()
+    {
+        FreeArr(idx_b);
+        ((ItemVec_s009d_9620*)&items_b)->DestroyRangeInline(items_b, items_e);
+        FreeArr(items_b);
+    }
+};
+struct Compare_009da860 {
+    bool CmpA(Elem_009da860 a, Elem_009da860 b);   // 0x009d7840
+    bool CmpB(Elem_009da860 a, Elem_009da860 b);   // 0x009d7920
+};
+
 // @ 0x009da860
-Elem* FUN_009da860(Elem* first, Elem* last, Elem pivot, Compare cmp)
+Elem_009da860* FUN_009da860(Elem_009da860* first, Elem_009da860* last, Elem_009da860 pivot, Compare_009da860 cmp)
 {
     for (;;) {
         while (cmp.CmpA(*first, pivot))
             ++first;
-        do {
-            last = (Elem*)((char*)last - 0x104);
-        } while (cmp.CmpA(pivot, *last));
+        --last;
+        while (cmp.CmpA(pivot, *last))
+            --last;
         if (first >= last)
             return first;
-        FUN_009d9f80(first, last);
+        FUN_009d9f80((Elem*)first, (Elem*)last);
         ++first;
     }
 }
@@ -3937,17 +4031,17 @@ void FUN_009da980(Elem* first, Elem* middle, Elem* last, Compare cmp)
 }
 
 // @ 0x009dab00
-Elem* FUN_009dab00(Elem* first, Elem* last, Elem pivot, Compare cmp)
+Elem_009da860* FUN_009dab00(Elem_009da860* first, Elem_009da860* last, Elem_009da860 pivot, Compare_009da860 cmp)
 {
     for (;;) {
         while (cmp.CmpB(*first, pivot))
             ++first;
-        do {
-            last = (Elem*)((char*)last - 0x104);
-        } while (cmp.CmpB(pivot, *last));
+        --last;
+        while (cmp.CmpB(pivot, *last))
+            --last;
         if (first >= last)
             return first;
-        FUN_009d9f80(first, last);
+        FUN_009d9f80((Elem*)first, (Elem*)last);
         ++first;
     }
 }
@@ -4090,28 +4184,35 @@ void Anim_s009d_a640::A3f0(void* vec, int count)
 {
     Part* pv = (Part*)vec;
     int n = (int)(pv->ids_end - pv->ids_begin);
-    int last = (int)vec;
+    u32 last;
     for (int i = n - 1; i >= count; --i) {
-        last = pv->ids_begin[i];
+        _ReadWriteBarrier();
+        last = (u32)pv->ids_begin[i];
         pv->ids_end -= 1;
     }
 
     Elem* e = A330();
-    int num = n - count;
     int top = (*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) / 0x104 - 1;
-    U32Vec* sv = (U32Vec*)((char*)e + 0xbc);
-    for (int i = 0; i < num; ++i) {
-        u32* p = sv->mpEnd;
-        if (p < sv->mpCap) {
-            sv->mpEnd = p + 1;
-            if (p)
-                *p = (u32)last;
-        } else {
-            sv->DoInsertValue(p, (const u32&)last);
-        }
-        int k = *(int*)(sv->mpBegin + i);
-        *(int*)(k * 0x108 + *(int*)((char*)this + 0x24) + 0xc4) = top;
-        ++last;
+    int num = n - count;
+    int i = 0;
+    if (num > 0) {
+        u32 cur = last;
+        U32Vec* sv = (U32Vec*)((char*)e + 0xbc);
+        do {
+            u32* p = sv->mpEnd;
+            u32 val = cur;
+            if (p < sv->mpCap) {
+                sv->mpEnd = p + 1;
+                if (p)
+                    *p = cur;
+            } else {
+                sv->DoInsertValue(p, val);
+            }
+            int k = *(int*)(sv->mpBegin + i);
+            *(int*)(k * 0x108 + *(int*)((char*)this + 0x24) + 0xc4) = top;
+            ++i;
+            ++cur;
+        } while (i < num);
     }
 }
 
@@ -4121,23 +4222,26 @@ int Anim_s009d_a640::A590(void* a, void* b, int c)
     Elem* e = A330();
     U32Vec* sv = (U32Vec*)((char*)e + 0xbc);
     u32* p = sv->mpEnd;
+    int val = c++;
+    const u32& r1 = (const u32&)val;
     if (p < sv->mpCap) {
         sv->mpEnd = p + 1;
         if (p)
-            *p = (u32)c;
+            *p = (u32)val;
     } else {
-        sv->DoInsertValue(p, (const u32&)c);
+        sv->DoInsertValue(p, r1);
     }
     int r = 1;
     if (a != b) {
-        c = c + 1;
         p = sv->mpEnd;
+        int val2 = c;
+        const u32& r2 = (const u32&)val2;
         if (p < sv->mpCap) {
             sv->mpEnd = p + 1;
             if (p)
-                *p = (u32)c;
+                *p = (u32)val2;
         } else {
-            sv->DoInsertValue(p, (const u32&)c);
+            sv->DoInsertValue(p, r2);
         }
         r = 2;
     }

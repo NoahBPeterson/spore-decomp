@@ -323,22 +323,23 @@ float LengthSqVec3(float* v)
 // @ 0x009a49d0
 float* NormalizeVec3(float* out, const float* in, float* lengthOut)
 {
-    float x = in[0];
-    float z = in[2];
-    float y = in[1];
-    float len = sqrtf(y * y + z * z + x * x);
+    float v[3];
+    v[0] = in[0];
+    v[1] = in[1];
+    v[2] = in[2];
+    float len = sqrtf(in[2] * in[2] + in[1] * in[1] + v[0] * v[0]);
     if (lengthOut != 0) {
         *lengthOut = len;
     }
     if (len != 0.0f) {
         float inv = 1.0f / len;
-        x = inv * x;
-        y = inv * y;
-        z = inv * z;
+        v[0] = inv * v[0];
+        v[1] = inv * v[1];
+        v[2] = inv * v[2];
     }
-    out[0] = x;
-    out[1] = y;
-    out[2] = z;
+    out[0] = v[0];
+    out[1] = v[1];
+    out[2] = v[2];
     return out;
 }
 
