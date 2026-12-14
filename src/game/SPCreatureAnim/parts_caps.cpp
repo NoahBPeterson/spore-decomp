@@ -453,14 +453,64 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
     _ReadWriteBarrier();
 }
 
+struct ElemIter {
+    Elem14* mIterator;
+    ElemIter() {}
+    ElemIter(Elem14* p) : mIterator(p) {}
+    ElemIter(const ElemIter& x) : mIterator(x.mIterator) {}
+    Elem14& operator*() const { return *mIterator; }
+    ElemIter& operator++() { ++mIterator; return *this; }
+    bool operator!=(const ElemIter& x) const { return mIterator != x.mIterator; }
+};
+
 // @ 0x009fc5b0
-void ElemConstructRange(Elem14** out, Elem14* begin, Elem14* end, Elem14* dst0)
+ElemIter ElemConstructRange(ElemIter first, ElemIter last, ElemIter dest)
 {
-    Elem14* d = dst0;
-    for (Elem14* s = begin; s != end; ++s, ++d)
-        d->ElemCopy(s);
-    *out = d;
-}
+    struct LocalStr {
+        char* b;
+        char* e;
+        char* c;
+        uint32 allocFlag;
+        static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+        {
+            DoInsertValue(pDestination, (void*)pSource, (int)(pSourceEnd - pSource));
+            return pDestination + (pSourceEnd - pSource);
+        }
+        __forceinline char* DoAllocate(unsigned n)
+        {
+            return (char*)operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        }
+        __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+        {
+            unsigned sz = (unsigned)(pEnd - pBegin) + 1;
+            if (sz > 1) {
+                b = DoAllocate(sz);
+                e = b;
+                c = b + sz;
+            } else {
+                b = g_emptyStr;
+                e = g_emptyStr;
+                c = g_emptyStr + 1;
+            }
+            e = CharStringUninitializedCopy(pBegin, pEnd, b);
+            *e = 0;
+        }
+        __forceinline LocalStr(const LocalStr& o)
+            : b(0), e(0), c(0)
+        {
+            RangeInitialize(o.b, o.e);
+        }
+    };
+    struct LocalElem {
+        LocalStr name;
+        uint32 val;
+        static __forceinline void* operator new(unsigned int, void* p) { return p; }
+        __forceinline LocalElem(const LocalElem& o) : name(o.name), val(o.val) {}
+    };
+    ElemIter currentDest = dest;
+    for (; first != last; ++first, ++currentDest)
+        new ((void*)&*currentDest) LocalElem(*(const LocalElem*)&*first);
+    return currentDest;}
 
 // @ 0x009fc680
 void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c)

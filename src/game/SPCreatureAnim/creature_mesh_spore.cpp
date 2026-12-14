@@ -60,7 +60,7 @@ struct cIModelWorld {
     virtual void slot_12(); virtual void slot_13(); virtual void slot_14(); virtual void slot_15();
     virtual void slot_16(); virtual void slot_17(); virtual void slot_18();
     virtual bool AssignKeyModel(void* key, void* desc);                                 // +0x4c (19)
-    virtual void GetModelKey(int* outA, int* outB);                                     // +0x50 (20)
+    virtual void GetModelKey(cMWModel* m, int* outA, int* outB);                        // +0x50 (20)
     virtual void slot_21(); virtual void slot_22(); virtual void slot_23(); virtual void slot_24();
     virtual int  GetNumSubmeshes(cMWModel* m);                                          // +0x64 (25)
     virtual void slot_26(); virtual void slot_27();
@@ -513,15 +513,19 @@ cMWModel* CloneMeshInstance(cMWModel* src, cIModelWorld* mgr, unsigned* out)
     cIModelWorld* owner = src->mpWorld;
     int groupId;
     int instanceId;
-    owner->GetModelKey(&groupId, &instanceId);
+    owner->GetModelKey(src, &groupId, &instanceId);
 
     cMWModel* dst = mgr->CreateModelGroup(reinterpret_cast<void*>(groupId), reinterpret_cast<void*>(instanceId), 2);
 
     ((TransformOps_s009c66a0*)&dst->xflags)->FUN_00537dc0((const TransformOps_s009c66a0*)&src->xflags);
-    dst->flags = (dst->flags & 0xffffc000u) | (src->flags & 0x3fffu);
+    uint32_t b = *(volatile uint32_t*)&src->flags & 0x3fffu;
+    uint32_t f = *(volatile uint32_t*)&dst->flags & 0xffffc000u;
+    dst->flags = f | b;
 
-    for (int i = 0; i < 4; ++i)
-        dst->color[i] = src->color[i];
+    *reinterpret_cast<uint32_t*>(&dst->color[0]) = *reinterpret_cast<const uint32_t*>(&src->color[0]);
+    *reinterpret_cast<uint32_t*>(&dst->color[1]) = *reinterpret_cast<const uint32_t*>(&src->color[1]);
+    *reinterpret_cast<uint32_t*>(&dst->color[2]) = *reinterpret_cast<const uint32_t*>(&src->color[2]);
+    dst->color[3] = src->color[3];
     dst->highlightType = src->highlightType;
 
     IRefSlot* n = src->attachment;
@@ -534,13 +538,17 @@ cMWModel* CloneMeshInstance(cMWModel* src, cIModelWorld* mgr, unsigned* out)
             o->Release();
     }
 
-    for (int i = 0; i < 6; ++i)
-        dst->bounds[i] = src->bounds[i];
-    dst->boundingRadius = src->boundingRadius;
+    dst->bounds[3] = src->bounds[3];
+    dst->bounds[4] = src->bounds[4];
+    dst->bounds[5] = src->bounds[5];
+    dst->bounds[0] = src->bounds[0];
+    dst->bounds[1] = src->bounds[1];
+    dst->bounds[2] = src->bounds[2];
+    dst->boundingRadius = *(volatile float*)&src->boundingRadius;
 
     dst->mpWorld->SetModelInWorld(dst, 0);
 
-    int got = src->mpWorld->GetModelGroup(src, -1);
+    int got = owner->GetModelGroup(src, -1);
     if (got != 0)
         mgr->AssignModel(dst, reinterpret_cast<void*>(got), -1);
 
@@ -1065,14 +1073,13 @@ bool creature_mesh_instance_data::Bind(creature_instance_data* c, cIModelWorld* 
 // @ 0x009c8170
 void sp_vector<body_mesh_data>::SetBodyCount(unsigned long n)
 {
-    unsigned long have = size();
-    if (n > have) {
+    if (n > size()) {
         body_mesh_data tmp;
-        tmp.local_origin[0] = 0.0f;
-        tmp.local_origin[1] = 0.0f;
         tmp.local_origin[2] = 0.0f;
+        tmp.local_origin[1] = 0.0f;
+        tmp.local_origin[0] = 0.0f;
         tmp.model = 0;
-        resize(mpEnd, n - have, &tmp);
+        resize(mpEnd, n - size(), &tmp);
         return;
     }
     erase(mpBegin + n, mpEnd);

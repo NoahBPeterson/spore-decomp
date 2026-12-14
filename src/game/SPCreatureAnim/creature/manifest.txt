@@ -40,4 +40,15 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FillXform12@@YAXPAUxform12@nSPCreatureAnim@@IPBU12@@Z  009b44e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?set_workspace_dir@Creature@CA@@QAEMPBUVec3@2@PAU32@@Z  009b6220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009bef30@@YAXPAUWiggleInstance@@IPBU1@@Z  009bef30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?Bone_ComputeSegment@@YAXPAUSolver@nSPCreatureAnim@@0@Z  009b4e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?AverageSegment@Solver@nSPCreatureAnim@@QAEMXZ  009b5360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?BuildOrderPairs@Solver@nSPCreatureAnim@@QAEXXZ  009b54a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?SetStyleWeightForAllGroups@creature_instance_data@nSPCreatureAnim@@QAEXPBDHM@Z  009b7b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8e40@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b8e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009be750@@YA?AU?$generic_iterator@UBodyVertex28@@@eastl@@U?$generic_iterator@$$CBUBodyVertex28@@@2@0U12@@Z  009be750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009be7d0@@YA?AU?$generic_iterator@UMatrix30@@@eastl@@U?$generic_iterator@$$CBUMatrix30@@@2@0U12@@Z  009be7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009bed40@@YAPAUBodyVertex28@@PBU1@0PAU1@@Z  009bed40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009bee30@@YA?AU?$generic_iterator@UWiggleInstance@@@eastl@@U?$generic_iterator@$$CBUWiggleInstance@@@2@0U12@@Z  009bee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009beec0@@YAXPAUWiggleInstance@@0PBU1@@Z  009beec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009c3150@@YAHPAUAnimOwner@@PAUWordVec@@PAPAII@Z  009c3150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b4ce0@creature_static_data_s009b_3e40@nSPCreatureAnim@@QAEXXZ  009b4ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

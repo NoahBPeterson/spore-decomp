@@ -5,6 +5,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1448b30[];
+extern "C" char g_13eb428[];   // 0x013eb428
+extern "C" char g_13eb394[];   // 0x013eb394
 extern "C" char g_1448b48[];
 extern "C" char g_1448c08[];
 extern "C" char g_1448c20[];
@@ -2896,7 +2898,7 @@ struct Cmd {
     void Mask30(EA::ArgScript::cArguments*);
 };
 struct Mgr {
-    void* FbApplyFilter(const void* key, uint* filter);   // 0x00a07fc0
+    void FbApplyFilter(const void* key, uint* filter);   // 0x00a07fc0
     Job*  FeedbackJob(uint key, char flag);    // 0x00a08090
     bool  SelectFeedbackRecord(uint key);      // 0x00a08110
     bool  WriteAnimList(IStream* s);           // 0x00a081b0
@@ -5403,12 +5405,10 @@ void cAnimatingCreature_s00a0_3da0::FUN_00a04bb0(unsigned index, unsigned char e
 
 	if (index < 0x40)
 	{
-		uint32_t bit = 1u << (index & 0x1f);
-		uint32_t* word = &inst->m_bits0 + (index >> 5);
 		if (enable)
-			*word |= bit;
+			(&inst->m_bits0)[index >> 5] |= 1u << (index & 0x1f);
 		else
-			*word &= ~bit;
+			(&inst->m_bits0)[index >> 5] &= ~(1u << (index & 0x1f));
 	}
 
 	AnimBody* body = m_body;
@@ -5420,22 +5420,21 @@ void cAnimatingCreature_s00a0_3da0::FUN_00a04bb0(unsigned index, unsigned char e
 	unsigned count = (unsigned)((parts->m_end - parts->m_begin) / 0x14);
 	if (count == 0)
 		return;
-	for (unsigned i = 0; i < count; i++)
+	unsigned off = 0;
+	for (unsigned i = 0; i != count; i++, off += 0x14)
 	{
-		PartSlot* slot = (PartSlot*)(parts->m_begin + i * 0x14);
+		PartSlot* slot = (PartSlot*)(parts->m_begin + off);
 		RenderInst* child = (RenderInst*)slot->m_inst;
 		if (!child)
 			continue;
 		if (index < 0x40)
 		{
-			uint32_t bit = 1u << (index & 0x1f);
-			uint32_t* word = &child->m_bits0 + (index >> 5);
 			if (enable)
-				*word |= bit;
+				(&child->m_bits0)[index >> 5] |= 1u << (index & 0x1f);
 			else
-				*word &= ~bit;
+				(&child->m_bits0)[index >> 5] &= ~(1u << (index & 0x1f));
 		}
-		child->m_flags &= ~8;
+		*(uint32_t*)((char*)child + 4) &= ~8;
 	}
 }
 
@@ -6007,8 +6006,17 @@ anim_creature_s00a0_5c20::anim_creature_s00a0_5c20(const Vector3_s00a0_5c20& pos
 // @ 0x00a05ee0
 uint __cdecl GetFeedbackRecords(uint key, uint unused, OutRec* out, uint maxCount, uint* outTime)
 {
-    FeedbackNode* it;
-    g_feedbackTree.find(&it, &key);
+    struct Helper {
+        static FeedbackNode* find(uint k) {
+            FeedbackNode* it;
+            g_feedbackTree.find(&it, &k);
+            return it;
+        }
+        static const uint& min(const uint& a, const uint& b) {
+            return a < b ? a : b;
+        }
+    };
+    FeedbackNode* it = Helper::find(key);
 
     if (out == 0 || it == &g_feedbackEnd)
         return 0;
@@ -6027,7 +6035,7 @@ uint __cdecl GetFeedbackRecords(uint key, uint unused, OutRec* out, uint maxCoun
 
     FeedbackEvent* e = it->begin + pick;
     uint count = (uint)(e->end - e->begin);
-    uint num   = maxCount < count ? maxCount : count;
+    uint num   = Helper::min(maxCount, count);
 
     for (uint i = 0; i < num; ++i) {
         out[i].z = (int32_t)e->begin[i].f8;
@@ -6689,13 +6697,12 @@ bool __cdecl FUN_00a07e40(void* a1, RespObj* req)
         return false;
     }
 
-    Blob* b = (Blob*)ZoneObject_new(0x18, "Anim/BackgroundLoading", 0, 0, 0, 0);
-    if (b)
-        b = (Blob*)b->Init((void*)n, "Anim/BackgroundLoading/SharedPointer");
+    void* bmem = ZoneObject_new(0x18, "Anim/BackgroundLoading", 0, 0, 0, 0);
+    Blob* b = bmem ? (Blob*)((Blob*)bmem)->Init((void*)n, "Anim/BackgroundLoading/SharedPointer") : 0;
     BlobAddRef(b);
 
     char* dst = (char*)b->f10;
-    int rem = n;
+    unsigned int rem = (unsigned int)n;
     while (rem > 0) {
         int wrote = ((RespObj*)p)->r12(dst, rem);
         if (wrote == -1)
@@ -6707,45 +6714,54 @@ bool __cdecl FUN_00a07e40(void* a1, RespObj* req)
     req->r9();
 
     if (rem != 0) {
-        BlobRelease(b);
+        SharedObj* sub = (SharedObj*)&b->obj;
+        long rc = _InterlockedDecrement((volatile long*)((char*)sub + 4));
+        if (rc == 0) {
+            _InterlockedExchange((volatile long*)((char*)sub + 4), 1);
+            if (sub)
+                sub->sd0(1);
+        }
         req->r2();
         return false;
     }
 
-    RespObj* rq = (RespObj*)operator new[](0x24, "Anim/BackgroundLoading", 0, 0, 0, 0);
-    if (rq) {
-        rq = (RespObj*)((GFAR*)rq)->Cons(b, (void*)n, "Anim/BackgroundLoading/MemoryStream");
+    RespObj* rmem = (RespObj*)operator new[](0x24, "Anim/BackgroundLoading", 0, 0, 0, 0);
+    RespObj* rq = rmem ? (RespObj*)((GFAR*)rmem)->Cons(b, (void*)n, "Anim/BackgroundLoading/MemoryStream") : 0;
+    if (rq)
         rq->r1();
-    }
 
     bool res = FUN_00a057a0(a1, rq);
     if (rq)
         rq->r2();
-    BlobRelease(b);
+    SharedObj* sub = (SharedObj*)&b->obj;
+    long rc = _InterlockedDecrement((volatile long*)((char*)sub + 4));
+    if (rc == 0) {
+        _InterlockedExchange((volatile long*)((char*)sub + 4), 1);
+        if (sub)
+            sub->sd0(1);
+    }
     req->r2();
     return res;
 }
 
 // @ 0x00a07fc0
-void* Mgr::FbApplyFilter(const void* key, uint* filter)
+void Mgr::FbApplyFilter(const void* key, uint* filter)
 {
     FbNode* n;
-    void* last = g_fbTree.find((void**)&n, &key);
+    ((JobTreeNoAlias*)&g_fbTree)->find((void**)&n, &key);
     if (n == &g_fbEnd)
-        return last;
+        return;
 
-    int evCount = (int)((n->evEnd - n->evBegin) / 0x18);
-    for (int i = 0; i < evCount; ++i) {
-        if (filter == 0 || *filter == (uint)i) {
-            uint8_t* ev = n->evBegin + i * 0x18;
-            uint8_t* recBegin = *(uint8_t**)ev;
-            uint8_t* recEnd   = *(uint8_t**)(ev + 4);
-            int recCount = (int)((recEnd - recBegin) / 0x1c);
-            for (int j = 0; j < recCount; ++j)
-                last = ((WObj*)this)->w12(*(void**)(recBegin + j * 0x1c + 8));
+    uint i = 0;
+    uint evCount = (uint)((AnimEvent*)n->evEnd - (AnimEvent*)n->evBegin);
+    for (; i < evCount; ++i) {
+        if (filter == 0 || *filter == i) {
+            AnimEvent* ev = &((AnimEvent*)n->evBegin)[i];
+            uint recCount = (uint)(ev->end - ev->begin);
+            for (uint j = 0; j < recCount; ++j)
+                ((WObj*)this)->w12((void*)((AnimEvent*)n->evBegin)[i].begin[j].f8);
         }
     }
-    return last;
 }
 
 // @ 0x00a08090
@@ -6999,53 +7015,55 @@ bool __stdcall FUN_00a08540(IStream* s)
 extern "C" void* __cdecl FUN_00a088e0(void* param) throw(...)
 {
     void* result = 0;
-    IStream* handle = 0;
-    bool didRead = false;
 
     struct { void* p; uint32_t magic; uint32_t pad; } key;
     key.p = param;
     key.magic = 0xee17c6ad;
     key.pad = 0;
 
+    IStream* handle = 0;
+    bool didRead = false;
+
     IStream* obj = (IStream*)g_p166cc08->o24(param, 1);
     if (obj == 0) {
         ResMan* m = (ResMan*)SP::ResourceManager();
         IStream* r = (IStream*)m->m22(&key);
-        if (r == 0) {
-            obj = 0;
-        } else {
+        if (r != 0) {
             if (handle) {
-                handle->s2();
+                IStream* old = handle;
                 handle = 0;
+                old->s2();
             }
             if (r->s13((void*)&key, &handle, 1, 6, 1, 0))
                 obj = (IStream*)handle->s6();
-            else
-                obj = 0;
         }
     } else {
         didRead = true;
     }
 
     if (obj != 0) {
-        struct { void** vtbl; IStream* obj; } w;
-        w.vtbl = (void**)0x1448b30;
-        w.obj = obj;
-        obj->s1();
+        struct Wrapper {
+            void** vtbl;
+            IStream* obj;
+            Wrapper(IStream* s) : vtbl((void**)g_1448b30), obj(s) {
+                obj->s1();
+            }
+            ~Wrapper() {
+                vtbl = (void**)g_1448b30;
+                if (obj) obj->s2();
+            }
+        } w(obj);
 
-        char buf[0x100];
-        buf[0] = 0;
-        operator_new_arr(buf, 0, 0xff);
-        result = ReadAnimationStaticDataFromStreamWrapper(&w, buf, &key);
+        char buf[0x100] = { 0 };
+        result = ReadAnimationStaticDataFromStreamWrapper(&w, buf, key.p);
         if (didRead)
             g_p166cc08->o13(param);
-        w.obj->s2();
     }
-
 
     if (handle) {
         handle->s9();
-        handle->s2();
+        if (handle)
+            handle->s2();
     }
     return result;
 }
@@ -7252,47 +7270,75 @@ void OnRegObj::OnRegisterChoice(void* parser, int state)
 // @ 0x00a09280
 bool __stdcall FUN_00a09280(void* mgr)
 {
-    bool     ok = true;
-    void**   vecBegin = 0;
-    void**   vecEnd = 0;
-    void**   vecCap = 0;
-    struct { const void* p; uint32_t h; } key;
-    key.p = (const void*)0x13eb428;
-    key.h = 0x25df0112;
+    bool ok = true;
+    struct LocalResKey12 {
+        void* p;
+        uint32_t magic;
+        uint32_t pad;
+    };
+    struct LocalVec {
+        LocalResKey12* mpBegin;
+        LocalResKey12* mpEnd;
+        LocalResKey12* mpCap;
+        uint32_t mAlloc[2];
+        LocalVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+        ~LocalVec() {
+            if (mpBegin != 0 && *(int*)((char*)mpBegin - 4) != 0)
+                operator delete[](mpBegin);
+        }
+    } vec;
+    struct LocalFilter {
+        const void* vtbl;
+        uint32_t id;
+        LocalFilter() {
+            vtbl = g_13eb428;
+            id = 0x25df0112;
+        }
+        ~LocalFilter() {
+            vtbl = g_13eb394;
+        }
+    } key;
 
-    ResMan_s00a0_8b00* rm = (ResMan_s00a0_8b00*)SP::ResourceManager();
-    if (rm->v14(&vecBegin, &key, 0) && vecBegin != vecEnd) {
+    ResMan* rm = (ResMan*)SP::ResourceManager();
+    if (rm->m14(&vec, &key, 0) && vec.mpBegin != vec.mpEnd) {
         HostObj* host = (HostObj*)mgr;
-        const void* type = (const void*)0x1448b30;
-        for (void** it = vecBegin; it != vecEnd; it += 3) {
-            void* out = 0;
-            if (host->h13(*it, &out, 2, 6, 1, 0)) {
-                CRes* r = (CRes*)out;
+        const void* type = g_1448b30;
+        for (LocalResKey12* it = vec.mpBegin; it != vec.mpEnd; ) {
+            struct LocalOut {
+                void* p;
+                LocalOut() : p(0) {}
+                ~LocalOut() {
+                    if (p != 0)
+                        ((CRes*)p)->r2();
+                }
+            } out;
+            if (host->h13(it, &out.p, 2, 6, 1, 0)) {
+                CRes* r = (CRes*)out.p;
                 void* p = r->r6();
-                struct { const void* t; void* p; } sp;
+                struct LocalSP {
+                    const void* t;
+                    void* p;
+                    ~LocalSP() {
+                        t = g_1448b30;
+                        if (p != 0)
+                            ((CRes*)p)->r2();
+                    }
+                } sp;
                 sp.t = type;
                 sp.p = p;
                 if (p != 0)
                     ((CRes*)p)->r1();
-                void* q = FUN_00a08a20(*it);
+                void* q = FUN_00a08a20(it->p);
                 if (q != 0)
                     FUN_009de6e0(q, &sp);
-                sp.t = type;
-                if (p != 0)
-                    ((CRes*)p)->r2();
-                out = sp.p;
             } else {
                 ok = false;
             }
-            if (out != 0) {
-                ((CRes*)out)->r9();
-                ((CRes*)out)->r2();
-            }
+            ((CRes*)out.p)->r9();
+            ++it;
         }
     }
 
-    if (vecBegin != 0 && *(void**)((char*)vecBegin - 4) != 0)
-        operator delete[](vecBegin);
     return ok;
 }
 
@@ -7687,8 +7733,6 @@ unsigned char SP::cSPCreatureAnimManager::AddToCache(unsigned __int64 key, nSPCr
     return 0;
 }
 
-extern "C" char g_13eb428[];   // 0x013eb428
-extern "C" char g_13eb394[];   // 0x013eb394
 extern "C" void FUN_009a0d60(void* pAnim, int flag, void* pHolder);   // 0x009a0d60
 namespace EA { namespace Text {
 bool WildcardMatch(const wchar_t* pStr, const wchar_t* pPattern, bool bCase);   // 0x0093d470
@@ -8094,21 +8138,33 @@ void SL71::v0a930(int a2)
 // @ 0x00a0aa20
 void SL71::v0aa20(unsigned key)
 {
-    void* found;
-    this->tree.find(&found, &key);
-    JobNode* n = (JobNode*)found;
-    if (n == (JobNode*)this->tree.end)
+    struct Helper {
+        static inline bool IsDone(int st) {
+            switch (st) {
+            case 7:
+            case 8:
+                return true;
+            default:
+                return false;
+            }
+        }
+    };
+    JobNode* n;
+    TreeObj* t = &this->tree;
+    ((JobTreeNoAlias*)t)->find((void**)&n, &key);
+    if (n == (JobNode*)((char*)this + 0x38))
         return;
-    if (n->job != 0) {
-        int st = n->job->ContinueJob();
-        if (1 < (unsigned)(st - 7))
+    Job* j = n->job;
+    if (j != 0) {
+        if (!Helper::IsDone(j->ContinueJob()))
             ((cJob*)n->job)->Cancel(true);
     }
-    this->tree.count -= 1;
+    t->count -= 1;
     RBTreeIncrement(n);
-    FUN_00921880(n, &this->tree.end);
-    if (n->job != 0)
-        ((SP::cJob*)n->job)->Release();
+    FUN_00921880(n, &t->end);
+    j = n->job;
+    if (j != 0)
+        ((SP::cJob*)j)->Release();
     operator delete[](n);
 }
 
@@ -9041,36 +9097,58 @@ void Cmd_s00a0_d2d0::Execute_470(void* parser)
 {
     const char** a = ((const char**)((EA::ArgScript::cArguments*)parser)->MainArguments(1));
 
-    Rec_s00a0_d2d0 r;
-    r.f0 = 1.0f;
-    r.f4 = -1.0f;
-    r.f8 = 0;
-    r.s.begin = (uint16_t*)0x01667bac;
-    r.s.end   = (uint16_t*)0x01667bac;
-    r.s.cap   = (uint16_t*)0x01667bae;
+    struct LocalWStr {
+        uint16_t* begin;
+        uint16_t* end;
+        uint16_t* cap;
+        LocalWStr() {
+            begin = &gEmptyStr16_1667bac;
+            end   = &gEmptyStr16_1667bac;
+            cap   = &gEmptyStr16_1667bac + 1;
+        }
+        ~LocalWStr() {
+            int gap = (int)(((char*)cap - (char*)begin) & 0xfffffffe);
+            if (gap > 2 && begin != 0)
+                operator delete[](begin);
+        }
+    };
+    struct LocalRec {
+        float f0;
+        float f4;
+        uint32_t f8;
+        LocalWStr s;
+        uint32_t f18;
+        LocalRec() {
+            f0 = 1.0f;
+            f4 = -1.0f;
+            f8 = 0;
+        }
+    };
 
-    ObjA* o = (ObjA*)f30;
-    RecVec* v = o->pv;
-    if (v->end < v->cap) {
-        Rec_s00a0_d2d0* slot = v->end;
-        v->end = slot + 1;
-        if (slot != 0)
-            slot->ctorFrom(r);
-    } else {
-        v->growAt(v->end, r);
+    ObjA* o = *(ObjA**)((char*)this + 0xc);
+    ItemVec_s00a0_bcf0* v = (ItemVec_s00a0_bcf0*)o->pv;
+    {
+        LocalRec r;
+        if (v->mpEnd < v->mpCapacity) {
+            Rec_s00a0_bcf0* slot = v->mpEnd;
+            v->mpEnd = slot + 1;
+            new (slot) Rec(*(const Rec*)&r);
+        } else {
+            v->DoInsertValue(v->mpEnd, *(const Rec_s00a0_bcf0*)&r);
+        }
     }
 
-    if ((((char*)r.s.cap - (char*)r.s.begin) & 0xfffffffe) > 2 && r.s.begin != 0)
-        operator delete[](r.s.begin);
+    {
+        Rec_s00a0_bcf0* last = ((ItemVec_s00a0_bcf0*)((*(ObjA**)((char*)this + 0xc))->pv))->mpEnd - 1;
+        WStr tmp;
+        WStr* p = ConvertToString16(&tmp, a[0], -1);
+        if (p != (WStr*)&last->s)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&last->s)->assign((wchar_t const*)p->begin, (wchar_t const*)p->end);
 
-    Rec_s00a0_d2d0* last = v->end - 1;
-    WStr tmp;
-    WStr* p = ConvertToString16(&tmp, a[0], -1);
-    if (p != &last->s)
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&last->s)->assign((wchar_t const*)((wchar_t const*)p->begin), (wchar_t const*)((wchar_t const*)p->end));
-
-    if ((((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe) > 2 && tmp.begin != 0)
-        operator delete[](tmp.begin);
+        int gap = (int)(((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe);
+        if (gap > 2 && tmp.begin != 0)
+            operator delete[](tmp.begin);
+    }
 }
 
 // @ 0x00a0d570

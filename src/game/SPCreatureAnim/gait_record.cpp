@@ -2210,18 +2210,21 @@ void GaitKeyArray::Sample(float key, GaitKeyData* out)
     unsigned i = 0;
 
     if (n != 0) {
-        for (; i < n; i++) {
-            if (key < v.b[i].key)
+        do {
+            if (!(key >= v.b[i].key))
                 break;
             prev = i;
-        }
+        } while (++i != n);
     }
     if (n != 0 && i != 0 && i != n) {
-        GaitKeyEntry* e0 = &v.b[prev];
-        GaitKeyEntry* e1 = &v.b[i];
-        out->Blend(&e0->in, (key - e0->key) / (e1->key - e0->key), &e1->in);
+        out->Blend(&v.b[prev].in, (key - v.b[prev].key) / (v.b[i].key - v.b[prev].key), &v.b[i].in);
     } else {
-        *out = v.b[prev].in;
+        const GaitKeyData* src = &v.b[prev].in;
+        if (out != src) {
+            out->Assign(src);
+            out->AssignItems(src);
+            if (g_useGaitPaths != 0) out->AssignGaits(src);
+        }
     }
     out->flag = key == v.b[prev].key;
 }
@@ -2521,21 +2524,39 @@ void GaitStaticTable::ResetDefault()
 {
     v.erase(v.mpBegin, v.mpEnd);
 
-    StepLengthKey elem;
-    elem.speed = 0.0f;
-    elem.stepLength = 0.8f;
-    elem.atKey = true;
-
+    struct Tail {
+        float stepLength;
+        bool atKey;
+    };
+    union Build {
+        StepLengthKey key;
+        struct {
+            float speed;
+            Tail tail;
+        } parts;
+    };
     count = 0;
-    AddElem(elem);
+    Tail t;
+    t.stepLength = 0.8f;
+    t.atKey = true;
+    Build elem;
+    elem.parts.speed = 0.0f;
+    elem.parts.tail = t;
+
+    AddElem(elem.key);
     arr.Reset();
 
-    GaitKeyData tmpA;
-    GaitKeyEntry tmp;
-    tmp.in.Assign(&tmpA);
-    tmp.in.AssignItems(&tmpA);
-    if (g_useGaitPaths != 0) tmp.in.AssignGaits(&tmpA);
-    arr.Insert(&tmp);
+    LocalGaitKey tmpA;
+    struct LocalEntry {
+        float key;
+        LocalGaitKey in;
+        __forceinline LocalEntry() {}
+    } tmp;
+    tmp.key = 0.0f;
+    ((GaitKeyData*)&tmp.in)->Assign((const GaitKeyData*)&tmpA);
+    ((GaitKeyData*)&tmp.in)->AssignItems((const GaitKeyData*)&tmpA);
+    if (g_useGaitPaths != 0) ((GaitKeyData*)&tmp.in)->AssignGaits((const GaitKeyData*)&tmpA);
+    arr.Insert((const GaitKeyEntry*)&tmp);
 }
 
 // @ 0x009e4c00

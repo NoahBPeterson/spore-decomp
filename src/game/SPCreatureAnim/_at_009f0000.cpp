@@ -234,24 +234,72 @@ struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (t
 // ---- items of slice s009fb8e0 end
 
 // ---- items of slice s009fdb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* DoInsertValue(void* this_, void* pos, int flag);          // 0x0011e0744
 struct SimpleVec32 {
+    struct Alloc { Alloc() {} };
     uint32* begin;
     uint32* end;
     uint32* cap;
     void DoInsertValue(uint32* pos, const uint32* value);              // 0x004558a0
+    void DoAllocate(uint32 n, const Alloc& allocSrc);                  // 0x004aa350
+    SimpleVec32() : begin(0), end(0), cap(0) {}
+    SimpleVec32(const SimpleVec32& x) {
+        Alloc a;
+        DoAllocate(0, a);
+        end = (uint32*)memcpy(begin, x.begin, (unsigned)((char*)x.end - (char*)x.begin));
+    }
+    ~SimpleVec32() {
+        if (begin != 0 && *(int*)((char*)begin - 4) != 0)
+            operator delete[](begin);
+    }
 };
 struct MapIdxC {
+    struct Node {
+        Node* right;
+        Node* left;
+        Node* parent;
+        uint32 color;
+        uint32 key;
+        SimpleVec32 value;
+    };
+    struct Iter {
+        Node* p;
+        explicit Iter(Node* n) : p(n) {}
+        Iter(const Iter& o) : p(o.p) {}
+        bool operator==(const Iter& o) const { return p == o.p; }
+    };
+    struct Tag {};
+    struct Value {
+        uint32 key;
+        SimpleVec32 value;
+        Value(uint32 k, const SimpleVec32& v) : key(k), value(v) {}
+    };
     void* f0;
     void* anchor0;
     void* anchor1;
     void* root;
     void* f10;
     uint32 size;
+    Node* anchorNode() { return reinterpret_cast<Node*>(&anchor0); }
+    Iter end() { return Iter(anchorNode()); }
+    Iter lower_bound(const uint32& key) {
+        Node* pCurrent = (Node*)root;
+        Node* pRangeEnd = anchorNode();
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->left;
+            } else {
+                pCurrent = pCurrent->right;
+            }
+        }
+        return Iter(pRangeEnd);
+    }
     uint32* insert(const uint32& key);                                 // 0x009fe560
-    void* insertImpl(void* out, void* hint, const void* key, const void* value, int flag); // 0x009fe490
+    Iter insertImpl(Iter position, const Value& value, Tag);           // 0x009fe490
+    Iter insert(Iter position, const Value& value) {
+        return insertImpl(position, value, Tag());
+    }
 };
-struct VecImpl { void DoAllocate(uint32 n, const void* allocSrc); };   // 0x004aa350
 // ---- items of slice s009fdb00 end
 
 // ---- items of slice s009feb30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1380,37 +1428,44 @@ void BehaviorTableExpand(int self)
 // @ 0x009fc220
 extern "C" void BehaviorTableDedup(int self) throw(...)
 {
-    char* p = (char*)self;
+    struct BT {
+        int pad[2];
+        int slots[0x20];
+        uint8 flags[0x20];
+        static inline const uint8& maxb(const uint8& a, const uint8& b) {
+            return a < b ? b : a;
+        }
+        __forceinline void dedup() {
+            for (int n = 0; n < 0x20; ++n) {
+                int v = slots[n];
+                if (v == 0)
+                    continue;
+                for (int k = n + 1; k < 0x20; ++k) {
+                    if (slots[k] != 0 && v == slots[k]) {
+                        slots[k] = 0;
+                        flags[n] = maxb(flags[n], flags[k]);
+                    }
+                }
+            }
+            int hi = 0x1f;
+            for (int lo = 0; lo < hi; ++lo) {
+                if (slots[lo] == 0 && hi > lo) {
+                    for (; hi > lo; --hi) {
+                        if (slots[hi] != 0) {
+                            slots[lo] = slots[hi];
+                            flags[lo] = flags[hi];
+                            slots[hi] = 0;
+                            --hi;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    };
     BehaviorTableExpand(self);
-    int* slots = (int*)(p + 8);
-    char* flags = p + 0x88;
-    for (int n = 0; n < 0x20; ++n) {
-        int v = slots[n];
-        if (v == 0)
-            continue;
-        for (int k = n + 1; k < 0x20; ++k) {
-            if (slots[k] != 0 && slots[k] == v) {
-                slots[k] = 0;
-                if ((uint8)flags[n] < (uint8)flags[k])
-                    flags[n] = flags[k];
-            }
-        }
-    }
-    // compact empty slots
-    int hi = 0x1f;
-    for (int lo = 0; lo < hi; ++lo) {
-        if (slots[lo] == 0 && lo < hi) {
-            while (hi > lo && slots[hi] == 0)
-                --hi;
-            if (hi > lo) {
-                slots[lo] = slots[hi];
-                flags[lo] = flags[hi];
-                slots[hi] = 0;
-                --hi;
-            }
-        }
-    }
-    ((FUN_009b3010*)p)->reset();
+    ((BT*)self)->dedup();
+    ((FUN_009b3010*)self)->reset();
 }
 
 // @ 0x009fc310
@@ -1444,30 +1499,23 @@ int BehaviorLookup(uint32* p)
 // @ 0x009fe560
 uint32* MapIdxC::insert(const uint32& key)
 {
-    char* root = (char*)this->root;
-    char* result = (char*)this + 4;
-    char* anchor = (char*)this + 4;
-    while (root) {
-        if (*(uint32*)(root + 0x10) < key)
-            root = *(char**)root;
-        else {
-            result = root;
-            root = *(char**)(root + 4);
-        }
+    Iter itLower(lower_bound(key));
+    if (itLower == end() || key < itLower.p->key) {
+        struct Val24 {
+            uint32 key;
+            uint32* begin;
+            uint32* end;
+            uint32* cap;
+            int pad[2];
+        } v;
+        v.key = key;
+        ((SimpleVec32*)&v.begin)->DoAllocate(0, *(SimpleVec32::Alloc*)&v.cap);
+        v.end = (uint32*)memcpy(v.begin, 0, 0);
+        itLower = insert(itLower, *(Value*)&v);
+        if (v.begin != 0 && *(int*)((char*)v.begin - 4) != 0)
+            operator delete[](v.begin);
     }
-    if (result != anchor && key >= *(uint32*)(result + 0x10))
-        return (uint32*)(result + 0x14);
-    SimpleVec32 tmp;
-    tmp.begin = 0;
-    tmp.end = 0;
-    tmp.cap = 0;
-    ((VecImpl*)&tmp)->DoAllocate(0, (char*)this + 0x10);
-    tmp.end = (uint32*)DoInsertValue(tmp.begin, 0, 0);
-    void* out = 0;
-    insertImpl(&out, result, 0, &tmp, 0);
-    if (tmp.begin != 0 && *(int*)((char*)tmp.begin - 4) != 0)
-        operator delete[](tmp.begin);
-    return (uint32*)((char*)out + 0x14);
+    return (uint32*)&itLower.p->value;
 }
 
 // @ 0x009fee90
