@@ -804,7 +804,7 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
 extern "C" void* __cdecl FUN_00b3d350(void);                                   // 0x00b3d350 PlanetModel
-extern "C" void* __cdecl FUN_00b3d4a0(void);                                   // 0x00b3d4a0 CommManager
+namespace SP { void* __cdecl GetCommManager(void); }                                   // 0x00b3d4a0 CommManager
 extern "C" void  __cdecl FUN_00befb80(void* first, void* last, void* out);      // 0x00befb80 destroy range
 extern "C" void FUN_006a46a0();   // 0x006a46a0 VecC::InitValue
 extern "C" void FUN_009a9600();   // 0x009a9600 rbtree::DoNukeSubtree
@@ -1544,7 +1544,7 @@ struct GameData_s00bf_cc80 {
     float* SetGameDataOwner(float* out, int index);             // 0x00BFD840
     void Cleanup();                                             // 0x00BFD610
 };
-char   FUN_006a0990(void* a, unsigned key, float* out, void** arr); // 0x006A0990
+namespace SP { char   GetPropertyAsVector3Array(void* a, unsigned key, float* out, void** arr); } // 0x006A0990
 void   Matrix3_Assign(void* self, const void* src);             // 0x0041CB40
 struct RandomLCG_s00bf_cc80 { unsigned RandomUint32Uniform(unsigned n); };  // 0x00A68FB0
 extern RandomLCG_s00bf_cc80 gRandomLCG;                                    // 0x01601760
@@ -4100,7 +4100,7 @@ bool CityEventSub::OnEvent(int eventId, void* data)
             FUN_00bf49e0(*(void**)((char*)data + 0x10));
     }
     else if (eventId == 0x20c089c) {
-        void* comm = FUN_00b3d4a0();
+        void* comm = SP::GetCommManager();
         if (((unsigned char (__thiscall*)(void*))FUN_00ae9390)(comm) == 0) {
             ((void (__thiscall*)(void*))FUN_00bf0f90)((char*)this - 0x38);
             return true;
@@ -4780,7 +4780,7 @@ u32 AI::FUN_00bf74a0()
     unsigned __int64 el = mTimer1e8.GetElapsedTime();
     if (el <= 0x11170) return (u32)el;
   }
-  void* cm = FUN_00b3d4a0();
+  void* cm = SP::GetCommManager();
   if (FUN_00ae9390_s00bf_6cb0() != 0) { mTimer1e8.Restart(); return 0; }
   int span = 1;
   int mode = ((ThObj*)civ)->FUN_00bf0f40();
@@ -4797,7 +4797,7 @@ u32 AI::FUN_00bf74a0()
   }
   u32 roll = ((u32(__thiscall*)(void*, int))(*(void***)0x1601760)[0])((void*)0x1601760, span);
   if (roll == 0) {
-    void* cm2 = FUN_00b3d4a0();
+    void* cm2 = SP::GetCommManager();
     int gm = *(int*)0x169d3c8;
     FUN_00cfe7a0(0, round);
     void* planet = FUN_01021260_s00bf_6cb0();
@@ -5358,7 +5358,7 @@ void GameData_s00bf_cc80::Cleanup()
         if (src != 0) {
             float count = 0;
             void* arr = 0;
-            char ok = FUN_006a0990(src, 0x519e304, &count, &arr);
+            char ok = SP::GetPropertyAsVector3Array(src, 0x519e304, &count, &arr);
             if (ok) {
                 for (int i = 0; i < (int)count; ++i) {
                     Vector3 val = ((Vector3*)arr)[i];

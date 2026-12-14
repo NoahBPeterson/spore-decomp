@@ -571,7 +571,7 @@ cPropertyManager_s00d2_47f0* PropertyManager();                     // 0x0067de3
 struct TerrainMgr {
     cPropertyList_s00d2_47f0* Fn1(SP::eGameMode mode, bool flag);              // 0x00b1daf0 (ret 8)
 };
-TerrainMgr* FUN_00b3d320();                              // 0x00b3d320 (no arguments)
+namespace SP { TerrainMgr* GameModeManager(); }                              // 0x00b3d320 (no arguments)
 void GetPropertyAsVector2(cPropertyList_s00d2_47f0* p, uint32_t id, Vec2_s00d2_47f0* out);   // 0x006a10c0
 static const unsigned kDead_b1b104 = 0x00b1b104;
 struct Local { Property* prop; uint32_t a; const void* dead; uint32_t b; };
@@ -2235,7 +2235,7 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PB(0x306536a3, g_169de84);
     }
     {
-        cPropertyList_s00d2_47f0* np = FUN_00b3d320()->Fn1(SP::GetCurrentGameMode(), true);
+        cPropertyList_s00d2_47f0* np = SP::GameModeManager()->Fn1(SP::GetCurrentGameMode(), true);
         if (np != p) {
             cPropertyList_s00d2_47f0* old = p;
             if (np) np->AddRef();

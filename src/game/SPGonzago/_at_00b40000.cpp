@@ -650,8 +650,8 @@ extern "C" void* FUN_00477820(void*, void*, float);                // 0x00477820
 extern "C" void  FUN_00b3d9c0(void*, void*);                       // 0x00b3d9c0
 extern "C" void  FUN_00b42370(void*, void*, void*);                // 0x00b42370
 extern "C" float FUN_00b3d630(void*);                              // 0x00b3d630
-extern "C" float FUN_00698b30(void*, void*, void*);                // 0x00698b30
-extern "C" void  FUN_00698e00(void*, void*, void*, void*);         // 0x00698e00
+namespace SP { float DistanceToLine(void*, void*, void*); }                // 0x00698b30
+namespace SP { void  ClosestPointOnLine(void*, void*, void*, void*); }         // 0x00698e00
 extern "C" float FUN_00b3dfa0(void*, void*, void*, void*, void*, void*); // 0x00b3dfa0
 extern "C" void  FUN_00b3f420(void*);                              // 0x00b3f420
 extern "C" void  FUN_0041cb40(void*, void*);                       // 0x0041cb40 Matrix3::Assign
@@ -1630,9 +1630,9 @@ extern "C" int   FUN_00c41ec0(void*);   // 0xc41ec0  __fastcall(this) -> this+0x
 extern "C" void  FUN_00b48e00();   // 0xb48e00  __fastcall(this) SteerVec::push_back
 extern "C" void* FUN_00d20610();   // 0xd20610  cLocomotiveObject::GetVelocity (fastcall)
 extern "C" void* FUN_00436ce0(void*, void*);                  // 0x436ce0  Vector3_Normalize
-extern "C" void  FUN_00699800(void*, void*, float, void*, void*); // 0x699800 SegmentPhysics
+namespace SP { void  TangentToSphere(void*, void*, float, void*, void*); } // 0x699800 SegmentPhysics
 float* normalized_safe(float* out, const float* v);  // 0x449c20  SP::normalized_safe
-extern "C" int   FUN_00b3d310();   // 0xb3d310
+namespace SP { int   GonzagoPhysics(); }   // 0xb3d310
 extern "C" int   FUN_00c0c2f0();   // 0xc0c2f0  fastcall(this) -> this+0xeac
 extern "C" int*  FUN_00b41a40();   // 0xb41a40  (thiscall, 2 args)
 extern "C" int   FUN_00c03520();   // 0xc03520  (thiscall, 1 arg, ret 4)
@@ -2539,7 +2539,7 @@ extern void* __cdecl FUN_01021080();                    // SP::cSPLivingUniverse
 extern void* __cdecl FUN_01049a10();
 extern float __fastcall FUN_01049c40(void* self);       // SP::cTerraformTuning::GetIceThreshold
 extern float __fastcall FUN_00c70a20(void* self);
-extern void  __cdecl FUN_00db90c0(float dt);
+namespace SP { void  __cdecl UpdateMovementGroups(float dt); }
 extern void  __cdecl FUN_00b54b80();
 extern void  __fastcall FUN_00b48920(void* self);
 extern void  __cdecl FUN_00b4c0e0(float dt);
@@ -3511,10 +3511,10 @@ void __cdecl FUN_00b43790(void* a, void* b, float* out)
     FUN_00b42370(b, qa, qb);
     float f2  = FUN_00b3d630(a);
     float fv4 = *(float*)((char*)b + 0x134) * *(float*)((char*)b + 0x10) + f2;
-    float f3  = FUN_00698b30(vA, qa, qb);
+    float f3  = SP::DistanceToLine(vA, qa, qb);
 
     if (f3 <= fv4) {
-        FUN_00698e00(p, vA, qa, qb);
+        SP::ClosestPointOnLine(p, vA, qa, qb);
         p[0] -= vA[0];
         p[1] -= vA[1];
         p[2] -= vA[2];
@@ -5091,7 +5091,7 @@ void FUN_00b48f20(float* pAgent, float radiusA, float* pTargetPos, float radiusB
         vecZ = vecZ - dirZ * k;
       }
       float hitPoint[3];
-      FUN_00699800(hitPoint, pTarget, radiusSum, &vecX, &velX);
+      SP::TangentToSphere(hitPoint, pTarget, radiusSum, &vecX, &velX);
       if (hitPoint[0] != DAT_0167eb8c || hitPoint[1] != DAT_0167eb90 || hitPoint[2] != DAT_0167eb94) {
         dirX = hitPoint[0] - vecX;
         dirY = hitPoint[1] - vecY;
@@ -5160,7 +5160,7 @@ void FUN_00b493e0(void* param_1)
       return;
     }
 
-    int x = FUN_00b3d310();
+    int x = SP::GonzagoPhysics();
     if (*(int*)((char*)x + 0x20) == 0) {
       // 0xb49569 : idle-animation driven target
       if (((*(unsigned int*)((char*)p3 + 0xb58) >> 8) & 1) == 0
@@ -6111,7 +6111,7 @@ void Sim_s00b4_c270::tick(uint param)
 
     if (mEnabled == 0) return;
 
-    FUN_00db90c0(dt);
+    SP::UpdateMovementGroups(dt);
 
     switch (mMode) {
     case 0:

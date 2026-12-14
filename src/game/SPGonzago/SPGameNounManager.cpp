@@ -2057,7 +2057,7 @@ cGameNounManager_s00b2_5c30* GetStaticObj();                                // 0
 void RegisterDramaEventsFactories();                             // 0x00d4b5a0
 void FUN_00b23c60(uint32_t classID, const char* pClassName);     // 0x00b23c60
 void FUN_00b25cd0();                                             // 0x00b25cd0
-void FUN_0102c340(cGameData_s00b2_5c30* pNoun, int a);                      // 0x0102c340
+namespace SP { void DestroyUFO(cGameData_s00b2_5c30* pNoun, int a); }                      // 0x0102c340
 void __cdecl FUN_013c2030(void);                                 // 0x013c2030 (registry destructors)
 void __cdecl FUN_013c2020(void);                                 // 0x013c2020
 void __cdecl FUN_013c2010(void);                                 // 0x013c2010
@@ -2136,7 +2136,7 @@ class cGroundEditorSource {
 public:
     cGroundEditor* GetEditor();                                  // 0x00b3d2b0
 };
-cGroundEditorSource* FUN_00b3d2b0();                             // 0x00b3d2b0
+namespace SP { cGroundEditorSource* BundleManager(); }                             // 0x00b3d2b0
 class cModeOwner {
 public:
 virtual void v00();
@@ -3988,7 +3988,7 @@ void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
     RemoveNounsOfType(0x403df5c);
     RemoveNounsOfType(0x61494be);
     RemoveNounsOfType(0x629bafe);
-    FUN_00b3d2b0()->GetEditor()->DrainNouns(FUN_00b3d2b0()->GetEditor()->GetContainer());
+    SP::BundleManager()->GetEditor()->DrainNouns(SP::BundleManager()->GetEditor()->GetContainer());
 
     tGameDataVector* pVector = GetGameDataVector((tVectorCreateFn)0x00cd7d10, (tVectorClearFn)0x00d3d420,
                                                  (tVectorAddFn)0x00ad48b0, (tVectorMatchFn)0x00b1e500,
@@ -4002,7 +4002,7 @@ void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
     for (cGameData_s00b2_5c30** pp = local.mpBegin; pp != local.mpEnd; ++pp) {
         int32_t state = (*pp)->mObjectState;
         if (state != 0 && state != 8 && state != 3)
-            FUN_0102c340(*pp, 0);
+            SP::DestroyUFO(*pp, 0);
     }
     RemoveNounsOfType(0x2dd8c42);
     RemoveNounsOfType(0x4e3fab5);

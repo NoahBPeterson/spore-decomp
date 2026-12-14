@@ -90,7 +90,7 @@ struct cGraphicsResourceFactory_s0076_89a0 {  // defined in SPEngine/_at_0076000
     bool WriteResourceGameModel(Model*, Stream*);  // 0x007689a0
 }; }
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
-extern "C" void* FUN_00761650(int) throw(...);  // 0x00761650
+namespace SP { void* CreateVertexDescriptor(int) throw(...); }  // 0x00761650
 extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 bool SetCachingType(int, void*);  // 0x006ac040
@@ -3342,7 +3342,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         uint32_t n = 0;
         if (!EA::IO::ReadBytes(stream, &n, 4))
             return false;
-        void* vd = FUN_00761650(n);
+        void* vd = SP::CreateVertexDescriptor(n);
         *(uint8_t*)((char*)vd + 0xe) |= 2;
         void* slot = vd;
         for (uint32_t j = 0; j < n; ++j) {

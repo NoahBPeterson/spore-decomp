@@ -1990,7 +1990,7 @@ bool cAssetSwatchWidget::HandleMessage()
 // @ 0x00e34af0
 // what CreateSwatch calls, as retail calls them
 struct NounTagRes_e34af0 { void FUN_00b7d440(); };
-extern "C" void* __stdcall FUN_00b3d360(ViewRecord key, int a, int b, int c, int d, ViewRecord* outA, ViewRecord* outB);
+namespace SP { void* __stdcall PlanetImpostorManager(ViewRecord key, int a, int b, int c, int d, ViewRecord* outA, ViewRecord* outB); }
 struct SwatchView_e34af0 {
     virtual void AddRef();
     virtual void Release();
@@ -2006,7 +2006,7 @@ void cAssetSwatchWidget::CreateSwatch()
     ViewRecord alt;
     alt.m00 = 0; alt.m04 = 0; alt.m08 = 0;
     found.m00 = 0; found.m04 = 0; found.m08 = 0;
-    ((NounTagRes_e34af0*)FUN_00b3d360(mRecordKey, 0, 0, 0, 0, &alt, &found))->FUN_00b7d440();
+    ((NounTagRes_e34af0*)SP::PlanetImpostorManager(mRecordKey, 0, 0, 0, 0, &alt, &found))->FUN_00b7d440();
     if (alt.m00 != 0 && mpAsset != 0) {
         void* mem = operator new[](0x194, g_uiAllocName_13f6b3c, 0, 0, 0, 0);
         void* view;

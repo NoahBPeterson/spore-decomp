@@ -266,7 +266,7 @@ void* FUN_01021260();
 void* FUN_01021080();
 void* FUN_00b3d430();
 char  FUN_005f78f0(const void* a, const void* b);
-char  FUN_00c70150(void* civs, void* owner, int flag);
+namespace SP { char  HasColony(void* civs, void* owner, int flag); }
 typedef char (__thiscall* VTCFn)(void*);
 #define VTC(o,off) (((VTCFn)(*(void***)(o))[(off)/4])((void*)(o)))
 // ---- items of slice s00c61390 end
@@ -627,7 +627,7 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
         if (*(uint8*)((char*)this + 0x1f5) == 0) {
             void* civs = (void*)*(int*)((char*)tp + 0x13c);
             void* owner = ((SP::cSPMission*)this)->GetOwnerEmpire();
-            if (FUN_00c70150(civs, owner, 0) != 0) {
+            if (SP::HasColony(civs, owner, 0) != 0) {
                 *(uint8*)((char*)this + 0x1f5) = 1;
                 ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
             }
@@ -636,7 +636,7 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
         {
             char* civVec = (char*)*(int*)((char*)tp + 0x13c);
             void* owner = ((SP::cSPMission*)this)->GetOwnerEmpire();
-            if (FUN_00c70150(civVec, owner, 0) == 0) {
+            if (SP::HasColony(civVec, owner, 0) == 0) {
                 *(uint8*)((char*)this + 0x1f5) = 0;
                 ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                 break;

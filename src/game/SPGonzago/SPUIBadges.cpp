@@ -39,7 +39,7 @@ void  __cdecl FUN_00e36620(void* self);                // 0x00e36620
 void  __cdecl FUN_00e18860(void* self, void* a);       // 0x00e18860
 void  __cdecl FUN_00e18890(void* self, void* a);       // 0x00e18890
 void* __cdecl FUN_00575ea0(void* self);                // 0x00575ea0 GetDefaultIconDrawable
-void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
+namespace SP { void* __cdecl MissionUI(); }                          // 0x00b3d3f0 returns pointer in eax
 void  __cdecl FUN_00e30a60(void* self, void* a);       // 0x00e30a60
 s32   __cdecl FUN_00febe90(void* self);                // 0x00febe90
 void  __cdecl FUN_00fe3cc0(void* self, void* a);       // 0x00fe3cc0
@@ -243,7 +243,7 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
     void* kind = (*(void* (__thiscall**)(void*))(*(void***)*(void**)m + 0x20 / 4))(*(void**)m);
     void* id = (*(void* (__thiscall**)(void*))(*(void***)*(void**)m + 0x1c / 4))(*(void**)m);
     if (kind == (void*)0x51aff90 || kind == (void*)0x5fce2d8) {
-      char* o = (char*)FUN_00b3d3f0();
+      char* o = (char*)SP::MissionUI();
       ((void(__thiscall*)(void*, void*))FUN_00e30a60)(*(void**)(o + 0x5c), id);
       ((void(__thiscall*)(void*, void*))FUN_01063a10)(p - 8, *(void**)m);
     }

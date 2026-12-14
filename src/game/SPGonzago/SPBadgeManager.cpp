@@ -313,7 +313,7 @@ class cStringContext {
 public:
     const wchar_t* GetStatText();                                    // 0x00adde90
 };
-cStringContext* __stdcall FUN_00b3d4d0(uint32_t nId, const void* pDesc, int nFlags); // 0x00b3d4d0
+namespace SP { cStringContext* __stdcall CinematicManager(uint32_t nId, const void* pDesc, int nFlags); } // 0x00b3d4d0
 class cContentValidationSummarizer {
 public:
 virtual void v00();
@@ -742,7 +742,7 @@ const wchar_t* __cdecl FUN_00fe3d30(volatile unsigned int nType)
     desc.mpText = pszText;
     desc.mPad04 = 0;
     desc.mId = 0x974299be;
-    return FUN_00b3d4d0(0x6a9c6745, &desc, 0)->GetStatText();
+    return SP::CinematicManager(0x6a9c6745, &desc, 0)->GetStatText();
 }
 
 // @ 0x00fe3df0

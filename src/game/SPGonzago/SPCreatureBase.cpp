@@ -334,7 +334,7 @@ typedef Vec3f Vec3_s00c1_bad0;
 // ---- items of slice s00c0bd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  gF_1687a10, gF_1572040;
 extern uint8_t g_169e37c;
-void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
+namespace SP { void* __cdecl SpeciesRelationshipManager(); }                          // 0xb3d4c0
 void  __cdecl FUN_00ef1930(void*, float);              // 0xef1930
 struct cSim {
   void FUN_00ef1930(int a, float b);                   // 0xef1930
@@ -588,7 +588,7 @@ struct CCB : SP::cSPCreatureBase {
 
 // ---- items of slice s00c0ddb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_009ff6f0(void*, void*);   // 0x009ff6f0
-void* __cdecl FUN_0067cb20();                // 0x0067cb20
+namespace SP { void* __cdecl CreatureAnimManager(); }                // 0x0067cb20
 void  __cdecl FUN_011e07ef(void*);           // 0x011e07ef
 struct F_58     { void  __thiscall f(float*); };      // 0x00c886d0 cCommunity::func58h
 struct F_cab60  { };         // 0x009cab60
@@ -1787,7 +1787,7 @@ struct F_c35d20 { };
 struct F_c35d40 { };
 struct F_ba3f90 { int __thiscall f(void*, CB*, unsigned int); };
 struct F_b48770 { };
-int  __fastcall FUN_00b3d4c0(CB*);
+namespace SP { int  __fastcall SpeciesRelationshipManager(CB*); }
 void* __fastcall FUN_00b3d310(CB*);
 bool __fastcall FUN_00c0bb90(CB*);
 // ---- items of slice s00c0acd0 end
@@ -4726,7 +4726,7 @@ struct cGameData_s00c0_80b0
 
 // ---- items of slice s00c09410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                 // SP::ObjectTemplateDB
-extern "C" void* FUN_0067cb30(int, void*);       // resource key lookup
+namespace SP { void* Telemetry(int, void*); }       // resource key lookup
 extern "C" float   FUN_00d38a30(int, void*);     // creature tuning scalar
 extern "C" float   FUN_00c02690(float*);         // vector length
 extern "C" void*   FUN_00c04820(void*, void*, void*, void*);
@@ -6055,7 +6055,7 @@ public:
     void* mp_2b98;   // +0x2b98
     void* mp_2b9c;   // +0x2b9c
 };
-void  FUN_00b3d290(void* pSearch, void* pCtx);                        // 0x00b3d290
+namespace SP { void  GamePathManager(void* pSearch, void* pCtx); }                        // 0x00b3d290
 void* FUN_00ac65d0(void* pSearch, void* pCtx, Vec3f* pPos, u32 a, f32 f,
                    void* pHint, void* pOut, u32 flags, u32 b);        // 0x00ac65d0
 static inline void* VFn(void* pObj, u32 slot)
@@ -7201,7 +7201,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 			key = 0x4f84bd4;
 		if (key != 0)
 		{
-			void* pm = FUN_0067cb30(key, profile);
+			void* pm = SP::Telemetry(key, profile);
 			((M*)pm)->FUN_0060d860((void*)key, profile);
 		}
 	}
@@ -7624,7 +7624,7 @@ bool __thiscall CB::CheckTargetB(void* argp)
 {
   CB* self = this;
   unsigned int arg = (unsigned int)(size_t)argp;
-  int base = FUN_00b3d4c0(self);
+  int base = SP::SpeciesRelationshipManager(self);
   if (base != 0) {
     int r = ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg);
     return r == 2 || r == 5 || r == 3 || r == 4;
@@ -7637,7 +7637,7 @@ bool __thiscall CB::CheckTargetC(void* argp)
 {
   CB* self = this;
   unsigned int arg = (unsigned int)(size_t)argp;
-  int base = FUN_00b3d4c0(self);
+  int base = SP::SpeciesRelationshipManager(self);
   if (base != 0) {
     int r = ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg);
     return r == 2 || r == 5;
@@ -7650,7 +7650,7 @@ bool __thiscall CB::CheckTargetD(void* argp)
 {
   CB* self = this;
   unsigned int arg = (unsigned int)(size_t)argp;
-  int base = FUN_00b3d4c0(self);
+  int base = SP::SpeciesRelationshipManager(self);
   if (base != 0)
     return ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg) == 1;
   return false;
@@ -7932,7 +7932,7 @@ void __thiscall C_s00c0_bd70::C200(float f)
 int __thiscall C_s00c0_bd70::C0c250_()
 {
   bool b = false;
-  void* p = FUN_00b3d4c0();
+  void* p = SP::SpeciesRelationshipManager();
   if (p) {
     b = ((Goal*)p)->Resolve(
             &mSpeciesKey, ((SP::cGameNounManager*)SP::NounManager())->GetAvatar(), this) == 6;
@@ -8872,7 +8872,7 @@ char __thiscall CCM_s00c0_ddb0::e3d0()
     ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
         c, &outValue, 0, 0, 0);
     if (outValue != 0) {
-        void* lm = FUN_0067cb20();
+        void* lm = SP::CreatureAnimManager();
         char* r = (char*)((void*(__thiscall*)(void*, uint32_t))(*(void**)((char*)*(void**)lm + 0x40)))(
             lm, outValue);
         if (r != 0) return *(char*)(r + 0x1d);
@@ -8883,7 +8883,7 @@ char __thiscall CCM_s00c0_ddb0::e3d0()
 // @ 0x00c0e420
 char __thiscall CCM_s00c0_ddb0::e420()
 {
-    void* lm = FUN_0067cb20();
+    void* lm = SP::CreatureAnimManager();
     char* c = (char*)mAnimCreature.get();
     uint32_t outValue = 0;
     if (c != 0) {
@@ -9021,7 +9021,7 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
         char c1 = (*(char(__thiscall**)(void*, int))((*(void***)this)[0xd0 / 4]))(this, relationKind);
         if (c1 != 0 && ((other->mGeneralFlags >> 8) & 1) != 0) return 1;
     }
-    F_ba3f90* ebx = (F_ba3f90*)FUN_00b3d4c0();
+    F_ba3f90* ebx = (F_ba3f90*)SP::SpeciesRelationshipManager();
     if (ebx == 0) return 0;
     if (((mGeneralFlags >> 8) & 1) != 0) {
         if (SP::GetCurrentGameMode() == 0x1654c10
@@ -13651,7 +13651,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeedPathPlan(void* pOwner, Vec3_s
     void* pCtx = FUN_00ac65d0(this, pPos, pPos, 0, f0,
                               mCurve, (void*)mpGoal_bf4, searchId & 0xff, 0);
     void* pSearch = (void*)((u8*)this + 0x194);
-    FUN_00b3d290((void*)0x01565b68, pCtx);
+    SP::GamePathManager((void*)0x01565b68, pCtx);
     FUN_00ac65d0(pSearch, pCtx, pPos, 0, f0, mCurve, (void*)mpGoal_bf4,
                  searchId & 0xff, 0);
 }
@@ -15333,12 +15333,12 @@ void FUN_01334ee0(void)
 // 0xc160c0, 0xc0ccc0 and 0xc16100 are defined in this module (FUN_00c160c0, FUN_00c0ccc0, FUN_00c16100_impl).
 void __cdecl FUN_00c19e30(void);   // 0x00c19e30  damage-over-time start
 void __cdecl FUN_00c10f80(void);   // 0x00c10f80  speed boost start
-void __cdecl FUN_00c10fc0(void);   // 0x00c10fc0  speed boost update
-void __cdecl FUN_00c11030(void);   // 0x00c11030  speed boost stop
-void __cdecl FUN_00c11090(void);   // 0x00c11090  manage speed boost
-void __cdecl FUN_00c19ee0(void);   // 0x00c19ee0  update animation target
-void __cdecl FUN_00c1a270(void);   // 0x00c1a270  set animation event control
-void __cdecl FUN_00c110e0(void);   // 0x00c110e0  disable animation overlay
+namespace SP { void __cdecl AddSpeedBoost(void); }   // 0x00c10fc0  speed boost update
+namespace SP { void __cdecl RemoveSpeedBoost(void); }   // 0x00c11030  speed boost stop
+namespace SP { void __cdecl ManageSpeedBoost(void); }   // 0x00c11090  manage speed boost
+namespace SP { void __cdecl Update_AnimationTarget(void); }   // 0x00c19ee0  update animation target
+namespace SP { void __cdecl UpdateAnimEventControl(void); }   // 0x00c1a270  set animation event control
+namespace SP { void __cdecl ApplyDamageOverTime(void); }   // 0x00c110e0  disable animation overlay
 void __cdecl FUN_013c3550(void);   // 0x013c3550  action-array destructor
 
 // One 0x44-byte action record; SetupAction fills kind/state/sub/f0c and the three callbacks.
@@ -15355,15 +15355,15 @@ void FUN_01334f10(void)
     ((ActionRecord*)(g_ActionRecords + 0x00))->SetupAction(FLT_MAX, (void*)&FUN_00c19e30,
         (void*)&FUN_00c160c0, (void*)&FUN_00c0ccc0, "DamageOverTime");
     ((ActionRecord*)(g_ActionRecords + 0x44))->SetupAction(FLT_MAX, (void*)&FUN_00c10f80,
-        (void*)&FUN_00c10fc0, (void*)&FUN_00c11030, "SpeedBoost");
+        (void*)&SP::AddSpeedBoost, (void*)&SP::RemoveSpeedBoost, "SpeedBoost");
     ((ActionRecord*)(g_ActionRecords + 0x88))->SetupAction(FLT_MAX, 0,
         0, (void*)&FUN_00c16100_impl, "ManageBodyEffects");
     ((ActionRecord*)(g_ActionRecords + 0xCC))->SetupAction(FLT_MAX, 0,
-        (void*)&FUN_00c11090, (void*)&FUN_00c19ee0, "SetAnimationTarget");
+        (void*)&SP::ManageSpeedBoost, (void*)&SP::Update_AnimationTarget, "SetAnimationTarget");
     ((ActionRecord*)(g_ActionRecords + 0x110))->SetupAction(FLT_MAX, 0,
-        0, (void*)&FUN_00c1a270, "SetAnimEventControl");
+        0, (void*)&SP::UpdateAnimEventControl, "SetAnimEventControl");
     ((ActionRecord*)(g_ActionRecords + 0x154))->SetupAction(FLT_MAX, 0,
-        (void*)&ReleaseEffectRef, (void*)&FUN_00c110e0, "DisableAnimationOverlay");
+        (void*)&ReleaseEffectRef, (void*)&SP::ApplyDamageOverTime, "DisableAnimationOverlay");
     atexit(&FUN_013c3550);
 }
 

@@ -148,7 +148,7 @@ extern "C" Entry14* __cdecl f646030(Entry14* first, Entry14* last, const Key12* 
 
 // ---- items of slice s0064dbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float __cdecl GetElapsedSeconds();       // FUN_00805080
-extern "C" void  __cdecl FUN_808230(void*, void*);  // FUN_00808230
+namespace SPUIHelpers { void  __cdecl SetWindowRotation(void*, void*); }  // FUN_00808230
 extern void* g_data15ee298;            // 0x015ee298 (object, field +0x3c)
 float g_fNegTwo = -2.0f;                                // 0x013ef61c
 extern float g_fOne;                                   // 0x01485720
@@ -1950,7 +1950,7 @@ void R880::Update(uint32_t visible, uint32_t arg)
                 v[0] = 0.0f;
                 v[1] = 0.0f;
                 v[2] = g_fOne;
-                FUN_808230(w2, v);
+                SPUIHelpers::SetWindowRotation(w2, v);
             }
         }
     }

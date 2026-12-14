@@ -422,7 +422,7 @@ void  __stdcall FUN_00bc0180(void* a);                          // 0x00BC0180
 void* PlanetModel();                                            // 0x00B3D350
 void* GetSetting9();                                            // 0x00401090
 void* FUN_008414c0(void* a);                                    // 0x008414C0
-void* FUN_00b3d450(int hash);                                   // 0x00B3D450
+namespace SP { void* AnimalSpeciesManager(int hash); }                                   // 0x00B3D450
 void  FUN_00bbf2b0(void* a);                                    // 0x00BBF2B0
 extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2) throw(...);  // 0x00bc1b10 (defined below; used by a stub's inline body)
 struct RcDisplay     { void  FUN_00bc08d0(int a);                             // 0x00BC08D0
@@ -2805,12 +2805,12 @@ extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community) thr
 
     // --- reclassify every surviving key against the two world classes ---
     for (ResourceKey* it = (ResourceKey*)refreshed.mpBegin; it != (ResourceKey*)refreshed.mpEnd; ++it) {
-        void* found = ((RcAc10a0*)FUN_00b3d450(0x5029da65))->FUN_00ac10a0();
+        void* found = ((RcAc10a0*)SP::AnimalSpeciesManager(0x5029da65))->FUN_00ac10a0();
         while (found != 0) {
             ResourceKey* k = (ResourceKey*)((char*)found + 0x504);
             if (VecHasKey(&refreshed, k))
                 break;
-            found = ((RcAc10a0*)FUN_00b3d450(0x5029da65))->FUN_00ac10a0();
+            found = ((RcAc10a0*)SP::AnimalSpeciesManager(0x5029da65))->FUN_00ac10a0();
         }
         if (found == 0)
             break;

@@ -51,7 +51,7 @@ typedef          int   s32;
 typedef void*  (__thiscall *TFp)(void*);
 typedef void*  (__thiscall *TFpu)(void*, u32);
 void*  __cdecl FUN_00b3d350(void);   // 0x00b3d350 SP::PlanetModel
-void*  __cdecl FUN_00b3d440(void);   // 0x00b3d440
+namespace SP { void*  __cdecl FruitManager(void); }   // 0x00b3d440
 void   __cdecl FUN_00f929c0(int a, s32 b, s32 c, s32 d, void* e, void* f); // 0x00f929c0
 s32    __fastcall FUN_00b7e3e0(void* self, void* dummy, void* a); // 0x00b7e3e0 (thiscall)
 void*  __cdecl FUN_00feb9f0(void);   // 0x00feb9f0 SP::GetMissionManager
@@ -65,7 +65,7 @@ float  __cdecl FUN_011e08f0(float base, float exp); // 0x011e08f0 _CIpow (x87 st
 s32    __cdecl FUN_00b8dab0(void* self); // 0x00b8dab0
 void*  __cdecl FUN_00b8de30(void* self); // 0x00b8de30 BioProtectorSort::operator()
 void*  __cdecl FUN_00b1fdb0(void* self); // 0x00b1fdb0 cGameNounManager::GetAvatar
-void*  __cdecl FUN_00b3d2a0(void);   // 0x00b3d2a0 SP::StarManager
+namespace SP { void*  __cdecl StarManager(void); }   // 0x00b3d2a0 SP::StarManager
 void*  __cdecl FUN_00885c90(void* self); // 0x00885c90
 void   __cdecl FUN_00705250(void* dst, void* src, void* out); // 0x00705250 copy
 struct HtC { void DoFreeNodes(void* a, void* b); }; // FUN_007611f0 _ht_DoFreeNodes (thiscall)
@@ -129,8 +129,8 @@ public:
     uint8_t        pad000[0x13c];                        // +0x000 .. +0x13b
     cSpeciesList*  mpSpeciesList;                        // +0x13c
 };
-extern cPlantSpeciesManager* __cdecl           FUN_00b3d420();   // 0x00b3d420
-extern cTerrainDistributeInfo_s00c7_ff90* __cdecl         FUN_00b3d3b0();   // 0x00b3d3b0
+namespace SP { cPlantSpeciesManager* __cdecl           PlantSpeciesManager(); }   // 0x00b3d420
+namespace SP { cTerrainDistributeInfo_s00c7_ff90* __cdecl         GamePlantManager(); }   // 0x00b3d3b0
 struct SpeciesKeyNode {
     tSpeciesKey key;
     int32_t value;
@@ -181,9 +181,9 @@ public:
 
 // ---- items of slice s00c81ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl SP_PlanetModel();                        // 0x00b3d350 SP::PlanetModel
-void  __cdecl FUN_00b3d450();                          // 0x00b3d450
-void  __cdecl FUN_00b3d420(void* a);                   // 0x00b3d420
-void  __cdecl FUN_00b3d3b0(void* a);                   // 0x00b3d3b0 (also 0-arg overload)
+namespace SP { void  __cdecl AnimalSpeciesManager(); }                          // 0x00b3d450
+namespace SP { void  __cdecl PlantSpeciesManager(void* a); }                   // 0x00b3d420
+namespace SP { void  __cdecl GamePlantManager(void* a); }                   // 0x00b3d3b0 (also 0-arg overload)
 void  __cdecl FUN_00b2bbe0();                          // 0x00b2bbe0
 void* __cdecl FUN_00b90410(void* cell);                // 0x00b90410
 s32   __cdecl FUN_00b8f860();                          // 0x00b8f860
@@ -540,7 +540,7 @@ cSpaceGame* SpaceGameGet();                                  // 0x01002bd0
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
 void FUN_00e39ab0(uint32_t key, cEmpire_s00c8_30f0* emp, Z3* d, Z3* c, uint32_t id, int zero, Z3* b, Z3* a);  // 0x00e39ab0
 struct cTimeline { void FUN_00acd4a0(); };                   // 0x00acd4a0
-cTimeline* FUN_00b3d480();                                   // 0x00b3d480
+namespace SP { cTimeline* CastingManager(); }                                   // 0x00b3d480
 struct ByteVector {                                          // eastl::vector, sp_vector_allocator
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -1226,7 +1226,7 @@ void __fastcall FUN_00c7f060(void* self)
     }
   }
   {
-    void* mgr = FUN_00b3d440();
+    void* mgr = SP::FruitManager();
     void* it = *(void**)((char*)mgr + 0x1e5f0);
     if (it == *(void**)((char*)mgr + 0x1e5f4)) return;
     void* end = *(void**)((char*)mgr + 0x1e5f4);
@@ -1521,7 +1521,7 @@ void* __fastcall FUN_00c7f5b0(void* self, void* dummy, void* out, void* planet, 
   }
   if (FUN_00b8dab0(planet) == 5) {
     void* av = FUN_00b1fdb0(FUN_00b8de30(planet));
-    void* sm = FUN_00b3d2a0();
+    void* sm = SP::StarManager();
     if (av == FUN_00885c90(sm)) {
       if (*(float*)((char*)planet + 0xb0) > *(float*)0x1471064) {
         pf[1] = ((1.0f - coords[1]) * pz + py) * (1.0f - coords[1]) + lc + pf[1];
@@ -1743,13 +1743,13 @@ bool __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::AddPlantSpecies(tSpeciesKey* pK
             ++i;
         } while (i < count);
     }
-    if (!FUN_00b3d420()->GetSpeciesFromID(pKey))
+    if (!SP::PlantSpeciesManager()->GetSpeciesFromID(pKey))
         return false;
     if (count >= 9)
         return false;
     mpPlanet->PushKeyBC(pKey);
     *mSpeciesTable.FUN_00c80110(pKey) = 0;
-    FUN_00b3d3b0()->SetInfoFromProps();
+    SP::GamePlantManager()->SetInfoFromProps();
     return true;
 }
 
@@ -1832,9 +1832,9 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
     first = vec;
   }
 
-  FUN_00b3d3b0(0);
+  SP::GamePlantManager(0);
   FUN_00b2bbe0();
-  FUN_00b3d420(key);
+  SP::PlantSpeciesManager(key);
   u32 ret = 0;
   char* cell = (char*)FUN_00b90410(key);
   if (cell != 0) {
@@ -1843,7 +1843,7 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
     if (k == 0x29c388a) kind = 2;
     else if (k == 0x3a8be428) kind = 4;
     else if (k == 0x6d60a1cc) kind = 1;
-    FUN_00b3d3b0((void*)kind);
+    SP::GamePlantManager((void*)kind);
     ret = FUN_00b2a750(kind);
   }
 
@@ -1877,7 +1877,7 @@ void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
   int n = (*(int*)((char*)arr + 0xc0) - *(int*)((char*)arr + 0xbc)) / 12;
   if (n == 0) return;
 
-  FUN_00b3d420(0);
+  SP::PlantSpeciesManager(0);
   u32 r6 = gLowLODRandom[0].RandomUint32Uniform(3);
   u32 r7 = gLowLODRandom[0].RandomUint32Uniform(3);
   u32 r8 = gLowLODRandom[0].RandomUint32Uniform(3);
@@ -2053,7 +2053,7 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
   u32 r6;
   u32 r3;
 
-  FUN_00b3d450();
+  SP::AnimalSpeciesManager();
   r6 = sMathRandom.RandomUint32Uniform(6);
   r3 = sMathRandom.RandomUint32Uniform(3);
 
@@ -2328,7 +2328,7 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
 
         if (level == 0) {
             if (isActive) {
-                FUN_00b3d480()->FUN_00acd4a0();
+                SP::CastingManager()->FUN_00acd4a0();
                 cGameNounManager_s00c8_30f0* nouns = NounManager();
                 GameDataPtrVector creatures(nouns->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0,
                                                                      FUN_00b1e500, 0x18c6d19)->mData, 0);

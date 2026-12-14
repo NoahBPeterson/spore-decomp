@@ -5623,7 +5623,7 @@ struct Editor_s0040_aeb0 {
     void ProcessCurrentPart(void* arg);
     void ProcessSkipped(void* arg);             // 0x0040d2d0
 };
-int   __cdecl FUN_0071dd80(int key, int flag);                       // 0x0071dd80
+namespace SP { int   __cdecl GetEltCount(int key, int flag); }                       // 0x0071dd80
 void  __cdecl FUN_007387f0(int key);                                 // 0x007387f0
 extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance) throw(...);
 void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
@@ -7115,7 +7115,7 @@ struct KeyedRecord_s0041_57d0 {
 };
 extern void*   __cdecl GetManager_s0041_57d0();                    // 0x0067dcd0
 extern MsgMgr_s0041_57d0* __cdecl GetMsgMgr_s0041_57d0();                     // 0x0067dcc0
-extern char    __cdecl FUN_00469920(uint32_t key, uint32_t id, Target_s0041_57d0** out);   // 0x00469920
+namespace SP { namespace EditorUtils { char    __cdecl RegisterCreaturePlaceholder(uint32_t key, uint32_t id, Target_s0041_57d0** out); } }   // 0x00469920
 extern char    __cdecl FUN_004bafc0(void* msg, Target_s0041_57d0** out);                   // 0x004bafc0
 extern void*   __cdecl FUN_004186c0(void* a, void* b, Target_s0041_57d0** out);            // 0x004186c0
 inline void* Msg_s0041_57d0::operator new(unsigned size, const char* name)
@@ -8432,7 +8432,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     else {
         int cost = 0;
         if (!keys.empty()) {
-            cost = FUN_0071dd80((int)keys.at(0), 5);
+            cost = SP::GetEltCount((int)keys.at(0), 5);
         }
         if (mTotalCost + cost <= 0x40) {
             if (mCurIndex == 0) {
@@ -8491,7 +8491,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     // baked-animation block (+0x388): either the animations published by the
     // baker object, or an empty transform pair
     // ------------------------------------------------------------------
-    if (baker.mpObject != 0 && FUN_0071dd80((int)ability, 5) > 0) {
+    if (baker.mpObject != 0 && SP::GetEltCount((int)ability, 5) > 0) {
         void* b = baker.mpObject;
         void** vt = *(void***)b;
         ((void (__thiscall*)(void*))vt[0])(b);                   // AddRef
@@ -10219,13 +10219,13 @@ bool Handler_s0041_57d0::HandleMessage(const MsgKey* msg, const MsgArgs* args)
         return false;
     }
 
-    FUN_00469920(msg->mKey0, id71, a4c.Out());
+    SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, id71, a4c.Out());
 
-    if (FUN_00469920(msg->mKey0, id62, a54.Out()) != 0)
+    if (SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, id62, a54.Out()) != 0)
         FUN_00471830(a50.p, a54.p);
 
     if (packed != 0) {
-        if (FUN_00469920(msg->mKey0, packed, a5c.Out()) != 0)
+        if (SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, packed, a5c.Out()) != 0)
             a5c.p->F2c(a54.p);
     }
 

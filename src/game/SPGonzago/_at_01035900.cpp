@@ -56,12 +56,12 @@ extern void* RBTreeIncrement(void* node);                        // 0x0921580
 
 #define GAME_MODE_TAG 0x1654c05
 
-void FUN_010362e0();                                             // fwd (0x010362e0)
-void FUN_010361c0();                                             // fwd (0x010361c0)
+namespace SP { void sSetContextNotVisible(); }                                             // fwd (0x010362e0)
+namespace SP { void sSetContextVisible(); }                                             // fwd (0x010361c0)
 
-void FUN_010361c0();
+namespace SP { void sSetContextVisible(); }
 
-void FUN_010362e0();
+namespace SP { void sSetContextNotVisible(); }
 
 // @ 0x010367e0
 void cSPSpaceGfx::FUN_010367e0(char v)

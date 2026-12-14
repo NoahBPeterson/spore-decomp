@@ -206,7 +206,7 @@ extern const float kTwoPi;          // 0x01446dec (6.2831855f)
 // ---- items of slice s0099d460 end
 
 // ---- items of slice s0099e110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int FUN_00a088e0(int) throw(...);
+namespace nSPCreatureAnim { int LoadAnimationStaticDataFromResource(int) throw(...); }
 extern void FUN_11e073e(void*, int, int);
 extern void __stdcall FUN_401930(void*, int, int, void*);
 extern void FUN_0099cf50();
@@ -1439,7 +1439,7 @@ int FUN_0099efd0(char* name, int arg)
       fclose(file);
     }
   } else if (arg != 0) {
-    result = FUN_00a088e0(arg);
+    result = nSPCreatureAnim::LoadAnimationStaticDataFromResource(arg);
   }
   return result;
 }

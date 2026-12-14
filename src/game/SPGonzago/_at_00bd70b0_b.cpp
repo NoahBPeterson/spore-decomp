@@ -30,7 +30,7 @@ struct Obj {
 extern "C" void* __cdecl FUN_00bd7400();
 
 void FUN_00bd7640(int, int);
-extern "C" void* __stdcall FUN_00b3d480(int);
+namespace SP { void* __stdcall CastingManager(int); }
 
 // @ 0x00bd7110 — dispatch a cheat message to the "factory" subsystem.
 
@@ -114,7 +114,7 @@ int __fastcall FUN_00bd7d60(char* this_);
 // @ 0x00bd7f30 — forward (this) into trigger/audio.
 extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int param_1) throw(...)
 {
-    void* r = FUN_00b3d480(param_1);
+    void* r = SP::CastingManager(param_1);
     ((Obj*)r)->m00ac8d40();
     _ReadWriteBarrier();        // the original ends with `call 0xac8d40; ret`, not a tail jmp
 }

@@ -225,7 +225,7 @@ struct cMapDescription
 };
 struct cAbilityFactory;
 cAbilityFactory* FUN_00b3d240();                                   // 0x00b3d240
-void* FUN_00b3d360(...);                                           // 0x00b3d360
+namespace SP { void* PlanetImpostorManager(...); }                                           // 0x00b3d360
 extern "C" bool  FUN_00b7d4f0(void*) throw(...);                                         // 0x00b7d4f0
 void  FUN_00b7daf0(void*);                                         // 0x00b7daf0
 extern "C" void  FUN_00b7d440(void*) throw(...);                                         // 0x00b7d440
@@ -570,15 +570,15 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
 
     if (GetUniverseContext() != 0)                                           // 0x01021080
     {
-        if (!FUN_00b7d4f0(FUN_00b3d360(FUN_00c713e0(mpCreature))))
-            FUN_00b7daf0(FUN_00b3d360(mpCreature));
+        if (!FUN_00b7d4f0(SP::PlanetImpostorManager(FUN_00c713e0(mpCreature))))
+            FUN_00b7daf0(SP::PlanetImpostorManager(mpCreature));
     }
 
     cSPVector3_s00e9_72b0 vecA = { 0.0f, 0.0f, 0.0f };
     cSPVector3_s00e9_72b0 vecB = { 0.0f, 0.0f, 0.0f };
     float*     pPos = FUN_00c713e0(mpCreature);
     cSPVector3_s00e9_72b0 pos  = { pPos[0], pPos[1], pPos[2] };
-    void*      pSetup = FUN_00b3d360(pos, 0, 0, 0, 0, &vecB, &vecA);
+    void*      pSetup = SP::PlanetImpostorManager(pos, 0, 0, 0, 0, &vecB, &vecA);
     FUN_00b7d440(pSetup);
 
     cImpostor* pAtmo    = (cImpostor*)VTSLOT(pMgr, 0x0c, PF_this_iii)(pMgr, *(int*)&vecA.x, *(int*)&vecA.z, 0);

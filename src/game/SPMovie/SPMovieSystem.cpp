@@ -344,7 +344,7 @@ struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
     int Lock(void* tag);
 };
 void* GetSaveArea(const char* name);                        // 0x006b1f90
-extern "C" int   FUN_009309b0(void* buf, int a, int b, int c) throw(...);         // 0x009309b0
+namespace EA { namespace IO { int   ResolvePath(void* buf, int a, int b, int c) throw(...); } }         // 0x009309b0
 void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
 void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
@@ -1013,7 +1013,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     int id = ((Fi0)Vt(sa)[0x28 / 4])(sa);
 
     wchar_t name[0x100];
-    if (FUN_009309b0(name, (int)pInfo, id, 4) == 0) {
+    if (EA::IO::ResolvePath(name, (int)pInfo, id, 4) == 0) {
         ((EA::Thread::Mutex*)mx)->Unlock();
         return false;
     }

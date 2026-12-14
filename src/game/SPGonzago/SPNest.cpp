@@ -93,7 +93,7 @@ struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
-extern "C" float FUN_00c0b440(unsigned int) throw(...);  // 0x00c0b440
+namespace SP { float GetCreatureScaleForBrainLevel(unsigned int) throw(...); }  // 0x00c0b440
 class cAvatar;
 extern "C" double GetRecomputedZoom(cAvatar*) throw(...);  // 0x00d2e800
 
@@ -138,7 +138,7 @@ struct cHerd {
 // ---- items of slice s00c6a550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00c6a100(void* egg);                     // 0x00c6a100 egg effect refresh
 extern "C" void* __cdecl FUN_00401090();                              // returns the species manager
-extern "C" void* __stdcall FUN_00b3d4c0(void* a, int b, int c);
+namespace SP { void* __stdcall SpeciesRelationshipManager(void* a, int b, int c); }
 extern "C" int   __cdecl FUN_00ba3f90(void* a, int b, int c);
 extern "C" void* __cdecl PlanetModel();                               // 0x00b3d350
 extern "C" void* __cdecl TerraformingManager();                       // 0x00b3d430
@@ -1489,7 +1489,7 @@ bool SP::cNest_s00c6_a550::CanSpawn()
     int prof = (int)((cSpeciesMgr*)FUN_00401090())->GetAvatarProfile();
     if (h->mSpeciesKey != (u32)prof && !((cHerd_s00c6_a550*)mpOwner128)->mb191 &&
         !((cHerd_s00c6_a550*)mpOwner128)->mbEnabled) {
-        void* p = FUN_00b3d4c0((char*)((cHerd_s00c6_a550*)mpOwner128) + 0x98, 0, 0);
+        void* p = SP::SpeciesRelationshipManager((char*)((cHerd_s00c6_a550*)mpOwner128) + 0x98, 0, 0);
         if (((int(__thiscall*)(void*))FUN_00ba3f90)(p) != 4)
             return false;
     }
@@ -2294,7 +2294,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
     const SP::Vec3* size = &mpArchetype->mSize;
     float scale = FUN_00c6a180((float)sqrt((double)(size->x * size->x + size->y * size->y + size->z * size->z)));
     if ((void*)mpArchetype == ((cSpeciesMgr*)FUN_00401090())->GetAvatarProfile())
-        scale = (float)(FUN_00c0b440(g_169e370) * GetRecomputedZoom(0) * scale);
+        scale = (float)(SP::GetCreatureScaleForBrainLevel(g_169e370) * GetRecomputedZoom(0) * scale);
     egg->mEffectScale = scale;
     spatial->SetScale(scale);
     egg->Release();

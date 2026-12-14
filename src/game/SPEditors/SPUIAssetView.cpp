@@ -188,8 +188,8 @@ struct AssetViewS68 {
 // ---- items of slice s0065a070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl GetSystemAT() throw(...);
 void __cdecl SetGlobalProperty(int key, float v);   // 0x005ca880
-extern "C" void  __cdecl FUN_00808230(void* w, void* v);
-extern "C" void* __cdecl FUN_00807880(const void* key, float a, float b, void* parent);
+namespace SPUIHelpers { void  __cdecl SetWindowRotation(void* w, void* v); }
+namespace SPUIHelpers { void* __cdecl CreateWindowFromResource(const void* key, float a, float b, void* parent); }
 extern "C" char  __cdecl FUN_008050b0(void* w);
 extern "C" void  __cdecl cSPUISpace_KillSetiEffects(int state, int key);
 extern "C" float __cdecl GetPropertyT_f(int obj, int key, float def);
@@ -1721,7 +1721,7 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
     if (mWinGameplayName == 0 && fF5 == 0 && b) {
         struct { uint32_t a, b, c; } key;
         key.a = 0x2692833b; key.b = 0x2f7d0004; key.c = 0x11c0bde;
-        void* w = FUN_00807880(&key, 0.0f, 0.0f, mWinRoot);
+        void* w = SPUIHelpers::CreateWindowFromResource(&key, 0.0f, 0.0f, mWinRoot);
         AssignWin_s0065_a070(&mWinGameplayName, w);
         vc2_s0065_a070(mWinGameplayName, 0x7c, 0x10, 1);
         vc1_s0065_a070(mWinGameplayName, 0x5c, (int)0x88ffffff);
@@ -1732,7 +1732,7 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
         float f = (float)(unsigned long long)el * 0.002f;
         float v[4];
         v[0] = 0.0f; v[1] = 0.0f; v[2] = 1.0f; v[3] = -f;
-        FUN_00808230(mWinGameplayName, v);
+        SPUIHelpers::SetWindowRotation(mWinGameplayName, v);
     }
 
     if (mWinShine && !mResponds) {

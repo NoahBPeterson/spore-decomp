@@ -78,7 +78,7 @@ RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 extern "C" bool FUN_006ad050(char*) throw(...);  // 0x006ad050
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
+namespace SP { bool RegisterResource(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...); }  // 0x006acfe0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 struct EntryFindData;
 extern "C" void EntryFindFinish(EntryFindData*) throw(...);  // 0x0092e9b0
@@ -146,7 +146,7 @@ int FUN_00e4a8a0(int type);                                                  // 
 bool FUN_00e4a910(int type);                                                 // 0x00e4a910
 bool FUN_00e4a960(int type);                                                 // 0x00e4a960
 extern "C" int FUN_00e82420(int handle, int flags) throw(...);                                     // 0x00e82420
-int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
+namespace EA { namespace IO { namespace File { int64_t GetTime(const wchar_t* pPath, int type); } } }                        // 0x00932130
 wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
 using EA::IO::FileStream;
 void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
@@ -1127,7 +1127,7 @@ void cResourceWriteLock::Release()
         key.mInstance = *(uint32_t*)((char*)pRes + 8);
         key.mType = *(uint32_t*)((char*)pRes + 0x0c);
         key.mGroup = *(uint32_t*)((char*)pRes + 0x10);
-        FUN_006acfe0((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)pRes);
+        SP::RegisterResource((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)pRes);
         IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
         pManager->v20(mResource[i], 0, gspAppDataGlobals->mUnk24, &context, 0);
         FUN_006ad050((char*)mResource[i]);
@@ -1160,7 +1160,7 @@ extern "C" void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wcha
     FilePath filePath(path.c_str());
     wcsncpy(pInfo->mExt, ((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension(), 0xff);
     pInfo->mExt[0xff] = 0;
-    pInfo->mTime = (uint32_t)FUN_00932130(path.c_str(), 2);
+    pInfo->mTime = (uint32_t)EA::IO::File::GetTime(path.c_str(), 2);
 }
 
 // @ 0x00e4b470

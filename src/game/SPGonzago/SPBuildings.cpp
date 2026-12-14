@@ -556,7 +556,7 @@ void*  __cdecl FUN_00ac0450(void* a);                            // 0xac0450
 void*  __cdecl FUN_00c8b2e0(void* a);                            // 0xc8b2e0 Simulator::cSpatialObject
 void*  __cdecl FUN_00bd9bf0(void* a);                            // 0xbd9bf0 SP::cCity::GetCivilization
 double RandomRange(float range);  // 0x59da80 RandomRange
-void*  __cdecl FUN_00b3d480(float a, float b, float c, float d, float e, float f); // 0xb3d480
+namespace SP { void*  __cdecl CastingManager(float a, float b, float c, float d, float e, float f); } // 0xb3d480
 void*  __cdecl FUN_00d5cfd0(void* a, void* b, void* c, void* d, void* e, void* f); // 0xd5cfd0
 void*  __cdecl FUN_00b3d350(void* a);                            // 0xb3d350 SP::PlanetModel
 char   __fastcall FUN_00b8bb70(void* self, int, void* planet, float dist, void* out); // 0xb8bb70 cPlanetModel::FindClosestWater
@@ -565,7 +565,7 @@ float  __fastcall FUN_00b81470(void* self, int, void* planet, void* point); // 0
 void*  __cdecl FUN_00c00b00(void* a, void* b, void* c);          // 0xc00b00
 void*  __cdecl FUN_00bf02b0(void* a, void* b);                   // 0xbf02b0 city_flags_update
 void*  __cdecl FUN_00c6f660(void* a);                            // 0xc6f660
-void*  __cdecl FUN_00b3d310();          // 0xb3d310
+namespace SP { void*  __cdecl GonzagoPhysics(); }          // 0xb3d310
 void*  __cdecl FUN_00b452f0(void* a, void* b, void* c);          // 0xb452f0
 void*  __cdecl FUN_00b4c600(void* a, void* b, void* c);          // 0xb4c600
 void*  __cdecl FUN_00b18660(void* a);                            // 0xb18660 SP::cGameData::cGameData
@@ -2276,7 +2276,7 @@ void cOwnerT::GetNextWanderNode(char mode, int count)
         pz = r[2] + q[2];
     }
 
-    void* eff = FUN_00b3d480(px, py, pz, ox, oy, oz);
+    void* eff = SP::CastingManager(px, py, pz, ox, oy, oz);
     u32 id = ((u32 (__thiscall*)(void*))vc(this, 0x4c))(this);
     ((void (__thiscall*)(void*, u32, u32, u32))FUN_00d5cfd0)(*(void**)((u8*)eff + 0xbc), kind, count, id);
 }
@@ -2401,8 +2401,8 @@ void cOwnerT::RefreshModelKeys()
         dir.y = (ay * inv2) * gModelDirectionScale;
         dir.z = (az * inv2) * gModelDirectionScale;
         dir.w = 0.0f;
-        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(FUN_00b3d310(), t, &dir, 0);
-        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(FUN_00b3d310(), self34, t, 2.0f);
+        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(SP::GonzagoPhysics(), t, &dir, 0);
+        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(SP::GonzagoPhysics(), self34, t, 2.0f);
         (void)inv;
         ((void (__thiscall*)(void*))vc(obj, 8))(obj);
     }

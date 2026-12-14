@@ -226,8 +226,8 @@ struct ProbeRay {
 typedef unsigned short u16;
 typedef float          f32;
 extern "C" u8    __cdecl FUN_0069a240(const f32* a, const f32* b, const f32* poly, int n, f32* outA, f32* outB); // 0x0069a240 SP::ClipSegmentToPolygon
-extern "C" f32   __cdecl FUN_00698b30(const f32* q, const f32* a, const f32* b); // 0x00698b30 SP::QuaternionSlerp
-extern "C" f32   __cdecl FUN_00698e00(const f32* out, const f32* p, const f32* a, const f32* b); // 0x00698e00 SP::DistancePointSegment
+namespace SP { f32   __cdecl DistanceToLine(const f32* q, const f32* a, const f32* b); } // 0x00698b30 SP::QuaternionSlerp
+namespace SP { f32   __cdecl ClosestPointOnLine(const f32* out, const f32* p, const f32* a, const f32* b); } // 0x00698e00 SP::DistancePointSegment
 extern "C" f32 DAT_0167ae24;
 extern "C" f32 DAT_0167ae28;
 extern "C" f32 DAT_0167ae2c;
@@ -1762,7 +1762,7 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
     if (1 < npoly) {
         do {
             const Vec3_s00af_4da0* pfVar4 = pfVar2 + 1;
-            f32 fVar5 = FUN_00698b30(&l5c, &l44, &pfVar4->x);
+            f32 fVar5 = SP::DistanceToLine(&l5c, &l44, &pfVar4->x);
             l60 = fVar5;
             if (fVar5 < l70) {
                 l70 = l60;
@@ -1778,7 +1778,7 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
             obj->contact.x = l50;
             obj->contact.y = l4c;
             obj->contact.z = l48;
-            FUN_00698e00(l20, &l5c, &poly[(int)l6c - 1].x, &poly[(int)l6c].x);
+            SP::ClosestPointOnLine(l20, &l5c, &poly[(int)l6c - 1].x, &poly[(int)l6c].x);
             FUN_00af4f70(obj, kind, p4, (const Vec3_s00af_4da0*)l20, p14, xform, p10, p11, (int)poly, npoly,
                          (u8)p15, p16);
             return 1;

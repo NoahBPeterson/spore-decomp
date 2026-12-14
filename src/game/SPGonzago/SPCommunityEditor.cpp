@@ -969,7 +969,7 @@ float GetTerrainEditModeHeight();  // 0xcf7a50
 s32   __cdecl GetDamageState(void* combatant); // 0xc??
 void  __cdecl FUN_007c4900(void* a, void* b);  // 0x7c4900
 void* __cdecl FUN_00b3d240();             // 0xb3d240
-void  __cdecl FUN_00698e00(void* a, void* b, void* c, void* d); // 0x698e00
+namespace SP { void  __cdecl ClosestPointOnLine(void* a, void* b, void* c, void* d); } // 0x698e00
 void  __cdecl PlanetModel(void* out, void* a, void* b);        // 0x?
 void  __cdecl FUN_00b7f1f0(void* a, void* b, void* c);         // 0xb7f1f0
 void* __cdecl FUN_00b33e60(u32 a);        // 0xb33e60
@@ -5310,7 +5310,7 @@ u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
   ((IWindow*)pm)->Slot3c(b, 1);
   Vec3_s00d0_a160 pos = mPreviewPos_108;
   float t[4];
-  FUN_00698e00(t, &pos, a, b);
+  SP::ClosestPointOnLine(t, &pos, a, b);
   void* v = ((IWindow*)mpPreviewObject_c0)->Slot30();
   Vec3_s00d0_a160 out;
   PlanetModel(&out, t, v);

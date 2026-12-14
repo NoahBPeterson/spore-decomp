@@ -277,13 +277,13 @@ cMissionExtra*        FUN_00e07e30(cSPMission* m);
 int                   cSPLivingUniverse_GetActivePlanetRecord();    // 0x010212a0
 cMissionTarget*       FUN_00aed410(cSPMission* m);
 int                   cSPLivingUniverse_GetActivePlanet();          // 0x01021260
-cObj_b3d4a0*          FUN_00b3d4a0();
+namespace SP { cObj_b3d4a0*          GetCommManager(); }
 cEmpire*              cSPLivingUniverse_GetPlayerEmpire();          // 0x01021300
 int                   FUN_01021240();
 bool                  FUN_004eb930(int item, const void* key);
 cTerraformingManager* SP_TerraformingManager();                     // 0x00b3d430
 cMissionList*         FUN_00e07e50(cSPMission** pp);
-cObj_b3d4d0*          FUN_00b3d4d0();
+namespace SP { cObj_b3d4d0*          CinematicManager(); }
 cObj_67caf0*          FUN_0067caf0();
 static inline cPlayerInventoryLayout* Layout(cPlayerInventory* p)
 {
@@ -796,7 +796,7 @@ bool GonzagoHintConditions(unsigned int condition)
                t->FUN_00c60cc0();
     }
     if (condition == 0x393b7089)
-        return FUN_00b3d4a0()->FUN_00ae9390();
+        return SP::GetCommManager()->FUN_00ae9390();
     if (condition == 0x4adce397)
     {
         PtrVector<cSPMission>* missions = SP_GetMissionManager()->GetMissionList();
@@ -869,7 +869,7 @@ bool GonzagoHintConditions(unsigned int condition)
         return false;
     }
     if (condition == 0x2b620b6b)
-        return !FUN_00b3d4d0()->FUN_00ac80f0();
+        return !SP::CinematicManager()->FUN_00ac80f0();
     if (condition == 0x0a938a38)
         return FUN_0067caf0()->FUN_00678ed0();
     return false;

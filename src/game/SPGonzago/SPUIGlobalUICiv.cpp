@@ -240,7 +240,7 @@ static inline uint32_t Rnd(uint32_t max) { return ((EA::Random::RandomLinearCong
 SP::cSPEditorSpeciesManager_s004d_f2d0* FUN_00401090();  // 0x401090
 struct Obj10a0 { char pad[0x504]; Key mKey; };          // key at +0x504
 struct Obj3d450 { Obj10a0* FUN_00ac10a0(); };           // 0xac10a0 (this = b3d450 result)
-Obj3d450* FUN_00b3d450(uint32_t k);                     // 0xb3d450
+namespace SP { Obj3d450* AnimalSpeciesManager(uint32_t k); }                     // 0xb3d450
 static inline uint32_t DrawIndex(Key* begin, Key* end)
 {
     uint32_t n = (uint32_t)(end - begin);
@@ -1784,7 +1784,7 @@ void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, i
     for (; done1 < bound; ++done1) {
         Key tmp;
         if (vZero.mBegin == vZero.mEnd) {
-            Obj10a0* r = FUN_00b3d450(0xef2601ca)->FUN_00ac10a0();
+            Obj10a0* r = SP::AnimalSpeciesManager(0xef2601ca)->FUN_00ac10a0();
             if (!r) break;
             tmp = r->mKey;
         } else {
@@ -1804,7 +1804,7 @@ void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, i
     for (; done2 < bound2; ++done2) {
         Key tmp;
         if (vNon.mBegin == vNon.mEnd) {
-            Obj10a0* r = FUN_00b3d450(0x5029da65)->FUN_00ac10a0();
+            Obj10a0* r = SP::AnimalSpeciesManager(0x5029da65)->FUN_00ac10a0();
             if (!r) break;
             tmp = r->mKey;
         } else {

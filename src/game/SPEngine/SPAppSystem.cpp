@@ -545,7 +545,7 @@ extern "C" bool __cdecl FUN_006baec0(WStr* path) throw(...);                    
 bool __cdecl RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out); // 0x006ab840
 char __cdecl GetElemWStr(int idx, WStr* out);                            // 0x00686250
 bool __cdecl HasWorldLayoutFlag(int b);                                  // 0x00685520
-extern "C" void __cdecl FUN_009309b0(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n) throw(...); // 0x009309b0
+namespace EA { namespace IO { void __cdecl ResolvePath(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n) throw(...); } } // 0x009309b0
 extern "C" void __cdecl GetSystemPath(int id, wchar_t* out, int flags) throw(...);             // 0x009323c0
 void __cdecl EnsureDirectoryExists(const wchar_t* path);                 // 0x00932ae0
 const wchar_t* __cdecl EntryFindFirst(const wchar_t* dir, const wchar_t* mask, int a, int b); // 0x0092e730
@@ -639,7 +639,7 @@ void  SetAsyncResMgrGlobal(IAsyncResMgr* p);         // 0x008d5d10
 void  RegisterAsyncResMgrGlobal(IAsyncResMgr* p);    // 0x0067e090
 extern "C" IPlainRes* CreateResDerived() throw(...);             // 0x007f18e0
 void  InitPreAppSubsystems();                        // 0x00761190
-extern "C" void  FUN_006adc90(IResMgr* p) throw(...);                // 0x006adc90
+namespace SP { void  InitCacheSystem(IResMgr* p) throw(...); }                // 0x006adc90
 extern "C" IRefObj* CreateApp() throw(...);                                // 0x007d8dc0
 void  RegisterApp(IRefObj* p);                       // 0x0067df00
 IRefObj* CreateCheatManager();                       // 0x0067fb50
@@ -1570,7 +1570,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
             if (!FUN_006baec0(&configDir)) configDir.appendC(L"./");
         }
     }
-    FUN_009309b0(cfgBuf, L"Config/", configDir.mpBegin, 4);
+    EA::IO::ResolvePath(cfgBuf, L"Config/", configDir.mpBegin, 4);
     RegisterDirectory(0xa0214f, cfgBuf, 0);
 
     WStr userDir(L"UserData/");
@@ -1780,7 +1780,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
         mDev = false;
 
     InitPreAppSubsystems();
-    FUN_006adc90(mResourceManager);
+    SP::InitCacheSystem(mResourceManager);
     AssignRef(mApp, CreateApp());
     IRefObj* appp = mApp;
     RegisterApp(appp);

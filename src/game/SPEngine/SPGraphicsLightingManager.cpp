@@ -239,7 +239,7 @@ struct W6840 {
 struct Mat3f { float m[9]; };
 extern "C" void FUN_00794e60(const float* dir, int n, const __m128* in, __m128* out) throw(...);      // 0x00794e60 -> 0x00784560
 extern "C" void FUN_00794e70(const float* dir, int n, const __m128* in, __m128* out) throw(...);     // 0x00794e70 -> 0x00785500
-extern "C" void FUN_00795eb0(const Mat3f* m, int n, const __m128* in, __m128* out) throw(...);            // 0x00795eb0 -> 0x007864c0
+namespace SP { void RotateSH(const Mat3f* m, int n, const __m128* in, __m128* out) throw(...); }            // 0x00795eb0 -> 0x007864c0
 void SH_AddGroundBounce(int n, __m128* buf, const __m128* a, const __m128* b);   // 0x00784420
 extern "C" void ApplyNormalizationConstants(int n, __m128* buf) throw(...);                         // 0x00783590
 void MatrixFromDirection(const Vector3* dir, Mat3f* out);                          // 0x006983a0
@@ -2294,7 +2294,7 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
             __m128 va = _mm_mul_ps(_mm_set1_ps(cfg->groundScaleA), P);
             __m128 vb = _mm_mul_ps(_mm_set1_ps(cfg->groundScaleB), P);
             SH_AddGroundBounce(nBands, buf490, &vb, &va);
-            FUN_00795eb0(&m, nBands, buf490, buf180);
+            SP::RotateSH(&m, nBands, buf490, buf180);
         } else {
             FUN_00794e60(&dir->x, nBands, tmp, buf180);
         }

@@ -1040,7 +1040,7 @@ struct cSPMissionManager_s00fe_e3d0 {
 
 // ---- items of slice s00fef140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b3d300();                            // SP::NounManager
-extern "C" void* __cdecl FUN_00b3d4a0();                            // SP::CommManager
+namespace SP { void* __cdecl GetCommManager(); }                            // SP::CommManager
 extern "C" void* __cdecl FUN_01021260();                            // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0();                            // ...GetActivePlanetRecord
 extern "C" void* __cdecl FUN_00b3d330();                            // SP::SimTicker
@@ -3270,7 +3270,7 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
     void* stars = *(void**)((u8*)empire + 0x84);
     cStarRecordRef* rec = (cStarRecordRef*)hp;
     void* ctx = rec->GetCommContext();
-    cCommScreen* cs = (cCommScreen*)FUN_00b3d4a0();
+    cCommScreen* cs = (cCommScreen*)SP::GetCommManager();
     void* entry = cs->FindEntry(stars, ctx, 0, -1, 0x8b756f4b);
     if (entry != 0 && *(void**)((u8*)entry + 0x40) != 0) {
         u32 id = ((cSPMission_s00fe_f140*)*(void**)((u8*)entry + 0x40))->GetMissionID();
@@ -3278,14 +3278,14 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
             void* obj = *(void**)((u8*)entry + 0x40);
             void* stars2 = *(void**)((u8*)empire + 0x84);
             void* ctx2 = rec->GetCommContext();
-            cCommScreen* cs2 = (cCommScreen*)FUN_00b3d4a0();
+            cCommScreen* cs2 = (cCommScreen*)SP::GetCommManager();
             cs2->RemoveMatching(stars2, ctx2, obj);
         }
     }
 
     void* stars3 = *(void**)((u8*)empire + 0x84);
     void* ctx3 = rec->GetCommContext();
-    cCommScreen* cs3 = (cCommScreen*)FUN_00b3d4a0();
+    cCommScreen* cs3 = (cCommScreen*)SP::GetCommManager();
     if (cs3->FindEntry(stars3, ctx3, 0, -1, 0x8b756f4b) != 0)
         return;
 
@@ -3299,7 +3299,7 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
             int slotId = ((IVM10*)obj)->FUN_a4();
             void* stars4 = *(void**)((u8*)empire + 0x84);
             void* ctx4 = rec->GetCommContext();
-            cCommScreen* cs4 = (cCommScreen*)FUN_00b3d4a0();
+            cCommScreen* cs4 = (cCommScreen*)SP::GetCommManager();
             cs4->FUN_00aeb7a0(stars4, ctx4, slotId, 0x8b756f4b, obj, 0, 0);
         }
         mFlag_16 = 0;
@@ -3307,7 +3307,7 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
     }
 
     bool skipCompare = false;
-    cCommScreen* cs5 = (cCommScreen*)FUN_00b3d4a0();
+    cCommScreen* cs5 = (cCommScreen*)SP::GetCommManager();
     if (!cs5->IsActive()) {
         cSpaceGame* sg = (cSpaceGame*)FUN_01075500();
         if (!sg->FUN_01075500())
@@ -3327,7 +3327,7 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
             int slotId = ((IVM10*)obj)->FUN_a4();
             void* stars6 = *(void**)((u8*)empire + 0x84);
             void* ctx6 = rec->GetCommContext();
-            cCommScreen* cs6 = (cCommScreen*)FUN_00b3d4a0();
+            cCommScreen* cs6 = (cCommScreen*)SP::GetCommManager();
             cs6->FUN_00aeb7a0(stars6, ctx6, slotId, 0x8b756f4b, obj, 0, 0);
         }
     }

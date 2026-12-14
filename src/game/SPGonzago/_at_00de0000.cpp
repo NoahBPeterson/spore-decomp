@@ -210,9 +210,9 @@ struct CPlanetModel {
 struct CBigEditorObject {
     void Activate(char, const char* tag, char); // 0xe3e350
 };
-CSimState*       __cdecl FUN_00b3d360();        // 0xb3d360
+namespace SP { CSimState*       __cdecl PlanetImpostorManager(); }        // 0xb3d360
 CPlanetModel*    __cdecl SP_PlanetModel();      // 0xb3d350
-CBigEditorObject* __cdecl FUN_00b3d410();       // 0xb3d410
+namespace SP { CBigEditorObject* __cdecl GonzagoSystem(); }       // 0xb3d410
 struct CWString {
     wchar_t* mpBegin;   // +0x00
     wchar_t* mpEnd;     // +0x04
@@ -375,7 +375,7 @@ struct CBannerGroup {
 struct CStarManager {
     CBannerGroup* GetBannerGroup();             // 0xba6d80
 };
-CStarManager* __cdecl FUN_00b3d2a0(int);        // 0xb3d2a0
+namespace SP { CStarManager* __cdecl StarManager(int); }        // 0xb3d2a0
 void* __cdecl EA_ZoneObjectNewSim(int size, const char* zone, int, int, int, int);     // 0x926020
 struct CFeedbackStore {
     ERBTree      mTree00;      // +0x00
@@ -813,10 +813,10 @@ extern "C" void* __cdecl FUN_0067cad0();   // 0x67cad0  bounding-box manager
 extern "C" void* __cdecl FUN_0067cb10();   // 0x67cb10  SP::MovieSystem
 extern "C" void* __cdecl FUN_0067dcc0();   // 0x67dcc0  SP::MessageServer
 extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
-extern "C" void* __cdecl FUN_0067dd50();   // 0x67dd50
+namespace SP { void* __cdecl Renderer(); }   // 0x67dd50
 extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
-extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
-extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
+namespace SP { void* __cdecl StarManager(); }   // 0xb3d2a0  SP::StarManager
+namespace SP { void* __cdecl GamePersistenceManager(); }   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
 extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
@@ -1143,7 +1143,7 @@ void CGGEUserData::FUN_00de6650(float x, float y)
 {
     int roundedY = (int)(y * 1000.0f);
     int roundedX = (int)(x * 1000.0f);
-    CSimState* sim = FUN_00b3d360();
+    CSimState* sim = SP::PlanetImpostorManager();
     if (sim->mListHead.mpNext == &sim->mListHead && sim->mCount34 == 0) {
         if (DAT_016a140c == 0) {
             ((WorldMapStorage*)&mTree58)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)mTree58.mpRoot));
@@ -1161,21 +1161,21 @@ void CGGEUserData::FUN_00de6650(float x, float y)
             mTree58.mCount = 0;
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                FUN_00b3d410()->Activate(0, (const char*)0x1654c05, 0);
+                SP::GonzagoSystem()->Activate(0, (const char*)0x1654c05, 0);
         }
     } else if (DAT_016a0e08 == 0) {
         if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                FUN_00b3d410()->Activate(0, (const char*)0x2ccd1d2, 0);
+                SP::GonzagoSystem()->Activate(0, (const char*)0x2ccd1d2, 0);
         }
     } else {
         DAT_016a140c = 1;
-        CSimState* counted = FUN_00b3d360();
+        CSimState* counted = SP::PlanetImpostorManager();
         unsigned int count = 0;
         for (CListNode* n = counted->mListHead.mpNext; n != &counted->mListHead; n = n->mpNext)
             count++;
-        CSimState* target = FUN_00b3d360();
+        CSimState* target = SP::PlanetImpostorManager();
         target->mSink.SetMinimap(roundedY, roundedX);
         ((cPlanetModel_s00b8_c330*)SP_PlanetModel())->UpdateMinimap(roundedY, 0, 0);
         if (count != DAT_016a1408)
@@ -1463,7 +1463,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     if (*(void**)mTree00.find(it, pKey) != (void*)&mTree00.mpLeft)
         return;
 
-    CStarManager* manager = FUN_00b3d2a0(0);
+    CStarManager* manager = SP::StarManager(0);
     CBannerGroup* group = manager->GetBannerGroup();
     CPropertyList* source = group->GetList(0);
 
@@ -1486,13 +1486,13 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
         planet = (CGGEPlanet*)memPlanet;
     }
     planet->SetProperties(list);
-    FUN_00b3d360()->AttachPlanet(planet);
+    SP::PlanetImpostorManager()->AttachPlanet(planet);
 }
 
 // @ 0x00de7010
 void CFeedbackStore::FUN_00de7010()
 {
-    CSimState* sim = FUN_00b3d360();
+    CSimState* sim = SP::PlanetImpostorManager();
     if (sim->mListHead.mpNext != &sim->mListHead || sim->mCount34 != 0)
         return;
 
@@ -1508,7 +1508,7 @@ void CFeedbackStore::FUN_00de7010()
         unsigned int* pKey = &node->mKey;
         unsigned int* pId = &node->mId;
         bool skip = false;
-        if (FUN_00b3d360()->IsWorldActive(pKey)) {
+        if (SP::PlanetImpostorManager()->IsWorldActive(pKey)) {
             if (*(void**)mTree00.find(iter, pKey) != (void*)&mTree00.mpLeft)
                 skip = true;
             else if (*(void**)mTree1c.find(iter, pKey) != (void*)&mTree1c.mpLeft)
@@ -1897,7 +1897,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall1(scene, 0x17, 0);                  // vt +0x5c(0)
     }
     {
-        void* obj = FUN_0067dd50();
+        void* obj = SP::Renderer();
         VCall1(obj, 0x14, 0xd);                  // vt +0x50(0xd)
     }
     {
@@ -2026,7 +2026,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     FUN_00dda3b0(FUN_00dd9190(), 0, (char)g_CBIndex);
 
     if (self->mb1f6) {
-        FUN_00bb7620(FUN_00b3d2a0(), 0);
+        FUN_00bb7620(SP::StarManager(), 0);
         self->mb1f6 = 0;
     }
 
@@ -2087,13 +2087,13 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     if (self->mn108 != self->mn10c) {
         if (self->mn108 == 0) {
             if (self->mn1ec == 6) {
-                void* galaxy = FUN_00b3d340();
+                void* galaxy = SP::GamePersistenceManager();
                 if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
                     int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
                     FUN_00809db0(&self->mpCalloutTarget, msg);
                     self->mn10c = 0;
                     self->mn108 = 0;
-                    ((uint8_t*)FUN_00b3d340())[0x47] = 0;
+                    ((uint8_t*)SP::GamePersistenceManager())[0x47] = 0;
                     goto mode_target;
                 }
                 self->mn108 = self->mn10c;

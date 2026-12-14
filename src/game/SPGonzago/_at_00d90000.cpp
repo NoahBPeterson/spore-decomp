@@ -235,7 +235,7 @@ bool FUN_00c38990(void* self, int flag);                // 0x00c38990
 bool FUN_00c03520(void* entry);                         // 0x00c03520
 void FUN_00b3d870(void* ppIt);                          // 0x00b3d870
 struct cLocoWrapper { void FUN_00b45410(cLocomotiveObject_s00d9_0640* p); }; // 0x00b45410
-cLocoWrapper* FUN_00b3d310();                          // 0x00b3d310
+namespace SP { cLocoWrapper* GonzagoPhysics(); }                          // 0x00b3d310
 int  FUN_00d99a10(int v);                               // 0x00d99a10
 int* FUN_00d998f0(int v);                               // 0x00d998f0
 extern "C" void FUN_00cd7d10();
@@ -268,7 +268,7 @@ void* CastCreature(void* obj);                         // 0x00ae66f0
 struct C41Obj { char* Method(); };                     // 0x00c41ec0 (__thiscall)
 void  FUN_0059aed0(void* dst, const void* src, int a); // 0x0059aed0
 void* FUN_00b3d240(...);                               // 0x00b3d240 (query builder)
-cObstacleManager* FUN_00b3d3c0();                     // 0x00b3d3c0 (obstacle manager getter)
+namespace SP { cObstacleManager* ObstacleManager(); }                     // 0x00b3d3c0 (obstacle manager getter)
 void* FUN_00b3d350(...);                               // 0x00b3d350 (planet model / query context)
 struct Query     { bool Run(); };                      // 0x00b35bf0
 void* FUN_00b815a0(...);                               // 0x00b815a0 (transform point)
@@ -573,13 +573,13 @@ int    FUN_00d99500(void* p);                             // 0x00d99500
 int    FUN_00d994c0(void* p);                             // 0x00d994c0
 void*  FUN_00d999d0(int handle);                          // 0x00d999d0 (WatchMemoryBlock)
 void   FUN_00da6270(Creature* c, int state);              // 0x00da6270
-void* __stdcall FUN_00b3d2b0(int a, void* b);             // 0x00b3d2b0 (ret 8)
+namespace SP { void* __stdcall BundleManager(int a, void* b); }             // 0x00b3d2b0 (ret 8)
 void   FUN_00ac7de0(void* p);                             // 0x00ac7de0 (thiscall)
 void   GetAny_00d997e0(void* p);                          // 0x00d997e0
 // ---- items of slice s00d9af60 end
 
 // ---- items of slice s00d9bee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __stdcall FUN_00b3d480(void* p);
+namespace SP { void* __stdcall CastingManager(void* p); }
 extern "C" void* __cdecl FUN_00c8ea70(void* p);
 extern "C" float g_13ec4b8;    // 0x013ec4b8  1e-8f
 extern "C" float g_1485720;    // 0x01485720  1.0f
@@ -1248,7 +1248,7 @@ bool FUN_00d90b20(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t
     pOut->m10 = 0;
     pOut->m18 = 0;
     if (p->mf5E0 <= 1.5258789e-05f) {
-        FUN_00b3d310()->FUN_00b45410(&p->mLoco);
+        SP::GonzagoPhysics()->FUN_00b45410(&p->mLoco);
         void** vtable = *(void***)p;
         _ReadWriteBarrier();
         ((void (__thiscall*)(cSPCreatureCitizen_s00d9_0640*))vtable[0x8c / 4])(p);
@@ -1815,7 +1815,7 @@ void FUN_00d9aa20(void* self)
     void** candEnd   = candStore;
 
     // The obstacle manager lists the nearby obstacles within `tag` of the centre.
-    FUN_00b3d3c0()->Query(centre, &nearList, 0x1f, tag, 0, 0);
+    SP::ObstacleManager()->Query(centre, &nearList, 0x1f, tag, 0, 0);
 
     void* sorter = FUN_00b3d240();
     // The query fills the sorted candidate vector using the interaction predicate
@@ -1929,7 +1929,7 @@ float FUN_00d9b320(Creature* self, int a, int b, int c, int d, void* stimuli, ch
     if (h != 0) {
         int f = FUN_00d998d0((int)h, 0x4ffcdeda);
         if (f != 0) {
-            void* v = FUN_00b3d2b0(f, &self->mSub34);
+            void* v = SP::BundleManager(f, &self->mSub34);
             ((void (__thiscall*)(void*))FUN_00ac7de0)(v);
             void* p = (void*)d;
             if (p) ((void (__thiscall*)(void*))GetAny_00d997e0)(p);
@@ -2093,7 +2093,7 @@ bool __cdecl FUN_00d9c6f0(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, CON
         return false;
     }
     c->FUN_84((u8*)r + 0x5a8, 1, 2);
-    ((cCargoManager*)FUN_00b3d480(r))->FUN_00acd2d0();
+    ((cCargoManager*)SP::CastingManager(r))->FUN_00acd2d0();
 
     cMemoryBlock* mb = c->mpTree_b4c->mpBlock_600;
     mb->mpOwner = c;
@@ -2148,7 +2148,7 @@ void __cdecl FUN_00d9c960(cSPCreatureBase_s00d9_bee0* c)
 {
     void* r = FUN_00d99500_s00d9_bee0(c->ApplyCombatTarget());
     if (r != 0)
-        ((cCargoManager*)FUN_00b3d480(r))->FUN_00aca360();
+        ((cCargoManager*)SP::CastingManager(r))->FUN_00aca360();
 
     cMemoryBlock* mb = c->mpTree_b4c->mpBlock_600;
     if (mb != 0 && mb->mpOwner == c)

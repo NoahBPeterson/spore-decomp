@@ -372,7 +372,7 @@ struct Mesh {
     char pad1[0x1c - 0xc];
     char* indexStreams;                                 // +0x1c
 };
-extern "C" int FUN_0071ddc0(Mesh* m, int a, int b, int c, int d);   // find vertex stream (position)
+namespace SP { int FindEltArrayIndex(Mesh* m, int a, int b, int c, int d); }   // find vertex stream (position)
 struct VertRecord { uint v[4]; };                       // 16-byte output vertex record
 struct Out {                                            // clip output builder
     char pad0[4];
@@ -3040,7 +3040,7 @@ void SplitPlane::SplitTriangles(SplitModel* model, SplitRange* rng, UShortVec* o
 // @ 0x0079bfa0
 void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* clip)
 {
-    int sidx = FUN_0071ddc0(mesh, 1, 0, 3, 0xe);
+    int sidx = SP::FindEltArrayIndex(mesh, 1, 0, 3, 0xe);
     IndexStream* ib = (IndexStream*)(mesh->indexStreams + job->stream * 0x8c);
     Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
     int sIdx = job->stream;
@@ -3374,7 +3374,7 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
 // @ 0x0079dce0
 void CylinderSlicer::Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* vecAllOut, UShortVec_s0079_dce0* vecAllIn, Out_s0079_dce0* out6, Out_s0079_dce0* out7)
 {
-    int sidx = FUN_0071ddc0(mesh, 1, 0, 3, 0xe);
+    int sidx = SP::FindEltArrayIndex(mesh, 1, 0, 3, 0xe);
     IndexStream* ib = (IndexStream*)(mesh->indexStreams + *(int*)((char*)job + 4) * 0x8c);
     Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
 
@@ -3525,7 +3525,7 @@ void CylinderSlicer::Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* 
 // @ 0x0079e950
 void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOut, UShortVec_s0079_e950* vecAllIn, Out_s0079_e950* out6, Out_s0079_e950* out7)
 {
-    int sidx = FUN_0071ddc0(mesh, 1, 0, 3, 0xe);
+    int sidx = SP::FindEltArrayIndex(mesh, 1, 0, 3, 0xe);
     IndexStream* ib = (IndexStream*)(mesh->indexStreams + *(int*)((char*)job + 4) * 0x8c);
     Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
 

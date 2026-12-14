@@ -82,7 +82,7 @@ static inline void** Vtbl(void* o) { return *(void***)o; }
 template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
-void  __cdecl FUN_00808b20(void*, void*, int);            // 0x808b20
+namespace SPUIHelpers { void  __cdecl AnchorTooltipToWindow(void*, void*, int); }            // 0x808b20
 float __cdecl SPUI_GetElapsedSeconds();                   // 0x805080
 uint32_t __cdecl SPKeyFromName(void*, const wchar_t*, int, int); // 0x68d840
 struct WString {
@@ -434,7 +434,7 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
                 VFn<void(__thiscall*)(void*, void*)>(r, 0xe8)(r, tw);
             }
             if (data == 0) {
-                FUN_00808b20(mpParentWindow, tw, 0);
+                SPUIHelpers::AnchorTooltipToWindow(mpParentWindow, tw, 0);
             } else if (data == 1) {
                 float bounds[4];
                 ComputeWindowScreenRect((WindowAreaVec4*)bounds, (UIWindowInterface*)mpParentWindow);
@@ -448,7 +448,7 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
                 UpdateMouseFocus(1);
                 return 0;
             } else if (data == 2) {
-                FUN_00808b20(mpParentWindow, tw, 0);
+                SPUIHelpers::AnchorTooltipToWindow(mpParentWindow, tw, 0);
                 float* pb = VFn<float*(__thiscall*)(void*)>(tw, 0x38)(tw);
                 VFn<void(__thiscall*)(void*, float, float)>(tw, 0x70)(tw, pRect[0] + pb[0],
                                                                       pb[1] + pRect[1]);

@@ -109,7 +109,7 @@ typedef float          f32;
 #define VFN(p, byteOff)  (((void**)(*(void**)(p)))[(byteOff) / 4])
 extern "C" void   EA_Messaging_RemoveHandler(void*, void*, void*, u32, u32);//0x00571db0
 extern "C" u8     GetPropertyAsKey_006a1250(void*, u32, void*) throw(...);                  // 0x006a1250
-extern "C" void  *FUN_00b3d290(const char*, void*, void*, void*, f32, f32);//0x00b3d290
+namespace SP { void  *GamePathManager(const char*, void*, void*, void*, f32, f32); }//0x00b3d290
 extern "C" u8     FUN_00d1c610(int, int);                               // 0x00d1c610
 extern u8 vtbl_1477530;   // 0x01477530
 extern u8 vtbl_13eb384;   // 0x013eb384
@@ -260,10 +260,10 @@ struct cSpVecObj_s00d1_cdf0 {
 };
 extern void* FUN_00b3d230(void);                 // SP::NounManager / App
 extern void* FUN_00b3d240(void);
-extern void* FUN_00b3d320(void);
-extern cEditorSvcA_s00d1_cdf0* FUN_00b3d3b0(void);   // 0x00b3d3b0
-extern cObstacleManager* FUN_00b3d3c0(void);  // 0x00b3d3c0
-extern cEditorSvcB_s00d1_cdf0* FUN_00b3d440(void);   // 0x00b3d440
+namespace SP { void* GameModeManager(void); }
+namespace SP { cEditorSvcA_s00d1_cdf0* GamePlantManager(void); }   // 0x00b3d3b0
+namespace SP { cObstacleManager* ObstacleManager(void); }  // 0x00b3d3c0
+namespace SP { cEditorSvcB_s00d1_cdf0* FruitManager(void); }   // 0x00b3d440
 extern "C" void* FUN_00b5b820(void) throw(...);
 extern "C" void* FUN_00bc30b0(void) throw(...);
 extern char  FUN_00b7ec40(void);
@@ -764,7 +764,7 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c400(int a, f32 b, f32 c, int d)
             g169dd6c = vz;
         } else {
             ((cSpVecCurvePoint_s00d1_c400*)&g169dd28)->erase((cGameObject**)g169dd28, (cGameObject**)g169dd2c);
-            FUN_00b3d290((const char*)0x1565b54, &g169dd64, out, &g169dd28, 0.0f, 1.0f);
+            SP::GamePathManager((const char*)0x1565b54, &g169dd64, out, &g169dd28, 0.0f, 1.0f);
             FUN_00ac6960(0);
         }
         g169dd70 = (g169dd70 + 1) & 0x80000001;
@@ -902,10 +902,10 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
         } while (it != mpVecEnd_44);
     }
     if (gEditState_169dca4 == 1) {
-        FUN_00b3d3b0()->FUN_00b2ed10();
-        FUN_00b3d3b0()->FUN_00b2f140();
-        ((cPlanetManager*)FUN_00b3d440())->Unload(true);
-        ((cObstacleSvc_s00d1_cdf0*)FUN_00b3d3c0())->FUN_00b781d0();
+        SP::GamePlantManager()->FUN_00b2ed10();
+        SP::GamePlantManager()->FUN_00b2f140();
+        ((cPlanetManager*)SP::FruitManager())->Unload(true);
+        ((cObstacleSvc_s00d1_cdf0*)SP::ObstacleManager())->FUN_00b781d0();
         gEditState_169dca4 = 2;
     } else if (gEditState_169dca4 == 2) {
         gEditState_169dca4 = 3;
@@ -917,13 +917,13 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
             if (*(int*)((char*)pm + 0xc) != 0)
                 ((::cGameEditInputStrategy*)input)->SetPlanet((cVec3i const*)((char*)pm + 8));
         }
-        FUN_00b3d3b0()->FUN_00b2ec80(0);
+        SP::GamePlantManager()->FUN_00b2ec80(0);
         void* m = FUN_00b5b820();
-        FUN_00b3d3b0()->FUN_00b2f350(m);
+        SP::GamePlantManager()->FUN_00b2f350(m);
         SP::eGameMode gm = SP::GetCurrentGameMode();
-        FUN_00b3d440()->HandleGameCommandMessage(gm);
-        ((BeamMgr2*)FUN_00b3d440())->Init();
-        FUN_00b3d3c0()->Destroy();
+        SP::FruitManager()->HandleGameCommandMessage(gm);
+        ((BeamMgr2*)SP::FruitManager())->Init();
+        SP::ObstacleManager()->Destroy();
         gEditState_169dca4 = 0;
         SetupPlanetSpots((unsigned)FUN_00b5b820(), true);
     }
@@ -955,7 +955,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
     }
     void** app = (void**)FUN_00b3d240();
     (*(VFn2)VSLOT(app, 0x44))(app, q2, (void*)1);
-    ((cObstacleSvc_s00d1_cdf0*)FUN_00b3d3c0())->FUN_00b76d20(q2, 1.0f, 7, 0, 1);
+    ((cObstacleSvc_s00d1_cdf0*)SP::ObstacleManager())->FUN_00b76d20(q2, 1.0f, 7, 0, 1);
     void* x = FUN_00b3d230();
     (*(VFn1)VSLOT(x, 0x2c))(x, (void*)ms);
     (*(VFn1)VSLOT(mp_28, 4))(mp_28, 0);
@@ -1005,7 +1005,7 @@ uint FUN_00d1d2e0(int id, void* msg)
     void* f2 = PlanetGenerator();
     (*(VFnKey3)VSLOT(f2, 0x10))(f2, &key, lm->m08, lm->m10);
     (*(VFn1)VSLOT(SP::App(), 0x28))(SP::App(), (void*)0x1654c06);
-    void* x = FUN_00b3d320();
+    void* x = SP::GameModeManager();
     *(u32*)((char*)x + 0x24) = 0x1654c01;
     ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->FUN_00b8d8a0(&key, 0, true);
     void* inner = ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->mpTerrain;

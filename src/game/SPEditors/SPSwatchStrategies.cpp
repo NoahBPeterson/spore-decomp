@@ -2452,7 +2452,7 @@ namespace SP {
  class cRenderManager_s005f_4310; 
 }
 class cCollectableItems_s005f_4310;
-IWindow_s005f_4310* FUN_00807880(float* key, float x, float y, void* parent);  // 0x00807880
+namespace SPUIHelpers { IWindow_s005f_4310* CreateWindowFromResource(float* key, float x, float y, void* parent); }  // 0x00807880
 SP::cRenderManager_s005f_4310* AddBoundingBox();  // 0x0067cad0 (no arguments)
 class cSPPaletteItemRef {
  public:
@@ -3522,7 +3522,7 @@ static inline ColorStore* __cdecl PaletteTarget(void* obj)
 {
     return (ColorStore*)((int(__thiscall*)(void*, int))VTB(obj, 0xc))(obj, 0x3349c94);
 }
-void __cdecl FUN_00805fe0(void* out, int a);
+namespace SPUIHelpers { void __cdecl WindowAreaInScreenSpace(void* out, int a); }
 bool __cdecl FUN_00efc9c0();
 struct SwatchMgr_005f0ca0 { void* CreateSwatch(void*); }; // 0x005f0ca0
 SwatchMgr_005f0ca0* __cdecl FUN_00401020();
@@ -3569,7 +3569,7 @@ void* __cdecl FUN_0067dcc0(void);                       // 0x0067dcc0
 extern "C" void  __fastcall FUN_00ece300(char*) throw(...);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
-void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
+namespace SPUIHelpers { void  __cdecl WindowAreaInScreenSpace(float*, int); }                // 0x00805fe0
 struct Fn005f22f0 {
 };
 struct Fn00ecf000 {
@@ -4665,13 +4665,13 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::Init(Key_s005f_4310* key, void* a
       leftKey[0] = 0x1249ff0f;
       leftKey[1] = 0x2f7d0004;
       leftKey[2] = 0x100d976e;
-      mLeftText = FUN_00807880((float*)leftKey, 0.0f, 0.0f, mBaseWindow->GetParent());
+      mLeftText = SPUIHelpers::CreateWindowFromResource((float*)leftKey, 0.0f, 0.0f, mBaseWindow->GetParent());
       if (mLeftText != 0) {
         uint32_t rightKey[3];
         rightKey[0] = 0x3cf13a01;
         rightKey[1] = 0x2f7d0004;
         rightKey[2] = 0x11c0bde;
-        mRightText = FUN_00807880((float*)rightKey, 0.0f, 0.0f, mBaseWindow->GetParent());
+        mRightText = SPUIHelpers::CreateWindowFromResource((float*)rightKey, 0.0f, 0.0f, mBaseWindow->GetParent());
         if (mRightText != 0) {
           IWindow_s005f_4310* parent = mBaseWindow->GetParent();
           mLeftText->SetFlag(2, false);
@@ -5591,7 +5591,7 @@ bool Obj_ecdc70::FUN_00ecdc70()
 {
     if (((SwatchExt_005f3060*)this)->HasCapture_005f3060()) {
         Vec4_ecdc70 v;
-        FUN_00805fe0(&v, mSwatchWindowId);
+        SPUIHelpers::WindowAreaInScreenSpace(&v, mSwatchWindowId);
         if (mPosX > v.z) {
             if (FUN_00efc9c0())
                 return true;
@@ -5779,7 +5779,7 @@ bool __fastcall FUN_00ed1380(void* self)
     if (!((SwatchExt_005f3060*)self)->HasCapture_005f3060())
         return false;
     float bounds[4];
-    FUN_00805fe0(bounds, *(int*)((char*)self + 0x18c));
+    SPUIHelpers::WindowAreaInScreenSpace(bounds, *(int*)((char*)self + 0x18c));
     if (bounds[0] > *(float*)((char*)self + 0x84) ||
         bounds[1] > *(float*)((char*)self + 0x88)) {
         if (FUN_00efc9c0() != 0)

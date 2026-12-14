@@ -2078,7 +2078,7 @@ struct DRINK_Mem {
   Vec3Pod  mTarget2;              // +0x14
 };
 cPlanetModel_s00d8_1940* PlanetModel_s00d8_1940();                          // 0x00b3d350
-VignetteMgr*  FUN_00b3d4e0();                         // 0x00b3d4e0
+namespace SP { VignetteMgr*  VignetteManager(); }                         // 0x00b3d4e0
 VignetteList* FUN_00bc9b00();                         // 0x00bc9b00
 LayoutMgr_s00d8_1940*    CreateLayoutManager_s00d8_1940();                  // 0x00af13b0
 SpeciesMgr*   FUN_00401090_s00d8_1940();                         // 0x00401090
@@ -2834,7 +2834,7 @@ public:
     void* __thiscall SpecQuery(int a);            // 0x00c1d290, ret 4
 };
 void* __cdecl PlanetModel_s00d8_5ad0();                              // 0x00b3d350
-void* __cdecl FUN_00b3d310();                             // 0x00b3d310
+namespace SP { void* __cdecl GonzagoPhysics(); }                             // 0x00b3d310
 void  __cdecl FUN_00b453a0();                             // 0x00b453a0 (reads ecx + stack slot)
 void  __cdecl FUN_00b57bf0(void* bundleA, void* bundleB, float f);  // 0x00b57bf0
 void  __cdecl FUN_00b54300(void* bundleA, void* obj);     // 0x00b54300
@@ -3318,7 +3318,7 @@ struct PlanetModel_s00d8_7620 {
 };
 u32   __cdecl FUN_00d998d0_s00d8_7620(u32, u32);                     // 0x00d998d0
 void* __cdecl FUN_00c3e790();                             // 0x00c3e790
-SgEntryList_s00d8_7620* __cdecl FUN_00b3d3b0();               // 0x00b3d3b0
+namespace SP { SgEntryList_s00d8_7620* __cdecl GamePlantManager(); }               // 0x00b3d3b0
 extern const float g_kApproachRadius;                             // 0x0147c020
 void  __cdecl FUN_00d85540(Creature_s00d8_7620*);                    // 0x00d85540
 PlanetModel_s00d8_7620* __cdecl PlanetModel_Get();                   // 0x00b3d350
@@ -3644,7 +3644,7 @@ public:
 cRefObject*  __cdecl FUN_00d998d0_s00d8_a2a0(const void* node, unsigned id);   // 0x00d998d0
 cPlanetModel_s00d8_a2a0* __cdecl PlanetModel(Vec3Pod* out, const Vec3Pod* p);        // 0x00b3d350
 Vec3Pod* __cdecl normalized_safe_s00d8_a2a0(Vec3Pod* out, const Vec3Pod* in);           // 0x00449c20
-cGameMgr* __cdecl FUN_00b3d2b0();                                   // 0x00b3d2b0
+namespace SP { cGameMgr* __cdecl BundleManager(); }                                   // 0x00b3d2b0
 void  __cdecl EatFood(Citizen_s00d8_a2a0* c, float amount, unsigned id, unsigned flags);  // 0x00d85ad0
 float __cdecl GetPropertyTf(void* props, unsigned id, float def);   // 0x004e1c70
 class cRandomLC {
@@ -6095,7 +6095,7 @@ struct cCreature_s00d8_bd30 {
 cTarget* FUN_00d998d0_s00d8_bd30(void* idle, uint32_t id);        // 00d998d0 (cdecl cast)
 cPlanetModel_s00d8_bd30* PlanetModel_s00d8_bd30();                           // 00b3d350
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion* q);   // 0059c190
-cGrid* FUN_00b3d440();                                 // 00b3d440
+namespace SP { cGrid* FruitManager(); }                                 // 00b3d440
 static inline cStimSet* Stim(cCreature_s00d8_bd30* c) { return (cStimSet*)((char*)c->mpBehavior + 8); }
 struct cAICreature;
 struct cStimuli_s00d8_bd30 {                                     // nSPBehaviorTree::behavior_stimuli
@@ -10596,7 +10596,7 @@ void __cdecl SP_LOUNGE_VIGNETTE_Activate(cSPCreatureBase_s00d8_1940* c, u32, u32
   LOUNGE_Node* node = mem->mpNode;
   if (!node) {
     cNearNoun_s00d8_1940* noun = c->Get();
-    VignetteRange* range = FUN_00b3d4e0()->Find(mem->mTableKey, 0);
+    VignetteRange* range = SP::VignetteManager()->Find(mem->mTableKey, 0);
     VignetteDef* def = (VignetteDef*)((char*)range->mpBegin + mem->mVignetteIndex * 0x7b4);
 
     const Vec3Pod* posPtr = noun->GetPosition();
@@ -10619,12 +10619,12 @@ void __cdecl SP_LOUNGE_VIGNETTE_Activate(cSPCreatureBase_s00d8_1940* c, u32, u32
     node = FUN_00bc9b00()->Insert(0x564c368, def->mField_04, (const char*)0x18eb45e,
                                   (const char*)0x147c050);
     node->mHandleTimer.mHandle = -1;
-    node->mHandleTimer.mHandle = FUN_00b3d4e0()->FUN_00bc65f0(def, &out, &surf);
+    node->mHandleTimer.mHandle = SP::VignetteManager()->FUN_00bc65f0(def, &out, &surf);
     node->mHandleTimer.mTimer = 20.0f;
   }
 
   c->mpEnv_0b4c->FUN_00bcb480(node, c, 0, 0);
-  FUN_00b3d4e0()->FUN_00bc4900(node->mHandleTimer.mHandle, c, 0);
+  SP::VignetteManager()->FUN_00bc4900(node->mHandleTimer.mHandle, c, 0);
 }
 
 // @ 0x00d823b0
@@ -10632,7 +10632,7 @@ void __cdecl FUN_00d823b0(cSPCreatureBase_s00d8_1940* c)
 {
   LOUNGE_Node* node = c->mpEnv_0b4c->mpNode_600;
   if (node) {
-    FUN_00b3d4e0()->FUN_00bc52a0(node->mHandleTimer.mHandle, c);
+    SP::VignetteManager()->FUN_00bc52a0(node->mHandleTimer.mHandle, c);
     if (node->mState10 == 1)
       node->mHandleTimer.mHandle = 0;
   }
@@ -10647,7 +10647,7 @@ bool __cdecl FUN_00d82410(cSPCreatureBase_s00d8_1940* c, u32, u32, u32, u32, u32
   LOUNGE_Node* node = c->mpEnv_0b4c->mpNode_600;
   LOUNGE_HandleTimer* ht = &node->mHandleTimer;
   if (ht->mHandle != -1) {
-    VignetteMgr* mgr = FUN_00b3d4e0();
+    VignetteMgr* mgr = SP::VignetteManager();
     if (mgr->FUN_00bc3db0(ht->mHandle)) {
       ht->mTimer -= dt;
       if (ht->mTimer < 0.0f)
@@ -11787,7 +11787,7 @@ void __cdecl FUN_00d86130(Citizen* c, void*, void*, void*, void*, StateSit* st)
         c->mLoco.vf40(c->vf80(0));
         c->FUN_00c0bbe0();
     }
-    ((cGlobalMgr*)FUN_00b3d310())->FUN_00b453a0(&c->mLoco);
+    ((cGlobalMgr*)SP::GonzagoPhysics())->FUN_00b453a0(&c->mLoco);
     c->mb131 = 0;
     c->mb12f = 1;
     c->FUN_00c14750(0);
@@ -12717,7 +12717,7 @@ int __cdecl EAT_FRUIT_Tick(Creature_s00d8_7620* pCreature, u32 a2, u32 a3, u32 f
       }
       if (pNode->mpInteract != 0) {
         u8* pInteract = (u8*)pNode->mpInteract;
-        (void)FUN_00b3d3b0()->FUN_00b2a690(*(u32*)(pInteract + 0x58), *(u32*)(pInteract + 0x50), *(u32*)(pInteract + 0x54));
+        (void)SP::GamePlantManager()->FUN_00b2a690(*(u32*)(pInteract + 0x58), *(u32*)(pInteract + 0x50), *(u32*)(pInteract + 0x54));
       }
       if (pNode->mpActor == 0) {
         pNode->mState = 5;
@@ -13661,7 +13661,7 @@ bool __cdecl FUN_00d8af20(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
         c->mpBehavior->mHead.ClearAll(0, 0x100);
         return false;
     }
-    cRefObject* container = FUN_00b3d2b0()->GetContainer();
+    cRefObject* container = SP::BundleManager()->GetContainer();
     if (st->mp0->mpSpot != container) {
         cRefObject* spot0 = st->mp0->mpSpot;
         if (spot0 == 0 || spot0->Query(0x4f396a66) == 0) {
@@ -13690,7 +13690,7 @@ bool __cdecl FUN_00d8af20(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
         float delta = ratio * dt;
         st->mf0c = st->mf0c - delta;
         st->mf10 = st->mf10 - dt;
-        cGameMgr* mgr = FUN_00b3d2b0();
+        cGameMgr* mgr = SP::BundleManager();
         mgr->FUN_00ac7d10(delta, node->mpSpot, node);
         if (before - delta <= 0.0f || st->mf0c <= 0.0f) {
             st->m08 = 2;
@@ -14143,7 +14143,7 @@ float __cdecl Decide(cCreature_s00d8_bd30* c, int p2, int p3, uint32_t flags)
                 continue;
             if (o->mpHolder != 0 && o->mpHolder != c)
                 continue;
-            cGridCell* cell = FUN_00b3d440()->GetCell(((uint32_t*)&o->mPos)[0], ((uint32_t*)&o->mPos)[1], ((uint32_t*)&o->mPos)[2]);
+            cGridCell* cell = SP::FruitManager()->GetCell(((uint32_t*)&o->mPos)[0], ((uint32_t*)&o->mPos)[1], ((uint32_t*)&o->mPos)[2]);
             uint32_t cnt = o->GetPointCount();
             if (cell == 0)
                 continue;

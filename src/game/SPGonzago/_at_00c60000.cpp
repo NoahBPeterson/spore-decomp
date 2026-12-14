@@ -336,8 +336,8 @@ struct Mission {
 void* FUN_01021260();
 void* FUN_01021080();
 void* FUN_01021090();
-void* FUN_00b3d2a0();
-void* FUN_00b3d4a0();
+namespace SP { void* StarManager(); }
+namespace SP { void* GetCommManager(); }
 void* FUN_01002bd0();
 char  FUN_006a1250(void* obj, int key, void* out);
 char  FUN_006a12a0(void* obj, int key, void* out);
@@ -1474,7 +1474,7 @@ int GetPlayerEmpireOrMinus1();  // 0xb1f9d0  GetPlayerEmpireOrMinus1 (this=mgr)
 WorldObject* __cdecl FUN_00b8de30_s00c6_f6e0(void* a);           // 0xb8de30 (free form used by Func6fe50)
 void* __cdecl FUN_00bb9ae0(void* a);                  // 0xbb9ae0
 void* __cdecl FUN_00b1fdb0(void* a);                  // 0xb1fdb0  cGameNounManager::GetAvatar
-void* __cdecl FUN_00b3d2a0(void* a);                  // 0xb3d2a0  SP::StarManager
+namespace SP { void* __cdecl StarManager(void* a); }                  // 0xb3d2a0  SP::StarManager
 void* __cdecl FUN_00ba9370(void* a);                  // 0xba9370  cStarManager::GetEmpireByID
 void* __cdecl FUN_00c31730(void* a);                  // 0xc31730  cEmpire::GetHomePlanet
 static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
@@ -2012,7 +2012,7 @@ void Mission::FUN_00c62250(int msg, int arg)
         void* v3 = *(void**)(arg + 0x10);
         char ok = 1;
         if (*(int*)((char*)this + 0x44) == (int)0xdec64aa7) {
-            void* p = ((Mission*)FUN_00b3d2a0())->FUN_00ba6dc0((int)v2);
+            void* p = ((Mission*)SP::StarManager())->FUN_00ba6dc0((int)v2);
             if (p != 0) {
                 void* av = ((Mission*)p)->FUN_00b8de30();
                 av = ((Mission*)av)->FUN_00b1fdb0();
@@ -2075,7 +2075,7 @@ char Mission::FUN_00c624c0()
 int Mission::FUN_00c62540(int param)
 {
     if (*(uint8*)((char*)this + 0x1f4) != 0) {
-        void* cm = FUN_00b3d4a0();
+        void* cm = SP::GetCommManager();
         if (!((Mission*)cm)->FUN_00ae9390()) {
             *(uint8*)((char*)this + 0x1f4) = 0;
             FUN_01041c50("SPG_TutorialTradeRoute", 0xf6691319, 1);
@@ -4697,7 +4697,7 @@ bool Func6fe50(WorldObject* pObj)
     WorldObject* pType = (WorldObject*)((void* (__thiscall*)(void*))FUN_00b8de30_s00c6_f6e0)(pObj);
     if (((int (__thiscall*)(void*))FUN_00bb9ae0)(pType) == 5) {
         void* pAvatar = ((void* (__thiscall*)(void*))FUN_00b1fdb0)(pType);
-        void* pMgr = ((void* (__stdcall*)(void*))FUN_00b3d2a0)(pAvatar);
+        void* pMgr = ((void* (__stdcall*)(void*))SP::StarManager)(pAvatar);
         void* pEmpire = ((void* (__thiscall*)(void*))FUN_00ba9370)(pMgr);
         return ((void* (__thiscall*)(void*))FUN_00c31730)(pEmpire) == pObj;
     }

@@ -715,7 +715,7 @@ struct FxObj {
   void FUN_0045b150();
   void FUN_0045ae10(int v);
 };
-FxObj* __stdcall FUN_00401050(uint32_t id);
+namespace SP { FxObj* __stdcall EditorEffects(uint32_t id); }
 struct ILightingWorld {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
   virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
@@ -1831,8 +1831,8 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
   cPlayModeTokenTranslatorFields* translator = (cPlayModeTokenTranslatorFields*)gTokenTranslator;
   if (messageID > 0x5b053b5) {
     if (messageID != 0x692ea61) return false;
-    if (FUN_00401050(mEnvEffectID)->FUN_0045b210())
-      FUN_00401050(mEnvEffectID)->FUN_0045b150();
+    if (SP::EditorEffects(mEnvEffectID)->FUN_0045b210())
+      SP::EditorEffects(mEnvEffectID)->FUN_0045b150();
     ((cSPPlayModeBGMgr*)mBGMgr)->FUN_0062f5c0();
     return true;
   }
@@ -2098,10 +2098,10 @@ void cSPPlayModeAnimation_s0062_e7e0::Init(void* editorBase, cSPPlayModeUI_s0062
 void cSPPlayModeBGMgr::FUN_0062f2f0()
 {
   if (mChangingEnvironment) {
-    if (FUN_00401050(mLastBkgEffectID)->FUN_0045b210()) {
+    if (SP::EditorEffects(mLastBkgEffectID)->FUN_0045b210()) {
       mChangingEnvironment = false;
-      if (FUN_00401050(mCrossFadeEffectID)->FUN_0045b210()) {
-        FUN_00401050(mCrossFadeEffectID)->FUN_0045b150();
+      if (SP::EditorEffects(mCrossFadeEffectID)->FUN_0045b210()) {
+        SP::EditorEffects(mCrossFadeEffectID)->FUN_0045b150();
         _ReadWriteBarrier();
         return;
       }

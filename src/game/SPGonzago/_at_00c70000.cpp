@@ -78,7 +78,7 @@ static const float g_13f08c0 = 40.0f;   // 0x013f08c0
 extern "C" void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c) throw(...);       // 0x00ba2e50
 extern "C" void* LowerBoundId(void* b, void* e, void* k, unsigned char c) throw(...);            // 0x00d01260
 void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
-void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
+namespace SP { void* __stdcall RelationshipManager(void* x); }                                     // 0x00b3d4f0
 void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
 struct Notifier { void Notify(); };
 struct EaMap {
@@ -532,7 +532,7 @@ void PlanetCls::FUN_00c73ff0()
                 if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
                     r = m->end;
                 if (r == m->end)
-                    ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+                    ((Notifier*)SP::RelationshipManager(FUN_00ba57f0(key, 2)))->Notify();
                 *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
             }
         }
@@ -548,7 +548,7 @@ void PlanetCls::FUN_00c74210(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[2];
     if (!FUN_00c741a0(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+        ((Notifier*)SP::RelationshipManager(FUN_00ba57f0(key, 2)))->Notify();
     *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
 }
 
@@ -572,7 +572,7 @@ void PlanetCls::FUN_00c74280()
         if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
             r = m->end;
         if (r == m->end)
-            ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
+            ((Notifier*)SP::RelationshipManager(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
         *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)(obj->GetKey(0))) = 1;
     }
 }
@@ -586,7 +586,7 @@ void PlanetCls::FUN_00c74470(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[3];
     if (!FUN_00c74400(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+        ((Notifier*)SP::RelationshipManager(FUN_00ba57f0(key, 2)))->Notify();
     *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
 }
 

@@ -299,7 +299,7 @@ class cSpeciesManager {
 public:
 };
 cSpeciesManager* GetSetting9(const ResourceKey& key);          // 0x00401090
-void*       FUN_00b3d480(cSpeciesProfile_s0104_33e0* pProfile, const Vector3* pPos);   // 0x00b3d480
+namespace SP { void*       CastingManager(cSpeciesProfile_s0104_33e0* pProfile, const Vector3* pPos); }   // 0x00b3d480
 cCreature*  FUN_00ad0510(void* pObject, cSpeciesProfile_s0104_33e0* pProfile);      // 0x00ad0510
 void        FUN_00c6aab0(cRefObject* pNest, const Vector3* pPos);           // 0x00c6aab0 (MoveNest)
 cRefObject* FUN_00b20e40(cGameNounManager_s0104_33e0* pManager, const Vector3* pPos);  // 0x00b20e40
@@ -842,7 +842,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vector3* p
     if (pQueried) {
         pCreature = pQueried;
     } else {
-        pCreature = FUN_00ad0510(FUN_00b3d480(pProfile, pPos), pProfile);
+        pCreature = FUN_00ad0510(SP::CastingManager(pProfile, pPos), pProfile);
     }
     cCreature* pCurrent = ((cCreature*)((COps_s00c0_4590*)pCreature)->FUN_00c04590());
     pCurrent->mbMarked = 0;

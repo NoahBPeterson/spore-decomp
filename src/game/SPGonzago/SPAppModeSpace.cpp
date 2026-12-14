@@ -388,10 +388,10 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 typedef unsigned char  u8;
 
 void* __cdecl  FUN_00b2f740();                       // returns char
-void* __cdecl  FUN_00805180();                       // returns char
+namespace SPUIHelpers { void* __cdecl  IsAppWindowActive(); }                       // returns char
 
 void* __cdecl  FUN_00b3d2c0();                       // SP::RelationshipManager
-void* __stdcall FUN_00b3d3f0(int);                   // 0x00b3d3f0 -> void*
+namespace SP { void* __stdcall MissionUI(int); }                   // 0x00b3d3f0 -> void*
 void* __stdcall FUN_00b3d470(void*);                 // 0x00b3d470 -> void*
 int   __stdcall FUN_01021230(int);                   // 0x01021230
 int   __stdcall FUN_01021230_0();                    // 0x01021230 (no-arg call site)
@@ -640,13 +640,13 @@ void* FUN_00b3d3e0();                                          // 0x00b3d3e0  Ev
 void* FUN_0067cab0();                                          // 0x0067cab0  cheat manager (edit)
 void* FUN_0067dd10();                                          // 0x0067dd10  App()
 
-void* FUN_0067dd50();                                          // 0x0067dd50  UI manager
+namespace SP { void* Renderer(); }                                          // 0x0067dd50  UI manager
 void* FUN_0102ac50(int kind, void* avatar);                    // 0x0102ac50  CreateUFOForSolarOrGalaxy
 extern "C" void* GetSpaceRelationshipTuning() throw(...);                                          // 0x010407c0  GetSpaceRelationshipTuning
 int   FUN_01041c50(char* name, int a, int b);                  // 0x01041c50
 void* FUN_00401010();                                          // 0x00401010
 void* FUN_00449c20(void* a, void* b);                          // 0x00449c20
-void* FUN_006985b0(void* a, void* b);                          // 0x006985b0
+namespace SP { void* FindOrthoVector(void* a, void* b); }                          // 0x006985b0
 void* FUN_0069b440(void* a, void* b, void* c);                 // 0x0069b440
 extern "C" void* FUN_00bc30b0() throw(...);                                          // 0x00bc30b0
 struct cSelf
@@ -1155,7 +1155,7 @@ union cFloPtr { float f; void* p; };
 void* FUN_00b3d230(int id);                                    // 0x00b3d230
 void* FUN_0067dcc0();                                          // 0x0067dcc0  localization manager
 void* FUN_0067de30();                                          // 0x0067de30  cheat manager (query)
-void* FUN_00675250();                                          // 0x00675250
+namespace SP { namespace Achievements { void* GetController(); } }                                          // 0x00675250
 float* FUN_0041ea70();                                         // 0x0041ea70  property float accessor
 uint8_t* FUN_0041e920();                                       // 0x0041e920  property bool accessor
 void* FUN_01021230();                                          // 0x01021230  GetNounManager
@@ -1164,7 +1164,7 @@ extern "C" void  FUN_00bdaa40(void** cursorRef, void* first, void* last, void* i
 void* FUN_010219b0(void* a, void* b);                          // 0x010219b0
 void* __stdcall FUN_01046fc0(int a);                           // 0x01046fc0
 void* FUN_01046fc0();                                          // 0x01046fc0 (no-arg cdecl lazy-singleton getter)
-bool  FUN_00c8bb00(void* a);                                   // 0x00c8bb00
+namespace SP { bool  DoesStarHavePartialPlayerCapture(void* a); }                                   // 0x00c8bb00
 extern "C" void* FUN_00ac86d0(int a) throw(...);                                     // 0x00ac86d0
 void* FUN_0105c3d0(void* a, void* b, float f);                 // 0x0105c3d0
 
@@ -2425,7 +2425,7 @@ struct cPlanetRecord
 // ---- items of slice s00fdeac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t DAT_015b4050 = 0x408a0000;                   // 0x015b4050
 extern "C" void* EffectsRenderer() throw(...);                // 0x0067de00
-extern "C" void* FUN_0067dd40();                // 0x0067dd40
+namespace SP { void* GraphicsSystem(); }                // 0x0067dd40
 extern "C" void* MessageServerGet();            // 0x00883860 (EA::Messaging::GetServer)
 typedef unsigned int size_t_;
 void* operator new[](size_t_ n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
@@ -2996,7 +2996,7 @@ struct cTutorialSystem {
 };
 cTutorialSystem* TutorialSystem();              // 0x00b3d410
 cStar_s00fd_eac0* FUN_01021230_s00fd_eac0();                          // 0x01021230 (active star)
-void  FUN_01021740(void* planet);               // 0x01021740
+namespace SP { void  UpdatePlanetLighting(void* planet); }               // 0x01021740
 void  FUN_01021960(int mode);                   // 0x01021960
 extern "C" void* App_s00fd_eac0();                         // 0x0067dd10
 #define VTP_s00fd_eac0(p)          (*(void***)(p))
@@ -3769,7 +3769,7 @@ void AppMode::f9c90(int a)
     void* wm = SP::WindowManager();
     int iv = ((int(__thiscall*)(void*))VTP(wm)[0x84 / 4])(wm);
     char flag = iv != 0;
-    char c2 = (char)(int)FUN_00805180();
+    char c2 = (char)(int)SPUIHelpers::IsAppWindowActive();
     if (c2 && !c && !flag) return;
     void* gi = SP::GameInputManager();
     ((void(__thiscall*)(void*, int))VTP(gi)[0x48 / 4])(gi, a);
@@ -3885,7 +3885,7 @@ void AppMode::f9ea0(int key, int param3)
                 void* cm = SP::GetCommManager();
                 char c = (char)(int)E(cm)->FUN_00ae9390();
                 if (!c) {
-                    void* t = FUN_00b3d3f0(-0xe);
+                    void* t = SP::MissionUI(-0xe);
                     E(t)->FUN_00e190c0(-0xe);
                 }
             }
@@ -3894,7 +3894,7 @@ void AppMode::f9ea0(int key, int param3)
                 void* cm = SP::GetCommManager();
                 char c = (char)(int)E(cm)->FUN_00ae9390();
                 if (!c) {
-                    void* t = FUN_00b3d3f0(-0xd);
+                    void* t = SP::MissionUI(-0xd);
                     E(t)->FUN_00e190c0(-0xd);
                 }
             }
@@ -3907,7 +3907,7 @@ void AppMode::f9ea0(int key, int param3)
             }
         }
     }
-    void* t2 = FUN_00b3d3f0(0);
+    void* t2 = SP::MissionUI(0);
     char c2 = (char)(int)E(t2)->FUN_00e18c70(0);
     if (c2) return;
     void* gi = SP::GameInputManager();
@@ -3980,7 +3980,7 @@ bool __thiscall cAppModeSpace::FUN_00fda2e0(void* v)
 }  // namespace SP
 
 // @ 0x00fda390
-void* __cdecl FUN_00b3d450();                       // 0x00b3d450
+namespace SP { void* __cdecl AnimalSpeciesManager(); }                       // 0x00b3d450
 
 void  __fastcall FUN_00b6c280(void* pObject);       // 0x00b6c280
 void  __fastcall FUN_00c2e4e0(void* pObject);       // 0x00c2e4e0
@@ -3999,14 +3999,14 @@ namespace SP {
 void __thiscall cAppModeSpace::Deactivate()
 {
     FUN_00b6c280(this);
-    FUN_00c2e4e0(FUN_00b3d450());
+    FUN_00c2e4e0(SP::AnimalSpeciesManager());
 
     void** ppA = (void**)((char*)SP::SpaceGfx() + 0xa4);
     ((V0ci*)*ppA)->Reset(2);
     void** ppB = (void**)((char*)SP::SpaceGfx() + 0x94);
     ((V0ci*)*ppB)->Reset(2);
 
-    ((V50x*)FUN_0067dd50())->X50(0x17);
+    ((V50x*)SP::Renderer())->X50(0x17);
 
     void* pCheat = SP::CheatManager();
     ((V1cArg*)pCheat)->RemoveCheat(gSpaceCheatName);
@@ -4483,7 +4483,7 @@ bool cAppModeSpace_s00fd_ade0::FUN_00fdb330(int a, float f1, float f2)
             uint8_t sC[0x50];
             ((cSelf*)sA)->FUN_00434040();
             FUN_00449c20(sB, sA);
-            void* r1 = FUN_006985b0(sC, sB);
+            void* r1 = SP::FindOrthoVector(sC, sB);
             FUN_00449c20(sB, r1);
             void* r2 = FUN_0069b440(sC, sB, sA);
             ((V18p*)r2)->Put(sA);
@@ -4614,7 +4614,7 @@ void cAppModeSpace_s00fd_ade0::CompleteTransitionFromEntryToNewGame()
         int i = 0;
         do {
             if (node->flag08) {
-                void* ui = FUN_0067dd50();
+                void* ui = SP::Renderer();
                 ((V5c*)ui)->SetSlot((void*)(uintptr_t)i, 1);
             }
             node = node->pNext;
@@ -5415,9 +5415,9 @@ void cAppModeSpace_s00fd_cd40::TransitionFromPlanetToSolar(void* a1, int a2)
     ((cSelf_s00fd_cd40*)SP::PlanetImpostorManager())->FUN_00b7dec0();
     void* nm = ((cSelf_s00fd_cd40*)SP::NounManager())->FUN_00f67d90();
 
-    if (FUN_00c8bb00(FUN_01021240()))
+    if (SP::DoesStarHavePartialPlayerCapture(FUN_01021240()))
         ((cSelf_s00fd_cd40*)nm)->FUN_00c7ba90(FUN_01021240());
-    if (FUN_00c8bb00(a1))
+    if (SP::DoesStarHavePartialPlayerCapture(a1))
         ((cSelf_s00fd_cd40*)nm)->FUN_00c7ad40(a1);
 
     ((cM44*)FUN_01021230())->m44 = 1;
@@ -5464,7 +5464,7 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
 
     ((cSelf_s00fd_cd40*)((cSelf_s00fd_cd40*)SP::NounManager())->FUN_00f67d90())->FUN_00c77bf0(0x574ac69);
 
-    ((V50x*)FUN_0067dd50())->X50(0x17);
+    ((V50x*)SP::Renderer())->X50(0x17);
 
     ((SP::cSPSimulatorSpaceGame*)mpSpaceState)->FUN_01003620();
     ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_01003a50();
@@ -5561,7 +5561,7 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
     ((cSelf_s00fd_cd40*)((cSelf_s00fd_cd40*)SP::NounManager())->FUN_00f67d90())->FUN_00c79fa0(anm);
 
     if (((C_00801920*)anm)->Get() == 1) {
-        void* g = FUN_00675250();
+        void* g = SP::Achievements::GetController();
         ((cSelf_s00fd_cd40*)g)->FUN_00676e90(0xf88c1342, 1);
     }
 
@@ -6074,9 +6074,9 @@ void cAppModeSpace_s00fd_eac0::EnterPlanetTransition()
     VC1(obj, 0xe0, 0);
     obj = SP::EffectsManager();
     VC2(obj, 0x98, 0x14, 1);
-    obj = FUN_0067dd40();
+    obj = SP::GraphicsSystem();
     VC1(obj, 0x100, 1);
-    obj = FUN_0067dd40();
+    obj = SP::GraphicsSystem();
     VC1(obj, 0x108, 0);
 
     RenderMgr* renderMgr = GetRenderMgr();
@@ -6094,7 +6094,7 @@ void cAppModeSpace_s00fd_eac0::EnterPlanetTransition()
 
     renderMgr->FUN_01036590(planet);
     GetRenderMgr()->UpdateSpaceColor(*record->GetOwnerCiv()->GetCities());
-    FUN_01021740(planet);
+    SP::UpdatePlanetLighting(planet);
 
     mField194 = 0xa;
     ((cBigEditorObject_s00e3_dca0*)TutorialSystem())->Activate(1, (void const*)0x1654c10, 1);
@@ -6295,7 +6295,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
         ((cSelf_fe0160*)keys)->FUN_00eeee40(found);
         uint32_t flag = *(uint32_t*)((char*)((cSelf_fe0160*)SP::GetSpeciesManagerInstance())->FUN_004df420() + 0x608);
         int key = (flag != 0) ? 0x5029da65 : (int)0xef2601ca;
-        void* res = ((cSelf_fe0160*)FUN_00b3d450())->FUN_00ac10a0(key);
+        void* res = ((cSelf_fe0160*)SP::AnimalSpeciesManager())->FUN_00ac10a0(key);
         if (res != 0)
             keys->push_back((const ResKey12_fe0160*)((char*)res + 0x504));
     }

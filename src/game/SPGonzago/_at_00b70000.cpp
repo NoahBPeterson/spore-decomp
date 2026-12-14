@@ -788,7 +788,7 @@ void  __cdecl FUN_0102c7f0(void* a, int b);                     // 0x102c7f0
 char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae5530
 void* __cdecl FUN_00401010();                                   // 0x401010
 void  __cdecl FUN_00407190(void* comp, unsigned key, void* out); // 0x407190
-void* __cdecl FUN_00b3d2a0();                                   // 0xb3d2a0
+namespace SP { void* __cdecl StarManager(); }                                   // 0xb3d2a0
 void* __cdecl SP_GonzagoModelWorld();  // 0xb3d520
 void* __cdecl FUN_00b3d350();                                   // 0xb3d350
 void  __cdecl FUN_0093c5a0(void* out, const char* s, int n);    // 0x93c5a0
@@ -1320,8 +1320,8 @@ void  FUN_00b72640(u32 mode);                    // 0x00b72640
 void  FUN_00b76f10(void* p, u32 hash);           // 0x00b76f10
 void  FUN_00b83c40(const float* v, float r, u32 mask, int zero);  // 0x00b83c40
 float FUN_00c9eb60();                            // 0x00c9eb60
-void* FUN_00b3d3b0();                            // 0x00b3d3b0  SP_PlantManager / table mgr
-void* FUN_00b3d420(void* x);                     // 0x00b3d420  species mgr
+namespace SP { void* GamePlantManager(); }                            // 0x00b3d3b0  SP_PlantManager / table mgr
+namespace SP { void* PlantSpeciesManager(void* x); }                     // 0x00b3d420  species mgr
 void* FUN_00b3d320();                            // 0x00b3d320
 void* FUN_00b2b1e0(void* x);                     // 0x00b2b1e0
 int   FUN_00b8f860();                            // 0x00b8f860
@@ -1631,7 +1631,7 @@ extern char   DAT_014650cc[], DAT_014650e8[], DAT_014650c8[]; // manager vtables
 typedef unsigned int  uint32;
 typedef unsigned char uint8;
 extern uint8  DAT_01687ad0;                                   // force-ambience flag
-void* __cdecl FUN_00b3d4d0(void);                                     // 0x00b3d4d0  current game context
+namespace SP { void* __cdecl CinematicManager(void); }                                     // 0x00b3d4d0  current game context
 void* __cdecl FUN_0067dd10(void);                                     // 0x0067dd10  SP::App
 void* __cdecl FUN_00720250_s00b7_b070(void* first, void* last, void* result);    // 0x00720250  eastl do_copy
 void  __cdecl FUN_00571db0(int h, int a, int b, int c, int d);        // 0x00571db0  EA::Messaging::RemoveHandler
@@ -2096,7 +2096,7 @@ struct PieObject {
     void*  mpPropertyList;      // +0x90
     void*  sub_b73e70();        // 0x00b73e70
 };
-extern "C" PieRoot* __cdecl sub_b3d3c0();   // 0x00b3d3c0
+namespace SP { PieRoot* __cdecl ObstacleManager(); }   // 0x00b3d3c0
 struct cPieMenuScreenPosition {
     void** vftable;              // +0x00
     void** vftable2;             // +0x04
@@ -2205,7 +2205,7 @@ void  __cdecl FUN_00f67890(void* p);
 void  __cdecl FUN_00f678b0(void* p);
 void  __cdecl FUN_00c70110(void* p);
 void  __cdecl FUN_00f355b0(void* p);
-void* __cdecl FUN_0067dd50();
+namespace SP { void* __cdecl Renderer(); }
 void SP_CaptureImposterModel(void* pPlanet);  // 0x01037a20
 void  __cdecl FUN_00818330();
 void  __cdecl FUN_00817eb0(void* fn, void* arg);
@@ -2234,7 +2234,7 @@ typedef void* (__thiscall *Fn20)(void* self);
 typedef void* (__thiscall *Fn18)(void* self);
 typedef void (__thiscall *Fn1c)(void* self);
 typedef void (__thiscall *FnSub4)(void* self);
-void* __stdcall FUN_00b3d3b0(unsigned key, int a, int b);                  // 0xb3d3b0
+namespace SP { void* __stdcall GamePlantManager(unsigned key, int a, int b); }                  // 0xb3d3b0
 int __fastcall FUN_00b2a690(void* p);                                      // 0xb2a690
 unsigned __cdecl FUN_005939d0(unsigned a0, unsigned a1, unsigned b0,
                               unsigned b1, char flag);                     // 0x5939d0
@@ -4264,7 +4264,7 @@ void Mgr::Notify(int rec_, float dt, float unused)
     default: key = 0;          break;
     }
 
-    int iv = FUN_00b2a690(FUN_00b3d3b0(key, (int)rec->mpOwner,
+    int iv = FUN_00b2a690(SP::GamePlantManager(key, (int)rec->mpOwner,
                                        rec->mModelIndex));
     char dl = g_1687ad0;
 
@@ -4890,7 +4890,7 @@ void __fastcall ReplaceModelsAwaitingLoad(cObstacleManager* self)
             if (((CRandomGlob*)&g_1601760)->RandomDoubleUniform() <= (double)kRandomChoiceProbability) {
                 FUN_0102c7f0(&s28, 0);
             } else {
-                void* sm = FUN_00b3d2a0();
+                void* sm = SP::StarManager();
                 void* emp = ((CStarManager*)sm)->GetUFO();
                 int* key = ((CEmpire*)emp)->GetUFOKey();
                 s28 = key[0]; s24 = key[1]; s20 = key[2];
@@ -5613,17 +5613,17 @@ u8 FUN_00b77db0(void* pSim, u32 msgId)
   int quantityArg;
   int quantityHigh;
   if (isChangeMsg) {
-    void* pm = FUN_00b3d3b0();
+    void* pm = SP::GamePlantManager();
     int ownerRaw = (int)FUN_00b2b1e0(pm);
     if (ownerRaw == 0) return 0;
-    void* s = FUN_00b3d420((void*)ownerRaw);
+    void* s = SP::PlantSpeciesManager((void*)ownerRaw);
     void* sp = FUN_00b90410(s);
     if (sp == 0) return 0;
     quantityHigh = FUN_00b8f860();
     quantity = altQuantity;
   } else {
     if (!isCaptureMsg) return 0;
-    void* tm = FUN_00b3d3b0();
+    void* tm = SP::GamePlantManager();
     int entryPtr = PI(tm, 0x17c);
     u32 entryCount = (PI(tm, 0x180) - entryPtr) / 0x24;
     u32 entryIndex = 0;
@@ -5875,7 +5875,7 @@ LAB_00b78500:
   float* param_3b = 0;
   float local_24 = 0.0f;
   void* param_2b = 0;
-  void* tm = FUN_00b3d3b0();
+  void* tm = SP::GamePlantManager();
   int iVar5 = PI(tm, 0x17c);
   u32 uVar2 = (PI(tm, 0x180) - iVar5) / 0x24;
   u32 uVar11 = 0;
@@ -6682,10 +6682,10 @@ void Mgr::Sample(float* camPos, float* entry)
         endP[2] = p[2];
         ((Ext*)this)->FUN_00b7a4a0(endP, camP, mAlphaObjectRadiusMultiplier * scale, &v, 0);
         {
-            void* ctx = FUN_00b3d4d0();
+            void* ctx = SP::CinematicManager();
             forced = 0;
             if (*(int*)((char*)ctx + 0x2c) == 1 || *(int*)((char*)ctx + 0x2c) == 2) {
-                ctx = FUN_00b3d4d0();
+                ctx = SP::CinematicManager();
                 forced = 1;
                 if (*(char*)((char*)ctx + 0x2a) == 0) {
                     forced = 0;
@@ -7047,7 +7047,7 @@ void cSPPieMenu::sub_b7bd50(int a, int b)
                     Vv0(p54, 0x38);
                 }
                 item->mF88 = 4;
-                PieMgr* mgr = sub_b3d3c0()->mpPieMgr55a4;
+                PieMgr* mgr = SP::ObstacleManager()->mpPieMgr55a4;
                 if (mgr && item->mF64 < 0 && mgr->mpBegin24 != mgr->mpEnd28) {
                     item->mF64 = mgr->sub_703d50(item->mF48, &item->mIds, item);
                 }
@@ -7615,7 +7615,7 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
                     void* x = ((void*(__fastcall*)(void*, int, void*, void*))FUN_00c713e0)(o30, 0, 0, 0);
                     pm->FUN_00b8d8a0((unsigned)x, false, 0);
                     void* planet2 = pm->mpPlanet24;
-                    void* key = FUN_0067dd50();
+                    void* key = SP::Renderer();
                     ((void(__thiscall*)(void*, void*))VT(planet2, 0x8c))(planet2, key);
                     self->mFlag2d = 1;
                     self->mState28 = 1;
@@ -7639,9 +7639,9 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
                     ((void(__fastcall*)(void*, int, int))FUN_00f678b0)(te, 0, 1);
                     ((void(__fastcall*)(void*, int, void*))FUN_00c70110)(&self->mpField30, 0, target);
                     FUN_00b7d7b0((ListNode**)&self->mList);
-                    void* key = FUN_0067dd50();
+                    void* key = SP::Renderer();
                     if (!((char(__thiscall*)(void*, void*))VT(planet, 0x94))(planet, key)) {
-                        key = FUN_0067dd50();
+                        key = SP::Renderer();
                         ((void(__thiscall*)(void*, void*))VT(planet, 0x8c))(planet, key);
                     }
                     self->mFlag2d = 0;
@@ -7655,10 +7655,10 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     case 1: {
         cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
         void* planet = pm->mpPlanet24;
-        void* key = FUN_0067dd50();
+        void* key = SP::Renderer();
         if (!((char(__thiscall*)(void*, void*))VT(planet, 0x94))(planet, key)) {
             planet = pm->mpPlanet24;
-            key = FUN_0067dd50();
+            key = SP::Renderer();
             ((void(__thiscall*)(void*, void*))VT(planet, 0x8c))(planet, key);
         }
         planet = pm->mpPlanet24;

@@ -63,11 +63,11 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 extern char gFieldL_01654c01;             // 0x01654c01
 extern "C" int*  GetSystemAT() throw(...);                        // 0x00a206f0
 int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90
-extern "C" int*  FUN_006eea10() throw(...);                     // 0x006eea10
+namespace SP { int*  CreateEffectsRenderer() throw(...); }                     // 0x006eea10
 int*  FUN_00401010();                     // 0x00401010
 int*  FUN_00401090(void* p);              // 0x00401090
 void  SetAvatarSpecies(int* p);           // 0x004df310
-int   FUN_00b3d320(void* p);              // 0x00b3d320
+namespace SP { int   GameModeManager(void* p); }              // 0x00b3d320
 void  __fastcall FUN_00b1e410(int x);     // 0x00b1e410
 struct IVtbl17 {
 virtual void v00();
@@ -502,7 +502,7 @@ void FUN_00e82700(int a, float* v)
 // @ 0x00e82730
 extern "C" int* GetLayerCamera(int a) throw(...)
 {
-    int* p = (int*)FUN_006eea10();
+    int* p = (int*)SP::CreateEffectsRenderer();
     ((IVtbl30*)p)->m(a);
     return p;
 }
@@ -1560,7 +1560,7 @@ struct CellKey {
     int mValue2;
 };
 
-void FUN_00e6d4a0(CellKey* pKey, int* pOut0, int* pOut1);
+namespace SP { void GetSpeciesSummarizerParams(CellKey* pKey, int* pOut0, int* pOut1); }
 
 struct DeclareParamVector {
     SP::FunctionalMatch::DeclareParam* mpBegin;
@@ -1587,7 +1587,7 @@ bool __stdcall FUN_00e84b20(CellKey* pKey, DeclareParamVector* pParams)
 {
     int& value0 = (int&)pKey;
     int value1;
-    FUN_00e6d4a0(pKey, &value0, &value1);
+    SP::GetSpeciesSummarizerParams(pKey, &value0, &value1);
     pParams->Reserve(2);
 
     SP::FunctionalMatch::DeclareParam& first = pParams->push_back();

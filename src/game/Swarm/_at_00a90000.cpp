@@ -1036,7 +1036,7 @@ struct cElemVec {
 extern "C" cElem* __cdecl FUN_00a99190(const cElem* first, const cElem* last,
                                        cElem* dst);                          // 0xa99190
 extern "C" void __cdecl ReadInt32(EA::IO::IStream* s, void* out, int n, int a4);     // 0x93a780
-extern "C" void __cdecl FUN_0093a800(EA::IO::IStream* s, void* out, int n, int a4);  // 0x93a800
+namespace EA { namespace IO { void __cdecl ReadUint64(EA::IO::IStream* s, void* out, int n, int a4); } }  // 0x93a800
 extern "C" void __cdecl FUN_00a87f50(EA::IO::IStream* s, void* out);                 // 0xa87f50
 extern "C" void __cdecl FUN_00a9a870(EA::IO::IStream* s, void* out);                 // 0xa9a870
 extern "C" void __cdecl FUN_00a9a8d0(EA::IO::IStream* s, void* out);                 // 0xa9a8d0
@@ -1145,7 +1145,7 @@ struct Particle_s00a9_bf20 {
 float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
 float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
 extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (copy matrix + update)
-void FUN_00a7ab40(int count, const float* data, float scale, void* params, void* extra);  // 0x00a7ab40
+namespace EA { namespace Swarm { void CreatePathPoints(int count, const float* data, float scale, void* params, void* extra); } }  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
     uint32_t pad0[2];
     uint32_t flags;                          // +0x08
@@ -3379,9 +3379,9 @@ void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, cParticlesDescription
     ::ReadInt32(s, o + 0x1d8, 1, 0);
     ::ReadInt32(s, o + 0x1dc, 1, 0);
     s->Read(o + 0x1e0, 8);
-    FUN_0093a800(s, o + 0x1e8, 1, 0);
-    FUN_0093a800(s, o + 0x1f0, 1, 0);
-    FUN_0093a800(s, o + 0x1f8, 1, 0);
+    EA::IO::ReadUint64(s, o + 0x1e8, 1, 0);
+    EA::IO::ReadUint64(s, o + 0x1f0, 1, 0);
+    EA::IO::ReadUint64(s, o + 0x1f8, 1, 0);
     EA::Swarm::cRandomWalk* p = obj->mSubs;
     for (int i = 2; i != 0; i--) {
         ReadRecordA(s, p);
@@ -3712,7 +3712,7 @@ bool SwarmEmitter::SetParameter(int command, float* data, int count)
     case 0xd: {
         uint32_t buf[14];
         void* out = CopyElem38(buf, &m_xfA, &m_xfB);
-        FUN_00a7ab40(count / 3, data, m_desc->m_44, out, &m_params);
+        EA::Swarm::CreatePathPoints(count / 3, data, m_desc->m_44, out, &m_params);
         return true;
     }
     case 0x10:

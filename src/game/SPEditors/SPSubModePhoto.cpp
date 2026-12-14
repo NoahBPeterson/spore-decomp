@@ -440,7 +440,7 @@ void replace(ForwardIterator first, ForwardIterator last, const T& old_value, co
 namespace eastl {
 template void replace<wchar_t*, wchar_t>(wchar_t*, wchar_t*, const wchar_t&, const wchar_t&);   // 0x0063eda0
 }
-IRefCounted* __stdcall FUN_00401050(uint32_t id, int a);   // 0x00401050
+namespace SP { IRefCounted* __stdcall EditorEffects(uint32_t id, int a); }   // 0x00401050
 struct cEffectFactory { IRefCounted* Create(); };          // 0x0045AE10
 struct cUIParamMessageBase { virtual ~cUIParamMessageBase() {} };
 struct cUIParamMessage : cUIParamMessageBase {
@@ -954,7 +954,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::StartCameraFlash()
         mFlashEffect.mpObject->Stop(0);
         mFlashEffect = 0;
     }
-    mFlashEffect = ((cEffectFactory*)FUN_00401050(0x44ed103, 0))->Create();
+    mFlashEffect = ((cEffectFactory*)SP::EditorEffects(0x44ed103, 0))->Create();
     mbFlashD = true;
     _ReadWriteBarrier();
     if (mTimerD.mnUnits == 1)

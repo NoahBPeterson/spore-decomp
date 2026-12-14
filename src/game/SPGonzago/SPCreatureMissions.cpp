@@ -248,7 +248,7 @@ extern "C" AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
 // ---- items of slice s01335f70 end
 
 // ---- items of slice s00c2e420 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00b3d4c0(void*, int, int);
+namespace SP { void* SpeciesRelationshipManager(void*, int, int); }
 // Typed stand-ins for the objects the callees below belong to: each member is a thiscall (this in ecx, callee pops
 // its own arguments), as retail's callee is.  The address is in the member's name.
 struct GoalMgrStub {                                    // FUN_00b3d4c0()
@@ -269,7 +269,7 @@ struct TriggerMgrStub {                                 // FUN_00b3d4d0()
 };
 struct RelClassifyStub { };  // 0x00d00a70 ClampClassify
 extern "C" TribeStub* FUN_00cd40b0() throw(...);                   // 0x00cd40b0 cTribeModeStrategy::Instance
-extern "C" TriggerMgrStub* FUN_00b3d4d0();              // 0x00b3d4d0 GetTriggerMgr
+namespace SP { TriggerMgrStub* CinematicManager(); }              // 0x00b3d4d0 GetTriggerMgr
 PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" void  FUN_00c46500(void*);
 extern "C" void  FUN_00c449c0();
@@ -292,7 +292,7 @@ extern "C" int   FUN_00bfc5f0();                  // 0x00bfc5f0
 extern "C" float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
 extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int) throw(...); // 0x00806230
 extern "C" void* __cdecl FUN_00a206f0() throw(...);                                          // 0x00a206f0 audio system
-extern "C" void* __cdecl FUN_0067cb30() throw(...);                                          // 0x0067cb30
+namespace SP { void* __cdecl Telemetry() throw(...); }                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer
 int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
 extern "C" int* g_pSList = 0;                  // 0x0169b41c
@@ -696,7 +696,7 @@ unsigned int Owner_s00c2_ecd0::GetFlagsProperty()
 void MissionStub::FUN_00c2ed20(int* out1, int* out2)
 {
     char* self = (char*)this;
-    GoalMgrStub* mgr = ((GoalMgrStub*(*)())FUN_00b3d4c0)();
+    GoalMgrStub* mgr = ((GoalMgrStub*(*)())SP::SpeciesRelationshipManager)();
 
     int old8c = *(int*)(self + 0x8c);
     int olda0 = *(int*)(self + 0xa0);
@@ -736,7 +736,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             noun = ((NounMgrStub*(*)())FUN_00b3d300)();
             ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 1);
 
-            PollStub* poll = ((PollStub*(*)())FUN_0067cb30)();
+            PollStub* poll = ((PollStub*(*)())SP::Telemetry)();
             ((SP::cPollinator*)poll)->UpdateProperty(0xcdb3f5d8, (*(EA::ResourceMan::Key const*)(p80)));
         }
 
@@ -1118,19 +1118,19 @@ char MissionStub::FUN_00c2f690()
 
     if (code == 1)
     {
-        int t = ((::cTriggerMgr*)FUN_00b3d4d0())->PostTrigger((int)((void*)g_146b300), 1, 1, 0, 0, 0);
+        int t = ((::cTriggerMgr*)SP::CinematicManager())->PostTrigger((int)((void*)g_146b300), 1, 1, 0, 0, 0);
 
         int* obj2 = *(int**)(self + 0x80);
         int ap = ((int(__thiscall*)(void*))(*(void***)obj2)[0xac / 4])(obj2);
         int* target = (ap != 0) ? (int*)(ap + 0x34) : 0;
 
         ActionTargetStub tgt;
-        FUN_00b3d4d0()->FUN_00ae09b0(0xd749c1, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target)), t);
+        SP::CinematicManager()->FUN_00ae09b0(0xd749c1, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target)), t);
         ((::CActTarget_s00ad_7ad0*)&tgt)->Dtor();
 
         int q = *(int*)(self + 0x80);
         int* target2 = (q != 0) ? (int*)(q + 0x120) : 0;
-        FUN_00b3d4d0()->FUN_00ae09b0(0xe44aea33, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target2)), t);
+        SP::CinematicManager()->FUN_00ae09b0(0xe44aea33, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target2)), t);
         ((::CActTarget_s00ad_7ad0*)&tgt)->Dtor();
 
         TribeStub* s3 = FUN_00cd40b0();

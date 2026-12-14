@@ -364,7 +364,7 @@ extern "C" bool   __cdecl GetBoolProperty(void* obj, int key, void* out);       
 extern "C" void   __cdecl SetGlobalProperty(int key, float v);                      // 0x005ca880
 extern "C" float  __cdecl FUN_005a6e00(float v);                                   // 0x005a6e00 Clamp01
 extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
-extern "C" void   __cdecl FUN_00808b20(void* a, void* b, char c);                   // 0x00808b20
+namespace SPUIHelpers { void   __cdecl AnchorTooltipToWindow(void* a, void* b, char c); }                   // 0x00808b20
 struct PopupCalls {                                                                 // the popup object (thiscall)
     void  FUN_005e4560(void* pWin);                                                 // 0x005e4560 UpdateRollover (ret 4)
     void* FUN_005e2cb0();                                                           // 0x005e2cb0 getter
@@ -832,7 +832,7 @@ struct SPUIPropertyLayout {
     void* FUN_00e47180(u8 flags);   // deleting destructor
 };
 extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b) throw(...);             // 0x806e40
-PL*   __cdecl FUN_00b3d410();                                    // 0xb3d410
+namespace SP { PL*   __cdecl GonzagoSystem(); }                                    // 0xb3d410
 // ---- items of slice s00e47520 end
 
 // ---- items of slice s00e47930 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2376,8 +2376,8 @@ float cSPUITimeline_s00e4_5760::FUN_00e460d0()
     else
         v = 0.0f;
 
-    if (FUN_00b3d410() != 0 && m_fieldE4 != 0xbeb528cbu)
-        return (float)((TimelineD_s00e4_60d0*)FUN_00b3d410())->FUN_00e37d70(v);
+    if (SP::GonzagoSystem() != 0 && m_fieldE4 != 0xbeb528cbu)
+        return (float)((TimelineD_s00e4_60d0*)SP::GonzagoSystem())->FUN_00e37d70(v);
     return v;
 }
 
@@ -2528,7 +2528,7 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
                 cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((PopupCalls*)mpPopup)->FUN_005e2cb0();
                 if (pcVar6 != 0) {
                     void* root = pcVar6->GetRootWindow();
-                    FUN_00808b20(mpWin20, root, 0);
+                    SPUIHelpers::AnchorTooltipToWindow(mpWin20, root, 0);
                 }
             }
         }
@@ -3076,7 +3076,7 @@ void PL::FUN_00e47520(int flag, PL* t)
     cString s;
     char b = t->Fn46140(&s);
     if ((t->mD4 > 1 && t->Fn46180(&s)) || b) {
-        FUN_00b3d410()->Fn3cf60(t);
+        SP::GonzagoSystem()->Fn3cf60(t);
 
         WString_s00e4_7520 vec = { 0, 0, 0 };
         vec.RangeInitialize(s.c_str());
@@ -3101,7 +3101,7 @@ void PL::FUN_00e47520(int flag, PL* t)
     } else {
         SetFlag(0);
     }
-    FUN_00808b20(t->m20, m78, 1);
+    SPUIHelpers::AnchorTooltipToWindow(t->m20, m78, 1);
 }
 
 // @ 0x00e47700
@@ -3160,8 +3160,8 @@ void PL::FUN_00e47700(PtrVec* src)
                 v = mA8->m0C->m04;
             else
                 v = 0.0f;
-            if (FUN_00b3d410() != 0 && mE4 != 0xbeb528cb)
-                v = (float)FUN_00b3d410()->Fn37d70(v);
+            if (SP::GonzagoSystem() != 0 && mE4 != 0xbeb528cb)
+                v = (float)SP::GonzagoSystem()->Fn37d70(v);
             q->mDC = v;
         }
 

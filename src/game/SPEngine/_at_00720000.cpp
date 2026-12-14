@@ -22,7 +22,7 @@ struct GmeModelPtrVec;
 void MergeMeshesIntoModels(int, GmeBatchItem**, unsigned int*, GmeModelPtrVec*, void*);  // 0x0072d6a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
+namespace SP { bool RegisterResource(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...); }  // 0x006acfe0
 bool SetCachingType(int, void*);  // 0x006ac040
 #pragma intrinsic(_InterlockedExchange)
 
@@ -612,7 +612,7 @@ extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::
         desc->mInstance = key.mInstance;
         desc->mType     = key.mType;
         desc->mGroup    = key.mGroup;
-        FUN_006acfe0((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)desc);
+        SP::RegisterResource((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)desc);
         SetCachingType(4, desc);
     }
 

@@ -389,7 +389,7 @@ extern const float        DAT_016062bc_s006b_a2f0;                             /
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
 extern "C" const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
 extern "C" void* __cdecl Matrix33FromAxisAngle(Matrix3*, int, float) throw(...);                   // builds a Matrix3
-void* __cdecl FUN_0069b1c0(void*, int, int);                        // 0x0069b1c0
+namespace SP { void* __cdecl Matrix3FromDirections(void*, int, int); }                        // 0x0069b1c0
 Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
 struct PropList {
     void Set(int, int);
@@ -911,7 +911,7 @@ void MatOwner::SetA(int a, float b)
 void MatOwner::SetB(int a, int b)
 {
     Matrix3 m;
-    void* r = FUN_0069b1c0(&m, a, b);
+    void* r = SP::Matrix3FromDirections(&m, a, b);
     ((::cTransform*)this)->PreRotate((*(Matrix3_s005b_5110 const*)((Matrix3*)r)));
 }
 
@@ -1012,7 +1012,7 @@ void XForm2::SetA(int a, float b)
 void XForm2::SetB(int a, int b)
 {
     Matrix3 m;
-    Matrix3* r = (Matrix3*)FUN_0069b1c0(&m, a, b);
+    Matrix3* r = (Matrix3*)SP::Matrix3FromDirections(&m, a, b);
 
     if ((flags & 2) == 0) {
         rot = *r;
