@@ -1649,7 +1649,7 @@ void __cdecl RotateFootQuatZ(Vec4f* q, float angle)
 }
 
 // @ 0x009ce100
-float RetailDynamicsFoot::CalcPhaseLengthOfStage(char flag)
+__declspec(noinline) float RetailDynamicsFoot::CalcPhaseLengthOfStage(char flag)
 {
     float r;
     if (flag)
@@ -2011,38 +2011,44 @@ void RetailDynamicsFoot::SetBendAngle(RetailGaitParams* p, float a, float b)
 // @ 0x009cf240
 void RetailDynamicsFoot::AdvancePhase(float dt)
 {
-    double tv = static_cast<double>(f_6c + dt);
-    float frac = static_cast<float>((f_6c + dt) - floor(tv));
+    dt = f_6c + dt;
+    float frac = dt - static_cast<float>(floor(static_cast<double>(dt)));
 
     bool bUp = phl > frac;
     bool bDown = frac >= phu;
     bool wrap = bUp || bDown;
+    RetailCreatureInstance* cr = creature;
 
     if (wrap) {
-        int st = creature->f_15b8;
+        int st = cr->f_15b8;
         if (st == 0 || st == 2)
             return;
         motion = 3;
         return;
     }
 
-    if (creature == 0)
+    if (cr == 0)
         return;
 
-    if (creature->f_15bc != creature->f_15b8 && creature->f_15bc == 0) {
-        float r = CalcPhaseLengthOfStage(false);
-        float v = (frac - phl) / r;
-        float c = nSPCreatureAnim::clampf(v, 0.0f, 1.0f);
-        motion = (c > kStancePhaseThresh) ? 0 : 3;
+    if (cr->f_15bc != cr->f_15b8 && cr->f_15bc == 0) {
+        float v = (frac - phl) / CalcPhaseLengthOfStage(false);
+        float t = v > 0.0f ? v : 0.0f;
+        float c = t > 1.0f ? 1.0f : t;
+        if (c > kStancePhaseThresh)
+            motion = 0;
+        else
+            motion = 3;
     }
 
-    int st = creature->f_15b8;
+    int st = cr->f_15b8;
     if (st != 0 && st != 2)
         return;
 
     float dx = pos[0] - rest_angle[0];
     float dy = pos[1] - rest_angle[1];
-    float dxy = static_cast<float>(sqrt(static_cast<double>(dx * dx + dy * dy)));
+    float d2 = dx * dx;
+    d2 += dy * dy;
+    float dxy = static_cast<float>(sqrt(static_cast<double>(d2)));
     if (dxy < f_ac * kStanceDistScale && fabsf(pos[2] - rest_angle[2]) < 1e-6f) {
         motion = 0;
         return;
@@ -2361,22 +2367,22 @@ void HostD::ComputeRootDeltaPos(float* out, RootMotionInput* p)
 // @ 0x009d0a40
 float* HostF::ComputeRootDeltaRot(float* out, RootMotionInput* p)
 {
+    u32 n = static_cast<u32>(end - begin);
     out[0] = 0.0f;
     out[1] = 0.0f;
     out[2] = 0.0f;
     float a = p->f30, b = p->f34, c = p->f38;
-    u32 n = static_cast<u32>(end - begin);
+    Vec3Copy_009cfa90 v(a, b, c);
     RootAxisHolder** holder = static_cast<RootAxisHolder**>(static_cast<void*>(this));
     for (u32 i = 0; i < n; i++) {
         RetailDynamicsFoot* e = begin[i];
         float buf[3];
-        float* r = e->CalcDeltaRootRotation(buf, holder, a, b, c);
-        out[0] = out[0] + r[0];
-        out[1] = out[1] + r[1];
-        out[2] = out[2] + r[2];
+        float* r = e->CalcDeltaRootRotation(buf, holder, v);
+        out[0] += r[0];
+        out[1] += r[1];
+        out[2] += r[2];
     }
-    return out;
-}
+    return out;}
 
 // @ 0x009d24c0
 void GaitStyleBlender::BuildStops(int n, void* a2, void* a3, void* a4, int32_t* a5)

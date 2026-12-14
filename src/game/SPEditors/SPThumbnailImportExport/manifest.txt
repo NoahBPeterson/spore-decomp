@@ -9,3 +9,4 @@
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ??1cImportExportRetail@@UAE@XZ  005fb900  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?RemoveExportThumb@cImportExport_s005f_a8d0@Thumbnail@SP@@QAE_NABUKey_s005f_a8d0@ResourceMan@EA@@@Z  005faec0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ??0cImportExportCtor@@QAE@XZ  005fcf40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPThumbnailImportExport.cpp  ?ReadImportInfo@cImportExportEmbedded@@QAE_NPBXPAUImportInfoData@ImportRead@@PAPAUIStream_s005f_b430@3@@Z  005fbb00  /O2 /MD /Gy /TP /Isrc/game/include

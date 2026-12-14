@@ -3184,23 +3184,24 @@ cImportExportRetail::~cImportExportRetail()
 // @ 0x005fbb00
 bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportInfoData* pOutInfo, ImportRead::IStream_s005f_b430** ppOutStream)
 {
+
     if (!data)
         return false;
 
+    bool opened = mCoder.Open(data);
     uint32_t size = (uint32_t)-1;
-    bool ok = false;
-    if (mCoder.Open(data) && mCoder.GetSize(&size) && size <= 640000) {
-        ok = true;
+    bool ok = opened && mCoder.GetSize(&size) && size <= 640000;
+    if (ok) {
 
-        ImportRead::AsyncRequest* pReq = new ("Thumbnail_cImportExport", 0, 0, 0, 0) ImportRead::AsyncRequest(0, 0, "UTF/MemoryStream");
-        ImportRead::Ref<ImportRead::AsyncRequest> req(pReq);
-        pReq->SetProperty(1, 1.0f);
-        pReq->SetProperty(2, 2.0f);
-        pReq->SetSize(size);
-        if (mCoder.Read(pReq->GetBuffer(), size) == -1 || !mCoder.Verify(0)) {
-            return false;
-        }
-        pReq->vf28(0, 0);
+            ImportRead::Ref<ImportRead::AsyncRequest> req(new ("Thumbnail_cImportExport", 0, 0, 0, 0) ImportRead::AsyncRequest(0, 0, "UTF/MemoryStream"));
+            ImportRead::AsyncRequest* pReq = req.mp;
+            pReq->SetProperty(1, 1.0f);
+            pReq->SetProperty(2, 2.0f);
+            pReq->SetSize(size);
+            if (mCoder.Read(pReq->GetBuffer(), size) == -1 || !mCoder.Verify(0)) {
+                ok = false;
+            } else {
+                pReq->vf28(0, 0);
 
         ImportRead::StreamNode* pStream = new ("Thumbnail_cImportExport", 0, 0, 0, 0) ImportRead::StreamNode(0);
         ImportRead::Ref<ImportRead::IStream_s005f_b430> stream(pStream);
@@ -3228,7 +3229,7 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
                 ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
                 info.m08 = strtoul(buf.mpBegin, 0, 16);
             } else {
-                info.m08 = ((uint32_t)(uint8_t)FUN_004bbc70(info.m04, 0) << 16) | 0x40006200;
+                info.m08 = ((FUN_004bbc70(info.m04, 0) & 0xff) << 16) | 0x40006200;
             }
             info.m88 = info.m08;
 
@@ -3263,20 +3264,19 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
             info.m20lo = (uint32_t)v20;
             info.m20hi = (uint32_t)(v20 >> 32);
 
-            hex[0] = hex[1] = hex[2] = hex[3] = 0;
+            hex[0] = 0;
+            hex[1] = 0;
+            hex[2] = 0;
+            hex[3] = 0;
 
             // name
-            if (ok && ImportRead::ReadBytes(pStream, hex, 2)) {
-                unsigned len = strtoul(hex, 0, 16);
-                if (len < 0x100) {
-                    buf.resize(len);
-                    ok = true;
-                    pStream->Read(buf.mpBegin, len);
-                    ImportRead::WStr_Format(&info.mName, L"%hs", buf.mpBegin);
-                } else
-                    ok = false;
-            } else
-                ok = false;
+            unsigned nlen = 0;
+            ok = ok && ImportRead::ReadBytes(pStream, hex, 2) && (nlen = strtoul(hex, 0, 16)) < 0x100;
+            if (ok) {
+                buf.resize(nlen);
+                pStream->Read(buf.mpBegin, nlen);
+                ImportRead::WStr_Format(&info.mName, L"%hs", buf.mpBegin);
+            }
 
             if (info.mVersion >= 2) {
                 buf.resize(16);
@@ -3290,49 +3290,34 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
             }
 
             // display name, then description
-            if (ok && ImportRead::ReadBytes(pStream, hex, 2)) {
-                unsigned len = strtoul(hex, 0, 16);
-                if (len < 0x100) {
-                    buf.resize(len);
-                    pStream->Read(buf.mpBegin, len);
-                    ImportRead::WStr_Format(&info.mDisplayName, L"%hs", buf.mpBegin);
-                    if (ImportRead::ReadBytes(pStream, hex, 3)) {
-                        unsigned dlen = strtoul(hex, 0, 16);
-                        if (dlen < 0x1000) {
-                            ok = true;
-                            buf.resize(dlen);
-                            pStream->Read(buf.mpBegin, dlen);
-                            ImportRead::WStr_Format(&info.mDescription, L"%hs", buf.mpBegin);
-                        } else
-                            ok = false;
-                    } else
-                        ok = false;
-                } else
-                    ok = false;
-            } else
-                ok = false;
+            unsigned dnlen = 0;
+            unsigned dlen = 0;
+            ok = ok && ImportRead::ReadBytes(pStream, hex, 2) && (dnlen = strtoul(hex, 0, 16)) < 0x100
+                && (buf.resize(dnlen), pStream->Read(buf.mpBegin, dnlen), ImportRead::WStr_Format(&info.mDisplayName, L"%hs", buf.mpBegin), ImportRead::ReadBytes(pStream, hex, 3))
+                && (dlen = strtoul(hex, 0, 16)) < 0x1000;
+            if (ok) {
+                buf.resize(dlen);
+                pStream->Read(buf.mpBegin, dlen);
+                ImportRead::WStr_Format(&info.mDescription, L"%hs", buf.mpBegin);
+            }
 
             hex[2] = 0;
 
             // path
-            if (ok && ImportRead::ReadBytes(pStream, hex, 2)) {
-                unsigned len = strtoul(hex, 0, 16);
-                if (len < 0x100) {
-                    buf.resize(len);
-                    ok = true;
-                    pStream->Read(buf.mpBegin, len);
-                    ImportRead::WStr_Format(&info.mPath, L"%hs", buf.mpBegin);
-                } else
-                    ok = false;
-            } else
-                ok = false;
+            unsigned plen = 0;
+            ok = ok && ImportRead::ReadBytes(pStream, hex, 2) && (plen = strtoul(hex, 0, 16)) < 0x100;
+            if (ok) {
+                buf.resize(plen);
+                pStream->Read(buf.mpBegin, plen);
+                ImportRead::WStr_Format(&info.mPath, L"%hs", buf.mpBegin);
+            }
 
             if (info.mVersion >= 5) {
                 hex[3] = 0;
                 pStream->Read(hex, 2);
                 unsigned count = strtoul(hex, 0, 16);
                 buf.resize(8);
-                for (; count; --count) {
+                for (; count > 0; --count) {
                     pStream->Read(buf.mpBegin, 8);
                     uint32_t id = strtoul(buf.mpBegin, 0, 16);
                     info.mIDs.push_back(id);
@@ -3354,8 +3339,9 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
                     pStream->Close();
                 }
             }
+                }
+            }
         }
-    }
     return ok;
 }
 

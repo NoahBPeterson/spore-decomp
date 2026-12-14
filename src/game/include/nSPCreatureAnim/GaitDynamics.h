@@ -208,6 +208,7 @@ struct RetailDynamicsFoot {    // retail size 0x108 (vs dev nSPCreatureAnim::dyn
     float  CalcPhaseLengthOfStage(char flag);                       // 0x009ce100
     float  CalcAxisAngle(int idx, RootAxisHolder** ptr, float a, float b, float c); // 0x009ce150
     float* CalcDeltaRootRotation(float* out, RootAxisHolder** ptr, float a, float b, float c); // 0x009ce370
+    float* CalcDeltaRootRotation(float* out, RootAxisHolder** ptr, Vec3Copy_009cfa90 v); // 0x009ce370
     void   ResetFields();                                           // 0x009ce5e0
     void   GetPositionXYBits(int* a, int* b);                       // 0x009ce720
     void   SetClampedRestY(float x);                                // 0x009ce740

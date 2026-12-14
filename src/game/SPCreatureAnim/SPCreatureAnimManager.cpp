@@ -2379,7 +2379,7 @@ AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x
 AnimGoalInfo* FUN_009ff6f0_s00a0_4d20(queued_blender* b, uint handle);     // 0x009ff6f0
 void   FUN_009edb70(Vector4* out, const float* a, const float* b, uint32_t p4, uint32_t p5); // 0x009edb70
 bool   SP_GetPropertyAsUint32Array(void* a, uint32_t k, uint32_t** out, uint32_t* count); // 0x006a0840
-float AnimProgress(void* animObj);
+static float AnimProgress(void* animObj);
 struct RBTreeHead {
     uint8_t  pad00[0xc];
     char*    root;      // +0x0c
@@ -5574,7 +5574,7 @@ int cAnimatingCreature_s00a0_4d20::Release()
 struct AnimClock_s00a0_52e0 {      // 0x009d3530: anim clock, receiver = animObj + 0x15b8
     float GetTime();
 };
-float AnimProgress(void* animObj)
+static float AnimProgress(void* animObj)
 {
     float frac = ((AnimClock_s00a0_52e0*)((char*)animObj + 0x15b8))->GetTime()
                / *(float*)(*(char**)animObj + 0x3ec);
@@ -5600,13 +5600,16 @@ void cAnimatingCreature_s00a0_4d20::UpdateGoalFade()
     }
     if (mCurGoal != mPrevGoal && cur != 0 && prev != 0 && cur->zeroC0 != 0) {
         float t = AnimProgress(mRegionObj);
-        cur->SetFloat(1.0f - t);
+        float u = 1.0f - t;
+        cur->SetFloat(u);
         prev->SetFloat(t);
         AnimGoalInfo* g = prev->p0;
         if (g != 0) {
-            GameDataRef* gd = (GameDataRef*)((char*)mRegionObj + 0x15b8);
+            RigidBody* r = mRegionObj;
+            RigidBody*& rr = r;
+            GameDataRef* gd = (GameDataRef*)((char*)rr + 0x15b8);
             PoliticalIDObj** pol = gd->FUN_0097e850();
-            g->dB0 = (*pol)->FUN_00c373d0() * g->vB8;
+            prev->p0->dB0 = (*pol)->FUN_00c373d0() * g->vB8;
         }
         ((AnimGoal*)prev)->CopyFiltersFrom((AnimGoal*)cur);
     }
@@ -6722,21 +6725,19 @@ void Cmd::Set2a(EA::ArgScript::cArguments* a)
 void __stdcall FUN_00a07d90(uint key)
 {
     FbNode* n;
-    g_fbTree.find((void**)&n, &key);
+    ((JobTreeNoAlias*)&g_fbTree)->find((void**)&n, &key);
     if (n == &g_fbEnd)
         return;
 
-    int evCount = (int)((n->evEnd - n->evBegin) / 0x18);
+    unsigned evCount = (unsigned)((n->evEnd - n->evBegin) / 0x18);
     if (evCount == 0)
         return;
 
-    for (int i = 0; i < evCount; ++i) {
+    for (unsigned i = 0; i != evCount; ++i) {
         uint8_t* ev = n->evBegin + i * 0x18;
-        uint8_t* recBegin = *(uint8_t**)ev;
-        uint8_t* recEnd   = *(uint8_t**)(ev + 4);
-        int recCount = (int)((recEnd - recBegin) / 0x1c);
-        for (int j = 0; j < recCount; ++j)
-            FUN_009a4430(0, *(void**)(recBegin + j * 0x1c + 8), 0);
+        unsigned recCount = (unsigned)((*(uint8_t**)(ev + 4) - *(uint8_t**)ev) / 0x1c);
+        for (unsigned j = 0; j != recCount; ++j)
+            FUN_009a4430(0, *(void**)(*(uint8_t**)(n->evBegin + i * 0x18) + j * 0x1c + 8), 0);
     }
 }
 

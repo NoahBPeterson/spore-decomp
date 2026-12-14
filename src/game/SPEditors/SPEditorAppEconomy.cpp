@@ -13,6 +13,7 @@
 #include "SP/cSPEditorEconomy.h"
 #include "SP/cString.h"
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #include "EA/AutoRefCount.h"
 
 // ---- items of slice s0059e360 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -215,10 +216,7 @@ extern const float kComplexityCostScale;   // 0x01470F1C
 namespace SP {
 inline int CeilToInt(float f)
 {
-    int i = _mm_cvt_ss2si(_mm_load_ss(&f));
-    if ((float)i < f)
-        i = i + 1;
-    return i;
+    return SseCeilToInt(f);
 }
 }
 namespace SP {
@@ -285,51 +283,78 @@ int SP::cSPEditorAppEconomy_s0059_e360::CanAffordWithReason(const ResourceKey& k
     EA::AutoRefCount_s0059_e360<SP::cPropertyList_s0059_e360> propList;
     SP::PropertyManager()->GetPropertyList(key.instanceID, key.groupID, propList.AsPPTypeParam());
 
-    int value = 0;
-    SP::GetPropertyInt(propList, 0x3c652302, value);
-    if (!limited || CanAfford(1, value * 2)) {
-        value = 0;
-        SP::GetPropertyInt(propList, 0x51fa9dfa, value);
-        if (!limited || CanAfford(2, value * 2)) {
-            int count = 1;
-            uint32_t type = 0;
-            SP::GetPropertyAsKeyInstance(propList, 0x2196ad5, &type);
-            if (type == 0xc9db779b)
-                SP::GetPropertyInt(propList, 0x4dbcdd2, count);
-            else {
-                int n;
-                if (SP::GetPropertyInt(propList, 0x4460b63, n) && n >= 2)
-                    count = 0;
+    {
+        int value = 0;
+        SP::GetPropertyInt(propList, 0x3c652302, value);
+        if (limited && !CanAfford(1, value * 2)) {
+            if (pReason) {
+                pReason->mTitle.Load(0x496bfb26, 0x102, 0);
+                pReason->mText.Load(0x496bfb26, 0x202, 0);
+                pReason->mImageID = 0x22c4855f;
             }
-            if (CanAfford(3, count * 2) && CanAfford(5, 2)) {
-                float complexity = SP::ComplexityManager()->GetComplexity(propList);
-                if (limited && !CanAfford(4, SP::CeilToInt(complexity * SP::kComplexityCostScale))) {
-                    if (pReason) {
-                        pReason->mTitle.Load(0x496bfb26, 0x102, 0);
-                        pReason->mText.Load(0x496bfb26, 0x202, 0);
-                        pReason->mImageID = 0x22c4855f;
-                    }
-                    return 3;
-                }
-                uint32_t cost = 0;
-                SP::TryGetUIntProperty(propList, 0x2166464, &cost);
-                if (!CanAfford(0, cost)) {
-                    if (pReason) {
-                        pReason->mTitle.Load(0x496bfb26, 0x101, 0);
-                        pReason->mText.Load(0x496bfb26, 0x201, 0);
-                        pReason->mImageID = 0;
-                        pReason->mbBlocking = true;
-                    }
-                    return 2;
-                }
-                return 1;
-            }
+            return 3;
         }
     }
-    if (pReason) {
-        pReason->mTitle.Load(0x496bfb26, 0x102, 0);
-        pReason->mText.Load(0x496bfb26, 0x202, 0);
-        pReason->mImageID = 0x22c4855f;
+    {
+        int value = 0;
+        SP::GetPropertyInt(propList, 0x51fa9dfa, value);
+        if (limited && !CanAfford(2, value * 2)) {
+            if (pReason) {
+                pReason->mTitle.Load(0x496bfb26, 0x102, 0);
+                pReason->mText.Load(0x496bfb26, 0x202, 0);
+                pReason->mImageID = 0x22c4855f;
+            }
+            return 3;
+        }
     }
-    return 3;
-}
+    int count = 1;
+    uint32_t type = 0;
+    SP::GetPropertyAsKeyInstance(propList, 0x2196ad5, &type);
+    if (type == 0xc9db779b) {
+        SP::GetPropertyInt(propList, 0x4dbcdd2, count);
+    } else {
+        int n;
+        if (SP::GetPropertyInt(propList, 0x4460b63, n) && n >= 2)
+            count = 0;
+    }
+    if (!CanAfford(3, count * 2)) {
+        if (pReason) {
+            pReason->mTitle.Load(0x496bfb26, 0x102, 0);
+            pReason->mText.Load(0x496bfb26, 0x202, 0);
+            pReason->mImageID = 0x22c4855f;
+        }
+        return 3;
+    }
+    if (!CanAfford(5, 2)) {
+        if (pReason) {
+            pReason->mTitle.Load(0x496bfb26, 0x102, 0);
+            pReason->mText.Load(0x496bfb26, 0x202, 0);
+            pReason->mImageID = 0x22c4855f;
+        }
+        return 3;
+    }
+    {
+        float complexity = SP::ComplexityManager()->GetComplexity(propList);
+        if (limited && !CanAfford(4, SP::CeilToInt(complexity * 2.0f))) {
+            if (pReason) {
+                pReason->mTitle.Load(0x496bfb26, 0x102, 0);
+                pReason->mText.Load(0x496bfb26, 0x202, 0);
+                pReason->mImageID = 0x22c4855f;
+            }
+            return 3;
+        }
+    }
+    {
+        uint32_t cost = 0;
+        SP::TryGetUIntProperty(propList, 0x2166464, &cost);
+        if (!CanAfford(0, cost)) {
+            if (pReason) {
+                pReason->mTitle.Load(0x496bfb26, 0x101, 0);
+                pReason->mText.Load(0x496bfb26, 0x201, 0);
+                pReason->mImageID = 0;
+                pReason->mbBlocking = true;
+            }
+            return 2;
+        }
+    }
+    return 1;}

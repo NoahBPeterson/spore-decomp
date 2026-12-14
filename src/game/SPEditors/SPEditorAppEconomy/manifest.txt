@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorAppEconomy.cpp  ?CanAffordWithReason@cSPEditorAppEconomy_s0059_e360@SP@@UAEHABUResourceKey@@PAUcCantAffordReason@2@@Z  0059e580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

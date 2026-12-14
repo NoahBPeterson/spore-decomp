@@ -18,7 +18,6 @@
 0048dcd0 1455 flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy ; complete. Havok linear-cast lowering, same 29 callees in the same order; frame 0x270 vs 0x260 and slot layout differ, setInterpolate4 this/t slots absent
 0048e590 1925 /Od frame layout (local slot order, inline-return temps) and x87-vs-SSE fabs compare differ; complete and equivalent in structure
 0048ef30 1378 complete (all paths and calls); /Od frame layout and temp slots differ (original frame 0x370)
-0048f790 482 complete (all paths and calls); /Od temp slot layout differs (original frame 0x140, second AllocTag temp at -0xd1)
 004928d0  -  complete draft carried over from s004928d0 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 1208, retail 1293
 00492e70  1284  complete: all 22 calls in original order (size 0.967x); /Od local-slot layout and a few spill temps differ (frame 0x194 vs 0x1ec); flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Oi
 00493ce0 814 MoveBlockAndTranslateSnappedBlocks complete (flag bits, basis build, Cross/Normalize, direction-index flips, Matrix3 copy-out); /Od frame slot order not fitted (frame 0xe8 vs 0x14c), f1 local coalesced with the test() temp [equiv: PASS]
@@ -38,13 +37,11 @@
 0049cb90 509 complete; /Od frame/slot layout and tracker call shapes differ
 0049ce40 243 complete; /Od frame 0x100 vs 0xa8, temp/slot layout differs
 0049de30 1934 complete (block-offset rescale + limb refix); only /Od frame holes (0x240 vs 0x280) differ ; equiv WEAK (339 valid, 30% coverage; operator*(Vec3,cSPMatrix3) mapped to 0x41daf0 by mangled name in symbols/slices/s0049de30.txt). Recheck FAIL was a symbol-misresolution artifact: the prototype block carried trailing `// @ 0x<va>` markers so find_symbol skipped the declaration and picked FUN_49ec40; dropped the `@` on those prototypes.
-0049e880 308 complete (basis re-orthonormalize); /Od frame 0x11c vs 0x174 and length^2 add order (z,y,x loads); equiv WEAK (397 valid, 92.4% coverage) after dropping the prototype `// @` markers (recheck FAIL was symbol misresolution, same as 0049de30)
 0049fbd0 485 COMPLETE RepinBlockToTorso; /Od frame slot layout and by-value arg temps differ; difftest PASS (mapped ctor annotations; touched vector now uses the AutoRefCount vector dtor 0x453eb0 that releases elements)
 004a0020 456 COMPLETE GetAllLimbs; /Od slot order (vector locals, inline operator[] temps) differs; difftest WEAK (44.3% coverage; LimbVec annotations fixed)
 004a02b0 756 COMPLETE limb scale/repin; /Od slots and by-value vec/mat temps differ; difftest WEAK (35.4% coverage; by-value matrix now built with the 0x449cc0 ctor directly)
 004a0900 285 COMPLETE socket snap helper; /Od slots differ; difftest PASS
 004a0bf0 507 complete; /Od stack-slot order (name hash) and operator-> temp layout differ
-004a1e10 468 unsnap-replace block: complete; same /Od inline-hole frame layout difference; difftest WEAK (16.9% coverage: generated blocks rarely have flag 0x2a set) after fixing the stray "@ 0x4a1e10" marker on the forward declaration that made the checker test FUN_4a1d60 in its place
 004a25f0 728 orientation builder: complete; fabs is a CRT call (orig inline fld/fabs asm helper), dot-product sum order and frame layout differ; statics now built in place by Normalize and cross/negate results copy-constructed like the original; difftest FAIL is a checker artifact: our three function-local statics and their guard are not mapped to the image's (0x015d60c0/cc/d8, guard 0x015d60e4; alignment cannot pair them), so the original's .data writes are compared with nothing; the same source with those statics spelled as the image globals (work/match/scratch_s004a1a70_globals.cpp) gives PASS 400/400
 004a29a0 1874 SnapBlockToSocket: complete (56/56 calls same order and targets, vcall slots 0x14/0x24/0x30, msg ids); /Od frame slot layout (name hash, 0x2f8 vs 0x380) differs
 004a3dc0 2236 complete; /Od frame slot layout and temp slots not matched

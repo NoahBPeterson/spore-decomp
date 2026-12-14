@@ -1128,54 +1128,73 @@ creature_mesh_instance_data* creature_mesh_instance_data::ctor()
 // @ 0x009c8230
 bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data, bool eye_lookat)
 {
+    struct PartsVec {
+        unsigned char (*mpBegin)[0x8c];
+        unsigned char (*mpEnd)[0x8c];
+        int size() const { return static_cast<int>(mpEnd - mpBegin); }
+    };
+    struct AnimsVec {
+        InstBody* mpBegin;
+        InstBody* mpEnd;
+        unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
+    };
+    struct V3 { float x, y, z; };
     Clear();
-    creature = c;
-    if (world != w) {
+    *(creature_instance_data* volatile*)&creature = c;
+    cIModelWorld* oldw = *(cIModelWorld* volatile*)&world;
+    if (w != oldw) {
         if (w)
             w->AddRef();
-        cIModelWorld* old = world;
         world = w;
-        if (old)
-            old->Release();
+        if (oldw)
+            oldw->Release();
     }
-    cMWModel* mdl = ModelIdToGroup(data->modelId, world, &mesh_lo.mCount);
-    mesh_lo.Assign(mdl);
+    cIModelWorld* mw = world;
+    void* mid = data->modelId;
+    mesh_lo.Assign(ModelIdToGroup(mid, mw, &mesh_lo.mCount));
+    unsigned* fl = &mesh_lo.mObj->flags;
     if (data->eyeLookat)
-        mesh_lo.mObj->flags |= 0x1000;
+        *fl |= 0x1000;
     else
-        mesh_lo.mObj->flags &= ~0x1000u;
+        *fl &= ~0x1000u;
     world->AssignModel(mesh_lo.mObj, data->partGroups, -1);
 
-    int nparts = static_cast<int>(data->header->mpPartsEnd - data->header->mpPartsBegin) / 0x8c;
-    int nbodies = static_cast<int>(creature->mpAnimsEnd - creature->mpAnimsBegin);
+    int nparts = reinterpret_cast<PartsVec*>(&data->header->mpPartsBegin)->size();
+    unsigned nbodies = reinterpret_cast<AnimsVec*>(&creature->mpAnimsBegin)->size();
     BodyMeshes.SetBodyCount(nparts);
-    if (nbodies != 0) {
-        for (int i = 0; i < nbodies; ++i) {
+    {
+        for (unsigned i = 0; i < nbodies; ++i) {
             body_static_data* sb = creature->sd->BodiesBegin + i;
             uint32_t bi = sb->bone_idx;
             if (bi < static_cast<uint32_t>(nparts) && data->partModelIds[bi] != 0) {
                 body_mesh_data* bmd = BodyMeshes.mpBegin + bi;
-                bmd->local_origin[0] = sb->loc[0] + sb->rest_center[0];
-                bmd->local_origin[1] = sb->loc[1] + sb->rest_center[1];
-                bmd->local_origin[2] = sb->loc[2] + sb->rest_center[2];
-                cMWModel* mi = ModelIdToGroup(data->partModelIds[bi], world, &bmd->modcount);
+                V3 sum;
+                sum.x = sb->loc[0] + sb->rest_center[0];
+                sum.y = sb->loc[1] + sb->rest_center[1];
+                sum.z = sb->loc[2] + sb->rest_center[2];
+                bmd->local_origin[0] = sum.x;
+                bmd->local_origin[1] = sum.y;
+                bmd->local_origin[2] = sum.z;
+                cIModelWorld* mw2 = world;
+                void* pmid = data->partModelIds[bi];
+                cMWModel* mi = ModelIdToGroup(pmid, mw2, &bmd->modcount);
                 cMWModel* old = bmd->model;
-                if (old != mi) {
+                if (mi != old) {
                     if (mi)
                         ++mi->mnRefCount;
                     bmd->model = mi;
                     if (old)
                         old->Release();
                 }
+                unsigned* bfl = &bmd->model->flags;
                 if (data->eyeLookat)
-                    bmd->model->flags |= 0x1000;
+                    *bfl |= 0x1000;
                 else
-                    bmd->model->flags &= ~0x1000u;
+                    *bfl &= ~0x1000u;
                 if (data->groupBegin != data->groupEnd)
-                    world->AssignModel(bmd->model, data->partGroups[bi], -1);
+                    world->AssignModel(bmd->model, static_cast<void**>(data->groupBegin)[bi], -1);
             }
         }
     }
     enable_auto_eye_lookat = eye_lookat;
-    return true;
-}
+    return true;}

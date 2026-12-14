@@ -1702,17 +1702,21 @@ void GaitKeyData::AssignItems(const GaitKeyData* o)
 // @ 0x009e1470
 void GaitKeyData::BlendKeys(const GaitKeyData* a, float f, const GaitKeyData* b)
 {
-    f8 = a->f8 < b->f8 ? b->f8 : a->f8;
+    struct H {
+        static const int& MaxI(const int& x, const int& y) { return x < y ? y : x; }
+        static const uint32& MaxU(const uint32& x, const uint32& y) { return x < y ? y : x; }
+    };
+    f8 = H::MaxI(a->f8, b->f8);
 
-    uint32 myCount = items.mpEnd - items.mpBegin;
-    uint32 aCount = a->items.mpEnd - a->items.mpBegin;
-    uint32 bCount = b->items.mpEnd - b->items.mpBegin;
-    uint32 m = aCount < bCount ? aCount : bCount;
-    uint32 n = m < myCount ? m : myCount;
+    uint32 aCount = a->items.size();
+    uint32 bCount = b->items.size();
+    uint32 m = H::MaxU(aCount, bCount);
+    uint32 myCount = items.size();
+    uint32 n = emin(myCount, m);
 
     if (m < myCount) {
         for (uint32 i = m; i < myCount; i++)
-            --items.mpEnd;
+            items.pop_back();
     }
     if (!(f0 & 2)) {
         for (uint32 i = 0; i < n; i++)
@@ -1725,9 +1729,14 @@ void GaitKeyData::BlendKeys(const GaitKeyData* a, float f, const GaitKeyData* b)
         it.dutyFactor = 0.5f;
         it.index = 0;
         Combine5(&it, i, a, f, b);
-        items.push_back(it);
-    }
-}
+        GaitVec<GaitFoot>* v = &items;
+        if (v->mpEnd < v->mpCapacity) {
+            GaitFoot* __restrict p = v->mpEnd++;
+            if (p) ::new ((void*)p) GaitFoot(it);
+        } else {
+            v->realloc_insert(v->mpEnd, it);
+        }
+    }}
 
 // @ 0x009e1610
 void StepLengthArray::Add(const StepLengthKey* value)

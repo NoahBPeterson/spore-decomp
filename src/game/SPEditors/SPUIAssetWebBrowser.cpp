@@ -247,6 +247,7 @@ struct FeedList {
   void FUN_005febf0();
   void FUN_005fec90();
   int  FUN_005fedb0(void* p);
+  void FUN_005feea0(void* p);  // 0x005feea0
   void FUN_005ff0d0();
   void* FUN_00ef4470();
 };
@@ -283,12 +284,12 @@ void* FUN_005feff0();
 void FUN_005feea0(void* a, void* b);
 // +0x00..+0x1f. Retail's dtor (0x0065ba20) releases mpLayout and resets the teardown vtables after the members
 // are destroyed, which is the order an inline base-class destructor produces.
-class cSPUIAssetWebBrowserBase {
+struct cSPUIAssetWebBrowserBase0 { void** vt; };
+struct cSPUIAssetWebBrowserBase4 { void** vt4; };
+struct cSPUIAssetWebBrowserBase8 { void** vt8; };
+struct cSPUIAssetWebBrowserBaseC { void** vtc; };
+class cSPUIAssetWebBrowserBase : public cSPUIAssetWebBrowserBase0, public cSPUIAssetWebBrowserBase4, public cSPUIAssetWebBrowserBase8, public cSPUIAssetWebBrowserBaseC {
  public:
-  void** vt;         // +0x00
-  void** vt4;        // +0x04
-  void** vt8;        // +0x08
-  void** vtc;        // +0x0c
   int mRefCount;     // +0x10
   cSPUILayout* mpLayout;  // +0x14
   bool m18;          // +0x18
@@ -701,42 +702,43 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
   ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
   mMode = (int)content;
   if (!mMode) {
+    void* sub = this ? (char*)this + 8 : 0;
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
-    ms->Sub((char*)this + 8, 0xd4231540);
+    ms->Sub(sub, 0xd4231540);
   }
-  if (parent != mpParentWin) {
+  void* old = mpParentWin;
+  if (parent != old) {
     if (parent)
       ((ILayoutObj*)parent)->a0();
-    void* old = mpParentWin;
     mpParentWin = parent;
     if (old)
       ((ILayoutObj*)old)->a1();
   }
-  if (!mpParentWin)
-    return false;
-  void* obj = operator new[](0x50, (const char*)0x13f6b3c, 0, 0, 0, 0);
-  FeedList* fl = obj ? (FeedList*)FUN_005feff0() : 0;
-  FeedList* oldfl = mpFeedList;
-  if (fl != oldfl) {
-    if (fl)
-      ((ILayoutObj*)fl)->a0();
-    mpFeedList = fl;
-    if (oldfl)
-      ((ILayoutObj*)oldfl)->a1();
+  if (mpParentWin) {
+    void* obj = operator new[](0x50, "UI", 0, 0, 0, 0);
+    FeedList* fl = obj ? (FeedList*)((void* (__thiscall*)(void*))FUN_005feff0)(obj) : 0;
+    FeedList* oldfl = mpFeedList;
+    if (fl != oldfl) {
+      if (fl)
+        ((ILayoutObj*)fl)->a0();
+      mpFeedList = fl;
+      if (oldfl)
+        ((ILayoutObj*)oldfl)->a1();
+    }
+    mpFeedList->FUN_005feea0(static_cast<cSPUIAssetWebBrowserBase4*>(this));
+    if (mMode == 1) {
+      FUN_0065b5f0();
+      return mpContentWin != 0;
+    }
+    ((ILayoutObj*)parent)->a65(this);
+    if (((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->Attach((WindowOps*)parent, 0x5406873)) {
+      void* frame = ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->GetFrame((wchar_t const*)((uint32_t)gWebFrameName));
+      void* p = frame ? (char*)frame + 4 : 0;
+      mContentRef.Assign(p);
+      return mpContentWin != 0;
+    }
   }
-  FUN_005feea0(mpFeedList, (char*)this + 4);
-  if (mMode == 1) {
-    FUN_0065b5f0();
-    return mpContentWin != 0;
-  }
-  ((ILayoutObj*)parent)->a65(this);
-  if (!((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->Attach((WindowOps*)parent, 0x5406873))
-    return false;
-  void* frame = ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->GetFrame((wchar_t const*)((uint32_t)gWebFrameName));
-  void* p = frame ? (char*)frame + 4 : 0;
-  mContentRef.Assign(p);
-  return mpContentWin != 0;
-}
+  return false;}
 
 // 0x0065bc20: not byte-exact; the byte-exact version is the lifted one in match/slices/s0065bc20/s0065bc20.cpp
 bool cSPUIAssetWebBrowser::LoadPage(void* url)

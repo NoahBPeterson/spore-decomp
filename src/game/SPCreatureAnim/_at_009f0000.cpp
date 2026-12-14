@@ -1163,25 +1163,36 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt)
 // @ 0x009fb8e0
 void ResetBodyRenderState(int inst)
 {
-    float* base = (float*)*(void**)(inst + 0x2e4);
-    int count = (int)(((char*)*(void**)(inst + 0x2e8) - (char*)base) / 700);
+    struct V3 {
+        float x, y, z;
+        __forceinline void zero(float zv) { x = zv; y = zv; z = zv; }
+        __forceinline V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    };
+    struct V4 {
+        float x, y, z, w;
+        __forceinline V4& operator=(const V4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+    };
+    struct Elem700 {
+        char pad0[0x164];
+        V3 z;
+        V3 d3;
+        V4 d4;
+        int pad18c;
+        V3 s3;
+        V4 s4;
+        char pad1ac[700 - 0x1ac];
+    };
+    struct InstA { char pad[0x2e4]; void* b; void* e; };
+    struct InstB { char pad[0x2e4]; Elem700* b; };
+    InstA* __restrict ia = (InstA*)inst;
+    InstB* __restrict ib = (InstB*)inst;
+    int count = (int)(((char*)ia->e - (char*)ia->b) / 700);
     for (int i = 0; i < count; ++i) {
-        float* e = base + i * 175;
-        float* z = e + (0x164 / 4);
-        float* d = e + (0x170 / 4);
-        float* s = e + (0x190 / 4);
-        z[0] = 0.0f;
-        z[1] = 0.0f;
-        z[2] = 0.0f;
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
-        d[3] = s[3];
-        d[4] = s[4];
-        d[5] = s[5];
-        d[6] = s[6];
-    }
-}
+        Elem700* __restrict e = ib->b + i;
+        e->z.zero(0.0f);
+        e->d3 = e->s3;
+        e->d4 = e->s4;
+    }}
 
 // @ 0x009fbb80
 void AdvanceTimer(void* self, float dt)

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00648730 615 cSPUIAssetGrid::cSPUIAssetGrid: complete - stores the intermediate and final vtables, zeroes the whole member block, constructs the Stopwatch (+0x40) and the FlagKey set (+0x1f0), seeds the four flat_hash_map headers with the empty-bucket sentinel (0x154df28), count 1 and growth 2.0f; flags /O2 /MD /Gy /TP; difftest PASS (400/400 valid, 100% coverage); original is SSE (movss/xorps) so the float stores are scheduled differently
