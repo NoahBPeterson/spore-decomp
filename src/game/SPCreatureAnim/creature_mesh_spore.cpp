@@ -300,8 +300,8 @@ bone*  CopyBoneRange(const void* first, const void* last, void* dst);           
 void*  FillBoneRange(void* dst, uint32_t n, const void* src);                    // 0x009c6830
 void   MoveBoneRangeOut(void* out, const void* a2, void* a3, void* a4, const void* a5); // 0x009c64c0
 void   MoveMeshRangeOut(void* out, const void* a2, void* a3, void* a4, const void* a5); // 0x009c6500
-void   FillMeshRange(void* dst, uint32_t n, const void* src);                    // 0x009c6560
-void   CopyMeshRange(const void* first, const void* last, void* dst);            // 0x009c65b0
+void            FillMeshRange(void* dst, uint32_t n, const void* src, const void* a4); // 0x009c6560
+body_mesh_data* CopyMeshRange(const void* first, const void* last, void* dst);         // 0x009c65b0
 void*  DestroyMeshRange(const void* first, const void* last, void* dst);         // 0x009c6600
 void   MoveBoneDown(void* dst, const void* src, const void* end);                // 0x00714f70
 void   SetBoneRange(void* first, const void* last, const void* src);             // 0x00714850
@@ -670,51 +670,54 @@ bone* BoneVector::erase(bone* first, bone* last)
 // @ 0x009c6a60
 void BoneVector::insert_fill(bone* pos, uint32_t n, const bone* src)
 {
-    uint32_t cap = static_cast<uint32_t>(mpCapacity - mpBegin);
-    if (cap < n) {
+    struct FalseTag { FalseTag() {} };
+    struct CopyIter {
+        bone* p;
+        CopyIter(const CopyIter& o) : p(o.p) {}
+    };
+    typedef CopyIter (__cdecl *MoveOutFn)(const bone*, bone*, bone*, FalseTag);
+
+    uint32_t room = static_cast<uint32_t>(mpCapacity - mpEnd);
+    if (n <= room) {
+        if (n > 0) {
+            const bone local = *src;
+            uint32_t tail = static_cast<uint32_t>(mpEnd - pos);
+            bone* pOldEnd = mpEnd;
+            if (n < tail) {
+                bone* cut = pOldEnd - n;
+                ((MoveOutFn)MoveBoneRangeOut)(cut, pOldEnd, pOldEnd, FalseTag());
+                mpEnd += n;
+                MoveBoneDown(pos, cut, pOldEnd);
+                SetBoneRange(pos, pos + n, &local);
+            } else {
+                FillBoneRange(pOldEnd, n - tail, &local);
+                mpEnd += (n - tail);
+                ((MoveOutFn)MoveBoneRangeOut)(pos, pOldEnd, mpEnd, FalseTag());
+                mpEnd += tail;
+                SetBoneRange(pos, pOldEnd, &local);
+            }
+        }
+    } else {
         uint32_t used = static_cast<uint32_t>(mpEnd - mpBegin);
-        uint32_t want = (used == 0) ? 1 : (used * 2);
-        uint32_t newCap = used + n;
-        if (newCap < want)
-            newCap = want;
-        bone* buf = 0;
-        if (newCap != 0)
-            buf = static_cast<bone*>(operator new[](newCap * sizeof(bone), "EASTL", 0, 0,
+        uint32_t want = (used != 0) ? (used * 2) : 1;
+        uint32_t newCap = (want > used + n) ? want : (used + n);
+        bone* buf = (newCap != 0)
+            ? static_cast<bone*>(operator new[](newCap * sizeof(bone), "EASTL", 0, 0,
                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                     0xd1));
-        bone* mid = CopyBoneRange(mpBegin, pos, buf);
+                     0xd1))
+            : 0;
+        bone* pOldBegin = mpBegin;
+        bone* mid = CopyBoneRange(pOldBegin, pos, buf);
         FillBoneRange(mid, n, src);
-        bone* newEnd = CopyBoneRange(pos, mpEnd, mid + n);
+        bone* pOldEnd2 = mpEnd;
+        bone* pTail = mid + n;
+        bone* newEnd = CopyBoneRange(pos, pOldEnd2, pTail);
         if (mpBegin != 0 && *(reinterpret_cast<int*>(mpBegin) - 1) != 0)
             operator delete[](mpBegin);
         mpBegin = buf;
         mpEnd = newEnd;
         mpCapacity = buf + newCap;
-        return;
     }
-
-    if (n == 0)
-        return;
-
-    bone local[1];
-    local[0] = *src;                     // snapshot *src (12 dwords)
-
-    uint32_t tail = static_cast<uint32_t>(mpEnd - pos);
-    if (n < tail) {
-        bone* dst = mpEnd - n;
-        MoveBoneRangeOut(0, dst, mpEnd, mpEnd, 0);
-        mpEnd += n;
-        MoveBoneDown(pos, dst, mpEnd);
-        SetBoneRange(pos, pos + n, local);
-        return;
-    }
-
-    uint32_t extra = n - tail;
-    FillBoneRange(mpEnd, extra, local);
-    mpEnd += extra;
-    MoveBoneRangeOut(0, pos, mpEnd, mpEnd, 0);
-    mpEnd += tail;
-    SetBoneRange(pos, mpEnd, local);
 }
 
 // @ 0x009c6c30
@@ -743,55 +746,77 @@ void BoneVector::resize(uint32_t n)
 // @ 0x009c6d70
 void BodyMeshVector::insert_fill(body_mesh_data* pos, uint32_t n, const body_mesh_data* src)
 {
-    uint32_t cap = static_cast<uint32_t>(mpCapacity - mpBegin);
-    if (cap < n) {
+    struct FalseTag { FalseTag() {} };
+    struct CopyIter {
+        body_mesh_data* p;
+        CopyIter(const CopyIter& o) : p(o.p) {}
+    };
+    typedef CopyIter (__cdecl *MoveOutFn)(const body_mesh_data*, body_mesh_data*, body_mesh_data*, FalseTag);
+    typedef void (__cdecl *FillMeshFn)(void*, uint32_t, const void*, FalseTag);
+
+    struct LocalElem {
+        float local_origin[3];
+        cMWModel* model;
+        uint32_t modcount;
+        __forceinline LocalElem(const body_mesh_data& o)
+        {
+            local_origin[0] = o.local_origin[0];
+            local_origin[1] = o.local_origin[1];
+            local_origin[2] = o.local_origin[2];
+            cMWModel* m = o.model;
+            model = m;
+            if (m != 0)
+                ++m->mnRefCount;
+            modcount = o.modcount;
+        }
+        __forceinline ~LocalElem()
+        {
+            if (model != 0)
+                model->Release();
+        }
+    };
+
+    if (n <= static_cast<uint32_t>(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const LocalElem local(*src);
+            uint32_t tail = static_cast<uint32_t>(mpEnd - pos);
+            body_mesh_data* oldEnd = mpEnd;
+            if (n < tail) {
+                ((MoveOutFn)MoveMeshRangeOut)(oldEnd - n, oldEnd, oldEnd, FalseTag());
+                mpEnd += n;
+                CopyRangeBackward(pos, oldEnd - n, oldEnd);
+                FillRange(pos, pos + n, reinterpret_cast<const body_mesh_data*>(&local));
+            } else {
+                ((FillMeshFn)FillMeshRange)(oldEnd, n - tail, reinterpret_cast<const body_mesh_data*>(&local), FalseTag());
+                mpEnd += (n - tail);
+                ((MoveOutFn)MoveMeshRangeOut)(pos, oldEnd, mpEnd, FalseTag());
+                mpEnd += tail;
+                FillRange(pos, oldEnd, reinterpret_cast<const body_mesh_data*>(&local));
+            }
+        }
+    } else {
         uint32_t used = static_cast<uint32_t>(mpEnd - mpBegin);
-        uint32_t want = (used == 0) ? 1 : (used * 2);
-        uint32_t newCap = used + n;
-        if (newCap < want)
-            newCap = want;
-        body_mesh_data* buf = 0;
-        if (newCap != 0)
-            buf = static_cast<body_mesh_data*>(operator new[](newCap * sizeof(body_mesh_data), "EASTL", 0, 0,
+        uint32_t want = (used != 0) ? (used * 2) : 1;
+        uint32_t newCap = (want > used + n) ? want : (used + n);
+        body_mesh_data* buf = (newCap != 0)
+            ? static_cast<body_mesh_data*>(operator new[](newCap * sizeof(body_mesh_data), "EASTL", 0, 0,
                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                     0xd1));
-        CopyMeshRange(mpBegin, pos, buf);
-        FillMeshRange(buf + n, 0, 0);
-        CopyMeshRange(pos, mpEnd, buf + n);
-        DestroyMeshRange(mpBegin, pos, 0);
+                     0xd1))
+            : 0;
+        body_mesh_data* pOldBegin = mpBegin;
+        body_mesh_data* pNewEnd = CopyMeshRange(pOldBegin, pos, buf);
+        DestroyMeshRange(pOldBegin, pos, buf);
+        ((FillMeshFn)FillMeshRange)(pNewEnd, n, src, FalseTag());
+        body_mesh_data* pTail = pNewEnd + n;
+        body_mesh_data* pOldEnd = mpEnd;
+        body_mesh_data* pRes = CopyMeshRange(pos, pOldEnd, pTail);
+        DestroyMeshRange(pos, pOldEnd, pTail);
         if (mpBegin != 0 && *(reinterpret_cast<int*>(mpBegin) - 1) != 0)
             operator delete[](mpBegin);
-        mpEnd = buf + n + (mpEnd - pos);
+        mpEnd = pRes;
         mpBegin = buf;
         mpCapacity = buf + newCap;
-        return;
     }
-
-    if (n == 0)
-        return;
-
-    body_mesh_data local = *src;
-    if (local.model != 0)
-        ++local.model->mnRefCount;
-
-    uint32_t tail = static_cast<uint32_t>(mpEnd - pos);
-    if (n < tail) {
-        body_mesh_data* dst = mpEnd - n;
-        MoveMeshRangeOut(0, dst, mpEnd, mpEnd, 0);
-        mpEnd += n;
-        CopyRangeBackward(dst, mpEnd, mpEnd);
-        FillRange(pos, pos + n, &local);
-    } else {
-        uint32_t extra = n - tail;
-        FillRange(mpEnd, mpEnd + extra, &local);
-        mpEnd += extra;
-        MoveMeshRangeOut(0, pos, mpEnd, mpEnd, 0);
-        mpEnd += tail;
-        FillRange(pos, mpEnd, &local);
-    }
-
-    if (local.model != 0)
-        local.model->Release();
 }
 
 // @ 0x009c6fc0

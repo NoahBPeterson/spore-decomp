@@ -1996,7 +1996,6 @@ struct creature_static_data_s009b_3e40 {
 // ---- items of slice s009b4e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(fabs)
 void* __cdecl FUN_0099c1a0(void* out, void* quat, void* pos);   // 0x0099c1a0 QuaternionVectorTransform
-int  __cdecl FUN_009b4d90();                                     // 0x009b4d90
 void __cdecl FUN_009b3090(unsigned int tag, int n);              // 0x009b3090
 void __cdecl FUN_009dfc40(int* p);                               // 0x009dfc40 AnimA dtor
 void __cdecl FUN_009dfd30(int* p);                               // 0x009dfd30 AnimC dtor
@@ -3568,32 +3567,27 @@ void nSPCreatureAnim::creature_static_data_s009b_3e40::FUN_009b4ce0()
 }
 
 // @ 0x009b4d90
-uint32_t FUN_009b4d90(nSPCreatureAnim::creature_static_data_s009b_3e40* self, nSPCreatureAnim::creature_body_static_data_s009b_3e40* b)
+static __declspec(noinline) uint32_t FUN_009b4d90(nSPCreatureAnim::creature_static_data_s009b_3e40* self, nSPCreatureAnim::creature_body_static_data_s009b_3e40* b)
 {
-    nSPCreatureAnim::creature_body_static_data_s009b_3e40* p = self->Bodies + self->u440;
-    nSPCreatureAnim::creature_body_static_data_s009b_3e40* parent = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)p->w1f8[7];   // +0x214
+    nSPCreatureAnim::creature_body_static_data_s009b_3e40* p = self->Bodies + b->u440;
     int n = 0;
-    nSPCreatureAnim::creature_body_static_data_s009b_3e40* c = parent;
-    if (c != b) {
-        do {
-            c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)c->w1f8[7];
-            ++n;
-        } while (c != b);
-        if (n == 0)
-            return b->w1f8[0];
-        if (n == 1)
-            return p->w1f8[1];
-        int k = n / 2 + 1;
-        c = parent;
-        for (;;) {
-            if (c == b) return 0;
-            --k;
-            if (k == 0) break;
-            c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)c->w1f8[7];
-        }
-        return c->w1f8[0];
+    nSPCreatureAnim::creature_body_static_data_s009b_3e40* c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)p->w1f8[7];
+    while (c != b) {
+        c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)c->w1f8[7];
+        ++n;
     }
-    return b->w1f8[0];
+    if (n == 0)
+        return b->w1f8[0];
+    if (n == 1)
+        return p->w1f8[1];
+    int k = n / 2 + 1;
+    c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)p->w1f8[7];
+    while (c != b) {
+        if (--k == 0)
+            return c->w1f8[0];
+        c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)c->w1f8[7];
+    }
+    return 0;
 }
 
 struct BoneSegVec3 {
@@ -3635,9 +3629,7 @@ static __declspec(noinline) void Bone_ComputeSegment(Solver* self, Solver* other
 // @ 0x009b4ef0
 void Solver_UpdateSegment(Solver* self, void* unk, Solver* a)
 {
-    int n = FUN_009b4d90();
-    int i = (int)(char*)a->mBones + 0x444;
-    (void)i;
+    *(uint32_t*)((char*)a + 0x444) = FUN_009b4d90((nSPCreatureAnim::creature_static_data_s009b_3e40*)self, (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)a);
     Bone_ComputeSegment(self, a);
     Bone_ComputeSegment(a, self);
 }

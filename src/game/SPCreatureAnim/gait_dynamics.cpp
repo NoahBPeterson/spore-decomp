@@ -609,6 +609,7 @@ extern const float kSpinMin_01447a34 = 0.34906587f; // 0x01447a34
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10
 float* __cdecl Matrix33ToEuler(float* out, const float* m);                                    // 0x009cda70
+float* __cdecl Matrix33ToEuler_009cda70(float* out, const float* m);                           // 0x009cda70
 static __declspec(noinline) void BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t);  // 0x009ce430
 void  __cdecl RenormStyleWeights(float* e, int n);                                             // 0x009ce560
 
@@ -1929,29 +1930,32 @@ Vec4f* RetailDynamicsFoot::SampleBlendPos(Vec4f* out, float t)
 // @ 0x009ceec0
 Vec4f* RetailDynamicsFoot::SampleBlendRot(Vec4f* out, float t)
 {
-    float f = ratio;
-
     float a[0x16];
     float b[0x16];
-    curve_68->mRotCurve.Sample(a, t);
-    curve_64->mRotCurve.Sample(b, t);
+    float q[4];
+    FUN_0099cc70(
+        q,
+        (float*)((char*)curve_64->mRotCurve.Sample(b, t) + 8),
+        (float*)((char*)curve_68->mRotCurve.Sample(a, t) + 8),
+        ratio);
 
-    float q[9];
-    FUN_0099cc70(q, b + 2, a + 2, f);
+    float y = q[1], x = q[0], z = q[2], w = q[3];
+    float xx = x * x, yy = y * y, zz = z * z;
+    float xy = x * y, xz = x * z, yz = y * z;
+    float wx = w * x, wy = w * y, wz = w * z;
 
-    float e4 = q[0], e0 = q[1], dc = q[2], d8 = q[3];
     float m[9];
-    m[0] = 1.0f - (dc * dc + e0 * e0) * 2.0f;
-    m[1] = (e4 * e0 - d8 * dc) * 2.0f;
-    m[2] = (d8 * e0 + dc * e4) * 2.0f;
-    m[3] = (d8 * dc + e4 * e0) * 2.0f;
-    m[4] = 1.0f - (dc * dc + e4 * e4) * 2.0f;
-    m[5] = (dc * e0 - d8 * e4) * 2.0f;
-    m[6] = (dc * e4 - d8 * e0) * 2.0f;
-    m[7] = (d8 * e4 + dc * e0) * 2.0f;
-    m[8] = 1.0f - (e0 * e0 + e4 * e4) * 2.0f;
+    m[0] = 1.0f - (zz + yy) * 2.0f;
+    m[1] = (xy - wz) * 2.0f;
+    m[2] = (wy + xz) * 2.0f;
+    m[3] = (wz + xy) * 2.0f;
+    m[4] = 1.0f - (zz + xx) * 2.0f;
+    m[5] = (yz - wx) * 2.0f;
+    m[6] = (xz - wy) * 2.0f;
+    m[7] = (wx + yz) * 2.0f;
+    m[8] = 1.0f - (yy + xx) * 2.0f;
 
-    Matrix33ToEuler(&out->x, m);
+    Matrix33ToEuler_009cda70(&out->x, m);
     return out;
 }
 
@@ -2124,58 +2128,68 @@ float RetailDynamicsFoot::CalcBendBlendFactor(RetailGaitParams* pRoot, float t)
     return ((r * (fv + blend)) * pRoot->f_60) * 0.5f;
 }
 
+struct RetailDynamicsFoot_009cf7d0 : RetailDynamicsFoot {
+    float GetDeltaCoordinate(int idx, void* pRoot, float vx, float vy, float vz, float w);
+};
+
 // @ 0x009cf7d0
-float RetailDynamicsFoot::GetDeltaCoordinate(int idx, void* pRoot, Vec4f v)
+float RetailDynamicsFoot_009cf7d0::GetDeltaCoordinate(int idx, void* pRoot, float vx, float vy, float vz, float w)
 {
     (void)pRoot;
-    float f = (&v.x)[idx] + phase_offset;
+    float f = (&vx)[idx] + phase_offset;
     float frac = f - static_cast<float>(floor(static_cast<double>(f)));
 
     bool bUp = phl > frac;
     bool bDown = frac >= phu;
     bool wrap = bUp || bDown;
 
-    float num, den;
+    float num;
     if (bUp) {
         num = (1.0f - phu) + frac;
-        den = (1.0f - phu) + phl;
     } else if (bDown) {
         num = frac - phu;
-        den = (1.0f - phu) + phl;
     } else {
         num = frac - phl;
-        den = phu - phl;
     }
+    float den = wrap ? ((1.0f - phu) + phl) : (phu - phl);
 
-    float r = nSPCreatureAnim::clampf(num / den, 0.0f, 1.0f);
+    float r0 = num / den;
+    float r = (!(r0 > 0.0f)) ? 0.0f : ((r0 > 1.0f) ? 1.0f : r0);
 
-    if (idx == 0) {
-        float s = sinf(r * kPiFloat) * rest_angle[0];
-        if (wrap) return -s;
-        return s;
-    }
-    if (idx == 1) {
+    float res = 0.0f;
+    switch (idx) {
+    case 0: {
+        float s = sinf(3.1415927f * r) * rest_angle[0];
+        if (wrap)
+            return -s;
         if (!wrap)
-            return cosf(r * kPiFloat) * d.y;
-        return ((r - 0.5f) * d.y) * 2.0f;
+            return s;
+        break;
     }
-    if (idx == 2) {
+    case 1:
+        if (wrap) {
+            res = ((r - 0.5f) * d.y) * 2.0f;
+            break;
+        }
+        return cosf(3.1415927f * r) * d.y;
+    case 2: {
+        float halfPhase = phase * 0.5f;
         float u = (1.0f - phase) * 0.63661975f;
         float c1 = -(kDeltaZAmplitude * u);
         float c2 = (1.0f - u) * kDeltaZAmplitude;
-        float pp = (frac >= 0.5f) ? (1.0f - frac) : frac;
+        float pp = (0.5f > frac) ? frac : (1.0f - frac);
         if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0)
             return nSPCreatureAnim::biasedSigmoid(pp, kDeltaZMin, kDeltaZMax, c1, c2,
-                                                  1.0f - kDeltaZWeightScale * v.w);
-        float l2 = static_cast<float>(log(static_cast<double>(phase * 0.5f)) / 0.6931471805599453);
+                                                  1.0f - kDeltaZWeightScale * w);
         float b = nSPCreatureAnim::biasedSigmoid(
             pp, kDeltaZMin, kDeltaZMax, c1, c2,
-            static_cast<float>(kCurveBiasExponent / (0.6931471805599453 * static_cast<double>(l2))));
-        double x = static_cast<double>(b) * kSigmoidStretch;
-        double y = log(sqrt(x * x + 1.0) + x);
-        return static_cast<float>((y / static_cast<double>(kSigmoidStretch)) * static_cast<double>(kDeltaZScale));
+            *(const float*)&kCurveBiasExponent / logf(halfPhase));
+        float x = b * kSigmoidStretch;
+        float y = logf(sqrtf(x * x + 1.0f) + x);
+        return (y / kSigmoidStretch) * kDeltaZScale;
     }
-    return 0.0f;
+    }
+    return res;
 }
 
 // @ 0x009cfa90
@@ -2196,39 +2210,54 @@ Vec4f* RetailDynamicsFoot::CalcDeltaRootPosition(Vec4f* out, void* pRoot, Vec4f 
 void FootPair::BlendFeet(float* outPos, float* outQuat, RetailDynamicsFoot* footA, RetailDynamicsFoot* footB,
                          float w, float w2, float* inQuat)
 {
-    RetailBodyInstance* ba = &footA->creature->bodies[footA->index];
-    float f2 = f_24;
-    float f3 = ba->rest_y;
-    float f10 = 1.0f - f_24;
-    RetailBodyInstance* bb = &footB->creature->bodies[footB->index];
-    float f4 = bb->rest_y;
-    float f5 = bb->rest_z;
-    float f12 = ba->rest_z;
+    const Vec3f& restA = *reinterpret_cast<const Vec3f*>(&footA->creature->bodies[footA->index].rest_x);
+    const float* pf = &f_28;
+    float f10 = 1.0f - pf[-1];
+    const Vec3f& restB = *reinterpret_cast<const Vec3f*>(&footB->creature->bodies[footB->index].rest_x);
+    struct Vec2Tmp {
+        float x, y;
+        static Vec2Tmp Mul(const Vec3f& a, float s) { Vec2Tmp r; r.x = a.x * s; r.y = a.y * s; return r; }
+        static Vec3f Combine(const Vec2Tmp& a, const Vec3f& rawA, float f10, const Vec3f& b) {
+            Vec3f r;
+            r.x = a.x + b.x;
+            r.y = a.y + b.y;
+            r.z = rawA.z * f10 + b.z;
+            return r;
+        }
+    };
+    Vec3f blended = Vec2Tmp::Combine(Vec2Tmp::Mul(restA, f10), restA, f10, restB * f_24);
+    outPos[0] = blended.x;
+    outPos[1] = blended.y;
+    outPos[2] = blended.z;
 
-    outPos[0] = ba->rest_x * f10 + bb->rest_x * f2;
-    outPos[1] = f3 * f10 + f4 * f2;
-    outPos[2] = f12 * f10 + f5 * f2;
+    outPos[2] = (f_28 * f_28) * w + ref->body->rest_cz;
 
-    RetailBodyStatic* bd = ref->body;
-    outPos[2] = (f_28 * f_28) * w + bd->rest_cz;
-
-    float qx = bd->q_118;
-    float qy = bd->q_11c;
-    float qw = bd->q_120;
-    float qz = bd->q_124;
-
-    float ang = static_cast<float>(atan2(((f_2c / w2) * f_28 * w) * 6.2831855f, 1.0f));
+    float ang = static_cast<float>(atan2(((f_2c / w2) * pf[0] * w) * 6.2831855f, 1.0f));
     float s = static_cast<float>(sin(static_cast<double>(ang * 0.5f)));
     float c = static_cast<float>(cos(static_cast<double>(ang * 0.5f)));
 
-    float i0 = inQuat[0] * s;
-    float i1 = inQuat[1] * s;
-    float i2 = inQuat[2] * s;
+    Vec4f qd;
+    qd.x = inQuat[0] * s;
+    qd.y = inQuat[1] * s;
+    qd.z = inQuat[2] * s;
+    qd.w = c;
+    float i0 = qd.x, i1 = qd.y, i2 = qd.z;
 
-    outQuat[0] = ((qx * c + qz * i0) - qy * i2) + qw * i1;
-    outQuat[1] = ((qy * c + qx * i2) + qz * i1) - qw * i0;
-    outQuat[2] = ((qz * i2 - qx * i1) + qw * c) + qy * i0;
-    outQuat[3] = ((qz * c - qx * i0) - qy * i1) - qw * i2;
+    const float* bq = &ref->body->q_118;
+    float qx = bq[0];
+    float qy = bq[1];
+    float qz = bq[3];
+    float qw = bq[2];
+
+    Vec4f res;
+    res.x = ((qx * qd.w + qz * i0) - qy * i2) + qw * i1;
+    res.y = ((qy * qd.w + qx * i2) + qz * i1) - qw * i0;
+    res.z = ((qz * i2 - qx * i1) + qw * qd.w) + qy * i0;
+    res.w = ((qz * qd.w - qx * i0) - qy * i1) - qw * i2;
+    outQuat[0] = res.x;
+    outQuat[1] = res.y;
+    outQuat[2] = res.z;
+    outQuat[3] = res.w;
 }
 
 // @ 0x009cfd40

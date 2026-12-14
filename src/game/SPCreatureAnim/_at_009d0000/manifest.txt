@@ -62,3 +62,4 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A3f0@Anim_s009d_a640@@QAEXPAXH@Z  009db3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A590@Anim_s009d_a640@@QAEHPAX0H@Z  009db590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?GetAmplitude@Locomotion@@QAEMPAUMoveObj@@M@Z  009d3610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?UpdateVelocities@dynamics_walking@nSPCreatureAnim@@QAEXABVvector_3@checkerlib@@M@Z  009d3200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
