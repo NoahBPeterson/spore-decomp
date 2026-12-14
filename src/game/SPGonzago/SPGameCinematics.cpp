@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cDirectPropertyList.h"
 struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
     void goStop();  // 0x00ad7dc0
     void goExit();  // 0x00ad7df0
@@ -30,7 +31,6 @@ extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
 extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
 extern "C" void  __fastcall FUN_006a1910(void* self, int dummy, int key, float v);  // 0x006a1910 SetFloatProperty
-extern "C" float __fastcall FUN_006a2710(void* self, int dummy, int key);           // 0x006a2710 GetFloatProperty
 extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -51,7 +51,6 @@ extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
 extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
 extern "C" void  __fastcall FUN_006a1910(void* self, int dummy, int key, float v);  // 0x006a1910 SetFloatProperty
-extern "C" float __fastcall FUN_006a2710(void* self, int dummy, int key);           // 0x006a2710 GetFloatProperty
 extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
 struct IVtbl10 {
 virtual void v0();
@@ -269,7 +268,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         return (unsigned)uv & 0xffffff00u;
     }
     if (msg == 0x48a74e4) {
-        float f = FUN_006a2710(g_015fd918, 0, 0x13d7382);
+        float f = ((SP::cDirectPropertyList*)g_015fd918)->GetFloatProperty(0x13d7382);
         *(float*)((char*)this + 0x38) = f;
         FUN_006a1910(g_015fd918, 0, 0x13d7382, *(float*)0x13ec4d0);
         int* pm = (int*)PLANETMODEL();

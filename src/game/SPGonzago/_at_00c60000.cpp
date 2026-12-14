@@ -1427,7 +1427,6 @@ extern u32   DAT_01693ea0;    // up-vector seed
 // ---- items of slice s00c6e710 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count);  // 0x00c6e710 (stays in the slice: not this object's)
 
 // ---- items of slice s00c6f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  DAT_016c7aa4;                            // 0x016c7aa4  globals
@@ -4282,8 +4281,8 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   *(u8*)(p + 0x198) = visible;
   *(u8*)(p + 0xfc) = 1;
   if (*(u8*)(p + 0x84) == 0) {
-    if (visible == 0) { FUN_00c6e710(p, 0, 0); return; }
-    FUN_00c6e710(p, 0, 1);
+    if (visible == 0) { ((SP::cHerd*)p)->SetupEggs(0); return; }
+    ((SP::cHerd*)p)->SetupEggs(1);
     char* t = *(char**)(p + 0x54);
     char* n0 = *(char**)(t);
     *(u32*)(n0 + 0x1e8) = 0;
@@ -4301,11 +4300,11 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
     ((void(__thiscall*)(void*, void*))(*(void***)(n0 + 0x34))[0x3c / 4])(n0 + 0x34, v);
     return;
   }
-  if (visible == 0) { FUN_00c6e710(p, 0, 0); return; }
+  if (visible == 0) { ((SP::cHerd*)p)->SetupEggs(0); return; }
 
   s32 adv = FUN_00d52df0(PosseSim_Instance());
   s32 total = adv + 1;
-  FUN_00c6e710(p, 0, (u32)total);
+  ((SP::cHerd*)p)->SetupEggs((u32)total);
 
   // Two rotation matrices around the sweep angle, multiplied into bp.
   float sweep = gHalfPi * 0.5f;

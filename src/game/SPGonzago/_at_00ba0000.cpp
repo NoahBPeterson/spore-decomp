@@ -34,6 +34,7 @@ using eastl::rbtree_node_base;
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "SP/cSPCreatureBase.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
@@ -2703,9 +2704,9 @@ int Goal::AddCount(const void* key, void* obj)
     if (obj != 0) {
         void* cm = (*(void*(__thiscall**)(void*, uint))((char*)*(void**)obj + 0xc))(obj, 0xd0036e08);
         if (cm == 0) return 3;
-        if (n >= *(uint*)((char*)FUN_00c0c1a0(cm) + 0x40c)) return 6;
-        if (n >= *(uint*)((char*)FUN_00c0c1a0(cm) + 0x408)) return 4;
-        if (n < *(uint*)((char*)FUN_00c0c1a0(cm) + 0x404))
+        if (n >= *(uint*)((char*)((SP::cSPCreatureBase*)cm)->GetArchetype() + 0x40c)) return 6;
+        if (n >= *(uint*)((char*)((SP::cSPCreatureBase*)cm)->GetArchetype() + 0x408)) return 4;
+        if (n < *(uint*)((char*)((SP::cSPCreatureBase*)cm)->GetArchetype() + 0x404))
             return this->Resolve(key, obj, 0);
     }
     return 3;
@@ -3018,7 +3019,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     } else {
         char d = (char)((int(__thiscall*)(void*))((void**)*obj)[0x34])(obj);
         if (d == 0) {
-            if (FUN_00c0c1a0(p3)) {
+            if (((SP::cSPCreatureBase*)p3)->GetArchetype()) {
                 if (state == 3) {
                     int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)&p3);
                     s[3] = 0;

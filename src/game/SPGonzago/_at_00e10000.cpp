@@ -27,6 +27,7 @@ extern "C" char g_14803ac[];
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cGameTimeManager.h"
+#include "cSPUIPropertyLayout.h"
 using SP::cGameTimeManager;
 struct Node00e19160;
 struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -643,7 +644,6 @@ extern "C" void* __fastcall FUN_00664610(void* p, int, int i);  // 0x00664610 it
 extern "C" void  __fastcall FUN_006644e0(void* p, int, int a);  // 0x006644e0 select category
 extern "C" void  __fastcall FUN_00eada10(void* list, int, void* a); // 0x00eada10 cList push
 extern "C" void* __fastcall FUN_00a16f40(void* x);              // 0x00a16f40 AsPPTypeParam (ecx)
-extern "C" void  __fastcall FUN_008283a0(void* self, int, float a, float b, float c, float d); // 0x008283a0 SetPositionAndOffset
 extern "C" void* __cdecl FUN_00e1e290(void* dst, void* src, void* end); // 0x00e1e290 destroy range
 extern "C" void  __cdecl FUN_00e1e6d0(void* a, void* b, int c);       // 0x00e1e6d0 heap/insertion
 extern "C" void  __cdecl FUN_00e1e7d0(void* a, void* b, int c);       // 0x00e1e7d0 heap/insertion
@@ -2196,7 +2196,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
     float local[2] = { 0.0f, d };
     (*(void (__thiscall**)(void*, float*))(*(char**)item + 0xc0))(item, local);
 
-    FUN_008283a0(*(void**)((char*)self + 0xbc), 0, local[0], local[1], -10.0f, 5.0f);
+    ((cSPUIPropertyLayout*)(*(void**)((char*)self + 0xbc)))->SetPositionAndOffset(local[0], local[1], -10.0f, 5.0f);
     FUN_005ed320(*(void**)((char*)self + 0xbc), 0, 2);
 
     if (veh != 0)

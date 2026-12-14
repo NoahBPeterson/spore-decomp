@@ -22,6 +22,7 @@
 #include <new>
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "nSPCreatureAnim/dynamics_phasegroup.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 float* NormalizeVec3(float*, float const*, float*);  // 0x009a49d0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
@@ -325,7 +326,6 @@ extern "C" void  FUN_009b4ba0(void* out, void* q, void* v);      // 0x009b4ba0
 int* __fastcall GetPoliticalID(int this_);                       // 0x0097e850
 int* __fastcall FUN_00a09f50(int this_);                         // 0x00a09f50
 int* __fastcall FUN_00ff3ba0(int this_);                         // 0x00ff3ba0
-int  __fastcall FUN_009ce410(int this_);                         // 0x009ce410
 char __fastcall FUN_009b78c0(int this_, int dummy, int param_2, int param_3, int param_4);
 char __fastcall FUN_009b3850(int a, int dummy, void* b, void* c, int d);   // ComposeGaitFileName
 int  __fastcall FUN_009e5b40(int a, int dummy, void* b, int c, int d);
@@ -4534,13 +4534,13 @@ char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, i
         local_1a4 = 0;
         char cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, param_3);
         if (cVar1 != 0) {
-            int uVar3 = FUN_009ce410((int)piVar2);
+            int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
             local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
         }
         if (local_1a4 == 0) {
             cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, 0);
             if (cVar1 == 0) return 0;
-            int uVar3 = FUN_009ce410((int)piVar2);
+            int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
             local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
         }
     }
@@ -4550,7 +4550,7 @@ char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, i
         if (param_4 == iVar5) *(int*)(param_1 + param_2 * 4 + 0x2fc) = iVar5 + 1;
         if (param_4 == 0) *(int*)(param_1 + (param_4 + param_2 * 4) * 4 + 0x374) = 0x3f800000;
         else *(int*)(param_1 + (param_4 + param_2 * 4) * 4 + 0x374) = 0;
-        int uVar3 = FUN_009ce410((int)piVar2);
+        int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
         iVar5 = FUN_009dbe10(param_1 + 0x2f8, 0, local_1a4, uVar3, param_4);
         if (iVar5 != 0) {
             *(int*)(param_1 + 0x434) = param_2 + 1;

@@ -2018,7 +2018,6 @@ void   __cdecl FUN_00fb6e00x();
 int    __cdecl rw_VertexDescriptor_AreEqual(const void* a, const void* b); // 0x011f2e70
 void   __fastcall rw_VertexDescriptor_SetActive(void* self);             // 0x011f2bc0
 void   __fastcall FUN_007c3c10(void* self);           // 0x007c3c10
-bool   __fastcall FUN_007c4fd0(void* self);           // 0x007c4fd0
 void*  __cdecl FUN_00f48a70();                       // 0x00f48a70  TerrainEditor / Compositor
 bool   __cdecl FUN_00f678a0();                       // 0x00f678a0
 bool   __cdecl FUN_00fad140(void* decal, int face, float* box);   // 0x00fad140
@@ -5091,7 +5090,7 @@ bool cTerrainSphere_s00f9_77c0::UpdateAboveRaster(int face, const float* rect, u
 void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
 {
     if (((cPropertyList_s00f9_77c0*)g_sAppProps)->GetDescription(0x4badc321)) {
-        if (!FUN_007c4fd0(this))
+        if (!((SP::cViewer*)this)->BeginUpdate())
             return;
         uint32_t n = (uint32_t)(mpQuadEnd - mpQuadBegin);
         if ((int)n > 0) {
@@ -5105,7 +5104,7 @@ void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
             } while (--cnt);
         }
     } else {
-        if (!FUN_007c4fd0(this))
+        if (!((SP::cViewer*)this)->BeginUpdate())
             return;
         uint32_t n = (uint32_t)(mpQuad2End - mpQuad2Begin);
         if ((int)n > 0) {
