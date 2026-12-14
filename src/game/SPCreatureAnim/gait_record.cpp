@@ -2082,16 +2082,16 @@ void GaitKeyData::Blend(const GaitKeyData* a, float t, const GaitKeyData* b)
     if (!(f0 & 0x2000000)) p[11] = (b->p[11] - a->p[11]) * t + a->p[11];
 
     if (!(f0 & 0x2000)) {
-        float v = WrapRange(b->p[12] - a->p[12], 1.0f) * t + a->p[12];
-        p[12] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[12] - a->p[12], 1.0f) * t + a->p[12];
+        p[12] = v - (float)iat_floor(v);
     }
     if (!(f0 & 0x4000)) {
-        float v = WrapRange(b->p[13] - a->p[13], 1.0f) * t + a->p[13];
-        p[13] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[13] - a->p[13], 1.0f) * t + a->p[13];
+        p[13] = v - (float)iat_floor(v);
     }
     if (!(f0 & 0x8000)) {
-        float v = WrapRange(b->p[14] - a->p[14], 1.0f) * t + a->p[14];
-        p[14] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[14] - a->p[14], 1.0f) * t + a->p[14];
+        p[14] = v - (float)iat_floor(v);
     }
 
     if (!(f0 & 0x10000))     p[15] = (b->p[15] - a->p[15]) * t + a->p[15];
@@ -2101,16 +2101,16 @@ void GaitKeyData::Blend(const GaitKeyData* a, float t, const GaitKeyData* b)
     if (!(f0 & 0x40000))     p[19] = (b->p[19] - a->p[19]) * t + a->p[19];
 
     if (!(f0 & 0x80000)) {
-        float v = WrapRange(b->p[20] - a->p[20], 1.0f) * t + a->p[20];
-        p[20] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[20] - a->p[20], 1.0f) * t + a->p[20];
+        p[20] = v - (float)iat_floor(v);
     }
     if (!(f0 & 0x100000)) {
-        float v = WrapRange(b->p[21] - a->p[21], 1.0f) * t + a->p[21];
-        p[21] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[21] - a->p[21], 1.0f) * t + a->p[21];
+        p[21] = v - (float)iat_floor(v);
     }
     if (!(f0 & 0x200000)) {
-        float v = WrapRange(b->p[22] - a->p[22], 1.0f) * t + a->p[22];
-        p[22] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[22] - a->p[22], 1.0f) * t + a->p[22];
+        p[22] = v - (float)iat_floor(v);
     }
 
     if (!(f0 & 0x400000))    p[23] = (b->p[23] - a->p[23]) * t + a->p[23];
@@ -2562,15 +2562,37 @@ void GaitStaticTable::ResetDefault()
 // @ 0x009e4c00
 void GaitStaticTable::BuildFromSource(const GaitParserHolder* src)
 {
+    struct Tmp {
+        int f0;
+        float f4;
+        int f8;
+        GaitVec<GaitFoot> items;
+        GaitPath* gb;
+        GaitPath* ge;
+        GaitPath* gc;
+        int ga[2];
+        float p[26];
+        bool flag;
+        Tmp() : gb(0), ge(0), gc(0) {}
+        ~Tmp() {
+            GaitPath* begin = gb;
+            ((GaitVec<GaitPath>*)&gb)->DestroyRange(begin, ge);
+            if (begin && ((int*)begin)[-1] != 0)
+                operator delete[](begin);
+        }
+    };
+
     unsigned n = src->v1.size();
     v.reserve(n);
     for (unsigned i = 0; i < n; i++) {
         Anim::gcmdd* e = src->v1.mpBegin[i];
-        StepLengthKey elem;
-        elem.speed = e->f1c4;
-        elem.stepLength = e->f1bc;
-        elem.atKey = e->f1c0;
-        AddElem(elem);
+        StepLengthTail t;
+        t.atKey = e->f1c0;
+        t.stepLength = e->f1bc;
+        StepLengthKeyBuild it;
+        it.parts.speed = e->f1c4;
+        it.parts.tail = t;
+        AddElem(it.key);
     }
 
     unsigned m = src->v2.size();
@@ -2581,17 +2603,23 @@ void GaitStaticTable::BuildFromSource(const GaitParserHolder* src)
         const GaitKeyData* sin = &e->inner;
         unsigned cnt = sin->items.size();
 
-        GaitKeyData a;
+        Tmp aa;
+        GaitKeyData& a = *(GaitKeyData*)&aa;
         a.Assign(sin);
         a.AssignItemsN(sin, cnt);
         if (g_useGaitPaths != 0) a.AssignGaitsN(sin, cnt);
 
-        GaitKeyEntry entry;
-        entry.key = key;
-        entry.in.Assign(&a);
-        entry.in.AssignItems(&a);
-        if (g_useGaitPaths != 0) entry.in.AssignGaits(&a);
-        arr.Insert(&entry);
+        struct LocalEntry {
+            float key;
+            LocalGaitKey in;
+        };
+        LocalEntry le;
+        le.key = key;
+        GaitKeyData& ein = *(GaitKeyData*)&le.in;
+        ein.Assign(&a);
+        ein.AssignItems(&a);
+        if (g_useGaitPaths != 0) ein.AssignGaits(&a);
+        arr.Insert((GaitKeyEntry*)&le);
     }
 }
 

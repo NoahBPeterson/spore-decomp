@@ -28,3 +28,6 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  _Filter16  006536e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  _Filter16Copy  00653780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?QuickSortImplB@@YAXPAUGridEntry_s0065_35b0@@0HPAUTypeGridEntrySort_s0065_35b0@@@Z  00653820  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?GridScanFwd@cSPUIAssetGrid_s0065_35b0@@QAEHXZ  00653b80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?GridScanRev@cSPUIAssetGrid_s0065_35b0@@QAEHXZ  00653c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?ScrollTo@cSPUIAssetGrid_s0065_4730@@QAEXPAX@Z  00654e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

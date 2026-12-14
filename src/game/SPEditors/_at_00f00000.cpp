@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+#include <new>
 
 // unnamed retail callees and globals (address in the comment)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
@@ -282,7 +283,36 @@ struct UI {
 };
 struct GD { char dummy; };   // 0x00b18530 object accessor
 struct CGameData { };         // 0x00f253e0
-struct Rec { int f0; float f1, f2, f3, f4, f5, f6, f7; };
+struct false_type_00f01140 { false_type_00f01140() {} };
+template <typename T>
+struct generic_iterator_00f01140 {
+    T mIterator;
+    generic_iterator_00f01140() {}
+    generic_iterator_00f01140(const generic_iterator_00f01140& x) : mIterator(x.mIterator) {}
+    explicit generic_iterator_00f01140(const T& x) : mIterator(x) {}
+    T& operator*() const { return *mIterator; }
+    generic_iterator_00f01140& operator++() { ++mIterator; return *this; }
+    bool operator!=(const generic_iterator_00f01140& x) const { return mIterator != x.mIterator; }
+};
+struct Rec {
+    int f0;
+    float f1, f2, f3, f4, f5, f6, f7;
+    Rec(const Rec& o) {
+        Rec* __restrict d = this;
+        const Rec* __restrict s = &o;
+        float* p = &d->f1;
+        float a1 = s->f1;
+        int a0 = s->f0;
+        p[0] = a1;
+        d->f0 = a0;
+        p[1] = s->f2;
+        p[2] = s->f3;
+        p[3] = s->f4;
+        p[4] = s->f5;
+        p[5] = s->f6;
+        p[6] = s->f7;
+    }
+};
 typedef void  (__thiscall *ThV0)(void*);
 typedef void  (__thiscall *ThV1)(void*, int);
 typedef void  (__thiscall *ThV2)(void*, int, int);
@@ -1122,25 +1152,62 @@ void UI::CommitPlacement(void* p)
 // @ 0x00f00d10
 void UI::Teardown()
 {
-    Mgr* m = (Mgr*)g_mgr;
-    Node* x = (Node*)FUN_00b18e00((VObj*)m->mp10);
+    VObj* arg;
+    {
+        Mgr* m = (Mgr*)g_mgr;
+        arg = (VObj*)m->mp10;
+    }
+    Node* x = (Node*)FUN_00b18e00(arg);
     if (x != 0) {
         void* h = FUN_00ae66d0(x);
         ((ThV1)vslot(x, 0x28))(x, 0);
-        if (h == m->mp8 && m->mp8 != 0) { void* o = m->mp8; m->mp8 = 0; do_release(o); }
-        int* f = ((ThIP0)vslot(x, 0xac))(x);
+        if (h == ((Mgr*)g_mgr)->mp8) {
+            void* o = ((Mgr*)g_mgr)->mp8;
+            if (o != 0) {
+                ((Mgr*)g_mgr)->mp8 = 0;
+                do_release(o);
+            }
+        }
+        struct NodeV {
+            virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+            virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void v1c() {}
+            virtual void v20() {} virtual void v24() {} virtual void v28() {} virtual void v2c() {}
+            virtual void v30() {} virtual void v34() {} virtual void v38() {} virtual void v3c() {}
+            virtual void v40() {} virtual void v44() {} virtual void v48() {} virtual void v4c() {}
+            virtual void v50() {} virtual void v54() {} virtual void v58() {} virtual void v5c() {}
+            virtual void v60() {} virtual void v64() {} virtual void v68() {} virtual void v6c() {}
+            virtual void v70() {} virtual void v74() {} virtual void v78() {} virtual void v7c() {}
+            virtual void v80() {} virtual void v84() {} virtual void v88() {} virtual void v8c() {}
+            virtual void v90() {} virtual void v94() {} virtual void v98() {} virtual void v9c() {}
+            virtual void va0() {} virtual void va4() {} virtual void va8() {}
+            virtual int* vac() { return 0; }
+        };
+        int* f = ((NodeV*)x)->vac();
         if (f) f[1] &= ~8u;
     }
     pGame->F38330(1);
     pGame->F34560();
-    if (m->mpSelected != 0) { void* o = m->mpSelected; m->mpSelected = 0; do_release(o); }
-    if (m->mp10 != 0) { void* o = m->mp10; m->mp10 = 0; do_release(o); }
-    g_16c7d74 = (g_16c7d74 == 0.0f) ? 1.0f : 0.0f;
+    {
+        void* o = ((Mgr*)g_mgr)->mpSelected;
+        if (o != 0) {
+            ((Mgr*)g_mgr)->mpSelected = 0;
+            do_release(o);
+        }
+    }
+    {
+        void* o = ((Mgr*)g_mgr)->mp10;
+        if (o != 0) {
+            ((Mgr*)g_mgr)->mp10 = 0;
+            do_release(o);
+        }
+    }
+    g_16c7d74 = (float)(g_16c7d74 == 0.0f);
+    float v = g_16c7d74;
     void* at = GetSystemAT();
     if (at != 0) {
         ((ThV1)vslot(at, 0x38))(at, 0x3cdd1a9);
         ((ThV2)vslot(at, 0x40))(at, 0x34753a7, (int)0xa984aa45u);
-        ((ThV2F)vslot(at, 0x3c))(at, 0x34753aa, g_16c7d74);
+        ((ThV2F)vslot(at, 0x3c))(at, 0x34753aa, v);
         ((ThV0)vslot(at, 0x58))(at);
     }
 }
@@ -1246,26 +1313,12 @@ char UI::AddObject(void* unused)
 }
 
 // @ 0x00f01140
-extern "C" void** __cdecl f01140(void** out, const Rec* begin, const Rec* end, Rec* dst) throw(...)
+generic_iterator_00f01140<Rec*> __cdecl f01140(generic_iterator_00f01140<const Rec*> first, generic_iterator_00f01140<const Rec*> last, generic_iterator_00f01140<Rec*> dest, false_type_00f01140)
 {
-    *out = dst;
-    if (begin == end) return out;
-    do {
-        if (dst) {
-            dst->f0 = begin->f0;
-            dst->f1 = begin->f1;
-            dst->f2 = begin->f2;
-            dst->f3 = begin->f3;
-            dst->f4 = begin->f4;
-            dst->f5 = begin->f5;
-            dst->f6 = begin->f6;
-            dst->f7 = begin->f7;
-        }
-        begin = (const Rec*)((const char*)begin + 0x20);
-        dst = (Rec*)((char*)dst + 0x20);
-    } while (begin != end);
-    *out = dst;
-    return out;
+    generic_iterator_00f01140<Rec*> cur = dest;
+    for (; first != last; ++first, ++cur)
+        ::new ((void*)cur.mIterator) Rec(*first.mIterator);
+    return cur;
 }
 
 // @ 0x00f011b0
@@ -1931,12 +1984,34 @@ void PL::f030a0()
     if (!obj) return;
     ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
 
-    VecBox local;
-    int n = (int)(((char*)MGR->vec8c.end - (char*)MGR->vec8c.begin) >> 5);
-    local.build(n, &MGR->vec8c.f0c);
-    FUN_00f01140(&local, MGR->vec8c.begin, MGR->vec8c.end,
-                 (int)local.end, (int)local.begin);
-    local.cap = local.begin;
+    struct Tag { char c; };
+    struct GIter {
+        void* mIterator;
+        explicit GIter(void* p) : mIterator(p) {}
+    };
+    struct VecBoxBase20 {
+        void* begin;
+        void* end;
+        void* cap;
+        void* f0c;
+        int   pad10;
+        __forceinline VecBoxBase20(int n, void* alloc) {
+            ((VecBox*)this)->build(n, alloc);
+        }
+    };
+    struct VecBox20 : VecBoxBase20 {
+        __forceinline VecBox20(const VecBox& src)
+            : VecBoxBase20((int)(((char*)src.end - (char*)src.begin) >> 5),
+                ((unsigned)&src & 0x100) ? (void*)&src.f0c : (void*)&src.f0c)
+        {
+            typedef void (__cdecl *Fn)(void**, GIter, GIter, GIter, Tag);
+            Tag tag;
+            void* tmp;
+            ((Fn)FUN_00f01140)(&tmp, GIter(src.begin), GIter(src.end), GIter(begin), tag);
+            end = tmp;
+        }
+    };
+    VecBox20 local(MGR->vec8c);
     ((Big*)pC)->assign(obj);
 
     ((void(__thiscall*)(PL*, int))((void**)vtable)[0x20 / 4])(this, 0);

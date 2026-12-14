@@ -17,6 +17,7 @@ extern "C" char g_140116c[];
 
 // unnamed retail callees and globals (address in the comment)
 extern void EA_IO_WriteUint32(void* w, void* p, int n, int a); // 0x0093aa70
+extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n); // 0x011e0744
 char gAchievementsDataSerializer[0x2704];
 #include <string.h>
 #include <wchar.h>
@@ -706,13 +707,24 @@ void* __fastcall FUN_006764f0(SubjectA* pThis, int, int nFlags)
 // @ 0x00676540
 void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
 {
-    pVec->mpEnd = pVec->mpBegin;
+    {
+        uint32_t* first = pVec->mpBegin;
+        uint32_t* last = pVec->mpEnd;
+        EASTL_memmove(first, last, (unsigned int)((char*)pVec->mpEnd - (char*)last));
+        pVec->mpEnd -= (last - first);
+    }
 
     uint32_t nCount = 0;
-    EA::IO::ReadInt32((EA::IO::IStream*)(pWriter->GetWriter()->GetStream()), (int*)&nCount, 1, 0);
+    {
+        EA::IO::IStream* pStream = (EA::IO::IStream*)(pWriter->GetWriter()->GetStream());
+        EA::IO::ReadInt32(pStream, (int*)&nCount, 1, 0);
+    }
     for (uint32_t i = 0; i < nCount; ++i) {
-        uint32_t nValue = 0;
-        EA::IO::ReadInt32((EA::IO::IStream*)(pWriter->GetWriter()->GetStream()), (int*)&nValue, 1, 0);
+        uint32_t nValue;
+        {
+            EA::IO::IStream* pStream = (EA::IO::IStream*)(pWriter->GetWriter()->GetStream());
+            EA::IO::ReadInt32(pStream, (int*)&nValue, 1, 0);
+        }
         pWriter->NextEntry();
 
         // eastl::lower_bound over the sorted list.
@@ -728,15 +740,15 @@ void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
                 nLen = nHalf;
             }
         }
-        if (pInsert == pVec->mpEnd) {
-            if (pVec->mpEnd == pVec->mpCap) {
-                pVec->DoInsertValue(pInsert, &nValue);
+        if (pInsert == pVec->mpEnd || nValue < *pInsert) {
+            uint32_t* pEnd = pVec->mpEnd;
+            if (pInsert == pEnd && pEnd != pVec->mpCap) {
+                uint32_t* pSlot = pVec->mpEnd++;
+                if (pSlot)
+                    *pSlot = nValue;
             } else {
-                *pVec->mpEnd = nValue;
-                ++pVec->mpEnd;
+                pVec->DoInsertValue(pInsert, &nValue);
             }
-        } else if (nValue < *pInsert) {
-            pVec->DoInsertValue(pInsert, &nValue);
         }
     }
     pWriter->NextEntry();
@@ -1124,17 +1136,26 @@ char Container::Process(Elem* elem)
 // @ 0x0067a090
 void Container::Shutdown()
 {
+    struct DequeLike {
+        int* mpBlockBegin;
+        Elem* mpCur;
+        int* mpCurBlock;
+        int* mpCurBlockEnd;
+        int* mpBlockEnd;
+        Elem* mpEnd;
+        bool empty() const { return mpCur == mpEnd; }
+        Elem& front() { return *mpCur; }
+    };
     char* thisp = (char*)this;
     void* set = thisp ? thisp + 0xc : 0;
     void* srv = SP::MessageServer();
     ((FnV3pii)((VObj*)srv)->vt[0x2c / 4])(srv, set, 0x670eccd, -0x270f);
-    FUN_00929c60(thisp + 0x1b4);
-    FUN_00929c60(thisp + 0x1d8);
-    FUN_00929c60(thisp + 0x1fc);
-    int e = *(int*)(thisp + 0x18);
-    if (e != *(int*)(thisp + 0x28)) {
+    ((EA::CallbackSystem::Callback*)(thisp + 0x1b4))->Cancel();
+    ((EA::CallbackSystem::Callback*)(thisp + 0x1d8))->Cancel();
+    ((EA::CallbackSystem::Callback*)(thisp + 0x1fc))->Cancel();
+    if (!((DequeLike*)(thisp + 0x14))->empty()) {
         Elem local;
-        local.CopyFrom((Elem*)e);
+        local.CopyFrom(&((DequeLike*)(thisp + 0x14))->front());
         char* lp = (char*)&local;
         if (*(void**)(lp + 0xac)) FUN_00816990(*(char**)(lp + 0xac));
         FUN_00678f70(lp);
@@ -1262,21 +1283,24 @@ void HM590::possibly(char a, char b)
         ((Sub1fc*)((char*)this + 0x1fc))->method(1);
         return;
     }
-    if (sub.begin != sub.end) {
+    Sub10* s = &sub;
+    if (s->begin != s->end) {
         Elem134 t(sub.begin);
         if (*(int*)((char*)&t + 0xac) != 0) {
-            sub.Release();
+            s->Release();
             ((Container*)this)->Process((Elem*)&t);
         }
-        while (sub.begin != sub.end) {
-            if (Check(sub.begin))
-                break;
-            Elem134 t2(sub.begin);
-            sub.Release();
-            ((Container*)this)->Process((Elem*)&t2);
-            t2.~Elem134();
+        bool done = false;
+        while (!done && s->begin != s->end) {
+            Elem134* cur = sub.begin;
+            if (Check(cur)) {
+                done = true;
+            } else {
+                Elem134 t2(sub.begin);
+                s->Release();
+                ((Container*)this)->Process((Elem*)&t2);
+            }
         }
-        t.~Elem134();
     }
 }
 

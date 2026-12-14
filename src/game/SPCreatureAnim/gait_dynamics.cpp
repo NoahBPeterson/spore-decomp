@@ -2051,10 +2051,15 @@ void RetailDynamicsFoot::UpdateStance()
 {
     RetailBodyStatic* body = creature->bodies[index].static_data;
 
+    struct M {
+        static const float& mn(const float& a, const float& b) { return (b < a) ? b : a; }
+        static const float& mx(const float& a, const float& b) { return (a < b) ? b : a; }
+    };
+
     float ca = 1.0f;
     if (gEnableLimbScaleA != 0 && body->f_434 > 1e-6f) {
         ca = (body->f_43c / body->f_434) * (kLimbScaleMax - kLimbScaleMin) + kLimbScaleMin;
-        ca = nSPCreatureAnim::clampf(ca, 0.0f, 1.5f);
+        { float v_ = ca > 0.0f ? ca : 0.0f; ca = v_ > 1.5f ? 1.5f : v_; }
     }
 
     float cb = 1.0f;
@@ -2068,34 +2073,36 @@ void RetailDynamicsFoot::UpdateStance()
         float inv = 1.0f / body->f_434;
         float p8 = body->f_43c * inv;
         float p10 = (body->f_438 * inv - 0.75f) * 4.0f;
-        p10 = nSPCreatureAnim::clampf(p10, 0.0f, 1.0f);
+        { float v_ = p10 > 0.0f ? p10 : 0.0f; p10 = v_ > 1.0f ? 1.0f : v_; }
         float pw = static_cast<float>(pow(static_cast<double>(1.0f - p8), kCurveBiasExponent));
-        p8 = nSPCreatureAnim::clampf(pw, 0.0f, 1.0f);
-        f_c0 = (p10 <= p8) ? p10 : p8;
+        float v8 = pw > 0.0f ? pw : 0.0f; float q8 = v8 > 1.0f ? 1.0f : v8;
+        f_c0 = M::mn(p10, q8);
     }
 
-    RetailCreatureStatic* sd = creature->static_data;
-
-    float t1 = sd->leg_len_a(1.0f - f_c0, body->bidx, body->anim_group);
-    float t2 = sd->leg_len_b(1.0f - f_c0, body->bidx, body->anim_group);
+    RetailCreatureStatic* sd_t1 = creature->static_data;
+    float t1 = sd_t1->leg_len_a(1.0f - f_c0, body->bidx, body->anim_group);
+    RetailCreatureStatic* sd_t2 = creature->static_data;
+    float t2 = sd_t2->leg_len_b(1.0f - f_c0, body->bidx, body->anim_group);
 
     float diff = body->f_434 * body->f_434 - t1;
-    float half2 = static_cast<float>(0.25 * sqrt(static_cast<double>(t2)));
-    float val = (static_cast<float>(sqrt(static_cast<double>(diff > 0.0f ? diff : 0.0f))) -
+    float half2 = 0.25f * static_cast<float>(sqrt(static_cast<double>(t2)));
+    float val = (static_cast<float>(sqrt(static_cast<double>(M::mx(0.0f, diff)))) -
                  static_cast<float>(sqrt(static_cast<double>(t2)))) * cb * ca;
     val = val + val;
-    f_ac = (val <= half2) ? half2 : val;
+    f_ac = M::mx(half2, val);
 
     float p10b = f_c0 * kStepStretchScale + 1.0f;
-    float u1 = sd->leg_len_c(1.0f - f_c0, body->bidx, body->anim_group);
-    float u2 = sd->leg_len_d(1.0f - f_c0, body->bidx, body->anim_group);
+    RetailCreatureStatic* sd_u1 = creature->static_data;
+    float u1 = sd_u1->leg_len_c(1.0f - f_c0, body->bidx, body->anim_group);
+    RetailCreatureStatic* sd_u2 = creature->static_data;
+    float u2 = sd_u2->leg_len_d(1.0f - f_c0, body->bidx, body->anim_group);
 
-    float half4 = static_cast<float>(sqrt(static_cast<double>(u2)) * 0.25);
+    float half4 = static_cast<float>(sqrt(static_cast<double>(u2))) * 0.25f;
     float diff2 = body->f_434 * body->f_434 - u1;
     float val2 = (static_cast<float>(sqrt(static_cast<double>(diff2))) -
                   static_cast<float>(sqrt(static_cast<double>(u2)))) * p10b * cb * ca;
     val2 = val2 + val2;
-    f_a8 = (val2 <= half4) ? half4 : val2;
+    f_a8 = M::mx(half4, val2);
 }
 
 // @ 0x009cf740

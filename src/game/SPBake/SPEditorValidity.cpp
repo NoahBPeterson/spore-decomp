@@ -147,7 +147,7 @@ struct EntryG4f {                            // one 0x1d8-byte model entry (SP::
     char padD4[0x1d8 - 0xd4];
     EntryG4f(const EntryG4f& src);           // 0x004721e0
 };
-struct EntryVecG4f { EntryG4f* mBegin; EntryG4f* mEnd; };
+struct EntryVecG4f { EntryG4f* mBegin; EntryG4f* mEnd; EntryG4f& operator[](int i) { return mBegin[i]; } };
 struct ModelG4f {
     char pad00[0x18];
     uint32_t mTypeId;                        // +0x18
@@ -1785,6 +1785,7 @@ struct PaletteG4e {
     virtual void v0();
     virtual void AddRef();                  // +0x04
     virtual void Release();                 // +0x08
+    char pad[0x3c];
     PaletteG4e();                           // 0x005c5e30
     bool Init(const DeclareParam* key, int modelType, int a, int b, int c, int d, int e);   // 0x005c6340
 };
@@ -1793,6 +1794,7 @@ struct PaletteCursorG4e {
     virtual void v0();
     virtual void AddRef();                  // +0x04
     virtual void Release();                 // +0x08
+    char pad[0x1c];
     PaletteCursorG4e();                     // 0x005c7b80
     void SetPalette(PaletteG4e* p);         // 0x005c7bc0
     PaletteNodeG4e* First(int, int, int, int);   // 0x005c7e80
@@ -1809,31 +1811,47 @@ struct PropHolderG4e {                      // owning pointer to a property list
 // entry itself and the parts its properties 0x3a3b9d21, 0x18c1dbe0 and 0x0f48eb09 name are upgraded into *out.
 void FUN_004e9ca0(Vec* out)
 {
+    struct PalPtr {
+        PaletteG4e* mp;
+        __forceinline PalPtr(PaletteG4e* p) : mp(p) { if (mp) mp->AddRef(); }
+        __forceinline ~PalPtr() { if (mp) mp->Release(); }
+        __forceinline PaletteG4e* operator->() const { return mp; }
+        __forceinline operator PaletteG4e*() const { return mp; }
+    };
+    struct CurPtr {
+        PaletteCursorG4e* mp;
+        __forceinline CurPtr(PaletteCursorG4e* p) : mp(p) { if (mp) mp->AddRef(); }
+        __forceinline ~CurPtr() { if (mp) mp->Release(); }
+        __forceinline PaletteCursorG4e* operator->() const { return mp; }
+    };
+    struct HolderOps {
+        IRef* mp;
+        __forceinline IRef* Get() { return mp; }
+        __forceinline IRef** ResetAddr() { return (IRef**)((OwnPtrV1*)this)->Reset(); }
+    };
+    int modelType;
+    {
     PropHolderG4e holder;
-    int modelType = SP::Editor::GetConfigFromModelType((int)0xdfad9f51);
-    ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, ((IRef**)((OwnPtrV1*)&holder)->Reset()));
+    modelType = SP::Editor::GetConfigFromModelType((int)0xdfad9f51);
+    ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, ((HolderOps*)&holder)->ResetAddr());
     if (holder.mp) {
         DeclareParam key;
         key.key = 0;
         key.a = 0;
         key.b = 0;
-        if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder.mp, 0xf5cbe065, (EA::ResourceMan::Key*)&key)) {
-            void* palMem = operator new[](0x40, kEditorAllocName, 0, 0, 0, 0);
-            PaletteG4e* pal = palMem ? new (palMem) PaletteG4e() : 0;
-            if (pal)
-                pal->AddRef();
-            if (pal) {
+        if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((HolderOps*)&holder)->Get(), 0xf5cbe065, (EA::ResourceMan::Key*)&key)) {
+            PalPtr pal = new (kEditorAllocName, 0, 0, 0, 0) PaletteG4e();
+            if (pal.mp) {
                 if (pal->Init(&key, 0xdfad9f51, 0, 0, 0, 0, 0)) {
-                    void* curMem = operator new[](0x20, kEditorAllocName, 0, 0, 0, 0);
-                    PaletteCursorG4e* cursor = curMem ? new (curMem) PaletteCursorG4e() : 0;
-                    if (cursor)
-                        cursor->AddRef();
-                    if (cursor) {
+                    CurPtr cursor = new (kEditorAllocName, 0, 0, 0, 0) PaletteCursorG4e();
+                    if (cursor.mp) {
                         cursor->SetPalette(pal);
                         PaletteNodeG4e* node = cursor->First(0, 0, 0, 0);
                         while (node) {
+                            void* props;
+                            {
                             DeclareParam d = node->param;
-                            void* props = ((Manager*)GetMgr401010())->Find(d.key, d.b);
+                            props = ((Manager*)GetMgr401010())->Find(d.key, d.b);
                             if (props) {
                                 UpgradeParts(d, out);
                                 if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props, 0x3a3b9d21, (EA::ResourceMan::Key*)&d))
@@ -1843,16 +1861,14 @@ void FUN_004e9ca0(Vec* out)
                                 if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props, 0x0f48eb09, (EA::ResourceMan::Key*)&d))
                                     UpgradeParts(d, out);
                             }
+                            }
                             node = cursor->Next(0, 0, 0, 0);
                         }
                     }
-                    if (cursor)
-                        cursor->Release();
                 }
             }
-            if (pal)
-                pal->Release();
         }
+    }
     }
 }
 
@@ -2321,47 +2337,72 @@ extern "C" void FUN_004ecec0(void* a) throw(...)
 // first entry whose property list is missing or whose links do not point back at it, and cleared when all agree.
 bool FUN_004ed320(int a, Flags128* flags)
 {
+    struct Scr { static __forceinline void Hole() { uint32_t s[6]; } };
+
     EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
-    int i;
+    {
     int count;
+    {
+    int i;
     i = 0;
     count = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
     for (; i < count; i++) {
-        void* props = ((Manager*)GetMgr401010())->Find(vec->mBegin[i].mKeyB, vec->mBegin[i].mKeyA);
+        bool b2;
+        {
+        bool b1;
+        {
+        int parent;
+        {
+        void* props;
+        {
+        bool unusedFlag;
+        {
+        bool linkedOnly;
+        props = ((Manager*)GetMgr401010())->Find((*vec)[i].mKeyB, (*vec)[i].mKeyA);
         if (props == 0) {
             if (flags)
                 flags->set(6, true);
             return false;
         }
-        bool b1 = true;
+        b1 = true;
         GetBoolProperty((IRef*)props, 0x8e31d974u, &b1);
-        bool b2 = true;
+        b2 = true;
         GetBoolProperty((IRef*)props, 0x6a96f17u, &b2);
-        bool linkedOnly = !b1 && b2;
-        int parent = vec->mBegin[i].mParent;
-        if (!(parent >= 0 && parent < count) && linkedOnly) {
-            if (flags)
-                flags->set(6, true);
-            return false;
-        }
-        bool hasFlag = vec->mBegin[i].mFlag81 != 0;
-        int group = vec->mBegin[i].mGroupIndex;
+        linkedOnly = !b1 && b2;
+        unusedFlag = false;
+        parent = vec->mBegin[i].mParent;
+        if ((parent >= 0 && parent < count) || !linkedOnly) {
+        int group;
+        {
+        bool hasFlag;
+        hasFlag = vec->mBegin[i].mFlag81 ? true : false;
+        group = vec->mBegin[i].mGroupIndex;
         if (group >= 0 && group < count) {
             if (vec->mBegin[group].mGroupIndex != i) {
                 if (flags)
                     flags->set(6, true);
                 return false;
-            }
+            } else {
             int other = vec->mBegin[group].mParent;
             if (other >= 0 && other < count && !hasFlag && other != vec->mBegin[i].mParent) {
-                EntryG4f* t = &vec->mBegin[other];
-                if (t->mGroupIndex != vec->mBegin[i].mParent) {
+                Scr::Hole();
+                if ((*vec)[other].mGroupIndex != (*vec)[i].mParent) {
                     if (flags)
                         flags->set(6, true);
                     return false;
                 }
             }
+            }
         }
+        }
+        } else {
+            if (flags)
+                flags->set(6, true);
+            return false;
+        }
+        }}}}}
+    }
+    }
     }
     if (flags)
         flags->set(6, false);

@@ -2176,48 +2176,58 @@ struct LoadedEditorModel {
 // @ 0x004badd0
 extern "C" bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity) throw(...)
 {
-    LoadResourceMgr* mgr = (LoadResourceMgr*)SP::ResourceManager();
-    LoadedResource* stream = 0;
-    bool result;
-    if (mgr) {
-        if (stream) {
-            LoadedResource* pTemp = stream;
-            stream = 0;
-            pTemp->Release();
+    struct RC : ModelRefCount {
+        __forceinline int AddRef2() { return mnRefCount++ + 1; }
+    };
+    struct Tmp : EditorValidityBits {
+        __forceinline Tmp() {}
+    };
+    struct MV : LoadedEditorModel {
+        __forceinline uint32_t GetType() { return mModelType; }
+    };
+    struct StreamRef {
+        LoadedResource* p;
+        __forceinline StreamRef() : p(0) {}
+        __forceinline ~StreamRef() { if (p) p->Release(); }
+        __forceinline void Reset() {
+            if (p) {
+                LoadedResource* t = p;
+                p = 0;
+                t->Release();
+            }
         }
-        if (mgr->GetResource(key, &stream, 0, 0, 0, 0)) {
-            LoadedEditorModel* model = new(operator new[](0xe0, kEditorAllocName, 0, 0, 0, 0)) LoadedEditorModel;
-            if (model)
-                model->mRefCount.AddRef();
+        __forceinline operator LoadedResource*() const { return p; }
+    };
+    struct ModelRef {
+        LoadedEditorModel* p;
+        __forceinline ModelRef(LoadedEditorModel* m) : p(m) { if (p) ((RC*)&p->mRefCount)->AddRef2(); }
+        __forceinline ~ModelRef() { if (p) ((EA::RefCountTemplate<int>*)&p->mRefCount)->Release(); }
+        __forceinline LoadedEditorModel* operator->() const { return p; }
+        __forceinline LoadedEditorModel* Detach() { LoadedEditorModel* t = p; p = 0; return t; }
+    };
+    LoadResourceMgr* mgr = (LoadResourceMgr*)SP::ResourceManager();
+    StreamRef stream;
+    if (mgr) {
+        stream.Reset();
+        if (mgr->GetResource(key, &stream.p, 0, 0, 0, 0)) {
+            ModelRef model(new(kEditorAllocName, 0, 0, 0, 0) LoadedEditorModel);
             if (model->LoadFromBinary(stream)) {
-                uint32_t type = FUN_004bb860((SP::eModelType)model->mModelType);
+                uint32_t type = FUN_004bb860(((MV*)model.operator->())->GetType());
                 if (type == key->mType || (type == 0x438f6347 && key->mType == 0x2b978c46)) {
-                    LoadedEditorModel* taken = model;
-                    model = 0;
-                    *outModel = taken;
+                    *outModel = model.Detach();
                     if (outValidity) {
-                        EditorResourceValidity* validity = (EditorResourceValidity*)QueryA((Unknown**)&stream);
+                        EditorResourceValidity* validity = (EditorResourceValidity*)QueryA((Unknown**)&stream.p);
                         if (validity) {
-                            EditorValidityBits bits;
-                            *outValidity = *validity->GetValidity(&bits, false);
+                            *outValidity = *validity->GetValidity(&(Tmp&)Tmp(), false);
                         }
                     }
-                    result = true;
-                    if (model)
-                        ((EA::RefCountTemplate<int>*)&model->mRefCount)->Release();
-                    if (stream)
-                        stream->Release();
-                    return result;
+                    ScratchSlots<6>();
+                    return true;
                 }
             }
-            if (model)
-                ((EA::RefCountTemplate<int>*)&model->mRefCount)->Release();
         }
     }
-    result = false;
-    if (stream)
-        stream->Release();
-    return result;
+    return false;
 }
 
 // @ 0x004bbe90

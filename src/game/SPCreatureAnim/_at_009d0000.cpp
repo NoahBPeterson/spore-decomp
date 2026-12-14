@@ -2509,16 +2509,17 @@ float Locomotion::GetAmplitude(MoveObj* o, float angle)
     if (g_RampScale > kZero) {
         float scale = o->mScale;
         Vec2* v = (Vec2*)&o->info->vx;
-        float vx = v->x * scale;
-        float vy = v->y * scale;
+        float w[3];
+        w[0] = v->x * scale;
+        w[1] = v->y * scale;
+        float vx = w[0];
+        float vy = w[1];
+        float speed = Sqrt(vy * vy + vx * vx);
         static const float sMax = kMaxAngle;   // 0x166c694 (guard bit 1 of 0x166c698)
         float a = Fabs(angle);
         float t = g_RampLow < a ? a : g_RampLow;
-        if (sMax < t)
-            t = sMax;
-        // vx/vy are live across the static guard (frame is materialised, so ecx stays untouched)
-        float speed = Sqrt(vy * vy + vx * vx);
-        return (((kAmpA - g_RampLowOut) / (sMax - g_RampLow)) * g_RampScale * t) * speed + 1.0f;
+        float c = (sMax < t) ? sMax : t;
+        return (((kAmpA - g_RampLowOut) / (sMax - g_RampLow)) * g_RampScale * c) * speed + 1.0f;
     }
     return 1.0f;
 }

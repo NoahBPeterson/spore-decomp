@@ -15,3 +15,5 @@
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?FUN_00664a60@cSPUIFeedListCategory@@QAE_NIPAX@Z  00664a60  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?Dtor@cSPUIFeedListCategory_s0066_4c90@@QAEXXZ  00664dc0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?PartitionByFeed@@YAPAUAutoRefCountT@@PAU1@0U1@AAUAlphabeticalFeedSort@@@Z  00664f30  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListCategory.cpp  ?FUN_00664700@@YAXPAUAutoRefCountT@@0@Z  00664700  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListCategory.cpp  ?Populate@cSPUIFeedListCategory_s0066_4c90@@QAEXXZ  00665c50  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include

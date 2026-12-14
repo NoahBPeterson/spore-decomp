@@ -1253,28 +1253,29 @@ void String8::TrimRight()
 // @ 0x0061ecf0
 bool cEventDisplay::Show(IEventSink* pOut)
 {
-  char buf[0x80];
-  unsigned n;
-  if (mAsset0 == 0 && mAsset1 == 0) {
-    Sprintf8(buf, g_pEventFmt, mVerb, mDate.GetParameter(1), mDate.GetParameter(2),
+  char bufA[0x40];
+  char bufB[0x5c];
+  if (*(uint64_t*)&mAsset0 == 0) {
+    Sprintf8(bufA, g_pEventFmt, mVerb, mDate.GetParameter(1), mDate.GetParameter(2),
              mDate.GetParameter(6), mDate.GetParameter(8), mDate.GetParameter(9),
              mDate.GetParameter(10));
-    n = 0x3e;
+    if (!pOut->Write(bufA, 0x3e)) return false;
   } else {
-    Sprintf8(buf, g_pEventAssetFmt, mVerb, mAsset0, mAsset1, mDate.GetParameter(1),
+    Sprintf8(bufB, g_pEventAssetFmt, mVerb, mAsset0, mAsset1, mDate.GetParameter(1),
              mDate.GetParameter(2), mDate.GetParameter(6), mDate.GetParameter(8),
              mDate.GetParameter(9), mDate.GetParameter(10));
-    n = 0x5b;
+    if (!pOut->Write(bufB, 0x5b)) return false;
   }
-  if (!pOut->Write(buf, n)) return false;
 
-  uint32_t count;
-  if (mVariant.mFlags & 0x30) {
-    count = mVariant.mCount;
-  } else {
-    count = (mVariant.mType != 0) ? 1 : 0;
-  }
-  if (count != 0) {
+  struct CountHelper {
+    static uint32_t Get(EVariant* v) {
+      if (v->mFlags & 0x30) return v->mCount;
+      if (v->mType != 0) return 1;
+      return 0;
+    }
+  };
+  uint32_t count = CountHelper::Get(&mVariant);
+  if (count > 0) {
     char* data = mVariant.Data();
     String8_s0061_ecf0* strs = (String8_s0061_ecf0*)data;
     for (uint32_t i = 0; i < count; ++i) {
@@ -1291,7 +1292,7 @@ bool cEventDisplay::Show(IEventSink* pOut)
           break;
         case 0x13:
           if (!pOut->Write(g_pStringOpen, g_nStringOpen)) return false;
-          EMIT_FMT("%ls", strs[i].mpBegin);
+          { const char* sp = strs[i].mpBegin; EMIT_FMT("%ls", sp); }
           if (!pOut->Write(g_pStringClose, g_nStringClose)) return false;
           break;
         case 5:
