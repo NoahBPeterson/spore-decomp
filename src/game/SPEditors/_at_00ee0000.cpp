@@ -3219,14 +3219,17 @@ void __fastcall f_ee12c0(CCLarge2* c)
 // @ 0x00ee1510
 void __cdecl f_ee1510(int key, float increment)
 {
-    IntVec v;
+    struct Vec20 { int* begin; int* end; int* cap; int alloc[2]; };
+    Vec20 v;
     v.begin = 0; v.end = 0; v.cap = 0;
     g_16c7aa4_s00ee_0d70->f74->FUN_00f40d00(key, &v);
     static const float kMin = 1.5258789e-05f;
-    if (increment < kMin)
-        increment = kMin;
-    for (IObj** it = (IObj**)v.begin; it != (IObj**)v.end; ++it) {
-        IObj* obj = (*it == 0) ? 0 : (IObj*)(*it)->Query(0x1186577);
+    increment = std::max(increment, kMin);
+    IObj** it = (IObj**)v.begin;
+    IObj** end = (IObj**)v.end;
+    for (; it != end; ++it) {
+        IObj* r = *it;
+        IObj* obj = (r != 0) ? (IObj*)r->Query(0x1186577) : 0;
         if (!obj->FUN_00c88940(0xb78987ff)) {
             obj->FUN_00c8b1a0(0xb78987ff);
             obj->FUN_00c88a00(0xb78987ff, 3.402823466e+38f);
@@ -3234,7 +3237,8 @@ void __cdecl f_ee1510(int key, float increment)
         float f = obj->GetFloat();
         obj->FUN_00c8a020(0xb78987ff, f + increment);
     }
-    for (IObj** q = (IObj**)v.begin; q < (IObj**)v.end; ++q) {
+    IObj** qEnd = (IObj**)v.end;
+    for (IObj** q = (IObj**)v.begin; q < qEnd; ++q) {
         if (*q != 0)
             (*q)->Release();
     }
@@ -6431,18 +6435,31 @@ void View::ShowChildren(uint8_t visible)
     if (this->mLayout != 0) {
         EA::UTFWin::IWindow* w = this->mLayout->FindWindowByID(0xf68ddb49, 1);
         if (w != 0) {
-            if (visible) w->AddProc(AsWinProc());
-            else         w->RemoveProc(AsWinProc());
+            if ((uintptr_t)this & 0x100) {
+                EA::UTFWin::IWinProc* p = AsWinProc();
+                if (visible) w->AddProc(p);
+                else         w->RemoveProc(p);
+            } else if ((uintptr_t)this & 0x200) {
+                EA::UTFWin::IWinProc* p = AsWinProc();
+                if (visible) w->AddProc(p);
+                else         w->RemoveProc(p);
+            } else {
+                EA::UTFWin::IWinProc* p = AsWinProc();
+                if (visible) w->AddProc(p);
+                else         w->RemoveProc(p);
+            }
         }
         EA::UTFWin::IWindow* wb = this->mWinB;
         if (wb != 0) {
-            if (visible) wb->AddProc(AsWinProc());
-            else         wb->RemoveProc(AsWinProc());
+            EA::UTFWin::IWinProc* p = AsWinProc();
+            if (visible) wb->AddProc(p);
+            else         wb->RemoveProc(p);
         }
         EA::UTFWin::IWindow* av = this->mAssetView;
         if (av != 0) {
-            if (visible) av->AddProc(AsWinProc());
-            else         av->RemoveProc(AsWinProc());
+            EA::UTFWin::IWinProc* p = AsWinProc();
+            if (visible) av->AddProc(p);
+            else         av->RemoveProc(p);
         }
     }
     Entry** it = this->mEntriesBegin;

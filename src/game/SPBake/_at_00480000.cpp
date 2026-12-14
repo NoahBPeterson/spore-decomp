@@ -1120,11 +1120,14 @@ void* RotationBall::AsInterface(uint32_t id)
 void RotationBall::UpdateOffset()
 {
     if (this->mModel) {
-        char local[12];
-        void* r = ((void*(__thiscall*)(RotationBall*, void*))this->vptr[9])(this, local);
-        *(Vector3*)((char*)(cMWModel*)this->mModel + 0xc) = *(Vector3*)r;
-        *(uint16_t*)((char*)(cMWModel*)this->mModel + 8) |= 4;
-        ++*(uint16_t*)((char*)(cMWModel*)this->mModel + 0xa);
+        struct BallV {
+            virtual void _v0() {} virtual void _v1() {} virtual void _v2() {}
+            virtual void _v3() {} virtual void _v4() {} virtual void _v5() {}
+            virtual void _v6() {} virtual void _v7() {} virtual void _v8() {}
+            virtual cSPVector3 GetOffset() { return cSPVector3(); }
+        };
+        this->mModel->mTransform.SetTranslation(
+            reinterpret_cast<BallV*>(this)->GetOffset());
     }
 }
 

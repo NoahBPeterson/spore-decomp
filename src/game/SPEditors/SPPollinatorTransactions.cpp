@@ -3943,9 +3943,8 @@ bool cTxUpload::HandleResult(int err, cHttpResult_s0061_6360* r, cTransactionQue
         s->Close();
         if (state == 0 && o->mnReturnCode == 0) {
             uint32_t* sid = ((uint32_t*)((S_005507a0*)mpAssetMetadata)->f());
-            uint32_t lo = sid[0];
-            uint32_t hi = sid[1];
-            mpAssetDir->AddMapping(lo, hi, &mKey);
+            u64 id = *(u64*)sid;
+            mpAssetDir->AddMapping((uint32_t)id, (uint32_t)(id >> 32), &mKey);
             const wchar_t* idText = ((SP::Pollen::cServerResponse_s0061_4050*)o)->GetField(L"next-id");
             if (idText)
                 mnNextAssetID = FUN_0092d710(idText, 0, 10);
@@ -3961,17 +3960,16 @@ bool cTxUpload::HandleResult(int err, cHttpResult_s0061_6360* r, cTransactionQue
     }
     if (!result) {
         if (err != 8) {
-            mnNextLo = 0xffffffffu;
-            mnNextHi = 0xffffffffu;
+            mnNextAssetID = (u64)-1;
             cModelUploadTransactionLite* t = new cModelUploadTransactionLite(mpAssetMetadata, mpAssetDir, mbA, mbB, mnRetries);
             ((cTransactionQueue*)q)->Enqueue(t, true);
         }
-        return result;
+    } else {
+        sUploadMsg_s0061_6360 m;
+        m.ok = true;
+        m.key = mKey;
+        GetMessageServer2()->PostMessage(0x68cd252, &m, 0);
     }
-    sUploadMsg_s0061_6360 m;
-    m.ok = true;
-    m.key = mKey;
-    GetMessageServer2()->PostMessage(0x68cd252, &m, 0);
     return result;
 }
 
@@ -3992,25 +3990,21 @@ void* cTxUp2::Destroy(unsigned flags)
 // @ 0x00616d60
 void CreateDownloadJob(IAddRef* pDb, SubOwner_s0061_6360* pOwner, const ResourceKey_s0061_6360* pKey)
 {
-    cJob* job = 0;
-    SP::cIJobManager* mgr = SP::GetJobManager();
-    {
-        cJob* old = job;
-        if (old) {
-            job = 0;
-            old->Release();
+    struct H {
+        static __forceinline void SetCallback(SP::cJob* j, void (*cb)(), void* data) {
+            j->mpCallback = cb;
+            j->mpCallbackData = data;
         }
-    }
-    if (!mgr->CreateJob(&job)) {
-        if (job) job->Release();
+    };
+    EA::AutoRefCount<SP::cJob> job;
+    if (!SP::GetJobManager()->CreateJob(job.AsPPTypeParam())) {
         return;
     }
     cTripleObj_s0061_6360* o = new ("Pollinator", 0, 0, 0, 0) cTripleObj_s0061_6360();
     if (o) ((IAddRef*)o)->AddRef();
+    job->mThreadAffinity = 4;
+    H::SetCallback(job, &InvokeJobCallback, o ? (char*)o + 4 : 0);
     job->SetResult(o);
-    job->mpCallback = &InvokeJobCallback;
-    job->mpCallbackData = (char*)o + 4;
-    job->mStatus = SP::kJobStatusRunning;
     IAddRef* oldDb = o->m10;
     if (pDb != oldDb) {
         if (pDb) pDb->AddRef();
@@ -4026,8 +4020,7 @@ void CreateDownloadJob(IAddRef* pDb, SubOwner_s0061_6360* pOwner, const Resource
     const ResourceKey_s0061_6360* k = pKey ? pKey : (const ResourceKey_s0061_6360*)((char*)pDb + 8);
     o->m18 = *k;
     job->Resume();
-    ((IAddRef*)o)->Release();
-    if (job) job->Release();
+    if (o) ((IAddRef*)o)->Release();
 }
 
 // @ 0x00616ed0

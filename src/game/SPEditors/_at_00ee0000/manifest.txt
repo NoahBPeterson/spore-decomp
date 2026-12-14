@@ -76,3 +76,5 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00eed720@@YAXPAUcNoun@@PAUSpinOwner@@PAUSpinOut@@@Z  00eed720  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?SetMode@SpuEd@@QAEXHE@Z  00ee7b40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eec2b0@@YAXPAM0HPAHH@Z  00eec2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee1510@@YAXHM@Z  00ee1510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?ShowChildren@View@@QAEXE@Z  00eea7c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -3947,7 +3947,25 @@ public:
 // ---- items of slice s00450f70 end
 
 // ---- items of slice s00451ef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s0045_1ef0 { float x, y, z; };
+struct Vec3_s0045_1ef0 {
+    float x, y, z;
+    Vec3_s0045_1ef0() {}
+    Vec3_s0045_1ef0(const Vec3_s0045_1ef0& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct Mat33T_s0045_1ef0 {
+    Vec3_s0045_1ef0 row0, row1, row2;
+    Mat33T_s0045_1ef0() {}
+    // 0x0041cb40: inline, but cl declines to inline it (callers call it and keep its 0x30-byte frame as a dead region)
+    Mat33T_s0045_1ef0(const Mat33T_s0045_1ef0& m) {
+        row0 = Vec3_s0045_1ef0(m.row0);
+        row1 = Vec3_s0045_1ef0(m.row1);
+        row2 = Vec3_s0045_1ef0(m.row2);
+    }
+};
+struct Mat3_s0045_1ef0 : Mat33T_s0045_1ef0 {
+    Mat3_s0045_1ef0() {}
+    Mat3_s0045_1ef0(const Mat3_s0045_1ef0& o) : Mat33T_s0045_1ef0(o) {}
+};
 struct HkWorldObject {
     void removeReference();
 };
@@ -3962,7 +3980,7 @@ struct cSPEditorBlock_s0045_1ef0 {
     char          pad0[0x48];
     Vec3_s0045_1ef0          mVec48;      // +0x48
     char          pad54[0xa8 - 0x54];
-    Matrix33      mMatA8;      // +0xa8
+    Mat3_s0045_1ef0          mMatA8;      // +0xa8
     char          padcc[0x188 - 0xcc];
     HkWorld*      mWorld;      // +0x188
     HkWorldObject* mPhysObj;   // +0x18c
@@ -3973,8 +3991,8 @@ struct cSPEditorBlock_s0045_1ef0 {
     void FUN_00451ef0(void* obj); // 0x00451ef0
     void RebuildPhysicsShape();       // 0x00452040
     void* BuildNewPhysicsShape(); // 0x00452080
-    void FUN_00448fa0(Vec3_s0045_1ef0 v, int one);
-    void FUN_0044a0e0(Matrix33 orientation, bool flag);   // 0x0044a0e0
+    void FUN_00448fa0(Vec3_s0045_1ef0 v, int one);        // 0x00448fa0
+    void FUN_0044a0e0(Mat3_s0045_1ef0 orientation, bool flag);   // 0x0044a0e0
 };
 // ---- items of slice s00451ef0 end
 
@@ -7344,18 +7362,34 @@ extern "C" int* __fastcall Sub_446ff0(int* p) throw(...)
 // @ 0x00447030
 void Binder::Method(unsigned char param2)
 {
-    Elem_s0044_6ff0 scratch[0x20];
-    int n = 0x20;
-    Elem_s0044_6ff0* p = scratch;
-    while (n = n - 1, -1 < n) {
-        p->mTransform.Init();
-        p = (Elem_s0044_6ff0*)((char*)p + 0x5c);
-    }
-    void* obj = mWorld;
-    int count = ((int(__thiscall*)(void*, int, void*, int))(
-        *(void**)(*(char**)obj + 0xe8)))(obj, mArg, scratch, 0x20);
+    struct Elem {
+        unsigned int mPad0;
+        cSPTransform_s0044_6ff0 mTransform;
+        unsigned int mPad1[8];
+        __forceinline Elem() {
+            mTransform.Init();
+        }
+    };
+    struct TargetRef {
+        Target* mp;
+        __forceinline Target* operator->() const { return mp; }
+    };
+    struct BinderView {
+        char pad0[0x10];
+        cMWModel_s0044_1440* mpModel;
+        char pad1[4];
+        IModelWorld_s0044_1440* mpWorld;
+        char pad2[0x6cc - 0x1c];
+        TargetRef* mTargets;
+        __forceinline IModelWorld_s0044_1440* GetWorld() { return mpWorld; }
+        __forceinline cMWModel_s0044_1440* GetModel() { return mpModel; }
+        __forceinline TargetRef& GetTarget(int i) { return mTargets[i]; }
+    };
+    Elem scratch[0x20];
+    int count = ((BinderView*)this)->GetWorld()->GetDeformationHandles(
+        ((BinderView*)this)->GetModel(), scratch, 0x20);
     for (int i = 0; i < count; i++)
-        mTargets[i]->Apply(&scratch[i], param2);
+        ((BinderView*)this)->GetTarget(i)->Apply(&scratch[i], param2);
 }
 
 // @ 0x00447150
@@ -8276,27 +8310,31 @@ bool Blk_s0044_bcf0::C4d0(int selection)
 // @ 0x0044c5a0
 bool Blk_s0044_bcf0::C5a0(int selection)
 {
-    int z6[6] = {0};
-    int z3[3] = {0};
-    SP::cPropertyList* a1;
-    SP::cPropertyList* a2;
-    SP::cPropertyList* a3;
+    struct A6 {
+        int a, b, c, d, e, f;
+        __forceinline A6() : a(0), b(0), c(0), d(0), e(0), f(0) {}
+    };
+    struct A3 {
+        int a, b, c;
+        __forceinline A3() : a(0), b(0), c(0) {}
+    };
+    struct H {
+        char pad[0xc];
+        SP::cPropertyList* p;
+        __forceinline SP::cPropertyList* GetP() { return p; }
+    };
+    A6 x6;
+    A3 x3;
     if (selection == -1) {
-        SP::cPropertyList* p = a1;
-        p = mpPropList;
-        if (p->HasProperty(0x18c1dbe0))
+        if (((H*)this)->GetP()->HasProperty(0x18c1dbe0))
             return true;
     }
     if (selection == 1) {
-        SP::cPropertyList* p = a2;
-        p = mpPropList;
-        if (p->HasProperty(0xf48eb09))
+        if (((H*)this)->GetP()->HasProperty(0xf48eb09))
             return true;
     }
     if (selection == 0) {
-        SP::cPropertyList* p = a3;
-        p = mpPropList;
-        if (p->HasProperty(0x3a3b9d21))
+        if (((H*)this)->GetP()->HasProperty(0x3a3b9d21))
             return true;
     }
     return false;
@@ -9168,8 +9206,7 @@ void cSPEditorBlock_s0045_1ef0::FUN_00451ef0(void* obj)
     if (mPhysObj != 0) {
         mWorld->addEntity(mPhysObj, 1);
         mWorld->FUN_01084fa0(mPhysObj, 0, 1);
-        Vec3_s0045_1ef0 v = mVec48;
-        FUN_00448fa0(v, 1);
+        FUN_00448fa0(mVec48, 1);
         FUN_0044a0e0(mMatA8, true);
         mFlag1a8 = false;
     }

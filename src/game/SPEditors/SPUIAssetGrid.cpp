@@ -3718,26 +3718,32 @@ void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, Gri
 // @ 0x00653b80
 int cSPUIAssetGrid_s0065_35b0::GridScanFwd()
 {
-    void* self = this;
     int* info = (int*)FUN_00644a70(AssetBrowser());
     int* b = (int*)info[0];
     int* e = (int*)info[1];
     if (b == e)
         return -1;
-    char* gridBegin = (char*)*(void**)((char*)self + 0xe8);
-    char* gridEnd = (char*)*(void**)((char*)self + 0xec);
-    unsigned count = (unsigned)((gridEnd - gridBegin) >> 5);
-    for (unsigned i = 0; i < count; ++i) {
-        int* found = (int*)FUN_00646030(b, e, gridBegin + i * 0x20, (char)info[5]);
-        if (found != e) {
-            int* g = (int*)(gridBegin + i * 0x20);
-            bool lt;
-            if (*g != *found) lt = *g < (unsigned)*found;
-            else if (g[2] != found[2]) lt = g[2] < (unsigned)found[2];
-            else lt = g[1] < (unsigned)found[1];
-            if (!lt && found != found + 5)
+    GridVec_s0065_35b0* grid = (GridVec_s0065_35b0*)((char*)this + 0xe8);
+    unsigned i = 0;
+    if ((unsigned)(((char*)*(void**)((char*)this + 0xec) - (char*)*(void**)((char*)this + 0xe8)) >> 5) > 0) {
+        int* g = (int*)grid->mpBegin;
+        do {
+            Entry14* found = (Entry14*)FUN_00646030(b, e, g, (char)info[5]);
+            Entry14* r2;
+            if (found != (Entry14*)e) {
+                bool lt;
+                if ((unsigned)*g != found->f00) lt = (unsigned)*g < found->f00;
+                else if ((unsigned)g[2] != found->f08) lt = (unsigned)g[2] < found->f08;
+                else lt = (unsigned)g[1] < found->f04;
+                r2 = lt ? found : (found + 1);
+            } else {
+                r2 = found;
+            }
+            if (found != r2)
                 return (int)i;
-        }
+            ++i;
+            g += 8;
+        } while (i < (unsigned)(((char*)*(void**)((char*)this + 0xec) - (char*)*(void**)((char*)this + 0xe8)) >> 5));
     }
     return -1;
 }
@@ -3745,27 +3751,30 @@ int cSPUIAssetGrid_s0065_35b0::GridScanFwd()
 // @ 0x00653c40
 int cSPUIAssetGrid_s0065_35b0::GridScanRev()
 {
-    void* self = this;
     int* info = (int*)FUN_00644a70(AssetBrowser());
     int* b = (int*)info[0];
     int* e = (int*)info[1];
     if (b == e)
         return -1;
-    char* gridBegin = (char*)*(void**)((char*)self + 0xe8);
-    char* gridEnd = (char*)*(void**)((char*)self + 0xec);
-    int i = (int)((gridEnd - gridBegin) >> 5) - 1;
+    GridVec_s0065_35b0* grid = (GridVec_s0065_35b0*)((char*)this + 0xe8);
+    int i = (int)(((char*)*(void**)((char*)this + 0xec) - (char*)*(void**)((char*)this + 0xe8)) >> 5) - 1;
+    int* g = (int*)(grid->mpBegin + i);
     for (;;) {
-        int* g = (int*)(gridBegin + i * 0x20);
-        int* found = (int*)FUN_00646030(b, e, g, (char)info[5]);
-        if (found != e) {
+        Entry14* found = (Entry14*)FUN_00646030(b, e, g, (char)info[5]);
+        Entry14* r2;
+        if (found != (Entry14*)e) {
             bool lt;
-            if (*g != *found) lt = *g < (unsigned)*found;
-            else if (g[2] != found[2]) lt = g[2] < (unsigned)found[2];
-            else lt = g[1] < (unsigned)found[1];
-            if (!lt && found != found + 5)
-                return i;
+            if ((unsigned)*g != found->f00) lt = (unsigned)*g < found->f00;
+            else if ((unsigned)g[2] != found->f08) lt = (unsigned)g[2] < found->f08;
+            else lt = (unsigned)g[1] < found->f04;
+            r2 = lt ? found : (found + 1);
+        } else {
+            r2 = found;
         }
+        if (found != r2)
+            return i;
         --i;
+        g -= 8;
     }
 }
 
@@ -4346,23 +4355,18 @@ void cSPUIAssetGrid_s0065_4730::ScrollTo(void* item)
     if (!found)
         return;
     float itemPos = found->mPosition;
-    float cur = mScroll;
+    float itemEnd = mItemWidth + itemPos;
     int size = mGridSource->mSizeProvider->GetSize();
+    float cur = mScroll;
     float limit = ((float)size + cur) - mViewWidth;
     if (limit < cur)
         limit = cur;
-    if (cur <= itemPos) {
-        if (limit < mItemWidth + itemPos)
-            mScroll = (mItemWidth + itemPos - (float)size) + mViewWidth;
-    } else {
+    if (cur > itemPos) {
         mScroll = itemPos;
+    } else if (itemEnd > limit) {
+        mScroll = (itemEnd - (float)size) + mViewWidth;
     }
-    float v = mScroll;
-    if (v <= 0.0f)
-        v = 0.0f;
-    if (mMaxScroll <= v)
-        v = mMaxScroll;
-    mScroll = v;
+    mScroll = SseClamp(mScroll, 0.0f, mMaxScroll);
     mFocusFlag = true;
     SPUIHelpers_UpdateMouseFocus(1);
 }
