@@ -719,16 +719,25 @@ cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3&
 }
 
 // @ 0x0099c310
-extern "C" void FUN_0099c310(float* out, const float* q, const float* v) throw(...)
+extern "C" float* FUN_0099c310(float* out, const float* q, const float* v) throw(...)
 {
-  float qx = q[0], qy = q[1], qz = q[2], qw = q[3];
-  float vx = v[0], vy = v[1], vz = v[2];
-  out[0] = (((-(qz * qz) + -(qy * qy)) * vx + (qz * qx + -(qy * qw)) * vz) +
-            (qy * qx - -(qz * qw)) * vy) * g_two + vx;
-  out[1] = (((qy * qx + -(qz * qw)) * vx + (qz * qy - -(qx * qw)) * vz) +
-            (-(qz * qz) + -(qx * qx)) * vy) * g_two + vy;
-  out[2] = (((qz * qx - -(qy * qw)) * vx + (-(qy * qy) + -(qx * qx)) * vz) +
-            (qz * qy + -(qx * qw)) * vy) * g_two + vz;
+  float* __restrict o = out;
+  float qw = q[3], qx = q[0], qy = q[1], qz = q[2];
+  float nxw = -(qx * qw);
+  float nzw = -(qz * qw);
+  float nyw = -(qy * qw);
+  float nxx = -(qx * qx);
+  float yx = qy * qx;
+  float zx = qz * qx;
+  float nyy = -(qy * qy);
+  float zy = qz * qy;
+  float nzz = -(qz * qz);
+  o[0] = (((nzz + nyy) * v[0] + (zx + nyw) * v[2]) + (yx - nzw) * v[1]) * 2.0f + v[0];
+  float sy = ((yx + nzw) * v[0] + (zy - nxw) * v[2]) + (nzz + nxx) * v[1];
+  float sz = ((zx - nyw) * v[0] + (nyy + nxx) * v[2]) + (zy + nxw) * v[1];
+  o[1] = sy * 2.0f + v[1];
+  o[2] = sz * 2.0f + v[2];
+  return out;
 }
 
 // @ 0x0099c4a0
@@ -889,45 +898,41 @@ extern "C" void FUN_0099cba0(float* out, float* a, float* b) throw(...)
 
 // @ 0x0099cc70
 extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
-{
-  float b1 = b[1];
-  float a0 = *a;
-  float a1 = a[1];
-  float b2 = b[2];
-  float a2 = a[2];
-  float b3 = b[3];
-  float a3 = a[3];
-  float b0 = *b;
-  float d = ((b0 * a0 + b1 * a1) + b2 * a2) + b3 * a3;
-  float sign = DAT_01485720;
-  if (g_negone < d) {
-    if (DAT_01485720 < d) {
-      d = DAT_01485720;
-    } else if (d < g_zero) {
-      d = -d;
-      sign = g_negone;
+{  struct Q {
+    float x, y, z, w;
+    __forceinline Q() {}
+    __forceinline Q(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    __forceinline Q scale(float s) const { return Q(x * s, y * s, z * s, w * s); }
+    __forceinline void setSum(const Q& lhs, const Q& rhs) {
+      x = lhs.x + rhs.x;
+      y = lhs.y + rhs.y;
+      z = lhs.z + rhs.z;
+      w = lhs.w + rhs.w;
     }
-  } else {
-    d = g_negone;
-    if (d < g_zero) {
-      d = -d;
-      sign = g_negone;
+    __forceinline float clamp(float x_, float lo, float hi) const {
+      float v = (x_ > lo) ? x_ : lo;
+      return (v > hi) ? hi : v;
     }
+  };
+  float sign = 1.0f;
+  float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  float d = ((const Q*)b)->clamp(dot, -1.0f, 1.0f);
+  if (d < 0.0f) {
+    d = -d;
+    sign = -1.0f;
   }
-  float s0;
-  if (DAT_01485720 - d <= g_eps) {
-    s0 = DAT_01485720 - t;
+  float s0, s1;
+  if (1.0f - d > g_eps) {
+    float theta = (float)acos((double)d);
+    float inv = 1.0f / (float)sin((double)theta);
+    s0 = (float)sin((double)((1.0f - t) * theta)) * inv;
+    s1 = (float)sin((double)(t * theta)) * inv;
   } else {
-    double theta = acos((double)d);
-    double inv = 1.0 / sin(theta);
-    s0 = (float)(sin((1.0 - (double)t) * theta) * inv);
-    t = (float)(sin((double)t * theta) * inv);
+    s0 = 1.0f - t;
+    s1 = t;
   }
-  s0 = s0 * sign;
-  out[0] = a0 * s0 + b0 * t;
-  out[1] = a1 * s0 + b1 * t;
-  out[2] = a2 * s0 + b2 * t;
-  out[3] = a3 * s0 + b3 * t;
+  s0 *= sign;
+  ((Q*)out)->setSum(((const Q*)a)->scale(s0), ((const Q*)b)->scale(s1));
 }
 
 // @ 0x0099ce40
