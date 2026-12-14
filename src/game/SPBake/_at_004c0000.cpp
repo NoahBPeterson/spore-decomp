@@ -2093,50 +2093,83 @@ SkinObj_s004c_6df0::~SkinObj_s004c_6df0()
 // @ 0x004ca430
 void EditorObject::Update(float value)
 {
-    if (mPrimary.mpObject == 0) {
-        mPrimary = new ("Editor", 0, 0, 0, 0) BigAbility();
+    struct Inc1 { static __forceinline int Run(RefCounted* p) { return p->mnRefCount++ + 1; } };
+
+    struct LRefB {
+        BigAbility* mpObject;
+        __forceinline LRefB& operator=(BigAbility* pObject) {
+            if (pObject != mpObject) {
+                BigAbility* const pTemp = mpObject;
+                uint32_t hole[3];
+                if (pObject)
+                    Inc1::Run(pObject);
+                mpObject = pObject;
+                if (pTemp)
+                    pTemp->Release();
+            }
+            return *this;
+        }
+    };
+    struct LRefA {
+        AbilityData* mpObject;
+        __forceinline LRefA& operator=(AbilityData* pObject) {
+            if (pObject != mpObject) {
+                AbilityData* const pTemp = mpObject;
+                uint32_t hole[3];
+                if (pObject)
+                    Inc1::Run(pObject);
+                mpObject = pObject;
+                if (pTemp)
+                    pTemp->Release();
+            }
+            return *this;
+        }
+    };
+
+    if (mPrimary == 0) {
+        *(LRefB*)&mPrimary = new ("Editor", 0, 0, 0, 0) BigAbility();
     }
 
-    if (mSecondary.mpObject == 0) {
-        mSecondary = new ("Editor", 0, 0, 0, 0) AbilityData(0.01f);
+    if (mSecondary == 0) {
+        *(LRefA*)&mSecondary = new ("Editor", 0, 0, 0, 0) AbilityData(0.01f);
     }
 
     if (value == -1.0f) {
-        uint32_t key = 0;
-        void* pOwner = mpOwner;
-        uint32_t id = InitVerbCollection(*(uint32_t*)((char*)pOwner + 0x18));
-        if (id == 0x438f6347)
-            key = 0x1c7eca95;
-        else if (id == 0x3d97a8e4)
-            key = 0x3615a30b;
-        else if (id == 0x2b978c46)
-            key = 0x465c50ba;
+        struct OwnerRes { char pad[0x18]; uint32_t mKey; };
+        struct OwnerPtr { OwnerRes* mp; __forceinline OwnerRes* operator->() const { return mp; } };
+        uint32_t configKey = 0;
+        uint32_t verb = InitVerbCollection((*(OwnerPtr*)&mpOwner)->mKey);
+        if (verb == 0x438f6347)
+            configKey = 0x1c7eca95;
+        else if (verb == 0x3d97a8e4)
+            configKey = 0x3615a30b;
+        else if (verb == 0x2b978c46)
+            configKey = 0x465c50ba;
 
         value = 0.028f;
-        if (key != 0) {
-            uint32_t propertyId = 0x711306ce;
-            IPropertyList* pList = 0;
-
-            IPropertyManager* pMgr = g_pPropertyManager;
-            if (pList != 0)
-                pList->Release();
-
-            if (pMgr->Find(key, g_pArchive, (void**)&pList)) {
-                if (pList != 0) {
-                    Property* pProp = 0;
-                    if (pList->GetProperty(propertyId, (void**)&pProp)) {
-                        if (*(uint16_t*)((char*)pProp + 0x12) == 0xd) {
-                            value = *((EA::Variant*)pProp)->GetFloat();
+        if (configKey != 0) {
+            const uint32_t propId = 0x711306ce;
+            IPropPtr list;
+            if (((PropMgr*)SP::PropertyManager())->GetPropList(configKey, gPropGroup, list.ResetAddr())) {
+                struct H {
+                    static __forceinline void Get(IPropertyList* pl, float& out) {
+                        if (pl != 0) {
+                            Property* pProp;
+                            uint32_t unusedSlot;
+                            if (pl->GetProperty(0x711306ce, (void**)&pProp)) {
+                                if (*(uint16_t*)((char*)pProp + 0x12) == 0xd) {
+                                    out = *((EA::Variant*)pProp)->GetFloat();
+                                }
+                            }
                         }
                     }
-                    pList->Release();
-                }
+                };
+                H::Get((IPropertyList*)list.Get(), value);
             }
         }
     }
 
-    IEditorManager* pManager = g_pEditorManager;
-    pManager->Apply(this, value);
+    ((IEditorManager*)GetSkinMgrB())->Apply(this, value);
 }
 
 // @ 0x004cb340

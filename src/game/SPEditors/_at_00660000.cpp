@@ -224,7 +224,7 @@ struct SpHandlerVec {                       // global vector of refcounted handl
     SpHandler** mBegin;                     // +0x00
     SpHandler** mEnd;                       // +0x04
     SpHandler** mCap;                       // +0x08
-    void DoInsertValueEnd(SpHandler** pos, const struct SpRefSlot& v);   // 0x005c8480 (thiscall, ret 8)
+    __declspec(noalias) void DoInsertValueEnd(SpHandler** pos, const struct SpRefSlot& v);   // 0x005c8480 (thiscall, ret 8)
 };
 SpHandlerVec gSpHandlers;            // 0x015fb120
 struct SpRefSlot { SpHandler* mp; };

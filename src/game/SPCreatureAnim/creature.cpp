@@ -3554,12 +3554,12 @@ void nSPCreatureAnim::creature_static_data_s009b_3e40::FUN_009b4ce0()
             } else {
                 uint32_t idx = b->w1f8[1];
                 uint32_t cur;
-                int cnt = 0;
+                unsigned cnt = 0;
                 do {
                     cur = idx;
                     ++cnt;
-                    if (cur == 0 || (Bodies[cur].w150[0] & 8) != 0) break;
                     idx = Bodies[cur].w1f8[1];
+                    if (cur == 0 || (Bodies[cur].w150[0] & 8) != 0) break;
                 } while (cnt < 0xff);
                 b->u430 = cur;
             }

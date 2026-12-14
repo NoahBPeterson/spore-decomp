@@ -18,7 +18,6 @@
 
 
 
-009e37c0 1157 Inner::Blend: complete; 26 masked fields p[0..25], each `if (!(f0 & mask)) p[i] = (b->p[i] - a->p[i]) * t + a->p[i];` with the original mask constants, plus the keyed BlendKeys path. Same size (1316 vs 1314 B) but the field blocks and the mask tests are scheduled in a different order, so most bytes differ. difftest verdict WEAK (154/400 valid inputs, 92.0% coverage, no mismatch).
 
 
 

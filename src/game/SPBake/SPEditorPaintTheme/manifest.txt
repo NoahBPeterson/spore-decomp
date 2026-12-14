@@ -30,3 +30,4 @@
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?FindOrInsert28@PaintRbTreeOps@@QAEPAIPBI@Z  004b5160  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?GetClosestRegions@cSPEditorPaintThemeRetail@SP@@QAE_NHPAHPAPBH@Z  004b3b20  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?ExtractFromModel@cSPEditorPaintThemeRetail@SP@@QAE_NPAVcSPEditorModel@2@@Z  004b2800  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  _ApplyPaintThemeStub  004badd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

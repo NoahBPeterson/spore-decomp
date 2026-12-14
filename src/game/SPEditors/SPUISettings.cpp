@@ -1282,6 +1282,8 @@ using SP::IAuthService;
 
 // ---- items of slice s00602940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyStr16[2];                          // 0x01667bac
+extern "C" const wchar_t g_13fa490[];   // 0x013fa490
+extern "C" const wchar_t g_13ec468[];   // 0x013ec468
     extern "C" float DAT_01485720; // 0x01485720
     float gF151d728 = 3.1415927f; // 0x0151d728
 namespace EA {
@@ -2732,8 +2734,8 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
       if (w) {
         ButtonState* b = (ButtonState*)w->Cast(0x8ed27e7a);
         if (b) {
-          int on = (int)((b->GetStateFlags() >> 2) & 1);
-          SP::ConfigManager()->SetValue(0x5de7b4a, on);
+          unsigned char on = (b->GetStateFlags() >> 2) & 1;
+          SP::ConfigManager()->SetValue(0x5de7b4a, on != 0);
         }
       }
     } else if (id == 0x43b6178) {
@@ -2744,7 +2746,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
       if (w) {
         ButtonState* b = (ButtonState*)w->Cast(0x8ed27e7a);
         if (b) {
-          int on = (int)((b->GetStateFlags() >> 2) & 1);
+          bool on = ((b->GetStateFlags() >> 2) & 1) != 0;
           SP::ConfigManager()->SetValue(0x5664a8b, on);
         }
       }
@@ -2754,7 +2756,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
       if (w) {
         ButtonState* b = (ButtonState*)w->Cast(0x8ed27e7a);
         if (b) {
-          int on = (int)((b->GetStateFlags() >> 2) & 1);
+          bool on = ((b->GetStateFlags() >> 2) & 1) != 0;
           SP::ConfigManager()->SetValue(id, on);
         }
       }
@@ -2764,18 +2766,20 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
   }
   if (msg->mType == 0xaf0b6441) {
     uint32_t id = msg->mpSource->GetValueID();
-    int scale;
-    if (id == 0x626f958)
-      scale = 1;
-    else if (id == 0x685a63c)
-      scale = 0x100;
-    else if (id == 0x685a821)
-      scale = 1;
-    else
-      return false;
+    int scale = 1;
+    switch (id) {
+      case 0x626f958:
+      case 0x685a821:
+        break;
+      case 0x685a63c:
+        scale = 0x100;
+        break;
+      default:
+        return false;
+    }
 
     int value = msg->mValue;
-    WString text;
+    struct W4 : WString { int mPad; } text;
     text.mpBegin = &SP::gEmptyString16_s0060_1fd0;
     text.mpEnd = &SP::gEmptyString16_s0060_1fd0;
     text.mpCapacity = &SP::gEmptyString16_s0060_1fd0 + 1;
@@ -2785,7 +2789,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
     IWindow_s0060_1fd0* label = holder->GetWindowByID(id + 1, true);
     label->SetCaption(text.mpBegin);
     SP::ConfigManager()->SetValue(id, value);
-    if ((((uint32_t)text.mpCapacity - (uint32_t)text.mpBegin) & ~1u) > 2 && text.mpBegin)
+    if ((((int)text.mpCapacity - (int)text.mpBegin) & ~1) > 2 && text.mpBegin)
       operator delete[](text.mpBegin);
     return true;
   }
@@ -2796,13 +2800,19 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
 void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
 {
   IAuth* auth = AuthManager();
-  SP::cString sTitle, sMsg, sInfo;
+  SP::cString sTitle, sInfo, sMsg;
   uint32_t color;
-  if (auth->IsLoggedIn()) {
-    if (!auth->IsGuest() && !b) {
-      IUserName* un = FUN_0067de40_s0060_2940()->GetName();
-      WStr tmp;
-      un->SetName(ConvertToString16(&tmp, auth->GetUserID())->b, 0);
+  if ((char)auth->IsLoggedIn()) {
+    if (!(char)auth->IsGuest() && !b) {
+      {
+        IUserName* un = FUN_0067de40_s0060_2940()->GetName();
+        struct RawW {
+          wchar_t* b; wchar_t* e; wchar_t* c; int pad;
+          ~RawW() { if ((((char*)c - (char*)b) & ~1) > 2 && b) operator delete[](b); }
+        } tmp;
+        WStr* nm = ConvertToString16((WStr*)&tmp, auth->GetUserID());
+        un->SetName(nm->b, 0);
+      }
       sTitle.Load(0xad7b2086, 0x56528a8, 0);
       sMsg.Load(0xad7b2086, 0x565289d, 0);
       sInfo.Load(0xad7b2086, 0x56528a9, 0);
@@ -2830,10 +2840,10 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
     }
   }
   w = lay->FindWindowByID(0x5669738, 1);
-  if (w) w->SetCaption(sMsg.c_str());
+  if (w) w->SetCaption(sInfo.c_str());
   w = lay->FindWindowByID(0x43b6178, 1);
   if (w) {
-    w->SetCaption(sInfo.c_str());
+    w->SetCaption(sMsg.c_str());
     SPUIHelpers::AutoSizeWindowForText_00806e40(w, 1, 0);
   }
   w = lay->FindWindowByID(0x43b6428, 1);
@@ -2842,7 +2852,7 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
     if (c) c->SetState(4, (uint8_t)auth->GetStatus());
   }
 
-  if (g_015fd918->sub->flag == 0) {
+  if (g_015fd918->sub->flag != 0) {
     // desktop-only toggles
     w = lay->FindWindowByID(0x5b1cc48, 1);
     if (w) w->SetFlag(2, 0);
@@ -2852,22 +2862,22 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
   } else {
     uint8_t v;
     v = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x5de7b4a);
-    bool on = (v == 1);
+    *(uint8_t*)&color = (v == 1);
     b49 = v;
     w = lay->FindWindowByID(0x5b1cc48, 1);
-    if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, on); }
+    if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, color); }
 
     v = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x626f940);
-    on = (v == 1);
+    *(uint8_t*)&color = (v == 1);
     b4a = v;
     w = lay->FindWindowByID(0x626f940, 1);
-    if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, on); }
+    if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, color); }
 
     v = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x626f9c0);
-    on = (v == 1);
+    *(uint8_t*)&color = (v == 1);
     b4c = v;
     w = lay->FindWindowByID(0x626f9c0, 1);
-    if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, on); }
+    if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, color); }
 
     b4b = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x626f958);
     IWin* o = lay->FindWindowByID(mWinID, 1)->FindByID(0x626f958, 1);
@@ -2875,33 +2885,33 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
     if (ref.p) {
       ref.p->SetValue(b4b, 0);
       WStr s;
-      WStr_Format(&s, (const wchar_t*)0x13fa490, (int)b4b);
+      WStr_Format(&s, g_13fa490, (int)b4b);
       lay->FindWindowByID(mWinID, 1)->FindByID(0x626f959, 1)->SetCaption(s.b);
     }
 
     v = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x685a785);
-    on = (v == 1);
+    *(uint8_t*)&color = (v == 1);
     b4d = v;
     w = lay->FindWindowByID(0x685a785, 1);
-    if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, on); }
+    if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, color); }
 
     b4e = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x685a821);
     o = lay->FindWindowByID(mWinID, 1)->FindByID(0x685a821, 1);
-    ref = o ? o->QueryChild(0xaf062e1d) : 0;
+    { IWin* q_ = o ? o->QueryChild(0xaf062e1d) : 0; if (q_ != ref.p) { IWin* o_ = ref.p; if (q_) q_->AddRef(); ref.p = q_; if (o_) o_->Release(); } }
     if (ref.p) {
       ref.p->SetValue(b4e, 0);
       WStr s;
-      WStr_Format(&s, (const wchar_t*)0x13fa490, (int)b4e);
+      WStr_Format(&s, g_13fa490, (int)b4e);
       lay->FindWindowByID(mWinID, 1)->FindByID(0x685a822, 1)->SetCaption(s.b);
     }
 
     b4f = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x685a63c);
     o = lay->FindWindowByID(mWinID, 1)->FindByID(0x685a63c, 1);
-    ref = o ? o->QueryChild(0xaf062e1d) : 0;
+    { IWin* q_ = o ? o->QueryChild(0xaf062e1d) : 0; if (q_ != ref.p) { IWin* o_ = ref.p; if (q_) q_->AddRef(); ref.p = q_; if (o_) o_->Release(); } }
     if (ref.p) {
       ref.p->SetValue(b4f, 0);
       WStr s;
-      WStr_Format(&s, (const wchar_t*)0x13fa490, (int)b4f << 8);
+      WStr_Format(&s, g_13fa490, (int)b4f << 8);
       lay->FindWindowByID(mWinID, 1)->FindByID(0x685a63d, 1)->SetCaption(s.b);
     }
   }
@@ -2910,10 +2920,10 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
   w = lay->FindWindowByID(0x56648f8, 1);
   if (w) {
     IWin* c = w->QueryChild(0x8ed27e7a);
-    if (c) c->SetState(4, b48 != 0);
+    if (c) { bool t48; if (b48) t48 = true; else t48 = false; c->SetState(4, t48); }
   }
   SP::cString sLabel;
-  sLabel.Load(0xad7b2086, 0x5664d28, (const wchar_t*)0x13ec468);
+  sLabel.Load(0xad7b2086, 0x5664d28, g_13ec468);
   lay->FindWindowByID(0x56648e8, 1)->SetCaption(sLabel.c_str());
 }
 

@@ -666,32 +666,20 @@ void cSPUIAssetView::m57460(bool b)
     cSPUIAssetView* self = this;
     self->mBf4 = b;
     if (self->mPublished) {
-        void* res = 0;
-        if (self->mP90 == 0) {
-            res = 0;
-        }
-        else {
-            res = vcp1((char*)self->mP90 + 0x10, 0xc, 0x13d55dc8);
-        }
-        bool f1 = false, f2 = false;
-        if (res) {
-            f1 = FUN_006418e0(res) != 0;
-            f2 = ((long long(__thiscall*)(void*))(*(void**)((char*)*(void**)res + 0x54)))(res) != 0;
-        }
-        void* cfg = SP::ConfigManager();
-        bool cfgv = (vcr1(cfg, 0x30, 0x5de7b4a) != 0);
-        bool authv = vcr0(SP_AuthManager(), 0x24) != 0;
-        bool en;
-        if (b && !cfgv && !authv && (f1 == authv) && (f2 != authv)) {
-            void* app = *(void**)0x15fd918;
-            void* pm = *(void**)((char*)app + 0x3c);
-            en = (*(int*)((char*)pm + 0x118) == 0);
-        }
-        else {
-            en = false;
-        }
-        vc2(self->mPublished, 0x7c, 2, en ? 1 : 0);
-        vc2(self->mPublished, 0x7c, 0x10, en ? 0 : 1);
+        void* res = self->mP90 ? vcp1((char*)self->mP90 + 0x10, 0xc, 0x13d55dc8) : 0;
+        bool f1 = res && FUN_006418e0(res);
+        bool f2 = res && ((long long(__thiscall*)(void*))(*(void**)((char*)*(void**)res + 0x54)))(res) != 0;
+        bool cfgv = vcr1(SP::ConfigManager(), 0x30, 0x5de7b4a) != 0;
+        void* am = SP_AuthManager();
+        bool authv = ((bool(__thiscall*)(void*))(*(void**)((char*)*(void**)am + 0x24)))(am);
+        if (b && !cfgv && !authv && f1 == authv && f2 != authv && *(int*)((char*)*(void**)((char*)g_pAppProperties + 0x3c) + 0x118) == 0)
+            b = true;
+        else
+            b = false;
+        void* pub = self->mPublished;
+        ((void(__thiscall*)(void*, unsigned, bool))(*(void**)((char*)*(void**)pub + 0x7c)))(pub, 2, b);
+        pub = self->mPublished;
+        ((void(__thiscall*)(void*, unsigned, bool))(*(void**)((char*)*(void**)pub + 0x7c)))(pub, 0x10, !b);
     }
     if (self->mBf6) {
         if (self->mBf4) return;
