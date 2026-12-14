@@ -751,7 +751,6 @@ void  __fastcall Ctor76b460(void* self, int, void* rect, void* o1, void* o2,
                             void* o3, int res, int scaled, int view, int cube,
                             int tiled, int tiles, int res80);           // 0x76b460
 int   __fastcall CopyFrom76b8(void* self, int, void* other);            // 0x7c5240
-int   __fastcall FUN_7c4b50(void* self, int, float scale);              // 0x7c4b50
 int   __fastcall SetClearColor76c3(void* self, int, const void* color); // 0x7c3c20
 typedef int   (__thiscall *FnI0)(void*);
 typedef int   (__thiscall *FnI3)(void*, int, int, int*);
@@ -1945,7 +1944,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
         CopyFrom76b8(mSnapshotViewer, 0, src);
     }
     *(char*)((char*)mSnapshotViewer + 0x16c) = 1;
-    FUN_7c4b50(mSnapshotViewer, 0, scale);
+    ((SP::cViewer*)mSnapshotViewer)->SetAspectRatio(scale);
     Color4 color = { 0.0f, 0.0f, 0.0f, 0.0f };
     SetClearColor76c3(mSnapshotViewer, 0, &color);
 

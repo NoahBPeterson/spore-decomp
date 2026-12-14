@@ -28,6 +28,7 @@ extern const float kNodeRatioThreshold;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cCombatant.h"
 using SP::cViewer;
 struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCivilization();  // 0x00bd9bf0
@@ -292,7 +293,6 @@ void  __fastcall FUN_00e05930(void* self, void* edx, int a);                    
 void* __fastcall FUN_00cf8d70(void* self, void* edx, void* a);                          // 0x00cf8d70 SetCameraTrackObject
 int   __fastcall FUN_00e23250(void* self, void* edx);                                      // 0x00e23250 item count (static)
 void  __fastcall FUN_00ca3350(void* self, void* edx, int a);                            // 0x00ca3350
-void  __fastcall FUN_00bfc5e0(void* self, void* edx, int a);                            // 0x00bfc5e0
 void  __fastcall FUN_00c9e870(void* self, void* edx, u32 a);                            // 0x00c9e870
 struct Vec4 { float x, y, z, w; };
 struct CIcon {
@@ -1107,7 +1107,6 @@ typedef          int   s32;
 void  __fastcall FUN_00e0f9c0(void* self, void* edx, void* obj, int a, int b); // 0x00e0f9c0 cSPUIMinimapWin::RemoveIcon
 void  __fastcall FUN_00e10580(void* self, void* edx, void* obj, void* data, int a, int b); // 0x00e10580 cSPUIMinimapWin::AddIcon
 void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
-void* __fastcall FUN_00b25f40(void* self, void* edx, u32 id);      // 0x00b25f40 FindNounByID
 void* __fastcall FUN_00b6f310(void* self, void* edx);              // 0x00b6f310
 void* __fastcall FUN_00b81780(void* self, void* edx, void* out, void* a, void* b, void* c); // 0x00b81780 MakeRandomWorldPosition
 struct CityDisplayRatioCalls {
@@ -1548,7 +1547,7 @@ extern "C" void __cdecl FUN_00ce8f70(void* obj, void* win) throw(...)
   s32 id = ((s32(__thiscall*)(void*))(*(void***)o)[0x4c / 4])(o);
   if (id != -1) {
     void* nm = SP::NounManager();
-    char* noun = (char*)FUN_00b25f40(nm, 0, (u32)id);
+    char* noun = (char*)((SP::cGameNounManager*)nm)->GetCivilizationById((u32)id);
     if (noun != 0) {
       icon.color = (u32)FUN_00b6f310(noun + 0x3c, 0);
     }
@@ -1871,7 +1870,7 @@ int Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
                     if (bNew) b = (b == 0);
                     bDone = bNew;
                     FUN_00ca3350(vel, 0, bNew);
-                    FUN_00bfc5e0(&vel->mField508, 0, (u8)(flags & 2) != 0);
+                    ((SP::cCombatant*)(&vel->mField508))->SetIsHighlighting((u8)(flags & 2) != 0);
                     FUN_00c9e870(vel, 0, flags);
                     void* cur = SP_GetGameTerrainCursor();
                     ((void(__thiscall*)(void*))(*(void**)(*(char**)cur + 0x74)))(cur);

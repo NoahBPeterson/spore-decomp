@@ -181,7 +181,6 @@ extern "C" void  FUN_0067aaf0();            // 0x0067aaf0 (thiscall)
 int __fastcall FUN_00b32220(void *self, void *edx, unsigned id);   // 0x00b32220 IncPauseGate
 extern "C" void *SP_ConfigManager();        // 0x0067dd30
 extern "C" void *FUN_0067cac0();         // 0x0067cac0
-void __fastcall FUN_0067c8c0(void *self, void *edx, unsigned id, int on);   // 0x0067c8c0 SetHintState
 
 // ---- items of slice s00cf6df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  *FUN_00b25c30();                               // 0x00b25c30
@@ -1621,10 +1620,10 @@ void __fastcall FUN_00cf7ad0(void *self, void * /*edx*/)
     } else {
         h = EA::Hash::FNV1_String8("CVG-CamRotate", 0x811c9dc5, 1);
     }
-    FUN_0067c8c0(FUN_0067cac0(), 0, h, 1);
-    FUN_0067c8c0(FUN_0067cac0(), 0, 0x5f011813, 1);
-    FUN_0067c8c0(FUN_0067cac0(), 0, 0xdb5f195a, 1);
-    FUN_0067c8c0(FUN_0067cac0(), 0, 0x90382acc, 1);
+    ((cUIHints*)(FUN_0067cac0()))->UnTriggerHint(h, 1);
+    ((cUIHints*)(FUN_0067cac0()))->UnTriggerHint(0x5f011813, 1);
+    ((cUIHints*)(FUN_0067cac0()))->UnTriggerHint(0xdb5f195a, 1);
+    ((cUIHints*)(FUN_0067cac0()))->UnTriggerHint(0x90382acc, 1);
 }
 
 // @ 0x00cf7d40

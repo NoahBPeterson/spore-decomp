@@ -52,6 +52,7 @@ using EA::Messaging::IHandler;
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlayerViews.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPSpaceToolData.h"
 struct RefObj3;
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace SP { class cTerrainSphere; }
@@ -159,8 +160,6 @@ void*  __cdecl FUN_01021300();                 // 0x01021300 (GetPlayerEmpire)
 struct SpaceGameC;
 SpaceGameC* __cdecl SpaceGameGet();           // 0x01002bd0
 float  __fastcall FUN_00b7e4d0(void* planet);  // 0x00b7e4d0
-float  __fastcall FUN_0104be20(void* t);       // 0x0104be20
-float  __fastcall FUN_0104be30(void* t);       // 0x0104be30
 u8     __fastcall FUN_0104fff0(void* t);       // 0x0104fff0
 bool   __cdecl WriteUint32(void* stream, const u32* v, u32 n, s32 f);
 struct PlanetModelC {
@@ -2389,23 +2388,23 @@ void* __fastcall FUN_00c37740(Ufo* self, void* dummy, ParamObj* param)
   float d = sqrtf(dx * dx + dy * dy + dz * dz);
 
   if (self->p798 != 0) {
-    float lo = FUN_0104be20(self->p798);
+    float lo = ((SP::cSPSpaceToolData*)(self->p798))->GetMinRange();
     if (lo <= d) {
-      float hi = FUN_0104be30(self->p798);
+      float hi = ((SP::cSPSpaceToolData*)(self->p798))->GetMaxRange();
       if (d <= hi) return self->p798;
     }
   }
   if (self->p79c != 0) {
-    float lo = FUN_0104be20(self->p79c);
+    float lo = ((SP::cSPSpaceToolData*)(self->p79c))->GetMinRange();
     if (lo <= d) {
-      float hi = FUN_0104be30(self->p79c);
+      float hi = ((SP::cSPSpaceToolData*)(self->p79c))->GetMaxRange();
       if (d <= hi) return self->p79c;
     }
   }
   if (self->p7a0 != 0) {
-    float lo = FUN_0104be20(self->p7a0);
+    float lo = ((SP::cSPSpaceToolData*)(self->p7a0))->GetMinRange();
     if (lo <= d) {
-      float hi = FUN_0104be30(self->p7a0);
+      float hi = ((SP::cSPSpaceToolData*)(self->p7a0))->GetMaxRange();
       if (d <= hi) return self->p7a0;
     }
   }
@@ -2436,7 +2435,7 @@ u8 __fastcall FUN_00c37890(Ufo* self, void* dummy, ParamObj* param, s32 which)
     float dy = p2[1] - p1[1];
     float dz = p2[2] - p1[2];
     float d = sqrtf(dx * dx + dy * dy + dz * dz);
-    if (FUN_0104be20(t) <= d && d <= FUN_0104be30(t)) return 1;
+    if (((SP::cSPSpaceToolData*)t)->GetMinRange() <= d && d <= ((SP::cSPSpaceToolData*)t)->GetMaxRange()) return 1;
   }
   return 0;
 }

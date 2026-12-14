@@ -30,6 +30,7 @@ using SP::cSPTimer;
 using SP::cSpeciesProfile;
 #include "SP/cSPUIEventLog.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cSPCreatureBase.h"
 using SP::cSPUIEventLog;
 using SP::cGameNounManager;
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
@@ -75,7 +76,6 @@ struct cSPUISocialRainbow_s00e3_3270 {  // defined in SPGonzago/SPUISocialRainbo
     bool ReleaseResources();  // 0x00e33a00
 };
 namespace Simulator { struct cCreatureBase; }
-extern "C" bool __fastcall FUN_00c0b780(Simulator::cCreatureBase*) throw(...);  // 0x00c0b780
 struct IV_s00b6_94a0;
 extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -414,7 +414,6 @@ void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
 void* FindPosseItem(void* pPosse, int32_t nIndex);      // 0x00e24c90
 extern "C" void SetWindowImage_00807bb0(void* pWindow, int32_t nImage) throw(...);     // 0x00807bb0
 extern "C" int32_t FUN_00806230(void* pRes, void** ppImage, int32_t nA, int32_t nB, int32_t nC) throw(...); // 0x00806230
-extern "C" bool __fastcall FUN_00c0b7a0(void* pAvatar) throw(...);   // 0x00c0b7a0
 extern "C" void __fastcall FUN_00c0b950(void* pAvatar) throw(...);   // 0x00c0b950
 void FUN_00d49450(void* pA);
 extern "C" void SetCreatureDisplayMode() throw(...);
@@ -1135,8 +1134,8 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
     if (FUN_00806230(pItemId, &pImage, 0, 0, 0) != 0)
         SetWindowImage_00807bb0(pWindow, (int32_t)pImage);
 
-    bool bFirst = FUN_00c0b780((Simulator::cCreatureBase*)pAvatar);
-    bool bSecond = FUN_00c0b7a0(pAvatar);
+    bool bFirst = ((SP::cSPCreatureBase*)((Simulator::cCreatureBase*)pAvatar))->IsCarnivore();
+    bool bSecond = ((SP::cSPCreatureBase*)pAvatar)->IsHerbivore();
     int32_t nState = bFirst ? (bSecond ? 0 : 1) : (bSecond ? 2 : -1);
     (void)nState;
 

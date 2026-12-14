@@ -682,7 +682,6 @@ extern "C" void* __cdecl FUN_00b3d350(void);                                    
 extern "C" void  __cdecl FUN_00bff2d0(void*, int);
 extern "C" void* __cdecl FUN_0067ddd0(void);                                    // EffectsManagerPtr
 extern "C" void* __cdecl FUN_0069b440(void*, void*);                            // Matrix3FromFacingAndUp
-extern "C" float __fastcall FUN_0104bdc0(void* self);                            // 0x0104bdc0 (this in ecx)
 extern "C" unsigned int __fastcall FUN_0104bf10(void* self);                     // 0x0104bf10
 extern "C" unsigned int __fastcall FUN_0104bef0(void* self);                     // 0x0104bef0
 extern "C" float __stdcall FUN_0104bdb0(void* vec, int a, int b, int c);          // 0x0104bdb0 fill spatial-object vector
@@ -5560,7 +5559,7 @@ void TObj::FUN_00cb9bd0()
         dir[1] = dy * inv;
         dir[2] = dz * inv;
 
-        float lo = FUN_0104bdc0(holder);
+        float lo = ((SP::cSPSpaceToolData*)holder)->GetMaxDamage();
         float hi = FUN_00ce6940(holder);
         double range = (double)(lo - hi);
         double spread = RandomDoubleUniform(&gMathRandom) * range;

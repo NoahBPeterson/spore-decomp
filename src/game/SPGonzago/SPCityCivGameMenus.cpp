@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cCity.h"
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
@@ -29,10 +30,8 @@ u8    __fastcall FUN_00b5c980(void* self, void* edx);              // 0x00b5c980
 void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
 float __fastcall FUN_00bf06d0(void* self, void* edx, void* a);              // 0x00bf06d0 city_music_index
 float __fastcall FUN_00bef6d0(void* self, void* edx);              // 0x00bef6d0 SP::cCivilization::GetMoney
-void* __fastcall FUN_00b25f40(void* self, void* edx, u32 id);      // 0x00b25f40 FindNounByID
 u8    __fastcall FUN_00bf19c0(void* self, void* edx, void* a);     // 0x00bf19c0
 u8    __fastcall FUN_00bdb200(void* self, void* edx, s32 a);       // 0x00bdb200
-u8    __fastcall FUN_00bd7fc0(void* self, void* edx, s32 a);       // 0x00bd7fc0
 s32   __fastcall FUN_00bf01f0(void* self, void* edx, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
 extern "C" u8    __fastcall FUN_00bd7f30_00bd7e20(void* self, void* edx) throw(...);              // 0x00bd7e20
 s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
@@ -141,7 +140,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   bool tryGive = true;
   bool setColor = true;
   if (c1 == 0 || *(s32*)(veh + 0x75c) != empire) {
-    u8 c2 = FUN_00bd7fc0(veh, 0, empire);
+    u8 c2 = ((SP::cCity*)veh)->ReadyToBuy(empire);
     if (c2 == 0) {
       tryGive = false;
       u8 c3 = FUN_00bdb200(veh, 0, empire);
@@ -160,7 +159,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
     }
   }
   if (tryGive) {
-    u8 c4 = FUN_00bd7fc0(veh, 0, empire);
+    u8 c4 = ((SP::cCity*)veh)->ReadyToBuy(empire);
     if (c4 != 0) {
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s3.c_str(), 0x37e95bb, 0);
       setColor = false;
@@ -334,7 +333,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
     last = ((s32(__thiscall*)(void*))(*(void***)noun)[0x4c / 4])(noun);
   }
   void* nm = SP::NounManager();
-  char* city = (char*)FUN_00b25f40(nm, 0, (u32)last);
+  char* city = (char*)((SP::cGameNounManager*)nm)->GetCivilizationById((u32)last);
   u8 anySet = 1;
 
   if (counts[2] != 0) {

@@ -774,11 +774,8 @@ void   __fastcall FUN_0101b9e0(void* self);          // 0x0101b9e0
 void*  __fastcall FUN_00a1ad60(void* self);          // 0x00a1ad60  player inventory
 int    __fastcall FUN_00bb9ae0(void* self);          // 0x00bb9ae0
 void*  __fastcall FUN_00b1fdb0(void* self);          // 0x00b1fdb0  GetAvatar
-float  __fastcall FUN_0102fd40(void* self);          // 0x0102fd40  colony discount
-float  __fastcall FUN_0102fd90(void* self);          // 0x0102fd90  alliance discount
 float  __fastcall FUN_0102fcf0(void* self);          // 0x0102fcf0  travel rate
 bool   __fastcall FUN_00feba90(void* self);          // 0x00feba90  IsRunning
-void*  __fastcall FUN_00c30c60(void* self);          // 0x00c30c60  player's civ
 void*  __fastcall FUN_00c5f3d0(void* self);          // 0x00c5f3d0
 void*  __fastcall FUN_00b8de30(void* self);          // 0x00b8de30
 int    __fastcall FUN_00c8b550(void* self);          // 0x00c8b550
@@ -1574,11 +1571,11 @@ void __stdcall FUN_00ffc4e0(ICiv* self, void* nounMgr)
     float  discount;
     if (empire != 0) {
         if (((cEmpire*)empire)->FUN_00c31470((cCivData*)nounMgr)) {
-            discount = FUN_0102fd40(FUN_0102f810());
+            discount = ((SP::cSPSpaceEconomyTuning*)(FUN_0102f810()))->GetColonyTravelDiscount();
         } else if (FUN_00bb9ae0(nounMgr) == 5) {
             void* avatar = FUN_00b1fdb0(nounMgr);
             if (((IEmpire*)empire)->HasAvatar(avatar))
-                discount = FUN_0102fd90(FUN_0102f810());
+                discount = ((SP::cSPSpaceEconomyTuning*)(FUN_0102f810()))->GetAllianceTravelDiscount();
             else
                 discount = DAT_01485720;
         } else {
@@ -1715,7 +1712,7 @@ bool SP::cSPSimulatorPlayerUFO_s00ff_c230::CanReach(ICiv* civ)
     else
         x = ((IMission*)mission)->Get(0x422227e);
 
-    void* empire = FUN_00c30c60(FUN_01021300());
+    void* empire = ((SP::cEmpire*)(FUN_01021300()))->GetHomeStar();
     if (civ == empire)
         return true;
     if (x != 0) {

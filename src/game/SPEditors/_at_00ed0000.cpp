@@ -19,6 +19,7 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
+#include "Spui/cSPUICursorManager.h"
 struct InstanceManager_s005a_acf0 {  // defined in SPEditors/SmallFunctions.cpp
     int GetActiveCount();  // 0x005aacf0
 };
@@ -983,7 +984,6 @@ void  __cdecl FUN_00ed9560(int* out, void* pos, int key);
 extern "C" void* __cdecl FUN_00efc510(void) throw(...);
 void* __cdecl FUN_0067cab0(void);
 int   __fastcall FUN_008013c0(void*, int);         // cCursorManager::GetCursor (edx = dummy)
-void  __fastcall FUN_00801bb0(void*, int, int);    // cCursorManager::SetCursor (edx = dummy)
 char  __fastcall FUN_00b0f9a0(void*, int);     // 0xb0f9a0 (edx = dummy)
 extern "C" char  __fastcall FUN_00b5ca60(void*, int) throw(...);     // 0xb5ca60 (edx = dummy)
 extern "C" void* __cdecl FUN_00b18e00_00b18e00(void*) throw(...);             // 0xb18e00
@@ -3042,7 +3042,7 @@ bool __stdcall FUN_00ed9cd0(int unused)
     void* cur = FUN_0067cab0();
     int old = FUN_008013c0(cur, 0);
     if ((int)esi != old)
-        FUN_00801bb0(cur, 0, (int)esi);
+        ((cSPUICursorManager*)cur)->SetLocalCursor((int)esi);
     return true;
 }
 

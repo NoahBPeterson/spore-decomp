@@ -41,6 +41,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cPlanet.h"
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
@@ -1104,7 +1105,6 @@ void* FUN_00b3d350(u32 a);                  // 0x00b3d350  SP::PlanetModel
 void* FUN_00b3d390(u32* a, void* b);        // 0x00b3d390  vector<AutoRefCount<cPropertyList>>::erase
 int GetPlayerEmpireOrMinus1();  // 0x00b1f9d0  GetPlayerEmpireOrMinus1
 void* FUN_01021260_s00bf_6cb0();                       // 0x1021260   SP::cSPLivingUniverse::GetActivePlanet
-int   __fastcall FUN_00c70e00(void* self);             // 0x00c70e00  living-universe state query
 struct ThTimer {                            // SP::cGonzagoTimer (0x20 bytes)
   void* FUN_00b63890();                     // 0x00b63890  ctor
   void  FUN_00b638b0();                     // 0x00b638b0  dtor
@@ -4642,7 +4642,7 @@ void AI::FUN_00bf71d0()
   SP::eGameMode gm = SP::GetCurrentGameMode();
   if (gm == SP::kSpaceMode) {
     void* planet = FUN_01021260_s00bf_6cb0();
-    int iVar2 = FUN_00c70e00(planet);
+    int iVar2 = ((SP::cPlanet*)planet)->GetTechLevel();
     if (iVar2 == 5) return;
   }
   mTick4b4 += 1;

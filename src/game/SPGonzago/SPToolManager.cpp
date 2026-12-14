@@ -2850,7 +2850,7 @@ bool __fastcall FUN_0104fa90(CToolManager* pThis, int, CToolObject* pTool)
         pList->vfn00();
     pList->vfn38(pTool);
 
-    if (((bool(__thiscall*)(CToolObject*))FUN_0104cc40)(pTool))
+    if (((SP::cSPSpaceToolData*)pTool)->IsDeselectedAfterUse())
     {
         void* pGame = ((void*(__cdecl*)())FUN_01002bd0)();
         void* pInv = ((SP::cSPSimulatorSpaceGame*)pGame)->GetPlayerInventory();
