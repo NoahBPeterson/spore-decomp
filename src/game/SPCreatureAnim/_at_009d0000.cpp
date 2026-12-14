@@ -2300,22 +2300,33 @@ void PathSection::Setup(WaypointList* v, Waypoint* a, Waypoint* b)
 // @ 0x009d2f50
 void PathSection::GetSlotDirection(float* outLen, float* outDir)
 {
-    uint8_t* items = mOwner->mItems;
-    uint8_t* item0 = (uint8_t*)(mSlots->a * 0x108 + items);
-    uint8_t* item1 = (uint8_t*)(mSlots->b * 0x108 + items);
-    float dx = -(*(float*)(item0 + 4) - *(float*)(item1 + 4));
+    struct SlotVec {
+        uint8_t* b;
+        uint8_t* e;
+        uint8_t* c;
+        uint32_t a0, a1;
+        uint8_t* operator[](unsigned i) { return b + i * 0x108; }
+    };
+    SlotVec& items = *(SlotVec*)&mOwner->mItems;
+    uint8_t* item0 = items[mSlots->a];
+    uint8_t* item1 = items[mSlots->b];
     float dy = *(float*)item0 - *(float*)item1;
-    outDir[1] = dy;
-    outDir[0] = dx;
-    outDir[2] = 0.0f;
-    float len = Sqrt(dy * dy + dx * dx);
+    float t;
+    if ((uintptr_t)item0 & 0x100)
+        t = *(float*)(item0 + 4) - *(float*)(item1 + 4);
+    else
+        t = *(float*)(item0 + 4) - *(float*)(item1 + 4);
+    float* __restrict dir = outDir;
+    dir[2] = 0.0f;
+    float dx = -t;
+    dir[1] = dy;
+    dir[0] = dx;
+    float len = Sqrt(dx * dx + dy * dy);
     if (outLen)
         *outLen = len;
     if (len != 0.0f) {
-        float inv = 1.0f / len;
-        outDir[0] = inv * outDir[0];
-        outDir[1] = inv * outDir[1];
-        outDir[2] = outDir[2] * inv;
+        for (int i = 0; i < 3; ++i)
+            outDir[i] /= len;
     }
 }
 

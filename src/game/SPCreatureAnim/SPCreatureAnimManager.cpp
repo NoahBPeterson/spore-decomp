@@ -4199,43 +4199,39 @@ void QueuedBlender_s00a0_0980::FUN_00a00f90(AnimCommand* cmd, uint x)
 // @ 0x00a01a00
 int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int refCount)
 {
-    if (param_2 == 0)
-        return 0;
+    if (param_2 == 0) return 0;
     unsigned int slot = qb_free_slot(qb);
-    if (slot >= 16)
-        return 0;
+    if (slot >= 16) return 0;
     anim_query* q = &qb->queries[slot];
-    ((AnimGoal_s009f_fa00*)q)->Reset();
-    unsigned int n = refCount < 9 ? refCount : 8;
-    if (n != 0) {
+    q->Reset();
+    struct Local { static const unsigned int& min_u(const unsigned int& a, const unsigned int& b) { return b < a ? b : a; } };
+    unsigned int n = Local::min_u(refCount, 8u);
+    if (n > 0) {
+        AnimReference* src = refs;
         AnimReference* dst = q->anims;
-        do {
-            *dst = *refs;
-            ++refs;
-            ++dst;
-            --n;
-        } while (n != 0);
+        do { *dst = *src; ++src; ++dst; --n; } while (n != 0);
     }
-    q->field_A8 = 0.0;
-    q->field_B0 = 0;
-    q->field_70 = 0.0f;
-    q->field_74 = g_13f6a3c;
+    anim_query* __restrict qr = q;
+    qr->field_A8 = 0.0;
+    float one = g_1485720;
+    qr->field_70 = 0.0f;
+    q->field_74 = -0.2f;
     q->field_D4 = false;
     q->field_BC = 0;
     q->animID = 0;
     q->field_7C = false;
     q->idle = false;
-    q->field_8C = g_1485720;
-    q->field_A0 = g_1485720;
-    q->field_78 = g_13ec480;
-    q->field_CC = g_13eb1bc;
-    q->field_D0 = g_1485720;
-    q->blendInTime = g_13ec480;
+    q->field_8C = one;
+    q->field_A0 = one;
+    q->field_78 = 0.2f;
+    q->field_CC = -1.0f;
+    q->field_D0 = one;
+    q->blendInTime = 0.2f;
     q->mode = 1;
-    q->field_B4 = qb->field_0;
-    unsigned int id = (unsigned int)qb->field_0 * 256 + 1 + (slot & 0xff);
-    if (!qb_find2(qb, q))
-        qb_add(qb, q, id, param_2);
+    int seq = qb->field_0;
+    q->field_B4 = seq;
+    unsigned int id = (unsigned int)seq * 256 + (slot & 0xff) + 1;
+    if (!qb_find2(qb, q)) qb_add(qb, q, id, param_2);
     return id;
 }
 
