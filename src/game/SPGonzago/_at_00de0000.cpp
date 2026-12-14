@@ -816,7 +816,7 @@ extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
 namespace SP { void* __cdecl Renderer(); }   // 0x67dd50
 extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
 extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
-namespace SP { void* __cdecl GamePersistenceManager(); }   // 0xb3d340  galaxy save/state object
+extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
 extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
@@ -2087,13 +2087,13 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     if (self->mn108 != self->mn10c) {
         if (self->mn108 == 0) {
             if (self->mn1ec == 6) {
-                void* galaxy = SP::GamePersistenceManager();
+                void* galaxy = FUN_00b3d340();
                 if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
                     int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
                     FUN_00809db0(&self->mpCalloutTarget, msg);
                     self->mn10c = 0;
                     self->mn108 = 0;
-                    ((uint8_t*)SP::GamePersistenceManager())[0x47] = 0;
+                    ((uint8_t*)FUN_00b3d340())[0x47] = 0;
                     goto mode_target;
                 }
                 self->mn108 = self->mn10c;

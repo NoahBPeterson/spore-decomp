@@ -1450,7 +1450,7 @@ extern "C" void  FUN_007c4bc0();                     // 0x7c4bc0  cViewer::FUN_0
 extern "C" void  FUN_007c5350();                     // 0x7c5350  cViewer::SetViewAngle (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_007c4c40();                     // 0x7c4c40  cViewer::SetCameraToWorld (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_0101ad50();                     // 0x101ad50 (thiscall, 0 args)
-namespace SP { void* ActiveGameCamera(); }                     // 0xb3d280  GetCameraCtl
+extern "C" void* FUN_00b3d280();                     // 0xb3d280  GetCameraCtl
 extern "C" void  FUN_00b10540();                     // 0xb10540  cTerrainCameraController::FUN_00b10540 (thiscall, 3 args, ret 0xc)
 extern "C" float DAT_016dd444_s0101_ec40;   // 0x16dd444  invalid-position sentinel x
 extern "C" float DAT_016dd448_s0101_ec40;   // 0x16dd448  invalid-position sentinel y
@@ -3299,8 +3299,8 @@ L_ec80:
   float local_4c[3];
   FUN_01042480(local_4c, pf);
 
-  if (SP::ActiveGameCamera() != 0) {
-    ((void (__thiscall*)(void*, float, float, float))FUN_00b10540)(SP::ActiveGameCamera(), local_4c[1], local_4c[2], local_4c[0] * 0.5f);
+  if (FUN_00b3d280() != 0) {
+    ((void (__thiscall*)(void*, float, float, float))FUN_00b10540)(FUN_00b3d280(), local_4c[1], local_4c[2], local_4c[0] * 0.5f);
   }
 }
 

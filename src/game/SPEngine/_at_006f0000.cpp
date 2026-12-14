@@ -124,7 +124,7 @@ extern "C" unsigned g_16f9218;    // 0x16f9218
 extern "C" unsigned g_16f9200 = 0;    // 0x16f9200
 extern "C" unsigned g_16f923c;    // 0x16f923c
 extern "C" unsigned g_16fa38c;    // 0x16fa38c  render-state dirty flags
-namespace SP { void* __cdecl GraphicsSystem(); }          // graphics manager (raster helpers)
+void* __cdecl FUN_0067dd40();          // graphics manager (raster helpers)
 void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 void  __cdecl FUN_007c40f0(void* a, void* b);      // 0x007c40f0
 extern "C" char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d) throw(...);
@@ -1089,19 +1089,19 @@ bool __stdcall FUN_006f4500(unsigned int id, void* unused, cImageHost* host)
 {
     (void)unused;
     if (id == 0x0F19D8D5) {
-        void* mgr = SP::GraphicsSystem();
+        void* mgr = FUN_0067dd40();
         void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[30])(mgr);
         host->GetImageResource(r);
         return true;
     }
     if (id == 0xFD9802C7) {
-        void* mgr = SP::GraphicsSystem();
+        void* mgr = FUN_0067dd40();
         void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[31])(mgr);
         host->GetImageResource(r);
         return true;
     }
     if (id == 0x9B304161) {
-        void* mgr = SP::GraphicsSystem();
+        void* mgr = FUN_0067dd40();
         void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[29])(mgr);
         host->GetImageResource(r);
         return true;
@@ -1292,15 +1292,15 @@ void __fastcall FUN_006f5260(char* self, unsigned a2, int a3, unsigned a4, void*
     unsigned char kind = (unsigned char)a4;
 
     if (kind == 1) {
-        void* mgr = SP::GraphicsSystem();
+        void* mgr = FUN_0067dd40();
         if (((char (__thiscall*)(void*))Vt(mgr)[0x38 / 4])(mgr) != 0) {
-            void* mgr2 = SP::GraphicsSystem();
+            void* mgr2 = FUN_0067dd40();
             void* raster;
             ((void (__thiscall*)(void*, void*))Vt(mgr2)[0xdc / 4])(mgr2, &raster);
             ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &raster, true);
         }
     } else if ((unsigned char)(kind - 2) < 4) {
-        void* mgr = SP::GraphicsSystem();
+        void* mgr = FUN_0067dd40();
         ((void (__thiscall*)(void*, int, void*, bool))Vt(mgr)[0xa8 / 4])(mgr, kind - 2, &local1c, true);
         ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &local1c, true);
     } else {
@@ -1328,7 +1328,7 @@ after_first:
         ((void (__thiscall*)(void*, int*, bool))0x7c4be0)(viewer, &local1c, true);
     } else {
         if ((a3 - 1 + (unsigned)(a2 > 1) == 0) && (a2 - 2 < 4)) {
-            void* mgr = SP::GraphicsSystem();
+            void* mgr = FUN_0067dd40();
             ((void (__thiscall*)(void*, int, void*, bool))Vt(mgr)[0xa8 / 4])(mgr,
                 (int)((unsigned short)a2) - 2, &local1c, true);
             goto after_second;
