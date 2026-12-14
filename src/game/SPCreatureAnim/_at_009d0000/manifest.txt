@@ -52,3 +52,4 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  _AdjustHeapWord  009da2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?TotalItems@Track2@@QAEHXZ  009dc6a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Assign@PtrVec@@QAEAAU1@ABU1@@Z  009d7bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?GetAmplitude@Locomotion@@QAEMPAUMoveObj@@M@Z  009d3610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,2 +1,1 @@
-00602940  1785  SP::cOnlineTab::InitUIState: complete (all branches/calls); /O2 scheduling and register assignment differ.
 00603260  645  SP::cSPUISettings::Init: complete; scheduling/regalloc differ (float rotation compare, AddTab call sequence).

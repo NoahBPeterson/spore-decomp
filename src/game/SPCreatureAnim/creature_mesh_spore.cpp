@@ -348,6 +348,7 @@ void creature_mesh_instance_data::UpdateBodyShapes(InstBody* body, cMWModel* mod
         if (s->flags & 1)
             continue;
 
+        unsigned id = s->id;
         float angle;
         if (s->flags & 2) {
             // atan2 in turns, wrapped into [0,1)
@@ -360,9 +361,9 @@ void creature_mesh_instance_data::UpdateBodyShapes(InstBody* body, cMWModel* mod
 
         float weight = (total > 0.0f) ? (s->c / total) : 0.0f;
         float lo, hi;
-        world->GetDeformRange(model, s->id, &lo, &hi, sub);
-        world->SetDeformB(model, s->id, lo + (hi - lo) * angle, sub);
-        world->SetDeformC(model, s->id, weight, sub);
+        world->GetDeformRange(model, id, &lo, &hi, sub);
+        world->SetDeformB(model, id, lo + (hi - lo) * angle, sub);
+        world->SetDeformC(model, id, weight, sub);
     }
 }
 

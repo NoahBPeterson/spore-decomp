@@ -187,45 +187,43 @@ virtual void g2c();
 bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
 {
   (void)argUnused;
-  if (g_UI->handle != 0)
+  if (((UICtx*)g_mgr)->handle != 0)
     return false;
   if (!FUN_00efc9c0())
     return false;
   cGridProvider* pProvider = (cGridProvider*)pObj;
-  if (((S_008d3ac0*)pProvider)->Count() >= 1) {
+  if ((unsigned)((S_008d3ac0*)pProvider)->Count() >= 1u) {
+    uint32_t asset = 0;
     FileStream stream((const wchar_t*)pProvider->GetPath(0));
     stream.AddRef();
     if (!stream.Open(1, 3, 1, 0)) {
       return false;
     }
-    cImportInfo info;
+    struct BigInfo : cImportInfo { char extra[0x7c]; };
+    BigInfo info;
     info.Ctor();
     bool bRead = ((cImportExportEmbedded*)GetImportReader())->ReadImportInfo((void const*)&stream, (ImportRead::ImportInfoData*)&info, 0);
-    uint32_t asset = bRead ? info.mAsset : 0;
+    if (bRead) asset = info.mAsset;
     stream.Close();
     info.Dtor();
-    if (asset == 0) {
-      return false;
-    }
-    if (!IsBakeableType(asset, 0)) {
+    if (asset == 0 || !IsBakeableType(asset, 0)) {
       return false;
     }
   }
-  V3Vector grid;
-  grid.mpBegin = 0;
-  grid.mpEnd = 0;
-  grid.mpEndCapacity = 0;
-  ((HandlerStub*)GetImportExport())->ImportAssets(&grid, (VecHandle*)pObj);
+  struct GridBox { V3Vector g; int extra[2]; };
+  GridBox gb;
+  gb.g.mpBegin = 0;
+  gb.g.mpEnd = 0;
+  gb.g.mpEndCapacity = 0;
+  V3Vector& grid = gb.g;
+  ((HandlerStub*)GetImportExport())->ImportAssets(pObj, (VecHandle*)&grid);
   int32_t count = (int32_t)((uint8_t*)grid.mpEnd - (uint8_t*)grid.mpBegin) / 12;
   if (count == 0) {
     if (grid.mpBegin != 0 && ((int32_t*)grid.mpBegin)[-1] != 0)
       operator delete[](grid.mpBegin);
     return false;
   }
-  V3 first;
-  first.x = grid.mpBegin[0].x;
-  first.y = grid.mpBegin[0].y;
-  first.z = grid.mpBegin[0].z;
+  V3 first = grid.mpBegin[0];
   int32_t id = FUN_00efe870((int*)&first);
   if (id == -1) {
     int32_t key = FUN_00eece20(&first);
@@ -233,9 +231,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
       ((R00540520*)&grid)->F();
       return false;
     }
-    void* pService = *((void**)((uint8_t*)g_Svc + 0x14));
-    cIconService* pIcons = (cIconService*)*((void**)((uint8_t*)pService + 0x14));
-    if (pIcons->GetIconCount(key) < 1) {
+    if (!(((cIconService*)*((void**)((uint8_t*)*((void**)((uint8_t*)gSimulator + 0x14)) + 0x14)))->GetIconCount(key) > 0)) {
       ((R00540520*)&grid)->F();
       return false;
     }
@@ -244,9 +240,12 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
       ((R00540520*)&grid)->F();
       return false;
     }
-    ((ScnRecBody*)pIcons)->RemoveIcon(id);
+    ((ScnRecBody*)*((void**)((uint8_t*)*((void**)((uint8_t*)gSimulator + 0x14)) + 0x14)))->RemoveIcon(id);
   }
-  bool bDone = RefreshGrid(id);
+  if (!RefreshGrid(id)) {
+    ((R00540520*)&grid)->F();
+    return false;
+  }
   ((R00540520*)&grid)->F();
-  return bDone;
+  return true;
 }

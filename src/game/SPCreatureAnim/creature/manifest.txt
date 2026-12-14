@@ -40,3 +40,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FillXform12@@YAXPAUxform12@nSPCreatureAnim@@IPBU12@@Z  009b44e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?set_workspace_dir@Creature@CA@@QAEMPBUVec3@2@PAU32@@Z  009b6220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009bef30@@YAXPAUWiggleInstance@@IPBU1@@Z  009bef30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b4ce0@creature_static_data_s009b_3e40@nSPCreatureAnim@@QAEXXZ  009b4ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

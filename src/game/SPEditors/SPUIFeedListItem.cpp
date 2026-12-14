@@ -224,6 +224,7 @@ class cSPUILayout_s0066_6cb0 { public:
 };
 struct P40Obj  { }; // 0x006455b0
 struct Sub54   { unsigned char FUN_0054eac0(int v); };     // 0x0054eac0
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);   // 0x0067cb30 (SP::Telemetry in the PDB names; its +0x58 member is the Sub54 object)
 struct IRefFI { virtual void AddRef(); virtual void Release(); };
 struct IAudioSysFI {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -918,16 +919,14 @@ __forceinline void FeedItem::SetTargetColors(unsigned bgKey, unsigned textKey, c
 void FeedItem::FUN_006673a0(bool sel)
 {
     mIsSelected = sel;
-    void* b = SP::AssetBrowser();
-    if (!b) return;
-    b = SP::AssetBrowser();
-    if (!*(void**)((char*)b + 0x18)) return;
+    if (!(cAssetBrowser*)SP::AssetBrowser()) return;
+    if (!((cAssetBrowser*)SP::AssetBrowser())->mpProps) return;
 
     FUN_00666cb0();
 
     if (mIsSelected) {
-        void* bb = SP::AssetBrowser();
-        ((Browser*)bb)->SetCallToActionMessage((short const*)mFeedHeader.mpBegin);
+        const short* hdr = (const short*)mFeedHeader.mpBegin;
+        ((Browser*)SP::AssetBrowser())->SetCallToActionMessage(hdr);
     }
 
     if (!mWinRoot) return;
@@ -938,28 +937,26 @@ void FeedItem::FUN_006673a0(bool sel)
 
     float v = 0.0f;
     e = mFeedType;
-    if (e == 1 || e == 8 || e == 0xb) {
-        v = SP::GetPropertyFloat((SP::cPropertyList const*)(SP::AssetBrowser()), 0x34dbde45, g13f08c0);
+    if (e == 1 || e == 8) {
+        void* props = ((cAssetBrowser*)SP::AssetBrowser())->mpProps;
+        v = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x34dbde45, g13f08c0);
         if (mTxtSubscribers) mTxtSubscribers->SetFlag(1, mIsSelected);
+        if (mTxtAuthor) mTxtAuthor->SetFlag(1, mIsSelected);
+    } else if (e == 0xb) {
+        void* props = ((cAssetBrowser*)SP::AssetBrowser())->mpProps;
+        v = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0xc6bcae27, g13f08c0);
+        if (mTxtAuthor) mTxtAuthor->SetFlag(1, mIsSelected);
     } else {
-        v = SP::GetPropertyFloat((SP::cPropertyList const*)(SP::AssetBrowser()), 0xc6bcae27, g13f08c0);
+        void* props = ((cAssetBrowser*)SP::AssetBrowser())->mpProps;
+        v = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0xc6bcae27, g13f08c0);
     }
 
-    if (mTxtAuthor) mTxtAuthor->SetFlag(1, mIsSelected);
-
-    float add = mIsSelected ? v : 0.0f;
-    float base = mOriginalHeight;
-    mTargetHeight = base + add;
+    mTargetHeight = mOriginalHeight + (mIsSelected ? v : 0.0f);
 
     if (!mLayout) return;
     EA::UTFWin::IWindow* w = mLayout->FindWindowByID(0x07d5f060, true);
     if (w) {
-        bool flag;
-        if (mFeedType == 0xb && mIsSelected)
-            flag = true;
-        else
-            flag = false;
-        w->SetFlag(1, flag);
+        w->SetFlag(1, (mFeedType == 0xb && mIsSelected) ? true : false);
     }
 
     if (mFeedIsManagedByUser) {
@@ -972,30 +969,27 @@ void FeedItem::FUN_006673a0(bool sel)
         return;
     }
 
-    if (mFeedType != 0xb) {
-        EA::UTFWin::IWindow* w4 = mLayout->FindWindowByID(0x748e61d2, true);
-        if (w4)
-            w4->SetFlag(1, mIsSelected);
-        if (mAuthorID != 0) {
-            EA::UTFWin::IWindow* w5 = mLayout->FindWindowByID(0xb48e8be4, true);
-            if (w5)
-                w5->SetFlag(1, mIsSelected);
-        }
+    if (mFeedType == 0xb) {
+        void* ms = Pollinator_0067cb30();
+        void* sub = *(void**)((char*)ms + 0x58);
+        unsigned char bl = ((Sub54*)sub)->FUN_0054eac0(mOTDBFeedID);
+        EA::UTFWin::IWindow* w6 = mLayout->FindWindowByID(0x07c64218, true);
+        if (w6)
+            w6->SetFlag(1, (mIsSelected && !bl) ? true : false);
+        EA::UTFWin::IWindow* w7 = mLayout->FindWindowByID(0x07c64df0, true);
+        if (!w7) return;
+        w7->SetFlag(1, (mIsSelected && bl) ? true : false);
         return;
     }
 
-    void* ms = SP::MessageServer();
-    void* sub = *(void**)((char*)ms + 0x58);
-    unsigned char bl = ((Sub54*)sub)->FUN_0054eac0(mOTDBFeedID);
-    EA::UTFWin::IWindow* w6 = mLayout->FindWindowByID(0x07c64218, true);
-    if (w6) {
-        bool flag = mIsSelected && !bl;
-        w6->SetFlag(1, flag);
+    EA::UTFWin::IWindow* w4 = mLayout->FindWindowByID(0x748e61d2, true);
+    if (w4)
+        w4->SetFlag(1, mIsSelected);
+    if (mAuthorID != 0) {
+        EA::UTFWin::IWindow* w5 = mLayout->FindWindowByID(0xb48e8be4, true);
+        if (w5)
+            w5->SetFlag(1, mIsSelected);
     }
-    EA::UTFWin::IWindow* w7 = mLayout->FindWindowByID(0x07c64df0, true);
-    if (!w7) return;
-    bool flag2 = mIsSelected && bl;
-    w7->SetFlag(1, flag2);
 }
 
 // @ 0x006676b0
