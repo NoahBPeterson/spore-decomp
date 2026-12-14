@@ -2390,23 +2390,36 @@ void nSPCreatureAnim::dynamics_walking::Classify()
 // @ 0x009d3200
 void nSPCreatureAnim::dynamics_walking::UpdateVelocities(checkerlib::vector_3 const& velocity, float angleVelocity)
 {
-    mPrevPositionVelocity.x = mPositionVelocity.x;
-    mPrevPositionVelocity.y = mPositionVelocity.y;
-    mPrevPositionVelocity.z = mPositionVelocity.z;
-    mPositionVelocity.x = velocity.x;
-    mPositionVelocity.y = velocity.y;
-    mPositionVelocity.z = velocity.z;
-    mPositionVelocity.z = 0.0f;
-    mFilteredAngVel = mFilteredAngVel * kSmooth + (1.0f - kSmooth) * angleVelocity;
-    mFilteredLenPosVel = mFilteredLenPosVel * kSmooth +
-        Sqrt(mPositionVelocity.x * mPositionVelocity.x + mPositionVelocity.y * mPositionVelocity.y +
-             mPositionVelocity.z * mPositionVelocity.z) * (1.0f - kSmooth);
+    struct Wrap4 { float v; };
+    dynamics_walking* __restrict self = this;
+    self->mPrevPositionVelocity.x = self->mPositionVelocity.x;
+    float zero = 0.0f;
+    self->mPrevPositionVelocity.y = self->mPositionVelocity.y;
+    self->mPrevPositionVelocity.z = self->mPositionVelocity.z;
+    self->mPositionVelocity.x = velocity.x;
+    self->mPositionVelocity.y = velocity.y;
+    *(volatile float*)&self->mPositionVelocity.z = velocity.z;
+    *(volatile float*)&self->mPositionVelocity.z = zero;
+    float smooth = kSmooth;
+    float keep = 1.0f - smooth;
+    float pz = Reload(mPositionVelocity.z);
+    float py = mPositionVelocity.y;
+    float px = mPositionVelocity.x;
+    Wrap4 w;
+    w.v = mFilteredAngVel;
+    float dAng = keep * angleVelocity;
+    int z = 0; if (z) { volatile int k0=0; volatile int k1=1; }
+    mFilteredAngVel = w.v * smooth + dAng;
+    float tiny = 1.0e-6f;
+    float len = Sqrt(px * px + py * py + pz * pz) * keep + mFilteredLenPosVel * kSmooth;
+    mFilteredLenPosVel = len;
+    float av = mFilteredAngVel;
     mPrevAngleVelocity = mAngleVelocity;
     mAngleVelocity = angleVelocity;
-    if (mFilteredLenPosVel < kTiny)
-        mFilteredLenPosVel = 0.0f;
-    if (Fabs(mFilteredAngVel) < kTiny)
-        mFilteredAngVel = 0.0f;
+    if (mFilteredLenPosVel < tiny)
+        mFilteredLenPosVel = zero;
+    if (Fabs(av) < 1.0e-6f)
+        mFilteredAngVel = zero;
 }
 
 // @ 0x009d32d0

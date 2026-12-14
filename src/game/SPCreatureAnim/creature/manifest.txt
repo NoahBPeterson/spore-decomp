@@ -52,3 +52,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009beec0@@YAXPAUWiggleInstance@@0PBU1@@Z  009beec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009c3150@@YAHPAUAnimOwner@@PAUWordVec@@PAPAII@Z  009c3150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b4ce0@creature_static_data_s009b_3e40@nSPCreatureAnim@@QAEXXZ  009b4ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b4d90@@YAIPAUcreature_static_data_s009b_3e40@nSPCreatureAnim@@PAUcreature_body_static_data_s009b_3e40@2@@Z  009b4d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
