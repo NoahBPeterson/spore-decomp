@@ -970,17 +970,19 @@ void cSPPlayModeSubModePhoto_s0063_e880::StartCameraFlash()
 // @ 0x0063f060
 void cSPPlayModeSubModePhoto_s0063_e880::FUN_0063f060()
 {
-    uint32_t val[2];
-    uint32_t zero[2] = {0, 0};
     uint32_t* p = (uint32_t*)pad[2];
     IRangeTarget* t = *(IRangeTarget**)p;
-    val[0] = p[5] | p[1];
-    val[1] = p[6] | p[2];
-    t->SetRange((uint64_t*)val, (uint64_t*)zero, 6);
-    p = (uint32_t*)pad[2];
-    val[0] = p[5] | p[1];
-    val[1] = p[6] | p[2];
-    ((IRangeTarget*)(*(void**)(*(char**)&pad[0] + 0x8c)))->SetRange((uint64_t*)val, (uint64_t*)zero, 6);
+    uint64_t zero = 0;
+    {
+        uint64_t val = *(uint64_t*)(p + 5) | *(uint64_t*)(p + 1);
+        t->SetRange(&val, &zero, 6);
+    }
+    {
+        uint32_t* p2 = (uint32_t*)pad[2];
+        IRangeTarget* t2 = (IRangeTarget*)(*(void**)(*(char**)&pad[0] + 0x8c));
+        uint64_t val = *(uint64_t*)(p2 + 5) | *(uint64_t*)(p2 + 1);
+        t2->SetRange(&val, &zero, 6);
+    }
 }
 
 // @ 0x0063f0e0
