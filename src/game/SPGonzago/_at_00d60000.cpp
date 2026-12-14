@@ -177,7 +177,7 @@ void   FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0
 struct CreatureLocoT {
 };
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
-namespace SP { void*  StarManager(void* x); }                          // 0xb3d2a0
+void*  FUN_00b3d2a0(void* x);                          // 0xb3d2a0
 struct AimResult {
   uint8_t mValid;             // +0x00
   uint8_t mPad01[3];
@@ -488,7 +488,7 @@ void FUN_00d652f0(IRef* object)
 // @ 0x00d65330
 uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_t arg5, AimResult* out)
 {
-  void* ctx = SP::StarManager(0);
+  void* ctx = FUN_00b3d2a0(0);
   int* world = (int*)((uint8_t*)ctx + 0x164);
   void* handle = FUN_00d99500((uint32_t)world);
   if (handle == 0)

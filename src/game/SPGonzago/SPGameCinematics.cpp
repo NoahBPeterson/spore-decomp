@@ -39,7 +39,7 @@ extern "C" int  EffectsRenderer() throw(...);                          // 0x0067
 int  FUN_0067dd80();                          // 0x0067dd80 ModelManager
 int  FUN_0067ddd0();                          // 0x0067ddd0 EffectsManagerPtr
 int  FUN_0067dcc0();                          // 0x0067dcc0 MessageServer
-namespace SP { int  CinematicManager(); }                          // 0x00b3d4d0 GetTriggerMgr
+int  FUN_00b3d4d0();                          // 0x00b3d4d0 GetTriggerMgr
 int  FUN_00b26710();                          // 0x00b26710
 void FUN_00ad7df0();                          // 0x00ad7df0
 void FUN_00ad7dc0();                          // 0x00ad7dc0
@@ -129,7 +129,7 @@ bool cGameCinematicsAppMode::OnKeyDown(int k, int v)
             return true;
         }
     } else if (k == 0x1b && v == 0) {
-        ((Sim*)SP::CinematicManager())->goExit();
+        ((Sim*)FUN_00b3d4d0())->goExit();
         ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return true;
     }
@@ -143,7 +143,7 @@ void cGameCinematicsAppMode::HandleSimulationUpdate(float a, float b)
 {
     int iVar1 = SseRoundToInt(b * 1000.0f);
     int iVar2 = SseRoundToInt(a * 1000.0f);
-    int trigger = SP::CinematicManager();
+    int trigger = FUN_00b3d4d0();
     ((CTriggerImpl*)(trigger + 4))->Update(iVar1, iVar2);
     ((cPlanetModel_s00b8_c330*)PLANETMODEL())->UpdateMinimap(iVar1, 0, 0);
 }
@@ -260,7 +260,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int u = Renderer_0067dd50();
         void* fp = *(void**)((char*)(*obj) + 0x90);
         ((FV1)fp)(obj, u);
-        ((Sim*)SP::CinematicManager())->goStop();
+        ((Sim*)FUN_00b3d4d0())->goStop();
         int ur = ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return (unsigned)ur & 0xffffff00u;
     }

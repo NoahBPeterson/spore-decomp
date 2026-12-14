@@ -129,8 +129,8 @@ public:
     uint8_t        pad000[0x13c];                        // +0x000 .. +0x13b
     cSpeciesList*  mpSpeciesList;                        // +0x13c
 };
-namespace SP { cPlantSpeciesManager* __cdecl           PlantSpeciesManager(); }   // 0x00b3d420
-namespace SP { cTerrainDistributeInfo_s00c7_ff90* __cdecl         GamePlantManager(); }   // 0x00b3d3b0
+extern cPlantSpeciesManager* __cdecl           FUN_00b3d420();   // 0x00b3d420
+extern cTerrainDistributeInfo_s00c7_ff90* __cdecl         FUN_00b3d3b0();   // 0x00b3d3b0
 struct SpeciesKeyNode {
     tSpeciesKey key;
     int32_t value;
@@ -182,8 +182,8 @@ public:
 // ---- items of slice s00c81ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl SP_PlanetModel();                        // 0x00b3d350 SP::PlanetModel
 namespace SP { void  __cdecl AnimalSpeciesManager(); }                          // 0x00b3d450
-namespace SP { void  __cdecl PlantSpeciesManager(void* a); }                   // 0x00b3d420
-namespace SP { void  __cdecl GamePlantManager(void* a); }                   // 0x00b3d3b0 (also 0-arg overload)
+void  __cdecl FUN_00b3d420(void* a);                   // 0x00b3d420
+void  __cdecl FUN_00b3d3b0(void* a);                   // 0x00b3d3b0 (also 0-arg overload)
 void  __cdecl FUN_00b2bbe0();                          // 0x00b2bbe0
 void* __cdecl FUN_00b90410(void* cell);                // 0x00b90410
 s32   __cdecl FUN_00b8f860();                          // 0x00b8f860
@@ -1743,13 +1743,13 @@ bool __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::AddPlantSpecies(tSpeciesKey* pK
             ++i;
         } while (i < count);
     }
-    if (!SP::PlantSpeciesManager()->GetSpeciesFromID(pKey))
+    if (!FUN_00b3d420()->GetSpeciesFromID(pKey))
         return false;
     if (count >= 9)
         return false;
     mpPlanet->PushKeyBC(pKey);
     *mSpeciesTable.FUN_00c80110(pKey) = 0;
-    SP::GamePlantManager()->SetInfoFromProps();
+    FUN_00b3d3b0()->SetInfoFromProps();
     return true;
 }
 
@@ -1832,9 +1832,9 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
     first = vec;
   }
 
-  SP::GamePlantManager(0);
+  FUN_00b3d3b0(0);
   FUN_00b2bbe0();
-  SP::PlantSpeciesManager(key);
+  FUN_00b3d420(key);
   u32 ret = 0;
   char* cell = (char*)FUN_00b90410(key);
   if (cell != 0) {
@@ -1843,7 +1843,7 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
     if (k == 0x29c388a) kind = 2;
     else if (k == 0x3a8be428) kind = 4;
     else if (k == 0x6d60a1cc) kind = 1;
-    SP::GamePlantManager((void*)kind);
+    FUN_00b3d3b0((void*)kind);
     ret = FUN_00b2a750(kind);
   }
 
@@ -1877,7 +1877,7 @@ void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
   int n = (*(int*)((char*)arr + 0xc0) - *(int*)((char*)arr + 0xbc)) / 12;
   if (n == 0) return;
 
-  SP::PlantSpeciesManager(0);
+  FUN_00b3d420(0);
   u32 r6 = gLowLODRandom[0].RandomUint32Uniform(3);
   u32 r7 = gLowLODRandom[0].RandomUint32Uniform(3);
   u32 r8 = gLowLODRandom[0].RandomUint32Uniform(3);

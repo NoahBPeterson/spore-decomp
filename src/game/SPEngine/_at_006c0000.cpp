@@ -82,7 +82,7 @@ struct Mat4 {
 };
 struct Rec24 { uint32_t f0, f1, f2, f3, f4, f5; };
 void AdjustHeap(Rec24* base, int hole, int len, int top, Rec24 value);
-namespace SP { int FindEltArrayIndex(int res, int a, int b, int c, int d); }
+int FUN_0071ddc0(int res, int a, int b, int c, int d);
 struct RefCounted {
   virtual void AddRef();   // vtable[0]
   virtual void Release();  // vtable[1]
@@ -680,7 +680,7 @@ struct StreamEntry {
 
 StreamEntry* FindStreamEntry(const Model* model, int usage)
 {
-  int idx = SP::FindEltArrayIndex((int)model, 2, 0, usage, 0xe);
+  int idx = FUN_0071ddc0((int)model, 2, 0, usage, 0xe);
   if (idx < 0)
     return 0;
   int* slots = (int*)model;

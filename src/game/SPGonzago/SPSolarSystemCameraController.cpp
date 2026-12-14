@@ -976,7 +976,7 @@ void RecordEvent2(uint32_t a, uint32_t b);  // KillSetiEffects
 void  __cdecl FUN_01017fe0();                        // 0x01017fe0
 void* __cdecl FUN_010666a0();                        // 0x010666a0
 void* __cdecl FUN_0067cac0();                        // 0x0067cac0
-namespace SP { void* __cdecl CinematicManager(); }                        // GetTriggerMgr
+void* __cdecl FUN_00b3d4d0();                        // GetTriggerMgr
 unsigned char __cdecl FUN_01044920();                // 0x01044920
 bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 unsigned char __cdecl FUN_01042450();                // 0x01042450
@@ -2695,7 +2695,7 @@ void UFO::b670(float param)
     void* inv = ((SP::cSPSimulatorSpaceGame*)E_s0101_aea0(FUN_00ffbe50()))->GetPlayerInventory();
     if (!inv) return;
     if (!E_s0101_aea0(inv)->FUN_00c37170()) return;
-    void* tm = SP::CinematicManager();
+    void* tm = FUN_00b3d4d0();
     if (*(int*)((char*)tm + 0x2c) == 1 || *(int*)((char*)tm + 0x2c) == 2) return;
 
     float camDist = ((::cBiomeSub_s00fb_7ba0*)E_s0101_aea0(SP::GetUFOKinestheticsTuning()))->GetA();

@@ -125,7 +125,7 @@ extern "C" void FUN_007740f0() throw(...);
 extern "C" int FUN_006ac0a0(int a, void* p) throw(...);
 bool FUN_00757d20(void* p);
 extern "C" void FUN_0072fff0(void* p, RefVec* out) throw(...);
-namespace SP { int FindEltArrayIndex(void* m, int a, int b, int c, int d); }
+int FUN_0071ddc0(void* m, int a, int b, int c, int d);
 BakeRec* FUN_0076fb10(void* p);
 void FUN_0076fc90(SkelInfo* a, void* idx, int n, int m, void* b, void* c, void* d);
 void FUN_00774110(SInfo* s, void* a, void* rec, int k);
@@ -639,8 +639,8 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         Mesh* a = (Mesh*)v2.b[i];
         Mesh* b = (Mesh*)v1.b[i];
         if (!CompareModelBuilders((RuntimeModelBuilder*)a, (RuntimeModelBuilder*)b)) return 5;
-        int s1 = SP::FindEltArrayIndex(a, 1, -1, 3, 0xe);
-        int s2 = SP::FindEltArrayIndex(b, 1, -1, 3, 0xe);
+        int s1 = FUN_0071ddc0(a, 1, -1, 3, 0xe);
+        int s2 = FUN_0071ddc0(b, 1, -1, 3, 0xe);
         if (s1 < 0 || s2 < 0) return 5;
         int parts = ((ComplexityBlock*)a)->GetEntryCount();
         uint32_t* q = (uint32_t*)(a->part + 0x44);

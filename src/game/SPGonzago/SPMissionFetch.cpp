@@ -654,7 +654,7 @@ struct FetchMission {
 extern "C" bool  __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);      // 0x004eb930
 struct SpeciesMgr { };   // 0x004df550 (editor) / 0x00b90410 (plant)
 extern "C" void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y) throw(...); // 0x00bc1b10
-namespace SP { void* __cdecl SpaceTrading(void* p); }                   // 0x00b3d3d0
+void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
 void  FUN_0103aa00(void* p);                           // 0x0103aa00 (thiscall)
 void* __cdecl FUN_00c71e30(void* planet);              // 0x00c71e30
 typedef void (__thiscall *VFn0)(void* pThis);
@@ -1564,7 +1564,7 @@ bool FetchMission::Init()
             pp.mCost = 2;
             void* pl = PickPlanet(&pp);
             if (pl) {
-                void* q = SP::SpaceTrading(pl);
+                void* q = FUN_00b3d3d0(pl);
                 FUN_0103aa00(q);
             }
             ((TwoArrayOwner*)&pp)->Free();
@@ -1617,7 +1617,7 @@ bool FetchMission::Init()
             }
             ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pl));
             void* tp = GetTargetPlanet();
-            FUN_00bc1b10((TerraMgr*)SP::SpaceTrading(tp), tp, 0, 0);
+            FUN_00bc1b10((TerraMgr*)FUN_00b3d3d0(tp), tp, 0, 0);
             ((TwoArrayOwner*)&pp)->Free();
         }
     }

@@ -16,7 +16,7 @@ extern "C" float f010307a0(void*, unsigned int, unsigned int) throw(...);  // 0x
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
-namespace SP { void* __stdcall StarManager(void* a); }                  // 0x00b3d2a0 SP::StarManager
+extern "C" void* __stdcall FUN_00b3d2a0(void* a);                  // 0x00b3d2a0 SP::StarManager
 static const float gMillisecondsPerSecond = 1000.0f;     // 0x013ec5b4 1000.0f
 static const float gSecondsPerTick = 0.01f;            // 0x013eb960 0.01f
 #pragma intrinsic(_ReadWriteBarrier)
@@ -305,7 +305,7 @@ void __fastcall RegisterShaderDataInfo(void* mgr);  // 0x010414c0 (stays in the 
 // @ 0x010407d0
 int __thiscall cSpaceTuning::FUN_010407d0(void* param)
 {
-    void* star = SP::StarManager(param);
+    void* star = FUN_00b3d2a0(param);
     void* host = ((tHost*)star)->FUN_00baf700();
     float travelTime = f010307a0(host, kStarPropTravelTimeLow, kStarPropTravelTimeHigh);
     float scaled = (float)m94 * travelTime;

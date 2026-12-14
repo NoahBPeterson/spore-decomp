@@ -248,7 +248,7 @@ extern "C" AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
 // ---- items of slice s01335f70 end
 
 // ---- items of slice s00c2e420 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP { void* SpeciesRelationshipManager(void*, int, int); }
+extern "C" void* FUN_00b3d4c0(void*, int, int);
 // Typed stand-ins for the objects the callees below belong to: each member is a thiscall (this in ecx, callee pops
 // its own arguments), as retail's callee is.  The address is in the member's name.
 struct GoalMgrStub {                                    // FUN_00b3d4c0()
@@ -269,7 +269,7 @@ struct TriggerMgrStub {                                 // FUN_00b3d4d0()
 };
 struct RelClassifyStub { };  // 0x00d00a70 ClampClassify
 extern "C" TribeStub* FUN_00cd40b0() throw(...);                   // 0x00cd40b0 cTribeModeStrategy::Instance
-namespace SP { TriggerMgrStub* CinematicManager(); }              // 0x00b3d4d0 GetTriggerMgr
+extern "C" TriggerMgrStub* FUN_00b3d4d0();              // 0x00b3d4d0 GetTriggerMgr
 PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" void  FUN_00c46500(void*);
 extern "C" void  FUN_00c449c0();
@@ -696,7 +696,7 @@ unsigned int Owner_s00c2_ecd0::GetFlagsProperty()
 void MissionStub::FUN_00c2ed20(int* out1, int* out2)
 {
     char* self = (char*)this;
-    GoalMgrStub* mgr = ((GoalMgrStub*(*)())SP::SpeciesRelationshipManager)();
+    GoalMgrStub* mgr = ((GoalMgrStub*(*)())FUN_00b3d4c0)();
 
     int old8c = *(int*)(self + 0x8c);
     int olda0 = *(int*)(self + 0xa0);
@@ -1118,19 +1118,19 @@ char MissionStub::FUN_00c2f690()
 
     if (code == 1)
     {
-        int t = ((::cTriggerMgr*)SP::CinematicManager())->PostTrigger((int)((void*)g_146b300), 1, 1, 0, 0, 0);
+        int t = ((::cTriggerMgr*)FUN_00b3d4d0())->PostTrigger((int)((void*)g_146b300), 1, 1, 0, 0, 0);
 
         int* obj2 = *(int**)(self + 0x80);
         int ap = ((int(__thiscall*)(void*))(*(void***)obj2)[0xac / 4])(obj2);
         int* target = (ap != 0) ? (int*)(ap + 0x34) : 0;
 
         ActionTargetStub tgt;
-        SP::CinematicManager()->FUN_00ae09b0(0xd749c1, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target)), t);
+        FUN_00b3d4d0()->FUN_00ae09b0(0xd749c1, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target)), t);
         ((::CActTarget_s00ad_7ad0*)&tgt)->Dtor();
 
         int q = *(int*)(self + 0x80);
         int* target2 = (q != 0) ? (int*)(q + 0x120) : 0;
-        SP::CinematicManager()->FUN_00ae09b0(0xe44aea33, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target2)), t);
+        FUN_00b3d4d0()->FUN_00ae09b0(0xe44aea33, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target2)), t);
         ((::CActTarget_s00ad_7ad0*)&tgt)->Dtor();
 
         TribeStub* s3 = FUN_00cd40b0();

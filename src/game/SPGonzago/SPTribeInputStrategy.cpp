@@ -380,7 +380,7 @@ extern "C" cTribeModeStrategy* __cdecl TribeMissionManager() throw(...);  // 0x0
 extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags) throw(...);  // 0x00cce9b0
 cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
 struct S00c04590 { };   // 0x00c04590
-namespace SP { void* __cdecl SpeciesRelationshipManager(void* pObject, int32_t nA, int32_t nB); }  // 0x00b3d4c0
+void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0
 struct S00ba3f90 { };  // 0x00ba3f90
 struct S00b706a0 { };  // 0x00b706a0
 void* __cdecl FUN_00c0c1a0(void* pObject);       // 0x00c0c1a0
@@ -889,7 +889,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         if (*(int32_t*)((uint8_t*)pInfo + 0x15c) == 7)
             return;
 
-        void* pTameState = SP::SpeciesRelationshipManager((uint8_t*)pAnimal + 0xb28, 0, 0);
+        void* pTameState = FUN_00b3d4c0((uint8_t*)pAnimal + 0xb28, 0, 0);
         if (((Goal*)pTameState)->Resolve(0, 0, 0) == 6) {
             cTribe_s00cd_0aa0* pTribe = ((cTribe_s00cd_0aa0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
             if (!SP::DomesticateAnimal(pAnimal, pTribe))

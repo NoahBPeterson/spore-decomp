@@ -356,7 +356,7 @@ private:
 };
 } }
 extern "C" char  __cdecl FUN_00932580(void* buf, void* a);
-namespace EA { namespace IO { namespace File { char  __cdecl Move(void* buf, void* path, int a); } } }
+extern "C" char  __cdecl FUN_00931ff0(void* buf, void* path, int a);
 extern "C" char  __cdecl IO_File_Exists(void* buf);
 extern "C" char  __cdecl IO_File_Remove(const wchar_t* path);   // 0x00931fd0
 extern "C" int   __cdecl CopyDatabaseRecords(void* db, void* src, int a, int b);
@@ -1945,7 +1945,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
             int nAccess = mnAccessFlags;
             mActive.mExtent = (int)(nExtent & 0xfffffffe);
             if (((TFb0)(*(void***)this)[0x1c / 4])(this)) {
-                if (EA::IO::File::Move(szPath, mPath.mpBegin, 1) == 0) {
+                if (FUN_00931ff0(szPath, mPath.mpBegin, 1) == 0) {
                     ((TFb3i)(*(void***)this)[0x18 / 4])(this, nAccess, 6, 0);
                     cResult = 0;
                 } else {

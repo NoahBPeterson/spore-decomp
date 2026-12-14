@@ -391,7 +391,7 @@ void* __cdecl  FUN_00b2f740();                       // returns char
 namespace SPUIHelpers { void* __cdecl  IsAppWindowActive(); }                       // returns char
 
 void* __cdecl  FUN_00b3d2c0();                       // SP::RelationshipManager
-namespace SP { void* __stdcall MissionUI(int); }                   // 0x00b3d3f0 -> void*
+void* __stdcall FUN_00b3d3f0(int);                   // 0x00b3d3f0 -> void*
 void* __stdcall FUN_00b3d470(void*);                 // 0x00b3d470 -> void*
 int   __stdcall FUN_01021230(int);                   // 0x01021230
 int   __stdcall FUN_01021230_0();                    // 0x01021230 (no-arg call site)
@@ -646,7 +646,7 @@ extern "C" void* GetSpaceRelationshipTuning() throw(...);                       
 int   FUN_01041c50(char* name, int a, int b);                  // 0x01041c50
 void* FUN_00401010();                                          // 0x00401010
 void* FUN_00449c20(void* a, void* b);                          // 0x00449c20
-namespace SP { void* FindOrthoVector(void* a, void* b); }                          // 0x006985b0
+void* FUN_006985b0(void* a, void* b);                          // 0x006985b0
 void* FUN_0069b440(void* a, void* b, void* c);                 // 0x0069b440
 extern "C" void* FUN_00bc30b0() throw(...);                                          // 0x00bc30b0
 struct cSelf
@@ -3885,7 +3885,7 @@ void AppMode::f9ea0(int key, int param3)
                 void* cm = SP::GetCommManager();
                 char c = (char)(int)E(cm)->FUN_00ae9390();
                 if (!c) {
-                    void* t = SP::MissionUI(-0xe);
+                    void* t = FUN_00b3d3f0(-0xe);
                     E(t)->FUN_00e190c0(-0xe);
                 }
             }
@@ -3894,7 +3894,7 @@ void AppMode::f9ea0(int key, int param3)
                 void* cm = SP::GetCommManager();
                 char c = (char)(int)E(cm)->FUN_00ae9390();
                 if (!c) {
-                    void* t = SP::MissionUI(-0xd);
+                    void* t = FUN_00b3d3f0(-0xd);
                     E(t)->FUN_00e190c0(-0xd);
                 }
             }
@@ -3907,7 +3907,7 @@ void AppMode::f9ea0(int key, int param3)
             }
         }
     }
-    void* t2 = SP::MissionUI(0);
+    void* t2 = FUN_00b3d3f0(0);
     char c2 = (char)(int)E(t2)->FUN_00e18c70(0);
     if (c2) return;
     void* gi = SP::GameInputManager();
@@ -4483,7 +4483,7 @@ bool cAppModeSpace_s00fd_ade0::FUN_00fdb330(int a, float f1, float f2)
             uint8_t sC[0x50];
             ((cSelf*)sA)->FUN_00434040();
             FUN_00449c20(sB, sA);
-            void* r1 = SP::FindOrthoVector(sC, sB);
+            void* r1 = FUN_006985b0(sC, sB);
             FUN_00449c20(sB, r1);
             void* r2 = FUN_0069b440(sC, sB, sA);
             ((V18p*)r2)->Put(sA);

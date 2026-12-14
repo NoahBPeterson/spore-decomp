@@ -976,8 +976,8 @@ void* __cdecl FUN_00ba3ea0(void*, void*, void*);         // 0x00ba3ea0
 void __cdecl FUN_00ba36f0(void*, void*, void*);          // 0x00ba36f0
 void* __cdecl FUN_00ba4520(void*);                       // 0x00ba4520
 void* __cdecl GetCommContext(void* self);                // 0x00ce6950
-namespace SP { void __cdecl SpeciesRelationshipManager(void*); }                        // 0x00b3d4c0
-namespace SP { void __cdecl RelationshipManager(void*); }                        // 0x00b3d4f0
+void __cdecl FUN_00b3d4c0(void*);                        // 0x00b3d4c0
+void __cdecl FUN_00b3d4f0(void*);                        // 0x00b3d4f0
 void __cdecl FUN_00e30d20(void*);                        // 0x00e30d20
 void __cdecl FUN_00675370();                             // 0x00675370
 char __cdecl FUN_00675e80(uint);                         // 0x00675e80
@@ -1193,7 +1193,7 @@ extern "C" void* __fastcall FUN_00ba8010(void* self, int, void* out, int x);    
 extern "C" void  __fastcall FUN_00b8dde0(void* self, int, void* x, int y); // 0xb8dde0
 extern "C" void* __cdecl FUN_00f48a80();                               // 0xf48a80
 extern "C" void* __fastcall FUN_00b8d8e0(void* self, int, void* out);  // 0xb8d8e0
-namespace SP { void* __cdecl SpaceTrading(void* o, int x); }                 // 0xb3d3d0
+extern "C" void* __cdecl FUN_00b3d3d0(void* o, int x);                 // 0xb3d3d0
 extern "C" void  __fastcall FUN_0103ca40(void* self, int);             // 0x103ca40
 extern "C" bool  __fastcall FUN_00bb9af0(void* self, int, int x);      // 0xbb9af0
 extern "C" void  __fastcall FUN_00bb9b00(void* self, int, int a, int b); // 0xbb9b00
@@ -3010,7 +3010,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     char* f = (char*)FUN_00ba4520(p2);
     *f = 1;
     void* p3 = FUN_00c0bc00();
-    SP::SpeciesRelationshipManager(p3);
+    FUN_00b3d4c0(p3);
     int state = FUN_00ba3f90((int)p3, obj, 0);
     void* mode2 = (void*)SP_GetCurrentGameMode_s00ba_47b0();
     if (mode2 == &DAT_01654c10) {
@@ -3046,7 +3046,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     }
     char e = (char)((int(__thiscall*)(void*))((void**)*(void**)((char*)obj + 0xc0))[0x16])((char*)obj + 0xc0);
     FUN_00ba5e10(obj, (e ? 6 : 0) + 1);
-    SP::RelationshipManager(p3);
+    FUN_00b3d4f0(p3);
     FUN_00e30d20(p3);
     void* mode4 = (void*)SP_GetCurrentGameMode_s00ba_47b0();
     if (mode4 == &DAT_01654c01) {
@@ -4085,7 +4085,7 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
         body->mfB0 = orbit[3];   // +0xb0
         body->mfB4 = orbit[2];   // +0xb4
 
-        void* r = SP::SpaceTrading(body, 1);
+        void* r = FUN_00b3d3d0(body, 1);
         FUN_0103ca40(r, 0);
 
         star->mnBodyIndex++;

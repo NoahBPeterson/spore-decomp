@@ -242,7 +242,7 @@ struct E207Obj {
 
 // ---- items of slice s00d1e930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
-namespace SP { char  ReadAbilityData(void*, void*); }                            // 0x004d92b0 cdecl ReadAbilityData
+char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
 char  FUN_00685520(int);                                     // 0x00685520 cdecl
 void  FUN_00555e80(void*, void*);                            // 0x00555e80 cdecl
 void  FUN_00d1f160(uint32_t, uint32_t*, int, void**);        // 0x00d1f160 cdecl
@@ -726,7 +726,7 @@ void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, int count, void** arr)
                     rc_release(old);
             }
 
-            SP::ReadAbilityData(arr[0], local4);
+            FUN_004d92b0(arr[0], local4);
         }
 
         data++;

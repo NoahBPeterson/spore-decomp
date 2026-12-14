@@ -417,7 +417,7 @@ void* ModelManager();                                     // 0x0067dd80
 namespace SP { extern "C" void* Renderer_0067dd50() throw(...); } // 0x0067dd50
 extern "C" void* Renderer_0067dd50() throw(...);
 void* SimTicker();                                        // 0x00b3d330
-namespace SP { cUIMissionCardPanel* ToolManager(); }                      // 0x00b3d400
+cUIMissionCardPanel* FUN_00b3d400();                      // 0x00b3d400
 namespace SP {
 // SP::cSPSpaceGfx (no header yet): the members the SpaceGfx() callers in this file use.
 class cSPSpaceGfx {
@@ -1145,7 +1145,7 @@ struct Raw {
     void* Fffc230();                   // 0x00ffc230
 };
 void*   __cdecl FUN_00f473a0(size_t n, const char* name, int32_t a, int32_t b, int32_t c, int32_t d);   // 0x00f473a0
-namespace SP { TriggerMgr* __cdecl CinematicManager(void); }                                   // 0x00b3d4d0
+TriggerMgr* __cdecl FUN_00b3d4d0(void);                                   // 0x00b3d4d0
 NounMgr*    __cdecl FUN_00b3d300_s0100_a7c0(void);                                   // 0x00b3d300
 namespace SP { ToolMgr*    __cdecl GameModeManager(void); } // 0x00b3d320
 void*       __cdecl FUN_00b3d2a0(int32_t key);                            // 0x00b3d2a0
@@ -2266,7 +2266,7 @@ void cSPSimulatorSpaceGame::FUN_01003230()
             FUN_00ff9390(mpEditorResult);                    // 0x00ff9390
     }
 
-    cUIMissionCardPanel* panel = SP::ToolManager();             // 0x00b3d400
+    cUIMissionCardPanel* panel = FUN_00b3d400();             // 0x00b3d400
     if (panel != 0) {
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->RefreshFromMissionList();                     // 0x00e184d0
         panel->SetCardsVisibility(true);                     // 0x00e14c10
@@ -4657,7 +4657,7 @@ void LoadEmbassyList(void* owner, EmbVec_s0100_a640* list)
 bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
 {
     if (a6 == 0) {
-        TriggerMgr* tm = SP::CinematicManager();
+        TriggerMgr* tm = FUN_00b3d4d0();
         if (tm->m2C == 1 || tm->m2C == 2) {
             freeStr(str);
             return false;
@@ -4668,7 +4668,7 @@ bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
     void* sphere = ((SP::cTerrainEditor*)nm)->GetCurrentTerrainSphere();
     if (sphere != 0) {
         if (((::cHashTableD*)sphere)->Contains((unsigned int)((void*)(size_t)a5))) {
-            SP::CinematicManager()->Notify();
+            FUN_00b3d4d0()->Notify();
             freeStr(str);
             return false;
         }
@@ -4909,7 +4909,7 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
         mpFragEnd = (char*)mpFragEnd - ((char*)last - (char*)first);
     }
 
-    SP::CinematicManager()->Notify();
+    FUN_00b3d4d0()->Notify();
 }
 
 // @ 0x0100aec0

@@ -288,7 +288,7 @@ cStarManager*          __stdcall StarManager(void* pOut, int32_t nKind);   // 0x
 cStarManager*          __stdcall StarManager(void* pA, void* pB);       // 0x00b3d2a0
 void*  __stdcall FUN_01021300(void* pAsset);                            // 0x01021300
 void   __fastcall FUN_00baf790(cStarManager* pThis);                    // 0x00baf790
-namespace SP { void*  __stdcall PlanetImpostorManager(void* pPlanet); }                           // 0x00b3d360
+void*  __stdcall FUN_00b3d360(void* pPlanet);                           // 0x00b3d360
 extern "C" void   __fastcall FUN_00b7d580(void* pThis) throw(...);                            // 0x00b7d580
 // ---- items of slice s00c4a850 end
 
@@ -649,7 +649,7 @@ bool cSPMissionAdventureBase::RerollAdventureAsset()
         void* pPlanetData = pPlanet->mpData13C;
         void* pAssetRef = FUN_01021300(mpData1f4);
         FUN_00baf790(StarManager(pPlanetData, pAssetRef));
-        FUN_00b7d580(SP::PlanetImpostorManager(pPlanet));
+        FUN_00b7d580(FUN_00b3d360(pPlanet));
     }
     return bResult;
 }

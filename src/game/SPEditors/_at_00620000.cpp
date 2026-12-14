@@ -199,7 +199,7 @@ struct RandomOwner {
 Vector3* __cdecl FUN_00699600(Vector3* out, const Vector3* a, const Vector3* b, float t);
 void __cdecl FUN_0069b840(float a, float b, float c);
 void __cdecl FUN_0069b760(int a, int b, int c);
-namespace SP { void __cdecl DifferenceBetweenAnglesRad(float a, float b); }
+void __cdecl FUN_00699730(float a, float b);
 extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up) throw(...);
 extern "C" Quaternion* __cdecl Slerp_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f) throw(...);
 struct T9f0 { };
@@ -684,7 +684,7 @@ void __stdcall w_624a70(int a, int b, int c)
 // @ 0x00624ab0
 void __stdcall w_624ab0(float a, float b)
 {
-    SP::DifferenceBetweenAnglesRad(a, b);
+    FUN_00699730(a, b);
 }
 
 // @ 0x00624b80

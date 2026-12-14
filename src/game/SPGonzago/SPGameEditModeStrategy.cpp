@@ -109,7 +109,7 @@ typedef float          f32;
 #define VFN(p, byteOff)  (((void**)(*(void**)(p)))[(byteOff) / 4])
 extern "C" void   EA_Messaging_RemoveHandler(void*, void*, void*, u32, u32);//0x00571db0
 extern "C" u8     GetPropertyAsKey_006a1250(void*, u32, void*) throw(...);                  // 0x006a1250
-namespace SP { void  *GamePathManager(const char*, void*, void*, void*, f32, f32); }//0x00b3d290
+extern "C" void  *FUN_00b3d290(const char*, void*, void*, void*, f32, f32);//0x00b3d290
 extern "C" u8     FUN_00d1c610(int, int);                               // 0x00d1c610
 extern u8 vtbl_1477530;   // 0x01477530
 extern u8 vtbl_13eb384;   // 0x013eb384
@@ -764,7 +764,7 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c400(int a, f32 b, f32 c, int d)
             g169dd6c = vz;
         } else {
             ((cSpVecCurvePoint_s00d1_c400*)&g169dd28)->erase((cGameObject**)g169dd28, (cGameObject**)g169dd2c);
-            SP::GamePathManager((const char*)0x1565b54, &g169dd64, out, &g169dd28, 0.0f, 1.0f);
+            FUN_00b3d290((const char*)0x1565b54, &g169dd64, out, &g169dd28, 0.0f, 1.0f);
             FUN_00ac6960(0);
         }
         g169dd70 = (g169dd70 + 1) & 0x80000001;

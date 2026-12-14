@@ -650,8 +650,8 @@ extern "C" void* FUN_00477820(void*, void*, float);                // 0x00477820
 extern "C" void  FUN_00b3d9c0(void*, void*);                       // 0x00b3d9c0
 extern "C" void  FUN_00b42370(void*, void*, void*);                // 0x00b42370
 extern "C" float FUN_00b3d630(void*);                              // 0x00b3d630
-namespace SP { float DistanceToLine(void*, void*, void*); }                // 0x00698b30
-namespace SP { void  ClosestPointOnLine(void*, void*, void*, void*); }         // 0x00698e00
+extern "C" float FUN_00698b30(void*, void*, void*);                // 0x00698b30
+extern "C" void  FUN_00698e00(void*, void*, void*, void*);         // 0x00698e00
 extern "C" float FUN_00b3dfa0(void*, void*, void*, void*, void*, void*); // 0x00b3dfa0
 extern "C" void  FUN_00b3f420(void*);                              // 0x00b3f420
 extern "C" void  FUN_0041cb40(void*, void*);                       // 0x0041cb40 Matrix3::Assign
@@ -1630,7 +1630,7 @@ extern "C" int   FUN_00c41ec0(void*);   // 0xc41ec0  __fastcall(this) -> this+0x
 extern "C" void  FUN_00b48e00();   // 0xb48e00  __fastcall(this) SteerVec::push_back
 extern "C" void* FUN_00d20610();   // 0xd20610  cLocomotiveObject::GetVelocity (fastcall)
 extern "C" void* FUN_00436ce0(void*, void*);                  // 0x436ce0  Vector3_Normalize
-namespace SP { void  TangentToSphere(void*, void*, float, void*, void*); } // 0x699800 SegmentPhysics
+extern "C" void  FUN_00699800(void*, void*, float, void*, void*); // 0x699800 SegmentPhysics
 float* normalized_safe(float* out, const float* v);  // 0x449c20  SP::normalized_safe
 namespace SP { int   GonzagoPhysics(); }   // 0xb3d310
 extern "C" int   FUN_00c0c2f0();   // 0xc0c2f0  fastcall(this) -> this+0xeac
@@ -3511,10 +3511,10 @@ void __cdecl FUN_00b43790(void* a, void* b, float* out)
     FUN_00b42370(b, qa, qb);
     float f2  = FUN_00b3d630(a);
     float fv4 = *(float*)((char*)b + 0x134) * *(float*)((char*)b + 0x10) + f2;
-    float f3  = SP::DistanceToLine(vA, qa, qb);
+    float f3  = FUN_00698b30(vA, qa, qb);
 
     if (f3 <= fv4) {
-        SP::ClosestPointOnLine(p, vA, qa, qb);
+        FUN_00698e00(p, vA, qa, qb);
         p[0] -= vA[0];
         p[1] -= vA[1];
         p[2] -= vA[2];
@@ -5091,7 +5091,7 @@ void FUN_00b48f20(float* pAgent, float radiusA, float* pTargetPos, float radiusB
         vecZ = vecZ - dirZ * k;
       }
       float hitPoint[3];
-      SP::TangentToSphere(hitPoint, pTarget, radiusSum, &vecX, &velX);
+      FUN_00699800(hitPoint, pTarget, radiusSum, &vecX, &velX);
       if (hitPoint[0] != DAT_0167eb8c || hitPoint[1] != DAT_0167eb90 || hitPoint[2] != DAT_0167eb94) {
         dirX = hitPoint[0] - vecX;
         dirY = hitPoint[1] - vecY;

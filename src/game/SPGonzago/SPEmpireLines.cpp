@@ -68,8 +68,8 @@ struct QuadVert
 typedef unsigned __int64   u64;
 #define MOPS_s00fe_b120(p) ((COps_s00fe_b120*)(p))
 void* FUN_00ffbe50();                                  // 0x00ffbe50
-namespace SP { void* __stdcall MissionUI(void* avatar); }            // 0x00b3d3f0
-namespace SP { void* __stdcall StarManager(void* arg); }               // 0x00b3d2a0
+void* __stdcall FUN_00b3d3f0(void* avatar);            // 0x00b3d3f0
+void* __stdcall FUN_00b3d2a0(void* arg);               // 0x00b3d2a0
 void* __stdcall FUN_01021230(void* box, void* vec);    // 0x01021230
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
 u32*  __cdecl   FUN_00555a20(u32* begin, u32* end, u32* value, u8 flag); // 0x00555a20
@@ -370,7 +370,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
 
     void* rec = FUN_01021230(&box, (void*)0x16dabfc);
     void* r2 = MOPS_s00fe_b120(rec)->FUN_00c8b360();
-    void* sm = SP::StarManager(r2);
+    void* sm = FUN_00b3d2a0(r2);
     MOPS_s00fe_b120(sm)->FUN_00bb1080();
 
     if ((*guard & 2) == 0)
@@ -418,7 +418,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     for (i32 i = 0; i < n; i++)
     {
         u32 id = (*(u32**)0x16dabe4)[i];
-        void* star = SP::StarManager((void*)id);
+        void* star = FUN_00b3d2a0((void*)id);
         void* emp = (void*)MOPS_s00fe_b120(star)->FUN_00ba9370();
 
         SP::GetPlayerEmpireID();
@@ -432,7 +432,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
 
         if (draw)
         {
-            if (MOPS_s00fe_b120(SP::MissionUI((void*)id))->FUN_00e18c70() == 0)
+            if (MOPS_s00fe_b120(FUN_00b3d3f0((void*)id))->FUN_00e18c70() == 0)
                 DrawEmpire(emp, mesh);
         }
     }

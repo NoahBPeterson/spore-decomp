@@ -105,7 +105,7 @@ struct CCityGrow {
     void* __thiscall FUN_00bd7ef0(int v);// 0x00bd7ef0
     bool __thiscall FUN_00bdb470(int v); // 0x00bdb470
 };
-namespace SP { void* __stdcall CastingManager(void* city, int flag); }   // 0x00b3d480
+void* __stdcall FUN_00b3d480(void* city, int flag);   // 0x00b3d480
 struct CAc8cd0 { void* __thiscall FUN_00ac8cd0(); }; // 0x00ac8cd0
 struct CNounManagerB {
     int* __thiscall GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0x00b21340
@@ -223,7 +223,7 @@ void __thiscall cColonySimulator::DoGrowthSim(void* city)
         v = 100;
     if (v != ((City_s00bd_8120*)c)->GetCreatureCount()) {
         ((CCityGrow_s00c7_4860*)c)->FUN_00c74860(v);
-        void* o = SP::CastingManager(city, 0);
+        void* o = FUN_00b3d480(city, 0);
         ((CAc8cd0*)o)->FUN_00ac8cd0();
     }
 }

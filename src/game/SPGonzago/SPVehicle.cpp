@@ -845,7 +845,7 @@ extern "C" bool  __cdecl FUN_00c9f490(void*, void*);                // 0x00c9f49
 extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f0
 extern "C" void  __cdecl FUN_00b4c600(void*, void*, float);         // 0x00b4c600
 extern "C" char  __fastcall FUN_00feba90(void*);                    // 0x00feba90 IsRunning
-namespace SP { void* __cdecl GonzagoPhysics(void*, const void*, void*); }   // 0x00b3d310
+extern "C" void* __cdecl FUN_00b3d310(void*, const void*, void*);   // 0x00b3d310
 float gQuarterSineScale;
 float gQuarterSineStep;
 extern float g_0157c908;     // cached vector (init -1.0f)
@@ -1787,7 +1787,7 @@ struct Self72a0 {
 // ---- items of slice s00ca75e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);                               // 0x0093c5a0 EA::ConvertToString16
 extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
-namespace SP { void* __cdecl GamePathManager(void* str, void* v); }                                             // 0x00b3d290
+extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
 float g_01473c70 = 10.0f;   // 0x01473c70
 float g_013ef568 = 0.33f;   // 0x013ef568
@@ -4261,9 +4261,9 @@ void __thiscall Obj::ProcessEA()
                 d[1] = (ey * inv2) * g_157d284;
                 d[2] = (ez * inv2) * g_157d284;
 
-                void* blk = SP::GonzagoPhysics(r, d, 0);
+                void* blk = FUN_00b3d310(r, d, 0);
                 FUN_00b452f0(blk);
-                void* blk2 = SP::GonzagoPhysics(s34, r, (void*)0x40000000);
+                void* blk2 = FUN_00b3d310(s34, r, (void*)0x40000000);
                 FUN_00b4c600(blk2, r, g_1470f1c);
             }
         }
@@ -6062,7 +6062,7 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
     void* r = ((Slot2CFn)VF(&mpVtbl034, 0x2c / 4))(
         &mpVtbl034, a, b, c, &mU4EC, &mpVtbl108, (mUbc8 == 1) ? 1 : 0, mUd24);
 
-    void* r2 = SP::GamePathManager((void*)nm, r);
+    void* r2 = FUN_00b3d290((void*)nm, r);
     ((RcObj*)r2)->FUN_00ac65d0();
 
     mUbc8 = 0;

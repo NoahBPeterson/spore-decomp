@@ -573,13 +573,13 @@ int    FUN_00d99500(void* p);                             // 0x00d99500
 int    FUN_00d994c0(void* p);                             // 0x00d994c0
 void*  FUN_00d999d0(int handle);                          // 0x00d999d0 (WatchMemoryBlock)
 void   FUN_00da6270(Creature* c, int state);              // 0x00da6270
-namespace SP { void* __stdcall BundleManager(int a, void* b); }             // 0x00b3d2b0 (ret 8)
+void* __stdcall FUN_00b3d2b0(int a, void* b);             // 0x00b3d2b0 (ret 8)
 void   FUN_00ac7de0(void* p);                             // 0x00ac7de0 (thiscall)
 void   GetAny_00d997e0(void* p);                          // 0x00d997e0
 // ---- items of slice s00d9af60 end
 
 // ---- items of slice s00d9bee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP { void* __stdcall CastingManager(void* p); }
+extern "C" void* __stdcall FUN_00b3d480(void* p);
 extern "C" void* __cdecl FUN_00c8ea70(void* p);
 extern "C" float g_13ec4b8;    // 0x013ec4b8  1e-8f
 extern "C" float g_1485720;    // 0x01485720  1.0f
@@ -1929,7 +1929,7 @@ float FUN_00d9b320(Creature* self, int a, int b, int c, int d, void* stimuli, ch
     if (h != 0) {
         int f = FUN_00d998d0((int)h, 0x4ffcdeda);
         if (f != 0) {
-            void* v = SP::BundleManager(f, &self->mSub34);
+            void* v = FUN_00b3d2b0(f, &self->mSub34);
             ((void (__thiscall*)(void*))FUN_00ac7de0)(v);
             void* p = (void*)d;
             if (p) ((void (__thiscall*)(void*))GetAny_00d997e0)(p);
@@ -2093,7 +2093,7 @@ bool __cdecl FUN_00d9c6f0(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, CON
         return false;
     }
     c->FUN_84((u8*)r + 0x5a8, 1, 2);
-    ((cCargoManager*)SP::CastingManager(r))->FUN_00acd2d0();
+    ((cCargoManager*)FUN_00b3d480(r))->FUN_00acd2d0();
 
     cMemoryBlock* mb = c->mpTree_b4c->mpBlock_600;
     mb->mpOwner = c;
@@ -2148,7 +2148,7 @@ void __cdecl FUN_00d9c960(cSPCreatureBase_s00d9_bee0* c)
 {
     void* r = FUN_00d99500_s00d9_bee0(c->ApplyCombatTarget());
     if (r != 0)
-        ((cCargoManager*)SP::CastingManager(r))->FUN_00aca360();
+        ((cCargoManager*)FUN_00b3d480(r))->FUN_00aca360();
 
     cMemoryBlock* mb = c->mpTree_b4c->mpBlock_600;
     if (mb != 0 && mb->mpOwner == c)

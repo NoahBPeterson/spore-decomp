@@ -638,7 +638,7 @@ void* FUN_00c463d0(void* p1, int a, float b);                                // 
 void  FUN_0103b290(int* a, int b, int c);                                    // 0x0103b290
 void  FUN_0103a330(int* a, int* b);                                          // 0x0103a330 iter_swap
 cSpaceInventoryItem* interface_cast_item(void* p);                           // 0x00c87070
-namespace SP { void* SpaceTrading(int a, int b, void* c, int d); }                           // 0x00b3d3d0
+void* FUN_00b3d3d0(int a, int b, void* c, int d);                           // 0x00b3d3d0
 struct cPlayerEmpire { int GetMoney(); };                                     // 0x00c30cb0
 cPlayerEmpire* FUN_01021300();                                               // 0x01021300
 int   FUN_006c0200(cSpaceInventoryItem* pItem);                              // 0x006c0200
@@ -3389,9 +3389,9 @@ bool SP::cSPSpaceTrading_s0103_b3e0::FUN_0103bef0(ResourceKey_s0103_b3e0 key)
 // @ 0x0103bf70
 int FUN_0103bf70(cSpaceInventoryItem* a, cSpaceInventoryItem* b)
 {
-    cSPSpaceTrading_s0103_b3e0* t1 = (cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading(1, 1, a, 0);
+    cSPSpaceTrading_s0103_b3e0* t1 = (cSPSpaceTrading_s0103_b3e0*)FUN_00b3d3d0(1, 1, a, 0);
     int ra = t1->ModifyTrade(true, true, a, false);
-    cSPSpaceTrading_s0103_b3e0* t2 = (cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading(1, 1, b, 0);
+    cSPSpaceTrading_s0103_b3e0* t2 = (cSPSpaceTrading_s0103_b3e0*)FUN_00b3d3d0(1, 1, b, 0);
     int rb = t2->ModifyTrade(true, true, b, false);
     if ((ra == 4 || rb == 4) && ra != rb)
         return ra < rb;

@@ -138,7 +138,7 @@ struct cHerd {
 // ---- items of slice s00c6a550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00c6a100(void* egg);                     // 0x00c6a100 egg effect refresh
 extern "C" void* __cdecl FUN_00401090();                              // returns the species manager
-namespace SP { void* __stdcall SpeciesRelationshipManager(void* a, int b, int c); }
+extern "C" void* __stdcall FUN_00b3d4c0(void* a, int b, int c);
 extern "C" int   __cdecl FUN_00ba3f90(void* a, int b, int c);
 extern "C" void* __cdecl PlanetModel();                               // 0x00b3d350
 extern "C" void* __cdecl TerraformingManager();                       // 0x00b3d430
@@ -1489,7 +1489,7 @@ bool SP::cNest_s00c6_a550::CanSpawn()
     int prof = (int)((cSpeciesMgr*)FUN_00401090())->GetAvatarProfile();
     if (h->mSpeciesKey != (u32)prof && !((cHerd_s00c6_a550*)mpOwner128)->mb191 &&
         !((cHerd_s00c6_a550*)mpOwner128)->mbEnabled) {
-        void* p = SP::SpeciesRelationshipManager((char*)((cHerd_s00c6_a550*)mpOwner128) + 0x98, 0, 0);
+        void* p = FUN_00b3d4c0((char*)((cHerd_s00c6_a550*)mpOwner128) + 0x98, 0, 0);
         if (((int(__thiscall*)(void*))FUN_00ba3f90)(p) != 4)
             return false;
     }

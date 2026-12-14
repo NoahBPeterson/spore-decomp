@@ -302,7 +302,7 @@ extern "C" void  __fastcall FUN_00b638b0(void* ecx_this);              // 0x00b6
 extern "C" void* __cdecl FUN_00b3d240();                              // 0x00b3d240 (effect manager)
 extern "C" void* __stdcall FUN_00b3d430(int a);                      // 0x00b3d430 SP::TerraformingManager
 extern "C" void* __cdecl FUN_00b3d480(void* a);                       // 0x00b3d480
-namespace SP { void* __cdecl CinematicManager(); }                              // 0x00b3d4d0 GetTriggerMgr
+extern "C" void* __cdecl FUN_00b3d4d0();                              // 0x00b3d4d0 GetTriggerMgr
 extern "C" void* __cdecl FUN_01021260();                              // 0x01021260 GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0();                              // 0x010212a0 GetActivePlanetRecord
 extern "C" void  __cdecl FUN_00ac8d60(void* a);                       // 0x00ac8d60
@@ -322,7 +322,7 @@ extern "C" void  __fastcall FUN_00b638b0(void* ecx_this);              // 0x00b6
 extern "C" void* __cdecl FUN_00b3d240();                              // 0x00b3d240 (effect manager)
 extern "C" void* __stdcall FUN_00b3d430(int a);                      // 0x00b3d430 SP::TerraformingManager
 extern "C" void* __cdecl FUN_00b3d480(void* a);                       // 0x00b3d480
-namespace SP { void* __cdecl CinematicManager(); }                              // 0x00b3d4d0 GetTriggerMgr
+extern "C" void* __cdecl FUN_00b3d4d0();                              // 0x00b3d4d0 GetTriggerMgr
 extern "C" void* __cdecl FUN_01021260();                              // 0x01021260 GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0();                              // 0x010212a0 GetActivePlanetRecord
 struct cPlanetRecord
@@ -5911,7 +5911,7 @@ void __fastcall FUN_00bd9060(cCity* ecx_this, void* edx, IObj* other)
 {
     ecx_this->b2e3 = 0;
     FUN_00bebdd0(ecx_this->mp324, 0, (char*)other + 0xc4);
-    cTriggerMgr* tm = (cTriggerMgr*)SP::CinematicManager();
+    cTriggerMgr* tm = (cTriggerMgr*)FUN_00b3d4d0();
     if (tm->mMode2c != 1 && tm->mMode2c != 2) {
         void* r = FUN_00b3d480(ecx_this);
         (void)r;

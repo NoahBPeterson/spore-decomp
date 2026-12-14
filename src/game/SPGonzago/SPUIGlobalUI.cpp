@@ -428,7 +428,7 @@ void*     FUN_0067cae0();                              // 0x0067cae0
 extern "C" void*     CivModeStrategy() throw(...);                              // 0x00cf74c0  cCivModeStrategy::Get
 extern "C" void*     TribeModeStrategy() throw(...);                              // 0x00cd40b0  cTribeModeStrategy::Instance
 extern "C" void*     SpaceGameGet() throw(...);                              // 0x01002bd0  SpaceGameGet
-namespace SP { void* __stdcall MissionUI(int a); }                   // 0x00b3d3f0
+void* __stdcall FUN_00b3d3f0(int a);                   // 0x00b3d3f0
 void* __stdcall FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 EventLog
 extern "C" void* __stdcall OnlineSystem(int a) throw(...);                   // 0x0067de90
 void*     FUN_00572020(void* p, int v);                // 0x00572020
@@ -562,7 +562,7 @@ extern "C" void* __cdecl memcpy_(void*, const void*, unsigned); // 0x11e0744
 extern "C" int   __cdecl FUN_00685520(int);                     // 0x00685520 IsWorldLayoutFlagSet
 extern "C" void* __cdecl StatusDisplay() throw(...);                        // 0x0067de40
 extern "C" void* __cdecl FUN_008105b0(int, int, int);           // 0x008105b0
-namespace SP { void* __cdecl GamePersistenceManager(int, int); }                // 0x00b3d340
+extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
 extern "C" void* __cdecl FUN_00b5b820() throw(...);                        // 0x00b5b820 FUN_00b5b820
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
 extern "C" void  __cdecl FUN_00dd14b0();                        // 0x00dd14b0
@@ -2229,7 +2229,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e02a20();
             return 1;
         case 0x6244208:
-            FUN_00e190c0(SP::MissionUI(0));
+            FUN_00e190c0(FUN_00b3d3f0(0));
             return 0;
         case 0x6244660:
             FUN_00e02c40();
@@ -2277,7 +2277,7 @@ void CivPauseUI::Pause()
             void* cur = FUN_0067cab0_s00e0_33d0(this->miHandler);
             ((TC_I)0x00801b60)(cur);
 
-            void* gd = (void*)((TC_I)0x00b294c0)(SP::GamePersistenceManager(0, 1));
+            void* gd = (void*)((TC_I)0x00b294c0)(FUN_00b3d340(0, 1));
             if (gd != 0) {
                 void* home = FUN_01021370();
                 const wchar_t* name = (const wchar_t*)((TC_P)0x00ecdba0)(home);

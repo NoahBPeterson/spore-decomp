@@ -85,7 +85,7 @@ struct CreatureMoveStub {
 };
 float g_13ec480 = 0.2f;   // 0x013ec480
 extern char  g_1601760[]; // 0x01601760 cRandomGlobal
-namespace SP { void*  TangentToSphere(void*, void*); }                    // 0x00699800 cdecl (SegmentPhysics)
+void*  FUN_00699800(void*, void*);                    // 0x00699800 cdecl (SegmentPhysics)
 float            g_1471064;    // 0x01471064
 float            g_147bc9c;    // 0x0147bc9c
 float            g_147bc8c;    // 0x0147bc8c
@@ -602,7 +602,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
                         (*(void***)pfVar7)[0x74 / 4])((void*)pfVar7);
             void* ub = ((void*(__thiscall*)(void*))
                         (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-            void* sp = SP::TangentToSphere(ub, (void*)(uint32_t)fa);
+            void* sp = FUN_00699800(ub, (void*)(uint32_t)fa);
             Vector3 p2;
             p2.x = ((float*)sp)[0];
             p2.y = ((float*)sp)[1];

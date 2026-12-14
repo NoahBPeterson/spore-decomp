@@ -1036,7 +1036,7 @@ struct cElemVec {
 extern "C" cElem* __cdecl FUN_00a99190(const cElem* first, const cElem* last,
                                        cElem* dst);                          // 0xa99190
 extern "C" void __cdecl ReadInt32(EA::IO::IStream* s, void* out, int n, int a4);     // 0x93a780
-namespace EA { namespace IO { void __cdecl ReadUint64(EA::IO::IStream* s, void* out, int n, int a4); } }  // 0x93a800
+extern "C" void __cdecl FUN_0093a800(EA::IO::IStream* s, void* out, int n, int a4);  // 0x93a800
 extern "C" void __cdecl FUN_00a87f50(EA::IO::IStream* s, void* out);                 // 0xa87f50
 extern "C" void __cdecl FUN_00a9a870(EA::IO::IStream* s, void* out);                 // 0xa9a870
 extern "C" void __cdecl FUN_00a9a8d0(EA::IO::IStream* s, void* out);                 // 0xa9a8d0
@@ -3379,9 +3379,9 @@ void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, cParticlesDescription
     ::ReadInt32(s, o + 0x1d8, 1, 0);
     ::ReadInt32(s, o + 0x1dc, 1, 0);
     s->Read(o + 0x1e0, 8);
-    EA::IO::ReadUint64(s, o + 0x1e8, 1, 0);
-    EA::IO::ReadUint64(s, o + 0x1f0, 1, 0);
-    EA::IO::ReadUint64(s, o + 0x1f8, 1, 0);
+    FUN_0093a800(s, o + 0x1e8, 1, 0);
+    FUN_0093a800(s, o + 0x1f0, 1, 0);
+    FUN_0093a800(s, o + 0x1f8, 1, 0);
     EA::Swarm::cRandomWalk* p = obj->mSubs;
     for (int i = 2; i != 0; i--) {
         ReadRecordA(s, p);

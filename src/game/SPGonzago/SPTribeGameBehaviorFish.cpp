@@ -456,7 +456,7 @@ void* FUN_00b0d350();                                                          /
 extern "C" int   FUN_00d724f0(void* a) throw(...);                                                   // 0x00d724f0
 char  FUN_004232c0(float* a, void* b);                                         // 0x004232c0
 void  FUN_00c9ae30(int spot, float delta);                                     // 0x00c9ae30
-namespace SP { void* BundleManager(float v, void* vec, int n); }                                 // 0x00b3d2b0
+void* FUN_00b3d2b0(float v, void* vec, int n);                                 // 0x00b3d2b0
 void* FUN_00b3d2b0b(int v, int* vec);                                          // 0x00b3d2b0
 void  FUN_00e398e0(float a, void* key, void* b, void* c, void* d, int e, int f); // 0x00e398e0
 char  FUN_00d727b0(void* a, void* b);                                          // 0x00d727b0
@@ -1180,7 +1180,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     int key = ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage();
                     void* slot = ((Simulator_cCreatureBase*)CITIZEN)->FindSlotByKey(key, 0);
                     if (SUB34->Handle() == 0) {
-                        void* r = SP::BundleManager(0.0f, (char*)pcVar4 + 0x34, 3);
+                        void* r = FUN_00b3d2b0(0.0f, (char*)pcVar4 + 0x34, 3);
                         ((EngVec*)r)->Add(0.0f, (char*)pcVar4 + 0x34, 3);
                     }
                     if (B8(slot, 0x18) == 0) {
@@ -1285,7 +1285,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         float d = SUB34->Radius();
                         if (0.0f < fStack_114 - d) {
                             float dd = fStack_114 - d;
-                            void* r = SP::BundleManager(dd, (char*)pcVar4 + 0x34, 3);
+                            void* r = FUN_00b3d2b0(dd, (char*)pcVar4 + 0x34, 3);
                             ((EngVec*)r)->Add(dd, (char*)pcVar4 + 0x34, 3);
                         }
                     }
@@ -1495,11 +1495,11 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         float a = SUB34->Radius();
                         float b = DAT_01581298;
                         float m = (b <= a) ? b : a;
-                        void* r = SP::BundleManager(m, (char*)pcVar4 + 0x34, 0);
+                        void* r = FUN_00b3d2b0(m, (char*)pcVar4 + 0x34, 0);
                         ((EngVec*)r)->Add2((char*)pcVar4 + 0x34, 0, 3);
                     }
                     if (SUB34->Handle() == 0) {
-                        void* r = SP::BundleManager(0.0f, (char*)pcVar4 + 0x34, 3);
+                        void* r = FUN_00b3d2b0(0.0f, (char*)pcVar4 + 0x34, 3);
                         ((EngVec*)r)->Add(0.0f, (char*)pcVar4 + 0x34, 3);
                     }
                     CITIZEN->SetCurrentToolEffect(CITIZEN->HasTool() ? 8 : 10, -1);

@@ -1319,7 +1319,7 @@ struct SimB {
     int32_t  FUN_00bc3db0(uint32_t id);                 // 0x00bc3db0
     int32_t* FUN_00bc7610(uint32_t a, uint32_t b);      // 0x00bc7610
 };
-namespace SP { SimB*  __cdecl VignetteManager(void); }                      // 0x00b3d4e0
+extern SimB*  __cdecl FUN_00b3d4e0(void);                      // 0x00b3d4e0
 // ---- items of slice s00daa530 end
 
 // ---- items of slice s00dab1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4785,7 +4785,7 @@ struct ObjV
 char  __cdecl FUN_00c0d3a0(void*);                       // 0x00c0d3a0
 void  __cdecl remove_1st(void*, void**);               // 0x00acca00  spstl::remove_1st
 u32   __cdecl FUN_00b6f0c0(u32);                         // 0x00b6f0c0
-namespace SP { void* __cdecl VignetteManager(u32); }                         // 0x00b3d4e0
+void* __cdecl FUN_00b3d4e0(u32);                         // 0x00b3d4e0
 void* __cdecl FUN_00bc9b00_s00db_5e80();                           // 0x00bc9b00  agent-order manager singleton
 u8    __cdecl FUN_00da7140(void*, void*);                // 0x00da7140  order-node predicate
 float __cdecl FUN_004e1c70(u32, u32, float);             // 0x004e1c70  SP::GetPropertyT<float>
@@ -12284,7 +12284,7 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
 
             if (rel == -1)
             {
-                void*  h    = SP::VignetteManager(0x55172d5);
+                void*  h    = FUN_00b3d4e0(0x55172d5);
                 Cont2* cont = (Cont2*)((ObjV*)h)->FUN_00bc7610(0x55172d5, 0);
 
                 if (cont->mBegin != cont->mEnd)
@@ -12417,7 +12417,7 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
             }
             else
             {
-                void* tm = SP::VignetteManager((u32)rel);
+                void* tm = FUN_00b3d4e0((u32)rel);
                 int   rc = ((Reg*)tm)->findValue(rel);
                 if (rc > 0)
                 {
@@ -12476,7 +12476,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
         evt = (fBit5 != 0 ? 0xb546d379u : 0u) + 0x5523ddcu;
 
     {
-        Cont2* cont = (Cont2*)((ObjV*)SP::VignetteManager(evt))->FUN_00bc7610((int)evt, 0);
+        Cont2* cont = (Cont2*)((ObjV*)FUN_00b3d4e0(evt))->FUN_00bc7610((int)evt, 0);
 
         if (cont->mBegin == cont->mEnd)
             return 0.0f;

@@ -267,7 +267,7 @@ struct cStar {
   void       Destroy();          // 0x00c8be70
 };
 void SP_GenerateNewStarName(cStar* star);        // 0x00c8bff0
-namespace SP { void* __cdecl AnimalSpeciesManager(u32 key); }             // 0x00b3d450
+void* __cdecl FUN_00b3d450(u32 key);             // 0x00b3d450
 template <class T> const T& MaxRef(const T& a, const T& b) { return a < b ? b : a; }
 inline float* FloatMap::Insert(const u32& key)
 {
@@ -761,7 +761,7 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
     case 1:
       SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
       if (*((u32*)((cPlanetModel_s00b8_d190*)noun)->FUN_00b8e090()) == 0) {
-        void* manager = SP::AnimalSpeciesManager(0x876201aa);
+        void* manager = FUN_00b3d450(0x876201aa);
         void* world = ((void* (__thiscall*)(void*))0x00ac10a0)(manager);
         if (world)
           ((::MC_s00bb_9b90*)sim)->f_00bb9b90((*(V3_ const*)((char*)world + 0x504)));

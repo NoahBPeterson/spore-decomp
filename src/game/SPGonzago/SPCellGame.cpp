@@ -66,7 +66,7 @@ void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator 
 namespace SP { void* SampleAdvectMaps(void* out, void* v); }                 // 0x00e56d40
 void  FUN_00a04ce0(int a);                              // 0x00a04ce0
 void  FUN_00a04d00(int a);                              // 0x00a04d00
-namespace SP { void* CinematicManager(); }                                   // 0x00b3d4d0
+void* FUN_00b3d4d0();                                   // 0x00b3d4d0
 void  FUN_00ad7e40(void* p);                            // 0x00ad7e40
 extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
 extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
@@ -188,8 +188,8 @@ namespace SP { void* GraphicsSystem(); }                                   // 0x
 void  FUN_007c4be0(void* self, void* p, int b);         // 0x007c4be0
 void  FUN_007c3c50(int v);                              // 0x007c3c50
 void* SP_EffectsManager();                              // 0x0067ddd0
-namespace SP { void* ToolManager(); }                                   // 0x00b3d400
-namespace SP { void* GonzagoSystem(); }                                   // 0x00b3d410
+void* FUN_00b3d400();                                   // 0x00b3d400
+void* FUN_00b3d410();                                   // 0x00b3d410
 void* SPUIHelpers_GetLayoutManager();                   // 0x00805070
 void  FUN_00e3e350(int a, void* b, int c);              // 0x00e3e350
 void  cLocalInputState_Reset(void* self);               // 0x00697980
@@ -366,7 +366,7 @@ int   FUN_00e50620(int a, int b);                   // 0x00e50620
 namespace SP { int   StaticResourceHandle(int a) throw(...); }                          // 0x00e4cce0
 int   FUN_00e823a0_s00e5_9640(int id, void* out);              // 0x00e4cc40
 namespace SP { void  sResampleNodes(int, int, void*, int); }           // 0x00e51a40
-namespace SP { float AngleBetweenNormalizedVectors(float*, float*, const void*); }    // 0x006994a0
+float FUN_006994a0(float*, float*, const void*);    // 0x006994a0
 namespace SP { void  sPositionToAdvectCoords(float, float*, int*, int*); }      // 0x00e56c30
 struct CellSub { int Level(); };                    // 0x00e51430  thiscall
 extern "C" void  __cdecl FluidParticlesUpdate(void* p, float t) throw(...);// 0x00e4ebe0
@@ -3010,7 +3010,7 @@ void FUN_00e4f550()
 // @ 0x00e4f660
 void FUN_00e4f660(int v)
 {
-    ((cTriggerMgr*)SP::CinematicManager())->FUN_00ad7e40((void*)v);
+    ((cTriggerMgr*)FUN_00b3d4d0())->FUN_00ad7e40((void*)v);
     *(char*)((char*)gCellUI + 0x936) = (char)v;
 }
 
@@ -3393,13 +3393,13 @@ bool cCellMode::Activate()
     ((IEffectsMgr_e552f0*)SP_EffectsManager())->SetLayer(7, 1);
     if (g_16b3c00) {
         g_16b3c00 = 0;
-        ((EditorObj_e552f0*)SP::GonzagoSystem())->FUN_00e3e350(0, g_1654c00, 0);
+        ((EditorObj_e552f0*)FUN_00b3d410())->FUN_00e3e350(0, g_1654c00, 0);
     }
     cSPUILayoutManager* lm = (cSPUILayoutManager*)SPUIHelpers_GetLayoutManager();
     if (lm->GetWorldVisibility(0x614de4c))
         lm->SetWorldVisibility(0x614de4c, false);
-    if (SP::ToolManager())
-        ((Panel_e552f0*)SP::ToolManager())->FUN_00e17df0();
+    if (FUN_00b3d400())
+        ((Panel_e552f0*)FUN_00b3d400())->FUN_00e17df0();
     return true;
 }
 }
@@ -4935,7 +4935,7 @@ float FUN_00e5a2a0(float* a, float* b, float d)
   vb[0] = (b[6] * g16b443c + b[3] * g16b4438) + b[0] * g16b4434;
   vb[1] = (b[7] * g16b443c + b[4] * g16b4438) + b[1] * g16b4434;
   vb[2] = (b[8] * g16b443c + b[5] * g16b4438) + b[2] * g16b4434;
-  return SP::AngleBetweenNormalizedVectors(va, vb, &kf15a7c40) / d;
+  return FUN_006994a0(va, vb, &kf15a7c40) / d;
 }
 
 // @ 0x00e5a850
@@ -6502,7 +6502,7 @@ void FUN_00e68170(int cell)
       l44 = *(float*)(tp + 0x54) - pf[2];
       SP_normalized_safe(tmp, &l4c);
       FUN_00e67d30(q2, cell, *(int*)(cell + 0x174));
-      float ang = SP::AngleBetweenNormalizedVectors(q2, tmp, &kf15a7c40);
+      float ang = FUN_006994a0(q2, tmp, &kf15a7c40);
       if (kf15a7c24 <= ang) ang = ang - kf16b3dd0;
       ang = (ang * kf1488874) * kf1471064;
       float sn = (float)sin((double)ang);
@@ -8228,7 +8228,7 @@ int FUN_00e72910(int* self, int* other, int kind)
 // @ 0x00e72ac0
 void FUN_00e72ac0()
 {
-    ((ModalObj*)SP::CinematicManager())->setModal(0);
+    ((ModalObj*)FUN_00b3d4d0())->setModal(0);
     *(uint8_t*)(gspCellState + 0x936) = 0;
     FUN_00e6d560();
     FUN_00e59800(0);

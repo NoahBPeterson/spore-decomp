@@ -334,7 +334,7 @@ typedef Vec3f Vec3_s00c1_bad0;
 // ---- items of slice s00c0bd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  gF_1687a10, gF_1572040;
 extern uint8_t g_169e37c;
-namespace SP { void* __cdecl SpeciesRelationshipManager(); }                          // 0xb3d4c0
+void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
 void  __cdecl FUN_00ef1930(void*, float);              // 0xef1930
 struct cSim {
   void FUN_00ef1930(int a, float b);                   // 0xef1930
@@ -1787,7 +1787,7 @@ struct F_c35d20 { };
 struct F_c35d40 { };
 struct F_ba3f90 { int __thiscall f(void*, CB*, unsigned int); };
 struct F_b48770 { };
-namespace SP { int  __fastcall SpeciesRelationshipManager(CB*); }
+int  __fastcall FUN_00b3d4c0(CB*);
 void* __fastcall FUN_00b3d310(CB*);
 bool __fastcall FUN_00c0bb90(CB*);
 // ---- items of slice s00c0acd0 end
@@ -6055,7 +6055,7 @@ public:
     void* mp_2b98;   // +0x2b98
     void* mp_2b9c;   // +0x2b9c
 };
-namespace SP { void  GamePathManager(void* pSearch, void* pCtx); }                        // 0x00b3d290
+void  FUN_00b3d290(void* pSearch, void* pCtx);                        // 0x00b3d290
 void* FUN_00ac65d0(void* pSearch, void* pCtx, Vec3f* pPos, u32 a, f32 f,
                    void* pHint, void* pOut, u32 flags, u32 b);        // 0x00ac65d0
 static inline void* VFn(void* pObj, u32 slot)
@@ -7624,7 +7624,7 @@ bool __thiscall CB::CheckTargetB(void* argp)
 {
   CB* self = this;
   unsigned int arg = (unsigned int)(size_t)argp;
-  int base = SP::SpeciesRelationshipManager(self);
+  int base = FUN_00b3d4c0(self);
   if (base != 0) {
     int r = ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg);
     return r == 2 || r == 5 || r == 3 || r == 4;
@@ -7637,7 +7637,7 @@ bool __thiscall CB::CheckTargetC(void* argp)
 {
   CB* self = this;
   unsigned int arg = (unsigned int)(size_t)argp;
-  int base = SP::SpeciesRelationshipManager(self);
+  int base = FUN_00b3d4c0(self);
   if (base != 0) {
     int r = ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg);
     return r == 2 || r == 5;
@@ -7650,7 +7650,7 @@ bool __thiscall CB::CheckTargetD(void* argp)
 {
   CB* self = this;
   unsigned int arg = (unsigned int)(size_t)argp;
-  int base = SP::SpeciesRelationshipManager(self);
+  int base = FUN_00b3d4c0(self);
   if (base != 0)
     return ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg) == 1;
   return false;
@@ -7932,7 +7932,7 @@ void __thiscall C_s00c0_bd70::C200(float f)
 int __thiscall C_s00c0_bd70::C0c250_()
 {
   bool b = false;
-  void* p = SP::SpeciesRelationshipManager();
+  void* p = FUN_00b3d4c0();
   if (p) {
     b = ((Goal*)p)->Resolve(
             &mSpeciesKey, ((SP::cGameNounManager*)SP::NounManager())->GetAvatar(), this) == 6;
@@ -9021,7 +9021,7 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
         char c1 = (*(char(__thiscall**)(void*, int))((*(void***)this)[0xd0 / 4]))(this, relationKind);
         if (c1 != 0 && ((other->mGeneralFlags >> 8) & 1) != 0) return 1;
     }
-    F_ba3f90* ebx = (F_ba3f90*)SP::SpeciesRelationshipManager();
+    F_ba3f90* ebx = (F_ba3f90*)FUN_00b3d4c0();
     if (ebx == 0) return 0;
     if (((mGeneralFlags >> 8) & 1) != 0) {
         if (SP::GetCurrentGameMode() == 0x1654c10
@@ -13651,7 +13651,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeedPathPlan(void* pOwner, Vec3_s
     void* pCtx = FUN_00ac65d0(this, pPos, pPos, 0, f0,
                               mCurve, (void*)mpGoal_bf4, searchId & 0xff, 0);
     void* pSearch = (void*)((u8*)this + 0x194);
-    SP::GamePathManager((void*)0x01565b68, pCtx);
+    FUN_00b3d290((void*)0x01565b68, pCtx);
     FUN_00ac65d0(pSearch, pCtx, pPos, 0, f0, mCurve, (void*)mpGoal_bf4,
                  searchId & 0xff, 0);
 }

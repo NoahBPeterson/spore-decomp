@@ -732,7 +732,7 @@ extern f32 g_14774d0;
 extern RandomLCG g_MathRandom;
 void* FUN_00c9cec0(void* p);
 void* FUN_00d99a10(u32 h);
-namespace SP { TriggerMgr* CinematicManager(); }
+TriggerMgr* FUN_00b3d4d0();
 // ---- items of slice s00da7780 end
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1041,7 +1041,7 @@ bool FUN_00da7af0(Creature* p)
 {
     if (p->mByte_b5e == 0) {
         Obj0xc0* o = &p->mObjC0;
-        if (SP::CinematicManager()->FUN_00adb360(o) == 0) {
+        if (FUN_00b3d4d0()->FUN_00adb360(o) == 0) {
             o->V_ec();
             p->FUN_00c14750(0);
         }
@@ -1052,7 +1052,7 @@ bool FUN_00da7af0(Creature* p)
 // @ 0x00da7b40
 bool FUN_00da7b40()
 {
-    return SP::CinematicManager()->mField2c == 2;
+    return FUN_00b3d4d0()->mField2c == 2;
 }
 
 // @ 0x00da7b60

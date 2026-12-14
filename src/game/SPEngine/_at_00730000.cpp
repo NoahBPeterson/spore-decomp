@@ -40,7 +40,7 @@ static inline int32_t ElemU32(EltArray* a, int i)
 // ---- items of slice s00730240 end
 
 // ---- items of slice s00732410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP { int  FindEltArrayIndex(int, int, int, int, int); }
+int  FUN_0071ddc0(int, int, int, int, int);
 struct RefCnt
 {
     virtual void AddRef();
@@ -131,7 +131,7 @@ void  FUN_0047cae0(int, int, void*, int);
 int   FUN_00a11310(int, int, int);
 void  FUN_00733a50_ext(void*);   // 0x00733A50 (external view of the same callee)
 void  FUN_00733f20(void*);
-namespace SP { int   FindEltArrayIndex(void*, int, int, int, int); }
+int   FUN_0071ddc0(void*, int, int, int, int);
 
 // Real hierarchy of the resource object built by ctor_6e0/ctor_760: an interface with a vptr at +0, an
 // intrusive-count base at +4/+8, then the payload array.  The bases' inline destructors give the EH frame.
@@ -496,7 +496,7 @@ uint32_t FUN_00730240(EltArray* p1, EltArray* p2, uint32_t p3, EltArray* p4, Elt
 // @ 0x00732a30
 void FUN_00732a30(int param_1, float* param_2)
 {
-    int iVar4 = SP::FindEltArrayIndex(param_1, 1, 0, 3, 0xe);
+    int iVar4 = FUN_0071ddc0(param_1, 1, 0, 3, 0xe);
     if (iVar4 < 0)
         return;
     int iVar2 = *(int*)(param_1 + 8);
@@ -856,7 +856,7 @@ void FUN_00733f20(void* pm)
     StreamVec* model = (StreamVec*)pm;
     int gatherCount = 4;    // component count of the index-10 stream (defaults to 4)
 
-    int idx10 = SP::FindEltArrayIndex(pm, 10, -1, 0, 0xe);
+    int idx10 = FUN_0071ddc0(pm, 10, -1, 0, 0xe);
     if (idx10 >= 0)
     {
         StreamEntry* e = (StreamEntry*)((char*)model->mBegin + idx10 * 0x20);
@@ -915,7 +915,7 @@ void FUN_00733f20(void* pm)
         }
     }
 
-    int idx9 = SP::FindEltArrayIndex(pm, 9, -1, 0, 0xe);
+    int idx9 = FUN_0071ddc0(pm, 9, -1, 0, 0xe);
     if (idx9 >= 0)
     {
         StreamEntry* e = (StreamEntry*)((char*)model->mBegin + idx9 * 0x20);
@@ -978,7 +978,7 @@ void FUN_00734380(int param_1, int param_2, float fac)
 {
     (void)fac;
     float f3[3];
-    int idx = SP::FindEltArrayIndex(param_1, param_2, -1, 0, 0xe);
+    int idx = FUN_0071ddc0(param_1, param_2, -1, 0, 0xe);
     if (idx < 0) return;
 
     SlotObj* slot = (SlotObj*)(*(int*)(param_1 + 8) + idx * 0x20);

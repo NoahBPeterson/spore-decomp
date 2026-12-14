@@ -2078,7 +2078,7 @@ struct DRINK_Mem {
   Vec3Pod  mTarget2;              // +0x14
 };
 cPlanetModel_s00d8_1940* PlanetModel_s00d8_1940();                          // 0x00b3d350
-namespace SP { VignetteMgr*  VignetteManager(); }                         // 0x00b3d4e0
+VignetteMgr*  FUN_00b3d4e0();                         // 0x00b3d4e0
 VignetteList* FUN_00bc9b00();                         // 0x00bc9b00
 LayoutMgr_s00d8_1940*    CreateLayoutManager_s00d8_1940();                  // 0x00af13b0
 SpeciesMgr*   FUN_00401090_s00d8_1940();                         // 0x00401090
@@ -10596,7 +10596,7 @@ void __cdecl SP_LOUNGE_VIGNETTE_Activate(cSPCreatureBase_s00d8_1940* c, u32, u32
   LOUNGE_Node* node = mem->mpNode;
   if (!node) {
     cNearNoun_s00d8_1940* noun = c->Get();
-    VignetteRange* range = SP::VignetteManager()->Find(mem->mTableKey, 0);
+    VignetteRange* range = FUN_00b3d4e0()->Find(mem->mTableKey, 0);
     VignetteDef* def = (VignetteDef*)((char*)range->mpBegin + mem->mVignetteIndex * 0x7b4);
 
     const Vec3Pod* posPtr = noun->GetPosition();
@@ -10619,12 +10619,12 @@ void __cdecl SP_LOUNGE_VIGNETTE_Activate(cSPCreatureBase_s00d8_1940* c, u32, u32
     node = FUN_00bc9b00()->Insert(0x564c368, def->mField_04, (const char*)0x18eb45e,
                                   (const char*)0x147c050);
     node->mHandleTimer.mHandle = -1;
-    node->mHandleTimer.mHandle = SP::VignetteManager()->FUN_00bc65f0(def, &out, &surf);
+    node->mHandleTimer.mHandle = FUN_00b3d4e0()->FUN_00bc65f0(def, &out, &surf);
     node->mHandleTimer.mTimer = 20.0f;
   }
 
   c->mpEnv_0b4c->FUN_00bcb480(node, c, 0, 0);
-  SP::VignetteManager()->FUN_00bc4900(node->mHandleTimer.mHandle, c, 0);
+  FUN_00b3d4e0()->FUN_00bc4900(node->mHandleTimer.mHandle, c, 0);
 }
 
 // @ 0x00d823b0
@@ -10632,7 +10632,7 @@ void __cdecl FUN_00d823b0(cSPCreatureBase_s00d8_1940* c)
 {
   LOUNGE_Node* node = c->mpEnv_0b4c->mpNode_600;
   if (node) {
-    SP::VignetteManager()->FUN_00bc52a0(node->mHandleTimer.mHandle, c);
+    FUN_00b3d4e0()->FUN_00bc52a0(node->mHandleTimer.mHandle, c);
     if (node->mState10 == 1)
       node->mHandleTimer.mHandle = 0;
   }
@@ -10647,7 +10647,7 @@ bool __cdecl FUN_00d82410(cSPCreatureBase_s00d8_1940* c, u32, u32, u32, u32, u32
   LOUNGE_Node* node = c->mpEnv_0b4c->mpNode_600;
   LOUNGE_HandleTimer* ht = &node->mHandleTimer;
   if (ht->mHandle != -1) {
-    VignetteMgr* mgr = SP::VignetteManager();
+    VignetteMgr* mgr = FUN_00b3d4e0();
     if (mgr->FUN_00bc3db0(ht->mHandle)) {
       ht->mTimer -= dt;
       if (ht->mTimer < 0.0f)

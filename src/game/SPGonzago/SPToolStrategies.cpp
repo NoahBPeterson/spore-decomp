@@ -473,7 +473,7 @@ extern void   FUN_00bed920(int a, int b);             // 0xbed920
 extern void*  FUN_0067cab0(int a);                    // 0x67cab0
 extern void*  FUN_011e0810(void);                     // 0x11e0810
 namespace SP { void*  ObstacleManager(void); }                     // 0xb3d3c0
-namespace SP { float* FindOrthoVector(float* out, float* in); }    // 0x6985b0
+extern float* FUN_006985b0(float* out, float* in);    // 0x6985b0
 typedef unsigned int  u32;
 typedef unsigned char u8;
 struct Obj;
@@ -3107,14 +3107,14 @@ struct ToolEffectB {
     void Init(int arg2, ToolEffectA* pA);   // 0x00ad79d0
 };
 struct ToolEffectObj { void Apply(); };    // 0x00ae09b0
-namespace SP { void* __stdcall CinematicManager(int key, void* pValue, int flag); }          // 0x00b3d4d0
+void* __stdcall FUN_00b3d4d0(int key, void* pValue, int flag);          // 0x00b3d4d0
 
 void cSPToolStrategy::AttachToolEffect(const void* pData, int arg2)
 {
     ToolEffectA a;
     ToolEffectB b;
     b.Init(arg2, &a);
-    void* pEffect = SP::CinematicManager(0x5dce504a, &b, 0);
+    void* pEffect = FUN_00b3d4d0(0x5dce504a, &b, 0);
     ((ToolEffectObj*)pEffect)->Apply();
     OnUseResult((int)pData, arg2);
     ((::CActTarget_s00ad_7ad0*)&b)->Dtor();
@@ -3619,7 +3619,7 @@ void __stdcall FUN_010551b0(void* param_1, float* param_2)
     Vector3 dir;
     if (len2 <= 1.5258789e-05f) {
         Vector3 ortho;
-        SP::FindOrthoVector(&ortho.x, &unitOld.x);
+        FUN_006985b0(&ortho.x, &unitOld.x);
         SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir.x, (rw::math::fpu::Vector3Template<float, 0> const*)&ortho.x);
     } else {
         SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir.x, (rw::math::fpu::Vector3Template<float, 0> const*)&delta.x);

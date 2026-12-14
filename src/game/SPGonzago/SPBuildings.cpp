@@ -556,7 +556,7 @@ void*  __cdecl FUN_00ac0450(void* a);                            // 0xac0450
 void*  __cdecl FUN_00c8b2e0(void* a);                            // 0xc8b2e0 Simulator::cSpatialObject
 void*  __cdecl FUN_00bd9bf0(void* a);                            // 0xbd9bf0 SP::cCity::GetCivilization
 double RandomRange(float range);  // 0x59da80 RandomRange
-namespace SP { void*  __cdecl CastingManager(float a, float b, float c, float d, float e, float f); } // 0xb3d480
+void*  __cdecl FUN_00b3d480(float a, float b, float c, float d, float e, float f); // 0xb3d480
 void*  __cdecl FUN_00d5cfd0(void* a, void* b, void* c, void* d, void* e, void* f); // 0xd5cfd0
 void*  __cdecl FUN_00b3d350(void* a);                            // 0xb3d350 SP::PlanetModel
 char   __fastcall FUN_00b8bb70(void* self, int, void* planet, float dist, void* out); // 0xb8bb70 cPlanetModel::FindClosestWater
@@ -2276,7 +2276,7 @@ void cOwnerT::GetNextWanderNode(char mode, int count)
         pz = r[2] + q[2];
     }
 
-    void* eff = SP::CastingManager(px, py, pz, ox, oy, oz);
+    void* eff = FUN_00b3d480(px, py, pz, ox, oy, oz);
     u32 id = ((u32 (__thiscall*)(void*))vc(this, 0x4c))(this);
     ((void (__thiscall*)(void*, u32, u32, u32))FUN_00d5cfd0)(*(void**)((u8*)eff + 0xbc), kind, count, id);
 }

@@ -283,7 +283,7 @@ int                   FUN_01021240();
 bool                  FUN_004eb930(int item, const void* key);
 cTerraformingManager* SP_TerraformingManager();                     // 0x00b3d430
 cMissionList*         FUN_00e07e50(cSPMission** pp);
-namespace SP { cObj_b3d4d0*          CinematicManager(); }
+cObj_b3d4d0*          FUN_00b3d4d0();
 cObj_67caf0*          FUN_0067caf0();
 static inline cPlayerInventoryLayout* Layout(cPlayerInventory* p)
 {
@@ -869,7 +869,7 @@ bool GonzagoHintConditions(unsigned int condition)
         return false;
     }
     if (condition == 0x2b620b6b)
-        return !SP::CinematicManager()->FUN_00ac80f0();
+        return !FUN_00b3d4d0()->FUN_00ac80f0();
     if (condition == 0x0a938a38)
         return FUN_0067caf0()->FUN_00678ed0();
     return false;

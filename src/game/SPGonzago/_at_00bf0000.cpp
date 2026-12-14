@@ -1544,7 +1544,7 @@ struct GameData_s00bf_cc80 {
     float* SetGameDataOwner(float* out, int index);             // 0x00BFD840
     void Cleanup();                                             // 0x00BFD610
 };
-namespace SP { char   GetPropertyAsVector3Array(void* a, unsigned key, float* out, void** arr); } // 0x006A0990
+char   FUN_006a0990(void* a, unsigned key, float* out, void** arr); // 0x006A0990
 void   Matrix3_Assign(void* self, const void* src);             // 0x0041CB40
 struct RandomLCG_s00bf_cc80 { unsigned RandomUint32Uniform(unsigned n); };  // 0x00A68FB0
 extern RandomLCG_s00bf_cc80 gRandomLCG;                                    // 0x01601760
@@ -5358,7 +5358,7 @@ void GameData_s00bf_cc80::Cleanup()
         if (src != 0) {
             float count = 0;
             void* arr = 0;
-            char ok = SP::GetPropertyAsVector3Array(src, 0x519e304, &count, &arr);
+            char ok = FUN_006a0990(src, 0x519e304, &count, &arr);
             if (ok) {
                 for (int i = 0; i < (int)count; ++i) {
                     Vector3 val = ((Vector3*)arr)[i];

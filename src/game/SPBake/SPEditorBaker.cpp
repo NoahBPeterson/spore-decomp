@@ -5623,7 +5623,7 @@ struct Editor_s0040_aeb0 {
     void ProcessCurrentPart(void* arg);
     void ProcessSkipped(void* arg);             // 0x0040d2d0
 };
-namespace SP { int   __cdecl GetEltCount(int key, int flag); }                       // 0x0071dd80
+int   __cdecl FUN_0071dd80(int key, int flag);                       // 0x0071dd80
 void  __cdecl FUN_007387f0(int key);                                 // 0x007387f0
 extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance) throw(...);
 void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
@@ -8432,7 +8432,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     else {
         int cost = 0;
         if (!keys.empty()) {
-            cost = SP::GetEltCount((int)keys.at(0), 5);
+            cost = FUN_0071dd80((int)keys.at(0), 5);
         }
         if (mTotalCost + cost <= 0x40) {
             if (mCurIndex == 0) {
@@ -8491,7 +8491,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     // baked-animation block (+0x388): either the animations published by the
     // baker object, or an empty transform pair
     // ------------------------------------------------------------------
-    if (baker.mpObject != 0 && SP::GetEltCount((int)ability, 5) > 0) {
+    if (baker.mpObject != 0 && FUN_0071dd80((int)ability, 5) > 0) {
         void* b = baker.mpObject;
         void** vt = *(void***)b;
         ((void (__thiscall*)(void*))vt[0])(b);                   // AddRef

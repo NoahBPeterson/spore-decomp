@@ -755,7 +755,7 @@ SPEditorSpeciesManager* __cdecl FUN_00401090();             // 0x00401090 (setti
 struct cSim {
     void* UpdateVignettes(int id);                         // 0x00ad11f0 (ret 4)
 };
-namespace SP { cSim* __cdecl CastingManager(); }                              // 0x00b3d480
+cSim* __cdecl FUN_00b3d480();                              // 0x00b3d480
 struct cNounManager {
 };
 cNounManager* __cdecl FUN_00b3d300();                      // 0x00b3d300
@@ -764,7 +764,7 @@ struct SimB {
     void FUN_00bc52a0(void* id, void* arg);                // 0x00bc52a0 (ret 8)
     char FUN_00bc4900(void* id, void* a, void* b);         // 0x00bc4900 (ret 0xc)
 };
-namespace SP { SimB* __cdecl VignetteManager(); }                              // 0x00b3d4e0
+SimB* __cdecl FUN_00b3d4e0();                              // 0x00b3d4e0
 struct RefCount {
     virtual void AddRef();
     virtual void Release();
@@ -1213,7 +1213,7 @@ struct Viz {
     void UpdateBackgroundNoise();  // 0xd5b0c0
     void Update(u64 elapsed);
 };
-namespace SP { SimGlobal* CinematicManager(); }
+extern SimGlobal* FUN_00b3d4d0();
 extern void FUN_00b4b040(void* p, u32 t, int one);
 extern SpaceGame* SP_SpaceGameGet();        // 0x1002bd0
 extern GameTimeMgr* SP_GameTimeManager();   // 0xb3d380
@@ -4488,7 +4488,7 @@ struct RefObj_s00d5_b0c0 {                                  // reference-counted
     virtual void StopAll(void* unused);          // +0x48
 };
 void FUN_00c0d3a0(void* o);                      // 0x00c0d3a0
-namespace SP { void* CastingManager(void* o); }                     // 0x00b3d480
+void* FUN_00b3d480(void* o);                     // 0x00b3d480
 struct ObjVector {                               // eastl vector of AutoRefCount pointers
     RefObj_s00d5_b0c0** mpBegin;                            // +0x00
     RefObj_s00d5_b0c0** mpEnd;                              // +0x04
@@ -7346,7 +7346,7 @@ void Viz_s00d5_b0c0::FUN_00d5b8d0()
     if (!F<unsigned char>(this, 0xaf5))
         return;
 
-    SP::CastingManager(this);                          // 0x00b3d480
+    FUN_00b3d480(this);                          // 0x00b3d480
     CultureSlot* slot = (CultureSlot*)((char*)this + 0x394);
     for (int i = 0; i < 4; ++i) {
         ObjVector* v = (ObjVector*)((char*)this + 0xa7c + i * 0x14);
@@ -7449,7 +7449,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
     void* prof = mCity->FUN_00bd9e40();
     if (prof == 0) prof = FUN_00401090()->GetAvatarProfile();
     if (mag != 0) {
-        cSim* sim = SP::CastingManager();
+        cSim* sim = FUN_00b3d480();
         if (grow) {
             float f1 = g_c0x1485720;
             float f2 = g_c0x13ec480;
@@ -7574,9 +7574,9 @@ char cCityVisualizer::FUN_00d5c470(void* a, void* b)
     int off = 0;
     for (int i = 0; i < n; ++i, off += 0x1c) {
         Elem28* e = (Elem28*)((char*)mElemBegin + off);
-        if (SP::VignetteManager()->FUN_00bc3db0(e->mId) != 0 &&
+        if (FUN_00b3d4e0()->FUN_00bc3db0(e->mId) != 0 &&
             (flag == 0 || e->mFlag != 0)) {
-            if (SP::VignetteManager()->FUN_00bc4900(e->mId, a, b) != 0) {
+            if (FUN_00b3d4e0()->FUN_00bc4900(e->mId, a, b) != 0) {
                 --mCountBd0;
                 RefCount* r = (RefCount*)a;
                 if (r) r->AddRef();
@@ -7614,7 +7614,7 @@ void cCityVisualizer::FUN_00d5c580(void* citizen)
             ++it;
         }
         if (it != end) {
-            SP::VignetteManager()->FUN_00bc52a0(e->mId, citizen);
+            FUN_00b3d4e0()->FUN_00bc52a0(e->mId, citizen);
             FUN_00d5aae0(&e->mVec, &citizen, citizen);
         }
         off += 0x1c;
@@ -7650,7 +7650,7 @@ void cCityVisualizer::FUN_00d5c620(void* vec, int count)
 void cCityVisualizer::FUN_00d5c720()
 {
     if (mFlagAf5 != 0) return;
-    cSim* sim  = SP::CastingManager();
+    cSim* sim  = FUN_00b3d480();
     void* prof = mCity->FUN_00bd9e40();
     int   emp  = VC0<int>(mCity->GetCivilization(), 19);
     if (prof == 0) prof = FUN_00401090()->GetAvatarProfile();
@@ -8197,7 +8197,7 @@ void Viz::Update(u64 t)
         n = (F<int>(this, 0xa68) - F<int>(this, 0xa64)) >> 2;
     }
     float dt = (float)t * 0.001f;
-    SimGlobal* g = SP::CinematicManager();
+    SimGlobal* g = FUN_00b3d4d0();
 
     if (F<char>(city, 0x192) ||
         ((g->mode == 1 || g->mode == 2) && !g->b28 && F<int>(g, 0x160) != 0 && F<int>(g, 0x160) != 2)) {

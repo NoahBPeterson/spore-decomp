@@ -67,7 +67,7 @@ namespace SP { int*  CreateEffectsRenderer() throw(...); }                     /
 int*  FUN_00401010();                     // 0x00401010
 int*  FUN_00401090(void* p);              // 0x00401090
 void  SetAvatarSpecies(int* p);           // 0x004df310
-namespace SP { int   GameModeManager(void* p); }              // 0x00b3d320
+int   FUN_00b3d320(void* p);              // 0x00b3d320
 void  __fastcall FUN_00b1e410(int x);     // 0x00b1e410
 struct IVtbl17 {
 virtual void v00();

@@ -430,7 +430,7 @@ struct cCitySummary_s00ff_9100;
 cPlanetModel*          __cdecl FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 cGameNounManager*      __cdecl FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 cTerraformingManager*  __cdecl FUN_00b3d430();   // 0x00b3d430 SP::TerraformingManager
-namespace SP { cTriggerMgr*           __cdecl CinematicManager(); }   // 0x00b3d4d0 SP::GetTriggerMgr
+cTriggerMgr*           __cdecl FUN_00b3d4d0();   // 0x00b3d4d0 SP::GetTriggerMgr
 cMessageServer*        __cdecl FUN_0067dcc0();   // 0x0067dcc0 MessageServer
 cEffectsManager*       __cdecl FUN_0067ddd0();   // 0x0067ddd0 EffectsManagerPtr
 cSPSimulatorSpaceGame* __cdecl FUN_00ffbe50();   // 0x00ffbe50 SP::GetUFOSimulator
@@ -2454,11 +2454,11 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartCVG2SPG(u32 param2, u8 flag)
     ctx.a = param2;
     ctx.b = 0;
     ctx.c = h1;
-    SP::CinematicManager()->FUN_00adde90(h2, &ctx, 0);
+    FUN_00b3d4d0()->FUN_00adde90(h2, &ctx, 0);
     if (flag != 0)
-        SP::CinematicManager()->PostTrigger("CVG2SPG", 1, 0, 0, 0, 0);
+        FUN_00b3d4d0()->PostTrigger("CVG2SPG", 1, 0, 0, 0, 0);
     else
-        SP::CinematicManager()->PostTrigger("CVG2SPG_short", 1, 0, 0, 0, 0);
+        FUN_00b3d4d0()->PostTrigger("CVG2SPG_short", 1, 0, 0, 0, 0);
 }
 
 // @ 0x00ff60d0
@@ -2514,7 +2514,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6200()
         inv = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory());
         ((SP::cSPUISpace_s0106_6a40*)FUN_010666a0())->FUN_01066dd0();
     }
-    ((Screen*)SP::CinematicManager())->setModal(0);
+    ((Screen*)FUN_00b3d4d0())->setModal(0);
     if (inv) {
         inv->FUN_00c37130(1);
         if (mpCity) {
@@ -2567,7 +2567,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff62d0()
             p->v04();
         }
     }
-    ((Screen*)SP::CinematicManager())->setModal(0);
+    ((Screen*)FUN_00b3d4d0())->setModal(0);
     cPlayerInventory* inv = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory());
     if (inv)
         inv->FUN_00c37130(1);

@@ -710,7 +710,7 @@ struct Op_s00b0_2830 {
 };
 namespace SP { void* __cdecl PlantSpeciesManager(void); }
 namespace SP { void* __cdecl FruitManager(void); }
-namespace SP { void* __cdecl GamePlantManager(); }          // returns the global singleton at 0x0167eb10
+void* __cdecl FUN_00b3d3b0();          // returns the global singleton at 0x0167eb10
 void* __cdecl FUN_00401090();
 struct RbtLookup { void* Find(void* out, void* key); };
 struct Op {
@@ -987,7 +987,7 @@ void* RBTreeIncrement(void* n);                                            // 0x
 void  RBTreeErase(void* n, void* head);                                    // 0x00921880
 void  RBTreeInsert(void* n, void* parent, void* head, int side);           // 0x009216a0
 void* rbtree_find(void* root, void* head, void* key, unsigned char flag);  // 0x00b02750
-namespace SP { void* GamePlantManager(void* a); }                                               // 0x00b3d3b0
+void* FUN_00b3d3b0(void* a);                                               // 0x00b3d3b0
 void* FUN_00b2b1e0(void* a);                                               // 0x00b2b1e0
 void  release_node_chain(void* p);                                         // 0x00b04350
 struct SPUIntVec {
@@ -1709,7 +1709,7 @@ void* FUN_00ac0d80(void* b, void* e, void* k);                             // 0x
 void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
 void* FUN_00ba5650(void* key, int n);                                      // 0x00ba5650
 void* FUN_00ba5a60(void* x, int n);                                        // 0x00ba5a60
-namespace SP { void* __stdcall RelationshipManager(void* x); }                                     // 0x00b3d4f0
+void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void  NotifyScannedCreatureSpecies(void* key, int flag);                   // 0x01058460
 struct VecEraser {
     void eraseElem(void* p);  // 0x00eeee40
@@ -5562,7 +5562,7 @@ void __fastcall cFruitGroup_SetGameDataOwner(cFruitGroup* self)
 // @ 0x00b02fa0
 void __fastcall FUN_00b02fa0(cFruitGroup* self)
 {
-    void* mgr = (void*)SP::GamePlantManager();       // 0x0167eb10 singleton
+    void* mgr = (void*)FUN_00b3d3b0();       // 0x0167eb10 singleton
     cModelHolder* ch = (cModelHolder*)((Op_s00b0_2830*)mgr)->M2a690(self->m50, self->m4c, self->m54);
     int owner = (ch != 0) ? (int)ch->mpChild : 0;
     if (owner == 0) {
@@ -6352,7 +6352,7 @@ void SimObj::fillSlot(SimEnt* ent)
     if (sel == tail)
         return;
 
-    uint32_t p = ((IdLookup*)SP::GamePlantManager())->Lookup((Req*)ent);
+    uint32_t p = ((IdLookup*)FUN_00b3d3b0())->Lookup((Req*)ent);
     if (!p)
         return;
     Species* sp = GetSpeciesMgr()->GetSpeciesFromID(p);
@@ -9426,7 +9426,7 @@ void PlanetCls::FUN_00c73cf0(int flag)
         if (r == end || *(char*)(r + 0xc) == 0) {
             *(char*)m->insert(it) = 1;
             void* e = FUN_00ba57f0(it, 2);
-            if ((char)flag) ((Notifier*)SP::RelationshipManager(e))->Notify();
+            if ((char)flag) ((Notifier*)FUN_00b3d4f0(e))->Notify();
         }
     }
     for (Key12* it = (Key12*)mPData->mVecD0.begin; it != (Key12*)mPData->mVecD0.end;
@@ -9439,7 +9439,7 @@ void PlanetCls::FUN_00c73cf0(int flag)
             NotifyScannedCreatureSpecies(it, flag);
             *(char*)m->insert(it) = 1;
             void* e = FUN_00ba5650(it, 2);
-            if ((char)flag) ((Notifier*)SP::RelationshipManager(e))->Notify();
+            if ((char)flag) ((Notifier*)FUN_00b3d4f0(e))->Notify();
         }
     }
 }
@@ -9485,7 +9485,7 @@ void PlanetCls::FUN_00c73f80(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[1];
     if (!IsSpeciesScanned(key))
-        ((Notifier*)SP::RelationshipManager(FUN_00ba57f0(key, 2)))->Notify();
+        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
     *(char*)m->insert(key) = 1;
 }
 
@@ -9528,7 +9528,7 @@ char PlanetCls::FUN_00c74550(unsigned* key)
     if (r == 0) {
         SP::cCivilization* y = ((SP::cGameNounManager*)NounManager())->GetCivilizationById(*key);
         void* x = FUN_00ba5a60(y, 1);
-        ((Notifier*)SP::RelationshipManager(x))->Notify();
+        ((Notifier*)FUN_00b3d4f0(x))->Notify();
     }
     void* k;
     k = mPData->GetCommContext();
@@ -9576,7 +9576,7 @@ void PlanetCls::FUN_00c74690(void* key, char b2, char b3)
             } else {
                 e = FUN_00ba5650(key, 2);
             }
-            if (e) ((Notifier*)SP::RelationshipManager(e))->Notify();
+            if (e) ((Notifier*)FUN_00b3d4f0(e))->Notify();
         }
     }
     *(char*)m->insert(key) = b2;

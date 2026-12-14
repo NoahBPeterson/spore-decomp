@@ -146,7 +146,7 @@ int FUN_00e4a8a0(int type);                                                  // 
 bool FUN_00e4a910(int type);                                                 // 0x00e4a910
 bool FUN_00e4a960(int type);                                                 // 0x00e4a960
 extern "C" int FUN_00e82420(int handle, int flags) throw(...);                                     // 0x00e82420
-namespace EA { namespace IO { namespace File { int64_t GetTime(const wchar_t* pPath, int type); } } }                        // 0x00932130
+int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
 wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
 using EA::IO::FileStream;
 void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
@@ -1160,7 +1160,7 @@ extern "C" void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wcha
     FilePath filePath(path.c_str());
     wcsncpy(pInfo->mExt, ((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension(), 0xff);
     pInfo->mExt[0xff] = 0;
-    pInfo->mTime = (uint32_t)EA::IO::File::GetTime(path.c_str(), 2);
+    pInfo->mTime = (uint32_t)FUN_00932130(path.c_str(), 2);
 }
 
 // @ 0x00e4b470

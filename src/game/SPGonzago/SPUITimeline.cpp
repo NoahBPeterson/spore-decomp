@@ -195,7 +195,7 @@ public:
     uint8_t mPad000[0x284];                      // +0x000
     int32_t m_nState;                            // +0x284
 };
-namespace SP { void* __cdecl GonzagoSystem(); }                    // 0x00b3d410
+void* __cdecl FUN_00b3d410();                    // 0x00b3d410
 uint32_t __cdecl GetGameModeHash();              // 0x00e36c80
 class cUITimedTooltip : public IBase {
 public:
@@ -1859,7 +1859,7 @@ struct KeyVector {
     uint32_t* erase(uint32_t* pFirst, uint32_t* pLast);            // 0x0050f740
 };
 struct ModelSelector { void __thiscall Select(KeyVector* pKeys); };// 0x00acc800 (thiscall)
-namespace SP { void* CastingManager(); }                                              // model selector owner
+void* FUN_00b3d480();                                              // model selector owner
 void  FUN_004f6b70(uint32_t* pFirst, uint32_t* pLast);             // eastl::sort
 uint32_t* FUN_004f6830(uint32_t* pFirst, uint32_t* pLast);         // eastl::unique
 struct ResourceKey_s00e3_eca0 {
@@ -2427,7 +2427,7 @@ public:
 };
 cGameNounManager_s00e4_3270* NounManager_s00e4_3270();                           // 0x00b3d300
 struct cKeyCollector { void FUN_00acc800(); };             // 0x00acc800 (thiscall, no arguments)
-namespace SP { cKeyCollector* __stdcall CastingManager(KeyVector_s00e4_3270* keys); }    // 0x00b3d480 (callee pops its argument)
+cKeyCollector* __stdcall FUN_00b3d480(KeyVector_s00e4_3270* keys);    // 0x00b3d480 (callee pops its argument)
 class cSPEditorSpeciesManager_s00e4_3270 {
 public:
     cSpeciesProfile_s00e4_3270* GetAvatarProfile();                   // 0x004df420 (thiscall)
@@ -3126,7 +3126,7 @@ cTooltipSlot* cUITimedTooltip::GetSlot(int32_t nIndex)
 // @ 0x00e36fd0
 void __cdecl SetEditorState()
 {
-    cEditor* pEditor = (cEditor*)SP::GonzagoSystem();
+    cEditor* pEditor = (cEditor*)FUN_00b3d410();
     if (pEditor->m_nState == 1)
         pEditor->m_nState = 2;
 }
@@ -5089,7 +5089,7 @@ struct MsgServer_e3c6f0 {
 // @ 0x00e3c6f0
 void FUN_00e3c6f0(char param_1, unsigned int param_2)
 {
-    void* target = SP::GonzagoSystem();
+    void* target = FUN_00b3d410();
     if (target != 0)
     {
         MessageRC5_e3c6f0 msg;
@@ -5114,10 +5114,10 @@ void FUN_00e3c760(void)
         void* t = ((void*(__stdcall*)(int))FUN_0067de90)(0xc);
         ((void(__thiscall*)(void*))SP_cTelemetry_Reset)(t);
     }
-    void* q = SP::GonzagoSystem();
+    void* q = FUN_00b3d410();
     if (q != 0)
     {
-        char* p = (char*)SP::GonzagoSystem();
+        char* p = (char*)FUN_00b3d410();
         char* esi = p + 0x250;
         unsigned int v = *(unsigned int*)(p + 0x25c);
         ((void(__thiscall*)(void*, unsigned int))eastl_rbtree_DoNukeSubtree)(esi, v);
@@ -5604,7 +5604,7 @@ float* ModelTree::BoundsAt(const uint32_t* pKey)
 void FUN_00e3ede0(KeyVector* pKeys)
 {
     if (FUN_01021260() != 0) {
-        ((ModelSelector*)SP::CastingManager())->Select(pKeys);
+        ((ModelSelector*)FUN_00b3d480())->Select(pKeys);
         FUN_004f6b70(pKeys->begin(), pKeys->end());
         uint32_t* pLast = FUN_004f6830(pKeys->begin(), pKeys->end());
         pKeys->erase(pLast, pKeys->end());
@@ -6402,7 +6402,7 @@ void CollectCivilizationModelKeys(KeyVector_s00e4_3270* keys)
 {
     if (GetActivePlanet() == 0)
         return;
-    SP::CastingManager(keys)->FUN_00acc800();
+    FUN_00b3d480(keys)->FUN_00acc800();
     cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
         (void*)0x00b21080, (void*)0x00d3d420, (void*)0x00b236c0, (void*)0x00b1e500, (void*)0x018c816a));

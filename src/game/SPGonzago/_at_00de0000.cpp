@@ -212,7 +212,7 @@ struct CBigEditorObject {
 };
 namespace SP { CSimState*       __cdecl PlanetImpostorManager(); }        // 0xb3d360
 CPlanetModel*    __cdecl SP_PlanetModel();      // 0xb3d350
-namespace SP { CBigEditorObject* __cdecl GonzagoSystem(); }       // 0xb3d410
+CBigEditorObject* __cdecl FUN_00b3d410();       // 0xb3d410
 struct CWString {
     wchar_t* mpBegin;   // +0x00
     wchar_t* mpEnd;     // +0x04
@@ -375,7 +375,7 @@ struct CBannerGroup {
 struct CStarManager {
     CBannerGroup* GetBannerGroup();             // 0xba6d80
 };
-namespace SP { CStarManager* __cdecl StarManager(int); }        // 0xb3d2a0
+CStarManager* __cdecl FUN_00b3d2a0(int);        // 0xb3d2a0
 void* __cdecl EA_ZoneObjectNewSim(int size, const char* zone, int, int, int, int);     // 0x926020
 struct CFeedbackStore {
     ERBTree      mTree00;      // +0x00
@@ -815,7 +815,7 @@ extern "C" void* __cdecl FUN_0067dcc0();   // 0x67dcc0  SP::MessageServer
 extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
 namespace SP { void* __cdecl Renderer(); }   // 0x67dd50
 extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
-namespace SP { void* __cdecl StarManager(); }   // 0xb3d2a0  SP::StarManager
+extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
 namespace SP { void* __cdecl GamePersistenceManager(); }   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
@@ -1161,13 +1161,13 @@ void CGGEUserData::FUN_00de6650(float x, float y)
             mTree58.mCount = 0;
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                SP::GonzagoSystem()->Activate(0, (const char*)0x1654c05, 0);
+                FUN_00b3d410()->Activate(0, (const char*)0x1654c05, 0);
         }
     } else if (DAT_016a0e08 == 0) {
         if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                SP::GonzagoSystem()->Activate(0, (const char*)0x2ccd1d2, 0);
+                FUN_00b3d410()->Activate(0, (const char*)0x2ccd1d2, 0);
         }
     } else {
         DAT_016a140c = 1;
@@ -1463,7 +1463,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     if (*(void**)mTree00.find(it, pKey) != (void*)&mTree00.mpLeft)
         return;
 
-    CStarManager* manager = SP::StarManager(0);
+    CStarManager* manager = FUN_00b3d2a0(0);
     CBannerGroup* group = manager->GetBannerGroup();
     CPropertyList* source = group->GetList(0);
 
@@ -2026,7 +2026,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     FUN_00dda3b0(FUN_00dd9190(), 0, (char)g_CBIndex);
 
     if (self->mb1f6) {
-        FUN_00bb7620(SP::StarManager(), 0);
+        FUN_00bb7620(FUN_00b3d2a0(), 0);
         self->mb1f6 = 0;
     }
 
