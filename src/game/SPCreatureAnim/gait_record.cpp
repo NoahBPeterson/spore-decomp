@@ -1109,22 +1109,39 @@ GaitBndRec* vcopyGaitCBack(const GaitBndRec* first, const GaitBndRec* last, Gait
 // @ 0x009dc5b0
 void __stdcall SampleFootAt(GaitFoot* out, uint32 index, const GaitKeyData* a, float t, const GaitKeyData* b)
 {
-    uint32 na = a->items.mpEnd - a->items.mpBegin;
-    uint32 nb = b->items.mpEnd - b->items.mpBegin;
-    if (index < na) {
-        if (index < nb) {
-            float base = a->items.mpBegin[index].trigger;
-            float v = WrapRangeF(b->items.mpBegin[index].trigger - base, 1.0f) * t + base;
-            out->trigger = v - floor(v);
-            out->dutyFactor = (b->items.mpBegin[index].dutyFactor - a->items.mpBegin[index].dutyFactor) * t + a->items.mpBegin[index].dutyFactor;
-            out->index = a->items.mpBegin[index].index;
-            return;
-        }
-        *out = a->items.mpBegin[index];
+    uint32 na = a->items.size();
+    uint32 nb = b->items.size();
+    if (index < na && index < nb) {
+        const GaitFoot* fa = &a->items.mpBegin[index];
+        const GaitFoot* fb = &b->items.mpBegin[index];
+        float v = WrapRangeF(fb->trigger - fa->trigger, 1.0f) * t + fa->trigger;
+        out->trigger = v - floor(v);
+        out->dutyFactor = (fb->dutyFactor - fa->dutyFactor) * t + fa->dutyFactor;
+        out->index = fa->index;
         return;
     }
-    if (index < nb)
-        *out = b->items.mpBegin[index];
+    const GaitFoot* src;
+    if (index < na) {
+        _ReadWriteBarrier();
+        const GaitFoot* pa = a->items.mpBegin;
+        if ((uintptr_t)a & 0x100) {
+            _ReadWriteBarrier();
+            src = pa;
+        } else {
+            _ReadWriteBarrier();
+            src = pa;
+        }
+        src += index;
+    } else if (index < nb) {
+        src = &b->items.mpBegin[index];
+    } else {
+        return;
+    }
+    GaitFoot* __restrict dst = out;
+    dst->trigger = src->trigger;
+    dst->dutyFactor = src->dutyFactor;
+    _ReadWriteBarrier();
+    dst->index = src->index;
 }
 
 // @ 0x009de630

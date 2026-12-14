@@ -40,3 +40,6 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateStance@RetailDynamicsFoot@nSPCreatureAnim@@QAEXXZ  009cf3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?AdvancePhase@RetailDynamicsFoot@nSPCreatureAnim@@QAEXM@Z  009cf240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeRootDeltaRot@HostF@nSPCreatureAnim@@QAEPAMPAMPAURootMotionInput@2@@Z  009d0a40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SampleBlendRot@RetailDynamicsFoot@nSPCreatureAnim@@QAEPAV?$Vector4Template@M$0A@@fpu@math@rw@@PAV3456@M@Z  009ceec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?GetDeltaCoordinate@RetailDynamicsFoot_009cf7d0@@QAEMHPAXMMMM@Z  009cf7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?BlendFeet@FootPair@nSPCreatureAnim@@QAEXPAM0PAURetailDynamicsFoot@2@1MM0@Z  009cfb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

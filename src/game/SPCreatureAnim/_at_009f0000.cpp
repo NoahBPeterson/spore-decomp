@@ -447,68 +447,80 @@ extern "C" void animLayoutSyncMat(void* unused, AnimLayout* self) throw(...)
 // @ 0x009f9e20
 void fn_009f9e20(AnimLayout* owner, AnimLayout* self)
 {
-    AnimHierarchy* h = self->m_hier;
+    struct Quat { float x, y, z, w; };
+    struct Vec3 { float x, y, z; };
+    struct Helpers {
+        static __forceinline Quat Mul(const float* q, const float* r)
+        {
+            Quat o;
+            o.x = ((q[0] * r[3] + q[3] * r[0]) - q[1] * r[2]) + q[2] * r[1];
+            o.y = ((q[1] * r[3] + q[0] * r[2]) + q[3] * r[1]) - q[2] * r[0];
+            o.z = ((q[3] * r[2] - q[0] * r[1]) + q[2] * r[3]) + q[1] * r[0];
+            o.w = ((q[3] * r[3] - q[0] * r[0]) - q[1] * r[1]) - q[2] * r[2];
+            return o;
+        }
+        static __forceinline Vec3 Add(const float* a, const float* b)
+        {
+            Vec3 r;
+            r.x = a[0] + b[0];
+            r.y = a[1] + b[1];
+            r.z = a[2] + b[2];
+            return r;
+        }
+        static __forceinline Vec3 Sub(const float* a, const float* b)
+        {
+            Vec3 r;
+            r.x = a[0] - b[0];
+            r.y = a[1] - b[1];
+            r.z = a[2] - b[2];
+            return r;
+        }
+    };
+
     AnimNodeBlock* nodes = self->m_nodes;
+    const float* __restrict hq = self->m_hier->m_quat;
+    const float* __restrict nq = nodes->m_src + 3;
 
-    float A = nodes->m_src[3];
-    float F = nodes->m_src[4];
-    float E = nodes->m_src[5];
-    float Dw = nodes->m_src[6];
-    float B = h->m_quat[0];
-    float Z = h->m_quat[1];
-    float C = h->m_quat[2];
-    float W = h->m_quat[3];
+    Quat rq = Helpers::Mul(hq, nq);
+    float r[4] = { rq.x, rq.y, rq.z, rq.w };
+    Quat o = Helpers::Mul(self->m_quat, r);
 
-    // the original's association: (((B*Dw + A*W) - Z*E) + C*F) and so on; the parentheses keep the
-    // /fp:fast reassociator from regrouping the terms (a 1-ulp difference shows up in the equiv test)
-    float r1 = ((B * Dw + A * W) - Z * E) + C * F;
-    float r2 = ((E * B + Z * Dw) + F * W) - C * A;
-    float r3 = ((E * W - F * B) + C * Dw) + Z * A;
-    float r4 = ((Dw * W - B * A) - F * Z) - C * E;
-
-    float q0 = self->m_quat[0];
-    float q1 = self->m_quat[1];
-    float q2 = self->m_quat[2];
-    float q3 = self->m_quat[3];
-
-    float o0 = ((q0 * r4 + q3 * r1) - q1 * r3) + q2 * r2;
-    float o1 = ((q1 * r4 + q0 * r3) + q3 * r2) - q2 * r1;
-    float o2 = (q3 * r3 - q0 * r2) + q2 * r4 + q1 * r1;
-    float o3 = (q3 * r4 - q0 * r1) - q1 * r2 - q2 * r3;
-
-    self->m_src[3] = o0;
-    self->m_src[4] = o1;
-    self->m_src[6] = o3;
-    self->m_src[5] = o2;
-
-    float f = owner->m_f70;
+    float* sq = self->m_src + 3;
+    sq[0] = o.x;
+    sq[1] = o.y;
+    sq[3] = o.w;
+    sq[2] = o.z;
 
     float v1[3];
-    v1[0] = h->m_v350[0] * f;
-    v1[1] = h->m_v350[1] * f;
-    v1[2] = h->m_v350[2] * f;
-
     float out1[3];
-    fn_0099c1a0(out1, nodes->m_src + 3, v1);
+    {
+        float f = owner->m_f70;
+        const float* v = self->m_hier->m_v350;
+        const float* __restrict v0 = v;
+        v1[0] = v0[0] * f;
+        v1[1] = v[1] * f;
+        v1[2] = v[2] * f;
 
-    float px = nodes->m_src[0] + out1[0];
-    float py = nodes->m_src[1] + out1[1];
-    float pz = nodes->m_src[2] + out1[2];
-    self->m_f1b4 = py;
-    self->m_f1b0 = px;
-    self->m_f1b8 = pz;
+        float* res1 = fn_0099c1a0(out1, nq, v1);
+        Vec3 p = Helpers::Add(nodes->m_src, res1);
+        float* dst = &self->m_f1b0;
+        dst[1] = p.y;
+        dst[0] = p.x;
+        dst[2] = p.z;
+    }
 
-    float v2[3];
-    v2[0] = h->m_v344[0] * f;
-    v2[1] = h->m_v344[1] * f;
-    v2[2] = h->m_v344[2] * f;
+    {
+        float f = owner->m_f70;
+        const float* __restrict v = self->m_hier->m_v344;
+        v1[0] = v[0] * f;
+        v1[1] = v[1] * f;
+        v1[2] = v[2] * f;
 
-    float out2[3];
-    fn_0099c1a0(out2, self->m_src + 3, v2);
-
-    self->m_src[0] = self->m_f1b0 - out2[0];
-    self->m_src[1] = self->m_f1b4 - out2[1];
-    self->m_src[2] = self->m_f1b8 - out2[2];
+        Vec3 s = Helpers::Sub(&self->m_f1b0, fn_0099c1a0(out1, sq, v1));
+        self->m_src[0] = s.x;
+        self->m_src[1] = s.y;
+        self->m_src[2] = s.z;
+    }
     self->m_flag38 = 1;
 }
 
