@@ -1632,7 +1632,7 @@ extern "C" void* FUN_00d20610();   // 0xd20610  cLocomotiveObject::GetVelocity (
 extern "C" void* FUN_00436ce0(void*, void*);                  // 0x436ce0  Vector3_Normalize
 extern "C" void  FUN_00699800(void*, void*, float, void*, void*); // 0x699800 SegmentPhysics
 float* normalized_safe(float* out, const float* v);  // 0x449c20  SP::normalized_safe
-extern "C" int   FUN_00b3d310();   // 0xb3d310
+namespace SP { int   GonzagoPhysics(); }   // 0xb3d310
 extern "C" int   FUN_00c0c2f0();   // 0xc0c2f0  fastcall(this) -> this+0xeac
 extern "C" int*  FUN_00b41a40();   // 0xb41a40  (thiscall, 2 args)
 extern "C" int   FUN_00c03520();   // 0xc03520  (thiscall, 1 arg, ret 4)
@@ -2539,7 +2539,7 @@ extern void* __cdecl FUN_01021080();                    // SP::cSPLivingUniverse
 extern void* __cdecl FUN_01049a10();
 extern float __fastcall FUN_01049c40(void* self);       // SP::cTerraformTuning::GetIceThreshold
 extern float __fastcall FUN_00c70a20(void* self);
-extern void  __cdecl FUN_00db90c0(float dt);
+namespace SP { void  __cdecl UpdateMovementGroups(float dt); }
 extern void  __cdecl FUN_00b54b80();
 extern void  __fastcall FUN_00b48920(void* self);
 extern void  __cdecl FUN_00b4c0e0(float dt);
@@ -5160,7 +5160,7 @@ void FUN_00b493e0(void* param_1)
       return;
     }
 
-    int x = FUN_00b3d310();
+    int x = SP::GonzagoPhysics();
     if (*(int*)((char*)x + 0x20) == 0) {
       // 0xb49569 : idle-animation driven target
       if (((*(unsigned int*)((char*)p3 + 0xb58) >> 8) & 1) == 0
@@ -6111,7 +6111,7 @@ void Sim_s00b4_c270::tick(uint param)
 
     if (mEnabled == 0) return;
 
-    FUN_00db90c0(dt);
+    SP::UpdateMovementGroups(dt);
 
     switch (mMode) {
     case 0:

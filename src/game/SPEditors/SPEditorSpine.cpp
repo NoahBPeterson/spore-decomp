@@ -406,7 +406,7 @@ struct SpineHandle {
   void Extrude(Block* blk, float t, float s, int a4);                 // 0x005CF4F0
 };
 }
-float* FUN_004a5d10(void* out, SP::SpineNode* n);
+namespace SP { namespace EditorUtils { float* GetSkinCenterFromVertebra(void* out, SP::SpineNode* n); } }
 void FUN_0049d6b0(SP::Block* b, SP::V3 c, SP::V3 d, int a4, int flag, float mx);
 void FUN_0069b650(SP::Vec2* out, const SP::Vec2* p, const SP::Vec2* a, const SP::Vec2* b);
 __declspec(noinline) bool CrossSideCcw(float* p1, float* p2, float* p3);                 // 0x005d4ff0
@@ -2029,7 +2029,7 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   P.y = o->py;
   if ((o->flags >> 7) & 1) {
     float tmp[3];
-    float* p = FUN_004a5d10(tmp, o);
+    float* p = SP::EditorUtils::GetSkinCenterFromVertebra(tmp, o);
     P.x = p[1];
     P.y = p[2];
   }
@@ -2091,12 +2091,12 @@ void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
   SP::V3 C;
   if (n1->param > t) {
     float tmp[3];
-    float* p = FUN_004a5d10(tmp, n1);
+    float* p = SP::EditorUtils::GetSkinCenterFromVertebra(tmp, n1);
     C = *(SP::V3*)p;
     r = SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)n1);
   } else if (t > n2->param) {
     float tmp[3];
-    float* p = FUN_004a5d10(tmp, n2);
+    float* p = SP::EditorUtils::GetSkinCenterFromVertebra(tmp, n2);
     C = *(SP::V3*)p;
     r = SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)n2);
   } else {

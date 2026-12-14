@@ -114,7 +114,7 @@ struct CPlanet {
     void  fn_00c8a420();
 };
 
-void   FUN_00fc20e0(void* out, float a, float b);
+namespace SP { void   CalculateWaterScoreRange(void* out, float a, float b); }
 
 // @ 0x00c71da0
 void CPlanet::FUN_00c71da0(float f)
@@ -122,7 +122,7 @@ void CPlanet::FUN_00c71da0(float f)
     PlanetData* pd = mpPlanet;
     if (pd != 0 && pd->mB8 >= 0.0f) {
         MinMax mm;
-        FUN_00fc20e0(&mm, pd->mB0, pd->mB4);
+        SP::CalculateWaterScoreRange(&mm, pd->mB0, pd->mB4);
         float scale = SseClamp(f, mm.mn, mm.mx);
         mpPlanet->mB8 = scale;
     }

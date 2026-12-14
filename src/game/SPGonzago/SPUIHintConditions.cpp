@@ -277,7 +277,7 @@ cMissionExtra*        FUN_00e07e30(cSPMission* m);
 int                   cSPLivingUniverse_GetActivePlanetRecord();    // 0x010212a0
 cMissionTarget*       FUN_00aed410(cSPMission* m);
 int                   cSPLivingUniverse_GetActivePlanet();          // 0x01021260
-cObj_b3d4a0*          FUN_00b3d4a0();
+namespace SP { cObj_b3d4a0*          GetCommManager(); }
 cEmpire*              cSPLivingUniverse_GetPlayerEmpire();          // 0x01021300
 int                   FUN_01021240();
 bool                  FUN_004eb930(int item, const void* key);
@@ -796,7 +796,7 @@ bool GonzagoHintConditions(unsigned int condition)
                t->FUN_00c60cc0();
     }
     if (condition == 0x393b7089)
-        return FUN_00b3d4a0()->FUN_00ae9390();
+        return SP::GetCommManager()->FUN_00ae9390();
     if (condition == 0x4adce397)
     {
         PtrVector<cSPMission>* missions = SP_GetMissionManager()->GetMissionList();

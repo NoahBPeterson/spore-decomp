@@ -26,7 +26,7 @@ void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator 
 void  FUN_00e4dde0(void* a, void* b, int n);            // 0x00e4dde0
 void  FUN_00e4e8d0(void* p);                            // 0x00e4e8d0
 void  FUN_00e4def0(void* p);                            // 0x00e4def0
-void  FUN_00e4e660(void* p, int i);                     // 0x00e4e660
+namespace SP { void  sUpdateParticle(void* p, int i); }                     // 0x00e4e660
 int   SP_sPartitionGetNeighbors(int* a, int* b);        // 0x00e4e340
 // ---- items of slice s00e4e8d0 end
 
@@ -158,7 +158,7 @@ void FUN_00e4e8d0(int param_1)
         pf += 3;
         --outer;
     } while (outer != 0);
-    for (int i = 0; i < 0x5dc; ++i) FUN_00e4e660((void*)param_1, i);
+    for (int i = 0; i < 0x5dc; ++i) SP::sUpdateParticle((void*)param_1, i);
 }
 
 // TU-local static helpers matching retail register calling conventions (docs/codegen.md 6.3).

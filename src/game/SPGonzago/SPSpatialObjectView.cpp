@@ -53,7 +53,7 @@ using SP::cGonzagoTimer;
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject*, bool); };       // 0x00b48770
-cSim_s00b4_8110* FUN_00b3d310();                                         // 0x00b3d310
+namespace SP { cSim_s00b4_8110* GonzagoPhysics(); }                                         // 0x00b3d310
 extern "C" void* FUN_00ae66d0(void* p) throw(...);                                             // 0x00ae66d0
 extern "C" void* FUN_00efe5a0() throw(...);                                                    // 0x00efe5a0
 extern float g_defaultColorR;   // 0x15a89c0
@@ -1017,7 +1017,7 @@ void cSpatialObjectView::SetModel_926d0(void* model)
     o->SetModel((char*)model + 0x70, o->GetScale());
     cSpatialObject* obj = mpObject;
     void* go = obj ? (void*)VC1(void*, obj, 0xb8, uint32_t, (uint32_t)g_17f243b) : 0;
-    FUN_00b3d310()->Fn_00b48770((cGameObject*)go, true);
+    SP::GonzagoPhysics()->Fn_00b48770((cGameObject*)go, true);
 }
 
 // @ 0x00e92740

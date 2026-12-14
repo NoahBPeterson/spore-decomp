@@ -1449,7 +1449,7 @@ struct JobManagerSlots {
     virtual bool CreateJob(cJob** out);    // +0x10
 };
 extern "C" void __cdecl FUN_00633890();                                         // 0x00633890 job callback
-JobManagerSlots* __cdecl FUN_0068f4d0();                                        // 0x0068f4d0 job manager
+namespace SP { JobManagerSlots* __cdecl GetJobManager(); }                                        // 0x0068f4d0 job manager
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0 allocator
 void* __fastcall FUN_00835e30(void* self, int, const wchar_t* group, unsigned id, const wchar_t* text, float* pos, unsigned a, const void* vtbl, unsigned b);   // 0x00835e30 tooltip ctor
 void __fastcall FUN_006338a0(void* self);
@@ -2486,7 +2486,7 @@ void SP::cSPPlayModePhotoBrowser::ShowThumbnailAsync(EA::ResourceMan::Key& key, 
     job->messageId = 0x476e786;
     job->deactivateCount = self->mDeactivateCount;
     cJob* ctx = 0;
-    ((JobManagerSlots*)FUN_0068f4d0())->CreateJob(&ctx);
+    ((JobManagerSlots*)SP::GetJobManager())->CreateJob(&ctx);
     ctx->mpCallback = &FUN_00633890;
     ctx->mpCallbackData = this;
     ctx->mThreadAffinity = 4;

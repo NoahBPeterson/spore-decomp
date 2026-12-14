@@ -83,7 +83,7 @@ struct IMEServerWin32Ctor {
 };
 extern "C" void* __cdecl FUN_00883860();                                              // 0x00883860 EA::Messaging::GetServer
 extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
-extern "C" void* __cdecl FUN_0067dce0();                                              // 0x0067dce0
+namespace SP { void* __cdecl InputManager(); }                                              // 0x0067dce0
 struct IMECandidateList {
     void* Ctor();
     void Init(void* msg);
@@ -695,7 +695,7 @@ bool IMEServiceS::Init()
     }
     mpIMEServer = srv;
     ((::IMEServerWin32Ctor_s0084_a340*)srv)->SetCanvas((int)(FUN_0067dcf0()));
-    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(FUN_0067dce0()));
+    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(SP::InputManager()));
     ((void(__thiscall*)(void*, void*))VTOBJ(srv)[0x18 / 4])(srv, server);
     ((FV0)VTOBJ(srv)[4 / 4])(srv);
 

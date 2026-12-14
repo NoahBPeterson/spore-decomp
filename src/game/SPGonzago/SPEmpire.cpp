@@ -250,7 +250,7 @@ Obj* __cdecl SP_CommManager();                       // 0x00b3d4a0
 extern "C" Obj* __cdecl GetSpaceRelationshipTuning() throw(...);        // 0x010407c0
 extern "C" Obj* __cdecl GetSpaceCombatTuning() throw(...);              // 0x01029940
 int  __cdecl SP_UniverseContext();                   // 0x01021080
-char  __cdecl FUN_00c70150(Obj* p, Obj* self, int b);                                  // 0x00c70150
+namespace SP { char  __cdecl HasColony(Obj* p, Obj* self, int b); }                                  // 0x00c70150
 Obj*  __cdecl SP_FUN_01021240();                                                       // 0x01021240
 void  __cdecl GetPropertyAsIntArray(void* prop, int key, int* a, int* b);              // 0x006a07d0
 struct IStream {
@@ -376,7 +376,7 @@ void*  __stdcall FUN_01029940(u32 level);              // 0x01029940 SP::GetSpac
 float  __cdecl FUN_0102a780(void* self);               // 0x0102a780 GetTurretHealth (thiscall)
 extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 extern "C" void*  __cdecl SpaceGameGet(void) throw(...);                     // 0x01002bd0 SP::SpaceGameGet
-s32    __cdecl FUN_00c702f0(u32 key);                 // 0x00c702f0
+namespace SP { s32    __cdecl GetBuildingCount(u32 key); }                 // 0x00c702f0
 u32    __cdecl FUN_005c65e0(void* self);               // 0x005c65e0 SP::cCivData::GetCities (thiscall)
 bool   __fastcall FUN_00c31080(Vec3* pos, void* dummy, void* a, void* b);  // 0x00c31080
 void*  __cdecl FUN_0106ac90(void* self, u32 a);        // 0x0106ac90 (thiscall)
@@ -398,8 +398,8 @@ typedef unsigned int uintptr_t;
 extern "C" void* __cdecl FUN_01021240(void) throw(...);                              // 0x01021240
 void* __cdecl FUN_01021080(void);                              // 0x01021080  GetUniverseContext
 void* __cdecl FUN_01021090_s00c3_3ab0(void);                              // 0x01021090  GetPlayerEmpireID
-bool  __cdecl FUN_00c70150(void* a, void* b, void* c);         // 0x00c70150
-void  __cdecl FUN_00c737a0(void* planet, uint32_t id);         // 0x00c737a0  cPlanet_LoadModuleData
+namespace SP { bool  __cdecl HasColony(void* a, void* b, void* c); }         // 0x00c70150
+namespace SP { void  __cdecl SetPoliticalIDForPlanetRecord(void* planet, uint32_t id); }         // 0x00c737a0  cPlanet_LoadModuleData
 extern "C" void* __cdecl FUN_00c8c2a0(void* a) throw(...);                           // 0x00c8c2a0
 void* __cdecl FUN_006782c0(void* first, void* last, void* dst); // 0x006782c0  eastl::copy_impl::do_copy
 void* __cdecl FUN_011e0744(void* dst, void* src, unsigned n);  // import thunk -> memcpy
@@ -557,7 +557,7 @@ extern const float g_146b68c = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7F
 extern "C" Obj_s00c3_49e0*    __cdecl ObjectTemplateDB_0067cb40() throw(...);     // 0x0067cb40
 extern "C" void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar) throw(...);  // 0x00c35240
 void __cdecl UpdatePosseMembers(void* p);                                     // 0x0102c1a0
-char __cdecl FUN_00c70150(void* city, void* empire, int flag);                // 0x00c70150
+namespace SP { char __cdecl HasColony(void* city, void* empire, int flag); }                // 0x00c70150
 void __cdecl FUN_00ba5bc0(void* empire, int mode);                            // 0x00ba5bc0
 int  __cdecl FUN_00ba7320(void* arr);                                         // 0x00ba7320
 void __cdecl FUN_00c34060(cStarRecord** begin, cStarRecord** end,
@@ -1150,7 +1150,7 @@ extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(cEmpire* self) throw(...)
 int cEmpire::FUN_00c308e0(Obj* p)
 {
     if (p != 0)
-        if (FUN_00c70150(p, (Obj*)this, 0))
+        if (SP::HasColony(p, (Obj*)this, 0))
             return 1;
     return 0;
 }
@@ -1670,7 +1670,7 @@ float __fastcall FUN_00c31990(void* self, void* dummy)
   int* last = (int*)end[1];
   while (cur != last) {
     if ((void*)*cur != home) {
-      sum += FUN_00c702f0((u32)*cur);
+      sum += SP::GetBuildingCount((u32)*cur);
     }
     cur++;
   }
@@ -2724,7 +2724,7 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
     for (int i = 0; i < np; ++i) {
         void* planet = ((void**)planets->mBegin)[i];
         if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5) {
-            FUN_00c737a0(planet, mPoliticalID);
+            SP::SetPoliticalIDForPlanetRecord(planet, mPoliticalID);
             if (mPoliticalID == (uint32_t)(uintptr_t)FUN_01021090_s00c3_3ab0()) {
                 ((MC*)g_16dda8c)->f_01022150(planet);
             }
@@ -2819,7 +2819,7 @@ bool SP::cEmpire_s00c3_3ab0::CollectColonizable_344f0(EVec* out, void* arg2)
         for (int j = 0; j < nm; ++j) {
             void* item = ((void**)list->mBegin)[j];
             if (item == 0) continue;
-            if (FUN_00c70150(item, this, arg2)) {
+            if (SP::HasColony(item, this, arg2)) {
                 if (item) ADDREF(item);
                 if ((char*)out->mEnd < (char*)out->mCapacity) {
                     void** slot = (void**)out->mEnd;
@@ -3147,7 +3147,7 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
             void** end = *(void***)((char*)v + 4);
             for (void** it = begin; it != end; ++it) {
                 void* city = *it;
-                if (city != 0 && FUN_00c70150(city, this, 0)) {
+                if (city != 0 && SP::HasColony(city, this, 0)) {
                     ((cEmpire*)this)->SetHomePlanet((Obj*)((Obj_s00c3_49e0*)city));
                     return 1;
                 }

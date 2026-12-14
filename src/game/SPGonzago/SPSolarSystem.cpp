@@ -501,7 +501,7 @@ extern void* __cdecl FUN_00c71530();                            // 0x00c71530
 extern void  __cdecl FUN_00bc30b0(void* v);                     // 0x00bc30b0
 extern float __cdecl FUN_00bc2b60(void* v);                     // 0x00bc2b60
 extern void  __cdecl FUN_00bc28c0(float f);                     // 0x00bc28c0
-extern void  __cdecl FUN_01021740();                            // 0x01021740
+namespace SP { void  __cdecl UpdatePlanetLighting(); }                            // 0x01021740
 extern void* __cdecl FUN_0041ea70(void* prop);                  // 0x0041ea70 (Property::GetFloat)
 extern void* __cdecl FUN_00fe8450();                            // 0x00fe8450
 extern int*  g_p01694c68;                                       // 0x01694c68
@@ -1799,7 +1799,7 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
         return;
     }
 
-    FUN_01021740();
+    SP::UpdatePlanetLighting();
 }
 
 // @ 0x00c85200

@@ -337,7 +337,7 @@ void* FUN_01021260();
 void* FUN_01021080();
 void* FUN_01021090();
 void* FUN_00b3d2a0();
-void* FUN_00b3d4a0();
+namespace SP { void* GetCommManager(); }
 void* FUN_01002bd0();
 char  FUN_006a1250(void* obj, int key, void* out);
 char  FUN_006a12a0(void* obj, int key, void* out);
@@ -2075,7 +2075,7 @@ char Mission::FUN_00c624c0()
 int Mission::FUN_00c62540(int param)
 {
     if (*(uint8*)((char*)this + 0x1f4) != 0) {
-        void* cm = FUN_00b3d4a0();
+        void* cm = SP::GetCommManager();
         if (!((Mission*)cm)->FUN_00ae9390()) {
             *(uint8*)((char*)this + 0x1f4) = 0;
             FUN_01041c50("SPG_TutorialTradeRoute", 0xf6691319, 1);

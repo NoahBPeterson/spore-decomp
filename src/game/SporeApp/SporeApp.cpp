@@ -523,14 +523,14 @@ void __cdecl GetRegistryString(const wchar_t* key, WString_s00f4_7ed0* out);   /
 void Fn685540();                                                    // 0x00685540
 extern "C" void __cdecl IteratePackages(void* mgr) throw(...);                            // 0x006875b0
 extern "C" IAudioSystem* __cdecl AudioSystem_Create(CommandLine* cmd) throw(...);          // 0x00a45f30
-extern "C" ITerrainSystem* FUN_00fc1e10() throw(...);                              // 0x00fc1e10
+namespace SP { ITerrainSystem* CreateTerrainSystem() throw(...); }                              // 0x00fc1e10
 extern "C" IGonzago* FUN_00b5e020() throw(...);                                          // 0x00b5e020
 extern "C" IGonzago** FUN_00b3d220() throw(...);                                      // 0x00b3d220
 IAppObj* App();                                                     // 0x0067dd10
 ICanvas* Canvas();                                                  // 0x0067dcf0
 IMessageServer* MessageServer_s00f4_7ed0();                                    // 0x0067dcc0
 void __cdecl SetAudioGlobal(IAudioSystem* a);                       // 0x0067cc00
-extern "C" IMovie* FUN_00fd8140() throw(...);                                             // 0x00fd8140
+namespace SP { IMovie* CreateMovieSystem() throw(...); }                                             // 0x00fd8140
 void __cdecl SetMovieGlobal(IMovie* a);                               // 0x0067cc10
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                               // 0x009512c0
 extern "C" void __cdecl FUN_0067cc60(cProfilerStub* p) throw(...);                   // 0x0067cc60
@@ -1091,7 +1091,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     mEditorSystem = new("Editor", 0, 0, 0, 0) cEditorSystem();
     if (!mEditorSystem.mpObject->Init10(cmdLine))
         return false;
-    mTerrainSystem = FUN_00fc1e10();
+    mTerrainSystem = SP::CreateTerrainSystem();
     if (!mTerrainSystem.mpObject->Init0c(cmdLine))
         return false;
     mAppSystem.mpObject->Init18(cmdLine);
@@ -1146,7 +1146,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
             audio->Release();
         }
     }
-    mMovieSystem = FUN_00fd8140();
+    mMovieSystem = SP::CreateMovieSystem();
     if (mMovieSystem) {
         mMovieSystem->Fn04();
         SetMovieGlobal(mMovieSystem);

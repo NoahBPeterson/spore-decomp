@@ -235,7 +235,7 @@ bool FUN_00c38990(void* self, int flag);                // 0x00c38990
 bool FUN_00c03520(void* entry);                         // 0x00c03520
 void FUN_00b3d870(void* ppIt);                          // 0x00b3d870
 struct cLocoWrapper { void FUN_00b45410(cLocomotiveObject_s00d9_0640* p); }; // 0x00b45410
-cLocoWrapper* FUN_00b3d310();                          // 0x00b3d310
+namespace SP { cLocoWrapper* GonzagoPhysics(); }                          // 0x00b3d310
 int  FUN_00d99a10(int v);                               // 0x00d99a10
 int* FUN_00d998f0(int v);                               // 0x00d998f0
 extern "C" void FUN_00cd7d10();
@@ -268,7 +268,7 @@ void* CastCreature(void* obj);                         // 0x00ae66f0
 struct C41Obj { char* Method(); };                     // 0x00c41ec0 (__thiscall)
 void  FUN_0059aed0(void* dst, const void* src, int a); // 0x0059aed0
 void* FUN_00b3d240(...);                               // 0x00b3d240 (query builder)
-cObstacleManager* FUN_00b3d3c0();                     // 0x00b3d3c0 (obstacle manager getter)
+namespace SP { cObstacleManager* ObstacleManager(); }                     // 0x00b3d3c0 (obstacle manager getter)
 void* FUN_00b3d350(...);                               // 0x00b3d350 (planet model / query context)
 struct Query     { bool Run(); };                      // 0x00b35bf0
 void* FUN_00b815a0(...);                               // 0x00b815a0 (transform point)
@@ -1248,7 +1248,7 @@ bool FUN_00d90b20(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t
     pOut->m10 = 0;
     pOut->m18 = 0;
     if (p->mf5E0 <= 1.5258789e-05f) {
-        FUN_00b3d310()->FUN_00b45410(&p->mLoco);
+        SP::GonzagoPhysics()->FUN_00b45410(&p->mLoco);
         void** vtable = *(void***)p;
         _ReadWriteBarrier();
         ((void (__thiscall*)(cSPCreatureCitizen_s00d9_0640*))vtable[0x8c / 4])(p);
@@ -1815,7 +1815,7 @@ void FUN_00d9aa20(void* self)
     void** candEnd   = candStore;
 
     // The obstacle manager lists the nearby obstacles within `tag` of the centre.
-    FUN_00b3d3c0()->Query(centre, &nearList, 0x1f, tag, 0, 0);
+    SP::ObstacleManager()->Query(centre, &nearList, 0x1f, tag, 0, 0);
 
     void* sorter = FUN_00b3d240();
     // The query fills the sorted candidate vector using the interaction predicate

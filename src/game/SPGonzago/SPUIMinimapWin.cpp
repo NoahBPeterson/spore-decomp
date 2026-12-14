@@ -249,7 +249,7 @@ static float FUN_00e0af90_clamp(float v)
 // ---- items of slice s00e0a4c0 end
 
 // ---- items of slice s00e0b350 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl FUN_00806370(void* p);                       // 0x00806370
+namespace SPUIHelpers { void* __cdecl CreateNewWindow(void* p); }                       // 0x00806370
 void  __cdecl FUN_00806a60(void* a, void* b, int c, int d); // 0x00806a60
 float* __cdecl FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float* a6);
 float* __cdecl FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7);
@@ -722,7 +722,7 @@ struct Planet { char pad[0x13c]; struct PlanetSub* sub; };
 struct PlanetSub { char pad[0xb4]; float f; };
 extern "C" const Matrix3 g_16a2070;                      // 0x16a2070
 TexFactory* __cdecl GetTexFactory();                 // 0x67dd60
-void        __cdecl FUN_00b3d460();
+namespace SP { void        __cdecl LivingUniverse(); }
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
@@ -2316,7 +2316,7 @@ ObjC* ObjC::FUN_00e0bdc0(const ObjC& o)
 void cSPUIMinimapWin::FUN_00e0be50()
 {
     void* base = this ? (char*)this + 4 : 0;
-    void* nv = FUN_00806370(base);
+    void* nv = SPUIHelpers::CreateNewWindow(base);
     void* old = mpField98C;
     if (nv != old) {
         if (nv)
@@ -2821,7 +2821,7 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
 // @ 0x00e0e1a0
 void MinimapWin::Update()
 {
-    FUN_00b3d460();
+    SP::LivingUniverse();
     if (GetUniverseContext() != 0)
         return;
     if (mGrid == 0)

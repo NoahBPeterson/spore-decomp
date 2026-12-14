@@ -94,7 +94,7 @@ void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
 float __cdecl RandomRange(float a, float b);  // 0x572a10
 void  __cdecl operator_delete_(void*);                  // 0xf47380
-float __cdecl FUN_00c0b440(void*);                      // 0xc0b440
+namespace SP { float __cdecl GetCreatureScaleForBrainLevel(void*); }                      // 0xc0b440
 float __cdecl FUN_00d2e800(void*);                      // 0xd2e800
 void  __cdecl FUN_00d2e580(void*);                      // 0xd2e580
 int   __cdecl FUN_00d51660(int);                        // 0xd51660
@@ -614,7 +614,7 @@ float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float par
     cGameNounManagerStub* nm = (cGameNounManagerStub*)SP_NounManager();
     GameThing* av = (GameThing*)nm->GetAvatar();
     if (av != 0)
-      return v * FUN_00c0b440(av->GetProfile()) * gF_1582df0;
+      return v * SP::GetCreatureScaleForBrainLevel(av->GetProfile()) * gF_1582df0;
   }
   return v * gF_1582df0;
 }

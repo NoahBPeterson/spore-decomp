@@ -492,7 +492,7 @@ struct AnimTarget {                             // handle returned by the strate
     IconPos mIcon;                              // +0x74  icon position
     uint8_t m84;                                // +0x84
 };
-void* FUN_00b3d280();                           // 0x00b3d280  camera controller getter
+namespace SP { void* ActiveGameCamera(); }                           // 0x00b3d280  camera controller getter
 // ---- items of slice s00cc8ed0 end
 
 // ---- items of slice s00cc9e20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1654,7 +1654,7 @@ Ornament* __stdcall FUN_00cc98e0(TribeObj* obj)
 // @ 0x00cc99b0
 void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
 {
-    CameraCtl_s00cc_8ed0* camera = (CameraCtl_s00cc_8ed0*)FUN_00b3d280();
+    CameraCtl_s00cc_8ed0* camera = (CameraCtl_s00cc_8ed0*)SP::ActiveGameCamera();
     if (m4C == 0 || camera == 0) {
         return;
     }

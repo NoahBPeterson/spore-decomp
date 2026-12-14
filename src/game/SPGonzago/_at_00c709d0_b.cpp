@@ -147,7 +147,7 @@ void*  __stdcall TerraformingManager_00b3d430(void* p);
 struct TerraformingMgr { void F670(); };
 
 uint32_t* eastl_find_00ac0d80(uint32_t* first, uint32_t* last, uint32_t* key);
-void   FUN_00fc20e0(void* out, float a, float b);
+namespace SP { void   CalculateWaterScoreRange(void* out, float a, float b); }
 bool   FUN_00c70150_00(PlanetData* pd, int a, int b);
 
 int    FUN_00c705c0_00(PlanetData* pd, int a);
@@ -180,7 +180,7 @@ void VPlanet::FUN_00c70aa0(float f)
 {
     if (mpPlanet != 0) {
         MinMax mm;
-        FUN_00fc20e0(&mm, mpPlanet->mB0, mpPlanet->mB4);
+        SP::CalculateWaterScoreRange(&mm, mpPlanet->mB0, mpPlanet->mB4);
         f = SseClamp(f, mm.mn, mm.mx);
         mpPlanet->mB8 = f;
     }

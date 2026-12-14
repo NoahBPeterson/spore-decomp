@@ -235,7 +235,7 @@ public:
 };
 extern "C" Vector3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
-float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
+namespace SP { float sCalcTiltAlpha(); }                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
 void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
@@ -785,7 +785,7 @@ struct AppT {
 struct PhysWorld {
 };
 PropertyManagerT* PropertyManager();      // 0x0067de30
-extern "C" World* FUN_006eea10() throw(...);                        // 0x006eea10
+namespace SP { World* CreateEffectsRenderer() throw(...); }                        // 0x006eea10
 extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out) throw(...);   // 0x006a1110
 extern "C" { PhysWorld g_15b7844; }            // 0x015b7844
 extern "C" { PhysWorld g_15b79b8; }            // 0x015b79b8
@@ -951,7 +951,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
   mPtolemaicEffectsWorld->SetState(2);
   mPtolemaicEffectsRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x26f8fcb, 0);
 
-  mSolarBackgroundEffectsWorld = FUN_006eea10();
+  mSolarBackgroundEffectsWorld = SP::CreateEffectsRenderer();
   mSolarBackgroundEffectsWorld->SetMode(7);
   mSolarBackgroundEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mPtolemaicEffectsRenderer->Attach(mSolarBackgroundEffectsWorld);
@@ -966,13 +966,13 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
 
   mMoneyEffectPlanet = ((EffectsManagerT*)SP::EffectsManager())->Create(0x67247e6, 0);
   mMoneyEffectPlanet->SetState(2);
-  mMoneyEffectUFO = FUN_006eea10();
+  mMoneyEffectUFO = SP::CreateEffectsRenderer();
   mMoneyEffectUFO->SetMode(0);
   mMoneyEffectUFO->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mMoneyEffectPlanet->Attach(mMoneyEffectUFO);
 
   mSolarBackgroundRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x284e479, 0);
-  mGalaxyEffectsWorld = FUN_006eea10();
+  mGalaxyEffectsWorld = SP::CreateEffectsRenderer();
   mGalaxyEffectsWorld->SetMode(4);
   mGalaxyEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mSolarBackgroundRenderer->Attach(mGalaxyEffectsWorld);
@@ -1592,7 +1592,7 @@ void cSPSpaceGfx::AllianceGraphCreate()
 // @ 0x01037760
 extern "C" void AllianceGraphUpdate(uint32_t param) throw(...)
 {
-    float t = FUN_01036610();
+    float t = SP::sCalcTiltAlpha();
     if (t <= 0.0f) {
         ((cSPSpaceGfx*)SP::SpaceGfx())->FUN_010367e0(0);
         return;

@@ -2492,7 +2492,7 @@ float GetPropertyT_float(void* mgr, uint32_t id, float def);     // 0x004e1c70
 cPlanetModel* FUN_00b3d350();                                    // 0x00b3d350
 cSporeNounManager* NounManager_s00db_2fd0();                                // 0x00b3d300
 cEffectsManager* EffectsManagerPtr();                            // 0x0067ddd0
-extern "C" void  FUN_00d38cc0(void* a, void* b) throw(...);               // 0x00d38cc0
+namespace SP { void  SpawnLocatingCallResponse(void* a, void* b) throw(...); }               // 0x00d38cc0
 char  Vector3_NotEqual(const float* a, const float* b);          // 0x0041dd30
 float* normalized_safe(float* out, const float* in);             // 0x00449c20
 void   Matrix3FromQuaternion(float* out, const float* q);        // 0x0059c190
@@ -4791,7 +4791,7 @@ u8    __cdecl FUN_00da7140(void*, void*);                // 0x00da7140  order-no
 float __cdecl FUN_004e1c70(u32, u32, float);             // 0x004e1c70  SP::GetPropertyT<float>
 extern "C" void* __cdecl FUN_00bc30b0(void*) throw(...);                       // 0x00bc30b0
 void* __cdecl FUN_00b3d2c0(void*, void*, int);           // 0x00b3d2c0  RelationshipManager
-void* __cdecl FUN_00675250(u32);                         // 0x00675250  Achievements::Controller
+namespace SP { namespace Achievements { void* __cdecl GetController(u32); } }                         // 0x00675250  Achievements::Controller
 extern "C" void* __cdecl Pollinator_0067cb30(u32, void*) throw(...);                  // 0x0067cb30
 void* __cdecl FUN_00e398e0(u32, void*, void*);           // 0x00e398e0
 void* __cdecl FUN_00b3d3e0(u32, u32, void*);             // 0x00b3d3e0  EventLog
@@ -11439,7 +11439,7 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
         if (Vector3_NotEqual(state->mPos_08, &kInvalidPos) &&
             v2 * v2 <= dx * dx + dy * dy + dz * dz)
         {
-            FUN_00d38cc0(creature, state->mPos_08);
+            SP::SpawnLocatingCallResponse(creature, state->mPos_08);
 
             // Effect 0xa86f8d7e: place the "travelling" visual effect at the goal
             // position, oriented by the loco's current quaternion.
@@ -12219,9 +12219,9 @@ char __cdecl FUN_00db5e80(void* creature_, void* tribe_)
 
         if (((FnC0)(*(void***)(tribe + 0x120))[0x58 / 4])(tribe + 0x120) != 0)
         {
-            u32 n = ((ObjV*)FUN_00675250(0x9073fca4))->FUN_006766e0(0x9073fca4);
+            u32 n = ((ObjV*)SP::Achievements::GetController(0x9073fca4))->FUN_006766e0(0x9073fca4);
             if ((u32)(count + 1) >= n)
-                ((ObjV*)FUN_00675250(0x9073fca4))->FUN_00676710(0x9073fca4);
+                ((ObjV*)SP::Achievements::GetController(0x9073fca4))->FUN_00676710(0x9073fca4);
 
             {
                 u32 loc0 = 0;

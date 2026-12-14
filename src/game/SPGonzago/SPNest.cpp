@@ -93,7 +93,7 @@ struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
-extern "C" float FUN_00c0b440(unsigned int) throw(...);  // 0x00c0b440
+namespace SP { float GetCreatureScaleForBrainLevel(unsigned int) throw(...); }  // 0x00c0b440
 class cAvatar;
 extern "C" double GetRecomputedZoom(cAvatar*) throw(...);  // 0x00d2e800
 
@@ -2294,7 +2294,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
     const SP::Vec3* size = &mpArchetype->mSize;
     float scale = FUN_00c6a180((float)sqrt((double)(size->x * size->x + size->y * size->y + size->z * size->z)));
     if ((void*)mpArchetype == ((cSpeciesMgr*)FUN_00401090())->GetAvatarProfile())
-        scale = (float)(FUN_00c0b440(g_169e370) * GetRecomputedZoom(0) * scale);
+        scale = (float)(SP::GetCreatureScaleForBrainLevel(g_169e370) * GetRecomputedZoom(0) * scale);
     egg->mEffectScale = scale;
     spatial->SetScale(scale);
     egg->Release();

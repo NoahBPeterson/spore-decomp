@@ -526,7 +526,7 @@ u32 DAT_016c7b48 = 0;      // 0x16c7b48
 u32 DAT_013f6b68 = 0x41400000;      // 0x13f6b68 (float bits)
 u32 DAT_014007f4 = 0x41700000;      // 0x14007f4 (float bits)
 extern "C" u8 g_bAutoRun = 0;      // 0x169e37c
-extern "C" u8     FUN_00805180();                                       // 0x805180 WinB0
+namespace SPUIHelpers { u8     IsAppWindowActive(); }                                       // 0x805180 WinB0
 extern "C" void*  FUN_00b3d350(u32 a);                                  // 0xb3d350 SP::PlanetModel
 extern "C" void   FUN_00eff790(u32 a);                                  // 0xeff790
 extern "C" void   FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);    // 0x571db0 EA::Messaging::RemoveHandler
@@ -780,7 +780,7 @@ extern "C" void* __fastcall FUN_00f391c0_r(void*);                              
 extern "C" void  __fastcall FUN_00ec4650_f(void*);                                    // 0xec4650 (thiscall, no args)
 extern "C" int   __fastcall FUN_00ff3f00_f(void*);                                    // 0xff3f00 (thiscall, no args)
 extern "C" int   __cdecl LAB_00ef2330(void);                                          // 0xef2330
-extern "C" void* __cdecl FUN_00b3d310(void);        // 0xb3d310
+namespace SP { void* __cdecl GonzagoPhysics(void); }        // 0xb3d310
 extern "C" void* __cdecl GetController_00675250(void) throw(...);        // 0x675250  AchievementsController
 extern "C" void* __cdecl FUN_0067dcd0(void);        // 0x67dcd0  GetManager
 extern "C" void* __cdecl Renderer_0067dd50(void) throw(...);        // 0x67dd50
@@ -2126,7 +2126,7 @@ struct CMgrResult {
 };
 void* __cdecl SP_ConfigManager_s00ef_6db0();                            // 0x0067dd30
 extern "C" void  __cdecl SP_SaveResource(void*, void*) throw(...);                 // 0x006b1d50
-void* __cdecl FUN_0067cb30();                                // 0x0067cb30
+namespace SP { void* __cdecl Telemetry(); }                                // 0x0067cb30
 void* __cdecl FUN_0067caf0();                                // 0x0067caf0
 void* __cdecl FUN_0067aaf0();                                // 0x0067aaf0
 void* __cdecl FUN_00efc520_s00ef_6db0();                                // 0x00efc520
@@ -3070,7 +3070,7 @@ void* __cdecl FUN_00d20430(int);
 void* __cdecl FUN_00b0f950(void*, int);
 void* __cdecl FUN_00b10c40(void*, int);
 void* __cdecl SP_GameInputManager();
-void* __cdecl FUN_00b3d280();
+namespace SP { void* __cdecl ActiveGameCamera(); }
 void* __cdecl FUN_00eebf80(void*);
 struct StubF40E {
     bool IsTimerBelowOneSecond(void* a);   // 0x00f40ea0 (thiscall)
@@ -3848,7 +3848,7 @@ void __thiscall Strategy::FUN_00ef07d0(u32 k)
     g_15ad298->v44(k);
 
     SP::MessageServer()->v84();
-    u8 b = FUN_00805180();
+    u8 b = SPUIHelpers::IsAppWindowActive();
     IMsgNode* node = SP::MessageServer()->v48(0);
     bool hit = false;
     if (node != 0 && node->vc(0xcf428691) != 0)
@@ -4724,7 +4724,7 @@ void cSim::FUN_00ef1ca0(void)
 // @ 0x00ef1e00
 void cSim::FUN_00ef1e00(void)
 {
-    void* tick = FUN_00b3d310();
+    void* tick = SP::GonzagoPhysics();
     *(u8*)((char*)tick + 0x24) = 0;
     char* base = (char*)this;
     void* self = base ? base + 4 : 0;
@@ -6484,7 +6484,7 @@ bool CAssetView::HandleMessage(uint32_t msg, void* arg1)
     if (msg == 0x9818ab6c && arg1 != 0) {
         char* a = (char*)arg1;
         if (*(int*)(self + 0xb4) == *(int*)(a + 8) && *(int*)(self + 0xb8) == *(int*)(a + 0xc)) {
-            void* x = FUN_0067cb30();
+            void* x = SP::Telemetry();
             CResolver* obj = *(CResolver**)((char*)x + 0x5c);
             CAutoRef tmp;
             tmp.mpObject = 0;
@@ -8473,7 +8473,7 @@ void __cdecl FUN_00efcae0()
             return;
         }
     }
-    void* m = FUN_00b3d280();
+    void* m = SP::ActiveGameCamera();
     if (m != 0) {
         FUN_00b0f950(m, 0);
         FUN_00b10c40(m, 0);

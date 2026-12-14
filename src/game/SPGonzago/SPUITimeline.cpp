@@ -723,7 +723,7 @@ struct AnimRaw_s00e3_8ce0;
 struct AssetDir;
 struct Pool;
 cSPUILayout_s00e3_8ce0* __cdecl FUN_0067de90_s00e3_8ce0();          // 0x0067de90 - active layout
-void*        __cdecl FUN_0067cb30();          // 0x0067cb30
+namespace SP { void*        __cdecl Telemetry(); }          // 0x0067cb30
 void*        __cdecl SP_GameTimeManager();    // 0x00b3d380
 void*        __cdecl SPUIHelpers_GetMainWindowArea(void* out); // 0x00805ea0
 float        __cdecl SPUIHelpers_GetElapsedSeconds(float a, s32 b, void* c, s32 d); // 0x00805080
@@ -2544,7 +2544,7 @@ IMessageServer* SP_MessageServer_s00e4_4200();                        // 0x0067d
 cEffectsManager* SP_EffectsManager();                      // 0x0067ddd0
 cWindowManager* SP_WindowManager_s00e4_4200();                        // 0x0067caa0
 IAudioSystem_s00e4_4200* EA_Audio_GetSystemAT();                      // 0x00a206f0
-extern "C" cNotifier67dd50* FUN_0067dd50();                // 0x0067dd50
+namespace SP { cNotifier67dd50* Renderer(); }                // 0x0067dd50
 extern "C" cUIHints*        FUN_0067cac0();                // 0x0067cac0
 struct cSPUITimeline_s00e4_4200 {
     uint32_t         mVtbl;                                // +0x00
@@ -4157,7 +4157,7 @@ void FUN_00e39420(void* node, s32 idx, Vector3* v)
 // @ 0x00e39450
 void FUN_00e39450(void* node, void* key1, void* key2)
 {
-  AssetOwner* owner = (AssetOwner*)FUN_0067cb30();
+  AssetOwner* owner = (AssetOwner*)SP::Telemetry();
   AssetDir* dir = owner->dir;
   if (dir == 0) return;
 
@@ -6551,7 +6551,7 @@ void cSPUITimeline_s00e4_4200::Show(int show)
                 released->Release();
             }
         }
-        FUN_0067dd50()->SetNotificationB(0x16, 2);
+        SP::Renderer()->SetNotificationB(0x16, 2);
         FUN_00e43280();
         FUN_00e37910();
     }

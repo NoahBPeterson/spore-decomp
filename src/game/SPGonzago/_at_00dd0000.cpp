@@ -562,7 +562,7 @@ extern float DAT_016a0b0c, DAT_016a0b10, DAT_016a0b14, DAT_016a0b58;
 extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 float DAT_016a0b28[9];
-extern void* FUN_0067dd50();                            // 0x0067dd50
+namespace SP { void* Renderer(); }                            // 0x0067dd50
 extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
@@ -2150,9 +2150,9 @@ void CB::m3b0(char param_2)
             vc1_void(this->p1c, 0x134, 0);
             vc1_void(this->p14, 0x134, 0);
             vc1_void(this->p18, 0x134, 0);
-            vc1_void(FUN_0067dd50(), 0x50, 0x14);
-            vc1_void(FUN_0067dd50(), 0x50, 0x0d);
-            vc1_void(FUN_0067dd50(), 0x50, 0x1a);
+            vc1_void(SP::Renderer(), 0x50, 0x14);
+            vc1_void(SP::Renderer(), 0x50, 0x0d);
+            vc1_void(SP::Renderer(), 0x50, 0x1a);
             return;
         }
     } else {
@@ -2160,11 +2160,11 @@ void CB::m3b0(char param_2)
             vc1_void(this->p1c, 0x134, 1);
             vc1_void(this->p18, 0x134, 1);
             vc1_void(this->p14, 0x134, 1);
-            IModelWorld* pWorld = (IModelWorld*)FUN_0067dd50();
+            IModelWorld* pWorld = (IModelWorld*)SP::Renderer();
             pWorld->SetModelType(((IModel*)this->p18)->GetModelType(0x14, 0));
-            pWorld = (IModelWorld*)FUN_0067dd50();
+            pWorld = (IModelWorld*)SP::Renderer();
             pWorld->SetModelType(((IModel*)this->p14)->GetModelType(0x0d, 0));
-            pWorld = (IModelWorld*)FUN_0067dd50();
+            pWorld = (IModelWorld*)SP::Renderer();
             pWorld->SetModelType(((IModel*)this->p1c)->GetModelType(0x1a, 0));
         }
     }

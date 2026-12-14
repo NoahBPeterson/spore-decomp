@@ -40,7 +40,7 @@ struct S962d10 {  // defined in UTFSpore_Win32/_at_00960000.cpp
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
-void FUN_00956a30();  // 0x00956a30
+namespace EA { namespace UTFWin { void InternalShutdown2DSystem(); } }  // 0x00956a30
 class cSPUIShaderProxy;
 bool LayerProcRelease(cSPUIShaderProxy*);  // 0x0082e6c0
 
@@ -1127,7 +1127,7 @@ void Shutdown2DSystem()
 {
     if (!g_bShaderInited)
         return;
-    FUN_00956a30();
+    EA::UTFWin::InternalShutdown2DSystem();
     SPUIShader2D* o = g_pShader2D;
     if (--*(int*)((char*)o + 0xc60) == 0)
         ((S962d10*)((char*)o + 0xc28))->f();

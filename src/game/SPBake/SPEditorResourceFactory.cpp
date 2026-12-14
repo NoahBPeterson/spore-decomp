@@ -42,7 +42,7 @@ using SP::cMeshData;
 // unnamed retail callees and globals (address in the comment)
 struct StreamObject;
 extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
-extern void FUN_006adc60(int, int);                                        // 0x6adc60
+namespace SP { void SetLRUCacheSize(int, int); }                                        // 0x6adc60
 bool g_typeTableInit = false;                                               // 0x15d8600
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00
 extern bool FUN_004bdae0();                                        // 0x4bdae0
@@ -1028,8 +1028,8 @@ bool SP::cSPEditorResourceFactory::Init()
     ids[1] = 0x438f6347; mgr->Register(0x438f6347, ids, 2);
     ids[1] = 0x24682294; mgr->Register(0x24682294, ids, 2);
     ids[1] = 0x476a98c7; mgr->Register(0x476a98c7, ids, 2);
-    FUN_006adc60(10, 0x14);
-    FUN_006adc60(9, 0x20);
+    SP::SetLRUCacheSize(10, 0x14);
+    SP::SetLRUCacheSize(9, 0x20);
     return 1;
 }
 

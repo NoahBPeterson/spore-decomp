@@ -1185,7 +1185,7 @@ struct Widget_s0107_afa0 {
     void* mp148;                   // +0x148
     void FUN_0107afa0();
 };
-extern "C" void* FUN_00b3d3f0();    // 0x00b3d3f0 NounManager
+namespace SP { void* MissionUI(); }    // 0x00b3d3f0 NounManager
 // @ 0x0107afa0
 void __thiscall Widget_s0107_afa0::FUN_0107afa0()
 {
@@ -1211,7 +1211,7 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
             if (node != head) {
                 uint32_t v = e->mn17c;
                 changed = true;
-                cNounManager* mgr = (cNounManager*)FUN_00b3d3f0();
+                cNounManager* mgr = (cNounManager*)SP::MissionUI();
                 mgr->mpSelection->FUN_00e30e20((uint32_t)id, v, 0xf45f7d78, 0, 0);
             }
         }
@@ -1226,7 +1226,7 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
         if (changed) {
             ((void (__thiscall*)(void*, uint32_t))(*(void***)e->mpVtA0)[0x50 / 4])(e->mpVtA0, e->mn17c);
             uint32_t v = e->mn17c;
-            cNounManager* mgr = (cNounManager*)FUN_00b3d3f0();
+            cNounManager* mgr = (cNounManager*)SP::MissionUI();
             mgr->mpSelection->FUN_00e30e20(v, mn14, 0x2c765c39, 0, 0);
         }
     }
@@ -1235,7 +1235,7 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
 
 extern "C" void*  FUN_01002bd0();   // 0x01002bd0 SpaceGameGet
 extern "C" void*  FUN_00a1ad60();   // 0x00a1ad60 GetPlayerInventory
-extern "C" uint32_t FUN_00b3d3d0(); // 0x00b3d3d0
+namespace SP { uint32_t SpaceTrading(); } // 0x00b3d3d0
 extern "C" bool   FUN_00ff3d10();   // 0x00ff3d10
 extern "C" bool   FUN_0104cbc0();   // 0x0104cbc0
 extern "C" uint32_t FUN_00a02d30(); // 0x00a02d30
@@ -1254,7 +1254,7 @@ bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailabilit
 {
     void* game = FUN_01002bd0();
     void* invRaw = ((void* (__thiscall*)(void*))FUN_00a1ad60)(game);
-    uint32_t player = FUN_00b3d3d0();
+    uint32_t player = SP::SpaceTrading();
     if (pTool == 0 || invRaw == 0 || player == 0)
         return false;
 

@@ -2528,7 +2528,7 @@ extern "C" unsigned  FUN_00eece20_s00ee_d3f0(const void* p);
 extern "C" float     FUN_00eed280(cNoun* key, int extra);
 extern "C" NounMgr_s00ee_d3f0*  FUN_00b3d300();
 extern "C" PropMgr*  FUN_0067de30();
-extern "C" PollinatorHolder* FUN_0067cb30();
+namespace SP { PollinatorHolder* Telemetry(); }
 extern "C" cPlanetModel_s00ee_d3f0* FUN_00b3d350();
 extern "C" void      FUN_00b668c0(RadialRay* r, cPlanetModel_s00ee_d3f0* planet, hkWorld_s00ee_d3f0* world,
                                   RayObj* obj, bool useWorld, RayHitResult_s00ee_d3f0* out, bool adjust);
@@ -7290,7 +7290,7 @@ int __cdecl f00eed8c0(const EA::ResourceMan::Key* key)
 {
     int result = gDefaultLookupValue;
     IRefObj_s00ee_d3f0* bag = 0;
-    cPollinatorLookup* lookup = FUN_0067cb30()->mLookup;
+    cPollinatorLookup* lookup = SP::Telemetry()->mLookup;
     if (lookup->LookupByKey(key, &bag, false))
         ((cPropertyBag*)bag)->GetInt32(0x5bd7a6a4, &result);
     int value = result;

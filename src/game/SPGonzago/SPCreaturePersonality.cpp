@@ -269,7 +269,7 @@ extern float g_1470f1c;                         // 0x01470f1c 2.0f
 extern "C" void* GetOrderManager(uint32_t, void*, void*) throw(...);     // 0x00bc9b00 stdcall (callee pops 3 dwords)
 void* FUN_00bca620(void*);                      // 0x00bca620 thiscall
 char  FUN_00c0b770(void*);                      // 0x00c0b770 thiscall
-char  FUN_00d6dcf0();                           // 0x00d6dcf0 SP::PLAY_FIGHT_Activate
+namespace SP { char  PLAY_FIGHT_Activate(); }                           // 0x00d6dcf0 SP::PLAY_FIGHT_Activate
 struct Species {
     char  _p000[0x58c];
     float mf58c;                                // +0x58c
@@ -338,7 +338,7 @@ float __cdecl PLAY_FIGHT_Decide(Creature_s00d6_e2e0* self, int a1, int a2, int a
     if (TCS(void*, (void*, int), (void* (__cdecl*)(void*, int))&SpeciesDB_Op2)(self->mpSpecies, 0x1f)
         && !(g_1470f1c > ((Species*)self->mpSpecies)->mf58c)) {
         void* it = ((void*(__stdcall*)(uint32_t, void*, void*)) GetOrderManager)(
-                        (uint32_t)0x53031f1, (void*)FUN_00d6dcf0, (void*)self);
+                        (uint32_t)0x53031f1, (void*)SP::PLAY_FIGHT_Activate, (void*)self);
         void* node = TCS(void*, (void*), FUN_00bca620)(it);
         if (node == 0) {
             NeighborList* list = (NeighborList*)((ThisStub*)(self))->FUN_00c04590();

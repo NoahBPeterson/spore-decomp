@@ -71,7 +71,7 @@ struct FeedItemS {
 };
 struct UIntVecS {
 };
-void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
+namespace SP { void* __cdecl MissionUI(); }                          // 0x00b3d3f0 returns pointer in eax
 extern "C" void* __cdecl FUN_00f14120(void* self, void* fmt, ...) throw(...); // 0x00f14120
 void* __cdecl FUN_010634b0(void* self, void* a, float b);  // 0x010634b0
 void  __cdecl FUN_00807cb0(void* a, void* b, int c);   // 0x00807cb0
@@ -186,7 +186,7 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
   if (tag == (s32)0xb3d53f95) {
     char* p19c = *(char**)(p + 0x19c);
     void* noun = *(void**)(p19c + 0x17c);
-    char* mgr = (char*)FUN_00b3d3f0();
+    char* mgr = (char*)SP::MissionUI();
     ((::VecHolder*)*(void**)(mgr + 0x5c))->remove_head((unsigned int)(noun));
     char* nd = *(char**)((char*)arg2 + 0x10);
     char* old = *(char**)(p + 0x19c);
@@ -300,7 +300,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
         if (it != tribe + 0x34) {
           u32 key = *(u32*)(feed + 0x14);
           anyInv = 1;
-          char* mgr = (char*)FUN_00b3d3f0();
+          char* mgr = (char*)SP::MissionUI();
           ((SimCardMgrS*)*(void**)(mgr + 0x5c))->FUN_00e30e20((void*)noun, key, (void*)0xf45f7d78, 0, 0);
         }
       }
@@ -367,7 +367,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
       char* icon = *(char**)(feed + 0xa0);
       (*(void(__thiscall**)(char*, u32))(*(void***)icon + 0x50 / 4))(
           icon, *(u32*)(feed + 0x17c));
-      char* mgr = (char*)FUN_00b3d3f0();
+      char* mgr = (char*)SP::MissionUI();
       ((SimCardMgrS*)*(void**)(mgr + 0x5c))->FUN_00e30e20((void*)*(u32*)(feed + 0x17c),
                    *(u32*)(p + 0x14), (void*)0x2c765c39, 0, 0);
     }

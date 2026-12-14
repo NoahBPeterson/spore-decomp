@@ -16,7 +16,7 @@ using SP::cJob;
 struct JobRef;
 bool StartModelBakeTask(int, int, JobRef*);  // 0x007565a0
 namespace SP { struct cMeshData; }
-void FUN_00728020(SP::cMeshData*, float, int, void*);  // 0x00728020
+namespace SP { void DecimateMesh(SP::cMeshData*, float, int, void*); }  // 0x00728020
 struct IResProv;
 struct Key3;
 extern "C" char FUN_006b4b60(void*, void*, IResProv*, Key3*) throw(...);  // 0x006b4b60
@@ -225,7 +225,7 @@ struct IJobManager {
   virtual void Lock();                  // +0x20
   virtual void Unlock();                // +0x24
 };
-IJobManager* FUN_0068f4d0();            // 0x0068f4d0
+namespace SP { IJobManager* GetJobManager(); }            // 0x0068f4d0
 class X_7565a0 {
  public:
   virtual void a0();
@@ -401,7 +401,7 @@ void CS755da0::dtor755da0()
 bool X_7565a0::FUN_007564b0(cJobRef* out)
 {
   cJobRef job;
-  IJobManager* mgr = FUN_0068f4d0();
+  IJobManager* mgr = SP::GetJobManager();
   if (!mgr->CreateJob((void**)job.Out())) {
     return false;
   }
@@ -423,7 +423,7 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
   m14 = c;
   m18 = d;
   cJobRef job;
-  IJobManager* mgr = FUN_0068f4d0();
+  IJobManager* mgr = SP::GetJobManager();
   if (!mgr->CreateJob((void**)job.Out())) {
     return false;
   }
@@ -493,7 +493,7 @@ bool CModelRegion::FUN_00756a20(cJob* job)
   SP::ResourceManager();
   int iVar1 = *(int*)((char*)this + 0x44 + job->mSlot * 4);
   if (iVar1 == 0) return false;
-  IJobManager* mgr = FUN_0068f4d0();
+  IJobManager* mgr = SP::GetJobManager();
   mgr->Lock();
   cJobRef newJob;
   bool c = StartModelBakeTask(iVar1, *(int*)((char*)this + 0x108), (JobRef*)&newJob);
@@ -531,7 +531,7 @@ bool CModelRegion::FUN_00756b50(cJob* job)
   if (flags & 8) {
     FUN_00738900(cur);
   }
-  FUN_00728020((SP::cMeshData*)cur, *(float*)((char*)this + 0x24 + slot * 4), flags & 1,
+  SP::DecimateMesh((SP::cMeshData*)cur, *(float*)((char*)this + 0x24 + slot * 4), flags & 1,
                (char*)this + 0x54);
   return true;
 }

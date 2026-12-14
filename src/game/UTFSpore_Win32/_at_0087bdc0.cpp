@@ -107,5 +107,5 @@ extern "C" int FUN_0087d5d0(wchar_t* dst, int n, const wchar_t* src, const wchar
     return (int)(srcEnd - src);
 }
 
-int FUN_0087d620(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep);
+namespace EA { namespace Locale { int GetFieldAsString(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep); } }
 

@@ -961,7 +961,7 @@ void __cdecl FUN_00b93c60(...);                             // 0x00b93c60
 void __cdecl FUN_00829110(...);                             // 0x00829110
 int __cdecl SP_GetCurrentGameMode_s00ba_47b0();                     // 0x00b5b800
 int __cdecl FUN_00ba3f90(int, int*, int);                // 0x00ba3f90
-void* __cdecl FUN_00675250(uint, int);                   // 0x00675250
+namespace SP { namespace Achievements { void* __cdecl GetController(uint, int); } }                   // 0x00675250
 void* __cdecl FUN_00d37cb0();                            // 0x00d37cb0
 void* __cdecl FUN_00cd3440();                            // 0x00cd3440
 void* __cdecl FUN_0067de90(...);                         // 0x0067de90
@@ -3050,7 +3050,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     FUN_00e30d20(p3);
     void* mode4 = (void*)SP_GetCurrentGameMode_s00ba_47b0();
     if (mode4 == &DAT_01654c01) {
-        FUN_00675250(0xd35d68dd, 1);
+        SP::Achievements::GetController(0xd35d68dd, 1);
         FUN_00675370();
         if (!FUN_00675e80(0xd35d68dd)) {
             void* q = FUN_00c0bc00();
