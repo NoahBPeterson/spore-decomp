@@ -22,7 +22,7 @@ struct FixedBufferAllocatorStub {
     void* Malloc(uint32_t nSize, uint32_t nAlignment);   // 0x4bfc40
     void Free(void* p);                 // 0x4bcab0
 };
-__declspec(thread) void* g_tls_current;
+extern __declspec(thread) FixedBufferAllocatorStub* tls_4;   // the thread's FixedBufferAllocator, at TLS offset 4 (the name carries the offset)
 
 struct ResourceObject {
     void* vptr;          // +0
@@ -123,8 +123,15 @@ void FixedBufferAllocatorStub::Free(void* p) {
 // 004bfc10
 // 0x004bfc10: not byte-exact; the byte-exact version is the lifted one in match/slices/s004bfc10/s004bfc10.cpp
 void FUN_004bfc10(void* p) {
-    FixedBufferAllocatorStub* fba = (FixedBufferAllocatorStub*)g_tls_current;
+    FixedBufferAllocatorStub* fba = tls_4;
     fba->Malloc((uint32_t)p, 4);
+}
+
+// @ 0x004c0100
+void __cdecl FreeThroughThreadAllocator(void* p) {
+    int unused[3];   // dead locals of the original (frame size only)
+    FixedBufferAllocatorStub* fba = tls_4;
+    fba->Free(p);
 }
 
 extern void* FUN_00928a80(void* p, uint32_t size, int zero);   // 0x928a80
@@ -133,7 +140,7 @@ extern void* memcpy_impl(void* dst, const void* src, uint32_t n);  // 0x11e0744
 // 004c0020  `anonymous namespace'::LocalExpatRealloc
 // @ 0x004c0020
 void* FUN_004c0020(void* p, uint32_t size) {
-    FixedBufferAllocatorStub* fba = (FixedBufferAllocatorStub*)g_tls_current;
+    FixedBufferAllocatorStub* fba = tls_4;
     if (p >= (void*)(fba->mpBufferInfo + 1) &&
         p < (void*)((char*)&fba->mpBufferInfo[1] + fba->mpBufferInfo->mSize)) {
         void* dst = fba->Malloc((uint32_t)p, 4);
