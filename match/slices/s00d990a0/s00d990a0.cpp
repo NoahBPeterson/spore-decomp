@@ -334,14 +334,15 @@ struct cStreamSub {
 };
 
 struct cStreamSlot {
-    uint8_t mPad00[0x10];                                             // +0x00 .. +0x0f
-    int32_t mNodeIndex;                                               // +0x10
-    uint8_t mPad14[0x28];                                             // +0x14 .. +0x3b
-    cStreamSub mSub;                                                  // +0x3c
+    int32_t mNodeIndex;                                               // +0x00 (table +0x10)
+    uint8_t mPad04[0x28];                                             // +0x04 .. +0x2b
+    cStreamSub mSub;                                                  // +0x2c
+    uint8_t mPadTail[0x10];                                           // +0x9c .. +0xab
 };
 
 struct cStreamTable {
-    cStreamSlot mSlots[1];                                            // stride 0xac
+    uint8_t mPad00[0x10];                                             // +0x00 .. +0x0f
+    cStreamSlot mSlots[1];                                            // +0x10, stride 0xac
 };
 
 void UpdateStream(void* pStream, float fDelta);                       // 0x00d98140
@@ -482,9 +483,9 @@ bool ExtinguishBuilding_Tick(cSPCreatureBase* pCreature, void* p2, void* p3, voi
 cStreamSub* GetSlotSub(cStreamTable* pTable, uint32_t nIndex)
 {
     cStreamSlot* pSlot = &pTable->mSlots[nIndex];
-    if (pSlot->mNodeIndex == -1)
-        return 0;
-    return &pSlot->mSub;
+    if (pSlot->mNodeIndex != -1)
+        return &pSlot->mSub;
+    return 0;
 }
 
 // ===========================================================================

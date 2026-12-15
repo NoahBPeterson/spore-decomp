@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0041d1f0  168  hash_map<ThreadedPtr,int>::operator[]: same value_type/end() shape as the other instantiations (see 0041ce60). Frame 0x80 vs 0x74: the original materialises more copy temporaries for the ThreadedPtr payload, and the atomic add takes its operands in edx/eax (address/1) instead of our eax/edx
-0041d2c0  7  hash_map<uint32,float>::operator[]: complete; same value_type/end() shape as 0041ce60 (frame now identical). The 7 bytes are the float payload build: the original copies the constant into a separate 4-byte temp and then into value_type.second, we store it straight into the value_type slot

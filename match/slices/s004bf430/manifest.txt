@@ -5,3 +5,4 @@ slices/s004bf430/s004bf430.cpp  ?Init@XmlTextWriter@@QAEPAHXZ  004c01b0  /Od /Ob
 slices/s004bf430/s004bf430.cpp  ?Malloc@FixedBufferAllocatorStub@@QAEPAXII@Z  004bfc40  /Od /Ob1 /MD /Gy /TP
 slices/s004bf430/s004bf430.cpp  ?FUN_004bf770@@YA_NPAHH@Z  004bf770  /Od /Ob1 /MD /Gy /TP
 slices/s004bf430/s004bf430.cpp  ?FUN_004bf430@@YA_NPAHH@Z  004bf430  /Od /Ob1 /MD /Gy /TP
+slices/s004bf430/s004bf430.cpp  ?FreeThroughThreadAllocator@@YAXPAX@Z  004c0100  /Od /Ob1 /MD /Gy /TP
