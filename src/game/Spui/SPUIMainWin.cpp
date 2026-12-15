@@ -72,7 +72,7 @@ namespace Text {
 void __cdecl SetFontServer(FontServer* fs);                                 // 0x00885b00
 }  // namespace Text
 namespace ResourceMan {
-Manager* __cdecl GetManager();                                              // 0x0067dcd0
+Manager* __cdecl GetResourceManager();                                      // 0x0067dcd0
 }  // namespace ResourceMan
 namespace UTFWin {
 void __cdecl SetManager(WindowMgr* mgr);                                    // 0x00957f40
@@ -868,7 +868,7 @@ void MainWinWindowSub::SetAreaNotify(const RectT<float>& area)
 // @ 0x00813760
 bool SPUIMainWin::InitHitMaskFactory()
 {
-    EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
+    EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetResourceManager();
     if (mgr) {
         EA::ResourceMan::Factory* factory = new ("UI/HitMaskFactory", 0, 0, 0, 0) UIHitMaskFactory();
         EA::ResourceMan::Factory* old = mpHitMaskFactory;
@@ -888,7 +888,7 @@ bool SPUIMainWin::InitHitMaskFactory()
 // 0x008137f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008137f0/s008137f0.cpp
 bool SPUIMainWin::InitStringFactories()
 {
-    EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
+    EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetResourceManager();
     if (mgr) {
         StringTableXmlFactory* factory = new ("UI/FactoryStringTableXml", 0, 0, 0, 0) StringTableXmlFactory();
         EA::ResourceMan::Factory* old = mpStringTableFactory;
@@ -913,7 +913,7 @@ bool SPUIMainWin::InitStringFactories()
 // @ 0x008138e0
 bool SPUIMainWin::ShutdownStringFactories()
 {
-    EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
+    EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetResourceManager();
     if (mpStringMan) {
         SetStringManager(0);
         mpStringMan->Close();
@@ -1603,7 +1603,7 @@ bool SPUIMainWin::Init()
         } else {
             fac = 0;
         }
-        EA::ResourceMan::GetManager()->RegisterFactory(true, static_cast<EA::ResourceMan::Factory*>(fac), 0);
+        EA::ResourceMan::GetResourceManager()->RegisterFactory(true, static_cast<EA::ResourceMan::Factory*>(fac), 0);
     }
     if (IsImageAtlasEnabled()) cSPUIImageAtlasMap_Init();
 
@@ -1614,7 +1614,7 @@ bool SPUIMainWin::Init()
         else cur = 0;
         InitAssignRef(reinterpret_cast<void**>(&mpCursor), cur, 1, 2);
         SP_SetCursorManager(static_cast<ICursorManager*>(mpCursor));
-        bool ok = EA::ResourceMan::GetManager()->RegisterFactory(true, GetCursorFactory(), 0);
+        bool ok = EA::ResourceMan::GetResourceManager()->RegisterFactory(true, GetCursorFactory(), 0);
         static_cast<RawInitObj*>(static_cast<void*>(mpCursor))->AddStandardCursors();
         if (ok) {
             void* c = mpCursor;

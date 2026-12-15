@@ -34,6 +34,7 @@ extern "C" void FUN_00c76300();
 #include "SP/cEmbassyData.h"
 #include "SP/cSpacePlayerWarData.h"
 #include "SP/cSPTimer.h"
+#include "eastl/vector_map_search.h"
 #include "SP/cPlayerViews.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -1630,18 +1631,6 @@ struct cPlayer_s00c7_a1f0 {
     uint8_t    mPad121c[0x1228 - 0x121c]; // +0x121c
     cTree      mCMap;                  // +0x1228
 
-    // 0x00c7a6c0  map flag bit 0
-    bool GetFlag0(uint32_t key);
-    // 0x00c7a710  map flag bit 1
-    bool GetFlag1(uint32_t key);
-    // 0x00c7a770  map flag bit 2
-    bool GetFlag2(uint32_t key);
-    // 0x00c7a7d0  map flag bit 3
-    bool GetFlag3(uint32_t key);
-    // 0x00c7a830  map flag bit 4
-    bool GetFlag4(uint32_t key);
-    // 0x00c7a890  map flag bit 5
-    bool GetFlag5(uint32_t key);
     // 0x00c7ad00  nat-table dispatch
     void NatOp(uint32_t index, void* arg);
     // 0x00c7ad40  remove a star from the capture progress list
@@ -4433,6 +4422,57 @@ void cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
     } else {
         FUN_00c7aa40((void*)end, &key);
     }
+}
+
+}  // namespace SP
+
+namespace SP {
+// @ 0x00c7a6c0
+bool cPlayer_s00c7_b120::GetWarFlag1(uint32_t key)
+{
+    WarFlagMap::iterator it = mWarFlags.find(key);
+    if (it == mWarFlags.end()) return false;
+    return (it->second & 0x1) ? true : false;
+}
+
+// @ 0x00c7a710
+bool cPlayer_s00c7_b120::GetWarFlag2(uint32_t key)
+{
+    WarFlagMap::iterator it = mWarFlags.find(key);
+    if (it == mWarFlags.end()) return false;
+    return (it->second & 0x2) ? true : false;
+}
+
+// @ 0x00c7a770
+bool cPlayer_s00c7_b120::GetWarFlag4(uint32_t key)
+{
+    WarFlagMap::iterator it = mWarFlags.find(key);
+    if (it == mWarFlags.end()) return false;
+    return (it->second & 0x4) ? true : false;
+}
+
+// @ 0x00c7a7d0
+bool cPlayer_s00c7_b120::GetWarFlag8(uint32_t key)
+{
+    WarFlagMap::iterator it = mWarFlags.find(key);
+    if (it == mWarFlags.end()) return false;
+    return (it->second & 0x8) ? true : false;
+}
+
+// @ 0x00c7a830
+bool cPlayer_s00c7_b120::GetWarFlag10(uint32_t key)
+{
+    WarFlagMap::iterator it = mWarFlags.find(key);
+    if (it == mWarFlags.end()) return false;
+    return (it->second & 0x10) ? true : false;
+}
+
+// @ 0x00c7a890
+bool cPlayer_s00c7_b120::GetWarFlag20(uint32_t key)
+{
+    WarFlagMap::iterator it = mWarFlags.find(key);
+    if (it == mWarFlags.end()) return false;
+    return (it->second & 0x20) ? true : false;
 }
 
 }  // namespace SP

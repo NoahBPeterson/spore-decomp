@@ -69,7 +69,7 @@ class cSPUIShaderProxy : public EA::UTFWin::IStandardShader /* +0x0 */ {
   wchar_t const * GetMaterialName() const;                               // dev only
   void SetMaterialTexture(unsigned int, SP::cTextureInstance *);         // dev only
   SP::cTextureInstance * GetMaterialTexture(unsigned int);               // dev only
-  bool GetMaterialParameterInfo(unsigned int, unsigned int *, unsigned int *, unsigned int *) const; // dev only
+  bool GetMaterialParameterInfo(unsigned int, unsigned int *, unsigned int *, unsigned int *) const; // 0x0082f5c0
   bool SetMaterialName(wchar_t const *);                                 // dev only
 
  public:  // data (retail offsets)

@@ -6,9 +6,14 @@
 
 namespace eastl {
 
+template <typename K, typename Value, typename C> struct map_value_compare;   // eastl/vector_map_search.h
+
 template <typename K, typename V, typename C = less<K>, typename A = allocator, typename RAC = vector<pair<K, V>, A> >
 class vector_map : public RAC {
  public:
+  typedef pair<K, V> value_type;
+  typedef value_type* iterator;
+  typedef map_value_compare<K, value_type, C> value_compare;
   C mCompare;   // +0x14, padded to 4
   // The default constructor zeroes begin/end/capacity and nothing else (the allocator slot and the comparator are not
   // written): the property-list constructors 0x6a1b90 / 0x6a1c40 / 0x6a1ca0 (byte-exact in s006a11b0) store three zero
@@ -17,6 +22,12 @@ class vector_map : public RAC {
   // Out-of-line in retail, one instantiation per key/value type: vector_map<unsigned int, Variant>::erase is 0x006a2cb0 (the
   // byte-exact cPropertyList::RemoveProperty 0x6a2ef0 calls it with the key by reference and discards the count).
   unsigned int erase(const K& key);
+
+  value_compare& value_comp() { return (value_compare&)mCompare; }
+  // Bodies in eastl/vector_map_search.h: include it where they are called.
+  iterator lower_bound(const K& key);
+  pair<iterator, iterator> equal_range(const K& key);
+  iterator find(const K& key);
 };
 
 template <typename K, typename C = less<K>, typename A = allocator, typename RAC = vector<K, A> >

@@ -4,6 +4,7 @@
 
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
+#include "eastl/vector_map_search.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "EA/COM/IFactory.h"
@@ -1123,11 +1124,15 @@ extern "C" void  FUN_00e84150(int a, int b, void* out);           // 0x00e84150
 #define P(p,o) (*(void**)((char*)(p) + (o)))
 struct KPair { int key; int val; };
 struct KeyMap {                        // at gspCellGame + 0xe0
-    KPair* mpBegin;
-    KPair* mpEnd;
+    typedef eastl::pair<int, int> Entry;
+    typedef eastl::map_value_compare<int, Entry, eastl::less<int> > Compare;
+
+    Entry* mpBegin;
+    Entry* mpEnd;
     char   pad08[0x4018 - 8];
-    u8     mbFlag;                     // +0x4018
-    int    erase(KPair* key);          // 0x00e64fc0
+    Compare mCompare;                  // +0x4018
+    Entry* find(const int& key) { return eastl::find_sorted(mpBegin, mpEnd, key, mCompare); }
+    int    erase(const int& key);      // 0x00e64fc0
     KPair* insertAt(KPair* pos, KPair* val);
     int*   operatorIndex(KPair* key);  // 0x00e65730
 };
@@ -5382,6 +5387,25 @@ void __cdecl FUN_00e64980(int param1)
     }
 }
 
+static __forceinline void CopyPairs(KeyMap::Entry* first, KeyMap::Entry* last, KeyMap::Entry* result)
+{
+    while (first != last)
+        *result++ = *first++;
+}
+
+// @ 0x00e64fc0
+int KeyMap::erase(const int& key)
+{
+    Entry* it = find(key);
+    if (it != mpEnd) {
+        if (it + 1 < mpEnd)
+            CopyPairs(it + 1, mpEnd, it);
+        --mpEnd;
+        return 1;
+    }
+    return 0;
+}
+
 // @ 0x00e65ad0
 void SP::cPartGfx::Clear(bool destroy)
 {
@@ -5950,14 +5974,19 @@ int FUN_00e66e50(int a, int b)
 {
     int key = MakeKey(a, b);
     KeyMap* map = (KeyMap*)(gCellGame + 0xe0);
-    KPair* e = (KPair*)FUN_00b41ea0(map->mpBegin, map->mpEnd, &key, map->mbFlag);
-    if (e == map->mpEnd || key < e->key) e = map->mpEnd;
-    if (e != map->mpEnd) {
-        int* slot = ((KeyMap*)(gCellGame + 0xe0))->operatorIndex((KPair*)&key);
-        char* obj = (char*)((cObjectPool*)(gCellGame + 0xc4))->GetSafe(*slot);
-        if (obj != 0 && *(int*)(obj + 4) == a && *(int*)(obj + 8) == b)
-            return (int)obj;
-        ((KeyMap*)(gCellGame + 0xe0))->erase((KPair*)&key);
+    KeyMap::Entry* it = (KeyMap::Entry*)FUN_00b41ea0(map->mpBegin, map->mpEnd, &key, *(u8*)&map->mCompare);
+    if (it == map->mpEnd || key < it->first) it = map->mpEnd;
+    if (it != map->mpEnd) {
+        int id = *((KeyMap*)(gCellGame + 0xe0))->operatorIndex((KPair*)&key);
+        cObjectPool* pool = (cObjectPool*)(gCellGame + 0xc4);
+        char* obj = (char*)pool->GetSafe(id);
+        if (obj == 0) {
+            ((KeyMap*)(gCellGame + 0xe0))->erase(key);
+        } else {
+            if (*(int*)(obj + 4) == a && *(int*)(obj + 8) == b)
+                return (int)obj;
+            ((KeyMap*)(gCellGame + 0xe0))->erase(key);
+        }
     }
     return 0;
 }

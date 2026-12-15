@@ -159,7 +159,7 @@ struct KeyMap {
   KPair*   mpEnd;     // +4
   char     pad08[0x4018 - 8];
   unsigned char mbFlag;   // +0x4018
-  int      erase(KPair* key);          // 0x00e64fc0
+  int      erase(const int& key);      // 0x00e64fc0
   KPair*   insertAt(KPair* pos, KPair* val); // 0x00e650c0
   int*     operatorIndex(KPair* key);  // 0x00e65730
   KPair*   insertElem(KPair* pos, KPair* val); // 0x00e64480
@@ -370,31 +370,7 @@ void FUN_00e64e10() {
 }
 
 // ------------------------------------------------------------------
-// 0x00e64fc0  KeyMap::erase
-// @ 0x00e64fc0
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-int KeyMap::erase(KPair* key) {
-  KPair* end = mpEnd;
-  KPair* e = (KPair*)FUN_00b41ea0(mpBegin, end, key, mbFlag);
-  if (e == end || key->key < e->key || e == e + 1)
-    e = end;
-  _ReadWriteBarrier();
-  if (e != end) {
-    KPair* src = e + 1;
-    if (src < end) {
-      KPair* dst = e;
-      do {
-        *dst = *src;
-        ++src;
-        ++dst;
-      } while (src != end);
-    }
-    --mpEnd;
-    return 1;
-  }
-  return 0;
-}
+// 0x00e64fc0  KeyMap::erase is in src/game/SPGonzago/SPCellGame.cpp
 
 // ------------------------------------------------------------------
 // @ 0x00e65030
@@ -539,7 +515,7 @@ void FUN_00e65480(unsigned a, unsigned b) {
   P k;
   if (a < b) { k.hi = (unsigned short)a; k.lo = (unsigned short)b; }
   else       { k.hi = (unsigned short)b; k.lo = (unsigned short)a; }
-  ((KeyMap*)(G + 0xe0))->erase((KPair*)&k);
+  ((KeyMap*)(G + 0xe0))->erase((const int&)k);
 }
 
 // ------------------------------------------------------------------
@@ -560,7 +536,7 @@ void FUN_00e654d0() {
         Pair16 k;
         if (a < b) { k.hi = (uint16_t)a; k.lo = (uint16_t)b; }
         else       { k.hi = (uint16_t)b; k.lo = (uint16_t)a; }
-        ((KeyMap*)(G + 0xe0))->erase((KPair*)&k);
+        ((KeyMap*)(G + 0xe0))->erase((const int&)k);
       }
     }
   }

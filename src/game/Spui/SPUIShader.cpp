@@ -8,6 +8,7 @@
 #include <new>
 #include <string.h>
 #include "game/types.h"
+#include "eastl/vector_map_search.h"
 #include "cSPUIShaderProxy.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
@@ -314,7 +315,13 @@ struct ParamMap {
     uint32_t* mpBegin;   // +0x000
     uint32_t* mpEnd;     // +0x004
     uint32_t  mWords[0x44];
-    uint8_t   flag118;   // +0x118
+    typedef eastl::pair<uint32_t, cSPUIShaderProxy::cMaterialParamInfo> Entry;
+    union {
+        uint8_t flag118;                                                        // +0x118
+        eastl::map_value_compare<uint32_t, Entry, eastl::less<uint32_t> > mCompare;  // +0x118
+    };
+    Entry* end() { return (Entry*)mpEnd; }
+    Entry* find(const uint32_t& key) { return eastl::find_sorted((Entry*)mpBegin, (Entry*)mpEnd, key, mCompare); }
     uint32_t* findInsert(uint32_t* key);   // 0x0082f930
     void* emplaceHint(void* it, void* val); // 0x0082f680
 };
@@ -462,7 +469,6 @@ struct KeyVec { uint32_t* b; uint32_t* e; void resize(unsigned n); };   // 0x4cd
 // Helper functions implemented on cSPUIShaderProxy (not modifying cSPUIShaderProxy.h)
 __declspec(noinline) cSPUIShaderProxy* __fastcall ConstructShaderProxy(cSPUIShaderProxy* self); // 0x0082f410
 void __fastcall DestroyShaderProxy(cSPUIShaderProxy* self);                       // 0x0082f500
-__declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self, int, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8); // 0x0082f5c0
 void __fastcall ShaderProxy_CopyFloats(cSPUIShaderProxy* self, int, float* src, int start, int count); // 0x0082e380
 bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args); // 0x0082f9a0
 
@@ -1008,20 +1014,16 @@ void __fastcall DestroyShaderProxy(cSPUIShaderProxy* self)
 }
 
 // @ 0x0082f5c0
-__declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self, int, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8)
+bool cSPUIShaderProxy::GetMaterialParameterInfo(unsigned int key, unsigned int* start, unsigned int* type, unsigned int* num) const
 {
-    ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
-    uint32_t* end = pm->mpEnd;
-    uint32_t* it = (uint32_t*)LowerBound16(pm->mpBegin, end, &key, pm->flag118);
-    if (it == end || key < it[0])
-        it = end;
-    if (it == end)
-        return false;
-    // Store order follows the original's argument slots: out4 <- it[1], out8 <- it[2], outc <- it[3].
-    if (out4) *out4 = it[1];
-    if (out8) *out8 = it[2];
-    if (outc) *outc = it[3];
-    return true;
+    ParamMap::Entry* it = ((ParamMap*)mMaterialParamInfos)->find(key);
+    if (it != ((ParamMap*)mMaterialParamInfos)->end()) {
+        if (start) *start = it->second.start;
+        if (num) *num = it->second.num;
+        if (type) *type = it->second.type;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0082f630
@@ -1246,7 +1248,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                                 uint32_t tmp = 0x10;
                                 off = 0x10;
                                 uint32_t h2 = EA::Hash::FNV1_String8(arg + 1, 0x811c9dc5, 1);
-                                if (GetShaderProxyParam(self, 0, h2, &tmp, 0, &type)) off = tmp;
+                                if (self->GetMaterialParameterInfo(h2, &tmp, 0, &type)) off = tmp;
                                 continue;
                             }
                         }

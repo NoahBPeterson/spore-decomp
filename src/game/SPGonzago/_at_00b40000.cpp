@@ -4,6 +4,8 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/vector_map_search.h"
+#include "SP/cObjectPool.h"
 #include "hkVector4.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -1746,7 +1748,6 @@ extern bool gFlag74;          // 0x167eb74
 extern "C" bool __stdcall FUN_00b489d0(void* a, void* b, float* delta, float dist,
                                        float* outA, float* outB); // 0xb489d0
 extern "C" bool __stdcall FUN_00b45540(void* a, void* b, void* c, void* d, void* e); // 0xb45540
-extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned flags); // 0xb41ea0
 extern "C" char __cdecl FUN_00b3fc80(void* node); // 0xb3fc80
 extern float g_13f51ac;             // -FLT_MAX
 extern float g_167eb8c, g_167eb90, g_167eb94;
@@ -1904,13 +1905,61 @@ struct B4B1D0 {
                       void** pb3, void* desc); // 0xb41a80
     void DoFreeNodes(int n);                   // 0xef7c00
 };
+struct cPairRecord {               // contact of two objects, kept in World70::mRecords
+    uint mReserved00;  // +0x00
+    uint mIndexA;      // +0x04
+    uint mIndexB;      // +0x08
+    uint mReserved0c[6];  // +0x0c
+    float mfField24;   // +0x24
+};
 struct PairVec {
-    int* begin;        // +0x00
-    int* end;          // +0x04
+    typedef eastl::pair<int, int> Entry;
+    typedef eastl::map_value_compare<int, Entry, eastl::less<int> > Compare;
+
+    Entry* begin;      // +0x00
+    Entry* end;        // +0x04
     char pad08[0x0c];  // +0x08
-    u8   flags14;      // +0x14
+    Compare mCompare;  // +0x14
     char pad15[3];     // +0x15
-    int remove(int* key); // 0xb4b2b0
+    Entry* find(const int& key) { return eastl::find_sorted(begin, end, key, mCompare); }
+    int remove(const int& key); // 0xb4b2b0
+    Entry* InsertAt(Entry* position, const Entry& value);  // 0x00c797b0
+    Entry* insert(Entry* hint, const Entry& value)
+    {
+        if (hint != end && value.first < hint->first) {
+            hint = eastl::lower_bound(begin, hint, value.first, mCompare);
+        } else {
+            hint = eastl::lower_bound(hint, end, value.first, mCompare);
+        }
+        if (hint == end || value.first < hint->first)
+            hint = InsertAt(hint, value);
+        return hint;
+    }
+    int& FindOrInsert(const int& key);  // 0x00b4b7f0
+};
+struct PairFloatVec {
+    typedef eastl::pair<int, float> Entry;
+    typedef eastl::map_value_compare<int, Entry, eastl::less<int> > Compare;
+
+    Entry* begin;      // +0x00
+    Entry* end;        // +0x04
+    char pad08[0x0c];  // +0x08
+    Compare mCompare;  // +0x14
+    char pad15[3];     // +0x15
+    Entry* find(const int& key) { return eastl::find_sorted(begin, end, key, mCompare); }
+    Entry* InsertAt(Entry* position, const Entry& value);  // 0x00c72d00
+    Entry* insert(Entry* hint, const Entry& value)
+    {
+        if (hint != end && value.first < hint->first) {
+            hint = eastl::lower_bound(begin, hint, value.first, mCompare);
+        } else {
+            hint = eastl::lower_bound(hint, end, value.first, mCompare);
+        }
+        if (hint == end || value.first < hint->first)
+            hint = InsertAt(hint, value);
+        return hint;
+    }
+    float& FindOrInsert(const int& key);  // 0x00b4b880
 };
 struct Matrix33 { float m[9]; void Assign(const void* src); }; // 0x41cb40
 struct Box26 { Vec3_s00b4_a720 lo; Vec3_s00b4_a720 hi; };
@@ -1954,8 +2003,6 @@ extern void* g_167eb70_s00b4_a720;             // world pointer cell
 // ---- items of slice s00b4a720 end
 
 // ---- items of slice s00b4b590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __fastcall FUN_00c797b0(void* c, int edx, void* node, void* val);
-extern void* __fastcall FUN_00c72d00(void* c, int edx, void* node, void* val);
 extern void  __fastcall FUN_00b48e40(void* c, int edx, void* first, void* last);
 extern void* __cdecl  FUN_00b532f0(void* self);
 extern void  __cdecl  FUN_00b47730(void* a, void* b, int c, int d, int e, int f);
@@ -2000,7 +2047,7 @@ extern World70* g_167eb70_s00b4_b590;      // 0x0167eb70
 struct World70 {
     uint   mTick;               // +0x00
     void*  mpObjectGrid;        // +0x04
-    char   mRecords[0x1c];      // +0x08  collision-record pool (0x00b72160 / 0x00b72210 / 0x00b721d0)
+    cObjectPool mRecords;       // +0x08  collision-record pool
     PairVec mPairs;             // +0x24  uint pair key -> record map (vector_map, 0x00b4b7f0)
     char   mObjects[0x1c];      // +0x3c  scene objects by id (0x00b721d0)
     HT     ht58;                // +0x58
@@ -5584,47 +5631,20 @@ int B4B1D0::init(void* a, void* b)
     return (int)this;
 }
 
-struct Pair_00b4b2b0 { int first; int second; };
-struct PairRange_00b4b2b0 {
-    Pair_00b4b2b0* first;
-    Pair_00b4b2b0* second;
-    PairRange_00b4b2b0(Pair_00b4b2b0* a, Pair_00b4b2b0* b) : first(a), second(b) {}
-};
-
-static inline PairRange_00b4b2b0 equal_range_00b4b2b0(Pair_00b4b2b0* b, Pair_00b4b2b0* e, int* key, int flags)
+static __forceinline void CopyPairs(PairVec::Entry* first, PairVec::Entry* last, PairVec::Entry* result)
 {
-    Pair_00b4b2b0* const it = (Pair_00b4b2b0*)FUN_00b41ea0(b, e, key, flags);
-    if ((it != e) && !(*key < it->first))
-        return PairRange_00b4b2b0(it, it + 1);
-    return PairRange_00b4b2b0(it, it);
-}
-
-static inline Pair_00b4b2b0* find_00b4b2b0(Pair_00b4b2b0* b, Pair_00b4b2b0* e, int* key, int flags)
-{
-    const PairRange_00b4b2b0 r(equal_range_00b4b2b0(b, e, key, flags));
-    if (r.first != r.second)
-        return r.first;
-    return e;
+    while (first != last)
+        *result++ = *first++;
 }
 
 // @ 0x00b4b2b0
-int PairVec::remove(int* key)
+int PairVec::remove(const int& key)
 {
-    PairVec* __restrict self = this;
-    Pair_00b4b2b0* const it = find_00b4b2b0((Pair_00b4b2b0*)self->begin, (Pair_00b4b2b0*)self->end, key, self->flags14);
-    if (it != (Pair_00b4b2b0*)self->end) {
-        Pair_00b4b2b0* src = it + 1;
-        Pair_00b4b2b0* dst = it;
-        Pair_00b4b2b0* last = (Pair_00b4b2b0*)self->end;
-        if (src < last) {
-            do {
-                *dst = *src;
-                ++src;
-                ++dst;
-            } while (src != last);
-        }
-        _ReadWriteBarrier();
-        this->end -= 2;
+    Entry* it = find(key);
+    if (it != end) {
+        if (it + 1 < end)
+            CopyPairs(it + 1, end, it);
+        --end;
         return 1;
     }
     return 0;
@@ -5698,7 +5718,7 @@ void __cdecl FUN_00b4b4a0()
                     pair.s.lo = (u16)a;
                 }
                 u32 pairValue = pair.u;
-                ((WorldB4*)g_167eb70_s00b4_a720)->pairs.remove((int*)&pairValue);
+                ((WorldB4*)g_167eb70_s00b4_a720)->pairs.remove((int)pairValue);
             }
         }
     } while (--remaining);
@@ -5778,50 +5798,31 @@ void WorldCleanup_s00b4_b7b0::Clear()
 }
 
 // @ 0x00b4b7f0
-void* __fastcall FUN_00b4b7f0(void* self, int /*edx*/, int* key)
+int& PairVec::FindOrInsert(const int& key)
 {
-    int*  p = (int*)self;
-    KeyPair* first = (KeyPair*)*p;     // +0x00 begin
-    KeyPair* last  = (KeyPair*)p[1];   // +0x04 end
-    uint32_t cmp = *(uchar*)((char*)p + 0x14);
-
-    KeyPair* it = (KeyPair*)FUN_00b41ea0(first, last, key, cmp);
-    if (it == last || *key < it->mKey) {
-        key = &((KeyPair*)key)->mKey;
-        KeyPair pair;
-        pair.mKey   = *key;
-        pair.mValue = 0;
-        if (it == last || it->mKey <= *key) {
-            first = it;
-            it = last;
-        }
-        it = (KeyPair*)FUN_00b41ea0(first, it, &pair.mKey, cmp);
-        if (it == last || *key < it->mKey)
-            it = (KeyPair*)FUN_00c797b0(p, 0, it, &pair);
+    Entry* const itEnd = end;
+    Entry* it = eastl::lower_bound(begin, itEnd, key, mCompare);
+    if (it == itEnd || key < it->first) {
+        Entry value;
+        value.first = key;
+        value.second = 0;
+        it = insert(it, value);
     }
-    return &it->mValue;
+    return it->second;
 }
 
 // @ 0x00b4b880
-void* __fastcall FUN_00b4b880(void* self, int /*edx*/, int* key)
+float& PairFloatVec::FindOrInsert(const int& key)
 {
-    int*     p  = (int*)self;
-    KeyPair* lo = (KeyPair*)*p;        // +0x00 begin
-    KeyPair* hi = (KeyPair*)p[1];      // +0x04 end
-    uint32_t cmp = *(uchar*)((char*)p + 0x14);
-
-    KeyPair* it = (KeyPair*)FUN_00b41ea0(lo, hi, key, cmp);
-    if (it == hi || *key < it->mKey) {
-        int k = *key;
-        if (it != hi && it->mKey <= k) { lo = it; it = hi; }
-        KeyPair tmp;
-        tmp.mKey   = k;
-        float  f0 = 0.0f;                    // the inserted default value, 0.0f
-        tmp.mValue = *(int*)&f0;
-        it = (KeyPair*)FUN_00b41ea0(lo, it, &tmp.mKey, cmp);
-        if (it == hi || k < it->mKey) it = (KeyPair*)FUN_00c72d00(p, 0, it, &tmp);
+    Entry* const itEnd = end;
+    Entry* it = eastl::lower_bound(begin, itEnd, key, mCompare);
+    if (it == itEnd || key < it->first) {
+        Entry value;
+        value.first = key;
+        value.second = 0.0f;
+        it = insert(it, value);
     }
-    return &it->mValue;
+    return it->second;
 }
 
 // @ 0x00b4b910
@@ -5857,24 +5858,38 @@ void __cdecl FUN_00b4b910(uint /*mode*/)
     *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xffe;
 }
 
+// Key of an unordered pair of object indices: the smaller one in the high half.
+struct PairKey {
+    uint16_t mLow;     // +0x00
+    uint16_t mHigh;    // +0x02
+    PairKey(uint a, uint b)
+    {
+        if (a < b) { mHigh = (uint16_t)a; mLow = (uint16_t)b; }
+        else       { mHigh = (uint16_t)b; mLow = (uint16_t)a; }
+    }
+    operator int() const { return *(const int*)this; }
+};
+
+extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned flags); // eastl::lower_bound
+
 // @ 0x00b4bae0
 int __cdecl FUN_00b4bae0(uint a, uint b)
 {
-    union { uint u; int i; struct { uint16_t lo, hi; } s; } pair;
-    if (a < b) { pair.s.hi = (uint16_t)a; pair.s.lo = (uint16_t)b; }
-    else       { pair.s.hi = (uint16_t)b; pair.s.lo = (uint16_t)a; }
-
-    World70* w = g_167eb70_s00b4_b590;
-    void* end = w->mPairs.end;
-    void* it  = FUN_00b41ea0(w->mPairs.begin, end, &pair, w->mPairs.flags14);
-    if (it == end || pair.u < *(uint*)it) it = end;
-
-    if (it != w->mPairs.end) {
-        uint* v = (uint*)FUN_00b4b7f0(&g_167eb70_s00b4_b590->mPairs, 0, (int*)&pair.u);
-        void* node = FUN_00b721d0(g_167eb70_s00b4_b590->mRecords, 0, (void*)*v);
-        if (node != 0 && *(uint*)((char*)node + 4) == a && *(uint*)((char*)node + 8) == b)
-            return (int)node;
-        g_167eb70_s00b4_b590->mPairs.remove(&pair.i);
+    int key = PairKey(a, b);
+    PairVec& pairs = g_167eb70_s00b4_b590->mPairs;
+    PairVec::Entry* it = (PairVec::Entry*)FUN_00b41ea0(pairs.begin, pairs.end, &key, *(uchar*)&pairs.mCompare);
+    if (it == pairs.end || key < it->first) it = pairs.end;
+    if (it != pairs.end) {
+        int id = g_167eb70_s00b4_b590->mPairs.FindOrInsert(key);
+        cObjectPool* pool = &g_167eb70_s00b4_b590->mRecords;
+        cPairRecord* record = (cPairRecord*)pool->Get(id);
+        if (record == 0) {
+            g_167eb70_s00b4_b590->mPairs.remove(key);
+        } else {
+            if (record->mIndexA == a && record->mIndexB == b)
+                return (int)record;
+            g_167eb70_s00b4_b590->mPairs.remove(key);
+        }
     }
     return 0;
 }
@@ -5882,21 +5897,14 @@ int __cdecl FUN_00b4bae0(uint a, uint b)
 // @ 0x00b4bba0
 int __cdecl FUN_00b4bba0(uint a, uint b)
 {
-    void* rec = FUN_00b72160(g_167eb70_s00b4_b590->mRecords);
-    int node = (int)FUN_00b72210(g_167eb70_s00b4_b590->mRecords, 0, rec);
-    *(uint*)(node + 4)  = a;
-    *(uint*)(node + 8)  = b;
-    *(float*)(node + 0x24) = 0.0f;
-
-    // the key is built in the (dead) first argument's stack slot, as the original does
-    if (a >= b) { ((uint16_t*)&a)[1] = (uint16_t)b; ((uint16_t*)&a)[0] = (uint16_t)a; }
-    else        { ((uint16_t*)&a)[1] = (uint16_t)a; ((uint16_t*)&a)[0] = (uint16_t)b; }
-
-    uint* key = &a;
-    uint  k = *key;
-    uint* v = (uint*)FUN_00b4b7f0(&g_167eb70_s00b4_b590->mPairs, 0, (int*)key);
-    *v = (uint)rec;
-    return node;
+    uint handle = g_167eb70_s00b4_b590->mRecords.Alloc();
+    cObjectPool* pool = &g_167eb70_s00b4_b590->mRecords;
+    cPairRecord* record = (cPairRecord*)pool->At(handle);
+    record->mIndexA = a;
+    record->mIndexB = b;
+    record->mfField24 = 0.0f;
+    g_167eb70_s00b4_b590->mPairs.FindOrInsert(PairKey(a, b)) = handle;
+    return (int)record;
 }
 
 // @ 0x00b4bc20

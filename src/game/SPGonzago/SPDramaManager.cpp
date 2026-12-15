@@ -37,6 +37,7 @@ using SP::cVarListSerializer;
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPUIEventLog.h"
 #include "EA/AutoRefCount.h"
+#include "eastl/vector_map_search.h"
 using EA::AutoRefCount;
 #include "SP/cGameTimeManager.h"
 using SP::cSPUIEventLog;
@@ -346,34 +347,9 @@ virtual void v1c();
     virtual void v20();
     virtual bool FindProperty(u32 id, Property** ppOut);  // +0x24
 };
-struct PairUR { u32 mKey; void* mValue; };                  // 8-byte vector_map entry
+typedef eastl::pair<u32, void*> PairUR;                     // 8-byte vector_map entry
 struct VecMapU32 { u32* mpBegin; u32* mpEnd; u32* mpCap; }; // eastl::vector_map<u32,u32>
-PairUR* __cdecl LowerBound(PairUR* first, PairUR* last, const u32* key, bool flag); // 0x00d01260
-struct RefMap {
-    PairUR* mpBegin;                 // +0x00
-    PairUR* mpEnd;                   // +0x04
-    u8      pad08[0xc];              // +0x08
-    bool    mbFlag;                  // +0x14  (eastl::less<u32> comparator)
-    u8      pad15[3];
-
-    __forceinline PairUR* find(u32 keyIn)
-    {
-        const u32 key = keyIn;
-        PairUR* const e = mpEnd;
-        PairUR* it = LowerBound(mpBegin, e, &key, mbFlag);
-        if (it == e || keyIn < it->mKey) it = e;
-        else if (it == it + 1) it = e;
-        return it;
-    }
-    __forceinline PairUR* FindByReference(const u32& key)
-    {
-        PairUR* const end = mpEnd;
-        PairUR* it = LowerBound(mpBegin, end, &key, mbFlag);
-        if (it != end && key >= it->mKey && it != it + 1)
-            return it;
-        return end;
-    }
-
+struct RefMap : public eastl::vector_map<u32, void*> {
     void DestroyMembers();           // 0x00d4b4b0
 };
 struct IEventVtbl {
@@ -416,14 +392,15 @@ struct cDramaEventInstanceData_s00d4_bc60 {
     RefMap mGameDataMap5c;        // +0x5c
     Vec3   mPos74;                // +0x74
 
-    __forceinline void* GetGameData(u32 key, u32 ifaceId)
+    // The entry's object as interface ifaceId; 0 when the key is missing or has no object.
+    __forceinline void* GetGameData(const u32& key, u32 ifaceId)
     {
-        PairUR* const e = mGameDataMap5c.mpEnd;
-        PairUR* it = mGameDataMap5c.find(key);
-        if (it == e) return 0;
-        void* v = it->mValue;
-        if (v == 0) return 0;
-        return ((IInterface*)v)->AsInterface(ifaceId);
+        RefMap::iterator it = mGameDataMap5c.find(key);
+        if (it != mGameDataMap5c.end()) {
+            if (IInterface* value = static_cast<IInterface*>(it->second))
+                return value->AsInterface(ifaceId);
+        }
+        return 0;
     }
 
     cDramaEventInstanceData_s00d4_bc60* FUN_00d4ca70(u8 flags);      // 0x00d4ca70  destructor
@@ -431,8 +408,8 @@ struct cDramaEventInstanceData_s00d4_bc60 {
     u8    FUN_00d4bd10();                                  // 0x00d4bd10
     void  FUN_00d4cf70();                                  // 0x00d4cf70
     __declspec(noinline) void* FUN_00d4cf10(u32 a, u32 b);      // 0x00d4cf10
-    u8    GetGameDataIsUsable();                           // 0x00d4d030
-    u8    PlayIdleIfFlagged();                             // 0x00d4d220
+    bool  GetGameDataIsUsable();                           // 0x00d4d030
+    int   PlayIdleIfFlagged();                             // 0x00d4d220
     void  PostLoadEvent(void* arg);                        // 0x00d4d180
     void  ReleaseGameDataObject(int arg);                  // 0x00d4d2b0
     u8    AnyGameDataFlagged();                            // 0x00d4d340
@@ -812,10 +789,10 @@ public:
 };
 }
 namespace SP {
-class cDramaSlotHolder {
+class cDramaSlotHolder : public eastl::vector_map<u32, cDramaRefObj*> {
 public:
     cDramaRefObj** FUN_00d4eb30(cDramaRefObj*** ppOutSlot); // 0x00d4eb30
-    int            FUN_00d4e8e0(cDramaRefObj*** ppOutSlot); // 0x00d4e8e0
+    int            Erase(const u32& key);                   // 0x00d4e8e0
 };
 }
 namespace SP {
@@ -940,7 +917,6 @@ virtual void a50();
     virtual void a54();
     virtual void v58();                          // +0x58
 };
-struct GDEntry { u32 mKey; void* mValue; };
 struct AnchorIface {
 virtual void a00();
 virtual void a04();
@@ -984,22 +960,16 @@ struct cDramaEventInstanceData_s00d5_0380 {
 extern "C" void* __cdecl FUN_00d998d0(void* a, u32 b);  // 0x00d998d0
 extern "C" void  __cdecl FUN_00bc98f0(void* self, u32 a, u32 b);    // 0x00bc98f0
 extern "C" void* __cdecl FUN_00bc97f0(u32 a, u32 b, float c, u32 d); // 0x00bc97f0
-extern "C" void  __cdecl FUN_00d4e8e0(void* p);         // 0x00d4e8e0
 struct cBehaviorStimuli_s00d5_0380 {
     void* Add(u32 a, u32 b, float c, u32 d);               // 0x00bc97f0 (ret 0x10)
     void  ClearAll(u32 a, u32 b);                          // 0x00bc98f0 (ret 8)
 };
-extern "C" void* __cdecl LowerBoundId(void* first, void* last, const u32* key, u32 flag) throw(...); // 0x00d01260
 extern "C" void* __stdcall FUN_00d50040(u32 effectKey, float* pos, float a, float b); // 0x00d50040
 typedef void (__thiscall *VoidThunk)(void*);
 static inline void AddRefObj(void* o) { ((VoidThunk)(*(void***)o)[0])(o); }
 static inline void ReleaseObj(void* o) { ((VoidThunk)(*(void***)o)[1])(o); }
 typedef void* (__thiscall *PtrThunk1)(void*);
 typedef void* (__thiscall *PtrThunk2)(void*, u32);
-static inline void* CallV0c(void* o, u32 a)
-{
-    return ((PtrThunk2)(*(void***)o)[0x0c / 4])(o, a);
-}
 static inline u32 CallV4c(void* o)
 {
     return ((u32(__thiscall*)(void*))(*(void***)o)[0x4c / 4])(o);
@@ -1030,11 +1000,7 @@ struct cMeteorStrikeEvent_s00d5_0380 {
     cPropertyList_s00d5_0380* m_pPropList40;       // +0x40
     VecMapU32_s00d5_0380      m_data44;            // +0x44
     u8             m_pad50[0xc];        // +0x50 .. +0x5c
-    u8*            m_gdBegin5c;         // +0x5c  mGameDataMap begin
-    u8*            m_gdEnd60;           // +0x60  mGameDataMap end
-    u8             m_pad64[0xc];        // +0x64 .. +0x70
-    u8             m_gdSorted70;        // +0x70
-    u8             m_pad71[3];          // +0x71 .. +0x74
+    RefMap         m_gd5c;              // +0x5c  mGameDataMap
     // ---- meteor fields ----
     u8             m_b74;               // +0x74
     u8             m_pad75[3];
@@ -1117,7 +1083,6 @@ extern Attribute g_mateBehaviourAttributes[8];             // 0x01583b00
 // ---- items of slice s01364b20 end
 
 // ---- items of slice s00d4f2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kMilli;      // 0x013f9428  (0.001 ms -> s)
 extern "C" void* __cdecl SP_GameTimeManager();              // 0x00b3d380
 extern "C" void* __cdecl SP_EffectsManager();               // 0x0067ddd0
 struct cBigList_s00d4_f2e0;
@@ -1208,13 +1173,6 @@ struct Meteors_s00d4_f2e0 {
 };
 union F2U_s00d4_f2e0 { float f[2]; u32 u[2]; };
 union R2U_s00d4_f2e0 { cSPVector2_s00d4_f2e0 v[2]; u32 u[4]; };
-struct VecMapGD_s00d4_f2e0 {
-    u8*  mpBegin;   // +0x00 (+0x5c overall)
-    u8*  mpEnd;     // +0x04 (+0x60 overall)
-    u8*  mpCap;     // +0x08 (+0x64 overall)
-    u32  mAllocLo;  // +0x0c (+0x68 overall)
-    u32  mAllocHi;  // +0x10 (+0x6c overall)
-};
 struct cDramaEventInstanceData_s00d4_f2e0 {
     u8             m_pad00[0x20];
     cSPVector2_s00d4_f2e0     m_thresh20;          // +0x20
@@ -1227,9 +1185,7 @@ struct cDramaEventInstanceData_s00d4_f2e0 {
     cPropertyList_s00d4_f2e0* m_pPropList40;       // +0x40
     VecMapU32_s00d4_f2e0      m_data44;            // +0x44
     u8             m_pad50[0xc];        // +0x50 .. +0x5c
-    VecMapGD_s00d4_f2e0       m_gd5c;              // +0x5c  mGameDataMap
-    u8             m_gdSorted70;        // +0x70
-    u8             m_pad71[3];          // +0x71 .. +0x74
+    RefMap         m_gd5c;              // +0x5c  mGameDataMap
 };
 struct cUFOAbductionEvent_s00d4_f2e0 : cDramaEventInstanceData_s00d4_f2e0 {
     void TriggerEvent();                 // 0x00d4f8f0
@@ -2144,11 +2100,11 @@ extern "C" void WriteSTLMapT_00d4cce0(ISerializer* pIO, VecMapGD* pMap) throw(..
 
     for (PairUR* it = pMap->mpBegin; it != pMap->mpEnd; ++it) {
         void* s = pIO->v20()->v18();
-        u32 key = it->mKey;
+        u32 key = it->first;
         WriteUint32(s, &key, 1, 0);
         pIO->v1c();
         void* v = 0;
-        if (it->mValue != 0) v = ((IInterface*)it->mValue)->AsInterface(0x179c807);
+        if (it->second != 0) v = ((IInterface*)it->second)->AsInterface(0x179c807);
         pIO->v2c(v);
         pIO->v1c();
     }
@@ -2206,10 +2162,10 @@ void DElemVec::insert(DElem* pos, const DElem* value)
 // @ 0x00d4cf10
 void* SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4cf10(u32 a, u32 b)
 {
-    PairUR* const end = mGameDataMap5c.mpEnd;
-    PairUR* it = mGameDataMap5c.FindByReference(a);
-    if (it != end) {
-        if (IInterface* value = static_cast<IInterface*>(it->mValue))
+    RefMap::iterator it = mGameDataMap5c.find(a);
+    if (it != mGameDataMap5c.end()) {
+        IInterface* value = (IInterface*)it->second;
+        if (value != 0)
             return value->AsInterface(b);
     }
     return 0;
@@ -2234,13 +2190,11 @@ void SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4cf70()
 }
 
 // @ 0x00d4d030
-u8 SP::cDramaEventInstanceData_s00d4_bc60::GetGameDataIsUsable()
+bool SP::cDramaEventInstanceData_s00d4_bc60::GetGameDataIsUsable()
 {
     void* gd = GetGameData(0, 0x52aa6117);
-    if (mActivationType2c < 0.0f) return 1;
-    if (gd == 0) return 1;
-    if (((cGameDataInfo*)gd)->mpArray40 == ((cGameDataInfo*)gd)->mpArray44) return 1;
-    return 0;
+    return mActivationType2c < 0.0f || gd == 0 ||
+           ((cGameDataInfo*)gd)->mpArray40 == ((cGameDataInfo*)gd)->mpArray44;
 }
 
 // @ 0x00d4d0b0
@@ -2249,14 +2203,14 @@ bool SP::cNightPredatorEvent::ShouldActivate()
     void* gd = GetGameData(0, 0x52aa6117);
     if (gd != 0 && *((u8*)gd + 0x190) != 0) return false;
 
+    cPropertyList_s00d4_bc60* propList = mpPropList40;
     float chance = 0.0f;
-    if (mpPropList40 != 0) {
-        Property* p = 0;
-        if (mpPropList40->FindProperty(0x360b94a0, &p) && p->m_type12 == 13)
+    if (propList != 0) {
+        Property* p;
+        if (propList->FindProperty(0x360b94a0, &p) && p->m_type12 == 13)
             chance = *((EA::Variant*)p)->GetFloat();
     }
-    if (((EA::Random::RandomLinearCongruential*)&gRand)->RandomDoubleUniform() < chance) return true;
-    return false;
+    return ((EA::Random::RandomLinearCongruential*)&gRand)->RandomDoubleUniform() < chance;
 }
 
 // @ 0x00d4d180
@@ -2284,14 +2238,12 @@ void SP::cDramaEventInstanceData_s00d4_bc60::PostLoadEvent(void* arg)
 }
 
 // @ 0x00d4d220
-u8 SP::cDramaEventInstanceData_s00d4_bc60::PlayIdleIfFlagged()
+int SP::cDramaEventInstanceData_s00d4_bc60::PlayIdleIfFlagged()
 {
     void* gd = GetGameData(0, 0xb033b403);
-    if (gd != 0 && mActivationType2c >= 0.0f) {
+    if (gd != 0 && !(mActivationType2c < 0.0f)) {
         void* obj = *(void**)((u8*)gd + 0x6c8);
-        if ((*(u8*)((u8*)obj + 0x5fc) & 2) == 0) return 0;
-        if (((cSPCreatureBase_s00d4_bc60*)((u8*)obj + 8))->Play(2, 0) == 0) return 1;
-        return 0;
+        if ((*(u8*)((u8*)obj + 0x5fc) & 2) == 0 || ((Stimuli*)((u8*)obj + 8))->Find(2, 0) != 0) return 0;
     }
     return 1;
 }
@@ -2301,8 +2253,7 @@ void SP::cDramaEventInstanceData_s00d4_bc60::ReleaseGameDataObject(int arg)
 {
     void* gd = GetGameData(0x5f115ab, 0x52aa6117);
     if (gd != 0) {
-        void* p = ((cNearNoun*)gd)->GetPosition();
-        ((VO_s00ac_c140*)SP::CastingManager())->FUN_00acc700(p, kF_13ebc5c, kF_147b4bc);
+        ((VO_s00ac_c140*)SP::CastingManager())->FUN_00acc700(((cNearNoun*)gd)->GetPosition(), kF_13ebc5c, kF_147b4bc);
     }
     (void)arg;
 }
@@ -2310,16 +2261,20 @@ void SP::cDramaEventInstanceData_s00d4_bc60::ReleaseGameDataObject(int arg)
 // @ 0x00d4d340
 u8 SP::cDramaEventInstanceData_s00d4_bc60::AnyGameDataFlagged()
 {
-    void* gd = GetGameData(0x609f2f8, 0x52aa6117);
-    if (gd == 0) return 1;
-    void** it = ((cGameDataInfo*)gd)->mpArray40;
-    void** end = ((cGameDataInfo*)gd)->mpArray44;
-    u8 r = 1;
-    while (it != end) {
-        if (*(u8*)((u8*)(*it) + 0x135) != 0) { r = 0; break; }
-        ++it;
+    cGameDataInfo* gd = (cGameDataInfo*)GetGameData(0x609f2f8, 0x52aa6117);
+    if (gd != 0) {
+        void** it = gd->mpArray40;
+        if (it != gd->mpArray44) {
+            _ReadWriteBarrier();  // retail reads the end of the array again for the loop
+            void** end = gd->mpArray44;
+            u8 r = 1;
+            for (; it != end; ++it) {
+                if (*(u8*)((u8*)(*it) + 0x135) != 0) { r = 0; break; }
+            }
+            return r;
+        }
     }
-    return r;
+    return 1;
 }
 
 // @ 0x00d4d530
@@ -2886,38 +2841,19 @@ void __cdecl FUN_00d4e4a0()
 {
 }
 
-struct SlotNode {
-    unsigned key;
-    SP::cDramaRefObj* obj;
-};
-struct SlotView {
-    SlotNode* mpBegin;
-    SlotNode* mpEnd;
-    char pad[0x14 - 8];
-    unsigned char mSorted;
-};
-SlotNode* __cdecl SlotLower(SlotNode* begin, SlotNode* end, unsigned* key, int sorted); // 0x00d01260
-
 // @ 0x00d4e8e0
-// Closest attempt, 111 bytes, the retail size. Reloading mpEnd keeps the second compare
-// but leaves this in esi and the key in edi, so both calls sit at the wrong offsets.
-int __thiscall SP::cDramaSlotHolder::FUN_00d4e8e0(SP::cDramaRefObj*** ppOutSlot)
+int SP::cDramaSlotHolder::Erase(const u32& key)
 {
-    SlotView* self = (SlotView*)this;
-    unsigned* key = (unsigned*)ppOutSlot;
-    SlotNode* it = SlotLower(self->mpBegin, self->mpEnd, key, self->mSorted);
-    SlotNode* next = (SlotNode*)((char*)it + sizeof(SlotNode));
-    if (it == self->mpEnd || *key < it->key || it == next)
-        it = self->mpEnd;
-    if (it == self->mpEnd)
-        return 0;
-    if (it + 1 < self->mpEnd)
-        CopyAmbRefPairs((AmbAutoRefPair*)(it + 1), (AmbAutoRefPair*)self->mpEnd, (AmbAutoRefPair*)it);
-    self->mpEnd -= 1;
-    SP::cDramaRefObj* p = self->mpEnd->obj;
-    if (p)
-        p->Release();
-    return 1;
+    iterator it = find(key);
+    if (it != end()) {
+        if (it + 1 < mpEnd)
+            CopyAmbRefPairs((AmbAutoRefPair*)(it + 1), (AmbAutoRefPair*)mpEnd, (AmbAutoRefPair*)it);
+        --mpEnd;
+        if (cDramaRefObj* p = mpEnd->second)
+            p->Release();
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x00d4e950
@@ -3024,7 +2960,7 @@ void __thiscall SP::cDramaEventHandle::Assign(SP::cDramaRefObj** ppOut, SP::cDra
                 pOld->Release();
         }
     } else {
-        holder.FUN_00d4e8e0(&ppOut);
+        holder.Erase((const u32&)ppOut);
     }
 }
 
@@ -3072,46 +3008,24 @@ void cUFOAbductionEvent_s00d4_f2e0::ShutdownEvent()
         sys->v58();
     }
 
-    u8* begin = m_gd5c.mpBegin;
-    u8* end   = m_gd5c.mpEnd;
-    u32 key   = 0;
-    u8* it = (u8*)LowerBoundId(begin, end, &key, m_gdSorted70);
-    if (it == end || *(u32*)it > key) it = end;
-    if (it == end || *(void**)(it + 4) == 0) return;
-
-    void* obj = *(void**)(it + 4);
-    void* creature = ((PtrThunk2)(*(void***)obj)[3])(obj, 0xb033b403);
+    void* creature = ((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0, 0xb033b403);
     if (creature != 0) {
         DestroyCreature((cCreatureData*)creature, 0);
-        ((SP::cDramaSlotHolder*)&m_gd5c)->FUN_00d4e8e0((SP::cDramaRefObj***)&key);
+        ((SP::cDramaSlotHolder*)&m_gd5c)->Erase(0);
     }
 }
 
 // @ 0x00d4fbf0
 void cUFOAbductionEvent_s00d4_f2e0::TickEvent(float dt)
 {
-    GameTimeMgr* mgr = (GameTimeMgr*)SP_GameTimeManager();
-    u64 t = ((SP::cGameTimeManager*)mgr)->GetTimeAtStartOfFrame();
-
-    double seconds = (double)(i32)(t & 0x7fffffff) * kMilli;
-
-    u8* begin = m_gd5c.mpBegin;
-    u8* end   = m_gd5c.mpEnd;
-    u32 key   = 0;
-    u8* it = (u8*)LowerBoundId(begin, end, &key, m_gdSorted70);
-    if (it == end || *(u32*)it > key) it = end;
-    if (it == end || *(void**)(it + 4) == 0) return;
-
-    void* obj = *(void**)(it + 4);
-    void* creature = ((PtrThunk2)(*(void***)obj)[3])(obj, 0xb033b403);
-    if (creature == 0) return;
-
-    ((cSPGameDataUFO_s00d4_f2e0*)creature)->TickUFOBehaviorTree(dt, seconds);
-    void* base = *(void**)((u8*)creature + 0x6c8);
-    if ((*(u8*)((u8*)base + 0x5fc) & 2) != 0) {
-        if (((Stimuli*)((u8*)base + 8))->Find(2, 0) == 0) {
-            DestroyCreature((cCreatureData*)creature, 0);
-            ((SP::cDramaSlotHolder*)&m_gd5c)->FUN_00d4e8e0((SP::cDramaRefObj***)&key);
+    double seconds = ((SP::cGameTimeManager*)SP_GameTimeManager())->GetTimeAtStartOfFrame() * 0.001f;
+    cSPGameDataUFO_s00d4_f2e0* ufo = (cSPGameDataUFO_s00d4_f2e0*)((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0, 0xb033b403);
+    if (ufo != 0) {
+        ufo->TickUFOBehaviorTree(dt, seconds);
+        u8* base = *(u8**)((u8*)ufo + 0x6c8);
+        if ((base[0x5fc] & 2) != 0 && ((Stimuli*)(base + 8))->Find(2, 0) == 0) {
+            DestroyCreature((cCreatureData*)ufo, 0);
+            ((SP::cDramaSlotHolder*)&m_gd5c)->Erase(0);
         }
     }
 }
@@ -3448,15 +3362,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d509f0(int flag)
 // @ 0x00d50a40
 void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50a40()
 {
-    GDEntry* begin = (GDEntry*)m_gdBegin5c;
-    GDEntry* end   = (GDEntry*)m_gdEnd60;
-    u32 key = 0x5f115ab;
-    GDEntry* it = (GDEntry*)LowerBoundId(begin, end, &key, m_gdSorted70);
-    if (it == end || it->mKey > key) it = end;
-
-    if (it == end || it->mValue == 0) return;
-
-    void* r = CallV0c(it->mValue, 0x52aa6117);
+    void* r = ((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0x5f115ab, 0x52aa6117);
     if (r == 0) return;
 
     MegaManager* mgr = (MegaManager*)SP::CastingManager();
@@ -3464,10 +3370,9 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50a40()
     void** arrEnd = *(void***)((u8*)r + 0x44);
     for (; arr != arrEnd; arr++) {
         void* creature = *arr;
-        void* bt = *(void**)((u8*)creature + 0xb4c);
-        if (bt != 0) {
-            FUN_00bc98f0((u8*)bt + 8, 0, 0x4000);
-            void* stim = FUN_00bc97f0(0x20000, 0, kF_14853bc, 0);
+        if (*(void**)((u8*)creature + 0xb4c) != 0) {
+            ((cSPCreatureBase_s00d4_bc60*)(*(u8**)((u8*)creature + 0xb4c) + 8))->ClearAll(0, 0x4000);
+            void* stim = ((Stimuli*)(*(u8**)((u8*)creature + 0xb4c) + 8))->Add(0x20000, 0, kF_14853bc, 0);
             if (stim != 0) {
                 *(u32*)((u8*)stim + 0xc) = 1;
             }
@@ -3476,10 +3381,9 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50a40()
     }
 
     if (*m_data44.Index(0x613614c) != 0) {
-        cGameNounManager_s00d5_0380* nm = (cGameNounManager_s00d5_0380*)SP::NounManager();
-        ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)((SP::cGameData*)r));
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)r);
     }
-    FUN_00d4e8e0(&key);
+    ((SP::cDramaSlotHolder*)&m_gd5c)->Erase(0x5f115ab);
 }
 
 // @ 0x00d50b80
@@ -3508,21 +3412,22 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50b80()
     return (u8)(mapv > v);
 }
 
+extern "C" void* __cdecl FUN_00d01260(const void* first, const void* last, const unsigned* key, unsigned flag); // eastl::lower_bound
+
 // @ 0x00d50c30
 u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50c30()
 {
-    GDEntry* begin = (GDEntry*)m_gdBegin5c;
-    GDEntry* end   = (GDEntry*)m_gdEnd60;
     u32 key = 0x5f115ab;
-    GDEntry* it = (GDEntry*)LowerBoundId(begin, end, &key, m_gdSorted70);
-    if (it == end || it->mKey > key) it = end;
+    PairUR* end = m_gd5c.end();
+    PairUR* it = (PairUR*)FUN_00d01260(m_gd5c.begin(), end, &key, *(u8*)&m_gd5c.mCompare);
+    if (it == end || it->first > key) it = end;
 
     void* ctx = 0;
-    if (it != end && it->mValue != 0) {
-        ctx = CallV0c(it->mValue, 0x52aa6117);
+    if (it != end && it->second != 0) {
+        ctx = ((IInterface*)it->second)->AsInterface(0x52aa6117);
     }
 
-    if (!(m_f2c <= 0.0f)) return 1;
+    if (m_f2c < 0.0f) return 1;
     if (ctx == 0) return 1;
     if (*(void**)((u8*)ctx + 0x40) == *(void**)((u8*)ctx + 0x44)) return 1;
 
@@ -3567,19 +3472,12 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50c30()
 // @ 0x00d50e40
 void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50e40(float dt)
 {
-    GDEntry* begin = (GDEntry*)m_gdBegin5c;
-    GDEntry* end   = (GDEntry*)m_gdEnd60;
-    u32 key = 0x5f11333;
-    GDEntry* it = (GDEntry*)LowerBoundId(begin, end, &key, m_gdSorted70);
-    if (it == end || it->mKey > key) it = end;
-    if (it == end || it->mValue == 0) return;
+    if (((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0x5f11333, 0x4f396a66) == 0) return;
 
-    if (CallV0c(it->mValue, 0x4f396a66) == 0) return;
-
-    u32 k = 0x5f11011;
-    float cur = *(float*)m_data44.Index(k);
-    float sum = cur + dt;
-    *m_data44.Index(k) = *(u32*)&sum;
+    union { u32 bits; float seconds; } elapsed;
+    elapsed.bits = *m_data44.Index(0x5f11011);
+    elapsed.seconds += dt;
+    *m_data44.Index(0x5f11011) = elapsed.bits;
 }
 
 // @ 0x00d50ef0
@@ -3683,26 +3581,14 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50ef0()
 // @ 0x00d51540
 void RT::Task::Method1540()
 {
-    unsigned key = 0x609f2f8;
-    PairUR* const end = mSlots.mpEnd;
-    PairUR* it = LowerBound(mSlots.mpBegin, end, &key, mSlots.mbFlag);
-    if (it == end || key < it->key)
-        it = end;
-    else if (it == it + 1)
-        it = end;
-    if (it == mSlots.mpEnd)
-        return;
-
-    Obj* o = it->value;
-    if (o == 0)
-        return;
-    Herd* h = (Herd*)o->Cast(0x52aa6117);
+    Herd* h = (Herd*)((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0x609f2f8, 0x52aa6117);
     if (h == 0)
         return;
 
     CreatureHost* host = GetCreatureHost();
     PosseSimulator* ps = GetPosseSimulator();
-    for (Creature** p = h->mpCreaturesBegin; p != h->mpCreaturesEnd; ++p)
+    Creature** end = h->mpCreaturesEnd;
+    for (Creature** p = h->mpCreaturesBegin; p != end; ++p)
     {
         Creature* c = *p;
         ((GameCreature*)host)->FUN_00aca360(c);
@@ -3710,7 +3596,7 @@ void RT::Task::Method1540()
             ps->RemovePosseMember(c, 0, 0);
     }
     ((SP::cGameNounManager*)GetNounManager())->RemoveNoun((SP::cGameData*)((SP::cGameData*)h));
-    mSlots.Remove(key);
+    mSlots.Remove(0x609f2f8);
 }
 
 // @ 0x00d51c30

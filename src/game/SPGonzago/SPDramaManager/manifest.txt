@@ -58,3 +58,16 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Clear@cMeteorStrikeEvent_s00d4_e4a0@SP@@QAEXXZ  00d4e950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?init_15836c8@@YAXXZ  01364f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?init_1583b00@@YAXXZ  01365320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d4cf10@cDramaEventInstanceData_s00d4_bc60@SP@@QAEPAXII@Z  00d4cf10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d4cf70@cDramaEventInstanceData_s00d4_bc60@SP@@QAEXXZ  00d4cf70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?GetGameDataIsUsable@cDramaEventInstanceData_s00d4_bc60@SP@@QAE_NXZ  00d4d030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?ShouldActivate@cNightPredatorEvent@SP@@QAE_NXZ  00d4d0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?PlayIdleIfFlagged@cDramaEventInstanceData_s00d4_bc60@SP@@QAEHXZ  00d4d220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?ReleaseGameDataObject@cDramaEventInstanceData_s00d4_bc60@SP@@QAEXH@Z  00d4d2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?AnyGameDataFlagged@cDramaEventInstanceData_s00d4_bc60@SP@@QAEEXZ  00d4d340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?Erase@cDramaSlotHolder@SP@@QAEHABI@Z  00d4e8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?ShutdownEvent@cUFOAbductionEvent_s00d4_f2e0@@QAEXXZ  00d4fb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?TickEvent@cUFOAbductionEvent_s00d4_f2e0@@QAEXM@Z  00d4fbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50a40@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXXZ  00d50a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50e40@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXM@Z  00d50e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?Method1540@Task@RT@@QAEXXZ  00d51540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

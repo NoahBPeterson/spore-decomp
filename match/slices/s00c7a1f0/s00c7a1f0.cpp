@@ -63,7 +63,6 @@ struct cNatElem {                      // 0x14 bytes
 // ---------------------------------------------------------------------------
 // External helpers (retail addresses in comments; not defined here).
 // ---------------------------------------------------------------------------
-uint8_t* lowerBound(cFlagPair* begin, cFlagPair* end, const uint32_t* key, uint8_t flag); // 0x00d01260
 uint8_t* eastlCopyImpl(void* dst, void* src, void* last);                                 // 0x00c771e0
 struct cGonzagoTimer { void Dtor(); };                                                     // 0x00b638b0
 // Both helpers are __thiscall on the caller's second argument (`arg`): retail sets `ecx` to it
@@ -110,18 +109,6 @@ struct cPlayer {
     uint8_t    mPad121c[0x1228 - 0x121c]; // +0x121c
     cTree      mCMap;                  // +0x1228
 
-    // 0x00c7a6c0  map flag bit 0
-    bool GetFlag0(uint32_t key);
-    // 0x00c7a710  map flag bit 1
-    bool GetFlag1(uint32_t key);
-    // 0x00c7a770  map flag bit 2
-    bool GetFlag2(uint32_t key);
-    // 0x00c7a7d0  map flag bit 3
-    bool GetFlag3(uint32_t key);
-    // 0x00c7a830  map flag bit 4
-    bool GetFlag4(uint32_t key);
-    // 0x00c7a890  map flag bit 5
-    bool GetFlag5(uint32_t key);
     // 0x00c7ad00  nat-table dispatch
     void NatOp(uint32_t index, void* arg);
     // 0x00c7ad40  remove a star from the capture progress list
@@ -131,90 +118,6 @@ struct cPlayer {
     // 0x00c7ada0  decay the capture progress list
     void UpdatePlayerCaptureProgressDecay();
 };
-
-// 0x00c7a6c0
-bool cPlayer::GetFlag0(uint32_t key)
-{
-    cFlagPair* end = mFlagMapEnd;
-    uint8_t* it = lowerBound(mFlagMapRoot, end, &key, mFlagCompareFlag);
-    if (it == (uint8_t*)end || key < ((cFlagPair*)it)->mKey || it + 8 == it) {
-        it = (uint8_t*)end;
-    }
-    if (it == (uint8_t*)end) {
-        return 0;
-    }
-    return ((cFlagPair*)it)->mValue & 1;
-}
-
-// 0x00c7a710
-bool cPlayer::GetFlag1(uint32_t key)
-{
-    cFlagPair* end = mFlagMapEnd;
-    uint8_t* it = lowerBound(mFlagMapRoot, end, &key, mFlagCompareFlag);
-    if (it == (uint8_t*)end || key < ((cFlagPair*)it)->mKey || it + 8 == it) {
-        it = (uint8_t*)end;
-    }
-    if (it == (uint8_t*)end) {
-        return 0;
-    }
-    return (((cFlagPair*)it)->mValue >> 1) & 1;
-}
-
-// 0x00c7a770
-bool cPlayer::GetFlag2(uint32_t key)
-{
-    cFlagPair* end = mFlagMapEnd;
-    uint8_t* it = lowerBound(mFlagMapRoot, end, &key, mFlagCompareFlag);
-    if (it == (uint8_t*)end || key < ((cFlagPair*)it)->mKey || it + 8 == it) {
-        it = (uint8_t*)end;
-    }
-    if (it == (uint8_t*)end) {
-        return 0;
-    }
-    return (((cFlagPair*)it)->mValue >> 2) & 1;
-}
-
-// 0x00c7a7d0
-bool cPlayer::GetFlag3(uint32_t key)
-{
-    cFlagPair* end = mFlagMapEnd;
-    uint8_t* it = lowerBound(mFlagMapRoot, end, &key, mFlagCompareFlag);
-    if (it == (uint8_t*)end || key < ((cFlagPair*)it)->mKey || it + 8 == it) {
-        it = (uint8_t*)end;
-    }
-    if (it == (uint8_t*)end) {
-        return 0;
-    }
-    return (((cFlagPair*)it)->mValue >> 3) & 1;
-}
-
-// 0x00c7a830
-bool cPlayer::GetFlag4(uint32_t key)
-{
-    cFlagPair* end = mFlagMapEnd;
-    uint8_t* it = lowerBound(mFlagMapRoot, end, &key, mFlagCompareFlag);
-    if (it == (uint8_t*)end || key < ((cFlagPair*)it)->mKey || it + 8 == it) {
-        it = (uint8_t*)end;
-    }
-    if (it == (uint8_t*)end) {
-        return 0;
-    }
-    return (((cFlagPair*)it)->mValue >> 4) & 1;
-}
-
-// 0x00c7a890
-bool cPlayer::GetFlag5(uint32_t key)
-{
-    cFlagPair* end = mFlagMapEnd;
-    uint8_t* it = lowerBound(mFlagMapRoot, end, &key, mFlagCompareFlag);
-    if (it == (uint8_t*)end || key < ((cFlagPair*)it)->mKey || it + 8 == it) {
-        it = (uint8_t*)end;
-    }
-    if (it == (uint8_t*)end) {
-        return 0;
-    }
-    return (((cFlagPair*)it)->mValue >> 5) & 1;
-}
 
 // @ 0x00c7ad00  nat-table element dispatch
 void cPlayer::NatOp(uint32_t index, void* arg)

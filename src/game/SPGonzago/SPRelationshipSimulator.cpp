@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/vector_map_search.h"
 #include "sse_helpers.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1364,12 +1365,12 @@ struct PlRelQueueView {                         // the parts of cRelationshipMan
     uint32_t* mpVecBegin;                       // +0x48 sorted key vector
     uint32_t* mpVecEnd;                         // +0x4c
     char      pad50[0x5c - 0x50];
-    uint8_t   mCompareFlag;                     // +0x5c
+    eastl::less<uint32_t> mCompare;             // +0x5c
     char      pad5d[0x78 - 0x5d];
     PlQNode*  mpIter;                           // +0x78 current node of the walk
+    uint32_t* find(const uint32_t& key) { return eastl::find_sorted(mpVecBegin, mpVecEnd, key, mCompare); }
     void __thiscall FUN_00d06030(void* tree, uint32_t key, uint32_t value);   // 0x00d06030
 };
-extern "C" uint32_t* __cdecl FUN_00555a20(uint32_t* first, uint32_t* last, const uint32_t* key, int flag);
 
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d06400()
 {
@@ -1378,21 +1379,20 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d06400()
         return;
     if (self->mpIter != (PlQNode*)&self->mpAnchorRight) {
         do {
-            uint32_t* pEnd = self->mpVecEnd;
+            _ReadWriteBarrier();
             PlQNode* pNode = self->mpIter;
             uint32_t key = pNode->mKey;
-            uint32_t* pFound = FUN_00555a20(self->mpVecBegin, pEnd, &key, self->mCompareFlag);
-            if (pFound == pEnd || key < *pFound)
-                pFound = pEnd;
-            if (pFound != pEnd)
+            if (self->find(key) != self->mpVecEnd)
                 self->FUN_00d06030(self->mTree, key, pNode->mValue);
             self->mpIter = (PlQNode*)RBTreeIncrement((RBNode*)self->mpIter);
+            _ReadWriteBarrier();
         } while (self->mpIter != (PlQNode*)&self->mpAnchorRight);
     }
     uint32_t* pEnd = self->mpVecEnd;
     uint32_t* pBegin = self->mpVecBegin;
-    MemCopyThunk(pBegin, pEnd, (unsigned)((char*)pEnd - (char*)pEnd));
-    self->mpVecEnd = self->mpVecEnd - (pEnd - pBegin);
+    MemCopyThunk(pBegin, pEnd, (unsigned)((char*)self->mpVecEnd - (char*)pEnd));
+    self->mpVecEnd -= (pEnd - pBegin);
+    _ReadWriteBarrier();
     self->mpIter = self->mpAnchorLeft;
 }
 }  // namespace SP

@@ -14,7 +14,7 @@
 #include "EA/Allocator/ZoneObject.h"
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/map.h"
 #include <new>
@@ -452,10 +452,8 @@ struct PropMap {
       operator delete[](mVec.mpBegin);
   }
   const PropPair* find(const uint32_t& key) const {
-    const PropPair* const itEnd = mVec.mpEnd;
-    const PropPair* it = LowerBound(mVec.mpBegin, itEnd, key, mCompare);
-    if (it != itEnd && !(key < it->first)) return it;
-    return itEnd;
+    typedef eastl::map_value_compare<uint32_t, PropPair, eastl::less<uint32_t> > ValueCompare;
+    return eastl::find_sorted((const PropPair*)mVec.mpBegin, (const PropPair*)mVec.mpEnd, key, (const ValueCompare&)mCompare);
   }
 };
 
@@ -871,25 +869,33 @@ void eastl::PropVector_s0061_3240::DoInsertValue(PropPair_s0061_3240* position, 
   }
 }
 
+static inline const float& VariantAsFloat(const EA::Variant& v)
+{
+  if (v.mTypeId == 0xd || v.mTypeId == 0x10) {
+    if (v.mFlags & 0x30)
+      return **(float**)v.mGeneric.mData;
+    return *(const float*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
+  }
+  return kDefaultFloatValue;
+}
+
+static inline const int& VariantAsInt32(const EA::Variant& v)
+{
+  if (v.mTypeId == 9 || v.mTypeId == 0x10) {
+    if (v.mFlags & 0x30)
+      return **(int**)v.mGeneric.mData;
+    return *(const int*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
+  }
+  return kDefaultInt32Value;
+}
+
 // @ 0x006135d0
 bool cPropertyBag::GetFloat(uint32_t key, float* pOut)
 {
-  const PropPair* const itEnd = mMap.mVec.mpEnd;
-  const PropPair* it = LowerBound(mMap.mVec.mpBegin, itEnd, key, mMap.mCompare);
-  if (it == itEnd || key < it->first) it = itEnd;
-  else if (it == it + 1) it = itEnd;
-  if (it != itEnd) {
-    if (pOut) {
-      const EA::Variant& v = it->second;
-      if (v.mTypeId == 0xd || v.mTypeId == 0x10) {
-        if (v.mFlags & 0x30)
-          *pOut = **(float**)v.mGeneric.mData;
-        else
-          *pOut = *(const float*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
-      } else {
-        *pOut = kDefaultFloatValue;
-      }
-    }
+  const PropPair* it = mMap.find(key);
+  if (it != mMap.mVec.mpEnd) {
+    if (pOut)
+      *pOut = VariantAsFloat(it->second);
     return true;
   }
   return false;
@@ -898,22 +904,10 @@ bool cPropertyBag::GetFloat(uint32_t key, float* pOut)
 // @ 0x00613660
 bool cPropertyBag::GetInt32(uint32_t key, int32_t* pOut)
 {
-  const PropPair* const itEnd = mMap.mVec.mpEnd;
-  const PropPair* it = LowerBound(mMap.mVec.mpBegin, itEnd, key, mMap.mCompare);
-  if (it == itEnd || key < it->first) it = itEnd;
-  else if (it == it + 1) it = itEnd;
-  if (it != itEnd) {
-    if (pOut) {
-      const EA::Variant& v = it->second;
-      if (v.mTypeId == 9 || v.mTypeId == 0x10) {
-        if (v.mFlags & 0x30)
-          *pOut = **(int**)v.mGeneric.mData;
-        else
-          *pOut = *(const int*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
-      } else {
-        *pOut = kDefaultInt32Value;
-      }
-    }
+  const PropPair* it = mMap.find(key);
+  if (it != mMap.mVec.mpEnd) {
+    if (pOut)
+      *pOut = VariantAsInt32(it->second);
     return true;
   }
   return false;

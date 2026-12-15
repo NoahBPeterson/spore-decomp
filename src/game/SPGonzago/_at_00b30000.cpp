@@ -4,6 +4,7 @@
 
 #include <intrin.h>
 #include "game/types.h"
+#include "eastl/vector_map_search.h"
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPEditorPhysicsWorld.h"
@@ -358,8 +359,6 @@ struct HashHolder {
 unsigned int* g_setBegin = 0;                            // 0x0167ea68
 unsigned int* g_setEnd = 0;                              // 0x0167ea6c
 unsigned char g_setFlag = 0;                             // 0x0167ea7c
-unsigned int* LowerBound(unsigned int* first, unsigned int* last,
-                         const unsigned int* key, char cmp);  // 0x00555a20
 struct RefHandle_s00b3_8190;
 struct RefOwner_s00b3_8190 {
     VS64(v0) VS16(v1) VS8(v2) VS4(v3)
@@ -1909,18 +1908,19 @@ bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned cha
     return result;
 }
 
+static inline bool InSet(const unsigned int& key)
+{
+    return eastl::find_sorted(g_setBegin, g_setEnd, key, (const eastl::less<unsigned int>&)g_setFlag) != g_setEnd;
+}
 // @ 0x00b385d0
 bool SortCmp::FUN_00b385d0(RefPair_s00b3_8190* a, RefPair_s00b3_8190* b) const
 {
-    unsigned int key = *(const unsigned int*)&a->mpHandle;
-    unsigned int* it = LowerBound(g_setBegin, g_setEnd, &key, g_setFlag);
-    if (it == g_setEnd || key < *it || it == it + 1) it = g_setEnd;
-    bool presentA = it != g_setEnd;
-    key = *(const unsigned int*)&b->mpHandle;
-    it = LowerBound(g_setBegin, g_setEnd, &key, g_setFlag);
-    if (it == g_setEnd || key < *it || it == it + 1) it = g_setEnd;
-    bool presentB = it != g_setEnd;
-    if (presentA != presentB) return presentA;
+    unsigned int keyA = *(const unsigned int*)&a->mpHandle;
+    bool inA = InSet(keyA);
+    unsigned int keyB = *(const unsigned int*)&b->mpHandle;
+    bool inB = InSet(keyB);
+    if (inA != inB)
+        return inA;
     return a->mValue > b->mValue;
 }
 

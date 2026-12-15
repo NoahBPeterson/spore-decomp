@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/vector_map_search.h"
 #include "cSPUILayout.h"
 #include "SP/GameMode.h"
 #include <wchar.h>
@@ -1709,9 +1710,9 @@ struct cDataValue {
                                    cSPUIMinimapWin_s00e1_0e30* win);        // 0x00e0f2c0
 };
 struct cDataInfo {
-    uint32_t mKey;                                              // +0x00
-    cDataValue mValue;                                          // +0x04
-    cDataInfo(uint32_t key) : mKey(key), mValue() {}
+    uint32_t first;                                             // +0x00
+    cDataValue second;                                          // +0x04
+    cDataInfo(uint32_t key) : first(key), second() {}
 };
 struct cInsertResult {
     cDataInfo* mpNode;                                          // +0x00
@@ -1736,11 +1737,8 @@ void RebuildBaseWindow(IWindow_s00e1_0e30* window);                        // 0x
 cDataArray gDataMap;                                     // 0x016a204c
 static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& key)
 {
-    cDataInfo* end = map.mpEnd;
-    cDataInfo* it = lower_bound_DataInfo(map.mpBegin, end, key, map.mCompare);
-    if (it == end || key < it->mKey || it == it + 1)
-        it = end;
-    return it;
+    return eastl::find_sorted(map.mpBegin, map.mpEnd, key,
+                              (const eastl::map_value_compare<uint32_t, cDataInfo, eastl::less<uint32_t> >&)map.mCompare);
 }
 // ---- items of slice s00e10e30 end
 
@@ -3753,8 +3751,8 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
 cInsertResult cDataArray::insert(const cDataInfo& value)
 {
     cDataInfo* end = mpEnd;
-    cDataInfo* it = lower_bound_DataInfo(mpBegin, end, value.mKey, mCompare);
-    if (it != end && !(value.mKey < it->mKey))
+    cDataInfo* it = lower_bound_DataInfo(mpBegin, end, value.first, mCompare);
+    if (it != end && !(value.first < it->first))
         return cInsertResult(it, false);
     return cInsertResult(insert_at(it, value), true);
 }
@@ -3762,14 +3760,13 @@ cInsertResult cDataArray::insert(const cDataInfo& value)
 // @ 0x00e11910
 cDataValue& cDataArray::FindOrInsert(uint32_t key)
 {
-    cDataInfo* end = mpEnd;
     cDataInfo* it = find_DataInfo(*this, key);
-    if (it == end) {
+    if (it == mpEnd) {
         it = insert(cDataInfo(key)).mpNode;
-        it->mValue.mId = key;
-        it->mValue.mbDirty = true;
+        it->second.mId = key;
+        it->second.mbDirty = true;
     }
-    return it->mValue;
+    return it->second;
 }
 
 // @ 0x00e119c0

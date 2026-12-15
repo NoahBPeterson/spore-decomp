@@ -30,3 +30,5 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?BoolProp@cDirectPropertyList@SP@@QBE_NI@Z  006a25a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?GetIntProperty@cDirectPropertyList@SP@@QBEHI@Z  006a2660  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?GetFloatProperty@cDirectPropertyList@SP@@QBEMI@Z  006a2710  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?GetFloat@cPropertyBag@@QAE_NIPAM@Z  006135d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?GetInt32@cPropertyBag@@QAE_NIPAH@Z  00613660  /O2 /MD /Gy /TP /GS- /Isrc/game/include
