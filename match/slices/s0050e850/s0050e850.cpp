@@ -17,12 +17,15 @@ void EASTL_allocator_deallocate(void* p);                                       
 // ---------------------------------------------------------------------------
 // hashing
 // ---------------------------------------------------------------------------
+// FNV-1 step: multiply by the 32-bit FNV prime, then xor in the byte
+inline uint32_t FNV1(uint32_t h, uint32_t c) { return h * 0x1000193u ^ c; }
+
 // @ 0x0050ea00
 uint32_t HashWord(uint32_t x)
 {
-    uint32_t h = 0x811c9dc5u * 0x1000193u ^ ((const uint8_t*)&x)[2];
-    h = h * 0x1000193u ^ ((const uint8_t*)&x)[1];
-    h = h * 0x1000193u ^ ((const uint8_t*)&x)[0];
+    uint32_t h = FNV1(0x811c9dc5u, ((const uint8_t*)&x)[2]);
+    h = FNV1(h, ((const uint8_t*)&x)[1]);
+    h = FNV1(h, ((const uint8_t*)&x)[0]);
     return h;
 }
 
