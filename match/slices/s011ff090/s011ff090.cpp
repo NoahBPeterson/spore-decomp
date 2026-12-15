@@ -498,7 +498,9 @@ void DecodeRun3(void* base, u32 sel, FormatCallbacks* d)
         d->mpDecode0_28(p);
         p = (char*)p + d->mStride2_8;
     }
-    if ((sel & 0xff00) != 0) {
+    union { u32 whole; u8 byte[4]; } sb;
+    sb.whole = sel;
+    if (sb.byte[1] != 0) {   // second selector byte
         d->mpDecode1_2c(p);
         p = (char*)p + d->mStride1_4;
         d->mpDecode1_2c(p);
