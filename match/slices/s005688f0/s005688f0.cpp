@@ -1,10 +1,10 @@
 // Slice s005688f0: eastl::deque<eastl::pair<int,int>> and eastl::vector helpers (unoptimized module).
 // /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
-#include <new>
 #include <string.h>
 
 typedef unsigned int size_t;
+inline void* operator new(size_t, void* p) { return p; }
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 
 extern "C" void* EASTL_allocator_allocate(uint32_t n, const char* name, int flags, unsigned dbg,
@@ -88,6 +88,7 @@ void DequeBase::Deallocate(void* p)
     }
 }
 
+// @ 0x00569290
 void DequeBase::FreeSubarrays(Pair** first, Pair** last)
 {
     while (first < last) {
@@ -96,25 +97,23 @@ void DequeBase::FreeSubarrays(Pair** first, Pair** last)
     }
 }
 
+// @ 0x00568f00
 void DequeBase::push_front(const Pair& value)
 {
-    if (mItBegin.mpCurrent == mItBegin.mpFirst)
-        DoPushFront(value);
-    else {
+    if (mItBegin.mpCurrent != mItBegin.mpFirst) {
         --mItBegin.mpCurrent;
-        construct(mItBegin.mpCurrent, value);
-    }
+        ::new(mItBegin.mpCurrent) Pair(value);
+    } else
+        DoPushFront(value);
 }
 
+// @ 0x00568f70
 void DequeBase::push_back(const Pair& value)
 {
-    if (mItEnd.mpCurrent + 1 == mItEnd.mpLast)
+    if (mItEnd.mpCurrent + 1 != mItEnd.mpLast) {
+        ::new(mItEnd.mpCurrent++) Pair(value);
+    } else
         DoPushBack(value);
-    else {
-        Pair* p = mItEnd.mpCurrent;
-        ++mItEnd.mpCurrent;
-        construct(p, value);
-    }
 }
 
 // ---------------------------------------------------------------- eastl::vector helpers
