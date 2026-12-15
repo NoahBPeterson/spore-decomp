@@ -8,3 +8,4 @@ slices/s011ecf70/s011ecf70.cpp  ?ConvertU32ToA@stdc@core@rw@@YAPADPADH@Z  011ecf
 slices/s011ecf70/s011ecf70.cpp  ?set@StreamName@@QAEPAU1@HDPBD@Z  011ed3b0  /vc71 /O2 /MD /Gy /TP
 slices/s011ecf70/s011ecf70.cpp  ?ctor0@Semaphore@thread@core@rw@@QAEPAV1234@PBUStreamName@@_N@Z  011ed5d0  /vc71 /O2 /MD /Gy /TP
 slices/s011ecf70/s011ecf70.cpp  ?SetMaterialColor@EmbeddedState@graphics@rw@@QAEXPBUMaterialColor@23@@Z  011eda00  /vc71 /O2 /MD /Gy /TP
+slices/s011ecf70/s011ecf70.cpp  ?Post@Semaphore@thread@core@rw@@QAEIH@Z  011ed520  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
