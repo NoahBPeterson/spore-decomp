@@ -56,7 +56,6 @@ struct RefT {
     void FUN_00c36230(void* o);  // 0x00c36230  (ecx = value, 1 arg)
 };
 extern "C" void  FUN_00c36270();  // 0x00c36270  (ecx = value)
-extern "C" void  FUN_00f47380();  // 0x00f47380  operator_delete_array
 struct ObjT {
     double FUN_00bd7d00();  // 0x00bd7d00  (ecx = object) -> double (x87)
 };
@@ -536,6 +535,7 @@ void __fastcall FUN_00cee650(VecObj *v, void *edx, void *value)
     }
 }
 
+// @ 0x00cee890 is the compiler-generated scalar deleting destructor (??_G) of this class
 // @ 0x00cee7a0
 SP::cGameBundleContainer::~cGameBundleContainer()
 {
@@ -586,21 +586,6 @@ void __fastcall FUN_00cee820(VecObj18 *o, void *edx, void *value)
 
     if (v)
         ((void(__thiscall *)(void *))(*(void ***)v)[1])(v);
-}
-
-// @ 0x00cee890
-void *__fastcall FUN_00cee890(VecObj18 *o, void *edx, u8 flags)
-{
-    (void)edx;
-    o->m_vtbl00 = (void **)0x1478220;
-    if (o->m_vec.mpBegin != o->m_vec.mpEnd)
-        o->m_vec.FUN_00e25bd0(o->m_vec.mpBegin, o->m_vec.mpEnd);
-    if (o->m_owner18)
-        ((void(__thiscall *)(void *))(*(void ***)o->m_owner18)[1])(o->m_owner18);
-    o->m_vec.FUN_00ae6970();
-    if (flags & 1)
-        ((void(__cdecl *)(void *))FUN_00f47380)(o);
-    return o;
 }
 
 // @ 0x00cee8e0

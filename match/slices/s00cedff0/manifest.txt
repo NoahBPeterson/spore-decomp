@@ -19,3 +19,4 @@ slices/s00cedff0/s00cedff0.cpp  ?FUN_00ceec50@@YGHPAX@Z                         
 slices/s00cedff0/s00cedff0.cpp  ??1cGameBundleContainer@SP@@UAE@XZ  00cee7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /GR-
 slices/s00cedff0/s00cedff0.cpp  ?FUN_00cee2c0@@YIXPAUBundleObj@@PAX1IMMI@Z  00cee2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00cedff0/s00cedff0.cpp  ?FUN_00cee920@@YGXPAX0M0PAM@Z  00cee920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cedff0/s00cedff0.cpp  ??_GcGameBundleContainer@SP@@UAEPAXI@Z  00cee890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /GR-
