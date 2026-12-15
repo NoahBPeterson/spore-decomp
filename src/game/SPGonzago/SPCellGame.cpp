@@ -6777,12 +6777,12 @@ void FUN_00e699f0(int cell, int id, int unused, cSPTransform_s00e6_95f0* outXf)
     local.mTranslation[0] = g_16b3c28_s00e6_95f0;
     local.mTranslation[1] = gCellWorldCenter.y;
     local.mTranslation[2] = gCellWorldCenter.z;
-    local.mScale = g_1485720;
+    local.mScale = 1.0f;
     Matrix33_ctor(local.mRotation, &g_16b3dac_s00e6_95f0);
     FUN_00e68000(cell, id, (cSPTransform_s00e6_7890*)&local);
     *outXf = local;
     outXf->mModCount++;
-    outXf->mScale = g_1485720;
+    outXf->mScale = 1.0f;
 }
 
 namespace SP { void  __cdecl sCellSetPosition(void*, void*); }

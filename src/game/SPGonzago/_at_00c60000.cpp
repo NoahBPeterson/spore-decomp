@@ -786,8 +786,6 @@ struct A {
 // ---- items of slice s00c649b0 end
 
 // ---- items of slice s00c65940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1693D74, g_1693D78, g_1693D7C;
-extern const float g_1485720;
 extern const float g_13EC4B8;
 extern void* vtbl_cMorphHandleSub[];   // 0x14711a4
 extern void* vtbl_ringPrimary[];       // 0x1471288
@@ -798,8 +796,15 @@ extern void* vtbl_ballPrimary[];       // 0x14713c8
 extern void* vtbl_ball004[];           // 0x14713b4
 extern void* vtbl_ball118[];           // 0x14712ec
 extern void* vtbl_ball034[];           // 0x14712f0
-struct cSPVector3_s00c6_5940    { float x, y, z; };
-struct cSPQuaternion_s00c6_5940 { float x, y, z, w; };
+struct cSPVector3_s00c6_5940 {
+    float x, y, z;
+    void Set(const float* v) { x = v[0]; y = v[1]; z = v[2]; }
+};
+struct cSPQuaternion_s00c6_5940 {
+    float x, y, z, w;
+    void Set(const float* q) { x = q[0]; y = q[1]; z = q[2]; w = q[3]; }
+};
+extern const float g_1693D74[3];
 struct cSimpleRotationRing;
 struct cSimpleRotationBall;
 struct cViewRef {
@@ -857,18 +862,38 @@ struct cMorphHandle_s00c6_5940 {
     cSub128 mSub128;                 // +0x128 (scale + matrix)
     union { float mOffX; int mOffXi; };  // +0x150
     float   mOffY, mOffZ;            // +0x154,+0x158
-    float   mAxisX, mAxisY, mAxisZ;  // +0x15c,+0x160,+0x164
-    float   mVec1X, mVec1Y, mVec1Z;  // +0x168,+0x16c,+0x170
-    float   mLo;                     // +0x174
-    float   mHi;                     // +0x178
-    float   mT;                      // +0x17c
-    float   mU, mV;                  // +0x180,+0x184
-    float   mF188;                   // +0x188
-    float   mViewX, mViewY, mViewZ;  // +0x18c,+0x190,+0x194
-    cSPQuaternion_s00c6_5940 mQuat198;          // +0x198,+0x19c,+0x1a0,+0x1a4
-    float   mSpeed;                  // +0x1a8
-    float   mPhase;                  // +0x1ac
-    float   mAmplitude;              // +0x1b0
+    union {
+        struct { float mAxisX, mAxisY, mAxisZ, mVec1X; };  // +0x15c,+0x160,+0x164,+0x168
+        cSPQuaternion_s00c6_5940 mQuat15c;
+    };
+    float   mVec1Y;                  // +0x16c
+    union {
+        struct { float mVec1Z, mLo, mHi; };  // +0x170,+0x174,+0x178
+        cSPVector3_s00c6_5940 mVec170;
+    };
+    // The ball and the ring lay the next 0x38 bytes out differently.
+    union {
+        struct {  // ball
+            union {
+                struct { float mT, mU, mV, mF188; };  // +0x17c,+0x180,+0x184,+0x188
+                cSPQuaternion_s00c6_5940 mQuat17c;
+            };
+            union {
+                struct { float mViewX, mViewY, mViewZ; };  // +0x18c,+0x190,+0x194
+                cSPVector3_s00c6_5940 mView;
+            };
+            cSPQuaternion_s00c6_5940 mQuat198;  // +0x198
+            float mSpeed;                       // +0x1a8
+            float mPhase;                       // +0x1ac
+            float mAmplitude;                   // +0x1b0
+        };
+        struct {  // ring
+            cSPVector3_s00c6_5940    mRingVec17c;   // +0x17c
+            cSPQuaternion_s00c6_5940 mRingQuat188;  // +0x188
+            cSPVector3_s00c6_5940    mRingVec198;   // +0x198
+            cSPQuaternion_s00c6_5940 mRingQuat1a4;  // +0x1a4
+        };
+    };
     union {
         char  mActive;               // +0x1b4 (ball)
         float mRing1b4;              // +0x1b4 (ring)
@@ -3054,39 +3079,23 @@ cSimpleRotationRing::cSimpleRotationRing()
     mSub128.mMat21i = 0;
     mSub128.mMat22i = 0;
     mOffXi = 0;
-    mAxisX = gIdentityQuat[0];
-    mAxisY = gIdentityQuat[1];
-    mAxisZ = gIdentityQuat[2];
-    mVec1X = gIdentityQuat[3];
+    mQuat15c.Set(gIdentityQuat);
     vftable = vtbl_ringPrimary;
     vftable004 = vtbl_ring004;
     mSpatial.vftable = vtbl_ring034;
     vftable118 = vtbl_ring118;
-    mVec1Z = gReferenceUp.x;
-    mLo = gReferenceUp.y;
-    mHi = gReferenceUp.z;
-    mT = gFallbackUp.x;
-    mU = gFallbackUp.y;
-    mV = gFallbackUp.z;
-    mF188 = gIdentityQuat[0];
-    mViewX = gIdentityQuat[1];
-    mViewY = gIdentityQuat[2];
-    mViewZ = gIdentityQuat[3];
-    float one = g_1485720;
-    mQuat198.x = g_1693D74;
-    mQuat198.y = g_1693D78;
-    mQuat198.z = g_1693D7C;
-    mQuat198.w = gIdentityQuat[0];
-    mSpeed = gIdentityQuat[1];
-    mPhase = gIdentityQuat[2];
-    mAmplitude = gIdentityQuat[3];
+    mVec170.Set(&gReferenceUp.x);
+    mRingVec17c.Set(&gFallbackUp.x);
+    mRingQuat188.Set(gIdentityQuat);
+    mRingVec198.Set(g_1693D74);
+    mRingQuat1a4.Set(gIdentityQuat);
     mRing1b4 = 0.0f;
     mRing1b8 = 2;
     mRing1bc = 0.0f;
     mRing1c0 = 0.0f;
-    mRing1c4 = one;
+    mRing1c4 = 1.0f;
     mRing1c8 = 0.0f;
-    mRing1cc = one;
+    mRing1cc = 1.0f;
     mRing1d0 = 0;
     mSpatial.SetKey(kSimpleRotationRingSpatialKey);
     if (mRing1c8 != 0.0f || mRing1cc != 7.0f) {
@@ -3126,31 +3135,18 @@ cSimpleRotationBall::cSimpleRotationBall()
     mSub128.mMat21i = 0;
     mSub128.mMat22i = 0;
     mOffXi = 0;
-    mAxisX = gIdentityQuat[0];
-    mAxisY = gIdentityQuat[1];
-    mAxisZ = gIdentityQuat[2];
-    mVec1X = gIdentityQuat[3];
+    mQuat15c.Set(gIdentityQuat);
     vftable = vtbl_ballPrimary;
     vftable004 = vtbl_ball004;
     mSpatial.vftable = vtbl_ball034;
     vftable118 = vtbl_ball118;
-    mVec1Z = g_1693D74;
-    mLo = g_1693D78;
-    mHi = g_1693D7C;
-    mT = gIdentityQuat[0];
-    mU = gIdentityQuat[1];
-    mV = gIdentityQuat[2];
-    mF188 = gIdentityQuat[3];
-    mViewX = g_1693D74;
-    mViewY = g_1693D78;
-    mViewZ = g_1693D7C;
-    mQuat198.x = gIdentityQuat[0];
-    mQuat198.y = gIdentityQuat[1];
-    mQuat198.z = gIdentityQuat[2];
-    mQuat198.w = gIdentityQuat[3];
+    mVec170.Set(g_1693D74);
+    mQuat17c.Set(gIdentityQuat);
+    mView.Set(g_1693D74);
+    mQuat198.Set(gIdentityQuat);
     mSpeed = 0.0f;
     mPhase = 0.0f;
-    mAmplitude = g_1485720;
+    mAmplitude = 1.0f;
     mActive = 0;
     mSpatial.SetKey(kSimpleRotationBallSpatialKey);
 }
