@@ -40,10 +40,11 @@ extern "C" void __stdcall FUN_00bdc800(int unused, int payload)
         raw->vt = (cMsg::VT*)g_13eb844;
         raw->f38 = 0;
         m = raw;
-        _ReadWriteBarrier();
-        m->vt->AddRef(m);
     } else {
         m = 0;
+    }
+    if (m) {
+        m->vt->AddRef(m);
     }
     m->mId = 0x40fafdf;
     m->mPayload = payload;
