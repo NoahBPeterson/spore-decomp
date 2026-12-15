@@ -1175,36 +1175,35 @@ void cSPUIFeedFilter_s0065_f970::GetSupportedFilterTypes(int param)
 {
     PropRef prop;
     uint32_t* items;
-    PropVal* v;
     FilterSet fs;
-    int count;
     IPropManager* pm = SP_PropertyManager_s0065_f970();
     pm->GetProperty(param, 0xcc489c6f, &prop);
     if (!prop.p) return;
     if (mSelectedID == param) {
         FilterSet tmp;
         mFilters = *((FilterSet*)((FillBuf*)&tmp)->Set(1, g_feedKey1));
-        uint8_t* fp = mFilters.mFlags;
-        do {
-            FilterButton* btn = GetElem0066a800((int)(fp - (uint8_t*)this) - 0x44);
-            if (!btn) {
-                *fp = 0;
+        for (int i = 0; i < 24; ++i) {
+            EA::AutoRefCount<FilterButton> btn(GetElem0066a800(i));
+            if (btn) {
+                if (btn->mState == 1)
+                    mFilters.mFlags[i] = 0;
+                else
+                    mFilters.mFlags[i] = 1;
             } else {
-                btn->AddRef();
-                *fp = (btn->mState != 1);
-                btn->Release();
+                mFilters.mFlags[i] = 0;
             }
-            ++fp;
-        } while ((int)(fp - (uint8_t*)this) - 0x44 < 24);
+        }
         SP_GetPropertyAsKeyInstance(prop.p, g_feedKey2, &mFilters.mKey);
     }
     ((FillBuf*)&fs)->Set(1, g_feedKey1);
-    count = 0;
-    items = 0;
-    if (GetArrayProperty(prop.p, 0x7435a2d3, &count, &items)) {
-        for (int i = 0; i < 24; ++i) {
-            if (prop.p) {
-                if (prop.p->Get(g_feedTable[i], &v) && v->mKind == 1) {
+    {
+        int count = 0;
+        items = 0;
+        if (GetArrayProperty(prop.p, 0x7435a2d3, &count, &items)) {
+            for (int i = 0; i < 24; ++i) {
+                uint32_t k = g_feedTable[i];
+                PropVal* v;
+                if (prop.p && prop.p->Get(k, &v) && v->mKind == 1) {
                     char* d = (char*)v;
                     if (v->mFlags & 0x30) d = v->mpData;
                     fs.mFlags[i] = *d;
@@ -1213,45 +1212,40 @@ void cSPUIFeedFilter_s0065_f970::GetSupportedFilterTypes(int param)
                         btn->AddRef();
                         int st = btn->mState;
                         if (st == 0) {
-                            if (mFilters.mFlags[i] != 0 && fs.mFlags[i] != 0) mFilters.mFlags[i] = 1;
-                            else mFilters.mFlags[i] = 0;
+                            mFilters.mFlags[i] = (mFilters.mFlags[i] != 0 && fs.mFlags[i] != 0) ? 1 : 0;
                         } else if (st == 1) {
-                            if (mFilters.mFlags[i] != 0 || fs.mFlags[i] != 0) mFilters.mFlags[i] = 1;
-                            else mFilters.mFlags[i] = 0;
+                            mFilters.mFlags[i] = (mFilters.mFlags[i] != 0 || fs.mFlags[i] != 0) ? 1 : 0;
                         }
                         btn->Release();
                     }
                 }
             }
-        }
-        for (int i = 0; i < count; ++i)
-            GetSupportedFilterTypes(items[i * 3]);
-    } else {
-        for (int i = 0; i < 24; ++i) {
-            FilterButton* btn = GetElem0066a800(i);
-            if (btn) {
-                btn->AddRef();
-                fs.mFlags[i] = btn->mB21;
-                if (prop.p) {
-                        if (prop.p->Get(g_feedTable[i], &v) && v->mKind == 1) {
+            for (int i = 0; i < count; ++i)
+                GetSupportedFilterTypes(items[i * 3]);
+        } else {
+            for (int i = 0; i < 24; ++i) {
+                FilterButton* btn = GetElem0066a800(i);
+                if (btn) {
+                    btn->AddRef();
+                    fs.mFlags[i] = btn->mB21;
+                    uint32_t k = g_feedTable[i];
+                    PropVal* v;
+                    if (prop.p && prop.p->Get(k, &v) && v->mKind == 1) {
                         char* d = (char*)v;
                         if (v->mFlags & 0x30) d = v->mpData;
                         fs.mFlags[i] = *d;
                     }
+                    int st = btn->mState;
+                    if (st == 0) {
+                        mFilters.mFlags[i] = (mFilters.mFlags[i] != 0 && fs.mFlags[i] != 0) ? 1 : 0;
+                    } else if (st == 1) {
+                        mFilters.mFlags[i] = (mFilters.mFlags[i] != 0 || fs.mFlags[i] != 0) ? 1 : 0;
+                    }
+                    btn->Release();
                 }
-                int st = btn->mState;
-                if (st == 0) {
-                    if (mFilters.mFlags[i] != 0 && fs.mFlags[i] != 0) mFilters.mFlags[i] = 1;
-                    else mFilters.mFlags[i] = 0;
-                } else if (st == 1) {
-                    if (mFilters.mFlags[i] != 0 || fs.mFlags[i] != 0) mFilters.mFlags[i] = 1;
-                    else mFilters.mFlags[i] = 0;
-                }
-                btn->Release();
             }
         }
-    }
-}
+    }}
 
 // @ 0x00660360
 void FeedFilterC::LockFilterUI(bool locked)

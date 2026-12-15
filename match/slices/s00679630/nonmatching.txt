@@ -1,3 +1,2 @@
 00679630  1003  SP::cPropertyUI::ModifyBool: complete behaviour; equiv WEAK (339 valid, 28.3% cov); stack frame 0x30 vs 0x2c and the manager/property-lookup + visitor block schedule differ
-00679e50  342  cPropertyUI container reset: complete behaviour; equiv WEAK (192 valid, 56.2% cov); modal teardown/tree-walk block scheduling and call attribution differ
 0067a1b0  741  property UI update: complete behaviour; x87 easing + property reads reconstructed; equiv UNSUPPORTED (0/400 valid - the original 0x0067a1b0 faults on every generated input, confirmed with a trivial stub source)

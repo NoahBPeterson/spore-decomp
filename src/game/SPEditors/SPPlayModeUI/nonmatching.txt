@@ -1,3 +1,2 @@
 # <va>  <diff-bytes>  <reason>
 00636560 2734 complete: all 117 case values/bodies verified against the original dispatch (emulated); leaf `je B; return false` tails not cross-jumped like the original (layout only); flags /O2 /MD /Gy /TP /arch:SSE /GS-
-006375e0 19 regalloc: email validator complete (takes the string by value and frees it): strip the '.letters' extension, find the last '@', check the domain characters, truncate at '@', check the local part; same calls and branches, retail keeps mpBegin in esi and the length in ebx across the loops, ours reloads and spills differently (490 vs 471 bytes)

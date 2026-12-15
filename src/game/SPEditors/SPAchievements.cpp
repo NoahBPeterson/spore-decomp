@@ -153,10 +153,19 @@ struct Elem {
     unsigned char mByte12d;  // +0x12d
     unsigned short mPad12e;
     unsigned int (__cdecl* mpFunc130)(void*); // +0x130
+    struct Key12 { int a, b, c; Key12() {} Key12(int x, int y, int z) : a(x), b(y), c(z) {} };
     Elem() {}
     Elem(int a, int b, int c, int d);   // 0x00679080
+    Elem(Key12 k, int d);               // 0x00679080
     Elem* CopyFrom(Elem* other);        // 0x00679b40
     Elem* AssignFrom(Elem* other);      // 0x00679c90
+};
+struct ElemReset {
+    unsigned char mFlag;
+    unsigned char mPad[0x133];
+    ElemReset(Elem::Key12 k, int d);                         // 0x00679080
+    ~ElemReset();                                            // 0x00678f70
+    ElemReset& operator=(const ElemReset& other) throw();    // 0x00679c90
 };
 struct CbSub_s0067_9630 {
     unsigned int mPad[9];
@@ -1090,8 +1099,20 @@ Elem* Elem::AssignFrom(Elem* other)
 // @ 0x00679e50
 char Container::Process(Elem* elem)
 {
-    void* mgr = GetManager();
-    if (((char (__thiscall*)(void*, void*))VS(mgr, 0x80))(mgr, mElem.mpRef3))
+    struct IMgr {
+        virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+        virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void v1c() {}
+        virtual void v20() {} virtual void v24() {} virtual void v28() {} virtual void v2c() {}
+        virtual void v30() {} virtual void v34() {} virtual void v38() {} virtual void v3c() {}
+        virtual void v40() {} virtual void v44() {} virtual void v48() {} virtual void v4c() {}
+        virtual void v50() {} virtual void v54() {} virtual void v58() {} virtual void v5c() {}
+        virtual void v60() {} virtual void v64() {} virtual void v68() {} virtual void v6c() {}
+        virtual void v70() {} virtual void v74() {} virtual void v78() {} virtual void v7c() {}
+        virtual char IsModal(void*) { return 0; }
+    };
+    IMgr* mgr = (IMgr*)GetManager();
+    IRefObj* w3 = mElem.mpRef3;
+    if (mgr->IsModal(w3))
         EndModal(mElem.mpRef3, 0, 0);
     IRefObj* o10 = elem->mpObj10;
     if (o10) o10->AddRef();
@@ -1099,39 +1120,48 @@ char Container::Process(Elem* elem)
     ((EA::CallbackSystem::Callback*)&mCb1b4)->Cancel();
     ((EA::CallbackSystem::Callback*)&mCb1d8)->Cancel();
     if (elem->mFlag) {
-        int n = (int)(elem->mVec.mpEnd - elem->mVec.mpBegin);
-        int* begin = elem->mVec.mpBegin;
-        for (int i = 0; i < n; ++i) {
-            IRefObj* w = (IRefObj*)begin[i];
-            if (w) {
-                VisitCtx ctx;
-                ctx.mpResult = 0;
-                ctx.mFlag = elem->mByte12c;
-                VisitWindowTreeDepthFirst(w, (void*)FUN_00677f30, &ctx);
-                IRefObj* r = ctx.mpResult;
-                if (r) r->Release();
-            }
+        unsigned n0 = (unsigned)(elem->mVec.mpEnd - elem->mVec.mpBegin);
+        RefVec* vec = &elem->mVec;
+        unsigned i = 0;
+        if (n0 > 0) {
+            do {
+                IRefObj* w = (IRefObj*)vec->mpBegin[i];
+                if (w) {
+                    VisitCtx ctx;
+                    ctx.mpResult = 0;
+                    ctx.mFlag = elem->mByte12c;
+                    VisitWindowTreeDepthFirst(w, (void*)FUN_00677f30, &ctx);
+                    IRefObj* r = ctx.mpResult;
+                    if (r) r->Release();
+                }
+                ++i;
+            } while (i < (unsigned)(vec->mpEnd - vec->mpBegin));
         }
         if (elem->mpRef0) {
             if (mElem.mpRef0 == elem->mpRef0) {
-                Elem tmp(0, 0, 0, 0);
-                mElem.AssignFrom(&tmp);
-                FUN_00678f70((char*)&tmp);
-                mElem.mFlag = 0;
+                Elem::Key12 k(0, 0, 0);
+                ElemReset* me = (ElemReset*)&mElem;
+                *me = ElemReset(k, 0);
+                me->mFlag = 0;
             }
             FUN_00816990((char*)elem->mpRef0);
         }
         IRefObj* p3 = elem->mpRef3;
-        if (p3) { elem->mpRef3 = 0; p3->Release(); }
+        if (p3) {
+            elem->mpRef3 = 0;
+            if ((unsigned)vec & 0x200) p3->Release(); else p3->Release();
+        }
         IRefObj* p1 = elem->mpRef1;
-        if (p1) { elem->mpRef1 = 0; p1->Release(); }
+        if (p1) {
+            elem->mpRef1 = 0;
+            if ((unsigned)vec & 0x400) p1->Release(); else p1->Release();
+        }
         IRefObj* p0 = elem->mpRef0;
         if (p0) { elem->mpRef0 = 0; p0->Release(); }
-        elem->mVec.Erase(elem->mVec.mpBegin, elem->mVec.mpEnd);
+        vec->Erase(vec->mpBegin, vec->mpEnd);
         elem->mFlag = 0;
     }
-    return 1;
-}
+    return 1;}
 
 // @ 0x0067a090
 void Container::Shutdown()

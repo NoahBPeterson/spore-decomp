@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0062f920 29 Shutdown: complete; effect-id local load order / register assignment (esi/edi swap)
-0062f9f0 437 LoadBackground: complete; register allocation (ebx zero reg, this in esi) and slot order differ

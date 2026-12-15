@@ -587,70 +587,74 @@ void cSPUIAssetWebBrowser::FUN_0065b5f0()
 void cSPUIAssetWebBrowser::FUN_0065b6b0(int unused, int msg)
 {
   (void)unused;
-  if (mState == 3) {
-    if (msg != 0x6163290)
-      { mState = 0; return; }
-    {
-      void* tbl = Pollinator_0067cb30();
-      int sel = 0;
-      Content36* cv = (Content36*)mpContentWin;
-      if (!((::cSPUIPopupMenuDialog*)cv)->GetSelectedIndex()) {
-        IMessageServer* ms = (IMessageServer*)SP::MessageServer();                   // 0x67dcc0
-        void* p = FUN_00932e80("Link_CreateSporecast", 0x13ffe6c, 1);  // 0x932e80
-        FeedKeyObj k;
-        FUN_00666af0(&k, 0, p);
-        ms->Post(0xb3d53f95, &k, 0);
-        ms = (IMessageServer*)SP::MessageServer();
-        int n = ((Content36*)mpContentWin)->GetFileCount(0);
-        ms->Post(0x639cceb, (void*)n, 0);
-        if (k.mpPayload)
-          k.mpPayload->a1();                                     // vtbl[4]
-        { mState = 0; return; }
-      }
-      sel = ((::cSPUIPopupMenuDialog*)cv)->GetSelectedIndex();
-      {
-        unsigned count =
-            (unsigned)((*(int*)((char*)tbl + 0xb8) - *(int*)((char*)tbl + 0xb4)) / 0x70);
-        if (--sel == 0)
-          { mState = 0; return; }                                   // dec ebx; je
-        if (count == 0)
-          { mState = 0; return; }                                   // test eax,eax; jbe
-        unsigned i = 0;
-        unsigned ctr = 0;                               // [esp+0x30]
-        char* e = (char*)(*(int*)((char*)tbl + 0xb4));
-        for (;;) {
-          if (*(int*)(e + 0x68) != 7) {
-            if (ctr == (unsigned)sel) {
-              int v = FUN_005467e0();                   // 0x5467e0 (result stored to [esp+0x30])
-              IMessageServer* ms = (IMessageServer*)SP::MessageServer();
-              ms->Post(0x6255f5e, &v, 0);
-              ms = (IMessageServer*)SP::MessageServer();
-              int n = ((Content36*)mpContentWin)->GetFileCount(0);
-              ms->Post(0x639cceb, (void*)n, 0);
-              { mState = 0; return; }
-            }
-            ++ctr;
+  union GetFileCountCast {
+    int (Content36::*pmf)(int);
+    int (__thiscall* fn)(void*);
+  } gfc;
+  gfc.pmf = &Content36::GetFileCount;
+  if (mA4 == 3) {
+    if (msg == 0x6163290) {
+      FeedEntryVec* vec = (FeedEntryVec*)((char*)Pollinator_0067cb30() + 0xb4);
+      unsigned ctr = 0;
+      if (!((::cSPUIPopupMenuDialog*)mpContentWin)->GetSelectedIndex()) {
+        IMessageServer* ms = (IMessageServer*)SP::MessageServer();
+        void* p = FUN_00932e80("Link_CreateSporecast", 0x811c9dc5, 1);
+        struct FeedKey {
+          uint32_t pad0[3];
+          uint32_t mFeedItemID;
+          ILayoutObj* mpItem;
+          bool b14;
+          bool b15;
+          uint16_t pad16;
+          ~FeedKey() {
+            if (mpItem)
+              mpItem->a1();
           }
-          ++i;
-          e += 0x70;
-          if (!(i < count))
-            break;
+        } k;
+        ((void (__thiscall*)(void*, void*))&FUN_00666af0)(&k, p);
+        ms->Post(0xb3d53f95, &k, 0);
+        ((IMessageServer*)SP::MessageServer())->Post(0x639cceb, (void*)gfc.fn(mpContentWin), 0);
+      } else {
+        int sel = ((::cSPUIPopupMenuDialog*)mpContentWin)->GetSelectedIndex() - 1;
+        if (vec->size() != 0) {
+          for (unsigned int i = 0; i < vec->size(); ++i) {
+            FeedEntry* e = vec->mpBegin + i;
+            if (e->mType != 7) {
+              if (sel & 0x100) {
+                if (ctr == (unsigned)sel) {
+                  int v = ((int (__thiscall*)(void*))&FUN_005467e0)(e);
+                  ((IMessageServer*)SP::MessageServer())->Post(0x6255f5e, &v, 0);
+                  ((IMessageServer*)SP::MessageServer())->Post(0x639cceb, (void*)gfc.fn(mpContentWin), 0);
+                  break;
+                }
+                ++ctr;
+              } else {
+                if (ctr == (unsigned)sel) {
+                  int v = ((int (__thiscall*)(void*))&FUN_005467e0)(e);
+                  ((IMessageServer*)SP::MessageServer())->Post(0x6255f5e, &v, 0);
+                  ((IMessageServer*)SP::MessageServer())->Post(0x639cceb, (void*)gfc.fn(mpContentWin), 0);
+                  break;
+                }
+                ++ctr;
+              }
+            }
+          }
         }
       }
-      { mState = 0; return; }
     }
   } else if (msg == 0x5107b1a && Pollinator_0067cb30()) {
-    if (mState == 1) {
+    if (mA4 == 1) {
       void* f = *(void**)((char*)this + 0x80);
-      cPollinator_SubscribeToFeed_c(Pollinator_0067cb30(), 0, f);      // 0x610780
-      { mState = 0; return; }
+      ((void (__thiscall*)(void*, void*))&cPollinator_SubscribeToFeed_c)(Pollinator_0067cb30(), f);
+      mA4 = 0;
+      return;
     }
-    if (mState == 2) {
+    if (mA4 == 2) {
       void* f = *(void**)((char*)this + 0x80);
-      cPollinator_UnsubscribeToFeed_c(Pollinator_0067cb30(), 0, f);    // 0x610810
+      ((void (__thiscall*)(void*, void*))&cPollinator_UnsubscribeToFeed_c)(Pollinator_0067cb30(), f);
     }
   }
-  mState = 0;
+  mA4 = 0;
 }
 
 // @ 0x0065b8c0

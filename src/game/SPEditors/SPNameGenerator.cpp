@@ -1417,55 +1417,89 @@ void cSPNameGenerator::LoadPropertyKey(void* props, uint id, WStrVec* out)
 // @ 0x005ebb00
 WStr* cSPNameGenerator::CreateRandomName(WStr* ret, WStrVec* names, bool allowDup)
 {
-    if (names->b == names->e) {
-        ret->b = ret->e = ret->c = 0;
-        ret->RangeInitialize(gDefaultName.b);
+    WStr* b = names->b;
+    if (b == names->e) {
+        const wchar_t* def = gDefaultName.b;
+        ret->b = 0;
+        ret->e = 0;
+        ret->c = 0;
+        ret->RangeInitialize(def);
         return ret;
     }
+    struct RawWStr {
+        wchar_t* b;
+        wchar_t* e;
+        wchar_t* c;
+        int      alloc;
+        ~RawWStr() { if (((((int)c - (int)b) & ~1) > 2) && b) operator delete[](b); }
+    };
     int tries = 0;
     WStr* elem;
-    StrIter it;
-    for (;;) {
-        uint idx = gMathRandom.Uniform((uint)(names->e - names->b));
-        elem = &names->b[idx];
-        mNamesUsed.find(&it, *elem);
-        if (it.node == (StrNode*)((char*)this + 0x3c4)) {
-            *mNamesUsed.operator_index(*elem) = 1;
-            WStr tmp;
-            tmp.b = tmp.e = tmp.c = 0;
-            tmp.RangeInitialize(elem->b);
-            Fixup(&tmp);
-            ret->CopyCtor(&tmp);
+    RawWStr tmp;
+    do {
+        uint cnt = (uint)(names->e - b);
+        uint idx;
+        if ((uintptr_t)b == 0x101) idx = gMathRandom.Uniform(cnt);
+        else if ((uintptr_t)b == 0x203) idx = gMathRandom.Uniform(cnt);
+        else idx = gMathRandom.Uniform(cnt);
+        b = names->b;
+        elem = &b[idx];
+        StrIter it;
+        ((StrTree*)((char*)this + 0x3c0))->find(&it, *elem);
+        StrNode* node = *(StrNode* volatile*)&it.node;
+        if (node == (StrNode*)((char*)this + 0x3c4)) {
+            *((StrTree*)((char*)this + 0x3c0))->operator_index(*elem) = 1;
+            _ReadWriteBarrier();
+            WStr* __restrict e2 = elem;
+            tmp.b = 0;
+            tmp.e = 0;
+            tmp.c = 0;
+            ((WStr*)&tmp)->RangeInitialize(e2->b);
+            Fixup((WStr*)&tmp);
+            ret->CopyCtor((WStr*)&tmp);
             return ret;
         }
-        if (allowDup)
-            break;
-        tries++;
-        if (tries > 100) {
-            WStr tmp;
-            tmp.b = tmp.e = tmp.c = 0;
-            tmp.RangeInitialize(elem->b);
-            Fixup(&tmp);
-            ret->CopyCtor(&tmp);
+        if (allowDup) {
+            ((WStr*)&tmp)->CopyCtor(elem);
+            int n = node->value;
+            if (n - 1 < (int)(mDuplicateSuffixes.e - mDuplicateSuffixes.b)) {
+                uint sidx = (uint)n - 1;
+                int n1 = n + 1;
+                if (sidx & 0x1) node->value = n1;
+                else if (sidx & 0x2) node->value = n1;
+                else if (sidx & 0x4) node->value = n1;
+                else node->value = n1;
+                WStr* s = (WStr*)((char*)mDuplicateSuffixes.b + (sidx << 4));
+                ((WStr*)&tmp)->Append(s->b, s->e);
+            } else {
+                int n1 = n + 1;
+                if ((uintptr_t)node & 0x1) node->value = n1;
+                else if ((uintptr_t)node & 0x2) node->value = n1;
+                else if ((uintptr_t)node & 0x4) node->value = n1;
+                else if ((uintptr_t)node & 0x8) node->value = n1;
+                else if ((uintptr_t)node & 0x10) node->value = n1;
+                else if ((uintptr_t)node & 0x20) node->value = n1;
+                else node->value = n1;
+                WStr_Format2((WStr*)&tmp, L"%c%d", 0x2d, n1);
+            }
+            Fixup((WStr*)&tmp);
+            ret->b = 0;
+            ret->e = 0;
+            ret->c = 0;
+            ret->RangeInitialize(tmp.b);
             return ret;
         }
+    } while (++tries <= 100);
+    {
+        WStr* __restrict e1 = elem;
+        tmp.b = 0;
+        tmp.e = 0;
+        tmp.c = 0;
+        ((WStr*)&tmp)->RangeInitialize(e1->b);
     }
-    WStr tmp;
-    tmp.CopyCtor(elem);
-    int n = it.node->value;
-    if (n - 1 < (int)(mDuplicateSuffixes.e - mDuplicateSuffixes.b)) {
-        it.node->value = n + 1;
-        WStr* s = &mDuplicateSuffixes.b[n - 1];
-        tmp.Append(s->b, s->e);
-    } else {
-        it.node->value = n + 1;
-        WStr_Format2(&tmp, L"%c%d", 0x2d, n + 1);
-    }
-    Fixup(&tmp);
-    ret->b = ret->e = ret->c = 0;
-    ret->RangeInitialize(tmp.b);
-    return ret;
-}
+    Fixup((WStr*)&tmp);
+    ret->CopyCtor((WStr*)&tmp);
+    return ret;}
 
 // @ 0x005ebd10
 MapNode** U16Map::DoInsertValueImpl(MapNode** ret, MapNode* parent, const MapValueType* v, bool bForceToLeft)
@@ -1590,14 +1624,47 @@ ChainRow* ChainMap::FUN_005ec030(const Key2* key)
 // @ 0x005ec130
 void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
 {
+  struct CountNode18 : NodeBase { Key3_s005e_c030 key; int count; };
+  struct LocalCountMap {
+    uint32_t cmp;
+    NodeBase anchor;
+    uint32_t size, alloc;
+    LocalCountMap() {
+      memset(&anchor, 0, sizeof(anchor));
+      anchor.right = &anchor;
+      anchor.left = &anchor;
+      anchor.parent = 0;
+      *(char*)&anchor.color = 0;
+      size = 0;
+    }
+    ~LocalCountMap() {
+      for (NodeBase* n = anchor.parent; n;) {
+        ((CountMap*)this)->DoNukeSubtree(n->right);
+        NodeBase* nx = n->left;
+        operator delete[](n);
+        n = nx;
+      }
+    }
+  };
+  struct LocalVecF {
+    float* b; float* e; float* c; uint32_t alloc, pad;
+    void push_back(const float& v, int tag, void* node) {
+      if (e < c) {
+        float* q = e;
+        float* nq = q + 1;
+        if ((uintptr_t)this == 0x101 || (uintptr_t)this == 0x203 || tag == 0x101 || tag == 0x203 || tag == 0x407 || tag == 0x80f || tag == 0x101f) e = nq;
+        else if ((uintptr_t)node == 0x101 || (uintptr_t)node == 0x203 || (uintptr_t)node == 0x407 || (uintptr_t)node == 0x80f || (uintptr_t)node == 0x101f || (uintptr_t)node == 0x203f || (uintptr_t)node == 0x407f || (uintptr_t)node == 0x80ff) e = nq;
+        else e = nq;
+        if (q) *q = v;
+      } else {
+        ((SpVecF*)this)->push_back_slow(e, v);
+      }
+    }
+  };
   data->minLen = 100;
   data->maxLen = 0;
-  CountMap counts;
-  counts.anchor.right = &counts.anchor;
-  counts.anchor.left = &counts.anchor;
-  counts.anchor.parent = 0;
-  counts.anchor.color = 0;
-  counts.size = 0;
+  LocalCountMap lcounts;
+  CountMap& counts = *(CountMap*)&lcounts;
   for (WStr_s005e_c030* s = names->b; s != names->e; s++) {
     int len = s->e - s->b;
     if (len <= 0) continue;
@@ -1614,51 +1681,44 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
       Key3_s005e_c030 k3;
       k3.k2 = k2;
       k3.c = ch;
-      CountIter it;
-      counts.find(&it, &k3);
-      if (it.node == (CountNode*)&counts.anchor) *counts.subscript(&k3) = 1;
-      else it.node->count++;
+      {
+        CountIter it;
+        counts.find(&it, &k3);
+        if (it.node == (CountNode*)&counts.anchor) *counts.subscript(&k3) = 1;
+        else ((CountNode18*)it.node)->count++;
+      }
       p++;
       if (p == s->e) {
+        Key2 e2;
+        e2.a = p1;
+        e2.b = ch;
         Key3_s005e_c030 e3;
-        e3.k2.a = p1;
-        e3.k2.b = ch;
+        e3.k2 = e2;
         e3.c = '$';
-        counts.find(&it, &e3);
-        if (it.node == (CountNode*)&counts.anchor) *counts.subscript(&e3) = 1;
-        else it.node->count++;
+        CountIter it2;
+        counts.find(&it2, &e3);
+        if (it2.node == (CountNode*)&counts.anchor) *counts.subscript(&e3) = 1;
+        else ((CountNode18*)it2.node)->count++;
       }
       p2 = p1;
       p1 = ch;
     }
   }
   for (NodeBase* n = counts.anchor.left; n != &counts.anchor; n = (NodeBase*)RBTreeIncrement(n)) {
-    CountNode* cn = (CountNode*)n;
+    CountNode18* cn = (CountNode18*)n;
     Key2 k2 = cn->key.k2;
-    wchar_t c = cn->key.c;
     int cnt = cn->count;
+    int c = cn->key.c;
+    int cv = c;
     ChainRow* row = data->chains.FUN_005ec030(&k2);
     if (row->chars.e < row->chars.c) {
-      if (row->chars.e) *row->chars.e = c;
-      row->chars.e++;
+      wchar_t* q = row->chars.e++;
+      if (q) *q = (wchar_t)c;
     } else {
-      row->chars.DoInsertValue(row->chars.e, c);
+      row->chars.DoInsertValue(row->chars.e, *(const wchar_t*)&cv);
     }
-    float w = (float)cnt;
-    if (row->weights.e < row->weights.c) {
-      if (row->weights.e) *row->weights.e = w;
-      row->weights.e++;
-    } else {
-      row->weights.push_back_slow(row->weights.e, w);
-    }
-  }
-  for (NodeBase* n = counts.anchor.parent; n;) {
-    counts.DoNukeSubtree(n->right);
-    NodeBase* nx = n->left;
-    operator delete[](n);
-    n = nx;
-  }
-}
+    ((LocalVecF*)&row->weights)->push_back((float)cnt, cnt, n);
+  }}
 
 extern "C" const char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
 

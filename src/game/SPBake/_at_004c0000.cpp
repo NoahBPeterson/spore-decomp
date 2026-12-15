@@ -2285,58 +2285,76 @@ SkinBuildData::SkinBuildData()
 void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
 {
     (void)a2; (void)a3;
-    // the owner begins 0x88 bytes before this subobject
-    SkinPartArrays* src = ((SkinPartOwner*)((uint8_t*)this - 0x88))->mpPartArrays;
-    if (this->mpState == 0 || src == 0)
+    struct V3 { float x, y, z; };
+    struct H {
+        static __forceinline uint8_t Fmt(uint8_t* p) { return p[0xf]; }
+        static __forceinline const int& Min(const int& a, const int& b) { return (a < b) ? a : b; }
+        static __forceinline void Pad2() { uint32_t pad[2]; (void)pad; }
+    };
+    struct IdxVec {
+        int* mpBegin;
+        int* mpEnd;
+        __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    };
+
+    SkinPartArrays* fb = ((SkinPartOwner*)((uint8_t*)this - 0x88))->mpPartArrays;
+    if (this->mpState == 0 || fb == 0)
         return;
 
-    EmbeddedState* es = this->mpState->mpEmbedded;
-    uint8_t* vd = (uint8_t*)es->SetVertexDescriptor();
-    if (vd[0xf] != 0x18)
+    EmbeddedState* fall = this->mpState->mpEmbedded;
+    if (H::Fmt((uint8_t*)fall->SetVertexDescriptor()) != 0x18)
         return;
 
     pushShaderDataNull();
-    FUN_00777b50(es);
-    uint32_t dispatchSlot;
-    FUN_011fd7b0(es, &dispatchSlot);
-    int stride = FUN_011fd790(es);
-    int count  = (int)(src->mpIndexAEnd - src->mpIndexA);
-    int idx = 0;
-    stride -= stride % 3;
-    float scale = (this->mGate != 0) ? g_013f05ac : g_01485378;
-    int*     indexA  = src->mpIndexA;
-    int*     indexB  = src->mpIndexB;
-    Vector3* restPos = src->mpRestPos;
-    Vector3* bonePos = src->mpBonePos;
-    ctx->mVertexBase += (uint32_t)count;
+    FUN_00777b50(fall);
+    uint32_t u;
+    FUN_011fd7b0(fall, &u);
+    int q = FUN_011fd790(fall);
+    int verts = ((IdxVec*)&fb->mpIndexA)->size();
+    int v = 0;
+    q -= q % 3;
+    float f = (this->mGate != 0) ? g_013f05ac : g_01485378;
+    int* p = fb->mpIndexA;
+    int* y = fb->mpIndexB;
+    V3* factors = (V3*)fb->mpRestPos;
+    V3* g = (V3*)fb->mpBonePos;
+    ctx->mVertexBase += (uint32_t)verts;
 
-    while (count > 0) {
-        int chunk = (count < stride) ? count : stride;
-        struct Chunk { int mCount; int mPad; Vector3* mpOut; } rec;
+    while (verts > 0) {
+        int chunk = H::Min(verts, q);
+        H::Pad2();
+        struct Chunk {
+            int mCount;
+            int mPad;
+            unsigned char* mpOut;
+            __forceinline void Write(const V3& val) {
+                memcpy(mpOut, &val, sizeof(V3));
+                mpOut += sizeof(V3);
+            }
+        } rec;
         rec.mCount = chunk;
         rec.mPad = 0;
         rec.mpOut = 0;
         if (LockVertexRange(chunk, (VertexRange*)&rec)) {
-            int end = idx + chunk;
-            Vector3* w = rec.mpOut;
-            for (int i = idx; i < end; ++i) {
-                Vector3 scaled;
-                Vector3* s = FUN_0041de40(&scaled, &scale, &bonePos[indexB[i]]);
-                Vector3 res;
-                Vector3* r = FUN_0041dc10(&res, &restPos[indexA[i]], s);
-                *w = *r; ++w;
-                *w = bonePos[indexB[i]]; ++w;
+            int r = v;
+            int lo = v + chunk;
+            for (; r < lo; ++r) {
+                V3 z;
+                V3 hi;
+                rec.Write(*((V3*(__cdecl*)(V3*, V3*, V3*))&FUN_0041dc10)(
+                    &hi,
+                    &factors[p[r]],
+                    ((V3*(__cdecl*)(V3*, float*, V3*))&FUN_0041de40)(&z, &f, &g[y[r]])));
+                rec.Write(g[y[r]]);
             }
-            rec.mpOut = w;
             FUN_011fd820();
             ctx->mPartCount += 1;
         }
-        idx += chunk;
-        count -= chunk;
+        v += chunk;
+        verts -= chunk;
     }
     FUN_011fd7d0();
-    FUN_00777c10();
-}
+    FUN_00777c10();}
 
 // @ 0x004cd1b0
 namespace eastl {

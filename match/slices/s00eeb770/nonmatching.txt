@@ -1,3 +1,2 @@
 00eeba40  1311  complete; large message handler (switch 0/1/2/4/7 + special id); thiscall helper shapes modelled; equiv=WEAK (399 valid, 11.6% cov)
 00eec0f0  377  complete; surface position/radius (x87); x87/SSE scheduling differs; equiv=PASS (236 valid, 82.6% cov)
-00eec440  177  complete; orient/scale from physics object; thiscall helper shapes and the g_16c7aa4+0x74 manager fixed; equiv=WEAK (171 valid, 16.9% cov)
