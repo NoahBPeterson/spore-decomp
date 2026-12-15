@@ -871,7 +871,7 @@ struct cString {
     void Load(unsigned int hash, int flags, const wchar_t* fmt);
     const wchar_t* c_str() const;
     cString& operator=(const wchar_t* s);
-    cString& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+    __declspec(noalias) cString& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 };
 struct StatsGrid {
     char pad00[0x14];
@@ -880,7 +880,7 @@ struct StatsGrid {
     unsigned int mA;                 // +0x1ac
     unsigned int mB;                 // +0x1b0
     unsigned int mCount;             // +0x1b4
-    void Scrollbar(unsigned a, unsigned b, unsigned c, unsigned d);  // 0x0064e980
+    void Scrollbar(const wchar_t* a, const wchar_t* b, const wchar_t* c, bool d);  // 0x0064e980
     void UpdateStatsText();
 };
 // ---- items of slice s006525d0 end
@@ -3456,7 +3456,24 @@ void StatsGrid::UpdateStatsText()
     if (!AssetBrowser())
         return;
 
-    cString msg;
+    struct WStr16 {
+        eastl::string16 s;
+        WStr16() {
+            s.mpBegin = g_1667bac;
+            s.mpEnd = g_1667bac;
+            s.mpCapacity = g_1667bac + 1;
+        }
+        ~WStr16() {
+            int capBytes = ((char*)s.mpCapacity - (char*)s.mpBegin) & ~1;
+            if (capBytes > 2 && s.mpBegin)
+                operator delete[](s.mpBegin);
+        }
+    };
+
+    WStr16 strA;
+    WStr16 strB;
+    WStr16 strC;
+    SP::cString msg;
     *(unsigned int*)((char*)g_uiCtx + 0x28) = mA;
     *(unsigned int*)((char*)g_uiCtx + 0x2c) = mB;
     if (mA == mB)
@@ -3468,30 +3485,28 @@ void StatsGrid::UpdateStatsText()
     const wchar_t* e = p;
     while (*e)
         ++e;
-    msg.Assign(p, e);
+    ((cString*)&strA)->Assign(p, p + (e - p));
 
-    if (mCount == 0) {
-        msg = L"";
+    if (mCount > 0) {
+        if (strB.s.mpBegin != strB.s.mpEnd) {
+            *strB.s.mpBegin = 0;
+            strB.s.mpEnd = strB.s.mpBegin;
+        }
+    } else {
+        *(cString*)&strB = L"";
     }
 
-    unsigned int selected = 0;
-    void* browser = AssetBrowser();
-    unsigned int browserFlags = *(unsigned int*)((char*)browser + 0x20);
-    void* items = FUN_00644a70(browser);
-    int num = (*(int*)((char*)items + 4) - *(int*)items) / 0x14;  // element size 0x14
+    int browserFlags = *(int*)((char*)AssetBrowser() + 0x20);
+    void* items = FUN_00644a70(AssetBrowser());
+    int num = (*(int*)((char*)items + 4) - *(int*)items) / 0x14;
+    bool selected = false;
     if (browserFlags != 1 && num > 0) {
         *(unsigned int*)((char*)g_uiCtx + 0x34) = (unsigned int)num;
-        cString sel;
-        sel.Load(0x6f5943eb, 0x2000002, L"*Selected n items.*");
-        msg = sel.c_str();
-        if (browserFlags > 1 && (unsigned int)num > browserFlags)
-            selected = 1;
-        else
-            selected = 0;
+        msg.Load(0x6f5943eb, 0x2000002, L"*Selected n items.*");
+        *(cString*)&strC = msg.c_str();
+        selected = (browserFlags > 1 && num > browserFlags);
     }
-    Scrollbar(mA, mB, selected, 0);
-    msg.c_str();
-}
+    Scrollbar(strA.s.mpBegin, strB.s.mpBegin, strC.s.mpBegin, selected);}
 
 // @ 0x00652ba0
 GridVec_s0065_25d0& GridVec_s0065_25d0::operator=(const GridVec_s0065_25d0& x)

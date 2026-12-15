@@ -17,3 +17,4 @@
 ../src/game/SPBake/_at_004c0000.cpp  ?Update@EditorObject@@QAEXM@Z  004ca430  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ??0SkinObjDefault_s004c_6ba0@@QAE@XZ  004c6ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6190@Vec8@@QAEXPAUElem@@0@Z  004c6190  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004c0000.cpp  ?FUN_004cbf00@SkinPartBuilder@@QAEXPAX0PAUPartCtx@@@Z  004cbf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Oi /Isrc/game/include

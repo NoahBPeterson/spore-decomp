@@ -986,7 +986,14 @@ struct RectF {
 
 // ---- items of slice s0091b5d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-const char* RFindFirstOf(const char* last, const char* first, const char* s, const char* sEnd); // 0x0062ff90
+__declspec(noinline) inline const char* RFindFirstOf(const char* last, const char* first, const char* s, const char* sEnd) // 0x0062ff90
+{
+    for (; last != first; --last)
+        for (const char* p = s; p != sEnd; ++p)
+            if (last[-1] == *p)
+                return last;
+    return first;
+}
 struct EStr {
     char* mpBegin;   // 0
     char* mpEnd;     // 4
@@ -1997,56 +2004,79 @@ struct EmailStr_s0063_75e0 {
 // @ 0x006375e0
 extern "C" char FindParentDir2(EmailStr_s0063_75e0 name) throw(...)
 {
-    char ok = 1;
-    const u32 pos = ((EStr*)&name)->find_last_of(".", (u32)-1);
-    if (pos != (u32)-1 && pos < (u32)(name.mpEnd - name.mpBegin) - 1) {
-        u32 i = pos + 1;
-        for (; i < (u32)(name.mpEnd - name.mpBegin); ++i) {
-            if (!isalpha((unsigned char)name.mpBegin[i])) { ok = 0; break; }
+    struct Local {
+        static inline u32 Size(const EmailStr_s0063_75e0& s) { return (u32)(s.mpEnd - s.mpBegin); }
+        static inline char AtPtr(const char* base, u32 i) { return base[i]; }
+        static inline u32 FindLastAt(const EmailStr_s0063_75e0& s, u32 pos) {
+            const char* const base = s.mpBegin;
+            const u32 len = (u32)(s.mpEnd - base);
+            u32 p = pos;
+            if (len != 0) {
+                const u32 cap = len - 1;
+                const u32 use = MinRef(p, cap);
+                const char* const r = RFindFirstOf(base + use + 1, base, "@", "@" + 1);
+                if (r != base)
+                    return (u32)(r - base) - 1;
+            }
+            return (u32)-1;
         }
-        if (ok) ((SP::Pollen::String8*)&name)->erase(pos, (u32)-1);
+        static inline const u32& MinAlt(const u32& a, const u32& b) { return (b < a) ? b : a; }
+        static inline void EraseTail(EmailStr_s0063_75e0& s, u32 pos, u32 n) {
+            const u32 nRemaining = (u32)(s.mpEnd - s.mpBegin) - pos;
+            char* pSrc = s.mpBegin + pos + MinAlt(n, nRemaining);
+            char* pDst = s.mpBegin + pos;
+            if (pDst != pSrc) {
+                memmove(pDst, pSrc, (u32)(s.mpEnd - pSrc) + 1);
+                s.mpEnd += pDst - pSrc;
+            }
+        }
+    };
+
+    bool ok = true;
+    u32 i;
+    const u32 pos = ((EStr*)&name)->find_last_of(".", (u32)-1);
+    if (pos != (u32)-1) {
+        if (pos < Local::Size(name) - 1) {
+            for (i = pos + 1; i < Local::Size(name); ++i) {
+                if (!isalpha((unsigned char)Local::AtPtr(name.mpBegin, i))) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) {
+                ((SP::Pollen::String8*)&name)->erase(pos, (u32)-1);
+            }
+        } else {
+            ok = false;
+        }
     } else {
-        ok = 0;
+        ok = false;
     }
 
-    const u32 len = (u32)(name.mpEnd - name.mpBegin);
-    u32 nUse = (u32)-1;
-    if (len != 0) {
-        const u32 position = (u32)-1;
-        const u32 cap = len - 1;
-        const u32 use = MinRef(position, cap);
-        const char* const pAt = RFindFirstOf(name.mpBegin + use + 1, name.mpBegin, "@", "@" + 1);
-        if (pAt != name.mpBegin) nUse = (u32)(pAt - name.mpBegin) - 1;
-    }
+    const u32 nUse = Local::FindLastAt(name, (u32)-1);
 
-    if (ok && nUse != (u32)-1 && nUse < len - 1) {
-        for (u32 i = nUse + 1; i < (u32)(name.mpEnd - name.mpBegin); ++i) {
-            const char c = name.mpBegin[i];
-            if (!isalnum((unsigned char)c) && c != '.' && c != '-') { ok = 0; break; }
+    if (ok && nUse != (u32)-1 && nUse < Local::Size(name) - 1) {
+        for (i = nUse + 1; i < Local::Size(name); ++i) {
+            if (!isalnum((unsigned char)Local::AtPtr(name.mpBegin, i)) && Local::AtPtr(name.mpBegin, i) != '.' && Local::AtPtr(name.mpBegin, i) != '-') {
+                ok = false;
+                break;
+            }
         }
         if (ok) {
-            const u32 n = (u32)(name.mpEnd - name.mpBegin) - nUse;
-            const u32 npos = (u32)-1;
-            char* const pSrc = name.mpBegin + nUse + MinRef(n, npos);
-            char* const pDst = name.mpBegin + nUse;
-            if (pDst != pSrc) {
-                memmove(pDst, pSrc, (u32)(name.mpEnd - pSrc) + 1);
-                name.mpEnd += pDst - pSrc;
-            }
-            if (name.mpEnd != name.mpBegin) {
-                for (u32 i = 0; i < (u32)(name.mpEnd - name.mpBegin); ++i) {
-                    const char c = name.mpBegin[i];
-                    if (!isalnum((unsigned char)c) && c != '.' && c != '-' && c != '+' && c != '_' && c != '%') {
-                        ok = 0;
+            Local::EraseTail(name, nUse, (u32)-1);
+            if (Local::Size(name) != 0) {
+                for (i = 0; i < Local::Size(name); ++i) {
+                    if (!isalnum((unsigned char)Local::AtPtr(name.mpBegin, i)) && Local::AtPtr(name.mpBegin, i) != '.' && Local::AtPtr(name.mpBegin, i) != '-' && Local::AtPtr(name.mpBegin, i) != '+' && Local::AtPtr(name.mpBegin, i) != '_' && Local::AtPtr(name.mpBegin, i) != '%') {
+                        ok = false;
                         break;
                     }
                 }
             } else {
-                ok = 0;
+                ok = false;
             }
         }
     } else {
-        ok = 0;
+        ok = false;
     }
     return ok;
 }

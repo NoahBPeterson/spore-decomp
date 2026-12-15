@@ -2090,37 +2090,41 @@ void PL_s00f0_31a0::f03290()
 // @ 0x00f03320
 bool PL_s00f0_31a0::f03320()
 {
-    if (!b5) {
-        if (g_015acb40 && MGR_s00f0_31a0->f4)
-            pGame->f3bbd0(MGR_s00f0_31a0->f4, 1);
-        return true;
-    }
-    ((Tut*)g_016c7b34)->f_eeff80();
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->f4);
-    GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00eeca30(o);
-    void* w = FUN_00ae66d0(g);
-    if (!o) {
-        b5 = 0;
-        return false;
-    }
-    pGame->f3da90(o, 1);
-    GObj_s00f0_31a0* p = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x74);
-    bool notok = ((PL_s00f0_31a0*)g_15ad328)->Scenario_CheckObj(w) == 0;
-    p->f3bbd0(w, notok);
+    typedef void (GObj_s00f0_31a0::*F3bbd0Bool)(void*, bool);
+    if (b5) {
+        ((Tut*)g_016c7b34)->f_eeff80();
+        void* current = MGR_s00f0_31a0->f4;
+        Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(current);
+        GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00eeca30(o);
+        void* w = FUN_00ae66d0(g);
+        if (!o) {
+            b5 = 0;
+            return false;
+        }
+        pGame->f3da90(o, 1);
+        GObj_s00f0_31a0* p = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x74);
+        (p->*reinterpret_cast<F3bbd0Bool>(&GObj_s00f0_31a0::f3bbd0))(w, ((PL_s00f0_31a0*)g_15ad328)->Scenario_CheckObj(w) == 0);
 
-    if (g->b6e) {
-        FUN_00efcec0(MGR_s00f0_31a0->f4, g);
-        f031d0();
-        pGame->f401a0();
+        if (g->b6e) {
+            FUN_00efcec0(MGR_s00f0_31a0->f4, g);
+            f031d0();
+            pGame->f401a0();
+        } else {
+            ((::Scenario9*)pGame)->f45a80();
+            pGame->f427c0();
+            GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x18);
+            q->f32880((void*)o);
+            q->f347e0();
+            pGame->f401a0();
+        }
+        b5 = 0;
     } else {
-        ((::Scenario9*)pGame)->f45a80();
-        pGame->f427c0();
-        GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x18);
-        q->f32880((void*)o);
-        q->f347e0();
-        pGame->f401a0();
+        if (g_015acb40) {
+            void* cur = MGR_s00f0_31a0->f4;
+            if (cur)
+                pGame->f3bbd0(cur, 1);
+        }
     }
-    b5 = 0;
     return true;
 }
 

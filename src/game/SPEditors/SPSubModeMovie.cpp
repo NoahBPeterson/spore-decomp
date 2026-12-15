@@ -4119,49 +4119,73 @@ void Movie::SaveUploadSettings()
 // @ 0x00f05790
 void Movie::RefreshPanel()
 {
-    void* ui = *(void**)0x15f7cf4;
-    at<int>(ui, 0x18) = at<int>(this, 0x54);
-    if (!((PropList*)gAppProperties_s00f0_5110)->GetDescription(0x61b67b6)) {
-        at<int>(*(void**)0x15f7cf4, 0x1c) = at<int>(this, 0x64);
-        at<void*>(*(void**)0x15f7cf4, 0x58) = (void*)0x13ec468;
-    } else {
+    struct F1 {
+        float v;
+    };
+    struct HPos {
+        static __forceinline void SetPos(EA::UTFWin::IWindow* win, F1 x, float y) {
+            win->SetPhysicalPosition(x.v, y);
+        }
+    };
+    struct TextSlotsExt {
+        char pad0[0x18];
+        int f18;
+        int f1c;
+        char pad20[0x38];
+        void* f58;
+    };
+    int v54;
+    if ((uintptr_t)this & 0x100)
+        v54 = at<int>(this, 0x54);
+    else if ((uintptr_t)this & 0x200)
+        v54 = at<int>(this, 0x54);
+    else
+        v54 = at<int>(this, 0x54);
+    at<int>(g_015f7cf4, 0x18) = v54;
+    if (((PropList*)gAppProperties_s00f0_5110)->GetDescription(0x61b67b6)) {
         EaStr16 name, desc;
-        cString_s00f0_5110 cfg1(0x19f76d11, 0x5ca8d97, 0);
-        cString_s00f0_5110 cfg2(0x19f76d11, 0x5ca8d98, 0);
-        name.Format((const char*)0x13ff0cc, cfg1.GetText(), cfg2.GetText());
-        at<void*>(*(void**)0x15f7cf4, 0x1c) = name.mpBegin;
-        cString_s00f0_5110 cfg3(0x19f76d11, 0x61b68c1, 0);
-        desc.Format((const char*)0x13fe12c, cfg3.GetText());
-        at<void*>(*(void**)0x15f7cf4, 0x58) = desc.mpBegin;
+        SP::cString cfg1(0x19f76d11, 0x5ca8d97, 0);
+        SP::cString cfg2(0x19f76d11, 0x5ca8d98, 0);
+        sprintfW(&name, L" %s%s", cfg1.c_str(), cfg2.c_str());
+        at<void*>(g_015f7cf4, 0x1c) = name.mpBegin;
+        SP::cString cfg3(0x19f76d11, 0x61b68c1, 0);
+        sprintfW(&desc, L" %s", cfg3.c_str());
+        at<void*>(g_015f7cf4, 0x58) = desc.mpBegin;
+    } else {
+        ((TextSlotsExt*)g_015f7cf4)->f1c = at<int>(this, 0x64);
+        at<void*>(g_015f7cf4, 0x58) = (void*)g_13ec468;
     }
 
-    void* hints = UIHints_Get();
-    ((cUIHints*)hints)->SetEnabled(0, 1);
+    ((cUIHints*)UIHints_Get())->SetEnabled(0, 1);
 
-    cString_s00f0_5110 caption(0x7518573e, 0x54c1e63, (const void*)0x13febb4);
-    Layout* lay = (Layout*)at<void*>(this, 0x2c);
-    void* win1 = ((cSPUILayout*)lay)->FindWindowByID(0x5b5f5c8, 1);
-    ((void (__thiscall*)(void*, const void*))((void**)*(void**)win1)[0x80 / 4])(win1, caption.GetText());
+    SP::cString caption(0x7518573e, 0x54c1e63, L"*Movie Saved*");
+    EA::UTFWin::IWindow* win1 = (EA::UTFWin::IWindow*)((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5b5f5c8, 1);
+    win1->SetText(caption.c_str());
 
     float h = 0.0f;
-    void* win2 = ((cSPUILayout*)lay)->FindWindowByID(0x5b5ef51, 1);
+    EA::UTFWin::IWindow* win2 = (EA::UTFWin::IWindow*)((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5b5ef51, 1);
     if (win2 != 0) {
         AutoSizeWindowForText_00806e40(win2, 1, 0);
-        void* win3 = ((cSPUILayout*)lay)->FindWindowByID(0x5b5ef52, 1);
+        EA::UTFWin::IWindow* win3 = (EA::UTFWin::IWindow*)((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5b5ef52, 1);
         if (win3 != 0) {
             AutoSizeWindowForText_00806e40(win3, 0, 0);
-            RectF* r3 = ((RectF* (__thiscall*)(void*))((void**)*(void**)win3)[0x38 / 4])(win3);
-            float w = r3->right - r3->left;
-            RectF* r2 = ((RectF* (__thiscall*)(void*))((void**)*(void**)win2)[0x38 / 4])(win2);
-            ((void (__thiscall*)(void*, float, float))
-             ((void**)*(void**)win3)[0x70 / 4])(win3, r2->left - w, r3->top);
-            void* win4 = ((cSPUILayout*)lay)->FindWindowByID(0x5b5ef53, 1);
+            const EA::RectT<float>* pr3;
+            if ((uintptr_t)win2 & 0x100)
+                pr3 = &win3->GetPhysicalArea();
+            else if ((uintptr_t)win2 & 0x200)
+                pr3 = &win3->GetPhysicalArea();
+            else
+                pr3 = &win3->GetPhysicalArea();
+            const EA::RectT<float>& r3 = *pr3;
+            float w = r3.mRight - r3.mLeft;
+            const EA::RectT<float>& r2 = win2->GetPhysicalArea();
+            F1 fx = { r2.mLeft - w };
+            HPos::SetPos(win3, fx, r3.mTop);
+            EA::UTFWin::IWindow* win4 = (EA::UTFWin::IWindow*)((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5b5ef53, 1);
             if (win4 != 0) {
                 AutoSizeWindowForText_00806e40(win4, 0, 0);
-                RectF* r4 = ((RectF* (__thiscall*)(void*))((void**)*(void**)win4)[0x38 / 4])(win4);
-                RectF* r3b = ((RectF* (__thiscall*)(void*))((void**)*(void**)win3)[0x38 / 4])(win3);
                 RectF res;
-                res.Intersect(*r4, *r3b);
+                res.Intersect(*(const RectF*)&win3->GetPhysicalArea(), *(const RectF*)&win4->GetPhysicalArea());
                 h = res.right - res.left;
             }
         }
@@ -4169,15 +4193,14 @@ void Movie::RefreshPanel()
 
     this->LayoutYouTube();
 
-    void* panel = ((cSPUILayout*)lay)->FindWindowByID(0x5b5ef50, 1);
-    ((void (__thiscall*)(void*, int, int))((void**)*(void**)panel)[0x7c / 4])(panel, 1, 1);
+    EA::UTFWin::IWindow* panel = (EA::UTFWin::IWindow*)((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5b5ef50, 1);
+    panel->SetFlag(1, true);
     if (h > 0.0f) {
-        RectF* rp = ((RectF* (__thiscall*)(void*))((void**)*(void**)panel)[0x38 / 4])(panel);
-        ((void (__thiscall*)(void*, float, float))((void**)*(void**)panel)[0x74 / 4])(
-            panel, (rp->right - rp->left) + h, rp->bottom - rp->top);
+        const EA::RectT<float>& rp = panel->GetPhysicalArea();
+        panel->SetPhysicalSize((rp.mRight - rp.mLeft) + h, rp.mBottom - rp.mTop);
     }
 
-    void* dialog = ((cSPUILayout*)lay)->FindWindowByID(0xffffffff, 1);
+    void* dialog = ((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0xffffffff, 1);
     void* wm = SP::WindowManager();
     if (!((uchar (__thiscall*)(void*, void*))((void**)*(void**)wm)[0x80 / 4])(wm, dialog)) {
         SPUIHelpers_BeginModal(dialog, 0, 0);

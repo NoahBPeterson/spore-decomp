@@ -917,18 +917,31 @@ void cCreatureCameraBase_s0062_4fb0::InitCameraData()
 // @ 0x00625a90
 void SP::cCreatureCameraBase::UpdateDesiredLookAt()
 {
-    float d = mDepends.mAvatar.mLocalExtents.mMax.z * 0.5f;
-    float e = d * 0.25f + d;
-    float ax = kAvatarUp.x * e + mDepends.mAvatar.mPosition.x;
-    float ay = mDepends.mAvatar.mPosition.y + kAvatarUp.y * e;
-    float az = mDepends.mAvatar.mPosition.z + kAvatarUp.z * e;
+    struct Ops {
+        static __forceinline cSPVector3_s0062_4fb0 Add(const cSPVector3_s0062_4fb0& p, const cSPVector3_s0062_4fb0& q) {
+            cSPVector3_s0062_4fb0 r;
+            r.x = p.x + q.x;
+            r.y = p.y + q.y;
+            r.z = p.z + q.z;
+            return r;
+        }
+        static __forceinline cSPVector3_s0062_4fb0 AddXzy(const cSPVector3_s0062_4fb0& p, const cSPVector3_s0062_4fb0& q) {
+            cSPVector3_s0062_4fb0 r;
+            r.x = p.x + q.x;
+            r.z = p.z + q.z;
+            r.y = p.y + q.y;
+            return r;
+        }
+    };
+    int u0 = 0, u1 = 0;
+    cSPVector3_s0062_4fb0 b = Ops::Add(kAvatarUp * (mDepends.mAvatar.mLocalExtents.mMax.z * 0.5f), *(const cSPVector3_s0062_4fb0*)&mDepends.mAvatar.mPosition);
+    float q = (mDepends.mAvatar.mLocalExtents.mMax.z * 0.5f) * 0.25f;
+    float e = q + (mDepends.mAvatar.mLocalExtents.mMax.z * 0.5f);
+    cSPVector3_s0062_4fb0 a = Ops::Add(kAvatarUp * e, *(const cSPVector3_s0062_4fb0*)&mDepends.mAvatar.mPosition);
     float t = (mCameraData.currentPlayerDistance - mMinCameraDistance) / (mMaxCameraDistance - mMinCameraDistance);
     t = SseClamp(t, 0.0f, 1.0f);
-    rw::math::fpu::Vector3Template<float, 0> lookAt;
-    lookAt.x = ((mDepends.mAvatar.mPosition.x + kAvatarUp.x * d) - ax) * t + ax;
-    lookAt.y = ((mDepends.mAvatar.mPosition.y + kAvatarUp.y * d) - ay) * t + ay;
-    lookAt.z = ((mDepends.mAvatar.mPosition.z + kAvatarUp.z * d) - az) * t + az;
-    memcpy(&mCameraData.avatarPosition, &lookAt, sizeof(lookAt));
+    cSPVector3_s0062_4fb0 lookAt = Ops::AddXzy((b - a) * t, a);
+    *(cSPVector3_s0062_4fb0*)&mCameraData.avatarPosition = lookAt;
 }
 
 // @ 0x00625bf0
