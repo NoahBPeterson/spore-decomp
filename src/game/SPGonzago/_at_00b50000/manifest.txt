@@ -41,3 +41,6 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b54340  00b54340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?F@Obj507D0@@QAE?AUInvokeFlagResult@@IPAUObj507D0Src@@@Z  00b507d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?DoInsertValue@TblA@@QAEPAXPAXPBXH@Z  00b51840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?Init@cPoolHolderA@@QAEPAV1@HH@Z  00b547b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?Init@cPoolHolderB@@QAEPAV1@HH@Z  00b54890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?Init@cPoolHolderC@@QAEPAV1@HH@Z  00b54970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
