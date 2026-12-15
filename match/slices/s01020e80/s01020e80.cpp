@@ -240,25 +240,28 @@ int FUN_01021240() {
 // ===========================================================================
 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
 // ===========================================================================
-// The active-planet slot is read through a reference that binds either to the member or to a
-// temporary null handle; only the temporary is released (virtual slot 0xc0) afterwards.
+// A handle to a game object: its destructor releases through virtual slot 0xc0 when it holds one.
+// The conditional below yields a temporary empty handle when there is no manager (the compiler
+// keeps a destructor flag for it), so only that temporary is released.
+struct ObjectHandle {
+    void* mpObject;
+    ObjectHandle() : mpObject(0) {}
+    ~ObjectHandle() { if (mpObject) ((void(__thiscall*)(void*))(*(void***)mpObject)[0xc0 / 4])(mpObject); }
+};
+struct LivingUniverseState {
+    char          mPad00[4];
+    ObjectHandle  mActivePlanet;                         // +0x04
+};
+
+struct PlanetWithRecord {
+    char  mPad000[0x13c];
+    void* mpRecord;                                      // +0x13c
+};
+
 // @ 0x01021260
 void* FUN_01021260() {
-    void* volatile tmp = 0;
-    unsigned char flags = 0;
-    void* volatile* ptr;
-    if (DAT_016dda8c) {
-        ptr = (void* volatile*)((char*)DAT_016dda8c + 4);
-    } else {
-        tmp = 0;
-        flags |= 1;
-        ptr = &tmp;
-    }
-    void* v = *ptr;
-    void* t = tmp;
-    if ((flags & 1) && t)
-        ((void(__thiscall*)(void*))(*(void***)t)[0xc0 / 4])(t);
-    return v;
+    LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
+    return (m ? m->mActivePlanet : ObjectHandle()).mpObject;
 }
 
 // ===========================================================================
@@ -266,22 +269,9 @@ void* FUN_01021260() {
 // ===========================================================================
 // @ 0x010212a0
 void* FUN_010212a0() {
-    void* volatile tmp = 0;
-    unsigned char flags = 0;
-    void* volatile* ptr;
-    if (DAT_016dda8c) {
-        ptr = (void* volatile*)((char*)DAT_016dda8c + 4);
-    } else {
-        tmp = 0;
-        flags |= 1;
-        ptr = &tmp;
-    }
-    void* v = *ptr;
-    void* t = tmp;
-    if ((flags & 1) && t)
-        ((void(__thiscall*)(void*))(*(void***)t)[0xc0 / 4])(t);
-    if (!v) return 0;
-    return *(void**)((char*)v + 0x13c);
+    LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
+    PlanetWithRecord* pPlanet = (PlanetWithRecord*)(m ? m->mActivePlanet : ObjectHandle()).mpObject;
+    return pPlanet ? pPlanet->mpRecord : 0;
 }
 
 // ===========================================================================
