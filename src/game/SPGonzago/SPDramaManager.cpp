@@ -37,7 +37,7 @@ using SP::cVarListSerializer;
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPUIEventLog.h"
 #include "EA/AutoRefCount.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 using EA::AutoRefCount;
 #include "SP/cGameTimeManager.h"
 using SP::cSPUIEventLog;

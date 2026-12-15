@@ -4,7 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include "sse_helpers.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)

@@ -14,7 +14,7 @@
 #include "EA/Allocator/ZoneObject.h"
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/map.h"
 #include <new>

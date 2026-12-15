@@ -8,7 +8,7 @@
 #include <new>
 #include <string.h>
 #include "game/types.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include "cSPUIShaderProxy.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"

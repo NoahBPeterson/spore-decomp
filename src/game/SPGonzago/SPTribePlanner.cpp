@@ -6,7 +6,7 @@
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Variant.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include "SP/cAgentOrder.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cPlanetModel.h"

@@ -4,7 +4,7 @@
 
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "EA/COM/IFactory.h"

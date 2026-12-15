@@ -34,6 +34,7 @@ extern "C" void FUN_00c76300();
 #include "SP/cEmbassyData.h"
 #include "SP/cSpacePlayerWarData.h"
 #include "SP/cSPTimer.h"
+#include "eastl/vector_map_search.h"
 #include "SP/cPlayerViews.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"

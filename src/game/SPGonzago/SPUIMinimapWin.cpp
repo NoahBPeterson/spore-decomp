@@ -4,7 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include "cSPUILayout.h"
 #include "SP/GameMode.h"
 #include <wchar.h>

@@ -4,7 +4,7 @@
 
 #include <intrin.h>
 #include "game/types.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPEditorPhysicsWorld.h"

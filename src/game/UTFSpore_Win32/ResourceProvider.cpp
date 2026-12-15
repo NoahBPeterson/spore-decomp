@@ -3,7 +3,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "eastl/vector_map.h"
+#include "eastl/vector_map_search.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
