@@ -31,6 +31,7 @@ void  __cdecl class_sethelpsymbol(void* cls, int a, int b);        // 0xa47fc0
 t_symbol* __cdecl gensym(t_symbol* out, const char* name);         // 0xa675f0
 void* __cdecl canvas_getcurrentinstance();                         // 0xa4a450
 void* __cdecl GetVoiceManager();                                   // 0xa67d00
+double __cdecl mtof(float f);                                      // 0xa52020
 
 }}}  // namespace
 
@@ -65,13 +66,7 @@ extern t_symbol gFloatSymbol;       // 0x16758c4
 extern int   gOutletDstA;           // 0x16758c8
 extern t_symbol gEmptySymbol;       // 0x167589c
 extern int   gEmptyA;               // 0x16758a0
-extern float gUnitA; extern float gUnitB;                   // 0x1454f44 / 0x1454f40
-extern float gA521;                                 // 0x1454f3c
-extern float gA522; extern float gA523;             // 0x1454f38 / 0x13ec4d0
-extern float gF521a;                                // 0x1454f4c
-extern float gF521b; extern float gF521c;           // 0x1454f48 / 0x1485378
-extern float gF523a, gF523b;                        // 0x1454f58 / 0x1454f5c
-extern float gF524a, gF524b;                        // 0x1454f60 / 0x1454f64
+extern float gF521c;                               // 0x1485378 (float 0)
 extern unsigned gF524c;                             // 0x13f4fd0
 extern void* gVtblA52b40;                           // 0x1403934
 
@@ -98,6 +93,19 @@ static __forceinline t_symbol* gensymS(const char* s) {
 }
 
 // outlet list walk shared by every perform body: list head = [obj+0xc]->[8].
+struct PdOutletNode { PdOutletNode* mpNext; void* mpOutlet; };
+struct PdOutletList { char mPad00[8]; PdOutletNode* mpHead; };   // head at +8
+struct PdPerformObject { char mPad00[0xc]; PdOutletList* mpOutlets; };  // outlet list at +0xc
+
+static __forceinline void OutletWalkAt(void* obj, float f) {
+  PdOutletList* list = ((PdPerformObject*)obj)->mpOutlets;
+  ++gOutletCount;
+  if (gOutletCount < 0x3e8) {
+    for (PdOutletNode* n = list->mpHead; n; n = n->mpNext)
+      EA::Audio::Eapd::outlet_float(n->mpOutlet, f);
+  }
+  --gOutletCount;
+}
 static __forceinline void OutletWalk(void* obj, float f) {
   char* e = *(char**)obj;
   ++gOutletCount;
@@ -123,15 +131,10 @@ void* __cdecl FUN_00a52080()
 // @ 0x00a520b0
 void __cdecl FUN_00a520b0(void* obj, float a)
 {
-  if (gUnitA < a) {
-    if (gUnitB < a)
-      a = (float)log((double)gUnitB) * gA521;
-    else
-      a = (float)pow(2.0, (double)(a * gA522)) * gA523;
-  } else {
-    a = 0.0f;
-  }
-  OutletWalk(obj, a);
+  if (-1500.0f >= a) a = 0.0f;
+  else a = (float)((a > 1499.0f) ? EA::Audio::Eapd::mtof(1499.0f)
+                                 : ((float)exp((double)(a * 0.0577622652f)) * 8.17579937f));
+  OutletWalkAt(obj, a);
 }
 
 // @ 0x00a52170
@@ -146,11 +149,10 @@ void* __cdecl FUN_00a52170()
 // @ 0x00a521a0
 void __cdecl FUN_00a521a0(void* obj, float a)
 {
-  if (gF521c < a)
-    a = (float)log((double)a) * gF521a * gF521b;
-  else
-    a = gUnitA;
-  OutletWalk(obj, a);
+  float r = a;
+  if (gF521c < r) r = (float)log((double)(r * 0.122312203f)) * 17.3123398f;
+  else r = -1500.0f;
+  OutletWalkAt(obj, r);
 }
 
 // @ 0x00a52230
@@ -165,12 +167,13 @@ void* __cdecl FUN_00a52230()
 // @ 0x00a52260
 void __cdecl FUN_00a52260(void* obj, float a)
 {
-  if (0.0f < a) {
-    float t = (float)log((double)a) * gA522 + gA523;
-    if (0.0f < t)
-      a = t;
+  float r;
+  if (0.0f >= a) r = 0.0f;
+  else {
+    a = (float)log((double)a) * 8.68588924f + 100.0f;
+    r = (0.0f > a) ? 0.0f : a;
   }
-  OutletWalk(obj, a);
+  OutletWalkAt(obj, r);
 }
 
 // @ 0x00a522f0
@@ -185,12 +188,13 @@ void* __cdecl FUN_00a522f0()
 // @ 0x00a52320
 void __cdecl FUN_00a52320(void* obj, float a)
 {
-  if (0.0f < a) {
-    float t = (float)log((double)a) * gF521a + gA523;
-    if (0.0f < t)
-      a = t;
+  float r;
+  if (0.0f >= a) r = 0.0f;
+  else {
+    a = (float)log((double)a) * 4.34294462f + 100.0f;
+    r = (0.0f > a) ? 0.0f : a;
   }
-  OutletWalk(obj, a);
+  OutletWalkAt(obj, r);
 }
 
 // @ 0x00a523b0
@@ -205,14 +209,13 @@ void* __cdecl FUN_00a523b0()
 // @ 0x00a523e0
 void __cdecl FUN_00a523e0(void* obj, float a)
 {
-  if (0.0f < a) {
-    if (gF523b < a)
-      a = gF523b;
-    a = (float)pow(2.0, (double)((a - gA523) * gF523a));
-  } else {
-    a = 0.0f;
+  float r = a;
+  if (0.0f >= r) r = 0.0f;
+  else {
+    if (r > 870.0f) r = 870.0f;
+    r = (float)exp((double)((r - 100.0f) * 0.23025851f));
   }
-  OutletWalk(obj, a);
+  OutletWalkAt(obj, r);
 }
 
 // @ 0x00a52490
@@ -227,14 +230,13 @@ void* __cdecl FUN_00a52490()
 // @ 0x00a524c0
 void __cdecl FUN_00a524c0(void* obj, float a)
 {
-  if (0.0f < a) {
-    if (gF524b < a)
-      a = gF524b;
-    a = (float)pow(2.0, (double)((a - gA523) * gF524a));
-  } else {
-    a = 0.0f;
+  float r = a;
+  if (0.0f >= r) r = 0.0f;
+  else {
+    if (r > 485.0f) r = 485.0f;
+    r = (float)exp((double)((r - 100.0f) * 0.115129255f));
   }
-  OutletWalk(obj, a);
+  OutletWalkAt(obj, r);
 }
 
 // @ 0x00a52570
