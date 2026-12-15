@@ -4,11 +4,9 @@
 #include "../../../src/game/include/EA/COM/InterfaceId.h"
 #include "../../../src/game/include/EA/COM/ClassId.h"
 
-struct cSPVector3;
+struct cSPVector3 { float x, y, z; };
 namespace SP {
-class cGameBundle;
 class cSPCreatureBase;
-class cSpatialObject;
 class cIObjectDatabaseIStream;
 class cIObjectDatabaseOStream;
 
@@ -25,6 +23,41 @@ template <class T> class AutoRefCount {
 public:
     T* mpObject;
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+}
+
+namespace SP {
+class cSpatialObject {
+public:
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0C();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1C();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const cSPVector3& GetPosition() const;  // slot 11
+};
+
+// The members the container reads, at their retail offsets.
+class cGameBundle : public cGameData {
+public:
+    char mGameDataMembers[0x30];
+    cSpatialObject mSpatialObject;  // +0x34
+    char mSpatialObjectMembers[0xe8];
+    int mField120;                  // +0x120, non-zero for a bundle the first choice of 0x00cee540 skips
+    int mField124;
+    void* mpContainer;              // +0x128
+    int mType;                      // +0x12c
+    int mDisplayType;               // +0x130
+    float mAmountInBundle;          // +0x134
+    void FUN_00c36270();            // 0x00c36270  releases mpContainer
 };
 }
 
@@ -34,6 +67,9 @@ public:
     const char* mpName;
 };
 struct sp_vector_allocator : allocator {};
+
+// 0x006782c0  moves [first, last) down to result; returns the new end
+template <class T> T* copy(T* first, T* last, T* result);
 
 template <class T, class Allocator> struct VectorBase {
     T* mpBegin;
@@ -51,7 +87,23 @@ public:
     bool empty() const { return this->mpBegin == this->mpEnd; }
     iterator begin() { return this->mpBegin; }
     iterator end() { return this->mpEnd; }
+    typedef const T* const_iterator;
+    const_iterator begin() const { return this->mpBegin; }
+    const_iterator end() const { return this->mpEnd; }
+    T& front() { return *this->mpBegin; }
+    const T& front() const { return *this->mpBegin; }
+    iterator erase(iterator position);
 };
+
+template <class T, class Allocator>
+inline typename vector<T, Allocator>::iterator vector<T, Allocator>::erase(iterator position)
+{
+    if (position + 1 < this->mpEnd)
+        eastl::copy(position + 1, this->mpEnd, position);
+    --this->mpEnd;
+    this->mpEnd->~T();
+    return position;
+}
 }
 
 namespace SP {
@@ -75,6 +127,11 @@ public:
     virtual float GetBundleCapacity() const;
     virtual float GetBundleCapacity(unsigned int) const;
     virtual float FUN_00cee290() const; // Retail slot 16; original name unconfirmed.
+
+    cGameBundle* GetBundle() const;
+    float GetTotalAmount() const;
+    cGameBundle* FUN_00cee540(const cSPVector3& position, float minAmount) const;
+    void RemoveItem(cGameBundle* bundle);
 
     typedef eastl::vector<EA::AutoRefCount<cGameBundle>, eastl::sp_vector_allocator> BundleList;
     BundleList mBundleList;                  // +0x04, including allocator state

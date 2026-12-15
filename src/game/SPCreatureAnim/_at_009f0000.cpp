@@ -1216,7 +1216,7 @@ void AdvanceTimer(void* self, float dt)
     } else {
         step = gAnimTimerPeriod;
         float f = fmod(v, step);
-        n = (int)(v / (step + g_13ec4b8));
+        n = (int)(v / (step + 1e-08f));
         *pf = f;
     }
     for (int i = 0; i < n; ++i) {

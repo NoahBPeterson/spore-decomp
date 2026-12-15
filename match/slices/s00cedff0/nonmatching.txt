@@ -3,11 +3,4 @@
 # below threshold; UNSUPPORTED = harness could not run it (unresolved externals / no valid inputs).
 # FAIL = an observed mismatch (none in this slice).
 # Bounded gate: --budget 200000 --time-limit 60 --min-valid 1 --min-cov 0
-00cee330  first-element getter -- return *begin or 0. Retail derefs through a second register (`mov ecx,eax; mov eax,[ecx]`, 16 B, null block placed after `ret`); cl always folds to `mov eax,[eax]` (14 B) and keeps the null block inline. Tried: `volatile` read, element-struct member, inline member accessor, out-of-line accessor (own COMDAT, wrong symbol), template iterator/range helpers (extra test or full inlining), explicit null test on `p`, `if (empty) return 0; return *begin;` vs `!=` + trailing return.
-00cee380  sum of +0x134 floats over vector -- SSE accumulation + x87 double return; duplicate begin/end checks collapsed
-00cee540  nearest/far-object search with occupancy +0x120 and threshold +0x134; expression order differs
-00cee650  remove-value from vector -- addref value, linear scan, copy_impl tail, release popped element; loop layout and epilogue duplication differ
-00cee9c0  sin(pow)-based height blend -- x87 pow/sin with double promotion; first multiply loads the float constant before the argument
-00ceead0  pow(int,exp)*0.5 + c*5, *30, floor at 1 -- x87; first multiply loads the float constant before c; return path differs
-00ceed50  random-vs-pow threshold -- bd7d00*0.01, RandomDoubleUniform, pow+0.2 compare; stack frame and float/double temporaries differ
-00ceee30  relationship predicate -- occupancy/disabled flags, RelationshipManager queries, civilization scan; complete behavioral implementation, x87 double temporaries and a stack frame differ (513 vs 406 bytes); equivalence PASS
+00ceee30  regalloc: relationship predicate, complete. Typing city/civ with a virtual GetPoliticalID, returning float 0.0f / 1.0f, keeping the RelationshipManager result in a local and putting the `!Slot58()` arm first gives the retail size (406) and layout without inline asm. What still differs: retail keeps civ in edi and cityID / the loop element in esi (swapped here), and in the loop calls the city getter before the element getter. Tried either operand order, local IDs (402 bytes), an inline equality helper, declaration moves; c2force `reg civ edi` fixes the registers but not the call order.

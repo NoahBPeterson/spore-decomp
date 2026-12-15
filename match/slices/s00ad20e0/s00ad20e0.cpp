@@ -72,7 +72,10 @@ extern char  VT_145a5d8[];// 0x0145a5d8
 extern char  VT_145a5d0[];// 0x0145a5d0
 
 // ------------------------------------------------------------------ types
-struct Vec3 { float x, y, z; };
+struct Vec3 {
+    float x, y, z;
+    void Set(const float* v) { x = v[0]; y = v[1]; z = v[2]; }
+};
 
 struct RegElem {              // 0x0c bytes
     int   pad0;
@@ -193,7 +196,7 @@ struct tNavigationGoal {
     char   pad28[0x4c - 0x28];
     uchar  b4c;                // +0x4c
     char   pad4d[0x50 - 0x4d];
-    float  f50, f54, f58;      // +0x50
+    Vec3   v50;                // +0x50
     int    i5c;                // +0x5c
     float  f60, f64, f68, f6c; // +0x60
     int    i70;                // +0x70
@@ -483,9 +486,9 @@ tNavigationGoal* tNavigationGoal::InitAt(float* p, float a, float b)
     f20 = a;
     i24 = 0;
     b4c = 0;
-    f50 = 0.0f;
-    f54 = 0.0f;
-    f58 = 0.0f;
+    v50.x = 0.0f;
+    v50.y = 0.0f;
+    v50.z = 0.0f;
     f60 = b;
     f64 = kf_13ec4b4;
     const float f68v = kf_145a5c8;
@@ -510,13 +513,11 @@ tNavigationGoal* tNavigationGoal::InitToward(float* p, float* q, float a, float 
     f20 = a;
     i24 = 0;
     b4c = 0;
-    f50 = q[0];
-    f54 = q[1];
-    f58 = q[2];
-    f60 = b;
-    f64 = kf_13ec4b4;
-    f68 = kf_145a5c8;
+    v50.Set(q);
     i5c = 3;
+    f60 = b;
+    f64 = 0.9f;
+    f68 = 3.402823466e+38f;
     f6c = 0.0f;
     i70 = 0;
     return this;

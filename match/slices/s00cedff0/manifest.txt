@@ -20,3 +20,10 @@ slices/s00cedff0/s00cedff0.cpp  ??1cGameBundleContainer@SP@@UAE@XZ  00cee7a0  /O
 slices/s00cedff0/s00cedff0.cpp  ?FUN_00cee2c0@@YIXPAUBundleObj@@PAX1IMMI@Z  00cee2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00cedff0/s00cedff0.cpp  ?FUN_00cee920@@YGXPAX0M0PAM@Z  00cee920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00cedff0/s00cedff0.cpp  ??_GcGameBundleContainer@SP@@UAEPAXI@Z  00cee890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /GR-
+slices/s00cedff0/s00cedff0.cpp  ?GetBundle@cGameBundleContainer@SP@@QBEPAVcGameBundle@2@XZ  00cee330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cedff0/s00cedff0.cpp  ?GetTotalAmount@cGameBundleContainer@SP@@QBEMXZ  00cee380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cedff0/s00cedff0.cpp  ?FUN_00cee540@cGameBundleContainer@SP@@QBEPAVcGameBundle@2@ABUcSPVector3@@M@Z  00cee540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cedff0/s00cedff0.cpp  ?RemoveItem@cGameBundleContainer@SP@@QAEXPAVcGameBundle@2@@Z  00cee650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cedff0/s00cedff0.cpp  ?FUN_00cee9c0@@YGXMMPAM@Z  00cee9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cedff0/s00cedff0.cpp  ?FUN_00ceead0@@YGMPAXHM@Z  00ceead0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cedff0/s00cedff0.cpp  ?FUN_00ceed50@@YIXPAX00PAH@Z  00ceed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
