@@ -80,6 +80,7 @@ public:
     PlanetRecordRef mpPlanet;      // +0x94
     uint32_t pad98;
     cEditorLaunchData();           // 0x005a9080
+    void AddTerrainKey(uint32_t key) { mTerrainKeys.push_back(key); }   // inlined in retail; name inferred
 };
 
 namespace SP { namespace Editor {
@@ -457,15 +458,10 @@ bool cCreatureModeStrategy::HandleMessage(uint32_t messageID, void* msg)
         launchData->mbFlag3b = false;
         launchData->mbFlag3c = true;
         launchData->mbFlag3d = true;
-        uint32_t terrainKey;
-        terrainKey = sphere->mTerrainKeys[0];
-        launchData->mTerrainKeys.push_back(terrainKey);
-        terrainKey = sphere->mTerrainKeys[1];
-        launchData->mTerrainKeys.push_back(terrainKey);
-        terrainKey = sphere->mTerrainKeys[2];
-        launchData->mTerrainKeys.push_back(terrainKey);
-        terrainKey = sphere->mTerrainKeys[3];
-        launchData->mTerrainKeys.push_back(terrainKey);
+        launchData->AddTerrainKey(sphere->mTerrainKeys[0]);
+        launchData->AddTerrainKey(sphere->mTerrainKeys[1]);
+        launchData->AddTerrainKey(sphere->mTerrainKeys[2]);
+        launchData->AddTerrainKey(sphere->mTerrainKeys[3]);
         Editor::Launch(launchData.get());
 
         if (planet)
