@@ -10119,13 +10119,35 @@ void Row16_00b00400();
 void Row16_00b03fd0();
 
 // @ 0x01317d30
-void InitTreeSpawnerAttributes()
-{
+struct InitVec3_01317d30 { void operator()() const {
     if (!(sFlag_0167bb4c & 1)) sFlag_0167bb4c |= 1;
     sVec3_0167bb40.a = gVec3Zero.a;
     sVec3_0167bb40.b = gVec3Zero.b;
     sVec3_0167bb40.c = gVec3Zero.c;
-    { Attribute a("mPosition", 0x056690e8, 0x0, (Simulator::ReadFunction_t)&Row0_00b6e3a0, (Simulator::WriteFunction_t)&Row0_00ac88c0, (Simulator::ReadTextFunction_t)&Row0_006930f0, (Simulator::WriteTextFunction_t)&Row0_00695010, (Simulator::ValidateFunction_t)&Row0_00b1fbf0, (Simulator::ToXmlFunction_t)&Row0_00acbba0, (Simulator::SetDefaultFunction_t)&Row0_00b00350); *(Attribute*)&cTreeSpawner_sAttributes[0] = a; }
+} };
+struct InitKey8_01317d30 { void operator()() const {
+    if (!(sFlag_0167bb14 & 1)) sFlag_0167bb14 |= 1;
+    sDefault_0167bafc = 0;
+    sDefault_0167bb00 = -1.0f;
+    sDefault_0167bb04 = -1.0f;
+    sKey_0167bb08.a = 0; sKey_0167bb08.b = 0;
+    
+} };
+struct InitKey9_01317d30 { void operator()() const {
+    sKey_0167bb08.c = 0;
+    if (!(sFlag_0167bb24 & 1)) sFlag_0167bb24 |= 1;
+    sKey_0167bb18.a = 0; sKey_0167bb18.b = 0;
+    
+} };
+struct InitKey10_01317d30 { void operator()() const {
+    sKey_0167bb18.c = 0;
+    if (!(sFlag_0167bb34 & 1)) sFlag_0167bb34 |= 1;
+    sKey_0167bb28.a = 0; sKey_0167bb28.b = 0;
+    
+} };
+void InitTreeSpawnerAttributes()
+{
+    { Attribute a("mPosition", 0x056690e8, 0x0, (Simulator::ReadFunction_t)&Row0_00b6e3a0, (Simulator::WriteFunction_t)&Row0_00ac88c0, (Simulator::ReadTextFunction_t)&Row0_006930f0, (Simulator::WriteTextFunction_t)&Row0_00695010, (Simulator::ValidateFunction_t)&Row0_00b1fbf0, (Simulator::ToXmlFunction_t)&Row0_00acbba0, (Simulator::SetDefaultFunction_t)&Row0_00b00350, InitVec3_01317d30()); *(Attribute*)&cTreeSpawner_sAttributes[0] = a; }
     { Attribute a("mRadius", 0x056690e9, 0xc, (Simulator::ReadFunction_t)&Row1_00572810, (Simulator::WriteFunction_t)&Row1_00ac88f0, (Simulator::ReadTextFunction_t)&Row1_006930b0, (Simulator::WriteTextFunction_t)&Row1_00694fc0, (Simulator::ValidateFunction_t)&Row1_00b1fbf0, (Simulator::ToXmlFunction_t)&Row1_00acbb80, (Simulator::SetDefaultFunction_t)&Row1_00affa00); *(Attribute*)&cTreeSpawner_sAttributes[1] = a; }
     { Attribute a("mSeqId", 0x056690ea, 0x10, (Simulator::ReadFunction_t)&Row2_00572810, (Simulator::WriteFunction_t)&Row2_00572840, (Simulator::ReadTextFunction_t)&Row2_00693090, (Simulator::WriteTextFunction_t)&Row2_00694f00, (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Row2_00675ca0, (Simulator::SetDefaultFunction_t)&Row2_00affa20); *(Attribute*)&cTreeSpawner_sAttributes[2] = a; }
     { Attribute a("mMaxLargeTreeFruit", 0x05669d6b, 0x14, (Simulator::ReadFunction_t)&Row3_00572810, (Simulator::WriteFunction_t)&Row3_00572840, (Simulator::ReadTextFunction_t)&Row3_00692ff0, (Simulator::WriteTextFunction_t)&Row3_00694ee0, (Simulator::ValidateFunction_t)&Web7ea8_00b1fbf0, (Simulator::ToXmlFunction_t)&Web7ead_0057cde0, (Simulator::SetDefaultFunction_t)&Row3_00affa40); *(Attribute*)&cTreeSpawner_sAttributes[3] = a; }
@@ -10137,20 +10159,9 @@ void InitTreeSpawnerAttributes()
     { Attribute a("mMaxSmallTreeFruit", 0x05669d6d, 0x1c, (Simulator::ReadFunction_t)&Row5_00572810, (Simulator::WriteFunction_t)&Row5_00572840, (Simulator::ReadTextFunction_t)&Row5_00692ff0, (Simulator::WriteTextFunction_t)&Row5_00694ee0, (Simulator::ValidateFunction_t)&Web7ea8_00b1fbf0, (Simulator::ToXmlFunction_t)&Web7ead_0057cde0, (Simulator::SetDefaultFunction_t)&Row5_00affa80); *(Attribute*)&cTreeSpawner_sAttributes[5] = a; }
     { Attribute a("mDropRate", 0x06288473, 0x14c, (Simulator::ReadFunction_t)&Web7ff1_00572810, (Simulator::WriteFunction_t)&Web7ff6_00ac88f0, (Simulator::ReadTextFunction_t)&Row6_006930b0, (Simulator::WriteTextFunction_t)&Row6_00694fc0, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00acbb80, (Simulator::SetDefaultFunction_t)&Row6_00affaa0); *(Attribute*)&cTreeSpawner_sAttributes[6] = a; }
     { Attribute a("mRegrowRate", 0x06288a5e, 0x150, (Simulator::ReadFunction_t)&Web7ff1_00572810, (Simulator::WriteFunction_t)&Web7ff6_00ac88f0, (Simulator::ReadTextFunction_t)&Row7_006930b0, (Simulator::WriteTextFunction_t)&Row7_00694fc0, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_00acbb80, (Simulator::SetDefaultFunction_t)&Row7_00affac0); *(Attribute*)&cTreeSpawner_sAttributes[7] = a; }
-    if (!(sFlag_0167bb14 & 1)) sFlag_0167bb14 |= 1;
-    sDefault_0167bafc = 0;
-    sDefault_0167bb00 = -1.0f;
-    sDefault_0167bb04 = -1.0f;
-    sKey_0167bb08.a = 0; sKey_0167bb08.b = 0;
-    { Attribute a("mLargeSpecies", 0x062d70cf, 0x20, (Simulator::ReadFunction_t)&Row8_00ae3430, (Simulator::WriteFunction_t)&Row8_00ae3450, (Simulator::ReadTextFunction_t)&Row8_00693150, (Simulator::WriteTextFunction_t)&Row8_00695080, (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Web80c8_00ae5720, (Simulator::SetDefaultFunction_t)&Row8_00affae0); *(Attribute*)&cTreeSpawner_sAttributes[8] = a; }
-    sKey_0167bb08.c = 0;
-    if (!(sFlag_0167bb24 & 1)) sFlag_0167bb24 |= 1;
-    sKey_0167bb18.a = 0; sKey_0167bb18.b = 0;
-    { Attribute a("mMediumSpecies", 0x062d832b, 0x2c, (Simulator::ReadFunction_t)&Row9_00ae3430, (Simulator::WriteFunction_t)&Row9_00ae3450, (Simulator::ReadTextFunction_t)&Row9_00693150, (Simulator::WriteTextFunction_t)&Row9_00695080, (Simulator::ValidateFunction_t)&Row9_00b1fbf0, (Simulator::ToXmlFunction_t)&Web80c8_00ae5720, (Simulator::SetDefaultFunction_t)&Row9_00affb30); *(Attribute*)&cTreeSpawner_sAttributes[9] = a; }
-    sKey_0167bb18.c = 0;
-    if (!(sFlag_0167bb34 & 1)) sFlag_0167bb34 |= 1;
-    sKey_0167bb28.a = 0; sKey_0167bb28.b = 0;
-    { Attribute a("mSmallSpecies", 0x062d70d8, 0x38, (Simulator::ReadFunction_t)&Row10_00ae3430, (Simulator::WriteFunction_t)&Row10_00ae3450, (Simulator::ReadTextFunction_t)&Row10_00693150, (Simulator::WriteTextFunction_t)&Row10_00695080, (Simulator::ValidateFunction_t)&Row10_00b1fbf0, (Simulator::ToXmlFunction_t)&Web80c8_00ae5720, (Simulator::SetDefaultFunction_t)&Row10_00affb80); *(Attribute*)&cTreeSpawner_sAttributes[10] = a; }
+{ Attribute a("mLargeSpecies", 0x062d70cf, 0x20, (Simulator::ReadFunction_t)&Row8_00ae3430, (Simulator::WriteFunction_t)&Row8_00ae3450, (Simulator::ReadTextFunction_t)&Row8_00693150, (Simulator::WriteTextFunction_t)&Row8_00695080, (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Web80c8_00ae5720, (Simulator::SetDefaultFunction_t)&Row8_00affae0, InitKey8_01317d30()); *(Attribute*)&cTreeSpawner_sAttributes[8] = a; }
+{ Attribute a("mMediumSpecies", 0x062d832b, 0x2c, (Simulator::ReadFunction_t)&Row9_00ae3430, (Simulator::WriteFunction_t)&Row9_00ae3450, (Simulator::ReadTextFunction_t)&Row9_00693150, (Simulator::WriteTextFunction_t)&Row9_00695080, (Simulator::ValidateFunction_t)&Row9_00b1fbf0, (Simulator::ToXmlFunction_t)&Web80c8_00ae5720, (Simulator::SetDefaultFunction_t)&Row9_00affb30, InitKey9_01317d30()); *(Attribute*)&cTreeSpawner_sAttributes[9] = a; }
+{ Attribute a("mSmallSpecies", 0x062d70d8, 0x38, (Simulator::ReadFunction_t)&Row10_00ae3430, (Simulator::WriteFunction_t)&Row10_00ae3450, (Simulator::ReadTextFunction_t)&Row10_00693150, (Simulator::WriteTextFunction_t)&Row10_00695080, (Simulator::ValidateFunction_t)&Row10_00b1fbf0, (Simulator::ToXmlFunction_t)&Web80c8_00ae5720, (Simulator::SetDefaultFunction_t)&Row10_00affb80, InitKey10_01317d30()); *(Attribute*)&cTreeSpawner_sAttributes[10] = a; }
     sKey_0167bb28.c = 0;
     { Attribute a("mLargeTrees", 0x06abf140, 0x44, (Simulator::ReadFunction_t)&Row11_00b04d20, (Simulator::WriteFunction_t)&Row11_00aca730, (Simulator::ReadTextFunction_t)&Web82c6_00c2e4e0, (Simulator::WriteTextFunction_t)&Web8263_00692fb0, (Simulator::ValidateFunction_t)&Row11_00b6f860, (Simulator::ToXmlFunction_t)&Row11_00c6c390); *(Attribute*)&cTreeSpawner_sAttributes[11] = a; }
     { Attribute a("mMediumTrees", 0x06abf141, 0x9c, (Simulator::ReadFunction_t)&Row12_00b04d20, (Simulator::WriteFunction_t)&Row12_00aca730, (Simulator::ReadTextFunction_t)&Web82c6_00c2e4e0, (Simulator::WriteTextFunction_t)&Web8263_00692fb0, (Simulator::ValidateFunction_t)&Row12_00b6f860, (Simulator::ToXmlFunction_t)&Row12_00c6c390); *(Attribute*)&cTreeSpawner_sAttributes[12] = a; }
