@@ -8,6 +8,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSPTimer.h"
+#include "eastl/vector_map.h"
 
 namespace SP { class cEmpire; }
 
@@ -363,7 +364,8 @@ struct cSpacePlayerWarData_s00c7_b120 {
 };
 }
 namespace SP {
-struct WarFlagMap {
+// Empire ID to war flag bits; GetWarFlagN reads the bit that SetWarFlagN writes.
+struct WarFlagMap : public eastl::vector_map<uint32_t, uint32_t> {
     uint32_t* __thiscall operator[](const uint32_t* key);   // 0x00F41AA0
 };
 }
@@ -393,7 +395,7 @@ public:
     int       mEmpireID;                            // 0x084
     uint32_t  pad_088[0x11d8/4 - 0x088/4];          // 0x088..0x11d8
     WarFlagMap mWarFlags;                           // 0x11d8
-    uint32_t  pad_11dc[0x11f8/4 - 0x11dc/4];        // 0x11dc..0x11f8
+    uint32_t  pad_11f0[0x11f8/4 - 0x11f0/4];        // 0x11f0..0x11f8
     WarDataMap mWarData;                            // 0x11f8
     uint32_t  pad_1208[0x1214/4 - 0x1208/4];        // 0x1208..0x1214 (WarDataMap is 0x10 bytes)
     // a 0x1214-based vector of 0x28-byte elements (the war timers); 0x08 = capacity ptr, 0x04 = end
@@ -412,6 +414,12 @@ public:
     void SetWarFlag8(int key, char value);                  // 0x00C7BBC0
     void SetWarFlag10(int key, char value);                 // 0x00C7BBF0
     void SetWarFlag20(int key, char value);                 // 0x00C7BC20
+    bool GetWarFlag1(uint32_t key);                         // 0x00C7A6C0
+    bool GetWarFlag2(uint32_t key);                         // 0x00C7A710
+    bool GetWarFlag4(uint32_t key);                         // 0x00C7A770
+    bool GetWarFlag8(uint32_t key);                         // 0x00C7A7D0
+    bool GetWarFlag10(uint32_t key);                        // 0x00C7A830
+    bool GetWarFlag20(uint32_t key);                        // 0x00C7A890
     cSpacePlayerWarData_s00c7_b120* WarDataAt(const uint32_t* key);    // 0x00C7BC50
 };
 }

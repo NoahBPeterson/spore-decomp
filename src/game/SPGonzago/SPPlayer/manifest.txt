@@ -62,3 +62,9 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?WriteKeyBoolMap@@YAXPAUISerializer@@AAU?$cVector@UcKeyBoolPair@@@@@Z  00c76010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c78130@@YA_NPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c78130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?InitPlayerAttributes@Simulator@@YAXXZ  01350ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag1@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag2@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag4@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag8@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag10@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag20@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
