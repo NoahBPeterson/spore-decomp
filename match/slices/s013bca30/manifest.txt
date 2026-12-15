@@ -1,0 +1,1 @@
+slices/s013bca30/s013bca30.cpp  ?FUN_013bca30@@YAXXZ  013bca30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
