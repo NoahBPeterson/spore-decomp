@@ -47,6 +47,17 @@ uint*  Memset32(uint* dst, uint value, uint size);                // 0x011ed2a0
 
 } } }
 
+extern "C" __declspec(dllimport) char* __cdecl strncpy(char* dst, const char* src, unsigned n);
+
+// The settings Semaphore::Init reads: the initial count, whether the semaphore is
+// private to this process, and the name of a shared one.
+struct StreamName {
+    uint  m_id;         // +0x00  initial count
+    char  m_type;       // +0x04  non-zero: private to this process
+    char  m_name[16];   // +0x05
+    StreamName* set(int id, char type, const char* name);            // 0x011ed3b0
+};
+
 // --- rw::core::thread --------------------------------------------------------
 namespace rw { namespace core { namespace thread {
 
@@ -63,7 +74,7 @@ class Semaphore { public:
     byte Init(const void* p);        // 0x011ed400
     uint Wait(uint* pTimeout);       // 0x011ed470
     uint Post(int count);            // 0x011ed520
-    Semaphore* ctor0(int a2, char a3);               // 0x011ed5d0
+    Semaphore* ctor0(const StreamName* params, bool useDefaults);   // 0x011ed5d0
 };
 
 DWORD GetThreadTime(void);                                        // 0x011ec7f0
@@ -461,22 +472,21 @@ uint rw::core::thread::Semaphore::Post(int count)
 // 0x011ed5d0: rw::core::thread::Semaphore::ctor0
 // ---------------------------------------------------------------------------
 // @ 0x011ed5d0
-rw::core::thread::Semaphore* rw::core::thread::Semaphore::ctor0(int a2, char a3)
+rw::core::thread::Semaphore* rw::core::thread::Semaphore::ctor0(const StreamName* params, bool useDefaults)
 {
-    int local[6];
     mSemaphoreData.mhSemaphore = 0;
     mSemaphoreData.mnCount = 0;
     mSemaphoreData.mnCancelCount = 0;
     mSemaphoreData.mbIntraProcess = 1;
-    if (a2 == 0 && a3 != 0) {
-        char* b = (char*)local;
-        *(int*)b = 0;
-        b[4] = 1;
-        b[5] = 0;
-        Init(b);
+    if (params == 0 && useDefaults) {
+        StreamName defaults;
+        defaults.m_id = 0;
+        defaults.m_type = 1;
+        defaults.m_name[0] = 0;
+        Init(&defaults);
         return this;
     }
-    Init((const void*)a2);
+    Init(params);
     return this;
 }
 
@@ -486,6 +496,24 @@ namespace rw { namespace graphics {
 struct __declspec(align(16)) Vec4 { float x, y, z, w; };
 struct __declspec(align(16)) Mat4 { Vec4 r[4]; };
 
+// One shader constant block in the embedded data: this header, then its values.
+struct ShaderDataHeader {
+    ushort m_key;             // +0x00  0 ends the list
+    ushort m_dataSize;        // +0x02
+    ushort m_extraSize;       // +0x04  0: one pointer follows instead of the values
+    ushort m_pad;             // +0x06
+};
+
+// The embedded vertex descriptor: a header, then one 12-byte entry per element.
+struct EmbeddedVertexDescriptor {
+    char   m_pad00[0xc];
+    ushort m_numElements;     // +0x0c
+    char   m_pad0e[0xa];
+    struct Element { uint m_words[3]; } m_elements[1];   // +0x18
+};
+
+struct MaterialColor { uint m_words[4]; };
+
 class EmbeddedState { public:
     char  pad00[8];
     uint  m_softStateDirty;   // +0x08
@@ -493,7 +521,7 @@ class EmbeddedState { public:
     uint  m_hardStateDelta;   // +0x14
     // helper: 16-byte aligned base = (this + 0x2b) & ~0xf
     void* alignedBase() { return (void*)(((uint)this + 0x2b) & 0xfffffff0u); }
-    void  SetMaterialColor(const void* src);         // 0x011eda00
+    void  SetMaterialColor(const MaterialColor* src); // 0x011eda00
     void* GetMaterialColor();                        // 0x011eda90
     void  GetDeviceState(uint key, uint value);      // 0x011edab0
     void  D3D9SetTransform(const float* m, int slot, int unused);// 0x011edc10
@@ -657,35 +685,33 @@ void __fastcall EmbeddedStateCleanupShaders(char* state)
 // 0x011eda00: rw::graphics::EmbeddedState::SetMaterialColor
 // ---------------------------------------------------------------------------
 // @ 0x011eda00
-void rw::graphics::EmbeddedState::SetMaterialColor(const void* src)
+void rw::graphics::EmbeddedState::SetMaterialColor(const MaterialColor* src)
 {
     uint flags = m_softStateDirty;
     char* p = (char*)alignedBase();
     if (flags & 1) {
         if (flags & 2)
-            p += 4;
+            p += sizeof(void*);
         else
-            p += 0x40;
+            p += sizeof(Mat4);
     }
-    if (flags & 0x100000)
-        p += ((ushort*)p)[6] * 0xc + 0x18;
+    if (flags & 0x100000) {
+        EmbeddedVertexDescriptor* desc = (EmbeddedVertexDescriptor*)p;
+        p = (char*)&desc->m_elements[desc->m_numElements];
+    }
     if (flags & 8) {
-        char* e = p;
-        p += 8;
-        while (*(ushort*)e != 0) {
-            if (*(unsigned short*)(e + 4) > 0)
-                p = (char*)(p + *(unsigned short*)(e + 4) + *(unsigned short*)(e + 2));
+        ShaderDataHeader* block = (ShaderDataHeader*)p;
+        p += sizeof(ShaderDataHeader);
+        while (block->m_key != 0) {
+            if (block->m_extraSize > 0)
+                p = p + block->m_extraSize + block->m_dataSize;
             else
-                p += 4;
-            e = p;
-            p += 8;
+                p += sizeof(void*);
+            block = (ShaderDataHeader*)p;
+            p += sizeof(ShaderDataHeader);
         }
     }
-    const uint* s = (const uint*)src;
-    *(uint*)(p + 0) = s[0];
-    *(uint*)(p + 4) = s[1];
-    *(uint*)(p + 8) = s[2];
-    *(uint*)(p + 0xc) = s[3];
+    *(MaterialColor*)p = *src;
 }
 
 // ---------------------------------------------------------------------------
@@ -860,19 +886,6 @@ int rw::graphics::EmbeddedState::D3D9GetShaderData(short key)
     }
     return result;
 }
-
-// ---------------------------------------------------------------------------
-// 0x011ed3b0: StreamName::set
-// ---------------------------------------------------------------------------
-// @ 0x011ed3b0
-extern "C" char* (__cdecl *strncpy)(char* dst, const char* src, unsigned n);
-
-struct StreamName {
-    uint  m_id;         // +0x00
-    char  m_type;       // +0x04
-    char  m_name[16];   // +0x05
-    StreamName* set(int id, char type, const char* name);
-};
 
 // ---------------------------------------------------------------------------
 // 0x011ed3b0: StreamName::set

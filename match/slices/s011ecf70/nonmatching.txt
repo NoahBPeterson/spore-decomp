@@ -21,7 +21,6 @@
 
 011ed350  RwSemaphoreData::UpdateCancelCount  size 88 vs 93, 70 diff. Equivalence UNSUPPORTED (_InterlockedCompareExchange@12, _InterlockedExchangeAdd@8 are not in the harness). Body is the correct compare-exchange retry loop, but the interlocked intrinsic call shapes differ.
 
-011ed3b0  StreamName::set           size 60 vs 60, 5 diff. Equivalence WEAK (171 valid, 56.5% coverage; strncpy resolves to our own symbol so most inputs fault). The original stores m_type ([esi+4]) *after* `test name,name`; MSVC sinks ours to before the test. Otherwise identical.
 
 011ed400  Semaphore::Init           size 92 vs 104. regalloc: the source already had the right two branches (intra != 0 -> CreateSemaphoreA(0, 0x3fffffff, 0, 0); intra == 0 -> CreateSemaphoreA(0, 0x3fffffff, mnCount, name)); they are now written in retail's order (fall-through is the intra != 0 unnamed call, `je` to the named one). Residual: retail tests `p` before spilling `this` into esi (mov eax,[esp+4]; test eax,eax; push esi; mov esi,ecx) and calls CreateSemaphoreA through the IAT (call dword ptr [0x13cc198]); ours saves `this` first and the unnamed call goes through the function-pointer slot. fix1: quick check WEAK (no mismatch on random inputs) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
 
@@ -29,13 +28,11 @@
 
 011ed520  Post                size 163 vs 167. regalloc/schedule: shape now matches retail (early fall-through on count<=0 into the single `return mnCount` tail, intra branch first), and `if (count > -prev) count = -prev;` gives retail's neg/cmp/cmov order. What differs: retail keeps the in-process `ReleaseSemaphore` import in ebp (pushes ebp, `mov ebp,[0x13cc190]`, `call ebp` twice) and keeps mnCount/mnCancelCount in ecx across the head; cl tests `mbIntraProcess` with cmp-to-zero, reloads the import for the sync call and picks eax/edx for the temps. Tried: named `LONG n0` reload hints, block-wrapped loads, early-return forms; c2force refuses the only order that would fix the head and the forced build still differs (bdiff 34), so not c2force-equivalent.
 
-011ed5d0  Semaphore::ctor0          size 85 vs 182, 111 diff. Equivalence WEAK (81 valid, 65.6% coverage). The original materialises an 8-byte SemaphoreData image in the frame (sub esp,0x18) and calls Init on it; MSVC folded our local array away and merged the two Init call sites.
 
 011ed690  EmbeddedStateFixup        size 309 vs 625, 573 diff. Large fixup walker; the transcription covers the main dispatch but omits several tail branches, so the empty with no relocation. Not attempted for equivalence (size gap).
 
 011ed910  EmbeddedStateCleanupShaders  size 174 vs 182, 85 diff. Equivalence PASS (399 valid, 81.0% coverage). __fastcall form is required (the original reads the state pointer from ecx); the remaining diff is the word-vs-movzx nibble loads and one `xor edi,edi` zero register.
 
-011eda00  EmbeddedState::SetMaterialColor  size equal, 2 diff. Equivalence PASS (400 valid, 100% coverage). Both functions are byte-identical except bytes 0x40/0x41: the original loads the element size with `mov dx,[ecx+4]` (then `test dx,dx; jbe`), MSVC emits `movzx edx,word [ecx+4]`. The `jbe` forces the source to be `unsigned short sz; if (sz > 0)`, which we use, but MSVC still widens the load.
 
 
 011edab0  EmbeddedState::GetDeviceState  size 340 vs 349. schedule: no source difference found; the state walk and the key/value search agree with the disassembly. The residual is the element-size load (`mov dx,[ecx+4]; test dx,dx; jbe` vs our `movzx edx,word [ecx+4]; test dx,dx; je`), the flag test (`test bh,bh; jns` vs `test ebx,0x8000; je`) and the search loop's two `add eax,4` vs one `add eax,8` plus `lea esp,[esp]` padding. fix1: quick check UNSUPPORTED (emulator hit the 10 s wall clock after 30 inputs; earlier runs reported PASS on 288 valid inputs)

@@ -454,42 +454,88 @@ void f011f9560(void)
 // ---------------------------------------------------------------- 0x011f95c0
 // Primitive count -> vertex count for the current primitive type.
 // (Modelled as a member function of a dummy class so MSVC emits __thiscall.)
+// The rw::graphics layouts below are those of the development build.
+namespace rw { namespace graphics {
+
+struct VertexBuffer {
+    void*    m_desc;             // +0x00
+    void*    m_d3dVB;            // +0x04
+    uint32_t m_base;             // +0x08
+    uint32_t m_numVertices;      // +0x0c
+};
+
+struct IndexBuffer {
+    void*    m_d3dIB;            // +0x00
+    uint32_t m_base;             // +0x04
+    uint32_t m_numIndices;       // +0x08
+    uint32_t m_usage;            // +0x0c
+    uint32_t m_fmt;              // +0x10
+    int      m_primType;         // +0x14  D3DPRIMITIVETYPE, -1 when unknown
+};
+
+class Mesh {
+public:
+    uint32_t      m_instancedSize;     // +0x00
+    int           m_primTypeCache;     // +0x04
+    IndexBuffer*  m_indexBuffer;       // +0x08
+    uint32_t      m_primCount;         // +0x0c
+    uint32_t      m_numVertexBuffers;  // +0x10
+    uint32_t      m_start;             // +0x14
+    uint32_t      m_numIndices;        // +0x18
+    uint32_t      m_minVertex;         // +0x1c
+    uint32_t      m_vertexRange;       // +0x20
+    VertexBuffer* m_vertexBuffer[1];   // +0x24
+
+    int      PrimCount(int primType);                          // 0x011f95c0
+    uint32_t SetVertexBuffer(uint32_t index, VertexBuffer* vb); // 0x011f9670
+    void     SetNumIndices(uint32_t n);                        // 0x011f96b0
+    void     SetIndexBuffer(IndexBuffer* ib);                  // 0x011f96e0
+};
+
+} }
+
+// A locked vertex buffer; not the same object as the Mesh above.
 struct SASDesc {
-    int method(int prim);
-    uint32_t f9670(int a, int b);
-    void f96b0(int a);
-    void f96e0(int a);
     void f9ae0(int* out, int a);
 };
+
+// Primitives drawn by the current index buffer, or by the first vertex buffer without one.
 // @ 0x011f95c0
-int SASDesc::method(int param_2)
+int rw::graphics::Mesh::PrimCount(int primType)
 {
-    int param_1 = (int)this;
-    int iVar1 = *(int*)(param_1 + 8);
-    if (iVar1 == 0) {
-        if (param_2 != -1) {
-            uint32_t u = *(uint32_t*)(*(int*)(param_1 + 0x24) + 0xc);
-            switch (param_2) {
-            case 1: return u;
-            case 2: return u >> 1;
-            case 3: return u - 1;
-            case 4: { uint32_t q = (uint32_t)(((uint64_t)u * 0xaaaaaaab) >> 32); return q >> 1; }
-            case 5: case 6: return u - 2;
-            default: return 0;
-            }
+    uint32_t n;
+    uint32_t count;
+    if (m_indexBuffer != 0) {
+        if (primType == -1) {
+            primType = m_indexBuffer->m_primType;
+            if (primType == -1)
+                return 0;
         }
-    } else if ((param_2 != -1) || ((param_2 = *(int*)(iVar1 + 0x14)) != -1)) {
-        uint32_t u = *(uint32_t*)(param_1 + 0x18);
-        if (u == 0) u = *(uint32_t*)(iVar1 + 8);
-        switch (param_2) {
-        case 1: case 2: return u >> 1;
-        case 3: return u - 1;
-        case 4: { uint32_t q = (uint32_t)(((uint64_t)u * 0xaaaaaaab) >> 32); return q >> 1; }
-        case 5: case 6: return u - 2;
-        default: return 0;
+        n = m_numIndices == 0 ? m_indexBuffer->m_numIndices : m_numIndices;
+        switch (primType) {
+        case 1:
+        case 2: count = n / 2; break;
+        case 3: count = n - 1; break;
+        case 4: count = n / 3; break;
+        case 5:
+        case 6: count = n - 2; break;
+        default: count = 0; break;
+        }
+    } else {
+        if (primType == -1)
+            return 0;
+        n = m_vertexBuffer[0]->m_numVertices;
+        switch (primType) {
+        case 1: count = n; break;
+        case 2: count = n / 2; break;
+        case 3: count = n - 1; break;
+        case 4: count = n / 3; break;
+        case 5:
+        case 6: count = n - 2; break;
+        default: count = 0; break;
         }
     }
-    return 0;
+    return count;
 }
 
 // ---------------------------------------------------------------- 0x011f9ae0
@@ -654,41 +700,35 @@ int f011f9920(int param_1, uint32_t param_2, uint32_t param_3, int param_4)
 
 // ---------------------------------------------------------------- 0x011f9670
 // @ 0x011f9670
-uint32_t SASDesc::f9670(int param_2, int param_3)
+uint32_t rw::graphics::Mesh::SetVertexBuffer(uint32_t index, VertexBuffer* vb)
 {
-    int param_1 = (int)this;
-    *(int*)(param_1 + 0x24 + param_2 * 4) = param_3;
-    *(uint32_t*)(param_1 + 0xc) = method(*(int*)(param_1 + 4));
-    uint32_t u = *(uint32_t*)(param_3 + 0xc);
-    uint32_t cur = *(uint32_t*)(param_1 + 0x20);
-    if ((cur == 0) || (cur > u)) {
-        *(uint32_t*)(param_1 + 0x20) = u;
-    }
+    m_vertexBuffer[index] = vb;
+    m_primCount = PrimCount(m_primTypeCache);
+    uint32_t numVertices = vb->m_numVertices;
+    uint32_t range = m_vertexRange;
+    if (range == 0 || range > numVertices)
+        m_vertexRange = numVertices;
     return 1;
 }
 
 // ---------------------------------------------------------------- 0x011f96b0
 // @ 0x011f96b0
-void SASDesc::f96b0(int param_2)
+void rw::graphics::Mesh::SetNumIndices(uint32_t n)
 {
-    int param_1 = (int)this;
-    *(int*)(param_1 + 0x18) = param_2;
-    if (*(int*)(param_1 + 8) != 0) {
-        *(uint32_t*)(param_1 + 4) = *(uint32_t*)(*(int*)(param_1 + 8) + 0x14);
-    }
-    *(uint32_t*)(param_1 + 0xc) = method(*(int*)(param_1 + 4));
+    m_numIndices = n;
+    if (m_indexBuffer != 0)
+        m_primTypeCache = m_indexBuffer->m_primType;
+    m_primCount = PrimCount(m_primTypeCache);
 }
 
 // ---------------------------------------------------------------- 0x011f96e0
 // @ 0x011f96e0
-void SASDesc::f96e0(int param_2)
+void rw::graphics::Mesh::SetIndexBuffer(IndexBuffer* ib)
 {
-    int param_1 = (int)this;
-    *(int*)(param_1 + 8) = param_2;
-    if (param_2) {
-        *(int*)(param_1 + 4) = *(int*)((char*)param_2 + 0x14);
-    }
-    *(uint32_t*)(param_1 + 0xc) = method(*(int*)(param_1 + 4));
+    m_indexBuffer = ib;
+    if (ib != 0)
+        m_primTypeCache = ib->m_primType;
+    m_primCount = PrimCount(m_primTypeCache);
 }
 
 // ---------------------------------------------------------------- 0x011f9a90
