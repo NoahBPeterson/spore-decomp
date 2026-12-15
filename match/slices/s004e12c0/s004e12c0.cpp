@@ -182,26 +182,29 @@ void ConstraintVector::push_back(const Constraint* value)
     }
 }
 
-// @ 0x004e1a20
 // rbtree/hashtable iterator helper.
 struct VariantHolder {
     void* mpData;
     unsigned int pad[3];
     unsigned short mFlags;
     unsigned short mType;
+
+    inline void* Get()
+    {
+        if (mFlags & 0x30)
+            return mpData;
+        else if (mType != 0)
+            return this;
+        return 0;
+    }
 };
 extern "C" void* FUN_006bb5d0(void);   // 0x006bb5d0 (returns the default value)
 
+// @ 0x004e1a20
 void* __fastcall ContainerIteratorHelper(void* self)
 {
-    VariantHolder* v = (VariantHolder*)self;
-    if (v->mType == 0x30 || v->mType == 0x10) {
-        if (v->mFlags & 0x30)
-            return v->mpData;
-        if (v->mType != 0)
-            return v;
-        return 0;
-    }
+    if (((VariantHolder*)self)->mType == 0x30 || ((VariantHolder*)self)->mType == 0x10)
+        return ((VariantHolder*)self)->Get();
     return FUN_006bb5d0();
 }
 
