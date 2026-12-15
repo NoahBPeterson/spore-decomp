@@ -20,6 +20,52 @@ extern u32   DAT_015b7080;
 extern void* DAT_01654c04;
 extern void* DAT_01654c02;
 
+// Intrusive handles held by the living-universe state. Assigning takes a reference on the new
+// object before releasing the old one; destroying releases. The planet's reference slots are
+// virtual slots 0xbc (acquire) and 0xc0 (release), the star's are slots 0 and 1.
+// The conditional below yields a temporary empty handle when there is no manager (the compiler
+// keeps a destructor flag for it), so only that temporary is released.
+struct PlanetHandle {
+    void* mpObject;
+    PlanetHandle() : mpObject(0) {}
+    ~PlanetHandle() { if (mpObject) ((void(__thiscall*)(void*))(*(void***)mpObject)[0xc0 / 4])(mpObject); }
+    PlanetHandle& operator=(void* p) {
+        if (p != mpObject) {
+            void* pOld = mpObject;
+            if (p) ((void(__thiscall*)(void*))(*(void***)p)[0xbc / 4])(p);
+            mpObject = p;
+            if (pOld) ((void(__thiscall*)(void*))(*(void***)pOld)[0xc0 / 4])(pOld);
+        }
+        return *this;
+    }
+};
+struct StarHandle {
+    void* mpObject;
+    StarHandle() : mpObject(0) {}
+    ~StarHandle() { if (mpObject) ((void(__thiscall*)(void*))(*(void***)mpObject)[1])(mpObject); }
+    StarHandle& operator=(void* p) {
+        if (p != mpObject) {
+            void* pOld = mpObject;
+            if (p) ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
+            mpObject = p;
+            if (pOld) ((void(__thiscall*)(void*))(*(void***)pOld)[1])(pOld);
+        }
+        return *this;
+    }
+};
+struct LivingUniverseState {
+    char          mPad00[4];
+    PlanetHandle  mActivePlanet;                         // +0x04
+    StarHandle    mActiveStar;                           // +0x08
+};
+struct PlanetWithRecord {
+    char  mPad000[0x13c];
+    void* mpRecord;                                      // +0x13c
+};
+
+static inline StarHandle* ActiveStarSlot() { return &((LivingUniverseState*)DAT_016dda8c)->mActiveStar; }
+static inline PlanetHandle* ActivePlanetSlot() { return &((LivingUniverseState*)DAT_016dda8c)->mActivePlanet; }
+
 // ---------------------------------------------------------------------------
 // free callees
 // ---------------------------------------------------------------------------
@@ -240,25 +286,10 @@ int FUN_01021240() {
 // ===========================================================================
 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
 // ===========================================================================
-// The active-planet slot is read through a reference that binds either to the member or to a
-// temporary null handle; only the temporary is released (virtual slot 0xc0) afterwards.
 // @ 0x01021260
 void* FUN_01021260() {
-    void* volatile tmp = 0;
-    unsigned char flags = 0;
-    void* volatile* ptr;
-    if (DAT_016dda8c) {
-        ptr = (void* volatile*)((char*)DAT_016dda8c + 4);
-    } else {
-        tmp = 0;
-        flags |= 1;
-        ptr = &tmp;
-    }
-    void* v = *ptr;
-    void* t = tmp;
-    if ((flags & 1) && t)
-        ((void(__thiscall*)(void*))(*(void***)t)[0xc0 / 4])(t);
-    return v;
+    LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
+    return (m ? m->mActivePlanet : PlanetHandle()).mpObject;
 }
 
 // ===========================================================================
@@ -266,22 +297,9 @@ void* FUN_01021260() {
 // ===========================================================================
 // @ 0x010212a0
 void* FUN_010212a0() {
-    void* volatile tmp = 0;
-    unsigned char flags = 0;
-    void* volatile* ptr;
-    if (DAT_016dda8c) {
-        ptr = (void* volatile*)((char*)DAT_016dda8c + 4);
-    } else {
-        tmp = 0;
-        flags |= 1;
-        ptr = &tmp;
-    }
-    void* v = *ptr;
-    void* t = tmp;
-    if ((flags & 1) && t)
-        ((void(__thiscall*)(void*))(*(void***)t)[0xc0 / 4])(t);
-    if (!v) return 0;
-    return *(void**)((char*)v + 0x13c);
+    LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
+    PlanetWithRecord* pPlanet = (PlanetWithRecord*)(m ? m->mActivePlanet : PlanetHandle()).mpObject;
+    return pPlanet ? pPlanet->mpRecord : 0;
 }
 
 // ===========================================================================
@@ -539,39 +557,15 @@ void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
         if (param_2->SortBanners() != param_1)
             param_2 = 0;
     }
-    void* star = 0;
-    SP_StarManager_010219b0()->FindStar(param_1, &star);
-    {
-        void** slot = (void**)((char*)DAT_016dda8c + 8);
-        if (*slot != star) {
-            void* old = *slot;
-            void* newv = star;
-            if (star)
-                ((void(__thiscall*)(void*))(*(void***)star)[0])(star);
-            *slot = newv;
-            if (old)
-                ((void(__thiscall*)(void*))(*(void***)old)[1])(old);
-        }
-    }
-    void* planet = 0;
+    StarHandle star;
+    SP_StarManager_010219b0()->FindStar(param_1, &star.mpObject);
+    if (ActiveStarSlot()->mpObject != star.mpObject)
+        *ActiveStarSlot() = star.mpObject;
+    PlanetHandle planet;
     if (param_2)
-        SP_StarManager_010219b0()->GetOrActivatePlanet(param_2, &planet);
-    {
-        void** slot = (void**)((char*)DAT_016dda8c + 4);
-        if (*slot != planet) {
-            void* old = *slot;
-            void* newv = planet;
-            if (planet)
-                ((void(__thiscall*)(void*))(*(void***)planet)[0xbc / 4])(planet);
-            *slot = newv;
-            if (old)
-                ((void(__thiscall*)(void*))(*(void***)old)[0xc0 / 4])(old);
-        }
-    }
-    if (planet)
-        ((void(__thiscall*)(void*))(*(void***)planet)[0xc0 / 4])(planet);
-    if (star)
-        ((void(__thiscall*)(void*))(*(void***)star)[1])(star);
+        SP_StarManager_010219b0()->GetOrActivatePlanet(param_2, &planet.mpObject);
+    if (ActivePlanetSlot()->mpObject != planet.mpObject)
+        *ActivePlanetSlot() = planet.mpObject;
 }
 
 // ===========================================================================
