@@ -28,6 +28,7 @@ typedef float hkReal;
 
 struct __declspec(align(16)) hkVector4 {
     hkReal x, y, z, w;
+    hkReal& operator()(int i) { return (&x)[i]; }
 };
 
 struct hkMatrix3 {
@@ -139,10 +140,10 @@ void cmpAllGT3(const hkVector4& v, const hkReal& r, int& mask)
 // @ 0x11086a0
 void rsqrtAll3(hkVector4& v)
 {
-    v.x = 1.0f / sqrtf(v.x + 1.192092896e-07f);
-    v.y = 1.0f / sqrtf(v.y + 1.192092896e-07f);
-    v.z = 1.0f / sqrtf(v.z + 1.192092896e-07f);
-    v.w = 0.0f;
+    v(0) = 1.0f / sqrtf(v(0) + 1.192092896e-07f);
+    v(1) = 1.0f / sqrtf(v(1) + 1.192092896e-07f);
+    v(2) = 1.0f / sqrtf(v(2) + 1.192092896e-07f);
+    v(3) = 0.0f;
 }
 
 // 0x011086f0 -- v.i = (scale.i > bound) ? limit : v.i.
