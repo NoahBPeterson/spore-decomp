@@ -145,8 +145,30 @@ struct IDirect3DDevice9 {
 };
 
 extern IDirect3DDevice9* g_d3dDeviceP; // 0x16f89d0
-struct __declspec(align(16)) Vec4 { union { __m128 m; struct { float x, y, z, w; }; }; };
-struct __declspec(align(16)) Mat4 { Vec4 r[4]; };
+struct __declspec(align(16)) Vec4
+{
+    union { __m128 m; struct { float x, y, z, w; }; };
+
+    void SetX(float value)
+    {
+        Vec4 t;
+        t.m = m;
+        t.x = value;
+        m = t.m;
+    }
+};
+struct __declspec(align(16)) Mat4
+{
+    Vec4 r[4];
+
+    void CopyRows(const Mat4& m)
+    {
+        r[0].m = m.r[0].m;
+        r[1].m = m.r[1].m;
+        r[2].m = m.r[2].m;
+        r[3].m = m.r[3].m;
+    }
+};
 struct Light { u32 type; float range; u32 pad[2]; Vec4 dir; Vec4 color; Vec4 pos; };
 extern Mat4* g_worldMat; // 0x16fa5b8
 extern Light* g_activeLights[8]; // 0x16f656c
@@ -166,7 +188,14 @@ extern u32  g_viewportWidth;           // 0x16f91a4
 extern Matrix44 g_16f8b10;             // 0x16f8b10
 extern long long g_timeSinceStart; // 0x16f9128
 
-#define DEV_SET(a, p, n) do { IDirect3DDevice9* _d = g_d3dDeviceP; if (c != 0) _d->SetVertexShaderConstantF((a), (p), (n)); else _d->SetPixelShaderConstantF((a), (p), (n)); } while (0)
+// Upload count float4 constants to the vertex shader, or to the pixel shader.
+static __forceinline void SetShaderConstant(u32 reg, const void* data, u32 count, int vertexShader)
+{
+    if (vertexShader != 0)
+        g_d3dDeviceP->SetVertexShaderConstantF(reg, data, count);
+    else
+        g_d3dDeviceP->SetPixelShaderConstantF(reg, data, count);
+}
 
 extern const float kZero; // 0x1485378
 extern const float kOne;  // 0x1485720
@@ -228,11 +257,11 @@ void __cdecl SetLightPos(u32 a, u32 b, int c)
     Vec4 v;
     u32 dummy;
     const Light* l = FirstLight(dummy);
-    __m128 r;
-    if (l && l->type != 0 && l->type != 4) r = l->pos.m;
-    else { Vec4v z(0.0f, 0.0f, 0.0f, 0.0f); r = z.m; }
-    v.m = r;
-    DEV_SET(a, &v, 1);
+    if (l && l->type != 0 && l->type != 4)
+        v.m = l->pos.m;
+    else
+        v.m = Vec4v(0.0f, 0.0f, 0.0f, 0.0f).m;
+    SetShaderConstant(a, &v, 1, c);
 }
 
 // @ 0x011fac30
@@ -243,7 +272,7 @@ void __cdecl SetLightColor(u32 a, u32 b, int c)
     const Light* l = FirstLight(dummy);
     if (l && l->type != 1 && l->type != 3) { v = l->color; v.w = 0.0f; }
     else { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.0f; }
-    DEV_SET(a, &v, 1);
+    SetShaderConstant(a, &v, 1, c);
 }
 
 // @ 0x011face0
@@ -252,47 +281,41 @@ void __cdecl SetLightDir2(u32 a, u32 b, int c)
     Vec4 v;
     u32 dummy;
     const Light* l = FirstLight(dummy);
-    if (l) v = l->dir;
-    else { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.0f; }
-    DEV_SET(a, &v, 1);
+    if (!l)
+        v.m = Vec4v(0.0f, 0.0f, 0.0f, 0.0f).m;
+    else
+        v.m = l->dir.m;
+    SetShaderConstant(a, &v, 1, c);
 }
 
 // @ 0x011fad70
 void __cdecl SetLightRange(u32 a, u32 b, int c)
 {
     u32 dummy;
-    Vec4c t(kZero, kZero, kZero, kOne);
-    Vec4 v = t;
     const Light* l = FirstLight(dummy);
-    float r;
-    if (l && l->type != 0 && l->type != 4) r = l->range;
-    else r = kFltMax;
-    v.z = r;
-    DEV_SET(a, &v, 1);
+    Vec4 v;
+    v.m = Vec4v(0.0f, 0.0f, 0.0f, 1.0f).m;
+    if (l && l->type != 0 && l->type != 4)
+        v.SetX(l->range);
+    else
+        v.SetX(kFltMax);
+    SetShaderConstant(a, &v, 1, c);
 }
 
 // @ 0x011fae40
 void __cdecl SetWorldMatrixRow3(u32 a, u32 b, int c)
 {
     Mat4 m;
-    const Mat4* w = g_worldMat;
-    m.r[0].m = w->r[0].m;
-    m.r[1].m = w->r[1].m;
-    m.r[2].m = w->r[2].m;
-    m.r[3].m = w->r[3].m;
-    DEV_SET(a, &m.r[3], 1);
+    m.CopyRows(*g_worldMat);
+    SetShaderConstant(a, &m.r[3], 1, c);
 }
 
 // @ 0x011faea0
 void __cdecl SetWorldMatrixRows23(u32 a, u32 b, int c)
 {
     Mat4 m;
-    const Mat4* w = g_worldMat;
-    m.r[0].m = w->r[0].m;
-    m.r[1].m = w->r[1].m;
-    m.r[2].m = w->r[2].m;
-    m.r[3].m = w->r[3].m;
-    DEV_SET(a, &m.r[2], 1);
+    m.CopyRows(*g_worldMat);
+    SetShaderConstant(a, &m.r[2], 1, c);
 }
 
 // @ 0x011faf00
@@ -327,7 +350,7 @@ void __cdecl SetPointSize(u32 a, u32 b, int c)
     f *= kSqrt2;
     Vec4c t(f, kZero, kZero, kOne);
     Vec4 v = t;
-    DEV_SET(a, &v, 1);
+    SetShaderConstant(a, &v, 1, c);
 }
 
 // @ 0x011fb030
@@ -341,7 +364,7 @@ void __cdecl SetTimeSeconds(u32 a, u32 b, int c)
     Vec4c t(f, kZero, kZero, kOne);
     Vec4 v;
     v.m = t.m;
-    DEV_SET(a, &v, 1);
+    SetShaderConstant(a, &v, 1, c);
 }
 
 // @ 0x011fb0f0
