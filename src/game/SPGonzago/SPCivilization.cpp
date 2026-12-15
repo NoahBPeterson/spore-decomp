@@ -2322,7 +2322,8 @@ void InitCivilizationAttributes()
         (Simulator::ReadFunction_t)&Row24_00572810, (bool (__cdecl*)(ISerializerWriteStream*, void*))&(Simulator::WriteFunction_t)&Row24_00572840, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Row24_00692ff0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&Row24_00694ee0,
         (Simulator::ValidateFunction_t)&Row24_00b1fbf0, (Simulator::ToXmlFunction_t)&Row24_0057cde0,
         FUN_00befb20);
-        a.setDefaultFunction = InitDefault(sVehicleTechLevelDefault, 1, FUN_00befb20);
+        sVehicleTechLevelDefault = 1;
+        a.offset = 0x298;
         *(Attribute*)&cCivilization_sAttributes[24] = a;
     }
     {
@@ -2330,7 +2331,8 @@ void InitCivilizationAttributes()
         (Simulator::ReadFunction_t)&Row25_00572810, (bool (__cdecl*)(ISerializerWriteStream*, void*))&(Simulator::WriteFunction_t)&Row25_00572840, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Row25_00692ff0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&Row25_00694ee0,
         (Simulator::ValidateFunction_t)&Row25_00b1fbf0, (Simulator::ToXmlFunction_t)&Row25_0057cde0,
         FUN_00befb40);
-        a.setDefaultFunction = InitDefault(sCommRelPanelSlotDefault, -1, FUN_00befb40);
+        sCommRelPanelSlotDefault = -1;
+        a.offset = 0x29c;
         *(Attribute*)&cCivilization_sAttributes[25] = a;
     }
     {
