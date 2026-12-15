@@ -13,3 +13,9 @@ slices/s00a52080/s00a52080.cpp  ?FUN_00a52230@@YAPAXXZ  00a52230  /O2 /MD /Gy /T
 slices/s00a52080/s00a52080.cpp  ?FUN_00a522f0@@YAPAXXZ  00a522f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00a52080/s00a52080.cpp  ?FUN_00a523b0@@YAPAXXZ  00a523b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00a52080/s00a52080.cpp  ?FUN_00a52490@@YAPAXXZ  00a52490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a520b0@@YAXPAXM@Z  00a520b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a521a0@@YAXPAXM@Z  00a521a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a52260@@YAXPAXM@Z  00a52260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a52320@@YAXPAXM@Z  00a52320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a523e0@@YAXPAXM@Z  00a523e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a524c0@@YAXPAXM@Z  00a524c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
