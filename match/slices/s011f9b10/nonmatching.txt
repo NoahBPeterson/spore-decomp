@@ -1,7 +1,7 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
 # This whole range is RenderWare 4 core built with VC .NET 2003 (cl 13.10) /GL+/LTCG
-# (symbols/renderware4_core.txt); a single-object /vc71 rebuild cannot reproduce the
-# cross-call register allocation, so only leaf functions are byte-exact (see manifest.txt).
+# (symbols/renderware4_core.txt).  That does not rule out a match under plain /vc71: the ActiveState
+# upload helpers are byte-exact with SSE matrix rows and direct D3DX calls (see manifest.txt).
 # All rows below compile cleanly with flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE and were
 # checked with tools/difftest/equiv.py (verdicts at the end of this file).
 011f9b10   59  BuildState::Release: complete; the 17-entry raster clear loop and the
@@ -29,33 +29,11 @@
                behavioural mismatch reported.
 011fa2d0  n/a  MeshCompiledStateLinkCreate: complete (ours 28 B vs 59 B; the original inlines
                the 0x40-byte zero fill).  Equiv PASS (100% coverage, return value identical).
-011fa370   56  ActiveStateSetSkinConstants: complete; equiv UNSUPPORTED (harness fault:
-               UC_ERR_READ_UNMAPPED while generating inputs), so it could not be scored.
-011fa410   67  ActiveStateSetBoolConstants: complete; equiv PASS (100% coverage).
-011fa480   66  ActiveStateSetTransformConstantA: complete; equiv UNSUPPORTED (the
-               D3DXMatrixMultiply import is not modelled by the harness).
-011fa4f0  107  ActiveStateSetTransposedTransform: complete; equiv UNSUPPORTED (unresolved
-               D3DXMatrixTranspose/D3DXMatrixMultiply imports).
-011fa5a0   86  ActiveStateSetTransposedTransformB: complete; equiv UNSUPPORTED (unresolved
-               D3DXMatrixTranspose import).
-011fa630  111  ActiveStateSetTransformConstantB: complete; equiv UNSUPPORTED (unresolved
-               D3DXMatrixTranspose/D3DXMatrixMultiply imports).
-011fa6d0 n/a other: ActiveStateSetTransformConstantC: the original inlines the row-by-matrix product of the live transform and the cached matrix (packed SSE, rows summed ((r0+r1)+r2)+r3); written here as that product instead of the D3DXMatrixMultiply import, so no d3dx call is made. Same device vtable call (+0x178 vertex / +0x1b4 pixel); quick check: emulator found no mismatch.
-011fa920  112  ActiveStateSetTransposedMatrixA: complete; equiv UNSUPPORTED (unresolved
-               D3DXMatrixTranspose import).
-011fa9d0   78  ActiveStateSetTransposedMatrixB: complete; equiv UNSUPPORTED (unresolved
-               D3DXMatrixTranspose import).
-011faa80  104  ActiveStateSetMatrixA5B8: complete; the original copies the 0x40-byte matrix to
-               the stack before the vtable call, we pass the pointer (the callee only reads
-               it).  Equiv FAIL only on the fake-call heuristic ("fake-arity: no call site
-               before 0x139"); the vtable call site and all four arguments are present.
+011fa6d0 n/a regalloc: ActiveStateSetTransformConstantC: complete, 417 vs 485 bytes: the row-by-matrix product written with SSE intrinsics on the 16-byte aligned Matrix44. The branch order agrees; from the second row on retail reloads the row of the live transform before each shuffle, ours loads it once.
 #
 # ---- tools/difftest/equiv.py verdicts (flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE) ----
-# PASS: 011f9c50 011f9e50 011f9eb0 011f9fb0 011fa100 011fa2d0 011fa410
+# PASS: 011f9c50 011f9e50 011f9eb0 011f9fb0 011fa100 011fa2d0
 # WEAK (no behavioural mismatch; low validity/coverage): 011f9b10 (92 valid, 100% cov),
 #       011fa000 (36% cov), 011fa050 (12% cov), 011fa170 (158 valid, 88.5% cov)
-# UNSUPPORTED: 011fa370 (harness read fault), 011fa480 011fa4f0 011fa5a0 011fa630 011fa6d0
-#       011fa920 011fa9d0 (D3DXMatrixTranspose / D3DXMatrixMultiply imports not modelled)
 # FAIL (non-semantic only): 011f9ba0 (scratch eax / "return value" of a void function),
-#       011f9cb0 (ecx clobber; original preserves ecx), 011faa80 (fake-call arity heuristic:
-#       our direct pointer argument vs the original's stack copy; no data difference)
+#       011f9cb0 (ecx clobber; original preserves ecx)
