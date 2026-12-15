@@ -3418,15 +3418,18 @@ extern "C" void* __cdecl FUN_00d01260(const void* first, const void* last, const
 u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50c30()
 {
     u32 key = 0x5f115ab;
-    PairUR* it = (PairUR*)FUN_00d01260(m_gd5c.begin(), m_gd5c.end(), &key, *(u8*)&m_gd5c.mCompare);
-    if (it == m_gd5c.end() || it->first > key) it = m_gd5c.end();
+    PairUR* end = m_gd5c.end();
+    PairUR* it = (PairUR*)FUN_00d01260(m_gd5c.begin(), end, &key, *(u8*)&m_gd5c.mCompare);
+    if (it == end || it->first > key) it = end;
 
     void* ctx = 0;
-    if (it != m_gd5c.end() && it->second != 0) {
+    if (it != end && it->second != 0) {
         ctx = ((IInterface*)it->second)->AsInterface(0x52aa6117);
     }
 
-    if (m_f2c < 0.0f || ctx == 0 || *(void**)((u8*)ctx + 0x40) == *(void**)((u8*)ctx + 0x44)) return 1;
+    if (m_f2c < 0.0f) return 1;
+    if (ctx == 0) return 1;
+    if (*(void**)((u8*)ctx + 0x40) == *(void**)((u8*)ctx + 0x44)) return 1;
 
     int price = GetTutorialToolPrice((PropertyHolder*)m_pPropList40, 0xf51fc002, 3);
 
