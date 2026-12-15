@@ -184,24 +184,30 @@ void InitRelationshipManagerAttributes()
         AlwaysValid<int>, ToXml_0057cde0)
 }
 
+void Row0_00b1fbf0();
+void Row1_00b1fbf0();
+void Row2_00b1fbf0();
+void Row3_00b1fbf0();
+void Row4_00b1fbf0();
+void Row5_00b1fbf0();
 // @ 0x01325db0
 void InitSaveGameAttributes()
 {
     ADD(cSaveGame_sAttributes, 0,
         "savedGameVersionOnSave", 0x3f140b6, 4,
         Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00,
-        AlwaysValid<uint32_t>, ToXml_00675ca0)
+        (Simulator::ValidateFunction_t)&Row0_00b1fbf0, ToXml_00675ca0)
     ADD(cSaveGame_sAttributes, 1,
         "savedGameVersionOnGenerate", 0x3f140b7, 0,
         FUN_00ba66b0, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00,
-        AlwaysValid<uint32_t>, ToXml_00675ca0)
+        (Simulator::ValidateFunction_t)&Row1_00b1fbf0, ToXml_00675ca0)
 
     // buildVersionOnSave: once-initialized eastl::basic_string<wchar_t> static.
     g_fieldNameZeroF4 = 0;                          // 0x01689df4
     {
         Attribute a("buildVersionOnSave", 0x3f140b8, 0x18,
                     Read_00ba9400, Write_00ac87c0, FUN_00694c80, FUN_00694c10,
-                    AlwaysValid<uint32_t>, FUN_00acbbc0);
+                    (Simulator::ValidateFunction_t)&Row2_00b1fbf0, FUN_00acbbc0);
         if (!(g_buildVersionOnSaveGuard & 1)) {
             g_buildVersionOnSaveGuard |= 1;
             g_buildVersionOnSaveStr.mpBegin = gEmptyString16;
@@ -217,7 +223,7 @@ void InitSaveGameAttributes()
     {
         Attribute a("buildVersionOnGenerate", 0x3f140b9, 8,
                     Read_00ba9470, Write_00ac87c0, FUN_00694c80, FUN_00694c10,
-                    AlwaysValid<uint32_t>, FUN_00acbbc0);
+                    (Simulator::ValidateFunction_t)&Row3_00b1fbf0, FUN_00acbbc0);
         if (!(g_buildVersionOnGenerateGuard & 1)) {
             g_buildVersionOnGenerateGuard |= 1;
             g_buildVersionOnGenerateStr.mpBegin = gEmptyString16;
@@ -232,11 +238,11 @@ void InitSaveGameAttributes()
     ADD(cSaveGame_sTimestampOnSave, 0,
         "timestampOnSave", 0x3f140ba, 0x4c,
         FUN_00b26970, FUN_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
-        AlwaysValid<uint32_t>, ToXml_00ac8050)
+        (Simulator::ValidateFunction_t)&Row4_00b1fbf0, ToXml_00ac8050)
     ADD(cSaveGame_sTimestampOnGenerate, 0,
         "timestampOnGenerate", 0x3f140bb, 0x28,
         FUN_00b26970, FUN_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
-        AlwaysValid<uint32_t>, ToXml_00ac8050)
+        (Simulator::ValidateFunction_t)&Row5_00b1fbf0, ToXml_00ac8050)
 
     g_fieldNameZerosLo[0] = 0;                      // 0x01689dd0
     g_fieldNameZerosLo[1] = 0;                      // 0x01689dd4
