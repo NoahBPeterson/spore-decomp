@@ -2938,27 +2938,58 @@ void cSPPlayModeSubModeMovie_s0063_caf0::FUN_0063caf0(SubModeParams* p)
     IPropList_s0063_caf0* pl = gAppProperties_s0063_caf0;
     if (pl) {
         void* pr;
-        if (GetTyped(pl, 0x456f974, 0xd, &pr))
-            mTime = *((EA::Variant*)pr)->GetFloat();
-        if (GetTyped(pl, 0x456f975, 10, &pr))
-            mWidth = *((EA::Variant*)pr)->GetUint32();
-        if (GetTyped(pl, 0x456f976, 10, &pr))
-            mHeight = *((EA::Variant*)pr)->GetUint32();
-        if (GetTyped(pl, 0x456f977, 0xd, &pr))
-            mFPS = *((EA::Variant*)pr)->GetFloat();
-        if (GetTyped(pl, 0x456f978, 0xd, &pr))
-            mQuality = *((EA::Variant*)pr)->GetFloat();
-        if (GetTyped(pl, 0x456f979, 1, &pr))
-            mAudio = *((cProp*)pr)->GetBool();
+        if ((uintptr_t)pl & 0x100) {
+            if (GetTyped(pl, 0x456f974, 0xd, &pr))
+                mTime = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f975, 10, &pr))
+                mWidth = *((EA::Variant*)pr)->GetUint32();
+            if (GetTyped(pl, 0x456f976, 10, &pr))
+                mHeight = *((EA::Variant*)pr)->GetUint32();
+            if (GetTyped(pl, 0x456f977, 0xd, &pr))
+                mFPS = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f978, 0xd, &pr))
+                mQuality = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f979, 1, &pr))
+                *(char*)&mAudio = *((cProp*)pr)->GetBool();
+        } else if ((uintptr_t)pl & 0x200) {
+            if (GetTyped(pl, 0x456f974, 0xd, &pr))
+                mTime = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f975, 10, &pr))
+                mWidth = *((EA::Variant*)pr)->GetUint32();
+            if (GetTyped(pl, 0x456f976, 10, &pr))
+                mHeight = *((EA::Variant*)pr)->GetUint32();
+            if (GetTyped(pl, 0x456f977, 0xd, &pr))
+                mFPS = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f978, 0xd, &pr))
+                mQuality = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f979, 1, &pr))
+                *(char*)&mAudio = *((cProp*)pr)->GetBool();
+        } else {
+            if (GetTyped(pl, 0x456f974, 0xd, &pr))
+                mTime = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f975, 10, &pr))
+                mWidth = *((EA::Variant*)pr)->GetUint32();
+            if (GetTyped(pl, 0x456f976, 10, &pr))
+                mHeight = *((EA::Variant*)pr)->GetUint32();
+            if (GetTyped(pl, 0x456f977, 0xd, &pr))
+                mFPS = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f978, 0xd, &pr))
+                mQuality = *((EA::Variant*)pr)->GetFloat();
+            if (GetTyped(pl, 0x456f979, 1, &pr))
+                *(char*)&mAudio = *((cProp*)pr)->GetBool();
+        }
     }
     mField22c8 = mWidth;
     mField22cc = mHeight;
     ((cSPPlayModeSubModeMovie_s0063_ba50*)this)->LoadYouTubeCredentials();
     mUI->SetYTUsername(*(eastl::string_s0063_caf0*)&mField22fc);
     mUI->SetYTPassword(*(eastl::string_s0063_caf0*)&mField234c);
-    ((cSPPlayModeUI_s0063_4490*)mUI)->SetPrompt(((IConfigMgr_s0063_caf0*)SP::ConfigManager())->GetValue(0x5664a8b) != 0);
-    IMessageServer_s0063_caf0* ms = (IMessageServer_s0063_caf0*)GetMessageServer_s0063_caf0();
+    if (((IConfigMgr_s0063_caf0*)SP::ConfigManager())->GetValue(0x5664a8b))
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetPrompt(1);
+    else
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetPrompt(0);
     void* h = (char*)this + 0x14;
+    IMessageServer_s0063_caf0* ms = (IMessageServer_s0063_caf0*)GetMessageServer_s0063_caf0();
     mAutoServer = ms;
     mAutoHandler = h;
     mAutoTable = gMsgTable;
@@ -3347,62 +3378,54 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063d9e0()
 // @ 0x0063dc40
 void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063dc40()
 {
-    // 1. Look up / create the property list that carries the YouTube credentials.
-    uint32_t key = FNV1_String16A(0x811c9dc5, gYTPropName, 1);  // 0x932f30
-    IPropertyList_s0063_d9e0* pm = (IPropertyList_s0063_d9e0*)SP::PropertyManager(); // 0x67de30
-
-    void* pl = 0;                                             // [esp+0x10]
-    if (pl)
-        ((IReleasable*)pl)->Release();                        // stale-slot release
-    pm->v2c(key, 0x11ac192, &pl);                             // vtbl[0x2c] GetProperty
-
-    if (!pl) {
-        void* p = operator new[](0x38, (const char*)0x13eb430, 0, 0, 0, 0);  // 0x0F473A0
-        if (p)
-            p = PropertyList_Ctor(p, 0);                      // 0x6a1c40 (this in ecx)
-        else
-            p = 0;
-        if (p != pl) {
-            void* old = pl;
-            if (p)
-                ((IReleasable*)p)->r0();                      // vtbl[0]
-            pl = p;
-            if (old)
-                ((IReleasable*)old)->Release();               // vtbl[4]
+    struct LocalVar : EA::Variant {
+        using EA::Variant::Construct;
+    };
+    struct LocalStr {
+        void* mpBegin;
+        void* mpEnd;
+        void* mpCapacity;
+        uint32_t mAlloc;
+        LocalStr() : mpBegin((void*)eastl::gEmptyString16), mpEnd((void*)eastl::gEmptyString16),
+                     mpCapacity((char*)eastl::gEmptyString16 + 1) {}
+        __declspec(nothrow) ~LocalStr() {
+            if (((char*)mpCapacity - (char*)mpBegin) > 1 && mpBegin)
+                operator delete(mpBegin);
         }
-        char* q = (char*)pl + 8;
-        *(uint32_t*)(q + 0) = key;                            // +8
-        *(uint32_t*)(q + 4) = 0xb1b104;                       // +0xc
-        *(uint32_t*)(q + 8) = 0x11ac192;                      // +0x10
+    };
+
+    EA::AutoRefCount<SP::cPropertyList> pl;
+    uint32_t key = EA::Hash::FNV1_String16(gYTPropName, 0x811c9dc5, 1);
+    IPropertyList_s0063_d9e0* pm = (IPropertyList_s0063_d9e0*)SP::PropertyManager();
+    pm->v2c(key, 0x11ac192, (void*)pl.AsPPTypeParam());
+
+    const void* pUser;
+    if (!pl) {
+        void* p = operator new[](0x38, "Editor", 0, 0, 0, 0);
+        pl = p ? (SP::cPropertyList*)((CPropList*)p)->init() : 0;
+        pl.mpObject->mKey = EA::ResourceMan::Key(key, 0xb1b104, 0x11ac192);
+        pUser = &mYTUsername;
+    } else {
+        pUser = &mYTUsername;
     }
 
-    // 2. Publish the username as a property (0x93dd80 builds the Variant from a string16).
-    Variant_s0063_d9e0 v1;
-    Variant_FromString16(&v1, 0, &mYTUsername, 1, 0x10, 9, 0x12);   // 0x93dd80
-    ((IPropertyList_s0063_d9e0*)pl)->v14(0x5664bf5, &v1);                   // vtbl[0x14]
-    if (v1.flags & 4)
-        ((EA::Variant*)&v1)->Destruct(false);
-
-    // 3. Encrypt the password, then publish it as a property.
-    NoThrowStr enc;                                              // [esp+0x14] (wstring-shaped temp)
-    Encrypt(&enc, &mYTPassword);                                 // 0x60bcf0
-    Variant_s0063_d9e0 v2;
-    Variant_FromString16(&v2, 0, &enc, 1, 0x10, 9, 0x12);        // 0x93dd80
-    ((IPropertyList_s0063_d9e0*)pl)->v14(0x5664bf6, &v2);                   // vtbl[0x14]
-    if (v2.flags & 4)
-        ((EA::Variant*)&v2)->Destruct(false);
-
-    // 4. Save the credentials through the named save area.
-    ISaveArea_s0063_d9e0* sa = (ISaveArea_s0063_d9e0*)SP_GetSaveArea(0x11ac192);                      // 0x6b1f90
-    if (sa) {
-        NoThrowStr name;                                         // [esp]
-        SP_SaveNamedResource((eastl::string_s0063_d9e0*)&name, gYTPropName, sa); // 0x6b4010
+    {
+        LocalVar v1;
+        v1.Construct(0x12, 9, pUser, 0x10, 1);
+        pl->SetProperty(0x5664bf5, v1);
     }
 
-    // 5. Release the property list.
-    if (pl)
-        ((IReleasable*)pl)->Release();                           // vtbl[4]
-}
+    LocalStr enc;
+    Encrypt(&mYTPassword, &enc);
+    {
+        LocalVar v2;
+        v2.Construct(0x12, 9, &enc, 0x10, 1);
+        pl->SetProperty(0x5664bf6, v2);
+    }
+
+    void* sa = SP_GetSaveArea(0x11ac192);
+    if (sa)
+        SP_SaveNamedResource(pl.mpObject, gYTPropName, sa);}
 
 // @ 0x0063de20
 void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063de20(int dt)
@@ -4044,40 +4067,54 @@ void Movie::LayoutYouTube()
 // @ 0x00f055c0
 void Movie::SaveUploadSettings()
 {
-    void* pm = SP::PropertyManager();
-    void* pl = 0;
-    ((void (__thiscall*)(void*, int, int, void**))
-     ((void**)*(void**)pm)[0x2c / 4])(pm, 0x3a39cb0d, 0x11ac192, &pl);
+    struct LocalVar : EA::Variant {
+        using EA::Variant::Construct;
+    };
+    struct LocalStr {
+        void* mpBegin;
+        void* mpEnd;
+        void* mpCapacity;
+        uint32_t mAlloc;
+        LocalStr() : mpBegin((void*)eastl::gEmptyString16), mpEnd((void*)eastl::gEmptyString16),
+                     mpCapacity((char*)eastl::gEmptyString16 + 1) {}
+        __declspec(nothrow) ~LocalStr() {
+            if (((char*)mpCapacity - (char*)mpBegin) > 1 && mpBegin)
+                operator delete(mpBegin);
+        }
+    };
 
-    if (pl == 0) {
-        void* mem = operator new[](0x38, (const char*)0x148b8a4, 0, 0, 0, 0);
-        pl = mem != 0 ? ((CPropList*)mem)->init() : 0;
-        at<int>(pl, 8)  = 0x3a39cb0d;
-        at<int>(pl, 0xc) = 0xb1b104;
-        at<int>(pl, 0x10) = 0x11ac192;
+    EA::AutoRefCount<SP::cPropertyList> pl;
+    void* pm = SP::PropertyManager();
+    ((void (__thiscall*)(void*, int, int, void*))
+     ((void**)*(void**)pm)[0x2c / 4])(pm, 0x3a39cb0d, 0x11ac192, pl.AsPPTypeParam());
+
+    const void* pUser;
+    if (!pl) {
+        void* mem = operator new[](0x38, "Simulator/cPropertyList", 0, 0, 0, 0);
+        pl = mem != 0 ? (SP::cPropertyList*)((CPropList*)mem)->init() : 0;
+        pl.mpObject->mKey = EA::ResourceMan::Key(0x3a39cb0d, 0xb1b104, 0x11ac192);
+        pUser = (char*)this + 0x8c;
+    } else {
+        pUser = (char*)this + 0x8c;
     }
 
-    Variant v;
-    v.Construct(0x12, 9, (char*)this + 0x8c, 0x10, 1);
-    ((void (__thiscall*)(void*, int, Variant*))
-     ((void**)*(void**)pl)[0x14 / 4])(pl, 0x5664bf5, &v);
-    if (v.mFlags & 4)
-        ((EA::Variant*)&v)->Destruct(0);
+    {
+        EA::Variant v1;
+        ((LocalVar*)&v1)->Construct(0x12, 9, pUser, 0x10, 1);
+        pl->SetProperty(0x5664bf5, v1);
+    }
 
-    EaStr enc;
-    Encrypt(&enc, (char*)this + 0x9c);
-
-    Variant v2;
-    v2.Construct(0x12, 9, &enc, 0x10, 1);
-    ((void (__thiscall*)(void*, int, Variant*))
-     ((void**)*(void**)pl)[0x14 / 4])(pl, 0x5664bf6, &v2);
-    if (v2.mFlags & 4)
-        ((EA::Variant*)&v2)->Destruct(0);
+    LocalStr enc;
+    Encrypt((char*)this + 0x9c, &enc);
+    {
+        EA::Variant v2;
+        ((LocalVar*)&v2)->Construct(0x12, 9, &enc, 0x10, 1);
+        pl->SetProperty(0x5664bf6, v2);
+    }
 
     void* area = SP_GetSaveArea(0x11ac192);
     if (area != 0)
-        SP_SaveNamedResource(g_ytLoginKey, enc.mpBegin, area);
-}
+        SP_SaveNamedResource(pl.mpObject, g_ytLoginKey, area);}
 
 // @ 0x00f05790
 void Movie::RefreshPanel()
@@ -4327,73 +4364,96 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
 // @ 0x00f06150
 bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
 {
-    char s1[0x10], s2[0x10];
-
-    void* wnd = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d50, 1);
-    void* text = ((FnR0) VT(wnd, 0x3c))(wnd);
-    char tmpA[0x10];
-    ConvertToString8Impl(tmpA, (const wchar_t*) text, 0xffffffff);
-    sprintfA(s1, "%s", *((void**) (tmpA + 4)));
-
-    wnd = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d78, 1);
-    text = ((FnR0) VT(wnd, 0x3c))(wnd);
-    char tmpB[0x10];
-    char* r = (char*) ConvertToString8Impl(tmpB, (const wchar_t*) text, 0xffffffff);
-    if (r != tmpA)
-        ((BasicString*) tmpA)->assign(*((const char**) r), *((const char**) (r + 4)));
-    {
-        void* b = *((void**) (tmpB + 4));
-        void* e = *((void**) (tmpB + 8));
-        if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator delete[](b);
-    }
+    struct RawStr8 {
+        char* mpBegin;
+        char* mpEnd;
+        char* mpCapacity;
+        int mAllocator;
+        RawStr8() : mpBegin(eastl::gEmptyString8), mpEnd(eastl::gEmptyString8), mpCapacity(eastl::gEmptyString8 + 1) {}
+    };
+    struct FourStringsLocal {
+        RawStr8 s[4];
+    };
+    struct Str8Pod {
+        char* mpBegin;
+        char* mpEnd;
+        char* mpCapacity;
+        int mAllocator;
+    };
+    struct Str8Scoped {
+        char* mpBegin;
+        char* mpEnd;
+        char* mpCapacity;
+        int mAllocator;
+        ~Str8Scoped() {
+            if ((int)(mpCapacity - mpBegin) > 1 && mpBegin)
+                operator delete[](mpBegin);
+        }
+    };
+    struct UrlStr {
+        const wchar_t* mpBegin;
+    };
+    struct VideoSource {
+        virtual void v00() {}
+        virtual void v01() {}
+        virtual void v02() {}
+        virtual void v03() {}
+        virtual void v04() {}
+        virtual const UrlStr* GetURL() { return 0; }
+    };
 
     bool failed = false;
-    bool parentDirValid = false;
-    if (*((void**) (tmpA + 4)) != *((void**) tmpA)) {
-        char d = FindParentDir2(*(EStr8_s00f0_5ee0*) tmpA);
-        parentDirValid = (d != 0);
+    FourStringsLocal strings;
+    char tmpA[0x10];
+
+    EA::UTFWin::IWindow* wnd = (EA::UTFWin::IWindow*) ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d50, 1);
+    ConvertToString8Impl(tmpA, wnd->GetText(), 0xffffffff);
+    sprintfA(&strings.s[0], "%s", *((void**) tmpA));
+
+    wnd = (EA::UTFWin::IWindow*) ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d78, 1);
+    {
+        Str8Scoped tmpB;
+        char* r = (char*) ConvertToString8Impl(&tmpB, wnd->GetText(), 0xffffffff);
+        if (r != tmpA)
+            ((BasicString*) tmpA)->assign(*((const char**) r), *((const char**) (r + 4)));
     }
-    if (!parentDirValid) {
-        wnd = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x3f67620, 1);
-        ((FnWin2) VT(wnd, 0x7c))(wnd, 1, 0);
-        FUN_00809db0(GetHandlerSub(), (void const*)0x15ad4d4);
+
+    if ((int)(*((char**) (tmpA + 4)) - *((char**) tmpA)) == 0 || !FindParentDir2(*(EStr8_s00f0_5ee0*) tmpA)) {
+        wnd = (EA::UTFWin::IWindow*) ((SP::cSPUILayout*) mUI)->FindWindowByID(0x3f67620, 1);
+        wnd->SetFlag(1, false);
+        FUN_00809db0(GetHandlerSub(), (void const*)(g_15ad4a4 + 0x30));
         mDialog = 0xe;
         failed = true;
     }
-    sprintfA(s2, "%s", *((void**) (tmpA + 4)));
+    sprintfA(&strings.s[1], "%s", *((void**) tmpA));
 
-    wnd = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d90, 1);
-    text = ((FnR0) VT(wnd, 0x3c))(wnd);
-    r = (char*) ConvertToString8Impl(tmpB, (const wchar_t*) text, 0xffffffff);
-    if (r != tmpA)
-        ((BasicString*) tmpA)->assign(*((const char**) r), *((const char**) (r + 4)));
+    wnd = (EA::UTFWin::IWindow*) ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d90, 1);
     {
-        void* b = *((void**) (tmpB + 4));
-        void* e = *((void**) (tmpB + 8));
-        if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator delete[](b);
+        Str8Scoped tmpB;
+        char* r = (char*) ConvertToString8Impl(&tmpB, wnd->GetText(), 0xffffffff);
+        if (r != tmpA)
+            ((BasicString*) tmpA)->assign(*((const char**) r), *((const char**) (r + 4)));
     }
-    sprintfA(s2, "%s", *((void**) (tmpA + 4)));
+    sprintfA(&strings.s[2], "%s", *((void**) tmpA));
 
     {
-        void* ms = FUN_0067de40();
-        void* v = ((FnR0) VT(ms, 0x14))(ms);
-        char tmpC[0x10];
-        char* s = (char*) ConvertToString8Impl(tmpC, *((const wchar_t**) v), 0xffffffff);
-        sprintfA(s2, "%s", *((void**) s));
+        VideoSource* ms = (VideoSource*) FUN_0067de40();
+        const wchar_t* url = ms->GetURL()->mpBegin;
+        Str8Scoped tmpC;
+        char* s = (char*) ConvertToString8Impl(&tmpC, url, 0xffffffff);
+        sprintfA(&strings.s[3], "%s", *(Str8Pod*)s);
     }
     if (!failed) {
         void* msvr = (cMessageServer*)SP::MessageServer();
-        ((FnR3) VT(msvr, 0x14))(msvr, (void*) 0x56cd8c4, s1, (void*) 0);
+        ((FnR3) VT(msvr, 0x14))(msvr, (void*) 0x56cd8c4, &strings, (void*) 0);
     }
     {
-        void* b = *((void**) (s1 + 4));
-        void* e = *((void**) (s1 + 8));
+        void* b = *((void**) tmpA);
+        void* e = *((void**) (tmpA + 8));
         if ((int) ((char*) e - (char*) b) > 1 && b)
             operator delete[](b);
     }
-    ((FourStrings_s00f0_5ee0*) s2)->Dtor_00637570();
+    ((FourStrings_s00f0_5ee0*) &strings)->Dtor_00637570();
     return failed;
 }
 

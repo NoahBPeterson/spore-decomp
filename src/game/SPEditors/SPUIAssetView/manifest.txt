@@ -23,3 +23,4 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?SporepediaVecSetSize@@YAXH@Z  0065aed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?SetWindowArea@AssetView@@QAEXD@Z  00657ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?m57460@cSPUIAssetView@@QAEX_N@Z  00657460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?FUN_00659ec0@G@@QAEXXZ  00659ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -114,3 +114,4 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?Method@Binder@@QAEXE@Z  00447030  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?C5a0@Blk_s0044_bcf0@@QAE_NH@Z  0044c5a0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00451ef0@cSPEditorBlock_s0045_1ef0@@QAEXPAX@Z  00451ef0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?A4aaa0@Blk_s0044_9ed0@@QAE?AUBBox@@H@Z  0044aaa0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

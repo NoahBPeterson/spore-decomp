@@ -7926,11 +7926,28 @@ int Blk_s0044_9ed0::FUN_0044aa10(int i)
 // @ 0x0044aaa0
 BBox Blk_s0044_9ed0::A4aaa0(int mode)
 {
+    struct Pad {
+        static __forceinline void N6() { uint32_t s[6]; }
+        static __forceinline void N22() { uint32_t s[22]; }
+        static __forceinline void N2() { uint32_t s[2]; }
+    };
+    struct XfL {
+        unsigned short flags;
+        unsigned short count;
+        V3Q pos;
+        float scale;
+        Mat9 mat;
+        __forceinline void SetPosition(const V3Q& p) { pos = p; flags |= 4; ++count; }
+        __forceinline void SetOrientation(const Mat9& m) { mat = m; flags |= 2; ++count; }
+        __forceinline void SetScale(float s) { scale = s; ++count; }
+    };
     BBox box;
     box.Reset();
+    Pad::N6();
     if (mModel.get() && mModelWorld.get())
         mModelWorld->GetBounds(mModel.get(), &box);
-    if (box.mMin.x > box.mMax.x || box.mMin.x == -FLT_MAX || box.mMax.x == FLT_MAX)
+    Pad::N22();
+    if (((BBox_s0044_ae00*)&box)->IsInverted() || ((BBox_s0044_ae00*)&box)->IsInfinite())
         box.SetCenterRadius(&kZeroVec, 0.01f);
     switch (mode) {
     case 1:
@@ -7938,23 +7955,15 @@ BBox Blk_s0044_9ed0::A4aaa0(int mode)
         break;
     case 0: {
         Xform tf;
-        tf.pos = mPosition;
-        tf.flags |= 4;
-        tf.version += 1;
-        tf.orient = mOrientation;
-        tf.flags |= 2;
-        tf.version += 1;
-        tf.scale = mUniformScale;
-        tf.version += 1;
+        ((XfL*)&tf)->SetPosition(*(const V3Q*)&mPosition);
+        ((XfL*)&tf)->SetOrientation(*(const Mat9*)&mOrientation);
+        ((XfL*)&tf)->SetScale(mUniformScale);
         box.TransformBy(&tf);
         break;
     }
     }
-    float scale;
-    if (mode == 2)
-        scale = 1.0f;
-    else
-        scale = mUniformScale;
+    Pad::N2();
+    float scale = (mode == 2) ? 1.0f : mUniformScale;
     return box;
 }
 

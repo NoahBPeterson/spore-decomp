@@ -1,3 +1,1 @@
 00661020 242 cSPUIFeedFilter constructor - complete, many field stores not byte-exact; equiv PASS (400 valid, 100% cov): FUN_0066a5e0 is __thiscall on this+0x44 (2 stack args), the old cdecl form leaked 4 bytes
-00661180 270 GetArcheTypeAssetKeys - complete, constraint/template path differs
-00661390 278 vector<E34>::operator= - complete, three-branch assign not byte-exact

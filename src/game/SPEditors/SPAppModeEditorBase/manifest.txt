@@ -123,3 +123,5 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?GetMask@cAppModeEditorBase_s0057_9e20@SP@@QAE?AUBits128@@XZ  0057a960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_0057e340@cAppModeEditorBase_s0057_d710@@QAEX_N@Z  0057e340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?PopulateScriptList@@YA_NPAUListUI@@PBDPAUCharVec@@@Z  0057efa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?BuildPartMask@cAppModeEditorBase_s0057_9e20@SP@@QAEXPAUBits128@@PAX1H@Z  0057ac00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ReadEditorInfo@cEditorInfoIO@@QAEXXZ  00580df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

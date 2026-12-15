@@ -2589,26 +2589,37 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
         while (job->GetStatus() == 4) {
         }
     }
+    struct SlotIds {
+        __forceinline uint32_t Get(uint32_t i) {
+            const uint32_t ids[5] = { 0x3eab260, 0x3f15ea8, 0x3f15ef8, 0x3f6c0e8, 0x3f6c188 };
+            return ids[i];
+        }
+    } slotIds;
+    struct LocalImgRef {
+        IImageRef* mpObject;
+        __forceinline LocalImgRef() : mpObject(0) {}
+        __forceinline ~LocalImgRef() { if (mpObject) mpObject->Release(); }
+        __forceinline void Assign(IImageRef* p) {
+            if (p) {
+                p->AddRef();
+                mpObject = p;
+            }
+        }
+    };
     for (uint32_t i = 0; i < 5; ++i) {
-        const uint32_t ids[5] = { 0x3eab260, 0x3f15ea8, 0x3f15ef8, 0x3f6c0e8, 0x3f6c188 };
-        void* win = ((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(ids[i]);
+        void* win = ((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(slotIds.Get(i));
         if (!win)
             continue;
+        LocalImgRef img;
         uint32_t idx = mCurrentFirstPhotoIndex + i;
-        cPlayModePhoto_s0063_2780* p = 0;
-        if (idx < mPhotos.size())
-            p = mPhotos.mpBegin[idx].mpObject;
-        if (p) {
-            ((::cSPPlayModeUI_s0063_4490_b*)mUI)->ShowToolTip(ids[i], 0x583897c, (unsigned int)(g_13fe63c), (cSPUITooltipWinProc_s0063_4490_b*)(mTooltip[i].mpObject), 0);
+        if (idx < mPhotos.size() && mPhotos.mpBegin[idx].mpObject) {
+            cPlayModePhoto_s0063_2780* p = mPhotos.mpBegin[idx].mpObject;
+            ((::cSPPlayModeUI_s0063_4490_b*)mUI)->ShowToolTip(slotIds.Get(i), 0x583897c, (unsigned int)(g_13fe63c), (cSPUITooltipWinProc_s0063_4490_b*)(mTooltip[i].mpObject), 0);
             if (p->bIsLoaded) {
                 void* raster = (void*)FUN_0067dd60_s0063_2780()->Lookup(p->keyC, kCSAPhotoGroup, 0);
                 FUN_0067dd60_s0063_2780()->AddRasterRef(raster);
-                IImageRef* img = (IImageRef*)GetImageFromRaster(this, 0, raster);
-                if (img)
-                    img->AddRef();
-                FUN_008068d0(win, (int)img, 0);
-                if (img)
-                    img->Release();
+                img.Assign((IImageRef*)((void* (__thiscall*)(void*, void*))GetImageFromRaster)(this, raster));
+                FUN_008068d0(win, (int)img.mpObject, 0);
             } else {
                 mLoadedCount[i] = p->photo_guid;
                 ShowThumbnailAsync((const ResourceKey*)&p->raster10, p->photo_guid, (int)i, win, 0);
@@ -2616,7 +2627,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
         } else {
             mLoadedCount[i] = 0;
             FUN_008068d0(win, 0, 0);
-            ((cSPPlayModeUI_s0063_4490*)mUI)->RemoveTooltip(ids[i], mTooltip[i].mpObject);
+            ((cSPPlayModeUI_s0063_4490*)mUI)->RemoveTooltip(slotIds.Get(i), mTooltip[i].mpObject);
         }
     }
 }

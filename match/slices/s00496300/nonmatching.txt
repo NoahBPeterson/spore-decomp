@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00496bb0  150  complete bone/handle lookup; logic present, intermediate locals and vtable-call shape differ

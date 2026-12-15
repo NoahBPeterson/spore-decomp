@@ -211,28 +211,23 @@ void cSPCasual_Path::ExpandNode(PathNode* node)
 // @ 0x0062e010
 bool cSPCasual_Path::FindPath(float sx, float sy, float gx, float gy)
 {
-  float cx = sx;
-  float cy = sy;
-  float hw = mWidthIncr * 0.5f;
-  float hl = mLengthIncr * 0.5f;
-  if (cx < mStartingOffset.x - hw) cx = mStartingOffset.x;
-  if (cy < mStartingOffset.y - hl) cy = mStartingOffset.y;
-  float maxX = mWidth + mStartingOffset.x;
-  if (maxX + hw < cx) cx = maxX;
-  float maxY = mLength + mStartingOffset.y;
-  if (maxY + hl < cy) cy = maxY;
-  PathNode* start = &mGrid[0][0] + ((int)(((cx - mStartingOffset.x) + hw) / mWidthIncr) * 64 +
-                                    (int)(((cy - mStartingOffset.y) + hl) / mLengthIncr));
-  mStartNode = start;
-  float ex = gx;
-  float ey = gy;
-  if (ex < mStartingOffset.x - hw) ex = mStartingOffset.x;
-  if (ey < mStartingOffset.y - hl) ey = mStartingOffset.y;
-  if (maxX + hw < ex) ex = maxX;
-  if (maxY + hl < ey) ey = maxY;
-  PathNode* goal = &mGrid[0][0] + ((int)(((ex - mStartingOffset.x) + hw) / mWidthIncr) * 64 +
-                                   (int)(((ey - mStartingOffset.y) + hl) / mLengthIncr));
-  mGoalNode = goal;
+  struct Local {
+    static __forceinline PathNode* FindNode(cSPCasual_Path* p, float x, float y) {
+      float hw = p->mWidthIncr * 0.5f;
+      float hl = p->mLengthIncr * 0.5f;
+      if (x < p->mStartingOffset.x - hw) x = p->mStartingOffset.x;
+      if (y < p->mStartingOffset.y - hl) y = p->mStartingOffset.y;
+      if (p->mWidth + p->mStartingOffset.x + hw < x) x = p->mWidth + p->mStartingOffset.x;
+      if (p->mLength + p->mStartingOffset.y + hl < y) y = p->mLength + p->mStartingOffset.y;
+      int ix = (int)(-((x - p->mStartingOffset.x) + hw) / p->mWidthIncr);
+      int iy = (int)(-((y - p->mStartingOffset.y) + hl) / p->mLengthIncr);
+      return &p->mGrid[0][0] - (ix * 64 + iy);
+    }
+  };
+  mStartNode = Local::FindNode(this, sx, sy);
+  PathNode* start = mStartNode;
+  mGoalNode = Local::FindNode(this, gx, gy);
+  PathNode* goal = mGoalNode;
   if (start == 0 || goal == 0 || start == goal) return false;
   if (goal->mPassable != 0) {
     PathNode* n = FindPassableNeighbor(goal, start);
@@ -243,24 +238,29 @@ bool cSPCasual_Path::FindPath(float sx, float sy, float gx, float gy)
     PathNode* n = FindPassableNeighbor(start, 0);
     if (n != 0) mStartNode = n;
   }
-  mOpenList.clear();
-  mOpenList.push_back(mStartNode);
+  NodeVector& ol = mOpenList;
+  {
+    PathNode** first = ol.mpBegin;
+    PathNode** last = ol.mpEnd;
+    memcpy(first, last, (uint32_t)((char*)ol.mpEnd - (char*)last));
+    ol.mpEnd -= (last - first);
+  }
+  ol.push_back(mStartNode);
   PathNode* cur = mStartNode;
   mPathFound = false;
   cur->mParent = 0;
-  if (!mPathFound) {
-    while (ExpandNode(cur), !mPathFound) {
-      cur = GetBestOpenNode();
-      if (cur == 0) return false;
-      if (mPathFound) return true;
-    }
-    PathNode* n = mGoalNode;
-    if (n != mStartNode) {
-      do {
+  while (!mPathFound) {
+    ExpandNode(cur);
+    if (mPathFound) {
+      PathNode* n = mGoalNode;
+      while (n != mStartNode) {
         n->mParent->mChild = n;
         n = n->mParent;
-      } while (n != mStartNode);
+      }
+      return true;
     }
+    cur = GetBestOpenNode();
+    if (cur == 0) return false;
   }
   return true;
 }

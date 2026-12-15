@@ -1225,6 +1225,14 @@ Vector3_s0049_b340 operator*(const Vector3_s0049_b340& v, const float& s);      
 Vector3_s0049_b340* Vector3_Scale_s0049_b340(Vector3_s0049_b340* out, const float* s, const Vector3_s0049_b340* v);   // 0x41de40 (plane-hit path)
 Vector3_s0049_b340 operator-(const Vector3_s0049_b340& v);                           // 0x422020
 Vector3_s0049_b340 Normalize(const Vector3_s0049_b340& v);                           // 0x436ce0
+Vector3_s0049_b340 operator/(const Vector3_s0049_b340& v, const float& s);           // 0x453880
+inline Vector3_s0049_b340 Normalize_0049b8b0(const Vector3_s0049_b340& v)            // 0x436ce0
+{
+    float lenSq = v.x * v.x + v.y * v.y + v.z * v.z;
+    float len = sqrtf(lenSq);
+    Vector3_s0049_b340 r = v / len;
+    return r;
+}
 Vector3_s0049_b340 Cross(const Vector3_s0049_b340& a, const Vector3_s0049_b340& b);             // 0x44e460
 Matrix3_s0049_b340 operator*(const Matrix3_s0049_b340& a, const Matrix3_s0049_b340& b);         // 0x41de20
 bool Vector3Equal(const Vector3_s0049_b340* a, const Vector3_s0049_b340* b);         // 0x4232c0
@@ -8358,23 +8366,40 @@ void FUN_00496b60(HolderA* a, float f)
 // @ 0x00496bb0
 int FUN_00496bb0(char* p, float f)
 {
+    struct H {
+        static __forceinline int Get3e0(int c) { return *(int*)(c + 0x3e0); }
+        static __forceinline void* Get3ec(int c) { return *(void**)(c + 0x3ec); }
+        static __forceinline void Assign(Vector3_s0049_6300& d, const Vector3_s0049_6300* s) {
+            d.x = s->x; d.y = s->y; d.z = s->z;
+        }
+    };
     Bone* bone = (Bone*)GetBoneForHandle(p + 100);
     int c = 0;
     if (bone != 0)
         c = (int)bone->Get();
-    if (bone != 0 && bone->v4() == 0x50e8e23 && c != 0 &&
-        *(int*)(c + 0x3e0) != 0) {
-        int t = bone->GetSomething();
+    if (bone != 0 && bone->v4() == 0x50e8e23 && c != 0 && H::Get3e0(c) != 0) {
+        int t = ((Bone*)H::Get3ec(H::Get3e0(c)))->GetSomething();
         if (t != 0 && p != 0) {
+            float len;
+            float val;
             Vector3_s0049_6300 d;
-            Vector3_Sub_s0049_6300(&d, (Vector3_s0049_6300*)(t + 0xc), (Vector3_s0049_6300*)(p + 0xc));
-            float len = VectorLength(&d);
-            if (len < 0.01f) {
-                float s = f >= 0.0f ? 1.0f : -1.0f;
-                int n = ((Bone*)c)->Check();
-                if (s != (float)n)
-                    c = *(int*)(c + 0x3e0);
+            {
+                Vector3_s0049_6300 tmp;
+                H::Assign(d, Vector3_Sub_s0049_6300(&tmp, (Vector3_s0049_6300*)(t + 0xc), (Vector3_s0049_6300*)(p + 0xc)));
+                len = VectorLength(&d);
             }
+            if (len < 0.01f) {
+                val = f;
+                if (((val < 0.0f) ? -1.0f : 1.0f) == (float)((Bone*)c)->Check())
+                    return c;
+                else {
+                    ScratchSlots<1>();
+                    return H::Get3e0(c);
+                }
+            }
+        }
+        else {
+            return c;
         }
     }
     return c;
@@ -8771,52 +8796,54 @@ bool FUN_00498850(Handle* h, AutoRef<IPicker> picker)
 // @ 0x00498f10
 Block* FUN_00498f10(Block* blk, Vec3_s0049_8470 origin, Vec3_s0049_8470 dir, AutoRef<IPicker> picker, P3* outHit, P3* outNormal, int a30, int a34, int a38)
 {
-    AutoRefModel<Model> model(blk->mEditorModel.mp);
-    Block* result = 0;
-    int skinId = blk->GetSkinIdentifierForPicking();
-    Block* pinned = 0;
-    P3 hit, normal;
+    struct H {
+        static __forceinline Model* GetModel(Block* b) { return b->mEditorModel.mp; }
+        static __forceinline const P3* Ptr(const Vec3_s0049_8470& v) { ScratchSlots<1>(); return (const P3*)&v; }
+    };
+    struct ModelGuard {
+        Model* mp;
+        __forceinline ModelGuard(Model* p) : mp(p) { if (mp) mp->rc.AddRef(); }
+        __forceinline ~ModelGuard() { if (mp) { ScratchSlots<3>(); mp->rc.Release(); } }
+    } y(H::GetModel(blk));
+    Block* p = 0;
+    int u = blk->GetSkinIdentifierForPicking();
+    Block* f = 0;
+    P3 fb, v;
     if (!blk->mFlags.test(0xb))
-        pinned = PickBlockForPinning(blk, a30, origin, dir, &hit, &normal, a38, a34);
-    result = pinned;
-    *outHit = hit;
-    *outNormal = normal;
-    if (picker.mp != 0 && skinId != 3) {
-        bool swapped = false;
-        P3 hit1, n1;
-        float d1;
-        bool found = picker->RayCast(skinId, origin, dir, &hit1, &n1, &d1, true);
-        if (skinId == 1) {
-            P3 hit2, n2;
-            float d2;
-            if (picker->RayCast(2, origin, dir, &hit2, &n2, &d2, true)) {
-                if (!found || d1 > d2) {
-                    hit1 = hit2;
-                    n1 = n2;
-                    swapped = true;
+        f = PickBlockForPinning(blk, a30, origin, dir, &fb, &v, a38, a34);
+    p = f;
+    *outHit = fb;
+    *outNormal = v;
+    if (picker.mp != 0 && u != 3) {
+        bool lo = false;
+        P3 vec, min;
+        float coords;
+        bool scale = picker->RayCast(u, origin, dir, &vec, &min, &coords, true);
+        if (u == 1) {
+            P3 count, w;
+            float position;
+            if (picker->RayCast(2, origin, dir, &count, &w, &position, true)) {
+                if (!scale || coords > position) {
+                    vec = count;
+                    min = w;
+                    lo = true;
                 }
-                found = true;
+                scale = true;
             }
         }
-        if (found) {
-            bool take = true;
-            if (pinned != 0) {
-                P3 tmp;
-                Vec3_s0049_8470 d = *(Vec3_s0049_8470*)FUN_0041db10(&tmp, (P3*)&origin, &hit);
-                float len = VectorLength((P3*)&d);
-                take = len > d1;
-            }
-            if (take) {
-                *outHit = hit1;
-                *outNormal = n1;
-                if (swapped)
-                    result = picker->PickResult(2, *(Vec3_s0049_8470*)&hit1);
+        if (scale) {
+            struct P3U : P3 { __forceinline P3U() {} };
+            if (f == 0 || VectorLength(H::Ptr(Vec3_s0049_8470(*(Vec3_s0049_8470*)FUN_0041db10(&P3U(), (P3*)&origin, &fb)))) > coords) {
+                *outHit = vec;
+                *outNormal = min;
+                if (lo)
+                    p = picker->PickResult(2, *(Vec3_s0049_8470*)&vec);
                 else
-                    result = picker->PickResult(skinId, *(Vec3_s0049_8470*)&hit1);
+                    p = picker->PickResult(u, *(Vec3_s0049_8470*)&vec);
             }
         }
     }
-    return result;
+    return p;
 }
 
 // @ 0x00499410
@@ -9192,36 +9219,43 @@ Matrix3_s0049_b340 GetSnapOrientation(cSPEditorBlock_s0049_b340* block, Vector3_
 // @ 0x0049b8b0
 void GetMissPlane(cSPEditorBlock_s0049_b340* block, Vector3_s0049_b340 dir, Vector3_s0049_b340* outPos, Vector3_s0049_b340* outNormal)
 {
-    float d = dir.x * g_SymmetryAxis_s0049_b340.x + dir.y * g_SymmetryAxis_s0049_b340.y + dir.z * g_SymmetryAxis_s0049_b340.z;
-    cSPEditorModel_s0049_b340* model = block->mEditorModel;
+    struct V3Triv {
+        float x, y, z;
+    };
+    struct H {
+        static __forceinline float Add3(float a, float b, float c) {
+            return (a + b) + c;
+        }
+        static __forceinline const Vector3_s0049_b340* Ptr(const Vector3_s0049_b340& v) {
+            return &v;
+        }
+    };
+    float d = H::Add3(dir.x * g_SymmetryAxis_s0049_b340.x, dir.y * g_SymmetryAxis_s0049_b340.y, dir.z * g_SymmetryAxis_s0049_b340.z);
+    cSPEditorModel_s0049_b340* m = block->mEditorModel;
 
-    if (model->UsingSymmetry() && block->TestFlag(0xf) && fabs(d) < 0.8f) {
-        *outNormal = g_UpAxis_s0049_b340;
-        *outPos = g_ZeroVector;
+    if (m->UsingSymmetry() && block->TestFlag(0xf) && (float)fabs(d) < 0.8f) {
+        *(V3Triv*)outNormal = *(V3Triv*)&g_UpAxis_s0049_b340;
+        *(V3Triv*)outPos = *(V3Triv*)&g_ZeroVector;
         return;
     }
 
     if (block->IsPinnedOrLocked(0)) {
-        Vector3_s0049_b340 side = -dir;
-        side.z = 0.0f;
+        Vector3_s0049_b340 side(*H::Ptr(-dir));
+        side[2] = 0.0f;
 
-        *outPos = model->FUN_4abbc0(block->mPosition, block, 1, 1, g_ZAxis_s0049_b340);
+        *(V3Triv*)outPos = *(const V3Triv*)&m->FUN_4abbc0(block->mPosition, block, 1, 1, g_ZAxis_s0049_b340);
 
-        Vector3_s0049_b340 negOne;
-        negOne.x = -1.0f;
-        negOne.y = -1.0f;
-        negOne.z = -1.0f;
-        if (Vector3Equal(outPos, &negOne))
-            *outPos = (side * model->FUN_4adaa0()) * 0.5f;
+        if (Vector3Equal(outPos, &Vector3_s0049_b340(-1.0f, -1.0f, -1.0f)))
+            *outPos = (side * m->FUN_4adaa0()) * 0.5f;
 
         *outNormal = -dir;
-        outNormal->z = 0.0f;
-        *outNormal = Normalize(*outNormal);
+        (*outNormal)[2] = 0.0f;
+        *(V3Triv*)outNormal = *(const V3Triv*)&Normalize_0049b8b0(*outNormal);
     } else {
         *outNormal = -dir;
-        outNormal->z = 0.0f;
-        *outNormal = Normalize(*outNormal);
-        *outPos = block->mPosition;
+        (*outNormal)[2] = 0.0f;
+        *(V3Triv*)outNormal = *(const V3Triv*)&Normalize_0049b8b0(*outNormal);
+        *(V3Triv*)outPos = *(V3Triv*)&block->mPosition;
     }
 }
 
@@ -9730,19 +9764,21 @@ void FUN_49de30(cSPEditorBlock_s0049_de30* block, float newScale, float oldScale
             BuildPileList((*blocks)[i], &pile, 0);
             cSPVector3_s0049_de30 d;
             d = ((*blocks)[i]->mPrevPosition - block->mPrevPosition) / oldScale;
-            cSPVector3_s0049_de30 newPos;
-            if (block->mFlags.test(7)) {
-                cSPVector3_s0049_de30 tmp;
-                tmp = d * Transposed(*(cSPMatrix3_s0049_de30*)&block->mPrevOrientation);
-                tmp[0] *= newScale;
-                tmp[1] *= oldScale;
-                tmp[2] *= newScale;
-                d = tmp * *(cSPMatrix3_s0049_de30*)&block->mOrientation;
-                newPos = block->mPosition + d;
-            } else {
-                newPos = block->mPosition + d * newScale;
+            {
+                cSPVector3_s0049_de30 newPos;
+                if (block->mFlags.test(7)) {
+                    cSPVector3_s0049_de30 tmp;
+                    tmp = d * Transposed(*(cSPMatrix3_s0049_de30*)&block->mPrevOrientation);
+                    tmp[0] *= newScale;
+                    tmp[1] *= oldScale;
+                    tmp[2] *= newScale;
+                    d = tmp * *(cSPMatrix3_s0049_de30*)&block->mOrientation;
+                    newPos = block->mPosition + d;
+                } else {
+                    newPos = block->mPosition + d * newScale;
+                }
+                RepinBlockToTorso((*blocks)[i], newPos, *(cSPMatrix3_s0049_de30*)&(*blocks)[i]->mBaseOrientation, 0);
             }
-            RepinBlockToTorso((*blocks)[i], newPos, *(cSPMatrix3_s0049_de30*)&(*blocks)[i]->mBaseOrientation, 0);
         }
     }
     if (FUN_4a6120(block)) {
@@ -9768,7 +9804,9 @@ void FUN_49de30(cSPEditorBlock_s0049_de30* block, float newScale, float oldScale
             cSPVector3_s0049_de30 pos2;
             pos2 = block->mPosition;
             pos2.z = g.GetZ();
+            ScratchSlots<11>();
             RepinBlockToTorso(block, pos2, *(cSPMatrix3_s0049_de30*)&block->mOrientation, 0);
+            ScratchSlots<5>();
         }
     }
     }
@@ -9999,36 +10037,64 @@ void FUN_49fee0(cSPEditorBlock_s0049_fbd0* block, bool unique)
 // @ 0x004a0020
 void GetAllLimbs(cSPEditorBlock_s0049_fbd0* block, LimbVec<cSPEditorBlock_s0049_fbd0*>* out, bool unique)
 {
-    char a1;
-    LimbVec<cSPEditorBlock_s0049_fbd0*> all(a1);
-    cSPEditorBlock_s0049_fbd0* cur = FUN_4a5a70(block->GetEditorModel());
-    while (cur) {
-        all.push_back(cur);
-        cur = FUN_4a5970(cur);
+    struct EmptyAlloc {
+        __forceinline EmptyAlloc() {}
+    };
+    struct Pad3Base {
+        __forceinline ~Pad3Base() { ScratchSlots<3>(); }
+    };
+    struct V : Pad3Base, LimbVec<cSPEditorBlock_s0049_fbd0*> {
+        __forceinline V(const EmptyAlloc& a = EmptyAlloc()) : LimbVec<cSPEditorBlock_s0049_fbd0*>(*(char*)&a) {}
+        __forceinline void PushBack(cSPEditorBlock_s0049_fbd0* const& val) {
+            push_back(val);
+            ScratchSlots<2>();
+        }
+        __forceinline cSPEditorBlock_s0049_fbd0** Begin() { return b; }
+        __forceinline cSPEditorBlock_s0049_fbd0** End() { return e; }
+    };
+    struct H {
+        static __forceinline void PushBack(LimbVec<cSPEditorBlock_s0049_fbd0*>* vec, cSPEditorBlock_s0049_fbd0* const& val) {
+            vec->push_back(val);
+            ScratchSlots<2>();
+        }
+        static __forceinline LimbVec<cSPEditorBlock_s0049_fbd0*>* Children(cSPEditorBlock_s0049_fbd0* const& b) {
+            return &b->mChildren;
+        }
+        static __forceinline cSPEditorBlock_s0049_fbd0* Get(cSPEditorBlock_s0049_fbd0* const& b) {
+            return b;
+        }
+        static __forceinline cSPEditorBlock_s0049_fbd0* Parent(cSPEditorBlock_s0049_fbd0* b) {
+            return b->mParent;
+        }
+        static __forceinline cSPEditorBlock_s0049_fbd0** Find(cSPEditorBlock_s0049_fbd0** first, cSPEditorBlock_s0049_fbd0** last, cSPEditorBlock_s0049_fbd0* const& val) {
+            cSPEditorBlock_s0049_fbd0* t;
+            {
+                cSPEditorBlock_s0049_fbd0** it = first;
+                while (it != last && *it != (t = val)) ++it;
+                return it;
+            }
+        }
+    };
+    V y;
+    cSPEditorBlock_s0049_fbd0* v = FUN_4a5a70(block->GetEditorModel());
+    while (v) {
+        y.PushBack(v);
+        v = FUN_4a5970(v);
     }
-    char a2;
-    LimbVec<cSPEditorBlock_s0049_fbd0*> seen(a2);
-    int i = 0;
-    int n = all.e - all.b;
-    for (; i < n; i++) {
-        LimbVec<cSPEditorBlock_s0049_fbd0*>* kids = &all[i]->mChildren;
-        int j = 0;
-        int m = kids->e - kids->b;
-        for (; j < m; j++) {
-            cSPEditorBlock_s0049_fbd0* child = (*kids)[j];
-            if (child->mFlags.test(0xb)) {
-                if (unique) {
-                    cSPEditorBlock_s0049_fbd0** it = seen.b;
-                    cSPEditorBlock_s0049_fbd0** end = seen.e;
-                    cSPEditorBlock_s0049_fbd0* want = (*kids)[j];
-                    while (it != end && *it != want) ++it;
-                    if (it != seen.e) continue;
-                }
-                cSPEditorBlock_s0049_fbd0* v = (*kids)[j];
-                out->push_back(v);
-                if (unique) {
-                    cSPEditorBlock_s0049_fbd0* pv = (*kids)[j]->mParent;
-                    seen.push_back(pv);
+    V p;
+    int fb = 0;
+    int u = y.e - y.b;
+    for (; fb < u; fb++) {
+        LimbVec<cSPEditorBlock_s0049_fbd0*>* f = H::Children(*y.at(fb));
+        int verts = 0;
+        int factors = f->e - f->b;
+        for (; verts < factors; verts++) {
+            if (H::Get(*f->at(verts))->mFlags.test(0xb)) {
+                if (!unique || H::Find(p.Begin(), p.End(), *f->at(verts)) == p.End()) {
+                    H::PushBack(out, H::Get(*f->at(verts)));
+                    if (unique) {
+                        p.PushBack(H::Parent(H::Get(*f->at(verts))));
+                    }
                 }
             }
         }
@@ -11601,26 +11667,56 @@ void KillSeti(int arg)
 // @ 0x004a88f0
 bool PostXformEffect(unsigned int id, char* src, void** out)
 {
+    struct EffectsMgrVtbl {
+        virtual void v0() {}
+        virtual void v4() {}
+        virtual void v8() {}
+        virtual void vc() {}
+        virtual void v10() {}
+        virtual void v14() {}
+        virtual void v18() {}
+        virtual void v1c() {}
+        virtual void v20() {}
+        virtual void v24() {}
+        virtual void v28() {}
+        virtual bool CreateVisualEffect(unsigned __int64 id, void** outHandle) { return false; }
+    };
+    struct HandleVtbl {
+        virtual void v0() {}
+        virtual void Release() {}
+        virtual void v8(int zero) {}
+        virtual void vc() {}
+        virtual void v10() {}
+        virtual void v14() {}
+        virtual void SetTransform(SocketTransform* msg) {}
+    };
+    struct H {
+        static __forceinline void SetPos(SocketTransform* msg, const Vec3_s004a_7c30& src) {
+            msg->mPos = src;
+        }
+        static __forceinline void SetMat(SocketTransform* msg, const SocketMatrix3& src) {
+            msg->mMat = src;
+        }
+    };
     void* handle = 0;
-    SocketEffectsManager* mgr = GetEffectsManager();
-    bool ok = ((bool(__thiscall*)(void*, unsigned int, int, void**))VSlot(mgr, 0x2c))(mgr, id, 0, &handle);
-    if (!ok) return false;
-    SocketTransform msg;
-    if (src != 0) {
-        msg.mPos = *(Vec3_s004a_7c30*)(src + 0x48);
-        for (int i = 0; i < 9; ++i)
-            msg.mMat.m[i] = ((float*)(src + 0x60))[i];
-        msg.mFlags |= 4;
-        msg.mCount = (uint16_t)(msg.mCount + 1);
-        msg.mFlags |= 2;
-        msg.mCount = (uint16_t)(msg.mCount + 1);
-        ((void(__thiscall*)(void*, void*))VSlot(handle, 0x18))(handle, &msg);
+    if (((EffectsMgrVtbl*)GetEffectsManager())->CreateVisualEffect((unsigned __int64)id, &handle)) {
+        SocketTransform msg;
+        if (src != 0) {
+            H::SetPos(&msg, *(Vec3_s004a_7c30*)(src + 0x48));
+            msg.mFlags |= 4;
+            msg.mCount++;
+            H::SetMat(&msg, *(SocketMatrix3*)(src + 0x60));
+            msg.mFlags |= 2;
+            msg.mCount++;
+            ((HandleVtbl*)handle)->SetTransform(&msg);
+        }
+        ((HandleVtbl*)handle)->v8(0);
+        if (out != 0) *out = handle;
+        else ((HandleVtbl*)handle)->Release();
+        ScratchSlots<10>();
+        return true;
     }
-    ((void(__thiscall*)(void*, int))VSlot(handle, 8))(handle, 0);
-    if (out != 0) *out = handle;
-    else ((void(__thiscall*)(void*))VSlot(handle, 4))(handle);
-    return true;
-}
+    return false;}
 
 extern "C" const float g_13ef588 = 0.005f;
 struct V3_s004a_89e0b {
@@ -12029,43 +12125,111 @@ template<> void evector<WeightedPoint>::DoInsertValue(WeightedPoint* position, c
 // @ 0x004aa760
 void VecOP::Insert(OrientedPoint_s004a_a760* position, const OrientedPoint_s004a_a760& value)
 {
+    struct M3Wrap {
+        float m[9];
+        __forceinline M3Wrap(const cSPMatrix3_s004a_a760& src) { ((cSPMatrix3_s004a_a760*)this)->Assign(src); }
+    };
+    struct OPCtor {
+        M3Wrap m;
+        V3_s004a_a760 p;
+        float w;
+        __forceinline OPCtor(const OrientedPoint_s004a_a760& src) : m(src.m), p(src.p), w(src.w) {}
+    };
+    struct H {
+        static __forceinline void Pad4() { ScratchSlots<4>(); }
+        static __forceinline void Pad11() { ScratchSlots<11>(); }
+        static __forceinline void Pad2() { ScratchSlots<2>(); }
+        static __forceinline void CopyBackwardImpl(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            OrientedPoint_s004a_a760* v = result;
+            OrientedPoint_s004a_a760* p = last;
+            while (p != first) {
+                --p;
+                --v;
+                *v = *p;
+            }
+        }
+        static __forceinline void CopyBackwardChooser(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            const bool fb = false;
+            (void)fb;
+            CopyBackwardImpl(first, last, result);
+        }
+        static __forceinline void CopyBackward(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            const bool y = false;
+            const bool v = false;
+            (void)y;
+            (void)v;
+            CopyBackwardChooser(first, last, result);
+        }
+        static __forceinline void Copy1Impl(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            OrientedPoint_s004a_a760* v = result;
+            OrientedPoint_s004a_a760* p = first;
+            for (; p != last; ++p, ++v) {}
+        }
+        static __forceinline void Copy1Chooser(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            const bool fb = false;
+            (void)fb;
+            Copy1Impl(first, last, result);
+        }
+        static __forceinline OrientedPoint_s004a_a760* Copy1(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            OrientedPoint_s004a_a760* r = (OrientedPoint_s004a_a760*)CopyMatrixRange((Matrix3Like*)first, (Matrix3Like*)last, (Matrix3Like*)result);
+            Pad4();
+            Copy1Chooser(first, last, result);
+            return r;
+        }
+        static __forceinline void Copy2Flag() {
+            const bool y = false;
+            (void)y;
+        }
+        static __forceinline void Copy2Impl(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            OrientedPoint_s004a_a760* v = result;
+            OrientedPoint_s004a_a760* p = first;
+            for (; p != last; ++p, ++v) {}
+        }
+        static __forceinline void Copy2Inner(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            const bool fb = false;
+            (void)fb;
+            Copy2Impl(first, last, result);
+        }
+        static __forceinline OrientedPoint_s004a_a760* Copy2(OrientedPoint_s004a_a760* first, OrientedPoint_s004a_a760* last, OrientedPoint_s004a_a760* result) {
+            Copy2Flag();
+            OrientedPoint_s004a_a760* r = CopyOrientedRange(first, last, result);
+            Pad2();
+            Copy2Inner(first, last, result);
+            return r;
+        }
+        static __forceinline void Deallocate(void* p, unsigned int n) {
+            (void)n;
+            if (*(int*)((char*)p - 4) != 0) {
+                void* q = p;
+                operator delete[](q);
+            }
+        }
+        static __forceinline void DoFree(OrientedPoint_s004a_a760* p, unsigned int n) {
+            if (p != 0) {
+                Deallocate(p, n * 0x34);
+            }
+        }
+    };
     if (end != cap) {
-        OrientedPoint_s004a_a760* destPosition = position;
         const OrientedPoint_s004a_a760* pValue = &value;
-        if (pValue >= destPosition && pValue < end) {
+        if (pValue >= position && pValue < end) {
             pValue = pValue + 1;
         }
-        OrientedPoint_s004a_a760* oldEnd = end;
-        if (oldEnd != 0) {
-            OrientedPoint_s004a_a760* src = oldEnd - 1;
-            oldEnd->m.Assign(src->m);
-            new (&oldEnd->p) V3_s004a_a760(src->p);
-            oldEnd->w = src->w;
-        }
-        OrientedPoint_s004a_a760* dstCur = end;
-        OrientedPoint_s004a_a760* srcCur = end - 1;
-        while (srcCur != destPosition) {
-            srcCur = srcCur - 1;
-            dstCur = dstCur - 1;
-            *dstCur = *srcCur;
-        }
-        *destPosition = *pValue;
+        ::new((void*)end) OPCtor(*(end - 1));
+        H::CopyBackward(position, end - 1, end);
+        *position = *pValue;
         end = end + 1;
     } else {
         unsigned int nPrevSize = (unsigned int)(end - begin);
         unsigned int nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         OrientedPoint_s004a_a760* pNewData = nNewSize
             ? (OrientedPoint_s004a_a760*)EASTL_Allocate(&alloc, nNewSize * 0x34, 4, 0) : 0;
-        OrientedPoint_s004a_a760* pNewEnd = (OrientedPoint_s004a_a760*)CopyMatrixRange(
-            (Matrix3Like*)begin, (Matrix3Like*)position, (Matrix3Like*)pNewData);
-        if (pNewEnd != 0) {
-            new (pNewEnd) OrientedPoint_s004a_a760(value);
-        }
+        OrientedPoint_s004a_a760* pNewEnd = H::Copy1(begin, position, pNewData);
+        ::new((void*)pNewEnd) OrientedPoint_s004a_a760(value);
         pNewEnd = pNewEnd + 1;
-        pNewEnd = CopyOrientedRange(position, end, pNewEnd);
-        if (begin != 0 && *(int*)((char*)begin - 4) != 0) {
-            operator delete[](begin);
-        }
+        H::Pad11();
+        pNewEnd = H::Copy2(position, end, pNewEnd);
+        H::DoFree(begin, (unsigned int)(cap - begin));
         begin = pNewData;
         end = pNewEnd;
         cap = pNewData + nNewSize;
@@ -12075,44 +12239,101 @@ void VecOP::Insert(OrientedPoint_s004a_a760* position, const OrientedPoint_s004a
 // @ 0x004aaac0
 void VecTK::Insert(TransformKey* position, const TransformKey& value)
 {
+    struct TKCtor {
+        uint32_t id;
+        cSPTransform_s004a_a760 xform;
+        __forceinline TKCtor(const TransformKey& src) : id(src.id), xform(src.xform) {}
+    };
+    struct H {
+        static __forceinline void Pad4() { ScratchSlots<4>(); }
+        static __forceinline void Pad12() { ScratchSlots<12>(); }
+        static __forceinline void Pad5() { ScratchSlots<5>(); }
+        static __forceinline void CopyBackwardImpl(TransformKey* first, TransformKey* last, TransformKey* result) {
+            TransformKey* v = result;
+            TransformKey* p = last;
+            while (p != first) {
+                --p;
+                --v;
+                *v = *p;
+            }
+        }
+        static __forceinline void CopyBackwardChooser(TransformKey* first, TransformKey* last, TransformKey* result) {
+            const bool fb = false;
+            (void)fb;
+            CopyBackwardImpl(first, last, result);
+        }
+        static __forceinline void CopyBackward(TransformKey* first, TransformKey* last, TransformKey* result) {
+            const bool y = false;
+            const bool v = false;
+            (void)y;
+            (void)v;
+            CopyBackwardChooser(first, last, result);
+        }
+        static __forceinline void Copy1Impl(TransformKey* first, TransformKey* last, TransformKey* result) {
+            TransformKey* v = result;
+            TransformKey* p = first;
+            for (; p != last; ++p, ++v) {}
+        }
+        static __forceinline void Copy1Chooser(TransformKey* first, TransformKey* last, TransformKey* result) {
+            const bool fb = false;
+            (void)fb;
+            Copy1Impl(first, last, result);
+        }
+        static __forceinline TransformKey* Copy1(TransformKey* first, TransformKey* last, TransformKey* result) {
+            TransformKey* r = (TransformKey*)CopyBig34Range((Big34*)first, (Big34*)last, (Big34*)result);
+            Pad4();
+            Copy1Chooser(first, last, result);
+            return r;
+        }
+        static __forceinline void Copy2Impl(TransformKey* first, TransformKey* last, TransformKey* result) {
+            TransformKey* v = result;
+            TransformKey* p = first;
+            for (; p != last; ++p, ++v) {}
+        }
+        static __forceinline void Copy2Chooser(TransformKey* first, TransformKey* last, TransformKey* result) {
+            const bool fb = false;
+            (void)fb;
+            Copy2Impl(first, last, result);
+        }
+        static __forceinline TransformKey* Copy2(TransformKey* first, TransformKey* last, TransformKey* result) {
+            TransformKey* r = (TransformKey*)CopyBig34Range((Big34*)first, (Big34*)last, (Big34*)result);
+            Pad5();
+            Copy2Chooser(first, last, result);
+            return r;
+        }
+        static __forceinline void Deallocate(void* p, unsigned int n) {
+            (void)n;
+            if (*(int*)((char*)p - 4) != 0) {
+                void* q = p;
+                operator delete[](q);
+            }
+        }
+        static __forceinline void DoFree(TransformKey* p, unsigned int n) {
+            if (p != 0) {
+                Deallocate(p, n * 0x3c);
+            }
+        }
+    };
     if (end != cap) {
-        TransformKey* destPosition = position;
         const TransformKey* pValue = &value;
-        if (pValue >= destPosition && pValue < end) {
+        if (pValue >= position && pValue < end) {
             pValue = pValue + 1;
         }
-        TransformKey* oldEnd = end;
-        if (oldEnd != 0) {
-            TransformKey* src = oldEnd - 1;
-            oldEnd->id = src->id;
-            new (&oldEnd->xform) cSPTransform_s004a_a760(src->xform);
-        }
-        TransformKey* dstCur = end;
-        TransformKey* srcCur = end - 1;
-        while (srcCur != destPosition) {
-            srcCur = srcCur - 1;
-            dstCur = dstCur - 1;
-            *dstCur = *srcCur;
-        }
-        *destPosition = *pValue;
+        ::new((void*)end) TKCtor(*(end - 1));
+        H::CopyBackward(position, end - 1, end);
+        *position = *pValue;
         end = end + 1;
     } else {
         unsigned int nPrevSize = (unsigned int)(end - begin);
         unsigned int nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         TransformKey* pNewData = nNewSize
             ? (TransformKey*)EASTL_Allocate(&alloc, nNewSize * 0x3c, 4, 0) : 0;
-        TransformKey* pNewEnd = (TransformKey*)CopyBig34Range(
-            (Big34*)begin, (Big34*)position, (Big34*)pNewData);
-        if (pNewEnd != 0) {
-            pNewEnd->id = value.id;
-            new (&pNewEnd->xform) cSPTransform_s004a_a760(value.xform);
-        }
+        TransformKey* pNewEnd = H::Copy1(begin, position, pNewData);
+        ::new((void*)pNewEnd) TKCtor(value);
         pNewEnd = pNewEnd + 1;
-        pNewEnd = (TransformKey*)CopyBig34Range(
-            (Big34*)position, (Big34*)end, (Big34*)pNewEnd);
-        if (begin != 0 && *(int*)((char*)begin - 4) != 0) {
-            operator delete[](begin);
-        }
+        H::Pad12();
+        pNewEnd = H::Copy2(position, end, pNewEnd);
+        H::DoFree(begin, (unsigned int)(cap - begin));
         begin = pNewData;
         end = pNewEnd;
         cap = pNewData + nNewSize;
@@ -12122,23 +12343,56 @@ void VecTK::Insert(TransformKey* position, const TransformKey& value)
 // @ 0x004aae30
 void VecM33::Insert(cSPMatrix3_s004a_a760* position, const cSPMatrix3_s004a_a760& value)
 {
+    struct M33Ctor {
+        float m[9];
+        __forceinline M33Ctor(const cSPMatrix3_s004a_a760& src) { ((cSPMatrix3_s004a_a760*)this)->Assign(src); }
+    };
+    struct H {
+        static __forceinline void Pad9() { ScratchSlots<9>(); }
+        static __forceinline void Pad27() { ScratchSlots<27>(); }
+        static __forceinline void CopyBackwardImpl(cSPMatrix3_s004a_a760* first, cSPMatrix3_s004a_a760* last, cSPMatrix3_s004a_a760* result) {
+            cSPMatrix3_s004a_a760* v = result;
+            cSPMatrix3_s004a_a760* p = last;
+            while (p != first) {
+                --p;
+                --v;
+                *v = *p;
+            }
+        }
+        static __forceinline void CopyBackwardChooser(cSPMatrix3_s004a_a760* first, cSPMatrix3_s004a_a760* last, cSPMatrix3_s004a_a760* result) {
+            const bool fb = false;
+            (void)fb;
+            CopyBackwardImpl(first, last, result);
+        }
+        static __forceinline void CopyBackward(cSPMatrix3_s004a_a760* first, cSPMatrix3_s004a_a760* last, cSPMatrix3_s004a_a760* result) {
+            const bool y = false;
+            const bool v = false;
+            (void)y;
+            (void)v;
+            CopyBackwardChooser(first, last, result);
+        }
+        static __forceinline void Deallocate(void* p, unsigned int n) {
+            (void)n;
+            if (*(int*)((char*)p - 4) != 0) {
+                void* q = p;
+                operator delete[](q);
+            }
+        }
+        static __forceinline void DoFree(cSPMatrix3_s004a_a760* p, unsigned int n) {
+            if (p != 0) {
+                Deallocate(p, n * 0x24);
+            }
+        }
+    };
     if (end != cap) {
-        cSPMatrix3_s004a_a760* destPosition = position;
         const cSPMatrix3_s004a_a760* pValue = &value;
-        if (pValue >= destPosition && pValue < end) {
+        if (pValue >= position && pValue < end) {
             pValue = pValue + 1;
         }
-        if (end != 0) {
-            end->Assign(*(end - 1));
-        }
-        cSPMatrix3_s004a_a760* dstCur = end;
-        cSPMatrix3_s004a_a760* srcCur = end - 1;
-        while (srcCur != destPosition) {
-            srcCur = srcCur - 1;
-            dstCur = dstCur - 1;
-            *dstCur = *srcCur;
-        }
-        *destPosition = *pValue;
+        H::Pad9();
+        ::new((void*)end) M33Ctor(*(end - 1));
+        H::CopyBackward(position, end - 1, end);
+        *position = *pValue;
         end = end + 1;
     } else {
         unsigned int nPrevSize = (unsigned int)(end - begin);
@@ -12147,15 +12401,12 @@ void VecM33::Insert(cSPMatrix3_s004a_a760* position, const cSPMatrix3_s004a_a760
             ? (cSPMatrix3_s004a_a760*)EASTL_Allocate(&alloc, nNewSize * 0x24, 4, 0) : 0;
         cSPMatrix3_s004a_a760* pNewEnd = (cSPMatrix3_s004a_a760*)CopyM36Range(
             (M36*)begin, (M36*)position, (M36*)pNewData);
-        if (pNewEnd != 0) {
-            pNewEnd->Assign(value);
-        }
+        ::new((void*)pNewEnd) M33Ctor(value);
         pNewEnd = pNewEnd + 1;
         pNewEnd = (cSPMatrix3_s004a_a760*)CopyM36Range(
             (M36*)position, (M36*)end, (M36*)pNewEnd);
-        if (begin != 0 && *(int*)((char*)begin - 4) != 0) {
-            operator delete[](begin);
-        }
+        H::Pad27();
+        H::DoFree(begin, (unsigned int)(cap - begin));
         begin = pNewData;
         end = pNewEnd;
         cap = pNewData + nNewSize;

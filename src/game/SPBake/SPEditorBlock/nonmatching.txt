@@ -22,7 +22,6 @@
 00448690 358 AddToEffectsMask - complete but retail inlines a two-branch mGroups set-bit (or/and form, +159 bytes) and copies pos through cSPVector3::operator[]; /Od frame differs; equiv PASS flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS-
 00448fa0 821 complete; /Od frame layout (inline AutoRefCount operator-> temp slots, uninit copy pattern) not reproduced; difftest PASS (78% coverage) after mapping the two operator* overloads by mangled name in symbols/slices/s00448fa0.txt flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy
 0044a0e0 1263 Blk::A4a0e0 (SetOrientation) complete; /Od frame layout and inline temps differ flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy
-0044aaa0 335 Blk::A4aaa0 (GetBounds by value) complete; inline bool helpers / switch layout differ flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy
 0044d9e0 1707 complete; original Clamp uses maxss/minss (inline-asm only) and /Od slot hash fits for 7+18 locals unmatched flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy
 0044ea80 461 RefreshLinkedFlag: AutoRefCount reset/assign chains (vtable+4 AddRef, vtable+8 Release) now modelled; the flag test reads mpSocketConnector, not this. Equivalence PASS (317 valid, 90.6% coverage). Not byte-exact: the twice-inlined reset chain and /Od frames differ. flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0044f420 582 Split: /Od local frames, inlined eastl::vector<> ctor/dtor and the refcount socket handling not reproduced

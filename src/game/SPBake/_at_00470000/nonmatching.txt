@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0047f5a0 289 cSPEditorHandle_UpdateModelTransforms (/Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast): 330 vs 378 bytes; body unexercised by equiv (virtual GetHandlePosition resolves through synthetic vtable slot 9 to mid-function 00472d00) so only the non-virtual writes are covered; equiv WEAK at --inputs 3000 (1271 valid, 10.3% cov), no mismatch; byte layout needs the original's unknown /Od temp frame flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

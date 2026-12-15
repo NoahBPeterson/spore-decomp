@@ -482,41 +482,55 @@ void cSPUIFeedList::Update()
 char cSPUIFeedList::DoMessage(int msg, int* data)
 {
     (void)msg;
-    if (data[2] == 9) {
-        if (data[1] == (int)mpWinScrollRoot || data[1] == mpWinScrollClientArea->m18) {
-            float mult = 0.8f;
-            void* ab = SP::AssetBrowser();
-            if (ab && *(void**)((char*)ab + 0x18)) {
-                ab = SP::AssetBrowser();
-                mult = SP::GetPropertyFloat((SP::cPropertyList const*)((PropertyHolder*)*(void**)((char*)ab + 0x18)), 0xfd92843d, 0.8f);
+    switch ((unsigned)data[2]) {
+    case 0x8ef0c8dd:
+    {
+        if (data[1] == mpWinScrollClientArea->m10) {
+            Obj34* v = mpWinScrollClientArea;
+            Obj34* v2;
+            memcpy(&v2, &v, 4);
+            if (!mWheel && v2) {
+                mActual = (float)(int)((EA::UTFWin::IWindow*)mpWinScrollClientArea->m20)->GetFlags();
+                mTarget = (float)(int)((EA::UTFWin::IWindow*)mpWinScrollClientArea->m20)->GetFlags();
             }
-            float t = mTarget - (float)data[6] * mult;
-            mTarget = t;
-            if (t <= 0.0f) t = 0.0f;
-            if (mMax <= t) t = mMax;
-            mTarget = t;
+            if (mpWinRoot) {
+                const EA::RectT<float>& r = ((EA::UTFWin::IWindow*)mpWinRoot)->GetPhysicalArea();
+                float d = 0.0f;
+                EA::RectT<float> vv;
+                vv.mLeft = r.mLeft;
+                vv.mTop = r.mTop;
+                vv.mRight = r.mRight;
+                vv.mBottom = r.mBottom;
+                d = -(float)data[5] - vv.mTop;
+                vv.mTop = vv.mTop + d;
+                vv.mBottom = vv.mBottom + d;
+                ((EA::UTFWin::IWindow*)mpWinRoot)->SetPhysicalArea(vv);
+            }
+            break;
+        }
+        break;
+    }
+    case 9:
+    {
+        if (data[1] == (int)mpWinScrollRoot || data[1] == mpWinScrollClientArea->m18) {
+            struct H {
+                static __forceinline SP::cPropertyList const* Props2() {
+                    void* a = SP::AssetBrowser();
+                    void* p = *(void**)((char*)a + 0x18);
+                    return (SP::cPropertyList const*)p;
+                }
+            };
+            float mult = 0.8f;
+            if (SP::AssetBrowser() && *(void**)((char*)SP::AssetBrowser() + 0x18)) {
+                mult = SP::GetPropertyFloat(H::Props2(), 0xfd92843d, 0.8f);
+            }
+            mTarget -= (float)data[6] * mult;
+            mTarget = SseClamp(mTarget, 0.0f, mMax);
             mWheel = true;
             return 1;
         }
+        break;
     }
-    else if (data[2] == (int)0x8ef0c8dd) {
-        Obj34* v = mpWinScrollClientArea;
-        if (data[1] == v->m10) {
-            if (!mWheel && v) {
-                mActual = (float)(*(int(__thiscall*)(void*))Vslot(v->m20, 0x28))(v->m20);
-                mTarget = (float)(*(int(__thiscall*)(void*))Vslot(mpWinScrollClientArea->m20, 0x28))(mpWinScrollClientArea->m20);
-            }
-            void* w = mpWinRoot;
-            if (w) {
-                float* r = (*(float*(__thiscall*)(void*))Vslot(w, 0x38))(w);
-                float vv[4];
-                vv[0] = r[0]; vv[2] = r[2];
-                float d = -(float)data[5] - r[1];
-                vv[1] = r[1] + d; vv[3] = r[3] + d;
-                (*(void(__thiscall*)(void*, void*))Vslot(w, 0x6c))(w, vv);
-            }
-            return 0;
-        }
     }
     return 0;
 }
