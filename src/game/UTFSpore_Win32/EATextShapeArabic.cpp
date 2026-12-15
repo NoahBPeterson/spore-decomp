@@ -449,11 +449,9 @@ struct FeatureLookupArray {
     uint32_t mPad14;                        // +0x14
     FeatureLookup mBuffer[10];              // +0x18
 
-    FeatureLookupArray() {
-        mpEnd = mBuffer;
-        mpFixedBuffer = mBuffer;
-        mpBegin = mBuffer;
-        mpCapacity = mBuffer + 10;
+    FeatureLookupArray() : mpFixedBuffer(mBuffer) {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 10;
     }
     ~FeatureLookupArray() {
         DoDestroyValues(mpBegin, mpEnd);
