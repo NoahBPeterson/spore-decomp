@@ -1,0 +1,1 @@
+slices/s007fbe80/s007fbe80.cpp  ?FUN_007fbe80@@YAXPAUObj_007fbe80@@@Z  007fbe80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
