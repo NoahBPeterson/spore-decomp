@@ -347,15 +347,12 @@ void ActiveState::CheckUVMapping(void) {
 // ===================================================================================
 void ActiveState::SetTexture(u32 stage, const Raster* raster) {
   m_softStateUpdated |= 0x400000;
-  const Raster* p = raster;
-  if (p != m_rasterShadow[stage]) {
-    if (p != 0) {
-      DeviceSetTexture(m_d3d9Device, stage, p->m_d3dTexture);
-      m_rasterShadow[stage] = p;
-      return;
-    }
-    DeviceSetTexture(m_d3d9Device, stage, 0);
-    m_rasterShadow[stage] = p;
+  if (raster != m_rasterShadow[stage]) {
+    if (raster != 0)
+      DeviceSetTexture(m_d3d9Device, stage, raster->m_d3dTexture);
+    else
+      DeviceSetTexture(m_d3d9Device, stage, 0);
+    m_rasterShadow[stage] = raster;
   }
 }
 
