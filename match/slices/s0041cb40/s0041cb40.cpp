@@ -170,22 +170,35 @@ template FixedVector<0x180>::FixedVector();
 struct InsertTag {};
 
 // Stand-in for dead locals of inlined helpers (only the frame size is visible).
-inline void InlineScratch48()
+template <int N>
+inline void InlineScratch()
 {
-    uint32_t unused[12];
+    uint32_t unused[N];
 }
+
+// The retail value_type is 16 bytes (the node's mpNext sits at +0x10
+// and the node allocator (0x00425240) copies all 16 bytes), so those instantiations see 4 bytes of
+// padding after `second` (left uninitialised). The <uint32_t, float> instantiation has none.
+template <class K, class M, bool Padded>
+struct MapValue {
+    K first;
+    M second;
+    uint32_t mPad;
+    MapValue(const K& k, const M& m) : first(k), second(m) {}
+};
+template <class K, class M>
+struct MapValue<K, M, false> {
+    K first;
+    M second;
+    MapValue(const K& k, const M& m) : first(k), second(m) {}
+};
+
+template <class K, class M> struct MapValuePadded { enum { value = 1 }; };
+template <> struct MapValuePadded<uint32_t, float> { enum { value = 0 }; };
 
 template <class K, class M>
 struct HashMap {
-    struct value_type {
-        K first;
-        M second;
-        // The retail value_type is 16 bytes: the node's mpNext sits at +0x10 and the
-        // node allocator (0x00425240) copies all 16 bytes, so the surrounding map
-        // instantiations see 4 bytes of padding after `second` (left uninitialised).
-        uint32_t mPad;
-        value_type(const K& k, const M& m) : first(k), second(m) {}
-    };
+    typedef MapValue<K, M, (MapValuePadded<K, M>::value != 0)> value_type;
     struct Node {
         value_type mValue;
         Node*      mpNext;
@@ -216,7 +229,7 @@ struct HashMap {
 template <class K, class M>
 M& HashMap<K, M>::operator[](const K& key)
 {
-    InlineScratch48();
+    InlineScratch<MapValuePadded<K, M>::value ? 12 : 13>();
     Iterator it = find(key);
     if (it != end())
         return it.mpNode->mValue.second;
