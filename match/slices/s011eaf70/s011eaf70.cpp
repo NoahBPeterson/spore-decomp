@@ -153,7 +153,7 @@ struct StaticAtomMembers
 	int  m_atomNameTail;       // +0x04
 	int  m_stringIndex;        // +0x08
 	int  m_idArray;            // +0x0c
-	void __thiscall Fixup(int unused);
+	void Fixup(int unused);
 };
 // rw::core::filesys stream: HANDLE + read/write offset, 0x10 bytes.
 struct StreamImpl
@@ -174,8 +174,7 @@ struct FileFindData
 	unsigned int  m_accessHi;      // +0x14
 	unsigned int  m_writeLo;       // +0x18
 	unsigned int  m_writeHi;       // +0x1c
-	unsigned int  m_sizeLo;        // +0x20
-	unsigned int  m_sizeHi;        // +0x24
+	unsigned __int64 m_size;        // +0x20 (low dword, then high dword)
 	char          m_name[0x100];   // +0x28
 };
 // rw::core::filesys::PCFileDeviceDriver: a vtable pointer, then the device name.
@@ -231,7 +230,7 @@ void FUN_011eaf70(void* out, RwArenaTableRef* table, RwArenaSingleton* singleton
 // pointers by `this`.
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eb040
-void __thiscall StaticAtomMembers::Fixup(int unused)
+void StaticAtomMembers::Fixup(int unused)
 {
 	int* p = (int*)this;
 	int* q = (int*)(*p + (int)p);
@@ -305,23 +304,31 @@ void RwArenaSubrefsData::releaseBlocks()
 {
 	int* self = (int*)this;
 	unsigned int* b = (unsigned int*)self + 9;
-	for (unsigned int i = 0; i < 4; ++i)
+	unsigned int i = 0;
+	unsigned int* p = b;
+	while (i < 4)
 	{
-		if (b[i] != 0)
+		if (*p != 0)
 		{
 			((RwArenaBlockAllocator*)self[8])->release(b);
 			break;
 		}
+		++i;
+		++p;
 	}
 
 	unsigned int* a = (unsigned int*)self + 1;
-	for (unsigned int i = 0; i < 4; ++i)
+	unsigned int j = 0;
+	unsigned int* q = a;
+	while (j < 4)
 	{
-		if (a[i] != 0)
+		if (*q != 0)
 		{
 			((RwArenaBlockAllocator*)self[0])->release(a);
 			break;
 		}
+		++j;
+		++q;
 	}
 }
 
@@ -376,10 +383,7 @@ static __forceinline void RwArenaGrow(int* self, unsigned int requested, unsigne
 	if (oldBuf != 0)
 	{
 		unsigned int bytes = (unsigned int)self[7] * elemBytes;
-		unsigned long* dst = (unsigned long*)self[5];
-		const unsigned long* src = (const unsigned long*)oldBuf;
-		__movsd(dst, src, bytes >> 2);
-		__movsb((unsigned char*)dst + (bytes & ~3u), (const unsigned char*)src + (bytes & ~3u), bytes & 3);
+		memcpy((void*)self[5], (const void*)oldBuf, bytes);
 		((RwArenaBlockAllocator*)self[0])->release(hdr);
 	}
 }
@@ -562,13 +566,13 @@ void FUN_011eb630(unsigned int* out, int param)
 	{
 		unsigned int uVar1 = uVar6 + 1;
 		unsigned int uVar4 = 1;
-		for (unsigned int uVar2 = uVar1; uVar2 < 4; ++uVar2)
+		for (unsigned int k = uVar1; k < 4; ++k)
 		{
-			if (uVar2 != 2 && uVar2 != 3 && local[uVar2 * 2] != 0)
+			if (k != 2 && k != 3 && local[k * 2] != 0)
 			{
-				uVar4 = local[uVar2 * 2 + 9];
-				if (uVar4 < local[uVar2 * 2 + 1])
-					uVar4 = local[uVar2 * 2 + 1];
+				uVar4 = local[k * 2 + 9];
+				if (uVar4 < local[k * 2 + 1])
+					uVar4 = local[k * 2 + 1];
 				break;
 			}
 		}
@@ -870,12 +874,16 @@ unsigned long long __stdcall FUN_011ebb70(unsigned int* stream)
 char __stdcall FUN_011ebb90(FileStream* stream, long length, unsigned int unused)
 {
 	(void)unused;
-	unsigned long saved = SetFilePointer(stream->m_handle, 0, 0, 1);
-	SetFilePointer(stream->m_handle, length, 0, 0);
+	void* h1 = stream->m_handle;
+	unsigned long saved = SetFilePointer(h1, 0, 0, 1);
+	void* h2 = stream->m_handle;
+	SetFilePointer(h2, length, 0, 0);
 	// the original normalizes (SetEndOfFile(...) == 1) as 0 : -1 then + 1
-	char ok = (char)(SetEndOfFile(stream->m_handle) == 1 ? 0 : -1);
+	void* h3 = stream->m_handle;
+	char ok = (char)(SetEndOfFile(h3) == 1 ? 0 : -1);
 	ok = (char)(ok + 1);
-	SetFilePointer(stream->m_handle, (long)saved, 0, 0);
+	void* h4 = stream->m_handle;
+	SetFilePointer(h4, (long)saved, 0, 0);
 
 	stream->m_pos = saved;
 	return ok;
@@ -901,29 +909,30 @@ bool __stdcall rw_fs_MoveFile(const char* from, const char* to)
 char __stdcall FUN_011ebc30(void** findHandle, FileFindData* out)
 {
 	Win32FindDataA data;
-	char ok = (char)(FindNextFileA(*findHandle, &data) == 1);
-	if (!ok)
-		return 0;
-
-	if (out != 0)
+	void* h = *findHandle;
+	char ok = (char)(FindNextFileA(h, &data) == 1);
+	if (ok)
 	{
-		unsigned int* d = data.m_raw;
-		out->m_creationLo = d[1];
-		out->m_creationHi = d[2];
-		out->m_accessLo   = d[3];
-		out->m_accessHi   = d[4];
-		out->m_writeLo    = d[5];
-		out->m_writeHi    = d[6];
-		out->m_sizeLo     = d[8];
-		out->m_sizeHi     = d[7];
-		rw_stdc_StringnCopy(out->m_name, (const char*)&d[11], 0x100);
+		if (out != 0)
+		{
+			unsigned int* d = data.m_raw;
+			out->m_creationLo = d[1];
+			out->m_creationHi = d[2];
+			out->m_accessLo   = d[3];
+			out->m_accessHi   = d[4];
+			out->m_writeLo    = d[5];
+			out->m_writeHi    = d[6];
+			unsigned __int64 sizeHigh = d[7];
+			out->m_size       = (sizeHigh << 32) | d[8];
+			rw_stdc_StringnCopy(out->m_name, (const char*)&d[11], 0x100);
 
-		unsigned int attrs = d[0];
-		out->m_flags = 0;
-		if ((attrs & 1) != 0)
-			out->m_flags = 1;
-		if ((attrs & 0x10) != 0)
-			out->m_flags |= 2;
+			unsigned int attrs = d[0];
+			out->m_flags = 0;
+			if ((attrs & 1) != 0)
+				out->m_flags = 1;
+			if ((attrs & 0x10) != 0)
+				out->m_flags |= 2;
+		}
 	}
 	return ok;
 }
@@ -1007,10 +1016,10 @@ StreamImpl* PCFileDeviceDriver::Open(const char* path, unsigned int mode, unsign
 		access = 0xc0000000;
 
 	unsigned long disposition;
-	if ((mode & 2) == 0)
-		disposition = (unsigned long)((-(unsigned int)((mode & 4) != 0) & 2) + 3);
-	else
+	if ((mode & 2) != 0)
 		disposition = (unsigned long)((~(mode >> 2) & 1) | 2);
+	else
+		disposition = (mode & 4) ? 5 : 3;
 
 	if ((mode & 0x10) != 0)
 		share = 0x20000080;
