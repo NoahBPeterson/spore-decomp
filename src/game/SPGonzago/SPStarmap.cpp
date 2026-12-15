@@ -321,7 +321,7 @@ void*  __cdecl FUN_0067ddd0();                                        // 0x0067d
 void*  __cdecl FUN_01045200(void* a, void* b, void* c);               // 0x01045200
 void   __cdecl FUN_01045490(void* a, void* b, void* c, void* d);      // 0x01045490
 void*  __cdecl FUN_00feb0f0(void* a);                                 // 0x00feb0f0
-void*  __cdecl FUN_0067dd50();                                        // 0x0067dd50
+namespace SP { void*  __cdecl Renderer(); }                                        // 0x0067dd50
 void   __cdecl FUN_01045b90(void* a, int b, int c);                   // 0x01045b90
 void   __cdecl FUN_01045a60(void* a, void* b, int c);                 // 0x01045a60
 void*  __cdecl FUN_00996460(void* a);                                 // 0x00996460
@@ -2387,7 +2387,7 @@ cPropView::cPropView()
 // @ 0x01046eb0
 cPropView::~cPropView()
 {
-    void* a = FUN_0067dd50();
+    void* a = SP::Renderer();
     ((void(__thiscall*)(void*, int))VF(a, 0x50))(a, 0x17);
 
     ((void(__thiscall*)(void*))FUN_00feb0f0)((void*)g_16e0688);

@@ -294,7 +294,6 @@ struct cPlanetSearch {                                      // pick request buil
     cPlanetSearch();                                        // 0x00ba7bd0
     ~cPlanetSearch();                                       // 0x00ba8220
 };
-void   __fastcall FUN_00c472e0(cSPMission* pThis);                      // 0x00c472e0
 void   __fastcall FUN_00c471c0(cSPMission* pThis);                      // 0x00c471c0
 // ---- items of slice s00c4a850 end
 
@@ -1224,7 +1223,7 @@ void cSPMissionMultiDelivery::ReturnForRewards()
         mStatus = 1;
         ((::cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
-    FUN_00c472e0(this);
+    ((SP::cSPMission*)this)->RefreshStarMapEffect();
     FUN_00c471c0(this);
 }
 

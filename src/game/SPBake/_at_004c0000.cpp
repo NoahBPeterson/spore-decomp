@@ -638,7 +638,10 @@ typedef void (__thiscall *TC1)(void*, void*);
 struct RefObj { virtual void AddRef(); virtual void Release(); };
 inline RefObj* RC(void* p) { return (RefObj*)((char*)p + 0xbc); }
 struct Elem { int val; void* obj; };
-struct Vec8 { Elem* mpBegin; Elem* mpEnd; Elem* mpCap; char alloc[4]; void* mpBuffer; };
+struct Vec8 {
+    Elem* mpBegin; Elem* mpEnd; Elem* mpCap; char alloc[4]; void* mpBuffer;
+    void FUN_004c6190(Elem* pos, Elem* value);
+};
 // ---- items of slice s004c6190 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
@@ -1810,58 +1813,78 @@ void PairVec::PopBack6070()
 { --mpEnd; mpEnd->~Pair(); }
 
 // @ 0x004c6190
-Elem* __fastcall FUN_004c6190(Vec8* self, int edx, Elem* pos, Elem* value)
+void Vec8::FUN_004c6190(Elem* pos, Elem* value)
 {
-    if (self->mpEnd == self->mpCap) {
-        int nElem = (int)((char*)self->mpEnd - (char*)self->mpBegin) >> 3;
-        int newCap = nElem > 0 ? nElem * 2 : 1;
-        Elem* newData = newCap != 0
-            ? (Elem*)((void*(__cdecl*)(void*, int, int, int))(void (__cdecl*)())&EASTL_Allocate)
-                         ((void*)((char*)self + 0xc), newCap * 8, 4, 0)
-            : 0;
-        Elem* p = FUN_004c6520(self->mpBegin, pos, newData);
-        if (p != 0) {
-            p->val = value->val;
-            void** pobj = &p->obj;
-            *pobj = value->obj;
+    struct ElemC {
+        int val;
+        EObj* obj;
+        __forceinline ElemC(const ElemC& o) {
+            val = o.val;
+            EObj** pobj = &obj;
+            *pobj = o.obj;
             if (*pobj != 0)
-                RC(*pobj)->AddRef();
+                (*pobj)->ref.AddRef();
         }
-        Elem* newEnd = FUN_004c69b0(pos, self->mpEnd, (Elem*)((char*)p + 8));
-        FUN_004c6a70(pos, self->mpEnd, (Elem*)((char*)p + 8));
-        Elem* oldData = self->mpBegin;
-        if (oldData != 0 && *(int*)((char*)oldData - 4) != 0)
-            operator delete(oldData);
-        self->mpBegin = newData;
-        self->mpEnd = newEnd;
-        self->mpCap = (Elem*)((char*)newData + newCap * 8);
-    } else {
+    };
+    struct H {
+        static __forceinline Elem* CopyBackward(Elem* first, Elem* last, Elem* dst) {
+            bool idList = false; bool w = false; bool vec = false;
+            (void)idList; (void)w; (void)vec;
+            uint32_t y; (void)y;
+            Elem* u = dst;
+            Elem* fb = last;
+            while (fb != first) {
+                --fb;
+                --u;
+                u->val = fb->val;
+                ((SP::SkinPartRef*)&u->obj)->Assign5d80((SP::RetailSkinPart*)((EObj*)fb->obj));
+            }
+            return u;
+        }
+        static __forceinline void Pad9() { uint32_t pad[9]; (void)pad; }
+        static __forceinline Elem* MoveTail(Elem* first, Elem* last, Elem* dst) {
+            Elem* lo = FUN_004c69b0(first, last, dst);
+            uint32_t vec[4]; (void)vec;
+            bool y = false; (void)y;
+            uint32_t fb; (void)fb;
+            FUN_004c6a70(first, last, dst);
+            return lo;
+        }
+        static __forceinline void Dealloc(Elem* p, int n) {
+            (void)n;
+            if (p != 0 && *(int*)((char*)p - 4) != 0) {
+                void* q = p;
+                operator delete(q);
+            }
+        }
+    };
+
+    if (mpEnd != mpCap) {
         Elem* v = value;
-        if (pos <= value && value < self->mpEnd)
-            v = (Elem*)((char*)value + 8);
-        Elem* e = self->mpEnd;
-        if (e != 0) {
-            Elem* last = (Elem*)((char*)self->mpEnd - 8);
-            e->val = last->val;
-            void** pobj = &e->obj;
-            *pobj = last->obj;
-            if (*pobj != 0)
-                RC(*pobj)->AddRef();
-        }
-        Elem* dst = self->mpEnd;
-        Elem* src = (Elem*)((char*)self->mpEnd - 8);
-        while (src != pos) {
-            dst = (Elem*)((char*)dst - 8);
-            Elem* prev = (Elem*)((char*)src - 8);
-            dst->val = prev->val;
-            ((SP::SkinPartRef*)&dst->obj)->Assign5d80((SP::RetailSkinPart*)((EObj*)prev->obj));    // 0x004C5D80
-            src = prev;
-        }
+        if (v >= pos && v < mpEnd)
+            v = (Elem*)((char*)v + 8);
+        new (mpEnd) ElemC(*(ElemC*)((char*)mpEnd - 8));
+        H::CopyBackward(pos, (Elem*)((char*)mpEnd - 8), mpEnd);
+        H::Pad9();
         pos->val = v->val;
-        ((SP::SkinPartRef*)&pos->obj)->Assign5d80((SP::RetailSkinPart*)((EObj*)v->obj));       // 0x004C5D80
-        self->mpEnd = (Elem*)((char*)self->mpEnd + 8);
+        ((SP::SkinPartRef*)&pos->obj)->Assign5d80((SP::RetailSkinPart*)((EObj*)v->obj));
+        mpEnd = (Elem*)((char*)mpEnd + 8);
+    } else {
+        unsigned y = (unsigned)(mpEnd - mpBegin);
+        unsigned p = y > 0 ? y * 2 : 1;
+        Elem* fb = p != 0
+            ? (Elem*)((void*(__cdecl*)(void*, int, int, int))(void (__cdecl*)())&EASTL_Allocate)
+                         ((void*)((char*)this + 0xc), p * 8, 4, 0)
+            : 0;
+        Elem* vec = FUN_004c6520(mpBegin, pos, fb);
+        new (vec) ElemC(*(ElemC*)value);
+        vec = (Elem*)((char*)vec + 8);
+        vec = H::MoveTail(pos, mpEnd, vec);
+        H::Dealloc(mpBegin, (int)(mpCap - mpBegin));
+        mpBegin = fb;
+        mpEnd = vec;
+        mpCap = (Elem*)((char*)fb + p * 8);
     }
-    return pos;
 }
 
 inline Elem* CopyMoveRange(Elem* first, Elem* last, Elem* dst)
@@ -2007,35 +2030,52 @@ int* __cdecl FUN_004c6b30(int* out, void* first, void* last, void* dst)
     *out = (int)r;
     return out;}
 
+struct Cnt_6ba0 {
+    volatile long n;
+    __forceinline Cnt_6ba0() { _InterlockedExchange(&n, 0); }
+};
+struct Scalar0_6ba0 {
+    int v;
+    __forceinline Scalar0_6ba0() : v(0) {}
+};
+struct FixedVec14_6ba0 {
+    int a, b, c;
+    char buf[8];
+    __forceinline FixedVec14_6ba0(const AllocTag& tag = AllocTag()) : a(0), b(0), c(0) {
+        ((TC1)H_429360)(buf, (void*)&tag);
+    }
+};
+struct VecC_6ba0 {
+    int a, b, c;
+    char buf[8];
+    __forceinline VecC_6ba0() : a(0), b(0), c(0) {}
+};
+struct RefBase_6ba0 {
+    Cnt_6ba0 cnt;
+    virtual int AddRef();
+    __forceinline RefBase_6ba0() {}
+};
+struct SkinObjDefault_s004c_6ba0 : RefBase_6ba0 {
+    Scalar0_6ba0 m08;
+    FixedVec14_6ba0 m0c;
+    FixedVec14_6ba0 m20;
+    Scalar0_6ba0 m34;
+    Scalar0_6ba0 m38;
+    float m3c;
+    FixedVec14_6ba0 m40;
+    FixedVec14_6ba0 m54;
+    FixedVec14_6ba0 m68;
+    FixedVec14_6ba0 m7c;
+    VecC_6ba0 m90;
+    VecC_6ba0 ma4;
+    Scalar0_6ba0 mb8;
+    virtual int AddRef();
+    SkinObjDefault_s004c_6ba0();
+};
+
 // @ 0x004c6ba0
-void* __fastcall FUN_004c6ba0(char* self, int edx)
+SkinObjDefault_s004c_6ba0::SkinObjDefault_s004c_6ba0() : m3c(g_01485378)
 {
-    *(unsigned*)self = (unsigned)g_13ef094;
-    _InterlockedExchange((volatile long*)(self + 4), 0);
-    *(unsigned*)self = (unsigned)&g_13f05a8;
-    *(int*)(self + 8) = 0;
-
-    char t1; char t2; char t3; char t4; char t5; char t6;
-
-    *(int*)(self + 0x0c) = 0; *(int*)(self + 0x10) = 0; *(int*)(self + 0x14) = 0;
-    ((TC1)H_429360)((void*)(self + 0x18), &t1);
-    *(int*)(self + 0x20) = 0; *(int*)(self + 0x24) = 0; *(int*)(self + 0x28) = 0;
-    ((TC1)H_429360)((void*)(self + 0x2c), &t2);
-    *(int*)(self + 0x34) = 0;
-    *(int*)(self + 0x38) = 0;
-    *(float*)(self + 0x3c) = *(float*)0x01485378;
-    *(int*)(self + 0x40) = 0; *(int*)(self + 0x44) = 0; *(int*)(self + 0x48) = 0;
-    ((TC1)H_429360)((void*)(self + 0x4c), &t3);
-    *(int*)(self + 0x54) = 0; *(int*)(self + 0x58) = 0; *(int*)(self + 0x5c) = 0;
-    ((TC1)H_429360)((void*)(self + 0x60), &t4);
-    *(int*)(self + 0x68) = 0; *(int*)(self + 0x6c) = 0; *(int*)(self + 0x70) = 0;
-    ((TC1)H_429360)((void*)(self + 0x74), &t5);
-    *(int*)(self + 0x7c) = 0; *(int*)(self + 0x80) = 0; *(int*)(self + 0x84) = 0;
-    ((TC1)H_429360)((void*)(self + 0x88), &t6);
-    *(int*)(self + 0x90) = 0; *(int*)(self + 0x94) = 0; *(int*)(self + 0x98) = 0;
-    *(int*)(self + 0xa4) = 0; *(int*)(self + 0xa8) = 0; *(int*)(self + 0xac) = 0;
-    *(int*)(self + 0xb8) = 0;
-    return self;
 }
 
 // @ 0x004c6df0
@@ -2093,50 +2133,83 @@ SkinObj_s004c_6df0::~SkinObj_s004c_6df0()
 // @ 0x004ca430
 void EditorObject::Update(float value)
 {
-    if (mPrimary.mpObject == 0) {
-        mPrimary = new ("Editor", 0, 0, 0, 0) BigAbility();
+    struct Inc1 { static __forceinline int Run(RefCounted* p) { return p->mnRefCount++ + 1; } };
+
+    struct LRefB {
+        BigAbility* mpObject;
+        __forceinline LRefB& operator=(BigAbility* pObject) {
+            if (pObject != mpObject) {
+                BigAbility* const pTemp = mpObject;
+                uint32_t hole[3];
+                if (pObject)
+                    Inc1::Run(pObject);
+                mpObject = pObject;
+                if (pTemp)
+                    pTemp->Release();
+            }
+            return *this;
+        }
+    };
+    struct LRefA {
+        AbilityData* mpObject;
+        __forceinline LRefA& operator=(AbilityData* pObject) {
+            if (pObject != mpObject) {
+                AbilityData* const pTemp = mpObject;
+                uint32_t hole[3];
+                if (pObject)
+                    Inc1::Run(pObject);
+                mpObject = pObject;
+                if (pTemp)
+                    pTemp->Release();
+            }
+            return *this;
+        }
+    };
+
+    if (mPrimary == 0) {
+        *(LRefB*)&mPrimary = new ("Editor", 0, 0, 0, 0) BigAbility();
     }
 
-    if (mSecondary.mpObject == 0) {
-        mSecondary = new ("Editor", 0, 0, 0, 0) AbilityData(0.01f);
+    if (mSecondary == 0) {
+        *(LRefA*)&mSecondary = new ("Editor", 0, 0, 0, 0) AbilityData(0.01f);
     }
 
     if (value == -1.0f) {
-        uint32_t key = 0;
-        void* pOwner = mpOwner;
-        uint32_t id = InitVerbCollection(*(uint32_t*)((char*)pOwner + 0x18));
-        if (id == 0x438f6347)
-            key = 0x1c7eca95;
-        else if (id == 0x3d97a8e4)
-            key = 0x3615a30b;
-        else if (id == 0x2b978c46)
-            key = 0x465c50ba;
+        struct OwnerRes { char pad[0x18]; uint32_t mKey; };
+        struct OwnerPtr { OwnerRes* mp; __forceinline OwnerRes* operator->() const { return mp; } };
+        uint32_t configKey = 0;
+        uint32_t verb = InitVerbCollection((*(OwnerPtr*)&mpOwner)->mKey);
+        if (verb == 0x438f6347)
+            configKey = 0x1c7eca95;
+        else if (verb == 0x3d97a8e4)
+            configKey = 0x3615a30b;
+        else if (verb == 0x2b978c46)
+            configKey = 0x465c50ba;
 
         value = 0.028f;
-        if (key != 0) {
-            uint32_t propertyId = 0x711306ce;
-            IPropertyList* pList = 0;
-
-            IPropertyManager* pMgr = g_pPropertyManager;
-            if (pList != 0)
-                pList->Release();
-
-            if (pMgr->Find(key, g_pArchive, (void**)&pList)) {
-                if (pList != 0) {
-                    Property* pProp = 0;
-                    if (pList->GetProperty(propertyId, (void**)&pProp)) {
-                        if (*(uint16_t*)((char*)pProp + 0x12) == 0xd) {
-                            value = *((EA::Variant*)pProp)->GetFloat();
+        if (configKey != 0) {
+            const uint32_t propId = 0x711306ce;
+            IPropPtr list;
+            if (((PropMgr*)SP::PropertyManager())->GetPropList(configKey, gPropGroup, list.ResetAddr())) {
+                struct H {
+                    static __forceinline void Get(IPropertyList* pl, float& out) {
+                        if (pl != 0) {
+                            Property* pProp;
+                            uint32_t unusedSlot;
+                            if (pl->GetProperty(0x711306ce, (void**)&pProp)) {
+                                if (*(uint16_t*)((char*)pProp + 0x12) == 0xd) {
+                                    out = *((EA::Variant*)pProp)->GetFloat();
+                                }
+                            }
                         }
                     }
-                    pList->Release();
-                }
+                };
+                H::Get((IPropertyList*)list.Get(), value);
             }
         }
     }
 
-    IEditorManager* pManager = g_pEditorManager;
-    pManager->Apply(this, value);
+    ((IEditorManager*)GetSkinMgrB())->Apply(this, value);
 }
 
 // @ 0x004cb340

@@ -224,6 +224,7 @@ class cSPUILayout_s0066_6cb0 { public:
 };
 struct P40Obj  { }; // 0x006455b0
 struct Sub54   { unsigned char FUN_0054eac0(int v); };     // 0x0054eac0
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);   // 0x0067cb30 (SP::Telemetry in the PDB names; its +0x58 member is the Sub54 object)
 struct IRefFI { virtual void AddRef(); virtual void Release(); };
 struct IAudioSysFI {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -276,6 +277,7 @@ struct FillBuf {
   int a0, a1, a2, a3, a4, a5, m18;
   bool m1c;
   __declspec(noinline) FillBuf* Set(unsigned char b, int p);   // 0x0066a5e0, called out of line by the constructor
+  __declspec(noinline) FillBuf* Set_ext(unsigned char b, int p);   // 0x0066a5e0, called out of line by the constructor
 };
 struct Vec;
 // A message-server subscription: the server, the handler it was registered with, the ids and their count.
@@ -756,34 +758,46 @@ bool CFeed::CheckFlag(bool b)
 // @ 0x006666c0
 void CItem::Refresh(unsigned short* s)
 {
-  if (!mBg) return;
-  VObj* o = (VObj*)mBg;
-  unsigned short* p = (unsigned short*)((FnV0)o->vt[15])(o);
-  if (wcscmp((const wchar_t*)p, (const wchar_t*)s) == 0) return;
-  ((FnV1p)o->vt[32])(o, s);
-  ((FnV2b)o->vt[31])(o, 1, s[0] != 0);
-  float* a = (float*)((FnV0)o->vt[14])(o);
-  float r0x = a[0], r0y = a[1], r0z = a[2], r0w = a[3];
-  if (mBg) {
-    void* x = ((FnV0i)o->vt[3])(o, 0xf15f4bd);
+  struct View {
+    char pad[0xa4];
+    EA::UTFWin::IWindow* mTxtName;
+    EA::UTFWin::IWindow* mBg;
+  };
+  View* self = (View*)this;
+  VObj* bg = (VObj*)self->mBg;
+  if (!bg) return;
+  if (wcscmp((const wchar_t*)((FnV0)bg->vt[15])(bg), (const wchar_t*)s) == 0) return;
+  ((FnV1p)((VObj*)self->mBg)->vt[32])(self->mBg, s);
+  ((FnV2b)((VObj*)self->mBg)->vt[31])(self->mBg, 1, 0 != s[0]);
+  float* a = (float*)((FnV0)((VObj*)self->mBg)->vt[14])(self->mBg);
+  float r0[4];
+  r0[0] = a[0]; r0[1] = a[1]; r0[2] = a[2]; r0[3] = a[3];
+  VObj* bg2 = (VObj*)self->mBg;
+  if (bg2) {
+    void* x = ((FnV0i)bg2->vt[3])(bg2, 0xf15f4bd);
     if (x) ((FnV1i)((VObj*)x)->vt[5])(x, 0);
   }
-  float* b = (float*)((FnV0)o->vt[14])(o);
-  float rect[4];
-  rect[0] = (r0z - b[2]) + b[0];
-  rect[1] = r0y;
-  rect[2] = r0z;
-  rect[3] = b[3];
-  ((FnV1p)o->vt[27])(o, rect);
-  if (mActualHeight != 0.0f) {
+  const EA::RectT<float>& b = self->mBg->GetPhysicalArea();
+  float b2 = b.mRight, b0 = b.mLeft, b1 = b.mTop, b3 = b.mBottom;
+  EA::RectT<float> rect;
+  rect.mBottom = b3;
+  rect.mTop = b1;
+  float dx = r0[2] - b2;
+  rect.mLeft = b0 + dx;
+  rect.mRight = b2 + dx;
+  rect.mBottom = self->mTxtName->GetPhysicalArea().mBottom;
+  self->mBg->SetPhysicalArea(rect);
+  if (self->mTxtName) {
+    struct H {
+      static __forceinline void* Props2() { Asset* a = AssetBrowser(); void* p = a->m18; return p; }
+    };
     float h = 2.0f;
     if (AssetBrowser() && AssetBrowser()->m18)
-      GetFloatProp2(AssetBrowser()->m18, 0xe5b5d7a8, &h);
-    float* c = (float*)((FnV0)o->vt[14])(o);
-    float rect2[4];
-    rect2[0] = c[0]; rect2[1] = c[1]; rect2[2] = c[2]; rect2[3] = c[3];
-    rect2[2] = (s[0] == 0 ? rect[2] : rect[0]) - h;
-    ((FnV1p)o->vt[27])(o, rect2);
+      GetFloatProp2(H::Props2(), 0xe5b5d7a8, &h);
+    float* c = (float*)((FnV0)((VObj*)self->mTxtName)->vt[14])(self->mTxtName);
+    r0[0] = c[0]; r0[1] = c[1]; r0[2] = c[2]; r0[3] = c[3];
+    r0[2] = (0 != s[0] ? rect.mLeft : rect.mRight) - h;
+    ((FnV1p)((VObj*)self->mTxtName)->vt[27])(self->mTxtName, r0);
   }
 }
 
@@ -918,16 +932,14 @@ __forceinline void FeedItem::SetTargetColors(unsigned bgKey, unsigned textKey, c
 void FeedItem::FUN_006673a0(bool sel)
 {
     mIsSelected = sel;
-    void* b = SP::AssetBrowser();
-    if (!b) return;
-    b = SP::AssetBrowser();
-    if (!*(void**)((char*)b + 0x18)) return;
+    if (!(cAssetBrowser*)SP::AssetBrowser()) return;
+    if (!((cAssetBrowser*)SP::AssetBrowser())->mpProps) return;
 
     FUN_00666cb0();
 
     if (mIsSelected) {
-        void* bb = SP::AssetBrowser();
-        ((Browser*)bb)->SetCallToActionMessage((short const*)mFeedHeader.mpBegin);
+        const short* hdr = (const short*)mFeedHeader.mpBegin;
+        ((Browser*)SP::AssetBrowser())->SetCallToActionMessage(hdr);
     }
 
     if (!mWinRoot) return;
@@ -938,28 +950,26 @@ void FeedItem::FUN_006673a0(bool sel)
 
     float v = 0.0f;
     e = mFeedType;
-    if (e == 1 || e == 8 || e == 0xb) {
-        v = SP::GetPropertyFloat((SP::cPropertyList const*)(SP::AssetBrowser()), 0x34dbde45, g13f08c0);
+    if (e == 1 || e == 8) {
+        void* props = ((cAssetBrowser*)SP::AssetBrowser())->mpProps;
+        v = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x34dbde45, g13f08c0);
         if (mTxtSubscribers) mTxtSubscribers->SetFlag(1, mIsSelected);
+        if (mTxtAuthor) mTxtAuthor->SetFlag(1, mIsSelected);
+    } else if (e == 0xb) {
+        void* props = ((cAssetBrowser*)SP::AssetBrowser())->mpProps;
+        v = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0xc6bcae27, g13f08c0);
+        if (mTxtAuthor) mTxtAuthor->SetFlag(1, mIsSelected);
     } else {
-        v = SP::GetPropertyFloat((SP::cPropertyList const*)(SP::AssetBrowser()), 0xc6bcae27, g13f08c0);
+        void* props = ((cAssetBrowser*)SP::AssetBrowser())->mpProps;
+        v = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0xc6bcae27, g13f08c0);
     }
 
-    if (mTxtAuthor) mTxtAuthor->SetFlag(1, mIsSelected);
-
-    float add = mIsSelected ? v : 0.0f;
-    float base = mOriginalHeight;
-    mTargetHeight = base + add;
+    mTargetHeight = mOriginalHeight + (mIsSelected ? v : 0.0f);
 
     if (!mLayout) return;
     EA::UTFWin::IWindow* w = mLayout->FindWindowByID(0x07d5f060, true);
     if (w) {
-        bool flag;
-        if (mFeedType == 0xb && mIsSelected)
-            flag = true;
-        else
-            flag = false;
-        w->SetFlag(1, flag);
+        w->SetFlag(1, (mFeedType == 0xb && mIsSelected) ? true : false);
     }
 
     if (mFeedIsManagedByUser) {
@@ -972,30 +982,27 @@ void FeedItem::FUN_006673a0(bool sel)
         return;
     }
 
-    if (mFeedType != 0xb) {
-        EA::UTFWin::IWindow* w4 = mLayout->FindWindowByID(0x748e61d2, true);
-        if (w4)
-            w4->SetFlag(1, mIsSelected);
-        if (mAuthorID != 0) {
-            EA::UTFWin::IWindow* w5 = mLayout->FindWindowByID(0xb48e8be4, true);
-            if (w5)
-                w5->SetFlag(1, mIsSelected);
-        }
+    if (mFeedType == 0xb) {
+        void* ms = Pollinator_0067cb30();
+        void* sub = *(void**)((char*)ms + 0x58);
+        unsigned char bl = ((Sub54*)sub)->FUN_0054eac0(mOTDBFeedID);
+        EA::UTFWin::IWindow* w6 = mLayout->FindWindowByID(0x07c64218, true);
+        if (w6)
+            w6->SetFlag(1, (mIsSelected && !bl) ? true : false);
+        EA::UTFWin::IWindow* w7 = mLayout->FindWindowByID(0x07c64df0, true);
+        if (!w7) return;
+        w7->SetFlag(1, (mIsSelected && bl) ? true : false);
         return;
     }
 
-    void* ms = SP::MessageServer();
-    void* sub = *(void**)((char*)ms + 0x58);
-    unsigned char bl = ((Sub54*)sub)->FUN_0054eac0(mOTDBFeedID);
-    EA::UTFWin::IWindow* w6 = mLayout->FindWindowByID(0x07c64218, true);
-    if (w6) {
-        bool flag = mIsSelected && !bl;
-        w6->SetFlag(1, flag);
+    EA::UTFWin::IWindow* w4 = mLayout->FindWindowByID(0x748e61d2, true);
+    if (w4)
+        w4->SetFlag(1, mIsSelected);
+    if (mAuthorID != 0) {
+        EA::UTFWin::IWindow* w5 = mLayout->FindWindowByID(0xb48e8be4, true);
+        if (w5)
+            w5->SetFlag(1, mIsSelected);
     }
-    EA::UTFWin::IWindow* w7 = mLayout->FindWindowByID(0x07c64df0, true);
-    if (!w7) return;
-    bool flag2 = mIsSelected && bl;
-    w7->SetFlag(1, flag2);
 }
 
 // @ 0x006676b0
@@ -1014,9 +1021,32 @@ FeedItem* FeedItem::FUN_006676b0(unsigned flags)
 // @ 0x006676f0
 FeedItem* FeedItem::FUN_006676f0()
 {
-    mpVtblMessageHandler = vtFeedItemInitHandler;
-    mpVtblItemRef = vtFeedItemInitItemRef;
-    mpVtblRefCount = vtFeedItemInitRefCount;
+    struct StrInit {
+        void* a;
+        void* b;
+        void* c;
+        __forceinline void Init(void* ab, void* cap) {
+            a = ab;
+            b = ab;
+            c = cap;
+        }
+    };
+    struct StrAndZero {
+        void* a;
+        void* b;
+        void* c;
+        int pad;
+        int cnt;
+        __forceinline void Init(void* ab, void* cap) {
+            a = ab;
+            b = ab;
+            c = cap;
+            cnt = 0;
+        }
+    };
+    *(void* volatile*)&mpVtblMessageHandler = vtFeedItemInitHandler;
+    *(void* volatile*)&mpVtblItemRef = vtFeedItemInitItemRef;
+    *(void* volatile*)&mpVtblRefCount = vtFeedItemInitRefCount;
     mRefCount = 0;
     mpVtblWinProc = vtFeedItemWinProc;
     mpVtblMessageHandler = vtFeedItemMessageHandler;
@@ -1025,20 +1055,11 @@ FeedItem* FeedItem::FUN_006676f0()
     mIsVisible = false;
     mChanged = false;
     mAllowMakeNew = false;
-    mFeedName.mpBegin = gEmptyStrB;
-    mFeedName.mpEnd = gEmptyStrB;
-    mFeedName.mpCapacity = gEmptyStrA;
-    mFeedAuthor.mpBegin = gEmptyStrB;
-    mFeedAuthor.mpEnd = gEmptyStrB;
-    mFeedAuthor.mpCapacity = gEmptyStrA;
+    ((StrInit*)&mFeedName)->Init(gEmptyStrB, gEmptyStrA);
+    ((StrInit*)&mFeedAuthor)->Init(gEmptyStrB, gEmptyStrA);
     mAuthorID = 0;
-    mFeedHeader.mpBegin = gEmptyStrB;
-    mFeedHeader.mpEnd = gEmptyStrB;
-    mFeedHeader.mpCapacity = gEmptyStrA;
-    mFeedURI.mpBegin = gEmptyStr8B;
-    mFeedURI.mpEnd = gEmptyStr8B;
-    mFeedURI.mpCapacity = g_1667bad;
-    mNumFeedItems = 0;
+    ((StrInit*)&mFeedHeader)->Init(gEmptyStrB, gEmptyStrA);
+    ((StrAndZero*)&mFeedURI)->Init(gEmptyStrB, g_1667bad);
     mLastNumFeedItems = -1;
     mFeedIconKey.mInstance = 0;
     mFeedIconKey.mType = 0;
@@ -1046,7 +1067,7 @@ FeedItem* FeedItem::FUN_006676f0()
     mbSpacingSet = false;
     mCtorZeroed85 = 0;
     mNeedsRefreshing = false;
-    mCtorZeroed88 = 0;
+    *(float*)&mCtorZeroed88 = 0.0f;
     mSpacing = 0;
     mpOwner = 0;
     mLayout.mpObject = 0;
@@ -1086,11 +1107,12 @@ FeedItem* FeedItem::FUN_006676f0()
     mMessageID = 0;
     mKeyProp05e90865 = 0;
     mKeyProp05e9086c = 0;
-    mFilterFlags.Set(1, g14004c);
+    mFilterFlags.Set_ext(1, g14004c);
     mClassID = 0xffffffff;
     mConfigID = 0;
     mConfig.mpObject = 0;
     mpFeedHelper = 0;
+    _ReadWriteBarrier();
     mExtraMessageData = 0;
     return this;
 }

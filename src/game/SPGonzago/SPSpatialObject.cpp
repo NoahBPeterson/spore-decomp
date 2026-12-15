@@ -126,7 +126,7 @@ extern "C" Quaternion    g_quat157a1c8;  // 0x0157a1c8
 cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
 Vector3 g_vec1695304;   // 0x01695304
-void*         FUN_00b3d3c0(void);                               // 0x00b3d3c0
+namespace SP { void*         ObstacleManager(void); }                               // 0x00b3d3c0
 struct Mgr { void Fn(void* p); };                               // 0x00b76ef0 (thiscall ret 4)
 void          Matrix3FromQuaternion(Matrix3* m, Quaternion* q);       // 0x0059c190
 struct Matrix3Shim { float m[9]; };  // 0x0041cb40
@@ -689,7 +689,7 @@ void cSO::funcA4h()
     void* pMVar3 = mp9c;
     if (pMVar3 == 0)
         return;
-    ((Mgr*)FUN_00b3d3c0())->Fn(pMVar3);
+    ((Mgr*)SP::ObstacleManager())->Fn(pMVar3);
     pMVar3 = mp9c;
     {
         void* iface = *(void**)pMVar3;

@@ -180,7 +180,7 @@ struct MutexScopedLock {
     MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(&g_lockTimeout))); }
     ~MutexScopedLock() { ((EA::Thread::Mutex*)mpMutex)->Unlock(); }
 };
-void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
+namespace SP { void* __cdecl GetJobManager(); }      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
 extern "C" int   __cdecl FUN_00695cf0(void* p) throw(...);   // 0x00695cf0
 int   __cdecl FUN_006b4390(void** p);  // 0x006b4390
@@ -610,7 +610,7 @@ bool JobBaseB::Complete()
         return false;
     if (--self->m44 != 0)
         return true;
-    JobMgr* mgr = (JobMgr*)FUN_0068f4d0();
+    JobMgr* mgr = (JobMgr*)SP::GetJobManager();
     mgr->Lock();
     cJob* job1 = 0;
     if (!mgr->BeginJob(&job1)) {

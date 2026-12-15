@@ -7115,7 +7115,7 @@ struct KeyedRecord_s0041_57d0 {
 };
 extern void*   __cdecl GetManager_s0041_57d0();                    // 0x0067dcd0
 extern MsgMgr_s0041_57d0* __cdecl GetMsgMgr_s0041_57d0();                     // 0x0067dcc0
-extern char    __cdecl FUN_00469920(uint32_t key, uint32_t id, Target_s0041_57d0** out);   // 0x00469920
+namespace SP { namespace EditorUtils { char    __cdecl RegisterCreaturePlaceholder(uint32_t key, uint32_t id, Target_s0041_57d0** out); } }   // 0x00469920
 extern char    __cdecl FUN_004bafc0(void* msg, Target_s0041_57d0** out);                   // 0x004bafc0
 extern void*   __cdecl FUN_004186c0(void* a, void* b, Target_s0041_57d0** out);            // 0x004186c0
 inline void* Msg_s0041_57d0::operator new(unsigned size, const char* name)
@@ -10219,13 +10219,13 @@ bool Handler_s0041_57d0::HandleMessage(const MsgKey* msg, const MsgArgs* args)
         return false;
     }
 
-    FUN_00469920(msg->mKey0, id71, a4c.Out());
+    SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, id71, a4c.Out());
 
-    if (FUN_00469920(msg->mKey0, id62, a54.Out()) != 0)
+    if (SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, id62, a54.Out()) != 0)
         FUN_00471830(a50.p, a54.p);
 
     if (packed != 0) {
-        if (FUN_00469920(msg->mKey0, packed, a5c.Out()) != 0)
+        if (SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, packed, a5c.Out()) != 0)
             a5c.p->F2c(a54.p);
     }
 

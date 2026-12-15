@@ -140,7 +140,7 @@ extern const float kOne;      // 0x1485720 = 1.0f
 extern const float kEps;      // 0x146543c = 1.5258789e-05f
 extern const float k64;       // 0x140f334 = 64.0f
 extern const float k128;      // 0x1400a58 = 128.0f
-extern "C" void *FUN_0067dd50();                    // 0x0067dd50
+namespace SP { void *Renderer(); }                    // 0x0067dd50
 extern "C" void *SP_GetActiveTerrainSphere();       // 0x00f48aa0
 extern "C" void *SP_GetUniverseContext();           // 0x01021080
 extern "C" void *SP_PlanetModel();                  // 0x00b3d350
@@ -1434,7 +1434,7 @@ struct RayHitResult {
     void* entity;                          // +0x2c
 };
 float* FUN_0059aed0(float* out, const float* a, const float* b);    // 0x0059aed0
-int   FUN_00b3d310();                                                // 0x00b3d310
+namespace SP { int   GonzagoPhysics(); }                                                // 0x00b3d310
 void  FUN_00b65b10(const RadialRay* ray, void* world, void* obj, bool useWorld, unsigned int filterInfo, RayHitResult* out); // 0x00b65b10
 struct cPlanetModel_s00b8_15a0 {
     char  pad0[0x20];
@@ -2698,9 +2698,9 @@ void Layer::Destroy()
 void Layer::StopAudio()
 {
     volatile int probe;
-    void *p = FUN_0067dd50();
+    void *p = SP::Renderer();
     ((void (__thiscall *)(void *, int))((RefObj *)p)->m_vtbl[0x50 / 4])(p, 9);
-    p = FUN_0067dd50();
+    p = SP::Renderer();
     ((void (__thiscall *)(void *, int))((RefObj *)p)->m_vtbl[0x50 / 4])(p, 0x19);
 
     Mode *pMode = m_pMode;
@@ -2961,7 +2961,7 @@ void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3
 // @ 0x00b82310
 long double cPlanetModel_s00b8_15a0::FUN_00b82310(void* param)
 {
-    int h = FUN_00b3d310();
+    int h = SP::GonzagoPhysics();
     if (*(int*)(h + 0x20) != 0)
         return GetRadiusAt((uint)param);
 

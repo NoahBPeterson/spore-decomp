@@ -125,3 +125,13 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_efbe40@CUI@@QAEXHH@Z  00efbe40  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef4e40@@YIXPAUcAssetPanel@@@Z  00ef4e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?DoRehash@CHash@@QAEXI@Z  00ef7c00  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef0de0@Strategy@@QAEXI@Z  00ef0de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?RemoveKey@CAssetView@@QAEIPAX@Z  00ef6ea0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7d00@@YAXXZ  00ef7d00  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_efbc90@CUI@@QAEXHH@Z  00efbc90  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef07d0@Strategy@@QAEX_N@Z  00ef07d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?F5ce30@@YAXPAUObjQ2@@PAX1M@Z  00efce30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc9c0@@YA_NXZ  00efc9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff3b0@UI_s00ef_ee60@@QAEXXZ  00eff3b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc930@@YA_NPAUVec3@@@Z  00efc930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff590@UI_s00ef_ee60@@QAEPAXXZ  00eff590  /O2 /MD /Gy /TP /Isrc/game/include

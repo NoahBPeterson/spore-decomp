@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -453,12 +454,13 @@ struct KeyVector {
   ResourceKey* mpBegin;
   ResourceKey* mpEnd;
   ResourceKey* mpCapacity;
+  uint32_t mAllocator[2];
   ~KeyVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin); }
 };
-struct KeyFilter {
-  virtual void v0();
+struct KeyFilter : public EA::ResourceMan::KeyFilter {
   int a, b, c, d;
   KeyFilter() {}
+  virtual bool IsKeyIncluded(EA::ResourceMan::Key const&) { return false; }
 };
 struct IResourceManager {
 virtual void v0();
@@ -1006,7 +1008,8 @@ void cSPPlayModeAnimation::LoadAllAnimInfo()
   filter.c = 0xb1b104;
   filter.d = -1;
   rm->GetKeys(&keys, &filter, 0);
-  for (ResourceKey* k = keys.mpBegin; k != keys.mpEnd; k++) {
+  ResourceKey* end = keys.mpEnd;
+  for (ResourceKey* k = keys.mpBegin; k != end; k++) {
     ResourceKey key = *k;
     ((cSPPlayModeAnimation_s0062_e7e0*)this)->LoadPanelInfo(key);
   }

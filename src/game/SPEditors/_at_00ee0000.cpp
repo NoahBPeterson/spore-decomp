@@ -821,7 +821,7 @@ struct Bee {
     int     mFC;                                                        // +0xfc
     int     m100;                                                       // +0x100
 
-    void F3E40(char);
+    void F3E40(int);
     void F3F20(int);
     bool F3940();
     void F40F0();
@@ -2528,7 +2528,7 @@ extern "C" unsigned  FUN_00eece20_s00ee_d3f0(const void* p);
 extern "C" float     FUN_00eed280(cNoun* key, int extra);
 extern "C" NounMgr_s00ee_d3f0*  FUN_00b3d300();
 extern "C" PropMgr*  FUN_0067de30();
-extern "C" PollinatorHolder* FUN_0067cb30();
+namespace SP { PollinatorHolder* Telemetry(); }
 extern "C" cPlanetModel_s00ee_d3f0* FUN_00b3d350();
 extern "C" void      FUN_00b668c0(RadialRay* r, cPlanetModel_s00ee_d3f0* planet, hkWorld_s00ee_d3f0* world,
                                   RayObj* obj, bool useWorld, RayHitResult_s00ee_d3f0* out, bool adjust);
@@ -2693,22 +2693,36 @@ void __stdcall f_ee0080(void* p_, int mode)
     }
     if (mode == 0)
         return;
-    int type = p->GetTypeId();
-    if (type == 0x71725b0) {
-        VObj* v = (VObj*)p->FindByHash(0x7172970, 1);
-        void* r = (v != 0) ? v->GetPtr15() : 0;
-        FUN_00edfce0(*(char**)((char*)g_16c7aa4->f74 + 0x10) + 0x7c, &r);
+    switch (p->GetTypeId()) {
+    case 0x71725b0: {
+        {
+            VObj* v = (VObj*)p->FindByHash(0x7172970, 1);
+            void* tmp = (v != 0) ? v->GetPtr15() : 0;
+            GlobalObj* g = g_16c7aa4;
+            void* r = tmp;
+            FUN_00edfce0(*(char**)((char*)g->f74 + 0x10) + 0x7c, &r);
+        }
         ((HintObj*)g_16c7aa4->fD4)->ToggleHint(0x81, 0x82);
-        return;
+        break;
     }
-    if (type == 0x7172600) {
-        VObj* v = (VObj*)p->FindByHash(0x7172950, 1);
-        void* r = (v != 0) ? v->GetPtr15() : 0;
-        FUN_00edfce0(*(char**)((char*)g_16c7aa4->f74 + 0x10) + 0xb8, &r);
-        VObj* w = (VObj*)p->FindByHash(0x7172960, 1);
-        void* s = (w != 0) ? w->GetPtr15() : 0;
-        FUN_00edfce0(*(char**)((char*)g_16c7aa4->f74 + 0x10) + 0xf4, &s);
+    case 0x7172600: {
+        {
+            VObj* v = (VObj*)p->FindByHash(0x7172950, 1);
+            void* tmp = (v != 0) ? v->GetPtr15() : 0;
+            GlobalObj* g = g_16c7aa4;
+            void* r = tmp;
+            FUN_00edfce0(*(char**)((char*)g->f74 + 0x10) + 0xb8, &r);
+        }
+        {
+            VObj* w = (VObj*)p->FindByHash(0x7172960, 1);
+            void* tmp = (w != 0) ? w->GetPtr15() : 0;
+            GlobalObj* g = g_16c7aa4;
+            void* s = tmp;
+            FUN_00edfce0(*(char**)((char*)g->f74 + 0x10) + 0xf4, &s);
+        }
         ((HintObj*)g_16c7aa4->fD4)->ToggleHint(0x83, 0x84);
+        break;
+    }
     }
 }
 
@@ -3219,14 +3233,17 @@ void __fastcall f_ee12c0(CCLarge2* c)
 // @ 0x00ee1510
 void __cdecl f_ee1510(int key, float increment)
 {
-    IntVec v;
+    struct Vec20 { int* begin; int* end; int* cap; int alloc[2]; };
+    Vec20 v;
     v.begin = 0; v.end = 0; v.cap = 0;
     g_16c7aa4_s00ee_0d70->f74->FUN_00f40d00(key, &v);
     static const float kMin = 1.5258789e-05f;
-    if (increment < kMin)
-        increment = kMin;
-    for (IObj** it = (IObj**)v.begin; it != (IObj**)v.end; ++it) {
-        IObj* obj = (*it == 0) ? 0 : (IObj*)(*it)->Query(0x1186577);
+    increment = std::max(increment, kMin);
+    IObj** it = (IObj**)v.begin;
+    IObj** end = (IObj**)v.end;
+    for (; it != end; ++it) {
+        IObj* r = *it;
+        IObj* obj = (r != 0) ? (IObj*)r->Query(0x1186577) : 0;
         if (!obj->FUN_00c88940(0xb78987ff)) {
             obj->FUN_00c8b1a0(0xb78987ff);
             obj->FUN_00c88a00(0xb78987ff, 3.402823466e+38f);
@@ -3234,7 +3251,8 @@ void __cdecl f_ee1510(int key, float increment)
         float f = obj->GetFloat();
         obj->FUN_00c8a020(0xb78987ff, f + increment);
     }
-    for (IObj** q = (IObj**)v.begin; q < (IObj**)v.end; ++q) {
+    IObj** qEnd = (IObj**)v.end;
+    for (IObj** q = (IObj**)v.begin; q < qEnd; ++q) {
         if (*q != 0)
             (*q)->Release();
     }
@@ -3915,10 +3933,11 @@ void Beh::F3760(int* arg)
 // @ 0x00ee3800
 bool __cdecl f00ee3800(int a1, int a2, int a3, int a4)
 {
+    bool ok = false;
     int* state = (int*)FUN_00efc8f0();
     if (state != 0) {
         uint32_t flags = (uint32_t)state[0x224 / 4];
-        if ((flags & 0x10) != 0 || (flags & 0x2) != 0 || (flags & 0x4) != 0)
+        if (((uint8_t)(flags >> 4) & 1) || ((uint8_t)(flags >> 1) & 1) || ((uint8_t)(flags >> 2) & 1))
             return false;
     }
 
@@ -3934,24 +3953,20 @@ bool __cdecl f00ee3800(int a1, int a2, int a3, int a4)
     }
 
     SelObj* obj = (SelObj*)mgr->F3e8a0(a1);
-    if (a2 != 0x867a9ee9) {
-        if (obj == 0)
-            return false;
-        if (FUN_00eece20((int)obj) != a2)
-            return false;
+    if (a2 == 0x867a9ee9 || (obj != 0 && FUN_00eece20((int)obj) == a2)) {
+        if (obj != 0 && !((Obj*)obj)->fn25490()) {
+            ok = false;
+        } else {
+            ok = true;
+            if (obj != 0) {
+                uint8_t* entry = (uint8_t*)(FUN_00efc520() * 0x4e0);
+                entry += *(volatile int*)((char*)obj + 0x70);
+                if (entry[0] == 0 || (entry[2] != 0 && !((Obj*)obj)->fn25670()))
+                    ok = false;
+            }
+        }
     }
-    if (obj != 0 && !((Obj*)obj)->fn25490())
-        return false;
-    if (obj == 0)
-        return true;
-    uint8_t* entry = (uint8_t*)(*(int*)((char*)obj + 0x70) + FUN_00efc520() * 0x4e0);
-    if (entry[0] == 0)
-        return false;
-    if (entry[2] == 0)
-        return true;
-    if (((Obj*)obj)->fn25670())
-        return true;
-    return false;
+    return ok;
 }
 
 // @ 0x00ee3940
@@ -4062,18 +4077,9 @@ bool Bee::F3940()
 }
 
 // @ 0x00ee3e40
-void Bee::F3E40(char param)
+void Bee::F3E40(int param)
 {
-    int ebx = (int)param;
-    if (param == 0) {
-        FUN_00edd810();
-        int h = mF0;
-        if (h != 0) {
-            mF0 = 0;
-            EA_Messaging_RemoveHandler(h, mF4, mF8, mFC, m100);
-        }
-        ((Beh*)mp18)->F30D0();
-    } else {
+    if ((char)param != 0) {
         int b2 = (this != 0) ? (int)((char*)this + 0x10) : 0;
         void* ms = SP_MessageServer();
         mF0 = (int)ms;
@@ -4086,10 +4092,18 @@ void Bee::F3E40(char param)
                 VC2(ms, 0x24, b2, *(int*)((char*)DAT_0148a9c8 + u));
         }
         ((Beh*)this)->F31D0();
+    } else {
+        FUN_00edd810();
+        int h = mF0;
+        if (h != 0) {
+            mF0 = 0;
+            EA_Messaging_RemoveHandler(h, mF4, mF8, mFC, m100);
+        }
+        ((Beh*)mp18)->F30D0();
     }
-    ((L18*)mp18)->FCD30(ebx);
-    ((L48*)mp48)->FBD30(ebx);
-    mC4 = param;
+    ((L18*)mp18)->FCD30(param);
+    ((L48*)mp48)->FBD30(param);
+    mC4 = (char)param;
 }
 
 // @ 0x00ee3f20
@@ -6431,18 +6445,31 @@ void View::ShowChildren(uint8_t visible)
     if (this->mLayout != 0) {
         EA::UTFWin::IWindow* w = this->mLayout->FindWindowByID(0xf68ddb49, 1);
         if (w != 0) {
-            if (visible) w->AddProc(AsWinProc());
-            else         w->RemoveProc(AsWinProc());
+            if ((uintptr_t)this & 0x100) {
+                EA::UTFWin::IWinProc* p = AsWinProc();
+                if (visible) w->AddProc(p);
+                else         w->RemoveProc(p);
+            } else if ((uintptr_t)this & 0x200) {
+                EA::UTFWin::IWinProc* p = AsWinProc();
+                if (visible) w->AddProc(p);
+                else         w->RemoveProc(p);
+            } else {
+                EA::UTFWin::IWinProc* p = AsWinProc();
+                if (visible) w->AddProc(p);
+                else         w->RemoveProc(p);
+            }
         }
         EA::UTFWin::IWindow* wb = this->mWinB;
         if (wb != 0) {
-            if (visible) wb->AddProc(AsWinProc());
-            else         wb->RemoveProc(AsWinProc());
+            EA::UTFWin::IWinProc* p = AsWinProc();
+            if (visible) wb->AddProc(p);
+            else         wb->RemoveProc(p);
         }
         EA::UTFWin::IWindow* av = this->mAssetView;
         if (av != 0) {
-            if (visible) av->AddProc(AsWinProc());
-            else         av->RemoveProc(AsWinProc());
+            EA::UTFWin::IWinProc* p = AsWinProc();
+            if (visible) av->AddProc(p);
+            else         av->RemoveProc(p);
         }
     }
     Entry** it = this->mEntriesBegin;
@@ -6790,44 +6817,44 @@ void View::SetPoints(int* pPositions, int* pColors)
 void __fastcall f_00eeb770(CCList* c, int dummy, int context, char bNotify)
 {
     (void)dummy;
-    if (c->begin != c->end) {
-        ListEntry** it = c->begin;
-        do {
-            ListEntry* e = *it;
-            ListEntry* tmp = e;
-            e->v24(context);
-            if (e->flag != 0) {
-                e->v20();
-                ListEntry** p = c->begin;
-                while (p != c->end && *p != e)
-                    ++p;
-                if (p != c->end)
-                    p = FUN_00b6f4f0(p + 1, c->end, p, &tmp);
-                if (p + 1 < c->end)
-                    FUN_006782c0(p + 1, c->end, p);
-                c->end = c->end - 1;
-                ListEntry* last = *c->end;
-                if (last != 0)
-                    last->v04();
-                AudioObj* a = GetSystemAT_s00ee_b770();
-                int u = (a != 0) ? a->v20() : 0;
-                AudioObj* b = GetSystemAT_s00ee_b770();
-                if (b != 0) {
-                    b->v38(0x03475365);
-                    b->v40(0x03475381, 0x956eae88);
-                    b->v40(0x03475385, (unsigned)u);
-                    b->v58();
-                }
-                if (bNotify != 0) {
-                    MsgObj* m = GetMsgServer();
-                    m->v14(0xd69290d7, 0, 0);
-                }
-            } else {
-                ++it;
+    ListEntry* tmp;
+    ListEntry** it = c->begin;
+    while (it != c->end) {
+        ListEntry* __restrict e = *it;
+        tmp = e;
+        e->v24(context);
+        if (e->flag != 0) {
+            e->v20();
+            ListEntry** end = c->end;
+            ListEntry** p = c->begin;
+            while (p != end && *p != e)
+                ++p;
+            if (p != end)
+                p = FUN_00b6f4f0(p + 1, end, p, &tmp);
+            if (p + 1 < c->end)
+                FUN_006782c0(p + 1, c->end, p);
+            c->end = c->end - 1;
+            ListEntry* last = *c->end;
+            if (last != 0)
+                last->v04();
+            AudioObj* a = GetSystemAT_s00ee_b770();
+            int u = (a != 0) ? a->v20() : 0;
+            AudioObj* b = GetSystemAT_s00ee_b770();
+            if (b != 0) {
+                b->v38(0x03475365);
+                b->v40(0x03475381, 0x956eae88);
+                b->v40(0x03475385, (unsigned)u);
+                b->v58();
             }
-        } while (it != c->end);
+            if (bNotify != 0) {
+                MsgObj* m = GetMsgServer();
+                m->v14(0xd69290d7, 0, 0);
+            }
+        } else {
+            ++it;
+        }
     }
-    FUN_00e26de0((void**)c->begin, (void**)c->end, (void*)0x00eea760);
+    FUN_00e26de0((void**)c->begin, (void**)c->end, (void*)Entry_PosGreater);
     if (c->layout != 0 && ((cSPUILayout*)c->layout)->FindWindowByID(0xf68ddb49u, 1) != 0) {
         unsigned n = (unsigned)(c->end - c->begin);
         VtObj32* w = (VtObj32*)((cSPUILayout*)c->layout)->FindWindowByID(0xf68ddb49u, 1);
@@ -6837,8 +6864,7 @@ void __fastcall f_00eeb770(CCList* c, int dummy, int context, char bNotify)
     if (c->f14 != 0) {
         unsigned n = (unsigned)(c->end - c->begin);
         c->f14->v78(n < 0x19 ? 0x07e4330b : 0x07e4330c);
-    }
-}
+    }}
 
 // @ 0x00eeb920
 void __fastcall f_00eeb920(CCList* c, int dummy, FloatVec* out1, Vec3Vec* out2)
@@ -7273,7 +7299,7 @@ int __cdecl f00eed8c0(const EA::ResourceMan::Key* key)
 {
     int result = gDefaultLookupValue;
     IRefObj_s00ee_d3f0* bag = 0;
-    cPollinatorLookup* lookup = FUN_0067cb30()->mLookup;
+    cPollinatorLookup* lookup = SP::Telemetry()->mLookup;
     if (lookup->LookupByKey(key, &bag, false))
         ((cPropertyBag*)bag)->GetInt32(0x5bd7a6a4, &result);
     int value = result;

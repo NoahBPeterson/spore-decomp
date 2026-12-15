@@ -472,7 +472,7 @@ struct cPlantSpawner {
 
 // ---- items of slice s00ad20e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*   __cdecl GetCurrentGameModeAlt();     // 0x00b5b820
-extern "C" void*   __cdecl FUN_00b3d320();              // 0x00b3d320
+namespace SP { void*   __cdecl GameModeManager(); }              // 0x00b3d320
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
@@ -5247,7 +5247,7 @@ void cCastingManager::f_2560(int arg)
         ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x1a0219e);
         ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x6130eb9);
     }
-    void* t = FUN_00b3d320();
+    void* t = SP::GameModeManager();
     void* v = ((B1de80*)t)->fn2();
     f_98e0(v);
     f_8130();

@@ -292,7 +292,7 @@ extern "C" int   FUN_00bfc5f0();                  // 0x00bfc5f0
 extern "C" float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
 extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int) throw(...); // 0x00806230
 extern "C" void* __cdecl FUN_00a206f0() throw(...);                                          // 0x00a206f0 audio system
-extern "C" void* __cdecl FUN_0067cb30() throw(...);                                          // 0x0067cb30
+namespace SP { void* __cdecl Telemetry() throw(...); }                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer
 int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
 extern "C" int* g_pSList = 0;                  // 0x0169b41c
@@ -736,7 +736,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             noun = ((NounMgrStub*(*)())FUN_00b3d300)();
             ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 1);
 
-            PollStub* poll = ((PollStub*(*)())FUN_0067cb30)();
+            PollStub* poll = ((PollStub*(*)())SP::Telemetry)();
             ((SP::cPollinator*)poll)->UpdateProperty(0xcdb3f5d8, (*(EA::ResourceMan::Key const*)(p80)));
         }
 

@@ -8,3 +8,4 @@
 ../src/game/SPEditors/_at_00570000.cpp  ?ResetResourceType@cFeatureVector@@QAEXXZ  00571700  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ?clear@cFeatureVector@@QAEXXZ  00571680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ??0cFeatureVector@@QAE@XZ  00571640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ?Op1@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00570c40  /Od /Ob1 /Oi /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

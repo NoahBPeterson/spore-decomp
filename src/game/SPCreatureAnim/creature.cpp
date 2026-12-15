@@ -22,6 +22,7 @@
 #include <new>
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "nSPCreatureAnim/dynamics_phasegroup.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 float* NormalizeVec3(float*, float const*, float*);  // 0x009a49d0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
@@ -325,7 +326,6 @@ extern "C" void  FUN_009b4ba0(void* out, void* q, void* v);      // 0x009b4ba0
 int* __fastcall GetPoliticalID(int this_);                       // 0x0097e850
 int* __fastcall FUN_00a09f50(int this_);                         // 0x00a09f50
 int* __fastcall FUN_00ff3ba0(int this_);                         // 0x00ff3ba0
-int  __fastcall FUN_009ce410(int this_);                         // 0x009ce410
 char __fastcall FUN_009b78c0(int this_, int dummy, int param_2, int param_3, int param_4);
 char __fastcall FUN_009b3850(int a, int dummy, void* b, void* c, int d);   // ComposeGaitFileName
 int  __fastcall FUN_009e5b40(int a, int dummy, void* b, int c, int d);
@@ -1996,7 +1996,6 @@ struct creature_static_data_s009b_3e40 {
 // ---- items of slice s009b4e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(fabs)
 void* __cdecl FUN_0099c1a0(void* out, void* quat, void* pos);   // 0x0099c1a0 QuaternionVectorTransform
-int  __cdecl FUN_009b4d90();                                     // 0x009b4d90
 void __cdecl FUN_009b3090(unsigned int tag, int n);              // 0x009b3090
 void __cdecl FUN_009dfc40(int* p);                               // 0x009dfc40 AnimA dtor
 void __cdecl FUN_009dfd30(int* p);                               // 0x009dfd30 AnimC dtor
@@ -2086,7 +2085,7 @@ struct Solver {
     float SegmentLengthSum(Bone* b);
     float AverageSegment();
     void  MarkDeepBones();
-    int   IsDeeperRatio(Bone** a, Bone** b);
+    bool  IsDeeperRatio(Bone** a, Bone** b);
     int   FindMinIndex(int* from, int* to);
     void  SortRange(int* a, int* b);
     void  SortFlaggedRuns();
@@ -3554,12 +3553,12 @@ void nSPCreatureAnim::creature_static_data_s009b_3e40::FUN_009b4ce0()
             } else {
                 uint32_t idx = b->w1f8[1];
                 uint32_t cur;
-                int cnt = 0;
+                unsigned cnt = 0;
                 do {
                     cur = idx;
                     ++cnt;
-                    if (cur == 0 || (Bodies[cur].w150[0] & 8) != 0) break;
                     idx = Bodies[cur].w1f8[1];
+                    if (cur == 0 || (Bodies[cur].w150[0] & 8) != 0) break;
                 } while (cnt < 0xff);
                 b->u430 = cur;
             }
@@ -3568,56 +3567,71 @@ void nSPCreatureAnim::creature_static_data_s009b_3e40::FUN_009b4ce0()
 }
 
 // @ 0x009b4d90
-uint32_t FUN_009b4d90(nSPCreatureAnim::creature_static_data_s009b_3e40* self, nSPCreatureAnim::creature_body_static_data_s009b_3e40* b)
+static __declspec(noinline) uint32_t FUN_009b4d90(nSPCreatureAnim::creature_static_data_s009b_3e40* self, nSPCreatureAnim::creature_body_static_data_s009b_3e40* b)
 {
-    nSPCreatureAnim::creature_body_static_data_s009b_3e40* p = self->Bodies + self->u440;
-    nSPCreatureAnim::creature_body_static_data_s009b_3e40* parent = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)p->w1f8[7];   // +0x214
+    nSPCreatureAnim::creature_body_static_data_s009b_3e40* p = self->Bodies + b->u440;
     int n = 0;
-    nSPCreatureAnim::creature_body_static_data_s009b_3e40* c = parent;
-    if (c != b) {
-        do {
-            c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)c->w1f8[7];
-            ++n;
-        } while (c != b);
-        if (n == 0)
-            return b->w1f8[0];
-        if (n == 1)
-            return p->w1f8[1];
-        int k = n / 2 + 1;
-        c = parent;
-        for (;;) {
-            if (c == b) return 0;
-            --k;
-            if (k == 0) break;
-            c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)c->w1f8[7];
-        }
-        return c->w1f8[0];
+    nSPCreatureAnim::creature_body_static_data_s009b_3e40* c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)p->w1f8[7];
+    while (c != b) {
+        c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)c->w1f8[7];
+        ++n;
     }
-    return b->w1f8[0];
+    if (n == 0)
+        return b->w1f8[0];
+    if (n == 1)
+        return p->w1f8[1];
+    int k = n / 2 + 1;
+    c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)p->w1f8[7];
+    while (c != b) {
+        if (--k == 0)
+            return c->w1f8[0];
+        c = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)c->w1f8[7];
+    }
+    return 0;
+}
+
+struct BoneSegVec3 {
+    float x, y, z;
+    BoneSegVec3() {}
+    BoneSegVec3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+};
+static inline BoneSegVec3 BoneSeg_AddV(const BoneSegVec3& a, const BoneSegVec3& b) {
+    return BoneSegVec3(a.x + b.x, b.y + a.y, b.z + a.z);
 }
 
 // @ 0x009b4e00
-void Bone_ComputeSegment(Solver* self, Solver* other)
+static __declspec(noinline) void Bone_ComputeSegment(Solver* self, Solver* other)
 {
-    float* a = (float*)FUN_0099c1a0((void*)0, (char*)self + 0x118, (char*)self + 0x344);
-    float ax = a[0] + self->mOffsetX;
-    float ay = a[1] + self->mOffsetY;
-    float az = a[2] + self->mOffsetZ;
-    float* b = (float*)FUN_0099c1a0((void*)0, (char*)other + 0x118, (char*)other + 0x344);
-    float bx = b[0] + other->mOffsetX;
-    float by = b[1] + other->mOffsetY;
-    float bz = b[2] + other->mOffsetZ;
-    self->mPosX = bx - ax;
-    self->mPosY = by - ay;
-    self->mPosZ = bz - az;
+    BoneSegVec3 a;
+    {
+        BoneSegVec3 t;
+        BoneSegVec3* pa = (BoneSegVec3*)FUN_0099c1a0(&t, (char*)self + 0x118, (char*)self + 0x344);
+        a.x = self->mOffsetX + pa->x;
+        a.y = self->mOffsetY + pa->y;
+        a.z = self->mOffsetZ + pa->z;
+    }
+    BoneSegVec3 b;
+    {
+        BoneSegVec3 t;
+        BoneSegVec3* pb = (BoneSegVec3*)FUN_0099c1a0(&t, (char*)other + 0x118, (char*)other + 0x344);
+        b = BoneSeg_AddV(*pb, *(BoneSegVec3*)&other->mOffsetX);
+    }
+    *(float*)((char*)self + 0x448) = b.x - a.x;
+    *(float*)((char*)self + 0x44c) = b.y - a.y;
+    *(float*)((char*)self + 0x450) = b.z - a.z;
+    _ReadWriteBarrier();
+    *(float*)((char*)self + 0x454) = (float)sqrt((double)(
+        *(float*)((char*)self + 0x448) * *(float*)((char*)self + 0x448) +
+        *(float*)((char*)self + 0x44c) * *(float*)((char*)self + 0x44c) +
+        *(float*)((char*)self + 0x450) * *(float*)((char*)self + 0x450)));
 }
 
 // @ 0x009b4ef0
 void Solver_UpdateSegment(Solver* self, void* unk, Solver* a)
 {
-    int n = FUN_009b4d90();
-    int i = (int)(char*)a->mBones + 0x444;
-    (void)i;
+    *(uint32_t*)((char*)a + 0x444) = FUN_009b4d90((nSPCreatureAnim::creature_static_data_s009b_3e40*)self, (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)a);
+    Bone_ComputeSegment(self, a);
+    Bone_ComputeSegment(a, self);
 }
 
 // @ 0x009b5080
@@ -3705,22 +3719,22 @@ float nSPCreatureAnim::Solver::SegmentLengthSum(Bone* bone)
 // @ 0x009b5360
 float nSPCreatureAnim::Solver::AverageSegment()
 {
-    Solver* self = this;
-    int count = (int)(self->mBonesEnd - self->mBones);
+    unsigned int count = (unsigned int)(mBonesEnd - mBones);
     float accum = 0.0f;
-    int used = 0;
+    unsigned int used = 0;
     if (count != 0) {
-        Bone* b = self->mBones;
+        Bone* b = *(Bone* volatile*)&mBones;
+        unsigned int rem = count;
         do {
             if ((b->mFlags154 & 4) != 0) {
-                accum = SegmentLengthSum2(b) + accum;
+                accum += SegmentLengthSum2(b);
                 ++used;
             }
             ++b;
-        } while (--count != 0);
-        if (used != 0)
-            accum = accum / (float)used;
+        } while (--rem != 0);
     }
+    if (used != 0)
+        accum /= (float)used;
     return accum;
 }
 
@@ -3748,34 +3762,43 @@ float* Bone_AddScaledVectors(float* out, Bone* b, float k)
 // @ 0x009b54a0
 void nSPCreatureAnim::Solver::BuildOrderPairs()
 {
+    struct OrderPair { Bone* bone; bool flag; };
     Solver* self = this;
-    Bone* b = &self->mBones[self->mRootIndex];
+    Bone* prev = &self->mBones[self->mRootIndex];
     int idx = 0;
+    Bone* b = prev;
     while (b->mPrevIndex != 0) {
-        Bone* cur = b;
-        *(Bone**)((char*)self->mOrderPairs + idx * 8) = cur;
-        *(int*)((char*)self->mOrderPairs + idx * 8 + 4) = 0;
-        b = &self->mBones[cur->mNextIndex];
+        OrderPair pair;
+        pair.bone = b;
+        pair.flag = false;
+        *(OrderPair*)((char*)self->mOrderPairs + idx * 8) = pair;
+        prev = b;
+        b = &self->mBones[b->mNextIndex];
         ++idx;
     }
-    idx = idx * 4;
+    int offset = idx * 8;
     for (;;) {
-        *(Bone**)((char*)self->mOrderPairs + idx * 2) = b;
-        unsigned int n = (unsigned int)b->mChildCount;
-        Bone* c = &self->mBones[b->mChildFirst];
-        int found = 0;
-        if (n != 0) {
+        Bone* next = 0;
+        *(Bone**)((char*)self->mOrderPairs + offset) = b;
+        unsigned int n = *(unsigned int*)((char*)b + 0x208);
+        offset += 8;
+        unsigned int i = 0;
+        if (n > 0) {
+            Bone* c = &self->mBones[*(int*)((char*)b + 0x204)];
             do {
-                if ((c->mFlags150 & 8) != 0 && c != b)
+                next = c;
+                if ((c->mFlags150 & 8) != 0 && c != prev)
                     break;
-                ++found;
+                ++i;
                 ++c;
-            } while ((unsigned int)found < n);
+            } while (i < n);
         }
-        if ((unsigned int)found == n || c == 0)
+        if (i == n)
             return;
-        b = c;
-        idx += 4;
+        prev = b;
+        b = next;
+        if (b == 0)
+            return;
     }
 }
 
@@ -3828,32 +3851,40 @@ void nSPCreatureAnim::Solver::MarkDeepBones()
 }
 
 // @ 0x009b5700
-int nSPCreatureAnim::Solver::IsDeeperRatio(Bone** a, Bone** b)
+bool nSPCreatureAnim::Solver::IsDeeperRatio(Bone** a, Bone** b)
 {
     Solver* self = this;
-    /* Both epsilons are the global 0x014471fc (1e-06f); when the measured value
-       is at least the epsilon the address of the local is used instead. */
     float denom = self->mSizeA;
+    float sb = self->mSizeB;
     const float* pDenom = &CA::kWorkspaceDirEps;
     if (!(denom < *pDenom))
         pDenom = &denom;
-    int result = 1;
+    float d = *pDenom;
+    float lhs;
+    if ((uintptr_t)pDenom & 0x100)
+        lhs = sb / d;
+    else
+        lhs = sb / d;
+    bool result = true;
     if (a != b) {
-        Bone* ba = *a;
-        Bone* bb = *b;
-        float dx = ba->mOffsetX - bb->mOffsetX;
-        float dy = ba->mOffsetY - bb->mOffsetY;
-        float absdz = fabsf(ba->mOffsetZ - bb->mOffsetZ);
+        const float* pb = &(*b)->mOffsetX;
+        const float* pa = &(*a)->mOffsetX;
+        float dx = pa[0] - pb[0];
+        float dy = pa[1] - pb[1];
+        float absdz = fabsf(pa[2] - pb[2]);
         float len = sqrtf(fsq(dy) + fsq(dx));
-        const float* pLen = &CA::kWorkspaceDirEps;
-        if (!(len < *pLen))
+        const float* pLen;
+        if (len < CA::kWorkspaceDirEps)
+            pLen = &CA::kWorkspaceDirEps;
+        else
             pLen = &len;
-        if (self->mSizeB / *pDenom < absdz / *pLen)
-            return 1;
-        result = 0;
+        float l = *pLen;
+        _ReadWriteBarrier();
+        if (lhs < absdz / l)
+            return true;
+        result = false;
     }
-    return result;
-}
+    return result;}
 
 // @ 0x009b57b0
 int nSPCreatureAnim::Solver::FindMinIndex(int* from, int* to)
@@ -3898,19 +3929,17 @@ int nSPCreatureAnim::Solver::FindMinIndex(int* from, int* to)
 // @ 0x009b58b0
 void nSPCreatureAnim::Solver::SortRange(int* a, int* b)
 {
-    Solver* self = this;
-    (void)self;
-    if (3 < ((int)b - (int)a >> 3) + 1) {
-        int ok = self->IsDeeperRatio((Bone**)a, (Bone**)b);
-        if (ok == 0) {
-            FUN_009b3090(0x74667370, 1);
-            FUN_009b3090(0x74667370, 1);
+    typedef void (__thiscall* Fn_9b3090)(void*, unsigned int, int);
+    Fn_9b3090 fn = (Fn_9b3090)FUN_009b3090;
+    if ((((int)b - (int)a) >> 3) + 1 >= 4) {
+        if (!IsDeeperRatio((Bone**)a, (Bone**)b)) {
+            fn((char*)a[0] + 0x150, 0x74667370, 1);
+            fn((char*)b[0] + 0x150, 0x74667370, 1);
             return;
         }
     }
-    self->FindMinIndex(a, b);
-    FUN_009b3090(0x74667370, 1);
-}
+    int idx = FindMinIndex(a, b);
+    fn((char*)mOrderPairs[idx * 2] + 0x150, 0x74667370, 1);}
 
 // @ 0x009b5930
 void nSPCreatureAnim::Solver::SortFlaggedRuns()
@@ -4505,13 +4534,13 @@ char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, i
         local_1a4 = 0;
         char cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, param_3);
         if (cVar1 != 0) {
-            int uVar3 = FUN_009ce410((int)piVar2);
+            int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
             local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
         }
         if (local_1a4 == 0) {
             cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, 0);
             if (cVar1 == 0) return 0;
-            int uVar3 = FUN_009ce410((int)piVar2);
+            int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
             local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
         }
     }
@@ -4521,7 +4550,7 @@ char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, i
         if (param_4 == iVar5) *(int*)(param_1 + param_2 * 4 + 0x2fc) = iVar5 + 1;
         if (param_4 == 0) *(int*)(param_1 + (param_4 + param_2 * 4) * 4 + 0x374) = 0x3f800000;
         else *(int*)(param_1 + (param_4 + param_2 * 4) * 4 + 0x374) = 0;
-        int uVar3 = FUN_009ce410((int)piVar2);
+        int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
         iVar5 = FUN_009dbe10(param_1 + 0x2f8, 0, local_1a4, uVar3, param_4);
         if (iVar5 != 0) {
             *(int*)(param_1 + 0x434) = param_2 + 1;
@@ -4570,32 +4599,16 @@ char __fastcall FUN_009b7b10(int pInstance, int dummy, int styleName, int slot)
 // @ 0x009b7b70
 void nSPCreatureAnim::creature_instance_data::SetStyleWeightForAllGroups(char const * param_2, int param_3, float param_4)
 {
-    int param_2_v = (int)param_2;
-    int iVar4 = 0;
-    if (0 < *(int*)((char*)this + 0x2f8)) {
-        float* local_4 = (float*)((char*)this + 0x3d4);
-        int* pcVar6 = (int*)((char*)this + 0x2fc);
-        float* pcVar5 = (float*)((char*)this + param_3 * 4 + 0x374);
-        do {
-            if (*(int*)((char*)pcVar5 - 0x60) == 0) {
-                FUN_009b78c0((int)this, 0, iVar4, param_2_v, param_3);
-            }
-            int iVar3 = 0;
-            float* pcVar2 = local_4;
-            if (0 < *pcVar6) {
-                do {
-                    iVar3 = iVar3 + 1;
-                    *pcVar2 = *(float*)((char*)pcVar2 - 0x60);
-                    pcVar2 = pcVar2 + 1;
-                } while (iVar3 < *pcVar6);
-            }
-            local_4 = local_4 + 4;
-            *(int*)((char*)this + 0x434) = 5;
-            *pcVar5 = param_4;
-            iVar4 = iVar4 + 1;
-            pcVar5 = pcVar5 + 4;
-            pcVar6 = pcVar6 + 1;
-        } while (iVar4 < *(int*)((char*)this + 0x2f8));
+    nSPCreatureAnim::gait_record* g = (nSPCreatureAnim::gait_record*)mGaitRecord;
+    for (int i = 0; i < g->mNumGroups; ++i) {
+        if (g->mGaitStaticData[i][param_3] == 0) {
+            ((GaitLoader_s009b_7b10*)this)->FUN_009b78c0(i, (int)param_2, param_3);
+        }
+        for (int j = 0; j < g->mNumStyles[i]; ++j) {
+            g->mPrevStyleWeight[i][j] = g->mStyleWeight[i][j];
+        }
+        g->mStyleTransitionFrames = 5;
+        g->mStyleWeight[i][param_3] = param_4;
     }
 }
 
@@ -4923,19 +4936,19 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8e40(float para
     Vector108* v = anim_15b8.FUN_00a09f50();
     unsigned n = (unsigned)(((char*)v->end - (char*)v->begin) / 0x108);
     if (n == 0) return;
-    char* base = (char*)v->begin;
     for (unsigned i = 0; i != n; ++i) {
-        GaitGroup* p = (GaitGroup*)(base + i * 0x108);
-        BoneInst* bone = &((BoneInst*)mpBone_2e4)[p->i58];
+        char* p = (char*)v->begin + i * 0x108;
+        BoneInst* bone = &((BoneInst*)mpBone_2e4)[*(int*)(p + 0x58)];
         float fVar1 = bone->f4c;
         if (fVar1 > 0.0f) {
-            float local_c = p->vx * requested_scale;
-            float local_8 = p->vy * requested_scale;
-            float local_4 = p->vz * requested_scale;
-            bone->Bone_IntegrateVelocity(fVar1, &local_c, (float*)p->f24_0);
+            float vel[3];
+            vel[0] = ((GaitGroup*)p)->vx * requested_scale;
+            vel[1] = ((GaitGroup*)p)->vy * requested_scale;
+            vel[2] = ((GaitGroup*)p)->vz * requested_scale;
+            bone->Bone_IntegrateVelocity(fVar1, vel, (float*)(p + 0x24));
             if (gApplyBoneGoals != 0) {
                 bone->hA0.FUN_0099c4a0(
-                    (int)p->i44, (int)p->i48, p->f4c, p->f54);
+                    *(int*)(p + 0x44), *(int*)(p + 0x48), *(float*)(p + 0x4c), *(float*)(p + 0x54));
             }
         }
     }
@@ -6283,51 +6296,40 @@ void __cdecl FUN_009be260(CreatureAnim* c)
 }
 
 // @ 0x009be750
-BodyVertex28** __cdecl FUN_009be750(BodyVertex28** out, const BodyVertex28* first, const BodyVertex28* last, BodyVertex28* dst)
+eastl::generic_iterator<BodyVertex28> __cdecl FUN_009be750(eastl::generic_iterator<const BodyVertex28> first, eastl::generic_iterator<const BodyVertex28> last, eastl::generic_iterator<BodyVertex28> dst)
 {
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst) {
-                dst->a = first->a;
-                dst->b = first->b;
-                dst->f[0] = first->f[0]; dst->f[1] = first->f[1];
-                dst->f[2] = first->f[2]; dst->f[3] = first->f[3];
-                dst->f[4] = first->f[4]; dst->f[5] = first->f[5];
-                dst->f[6] = first->f[6]; dst->f[7] = first->f[7];
-            }
-            first++; dst++;
-        } while (first != last);
-        *out = dst;
+    eastl::generic_iterator<BodyVertex28> cur = dst;
+    for (; first != last; ++first, ++cur) {
+        BodyVertex28* p = cur.mIterator;
+        if (p) {
+            const BodyVertex28* q = first.mIterator;
+            p->a = q->a;
+            p->b = q->b;
+            p->f[0] = q->f[0];
+            float* d = &p->f[1];
+            d[0] = q->f[1]; d[1] = q->f[2]; d[2] = q->f[3]; d[3] = q->f[4];
+            d[4] = q->f[5]; d[5] = q->f[6]; d[6] = q->f[7];
+        }
     }
-    return out;
+    return cur;
 }
 
 // @ 0x009be7d0
-Matrix30** __cdecl FUN_009be7d0(Matrix30** out, const Matrix30* first, const Matrix30* last, Matrix30* dst)
+eastl::generic_iterator<Matrix30> __cdecl FUN_009be7d0(eastl::generic_iterator<const Matrix30> first, eastl::generic_iterator<const Matrix30> last, eastl::generic_iterator<Matrix30> dst)
 {
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst) {
-                dst->f[0]  = first->f[0];
-                dst->f[3]  = first->f[3];
-                dst->f[6]  = first->f[6];
-                dst->f[1]  = first->f[1];
-                dst->f[4]  = first->f[4];
-                dst->f[7]  = first->f[7];
-                dst->f[2]  = first->f[2];
-                dst->f[5]  = first->f[5];
-                dst->f[8]  = first->f[8];
-                dst->f[9]  = first->f[9];
-                dst->f[10] = first->f[10];
-                dst->f[11] = first->f[11];
-            }
-            first++; dst++;
-        } while (first != last);
-        *out = dst;
+    eastl::generic_iterator<Matrix30> cur = dst;
+    for (; first != last; ++first, ++cur) {
+        Matrix30* p = cur.mIterator;
+        if (p) {
+            const Matrix30* q = first.mIterator;
+            p->f[0] = q->f[0]; p->f[3] = q->f[3]; p->f[6] = q->f[6];
+            p->f[1] = q->f[1]; p->f[4] = q->f[4]; p->f[7] = q->f[7];
+            p->f[2] = q->f[2]; p->f[5] = q->f[5]; p->f[8] = q->f[8];
+            float* d = &p->f[9];
+            d[0] = q->f[9]; d[1] = q->f[10]; d[2] = q->f[11];
+        }
     }
-    return out;
+    return cur;
 }
 
 // @ 0x009be850
@@ -6386,54 +6388,50 @@ Body2bc::Body2bc(const Body2bc& o)
 // @ 0x009bed40
 BodyVertex28* __cdecl FUN_009bed40(const BodyVertex28* first, const BodyVertex28* last, BodyVertex28* dst)
 {
-    if (first != last) {
-        do {
-            dst->a = first->a;
-            dst->b = first->b;
-            dst->f[0] = first->f[0]; dst->f[1] = first->f[1];
-            dst->f[2] = first->f[2]; dst->f[3] = first->f[3];
-            dst->f[4] = first->f[4]; dst->f[5] = first->f[5];
-            dst->f[6] = first->f[6]; dst->f[7] = first->f[7];
-            first++; dst++;
-        } while (first != last);
+    for (; first != last; ++dst, ++first) {
+        dst->a = first->a;
+        dst->b = first->b;
+        dst->f[0] = first->f[0];
+        float* d = &dst->f[1];
+        const float* s = &first->f[1];
+        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
+        d[4] = s[4]; d[5] = s[5]; d[6] = s[6];
     }
     return dst;
 }
 
 // @ 0x009bee30
-WiggleInstance** __cdecl FUN_009bee30(WiggleInstance** out, const WiggleInstance* first, const WiggleInstance* last, WiggleInstance* dst)
+eastl::generic_iterator<WiggleInstance> __cdecl FUN_009bee30(eastl::generic_iterator<const WiggleInstance> first, eastl::generic_iterator<const WiggleInstance> last, eastl::generic_iterator<WiggleInstance> dst)
 {
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst) {
-                dst->static_data = first->static_data;
-                dst->enabled = first->enabled;
-                dst->force_override = first->force_override;
-                dst->world_vel = first->world_vel;
-                dst->world_pos = first->world_pos;
-                dst->world_pos_old = first->world_pos_old;
-            }
-            first++; dst++;
-        } while (first != last);
-        *out = dst;
+    eastl::generic_iterator<WiggleInstance> cur = dst;
+    for (; first != last; ++first, ++cur) {
+        WiggleInstance* p = cur.mIterator;
+        if (p) {
+            const WiggleInstance* q = first.mIterator;
+            p->static_data = q->static_data;
+            p->enabled = q->enabled;
+            p->force_override = q->force_override;
+            float* d = &p->world_vel.x;
+            d[0] = q->world_vel.x; d[1] = q->world_vel.y; d[2] = q->world_vel.z;
+            d[3] = q->world_pos.x; d[4] = q->world_pos.y; d[5] = q->world_pos.z;
+            d[6] = q->world_pos_old.x; d[7] = q->world_pos_old.y; d[8] = q->world_pos_old.z;
+        }
     }
-    return out;
+    return cur;
 }
 
 // @ 0x009beec0
 void __cdecl FUN_009beec0(WiggleInstance* first, WiggleInstance* last, const WiggleInstance* src)
 {
-    if (first != last) {
-        do {
-            first->static_data = src->static_data;
-            first->enabled = src->enabled;
-            first->force_override = src->force_override;
-            first->world_vel = src->world_vel;
-            first->world_pos = src->world_pos;
-            first->world_pos_old = src->world_pos_old;
-            first++;
-        } while (first != last);
+    for (; first != last; ++first) {
+        first->static_data = src->static_data;
+        first->enabled = src->enabled;
+        first->force_override = src->force_override;
+        float* d = &first->world_vel.x;
+        const float* s = &src->world_vel.x;
+        d[0] = s[0]; d[1] = s[1]; d[2] = s[2];
+        d[3] = s[3]; d[4] = s[4]; d[5] = s[5];
+        d[6] = s[6]; d[7] = s[7]; d[8] = s[8];
     }
 }
 
@@ -7662,21 +7660,22 @@ void WiggleVec::Resize(unsigned n)
 // @ 0x009c3150
 int FUN_009c3150(AnimOwner* a, WordVec* v, u32_s009c_2ef0** base, unsigned idx)
 {
+    int z = 0;
+    if (z) FUN_009c3150((AnimOwner*)&a, v, base, idx);
     BodyNode* node = &a->bodies[idx];
 
     unsigned prev = node->prevCount;
-    node->prevCount = (unsigned)(((char*)v->end - (char*)v->begin) >> 2);
+    node->prevCount = (unsigned)(v->end - v->begin);
     unsigned n = node->count;
     node->total = (int)n;
-    if (n == 0) return 0;
+    if (n > 0) {
+        u32_s009c_2ef0* first = *base + prev;
+        v->Insert(v->end, first, first + n, a);
 
-    unsigned off = prev * 4;
-    v->Insert(v->end, (u32_s009c_2ef0*)((char*)*base + off),
-              (u32_s009c_2ef0*)((char*)*base + off + n * 4), a);
-
-    for (unsigned i = 0; i < node->count; i++) {
-        node->total += FUN_009c3150(a, v, base, *(u32_s009c_2ef0*)((char*)*base + off));
-        off += 4;
+        for (unsigned i = 0; i < node->count; i++) {
+            u32_s009c_2ef0* ptr = *base + prev + i;
+            node->total += FUN_009c3150(a, v, base, *ptr);
+        }
     }
     return node->total;
 }

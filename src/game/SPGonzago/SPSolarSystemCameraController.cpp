@@ -80,7 +80,7 @@ extern float g_13ebca0;
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
-void* __cdecl   FUN_00b3d470();                         // 0x00b3d470
+namespace SP { void* __cdecl   SpaceGfx(); }                         // 0x00b3d470
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 float  __cdecl  FUN_01041cd0(float a, float b, float c);  // 0x01041cd0 (ret 0xc)
 extern float g_1485720;    // 1.0f
@@ -144,7 +144,7 @@ struct cSPCameraControllerSolarSystem {
 extern void* __cdecl FUN_01021230();
 extern void* __cdecl FUN_00ffbe50();
 extern void* __cdecl FUN_00b3d350();
-extern void* __cdecl FUN_00c37360();
+namespace SP { void* __cdecl GetUFOKinestheticsTuning(); }
 extern void* __cdecl FUN_00b3d380();
 extern void* __cdecl FUN_0067ddd0();
 typedef float f32;
@@ -981,7 +981,7 @@ unsigned char __cdecl FUN_01044920();                // 0x01044920
 bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 unsigned char __cdecl FUN_01042450();                // 0x01042450
 void  __cdecl FUN_01042480(float*, float*);          // 0x01042480
-float __cdecl FUN_00c375d0(float*);                  // 0x00c375d0
+namespace SP { float __cdecl GetTerrainHeightForUFO(float*); }                  // 0x00c375d0
 float* __cdecl FUN_0105c3d0(void*, void*, float);    // 0x0105c3d0
 float* __cdecl FUN_0059aed0(void*, void*, void*);    // 0x0059aed0
 float __cdecl FUN_00b0f060(float, float, float);     // KeyboardRamp
@@ -1509,13 +1509,13 @@ u8 cSPCameraControllerSolarSystem::Read(ISerStream_1017* in)
 // @ 0x01017390
 void FUN_01017390()
 {
-    u8* p = (u8*)FUN_00b3d470() + 0xc4;
+    u8* p = (u8*)SP::SpaceGfx() + 0xc4;
     if (*(int*)p == 0)
         return;
-    u8* p2 = (u8*)FUN_00b3d470() + 0xc4;
+    u8* p2 = (u8*)SP::SpaceGfx() + 0xc4;
     void* q = *(void**)p2;
     (**(void(__thiscall**)(void*, int))(vpt(q) + 0xc))(q, 1);
-    u8* base = (u8*)FUN_00b3d470();
+    u8* base = (u8*)SP::SpaceGfx();
     void*& slot = *(void**)(base + 0xc4);
     void* r = slot;
     if (r == 0)
@@ -1729,12 +1729,12 @@ void cSPSpacePlanetCameraController::FUN_01017910()
     this->m84 = 0.2617994f;
     this->m13E = 0;
 
-    void** slot = (void**)((u8*)FUN_00b3d470() + 0xc4);
+    void** slot = (void**)((u8*)SP::SpaceGfx() + 0xc4);
     if (*slot != 0) {
-        void* obj = *(void**)((u8*)FUN_00b3d470() + 0xc4);
+        void* obj = *(void**)((u8*)SP::SpaceGfx() + 0xc4);
         ((void (__thiscall*)(void*, u32))VT(obj)[0xc / 4])(obj, 1);
 
-        void** slot2 = (void**)((u8*)FUN_00b3d470() + 0xc4);
+        void** slot2 = (void**)((u8*)SP::SpaceGfx() + 0xc4);
         void* q = *slot2;
         if (q != 0) {
             *slot2 = 0;
@@ -1759,7 +1759,7 @@ void* cSPSpacePlanetCameraController::FUN_01017b70()
 // @ 0x01017bb0
 f32 cSPSpacePlanetCameraController::FUN_01017bb0()
 {
-    f32 l18 = ((::hkCylinderShape_s00a0_ab60*)MOPS(FUN_00c37360()))->getCylinderRadius();
+    f32 l18 = ((::hkCylinderShape_s00a0_ab60*)MOPS(SP::GetUFOKinestheticsTuning()))->getCylinderRadius();
     f32 l1c = this->m74;
 
     cPlayerInventory* invA = (cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)MOPS(FUN_00ffbe50()))->GetPlayerInventory();
@@ -1812,7 +1812,7 @@ f32 cSPSpacePlanetCameraController::FUN_01017d30()
     f32 res = this->m60;
     if (this->m140 != 0 && g16dd3fc == 0) {
         f32 a = ((SP::cPlanetModel*)MOPS(FUN_00b3d350()))->GetMinAltitude() + g16dd3e8;
-        f32 b = ((::hkCylinderShape_s00a0_ab60*)MOPS(FUN_00c37360()))->getCylinderRadius();
+        f32 b = ((::hkCylinderShape_s00a0_ab60*)MOPS(SP::GetUFOKinestheticsTuning()))->getCylinderRadius();
         f32 c = ((SP::cPlanetModel*)MOPS(FUN_00b3d350()))->GetMinAltitude();
         f32 d = (a - (c + b)) / (((g_016dd418 + g_016dd414) * 0.5f) * g_016dd3f8);
         if (this->m194 != 0)
@@ -1907,10 +1907,10 @@ bool cSPSpacePlanetCameraController::FUN_01017f20()
 // @ 0x01017fe0
 void __cdecl FUN_01017fe0()
 {
-    void** slot = (void**)((u8*)FUN_00b3d470() + 0xc4);
+    void** slot = (void**)((u8*)SP::SpaceGfx() + 0xc4);
     if (*slot == 0) {
         void* effects = FUN_0067ddd0();
-        void** slot2 = (void**)((u8*)FUN_00b3d470() + 0xc4);
+        void** slot2 = (void**)((u8*)SP::SpaceGfx() + 0xc4);
         void* old = *slot2;
         if (old != 0) {
             *slot2 = 0;
@@ -1919,9 +1919,9 @@ void __cdecl FUN_01017fe0()
         ((void (__thiscall*)(void*, u32, u32, void**))VT(effects)[0x2c / 4])(effects, 0x44059911, 0, slot2);
     }
 
-    void** slot3 = (void**)((u8*)FUN_00b3d470() + 0xc4);
+    void** slot3 = (void**)((u8*)SP::SpaceGfx() + 0xc4);
     if (*slot3 != 0) {
-        void** slot4 = (void**)((u8*)FUN_00b3d470() + 0xc4);
+        void** slot4 = (void**)((u8*)SP::SpaceGfx() + 0xc4);
         void* obj = *slot4;
         ((void (__thiscall*)(void*, u32))VT(obj)[8 / 4])(obj, 0);
     }
@@ -2698,7 +2698,7 @@ void UFO::b670(float param)
     void* tm = FUN_00b3d4d0();
     if (*(int*)((char*)tm + 0x2c) == 1 || *(int*)((char*)tm + 0x2c) == 2) return;
 
-    float camDist = ((::cBiomeSub_s00fb_7ba0*)E_s0101_aea0(FUN_00c37360()))->GetA();
+    float camDist = ((::cBiomeSub_s00fb_7ba0*)E_s0101_aea0(SP::GetUFOKinestheticsTuning()))->GetA();
     float radius = ((SP::cPlanetModel*)E_s0101_aea0(FUN_00b3d350()))->GetMinAltitude();
     float farDist = radius + gPlanetApproachFarOffset;
     float nearDist = gPlanetApproachNearOffset + radius;
@@ -2707,7 +2707,7 @@ void UFO::b670(float param)
     float y = *(float*)((char*)inv + 0x71c);
     float z = *(float*)((char*)inv + 0x720);
     float dist = sqrtf(x * x + y * y + z * z);
-    float minDist = FUN_00c375d0((float*)E_s0101_aea0(s)->FUN_0107b70_getUFO()) + camDist;
+    float minDist = SP::GetTerrainHeightForUFO((float*)E_s0101_aea0(s)->FUN_0107b70_getUFO()) + camDist;
 
     float ratio = (dist - minDist) / (nearDist - minDist);
     float clamped = ratio;
@@ -2792,7 +2792,7 @@ void UFO::ba10(char param)
     char* p = (char*)inv + 0x750;
     void* model = FUN_00b3d350();
     float f = ((::cPlanetModel_s00b7_ea80*)E_s0101_aea0(model))->GetRadiusAt((unsigned int)(p));
-    void* pm = FUN_00c37360();
+    void* pm = SP::GetUFOKinestheticsTuning();
     float f2 = ((::cBiomeSub_s00fb_7ba0*)E_s0101_aea0(pm))->GetA();
     float v = f2 + f2 + f;
     float h = ((::cSpaceShip_s00c3_7120*)E_s0101_aea0(inv))->GetReach();
@@ -2872,14 +2872,14 @@ void UFO::bb90(int param2, char param3)
         *(u8*)(s + 0xd8) = 0;
     }
 
-    void* mgr = FUN_00b3d470();
+    void* mgr = SP::SpaceGfx();
     void** slot = (void**)((char*)mgr + 0xc4);
     if (*slot) {
-        mgr = FUN_00b3d470();
+        mgr = SP::SpaceGfx();
         slot = (void**)((char*)mgr + 0xc4);
         void* obj = *slot;
         ((void(__thiscall*)(void*, int))VTP(obj)[0xc / 4])(obj, 1);
-        mgr = FUN_00b3d470();
+        mgr = SP::SpaceGfx();
         slot = (void**)((char*)mgr + 0xc4);
         void* old = *slot;
         if (old) {

@@ -331,6 +331,13 @@ uint32 PackFourCC(const char* p);
 void ElemConstructRange(Elem14** out, Elem14* begin, Elem14* end, Elem14* dst0);
 void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c);
 void ElemFill(Elem14* dst, unsigned n, Elem14* src);
+struct FalseType { FalseType() {} };
+struct ElemIter_s009f_db00 {
+    Elem14* mIterator;
+    ElemIter_s009f_db00(Elem14* p) : mIterator(p) {}
+};
+ElemIter_s009f_db00 ElemConstructRange(ElemIter_s009f_db00 first, ElemIter_s009f_db00 last, ElemIter_s009f_db00 dest, FalseType);  // 0x009fc5b0
+void ElemFill(Elem14* dst, unsigned n, Elem14* src, FalseType);  // 0x009fc6c0
 Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c);
 Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c);
 void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, Elem14*));
@@ -453,14 +460,64 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
     _ReadWriteBarrier();
 }
 
+struct ElemIter {
+    Elem14* mIterator;
+    ElemIter() {}
+    ElemIter(Elem14* p) : mIterator(p) {}
+    ElemIter(const ElemIter& x) : mIterator(x.mIterator) {}
+    Elem14& operator*() const { return *mIterator; }
+    ElemIter& operator++() { ++mIterator; return *this; }
+    bool operator!=(const ElemIter& x) const { return mIterator != x.mIterator; }
+};
+
 // @ 0x009fc5b0
-void ElemConstructRange(Elem14** out, Elem14* begin, Elem14* end, Elem14* dst0)
+ElemIter ElemConstructRange(ElemIter first, ElemIter last, ElemIter dest)
 {
-    Elem14* d = dst0;
-    for (Elem14* s = begin; s != end; ++s, ++d)
-        d->ElemCopy(s);
-    *out = d;
-}
+    struct LocalStr {
+        char* b;
+        char* e;
+        char* c;
+        uint32 allocFlag;
+        static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+        {
+            DoInsertValue(pDestination, (void*)pSource, (int)(pSourceEnd - pSource));
+            return pDestination + (pSourceEnd - pSource);
+        }
+        __forceinline char* DoAllocate(unsigned n)
+        {
+            return (char*)operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        }
+        __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+        {
+            unsigned sz = (unsigned)(pEnd - pBegin) + 1;
+            if (sz > 1) {
+                b = DoAllocate(sz);
+                e = b;
+                c = b + sz;
+            } else {
+                b = g_emptyStr;
+                e = g_emptyStr;
+                c = g_emptyStr + 1;
+            }
+            e = CharStringUninitializedCopy(pBegin, pEnd, b);
+            *e = 0;
+        }
+        __forceinline LocalStr(const LocalStr& o)
+            : b(0), e(0), c(0)
+        {
+            RangeInitialize(o.b, o.e);
+        }
+    };
+    struct LocalElem {
+        LocalStr name;
+        uint32 val;
+        static __forceinline void* operator new(unsigned int, void* p) { return p; }
+        __forceinline LocalElem(const LocalElem& o) : name(o.name), val(o.val) {}
+    };
+    ElemIter currentDest = dest;
+    for (; first != last; ++first, ++currentDest)
+        new ((void*)&*currentDest) LocalElem(*(const LocalElem*)&*first);
+    return currentDest;}
 
 // @ 0x009fc680
 void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c)
@@ -598,41 +655,40 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
 // @ 0x009fdb00
 void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
 {
+    struct VecA { CapName* begin; CapName* end; CapName* cap; };
     if (n <= (uint32)(cap - end)) {
         if (n > 0) {
             CapName temp(value);
-            uint32 nExtra = (uint32)(end - pos);
+            VecA* __restrict va = (VecA*)this;
+            uint32 nExtra = (uint32)(va->end - pos);
+            CapName* oldEnd = end;
             if (n < nExtra) {
-                Elem14* out = 0;
-                ElemConstructRange(&out, (Elem14*)(end - n), (Elem14*)end, (Elem14*)end);
+                ElemConstructRange(ElemIter_s009f_db00((Elem14*)(oldEnd - n)), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)oldEnd), FalseType());
                 end += n;
-                copy_backward_elem(out, end - n, end);
+                copy_backward_elem((Elem14*)pos, (Elem14*)(oldEnd - n), (Elem14*)oldEnd);
                 ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + n), (Elem14*)&temp);
             }
             else {
                 uint32 nNew = n - nExtra;
-                ElemFill((Elem14*)end, nNew, (Elem14*)&temp);
+                ElemFill((Elem14*)oldEnd, nNew, (Elem14*)&temp, FalseType());
                 end += nNew;
-                CapName* newEnd = end;
-                Elem14* out = 0;
-                ElemConstructRange(&out, (Elem14*)pos, (Elem14*)(newEnd - nNew), (Elem14*)newEnd);
+                ElemConstructRange(ElemIter_s009f_db00((Elem14*)pos), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)end), FalseType());
                 end += nExtra;
-                ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + nExtra), (Elem14*)&temp);
+                ElemAssignFrom((Elem14*)pos, (Elem14*)oldEnd, (Elem14*)&temp);
             }
+            if ((int)((char*)temp.name.c - (char*)temp.name.b) > 1 && temp.name.b)
+                operator delete[](temp.name.b);
         }
     }
     else {
-        uint32 nPrevSize = (uint32)(end - begin);
-        uint32 nGrowSize = nPrevSize << 1;
-        if (nPrevSize == 0)
-            nGrowSize = 1;
-        uint32 nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        CapName* pNewData = 0;
-        if (nNewSize)
-            pNewData = (CapName*)operator new[](nNewSize * sizeof(CapName), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
-        CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)begin, (Elem14*)pos, (Elem14*)pNewData);
-        FUN_009fc390(begin, pos, pNewData);
-        ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value);
+        const uint32 nPrevSize = (uint32)(end - begin);
+        const uint32 nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
+        const uint32 nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        CapName* const pNewData = nNewSize ? (CapName*)operator new[](nNewSize * sizeof(CapName), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        CapName* oldBegin = begin;
+        CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)oldBegin, (Elem14*)pos, (Elem14*)pNewData);
+        FUN_009fc390(oldBegin, pos, pNewData);
+        ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value, FalseType());
         CapName* pTail = pNewEnd + n;
         CapName* pOldEnd = end;
         CapName* pRes = (CapName*)ElemCopyRange((Elem14*)pos, (Elem14*)pOldEnd, (Elem14*)pTail);
@@ -642,8 +698,7 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
         begin = pNewData;
         end = pRes;
         cap = pNewData + nNewSize;
-    }
-}
+    }}
 
 // @ 0x009fdd10
 void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)

@@ -32,6 +32,7 @@ extern "C" char g_14771e0[];
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cTerrainEditor.h"
+#include "Spui/cSPUICursorManager.h"
 using SP::cCivilization;
 using SP::cPollinator;
 struct P;
@@ -336,7 +337,6 @@ extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);
 extern float gZeroF;              // 0x01485378  0.0f
 #pragma warning(disable : 4100)
 extern "C" void  __cdecl FUN_00b11870(void* cam, u32 id);         // 0x00b11870
-extern "C" char  __fastcall FUN_00801bb0(void* mgr, void* edx, u32 id);   // 0x00801bb0 CurMgr::FindLocal
 struct Vec3_s00cf_1ca0 { float x, y, z; };
 extern Vec3_s00cf_1ca0  gSurfaceDir;         // 0x0169d2ac
 namespace SP {
@@ -1835,7 +1835,7 @@ bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, con
     ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xb0))[0](c, 1.0f);
 
     void* mgr = FUN_0067cab0();
-    FUN_00801bb0(mgr, 0, 0x1002);
+    ((cSPUICursorManager*)mgr)->SetLocalCursor(0x1002);
 
     if ((success & 2) == 0) {
         return success;

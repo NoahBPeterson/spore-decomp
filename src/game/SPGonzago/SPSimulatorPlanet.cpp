@@ -401,7 +401,7 @@ struct cSPSimPlanetHighLOD {
 };
 struct CGetter10666a0B {
 };
-extern "C" void __cdecl FUN_00ce8f70(void* a, int b) throw(...);            // 0x00ce8f70
+namespace SP { void __cdecl AddOrUpdateNodeIcon(void* a, int b) throw(...); }            // 0x00ce8f70
 void* __cdecl FUN_00b3d480_0();   // 0x00b3d480  (no-argument form)
 struct CCityVisualizer {
 };
@@ -2301,7 +2301,7 @@ bool __thiscall cSPSimPlanetHighLOD::Write(IStream* s)
 void __stdcall FUN_00ff5b30(void* param_1)
 {
     CGetter10666a0B* g = (CGetter10666a0B*)FUN_010666a0_s00ff_4d50();
-    FUN_00ce8f70(param_1, ((int)((::MinimapHost_s0106_7e60*)g)->GetPanel()));
+    SP::AddOrUpdateNodeIcon(param_1, ((int)((::MinimapHost_s0106_7e60*)g)->GetPanel()));
 }
 
 // @ 0x00ff5b50

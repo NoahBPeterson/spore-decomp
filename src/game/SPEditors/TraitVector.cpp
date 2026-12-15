@@ -333,21 +333,27 @@ extern const float g_13f4fb8;   // 0x013f4fb8 (1/65536)
 // @ 0x00571790
 float cFeatureVector::add(const Key12& key, float value)
 {
-    float a = fabsf(value);
-    if (a <= g_13f4fb8)
+    struct H {
+        struct Key8 { uint32_t mA, mB; };
+        static __forceinline float AbsF(float x) {
+            float t = x;
+            return fabsf(t);
+        }
+    };
+    if (H::AbsF(value) > g_13f4fb8) {
+        Key12 k;
+        *(H::Key8*)&k = *(const H::Key8*)&key;
+        k.mC = value;
+        InsertResult v = insertValue(k);
+        float* p = (float*)((char*)v.position + 8);
+        if (!v.inserted)
+            *p += value;
+        mfLen += value;
+        ScratchSlots<10>();
+        return *p;
+    } else {
         return 0.0f;
-
-    Key12 v;
-    v.mA = key.mA;
-    v.mB = key.mB;
-    v.mC = value;
-
-    InsertResult r = insertValue(v);
-    float* pf = (float*)((char*)r.position + 8);
-    if (!r.inserted)
-        *pf += value;
-    mfLen += value;
-    return *pf;
+    }
 }
 
 // 0x00571840 (byte-exact lifted version: match/slices/s00571840/s00571840.cpp)

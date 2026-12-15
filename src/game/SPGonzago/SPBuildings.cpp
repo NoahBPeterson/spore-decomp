@@ -565,7 +565,7 @@ float  __fastcall FUN_00b81470(void* self, int, void* planet, void* point); // 0
 void*  __cdecl FUN_00c00b00(void* a, void* b, void* c);          // 0xc00b00
 void*  __cdecl FUN_00bf02b0(void* a, void* b);                   // 0xbf02b0 city_flags_update
 void*  __cdecl FUN_00c6f660(void* a);                            // 0xc6f660
-void*  __cdecl FUN_00b3d310();          // 0xb3d310
+namespace SP { void*  __cdecl GonzagoPhysics(); }          // 0xb3d310
 void*  __cdecl FUN_00b452f0(void* a, void* b, void* c);          // 0xb452f0
 void*  __cdecl FUN_00b4c600(void* a, void* b, void* c);          // 0xb4c600
 void*  __cdecl FUN_00b18660(void* a);                            // 0xb18660 SP::cGameData::cGameData
@@ -2401,8 +2401,8 @@ void cOwnerT::RefreshModelKeys()
         dir.y = (ay * inv2) * gModelDirectionScale;
         dir.z = (az * inv2) * gModelDirectionScale;
         dir.w = 0.0f;
-        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(FUN_00b3d310(), t, &dir, 0);
-        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(FUN_00b3d310(), self34, t, 2.0f);
+        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(SP::GonzagoPhysics(), t, &dir, 0);
+        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(SP::GonzagoPhysics(), self34, t, 2.0f);
         (void)inv;
         ((void (__thiscall*)(void*))vc(obj, 8))(obj);
     }

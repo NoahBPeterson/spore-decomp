@@ -176,7 +176,7 @@ struct OwnerObject {                         // swatch owner (EA::AutoRefCount<I
 };
 extern cSPColorRGB_s005a_5ec0 gWhiteColor;               // 0x0150F470 {1,1,1}
 cSPColorRGB_s005a_5ec0* __cdecl HSLToRGB(cSPColorRGB_s005a_5ec0* out, float h, float s, float l);   // 0x0067FE30
-extern "C" bool __cdecl FUN_006a0a70(cPropertyList* list, uint32_t id, int* pCount, cSPColorRGB_s005a_5ec0** pData) throw(...); // 0x006A0A70
+namespace SP { bool __cdecl GetPropertyAsColorRGBArray(cPropertyList* list, uint32_t id, int* pCount, cSPColorRGB_s005a_5ec0** pData) throw(...); } // 0x006A0A70
 struct PropertyManager {
 virtual void p0();
 virtual void p1();
@@ -1026,7 +1026,7 @@ void cSPEditorColorPicker_s005a_4250::SetPaletteColor(const cSPColorRGB_s005a_42
 
 namespace n5a4990 {
 #define PV4(n) virtual void pv##n();
-struct Point { float x, y; Point() {} Point(float a, float b) : x(a), y(b) {} };
+struct Point { float x, y; Point() {} Point(float a, float b) : x(a), y(b) {} Point(const Point& o) : x(o.x), y(o.y) {} };
 class IWindow {
 public:
     virtual int AddRef();                         // +0x00
@@ -1042,8 +1042,8 @@ public:
     virtual void SetFlag(int flag, bool value);   // +0x7c
     PV4(32) PV4(33) PV4(34) PV4(35) PV4(36) PV4(37) PV4(38) PV4(39)
     PV4(40) PV4(41) PV4(42) PV4(43) PV4(44) PV4(45) PV4(46) PV4(47)
-    virtual const Point& ToClient(Point p);        // +0xc0
-    virtual const Point& ToScreen(Point p);        // +0xc4
+    virtual Point ToClient(Point p);               // +0xc0
+    virtual Point ToScreen(Point p);               // +0xc4
 };
 class cWindowManager {
 public:
@@ -1059,28 +1059,54 @@ extern "C" const float DAT_01485720;   // 0x01485720, 1.0f
 // @ 0x005a4990
 void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
 {
+    struct H {
+        static void Assign(n5a4990::Point& d, const n5a4990::Point& s) {
+            d.x = s.x;
+            d.y = s.y;
+        }
+    };
+    n5a4990::Point client;
     float scale = 0.0f;
-    Property_s005a_4250* pProp;
-    if (mColorPickerConfig && mColorPickerConfig->GetProperty(0xd29675ea, pProp) && pProp->mType == 0xd)
-        scale = *((EA::Variant*)pProp)->GetFloat();
+    if (mColorPickerConfig) {
+        Property_s005a_4250* pProp;
+        if (mColorPickerConfig->GetProperty(0xd29675ea, pProp)) {
+            if (mWinRoot) {
+                if (pProp->mType == 0xd)
+                    scale = *((EA::Variant*)pProp)->GetFloat();
+            } else {
+                if (pProp->mType == 0xd)
+                    scale = *((EA::Variant*)pProp)->GetFloat();
+            }
+        }
+    }
 
     const EA::RectT_s005a_4250& world = n5a4990::WindowManager()->GetMainWindow()->GetRealArea();
-    float span = world.Width() * g_13f6adc;
+    float wl = world.left;
+    float wr = world.right;
+    float span;
+    if (mWinRoot)
+        span = (wr - wl) * g_13f6adc;
+    else
+        span = (wr - wl) * g_13f6adc;
     const EA::RectT_s005a_4250& screen = n5a4990::WindowManager()->GetMainWindow()->GetArea();
     const EA::RectT_s005a_4250& rootArea = ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinRoot)->GetArea();
-    float centerY = (rootArea.bottom + rootArea.top) * n5a4990::kHalf;
+    float centerY;
+    if (mWinRoot)
+        centerY = (rootArea.bottom + rootArea.top) * n5a4990::kHalf;
+    else
+        centerY = (rootArea.bottom + rootArea.top) * n5a4990::kHalf;
     float centerX = (rootArea.right + rootArea.left) * n5a4990::kHalf;
     n5a4990::IWindow* pParent = ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinRoot)->GetParent();
-    n5a4990::Point client = pParent->ToClient(n5a4990::Point(centerX, centerY));
-    const n5a4990::Point& pos = n5a4990::WindowManager()->GetMainWindow()->ToScreen(n5a4990::Point(client.x, client.y));
+    H::Assign(client, pParent->ToClient(n5a4990::Point(centerX, centerY)));
+    n5a4990::Point pos;
+    H::Assign(pos, n5a4990::WindowManager()->GetMainWindow()->ToScreen(n5a4990::Point(client.x, client.y)));
 
     float half = span * scale * n5a4990::kHalf;
-    float x = pos.x;
-    if (bKeepInside && x + half > screen.right)
-        x = (screen.right - half) - DAT_01485720;
-    n5a4990::IWindow* expansion = (n5a4990::IWindow*)(IWindow_s005a_4250*)mWinExpansion;
-    expansion->SetFlag(1, false);
-    expansion->SetArea(EA::RectT_s005a_4250(x - half, pos.y - half, x + half, pos.y + half));
+    if (bKeepInside && pos.x + half > screen.right)
+        pos.x = (screen.right - half) - DAT_01485720;
+    EA::RectT_s005a_4250 area(pos.x - half, pos.y - half, pos.x + half, pos.y + half);
+    ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinExpansion)->SetFlag(1, false);
+    ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinExpansion)->SetArea(area);
 }
 
 // @ 0x005a4b80
@@ -1391,7 +1417,7 @@ bool cSPEditorColorPicker::Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, 
             mNumColors = colors->size();
             colorData = colors->mpBegin;
         } else {
-            FUN_006a0a70(mColorPickerConfig, 0xd29675ec, &mNumColors, &colorData);
+            SP::GetPropertyAsColorRGBArray(mColorPickerConfig, 0xd29675ec, &mNumColors, &colorData);
         }
 
         bool hasCustom = true;

@@ -526,6 +526,8 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
 void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
 {
   IPropertyList* list = 0;
+  int count = 0;
+  ResourceKey* keys;
   IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
   if (list != 0) {
     IPropertyList* old = list;
@@ -537,18 +539,19 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
     cSPPlayModeAnimPanelInfo* panel = new ("Editor", 0, 0, 0, 0) cSPPlayModeAnimPanelInfo();
     cSPPlayModeAnimPanelInfo* ref = panel;
     if (panel != 0) panel->AddRef();
-    Property* prop;
-    if (list == 0 || !list->GetProperty(0x5c43a40, &prop) || prop->mType != 9) {
-      panel->mOrder = 0;
-    } else {
-      panel->mOrder = *((EA::Variant*)prop)->GetInt();
+    {
+      Property* prop;
+      if (list == 0 || !list->GetProperty(0x5c43a40, &prop) || prop->mType != 9) {
+        panel->mOrder = 0;
+      } else {
+        panel->mOrder = *((EA::Variant*)prop)->GetInt();
+      }
     }
     if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x5c54e7e, &panel->mIconID)) panel->mIconID = 0;
     if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x5c54e7f, &panel->mIconShadowID)) panel->mIconShadowID = 0;
-    ResourceKey* keys;
-    int count;
-    if (!GetPropertyAsKeys(list, 0x48676c2, &keys, &count)) count = 0;
-    for (int i = 0; i < count; i++) {
+    if (!((bool (__cdecl *)(IPropertyList*, uint32_t, int*, ResourceKey**))GetPropertyAsKeys)(list, 0x48676c2, &count, &keys)) count = 0;
+    int i = 0;
+    for (; i < count; i++) {
       keys[i].groupID = gAnimResourceGroup;
       keys[i].typeID = 0xb1b104;
       LoadAnimInfo(panel, &keys[i]);
@@ -556,27 +559,29 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
     if (count != 0) {
       cSPPlayModeAnimPanelInfo** it = mAnimPanelInfo.mpBegin;
       cSPPlayModeAnimPanelInfo** end = mAnimPanelInfo.mpEnd;
+      PanelVector_s0062_e7e0& panels = mAnimPanelInfo;
       bool inserted = false;
-      for (; it != end; it++) {
+      while (it != end) {
         cSPPlayModeAnimPanelInfo* other = *it;
         if (other != 0) other->AddRef();
-        if ((int)panel->mOrder < (int)other->mOrder) {
-          mAnimPanelInfo.Insert(it, ref);
+        if ((int)other->mOrder > (int)panel->mOrder) {
+          panels.Insert(it, ref);
           other->Release();
           inserted = true;
           break;
         }
+        it++;
         other->Release();
       }
       if (!inserted) {
-        if (mAnimPanelInfo.mpEnd < mAnimPanelInfo.mpCapacity) {
-          cSPPlayModeAnimPanelInfo** slot = mAnimPanelInfo.mpEnd++;
+        if (panels.mpEnd < panels.mpCapacity) {
+          cSPPlayModeAnimPanelInfo** slot = panels.mpEnd++;
           if (slot != 0) {
             *slot = panel;
             panel->AddRef();
           }
         } else {
-          ((::V_005c8480*)&mAnimPanelInfo)->f((IP_005c8480*)(mAnimPanelInfo.mpEnd), (*(IP_005c8480 const*)&(ref)));
+          ((::V_005c8480*)&panels)->f((IP_005c8480*)(panels.mpEnd), (*(IP_005c8480 const*)&(ref)));
         }
       }
     }

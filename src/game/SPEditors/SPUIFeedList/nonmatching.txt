@@ -1,5 +1,1 @@
 # va  diff-bytes  reason
-00662b40 180 mouse-focus clamp; x87/SSE float schedule differs (behavior and calls match)
-00662c70 191 object-based clamp; float schedule and temp slots differ (behavior and calls match)
-00662ea0 365 cSPUIFeedList::DoMessage - complete, message branches not byte-exact flags: /O2 /MD /Gy /TP /arch:SSE2
-006631c0 318 cSPUIFeedList::UpdateScrolling - complete, float scroll clamp schedule differs flags: /O2 /MD /Gy /TP /arch:SSE2

@@ -41,6 +41,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cPlanet.h"
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
@@ -804,7 +805,7 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
 extern "C" void* __cdecl FUN_00b3d350(void);                                   // 0x00b3d350 PlanetModel
-extern "C" void* __cdecl FUN_00b3d4a0(void);                                   // 0x00b3d4a0 CommManager
+namespace SP { void* __cdecl GetCommManager(void); }                                   // 0x00b3d4a0 CommManager
 extern "C" void  __cdecl FUN_00befb80(void* first, void* last, void* out);      // 0x00befb80 destroy range
 extern "C" void FUN_006a46a0();   // 0x006a46a0 VecC::InitValue
 extern "C" void FUN_009a9600();   // 0x009a9600 rbtree::DoNukeSubtree
@@ -1104,7 +1105,6 @@ void* FUN_00b3d350(u32 a);                  // 0x00b3d350  SP::PlanetModel
 void* FUN_00b3d390(u32* a, void* b);        // 0x00b3d390  vector<AutoRefCount<cPropertyList>>::erase
 int GetPlayerEmpireOrMinus1();  // 0x00b1f9d0  GetPlayerEmpireOrMinus1
 void* FUN_01021260_s00bf_6cb0();                       // 0x1021260   SP::cSPLivingUniverse::GetActivePlanet
-int   __fastcall FUN_00c70e00(void* self);             // 0x00c70e00  living-universe state query
 struct ThTimer {                            // SP::cGonzagoTimer (0x20 bytes)
   void* FUN_00b63890();                     // 0x00b63890  ctor
   void  FUN_00b638b0();                     // 0x00b638b0  dtor
@@ -4100,7 +4100,7 @@ bool CityEventSub::OnEvent(int eventId, void* data)
             FUN_00bf49e0(*(void**)((char*)data + 0x10));
     }
     else if (eventId == 0x20c089c) {
-        void* comm = FUN_00b3d4a0();
+        void* comm = SP::GetCommManager();
         if (((unsigned char (__thiscall*)(void*))FUN_00ae9390)(comm) == 0) {
             ((void (__thiscall*)(void*))FUN_00bf0f90)((char*)this - 0x38);
             return true;
@@ -4642,7 +4642,7 @@ void AI::FUN_00bf71d0()
   SP::eGameMode gm = SP::GetCurrentGameMode();
   if (gm == SP::kSpaceMode) {
     void* planet = FUN_01021260_s00bf_6cb0();
-    int iVar2 = FUN_00c70e00(planet);
+    int iVar2 = ((SP::cPlanet*)planet)->GetTechLevel();
     if (iVar2 == 5) return;
   }
   mTick4b4 += 1;
@@ -4780,7 +4780,7 @@ u32 AI::FUN_00bf74a0()
     unsigned __int64 el = mTimer1e8.GetElapsedTime();
     if (el <= 0x11170) return (u32)el;
   }
-  void* cm = FUN_00b3d4a0();
+  void* cm = SP::GetCommManager();
   if (FUN_00ae9390_s00bf_6cb0() != 0) { mTimer1e8.Restart(); return 0; }
   int span = 1;
   int mode = ((ThObj*)civ)->FUN_00bf0f40();
@@ -4797,7 +4797,7 @@ u32 AI::FUN_00bf74a0()
   }
   u32 roll = ((u32(__thiscall*)(void*, int))(*(void***)0x1601760)[0])((void*)0x1601760, span);
   if (roll == 0) {
-    void* cm2 = FUN_00b3d4a0();
+    void* cm2 = SP::GetCommManager();
     int gm = *(int*)0x169d3c8;
     FUN_00cfe7a0(0, round);
     void* planet = FUN_01021260_s00bf_6cb0();

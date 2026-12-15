@@ -491,7 +491,7 @@ struct cLayerMgr_s0063_9bd0 {
     virtual void m15(); virtual void m16(); virtual void m17(); virtual void m18();
     virtual void SetRoot(void* root, int id, int a);           // +0x4C
 };
-extern "C" cLayerObj_s0063_9bd0* FUN_006eea10() throw(...);                           // 0x006EEA10
+namespace SP { cLayerObj_s0063_9bd0* CreateEffectsRenderer() throw(...); }                           // 0x006EEA10
 cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
 extern "C" cLayerMgr_s0063_9bd0* Renderer_0067dd50() throw(...);                           // 0x0067DD50
 struct CursorTable_s0063_9bd0 {
@@ -1316,6 +1316,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
 // @ 0x0063aa90
 bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
 {
+
     cSPPlayMode_s0063_aa90* pm = mPlayMode;
     uint8_t btn = 0xff;
     uint32_t ev = 0xffffffff;
@@ -1324,124 +1325,106 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
     if (pm->mB1d == 3) wasSleeping = true;
     pm->WakeupCreature();
     ((SP::cSPPlayMode*)mPlayMode)->ClearMomStates();
-    if (id <= 0x3fc431c) {
-        if (id == 0x3fc431c) {
-            mEditorBaseMode->OnLayout(3, 5);
-            KILL_SETI_AT();
-            ev = mBabyEmotionEventIDs[8 - 0];   // +0xd8
-            btn = 0xf;
-        } else if (id <= 0x3e99e98) {
-            if (id == 0x3e99e98) {
-                KILL_SETI_AT();
-                ev = mBabyActionEventIDs[3];
-                btn = 2;
-                mEditorBaseMode->OnLayout(0, 2);
-            } else {
-                switch (id) {
-                case 0x3e99d88:
-                    KILL_SETI_REC();
-                    ev = mBabyActionEventIDs[1]; btn = 0;
-                    mEditorBaseMode->OnLayout(0, 0);
-                    break;
-                case 0x3e99d8c:
-                    KILL_SETI_REC();
-                    ev = mBabyActionEventIDs[4]; btn = 3;
-                    mEditorBaseMode->OnLayout(0, 3);
-                    break;
-                case 0x3e99d90:
-                    KILL_SETI_REC();
-                    ev = mBabyActionEventIDs[6]; btn = 5;
-                    mEditorBaseMode->OnLayout(0, 5);
-                    break;
-                case 0x3e99d94:
-                    KILL_SETI_REC();
-                    ev = mBabyActionEventIDs[2]; btn = 1;
-                    mEditorBaseMode->OnLayout(0, 1);
-                    break;
-                case 0x3e99de4:
-                    KILL_SETI_REC();
-                    ev = mBabyActionEventIDs[5]; btn = 4;
-                    mEditorBaseMode->OnLayout(0, 4);
-                    break;
-                }
-            }
-        } else {
-            switch (id) {
-            case 0x3fc42e4:
-                mEditorBaseMode->OnLayout(3, 0);
-                KILL_SETI_REC();
-                ev = mBabyEmotionEventIDs[3]; btn = 10;
-                break;
-            case 0x3fc4300:
-                mEditorBaseMode->OnLayout(3, 1);
-                KILL_SETI_REC();
-                ev = mBabyEmotionEventIDs[4]; btn = 0xb;
-                break;
-            case 0x3fc4304:
-                mEditorBaseMode->OnLayout(3, 2);
-                KILL_SETI_REC();
-                ev = mBabyEmotionEventIDs[5]; btn = 0xc;
-                break;
-            case 0x3fc4310:
-                mEditorBaseMode->OnLayout(3, 3);
-                KILL_SETI_REC();
-                ev = mBabyEmotionEventIDs[6]; btn = 0xd;
-                break;
-            case 0x3fc4314:
-                mEditorBaseMode->OnLayout(3, 4);
-                KILL_SETI_REC();
-                ev = mBabyEmotionEventIDs[7]; btn = 0xe;
-                break;
-            }
-        }
-    } else if (id <= 0x4866b6d) {
-        if (id >= 0x4866b68) {
-            ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
+    switch (id) {
+    case 0x3e99d94:
+        KILL_SETI_REC();
+        ev = mBabyActionEventIDs[2]; btn = 1;
+        mEditorBaseMode->OnLayout(0, 1);
+        break;
+    case 0x3e99d8c:
+        KILL_SETI_REC();
+        ev = mBabyActionEventIDs[4]; btn = 3;
+        mEditorBaseMode->OnLayout(0, 3);
+        break;
+    case 0x3e99d88:
+        KILL_SETI_REC();
+        ev = mBabyActionEventIDs[1]; btn = 0;
+        mEditorBaseMode->OnLayout(0, 0);
+        break;
+    case 0x3e99de4:
+        KILL_SETI_REC();
+        ev = mBabyActionEventIDs[5]; btn = 4;
+        mEditorBaseMode->OnLayout(0, 4);
+        break;
+    case 0x3e99d90:
+        KILL_SETI_REC();
+        ev = mBabyActionEventIDs[6]; btn = 5;
+        mEditorBaseMode->OnLayout(0, 5);
+        break;
+    case 0x3e99e98:
+        KILL_SETI_AT();
+        ev = mBabyActionEventIDs[3];
+        btn = 2;
+        mEditorBaseMode->OnLayout(0, 2);
+        break;
+    case 0x3fc42e4:
+        mEditorBaseMode->OnLayout(3, 0);
+        KILL_SETI_REC();
+        ev = mBabyEmotionEventIDs[3]; btn = 10;
+        break;
+    case 0x3fc4300:
+        mEditorBaseMode->OnLayout(3, 1);
+        KILL_SETI_REC();
+        ev = mBabyEmotionEventIDs[4]; btn = 0xb;
+        break;
+    case 0x3fc4304:
+        mEditorBaseMode->OnLayout(3, 2);
+        KILL_SETI_REC();
+        ev = mBabyEmotionEventIDs[5]; btn = 0xc;
+        break;
+    case 0x3fc4310:
+        mEditorBaseMode->OnLayout(3, 3);
+        KILL_SETI_REC();
+        ev = mBabyEmotionEventIDs[6]; btn = 0xd;
+        break;
+    case 0x3fc4314:
+        mEditorBaseMode->OnLayout(3, 4);
+        KILL_SETI_REC();
+        ev = mBabyEmotionEventIDs[7]; btn = 0xe;
+        break;
+    case 0x3fc431c:
+        mEditorBaseMode->OnLayout(3, 5);
+        KILL_SETI_AT();
+        ev = mBabyEmotionEventIDs[8 - 0];   // +0xd8
+        btn = 0xf;
+        break;
+    case 0x4866b68: case 0x4866b69: case 0x4866b6a: case 0x4866b6b: case 0x4866b6c: case 0x4866b6d:
+    case 0x48669c8: case 0x48669c9: case 0x48669ca: case 0x48669cb: case 0x48669cc:
+    case 0x48669a8:
+    case 0x4866a98: case 0x4866a99: case 0x4866a9a: case 0x4866a9b: case 0x4866a9c: case 0x4866a9d:
+    case 0x4866b10: case 0x4866b11: case 0x4866b12: case 0x4866b13: case 0x4866b14: case 0x4866b15:
+        ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
+        return true;
+    case 0x44eec00: {
+        RecordEvent2(0xf9cd1d06, GetRecorderState());
+        Stopwatch* t = &mFaceUserTimer;
+        if (!(t->GetElapsedTimeFloat() <= 0.0f))
             return true;
-        }
-        if (id <= 0x48669cc) {
-            if (id >= 0x48669c8) {
-                ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
-                return true;
-            }
-            if (id == 0x44eec00) {
-                KILL_SETI_REC();
-                if (mFaceUserTimer.GetElapsedTimeFloat() > 0.0f)
-                    return true;
-                mFaceUserTimer.mField[0] = 0;
-                mFaceUserTimer.mField[1] = 0;
-                mFaceUserTimer.mField[2] = 0;
-                mFaceUserTimer.mField[3] = 0;
-                mFaceUserTimer.StartIfUnset();
-                return true;
-            }
-            if (id == 0x48669a8) {
-                ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
-                return true;
-            }
-        } else {
-            switch (id) {
-            case 0x4866a98: case 0x4866a99: case 0x4866a9a: case 0x4866a9b: case 0x4866a9c: case 0x4866a9d:
-            case 0x4866b10: case 0x4866b11: case 0x4866b12: case 0x4866b13: case 0x4866b14: case 0x4866b15:
-                ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
-                return true;
-            }
-        }
-    } else if (id <= 0x7034070) {
-        if (id == 0x7034070) {
-            KILL_SETI_AT();
-            ev = mBabyEmotionEventIDs[2]; btn = 0x11;
-        } else if (id == 0x58b74e8) {
-            ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x58b74e8, false);
-            ((cSPPlayModeSubModeAction_s0063_9bd0*)this)->CaptureGIF();
-        } else if (id == 0x5b02188) {
-            ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x5b02188, false);
-            char* info = mEditorBaseMode->GetSaveInfo();
-            mEditorBaseMode->SaveModel(info + 0xc, true);
-        }
-    } else if (id == 0x7034071) {
+        t->mField[0] = 0;
+        t->mField[1] = 0;
+        t->mField[2] = 0;
+        t->mField[3] = 0;
+        t->StartIfUnset();
+        return true;
+    }
+    case 0x5b02188: {
+        ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x5b02188, false);
+        char* info = mEditorBaseMode->GetSaveInfo();
+        mEditorBaseMode->SaveModel(info + 0xc, true);
+        break;
+    }
+    case 0x58b74e8:
+        ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x58b74e8, false);
+        ((cSPPlayModeSubModeAction_s0063_9bd0*)this)->CaptureGIF();
+        break;
+    case 0x7034070:
+        KILL_SETI_AT();
+        ev = mBabyEmotionEventIDs[2]; btn = 0x11;
+        break;
+    case 0x7034071:
         KILL_SETI_AT();
         ev = mBabyEmotionEventIDs[1]; btn = 0x10;
+        break;
     }
     uint32_t animID = 0;
     bool eventOnly = false;
@@ -1464,10 +1447,12 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
         return true;
     case 3: {
         int r = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(3);
-        if (r == 0) animID = 0x4330328;
-        else if (r == 1) animID = 0x42dd0ee;
-        else if (r == 2) animID = 0x4373686;
-        else return true;
+        switch (r) {
+        case 0: animID = 0x4330328; break;
+        case 1: animID = 0x42dd0ee; break;
+        case 2: animID = 0x4373686; break;
+        default: return true;
+        }
         break;
     }
     case 4:

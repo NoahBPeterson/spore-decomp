@@ -19,3 +19,6 @@
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?Reserve@CFeed@@QAEXHH@Z  00666630  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?ReloadCallback@@YAXPAUFeedItem_s0066_9430@@H_N@Z  00669430  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?SetImg@CW@@QAEXPAXHH@Z  006668e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_006673a0@FeedItem@@QAEX_N@Z  006673a0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_006676f0@FeedItem@@QAEPAU1@XZ  006676f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?Refresh@CItem@@QAEXPAG@Z  006666c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -337,7 +337,7 @@ void* FUN_01021260();
 void* FUN_01021080();
 void* FUN_01021090();
 void* FUN_00b3d2a0();
-void* FUN_00b3d4a0();
+namespace SP { void* GetCommManager(); }
 void* FUN_01002bd0();
 char  FUN_006a1250(void* obj, int key, void* out);
 char  FUN_006a12a0(void* obj, int key, void* out);
@@ -1427,7 +1427,6 @@ extern u32   DAT_01693ea0;    // up-vector seed
 // ---- items of slice s00c6e710 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count);  // 0x00c6e710 (stays in the slice: not this object's)
 
 // ---- items of slice s00c6f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  DAT_016c7aa4;                            // 0x016c7aa4  globals
@@ -2075,7 +2074,7 @@ char Mission::FUN_00c624c0()
 int Mission::FUN_00c62540(int param)
 {
     if (*(uint8*)((char*)this + 0x1f4) != 0) {
-        void* cm = FUN_00b3d4a0();
+        void* cm = SP::GetCommManager();
         if (!((Mission*)cm)->FUN_00ae9390()) {
             *(uint8*)((char*)this + 0x1f4) = 0;
             FUN_01041c50("SPG_TutorialTradeRoute", 0xf6691319, 1);
@@ -4282,8 +4281,8 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   *(u8*)(p + 0x198) = visible;
   *(u8*)(p + 0xfc) = 1;
   if (*(u8*)(p + 0x84) == 0) {
-    if (visible == 0) { FUN_00c6e710(p, 0, 0); return; }
-    FUN_00c6e710(p, 0, 1);
+    if (visible == 0) { ((SP::cHerd*)p)->SetupEggs(0); return; }
+    ((SP::cHerd*)p)->SetupEggs(1);
     char* t = *(char**)(p + 0x54);
     char* n0 = *(char**)(t);
     *(u32*)(n0 + 0x1e8) = 0;
@@ -4301,11 +4300,11 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
     ((void(__thiscall*)(void*, void*))(*(void***)(n0 + 0x34))[0x3c / 4])(n0 + 0x34, v);
     return;
   }
-  if (visible == 0) { FUN_00c6e710(p, 0, 0); return; }
+  if (visible == 0) { ((SP::cHerd*)p)->SetupEggs(0); return; }
 
   s32 adv = FUN_00d52df0(PosseSim_Instance());
   s32 total = adv + 1;
-  FUN_00c6e710(p, 0, (u32)total);
+  ((SP::cHerd*)p)->SetupEggs((u32)total);
 
   // Two rotation matrices around the sweep angle, multiplied into bp.
   float sweep = gHalfPi * 0.5f;

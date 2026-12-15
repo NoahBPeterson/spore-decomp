@@ -288,10 +288,10 @@ extern "C" unsigned int DAT_015da7cc;   // 0x15da7cc
 extern "C" unsigned int DAT_015da7d0;   // 0x15da7d0
 extern "C" char         DAT_013ebc58[]; // 0x13ebc58  "App"
 extern "C" unsigned int DAT_016c7aa4;   // 0x16c7aa4  Simulator singleton
-void* FUN_00b3d490(void);                                              // 0xb3d490
+namespace SP { void* GetCommGraphicsManager(void); }                                              // 0xb3d490
 void* FUN_010212a0(void);                                              // 0x10212a0
 void* FUN_00aed4d0(void);                                              // 0xaed4d0
-void* FUN_00b3d320();                                                 // 0xb3d320 (0-arg getter)
+namespace SP { void* GameModeManager(); }                                                 // 0xb3d320 (0-arg getter)
 void* FUN_00b3d300(void);                                              // 0xb3d300 SP_NounManager
 void* SP_MessageServer(void);                                          // 0x67dcc0
 void* SP_App(void);                                                    // 0x67dd10
@@ -1240,7 +1240,7 @@ void* CBr::f7b80()
     *(unsigned char*)((char*)obj + 0x3d) = 1;
     *(unsigned char*)((char*)obj + 0x64) = 1;
 
-    ((Fns*)FUN_00b3d320())->gb1dee0(obj);
+    ((Fns*)SP::GameModeManager())->gb1dee0(obj);
     return ((NewObj*)obj)->n08();
 }
 
@@ -1254,7 +1254,7 @@ void CBr::f7d70()
         w->a7c(1, 0);
 
     ((Fns*)FUN_010666a0())->f1067f60(0);
-    ((Fns*)FUN_00b3d490())->ae8ea0();
+    ((Fns*)SP::GetCommGraphicsManager())->ae8ea0();
     f76d0(1);
 
     IWinG* w2 = (IWinG*)((GlobUI*)*(void**)((char*)FUN_010666a0() + 0x224))->FindWindowByID(0x7bb7790);
@@ -1377,7 +1377,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             AedV* g = (AedV*)FUN_00aed4d0();
             unsigned l1, l2;
             g->a28(0x55125425u, *(unsigned*)((char*)s + 0x58), &l1, &l2);
-            ((Fns*)FUN_00b3d490())->ae7e10(l1, l2, 0, 1);
+            ((Fns*)SP::GetCommGraphicsManager())->ae7e10(l1, l2, 0, 1);
             break;
         }
         default:

@@ -788,7 +788,7 @@ void  __cdecl FUN_0102c7f0(void* a, int b);                     // 0x102c7f0
 char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae5530
 void* __cdecl FUN_00401010();                                   // 0x401010
 void  __cdecl FUN_00407190(void* comp, unsigned key, void* out); // 0x407190
-void* __cdecl FUN_00b3d2a0();                                   // 0xb3d2a0
+namespace SP { void* __cdecl StarManager(); }                                   // 0xb3d2a0
 void* __cdecl SP_GonzagoModelWorld();  // 0xb3d520
 void* __cdecl FUN_00b3d350();                                   // 0xb3d350
 void  __cdecl FUN_0093c5a0(void* out, const char* s, int n);    // 0x93c5a0
@@ -2096,7 +2096,7 @@ struct PieObject {
     void*  mpPropertyList;      // +0x90
     void*  sub_b73e70();        // 0x00b73e70
 };
-extern "C" PieRoot* __cdecl sub_b3d3c0();   // 0x00b3d3c0
+namespace SP { PieRoot* __cdecl ObstacleManager(); }   // 0x00b3d3c0
 struct cPieMenuScreenPosition {
     void** vftable;              // +0x00
     void** vftable2;             // +0x04
@@ -2205,7 +2205,7 @@ void  __cdecl FUN_00f67890(void* p);
 void  __cdecl FUN_00f678b0(void* p);
 void  __cdecl FUN_00c70110(void* p);
 void  __cdecl FUN_00f355b0(void* p);
-void* __cdecl FUN_0067dd50();
+namespace SP { void* __cdecl Renderer(); }
 void SP_CaptureImposterModel(void* pPlanet);  // 0x01037a20
 void  __cdecl FUN_00818330();
 void  __cdecl FUN_00817eb0(void* fn, void* arg);
@@ -4890,7 +4890,7 @@ void __fastcall ReplaceModelsAwaitingLoad(cObstacleManager* self)
             if (((CRandomGlob*)&g_1601760)->RandomDoubleUniform() <= (double)kRandomChoiceProbability) {
                 FUN_0102c7f0(&s28, 0);
             } else {
-                void* sm = FUN_00b3d2a0();
+                void* sm = SP::StarManager();
                 void* emp = ((CStarManager*)sm)->GetUFO();
                 int* key = ((CEmpire*)emp)->GetUFOKey();
                 s28 = key[0]; s24 = key[1]; s20 = key[2];
@@ -7047,7 +7047,7 @@ void cSPPieMenu::sub_b7bd50(int a, int b)
                     Vv0(p54, 0x38);
                 }
                 item->mF88 = 4;
-                PieMgr* mgr = sub_b3d3c0()->mpPieMgr55a4;
+                PieMgr* mgr = SP::ObstacleManager()->mpPieMgr55a4;
                 if (mgr && item->mF64 < 0 && mgr->mpBegin24 != mgr->mpEnd28) {
                     item->mF64 = mgr->sub_703d50(item->mF48, &item->mIds, item);
                 }
@@ -7615,7 +7615,7 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
                     void* x = ((void*(__fastcall*)(void*, int, void*, void*))FUN_00c713e0)(o30, 0, 0, 0);
                     pm->FUN_00b8d8a0((unsigned)x, false, 0);
                     void* planet2 = pm->mpPlanet24;
-                    void* key = FUN_0067dd50();
+                    void* key = SP::Renderer();
                     ((void(__thiscall*)(void*, void*))VT(planet2, 0x8c))(planet2, key);
                     self->mFlag2d = 1;
                     self->mState28 = 1;
@@ -7639,9 +7639,9 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
                     ((void(__fastcall*)(void*, int, int))FUN_00f678b0)(te, 0, 1);
                     ((void(__fastcall*)(void*, int, void*))FUN_00c70110)(&self->mpField30, 0, target);
                     FUN_00b7d7b0((ListNode**)&self->mList);
-                    void* key = FUN_0067dd50();
+                    void* key = SP::Renderer();
                     if (!((char(__thiscall*)(void*, void*))VT(planet, 0x94))(planet, key)) {
-                        key = FUN_0067dd50();
+                        key = SP::Renderer();
                         ((void(__thiscall*)(void*, void*))VT(planet, 0x8c))(planet, key);
                     }
                     self->mFlag2d = 0;
@@ -7655,10 +7655,10 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     case 1: {
         cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
         void* planet = pm->mpPlanet24;
-        void* key = FUN_0067dd50();
+        void* key = SP::Renderer();
         if (!((char(__thiscall*)(void*, void*))VT(planet, 0x94))(planet, key)) {
             planet = pm->mpPlanet24;
-            key = FUN_0067dd50();
+            key = SP::Renderer();
             ((void(__thiscall*)(void*, void*))VT(planet, 0x8c))(planet, key);
         }
         planet = pm->mpPlanet24;

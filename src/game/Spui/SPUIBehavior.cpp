@@ -990,7 +990,7 @@ struct PluginWinProc {
 void* gBehaviorEventGlobal = 0;
 
 extern "C" BehaviorGlobalSingleton* FUN_007f93e0() throw(...);             // 0x007f93e0
-extern "C" void FUN_00883870(EA::Messaging::Server* s) throw(...);                 // 0x00883870
+namespace EA { namespace Messaging { void SetServer(EA::Messaging::Server* s) throw(...); } }                 // 0x00883870
 void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
@@ -1862,7 +1862,7 @@ void ShutdownBehaviorWorld(IWorldHost* host)
     IModelWorld* modelWorld = host->GetWorld();
     modelWorld->SetCurrent(sPrevBehaviorWorld);
     EA::Messaging::Server* server = EA::Messaging::GetServer();
-    FUN_00883870(0);
+    EA::Messaging::SetServer(0);
     server->Shutdown();
     delete server;
   }

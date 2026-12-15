@@ -2,6 +2,8 @@
 // Object file: SPEditors/SPEditorAnimationManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+extern "C" char g_13f662c[];  // 0x013f662c
+extern "C" char g_13eb394[];  // 0x013eb394
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
@@ -291,61 +293,80 @@ SP::cSPEditorAnimationManager_s0059_d300::cSPEditorAnimationManager_s0059_d300()
 // @ 0x0059db40
 void SP::cSPEditorAnimationManager_s0059_d300::Init()
 {
-    void* rm = SP::ResourceManager();
-
-    // Output vector of ResourceKeys (12 bytes each) filled by the manager.
-    void* outBegin = 0;
-    void* outEnd = 0;
-    void* outCap = 0;
-
-    // Resource-list filter argument (vptr + two fields).
-    struct ResFilter {
+    struct PropList {
+        virtual int AddRef() = 0;
+        virtual int Release() = 0;
+    };
+    struct PropMgr {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0;
+        virtual bool GetPropertyList(unsigned int, unsigned int, PropList**) = 0;
+    };
+    struct ResMgr {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
+        virtual void v30() = 0; virtual void v34() = 0;
+        virtual void GetKeys(void*, void*, int) = 0;
+    };
+    struct ResFilterBase {
         void* mpVtbl;
+        ResFilterBase() : mpVtbl((void*)g_13f662c) {}
+        ~ResFilterBase() { mpVtbl = (void*)g_13eb394; }
+    };
+    struct ResFilter : ResFilterBase {
         unsigned int m4;
         unsigned int m8;
-    } filter;
-    filter.m8 = SP::kResFilterGroup;
-    filter.m4 = SP::kResFilterField4;
-    filter.mpVtbl = (void*)&outBegin;   // placeholder; see note below
+        ResFilter(unsigned int t, unsigned int g) : m4(t), m8(g) {}
+    };
+    struct SpVectorKey {
+        Key* mpBegin; Key* mpEnd; Key* mpCapacity;
+        char mAllocatorSlot[8];
+        SpVectorKey() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+        ~SpVectorKey() {
+            if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+        }
+    };
+    struct TempPropPtr {
+        PropList* mpObject;
+        TempPropPtr() : mpObject(0) {}
+        ~TempPropPtr() { if (mpObject) mpObject->Release(); }
+        PropList** AsPPTypeParam() {
+            if (mpObject) {
+                PropList* const pTemp = mpObject;
+                mpObject = 0;
+                pTemp->Release();
+            }
+            return &mpObject;
+        }
+    };
 
-    // rm->v38(res&, filter&, 0) -- fill outBegin/outEnd.
-    typedef void (__thiscall *V38)(void*, void**, void*, int);
-    ((V38)(*(void***)rm)[0x38 / 4])(rm, &outBegin, &filter, 0);
+    ResMgr* rm = (ResMgr*)SP::ResourceManager();
+    SpVectorKey keys;
+    ResFilter filter(0xb1b104, SP::kResFilterGroup);
 
-    int count = (int)((char*)outEnd - (char*)outBegin) / 0x0c;
+    rm->GetKeys(&keys, &filter, 0);
+
+    int count = (int)(keys.mpEnd - keys.mpBegin);
     for (int i = 0; i < count; ++i) {
-        char* elem = (char*)outBegin + i * 0x0c;
-        unsigned int key0 = *(unsigned int*)(elem + 0x00);
-        unsigned int key2 = *(unsigned int*)(elem + 0x08);
-
-        void* temp = 0;
-        void* pm = SP::PropertyManager();
-        typedef char (__thiscall *V2C)(void*, unsigned int, unsigned int, void**);
-        char ok = ((V2C)(*(void***)pm)[0x2c / 4])(pm, key0, key2, &temp);
-        if (ok != 0) {
-            // mAnimations.push_back(AutoRefCount(temp))
+        Key* elem = &keys.mpBegin[i];
+        TempPropPtr temp;
+        if (((PropMgr*)SP::PropertyManager())->GetPropertyList(elem->instance, elem->group, temp.AsPPTypeParam())) {
             AnimVecS* v = &mAnimations;
             if (v->mpEnd < v->mpCapacity) {
                 void** slot = (void**)v->mpEnd;
                 v->mpEnd = (void*)(slot + 1);
                 if (slot != 0) {
-                    *slot = temp;
-                    if (temp != 0) {
-                        (*(int(__thiscall**)(void*))(*(char**)temp))(temp);
+                    *slot = temp.mpObject;
+                    if (temp.mpObject != 0) {
+                        temp.mpObject->AddRef();
                     }
                 }
             } else {
-                v->DoInsertValue(v->mpEnd, &temp);
+                v->DoInsertValue(v->mpEnd, &temp.mpObject);
             }
         }
-        if (temp != 0) {
-            (*(int(__thiscall**)(void*))((*(char**)temp) + 0x04))(temp);
-        }
-    }
-
-    // ~SpVector: free the allocation if it owns one.
-    if (outBegin != 0 && *((void**)outBegin - 1) != 0) {
-        operator delete[](outBegin);
     }
 }
 

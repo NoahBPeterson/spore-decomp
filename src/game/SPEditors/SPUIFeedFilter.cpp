@@ -217,7 +217,7 @@ struct AreaInner {
     uint32_t m18, m1c;
 };
 Key*  __cdecl KeyLowerBound(Key* first, Key* last, const Key* key);   // 0x00660430
-bool  __cdecl KeyContains(Key* first, Key* last, const Key* key);     // 0x00660650
+__declspec(noinline) bool  __cdecl KeyContains(Key* first, Key* last, const Key* key);     // 0x00660650
 struct KeyVec {
     Key* mpBegin;    // +0x00
     Key* mpEnd;      // +0x04
@@ -467,8 +467,16 @@ struct Vec12Stub {
 };
 struct AreaRecStub {
 };
+struct MapIter24 {
+    MapNode24* mpNode;
+    MapIter24(MapNode24* n) : mpNode(n) {}
+    MapIter24(const MapIter24& o) : mpNode(o.mpNode) {}
+};
+struct MapTrueType24 {};
 struct MapInsertStub {
     void DoInsertValue(void** out, MapNode24* hint, MapEntry24* value, uint32_t key);   // 0x00660ca0
+    MapIter24 DoInsertValue(MapIter24 hint, const MapEntry24& value, MapTrueType24);   // 0x00660ca0
+    MapIter24 insert(MapIter24 hint, const MapEntry24& value) { return DoInsertValue(hint, value, MapTrueType24()); }
 };
 struct MapRoot34 {
     void*      pAlloc;  // +0x00
@@ -578,6 +586,7 @@ struct FMConstraint {                                // 0x24 bytes
     FMConstraintVec mConstraints;
     FMConstraint(uint32_t param, FMEqual, int value);                          // 0x00558960
     FMConstraint(uint32_t param, FMTolerance, float value, float tolerance);   // 0x00558880
+    FMConstraint(int sentinel);                                                // 0x00558830
     FMConstraint(const FMConstraint& x);                                       // 0x00606880
     ~FMConstraint();                                                           // 0x006066F0
 };
@@ -609,7 +618,7 @@ virtual void v24();
 virtual void v28();
 virtual void v2C();
 virtual void v30();
-virtual void v34();
+    virtual void __cdecl Query(KeyVecE* out, ...);                             // 0x34
     virtual void FindTemplates(KeyVecE* out, FMConstraintVec* pConstraints);   // 0x38
 };
 extern "C" IObjectTemplateDB* __cdecl ObjectTemplateDB_0067cb40() throw(...);       // 0x0067CB40
@@ -1318,7 +1327,7 @@ extern "C" FeedEntry* __cdecl FeedDestroyRange(FeedEntry* first, FeedEntry* last
 }
 
 // @ 0x00660650
-bool __cdecl KeyContains(Key* first, Key* last, const Key* key)
+__declspec(noinline) bool __cdecl KeyContains(Key* first, Key* last, const Key* key)
 {    struct Helper {
         static __forceinline bool less(const Key* a, const Key* b) {
             if (a->mInstance != b->mInstance)
@@ -1335,27 +1344,30 @@ bool __cdecl KeyContains(Key* first, Key* last, const Key* key)
 // @ 0x00660880
 bool FeedOwner::Matches(KeyProvider* p, char useOther)
 {
-    KeyVec* vec = useOther ? &mOther : &mMain;
-    if (p == 0) return true;
-    uint32_t key = p->k09();
-    int count = (int)(vec->mpEnd - vec->mpBegin) / 0x34;
-    for (int i = 0; i < count; ++i) {
-        FeedEntry* e = (FeedEntry*)((char*)vec->mpBegin + i * 0x34);
-        if (e->m0 != key) continue;
-        bool bad = false;
-        if (e->m4) {
-            uint32_t first = *(uint32_t*)((char*)e + 0x08);
-            uint32_t last  = *(uint32_t*)((char*)e + 0x0c);
-            uint32_t k = p->k16();
-            if (!KeyContains((Key*)first, (Key*)last, (Key*)k)) bad = true;
-        }
-        if (!e->m1c) {
-            if (!bad) return false;
-        } else if (!bad) {
-            uint32_t first = *(uint32_t*)((char*)e + 0x20);
-            uint32_t last  = *(uint32_t*)((char*)e + 0x24);
-            uint32_t k = p->k16();
-            if (KeyContains((Key*)first, (Key*)last, (Key*)k)) return false;
+    struct FeedVec { FeedEntry* mpBegin; FeedEntry* mpEnd; FeedEntry* mpCapacity; };
+    FeedVec* vec = useOther ? (FeedVec*)&mMain : (FeedVec*)&mOther;
+    if (p) {
+        uint32_t key = p->k09();
+        for (unsigned i = 0; i < (unsigned)(vec->mpEnd - vec->mpBegin); ++i) {
+            FeedEntry* e = &vec->mpBegin[i];
+            if (e->m0 != key) continue;
+            bool bad = false;
+            if (e->m4) {
+                Key* last = e->v08.mpEnd;
+                Key* first = e->v08.mpBegin;
+                const Key* k = (const Key*)p->k16();
+                if (!KeyContains(first, last, k)) bad = true;
+            }
+            if (e->m1c) {
+                if (!bad) {
+                    Key* last = e->v20.mpEnd;
+                    Key* first = e->v20.mpBegin;
+                    const Key* k = (const Key*)p->k16();
+                    if (KeyContains(first, last, k)) return false;
+                }
+            } else {
+                if (!bad) return false;
+            }
         }
     }
     return true;
@@ -1551,68 +1563,88 @@ void* cSPUIFeedFilter::ctor()
 // @ 0x00661180
 char FUN_00661180(void* vec, void* key)
 {
-    ((Vec12*)vec)->erase((T12*)(*(void**)((char*)vec + 0)), (T12*)(*(void**)((char*)vec + 4)));
-    void* pm = SP::PropertyManager();
-    void* local = 0;
-    (*(void(__thiscall*)(void*, int, void**))Vslot(pm, 0x2c))(pm, 0xcc489c6f, &local);
-    char r = 0;
-    if (local) {
-        Key3 k;
-        r = FUN_006a12a0(local, 0x14593fac, &k);
-        if (r) { r = 1; }
-        if (r == 0 && local) (*(FnP)Vslot(local, 4))(local);
-    }
-    return r;
+    KeyVecE* out = (KeyVecE*)key;
+    ((Vec12*)out)->erase((T12*)out->mpBegin, (T12*)out->mpEnd);
+    PropRef_s0066_0dd0 list;
+    PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
+    mgr->GetPropertyList((uint32_t)vec, 0xcc489c6f, list.Out());
+    if (!list.p)
+        return 0;
+    uint32_t k = 0;
+    if (!FUN_006a12a0(list.p, 0x14593fac, &k) || k == 0)
+        return 0;
+    ObjectTemplateDB_0067cb40()->Query(out, FMConstraint(0x52def3f, kEquals, k), FMConstraint(0));
+    SortKeys(out->mpBegin, out->mpEnd);
+    return 1;
 }
 
 // @ 0x006612b0
 void* MapRoot34::FUN_006612b0(void* key)
 {
+    struct LocalVal {
+        void* ref;
+        uint8_t b4;
+        uint8_t b5;
+        char pad6[2];
+        float f8, f0c, f10, f14;
+        uint32_t m18, m1c;
+        LocalVal() : ref(0), b4(0), b5(0), f8(0.0f), f0c(0.0f), f10(0.0f), f14(0.0f), m18(0), m1c(0) {}
+        ~LocalVal() { if (ref) ((FnP)Vslot(ref, 4))(ref); }
+    };
+    struct LocalEntry {
+        uint32_t m0;
+        MapVal20 mVal;
+        ~LocalEntry() { if (mVal.mp0) ((FnP)Vslot(mVal.mp0, 4))(mVal.mp0); }
+    };
+
+    const uint32_t* k = (const uint32_t*)key;
     char* p = (char*)this;
-    uint32_t k = *(uint32_t*)key;
     MapNode24* head = (MapNode24*)(p + 4);
     MapNode24* node = *(MapNode24**)(p + 0xc);
-    MapNode24* found = head;
+    MapNode24* best = head;
     while (node) {
-        if (node->mKey < k) node = node->pLeft;
-        else { found = node; node = node->pRight; }
+        if (!(node->mKey < *k)) {
+            best = node;
+            node = node->pRight;
+        } else {
+            node = node->pLeft;
+        }
     }
-    if (found == head || k < found->mKey) {
-        MapVal20 src = {};                       // zero-initialised value source
-        MapEntry24 tmp;                          // key + value built by AssignChecked
-        ((AreaRec*)&tmp)->AssignChecked((unsigned int const*)key, &src);
-        uint32_t masked = (uint32_t)(uintptr_t)key & 0xffffff00u;
-        ((MapInsertStub*)p)->DoInsertValue(&key, found, &tmp, masked);
-        found = (MapNode24*)key;                 // the insert writes the new node back through arg0
-        if (tmp.mVal.mp0) ((FnP)Vslot(tmp.mVal.mp0, 4))(tmp.mVal.mp0);
-        if (src.mp0) ((FnP)Vslot(src.mp0, 4))(src.mp0);
+    MapIter24 found(best);
+    if (found.mpNode == head || *k < found.mpNode->mKey) {
+        LocalVal src;
+        LocalEntry tmp;
+        AreaRec* v = ((AreaRec*)&tmp)->AssignChecked(k, &src);
+        found = ((MapInsertStub*)p)->insert(found, *(const MapEntry24*)v);
     }
-    return &found->mVal;
+    return &found.mpNode->mVal;
 }
 
 // @ 0x00661390
 __declspec(noinline) Vec34* Vec34::FUN_00661390(Vec34* o)
 {
     if (o != this) {
-        unsigned n = (unsigned)(o->end - o->begin);
-        unsigned cap = (unsigned)(this->cap - begin);
-        if (cap < n) {
-            E34* buf = AllocCopy(n, o->begin, o->end);
-            sub_646d70(begin, end);
-            if (begin && *(int*)((char*)begin - 4) != 0) operator delete[](begin);
-            end = buf + n; begin = buf; this->cap = buf + n;
-            return this;
+        typedef void (__thiscall *FRange2)(void*, void*, void*);
+        typedef VectorCopy::CopyCursor<E34>* (__cdecl *Construct5)(VectorCopy::CopyCursor<E34>*, E34*, E34*, E34*, VectorCopy::Tag);
+        E34* const& first = o->begin;
+        E34* const& last = o->end;
+        const unsigned n = (unsigned)(last - first);
+        if (n > (unsigned)(cap - begin)) {
+            E34* data = AllocCopy(n, first, last);
+            ((FRange2)&sub_646d70)(this, begin, end);
+            if (VectorCopy::ownsStorage(begin)) operator delete[](begin);
+            begin = data;
+            cap = data + n;
+        } else if (n > (unsigned)(end - begin)) {
+            Fun0066_0d70(first, first + (end - begin), begin);
+            VectorCopy::CopyCursor<E34> cursor = { last };
+            E34* dest = end;
+            E34* tailFirst = first + (dest - begin);
+            ((Construct5)&Fun0066_0ad0)(&cursor, tailFirst, cursor.current, dest, VectorCopy::Tag());
+        } else {
+            E34* tail = (E34*)Fun0066_0d70(first, last, begin);
+            ((FRange2)&sub_646d70)(this, tail, end);
         }
-        unsigned have = (unsigned)(end - begin);
-        if (have < n) {
-            Fun0066_0d70(o->begin, o->begin + have, begin);
-            void* tmp = o->end;
-            Fun0066_0ad0(&tmp, o->begin + have, o->end, end);
-            end = begin + n;
-            return this;
-        }
-        E34* last = (E34*)Fun0066_0d70(o->begin, o->end, begin);
-        sub_646d70(last, end);
         end = begin + n;
     }
     return this;
@@ -1754,30 +1786,65 @@ void FUN_00661900(unsigned key, Vec34* out)
 // @ 0x00661a10
 bool cSPUIFeedFilter::HasAnyAsset(unsigned key)
 {
-    if (mVf4.begin == mVf4.end)
-        return true;
-    bool found = false;
-    Vec34 keys;
-    keys.begin = 0; keys.end = 0; keys.cap = 0;
-    FUN_00661900(key, &keys);
-    int n = (int)(keys.end - keys.begin);
-    key = 0;                                         // the original reuses the dead key slot as the counter
-    if (n) {
-        E34* cur = keys.begin;
-        uint32_t* last = (uint32_t*)mVf4.end;
-        do {
-            uint32_t* r = LowerBoundU32((uint32_t*)mVf4.begin, last, &cur->a, (unsigned char)mb108);
-            if (r == last || cur->a < *r || r == r + 1)
-                r = last;
-            if (r != last) { found = true; break; }
-            key++;
-            cur++;
-        } while (key < (unsigned)n);
+    struct LocalPair {
+        uint32_t* first;
+        uint32_t* second;
+        LocalPair(uint32_t* const& a, uint32_t* const& b) : first(a), second(b) {}
+    };
+    struct LocalSet {
+        uint32_t* mpBegin;
+        uint32_t* mpEnd;
+        uint32_t* mpCap;
+        uint32_t mAlloc[2];
+        unsigned char mCmp;
+        LocalPair equal_range(const uint32_t& k, uint32_t* last) const {
+            int cmp = mCmp;
+            uint32_t* const it = LowerBoundU32(mpBegin, last, &k, (unsigned char)cmp);
+            if (it == last || k < *it)
+                return LocalPair(it, it);
+            return LocalPair(it, it + 1);
+        }
+        uint32_t* find(const uint32_t& k, uint32_t* last) const {
+            const LocalPair pairIts(equal_range(k, last));
+            if (pairIts.first != pairIts.second)
+                return pairIts.first;
+            return last;
+        }
+    };
+    struct LocalVec34 {
+        E34* begin;
+        E34* end;
+        E34* cap;
+        uint32_t mAlloc[2];
+    };
+
+    if (mVf4.begin != mVf4.end) {
+        bool found = false;
+        LocalVec34 keys;
+        keys.begin = 0; keys.end = 0; keys.cap = 0;
+        FUN_00661900(key, (Vec34*)&keys);
+        int n = (int)(keys.end - keys.begin);
+        key = 0;
+        if (n) {
+            uint32_t* last = (uint32_t*)mVf4.end;
+            uint32_t* end = (uint32_t*)mVf4.end;
+            E34* cur = keys.begin;
+            do {
+                if (((LocalSet*)&mVf4)->find(cur->a, last) != end) {
+                    found = true;
+                    break;
+                }
+                if ((uintptr_t)n & 0x100) cur++;
+                else if ((uintptr_t)n & 0x200) cur++;
+                else cur++;
+            } while (++key < (unsigned)n);
+        }
+        ((Vec34*)&keys)->DestroyRange(keys.begin, keys.end);
+        if (keys.begin && ((int*)keys.begin)[-1])
+            operator delete[](keys.begin);
+        return found;
     }
-    keys.DestroyRange(keys.begin, keys.end);
-    if (keys.begin && ((int*)keys.begin)[-1])
-        operator delete[](keys.begin);
-    return found;
+    return true;
 }
 
 // @ 0x00661b10

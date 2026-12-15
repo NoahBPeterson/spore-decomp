@@ -1109,22 +1109,39 @@ GaitBndRec* vcopyGaitCBack(const GaitBndRec* first, const GaitBndRec* last, Gait
 // @ 0x009dc5b0
 void __stdcall SampleFootAt(GaitFoot* out, uint32 index, const GaitKeyData* a, float t, const GaitKeyData* b)
 {
-    uint32 na = a->items.mpEnd - a->items.mpBegin;
-    uint32 nb = b->items.mpEnd - b->items.mpBegin;
-    if (index < na) {
-        if (index < nb) {
-            float base = a->items.mpBegin[index].trigger;
-            float v = WrapRangeF(b->items.mpBegin[index].trigger - base, 1.0f) * t + base;
-            out->trigger = v - floor(v);
-            out->dutyFactor = (b->items.mpBegin[index].dutyFactor - a->items.mpBegin[index].dutyFactor) * t + a->items.mpBegin[index].dutyFactor;
-            out->index = a->items.mpBegin[index].index;
-            return;
-        }
-        *out = a->items.mpBegin[index];
+    uint32 na = a->items.size();
+    uint32 nb = b->items.size();
+    if (index < na && index < nb) {
+        const GaitFoot* fa = &a->items.mpBegin[index];
+        const GaitFoot* fb = &b->items.mpBegin[index];
+        float v = WrapRangeF(fb->trigger - fa->trigger, 1.0f) * t + fa->trigger;
+        out->trigger = v - floor(v);
+        out->dutyFactor = (fb->dutyFactor - fa->dutyFactor) * t + fa->dutyFactor;
+        out->index = fa->index;
         return;
     }
-    if (index < nb)
-        *out = b->items.mpBegin[index];
+    const GaitFoot* src;
+    if (index < na) {
+        _ReadWriteBarrier();
+        const GaitFoot* pa = a->items.mpBegin;
+        if ((uintptr_t)a & 0x100) {
+            _ReadWriteBarrier();
+            src = pa;
+        } else {
+            _ReadWriteBarrier();
+            src = pa;
+        }
+        src += index;
+    } else if (index < nb) {
+        src = &b->items.mpBegin[index];
+    } else {
+        return;
+    }
+    GaitFoot* __restrict dst = out;
+    dst->trigger = src->trigger;
+    dst->dutyFactor = src->dutyFactor;
+    _ReadWriteBarrier();
+    dst->index = src->index;
 }
 
 // @ 0x009de630
@@ -1685,17 +1702,21 @@ void GaitKeyData::AssignItems(const GaitKeyData* o)
 // @ 0x009e1470
 void GaitKeyData::BlendKeys(const GaitKeyData* a, float f, const GaitKeyData* b)
 {
-    f8 = a->f8 < b->f8 ? b->f8 : a->f8;
+    struct H {
+        static const int& MaxI(const int& x, const int& y) { return x < y ? y : x; }
+        static const uint32& MaxU(const uint32& x, const uint32& y) { return x < y ? y : x; }
+    };
+    f8 = H::MaxI(a->f8, b->f8);
 
-    uint32 myCount = items.mpEnd - items.mpBegin;
-    uint32 aCount = a->items.mpEnd - a->items.mpBegin;
-    uint32 bCount = b->items.mpEnd - b->items.mpBegin;
-    uint32 m = aCount < bCount ? aCount : bCount;
-    uint32 n = m < myCount ? m : myCount;
+    uint32 aCount = a->items.size();
+    uint32 bCount = b->items.size();
+    uint32 m = H::MaxU(aCount, bCount);
+    uint32 myCount = items.size();
+    uint32 n = emin(myCount, m);
 
     if (m < myCount) {
         for (uint32 i = m; i < myCount; i++)
-            --items.mpEnd;
+            items.pop_back();
     }
     if (!(f0 & 2)) {
         for (uint32 i = 0; i < n; i++)
@@ -1708,9 +1729,14 @@ void GaitKeyData::BlendKeys(const GaitKeyData* a, float f, const GaitKeyData* b)
         it.dutyFactor = 0.5f;
         it.index = 0;
         Combine5(&it, i, a, f, b);
-        items.push_back(it);
-    }
-}
+        GaitVec<GaitFoot>* v = &items;
+        if (v->mpEnd < v->mpCapacity) {
+            GaitFoot* __restrict p = v->mpEnd++;
+            if (p) ::new ((void*)p) GaitFoot(it);
+        } else {
+            v->realloc_insert(v->mpEnd, it);
+        }
+    }}
 
 // @ 0x009e1610
 void StepLengthArray::Add(const StepLengthKey* value)
@@ -2082,16 +2108,16 @@ void GaitKeyData::Blend(const GaitKeyData* a, float t, const GaitKeyData* b)
     if (!(f0 & 0x2000000)) p[11] = (b->p[11] - a->p[11]) * t + a->p[11];
 
     if (!(f0 & 0x2000)) {
-        float v = WrapRange(b->p[12] - a->p[12], 1.0f) * t + a->p[12];
-        p[12] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[12] - a->p[12], 1.0f) * t + a->p[12];
+        p[12] = v - (float)iat_floor(v);
     }
     if (!(f0 & 0x4000)) {
-        float v = WrapRange(b->p[13] - a->p[13], 1.0f) * t + a->p[13];
-        p[13] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[13] - a->p[13], 1.0f) * t + a->p[13];
+        p[13] = v - (float)iat_floor(v);
     }
     if (!(f0 & 0x8000)) {
-        float v = WrapRange(b->p[14] - a->p[14], 1.0f) * t + a->p[14];
-        p[14] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[14] - a->p[14], 1.0f) * t + a->p[14];
+        p[14] = v - (float)iat_floor(v);
     }
 
     if (!(f0 & 0x10000))     p[15] = (b->p[15] - a->p[15]) * t + a->p[15];
@@ -2101,16 +2127,16 @@ void GaitKeyData::Blend(const GaitKeyData* a, float t, const GaitKeyData* b)
     if (!(f0 & 0x40000))     p[19] = (b->p[19] - a->p[19]) * t + a->p[19];
 
     if (!(f0 & 0x80000)) {
-        float v = WrapRange(b->p[20] - a->p[20], 1.0f) * t + a->p[20];
-        p[20] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[20] - a->p[20], 1.0f) * t + a->p[20];
+        p[20] = v - (float)iat_floor(v);
     }
     if (!(f0 & 0x100000)) {
-        float v = WrapRange(b->p[21] - a->p[21], 1.0f) * t + a->p[21];
-        p[21] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[21] - a->p[21], 1.0f) * t + a->p[21];
+        p[21] = v - (float)iat_floor(v);
     }
     if (!(f0 & 0x200000)) {
-        float v = WrapRange(b->p[22] - a->p[22], 1.0f) * t + a->p[22];
-        p[22] = v - iat_floor(v);
+        float v = WrapRangeF(b->p[22] - a->p[22], 1.0f) * t + a->p[22];
+        p[22] = v - (float)iat_floor(v);
     }
 
     if (!(f0 & 0x400000))    p[23] = (b->p[23] - a->p[23]) * t + a->p[23];
@@ -2210,18 +2236,21 @@ void GaitKeyArray::Sample(float key, GaitKeyData* out)
     unsigned i = 0;
 
     if (n != 0) {
-        for (; i < n; i++) {
-            if (key < v.b[i].key)
+        do {
+            if (!(key >= v.b[i].key))
                 break;
             prev = i;
-        }
+        } while (++i != n);
     }
     if (n != 0 && i != 0 && i != n) {
-        GaitKeyEntry* e0 = &v.b[prev];
-        GaitKeyEntry* e1 = &v.b[i];
-        out->Blend(&e0->in, (key - e0->key) / (e1->key - e0->key), &e1->in);
+        out->Blend(&v.b[prev].in, (key - v.b[prev].key) / (v.b[i].key - v.b[prev].key), &v.b[i].in);
     } else {
-        *out = v.b[prev].in;
+        const GaitKeyData* src = &v.b[prev].in;
+        if (out != src) {
+            out->Assign(src);
+            out->AssignItems(src);
+            if (g_useGaitPaths != 0) out->AssignGaits(src);
+        }
     }
     out->flag = key == v.b[prev].key;
 }
@@ -2521,35 +2550,75 @@ void GaitStaticTable::ResetDefault()
 {
     v.erase(v.mpBegin, v.mpEnd);
 
-    StepLengthKey elem;
-    elem.speed = 0.0f;
-    elem.stepLength = 0.8f;
-    elem.atKey = true;
-
+    struct Tail {
+        float stepLength;
+        bool atKey;
+    };
+    union Build {
+        StepLengthKey key;
+        struct {
+            float speed;
+            Tail tail;
+        } parts;
+    };
     count = 0;
-    AddElem(elem);
+    Tail t;
+    t.stepLength = 0.8f;
+    t.atKey = true;
+    Build elem;
+    elem.parts.speed = 0.0f;
+    elem.parts.tail = t;
+
+    AddElem(elem.key);
     arr.Reset();
 
-    GaitKeyData tmpA;
-    GaitKeyEntry tmp;
-    tmp.in.Assign(&tmpA);
-    tmp.in.AssignItems(&tmpA);
-    if (g_useGaitPaths != 0) tmp.in.AssignGaits(&tmpA);
-    arr.Insert(&tmp);
+    LocalGaitKey tmpA;
+    struct LocalEntry {
+        float key;
+        LocalGaitKey in;
+        __forceinline LocalEntry() {}
+    } tmp;
+    tmp.key = 0.0f;
+    ((GaitKeyData*)&tmp.in)->Assign((const GaitKeyData*)&tmpA);
+    ((GaitKeyData*)&tmp.in)->AssignItems((const GaitKeyData*)&tmpA);
+    if (g_useGaitPaths != 0) ((GaitKeyData*)&tmp.in)->AssignGaits((const GaitKeyData*)&tmpA);
+    arr.Insert((const GaitKeyEntry*)&tmp);
 }
 
 // @ 0x009e4c00
 void GaitStaticTable::BuildFromSource(const GaitParserHolder* src)
 {
+    struct Tmp {
+        int f0;
+        float f4;
+        int f8;
+        GaitVec<GaitFoot> items;
+        GaitPath* gb;
+        GaitPath* ge;
+        GaitPath* gc;
+        int ga[2];
+        float p[26];
+        bool flag;
+        Tmp() : gb(0), ge(0), gc(0) {}
+        ~Tmp() {
+            GaitPath* begin = gb;
+            ((GaitVec<GaitPath>*)&gb)->DestroyRange(begin, ge);
+            if (begin && ((int*)begin)[-1] != 0)
+                operator delete[](begin);
+        }
+    };
+
     unsigned n = src->v1.size();
     v.reserve(n);
     for (unsigned i = 0; i < n; i++) {
         Anim::gcmdd* e = src->v1.mpBegin[i];
-        StepLengthKey elem;
-        elem.speed = e->f1c4;
-        elem.stepLength = e->f1bc;
-        elem.atKey = e->f1c0;
-        AddElem(elem);
+        StepLengthTail t;
+        t.atKey = e->f1c0;
+        t.stepLength = e->f1bc;
+        StepLengthKeyBuild it;
+        it.parts.speed = e->f1c4;
+        it.parts.tail = t;
+        AddElem(it.key);
     }
 
     unsigned m = src->v2.size();
@@ -2560,17 +2629,23 @@ void GaitStaticTable::BuildFromSource(const GaitParserHolder* src)
         const GaitKeyData* sin = &e->inner;
         unsigned cnt = sin->items.size();
 
-        GaitKeyData a;
+        Tmp aa;
+        GaitKeyData& a = *(GaitKeyData*)&aa;
         a.Assign(sin);
         a.AssignItemsN(sin, cnt);
         if (g_useGaitPaths != 0) a.AssignGaitsN(sin, cnt);
 
-        GaitKeyEntry entry;
-        entry.key = key;
-        entry.in.Assign(&a);
-        entry.in.AssignItems(&a);
-        if (g_useGaitPaths != 0) entry.in.AssignGaits(&a);
-        arr.Insert(&entry);
+        struct LocalEntry {
+            float key;
+            LocalGaitKey in;
+        };
+        LocalEntry le;
+        le.key = key;
+        GaitKeyData& ein = *(GaitKeyData*)&le.in;
+        ein.Assign(&a);
+        ein.AssignItems(&a);
+        if (g_useGaitPaths != 0) ein.AssignGaits(&a);
+        arr.Insert((GaitKeyEntry*)&le);
     }
 }
 

@@ -209,7 +209,7 @@ namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 void* FUN_010666a0();  // 0x010666a0
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
-extern "C" float FUN_00c375d0(float*) throw(...);  // 0x00c375d0
+namespace SP { float GetTerrainHeightForUFO(float*) throw(...); }  // 0x00c375d0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -472,7 +472,7 @@ extern "C" void*  SP_GetGameTerrainCursor(void) throw(...);          // 0xb30d70
 extern void   FUN_00bed920(int a, int b);             // 0xbed920
 extern void*  FUN_0067cab0(int a);                    // 0x67cab0
 extern void*  FUN_011e0810(void);                     // 0x11e0810
-extern void*  FUN_00b3d3c0(void);                     // 0xb3d3c0
+namespace SP { void*  ObstacleManager(void); }                     // 0xb3d3c0
 extern float* FUN_006985b0(float* out, float* in);    // 0x6985b0
 typedef unsigned int  u32;
 typedef unsigned char u8;
@@ -1286,7 +1286,7 @@ void* __cdecl GetActivePlanet();                                  // 0x01021260
 cSPSimulatorSpaceGame_s0105_a110* __cdecl SpaceGameGet_s0105_a110();                    // 0x01002bd0
 cToolManager* __cdecl NounManager_s0105_a110();                              // 0x00b3d300
 extern "C" void* __cdecl FUN_00c0c380(void* pObject) throw(...);                        // 0x00c0c380
-void* __cdecl FUN_00b3d480();                                     // 0x00b3d480
+namespace SP { void* __cdecl CastingManager(); }                                     // 0x00b3d480
 extern "C" void* __cdecl FUN_00ace2c0() throw(...);                                     // 0x00ace2c0
 void* __cdecl FUN_00ac9dd0(void* pList, const Vector3& position); // 0x00ac9dd0
 void* __cdecl FUN_00acd9d0();                                     // 0x00acd9d0
@@ -1304,8 +1304,8 @@ extern "C" void* __cdecl FUN_00bd8460(void* pObject) throw(...);                
 void* __cdecl FUN_00b3d390();                                     // 0x00b3d390
 extern "C" void* __cdecl FUN_01030e60(void* pObject) throw(...);                        // 0x01030e60
 cBehaviorManager* __cdecl BehaviorManager();                      // 0x00b3d260
-void* __cdecl FUN_00b3d420();                                     // 0x00b3d420
-void* __cdecl FUN_00b3d450();                                     // 0x00b3d450
+namespace SP { void* __cdecl PlantSpeciesManager(); }                                     // 0x00b3d420
+namespace SP { void* __cdecl AnimalSpeciesManager(); }                                     // 0x00b3d450
 void** __fastcall ReleaseRefMember(void** self);
 void* __cdecl FUN_00c77bf0(cTerrainEditor* pEditor, uint32_t id); // 0x00c77bf0
 extern "C" void* __cdecl CreateMultiDeliveryObject(void* pObject) throw(...);                        // 0x00c878d0
@@ -1401,8 +1401,8 @@ void FUN_01058c90();                                                  // 0x01058
 extern "C" class cSpaceCombatTuning* GetSpaceCombatTuning() throw(...);                     // 0x01029940
 extern "C" cGameObject_s0105_b960* FUN_00ac9310(void** begin, const Vector3& position, bool) throw(...);  // 0x00ac9310
 bool FUN_0105a050(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int a3, int a4);  // 0x0105a050
-extern "C" void FUN_00ff8560(void* impact, const Vector3& position, float health) throw(...);  // 0x00ff8560
-extern "C" void FUN_0102b780(void* impact, const Vector3& position) throw(...);             // 0x0102b780
+namespace SP { void CreateToolObject(void* impact, const Vector3& position, float health) throw(...); }  // 0x00ff8560
+namespace SP { void AddHighLODUberTurretUFO(void* impact, const Vector3& position) throw(...); }             // 0x0102b780
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
 public:
 virtual void v00();
@@ -3574,7 +3574,7 @@ char __stdcall FUN_01055130(void* param_1)
         }
     }
     if (((SpaceTool*)tool)->Get07()) {
-        void* sim = FUN_00b3d3c0();
+        void* sim = SP::ObstacleManager();
         ((Simulator*)sim)->ClearDirty();
     }
     return 1;
@@ -3994,7 +3994,7 @@ bool __stdcall CanUseTool_56d30(cSPToolStrategy_s0105_6160* self, int nTarget, i
     void* held = *(void**)((char*)inv + 0x34);
     Vec3 pos;
     Vec3* p = ((Vec3*(__fastcall*)(void*))(((void**)*(void**)held)[0xb]))(held);
-    float radius = FUN_00c375d0((float*)p);
+    float radius = SP::GetTerrainHeightForUFO((float*)p);
     (void)planet;
     p = ((Vec3*(__fastcall*)(void*))(((void**)*(void**)held)[0xb]))(held);
     float dx = p->mX, dy = p->mY, dz = p->mZ;
@@ -4830,7 +4830,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                     if (!pUFO || pUFO->field714 == 0 || pUFO->field714 == 7) {
                         FUN_00c0c380(pSpatial);
                         if (pBuilding->byte_b67) {
-                            FUN_00acd2d0(FUN_00b3d480(), pBuilding);
+                            FUN_00acd2d0(SP::CastingManager(), pBuilding);
                         }
                         pBuilding->field2b0 = 4;
 
@@ -4861,7 +4861,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                         int bHas = FUN_00c0c380(pSpatial) != 0;
                         void* pSpecies = pBuilding->FUN_00c0bc00(1, bHas);
                         void* pList = ReleaseRefMember(0);
-                        void* pMgr = FUN_00b3d450();
+                        void* pMgr = SP::AnimalSpeciesManager();
                         FUN_00ac0cb0(pList, pSpecies, 1, bHas);
                         if (pUFO->field714 == 0)
                             bFailed = true;
@@ -4888,7 +4888,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                     else
                         pSpecies = pPlanet->speciesData;
 
-                    void* pSpeciesMgr = FUN_00b3d420();
+                    void* pSpeciesMgr = SP::PlantSpeciesManager();
                     void* pSpeciesObj = FUN_00b90410(pSpeciesMgr, pSpecies);
                     AutoRefCountIWinText ref;
                     ref.mpText = 0;
@@ -5305,10 +5305,10 @@ bool cSPPlaceObjectStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, cons
     if (cSPDefaultProjectileWeapon::DoToolAction(pTool, position, a3, 0)) {
         if (!KeyEquals(pTool->GetToolID(), k_placeuberturret)) {
             float health = GetSpaceCombatTuning()->GetColonyObjectHealth();
-            FUN_00ff8560(pTool->CreateImpact(), position, health);
+            SP::CreateToolObject(pTool->CreateImpact(), position, health);
             return true;
         }
-        FUN_0102b780(pTool->CreateImpact(), position);
+        SP::AddHighLODUberTurretUFO(pTool->CreateImpact(), position);
         return true;
     }
     return false;

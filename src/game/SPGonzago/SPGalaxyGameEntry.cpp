@@ -2565,7 +2565,6 @@ struct cRefObject {                      // refcounted object (+0x40 count, +0x0
 };
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                                        // 0x0067cb30
 extern "C" void* __cdecl SetHighlight(void* pBox) throw(...);                              // 0x0080d710
-void* __fastcall FUN_0080f730(void* pBox);                           // 0x0080f730
 void* __fastcall FUN_00bbaa60(void* pObject);                        // 0x00bbaa60
 void* __fastcall FUN_00b8d8e0(void* pObject);                        // 0x00b8d8e0
 void* __cdecl StarManager_s00de_d5a0();                                         // 0x00b3d2a0
@@ -3613,7 +3612,6 @@ extern const float g_mat02;           // 0x016a168c
 extern const float g_mat12;           // 0x016a1690
 extern const float g_mat22;           // 0x016a1694
 extern "C" void*   __fastcall FUN_00fc7e50(void* self);   // EA::XHTML::DOM::Node::Type
-extern "C" void    __fastcall FUN_0080ea50(void* self);   // cSPUILayeredObject::RemoveAllModels
 extern "C" void    __fastcall FUN_00409930(void* self);
 extern "C" void    __fastcall FUN_005aa530(void* self);
 extern "C" void*   __cdecl    FUN_00dd9190_0();
@@ -13663,7 +13661,7 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::SetLayout(const wchar_t* pLayout
         pPreview->SetFlag(1, false);
 
     cSPUILayeredObject_s00de_d5a0* pLayer =
-        (cSPUILayeredObject_s00de_d5a0*)FUN_0080f730(GlobalBoundingBox());
+        (cSPUILayeredObject_s00de_d5a0*)((cSPUILayerManager*)(GlobalBoundingBox()))->CreateObject();
     if (pLayer != mpLayeredObject) {
         if (pLayer)
             pLayer->AddRef();
@@ -15999,7 +15997,7 @@ void WinA::FUN_00df6740()
 
     Vector3 v3 = *((Banner2*)m20.mp10)->GetStarRecord()->FUN_00bbaa60(0)->FUN_00b8d8e0();
     int local18[6] = { 0, 0, 0, 0, 0, 0 };
-    FUN_0080ea50(mp8c);
+    ((cSPUILayeredObject*)mp8c)->RemoveAllModels();
     if (FUN_00b3d360_s00df_6700()->FUN_00b7d4f0(&v3) != 0) {
         FUN_00b3d360_s00df_6700()->FUN_00b7d440(v3, 0, 0, 0, 0, &local18[0], &local18[3]);
         if (local18[0] != 0) {

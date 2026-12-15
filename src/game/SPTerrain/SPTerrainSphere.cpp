@@ -884,7 +884,7 @@ struct RasterView {
 extern cDirectPropertyList_s00fa_3860* gAppProperties;       // 0x15fd918
 extern cViewer_s00fa_3860 g_viewer16c9f60;                   // 0x16c9f60
 cViewer_s00fa_3860 gLayerRTTViewer;
-void* FUN_0067ddb0();                             // 0x0067ddb0
+namespace SP { void* ThumbnailManager(); }                             // 0x0067ddb0
 void  D3D9Sync();                                 // 0x011f21a0
 // ---- items of slice s00fa3860 end
 
@@ -2018,7 +2018,6 @@ void   __cdecl FUN_00fb6e00x();
 int    __cdecl rw_VertexDescriptor_AreEqual(const void* a, const void* b); // 0x011f2e70
 void   __fastcall rw_VertexDescriptor_SetActive(void* self);             // 0x011f2bc0
 void   __fastcall FUN_007c3c10(void* self);           // 0x007c3c10
-bool   __fastcall FUN_007c4fd0(void* self);           // 0x007c4fd0
 void*  __cdecl FUN_00f48a70();                       // 0x00f48a70  TerrainEditor / Compositor
 bool   __cdecl FUN_00f678a0();                       // 0x00f678a0
 bool   __cdecl FUN_00fad140(void* decal, int face, float* box);   // 0x00fad140
@@ -2356,7 +2355,7 @@ extern uint32_t g_colorMap[2];      // 0x015b1218
 void*  __cdecl SP_TerrainEditor();                        // 0x00f48a70
 void*  __cdecl SP_MaterialManager();                      // 0x0067dd70
 void*  __cdecl FUN_0067dd60();                            // 0x0067dd60
-void*  __cdecl FUN_0067ddc0();                            // 0x0067ddc0
+namespace SP { void*  __cdecl ShadowWorld(); }                            // 0x0067ddc0
 void   __cdecl FUN_006dde30(int a, int b, void* c);       // 0x006dde30
 void   __cdecl FUN_006ddef0(void* a);                     // 0x006ddef0
 void   __cdecl FUN_00777ae0(int id, void* a, int b);      // 0x00777ae0
@@ -2603,7 +2602,7 @@ extern uint8_t g_faceRecs[6 * 0x40];  // 0x015b1340
 extern const float kEps;          // 0x014904d0 = 1.5258789e-05f
 struct Quat { float x, y, z, w; };
 struct Mat33 { float m0, m1, m2, m3, m4, m5, m6, m7, m8; };
-void*  __cdecl FUN_0067dd50();                                    // 0x0067dd50
+namespace SP { void*  __cdecl Renderer(); }                                    // 0x0067dd50
 Mat33* __cdecl Matrix3FromQuaternion(Mat33* out, const Quat* q);  // 0x0059c190
 void*  __cdecl QuaternionFromMatrix33(Quat* out, const Mat33* m, float eps); // 0x00472b80
 float* __cdecl Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
@@ -3070,7 +3069,7 @@ virtual void V48();
     virtual void* V4c(uint32_t id, int a);                          // +0x4c
 };
 cEffectsMgrIface* EffectsManagerPtr();                              // 0x0067ddd0
-cScatterMgr* FUN_006eea10();                                        // 0x006eea10
+namespace SP { cScatterMgr* CreateEffectsRenderer(); }                                        // 0x006eea10
 struct cAppHost {
 virtual void V00();
 virtual void V04();
@@ -5091,7 +5090,7 @@ bool cTerrainSphere_s00f9_77c0::UpdateAboveRaster(int face, const float* rect, u
 void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
 {
     if (((cPropertyList_s00f9_77c0*)g_sAppProps)->GetDescription(0x4badc321)) {
-        if (!FUN_007c4fd0(this))
+        if (!((SP::cViewer*)this)->BeginUpdate())
             return;
         uint32_t n = (uint32_t)(mpQuadEnd - mpQuadBegin);
         if ((int)n > 0) {
@@ -5105,7 +5104,7 @@ void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
             } while (--cnt);
         }
     } else {
-        if (!FUN_007c4fd0(this))
+        if (!((SP::cViewer*)this)->BeginUpdate())
             return;
         uint32_t n = (uint32_t)(mpQuad2End - mpQuad2Begin);
         if ((int)n > 0) {
@@ -6155,7 +6154,7 @@ void cTS142::FUN_00f9bd00(void* p2, uint32_t a, uint32_t b)
     void* mgr = SP::ModelManager();
     void* obj = ((Tp1)VTO(mgr, 0x1c))(mgr, 0x3fbae24);
     if (obj != 0) {
-        void* g = FUN_0067ddc0();
+        void* g = SP::ShadowWorld();
         uint32_t u = (uint32_t)(uintptr_t)((Tp1)VTO(obj, 0x144))(obj, 0);
         ((Tv1)VTO(g, 0x50))(g, (int)u);
         props = (cDirectPropertyList_s00f9_b620*)g_sAppProperties;
@@ -6314,7 +6313,7 @@ void __stdcall FUN_00f9c470(int param_1, int param_2)
         ((cViewerS*)0x16ca260)->SetBasis(&s);
         AppArg a;
         a.p0 = (void*)0x16ca260; a.p1 = 0; a.p2 = 0; a.p3 = 0;
-        void* o = FUN_0067dd50();
+        void* o = SP::Renderer();
         int v7, v8;
         if (has) { v7 = 0x12; v8 = 0x12; } else { v7 = 5; v8 = 5; }
         ((FnCall)(*(void***)o)[0x40 / 4])(o, p2, v7, v8, &a, 0, 0);
@@ -6857,7 +6856,7 @@ void ShutdownScatterTexture2()
 void cScatterHost::RebuildEffects()
 {
     mpSensorMgr = (cScatterMgr*)EffectsManagerPtr()->V4c(0xd0a45522u, 0);
-    mpEffectMgr = FUN_006eea10();
+    mpEffectMgr = SP::CreateEffectsRenderer();
     mpEffectMgr->V78(7);
     mpEffectMgr->V84((unsigned)&gLayerRTTViewer, GetAppHost()->V50());
     mpSensorMgr->V1c(mpEffectMgr.p);
@@ -8109,7 +8108,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
         RefractionMapRender(&gLayerRTTViewer, a3);
     b = gAppProperties->GetDescription(0x552b4af);
     if (b) {
-        void* m = FUN_0067ddb0();
+        void* m = SP::ThumbnailManager();
         ((MgrVt*)m)->v60(&g_15b1200, &g_15b1208, &g_15b1210, a3);
     }
 }
@@ -8503,7 +8502,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     void* p = PTR(0x8a0);
     if (p) { PTR(0x8a0) = 0; VT0(p, 1); }
     if (PTR(0x8a4) != (void*)-1) {
-      void* s = FUN_0067dd50();
+      void* s = SP::Renderer();
       ((TC1u)(*(void***)s)[31])(s, (uint32_t)(uintptr_t)PTR(0x8a4));
     }
     PTR(0x8a4) = (void*)-1;
@@ -8642,7 +8641,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   while (PTR(0x2e0) != PTR(0x2e4)) {
     ((TC1p)FUN_00fa44d0)(this, **(void***)PTR(0x2e0));
   }
-  ((TC1p)(*(void***)this)[36])(this, FUN_0067dd50());
+  ((TC1p)(*(void***)this)[36])(this, SP::Renderer());
   TerrainDrawDestroy(PTR(0x928));
   PTR(0x928) = 0;
   ((TC0)FUN_00faeec0)(PTR(0xa4c));

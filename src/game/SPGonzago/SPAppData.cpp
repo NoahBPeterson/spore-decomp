@@ -78,7 +78,7 @@ RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 extern "C" bool FUN_006ad050(char*) throw(...);  // 0x006ad050
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
+namespace SP { bool RegisterResource(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...); }  // 0x006acfe0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 struct EntryFindData;
 extern "C" void EntryFindFinish(EntryFindData*) throw(...);  // 0x0092e9b0
@@ -1127,7 +1127,7 @@ void cResourceWriteLock::Release()
         key.mInstance = *(uint32_t*)((char*)pRes + 8);
         key.mType = *(uint32_t*)((char*)pRes + 0x0c);
         key.mGroup = *(uint32_t*)((char*)pRes + 0x10);
-        FUN_006acfe0((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)pRes);
+        SP::RegisterResource((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)pRes);
         IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
         pManager->v20(mResource[i], 0, gspAppDataGlobals->mUnk24, &context, 0);
         FUN_006ad050((char*)mResource[i]);

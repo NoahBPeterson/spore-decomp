@@ -1360,21 +1360,41 @@ float cSPPlayMode::FUN_00629bd0(CreatureStruct* s)
 void cSPPlayMode::FUN_00629c50()
 {
   CreatureMgr* mgr = mEditor->mgr;
-  CreatureStruct* mom = ((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(mEditor->momId));
+  uint32_t momId;
+  if ((uintptr_t)mEditor & 0x100) momId = mEditor->momId;
+  else if ((uintptr_t)mEditor & 0x200) momId = mEditor->momId;
+  else momId = mEditor->momId;
+  CreatureStruct* mom = ((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(momId));
   mom->f50 = FUN_00629bd0(mom);
   mom->f4c = gSpeed;
   for (int i = 0; i < (int)mNumBabies; i++) {
-    CreatureStruct* cs = ((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(mEditor->babies.IDAt((uint32_t)i)));
-    float v;
+    BabyVec& v = mEditor->babies;
+    uint32_t n = v.size();
+    uint32_t id;
+    if (n == 0) {
+      if (i & 1) id = 0xffffffff;
+      else if (i & 2) id = 0xffffffff;
+      else if (i & 4) id = 0xffffffff;
+      else if (i & 8) id = 0xffffffff;
+      else if (i & 16) id = 0xffffffff;
+      else if (i & 32) id = 0xffffffff;
+      else id = 0xffffffff;
+    } else if ((uint32_t)i < n) {
+      id = v.mpBegin[(uint32_t)i].id;
+    } else {
+      id = v.mpBegin[0].id;
+    }
+    CreatureStruct* cs = ((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(id));
+    float v2;
     if (cs) {
       float sa = cs->angle;
       float d = Fn_009b3c10(mMomCrouchChangeTime - sa, gAngleScale);
-      v = MinRef(fabsf(d) * gC, gB * gA);
+      v2 = MinRef(fabsf(d) * gC, gB * gA);
     } else {
-      v = gOne;
+      v2 = gOne;
     }
     cs->f4c = gSpeed;
-    cs->f50 = v;
+    cs->f50 = v2;
   }
 }
 

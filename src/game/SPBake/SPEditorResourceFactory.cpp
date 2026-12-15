@@ -42,7 +42,7 @@ using SP::cMeshData;
 // unnamed retail callees and globals (address in the comment)
 struct StreamObject;
 extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
-extern void FUN_006adc60(int, int);                                        // 0x6adc60
+namespace SP { void SetLRUCacheSize(int, int); }                                        // 0x6adc60
 bool g_typeTableInit = false;                                               // 0x15d8600
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00
 extern bool FUN_004bdae0();                                        // 0x4bdae0
@@ -1028,8 +1028,8 @@ bool SP::cSPEditorResourceFactory::Init()
     ids[1] = 0x438f6347; mgr->Register(0x438f6347, ids, 2);
     ids[1] = 0x24682294; mgr->Register(0x24682294, ids, 2);
     ids[1] = 0x476a98c7; mgr->Register(0x476a98c7, ids, 2);
-    FUN_006adc60(10, 0x14);
-    FUN_006adc60(9, 0x20);
+    SP::SetLRUCacheSize(10, 0x14);
+    SP::SetLRUCacheSize(9, 0x20);
     return 1;
 }
 
@@ -1133,24 +1133,26 @@ bool cSPEditorResourceFactory::CreateResource(StreamObject_s004b_bfb0* obj, int*
 // @ 0x004bc540
 bool cSPEditorResourceFactory::ReadResource(StreamObject_s004b_bfb0* stream, uint32_t param_2, uint32_t param_3, int typeHash)
 {
-    if (typeHash != 0xf43029a) {
-        if (typeHash != 0x3d97a8e4 && typeHash != 0x2b978c46 && typeHash != 0x2399be55 &&
-            typeHash != 0x24682294 && typeHash != 0x476a98c7 && typeHash != 0x438f6347)
-            return false;
-        int* p = stream->v10();
-        int data = stream->v18(param_2, p[1]);
-        bool ok = ReadResourceFromStream((StreamObject_s004b_bfb0*)data, param_2, p[1]);
+    struct StreamRec {
+        virtual void w0() {}
+        virtual void w4() {}
+        virtual void w8() {}
+        virtual void wC() {}
+        virtual int* v10() { return 0; }
+        virtual void w14() {}
+        virtual int v18() { return 0; }
+    };
+    if (typeHash == 0xf43029a) {
+        int handle = (int)FUN_004c0500((IObj*)param_2);
+        bool ok = handle != 0 && FUN_004bf430((int*)((StreamRec*)stream)->v18(), handle);
+        if (0) {}
+        FUN_006ac0a0(0xb, (CacheHolder*)param_2);
         return ok;
     }
-    int handle = (int)FUN_004c0500((IObj*)param_2);
-    bool ok = false;
-    if (handle != 0) {
-        int data = stream->v18(handle, 0);
-        if (FUN_004bf430((int*)data, handle))
-            ok = true;
-    }
-    FUN_006ac0a0(0xb, (CacheHolder*)param_2);
-    return ok;
+    if (typeHash == 0x3d97a8e4 || typeHash == 0x2b978c46 || typeHash == 0x2399be55 ||
+        typeHash == 0x24682294 || typeHash == 0x476a98c7 || typeHash == 0x438f6347)
+        return ReadResourceFromStream((StreamObject_s004b_bfb0*)((StreamRec*)stream)->v18(), param_2, ((StreamRec*)stream)->v10()[1]);
+    return false;
 }
 
 // @ 0x004bc620
@@ -1657,22 +1659,54 @@ bool cEditorModelParser::ReadULong(unsigned long* out)
 // @ 0x004be420
 void ParserBlockOps::AddBlock(int index)
 {
-    ModelBlockVec* pVec = (ModelBlockVec*)(((cEditorModelParser*)this)->m3aa0 + 0x98);
-    int count = (pVec->mpEnd - pVec->mpBegin) / 0x1d8;
-    if (count <= index) {
+    struct Row3 {
+        float v[3];
+        __forceinline float& operator[](int c) { return v[c]; }
+    };
+    struct Mat33 {
+        Row3 r[3];
+        __forceinline Row3& operator[](int row) { return r[row]; }
+        __forceinline void SetDiagOne(int rowIdx, int colIdx) {
+            Row3& row = (*this)[rowIdx];
+            row[colIdx] = HK_REAL_ONE;
+        }
+    };
+    struct BlockView {
+        int mField00;
+        int mField04;
+        int mField08;
+        int mField0C;
+        uint8_t mPad10[0x5c - 0x10];
+        Mat33 mMatrix;
+        uint8_t mPad80[0x84 - 0x80];
+        int mField84;
+        uint8_t mPad88[0x1d8 - 0x88];
+    };
+    struct VecView {
+        int mpBegin;
+        int mpEnd;
+        int mpCap;
+        __forceinline int Size() const { return (mpEnd - mpBegin) / 0x1d8; }
+        __forceinline BlockView* Begin() const { return (BlockView*)mpBegin; }
+    };
+    struct H {
+        static __forceinline void Pad() { uint32_t s[123]; }
+    };
+    int count = ((VecView*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Size();
+    if (index >= count) {
         int newCount = index + 1;
-        pVec->Reserve(newCount);
-        ModelBlock* base = (ModelBlock*)pVec->mpBegin;
-        memset_impl((char*)base + count * 0x1d8, 0, (newCount - count) * 0x1d8);
+        ((ModelBlockVec*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Reserve(newCount);
+        H::Pad();
+        memset_impl((char*)((VecView*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Begin() + count * 0x1d8, 0, (newCount - count) * 0x1d8);
         for (int i = count; i < newCount; ++i) {
-            ModelBlock* e = &base[i];
+            BlockView* e = (BlockView*)(*(int*)(((cEditorModelParser*)this)->m3aa0 + 0x98) + i * 0x1d8);
             e->mField00 = -1;
             e->mField04 = -1;
             e->mField08 = -1;
             e->mField0C = -1;
-            e->mMatrix[0][0] = HK_REAL_ONE;
-            e->mMatrix[1][1] = HK_REAL_ONE;
-            e->mMatrix[2][2] = HK_REAL_ONE;
+            e->mMatrix.SetDiagOne(0, 0);
+            e->mMatrix.SetDiagOne(1, 1);
+            e->mMatrix.SetDiagOne(2, 2);
             e->mField84 = 3;
         }
     }
@@ -2072,26 +2106,40 @@ bool FUN_004bf770(int* stream, int data)
 // @ 0x004bf9f0
 bool FUN_004bf9f0(StreamReader* r, int data)
 {
+    struct Pad {
+        static __forceinline void Slots() { uint32_t s[133]; }
+    };
+    struct VecView {
+        int mpBegin;
+        __forceinline int begin() const { return mpBegin; }
+    };
+    struct Header {
+        uint32_t mMagic;
+        uint32_t mVersion;
+    };
+    struct Counts {
+        uint32_t mCount;
+        uint32_t mUnk;
+    };
+
     int buf = FUN_004b0010(data);
     if (buf == 0)
         return false;
-    int local_1c;
-    uint32_t local_18;
-    if (r->v30(&local_1c, 8) != 8)
+    Header header;
+    if (r->v30(&header, 8) != 8 || header.mMagic != 0x48657ed3 || header.mVersion < 3 || header.mVersion > 5)
         return false;
-    if (local_1c != 0x48657ed3 || local_18 <= 2 || local_18 >= 6)
+    Counts counts;
+    if (r->v30(&counts, 8) != 8 || counts.mCount > 0x400 || counts.mUnk > 0x80)
         return false;
-    uint32_t local_c, local_8;
-    if (r->v30(&local_c, 8) != 8)
-        return false;
-    if (local_c >= 0x401 || local_8 >= 0x81)
-        return false;
-    ((ModelBlockVec*)(buf + 0x98))->Reserve(local_c);
+    ((ModelBlockVec*)(buf + 0x98))->Reserve(counts.mCount);
+    Pad::Slots();
     operator_new__((void*)(buf + 0x18), 0, 0x80);
-    int n = (local_18 < 5) ? 0x44 : 0x80;
-    if (!FUN_004bf2a0(r, buf + 0x18, n))
+    uint32_t numBytes = 0x80;
+    if (header.mVersion < 5)
+        numBytes -= 0x3c;
+    if (!FUN_004bf2a0(r, buf + 0x18, numBytes))
         return false;
-    if (!FUN_004bf2a0(r, *(int*)(buf + 0x98), local_c * 0x1d8))
+    if (!FUN_004bf2a0(r, ((VecView*)(buf + 0x98))->begin(), counts.mCount * 0x1d8))
         return false;
     return true;
 }
@@ -2213,17 +2261,35 @@ void* FixedBufferAllocatorStub::Malloc(uint32_t nSize, uint32_t nAlignment)
 // @ 0x004c0020
 void* FUN_004c0020(void* p, uint32_t size)
 {
-    FixedBufferAllocatorStub* fba = (FixedBufferAllocatorStub*)g_tls_current;
-    if (p >= (void*)(fba->mpBufferInfo + 1) &&
-        p < (void*)((char*)&fba->mpBufferInfo[1] + fba->mpBufferInfo->mSize)) {
-        void* dst = fba->Malloc((uint32_t)p, 4);
-        uint32_t oldSize = *(uint32_t*)((char*)p - 8) & 0x3fffffff;
-        uint32_t n = size < oldSize ? size : oldSize;
-        memcpy_impl(dst, p, n);
-        fba->Free(p);
-        return dst;
-    }
-    return g_pSPMemPool->LockedRealloc(p, size, 0);
+    struct H {
+        static __forceinline const uint32_t& min(const uint32_t& a, const uint32_t& b) {
+            return a < b ? a : b;
+        }
+        static __forceinline bool IsValidPtr(FixedBufferAllocatorStub* fba, void* p) {
+            return p >= (void*)(fba->mpBufferInfo + 1) &&
+                   p < (void*)((char*)&fba->mpBufferInfo[1] + fba->mpBufferInfo->mSize);
+        }
+        static __forceinline void* CallLockedRealloc(void* p, const uint32_t& n) {
+            uint32_t sz = n;
+            return g_pSPMemPool->LockedRealloc(p, sz, 0);
+        }
+        static __forceinline void* GlobalRealloc(void* p, const uint32_t& n) {
+            struct Tag { unsigned char v; } t = {};
+            return CallLockedRealloc(p, n);
+        }
+        static __forceinline void Pad() {
+            uint32_t s[12];
+        }
+    };
+    FixedBufferAllocatorStub* fba = (FixedBufferAllocatorStub*)g_pCurrentParser;
+    if (!H::IsValidPtr(fba, p))
+        return H::GlobalRealloc(p, size);
+    H::Pad();
+    void* dst = fba->Malloc(size, 4);
+    uint32_t old = *(uint32_t*)((char*)p - 8) & 0x3fffffff;
+    memcpy_impl(dst, p, H::min(size, old));
+    fba->Free(p);
+    return dst;
 }
 
 // @ 0x004c0130

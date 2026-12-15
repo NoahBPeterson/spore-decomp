@@ -168,7 +168,7 @@ class vector_s0060_5870 : public VectorBase_s0060_5870<T> {
   T* erase(T* first, T* last);                     // 0x00E25BD0 (folded)
   void clear() { erase(this->mpBegin, this->mpEnd); }
   void resize(size_t n);                           // 0x005E77E0
-  T* DoInsertValue(T* position, const T& value);   // 0x006650C0
+  __declspec(noalias) T* DoInsertValue(T* position, const T& value);   // 0x006650C0
   void push_back(const T& value) {
     if (this->mpEnd < this->mpCapacity)
       ::new (this->mpEnd++) T(value);
@@ -624,7 +624,8 @@ void SP::cSPVerbTrayCollection_s0060_5870::InitTrays(ResourceKey propListKey, co
       pTray->SetIgnoreKeyPress(mIgnoreKeyPress);
       int useDefaultImages = 0;
       if (mImageGroup == 0xb5ac9c22) useDefaultImages = 1;
-      IWindow_s0060_5870* window = GetTrayWindow(keys[i].mType);
+      uint32_t trayType = keys[i].mType;
+      IWindow_s0060_5870* window = GetTrayWindow(trayType);
       pTray->mpCollection = (EA::COM::IUnknown32_s0060_5870*)Cast(0xee3f516e);
       pTray->Init(window, keys[i], mJustification, mAnimateValues, useDefaultImages);
       mWindowsToVerbTrays[AutoRefCount_s0060_5870<IWindow_s0060_5870>(window)].push_back(tray);

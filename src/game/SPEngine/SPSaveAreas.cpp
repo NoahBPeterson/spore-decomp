@@ -34,7 +34,7 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
+namespace SP { bool RegisterResource(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...); }  // 0x006acfe0
 struct IRef6;
 bool SP_CreateCachedDirectorySave(unsigned int, wchar_t const*, wchar_t const*, IRef6**, IRef6**, unsigned int);  // 0x006b2dc0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -486,7 +486,7 @@ extern "C" void SP_SaveResource(void* p, uint32_t val, char flag) throw(...)
     PropertyMgr4* pm = (PropertyMgr4*)SP::PropertyManager();
     pm->Call34(p, *(void**)((uint32_t)p + 8), *(void**)((uint32_t)p + 0x10));
   } else {
-    FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
+    SP::RegisterResource((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
   }
   if (flag != 0) {
     FUN_006b4b60(p, (void*)val, 0, 0);
@@ -590,7 +590,7 @@ bool FUN_006b2000(void* p, char flag)
   if (o == 0) {
     return false;
   }
-  FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
+  SP::RegisterResource((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
   if (flag != 0) {
     return FUN_006b4b60(p, o, 0, 0) != 0;
   }

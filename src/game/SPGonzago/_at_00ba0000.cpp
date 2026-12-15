@@ -34,6 +34,7 @@ using eastl::rbtree_node_base;
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "SP/cSPCreatureBase.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
@@ -961,7 +962,7 @@ void __cdecl FUN_00b93c60(...);                             // 0x00b93c60
 void __cdecl FUN_00829110(...);                             // 0x00829110
 int __cdecl SP_GetCurrentGameMode_s00ba_47b0();                     // 0x00b5b800
 int __cdecl FUN_00ba3f90(int, int*, int);                // 0x00ba3f90
-void* __cdecl FUN_00675250(uint, int);                   // 0x00675250
+namespace SP { namespace Achievements { void* __cdecl GetController(uint, int); } }                   // 0x00675250
 void* __cdecl FUN_00d37cb0();                            // 0x00d37cb0
 void* __cdecl FUN_00cd3440();                            // 0x00cd3440
 void* __cdecl FUN_0067de90(...);                         // 0x0067de90
@@ -2703,9 +2704,9 @@ int Goal::AddCount(const void* key, void* obj)
     if (obj != 0) {
         void* cm = (*(void*(__thiscall**)(void*, uint))((char*)*(void**)obj + 0xc))(obj, 0xd0036e08);
         if (cm == 0) return 3;
-        if (n >= *(uint*)((char*)FUN_00c0c1a0(cm) + 0x40c)) return 6;
-        if (n >= *(uint*)((char*)FUN_00c0c1a0(cm) + 0x408)) return 4;
-        if (n < *(uint*)((char*)FUN_00c0c1a0(cm) + 0x404))
+        if (n >= *(uint*)((char*)((SP::cSPCreatureBase*)cm)->GetArchetype() + 0x40c)) return 6;
+        if (n >= *(uint*)((char*)((SP::cSPCreatureBase*)cm)->GetArchetype() + 0x408)) return 4;
+        if (n < *(uint*)((char*)((SP::cSPCreatureBase*)cm)->GetArchetype() + 0x404))
             return this->Resolve(key, obj, 0);
     }
     return 3;
@@ -3018,7 +3019,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     } else {
         char d = (char)((int(__thiscall*)(void*))((void**)*obj)[0x34])(obj);
         if (d == 0) {
-            if (FUN_00c0c1a0(p3)) {
+            if (((SP::cSPCreatureBase*)p3)->GetArchetype()) {
                 if (state == 3) {
                     int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)&p3);
                     s[3] = 0;
@@ -3050,7 +3051,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     FUN_00e30d20(p3);
     void* mode4 = (void*)SP_GetCurrentGameMode_s00ba_47b0();
     if (mode4 == &DAT_01654c01) {
-        FUN_00675250(0xd35d68dd, 1);
+        SP::Achievements::GetController(0xd35d68dd, 1);
         FUN_00675370();
         if (!FUN_00675e80(0xd35d68dd)) {
             void* q = FUN_00c0bc00();

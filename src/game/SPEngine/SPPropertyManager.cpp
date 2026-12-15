@@ -81,7 +81,7 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
+namespace SP { void LoadFromTextProperty(SP::ResourceKey*, SP::cString*) throw(...); }  // 0x006b56d0
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 int StringConvert(int*, int*, char*);  // 0x008409f0
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
@@ -2523,7 +2523,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     }
     case 0x22: {
         SP::cLocalizedStringView text;
-        FUN_006b56d0((SP::ResourceKey*)(prop->GetValueText()), (SP::cString*)&text);
+        SP::LoadFromTextProperty((SP::ResourceKey*)(prop->GetValueText()), (SP::cString*)&text);
         out->sprintf("%ls", text.GetText());
         return;
     }
@@ -2629,7 +2629,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         LocalizedStringKey* texts = (LocalizedStringKey*)prop->GetValue();
         SP::cLocalizedStringView text;
         for (int i = 0; i < count; i++) {
-            FUN_006b56d0((SP::ResourceKey*)(((Property*)&texts[i])->GetValueText()), (SP::cString*)&text);
+            SP::LoadFromTextProperty((SP::ResourceKey*)(((Property*)&texts[i])->GetValueText()), (SP::cString*)&text);
             EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %ls", text.GetText());
         }
         out->append("\nend");

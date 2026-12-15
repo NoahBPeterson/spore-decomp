@@ -364,7 +364,7 @@ extern "C" bool   __cdecl GetBoolProperty(void* obj, int key, void* out);       
 extern "C" void   __cdecl SetGlobalProperty(int key, float v);                      // 0x005ca880
 extern "C" float  __cdecl FUN_005a6e00(float v);                                   // 0x005a6e00 Clamp01
 extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
-extern "C" void   __cdecl FUN_00808b20(void* a, void* b, char c);                   // 0x00808b20
+namespace SPUIHelpers { void   __cdecl AnchorTooltipToWindow(void* a, void* b, char c); }                   // 0x00808b20
 struct PopupCalls {                                                                 // the popup object (thiscall)
     void  FUN_005e4560(void* pWin);                                                 // 0x005e4560 UpdateRollover (ret 4)
     void* FUN_005e2cb0();                                                           // 0x005e2cb0 getter
@@ -2528,7 +2528,7 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
                 cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((PopupCalls*)mpPopup)->FUN_005e2cb0();
                 if (pcVar6 != 0) {
                     void* root = pcVar6->GetRootWindow();
-                    FUN_00808b20(mpWin20, root, 0);
+                    SPUIHelpers::AnchorTooltipToWindow(mpWin20, root, 0);
                 }
             }
         }
@@ -3101,7 +3101,7 @@ void PL::FUN_00e47520(int flag, PL* t)
     } else {
         SetFlag(0);
     }
-    FUN_00808b20(t->m20, m78, 1);
+    SPUIHelpers::AnchorTooltipToWindow(t->m20, m78, 1);
 }
 
 // @ 0x00e47700

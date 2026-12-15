@@ -211,7 +211,7 @@ extern "C" void* GetPlayerEmpire();                    // 0x01021300
 extern "C" void* GetSpaceCombatTuning();               // 0x0102940
 extern "C" void* FUN_01049a10();                       // TerraformTuning getter
 extern "C" void* TerraformingManager();                // 0x00b3d430
-extern "C" int FUN_00fc2080(uint32_t a, uint32_t b);
+namespace SP { int CalculateTerraformLevel(uint32_t a, uint32_t b); }
 extern "C" int FUN_00c70e00(void* p);
 extern "C" void FUN_00c308e0(void* self, void* arg);
 extern "C" void FUN_00c73520(void* self, void** out);
@@ -1342,7 +1342,7 @@ int SimSelf::FUN_00bbecc0(int* buildingId, PlanetRecord* record, int param_2, ui
     if (record == 0)
         record = GetActivePlanetRecord();
     PlanetRecord* r2 = record ? record : GetActivePlanetRecord();
-    if (FUN_00fc2080(r2->p_b0, r2->p_b4) == 0)
+    if (SP::CalculateTerraformLevel(r2->p_b0, r2->p_b4) == 0)
         return 0;
 
     int count = (int)(record->p_c0 - record->p_bc) / 0xc;
@@ -1367,7 +1367,7 @@ int SimSelf::FUN_00bbecc0(int* buildingId, PlanetRecord* record, int param_2, ui
     if (matches < 4) {
         PlanetRecord* r3 = record ? record : GetActivePlanetRecord();
         r3 = r3 ? r3 : GetActivePlanetRecord();
-        int lim = FUN_00fc2080(r3->p_b0, r3->p_b4);
+        int lim = SP::CalculateTerraformLevel(r3->p_b0, r3->p_b4);
         if (matches <= lim) {
             bVar1 = true;
             if (FUN_00bbe850(matches, cVar2, record) != 0)
@@ -1385,7 +1385,7 @@ int SimSelf::FUN_00bbee30(int* buildingId, int param_2, uint8_t param_3, PlanetR
     if (record == 0)
         record = GetActivePlanetRecord();
     PlanetRecord* r2 = record ? record : GetActivePlanetRecord();
-    if (FUN_00fc2080(r2->p_b0, r2->p_b4) == 0) {
+    if (SP::CalculateTerraformLevel(r2->p_b0, r2->p_b4) == 0) {
         if (out) *out = 1;
         return 0;
     }
@@ -1532,7 +1532,7 @@ void SimSelf::FUN_00bbf2b0(PlanetRecord* record)
     PlanetRecord* r0 = (PlanetRecord*)record->p_13c;
     if (r0 == 0)
         r0 = GetActivePlanetRecord();
-    int lim = FUN_00fc2080(r0->p_b0, r0->p_b4);
+    int lim = SP::CalculateTerraformLevel(r0->p_b0, r0->p_b4);
     uint uVar2 = *(uint*)(record->p_13c + 0x2c);
 
     for (int tier = 3; tier >= 1; --tier) {
@@ -1544,7 +1544,7 @@ void SimSelf::FUN_00bbf2b0(PlanetRecord* record)
                 r1 = GetActivePlanetRecord();
             if (r1 == 0)
                 r1 = GetActivePlanetRecord();
-            int lim2 = FUN_00fc2080(r1->p_b0, r1->p_b4);
+            int lim2 = SP::CalculateTerraformLevel(r1->p_b0, r1->p_b4);
             if (lim2 < tier) {
                 FUN_00bbcb90(tier, record);
             } else {
@@ -1643,7 +1643,7 @@ void SimSelf_s00bb_f630::FUN_00bbf860()
         void* rec = *(void**)((char*)planet + 0x13c);
         if (rec == 0)
             rec = FUN_010212a0();
-        int lim = FUN_00fc2080(*(float*)((char*)rec + 0xb0), *(float*)((char*)rec + 0xb4));
+        int lim = SP::CalculateTerraformLevel(*(float*)((char*)rec + 0xb0), *(float*)((char*)rec + 0xb4));
         for (int tier = 3; tier > lim; --tier)
             FUN_00bbcb90(tier, planet);
     }

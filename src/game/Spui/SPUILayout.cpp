@@ -53,7 +53,7 @@ namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { ::eastl::rbtree_node_base* RBTreeDecrement(::eastl::rbtree_node_base const*); }  // 0x009215c0
-void FUN_006adc60(int, int);  // 0x006adc60
+namespace SP { void SetLRUCacheSize(int, int); }  // 0x006adc60
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { unsigned int StreamCopy(::EA::IO::IStream*, ::EA::IO::IStream*, unsigned int); } }  // 0x0093a610
 namespace SP { void FlushCache(int); }  // 0x006ad7c0
@@ -1202,8 +1202,8 @@ bool __thiscall LayoutManagerOps::InitMessaging()
     sv->AddHandler(static_cast<EA::Messaging::IHandlerRC *>(this), 0x22568e7);
     sv = EA::Messaging::GetServer();
     sv->AddHandler(static_cast<EA::Messaging::IHandlerRC *>(this), 0xf62ade);
-    FUN_006adc60(6, 0x40);
-    FUN_006adc60(8, 0x20);
+    SP::SetLRUCacheSize(6, 0x40);
+    SP::SetLRUCacheSize(8, 0x20);
     extern WorldInitEntry g_defaultWorlds[20]; // 0x01544cc0
     for (int off = 0xe4; off > -0xc; off -= 0xc) {
         WorldInitEntry *e = reinterpret_cast<WorldInitEntry *>(

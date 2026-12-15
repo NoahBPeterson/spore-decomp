@@ -5,6 +5,7 @@
 // the behaviour-equivalent reconstruction (chased to the closest codegen available).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
+#include <math.h>
 
 // ---------------------------------------------------------------------------
 // Globals / extern helpers
@@ -18,19 +19,6 @@ extern void  __cdecl FUN_01160300(void* dst, void* src, float start, float delta
 static float X87Cos(float a)  { float r; __asm { fld a } __asm { fcos }  __asm { fstp r } return r; }
 static float X87Sin(float a)  { float r; __asm { fld a } __asm { fsin }  __asm { fstp r } return r; }
 static float X87Sqrt(float a) { float r; __asm { fld a } __asm { fsqrt } __asm { fstp r } return r; }
-// sin(a) / (i * pi), the denominator formed in x87 like the original table loop
-static const float k_pi = 3.1415927f;
-static float X87SinOverPi(float a, int i)
-{
-    float r;
-    __asm { fld a }
-    __asm { fsin }
-    __asm { fild i }
-    __asm { fmul k_pi }
-    __asm { fdivp st(1), st }
-    __asm { fstp r }
-    return r;
-}
 
 // 2 * sqrt(sqrt(q)) * (sin(ang) * 0.70710653), all kept in x87 extended precision like the original
 static const float k0_70710653 = 0.70710653f;
@@ -431,17 +419,24 @@ uint32_t __cdecl FUN_01153500(int self, int ctx)
 // ---------------------------------------------------------------------------
 struct HpFilter
 {
+    uint32_t mHeader[12];        // +0x00
+    float    mHalfKernel[33];    // +0x30  sinc taps for n = -32..0; [32] is the center tap
+    float    mPhase;             // +0xb4  cutoff in radians per sample
+    uint16_t mFilterOffset;      // +0xb8  byte offset from this object to its Biquad
+
     void FUN_01153630(float phase);   // 0x01153630
 };
 
 void HpFilter::FUN_01153630(float phase)
 {
-    float* tab = (float*)((char*)this + 0x30);
-    void* bw = (char*)this + *(uint16_t*)((char*)this + 0xb8);
-    for (int i = -32; i < 0; i++)
-        tab[i + 32] = X87SinOverPi((float)i * phase, i);
-    *(float*)((char*)this + 0xb0) = phase * 0.31830987f;
-    ((Biquad*)bw)->FUN_011604d0(tab, 0x40);
+    Biquad* filter = (Biquad*)((char*)this + mFilterOffset);
+    for (int i = 0; i < 32; i++)
+    {
+        int n = i - 32;
+        mHalfKernel[i] = sinf((float)n * phase) / ((float)n * 3.1415927f);
+    }
+    mHalfKernel[32] = phase * 0.31830987f;   // the limit of sin(n * phase) / (n * pi) at n = 0
+    filter->FUN_011604d0(mHalfKernel, 0x40);
 }
 
 // ---------------------------------------------------------------------------

@@ -38,7 +38,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* __cdecl GetRenderer();                                             // 0x0067dda0
 void* __cdecl SP_AppSystem();                                            // 0x0067dd00
 void* __cdecl SP_MessageServer();                                        // 0x0067dcc0
-void* __cdecl FUN_0067dd50();                                            // 0x0067dd50
+namespace SP { void* __cdecl Renderer(); }                                            // 0x0067dd50
 void  __fastcall FUN_007c3ba0(void* self);                               // 0x007c3ba0
 struct cViewer_s007c_4be0 { bool Init(bool arg); };                      // 0x007c4dd0 ?Init@cViewer_s007c_4be0@@QAE_N_N@Z
 void* __cdecl EAAllocate(unsigned int size, const char* name, int, int, int, int);  // 0x00f473a0

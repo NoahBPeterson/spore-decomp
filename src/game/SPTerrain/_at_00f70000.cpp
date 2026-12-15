@@ -1657,7 +1657,7 @@ extern "C" void  FUN_00f58620(char*);                                 // 0x00f58
 extern "C" void  FUN_00f7a6a0(char*);                                 // 0x00f7a6a0
 extern "C" void  FUN_00f7a5d0(char*);                                 // 0x00f7a5d0
 extern "C" void  FUN_007cda70(float*);                                // 0x007cda70
-extern "C" void  FUN_00a7ab40(int, void*, int, void*);                // 0x00a7ab40
+namespace EA { namespace Swarm { void  CreatePathPoints(int, void*, int, void*); } }                // 0x00a7ab40
 extern "C" void* FUN_007d5590(void*, void*, void*, void*);            // 0x007d5590
 extern "C" void* FUN_00aa8ea0(void*, void*);                          // 0x00aa8ea0
 extern "C" char  FUN_00f79bb0(void);                                  // 0x00f79bb0
@@ -4032,7 +4032,7 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
             if (*(int*)(i9 + 8) < 0) {
                 char auStack_38[56];
                 u13 = FUN_007d5590(auStack_38, s + 0xa8, s + 0xe0, s + 0x1fc);
-                FUN_00a7ab40(i15, param_3, *(int*)(i9 + 0x44), u13);
+                EA::Swarm::CreatePathPoints(i15, param_3, *(int*)(i9 + 0x44), u13);
                 return 1;
             }
             i9 = *(int*)(s + 0x18);

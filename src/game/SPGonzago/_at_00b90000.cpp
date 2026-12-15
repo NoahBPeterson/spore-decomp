@@ -919,7 +919,7 @@ extern const char kMinDistToNeighborTribe[] = "min_dist_to_neighbor_tribe";  // 
 extern const char kMaxDistToNeighborTribe[] = "max_dist_to_neighbor_tribe";  // 0x01465b90
 extern const char kMaxTribeLocationSlope[] = "max_tribe_location_slope";   // 0x01465b74
 extern const float kFloatMax;                 // 0x01465984  FLT_MAX
-extern "C" int  __cdecl FUN_00b3d440();                               // 0x00b3d440
+namespace SP { int  __cdecl FruitManager(); }                               // 0x00b3d440
 extern "C" bool __cdecl GetPropertyAsUint32Array(int list, int prop,
                                                  int* count,
                                                  unsigned** out);     // 0x006a0840
@@ -1399,10 +1399,10 @@ public:
 };
 cGameNounManager* NounManager_s00b9_caa0();       // 0x00b3d300
 cPlanetModel_s00b9_caa0*     PlanetModel_s00b9_caa0();       // 0x00b3d350
-cPathFinder*      FUN_00b3d290();
+namespace SP { cPathFinder*      GamePathManager(); }
 bool FUN_00b99070(Vector3* pos, bool* flag);
 void FUN_00b992c0();
-void FUN_00c99dc0(const Vector3* pos, uint32_t a, uint32_t b, int c);   // CreatePlayerTribe
+namespace SP { void CreatePlayerTribe(const Vector3* pos, uint32_t a, uint32_t b, int c); }   // CreatePlayerTribe
 int  FUN_00b9b090(const Vector3* pos, const uint32_t* ids, int count, uint32_t a, int b);
 void FUN_00b9aa10(const Vector3* pos, const uint32_t* ids, int count, uint32_t groupID);
 void FUN_00b9c830(PropertyList* list, const Vector3* pos, float radiusSq, uint32_t a, uint32_t b);
@@ -4998,7 +4998,7 @@ void TObj::FUN_00b9c5c0(void)
 void __cdecl FUN_00b9c830(int propList, float* pos, float maxDistSq, int propSpawns, int propArchetypes)
 {
     cPlanetModel_s00b9_bed0* model = SP::PlanetModel();                          // 0xb3d350
-    int base = FUN_00b3d440();                                        // 0xb3d440
+    int base = SP::FruitManager();                                        // 0xb3d440
     CharRange* world = (CharRange*)(base + 0x1e5f0);
     int continent = model->GetContinent(pos);                         // 0xb88590
 
@@ -5081,7 +5081,7 @@ void FUN_00b9caa0(void)
         pos = planet->FUN_00b81720();
     }
 
-    FUN_00c99dc0(&pos, g_GameModeState.Get17c(), g_GameModeState.Get178(), 0);
+    SP::CreatePlayerTribe(&pos, g_GameModeState.Get17c(), g_GameModeState.Get178(), 0);
 
     uint32_t placed = 0;
     uint32_t effects[4] = { 0xe45c5bbb, 0x631674df, 0xf2659f20, 0x99945d8d };
@@ -5135,7 +5135,7 @@ void FUN_00b9caa0(void)
             Vector3 off = (*p - pos).Normalized() * step;
             Vector3 start = planet->DirectionToSurfacePosition(pos + off);
             Vector3 end = planet->DirectionToSurfacePosition(*p - off);
-            if (FUN_00b3d290()->FUN_00ac6960(g_1565b18, start, end, &gridPath, 0.0f, 1.0f)) {
+            if (SP::GamePathManager()->FUN_00ac6960(g_1565b18, start, end, &gridPath, 0.0f, 1.0f)) {
                 strategy->mPaths.push_back();
                 TribePath& path = strategy->mPaths.back();
                 path.mPoints.reserve(gridPath.size() + 1);

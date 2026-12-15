@@ -13,7 +13,7 @@ typedef char  (__thiscall *FnChr6)(void*, void*, int, int, int, int, int);
 typedef void* (__thiscall *FnPtrV)(void*);
 #define VT(p) (*(void***)(p))
 
-void* __cdecl FUN_0067cb30();                        // 0x0067cb30
+namespace SP { void* __cdecl Telemetry(); }                        // 0x0067cb30
 
 typedef void* (__thiscall *FnPtrI)(void*, uint32_t);
 typedef unsigned char (__thiscall *FnU8V)(void*);
@@ -36,7 +36,7 @@ typedef bool  (__thiscall *FnSetParent)(void*, void*, bool, int);
 typedef void  (__thiscall *FnSetReload)(void*, void*, void*);
 typedef void  (__thiscall *FnVoidth)(void*);
 typedef void* (__thiscall *FnFindWin)(void*, int, int);
-void* FUN_0067cb30();                                 // 0x0067cb30 pollinator accessor
+namespace SP { void* Telemetry(); }                                 // 0x0067cb30 pollinator accessor
 namespace UI { void CalloutMessageBox(void* self, void* fmt); }  // 0x00809db0
 void* SP_MessageServer();                             // 0x0067dcc0
 void* g_13fa29c;  // 0x013fa29c "Sporepedia" literal

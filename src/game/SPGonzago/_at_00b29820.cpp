@@ -241,7 +241,7 @@ struct SgVec3 {
 
 struct SgModel;
 
-void*     __cdecl FUN_00b3d3c0();                                          // 0x00b3d3c0
+namespace SP { void*     __cdecl ObstacleManager(); }                                          // 0x00b3d3c0
 
 struct SgObstacleMgr {
     uint64_t FUN_00b72410(uint32_t a, uint32_t b);                         // 0x00b72410 (ret 8)
@@ -325,7 +325,7 @@ SgElement24& SgElement24::operator=(const SgElement24& o)
 SgEntry* SgEntryList::FUN_00b2a690(uint32_t a, uint32_t b, uint32_t c)
 {
     SgEntry* result = 0;
-    uint64_t key = ((SgObstacleMgr*)FUN_00b3d3c0())->FUN_00b72410(a, b);
+    uint64_t key = ((SgObstacleMgr*)SP::ObstacleManager())->FUN_00b72410(a, b);
     for (SgEntry* e = mBegin; e != mEnd; ++e)
     {
         if (*(uint64_t*)&e->m8 == key && e->m0 == c)

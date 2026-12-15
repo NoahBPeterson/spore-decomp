@@ -187,49 +187,61 @@ void __fastcall cSPUIAssetVerbs_dtor(cSPUIAssetVerbs* self)
     self->vf0 = &gVtH;
 }
 
+extern "C" char g_13ffc00[];  // 0x013ffc00: the verb window ids retail indexes at 00656510 and 00656770
+
 // @ 0x00656510
 void cSPUIAssetVerbs::UpdatePos(void* p)
 {
+    struct IWin38 {
+        virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+        virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void v1c() {}
+        virtual void v20() {} virtual void v24() {} virtual void v28() {} virtual void v2c() {}
+        virtual void v30() {} virtual void v34() {} virtual float* v38() { return 0; }
+    };
     float w = 40.0f;
-    float x = 0.0f;
-    float y = 0.0f;
+    float v[4];
+    v[0] = 0.0f;
+    v[1] = 0.0f;
     if (mWin3) {
         float* r = vcfp(mWin3, 0x38);
         w = r[2] - r[0];
-        x = vcfp(mWin3, 0x38)[0];
-        y = vcfp(mWin3, 0x38)[1];
+        v[0] = vcfp(mWin3, 0x38)[0];
+        IWin38* __restrict w3 = (IWin38*)mWin3;
+        v[1] = w3->v38()[1];
     }
     int n = 0;
-    int* ids1 = (int*)0x13ffc00;
-    int* ids2 = (int*)0x13ffc18;
     for (int i = 0; i < 6; ++i) {
-        void* w1 = ((cSPUILayout*)mLayout)->FindWindowByID(ids1[i], 1);
-        void* w2 = ((cSPUILayout*)mLayout)->FindWindowByID(ids2[i], 1);
-        if (w1) vc2f(w1, 0x70, x, y);
-        if (w2) vc2f(w2, 0x70, x, y);
-        bool add;
-        if (i == 5) add = (*(int*)p == 0xad0e52);
-        else if (i == 3) add = (*(char*)((char*)p + 0xc) != 0);
-        else add = true;
-        if (add) { x += w; ++n; }
+        void* w1 = ((cSPUILayout*)mLayout)->FindWindowByID(((const int*)g_13ffc00)[i], 1);
+        cSPUILayout* lay = (cSPUILayout*)mLayout;
+        void* w2 = lay->FindWindowByID(((const int*)g_13ffc00)[i + 6], 1);
+        if (w1) vc2f(w1, 0x70, v[0], v[1]);
+        if (w2) vc2f(w2, 0x70, v[0], v[1]);
+        if (i == 5) {
+            if (*(int*)p != 0xad0e52) continue;
+        } else if (i == 3) {
+            if (*(char*)((char*)p + 0xc) == 0) continue;
+        }
+        v[0] += w;
+        ++n;
     }
     if (mWinRoot && mWin3) {
-        float v[4];
         v[0] = mVec[0];
         v[1] = mVec[1];
         v[2] = mVec[2];
         v[3] = mVec[3];
         float* rect = vcfp(mWin3, 0x38);
-        float r = rect[2] - rect[0];
-        v[0] = v[0] - r * (float)(n - 5);
+        v[0] = v[0] - (rect[2] - rect[0]) * (float)(n - 5);
         vc1p(mWinRoot, 0x6c, v);
     }
-    if (mWin6 && mWin5) {
-        float px = vcfp(mWin5, 0x38)[0];
-        float py = vcfp(mWin5, 0x38)[1];
-        vc2f(mWin6, 0x70, px, py);
-    }
-}
+    void* w6 = mWin6;
+    if (w6 && mWin5) {
+        _ReadWriteBarrier();
+        void* w5 = mWin5;
+        void** slot = (void**)((char*)*(void**)w6 + 0x70);
+        float* a = vcfp(w5, 0x38);
+        float* b = vcfp(w5, 0x38);
+        ((void(__thiscall*)(void*, float, float))*slot)(w6, a[0], b[1]);
+    }}
 
 // @ 0x006566f0
 void cSPUIAssetVerbs::Shutdown()
@@ -252,8 +264,6 @@ bool cSPUIAssetVerbs::IsVerb(int idx)
     if (w) return (vcr0(w, 0x28) & 1);
     return false;
 }
-
-extern "C" char g_13ffc00[];  // 0x013ffc00: the verb window ids retail indexes at 00656770 (s00656310.cpp names it too)
 
 // @ 0x00656770
 void SP::cSPUIAssetVerbs::Update(unsigned int p)

@@ -1010,7 +1010,7 @@ extern "C" void* __cdecl FUN_00ac9310(void* a, void* b, int c);    // 0x00ac9310
 void* __cdecl SP_RelationshipManager();                    // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 SP::EventLog
 extern "C" void* __cdecl FUN_00b8dad0(void);                       // 0x00b8dad0
-extern "C" void* __cdecl FUN_00675250(int a, int b);               // 0x00675250 Achievements::Controller
+namespace SP { namespace Achievements { void* __cdecl GetController(int a, int b); } }               // 0x00675250 Achievements::Controller
 extern "C" void* __cdecl FUN_00bd81f0(float f);                    // 0x00bd81f0
 extern "C" void* __cdecl FUN_00ffbe50(int a, int b);               // 0x00ffbe50 SP::GetUFOSimulator
 extern "C" void  __cdecl FUN_00ff5270(void* a, float b, void* c);  // 0x00ff5270 SP::DoCommunityReaction
@@ -1234,9 +1234,9 @@ void* PlanetModel();                                                           /
 void* GetPlayerEmpire();                                                       // 0x01021300
 void* RBTreeIncrement(void* node);                                             // 0x00921580
 void  FUN_00ae2e40(void* a, void* b);                                          // 0x00ae2e40
-void  FUN_00c731a0(int a, int b, int c, int d, int e, int f, int g, int h, int i);  // 0x00c731a0
-void  FUN_00c731a0(int a, int b, int c);                                       // 3-arg form (0x00c731a0)
-void  FUN_00c731a0(int a, int b, int c, int d);                                // 4-arg form (0x00c731a0)
+namespace SP { void  AddArtifact(int a, int b, int c, int d, int e, int f, int g, int h, int i); }  // 0x00c731a0
+namespace SP { void  AddArtifact(int a, int b, int c); }                                       // 3-arg form (0x00c731a0)
+namespace SP { void  AddArtifact(int a, int b, int c, int d); }                                // 4-arg form (0x00c731a0)
 void  FUN_00afa030(void* o);                                                   // 0x00afa030
 struct Vec3f { float x, y, z; };
 struct Commodity {
@@ -1896,7 +1896,7 @@ struct SpaceGame_s0103_dee0 {
 cSPSimulatorSpaceGame* SP_SpaceGameGet();                                  // 0x01002bd0
 SpaceGame_s0103_dee0* SpaceGameGet_s0103_dee0();                                                 // 0x01002bd0
 int*   FUN_00b8dad0(cSPSpaceTrading_s0103_dee0* pThis);                               // 0x00b8dad0
-Property_s0103_dee0* FUN_00c705c0(int iObject, int iFlag);                            // 0x00c705c0
+namespace SP { Property_s0103_dee0* SpiceToPickup(int iObject, int iFlag); }                            // 0x00c705c0
 cGameNounManager* FUN_00b8de30(cSPSpaceTrading_s0103_dee0* pThis);                     // 0x00b8de30
 int    SP_GetPlayerEmpireID();                                             // 0x01021090
 void*  SP_GetPlayerEmpire();                                               // 0x00c32c10
@@ -2776,7 +2776,7 @@ void Trading34::addRareCommodity(void* p2)
                     float amt = 0.0f;
                     GetFloatProperty(local, 0x34f1a49, &amt);
                     int n = (int)(amt + (amt >= 0.0f ? 0.5f : -0.5f));
-                    FUN_00c731a0((int)p2, 4, *(int*)((char*)mBegin + idx), n, 0,
+                    SP::AddArtifact((int)p2, 4, *(int*)((char*)mBegin + idx), n, 0,
                                   gTradeOrigin[0], gTradeOrigin[1], gTradeOrigin[2], 1);
                     found = true;
                 }
@@ -2846,7 +2846,7 @@ void FUN_0103ad50(void* self, int* p2, int a3, int a4)
     void* item = 0;
     CreateCommodityFromID(&item, p2, a3, 0.0f);
     void* id = ((VItem3*)item)->v18(*(int*)((char*)item + 0x10), 1, pos);
-    FUN_00c731a0((int)self, 4, (int)id, 0);
+    SP::AddArtifact((int)self, 4, (int)id, 0);
     if (a4 != 0) {
         void* mgr = NounManager();
         void* noun = mgr ? ((NounMgrAd*)mgr)->createNoun(0x2dd8c42) : 0;
@@ -4180,7 +4180,7 @@ bool cSPSpaceTrading_s0103_dee0::ConsiderSellingSpice(int iObject, int iKeyA, in
     if (iKeyA != pKey[0] || iKeyB != pKey[1] || iKeyC != pKey[2])
         return false;
 
-    Property_s0103_dee0* pSpice = FUN_00c705c0(iObject, 0);
+    Property_s0103_dee0* pSpice = SP::SpiceToPickup(iObject, 0);
     if (pSpice == 0)
         return false;
 
@@ -4631,7 +4631,7 @@ void __cdecl cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, void* p
             local_c = 0; local_8 = 0; local_4 = 0;
             FUN_006a1250(self->m63c, 0x34f1a4f, &local_c);
             if (local_c == 0x82af541) {
-                void* pCVar12 = FUN_00675250(0x7c1a0684, 1);
+                void* pCVar12 = SP::Achievements::GetController(0x7c1a0684, 1);
                 ((tHost*)pCVar12)->FUN_00676e90(0x7c1a0684, 1);
             }
         }

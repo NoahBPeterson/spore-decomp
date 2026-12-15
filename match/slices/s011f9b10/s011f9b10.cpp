@@ -3,10 +3,9 @@
 // ActiveState D3D9 shader-constant upload helpers.
 //
 // This address range (0x011e2000-0x0120bc50) is RenderWare 4 core, built with VC .NET 2003
-// (cl 13.10) and /GL + /LTCG.  A single-object compile cannot reproduce /LTCG cross-call
-// register allocation, so byte-exactness is not generally achievable here (docs/matching.md,
-// "Toolchain provenance").  These are complete behavioural reconstructions; leaf functions
-// with no calls may still match under /vc71.
+// (cl 13.10) and /GL + /LTCG (docs/matching.md, "Toolchain provenance").  The ActiveState upload
+// helpers match under plain /vc71 all the same: their matrices are SSE rows (16-byte aligned
+// frames, movaps copies) and the D3DX import thunks are called directly.
 //
 // Calling forms:
 //   * BuildState methods are __thiscall (this in ecx).
@@ -19,6 +18,7 @@
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 #include <string.h>
 #include <malloc.h>
+#include <xmmintrin.h>
 #include "types.h"
 
 typedef unsigned int   u32;
@@ -32,18 +32,19 @@ extern void*   g_rwAllocFn;           // 0x016f4ae4
 extern void*   g_rwFreeFn;            // 0x016f4aec
 extern float   g_one;                 // 0x01485720 (1.0f)
 extern float*  g_animTime;            // 0x016f65bc
-extern u32     g_maxBoolConsts;       // 0x016f65b4
-extern void*   g_skinData;            // 0x016f65b8
+extern const u32* g_maxBoolConsts;    // 0x016f65b4 points at the device limit
+struct SkinData;
+extern const SkinData* g_skinData;    // 0x016f65b8
 
 // ActiveState transform cache
 struct Matrix44;
-extern void*   g_transform;           // 0x016f85ac Matrix44Affine*
+extern Matrix44* g_transform;         // 0x016f85ac Matrix44Affine*
 extern i32     g_transformType;       // 0x016f8b50 rw::math::vpu::MatrixType
-extern void*   g_transposedTransform; // 0x016f8cf4 Matrix44*
+extern Matrix44* g_transposedTransform; // 0x016f8cf4
 extern Matrix44 g_matrixB10;          // 0x016f8b10 Matrix44
 extern Matrix44 g_matrixBE0;          // 0x016f8be0 Matrix44
 extern Matrix44 g_matrixC70;          // 0x016f8c70 Matrix44
-extern void*   g_matrixPtrA5B8;       // 0x016fa5b8 Matrix44*
+extern Matrix44* g_matrixPtrA5B8;     // 0x016fa5b8
 
 // Shader registry (128 hash buckets, chained through Shader::m_next at +0x40)
 extern u32     g_shaderCount;         // 0x017186d0
@@ -51,8 +52,8 @@ extern void*   g_shaderLast;          // 0x017186d4
 extern void*   g_shaderHash[128];     // 0x017186d8
 
 // ---- imported D3DX math helpers (import thunks) ----------------------------
-__declspec(dllimport) void __stdcall D3DXMatrixTranspose(void* out, const void* in);              // 0x011e1fec
-__declspec(dllimport) void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
+void __stdcall D3DXMatrixTranspose(void* out, const void* in);              // 0x011e1fec
+void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
 
 // ---- callees ---------------------------------------------------------------
 struct Shader
@@ -70,12 +71,36 @@ struct BlockNode
 i32  __cdecl FUN_011f94f0(void*, void*);   // 0x011f94f0
 i32  __cdecl ArenaTypeRegGetType(int);     // 0x011e22c0, int __cdecl FUN(int)
 
+// A row of four floats held in one SSE register, like rw::math::vpu::Vector4.
+struct Vector4
+{
+    __m128 mV;
+
+    void Set(float x, float y, float z, float w)
+    {
+        union { float f[4]; __m128 v; } row;
+        row.f[0] = x;
+        row.f[1] = y;
+        row.f[2] = z;
+        row.f[3] = w;
+        mV = row.v;
+    }
+};
+
 struct Matrix44
 {
-    float xAxis[4];   // +0x00
-    float yAxis[4];   // +0x10
-    float zAxis[4];   // +0x20
-    float wAxis[4];   // +0x30
+    Vector4 xAxis;   // +0x00
+    Vector4 yAxis;   // +0x10
+    Vector4 zAxis;   // +0x20
+    Vector4 wAxis;   // +0x30
+
+    void CopyRows(const Matrix44& m)
+    {
+        xAxis.mV = m.xAxis.mV;
+        yAxis.mV = m.yAxis.mV;
+        zAxis.mV = m.zAxis.mV;
+        wAxis.mV = m.wAxis.mV;
+    }
 };
 
 // ======================================================== BuildState (0x1250)
@@ -552,6 +577,16 @@ void* __cdecl MeshCompiledStateLinkCreate(void** out, u32 id)
     return obj;
 }
 
+static __forceinline Vector4 TransformRow(const Vector4& row, const Matrix44& m)
+{
+    Vector4 r;
+    r.mV = _mm_mul_ps(m.xAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(0, 0, 0, 0)));
+    r.mV = _mm_add_ps(_mm_mul_ps(m.yAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(1, 1, 1, 1))), r.mV);
+    r.mV = _mm_add_ps(_mm_mul_ps(m.zAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(2, 2, 2, 2))), r.mV);
+    r.mV = _mm_add_ps(_mm_mul_ps(m.wAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(3, 3, 3, 3))), r.mV);
+    return r;
+}
+
 // ---- ActiveState constant upload helpers -----------------------------------
 typedef void (__stdcall *PFN_ConstF)(void*, u32, const void*, u32);
 typedef void (__stdcall *PFN_ConstB)(void*, u32, const void*, u32);
@@ -581,26 +616,44 @@ void __cdecl ActiveStateSetBlendConstant(u32 reg)
     SetVSFloatConst(g_device, reg, v, 1);
 }
 
+// One run of consecutive bones to upload.
+struct SkinRange
+{
+    u8 count;          // +0x00  bones in the run
+    u8 destination;    // +0x01  first bone slot in the constant registers
+    u8 source;         // +0x02  first bone in the palette
+};
+
+struct SkinMatrix
+{
+    float m[12];       // 0x30 bytes: three constant registers
+};
+
+struct SkinData
+{
+    u32               firstBone;    // +0x00
+    u32               boneCount;    // +0x04
+    i32               rangeBytes;   // +0x08  0: upload firstBone/boneCount as one run
+    const u8*         ranges;       // +0x0c  SkinRange records
+    const SkinMatrix* palette;      // +0x10
+
+    const SkinRange& RangeAt(i32 offset) const { return *(const SkinRange*)(ranges + offset); }
+};
+
 // 011fa370 -- upload the skinning matrix palette (3 constants per bone).
 // @ 0x011fa370
 void __cdecl ActiveStateSetSkinConstants(u32 reg)
 {
-    u32* s = (u32*)g_skinData;
-    if (s[2] == 0)
+    const SkinData* s = g_skinData;
+    if (s->rangeBytes == 0)
     {
-        SetVSFloatConst(g_device,
-                        reg + s[0] * 3,
-                        (const void*)(s[4] + s[0] * 0x30),
-                        s[1] * 3);
+        SetVSFloatConst(g_device, reg + s->firstBone * 3, &s->palette[s->firstBone], s->boneCount * 3);
         return;
     }
-    for (i32 i = 0; i < (i32)s[2]; i += 3)
+    for (i32 i = 0; i < s->rangeBytes; i += sizeof(SkinRange))
     {
-        u8* idx = (u8*)(s[3] + i);
-        SetVSFloatConst(g_device,
-                        reg + idx[1] * 3,
-                        (const void*)(s[4] + idx[2] * 0x30),
-                        idx[0] * 3);
+        SetVSFloatConst(g_device, reg + s->RangeAt(i).destination * 3, &s->palette[s->RangeAt(i).source],
+                        s->RangeAt(i).count * 3);
     }
 }
 
@@ -608,10 +661,9 @@ void __cdecl ActiveStateSetSkinConstants(u32 reg)
 // @ 0x011fa410
 void __cdecl ActiveStateSetBoolConstants(u32 reg, u32 count)
 {
+    const u32* maxCount = g_maxBoolConsts;
     u32* flags = (u32*)_alloca(count * 4);
-    u32 n = g_maxBoolConsts;
-    if (n > count)
-        n = count;
+    u32 n = *maxCount < count ? *maxCount : count;
     u32 i;
     for (i = 0; i < n; ++i)
         flags[i] = 1;
@@ -625,10 +677,10 @@ void __cdecl ActiveStateSetBoolConstants(u32 reg, u32 count)
 void __cdecl ActiveStateSetTransformConstantA(u32 reg, u32 count, i32 vertexShader)
 {
     Matrix44 m;
-    if (g_transformType == 4)
-        memcpy(&m, &g_matrixBE0, sizeof(m));
-    else
+    if (g_transformType != 4)
         D3DXMatrixMultiply(&m, g_transform, &g_matrixBE0);
+    else
+        m = g_matrixBE0;
     if (vertexShader != 0)
         SetVSFloatConst(g_device, reg, &m, count);
     else
@@ -640,24 +692,24 @@ void __cdecl ActiveStateSetTransformConstantA(u32 reg, u32 count, i32 vertexShad
 void __cdecl ActiveStateSetTransposedTransform(u32 reg, u32 count, i32 vertexShader)
 {
     Matrix44 m;
-    if (g_transformType == 4)
-    {
-        D3DXMatrixTranspose(&m, &g_matrixB10);
-    }
-    else
+    if (g_transformType != 4)
     {
         Matrix44 t8b10;
         D3DXMatrixTranspose(&t8b10, &g_matrixB10);
-        if (g_transposedTransform == 0)
+        if (g_transposedTransform != 0)
+        {
+            D3DXMatrixMultiply(&m, &t8b10, g_transposedTransform);
+        }
+        else
         {
             Matrix44 tt;
             D3DXMatrixTranspose(&tt, g_transform);
             D3DXMatrixMultiply(&m, &t8b10, &tt);
         }
-        else
-        {
-            D3DXMatrixMultiply(&m, &t8b10, g_transposedTransform);
-        }
+    }
+    else
+    {
+        D3DXMatrixTranspose(&m, &g_matrixB10);
     }
     if (vertexShader != 0)
         SetVSFloatConst(g_device, reg, &m, count);
@@ -690,19 +742,22 @@ void __cdecl ActiveStateSetTransposedTransformB(u32 reg, u32 count, i32 vertexSh
 void __cdecl ActiveStateSetTransformConstantB(u32 reg, u32 count, i32 vertexShader)
 {
     Matrix44 m;
-    if (g_transformType == 4)
+    if (g_transformType != 4)
     {
-        memcpy(&m, &g_matrixC70, sizeof(m));
-    }
-    else if (g_transposedTransform == 0)
-    {
-        Matrix44 t;
-        D3DXMatrixTranspose(&t, g_transform);
-        D3DXMatrixMultiply(&m, &g_matrixC70, &t);
+        if (g_transposedTransform != 0)
+        {
+            D3DXMatrixMultiply(&m, &g_matrixC70, g_transposedTransform);
+        }
+        else
+        {
+            Matrix44 t;
+            D3DXMatrixTranspose(&t, g_transform);
+            D3DXMatrixMultiply(&m, &g_matrixC70, &t);
+        }
     }
     else
     {
-        D3DXMatrixMultiply(&m, &g_matrixC70, g_transposedTransform);
+        m = g_matrixC70;
     }
     if (vertexShader != 0)
         SetVSFloatConst(g_device, reg, &m, count);
@@ -714,34 +769,30 @@ void __cdecl ActiveStateSetTransformConstantB(u32 reg, u32 count, i32 vertexShad
 // @ 0x011fa6d0
 void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShader)
 {
-    Matrix44 m;
-    const void* data;
-    if (g_transformType == 4)
+    if (g_transformType != 4)
     {
-        data = &g_matrixB10;
+        Matrix44 m;
+        const Matrix44& a = *g_transform;
+        Vector4 x = TransformRow(a.xAxis, g_matrixB10);
+        Vector4 y = TransformRow(a.yAxis, g_matrixB10);
+        Vector4 z = TransformRow(a.zAxis, g_matrixB10);
+        Vector4 w = TransformRow(a.wAxis, g_matrixB10);
+        m.xAxis.mV = x.mV;
+        m.yAxis.mV = y.mV;
+        m.zAxis.mV = z.mV;
+        m.wAxis.mV = w.mV;
+        if (vertexShader != 0)
+            SetVSFloatConst(g_device, reg, &m, count);
+        else
+            SetPSFloatConst(g_device, reg, &m, count);
     }
     else
     {
-        // The original inlines the row-by-matrix product with packed SSE: each row of the live transform
-        // scales the rows of the cached matrix, summed in order ((r0 + r1) + r2) + r3.
-        const Matrix44* a = (const Matrix44*)g_transform;
-        const float* rowsA[4] = { a->xAxis, a->yAxis, a->zAxis, a->wAxis };
-        float* rowsM[4] = { m.xAxis, m.yAxis, m.zAxis, m.wAxis };
-        const float* b = g_matrixB10.xAxis;
-        for (int i = 0; i < 4; ++i)
-        {
-            for (int c = 0; c < 4; ++c)
-            {
-                rowsM[i][c] = ((rowsA[i][0] * b[c] + rowsA[i][1] * b[4 + c]) + rowsA[i][2] * b[8 + c]) +
-                              rowsA[i][3] * b[12 + c];
-            }
-        }
-        data = &m;
+        if (vertexShader != 0)
+            SetVSFloatConst(g_device, reg, &g_matrixB10, count);
+        else
+            SetPSFloatConst(g_device, reg, &g_matrixB10, count);
     }
-    if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, data, count);
-    else
-        SetPSFloatConst(g_device, reg, data, count);
 }
 
 // 011fa8c0 -- upload the live affine transform.
@@ -768,12 +819,11 @@ void __cdecl ActiveStateSetCachedMatrixC70(u32 reg, u32 count, i32 vertexShader)
 // @ 0x011fa920
 void __cdecl ActiveStateSetTransposedMatrixA(u32 reg, u32 count, i32 vertexShader)
 {
+    Matrix44 view;
+    view.CopyRows(*g_matrixPtrA5B8);
     Matrix44 m;
-    D3DXMatrixTranspose(&m, g_matrixPtrA5B8);
-    m.wAxis[0] = 0.0f;
-    m.wAxis[1] = 0.0f;
-    m.wAxis[2] = 0.0f;
-    m.wAxis[3] = 1.0f;
+    D3DXMatrixTranspose(&m, &view);
+    m.wAxis.Set(0.0f, 0.0f, 0.0f, 1.0f);
     if (vertexShader != 0)
         SetVSFloatConst(g_device, reg, &m, count);
     else
@@ -786,10 +836,7 @@ void __cdecl ActiveStateSetTransposedMatrixB(u32 reg, u32 count, i32 vertexShade
 {
     Matrix44 m;
     D3DXMatrixTranspose(&m, &g_matrixB10);
-    m.wAxis[0] = 0.0f;
-    m.wAxis[1] = 0.0f;
-    m.wAxis[2] = 0.0f;
-    m.wAxis[3] = 1.0f;
+    m.wAxis.Set(0.0f, 0.0f, 0.0f, 1.0f);
     if (vertexShader != 0)
         SetVSFloatConst(g_device, reg, &m, count);
     else
@@ -810,8 +857,10 @@ void __cdecl ActiveStateSetCachedMatrixBE0(u32 reg, u32 count, i32 vertexShader)
 // @ 0x011faa80
 void __cdecl ActiveStateSetMatrixA5B8(u32 reg, u32 count, i32 vertexShader)
 {
+    Matrix44 m;
+    m.CopyRows(*g_matrixPtrA5B8);
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, g_matrixPtrA5B8, count);
+        SetVSFloatConst(g_device, reg, &m, count);
     else
-        SetPSFloatConst(g_device, reg, g_matrixPtrA5B8, count);
+        SetPSFloatConst(g_device, reg, &m, count);
 }

@@ -609,8 +609,8 @@ extern const float kSpinMin_01447a34 = 0.34906587f; // 0x01447a34
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10
 float* __cdecl Matrix33ToEuler(float* out, const float* m);                                    // 0x009cda70
-extern "C" void  __cdecl BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t) throw(...);   // 0x009ce430
-void  __cdecl BlendStyleWeightsShort(float* out, int32_t n);                                   // 0x009ce430
+float* __cdecl Matrix33ToEuler_009cda70(float* out, const float* m);                           // 0x009cda70
+static __declspec(noinline) void BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t);  // 0x009ce430
 void  __cdecl RenormStyleWeights(float* e, int n);                                             // 0x009ce560
 
 namespace nSPCreatureAnim {
@@ -1567,56 +1567,63 @@ static float SignWithEpsilon(float /*unused*/, float v)
 void RetailDynamicsFoot::InitFoot(RetailCreatureInstance* p1, float p2, float p3, float p4,
                                   float p5, float p6, float p7, float p8)
 {
-    pos[1] = p3;
     pos[0] = p2;
+    pos[1] = p3;
     pos[2] = p4;
-    prev_pos[0] = p2;
-    prev_pos[1] = pos[1];
-    prev_pos[2] = pos[2];
-    vel_pos[0] = 0.0f;
-    vel_pos[1] = 0.0f;
-    vel_pos[2] = 0.0f;
-    orient.x = p5;
-    orient.y = p6;
-    orient.z = p7;
-    orient.w = p8;
-    prev_orient = orient;
-    f_4c = 0.5f;
-    i48 = 0;
-    i44 = 0x47f0b3dc;
-    f_54 = 1.0f;
-    ratio = 0.0f;
-    flag_5d = 0;
-    curve_68 = 0;
-    curve_64 = 0;
-    rest_angle[0] = pos[0];
-    rest_angle[1] = pos[1];
-    rest_angle[2] = pos[2];
-    orient2 = orient;
-    f_a8 = 1.0f;
-    f_ac = 1.0f;
-    motion = 0;
-    fb4.x = 0.0f;
-    fb4.y = 0.0f;
-    fb4.z = 0.0f;
-    f_c4 = 0;
-    f_c0 = 0.0f;
-    creature = p1;
-    d.x = 0.0f;
-    d.y = 0.0f;
-    d.z = 0.0f;
-    off.x = 0.0f;
-    off.y = 0.0f;
-    off.z = 0.0f;
-    fe8 = 0.0f;
-    fec = 0.0f;
-    ff0 = 0.0f;
-    ff4 = 0.0f;
-    phl = 0.25f;
-    ff8 = 1.0f;
-    ffc = 1.0f;
-    phu = 0.75f;
-}
+    *(volatile float*)&prev_pos[0] = p2;
+    prev_pos[1] = *(volatile float*)&pos[1];
+    prev_pos[2] = *(volatile float*)&pos[2];
+    *(volatile float*)&vel_pos[0] = 0.0f;
+    *(volatile float*)&vel_pos[1] = 0.0f;
+    *(volatile float*)&vel_pos[2] = 0.0f;
+    *(volatile float*)&orient.x = p5;
+    *(volatile float*)&orient.y = p6;
+    *(volatile float*)&orient.z = p7;
+    *(volatile float*)&orient.w = p8;
+    prev_orient.x = *(volatile float*)&orient.x;
+    prev_orient.y = *(volatile float*)&orient.y;
+    prev_orient.z = *(volatile float*)&orient.z;
+    prev_orient.w = *(volatile float*)&orient.w;
+    *(volatile float*)&f_4c = 0.5f;
+    *(volatile int*)&i48 = 0;
+    *(volatile int*)&i44 = 0x47f0b3dc;
+    float one = DAT_01485720;
+    *(volatile float*)&f_54 = one;
+    float ra0 = *(volatile float*)&pos[0];
+    *(volatile float*)&ratio = 0.0f;
+    *(volatile unsigned char*)&flag_5d = 0;
+    *(volatile int*)&curve_68 = 0;
+    *(volatile int*)&curve_64 = 0;
+    *(volatile float*)&rest_angle[0] = ra0;
+    rest_angle[1] = *(volatile float*)&pos[1];
+    rest_angle[2] = *(volatile float*)&pos[2];
+    orient2.x = *(volatile float*)&orient.x;
+    orient2.y = *(volatile float*)&orient.y;
+    orient2.z = *(volatile float*)&orient.z;
+    orient2.w = *(volatile float*)&orient.w;
+    *(volatile float*)&f_a8 = one;
+    *(volatile float*)&f_ac = one;
+    *(volatile int*)&motion = 0;
+    *(volatile float*)&fb4.x = 0.0f;
+    *(volatile float*)&fb4.y = 0.0f;
+    *(volatile float*)&fb4.z = 0.0f;
+    *(volatile int*)&f_c4 = 0;
+    *(volatile float*)&f_c0 = 0.0f;
+    *(void* volatile*)&creature = p1;
+    *(volatile float*)&d.x = 0.0f;
+    *(volatile float*)&d.y = 0.0f;
+    *(volatile float*)&d.z = 0.0f;
+    *(volatile float*)&off.x = 0.0f;
+    *(volatile float*)&off.y = 0.0f;
+    *(volatile float*)&off.z = 0.0f;
+    *(volatile float*)&fe8 = 0.0f;
+    *(volatile float*)&fec = 0.0f;
+    *(volatile float*)&ff0 = 0.0f;
+    *(volatile float*)&ff4 = 0.0f;
+    *(volatile float*)&phl = 0.25f;
+    *(volatile float*)&ff8 = one;
+    *(volatile float*)&ffc = one;
+    phu = 0.75f;}
 
 // @ 0x009cdfb0
 float RetailDynamicsFoot::EvalBendCurves(float t)
@@ -1642,7 +1649,7 @@ void __cdecl RotateFootQuatZ(Vec4f* q, float angle)
 }
 
 // @ 0x009ce100
-float RetailDynamicsFoot::CalcPhaseLengthOfStage(char flag)
+__declspec(noinline) float RetailDynamicsFoot::CalcPhaseLengthOfStage(char flag)
 {
     float r;
     if (flag)
@@ -1652,52 +1659,72 @@ float RetailDynamicsFoot::CalcPhaseLengthOfStage(char flag)
     return r;
 }
 
+struct RetailDynamicsFoot_009ce150 : RetailDynamicsFoot {
+    float CalcAxisAngle(int idx, RootAxisHolder** ptr, Vec3f vec);
+};
+
 // @ 0x009ce150
-float RetailDynamicsFoot::CalcAxisAngle(int idx, RootAxisHolder** ptr, float a, float b, float c)
+float RetailDynamicsFoot_009ce150::CalcAxisAngle(int idx, RootAxisHolder** ptr, Vec3f vec)
 {
-    float comps[3] = { a, b, c };
-    float v = comps[idx] + phase_offset;
+    float v = ((float*)&vec)[idx] + phase_offset;
     v = v - static_cast<float>(floor(static_cast<double>(v)));
 
-    float lo = phl;
-    float hi = phu;
-    bool hiEdge = (lo > v);
-    bool loEdge = (v >= hi);
-    bool wrapped;
+    bool hiEdge = (phl > v);
+    bool loEdge = (v >= phu);
+    bool wrapped = (hiEdge || loEdge);
+    float num;
+    if (hiEdge)
+        num = (1.0f - phu) + v;
+    else if (loEdge)
+        num = v - phu;
+    else
+        num = v - phl;
+    float denom;
+    if (wrapped)
+        denom = (1.0f - phu) + phl;
+    else
+        denom = phu - phl;
+    float _d0 = num, _d1 = num, _d2 = num, _d3 = num, _d4 = num, _d5 = num, _d6 = num, _d7 = num, _d8 = num, _d9 = num, _d10 = num, _d11 = num, _d12 = num, _d13 = num, _d14 = num, _d15 = num, _d16 = num, _d17 = num, _d18 = num, _d19 = num;
+    float raw = num / denom;
     float t;
-    if (hiEdge || loEdge) {
-        wrapped = true;
-        if (hiEdge)
-            t = ((1.0f - hi) + v) / ((1.0f - hi) + lo);
-        else
-            t = (v - hi) / ((1.0f - hi) + lo);
-    } else {
-        wrapped = false;
-        t = (v - lo) / (hi - lo);
-    }
-    if (t > 0.0f) {
-        if (t > 1.0f) t = 1.0f;
-    } else {
+    if (!(raw > 0.0f))
         t = 0.0f;
-    }
+    else if (raw > 1.0f)
+        t = 1.0f;
+    else
+        t = raw;
 
-    if (idx == 0) {
+    float res = 0.0f;
+    switch (idx) {
+    case 0: {
+        float y;
         if (wrapped)
-            return atan2f(((t - 0.5f) * d.y) * 2.0f + rest_angle[1], rest_angle[0]);
-        return atan2f(cosf(t * kPiFloat) * d.y + rest_angle[1], rest_angle[0]);
+            y = ((t - 0.5f) * d.y) * 2.0f + rest_angle[1];
+        else
+            y = cosf(t * kPiFloat) * d.y + rest_angle[1];
+        res = atan2f(y, rest_angle[0]);
+        break;
     }
-    if (idx == 1) {
-        float axis = (*ptr)->mAxis;
+    case 1: {
+        float x;
         if (wrapped)
-            return atan2f(axis, ((t - 0.5f) * d.y) * 2.0f + rest_angle[1]);
-        return atan2f(axis, cosf(t * kPiFloat) * d.y + rest_angle[1]);
+            x = ((t - 0.5f) * d.y) * 2.0f + rest_angle[1];
+        else
+            x = cosf(t * kPiFloat) * d.y + rest_angle[1];
+        res = atan2f((*ptr)->mAxis, x);
+        break;
     }
-    if (idx == 2) {
+    case 2: {
+        float y;
         if (wrapped)
-            return atan2f(rest_angle[2], rest_angle[0]);
-        return atan2f(sinf(t * kPiFloat) * ff4 + rest_angle[2], rest_angle[0]);
+            y = rest_angle[2];
+        else
+            y = sinf(t * kPiFloat) * ff4 + rest_angle[2];
+        res = atan2f(y, rest_angle[0]);
+        break;
     }
-    return 0.0f;
+    }
+    return res;
 }
 
 // @ 0x009ce370
@@ -1715,7 +1742,7 @@ float* RetailDynamicsFoot::CalcDeltaRootRotation(float* out, RootAxisHolder** pt
 }
 
 // @ 0x009ce430
-extern "C" void __cdecl BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t) throw(...)
+static __declspec(noinline) void BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t)
 {
     for (int i = 1; i < n; ++i)
         dst[i] = a[i] * (1.0f - t) + b[i] * t;
@@ -1903,29 +1930,32 @@ Vec4f* RetailDynamicsFoot::SampleBlendPos(Vec4f* out, float t)
 // @ 0x009ceec0
 Vec4f* RetailDynamicsFoot::SampleBlendRot(Vec4f* out, float t)
 {
-    float f = ratio;
-
     float a[0x16];
     float b[0x16];
-    curve_68->mRotCurve.Sample(a, t);
-    curve_64->mRotCurve.Sample(b, t);
+    float q[4];
+    FUN_0099cc70(
+        q,
+        (float*)((char*)curve_64->mRotCurve.Sample(b, t) + 8),
+        (float*)((char*)curve_68->mRotCurve.Sample(a, t) + 8),
+        ratio);
 
-    float q[9];
-    FUN_0099cc70(q, b + 2, a + 2, f);
+    float y = q[1], x = q[0], z = q[2], w = q[3];
+    float xx = x * x, yy = y * y, zz = z * z;
+    float xy = x * y, xz = x * z, yz = y * z;
+    float wx = w * x, wy = w * y, wz = w * z;
 
-    float e4 = q[0], e0 = q[1], dc = q[2], d8 = q[3];
     float m[9];
-    m[0] = 1.0f - (dc * dc + e0 * e0) * 2.0f;
-    m[1] = (e4 * e0 - d8 * dc) * 2.0f;
-    m[2] = (d8 * e0 + dc * e4) * 2.0f;
-    m[3] = (d8 * dc + e4 * e0) * 2.0f;
-    m[4] = 1.0f - (dc * dc + e4 * e4) * 2.0f;
-    m[5] = (dc * e0 - d8 * e4) * 2.0f;
-    m[6] = (dc * e4 - d8 * e0) * 2.0f;
-    m[7] = (d8 * e4 + dc * e0) * 2.0f;
-    m[8] = 1.0f - (e0 * e0 + e4 * e4) * 2.0f;
+    m[0] = 1.0f - (zz + yy) * 2.0f;
+    m[1] = (xy - wz) * 2.0f;
+    m[2] = (wy + xz) * 2.0f;
+    m[3] = (wz + xy) * 2.0f;
+    m[4] = 1.0f - (zz + xx) * 2.0f;
+    m[5] = (yz - wx) * 2.0f;
+    m[6] = (xz - wy) * 2.0f;
+    m[7] = (wx + yz) * 2.0f;
+    m[8] = 1.0f - (yy + xx) * 2.0f;
 
-    Matrix33ToEuler(&out->x, m);
+    Matrix33ToEuler_009cda70(&out->x, m);
     return out;
 }
 
@@ -1935,77 +1965,90 @@ void RetailDynamicsFoot::SetBendAngle(RetailGaitParams* p, float a, float b)
     float v;
 
     if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
-        double tv = static_cast<double>(phase_offset - phase * 0.5f);
-        float frac = static_cast<float>(tv - floor(tv));
-        float r = EvalBendCurves(frac * kCurveTimeScale);
-        v = r * p->f_dc + (1.0f - p->f_dc) * 0.5f;
+        float tv = phase_offset - phase * 0.5f;
+        float frac = tv - static_cast<float>(floor(static_cast<double>(tv)));
+        float t = frac * kCurveTimeScale;
+        float dc = p->f_dc;
+        v = EvalBendCurves(t) * dc + (1.0f - dc) * 0.5f;
     } else {
+        float h = fabsf(b) * 0.31830987f + 0.5f;
         float f4 = 0.5f - (p->f_dc * p->f_70) * p->f_68;
-        f4 = nSPCreatureAnim::clampf(f4, 0.0f, 1.0f);
+        bool useOne = false;
+        if (!(f4 > 0.0f)) {
+            f4 = 0.0f;
+        } else {
+            if (f4 > 1.0f)
+                useOne = true;
+        }
+        float c4 = useOne ? 1.0f : f4;
 
         float f1 = p->f_6c;
         float f5 = p->f_74 * f1;
-        float f3 = (1.0f - f1) * p->f_78 + f1;
         float f6 = 0.0f;
+        float f3 = (1.0f - f1) * p->f_78 + f1;
         if (f5 < a && a < f3) {
             float t = 0.0f;
-            if (f1 <= a) {
-                if (1e-6f < f3 - f1)
-                    t = (f3 - a) / (f3 - f1);
-            } else {
+            if (f1 > a) {
                 if (1e-6f < f1 - f5)
                     t = (a - f5) / (f1 - f5);
+            } else {
+                if (1e-6f < f3 - f1)
+                    t = (f3 - a) / (f3 - f1);
             }
             float s = static_cast<float>(sin(static_cast<double>(t * 1.5707964f)));
             f6 = s * s;
         }
-        float h = fabsf(b) * 0.31830987f + 0.5f;
-        v = (1.0f - f6) * h + f6 * f4;
+        v = (1.0f - f6) * h + f6 * c4;
     }
 
     if (fabsf(v) < 1e-6f)
         v = 0.0f;
-    i44 = 0x47f0b3dc;  // 123239.71875f
+    i44 = 0x47f0b3dc;
     i48 = 0;
     f_4c = v;
-    f_54 = 1.0f;
-}
+    f_54 = 1.0f;}
 
 // @ 0x009cf240
 void RetailDynamicsFoot::AdvancePhase(float dt)
 {
-    double tv = static_cast<double>(f_6c + dt);
-    float frac = static_cast<float>((f_6c + dt) - floor(tv));
+    dt = f_6c + dt;
+    float frac = dt - static_cast<float>(floor(static_cast<double>(dt)));
 
     bool bUp = phl > frac;
     bool bDown = frac >= phu;
     bool wrap = bUp || bDown;
+    RetailCreatureInstance* cr = creature;
 
     if (wrap) {
-        int st = creature->f_15b8;
+        int st = cr->f_15b8;
         if (st == 0 || st == 2)
             return;
         motion = 3;
         return;
     }
 
-    if (creature == 0)
+    if (cr == 0)
         return;
 
-    if (creature->f_15bc != creature->f_15b8 && creature->f_15bc == 0) {
-        float r = CalcPhaseLengthOfStage(false);
-        float v = (frac - phl) / r;
-        float c = nSPCreatureAnim::clampf(v, 0.0f, 1.0f);
-        motion = (c > kStancePhaseThresh) ? 0 : 3;
+    if (cr->f_15bc != cr->f_15b8 && cr->f_15bc == 0) {
+        float v = (frac - phl) / CalcPhaseLengthOfStage(false);
+        float t = v > 0.0f ? v : 0.0f;
+        float c = t > 1.0f ? 1.0f : t;
+        if (c > kStancePhaseThresh)
+            motion = 0;
+        else
+            motion = 3;
     }
 
-    int st = creature->f_15b8;
+    int st = cr->f_15b8;
     if (st != 0 && st != 2)
         return;
 
     float dx = pos[0] - rest_angle[0];
     float dy = pos[1] - rest_angle[1];
-    float dxy = static_cast<float>(sqrt(static_cast<double>(dx * dx + dy * dy)));
+    float d2 = dx * dx;
+    d2 += dy * dy;
+    float dxy = static_cast<float>(sqrt(static_cast<double>(d2)));
     if (dxy < f_ac * kStanceDistScale && fabsf(pos[2] - rest_angle[2]) < 1e-6f) {
         motion = 0;
         return;
@@ -2018,10 +2061,15 @@ void RetailDynamicsFoot::UpdateStance()
 {
     RetailBodyStatic* body = creature->bodies[index].static_data;
 
+    struct M {
+        static const float& mn(const float& a, const float& b) { return (b < a) ? b : a; }
+        static const float& mx(const float& a, const float& b) { return (a < b) ? b : a; }
+    };
+
     float ca = 1.0f;
     if (gEnableLimbScaleA != 0 && body->f_434 > 1e-6f) {
         ca = (body->f_43c / body->f_434) * (kLimbScaleMax - kLimbScaleMin) + kLimbScaleMin;
-        ca = nSPCreatureAnim::clampf(ca, 0.0f, 1.5f);
+        { float v_ = ca > 0.0f ? ca : 0.0f; ca = v_ > 1.5f ? 1.5f : v_; }
     }
 
     float cb = 1.0f;
@@ -2035,34 +2083,36 @@ void RetailDynamicsFoot::UpdateStance()
         float inv = 1.0f / body->f_434;
         float p8 = body->f_43c * inv;
         float p10 = (body->f_438 * inv - 0.75f) * 4.0f;
-        p10 = nSPCreatureAnim::clampf(p10, 0.0f, 1.0f);
+        { float v_ = p10 > 0.0f ? p10 : 0.0f; p10 = v_ > 1.0f ? 1.0f : v_; }
         float pw = static_cast<float>(pow(static_cast<double>(1.0f - p8), kCurveBiasExponent));
-        p8 = nSPCreatureAnim::clampf(pw, 0.0f, 1.0f);
-        f_c0 = (p10 <= p8) ? p10 : p8;
+        float v8 = pw > 0.0f ? pw : 0.0f; float q8 = v8 > 1.0f ? 1.0f : v8;
+        f_c0 = M::mn(p10, q8);
     }
 
-    RetailCreatureStatic* sd = creature->static_data;
-
-    float t1 = sd->leg_len_a(1.0f - f_c0, body->bidx, body->anim_group);
-    float t2 = sd->leg_len_b(1.0f - f_c0, body->bidx, body->anim_group);
+    RetailCreatureStatic* sd_t1 = creature->static_data;
+    float t1 = sd_t1->leg_len_a(1.0f - f_c0, body->bidx, body->anim_group);
+    RetailCreatureStatic* sd_t2 = creature->static_data;
+    float t2 = sd_t2->leg_len_b(1.0f - f_c0, body->bidx, body->anim_group);
 
     float diff = body->f_434 * body->f_434 - t1;
-    float half2 = static_cast<float>(0.25 * sqrt(static_cast<double>(t2)));
-    float val = (static_cast<float>(sqrt(static_cast<double>(diff > 0.0f ? diff : 0.0f))) -
+    float half2 = 0.25f * static_cast<float>(sqrt(static_cast<double>(t2)));
+    float val = (static_cast<float>(sqrt(static_cast<double>(M::mx(0.0f, diff)))) -
                  static_cast<float>(sqrt(static_cast<double>(t2)))) * cb * ca;
     val = val + val;
-    f_ac = (val <= half2) ? half2 : val;
+    f_ac = M::mx(half2, val);
 
     float p10b = f_c0 * kStepStretchScale + 1.0f;
-    float u1 = sd->leg_len_c(1.0f - f_c0, body->bidx, body->anim_group);
-    float u2 = sd->leg_len_d(1.0f - f_c0, body->bidx, body->anim_group);
+    RetailCreatureStatic* sd_u1 = creature->static_data;
+    float u1 = sd_u1->leg_len_c(1.0f - f_c0, body->bidx, body->anim_group);
+    RetailCreatureStatic* sd_u2 = creature->static_data;
+    float u2 = sd_u2->leg_len_d(1.0f - f_c0, body->bidx, body->anim_group);
 
-    float half4 = static_cast<float>(sqrt(static_cast<double>(u2)) * 0.25);
+    float half4 = static_cast<float>(sqrt(static_cast<double>(u2))) * 0.25f;
     float diff2 = body->f_434 * body->f_434 - u1;
     float val2 = (static_cast<float>(sqrt(static_cast<double>(diff2))) -
                   static_cast<float>(sqrt(static_cast<double>(u2)))) * p10b * cb * ca;
     val2 = val2 + val2;
-    f_a8 = (val2 <= half4) ? half4 : val2;
+    f_a8 = M::mx(half4, val2);
 }
 
 // @ 0x009cf740
@@ -2084,58 +2134,68 @@ float RetailDynamicsFoot::CalcBendBlendFactor(RetailGaitParams* pRoot, float t)
     return ((r * (fv + blend)) * pRoot->f_60) * 0.5f;
 }
 
+struct RetailDynamicsFoot_009cf7d0 : RetailDynamicsFoot {
+    float GetDeltaCoordinate(int idx, void* pRoot, float vx, float vy, float vz, float w);
+};
+
 // @ 0x009cf7d0
-float RetailDynamicsFoot::GetDeltaCoordinate(int idx, void* pRoot, Vec4f v)
+float RetailDynamicsFoot_009cf7d0::GetDeltaCoordinate(int idx, void* pRoot, float vx, float vy, float vz, float w)
 {
     (void)pRoot;
-    float f = (&v.x)[idx] + phase_offset;
+    float f = (&vx)[idx] + phase_offset;
     float frac = f - static_cast<float>(floor(static_cast<double>(f)));
 
     bool bUp = phl > frac;
     bool bDown = frac >= phu;
     bool wrap = bUp || bDown;
 
-    float num, den;
+    float num;
     if (bUp) {
         num = (1.0f - phu) + frac;
-        den = (1.0f - phu) + phl;
     } else if (bDown) {
         num = frac - phu;
-        den = (1.0f - phu) + phl;
     } else {
         num = frac - phl;
-        den = phu - phl;
     }
+    float den = wrap ? ((1.0f - phu) + phl) : (phu - phl);
 
-    float r = nSPCreatureAnim::clampf(num / den, 0.0f, 1.0f);
+    float r0 = num / den;
+    float r = (!(r0 > 0.0f)) ? 0.0f : ((r0 > 1.0f) ? 1.0f : r0);
 
-    if (idx == 0) {
-        float s = sinf(r * kPiFloat) * rest_angle[0];
-        if (wrap) return -s;
-        return s;
-    }
-    if (idx == 1) {
+    float res = 0.0f;
+    switch (idx) {
+    case 0: {
+        float s = sinf(3.1415927f * r) * rest_angle[0];
+        if (wrap)
+            return -s;
         if (!wrap)
-            return cosf(r * kPiFloat) * d.y;
-        return ((r - 0.5f) * d.y) * 2.0f;
+            return s;
+        break;
     }
-    if (idx == 2) {
+    case 1:
+        if (wrap) {
+            res = ((r - 0.5f) * d.y) * 2.0f;
+            break;
+        }
+        return cosf(3.1415927f * r) * d.y;
+    case 2: {
+        float halfPhase = phase * 0.5f;
         float u = (1.0f - phase) * 0.63661975f;
         float c1 = -(kDeltaZAmplitude * u);
         float c2 = (1.0f - u) * kDeltaZAmplitude;
-        float pp = (frac >= 0.5f) ? (1.0f - frac) : frac;
+        float pp = (0.5f > frac) ? frac : (1.0f - frac);
         if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0)
             return nSPCreatureAnim::biasedSigmoid(pp, kDeltaZMin, kDeltaZMax, c1, c2,
-                                                  1.0f - kDeltaZWeightScale * v.w);
-        float l2 = static_cast<float>(log(static_cast<double>(phase * 0.5f)) / 0.6931471805599453);
+                                                  1.0f - kDeltaZWeightScale * w);
         float b = nSPCreatureAnim::biasedSigmoid(
             pp, kDeltaZMin, kDeltaZMax, c1, c2,
-            static_cast<float>(kCurveBiasExponent / (0.6931471805599453 * static_cast<double>(l2))));
-        double x = static_cast<double>(b) * kSigmoidStretch;
-        double y = log(sqrt(x * x + 1.0) + x);
-        return static_cast<float>((y / static_cast<double>(kSigmoidStretch)) * static_cast<double>(kDeltaZScale));
+            *(const float*)&kCurveBiasExponent / logf(halfPhase));
+        float x = b * kSigmoidStretch;
+        float y = logf(sqrtf(x * x + 1.0f) + x);
+        return (y / kSigmoidStretch) * kDeltaZScale;
     }
-    return 0.0f;
+    }
+    return res;
 }
 
 // @ 0x009cfa90
@@ -2156,39 +2216,54 @@ Vec4f* RetailDynamicsFoot::CalcDeltaRootPosition(Vec4f* out, void* pRoot, Vec4f 
 void FootPair::BlendFeet(float* outPos, float* outQuat, RetailDynamicsFoot* footA, RetailDynamicsFoot* footB,
                          float w, float w2, float* inQuat)
 {
-    RetailBodyInstance* ba = &footA->creature->bodies[footA->index];
-    float f2 = f_24;
-    float f3 = ba->rest_y;
-    float f10 = 1.0f - f_24;
-    RetailBodyInstance* bb = &footB->creature->bodies[footB->index];
-    float f4 = bb->rest_y;
-    float f5 = bb->rest_z;
-    float f12 = ba->rest_z;
+    const Vec3f& restA = *reinterpret_cast<const Vec3f*>(&footA->creature->bodies[footA->index].rest_x);
+    const float* pf = &f_28;
+    float f10 = 1.0f - pf[-1];
+    const Vec3f& restB = *reinterpret_cast<const Vec3f*>(&footB->creature->bodies[footB->index].rest_x);
+    struct Vec2Tmp {
+        float x, y;
+        static Vec2Tmp Mul(const Vec3f& a, float s) { Vec2Tmp r; r.x = a.x * s; r.y = a.y * s; return r; }
+        static Vec3f Combine(const Vec2Tmp& a, const Vec3f& rawA, float f10, const Vec3f& b) {
+            Vec3f r;
+            r.x = a.x + b.x;
+            r.y = a.y + b.y;
+            r.z = rawA.z * f10 + b.z;
+            return r;
+        }
+    };
+    Vec3f blended = Vec2Tmp::Combine(Vec2Tmp::Mul(restA, f10), restA, f10, restB * f_24);
+    outPos[0] = blended.x;
+    outPos[1] = blended.y;
+    outPos[2] = blended.z;
 
-    outPos[0] = ba->rest_x * f10 + bb->rest_x * f2;
-    outPos[1] = f3 * f10 + f4 * f2;
-    outPos[2] = f12 * f10 + f5 * f2;
+    outPos[2] = (f_28 * f_28) * w + ref->body->rest_cz;
 
-    RetailBodyStatic* bd = ref->body;
-    outPos[2] = (f_28 * f_28) * w + bd->rest_cz;
-
-    float qx = bd->q_118;
-    float qy = bd->q_11c;
-    float qw = bd->q_120;
-    float qz = bd->q_124;
-
-    float ang = static_cast<float>(atan2(((f_2c / w2) * f_28 * w) * 6.2831855f, 1.0f));
+    float ang = static_cast<float>(atan2(((f_2c / w2) * pf[0] * w) * 6.2831855f, 1.0f));
     float s = static_cast<float>(sin(static_cast<double>(ang * 0.5f)));
     float c = static_cast<float>(cos(static_cast<double>(ang * 0.5f)));
 
-    float i0 = inQuat[0] * s;
-    float i1 = inQuat[1] * s;
-    float i2 = inQuat[2] * s;
+    Vec4f qd;
+    qd.x = inQuat[0] * s;
+    qd.y = inQuat[1] * s;
+    qd.z = inQuat[2] * s;
+    qd.w = c;
+    float i0 = qd.x, i1 = qd.y, i2 = qd.z;
 
-    outQuat[0] = ((qx * c + qz * i0) - qy * i2) + qw * i1;
-    outQuat[1] = ((qy * c + qx * i2) + qz * i1) - qw * i0;
-    outQuat[2] = ((qz * i2 - qx * i1) + qw * c) + qy * i0;
-    outQuat[3] = ((qz * c - qx * i0) - qy * i1) - qw * i2;
+    const float* bq = &ref->body->q_118;
+    float qx = bq[0];
+    float qy = bq[1];
+    float qz = bq[3];
+    float qw = bq[2];
+
+    Vec4f res;
+    res.x = ((qx * qd.w + qz * i0) - qy * i2) + qw * i1;
+    res.y = ((qy * qd.w + qx * i2) + qz * i1) - qw * i0;
+    res.z = ((qz * i2 - qx * i1) + qw * qd.w) + qy * i0;
+    res.w = ((qz * qd.w - qx * i0) - qy * i1) - qw * i2;
+    outQuat[0] = res.x;
+    outQuat[1] = res.y;
+    outQuat[2] = res.z;
+    outQuat[3] = res.w;
 }
 
 // @ 0x009cfd40
@@ -2292,35 +2367,32 @@ void HostD::ComputeRootDeltaPos(float* out, RootMotionInput* p)
 // @ 0x009d0a40
 float* HostF::ComputeRootDeltaRot(float* out, RootMotionInput* p)
 {
+    u32 n = static_cast<u32>(end - begin);
     out[0] = 0.0f;
     out[1] = 0.0f;
     out[2] = 0.0f;
     float a = p->f30, b = p->f34, c = p->f38;
-    u32 n = static_cast<u32>(end - begin);
+    Vec3Copy_009cfa90 v(a, b, c);
     RootAxisHolder** holder = static_cast<RootAxisHolder**>(static_cast<void*>(this));
     for (u32 i = 0; i < n; i++) {
         RetailDynamicsFoot* e = begin[i];
         float buf[3];
-        float* r = e->CalcDeltaRootRotation(buf, holder, a, b, c);
-        out[0] = out[0] + r[0];
-        out[1] = out[1] + r[1];
-        out[2] = out[2] + r[2];
+        float* r = e->CalcDeltaRootRotation(buf, holder, v);
+        out[0] += r[0];
+        out[1] += r[1];
+        out[2] += r[2];
     }
-    return out;
-}
+    return out;}
 
 // @ 0x009d24c0
 void GaitStyleBlender::BuildStops(int n, void* a2, void* a3, void* a4, int32_t* a5)
 {
-    (void)a2;
-    (void)a3;
     if (n > 1) {
         float w[4];
-        float t = static_cast<float>(5 - *a5) * 0.2f;
-        (void)t;
+        float t = static_cast<float>(5u - static_cast<unsigned int>(*a5)) * 0.2f;
         if (*a5 != 0)
             *a5 = *a5 - 1;
-        BlendStyleWeightsShort(w, n);
+        BlendStyleWeights(w, n, static_cast<const float*>(a3), static_cast<const float*>(a2), t);
         RenormStyleWeights(w, n);
         uint8_t* base = static_cast<uint8_t*>(a4) + 8;
         BeginGradient(base);

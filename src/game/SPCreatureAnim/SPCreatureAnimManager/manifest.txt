@@ -110,3 +110,16 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?v0a520@SL71@@QAEPAXPAX@Z  00a0a520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FeedbackJob@Mgr@@QAEPAUJob@@ID@Z  00a08090  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??4KVec@@QAEAAU0@ABU0@@Z  00a0dd90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a04bb0@cAnimatingCreature_s00a0_3da0@@QAEXIE@Z  00a04bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetFeedbackRecords@@YAIIIPAUOutRec@@IPAI@Z  00a05ee0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a07e40@@YA_NPAXPAURespObj@@@Z  00a07e40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FbApplyFilter@Mgr@@QAEXPBXPAI@Z  00a07fc0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _FUN_00a088e0  00a088e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09280@@YG_NPAX@Z  00a09280  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?v0aa20@SL71@@QAEXI@Z  00a0aa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Execute_470@Cmd_s00a0_d2d0@@QAEXPAX@Z  00a0d470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?UpdateGoalFade@cAnimatingCreature_s00a0_4d20@@QAEXXZ  00a05360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a07d90@@YGXI@Z  00a07d90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _RotationAtoBWrap  00a05890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?RegisterCreature@@YAXPAUanim_creature_s00a0_5c20@@@Z  00a05c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a094d0@@YAPAXPAPAX0000@Z  00a094d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

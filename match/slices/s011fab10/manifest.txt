@@ -8,3 +8,8 @@ slices/s011fab10/s011fab10.cpp  ?SetTime@@YAXIIH@Z  011faf60  /vc71 /O2 /MD /Gy 
 slices/s011fab10/s011fab10.cpp  ?SetWorldViewProjT@@YAXIIH@Z  011fab10  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011fab10/s011fab10.cpp  ?SetWorldViewProj@@YAXIIH@Z  011fab60  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011fab10/s011fab10.cpp  ?SetWorldViewProjFromGlobal@@YAXIIH@Z  011faae0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011fab10/s011fab10.cpp  ?SetLightPos@@YAXIIH@Z  011fab90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fab10/s011fab10.cpp  ?SetLightDir2@@YAXIIH@Z  011face0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fab10/s011fab10.cpp  ?SetLightRange@@YAXIIH@Z  011fad70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fab10/s011fab10.cpp  ?SetWorldMatrixRow3@@YAXIIH@Z  011fae40  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011fab10/s011fab10.cpp  ?SetWorldMatrixRows23@@YAXIIH@Z  011faea0  /vc71 /O2 /MD /Gy /EHsc /TP

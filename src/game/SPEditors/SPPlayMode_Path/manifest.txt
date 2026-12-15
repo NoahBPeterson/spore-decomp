@@ -5,3 +5,4 @@
 ../src/game/SPEditors/SPPlayMode_Path.cpp  ?GetBestOpenNode@cSPCasual_Path@@QAEPAUPathNode@@XZ  0062dc70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode_Path.cpp  ?FindPassableNeighbor@cSPCasual_Path@@QAEPAUPathNode@@PAU2@0@Z  0062db30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode_Path.cpp  ?ExpandNode@cSPCasual_Path@@QAEXPAUPathNode@@@Z  0062df10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode_Path.cpp  ?FindPath@cSPCasual_Path@@QAE_NMMMM@Z  0062e010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

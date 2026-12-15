@@ -314,7 +314,7 @@ struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
     SP::cSPEditorHandleDeform_s0043_bbc0* F_43c240();  // 0x0043c240
 }; }
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    void AllocateSelf(unsigned int);  // 0x00429760
+    __declspec(noalias) void AllocateSelf(unsigned int);  // 0x00429760
 };
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
     void FUN_00449ce0();  // 0x00449ce0
@@ -3625,7 +3625,7 @@ public:
     Alloc mAlloc;
 
     basic_string_s0057_e480() : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(0); }
-    basic_string_s0057_e480(const basic_string_s0057_e480& x);                // 0x0056e2d0
+    __declspec(noalias) basic_string_s0057_e480(const basic_string_s0057_e480& x);                // 0x0056e2d0
     ~basic_string_s0057_e480()
     {
         if ((mpCapacity - mpBegin) > 1) {
@@ -10375,20 +10375,29 @@ void SP::cAppModeEditorBase_s0057_9e20::SendBehaviorMessage(BMsg* msg)
 // @ 0x0057a960
 Bits128 SP::cAppModeEditorBase_s0057_9e20::GetMask()
 {
-    Bits128 out;
+    struct BitsetOps : Bits128 {
+        BitsetOps(Uninit u) : Bits128(u) {}
+        BitsetOps(unsigned a, unsigned b, unsigned c, unsigned d) : Bits128(a, b, c, d) {}
+        BitsetOps operator~() const {
+            BitsetOps r((Uninit()));
+            for (int i = 0; i < 4; ++i)
+                r.w[i] = ~w[i];
+            return r;
+        }
+        BitsetOps& operator&=(const BitsetOps& rhs) {
+            for (int i = 0; i < 4; ++i)
+                w[i] &= rhs.w[i];
+            return *this;
+        }
+    };
+
     int p = *(int*)((char*)this + 0x1cc);
     if (p != 0) {
-        out.w[0] = *(unsigned*)((char*)p + 0x24) & ~g_mec;
-        out.w[1] = *(unsigned*)((char*)p + 0x28) & ~g_mf0;
-        out.w[2] = *(unsigned*)((char*)p + 0x2c) & ~g_mf4;
-        out.w[3] = *(unsigned*)((char*)p + 0x30) & ~g_mf8;
-    } else {
-        out.w[0] = 0;
-        out.w[1] = 0;
-        out.w[2] = 0;
-        out.w[3] = 0;
+        Bits128 out = *(const Bits128*)((char*)p + 0x24);
+        static_cast<BitsetOps&>(out) &= ~BitsetOps(g_mec, g_mf0, g_mf4, g_mf8);
+        return out;
     }
-    return out;
+    return Bits128();
 }
 
 // @ 0x0057a9e0
@@ -10448,27 +10457,40 @@ void SP::cAppModeEditorBase_s0057_9e20::BuildPartMask(Bits128* out, void* p3, vo
         out->w[0] = 0; out->w[1] = 0; out->w[2] = 0; out->w[3] = 0;
         return;
     }
+    struct BitsetOps : Bits128 {
+        BitsetOps(Uninit u) : Bits128(u) {}
+        BitsetOps& operator|=(const BitsetOps& rhs) {
+            for (int i = 0; i < 4; ++i)
+                w[i] |= rhs.w[i];
+            return *this;
+        }
+    };
     Bits128 mk = GetMask();
-    Bits128 u = BitsOr(mk, GetDefaultMask());
+    static_cast<BitsetOps&>(mk) |= static_cast<const BitsetOps&>(GetDefaultMask());
     Bits128 res((Bits128::Uninit()));
-    ((PartObj*)p3)->FUN_004bac30(&res, u, 0);
+    ((PartObj*)p3)->FUN_004bac30(&res, mk, 0);
     unsigned kind = *(unsigned*)(self + 0x2a8);
     if (kind == 0x2b978c46 || kind == 0x3d97a8e4) {
-        CritList* list = *(CritList**)(self + 0x98);
-        int i = 0;
-        int n = list->FUN_004accf0();
-        bool found = false;
-        if (n > 0) {
-            do {
-                if (((CritItem*)((SP::cSPEditorModel*)list)->GetBlock(i))->FUN_00435b60(0xb00f0fec)) { found = true; break; }
-                if (((CritItem*)((SP::cSPEditorModel*)list)->GetBlock(i))->FUN_00435b60(0x11b79301)) { found = true; break; }
-                i++;
-            } while (i < n);
-        }
-        if (found)
-            res.w[0] &= 0xfffffbff;
-        else
+        struct CritHelper {
+            static __forceinline bool NotFound(char* s) {
+                int i = 0;
+                int n = (*(CritList**)(s + 0x98))->FUN_004accf0();
+                if (n > 0) {
+                    do {
+                        if (((CritItem*)((SP::cSPEditorModel*)(*(CritList**)(s + 0x98)))->GetBlock(i))->FUN_00435b60(0xb00f0fec))
+                            return false;
+                        if (((CritItem*)((SP::cSPEditorModel*)(*(CritList**)(s + 0x98)))->GetBlock(i))->FUN_00435b60(0x11b79301))
+                            return false;
+                        ++i;
+                    } while (i < n);
+                }
+                return true;
+            }
+        };
+        if (CritHelper::NotFound(self))
             res.w[0] |= 0x400;
+        else
+            res.w[0] &= 0xfffffbff;
     }
     void* props = *(void**)(self + 0x24);
     Key3 k1 = {0, 0, 0};
@@ -10487,10 +10509,7 @@ void SP::cAppModeEditorBase_s0057_9e20::BuildPartMask(Bits128* out, void* p3, vo
     else
         res.w[0] &= 0xfffff7ff;
     FUN_004edf40(p4, &res);
-    out->w[0] = res.w[0];
-    out->w[1] = res.w[1];
-    out->w[2] = res.w[2];
-    out->w[3] = res.w[3];
+    *out = res;
 }
 
 // @ 0x0057ae10
@@ -11242,63 +11261,52 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e220(float a, float b, void* block, 
 void cAppModeEditorBase_s0057_d710::FUN_0057e340(bool active)
 {
     mAnimatingCreatureActive = active;
-    int n = 0;
     if (mAnimCreatureManager) {
         void* creature = mAnimCreatureManager->GetCreature(mShadowViewer);
         if (creature && *(char**)((char*)creature + 0x17c)) {
             cSphereListItem* list = *(cSphereListItem**)(*(char**)((char*)creature + 0x17c) + 0x2c0);
             if (list) {
-                n = (int)((list->mpEnd - list->mpBegin) / 0x14);
-                if (n > 0) {
-                    unsigned off = 0;
-                    do {
-                        char* item = *(char**)&list->mpBegin[off + 0xc];
-                        if (item) {
-                            char* iface = *(char**)item;
-                            if (iface) {
-                                typedef void (__cdecl *Fn)(void*, int, int, int);
-                                Fn fn = *(Fn*)(*(char**)iface + 0xc4);
-                                int flag = active;
-                                fn(item, flag, flag, 0);
-                            }
+                struct SphereEntry { char pad[0xc]; char* item; char pad2[4]; };
+                int n = (int)((list->mpEnd - list->mpBegin) / 0x14);
+                for (int i = 0; i < n; ++i) {
+                    char* item = ((SphereEntry*)list->mpBegin)[i].item;
+                    if (item) {
+                        char* iface = *(char**)item;
+                        if (iface) {
+                            typedef void (__thiscall *Fn)(void*, void*, bool, bool, int);
+                            Fn fn = *(Fn*)(*(char**)iface + 0xc4);
+                            fn(iface, item, active, active, 0);
                         }
-                        off += 0x14;
-                        --n;
-                    } while (n != 0);
-                    n = active;   // written last: the loop's count keeps this slot (retail's [esp+0x10])
+                    }
                 }
             }
         }
     }
-    n = active;   // the value also has to be live past the loop (retail reloads it into n)
     if (!active) {
         m70 = 0.0f;
     } else if (mD4) {
         mD4->F_0043cfc0(0, 1);
     }
-    cEditorModel_s0057_d710* model = mEditorSaveModel;
-    int* modelBegin = *(int**)((char*)model + 0x18);
-    int  count = (int)((*(int**)((char*)model + 0x1c) - modelBegin));
-    n = count >> 2;
-    if (n > 0) {
-        int i = 0;
-        do {
-            char* item = (char*)modelBegin[i];
-            if (item) {
-                typedef void (__thiscall *Fn0)(void*);
-                (*(Fn0*)(*(char**)item + 4))(item);
-                void* a = *(void**)(item + 0x10);
+    struct ModelVec { char** mpBegin; char** mpEnd; };
+    ModelVec* vec = (ModelVec*)((char*)mEditorSaveModel + 0x18);
+    unsigned i = 0;
+    unsigned count = (unsigned)(vec->mpEnd - vec->mpBegin);
+    for (; i < count; ++i) {
+        char* item = vec->mpBegin[i];
+        if (item) {
+            typedef void (__thiscall *Fn0)(void*);
+            (*(Fn0*)(*(char**)item + 4))(item);
+            void* a = *(void**)(item + 0x10);
+            if (a) {
                 char* b = *(char**)(item + 0x18);
-                if (a && b) {
-                    typedef void (__cdecl *Fn3)(void*, int, int, int);
+                if (b) {
+                    typedef void (__thiscall *Fn3)(void*, void*, bool, bool, int);
                     Fn3 fn = *(Fn3*)(*(char**)b + 0xc4);
-                    int inv = !active;
-                    fn(a, inv, inv, 0);
+                    fn(b, a, !active, !active, 0);
                 }
-                (*(Fn0*)(*(char**)item + 8))(item);
             }
-            ++i;
-        } while (i < n);
+            (*(Fn0*)(*(char**)item + 8))(item);
+        }
     }
     ((cAppModeEditorBase*)this)->UpdateAnimatedCreature();
 }
@@ -11613,14 +11621,19 @@ template <> vector_s0057_e480<Rec18>& vector_s0057_e480<Rec18>::operator=(const 
 bool __cdecl PopulateScriptList(ListUI* ui, const char* name, CharVec* v)
 {
     bool ok = true;
-    if (v->mpBegin == v->mpEnd)
-        return ok;
-    const eastl::basic_string_s0057_e480<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string_s0057_e480<wchar_t>());
-    ui->BeginList(s.mpBegin == s.mpEnd ? L"list" : s.mpBegin);
-    char* const end = v->mpEnd;
-    for (char* it = v->mpBegin; it != end; ++it)
-        ok = ok && UpdateEffectsAndObjectsStats(ui, 0, it, L"bool");
-    ui->EndList(s.mpBegin == s.mpEnd ? L"list" : s.mpBegin);
+    if (v->mpBegin != v->mpEnd) {
+        const eastl::basic_string_s0057_e480<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string_s0057_e480<wchar_t>());
+        if (s.mpBegin != s.mpEnd)
+            ui->BeginList(s.mpBegin);
+        else
+            ui->BeginList(L"list");
+        for (char* it = v->mpBegin, *end = v->mpEnd; it != end; ++it)
+            ok = ok && UpdateEffectsAndObjectsStats(ui, 0, it, L"bool");
+        if (s.mpBegin != s.mpEnd)
+            ui->EndList(s.mpBegin);
+        else
+            ui->EndList(L"list");
+    }
     return ok;
 }
 
@@ -12019,6 +12032,11 @@ void FUN_00580c10(wchar_t* out)
         operator delete[](name.mpBegin);
 }
 
+namespace eastl {
+template <>
+__declspec(noalias) basic_string<wchar_t, allocator>& basic_string<wchar_t, allocator>::assign(const wchar_t* pBegin, const wchar_t* pEnd);
+}
+
 namespace nIO580 {
 struct cHolder_580 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void* GetStream(); };   // +0x18
@@ -12047,7 +12065,7 @@ struct cVarListSerializer_580 {
     bool Read(cGen_580* gen);                                           // 0x00693e10
 };
 struct WStrAlloc_580 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAlloc;
-    void RangeInitialize(void* src);   // 0x00579a90
+    __declspec(noalias) void RangeInitialize(void* src);   // 0x00579a90
 };
 struct cDatabase_580 { cJob_580* FUN_008d9f80(const wchar_t* path, void* alloc); };   // 0x008d9f80
 struct cObjectDb_580 { cJob_580* FUN_0069fa60(cJob_580* db); };                               // 0x0069fa60
@@ -12086,9 +12104,10 @@ void cEditorInfoIO::ReadEditorInfo()
     FUN_00580c10(namebuf);
     Snprintf16(dbname, 0x80, kFmtDb, namebuf);
 
+    void* savePath = GetSaveArea_580(0x4729a47)->GetPath();
     WStrAlloc_580 full;
     full.mpBegin = 0; full.mpEnd = 0; full.mpCapacity = 0;
-    full.RangeInitialize(GetSaveArea_580(0x4729a47)->GetPath());
+    full.RangeInitialize(savePath);
 
     int n = (int)(full.mpEnd - full.mpBegin);
     WStrAlloc_580 base;
@@ -12098,27 +12117,23 @@ void cEditorInfoIO::ReadEditorInfo()
     base.mpEnd = (wchar_t*)((char*)base.mpBegin + n * 2);
     *base.mpEnd = 0;
 
-    WStrAlloc_580 joined;
-    wchar_t** r = (wchar_t**)PathJoin_580(&joined, &base, dbname);
-    if (r != &base.mpBegin)
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&base)->assign(r[0], r[1]);
-
-    if ((((int)joined.mpCapacity - (int)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
-        operator delete[](joined.mpBegin);
+    struct AssignHelper {
+        __forceinline static void AssignIfNotSelf(eastl::string16_s0057_bfb0* dst, const eastl::string16_s0057_bfb0& src) {
+            if (&src != dst)
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)dst)->assign(src.mpBegin, src.mpEnd);
+        }
+    };
+    AssignHelper::AssignIfNotSelf((eastl::string16_s0057_bfb0*)&base, *(const eastl::string16_s0057_bfb0*)&base + dbname);
 
     if (FileExists_580(base.mpBegin)) {
-        cJob_580* dpf = (cJob_580*)ZoneNew_580(0x388, kSimulatorName, 0, 0, 0, 0);
-        if (dpf != 0) {
-            dpf = ((cDatabase_580*)dpf)->FUN_008d9f80(0, 0);
-            if (dpf != 0)
-                dpf->mFile.v0();
-        }
-        cJob_580* odb = (cJob_580*)ZoneNew_580(0x24, kSimulatorName, 0, 0, 0, 0);
-        if (odb != 0) {
-            odb = ((cObjectDb_580*)odb)->FUN_0069fa60(dpf);
-            if (odb != 0)
-                odb->v0();
-        }
+        void* dpfMem = ZoneNew_580(0x388, kSimulatorName, 0, 0, 0, 0);
+        cJob_580* dpf = dpfMem ? ((cDatabase_580*)dpfMem)->FUN_008d9f80(0, 0) : 0;
+        if (dpf != 0)
+            dpf->mFile.v0();
+        void* odbMem = ZoneNew_580(0x24, kSimulatorName, 0, 0, 0, 0);
+        cJob_580* odb = odbMem ? ((cObjectDb_580*)odbMem)->FUN_0069fa60(dpf) : 0;
+        if (odb != 0)
+            odb->v0();
         cFile_580* file = &odb->mFile;
         file->v1();
         file->SetPath(base.mpBegin);
@@ -12126,12 +12141,14 @@ void cEditorInfoIO::ReadEditorInfo()
         cSerializer_580 c3;
         c3.ctorA(odb, (void*)0x1897c18, (void*)0x1897c18, (void*)0x1897c18);
         ((C3_s0069_2ea0*)&c3)->FUN_00692ea0();
-        int val = 0;
-        EA::IO::ReadInt32((EA::IO::IStream*)(c3.mpGen->GetHolder()->GetStream()), (int*)&val, 1, 0);
+        int val;
+        cGen_580* gen = c3.mpGen;
+        void* stream = gen->GetHolder()->GetStream();
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&val, 1, 0);
         c3.Start(val);
         cVarListSerializer_580 ser;
         ser.Ctor(this, g_150d100, 0x1a80d26);
-        ser.Read(c3.mpGen);
+        ser.Read(gen);
         c3.End();
         file->v7();
         file->v2();
@@ -12143,8 +12160,7 @@ void cEditorInfoIO::ReadEditorInfo()
     if ((((int)base.mpCapacity - (int)base.mpBegin) & ~1) > 2 && base.mpBegin != 0)
         operator delete[](base.mpBegin);
     if ((((int)full.mpCapacity - (int)full.mpBegin) & ~1) > 2 && full.mpBegin != 0)
-        operator delete[](full.mpBegin);
-}
+        operator delete[](full.mpBegin);}
 
 // @ 0x005810a0
 void cBoolVec::EraseAll()
@@ -13107,32 +13123,30 @@ static __forceinline void ResizeBits_586800(SP::cBitVec_s0058_5d40* v)
 // @ 0x00586800
 uint8_t SP::cAppModeEditorBase_s0058_5d40::FUN_00586800(void* a)
 {
-    {
-        cBitVec_s0058_5d40* v = &mBits;
-        uint8_t* begin = v->mpBegin;
-        uint8_t* end = v->mpEnd;
-        FUN_011e0744(begin, end, (uint32_t)((char*)v->mpEnd - (char*)end));
-        v->mpEnd = v->mpEnd + (begin - end);
-    }
-    for (int s = 0; s < 6; ++s) {
-        cBitVec_s0058_5d40* v = &mSlotBits[s];
-        uint8_t* begin = v->mpBegin;
-        uint8_t* end = v->mpEnd;
-        FUN_011e0744(begin, end, (uint32_t)((char*)v->mpEnd - (char*)end));
-        v->mpEnd = v->mpEnd + (begin - end);
-    }
+    struct BitVecOps : cBitVec_s0058_5d40 {
+        uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+        void erase(uint8_t* first, uint8_t* last) {
+            FUN_011e0744(first, last, (uint32_t)((char*)mpEnd - (char*)last));
+            mpEnd -= (last - first);
+        }
+        void clear() { erase(mpBegin, mpEnd); }
+    };
+
+    ((BitVecOps*)&mBits)->clear();
+    for (int s = 0; s < 6; ++s)
+        ((BitVecOps*)&mSlotBits[s])->clear();
 
     n586800::cVarListSerializer ser;
     ser.Ctor(this, n586800::g_150d100, 0x1a80d26);
     bool ok = ser.Serialize(a);
 
-    if ((uint32_t)(mBits.mpEnd - mBits.mpBegin) != 0x23)
+    if (((BitVecOps*)&mBits)->size() != 0x23)
         ResizeBits_586800(&mBits);
     for (int s = 0; s < 6; ++s) {
-        if ((uint32_t)(mSlotBits[s].mpEnd - mSlotBits[s].mpBegin) != 0x23)
+        if (((BitVecOps*)&mSlotBits[s])->size() != 0x23)
             ResizeBits_586800(&mSlotBits[s]);
     }
-    return ok ? 1 : 0;
+    return ok;
 }
 
 namespace n586960 {

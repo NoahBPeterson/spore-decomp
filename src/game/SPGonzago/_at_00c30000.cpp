@@ -197,11 +197,11 @@ extern "C" void* DAT_016dda8c;         // 0x016dda8c  background-sim manager glo
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
-uint32_t __cdecl FUN_00b3d2a0();                     // 0x00b3d2a0 (StarManager)
+namespace SP { uint32_t __cdecl StarManager(); }                     // 0x00b3d2a0 (StarManager)
 extern "C" uint32_t __cdecl FUN_00ac8730(void* p) throw(...);              // 0x00ac8730
 uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
-uint32_t __cdecl FUN_00c70150(void* obj, void* emp, uint32_t c); // 0x00c70150
+namespace SP { uint32_t __cdecl HasColony(void* obj, void* emp, uint32_t c); } // 0x00c70150
 uint32_t __stdcall FUN_00b3d350(uint32_t a, uint32_t b); // 0x00b3d350 (PlanetModel)
 void     __cdecl FUN_00c36300(void* self);            // 0x00c36300
 class cEmpire {
@@ -812,7 +812,7 @@ bool cEmpire::Remove(void* planet)
         {
             uint32_t c = data[i];
             if (c != (uint32_t)planet && c != 0 &&
-                FUN_00c70150((void*)(uint32_t)c, this, 0))
+                SP::HasColony((void*)(uint32_t)c, this, 0))
             {
                 found = c;
                 break;
@@ -829,7 +829,7 @@ bool cEmpire::Remove(void* planet)
         mCommContext = (uint32_t)-1;
         mFieldB0 = (uint32_t)-1;
         typedef uint32_t (__cdecl* FnSM)(uint32_t, uint32_t);
-        uint32_t sm = ((FnSM)FUN_00b3d2a0)(mEmpireId, 0);
+        uint32_t sm = ((FnSM)SP::StarManager)(mEmpireId, 0);
         FUN_00baf630(sm);
         MsgSrv* ms = (MsgSrv*)SP::MessageServer();
         ms->Emit4(0x43f2586, 0, 0, 0);
@@ -891,7 +891,7 @@ void FF359A0::Setup(void* star, uint8_t flag)
     }
     else
     {
-        void* pl = ((void*)((::Obj_s0088_5c90*)FUN_00b3d2a0())->m_885c90());
+        void* pl = ((void*)((::Obj_s0088_5c90*)SP::StarManager())->m_885c90());
         if (pl == *(void**)((char*)this + 0x84))
         {
             void* p = operator new[](0x28, "Simulator", 0, 0, 0, 0);

@@ -493,7 +493,7 @@ void* SP_NounManager(void*);                                             // 0x00
 struct GameModeMgr {
     void* Fn1(int nKey, bool bFlag);  // 0x00b1daf0: this in ecx, ret 8
 };
-GameModeMgr* FUN_00b3d320(void);                                         // 0x00b3d320
+namespace SP { GameModeMgr* GameModeManager(void); }                                         // 0x00b3d320
 void* SP_GetActiveTerrainSphere(void);                                   // 0x00f48aa0
 u32   SP_cHierGrid_CreateEntry(void* self, const void* v, float f);      // 0x00703d50
 void  SP_HierGridStub_Remove(void* self, u32 i);                         // 0x00702da0
@@ -708,8 +708,8 @@ struct Op_s00b0_2830 {
     void  M92850();                    // 0x00692850
     void* M537dc0(const void* src);    // 0x00537dc0 cSPTransformOps::Assign
 };
-void* __cdecl FUN_00b3d420(void);
-void* __cdecl FUN_00b3d440(void);
+namespace SP { void* __cdecl PlantSpeciesManager(void); }
+namespace SP { void* __cdecl FruitManager(void); }
 void* __cdecl FUN_00b3d3b0();          // returns the global singleton at 0x0167eb10
 void* __cdecl FUN_00401090();
 struct RbtLookup { void* Find(void* out, void* key); };
@@ -2891,7 +2891,7 @@ struct Model_s00b0_8670 {  // 0x00b452f0 (ret 0xc), 0x00b453a0 (ret 4)
     void FUN_00b452f0(cSpatialObject* s, const Vector3* v, int flag);
     void FUN_00b453a0(cSpatialObject* s);
 };
-Model_s00b0_8670* __cdecl FUN_00b3d310();                         // 0x00b3d310 (mode at +0x20)
+namespace SP { Model_s00b0_8670* __cdecl GonzagoPhysics(); }                         // 0x00b3d310 (mode at +0x20)
 struct IReferencePoint
 {
     PV8 PV4 PV2
@@ -2945,7 +2945,7 @@ void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
             {
             case 1:
             {
-                if (FUN_00b3d310()->mMode == 0)
+                if (SP::GonzagoPhysics()->mMode == 0)
                 {
                     VelOwner* owner = FUN_00b53940(&item->mSpatial);
                     if (item->mFlagA5 ||
@@ -2960,7 +2960,7 @@ void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
                         dir.x = dir.x * f;
                         dir.y = dir.y * f;
                         dir.z = dir.z * f;
-                        FUN_00b3d310()->FUN_00b452f0(&item->mSpatial, &dir, 1);
+                        SP::GonzagoPhysics()->FUN_00b452f0(&item->mSpatial, &dir, 1);
                     }
                 }
                 else if (item->mFlagA5)
@@ -3013,7 +3013,7 @@ void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
                         }
                     }
                 }
-                if (FUN_00b3d310()->mMode == 2)
+                if (SP::GonzagoPhysics()->mMode == 2)
                 {
                     const Vector3* pos = item->mSpatial.GetPosition();
                     Vector3 surf;
@@ -3146,7 +3146,7 @@ struct SPVec
     }
 };
 template <class T> const T& Min(const T& a, const T& b) { return (a < b) ? a : b; }
-ResObj* __cdecl FUN_00b3d3c0();   // 0x00b3d3c0
+namespace SP { ResObj* __cdecl ObstacleManager(); }   // 0x00b3d3c0
 void __cdecl FUN_00b062c0(uint32_t* begin, uint32_t* end, int a3);                                          // 0x00b062c0
 struct cQueryMgr
 {
@@ -4995,7 +4995,7 @@ void cAppModeEditorBase::HandleGameCommandMessage(void* arg)
     if (key == 0x01654c06) {
         key = (u32)SP::GetCurrentGameMode();
     }
-    void* inst = FUN_00b3d320()->Fn1((int)key, true);
+    void* inst = SP::GameModeManager()->Fn1((int)key, true);
     if (inst != 0) {
         (*(void(__thiscall**)(void*))((char*)vtbl(inst) + 0))(inst);
     }
@@ -5423,7 +5423,7 @@ void __cdecl FUN_00b02a40(void** first, void* last, int n, int holeIndex, void* 
 // @ 0x00b02b90
 void cFruitGroupSlots::GetFruitPos(float* out, int idx)
 {
-    void* r1 = FUN_00b3d420();
+    void* r1 = SP::PlantSpeciesManager();
     void* r2 = ((Op_s00b0_2830*)r1)->M90410(&this->p5c);        // GetSpeciesFromID
     cModelWorld* mw = (cModelWorld*)((Op_s00b0_2830*)r2)->M2830();  // GetModelWorld
     TmpXform tmp;                          // local transform snapshot
@@ -5619,7 +5619,7 @@ void __fastcall FUN_00b02fa0(cFruitGroup* self)
                 }
             }
             if (tf.tx != g_zero3a[0] || tf.ty != g_zero3a[1] || tf.tz != g_zero3a[2]) {
-                cFruitTreeRoot* tree = (cFruitTreeRoot*)FUN_00b3d440();
+                cFruitTreeRoot* tree = (cFruitTreeRoot*)SP::FruitManager();
                 uint32 found[2];
                 ((Op_s00b0_2830*)&tree->mHeader)->M5c780(found, &self->m1c8);
                 cFruitTreeNode* node = (cFruitTreeNode*)found[0];
@@ -5688,7 +5688,7 @@ void cFruitGroup::FillSlots(cFruitGroup* group)
         group->m4c |= mh;
         uint32 key = (uint32)(uintptr_t)node->m1c8;                       // find key
         uint32 v6  = *(uint32*)((char*)node->m19c + i * 4);               // slot key
-        cFruitTreeRoot* r = (cFruitTreeRoot*)FUN_00b3d440();
+        cFruitTreeRoot* r = (cFruitTreeRoot*)SP::FruitManager();
         if (key != 0 && v6 != 0xffffffff) {
             uint32 found[2];
             ((Op_s00b0_2830*)&r->mHeader)->M5c780(found, &key);
@@ -6786,7 +6786,7 @@ void* SimObj::curEntry()
     uint pitch = this->mId_158;
     uint key   = this->mSel_15c;
     uint idx   = this->mIdx_160;
-    SimObj* mgr = (SimObj*)FUN_00b3d440();
+    SimObj* mgr = (SimObj*)SP::FruitManager();
     return mgr->slotAt(key, pitch, idx);
 }
 
@@ -6797,7 +6797,7 @@ uint SimObj::curEntryBits()
     uint id50  = this->mKeyPitch_50;
     uint sel4c = this->mKeyId_4c;
     uint r = 0;
-    SimObj* mgr = (SimObj*)FUN_00b3d440();
+    SimObj* mgr = (SimObj*)SP::FruitManager();
     SlotVec* a = (SlotVec*)mgr->findSlot(sel4c, id50);
     if (a && idx < (uint)(a->mpEnd_04 - a->mpBegin_00)) {
         SubObj48* e = (SubObj48*)a->mpBegin_00[idx];
@@ -7019,7 +7019,7 @@ bool Interactable::F06740(void* a, void* b, void* c)
         At<uint32_t>(this, 0x148) |= 1;
         void* self = this;
         vc_v(this, 0);
-        Mgr_s00b0_5980* mgr = (Mgr_s00b0_5980*)FUN_00b3d440();
+        Mgr_s00b0_5980* mgr = (Mgr_s00b0_5980*)SP::FruitManager();
         RefVec* vec = (RefVec*)((char*)mgr + 0x1b905c);
         if ((char*)vec->end < (char*)vec->cap) {
             void** e = (void**)vec->end;
@@ -7722,8 +7722,8 @@ Item_s00b0_8670* ItemManager::FUN_00b08e90()
     if (result)
     {
         result->mSpatial.SetF40(1.0f);
-        if (FUN_00b3d310())
-            FUN_00b3d310()->FUN_00b453a0(&result->mSpatial);
+        if (SP::GonzagoPhysics())
+            SP::GonzagoPhysics()->FUN_00b453a0(&result->mSpatial);
         result->Release();
     }
     return result;
@@ -7741,7 +7741,7 @@ void cQueryMgr::FUN_00b09070(uint32_t a1, float a2, SPVec* out, int a4)
 
     out->erase(out->mpBegin, out->mpEnd);
 
-    ResObj* q = FUN_00b3d3c0();
+    ResObj* q = SP::ObstacleManager();
     q->FUN_00b79c30(a1, &local, 6, a2, 1, 0);
 
     out->FUN_00d01790((uint32_t)(local.mpEnd - local.mpBegin));

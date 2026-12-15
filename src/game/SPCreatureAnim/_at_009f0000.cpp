@@ -234,24 +234,72 @@ struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (t
 // ---- items of slice s009fb8e0 end
 
 // ---- items of slice s009fdb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* DoInsertValue(void* this_, void* pos, int flag);          // 0x0011e0744
 struct SimpleVec32 {
+    struct Alloc { Alloc() {} };
     uint32* begin;
     uint32* end;
     uint32* cap;
     void DoInsertValue(uint32* pos, const uint32* value);              // 0x004558a0
+    void DoAllocate(uint32 n, const Alloc& allocSrc);                  // 0x004aa350
+    SimpleVec32() : begin(0), end(0), cap(0) {}
+    SimpleVec32(const SimpleVec32& x) {
+        Alloc a;
+        DoAllocate(0, a);
+        end = (uint32*)memcpy(begin, x.begin, (unsigned)((char*)x.end - (char*)x.begin));
+    }
+    ~SimpleVec32() {
+        if (begin != 0 && *(int*)((char*)begin - 4) != 0)
+            operator delete[](begin);
+    }
 };
 struct MapIdxC {
+    struct Node {
+        Node* right;
+        Node* left;
+        Node* parent;
+        uint32 color;
+        uint32 key;
+        SimpleVec32 value;
+    };
+    struct Iter {
+        Node* p;
+        explicit Iter(Node* n) : p(n) {}
+        Iter(const Iter& o) : p(o.p) {}
+        bool operator==(const Iter& o) const { return p == o.p; }
+    };
+    struct Tag {};
+    struct Value {
+        uint32 key;
+        SimpleVec32 value;
+        Value(uint32 k, const SimpleVec32& v) : key(k), value(v) {}
+    };
     void* f0;
     void* anchor0;
     void* anchor1;
     void* root;
     void* f10;
     uint32 size;
+    Node* anchorNode() { return reinterpret_cast<Node*>(&anchor0); }
+    Iter end() { return Iter(anchorNode()); }
+    Iter lower_bound(const uint32& key) {
+        Node* pCurrent = (Node*)root;
+        Node* pRangeEnd = anchorNode();
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->left;
+            } else {
+                pCurrent = pCurrent->right;
+            }
+        }
+        return Iter(pRangeEnd);
+    }
     uint32* insert(const uint32& key);                                 // 0x009fe560
-    void* insertImpl(void* out, void* hint, const void* key, const void* value, int flag); // 0x009fe490
+    Iter insertImpl(Iter position, const Value& value, Tag);           // 0x009fe490
+    Iter insert(Iter position, const Value& value) {
+        return insertImpl(position, value, Tag());
+    }
 };
-struct VecImpl { void DoAllocate(uint32 n, const void* allocSrc); };   // 0x004aa350
 // ---- items of slice s009fdb00 end
 
 // ---- items of slice s009feb30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -399,111 +447,173 @@ extern "C" void animLayoutSyncMat(void* unused, AnimLayout* self) throw(...)
 // @ 0x009f9e20
 void fn_009f9e20(AnimLayout* owner, AnimLayout* self)
 {
-    AnimHierarchy* h = self->m_hier;
+    struct Quat { float x, y, z, w; };
+    struct Vec3 { float x, y, z; };
+    struct Helpers {
+        static __forceinline Quat Mul(const float* q, const float* r)
+        {
+            Quat o;
+            o.x = ((q[0] * r[3] + q[3] * r[0]) - q[1] * r[2]) + q[2] * r[1];
+            o.y = ((q[1] * r[3] + q[0] * r[2]) + q[3] * r[1]) - q[2] * r[0];
+            o.z = ((q[3] * r[2] - q[0] * r[1]) + q[2] * r[3]) + q[1] * r[0];
+            o.w = ((q[3] * r[3] - q[0] * r[0]) - q[1] * r[1]) - q[2] * r[2];
+            return o;
+        }
+        static __forceinline Vec3 Add(const float* a, const float* b)
+        {
+            Vec3 r;
+            r.x = a[0] + b[0];
+            r.y = a[1] + b[1];
+            r.z = a[2] + b[2];
+            return r;
+        }
+        static __forceinline Vec3 Sub(const float* a, const float* b)
+        {
+            Vec3 r;
+            r.x = a[0] - b[0];
+            r.y = a[1] - b[1];
+            r.z = a[2] - b[2];
+            return r;
+        }
+    };
+
     AnimNodeBlock* nodes = self->m_nodes;
+    const float* __restrict hq = self->m_hier->m_quat;
+    const float* __restrict nq = nodes->m_src + 3;
 
-    float A = nodes->m_src[3];
-    float F = nodes->m_src[4];
-    float E = nodes->m_src[5];
-    float Dw = nodes->m_src[6];
-    float B = h->m_quat[0];
-    float Z = h->m_quat[1];
-    float C = h->m_quat[2];
-    float W = h->m_quat[3];
+    Quat rq = Helpers::Mul(hq, nq);
+    float r[4] = { rq.x, rq.y, rq.z, rq.w };
+    Quat o = Helpers::Mul(self->m_quat, r);
 
-    // the original's association: (((B*Dw + A*W) - Z*E) + C*F) and so on; the parentheses keep the
-    // /fp:fast reassociator from regrouping the terms (a 1-ulp difference shows up in the equiv test)
-    float r1 = ((B * Dw + A * W) - Z * E) + C * F;
-    float r2 = ((E * B + Z * Dw) + F * W) - C * A;
-    float r3 = ((E * W - F * B) + C * Dw) + Z * A;
-    float r4 = ((Dw * W - B * A) - F * Z) - C * E;
-
-    float q0 = self->m_quat[0];
-    float q1 = self->m_quat[1];
-    float q2 = self->m_quat[2];
-    float q3 = self->m_quat[3];
-
-    float o0 = ((q0 * r4 + q3 * r1) - q1 * r3) + q2 * r2;
-    float o1 = ((q1 * r4 + q0 * r3) + q3 * r2) - q2 * r1;
-    float o2 = (q3 * r3 - q0 * r2) + q2 * r4 + q1 * r1;
-    float o3 = (q3 * r4 - q0 * r1) - q1 * r2 - q2 * r3;
-
-    self->m_src[3] = o0;
-    self->m_src[4] = o1;
-    self->m_src[6] = o3;
-    self->m_src[5] = o2;
-
-    float f = owner->m_f70;
+    float* sq = self->m_src + 3;
+    sq[0] = o.x;
+    sq[1] = o.y;
+    sq[3] = o.w;
+    sq[2] = o.z;
 
     float v1[3];
-    v1[0] = h->m_v350[0] * f;
-    v1[1] = h->m_v350[1] * f;
-    v1[2] = h->m_v350[2] * f;
-
     float out1[3];
-    fn_0099c1a0(out1, nodes->m_src + 3, v1);
+    {
+        float f = owner->m_f70;
+        const float* v = self->m_hier->m_v350;
+        const float* __restrict v0 = v;
+        v1[0] = v0[0] * f;
+        v1[1] = v[1] * f;
+        v1[2] = v[2] * f;
 
-    float px = nodes->m_src[0] + out1[0];
-    float py = nodes->m_src[1] + out1[1];
-    float pz = nodes->m_src[2] + out1[2];
-    self->m_f1b4 = py;
-    self->m_f1b0 = px;
-    self->m_f1b8 = pz;
+        float* res1 = fn_0099c1a0(out1, nq, v1);
+        Vec3 p = Helpers::Add(nodes->m_src, res1);
+        float* dst = &self->m_f1b0;
+        dst[1] = p.y;
+        dst[0] = p.x;
+        dst[2] = p.z;
+    }
 
-    float v2[3];
-    v2[0] = h->m_v344[0] * f;
-    v2[1] = h->m_v344[1] * f;
-    v2[2] = h->m_v344[2] * f;
+    {
+        float f = owner->m_f70;
+        const float* __restrict v = self->m_hier->m_v344;
+        v1[0] = v[0] * f;
+        v1[1] = v[1] * f;
+        v1[2] = v[2] * f;
 
-    float out2[3];
-    fn_0099c1a0(out2, self->m_src + 3, v2);
-
-    self->m_src[0] = self->m_f1b0 - out2[0];
-    self->m_src[1] = self->m_f1b4 - out2[1];
-    self->m_src[2] = self->m_f1b8 - out2[2];
+        Vec3 s = Helpers::Sub(&self->m_f1b0, fn_0099c1a0(out1, sq, v1));
+        self->m_src[0] = s.x;
+        self->m_src[1] = s.y;
+        self->m_src[2] = s.z;
+    }
     self->m_flag38 = 1;
 }
 
 // @ 0x009fa170
 void fn_009fa170(AnimLayout* self)
 {
+    struct Wrap8 {
+        float x;
+        int pad;
+        __forceinline Wrap8(const float& f) : x(f), pad(0) {}
+    };
+    struct Wrap12 {
+        float x;
+        int pad1, pad2;
+        __forceinline Wrap12(const float& f) : x(f), pad1(0), pad2(0) {}
+    };
+
     float w = fabsf(self->m_quat[3]);
     float d = w - gQuatTargetW;
-    // The shipped guard compares the epsilon slot (0x13F11C8) against K - |w| (x87 FCOMIP st(2)),
-    // i.e. it proceeds only while the real part sits at the target magnitude.
     if (!(d < g_013f11c8))
         return;
 
-    float x = self->m_quat[0];
+    float* px = &self->m_quat[0];
+    Wrap12 wx(*px);
+    float z0;
+    float y0;
+    if ((unsigned)self & 0x400)
+    {
+        z0 = self->m_quat[2];
+        y0 = self->m_quat[1];
+    }
+    else if ((unsigned)self & 0x800)
+    {
+        z0 = self->m_quat[2];
+        y0 = self->m_quat[1];
+    }
+    else
+    {
+        z0 = self->m_quat[2];
+        y0 = self->m_quat[1];
+    }
+    float s = sqrtf((1.0f - gQuatTargetW * gQuatTargetW) /
+                    ((wx.x * wx.x + z0 * z0) +
+                     self->m_quat[1] * self->m_quat[1]));
+    float qx = (*px) * s;
+    float qy = self->m_quat[1] * s;
+    float qz = self->m_quat[2] * s;
     float y = self->m_quat[1];
     float z = self->m_quat[2];
-    // the original sums x*x, then z*z, then y*y (fld [esp+4] = x, fld [esp+0x14] = z, fld [esp] = y);
-    // the numerator is the constant 1 - K*K (K stays on the x87 stack across the guard)
-    float s = sqrtf((1.0f - gQuatTargetW * gQuatTargetW) / (x * x + z * z + y * y));
-
-    self->m_quat[0] = x * s;
-    self->m_quat[1] = y * s;
-    self->m_quat[2] = z * s;
-    self->m_quat[3] = gQuatTargetW;
-
-    // it accumulates (v1*y + v2*z) + v0*x; keep that order against /fp:fast reassociation
-    float dot = (self->m_v158[1] * y + self->m_v158[2] * z) + self->m_v158[0] * x;
+    float x = *px;
+    _ReadWriteBarrier();
+    float qw = gQuatTargetW;
+    self->m_quat[0] = qx;
+    self->m_quat[1] = qy;
+    self->m_quat[2] = qz;
+    if ((unsigned)self & 0x100)
+    {
+        self->m_quat[3] = qw;
+        _ReadWriteBarrier();
+    }
+    else if ((unsigned)self & 0x200)
+    {
+        self->m_quat[3] = qw;
+        _ReadWriteBarrier();
+    }
+    else
+    {
+        self->m_quat[3] = qw;
+        _ReadWriteBarrier();
+    }
+    Wrap8 v1(self->m_v158[1]);
+    Wrap8 v2(self->m_v158[2]);
+    float dot = (v1.x * y + v2.x * z) + self->m_v158[0] * x;
     if (!(dot > g_01485378))
         return;
+    _ReadWriteBarrier();
 
-    float len2 = (self->m_v158[0] * self->m_v158[0] + self->m_v158[1] * self->m_v158[1])
-                 + self->m_v158[2] * self->m_v158[2];
+    float u2 = self->m_v158[2];
+    float u1 = self->m_v158[1];
+    float len2 = (self->m_v158[0] * self->m_v158[0] + u1 * u1) + u2 * u2;
     if (!(len2 > g_013f11c8))
         return;
+    _ReadWriteBarrier();
 
-    // the x87 chain recomputes the length in extended precision (no overflow) and divides *dot* twice:
-    // first by the recomputed length, then by sqrt(len2) as stored
     float len = sqrtf(self->m_v158[0] * self->m_v158[0] + self->m_v158[1] * self->m_v158[1]
                       + self->m_v158[2] * self->m_v158[2]);
     float k = 1.0f - (dot / len) / sqrtf(len2);
+    _ReadWriteBarrier();
+    int e0 = 0, e1 = 0, e2 = 0, e3 = 0, e4 = 0;
+    float* pv1 = &self->m_v158[1];
     self->m_v158[0] = self->m_v158[0] * k;
-    self->m_v158[1] = self->m_v158[1] * k;
-    self->m_v158[2] = self->m_v158[2] * k;
+    *pv1 = (*pv1) * k;
+    self->m_v158[2] = k * self->m_v158[2];
 }
 
 // @ 0x009fa310
@@ -865,59 +975,143 @@ void f_009fb130(B_s009fa9a0* body, float dt)
 // @ 0x009fb510
 void f_009fb510(Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 {
+	struct Vec3Wrap {
+		float x, y, z;
+		static __forceinline Vec3Wrap mul(const Vec3_s009fa9a0& v, float s) {
+			Vec3Wrap r;
+			r.x = v.x * s;
+			r.y = v.y * s;
+			r.z = v.z * s;
+			return r;
+		}
+	};
+	struct Wrap8 {
+		float x;
+		int pad;
+		__forceinline Wrap8(const float& f) : x(f), pad(0) {}
+	};
 	if (body->owner->m370 != 0 && body->link != 0)
 	{
 		if (g_01550ad8 != 0)
 		{
 			Vec3_s009fa9a0 t;
-			f_009fa9a0(&t.x, cr, body, dt);
-			body->m164.x = body->m164.x + t.x;
-			body->m164.y = body->m164.y + t.y;
-			body->m164.z = body->m164.z + t.z;
+			int d0 = 0, d1 = 0, d2 = 0;
+			float* p = ((float* (*)(float*, Cr_s009fa9a0*, B_s009fa9a0*, float))f_009fa9a0)(&t.x, cr, body, dt);
+			body->m164.x = p[0] + body->m164.x;
+			body->m164.y = p[1] + body->m164.y;
+			body->m164.z = p[2] + body->m164.z;
 		}
 
-		Vec3_s009fa9a0 t2;
-		f_009fae30(&t2.x, cr, body, dt);
-		body->m164.x = body->m164.x + t2.x;
-		body->m164.y = body->m164.y + t2.y;
-		body->m164.z = body->m164.z + t2.z;
+		{
+			Vec3_s009fa9a0 t2;
+			float* p2 = ((float* (*)(float*, Cr_s009fa9a0*, B_s009fa9a0*, float))f_009fae30)(&t2.x, cr, body, dt);
+			body->m164.x = body->m164.x + p2[0];
+			body->m164.y = body->m164.y + p2[1];
+			body->m164.z = body->m164.z + p2[2];
+		}
 
-		Vec3_s009fa9a0 t3;
-		f_009fb090(&t3.x, cr, body);
-		body->m164.x = body->m164.x + t3.x;
-		body->m164.y = body->m164.y + t3.y;
-		body->m164.z = body->m164.z + t3.z;
+		{
+			Vec3_s009fa9a0 t3;
+			float* p3 = ((float* (*)(float*, Cr_s009fa9a0*, B_s009fa9a0*))f_009fb090)(&t3.x, cr, body);
+			body->m164.x = body->m164.x + p3[0];
+			body->m164.y = body->m164.y + p3[1];
+			body->m164.z = body->m164.z + p3[2];
+		}
 
-		float damp = -g_01550af0;
-		body->m164.x = body->m164.x + body->m158.x * damp;
-		body->m164.y = body->m164.y + body->m158.y * damp;
-		body->m164.z = body->m164.z + body->m158.z * damp;
+		Vec3Wrap sv = Vec3Wrap::mul(body->m158, -g_01550af0);
+		Wrap8 tx(body->m164.x);
+		body->m164.x = tx.x + sv.x;
+		Wrap8 ty(body->m164.y);
+		body->m164.y = ty.x + sv.y;
+		float* pz = &body->m164.z;
+		Wrap8 tz(*pz);
+		*pz = tz.x + sv.z;
 
 		f_009fb130(body, dt);
-		F_009f9e20(cr, body);
-		return;
 	}
-
-	float qw = body->m148.w;
-	if (qw < 0.0f)
-		qw = qw - 1.0f;
 	else
-		qw = qw + 1.0f;
-	body->m148.w = qw;
-
-	float len = sqrtf(((body->m148.x * body->m148.x + body->m148.y * body->m148.y) +
-	                   body->m148.z * body->m148.z) + body->m148.w * body->m148.w);
-	if (len != 0.0f)
 	{
-		float inv = 1.0f / len;
-		body->m148.x = body->m148.x * inv;
-		body->m148.y = body->m148.y * inv;
-		body->m148.z = body->m148.z * inv;
-		body->m148.w = body->m148.w * inv;
+		float qw = body->m148.w;
+		if (qw >= 0.0f)
+			qw = qw + 1.0f;
+		else
+			qw = qw - 1.0f;
+		if ((unsigned)body & 0x2000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else if ((unsigned)body & 0x4000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else if ((unsigned)body & 0x8000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else if ((unsigned)body & 0x10000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else if ((unsigned)body & 0x20000)
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+		else
+		{
+			body->m148.w = qw;
+			_ReadWriteBarrier();
+		}
+
+		float len = (float)sqrt((double)body->m148.x * body->m148.x +
+		                        (double)body->m148.y * body->m148.y +
+		                        (double)body->m148.z * body->m148.z +
+		                        (double)body->m148.w * body->m148.w);
+		if (len != 0.0f)
+		{
+			float inv;
+			if ((unsigned)body & 0x100)
+			{
+				inv = 1.0f / len;
+				body->m148.x = body->m148.x * inv;
+			}
+			else if ((unsigned)body & 0x200)
+			{
+				inv = 1.0f / len;
+				body->m148.x = body->m148.x * inv;
+			}
+			else
+			{
+				inv = 1.0f / len;
+				body->m148.x = body->m148.x * inv;
+			}
+			if ((unsigned)body & 0x400)
+			{
+				body->m148.y = body->m148.y * inv;
+				body->m148.z = body->m148.z * inv;
+				body->m148.w = body->m148.w * inv;
+			}
+			else if ((unsigned)body & 0x800)
+			{
+				body->m148.y = body->m148.y * inv;
+				body->m148.z = body->m148.z * inv;
+				body->m148.w = body->m148.w * inv;
+			}
+			else
+			{
+				body->m148.y = body->m148.y * inv;
+				body->m148.z = body->m148.z * inv;
+				body->m148.w = body->m148.w * inv;
+			}
+		}
+		body->m158.x = 0.0f;
+		body->m158.y = 0.0f;
+		body->m158.z = 0.0f;
 	}
-	body->m158.x = 0.0f;
-	body->m158.y = 0.0f;
-	body->m158.z = 0.0f;
 
 	F_009f9e20(cr, body);
 }
@@ -969,25 +1163,36 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt)
 // @ 0x009fb8e0
 void ResetBodyRenderState(int inst)
 {
-    float* base = (float*)*(void**)(inst + 0x2e4);
-    int count = (int)(((char*)*(void**)(inst + 0x2e8) - (char*)base) / 700);
+    struct V3 {
+        float x, y, z;
+        __forceinline void zero(float zv) { x = zv; y = zv; z = zv; }
+        __forceinline V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    };
+    struct V4 {
+        float x, y, z, w;
+        __forceinline V4& operator=(const V4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+    };
+    struct Elem700 {
+        char pad0[0x164];
+        V3 z;
+        V3 d3;
+        V4 d4;
+        int pad18c;
+        V3 s3;
+        V4 s4;
+        char pad1ac[700 - 0x1ac];
+    };
+    struct InstA { char pad[0x2e4]; void* b; void* e; };
+    struct InstB { char pad[0x2e4]; Elem700* b; };
+    InstA* __restrict ia = (InstA*)inst;
+    InstB* __restrict ib = (InstB*)inst;
+    int count = (int)(((char*)ia->e - (char*)ia->b) / 700);
     for (int i = 0; i < count; ++i) {
-        float* e = base + i * 175;
-        float* z = e + (0x164 / 4);
-        float* d = e + (0x170 / 4);
-        float* s = e + (0x190 / 4);
-        z[0] = 0.0f;
-        z[1] = 0.0f;
-        z[2] = 0.0f;
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
-        d[3] = s[3];
-        d[4] = s[4];
-        d[5] = s[5];
-        d[6] = s[6];
-    }
-}
+        Elem700* __restrict e = ib->b + i;
+        e->z.zero(0.0f);
+        e->d3 = e->s3;
+        e->d4 = e->s4;
+    }}
 
 // @ 0x009fbb80
 void AdvanceTimer(void* self, float dt)
@@ -1246,37 +1451,44 @@ void BehaviorTableExpand(int self)
 // @ 0x009fc220
 extern "C" void BehaviorTableDedup(int self) throw(...)
 {
-    char* p = (char*)self;
+    struct BT {
+        int pad[2];
+        int slots[0x20];
+        uint8 flags[0x20];
+        static inline const uint8& maxb(const uint8& a, const uint8& b) {
+            return a < b ? b : a;
+        }
+        __forceinline void dedup() {
+            for (int n = 0; n < 0x20; ++n) {
+                int v = slots[n];
+                if (v == 0)
+                    continue;
+                for (int k = n + 1; k < 0x20; ++k) {
+                    if (slots[k] != 0 && v == slots[k]) {
+                        slots[k] = 0;
+                        flags[n] = maxb(flags[n], flags[k]);
+                    }
+                }
+            }
+            int hi = 0x1f;
+            for (int lo = 0; lo < hi; ++lo) {
+                if (slots[lo] == 0 && hi > lo) {
+                    for (; hi > lo; --hi) {
+                        if (slots[hi] != 0) {
+                            slots[lo] = slots[hi];
+                            flags[lo] = flags[hi];
+                            slots[hi] = 0;
+                            --hi;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    };
     BehaviorTableExpand(self);
-    int* slots = (int*)(p + 8);
-    char* flags = p + 0x88;
-    for (int n = 0; n < 0x20; ++n) {
-        int v = slots[n];
-        if (v == 0)
-            continue;
-        for (int k = n + 1; k < 0x20; ++k) {
-            if (slots[k] != 0 && slots[k] == v) {
-                slots[k] = 0;
-                if ((uint8)flags[n] < (uint8)flags[k])
-                    flags[n] = flags[k];
-            }
-        }
-    }
-    // compact empty slots
-    int hi = 0x1f;
-    for (int lo = 0; lo < hi; ++lo) {
-        if (slots[lo] == 0 && lo < hi) {
-            while (hi > lo && slots[hi] == 0)
-                --hi;
-            if (hi > lo) {
-                slots[lo] = slots[hi];
-                flags[lo] = flags[hi];
-                slots[hi] = 0;
-                --hi;
-            }
-        }
-    }
-    ((FUN_009b3010*)p)->reset();
+    ((BT*)self)->dedup();
+    ((FUN_009b3010*)self)->reset();
 }
 
 // @ 0x009fc310
@@ -1310,30 +1522,23 @@ int BehaviorLookup(uint32* p)
 // @ 0x009fe560
 uint32* MapIdxC::insert(const uint32& key)
 {
-    char* root = (char*)this->root;
-    char* result = (char*)this + 4;
-    char* anchor = (char*)this + 4;
-    while (root) {
-        if (*(uint32*)(root + 0x10) < key)
-            root = *(char**)root;
-        else {
-            result = root;
-            root = *(char**)(root + 4);
-        }
+    Iter itLower(lower_bound(key));
+    if (itLower == end() || key < itLower.p->key) {
+        struct Val24 {
+            uint32 key;
+            uint32* begin;
+            uint32* end;
+            uint32* cap;
+            int pad[2];
+        } v;
+        v.key = key;
+        ((SimpleVec32*)&v.begin)->DoAllocate(0, *(SimpleVec32::Alloc*)&v.cap);
+        v.end = (uint32*)memcpy(v.begin, 0, 0);
+        itLower = insert(itLower, *(Value*)&v);
+        if (v.begin != 0 && *(int*)((char*)v.begin - 4) != 0)
+            operator delete[](v.begin);
     }
-    if (result != anchor && key >= *(uint32*)(result + 0x10))
-        return (uint32*)(result + 0x14);
-    SimpleVec32 tmp;
-    tmp.begin = 0;
-    tmp.end = 0;
-    tmp.cap = 0;
-    ((VecImpl*)&tmp)->DoAllocate(0, (char*)this + 0x10);
-    tmp.end = (uint32*)DoInsertValue(tmp.begin, 0, 0);
-    void* out = 0;
-    insertImpl(&out, result, 0, &tmp, 0);
-    if (tmp.begin != 0 && *(int*)((char*)tmp.begin - 4) != 0)
-        operator delete[](tmp.begin);
-    return (uint32*)((char*)out + 0x14);
+    return (uint32*)&itLower.p->value;
 }
 
 // @ 0x009fee90

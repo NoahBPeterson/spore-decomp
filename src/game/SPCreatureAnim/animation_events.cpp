@@ -323,22 +323,23 @@ float LengthSqVec3(float* v)
 // @ 0x009a49d0
 float* NormalizeVec3(float* out, const float* in, float* lengthOut)
 {
-    float x = in[0];
-    float z = in[2];
-    float y = in[1];
-    float len = sqrtf(y * y + z * z + x * x);
+    float v[3];
+    v[0] = in[0];
+    v[1] = in[1];
+    v[2] = in[2];
+    float len = sqrtf(in[2] * in[2] + in[1] * in[1] + v[0] * v[0]);
     if (lengthOut != 0) {
         *lengthOut = len;
     }
     if (len != 0.0f) {
         float inv = 1.0f / len;
-        x = inv * x;
-        y = inv * y;
-        z = inv * z;
+        v[0] = inv * v[0];
+        v[1] = inv * v[1];
+        v[2] = inv * v[2];
     }
-    out[0] = x;
-    out[1] = y;
-    out[2] = z;
+    out[0] = v[0];
+    out[1] = v[1];
+    out[2] = v[2];
     return out;
 }
 
@@ -347,48 +348,56 @@ void PerpPair(float* n, float* out1, float* out2)
 {
     float v[3] = { 1.0f, 1.0f, 1.0f };
     float best = 0.0f;
+    unsigned idx = 0;
     float nx = n[0];
     if (0.0f < fabsf(nx))
         best = fabsf(nx);
     float absY = fabsf(n[1]);
-    bool yGreater = best < absY;
-    if (yGreater)
+    if (best < absY) {
         best = absY;
-    unsigned idx = yGreater ? 1u : 0u;
+        idx = 1;
+    }
     if (best < fabsf(n[2]))
         idx = 2;
-    float nz = n[2];
-    float ny = n[1];
     v[idx] = 0.0f;
 
-    float cx = nz * v[1] - ny * v[2];
-    float cz = ny * v[0] - nx * v[1];
-    float cy = nx * v[2] - nz * v[0];
-    float len = sqrtf(cx * cx + (cy * cy + cz * cz));
+    float c[3];
+    c[0] = n[2] * v[1] - n[1] * v[2];
+    float cy = nx * v[2] - n[2] * v[0];
+    float cz = n[1] * v[0] - nx * v[1];
+    c[1] = cy;
+    c[2] = cz;
+    float len = sqrtf(cz * cz + cy * cy + c[0] * c[0]);
     if (len != 0.0f) {
         len = 1.0f / len;
-        cx = len * cx;
-        cy = len * cy;
+        c[0] = len * c[0];
+        if (((unsigned int)n & 0x100) != 0)
+            cy = len * cy;
+        else
+            cy = len * cy;
         cz = len * cz;
     }
-    out1[0] = cx;
+    out1[0] = c[0];
     out1[1] = cy;
     out1[2] = cz;
 
-    float bx = n[1] * cz - n[2] * cy;
-    float by = n[2] * cx - n[0] * cz;
-    float bz = n[0] * cy - n[1] * cx;
-    float len2 = sqrtf(bx * bx + (bz * bz + by * by));
+    float b[3];
+    b[0] = n[1] * cz - n[2] * cy;
+    float by = n[2] * c[0] - n[0] * cz;
+    float by2 = by * by;
+    float bz = n[0] * cy - n[1] * c[0];
+    b[1] = by;
+    b[2] = bz;
+    float len2 = sqrtf(b[0] * b[0] + (bz * bz + by2));
     if (len2 != 0.0f) {
         len2 = 1.0f / len2;
-        bx = len2 * bx;
+        b[0] = len2 * b[0];
         by = len2 * by;
         bz = len2 * bz;
     }
-    out2[0] = bx;
+    out2[0] = b[0];
     out2[1] = by;
-    out2[2] = bz;
-}
+    out2[2] = bz;}
 
 // @ 0x009a4c70
 QuatRect& QuatRect::RotA(float c, float s)
@@ -438,29 +447,31 @@ QuatRect& QuatRect::RotC(float c, float s)
 // @ 0x009a4f10
 extern "C" void checkerlib_matrix_to_quaternion(float* q, const float* m) throw(...)
 {
-    float m00 = m[0], m11 = m[4], m22 = m[8];
+    float* __restrict qr = q;
+    const float* __restrict mr = m;
+    qr[0] = 0.0f; qr[1] = 0.0f; qr[2] = 0.0f; qr[3] = 0.0f;
+    float m22 = mr[8], m11 = mr[4], m00 = mr[0];
     float trace = m00 + m11 + m22;
-    q[0] = 0.0f; q[1] = 0.0f; q[2] = 0.0f; q[3] = 0.0f;
     if (trace > 0.0f) {
         float s = sqrtf(trace + 1.0f);
         float f = kHalf / s;
-        q[0] = (m[7] - m[5]) * f;
-        q[1] = (m[2] - m[6]) * f;
-        q[2] = (m[3] - m[1]) * f;
-        q[3] = s * kHalf;
+        qr[0] = (mr[7] - mr[5]) * f;
+        qr[1] = (mr[2] - mr[6]) * f;
+        qr[3] = s * kHalf;
+        qr[2] = (mr[3] - mr[1]) * f;
     } else {
-        int i = (m11 > m00) ? 1 : 0;
-        if (m22 > m[i * 4]) i = 2;
+        int i = 0;
+        if (m11 > m00) i = 1;
+        if (m22 > mr[i * 4]) i = 2;
         int j = (i + 1) % 3;
         int k = (i + 2) % 3;
-        float s = sqrtf((m[i * 4] - (m[j * 4] + m[k * 4])) + 1.0f);
+        float s = sqrtf((mr[i * 4] - (mr[j * 4] + mr[k * 4])) + 1.0f);
         float f = kHalf / s;
-        q[i] = s * kHalf;
-        q[j] = (m[j * 3 + i] + m[i * 3 + j]) * f;
-        q[k] = (m[k * 3 + i] + m[i * 3 + k]) * f;
-        q[3] = (m[k * 3 + j] - m[j * 3 + k]) * f;
-    }
-}
+        qr[i] = s * kHalf;
+        qr[j] = (mr[j * 3 + i] + mr[i * 3 + j]) * f;
+        qr[k] = (mr[k * 3 + i] + mr[i * 3 + k]) * f;
+        qr[3] = (mr[k * 3 + j] - mr[j * 3 + k]) * f;
+    }}
 
 // @ 0x009a5090
 namespace nSPCreatureAnim {

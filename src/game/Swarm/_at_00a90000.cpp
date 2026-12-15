@@ -1145,7 +1145,7 @@ struct Particle_s00a9_bf20 {
 float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
 float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
 extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (copy matrix + update)
-void FUN_00a7ab40(int count, const float* data, float scale, void* params, void* extra);  // 0x00a7ab40
+namespace EA { namespace Swarm { void CreatePathPoints(int count, const float* data, float scale, void* params, void* extra); } }  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
     uint32_t pad0[2];
     uint32_t flags;                          // +0x08
@@ -3712,7 +3712,7 @@ bool SwarmEmitter::SetParameter(int command, float* data, int count)
     case 0xd: {
         uint32_t buf[14];
         void* out = CopyElem38(buf, &m_xfA, &m_xfB);
-        FUN_00a7ab40(count / 3, data, m_desc->m_44, out, &m_params);
+        EA::Swarm::CreatePathPoints(count / 3, data, m_desc->m_44, out, &m_params);
         return true;
     }
     case 0x10:

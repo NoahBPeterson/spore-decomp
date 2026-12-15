@@ -44,7 +44,7 @@ extern "C" void SPUIHelpers_RemoveWindowCallback(void*, void*);
 extern "C" void SPUIHelpers_CreateCallbackWinProc(void*, void*, int, int, void*);
 extern "C" void SPUIHelpers_SetDrawableImage(void*, int, int, int);
 extern "C" void* EA_UTFWin_MultiHeapObject_operator_new(int);   // 0x0080fee0 (equiv t2)
-extern "C" void* FUN_00b3d320(); // 0x00b3d320
+namespace SP { void* GameModeManager(); } // 0x00b3d320
 extern "C" void* FUN_00b1de80(); // 0x00b1de80
 extern "C" void  FUN_00ed39a0(int); // 0x00ed39a0
 extern "C" void  FUN_00edce20(int); // 0x00edce20
