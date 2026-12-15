@@ -216,6 +216,7 @@ void InitSaveGameAttributes()
             atexit(FUN_013c2f90);
         }
         g_buildVersionOnSaveStr.assign(gEmptyString16, gEmptyString16);
+        a.offset = 0x18;
         *(Attribute*)&cSaveGame_sBuildVersionOnSave[0] = a;
     }
 
@@ -232,6 +233,7 @@ void InitSaveGameAttributes()
             atexit(FUN_013c2f60);
         }
         g_buildVersionOnGenerateStr.assign(gEmptyString16, gEmptyString16);
+        a.offset = 8;
         *(Attribute*)&cSaveGame_sBuildVersionOnGenerate[0] = a;
     }
 
