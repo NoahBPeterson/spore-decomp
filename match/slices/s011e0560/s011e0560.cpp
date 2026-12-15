@@ -12,7 +12,7 @@ typedef int intptr_t;
 extern void* CRYPTO_malloc(int n, const char* file, int line);
 extern void  CRYPTO_free(void* p);
 extern void  ERR_put_error(int lib, int func, int reason, const char* file, int line);
-extern char  PTR_FUN_0140a578;
+extern void* PTR_FUN_0140a578[];
 extern void* FUN_0140a57c;
 extern int   ArenaSectionManifest_Types(void* manifest);   // 0x011e4600 (equiv t2)
 extern void* ArenaSectionManifest_ExternalArenas(void* manifest);
@@ -191,14 +191,21 @@ void __stdcall rw_something_2180(int unused, void* arg)
 }
 
 // @ 0x011e21b0
-struct ArenaManager { void* vftable; };
-typedef void** (__thiscall *ArenaManagerGetFn)(ArenaManager*);
+struct ArenaManager { void** vftable; };
+// Virtual slot 1 of the manager: a thiscall that returns a pointer to the registry pointer.
+// A member-function pointer (not a __thiscall function-pointer cast) keeps the file
+// compilable by cl 13.10 as well as cl 15.00.
+struct ArenaManagerApi { void** GetRegistryData(); };
+typedef void** (ArenaManagerApi::*ArenaManagerGetFn)();
 void* rw_FindTypeReg(int type)
 {
-    ArenaManager mgr;
-    mgr.vftable = &PTR_FUN_0140a578;
-    void** data = (void**)((ArenaManagerGetFn)((void**)mgr.vftable)[1])(&mgr);
-    mgr.vftable = &PTR_FUN_0140a578;
+    void** data;
+    {
+        ArenaManager mgr;
+        mgr.vftable = PTR_FUN_0140a578;
+        data = (((ArenaManagerApi*)&mgr)->*(((ArenaManagerGetFn*)mgr.vftable)[1]))();
+        mgr.vftable = PTR_FUN_0140a578;
+    }
     return ((ArenaTypeRegistryApi*)data[0])->FUN_011eb0a0(type);
 }
 
@@ -247,14 +254,17 @@ void __fastcall rw_arena_manifest_22b0(void* p)
 void* __cdecl rw_ArenaTypeRegGetType(int type)
 {
     ArenaManager mgr;
-    mgr.vftable = &PTR_FUN_0140a578;
-    void** data = (void**)((void*(__thiscall*)(ArenaManager*))FUN_0140a57c)(&mgr);
+    mgr.vftable = PTR_FUN_0140a578;
+    void** data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
     void* reg = *data;
     void* r = ((ArenaTypeRegistryApi*)reg)->FUN_011eb0a0(type);
     if (r == 0)
         r = ((ArenaTypeRegistryApi*)reg)->FUN_011eb110(type);
     return r;
 }
+
+struct ArenaTypeDtorEntry { int object; int pad[4]; int type; };      // 0x18 bytes
+struct ArenaTypeInfo { char pad[0x10]; void (*dtor)(int); };
 
 // @ 0x011e2330
 int __cdecl rw_Arena_DestructNext(void* arena)
@@ -263,18 +273,18 @@ int __cdecl rw_Arena_DestructNext(void* arena)
         int n = *(int*)((char*)arena + 0xa8);
         if (n == 0)
             return 0;
-        *(int*)((char*)arena + 0xa8) = n - 1;
-        int* entry = (int*)(*(int*)(*(int*)((char*)arena + 0x78) + 0x30) + (n - 1) * 0x18);
-        int type = entry[5];
+        int idx = n - 1;
+        *(int*)((char*)arena + 0xa8) = idx;
+        ArenaTypeDtorEntry* entry = (ArenaTypeDtorEntry*)*(int*)(*(int*)((char*)arena + 0x78) + 0x30) + idx;
+        int type = entry->type;
         if (type != 0) {
             ArenaManager mgr;
-            mgr.vftable = &PTR_FUN_0140a578;
-            void** data = (void**)((void*(__cdecl*)(ArenaManager*))FUN_0140a57c)(&mgr);
-            mgr.vftable = &PTR_FUN_0140a578;
-            int reg = (int)(intptr_t)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0(type);
-            void (*dtor)(int) = *(void(**)(int))(reg + 0x10);
-            if (dtor)
-                dtor(*entry);
+            mgr.vftable = PTR_FUN_0140a578;
+            void** data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
+            mgr.vftable = PTR_FUN_0140a578;
+            ArenaTypeInfo* info = (ArenaTypeInfo*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0(type);
+            if (info->dtor)
+                info->dtor(entry->object);
             return 1;
         }
     }
@@ -358,12 +368,16 @@ __declspec(noinline) void __fastcall rw_free_block_30(void* self)
 void __fastcall rw_cleanup_2690(void* self)
 {
     int* p = (int*)((char*)self + 0x124);
-    for (unsigned i = 0; i < 4; ++i) {
-        if (p[i] != 0) {
+    unsigned i = 0;
+    int* q = p;
+    while (i < 4) {
+        if (*q != 0) {
             BlockOwner* owner = *(BlockOwner**)((char*)self + 0xe0);
             owner->Release(p);
             break;
         }
+        ++i;
+        ++q;
     }
     ((CleanupBlockApi*)((char*)self + 0xb0))->FUN_011eab70();
     ((CleanupBlockApi*)((char*)self + 0xe4))->FUN_011eb180();
@@ -394,7 +408,17 @@ void __fastcall rw_UpdateSubreferencesData(void* self)
 // below share one stub class purely to obtain __thiscall spelling.
 // ---------------------------------------------------------------------------
 struct Blob32 { int d[8]; };
+struct SubrefTable { int base; int unk04; int* offsets; };
+struct SubrefSink { virtual void Slot0(); virtual void Consume(int obj); };
 struct ArenaSelf {
+    int unk00;
+    SubrefTable** tables;                          // +0x04
+    SubrefSink* sink;                              // +0x08
+    char pad0c[0x7c - 0x0c];
+    uint32_t offset;                               // +0x7c
+    char pad80[0xc0 - 0x80];
+    uint32_t used;                                 // +0xc0
+    uint32_t storedAlignment;                      // +0xc4
     void copy4(void* out);                         // 0x011e2240
     void callSubref(uint16_t idx);                 // 0x011e2270
     void* idToObject(uint32_t id);                 // 0x011e2300
@@ -415,11 +439,8 @@ void ArenaSelf::copy4(void* out)
 // @ 0x011e2270
 void ArenaSelf::callSubref(uint16_t idx)
 {
-    int* p4 = *(int**)((char*)this + 4);
-    int* p8 = *(int**)((char*)this + 8);
-    int* reg = (int*)*p4;
-    int obj = *(int*)(reg[2] + (int)idx * 4) + *reg;
-    ((void(__cdecl*)(int))*(void**)(*p8 + 4))(obj);
+    SubrefTable* t = *tables;
+    sink->Consume(t->offsets[idx] + t->base);
 }
 
 // @ 0x011e2300
@@ -451,21 +472,22 @@ unsigned int ArenaSelf::grow(int n)
     return length;
 }
 
+static inline uint32_t AlignUp(uint32_t v, uint32_t a)
+{
+    if (a > 1) {
+        uint32_t mask = a - 1;
+        v = (v + mask) & ~mask;
+    }
+    return v;
+}
+
 // @ 0x011e24b0
 void ArenaSelf::alignTo(uint32_t a)
 {
-    uint32_t v = *(uint32_t*)((char*)this + 0x7c);
-    if (a > 1)
-        v = (v + (a - 1)) & ~(a - 1);
-    *(uint32_t*)((char*)this + 0x7c) = v;
-    v = *(uint32_t*)((char*)this + 0xc0);
-    if (a > 1)
-        v = (v + (a - 1)) & ~(a - 1);
-    *(uint32_t*)((char*)this + 0xc0) = v;
-    if (*(uint32_t*)((char*)this + 0xc4) < a)
-        *(uint32_t*)((char*)this + 0xc4) = a;
-    else
-        *(uint32_t*)((char*)this + 0xc4) = *(uint32_t*)((char*)this + 0xc4);
+    offset = AlignUp(offset, a);
+    used = AlignUp(used, a);
+    uint32_t cur = storedAlignment;
+    storedAlignment = cur > a ? cur : a;
 }
 
 // @ 0x011e2670
@@ -475,20 +497,21 @@ Blob32* ArenaSelf::copyBlob(Blob32* out)
     return out;
 }
 
+struct RangeEntry { int key; int value; };
+struct RangeHeader { RangeEntry* entries; int count; };
+
 // @ 0x011e29c0
 // Returns `this`: the original sets eax = ecx on entry and preserves it to ret, and its callers
 // (LTCG) use eax as the object afterwards. Declared void, our version clobbered eax and the next
 // lookup divided by a count read from a garbage object (hybrid crash at 0x11e2b4c, 2026-10-12).
 ArenaSelf* ArenaSelf::initRange(int* data, int n)
 {
-    *(int*)((char*)this + 4) = n;
-    *(int**)this = data;
-    if (n > 0) {
-        for (int* p = data; p < data + n * 2; p += 2) {
-            p[0] = -1;
-            p[1] = 0;
-        }
-    }
+    RangeHeader* r = (RangeHeader*)this;
+    r->count = n;
+    r->entries = (RangeEntry*)data;
+    RangeEntry empty = { -1, 0 };
+    for (RangeEntry* e = r->entries; e < r->entries + r->count; ++e)
+        *e = empty;
     return this;
 }
 
@@ -610,9 +633,9 @@ int Arena::GetExportedObjectByIndex(unsigned index, ExportedObject* out)
     uint32_t typeId = entry->typeId;
     int local[8];
     ArenaManager mgr;
-    mgr.vftable = &PTR_FUN_0140a578;
-    void** data = (void**)((void*(__thiscall*)(ArenaManager*))FUN_0140a57c)(&mgr);
-    mgr.vftable = &PTR_FUN_0140a578;
+    mgr.vftable = PTR_FUN_0140a578;
+    void** data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
+    mgr.vftable = PTR_FUN_0140a578;
     ArenaTypeEntry* type = (ArenaTypeEntry*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0((int)typeId);
 
     out->field04 = entry->data;
