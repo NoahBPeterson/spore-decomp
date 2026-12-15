@@ -1337,10 +1337,14 @@ static __forceinline UPair* CopyPairs(UPair* first, UPair* last, UPair* result)
     return result;
 }
 
+extern "C" void* __cdecl FUN_00d01260(const void* first, const void* last, const unsigned* key, unsigned flag); // eastl::lower_bound
+
 // @ 0x008ff610
 bool ResourceProvider::CancelRequest(unsigned id)
 {
-    UPair* it = mRequests.find(id);
+    UPair* it = (UPair*)FUN_00d01260(mRequests.begin(), mRequests.end(), &id, *(uint8_t*)&mRequests.mCompare);
+    if (it == mRequests.end() || id < it->first)
+        it = mRequests.end();
     if (it != mRequests.end()) {
         ResourceRequest* r = it->second;
         IProtocolHandler* h = GetProtocolHandler(r->mpURL);

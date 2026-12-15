@@ -3412,10 +3412,19 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50b80()
     return (u8)(mapv > v);
 }
 
+extern "C" void* __cdecl FUN_00d01260(const void* first, const void* last, const unsigned* key, unsigned flag); // eastl::lower_bound
+
 // @ 0x00d50c30
 u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50c30()
 {
-    void* ctx = ((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0x5f115ab, 0x52aa6117);
+    u32 key = 0x5f115ab;
+    PairUR* it = (PairUR*)FUN_00d01260(m_gd5c.begin(), m_gd5c.end(), &key, *(u8*)&m_gd5c.mCompare);
+    if (it == m_gd5c.end() || it->first > key) it = m_gd5c.end();
+
+    void* ctx = 0;
+    if (it != m_gd5c.end() && it->second != 0) {
+        ctx = ((IInterface*)it->second)->AsInterface(0x52aa6117);
+    }
 
     if (m_f2c < 0.0f || ctx == 0 || *(void**)((u8*)ctx + 0x40) == *(void**)((u8*)ctx + 0x44)) return 1;
 

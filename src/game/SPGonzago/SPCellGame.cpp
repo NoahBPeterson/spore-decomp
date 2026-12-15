@@ -5973,7 +5973,10 @@ int FUN_00e66dd0(int a, int b)
 int FUN_00e66e50(int a, int b)
 {
     int key = MakeKey(a, b);
-    if (((KeyMap*)(gCellGame + 0xe0))->find(key) != ((KeyMap*)(gCellGame + 0xe0))->mpEnd) {
+    KeyMap* map = (KeyMap*)(gCellGame + 0xe0);
+    KeyMap::Entry* it = (KeyMap::Entry*)FUN_00b41ea0(map->mpBegin, map->mpEnd, &key, *(u8*)&map->mCompare);
+    if (it == map->mpEnd || key < it->first) it = map->mpEnd;
+    if (it != map->mpEnd) {
         int id = *((KeyMap*)(gCellGame + 0xe0))->operatorIndex((KPair*)&key);
         cObjectPool* pool = (cObjectPool*)(gCellGame + 0xc4);
         char* obj = (char*)pool->GetSafe(id);
