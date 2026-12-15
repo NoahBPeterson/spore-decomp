@@ -41,6 +41,10 @@ struct Lookup {
     VecHdr* FUN_00ec9820(const void* key);   // 0x00ec9820
 };
 
+static inline VecHdr* Find9530(int off, int key) { return ((Lookup*)(g_16c757c + off))->FUN_00ec9530(&key); }
+static inline VecHdr* Find9820(int off, int key) { return ((Lookup*)(g_16c757c + off))->FUN_00ec9820(&key); }
+static inline int KeyAt(int idx) { return (*(int**)(g_16c757c + 4))[idx]; }
+
 struct cSPUILayout {
     void* FindWindowByID(unsigned int id, int deep);   // 0x008105b0
 };
@@ -79,13 +83,11 @@ typedef int (__thiscall *TFff)(void*, float, float);
 
 // @ 0x00ec9e20
 // Five-stage key lookup: vector1 -> b[0], then three maps keyed by v1[b[0]]
-// (0x18/0x34/0x50/0x6c offsets of *g_16c757c) fill b[1..4].
+// (0x18/0x34/0x50/0x6c offsets of *g_16c757c) fill b[1..4]. FindXXXX/KeyAt pass the key by
+// value and hand the callee the address of the inlined copy, which is how retail builds its temporaries.
 void __cdecl FUN_00ec9e20(int* a, int* b)
 {
     int  i;
-    int  key;
-    int  k2;
-
     b[0] = -1; b[1] = -1; b[2] = -1; b[3] = -1; b[4] = -1;
     {
         int* p  = *(int**)(g_16c757c + 4);
@@ -95,8 +97,7 @@ void __cdecl FUN_00ec9e20(int* a, int* b)
     }
     if (b[0] == -1) b[0] = 0;
 
-    key = (*(int**)(g_16c757c + 4))[b[0]];
-    VecHdr* r = ((Lookup*)(g_16c757c + 0x18))->FUN_00ec9530(&key);
+    VecHdr* r = Find9530(0x18, KeyAt(b[0]));
     if (r->begin != r->end) {
         int m = ((int)r->end - (int)r->begin) >> 3;
         int* p = r->begin;
@@ -105,41 +106,40 @@ void __cdecl FUN_00ec9e20(int* a, int* b)
         if (b[1] == -1) b[1] = 0;
     }
 
-    key = (*(int**)(g_16c757c + 4))[b[0]];
-    r = ((Lookup*)(g_16c757c + 0x34))->FUN_00ec9530(&key);
+    r = Find9530(0x34, KeyAt(b[0]));
     if (r->begin != r->end) {
         int m = ((int)r->end - (int)r->begin) >> 3;
         int* p = r->begin;
-        for (i = 0; i < m; ++i, p += 2)
+        for (i = 0; i < m; ++i) {
             if (p[0] == a[6] && p[1] == a[7]) { b[2] = i; break; }
+            p += 2;
+        }
         if (b[2] == -1) b[2] = 0;
     }
 
-    key = (*(int**)(g_16c757c + 4))[b[0]];
-    r = ((Lookup*)(g_16c757c + 0x50))->FUN_00ec9820(&key);
+    r = Find9820(0x50, KeyAt(b[0]));
     {
         int m = ((int)r->end - (int)r->begin) >> 2;
-        int* p = r->begin;
-        for (i = 0; i < m; ++i, ++p)
-            if (*p == a[0]) { b[3] = i; break; }
+        for (i = 0; i < m; ++i)
+            if (r->begin[i] == a[0]) { b[3] = i; break; }
     }
     if (b[3] == -1) b[3] = 0;
 
+    int k;
     i = b[3];
     if (b[0] == -1 || i == -1) {
-        key = -1;
+        k = -1;
     } else {
-        k2 = (*(int**)(g_16c757c + 4))[b[0]];
-        r = ((Lookup*)(g_16c757c + 0x50))->FUN_00ec9820(&k2);
-        key = r->begin[i];
+        k = Find9820(0x50, KeyAt(b[0]))->begin[i];
     }
-
-    r = ((Lookup*)(g_16c757c + 0x6c))->FUN_00ec9530(&key);
+    r = Find9530(0x6c, k);
     if (r->begin != r->end) {
         int m = ((int)r->end - (int)r->begin) >> 3;
         int* p = r->begin;
-        for (i = 0; i < m; ++i, p += 2)
+        for (i = 0; i < m; ++i) {
             if (p[0] == a[1] && p[1] == a[2]) { b[4] = i; break; }
+            p += 2;
+        }
         if (b[4] == -1) b[4] = 0;
     }
 }
