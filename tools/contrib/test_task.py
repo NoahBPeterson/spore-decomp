@@ -2,6 +2,8 @@
 
 Run: python3 -m unittest discover -s tools/contrib -p 'test_task.py'
 """
+import contextlib
+import io
 from pathlib import Path
 import sys
 import tempfile
@@ -24,6 +26,58 @@ class DiffCountTests(unittest.TestCase):
                       '12.5', '+12', '0', '~0', '0?', 0):
             with self.subTest(token=token):
                 self.assertIsNone(task.ndiff(token))
+
+
+class GeneratedMatchTests(unittest.TestCase):
+    """a function matched only by match/synth or match/clones.txt is done, not "source none yet" (#1399)"""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        files = {
+            'match/manifest.txt': '',
+            'match/synth/ctor.manifest': 'synth/ctor.cpp  ??__Eg_1@@YAXXZ  00000011  /Od\n',
+            'match/synth/ctor.cpp': '// @ 0x00000011\nGObj g_1;\n',
+            'match/clones.txt': 'slices/s1/s1.cpp  ?f@@YAXXZ  00000012  /O2  # clone of 00000010\n',
+            'match/slices/s1/manifest.txt': 'slices/s1/s1.cpp  ?f@@YAXXZ  00000010  /O2\n',
+            'match/slices/s1/s1.cpp': '// @ 0x00000010\nvoid f() {}\n',
+        }
+        for name, text in files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        for manager in (
+            patch.object(task, 'ROOT', str(self.root)),
+            patch.object(run_all, 'ROOT', str(self.root)),
+            patch.object(task, 'claims', return_value={}),
+            patch.object(task, 'open_prs', return_value=[]),
+            patch.object(task, 'shape_only', return_value={}),
+            patch.object(task, 'fingerprint', return_value={'size': 16, 'mask': []}),
+        ):
+            manager.start()
+            self.addCleanup(manager.stop)
+
+    def show(self, va):
+        out = io.StringIO()
+        with patch.object(sys, 'argv', ['task.py', va]), contextlib.redirect_stdout(out):
+            self.assertEqual(task.main(), 0)
+        return out.getvalue()
+
+    def test_synth_and_clone_rows_are_done(self):
+        for va, where in (('0x11', 'match/synth/ctor.manifest'), ('0x12', 'match/clones.txt')):
+            with self.subTest(va=va):
+                out = self.show(va)
+                self.assertIn('byte-exact already', out)
+                self.assertIn(where, out)
+                self.assertNotIn('none yet', out)
+
+    def test_unmatched_function_still_gets_a_new_file(self):
+        self.assertIsNone(task.generated_match(0x13))
+        self.assertIn('none yet', self.show('0x13'))
+
+    def test_hand_written_row_is_not_generated(self):
+        self.assertIsNone(task.generated_match(0x10))
 
 
 class QueueTests(unittest.TestCase):
