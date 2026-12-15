@@ -16,7 +16,6 @@ void* __cdecl FUN_00f30980_impl(void*, void*, void*);          // 0x00F30980 (ra
 void* __cdecl FUN_00f30a10_impl(void*, void*, void*);          // 0x00F30A10 (range move-destroy)
 void* __cdecl FUN_00f30b20_impl(void*, void*);                 // 0x00F30B20 (elem construct)
 void* __cdecl FUN_00f30b60_impl(void*, void*, void*);          // 0x00F30B60 (range construct)
-void* __cdecl FUN_00f309d0_impl(void*, void*, void*);          // 0x00F309D0 (range shift)
 void* __cdecl FUN_00f31040_impl(void*, void*);                 // 0x00F31040 (grow insert)
 void* __cdecl FUN_00f31190_impl(void*);                        // 0x00F31190 (push-back)
 
@@ -57,9 +56,6 @@ void  __cdecl FUN_00d3d420(void);                              // 0x00D3D420
 void  __cdecl FUN_00cd7d10(void);                              // 0x00CD7D10
 
 // --- data -------------------------------------------------------------------
-extern int      g_16c84dc;           // 0x016C84DC  vector<PairBlock>::mpBegin
-extern int      g_16c84e0;           // 0x016C84E0  vector<PairBlock>::mpEnd
-extern int      g_16c84e4;           // 0x016C84E4  vector<PairBlock>::mpCap
 extern int      g_16c8480;           // 0x016C8480  frame counter
 extern int      g_168d824;           // 0x0168D824  the SimSingleton global
 extern int      g_16c7aa4;           // 0x016C7AA4  global manager
@@ -109,10 +105,28 @@ struct PairBlock {
     PairBlock* __thiscall Construct(const PairBlock* s);    // 0x00F30B20
 };
 
-// The impact-list vector itself (only the ops that live in this slice).
+// eastl::copy for impact-list entries: assigns [first, last) to dst, returns the end of the copy.
+PairBlock* __cdecl FUN_00f309d0(PairBlock* first, PairBlock* last, PairBlock* dst);  // 0x00F309D0
+
+// The impact-list vector itself, an eastl::vector<PairBlock> (only the ops that live in this slice).
 struct ImpactList {
+    PairBlock* mpBegin;       // +0x00
+    PairBlock* mpEnd;         // +0x04
+    PairBlock* mpCapacity;    // +0x08
+
     void __thiscall DestroyRange(PairBlock* first, PairBlock* last);  // 0x00F308D0
+
+    PairBlock* erase(PairBlock* first, PairBlock* last)
+    {
+        PairBlock* const position = FUN_00f309d0(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
 };
+
+extern ImpactList g_16c84dc;           // 0x016C84DC  the impact list
 
 // Vtable-slot helpers --------------------------------------------------------
 static inline float SqrtFF(float x) {
@@ -375,15 +389,8 @@ void* __stdcall Scenario_PickNearest(void* mgr, float rangeMin, float rangeMax)
 // @ 0x00f311c0
 void __cdecl ImpactList_Clear(void)
 {
-    int iVar1 = g_16c84e0;
-    int iVar3 = g_16c84dc;
     g_16c8480 = 0;
-    void* u = FUN_00f309d0_impl((void*)g_16c84e0, (void*)g_16c84e0, (void*)g_16c84dc);
-    FUN_00f308d0_impl(u, (void*)g_16c84e0);
-    int d = iVar1 - iVar3;
-    d = (int)((long long)d * -0x3e0f83e1 >> 32);
-    d = (d >> 5) + ((unsigned)d >> 31);
-    g_16c84e0 += d * 0x84;
+    g_16c84dc.clear();
 }
 
 // ---------------------------------------------------------------------------
@@ -400,12 +407,12 @@ void __cdecl Simulator_OnEvent(int* p)
         if (!ia) return;
         PairBlock tmp;
         FUN_00f30210(&tmp, a, b, p);
-        if (g_16c84e0 < g_16c84e4) {
-            int e = g_16c84e0;
-            g_16c84e0 = e + 0x84;
-            if (e) FUN_00f30b20_impl((void*)e, &tmp);
+        if (g_16c84dc.mpEnd < g_16c84dc.mpCapacity) {
+            PairBlock* e = g_16c84dc.mpEnd;
+            g_16c84dc.mpEnd = e + 1;
+            if (e) FUN_00f30b20_impl(e, &tmp);
         } else {
-            FUN_00f31040_impl((void*)g_16c84e0, &tmp);
+            FUN_00f31040_impl(g_16c84dc.mpEnd, &tmp);
         }
         Release(tmp.p1);
         Release(tmp.p0);
@@ -436,12 +443,12 @@ void __cdecl Simulator_OnEvent(int* p)
         if (!ia && !ib) return;
         PairBlock tmp;
         FUN_00f30210(&tmp, a, b, p);
-        if (g_16c84e0 < g_16c84e4) {
-            int e = g_16c84e0;
-            g_16c84e0 = e + 0x84;
-            if (e) FUN_00f30b20_impl((void*)e, &tmp);
+        if (g_16c84dc.mpEnd < g_16c84dc.mpCapacity) {
+            PairBlock* e = g_16c84dc.mpEnd;
+            g_16c84dc.mpEnd = e + 1;
+            if (e) FUN_00f30b20_impl(e, &tmp);
         } else {
-            FUN_00f31040_impl((void*)g_16c84e0, &tmp);
+            FUN_00f31040_impl(g_16c84dc.mpEnd, &tmp);
         }
         Release(tmp.p1);
         Release(tmp.p0);
@@ -565,13 +572,13 @@ void __stdcall TerraformUpdate(unsigned lo, unsigned hi)
     float f = (float)((double)bits * *(float*)&g_13f9428);
     DebugDraw3DTerraformBullseye(f);
     ++g_16c8480;
-    if (g_16c8480 > 1 && g_16c84dc != g_16c84e0) {
+    if (g_16c8480 > 1 && g_16c84dc.mpBegin != g_16c84dc.mpEnd) {
         do {
-            int e = g_16c84e0;
-            FUN_00f23d20((void*)*(int*)(e - 0x84), (void*)*(int*)(e - 0x80), (void*)(e - 0x7c));
-            g_16c84e0 = e - 0x84;
-            Release(*(char**)(e - 0x80));
-            Release(*(char**)(e - 0x84));
-        } while (g_16c84dc != g_16c84e0);
+            PairBlock* e = g_16c84dc.mpEnd - 1;
+            FUN_00f23d20(e->p0, e->p1, &e->payload);
+            g_16c84dc.mpEnd = e;
+            Release(e->p1);
+            Release(e->p0);
+        } while (g_16c84dc.mpBegin != g_16c84dc.mpEnd);
     }
 }
