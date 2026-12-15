@@ -34,6 +34,23 @@ Iterator lower_bound(Iterator first, Iterator last, const T& value, Compare comp
   return first;
 }
 
+// The position of key in the sorted range [first, last), or last when it is missing.  vector_map::find for the
+// fixed-capacity maps (spstl::fixed_vector_map), which have no template here.
+template <typename Iterator, typename K, typename Compare>
+Iterator find_sorted(Iterator first, Iterator last, const K& key, const Compare& compare) {
+  pair<Iterator, Iterator> range;
+  const Iterator itLower(lower_bound(first, last, key, compare));
+  if ((itLower == last) || compare(key, *itLower)) {
+    range.first = itLower;
+    range.second = itLower;
+  } else {
+    Iterator itUpper(itLower);
+    range.first = itLower;
+    range.second = ++itUpper;
+  }
+  return (range.first != range.second) ? range.first : last;
+}
+
 template <typename K, typename V, typename C = less<K>, typename A = allocator, typename RAC = vector<pair<K, V>, A> >
 class vector_map : public RAC {
  public:

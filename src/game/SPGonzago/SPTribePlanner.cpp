@@ -6,6 +6,7 @@
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Variant.h"
+#include "eastl/vector_map.h"
 #include "SP/cAgentOrder.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cPlanetModel.h"
@@ -223,15 +224,19 @@ struct PlanTableEntry {
     void*    mpEnd;                 // +0x08
     uint32_t mPad0c[3];             // +0x0c
 };
+struct PlanData { uint32_t mPad00[0x16]; };  // cTribePlanData, 0x58 bytes
+struct PlanDataArray {                        // eastl::vector<cTribePlanData>
+    PlanData* mpBegin;              // +0x00
+    PlanData* mpEnd;                // +0x04
+    uint32_t  mPad08[3];            // +0x08
+};
+typedef eastl::vector_map<uint32_t, PlanDataArray> PlanMap;
 struct PlanTable {
     uint32_t mPad00;                // +0x00
     uint32_t* mpEntries;            // +0x04  current entry array
     int32_t  mEntryIndex;           // +0x08  current slot index
     uint32_t mPad0c[2];             // +0x0c .. +0x13
-    PlanTableEntry* mpBegin;        // +0x14
-    PlanTableEntry* mpEnd;          // +0x18
-    uint32_t mPad1c[3];             // +0x1c .. +0x27
-    uint8_t  mByte28;               // +0x28
+    PlanMap  mPlans;                // +0x14  plan ID to its plans
 };
 struct cBehaviorTreeData {
     void*    mpBehaviorTree;        // +0x00
@@ -1437,14 +1442,11 @@ void __stdcall FUN_00ce0e00(char* pBegin, char* pEnd)
 // @ 0x00ce0e60
 PlanTableEntry* __fastcall GetPlanData(PlanTable* pTable, int iUnused, uint32_t uPlanId, uint32_t uIndex)
 {
-    PlanTableEntry* pEnd = pTable->mpEnd;
-    PlanTableEntry* pEntry = FUN_00612db0(pTable->mpBegin, pEnd, &uPlanId, pTable->mByte28);
-    if (pEntry == pEnd || uPlanId < pEntry->mKey || pEntry == pEntry + 1)
-        pEntry = pEnd;
-    if (pEntry != pEnd) {
-        uint32_t uCount = (uint32_t)(((char*)pEntry->mpEnd - (char*)pEntry->mpBegin) / 0x58);
-        if (uIndex < uCount)
-            return (PlanTableEntry*)((char*)pEntry->mpBegin + uIndex * 0x58);
+    PlanMap::iterator it = pTable->mPlans.find(uPlanId);
+    if (it != pTable->mPlans.end()) {
+        PlanDataArray& plans = it->second;
+        if (uIndex < (uint32_t)(plans.mpEnd - plans.mpBegin))
+            return (PlanTableEntry*)&plans.mpBegin[uIndex];
     }
     return 0;
 }

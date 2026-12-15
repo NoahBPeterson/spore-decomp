@@ -3,6 +3,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/vector_map.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
@@ -452,25 +453,14 @@ struct ResourceRequest {
     bool SetEncoding(int enc, int src);
 };
 
-struct UPair {
-    unsigned first;
-    ResourceRequest* second;
+typedef eastl::pair<unsigned, ResourceRequest*> UPair;
+
+// Storage of the request map.  Not eastl::vector: ~ResourceProvider frees the storage itself, inline.
+struct UPairVector : eastl::VectorBase<UPair> {
+    UPair* begin() { return mpBegin; }
+    UPair* end() { return mpEnd; }
 };
-
-extern "C" UPair* __cdecl LowerBoundId(const UPair* b, const UPair* e, unsigned* key, uint8_t flag) throw(...); // 0x00d01260
-
-struct UMap {
-    UPair* mpBegin;    // +0
-    UPair* mpEnd;      // +4
-    UPair* mpCap;      // +8
-    int mReserved0c[2]; // +0xc..0x13
-    uint8_t mFlag;     // +0x14
-    UMap()
-    {
-        mpBegin = 0;
-        mpEnd = 0;
-        mpCap = 0;
-    }
+struct UMap : eastl::vector_map<unsigned, ResourceRequest*, eastl::less<unsigned>, eastl::allocator, UPairVector> {
     void* Find(unsigned key);
     unsigned erase(unsigned* key);
     ResourceRequest** GetOrInsert(unsigned* key); // 0x008ffdf0
@@ -1219,12 +1209,8 @@ void ResourceProvider::RegisterHandlers(IHandlerList* l, bool add)
 // @ 0x008ff320
 void* ResourceProvider::FindRequest(unsigned key)
 {
-    UPair* e = mRequests.mpEnd;
-    UPair* it = LowerBoundId(mRequests.mpBegin, e, &key, mRequests.mFlag);
-    if (it == e || key < it->first || it == it + 1)
-        it = e;
-    _ReadWriteBarrier();
-    if (it != e)
+    UMap::iterator it = mRequests.find(key);
+    if (it != mRequests.end())
         return it->second;
     return 0;
 }
@@ -1344,54 +1330,49 @@ void RCVec::InsertValue(RCObjN** pos, RCObjN** val)
     mpCap = nb + newCap;
 }
 
+static __forceinline UPair* CopyPairs(UPair* first, UPair* last, UPair* result)
+{
+    while (first != last)
+        *result++ = *first++;
+    return result;
+}
+
 // @ 0x008ff610
 bool ResourceProvider::CancelRequest(unsigned id)
 {
-    UPair* e = mRequests.mpEnd;
-    UPair* it = (UPair*)LowerBoundId(mRequests.mpBegin, e, &id, mRequests.mFlag);
-    if (it == e || id < it->first)
-        it = e;
-    else if (it == it + 1)
-        it = e;
-    if (it == e)
-        return false;
-    ResourceRequest* r = it->second;
-    IProtocolHandler* h = GetProtocolHandler(r->mpURL);
-    if (h)
-        h->Cancel(r);
-    Evt evt;
-    evt.obj = 0;
-    evt.id = r->mRequestId;
-    evt.flag = 0;
-    evt.type = 4;
-    evt.url = r->mpURL;
-    r->mpCallback(&evt, r->mpContext);
-    mWaiting.Notify(&evt);
-    if (r->mpURL)
-        mpAllocator->Free((void*)r->mpURL, 0);
-    r->mpURL = 0;
-    EA::Allocator::ICoreAllocator* a = mpAllocator;
-    if (r->mpStream)
-        r->mpStream->Release();
-    if (r->mpResource)
-        r->mpResource->Release();
-    if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
-        operator delete[](r->mTypeBegin);
-    a->Free(r, 0);
-    UPair* s = it + 1;
-    UPair* e2 = mRequests.mpEnd;
-    if (s < e2) {
-        UPair* d = it;
-        do {
-            *d = *s;
-            s++;
-            d++;
-        } while (s != e2);
+    UPair* it = mRequests.find(id);
+    if (it != mRequests.end()) {
+        ResourceRequest* r = it->second;
+        IProtocolHandler* h = GetProtocolHandler(r->mpURL);
+        if (h)
+            h->Cancel(r);
+        Evt evt;
+        evt.obj = 0;
+        evt.id = r->mRequestId;
+        evt.flag = 0;
+        evt.type = 4;
+        evt.url = r->mpURL;
+        r->mpCallback(&evt, r->mpContext);
+        mWaiting.Notify(&evt);
+        if (r->mpURL)
+            mpAllocator->Free((void*)r->mpURL, 0);
+        r->mpURL = 0;
+        EA::Allocator::ICoreAllocator* a = mpAllocator;
+        if (r->mpStream)
+            r->mpStream->Release();
+        if (r->mpResource)
+            r->mpResource->Release();
+        if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
+            operator delete[](r->mTypeBegin);
+        a->Free(r, 0);
+        if (it + 1 < mRequests.mpEnd)
+            CopyPairs(it + 1, mRequests.mpEnd, it);
+        mRequests.mpEnd -= 1;
+        if (evt.obj)
+            evt.obj->Release();
+        return true;
     }
-    mRequests.mpEnd -= 1;
-    if (evt.obj)
-        evt.obj->Release();
-    return true;
+    return false;
 }
 
 // @ 0x008ff7f0
@@ -1448,25 +1429,14 @@ bool ResourceProvider::CancelAll()
 // @ 0x008ff9b0
 unsigned UMap::erase(unsigned* key)
 {
-    UPair* e = mpEnd;
-    UPair* it = (UPair*)LowerBoundId(mpBegin, e, key, mFlag);
-    if (it == e || *key < it->first)
-        it = e;
-    else if (it == it + 1)
-        it = e;
-    if (it == e)
-        return 0;
-    UPair* s = it + 1;
-    if (s < e) {
-        UPair* d = it;
-        do {
-            *d = *s;
-            s++;
-            d++;
-        } while (s != e);
+    iterator it = find(*key);
+    if (it != end()) {
+        if (it + 1 < mpEnd)
+            CopyPairs(it + 1, mpEnd, it);
+        --mpEnd;
+        return 1;
     }
-    mpEnd -= 1;
-    return 1;
+    return 0;
 }
 
 // @ 0x008ffa20
