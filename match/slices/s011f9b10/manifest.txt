@@ -1,7 +1,6 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-# Byte-exact matches (leaf functions; identical bytes under /vc71).
-# This whole range is RenderWare 4 core (VC .NET 2003, /GL+/LTCG); only leaves that make no
-# calls can reproduce the original single-object bytes.  Everything else is behavioural
+# Byte-exact matches (identical bytes under /vc71).
+# This whole range is RenderWare 4 core (VC .NET 2003, /GL+/LTCG).  Everything else is behavioural
 # reconstruction, see nonmatching.txt.
 slices/s011f9b10/s011f9b10.cpp  ?D3D9HasVertexDescriptor@BuildState@@QBEIXZ  011f9c40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?D3D9SetVertexDescriptor@BuildState@@QAEXPBXH@Z  011f9e20  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
@@ -14,3 +13,12 @@ slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetLiveTransform@@YAXIIH@Z  011fa8c0
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetCachedMatrixC70@@YAXIIH@Z  011fa8f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetCachedMatrixBE0@@YAXIIH@Z  011faa50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?InsertShader@@YAXIPAUShader@@@Z  011f9fb0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetSkinConstants@@YAXI@Z  011fa370  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetBoolConstants@@YAXII@Z  011fa410  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransformConstantA@@YAXIIH@Z  011fa480  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransposedTransform@@YAXIIH@Z  011fa4f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransposedTransformB@@YAXIIH@Z  011fa5a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransformConstantB@@YAXIIH@Z  011fa630  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransposedMatrixA@@YAXIIH@Z  011fa920  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransposedMatrixB@@YAXIIH@Z  011fa9d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetMatrixA5B8@@YAXIIH@Z  011faa80  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
