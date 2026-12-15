@@ -266,26 +266,25 @@ float* CompiledState::D3D9SoftStateDispatch(float* param_2)
 // @ 0x011ee2f0  rw::graphics::CompiledState::D3D9RenderStateDispatch
 // ===========================================================================
 // @ 0x011ee2f0
-int* CompiledState::D3D9RenderStateDispatch(int* param_1)
+int* CompiledState::D3D9RenderStateDispatch(int* stream)
 {
-    u32* p = (u32*)param_1;
-    u32 iVar4 = *p++;
+    u32 group = *stream++;
     do {
-        u32 iVar5 = *p++;
+        u32 key = *stream++;
         do {
-            u32 shadow = g_renderStateShadow[iVar5];
-            g_renderStateDelta[iVar4] |= 1u << ((iVar5 - 7) & 0x1f);
-            u32 iVar2 = *p++;
-            if (iVar2 != shadow) {
+            u32 shadow = g_renderStateShadow[key];
+            g_renderStateDelta[group] |= 1u << ((key - 7) & 0x1f);
+            u32 value = *stream++;
+            if (value != shadow) {
                 void* dev = g_d3dDevice;
-                ((PFN_3*)*(void**)dev)[0x39](dev, iVar5, iVar2);
-                g_renderStateShadow[iVar5] = iVar2;
+                ((PFN_3*)*(void**)dev)[0x39](dev, key, value);
+                g_renderStateShadow[key] = value;
             }
-            iVar5 = *p++;
-        } while (iVar5 != 0xffffffff);
-        iVar4 = *p++;
-    } while (iVar4 != 0xffffffff);
-    return (int*)p;
+            key = *stream++;
+        } while (key != 0xffffffff);
+        group = *stream++;
+    } while (group != 0xffffffff);
+    return stream;
 }
 
 // ===========================================================================
