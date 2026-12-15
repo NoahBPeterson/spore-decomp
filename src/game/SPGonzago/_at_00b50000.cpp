@@ -911,9 +911,7 @@ public:
     uint32_t pad00[2];                  // +0x00
     uint32_t mnCapacity;                // +0x08
     void*    mpBucketList;              // +0x0c
-    uint32_t m10;                       // +0x10
-    uint32_t m14;                       // +0x14
-    uint32_t m18;                       // +0x18
+    PoolScratch mRehash;                // +0x10
     uint8_t  pad1c[0x34 - 0x1c];        // +0x1c
     uint32_t mArenaHead;                // +0x34
     uint8_t  pad38[0x43c - 0x38];       // +0x38
@@ -928,9 +926,7 @@ public:
     uint32_t pad00[2];                  // +0x00
     uint32_t mnCapacity;                // +0x08
     void*    mpBucketList;              // +0x0c
-    uint32_t m10;                       // +0x10
-    uint32_t m14;                       // +0x14
-    uint32_t m18;                       // +0x18
+    PoolScratch mRehash;                // +0x10
     uint8_t  pad1c[0x34 - 0x1c];        // +0x1c
     uint32_t mArenaHead;                // +0x34
     uint8_t  pad38[0x43c - 0x38];       // +0x38
@@ -945,9 +941,7 @@ public:
     uint32_t pad00[2];                  // +0x00
     uint32_t mnCapacity;                // +0x08
     void*    mpBucketList;              // +0x0c
-    uint32_t m10;                       // +0x10
-    uint32_t m14;                       // +0x14
-    uint32_t m18;                       // +0x18
+    PoolScratch mRehash;                // +0x10
     uint8_t  pad1c[0x34 - 0x1c];        // +0x1c
     uint32_t mArenaHead;                // +0x34
     uint8_t  pad38[0x5c - 0x38];        // +0x38
@@ -3781,16 +3775,15 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
         pool.mnNodeSize = 0xc;
         pool.mpBucketBuffer = &mArenaHead;
         void* p = FUN_00921340(0x101);
-        RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
+        // &(&a2)[1] is a3's address again; spelled this way the compiler re-forms it as retail does
+        RegisterPool(p, a2, &a3, &(&a2)[1], a3, &a3, &pool);
     }
     {
     PoolScratch scratch;
     scratch.mfMaxLoadFactorF = g_13f0620;
     scratch.mfGrowthFactorF = DAT_01470f1c;
-    m10 = scratch.mfMaxLoadFactor;
-    m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
-    m18 = scratch.mnNextResize;
+    mRehash = scratch;
     uint32_t n = scratch.calc(mpBucketList);
     if (n > mnCapacity)
         Resize(n);
@@ -3812,16 +3805,15 @@ cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
         pool.mnNodeSize = 0x10;
         pool.mpBucketBuffer = &mArenaHead;
         void* p = FUN_00921340(0x101);
-        RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
+        // &(&a2)[1] is a3's address again; spelled this way the compiler re-forms it as retail does
+        RegisterPool(p, a2, &a3, &(&a2)[1], a3, &a3, &pool);
     }
     {
     PoolScratch scratch;
     scratch.mfMaxLoadFactorF = g_13f0620;
     scratch.mfGrowthFactorF = DAT_01470f1c;
-    m10 = scratch.mfMaxLoadFactor;
-    m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
-    m18 = scratch.mnNextResize;
+    mRehash = scratch;
     uint32_t n = scratch.calc(mpBucketList);
     if (n > mnCapacity)
         ((TableB*)this)->rehash(n);
@@ -3843,16 +3835,15 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
         pool.mnNodeSize = 0x10;
         pool.mpBucketBuffer = &mArenaHead;
         void* p = FUN_00921340(9);
-        RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
+        // &(&a2)[1] is a3's address again; spelled this way the compiler re-forms it as retail does
+        RegisterPool(p, a2, &a3, &(&a2)[1], a3, &a3, &pool);
     }
     {
     PoolScratch scratch;
     scratch.mfMaxLoadFactorF = g_13f0620;
     scratch.mfGrowthFactorF = DAT_01470f1c;
-    m10 = scratch.mfMaxLoadFactor;
-    m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
-    m18 = scratch.mnNextResize;
+    mRehash = scratch;
     uint32_t n = scratch.calc(mpBucketList);
     if (n > mnCapacity)
         ((TableB*)this)->rehash(n);
