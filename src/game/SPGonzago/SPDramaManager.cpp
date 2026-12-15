@@ -3430,29 +3430,40 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50c30()
 
     int price = GetTutorialToolPrice((PropertyHolder*)m_pPropList40, 0xf51fc002, 3);
 
-    int target = (int)*m_data44.Index(0x5f0f28d);
+    u32 key2 = 0x5f0f28d;
+    int target = (int)*m_data44.Index(key2);
 
     int n = (int)((*(u8**)((u8*)ctx + 0x44) - *(u8**)((u8*)ctx + 0x40)) >> 2);
     for (int i = 0; i < n; i++) {
         void* creature = *(void**)(*(u8**)((u8*)ctx + 0x40) + i * 4);
-        if (((Stimuli*)(*(u8**)((u8*)creature + 0xb4c) + 8))->Find(0, 0x4000) == 0) return 1;
-        void* h = ((Stimuli*)(*(u8**)((u8*)creature + 0xb4c) + 8))->Find(0x2000, 0);
+        void* bt = *(void**)((u8*)creature + 0xb4c);
+        if (((Stimuli*)((u8*)bt + 8))->Find(0, 0x4000) == 0) return 1;
+        void* h = ((Stimuli*)((u8*)bt + 8))->Find(0x2000, 0);
         if (h != 0) {
             void* a = FUN_00d998d0(h, 0x17f243b);
             if (a != 0) {
+                int skip = 0;
                 void* b = ((SP::cDramaEventInstanceData_s00d4_bc60*)this)->FUN_00d4cf10(0x5f11333, 0x4f396a66);
-                if (b == 0 || CallV4c(b) == CallV4c(a)) {
-                    if (*m_data44.Index(*(u32*)((u8*)a + 0x24)) == 0) {
-                        target++;
-                        *m_data44.Index(0x5f0f28d) = (u32)target;
-                        *m_data44.Index(*(u32*)((u8*)a + 0x24)) = 1;
+                if (b != 0) {
+                    if (CallV4c(b) != CallV4c(a)) skip = 1;
+                }
+                if (!skip) {
+                    u32 idv = *(u32*)((u8*)a + 0x24);
+                    u32 k3 = idv;
+                    if (*m_data44.Index(k3) == 0) {
+                        target = target + 1;
+                        u32 k4 = 0x5f0f28d;
+                        *m_data44.Index(k4) = (u32)target;
+                        u32 k5 = *(u32*)((u8*)a + 0x24);
+                        *m_data44.Index(k5) = 1;
                     }
                 }
             }
         }
     }
 
-    return (int)*m_data44.Index(0x5f0f28d) >= price;
+    u32 key6 = 0x5f0f28d;
+    return (u8)(price <= (int)*m_data44.Index(key6));
 }
 
 // @ 0x00d50e40
