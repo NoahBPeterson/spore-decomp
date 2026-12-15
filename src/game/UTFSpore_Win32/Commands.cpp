@@ -15,6 +15,7 @@
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cOptionsSpec.h"
 void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace ArgScript { inline cICommand::cICommand() {} } }
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned __cdecl strlen(const char*);
@@ -25,17 +26,6 @@ extern void* vtbl_SPSkinPaintDistributeParticles[];
 // ---- items of slice s0083b810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtbl_SPSkinPaintClear[];
 extern void* vtbl_SPSkinPaintDistributeParticles[];
-struct cCommandBase {
-    void** vtbl;        // +0x00
-    void*  mParser;     // +0x04
-    int    mRefCount;   // +0x08
-    cCommandBase();     // 0x0083c800 (SPSkinPaintClear ctor)
-    int Release();      // 0x0083c760
-};
-struct cBlockCommandBase {
-    void** vtbl; void* mParser; int mRefCount;
-    int Release();      // 0x0083c7a0
-};
 struct cMetaCommandBase {
     void** vtbl; void* mParser; int mRefCount;
     cMetaCommandBase(); // 0x0083c840
@@ -64,7 +54,6 @@ struct string8_s0083_c900 {
     ~string8_s0083_c900();
 };
 }
-void  __stdcall DoFreeNodesTable(void* bucketArray, int bucketCount);     // 0x0083cad0 (ret 8)
 void  __cdecl HashNodeAlloc(void* out, int nBuckets, int nElem, int flag); // 0x00921440
 void* __cdecl NewHashCommandNode(const void** key);                        // 0x0083c880
 void  __cdecl HashDoRehash(void* self, int n);                             // 0x0083cf50
@@ -76,23 +65,25 @@ struct CmdHashTable {
     void*    mpBucketArray;   // +0x04
     unsigned mnBucketCount;   // +0x08
     int      mnElementCount;  // +0x0c
+    void DoFreeNodes(void* bucketArray, int bucketCount);   // 0x0083cad0
 };
-struct CmdDtor {
-    void*        vtbl;        // +0x00
-    int          pad04[3];    // +0x04
-    CmdHashTable mTable;      // +0x10
-    int          pad20[4];
-    void Dtor();
+namespace EA { namespace ArgScript {
+struct cBlockCommandBase {
+    void** vtbl;              // +0x00
+    void* mParser;            // +0x04
+    int mRefCount;            // +0x08
+    void* mChildState;        // +0x0c
+    CmdHashTable mCommands;   // +0x10
+    int Release();            // 0x0083c7a0
+    ~cBlockCommandBase();     // 0x0083cd90
 };
+} }
 struct AppPropsFields {
     void* vtbl;          // +0x00
     int   mParser;       // +0x04
     int   mRefCount;     // +0x08
     int   pad0c;         // +0x0c
-    int   pad10;         // +0x10
-    void* mpBucketArray; // +0x14
-    int   mnBucketCount; // +0x18
-    int   mnElementCount;// +0x1c
+    CmdHashTable mTable; // +0x10
     float mMin;          // +0x20
     float mMax;          // +0x24
     int   pad28;         // +0x28
@@ -107,18 +98,18 @@ struct S_0083c750 { int v; void f(); };
 void S_0083c750::f() { v = (int)g_0141b5ac; }
 
 // @ 0x0083c760
-int cCommandBase::Release()
+int EA::ArgScript::cCommandBase::Release()
 {
     int n = --mRefCount;
     if (mRefCount == 0) {
-        ((void(__thiscall*)(void*, int))vtbl[0x14 / 4])(this, 1);
+        delete this;
         n = 0;
     }
     return n;
 }
 
 // @ 0x0083c7a0
-int cBlockCommandBase::Release()
+int EA::ArgScript::cBlockCommandBase::Release()
 {
     int n = --mRefCount;
     if (mRefCount == 0) {
@@ -140,12 +131,13 @@ int cMetaCommandBase::Release()
 }
 
 // @ 0x0083c800
+namespace EA { namespace ArgScript {
 cCommandBase::cCommandBase()
 {
-    vtbl = vtbl_SPSkinPaintClear;
     mParser = 0;
     mRefCount = 0;
 }
+} }
 
 // @ 0x0083c840
 cMetaCommandBase::cMetaCommandBase()
@@ -224,7 +216,7 @@ struct CmdNodeVal_83cad0 { CmdStr_83cad0 first; CmdRef_83cad0 second; };
 struct CmdNode_83cad0 { CmdNodeVal_83cad0 mValue; CmdNode_83cad0* mpNext; };
 
 // @ 0x0083cad0
-void __stdcall DoFreeNodesTable(void* bucketArray, int bucketCount)
+void CmdHashTable::DoFreeNodes(void* bucketArray, int bucketCount)
 {
     CmdNode_83cad0** buckets = (CmdNode_83cad0**)bucketArray;
     for (unsigned i = 0; i < (unsigned)bucketCount; ++i) {
@@ -256,24 +248,25 @@ void HashmapSetCommand(void* self, const char* name, int* cmd)
     (void)self; (void)cmd;
 }
 
-// 0x0083cd90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0083cd90/s0083cd90.cpp
-void CmdDtor::Dtor()
+// @ 0x0083cd90
+EA::ArgScript::cBlockCommandBase::~cBlockCommandBase()
 {
-    vtbl = (void*)&vtbl_AppProps;
-    DoFreeNodesTable(mTable.mpBucketArray, mTable.mnBucketCount);
-    mTable.mnElementCount = 0;
-    if (mTable.mnBucketCount > 1)
-        operator delete[](mTable.mpBucketArray);
+    CmdHashTable* commands = &mCommands;
+    vtbl = (void**)&vtbl_AppProps;
+    commands->DoFreeNodes(commands->mpBucketArray, commands->mnBucketCount);
+    commands->mnElementCount = 0;
+    if (commands->mnBucketCount > 1)
+        operator delete[](commands->mpBucketArray);
 }
 
 // 0x0083ce20: not byte-exact; the byte-exact version is the lifted one in match/slices/s0083ce20/s0083ce20.cpp
 AppPropsFields* AppPropsFields::VectorDtor(unsigned char flags)
 {
     vtbl = vtbl_AppProps;
-    DoFreeNodesTable(mpBucketArray, mnBucketCount);
-    mnElementCount = 0;
-    if ((unsigned)mnBucketCount > 1)
-        operator delete[](mpBucketArray);
+    mTable.DoFreeNodes(mTable.mpBucketArray, mTable.mnBucketCount);
+    mTable.mnElementCount = 0;
+    if (mTable.mnBucketCount > 1)
+        operator delete[](mTable.mpBucketArray);
     if (flags & 1)
         operator delete[](this);
     return this;
