@@ -1118,8 +1118,10 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
     GetPropertyAsUint32(propList, 0x4294750, &mSlotID);
     cString_s005e_f440 caption;
     IWindow_s005e_f440* captionWin = mLayout->FindWindowByID(0x33854f3f, true);
-    if (captionWin && GetPropertyAsText(propList, 0x33854b51, &caption))
-      captionWin->SetCaption(caption.GetText());
+    if (captionWin && GetPropertyAsText(propList, 0x33854b51, &caption)) {
+      IWindow_s005e_f440& captionWindow = *captionWin;  // a reference: cl forms the slot address before GetText
+      captionWindow.SetCaption(caption.GetText());
+    }
     Key_s005e_f440 imageKey(0, 0, 0);
     mWinIcon = mLayout->FindWindowByID(0xd38561ca, true);
     if (mWinIcon && GetPropertyAsKey(propList, 0x4294753, &imageKey))
