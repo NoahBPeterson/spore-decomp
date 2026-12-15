@@ -14,3 +14,4 @@
 ../src/game/SPEditors/SPUIFeedList.cpp  ?FUN_00662b40@FeedList@@QAEXPAX@Z  00662b40  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedList.cpp  ?FUN_00662c70@FeedList@@QAEXPAX@Z  00662c70  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedList.cpp  ?UpdateScrolling@cSPUIFeedList@@QAEXI@Z  006631c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedList.cpp  ?DoMessage@cSPUIFeedList@@QAEDHPAH@Z  00662ea0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

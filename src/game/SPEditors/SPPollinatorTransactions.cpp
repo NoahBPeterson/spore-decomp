@@ -958,7 +958,7 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
         if (meta->RemoveFeedURI(uri)) {
             *(ResourceKey_s0061_7130*)((char*)p.mp + 8) = k;
             void* area = SP_GetSaveArea(0x11ac19d);
-            SetCachingType(10, p.mp);
+            Fn6ac0a0(10, p.mp);
             Fn6ad010(p.mp);
             CreateDownloadJob((IObj*)p.mp, area, 0);
             msg->key = orig;
@@ -984,7 +984,8 @@ struct Constraint {
     uint32_t mFlags;
     ~Constraint()                                                  // 0x006066f0
     {
-        for (Constraint* p = mSubConstraints.mpBegin; p < mSubConstraints.mpEnd; ++p)
+        Constraint* end = mSubConstraints.mpEnd;
+        for (Constraint* p = mSubConstraints.mpBegin; p < end; ++p)
             p->~Constraint();
         FreeCountedArray(mSubConstraints.mpBegin);
     }
@@ -4180,27 +4181,32 @@ void __cdecl RemoveFeedFromAll(cPendingAssetSet* self, const string8_s0061_7130*
 // @ 0x006177b0
 void RemoveFeedByName(const string8_s0061_7130* name)
 {
-    KeyVec results;
-    results.mpBegin = 0;
-    results.mpEnd = 0;
-    results.mpCapacity = 0;
+    struct KeyVec20 {
+        ResourceKey_s0061_7130* mpBegin;
+        ResourceKey_s0061_7130* mpEnd;
+        ResourceKey_s0061_7130* mpCapacity;
+        int mAlloc[2];
+        KeyVec20() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+        ~KeyVec20() { FreeCountedArray(mpBegin); }
+    };
+    KeyVec20 results;
     sTemplateDB* db = ObjectTemplateDB_0067cb40();
-    QueryFn* pQuery = (QueryFn*)((char*)db->vtbl + 0x34);
     const char* nm = name->mpBegin;
-    (*pQuery)(db, &results, FunctionalMatch::Constraint(0x3cc89b1, 0, EA::Hash::FNV1_String8(nm, 0x811c9dc5, 0)),
+    QueryFn* pQuery = (QueryFn*)((char*)db->vtbl + 0x34);
+    (*pQuery)(db, (KeyVec*)&results, FunctionalMatch::Constraint(0x3cc89b1, 0, EA::Hash::FNV1_String8(nm, 0x811c9dc5, 0)),
               FunctionalMatch::Constraint(0));
     sFeedMsg msg;
+    const char* nm2 = name->mpBegin;
     msg.key.instanceID = 0;
     msg.key.typeID = 0;
     msg.key.groupID = 0;
-    msg.hash = EA::Hash::FNV1_String8(name->mpBegin, 0x811c9dc5, 0);
+    msg.hash = EA::Hash::FNV1_String8(nm2, 0x811c9dc5, 0);
     msg.minusOne = 0xffffffffu;
     ResourceKey_s0061_7130* end = results.mpEnd;
     for (ResourceKey_s0061_7130* it = results.mpBegin; it != end; ++it) {
         ResourceKey_s0061_7130 cur = *it;
         UnsubscribeAsset(cur, name, &msg, cur);
     }
-    FreeCountedArray(results.mpBegin);
 }
 
 // @ 0x00617a40

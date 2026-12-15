@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
 #include "EA/Swarm/cIEffectsWorld.h"
@@ -5829,77 +5830,80 @@ unsigned char FUN_00ed1500(void)
 // @ 0x00ed1550
 void __fastcall FUN_00ed1550(void* self)
 {
+    extern wchar_t gEmptyString16[];
+    typedef void (__thiscall *FV_vib)(void*, int, bool);
+    struct Range4 { void* p0; void* p1; void* p2; void* p3; };
+    struct SelfV {
+        virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
+        virtual void v4() {} virtual void v5() {} virtual void v6() {} virtual void v7() {}
+        virtual void v8() {} virtual void v9() {} virtual void v10() {} virtual void v11() {}
+        virtual void v12(void*) {} virtual void v13() {} virtual void v14(void*, int) {}
+        virtual void v15(void*, int) {} virtual void v16(void*) {}
+    };
     Obj1550* o = (Obj1550*)self;
     int* ids = (int*)((Fn00f3bcb0*)*(void**)((char*)g_16c7aa4 + 0x74))->fn();
     Range3 one;
     Range3 two;
-    Range3 list;
+    Range4 list;
     one.p0 = (void*)ids[0];
     one.p1 = (void*)ids[1];
     one.p2 = (void*)ids[2];
-    two.p0 = (void*)ids[0];
-    two.p1 = (void*)ids[1];
-    two.p2 = (void*)ids[2];
-    list.p0 = (void*)0x1667bac;
-    list.p1 = (void*)0x1667bac;
-    list.p2 = (void*)0x1667bae;
+    two = one;
+    list.p0 = gEmptyString16;
+    list.p1 = gEmptyString16;
+    list.p2 = gEmptyString16 + 1;
     FUN_00eeea50((AssetRef*)&one, (ExtCall*)&list);
-    ((FV_vi)(*(void***)self)[0x30 / 4])(self, (int)&one);
-    ((FV_vii)(*(void***)self)[0x38 / 4])(self, (int)&one, 0);
+    ((SelfV*)self)->v12(&one);
+    ((SelfV*)self)->v14(&one, 0);
     one.p1 = (void*)0x2f7d0004;
-    ((FV_vii)(*(void***)self)[0x3c / 4])(self, (int)&one, 0);
-    ((FV_vi)(*(void***)self)[0x40 / 4])(self, (int)list.p0);
-    void* key = &two;
-    void* prof = ((Fn004df550*)FUN_00401090(key))->fn(key);
+    ((SelfV*)self)->v15(&one, 0);
+    ((SelfV*)self)->v16(list.p0);
+    void* prof = ((Fn004df550*)((void*(__cdecl*)(void))FUN_00401090)())->fn(&two);
     ((Fn00ecf000*)self)->fn();
     ((Fn00ecf940*)self)->fn();
     ProfileSlot* p = (ProfileSlot*)*(void**)((char*)*(void**)((char*)g_16c7aa4 + 0x74) + 0x10);
-    unsigned char on = p->b175;
+    bool on = *(bool*)&p->b175;
     void* w = ((cSPUILayout*)o->layout)->FindWindowByID(0x770b540, 1);
     if (w != 0) {
         void* e = (void*)((FV_i)(*(void***)w)[0xc / 4])(w, 0x8ed27e7a);
         if (e != 0)
-            ((FV_vii)(*(void***)e)[0x28 / 4])(e, 4, (int)on);
+            ((FV_vib)(*(void***)e)[0x28 / 4])(e, 4, on);
     }
     float f = -1.0f;
-    int units = 0;
     if (prof != 0) {
         float v = GetSkinLevelValue(FUN_00c028b0(prof, 1)) + ((SpeciesProfile*)prof)->f56c;
-        int i = (int)v;
-        if ((float)i < v)
-            i++;
-        units = i;
+        int i = SseCeilToInt(v);
         f = (float)i * p->f170;
     }
-    int n = (int)f;
-    if ((float)n < f)
-        n++;
-    char text[0x20];
-    FUN_00881ae0(n, n >> 31, text, 0x20);
-    FUN_00edf830(((cSPUILayout*)o->layout)->FindWindowByID(0x7c8b2a0, 1), p->f170, 0, p->b174,
-                 (void*)0x7c8d5f4, text);
+    int n = SseCeilToInt(f);
+    unsigned short text1[0x20];
+    ((void (__cdecl*)(__int64, void*, int))FUN_00881ae0)((__int64)n, text1, 0x20);
+    cSPUILayout* layout = (cSPUILayout*)o->layout;
+    FUN_00edf830(layout->FindWindowByID(0x7c8b2a0, 1), p->f170, 0, p->b174,
+                 (void*)0x7c8d5f4, text1);
+    two.p1 = (void*)0x2b978c46;
     if (prof != 0) {
         ((bool (__thiscall*)(void*, int, float))FUN_00ed13e0)(self, 0x18ac46e, g_13ec4d0);
         ((bool (__thiscall*)(void*, int, float))FUN_00ed13e0)(self, 0x73a95a0, g_13ec4d0);
-        float v2 = ((SpeciesProfile*)prof)->f644;
-        int j = (int)v2;
-        if ((float)j < v2)
-            j++;
+        float v = GetSkinLevelValue(FUN_00c028b0(prof, 1)) + ((SpeciesProfile*)prof)->f56c;
+        int units = SseCeilToInt(v);
+        unsigned short text2[0x20];
         void* w2 = ((cSPUILayout*)o->layout)->FindWindowByID(0x4d039a8, 1);
         if (w2 != 0) {
-            FUN_00881ae0(units, units >> 31, text, 0x20);
-            ((FV_vi)(*(void***)w2)[0x80 / 4])(w2, (int)text);
+            ((void (__cdecl*)(__int64, void*, int))FUN_00881ae0)((__int64)units, text2, 0x20);
+            ((FV_vi)(*(void***)w2)[0x80 / 4])(w2, (int)text2);
         }
+        int j = SseCeilToInt(((SpeciesProfile*)prof)->f644);
         void* w3 = ((cSPUILayout*)o->layout)->FindWindowByID(0x73a9570, 1);
         if (w3 != 0) {
-            FUN_00881ae0(j, j >> 31, text, 0x20);
-            ((FV_vi)(*(void***)w3)[0x80 / 4])(w3, (int)text);
+            ((void (__cdecl*)(__int64, void*, int))FUN_00881ae0)((__int64)j, text2, 0x20);
+            ((FV_vi)(*(void***)w3)[0x80 / 4])(w3, (int)text2);
         }
     }
     void* ms = FUN_0067dcc0();
     ((void (__thiscall*)(void*, int, int, int))(*(void***)ms)[0x14 / 4])(ms, (int)0x796d3a0, -2, 0);
     o->b68 = 1;
-    unsigned count = (unsigned)((char*)list.p2 - (char*)list.p0) & 0xfffffffeu;
+    int count = (int)((char*)list.p2 - (char*)list.p0) & 0xfffffffeu;
     if (count > 2 && list.p0 != 0)
         operator delete[](list.p0);
 }

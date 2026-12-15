@@ -10,3 +10,7 @@
 ../src/game/SPEditors/SPCollectableItems.cpp  ?FUN_00598db0@cCollectableItems_s0059_8340@SP@@QAEXHHHHHHHHH@Z  00598db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCollectableItems.cpp  ?GetItemCategory@cCollectableItems_s0059_3840@SP@@QAE_K_K@Z  00595040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCollectableItems.cpp  ??0CatMap@@QAE@ABUEmpty@@0@Z  00598470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCollectableItems.cpp  ?find_or_insert@RowMap@@QAEPAUFixedVec4@@AB_K@Z  00598cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCollectableItems.cpp  ?DoInsertUnique@RowMap@@QAEXPAXPBURowValue@@UTrueType@1@@Z  00598340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCollectableItems.cpp  ?insert_hint_b52@RowMap@@QAE?AURowIter2@@U2@ABURowValue@@UTrueType@1@@Z  00598b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCollectableItems.cpp  ?LoadConfiguration@cSpaceInventory@SP@@QAE_NHH@Z  00599040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

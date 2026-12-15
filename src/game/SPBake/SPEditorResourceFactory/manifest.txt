@@ -51,3 +51,4 @@
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?ReadResource@cSPEditorResourceFactory@@QAE_NPAUStreamObject_s004b_bfb0@@IIH@Z  004bc540  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004bf9f0@@YA_NPAUStreamReader@@H@Z  004bf9f0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004c0020@@YAPAXPAXI@Z  004c0020  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?AddBlock@ParserBlockOps@@QAEXH@Z  004be420  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /Isrc/game/include

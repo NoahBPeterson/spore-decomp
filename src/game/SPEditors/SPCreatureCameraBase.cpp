@@ -1279,26 +1279,22 @@ cVec3Ret_00627000 cCreatureCameraBase_s0062_6db0::GetAudioAnchorPosition()
 // @ 0x00627060
 void SP::cCreatureCameraBase::InitCreatureData(SP::cAnimatingCreature * pCreature)
 {
+  struct Helper {
+    static __forceinline void SetDesired(SP::cCreatureCameraBase* self, float theta, float phi, float dist) {
+      self->mCameraData.desiredPlayerTheta = theta;
+      self->mCameraData.desiredPlayerPitch = SseClamp(phi, self->mMinCameraPhi, self->mMaxCameraPhi);
+      self->mCameraData.desiredPlayerDistance = max_(0.1f, dist);
+    }
+  };
+  float theta0 = gA0 * kDegToRad;
+  float pitch = gA1 * kDegToRad;
   float radius = gA2;
-  float theta0 = gA0 * 0.017453292f;
-  float pitch = gA1 * 0.017453292f;
   mCameraData.currentPlayerTheta = 0.0f;
-  float a = 0.0f;
-  if (0.0f <= mMinCameraPhi) a = mMinCameraPhi;
-  if (mMaxCameraPhi <= a) a = mMaxCameraPhi;
-  mCameraData.currentPlayerPitch = a;
+  mCameraData.currentPlayerPitch = SseClamp(0.0f, mMinCameraPhi, mMaxCameraPhi);
   mCameraData.currentPlayerDistance = 2.0f;
-  float lo = mMinCameraPhi;
-  float hi = mMaxCameraPhi;
   mTransformNeedsUpdating = 1;
-  mCameraData.desiredPlayerTheta = theta0;
-  if (pitch <= lo) pitch = lo;
-  if (hi <= pitch) pitch = hi;
-  mCameraData.desiredPlayerPitch = pitch;
-  float dist = 0.1f;
-  if (radius > 0.1f) dist = radius;
-  mCameraData.desiredPlayerDistance = dist;
-  *(SP::cAnimatingCreature**)((char*)this + 0x74) = pCreature;  // mDepends.mAnimCreature
+  Helper::SetDesired(this, theta0, pitch, radius);
+  mDepends.mAnimCreature = pCreature;
   mDepends.SetLocalExtents();
   InitCameraData();
 }

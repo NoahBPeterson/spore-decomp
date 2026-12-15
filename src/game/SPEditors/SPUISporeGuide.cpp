@@ -580,36 +580,29 @@ int __stdcall FindRange(int* p, unsigned short* key)
 // @ 0x00674230
 unsigned* FillVec::FillInsert(unsigned count, unsigned value)
 {
-    unsigned* p = (unsigned*)this;
-    unsigned* begin = (unsigned*)p[0];
-    unsigned have = (p[1] - (unsigned)begin) >> 1;
-    if (have < count) {
-        unsigned* oldEnd = (unsigned*)((char*)begin + have * 2);
-        for (unsigned* it = begin; it < oldEnd; ) {
-            unsigned cnt = ((unsigned)((char*)oldEnd - (char*)it - 1) >> 1) + 1;
-            unsigned i = cnt >> 1;
-            while (i--) { *it++ = value & 0xffff | value << 0x10; }
-            for (i = cnt & 1; i; --i) { *(unsigned short*)it = (unsigned short)value; it = (unsigned*)((char*)it + 2); }
+    unsigned short** p = (unsigned short**)this;
+    if (count <= (unsigned)(p[1] - p[0])) {
+        unsigned short* begin = p[0];
+        unsigned short* mid = begin + count;
+        for (unsigned short* it = begin; it < mid; ++it) {
+            *it = (unsigned short)value;
         }
-        // The binary grows the (wide-string) vector with WString::append_n_char rather than a
-        // plain fill: have < count means the existing buffer can't hold the range.
-        append_n_char(count - have, value);
-    } else {
-        unsigned* mid = (unsigned*)((char*)begin + count * 2);
-        for (unsigned* it = begin; it < mid; ) {
-            unsigned cnt = ((unsigned)((char*)mid - (char*)it - 1) >> 1) + 1;
-            unsigned i = cnt >> 1;
-            while (i--) { *it++ = value & 0xffff | value << 0x10; }
-            for (i = cnt & 1; i; --i) { *(unsigned short*)it = (unsigned short)value; it = (unsigned*)((char*)it + 2); }
-        }
-        void* src = (void*)p[1];
-        void* dst = (void*)(p[0] + count * 2);
+        unsigned short* dst = p[0] + count;
+        unsigned short* src = p[1];
         if (dst != src) {
-            memmove(dst, src, 2);
-            p[1] = p[1] + (((char*)src - (char*)dst) >> 1) * -2;
+            unsigned short* end = p[1];
+            memmove(dst, src, ((end - src) + 1) * 2);
+            p[1] -= (src - dst);
         }
+    } else {
+        unsigned short* begin = p[0];
+        unsigned short* end = begin + (p[1] - p[0]);
+        for (unsigned short* it = begin; it < end; ++it) {
+            *it = (unsigned short)value;
+        }
+        append_n_char(count - (p[1] - p[0]), value);
     }
-    return p;
+    return (unsigned*)p;
 }
 
 // @ 0x006742f0

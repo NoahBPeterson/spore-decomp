@@ -22,6 +22,10 @@ extern "C" char g_1489e64[];
 extern "C" char g_1489e54[];
 extern "C" char g_1489fa0[];
 extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
+extern "C" char g_1526cb4[];
+extern "C" char g_1526cc0[];
+extern "C" char g_1526ccc[];
+extern "C" char g_1526cd8[];
 
 #include "game/types.h"
 #include "SP/cSPUIFeedEditAssetView.h"
@@ -3425,33 +3429,41 @@ bool cSPUIFeedEdit_s0065_ea00::LoadFilter(int param, bool b)
 char cSPUIFeedEdit_s0065_ea00::AddAsset(int a, int b, int c, void* img)
 {
     char* s = (char*)this;
-    if (img == 0) return 0;
-    uint64_t key = (uint64_t)(uint32_t)a | ((uint64_t)(uint32_t)b << 32);
-    HashIter64 itA = ((Tbl64F*)(s + 0xd8))->Find(&key);
     char result = 0;
-    if ((int)itA.mpNode == *(int*)(*(int*)(s + 0xdc) + *(int*)(s + 0xe0) * 4)) {
-        HashIter64 itB = ((Tbl64F*)(s + 0xf8))->Find(&key);
-        if ((int)itB.mpNode == *(int*)(*(int*)(s + 0xfc) + *(int*)(s + 0x100) * 4)) {
-            ((AssetVec*)&mAssetList)->push_back();
-            AssetInfo_s0065_ea00* e = (AssetInfo_s0065_ea00*)(*(int*)(s + 0xc8) - 0x10);
-            e->mnAssetID = key;
-            e->mnType = c;
-            ((TextSlot*)&e->mpImage)->Assign(img);
-            HashIter64 itC = ((Tbl64F*)(s + 0x118))->Find(&key);
-            if (itC.mpNode != ((Tbl64F*)(s + 0x118))->End()) {
-                int res[2];
-                ((HashtableU64*)(s + 0x118))->erase(res, itC.mpNode, itC.mpBucket);
-            } else {
-                TrueType64 t = { 0 };
-                ((Tbl2I*)(s + 0xf8))->DoInsertValue(&key, t);
+    if (img) {
+        int* endA = ((Tbl64F*)(s + 0xd8))->End();
+        if (((Tbl64F*)(s + 0xd8))->Find((const uint64_t*)&a).mpNode == endA) {
+            int* endB = ((Tbl64F*)(s + 0xf8))->End();
+            if (((Tbl64F*)(s + 0xf8))->Find((const uint64_t*)&a).mpNode == endB) {
+                ((AssetVec*)&mAssetList)->push_back();
+                AssetInfo_s0065_ea00* e = (AssetInfo_s0065_ea00*)(*(int*)(s + 0xc8) - 0x10);
+                *(int*)&e->mnAssetID = a;
+                *((int*)&e->mnAssetID + 1) = b;
+                e->mnType = c;
+                if ((unsigned int)img & 0x100)
+                    ((TextSlot*)&e->mpImage)->Assign(img);
+                else
+                    ((TextSlot*)&e->mpImage)->Assign(img);
+                bool erased = false;
+                {
+                    HashIter64 itC = ((Tbl64F*)(s + 0x118))->Find((const uint64_t*)&a);
+                    if (itC.mpNode != ((Tbl64F*)(s + 0x118))->End()) {
+                        ((HashtableU64*)(s + 0x118))->erase((int*)&itC, itC.mpNode, itC.mpBucket);
+                        erased = true;
+                    }
+                }
+                if (!erased) {
+                    TrueType64 t = { 0 };
+                    ((Tbl2I*)(s + 0xf8))->DoInsertValue((const uint64_t*)&a, t);
+                }
+                ((cSPUIFeedEdit*)this)->FUN_0065cae0();
+                ((cSPUIFeedEdit_s0065_d050*)this)->FUN_0065d490();
+                result = 1;
             }
-            ((cSPUIFeedEdit*)this)->FUN_0065cae0();
-            ((cSPUIFeedEdit_s0065_d050*)this)->FUN_0065d490();
-            result = 1;
         }
+        ((cSPUIFeedEdit_s0065_d050*)this)->ShowAsset(a, b);
+        ((cSPUIFeedEdit*)this)->UpdateStrings();
     }
-    ((cSPUIFeedEdit_s0065_d050*)this)->ShowAsset(a, b);
-    ((cSPUIFeedEdit*)this)->UpdateStrings();
     return result;
 }
 
@@ -3485,8 +3497,9 @@ char cSPUIFeedEdit_s0065_ea00::HandleMessage(int msg, int* data)
     char* s = (char*)this;
     if (msg == 0x3b27023) {
         if (data) {
-            AddAsset(data[4], data[5], data[6], (void*)data[7]);
-            ((cSPUIFeedEdit_s0065_d050*)this)->UpdateGrid();
+            cSPUIFeedEdit_s0065_ea00* self = (cSPUIFeedEdit_s0065_ea00*)(s - 0x10);
+            self->AddAsset(data[4], data[5], data[6], (void*)data[7]);
+            ((cSPUIFeedEdit_s0065_d050*)self)->UpdateGrid();
         }
         return 1;
     }
@@ -3494,13 +3507,20 @@ char cSPUIFeedEdit_s0065_ea00::HandleMessage(int msg, int* data)
         if (msg == 0x3cdd5f9) {
             IWindow_s0065_ea00* ms = (IWindow_s0065_ea00*)SP::MessageServer();
             (*(void(__thiscall*)(void*, int, int, int))Vslot(ms, 0x14))(ms, 0x53dd093, 0, 0);
-            if (s) FUN_00809db0((void*)0x1526cb4, *(void**)(s + 0xfffffff4 + 0x14 + 0x14));
-            return 1;
+            return FUN_00809db0((s - 0x10) ? (s - 4) : 0, g_1526cb4);
         }
-        if (msg == 0x49a3777) { return 1; }
+        if (msg == 0x49a3777) {
+            IWindow_s0065_ea00* ms = (IWindow_s0065_ea00*)SP::MessageServer();
+            (*(void(__thiscall*)(void*, int, int, int))Vslot(ms, 0x14))(ms, 0x53dd093, 0, 0);
+            return FUN_00809db0((s - 0x10) ? (s - 4) : 0, g_1526cc0);
+        }
         if (msg == 0x1dd7bda9 && data && data[1] && data[0] != 1) {
-            if (*(int*)(s + 0x7c) == 0) return 1;
-            if (*(int*)(s + 0x7c) == 1) return 1;
+            switch (*(int*)(s + 0x7c)) {
+            case 0:
+                return FUN_00809db0((s - 0x10) ? (s - 4) : 0, g_1526ccc);
+            case 1:
+                return FUN_00809db0((s - 0x10) ? (s - 4) : 0, g_1526cd8);
+            }
         }
         *(char*)(s + 0x138) = 0;
     }
@@ -4946,99 +4966,103 @@ void Panel_s00ed_6720::Rebuild(int which)
     mPage34->AsInterface(0);
     mPage3c->Vis(0);
     mPage38->Vis(0);
-    (*(void(__thiscall**)(void*, int))(*(uint32_t**)mList40)[0x30])(mList40, 0);
+    (*(void(__thiscall***)(void*, int))mList40)[0x30](mList40, 0);
     mPage14->SetActive(0);
     mPage18->SetActiveB(0);
-    (*(void(__thiscall**)(void*, int))(*(uint32_t**)mMenu)[6])(mMenu, 0);
+    (*(void(__thiscall***)(void*, int))mMenu)[6](mMenu, 0);
 
-    IWindow_s00ed_6720* pTabWin = 0;
-    IWindow_s00ed_6720* pIconWin = 0;
     IWindow_s00ed_6720* pLastIconWin = 0;
-    int lastIconState = 0;
 
     if (which != -1) {
         cAudioSystem* at = GetSystemAT();
-        if (at != 0)
-            at->GetState();
-        RecordEvent2(0x8c35f293, 0);
+        int state = at ? at->GetState() : 0;
+        RecordEvent2(0x8c35f293, state);
     }
 
-    if (which == 0) {
+    switch (which) {
+    case 0:
+    {
         mPage14->SetActive(1);
         mPage18->SetActiveB(1);
-        (*(void(__thiscall**)(void*, int))(*(uint32_t**)mList40)[0x30])(mList40, 1);
+        (*(void(__thiscall***)(void*, int))mList40)[0x30](mList40, 1);
         mPage30->AsInterface(1);
-        mPage3c->Vis(1);
-        mPage3c->Hook(0);
+        mPage38->Vis(1);
+        ((cPage*)this)->Hook(0);
 
-        pTabWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7104132, true));
-        if (pTabWin == 0)
-            pIconWin = 0;
-        else {
-            (*(void(__thiscall**)(void*))(*(uint32_t**)pTabWin)[0])(pTabWin);
-            pIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)pTabWin)[3])(pTabWin, 0x8ed27e7a);
+        IWindow_s00ed_6720* pTabWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7104132, true));
+        IWindow_s00ed_6720* b1;
+        if (pTabWin != 0) {
+            (*(void(__thiscall***)(void*))pTabWin)[0](pTabWin);
+            b1 = (IWindow_s00ed_6720*)(*(void*(__thiscall***)(void*, uint32_t))pTabWin)[3](pTabWin, 0x8ed27e7a);
+        } else {
+            b1 = 0;
         }
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 4, 0);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 0x20, 0);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 1, 1);
+        (*(void(__thiscall***)(void*, int, int))b1)[10](b1, 4, 0);
+        (*(void(__thiscall***)(void*, int, int))b1)[10](b1, 0x20, 0);
+        (*(void(__thiscall***)(void*, int, int))b1)[10](b1, 1, 1);
 
-        pIconWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7104130, true));
-        if (pIconWin == 0)
+        IWindow_s00ed_6720* pIconWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7104130, true));
+        if (pIconWin != 0) {
+            (*(void(__thiscall***)(void*))pIconWin)[0](pIconWin);
+            pLastIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall***)(void*, uint32_t))pIconWin)[3](pIconWin, 0x8ed27e7a);
+        } else {
             pLastIconWin = 0;
-        else {
-            (*(void(__thiscall**)(void*))(*(uint32_t**)pIconWin)[0])(pIconWin);
-            pLastIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)pIconWin)[3])(pIconWin, 0x8ed27e7a);
         }
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 4, 1);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 0x20, 1);
-        lastIconState = 0;
+        (*(void(__thiscall***)(void*, int, int))pLastIconWin)[10](pLastIconWin, 4, 1);
+        (*(void(__thiscall***)(void*, int, int))pLastIconWin)[10](pLastIconWin, 0x20, 1);
+        (*(void(__thiscall***)(void*, int, int))pLastIconWin)[10](pLastIconWin, 1, 0);
+        if (pIconWin != 0)
+            (*(void(__thiscall***)(void*))pIconWin)[1](pIconWin);
+        if (pTabWin != 0)
+            (*(void(__thiscall***)(void*))pTabWin)[1](pTabWin);
+        break;
     }
-    else if (which == 1) {
+    case 1:
         g_16c7aa4_s00ed_6720->FUN_00ef13b0(1);
         mSel20 = (int)mSet1c;
-        mPage3c->Hook(1);
+        ((cPage*)this)->Hook(1);
         return;
-    }
-    else if (which == 2) {
-        pTabWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7105378, true));
+    case 2:
+    {
+        IWindow_s00ed_6720* pTabWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7105378, true));
         if (pTabWin != 0)
-            (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pTabWin)[0x1f])(pTabWin, 1, 1);
-        (*(void(__thiscall**)(void*, int))(*(uint32_t**)mMenu)[6])(mMenu, 1);
-        mPage30->AsInterface(1);
+            (*(void(__thiscall***)(void*, int, int))pTabWin)[0x1f](pTabWin, 1, 1);
+        (*(void(__thiscall***)(void*, int))mMenu)[6](mMenu, 1);
+        mPage34->AsInterface(1);
         mPage3c->Vis(1);
-        mPage3c->Hook(2);
+        ((cPage*)this)->Hook(2);
 
         pTabWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7104132, true));
-        if (pTabWin == 0)
-            pIconWin = 0;
-        else {
-            (*(void(__thiscall**)(void*))(*(uint32_t**)pTabWin)[0])(pTabWin);
-            pIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)pTabWin)[3])(pTabWin, 0x8ed27e7a);
+        IWindow_s00ed_6720* b1;
+        if (pTabWin != 0) {
+            (*(void(__thiscall***)(void*))pTabWin)[0](pTabWin);
+            b1 = (IWindow_s00ed_6720*)(*(void*(__thiscall***)(void*, uint32_t))pTabWin)[3](pTabWin, 0x8ed27e7a);
+        } else {
+            b1 = 0;
         }
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 4, 1);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 0x20, 1);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 1, 0);
+        (*(void(__thiscall***)(void*, int, int))b1)[10](b1, 4, 1);
+        (*(void(__thiscall***)(void*, int, int))b1)[10](b1, 0x20, 1);
+        (*(void(__thiscall***)(void*, int, int))b1)[10](b1, 1, 0);
 
-        pIconWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7104130, true));
-        if (pIconWin == 0)
+        IWindow_s00ed_6720* pIconWin = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7104130, true));
+        if (pIconWin != 0) {
+            (*(void(__thiscall***)(void*))pIconWin)[0](pIconWin);
+            pLastIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall***)(void*, uint32_t))pIconWin)[3](pIconWin, 0x8ed27e7a);
+        } else {
             pLastIconWin = 0;
-        else {
-            (*(void(__thiscall**)(void*))(*(uint32_t**)pIconWin)[0])(pIconWin);
-            pLastIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)pIconWin)[3])(pIconWin, 0x8ed27e7a);
         }
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 4, 0);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 0x20, 0);
-        lastIconState = 1;
+        (*(void(__thiscall***)(void*, int, int))pLastIconWin)[10](pLastIconWin, 4, 0);
+        (*(void(__thiscall***)(void*, int, int))pLastIconWin)[10](pLastIconWin, 0x20, 0);
+        (*(void(__thiscall***)(void*, int, int))pLastIconWin)[10](pLastIconWin, 1, 1);
+        if (pIconWin != 0)
+            (*(void(__thiscall***)(void*))pIconWin)[1](pIconWin);
+        if (pTabWin != 0)
+            (*(void(__thiscall***)(void*))pTabWin)[1](pTabWin);
+        break;
     }
-    else {
+    default:
         return;
     }
-
-    (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 1, lastIconState);
-    if (pIconWin != 0)
-        (*(void(__thiscall**)(void*))(*(uint32_t**)pIconWin)[1])(pIconWin);
-    if (pTabWin != 0)
-        (*(void(__thiscall**)(void*))(*(uint32_t**)pTabWin)[1])(pTabWin);
 }
 
 // @ 0x00ed6a10

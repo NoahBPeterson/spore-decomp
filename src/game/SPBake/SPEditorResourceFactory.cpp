@@ -1659,22 +1659,54 @@ bool cEditorModelParser::ReadULong(unsigned long* out)
 // @ 0x004be420
 void ParserBlockOps::AddBlock(int index)
 {
-    ModelBlockVec* pVec = (ModelBlockVec*)(((cEditorModelParser*)this)->m3aa0 + 0x98);
-    int count = (pVec->mpEnd - pVec->mpBegin) / 0x1d8;
-    if (count <= index) {
+    struct Row3 {
+        float v[3];
+        __forceinline float& operator[](int c) { return v[c]; }
+    };
+    struct Mat33 {
+        Row3 r[3];
+        __forceinline Row3& operator[](int row) { return r[row]; }
+        __forceinline void SetDiagOne(int rowIdx, int colIdx) {
+            Row3& row = (*this)[rowIdx];
+            row[colIdx] = HK_REAL_ONE;
+        }
+    };
+    struct BlockView {
+        int mField00;
+        int mField04;
+        int mField08;
+        int mField0C;
+        uint8_t mPad10[0x5c - 0x10];
+        Mat33 mMatrix;
+        uint8_t mPad80[0x84 - 0x80];
+        int mField84;
+        uint8_t mPad88[0x1d8 - 0x88];
+    };
+    struct VecView {
+        int mpBegin;
+        int mpEnd;
+        int mpCap;
+        __forceinline int Size() const { return (mpEnd - mpBegin) / 0x1d8; }
+        __forceinline BlockView* Begin() const { return (BlockView*)mpBegin; }
+    };
+    struct H {
+        static __forceinline void Pad() { uint32_t s[123]; }
+    };
+    int count = ((VecView*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Size();
+    if (index >= count) {
         int newCount = index + 1;
-        pVec->Reserve(newCount);
-        ModelBlock* base = (ModelBlock*)pVec->mpBegin;
-        memset_impl((char*)base + count * 0x1d8, 0, (newCount - count) * 0x1d8);
+        ((ModelBlockVec*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Reserve(newCount);
+        H::Pad();
+        memset_impl((char*)((VecView*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Begin() + count * 0x1d8, 0, (newCount - count) * 0x1d8);
         for (int i = count; i < newCount; ++i) {
-            ModelBlock* e = &base[i];
+            BlockView* e = (BlockView*)(*(int*)(((cEditorModelParser*)this)->m3aa0 + 0x98) + i * 0x1d8);
             e->mField00 = -1;
             e->mField04 = -1;
             e->mField08 = -1;
             e->mField0C = -1;
-            e->mMatrix[0][0] = HK_REAL_ONE;
-            e->mMatrix[1][1] = HK_REAL_ONE;
-            e->mMatrix[2][2] = HK_REAL_ONE;
+            e->mMatrix.SetDiagOne(0, 0);
+            e->mMatrix.SetDiagOne(1, 1);
+            e->mMatrix.SetDiagOne(2, 2);
             e->mField84 = 3;
         }
     }

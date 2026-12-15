@@ -886,23 +886,69 @@ extern "C" void* __cdecl FUN_00900b10(void* p, size_t size) throw(...);       //
 // @ 0x006155f0
 void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
 {
+    struct MapOps {
+        HandlerPair_s0061_4f20* mpBegin;
+        HandlerPair_s0061_4f20* mpEnd;
+        HandlerPair_s0061_4f20* mpCapacity;
+        int mAlloc;
+        int pad4;
+        char16less_s0061_4f20 mCompare;
+        HandlerPair_s0061_4f20* begin() { return mpBegin; }
+        HandlerPair_s0061_4f20* end() { return mpEnd; }
+        HandlerPair_s0061_4f20* erase(HandlerPair_s0061_4f20* first, HandlerPair_s0061_4f20* last) {
+            copy_705250((Quad16 const*)last, (Quad16 const*)mpEnd, (Quad16*)first);
+            mpEnd -= (last - first);
+            return first;
+        }
+        void clear() { erase(begin(), end()); }
+    };
     HandlerPair_s0061_4f20 p;
-    gStartHandlers.clear();
+    ((MapOps*)&gStartHandlers)->clear();
     ((HandlerMap*)&gStartHandlers)->DoReallocate(2);
-    SetHandler(p, L"AssetIdList", &SP::Pollen::cServerResponse_s0061_4f20::Noop);             // L"AssetIdList"
-    gStartHandlers.insert(p);
-    SetHandler(p, L"PollinatorResponse", &SP::Pollen::cServerResponse_s0061_4f20::StartPollinatorResponse);   // L"PollinatorResponse"
-    gStartHandlers.insert(p);
-    gEndHandlers.clear();
+    {
+        PmfCast c;
+        c.pmf = &SP::Pollen::cServerResponse_s0061_4f20::Noop;
+        p.second = c.m;
+        p.first = L"AssetIdList";
+        gStartHandlers.insert(p);
+    }
+    {
+        PmfCast c;
+        c.pmf = &SP::Pollen::cServerResponse_s0061_4f20::StartPollinatorResponse;
+        p.second = c.m;
+        p.first = L"PollinatorResponse";
+        gStartHandlers.insert(p);
+    }
+    ((MapOps*)&gEndHandlers)->clear();
     ((HandlerMap*)&gEndHandlers)->DoReallocate(4);
-    SetHandler(p, L"Id", &SP::Pollen::cServerResponse_s0061_4f20::IDListElement);    // L"Id"
-    gEndHandlers.insert(p);
-    SetHandler(p, L"AssetIdList", &SP::Pollen::cServerResponse_s0061_4f20::Noop);             // L"AssetIdList"
-    gEndHandlers.insert(p);
-    SetHandler(p, L"PollinatorResponse", &SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse);   // L"PollinatorResponse"
-    gEndHandlers.insert(p);
-    SetHandler(p, L"Status", &SP::Pollen::cServerResponse_s0061_4f20::GetStatus);        // L"Status"
-    gEndHandlers.insert(p);
+    {
+        PmfCast c;
+        c.pmf = &SP::Pollen::cServerResponse_s0061_4f20::IDListElement;
+        p.first = L"Id";
+        p.second = c.m;
+        gEndHandlers.insert(p);
+    }
+    {
+        PmfCast c;
+        c.pmf = &SP::Pollen::cServerResponse_s0061_4f20::Noop;
+        p.second = c.m;
+        p.first = L"AssetIdList";
+        gEndHandlers.insert(p);
+    }
+    {
+        PmfCast c;
+        c.pmf = &SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse;
+        p.first = L"PollinatorResponse";
+        p.second = c.m;
+        gEndHandlers.insert(p);
+    }
+    {
+        PmfCast c;
+        c.pmf = &SP::Pollen::cServerResponse_s0061_4f20::GetStatus;
+        p.first = L"Status";
+        p.second = c.m;
+        gEndHandlers.insert(p);
+    }
     gXMLMemorySuite.malloc_fcn = FUN_006abeb0;
     gXMLMemorySuite.realloc_fcn = FUN_00900b10;
     gXMLMemorySuite.free_fcn = (void (__cdecl*)(void*))&f_47410;

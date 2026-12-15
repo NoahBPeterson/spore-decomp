@@ -1911,55 +1911,65 @@ void __cdecl destroy_global_2dd0()
 void PL::f02e00()
 {
     if (!g_mgr) return;
-    Big* obj = (Big*)FUN_00eebf80(MGR->f4);
+    void* f4 = MGR->f4;
+    Big* obj = (Big*)FUN_00eebf80(f4);
     if (!obj) return;
     GObj_s00f0_2160* scene = (GObj_s00f0_2160*)((GObj_s00f0_2160*)pGame)->f3e8a0(obj->h0);
 
-    WndC* wf8 = (WndC*)MGR->f8;
+    IW* wf8 = (IW*)MGR->f8;
     if (wf8) {
-        void* w = ((void*(__thiscall*)(void*, unsigned))((void**)wf8->vtable)[0x0c / 4])(wf8, 0x76c67df);
+        void* w = wf8->v0c(0x76c67df);
         if (w && w != MGR->f28) {
             if (!((PathObj_s00c6_7560__g7*)VEC30)->Fn68250(w)) return;
-            ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
-            if (scene->b20 == 0) {
-                char* e = obj->begin + MGR->curIdx * 0x34;
-                bool ok;
-                ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
-                if (ok) *(int*)(e + 0x30) = 2;
-            } else {
-                int n = (int)((obj->end - obj->begin) / 0x34);
-                for (int i = 0; i < n; ++i) {
-                    char* e = obj->begin + i * 0x34;
-                    bool ok;
-                    ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
-                    if (ok) *(int*)(e + 0x30) = 2;
+            ((::Scenario9*)pGame)->f45970();
+            bool ok;
+            if (scene->b20) {
+                struct Item34 { char pad[0x1c]; Vector3 v1c; char pad28[8]; int f30; };
+                int d0 = 0; int d1 = 0;
+                Item34* const* ents = (Item34* const*)&obj->begin;
+                for (int i = 0; i < (int)((obj->end - obj->begin) / 0x34); ++i) {
+                    _ReadWriteBarrier();
+                    ((COrnList*)VEC30)->Collect((Vector3Vec*)&(*ents)[i].v1c, (char*)&ok);
+                    if (ok) (*ents)[i].f30 = 2;
                 }
+            } else {
+                ((COrnList*)VEC30)->Collect((Vector3Vec*)(obj->begin + MGR->curIdx * 0x34 + 0x1c), (char*)&ok);
+                if (ok) *(int*)(obj->begin + MGR->curIdx * 0x34 + 0x30) = 2;
             }
-            ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45a80();
-            if (MGR->f10 == MGR->f8 && MGR->f10) {
-                void* p = MGR->f10;
-                MGR->f10 = 0;
-                (*(void(__thiscall**)(void*))((char*)*(void**)p + 4))(p);
-            }
-            if (MGR->f8) {
-                void* p = MGR->f8;
-                MGR->f8 = 0;
-                (*(void(__thiscall**)(void*))((char*)*(void**)p + 4))(p);
-            }
+            ((::Scenario9*)pGame)->f45a80();
+            struct ARC {
+                Ref* mp;
+                __forceinline void clear() {
+                    Ref* p = mp;
+                    if (p) { mp = 0; p->v4(); }
+                }
+            };
+            if (MGR->f10 == MGR->f8)
+                ((ARC*)&MGR->f10)->clear();
+            ((ARC*)&MGR->f8)->clear();
             return;
         }
     }
 
-    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
-    VecBox local;
-    local.fromVec(&MGR->vec8c);
+    ((::Scenario9*)pGame)->f45970();
+    struct VecBox20 {
+        void* begin;
+        void* end;
+        void* cap;
+        void* f0c;
+        int   pad10;
+        __forceinline ~VecBox20() {
+            if (begin && ((int*)begin)[-1]) operator delete[](begin);
+        }
+    };
+    VecBox20 local;
+    ((VecBox*)&local)->fromVec(&MGR->vec8c);
     ((void(__thiscall*)(PL*, int))((void**)vtable)[0x20 / 4])(this, 0);
-    ((::ScenarioObj*)&(*(GObj_s00f0_2160*)pGame))->f_42a00((int)(obj));
+    ((::ScenarioObj*)pGame)->f_42a00((int)(obj));
     if (g_015acb40) FUN_00eec940(&local, 0);
     FUN_00eef4b0(&local);
-    (*(GObj_s00f0_2160*)pGame).f414b0();
-    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45a80();
-    if (local.begin && ((int*)local.begin)[-1]) operator delete[](local.begin);
+    ((GObj_s00f0_2160*)pGame)->f414b0();
+    ((::Scenario9*)pGame)->f45a80();
 }
 
 // @ 0x00f03010
@@ -2130,29 +2140,31 @@ void PL_s00f0_31a0::f03440()
         }
     }
 
-    if (MGR_s00f0_31a0->f10) {
-        IW* r = (IW*)((IW*)MGR_s00f0_31a0->f10)->v0c(0x076c67df);
+    IW* f10 = (IW*)MGR_s00f0_31a0->f10;
+    if (f10) {
+        IW* r = (IW*)f10->v0c(0x076c67df);
         if (r) {
             if ((void*)r == MGR_s00f0_31a0->f28) {
                 r->v64();
             } else {
                 ((PathObj_s00c6_7560__g7*)((char*)MGR_s00f0_31a0 + 0x30))->Fn68190(r);
-                Big_s00f0_31a0* b = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->f4);
+                void* f4_ = MGR_s00f0_31a0->f4;
+                Big_s00f0_31a0* b = (Big_s00f0_31a0*)FUN_00eebf80(f4_);
                 GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)pGame->f3e8a0(*(void**)b);
-                if (*(uint8_t*)((char*)q + 0x20) == 0) {
-                    bool ok;
+                bool ok;
+                if (*(uint8_t*)((char*)q + 0x20)) {
+                    struct Item34 { char pad[0x1c]; Vector3 v1c; char pad28[8]; int f30; };
+                    Item34* const* ents = (Item34* const*)&b->begin;
+                    for (int i = 0; i < (int)((b->end - b->begin) / 0x34); ++i) {
+                        _ReadWriteBarrier();
+                        ((COrnList*)((char*)MGR_s00f0_31a0 + 0x30))->Collect((Vector3Vec*)&(*ents)[i].v1c, (char*)&ok);
+                        if (ok)
+                            (*ents)[i].f30 = 2;
+                    }
+                } else {
                     ((COrnList*)((char*)MGR_s00f0_31a0 + 0x30))->Collect((Vector3Vec*)(b->begin + MGR_s00f0_31a0->f0 * 0x34 + 0x1c), (char*)&ok);
                     if (ok)
                         *(int*)(b->begin + MGR_s00f0_31a0->f0 * 0x34 + 0x30) = 2;
-                } else {
-                    int n = (int)((b->end - b->begin) / 0x34);
-                    for (int i = 0; i < n; ++i) {
-                        char* e = b->begin + i * 0x34;
-                        bool ok;
-                        ((COrnList*)((char*)MGR_s00f0_31a0 + 0x30))->Collect((Vector3Vec*)(e + 0x1c), (char*)&ok);
-                        if (ok)
-                            *(int*)(e + 0x30) = 2;
-                    }
                 }
                 ((CUI*)*(void**)((char*)g_Simulator + 0xd4))->f_efbbe0(0x61, 0x62);
             }
@@ -2168,22 +2180,26 @@ void PL_s00f0_31a0::f03440()
             ((::Scenario9*)pGame)->f45a80();
             pGame->f414b0();
         }
-    } else if (g_015acb40 && MGR_s00f0_31a0->f4) {
-        pGame->f3bbd0(MGR_s00f0_31a0->f4, 1);
+    } else if (g_015acb40) {
+        void* f4 = MGR_s00f0_31a0->f4;
+        if (f4)
+            pGame->f3bbd0(f4, 1);
     }
 
     IW* p = (IW*)SP::GameViewManager();
-    void* pvt = *(void**)p;
-    void* cur = ((void* (__thiscall*)(void*))*(void**)((char*)pvt + 0x34))(p);
-    if (cur != MGR_s00f0_31a0->f10) {
-        GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)MGR_s00f0_31a0->f10);
+    void* f10_cur = MGR_s00f0_31a0->f10;
+    if (((void* (__thiscall*)(void*))((void**)*(void**)p)[0x34 / 4])(p) != f10_cur) {
+        void* f10_ = MGR_s00f0_31a0->f10;
+        GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)f10_);
         if (q) {
             void* x = FUN_00ae66d0(q);
             ((IW*)q)->v28(0);
-            if (x == MGR_s00f0_31a0->f8 && MGR_s00f0_31a0->f8) {
+            if (x == MGR_s00f0_31a0->f8) {
                 void* y = MGR_s00f0_31a0->f8;
-                MGR_s00f0_31a0->f8 = 0;
-                (*(void (__thiscall**)(void*))((char*)*(void**)y + 4))(y);
+                if (y) {
+                    MGR_s00f0_31a0->f8 = 0;
+                    (*(void (__thiscall**)(void*))((char*)*(void**)y + 4))(y);
+                }
             }
             IW* z = (IW*)((IW*)q)->vac();
             if (z)
@@ -2191,15 +2207,15 @@ void PL_s00f0_31a0::f03440()
         }
     }
 
-    if (MGR_s00f0_31a0->fC) {
-        void* y = MGR_s00f0_31a0->fC;
+    void* yC = MGR_s00f0_31a0->fC;
+    if (yC) {
         MGR_s00f0_31a0->fC = 0;
-        (*(void (__thiscall**)(void*))((char*)*(void**)y + 4))(y);
+        (*(void (__thiscall**)(void*))((char*)*(void**)yC + 4))(yC);
     }
-    if (MGR_s00f0_31a0->f10) {
-        void* y = MGR_s00f0_31a0->f10;
+    void* y10 = MGR_s00f0_31a0->f10;
+    if (y10) {
         MGR_s00f0_31a0->f10 = 0;
-        (*(void (__thiscall**)(void*))((char*)*(void**)y + 4))(y);
+        (*(void (__thiscall**)(void*))((char*)*(void**)y10 + 4))(y10);
     }
 }
 

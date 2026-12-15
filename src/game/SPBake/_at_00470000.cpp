@@ -225,31 +225,48 @@ void* BallConnectorIface::QueryInterface(u32 id)
 // @ 0x0047f5a0
 void __fastcall cSPEditorHandle_UpdateModelTransforms(cSPEditorHandle_s0047_f520* self)
 {
+    struct Xf {
+        u16 flags;
+        i16 count;
+        Vec3 pos;
+        u32 pad10;
+        Mat3 rot;
+        __forceinline void SetPos(const Vec3& p) {
+            pos = p;
+            flags |= 4;
+            ++count;
+        }
+        __forceinline void SetRot(const Mat3& r) {
+            rot = r;
+            flags |= 2;
+            ++count;
+        }
+    };
+    struct H {
+        static __forceinline void AssignMat(Mat3& dst, const void* src) {
+            dst.Assign(src);
+        }
+        static __forceinline cMWModel_s0047_f520* Model(cSPEditorHandle_s0047_f520* s) {
+            return s->mModel;
+        }
+        static __forceinline cMWModel_s0047_f520* Overdraw(cSPEditorHandle_s0047_f520* s) {
+            return s->mOverdrawModel;
+        }
+        static __forceinline Xf* Transform(cMWModel_s0047_f520* m) {
+            return (Xf*)((char*)m + 8);
+        }
+    };
     Vec3 pos;
     Mat3 rot;
     self->GetHandlePosition(&pos);
-    rot.Assign((char*)self->mBlock + 0x60);
-    cMWModel_s0047_f520* m = self->mModel;
-    if (m) {
-        u16* f = (u16*)((char*)m + 8);
-        *(Vec3*)(f + 2) = pos;
-        f[0] |= 4;
-        *(i16*)(f + 1) += 1;
-        u16* g = (u16*)((char*)self->mModel + 8);
-        *(Mat3*)((char*)g + 0x14) = rot;
-        g[0] |= 2;
-        *(i16*)(g + 1) += 1;
+    H::AssignMat(rot, (char*)self->mBlock + 0x60);
+    if (H::Model(self)) {
+        H::Transform(H::Model(self))->SetPos(pos);
+        H::Transform(H::Model(self))->SetRot(rot);
     }
-    cMWModel_s0047_f520* od = self->mOverdrawModel;
-    if (od) {
-        u16* f = (u16*)((char*)od + 8);
-        *(Vec3*)(f + 2) = pos;
-        f[0] |= 4;
-        *(i16*)(f + 1) += 1;
-        u16* g = (u16*)((char*)self->mOverdrawModel + 8);
-        *(Mat3*)((char*)g + 0x14) = rot;
-        g[0] |= 2;
-        *(i16*)(g + 1) += 1;
+    if (H::Overdraw(self)) {
+        H::Transform(H::Overdraw(self))->SetPos(pos);
+        H::Transform(H::Overdraw(self))->SetRot(rot);
     }
 }
 

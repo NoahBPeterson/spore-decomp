@@ -1164,7 +1164,7 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     void AddEntries(KeyVec* keys);                               // 0x00655b00
     void Update(int arg);                                        // 0x00655ed0
     void UpdateAll();                                            // 0x0064ecc0
-    void FUN_654d00();                                           // 0x00654d00
+    __declspec(noinline) void FUN_654d00();                      // 0x00654d00
     void UpdateStatsText();                                      // 0x006528f0
     void UpdateScrollRegion();                                   // 0x006524a0
     int  FindFirstVisibleEntry();                                // 0x00653b80
@@ -1411,13 +1411,13 @@ GridEntry_s0065_35b0* CopyRange(GridEntry_s0065_35b0* first, GridEntry_s0065_35b
 GridEntry_s0065_35b0* UninitializedCopy(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* dest);      // 0x64f7c0
 GridEntry_s0065_35b0* DestroyRange(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* dest);           // 0x64f840
 void       CopyBackward(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* destEnd);        // 0x64f950
-GridEntry_s0065_35b0* GetPartitionA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot);          // 0x652e70
+GridEntry_s0065_35b0* GetPartitionA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot, CompareA compare); // 0x652e70
 GridEntry_s0065_35b0* GetPartitionB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot, TypeGridEntrySort_s0065_35b0* compare = 0);  // 0x653110
 void       MakeHeapA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last);                               // 0x6533d0
 void       AdjustHeapA(GridEntry_s0065_35b0* first, int top, int heapSize, int pos, GridEntry_s0065_35b0 value);  // 0x6525d0
 extern "C" void       FUN_00653470(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last) throw(...);                               // 0x653470
 void       PartialSortB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last, TypeGridEntrySort_s0065_35b0* compare = 0);  // 0x653230
-GridEntry_s0065_35b0  MedianA(GridEntry_s0065_35b0 a, GridEntry_s0065_35b0 b, GridEntry_s0065_35b0 c);                             // 0x6515a0
+const GridEntry_s0065_35b0& MedianA(const GridEntry_s0065_35b0& a, const GridEntry_s0065_35b0& b, const GridEntry_s0065_35b0& c, CompareA compare); // 0x6515a0
 GridEntry_s0065_35b0** FUN_0064f730(GridEntry_s0065_35b0** pOut, GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last,
                          GridEntry_s0065_35b0* initial, unsigned count);                           // 0x0064f730
 struct GridVec_s0065_35b0 {
@@ -1471,6 +1471,7 @@ inline const GridEntry_s0065_35b0& medianRef(const GridEntry_s0065_35b0& a, cons
     return b;
 }
 void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last);
+void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last, CompareA compare); // 0x00653960
 struct cSPUIAssetGrid_s0065_35b0 {
     int GridScanFwd();
     int GridScanRev();
@@ -1548,6 +1549,8 @@ struct U8Vec {
     unsigned* mpBegin;
     unsigned* mpEnd;
     unsigned* mpCapacity;
+    void* mAlloc[2];
+    void DoInsertValue(unsigned* pos, const unsigned& val); // 0x004558a0
 };
 struct AssetGrid {
     void UpdateAssets(void* filter, void* feedItem);  // 0x00654730
@@ -1677,56 +1680,70 @@ extern "C" void* __cdecl FUN_00656240(void* first, void* last, KeyVec_s0065_6310
 // @ 0x006483d0
 void GridVec_s0064_7f40::DoInsertValuesEnd(Entry14_s0064_7f40* pos, unsigned int n, const Entry14_s0064_7f40& v)
 {
-    if ((unsigned int)(mpCapacity - mpEnd) < n) {
+    typedef Entry14_s0064_7f40 Entry;
+    typedef VectorCopy::Iterator<Entry> CopyResult;
+    extern CopyResult __cdecl UninitCopyOut_006453e0(Entry*, Entry*, Entry*, VectorCopy::Tag);
+    extern void __cdecl UninitFillN_00645510(Entry*, unsigned int, const Entry*, VectorCopy::Tag);
+    struct Local {
+        static __forceinline Entry* UninitCopyDestroy(Entry* first, Entry* last, Entry* dest) {
+            Entry* res = UninitCopy_00645450(first, last, dest);
+            f6454c0(first, last, dest);
+            return res;
+        }
+        static inline unsigned int GetNewCapacity(unsigned int currentCapacity) {
+            return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
+        }
+        static inline Entry* DoAllocate(unsigned int cap) {
+            return cap
+                ? (Entry*)operator new[](cap * 0x14, "Editor", 0, 0,
+                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+                : 0;
+        }
+    };
+    struct TempEntry {
+        uint32_t f00, f04, f08;
+        IRef2* h0c;
+        RefObj* h10;
+        TempEntry(const Entry& src) {
+            ((::Ent20x*)this)->Copy((const Ent20*)&src);
+        }
+        ~TempEntry() {
+            if (h10) h10->Release();
+            if (h0c) h0c->Release();
+        }
+    };
+
+    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const TempEntry local(v);
+            const unsigned int elemsAfter = (unsigned int)(mpEnd - pos);
+            Entry* const oldEnd = mpEnd;
+            if (n < elemsAfter) {
+                UninitCopyOut_006453e0(oldEnd - n, oldEnd, oldEnd, VectorCopy::Tag());
+                mpEnd += n;
+                f6461d0(pos, oldEnd - n, oldEnd);
+                f6460b0(pos, pos + n, (const Entry*)&local);
+            } else {
+                UninitFillN_00645510(oldEnd, n - elemsAfter, (const Entry*)&local, VectorCopy::Tag());
+                mpEnd += n - elemsAfter;
+                UninitCopyOut_006453e0(pos, oldEnd, mpEnd, VectorCopy::Tag());
+                mpEnd += elemsAfter;
+                f6460b0(pos, oldEnd, (const Entry*)&local);
+            }
+        }
+    } else {
         const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
-        unsigned int newCapacity = oldSize ? oldSize * 2 : 1;
-        unsigned int want = oldSize + n;
-        if (want < newCapacity)
-            want = newCapacity;
-        Entry14_s0064_7f40* pNew;
-        if (want)
-            pNew = (Entry14_s0064_7f40*)operator new[](want * 0x14, "Editor", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        else
-            pNew = 0;
-        Entry14_s0064_7f40* pNewEnd = UninitCopy_00645450(mpBegin, pos, pNew);
-        f6454c0(mpBegin, pos, pNew);
-        f645510(pNewEnd, n, &v);
-        Entry14_s0064_7f40* pFillEnd = pNewEnd + n;
-        Entry14_s0064_7f40* const oldEnd = mpEnd;
-        Entry14_s0064_7f40* pNewEnd2 = UninitCopy_00645450(pos, oldEnd, pFillEnd);
-        f6454c0(pos, oldEnd, pFillEnd);
+        const unsigned int grow = Local::GetNewCapacity(oldSize);
+        const unsigned int newCap = grow > (oldSize + n) ? grow : (oldSize + n);
+        Entry* const pNew = Local::DoAllocate(newCap);
+        Entry* pNewEnd = Local::UninitCopyDestroy(mpBegin, pos, pNew);
+        UninitFillN_00645510(pNewEnd, n, &v, VectorCopy::Tag());
+        Entry* pNewEnd2 = Local::UninitCopyDestroy(pos, mpEnd, pNewEnd + n);
         if (mpBegin)
             operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd2;
-        mpCapacity = pNew + want;
-    } else if (n != 0) {
-        Entry14_s0064_7f40 local;
-        reinterpret_cast<EntryOps*>((Entry14_s0064_7f40*)((::Ent20x*)(&local))->Copy((Ent20 const*)&v));
-        const unsigned int elemsAfter = (unsigned int)(mpEnd - pos);
-        if (n < elemsAfter) {
-            Entry14_s0064_7f40* const oldEnd = mpEnd;
-            Entry14_s0064_7f40* const pSplit = oldEnd - n;
-            Entry14_s0064_7f40* pOut;
-            f6453e0(&pOut, pSplit, oldEnd, oldEnd);
-            mpEnd += n;
-            f6461d0(pOut, pSplit, oldEnd);
-            f6460b0(pOut, pOut + n, &local);
-        } else {
-            f645510(mpEnd, n - elemsAfter, &local);
-            const unsigned int added = n - elemsAfter;
-            Entry14_s0064_7f40* const oldEnd = mpEnd;
-            Entry14_s0064_7f40* pOut2;
-            mpEnd += added;
-            f6453e0(&pOut2, pos, oldEnd, mpEnd);
-            mpEnd += elemsAfter;
-            f6460b0(pos, oldEnd, &local);
-        }
-        if (local.h10.p)
-            local.h10.p->Release();
-        if (local.h0c.p)
-            local.h0c.p->Release();
+        mpCapacity = pNew + newCap;
     }
 }
 
@@ -3511,46 +3528,59 @@ GridVec_s0065_25d0& GridVec_s0065_25d0::operator=(const GridVec_s0065_25d0& x)
 // @ 0x00652c90
 void GridVec_s0065_25d0::DoInsertValues(GridEntry_s0065_25d0* position, unsigned n, const GridEntry_s0065_25d0& value)
 {
-    if (n == 0)
-        return;
-    if ((unsigned)(mpCapacity - mpEnd) < n) {
-        const unsigned nSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nNew = nSize + n;
-        unsigned grow = nSize * 2;
-        if (nSize == 0)
-            grow = 1;
-        if (nNew < grow)
-            nNew = grow;
-        GridEntry_s0065_25d0* pNewData =
-            (GridEntry_s0065_25d0*)operator new[](nNew * sizeof(GridEntry_s0065_25d0), "Editor", 0, 0,
-                                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
-                                                 "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
-                                                 "EASTL/allocator.h",
-                                                 0xd1);
-        GridEntry_s0065_25d0* pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
-        UninitializedFillN(pNewEnd, n, value, 0);
-        pNewEnd += n;
-        UninitializedCopy(position, mpEnd, pNewEnd);
+    typedef GridEntry_s0065_25d0 Entry;
+    typedef VectorCopy::Iterator<Entry> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_0064f730(Entry*, Entry*, Entry*, VectorCopy::Tag);
+    extern Entry* __cdecl DestroyRange(Entry*, Entry*, Entry*);
+    extern Entry* __cdecl UninitializedFillN(Entry*, unsigned, const Entry&, VectorCopy::Tag);
+    struct Local {
+        static __forceinline Entry* UninitCopyDestroy(Entry* first, Entry* last, Entry* dest) {
+            Entry* res = UninitializedCopy(first, last, dest);
+            DestroyRange(first, last, dest);
+            return res;
+        }
+    };
+
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const Entry temp(value);
+            const unsigned nEnd = (unsigned)(mpEnd - position);
+            Entry* const pOldEnd = mpEnd;
+            if (n < nEnd) {
+                UninitializedCopy_0064f730(pOldEnd - n, pOldEnd, pOldEnd, VectorCopy::Tag());
+                mpEnd += n;
+                CopyBackward(position, pOldEnd - n, pOldEnd);
+                FUN_00651670(position, position + n, temp);
+            } else {
+                UninitializedFillN(pOldEnd, n - nEnd, temp, VectorCopy::Tag());
+                mpEnd += n - nEnd;
+                UninitializedCopy_0064f730(position, pOldEnd, mpEnd, VectorCopy::Tag());
+                mpEnd += nEnd;
+                FUN_00651670(position, pOldEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        unsigned nGrowSize = nPrevSize * 2;
+        if (nPrevSize <= 0)
+            nGrowSize = 1;
+        unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        Entry* pNewData = nNewSize
+            ? (Entry*)operator new[](nNewSize * sizeof(Entry), "Editor", 0, 0,
+                                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
+                                      "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
+                                      "EASTL/allocator.h",
+                                      0xd1)
+            : 0;
+        Entry* pNewEnd = Local::UninitCopyDestroy(mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, value, VectorCopy::Tag());
+        Entry* const pNewEnd2 = pNewEnd + n;
+        Entry* pEnd = Local::UninitCopyDestroy(position, mpEnd, pNewEnd2);
         if (mpBegin && ((unsigned*)mpBegin)[-1])
             operator delete[](mpBegin);
         mpBegin = pNewData;
-        mpEnd = pNewData + nSize + n;
-        mpCapacity = pNewData + nNew;
-    } else {
-        GridEntry_s0065_25d0 temp(value);
-        const unsigned nEnd = (unsigned)(mpEnd - position);
-        if (n < nEnd) {
-            UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
-            CopyBackward(position, mpEnd - n, mpEnd);
-            mpEnd += n;
-            FUN_00651670(position, position + n, temp);
-        } else {
-            UninitializedFillN(mpEnd, n - nEnd, temp, 0);
-            mpEnd += n - nEnd;
-            UninitializedCopy(position, mpEnd - n, mpEnd);
-            mpEnd += nEnd;
-            FUN_00651670(position, mpEnd - n, temp);
-        }
+        mpEnd = pEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
@@ -3781,34 +3811,39 @@ int cSPUIAssetGrid_s0065_35b0::GridScanRev()
 // @ 0x00653cf0
 void* cSPUIAssetView::VerbCollect(unsigned enabled)
 {
-    void* self = this;
-    char* s = (char*)self;
-    *(void**)(s + 0x10) = s + 0x18;
-    *(void**)(s + 4) = s + 0x18;
-    *(void**)(s + 0) = s + 0x18;
-    *(void**)(s + 8) = s + 0x18 + 0x78;
-    if (!enabled)
-        return self;
-    void* v = ((ModeViewGetter*)(uintptr_t)enabled)->Get(true);   // retail's ecx is the argument itself
-    char* begin = *(char**)v;
-    for (unsigned i = 0; i < (unsigned)((*(char**)((char*)v + 4) - begin) / 0x34); ++i) {
-        uint32_t verb = cSPUIAssetView_InitVerbCollection(*(uint32_t*)(begin + i * 0x34));
-        if (verb) {
+    struct VecHelper {
+        static __forceinline void Insert(char* __restrict s, int* pos, const uint32_t& val) {
             char* end = *(char**)(s + 4);
-            int* lo = FUN_00555a20((int*)*(void**)s, (int*)end, (int*)&verb, s[0x90]);
-            if (lo == (int*)end) {
-                if (end == *(char**)(s + 8)) {
-                    ((FixedPtrVec*)s)->DoInsertValue(lo, &verb);
-                } else {
-                    *(char**)(s + 4) = end + 4;
-                    if (end)
-                        *(uint32_t*)end = verb;
-                }
-            } else if (verb < (uint32_t)*lo) {
-                ((FixedPtrVec*)s)->DoInsertValue(lo, &verb);
+            if (pos == (int*)end && end != *(char**)(s + 8)) {
+                *(char**)(s + 4) = end + 4;
+                if (end)
+                    *(uint32_t*)end = *(const volatile uint32_t*)&val;
+            } else {
+                ((FixedPtrVec*)s)->DoInsertValue(pos, &val);
             }
         }
+    };
+    void* self = this;
+    char* __restrict s = (char* __restrict)self;
+    char* buf = s + 0x18;
+    *(void**)(s + 0x10) = buf;
+    *(void**)(s + 4) = buf;
+    *(void**)(s + 0) = buf;
+    *(void**)(s + 8) = buf + 0x78;
+    if (enabled) {
+        void* v = ((ModeViewGetter*)(uintptr_t)enabled)->Get(true);
+        for (unsigned i = 0; i < (unsigned)((*(char**)((char*)v + 4) - *(char**)v) / 0x34); ++i) {
+            uint32_t verb = cSPUIAssetView_InitVerbCollection(*(uint32_t*)(*(char**)v + i * 0x34));
+            if (verb) {
+                char* end = *(char**)(s + 4);
+                int* lo = FUN_00555a20((int*)*(void**)s, (int*)end, (int*)&verb, s[0x90]);
+                if (lo == (int*)end || verb < (uint32_t)*lo)
+                    VecHelper::Insert(s, lo, verb);
+            }
+        }
+        return self;
     }
+    _ReadWriteBarrier();
     return self;
 }
 
@@ -3829,16 +3864,18 @@ void GridVec_s0065_35b0::resize(unsigned n)
 }
 
 // @ 0x00653f50
-void QuickSortImplA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, int kRecursionCount)
+void QuickSortImplA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, int kRecursionCount, CompareA compare)
 {
     while (((last - first) > kQuickSortLimit) && (kRecursionCount > 0)) {
-        GridEntry_s0065_35b0 pivot = MedianA(*first, *(first + (last - first) / 2), *(last - 1));
-        GridEntry_s0065_35b0* position = GetPartitionA(first, last, pivot);
-        QuickSortImplA(position, last, --kRecursionCount);
+        GridEntry_s0065_35b0* position = GetPartitionA(
+            first, last,
+            MedianA(*first, *(first + (last - first) / 2), *(last - 1), compare),
+            compare);
+        QuickSortImplA(position, last, --kRecursionCount, compare);
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSortA(first, last, last);
+        PartialSortA(first, last, last, compare);
 }
 
 // @ 0x00654100
@@ -4291,9 +4328,9 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
 }
 
 // @ 0x00654d00
-void FUN_00654d00(void* self)
+__declspec(noinline) void cSPUIAssetGrid_s0065_53b0::FUN_654d00()
 {
-    char* s = (char*)self;
+    char* s = (char*)this;
     s[0x1e8] = 0;
     void* p = *(void**)(s + 0xfc);
     if (p) {
@@ -4302,8 +4339,8 @@ void FUN_00654d00(void* self)
             ((AssetObjStub*)q)->f_00659340();
         *(void**)(s + 0xfc) = 0;
     }
-    void* item = FUN_0066a800(*(int*)(s + 0x1a0));
     s[0x100] = 0;
+    void* item = FUN_0066a800(*(int*)(s + 0x1a0));
     if (item) {
         (*(void(__thiscall**)(void*))((char*)*(void**)item + 4))(item);
         U8Vec vec;
@@ -4311,22 +4348,11 @@ void FUN_00654d00(void* self)
         if (*(void**)(s + 0xe0)) {
             void* list = ((ModeViewGetter*)*(void**)(s + 0xe0))->Get(false);
             char* begin = *(char**)list;
-            char* end = *(char**)((char*)list + 4);
-            while (begin != end) {
-                unsigned v = *(unsigned*)begin;
+            while (begin != *(char**)((char*)list + 4)) {
                 if (vec.mpEnd < vec.mpCapacity) {
-                    *vec.mpEnd++ = v;
+                    ::new ((void*)vec.mpEnd++) unsigned(*(unsigned*)begin);
                 } else {
-                    // vector<unsigned>::DoInsertValue(&vec, &v): grow
-                    unsigned n = (unsigned)(vec.mpEnd - vec.mpBegin);
-                    unsigned cap = n ? n * 2 : 1;
-                    unsigned* nd = (unsigned*)::operator new(cap * 4);
-                    for (unsigned i = 0; i < n; ++i) nd[i] = vec.mpBegin[i];
-                    nd[n] = v;
-                    if (vec.mpBegin) ::operator delete(vec.mpBegin);
-                    vec.mpBegin = nd;
-                    vec.mpEnd = nd + n + 1;
-                    vec.mpCapacity = nd + cap;
+                    vec.DoInsertValue(vec.mpEnd, *(unsigned*)begin);
                 }
                 begin += 0x34;
             }
@@ -4336,7 +4362,7 @@ void FUN_00654d00(void* self)
         if (vec.mpBegin && ((unsigned*)vec.mpBegin)[-1])
             ::operator delete(vec.mpBegin);
     }
-    ((GridHelper*)self)->Update0x650470();
+    ((GridHelper*)this)->Update0x650470();
     *(int*)(s + 0x198) = 1;
     if (item)
         (*(void(__thiscall**)(void*))((char*)*(void**)item + 8))(item);
@@ -4794,15 +4820,51 @@ void* FUN_00656240(void* first, void* last, IntKeyVec keys)
 // @ 0x00656310
 void cSPUIAssetView_s0065_6310::m56310(void* range)
 {
-    KeyVec_s0065_6310 keys;
+    struct RawKeyVec {
+        void* mpBegin;
+        void* mpEnd;
+        void* mpCapacityEnd;
+        void* mAlloc;
+        void* mAllocBuf;
+        void* mAllocSize;
+        unsigned int mStore[30];
+        unsigned char mFlag;
+    };
+    struct ArgKeyVec {
+        void* mpBegin;
+        void* mpEnd;
+        void* mpCapacityEnd;
+        void* mAlloc;
+        void* mAllocBuf;
+        void* mAllocSize;
+        unsigned int mStore[30];
+        unsigned char mFlag;
+        ArgKeyVec(const RawKeyVec& k, void* extra) {
+            mpBegin = 0;
+            char* buf = (char*)mStore;
+            mAllocBuf = buf;
+            mpEnd = buf;
+            mpBegin = buf;
+            mpCapacityEnd = buf + sizeof(mStore);
+            ((KeyVec_s0065_6310*)(void*)this)->Op654050(k.mpBegin, k.mpEnd, extra);
+        }
+        ArgKeyVec(const ArgKeyVec& o) {
+            mpBegin = o.mpBegin;
+        }
+    };
+    struct Entry16 { char b[16]; };
+    RawKeyVec keys;
     unsigned int extra;
+    ((KeyVec_s0065_6310*)(void*)&keys)->Init(mE0);
     char* base = (char*)range;
-    char* oldEnd = *(char**)(base + 4);
-    keys.Init(mE0);
-    char* p = (char*)FUN_00656240(*(void**)base, *(char**)(base + 4),
-                                  MakeKeys(keys.mpBegin, keys.mpEnd, (void*)extra));
-    copy_705250(oldEnd, *(void**)(base + 4), p);
-    int n = (int)((oldEnd - p) >> 4);
-    *(char**)(base + 4) += -(n << 4);
+    Entry16* oldEnd = *(Entry16**)(base + 4);
+    typedef void* (__cdecl *OrigFilterFn)(void*, void*, KeyVec_s0065_6310);
+    typedef void* (__cdecl *FilterFn)(void*, void*, ArgKeyVec);
+    Entry16* p = (Entry16*)((FilterFn)(void*)(OrigFilterFn)FUN_00656240)(*(void**)base, *(void**)(base + 4),
+                                  ArgKeyVec(keys, (void*)extra));
+    void* curEnd = *(void**)(base + 4);
+    _ReadWriteBarrier();
+    copy_705250(oldEnd, curEnd, p);
+    *(Entry16**)(base + 4) -= (unsigned)(oldEnd - p);
     if (keys.mpBegin && keys.mpBegin != keys.mAllocBuf) operator_delete_0(keys.mpBegin);
 }

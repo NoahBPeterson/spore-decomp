@@ -28,3 +28,6 @@
 ../src/game/SPEditors/SPUIFeedFilter.cpp  _FeedRangeConstruct  00660ad0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_006612b0@MapRoot34@@QAEPAXPAX@Z  006612b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?HasAnyAsset@cSPUIFeedFilter@@QAE_NI@Z  00661a10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?Matches@FeedOwner@@QAE_NPAUKeyProvider@@D@Z  00660880  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661180@@YADPAX0@Z  00661180  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661390@Vec34@@QAEPAU1@PAU1@@Z  00661390  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

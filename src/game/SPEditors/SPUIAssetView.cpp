@@ -1475,59 +1475,69 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
 }
 
 // @ 0x00659ec0
-void FUN_00659ec0(void* pSelf)
+__declspec(noinline) void G::FUN_00659ec0()
 {
-    char* self = (char*)pSelf;
+    struct VecU32 {
+        uint32_t* mpBegin;
+        uint32_t* mpEnd;
+        uint32_t* mpCap;
+        int mAlloc0;
+        int mAlloc1;
+        VecU32() : mpBegin(0), mpEnd(0), mpCap(0) {}
+        ~VecU32() {
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+        }
+    };
+
+    char* self = (char*)this;
     bool bAny = false;
 
     void* pModel = *(void**)(self + 0x90);
     if (pModel != 0)
     {
-        // The model exposes an array of asset entries via vtable+0x8c into a local vector.
-        void* pBegin = 0;
-        void* pEnd = 0;
-        void* pCap = 0;
-        bool bHave = ((bool (*)(void*, void*, void*, void*))(*(void***)pModel)[0x8c / 4])(
-            pModel, &pBegin, &pEnd, &pCap);
-        int nCount = ((char*)pEnd - (char*)pBegin) >> 2;
-        if (bHave && nCount > 0) {
-            // Two adjacent window ids per entry, starting at 0x4b2511... - 0x10 and incrementing.
-            uint32_t id = 0xb4daee50;
-            int nIdx = 0;
-            for (int i = nCount; i != 0; --i) {
-                void* pWinA = ((cSPUILayout*)(self + 0x20))->FindWindowByID(id - 0x10, true);
-                void* pWinB = ((cSPUILayout*)(self + 0x20))->FindWindowByID(id, true);
-                if (pWinA && pWinB) {
-                    if (*(int*)((char*)pBegin + nIdx) == 0) {
-                        ((void (*)(void*, int, int))(*(void***)pWinB)[0x7c / 4])(pWinB, 1, 0);
-                        ((void (*)(void*, int, int))(*(void***)pWinA)[0x7c / 4])(pWinA, 1, 0);
-                    } else {
-                        bAny = true;
-                        ((void (*)(void*, int, int))(*(void***)pWinB)[0x7c / 4])(pWinB, 1, 1);
-                        ((void (*)(void*, int, int))(*(void***)pWinA)[0x7c / 4])(pWinA, 1, 1);
+        VecU32 vec;
+        _ReadWriteBarrier();
+        if (((bool (__thiscall*)(void*, VecU32*))(*(void***)pModel)[0x8c / 4])(pModel, &vec))
+        {
+            if ((int)(vec.mpEnd - vec.mpBegin) > 0)
+            {
+                int nIdx = 0;
+                uint32_t id = 0xb4daee50;
+                int count = (int)(vec.mpEnd - vec.mpBegin);
+                do {
+                    cSPUILayout* pLayout = *(cSPUILayout**)(self + 0x20);
+                    EA::UTFWin::IWindow* pWinA = pLayout->FindWindowByID(id - 0x10, true);
+                    EA::UTFWin::IWindow* pWinB = (*(cSPUILayout**)(self + 0x20))->FindWindowByID(id, true);
+                    if (pWinA && pWinB) {
+                        if (*(uint32_t*)(nIdx + (char*)vec.mpBegin) == 0) {
+                            ((void (__thiscall*)(void*, int, bool))(*(void***)pWinB)[0x7c / 4])(pWinB, 1, false);
+                            ((void (__thiscall*)(void*, int, bool))(*(void***)pWinA)[0x7c / 4])(pWinA, 1, false);
+                        } else {
+                            bAny = true;
+                            ((void (__thiscall*)(void*, int, bool))(*(void***)pWinB)[0x7c / 4])(pWinB, 1, true);
+                            ((void (__thiscall*)(void*, int, bool))(*(void***)pWinA)[0x7c / 4])(pWinA, 1, true);
 
-                        void* pKey = 0;
-                        int pPM = PropertyManager();
-                        bool bGs = ((bool (*)(int, uint32_t, uint32_t, void*))(*(void***)pPM)[0x2c / 4])(
-                            pPM, *(uint32_t*)((char*)pBegin + nIdx), 0xf865c777, &pKey);
-                        if (bGs && GetPropertyAsKey(pKey, 0x54d95162, &pKey)) {
-                            SetWindowImage_00807bb0(pWinA, &pKey, -1);
+                            EA::AutoRefCount<EA::COM::IRefCount> pProp;
+                            EA::ResourceMan::Key key;
+                            SP::cIPropertyManager* pPM = SP::PropertyManager();
+                            bool bGs = ((bool (__thiscall*)(void*, uint32_t, uint32_t, EA::COM::IRefCount**))(*(void***)pPM)[0x2c / 4])(
+                                pPM, *(uint32_t*)((char*)vec.mpBegin + nIdx), 0xf865c777, pProp.AsPPTypeParam());
+                            if (bGs && ((bool (__cdecl*)(void*, uint32_t, void*))((int (__cdecl*)(void*, uint32_t, void*))&GetPropertyAsKey))(pProp.get(), 0x54d95162, &key)) {
+                                SetWindowImage_00807bb0(pWinB, &key, -1);
+                            }
                         }
-                        if (pKey)
-                            ((void (*)(void*))(*(void***)pKey)[1])(pKey);
                     }
-                }
-                nIdx += 4;
-                ++id;
+                    nIdx += 4;
+                    ++id;
+                } while (--count != 0);
             }
         }
-        if (pBegin && *(int*)((char*)pBegin - 4) != 0)
-            operator delete[](pBegin);
     }
 
     void* pRollover = *(void**)(self + 0x64);
     if (pRollover)
-        ((void (*)(void*, int, int))(*(void***)pRollover)[0x7c / 4])(pRollover, 1, 0);
+        ((void (__thiscall*)(void*, int, bool))(*(void***)pRollover)[0x7c / 4])(pRollover, 1, bAny);
 }
 
 // @ 0x0065a070

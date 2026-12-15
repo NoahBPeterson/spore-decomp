@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00ed0ce0 632  large event dispatcher (838 B): case bodies and register scheduling differ [equiv: WEAK 398 valid 15.1% coverage]
-00ed1550 651  species/avatar edit update (809 B): register scheduling and pointer arithmetic differ [equiv: UNSUPPORTED 0 valid inputs (profile-manager global faults)]

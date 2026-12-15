@@ -370,7 +370,7 @@ struct IInputHost {
     V4
     virtual bool v3c();                                // +0x3c
     V
-    virtual void v44(uint key);                        // +0x44
+    virtual void v44(bool key);                        // +0x44
     V
     virtual void v4c(uint key, uint state);            // +0x4c
     virtual void v50(uint id, float x, float y, uint flags);  // +0x50
@@ -384,7 +384,7 @@ struct IInputMgr {
     V4 V2
     virtual void v38(int mode);                        // +0x38
     V2 V
-    virtual void v48(uint key);                        // +0x48
+    virtual void v48(bool key);                        // +0x48
     V
     virtual uint v50(uint key, uint state);            // +0x50
     virtual bool v54(uint id, float x, float y, uint flags);  // +0x54
@@ -713,7 +713,7 @@ public:
     void*     mpd4;                 // +0xd4
     void*     mpd8;                 // +0xd8
 
-    void __thiscall FUN_00ef07d0(u32 k);
+    void __thiscall FUN_00ef07d0(bool k);
     u8   __thiscall FUN_00ef08b0(u32 a, u32 b);
     u8   __thiscall FUN_00ef0900(u32 x, u32 y, u32 arg);
     u8   __thiscall FUN_00ef09f0(u32 a, float b, float c, u32 d);
@@ -3324,9 +3324,8 @@ struct Res {                                      // object returned by Owner::F
 struct InputMgr { virtual void i0(); virtual void i1(); virtual void i2(); virtual void i3(); virtual void i4(); virtual void i5(); virtual bool IsKey(unsigned k); };
 InputMgr* GameInputManager_s00ef_d020();                     // 0x00b3d250
 extern "C" bool __cdecl FUN_00f212c0(int v) throw(...);                 // 0x00f212c0
-struct ObjQ2 : ObjQ {
-  void F5ce30(void* a, void* b, float c);         // 0x00efce30 (retail: ecx this, caller pops the 12 argument bytes; cl cannot express that, so ours pops them itself)
-};
+struct ObjQ2 : ObjQ {};
+static void __cdecl F5ce30(ObjQ2* self, void* a, void* b, float c); // 0x00efce30
 struct Mgr2 { int F3dc70(Thing2* t); };           // 0x00f3dc70
 struct G2b { char pad_0[0x14]; void* f14; char pad_18[0x74 - 0x18]; Mgr2* f74; };
 extern G2b* g_G2b;            // 0x016c7aa4
@@ -3502,6 +3501,7 @@ struct GObj {
     void F36450(int, int, void*);  // 0x00f36450 ret 0xc
     void F38330(int);              // 0x00f38330 ret 4
     void F32410();                 // 0x00f32410
+    void F352E0();                 // 0x00f352e0
     void F427C0();                 // 0x00f427c0
     void F45970();
     void* F3E8A0(int);                 // 0x00f3e8a0 ret 4
@@ -3838,7 +3838,7 @@ bool CEditor::OnMouseUp(uint id, float x, float y, uint flags)
 }
 
 // @ 0x00ef07d0
-void __thiscall Strategy::FUN_00ef07d0(u32 k)
+void __thiscall Strategy::FUN_00ef07d0(bool k)
 {
     if (gGameMode != 4)
         return;
@@ -3847,16 +3847,13 @@ void __thiscall Strategy::FUN_00ef07d0(u32 k)
 
     g_15ad298->v44(k);
 
-    SP::MessageServer()->v84();
-    u8 b = SPUIHelpers::IsAppWindowActive();
+    bool hasMsg = (SP::MessageServer()->v84() != 0);
+    u8 active = SPUIHelpers::IsAppWindowActive();
     IMsgNode* node = SP::MessageServer()->v48(0);
-    bool hit = false;
-    if (node != 0 && node->vc(0xcf428691) != 0)
-        hit = true;
-    if (hit || !(u8)k || b)
+    if ((node != 0 && node->vc(0xcf428691) != 0) || !active || hasMsg)
         SP::GameInputManager()->v48(k);
 
-    if ((u8)k)
+    if (k)
         return;
 
     if (g_15ad298->v3c()) {
@@ -8411,27 +8408,23 @@ extern "C" int __cdecl FUN_00efc910() throw(...)
 static bool __cdecl FUN_00efc930(Vec3* out)
 {
     Vec3 lo, hi, res;
-    void* app = SP::App();
-    void* x = ((FN_v58)((*(void***)app)[0x16]))(app, &hi, &lo);
-    void* y = FUN_007c4900(x, 0);
-    (void)y;
+    ((AppObj*)SP::App())->GetViewer()->GetCameraRay((V3_s00ef_d020*)&hi, (V3_s00ef_d020*)&lo);
     CPlanetModelObj* pm = (CPlanetModelObj*)FUN_00b3d350();
     Vec3* v = pm->ProjectOpt(&res, &hi, &lo, 0);
-    out->x = v->x; out->y = v->y; out->z = v->z;
-    return (out->x != g_16c7b98 || out->y != g_16c7b9c || out->z != g_16c7ba0);
+    *out = *v;
+    if (out->x != g_16c7b98 || out->y != g_16c7b9c || out->z != g_16c7ba0)
+        return 1;
+    return 0;
 }
 
 // @ 0x00efc9c0
 bool __cdecl FUN_00efc9c0()
 {
     Vec3 v, lo, hi, res;
-    void* app = SP::App();
-    void* x = ((FN_v58)((*(void***)app)[0x16]))(app, &hi, &lo);
-    void* y = FUN_007c4900(x, 0);
-    (void)y;
+    ((AppObj*)SP::App())->GetViewer()->GetCameraRay((V3_s00ef_d020*)&hi, (V3_s00ef_d020*)&lo);
     CPlanetModelObj* pm = (CPlanetModelObj*)FUN_00b3d350();
     Vec3* r = pm->ProjectOpt(&res, &hi, &lo, 0);
-    v.x = r->x; v.y = r->y; v.z = r->z;
+    v = *r;
     if (v.x != g_16c7b98 || v.y != g_16c7b9c || v.z != g_16c7ba0)
         return 1;
     return 0;
@@ -8583,27 +8576,20 @@ void __fastcall FUN_00efcde0(void* p)
 }
 
 // @ 0x00efce30
-void ObjQ2::F5ce30(void* a, void* b, float c)
+static void __cdecl F5ce30(ObjQ2* self, void* a, void* b, float c)
 {
-    void* p = (void*)this;
-    int r;
-    if (p == 0)
-        r = 0;
-    else
-        r = ((FN1_ir)((*(void***)p)[3]))(p, 0x175cdc9);
-    if (*(int*)(r + 0x54) != 0) {
-        void* q = *(void**)(r + 0x54);
-        int s;
-        if (q == 0)
-            s = 0;
-        else
-            s = ((FN1_ir)((*(void***)q)[3]))(q, 0x175cdc9);
-        ((FN1_i)((*(void***)s)[0x15]))((void*)s, 1);
-        void* t = (void*)FUN_00b18e00((VObj*)(*(void**)(r + 0x54)));
+    void* r = EditorInterfaceCast(self);
+    if (*(void**)((char*)r + 0x54) != 0) {
+        _ReadWriteBarrier();
+        void* s = EditorInterfaceCast(*(void**)((char*)r + 0x54));
+        ((FN1_i)((*(void***)s)[0x15]))(s, 1);
+        VObj* f = (VObj*)*(void**)((char*)r + 0x54);
+        void* t = FUN_00b18e00(f);
         ((FN1_p)((*(void***)t)[0xe]))(t, a);
-        t = (void*)FUN_00b18e00((VObj*)(*(void**)(r + 0x54)));
+        t = FUN_00b18e00((VObj*)*(void**)((char*)r + 0x54));
         ((FN1_p)((*(void***)t)[0xf]))(t, b);
-        t = (void*)FUN_00b18e00((VObj*)(*(void**)(r + 0x54)));
+        VObj* last = (VObj*)*(void**)((char*)r + 0x54);
+        t = FUN_00b18e00(last);
         ((FN1_f)((*(void***)t)[0x10]))(t, c);
     }
 }
@@ -8670,7 +8656,7 @@ void CtlQ::Update()
           g = g_UI2;
           G = p;
           ((COrn*)g->f28)->Eae0((float*)((char*)q + 0x1e8));
-          ((ObjQ2*)obj)->F5ce30((char*)q + 0x1e8, (char*)q + 0x1f4, AT(float, q, 0x204));
+          F5ce30((ObjQ2*)obj, (char*)q + 0x1e8, (char*)q + 0x1f4, AT(float, q, 0x204));
         }
       }
       if (obj) {
@@ -9734,37 +9720,30 @@ void UI_s00ef_ee60::f_eff360(void* p)
 // @ 0x00eff3b0
 void UI_s00ef_ee60::f_eff3b0()
 {
-    void* entry = FUN_00b18e00((VObj*)(*(void**)((char*)g_mgr + 0xc)));
-    GObj* g = pGame;
+    VObj* h = (VObj*)(*(void**)((char*)g_mgr + 0xc));
+    void* entry = FUN_00b18e00(h);
+    GObj* g = this->pGame;
 
     if (*(uint8_t*)((char*)entry + 0x6e) == 0) {
         g->F38330(1);
-        g->F34560();
+        pGame->F34560();
 
-        // If the current placement object is the scenario-tutorial sentinel, tell the tutorial
-        // controller that the placement finished.
         void* v = p10;
         if (v != 0 && *(int*)((char*)v + 0x54) == 0x5184ae0d) {
-            void* ctx = *(void**)((char*)0x016c7aa4);
-            ctx = *(void**)((char*)ctx + 0xd4);
-            ((void (__thiscall*)(void*, int, int))0x00efbbe0)(ctx, 0xaa, 0xab);
+            ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0xaa, 0xab);
         }
     } else {
-        // 0x00f352e0 is a thiscall on the game object (it reads this->p1b0); the singleton drop
-        // that follows is a plain cdecl with no arguments.
-        ((void (__thiscall*)(void*))0x00f352e0)(g);
-        ((void (__cdecl*)())0x00f32410)();
+        g->F352E0();
+        pGame->F32410();
     }
 
-    // Release the tracked handle.
     void* old = *(void**)((char*)g_mgr + 0xc);
     if (old) {
         *(void**)((char*)g_mgr + 0xc) = 0;
         VCall0(old, 0x04);
     }
 
-    // Toggle the audio mute flag and drive the placement sound.
-    gAudioMuteFlag = (gAudioMuteFlag == 0.0f) ? 1.0f : 0.0f;
+    gAudioMuteFlag = (float)(gAudioMuteFlag == 0.0f);
     float level = gAudioMuteFlag;
 
     void* at = GetSystemAT();
@@ -9801,17 +9780,15 @@ void UI_s00ef_ee60::f_eff4c0(void* p, float f)
 // @ 0x00eff590
 void* UI_s00ef_ee60::f_eff590()
 {
-    char local10[8];
-    char local1c[12];
-    f_efc930();
-    void* model = FUN_00b3d350_s00ef_ee60();
-    ((cPlanetModel_s00b7_ea80*)model)->BuildSurfaceOrientation((Quat*)local10, (Vec3 const*)local1c);
+    Vec3 v;
+    efQuat4 q;
+    FUN_00efc930(&v);
+    ((cPlanetModel_s00b7_ea80*)FUN_00b3d350_s00ef_ee60())->BuildSurfaceOrientation((Quat*)&q, (Vec3 const*)&v);
     void* r = pGame->F33640(p10);
-    VObj_s00ef_ee60* o = (VObj_s00ef_ee60*)FUN_00b18e00((VObj*)r);
-    int a, b;
-    o->v38(&a);
-    o->v3c(&b);
-    o->v40(1.0f);
+    void* o = FUN_00b18e00((VObj*)r);
+    ((void (__thiscall*)(void*, void*))Vt(o)[0x38 / 4])(o, &v);
+    ((void (__thiscall*)(void*, void*))Vt(o)[0x3c / 4])(o, &q);
+    ((void (__thiscall*)(void*, float))Vt(o)[0x40 / 4])(o, 1.0f);
     return r;
 }
 

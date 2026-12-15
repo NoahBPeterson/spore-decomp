@@ -290,6 +290,16 @@ struct RowNode {
 };
 struct RowIter { RowNode* node; };
 struct InsertResult { RowNode* node; char inserted; char pad[3]; };
+struct RowIter2 {
+    RowNode* node;
+    RowIter2() {}
+    RowIter2(RowNode* n) : node(n) {}
+};
+struct InsertResult2 {
+    RowIter2 first;
+    bool second;
+    InsertResult2(RowIter2 f, bool s) : first(f), second(s) {}
+};
 struct RowMap {
     uint32_t mCompare;                                                          // +0
     struct Anchor { RowNode* mpNodeRight; RowNode* mpNodeLeft; RowNode* mpNodeParent; char mColor; char pad[3]; } mAnchor; // +4
@@ -303,6 +313,9 @@ struct RowMap {
     void find(RowIter* out, const RowKey* key);                                 // 0x00a05730
     void find64(RowIter* out, const RowKey* key);                               // 0x00a057f0
     __declspec(noinline) void* insert_hint(void* out, RowNode* pos, const RowValue* v, void* x); // 0x00598b50
+    __declspec(noinline) RowIter2 DoInsertValueImpl_b52(RowNode* parent, const RowValue& v, bool bForceToLeft); // 0x005982e0
+    __declspec(noinline) InsertResult2 DoInsertUnique_b52(const RowValue& v, TrueType tag); // 0x00598340
+    __declspec(noinline) RowIter2 insert_hint_b52(RowIter2 pos, const RowValue& v, TrueType x); // 0x00598b50
     __declspec(noinline) FixedVec4* find_or_insert(const uint64_t& key);        // 0x00598cb0
 };
 struct StatusMap {
@@ -493,7 +506,7 @@ struct UIntVector {
 }
 namespace SP {
 struct RefCountSlot {
-    void Assign(void* p);                                                   // 0x0061df40
+    __declspec(noalias) void Assign(void* p);                               // 0x0061df40
 };
 }
 namespace SP {
@@ -526,6 +539,7 @@ public:
     void FUN_00599c10(int a);                         // 0x00599c10
 
     bool AddCollectableItemInfo(int a, int b, int c, int d, int e, int f, int g); // 0x00598e90
+    bool AddCollectableItemInfo_rk(ResourceKey key, int d, int e, int f, int g); // 0x00598e90
 
     // external (not in this slice)
     void FUN_008286d0();                              // 0x008286d0
@@ -1694,30 +1708,38 @@ cItemSetIterator cItemSetRBTree::DoInsertValueImpl(cItemSetTreeNode* pNodeParent
 // @ 0x00598340
 void RowMap::DoInsertUnique(void* out, const RowValue* v, TrueType tag)
 {
-    RowNode* const header = (RowNode*)&mAnchor;
-    const RowKey vk = v->first;
-    RowNode* y = header;
+    (void)tag;
+    const uint64_t& k = *(const uint64_t*)&v->first;
+    RowNode* j = (RowNode*)&mAnchor;
+    RowNode* x = mAnchor.mpNodeParent;
     bool comp = true;
-    for (RowNode* x = mAnchor.mpNodeParent; x != 0; x = comp ? x->mpNodeLeft : x->mpNodeRight) {
-        y = x;
-        comp = KeyLess(vk, x->mValue.first);
+    while (x != 0) {
+        comp = k < *(const uint64_t*)&x->mValue.first;
+        j = x;
+        x = comp ? x->mpNodeLeft : x->mpNodeRight;
     }
-    RowNode* j = y;
+    RowNode* y;
+    if ((uintptr_t)this & 0x100) y = j; else y = j;
     if (comp) {
-        if (j == mAnchor.mpNodeLeft) {
-            int side = (y == header || KeyLess(vk, y->mValue.first)) ? 0 : 1;
+        if (j != mAnchor.mpNodeLeft) {
+            j = RBTreeDecrement(j);
+        } else {
+            int side;
+            if (j == (RowNode*)&mAnchor || k < *(const uint64_t*)&j->mValue.first) {
+                if ((uintptr_t)y & 0x100) side = 0; else side = 0;
+            } else {
+                if ((uintptr_t)y & 0x100) side = 1; else side = 1;
+            }
             RowNode* const n = DoCreateNode(v);
-            RBTreeInsert(n, y, &mAnchor, side);
+            RBTreeInsert(n, j, &mAnchor, side);
             ++mnSize;
             *(RowNode**)out = n;
             *((char*)out + 4) = 1;
             return;
         }
-        j = RBTreeDecrement(j);
     }
-    if (!(j->mValue.first.hi > vk.hi ||
-          (j->mValue.first.hi == vk.hi && j->mValue.first.lo >= vk.lo))) {
-        int side = (y == header || KeyLess(vk, y->mValue.first)) ? 0 : 1;
+    if (*(const uint64_t*)&j->mValue.first < k) {
+        int side = (y == (RowNode*)&mAnchor || k < *(const uint64_t*)&y->mValue.first) ? 0 : 1;
         RowNode* const n = DoCreateNode(v);
         RBTreeInsert(n, y, &mAnchor, side);
         ++mnSize;
@@ -1863,50 +1885,101 @@ void SP::cCollectableItems_s0059_8340::EnsureBaseUnlocksForEditor(uint32_t insta
 }
 
 // @ 0x00598b50
-void* RowMap::insert_hint(void* out, RowNode* pos, const RowValue* v, void* x)
+RowIter2 RowMap::insert_hint_b52(RowIter2 pos, const RowValue& v, TrueType x)
 {
-    (void)x;
-    RowNode* const header = (RowNode*)&mAnchor;
-    RowNode* const first = mAnchor.mpNodeRight;
-    bool useFallback = false;
-    if (pos != first && pos != header) {
-        RowNode* nb = RBTreeIncrement(pos);
-        if (KeyLess(pos->mValue.first, v->first) && KeyLess(v->first, nb->mValue.first)) {
-            if (pos->mpNodeRight != 0)
-                DoInsertValueImpl(out, nb, v, 1);
-            else
-                DoInsertValueImpl(out, pos, v, 0);
-            return out;
+    struct Helper {
+        static __forceinline RowIter2 CallInsertUnique(RowMap* m, const RowValue& v) {
+            InsertResult2 r = m->DoInsertUnique_b52(v, TrueType());
+            return r.first;
         }
-        useFallback = true;
+    };
+    (void)x;
+    if (pos.node != mAnchor.mpNodeRight && pos.node != (RowNode*)&mAnchor) {
+        RowIter2 itNext(pos);
+        itNext.node = RBTreeIncrement(itNext.node);
+        if (*(const uint64_t*)&pos.node->mValue.first < *(const uint64_t*)&v.first &&
+            *(const uint64_t*)&v.first < *(const uint64_t*)&itNext.node->mValue.first) {
+            if (pos.node->mpNodeRight)
+                return DoInsertValueImpl_b52(itNext.node, v, true);
+            else
+                return DoInsertValueImpl_b52(pos.node, v, false);
+        }
+        return Helper::CallInsertUnique(this, v);
     }
-    if (!useFallback && mnSize != 0 && KeyLess(first->mValue.first, v->first)) {
-        int side = (first == header || KeyLess(v->first, first->mValue.first)) ? 0 : 1;
-        RowNode* const n = DoCreateNode(v);
+    if (mnSize != 0 && *(const uint64_t*)&mAnchor.mpNodeRight->mValue.first < *(const uint64_t*)&v.first) {
+        RowNode* const first = mAnchor.mpNodeRight;
+        int side = (first == (RowNode*)&mAnchor || *(const uint64_t*)&v.first < *(const uint64_t*)&first->mValue.first) ? 0 : 1;
+        RowNode* const n = DoCreateNode(&v);
         RBTreeInsert(n, first, &mAnchor, side);
         ++mnSize;
-        *(RowNode**)out = n;
-        return out;
+        return RowIter2(n);
     }
-    {
-        InsertResult r;
-        DoInsertUnique(&r, v, TrueType());
-        *(RowNode**)out = r.node;
-        return out;
-    }
+    return Helper::CallInsertUnique(this, v);
 }
 
 // @ 0x00598cb0
 FixedVec4* RowMap::find_or_insert(const uint64_t& key)
 {
-    RowIter it;
-    find64(&it, (const RowKey*)&key);
-    RowNode* p = it.node;
-    RowKey k = MakeKey64(key);
-    if (p == (RowNode*)&mAnchor || KeyLess(k, p->mValue.first)) {
-        RowValue v;
-        v.first = k;
-        insert_hint(&p, p, &v, 0);
+    struct LocalIterTag {};
+    struct LocalIter {
+        RowNode* node;
+        LocalIter() {}
+        LocalIter(RowNode* n) : node(n) {}
+        LocalIter(const LocalIter& x) : node(x.node) {}
+    };
+    struct __declspec(align(8)) LocalFixedVec {
+        ItemID* mpBegin;
+        ItemID* mpEnd;
+        ItemID* mpCapacity;
+        uint32_t mAllocator;
+        ItemID* mpPoolBegin;
+        uint32_t mPad;
+        uint64_t mBuffer[4];
+        LocalFixedVec() {
+            mpBegin = mpEnd = mpPoolBegin = (ItemID*)mBuffer;
+            mpCapacity = (ItemID*)mBuffer + 4;
+        }
+        LocalFixedVec(const LocalFixedVec& x) {
+            mpBegin = mpEnd = mpPoolBegin = (ItemID*)mBuffer;
+            mpCapacity = (ItemID*)mBuffer + 4;
+            LocalIterTag tag;
+            typedef void (FixedVec4::*AssignFn)(const ItemID*, const ItemID*, LocalIterTag);
+            AssignFn fn = (AssignFn)&FixedVec4::DoAssignFromIterator;
+            (((FixedVec4*)this)->*fn)(x.mpBegin, x.mpEnd, tag);
+        }
+        ~LocalFixedVec() {
+            if (mpBegin && mpBegin != mpPoolBegin)
+                operator delete(mpBegin);
+        }
+    };
+    struct __declspec(align(8)) LocalRowValue {
+        uint64_t first;
+        LocalFixedVec second;
+        LocalRowValue(const uint64_t& k, const LocalFixedVec& vec) : first(k), second(vec) {}
+    };
+    struct Helper {
+        static __forceinline RowNode* CallFind(RowMap* m, const uint64_t& key) {
+            RowIter it;
+            m->find64(&it, (const RowKey*)&key);
+            return it.node;
+        }
+        static __forceinline RowNode* CallHint(RowMap* m, RowNode* p, const LocalRowValue& v) {
+            typedef void* (RowMap::*HintFn)(void*, LocalIter, const RowValue*, TrueType);
+            HintFn fn = (HintFn)&RowMap::insert_hint;
+            RowIter it;
+            (m->*fn)(&it, LocalIter(p), (const RowValue*)&v, TrueType());
+            return it.node;
+        }
+        static __forceinline bool KeyLess64(const uint64_t& a, const uint64_t& b) {
+            return a < b;
+        }
+    };
+    RowNode* p = Helper::CallFind(this, key);
+    RowNode* pend = (RowNode*)&mAnchor;
+    if (p == pend || Helper::KeyLess64(key, *(const uint64_t*)&p->mValue.first)) {
+        LocalFixedVec emptyVec;
+        LocalRowValue v(key, emptyVec);
+        p = Helper::CallHint(this, p, v);
     }
     return &p->mValue.second;
 }
@@ -1979,89 +2052,108 @@ bool SP::cCollectableItems_s0059_8340::AddCollectableItemInfo(int p0, int p1, in
 // @ 0x00599040
 bool SP::cSpaceInventory::LoadConfiguration(int a, int b)
 {
-    if (a != 0 && b != 0) {
-        ::EA::AutoRefCount<SP::cPropertyList_s0059_9040> props;
-        if (SP::PropertyManager_s0059_9040()->GetPropertyList(b, a, props = 0)) {
-            unsigned count = 0;
-            unsigned* values = 0;
-            if (SP::GetPropertyAsIntArray(props, 0x33265801, &count, &values)) {
-                mStatusVector.Resize(count);
-                for (unsigned i = 0; i < count; ++i)
+    ::EA::AutoRefCount<SP::cPropertyList_s0059_9040> props;
+    if (a != 0 && b != 0 && SP::PropertyManager_s0059_9040()->GetPropertyList(b, a, props = 0)) {
+        int count = 0;
+        unsigned* values = 0;
+        {
+            if (SP::GetPropertyAsIntArray(props, 0x33265801, (unsigned*)&count, &values)) {
+                mStatusVector.Resize((unsigned)count);
+                for (int i = 0; i < count; ++i)
                     mStatusVector.mpBegin[i] = values[i];
             }
-
-            SP::Property_s0059_9040* prop = 0;
+            SP::Property_s0059_9040* prop;
             if (props && props->GetProperty(0x86236d5f, &prop) && prop->mType == 0xd)
                 mField6d78 = *prop->GetFloat();
             if (props && props->GetProperty(0xfa56f65c, &prop) && prop->mType == 0xd)
                 mField6d7c = *prop->GetFloat();
-
-            unsigned paletteType = 0;
-            unsigned paletteId = 0;
-            unsigned paletteFilter = 0;
+        }
+        unsigned paletteType = 0;
+        unsigned paletteId = 0;
+        unsigned paletteFilter = 0;
+        {
+            SP::Property_s0059_9040* prop;
             if (props && props->GetProperty(0x52d669e8, &prop) && prop->mType == 0xa)
                 paletteType = *prop->GetUInt();
             if (props && props->GetProperty(0x23a13b31, &prop) && prop->mType == 0xa)
                 paletteId = *prop->GetUInt();
             if (props && props->GetProperty(0xad7cdb56, &prop) && prop->mType == 0xa)
                 paletteFilter = *prop->GetUInt();
-
-            if (paletteType != 0 && paletteId != 0) {
-                ::EA::AutoRefCount<SP::cPropertyList_s0059_9040> paletteProps;
-                if (SP::PropertyManager_s0059_9040()->GetPropertyList(paletteType, *(unsigned*)0x0150d514, paletteProps = 0)) {
-                    SP::ResourceKey key;
-                    key.instanceID = 0;
-                    key.typeID = 0;
-                    key.groupID = 0;
-                    if (SP::GetPropertyAsKey(paletteProps, 0xf5cbe065, &key)) {
-                        SP::cSPPalette_s0059_9040* palette = new ("Editor", 0, 0, 0, 0) SP::cSPPalette_s0059_9040();
-                        ((SP::RefCountSlot*)&palette)->Assign(palette);
-                        if (palette) {
-                            if (!palette->Init(key, paletteId, 0, 0, 0, 0, 0)) {
-                                palette->Release();
-                            } else {
-                                SP::cSPPaletteCursor* cursor = new ("Editor", 0, 0, 0, 0) SP::cSPPaletteCursor();
-                                ((SP::RefCountSlot*)&cursor)->Assign(cursor);
-                                if (cursor) {
-                                    cursor->SetPalette(palette);
-                                    unsigned categoryId;
-                                    int indexInPage;
-                                    int pageIndex;
-                                    int categoryIndex;
-                                    SP::cSPPaletteItem_s0059_9040* item =
-                                        (SP::cSPPaletteItem_s0059_9040*)cursor->First(&categoryId, &indexInPage,
-                                                                       &pageIndex, &categoryIndex);
-                                    while (item) {
-                                        if (paletteFilter == 0 || paletteFilter == categoryId)
-                                            AddCollectableItemInfo(item->mInstanceID, item->mTypeID,
-                                                                   item->mGroupID, (int)categoryId,
-                                                                   pageIndex, indexInPage, categoryIndex);
-                                        item = (SP::cSPPaletteItem_s0059_9040*)cursor->Next(&categoryId, &indexInPage,
-                                                                             &pageIndex, &categoryIndex);
+        }
+        if (paletteType != 0 && paletteId != 0) {
+            ::EA::AutoRefCount<SP::cPropertyList_s0059_9040> paletteProps;
+            if (SP::PropertyManager_s0059_9040()->GetPropertyList(paletteType, gEditorUnlockGroup, paletteProps = 0)) {
+                SP::ResourceKey key;
+                key.instanceID = 0;
+                key.typeID = 0;
+                key.groupID = 0;
+                if (SP::GetPropertyAsKey(paletteProps, 0xf5cbe065, &key)) {
+                    int indexInPage;
+                    int pageIndex;
+                    int categoryIndex;
+                    SP::cSPPalette_s0059_9040* palette;
+                    {
+                        void* palSlot;
+                        void* palMem = operator new[](sizeof(SP::cSPPalette_s0059_9040), "Editor", 0, 0, 0, 0);
+                        SP::cSPPalette_s0059_9040* palNew = palMem ? ::new (palMem) SP::cSPPalette_s0059_9040() : 0;
+                        ((SP::RefCountSlot*)&palSlot)->Assign(palNew);
+                        palette = (SP::cSPPalette_s0059_9040*)palSlot;
+                    }
+                    if (palette) {
+                        if (palette->Init(key, paletteId, 0, 0, 0, 0, 0)) {
+                            struct CursorARC {
+                                SP::cSPPaletteCursor* mpObject;
+                                CursorARC(SP::cSPPaletteCursor* p) { ((SP::RefCountSlot*)&mpObject)->Assign(p); }
+                                ~CursorARC() { if (mpObject) mpObject->Release(); }
+                                void operator=(SP::cSPPaletteCursor* p) {
+                                    if (p != mpObject) {
+                                        SP::cSPPaletteCursor* const pTemp = mpObject;
+                                        if (p) p->AddRef();
+                                        mpObject = p;
+                                        if (pTemp) pTemp->Release();
                                     }
                                 }
-                                cursor->ReadText();
-                                if (cursor)
-                                    cursor->Release();
-                                palette->Shutdown();
-                                palette->Release();
+                            };
+                            void* curMem = operator new[](sizeof(SP::cSPPaletteCursor), "Editor", 0, 0, 0, 0);
+                            SP::cSPPaletteCursor* curNew = curMem ? ::new (curMem) SP::cSPPaletteCursor() : 0;
+                            CursorARC cursor(curNew);
+                            if (cursor.mpObject) {
+                                cursor.mpObject->SetPalette(palette);
+                                unsigned categoryId;
+                                SP::cSPPaletteItem_s0059_9040* item =
+                                    (SP::cSPPaletteItem_s0059_9040*)cursor.mpObject->First(&categoryId, &indexInPage,
+                                                                   &pageIndex, &categoryIndex);
+                                while (item) {
+                                    if (paletteFilter == 0 || paletteFilter == categoryId)
+                                        AddCollectableItemInfo_rk(*(SP::ResourceKey*)&item->mInstanceID,
+                                                                  (int)categoryId, pageIndex, indexInPage,
+                                                                  categoryIndex);
+                                    item = (SP::cSPPaletteItem_s0059_9040*)cursor.mpObject->Next(&categoryId, &indexInPage,
+                                                                         &pageIndex, &categoryIndex);
+                                }
                             }
+                            int zVals = 0;
+                            if (zVals) operator delete[](values);
+                            cursor.mpObject->ReadText();
+                            cursor = 0;
+                            palette->Shutdown();
+                            palette->Release();
+                        } else {
+                            palette->Release();
                         }
                     }
                 }
             }
-            return true;
         }
+    } else {
+        mStatusVector.Resize(4);
+        mStatusVector.mpBegin[0] = 5;
+        mStatusVector.mpBegin[1] = 5;
+        mStatusVector.mpBegin[2] = 5;
+        mStatusVector.mpBegin[3] = 5;
+        mField6d78 = 1.0f;
+        mField6d7c = 1.0f;
     }
-
-    mStatusVector.Resize(4);
-    unsigned* values = mStatusVector.mpBegin;
-    values[0] = 5;
-    values[1] = 5;
-    values[2] = 5;
-    values[3] = 5;
-    mField6d78 = *(float*)0x01485720;
-    mField6d7c = *(float*)0x01485720;
     return true;
 }
 
