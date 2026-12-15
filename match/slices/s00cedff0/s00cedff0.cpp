@@ -51,11 +51,9 @@ struct SerT {
     void FUN_00692f90(void* self, void* list, u32 sig);  // 0x00692f90  cVarListSerializer::cVarListSerializer (ecx)
     char FUN_00692900(void* stream);  // 0x00692900  cVarListSerializer::Serialize (ecx)
 };
-extern "C" void  FUN_006782c0();  // 0x006782c0  eastl::copy_impl
 struct RefT {
     void FUN_00c36230(void* o);  // 0x00c36230  (ecx = value, 1 arg)
 };
-extern "C" void  FUN_00c36270();  // 0x00c36270  (ecx = value)
 struct ObjT {
     double FUN_00bd7d00();  // 0x00bd7d00  (ecx = object) -> double (x87)
 };
@@ -119,7 +117,6 @@ extern "C" char  g_169c898;  // 0x0169c898  wander formula
 extern "C" char  g_169c9c8;  // 0x0169c9c8  (anonymous formula)
 extern "C" float g_13eb960;  // 0x013eb960  (0.01)
 extern "C" float g_1471064;  // 0x01471064  (0.5)
-extern "C" float g_13eb1bc;  // 0x013eb1bc
 extern "C" float g_13eb8c8;  // 0x013eb8c8  (0.3)
 extern "C" float g_14471e8;  // 0x014471e8  (-0.3)
 extern "C" float g_1485ac0;  // 0x01485ac0  (0.7)
@@ -136,13 +133,7 @@ extern "C" float g_145c130;  // 0x0145c130  (4000)
 extern "C" float g_145c12c;  // 0x0145c12c  (2000)
 extern "C" float g_1469428;  // 0x01469428  (16000)
 extern "C" float g_169cc0c;  // 0x0169cc0c
-extern "C" float g_1486110;  // 0x01486110  (5.0)
-extern "C" float g_14853bc;  // 0x014853bc  (30.0)
 extern "C" float g_1488874;  // 0x01488874  (0.1)
-extern "C" float g_1485720;  // 0x01485720  (1.0)
-extern "C" double g_13f5628; // 0x013f5628
-extern "C" double g_140f398; // 0x0140f398
-extern "C" double g_140c4f0; // 0x0140c4f0
 
 // ------------------------------------------------------------ local type decls
 
@@ -374,13 +365,11 @@ void __fastcall FUN_00cee2c0(BundleObj *o, void *edx, void *obj, u32 a, float b,
 }
 
 // @ 0x00cee330
-// The element is an object whose first word is the value (`mov ecx,eax; mov eax,[ecx]`).
-void *__fastcall FUN_00cee330(VecObj *v, void *edx)
+SP::cGameBundle* SP::cGameBundleContainer::GetBundle() const
 {
-    (void)edx;
-    if (v->mpBegin == v->mpEnd)
-        return 0;
-    return *v->mpBegin;
+    if (!mBundleList.empty())
+        return mBundleList.front();
+    return 0;
 }
 
 // @ 0x00cee340
@@ -397,17 +386,14 @@ void *__fastcall FUN_00cee340(VecObj *v, void *edx)
 }
 
 // @ 0x00cee380
-double __fastcall FUN_00cee380(VecObj *v, void *edx)
+float SP::cGameBundleContainer::GetTotalAmount() const
 {
-    float sum = 0.0f;
-    void **it;
-    (void)edx;
-
-    if (v->mpBegin != v->mpEnd) {
-        for (it = v->mpBegin; it != v->mpEnd; ++it)
-            sum = *(float *)((u8 *)*it + 0x134) + sum;
+    float total = 0.0f;
+    if (!mBundleList.empty()) {
+        for (BundleList::const_iterator it = mBundleList.begin(), end = mBundleList.end(); it != end; ++it)
+            total += (*it)->mAmountInBundle;
     }
-    return (double)sum;
+    return total;
 }
 
 // @ 0x00cee3d0
@@ -454,39 +440,31 @@ void *__fastcall FUN_00cee4a0(VecObj *v, void *edx, float *p)
 }
 
 // @ 0x00cee540
-void *__fastcall FUN_00cee540(VecObj *v, void *edx, float *p, float threshold)
+// The closest bundle with mField120 == 0, or failing that the closest one holding more than minAmount.
+SP::cGameBundle* SP::cGameBundleContainer::FUN_00cee540(const cSPVector3& position, float minAmount) const
 {
-    void *nearObj = 0;
-    void *farObj = 0;
-    float nearDist = 3.402823466e+38f;
-    float farDist = 3.402823466e+38f;
-    void **it;
-    void **end;
-    (void)edx;
-
-    it = v->mpBegin;
-    end = v->mpEnd;
-    while (it != end) {
-        void *obj = *it;
-        float *pos = ((float *(__thiscall *)(void *))(*(void ***)((u8 *)obj + 0x34))[0x2c / 4])
-                        ((u8 *)obj + 0x34);
-        float d = ((p[2] - pos[2]) * (p[2] - pos[2]) +
-                   (p[1] - pos[1]) * (p[1] - pos[1])) +
-                  (p[0] - pos[0]) * (p[0] - pos[0]);
-        if (*(int *)((u8 *)obj + 0x120) == 0) {
-            if (!nearObj || d < nearDist) {
-                nearObj = obj;
-                nearDist = d;
+    float closestDistance = 3.402823466e+38f;
+    float fallbackDistance = 3.402823466e+38f;
+    cGameBundle* closest = 0;
+    cGameBundle* fallback = 0;
+    for (BundleList::const_iterator it = mBundleList.begin(); it != mBundleList.end(); ++it) {
+        cGameBundle* bundle = *it;
+        const cSPVector3& p = bundle->mSpatialObject.GetPosition();
+        float dx = position.x - p.x;
+        float dy = position.y - p.y;
+        float dz = position.z - p.z;
+        float distance = dx * dx + dy * dy + dz * dz;
+        if (bundle->mField120) {
+            if (bundle->mAmountInBundle > minAmount && (!fallback || distance < fallbackDistance)) {
+                fallback = bundle;
+                fallbackDistance = distance;
             }
-        } else if (threshold < *(float *)((u8 *)obj + 0x134)) {
-            if (!farObj || d < farDist) {
-                farObj = obj;
-                farDist = d;
-            }
+        } else if (!closest || distance < closestDistance) {
+            closest = bundle;
+            closestDistance = distance;
         }
-        ++it;
     }
-    return nearObj ? nearObj : farObj;
+    return closest ? closest : fallback;
 }
 
 // @ 0x00cee630
@@ -502,36 +480,21 @@ void *__fastcall FUN_00cee630(VecObj18 *o, void *edx)
 }
 
 // @ 0x00cee650
-void __fastcall FUN_00cee650(VecObj *v, void *edx, void *value)
+void SP::cGameBundleContainer::RemoveItem(cGameBundle* bundle)
 {
-    void **found;
-    (void)edx;
-
-    if (v->mpBegin == v->mpEnd)
+    if (mBundleList.empty())
         return;
-
-    if (!value) {
-        ((void(__thiscall *)(void *))FUN_00c36270)(*v->mpBegin);
-        found = v->mpBegin;
-    } else {
-        ((void(__thiscall *)(void *))FUN_00c36270)(value);
-        found = v->mpBegin;
-        if (found == v->mpEnd)
-            return;
-        while (*found != value) {
-            ++found;
-            if (found == v->mpEnd)
+    if (bundle) {
+        bundle->FUN_00c36270();
+        for (BundleList::iterator it = mBundleList.begin(); it != mBundleList.end(); ++it) {
+            if (*it == bundle) {
+                mBundleList.erase(it);
                 return;
+            }
         }
-    }
-
-    if (found + 1 < v->mpEnd)
-        ((void(__cdecl *)(void **, void **, void **))FUN_006782c0)(found + 1, v->mpEnd, found);
-    v->mpEnd = v->mpEnd - 1;
-    {
-        void *last = *v->mpEnd;
-        if (last)
-            ((void(__thiscall *)(void *))(*(void ***)last)[1])(last);
+    } else {
+        mBundleList.front()->FUN_00c36270();
+        mBundleList.erase(mBundleList.begin());
     }
 }
 
@@ -621,9 +584,9 @@ void __stdcall FUN_00cee920(void *obj, void *arg2, float c, void *arg4, float *o
 void __stdcall FUN_00cee9c0(float a, float b, float *out)
 {
     if (a < 0.0f)
-        *out = (float)(sin(pow((double)a * g_13eb1bc, g_140c4f0)) * g_1471064 + b);
+        *out = (float)sin((float)pow((double)(a * -1.0f), 0.5)) * 0.5f + b;
     else
-        *out = (float)(sin(pow((double)a, g_140c4f0)) * g_1471064 + b);
+        *out = (float)sin((float)pow((double)a, 0.5)) * 0.5f + b;
 }
 
 // @ 0x00ceea20
@@ -659,16 +622,11 @@ void __stdcall FUN_00ceea90(float a, float *out)
 }
 
 // @ 0x00ceead0
-double __stdcall FUN_00ceead0(void *a, int b, float c)
+float __stdcall FUN_00ceead0(void *a, int b, float c)
 {
-    double p;
-    double r;
-    (void)a;
-
-    p = pow((double)b, g_140c4f0);
-    r = ((double)c * g_1486110 + p * g_1471064) * g_14853bc;
-    if (r < 1.0)
-        r = g_1485720;
+    float r = ((float)pow((double)b, 0.5) * 0.5f + c * 5.0f) * 30.0f;
+    if (r < 1.0f)
+        r = 1.0f;
     return r;
 }
 
@@ -743,16 +701,9 @@ void SP::nCityGameFormulas::LoadFormulas()
 // @ 0x00ceed50
 void __fastcall FUN_00ceed50(void *self, void *edx, void *a, int *out)
 {
-    float x;
-    float r;
-    double limit;
-    (void)self;
-    (void)edx;
-
-    x = (float)(((ObjT*)a)->FUN_00bd7d00() * g_13eb960);
-    r = (float)((double(__thiscall *)(void *))FUN_009360d0)(&g_sMathRandom);
-    limit = pow((double)x, g_13f5628) + g_140f398;
-    if (r < limit)
+    float x = (float)((ObjT*)a)->FUN_00bd7d00() * 0.01f;
+    float r = ((float(__thiscall *)(void *))FUN_009360d0)(&g_sMathRandom);
+    if (r < pow((double)x, 3.0) + 0.2)
         *out = 1;
     else
         *out = 0;
