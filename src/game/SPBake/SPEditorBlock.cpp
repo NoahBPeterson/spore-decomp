@@ -5823,22 +5823,49 @@ Blk* cSPEditorBlock_s0043_cad0::GetSlot(int i)
 }
 }  // namespace SP
 
-// @ 0x0043ce40
 namespace SP {
+// The slot blocks, the +0x160 block and the +0x6cc handles are AutoRefCount members in the real class;
+// IsShown() is the inline getter of the slot blocks' +0x92 flag.
+struct Slot_ce40 : Blk {
+    bool IsShown() const { return *(const bool*)((const char*)this + 0x92); }
+};
+template<class T> struct AutoRef_ce40 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct HandleRefVec_ce40 {
+    AutoRef_ce40<Blk>* mpBegin;
+    AutoRef_ce40<Blk>* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    AutoRef_ce40<Blk>& operator[](int i) { return mpBegin[i]; }
+};
+#define SlotRef(i) (((AutoRef_ce40<Slot_ce40>*)slots)[i])
+#define Ref160 (*(AutoRef_ce40<Blk>*)&slot160)
+#define HandleRefs (*(HandleRefVec_ce40*)&vec6cc)
+// @ 0x0043ce40
 void cSPEditorBlock_s0043_cad0::F3ce40()
 {
-    if (Sub_401060() == 0) return;
-    for (int i = 0; i < 3; i++) {
-        Blk* b = slots[i];
-        if (b != 0 && *(uint8_t*)((char*)b + 0x92) != 0) b->SetState(1, 1);
-    }
-    if (slot160 != 0 && *(uint8_t*)((char*)slot160 + 0x5D) != 0) slot160->SetState(1, 1);
-    int count = (int)(vec6d0 - vec6cc);
-    for (int i = 0; i < count; i++) {
-        Blk* b = *(Blk**)((char*)vec6cc + i * 4);
-        if (*(uint8_t*)((char*)b + 0x1D4) != 0) b->SetState(1, 1);
+    void* mgr = Sub_401060();
+    if (mgr != 0) {
+        int i;
+        for (i = 0; i < 3; i++) {
+            if (SlotRef(i) && SlotRef(i)->IsShown())
+                SlotRef(i)->SetState(1, 1);
+        }
+        if (Ref160 && *((uint8_t*)(Blk*)Ref160 + 0x5D) != 0)
+            Ref160->SetState(1, 1);
+        int j = 0;
+        int size = HandleRefs.size();
+        for (; j < size; j++) {
+            if (*((uint8_t*)(Blk*)HandleRefs[j] + 0x1D4) != 0)
+                HandleRefs[j]->SetState(1, 1);
+        }
     }
 }
+#undef SlotRef
+#undef Ref160
+#undef HandleRefs
 }  // namespace SP
 
 // @ 0x0043cfc0
