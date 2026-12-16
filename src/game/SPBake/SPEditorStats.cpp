@@ -469,6 +469,15 @@ namespace eastl {
 void  __fastcall FUN_005673e0(void* dst, int, const void* src);                            // 0x005673e0
 void  __fastcall FUN_00422c50(void* it, int);                                              // 0x00422c50
 void* __fastcall FUN_004e8980(void* self, int, void* out, RBNode* pos, const Key5* value); // 0x004e8980
+struct RBIt_4e8a80 {
+    RBNode* mpNode;
+    RBIt_4e8a80(const RBIt_4e8a80& o);                    // 0x005673e0
+    RBIt_4e8a80& operator--();                            // 0x00422c50
+};
+struct RBInsRet_4e8a80 { RBIt_4e8a80 first; bool second; };
+struct RBTag_4e8a80 {};
+struct RBExtractKey_4e8a80 { const int& operator()(const Key5& v) const { return v.m0; } };
+inline bool RBKeyLess_4e8a80(const int& a, const int& b) { return a < b; }
 struct RBTree {
     int      pad0;    // +0
     void*    mAnchor; // +4
@@ -479,7 +488,10 @@ struct RBTree {
 
     RBSink* LowerBound(RBSink* out, int* key);                                      // @ 0x004e89c0
     int     FindOrInsert(const int* key);                                           // @ 0x004e88a0
-    void*   InsertUnique(void* result, RBNode* pos, const Key5* value, int unused); // @ 0x004e8a80
+    RBIt_4e8a80 InsertUnique(RBIt_4e8a80 pos, const Key5* value, int unused);       // @ 0x004e8a80
+    RBIt_4e8a80 InsertNodeV(RBNode* pos, const Key5* value, char flag);              // 0x004e8be0
+    RBInsRet_4e8a80 InsertUniqueKeyV(const Key5* value, RBTag_4e8a80 tag);           // 0x004e8da0
+    RBInsRet_4e8a80 InsertUniqueKeyW(const Key5* value) { return InsertUniqueKeyV(value, RBTag_4e8a80()); }
     RBSink* InsertNode(RBSink* result, RBNode* pos, const Key5* value, char flag);  // @ 0x004e8be0
     void*   InsertUniqueKey(void* out, const Key5* value, char flag);               // @ 0x004e8da0
 };
@@ -1027,33 +1039,23 @@ void FreeCtx::FreeNodes(void* p)
 }
 
 // @ 0x004e8a80
-void* RBTree::InsertUnique(void* result, RBNode* pos, const Key5* value, int unused)
+RBIt_4e8a80 RBTree::InsertUnique(RBIt_4e8a80 pos, const Key5* value, int unused)
 {
-    (void)unused;
-    if (pos == (RBNode*)mAnchor || pos == (RBNode*)((char*)this + 4)) {
-        if (mCount != 0 && ((RBNode*)mAnchor)->mKey < value->m0) {
-            InsertNode((RBSink*)result, (RBNode*)mAnchor, value, 0);
-        } else {
-            RBSink n;
-            InsertUniqueKey(&n, value, 0);
-            FUN_005673e0(result, 0, &n);
+    RBExtractKey_4e8a80 extractKey;
+    if (pos.mpNode != (RBNode*)mAnchor && pos.mpNode != (RBNode*)((char*)this + 4)) {
+        RBIt_4e8a80 itNext(pos);
+        --itNext;
+        if (RBKeyLess_4e8a80(extractKey(*(const Key5*)&pos.mpNode->mKey), extractKey(*value))
+            && RBKeyLess_4e8a80(extractKey(*value), extractKey(*(const Key5*)&itNext.mpNode->mKey))) {
+            if (pos.mpNode->mLeft)
+                return InsertNodeV(itNext.mpNode, value, 1);
+            return InsertNodeV(pos.mpNode, value, 0);
         }
-    } else {
-        RBSink before;
-        FUN_005673e0(&before, 0, &pos);
-        FUN_00422c50(&before, 0);
-        if (pos->mKey < value->m0 && value->m0 < before.mNode->mKey) {
-            if (pos->mLeft == 0)
-                InsertNode((RBSink*)result, pos, value, 0);
-            else
-                InsertNode((RBSink*)result, before.mNode, value, 1);
-        } else {
-            RBSink n;
-            InsertUniqueKey(&n, value, 0);
-            FUN_005673e0(result, 0, &n);
-        }
+        return InsertUniqueKeyW(value).first;
     }
-    return result;
+    if (mCount && RBKeyLess_4e8a80(extractKey(*(const Key5*)&((RBNode*)mAnchor)->mKey), extractKey(*value)))
+        return InsertNodeV((RBNode*)mAnchor, value, 0);
+    return InsertUniqueKeyW(value).first;
 }
 
 // @ 0x004e8be0
