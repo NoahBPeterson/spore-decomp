@@ -1434,11 +1434,14 @@ struct Vec3_s00c9_2a90 {
     float x; // @0x00
     float y; // @0x04
     float z; // @0x08
+    Vec3_s00c9_2a90() {}
+    Vec3_s00c9_2a90(const Vec3_s00c9_2a90& o) : x(o.x), y(o.y), z(o.z) {}
 };
 struct CmpPos {
     float x; // @0x00
     float y; // @0x04
     float z; // @0x08
+    CmpPos(const CmpPos& o) : x(o.x), y(o.y), z(o.z) {}
 };
 extern "C" void __cdecl FUN_00c92e20(Vec3_s00c9_2a90* first, int top, int heapSize, int pos, Vec3_s00c9_2a90 value, CmpPos cmp);
 extern "C" void __cdecl FUN_00c90f50(Vec3_s00c9_2a90* first, int top, int pos, Vec3_s00c9_2a90 value, CmpPos cmp);
@@ -6038,9 +6041,14 @@ Thing* __thiscall Thing::FUN_00c93810(int32_t* p2)
 // @ 0x00c938f0
 void __cdecl FUN_00c938f0(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos cmp)
 {
-    int n = (int)((char*)last - (char*)first) / 0xc;
-    for (int i = (n - 2) >> 1; i >= 0; --i)
-        FUN_00c92e20(first, i, n, i, first[i], cmp);
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            FUN_00c92e20(first, parentPosition, heapSize, parentPosition, first[parentPosition], cmp);
+        } while (parentPosition != 0);
+    }
 }
 
 // @ 0x00c93980
