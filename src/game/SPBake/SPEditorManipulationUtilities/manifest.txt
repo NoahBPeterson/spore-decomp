@@ -165,3 +165,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004974e0@@YA_NPAUX982@@UVec3O_s0049_74e0@@PAU2@PA_NME@Z  004974e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00498470@@YA_NPAUBlock@@PAUP3@@PAUMatrix3_s0049_8470@@2_NME3@Z  00498470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?BuildBlockTransforms@EditorUtils@SP@@YAXPAUcSPEditorBlock_s0049_c210@@PAU?$vector@UTrackerRecord@@@@_N@Z  0049c8f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49d1f0@@YAXPAUcSPEditorBlock_s0049_cfd0@@M_N1@Z  0049d1f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

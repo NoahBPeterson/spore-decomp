@@ -9850,6 +9850,18 @@ void FUN_49cfd0(cSPEditorBlock_s0049_cfd0* block)
     }
 }
 
+// mChildren is a vector<AutoRefCount<cSPEditorBlock> >: operator[] hands back the smart pointer and
+// its operator T*() converts it for the recursive call.
+template<class T> struct AutoRef_49d1f0 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+};
+struct ChildRefVec_49d1f0 {
+    AutoRef_49d1f0<cSPEditorBlock_s0049_cfd0>* mpBegin;
+    AutoRef_49d1f0<cSPEditorBlock_s0049_cfd0>* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    AutoRef_49d1f0<cSPEditorBlock_s0049_cfd0>& operator[](int i) { return mpBegin[i]; }
+};
 // @ 0x49d1f0
 void FUN_49d1f0(cSPEditorBlock_s0049_cfd0* block, float scale, bool a, bool b)
 {
@@ -9865,10 +9877,10 @@ void FUN_49d1f0(cSPEditorBlock_s0049_cfd0* block, float scale, bool a, bool b)
                 block->SetModelBasedOnSymmetrySign(block->GetSymmetrySign() * -1, false, false, 0, 0);
             }
         }
-        BlockVec_s0049_cfd0* vec = &block->mChildren;
-        int n = vec->size();
+        ChildRefVec_49d1f0* children = (ChildRefVec_49d1f0*)&block->mChildren;
+        int n = children->size();
         for (int i = 0; i < n; ++i) {
-            FUN_49d1f0((*vec)[i], scale, a, b);
+            FUN_49d1f0((*children)[i], scale, a, b);
         }
     }
 }
