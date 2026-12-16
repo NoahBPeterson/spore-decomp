@@ -42,7 +42,7 @@ struct ElemVector {
     uint32_t alloc[1];   // +0xC (allocator, address passed to Allocate)
     void*   mpFixedBuf;  // +0x10
 
-    Elem32* DoInsertValue(Elem32* pos, const Elem32* val);   // FUN_00456d60 (shown via FUN_00456360 helper)
+    void DoInsertValue(Elem32* pos, const Elem32* val);      // FUN_00456d60 (shown via FUN_00456360 helper)
     Elem32* insert(Elem32* pos, const Elem32* val);          // 0x456360
 };
 
@@ -307,43 +307,89 @@ void* RangeOwner::DeletingDtor(uint32_t flags)
     return this;
 }
 
-// @ 0x456d60  (vector<Elem32>::DoInsertValue: insert one element at pos)
-Elem32* ElemVector::DoInsertValue(Elem32* pos, const Elem32* val)
-{
-    if (mpEnd == mpCapacity) {
-        uint32_t oldSize = mpEnd - mpBegin;
-        uint32_t newSize = oldSize ? oldSize * 2 : 1;
-        Elem32* newBuf = newSize ? (Elem32*)EASTL_Allocate(alloc, newSize << 5, 4, 0) : 0;
-        Elem32* newPos = uninitialized_copy_Elem32(mpBegin, pos, newBuf);
-        if (newPos) {
-            newPos->key = val->key;
-            newPos->sub.CopyFrom(&val->sub);
-        }
-        Elem32* newEnd = uninitialized_copy_Elem32(pos, mpEnd, newPos + 1);
-        if (mpBegin && mpBegin != (Elem32*)mpFixedBuf)
-            EASTL_Free(mpBegin);
-        mpBegin = newBuf;
-        mpEnd = newEnd;
-        mpCapacity = newBuf + newSize;
-    } else {
-        const Elem32* src = val;
-        if (pos <= val && val < mpEnd)
-            ++src;
-        if (mpEnd) {
-            Elem32* last = mpEnd - 1;
-            mpEnd->key = last->key;
-            mpEnd->sub.CopyFrom(&last->sub);
-        }
-        Elem32* d = mpEnd;
-        Elem32* s = mpEnd - 1;
-        while (s != pos) {
-            --s; --d;
-            *d = *s;
-        }
-        *pos = *src;
-        ++mpEnd;
+Elem32* uninitialized_move_Elem32(Elem32* first, Elem32* last, Elem32* dst);   // 0x457250
+namespace e32_456d60 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct E32Ool {   // Elem32 as the in-place path copy-constructs it: through the out-of-line helper 0x457030
+    int32_t key;
+    SubObj  sub;
+    E32Ool(const E32Ool& o);   // 0x00457030
+};
+struct E32B {     // Elem32 as copy_backward and the final store assign it
+    int32_t key;
+    SubObj  sub;
+};
+struct copy_backward_impl {
+    static E32B* do_copy(E32B* first, E32B* last, E32B* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
     }
-    return pos;
+};
+inline void CopyBackward(Elem32* first, Elem32* last, Elem32* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy((E32B*)first, (E32B*)last, (E32B*)dest);
+}
+struct MoveTag {
+    bool mTrivialMove;
+    MoveTag() : mTrivialMove(false) {}
+};
+inline void CommitMoveImpl(Elem32* first, Elem32* last, Elem32* dst, MoveTag)
+{
+    for (; first != last; ++first, ++dst)
+        first->~Elem32();
+}
+inline void CommitMove(Elem32* first, Elem32* last, Elem32* dst)
+{
+    CommitMoveImpl(first, last, dst, MoveTag());
+}
+inline Elem32* uninitialized_relocate(Elem32* first, Elem32* last, Elem32* dest)
+{
+    Elem32* result = uninitialized_copy_Elem32(first, last, dest);
+    ScratchSlots<4>();
+    CommitMove(first, last, dest);
+    return result;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_Free(pBlock);
+}
+inline void DoFree(ElemVector* v, Elem32* p, uint32_t n)
+{
+    if (p && (p != v->mpFixedBuf))
+        FreeBlock(p, n * sizeof(Elem32));
+}
+}  // namespace e32_456d60
+// @ 0x00456d60  (vector<Elem32>::DoInsertValue: insert one element at pos)
+void ElemVector::DoInsertValue(Elem32* position, const Elem32* value)
+{
+    if (mpEnd != mpCapacity) {
+        const Elem32* pValue = value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new((void*)mpEnd) e32_456d60::E32Ool(*(e32_456d60::E32Ool*)(mpEnd - 1));
+        e32_456d60::ScratchSlots<3>();
+        e32_456d60::CopyBackward(position, mpEnd - 1, mpEnd);
+        *(e32_456d60::E32B*)position = *(const e32_456d60::E32B*)pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Elem32* const pNewData = nNewSize ? (Elem32*)EASTL_Allocate(alloc, nNewSize * sizeof(Elem32), 4, 0) : 0;
+        Elem32* pNewEnd = e32_456d60::uninitialized_relocate(mpBegin, position, pNewData);
+        ::new((void*)pNewEnd) Elem32(*value);
+        pNewEnd = uninitialized_move_Elem32(position, mpEnd, ++pNewEnd);
+        e32_456d60::ScratchSlots<12>();
+        e32_456d60::DoFree(this, mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 // @ 0x457030  (Elem32 copy-construct helper, this = dest, arg = src)
