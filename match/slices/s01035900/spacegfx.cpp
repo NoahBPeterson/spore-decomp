@@ -203,8 +203,8 @@ void FUN_010361c0()
             r->mpA88->Act(1);
             r->mpA98->Act(2);
         }
-        GfxObj* o = FUN_00b3d470()->mpAac;
-        o->Act(0);
+        GfxObj*& target = FUN_00b3d470()->mpAac;
+        target->Act(0);
         return;
     }
     default:
