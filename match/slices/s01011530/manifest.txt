@@ -7,3 +7,4 @@ slices/s01011530/s01011530.cpp  ?partial_sort@@YAXPAUPlanetRef@@00UBioProtectorS
 slices/s01011530/s01011530.cpp  ?partial_sort@@YAXPAUPlanetRef@@00UBioSort2@@@Z  010117c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01011530/s01011530.cpp  ?FUN_01011db0@@YADPAUcXmlWriter@@PB_WPAUcShockList@@@Z  01011db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01011530/s01011530.cpp  ?Destroy@cSimUniverse@@QAEXXZ  01011b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s01011530/s01011530.cpp  ?Insert@cInsertVec@@QAEXPAX00H@Z  01012030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
