@@ -1054,7 +1054,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
         operator new[](newCap * sizeof(RefCountedObj *), &g_allocName_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1)) : 0;
-    RefCountedObj **np = CopyPtrRange(mBegin, pos, nb);
+    RefCountedObj **__restrict np = CopyPtrRange(mBegin, pos, nb);
     if (np) {
         RefCountedObj *v = *val;
         *np = v;

@@ -20,6 +20,7 @@ int __stdcall FUN_01097300(int, int) { return 0; }
 
 // @ 0x010ccbc0
 #pragma pack(push, 1)
-struct hkCollisionDispatcherOps_s010c_cbc0 { char pad[0x1c00]; bool field; void setFlag(bool a0); };
+class hkBool_s010c_cbc0 { public: char m_bool; };
+struct hkCollisionDispatcherOps_s010c_cbc0 { char pad[0x1c00]; char field; void setFlag(hkBool_s010c_cbc0 a0); };
 #pragma pack(pop)
-void hkCollisionDispatcherOps_s010c_cbc0::setFlag(bool a0) { field = a0; }
+void hkCollisionDispatcherOps_s010c_cbc0::setFlag(hkBool_s010c_cbc0 a0) { field = a0.m_bool; }

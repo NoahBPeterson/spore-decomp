@@ -1593,85 +1593,73 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::ResetCreature(uint32_t id)
 // @ 0x0059d300
 bool SP::cSPEditorAnimatedCreatureManager_s0059_d300::HandleAnimatedEvent(void* e)
 {
-    unsigned int creatureID = *(unsigned int*)((char*)e + 0x0c);
-    SP::CreatureData* cr = 0;
+    SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* self =
+        (SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)this;
+    SP::CreatureData* cr = (SP::CreatureData*)self->GetCreatureStructure(*(unsigned int*)((char*)e + 0x0c));
+    if (*(void**)((char*)this + 0x3c) != 0 && cr != 0 && cr->mpModelObj != 0) {
+        struct Pair { unsigned int a; unsigned int b; };
+        float speed = SP::kFOne;
+        SP::AnimResultOut res;
+        *(Pair*)&res = Pair();
+        res.mFlag = true;
 
-    if (*(void**)((char*)this + 0x38) != 0) {
-        SP::CreatureTree* tree = (SP::CreatureTree*)((char*)this + 0x08);
-        void* it = 0;
-        void** found = tree->Find(&it, &creatureID);
-        if (*found != (void*)((char*)this + 0x0c))
-            cr = *(SP::CreatureData**)tree->Index(&creatureID);
+        int event = *(int*)((char*)e + 0x18);
+        bool bForced;
+        if ((uintptr_t)e & 0x100) bForced = false;
+        else if ((uintptr_t)e & 0x200) bForced = false;
+        else if ((uintptr_t)e & 0x400) bForced = false;
+        else bForced = false;
+        switch (event) {
+        case 0x0eef6cd0: case 0xb3a731ca: case 0x89d6008b: case 0x8b2f58fe:
+        case 0xc1339ba9: case 0xc4b6e6e0: case 0xd0c86c9a: case 0xe646113d:
+        case 0xe7782027: case 0xf10ff9fd: case 0xf77c2e23: case 0x06035c10:
+        case 0x4f21fc3b: case 0x2949954d: case 0x22b31636: case 0x167d2885:
+        case 0x43773b7b: case 0x6820bfd9: case 0x5c4d694c: case 0x622c20c4:
+        case 0x70842ef6: case 0x7f034f46:
+            speed = SP::kFSlow;
+            // fall through: these events also force the animation
+        case 0xe12a2ae7: case 0xbd989484: case 0xbac2d74f: case 0xed65cbf6:
+        case 0xe5025cd9: case 0x1d9547b2: case 0x248dca26: case 0x3088ceca:
+        case 0x3bd9a6f8: case 0x6581b78e: case 0x6df196fd:
+            bForced = true;
+            break;
+        default:
+            break;
+        }
+
+        if (cr->HasAnyAnimation() || bForced ||
+            !self->IsPlayingAnimation(*(unsigned int*)((char*)e + 0x0c))) {
+            SP::cSPEditorAnimationManager_s0059_d300* mgr =
+                *(SP::cSPEditorAnimationManager_s0059_d300**)((char*)this + 0x3c);
+            bool got = mgr->GetAnimation((SP::AnimRequest*)e, (SP::AnimResult*)&res, (SP::AnimContext*)cr);
+
+            bool force =
+                (*(unsigned int*)((char*)e + 0x18) == 0x04878ee8) &&
+                (*(unsigned int*)((char*)e + 0x28) != 0xffffffff);
+
+            if (got || force) {
+                unsigned int animID = got ? res.mID : *(unsigned int*)((char*)e + 0x28);
+                bool bPlay = got ? res.mFlag : true;
+
+                cr->SetLastAnimationPlayed(animID);
+                ((CreatureData_s0059_aca0*)cr)->SetPlayState(bPlay);
+
+                *(int*)((char*)cr->mpModelObj + 0x170) = (int)res.mFourCC;
+
+                void* h = cr->mpModelObj->v2(animID, 0);
+                cr->mpModelObj->v3(h, 1);
+                cr->mpModelObj->v6(h);
+                cr->mpModelObj->vE(h, speed);
+                if (*(unsigned char*)((char*)e + 0x24) != 0) {
+                    cr->mpModelObj->v8(h, 1);
+                    cr->mpModelObj->v9(h, SP::kFNegOne_);
+                }
+                if (h != 0) return true;
+                return false;
+            }
+        }
     }
-    if (*(void**)((char*)this + 0x3c) == 0) return false;
-    if (cr == 0) return false;
-    if (cr->mpModelObj == 0) return false;
-
-    SP::AnimResultOut res;
-    res.mID = 0;
-    res.mFourCC = 0;
-    float speed = SP::kFOne;      // kFOne = 1.0f
-    res.mFlag = true;
-
-    unsigned int event = *(unsigned int*)((char*)e + 0x18);
-    bool bForced = false;
-    switch (event) {
-    case 0x0eef6cd0: case 0xb3a731ca: case 0x89d6008b: case 0x8b2f58fe:
-    case 0xc1339ba9: case 0xc4b6e6e0: case 0xd0c86c9a: case 0xe646113d:
-    case 0xe7782027: case 0xf10ff9fd: case 0xf77c2e23: case 0x06035c10:
-    case 0x4f21fc3b: case 0x2949954d: case 0x22b31636: case 0x167d2885:
-    case 0x43773b7b: case 0x6820bfd9: case 0x5c4d694c: case 0x622c20c4:
-    case 0x70842ef6: case 0x7f034f46:
-        speed = SP::kFSlow;
-        // fall through: these events also force the animation
-    case 0xe12a2ae7: case 0xbd989484: case 0xbac2d74f: case 0xed65cbf6:
-    case 0xe5025cd9: case 0x1d9547b2: case 0x248dca26: case 0x3088ceca:
-    case 0x3bd9a6f8: case 0x6581b78e: case 0x6df196fd:
-        bForced = true;
-        break;
-    default:
-        break;
-    }
-
-    bool hasAnim = cr->HasAnyAnimation();
-    if (!hasAnim && !bForced) {
-        if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)this)->IsPlayingAnimation(creatureID)) return false;
-    }
-
-    SP::cSPEditorAnimationManager_s0059_d300* mgr =
-        *(SP::cSPEditorAnimationManager_s0059_d300**)((char*)this + 0x3c);
-    bool got = mgr->GetAnimation((SP::AnimRequest*)e, (SP::AnimResult*)&res, (SP::AnimContext*)cr);
-
-    bool force =
-        (*(unsigned int*)((char*)e + 0x18) == 0x04878ee8) &&
-        (*(unsigned int*)((char*)e + 0x28) != 0xffffffff);
-
-    unsigned int animID;
-    bool bPlay;
-    if (!got) {
-        if (!force) return false;
-        animID = *(unsigned int*)((char*)e + 0x28);
-        bPlay = true;
-    } else {
-        animID = res.mID;
-        bPlay = res.mFlag;
-    }
-
-    cr->SetLastAnimationPlayed(animID);
-    ((CreatureData_s0059_aca0*)cr)->SetPlayState(bPlay ? 1u : 0u);
-
-    SP::AnimModelObj* obj = cr->mpModelObj;
-    cr->mField170 = (int)res.mFourCC;
-
-    void* h = obj->v2(animID, 0);
-    obj->v3(h, 1);
-    obj->v6(h);
-    obj->vE(h, speed);
-    if (*(unsigned char*)((char*)e + 0x24) != 0) {
-        obj->v8(h, 1);
-        obj->v9(h, SP::kFNegOne_);
-    }
-    return h != 0;
+    return false;
 }
 
 // @ 0x0059d610

@@ -3728,84 +3728,103 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
 // @ 0x004f5c60
 bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* paints)
 {
+    struct MRef {
+        Model_s004f_56f0* mp;
+        __forceinline MRef() : mp(0) {}
+        __forceinline ~MRef() { if (mp) mp->Release(); }
+    };
+    struct Key3 {
+        uint32_t a, pad, c;
+        __forceinline Key3(uint64_t inst, uint32_t type, uint32_t grp) : a((uint32_t)inst), pad(type), c(grp) {}
+    };
+    struct Pred2 {
+        uint32_t f0, f1;
+        __forceinline Pred2(uint32_t a, uint32_t b) : f0(a), f1(b) {}
+        __forceinline bool operator()(const Key* k) const { return k->c == f0 && k->a == f1; }
+    };
+    struct IdPred {
+        uint32_t v;
+        __forceinline IdPred(uint32_t x) : v(x) {}
+        __forceinline bool operator()(const Elem16_s004f_56f0& e) const { return e.a == v; }
+        __forceinline bool operator()(const Key& k) const { return k.a == v; }
+    };
+    struct H {
+        static __forceinline ModelRef* OutRef(MRef& r) { return ((ModelRef*)&r)->operator&(); }
+        static __forceinline PropListRef_s004f_56f0* OutCfg(PropListRef_s004f_56f0& c) { return &c; }
+        static __forceinline uint32_t ModelType(Model_s004f_56f0* m) { return m->modelType; }
+        static __forceinline uint32_t GetSlot(Model_s004f_56f0* m, int s) { uint32_t r = m->slots[s]; return r; }
+        static __forceinline uint32_t GetId(LimbEntry_s004f_56f0* e, int i) { uint32_t r = e->ids[i]; return r; }
+        static __forceinline Elem16_s004f_56f0* FindElem(Elem16_s004f_56f0* first, Elem16_s004f_56f0* last, IdPred pred) {
+            while (first != last && !pred(*first)) ++first;
+            return first;
+        }
+        static __forceinline Key* FindKey(Key* first, Key* last, IdPred pred) {
+            while (first != last && !pred(*first)) ++first;
+            return first;
+        }
+        static __forceinline Key* FindIfPred2(Key* first, Key* last, Pred2 pred) {
+            while (first != last && !pred(first)) ++first;
+            return first;
+        }
+    };
+
     ((::Vec12*)parts)->erase((T12*)parts->mpBegin, (T12*)parts->mpEnd);
     ((::Vec12*)paints)->erase((T12*)paints->mpBegin, (T12*)paints->mpEnd);
-    ModelRef ref;
-    if (ResourceManager_Get()->GetResource(modelKey, &ref, 0, 0, 0, 0)) {
+    MRef ref;
+    if (ResourceManager_Get()->GetResource(modelKey, H::OutRef(ref), 0, 0, 0, 0)) {
         Model_s004f_56f0* model = ref.mp;
         if (model) {
             uint32_t type = model->modelType;
-            PropListRef_s004f_56f0 cfg;
+            PropListRef_s004f_56f0 config;
             if (model) {
-                PropertyManager_s004f_56f0* pm = (PropertyManager_s004f_56f0*)PropertyManager_Get();
-            if (pm->GetPropertyList(model->modelType, &cfg)) {
-                    uint32_t k1 = 0, k2 = 0;
-                    bool flag = false;
-                    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)cfg.mp, 0xf5cbe065, (unsigned int*)&k1);
-                    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)cfg.mp, 0x7a926123, (unsigned int*)&k2);
-                    GetBoolInline(cfg.mp, 0x300de90b, flag);
-                    Elem16Vec_s004f_56f0* v1 = g_Map1_s004f_56f0[k1];
-                    Elem16Vec_s004f_56f0* v2 = g_Map2_s004f_56f0[k2];
-                    if (((VectorU32*)v2)->empty() || ((VectorU32*)v1)->empty())
+                if (((PropertyManager_s004f_56f0*)PropertyManager_Get())->GetPropertyListV(
+                        SP::Editor::GetConfigFromModelType(H::ModelType(model)), gEditorConfigGroup, H::OutCfg(config))) {
+                    uint32_t partsKey = 0, paintKey = 0;
+                    bool useSlots = false;
+                    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)config.mp, 0xf5cbe065, (unsigned int*)&partsKey);
+                    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)config.mp, 0x7a926123, (unsigned int*)&paintKey);
+                    GetBoolInline(config.mp, 0x300de90b, useSlots);
+                    Elem16Vec_s004f_56f0* partVec = g_Map1_s004f_56f0[partsKey];
+                    Elem16Vec_s004f_56f0* paintVec = g_Map2_s004f_56f0[paintKey];
+                    ScratchSlots<34>();
+                    if (((VectorU32*)paintVec)->empty() || ((VectorU32*)partVec)->empty())
                         return false;
-                    LimbVec_s004f_56f0* limbs = &model->mLimbs;
-                    LimbEntry_s004f_56f0* limb = 0;
-                    int i = 0;
-                    int count = (int)(limbs->mpEnd - limbs->mpBegin);
-                    for (; i < count; i++) {
-                        limb = &limbs->mpBegin[i];
-                        Obj key(limb->group, limb->instance);
-                        Elem16_s004f_56f0* it = FindIfObj(v1->begin(), v1->end(), key);
-                        if (it == v1->end()) {
-                            Obj key2(limb->group, limb->instance);
-                            KeyPred pred;
-                            pred.f0 = key2.f0;
-                            pred.f1 = key2.f1;
-                            Key* p = FindIfPred(parts->begin(), parts->end(), pred);
-                            if (p == parts->end()) {
-                                Key k;
-                                k.a = limb->instance;
-                                k.pad = 0xb1b104;
-                                k.c = limb->group;
-                                ((::TripleVector_004e19a0*)parts)->push_back((*(Triple_004e19a0 const*)&(k)));
+                    LimbVec_s004f_56f0* posList = &model->mLimbs;
+                    LimbEntry_s004f_56f0* pVec = 0;
+                    int limbIdx = 0;
+                    int n2 = (int)(posList->mpEnd - posList->mpBegin);
+                    for (; limbIdx < n2; limbIdx++) {
+                        pVec = &posList->mpBegin[limbIdx];
+                        if (FindIfObj(partVec->begin(), partVec->end(), Obj(pVec->group, pVec->instance)) == partVec->end()) {
+                            if (H::FindIfPred2(parts->begin(), parts->end(), Pred2(pVec->group, pVec->instance)) == parts->end()) {
+                                ((::TripleVector_004e19a0*)parts)->push_back((*(Triple_004e19a0 const*)&(Key3((uint64_t)pVec->instance, 0xb1b104, pVec->group))));
+                                ScratchSlots<2>();
                             }
                         }
                     }
-                    if (flag) {
+                    if (useSlots) {
                         for (int s = 0; s < 3; s++) {
                             if (model->slots[s] != 0) {
-                                uint32_t id = model->GetSlot(s);
-                                Elem16_s004f_56f0* it = FindElem_s004f_56f0(v2->begin(), v2->end(), id);
-                                if (it == v2->end()) {
-                                    uint32_t id2 = model->GetSlot(s);
-                                    if (FindKeyA(paints->begin(), paints->end(), id2) == paints->end()) {
-                                        Key k;
-                                        k.a = model->GetSlot(s);
-                                        k.pad = 0xb1b104;
-                                        k.c = kGroupEditorPaints;
-                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&(k)));
+                                if (H::FindElem(paintVec->begin(), paintVec->end(), IdPred(H::GetSlot(model, s))) == paintVec->end()) {
+                                    if (H::FindKey(paints->begin(), paints->end(), IdPred(H::GetSlot(model, s))) == paints->end()) {
+                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&(Key3((uint64_t)model->slots[s], 0xb1b104, kGroupEditorPaints))));
+                                        ScratchSlots<2>();
                                     }
                                 }
                             }
                         }
                     } else {
-                        LimbVec_s004f_56f0* l2 = &model->mLimbs;
-                        LimbEntry_s004f_56f0* e = 0;
+                        LimbVec_s004f_56f0* limbs2 = &model->mLimbs;
+                        LimbEntry_s004f_56f0* pLimb = 0;
                         int j = 0;
-                        int n2 = (int)(l2->mpEnd - l2->mpBegin);
-                        for (; j < n2; j++) {
-                            e = &l2->mpBegin[j];
-                            for (int m = 0; m < e->nIds; m++) {
-                                uint32_t id = e->GetId(m);
-                                Elem16_s004f_56f0* it = FindElem_s004f_56f0(v2->begin(), v2->end(), id);
-                                if (it == v2->end()) {
-                                    uint32_t id2 = e->GetId(m);
-                                    if (FindKeyA(paints->begin(), paints->end(), id2) == paints->end()) {
-                                        Key k;
-                                        k.a = e->GetId(m);
-                                        k.pad = 0xb1b104;
-                                        k.c = kGroupEditorPaints;
-                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&(k)));
+                        int limbCount = (int)(limbs2->mpEnd - limbs2->mpBegin);
+                        for (; j < limbCount; j++) {
+                            pLimb = &limbs2->mpBegin[j];
+                            for (int m = 0; m < pLimb->nIds; m++) {
+                                if (H::FindElem(paintVec->begin(), paintVec->end(), IdPred(H::GetId(pLimb, m))) == paintVec->end()) {
+                                    if (H::FindKey(paints->begin(), paints->end(), IdPred(H::GetId(pLimb, m))) == paints->end()) {
+                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&(Key3((uint64_t)pLimb->ids[m], 0xb1b104, kGroupEditorPaints))));
+                                        ScratchSlots<2>();
                                     }
                                 }
                             }
