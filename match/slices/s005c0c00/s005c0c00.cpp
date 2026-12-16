@@ -6,6 +6,7 @@
 extern "C" char g_13f7c8c[];
 
 #include <new>
+#include <string.h>
 #include "types.h"
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
@@ -577,8 +578,22 @@ class wstring {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
       EASTL_allocator_deallocate(mpBegin);
   }
-  void RangeInitialize(const wchar_t* p);
+  void RangeInitialize(const wchar_t* p);                      // 0x00579a90
+  __declspec(noalias) void AllocateSelf(unsigned int n);       // 0x00429760
 };
+
+// Defined here (out of line) so cl sees that building the string does not keep its address.
+__declspec(noinline) void wstring::RangeInitialize(const wchar_t* s) {
+  const wchar_t* e = s;
+  while (*e != 0)
+    ++e;
+  unsigned int len = (unsigned int)(e - s);
+  unsigned int nSize = len * 2;
+  AllocateSelf(len + 1);
+  memcpy(mpBegin, s, nSize);
+  mpEnd = (wchar_t*)((char*)mpBegin + nSize);
+  *mpEnd = 0;
+}
 }
 
 static inline void* CastIface(IWindow* w, uint32_t id) { return w ? w->Cast(id) : 0; }
