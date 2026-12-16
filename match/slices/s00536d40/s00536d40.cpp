@@ -8,6 +8,10 @@ inline void* operator new(size_t, void* p) { return p; }
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, name, flags, debugFlags, file, line); }
+// Matching placement delete: with /EHsc the new-expression must release the block if the ctor throws.
+void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+// Frame slots of an inline helper that /Od leaves reserved although its body is gone.
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 void* EASTL_Allocate(void* allocator, size_t size, int align, int flags);   // 0x0042dee0
 void* GetPaintSystem();                                                     // 0x00401080
 struct cPaintSystem { bool IsPaused(); };                                   // 0x00525a40
@@ -222,7 +226,7 @@ Elem20* uninitialized_copy20(Elem20* first, Elem20* last, Elem20* dest)
     return p;
 }
 
-// ---------------------------------------------------------------- @ 0x00537c10
+// @ 0x00537c10
 // A refcounted wrapper around a transform-bearing effect object (0x50 bytes).
 extern int g_vt_013f2210;           // 0x013f2210
 extern int g_vt_013ef094;           // 0x013ef094  (Simulator::cCreatureAbility)
@@ -230,37 +234,53 @@ extern int g_vt_013f21d4;           // 0x013f21d4
 extern int g_vt_013f2194;           // 0x013f2194
 extern int g_vt_013f2d6c;           // 0x013f2d6c
 extern int g_vt_013f2d68;           // 0x013f2d68
-struct Big50 {
-    void*        mVtbl;             // +0x00
-    void*        mVtbl2;            // +0x04
-    void*        mVtbl2Field;       // +0x08
+// Big50 derives from two bases: an interface at +0 and a refcounted one at +4 (count at +8). Both
+// are rewritten by an intermediate class whose constructor and destructor are inline here, so
+// the original's unwind state 0 begins once that class is complete.
+struct Base0 { void* mVtbl; Base0() { mVtbl = &g_vt_013f2210; } };
+struct Base4 { void* mVtbl2; int mRefCount; Base4() { mVtbl2 = &g_vt_013ef094; mRefCount = 0; } };
+struct Mid : Base0, Base4 {
+    Mid() { mVtbl = &g_vt_013f21d4; mVtbl2 = &g_vt_013f2194; }
+    ~Mid() {}
+};
+// The referenced object carries its reference-counting interface as a second base at +8.
+struct IRefCounted { virtual void AddRef(); };
+struct ObjHead8 { virtual void head(); int mField; };
+struct RefTarget : ObjHead8, IRefCounted {};
+// Smart pointer whose constructor takes the reference (no destructor of its own here).
+struct RefPtr {
+    RefTarget* mp;
+    RefPtr(RefTarget* p) : mp(p) {
+        ScratchSlots<12>();         // the original's frame holds 0x30 bytes more than the visible temporaries
+        if (mp) mp->AddRef();
+    }
+};
+// Rewrites the vtable tags once the intermediate class is complete, before Big50's members are built.
+struct Retag {
+    Retag(Mid* m) {
+        m->mVtbl = &g_vt_013f2d6c;
+        m->mVtbl2 = &g_vt_013f2d68;
+    }
+};
+struct Big50 : Mid, Retag {
     cSPTransform mTransform;        // +0x0c
     void*        mPad44;            // +0x44
-    void*        mRefA;             // +0x48
+    RefPtr       mRefA;             // +0x48
     void*        mRefB;             // +0x4c
-    Big50(void* a, void* b);   // @ 0x00537c90
+    Big50(RefTarget* a, void* b);   // @ 0x00537c90
 };
-Big50* CreateBig50(void* a, void* b)
+// Built with /EHsc: the new-expression keeps an unwind frame and releases the block through the
+// placement delete if the constructor throws. The original's frame is 0x38 bytes larger than its
+// visible locals, reproduced with ScratchSlots<14>().
+Big50* CreateBig50(RefTarget* a, void* b)
 {
+    ScratchSlots<14>();
     return new ("Swarm", 0, 0, 0, 0) Big50(a, b);
 }
 
-// ---------------------------------------------------------------- @ 0x00537c90
-Big50::Big50(void* a, void* b)
+// @ 0x00537c90
+Big50::Big50(RefTarget* a, void* b) : Retag(this), mRefA(a)
 {
-    mVtbl = &g_vt_013f2210;
-    mVtbl2 = &g_vt_013ef094;
-    mVtbl2Field = 0;
-    mVtbl = &g_vt_013f21d4;
-    mVtbl2 = &g_vt_013f2194;
-    mVtbl = &g_vt_013f2d6c;
-    mVtbl2 = &g_vt_013f2d68;
-    mRefA = a;
-    if (mRefA != 0) {
-        void* vtbl = *(void**)((char*)mRefA + 8);
-        void (*fn)(char*) = *(void (**)(char*))vtbl;
-        fn((char*)mRefA + 8);
-    }
     mRefB = b;
 }
 

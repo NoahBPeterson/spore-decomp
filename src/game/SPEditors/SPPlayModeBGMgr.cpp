@@ -145,6 +145,7 @@ struct Effect {
     void f0045ae10(uint32_t id, int);
 };
 struct ResourceKey { uint32_t instance, type, group; };
+extern char g_cSPPlayModeBGInfo_vtbl[]; // 0x014774b0
 struct PropertyList;
 struct Property {
     uint16_t pad[9];
@@ -153,7 +154,7 @@ struct Property {
 };
 struct PropertyList : IRefCount {
     virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
-    virtual void s7(); virtual void s8();
+    virtual void s7();
     virtual bool GetProperty(uint32_t id, Property** out);   // vtbl +0x24
 };
 struct PropertyManager_ {
@@ -629,7 +630,6 @@ void cSPPlayModeBGMgr_s0062_f6e0::LoadBackground(const ResourceKey* key)
 {
     AutoRef<PropertyList> props;
     uint32_t entry = 0, thumb = 0, lighting = 0;
-    Property* prop;
     uint32_t order = (uint32_t)-1;
     PropertyManager_* mgr = (PropertyManager_*)SP::PropertyManager();
     if (props.mpObject) {
@@ -639,31 +639,53 @@ void cSPPlayModeBGMgr_s0062_f6e0::LoadBackground(const ResourceKey* key)
     }
     mgr->GetPropertyListEx(key->instance, key->group, &props);
     if (props.mpObject) {
-        cSPPlayModeBGInfo* info = new ("Editor", 0, 0, 0, 0) cSPPlayModeBGInfo();
+        void* raw = ::operator new(sizeof(cSPPlayModeBGInfo), "Editor", 0, 0, 0, 0);
+        cSPPlayModeBGInfo* info;
+        if (raw) {
+            *(int*)((char*)raw + 4) = 0;
+            *(void**)raw = g_cSPPlayModeBGInfo_vtbl;
+            info = (cSPPlayModeBGInfo*)raw;
+        } else {
+            info = 0;
+        }
         AutoRef<cSPPlayModeBGInfo> ref(info);
         GetPropertyAsKeyInstance(props.mpObject, 0x3fd7424, &entry);
         GetPropertyAsKeyInstance(props.mpObject, 0x3febc27, &thumb);
         GetPropertyAsKeyInstance(props.mpObject, 0x56bf5d7, &lighting);
-        if (props.mpObject && props.mpObject->GetProperty(0x40e7f66, &prop) && prop->type == 9)
-            order = *prop->GetInt();
+        {
+            Property* prop;
+            typedef bool (__thiscall* GetPropFn)(PropertyList*, uint32_t, Property**);
+            PropertyList* pl = props.mpObject;
+            if (pl) {
+                GetPropFn fn = (*(GetPropFn**)pl)[9];
+                if (fn(pl, 0x40e7f66, &prop) && prop->type == 9)
+                    order = *prop->GetInt();
+            }
+        }
+        uint32_t l = lighting;
+        uint32_t t = thumb;
+        uint32_t e = entry;
         info->mOrderNumber = order;
-        info->mEntryEffectID = entry;
-        info->mThumbNailID = thumb;
-        info->mLightingID = lighting;
+        info->mEntryEffectID = e;
+        info->mThumbNailID = t;
+        info->mLightingID = l;
+        AutoRef<cSPPlayModeBGInfo>* it = mBG.mpBegin;
+        AutoRef<cSPPlayModeBGInfo>* end = mBG.mpEnd;
         SPVec<AutoRef<cSPPlayModeBGInfo> >* pv = &mBG;
-        AutoRef<cSPPlayModeBGInfo>* end = pv->mpEnd;
-        AutoRef<cSPPlayModeBGInfo>* it = pv->mpBegin;
-        for (; it != end; ++it) {
+        for (; it != end; ) {
             AutoRef<cSPPlayModeBGInfo> cur(*it);
-            if (info->mOrderNumber < cur.mpObject->mOrderNumber) {
+            if (cur.mpObject->mOrderNumber > info->mOrderNumber) {
                 pv->insert(it, ref);
                 return;
             }
+            ++it;
         }
         if (pv->mpEnd < pv->mpCapacity) {
             AutoRef<cSPPlayModeBGInfo>* slot = pv->mpEnd++;
-            if (slot)
-                new (slot) AutoRef<cSPPlayModeBGInfo>(ref);
+            if (slot) {
+                slot->mpObject = info;
+                if (info) info->AddRef();
+            }
         } else {
             pv->DoInsertValueEnd(pv->mpEnd, ref);
         }

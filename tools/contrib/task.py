@@ -106,6 +106,24 @@ def locate(va):
     return None, None
 
 
+def generated_match(va):
+    """(list file, source file, symbol) of the generated row that already matches va byte-exact, or None. The rows are in
+    match/synth/*.manifest (tools/matching/synth.py) and match/clones.txt (tools/matching/propagate.py); CI counts
+    them as matched, so new source for such a function is not a new match (#1399)."""
+    import run_all as R
+    for m in R.manifests():
+        rel = os.path.relpath(m, ROOT).replace(os.sep, "/")
+        if rel == "match/clones.txt" or rel.startswith("match/synth/"):
+            for src, sym, rva, _fl in R.read_rows([m], ""):
+                if rva == va:
+                    return rel, os.path.relpath(os.path.normpath(os.path.join(ROOT, "match", src)), ROOT), sym
+    return None
+
+
+def has_marker(src, va):
+    return bool(re.search(r"(?mi)^//\s*@\s*0x0*%x\b" % va, open(src, errors="replace").read()))
+
+
 def equivalent():
     """{va: (level, layer)} of the functions proven behaviourally equivalent (equivalent.txt + equivalent/<va>.json,
     tools/contrib/prove.py). They are not byte-exact, so they stay open, but --list shows them last."""
@@ -584,6 +602,13 @@ def main():
               "next: %s;\n      then: .venv/bin/python tools/contrib/check.py 0x%08x (it checks the names too)"
               % (where, how, va))
         return 0
+    gen = generated_match(va)
+    if gen and not (src and has_marker(src, va)):
+        print("status     byte-exact already, through a generated file: %s\n"
+              "           (source %s, symbol %s)\n"
+              "next: pick another function. This one counts as matched, so writing source for it is not a new match, and\n"
+              "      the pull request check fails a change that adds only such functions." % gen)
+        return 0
     if not src:
         p = new_source_path(va)
         print("source     none yet: no file has a `// @ 0x%08x` marker.\n"
@@ -594,6 +619,8 @@ def main():
               % (va, p, va, va, va))
         return 0
     st, note = status(ident, va)
+    if gen and st != "byte-exact":
+        st += "; but it already counts as byte-exact through a generated file, %s, so matching it here is not a new match" % gen[0]
     if va in blocked():
         print("blocked    its source does not compile on a clean clone yet (%s); this needs a maintainer, pick another"
               % blocked()[va])

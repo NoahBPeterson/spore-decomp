@@ -284,6 +284,7 @@ struct Obj44 {
     unsigned mPad40;     // +0x40
     void*    mpRef44;    // +0x44
     void Cleanup();      // 0x00644b60
+    Obj44* Ctor();       // 0x00644b10
 };
 struct SingletonVtbl {
     void* mSlot00;                                   // +0x00
@@ -1106,7 +1107,7 @@ struct InputStrategy {
     void  FUN_00edaca0();
     void  FUN_00edad00();
     void  FUN_00edadd0();
-    int   FUN_00eda6f0(uint32_t msg, void* data);
+    bool  FUN_00eda6f0(uint32_t msg, void* data);
 };
 struct Recorder { };
 struct NamingBase {
@@ -1628,10 +1629,13 @@ void __fastcall FUN_00ed2410(Container* self, int* unused, int param2, int param
 // @ 0x00ed2600
 void SimPalette::Launch(void* resource, char flag)
 {
+    struct Rec3 { unsigned m0, m1, m2; };
+    struct PadBase { int pad[3]; };
+    struct InnerBase { int x; };
+    struct Deriv : PadBase, InnerBase {};
     Resource* res = (Resource*)resource;
     unsigned hash = 0xad63f994;
-    int alloc = ((C_007f54d0*)res)->Get();
-    bool isDefault = (alloc == -2);
+    bool isDefault = (((C_007f54d0*)res)->Get() == -2);
     int count = 1;
     int type = res->mpVtbl->mSlot28(res);
 
@@ -1642,7 +1646,7 @@ void SimPalette::Launch(void* resource, char flag)
 
         switch (type) {
         case 0xe34e8a60:
-            hash = (isDefault ? 0xc3cc8df0u : 0u) + 0xf25aef31u;
+            hash = isDefault ? 0xb6277d21u : 0xf25aef31u;
             break;
         case 0x6031c03a:
             hash = 0x0b0b84ae;
@@ -1664,7 +1668,7 @@ void SimPalette::Launch(void* resource, char flag)
             break;
         case 0x5b3d1d0d: {
             ResDB* db = ((System*)g_16c7aa4)->mp74;
-            AllocRec* rec = db->FUN_f3e8a0((unsigned)alloc);
+            AllocRec* rec = db->FUN_f3e8a0((unsigned)((C_007f54d0*)res)->Get());
             if (!rec) {
                 hash = 0x026d8c5e;
             } else {
@@ -1698,64 +1702,64 @@ void SimPalette::Launch(void* resource, char flag)
         }
     }
 
-    unsigned v0 = 0, v1 = 0, v2 = 0;
-    {
-        if (((C_007f54d0*)res)->Get() != -1) {
+    Rec3 recVal;
+    recVal.m0 = 0;
+    recVal.m1 = 0;
+    recVal.m2 = 0;
+    if (((C_007f54d0*)res)->Get() != -1) {
+        if (((C_007f54d0*)res)->Get() == -2) {
+            recVal = *(Rec3*)((cScenarioData_s00f3_bcb0*)((System*)g_16c7aa4)->mp74)->GetKey();
+        } else {
             ResDB* db = ((System*)g_16c7aa4)->mp74;
-            AllocRec* rec;
-            if (((C_007f54d0*)res)->Get() == -2)
-                rec = ((AllocRec*)((cScenarioData_s00f3_bcb0*)db)->GetKey());
-            else
-                rec = db->FUN_f3e8a0((unsigned)((C_007f54d0*)res)->Get());
-            if (rec) {
-                v0 = rec->m0;
-                v1 = rec->m1;
-                v2 = rec->m2;
-            }
+            AllocRec* rec = db->FUN_f3e8a0((unsigned)((C_007f54d0*)res)->Get());
+            if (rec)
+                recVal = *(Rec3*)rec;
         }
     }
 
     void* data = 0;
     MakeLaunchData(0, &data);
-    ((unsigned*)((char*)data + 0x24))[0] = g_015da7c4;
-    ((unsigned*)((char*)data + 0x24))[1] = g_15da7c8;
-    ((unsigned*)((char*)data + 0x24))[2] = g_015da7cc;
-    ((unsigned*)((char*)data + 0x24))[3] = g_15da7d0;
+    unsigned* quad = (unsigned*)((char*)data + 0x24);
+    quad[0] = g_015da7c4;
+    quad[1] = g_15da7c8;
+    quad[2] = g_015da7cc;
+    quad[3] = g_15da7d0;
     *((char*)data + 0x34) = 0;
 
     if (hash) {
-        mp44 = (Obj44*)operator new[](0x48, "Simulator", 0, 0, 0, 0);
-        if (mp44)
-            mp44 = (Obj44*)FUN_00644b10(mp44, 0);
+        Obj44* obj = (Obj44*)operator new[](0x48, "Simulator", 0, 0, 0, 0);
+        mp44 = obj ? obj->Ctor() : 0;
         mp44->mFlag14 = 0;
         mp44->mpAddr30 = (void*)0x00ad0e52;
         mp44->mGameMode = SP::GetCurrentGameMode();
         mp44->mHash = hash;
         mp44->mpLookup0c = res->mEmbed08.mpVtbl->mSlot0c(&res->mEmbed08, 0xee3f516e);
-        mp44->mRec0 = v0;
-        mp44->mRec1 = v1;
-        mp44->mRec2 = v2;
+        *(Rec3*)&mp44->mRec0 = recVal;
         mp44->mFlag24 = flag;
         mp44->mFlag10 = 0;
         mp44->mFlag11 = 1;
 
-        void* old = mp44->mpRef44;
-        if (data != old) {
-            if (data)
-                ((RefObj*)data)->mpVtbl->mSlot04(data);
-            mp44->mpRef44 = data;
+        void* d = data;
+        void** pRef = &mp44->mpRef44;
+        void* old = *pRef;
+        if (d != old) {
+            if (d)
+                ((RefObj*)d)->mpVtbl->mSlot04(d);
+            *pRef = d;
             if (old)
                 ((RefObj*)old)->mpVtbl->mSlot08(old);
         }
 
-        mp44->mpInner3c = (void*)((char*)this + 0x0c);
-        mp44->mIndex34 = isDefault ? 1 : count;
+        mp44->mpInner3c = (InnerBase*)(Deriv*)this;
+        if (isDefault)
+            mp44->mIndex34 = 1;
+        else
+            mp44->mIndex34 = count;
         FUN_0064a990((cSPUIAssetBrowserLaunch*)mp44);
     }
 
     if (data)
-        ((RefObj*)data)->mpVtbl->mSlot08(data);
-}
+        ((RefObj*)data)->mpVtbl->mSlot08(data);}
 
 // @ 0x00ed2a50
 void** RefMap::InsertUnique(void** result, RBNode* pos, void** key, char flag)
@@ -1848,26 +1852,51 @@ void SimPalette::UpdateCategory(CategoryUI* cat, char flag)
         return;
 
     if (flag) {
-        ((RefObj*)cat)->mpVtbl->mSlot08(cat);
+        struct IRefLocal {
+            virtual void s0() {}
+            virtual void s4() {}
+            virtual void AddRef() {}
+            virtual void Release() {}
+        };
         void* key = cat;
+        ((IRefLocal*)cat)->AddRef();
         MapInsertResult result;
-        mMap.Insert(&result, &key, 0);
-        ((RefObj*)cat)->mpVtbl->mSlot0c(cat);
+        struct Tag { char c; } z;
+        z.c = 0;
+        typedef void (__thiscall* InsertFn)(RefMap*, MapInsertResult*, void**, Tag);
+        void (RefMap::*pmf)(MapInsertResult*, void**, int) = &RefMap::Insert;
+        ((InsertFn&)pmf)(&mMap, &result, &key, z);
+        ((IRefLocal*)cat)->Release();
         return;
     }
 
     int data = LoadPageState(cat);
-    int pageCount = (int)(cat->mpEntriesEnd - cat->mpEntriesBegin) / 8;
+    int pageCount = (int)(cat->mpEntriesEnd - cat->mpEntriesBegin) >> 3;
 
-    IntVec flags;
-    flags.Resize(pageCount);
+    struct FixedIntVec {
+        int* mpBegin;
+        int* mpEnd;
+        int* mpCap;
+        int  mAlloc;
+        void* mpPoolBegin;
+        int  mPad14;
+        int  mInline[30];
+    };
+    FixedIntVec flags;
+    flags.mpPoolBegin = flags.mInline;
+    flags.mpEnd = flags.mInline;
+    flags.mpBegin = flags.mInline;
+    flags.mpCap = flags.mInline + 30;
+    ((IntVec*)&flags)->Resize(pageCount);
 
     int visible = 0;
-    char sawLast = 0;
+    bool sawLast = false;
     if (pageCount > 0) {
         for (int i = 0; i < pageCount; i++) {
             PageUI* page = cat->GetPageUI(i);
-            int itemCount = (int)(page->mpItemsEnd - page->mpItemsBegin);
+            struct PageItems { int* mpBegin; int* mpEnd; };
+            PageItems* items = (PageItems*)&page->mpItemsBegin;
+            int itemCount = (int)(items->mpEnd - items->mpBegin);
             int found = CountPageItems(data, i);
             flags.mpBegin[i] = 0;
             if (found == itemCount)
@@ -1878,42 +1907,48 @@ void SimPalette::UpdateCategory(CategoryUI* cat, char flag)
             ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(i, flags.mpBegin[i] != 0);
             if (flags.mpBegin[i] != 0)
                 visible++;
-            if (flags.mpBegin[i] == -1)
-                sawLast = 1;
+            sawLast = sawLast || (flags.mpBegin[i] == -1);
         }
+    }
 
-        if (!visible) {
-            ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(cat->mCurrentPage, 1);
-        } else if (visible < pageCount) {
-            if (flags.mpBegin[cat->mCurrentPage] == 0) {
-                for (int i = 0; i < pageCount; i++) {
+    if (!visible) {
+        ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(cat->mCurrentPage, 1);
+    } else if (visible < pageCount) {
+        int cur = cat->mCurrentPage;
+        if (flags.mpBegin[cur] == 0) {
+            int i = 0;
+            if (((int)(cat->mpEntriesEnd - cat->mpEntriesBegin) >> 3) > 0) {
+                struct EntrySpan { char* mpBegin; char* mpEnd; };
+                EntrySpan* entries = (EntrySpan*)&cat->mpEntriesBegin;
+                int n = (int)(entries->mpEnd - entries->mpBegin) >> 3;
+                do {
                     if (flags.mpBegin[i] != 0) {
                         cat->SetPageIndex(i);
+                        cur = cat->mCurrentPage;
                         break;
                     }
-                }
-            }
-            if (!sawLast) {
-                int idx = cat->mCurrentPage;
-                do {
-                    idx++;
-                    if (idx == pageCount)
-                        idx = 0;
-                    if (flags.mpBegin[idx] == 0) {
-                        ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(idx, 1);
-                        break;
-                    }
-                } while (idx != cat->mCurrentPage);
+                    i++;
+                } while (i < n);
             }
         }
-    } else {
-        ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(cat->mCurrentPage, 1);
+        if (!sawLast) {
+            int idx = cur + 1;
+            while (idx != cur) {
+                if (idx == pageCount)
+                    idx = 0;
+                if (flags.mpBegin[idx] == 0) {
+                    ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(idx, 1);
+                    break;
+                }
+                idx++;
+            }
+        }
     }
 
     ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->Update(0);
     UpdateMap(cat, cat->mCurrentPage, -1);
 
-    if (flags.mpBegin && flags.mpBegin != flags.mInline)
+    if (flags.mpBegin && flags.mpBegin != flags.mpPoolBegin)
         operator delete[](flags.mpBegin);
 }
 
@@ -3286,12 +3321,17 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
 }
 
 // @ 0x00eda6f0
-int InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
+bool InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
 {
+    typedef bool (__thiscall *FnBI)(void*, int);
+    typedef int (__thiscall *FnIIF)(void*, int, int, float);
+    typedef void (__thiscall *FnIPI)(void*, uint32_t, void*, int);
+
     InputStrategy* self = (InputStrategy*)((char*)this - 0x44);
     if (self->FUN_00eda2f0(msg, data))
-        return 1;
+        return true;
 
+    void* strat = g_pStrategy;
     void** d = (void**)data;
     void* q1 = ((FnP)(*(void***)d)[0x10 / 4])(d);
     void* e = ((FnPI)(*(void***)q1)[0x1c / 4])(q1, 0);
@@ -3302,67 +3342,83 @@ int InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
         o1 = e;
     else
         o1 = 0;
-    uint32_t v17f = 0;
+    uint32_t v17f;
     if (o1)
         v17f = (uint32_t)((FnPI)(*(void***)o1)[0xc / 4])(o1, 0x17f243b);
+    else
+        v17f = 0;
 
     void* e1 = ((FnPI)(*(void***)q1)[0x1c / 4])(q1, 1);
     int ebp = *(int*)e1;
     void* e4 = ((FnPI)(*(void***)q1)[0x1c / 4])(q1, 4);
-    void* o4;
-    if ((*(uint8_t*)((char*)e4 + 0x10) & 0x30) != 0)
-        o4 = *(void**)e4;
-    else if (*(uint16_t*)((char*)e4 + 0x12) != 0)
-        o4 = e4;
-    else
-        o4 = 0;
+    void* o4 = ((*(uint8_t*)((char*)e4 + 0x10) & 0x30) != 0) ? *(void**)e4 : (*(uint16_t*)((char*)e4 + 0x12) ? e4 : 0);
     float f10 = *(float*)((char*)o4 + 8);
     void* q2 = ((FnP)(*(void***)d)[0x14 / 4])(d);
     void* esi = ((FnPI)(*(void***)q2)[0x1c / 4])(q2, 0);
 
+    bool ret = false;
     switch (msg) {
-    case 0x25db76a: FUN_00efe510(f10); return 1;
+    case 0x25db76a:
+        FUN_00efe510(f10);
+        ret = true;
+        break;
     case 0x25db76b:
-        if (ebp == 6) { FUN_00f01e60((void*)v17f); return 1; }
-        FUN_00efe310(ebp == 4);
-        return 1;
-    case 0x25db76c: FUN_00efe4a0(ebp == 4); return 1;
-    case 0x62663dc: FUN_00e09bf0((cGameObject*)v17f); return 1;
-    case 0x7438ac6: ((FnII)(*(void***)self)[0x14 / 4])(self, ebp, v17f); return 1;
+        if (ebp == 6)
+            FUN_00f01e60((void*)v17f);
+        else
+            ((void (__cdecl *)(bool))FUN_00efe310)(ebp == 4);
+        ret = true;
+        break;
+    case 0x25db76c:
+        ((void (__cdecl *)(bool))FUN_00efe4a0)(ebp == 4);
+        ret = true;
+        break;
+    case 0x62663dc:
+        FUN_00e09bf0((cGameObject*)v17f);
+        ret = true;
+        break;
+    case 0x7438ac6:
+        ((FnII)(*(void***)strat)[0x14 / 4])(strat, v17f, ebp);
+        ret = true;
+        break;
     case 0x7438ac7: {
-        int r = ((FnII)(*(void***)self)[0x2c / 4])(self, ebp, v17f);
-        if (r == 0) { *(uint32_t*)esi = 2; return 1; }
-        if (r == 2) { *(uint32_t*)esi = 1; return 1; }
-        return 1;
+        int r = ((FnIIF)(*(void***)strat)[0x2c / 4])(strat, ebp, v17f, f10);
+        if (r == 0)
+            *(uint32_t*)esi = 2;
+        else if (r == 2)
+            *(uint32_t*)esi = 1;
+        ret = true;
+        break;
     }
     case 0x7478fb7:
         if (ebp == 1) {
-            if (!((FnI)(*(void***)self)[0x24 / 4])(self, (int)v17f))
+            if (!((FnBI)(*(void***)strat)[0x24 / 4])(strat, (int)v17f))
                 *(uint32_t*)esi = 2;
-            return 1;
+        } else if (ebp == 0) {
+            ((FnV)(*(void***)strat)[0x28 / 4])(strat);
         }
-        if (ebp == 0) {
-            ((FnV)(*(void***)self)[0x28 / 4])(self);
-            return 1;
-        }
-        return 1;
+        ret = true;
+        break;
     case 0x7da2d5a: {
-        if (v17f == 0) return 0;
+        if (v17f == 0)
+            break;
         uint32_t* r = (uint32_t*)f_00eebf80((XGet*)v17f);
-        if (!r) return 1;
-        if (*r == 0xfffffffeu) return 1;
-        uint32_t id = *r;
-        void* srv = (MsgServer*)SP::MessageServer();
-        ((FnII)(*(void***)srv)[0x14 / 4])(srv, (int)&id, 0x7465518);
-        return 1;
+        if (r && *r != 0xfffffffeu) {
+            uint32_t id = *r;
+            void* srv = (MsgServer*)SP::MessageServer();
+            ((FnIPI)(*(void***)srv)[0x14 / 4])(srv, 0x7465518, &id, 0);
+        }
+        ret = true;
+        break;
     }
     case 0xb332763d:
         cUIBanningContent_ShowConfirmationDialog((int)v17f);
-        return 1;
+        ret = true;
+        break;
     default:
-        return 0;
+        break;
     }
-}
+    return ret;}
 
 // @ 0x00edaa80
 InputStrategy* InputStrategy::FUN_00edaa80()

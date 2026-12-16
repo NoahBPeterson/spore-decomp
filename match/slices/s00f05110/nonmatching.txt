@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00f05790 645 UNSUPPORTED: complete refresh-panel impl (layout id/description update, UIHints::SetFlag, caption cString into window 0x5b5f5c8, AutoSizeWindowForText chain for 0x5b5ef51/52/53 with the right-align and RectF::Intersect height, sub-layout call, panel resize, modal BeginModal + IncPauseGate, dirty flag); the original builds the two captions through three cString temporaries and keeps both wide strings live across the Intersect, which shifts the whole frame (867 vs 870 bytes); equiv UNSUPPORTED (0/400 valid inputs)

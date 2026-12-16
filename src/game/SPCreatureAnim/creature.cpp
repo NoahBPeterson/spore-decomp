@@ -621,6 +621,7 @@ namespace checkerlib {
 inline vector_4_s009b_b910 operator-(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b) { return make_v4(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
 }
 namespace checkerlib {
+inline float DotProduct(const vector_3& a, const vector_3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline float DotProduct(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
 }
 namespace checkerlib {
@@ -2251,9 +2252,7 @@ namespace nSPCreatureAnim {
 struct creature_instance_data_s009b_8720 {
     // 0x000..0x058 : requested rot + scale + actual rot block
     uint32_t pad_000[6];                         // 0x000
-    float    f_18;                               // 0x018
-    float    f_1c;                               // 0x01c
-    float    f_20;                               // 0x020
+    checkerlib::vector_3 mPosition;              // 0x018 (name inferred)
     uint32_t pad_024[6];                         // 0x024
     float    f_3c;                               // 0x03c
     float    f_40;                               // 0x040
@@ -2270,10 +2269,8 @@ struct creature_instance_data_s009b_8720 {
     float    f_90;                              // 0x090
     float    f_94;                              // 0x094
     uint32_t pad_098[26];                        // 0x098
-    float    f_100;                              // 0x100
-    float    f_104;                              // 0x104
-    float    f_108;                              // 0x108
-    float    f_10c;                              // 0x10c
+    checkerlib::vector_3 mGroundNormal;          // 0x100 (name inferred)
+    float    mGroundDistance;                    // 0x10c (name inferred)
     uint32_t pad_110[11];                        // 0x110
     float    f_13c;                              // 0x13c
     float    f_140;                              // 0x140
@@ -4893,10 +4890,10 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8760(float para
         (m2[1] * ((f_44 * fVar10c - fVar5c * f_48) * 2.0f) +
          (m2[2] * (1.0f - (fVar5c * fVar5c + fVar10c * fVar10c) * 2.0f) +
           ((fVar5c * f_44 + fVar10c * f_48) * 2.0f) * m2[0]));
-    float fVar10d = (f_108 * s_z + f_104 * s_y) + f_100 * s_x;
-    float d_z = s_z - f_108 * fVar10d;
-    float d_x = s_x - f_100 * fVar10d;
-    float d_y = s_y - f_104 * fVar10d;
+    float fVar10d = (mGroundNormal.z * s_z + mGroundNormal.y * s_y) + mGroundNormal.x * s_x;
+    float d_z = s_z - mGroundNormal.z * fVar10d;
+    float d_x = s_x - mGroundNormal.x * fVar10d;
+    float d_y = s_y - mGroundNormal.y * fVar10d;
     int result;
     if ((d_x * d_x + d_y * d_y) + d_z * d_z > gDeltaSquaredEpsilon) {
         result = 1;
@@ -4971,13 +4968,14 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8f40(float para
 // @ 0x009b8fd0
 void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8fd0(float* param_2, float* param_3)
 {
-    float fVar2 = ((f_20 * f_108 + f_1c * f_104) + f_18 * f_100);    if (fVar2 <= f_10c) {
-        *param_2 = fVar2;
+    float height = checkerlib::DotProduct(mPosition, mGroundNormal);
+    if (height <= mGroundDistance) {
+        *param_2 = height;
         *param_3 = *(float*)&DAT_01485720;
         return;
     }
-    *param_2 = f_10c;
-    float t = 1.0f - ((fVar2 - f_10c) /
+    *param_2 = mGroundDistance;
+    float t = 1.0f - ((height - mGroundDistance) /
                       (*(float*)(*(int*)this + 0x36c) * requested_scale)) *
                          gAniDynGains.falloffScale;
     float lo = 0.0f;

@@ -26,6 +26,7 @@ extern float gF10000;      // 0x013f0620
 extern float gF2;          // 0x01470f1c
 extern float gF1;          // 0x01485720
 extern char  gRowVecTag;   // 0x013f6228
+extern char* g_ptr15fd918; // 0x015fd918
 struct Property;
 struct cPropertyList_s0059_8340 {
     virtual void AddRef();                                                          // slot 0
@@ -380,6 +381,7 @@ public:
 
     void EnsureBaseUnlocksForEditor(uint32_t instanceID);                        // 0x00598540
     void FUN_00598db0(int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00598db0
+    void FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i); // 0x00598db0
     bool AddCollectableItemInfo(int a, int b, int c, int d, int e, int f, int g); // 0x00598e90
 
     uint64_t GetRowIdForItem(uint32_t inst, uint32_t group);                     // 0x00595040
@@ -2014,40 +2016,41 @@ void SP::cCollectableItems_s0059_8340::FUN_00598db0(int a0, int a1, int a2, int 
 bool SP::cCollectableItems_s0059_8340::AddCollectableItemInfo(int p0, int p1, int p2, int p3, int p4, int p5, int p6)
 {
     (void)p1;
+    const volatile int* vp0 = (const volatile int*)&p0;
+    const volatile int* vp2 = (const volatile int*)&p2;
     PropListPtr list;
-    IPropertyManager* pm = PropertyManager();
-    if (list.mpObject) {
-        cPropertyList_s0059_8340* t = list.mpObject; list.mpObject = 0; t->Release();
-    }
-    if (!pm->GetPropertyList((uint32_t)p0, (uint32_t)p2, &list))
-        return false;
-
-    ItemID key;
-    key.instanceID = (uint32_t)p0;
-    key.groupID = (uint32_t)p2;
-
-    uint64_t lookupId = 0;
     int ival = 0;
-    float fval = 0.0f;
-    if (list.mpObject) {
-        Property* prop;
-        if (list.mpObject->GetProperty(0x3a289ac, &prop) && prop->mType == 9)
-            ival = *prop->GetInt();
-        if (list.mpObject->GetProperty(0x3a289c3, &prop) && prop->mType == 0xd)
-            fval = *prop->GetFloat();
-    }
-    GetPropertyAsKeyInstance(list.mpObject, 0xd3bcdc94, &lookupId);
+    float fval;
+    struct { uint32_t lookupId; Property* prop; } lp;
+    IPropertyManager* pm = PropertyManager();
+    if (pm->GetPropertyList((uint32_t)*vp0, (uint32_t)*vp2, &list)) {
+        uint64_t k = (uint32_t)p0 | ((uint64_t)(uint32_t)p2 << 32);
+        ItemID key = *(ItemID*)&k;
+        lp.lookupId = 0;
+        fval = 0.0f;
+        if ((void*)&fval == (void*)&p2) GetPropertyAsKeyInstance(0, 0, &fval);
 
-    FUN_00598db0(p0, p2, ival, p3, p4, p5, p6, *(int*)&fval, (int)(uint32_t)lookupId);
-
-    if (*(int*)(*(int*)(*(int*)0x015fd918 + 0x3c) + 0x118) != 0 || fval >= gF1) {
-        if ((*mStatus.index(key) & 4) == 0) {
-            *mStatus.index(key) |= 1;
-            mUnlocked.push_back(key);
+        if (list.mpObject) {
+            if (list.mpObject->GetProperty(0x3a289ac, &lp.prop) && lp.prop->mType == 9) {
+                if ((uint32_t)lp.prop & 0x100) ival = *lp.prop->GetInt();
+                else ival = *lp.prop->GetInt();
+            }
         }
+        if (list.mpObject && list.mpObject->GetProperty(0x3a289c3, &lp.prop) && lp.prop->mType == 0xd)
+            fval = *lp.prop->GetFloat();
+        GetPropertyAsKeyInstance(list.mpObject, 0xd3bcdc94, &lp.lookupId);
+
+        FUN_00598db0_f((int)k, (int)(k >> 32), ival, p3, p4, p5, p6, fval, (int)lp.lookupId);
+
+        if (*(int*)(*(int*)(g_ptr15fd918 + 0x3c) + 0x118) != 0 || fval >= gF1) {
+            if ((*mStatus.index(key) & 4) == 0) {
+                *mStatus.index(key) |= 1;
+                mUnlocked.push_back(key);
+            }
+        }
+        return true;
     }
-    return true;
-}
+    return false;}
 
 // @ 0x00599040
 bool SP::cSpaceInventory::LoadConfiguration(int a, int b)

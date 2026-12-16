@@ -33,23 +33,24 @@ struct VectorIF {
 // it stores the end iterator into `*(ebp+8)` and hands that pointer back in eax. A trivial one-member
 // struct here would be returned in eax instead (cl then returned the raw `dest` value).
 struct PairIter {
-    PairIF* p;
-    PairIter() : p(0) {}
-    PairIter(PairIF* q) : p(q) {}
+    PairIF* mIterator;
+    PairIter(PairIF* p) : mIterator(p) {}
+    PairIF& operator*() const { return *mIterator; }
+    PairIter& operator++() { ++mIterator; return *this; }
 };
+inline bool operator!=(const PairIter& a, const PairIter& b) { return a.mIterator != b.mIterator; }
+inline void* operator new(size_t, void* p) { return p; }
 
-// ---------------------------------------------------------------- @ 0x005311a0
+// @ 0x005311a0
 // uninitialized_copy: construct [first,last) into dest, returning the end iterator.
-PairIter uninitialized_copy(PairIF* first, PairIF* last, PairIF* dest)
+PairIter uninitialized_copy(PairIter first, PairIter last, PairIter dest)
 {
-    PairIF* p = dest;
-    for (; first != last; ++first, ++p) {
-        if (p != 0)
-            *p = *first;
+    PairIter currentDest(dest);
+    for (; first != last; ++first, ++currentDest) {
+        // the new-expression's value lands in a local: retail reserves that frame slot
+        PairIF* q = ::new(&*currentDest) PairIF(*first);
     }
-    PairIter result;
-    result.p = p;
-    return result;
+    return currentDest;
 }
 
 // ---------------------------------------------------------------- @ 0x00530db0

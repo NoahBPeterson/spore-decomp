@@ -2074,19 +2074,24 @@ Vec2f* AddTo2(Vec2f* out, const Vec2f* a)
     return out;
 }
 
+// ranges up to this many elements go straight to insertion sort (EASTL kQuickSortLimit)
+static const int kQuickSortLimit = 28;
+
 // @ 0x0050ebe0
 void SortCmp(int* first, int* last, uint8_t cmp)
 {
     if (first != last) {
+        ScratchSlots<26>();
+        int n = (int)(last - first);
         int i = 0;
-        for (int n = static_cast<int>((last - first) >> 2); n != 0; n >>= 1)
-            ++i;
+        for (; n != 0; ++i)
+            n >>= 1;
         QuickSortCmp(first, last, i * 2 - 2, cmp);
-        if (static_cast<int>((last - first) >> 2) < 0x1d) {
-            InsertionSortCmp((Keyed**)first, (Keyed**)last, cmp);
+        if ((int)(last - first) > kQuickSortLimit) {
+            InsertionSortCmp((Keyed**)first, (Keyed**)(first + kQuickSortLimit), cmp);
+            InsertionSortSimpleCmp(first + kQuickSortLimit, last, cmp);
         } else {
-            InsertionSortCmp((Keyed**)first, (Keyed**)(first + 0x1c), cmp);
-            InsertionSortSimpleCmp(first + 0x1c, last, cmp);
+            InsertionSortCmp((Keyed**)first, (Keyed**)last, cmp);
         }
     }
 }

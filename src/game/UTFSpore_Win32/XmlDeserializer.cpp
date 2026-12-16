@@ -734,12 +734,13 @@ bool XmlReaderState::ReadStructArray(int* param_2, unsigned param_3)
     if (Reader()->Next()) {
     while (true) {
         if (Reader()->GetNodeType() == 1) {
-            if (wcscmp(Reader()->GetName(), L"struct") != 0) {
+            if (wcscmp(Reader()->GetName(), L"struct") == 0) {
+                if (n >= (unsigned)param_2[2]) {
+                    ReportResult((void*)0x2fc50007);
+                    return 0;
+                }
+            } else {
                 ReportResult((void*)0x2fc50001);
-                return 0;
-            }
-            if (n >= (unsigned)param_2[2]) {
-                ReportResult((void*)0x2fc50007);
                 return 0;
             }
             SerItem_s0099_a050 item;

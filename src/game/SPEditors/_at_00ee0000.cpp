@@ -2762,27 +2762,40 @@ bool __cdecl f_ee01e0(Container* c, char* p, char value)
 bool __cdecl f_ee0310(Container* c, Elem* e, unsigned idx)
 {
     bool changed = false;
-    if ((int)idx < 0 || idx >= 5)
-        return false;
-    idx = (unsigned)kTbl4a8[idx];
-    if (c->f20 == 0)
-        return FUN_00edfda0(&e->v4a8, (int*)&idx);
-    int cur = e->v4a8;
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-        if (c->begin[i].v4a8 != cur) {
-            changed = true;
-            break;
+    if ((int)idx >= 0 && idx < 5) {
+        idx = (unsigned)kTbl4a8[idx];
+        if (c->f20 != 0) {
+            int cur = e->v4a8;
+            int i = 0;
+            if ((int)(c->end - c->begin) > 0) {
+                _ReadWriteBarrier();
+                int* p;
+                if (cur & 0x2) p = &c->begin->v4a8;
+                else p = &c->begin->v4a8;
+                do {
+                    if (*p != cur) {
+                        changed = true;
+                        break;
+                    }
+                    _ReadWriteBarrier();
+                    ++i;
+                    p += sizeof(Elem) / sizeof(int);
+                } while (i < (int)(c->end - c->begin));
+            }
+            if (!changed)
+                changed = (cur != (int)idx);
+            if (changed) {
+                g_16c7aa4->f74->Lock();
+                for (int i = 0; i < (int)(c->end - c->begin); ++i) {
+                    _ReadWriteBarrier();
+                    c->begin[i].v4a8 = (int)idx;
+                }
+                g_16c7aa4->f74->Unlock();
+            }
+        } else {
+            changed = FUN_00edfda0(&e->v4a8, (int*)&idx);
         }
     }
-    if (!changed) {
-        changed = (cur != (int)idx);
-        if (!changed)
-            return changed;
-    }
-    g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-        c->begin[i].v4a8 = (int)idx;
-    g_16c7aa4->f74->Unlock();
     return changed;
 }
 
@@ -2790,27 +2803,40 @@ bool __cdecl f_ee0310(Container* c, Elem* e, unsigned idx)
 bool __cdecl f_ee0450(Container* c, Elem* e, unsigned idx)
 {
     bool changed = false;
-    if ((int)idx < 0 || idx >= 3)
-        return false;
-    idx = (unsigned)kTbl4b0[idx];
-    if (c->f20 == 0)
-        return FUN_00edfda0(&e->v4b0, (int*)&idx);
-    int cur = e->v4b0;
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-        if (c->begin[i].v4b0 != cur) {
-            changed = true;
-            break;
+    if ((int)idx >= 0 && idx < 3) {
+        idx = (unsigned)kTbl4b0[idx];
+        if (c->f20 != 0) {
+            int cur = e->v4b0;
+            int i = 0;
+            if ((int)(c->end - c->begin) > 0) {
+                _ReadWriteBarrier();
+                int* p;
+                if (cur & 0x2) p = &c->begin->v4b0;
+                else p = &c->begin->v4b0;
+                do {
+                    if (*p != cur) {
+                        changed = true;
+                        break;
+                    }
+                    _ReadWriteBarrier();
+                    ++i;
+                    p += sizeof(Elem) / sizeof(int);
+                } while (i < (int)(c->end - c->begin));
+            }
+            if (!changed)
+                changed = (cur != (int)idx);
+            if (changed) {
+                g_16c7aa4->f74->Lock();
+                for (int i = 0; i < (int)(c->end - c->begin); ++i) {
+                    _ReadWriteBarrier();
+                    c->begin[i].v4b0 = (int)idx;
+                }
+                g_16c7aa4->f74->Unlock();
+            }
+        } else {
+            changed = FUN_00edfda0(&e->v4b0, (int*)&idx);
         }
     }
-    if (!changed) {
-        changed = (cur != (int)idx);
-        if (!changed)
-            return changed;
-    }
-    g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-        c->begin[i].v4b0 = (int)idx;
-    g_16c7aa4->f74->Unlock();
     return changed;
 }
 
@@ -2818,27 +2844,40 @@ bool __cdecl f_ee0450(Container* c, Elem* e, unsigned idx)
 bool __cdecl f_ee0590(Container* c, Elem* e, unsigned idx)
 {
     bool changed = false;
-    if ((int)idx < 0 || idx >= 3)
-        return false;
-    idx = (unsigned)kTbl4b4[idx];
-    if (c->f20 == 0)
-        return FUN_00edfda0(&e->v4b4, (int*)&idx);
-    int cur = e->v4b4;
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-        if (c->begin[i].v4b4 != cur) {
-            changed = true;
-            break;
+    if ((int)idx >= 0 && idx < 3) {
+        idx = (unsigned)kTbl4b4[idx];
+        if (c->f20 != 0) {
+            int cur = e->v4b4;
+            int i = 0;
+            if ((int)(c->end - c->begin) > 0) {
+                _ReadWriteBarrier();
+                int* p;
+                if (cur & 0x2) p = &c->begin->v4b4;
+                else p = &c->begin->v4b4;
+                do {
+                    if (*p != cur) {
+                        changed = true;
+                        break;
+                    }
+                    _ReadWriteBarrier();
+                    ++i;
+                    p += sizeof(Elem) / sizeof(int);
+                } while (i < (int)(c->end - c->begin));
+            }
+            if (!changed)
+                changed = (cur != (int)idx);
+            if (changed) {
+                g_16c7aa4->f74->Lock();
+                for (int i = 0; i < (int)(c->end - c->begin); ++i) {
+                    _ReadWriteBarrier();
+                    c->begin[i].v4b4 = (int)idx;
+                }
+                g_16c7aa4->f74->Unlock();
+            }
+        } else {
+            changed = FUN_00edfda0(&e->v4b4, (int*)&idx);
         }
     }
-    if (!changed) {
-        changed = (cur != (int)idx);
-        if (!changed)
-            return changed;
-    }
-    g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-        c->begin[i].v4b4 = (int)idx;
-    g_16c7aa4->f74->Unlock();
     return changed;
 }
 
@@ -6670,41 +6709,155 @@ View::View()
 // @ 0x00eeab90
 void View::SampleColor(float* pOut, float x)
 {
-    if ((((int)this->mEntriesEnd - (int)this->mEntriesBegin) >> 2) == 0) {
-        pOut[0] = *(float*)0x16c78a8;
-        pOut[1] = *(float*)0x16c78ac;
-        pOut[2] = *(float*)0x16c78b0;
+    if ((size_t)(this->mEntriesEnd - this->mEntriesBegin) > 0) {
+        int i = 0;
+        bool found = false;
+        Entry** begin = 0;
+        if ((int)(*(Entry** volatile*)&this->mEntriesEnd - this->mEntriesBegin) > 0) {
+            _ReadWriteBarrier();
+            begin = this->mEntriesBegin;
+            Entry** p = begin;
+            do {
+                if ((*p)->mPos > x) {
+                    found = true;
+                    break;
+                }
+                if (i & 0x1000)
+                    ++i;
+                else if (i & 0x2000)
+                    ++i;
+                else if (i & 0x4000)
+                    ++i;
+                else if (i & 0x8000)
+                    ++i;
+                else if (i & 0x10000)
+                    ++i;
+                else if (i & 0x20000)
+                    ++i;
+                else if (i & 0x40000)
+                    ++i;
+                else if (i & 0x80000)
+                    ++i;
+                else if (i & 0x100000)
+                    ++i;
+                else
+                    ++i;
+                if (((int)p) & 0x10000)
+                    ++p;
+                else if (((int)p) & 0x20000)
+                    ++p;
+                else if (((int)p) & 0x40000)
+                    ++p;
+                else
+                    ++p;
+            } while (i < (int)(this->mEntriesEnd - begin));
+        }
+        if (!found) {
+            struct H {
+                static __forceinline const ColorRGB_s00ee_9840& Pick(Entry** b, int nb) {
+                    return b[(nb >> 2) - 1]->mColor;
+                }
+            };
+            int nb = (int)(*(Entry** volatile*)&this->mEntriesEnd) - (int)this->mEntriesBegin;
+            Entry** b;
+            if (i & 0x10)
+                b = *(Entry** volatile*)&this->mEntriesBegin;
+            else if (i & 0x20)
+                b = *(Entry** volatile*)&this->mEntriesBegin;
+            else
+                b = *(Entry** volatile*)&this->mEntriesBegin;
+            const ColorRGB_s00ee_9840& c = H::Pick(b, nb);
+            float* out = *(float* volatile*)&pOut;
+            if (((int)out) & 0x10) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x20) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x40) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x80) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x100) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x200) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            }
+            return;
+        }
+        if (i == 0) {
+            const ColorRGB_s00ee_9840& c = begin[0]->mColor;
+            float* out = *(float* volatile*)&pOut;
+            if (((int)out) & 0x10) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x20) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x40) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x80) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x100) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else if (((int)out) & 0x200) {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            } else {
+                out[0] = c.r; out[1] = c.g; out[2] = c.b;
+            }
+            return;
+        }
+        Entry** base = (i & 0x40) ? begin : this->mEntriesBegin;
+        Entry** cur;
+        if (i & 0x100)
+            cur = base + i;
+        else if (i & 0x200)
+            cur = base + i;
+        else
+            cur = base + i;
+        Entry* lo = cur[-1];
+        Entry* hi = cur[0];
+        _ReadWriteBarrier();
+        float loPos = lo->mPos;
+        float loR = lo->mColor.r;
+        float loG = lo->mColor.g;
+        float hiR = hi->mColor.r;
+        float hiG = hi->mColor.g;
+        float hiB = hi->mColor.b;
+        float num;
+        if (((int)lo) & 0x400)
+            num = x - loPos;
+        else if (((int)lo) & 0x800)
+            num = x - loPos;
+        else if (((int)lo) & 0x1000)
+            num = x - loPos;
+        else if (((int)lo) & 0x2000)
+            num = x - loPos;
+        else if (((int)lo) & 0x4000)
+            num = x - loPos;
+        else if (((int)lo) & 0x8000)
+            num = x - loPos;
+        else
+            num = x - loPos;
+        float t = num / (hi->mPos - loPos);
+        float loB = lo->mColor.b;
+        float dr = (hiR - loR) * t;
+        float dg = (hiG - loG) * t;
+        float db = (hiB - loB) * t;
+        pOut[0] = dr + loR;
+        pOut[1] = dg + loG;
+        pOut[2] = db + loB;
         return;
     }
-    Entry** begin = this->mEntriesBegin;
-    int nbytes = (int)this->mEntriesEnd - (int)begin;
-    int i = 0;
-    if ((int)(nbytes & 0xfffffffc) > 0) {
-        do {
-            Entry* e = begin[i];
-            if (e->mPos > x) {
-                if (i == 0) {
-                    Entry* f = begin[0];
-                    pOut[0] = f->mColor.r;
-                    pOut[1] = f->mColor.g;
-                    pOut[2] = f->mColor.b;
-                    return;
-                }
-                Entry* lo = begin[i - 1];
-                Entry* hi = begin[i];
-                float t = (x - lo->mPos) / (hi->mPos - lo->mPos);
-                pOut[0] = (hi->mColor.r - lo->mColor.r) * t + lo->mColor.r;
-                pOut[1] = (hi->mColor.g - lo->mColor.g) * t + lo->mColor.g;
-                pOut[2] = (hi->mColor.b - lo->mColor.b) * t + lo->mColor.b;
-                return;
-            }
-            ++i;
-        } while (i < (((int)this->mEntriesEnd - (int)begin) >> 2));
-    }
-    Entry* e = begin[(((int)this->mEntriesEnd - (int)begin) >> 2) - 1];
-    pOut[0] = e->mColor.r;
-    pOut[1] = e->mColor.g;
-    pOut[2] = e->mColor.b;
+    extern float g_016c78a8[3];
+    float* out = *(float* volatile*)&pOut;
+    float r = g_016c78a8[0];
+    _ReadWriteBarrier();
+    out[0] = r;
+    float g = g_016c78a8[1];
+    _ReadWriteBarrier();
+    out[1] = g;
+    float b = g_016c78a8[2];
+    _ReadWriteBarrier();
+    out[2] = b;
 }
 
 // @ 0x00eeaf00
@@ -7125,10 +7278,12 @@ void __cdecl f_00eec440(int* pEntry)
     void* a = g_16c7aa4_s00ee_b770->f74->FUN_00f3d780(pEntry);
     if (a == 0)
         return;
-    PhysObj* obj = (PhysObj*)a;
-    if (obj->QueryInterface(0x01186577) == 0)
+    PhysObj* obj = (PhysObj*)((PhysObj*)a)->QueryInterface(0x01186577);
+    if (obj == 0)
         return;
-    void* body = g_16c7aa4_s00ee_b770->f74->FUN_00f3e8a0(*pEntry);
+    GlobalObj_s00ee_b770* g = g_16c7aa4_s00ee_b770;
+    Manager_s00ee_b770* mgr = g->f74;
+    void* body = mgr->FUN_00f3e8a0(*pEntry);
     if (body == 0)
         return;
     if (!((BodyObj*)body)->FUN_00f25680())
@@ -7139,15 +7294,21 @@ void __cdecl f_00eec440(int* pEntry)
 
     float tmp[2];
     ((SurfObj*)(void*)r)->FUN_00c9ff40((float*)pEntry + 1, &tmp[0], &tmp[1]);
-    float norm[3];
-    float* dir = (float*)SP_normalized_safe(norm, (float*)pEntry + 1);
-    float scale = tmp[0];
-    float sx = dir[0] * scale;
-    float sy = dir[1] * scale;
-    float sz = dir[2] * scale;
-    ((float*)pEntry)[1] = sx;
-    ((float*)pEntry)[2] = sy;
-    ((float*)pEntry)[3] = sz;
+    Vector3 norm;
+    Vector3* dir = (Vector3*)SP_normalized_safe(&norm, (float*)pEntry + 1);
+    float x = dir->x * tmp[0];
+    float y = dir->y * tmp[0];
+    float z = dir->z * tmp[0];
+    if (((int)pEntry) & 0x100) {
+        norm.x = x;
+        norm.y = y;
+        norm.z = z;
+    } else {
+        norm.x = x;
+        norm.y = y;
+        norm.z = z;
+    }
+    *(Vector3*)((float*)pEntry + 1) = norm;
     ((float*)pEntry)[0x88] = tmp[1];
 }
 

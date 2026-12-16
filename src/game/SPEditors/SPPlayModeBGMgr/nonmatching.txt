@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0062f920 29 regalloc: Shutdown, complete, same size. Retail keeps the entry effect id in eax for `push eax`/`mov [edi+8]` in three places where we pick ecx/edx, and at the erase it addresses mBG.mpEnd as `[ebx+8]` while we keep the `lea esi,[ebx+4]` base and write `[esi+4]`; same address, different encoding. c2force derives 12 directives (last->edx plus eleven scratch picks), all applied, and the forced build is still 6 bytes off with 3 register differences left (the picks it could not reach are in the second `f0045b210()` test pair and the erase). Tried `info->mEntryEffectID` vs a local, and the doubled test written as a nested if/else.
-0062f9f0 404 LoadBackground: complete; register allocation (ebx zero reg, this in esi) and slot order differ

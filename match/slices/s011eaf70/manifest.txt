@@ -7,3 +7,8 @@ slices/s011eaf70/s011eaf70.cpp  ?rw_fs_MoveFile@@YG_NPBD0@Z  011ebc10  /O2 /MD /
 slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebb70@@YG_KPAI@Z  011ebb70  /O2 /MD /Gy /EHsc /TP
 slices/s011eaf70/s011eaf70.cpp  ?Fixup@StaticAtomMembers@@QAEXH@Z  011eb040  /O2 /MD /Gy /EHsc /TP
 slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebd30@@YAHXZ  011ebd30  /O2 /MD /Gy /EHsc /TP
+slices/s011eaf70/s011eaf70.cpp  ?releaseBlocks@RwArenaSubrefsData@@QAEXXZ  011eb180  /vc71 /O2 /MD /Gy /TP
+slices/s011eaf70/s011eaf70.cpp  ?rw_RegisterBaseResourceTypes@@YAXXZ  011eb4f0  /vc71 /O2 /MD /Gy /TP
+slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebb90@@YGDPAUFileStream@@JI@Z  011ebb90  /vc71 /O2 /MD /Gy /TP
+slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebc30@@YGDPAPAXPAUFileFindData@@@Z  011ebc30  /vc71 /O2 /MD /Gy /TP
+slices/s011eaf70/s011eaf70.cpp  ?Open@PCFileDeviceDriver@@QAEPAUStreamImpl@@PBDII@Z  011ebe10  /vc71 /O2 /MD /Gy /TP
