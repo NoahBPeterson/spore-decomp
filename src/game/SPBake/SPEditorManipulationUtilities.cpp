@@ -2706,14 +2706,23 @@ template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ?
 float* F_48e510(float* out, Vec4T& src);   // defined at 0x0048e510, called earlier in the TU
 
 // ---- items of slice s0048e590 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vector3R;
 struct Vector3_s0048_e590 {
     float x, y, z;
     Vector3_s0048_e590() {}
+    inline Vector3_s0048_e590& operator=(const Vector3R& o);
     Vector3_s0048_e590(float a, float b, float c) : x(a), y(b), z(c) {}
     Vector3_s0048_e590(const Vector3_s0048_e590& o) : x(o.x), y(o.y), z(o.z) {}
     float& operator[](int i) { return (&x)[i]; }
 };
 struct Vector3R : Vector3_s0048_e590 {};
+inline Vector3_s0048_e590& Vector3_s0048_e590::operator=(const Vector3R& o)
+{
+    x = o.x;
+    y = o.y;
+    z = o.z;
+    return *this;
+}
 struct RwVector3 {
     float x, y, z;
     RwVector3(const RwVector3& o);  // 0x004098a0
@@ -2729,11 +2738,12 @@ Vector3R operator+(const Vector3_s0048_e590& a, const RwVector3& b); // 0x0041dc
 Vector3R operator*(const Vector3_s0048_e590& v, const Matrix3_s0048_e590& m);    // 0x0041daf0
 Matrix3_s0048_e590 Transposed(const Matrix3_s0048_e590& m);                     // 0x0041ded0
 float VectorLength(const Vector3_s0048_e590& v);                     // 0x0040ae50
+inline float FlatLength_s0048_e590(const Vector3_s0048_e590& v) { ScratchSlots<2>(); return VectorLength(v); }
 extern const Matrix33 kIdentity33;  // 0x015d63a8
 extern const RwVector3 kZero3;      // 0x015d64d8
 inline float Abs_s0048_e590(float x)
 {
-    float r = (float)fabs((double)x);
+    float r = fabsf(x);
     return r;
 }
 template <int N>
@@ -2751,11 +2761,13 @@ struct bitset_s0048_e590 {
 struct Candidate {
     float score;
     Vector3_s0048_e590 pos;
+    Candidate() : score(0.0f) {}
 };
 struct CandVec {
     Candidate* mpBegin;
     Candidate* mpEnd;
     Candidate* mpCapacity;
+    uint32_t mAllocator[2];
 
     CandVec(const EditorAllocTag&);            // 0x00540470
     ~CandVec()
@@ -2763,28 +2775,35 @@ struct CandVec {
         for (Candidate* p = mpBegin; p < mpEnd; ++p)
             p->~Candidate();
         DoFree();
+        ScratchSlots<3>();
     }
     void DoFree();                       // 0x00554b10
     bool empty() const;                  // 0x00526430
+    int size() const { ScratchSlots<5>(); return (int)(mpEnd - mpBegin); }
     void push_back(const Candidate& c);  // 0x004a9e40
 };
-struct EditorBlock;
+struct Block_s0048_e590;
+struct BlockPtr_s0048_e590 {                 // intrusive_ptr<Block>
+    Block_s0048_e590* mp;
+    Block_s0048_e590* operator->() const { return mp; }
+};
 struct BlockList_s0048_e590 {
-    EditorBlock** mpBegin;
-    EditorBlock** mpEnd;
+    BlockPtr_s0048_e590* mpBegin;
+    BlockPtr_s0048_e590* mpEnd;
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const;  // 0x00526430
-    EditorBlock** at(int i) { return mpBegin + i; }
+    BlockPtr_s0048_e590& operator[](int i) { return mpBegin[i]; }
 };
 struct Parent {
     uint32_t pad00[0x12];
-    Vector3_s0048_e590 mOffset;  // +0x48
+    RwVector3 mOffset;  // +0x48
     uint32_t pad54[3];
     Matrix3_s0048_e590 mRotation;  // +0x60
 };
 struct Block_s0048_e590 {
     char pad00[0x28];
     struct SrcObj { float Get(); } *mpSource;  // +0x28 (thiscall getter, 0x004adaa0)
+    SrcObj* GetSource() { return mpSource; }
     char pad2c[0x48 - 0x2c];
     Vector3_s0048_e590 mPosition;                         // +0x48
     char pad54[0x33c - 0x54];
@@ -7044,95 +7063,94 @@ float* F_48e510(float* out, Vec4T& src)
     return out;
 }
 
+// Local names below come from an /Od slot-order search (they set the frame order, not meaning):
+// mh = parent rotation, dc = parent offset, aj = self position in parent space, wf/yd = low-angle /
+// have-blocks flags, xh = best gap score, zj = z-only length, xc = snapped position, db = z-only
+// position, q = candidates, kg = candidate in parent space, kj/f = x/y gap, ba = hit, bc = target,
+// sh/xb = candidate and its score, mb/sj = best target and score, ab/nh = flat position and threshold.
 // @ 0x0048e590
 float F_48e590(Block_s0048_e590* self, BlockList_s0048_e590* blocks, Vector3_s0048_e590* out, float scale)
 {
-    Matrix3_s0048_e590 xform(kIdentity33);
-    RwVector3 origin(kZero3);
+    Matrix3_s0048_e590 mh(kIdentity33);
+    RwVector3 dc(kZero3);
     if (self->GetParent()) {
-        Parent* parent = self->GetParent();
-        xform = parent->mRotation;
-        parent = self->GetParent();
-        origin = *(RwVector3*)&parent->mOffset;
+        mh = self->GetParent()->mRotation;
+        dc = self->GetParent()->mOffset;
     }
-    Vector3_s0048_e590 rel = (self->mPosition - origin) * Transposed(xform);
+    Vector3_s0048_e590 aj = (self->mPosition - dc) * Transposed(mh);
     *out = self->mPosition;
 
-    bool lowAngle = false;
+    bool wf = false;
     if (self->mFlags.test(30) && self->GetParent() == 0)
-        lowAngle = true;
-    bool haveBlocks = self->mFlags.test(53) && !blocks->empty();
-    if (!haveBlocks && !lowAngle)
+        wf = true;
+    bool yd = self->mFlags.test(53) && !blocks->empty();
+    if (!yd && !wf)
         return -1.0f;
 
-    float bestScore = -1.0f;
-    float lenZ = -1.0f;
-    Vector3_s0048_e590 resultPos;
-    Vector3_s0048_e590 zOnly;
+    float xh = -1.0f;
+    float zj = -1.0f;
+    Vector3_s0048_e590 xc;
+    Vector3_s0048_e590 db;
 
-    CandVec cands((EditorAllocTag()));
-    for (int i = 0, n = blocks->size(); i < n; ++i) {
-        Block_s0048_e590* blk = (Block_s0048_e590*)*blocks->at(i);
-        Vector3_s0048_e590 candRel = (blk->mPosition - origin) * Transposed(xform);
-        float dx = candRel[0] - rel[0];
-        float dy = candRel[1] - rel[1];
-        bool hit = false;
-        Vector3_s0048_e590 tgt = rel;
-        float adx = Abs_s0048_e590(dx);
-        if (adx < 0.2f * scale) {
-            tgt[0] += dx;
-            hit = true;
+    CandVec q((EditorAllocTag()));
+    for (int fg = 0, jh = blocks->size(); fg < jh; ++fg) {
+        Vector3_s0048_e590 kg = ((*blocks)[fg]->mPosition - dc) * Transposed(mh);
+        float kj = kg[0] - aj[0];
+        float f = kg[1] - aj[1];
+        bool ba = false;
+        Vector3_s0048_e590 bc = aj;
+        if (0.2f * scale > Abs_s0048_e590(kj)) {
+            bc[0] += kj;
+            ba = true;
         }
-        float ady = Abs_s0048_e590(dy);
-        if (ady < 0.2f * scale) {
-            tgt[1] += dy;
-            hit = true;
+        if (0.2f * scale > Abs_s0048_e590(f)) {
+            bc[1] += f;
+            ba = true;
         }
-        if (hit) {
-            Candidate c;
-            c.score = 0.0f;
-            Vector3_s0048_e590 a = tgt - rel;
-            Vector3_s0048_e590 b = candRel - rel;
-            c.score = VectorLength(a) * VectorLength(b);
-            c.pos = tgt;
-            cands.push_back(c);
+        if (ba) {
+            Candidate sh;
+            float xb = VectorLength(Vector3_s0048_e590(bc - aj)) * VectorLength(Vector3_s0048_e590(kg - aj));
+            sh.score = xb;
+            sh.pos = bc;
+            q.push_back(sh);
         }
     }
 
-    if (!cands.empty()) {
-        float best = FLT_MAX;
-        Vector3_s0048_e590 bestPos = rel;
-        for (int j = 0, m = (int)(cands.mpEnd - cands.mpBegin); j < m; ++j) {
-            if (best > cands.mpBegin[j].score) {
-                best = cands.mpBegin[j].score;
-                bestPos = cands.mpBegin[j].pos;
+    if (!q.empty()) {
+        float sj = FLT_MAX;
+        Vector3_s0048_e590 mb = aj;
+        for (int yc = 0, hh = q.size(); yc < hh; ++yc) {
+            if (sj > q.mpBegin[yc].score) {
+                sj = q.mpBegin[yc].score;
+                mb = q.mpBegin[yc].pos;
             }
         }
-        resultPos = (bestPos * xform) + origin;
-        bestScore = best;
+        xc = (mb * mh) + dc;
+        xh = sj;
     }
 
-    if (lowAngle) {
-        Vector3_s0048_e590 w = self->mPosition;
-        w[2] = 0.0f;
-        float thr = self->mpSource->Get() * 0.04f * scale;
-        if (VectorLength(w) < thr) {
-            w = self->mPosition;
-            w[0] = 0.0f;
-            w[1] = 0.0f;
-            zOnly = w;
-            lenZ = VectorLength(w);
+    if (wf) {
+        Vector3_s0048_e590 ab = self->mPosition;
+        ab[2] = 0.0f;
+        float nh = self->GetSource()->Get() * 0.04f * scale;
+        if (nh > FlatLength_s0048_e590(ab)) {
+            ab = self->mPosition;
+            ab[0] = 0.0f;
+            ab[1] = 0.0f;
+            db = ab;
+            zj = VectorLength(ab);
         }
     }
 
-    if (lenZ == -1.0f && bestScore == -1.0f)
+    if (zj == -1.0f && xh == -1.0f) {
         return -1.0f;
-    if (lenZ != -1.0f) {
-        *out = zOnly;
-        return lenZ;
+    } else if (zj != -1.0f) {
+        *out = db;
+        return zj;
+    } else {
+        *out = xc;
+        return xh;
     }
-    *out = resultPos;
-    return bestScore;
 }
 
 // @ 0x0048ef30
