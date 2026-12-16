@@ -1598,24 +1598,38 @@ SP::cSPRolloverModelData::~cSPRolloverModelData()
 // @ 0x005e0930
 void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
 {
+    void __cdecl ApplyOwnerEntries_00433210(void* owner, void* entries);
+    void __cdecl BuildVerbIcons_004e7610(void* entries, void* out, void* resource);
+    struct LayoutSelf {
+        char pad00[0x0c];
+        ResourceKey mVehicleKey;            // +0x0c
+        ResourceKey mTypeKey;               // +0x18
+        ResourceKey mLineKey;               // +0x24
+        ResourceKey mRowKey;                // +0x30
+        SP::vector<AutoRefCount<SP::cSPUILayout> > mPages; // +0x3c
+        char pad48[0x54 - 0x48];
+        uint32_t mAbilityPropId;            // +0x54
+    };
+
     (void)alt;
+    LayoutSelf* self = (LayoutSelf*)this;
     float total = 0.0f;
 
-    mPages.erase(mPages.mpBegin, mPages.mpEnd);
+    SP::vector<AutoRefCount<SP::cSPUILayout> >& pages = self->mPages;
+    pages.erase(pages.begin(), pages.end());
 
     AutoRefCount_s005e_0930<cPropertyList> typeList;
-    PropertyManager()->GetPropertyList(mTypeKey.instanceID, mTypeKey.groupID,
+    PropertyManager()->GetPropertyList(self->mTypeKey.instanceID, self->mTypeKey.groupID,
                                        typeList.AsOutParam());
 
-    mPages.erase(mPages.mpBegin, mPages.mpEnd);
+    pages.erase(pages.begin(), pages.end());
 
     int count = 0;
-    void* keys = 0;
-    if (GetPropertyArrayKey(typeList, mAbilityPropId, &count, &keys) && count > 0) {
+    void* keys;
+    if (GetPropertyArrayKey(typeList, self->mAbilityPropId, &count, &keys)) {
         for (int i = 0; i < count; i++) {
-            const uint32_t* entry = (const uint32_t*)keys + i * 3;
             AutoRefCount_s005e_0930<cPropertyList> abilityList;
-            if (PropertyManager()->GetPropertyList(entry[0], 0x1b68db4,
+            if (PropertyManager()->GetPropertyList(((const ResourceKey*)keys)[i].instanceID, 0x1b68db4,
                                                    abilityList.AsOutParam())) {
                 uint32_t subKey = 0;
                 if (abilityList->HasProperty(0x626efe0))
@@ -1623,33 +1637,60 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
                 cString text;
                 GetPropertyAsText(abilityList, 0x1b7c544, text);
                 ResourceKey nullKey = { 0, 0, 0 };
-                total += LayoutLine(window, &mLineKey, total, subKey, &nullKey, &text, -1.0f);
+                total += LayoutLine(window, &self->mLineKey, total, subKey, &nullKey, &text, -1.0f);
             }
         }
     }
 
+    AutoRefCount_s005e_0930<IResource> resource;
     EA::ResourceMan::IResourceManager* manager = EA::ResourceMan::GetManager();
-    if (mVehicleKey.instanceID) {
-        AutoRefCount_s005e_0930<IResource> resource;
-        if (manager->GetResource(&mVehicleKey, resource.AsOutParam(), 0, 0, 0, 0)) {
-            AutoRefCount_s005e_0930<IResource> owner;
-            owner = (IResource*)resource->Cast(0x3c609f8);
-            void* entries[3] = { 0, 0, 0 };
-            ApplyOwnerEntries(entries, (void*)owner.mpObject);
-            eastl::vector_s005e_0930<void*> records;
-            CollectAbilityRecords(*(void**)((char*)owner.mpObject + 0x18), &records, entries);
-            for (unsigned int i = 0; i < records.size(); i++) {
-                AbilityRecord* record = (AbilityRecord*)records[i];
-                if (record && record->m24 != 0x66904205)
-                    total += LayoutLine(window, &mRowKey, total, record->m90, &record->mb4,
-                                        &record->m54, record->m18);
+    IResource* owner = 0;
+    if (self->mVehicleKey.instanceID &&
+        manager->GetResource(&self->mVehicleKey, resource.AsOutParam(), 0, 0, 0, 0)) {
+        if (resource) {
+            IResource* p = (IResource*)resource->Cast(0x3c609f8);
+            if (p) {
+                p->AddRef();
+                owner = p;
             }
         }
+        void* entries[5];
+        entries[0] = 0;
+        entries[1] = 0;
+        entries[2] = 0;
+        ApplyOwnerEntries_00433210(owner, entries);
+        IResource** records[5];
+        records[0] = 0;
+        records[1] = 0;
+        records[2] = 0;
+        BuildVerbIcons_004e7610(entries, records, *(void**)((char*)owner + 0x18));
+        unsigned int n = (unsigned int)(records[1] - records[0]);
+        for (unsigned int i = 0; i < n; i++) {
+            AbilityRecord* record = (AbilityRecord*)records[0][i];
+            if (record && record->m24 != 0x66904205)
+                total += LayoutLine(window, &self->mRowKey, total, record->m90, &record->mb4,
+                                    &record->m54, record->m18);
+            n = (unsigned int)(records[1] - records[0]);
+        }
+        IResource** last = records[1];
+        IResource** first = records[0];
+        for (; first < last; ++first) {
+            if (*first)
+                (*first)->Release();
+        }
+        if (records[0] && ((int*)records[0])[-1] != 0)
+            operator delete[](records[0]);
+        if (entries[0] && ((int*)entries[0])[-1] != 0)
+            operator delete[](entries[0]);
+    } else {
+        owner = 0;
     }
 
     Math::Rectangle area = window->GetArea();
-    area.y1 += total;
+    area.y2 = area.y1 + total;
     window->SetArea(area);
+    if (owner)
+        owner->Release();
 }
 
 // @ 0x005e0cf0

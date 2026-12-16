@@ -95,45 +95,72 @@ WStr* FUN_00549f80(WStr* first, int last, const WStr* value)
     return first;
 }
 
-// @ 0x0054a070
-void* V::FUN_0054a070(WStr* position, const WStr* value)
-{
-    if (mpEnd == mpCapacity) {
-        int n = (int)(mpEnd - mpBegin) >> 4;
-        int cnt = (n == 0) ? 1 : (n << 1);
-        WStr* buf = (cnt == 0) ? 0 : (WStr*)EAAlloc(&mAlloc, cnt << 4, 8, 0);
-        WStr* pv = const_cast<WStr*>(value);
-        if ((char*)position <= (char*)value && (char*)value < mpEnd) {
-            pv = const_cast<WStr*>(value) + 1;
-        }
-        WStr* mid = (WStr*)Sub_4fdcb0(mpBegin, position, buf);
-        if (mid != 0) {
-            *mid = *pv;
-            mid = mid + 1;
-        }
-        WStr* e2 = (WStr*)Sub_4fdcb0(position, mpEnd, mid);
-        if (mpBegin != 0) EADealloc(mpBegin);
-        mpBegin = (char*)buf;
-        mpEnd = (char*)e2;
-        mpCapacity = (char*)buf + (cnt << 4);
-    } else {
-        WStr* pv = const_cast<WStr*>(value);
-        if ((char*)position <= (char*)value && (char*)value < mpEnd) {
-            pv = const_cast<WStr*>(value) + 1;
-        }
-        WStr* e = (WStr*)mpEnd;
-        if (e != 0) *e = e[-1];
-        WStr* dst = e;
-        WStr* src = e - 1;
-        while (src != position) {
-            dst[-1] = src[-1];
-            dst = dst - 1;
-            src = src - 1;
-        }
-        *position = *pv;
-        mpEnd = (char*)(e + 1);
+// 0x0054a070: eastl::vector<16-byte POD string handle>::DoInsertValue (byte-exact as Pod16Vec_54a070 below)
+#include <new>
+struct Pod16_54a070 { uint32_t mData[4]; };
+namespace pv_54a070 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
     }
-    return this;
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, unsigned int)
+{
+    void* pBlock = p;
+    EADealloc(pBlock);
+}
+}  // namespace pv_54a070
+struct Pod16Vec_54a070 {
+    Pod16_54a070* mpBegin;
+    Pod16_54a070* mpEnd;
+    Pod16_54a070* mpCapacity;
+    int mAlloc[2];
+    void DoInsertValue(Pod16_54a070* position, const Pod16_54a070& value);
+    void DoFree(Pod16_54a070* p, unsigned int n)
+    {
+        if (p)
+            pv_54a070::FreeBlock(p, n * sizeof(Pod16_54a070));
+    }
+};
+
+// @ 0x0054a070
+void Pod16Vec_54a070::DoInsertValue(Pod16_54a070* position, const Pod16_54a070& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Pod16_54a070* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) Pod16_54a070(*(mpEnd - 1));
+        pv_54a070::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Pod16_54a070* const pNewData = nNewSize ? (Pod16_54a070*)EAAlloc(&mAlloc, nNewSize * sizeof(Pod16_54a070), 8, 0) : 0;
+        Pod16_54a070* pNewEnd = (Pod16_54a070*)Sub_4fdcb0(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Pod16_54a070(value);
+        ++pNewEnd;
+        pNewEnd = (Pod16_54a070*)Sub_4fdcb0(position, mpEnd, pNewEnd);
+        pv_54a070::ScratchSlots<16>();
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 // @ 0x0054a2d0
