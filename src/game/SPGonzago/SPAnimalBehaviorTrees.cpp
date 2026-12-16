@@ -15284,7 +15284,7 @@ void __cdecl FUN_00d8f170(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
                         break;
                     ++it;
                 } while (it != end);
-                if (it != end)
+                if (it != child->mCreatures.end())
                     child->mCreatures.erase(it);
             }
         }
