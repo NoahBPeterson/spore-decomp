@@ -91,10 +91,8 @@ void DequeBase::Deallocate(void* p)
 // @ 0x00569290
 void DequeBase::FreeSubarrays(Pair** first, Pair** last)
 {
-    while (first < last) {
-        Deallocate(*first);
-        ++first;
-    }
+    while (first < last)
+        Deallocate(*first++);
 }
 
 // @ 0x00568f00
