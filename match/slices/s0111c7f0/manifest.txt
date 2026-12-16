@@ -10,3 +10,4 @@ slices/s0111c7f0/s0111c7f0.cpp  ?needsExtraProperty@MoppAssembler@@QBE?AVhkBool@
 slices/s0111c7f0/s0111c7f0.cpp  ?hasSpareLevels@@YG?AVhkBool@@PBX00@Z  0111d410  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?chooseLevelForProperty@@YGXPBX0PAX@Z  0111cf00  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?beginToiAndSetupResources@hkDefaultToiResourceMgr@@UAE?AW4hkResult@@ABUhkToiEvent@@ABV?$hkArray@UhkToiEvent@@@@AAUhkToiResources@@@Z  0111cd10  /vc71 /O2 /MD /Gy /TP
+slices/s0111c7f0/s0111c7f0.cpp  ?copyFrom@MoppChunk@@QAEXPBX@Z  0111cdb0  /vc71 /O2 /MD /Gy /TP
