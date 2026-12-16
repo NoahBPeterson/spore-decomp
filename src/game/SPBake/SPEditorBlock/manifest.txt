@@ -125,3 +125,4 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?HasZeroKey@cContentValidationSummarizer@SP@@QAE_NH@Z  004385e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?RefreshLinks@cContentValidationSummarizer@SP@@QAEXPAV12@@Z  00438700  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?Attach@cContentValidationSummarizer@SP@@QAEXPAV12@@Z  004388b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetKey@cContentValidationSummarizer@SP@@QAE?AUTriple@2@HH@Z  00438f20  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

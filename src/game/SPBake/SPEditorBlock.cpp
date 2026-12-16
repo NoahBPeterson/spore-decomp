@@ -5101,45 +5101,53 @@ void cContentValidationSummarizer::SetLink3e4(cContentValidationSummarizer* p)
 }
 }  // namespace SP
 
-// @ 0x00438f20
 namespace SP {
+// props is an AutoRefCount<cPropertyList>: HasProperty goes through operator->, the helper call through
+// operator T*().
+struct PropsRef_438f20 {
+    PropertyList* mpObject;
+    PropertyList* operator->() const { return mpObject; }
+    operator PropertyList*() const { return mpObject; }
+};
+#define PROPS (*(PropsRef_438f20*)&props)
+// @ 0x00438f20
 Triple cContentValidationSummarizer::GetKey(int type, int sub)
 {
     Triple out;
     out.a = 0;
     out.b = 0;
     out.c = 0;
-    if (props != 0) {
+    if (PROPS) {
         if (type == 0) {
-            if (props->HasProperty(0x3A3B9D21)) {
-                SP_GetPropertyAsKey(props, 0x3A3B9D21, &out);
+            if (PROPS->HasProperty(0x3A3B9D21)) {
+                SP_GetPropertyAsKey((PropertyList*)PROPS, 0x3A3B9D21, &out);
             } else if (sub != 0) {
-                Triple t = GetKey(sub, 0);
-                out = t;
-            } else if (props->HasProperty(0x18C1DBE0)) {
-                SP_GetPropertyAsKey(props, 0x18C1DBE0, &out);
+                out = GetKey(sub, 0);
+            } else if (PROPS->HasProperty(0x18C1DBE0)) {
+                SP_GetPropertyAsKey((PropertyList*)PROPS, 0x18C1DBE0, &out);
             } else {
-                out.a = keyA;
                 out.c = keyB;
+                out.a = keyA;
             }
         } else if (type == -1) {
-            if (props->HasProperty(0x18C1DBE0)) {
-                SP_GetPropertyAsKey(props, 0x18C1DBE0, &out);
+            if (PROPS->HasProperty(0x18C1DBE0)) {
+                SP_GetPropertyAsKey((PropertyList*)PROPS, 0x18C1DBE0, &out);
             } else {
-                out.a = keyA;
                 out.c = keyB;
+                out.a = keyA;
             }
         } else if (type == 1) {
-            if (props->HasProperty(0x0F48EB09)) {
-                SP_GetPropertyAsKey(props, 0x0F48EB09, &out);
+            if (PROPS->HasProperty(0x0F48EB09)) {
+                SP_GetPropertyAsKey((PropertyList*)PROPS, 0x0F48EB09, &out);
             } else {
-                out.a = keyA;
                 out.c = keyB;
+                out.a = keyA;
             }
         }
     }
     return out;
 }
+#undef PROPS
 }  // namespace SP
 
 // @ 0x00439110
