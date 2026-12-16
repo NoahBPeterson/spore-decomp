@@ -96,29 +96,39 @@ struct IWriter {
 
 // -------- sift-down/sift-up over an array of ref-counted pointer elements -----
 
-// @ 0x00ba6750
-void FUN_00ba6750(IRefObj** a, int lo, int hi, IRefObj* item) {
-  int child = (hi - 1) >> 1;
-  while (hi > lo) {
-    child = (hi - 1) >> 1;
-    IRefObj* parent = a[child];
-    if (parent->mScore >= item->mScore) break;
-    IRefObj* cur = a[hi];
-    if (parent != cur) {
-      if (parent) parent->AddRef();
-      a[hi] = parent;
-      if (cur) cur->Release();
+// heap of intrusive pointers ordered by the object's score through a stateless functor
+struct Ref_ba6750 {
+    IRefObj* mpObject;
+    Ref_ba6750(const Ref_ba6750& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_ba6750() { if (mpObject) mpObject->Release(); }
+    IRefObj* operator->() const { return mpObject; }
+    Ref_ba6750& operator=(const Ref_ba6750& x) { return operator=(x.mpObject); }
+    Ref_ba6750& operator=(IRefObj* pObject) {
+        if (pObject != mpObject) {
+            IRefObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    hi = child;
-  }
-  IRefObj* cur = a[hi];
-  if (item != cur) {
-    if (item) item->AddRef();
-    a[hi] = item;
-    if (cur) cur->Release();
-  }
-  if (item) item->Release();
+};
+struct ScoreLess_ba6750 {
+    bool operator()(const Ref_ba6750& a, const Ref_ba6750& b) const { return a->mScore < b->mScore; }
+};
+// @ 0x00ba6750
+void FUN_00ba6750(Ref_ba6750* first, int topPosition, int position, Ref_ba6750 value, ScoreLess_ba6750 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00ba6800
 void FUN_00ba6800(void* base, int lo, int hi, int a4, int a5, int a6,
