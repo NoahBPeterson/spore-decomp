@@ -5985,45 +5985,44 @@ void __cdecl FUN_00d58700(void** lo, void** hi, void* ctx)
     } while (p != hi);
 }
 
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4); the comparator is the
+// distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_00d587e0 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00d587e0 {
+    HeapObj_00d587e0* mpObject;
+    HeapRef_00d587e0(const HeapRef_00d587e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00d587e0() { if (mpObject) mpObject->Release(); }
+    HeapRef_00d587e0& operator=(const HeapRef_00d587e0& x) { return operator=(x.mpObject); }
+    HeapRef_00d587e0& operator=(HeapObj_00d587e0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00d587e0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct HeapPos_00d587e0 { float x, y, z; HeapPos_00d587e0(const HeapPos_00d587e0& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_00d587e0 {
+    HeapPos_00d587e0 mPos;
+    bool operator()(const HeapRef_00d587e0& a, const HeapRef_00d587e0& b) {
+        return ((ThisCall*)this)->FUN_00ac0730(a.mpObject ? (char*)a.mpObject + 0xc0 : 0, b.mpObject ? (char*)b.mpObject + 0xc0 : 0) != 0;
+    }
+};
 // @ 0x00d587e0
-void __fastcall FUN_00d587e0(void* self, void* /*edx*/, void** base, s32 lo, s32 hi, void* v)
+void __cdecl FUN_00d587e0(HeapRef_00d587e0* first, int topPosition, int position, HeapRef_00d587e0 value, HeapCmp_00d587e0 compare)
 {
-  (void)self;
-  char cmp;   // the empty comparator object
-  void** arr = base;
-  while (hi > lo) {
-    s32 parent = (hi - 1) >> 1;
-    void* a = (v == 0) ? 0 : (char*)v + 0xc0;
-    void* up = arr[parent];
-    void* b = (up == 0) ? 0 : (char*)up + 0xc0;
-    if (((ThisCall*)&cmp)->FUN_00ac0730(b, a) == 0) break;
-    void* pv = arr[parent];
-    void* cur = arr[hi];
-    if (pv != cur) {
-      if (pv != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)pv + 0))(pv);
-      }
-      arr[hi] = pv;
-      if (cur != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-      }
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    hi = parent;
-  }
-  void* cur = arr[hi];
-  if (v != cur) {
-    if (v != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
-    }
-    arr[hi] = v;
-    if (cur != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-    }
-  }
-  if (v != 0) {
-    (*(void(__thiscall**)(void*))(*(void***)v + 1))(v);
-  }
+    *(first + position) = value;
 }
+
 
 // @ 0x00d588a0
 namespace SP {
