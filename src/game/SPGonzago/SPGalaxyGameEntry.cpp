@@ -4871,20 +4871,15 @@ struct cCalloutOwner {
 };
 class cPlanetRecord_s00de_23a0 {
 public:
-    void Setup();                                             // 0x00b28850
+    void Setup(const void* pSource);                          // 0x00b28850 (thiscall, ret 4)
 };
-cPlanetRecord_s00de_23a0* __stdcall GetPlanetRecord(uint32_t nID);       // 0x00b3d340 (callee pops its arg)
+cPlanetRecord_s00de_23a0* GetPlanetRecord();                             // 0x00b3d340 (no arguments: mov eax,[g]; ret)
 class cStarManager_s00de_23a0 {
 public:
     void UpdateRolloverStars();                               // 0x00bb6040
     void UpdateStarEffects();                                 // 0x00bb7620
 };
 cStarManager_s00de_23a0* StarManager();                                  // 0x00b3d2a0
-class cLocalPlayer {
-public:
-    bool FindLocal(uint32_t nID);                             // 0x00801bb0
-};
-cLocalPlayer* __stdcall GetLocalPlayer(uint32_t nID);         // 0x0067cab0 (callee pops its arg)
 class cEffectSet {
 public:
     void SetFlag(int nFlag);                                  // 0x00df6850
@@ -10089,33 +10084,30 @@ void cUIPropertyTableSet::Init()
 }
 
 // @ 0x00de3130
-// Not byte-exact: EA::Stopwatch_s00de_23a0 is declared #pragma pack(4) here, so mfUnitsPerCycle
-// is read at timer+0x1c where retail reads timer+0x14 (retail's watch holds no padding between
-// mnUnits and mfUnitsPerCycle and the object is packed at +0x08). Fix the pack in the timer
-// header and this body is retail's, modulo register allocation.
 void cUIHintTrigger::Tick(float fDeltaTime)
 {
     (void)fDeltaTime;
     if (mnCountdown > 0) {
         if (--mnCountdown <= 0) {
             mnCountdown = 0;
-            GetPlanetRecord((uint32_t)mpOwner)->Setup();
+            GetPlanetRecord()->Setup(mpOwner);
             OnTriggerEnded();
             StarManager()->UpdateRolloverStars();
             StarManager()->UpdateStarEffects();
-            ((cSPUICursorManager*)GetLocalPlayer(mnCalloutID))->SetLocalCursor(0);
+            ((cSPUICursorManager*)FUN_0067cab0())->SetLocalCursor(mnCalloutID);
         }
     }
-    if (mTimer.mnStartTime) {
-        if (200.0f < (float)mTimer.GetElapsedTime() * mTimer.mfUnitsPerCycle)
+    EA::Stopwatch_s00de_23a0& timer = mTimer;
+    if (timer.mnStartTime) {
+        if (200.0f < (float)timer.GetElapsedTime() * timer.mfUnitsPerCycle)
             ((WinA*)mpOwner->mpEffectSet)->FUN_00df6850(0);
-        if (2000.0f < (float)mTimer.GetElapsedTime() * mTimer.mfUnitsPerCycle) {
+        if (2000.0f < (float)timer.GetElapsedTime() * timer.mfUnitsPerCycle) {
             cGameDataIface* pData = ((cGameDataIface*)GetGameData())->GetSub();
             pData->SetStar(mnValue20, false);
             CalloutMessageBox(this, &gCalloutMessageSpec);
-            mTimer.Reset();
-            mTimer.mnStartTime = 0;
-            mTimer.mnTotalElapsedTime = 0;
+            timer.Reset();
+            timer.mnStartTime = 0;
+            timer.mnTotalElapsedTime = 0;
         }
     }
 }

@@ -45,3 +45,4 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?OnModelLoad@cSPSwatch@SP@@QAEXXZ  005f69a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ecdcc0@@YIXH@Z  00ecdcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ed1550@@YIXPAX@Z  00ed1550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ed1880@@YI_NPAUContainer@@PAHPAX@Z  00ed1880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

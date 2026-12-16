@@ -3646,11 +3646,13 @@ void* __cdecl FUN_00ed0c30(void*);                                 // 0x00ed0c30
 struct Container;
 struct SwatchExt_005f3060 { bool HasCapture_005f3060(); };   // 0x005f3060 (thiscall, out of line)
 struct SwatchExt_005f4750 { void OnLeftMouseDown_005f4750(); };  // 0x005f4750
+struct Ed1880Pmf { void* fn; int adj; __forceinline Ed1880Pmf(void* f, int a) : fn(f), adj(a) {} };
 struct Ed1880Ext {   // thiscall externs used by FUN_00ed1880; each is the constructor/method at its address
   Ed1880Ext* Ctor_005c66a0();                                     // 0x005c66a0 cSPPaletteItem::cSPPaletteItem
   Ed1880Ext* Ctor_005c64e0();                                     // 0x005c64e0
   Ed1880Ext* Ctor_00ed1250();                                     // 0x00ed1250 AvatarPaletteItemUI::AvatarPaletteItemUI
   Ed1880Ext* Ctor_00962a10();                                     // 0x00962a10 Window::Window
+  Ed1880Ext* Ctor_00ed1120(Ed1880Pmf pmf, void* a3, int a4, int a5, int a6, int a7);  // 0x00ed1120
   bool Init_005c6810(const int* key, int a, unsigned b);          // 0x005c6810 cSPPaletteItem::Init
   void Init_004db620(void* server, int owner, void* msgID, unsigned flags);  // 0x004db620 Connector::Init
 };
@@ -5911,95 +5913,142 @@ void __fastcall FUN_00ed1550(void* self)
 // @ 0x00ed1880
 bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
 {
-    void*  mainWin;
-    void*  item;
-    void*  catDesc;
-    void*  itemUI;
-    void*  pageWin;
-    void*  pageBase;
-    float* r;
-    float  w, h;
+    typedef void* (__thiscall* FV_pppp)(void*, void*, void*, void*, void*);
 
-    // store arg into self->hB (slot 0 AddRef / slot 1 Release)
-    {
-        void* old = self->hB;
-        if (arg != old) {
-            if (arg != 0 && *(void***)arg != 0)
-                ((FV_v)(*(void***)arg)[0])(arg);
-            self->hB = arg;
-            if (old != 0)
-                ((FV_v)(*(void***)old)[4 / 4])(old);
+    struct RectF {
+        float x1, y1, x2, y2;
+        RectF() {}
+        RectF(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {}
+        RectF(const RectF& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+        float Width() const { return x2 - x1; }
+        float Height() const { return y2 - y1; }
+    };
+
+    struct PageWin {
+        virtual int AddRef() { return 0; }               // +0x00
+        virtual int Release() { return 0; }              // +0x04
+        virtual void v08() {}                            // +0x08
+        virtual void* Cast(int) { return 0; }            // +0x0c
+        virtual void v10() {}                            // +0x10
+        virtual void v14() {}                            // +0x14
+        virtual void v18() {}                            // +0x18
+        virtual void v1c() {}                            // +0x1c
+        virtual void v20() {}                            // +0x20
+        virtual void v24() {}                            // +0x24
+        virtual void v28() {}                            // +0x28
+        virtual void v2c() {}                            // +0x2c
+        virtual void v30() {}                            // +0x30
+        virtual void v34() {}                            // +0x34
+        virtual const RectF& GetArea() { return *(RectF*)0; } // +0x38
+        virtual void v3c() {}                            // +0x3c
+        virtual void v40() {}                            // +0x40
+        virtual void v44() {}                            // +0x44
+        virtual void v48() {}                            // +0x48
+        virtual void v4c() {}                            // +0x4c
+        virtual void v50() {}                            // +0x50
+        virtual void v54() {}                            // +0x54
+        virtual void v58() {}                            // +0x58
+        virtual void v5c() {}                            // +0x5c
+        virtual void v60() {}                            // +0x60
+        virtual void SetLocation(float, float) {}        // +0x64
+        virtual void v68() {}                            // +0x68
+        virtual void SetArea(const RectF&) {}            // +0x6c
+        virtual void v70() {}                            // +0x70
+        virtual void v74() {}                            // +0x74
+        virtual void v78() {}                            // +0x78
+        virtual void SetFlag(int, int) {}                // +0x7c
+        virtual void v80() {} virtual void v84() {} virtual void v88() {} virtual void v8c() {}
+        virtual void v90() {} virtual void v94() {} virtual void v98() {} virtual void v9c() {}
+        virtual void va0() {} virtual void va4() {} virtual void va8() {} virtual void vac() {}
+        virtual void vb0() {} virtual void vb4() {} virtual void vb8() {} virtual void vbc() {}
+        virtual void vc0() {} virtual void vc4() {} virtual void vc8() {} virtual void vcc() {}
+        virtual void vd0() {} virtual void vd4() {}
+        virtual void AddWindow(PageWin*) {}              // +0xd8
+    };
+
+    struct RefObj {
+        virtual ~RefObj() {}
+        volatile int mRefCount;
+        void Release() {
+            const int rc = --mRefCount;
+            if (rc == 0) {
+                mRefCount = 1;
+                delete this;
+            }
         }
-    }
+    };
+
+    struct PadBase { int p[2]; };
+    struct ListenerBase { int f; };
+    struct ContainerMI : PadBase, ListenerBase {};
+
+    struct Local {
+        static inline void AssignSlot0(void*& slot, void* val) {
+            void* old = slot;
+            if (val != old) {
+                if (val != 0)
+                    ((FV_v)(*(void***)val)[0])(val);
+                slot = val;
+                if (old != 0)
+                    ((FV_v)(*(void***)old)[4 / 4])(old);
+            }
+        }
+        static inline void* GetQI(void* itemUI) {
+            return itemUI ? ((FV_i_s00ed_1880)(*(void***)((char*)itemUI + 8))[0xc / 4])((char*)itemUI + 8, 0x722e9c1) : 0;
+        }
+    };
+
+    void* mainWin;
+    void* item;
+    void* catDesc;
+    void* itemUI;
+    void* pageWin;
+    PageWin* pageBase;
+    int key[3];
+
+    Local::AssignSlot0(self->hB, arg);
 
     mainWin = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x8d0f4fb);
     if (self->hB == 0) {
-        void* old = self->hB;
-        if (mainWin != old) {
-            if (mainWin != 0)
-                ((FV_v)(*(void***)mainWin)[0])(mainWin);
-            self->hB = mainWin;
-            if (old != 0)
-                ((FV_v)(*(void***)old)[4 / 4])(old);
-        }
+        Local::AssignSlot0(self->hB, mainWin);
     }
 
     {
         void* alloc = operator new[](0x54, "Simulator/Scenario/AvatarPaletteItem", 0, 0, 0, 0);
-        if (alloc == 0) {
-            item = 0;
-        } else {
-            item = ((Ed1880Ext*)alloc)->Ctor_005c66a0();
-            if (item != 0)
-                ((FV_v)(*(void***)item)[4 / 4])(item);
-        }
+        item = alloc ? ((Ed1880Ext*)alloc)->Ctor_005c66a0() : 0;
+        if (item != 0)
+            ((FV_v)(*(void***)item)[4 / 4])(item);
     }
 
-    {
-        int key[4];
-        key[0] = (int)0xd8c67022;
-        key[1] = (int)0x00b1b104;
-        key[2] = (int)0xd87454e6;
-        key[3] = 0;
-        if (!((Ed1880Ext*)item)->Init_005c6810(key, 0, 0) || self->hB == 0) {
-            ((S_005c6710*)item)->f();
-            if (item != 0)
-                ((FV_v)(*(void***)item)[8 / 4])(item);
-            return false;
-        }
+    key[0] = (int)0xd8c67022;
+    key[1] = (int)0x00b1b104;
+    key[2] = (int)0xd87454e6;
+    if (!((Ed1880Ext*)item)->Init_005c6810(key, 0, 0) || self->hB == 0) {
+        ((S_005c6710*)item)->f();
+        if (item != 0)
+            ((FV_v)(*(void***)item)[8 / 4])(item);
+        return false;
     }
 
     itemUI = AllocAligned(0xa0, 8, "Scenario/AvatarPaletteItemUI", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    if (itemUI != 0)
-        itemUI = ((Ed1880Ext*)itemUI)->Ctor_00ed1250();
-    else
-        itemUI = 0;
+    itemUI = itemUI ? ((Ed1880Ext*)itemUI)->Ctor_00ed1250() : 0;
     self->hItemUI = itemUI;
     ((FV_v)(*(void***)itemUI)[4 / 4])(itemUI);
 
     catDesc = operator new[](0x34, "Editor", 0, 0, 0, 0);
-    if (catDesc == 0) {
-        catDesc = 0;
-    } else {
-        catDesc = ((Ed1880Ext*)catDesc)->Ctor_005c64e0();
-        if (catDesc != 0)
-            ((FV_v)(*(void***)catDesc)[4 / 4])(catDesc);
-    }
+    catDesc = catDesc ? ((Ed1880Ext*)catDesc)->Ctor_005c64e0() : 0;
+    if (catDesc != 0)
+        ((FV_v)(*(void***)catDesc)[4 / 4])(catDesc);
     {
-        void* p = *(void**)((char*)catDesc + 8);
+        RefObj* p = *(RefObj**)((char*)catDesc + 8);
         if (p != 0) {
             *(void**)((char*)catDesc + 8) = 0;
-            int rc = *(int*)((char*)p + 4) - 1;
-            *(int*)((char*)p + 4) = rc;
-            if (rc == 0) {
-                *(int*)((char*)p + 4) = 1;
-                ((FV_v)(*(void***)p)[0])(p);
-            }
+            p->Release();
         }
-        p = *(void**)((char*)catDesc + 0x10);
-        if (p != 0) {
+        void* p2 = *(void**)((char*)catDesc + 0x10);
+        if (p2 != 0) {
             *(void**)((char*)catDesc + 0x10) = 0;
-            ((FV_v)(*(void***)p)[4 / 4])(p);
+            ((FV_v)(*(void***)p2)[4 / 4])(p2);
         }
     }
     *(uint16_t*)((char*)catDesc + 0x18) = 0x268a;
@@ -6009,101 +6058,61 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
     if (pageWin != 0) {
         void* created = ((Ed1880Ext*)pageWin)->Ctor_00962a10();
         if (created != 0)
-            pageBase = (char*)created + 4;
+            pageBase = (PageWin*)((char*)created + 4);
     }
 
     {
         void** vt = *(void***)pageBase;
-        void*  id = ((FV_v)(*(void***)self->hB)[0x38 / 4])(self->hB);
+        void* id = ((FV_v)(*(void***)mainWin)[0x38 / 4])(mainWin);
         ((FV_p)(vt[0x6c / 4]))(pageBase, id);
         ((FV_ii)(*(void***)pageBase)[0x7c / 4])(pageBase, 0x10, 1);
         ((FV_p)(*(void***)self->hB)[0xd8 / 4])(self->hB, pageBase);
     }
 
+    pageBase->SetArea(RectF(0.0f, 0.0f, 100.0f, 100.0f));
     {
-        float box[4];
-        box[0] = 0.0f;
-        box[1] = 0.0f;
-        box[2] = 100.0f;
-        box[3] = 100.0f;
-        ((FV_p)(*(void***)pageBase)[0x6c / 4])(pageBase, box);
+        RectF box = pageBase->GetArea();
+        RectF parent = ((PageWin*)self->hB)->GetArea();
+        pageBase->SetLocation(parent.x2 - box.Width(), parent.y2 - box.Height() - 45.0f);
     }
 
-    r = (float*)((FV_v)(*(void***)pageBase)[0x38 / 4])(pageBase);
-    w = r[0];
-    h = r[2];
-    {
-        float* q = (float*)((FV_v)(*(void***)self->hB)[0x38 / 4])(self->hB);
-        ((FV_ii)(*(void***)pageBase)[0x64 / 4])(pageBase, 0, 0);
-    }
+    Local::AssignSlot0(self->hB, pageBase);
 
     {
-        void* old = self->hB;
-        if (pageBase != old) {
-            ((FV_v)(*(void***)pageBase)[0])(pageBase);
-            self->hB = pageBase;
-            if (old != 0)
-                ((FV_v)(*(void***)old)[4 / 4])(old);
-        }
+        void* qi = Local::GetQI(self->hItemUI);
+        ((FV_pppp)(*(void***)((char*)qi + 0x24))[4 / 4])((char*)qi + 0x24, item, pageBase, pageBase, catDesc);
     }
+
+    ((SW::cSPPaletteSwatch*)(*(void**)((char*)self->hItemUI + 0x4c)))->FUN_005f2290(0);
 
     {
-        void* qi;
-        if (self->hItemUI == 0)
-            qi = 0;
-        else
-            qi = ((FV_i_s00ed_1880)(*(void***)((char*)self->hItemUI + 8))[0xc / 4])(
-                     (char*)self->hItemUI + 8, 0x722e9c1);
-        ((FV_fff)(*(void***)((char*)qi + 0x24))[4 / 4])((char*)qi + 0x24, pageBase, pageBase);
+        void* qi = Local::GetQI(self->hItemUI);
+        Local::AssignSlot0(self->hA, *(void**)((char*)qi + 0x40));
     }
 
-    FUN_005f2290(0);
-
-    {
-        void* qi;
-        void* old;
-        if (self->hItemUI == 0)
-            qi = 0;
-        else
-            qi = ((FV_i_s00ed_1880)(*(void***)((char*)self->hItemUI + 8))[0xc / 4])(
-                     (char*)self->hItemUI + 8, 0x722e9c1);
-        old = *(void**)((char*)qi + 0x40);
-        if (old != self->hA) {
-            if (old != 0)
-                ((FV_v)(*(void***)old)[0])(old);
-            void* prev = self->hA;
-            self->hA = old;
-            if (prev != 0)
-                ((FV_v)(*(void***)prev)[4 / 4])(prev);
-        }
-    }
-
-    if (self->hA != 0) {
-        ((FV_v)(*(void***)catDesc)[8 / 4])(catDesc);
-        self->hAvatarUI = (void*)FUN_00ed1120(FUN_00ed0c30, 0, self, 0x14, 0, 2, 0);
+    if (self->hA == 0) {
         {
-            ((Ed1880Ext*)((char*)self + 0x20))->Init_004db620(FUN_0067dcc0(), (int)((char*)self + 8), (void*)0x15ac038, 2);
+            void* qi = Local::GetQI(self->hItemUI);
+            ((FV_v)(*(void***)((char*)qi + 0x24))[8 / 4])((char*)qi + 0x24);
         }
-        if (unused != 0)
-            ((FV_v)(*(void***)unused)[8 / 4])(unused);
-        return true;
+        ((FV_v)(*(void***)self->hItemUI)[8 / 4])(self->hItemUI);
+        self->hItemUI = 0;
+        ((FV_v)(*(void***)catDesc)[8 / 4])(catDesc);
+        if (item != 0)
+            ((FV_v)(*(void***)item)[8 / 4])(item);
+        return false;
     }
 
-    {
-        void* qi;
-        if (self->hItemUI == 0)
-            qi = 0;
-        else
-            qi = ((FV_i_s00ed_1880)(*(void***)((char*)self->hItemUI + 8))[0xc / 4])(
-                     (char*)self->hItemUI + 8, 0x722e9c1);
-        ((FV_v)(*(void***)((char*)qi + 0x24))[8 / 4])((char*)qi + 0x24);
-    }
-    ((FV_v)(*(void***)self->hItemUI)[8 / 4])(self->hItemUI);
-    self->hItemUI = 0;
     ((FV_v)(*(void***)catDesc)[8 / 4])(catDesc);
-    if (unused != 0)
-        ((FV_v)(*(void***)unused)[8 / 4])(unused);
-    return false;
+    void* avAlloc = operator new[](0x30, "Simulator/Scenario/AvatarUI", 0, 0, 0, 0);
+    self->hAvatarUI = avAlloc ? ((Ed1880Ext*)avAlloc)->Ctor_00ed1120(Ed1880Pmf((void*)FUN_00ed0c30, 0), self, 0x14, 0, 2, 0) : 0;
+    {
+        static unsigned int kMsgIDs[2] = { 0x030c11c7u, 0x072bdb11u };
+        ((Ed1880Ext*)((char*)self + 0x20))->Init_004db620(FUN_0067dcc0(), (int)static_cast<ListenerBase*>((ContainerMI*)self), kMsgIDs, 2);
+    }
+    if (item != 0)
+        ((FV_v)(*(void***)item)[8 / 4])(item);
+    return true;
 }
 
 // @ 0x00f0d3f0
