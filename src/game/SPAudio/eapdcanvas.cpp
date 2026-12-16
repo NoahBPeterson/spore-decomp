@@ -211,7 +211,7 @@ extern "C" t_gobj*  pd_checkobject_00a4a1c0(t_gobj* o) throw(...);              
 extern "C" void     pd_pushsym_00a49490(void* x, ...) throw(...);                                          // 0x00a49490
 extern "C" void     pd_popsym_00a49500(void* x, ...) throw(...);                                           // 0x00a49500
 void     canvas_setgraph(t_glist* g, int n);                                // 0x00a4ca40
-void*    guiconnect_new(void* sel_a, void* sel_b, void* target);            // 0x00a4e6c0
+void*    guiconnect_new(t_glist* target, t_symbol sym);                       // 0x00a4e6c0
 void*    binbuf_new();                                                      // 0x00a46c20
 void*    getbytes(int n, const char* tag);                                  // 0x00a49610
 extern "C" int      atom_getint_at(int i, int n, t_atom* a) throw(...);                           // 0x00a46920
@@ -341,12 +341,15 @@ extern "C" void* canvas_findtext(int* __restrict out, void* x) throw(...)
 extern "C" int canvas_loadbanghandler(t_glist* g) throw(...)
 {
     t_glist* c = (t_glist*)g->gl_obj.te_outlet;
+    int ret;
     if ((c->gl_flags & 8) == 0) {
         canvas_loadbang(c);
-        c->gl_bind = 0;
-        return 0;
+        ret = 0;
+        c->gl_bind = ret;
+    } else {
+        ret = 1;
     }
-    return 1;
+    return ret;
 }
 
 // @ 0x00a4a750
@@ -378,7 +381,7 @@ void* canvas_makebindsym(t_symbol* out, void* a2, const char* name)
 }
 
 // @ 0x00a4aa00
-static void* editor_new(t_glist* glist)
+static __declspec(noinline) void* editor_new(t_glist* glist)
 {
     t_editor* x = (t_editor*)getbytes(0x54, "EAPd/t_editor");
     x->e_binbuf1 = binbuf_new();
@@ -389,11 +392,18 @@ static void* editor_new(t_glist* glist)
         t_symbol tmp;
         sprintf(buf, ".x%lx", (unsigned)glist);
         t_symbol* s = gensym(&tmp, buf);
-        x->e_guiconnect = guiconnect_new((void*)s->mHash, (void*)s->mpName, glist);
+        x->e_guiconnect = guiconnect_new(glist, *s);
     } else {
         x->e_guiconnect = 0;
     }
     return x;
+}
+
+// Stand-in caller: canvas_create_editor (0x00a4aac0), which calls editor_new, is not in this file yet. A caller here
+// keeps the file-local function and gives it cl's register argument.
+void* create_editor(t_glist* glist)
+{
+    return editor_new(glist);
 }
 
 // @ 0x00a4af60
