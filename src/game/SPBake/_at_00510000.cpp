@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
 };
@@ -228,69 +229,88 @@ Bitmap::Bitmap(int w, int h, int fill)
 // @ 0x0051d720
 void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
 {
-    unsigned local_20 = a->flags;
-    int local_1c = a->f28;
+    struct H {
+        struct IV : ItemVec {
+            __forceinline unsigned sz() const { return (unsigned)(mEnd - mBegin); }
+        };
+        static __forceinline unsigned Id(unsigned x) { return x; }
+        static __forceinline RC** Begin(Sampler* s) { return s->mItems.mBegin; }
+        static __forceinline float GetT(Singleton* s) { return s->Func5169d0(); }
+        static __forceinline Tbl* GetTbl(Singleton* s) { return s->tbl; }
+        static __forceinline float* GetValues(SrcA* a) { return a->values; }
+        static __forceinline SrcInner* GetInner(SrcA* a) { return a->inner; }
+        static __forceinline void Pad2() { unsigned s[2]; }
+        static __forceinline float WrapH(float h, float* pWhole = 0) {
+            float p;
+            unsigned z[8];
+            return Frac(h / 360.0f, pWhole ? pWhole : &p) * 360.0f;
+        }
+    };
+    unsigned u = a->flags;
+    int fb = a->f28;
+    unsigned f;
+    unsigned rmin2;
+    float* verts;
+    int q;
     if (!((VectorU32*)&mItems)->empty()) {
-        if (mItems.mBegin == mItems.mEnd - 1) {
-            p7->f0 = *mItems.mBegin;
+        if (H::Begin(this) == mItems.mEnd - 1) {
+            p7->f0 = *H::Begin(this);
         } else {
-            unsigned local_24 = local_20;
+            f = u;
             if (mFlags & 1)
-                local_24 ^= (local_20 * local_1c) >> 16;
+                f ^= (u * fb) >> 16;
             else if (mFlags & 2)
-                local_24 += local_1c;
-            unsigned n = (unsigned)(mItems.mEnd - mItems.mBegin);
-            p7->f0 = mItems.mBegin[local_24 % n];
+                f += fb;
+            p7->f0 = mItems.mBegin[f % H::Id(((H::IV*)&mItems)->sz())];
         }
     }
     if (mFlags & 4)
-        t = GetSingleton()->Func5169d0();
+        t = H::GetT(GetSingleton());
+    H::Pad2();
     if (fa8) p7->f9c = fa8;
     if (fa9) p7->fa0 = fa9;
     if (faa) p7->fa4 = faa;
     p7->f4c = 0.1f;
     p7->f50 = 0.5f;
     *p6 = g_default6;
-    Vec3f* src = mIdx < 0 ? &mColor : &g_palette[mIdx];
-    Vec3f v(src->x, src->y, src->z);
+    Vec3f* g = mIdx < 0 ? &mColor : &g_palette[mIdx];
+    Vec3f v(*g);
     p6->f[7] = v[0];
     p6->f[8] = v[1];
     p6->f[9] = v[2];
-    if (a->values) {
-        float* sv = a->values;
-        unsigned mask = a->inner->mMask;
-        for (int i = 0; mask; mask >>= 1, ++i)
-            if (mask & 1)
-                p6->f[i] = sv[i];
+    if (H::GetValues(a)) {
+        verts = a->values;
+        rmin2 = H::GetInner(a)->mMask;
+        for (q = 0; rmin2; ++q, rmin2 >>= 1)
+            if (rmin2 & 1)
+                p6->f[q] = verts[q];
     }
-    int id = GetSingleton()->tbl->ids[a->idx * 3];
-    mFiller.Fill(p6, t, p4, p5, id);
+    mFiller.Fill(p6, t, p4, p5, H::GetTbl(GetSingleton())->ids[a->idx * 3]);
     if (p6->f[4] > 0.0f)
         return;
-    Vec3f hsv;
-    hsv[0] = WrapHue(p6->f[7]);
-    hsv[1] = Clamp01(p6->f[8]);
-    hsv[2] = p6->f[9];
-    float sgnA = 1.0f;
-    float sgnB = 1.0f;
+    v[0] = H::WrapH(p6->f[7]);
+    v[1] = SseClamp01(p6->f[8]);
+    v[2] = p6->f[9];
+    float y = 1.0f;
+    float w = 1.0f;
     if (0.0f > p6->f[13]) {
-        if (p7->fa0 == 2) { p7->fa0 = 3; sgnA = -1.0f; }
-        else if (p7->fa0 == 3) { p7->fa0 = 2; sgnA = -1.0f; }
+        if (p7->fa0 == 2) { p7->fa0 = 3; y = -1.0f; }
+        else if (p7->fa0 == 3) { p7->fa0 = 2; y = -1.0f; }
     }
     if (0.0f > p6->f[11]) {
-        if (p7->fa4 == 2) { p7->fa4 = 3; sgnB = -1.0f; }
-        else if (p7->fa4 == 3) { p7->fa4 = 2; sgnB = -1.0f; }
+        if (p7->fa4 == 2) { p7->fa4 = 3; w = -1.0f; }
+        else if (p7->fa4 == 3) { p7->fa4 = 2; w = -1.0f; }
     }
     p7->f10 = p6->f[0];
     p7->f40 = p6->f[1];
-    p7->f3c = WrapHue(p6->f[2]);
-    p7->f5c = Clamp01(p6->f[6]);
-    p7->f60 = HSVtoRGB(hsv);
-    p7->f6c = Clamp01(p6->f[10]);
-    p7->f74 = Clamp01(p6->f[13] * sgnA);
-    p7->f7c = Clamp01(p6->f[14]);
-    p7->f80 = Clamp01(p6->f[11] * sgnB);
-    p7->f84 = Clamp01(p6->f[12]);
+    p7->f3c = H::WrapH(p6->f[2]);
+    p7->f5c = SseClamp01(p6->f[6]);
+    p7->f60 = HSVtoRGB(v);
+    p7->f6c = SseClamp01(p6->f[10]);
+    p7->f74 = SseClamp01(p6->f[13] * y);
+    p7->f7c = SseClamp01(p6->f[14]);
+    p7->f80 = SseClamp01(p6->f[11] * w);
+    p7->f84 = SseClamp01(p6->f[12]);
     if (mFlags & 0x80)
         p7->f88 = 2;
     else if (mIdx == -2)

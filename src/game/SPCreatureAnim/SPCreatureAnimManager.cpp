@@ -4217,7 +4217,7 @@ void QueuedBlender_s00a0_0980::FUN_00a00f90(AnimCommand* cmd, uint x)
 }
 
 // @ 0x00a01a00
-int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int refCount)
+int qb_add_query(anim_qb* __restrict qb, int param_2, AnimReference* refs, unsigned int refCount)
 {
     if (param_2 == 0) return 0;
     unsigned int slot = qb_free_slot(qb);

@@ -6,6 +6,8 @@
 #include "s01129d50.h"
 #include <math.h>
 #include <string.h>
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 
 // ---- types used by this slice (stubs; 32-bit layouts in comments) -----------------------------------------------
 class hkEntity;
@@ -285,6 +287,7 @@ public:
 hkDisableEntityCollisionFilter::hkDisableEntityCollisionFilter(hkFinishLoadedObjectFlag)
 {
     // hkReferencedObject() sets the reference count to 1; the memory size stays untouched (0x01129D52).
+    _ReadWriteBarrier();
     m_disabledEntities.m_data = 0;
     m_disabledEntities.m_size = 0;
     m_disabledEntities.m_capacityAndFlags = (int)0x80000000;   // DONT_DEALLOCATE_FLAG

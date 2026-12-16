@@ -118,6 +118,11 @@ void* bng_new(void* a, void* b, int argc, t_atom* argv)
     return x;
 }
 
+static inline void send_symbol_bang(const t_symbol& sym)
+{
+    pd_send_bang(sym.mHash, reinterpret_cast<uint32_t>(sym.mpName));
+}
+
 // @ 0x00a60b70
 void bng_any(char* x)
 {
@@ -125,7 +130,7 @@ void bng_any(char* x)
     outlet_bang(gui->mpOutlet);
     if (gui->mSym.mHash != sGuiEmptySymbol.mHash
         && gui->mSym.mHash != gui->mSymTo.mHash)
-        pd_send_bang(gui->mSym.mHash, reinterpret_cast<uint32_t>(gui->mSym.mpName));
+        send_symbol_bang(gui->mSym);
 }
 
 // @ 0x00a60bb0
@@ -137,7 +142,7 @@ void bng_loadbang(char* x)
     outlet_bang(gui->mpOutlet);
     if (gui->mSym.mHash != sGuiEmptySymbol.mHash
         && gui->mSym.mHash != gui->mSymTo.mHash)
-        pd_send_bang(gui->mSym.mHash, reinterpret_cast<uint32_t>(gui->mSym.mpName));
+        send_symbol_bang(gui->mSym);
 }
 
 // @ 0x00a60bf0
@@ -150,7 +155,8 @@ bool g_bng_setup()
     sGuiEmptySymbol = *sym;
     sym = gensym(&s, "bng");
     spBngClass = class_new7(*sym, reinterpret_cast<void*>(bng_new), 0, 0x3c, 0, 9, 0);
-    bool ok = spBngClass != 0;
+    bool ok = true;
+    ok &= spBngClass != 0;
     ok &= FUN_00a47f10((S_00a47f10*)spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f30((S_00a47f30*)spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f50(spBngClass, reinterpret_cast<void*>(bng_any));
@@ -199,9 +205,9 @@ static void toggle_output(Toggle* x)
     }
     gOutletCount--;
 
-    uint32_t sym = x->mSym.mHash;
-    if (sym != sGuiEmptySymbol.mHash && sym != x->mSymTo.mHash)
-        pd_send_float(sym, reinterpret_cast<uint32_t>(x->mSym.mpName), v);
+    const t_symbol& sym = x->mSym;
+    if (sym.mHash != sGuiEmptySymbol.mHash && sym.mHash != x->mSymTo.mHash)
+        pd_send_float(sym, v);
 }
 
 // @ 0x00a60e70

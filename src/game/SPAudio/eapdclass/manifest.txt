@@ -22,3 +22,4 @@
 ../src/game/SPAudio/eapdclass.cpp  _FUN_00a47f30  00a47f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  _FUN_00a47f70  00a47f70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  _FUN_00a47f90  00a47f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  _class_addfloat  00a48910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-009aa8a0 46 Mgr::Add: node.second.q address folded (add eax,0x24) instead of re-read; difftest PASS
 009aaab0 103 BuildBaked (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): frame size 0x24 vs 0x20, float temp placement
 009aacc0 194 TreeP::InsertUnique: compare-chain branch threading and extra local frame
 009ab2c0 279 TreeP::InsertHint: position spill / register allocation, inlined Less; difftest PASS

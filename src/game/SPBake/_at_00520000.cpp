@@ -1614,180 +1614,202 @@ void BoneWeightList::CopyTop(int param_2)
 // @ 0x0052b340
 extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, RemapTable* remap, WeightSource* src, PointSet* pts, SkeletonObj* skel, int passes, float biasDist) throw(...)
 {
+    struct H {
+        struct BoneVec { Bone* b; Bone* e; __forceinline int size() const { return (int)(e - b); } };
+        struct PtVec { Vec3* b; Vec3* e; __forceinline unsigned size() const { return (unsigned)(e - b); } };
+        struct ChildVec { unsigned* b; unsigned* e; __forceinline unsigned size() const { return (unsigned)(e - b); } __forceinline unsigned operator[](unsigned i) const { return b[i]; } };
+        struct BoneArr {
+            char pad[0x30]; Vec3 m30[3];
+            __forceinline Vec3& at(int idx) { return m30[idx]; }
+        };
+        struct V3 {
+            float x, y, z;
+            __forceinline V3() {}
+            __forceinline V3(const V3& o) { x = o.x; y = o.y; z = o.z; }
+        };
+        typedef V3 (__cdecl *SubFn)(const V3&, const V3&);
+        struct JV : JointVec { __forceinline Joint& operator[](int i) { return begin[i]; } };
+        struct Tag0 {
+            char c;
+            __forceinline Tag0() {}
+        };
+        struct RV {
+            Row* mpBegin; Row* mpEnd; Row* mpCap; int mA1; int mA2;
+            __forceinline RV(const Tag0& t = Tag0()) : mpBegin(0), mpEnd(0), mpCap(0) { ((SpAllocator*)&mA1)->SpAllocator::SpAllocator(&t.c); }
+            __forceinline ~RV() { for (Row* p = mpBegin; p < mpEnd; ++p) {} ScratchSlots<3>(); ((RowVec*)this)->Free(); }
+            __forceinline void resize(unsigned n) { ((RowVec*)this)->resize(n); ScratchSlots<7>(); }
+        };
+        struct FVW {
+            float* mpBegin; float* mpEnd; float* mpCap; char mAlloc[4]; int mPoolPad; int mOverflowFlag; float mBuffer[65];
+            __forceinline ~FVW() { for (float* p = mpBegin; p < mpEnd; ++p) {} ScratchSlots<3>(); ((FloatVec*)this)->Free(); }
+            __forceinline float& operator[](unsigned i) { return mpBegin[i]; }
+            __forceinline void resize(unsigned n, const float& v = 0.0f) { ((FloatVec*)this)->resize(n, &v); }
+        };
+        struct PVW {
+            PairIF* mpBegin; PairIF* mpEnd; PairIF* mpCap; char mAlloc[4]; int mPoolPad; int mOverflowFlag; PairIF mBuffer[32];
+            __forceinline ~PVW() { for (PairIF* p = mpBegin; p < mpEnd; ++p) {} ScratchSlots<3>(); ((PairVec_s0052_b340*)this)->Free(); }
+            __forceinline PairIF* end() const { return mpEnd; }
+            __forceinline PairIF& operator[](int i) { return mpBegin[i]; }
+        };
+        struct SV {
+            char* mpBegin; char* mpEnd; char* mpCap; int mA1; int mA2;
+            __forceinline ~SV() { for (char* p = mpBegin; p < mpEnd; p += 8) {} ScratchSlots<3>(); ((ScratchVec*)this)->Free(); }
+        };
+        static __forceinline Row* Out(Row* const& p) { return p; }
+        static __forceinline Row* const& OutR(Row* p) { return p; }
+        static __forceinline unsigned SegSz(SegVec* s) { return (unsigned)(s->end - s->begin); }
+        static __forceinline PairIF* const& PPtrRef2(PairIF* const& p) { return p; }
+        static __forceinline PairIF& PAt(PVW& v, unsigned k) { return *PPtrRef2(&v.mpBegin[k]); }
+        static __forceinline void InitFV(FVW& v) { char t; ((FloatVec*)&v)->Construct(&t); ((FloatVec*)&v)->Init(); }
+        static __forceinline void InitPV(PVW& v) { char t; ((PairVec_s0052_b340*)&v)->Construct(&t); ((B_004c5e70*)&v)->FUN_004c5e70(); }
+        static __forceinline void InitSV(SV& v, unsigned n) { char t; ((ScratchVec*)&v)->Construct(n, &t); ScratchSlots<2>(); }
+        static __forceinline float Dot(const V3& pa, const V3& b) { return (pa.x * b.x + pa.y * b.y) + pa.z * b.z; }
+        static __forceinline float VecLen(const V3& rel) { return VectorLength((const Vector3_s0040_a9c0*)&rel); }
+        struct PairC0 : PairIF {
+            __forceinline PairC0(int i, float w) { weight = w; index = i; }
+            __forceinline PairC0(const PairIF& o) { index = o.index; weight = o.weight; }
+        };
+        static __forceinline void Resize4(PVW& v, unsigned n, const PairC0& val) { ScratchSlots<1>(); ((PairVec_s0052_b340*)&v)->resize(n, &val); }
+        struct PairC : PairIF {
+            __forceinline PairC(int i, const float& w) { index = i; weight = w; }
+        };
+        static __forceinline void Insert(PVW& v, PairIF* it, const PairC& entry) { ((PairVec_s0052_b340*)&v)->insert(it, &entry); ScratchSlots<3>(); }
+        static __forceinline void Swap(Row*& a, Row*& b) { Row* sw = a; a = b; b = sw; }
+    };
     (void)unused4;
-    // leading run of bones with kind == 5
-    Bone* bones = skel->boneBegin;
-    int   nBones = (int)(skel->boneEnd - skel->boneBegin);
-    int   nLead;
-    for (nLead = 0; nLead < nBones && bones[nLead].kind == 5; ++nLead) {
+    Bone* r = skel->boneBegin;
+    int nBones = ((H::BoneVec*)&skel->boneBegin)->size();
+    int boneI;
+    for (boneI = 0; boneI < nBones && r[boneI].kind == 5; ++boneI) {
     }
-    unsigned nSegs   = (unsigned)(segs->end - segs->begin);
-    unsigned nPoints = (unsigned)(pts->ptEnd - pts->ptBegin);
+    int idxLead = boneI;
+    unsigned segN = H::SegSz(segs);
+    unsigned nPoints = ((H::PtVec*)&pts->ptBegin)->size();
 
-    char dummyAlloc;
-    RowVec scratch(&dummyAlloc);
-    Row* bufA;     // result rows being produced
-    Row* bufB;     // other ping-pong buffer
-    if (passes < 1) {
-        bufA = *ppOut;
+    H::RV segPtr;
+    Row* bufA;
+    if (passes > 0) {
+        segPtr.resize(nPoints);
+        bufA = (passes % 2 != 0) ? segPtr.mpBegin : H::Out(*ppOut);
     } else {
-        scratch.resize(nPoints);
-        bufA = (passes % 2 == 0) ? *ppOut : scratch.mpBegin;
+        bufA = H::OutR(*ppOut);
     }
 
-    char dummyA, dummyB;
-    FloatVec segWeight;
-    segWeight.Construct(&dummyA);
-    segWeight.Init();
-    PairVec_s0052_b340 cand;
-    cand.Construct(&dummyB);
-    ((B_004c5e70*)&cand)->FUN_004c5e70();
+    __declspec(align(4)) H::FVW segWeight;
+    H::InitFV(segWeight);
+    H::PVW cand;
+    H::InitPV(cand);
 
     for (unsigned p = 0; p < nPoints; ++p) {
         ((ParticleSelectVector*)&cand)->erase((ParticleSelectEntry*)cand.mpBegin, (ParticleSelectEntry*)cand.mpEnd);
         Vec3* pt = &pts->ptBegin[p];
         ((::ForceGrid*)src)->Apply((*(Vector3 const*)(pt)), (FieldAccumulator*)(&cand));
-        float zero = 0.0f;
-        segWeight.resize(nSegs, &zero);
+        segWeight.resize(segN);
 
-        unsigned nCand = (unsigned)(cand.mpEnd - cand.mpBegin);
-        for (unsigned j = 0; j < nCand; ++j) {
-            unsigned idx = (unsigned)cand.mpBegin[j].index;
-            float    wgt = cand.mpBegin[j].weight;
-            if ((idx & 0x80000000) == 0) {
-                Segment* seg = &segs->begin[idx];
-                Vec3 a = joints->begin[seg->a].pos;
-                Vec3 b = joints->begin[seg->b].pos;
-                unsigned origIdx = idx;
-                Vec3 ab = Vec3Sub(b, a);
-                Vec3 pa = Vec3Sub(*pt, a);
-                float num = (pa.x * ab.x + pa.y * ab.y) + pa.z * ab.z;
-                float den = (ab.x * ab.x + ab.y * ab.y) + ab.z * ab.z;
-                float one = 1.0f;
-                float t = 0.0f;
-                if (0.0f <= num / den)
-                    t = num / den;
-                if (one <= t)
-                    t = one;
-                int   endJoint;
-                float near;
-                if (t > 0.5f) {
-                    endJoint = seg->b;
-                    near = 1.0f - t;
-                } else {
-                    endJoint = seg->a;
-                    near = t;
-                }
-                near = near * 2.0f;
-                if (0.0f < wgt * near) {
-                    if (remap != 0)
-                        origIdx = remap->table[origIdx];
-                    float* slot = &segWeight.mpBegin[origIdx];
-                    *slot = wgt * near + *slot;
-                }
-                Joint* ej = &joints->begin[endJoint];
-                unsigned nChild = (unsigned)(ej->childEnd - ej->childBegin);
-                float share = ((1.0f - near) * wgt) / (float)nChild;
-                if (0.0f < share) {
-                    for (unsigned c = 0; c < nChild; ++c) {
-                        Joint* j2 = &joints->begin[endJoint];
-                        unsigned bi = j2->childBegin[c];
-                        if (remap != 0)
-                            bi = remap->table[bi];
-                        unsigned limit = 0x40;
-                        if (bi < limit) {
-                            float* s2 = &segWeight.mpBegin[bi];
-                            *s2 = *s2 + share;
-                        }
-                    }
-                }
-            } else {
-                unsigned ji = idx & 0x7fffffff;
+        unsigned candN = (unsigned)(cand.mpEnd - cand.mpBegin);
+        for (unsigned j = 0; j < candN; ++j) {
+            PairIF item = cand.mpBegin[j];
+            if ((item.index & 0x80000000) != 0) {
+                unsigned ji = (unsigned)item.index & 0x7fffffff;
                 Joint* jt = &joints->begin[ji];
-                unsigned nChild = (unsigned)(jt->childEnd - jt->childBegin);
-                float share = wgt / (float)nChild;
+                unsigned nChild = ((H::ChildVec*)&jt->childBegin)->size();
+                float share = item.weight / (float)nChild;
                 for (unsigned c = 0; c < nChild; ++c) {
                     unsigned bi = jt->childBegin[c];
                     if (remap != 0)
                         bi = remap->table[bi];
-                    unsigned limit = 0x40;
-                    if (bi < limit) {
-                        float* s2 = &segWeight.mpBegin[bi];
-                        *s2 = *s2 + share;
+                    const unsigned limit = 0x40;
+                    if (bi >= limit)
+                        continue;
+                    segWeight[bi] += share;
+                }
+            } else {
+                unsigned r = (unsigned)item.index;
+                float w = item.weight;
+                Segment* m = &segs->begin[r];
+                H::V3 outB = *(const H::V3*)&(*((H::JV*)joints))[m->a].pos;
+                H::V3 b = *(const H::V3*)&(*((H::JV*)joints))[m->b].pos;
+                H::V3 ab = ((H::SubFn)Vec3Sub)(b, outB);
+                float t = SseClamp01(H::Dot(H::V3(((H::SubFn)Vec3Sub)(*(const H::V3*)pt, outB)), ab) / H::Dot(ab, ab));
+                int childCnt;
+                if (t <= 0.5f) {
+                    childCnt = m->a;
+                } else {
+                    childCnt = m->b;
+                    t = 1.0f - t;
+                }
+                t = t * 2.0f;
+                if (w * t > 0.0f) {
+                    if (remap != 0)
+                        r = remap->table[r];
+                    segWeight[r] += w * t;
+                }
+                unsigned vecA = ((H::ChildVec*)&(*((H::JV*)joints))[childCnt].childBegin)->size();
+                float idxLead = ((1.0f - t) * w) / (float)vecA;
+                if (idxLead > 0.0f) {
+                    for (unsigned c = 0; c < vecA; ++c) {
+                        unsigned bi = (*(const H::ChildVec*)&(*((H::JV*)joints))[childCnt].childBegin)[c];
+                        if (remap != 0)
+                            bi = remap->table[bi];
+                        const unsigned limit = 0x40;
+                        if (bi >= limit)
+                            continue;
+                        segWeight[bi] += idxLead;
                     }
                 }
             }
         }
 
-        if (0.0f < biasDist) {
+        if (biasDist > 0.0f) {
             unsigned best = 0;
-            for (unsigned s = 0; s < nSegs; ++s) {
-                float* cur = &segWeight.mpBegin[s];
-                float* top = &segWeight.mpBegin[best];
-                if (*top < *cur)
+            for (unsigned s = 0; s < segN; ++s) {
+                if (segWeight[s] > segWeight[best])
                     best = s;
             }
-            if ((int)best < nLead && 1 < nLead) {
-                float zero2 = 0.0f;
-                segWeight.resize(nSegs, &zero2);
-                int first = ((int)best < 3) ? 0 : (int)best - 2;
-                for (int b = first; b <= (int)(best + 2) && b < nLead; ++b) {
-                    Bone* bone = &bones[b];
-                    Vec3 tip;
-                    MakeBoneTip(&tip, &bone->b, &bone->a, bone->radius);
-                    float skinRadius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(bone->radius);
-                    Vec3 rel = Vec3Sub(*pt, tip);
-                    Vec3 relCopy = rel;
-                    float dist = VectorLength((Vector3_s0040_a9c0 const*)&relCopy) - skinRadius;
-                    if (0.0f <= dist)
-                        segWeight.mpBegin[b] = biasDist / (biasDist + dist);
-                    else
+            if ((int)best < idxLead && 1 < idxLead) {
+                segWeight.resize(segN);
+                for (int b = ((int)best > 2) ? (int)best - 2 : 0; b <= (int)(best + 2) && b < idxLead; ++b) {
+                    Bone* m = &r[b];
+                    Vec3 fall;
+                    MakeBoneTip(&fall, &m->b, &((H::BoneArr*)m)->at(2), m->radius);
+                    float nSegCnt = SP::EditorUtils::GetExactSkinRadiusFromVertebra(m->radius);
+                    float dist = H::VecLen(H::V3(((H::SubFn)Vec3Sub)(*(const H::V3*)pt, *(const H::V3*)&fall))) - nSegCnt;
+                    if (0.0f > dist)
                         segWeight.mpBegin[b] = 1.0f;
+                    else
+                        segWeight.mpBegin[b] = biasDist / (biasDist + dist);
                 }
             }
         }
 
-        // keep the four strongest segments, sorted by weight (insertion into a 4-entry list)
-        PairIF init = { 0, 0.0f };
-        cand.resize(4, &init);
-        for (unsigned s = 0; s < nSegs; ++s) {
-            PairIF* it = cand.mpBegin;
-            while (it != cand.mpEnd) {
-                float cur = segWeight.mpBegin[s];
-                if (it->weight < cur) {
-                    PairIF entry;
-                    entry.index = (int)s;
-                    entry.weight = segWeight.mpBegin[s];
-                    cand.insert(it, &entry);
+        H::Resize4(cand, 4, H::PairC0((const PairIF&)H::PairC0(0, 0.0f)));
+        for (unsigned s = 0; s < segN; ++s) {
+            for (PairIF* it = cand.mpBegin; it != cand.end(); ++it) {
+                if (segWeight.mpBegin[s] > it->weight) {
+                    H::Insert(cand, it, H::PairC((int)s, segWeight[s]));
                     cand.mpEnd = cand.mpEnd - 1;
                     break;
                 }
-                ++it;
             }
         }
 
-        PairIF* e0 = &cand.mpBegin[0];
-        PairIF* e1 = &cand.mpBegin[1];
-        PairIF* e2 = &cand.mpBegin[2];
-        float total = ((e0->weight + e1->weight) + e2->weight) + cand.mpBegin[3].weight;
+        float total = ((cand[0].weight + cand[1].weight) + cand[2].weight) + cand[3].weight;
         Row* row = &bufA[p];
         for (unsigned k = 0; k < 4; ++k) {
             row->bone[k] = (unsigned char)cand.mpBegin[k].index;
-            PairIF* pk = &cand.mpBegin[k];
-            row->weight[k] = pk->weight / total;
+            row->weight[k] = H::PAt(cand, k).weight / total;
         }
     }
 
     if (passes > 0) {
-        char dummyC;
-        ScratchVec tmp;
-        tmp.Construct(0x40, &dummyC);
-        bufB = (passes % 2 == 0) ? scratch.mpBegin : *ppOut;
+        H::SV tmp;
+        H::InitSV(tmp, 0x40);
+        int sRad = 0;
+        (void)sRad;
+        Row* pBufB = (passes % 2 != 0) ? H::Out(*ppOut) : segPtr.mpBegin;
         for (int k = 0; k < passes; ++k) {
-            SkinBoneWeights(bufA, bufB, &tmp, pts, g_150cb04);
-            Row* sw = bufA;
-            bufA = bufB;
-            bufB = sw;
+            SkinBoneWeights(bufA, pBufB, (ScratchVec*)&tmp, pts, g_150cb04);
+            H::Swap(bufA, pBufB);
         }
     }
 }

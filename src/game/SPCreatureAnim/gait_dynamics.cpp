@@ -634,19 +634,23 @@ static __declspec(noinline) float Sign(float x)  // 0x009cddc0
     return 0.0f;
 }
 
-static __declspec(noinline) float Bias(float a, float b)  // 0x009cdb20
+// @ 0x009cdb20
+static __declspec(noinline) float Bias(float a, float b)
 {
-    float r;
-    if (fabs(b) < 1.0f) {
-        r = (a * b - b + 1.0f) * a;
+    float res;
+    double p;
+    if (fabsf(b) < 1.0f) {
+        res = (a * b - b + 1.0f) * a;
     } else if (0.0f > b) {
-        r = static_cast<float>(1.0 - pow(static_cast<double>(1.0f - a), pow(2.0, static_cast<double>(-b))));
+        p = 1.0 - pow(static_cast<double>(1.0f - a), pow(2.0, static_cast<double>(-b)));
+        res = static_cast<float>(p);
     } else {
-        r = static_cast<float>(pow(static_cast<double>(a), pow(2.0, static_cast<double>(b))));
+        p = pow(static_cast<double>(a), pow(2.0, static_cast<double>(b)));
+        res = static_cast<float>(p);
     }
-    if (!(r > 0.0f)) return 0.0f;
-    if (r > 1.0f) return 1.0f;
-    return r;
+    if (!(res > 0.0f)) return 0.0f;
+    if (res > 1.0f) return 1.0f;
+    return res;
 }
 
 template <class T> static inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -1494,22 +1498,6 @@ float* __cdecl Matrix33ToEuler(float* out, const float* m)
     out[0] = static_cast<float>(atan2(static_cast<double>(-m[5]), static_cast<double>(m[4])));
     out[2] = static_cast<float>(atan2(0.0, 1.0));
     return out;
-}
-
-// @ 0x009cdb20
-static float EvalBiasCurve(float a, float b)
-{
-    float res;
-    if (fabsf(b) < 1.0f) {
-        res = (a * b - b + 1.0f) * a;
-    } else if (0.0f > b) {
-        res = static_cast<float>(1.0 - pow(static_cast<double>(1.0f - a), pow(2.0, static_cast<double>(-b))));
-    } else {
-        res = static_cast<float>(pow(static_cast<double>(a), pow(2.0, static_cast<double>(b))));
-    }
-    if (!(res > 0.0f)) return 0.0f;
-    if (res > 1.0f) return 1.0f;
-    return res;
 }
 
 static inline float ClampFloat(float x, float lo, float hi)

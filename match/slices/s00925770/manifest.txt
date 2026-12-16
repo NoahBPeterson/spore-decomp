@@ -33,3 +33,4 @@ slices/s00925770/s00925770_context.cpp  ?allocate2@ContextCoreAllocator@Allocato
 slices/s00925770/s00925770.cpp  ?F@C25da0@Trace@EA@@QAEXIII@Z  00925da0  /O2 /MD /Gy /EHsc /TP /arch:SSE2
 slices/s00925770/s00925770.cpp  ?F@C25e40@Trace@EA@@QAEXPAHH@Z  00925e40  /O2 /MD /Gy /EHsc /TP /arch:SSE2
 slices/s00925770/s00925770.cpp  ?Hash@C26190@Trace@EA@@QAEHPBD@Z  00926190  /O2 /MD /Gy /EHsc /TP /arch:SSE2
+slices/s00925770/s00925770.cpp  ?Equal@C26190@Trace@EA@@QAE_NPBD0I@Z  009261f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2

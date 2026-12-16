@@ -14,3 +14,5 @@ slices/s00a5e0f0/s00a5e0f0.cpp  ?spin_stop@Eapd@Audio@EA@@YAXPAD@Z  00a5f000  /O
 slices/s00a5e0f0/s00a5e0f0.cpp  ?spin_float@Eapd@Audio@EA@@YAXPADM@Z  00a5f030  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a5e0f0/s00a5e0f0.cpp  ?random_seed@Eapd@Audio@EA@@YAXI@Z  00a5ecb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a5e0f0/s00a5e0f0.cpp  ?random_seed_method@Eapd@Audio@EA@@YAXPADI@Z  00a5ecc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a5e0f0/s00a5e0f0.cpp  ?print_setup@Eapd@Audio@EA@@YA_NXZ  00a5ebe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a5e0f0/s00a5e0f0.cpp  ?x_random_setup@Eapd@Audio@EA@@YA_NXZ  00a5eea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

@@ -106,11 +106,16 @@ void hkBvTreeAgent::invalidateTim(hkCollisionInput& input)
 	}
 }
 
+// hkArray begin()/end() for the partner list (the end pointer comes from its own read of m_data)
+static inline hkBvAgentEntryInfo* EntriesBegin(const hkArray<hkBvAgentEntryInfo>& a) { return a.m_data; }
+static inline hkBvAgentEntryInfo* EntriesEnd(const hkArray<hkBvAgentEntryInfo>& a) { return a.m_data + a.m_size; }
+
 // @ 0x010e1db0
+
 void hkBvTreeAgent::warpTime(float oldTime, float newTime, hkCollisionInput& input)
 {
-	hkBvAgentEntryInfo* entry = m_collisionPartners.m_data;
-	hkBvAgentEntryInfo* end = entry + m_collisionPartners.m_size;
+	hkBvAgentEntryInfo* entry = EntriesBegin(m_collisionPartners);
+	hkBvAgentEntryInfo* end = EntriesEnd(m_collisionPartners);
 	for (; entry != end; ++entry)
 	{
 		if (entry->m_collisionAgent)

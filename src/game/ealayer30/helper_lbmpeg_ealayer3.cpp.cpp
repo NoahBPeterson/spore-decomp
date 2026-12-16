@@ -460,8 +460,8 @@ void HELPER_CMpegBase::LoadBitRegister()
 {
     while (mShiftRegBits < 0x18) {
         unsigned int b = *mBufPtr;
-        mBufPtr = mBufPtr + 1;
         mShiftReg = mShiftReg | (b << (0x18u - (unsigned int)mShiftRegBits));
+        mBufPtr = mBufPtr + 1;
         mShiftRegBits = mShiftRegBits + 8;
     }
 }
