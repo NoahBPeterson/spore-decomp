@@ -7404,19 +7404,25 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         (gPieMenu, 0, f1, f2, scr, 7);
 }
 
+// string16 copy (eastl RangeInitialize: AllocateSelf(n + 1), CharStringUninitializedCopy through the memmove thunk
+// returning dst + n, terminator) followed by two more fields.
+static __forceinline unsigned short* CharStringUninitializedCopy_b7cfa0(const unsigned short* pSource, const unsigned short* pSourceEnd,
+                                                                      unsigned short* pDestination)
+{
+    DoInsertValue(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(unsigned short));
+    return pDestination + (pSourceEnd - pSource);
+}
 // @ 0x00b7cfa0
 WStr_s00b7_cc60* WStr_s00b7_cc60::copy(const WStr_s00b7_cc60* src)
 {
     mpBegin = 0;
     mpEnd = 0;
     mpCap = 0;
-    int count = (int)((const char*)src->mpEnd - (const char*)src->mpBegin) >> 1;
-    AllocateSelf(count + 1);
-    void* dst = mpBegin;
-    DoInsertValue(dst, src->mpBegin, count * 2);
-    void* e = (char*)dst + count * 2;
-    mpEnd = e;
-    *(unsigned short*)e = 0;
+    const unsigned short* const pEnd = (const unsigned short*)src->mpEnd;
+    const unsigned short* const pBegin = (const unsigned short*)src->mpBegin;
+    AllocateSelf((int)(pEnd - pBegin) + 1);
+    mpEnd = CharStringUninitializedCopy_b7cfa0(pBegin, pEnd, (unsigned short*)mpBegin);
+    *(unsigned short*)mpEnd = 0;
     f10 = src->f10;
     f14 = src->f14;
     return this;
