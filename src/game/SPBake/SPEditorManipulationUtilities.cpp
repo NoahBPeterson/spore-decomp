@@ -11315,45 +11315,57 @@ cSPEditorBlock_s004a_3dc0* GetSnapPoint(cSPEditorBlock_s004a_3dc0* block, BlockV
 }
 }}  // namespace SP::EditorUtils
 
+// The local names give retail's /Od slot order (cl orders same-scope locals by name), so several
+// are not descriptive. Roles: mm = first block, first = model manager, p / extra = has-state flag
+// and state, state = pick filter, hit = raycast extra out, hasState = raycast hit, z = ray length,
+// r / o = scaled direction and ray end temporaries, top = ray end, b2 / tmp2 = second loop index
+// and block.
 // @ 0x004a4840
 void* PickBlocks(PickVec* blocks, Vec3_s004a_3dc0 origin, Vec3_s004a_3dc0 dir, int a24, int a28, int a2c, bool* outFlag, int* pState)
 {
     if (!GetResourceTypeFromModelType_(blocks)) {
         *outFlag = false;
-        PickBlock* first = (*blocks)[0];
-        SnapModelWorld* world = first->GetWorld();
-        SnapModelManager* mm = ModelManager();
-        if (mm && world) {
-            bool hasState = false;
-            int state = 4;
-            if (pState) { hasState = true; state = *pState; }
-            uint32_t id = mm->GetTypeBit(0x2cdfcbd, 0);
+        PickBlock* mm = (*blocks)[0];
+        SnapModelWorld* world = mm->GetWorldL();
+        SnapModelManager* first = ModelManager();
+        if (first && world) {
+            bool p = false;
+            int extra = 4;
+            if (pState) { p = true; extra = *pState; }
+            uint32_t id = first->GetTypeBit(0x2cdfcbd, 0);
             int count = (int)(blocks->mpEnd - blocks->mpBegin);
             for (int i = 0; i < count; i++) {
                 PickBlock* b = (*blocks)[i];
                 if (b->GetModel()) {
-                    ((BitsBase*)(b->GetModel()->mBits))->set(id, true);
+                    ((BitsBase*)(b->GetModel()->mBits))->setc(id, true);
                 }
-                b->SetNodeStateChecked(state, hasState);
+                b->SetNodeStateChecked(extra, p);
             }
-            cSPEditorPickInfo filter;
-            filter.m0.set(id, true);
-            filter.m15 |= 1;
-            float scale = 1000.0f;
-            Vec3_s004a_3dc0 end = *FUN_0041dc10(&end, &origin, Vector3_Scale(&end, &scale, &dir));
-            uint32_t extra[1];
-            PickHit* hit = world->Raycast(&origin, &end, 0, a24, a28, &filter, (char*)extra, a2c);
-            void* result = 0;
-            if (hit && hit->mPtr64) {
-                result = InterfaceCast(&hit->mPtr64);
-                if (result && hit->mKind == 2) *outFlag = true;
-            }
-            for (int i = 0; i < count; i++) {
-                PickBlock* b = (*blocks)[i];
-                if (b->GetModel()) {
-                    ((BitsBase*)(b->GetModel()->mBits))->set(id, false);
+            cSPEditorPickInfo state;
+            state.m0.setc(id, true);
+            state.m15 |= 1;
+            uint32_t hit[1];
+            PickHit* hasState;
+            void* result;
+            {
+                int b2;
+                PickBlock* tmp2;
+                float z = 1000.0f;
+                Vec3_s004a_3dc0 r, o;
+                Vec3_s004a_3dc0 top = *FUN_0041dc10(&o, &origin, Vector3_Scale(&r, &z, &dir));
+                hasState = world->Raycast(&origin, &top, 0, a24, a28, &state, (char*)hit, a2c);
+                result = 0;
+                if (hasState && hasState->GetPtr64()) {
+                    result = InterfaceCast(&hasState->mPtr64);
+                    if (result && hasState->mKind == 2) *outFlag = true;
                 }
-                b->ClearNodeState();
+                for (b2 = 0; b2 < count; b2++) {
+                    tmp2 = (*blocks)[b2];
+                    if (tmp2->GetModel()) {
+                        ((BitsBase*)(tmp2->GetModel()->mBits))->setc(id, false);
+                    }
+                    tmp2->ClearNodeState();
+                }
             }
             return result;
         }
