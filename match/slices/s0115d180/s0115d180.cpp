@@ -192,12 +192,15 @@ extern "C" void __cdecl FUN_0115d470(int param_1, int param_2, float param_3, in
                                      int param_6)
 {
     param_4 = param_4 + param_5 * 6;
-    if (DAT_014dd46a[param_4 * 2] <= DAT_014dd46b[param_4 * 2]) {
-        for (unsigned i = DAT_014dd46a[param_4 * 2]; i <= DAT_014dd46b[param_4 * 2]; i++) {
+    unsigned char* range = &DAT_014dd46a[param_4 * 2];
+    unsigned i = range[0];
+    if (i <= range[1]) {
+        do {
             unsigned char slot = DAT_014dd4c0[i];
             FUN_011342c0(*(int*)(param_1 + (unsigned)(slot >> 5) * 4),
                          *(int*)(param_2 + (slot >> 2 & 7) * 4), DAT_014dd46c[slot & 3] * param_3, param_6);
-        }
+            i++;
+        } while (i <= range[1]);
     }
 }
 
