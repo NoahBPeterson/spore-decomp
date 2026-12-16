@@ -20,6 +20,10 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148b9a4[];
 extern "C" char g_15ad4a4[];
+extern "C" char g_15ad468[];
+extern "C" char g_15ad474[];
+extern "C" char g_15ad480[];
+extern "C" void* g_15fd918;     // 0x015fd918 the app property list
 
 #include "types.h"
 #include <string.h>
@@ -62,6 +66,7 @@ void  __cdecl FUN_0063bd50();                                 // 0x0063bd50 Show
 void  __cdecl FUN_0063c750(void* p);                          // 0x0063c750 ~cEditorYouTubeVideoUploadMessage
 char  __cdecl GetYTPrompt();                                  // 0x0063b890
 char  __cdecl FUN_00407190(void* propList, u32 id, void* out); // 0x00407190 GetBoolProperty
+static inline bool AppBoolProperty(void* propList, u32 id) { u8 v = 0; FUN_00407190(propList, id, &v); return v != 0; }
 u8    __cdecl OpenBrowser(const wchar_t* url, int flag);      // 0x00935fb0
 void* __cdecl FUN_006f43e0(void* a, void* b, void* c);        // 0x006f43e0 eastl copy dispatch
 void* __cdecl GameTimeManager();                              // 0x00b3d380 SP::GameTimeManager
@@ -69,7 +74,6 @@ u32   __cdecl DoInsertValue_impl(void* vec, void* pos, void* val); // 0x00425a80
 
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* p);
 extern char _sAppProperties;                                  // 0x015fd918
-#define gAppProperties (*(void**) 0x015fd918)
 
 // ---- vtable-slot helper (obj->vftable[byteOffset/4]) -------------------------
 static inline void* VT(void* o, int off) { return ((void**) (*(void**) o))[off / 4]; }
@@ -495,7 +499,7 @@ bool cSPPlayModeSubModeMovie::SelectRecording(int* pIndex, void* pOut)
 // @ 0x00f067b0  cSPPlayModeSubModeMovie::Update(unsigned int)
 void cSPPlayModeSubModeMovie::Update(u32 dt)
 {
-    if (*((u32*) &mPropList) || *((u32*) ((char*) &mPropList + 4))) {
+    if (*(long long*)&mPropList != 0) {
         long long now;
         QueryPerformanceCounter(&now);
         if (mDeadline - now < 0) {
@@ -531,9 +535,7 @@ void cSPPlayModeSubModeMovie::Update(u32 dt)
     if (mc1 && mc0) {
         if (mbf) {
             FUN_0063be00();
-            u8 v = 0;
-            FUN_00407190(gAppProperties, 0x566387e, &v);
-            if (v != 0)
+            if (AppBoolProperty(g_15fd918, 0x566387e))
                 PostRecordingDone();
             else {
                 mc3 = true;
@@ -543,7 +545,7 @@ void cSPPlayModeSubModeMovie::Update(u32 dt)
         } else {
             FUN_0063c060(0);
             FUN_0063bc10(0);
-            FUN_00809db0(GetHandlerSub(), 0x15ad468);
+            FUN_00809db0(GetHandlerSub(), (int)g_15ad468);
             mDialog = 4;
         }
         mc1 = false;
@@ -551,14 +553,14 @@ void cSPPlayModeSubModeMovie::Update(u32 dt)
     if (mc3 && mc4) {
         if (mc2) {
             FUN_0063c060(1);
-            FUN_00809db0(GetHandlerSub(), 0x15ad480);
+            FUN_00809db0(GetHandlerSub(), (int)g_15ad480);
             mc3 = false;
             mDialog = 5;
             return;
         }
         FUN_0063c060(0);
         FUN_0063bc10(1);
-        FUN_00809db0(GetHandlerSub(), 0x15ad474);
+        FUN_00809db0(GetHandlerSub(), (int)g_15ad474);
         mDialog = 6;
         mc3 = false;
     }
