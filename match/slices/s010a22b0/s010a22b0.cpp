@@ -679,21 +679,22 @@ hkBool hkSimulationIsland::isFullyConnected(hkUnionFind& islandLinks)
         linkedEntities.m_capacity = 10 | (int)0x80000000;
         for (int i = 0; i < m_actions.m_size; i++)
         {
-            if (!m_actions.m_data[i])
+            hkAction* const& action = (hkAction* const&)m_actions.m_data[i];
+            if (!action)
                 continue;
-            hkAction* action = (hkAction*)m_actions.m_data[i];
-
             linkedEntities.m_size = 0;
             action->getEntities(linkedEntities);
 
-            int first = -1;
             int j = 0;
-            while (j < linkedEntities.m_size && first == -1)
+            int first = -1;
+            do
             {
+                if (j >= linkedEntities.m_size)
+                    break;
                 if (!linkedEntities[j]->m_fixed)
                     first = j;
                 j++;
-            }
+            } while (first == -1);
             if (first != -1)
             {
                 for (; j < linkedEntities.m_size; j++)
