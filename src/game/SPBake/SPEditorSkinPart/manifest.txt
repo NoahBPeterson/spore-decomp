@@ -1,0 +1,2 @@
+../src/game/SPBake/SPEditorSkinPart.cpp  ?BuildBones@cSkinObject_s004c_b340@SP@@QAE_NXZ  004cb820  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinPart.cpp  ?BuildSkeleton@cSkinObject_s004c_a6e0@SP@@QAE_NXZ  004ca6e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

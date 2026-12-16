@@ -1204,7 +1204,8 @@ cPlayerInventory_s00ff_4d50* __thiscall cPlayerInventory_s00ff_4d50::ctor()
     mProjectileTools.mpBegin = (cRefCounted*)zero;
     mProjectileTools.mpEnd = (cRefCounted*)zero;
     mProjectileTools.mpCapacity = (cRefCounted*)zero;
-    mb94 = 0;
+    char& flag = mb94;
+    flag = 0;
     LoadToolData();
     return this;
 }

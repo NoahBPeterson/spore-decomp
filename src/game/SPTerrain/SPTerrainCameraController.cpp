@@ -413,6 +413,7 @@ void cTerrainCameraController_s00b1_0200::FUN_00b104c0(float v)
     m110 = x;
     m10c = x;
     m108 = x;
+    _ReadWriteBarrier();
     m118 = x * g_zero_s00b1_0200;
     m11c = m118;
     mfc = false;

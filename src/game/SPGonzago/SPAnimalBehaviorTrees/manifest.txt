@@ -153,3 +153,8 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8ab30@@YA_NPAUCitizen_s00d8_a2a0@@PAX111PAUStateSneak@@1M@Z  00d8ab30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?OFFER_ITEM_Tick@@YA_NPAUCreature@@PAX111PAUS1@@@Z  00d83a60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?SelectResourceText@BehaviorTextSelector@@QAEXIHPBUBehaviorTextMask@@PAVcString@SP@@@Z  00aeebe0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8f170@@YAXPAUcCreature_s00d8_e8d0@@IIIIPAUTickStateRelease@@@Z  00d8f170  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?CURIOUS_Deactivate@SP@@YAMPAUCB@@HHIPAXPAD@Z  00d7b060  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FRIENDLY_Deactivate@SP@@YAMPAUCB@@HHIPAXPAD@Z  00d7b110  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FRIENDLY_Tick@@YA_NPAVcSPCreatureBase_s00d8_4c50@@IIIIPAVtFriendlyCtx@@IM@Z  00d84c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86850@@YA_NPAVCitizen@@PAX111PAUStateReceive@@@Z  00d86850  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

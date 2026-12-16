@@ -576,6 +576,7 @@ void hkWorldOperationUtil::markIslandInactive(hkWorld* world, hkSimulationIsland
 void hkWorldOperationUtil::markIslandActive(hkWorld* world, hkSimulationIsland* island)
 {
 	island->m_activeMark = 1;
+	_ReadWriteBarrier();
 	island->m_activeCounter1 = 0;
 	island->m_activeCounter0 = 0;
 	if (island->m_dirtyListIndex == 0xffff)

@@ -1167,8 +1167,8 @@ bool __cdecl IniFileCallbackFunction(const wchar_t* pKey, const wchar_t* pValue,
 // @ 0x009492e0
 void EA::Internet::INetFileCache_s0094_8de0::DoPeriodicCacheMaintenance()
 {
-    uint nFileUsed = 0;
     uint nRAMUsed = 0;
+    uint nFileUsed = 0;
     bool bChanged = false;
     mnCacheAccessCountSinceLastMaintenance = 0;
     if (!mbKeepExpired) {

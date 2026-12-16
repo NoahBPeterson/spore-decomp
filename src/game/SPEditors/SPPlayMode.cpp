@@ -1690,7 +1690,7 @@ void __fastcall FUN_0062b000(void* self)
     fn(m0, (int)o, 0);
   }
   for (unsigned k = 0; k < (unsigned)n; ++k) {
-    *(char* volatile*)(s + 0x3670) -= 4;
+    *(char**)(s + 0x3670) -= 4;
     char* o = **(char***)(s + 0x3670);
     if (o != 0) {
       if (*(int*)(o + 0x40) > 1) {

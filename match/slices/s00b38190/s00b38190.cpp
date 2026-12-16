@@ -249,7 +249,8 @@ void SpatialObjectSet::FUN_00b38190(KeyCountMap& map)
     while (node != end) {
         unsigned int key = node->GetKeyObject()->GetKey();
         KeyCountMap::iterator it = map.lower_bound(key);
-        if ((it == map.end()) || (key < it->first))
+        bool fresh = (it == map.end()) || (key < it->first);
+        if (fresh)
             map.insert(KeyCountMap::value_type(key, 1u));
         else
             ++it->second;

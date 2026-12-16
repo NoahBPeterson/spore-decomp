@@ -265,7 +265,7 @@ int Codec::FUN_01156d70(int a, int b, int c)
     if (f < 0) {
         if (*(int*)((char*)this + 0x1c0) > 0)
             return -1;
-    } else if (f != 0) {
+    } else if (f > 0) {
         return -1;
     }
     if (b < 10)
