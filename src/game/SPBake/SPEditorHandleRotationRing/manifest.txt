@@ -17,3 +17,4 @@
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?SetModelScale@RetailRotationRing@SP@@QAEXM@Z  00485850  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?Shutdown@RetailRotationRing@SP@@QAEXXZ  004858b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetZeroVector@RetailEditorHandle@SP@@QAEPAXPAX@Z  0047ebe0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?SetModelFlags@RetailEditorHandle@SP@@QAEX_NE@Z  0047e4b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

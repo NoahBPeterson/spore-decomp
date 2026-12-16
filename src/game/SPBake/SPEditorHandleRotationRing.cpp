@@ -126,7 +126,18 @@ struct BitSet {
         }
     }
     bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
+    uint32_t& Word(uint32_t n) { return mWord[n >> 5]; }
+    void setw(uint32_t n, bool value)
+    {
+        if (n < N) {
+            if (value)
+                Word(n) |= 1u << (n % 32);
+            else
+                Word(n) &= ~(1u << (n % 32));
+        }
+    }
 };
+template <> inline uint32_t& BitSet<32>::Word(uint32_t) { return mWord[0]; }
 
 // Retail cMWModel has 64-bit mGroups (+0x44..+0x4b), shifting mColor..mBoundingBox by +4B.
 struct RetailMWModel {
@@ -250,7 +261,7 @@ struct RetailEditorHandle {
     bool mHasOverdraw;                // +0x48
     float mDefaultScale;              // +0x4c
 
-    uint32_t SetModelFlags(bool flag, uint8_t highlight);
+    void SetModelFlags(bool flag, uint8_t highlight);
     void* GetZeroVector(void* out);
     bool IsFlagSet();
     void SetState(int state, bool animate);
@@ -331,20 +342,16 @@ static inline cSPEditorModel* AsEditorModel(cSPEditorModel* model)
 
 // @ 0x0047e4b0
 namespace SP {
-uint32_t RetailEditorHandle::SetModelFlags(bool flag, uint8_t highlight)
+void RetailEditorHandle::SetModelFlags(bool flag, uint8_t highlight)
 {
     if (mModel) {
-        mModel->mFlags.set(3, flag);
+        mModel->mFlags.setw(3, flag);
         mModel->mHighlightType = highlight;
     }
     if (mOverdrawModel) {
-        mOverdrawModel->mFlags.set(3, flag);
+        mOverdrawModel->mFlags.setw(3, flag);
         mOverdrawModel->mHighlightType = highlight;
     }
-    uint32_t result = reinterpret_cast<uint32_t>(this);
-    if (mModel || mOverdrawModel)
-        result = (result & 0xFFFFFF00u) | highlight;
-    return result;
 }
 }  // namespace SP
 
