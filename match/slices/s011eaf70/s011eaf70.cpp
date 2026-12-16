@@ -144,7 +144,7 @@ struct rw_ArenaTypeRegistry
 	unsigned int  m_numUsed;   // +0x00
 	unsigned int  m_numAlloc;  // +0x04
 	ArenaTypeReg  m_record[1]; // +0x08
-	void Add(unsigned int id);
+	ArenaTypeReg* Add(unsigned int id);   // returns the new record
 };
 // rw::core::atom::StaticAtomTable::Members
 struct StaticAtomMembers
@@ -286,13 +286,14 @@ unsigned int* rw_ArenaTypeRegistry_Open(int self, int sizeBytes)
 // 011eb110: rw::core::arena::rw_ArenaTypeRegistry::Add
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eb110
-void rw_ArenaTypeRegistry::Add(unsigned int id)
+ArenaTypeReg* rw_ArenaTypeRegistry::Add(unsigned int id)
 {
 	ArenaTypeReg* slot = &m_record[m_numAlloc];
 	m_numAlloc++;
 	ArenaTypeReg r = { id, (void*)&FUN_011eb0d0, (void*)&FUN_011fb220,
 	                   (void*)&FUN_012057f0, 0 };
 	*slot = r;
+	return slot;
 }
 
 // ---------------------------------------------------------------------------------------------------------
