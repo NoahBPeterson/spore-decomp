@@ -2852,31 +2852,33 @@ void cSocialBandPool::ReleaseObject(uint32_t nIndex)
         mnTailIndex = ((::S*)this)->FUN_00d9d840(nIndex);
 }
 
+void Fd9ec20(int* first, int* last, CompareFn cmp); // 0x00d9ec20, the old view for the callers
+struct V3_d9ec20 {
+    float x, y, z;
+    V3_d9ec20(const V3_d9ec20& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// a 32-byte record: a 4-byte key and seven floats (memberwise copy, block assignment)
+struct Rec_d9ec20 {
+    unsigned int mKey;
+    V3_d9ec20 mA;
+    V3_d9ec20 mB;
+    float mC;
+};
+typedef bool (*Cmp_d9ec20)(const Rec_d9ec20& a, const Rec_d9ec20& b);
 // @ 0x00d9ec20
-void Fd9ec20(int* first, int* last, CompareFn cmp)
+void InsertionSort_d9ec20(Rec_d9ec20* first, Rec_d9ec20* last, Cmp_d9ec20 compare)
 {
-    if (first == last)
-        return;
-    int* cur = first + 8;
-    if (cur == last)
-        return;
-    do {
-        int tmp[8];
-        for (int i = 0; i < 8; ++i)
-            tmp[i] = cur[i];
-        int* p = cur;
-        while (p != first) {
-            int* prev = p - 8;
-            if (!cmp(tmp, prev))
-                break;
-            for (int i = 0; i < 8; ++i)
-                p[i] = prev[i];
-            p = prev;
+    // eastl::insertion_sort
+    if (first != last) {
+        Rec_d9ec20 *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const Rec_d9ec20 temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        for (int i = 0; i < 8; ++i)
-            p[i] = tmp[i];
-        cur += 8;
-    } while (cur != last);
+    }
 }
 
 void Fd9ed10(int* first, int* last, CompareFn cmp); // 0x00d9ed10, the old view for the callers
