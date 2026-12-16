@@ -9,7 +9,7 @@ slices/s00b2a8d0/s00b2a8d0.cpp  ??1cTerrainDistributeInfo@SP@@UAE@XZ  00b2afb0  
 slices/s00b2a8d0/s00b2a8d0.cpp  ?HashTableDistance@@YAHUHashTableIterator@@0@Z  00b2b6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00b2a8d0/s00b2a8d0.cpp  ?CopyAddRef@@YAXPAUAutoRef@@IPBU1@@Z  00b2ac90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00b2a8d0/s00b2a8d0.cpp  ?FindObject@@YA?AUObjectIterator@@PAV?$map@IPAXU?$less@I@eastl@@Vallocator@2@@eastl@@II@Z  00b2af80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-slices/s00b2a8d0/s00b2a8d0.cpp  ?QuickSortImpl_b2cb10@@YAXPAURef_b2cb10@@0HUCmp_b2cb10@@@Z  00b2cb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-slices/s00b2a8d0/s00b2a8d0.cpp  ?AdjustHeap_b2b8a0@@YAXPAURef_b2b8a0@@HHHU1@UCmp_b2b8a0@@@Z  00b2b8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-slices/s00b2a8d0/s00b2a8d0.cpp  ?PromoteHeap_b2ada0@@YAXPAURef_b2ada0@@HHU1@UCmp_b2ada0@@@Z  00b2ada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-slices/s00b2a8d0/s00b2a8d0.cpp  ?PartialSort_b2c640@@YAXPAURef_b2c640@@00UCmp_b2c640@@@Z  00b2c640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00b2a8d0/s00b2a8d0.cpp  ?QuickSortImpl_b2cb10@@YAXPAUDistRef@@0HUDistCmp@@@Z  00b2cb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00b2a8d0/s00b2a8d0.cpp  ?AdjustHeap_b2b8a0@@YAXPAUDistRef@@HHHU1@UDistCmp@@@Z  00b2b8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00b2a8d0/s00b2a8d0.cpp  ?PromoteHeap_b2ada0@@YAXPAUDistRef@@HHU1@UDistCmp@@@Z  00b2ada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00b2a8d0/s00b2a8d0.cpp  ?PartialSort_b2c640@@YAXPAUDistRef@@00UDistCmp@@@Z  00b2c640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
