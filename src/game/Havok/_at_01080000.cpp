@@ -1756,9 +1756,10 @@ void hkGenericConstraintData_s0108_98f0::setLinearLimitW( int*& currentCommand, 
     const int dof = *++currentCommand;
 
     hk1dLinearLimitInfo info;
-    info.m_dofW   = vars.m_linearBasisW[ dof ];
-    info.m_pivotA = vars.m_pivotAw;
-    info.m_pivotB = vars.m_pivotBw;
+    const hkVector4_s0108_98f0& dofW = vars.m_linearBasisW[ dof ];
+    info.m_dofW   = dofW;
+    info.m_pivotA.x = vars.m_pivotAw.x; info.m_pivotA.y = vars.m_pivotAw.y; info.m_pivotA.z = vars.m_pivotAw.z; info.m_pivotA.w = vars.m_pivotAw.w;
+    info.m_pivotB.x = vars.m_pivotBw.x; info.m_pivotB.y = vars.m_pivotBw.y; info.m_pivotB.z = vars.m_pivotBw.z; info.m_pivotB.w = vars.m_pivotBw.w;
 
     const hkVector4_s0108_98f0* limits = currentData++;
     info.m_min = limits->x;
@@ -1961,14 +1962,15 @@ void hkGenericConstraintData_s0108_98f0::setLinearMotorW( int*& currentCommand, 
 // @ 0x0108a2b0
 void hkGenericConstraintData_s0108_98f0::setAngularFrictionW( int*& currentCommand, hkVector4_s0108_98f0*& currentData, const hkGenericConstraintDataScheme_s0108_98f0& scheme, hkGenericConstraintDataParameters& vars, const hkConstraintQueryIn& in, hkConstraintQueryOut_s0108_98f0& out ) const
 {
+    const char* solverResults = in.m_solverResults;
     const int axis = *++currentCommand;
 
     hk1dAngularFrictionInfo info;
-    info.m_solver     = in.m_solverResults;
     info.m_axis       = &vars.m_angularBasisAw[ axis ];
-    info.m_maxImpulse = currentData++->x;
-    info.m_solver     = info.m_solver + vars.m_currentResult * 8;
+    hkVector4_s0108_98f0* data = currentData++;
+    info.m_maxImpulse = data->x;
     info.m_useVelocity = 1;
+    info.m_solver     = solverResults + vars.m_currentResult * 8;
 
     f010aa3c0( (int*)&info, (float*)&in, (int*)&out);
     vars.m_currentResult += 1;
@@ -1977,17 +1979,19 @@ void hkGenericConstraintData_s0108_98f0::setAngularFrictionW( int*& currentComma
 // @ 0x0108a330
 void hkGenericConstraintData_s0108_98f0::setLinearFrictionW( int*& currentCommand, hkVector4_s0108_98f0*& currentData, const hkGenericConstraintDataScheme_s0108_98f0& scheme, hkGenericConstraintDataParameters& vars, const hkConstraintQueryIn& in, hkConstraintQueryOut_s0108_98f0& out ) const
 {
+    const char* solverResults = in.m_solverResults;
     const int dof = *++currentCommand;
 
     hk1dLinearFrictionInfo info;
-    info.m_solver     = in.m_solverResults;
+    const hkVector4_s0108_98f0& dofW = vars.m_linearBasisW[ dof ];
+    info.m_dofW = dofW;
     info.m_deltaPivot.x = vars.m_pivotAw.x - vars.m_pivotBw.x;
-    info.m_dofW = vars.m_linearBasisW[ dof ];
     info.m_deltaPivot.y = vars.m_pivotAw.y - vars.m_pivotBw.y;
     info.m_deltaPivot.z = vars.m_pivotAw.z - vars.m_pivotBw.z;
     info.m_deltaPivot.w = vars.m_pivotAw.w - vars.m_pivotBw.w;
-    info.m_maxImpulse = currentData++->x;
-    info.m_solver     = info.m_solver + vars.m_currentResult * 8;
+    hkVector4_s0108_98f0* data = currentData++;
+    info.m_maxImpulse = data->x;
+    info.m_solver     = solverResults + vars.m_currentResult * 8;
     FUN_010aa5f0( &info, &in, &out );
     vars.m_currentResult += 1;
 }
