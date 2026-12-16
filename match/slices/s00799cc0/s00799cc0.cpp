@@ -154,6 +154,12 @@ extern void FUN_00798ed0(int, float, void *, void *, void *);
 extern void FUN_00798fb0(int, float, void *, void *, void *);
 extern void FUN_00799050(int, float, void *, void *, void *);
 extern void FUN_00799090(int, float, void *, void *, void *);
+// Distinct source functions that the linker folded (ICF) onto 0x00799050 / 0x00799090: retail keeps a separate case
+// body for each, which cl only does when the callees are different symbols.
+extern void SplitApply8(int, float, void *, void *, void *);    // 0x00799050 (ICF)
+extern void SplitApply10(int, float, void *, void *, void *);   // 0x00799050 (ICF)
+extern void SplitApply11(int, float, void *, void *, void *);   // 0x00799050 (ICF)
+extern void SplitApply12(int, float, void *, void *, void *);   // 0x00799090 (ICF)
 
 extern void FUN_00799290(int **, int *, int *, int *);
 extern void FUN_007992e0(int *, int *, int *);
@@ -218,11 +224,11 @@ void FUN_00799e70(int param_1, int param_2, float param_3, void *param_4, void *
     case 5:  FUN_00798ed0(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
     case 6:  FUN_00798fb0(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
     case 7:  FUN_00799050(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
-    case 8:  FUN_00799050(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
+    case 8:  SplitApply8(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
     case 9:  FUN_00799090(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
-    case 10: FUN_00799050(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
-    case 11: FUN_00799050(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
-    case 12: FUN_00799090(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
+    case 10: SplitApply10(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
+    case 11: SplitApply11(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
+    case 12: SplitApply12(DAT_0153b208[param_1], param_3, param_4, param_5, param_6); return;
     }
     return;
 }
