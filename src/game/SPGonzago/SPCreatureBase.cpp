@@ -8552,24 +8552,43 @@ void __thiscall CCB_s00c0_ce80::d970(float* color)
     t->alpha = 1.0f;
 }
 
+struct V3_c0d9b0 {
+    float x, y, z;
+    V3_c0d9b0() {}
+    V3_c0d9b0(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3_c0d9b0 operator*(const float& s) const { return V3_c0d9b0(x * s, y * s, z * s); }
+    V3_c0d9b0 operator-() const { return V3_c0d9b0(-x, -y, -z); }
+};
+struct Box_c0d9b0;
+struct Bounds_c0d9b0 {
+    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
+    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
+    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
+    virtual void _v30(); virtual float GetRadius(); virtual void _v38(); virtual void _v3c();
+    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
+    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
+    virtual void _v60(); virtual void SetBox(Box_c0d9b0* b, float w);
+};
+struct Box_c0d9b0 {
+    V3_c0d9b0 mn, mx;
+    Box_c0d9b0() {}
+};
 // @ 0x00c0d9b0
 void __thiscall CCB_s00c0_ce80::d9b0()
 {
     void* c = (void*)mAnimCreature.get();
+    const float& f = GF((char*)c + 0x3c);
     void* b = mProfile;
-    float f = GF((char*)c + 0x3c);
-    float x = GF((char*)b + 0x554) * f;
-    float y = GF((char*)b + 0x558) * f;
-    float z = GF((char*)b + 0x55c);
-    float minX = x * -0.5f;
-    float minY = y * -0.5f;
-    float maxZ = z * f;
-    void* self = (char*)this + 0xc0;
-    float r = (*(float(__thiscall*)(void*))((*(void***)self)[0x34 / 4]))(self);
-    float vec[6];
-    vec[0] = minX; vec[1] = minY; vec[2] = 0.0f;
-    vec[3] = -minX; vec[4] = -minY; vec[5] = maxZ;
-    (*(void(__thiscall*)(void*, float*, float))((*(void***)self)[0x64 / 4]))(self, vec, 1.0f);
+    const V3_c0d9b0& dim = *(const V3_c0d9b0*)((char*)b + 0x554);
+    V3_c0d9b0 size = dim * f;
+    V3_c0d9b0 half = size * -0.5f;
+    V3_c0d9b0 neg = -half;
+    Bounds_c0d9b0* self = (Bounds_c0d9b0*)((char*)this + 0xc0);
+    float r = self->GetRadius();
+    Box_c0d9b0 box;
+    box.mn.x = half.x; box.mn.y = half.y; box.mn.z = 0.0f;
+    box.mx.x = neg.x; box.mx.y = neg.y; box.mx.z = size.z;
+    self->SetBox(&box, 1.0f);
     G32((char*)self + 0x50) |= 0x20;
     GF((char*)this + 0x124) = r;
     GF((char*)this + 0x13c) = r;
