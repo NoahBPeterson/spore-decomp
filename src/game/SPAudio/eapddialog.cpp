@@ -546,7 +546,7 @@ void gfxstub_new(_class ** owner, void * key, char const * cmd)
         p++;
     } while (c != 0);
     if ((unsigned)((p - e) + 0x32) <= 4000) {
-        t_gfxstub* x = (t_gfxstub*)pd_new(spGfxstubClass);
+        t_gfxstub* __restrict x = (t_gfxstub*)pd_new(spGfxstubClass);
         sprintf(buf1, ".gfxstub%lx", x);
         t_symbol tmp;
         t_symbol sym = *gensym(&tmp, buf1);
