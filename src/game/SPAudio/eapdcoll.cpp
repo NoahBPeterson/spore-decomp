@@ -977,8 +977,8 @@ NOINLINE bool x_coll_setup()
     g_1675620 = *gensym(&s, "up");
     g_1675608 = *gensym(&s, ":");
     g_1675600 = *gensym(&s, ",");
-    t_symbol last = *gensym(&s, "#C");
-    g_16755f8 = last;
+    t_symbol* __restrict pl = gensym(&s, "#C");
+    g_16755f8 = *pl;
     return ok;
 }
 
