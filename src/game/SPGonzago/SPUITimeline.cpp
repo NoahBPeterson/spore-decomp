@@ -1929,10 +1929,16 @@ struct ModelKeySet {
     void**     mppBuckets;          // +0x08
     uint32_t   mBucketCount;        // +0x0c
 };
+struct BoundsIter_s00e3_f7a0 {   // has a user ctor, so find() returns it through a hidden pointer
+    RBNodeBase* mpNode;
+    BoundsIter_s00e3_f7a0() {}
+};
 struct BoundsStringTree {
     void*    mpAllocator;         // +0x00
     RBAnchor mAnchor;             // +0x04
     uint32_t mPad18;              // +0x18
+    BoundsIter_s00e3_f7a0 find(const uint32_t* pKey);                            // 0x00e39fb0
+    float* get(const uint32_t* pKey);                                            // 0x00be0790 operator[]
 };
 struct cSPUILayoutManager_s00e3_eca0 {
     uint32_t         mPad000[0x10];       // +0x000
@@ -2001,9 +2007,29 @@ void  FUN_007eb100(ModelHash* pThis);                                           
 void  SP_GetPropertyVector(Property* pProp, uint32_t id,
                            void* pOutA, void* pOutB);                            // 0x006a0ae0
 float  FUN_00e37d70(void* pThis, float fValue);                    // 0x00e37d70
-float* FUN_00be0790(const uint32_t* pKey);                        // 0x00be0790
+struct TelItem_s00e3_f7a0 {
+    uint32_t     mPad00[3];          // +0x00
+    KeyInstance* mpKeyInstance;      // +0x0c
+};
+struct TelNode_s00e3_f7a0 {
+    TelNode_s00e3_f7a0* mpNext;      // +0x00
+    TelNode_s00e3_f7a0* mpPrev;      // +0x04
+    TelItem_s00e3_f7a0  mValue;      // +0x08
+};
+struct PropPtr_s00e3_f7a0 {
+    Property* mp;
+    PropPtr_s00e3_f7a0() : mp(0) {}
+    ~PropPtr_s00e3_f7a0() { if (mp) mp->Release(); }
+    void operator=(Property* p)
+    {
+        if (p != mp) {
+            Property* old = mp;
+            mp = p;
+            if (old) old->Release();
+        }
+    }
+};
 void*  FUN_0067de90(int nSize);                                   // pool alloc (sized)
-uint32_t* FindInBoundsTree(BoundsStringTree* pTree, const uint32_t* pKey);  // 0x00e39fb0
 float  g_flHeightLimit;                                           // 0x016ace30
 // ---- items of slice s00e3eca0 end
 
@@ -5673,44 +5699,35 @@ float __fastcall FUN_00e3f7a0(cSPUILayoutManager_s00e3_eca0* pThis, int, uint32_
     if (iKey != 0xa426730b && iKey != 0xad56080c)
         return 0.0f;
 
-    if (FindInBoundsTree(&pThis->m_boundsTree, &iKey) != (uint32_t*)&pThis->m_boundsTree.mAnchor)
-        return *FUN_00be0790(&iKey);
+    BoundsStringTree* pMap = &pThis->m_boundsTree;
+    if (pMap->find(&iKey).mpNode != (RBNodeBase*)&pThis->m_boundsTree.mAnchor)
+        return *pMap->get(&iKey);
 
     if (FUN_0067de90() == 0)
         return 0.0f;
 
-    ModelHash* pHash = (ModelHash*)FUN_0067de90(0x0c);
-    if (pHash == 0) {
-        *FUN_00be0790(&iKey) = 0.0f;
-        return 0.0f;
-    }
-    FUN_007eb100(pHash);
-
-    cMWModel* pEnd = pHash->mpFirst;
-    if (pEnd != 0) {
-        for (cMWModel* pNode = pHash->mpFirst; pNode != pEnd; pNode = pNode->mpNext) {
-            KeyInstance* pInst     = pNode->mpKeyInstance;
-            uint32_t     iModelKey = pInst->mId;
-            Property*    pProp     = 0;
-
-            SP_PropertyManager()->GetProperty(iModelKey, 0xe1d7164f, &pProp);
-
-            if (pProp != 0) {
-                uint32_t iOtherKey = 0;
-                SP_GetPropertyAsKeyInstance(pProp, 0x91ad064, &iOtherKey);
-                if (iOtherKey == iKey) {
-                    float fValue = FUN_00e37d70(pThis, pInst->mValue);
-                    if (fValue < -g_flHeightLimit) fValue = -g_flHeightLimit;
-                    if (fValue >  g_flHeightLimit) fValue =  g_flHeightLimit;
-                    *FUN_00be0790(&iKey) = fValue;
-                    pProp->Release();
+    TelNode_s00e3_f7a0* pList = (TelNode_s00e3_f7a0*)static_cast<SP::cTelemetry*>(FUN_0067de90())->GetItems(0x0c);
+    if (pList != 0) {
+        for (TelNode_s00e3_f7a0* p = pList, *pEnd = pList->mpNext; p != pEnd; p = p->mpPrev) {
+            TelItem_s00e3_f7a0& item = p->mpPrev->mValue;
+            uint32_t iModelKey = item.mpKeyInstance->mId;
+            PropPtr_s00e3_f7a0 pProp;
+            PropertyManager* pm = SP_PropertyManager();
+            pProp = 0;
+            pm->GetProperty(iModelKey, 0xe1d7164f, &pProp.mp);
+            if (pProp.mp != 0) {
+                uint32_t iOtherKey;
+                SP_GetPropertyAsKeyInstance(pProp.mp, 0x91ad064, &iOtherKey);
+                if (iKey == iOtherKey) {
+                    float fValue = SseClamp((float)((SP::cSPUITimeline*)pThis)->FUN_00e37d70(item.mpKeyInstance->mValue),
+                                            -g_flHeightLimit, g_flHeightLimit);
+                    *pMap->get(&iKey) = fValue;
                     return fValue;
                 }
-                pProp->Release();
             }
         }
     }
-    *FUN_00be0790(&iKey) = 0.0f;
+    *pMap->get(&iKey) = 0.0f;
     return 0.0f;
 }
 
