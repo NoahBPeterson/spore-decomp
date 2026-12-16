@@ -339,11 +339,17 @@ struct cSimUniverse {
 
 extern void* gSimUniverse;      // 0x016dc798
 
+extern "C" const char g_vtbl_01495748[];   // ??_7cSimulatorUniverse@@6B@
+extern "C" const char g_vtbl_01495724[];   // cISerializableObject sub-vtable
+extern "C" const char g_vtbl_01403934[];
+extern "C" const char g_vtbl_01495584[];
+extern "C" const char g_vtbl_013ec458[];   // SP::Simulator::cContentValidationSummarizer
+extern "C" const char g_vtbl_013eb938[];   // EA::Trace::ITracerBase
 // @ 0x01011b50
 void cSimUniverse::Destroy()
 {
-    mpVtbl   = (void*)0x01495748;       // ??_7cSimulatorUniverse@@6B@
-    mpVtbl08 = (void*)0x01495724;       // cISerializableObject sub-vtable
+    mpVtbl   = (void*)g_vtbl_01495748;       // ??_7cSimulatorUniverse@@6B@
+    mpVtbl08 = (void*)g_vtbl_01495724;       // cISerializableObject sub-vtable
     gSimUniverse = 0;
 
     mTree198.DoNuke();
@@ -360,29 +366,28 @@ void cSimUniverse::Destroy()
     if (mTimerVec.mpBegin)
         operator_delete_(mTimerVec.mpBegin);
 
-    void* const vtblB = (void*)0x01403934;
-    void* const vtblA = (void*)0x01495584;
+    void* vtblB = (void*)g_vtbl_01403934;
+    void* vtblA = (void*)g_vtbl_01495584;
 
     mpVtbl0f4 = vtblA;
-    mpVtbl0e4 = vtblA;
-    mpVtbl0d8 = vtblA;
-    mpVtbl0cc = vtblA;
-    mpVtbl0b0 = vtblA;
-    mpVtbl098 = vtblA;
-    mpVtbl080 = vtblA;
-    mpVtbl068 = vtblA;
-    mpVtbl050 = vtblA;
-    mpVtbl038 = vtblA;
-
     mpVtbl0e8 = vtblB;
+    mpVtbl0e4 = vtblA;
     mpVtbl0dc = vtblB;
+    mpVtbl0d8 = vtblA;
     mpVtbl0d0 = vtblB;
+    mpVtbl0cc = vtblA;
     mpVtbl0b4 = vtblB;
+    mpVtbl0b0 = vtblA;
     mpVtbl0a0 = vtblB;
+    mpVtbl098 = vtblA;
     mpVtbl088 = vtblB;
+    mpVtbl080 = vtblA;
     mpVtbl070 = vtblB;
+    mpVtbl068 = vtblA;
     mpVtbl058 = vtblB;
+    mpVtbl050 = vtblA;
     mpVtbl040 = vtblB;
+    mpVtbl038 = vtblA;
     mpVtbl034 = vtblB;
 
     mTree18.DoNuke();
@@ -391,8 +396,8 @@ void cSimUniverse::Destroy()
     if (ref)
         ref->Release();
 
-    mpVtbl   = (void*)0x013ec458;       // vtbl SP::Simulator::cContentValidationSummarizer
-    mpVtbl08 = (void*)0x013eb938;       // vtbl EA::Trace::ITracerBase
+    mpVtbl08 = (void*)g_vtbl_013eb938;       // vtbl EA::Trace::ITracerBase
+    mpVtbl   = (void*)g_vtbl_013ec458;       // vtbl SP::Simulator::cContentValidationSummarizer
 }
 
 // ---------------------------------------------------------------- 0x01011cc0
