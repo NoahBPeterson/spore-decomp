@@ -220,34 +220,83 @@ void* V::FUN_0054a670(char* otherp)
     return this;
 }
 
+// 0x0054a920: eastl::vector<pair<uint32_t, string>>::DoInsertValue (byte-exact as PairVec_54a920 below)
+#include <new>
+struct StrA_54a920 {                               // eastl::basic_string<char> (0x10)
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAlloc;
+    StrA_54a920& operator=(const StrA_54a920& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    StrA_54a920& assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
+};
+struct Pair20_54a920 {
+    uint32_t first;
+    StrA_54a920 second;
+    Pair20_54a920(const Pair20_54a920& x);                        // 0x0054a470
+};
+Pair20_54a920* CopyPairs_54b350(Pair20_54a920* first, Pair20_54a920* last, Pair20_54a920* dest);          // 0x0054b350
+Pair20_54a920* CopyPairsBackward_54b630(Pair20_54a920* first, Pair20_54a920* last, Pair20_54a920* dest);  // 0x0054b630
+namespace pv_54a920 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    ScratchSlots<4>();
+    CopyPairsBackward_54b630(first, last, dest);
+}
+inline void FreeBlock(void* p, unsigned int)
+{
+    void* pBlock = p;
+    EADealloc(pBlock);
+}
+}  // namespace pv_54a920
+struct PairVec_54a920 {
+    Pair20_54a920* mpBegin;
+    Pair20_54a920* mpEnd;
+    Pair20_54a920* mpCapacity;
+    int mAlloc[2];
+    void DoInsertValue(Pair20_54a920* position, const Pair20_54a920& value);
+    void DoFree(Pair20_54a920* p, unsigned int n)
+    {
+        if (p)
+            pv_54a920::FreeBlock(p, n * sizeof(Pair20_54a920));
+    }
+};
+
 // @ 0x0054a920
-void* V::FUN_0054a920(Pair20* position, const Pair20* value)
+void PairVec_54a920::DoInsertValue(Pair20_54a920* position, const Pair20_54a920& value)
 {
     if (mpEnd != mpCapacity) {
-        Pair20* pv = const_cast<Pair20*>(value);
-        if ((char*)position <= (char*)value && (char*)value < mpEnd) {
-            pv = const_cast<Pair20*>(value) + 1;
-        }
-        if (mpEnd != 0) ((V*)mpEnd)->FUN_0054a470((const Pair20*)(mpEnd - 0x14));
-        Sub_54b630(position, mpEnd - 0x14, mpEnd);
-        position->key = pv->key;
-        if (&pv->str != &position->str) {
-            position->str.AAssign(pv->str.mpBegin, pv->str.mpEnd);
-        }
-        mpEnd += 0x14;
-        return mpEnd;
+        const Pair20_54a920* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) Pair20_54a920(*(mpEnd - 1));
+        pv_54a920::ScratchSlots<2>();
+        pv_54a920::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Pair20_54a920* const pNewData = nNewSize ? (Pair20_54a920*)EAAlloc(&mAlloc, nNewSize * sizeof(Pair20_54a920), 4, 0) : 0;
+        Pair20_54a920* pNewEnd = CopyPairs_54b350(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Pair20_54a920(value);
+        ++pNewEnd;
+        pNewEnd = CopyPairs_54b350(position, mpEnd, pNewEnd);
+        pv_54a920::ScratchSlots<28>();
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    int n = (int)(mpEnd - mpBegin) / 0x14;
-    int cnt = (n == 0) ? 1 : (n << 1);
-    void* buf = (cnt == 0) ? 0 : EAAlloc(&mAlloc, cnt * 0x14, 4, 0);
-    void* mid = Sub_54b350(mpBegin, position, buf);
-    if (mid != 0) ((V*)mid)->FUN_0054a470((const Pair20*)value);
-    void* e2 = Sub_54b350(position, mpEnd, (char*)mid + 0x14);
-    if (mpBegin != 0) EADealloc(mpBegin);
-    mpBegin = (char*)buf;
-    mpEnd = (char*)e2;
-    mpCapacity = (char*)buf + cnt * 0x14;
-    return e2;
 }
 
 // @ 0x0054aba0
