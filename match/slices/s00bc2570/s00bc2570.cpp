@@ -221,18 +221,17 @@ float FUN_00bc29c0(void* a, cPlanet* p)
     float ang = FUN_00bc2570(local, (float*)a, axis);
 
     float r = fmod(ang, g_fullCircle);
-    if (r > g_halfCircle)
-        r -= g_fullCircle;
-    else if (r < -g_halfCircle)
-        r += g_fullCircle;
-    float v = r / g_fullCircle + 0.5f;
+    float w = (r > g_halfCircle) ? r - g_fullCircle : ((r < -g_halfCircle) ? g_fullCircle + r : r);
+    float v = w / g_fullCircle + 0.5f;
 
     bool neg = axis[2] * g_dir[2] + axis[1] * g_dir[1] + axis[0] * g_dir[0] < 0.0f;
-    if (p->IsSomething() || neg)
-        return 1.0f - v;
-    if (p->GetRotationAngle() <= *(float*)((char*)p->GetOrbit() + 0x20))
-        return v;
-    return 1.0f - v;
+    bool flip = p->IsSomething() || neg || p->GetRotationAngle() > *(float*)((char*)p->GetOrbit() + 0x20);
+    float res;
+    if (flip)
+        res = 1.0f - v;
+    else
+        res = v;
+    return res;
 }
 
 // @ 0x00bc2b30 — day fraction scaled by the configured day length.
