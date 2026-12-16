@@ -1257,18 +1257,15 @@ bool FixedBufferAllocator_s004b_bfb0::IsValid()
 namespace EA { namespace Allocator {
 void FixedBufferAllocator_s004b_bfb0::destroy_shared()
 {
-    for (uint32_t* p = (uint32_t*)((char*)&mpBufferInfo[1] + (mpBufferInfo[1].mSignature & 0x3fffffff));
-         p < (uint32_t*)((char*)&mpBufferInfo[1] + mpBufferInfo->mSize);
-         p = (uint32_t*)((*p & 0x3fffffff) + (char*)p)) {
-        if ((int)*p < 0) {
-            FixedBufferAllocator_s004b_bfb0* owner;
-            if ((*p & 0x40000000) == 0)
-                owner = 0;
-            else
-                owner = *(FixedBufferAllocator_s004b_bfb0**)((char*)p + (*p & 0x3fffffff) - 4);
-            if (owner == this)
-                Free(p + 2);
+    uint32_t* pCur = (uint32_t*)((char*)&mpBufferInfo[1] + (mpBufferInfo[1].mSignature & 0x3fffffff));
+    uint32_t* const pEnd = (uint32_t*)((char*)&mpBufferInfo[1] + mpBufferInfo->mSize);
+    uint32_t pad[3];
+    while (pCur < pEnd) {
+        if ((int)*pCur < 0) {
+            if ((((*pCur & 0x40000000) != 0) ? *(FixedBufferAllocator_s004b_bfb0**)((char*)pCur + (*pCur & 0x3fffffff) - 4) : 0) == this)
+                Free(pCur + 2);
         }
+        pCur = (uint32_t*)((*pCur & 0x3fffffff) + (char*)pCur);
     }
 }
 }}  // namespace EA::Allocator
