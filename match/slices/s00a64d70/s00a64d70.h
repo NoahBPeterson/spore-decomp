@@ -144,7 +144,7 @@ public:
     void*  AllocBuckets(uint32_t n);                             // 0xa65830
     void*  AllocBuckets20(uint32_t n);                           // 0xa65960
     void*  Find(void** out, const uint32_t* key);                // 0xa3b2c0
-    void*  Rehash16(uint32_t newCount);                          // 0xa658b0
+    void   Rehash16(uint32_t newCount);                          // 0xa658b0
     void*  Rehash20(uint32_t newCount);                          // 0xa659e0
     void*  EraseFn(void* out, void* node, void** bucket);        // 0xa65b10
     void*  AllocNode(const void* value);                         // 0xa65c70

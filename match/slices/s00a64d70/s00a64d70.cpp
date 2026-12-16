@@ -170,48 +170,40 @@ void* HashtableBig::EraseFn(void* out, void* node, void** bucket)
 // next-link lives at +0x10, then free the old array (to the pool when it came
 // from there, otherwise to the overflow allocator).
 // ===========================================================================
+struct PoolLink_a658b0 { PoolLink_a658b0* mpNext; };
+struct Pool_a658b0 {
+    PoolLink_a658b0* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a658b0*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a658b0*)p;
+    }
+};
 // @ 0x00a658b0
-void* HashtableBig::Rehash16(uint32_t newCount)
+void HashtableBig::Rehash16(uint32_t newCount)
 {
-    void** newBuckets = (void**)AllocBuckets(newCount);
-    uint32_t i = 0;
-    if (mnBucketCount > i)
-    {
-        do
-        {
-            void* node = mpBucketArray[i];
-            while (node)
-            {
-                uint32_t h = *(uint32_t*)node % newCount;
-                HashNode20* next = *(HashNode20**)((char*)node + 0x10);
-                mpBucketArray[i] = next;
-                *(void**)((char*)node + 0x10) = newBuckets[h];
-                newBuckets[h] = node;
-                node = mpBucketArray[i];
-            }
-            ++i;
-        } while (i < mnBucketCount);
+    void** const pNewBucketArray = (void**)AllocBuckets(newCount);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        void* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = *(uint32_t*)pNode % newCount;
+            mpBucketArray[i] = *(HashNode20**)((char*)pNode + 0x10);
+            *(void**)((char*)pNode + 0x10) = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
+        }
     }
-    void** old = (void**)mpBucketArray;
-    if (mnBucketCount > 1 && old != (void**)mAlloc.mpBucketBuffer)
-    {
+    void** const pOld = (void**)mpBucketArray;
+    if (mnBucketCount > 1 && pOld != (void**)mAlloc.mpBucketBuffer) {
         --mAlloc.mnCurrentSize;
-        if (old >= (void**)mAlloc.mpPoolBegin && old < (void**)mAlloc.mpPoolEnd)
-        {
-            *old = mAlloc.mpHead;
-            mAlloc.mpHead = old;
-        }
-        else
-        {
+        if (pOld >= (void**)mAlloc.mpPoolBegin && pOld < (void**)mAlloc.mpPoolEnd) {
+            reinterpret_cast<Pool_a658b0*>(&mAlloc.mpHead)->deallocate(pOld);
+        } else {
             typedef void (__thiscall* Fn)(void*, void*);
-            ((Fn)(*(void***)&mAlloc.mOverflowAllocator)[3])(&mAlloc.mOverflowAllocator, old);
+            ((Fn)(*(void***)&mAlloc.mOverflowAllocator)[3])(&mAlloc.mOverflowAllocator, pOld);
         }
     }
-    mpBucketArray = (HashNode20**)newBuckets;
     mnBucketCount = newCount;
-    /* retail returns the OLD bucket array (the value left in eax by the free
-       path), not the freshly allocated one */
-    return old;
+    mpBucketArray = (HashNode20**)pNewBucketArray;
 }
 
 // ===========================================================================
