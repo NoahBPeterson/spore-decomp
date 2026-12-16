@@ -301,33 +301,40 @@ ushort* rw::core::stdc::CopyAtoW(ushort* dst, const char* src)
 // @ 0x011ed2a0
 uint* rw::core::stdc::Memset32(uint* dst, uint value, uint size)
 {
-    uint n = size;
-    while ((int)(n - 0x20) >= 0) {
-        dst[0] = value; dst[1] = value; dst[2] = value; dst[3] = value;
-        dst[4] = value; dst[5] = value; dst[6] = value; dst[7] = value;
-        dst += 8;
-        n -= 0x20;
+    // the original is hand-written assembly; this follows its control flow (counts kept biased below zero)
+    int n = (int)size - 0x20;
+    if (n >= 0) {
+        do {
+            n -= 0x20;
+            dst[0] = value; dst[1] = value; dst[2] = value; dst[3] = value;
+            dst[4] = value; dst[5] = value; dst[6] = value; dst[7] = value;
+            dst += 8;
+        } while (n >= 0);
     }
-    while ((int)(n - 8) >= 0) {
-        dst[0] = value;
-        dst[1] = value;
-        dst += 2;
-        n -= 8;
+    n += 0x18;
+    if (n >= 0) {
+        do {
+            dst[0] = value;
+            dst[1] = value;
+            dst += 2;
+            n -= 8;
+        } while (n >= 0);
     }
+    n += 8;
     if (n == 0)
         return dst;
-    if (n >= 4) {
+    if ((uint)n >= 4) {
         *dst = value;
         dst++;
         n -= 4;
     }
-    if (n >= 2) {
+    if ((uint)n >= 2) {
         *(ushort*)dst = (ushort)value;
         value >>= 16;
         dst = (uint*)((char*)dst + 2);
         n -= 2;
     }
-    if (n != 0) {
+    if ((uint)n >= 1) {
         *(byte*)dst = (byte)value;
         dst = (uint*)((char*)dst + 1);
     }

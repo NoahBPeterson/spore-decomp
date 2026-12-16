@@ -20,7 +20,7 @@
                direct form leaves the fake callee's return value in eax and the harness sees a
                spurious second depth-1 call on garbage-vtable inputs.
                flags /O2 /MD /Gy /EHsc /TP /arch:SSE
-0112c5a0  20  audio_cmd_releaseVoices: instruction-for-instruction identical except one
+0112c5a0 20 other: proven equivalent (prove.py DDEC, L1, 2026-12-16). audio_cmd_releaseVoices is instruction-for-instruction retail except one alignment nop: ours pads the second loop head from +0x2f to +0x30, retail leaves it at +0x2f. Not changed by: while / for / if+do-while for the second loop, an inline helper holding it, tail recursion, cl15 instead of vc71, /O1 /Os /Ox /G7, without /EHsc or /arch:SSE.
                1-byte loop-alignment nop that cl puts before the second loop (everything
                after it shifts by one byte, hence the byte count).
                flags /O2 /MD /Gy /EHsc /TP /arch:SSE

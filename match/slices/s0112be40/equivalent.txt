@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s0112be40/s0112be40.cpp  ?audio_cmd_releaseVoices@@YAIPAX@Z  0112c5a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

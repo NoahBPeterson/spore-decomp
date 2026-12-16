@@ -629,15 +629,11 @@ void FUN_011f5940(void* param_1)
 // ===================================================================================
 void FUN_011f5950(void)
 {
-  u32 c = g_vtxCurSlot + 1;
-  u32 z = 0;
-  g_vtxSlots[2] = z;
-  g_vtxSlots[5] = z;
-  g_vtxSlots[8] = z;
-  g_vtxSlots[11] = z;
-  g_vtxCurSlot = c;
-  if (c >= 4)
-    g_vtxCurSlot = z;
+  // empty every slot (its "used" count, the third word of {vb, cap, used}), then move to the next slot
+  for (int i = 0; i < 4; ++i)
+    g_vtxSlots[i * 3 + 2] = 0;
+  if (++g_vtxCurSlot >= 4)
+    g_vtxCurSlot = 0;
 }
 
 
