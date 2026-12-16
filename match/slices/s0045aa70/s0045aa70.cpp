@@ -172,20 +172,39 @@ cContentValidationSummarizer::~cContentValidationSummarizer()
     (void)pos;
 }
 
+namespace sc_45ab30 {
+struct ItBase {
+    Node* node; Node** bucket;
+    ItBase() {}
+    ItBase(Node* n, Node** pb) : node(n), bucket(pb) {}
+};
+struct It : ItBase {
+    It() {}
+    It(Node** pb) : ItBase(*pb, pb) {}
+    It(const It& o) : ItBase(o.node, o.bucket) {}
+    bool operator!=(const It& o) const { return node != o.node; }
+};
+inline IEffect*& ValueOf(const It& i) { Node* node = i.node; return node->value.mpObject; }
+struct Tbl : HTable {
+    It Begin();                                   // @0x564140
+    It End() { return It(buckets + nbuckets); }
+    It Erase(It pos);                             // @0x45b3e0
+    void Clear() { clearBuckets(buckets, nbuckets); count = 0; }
+};
+}
+
 // @ 0x45ab30
 void cContentValidationSummarizer::ClearAll()
 {
-    Iter it;
-    table.begin(&it);              // 0x564140
-    while (it != table.end()) {
-        Node* node = it.node;
-        IEffect* pEffect = node->value;
+    using namespace sc_45ab30;
+    ScratchSlots<6>();
+    It it = static_cast<Tbl*>(&table)->Begin();
+    while (it != static_cast<Tbl*>(&table)->End()) {
+        IEffect* pEffect = ValueOf(it);
         pEffect->Stop(1);
-        Iter tmp;
-        it = *table.erase(&tmp, it);
+        it = static_cast<Tbl*>(&table)->Erase(it);
     }
-    table.clearBuckets(table.buckets, table.nbuckets);
-    table.count = 0;
+    static_cast<Tbl*>(&table)->Clear();
 }
 
 // @ 0x45ac20
