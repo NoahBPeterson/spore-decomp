@@ -12,6 +12,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include <string.h>
+#include "sse_helpers.h"
 #include <wchar.h>
 #include <new>
 #include "SP/cDirectPropertyList.h"
@@ -118,6 +119,9 @@ struct PropListPtrG4f {
     ~PropListPtrG4f() { if (mp) mp->Release(); }
     PropListG4f** operator&() { if (mp) { PropListG4f* t = mp; mp = 0; t->Release(); } return &mp; }
     PropListG4f** ResetOut();                // 0x0041d870 (out of line)
+    PropListPtrG4f() : mp(0) {}
+    PropListG4f* get() { return mp; }
+    PropListG4f** Out() { return ResetOut(); }
 };
 struct PropMgrG4f {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03();
@@ -3230,59 +3234,66 @@ extern "C" bool FUN_004f2610(int a, Flags128* flags) throw(...)
 {
     return true;
 
-    int typeId = ((ModelG4f*)a)->mTypeId;
-    bool gated = false;
-    switch (typeId) {
+    uint32_t zq20;
+    uint32_t qo;
+    uint32_t zq18;
+    float gh;
+    float ujp;
+    int ck = ((ModelG4f*)a)->mTypeId;
+    bool ivr = false;
+    switch (ck) {
     case 0x1f2a25b6: case 0xc0b74287: case 0x8f963dcb: case 0x9ad7d4aa: case 0xf670aa43:
     case 0x1a4e0708: case 0x449c040f: case 0x2a5147a9: case 0x441cd3e6: case 0x7d433fad:
-        gated = true;
+        ivr = true;
         break;
     }
-    if (!gated) {
+    if (!ivr) {
         if (flags)
             flags->set(12, false);
         return true;
     }
-    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
-    float sumA = g_1485378;
-    float sumB = g_1485378;
-    float sumC = g_1485378;
-    int i = 0;
-    int count = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
-    for (; i < count; i++) {
-        EntryG4f* entry = &vec->mBegin[i];
-        PropListPtrG4f list(0);
-        GetPropMgrG4f()->GetList(entry->mKeyB, entry->mKeyA, list.ResetOut());
-        if (!list.mp) {
+    EntryVecG4f* zq05 = &((ModelG4f*)a)->mEntries;
+    float zq02 = g_1485378;
+    float zq00 = g_1485378;
+    float zq06 = g_1485378;
+    int fczr = 0;
+    int bj = (int)(((char*)zq05->mEnd - (char*)zq05->mBegin) / 0x1d8);
+    for (; fczr < bj; fczr++) {
+        EntryG4f* hp = &zq05->mBegin[fczr];
+        PropListPtrG4f au(0);
+        GetPropMgrG4f()->GetList(hp->mKeyB, hp->mKeyA, au.Out());
+        if (!au.mp) {
             if (flags)
                 flags->set(12, true);
             return false;
         }
-        int idx = vec->mBegin[i].mGroupIndex;
-        float scale = (idx >= 0 && idx < count) ? DAT_01471064 : g_1485720;
-        uint32_t x;
-        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a71u, &x))
-            sumA = (float)(int)x * scale + sumA;
-        uint32_t y;
-        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a72u, &y))
-            sumB = (float)(int)y * scale + sumB;
-        uint32_t z;
-        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a70u, &z))
-            sumC = (float)(int)z * scale + sumC;
+        if (au.mp) {
+            int hhkp = zq05->mBegin[fczr].mGroupIndex;
+            float hwn = (hhkp >= 0 && hhkp < bj) ? DAT_01471064 : g_1485720;
+            if (TryGetUIntPropG4f((IRef*)au.get(), 0x11b78a71u, &zq20))
+                zq02 = (float)(int)zq20 * hwn + zq02;
+            ScratchSlots<3>();
+            if (TryGetUIntPropG4f((IRef*)au.get(), 0x11b78a72u, &qo))
+                zq00 = (float)(int)qo * hwn + zq00;
+            ScratchSlots<3>();
+            if (TryGetUIntPropG4f((IRef*)au.get(), 0x11b78a70u, &zq18))
+                zq06 = (float)(int)zq18 * hwn + zq06;
+            ScratchSlots<3>();
+        }
     }
-    PropListPtrG4f limits(0);
-    if (GetPropMgrG4f()->GetListByKey(0xb6a5c63du, &limits)) {
-        float hi;
-        float total;
-        GetFloatPropG4f((IRef*)limits.mp, 0x55962f7u, &hi);
-        GetFloatPropG4f((IRef*)limits.mp, 0x5596301u, &total);
-        sumA = (sumA < g_1485378) ? g_1485378 : sumA;
-        sumA = (sumA > hi) ? hi : sumA;
-        sumB = (sumB < g_1485378) ? g_1485378 : sumB;
-        sumB = (sumB > hi) ? hi : sumB;
-        sumC = (sumC < g_1485378) ? g_1485378 : sumC;
-        sumC = (sumC > hi) ? hi : sumC;
-        if (sumA + sumB + sumC > total) {
+    PropListPtrG4f ig;
+    const uint32_t bhbre = 0xb6a5c63du;
+    const uint32_t zq15 = 0x55962f7u;
+    const uint32_t qfv = 0x5596301u;
+    bool pln = GetPropMgrG4f()->GetListByKey(bhbre, &ig);
+    if (pln) {
+        GetFloatPropG4f((IRef*)ig.mp, zq15, &gh);
+        GetFloatPropG4f((IRef*)ig.mp, qfv, &ujp);
+        ScratchSlots<6>();
+        zq02 = SseClamp(zq02, 0.0f, gh);
+        zq00 = SseClamp(zq00, 0.0f, gh);
+        zq06 = SseClamp(zq06, 0.0f, gh);
+        if (zq02 + zq00 + zq06 > ujp) {
             if (flags)
                 flags->set(12, true);
             return false;
