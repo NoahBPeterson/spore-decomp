@@ -92,6 +92,9 @@ struct HT {
     unsigned char mField98;    // +0x98  (used by insert)
     char pad99[0x118 - 0x99];
     unsigned char mField118;   // +0x118 (used by find)
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    static bool less(const int& a, const int& b) { return a < b; }
     Iter* Find(Iter* out, int* key);
     int* Insert(int* pos, int* value);
     int* FUN_00533740(int* node, int* value);   // 0x00533740, thiscall
@@ -101,15 +104,17 @@ struct Iter { int* first; int* second; };
 
 // @ 0x004553b0
 Iter* HT::Find(Iter* out, int* key) {
-    HT* self = this;
-    int* node = (int*)FUN_00456410((int)self->mpBegin, (int)self->mpEnd, key, self->mField118);
-    if (node == self->mpEnd || *key < *node) {
-        out->first = node;
-        out->second = node;
-    } else {
-        out->first = node;
-        out->second = node + 8;
+    int* next;
+    int* ret = (int*)FUN_00456410((int)begin(), (int)end(), key, mField118);
+    if (ret == end() || less(*key, *ret)) {
+        out->first = ret;
+        out->second = ret;
+        return out;
     }
+    next = ret;
+    next += 8;
+    out->first = ret;
+    out->second = next;
     return out;
 }
 

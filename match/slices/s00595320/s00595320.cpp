@@ -795,10 +795,10 @@ template struct fixed_hash_map_storage<0x18, 0x100, 0x101, 0x43c>;
 // @ 0x00595f20 ??0?$fixed_hash_map_storage@$0BI@$0EA@$0EB@$0BDM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0x18, 0x40, 0x41, 0x13c>;
 // PARTIAL 0x00596060: fixed_hash_map ctor modelled with a stub base constructor (argument list approximate)
-// @ 0x00596060 ??0?$fixed_hash_map_storage@$0M@$07$08@
+// @ 0x00596060 ??0?$fixed_hash_map_storage@$0M@$07$08$0FM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0xc, 8, 9, 0x5c>;
 // PARTIAL 0x005961e0: fixed_hash_map ctor modelled with a stub base constructor (argument list approximate)
-// @ 0x005961e0 ??0?$fixed_hash_map_storage@$0BI@$03$04@
+// @ 0x005961e0 ??0?$fixed_hash_map_storage@$0BI@$03$04$0EM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0x18, 4, 5, 0x4c>;
 
 // Container holding a fixed hash map at +4; its destructor frees nodes and buckets.

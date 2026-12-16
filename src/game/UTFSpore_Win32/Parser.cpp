@@ -893,13 +893,32 @@ struct MacroHashIterator {
     void operator++() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
 };
 
+struct MacroInsertTag { bool b; MacroInsertTag() : b(false) {} };
+
+struct MacroInsertResult {
+    MacroHashNode*  mpNode;
+    MacroHashNode** mpBucket;
+    bool            mbInserted;
+    MacroInsertResult(MacroHashNode* n, MacroHashNode** b, bool inserted) { mpNode = n; mpBucket = b; mbInserted = inserted; }
+};
+
+struct MacroRehashRequest { bool mbRehash; unsigned mnBucketCount; };
+
+struct MacroRehashPolicy : eastl::prime_rehash_policy {
+    MacroRehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd);  // 0x00921440
+};
+
 struct MacroHashtable {
     uint32_t mFunctors;           // +0x00
     MacroHashNode** mpBucketArray;// +0x04
     uint32_t mnBucketCount;       // +0x08
     uint32_t mnElementCount;      // +0x0c
-    eastl::prime_rehash_policy mRehashPolicy; // +0x10
+    MacroRehashPolicy mRehashPolicy;           // +0x10
     eastl::allocator mAllocator;  // +0x1c
+
+    MacroInsertResult insert(const MacroPair& value, MacroInsertTag);  // 0x00846530
+    MacroHashNode* DoAllocateNode(const MacroPair& value);             // 0x00845660
+    void DoRehash(unsigned nBucketCount);                              // 0x0083cf50
 
     MacroHashtable()
     {
@@ -1107,7 +1126,6 @@ struct cStrHashtable {
 
     __declspec(noalias) eastl::cStrFindResult find(const cString8* pKey) const;     // 0x007e2ea0
     __declspec(noalias) cStrInsertResult insert(const MacroPair& value, cStrTrueType tag); // 0x00846530
-    void* FindByHash(unsigned nHash, const cString8* pKey);     // 0x00846530
     void DoRehash(unsigned nNewBucketCount);                    // 0x00847120
 };
 
@@ -2915,17 +2933,41 @@ const char* cParser::LookupMacroText(const char* pName)
     return 0;
 }
 
-// @ 0x00846530
-void* EA::ArgScript::cStrHashtable::FindByHash(unsigned nHash, const cString8* pKey)
+// @ 0x00846530  eastl::hash_map insert
+EA::ArgScript::MacroInsertResult EA::ArgScript::MacroHashtable::insert(const EA::ArgScript::MacroPair& value, MacroInsertTag)
 {
-    eastl::cStrHashNode* pEnd = mpBucketArray[mnBucketCount];
-    unsigned nBucket = nHash % (mnBucketCount ? mnBucketCount : 1);
-    for (eastl::cStrHashNode* pNode = mpBucketArray[nBucket]; pNode != pEnd; pNode = pNode->mpNext) {
-        if (pNode->mHash == nHash && pNode->key.size() == pKey->size()
-            && memcmp(pNode->key.mpBegin, pKey->mpBegin, pKey->size()) == 0)
-            return pNode->mpPayload;
+    const unsigned char* p = reinterpret_cast<const unsigned char*>(value.first.mpBegin);
+    unsigned hash = 0x811c9dc5;
+    unsigned ch = *p;
+    while (ch != 0) {
+        ++p;
+        hash = hash * 0x1000193 ^ ch;
+        ch = *p;
     }
-    return 0;
+    unsigned nBucketCount = mnBucketCount;
+    _ReadWriteBarrier();
+    unsigned n = hash % nBucketCount;
+    EA::ArgScript::MacroHashNode*  pNode   = mpBucketArray[n];
+    EA::ArgScript::MacroHashNode** pBucket = mpBucketArray + n;
+    for (; pNode; pNode = pNode->mpNext) {
+        if (String8Equals(&value.first, &pNode->mValue.first))
+            break;
+    }
+    if (pNode == 0) {
+        unsigned nElementCount = mnElementCount;
+        _ReadWriteBarrier();
+        EA::ArgScript::MacroRehashRequest rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, nElementCount, 1);
+        EA::ArgScript::MacroHashNode* pNodeNew = DoAllocateNode(value);
+        if (rehash.mbRehash) {
+            n = hash % rehash.mnBucketCount;
+            DoRehash(rehash.mnBucketCount);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnElementCount;
+        return EA::ArgScript::MacroInsertResult(pNodeNew, mpBucketArray + n, true);
+    }
+    return EA::ArgScript::MacroInsertResult(pNode, pBucket, false);
 }
 
 // @ 0x00846630

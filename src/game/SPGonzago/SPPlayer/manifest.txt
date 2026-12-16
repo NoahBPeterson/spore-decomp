@@ -71,3 +71,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cResourceKeySet@@QAEPAV1@II@Z  00c785e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cResourceKeyTable@@QAEPAV1@II@Z  00c786b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cUInt32Map@@QAEPAV1@II@Z  00c78790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c777e0@@YAXPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c777e0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -287,7 +287,8 @@ struct FloatVec {
         else DoInsertValue(mpEnd, v);
     }
 };
-void AddToScript(void* state, void* parser);
+struct IVtScript;
+void AddToScript(IVtScript* groupRegistry, IVtScript* commandRegistry) throw(...);
 static void* MakeCommand(unsigned int sz, const char* name, void* vtbl);
 struct IVtParser {
     virtual void v00();
@@ -326,10 +327,10 @@ struct IVtScript {    virtual void v00();
     virtual void v08();
     virtual void v0c();
     virtual void v10();
-    virtual void AddCommand(const char* slot, void* cmd, void* state);   // +0x14
+    virtual void AddCommand(const char* slot, void* cmd);   // +0x14
     virtual void AddCommand18(const char* slot, void* cmd);              // +0x18
 };
-struct CtorHost { void ctor(); };
+struct CtorHost { void ctor(); void* CtorLightEffect(); /* 0x00a98670 */ };
 struct IVtParser2 {
 virtual void v00();
 virtual void v04();
@@ -512,21 +513,23 @@ void ArgCommand::OnRegister(void* parser, void* state)
 }
 
 // @ 0x00a98990
-void AddToScript(void* state, void* parser)
+void AddToScript(IVtScript* groupRegistry, IVtScript* commandRegistry) throw(...)
 {
-    unsigned char* le = (unsigned char*)operator new[](0xa0, g_str_LightEffect, 0, 0, 0, 0);
-    if (le) ((CtorHost*)le)->ctor();          // ArgScript::LightEffect::LightEffect (0xa98670)
-    else    le = 0;
-    ((IVtScript*)parser)->AddCommand(gLightScriptKeywords[0], le, state);
+    void* command = operator new[](0xa0, g_str_LightEffect, 0, 0, 0, 0);
+    if (command != 0)
+        command = ((CtorHost*)command)->CtorLightEffect();
+    else
+        command = 0;
+    commandRegistry->AddCommand(gLightScriptKeywords[0], command);
 
-    unsigned char* cmd = (unsigned char*)operator new[](0x10, g_str_GroupLight, 0, 0, 0, 0);
-    if (cmd) {
-        ((CtorHost*)cmd)->ctor();             // cCommandBase::cCommandBase (0x83c800)
-        *(void**)cmd = (void*)g_vtbl_GroupLight;
+    void* group = operator new[](0x10, g_str_GroupLight, 0, 0, 0, 0);
+    if (group != 0) {
+        ((CtorHost*)group)->ctor();           // cCommandBase::cCommandBase (0x83c800)
+        *(void**)group = (void*)g_vtbl_GroupLight;
     } else {
-        cmd = 0;
+        group = 0;
     }
-    ((IVtScript*)parser)->AddCommand18(gLightScriptKeywords[0], cmd);
+    groupRegistry->AddCommand18(gLightScriptKeywords[0], group);
 }
 
 // @ 0x00a98a80

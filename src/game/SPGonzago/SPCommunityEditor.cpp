@@ -3683,12 +3683,83 @@ struct MapNodeV3 {
   unsigned   mKey;                // +0x10
   Vector3         mValue;              // +0x14
 };
+struct MapIterV3 {
+  MapNodeV3* mpNode;
+  MapIterV3(MapNodeV3* p) : mpNode(p) {}
+  MapIterV3(const MapIterV3& o) : mpNode(o.mpNode) {}
+};
+struct MapVector3 {               // a vector whose default constructor leaves it uninitialised
+  float x, y, z;
+  MapVector3() {}
+  MapVector3(const MapVector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct MapValueV3 {               // eastl::pair<const key, vector>
+  unsigned first;
+  MapVector3 second;
+  MapValueV3(const unsigned& k, const MapVector3& v) : first(k), second(v) {}
+};
+void* RBTreeIncrementNode(const void* pNode);  // 0x00921580
+void InsertTreeNodeV3(void* pNode, void* pParent, void* pAnchor, int side);  // 0x009216a0
+void* RBTreeDecrementNode(const void* pNode);  // 0x009215c0
+struct MapTagV3 {}; // eastl::true_type
 struct V3Map {
   void*    mAlloc;                // +0x00
   MapBase  mAnchor;               // +0x04
   int      mSize;                 // +0x14
   Vector3* FindOrAdd(Any* const& key);                        // 0x00d0fee0 (ret 4)
-  void InsertNode(MapNodeV3** out, MapNodeV3* hint, const unsigned* key, unsigned keyAsInt);  // 0x00d0d010 (ret 0x10)
+  __declspec(noinline) MapIterV3 InsertImpl(MapNodeV3* pParent, const MapValueV3& value, bool bForceToLeft)  // 0x00d0c970
+  {
+    const int side = (bForceToLeft || pParent == (MapNodeV3*)&mAnchor || value.first < pParent->mKey) ? 0 : 1;
+    MapNodeV3* const pNode = (MapNodeV3*)operator new[](sizeof(MapNodeV3), "Simulator", 0, 0, kEastlAllocatorHeader, 0xd1);
+    if (&pNode->mKey)
+      *(MapValueV3*)&pNode->mKey = value;
+    InsertTreeNodeV3(pNode, pParent, &mAnchor, side);
+    ++mSize;
+    return MapIterV3(pNode);
+  }
+  struct InsertResult { MapIterV3 first; bool second; InsertResult(const MapIterV3& a, bool b) : first(a), second(b) {} };
+  // The two eastl::rbtree::DoInsertValue bodies are visible here because cl then schedules the value copy in operator[] as
+  // retail does.
+  __declspec(noinline) InsertResult DoInsertValue(const MapValueV3& value, MapTagV3)
+  {
+    MapNodeV3* pCurrent = (MapNodeV3*)mAnchor.mpNodeParent;
+    MapNodeV3* pLowerBound = (MapNodeV3*)&mAnchor;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+      bValueLessThanNode = value.first < pCurrent->mKey;
+      pLowerBound = pCurrent;
+      pCurrent = (MapNodeV3*)(bValueLessThanNode ? pCurrent->mRight : pCurrent->mLeft);
+    }
+    MapNodeV3* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+      if (pLowerBound == (MapNodeV3*)mAnchor.mpNodeRight) {
+        const MapIterV3 itResult(InsertImpl(pLowerBound, value, false));
+        return InsertResult(itResult, true);
+      }
+      pLowerBound = (MapNodeV3*)RBTreeDecrementNode(pLowerBound);
+    }
+    if (pLowerBound->mKey < value.first) {
+      const MapIterV3 itResult(InsertImpl(pParent, value, false));
+      return InsertResult(itResult, true);
+    }
+    return InsertResult(MapIterV3(pLowerBound), false);
+  }
+  __declspec(noinline) MapIterV3 DoInsertValue(MapIterV3 position, const MapValueV3& value, MapTagV3)  // 0x00d0d010
+  {
+    if (position.mpNode != (MapNodeV3*)mAnchor.mpNodeLeft && position.mpNode != (MapNodeV3*)&mAnchor) {
+      MapNodeV3* const pNext = (MapNodeV3*)RBTreeIncrementNode(position.mpNode);
+      if (position.mpNode->mKey < value.first && value.first < pNext->mKey) {
+        if (position.mpNode->mLeft)
+          return InsertImpl(pNext, value, true);
+        return InsertImpl(position.mpNode, value, false);
+      }
+      { InsertResult r = DoInsertValue(value, MapTagV3()); return r.first; }
+    }
+    if (mSize && ((MapNodeV3*)mAnchor.mpNodeLeft)->mKey < value.first)
+      return InsertImpl((MapNodeV3*)mAnchor.mpNodeLeft, value, false);
+    { InsertResult r = DoInsertValue(value, MapTagV3()); return r.first; }
+  }
+  MapIterV3 insert(MapIterV3 position, const MapValueV3& value) { return DoInsertValue(position, value, MapTagV3()); }
 };
 struct MapKey2 { int lo, hi; };
 struct MapNodeK2 {
@@ -6447,31 +6518,23 @@ int CE_s00d0_fcc0::StartObjectPlacement(Any* obj)
   return 0;
 }
 
-// @ 0x00d0fee0
+// @ 0x00d0fee0  eastl::map::operator[]
 Vector3* V3Map::FindOrAdd(Any* const& key)
 {
-  unsigned k = (unsigned)key;
-  MapNodeV3* n = (MapNodeV3*)mAnchor.mpNodeParent;
-  MapNodeV3* lb = (MapNodeV3*)&mAnchor;
-  while (n != 0) {
-    if (n->mKey < k)
-      n = n->mLeft;
-    else {
-      lb = n;
-      n = n->mRight;
+  MapNodeV3* pCurrent = (MapNodeV3*)mAnchor.mpNodeParent;
+  MapNodeV3* pRangeEnd = (MapNodeV3*)&mAnchor;
+  while (pCurrent) {
+    if (!(pCurrent->mKey < (unsigned)key)) {
+      pRangeEnd = pCurrent;
+      pCurrent = pCurrent->mRight;
+    } else {
+      pCurrent = pCurrent->mLeft;
     }
   }
-  if (lb != (MapNodeV3*)&mAnchor && k >= lb->mKey)
-    return &lb->mValue;
-  unsigned kk = k;
-  float f = *(float*)&k;
-  Vector3 v;
-  v.x = f;
-  v.y = f;
-  v.z = f;
-  MapNodeV3* out;
-  InsertNode(&out, lb, &kk, k);
-  return &out->mValue;
+  MapIterV3 itLower(pRangeEnd);
+  if (itLower.mpNode == (MapNodeV3*)&mAnchor || (unsigned)key < itLower.mpNode->mKey)
+    itLower = insert(itLower, MapValueV3((const unsigned&)key, MapVector3()));
+  return &itLower.mpNode->mValue;
 }
 
 // @ 0x00d0ff80

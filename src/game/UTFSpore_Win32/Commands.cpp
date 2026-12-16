@@ -54,12 +54,7 @@ struct string8_s0083_c900 {
     ~string8_s0083_c900();
 };
 }
-void  __cdecl HashNodeAlloc(void* out, int nBuckets, int nElem, int flag); // 0x00921440
-void* __cdecl NewHashCommandNode(const void** key);                        // 0x0083c880
-void  __cdecl HashDoRehash(void* self, int n);                             // 0x0083cf50
-int   __cdecl StrEqInsensitive(const char* a, const char* b);              // 0x00554fb0
 void  __cdecl MakeCaseInsensitive(void* p);
-struct HashCmdTable { void* Insert(void* outIt, const void** keyPtr); };
 struct CmdHashTable {
     void*    mpAlloc;         // +0x00
     void*    mpBucketArray;   // +0x04
@@ -147,42 +142,75 @@ cMetaCommandBase::cMetaCommandBase()
     mRefCount = 0;
 }
 
-// @ 0x0083c900
-void* HashCmdTable::Insert(void* outIt, const void** keyPtr)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+struct CommandMapTag { bool b; CommandMapTag() : b(false) {} };
+struct CommandMapKey { const char* mpBegin; const char* mpEnd; const char* mpCapacity; unsigned mAllocator; };
+struct CommandMapNode {
+    CommandMapKey mFirst;  // +0x00
+    int mSecond;  // +0x10
+    CommandMapNode* mpNext;  // +0x14
+};
+struct CommandMapInsertResult {
+    CommandMapNode* mpNode;
+    CommandMapNode** mpBucket;
+    bool mbInserted;
+    CommandMapInsertResult(CommandMapNode* n, CommandMapNode** b, bool r) { mpNode = n; mpBucket = b; mbInserted = r; }
+};
+struct CommandMapRehashRequest { bool first; unsigned second; };
+struct CommandMapRehashPolicy {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    CommandMapRehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd);  // 0x00921440
+};
+struct CommandMapTable {
+    unsigned mFunctors;  // +0x00
+    CommandMapNode** mpBucketArray;  // +0x04
+    unsigned mnBucketCount;  // +0x08
+    unsigned mnElementCount;  // +0x0c
+    CommandMapRehashPolicy mRehashPolicy;  // +0x10
+    CommandMapNode* DoAllocateNode(const CommandMapKey& value);  // 0x0083c880
+    void DoRehash(unsigned nBucketCount);  // 0x0083cf50
+    CommandMapInsertResult insert(const CommandMapKey& value, CommandMapTag);  // 0x0083c900
+    static unsigned bucket_index(const CommandMapKey& k, unsigned c, unsigned n) { (void)k; return c % n; }
+};
+bool __cdecl CommandMapKeysEqual(const CommandMapKey& a, const CommandMapKey& b);  // 0x00554fb0
+
+// @ 0x0083c900  eastl::hash_map insert of a default command entry
+CommandMapInsertResult CommandMapTable::insert(const CommandMapKey& value, CommandMapTag)
 {
-    void* self = this;
-    const unsigned char* p = (const unsigned char*)*keyPtr;
-    uint32 h = 0x811c9dc5;
-    unsigned char c = *p;
-    while (c) { ++p; h = h * 0x1000193 ^ c; c = *p; }
-    unsigned n = h % *(unsigned*)((char*)self + 8);
-    char* node = *(char**)(*(char**)((char*)self + 4) + n * 4);
-    int* slot = (int*)(*(char**)((char*)self + 4) + n * 4);
-    for (;;) {
-        if (node == 0) {
-            int changed = 0;
-            HashNodeAlloc(&changed, *(int*)((char*)self + 8), *(int*)((char*)self + 0xc), 1);
-            node = (char*)NewHashCommandNode(keyPtr);
-            if ((char)changed) {
-                n = h % *(unsigned*)((char*)self + 0xc);
-                HashDoRehash(*(void**)((char*)self + 4), *(int*)((char*)self + 0xc));
-            }
-            *(char**)(node + 0x14) = *(char**)(*(char**)((char*)self + 4) + n * 4);
-            *(char**)(*(char**)((char*)self + 4) + n * 4) = node;
-            ++*(int*)((char*)self + 0xc);
-            *(void**)outIt = node;
-            *((void**)outIt + 1) = (char*)*(void**)((char*)self + 4) + n * 4;
-            *((unsigned char*)outIt + 8) = 1;
-            return node;
-        }
-        if (StrEqInsensitive((const char*)*keyPtr, (const char*)node))
-            break;
-        node = *(char**)(node + 0x14);
+    const unsigned char* p = reinterpret_cast<const unsigned char*>(value.mpBegin);
+    unsigned c = 0x811c9dc5;
+    unsigned ch = *p;
+    while (ch != 0) {
+        ++p;
+        c = c * 0x1000193 ^ ch;
+        ch = *p;
     }
-    *(void**)outIt = node;
-    *((void**)outIt + 1) = slot;
-    *((unsigned char*)outIt + 8) = 0;
-    return node;
+    unsigned nBucketCount = mnBucketCount;
+    _ReadWriteBarrier();
+    unsigned n = bucket_index(value, c, nBucketCount);
+    CommandMapNode*  pNode   = mpBucketArray[n];
+    CommandMapNode** pBucket = mpBucketArray + n;
+    for (; pNode; pNode = pNode->mpNext) {
+        if (CommandMapKeysEqual(value, pNode->mFirst))
+            break;
+    }
+    if (pNode == 0) {
+        unsigned elemCount = mnElementCount;
+        _ReadWriteBarrier();
+        CommandMapRehashRequest bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, elemCount, 1);
+        CommandMapNode* pNodeNew = DoAllocateNode(value);
+        if (bRehash.first) {
+            n = bucket_index(value, c, bRehash.second);
+            DoRehash(bRehash.second);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnElementCount;
+        return CommandMapInsertResult(pNodeNew, mpBucketArray + n, true);
+    }
+    return CommandMapInsertResult(pNode, pBucket, false);
 }
 
 // @ 0x0083ca00

@@ -657,30 +657,31 @@ bool __cdecl Tick_Wander(Creature* c)
 struct S8 { float timer; int anim; };
 
 // @ 0x00d84b30
-bool __cdecl Tick_Look(Creature* c, void* a2, void* a3, void* a4, void* a5, S8* st, float dt)
+bool __cdecl Tick_Look(Creature* c, void* a2, void* a3, void* a4, void* a5, S8* st, void* a7, float dt)
 {
-    float a = FUN_00d38a30(1, c);
-    float b = FUN_00d38a30(2, c);
-    Creature* obj = (Creature*)FUN_00d99470(c->GetTargetAsCreature());
-    if (obj == 0)
-        return false;
-    if (!c->FUN_00c0d560(obj, a, 0.0f)) {
-        typedef bool (__thiscall* FnB3)(void*, void*, float, float);
-        if (!((FnB3)VT(c)[48])(c, obj, b, 0.0f))
-            return false;
-    }
-    if ((st->anim == 0 && c->AnimationFinished(0)) || c->AnimationFinished(st->anim)) {
-        float v = st->timer - dt;
-        st->timer = v;
-        if (0.0f > v) {
-            int n;
-            do {
-                n = g_Rng.RandomUint(3) + 0x404fc23;
-            } while (n == st->anim);
-            c->PlayAnimationWithTarget2(n, &obj->loco, -1, -1);
-            st->timer = FUN_00572a10(1.0f, 2.0f);
-            st->anim = n;
+    typedef bool (__thiscall* InRangeFn)(void*, void*, float, float);
+    Creature* self = c;
+    float nearRange = FUN_00d38a30(1, self);
+    float farRange = FUN_00d38a30(2, self);
+    Creature* target = (Creature*)FUN_00d99470(c->GetTargetAsCreature());
+    if (target != 0) {
+        if (c->FUN_00c0d560(target, nearRange, 0.0f) || ((InRangeFn)VT(c)[48])(c, target, farRange, 0.0f)) {
+            if ((st->anim == 0 && c->AnimationFinished(0)) || c->AnimationFinished(st->anim)) {
+                float previous = st->timer;
+                st->timer = previous - dt;
+                if (st->timer < 0.0f) {
+                    int anim;
+                    do {
+                        anim = g_Rng.RandomUint(3) + 0x404fc23;
+                    } while (anim == st->anim);
+                    void* __restrict goal = &target->loco;
+                    c->PlayAnimationWithTarget2(anim, goal, -1, -1);
+                    st->timer = FUN_00572a10(1.0f, 2.0f);
+                    st->anim = anim;
+                }
+            }
+            return true;
         }
     }
-    return true;
+    return false;
 }

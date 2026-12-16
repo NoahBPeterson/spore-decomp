@@ -1284,20 +1284,27 @@ int Tc::m_0079ff40(void* src)
     return idx;
 }
 
+// A default element for the resize below: an empty inner vector, its last two words left unset.
+struct EmptyElem14 {
+    int* begin; int* end; int* cap; int a, b;
+    EmptyElem14() : begin(0), end(0), cap(0) {}
+    ~EmptyElem14() { begin = 0; }
+};
+struct Elem14Vector {
+    EmptyElem14* mpBegin; EmptyElem14* mpEnd; EmptyElem14* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void Resize(unsigned n);
+    void DoInsertValues(EmptyElem14* position, unsigned n, const EmptyElem14& value);  // 0x0079fa70
+    EmptyElem14* erase(EmptyElem14* first, EmptyElem14* last);                         // 0x0079fa20
+};
+
 // @ 0x007a0010
-void Tc::m_007a0010(int n)
+void Elem14Vector::Resize(unsigned n)
 {
-    Elem14Vec* v = (Elem14Vec*)this;
-    Elem14* begin = v->mpBegin;
-    Elem14* end = v->mpEnd;
-    int size = end - begin;
-    if ((uint)size < (uint)n) {
-        Elem14 tmp;
-        tmp.mpBegin = 0; tmp.mpEnd = 0; tmp.m08 = 0;
-        m_0079fa70((int)end, n - size, (int)&tmp);
-    } else {
-        m_0079fa20((int)(begin + n), (int)end);
-    }
+    if (n > (unsigned)(mpEnd - mpBegin))
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), EmptyElem14());
+    else
+        erase(mpBegin + n, mpEnd);
 }
 
 // @ 0x007a0110

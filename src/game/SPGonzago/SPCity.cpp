@@ -7930,10 +7930,11 @@ CityBubble* CityVec50::CopyBack(CityBubble* dst, CityBubble* src)
     CityBubble* s = src;
     while (s != end) {
         *d = *s;
-        d = (CityBubble*)((char*)d + 0x50);
-        s = (CityBubble*)((char*)s + 0x50);
+        ++d;
+        ++s;
     }
-    e = (CityBubble*)((char*)e + ((int)((char*)dst - (char*)src) / (int)0x50) * 0x50);
+    for (; d != end; ++d);
+    e -= (src - dst);
     return dst;
 }
 

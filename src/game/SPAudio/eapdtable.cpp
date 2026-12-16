@@ -119,20 +119,25 @@ void* __cdecl fx_alloc_insert(uint32 a, uint32 b)
     return obj;
 }
 
+// The same functions as above, with the interned symbol passed by value as one argument.
+void* __cdecl ClassNew(EapdInterned name, void* newMethod, void* freeMethod, uint32 size, uint32 flags, uint32 type1, uint32 type2);  // 0x00a48ea0
+bool  __cdecl ClassAddMethod(void* cls, void* method, EapdInterned selector, uint32 type1);                 // 0x00a48a30
+bool  __cdecl ClassAddMethod(void* cls, void* method, EapdInterned selector, uint32 type1, uint32 type2);   // 0x00a48a80
+static inline EapdInterned* InternSymbol(EapdInterned* out, const char* name)
+{
+    return (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)out, name);
+}
+
 // @ 0x00a62720
 bool __cdecl fx_register_decal()
 {
-    EapdInterned a;
-    EapdInterned* s;
-    s = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, "tabread");
-    void* cls = FUN_00a48ea0(s->name, s->id, (void*)fx_alloc_insert, 0, 0x30, 0, 6, 0);
-    g_fxCmptMeta2_1675844 = (uint32)cls;
-    bool ok = cls != 0;
-    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)fx_notify_value);
-    s = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, "tolist");
-    ok &= FUN_00a48a30((void*)g_fxCmptMeta2_1675844, (void*)fx_dump, s->name, s->id, 0);
-    s = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, "set");
-    ok &= FUN_00a48a80((void*)g_fxCmptMeta2_1675844, (void*)CollSetKey, s->name, s->id, 2, 0);
+    EapdInterned symbol;
+    g_fxCmptMeta2_1675844 = (uint32)ClassNew(*InternSymbol(&symbol, "tabread"), (void*)fx_alloc_insert, 0, 0x30, 0, 6, 0);
+    bool ok = g_fxCmptMeta2_1675844 != 0;
+    ok &= 1;
+    ok &= FUN_00a47f30((S_00a47f30*)g_fxCmptMeta2_1675844, (void*)fx_notify_value);
+    ok &= ClassAddMethod((void*)g_fxCmptMeta2_1675844, (void*)fx_dump, *InternSymbol(&symbol, "tolist"), 0);
+    ok &= ClassAddMethod((void*)g_fxCmptMeta2_1675844, (void*)CollSetKey, *InternSymbol(&symbol, "set"), 2, 0);
     return ok;
 }
 

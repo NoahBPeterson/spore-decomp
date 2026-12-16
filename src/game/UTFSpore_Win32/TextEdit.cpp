@@ -1071,15 +1071,11 @@ EA::UTFWinControls::Paragraph* __cdecl EA::UTFWinControls::ParagraphCopyBackward
     return destEnd;
 }
 
+static inline void SetRectLTRB(EA::RectT<float>& dst, float l, float t, float r, float b);
 // @ 0x00989870
 void EA::UTFWinControls::WinTextEdit::CalculateVisibleArea()
 {
-    float w = mArea.mRight - mArea.mLeft;
-    float h = mArea.mBottom - mArea.mTop;
-    mVisibleArea.mRight = w;
-    mVisibleArea.mLeft = 0.0f;
-    mVisibleArea.mBottom = h;
-    mVisibleArea.mTop = 0.0f;
+    SetRectLTRB(mVisibleArea, 0.0f, 0.0f, mArea.mRight - mArea.mLeft, mArea.mBottom - mArea.mTop);
     mVisibleArea.mLeft += mBorders.mLeft;
     mVisibleArea.mTop += mBorders.mTop;
     mVisibleArea.mRight -= mBorders.mRight;
@@ -1088,11 +1084,20 @@ void EA::UTFWinControls::WinTextEdit::CalculateVisibleArea()
         mVisibleArea.mRight -= mScroll.mScrollbars[1].prefWidth;
     if (IsScrollbarVisible(kScrollbarHorizontal))
         mVisibleArea.mBottom -= mScroll.mScrollbars[0].prefHeight;
-    if (mVisibleArea.mRight < mVisibleArea.mLeft || mVisibleArea.mBottom < mVisibleArea.mTop) {
-        mVisibleArea.mRight = mVisibleArea.mLeft;
-        mVisibleArea.mBottom = mVisibleArea.mTop;
-    }
+    if (mVisibleArea.mRight >= mVisibleArea.mLeft && mVisibleArea.mBottom >= mVisibleArea.mTop)
+        return;
+    _ReadWriteBarrier();
+    mVisibleArea.mRight = mVisibleArea.mLeft;
+    mVisibleArea.mBottom = mVisibleArea.mTop;
 }
+static inline void SetRectLTRB(EA::RectT<float>& dst, float l, float t, float r, float b)
+{
+    dst.mLeft = l;
+    dst.mTop = t;
+    dst.mRight = r;
+    dst.mBottom = b;
+}
+
 
 // @ 0x009899b0
 void EA::UTFWinControls::WinTextEdit::NotifyTextChanged()

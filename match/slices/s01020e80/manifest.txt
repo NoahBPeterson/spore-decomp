@@ -6,3 +6,6 @@ slices/s01020e80/s01020e80.cpp  ?DeletingDtor@BgSimMgr@@QAEPAU1@E@Z  01021da0  /
 slices/s01020e80/s01020e80.cpp  ?FUN_01021260@@YAPAXXZ  01021260  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 slices/s01020e80/s01020e80.cpp  ?FUN_010212a0@@YAPAXXZ  010212a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 slices/s01020e80/s01020e80.cpp  ?FUN_010219b0@@YAXHPAUBioElemSort_010219b0@@@Z  010219b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+slices/s01020e80/s01020e80.cpp  ?FUN_01021bb0@@YAXPAUHeapRef@@HHHU1@P6AHHH@Z@Z  01021bb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+slices/s01020e80/s01020e80.cpp  ?FUN_01021ca0@@YAXPAUHeapRef@@0P6AHHH@Z@Z  01021ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+slices/s01020e80/s01020e80.cpp  ?FUN_01021e00@@YAXPAUHeapRef@@0P6AHHH@Z@Z  01021e00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
