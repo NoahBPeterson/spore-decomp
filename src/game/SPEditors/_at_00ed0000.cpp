@@ -992,6 +992,12 @@ char  __cdecl FUN_00dd18b0(void*);             // 0xdd18b0
 extern "C" char  __cdecl FUN_00e09ad0(void*) throw(...);             // 0xe09ad0
 void* __fastcall FUN_00f3e8a0(void*, int, int);     // 0xf3e8a0 (edx = dummy)
 char  __fastcall FUN_00f25530(void*, int);     // 0xf25530 (edx = dummy)
+struct NounStatus_00ed95d0 {
+    char FUN_00f25530();                          // 0x00f25530
+};
+struct NounMgr_00ed95d0 {
+    NounStatus_00ed95d0* FUN_00f3e8a0(int key);   // 0x00f3e8a0
+};
 // ---- items of slice s00ed9150 end
 
 // ---- items of slice s00ed9f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2895,26 +2901,67 @@ void FUN_00ed9560(int* out, void* p2, int p3)
 // @ 0x00ed95d0
 void __cdecl FUN_00ed95d0(int* out1, int* out2, float* pos, Step95d0* step)
 {
+    struct V3Local {
+        float x, y, z;
+        float Length() const { float s = x * x; s = s + z * z; return sqrtf(s + y * y); }
+    };
     void* r1 = 0;
     void* r2 = 0;
-    if (step == 0)
-        goto tail;
-
-    if (step->mType == 6 || step->mType == 10) {
-        void* mgr = *(void**)((char*)g_16c7aa4_s00ed_9150 + 0x74);
-        void* tA = FUN_00f3e8a0(mgr, 0, (int)step->mA);
-        char bl = (tA == 0) ? (char)1 : (char)(FUN_00f25530(tA, 0) != 0);
-        void* tB = FUN_00f3e8a0(mgr, 0, (int)step->mB);
-        char al = (tB == 0) ? (char)1 : (char)(FUN_00f25530(tB, 0) != 0);
-        if (bl == 0) {
-            r1 = FUN_00ed9040((int)step->mB, pos);
-            if (r1 != 0) {
-                float* v = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
-                r2 = FUN_00ed9040((int)step->mA, v);
+    if (step != 0) {
+        switch (step->mType) {
+        case 6:
+        case 10: {
+            NounMgr_00ed95d0* mgrA = *(NounMgr_00ed95d0**)((char*)g_16c7aa4_s00ed_9150 + 0x74);
+            NounStatus_00ed95d0* tA = mgrA->FUN_00f3e8a0((int)step->mA);
+            bool bl = (tA == 0) || (tA->FUN_00f25530() != 0);
+            NounMgr_00ed95d0* mgrB = *(NounMgr_00ed95d0**)((char*)g_16c7aa4_s00ed_9150 + 0x74);
+            NounStatus_00ed95d0* tB = mgrB->FUN_00f3e8a0((int)step->mB);
+            bool al = (tB == 0) || (tB->FUN_00f25530() != 0);
+            if (!bl) {
+                r1 = FUN_00ed9040((int)step->mB, pos);
+                if (r1 != 0) {
+                    float* v = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
+                    r2 = FUN_00ed9040((int)step->mA, v);
+                } else {
+                    r1 = FUN_00ed9040((int)step->mA, pos);
+                }
+            } else if (!al) {
+                r1 = FUN_00ed9040((int)step->mA, pos);
+                if (r1 != 0) {
+                    float* v = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
+                    r2 = FUN_00ed9040((int)step->mB, v);
+                } else {
+                    r1 = FUN_00ed9040((int)step->mB, pos);
+                }
             } else {
                 r1 = FUN_00ed9040((int)step->mA, pos);
+                void* rB = FUN_00ed9040((int)step->mB, pos);
+                if (r1 == 0) {
+                    r2 = 0;
+                    r1 = rB;
+                } else if (rB != 0) {
+                    r2 = FUN_00ed9040((int)step->mB, (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1));
+                    void* alt = FUN_00ed9040((int)step->mA, (float*)((FV_p_s00ed_9150)(*(void***)rB)[0x2c / 4])(rB));
+                    float* pa = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
+                    V3Local d1 = { pa[0] - pos[0], pa[1] - pos[1], pa[2] - pos[2] };
+                    float* pb = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
+                    float* pc = (float*)((FV_p_s00ed_9150)(*(void***)r2)[0x2c / 4])(r2);
+                    V3Local d2 = { pc[0] - pb[0], pc[1] - pb[1], pc[2] - pb[2] };
+                    float* pd = (float*)((FV_p_s00ed_9150)(*(void***)rB)[0x2c / 4])(rB);
+                    V3Local d3 = { pd[0] - pos[0], pd[1] - pos[1], pd[2] - pos[2] };
+                    float* pe = (float*)((FV_p_s00ed_9150)(*(void***)rB)[0x2c / 4])(rB);
+                    float* pf = (float*)((FV_p_s00ed_9150)(*(void***)alt)[0x2c / 4])(alt);
+                    V3Local d4 = { pf[0] - pe[0], pf[1] - pe[1], pf[2] - pe[2] };
+                    float sum34 = d3.Length() + d4.Length();
+                    if (sum34 < d1.Length() + d2.Length()) {
+                        r2 = alt;
+                        r1 = rB;
+                    }
+                }
             }
-        } else if (al == 0) {
+            break;
+        }
+        case 9: {
             r1 = FUN_00ed9040((int)step->mA, pos);
             if (r1 != 0) {
                 float* v = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
@@ -2922,79 +2969,36 @@ void __cdecl FUN_00ed95d0(int* out1, int* out2, float* pos, Step95d0* step)
             } else {
                 r1 = FUN_00ed9040((int)step->mB, pos);
             }
-        } else {
+            break;
+        }
+        default:
             r1 = FUN_00ed9040((int)step->mA, pos);
-            void* rB = FUN_00ed9040((int)step->mB, pos);
-            if (r1 == 0) {
-                r2 = 0;
-                r1 = rB;
-            } else if (rB != 0) {
-                r2 = FUN_00ed9040((int)step->mB, (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1));
-                void* alt = FUN_00ed9040((int)step->mA, (float*)((FV_p_s00ed_9150)(*(void***)rB)[0x2c / 4])(rB));
-                float* pa = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
-                float* pb = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
-                float* pc = (float*)((FV_p_s00ed_9150)(*(void***)r2)[0x2c / 4])(r2);
-                float* pd = (float*)((FV_p_s00ed_9150)(*(void***)rB)[0x2c / 4])(rB);
-                float* pe = (float*)((FV_p_s00ed_9150)(*(void***)rB)[0x2c / 4])(rB);
-                float* pf = (float*)((FV_p_s00ed_9150)(*(void***)alt)[0x2c / 4])(alt);
-                float d1 = (pa[0] - pos[0]) * (pa[0] - pos[0]) +
-                           (pa[1] - pos[1]) * (pa[1] - pos[1]) +
-                           (pa[2] - pos[2]) * (pa[2] - pos[2]);
-                float d2 = (pc[0] - pb[0]) * (pc[0] - pb[0]) +
-                           (pc[1] - pb[1]) * (pc[1] - pb[1]) +
-                           (pc[2] - pb[2]) * (pc[2] - pb[2]);
-                float d3 = (pd[0] - pos[0]) * (pd[0] - pos[0]) +
-                           (pd[1] - pos[1]) * (pd[1] - pos[1]) +
-                           (pd[2] - pos[2]) * (pd[2] - pos[2]);
-                float d4 = (pf[0] - pe[0]) * (pf[0] - pe[0]) +
-                           (pf[1] - pe[1]) * (pf[1] - pe[1]) +
-                           (pf[2] - pe[2]) * (pf[2] - pe[2]);
-                if (sqrtf(d1) + sqrtf(d2) > sqrtf(d3) + sqrtf(d4)) {
-                    r2 = alt;
-                    r1 = rB;
-                }
-            }
+            break;
         }
-    } else if (step->mType == 9) {
-        r1 = FUN_00ed9040((int)step->mA, pos);
-        if (r1 != 0) {
-            float* v = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
-            r2 = FUN_00ed9040((int)step->mB, v);
-        } else {
-            r1 = FUN_00ed9040((int)step->mB, pos);
-        }
-    } else {
-        r1 = FUN_00ed9040((int)step->mA, pos);
     }
 
-tail:
     if (r1 != 0) {
         FUN_00ed9150(out1, pos, (void*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1), g_1470f1c);
         if (r2 != 0) {
-            float* p1 = (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1);
-            float* p2 = (float*)((FV_p_s00ed_9150)(*(void***)r2)[0x2c / 4])(r2);
-            FUN_00ed9150(out2, p1, p2, g_1470f1c);
+            FUN_00ed9150(out2,
+                (float*)((FV_p_s00ed_9150)(*(void***)r1)[0x2c / 4])(r1),
+                (void*)((FV_p_s00ed_9150)(*(void***)r2)[0x2c / 4])(r2),
+                g_1470f1c);
         }
     }
 
-    void* c1 = *(void**)out1;
-    char v1 = (char)((FV_r0)(*(void***)c1)[0x10 / 4])(c1);
-    if (v1 != 0) {
+    if ((char)((FV_r0)(*(void***)(*(void**)out1))[0x10 / 4])(*(void**)out1) != 0) {
         if (r1 == 0)
-            ((FV_i_s00ed_9150)(*(void***)c1)[0xc / 4])(c1, 0);
-    } else {
-        if (r1 != 0)
-            ((FV_i_s00ed_9150)(*(void***)c1)[8 / 4])(c1, 0);
+            ((FV_i_s00ed_9150)(*(void***)(*(void**)out1))[0xc / 4])(*(void**)out1, 0);
+    } else if (r1 != 0) {
+        ((FV_i_s00ed_9150)(*(void***)(*(void**)out1))[8 / 4])(*(void**)out1, 0);
     }
 
-    void* c2 = *(void**)out2;
-    char v2 = (char)((FV_r0)(*(void***)c2)[0x10 / 4])(c2);
-    if (v2 != 0) {
+    if ((char)((FV_r0)(*(void***)(*(void**)out2))[0x10 / 4])(*(void**)out2) != 0) {
         if (r2 == 0)
-            ((FV_i_s00ed_9150)(*(void***)c2)[0xc / 4])(c2, 0);
-    } else {
-        if (r2 != 0)
-            ((FV_i_s00ed_9150)(*(void***)c2)[8 / 4])(c2, 0);
+            ((FV_i_s00ed_9150)(*(void***)(*(void**)out2))[0xc / 4])(*(void**)out2, 0);
+    } else if (r2 != 0) {
+        ((FV_i_s00ed_9150)(*(void***)(*(void**)out2))[8 / 4])(*(void**)out2, 0);
     }
 }
 

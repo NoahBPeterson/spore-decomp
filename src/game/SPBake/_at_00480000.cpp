@@ -1170,30 +1170,56 @@ cSPVector3_s0048_34d0 RotationBall_s0048_34d0::Resume()
 // @ 0x004837f0
 void RotationBall_s0048_34d0::Update()
 {
-    cMWModel_s0048_34d0* model = this->mModel;
-    if (model == 0)
+    struct ModelPtr {
+        cMWModel_s0048_34d0* p;
+        __forceinline cMWModel_s0048_34d0* get() const { return p; }
+    };
+    struct WorldPtr {
+        cIModelWorld_s0048_34d0* p;
+        __forceinline cIModelWorld_s0048_34d0* get() const { return p; }
+    };
+    struct BlockAccessor {
+        uint32_t pad00[0x18 / 4];
+        WorldPtr mModelWorld;
+        uint32_t pad1c[(0x48 - 0x1c) / 4];
+        Vector3T mPosition;
+        uint32_t pad54[(0x60 - 0x54) / 4];
+        cSPMatrix3_s0048_34d0 mOrientation;
+        uint32_t pad84[(0x1d8 - 0x84) / 4];
+        float mScale;
+        __forceinline cIModelWorld_s0048_34d0* GetModelWorld() const { return mModelWorld.get(); }
+        __forceinline const cSPMatrix3_s0048_34d0& GetOrientation() const { return mOrientation; }
+        __forceinline float GetUniformScale() const { return mScale; }
+        __forceinline const Vector3T& GetPosition() const { return mPosition; }
+    };
+    struct BallV {
+        virtual void _v0() = 0; virtual void _v1() = 0; virtual void _v2() = 0;
+        virtual void _v3() = 0; virtual void _v4() = 0; virtual void _v5() = 0;
+        virtual void _v6() = 0; virtual void _v7() = 0; virtual void _v8() = 0;
+        virtual cSPVector3_s0048_34d0 GetHandlePosition() = 0;
+    };
+    if (((ModelPtr*)&this->mModel)->get() == 0)
         return;
-    AnimMgr* mgr = (AnimMgr*)SP::EditorTactilityManager();
-    cIModelWorld_s0048_34d0* world = this->mBlock->mModelWorld;
-    if (mgr == 0 || world == 0)
-        return;
-    cSPMatrix3_s0048_34d0 orient = this->mBlock->mOrientation;
-    float scale = this->mBlock->mScale;
-    cSPVector3_s0048_34d0 pos = this->mBlock->mPosition;
-    cSPVector3_s0048_34d0 dir = Normalize(this->mOffset);
-    cSPVector3_s0048_34d0 v = dir * orient;
-    cSPMatrix3_s0048_34d0 buildOri;
-    BuildOrientation(&buildOri, &v, &g_ballUp);
-    cSPVector3_s0048_34d0 out = ((cSPVector3_s0048_34d0 (__thiscall*)(RotationBall_s0048_34d0*))this->vptr[0x24 / 4])(this);
-    float k = 0.4f;
-    cSPVector3_s0048_34d0 newPos = pos + (this->mOffset - dir * k) * scale * orient;
-    this->mModel->mTransform.SetTranslation(newPos);
-    this->mModel->mTransform.SetRotation(buildOri);
-    PLAY_ANIM(mgr, this->mModel, 5, out.x, this->mAnimateInTime, 3);
-    PLAY_ANIM(mgr, this->mModel, 6, out.y, this->mAnimateInTime, 3);
-    PLAY_ANIM(mgr, this->mModel, 7, out.z, this->mAnimateInTime, 3);
-    float alpha = ((float (__thiscall*)(RotationBall_s0048_34d0*, int))this->vptr[0x38 / 4])(this, 3);
-    PLAY_ANIM(mgr, this->mModel, 4, alpha, this->mAnimateInTime, 1);
+    AnimMgr* tactMgr = (AnimMgr*)SP::EditorTactilityManager();
+    cIModelWorld_s0048_34d0* pWorld = ((BlockAccessor*)this->mBlock)->GetModelWorld();
+    if (tactMgr != 0 && pWorld != 0) {
+        cSPMatrix3_s0048_34d0 ori = ((BlockAccessor*)this->mBlock)->GetOrientation();
+        float blockScale = ((BlockAccessor*)this->mBlock)->GetUniformScale();
+        cSPVector3_s0048_34d0 basePos = ((BlockAccessor*)this->mBlock)->GetPosition();
+        ScratchSlots<5>();
+        cSPVector3_s0048_34d0 offsetDir = Normalize(this->mOffset);
+        cSPVector3_s0048_34d0 worldDir = offsetDir * ori;
+        cSPMatrix3_s0048_34d0 rotMat;
+        BuildOrientation(&rotMat, &worldDir, &g_ballUp);
+        cSPVector3_s0048_34d0 valOut = ((BallV*)this)->GetHandlePosition();
+        cSPVector3_s0048_34d0 worldPos = (this->mOffset - offsetDir * 0.4f) * blockScale * ori + basePos;
+        ((ModelPtr*)&this->mModel)->get()->mTransform.SetTranslation(worldPos);
+        ((ModelPtr*)&this->mModel)->get()->mTransform.SetRotation(rotMat);
+        ((AnimFn)(*(void***)(tactMgr))[6])((tactMgr), *(ModelRef*)&this->mModel, 5, valOut.x, this->mAnimateInTime, 3);
+        ((AnimFn)(*(void***)(tactMgr))[6])((tactMgr), *(ModelRef*)&this->mModel, 6, valOut.y, this->mAnimateInTime, 3);
+        ((AnimFn)(*(void***)(tactMgr))[6])((tactMgr), *(ModelRef*)&this->mModel, 7, valOut.z, this->mAnimateInTime, 3);
+        ((AnimFn)(*(void***)(tactMgr))[6])((tactMgr), *(ModelRef*)&this->mModel, 4, ((float (__thiscall*)(RotationBall_s0048_34d0*, int))this->vptr[0x38 / 4])(this, 3), this->mAnimateInTime, 1);
+    }
 }
 
 // @ 0x00483cc0

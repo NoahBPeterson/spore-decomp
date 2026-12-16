@@ -1190,55 +1190,97 @@ void Sd0::FUN_005b1310(float p2, float p3, float p4, float p5, float p6, float p
 // @ 0x005b15e0
 void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
 {
-  if (((block->mFlagsDC8 >> 0xb) & 1) == 0) {
+  struct V3 {
+    float x, y, z;
+    V3() {}
+    V3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+    V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+    V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
+  };
+  struct BBoxV {
+    V3 mn;
+    V3 mx;
+    V3 Center() const { return (mx + mn) * 0.5f; }
+  };
+  struct Bitset54 {
+    uint32_t mWord[2];
+    bool test(unsigned int i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
+  };
+  struct BlockView {
+    char pad_00[0x28];
+    cSPEditorModel* mModel;
+    char pad_2c[0x48 - 0x2c];
+    V3 mPos;
+    char pad_54[0x340 - 0x54];
+    BlockView** mChildBegin;
+    BlockView** mChildEnd;
+    char pad_348[0x3e0 - 0x348];
+    BlockView* mField3E0;
+    char pad_3e4[0x3ec - 0x3e4];
+    BlockVtblObject* mField3EC;
+    float* mField3F0;
+    char pad_3f4[0xdc8 - 0x3f4];
+    Bitset54 mFlags;
+  };
+  typedef void (Sd0::*Fn1130)(V3, float);
+  typedef void (Sd0::*Fn1310)(V3, float, V3, float);
+  typedef BBoxV (cSPEditorBlock::*FnGetBBox)(int, bool, int);
+
+  BlockView* bv = (BlockView*)block;
+  bool isBone = bv->mFlags.test(11);
+  if (isBone) {
+    _ReadWriteBarrier();
     if (block != other) {
-      BBox bb = block->GetBBox(1, 0, 0);
-      float cx = block->mPosX + (bb.mxx + bb.mnx) * 0.5f;
-      float cy = block->mPosY + (bb.mxy + bb.mny) * 0.5f;
-      float cz = block->mPosZ + (bb.mxz + bb.mnz) * 0.5f;
-      BBox bb2 = block->GetBBox(1, 0, 0);
-      float rad = sqrtf(bb2.mnx * bb2.mnx + (bb2.mny * bb2.mny + bb2.mnz * bb2.mnz)) * 0.5f;
-      FUN_005b1130(cx, cy, cz, rad);
+      cSPEditorBlock* ob3e0 = (cSPEditorBlock*)((BlockView*)other)->mField3E0;
+      if (block != ob3e0) {
+        int count = (int)(bv->mChildEnd - bv->mChildBegin);
+        int i = 0;
+        bool found = false;
+        if (0 < count) {
+          do {
+            cSPEditorBlock* ch = (cSPEditorBlock*)bv->mChildBegin[i];
+            if (ch == other || ch == ob3e0) {
+              found = true;
+              break;
+            }
+            i = i + 1;
+          } while (i < count);
+        }
+        if (found) {
+          V3 L;
+          bv->mField3EC->v24(&L);
+          float f = ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43f250();
+          (this->*(Fn1130)&Sd0::FUN_005b1130)(L, f);
+        } else {
+          V3 L;
+          bv->mField3EC->v24(&L);
+          float* fp = bv->mField3F0;
+          V3 E;
+          E.x = fp[3];
+          E.y = fp[4];
+          E.z = fp[5];
+          float f6 = ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43f250();
+          float f7 = ((::D_0043f4d0*)block)->FUN_0043f4d0();
+          V3 L2 = L;
+          (this->*(Fn1310)&Sd0::FUN_005b1310)(L2, f6, E, f7);
+        }
+      }
     }
   } else if (block != other) {
-    cSPEditorBlock* ob3e0 = (cSPEditorBlock*)other->mField3E0;
-    if (block != ob3e0) {
-      int count = (int)(block->mChildEnd - block->mChildBegin) >> 2;
-      int i = 0;
-      bool found = false;
-      if (0 < count) {
-        do {
-          cSPEditorBlock* ch = (cSPEditorBlock*)block->mChildBegin[i];
-          if (ch == other || ch == ob3e0) {
-            found = true;
-            break;
-          }
-          i = i + 1;
-        } while (i < count);
-      }
-      float L[3];
-      if (found) {
-        block->mField3EC->v24(L);
-        float f = ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43f250();
-        FUN_005b1130(L[0], L[1], L[2], f);
-      } else {
-        block->mField3EC->v24(L);
-        float E[3];
-        E[0] = block->mField3F0[3];
-        E[1] = block->mField3F0[4];
-        E[2] = block->mField3F0[5];
-        float f6 = ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43f250();
-        float f7 = ((::D_0043f4d0*)block)->FUN_0043f4d0();
-        FUN_005b1310(L[0], L[1], L[2], f6, E[0], E[1], E[2], f7);
-      }
-    }
+    V3 centre;
+    int d0 = 0;
+    centre = bv->mPos + (block->*(FnGetBBox)&cSPEditorBlock::GetBBox)(1, 0, 0).Center();
+    BBoxV bb2 = (block->*(FnGetBBox)&cSPEditorBlock::GetBBox)(1, 0, 0);
+    float rad = sqrtf(bb2.mn.z * bb2.mn.z + (bb2.mn.y * bb2.mn.y + bb2.mn.x * bb2.mn.x)) * 0.5f;
+    (this->*(Fn1130)&Sd0::FUN_005b1130)(centre, rad);
   }
   {
-    int count = (int)(block->mChildEnd - block->mChildBegin) >> 2;
+    int count = (int)(bv->mChildEnd - bv->mChildBegin);
     int i = 0;
     if (0 < count) {
       do {
-        FUN_005b15e0((cSPEditorBlock*)block->mChildBegin[i], other);
+        FUN_005b15e0((cSPEditorBlock*)bv->mChildBegin[i], other);
         i = i + 1;
       } while (i < count);
     }

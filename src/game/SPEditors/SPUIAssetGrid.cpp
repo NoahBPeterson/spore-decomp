@@ -3907,55 +3907,56 @@ char cSPUIAssetGrid_s0065_35b0::HandleMessage(int wparam, unsigned lparam)
 
     if ((lparam & 0xffffffbf) == 0) {
         if (wparam == 0x21 || wparam == 0x22) {
-            void* window = *(void**)((char*)*(void**)(s + 0x18c) + 0x20);
-            int visible = (*(int(__thiscall**)(void*))((char*)*(void**)window + 0x40))(window);
-            int total = (*(int(__thiscall**)(void*))((char*)*(void**)window + 0x48))(window);
+            int visible = (*(int(__thiscall**)(void*))((char*)*(void**)(*(void**)((char*)*(void**)(s + 0x18c) + 0x20)) + 0x40))(*(void**)((char*)*(void**)(s + 0x18c) + 0x20));
+            int total = (*(int(__thiscall**)(void*))((char*)*(void**)(*(void**)((char*)*(void**)(s + 0x18c) + 0x20)) + 0x48))(*(void**)((char*)*(void**)(s + 0x18c) + 0x20));
             int step;
-            if (total < visible)
-                step = visible - total;
-            else
+            if (visible <= total)
                 step = 1;
+            else
+                step = visible - total;
             if (wparam == 0x21)
                 step = -step;
-            float offset = (float)step + *(float*)(s + 0x180);
-            if (!(offset > 0.0f))
-                offset = 0.0f;
-            if (*(float*)(s + 0x188) <= offset)
-                offset = *(float*)(s + 0x188);
-            *(float*)(s + 0x180) = offset;
+            *(float*)(s + 0x180) = SseClamp((float)step + *(float*)(s + 0x180), 0.0f, *(float*)(s + 0x188));
             s[0x190] = 1;
             SPUIHelpers_UpdateMouseFocus(1);
             return 1;
         }
-        if (wparam == 0x25 || wparam == 0x26 || wparam == 0x27 || wparam == 0x28) {
-            int index = (wparam == 0x25 || wparam == 0x26) ? GridScanFwd() : GridScanRev();
+        if (wparam == 0x26 || wparam == 0x28 || wparam == 0x25 || wparam == 0x27) {
+            int index;
+            if (wparam == 0x26 || wparam == 0x25)
+                index = GridScanFwd();
+            else if (wparam == 0x28 || wparam == 0x27)
+                index = GridScanRev();
+            else
+                return 1;
+            if (index == -1)
+                return 1;
             char* grid = *(char**)(s + 0xe8);
-            if (index != -1 && *(void**)(grid + index * 0x20 + 0x10) != 0) {
-                const int columns = *(int*)(s + 0x110);
-                const int count = (int)((*(char**)(s + 0xec) - grid) >> 5);
-                int next = index;
-                switch (wparam) {
-                case 0x25:
-                    if (index % columns != 0)
-                        next = index - 1;
-                    break;
-                case 0x26:
-                    if (columns <= index)
-                        next = index - columns;
-                    break;
-                case 0x27:
-                    if (index != count - 1 && index % columns != columns - 1)
-                        next = index + 1;
-                    break;
-                case 0x28:
-                    if (index < count - columns)
-                        next = columns + index;
-                    break;
-                }
-                void* entry = *(void**)(grid + next * 0x20 + 0x10);
-                if (next != index && entry != 0 && *(char*)((char*)entry + 0xf4) != 0)
-                    ((cSPUIAssetView*)entry)->SelectAsset(0, 1, 0, 0, 0);
+            if (*(void**)(grid + index * 0x20 + 0x10) == 0)
+                return 1;
+            int next = index;
+            switch (wparam) {
+            case 0x26:
+                if (index >= *(int*)(s + 0x110))
+                    next = index - *(int*)(s + 0x110);
+                break;
+            case 0x28:
+                if (index < (int)((*(char**)(s + 0xec) - grid) >> 5) - *(int*)(s + 0x110))
+                    next = index + *(int*)(s + 0x110);
+                break;
+            case 0x25:
+                if (index % *(int*)(s + 0x110) != 0)
+                    next = index - 1;
+                break;
+            case 0x27:
+                if (index != (int)((*(char**)(s + 0xec) - grid) >> 5) - 1 &&
+                    index % *(int*)(s + 0x110) != *(int*)(s + 0x110) - 1)
+                    next = index + 1;
+                break;
             }
+            void* entry = *(void**)(grid + next * 0x20 + 0x10);
+            if (next != index && entry != 0 && *(char*)((char*)entry + 0xf4) != 0)
+                ((cSPUIAssetView*)entry)->SelectAsset(0, 1, 0, 0, 0);
             return 1;
         }
     }
@@ -3964,14 +3965,14 @@ char cSPUIAssetGrid_s0065_35b0::HandleMessage(int wparam, unsigned lparam)
         return 0;
     int index;
     if (wparam == 0x24) {
-        if (*(int*)(s + 0x1b0) <= 0)
+        if (*(unsigned int*)(s + 0x1b0) <= 0)
             return 0;
-        index = CheckFlag() ? 1 : 0;
+        index = ((SP::cSPUIAssetGrid_s0064_eb60*)this)->CheckFlag() ? 1 : 0;
     } else if (wparam == 0x23) {
-        const int count = *(int*)(s + 0x1b0);
+        unsigned int count = *(unsigned int*)(s + 0x1b0);
         if (count <= 0)
             return 0;
-        index = CheckFlag() ? count : count - 1;
+        index = ((SP::cSPUIAssetGrid_s0064_eb60*)this)->CheckFlag() ? count : count - 1;
     } else {
         return 0;
     }

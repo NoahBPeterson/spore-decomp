@@ -920,6 +920,9 @@ struct V3_s0049_6d30 : W {
     V3_s0049_6d30(const V3_s0049_6d30& v) { x = v.x; y = v.y; z = v.z; }
     V3_s0049_6d30(const W& v) { x = v.x; y = v.y; z = v.z; }
 };
+struct V3Copy_s0049_6d30 : W {
+    V3Copy_s0049_6d30() {}
+};
 W operator-(const W& a, const W& b);               // 0x0041db10
 W operator+(const W& a, const W& b);               // 0x0041dc10
 W operator*(const W& a, const float& s);           // 0x0041dca0
@@ -937,6 +940,7 @@ struct RayQuery {                                  // 0x2c bytes
     RayQuery(V3_s0049_6d30 origin, V3_s0049_6d30 dir);                   // 0x005b1080 (ret 0x18)
     ~RayQuery();                                   // 0x00c2e4e0 (empty)
     void Cast(void* a, void* b, W origin, W dir);  // 0x005b1870 (ret 0x20)
+    void Cast_Copy(void* a, void* b, V3Copy_s0049_6d30 origin, V3Copy_s0049_6d30 dir);  // 0x005b1870
     bool IsHit() const { return mHit; }
     W GetPoint() const { return mPoint; }
 };
@@ -1090,7 +1094,11 @@ struct Vec3_s0049_8470 {
     Vec3_s0049_8470(const Vec3_s0049_8470& o) : x(o.x), y(o.y), z(o.z) {}
 };
 struct Vec3C : Vec3_s0049_8470 {
+    Vec3C() {}
     Vec3C(const Vec3C& o);                      // 0x004098a0
+};
+struct Vec3CDer_s0049_8850 : Vec3C {
+    Vec3CDer_s0049_8850() {}
 };
 struct Matrix3_s0049_8470 {
     float m[9];
@@ -1134,6 +1142,7 @@ struct IPicker {                                // ray-cast / pick service (intr
     virtual void Release();
     bool RayCast(int type, Vec3C origin, Vec3_s0049_8470 dir, P3* hit, P3* normal, float* dist, bool flag);  // 0x004c4a30
     bool RayCast(int type, Vec3_s0049_8470 origin, Vec3_s0049_8470 dir, P3* hit, P3* normal, float* dist, bool flag);   // 0x004c4a30
+    bool RayCast_Copy(int type, Vec3CDer_s0049_8850 origin, Vec3_s0049_8470 dir, P3* hit, P3* normal, float* dist, bool flag);  // 0x004c4a30
     struct Block* PickResult(int type, Vec3_s0049_8470 hit);                                                       // 0x004c4d30
 };
 template <class T> struct AutoRef {
@@ -1197,6 +1206,27 @@ struct Handle {                                 // gizmo / handle object with a 
 // ---- items of slice s00498470 end
 
 #include "SP/SPEditorGeometry.h"
+struct Vec3CDer_s0049_9410 : Vec3C_s0049_9410 {
+    Vec3CDer_s0049_9410() {}
+};
+Vector3_s0049_9410 Vector3_Normalize_Val(const Vector3_s0049_9410* v);                                   // 0x436ce0
+struct RefCountV_s0049_9410 {
+    virtual void rc0();
+    int mnRefCount;
+    int AddRef() { return mnRefCount++ + 1; }
+};
+struct RefObj_s0049_9410_Local : IBase0, RefCountV_s0049_9410 { };
+struct AutoRefCountRefObj_s0049_9410 {
+    RefObj_s0049_9410_Local* mpObject;
+    AutoRefCountRefObj_s0049_9410(RefObj_s0049_9410_Local* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCountRefObj_s0049_9410();                                                                    // 0x004A9AE0
+};
+struct SkinMgr_s0049_9410 : SkinMgr {
+    bool   PickSkin_Copy(int pickId, Vec3CDer_s0049_9410 org, Vector3_s0049_9410 dir, Vector3_s0049_9410* a, Vector3_s0049_9410* b, float* t, int c); // 0x004C4A30
+    Block* GetBlockAtSkinPoint_Id(int id, Vec3C_s0049_9410 pt);                                          // 0x004C4D30
+    Block* GetBlockAtSkinPoint_Copy(int id, Vec3CDer_s0049_9410 pt);                                     // 0x004C4D30
+};
+void   FUN_0049c630_Copy(Vector3_s0049_9410* out, Vec3CDer_s0049_9410 pt, SkinMgr* skin);                // 0x0049C630 cdecl
 
 // ---- items of slice s0049b340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3_s0049_b340 {
@@ -1208,10 +1238,34 @@ struct Vector3_s0049_b340 {
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
+struct Vector3BaseCopy_s0049_b340 {
+    float x, y, z;
+    Vector3BaseCopy_s0049_b340() {}
+    Vector3BaseCopy_s0049_b340(const Vector3BaseCopy_s0049_b340& v); // 0x4098a0
+};
+struct Vector3Copy_s0049_b340 : Vector3BaseCopy_s0049_b340 {
+    Vector3Copy_s0049_b340() {}
+};
+struct Matrix3Base_s0049_b340 {
+    Vector3_s0049_b340 xAxis, yAxis, zAxis;
+};
+struct Matrix3Pod_s0049_b340 {
+    Vector3_s0049_b340 xAxis, yAxis, zAxis;
+};
 struct Matrix3_s0049_b340 {
     Vector3_s0049_b340 xAxis, yAxis, zAxis;
     Matrix3_s0049_b340();                                   // 0x402ab0 identity
     Matrix3_s0049_b340(const Matrix3_s0049_b340& m);          // 0x0041cb40
+    void InitIdentity();                                    // 0x402ab0
+    Matrix3_s0049_b340(const Matrix3Base_s0049_b340& m) {
+        InitIdentity();
+        struct M3Copy { float f[9]; };
+        *(M3Copy*)this = *(const M3Copy*)&m;
+    }
+    Matrix3_s0049_b340(const Matrix3Pod_s0049_b340& m) {
+        struct M3Copy { float f[9]; };
+        *(M3Copy*)this = *(const M3Copy*)&m;
+    }
     Vector3_s0049_b340& operator[](int i) { return (&xAxis)[i]; }
 };
 struct cSPEditorBlock_s0049_b340;
@@ -1235,6 +1289,8 @@ inline Vector3_s0049_b340 Normalize_0049b8b0(const Vector3_s0049_b340& v)       
 }
 Vector3_s0049_b340 Cross(const Vector3_s0049_b340& a, const Vector3_s0049_b340& b);             // 0x44e460
 Matrix3_s0049_b340 operator*(const Matrix3_s0049_b340& a, const Matrix3_s0049_b340& b);         // 0x41de20
+Matrix3Base_s0049_b340 MulMat_b340(const Matrix3_s0049_b340& a, const Matrix3_s0049_b340& b);   // 0x41de20
+Matrix3Pod_s0049_b340 MulMatPod_b340(const Matrix3_s0049_b340& a, const Matrix3_s0049_b340& b); // 0x41de20
 bool Vector3Equal(const Vector3_s0049_b340* a, const Vector3_s0049_b340* b);         // 0x4232c0
 float Dot3(const Vector3_s0049_b340* a, const Vector3_s0049_b340* b);                // 0x455cc0
 extern Vector3_s0049_b340 g_SymmetryAxis_s0049_b340;      // 0x15d63f4
@@ -1305,9 +1361,10 @@ struct cSPEditorBlock_s0049_b340 {
         }
         return false;
     }
-    Vector3_s0049_b340* F3d240(Vector3_s0049_b340* out, char a);                       // 0x43d240
+    Vector3_s0049_b340* FUN_0043d240(Vector3_s0049_b340* out, char a);                       // 0x43d240
     int FUN_0044e800();                                          // 0x44e800
     cSPEditorSnapVector GetBounds(Vector3_s0049_b340 pos, float f);          // 0x44e720
+    cSPEditorSnapVector GetBounds_Copy(Vector3Copy_s0049_b340 pos, float f); // 0x44e720
     bool IsPinnedOrLocked(char b);                               // 0x43bbc0
     BBox_s0049_b340* GetBBox(BBox_s0049_b340* out, int a, bool b, bool c);             // 0x44ae00
     void SetIsOnGround(bool b);                                  // 0x49c0f0
@@ -3244,9 +3301,24 @@ struct cSPEditorModel_s0049_cfd0 {
     void FUN_4adc20(int v);                             // 0x4adc20
 };
 
+struct Vector3BaseCopy_cfd0 {
+    float x, y, z;
+    Vector3BaseCopy_cfd0() {}
+    Vector3BaseCopy_cfd0(const Vector3BaseCopy_cfd0& v); // 0x4098a0
+};
+struct Vector3Copy_cfd0 : Vector3BaseCopy_cfd0 {
+    Vector3Copy_cfd0() {}
+};
+struct Vector3X_cfd0 {
+    float x, y, z;
+    Vector3X_cfd0() {}
+    Vector3X_cfd0(const Vector3X_cfd0& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct cSPEditorSkinManager_s0049_cfd0 {
     bool PickSkin(int pickId, cSPVector3_s0049_cfd0 org, cSPVector3_s0049_cfd0 dir,
                   cSPVector3_s0049_cfd0* a, cSPVector3_s0049_cfd0* b, float* t, int c);   // 0x4c4a30
+    bool PickSkin_Copy(int pickId, Vector3Copy_cfd0 org, Vector3Copy_cfd0 dir,
+                       cSPVector3_s0049_cfd0* a, cSPVector3_s0049_cfd0* b, float* t, int c); // 0x4c4a30
     cSPEditorBlock_s0049_cfd0* GetBlockOnSkin(int id, cSPVector3_s0049_cfd0 v);           // 0x4c4d30
 };
 
@@ -3319,6 +3391,9 @@ bool FUN_498470_cfd0(cSPEditorBlock_s0049_cfd0* block, cSPVector3_s0049_cfd0* po
                 cSPMatrix3_s0049_cfd0* b, int f0, float scale, int f1, int f2);           // @ 0x498470
 void RepinBlockToTorso_cfd0(cSPEditorBlock_s0049_cfd0* block, cSPVector3_s0049_cfd0 pos, cSPMatrix3_s0049_cfd0 orient, bool flag);  // @ 0x49fbd0
 
+Vector3X_cfd0 SubVecX_cfd0(const cSPVector3_s0049_cfd0& a, const cSPVector3_s0049_cfd0& b); // @ 0x41db10
+cSPVector3_s0049_cfd0 Normalize_cfd0(const cSPVector3_s0049_cfd0& in); // @ 0x436ce0
+cSPMatrix3_s0049_cfd0 FUN_49c140_Val(cSPEditorBlock_s0049_cfd0* block, cSPVector3_s0049_cfd0 v); // @ 0x49c140
 static float AbsF_cfd0(float x) { return x < 0.0f ? -x : x; }
 
 // ---- items of slice s0049cfd0 end
@@ -7858,58 +7933,64 @@ int ClassifyAgainstSymmetryPlane(V3* p, float width, float zmin, float zmax, Bas
 // @ 0x00493ce0
 Matrix3_s0049_3640* FUN_00493ce0(Matrix3_s0049_3640* a, cSPEditorBlock_s0049_3640* b, Matrix3_s0049_3640 m)
 {
-    bool flag = false;
+    struct V3X : V3 {
+        __forceinline V3X(const X3& o) { *(V3*)this = o; }
+    };
+    struct RwV : RwVec3_s0049_3640 {
+        __forceinline RwV(const void* p) : RwVec3_s0049_3640(p) {}
+    };
+    struct H {
+        static __forceinline bool CopyBool(bool x) { return x; }
+        static __forceinline RwV Pos(const void* p) { return RwV(p); }
+    };
+    bool found = false;
     if (b->flags.test(0x13) || b->flags.test(0x28))
-        flag = true;
-    bool f1;
-    f1 = b->flags.test(0x11);
-    V3 u;
-    V3 t;
-    V3 w;
-    if (f1 && flag) {
-        u = -kVecB;
-        w = kVecB2;
-        t = kVecA;
-    } else if (f1) {
-        u = kVecB2;
-        w = kVecB;
-        t = kVecA;
+        found = true;
+    bool it = H::CopyBool(b->flags.test(0x11));
+    V3 z2;
+    V3 z0;
+    V3 z1;
+    if (it && found) {
+        z2 = -kVecB;
+        z1 = kVecB2;
+        z0 = kVecA;
+    } else if (it) {
+        z2 = kVecB2;
+        z1 = kVecB;
+        z0 = kVecA;
     } else {
-        w = ((Basis*)&m)->operator[](1);
-        w[0] = 0.0f;
-        if (VectorLength(&w) == 0.0f)
-            w = -kVecA;
-        w = Normalize(w);
-        if (flag) {
-            t = kVecB2;
-            V3 c;
-            c = Cross2(w, t);
-            u = Normalize(c);
+        z1 = *(const X3*)&((Basis*)&m)->operator[](1);
+        z1[0] = 0.0f;
+        Scratch<1>();
+        if (VectorLength(&z1) == 0.0f)
+            z1 = -kVecA;
+        z1 = Normalize(z1);
+        Scratch<5>();
+        if (found) {
+            z0 = kVecB2;
+            z2 = Normalize(V3X(Cross2(z1, z0)));
+            Scratch<5>();
         } else {
-            u = kVecB2;
-            V3 c;
-            c = Cross2(u, w);
-            t = Normalize(c);
+            z2 = kVecB2;
+            z0 = Normalize(V3X(Cross2(z2, z1)));
+            Scratch<5>();
         }
     }
-    Basis* mb = (Basis*)&m;
-    (*mb)[0] = u;
-    (*mb)[1] = w;
-    (*mb)[2] = t;
-    if (!flag) {
+    (*(Basis*)&m)[0] = z2;
+    (*(Basis*)&m)[1] = z1;
+    (*(Basis*)&m)[2] = z0;
+    if (!found) {
         if (!b->flags.test(0x34)) {
-            RwVec3_s0049_3640 pos(b->pos138);
-            if (pos[1] > 0.0f) {
-                int i0, i1, i2;
-                b->GetDirectionIndices(i0, i1, i2);
-                float k1 = kNegOne;
-                MulAssign(&(*mb)[i0], &k1);
-                float k2 = kNegOne;
-                MulAssign(&(*mb)[i2], &k2);
+            if (H::Pos(b->pos138)[1] > 0.0f) {
+                int j, pos, i2;
+                b->GetDirectionIndices(j, pos, i2);
+                MulAssign(&(*(Basis*)&m)[j], &(const float&)+kNegOne);
+                MulAssign(&(*(Basis*)&m)[i2], &(const float&)+kNegOne);
             }
         }
     }
     a->Assign(&m);
+    Scratch<9>();
     return a;
 }
 
@@ -8408,27 +8489,29 @@ int FUN_00496bb0(char* p, float f)
 // @ 0x00496d30
 void FUN_00496d30(EditorBlockRay* self, V3_s0049_6d30 A, V3_s0049_6d30 B, V3_s0049_6d30* out1, V3_s0049_6d30* out2)
 {
-    float unused = self->mPosition.x;
-    float s = Abs((A.z * 0.99f) / B.z);
-    V3_s0049_6d30 P = A + B * s;
-    V3_s0049_6d30 N = -B;
-    V3_s0049_6d30 Q = self->mPosition - A;
-    V3_s0049_6d30 R = B * Dot3(&Q, &B) + A;
-    RayQuery r1(R, B);
-    RayQuery r2(R, N);
-    r1.Cast(self, self, R, B);
-    r2.Cast(self, self, R, N);
+    float y = self->mPosition.x;
+    float verts = Abs((A.z * 0.99f) / B.z);
+    V3_s0049_6d30 p = A + B * verts;
+    V3_s0049_6d30 factors = -B;
+    V3_s0049_6d30 fb = self->mPosition - A;
+    V3_s0049_6d30 v = B * Dot3(&fb, &B) + A;
+    RayQuery f(v, B);
+    RayQuery u(v, factors);
+    f.Cast_Copy(self, self, *(V3Copy_s0049_6d30*)&v, *(V3Copy_s0049_6d30*)&B);
+    u.Cast_Copy(self, self, *(V3Copy_s0049_6d30*)&v, *(V3Copy_s0049_6d30*)&factors);
     *out1 = A;
-    *out2 = P;
-    if (r1.IsHit() && r2.IsHit()) {
-        V3_s0049_6d30 Hn = r1.GetPoint() - B * self->GetRadius();
-        V3_s0049_6d30 H2 = r2.GetPoint() - N * self->GetRadius();
-        float len1 = VectorLength(P - H2);
-        float len2 = VectorLength(P - self->mPosition);
-        float len3 = VectorLength(A - Hn);
-        float len4 = VectorLength(A - self->mPosition);
-        *out1 = Hn;
-        *out2 = H2;
+    *out2 = p;
+    if (f.IsHit() && u.IsHit()) {
+        V3_s0049_6d30 min = f.GetPoint() - B * self->GetRadius();
+        V3_s0049_6d30 w = u.GetPoint() - factors * self->GetRadius();
+        float vec = VectorLength(p - w);
+        ScratchSlots<1>();
+        float scale = VectorLength(p - self->mPosition);
+        ScratchSlots<1>();
+        float coords = VectorLength(A - min);
+        float cnt = VectorLength(A - self->mPosition);
+        *out1 = min;
+        *out2 = w;
     }
 }
 
@@ -8705,79 +8788,78 @@ bool FUN_004986d0(Block* blk)
 // @ 0x00498850
 bool FUN_00498850(Handle* h, AutoRef<IPicker> picker)
 {
-    App* app = App_Get();
-    P3 camPos;
-    char camInfo[14];
-    app->GetViewer()->GetCameraLocationInfo(&camPos, camInfo, 0, 0);
-    P3 origin;
-    origin = camPos;
+    struct P3U : P3 { __forceinline P3U() {} };
+    struct HandleSub { int a; P3 pos; };
+    struct BlockVec {
+        Block** mpBegin;
+        Block** mpEnd;
+        __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+        __forceinline Block*& operator[](int i) { Block** pe = &mpBegin[i]; return *pe; }
+    };
+    struct H {
+        static __forceinline Block* Sock(Block* b) { Block* r = b->mSocketBlock.mp; return r; }
+        static __forceinline P3* Pos(HandleSub* s) { return &s->pos; }
+        static __forceinline Block* Deref(Block*& r) { Block* q = r; return q; }
+    };
+    P3 p;
+    P3 v;
+    P3 y;
+    char fb[12];
+    App_Get()->GetViewer()->GetCameraLocationInfo(&v, fb, 0, 0);
+    y = v;
 
-    P3 tmpA, tmpB, tmpN;
-    P3* hpos = h->GetPosition(&tmpA);
-    P3* diff = FUN_0041db10(&tmpB, hpos, &camPos);
-    Vec3_s0049_8470 diffCopy = *(Vec3_s0049_8470*)diff;
-    P3* nrm = Vector3_Normalize(&tmpN, (P3*)&diffCopy);
-    P3 dir;
-    dir = *nrm;
+    p = *Vector3_Normalize(&P3U(), (const P3*)&Vec3_s0049_8470(*(Vec3_s0049_8470*)FUN_0041db10(&P3U(), h->GetPosition(&P3U()), &v)));
+    ScratchSlots<5>();
 
-    Block* pick = 0;
+    Block* cnt = 0;
     if (picker.mp != 0) {
-        int type = 1;
-        bool swapped = false;
-        P3 hit1, n1;
-        float d1;
-        bool found = picker->RayCast(type, *(Vec3C*)&origin, *(Vec3_s0049_8470*)&dir, &hit1, &n1, &d1, true);
-        P3 hit2, n2;
-        float d2;
-        if (picker->RayCast(2, *(Vec3_s0049_8470*)&origin, *(Vec3_s0049_8470*)&dir, &hit2, &n2, &d2, true)) {
-            if (!found || d1 > d2) {
-                hit1 = hit2;
-                n1 = n2;
-                swapped = true;
+        int vmin = 1;
+        P3 lo;
+        bool vlo = false;
+        P3 verts;
+        float coords;
+        bool min = picker->RayCast_Copy(vmin, *(Vec3CDer_s0049_8850*)&y, *(Vec3_s0049_8470*)&p, &lo, &verts, &coords, true);
+        P3 sp, vec;
+        float amts;
+        if (picker->RayCast(2, *(Vec3_s0049_8470*)&y, *(Vec3_s0049_8470*)&p, &sp, &vec, &amts, true)) {
+            if (!min || coords > amts) {
+                lo = sp;
+                verts = vec;
+                vlo = true;
             }
-            found = true;
+            min = true;
         }
-        if (found) {
-            if (swapped)
-                pick = picker->PickResult(2, *(Vec3_s0049_8470*)&hit1);
+        if (min) {
+            if (vlo)
+                cnt = picker->PickResult(2, *(Vec3_s0049_8470*)&lo);
             else
-                pick = picker->PickResult(type, *(Vec3_s0049_8470*)&hit1);
+                cnt = picker->PickResult(vmin, *(Vec3_s0049_8470*)&lo);
             if (h->GetTypeId() == 0x50e8e23) {
-                HandleData* hd = h->FUN_0047e680();
-                P3* p = &hd->sub.pos;
-                Vec3_s0049_8470 d3 = *(Vec3_s0049_8470*)FUN_0041db10(&tmpA, &camPos, p);
-                float len1 = VectorLength((P3*)&d3);
-                float radius = h->FUN_0047e6c0()->FUN_0043f3a0();
-                float a = len1 - radius;
-                Vec3_s0049_8470 d4 = *(Vec3_s0049_8470*)FUN_0041db10(&tmpB, &hit1, &camPos);
-                float len2 = VectorLength((P3*)&d4);
-                if (a < len2)
-                    pick = 0;
+                float w = VectorLength((const P3*)&Vec3_s0049_8470(*(Vec3_s0049_8470*)FUN_0041db10(&P3U(), &v, H::Pos((HandleSub*)&h->FUN_0047e680()->sub)))) - h->FUN_0047e6c0()->FUN_0043f3a0();
+                ScratchSlots<1>();
+                float vec = VectorLength((const P3*)&Vec3_s0049_8470(*(Vec3_s0049_8470*)FUN_0041db10(&P3U(), &lo, &v)));
+                ScratchSlots<1>();
+                if (w < vec)
+                    cnt = 0;
             }
         }
     }
 
-    bool b1 = false;
-    bool b2 = false;
-    bool same = (pick == h->FUN_0047e6c0());
-    if (!same) {
-        Block* sock = h->FUN_0047e6c0()->mSocketBlock;
-        if (sock != 0) {
-            Block* sock2 = h->FUN_0047e6c0()->mSocketBlock;
-            if (!sock2->mFlags.test(7)) {
-                Block* sock3 = h->FUN_0047e6c0()->mSocketBlock;
-                if (sock3 == pick) {
-                    b1 = true;
+    bool scale = false;
+    bool anims = false;
+    bool u = (cnt == h->FUN_0047e6c0());
+    if (!u) {
+        if (H::Sock(h->FUN_0047e6c0()) != 0) {
+            if (!H::Sock(h->FUN_0047e6c0())->mFlags.test(7)) {
+                if (H::Sock(h->FUN_0047e6c0()) == cnt) {
+                    scale = true;
                 } else {
-                    Block* sock4 = h->FUN_0047e6c0()->mSocketBlock;
-                    Block*** vec = (Block***)&sock4->mSocketBegin;
-                    int i = 0;
-                    int n = (int)((Block**)vec[1] - (Block**)vec[0]);
-                    for (; i < n; i++) {
-                        Block** pe = &vec[0][i];
-                        Block* q = *pe;
-                        if (q == pick) {
-                            b2 = true;
+                    BlockVec* p4 = (BlockVec*)&H::Sock(h->FUN_0047e6c0())->mSocketBegin;
+                    int a4 = 0;
+                    int v4 = p4->size();
+                    for (; a4 < v4; a4++) {
+                        if (H::Deref((*p4)[a4]) == cnt) {
+                            anims = true;
                             break;
                         }
                     }
@@ -8785,12 +8867,16 @@ bool FUN_00498850(Handle* h, AutoRef<IPicker> picker)
             }
         }
     }
-    if (pick == 0) {
+    if (cnt != 0) {
+        if (u || scale || anims) {
+            return false;
+        } else {
+            return true;
+        }
+    } else {
         return false;
-    } else if (!same && !b1 && !b2) {
-        return true;
+        (void)0;
     }
-    return false;
 }
 
 // @ 0x00498f10
@@ -8849,74 +8935,76 @@ Block* FUN_00498f10(Block* blk, Vec3_s0049_8470 origin, Vec3_s0049_8470 dir, Aut
 // @ 0x00499410
 Block* FUN_00499410(GeometryEntity* e, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, AutoRefCountSkinMgr skin, Vector3_s0049_9410* outPt, Vector3_s0049_9410* outN, unsigned pickFlags)
 {
-    AutoRefCountRefObj u(e->GetRefObj());
+    struct F3 {
+        float m[3];
+        __forceinline F3(float a, float b, float c) { m[0] = a; m[1] = b; m[2] = c; }
+        __forceinline const float& operator[](int i) const { return m[i]; }
+    };
+    struct V3U : Vector3_s0049_9410 { __forceinline V3U() {} };
+    struct H {
+        static __forceinline const float& At(const float* a, int i) { return a[i]; }
+        static __forceinline void Pad5() { unsigned pad[5]; }
+        static __forceinline void Pad1() { unsigned pad[1]; }
+        static __forceinline GeometryPlane MakePlane(const F3& p, const F3& n) {
+            unsigned pad[2];
+            return GeometryPlane(n[0], n[1], n[2], -Dot3(p.m, n.m));
+        }
+    };
+    AutoRefCountRefObj_s0049_9410 u((RefObj_s0049_9410_Local*)e->GetRefObj());
     Block* p30 = 0;
     int n37 = e->GetSkinIdentifierForPicking();
     Block* obj = 0;
     bool v28 = false;
-    Vector3_s0049_9410 t24;
-    Vector3_s0049_9410 v33;
+    V3Agg t24;
+    V3Agg v33;
     if (!e->TestFlag(11))
-        obj = PickBlockForPinning(e, pickFlags, org, dir, &t24, &v33, &v28, 0);
+        obj = PickBlockForPinning(e, pickFlags, org, dir, (Vector3_s0049_9410*)&t24, (Vector3_s0049_9410*)&v33, &v28, 0);
     p30 = obj;
-    *outPt = t24;
-    *outN = v33;
+    *(V3Agg*)outPt = t24;
+    *(V3Agg*)outN = v33;
     if (skin) {
         bool v14 = false;
-        Vector3_s0049_9410 t25, m;
         float n1;
-        bool t14 = skin->PickSkin(n37, org, dir, &t25, &m, &n1, 1);
+        V3Agg t25, m;
+        bool t14 = skin->PickSkin(n37, org, dir, (Vector3_s0049_9410*)&t25, (Vector3_s0049_9410*)&m, &n1, 1);
         if (n37 == 1) {
-            Vector3_s0049_9410 pos2, nrm2;
-            float t2;
-            if (skin->PickSkin(2, org, dir, &pos2, &nrm2, &t2, 1)) {
-                if (!t14 || n1 > t2) {
-                    t25 = pos2;
-                    m = nrm2;
+            V3Agg p, v;
+            float y;
+            if (skin->PickSkin(2, org, dir, (Vector3_s0049_9410*)&v, (Vector3_s0049_9410*)&p, &y, 1)) {
+                if (!t14 || n1 > y) {
+                    t25 = v;
+                    m = p;
                     v14 = true;
                 }
                 t14 = true;
             }
         }
         if (!t14) {
-            float nrm[3] = { 1.0f, 0.0f, 0.0f };
-            float pt[3] = { 0.0f, 0.0f, 0.0f };
-            GeometryPlane pl(nrm[0], nrm[1], nrm[2], -Dot3(pt, nrm));
-            Vec3C_s0049_9410 hit;
-            hit = g_15d64d8_v3c;
-            float t;
-            if (IntersectRayPlane(&org, &dir, &pl, &t)) {
-                Vector3_s0049_9410 sv, sum;
-                Vector3_Scale_s0049_9410(&sv, &t, &dir);
-                Vector3_s0049_9410 r = *VectorAdd(&sum, &org, &sv);
-                hit.x = r.x; hit.y = r.y; hit.z = r.z;
+            GeometryPlane f(H::MakePlane(F3(0.0f, 0.0f, 0.0f), F3(1.0f, 0.0f, 0.0f)));
+            Vector3_s0049_9410 hit;
+            hit = g_15d64d8;
+            float hi;
+            if (IntersectRayPlane(&org, &dir, &f, &hi)) {
+                hit = *VectorAdd(&V3U(), &org, Vector3_Scale_s0049_9410(&V3U(), &hi, &dir));
             }
             Vector3_s0049_9410 onPlane;
-            FUN_0049c630(&onPlane, hit, skin.mpObject);
-            Vector3_s0049_9410 tmp;
-            Vector3_s0049_9410 d = *VectorSub(&tmp, &onPlane, (Vector3_s0049_9410*)&hit);
-            Vector3_s0049_9410 nd;
-            Vector3_Normalize(&nd, &d);
-            if (skin->PickSkin(n37, hit, nd, &t25, &m, &n1, 1)) {
-                if (n1 < 1.0f && e->HasAnyBlockFlag())
+            FUN_0049c630_Copy(&onPlane, *(Vec3CDer_s0049_9410*)&hit, skin);
+            Vector3_s0049_9410 d = *VectorSub(&V3U(), &onPlane, &hit);
+            H::Pad5();
+            if (((SkinMgr_s0049_9410*)(SkinMgr*)skin)->PickSkin_Copy(n37, *(Vec3CDer_s0049_9410*)&hit, Vector3_Normalize_Val(&d), (Vector3_s0049_9410*)&t25, (Vector3_s0049_9410*)&m, &n1, 1)) {
+                if (n1 < 0.25f && e->HasAnyBlockFlag())
                     t14 = true;
             }
         }
         if (t14) {
-            bool take = true;
-            if (obj) {
-                Vector3_s0049_9410 tmp;
-                Vector3_s0049_9410 diff = *VectorSub(&tmp, &org, &t24);
-                if (!(VectorLength(&diff) > n1))
-                    take = false;
-            }
-            if (take) {
-                *outPt = t25;
-                *outN = m;
+            if (!obj || VectorLength(&Vector3_s0049_9410(*VectorSub(&V3U(), &org, (Vector3_s0049_9410*)&t24))) > n1) {
+                *(V3Agg*)outPt = t25;
+                *(V3Agg*)outN = m;
+                H::Pad1();
                 if (v14)
-                    p30 = skin->GetBlockAtSkinPoint(*(Vec3C_s0049_9410*)&t24, 2);
+                    p30 = ((SkinMgr_s0049_9410*)(SkinMgr*)skin)->GetBlockAtSkinPoint_Copy(2, *(Vec3CDer_s0049_9410*)&t24);
                 else
-                    p30 = skin->GetBlockAtSkinPoint(*(Vec3C_s0049_9410*)&t24, n37);
+                    p30 = ((SkinMgr_s0049_9410*)(SkinMgr*)skin)->GetBlockAtSkinPoint_Id(n37, *(Vec3C_s0049_9410*)&t24);
             }
         }
     }
@@ -9185,35 +9273,40 @@ bool FUN_0049b340(BitOwner* p)
 // @ 0x0049b460
 Matrix3_s0049_b340 GetSnapOrientation(cSPEditorBlock_s0049_b340* block, Vector3_s0049_b340 dir)
 {
-    Vector3_s0049_b340 tmp;
-    Vector3_s0049_b340 v = (*block->F3d240(&tmp, 1) - dir) * Transposed(block->mOrientation);
-    int snapCount = block->FUN_0044e800();
+    struct V3Triv { float x, y, z; };
+    Vector3_s0049_b340 found;
+    found = (dir - *block->FUN_0043d240(&Vector3_s0049_b340(), 1)) * Transposed(block->mOrientation);
+    int v = block->FUN_0044e800();
 
     if (block->TestFlag(0x31)) {
-        Vector3_s0049_b340 forward = -v;
-        forward.z = 0.0f;
-        forward = Normalize(forward);
-        Vector3_s0049_b340 up = -g_ZAxis_s0049_b340;
-        Vector3_s0049_b340 right = Cross(up, forward);
-        Matrix3_s0049_b340 basis;
-        basis.xAxis = right;
-        basis.yAxis = up;
-        basis.zAxis = forward;
-        return basis * block->mOrientation;
-    }
-
-    if (snapCount < 1)
+        Vector3_s0049_b340 a;
+        a = -found;
+        a[2] = 0.0f;
+        *(V3Triv*)&a = *(const V3Triv*)&Normalize(a);
+        Scratch<5>();
+        Vector3_s0049_b340 base;
+        base = -g_ZAxis_s0049_b340;
+        Vector3_s0049_b340 ptr = Cross(base, a);
+        Matrix3_s0049_b340 ok;
+        *(V3Triv*)&ok[0] = *(V3Triv*)&ptr;
+        *(V3Triv*)&ok[1] = *(V3Triv*)&base;
+        *(V3Triv*)&ok[2] = *(V3Triv*)&a;
+        return MulMat_b340(ok, block->mOrientation);
+    } else if (v > 0) {
+        cSPEditorSnapVector j = block->GetBounds_Copy(*(Vector3Copy_s0049_b340*)&dir, -1.0f);
+        Vector3_s0049_b340 u;
+        u = -j.mNormal;
+        Vector3_s0049_b340 key;
+        key = -g_ZAxis_s0049_b340;
+        Vector3_s0049_b340 hit = Cross(key, u);
+        Matrix3_s0049_b340 ptr;
+        *(V3Triv*)&ptr[0] = *(V3Triv*)&hit;
+        *(V3Triv*)&ptr[1] = *(V3Triv*)&key;
+        *(V3Triv*)&ptr[2] = *(V3Triv*)&u;
+        return MulMatPod_b340(ptr, block->mOrientation);
+    } else {
         return g_IdentityMatrix;
-
-    cSPEditorSnapVector snap = block->GetBounds(dir, -1.0f);
-    Vector3_s0049_b340 forward = -snap.mNormal;
-    Vector3_s0049_b340 up = -g_ZAxis_s0049_b340;
-    Vector3_s0049_b340 right = Cross(up, forward);
-    Matrix3_s0049_b340 basis;
-    basis.xAxis = right;
-    basis.yAxis = up;
-    basis.zAxis = forward;
-    return basis * block->mOrientation;
+    }
 }
 
 // @ 0x0049b8b0
@@ -9642,72 +9735,90 @@ void cSPTransform_s0049_cfd0::TransformVector(cSPVector3_s0049_cfd0* out)
 bool FUN_49d6b0(cSPEditorBlock_s0049_cfd0* block, cSPVector3_s0049_cfd0 a, cSPVector3_s0049_cfd0 b,
                 cSPEditorSkinManager_s0049_cfd0* skin, bool flag, float dist)
 {
-    int sym = block->GetSymmetrySign();
-
-    cSPVector3_s0049_cfd0 n;
-    Vector3_Normalize_cfd0(&n, &b);
-    b = n;
-    if (AbsF_cfd0(b.x) < g_13f9428) {
-        if (sym != 0) {
-            b.x = (float)sym * g_13f9428;
+    struct V3Triv { float x, y, z; };
+    struct M3Triv { float f[9]; };
+    struct V3Read {
+        float x, y, z;
+        __forceinline float operator[](int i) const { return (&x)[i]; }
+    };
+    struct V3FromX {
+        float x, y, z;
+        __forceinline V3FromX(const Vector3X_cfd0& o) { x = o.x; y = o.y; z = o.z; }
+    };
+    struct H {
+        static __forceinline void SetSomeVec(cSPEditorBlock_s0049_cfd0* blk, Vector3Copy_cfd0 src) {
+            *(V3Triv*)&blk->mSomeVec = *(V3Triv*)&src;
         }
-        else {
-            b.x = (g_1485378 > b.x) ? g_13ef56c : g_13f9428;
-        }
-        cSPVector3_s0049_cfd0 n2;
-        Vector3_Normalize_cfd0(&n2, &b);
-        b = n2;
-    }
+    };
 
-    cSPVector3_s0049_cfd0 hit;
-    cSPVector3_s0049_cfd0 nrm;
-    bool picked = skin->PickSkin(0, a, b, &hit, &nrm, 0, 0);
-    cSPVector3_s0049_cfd0 d = FUN_0041db10(block->mPosition, hit);
-    float len = VectorLength_cfd0(d);
-    if (!picked) return false;
-    if (dist <= len) return false;
+    cSPVector3_s0049_cfd0 p;
+    int it = block->GetSymmetrySign();
 
-    bool noSym = (sym == 0);
-    bool usingSym = block->mpEditorModel->UsingSymmetry();
-    if (!noSym) {
-        block->mpEditorModel->FUN_4adc20(0);
-    }
-
-    block->mSomeVec = nrm;
-
-    cSPMatrix3_s0049_cfd0 orient = block->mBaseOrientation;
-    if (flag) {
-        cSPMatrix3_s0049_cfd0 res;
-        FUN_49c140_cfd0(&res, block, nrm);
-        orient = res;
-    }
-
-    block->mpEditorModel->FUN_4adc20(0);
-    RepinBlockToTorso_cfd0(block, hit, orient, false);
-    block->mpEditorModel->FUN_4adc20(usingSym);
-
-    if (block->mFlags.test(0xf)) {
-        float s = g_1485720;
-        if (block->mFlags.test(0x22)) s = g_1485548;
-
-        cSPVector3_s0049_cfd0 pos = block->mPosition;
-        cSPMatrix3_s0049_cfd0 o1 = block->mBaseOrientation;
-        cSPMatrix3_s0049_cfd0 o2 = block->mUserOrientation;
-        bool ok = FUN_498470_cfd0(block, &pos, &o1, &o2, 0, s, 0, 1);
-        if (ok) {
-            if (flag) {
-                block->SetUserOrientation(o2);
+    *(V3Triv*)&b = *(const V3Triv*)&Normalize_cfd0(b);
+    Scratch<5>();
+    if ((double)(float)::fabs((double)(*(const V3Read*)&b)[0]) < g_13f9428) {
+        if (it != 0) {
+            b[0] = (float)it * g_13f9428;
+        } else {
+            if (0.0f > b[0]) {
+                b[0] = g_13ef56c;
+            } else {
+                b[0] = g_13f9428;
             }
-            else {
-                o1 = block->mBaseOrientation;
-            }
-            RepinBlockToTorso_cfd0(block, pos, o1, false);
         }
+        *(V3Triv*)&b = *(const V3Triv*)&Normalize_cfd0(b);
+        Scratch<5>();
     }
 
-    cSPEditorBlock_s0049_cfd0* found = skin->GetBlockOnSkin(0, hit);
-    found->AddChild(block);
-    return true;
+    float w;
+    cSPVector3_s0049_cfd0 found;
+    bool res = skin->PickSkin_Copy(0, *(Vector3Copy_cfd0*)&a, *(Vector3Copy_cfd0*)&b, &found, &p, 0, 0);
+    w = VectorLength_cfd0(*(const cSPVector3_s0049_cfd0*)&V3FromX(SubVecX_cfd0(block->mPosition, found)));
+    if (res && dist > w) {
+        Scratch<1>();
+        bool h = (it == 0);
+        bool count = block->GetModel()->UsingSymmetry();
+        if (!h) {
+            block->GetModel()->FUN_4adc20(0);
+        }
+
+        H::SetSomeVec(block, *(Vector3Copy_cfd0*)&p);
+
+        cSPMatrix3_s0049_cfd0 dst = block->mBaseOrientation;
+        if (flag) {
+            dst = FUN_49c140_Val(block, p);
+        }
+
+        block->GetModel()->FUN_4adc20(0);
+        RepinBlockToTorso_cfd0(block, found, dst, false);
+        block->GetModel()->FUN_4adc20(count);
+
+        if (block->mFlags.test(0xf)) {
+            float j = g_1485720;
+            if (block->mFlags.test(0x22)) j = g_1485548;
+
+            cSPVector3_s0049_cfd0 base;
+            base = block->mPosition;
+            cSPMatrix3_s0049_cfd0 t(block->mBaseOrientation);
+            cSPMatrix3_s0049_cfd0 dir(block->mUserOrientation);
+            bool key = FUN_498470_cfd0(block, &base, &t, &dir, 0, j, 0, 1);
+            Scratch<9>();
+            if (key) {
+                if (flag) {
+                    block->SetUserOrientation(dir);
+                    Scratch<9>();
+                } else {
+                    *(M3Triv*)&t = *(M3Triv*)&block->mBaseOrientation;
+                }
+                RepinBlockToTorso_cfd0(block, base, t, false);
+            }
+        }
+
+        cSPEditorBlock_s0049_cfd0* axis = skin->GetBlockOnSkin(0, found);
+        axis->AddChild(block);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0049dca0
@@ -10104,35 +10215,56 @@ void GetAllLimbs(cSPEditorBlock_s0049_fbd0* block, LimbVec<cSPEditorBlock_s0049_
 // @ 0x004a02b0
 void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVector3_s0049_fbd0 q)
 {
-    cSPVector3_s0049_fbd0 c(block->mPosition);
-    Vector3T_s0049_fbd0 pMinusC, qMinusC, pOffsetForNormal;
-    PodVec v1 = *(PodVec*)FUN_41db10(&pMinusC, &p, &c);
-    float len1 = VectorLength((Vector3T_s0049_fbd0*)&v1);
-    PodVec v2 = *(PodVec*)FUN_41db10(&qMinusC, &q, &c);
-    float len2 = VectorLength((Vector3T_s0049_fbd0*)&v2);
-    PodVec v3 = *(PodVec*)FUN_41db10(&pOffsetForNormal, &p, &c);
-    Vector3T_s0049_fbd0 n;
-    Vector3_Normalize(&n, (Vector3T_s0049_fbd0*)&v3); // 0x00436ce0
-    LimbVec<cSPEditorBlock_s0049_fbd0*>* kids = &block->mChildren;
-    int i = 0;
-    int cnt = kids->e - kids->b;
-    for (; i < cnt; i++) {
-        cSPEditorBlock_s0049_fbd0* blk = (*kids)[i];
-        if (blk->mFlags.test(0xc)) {
-            PodVec q2;
-            q2.x = q.x; q2.y = q.y; q2.z = q.z;
-            RepinBlockToTorso(blk, *(cSPVector3_s0049_fbd0*)&q2, cSPMatrix3_s0049_fbd0(blk->mTorsoMat), false);
+    struct V3Sub : cSPVector3_s0049_fbd0 {
+        __forceinline V3Sub(const cSPVector3_s0049_fbd0& o) : cSPVector3_s0049_fbd0(o) {}
+    };
+    struct M3Sub : cSPMatrix3_s0049_fbd0 {
+        __forceinline M3Sub(const Matrix33T_s0049_fbd0& o) : cSPMatrix3_s0049_fbd0(o) {}
+    };
+    struct H {
+        static __forceinline void Pad1() { unsigned s[1]; }
+        static __forceinline void Pad5() { unsigned s[5]; }
+        static __forceinline void CopyV(Vector3T_s0049_fbd0& dst, const Vector3T_s0049_fbd0& r) {
+            dst.x = r.x;
+            dst.y = r.y;
+            dst.z = r.z;
+        }
+        static __forceinline float Add3(float a, float b, float c) {
+            return (a + b) + c;
+        }
+        static __forceinline cSPEditorBlock_s0049_fbd0* Deref(cSPEditorBlock_s0049_fbd0** p) {
+            return *p;
+        }
+    };
+    cSPVector3_s0049_fbd0 lo(block->mPosition);
+    float vec = VectorLength(&Vector3T_s0049_fbd0(*FUN_41db10(&Vector3T_s0049_fbd0(), &p, &lo)));
+    H::Pad1();
+    float scale = VectorLength(&Vector3T_s0049_fbd0(*FUN_41db10(&Vector3T_s0049_fbd0(), &q, &lo)));
+    H::Pad1();
+    Vector3T_s0049_fbd0 position;
+    Vector3_Normalize(&position, &Vector3T_s0049_fbd0(*FUN_41db10(&Vector3T_s0049_fbd0(), &p, &lo)));
+    H::Pad5();
+    LimbVec<cSPEditorBlock_s0049_fbd0*>* min = &block->mChildren;
+    int amts = 0;
+    int amount = min->e - min->b;
+    for (; amts < amount; amts++) {
+        cSPEditorBlock_s0049_fbd0* v = H::Deref(min->at(amts));
+        cSPVector3_s0049_fbd0 w;
+        if (v->mFlags.test(0xc)) {
+            *(PodVec*)&w = *(PodVec*)&q;
+            typedef void (__cdecl *OrigFn)(cSPEditorBlock_s0049_fbd0*, cSPVector3_s0049_fbd0, cSPMatrix3_s0049_fbd0, bool);
+            typedef void (__cdecl *SubFn)(cSPEditorBlock_s0049_fbd0*, V3Sub, M3Sub, bool);
+            ((SubFn)(OrigFn)&RepinBlockToTorso)(v, w, v->mTorsoMat, false);
         } else if (block->mFlags.test(0xa)) {
-            cSPVector3_s0049_fbd0 bp(blk->mPosition);
-            Vector3T_s0049_fbd0 bpMinusC, scaledAxis, repinPos;
-            PodVec d = *(PodVec*)FUN_41db10(&bpMinusC, &bp, &c);
-            float dot = d.x * n.x + d.y * n.y + d.z * n.z;
-            float ratio = dot / len1;
-            float scaled = ratio * len2;
-            float diff = scaled - dot;
-            cSPVector3_s0049_fbd0 w(*FUN_41dca0(&scaledAxis, &n, &diff));
-            PodVec r = *(PodVec*)FUN_41dc10(&repinPos, &bp, &w);
-            RepinBlockToTorso(blk, *(cSPVector3_s0049_fbd0*)&r, cSPMatrix3_s0049_fbd0(*(const Mat3B*)&blk->mTorsoMat), false);
+            cSPVector3_s0049_fbd0 loVal(v->mPosition);
+            Vector3T_s0049_fbd0 rngs(*FUN_41db10(&Vector3T_s0049_fbd0(), &loVal, &lo));
+            float num = H::Add3(rngs.x * position.x, rngs.y * position.y, rngs.z * position.z);
+            float mn = num / vec;
+            float vmax = mn * scale;
+            float vmin = vmax - num;
+            cSPVector3_s0049_fbd0 pts2(*FUN_41dca0(&Vector3T_s0049_fbd0(), &position, &vmin));
+            H::CopyV(w, *FUN_41dc10(&Vector3T_s0049_fbd0(), &loVal, &pts2));
+            RepinBlockToTorso(v, w, cSPMatrix3_s0049_fbd0(*(const Mat3B*)&v->mTorsoMat), false);
         }
     }
 }

@@ -1,2 +1,1 @@
-00665d30  1039  ReloadCallback: complete behaviour (window lookup/assign, layout Init/SetParentWin/SetReloadCallback, teardown+erase); large scheduling/helper-shape gap
 00666a60  8  WidA ctor: only diff is xor ebx,ebx scheduled after arg load instead of at entry
