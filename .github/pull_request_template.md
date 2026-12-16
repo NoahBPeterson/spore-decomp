@@ -1,6 +1,7 @@
 ## Functions
 
-<!-- One line per function this pull request matches or improves: address, name, and its state now. -->
+<!-- Please combine your matches into one pull request (about 10 to 50 functions), not one per function.
+     One line per function this pull request matches or improves: address, name, and its state now. -->
 - `0x________` `Name`: matched / improved (N bytes still differ)
 
 ## Model or tool
