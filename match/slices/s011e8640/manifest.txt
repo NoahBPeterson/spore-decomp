@@ -11,3 +11,4 @@ slices/s011e8640/s011e8640.cpp  ?TrimZeros@@YAPADPAD@Z  011e9170  /vc71 /O2 /MD 
 slices/s011e8640/s011e8640.cpp  ?StringAppend@@YAPADPADPBD@Z  011e8b50  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e8640/s011e8640.cpp  ?ParseWidth@@YAPADPADPAH@Z  011e92c0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e8640/s011e8640.cpp  ?ParsePrecision@@YAPADPADPAH@Z  011e9300  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e8640/s011e8640.cpp  ?EmitInt@@YAHAAPADNIHPAH@Z  011e8e00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
