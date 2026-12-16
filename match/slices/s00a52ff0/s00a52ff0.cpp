@@ -482,24 +482,27 @@ NOINLINE bool Play::GetParam(unsigned key, AtomValue* out)
 {
     ParamTable_a53730* table = *(ParamTable_a53730**)((char*)this + 0x14);
     unsigned keyCopy = key;
-    BucketIter_a53730 found = table->Bucket_a53730((const Symbol*)&keyCopy, BucketTag(), BucketTag());
+    BucketTag eq;
+    BucketIter_a53730 found = table->Bucket_a53730((const Symbol*)&keyCopy, BucketTag(), eq);
     ParamNode* node = found.mpNode;
-    if ((ParamNode*)table->mpBucketArray[table->mnBucketCount] == node)
-        return false;
-    const AtomValue* v = (const AtomValue*)&node->mValue.a_type;
-    switch (v->a_type) {
-    case 1:
-        out->a_type = 0;
-        out->a_float = v->a_float;
-        return true;
-    case 2:
-        out->a_type = 1;
-        out->a_sym = v->a_sym;
-        out->a_sym2 = v->a_sym2;
-        return true;
-    default:
-        return false;
+    bool bFound = (ParamNode*)table->mpBucketArray[table->mnBucketCount] != node;
+    if (bFound) {
+        const AtomValue* v = (const AtomValue*)&node->mValue.a_type;
+        switch (v->a_type) {
+        case 1:
+            out->a_type = 0;
+            out->a_float = v->a_float;
+            return true;
+        case 2:
+            out->a_type = 1;
+            out->a_sym = v->a_sym;
+            out->a_sym2 = v->a_sym2;
+            return true;
+        default:
+            return false;
+        }
     }
+    return bFound;
 }
 
 // @ 0xa53b20
