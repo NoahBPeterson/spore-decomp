@@ -3208,6 +3208,8 @@ struct cSPEditorBlock_s0049_c210 {
     bitset_s0049_c210<60> mFlags;                           // +0xdc8
     void FUN_438700(cSPEditorBlock_s0049_c210* block);      // @ 0x438700
     bool FUN_43c510();                                      // @ 0x43c510
+    bool IsBeingDeleted();                                  // @ 0x435c80 (thiscall form)
+    void* GetSkin() const { return mSkin; }
     void GetOffsetA(cSPVector3_s0049_c210* out, bool f);    // @ 0x438120
     void GetOffsetB(cSPVector3_s0049_c210* out, bool f);    // @ 0x4381e0
     void Place(cSPVector3_s0049_c210 a, cSPVector3_s0049_c210 b);      // @ 0x437b00
@@ -9704,29 +9706,62 @@ cSPVector3_s0049_c210* FUN_49c630(cSPVector3_s0049_c210* out, cSPVector3_s0049_c
 }
 }}  // namespace SP::EditorUtils
 
+// Trivially copied 3x3 rotation and the SP::Transform the tracker list stores (its translation and rotation
+// setters bump the modification count and set the 4/2 flags).
+struct Mat33Base_c8f0 { float m[9]; Mat33Base_c8f0() {} };
+struct Rot33_c8f0 : Mat33Base_c8f0 {
+    Rot33_c8f0() {}
+    Rot33_c8f0(const Mat33Base_c8f0& b) : Mat33Base_c8f0(b) {}
+};
+struct Vec3_c8f0 { float x, y, z; };
+struct Transform_c8f0 {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vec3_c8f0 mTranslation;
+    float mScale;
+    Rot33_c8f0 mRotation;
+    Transform_c8f0();                                             // @ 0x409930
+    Transform_c8f0& operator=(const Transform_c8f0& t);           // @ 0x537dc0
+    void SetTranslation(const Vec3_c8f0& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
+    void SetRotation(const Rot33_c8f0& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
+};
+struct TrackerRecord_c8f0 {
+    cSPEditorBlock_s0049_c210* block;
+    Transform_c8f0 transform;
+    TrackerRecord_c8f0() : block(0) {}
+};
+cSPMatrix3_s0049_c210 Transposed_c8f0(const cSPMatrix3_s0049_c210& m);   // @ 0x41ded0
+Mat33Base_c8f0 MulRot_c8f0(const cSPMatrix3_s0049_c210& a, const cSPMatrix3_s0049_c210& b);   // @ 0x41de20 (operator*)
+// Local names (tr = orientation, a = offset, rot = translation, record = rotation, w = transform, x = record)
+// are chosen for the /Od slot order, which follows the names. ScratchSlots<9> is the frame of an inlined helper.
 // @ 0x0049c8f0
 namespace SP { namespace EditorUtils {
 void BuildBlockTransforms(cSPEditorBlock_s0049_c210* block, vector<TrackerRecord>* out, bool recurse)
 {
-    if (!block) return;
-    if (FUN_435c80(block)) return;
-    vector<AutoRefCount_s0049_c210<cSPEditorBlock_s0049_c210> >* syms = &block->mSymmetricBlocks;
-    int count = syms->size();
-    for (int i = 0; i < count; i++) {
-        cSPEditorBlock_s0049_c210* sym = syms->mpBegin[i];
-        if (!FUN_435c80(sym) && sym->mSkin == 0) {
-            cSPMatrix3_s0049_c210 orient = block->mOrientation;
-            cSPVector3_s0049_c210 rel = sym->mPosition - block->mPosition;
-            cSPVector3_s0049_c210 a = orient * rel;
-            cSPVector3_s0049_c210 b = orient * sym->mRestPose;
-            TrackerRecord rec;
-            rec.block = block;
-            rec.transform = cSPTransform_s0049_c210();
-            rec.transform.mTranslation = a + b;
-            rec.transform.mRotation = orient;
-            out->push_back(rec);
+    if (block && !block->IsBeingDeleted()) {
+        vector<AutoRefCount_s0049_c210<cSPEditorBlock_s0049_c210> >* syms = &block->mSymmetricBlocks;
+        int i = 0;
+        int count = syms->size();
+        for (; i < count; i++) {
+            cSPEditorBlock_s0049_c210* sym = (*syms)[i];
+            if (sym->IsBeingDeleted() && sym->GetSkin() == 0) {
+                cSPMatrix3_s0049_c210 tr;
+                tr.Assign(block->mOrientation);
+                cSPVector3_s0049_c210 a = sym->mPosition - block->mPosition;
+                Vector3T_s0049_c210 rot = a * Transposed_c8f0(tr);
+                Rot33_c8f0 record = MulRot_c8f0(*(const cSPMatrix3_s0049_c210*)&sym->mRestPose, Transposed_c8f0(tr));
+                Transform_c8f0 w;
+                w.SetTranslation((const Vec3_c8f0&)rot);
+                w.SetRotation(record);
+                TrackerRecord_c8f0 x;
+                x.block = sym;
+                x.transform = w;
+                out->push_back((const TrackerRecord&)x);
+                ScratchSlots<9>();
+            } else if (recurse) {
+                BuildBlockTransforms(sym, out, recurse);
+            }
         }
-        if (recurse) BuildBlockTransforms(sym, out, recurse);
     }
 }
 }}  // namespace SP::EditorUtils
