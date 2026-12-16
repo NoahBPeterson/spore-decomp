@@ -225,14 +225,13 @@ void __stdcall CallManager3(int a, int b)
 // @ 0x006e6600  rw::graphics::EmbeddedState::SetDeviceState
 extern "C" void* FUN_00f473a0(unsigned int, const char*, int, int, int, int);        // operator new (EAAllocate)
 extern "C" void  FUN_00f47380(void*);                                                // operator delete
-extern "C" void  __fastcall FUN_011f0270(void* raster, int, void* pixels, int mip);  // Raster::SetMipLevelData (thiscall)
+struct RwRaster_6e6600 { void SetMipLevelData(void* pixels, int mip); };          // 0x011f0270 (thiscall)
 
 void* EmbeddedState_SetDeviceState()
 {
     void* mgr = FUN_0067dd60();
     typedef void*(__thiscall* CreateRasterFn)(void*, int, int, int, int, int, int);
-    CreateRasterFn create = (CreateRasterFn)(*(void***)mgr)[0x40 / 4];
-    void* raster = create(mgr, 0x100, 0x100, 1, 8, 0x15, 0);
+    void* raster = ((CreateRasterFn)(*(void***)mgr)[0x40 / 4])(mgr, 0x100, 0x100, 1, 8, 0x15, 0);
 
     unsigned int* pixels = (unsigned int*)FUN_00f473a0(0x40000, "Graphics", 0, 0, 0, 0);
 
@@ -240,13 +239,10 @@ void* EmbeddedState_SetDeviceState()
     unsigned int* dst = pixels;
     for (int row = 0; row < 0x100; ++row) {
         for (int col = 0; col < 0x100; ++col) {
-            int t0 = col - row;
-            int a = t0 < 0 ? -t0 : t0;
-            int t1 = col + row - 0x100;
-            int b = t1 < 0 ? -t1 : t1;
-            if (a >= 0x40 && b >= 0x40)
+            const int a = abs(col - row);
+            if (a >= 0x40 && abs(col + row - 0x100) >= 0x40)
                 dst[col] = 0xffffff;
-            else if (a >= 0x10 && b >= 0x10)
+            else if (a >= 0x10 && abs(col + row - 0x100) >= 0x10)
                 dst[col] = 0xffffffff;
             else
                 dst[col] = 0xffff0000;
@@ -260,7 +256,7 @@ void* EmbeddedState_SetDeviceState()
         Fn f = (Fn)(*(void***)m2)[0x34 / 4];
         f(m2, raster);
     }
-    FUN_011f0270(*(void**)raster, 0, pixels, 0);
+    (*(RwRaster_6e6600**)raster)->SetMipLevelData(pixels, 0);
     FUN_00f47380(pixels);
     return raster;
 }
