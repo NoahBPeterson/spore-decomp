@@ -474,24 +474,62 @@ void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
     mpCapacity = nd + n;
 }
 
-// @ 0x00a3fa50
-VecTE::VecTE(const VecTE& src)
+// VecTE's copy constructor as eastl writes it: VectorBase(n, allocator) inline, then
+// mpEnd = uninitialized_copy_ptr(...) through 0x00a3f660, which is uninitialized_copy_impl(generic_iterator first,
+// last, result, tag) returning a generic_iterator in a hidden slot.
+struct Tag_a3fa50 {};
+template <typename It> struct GenIter_a3fa50 {
+    It mIterator;
+    GenIter_a3fa50() : mIterator(It()) {}
+    explicit GenIter_a3fa50(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_a3fa50<TrackEntry*> __cdecl UninitCopy_a3fa50(GenIter_a3fa50<const TrackEntry*> first, GenIter_a3fa50<const TrackEntry*> last,
+                                                     GenIter_a3fa50<TrackEntry*> result, Tag_a3fa50 tag);
+static __forceinline TrackEntry* UninitCopyNoTag_a3fa50(const TrackEntry* first, const TrackEntry* last, TrackEntry* result)
 {
-    int n = src.mpEnd - src.mpBegin;
-    TrackEntry* p = 0;
-    if (n != 0)
-        p = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
-    mpBegin = p;
-    mpEnd = p;
-    mpCapacity = p + n;
-    TrackEntry* out = 0;
-    try {
-        UninitCopyTrackEntriesOut(&out, src.mpBegin, src.mpEnd, p, &src);
-    } catch (...) {
-        if (p != 0) operator delete(p);
-        throw;
+    Tag_a3fa50 tag;
+    const GenIter_a3fa50<TrackEntry*> i(UninitCopy_a3fa50(GenIter_a3fa50<const TrackEntry*>(first), GenIter_a3fa50<const TrackEntry*>(last),
+                                                         GenIter_a3fa50<TrackEntry*>(result), tag));
+    return i.base();
+}
+void* EastlAllocAligned_a3fa50(unsigned n, unsigned alignment, unsigned offset, int flags);
+struct Alloc_a3fa50 {
+    void* allocate(unsigned n, int flags = 0) { return operator new[](n, kEastlTag, flags, 0, kEastlAllocFile, 0xd1); }
+    void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0) { return EastlAllocAligned_a3fa50(n, alignment, offset, flags); }
+};
+// eastl::allocate_memory.
+static __forceinline void* AllocateMemory_a3fa50(Alloc_a3fa50& a, unsigned n, unsigned alignment, unsigned alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
+struct VecBase_a3fa50 {
+    TrackEntry* mpBegin;
+    TrackEntry* mpEnd;
+    TrackEntry* mpCapacity;
+    VecBase_a3fa50(unsigned n)
+    {
+        Alloc_a3fa50 a;
+        mpBegin = n ? (TrackEntry*)AllocateMemory_a3fa50(a, n * sizeof(TrackEntry), 4, 0) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
     }
-    mpEnd = out;
+    ~VecBase_a3fa50()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+struct Vec_a3fa50 : VecBase_a3fa50 {
+    Vec_a3fa50(const Vec_a3fa50& x);
+};
+// @ 0x00a3fa50
+Vec_a3fa50::Vec_a3fa50(const Vec_a3fa50& x)
+    : VecBase_a3fa50((unsigned)(x.mpEnd - x.mpBegin))
+{
+    mpEnd = UninitCopyNoTag_a3fa50(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // a default item built on the stack for the reallocating insert: its atom vector starts empty and frees its heap
