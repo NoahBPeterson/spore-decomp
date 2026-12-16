@@ -129,3 +129,4 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetUIState@cSPEditorBlock_s0043_a460@SP@@QAE_NW4eBlockUIState_s0043_a460@2@_N11@Z  0043a5e0  /Od /Ob1 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?GetSkinIdentifierForPicking@cSPEditorBlock_s0043_a460@SP@@QAEHXZ  0043a870  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?Fb90@cSPEditorBlock_s0043_a460@SP@@QAE_NE@Z  0043ab90  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?F3AC40@cSPEditorBlock_s0043_ac40@SP@@QAE_NHEE@Z  0043ac40  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
