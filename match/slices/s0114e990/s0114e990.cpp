@@ -627,7 +627,7 @@ int __cdecl PauseProcess(Pause* self, AudioProcessContext* ctx)
                 rampCount = numSamples;
                 self->mPauseState = 3;
             }
-            step = (1.0f - self->mfGain);
+            step = (1.0f - self->mfGain) / (f32)(s32)ramp;
         }
         else
         {
@@ -641,10 +641,9 @@ int __cdecl PauseProcess(Pause* self, AudioProcessContext* ctx)
                 self->mPauseState = 0;
                 self->muSampleCursor = 0;
             }
-            step = self->mfGain * -1.0f;
+            step = self->mfGain * -1.0f / (f32)(s32)ramp;
         }
 
-        step = step / (f32)(s32)ramp;
         const u32 remaining = numSamples - rampCount;
 
         f32 lastGain = 2.0f;
@@ -671,10 +670,10 @@ int __cdecl PauseProcess(Pause* self, AudioProcessContext* ctx)
             self->mfGain = 0.0f;
         else
             self->mfGain = lastGain;
-    }
 
-    AudioChannelBuffer* tmp = ctx->mpDstBuffer;
-    ctx->mpDstBuffer = ctx->mpSrcBuffer;
-    ctx->mpSrcBuffer = tmp;
+        AudioChannelBuffer* tmp = ctx->mpDstBuffer;
+        ctx->mpDstBuffer = ctx->mpSrcBuffer;
+        ctx->mpSrcBuffer = tmp;
+    }
     return 1;
 }
