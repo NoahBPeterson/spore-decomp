@@ -938,8 +938,7 @@ struct HMap {
     HIter* FindRet(void* out, const void* key);         // 0x007e2ea0 (same function; callers that read eax)
     void Find2(void* out, const void* key);             // 0x0041fb20
     uint32_t EraseKey(const unsigned __int64* key);     // 0x006a43b0
-    HIter Erase(HIter pos);                             // 0x006a4450
-    __forceinline void Erase(HIter* out, HIter pos) { *out = Erase(pos); }
+    HIter* Erase(HIter* ret, HIter pos);                // 0x006a4450 (hidden return slot pushed explicitly)
     void ClearBuckets(void** b, uint32_t n);       // 0x042a7b0 (thiscall)
 };
 struct HashMapKey8 {
@@ -1439,14 +1438,15 @@ uint32_t HMap::EraseKey(const unsigned __int64* key)
     return before - mnElementCount;
 }
 
-// @ 0x006a4450 ?Erase@HMap@@QAE?AUHIter@@U2@@Z
-HIter HMap::Erase(HIter pos)
+// @ 0x006a4450
+HIter* HMap::Erase(HIter* ret, HIter pos)
 {
-    HIter result(pos);
-    result.node = static_cast<const HNode*>(result.node)->mpNext;
-    while (!result.node) {
-        ++result.bucket;
-        result.node = *result.bucket;
+    HNode* next = static_cast<HNode*>(pos.node)->mpNext;
+    ret->bucket = pos.bucket;
+    ret->node = next;
+    while (!ret->node) {
+        ++ret->bucket;
+        ret->node = *ret->bucket;
     }
     HNode** pBucket = (HNode**)pos.bucket;
     HNode* prev = *pBucket;
@@ -1466,7 +1466,7 @@ HIter HMap::Erase(HIter pos)
         value->Release();
     operator delete[](node);
     --mnElementCount;
-    return result;
+    return ret;
 }
 
 // @ 0x006a44d0
