@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-00aa43c0  156  cParticleLifeCommand::Execute: MainArguments(&n,1,MAX) life min/max, preroll default (max(v,0.5f)) and propagateAlways/propagateIfKilled flag set/clear all present.  Remaining diff is register allocation (original cArguments* in EDI vs our EBX) and the preroll ternary codegen (original selects the source address with lea+fld, ours selects the value with comiss+movaps).  equiv: WEAK 126 valid (need 200), 81.7% cov (need 60%), no mismatch.

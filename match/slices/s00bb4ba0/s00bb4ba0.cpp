@@ -192,7 +192,7 @@ void cStarManager::FUN_00bb4ba0()
         cSPGameDataUFO* ufo = FUN_00c30c60(FUN_01021300()) ? FUN_00c30c60(FUN_01021300()) : FUN_01021240();
         if (ufo) {
             cSPGameDataUFO** end = mPlanets.mpEnd;
-            cSPGameDataUFO** it = FindUFO(mPlanets.mpBegin, end, ufo);
+            cSPGameDataUFO** it = FindUFO(mPlanets.mpBegin, mPlanets.mpEnd, ufo);
             if (it != end)
                 mPlanets.erase(it);
         }

@@ -218,7 +218,12 @@ void hkClosestRayHitCollector::addRayHit(const hkCdBody& cdBody, const hkShapeRa
 	// fcomp + test ah,5 / jp: plain "<" (false when unordered)
 	if (hitInfo.m_hitFraction < m_rayHit.m_hitFraction)
 	{
-		memcpy(&m_rayHit, &hitInfo, 0x18);                      // six raw dwords: normal, shapeKey, hitFraction
+		m_rayHit.m_normal.x = hitInfo.m_normal.x;
+		m_rayHit.m_normal.y = hitInfo.m_normal.y;
+		m_rayHit.m_normal.z = hitInfo.m_normal.z;
+		m_rayHit.m_normal.w = hitInfo.m_normal.w;
+		m_rayHit.m_shapeKey = hitInfo.m_shapeKey;
+		m_rayHit.m_hitFraction = hitInfo.m_hitFraction;
 		const hkCdBody* root = &cdBody;
 		while (root->m_parent)
 			root = root->m_parent;

@@ -83,6 +83,13 @@ no match). You can run the same check locally (below) before you open the pull r
    (every one in a batch, and each replacement), run `task.py <address>`: it checks claims live, including draft pull
    requests opened minutes ago, and says whose they are. If someone else has it, pick another function unless they
    agree to hand it over. A local queue or reservation is not a claim; only an open pull request is.
+   **Put your matches together in one pull request**, not one pull request per function: every pull request is reviewed
+   and merged by hand, so ten functions in one land much sooner than ten pull requests. One draft claims them all: list
+   the addresses in its description on `claim:` lines (`claim: 0x00529690 0x005296c0`, one or more per line), and edit
+   the description when you add or drop one. About 10 to 50 functions, or a day's work, is a good size; stay under 300
+   changed files, where GitHub stops showing the diff. Each function is credited the same either way. Proven-equivalent
+   functions and notes can go in the same pull request. Before marking it ready, take out any function that does not
+   pass, so it does not hold up the rest; it can go in your next one.
 4. **Write, build, compare.** Edit the source, then `.venv/bin/python tools/contrib/check.py 0x00529690`. In a big file,
    `check.py 0x00529690 --fast` compiles only what the function needs (checked once against the whole file; a MATCH is
    always confirmed on the whole file). It prints
@@ -93,7 +100,7 @@ no match). You can run the same check locally (below) before you open the pull r
    up the difference in `docs/codegen.md`: most residual diffs are a known lever (`__restrict`, a single-expression
    virtual call, `_ReadWriteBarrier()`, declaration order, ...).
 5. **On MATCH**, `check.py` records it for you: it adds the function's `manifest.txt` line and removes its
-   `nonmatching.txt` (or `partial.txt`) line. Mark the pull request ready and fill in the template, including the
+   `nonmatching.txt` (or `partial.txt`) line. When the batch is done, mark the pull request ready and fill in the template, including the
    model or tool that wrote the code. (`--dry-run` prints those changes instead of making them.) **A pull request
    is merged only when it is open and marked ready: drafts are never merged**, however long they wait. Each time you
    open a new pull request, check that none of your earlier finished ones was left in draft by mistake

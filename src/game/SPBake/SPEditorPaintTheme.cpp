@@ -71,6 +71,10 @@ extern "C" void InitEditorPaint(SP::tSPEditorPaint* out);                       
 extern "C" void CopyEditorPaint(SP::tSPEditorPaint* dst, const SP::tSPEditorPaint* src);            // 0x00440ff0
 extern "C" void ApplyBlockRegionPaint(SP::tSPEditorPaint* paint, int region);                       // 0x00440c40
 extern "C" void ApplyRegionSkinPaint();                                                             // 0x004b8180
+struct BlockRegionPaintTarget {
+    void ApplyBlockRegionPaint(SP::tSPEditorPaint* paint, int region);                              // 0x00440c40
+};
+extern "C" void ApplyRegionSkinPaint_004b8180(SP::tSPEditorPaint paint, SP::cIModelWorld* world, SP::cMWModel* model, int region); // 0x004b8180
 extern "C" void FreeVectorBuffer(void* vec);                                                        // 0x00425990
 extern "C" void FreeFixedVectorBuffer(void* vec);                                                   // 0x00455290
 extern "C" bool ColorsNotEqual(const cSPColorRGB* a, const cSPColorRGB* b);                         // 0x0041dd30
@@ -1257,47 +1261,71 @@ void SP::cSPEditorPaintThemeRetail::Apply(SP::cSPEditorBlock* block, SP::cProper
 void SP::cSPEditorPaintThemeRetail::Apply(SP::cMWModel* model, SP::cIModelWorld* world,
                                           SP::cPropertyList* propList, SP::cSPEditorBlock* block)
 {
-    int maskCount = 0;
-    uint8_t* maskFlags = 0;
-    if (propList != 0)
-        FUN_006a0760(propList, 0xf21a7bdc, &maskCount, &maskFlags);
-    if (model == 0 || world == 0)
-        return;
-    eastl::vector<int, eastl::sp_vector_allocator> regions;
-    regions.mpBegin = 0;
-    regions.mpEnd = 0;
-    regions.mpCapacity = 0;
-    CollectModelPaintRegions(model, world, &regions, -1);
-    int regionCount = static_cast<int>(regions.mpEnd - regions.mpBegin);
-    for (int i = 0; i < regionCount; i++) {
-        int region = regions.mpBegin[i];
-        if (maskFlags != 0 && !(region < maskCount && maskFlags[region] != 0))
-            continue;
-        SP::tSPEditorPaint paint;
-        InitEditorPaint(&paint);
-        uint32_t blockInstance = 0;
-        if (block != 0)
-            blockInstance = block->mInstance;
-        if (!GetBestPaint(&paint, region, blockInstance))
-            continue;
-        if (block == 0) {
-            CopyEditorPaint(&paint, &paint);
-            ApplyRegionSkinPaint();
-        } else {
-            if (paint.mPaint == 0) {
-                // Retail mPaintMap is at +0x4c8 (SP/cSPEditorBlock.h has dev offset 0x3ec).
-                PaintRegionMap* blockPaintMap = (PaintRegionMap*)((char*)block + 0x4c8);
-                PaintMapEntry* iterA = 0;
-                PaintMapEntry* iterB = 0;
-                FindPaintRegionEntry(&iterA, &region);
-                PaintMapEntry* found = (iterA == iterB) ? blockPaintMap->mEntries.mpEnd : iterA;
-                if (found != blockPaintMap->mEntries.mpEnd)
-                    paint.mPaint = found->mPaint.mPaint;
-            }
-            ApplyBlockRegionPaint(&paint, region);
+    struct H {
+        static __forceinline uint32_t GetBlockInstance(SP::cSPEditorBlock* b) {
+            return b->mInstance;
         }
+        static __forceinline PaintMapEntry* End(PaintRegionMap* t) {
+            return t->mEntries.mpEnd;
+        }
+        static __forceinline PaintMapEntry* Find(PaintRegionMap* t, const int& k) {
+            PaintMapEntry* found[2];
+            t->Find(found, &k);
+            ScratchSlots<3>();
+            if (found[0] != found[1])
+                return found[0];
+            return End(t);
+        }
+        static __forceinline SP::tSPEditorPaint* PaintPtr(PaintMapEntry* e) {
+            return &e->mPaint;
+        }
+    };
+    struct RegionsVec {
+        int* mpBegin;
+        int* mpEnd;
+        int* mpCap;
+        uint32_t mAlloc[2];
+        __forceinline RegionsVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+        __forceinline ~RegionsVec() {
+            for (int* p = mpBegin; p < mpEnd; ++p) {}
+            ScratchSlots<3>();
+            reinterpret_cast<UInt32Vector*>(this)->Free();
+        }
+    };
+    uint8_t* v = 0;
+    int p = 0;
+    if (propList != 0)
+        FUN_006a0760(propList, 0xf21a7bdc, &p, &v);
+    if (model != 0 && world != 0) {
+        RegionsVec y;
+        CollectModelPaintRegions(model, world, &y, -1);
+        int fb = 0;
+        int u = static_cast<int>(y.mpEnd - y.mpBegin);
+        for (; fb < u; fb++) {
+            int f = y.mpBegin[fb];
+            if (v == 0 || (v != 0 && f < p && v[f] != 0)) {
+                SP::tSPEditorPaint factors;
+                ScratchSlots<3>();
+                if (GetBestPaint(&factors, f, block ? H::GetBlockInstance(block) : 0)) {
+                    if (block != 0) {
+                        if (factors.mPaint == 0) {
+                            PaintMapEntry* w;
+                            PaintRegionMap* vec = (PaintRegionMap*)((char*)block + 0x4c8);
+                            w = H::Find(vec, f);
+                            if (w != H::End(vec)) {
+                                SP::tSPEditorPaint* a = H::PaintPtr(w);
+                                factors.mPaint = a->mPaint;
+                            }
+                        }
+                        ((BlockRegionPaintTarget*)block)->ApplyBlockRegionPaint(&factors, f);
+                    } else {
+                        ApplyRegionSkinPaint_004b8180(factors, world, model, f);
+                    }
+                }
+            }
+        }
+        ScratchSlots<4>();
     }
-    FreeVectorBuffer(&regions);
 }
 
 // ---- 0x004b33e0 / 0x004b3660 types ----
@@ -1338,42 +1366,74 @@ struct PaintCountTree : public PaintRbTreeBase {
 // @ 0x004b33e0
 int SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintFromMapList(SP::tSPEditorPaint* out, PaintMapVector* mapList, int regionKey)
 {
-    if (out == 0)
-        return 0;
-    const PaintVec3& reset = reinterpret_cast<const PaintVec3&>(gDefaultSkinResetColor);
-    PaintScratch paint(reset);
-    PaintCountTree counts;
-    int n = (int)(mapList->mpEnd - mapList->mpBegin);
-    for (int i = 0; i < n; i++) {
-        PaintRegionMap* table = &mapList->mpBegin[i];
-        PaintMapEntry* found[2];
-        table->Find(found, &regionKey);
-        PaintMapEntry* node = (found[0] != found[1]) ? found[0] : table->mEntries.mpEnd;
-        if (node != table->mEntries.mpEnd) {
-            paint.Set(table->Insert(&regionKey));
-            PaintCountIter end = counts.end();
-            PaintCountIter tmp(0);
-            if (counts.find(&tmp, paint)->mpNode != end.mpNode)
-                ++counts.Count(paint);
-            else
-                counts.Count(paint) = 1;
+    if (out != 0) {
+        struct RawIter {
+            eastl::rbtree_node_base* mpNode;
+            __forceinline RawIter() {}
+        };
+        struct WrapVec {
+            PaintVec3 v;
+            __forceinline WrapVec(const PaintVec3& c) : v(c) {}
+        };
+        struct PaintLocal {
+            uint32_t mPaint;
+            WrapVec mColor1;
+            PaintVec3 mColor2;
+            __forceinline PaintLocal(const PaintVec3& c) : mPaint(0), mColor1(c), mColor2(c) {}
+        };
+        struct H {
+            static __forceinline PaintMapEntry* End(PaintRegionMap* t) {
+                return t->mEntries.mpEnd;
+            }
+            static __forceinline PaintMapEntry* Find(PaintRegionMap* t, const int& k) {
+                PaintMapEntry* found[2];
+                t->Find(found, &k);
+                if (found[0] != found[1])
+                    return found[0];
+                return End(t);
+            }
+            static __forceinline bool NotEqual(const PaintCountIter& a, const PaintCountIter& b) {
+                return a.mpNode != b.mpNode;
+            }
+            static __forceinline bool NotEqualPtr(const PaintCountIter* a, const PaintCountIter& b) {
+                return a->mpNode != b.mpNode;
+            }
+            static __forceinline bool IsEmpty(const PaintCountTree& c) {
+                return c.mnSize == 0;
+            }
+        };
+        PaintLocal p(*reinterpret_cast<const PaintVec3*>(&gDefaultSkinResetColor));
+        PaintCountTree v;
+        int y = 0;
+        int fb = (int)(mapList->mpEnd - mapList->mpBegin);
+        for (; y < fb; y++) {
+            PaintRegionMap* table = &mapList->mpBegin[y];
+            if (H::Find(table, regionKey) != H::End(table)) {
+                *reinterpret_cast<PaintBits*>(&p) = *reinterpret_cast<const PaintBits*>(table->Insert(&regionKey));
+                ScratchSlots<21>();
+                if (H::NotEqualPtr(v.find(reinterpret_cast<PaintCountIter*>(&RawIter()), *reinterpret_cast<const PaintScratch*>(&p)), v.end()))
+                    ++v.Count(*reinterpret_cast<const PaintScratch*>(&p));
+                else
+                    v.Count(*reinterpret_cast<const PaintScratch*>(&p)) = 1;
+            }
+        }
+        ScratchSlots<28>();
+        if (!H::IsEmpty(v)) {
+            int w = 0;
+            PaintLocal vec(*reinterpret_cast<const PaintVec3*>(&gDefaultSkinResetColor));
+            PaintCountIter a = v.begin();
+            PaintCountIter sp = v.end();
+            for (; H::NotEqual(a, sp); ((NodeCursor*)&a)->Advance()) {
+                if (a.Get()->mCount > w) {
+                    w = a.Get()->mCount;
+                    *reinterpret_cast<PaintBits*>(&vec) = *reinterpret_cast<const PaintBits*>(a.Get());
+                }
+            }
+            reinterpret_cast<const PaintScratch*>(&vec)->CopyTo(out);
+            return w;
         }
     }
-    if (counts.mnSize == 0)
-        return 0;
-    int bestCount = 0;
-    PaintScratch best(reset);
-    PaintCountIter it = counts.begin();
-    PaintCountIter end = counts.end();
-    while (it.mpNode != end.mpNode) {
-        if (it.Get()->mCount > bestCount) {
-            bestCount = it.Get()->mCount;
-            best.Set(reinterpret_cast<const SP::tSPEditorPaint*>(it.Get()));
-        }
-        ((NodeCursor*)&it)->Advance();
-    }
-    best.CopyTo(out);
-    return bestCount;
+    return 0;
 }
 
 // @ 0x004b3660
@@ -1748,57 +1808,85 @@ struct SkinEffectKeyVec {
     SkinEffectKeyVec();                                                     // 0x00540470
     ~SkinEffectKeyVec();                                                    // 0x00540520
 };
+struct EmptyAlloc_004b4470 { EmptyAlloc_004b4470() {} };
+struct SkinEffectKeyVec_004b4470 {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCap;
+    uint32_t mAllocator[2];
+    SkinEffectKeyVec_004b4470(const EmptyAlloc_004b4470& a = EmptyAlloc_004b4470()); // 0x00540470
+    ~SkinEffectKeyVec_004b4470() {                                          // 0x00540520
+        for (EA::ResourceMan::Key* p = mpBegin; p < mpEnd; ++p) {}
+        ScratchSlots<3>();
+        Free();
+    }
+    void Free();                                                            // 0x005156b0
+};
 extern "C" void GetPropertyAsKeyArrayChecked(SP::cPropertyList* list, uint32_t id, int* outCount, EA::ResourceMan::Key** outData); // 0x006a0ae0
 
 // @ 0x004b4470
 bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* model, SP::cSPPalette* palette, uint32_t seed)
 {
-    uint32_t modelKind = FUN_004bb860(model->GetModelType());
-    if (SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind))
+    struct H {
+        static __forceinline void Nop() {}
+        static __forceinline int VecSize(const SkinEffectKeyVec_004b4470& v) {
+            return static_cast<int>(v.mpEnd - v.mpBegin);
+        }
+        static __forceinline const EA::ResourceMan::Key& At(const SkinEffectKeyVec_004b4470& v, uint32_t idx) {
+            return v.mpBegin[idx];
+        }
+    };
+    uint32_t fb = FUN_004bb860(model->GetModelType());
+    if (SP::cSPEditorPaintTheme::IsSkinPaintType(fb))
         return ExtractFromModel(model);
-    if (!SP::cSPEditorPaintTheme::IsRegionPaintType(modelKind))
+    if (!SP::cSPEditorPaintTheme::IsRegionPaintType(fb))
         return false;
     GenerateSkinPaintFromRegionPaint(model);
 
-    EA::Random::RandomLinearCongruential rng(0xffffffffu);
-    rng.SetSeed(seed);
-    SkinEffectKeyVec sets[3];
-    PaletteCursorRef cursor(new(operator new[](0x20, kEditorAllocName, 0, 0, 0, 0)) PaletteCursor());
-    if (!cursor.mp)
-        return false;
-
-    int count = 0;
-    cursor.mp->SetPalette(palette);
-    SP::cSPPaletteItem* item = cursor->First(0, 0, 0, 0);
-    while (item) {
-        if (item->GetItemType() == SP::cSPPaletteItem::kSkinPaintTheme) {
-            EA::ResourceMan::Key key = item->mItemKey;
-            PropertyListRef list((SP::cPropertyList*)0);
-            if (SP::PropertyManager()->GetPropertyList(key.mInstance, gPropListType, list.AsOutParam())) {
-                EA::ResourceMan::Key* keys = 0;
-                GetPropertyAsKeyArrayChecked(list.mpObject, 0xb0e066a7u, &count, &keys);
-                if (count == 3) {
-                    if (keys[0].mInstance != 0 && keys[1].mInstance == 0 && keys[2].mInstance == 0)
-                        ((::TripleVector_004e19a0*)&sets[0])->push_back((*(Triple_004e19a0 const*)&(keys[0])));
-                    else if (keys[0].mInstance == 0 && keys[1].mInstance != 0 && keys[2].mInstance == 0)
-                        ((::TripleVector_004e19a0*)&sets[1])->push_back((*(Triple_004e19a0 const*)&(keys[1])));
-                    else if (keys[0].mInstance == 0 && keys[1].mInstance == 0 && keys[2].mInstance != 0)
-                        ((::TripleVector_004e19a0*)&sets[2])->push_back((*(Triple_004e19a0 const*)&(keys[2])));
+    EA::Random::RandomLinearCongruential v(0xffffffffu);
+    v.SetSeed(seed);
+    SkinEffectKeyVec_004b4470 y[3];
+    PaletteCursorRef p(new(kEditorAllocName, 0, 0, 0, 0) PaletteCursor());
+    if (p.mp) {
+        int vec = 0;
+        p.mp->SetPalette(palette);
+        SP::cSPPaletteItem* w = p->First(0, 0, 0, 0);
+        while (w) {
+            if (w->GetItemType() == SP::cSPPaletteItem::kSkinPaintTheme) {
+                EA::ResourceMan::Key rngs = w->mItemKey;
+                PropertyListRef lo((SP::cPropertyList*)0);
+                if (SP::PropertyManager()->GetPropertyList(rngs.mInstance, gPropListType, lo.AsOutParam())) {
+                    EA::ResourceMan::Key* keys = 0;
+                    GetPropertyAsKeyArrayChecked(lo.mpObject, 0xb0e066a7u, &vec, &keys);
+                    if (vec == 3) {
+                        if (keys[0].mInstance != 0 && keys[1].mInstance == 0 && keys[2].mInstance == 0)
+                            ((::TripleVector_004e19a0*)&y[0])->push_back((*(Triple_004e19a0 const*)&(keys[0])));
+                        else if (keys[0].mInstance == 0 && keys[1].mInstance != 0 && keys[2].mInstance == 0)
+                            ((::TripleVector_004e19a0*)&y[1])->push_back((*(Triple_004e19a0 const*)&(keys[1])));
+                        else if (keys[0].mInstance == 0 && keys[1].mInstance == 0 && keys[2].mInstance != 0)
+                            ((::TripleVector_004e19a0*)&y[2])->push_back((*(Triple_004e19a0 const*)&(keys[2])));
+                    }
                 }
             }
+            ScratchSlots<6>();
+            w = p->Next(0, 0, 0, 0);
         }
-        item = cursor->Next(0, 0, 0, 0);
-    }
-    cursor.mp->Finish();
-    for (int i = 0; i < count; i++) {
-        int available = (int)(sets[i].mpEnd - sets[i].mpBegin);
-        if (available > 0) {
-            uint32_t pick = rng.RandomUint32Uniform(available);
-            mSkinEffects[i] = sets[i].mpBegin[pick].mInstance;
-            mSkinEffectSeeds[i] = 1234;
+        p.mp->Finish();
+        for (int i = 0; i < vec; i++) {
+            int available = H::VecSize(y[i]);
+            if (available > 0) {
+                mSkinEffects[i] = H::At(y[i], v.RandomUint32Uniform(available)).mInstance;
+                ScratchSlots<1>();
+                mSkinEffectSeeds[i] = 1234;
+            }
         }
+        return true;
     }
-    return true;
+    H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop();
+    H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop();
+    H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop();
+    H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop(); H::Nop();
+    return false;
 }
 
 struct EmptyAlloc004b4930 {

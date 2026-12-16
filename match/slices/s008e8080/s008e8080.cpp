@@ -226,9 +226,9 @@ public:
     void SetContextRect(const RectT<float>& rect);            // 0x008eed80
     void PlaceFloat(Item* pItem);                             // 0x008eee30
     void CollapseMargin(float fMargin);                       // 0x008f01b0
-    void Reset();                                             // 0x008f0010
+    void Reset();                                             // 0x008ef6d0
     void BeginContent();                                      // 0x008ef550
-    void EndContent();                                        // 0x008ef6d0
+    void EndContent();                                        // 0x008f0010
     void SetSubStyle(Item* pItem, const PickBox* pBox);       // 0x008ee720
     void SetScrollColor(unsigned int color);                  // 0x008ee7a0
 
@@ -457,16 +457,17 @@ void AnonymousBox::LayoutFlow(RenderingContext& ctx, Style::StyleState& style)
     mRect20.mTop = ctx.mYPos;
 
     RectT<float> saved(ctx.mBoundsRect);
-    ctx.mBoundsRect.mLeft = 0.0f;
-    ctx.mBoundsRect.mTop = 0.0f;
-    ctx.mBoundsRect.mRight = 0.0f;
-    ctx.mBoundsRect.mBottom = 0.0f;
+    RectT<float>* __restrict br = &ctx.mBoundsRect;
+    br->mLeft = 0.0f;
+    br->mTop = 0.0f;
+    br->mRight = 0.0f;
+    br->mBottom = 0.0f;
 
     for (ItemList::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
         it.mpNode->LayoutFlow(ctx, style);
 
     if (ctx.mTypesetter.GetType() != 2)
-        ctx.Reset();
+        ctx.EndContent();
 
     mRect20.mBottom = ctx.mYPos;
 

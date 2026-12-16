@@ -6693,36 +6693,54 @@ void* VecHeader::Insert8(Elem8* pos, const Elem8* pValue)
 void* __cdecl FUN_00b84c80(const void* first, const void* last, void* dst);      // 0x00b84c80 (ret 0xc)
 
 // eastl vector<12-byte element>::Assign(const vector&).
+// eastl::vector<12-byte, fixed_vector_allocator> operator= as a view (pool begins at +0x10).
+struct E12CV { int a, b, c; };
+E12CV* __cdecl E12CVCopy(const E12CV* first, const E12CV* last, E12CV* dest);   // 0x00b84c80
+struct E12CVTag { E12CVTag() {} };
+template <class P> struct E12CVIt {
+    P mIterator;
+    explicit E12CVIt(P p) : mIterator(p) {}
+};
+E12CVIt<E12CV*> __cdecl E12CVUninitCopy(E12CVIt<const E12CV*> first, E12CVIt<const E12CV*> last,
+                                       E12CVIt<E12CV*> dest, E12CVTag);   // 0x00951740
+inline E12CV* E12CVUCP(const E12CV* first, const E12CV* last, E12CV* result)
+{
+    const E12CVIt<E12CV*> i(E12CVUninitCopy(E12CVIt<const E12CV*>(first), E12CVIt<const E12CV*>(last),
+                                           E12CVIt<E12CV*>(result), E12CVTag()));
+    return i.mIterator;
+}
+struct E12CVVec {
+    E12CV* mpBegin;
+    E12CV* mpEnd;
+    E12CV* mpCapacity;
+    void*  mAllocName;
+    E12CV* mpPoolBegin;
+    E12CV* DoRealloc(unsigned n, const E12CV* first, const E12CV* last);   // 0x00d59410
+    __forceinline E12CVVec& operator=(const E12CVVec& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                E12CV* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                E12CVCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                E12CVUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                E12CVCopy(x.mpBegin, x.mpEnd, mpBegin);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00d5a010
 void* VecHeader::Assign12(void** src)
 {
-    if (src == (void**)this)
-        return this;
-    char* srcBegin = (char*)src[0];
-    int n = (int)(((char*)src[1] - srcBegin) / 12);
-    char* selfBegin = (char*)mpBegin;
-    if ((uint32)n > (uint32)(int)(((char*)mpCapacity - selfBegin) / 12))
-    {
-        void* buf = Grow12((uint32)n, srcBegin, (const char*)src[1]);
-        if (selfBegin != 0 && selfBegin != (char*)mpInline)
-            operator delete[](selfBegin);
-        mpCapacity = (char*)buf + n * 12;
-        mpBegin = buf;
-        mpEnd = (char*)buf + n * 12;
-        return this;
-    }
-    int have = (int)(((char*)mpEnd - selfBegin) / 12);
-    if ((uint32)n > (uint32)have)
-    {
-        FUN_00b84c80(srcBegin, srcBegin + have * 12, selfBegin);
-        char* pout = (char*)src[1];
-        char* mid = (char*)mpBegin + (int)(((char*)mpEnd - (char*)mpBegin) / 12) * 12;
-        FUN_00951740((void*)&pout, mid, pout, (char*)mpEnd, (char*)src[1]);
-        mpEnd = (char*)mpBegin + n * 12;
-        return this;
-    }
-    FUN_00b84c80(srcBegin, src[1], selfBegin);
-    mpEnd = (char*)mpBegin + n * 12;
+    *(E12CVVec*)this = *(const E12CVVec*)src;
     return this;
 }
 

@@ -30,3 +30,4 @@
 ../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@?$FeedVectorOps@UFeedDescription@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXPAUFeedDescription@Feed@SP@@ABU345@@Z  00548b10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??0FeedDescription@Feed@SP@@QAE@XZ  00546630  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?FindRange@LinkMap@Feed@SP@@QAEPAULinkRange@23@PAU423@PBQB_W@Z  00548910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage@AtomParserImageOps@Feed@SP@@QAEXPAPB_WH@Z  00543c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

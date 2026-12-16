@@ -2432,18 +2432,31 @@ void InsertionSortEntries(SP::cSPAssetGridEntry_s0064_eb60* first, SP::cSPAssetG
 // @ 0x0064f630
 void InsertionSortSimpleEntries(SP::cSPAssetGridEntry_s0064_eb60* first, SP::cSPAssetGridEntry_s0064_eb60* last, SP::TypeGridEntrySort* compare)
 {
+    struct Point2CC {
+        float x, y;
+        Point2CC(const Point2CC& o) : x(o.x), y(o.y) {}
+    };
+    struct EntryTemp {
+        SP::ResourceKey_s0064_eb60 mAssetKey;
+        EA::AutoRefCount_s0064_eb60<SP::cSPAssetData_s0064_eb60> mAssetData;
+        EA::AutoRefCount_s0064_eb60<SP::cSPAssetView> mAssetView;
+        Point2CC mPos;
+        bool mFlag1C;
+        bool mFlag1D;
+    };
     if (first == last)
         return;
     for (SP::cSPAssetGridEntry_s0064_eb60* p = first; p != last; ++p) {
-        const SP::cSPAssetGridEntry_s0064_eb60 temp(*p);
         SP::cSPAssetGridEntry_s0064_eb60* dest = p;
-        SP::cSPAssetGridEntry_s0064_eb60* prev = p - 1;
-        while ((*compare)(temp, *prev)) {
+        const EntryTemp temp(*(const EntryTemp*)dest);
+        const SP::cSPAssetGridEntry_s0064_eb60& tempRef = *(const SP::cSPAssetGridEntry_s0064_eb60*)&temp;
+        SP::cSPAssetGridEntry_s0064_eb60* prev = dest - 1;
+        while ((*compare)(tempRef, *prev)) {
             *dest = *prev;
             --dest;
             --prev;
         }
-        *dest = temp;
+        *dest = tempRef;
     }
 }
 

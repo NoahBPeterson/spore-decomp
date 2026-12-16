@@ -45,8 +45,9 @@ sh tools/ci/setup_oss.sh                   # the open-source libraries some func
 .venv/bin/python tools/contrib/check.py 0x00ee9260     # MATCH, or an instruction diff against the original
 ```
 
-On `MATCH`, `check.py` updates the bookkeeping files itself; open a pull request with your change. One function (or a
-few) per pull request, using the template.
+On `MATCH`, `check.py` updates the bookkeeping files itself; open a pull request with your change, using the template.
+Please combine your matches into one pull request (about 10 to 50 functions, or a day's work) instead of opening one per
+function: each is reviewed and merged by hand. Every function is credited the same either way.
 
 **If you are an AI agent:** read [`AGENTS.md`](AGENTS.md) first and follow it. The short version:
 - Only `src/game/`, `match/slices/` and `match/include/` may change. Never commit anything from `work/`.
@@ -58,6 +59,8 @@ few) per pull request, using the template.
   function (or, for phase 2, make matched code more readable without breaking any match); what you tried can go in
   as a notes-only pull request (the function's `nonmatching.txt` line).
 - No `goto`: the check fails any function a pull request adds or changes that still has one.
+- Combine your matches into one pull request, not one per function; `claim: 0x...` lines in its description claim them
+  all while it is a draft (AGENTS.md, step 3).
 - Once a pull request is marked ready, do not add commits to it; put new work in a new pull request.
 
 Every pull request runs the **Byte-match check**. It compiles every function your change can affect and compares

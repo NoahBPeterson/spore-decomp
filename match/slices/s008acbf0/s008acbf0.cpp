@@ -680,11 +680,7 @@ static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
 {
     TTZone* z = c->mZp2;
     short reps = c->mRepeat;
-    if (reps < 0) {
-        c->mRepeat = 0;
-        return;
-    }
-    do {
+    for (; reps >= 0; reps--) {
         c->mStack -= 1;
         int p = *c->mStack;
         if (c->mSingleX != 0) {
@@ -695,8 +691,7 @@ static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
             z->mCurY[p] += dy;
             z->mFlags[p] |= 2;
         }
-        reps--;
-    } while (reps >= 0);
+    }
     c->mRepeat = 0;
 }
 

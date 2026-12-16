@@ -1,5 +1,5 @@
 01172e10
 01173130
 01173460
-01173730  0  x87 not unrolled (retail pushes ebp frame, shl count, poisons ebx) so the /arch:SSE module flags are wrong; with /Oy- the 2003 compiler unrolls this loop instead (168 bytes vs 57); tried for(i<n), i=n..0, n--, [n], pointer countdown
+01173730  57  other: the committed body is wrong (it computes y = state[0]*state[1] once and runs the loop backwards). Retail: y = state[0]; i = 0; do { y = y * state[1] + state[2] * in[i]; out[i] = y; } while (++i < n); state[0] = y; (forward, no n test, y kept on the x87 stack). Built without /arch:SSE (retail is x87) that do/while is 53 bytes vs 57, same arithmetic; for (i < n) unrolls (173), a negative index from in + n / out + n gives 62, /Oy- changes nothing. What is left is __asm-shaped: push ebp frame, ebx and a dummy `push ecx` slot saved, eax/edx preserved (retail's kill set is ecx only), leave; no C++ gives that, so it needs inline asm and a maintainer's asm-approved. prove.py on the do/while: L2 (kill sets differ), angr cannot bound the loop, DDEC does not support x87 (flds).
 01173770
