@@ -26,6 +26,7 @@ struct FeedbackEvent
 struct RBTree
 {
     void  find(void** pOut, const void* pKey);  // 0x00e5c780
+    void  FindNode(void** pOut, const int& key); // 0x00e5c780 too, body visible below
     void* FUN_00dd85c0(void* p);                // 0x00dd85c0
     void  FUN_00baa110(void* p);                // 0x00baa110
 };
@@ -46,6 +47,27 @@ struct PropertyManager
     virtual void p2c(unsigned a, const char* name, void* b);
 };
 
+// eastl rbtree find (0x00e5c780, matched source in match/slices/s00e5c250) with its body visible, so cl
+// knows it touches only *pOut: FUN_00baf630 then keeps param_2 in ebp across the call.
+__declspec(noinline) void RBTree::FindNode(void** pOut, const int& key)
+{
+    char* anchor = (char*)this + 4;
+    char* n = *(char**)((char*)this + 0xc);
+    char* lower = anchor;
+    while (n) {
+        if (*(unsigned*)(n + 0x10) >= (unsigned)key) {
+            lower = n;
+            n = *(char**)(n + 4);
+        } else {
+            n = *(char**)n;
+        }
+    }
+    if (lower != anchor && *(const volatile unsigned*)&key >= *(unsigned*)(lower + 0x10))
+        *pOut = lower;
+    else
+        *pOut = anchor;
+}
+
 // ---------------------------------------------------------------------------
 // @ 0x00baf630
 // ---------------------------------------------------------------------------
@@ -61,7 +83,7 @@ void Obj630::FUN_00baf630(int param_2, void* param_3)
     void* it;
     int key = param_2;
 
-    tree->find(&it, &key);
+    tree->FindNode(&it, key);
     if (it != (void*)(self + 0x130))
     {
         FeedbackEvent* node = *(FeedbackEvent**)((char*)it + 0x14);
