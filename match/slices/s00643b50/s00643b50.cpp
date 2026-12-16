@@ -212,12 +212,12 @@ void Hub3::Request(const Entry* e, char flag) {
                 obj->v1(e);
                 AddResource((const Key3*)e, obj);
             }
-            goto done;
+        } else {
+            AT(VecE, 0x78).push_back(*e);
+            return;
         }
-        AT(VecE, 0x78).push_back(*e);
-        return;
     }
-done:
+    // the already-loaded exit shares the release tail (obj is still null there)
     if (obj) obj->Release();
 }
 
