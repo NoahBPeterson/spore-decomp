@@ -2668,6 +2668,46 @@ void EVec::Insert_33da0(void* pos_, unsigned n, void* value_)
     for (char* q = pos; q != end; q += 4) *(uint32_t*)q = v;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_c33f30 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c33f30 {
+    Obj_c33f30* mpObject;
+    Ref_c33f30(const Ref_c33f30& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c33f30() { if (mpObject) mpObject->Release(); }
+    Ref_c33f30& operator=(const Ref_c33f30& x) { return operator=(x.mpObject); }
+    Ref_c33f30& operator=(Obj_c33f30* pObject) {
+        if (pObject != mpObject) {
+            Obj_c33f30* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_c33f30*() const { return mpObject; }
+};
+struct Cmp_c33f30 { float x, y, z; Cmp_c33f30(const Cmp_c33f30& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+const Ref_c33f30& Median_c33f30(const Ref_c33f30& a, const Ref_c33f30& b, const Ref_c33f30& c, Cmp_c33f30 compare);     // 0x00c32030 eastl::median
+Ref_c33f30* GetPartition_c33f30(Ref_c33f30* first, Ref_c33f30* last, Ref_c33f30 pivotValue, Cmp_c33f30 compare);       // 0x00c338f0 eastl::get_partition
+void PartialSort_c33f30(Ref_c33f30* first, Ref_c33f30* middle, Ref_c33f30* last, Cmp_c33f30 compare);              // 0x00c33ab0 eastl::partial_sort
+// @ 0x00c33f30
+void QuickSortImpl_c33f30(Ref_c33f30* first, Ref_c33f30* last, int kRecursionCount, Cmp_c33f30 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_c33f30* const position(GetPartition_c33f30(first, last,
+            Median_c33f30(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_c33f30(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_c33f30(first, last, last, compare);
+}
+
 // @ 0x00c34140
 void SP::cEmpire_s00c3_3ab0::Reset_34140()
 {
