@@ -5101,13 +5101,8 @@ void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4)
 // @ 0x00b76950
 void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int depth, Cmp3 comp)
 {
-    int n = (int)((char*)last - (char*)first) / 0xc;
-    for (;;) {
-        if (n <= 0x1c || depth <= 0) {
-            if (depth == 0) FUN_00b754d0(first, last, last, (void*)comp);
-            return;
-        }
-        Vec3_s00b7_5f70* mid = (Vec3_s00b7_5f70*)((char*)first + (n / 2) * 0xc);
+    while (last - first > 0x1c && depth > 0) {
+        Vec3_s00b7_5f70* mid = first + (last - first) / 2;
         Vec3_s00b7_5f70* pv;
         if (comp(first, mid)) {
             if (comp(mid, last - 1)) pv = mid;
@@ -5118,13 +5113,13 @@ void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int dep
             else if (comp(mid, last - 1)) pv = last - 1;
             else pv = mid;
         }
-        Vec3_s00b7_5f70 pivot = *pv;
-        Vec3_s00b7_5f70* cut = FUN_00b75f70(first, last, pivot, comp);
+        Vec3_s00b7_5f70* cut = FUN_00b75f70(first, last, *pv, comp);
         --depth;
         FUN_00b76950(cut, last, depth, comp);
         last = cut;
-        n = (int)((char*)cut - (char*)first) / 0xc;
     }
+    if (depth == 0)
+        FUN_00b754d0(first, last, last, (void*)comp);
 }
 
 // @ 0x00b76a60
