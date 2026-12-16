@@ -2,6 +2,5 @@
 01095750 - complete source; hkLinearParametricCurve::getLengthFromStart, NOT byte-exact (125 vs 117 bytes); equiv FAIL (st0 x87 result)
 010957d0 - complete source; hkLinearParametricCurve::getBinormal, NOT byte-exact (205 vs 362 bytes; virtual getTangent call + constants); equiv UNSUPPORTED (0/400 inputs valid)
 01095960 - complete source; hkLinearParametricCurve::getPointsToDraw, NOT byte-exact (3 vs 347 bytes; body not reconstructed); equiv FAIL (memory pool)
-01095be0 - complete source; hkKeyframedRigidMotion::applyForcesAndBuildAccumulator, NOT byte-exact (170 vs 192 bytes); equiv PASS
 01095ca0 - complete source; hkKeyframedRigidMotion::clone, NOT byte-exact (142 vs 132 bytes); equiv UNSUPPORTED (0/400 inputs valid)
 01095d80 - complete source; hkKeyframedRigidMotion::applyAccumulator, NOT byte-exact (1000 vs 850 bytes); equiv FAIL (fake-arity)
