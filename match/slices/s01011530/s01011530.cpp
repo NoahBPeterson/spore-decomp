@@ -218,37 +218,61 @@ void partial_sort(BpAutoRef* first, BpAutoRef* middle, BpAutoRef* last, BioProte
 
 // ---------------------------------------------------------------- 0x010117c0
 
-// eastl::partial_sort sibling.  Same shape as 0x01011530 but the comparator is an
-// out-of-line thiscall member of the 12-byte functor stored in the caller's frame:
-//
-//   if (comp.Less(*it, *first)) { value = *it; *it = *first; adjust_heap(...); }
-//
-// @ 0x010117c0
-void __cdecl FUN_010117c0(void** first, void** middle, void** last,
-                          float cx, float cy, float cz)
-{
-    FUN_01010d50(first, middle, cx, cy, cz);
+// eastl::partial_sort<AutoRefCount<cPlanetRecord>*, ...>, EASTL's own shape: the comparator's
+// operator() is out of line and takes raw pointers (AutoRefCount converts at the call). No /EHsc
+// for this row: retail has no EH state around the AutoRefCount temporary (manifest flags column).
+struct BsVector3 {
+    float x, y, z;
+    BsVector3(const BsVector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct BsPlanetRecord {
+    virtual void AddRef();                                      // +0x00
+    virtual void Release();                                     // +0x04
+};
+// eastl-style intrusive pointer (AutoRefCount<cPlanetRecord>).
+struct BsAutoRef {
+    BsPlanetRecord* mpObject;
+    BsAutoRef(const BsAutoRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~BsAutoRef() { if (mpObject) mpObject->Release(); }
+    BsAutoRef& operator=(const BsAutoRef& x) { return operator=(x.mpObject); }
+    BsAutoRef& operator=(BsPlanetRecord* pObject)
+    {
+        if (pObject != mpObject) {
+            BsPlanetRecord* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    operator BsPlanetRecord*() const { return mpObject; }
+};
+// The second planet-position comparator: a 12-byte functor with an out-of-line operator().
+struct BioSort2 {
+    BsVector3 mPos;
+    bool operator()(BsPlanetRecord* a, BsPlanetRecord* b) const;   // 0x0100dc20
+};
+void make_heap(BsAutoRef* first, BsAutoRef* last, BioSort2 compare);         // 0x01010d50
+void adjust_heap(BsAutoRef* first, int topPosition, int heapSize, int position,
+                 BsAutoRef value, BioSort2 compare);                         // 0x01010190
+void sort_heap(BsAutoRef* first, BsAutoRef* last, BioSort2 compare);         // 0x01010dc0
 
-    for (void** it = middle; it < last; ++it) {
-        if (((cBioSort2*)&cx)->Less(*it, *first)) {
-            cRefObj* value = (cRefObj*)*it;          // AutoRefCount copy ctor
-            if (value)
-                value->AddRef();
-            cRefObj* top = (cRefObj*)*first;         // AutoRefCount assignment
-            if (top != value) {
-                if (top)
-                    top->AddRef();
-                *it = (void*)top;
-                if (value)
-                    value->Release();
-            }
-            FUN_01010190(first, 0, (int)(middle - first), 0, value, cx, cy, cz);
-            if (value)
-                value->Release();
+// @ 0x010117c0
+void partial_sort(BsAutoRef* first, BsAutoRef* middle, BsAutoRef* last, BioSort2 compare)
+{
+    make_heap(first, middle, compare);
+
+    for (BsAutoRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const BsAutoRef temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
 
-    FUN_01010dc0(first, middle, cx, cy, cz);
+    sort_heap(first, middle, compare);
 }
 
 // ---------------------------------------------------------------- 0x01011a40
