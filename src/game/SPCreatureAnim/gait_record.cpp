@@ -304,8 +304,7 @@ void CopyConstructGaitA(void* outEnd, GaitPosKey* first, GaitPosKey* last, GaitP
 void CopyConstructInfo(void* outEnd, AnalysisInfo* first, AnalysisInfo* last,
                        AnalysisInfo* dst, int tag);                       // 0x00898b80
 AnalysisInfo* CopyInfo(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
-VectorCopy::CopyCursor<AnalysisInfo>* ConstructInfoTail(VectorCopy::CopyCursor<AnalysisInfo>* out,
-    AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest, VectorCopy::Tag);  // 0x00898b80
+VectorCopy::CopyIterator<AnalysisInfo> ConstructInfoTail(VectorCopy::CopyIterator<AnalysisInfo> first, VectorCopy::CopyIterator<AnalysisInfo> last, VectorCopy::CopyIterator<AnalysisInfo> dest, VectorCopy::Tag);  // 0x00898b80
 
 void CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc230
 void CopyRotKeys(GaitRotKey* first, GaitRotKey* last, GaitRotKey* result);  // 0x009dc270

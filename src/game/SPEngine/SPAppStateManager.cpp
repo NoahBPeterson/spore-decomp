@@ -1211,19 +1211,23 @@ bool SP::cAppStateManager::SwitchToState(unsigned int next)
     return true;
 }
 
+// A cActionMessage that holds a reference to its object.
+struct CountedMessage {
+    RefObj* p;
+    int flag;
+    CountedMessage(const CountedMessage& o) { p = o.p; AddRefObj(p); flag = o.flag; }
+    ~CountedMessage() { ReleaseObj(p); }
+    static void* operator new(size_t, void* q) throw() { return q; }
+    static void operator delete(void*, void*) throw() {}
+};
+
 // @ 0x007e3d90
 void AMMsgVec::push_back(const cActionMessage* m)
 {
-    cActionMessage* end = mpEnd;
-    if (end >= mpCapacity) {
-        grow(end, m);
-        return;
-    }
-    mpEnd = end + 1;
-    if (end) {
-        end->p = m->p;
-        AddRefObj(end->p);
-        end->flag = m->flag;
+    if (mpEnd < mpCapacity) {
+        ::new (mpEnd++) CountedMessage(*(const CountedMessage*)m);
+    } else {
+        grow(mpEnd, m);
     }
 }
 

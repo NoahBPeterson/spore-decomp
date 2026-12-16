@@ -1188,30 +1188,23 @@ void Element68::Dtor()
 void HashTable::Grow(uint32_t newSize)
 {
     uint32_t size = newSize * 4;
-    if (size == -4 && 0) {}
     char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     op_new_array(dst, 0, size);
-    *(int*)(size + (int)dst) = -1;
-    uint32_t i = 0;
-    if (mCount != 0) {
-        do {
-            void* p = mBuckets[i];
-            while (p != 0) {
-                int* node = (int*)p;
-                uint32_t h = (node[2] ^ node[1] ^ node[0]) % newSize;
-                mBuckets[i] = (void*)node[4];
-                node[4] = *(int*)(dst + h * 4);
-                *(int**)(dst + h * 4) = node;
-                p = mBuckets[i];
-            }
-            i++;
-        } while (i < mCount);
+    *(int*)(dst + newSize * 4) = -1;
+    for (uint32_t i = 0; i < mCount; ++i) {
+        int* pNode;
+        while ((pNode = (int*)mBuckets[i]) != 0) {
+            const uint32_t h = (pNode[2] ^ pNode[1] ^ pNode[0]) % newSize;
+            mBuckets[i] = (void*)pNode[4];
+            pNode[4] = *(int*)(dst + h * 4);
+            *(int**)(dst + h * 4) = pNode;
+        }
     }
     if (mCount > 1)
         EASTL_allocator_deallocate(mBuckets);
-    mBuckets = (void**)dst;
     mCount = newSize;
+    mBuckets = (void**)dst;
 }
 
 // @ 0x00720c20

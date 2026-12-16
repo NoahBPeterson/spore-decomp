@@ -5,7 +5,6 @@
 00a665f0  73  Hashtable::Construct: table ctor; constant materialisation and PdClassResize call shape differ ; difftest FAIL (execution)
 00a66780  143  InstanceManager::Construct: field/vtable/name initialisation with SEH; frame and store interleave differ ; difftest FAIL (execution)
 00a669d0  176  FixedHashtableAllocator::InitTables: prime bucket-count computation via x87; float->int schedule and Init call shape differ ; difftest UNSUPPORTED (0/400 valid inputs)
-00a66b40  135  Hashtable::Rehash: rehash-into-new-array with bucket-count prime; modulo scheduling and old-array free differ ; difftest FAIL (execution)
 00a66d60  98  SymbolManager::ClearClasses: vtable-slot destroy + erase walk; not selected as best-size symbol ; difftest FAIL (eax)
 00a66e30  111  SymbolManager::Unbind: equal_range walk + matched-node erase; frame and iterator locals differ ; difftest FAIL (execution)
 00a67040  67  SymbolManager::SendSymbol: bucket-walk symbol dispatch; frame layout and outline-call shape differ ; difftest FAIL (execution)

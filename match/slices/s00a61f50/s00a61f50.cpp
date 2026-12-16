@@ -282,10 +282,10 @@ bool __cdecl fx_register_sound()
     EapdInterned a;
     EapdInterned* s;
     s = FUN_00a675f0(&a, "tabwrite");
-    void* cls = FUN_00a48ea0(s->name, s->id, (void*)fx_alloc_sound, 0, 0x34, 0, 6, 0);
-    bool ok = cls != 0;
-    g_fxCmptSoundMeta_1675840 = (uint32)cls;
-    ok &= FUN_00a47f30(cls, (void*)fx_sound_notify);
+    g_fxCmptSoundMeta_1675840 = (uint32)FUN_00a48ea0(s->name, s->id, (void*)fx_alloc_sound, 0, 0x34, 0, 6, 0);
+    bool ok = g_fxCmptSoundMeta_1675840 != 0;
+    ok &= 1;
+    ok &= FUN_00a47f30((void*)g_fxCmptSoundMeta_1675840, (void*)fx_sound_notify);
     s = FUN_00a675f0(&a, "fromlist");
     ok &= FUN_00a48a80((void*)g_fxCmptSoundMeta_1675840, (void*)fx_base_addop, s->name, s->id, 9, 0);
     s = FUN_00a675f0(&a, "set");

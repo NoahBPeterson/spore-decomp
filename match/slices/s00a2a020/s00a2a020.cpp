@@ -2,6 +2,7 @@
 // hashtable/rbtree teardown helpers and small audio vector helpers.
 // Flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 #include "types.h"
+#include "fixed_hash_map.h"
 #include <string.h>
 
 typedef unsigned char u8;
@@ -11,37 +12,11 @@ void* operator new(unsigned int);
 void  operator_delete__(void*);          // 0x00f47380
 
 // --- unresolved externals referenced by the originals -----------------------
-unsigned int __cdecl FUN_00921340(unsigned int);                 // 0x00921340
 unsigned int __stdcall FUN_009213c0(unsigned int);               // 0x009213c0
 void __cdecl FUN_00a136f0(void*, void*, void*);                  // 0x00a136f0
 
-struct FixedPoolBase {
-    void* mpHead;          // +0x0  (free list head; set by init)
-    void* mpTail;          // +0x4  (never written by the constructors)
-    void* mpBlock;         // +0x8  start of the inline node block
-    void* mpBlockEnd;      // +0xc  end of the inline node block
-    u32   mNodeSize;       // +0x10
-    void* mpBucketArray;   // +0x14 the owning hash map's inline storage (this + 0x34)
-    void init(void* base, u32 size, u32 nodeSize, u32 align, u32 flags);  // 0x00921260
-};
 
-struct HashHead {
-    void* pad0[2];           // +0x00 .. +0x07
-    u32   mnBucketCount;     // +0x08
-    u32   mnElementCount;    // +0x0c
-    float mfMaxLoadFactor;   // +0x10
-    float mfGrowthFactor;    // +0x14
-    u32   mnNextResize;      // +0x18
-    u32   pad1[6];           // +0x1c .. +0x33
-    void* mpBucketArray;     // +0x34
-};
 
-struct RehashPolicy {
-    float mfMaxLoadFactor;   // +0x0
-    float mfGrowthFactor;    // +0x4
-    u32   mnNextResize;      // +0x8
-    u32 get_next_bucket_size(u32 n);   // 0x009213c0
-};
 
 struct HashBase {
     void ctorA(u32, void*, void*, void*, u32, void*, void*);   // 0x00a23570
@@ -141,86 +116,35 @@ int SmallStubs::GetOrInsert(int* key)
 // ---------------------------------------------------------------------------
 // fixed_hash_map / fixed_hash_set constructors
 // ---------------------------------------------------------------------------
-struct FixedMap {
-    int a210(void* a2, void* a3);
-    int a310(void* a2, void* a3);
-    int a410(void* a2, void* a3);
-    int a570(void* a2, void* a3);
-    int a670(void* a2, void* a3);
-    int a770(void* a2, void* a3);
-    int a870(void* a2, void* a3);
-    int a970(void* a2, void* a3);
-};
+using FixedHash::KeyEqual;
+using FixedHash::KeyHash;
 
-#define FIXED_CTOR(NAME, POOLOFF, POOLSIZE, NODE, MAXARG, CTOR, REHASH)          \
-int FixedMap::NAME(void* a2, void* a3)                                           \
-{                                                                                \
-    HashHead& h = *(HashHead*)this;                                              \
-    FixedPoolBase fb;                                                            \
-    fb.mpHead = 0;                                                               \
-    fb.init((char*)this + (POOLOFF), (POOLSIZE), (NODE), 4, 0);                  \
-    fb.mpBlock = (char*)this + (POOLOFF);                                        \
-    fb.mpBlockEnd = (char*)this + (POOLOFF) + (POOLSIZE);                        \
-    fb.mNodeSize = (NODE);                                                       \
-    fb.mpBucketArray = (char*)this + 0x34;                                       \
-    u32 v = FUN_00921340(MAXARG);                                                \
-    ((HashBase*)this)->CTOR(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,     \
-                            (void*)&a3, &fb);                                    \
-    RehashPolicy pol;                                                            \
-    pol.mfMaxLoadFactor = 10000.0f;                                              \
-    pol.mfGrowthFactor  = 2.0f;                                                  \
-    pol.mnNextResize    = 0;                                                     \
-    h.mfMaxLoadFactor = pol.mfMaxLoadFactor;                                     \
-    h.mfGrowthFactor  = pol.mfGrowthFactor;                                      \
-    h.mnNextResize    = 0;                                                       \
-    u32 u = pol.get_next_bucket_size(h.mnElementCount);                          \
-    if (h.mnBucketCount < u)                                                     \
-        ((HashBase*)this)->REHASH(u);                                            \
-    return (int)this;                                                            \
-}
+// Each map has its own hash table constructor, given after its type.
+typedef FixedHash::FixedHashMap<200, 12> Map200x12;  // 0x00a23570
+typedef FixedHash::FixedHashMap<40000, 12, 4001> Map40000x12;  // 0x00a23620
+typedef FixedHash::FixedHashMap<10, 12> Map10x12;  // 0x00a23780
+typedef FixedHash::FixedHashMap<1000, 8> Map1000x8;  // 0x00a23c70
+typedef FixedHash::FixedHashMap<100, 8> Map100x8;  // 0x00a23e40
+typedef FixedHash::FixedHashMap<10000, 12, 1001> Map10000x12;  // 0x00a23f50
+typedef FixedHash::FixedHashMap<100, 12> Map100x12;  // 0x00a23990
+typedef FixedHash::FixedHashMap<50, 8> Map50x8;  // 0x00a24160
 
-// @ 0x00a2a210
-FIXED_CTOR(a210, 0x35c,  0x960,   0xc, 0xc9,  ctorA, rehashA)
-// @ 0x00a2a310
-FIXED_CTOR(a310, 0x3ebc, 0x75300, 0xc, 0xfa1, ctorB, rehashA)
-// @ 0x00a2a410
-FIXED_CTOR(a410, 0x64,   0x78,    0xc, 0xb,   ctorC, rehashA)
-// @ 0x00a2a570
-FIXED_CTOR(a570, 0xfdc,  0x1f40,  8,   0x3e9, ctorD, rehashB)
-// @ 0x00a2a670
-FIXED_CTOR(a670, 0x1cc,  0x320,   8,   0x65,  ctorE, rehashB)
-// @ 0x00a2a770
-FIXED_CTOR(a770, 0xfdc,  0x1d4c0, 0xc, 0x3e9, ctorF, rehashA)
-// @ 0x00a2a870
-FIXED_CTOR(a870, 0x1cc,  0x4b0,   0xc, 0x65,  ctorG, rehashA)
-#undef FIXED_CTOR
-
-// @ 0x00a2a970
-int FixedMap::a970(void* a2, void* a3)
-{
-    HashHead& h = *(HashHead*)this;
-    FixedPoolBase fb;
-    fb.mpHead = 0;
-    fb.init((char*)this + 0x104, 0x190, 8, 4, 0);
-    fb.mpBlock = (char*)this + 0x104;
-    fb.mpBlockEnd = (char*)this + 0x104 + 0x190;
-    fb.mNodeSize = 8;
-    fb.mpBucketArray = (char*)this + 0x34;
-    u32 v = FUN_00921340(0x33);
-    ((HashBase*)this)->ctorH(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,
-                             (void*)&a3, &fb);
-    RehashPolicy pol;
-    pol.mfMaxLoadFactor = 10000.0f;
-    pol.mfGrowthFactor  = 2.0f;
-    pol.mnNextResize    = 0;
-    h.mfMaxLoadFactor = pol.mfMaxLoadFactor;
-    h.mfGrowthFactor  = pol.mfGrowthFactor;
-    h.mnNextResize    = 0;
-    u32 u = pol.get_next_bucket_size(h.mnElementCount);
-    if (h.mnBucketCount < u)
-        ((HashBase*)this)->rehashB(u);
-    return (int)this;
-}
+// @ 0x00a2a210 ??0?$FixedHashMap@$0MI@$0M@$0MJ@U?$HashTable@$0MI@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template Map200x12::FixedHashMap(const KeyHash&, const KeyEqual&);
+// @ 0x00a2a310 ??0?$FixedHashMap@$0JMEA@$0M@$0PKB@U?$HashTable@$0JMEA@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template Map40000x12::FixedHashMap(const KeyHash&, const KeyEqual&);
+// @ 0x00a2a410 ??0?$FixedHashMap@$09$0M@$0L@U?$HashTable@$09$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template Map10x12::FixedHashMap(const KeyHash&, const KeyEqual&);
+// @ 0x00a2a570 ??0?$FixedHashMap@$0DOI@$07$0DOJ@U?$HashTable@$0DOI@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template Map1000x8::FixedHashMap(const KeyHash&, const KeyEqual&);
+// @ 0x00a2a670 ??0?$FixedHashMap@$0GE@$07$0GF@U?$HashTable@$0GE@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template Map100x8::FixedHashMap(const KeyHash&, const KeyEqual&);
+// @ 0x00a2a770 ??0?$FixedHashMap@$0CHBA@$0M@$0DOJ@U?$HashTable@$0CHBA@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template Map10000x12::FixedHashMap(const KeyHash&, const KeyEqual&);
+// @ 0x00a2a870 ??0?$FixedHashMap@$0GE@$0M@$0GF@U?$HashTable@$0GE@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template Map100x12::FixedHashMap(const KeyHash&, const KeyEqual&);
+// @ 0x00a2a970 ??0?$FixedHashMap@$0DC@$07$0DD@U?$HashTable@$0DC@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template Map50x8::FixedHashMap(const KeyHash&, const KeyEqual&);
 
 // ---------------------------------------------------------------------------
 // 0x00a2aa70  hashtable destructor
