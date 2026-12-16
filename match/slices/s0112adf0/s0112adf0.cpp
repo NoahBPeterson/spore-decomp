@@ -561,35 +561,42 @@ hkObjectUpdateTracker& hkBinaryPackfileReader::getUpdateTracker()
         for (int s = 0; s < m_header->m_numSections; ++s) {
             char* data = (char*)m_sectionDataArr.m_data[s];
             if (data != 0) {
-                hkPackfileSectionHeader* sh = &m_sections[s];
-                const int* gf = (const int*)(data + sh->m_globalFixupsOffset);
-                for (int j = 0; j < (sh->m_virtualFixupsOffset - sh->m_globalFixupsOffset) / 4; j += 3) {
-                    if (gf[j] != -1) {
-                        void* target = getSectionDataByIndex(gf[j + 1], gf[j + 2]);
-                        m_tracker->objectPointedBy(target, data + gf[j]);
+                hkPackfileSectionHeader& section = m_sections[s];
+                {
+                    const int* globalFixups = (const int*)(data + section.m_globalFixupsOffset);
+                    for (int i = 0; i < (section.m_virtualFixupsOffset - section.m_globalFixupsOffset) / (int)sizeof(int); i += 3) {
+                        int srcOff = globalFixups[i];
+                        if (srcOff == -1)
+                            continue;
+                        int dstSec = globalFixups[i + 1];
+                        int dstOff = globalFixups[i + 2];
+                        void* dstPtr = getSectionDataByIndex(dstSec, dstOff);
+                        m_tracker->objectPointedBy(dstPtr, data + srcOff);
                     }
                 }
-                const int* vf = (const int*)(data + sh->m_virtualFixupsOffset);
-                for (int j = 0; j < (sh->m_endOffset - sh->m_virtualFixupsOffset) / 4; j += 3) {
-                    if (vf[j] != -1) {
-                        void* obj = getSectionDataByIndex(s, vf[j]);
-                        const char* name = (const char*)getSectionDataByIndex(vf[j + 1], vf[j + 2]);
+                {
+                    const int* virtualFixups = (const int*)(data + section.m_virtualFixupsOffset);
+                    for (int i = 0; i < (section.m_endOffset - section.m_virtualFixupsOffset) / (int)sizeof(int); i += 3) {
+                        int srcOff = virtualFixups[i];
+                        if (srcOff == -1)
+                            continue;
+                        int nameSec = virtualFixups[i + 1];
+                        int nameOff = virtualFixups[i + 2];
+                        void* obj = getSectionDataByIndex(s, srcOff);
+                        const char* name = (const char*)getSectionDataByIndex(nameSec, nameOff);
                         m_tracker->addFinish(obj, name);
                     }
                 }
             }
         }
         int s = m_header->m_contentsSectionIndex, o = m_header->m_contentsSectionOffset;
-        if (s < 0 || o < 0)
-            m_tracker->m_topLevelObject = getSectionDataByIndex(getSectionIndex("__data__"), 0);
-        else
-            m_tracker->m_topLevelObject = getSectionDataByIndex(s, o);
+        m_tracker->m_topLevelObject = (s >= 0 && o >= 0)
+            ? getSectionDataByIndex(s, o)
+            : getSectionDataByIndex(getSectionIndex("__data__"), 0);
         int cs = m_header->m_contentsClassNameSectionIndex, co = m_header->m_contentsClassNameSectionOffset;
-        if (cs >= 0 && co >= 0) {
-            m_tracker->m_topLevelClassName = (const char*)getSectionDataByIndex(cs, co);
-            return *m_tracker;
-        }
-        m_tracker->m_topLevelClassName = 0;
+        m_tracker->m_topLevelClassName = (cs >= 0 && co >= 0)
+            ? (const char*)getSectionDataByIndex(cs, co)
+            : 0;
     }
     return *m_tracker;
 }
