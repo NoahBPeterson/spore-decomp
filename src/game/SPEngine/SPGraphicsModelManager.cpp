@@ -4272,19 +4272,26 @@ void InsertionSort_7459c0(Rec_7459c0* first, Rec_7459c0* last, Cmp_7459c0 compar
     }
 }
 
+// six floats with a memberwise copy ctor (the value copy is movss) and the implicit dword assignment
+struct P6_745ac0 {
+    float a, b, c, d, e, f;
+    P6_745ac0(const P6_745ac0& x) : a(x.a), b(x.b), c(x.c), d(x.d), e(x.e), f(x.f) {}
+};
 // @ 0x00745ac0
-extern "C" void Sort24(P6* first, P6* last, Compare24 compare) throw(...)
+void Sort24(P6_745ac0* first, P6_745ac0* last, bool (__cdecl* compare)(const P6_745ac0&, const P6_745ac0&))
 {
-    for (P6* i = first; i != last; ++i) {
-        P6 temp(*i);
-        P6* j = i;
-        while (compare(temp, *(j - 1))) {
-            *j = *(j - 1);
-            --j;
-        }
-        *j = temp;
+    // eastl::insertion_sort_simple (unguarded)
+    for (P6_745ac0* current = first; current != last; ++current) {
+        P6_745ac0* end = current;
+        P6_745ac0* prev = current;
+        const P6_745ac0 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
+
 
 // @ 0x00745bb0
 struct Vec4_s0074_5bb0 {
