@@ -5057,6 +5057,39 @@ uint32_t __fastcall FUN_00e1a1a0(CIndexedArray* pThis)
     return 0;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1b120 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1b120 {
+    Obj_e1b120* mpObject;
+    Ref_e1b120(const Ref_e1b120& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1b120() { if (mpObject) mpObject->Release(); }
+    Ref_e1b120& operator=(const Ref_e1b120& x) { return operator=(x.mpObject); }
+    Ref_e1b120& operator=(Obj_e1b120* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1b120* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1b120*() const { return mpObject; }
+};
+struct Cmp_e1b120 { };
+void AdjustHeap_e1b120(Ref_e1b120* first, int topPosition, int heapSize, int position, Ref_e1b120 value, Cmp_e1b120 compare); // 0x00e1adf0 eastl::adjust_heap
+// @ 0x00e1b120
+void PopHeap_e1b120(Ref_e1b120* first, Ref_e1b120* last, Cmp_e1b120 compare)
+{
+    // eastl::pop_heap
+    const Ref_e1b120 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e1b120(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
 // @ 0x00e1b2d0
 cMissionPanelDerived* cMissionPanelDerived::Construct()
 {
