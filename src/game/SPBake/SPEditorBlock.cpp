@@ -7799,22 +7799,54 @@ void cSPEditorBlock_s0044_8380::UpdateAllHandles()
 }
 }  // namespace SP
 
+namespace SP {
+// eastl::bitset<64>::set(n, value), inlined with both branches
+struct GroupBits_448690 {
+    uint32_t mWord[2];
+    uint32_t& DoGetWord(uint32_t n) { return mWord[n >> 5]; }
+    __forceinline void set(uint32_t n, bool value)
+    {
+        if (n < 64) {
+            if (value)
+                DoGetWord(n) |= 1u << (n % 32);
+            else
+                DoGetWord(n) &= ~(1u << (n % 32));
+        }
+    }
+};
+// Vector3 with a user-written member-wise operator=
+struct Offset_448690 {
+    float x, y, z;
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+// AutoRefCount<cSPTransformOps>::operator=(T*) (AddRef/Release through the vtable)
+struct OwnerRef_448690 {
+    cSPTransformOps* mpObject;
+    OwnerRef_448690& operator=(cSPTransformOps* p)
+    {
+        if (p != mpObject) {
+            cSPTransformOps* old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+}
 // @ 0x00448690
 namespace SP {
 void cSPEditorBlock_s0044_8380::AddToEffectsMask(cSPVector3 pos, bool /*flag*/)
 {
-    if (mField438)
-        return;
-    RemoveFromEffectsMask();
-    cMWModel_s0044_8380* model = mModelWorld->CreateEffectsMask(mInstance, mGroup, 6);
-    mEffectsMaskObject = model;
-    if (mEffectsMaskObject) {
-        mEffectsMaskObject->mOffset = pos;
-        uint32_t index = GetModelManager()->GetGroupIndex(0x23008d4, 0);
-        if (index < 0x40)
-            mEffectsMaskObject->mGroups[index >> 5] |= 1u << (index % 32);
-        mEffectsMaskObject->mOwner = &mXformOps;
-        UpdateEffectsMask();
+    if (!mField438) {
+        RemoveFromEffectsMask();
+        mEffectsMaskObject = mModelWorld->CreateEffectsMask(mInstance, mGroup, 6);
+        if (mEffectsMaskObject) {
+            ((Offset_448690&)mEffectsMaskObject->mOffset).Set(pos[0], pos[1], pos[2]);
+            ((GroupBits_448690*)mEffectsMaskObject->mGroups)->set(GetModelManager()->GetGroupIndex(0x23008d4, 0), true);
+            ((OwnerRef_448690&)mEffectsMaskObject->mOwner) = this != 0 ? &mXformOps : 0;
+            UpdateEffectsMask();
+        }
     }
 }
 }  // namespace SP
