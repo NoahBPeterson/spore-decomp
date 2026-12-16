@@ -10,3 +10,4 @@ slices/s0045aa70/s0045aa70.cpp  ?PlayPosMat@cContentValidationSummarizer@@QAEXHH
 slices/s0045aa70/s0045aa70.cpp  ?SetXformFrom@cContentValidationSummarizer@@QAEXHPBUTransformSource@@@Z  0045b080  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ?ClearAll@cContentValidationSummarizer@@QAEXXZ  0045ab30  /Od /Ob1 /MD /Gy /TP
 slices/s0045aa70/s0045aa70.cpp  ?Play@cContentValidationSummarizer@@QAEPAUIEffect@@HHPAXH@Z  0045ac20  /Od /Ob1 /MD /Gy /TP
+slices/s0045aa70/s0045aa70.cpp  ?PlayFrom@cContentValidationSummarizer@@QAEXHHPADH@Z  0045ae40  /Od /Ob1 /MD /Gy /EHsc /TP

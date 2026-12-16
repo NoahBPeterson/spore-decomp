@@ -279,13 +279,10 @@ void cContentValidationSummarizer::Play0(int key, int mode)
 void cContentValidationSummarizer::PlayFrom(int key, int mode, char* src, int key2)
 {
     XformMsg m;
+    ScratchSlots<10>();
     if (src) {
-        m.pos[0] = *(float*)(src + 0x48);
-        m.pos[1] = *(float*)(src + 0x4c);
-        m.pos[2] = *(float*)(src + 0x50);
-        m.flags |= 4; m.count += 1;
-        for (int i = 0; i < 9; i++) m.mat[i] = *(uint32_t*)(src + 0x60 + i * 4);
-        m.flags |= 2; m.count += 1;
+        m.SetPos(((TransformSource*)src)->position);
+        m.SetMat(((TransformSource*)src)->rotation);
     }
     Play(key, mode, &m, key2);
 }
