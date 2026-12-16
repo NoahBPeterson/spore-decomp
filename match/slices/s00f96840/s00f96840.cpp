@@ -363,27 +363,17 @@ void __cdecl FUN_00f96d80(E16* begin, E16* end)
 }
 
 // @ 0x00f96df0
-void __cdecl FUN_00f96df0(int* first, int* last)
+// eastl::insertion_sort_simple (unguarded: the caller guarantees a smaller element before first)
+void __cdecl FUN_00f96df0(E16* first, E16* last)
 {
-    for (int* i = first; i != last; i += 4)
+    for (E16* current = first; current != last; ++current)
     {
-        E16 val = *(E16*)i;
-        int* j = i;
-        if (val.key < (unsigned)j[-2])
-        {
-            do
-            {
-                j[0] = j[-4];
-                j[1] = j[-3];
-                j[2] = j[-2];
-                j[3] = j[-1];
-                j -= 4;
-            } while (val.key < (unsigned)j[-2]);
-        }
-        j[0] = val.v0;
-        j[1] = val.v1;
-        j[2] = (int)val.key;
-        j[3] = val.v3;
+        E16* end = current;
+        E16* prev = current;
+        const E16 value = *current;
+        for (--prev; value.key < prev->key; --end, --prev)
+            *end = *prev;
+        *end = value;
     }
 }
 
