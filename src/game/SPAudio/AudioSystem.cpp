@@ -578,6 +578,15 @@ struct RefVec : RefVecStorage {
     ~RefVec();              // 0x00a23920
 };
 struct PHNode { int key; PHNode* next; };
+struct PHIter_a23db0 {
+    PHNode* mpNode; PHNode** mpBucket;
+    __forceinline void increment() { mpNode = mpNode->next; while (mpNode == 0) mpNode = *++mpBucket; }
+};
+struct PoolLink_a23db0 { PoolLink_a23db0* mpNext; };
+struct Pool_a23db0 {
+    PoolLink_a23db0* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_a23db0*)p)->mpNext = mpHead; mpHead = (PoolLink_a23db0*)p; }
+};
 struct PHTable {
     u32       pad0;
     PHNode**  mpBuckets;    // +4
@@ -593,6 +602,7 @@ struct PHTable {
 
     int  Erase(const int* pkey);                   // 0x00a23d20
     PHNode** EraseNode(PHNode** out, PHNode* n, PHNode** pb); // 0x00a23db0
+    PHIter_a23db0 DoErase(PHIter_a23db0 i);   // 0x00a23db0 (eastl erase(iterator))
     void FreeBuckets(PHNode** buckets, u32 count); // 0x00a24480
 };
 struct RBNode_s00a2_3360 {
@@ -6015,35 +6025,31 @@ int PHTable::Erase(const int* pkey)
 }
 
 // @ 0x00a23db0
-PHNode** PHTable::EraseNode(PHNode** out, PHNode* n, PHNode** pb)
+PHIter_a23db0 PHTable::DoErase(PHIter_a23db0 i)
 {
-    PHNode* nxt = (PHNode*)out[1];
-    out[1] = (PHNode*)pb;
-    *out = nxt;
-    while (nxt == 0) {
-        out[1] = (PHNode*)((char*)out[1] + 4);
-        nxt = *(PHNode**)out[1];
-        *out = nxt;
-    }
-    PHNode* head = *pb;
-    if (head == n) {
-        *pb = head->next;
+    PHIter_a23db0 iNext(i);
+    iNext.increment();
+
+    PHNode* pNode = i.mpNode;
+    PHNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->next;
     } else {
-        for (PHNode* q = head->next; q != n; q = q->next)
-            head = q;
-        head->next = n->next;
-    }
-    if (n != (PHNode*)mpInline) {
-        if ((void*)n >= mpPoolBegin && (void*)n < mpPoolEnd) {
-            n->key = (int)mpFreeList;
-            mpFreeList = n;
-            mnElementCount -= 1;
-            return out;
+        PHNode* pNodeNext = pNodeCurrent->next;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->next;
         }
-        operator delete[](n);
+        pNodeCurrent->next = pNodeNext->next;
     }
-    mnElementCount -= 1;
-    return out;
+    if (pNode != (PHNode*)mpInline) {
+        if ((void*)pNode >= mpPoolBegin && (void*)pNode < mpPoolEnd)
+            reinterpret_cast<Pool_a23db0*>(&mpFreeList)->deallocate(pNode);
+        else
+            operator delete[](pNode);
+    }
+    --mnElementCount;
+    return iNext;
 }
 
 // @ 0x00a24210
