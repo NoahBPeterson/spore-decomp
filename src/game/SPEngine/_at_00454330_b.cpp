@@ -19,8 +19,6 @@ struct RbNode : RbNodeBase {           // node value: pair<const unsigned, unsig
 
 // @ 0x004547f0  (vector<Vector3Template<float>-element, 4 bytes>::push_back)
 
-// @ 0x00454aa0  (angle between two vectors)
-
 // @ 0x00454b80  (vector<ptr> resize)
 
 // @ 0x00454c00  (cross product)
