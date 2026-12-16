@@ -350,21 +350,12 @@ bool cCellMode::OnMouseMove(float a, float b, int c) {
 }
 
 // @ 0x00e51060
-void FUN_00e51060(float n) {
-  char* s = (char*)gState_16b3c0c;
-  *(float*)(s + 0xf8) = (float)(int)n + *(float*)(s + 0xf8);
-  float lo, hi;
-  FUN_00e836f0(0x71cb8a60, &n, &lo);
-  (void)hi;
-  float v = *(float*)(s + 0xf8);
-  __asm {
-    movss xmm0, v
-    maxss xmm0, n
-    minss xmm0, lo
-    movss v, xmm0
-  }
-  *(float*)(s + 0xf8) = v;
-  *(uint32_t*)(s + 0x88) = 0;
+void FUN_00e51060(int n) {
+  *(float*)((char*)gState_16b3c0c + 0xf8) += (float)n;
+  float maxZoom, minZoom;   // declaration order decides the slots: minZoom reuses n's argument slot
+  FUN_00e836f0(0x71cb8a60, &minZoom, &maxZoom);
+  *(float*)((char*)gState_16b3c0c + 0xf8) = SseClamp(*(float*)((char*)gState_16b3c0c + 0xf8), minZoom, maxZoom);
+  *(uint32_t*)((char*)gState_16b3c0c + 0x88) = 0;
 }
 
 // @ 0x00e510f0
