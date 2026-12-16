@@ -2030,40 +2030,51 @@ extern "C" void FUN_00ac9f70(void* obj, int param) throw(...)
     ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
 }
 
-// @ 0x00aca0c0
-extern "C" void __cdecl FUN_00aca0c0(void** arr, void* arg2, int n, int holeIndex, void* arg5, SortValue value) throw(...)
-{
-    int child = 2 * holeIndex + 2;
-    if (child < n) {
-        do {
-            void* left  = arr[child - 1] ? (void*)((char*)arr[child - 1] + 0x120) : 0;
-            void* right = arr[child]     ? (void*)((char*)arr[child]     + 0x120) : 0;
-            if (value.FUN_00ac0730(right, left)) --child;
-            void* moved = arr[child];
-            void* old   = arr[holeIndex];
-            if (moved != old) {
-                if (moved) ((void (__thiscall*)(void*))vc(moved, 0))(moved);
-                arr[holeIndex] = moved;
-                if (old) ((void (__thiscall*)(void*))vc(old, 4))(old);
-            }
-            holeIndex = child;
-            child = 2 * child + 2;
-        } while (child < n);
-        if (child == n) {                       // lone left child
-            void* moved = arr[child - 1];
-            void* old   = arr[holeIndex];
-            if (moved != old) {
-                if (moved) ((void (__thiscall*)(void*))vc(moved, 0))(moved);
-                arr[holeIndex] = moved;
-                if (old) ((void (__thiscall*)(void*))vc(old, 4))(old);
-            }
-            holeIndex = child - 1;
+// heap elements are intrusive pointers to objects with AddRef/Release in vtable slots 0/1;
+// the comparator is the distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_aca0c0 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_aca0c0 {
+    HeapObj_aca0c0* mpObject;
+    HeapRef_aca0c0(const HeapRef_aca0c0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_aca0c0() { if (mpObject) mpObject->Release(); }
+    HeapRef_aca0c0& operator=(const HeapRef_aca0c0& x) { return operator=(x.mpObject); }
+    HeapRef_aca0c0& operator=(HeapObj_aca0c0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_aca0c0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
+        return *this;
     }
-    if (arg5) ((void (__thiscall*)(void*))vc(arg5, 0))(arg5);
-    FUN_00ac93c0(arr, arg2, holeIndex, arg5, value);
-    if (arg5) ((void (__thiscall*)(void*))vc(arg5, 4))(arg5);
+};
+struct HeapPos_aca0c0 { float x, y, z; HeapPos_aca0c0(const HeapPos_aca0c0& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_aca0c0 {
+    HeapPos_aca0c0 mPos;
+    bool operator()(const HeapRef_aca0c0& a, const HeapRef_aca0c0& b) {
+        return ((SortValue*)this)->FUN_00ac0730(a.mpObject ? (char*)a.mpObject + 0x120 : 0,
+                                                b.mpObject ? (char*)b.mpObject + 0x120 : 0) != 0;
+    }
+};
+void PromoteHeap_aca0c0(HeapRef_aca0c0* first, int topPosition, int position, HeapRef_aca0c0 value, HeapCmp_aca0c0 compare); // 0x00ac93c0
+// @ 0x00aca0c0
+extern "C" void __cdecl FUN_00aca0c0(HeapRef_aca0c0* first, int topPosition, int heapSize, int position, HeapRef_aca0c0 value, HeapCmp_aca0c0 compare)
+{
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    PromoteHeap_aca0c0(first, topPosition, position, value, compare);
 }
+
 
 // 0x00aca1f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aca1f0/s00aca1f0.cpp
 int* FUN_00aca1f0(int* begin, int* end, int* key)
