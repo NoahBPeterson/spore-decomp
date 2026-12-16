@@ -222,7 +222,10 @@ void* __thiscall cTribe::GetChieftain()
 void __thiscall cTribe::PromoteChieftain(cCitizenCreature* pCreature)
 {
     if (!pCreature) {
-        if (mpPointerStackBegin == mpPointerStackEnd)
+        // the empty() test goes through the vector object (retail rereads mpEnd for the loop)
+        struct PtrRange { void** b; void** e; };
+        PtrRange* r = (PtrRange*)&mpPointerStackBegin;
+        if (r->b == r->e)
             return;
         void** pEnd = mpPointerStackEnd;
         for (void** it = mpPointerStackBegin; it != pEnd; ++it) {
