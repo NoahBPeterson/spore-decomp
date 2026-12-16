@@ -13,6 +13,29 @@ struct SpuEdHandler
     u8 OnPaletteMsg(u32 msg, void* p);                               // 0x00ee7bd0
 };
 
+// SpuEd::SetMode (0x00ee7b40) seen from the handler base (SpuEd + 8): retail inlines it for the handler's first
+// call. Members: b04 = SpuEd o00c, b08 = o010, b0c = o014, b10 = o018, b20 = o028.
+static inline void SetModeInline(SpuEdHandler* ed, int mode, u8 on)
+{
+    if (mode == -1) return;
+    switch (mode)
+    {
+    case 4: ((VI*)ed->b08)->v06(on); break;
+    case 1: ((VI*)ed->b04)->v08(on); break;
+    case 3: ((VI*)ed->b0c)->v06(on); break;
+    case 2: ((VI*)ed->b10)->v06(on); break;
+    case 0:
+        if (on)
+        {
+            char* u = (char*)g_universe;
+            ((XHint*)*(u32*)(u + 0xd4))->ToggleHint(0x89, 0x8a);
+        }
+        break;
+    }
+    if (on) ed->b20 = (u32)mode;
+    else ed->b20 = 0xffffffff;
+}
+
 // @ 0x00ee7bd0
 u8 __thiscall SpuEdHandler::OnPaletteMsg(u32 msg, void* p)
 {
@@ -23,18 +46,7 @@ u8 __thiscall SpuEdHandler::OnPaletteMsg(u32 msg, void* p)
         int mode = (int)b20;
         if (mode != cat)
         {
-            if (mode != -1)
-            {
-                switch (mode)
-                {
-                case 4: ((VI*)b08)->v06(0); break;
-                case 1: ((VI*)b04)->v08(0); break;
-                case 3: ((VI*)b0c)->v06(0); break;
-                case 2: ((VI*)b10)->v06(0); break;
-                case 0: break;
-                }
-                b20 = 0xffffffff;
-            }
+            SetModeInline(this, mode, 0);
             ((SpuEd*)((char*)this - 8))->SetMode(((XPaletteUI*)b18)->FindCategoryIndex(), 1);
         }
         handled = 1;

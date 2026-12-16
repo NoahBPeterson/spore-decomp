@@ -1,0 +1,1 @@
+slices/s00ee7bd0/s00ee7bd0.cpp  ?OnPaletteMsg@SpuEdHandler@@QAEEIPAX@Z  00ee7bd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
