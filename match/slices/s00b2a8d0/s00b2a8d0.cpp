@@ -683,3 +683,43 @@ cAbilityRecord* AssignRange(cAbilityRecord* pSrcBegin, cAbilityRecord* pSrcEnd,
 
 // @ 0x00b2afb0 SP::cTerrainDistributeInfo::~cTerrainDistributeInfo
 // Compiler-generated SP::cTerrainDistributeInfo destructor.
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_b2cb10 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b2cb10 {
+    Obj_b2cb10* mpObject;
+    Ref_b2cb10(const Ref_b2cb10& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b2cb10() { if (mpObject) mpObject->Release(); }
+    Ref_b2cb10& operator=(const Ref_b2cb10& x) { return operator=(x.mpObject); }
+    Ref_b2cb10& operator=(Obj_b2cb10* pObject) {
+        if (pObject != mpObject) {
+            Obj_b2cb10* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_b2cb10*() const { return mpObject; }
+};
+struct Cmp_b2cb10 { float x, y, z; Cmp_b2cb10(const Cmp_b2cb10& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+const Ref_b2cb10& Median_b2cb10(const Ref_b2cb10& a, const Ref_b2cb10& b, const Ref_b2cb10& c, Cmp_b2cb10 compare);     // 0x00b2ac10 eastl::median
+Ref_b2cb10* GetPartition_b2cb10(Ref_b2cb10* first, Ref_b2cb10* last, Ref_b2cb10 pivotValue, Cmp_b2cb10 compare);       // 0x00b2c470 eastl::get_partition
+void PartialSort_b2cb10(Ref_b2cb10* first, Ref_b2cb10* middle, Ref_b2cb10* last, Cmp_b2cb10 compare);              // 0x00b2c640 eastl::partial_sort
+// @ 0x00b2cb10
+void QuickSortImpl_b2cb10(Ref_b2cb10* first, Ref_b2cb10* last, int kRecursionCount, Cmp_b2cb10 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_b2cb10* const position(GetPartition_b2cb10(first, last,
+            Median_b2cb10(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_b2cb10(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_b2cb10(first, last, last, compare);
+}
+
