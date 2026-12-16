@@ -7041,6 +7041,46 @@ int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue)
     return 0;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_d5ab90 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_d5ab90 {
+    Obj_d5ab90* mpObject;
+    Ref_d5ab90(const Ref_d5ab90& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d5ab90() { if (mpObject) mpObject->Release(); }
+    Ref_d5ab90& operator=(const Ref_d5ab90& x) { return operator=(x.mpObject); }
+    Ref_d5ab90& operator=(Obj_d5ab90* pObject) {
+        if (pObject != mpObject) {
+            Obj_d5ab90* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_d5ab90*() const { return mpObject; }
+};
+struct Cmp_d5ab90 { float x, y, z; Cmp_d5ab90(const Cmp_d5ab90& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+const Ref_d5ab90& Median_d5ab90(const Ref_d5ab90& a, const Ref_d5ab90& b, const Ref_d5ab90& c, Cmp_d5ab90 compare);     // 0x00d9b840 eastl::median
+Ref_d5ab90* GetPartition_d5ab90(Ref_d5ab90* first, Ref_d5ab90* last, Ref_d5ab90 pivotValue, Cmp_d5ab90 compare);       // 0x00d59d00 eastl::get_partition
+void PartialSort_d5ab90(Ref_d5ab90* first, Ref_d5ab90* middle, Ref_d5ab90* last, Cmp_d5ab90 compare);              // 0x00d59da0 eastl::partial_sort
+// @ 0x00d5ab90
+void QuickSortImpl_d5ab90(Ref_d5ab90* first, Ref_d5ab90* last, int kRecursionCount, Cmp_d5ab90 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_d5ab90* const position(GetPartition_d5ab90(first, last,
+            Median_d5ab90(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_d5ab90(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_d5ab90(first, last, last, compare);
+}
+
 // @ 0x00d5acc0
 void Vec3AllocVector::swap(Vec3AllocVector& other)
 {
