@@ -205,9 +205,9 @@ static void toggle_output(Toggle* x)
     }
     gOutletCount--;
 
-    uint32_t sym = x->mSym.mHash;
-    if (sym != sGuiEmptySymbol.mHash && sym != x->mSymTo.mHash)
-        pd_send_float(sym, reinterpret_cast<uint32_t>(x->mSym.mpName), v);
+    const t_symbol& sym = x->mSym;
+    if (sym.mHash != sGuiEmptySymbol.mHash && sym.mHash != x->mSymTo.mHash)
+        pd_send_float(sym, v);
 }
 
 // @ 0x00a60e70
