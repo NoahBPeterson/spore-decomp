@@ -2879,30 +2879,31 @@ void Fd9ec20(int* first, int* last, CompareFn cmp)
     } while (cur != last);
 }
 
+void Fd9ed10(int* first, int* last, CompareFn cmp); // 0x00d9ed10, the old view for the callers
+struct V3_d9ed10 {
+    float x, y, z;
+    V3_d9ed10(const V3_d9ed10& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// a 32-byte record: a 4-byte key and seven floats (memberwise copy, block assignment)
+struct Rec_d9ed10 {
+    unsigned int mKey;
+    V3_d9ed10 mA;
+    V3_d9ed10 mB;
+    float mC;
+};
+typedef bool (*Cmp_d9ed10)(const Rec_d9ed10& a, const Rec_d9ed10& b);
 // @ 0x00d9ed10
-void Fd9ed10(int* first, int* last, CompareFn cmp)
+void InsertionSortSimple_d9ed10(Rec_d9ed10* first, Rec_d9ed10* last, Cmp_d9ed10 compare)
 {
-    if (first == last)
-        return;
-    int* cur = first;
-    do {
-        int tmp[8];
-        for (int i = 0; i < 8; ++i)
-            tmp[i] = cur[i];
-        int* p = cur;
-        int* prev = p - 8;
-        bool more = cmp(tmp, prev);
-        while (more) {
-            for (int i = 0; i < 8; ++i)
-                p[i] = prev[i];
-            p = prev;
-            prev = p - 8;
-            more = cmp(tmp, prev);
-        }
-        for (int i = 0; i < 8; ++i)
-            p[i] = tmp[i];
-        cur += 8;
-    } while (cur + 5 != last);
+    // eastl::insertion_sort_simple (unguarded)
+    for (Rec_d9ed10* current = first; current != last; ++current) {
+        Rec_d9ed10* end = current;
+        Rec_d9ed10* prev = current;
+        const Rec_d9ed10 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
 }
 
 // @ 0x00d9edf0
