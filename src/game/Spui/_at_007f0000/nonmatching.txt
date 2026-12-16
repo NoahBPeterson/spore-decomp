@@ -5,4 +5,4 @@
 007fcff0 - regalloc: RefCountRelease rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 007fd090 - regalloc: RefMap::FindInsert rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 007fd140 - regalloc: RefCountAdd rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-007ffa50 - regalloc: PredState::Refresh rewritten from retail; the four lookup modes (root, ancestor chain, event window, find by id) and the id check are reproduced; bytes not yet compared flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+007ffa50 - other: compared (W7) the build is 249 bytes vs retail 497, so the body is far from complete (retail keeps &mSlot in ebx and has many more paths); was: rewritten from retail; the four lookup modes (root, ancestor chain, event window, find by id) and the id check are reproduced; bytes not yet compared flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
