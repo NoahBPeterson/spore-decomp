@@ -508,12 +508,11 @@ InsertRet HashTbl::insert(const void* value, uint unused)
 }
 
 // ---------------------------------------------------------------------------
-// Partition the task list around `pivot` (better rank first).
+// Partition the task list around the pivot record `pv` (better rank first); the caller passes the pivot by value.
 // ---------------------------------------------------------------------------
 // @ 0x00f093a0
-int* PartitionTasks(int* first, int* last, int* pivot, void* ctx)
+int* PartitionTasks(int* first, int* last, int pv, void* ctx)
 {
-    int pv = *pivot;
     for (;;) {
         int v = *first;
         while (TaskRank(*(int*)(*first + 0x24)) <= TaskRank(*(int*)(pv + 0x24)))
@@ -672,22 +671,25 @@ void ShutdownBubblePanels()
 // ---------------------------------------------------------------------------
 // Introspective task sort (quicksort with a depth counter).
 // ---------------------------------------------------------------------------
+// eastl quick_sort's comparator, passed by value down the recursion (retail pushes it from the argument slot each time)
+struct TaskCompare { void* mpCtx; };
+
 // @ 0x00f09770
-void SortTasks(int* first, int* last, int depth, void* ctx)
+void SortTasks(int* first, int* last, int depth, TaskCompare cmp)
 {
     while ((int)(((char*)last - (char*)first) & 0xfffffffc) > 0x70) {
         if (depth <= 0)
             break;
         int* mid = (int*)FUN_00f07ae0(first,
                                       first + (((int)((char*)last - (char*)first) >> 2) / 2),
-                                      last - 1, ctx);
-        int* cut = PartitionTasks(first, last, mid, ctx);
+                                      last - 1, cmp.mpCtx);
+        int* cut = PartitionTasks(first, last, *mid, cmp.mpCtx);
         depth--;
-        SortTasks(cut, last, depth, ctx);
+        SortTasks(cut, last, depth, cmp);
         last = cut;
     }
     if (depth == 0)
-        ReorderTasks(first, last, last, ctx);
+        ReorderTasks(first, last, last, cmp.mpCtx);
 }
 
 // ---------------------------------------------------------------------------
