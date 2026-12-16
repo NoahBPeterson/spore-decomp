@@ -210,18 +210,25 @@ void* __fastcall SlotInit_Wrapper2(void* self)
     return self;
 }
 
+struct PairUU98 {
+    unsigned mKey; unsigned mValue;
+    PairUU98(const unsigned& k, const unsigned& v) : mKey(k), mValue(v) {}
+};
+struct Cmp98 { bool operator()(const unsigned& a, const unsigned& b) const { return a < b; } };
 // @ 0x00454750
 struct RbUIntSet : RbSetSmall {
     unsigned* find_or_insert98(const unsigned* key)   // named apart from RbIntMap's: the marker name must be unique
     {
-        unsigned* node = (unsigned*)Tree2_LowerBound(mpBegin, mpEnd, key, mFlag98);
-        if (node == (unsigned*)mpEnd || *key < *node) {
-            unsigned zero = 0;
-            struct PairUU { unsigned mKey; unsigned mValue; } value = { *key, zero };
-            node = (unsigned*)((cVecHelpers*)this)->Insert_455590(node, &value);
-        }
+        unsigned* node = LowerBound98(*key);
+        if (node == End98() || KeyComp98()(*key, *node))
+            node = Insert98(node, PairUU98(*key, unsigned()));
         return node + 1;
     }
+    unsigned* Begin98() { return (unsigned*)mpBegin; }
+    unsigned* End98() { return (unsigned*)mpEnd; }
+    unsigned* LowerBound98(const unsigned& k) { return (unsigned*)Tree2_LowerBound(Begin98(), End98(), &k, mFlag98); }
+    Cmp98 KeyComp98() const { return *(const Cmp98*)&mFlag98; }
+    unsigned* Insert98(unsigned* pos, const PairUU98& v) { return (unsigned*)((cVecHelpers*)this)->Insert_455590(pos, (void*)&v); }
 };
 unsigned* __fastcall RbUIntSet_Index(RbUIntSet* self, int, const unsigned* key) { return self->find_or_insert98(key); }
 
