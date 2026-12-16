@@ -124,33 +124,75 @@ void Obj43::FUN_00548180()
     }
 }
 
-// @ 0x005481d0  (vector<int>: insert/grow)
-void Obj43::FUN_005481d0(int* pos, int* value)
+// 0x005481d0: eastl::vector<int>::DoInsertValue (byte-exact as IntVec_5481d0::DoInsertValue below)
+#include <new>
+namespace iv_5481d0 {
+__declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);   // the CRT import
+template <typename T>
+inline void CopyBackwardTrivial(T* first, T* last, T* dest)
 {
-    int* v = (int*)this;
-    if (v[1] == v[2]) {
-        int old = v[1] - *v >> 2;
-        int cap = old == 0 ? 1 : old << 1;
-        int newBuf = cap == 0 ? 0 : (int)FUN_0042dee0((char*)v + 0xc, cap << 2, 4, 0);
-        int* base = (int*)*v;
-        void* pv = DoInsertBool((void*)newBuf, base, (int)pos - (int)base);
-        int* mid = (int*)((int)pv + (((int)pos - (int)base) >> 2) * 4);
-        if (mid != 0) *mid = *value;
-        int end = v[1];
-        void* pv2 = DoInsertBool((void*)(mid + 1), pos, end - (int)pos);
-        if (*v != 0) operator_delete__((void*)*v);
-        *v = newBuf;
-        v[1] = (int)((int)pv2 + ((end - (int)pos) >> 2) * 4);
-        v[2] = (int)((char*)newBuf + cap * 4);
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    ImportedMemmove(dest - (last - first), first, (unsigned int)((char*)last - (char*)first));
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBuffer(void* p, unsigned int)
+{
+    void* pBlock = p;
+    operator_delete__(pBlock);
+}
+}  // namespace iv_5481d0
+struct IntVec_5481d0 {                 // eastl::vector<int> with an sp_vector_allocator
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mAllocator[2];
+    void DoInsertValue(int* position, const int& value);
+    void DoFree(int* p, unsigned int n)
+    {
+        if (p)
+            iv_5481d0::FreeBuffer(p, n * sizeof(int));
+    }
+};
+
+// @ 0x005481d0
+void IntVec_5481d0::DoInsertValue(int* position, const int& value)
+{
+    if (mpEnd != mpCapacity) {
+        const int* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) int(*(mpEnd - 1));
+        iv_5481d0::CopyBackwardTrivial(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
     } else {
-        int* src = value;
-        if ((int*)pos <= value && value < (int*)v[1]) src = value + 1;
-        if ((int*)v[1] != 0)
-            *(int*)v[1] = *(int*)(v[1] - 4);
-        memmove((void*)(v[1] + (((v[1] - 4) - (int)pos) >> 2) * -4), pos,
-                (unsigned int)((v[1] - 4) - (int)pos));
-        *pos = *src;
-        v[1] = v[1] + 4;
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        int* const pNewData = nNewSize ? (int*)FUN_0042dee0(&mAllocator, nNewSize * sizeof(int), 4, 0) : 0;
+        int* pNewEnd = iv_5481d0::UninitCopyTrivial(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) int(value);
+        ++pNewEnd;
+        pNewEnd = iv_5481d0::UninitCopyTrivial(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
