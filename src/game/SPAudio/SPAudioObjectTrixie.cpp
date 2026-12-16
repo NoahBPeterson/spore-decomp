@@ -65,7 +65,6 @@ char kStrSymAttrA[] = "shuffler";    // 0x01453b84
 char kStrSymAttrB[] = "rhythm";    // 0x01453b7c
 char kStrSymTrixie[] = "trixie";   // 0x01453b90
 
-extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  // 0x011e0744 (memcpy thunk)
 extern "C" int wcscmp(const wchar_t*, const wchar_t*);
 extern "C" double atof(const char*);
 
@@ -130,6 +129,12 @@ struct RawStr {
     int   a;  // +0x0c
 };
 
+extern "C" void* __cdecl TeMemmove(void* dest, const void* src, unsigned n);   // 0x011e0744 (memmove thunk)
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    TeMemmove(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
 struct TeString {
     char* mpBegin;     // +0x00
     char* mpEnd;       // +0x04
@@ -139,13 +144,11 @@ struct TeString {
     TeString() {}
     __forceinline TeString(const TeString& s) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
-        char* last = s.mpEnd;
-        char* first = s.mpBegin;
-        int n = (int)(last - first);
+        const char* const pBegin = s.mpBegin;
+        const char* const pEnd = s.mpEnd;
+        const unsigned n = (unsigned)(pEnd - pBegin);
         RangeInit(n + 1);
-        char* dst = mpBegin;
-        MemCopyRange(dst, first, n);
-        mpEnd = dst - first + last;
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     TeString& operator=(const TeString& x) {
