@@ -427,13 +427,9 @@ NOINLINE ParamTable::~ParamTable()
 
 struct VoiceListCtor {
     VoiceListCtor(FixedPool* src);
+    ~VoiceListCtor();   // 0x00a53790 (VoiceList::~VoiceList)
 };
 
-// Same construction routine, declared only at this call site: the unwinder must
-// be kept for a callee whose body is not visible (the original TU did not see it).
-struct VoiceListCtorExternal {
-    void Construct(FixedPool* src);
-};
 
 // @ 0xa539d0
 NOINLINE int artists_play_step(void* self)
@@ -543,28 +539,32 @@ NOINLINE ParamPair* ParamTable::LocateOrInsert(const Symbol* key)
     return (ParamPair*)((char*)it.first.mpNode + 8);
 }
 
-// @ 0xa53c90
-struct VoiceListInitHelper {
-    void* InitFromName(void* name);
+struct NamedPool_a53c90 : FixedPool {
+    NamedPool_a53c90(void* name)
+    {
+        *(void**)&mInitAllocator = g_allocVftable;
+        mInitAllocator.mpCoreAllocator = 0;
+        mInitAllocator.mpNamePtr = name;
+        *(void**)&mOverflowAllocator = g_allocVftable;
+        mOverflowAllocator.mpCoreAllocator = 0;
+        mOverflowAllocator.mpNamePtr = name;
+        mnNodeSize = 0;
+        mpPoolBegin = 0;
+        mpPoolEnd = 0;
+        mpHead = 0;
+        mnCurrentSize = 0;
+        mnPeakSize = 0;
+    }
+    FixedPool* Self() { return this; }
+};
+struct VoiceListByName : VoiceListCtor {
+    VoiceListByName(void* name);
 };
 
-NOINLINE void* VoiceListInitHelper::InitFromName(void* name)
+// @ 0xa53c90
+NOINLINE VoiceListByName::VoiceListByName(void* name)
+    : VoiceListCtor(NamedPool_a53c90(name).Self())
 {
-    FixedPool local;
-    local.mInitAllocator.mpNamePtr = name;
-    local.mOverflowAllocator.mpNamePtr = name;
-    *(void**)&local.mInitAllocator = g_allocVftable;
-    *(void**)&local.mOverflowAllocator = g_allocVftable;
-    local.mInitAllocator.mpCoreAllocator = 0;
-    local.mOverflowAllocator.mpCoreAllocator = 0;
-    local.mnNodeSize = 0;
-    local.mpPoolBegin = 0;
-    local.mpPoolEnd = 0;
-    local.mpHead = 0;
-    local.mnCurrentSize = 0;
-    local.mnPeakSize = 0;
-    ((VoiceListCtorExternal*)this)->Construct(&local);
-    return this;
 }
 
 // @ 0xa53970
