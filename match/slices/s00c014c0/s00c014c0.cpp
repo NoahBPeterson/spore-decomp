@@ -20,15 +20,31 @@ struct cPlanetModel {
     Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* dir);   // 0x00b815a0 (ret 8)
 };
 extern "C" cPlanetModel* __cdecl FUN_00b3d350();                    // 0x00b3d350 SP::PlanetModel()
-extern "C" Vec4* __cdecl FUN_00705250(const Vec4* first, const Vec4* last, Vec4* dst);   // 0x00705250 copy
 extern "C" const float g_13eeda0;                                   // 0x013eeda0 radius limit
 
+extern "C" Vec4* __cdecl FUN_00705250(const Vec4* first, const Vec4* last, Vec4* dst);   // 0x00705250 copy
 struct Vec4Array {
     Vec4* mpBegin;      // +0x3c of the owner
     Vec4* mpEnd;        // +0x40
     Vec4* mpCap;        // +0x44
     void Reserve(unsigned int n);               // 0x00c00e90 (ret 4)
     void insert(Vec4* pos, const Vec4* v);      // 0x00c67440 (ret 8)
+    void clear()
+    {
+        Vec4* const first = mpBegin;
+        Vec4* const last = mpEnd;
+        FUN_00705250(last, last, first);
+        mpEnd += -(last - first);
+    }
+    void push_back()
+    {
+        if (mpEnd < mpCap) {
+            mpEnd += 1;
+        } else {
+            Vec4 junk;
+            insert(mpEnd, &junk);
+        }
+    }
 };
 struct ILaneObjectX {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -51,29 +67,23 @@ void ILaneObjectX::RebuildObstacles()
 {
     SphereList* list = GetSpheres();
     mbDirty = 0;
-    Vec4* last = mObstacles.mpEnd;
-    FUN_00705250(last, last, mObstacles.mpBegin);
-    mObstacles.mpEnd += -(last - mObstacles.mpBegin);
+    mObstacles.clear();
     mObstacles.Reserve((unsigned int)(list->mpEnd - list->mpBegin));
     FUN_00b3d350();
+    cSphereObj** it = list->mpBegin;
     cSphereObj** const end = list->mpEnd;
-    float lim = g_13eeda0;
-    for (cSphereObj** it = list->mpBegin; it != end; ++it) {
-        cSphereObj* o = *it;
-        if (mObstacles.mpEnd < mObstacles.mpCap) {
-            mObstacles.mpEnd += 1;
-        } else {
-            Vec4 junk;
-            mObstacles.insert(mObstacles.mpEnd, &junk);
-        }
-        Vec4* e = mObstacles.mpEnd - 1;
-        Vec3 buf;
-        const Vec3* d = FUN_00b3d350()->DirectionToSurfacePosition(&buf, o->GetPosition());
-        e->x = d->x;
-        e->y = d->y;
-        e->z = d->z;
-        float r = o->GetRadius();
-        const float* pick = (r > lim) ? &lim : &r;
-        mObstacles.mpEnd[-1].r = *pick;
+    if (it != end) {
+        float lim = g_13eeda0;
+        do {
+            cSphereObj* o = *it;
+            mObstacles.push_back();
+            Vec4* e = mObstacles.mpEnd - 1;
+            Vec3 buf;
+            const Vec3* d = FUN_00b3d350()->DirectionToSurfacePosition(&buf, o->GetPosition());
+            *(Vec3*)e = *d;
+            float r = o->GetRadius();
+            const float* pick = (r > g_13eeda0) ? &lim : &r;
+            mObstacles.mpEnd[-1].r = *pick;
+        } while (++it != end);
     }
 }
