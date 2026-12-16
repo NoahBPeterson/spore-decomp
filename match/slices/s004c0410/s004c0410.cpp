@@ -192,36 +192,110 @@ void StrWriter::Free() {
 
 // 004c07e0  eastl::sort over 0x18-byte records: introsort, then a final insertion pass over
 // the elements past the first 28 (which were insertion-sorted on their own).
+// At /Od /Ob1 every `inline` call that cl declines to expand (quick_sort_impl and the helpers it
+// would pull in: median, get_partition, iter_swap, partial_sort, sort_heap) still reserves its
+// locals in the caller's frame, in source order; that is where the 0xbc frame and the slot of
+// the expanded insertion_sort_simple (at the bottom) come from. insertion_sort itself is not
+// `inline` in this EASTL, so its two calls reserve nothing.
 struct Elem18 { uint32_t a, b, c, d, e, f; };   // 0x18 bytes, ordered by the first dword
-void FUN_004c1920(Elem18* first, Elem18* last, int depth, bool flag);   // @ 0x4c1920
-void FUN_004c1b80(Elem18* first, Elem18* last, bool flag);              // @ 0x4c1b80
+struct Compare18 {
+    bool operator()(const Elem18& x, const Elem18& y) const { return x.a < y.a; }
+};
+void make_heap18(Elem18* first, Elem18* middle, Compare18 compare);       // 0x004c2460
+void adjust_heap18(Elem18* first, int topIndex, int size, int valueIndex, Elem18 value, Compare18 compare); // 0x004c2520
+inline void sort_heap18(Elem18* first, Elem18* last, Compare18 compare)
+{
+    for (; (last - first) > 1; --last) {
+        const Elem18 temp(*(last - 1));
+        *(last - 1) = *first;
+        adjust_heap18(first, 0, (int)(last - first) - 1, 0, temp, compare);
+    }
+}
+inline void partial_sort18(Elem18* first, Elem18* middle, Elem18* last, Compare18 compare)
+{
+    make_heap18(first, middle, compare);
+    for (Elem18* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Elem18 temp(*i);
+            *i = *first;
+            adjust_heap18(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    sort_heap18(first, middle, compare);
+}
+inline const Elem18& median18(const Elem18& a, const Elem18& b, const Elem18& c, Compare18 compare)
+{
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    } else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+inline void iter_swap18(Elem18* a, Elem18* b) { Elem18 tmp(*a); *a = *b; *b = tmp; }
+inline Elem18* get_partition18(Elem18* first, Elem18* last, const Elem18& pivotValue, Compare18 compare)
+{
+    const Elem18 pivotCopy(pivotValue);
+    for (;; ++first) {
+        while (compare(*first, pivotCopy))
+            ++first;
+        --last;
+        while (compare(pivotCopy, *last))
+            --last;
+        if (first >= last)
+            return first;
+        iter_swap18(first, last);
+    }
+}
+inline void FUN_004c1920(Elem18* first, Elem18* last, int kRecursionCount, Compare18 compare)
+{
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Elem18* const position = get_partition18(first, last,
+            median18(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
+        FUN_004c1920(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        partial_sort18(first, last, last, compare);
+}
+void FUN_004c1b80(Elem18* first, Elem18* last, Compare18 compare);              // @ 0x4c1b80
+
+template <typename Size>
+inline Size SortLog2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i;
+}
+
+inline void insertion_sort_simple(Elem18* first, Elem18* last, Compare18 compare)
+{
+    for (Elem18* current = first; current != last; ++current) {
+        Elem18* end(current);
+        Elem18* prev(current);
+        const Elem18 value(*current);
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
 
 // @ 0x004c07e0
-void FUN_004c07e0(Elem18* first, Elem18* last, bool flag) {
+void FUN_004c07e0(Elem18* first, Elem18* last, Compare18 compare) {
     if (first != last) {
-        int depth = 0;
-        int n = (int)((char*)last - (char*)first) / 0x18;
-        while (n != 0) {
-            n = n >> 1;
-            depth++;
-        }
-        FUN_004c1920(first, last, depth * 2 - 2, flag);
-        if ((int)((char*)last - (char*)first) / 0x18 < 0x1d) {
-            FUN_004c1b80(first, last, flag);
-        } else {
-            FUN_004c1b80(first, first + 0x1c, flag);
-            for (Elem18* i = first + 0x1c; i != last; ++i) {
-                Elem18 value = *i;
-                Elem18* pInsert = i;
-                Elem18* pPrev = i - 1;
-                while (value.a < pPrev->a) {
-                    *pInsert = *pPrev;
-                    --pInsert;
-                    --pPrev;
-                }
-                *pInsert = value;
-            }
-        }
+        FUN_004c1920(first, last, 2 * SortLog2(last - first) - 2, compare);
+        if ((last - first) > 28) {
+            FUN_004c1b80(first, first + 28, compare);
+            insertion_sort_simple(first + 28, last, compare);
+        } else
+            FUN_004c1b80(first, last, compare);
     }
 }
 
