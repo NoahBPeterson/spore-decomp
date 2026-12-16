@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 slices/s00877250/s00877250.cpp  _FUN_00877250  00877250  /O2 /MD /Gy /EHsc /TP
+slices/s00877250/oss_pngwio.cpp  _png_write_data  00877330  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

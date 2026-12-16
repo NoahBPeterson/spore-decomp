@@ -1,1 +1,4 @@
 slices/s00877cb0/s00877cb0.cpp  _FUN_00877cb0  00877cb0  /O2 /MD /Gy /EHsc /TP
+slices/s00877cb0/oss_pngwutil.cpp  ?png_text_compress@@YAHPAUpng_struct_def@@PADIHPAUcompression_state@@@Z  00877da0  /O2 /MD /Gy /TP /GS- /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00877cb0/oss_pngwutil.cpp  _png_write_chunk_end  00877cf0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00877cb0/oss_pngwutil.cpp  _png_write_compressed_data_out  00878020  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

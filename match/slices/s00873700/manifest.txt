@@ -1,1 +1,2 @@
 slices/s00873700/s00873700.cpp  _FUN_00873700  00873700  /O2 /MD /Gy /EHsc /TP
+slices/s00873700/oss_pngrutil.cpp  _png_handle_sBIT  008738e0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

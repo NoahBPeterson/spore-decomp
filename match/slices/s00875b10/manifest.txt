@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 slices/s00875b10/s00875b10.cpp  _FUN_00875b10  00875b10  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00875b10/oss_pngset.cpp  _png_set_gAMA_fixed  008760c0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

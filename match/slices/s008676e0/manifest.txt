@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 slices/s008676e0/s008676e0.cpp  _FUN_008676e0  008676e0  /O2 /MD /Gy /EHsc /TP
+slices/s008676e0/oss_deflate.cpp  _longest_match  00867840  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008676e0/oss_deflate.cpp  _longest_match_fast  008679a0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

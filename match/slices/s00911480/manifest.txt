@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00911480/oss_xmltok.cpp  _little2_scanLt  00911480  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP

@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 slices/s00863340/s00863340.cpp  _FUN_00863340  00863340  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00863340/oss_jmemmgr.cpp  _do_sarray_io  008634e0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00863340/oss_jmemmgr.cpp  _do_barray_io  00863580  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

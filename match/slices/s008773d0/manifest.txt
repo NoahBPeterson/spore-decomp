@@ -1,1 +1,6 @@
 slices/s008773d0/s008773d0.cpp  _FUN_008773d0  008773d0  /O2 /MD /Gy /EHsc /TP
+slices/s008773d0/oss_pngwtran.cpp  _png_do_pack  00877440  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008773d0/oss_pngwtran.cpp  _png_do_shift  00877570  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008773d0/oss_pngwtran.cpp  _png_do_write_swap_alpha  00877810  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008773d0/oss_pngwtran.cpp  _png_do_write_invert_alpha  00877930  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008773d0/oss_pngwtran.cpp  _png_do_write_intrapixel  008779e0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

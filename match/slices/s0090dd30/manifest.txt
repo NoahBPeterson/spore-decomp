@@ -1,3 +1,8 @@
 # slice s0090dd30 -- XML/text tokeniser helpers (Scaleform-style reader)
 # Module flags: /O2 /MD /Gy /TP (original uses a whole-program register ABI:
 # cursor in EAX, reader object in EBX/ECX; no faithful byte match)
+slices/s0090dd30/oss_xmltok.cpp  _normal_scanLt  0090dd30  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s0090dd30/oss_xmltok.cpp  _normal_contentTok  0090e1f0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s0090dd30/oss_xmltok.cpp  _normal_scanPercent  0090e490  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s0090dd30/oss_xmltok.cpp  _normal_scanPoundName  0090e6a0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s0090dd30/oss_xmltok.cpp  _normal_scanLit  0090e890  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP

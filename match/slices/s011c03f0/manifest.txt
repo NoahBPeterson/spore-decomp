@@ -1,2 +1,18 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s011c03f0/s011c03f0.cpp  FUN_011c03f0  011c03f0  /O2 /MD /Gy /TP /EHsc
+slices/s011c03f0/oss_ecb3_enc.cpp  _DES_ecb3_encrypt  011c4a20  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_ofb64ede.cpp  _DES_ede3_ofb64_encrypt  011c4b00  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_md2_dgst.cpp  ?md2_block@@YAXPAUMD2state_st@@PBE@Z  011c3ab0  /O2 /MD /Gy /TP /GS- /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_rc2_cbc.cpp  _RC2_encrypt  011c3d30  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_rc2_ecb.cpp  _RC2_ecb_encrypt  011c4680  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_rc2_skey.cpp  _RC2_set_key  011c4920  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_rc2cfb64.cpp  _RC2_cfb64_encrypt  011c4490  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_rc2ofb64.cpp  _RC2_ofb64_encrypt  011c4740  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_md2_dgst.cpp  _MD2_Init  011c3a70  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_md2_dgst.cpp  _MD2_Final  011c3bf0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_md2_dgst.cpp  _MD2_Update  011c3c70  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_rc2_cbc.cpp  _RC2_decrypt  011c3e60  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_rc2_cbc.cpp  _RC2_cbc_encrypt  011c3fb0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_sha512.cpp  _sha512_block  011c0490  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_sha512.cpp  _SHA512_Final  011c34e0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c03f0/oss_sha512.cpp  _SHA512_Update  011c3980  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

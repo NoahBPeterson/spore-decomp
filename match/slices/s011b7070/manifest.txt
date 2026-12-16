@@ -33,3 +33,4 @@ slices/s011b7070/oss_pcy_data.cpp  _policy_data_new  011b7d50  /O2 /arch:SSE /MD
 slices/s011b7070/oss_pcy_map.cpp  _ref_cmp  011b7de0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011b7070/oss_pcy_map.cpp  _policy_map_free  011b7e00  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011b7070/oss_pcy_map.cpp  _policy_cache_set_mapping  011b7e30  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011b7070/oss_by_file.cpp  ?by_file_ctrl@@YAHPAUx509_lookup_st@@HPBDJPAPAD@Z  011b7bd0  /O2 /MD /Gy /TP /GS- /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

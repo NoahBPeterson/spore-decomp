@@ -1,2 +1,9 @@
 # source  symbol  va  flags
 slices/s0085cb40/s0085cb40.cpp  _FUN_0085cb40  0085cb40  /O2 /MD /Gy /EHsc /TP
+slices/s0085cb40/oss_jdmaster.cpp  _use_merged_upsample  0085cbf0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085cb40/oss_jdmerge.cpp  _build_ycc_rgb_table  0085d2d0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085cb40/oss_jdmaster.cpp  _jpeg_calc_output_dimensions  0085cc70  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085cb40/oss_jdmaster.cpp  _prepare_range_limit_table  0085cea0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085cb40/oss_jdmaster.cpp  _master_selection  0085cf30  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085cb40/oss_jdmaster.cpp  _prepare_for_output_pass  0085d100  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085cb40/oss_jdmerge.cpp  _merged_2v_upsample  0085d3c0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

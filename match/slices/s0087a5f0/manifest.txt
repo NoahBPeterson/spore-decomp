@@ -1,2 +1,6 @@
 # source  symbol  va  flags
 slices/s0087a5f0/s0087a5f0.cpp  _FUN_0087a5f0  0087a5f0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0087a5f0/oss_pngwutil.cpp  _png_write_find_filter  0087a6d0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087a5f0/oss_trees.cpp  _init_block  0087b200  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087a5f0/oss_trees.cpp  _pqdownheap  0087b280  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087a5f0/oss_trees.cpp  _gen_bitlen  0087b350  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

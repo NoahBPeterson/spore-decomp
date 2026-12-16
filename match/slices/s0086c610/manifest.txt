@@ -1,2 +1,5 @@
 # source  symbol  va  flags
 slices/s0086c610/s0086c610.cpp  _FUN_0086c610  0086c610  /O2 /MD /Gy /EHsc /TP
+slices/s0086c610/oss_pngwrite.cpp  _png_write_info  0086c7f0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086c610/oss_pngwrite.cpp  _png_write_end  0086cad0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086c610/oss_pngwrite.cpp  _png_write_row  0086cc40  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

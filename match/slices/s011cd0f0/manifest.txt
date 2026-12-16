@@ -1,3 +1,8 @@
 slices/s011cd0f0/s011cd0f0.cpp  ?x509_ext_info_new@@YAPAUX509_EXT_INFO@@XZ  011ce070  /O2 /MD /Gy /TP /GS- /fp:fast
 slices/s011cd0f0/s011cd0f0.cpp  ?ui_method_openssl@@YAHPAUUI_METHOD@@@Z  011ced70  /O2 /MD /Gy /TP /GS- /fp:fast
 slices/s011cd0f0/s011cd0f0.cpp  ?ui_method_win32@@YAHPAUUI_METHOD@@@Z  011ceda0  /O2 /MD /Gy /TP /GS- /fp:fast
+slices/s011cd0f0/oss_pcy_tree.cpp  _tree_link_nodes  011cd1b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cd0f0/oss_ecp_nist.cpp  _ec_GFp_nist_field_sqr  011cd0f0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cd0f0/oss_pcy_tree.cpp  _tree_link_any  011cd240  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cd0f0/oss_pcy_tree.cpp  _tree_prune  011cd2f0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cd0f0/oss_pcy_tree.cpp  _tree_calculate_authority_set  011cd3d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

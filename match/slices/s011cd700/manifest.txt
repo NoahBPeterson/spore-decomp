@@ -1,1 +1,6 @@
 slices/s011cd700/s011cd700.cpp  _FUN_011cd700  011cd700  /O2 /MD /Gy /EHsc /TP
+slices/s011cd700/oss_a_d2i_fp.cpp  _asn1_d2i_read_bio  011cdd10  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cd700/oss_a_d2i_fp.cpp  _ASN1_item_d2i_bio  011cdec0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cd700/oss_a_verify.cpp  _ASN1_item_verify  011cdba0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cd700/oss_pcy_tree.cpp  _tree_init  011cd7a0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cd700/oss_pcy_tree.cpp  _X509_policy_check  011cda50  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

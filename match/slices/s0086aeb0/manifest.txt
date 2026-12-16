@@ -1,1 +1,2 @@
 slices/s0086aeb0/s0086aeb0.cpp  _FUN_0086aeb0  0086aeb0  /O2 /MD /Gy /EHsc /TP
+slices/s0086aeb0/oss_png.cpp  _png_handle_as_unknown  0086aed0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00911480  1017  not reconstructed: retail scanLt is entered with eax=end, edx=ptr, edi=enc and enc/nextTokPtr pushed, so no plain source form reproduces it; equiv not run (no symbol)
 00911880  603  not reconstructed: retail contentTok is entered the same way (ptr/end arrive via edx/ebx, its scanner calls set eax/edx/edi); equiv not run (no symbol)
 00911e40  157  faithful scanLit state machine (quote/apostrophe close test against open, open-literal follow set S/CR/LF/GT/PERCNT/LSQB, -27 unterminated, 0 invalid); equiv UNSUPPORTED - original reads edx at entry but our declaration passes nothing there (custom/LTCG register ABI)

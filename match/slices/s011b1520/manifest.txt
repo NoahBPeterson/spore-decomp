@@ -58,3 +58,5 @@ slices/s011b1520/oss_ecs_lib.cpp  _ECDSA_size  011b31a0  /O2 /arch:SSE /MD /Gy /
 slices/s011b1520/oss_evp_key.cpp  _EVP_get_pw_prompt  011b1940  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011b1520/oss_evp_key.cpp  _EVP_read_pw_string  011b1960  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011b1520/oss_evp_key.cpp  _EVP_BytesToKey  011b1a30  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011b1520/oss_p8_pkey.cpp  _pkey_cb  011b3250  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011b1520/oss_x_bignum.cpp  _bn_new  011b3280  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s01198850_inc

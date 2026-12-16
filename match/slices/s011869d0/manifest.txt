@@ -14,3 +14,7 @@ slices/s011869d0/oss_bn_ctx.cpp  _BN_CTX_end  01187b50  /O2 /arch:SSE /MD /Gy /T
 slices/s011869d0/oss_rsa_eay.cpp  _RSA_eay_mod_exp  01186fc0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011869d0/oss_rsa_eay.cpp  _RSA_eay_init  01187470  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011869d0/oss_rsa_eay.cpp  _RSA_eay_finish  01187480  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011869d0/oss_bn_blind.cpp  _BN_BLINDING_create_param  011875c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011869d0/oss_bn_blind.cpp  _BN_BLINDING_invert_ex  01187840  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011869d0/oss_rsa_eay.cpp  _RSA_eay_private_decrypt  011869d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011869d0/oss_rsa_eay.cpp  _RSA_eay_public_decrypt  01186d30  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

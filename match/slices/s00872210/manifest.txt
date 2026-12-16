@@ -1,1 +1,6 @@
 slices/s00872210/s00872210.cpp  _FUN_00872210  00872210  /O2 /MD /Gy /EHsc /TP
+slices/s00872210/oss_pngrutil.cpp  _png_crc_error  00872240  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00872210/oss_pngrutil.cpp  _png_check_chunk_name  00872620  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00872210/oss_pngrutil.cpp  _png_combine_row  00872680  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00872210/oss_pngrutil.cpp  _png_read_filter_row  00872dc0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00872210/oss_pngrutil.cpp  _png_read_start_row  00872f90  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

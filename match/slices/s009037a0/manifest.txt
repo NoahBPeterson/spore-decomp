@@ -1,2 +1,9 @@
 # source  symbol  va  flags
 slices/s009037a0/s009037a0.cpp  ?FUN_009037a0@@YAHHHHHH@Z  009037a0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s009037a0/oss_xmlparse.cpp  _handleUnknownEncoding  009038f0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s009037a0/oss_xmlparse.cpp  _processInternalEntity  00903a10  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s009037a0/oss_xmlparse.cpp  _normalizeLines  00903b50  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s009037a0/oss_xmlparse.cpp  _reportDefault  00903bb0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s009037a0/oss_xmlparse.cpp  _defineAttribute  00903c60  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s009037a0/oss_xmlparse.cpp  _normalizePublicId  00903d30  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s009037a0/oss_xmlparse.cpp  _lookup  00903dd0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP

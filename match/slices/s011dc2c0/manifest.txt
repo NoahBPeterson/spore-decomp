@@ -16,3 +16,4 @@ slices/s011dc2c0/oss_ecp_smpl.cpp  _ec_GFp_simple_is_on_curve  011dd150  /O2 /ar
 slices/s011dc2c0/oss_ecp_smpl.cpp  _ec_GFp_simple_cmp  011dd3c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011dc2c0/oss_ecp_smpl.cpp  _ec_GFp_simple_field_mul  011ddb60  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011dc2c0/oss_ecp_smpl.cpp  _ec_GFp_simple_field_sqr  011ddb90  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011dc2c0/oss_bn_nist.cpp  _BN_nist_mod_256  011de160  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

@@ -2,3 +2,10 @@ slices/s00916960/s00916960.cpp  ?XmlInitUnknownEncodingNS@@YAPAUencoding_s0091_6
 slices/s00916960/s00916960.cpp  ?Push@SpriteList@@QAEXPBI@Z  00917770  /O2 /MD /Gy /EHsc /TP
 slices/s00916960/s00916960.cpp  ?unknown_toUtf16@@YAXPBUencoding_s0091_6960@@PAPBDPBDPAPAGPBG@Z  00916a00  /O2 /MD /Gy /EHsc /TP
 slices/s00916960/s00916960_lift.cpp  _FUN_00916960  00916960  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00916960/oss_xmltok.cpp  _XmlInitUnknownEncoding  00916a70  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00916960/oss_xmltok.cpp  _initScan  00916cf0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00916960/oss_xmltok.cpp  _initScanProlog  00916f10  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00916960/oss_xmltok.cpp  _initScanContent  00916f40  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00916960/oss_xmltok.cpp  _initScanPrologNS  009170d0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00916960/oss_xmltok.cpp  _initScanContentNS  00917100  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00916960/oss_xmltok.cpp  _little2_charRefNumber  009173c0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP

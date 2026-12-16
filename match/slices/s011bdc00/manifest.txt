@@ -1,1 +1,6 @@
 slices/s011bdc00/s011bdc00.cpp  _FUN_011bdc00  011bdc00  /O2 /MD /Gy /EHsc /TP
+slices/s011bdc00/oss_m_ripemd.cpp  _init  011bdc40  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011bdc00/oss_m_sha.cpp  _update  011bdc50  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011bdc00/oss_m_sha.cpp  _final  011bdc60  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011bdc00/oss_p5_crpt.cpp  _PKCS5_PBE_add  011bdf60  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011bdc00/oss_p12_crpt.cpp  _PKCS12_PBE_add  011be1f0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
