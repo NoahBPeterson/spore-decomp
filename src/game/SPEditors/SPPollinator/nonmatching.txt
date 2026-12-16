@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0060d3c0 39 deque DoReallocPtrArray: complete; only register assignment of mpPtrArray/mItBegin node differs
 0060d7a0 8 Pollinator::cJobResultMessage ctor: complete; mov edx,1 is scheduled after the add ecx,4
 006103d0 90 SP::cPollinator::GetAssetFeed candidate (137 B): behaviorally complete; register allocation and the inlined deque fast path differ.
 006105d0 78 SP::cPollinator::UpdateMyFeed (273 B): behaviorally complete outline.

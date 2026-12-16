@@ -938,6 +938,7 @@ struct VO_s00ac_c140 {
     uint   mBucketEnd;             // +0xc8
     uchar  mPadCC[0x14];           // +0xcc
     CountMap mCountMap;            // +0xe0
+    uint size() const { return (uint)(mVecEnd - mVecBegin); }
 
     void  FUN_00acc140(uchar* pos, uchar* val);
     void  FUN_00acc610(void* p);  // 0x00acc610 (VO::FUN_00acc610)
@@ -3231,16 +3232,12 @@ void __stdcall FUN_00acc800(KeyVec* v)
 // @ 0x00acc9b0
 void VO_s00ac_c140::FUN_00acc9b0(uint n)
 {
-    int* v = (int*)this;
-    int* b = (int*)v[0];
-    int* e = (int*)v[1];
-    if ((uint)(e - b) < n) {
-        int add = n - (int)(e - b);
-        int z = 0;
-        ((XC_s00ac_c140*)v)->FUN_00acb930(e, add, &z);
-        return;
+    if (n > size()) {
+        int zero = 0;
+        ((XC_s00ac_c140*)this)->FUN_00acb930(mVecEnd, n - size(), &zero);
+    } else {
+        ((VO*)this)->FUN_00acb7c0(mVecBegin + n, mVecEnd);
     }
-    ((VO*)v)->FUN_00acb7c0(b + n, e);
 }
 
 // 0x00accd70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00accd70/s00accd70.cpp

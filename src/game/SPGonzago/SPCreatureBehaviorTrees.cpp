@@ -2094,7 +2094,6 @@ CreatureModeStrategy* FUN_00d38840();                             // 0x00d38840
 // ---- items of slice s00da3b90 end
 
 // ---- items of slice s00d9fb20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void** FUN_00d9f660(void** first, void** last, void* pivot);
 extern "C" void  FUN_00e31160(int);               // 0x00e31160
 extern "C" char* gPoolBase;                       // [0x15935a8]
 extern "C" float gDAT_1485378;                    // 0.0f
@@ -2104,7 +2103,10 @@ extern "C" float gDAT_158131c = 0.0f;                                   // 0x015
 extern const char g_13ebb38[];                                     // 0x013ebb38 EASTL allocator.h path
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-struct Cmp3 { float a, b, c; };      // 12-byte by-value sort predicate
+struct Cmp3 {
+    float a, b, c;
+    Cmp3(const Cmp3& x) : a(x.a), b(x.b), c(x.c) {}
+};      // 12-byte by-value sort predicate
 extern "C" void  FUN_00d9d8d0(void** out, GlyphLayoutInfo* a, GlyphLayoutInfo* b, GlyphLayoutInfo* c,
                               GlyphLayoutInfo* d);
 extern "C" void  FUN_00d9d940(GlyphLayoutInfo* dst, unsigned n, const GlyphLayoutInfo* src,
@@ -2115,7 +2117,8 @@ extern "C" GlyphLayoutInfo* FUN_00898f90(GlyphLayoutInfo* first, GlyphLayoutInfo
                                          GlyphLayoutInfo* dst);
 extern "C" void  FUN_00898520(GlyphLayoutInfo* first, GlyphLayoutInfo* last,
                              const GlyphLayoutInfo* value);
-extern "C" void** FUN_00d9b840(void** first, void** mid, void** last, Cmp3 c1, Cmp3 c2);
+extern "C" void** FUN_00d9f660(void** first, void** last, void* pivot, Cmp3 cmp);
+extern "C" void** FUN_00d9b840(void** first, void** mid, void** last, Cmp3 cmp);
 extern "C" void  FUN_00d9f6f0(void** first, void** last, void** last2, Cmp3 cmp);
 struct GlyphVec {
     GlyphLayoutInfo* mpBegin;    // +0x00
@@ -3299,12 +3302,9 @@ void GlyphVec::insert(GlyphLayoutInfo* position, unsigned n, const GlyphLayoutIn
 // @ 0x00d9fd00
 void __cdecl FUN_00d9fd00(void** first, void** last, int depth, Cmp3 cmp)
 {
-    while (((int)((char*)last - (char*)first) & ~3) > 0x70 && depth > 0) {
-        void* pivot = *FUN_00d9b840(
-            first, first + ((((char*)last - (char*)first) >> 2) / 2), last - 1, cmp, cmp);
-        void** cut = (void**)FUN_00d9f660(first, last, pivot);
-        --depth;
-        FUN_00d9fd00(cut, last, depth, cmp);
+    while (last - first > 28 && depth > 0) {
+        void** cut = FUN_00d9f660(first, last, *FUN_00d9b840(first, first + (last - first) / 2, last - 1, cmp), cmp);
+        FUN_00d9fd00(cut, last, --depth, cmp);
         last = cut;
     }
     if (depth == 0)

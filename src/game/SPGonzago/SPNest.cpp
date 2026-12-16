@@ -2027,41 +2027,64 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
     return 1;
 }
 
+extern "C" unsigned char g_013f58ac[];
+
+// 16-byte game string, built as in 0x00c19b60: ctor = empty range, dtor frees a heap block longer than one char.
+struct WStrTmp {
+    wchar_t* begin;
+    wchar_t* end;
+    wchar_t* cap;
+    void*    alloc;
+    __forceinline WStrTmp()
+    {
+        begin = 0;
+        end = 0;
+        cap = 0;
+        ((void (__thiscall*)(void*, int))FUN_00579a90)(this, 0);
+    }
+    __forceinline ~WStrTmp()
+    {
+        if (((char*)cap - (char*)begin & ~1) > 2 && begin)
+            operator delete[](begin);
+    }
+};
+
+// Function-scope copy of that string: copy construction only.
+struct WStrKey {
+    wchar_t* begin;
+    wchar_t* end;
+    wchar_t* cap;
+    void*    alloc;
+    __forceinline WStrKey(const WStrTmp& other)
+    {
+        ((void (__thiscall*)(void*, const void*))FUN_0056e2d0)(this, &other);
+    }
+};
+
 // @ 0x00c6c390
 extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list) throw(...)
 {
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
-    if (list[0] == list[1])
-        return 1;
-
-    bool noName = (name == 0);
-    WStr N;
-    if (noName) {
-        N.begin = 0; N.end = 0; N.cap = 0;
-        FUN_00579a90(&N, 0);
-    } else {
-        FUN_0093c5a0(&N, name, -1);
+    bool ok = true;
+    if (list[0] != list[1]) {
+        WStrKey key = name != 0 ? ((WStrTmp (__cdecl*)(int, int))FUN_0093c5a0)(name, -1) : WStrTmp();
+        void** writer = *(void** volatile*)&serializer;
+        const wchar_t* nm = key.begin;
+        _ReadWriteBarrier();
+        if (nm != key.end)
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer))(writer, nm);
+        else
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer))(writer, (const wchar_t*)g_013f58ac);
+        char* it = (char*)list[0];
+        char* end = (char*)list[1];
+        for (; it != end; it += 4)
+            ok = ok && FUN_00ac8050(writer, 0, it) != 0;
+        if (nm != key.end)
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer + 4))(writer, nm);
+        else
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer + 4))(writer, (const wchar_t*)g_013f58ac);
+        if (((char*)key.cap - (char*)nm & ~1) > 2 && nm)
+            operator delete[]((void*)nm);
     }
-    WStr C;
-    FUN_0056e2d0(&C, &N);
-    if (noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        operator delete[](N.begin);
-    if (!noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        operator delete[](N.begin);
-
-    (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer))
-        (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
-
-    u8 ok = 1;
-    char* end = (char*)list[1];
-    for (char* it = (char*)list[0]; it != end; it += 4) {
-        if (ok)
-            ok = FUN_00ac8050(serializer, 0, it) != 0;
-    }
-    (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer + 4))
-        (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
-    if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-        operator delete[](C.begin);
     return ok;
 }
 

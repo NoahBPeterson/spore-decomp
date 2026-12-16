@@ -271,9 +271,9 @@ void Lerp3::SetWrap(int, float t, bool smooth)
     }
     mt = x;
   }
-  float negPi = -g_15a9408;
-  float twoPi = g_15a9408 - negPi;
   float d = m08 - m00;
+    float negPi = -g_15a9408;
+  float twoPi = g_15a9408 - negPi;
   if (!(0.0f >= twoPi)) {
     if (d < negPi) {
       do { d = twoPi + d; } while (d < negPi);

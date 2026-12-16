@@ -5975,10 +5975,16 @@ Thing* __thiscall Thing::FUN_00c93750(int32_t* p2)
 // @ 0x00c93810
 Thing* __thiscall Thing::FUN_00c93810(int32_t* p2)
 {
-    ((Thing*)this)->Init((int32_t)((p2[1] - p2[0]) / 0x1c), p2 + 3);
-    FUN_00c92ce0(&p2, (void*)p2[0], (void*)p2[1], (void*)f00, p2);
-    f04 = (uint32_t)p2;
-    return this;
+    Thing* self = this;
+    self->Init((int32_t)((p2[1] - p2[0]) / 0x1c), p2 + 3);
+    struct Tag { Tag() {} };
+    struct It { void* p; It(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))FUN_00c92ce0;
+    void* out;
+    fn(&out, It((void*)p2[0]), It((void*)p2[1]), It((void*)self->f00), Tag());
+    self->f04 = (uint32_t)out;
+    return self;
 }
 
 // @ 0x00c938f0

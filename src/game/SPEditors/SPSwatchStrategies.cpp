@@ -3937,44 +3937,8 @@ bool cSPSwatch_s005f_2780::HandleMessage(uint32_t messageID, void* message)
 namespace SP {
 bool cSPSwatch_s005f_2780::DoMessage(IWindow_s005f_2780* window, const Message_s005f_2780& message)
 {
-  if (mUseEditorCameraController && SwatchManager() && SwatchManager()->GetCameraManager() &&
-      SwatchManager()->GetCameraManager()->GetActiveCamera()) {
-    cICamera* camera = SwatchManager()->GetCameraManager()->GetActiveCamera();
-    if (camera) {
-      cICameraController_s005f_2780* controller = camera->Cast(0x29da727);
-      if (controller) {
-        switch (message.mEventType) {
-          case 1:
-            return controller->OnKeyDown(message.mParam10, message.mModifiers);
-          case 2:
-            return controller->OnKeyUp(message.mParam10, message.mModifiers);
-          case 6:
-            if (controller->OnMouseDown(message.mButton, message.mX, message.mY, message.mModifiers)) {
-              WindowManager()->SetCapture(1, mBaseWindow);
-              mCapturedMouseButtons[message.mButton - 1000] = true;
-              return true;
-            }
-            break;
-          case 7: {
-            const uint32_t button = message.mButton - 1000;
-            if (mCapturedMouseButtons[button]) {
-              mCapturedMouseButtons[button] = false;
-              if (!AnyMouseButtonCaptured())
-                WindowManager()->ReleaseCapture(1, mBaseWindow);
-            }
-            return controller->OnMouseUp(message.mButton, message.mX, message.mY, message.mModifiers);
-          }
-          case 8:
-            return controller->OnMouseMove(message.mX, message.mY, message.mModifiers);
-          case 9:
-            return controller->OnMouseWheel(message.mButton, message.mX, message.mY, message.mModifiers);
-          case 10:
-            controller->OnMouseEnter(message.mpWindow == mBaseWindow);
-            break;
-        }
-      }
-    }
-  } else {
+  if (!(mUseEditorCameraController && SwatchManager() && SwatchManager()->GetCameraManager() &&
+      SwatchManager()->GetCameraManager()->GetActiveCamera())) {
     switch (message.mEventType) {
       case 0x1b:
         if (!IsDragging() && message.mParam0c == 1 && message.mpWindow == mBaseWindow) {
@@ -4019,6 +3983,42 @@ bool cSPSwatch_s005f_2780::DoMessage(IWindow_s005f_2780* window, const Message_s
         OnMouseDown();
         OnMouseLeave();
         return true;
+    }
+  } else {
+    cICamera* camera = SwatchManager()->GetCameraManager()->GetActiveCamera();
+    if (camera) {
+      cICameraController_s005f_2780* controller = camera->Cast(0x29da727);
+      if (controller) {
+        switch (message.mEventType) {
+          case 1:
+            return controller->OnKeyDown(message.mParam10, message.mModifiers);
+          case 2:
+            return controller->OnKeyUp(message.mParam10, message.mModifiers);
+          case 6:
+            if (controller->OnMouseDown(message.mButton, message.mX, message.mY, message.mModifiers)) {
+              WindowManager()->SetCapture(1, mBaseWindow);
+              mCapturedMouseButtons[message.mButton - 1000] = true;
+              return true;
+            }
+            break;
+          case 7: {
+            const uint32_t button = message.mButton - 1000;
+            if (mCapturedMouseButtons[button]) {
+              mCapturedMouseButtons[button] = false;
+              if (!AnyMouseButtonCaptured())
+                WindowManager()->ReleaseCapture(1, mBaseWindow);
+            }
+            return controller->OnMouseUp(message.mButton, message.mX, message.mY, message.mModifiers);
+          }
+          case 8:
+            return controller->OnMouseMove(message.mX, message.mY, message.mModifiers);
+          case 9:
+            return controller->OnMouseWheel(message.mButton, message.mX, message.mY, message.mModifiers);
+          case 10:
+            controller->OnMouseEnter(message.mpWindow == mBaseWindow);
+            break;
+        }
+      }
     }
   }
   return false;

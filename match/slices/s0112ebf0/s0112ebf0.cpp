@@ -1,3 +1,4 @@
+#include "sse_helpers.h"
 // RenderWare 4 rwaudio core: WAVE player / decode-buffer pipeline (prebuilt MSVC library
 // code inside SporeApp.exe). Built with VC .NET 2003 (cl 13.10) + /LTCG; object-heavy, so
 // behaviour-equivalent source where achievable, otherwise approximate.
@@ -255,11 +256,7 @@ int FUN_0112f0c0(int p)
 // @ 0x0112f0f0 -- stop playback (state 0) with the current gain.
 int FUN_0112f0f0(int p, int obj)
 {
-    // Same round-to-nearest conversion as retail (cvtss2si, not the truncating cast a plain
-    // (int) emits) and the same call arguments/order; the only codegen difference left is
-    // that cl reloads the conversion result through its memory home into edx, while retail
-    // (an LTCG build) keeps it in eax -- see docs/Papercuts.md "Register footprint".
-    int gain = RoundToInt(*(f32*)(p + 4) * 4096.0f);
+    int gain = SseRoundToInt(*(f32*)(p + 4) * 4096.0f);
     FUN_0113fba0(*(u32*)(obj + 0xa4), gain);
     *(int*)(obj + 0xc) = 0;
     return 0;

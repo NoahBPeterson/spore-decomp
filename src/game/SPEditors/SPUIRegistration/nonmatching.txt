@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00620690 16 schedule: cXHTMLRegistrationHandler::FindFirstTaggedElement: complete; the walk is top-tested (bottom `jmp` back to `cmp esi,edi`) in retail, but cl 15 rotates every spelling (do/while(true)+break, while, for+continue, `if (n == end) return 0;`, `end` inlined) into a duplicated bottom `cmp esi,edi; jne` (93 vs 91 bytes); the other 40 instructions are identical. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

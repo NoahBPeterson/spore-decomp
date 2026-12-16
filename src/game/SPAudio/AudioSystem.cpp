@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // src/game/SPAudio/AudioSystem.cpp -- migrated from slice(s) s00e22860, s00a2f660, s00a2bfa0, s00a2af30, s00a290b0, s00a28120, s00a25c40, s00a17690, s00a26e10, s00a21130, s00a0f350, s00a32f20, s00a31f20, s00a31170, s00a30460, s00a2e650, s00a2d790, s00a2c6c0, s00a2a020, s00a24e10, s00a23360, s00a22220, s00a20060, s00432830 by tools/migrate/rewrite.py
 // Object file: SPAudio/AudioSystem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -5650,67 +5652,59 @@ void* __stdcall allocRef_00a21f60(void* src)
 // @ 0x00a22060
 void HashB_00a22060::Rehash(unsigned a)
 {
-    int count = (int)a;
-    HashNodeB** newTable = (HashNodeB**)Alloc(a);
-    int i = 0;
-    for (i = 0; (unsigned)i < mnBuckets; ++i) {
-        HashNodeB* node = mpBuckets[i];
-        if (node == 0) continue;
-        for (;;) {
-            unsigned bucket = (node->mKey) % a;
-            HashNodeB* next = node->mpNext;
-            mpBuckets[i] = next;
-            HashNodeB** head = &newTable[bucket];
-            node->mpNext = *head;
-            *head = node;
-            node = mpBuckets[i];
-            if (node == 0) break;
+    HashNodeB** const newTable = (HashNodeB**)Alloc(a);
+    for (unsigned i = 0; i < mnBuckets; ++i) {
+        HashNodeB* node;
+        while ((node = mpBuckets[i]) != 0) {
+            const unsigned bucket = node->mKey % a;
+            mpBuckets[i] = node->mpNext;
+            node->mpNext = newTable[bucket];
+            newTable[bucket] = node;
         }
     }
+    void* const p = mpBuckets;
     if (mnBuckets > 1) {
-        void* p = mpBuckets;
-        if (p != mpInline
-            && !((char*)p < mpPoolBegin || (char*)p >= mpPoolEnd)) {
-            operator delete[](p);
-        }
-    }
-    mpBuckets = newTable;
-    mnBuckets = count;
-}
-
-// @ 0x00a22110
-void HashC_00a22110::Rehash(unsigned a)
-{
-    int count = (int)a;
-    HashNodeC** newTable = (HashNodeC**)Alloc(a);
-    int i = 0;
-    for (i = 0; (unsigned)i < mnBuckets; ++i) {
-        HashNodeC* node = mpBuckets[i];
-        if (node == 0) continue;
-        for (;;) {
-            unsigned bucket = (node->mKey) % a;
-            HashNodeC* next = node->mpNext;
-            mpBuckets[i] = next;
-            HashNodeC** head = &newTable[bucket];
-            node->mpNext = *head;
-            *head = node;
-            node = mpBuckets[i];
-            if (node == 0) break;
-        }
-    }
-    if (mnBuckets > 1) {
-        void* p = mpBuckets;
         if (p != mpInline) {
             if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
                 *(void**)p = mpFreeList;
                 mpFreeList = p;
+                _ReadWriteBarrier();
             } else {
                 operator delete[](p);
             }
         }
     }
+    mnBuckets = a;
     mpBuckets = newTable;
-    mnBuckets = count;
+}
+
+// @ 0x00a22110
+void HashC_00a22110::Rehash(unsigned a)
+{
+    HashNodeC** const newTable = (HashNodeC**)Alloc(a);
+    for (unsigned i = 0; i < mnBuckets; ++i) {
+        HashNodeC* node;
+        while ((node = mpBuckets[i]) != 0) {
+            const unsigned bucket = node->mKey % a;
+            mpBuckets[i] = node->mpNext;
+            node->mpNext = newTable[bucket];
+            newTable[bucket] = node;
+        }
+    }
+    void* const p = mpBuckets;
+    if (mnBuckets > 1) {
+        if (p != mpInline) {
+            if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
+                *(void**)p = mpFreeList;
+                mpFreeList = p;
+                _ReadWriteBarrier();
+            } else {
+                operator delete[](p);
+            }
+        }
+    }
+    mnBuckets = a;
+    mpBuckets = newTable;
 }
 
 // @ 0x00a22220
@@ -5761,30 +5755,28 @@ void PoolList::FreeNodes()
 // @ 0x00a22370
 void HTable20::Rehash(u32 n)
 {
-    HNode20** nb = AllocBuckets(n);
+    HNode20** const nb = AllocBuckets(n);
     for (u32 i = 0; i < bucketCount; ++i) {
-        HNode20* p = buckets[i];
-        while (p != 0) {
-            u32 h = p->key % n;
+        HNode20* p;
+        while ((p = buckets[i]) != 0) {
+            const u32 h = p->key % n;
             buckets[i] = p->next;
             p->next = nb[h];
             nb[h] = p;
-            p = buckets[i];
         }
     }
-    HNode20** old = buckets;
+    HNode20** const old = buckets;
     if (bucketCount > 1 && old != (HNode20**)inlineBuckets) {
         if ((void*)old >= poolBegin && (void*)old < poolEnd) {
             *(void**)old = freeList;
             freeList = old;
-            buckets = nb;
-            bucketCount = n;
-            return;
+            _ReadWriteBarrier();
+        } else {
+            operator delete[](old);
         }
-        operator delete[](old);
     }
-    buckets = nb;
     bucketCount = n;
+    buckets = nb;
 }
 
 // @ 0x00a22410
@@ -7517,6 +7509,10 @@ void Rec24Vector::DoInsertValue(Rec24* pos, const Rec24* value)
 }
 
 // @ 0x00a27b90
+inline Zone* RelocateZoneInl(Zone* first, Zone* last, Zone* dest)
+{
+    return RelocateZone(first, last, dest);
+}
 void ZoneVector::DoInsertValue(Zone* pos, const Zone* value)
 {
     if (mpEnd != mpCap) {
@@ -7536,9 +7532,9 @@ void ZoneVector::DoInsertValue(Zone* pos, const Zone* value)
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
         Zone* pNew = nNew ? (Zone*)operator new[](nNew * sizeof(Zone), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
-        Zone* pNewEnd = RelocateZone(mpBegin, pos, pNew);
+        Zone* pNewEnd = RelocateZoneInl(mpBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
-        pNewEnd = RelocateZone(pos, mpEnd, pNewEnd + 1);
+        pNewEnd = RelocateZoneInl(pos, mpEnd, pNewEnd + 1);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin);
         mpEnd = pNewEnd;
         mpBegin = pNew;

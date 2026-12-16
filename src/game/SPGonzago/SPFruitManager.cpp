@@ -1387,19 +1387,31 @@ bool IsSpace(wchar_t c, int mask, bool all)
 }}  // namespace EA::Text
 
 // @ 0x00b02590
+struct DefaultTransformB_b02590 {
+    u16  mFlags;            // +0x00
+    u16  mFlags2;           // +0x02
+    f32  mPosition[3];      // +0x04
+    f32  mScale;            // +0x10
+    char mRotation[0x24];   // +0x14 (Matrix3)
+    u32  mInitFlags;        // +0x38
+};
+extern "C" DefaultTransformB_b02590 g_167bb8c;   // 0x0167bb8c
+extern "C" char g_167b554[];                     // 0x0167b554
+
 void* GetDefaultValue_B(void)
 {
-    if ((*(volatile u32*)0x0167bbc4 & 1) == 0) {
-        *(volatile u32*)0x0167bbc4 |= 1;
-        *(f32*)0x0167bb90 = g_167af5c;
-        *(f32*)0x0167bb94 = g_167af60;
-        *(u16*)0x0167bb8e = 0;
-        *(f32*)0x0167bb98 = g_167af64;
-        *(u16*)0x0167bb8c = 0;
-        *(f32*)0x0167bb9c = 1.0f;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)M3((void*)0x0167bba0))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x0167b554)));
+    DefaultTransformB_b02590& d = g_167bb8c;
+    if ((d.mInitFlags & 1) == 0) {
+        d.mInitFlags |= 1;
+        d.mPosition[0] = g_167af5c;
+        d.mFlags = 0;
+        d.mFlags2 = 0;
+        d.mPosition[1] = g_167af60;
+        d.mPosition[2] = g_167af64;
+        d.mScale = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)d.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)g_167b554));
     }
-    return (void*)0x0167bb8c;
+    return &g_167bb8c;
 }
 
 // @ 0x00b02610

@@ -58,3 +58,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?ShutdownAnims@Solver@nSPCreatureAnim@@QAEXXZ  009b59c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8fd0@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXPAM0@Z  009b8fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??0creature_instance_data@@QAE@XZ  009c56c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ??0creature_static_data_s009c_1f60@nSPCreatureAnim@@QAE@XZ  009c1f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

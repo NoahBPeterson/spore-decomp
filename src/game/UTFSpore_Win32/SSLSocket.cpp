@@ -321,7 +321,7 @@ int Sock::Read(int buf, int len, unsigned char flag)
             if (r <= 0) {
                 Fn0117ccd0(PTR(self, 0x10), r);
                 unsigned u = (unsigned)EC_GROUP_get_curve_name(PTR(self, 0x10));
-                I32(self, 0x18) = ((u & 2) != 0) + 1;
+                I32(self, 0x18) = (u & 2) ? 2 : 1;
             }
         }
         return r;
@@ -340,7 +340,7 @@ int Sock::Write(int buf, int len, unsigned char flag)
             if (r <= 0) {
                 Fn0117ccd0(PTR(self, 0x10), len);
                 unsigned u = (unsigned)EC_GROUP_get_curve_name(PTR(self, 0x10));
-                I32(self, 0x18) = ((u & 2) != 0) + 1;
+                I32(self, 0x18) = (u & 2) ? 2 : 1;
             }
         }
         return r;

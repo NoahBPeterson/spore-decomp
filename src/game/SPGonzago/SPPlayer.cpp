@@ -159,30 +159,38 @@ public:
 };
 struct FixedHashtableAlloc {
     void* mpPoolHead;           // +0x00
-    float mfLoadFactor;         // +0x04
+    void* mpPoolNext;           // +0x04
     void* mpPoolBegin;          // +0x08
     void* mpPoolEnd;            // +0x0c
     int32_t mnNodeSize;         // +0x10
     void* mpBuckets;            // +0x14
+    void Init(void* pPoolBegin, int32_t nPoolSize, int32_t nNodeSize,
+              int32_t nNodeAlignment, int32_t nAlignmentOffset);     // 0x00921260
 };
 uint32_t __cdecl GetBucketCountFor(uint32_t nRequested);        // 0x00921340
-uint32_t __cdecl GetRehashBucketCount(uint32_t nElementCount);  // 0x009213c0
+struct PrimeRehashPolicy_00c785e0 {     // eastl::prime_rehash_policy
+    float mfLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+    uint32_t GetBucketCount(uint32_t nElementCount);            // 0x009213c0
+};
 class cFixedHashtableBase {
 public:
-    void Construct(uint32_t nBucketCount, uint32_t nArg1, const FixedHashtableAlloc& rAlloc);   // 0x00c76a80
-    void ConstructKeyed(uint32_t nBucketCount, uint32_t nArg1, const FixedHashtableAlloc& rAlloc);  // 0x00c76b30
-    void ConstructMap(uint32_t nBucketCount, uint32_t nArg1, const FixedHashtableAlloc& rAlloc);    // 0x00c76e60
+    void Construct(uint32_t nBucketCount, uint32_t nHash, uint32_t* pModRange, uint32_t* pRangedHash,
+        uint32_t nEqual, uint32_t* pUseFirst, const FixedHashtableAlloc& rAlloc);   // 0x00c76a80
+    void ConstructKeyed(uint32_t nBucketCount, uint32_t nHash, uint32_t* pModRange, uint32_t* pRangedHash,
+        uint32_t nEqual, uint32_t* pUseFirst, const FixedHashtableAlloc& rAlloc);   // 0x00c76b30
+    void ConstructMap(uint32_t nBucketCount, uint32_t nHash, uint32_t* pModRange, uint32_t* pRangedHash,
+        uint32_t nEqual, uint32_t* pUseFirst, const FixedHashtableAlloc& rAlloc);   // 0x00c76e60
 
     void DoFreeNodes(uint32_t nBucketCount);        // 0x00c76440
     void DoFreeNodesKeyed(uint32_t nBucketCount);   // 0x00b5d220
     void DoFreeNodesMap(uint32_t nBucketCount);     // 0x00c76610
 
     uint8_t mPad00[0x08];       // +0x00
-    uint32_t mnBucketCapacity;  // +0x08
-    uint32_t mnBucketCount;     // +0x0c
-    float mfLoadFactor;         // +0x10
-    float mfGrowthFactor;       // +0x14
-    uint32_t mnElementCount;    // +0x18
+    uint32_t mnBucketCount;     // +0x08
+    uint32_t mnElementCount;    // +0x0c
+    PrimeRehashPolicy_00c785e0 mRehashPolicy;   // +0x10
     uint8_t mPad1c[0x34 - 0x1c];        // +0x1c
     void* mpBuckets;            // +0x34
 };
@@ -3585,84 +3593,90 @@ bool SP::cPlayer_s00c7_84c0::TestPlayerWarVictory(int32_t nEmpireId)
 // @ 0x00c785e0
 cResourceKeySet* cResourceKeySet::Construct(uint32_t nArg1, uint32_t nArg2)
 {
-    FixedPoolBase pool;
-    pool.mpHead = nullptr;
-    pool.Init(mPool, 0x400, 0x10, 4, 0);
-
-    FixedHashtableAlloc alloc;
-    alloc.mpPoolHead = mPool;
-    alloc.mpPoolBegin = mPool;
-    alloc.mpPoolEnd = mPool + 0x400;
-    alloc.mnNodeSize = 0x10;
-    alloc.mpBuckets = &mHashtable.mpBuckets;
-
-    uint32_t nBucketCount = GetBucketCountFor(0x41);
-    mHashtable.Construct(nBucketCount, nArg1, alloc);
-
-    mHashtable.mfLoadFactor = 12390.0f;
-    mHashtable.mfGrowthFactor = 2.0f;
-    mHashtable.mnElementCount = 0;
-
-    uint32_t nWanted = GetRehashBucketCount(mHashtable.mnBucketCount);
-    if (mHashtable.mnBucketCapacity < nWanted)
-        mHashtable.DoFreeNodes(nWanted);
-    (void)nArg2;
+    {
+        FixedHashtableAlloc alloc;
+        alloc.mpPoolHead = nullptr;
+        uint8_t* pNodes = mPool;
+        alloc.Init(pNodes, 0x400, 0x10, 4, 0);
+        alloc.mpPoolBegin = pNodes;
+        pNodes += 0x400;
+        alloc.mpPoolEnd = pNodes;
+        alloc.mnNodeSize = 0x10;
+        alloc.mpBuckets = &mHashtable.mpBuckets;
+        uint32_t nBucketCount = GetBucketCountFor(0x41);
+        // &(&nArg1)[1] is nArg2's address again; spelled this way the compiler re-forms it as retail does
+        mHashtable.Construct(nBucketCount, nArg1, &nArg2, &(&nArg1)[1], nArg2, &nArg2, alloc);
+    }
+    {
+        PrimeRehashPolicy_00c785e0 policy;
+        policy.mfLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mHashtable.mRehashPolicy = policy;
+        uint32_t nWanted = policy.GetBucketCount(mHashtable.mnElementCount);
+        if (nWanted > mHashtable.mnBucketCount)
+            mHashtable.DoFreeNodes(nWanted);
+    }
     return this;
 }
 
 // @ 0x00c786b0
 cResourceKeyTable* cResourceKeyTable::Construct(uint32_t nArg1, uint32_t nArg2)
 {
-    FixedPoolBase pool;
-    pool.mpHead = nullptr;
-    pool.Init(mPool, 0x600, 0xc, 4, 0);
-
-    FixedHashtableAlloc alloc;
-    alloc.mpPoolHead = mPool;
-    alloc.mpPoolBegin = mPool;
-    alloc.mpPoolEnd = mPool + 0x600;
-    alloc.mnNodeSize = 0xc;
-    alloc.mpBuckets = &mHashtable.mpBuckets;
-
-    uint32_t nBucketCount = GetBucketCountFor(0x81);
-    mHashtable.ConstructKeyed(nBucketCount, nArg1, alloc);
-
-    mHashtable.mfLoadFactor = 12390.0f;
-    mHashtable.mfGrowthFactor = 2.0f;
-    mHashtable.mnElementCount = 0;
-
-    uint32_t nWanted = GetRehashBucketCount(mHashtable.mnBucketCount);
-    if (mHashtable.mnBucketCapacity < nWanted)
-        mHashtable.DoFreeNodesKeyed(nWanted);
-    (void)nArg2;
+    {
+        FixedHashtableAlloc alloc;
+        alloc.mpPoolHead = nullptr;
+        uint8_t* pNodes = mPool;
+        alloc.Init(pNodes, 0x600, 0xc, 4, 0);
+        alloc.mpPoolBegin = pNodes;
+        pNodes += 0x600;
+        alloc.mpPoolEnd = pNodes;
+        alloc.mnNodeSize = 0xc;
+        alloc.mpBuckets = &mHashtable.mpBuckets;
+        uint32_t nBucketCount = GetBucketCountFor(0x81);
+        // &(&nArg1)[1] is nArg2's address again; spelled this way the compiler re-forms it as retail does
+        mHashtable.ConstructKeyed(nBucketCount, nArg1, &nArg2, &(&nArg1)[1], nArg2, &nArg2, alloc);
+    }
+    {
+        PrimeRehashPolicy_00c785e0 policy;
+        policy.mfLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mHashtable.mRehashPolicy = policy;
+        uint32_t nWanted = policy.GetBucketCount(mHashtable.mnElementCount);
+        if (nWanted > mHashtable.mnBucketCount)
+            mHashtable.DoFreeNodesKeyed(nWanted);
+    }
     return this;
 }
 
 // @ 0x00c78790
 cUInt32Map* cUInt32Map::Construct(uint32_t nArg1, uint32_t nArg2)
 {
-    FixedPoolBase pool;
-    pool.mpHead = nullptr;
-    pool.Init(mPool, 0x300, 0x18, 8, 0);
-
-    FixedHashtableAlloc alloc;
-    alloc.mpPoolHead = mPool;
-    alloc.mpPoolBegin = mPool;
-    alloc.mpPoolEnd = mPool + 0x300;
-    alloc.mnNodeSize = 0x18;
-    alloc.mpBuckets = &mHashtable.mpBuckets;
-
-    uint32_t nBucketCount = GetBucketCountFor(0x21);
-    mHashtable.ConstructMap(nBucketCount, nArg1, alloc);
-
-    mHashtable.mfLoadFactor = 12390.0f;
-    mHashtable.mfGrowthFactor = 2.0f;
-    mHashtable.mnElementCount = 0;
-
-    uint32_t nWanted = GetRehashBucketCount(mHashtable.mnBucketCount);
-    if (mHashtable.mnBucketCapacity < nWanted)
-        mHashtable.DoFreeNodesMap(nWanted);
-    (void)nArg2;
+    {
+        FixedHashtableAlloc alloc;
+        alloc.mpPoolHead = nullptr;
+        uint8_t* pNodes = mPool;
+        alloc.Init(pNodes, 0x300, 0x18, 8, 0);
+        alloc.mpPoolBegin = pNodes;
+        pNodes += 0x300;
+        alloc.mpPoolEnd = pNodes;
+        alloc.mnNodeSize = 0x18;
+        alloc.mpBuckets = &mHashtable.mpBuckets;
+        uint32_t nBucketCount = GetBucketCountFor(0x21);
+        // &(&nArg1)[1] is nArg2's address again; spelled this way the compiler re-forms it as retail does
+        mHashtable.ConstructMap(nBucketCount, nArg1, &nArg2, &(&nArg1)[1], nArg2, &nArg2, alloc);
+    }
+    {
+        PrimeRehashPolicy_00c785e0 policy;
+        policy.mfLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mHashtable.mRehashPolicy = policy;
+        uint32_t nWanted = policy.GetBucketCount(mHashtable.mnElementCount);
+        if (nWanted > mHashtable.mnBucketCount)
+            mHashtable.DoFreeNodesMap(nWanted);
+    }
     return this;
 }
 

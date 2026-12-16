@@ -964,10 +964,22 @@ namespace SP {
 bool __cdecl GetPropertyAsUint32Array(uint32_t group, uint32_t id, uint32_t* count, uint32_t* list); // 0x00401100
 }
 namespace SP {
-struct FixedPoolDesc {                                  // fixed_pool_base scratch descriptor
-    uint32_t m00[7];
-    void Init(void* begin, int blockSize, int count, int align, int pad);   // 0x00921260
+struct FixedPoolDesc {                                  // eastl::fixed_hashtable_allocator
+    void* mpHead;                                       // +0x00
+    void* mpNext;                                       // +0x04
+    void* mpPoolBegin;                                  // +0x08
+    void* mpPoolEnd;                                    // +0x0c
+    uint32_t mnNodeSize;                                // +0x10
+    void* mpBuckets;                                    // +0x14
+    void Init(void* begin, int size, int nodeSize, int align, int offset);  // 0x00921260
 };
+struct TribeRehashPolicy {                              // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    uint32_t GetBucketCount(uint32_t elementCount);     // 0x009213c0
+};
+uint32_t __cdecl FUN_00921340(uint32_t n);              // 0x00921340
 }
 namespace SP {
 void __fastcall cGonzagoSubsystem_ctor(void* p);        // 0x00b5b960
@@ -1026,9 +1038,7 @@ struct TribeSub {                                       // lives at strategy + 0
     uint32_t m04;                                       // +0x04
     uint32_t m08;                                       // +0x08
     uint32_t m0c;                                       // +0x0c
-    float    m10;                                       // +0x10
-    float    m14;                                       // +0x14
-    uint32_t m18;                                       // +0x18
+    TribeRehashPolicy mRehashPolicy;                    // +0x10
     uint32_t mPad1c[6];                                 // +0x1c .. +0x33
     uint32_t m34;                                       // +0x34
     uint32_t mPad38[9];                                 // +0x38 .. +0x5b
@@ -1037,8 +1047,8 @@ struct TribeSub {                                       // lives at strategy + 0
     uint32_t mPoolEnd;                                  // +0xbc
 
     TribeSub* Init(int arg1, int arg2);                 // 0x00cd91e0
-    void Configure(int a1, int a2, int a3, int a4, int a5, void* pool);  // 0x00cd6560
-    uint32_t PoolSize(uint32_t n);                      // 0x009213c0
+    void Configure(uint32_t bucketCount, int hash, int* modRange, int* rangedHash, int equal,
+                   int* useFirst, FixedPoolDesc* pool);  // 0x00cd6560
     void GrowTo(uint32_t n);                            // 0x00b5d220
 };
 }
@@ -6728,15 +6738,30 @@ uint32_t cTribeModeStrategy_s00cd_8e70::GetSelectedCreatureCount()
 namespace SP {
 TribeSub* TribeSub::Init(int arg1, int arg2)
 {
-    FixedPoolDesc desc;
-    desc.m00[0] = 0;
-    desc.Init(&mPoolBegin, 0x60, 0xc, 4, 0);
-    Configure(arg1, arg2, arg2, arg2, arg2, this);
-    m10 = 10000.0f;
-    m14 = 2.0f;
-    m18 = 0;
-    uint32_t n = PoolSize(m0c);
-    if (m08 < n) GrowTo(n);
+    {
+        FixedPoolDesc pool;
+        pool.mpHead = 0;
+        char* nodes = (char*)&mPoolBegin;
+        pool.Init(nodes, 0x60, 0xc, 4, 0);
+        pool.mpPoolBegin = nodes;
+        nodes += 0x60;
+        pool.mpPoolEnd = nodes;
+        pool.mnNodeSize = 0xc;
+        pool.mpBuckets = &m34;
+        uint32_t bucketCount = FUN_00921340(9);
+        // &(&arg1)[1] is arg2's address again; spelled this way the compiler re-forms it as retail does
+        Configure(bucketCount, arg1, &arg2, &(&arg1)[1], arg2, &arg2, &pool);
+    }
+    {
+        TribeRehashPolicy policy;
+        policy.mfMaxLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mRehashPolicy = policy;
+        uint32_t n = policy.GetBucketCount(m0c);
+        if (n > m08)
+            GrowTo(n);
+    }
     return this;
 }
 }  // namespace SP

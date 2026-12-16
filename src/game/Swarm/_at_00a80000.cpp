@@ -1103,13 +1103,12 @@ void __thiscall Sim::SetCfg(void* c, void* d, void* e)
 extern "C" int FUN_00a85090(int a1, void* a2, int* out, int count)
 {
     int r = 0;
-    uint32_t lo = *(uint32_t*)((char*)a2 + 0xa0);
-    uint32_t hi = *(uint32_t*)((char*)a2 + 0xa4);
-    if ((lo & hi) != 0xffffffffu) {
+    unsigned __int64 id = *(unsigned __int64*)((char*)a2 + 0xa0);
+    if (id != 0xffffffffffffffffui64) {
         r = 1;
         if (count > 0) {
-            out[0] = lo;
-            out[1] = hi;
+            out[0] = (int)(uint32_t)id;
+            out[1] = (int)(uint32_t)(id >> 32);
             out[2] = 8;
         }
     }
@@ -1902,12 +1901,16 @@ extern void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, v
 VecAssigner* __thiscall VecAssigner::Assign(ElemVec* src)
 {
     int count = (int)((char*)src->end - (char*)src->begin) / 0x58;
-    ((VecInitStub*)this)->Init(count, (SwarmElem**)((char*)src + 0xc));
+    VecAssigner* self = this;
+    ((VecInitStub*)self)->Init(count, (SwarmElem**)((char*)src + 0xc));
     VecEmptyTag_a87920 tag;
+    struct It { void* p; It(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, VecEmptyTag_a87920);
+    Fn fn = (Fn)(void* (__cdecl *)(void**, SwarmElem*, SwarmElem*, void*, VecEmptyTag_a87920))VecDoAssign;
     void* out;
-    VecDoAssign(&out, src->begin, src->end, p0, tag);
-    p4 = out;
-    return this;
+    fn(&out, It(src->begin), It(src->end), It(self->p0), tag);
+    self->p4 = out;
+    return self;
 }
 
 // @ 0x00a87980
@@ -1968,33 +1971,60 @@ void __thiscall SimVector58::Insert(SwarmElem* pos, unsigned count, const SwarmE
     }
 }
 
+// eastl::vector<T>::operator=, written once for the element types below. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+struct Calls_00a87b90 {
+    static __forceinline SwarmElem* Realloc(void* v, unsigned n, const SwarmElem* first, const SwarmElem* last) { return ((SwarmElem*(__thiscall*)(void*, unsigned, const SwarmElem*, const SwarmElem*))AllocCopyRange)(v, n, first, last); }
+    static __forceinline void DestroyValues(void* v, SwarmElem* first, SwarmElem* last) { ((SimVector58*)v)->FreeRange(first, last); }
+    static __forceinline void Free(SwarmElem* p) { operator delete[](p); }
+    static __forceinline SwarmElem* Copy(const SwarmElem* first, const SwarmElem* last, SwarmElem* dest) { return FUN_00a87470((SwarmElem*)first, (SwarmElem*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)(void*(__cdecl*)(void**, SwarmElem*, SwarmElem*, void*, void*))VecDoAssign; }
+};
+
 // @ 0x00a87b90
 SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
 {
-    if (src == this)
-        return this;
-    unsigned srcCount = (unsigned)(((char*)src->mpEnd - (char*)src->mpBegin) / 0x58);
-    unsigned myCap = (unsigned)(((char*)mpCapacity - (char*)mpBegin) / 0x58);
-    if (myCap < srcCount) {
-        SwarmElem* nb = AllocCopyRange(srcCount, src->mpBegin, src->mpEnd);
-        FreeRange(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpEnd = nb + srcCount;
-        mpBegin = nb;
-        mpCapacity = nb + srcCount;
-        return this;
-    }
-    unsigned myCount = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x58);
-    if (myCount < srcCount) {
-        FUN_00a87470(src->mpBegin, src->mpBegin + myCount, mpBegin);
-        VecDoAssign((void**)&src, src->mpBegin + myCount, src->mpEnd, mpEnd, src->mpEnd);
-        mpEnd = mpBegin + srcCount;
-    } else {
-        SwarmElem* e = FUN_00a87470(src->mpBegin, src->mpEnd, mpBegin);
-        FreeRange(e, mpEnd);
-        mpEnd = mpBegin + srcCount;
-    }
+    typedef EastlVectorAssign<SwarmElem, Calls_00a87b90> Vector;
+    *(Vector*)this = *(const Vector*)src;
     return this;
 }
 

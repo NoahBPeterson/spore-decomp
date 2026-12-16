@@ -889,8 +889,6 @@ Elem1CIter Elem1C_ctor_range(Elem1CIter first, Elem1CIter last, Elem1C* dst)
     return out;
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 struct Elem1CIter_b0 {
     Elem1C* p;
     Elem1CIter_b0(Elem1C* q) : p(q) {}
@@ -938,21 +936,33 @@ void Float6::Shift(float dx, float dy, float dz)
 // @ 0x00a9a310
 RecVec* RecVec::reserveFill(const RecVec* src)
 {
+    RecVec* self = this;
     uint32_t n = src->size();
-    ((::Vec28*)this)->Construct(n, (int)(&src->mpCap));
-    RotateCopy(src->mpBegin, src->mpEnd, mpBegin, 0);
-    mpEnd = mpBegin + n;
-    return this;
+    ((::Vec28*)self)->Construct(n, (int)((char*)src + 0xc));
+    void* out;
+    struct Tag { Tag() {} };
+    struct Iter { void* p; Iter(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))RotateCopy;
+    fn(&out, Iter(src->mpBegin), Iter(src->mpEnd), Iter(self->mpBegin), Tag());
+    self->mpEnd = (Rec7*)out;
+    return self;
 }
 
 // @ 0x00a9a370
 RecVec* RecVec::reserveFill2(const RecVec* src)
 {
+    RecVec* self = this;
     uint32_t n = src->size();
-    ((::Vec28*)this)->Construct(n, (int)(&src->mpCap));
-    RotateCopy2(src->mpBegin, src->mpEnd, mpBegin);
-    mpEnd = mpBegin + n;
-    return this;
+    ((::Vec28*)self)->Construct(n, (int)((char*)src + 0xc));
+    void* out;
+    struct Tag { Tag() {} };
+    struct Iter { void* p; Iter(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))RotateCopy2;
+    fn(&out, Iter(src->mpBegin), Iter(src->mpEnd), Iter(self->mpBegin), Tag());
+    self->mpEnd = (Rec7*)out;
+    return self;
 }
 
 // @ 0x00a9a3d0

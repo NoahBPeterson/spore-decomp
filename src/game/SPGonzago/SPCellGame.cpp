@@ -1123,6 +1123,15 @@ namespace SP { void  sPlayEffect(int flag, int zero, void* pos, int* key); } // 
 extern "C" void  FUN_00e84150(int a, int b, void* out);           // 0x00e84150
 #define F(p,o) (*(float*)((char*)(p) + (o)))
 #define P(p,o) (*(void**)((char*)(p) + (o)))
+struct PairKey_e66 {
+    u16 mLow;
+    u16 mHigh;
+    PairKey_e66(int a, int b) {
+        if ((unsigned)a < (unsigned)b) { mHigh = (u16)a; mLow = (u16)b; }
+        else                           { mHigh = (u16)b; mLow = (u16)a; }
+    }
+    operator int() const { return *(const int*)this; }
+};
 struct KPair { int key; int val; };
 struct KeyMap {                        // at gspCellGame + 0xe0
     typedef eastl::pair<int, int> Entry;
@@ -5956,17 +5965,24 @@ void FUN_00e66980(void)
 }
 
 // @ 0x00e66dd0
+struct PairRecord_e66 {
+    int mReserved00;
+    int mIndexA;
+    int mIndexB;
+    int mReserved0c[6];
+    float mfField24;
+};
 int FUN_00e66dd0(int a, int b)
 {
     int h = ((cObjectPool*)(gCellGame + 0xc4))->Alloc();
-    char* obj = (char*)((cObjectPool*)(gCellGame + 0xc4))->Get(h);
-    *(int*)(obj + 4) = a;
-    *(int*)(obj + 8) = b;
-    *(float*)(obj + 0x24) = 0.0f;
-    int key = MakeKey(a, b);
-    int* r = ((KeyMap*)(gCellGame + 0xe0))->operatorIndex((KPair*)&key);
+    cObjectPool* pool = (cObjectPool*)(gCellGame + 0xc4);
+    PairRecord_e66* rec = (PairRecord_e66*)pool->Get(h);
+    rec->mIndexA = a;
+    rec->mIndexB = b;
+    rec->mfField24 = 0.0f;
+    int* r = ((KeyMap*)(gCellGame + 0xe0))->operatorIndex((KPair*)&(const int&)PairKey_e66(a, b));
     *r = h;
-    return (int)obj;
+    return (int)rec;
 }
 
 // @ 0x00e66e50
@@ -6681,59 +6697,59 @@ double FUN_00e695f0(int param_1, ObjRef ref)
 }
 
 // @ 0x00e696a0
-double FUN_00e696a0(int param_1, ObjRef ref)
+double FUN_00e696a0(int owner, ObjRef ref)
 {
-    int iVar2 = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
-    int* piVar1;
-    switch (iVar2) {
+    int mode = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
+    int* block;
+    switch (mode) {
     case 0:
-        piVar1 = (int*)(param_1 + 0x248);
-        if (*piVar1 != -1) goto use;
+        block = (int*)(owner + 0x248);
+        if (*block == -1) block = (int*)(owner + 0xe0);
         break;
     case 1:
+        block = (int*)(owner + 0xe0);
         break;
     case 2:
-        piVar1 = (int*)(param_1 + 0x194);
-        if (*piVar1 != -1) goto use;
+        block = (int*)(owner + 0x194);
+        if (*block == -1) block = (int*)(owner + 0xe0);
         break;
     default:
+        block = (int*)(owner + 0xe0);
         break;
     }
-    piVar1 = (int*)(param_1 + 0xe0);
-use:
-    float f = *(float*)((char*)piVar1 + 0xa8);
+    float f = *(float*)((char*)block + 0xa8);
     if (f == -1.0f && ref.a != 0) {
-        int iVar3 = (int)FUN_00e679e0_s00e6_95f0(ref);
-        f = *(float*)(iVar3 + 0x1260);
+        int other = (int)FUN_00e679e0_s00e6_95f0(ref);
+        f = *(float*)(other + 0x1260);
     }
     return f;
 }
 
 // @ 0x00e69740
-double FUN_00e69740(int param_1, ObjRef ref)
+double FUN_00e69740(int owner, ObjRef ref)
 {
-    int iVar2 = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
-    int* piVar1;
-    switch (iVar2) {
+    int mode = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
+    int* block;
+    switch (mode) {
     case 0:
-        piVar1 = (int*)(param_1 + 0x248);
-        if (*piVar1 != -1) goto use;
+        block = (int*)(owner + 0x248);
+        if (*block == -1) block = (int*)(owner + 0xe0);
         break;
     case 1:
+        block = (int*)(owner + 0xe0);
         break;
     case 2:
-        piVar1 = (int*)(param_1 + 0x194);
-        if (*piVar1 != -1) goto use;
+        block = (int*)(owner + 0x194);
+        if (*block == -1) block = (int*)(owner + 0xe0);
         break;
     default:
+        block = (int*)(owner + 0xe0);
         break;
     }
-    piVar1 = (int*)(param_1 + 0xe0);
-use:
-    float f = *(float*)((char*)piVar1 + 0xb0);
+    float f = *(float*)((char*)block + 0xb0);
     if (f == 0.0f && ref.a != 0) {
-        int iVar3 = (int)FUN_00e679e0_s00e6_95f0(ref);
-        f = *(float*)(iVar3 + 0x1264);
+        int other = (int)FUN_00e679e0_s00e6_95f0(ref);
+        f = *(float*)(other + 0x1264);
     }
     return f;
 }

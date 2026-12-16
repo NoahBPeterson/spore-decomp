@@ -331,12 +331,14 @@ struct StarNode
     StarNode* mpParent;                    // +0x04
     StarNode* mpRight;                     // +0x08
     int       mField0c;                    // +0x0c
+    StarNode() : mpParent(0), mpRight(0), mField0c(0) { mpLeft = this; }
 };
 struct StarTree
 {
     int  mParent;                          // +0x00
     StarNode mAnchor;                      // +0x04
     uint mSize;                            // +0x14
+    StarTree();
     StarNode** find(StarNode** out, const int& key); // 0x00e39fb0
     bool ContainsMap(int key);             // 0x00bf2c80
 };
@@ -2650,19 +2652,13 @@ float cSPSimulatorSpaceGame::FUN_00bf2ae0()
 }
 
 // @ 0x00bf2c60
-StarTree* __fastcall StarMapInit(StarTree* map)
+StarTree::StarTree()
 {
-    StarNode* nil = &map->mAnchor;
-    int zero = 0;
-    nil->mpParent = (StarNode*)zero;
-    nil->mpRight = (StarNode*)zero;
-    nil->mField0c = zero;
-    nil->mpLeft = nil;
-    *(volatile int*)((char*)map + 8) = (int)nil;
-    *(volatile int*)((char*)map + 0xc) = zero;
-    *(volatile byte*)((char*)map + 0x10) = (byte)zero;
-    *(volatile int*)((char*)map + 0x14) = zero;
-    return map;
+    mAnchor.mpLeft = &mAnchor;
+    mAnchor.mpParent = &mAnchor;
+    mAnchor.mpRight = 0;
+    *(byte*)&mAnchor.mField0c = 0;
+    mSize = 0;
 }
 
 // @ 0x00bf2c80

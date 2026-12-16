@@ -601,23 +601,29 @@ HashTable* HashTable::FUN_00db5e20(HashTable* other)
 // @ 0x00db5c20
 HashTable* HashTable::FUN_00db5c20(void* p2, void* p3)
 {
-    TempAlloc temp;
-    temp.mPool.mpHead = 0;
-    temp.mPool.init(mTempArena, 0xa0, 0x14, 4, 0);
-    temp.mBegin = mTempArena;
-    temp.mEnd = (char*)temp.mBegin + 0xa0;
-    temp.mCount = 0x14;
-    temp.mExtra = &mPoolControl;
-    unsigned buckets = FUN_00921340(9);
-    FUN_00db3cf0(buckets, p2, (void*)&p3, (void*)&p3, p3, (void*)&p3, &temp);
-    PrimeRehashPolicy* policy = (PrimeRehashPolicy*)&temp;
-    policy->mLoadFactor = 10000.0f;
-    policy->mGrowthFactor = 2.0f;
-    policy->mnNextResize = 0;
-    mRehashPolicy = *policy;
-    unsigned n = policy->get_next_bucket_count(mnElementCount);
-    if (n > mnBucketCount)
-        FUN_00daee00(n);
+    {
+        TempAlloc temp;
+        temp.mPool.mpHead = 0;
+        uint8_t* nodes = (uint8_t*)mTempArena;
+        temp.mPool.init(nodes, 0xa0, 0x14, 4, 0);
+        temp.mBegin = nodes;
+        nodes += 0xa0;
+        temp.mEnd = nodes;
+        temp.mCount = 0x14;
+        temp.mExtra = &mPoolControl;
+        unsigned buckets = FUN_00921340(9);
+        FUN_00db3cf0(buckets, p2, (void*)&p3, (void*)&(&p2)[1], p3, (void*)&p3, &temp);
+    }
+    {
+        PrimeRehashPolicy scratch;
+        scratch.mLoadFactor = 10000.0f;
+        scratch.mGrowthFactor = 2.0f;
+        scratch.mnNextResize = 0;
+        mRehashPolicy = scratch;
+        unsigned n = scratch.get_next_bucket_count(mnElementCount);
+        if (n > mnBucketCount)
+            FUN_00daee00(n);
+    }
     return this;
 }
 

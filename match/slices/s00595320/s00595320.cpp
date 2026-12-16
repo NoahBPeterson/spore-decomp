@@ -774,7 +774,7 @@ fixed_hash_map_storage<kNodeSize, kNodeCount, kBucketCount, kPoolOffset>::fixed_
     temp.pool.mnNodeSize = kNodeSize;
     temp.pool.mpBucketBuffer = mBucketBuffer;
     const uint32_t nPrevBuckets = GetPrevBucketCountOnly(kBucketCount);
-    BaseConstruct(nPrevBuckets, hashFunction, predicate, predicate, predicate, predicate, temp.pool);
+    BaseConstruct(nPrevBuckets, hashFunction, predicate, (&hashFunction)[1], predicate, predicate, temp.pool);
 
     temp.policy.mfMaxLoadFactor = 10000.0f;
     temp.policy.mfGrowthFactor = 2.0f;

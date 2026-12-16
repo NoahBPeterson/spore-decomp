@@ -28,3 +28,4 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?DestroyJobThread@cJobManager@SP@@UAEXPAVcJobThread@2@@Z  00692430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FailJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?RunUnderLock@cJobManagerExt@@QAE_NPAUMutexScopedLock@@PAVcJobThread@SP@@PAUTimeBudget@@_N@Z  00691f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?DoRehash@ProfHashTable@@QAEXI@Z  0068fad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
