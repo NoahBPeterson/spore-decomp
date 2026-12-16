@@ -5929,53 +5929,60 @@ void __cdecl FUN_00d58610(void** lo, void** hi)
 }
 
 // @ 0x00d58700
-void __fastcall FUN_00d58700(void* self, void* /*edx*/, void** lo, void** hi)
+void __cdecl FUN_00d58700(void** lo, void** hi, void* ctx)
 {
-  (void)self;
-  char cmp;   // the empty comparator object
-  void** p = lo;
-  if (lo == hi) return;
-  while (1) {
-    void* v = *p;
-    void** q = p;
-    void* c1;
-    if (v != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
-    }
-    while (1) {
-      c1 = q[-1];
-      void* a = (c1 == 0) ? 0 : (char*)c1 + 0xc0;
-      void* b = (v == 0) ? 0 : (char*)v + 0xc0;
-      if (((ThisCall*)&cmp)->FUN_00ac0730(b, a) == 0) break;
-      void* up = q[-1];
-      void* cur = *q;
-      if (up != cur) {
-        if (up != 0) {
-          (*(void(__thiscall**)(void*))(*(void***)up + 0))(up);
+    void** p = lo;
+    if (p == hi) return;
+    do
+    {
+        void* v = *p;
+        void** q = p;
+        if (v != 0)
+        {
+            (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
         }
-        *q = up;
-        if (cur != 0) {
-          (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
+        for (;;)
+        {
+            void* c1 = q[-1];
+            void* a = c1 ? (char*)c1 + 0xc0 : 0;
+            void* b = v ? (char*)v + 0xc0 : 0;
+            if (((ThisCall*)&ctx)->FUN_00ac0730(b, a) == 0)
+                break;
+            void* up = q[-1];
+            void* cur = *q;
+            if (up != cur)
+            {
+                if (up != 0)
+                {
+                    (*(void(__thiscall**)(void*))(*(void***)up + 0))(up);
+                }
+                *q = up;
+                if (cur != 0)
+                {
+                    (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
+                }
+            }
+            q = q - 1;
         }
-      }
-      --q;
-    }
-    void* cur = *q;
-    if (v != cur) {
-      if (v != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
-      }
-      *q = v;
-      if (cur != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-      }
-    }
-    if (v != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)v + 1))(v);
-    }
-    p = p + 1;
-    if (p == hi) break;
-  }
+        void* cur = *q;
+        if (v != cur)
+        {
+            if (v != 0)
+            {
+                (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
+            }
+            *q = v;
+            if (cur != 0)
+            {
+                (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
+            }
+        }
+        if (v != 0)
+        {
+            (*(void(__thiscall**)(void*))(*(void***)v + 1))(v);
+        }
+        p = p + 1;
+    } while (p != hi);
 }
 
 // @ 0x00d587e0

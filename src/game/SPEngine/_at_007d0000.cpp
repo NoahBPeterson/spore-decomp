@@ -1139,12 +1139,9 @@ double __cdecl RandomRange(float a, float b)
     double lo = (double)a - (double)b;
     double hi = (double)a + (double)b;
     double v = r * (hi - lo) + lo;
-    if (v < hi) {
-        if (lo <= v)
-            return v;
-        return lo;
-    }
-    return hi;
+    if (v >= hi) v = hi;
+    else if (v < lo) v = lo;
+    return v;
 }
 
 // @ 0x007d5a30

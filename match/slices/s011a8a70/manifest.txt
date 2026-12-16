@@ -1,1 +1,12 @@
 slices/s011a8a70/s011a8a70.cpp  ?FUN_011f4240@@YAHXZ  011f4240  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s011a8a70/oss_m_sha1.cpp  _init224  011a9010  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_m_sha1.cpp  _init256  011a9020  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_m_sha1.cpp  _init384  011a9080  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_m_sha1.cpp  _init512  011a9090  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_eng_openssl.cpp  _test_sha1_update  011a8fb0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_eng_openssl.cpp  _test_sha1_final  011a8fc0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_m_sha1.cpp  _update256  011a9030  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_m_sha1.cpp  _final256  011a9040  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_m_sha1.cpp  _update512  011a90a0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/oss_m_sha1.cpp  _final512  011a90b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a8a70/s011a8a70.cpp  ?FUN_011a8a70@@YAPBXXZ  011a8a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast

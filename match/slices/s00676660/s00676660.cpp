@@ -5,6 +5,7 @@
 extern "C" char g_1529330[];
 
 #include "types.h"
+#include "sse_helpers.h"
 
 typedef unsigned int uint32_t;
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -240,10 +241,8 @@ struct ImgRef {
     void reset() { ImgObj* t = p; if (t) { p = 0; t->Release(); } }
 };
 
-static __forceinline int RoundToInt(float f)
-{
-    __asm cvtss2si eax, f
-}
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 
 // @ 0x00677530
 void UIHost::FUN_00677530(LayoutWindow* w, ResKey* k)
@@ -253,9 +252,10 @@ void UIHost::FUN_00677530(LayoutWindow* w, ResKey* k)
         img->AddRef();
     if (!img) {
         float* r = w->v0D();
-        int h = RoundToInt(r[3] - r[1]);
-        int wd = RoundToInt(r[2] - r[0]);
+        int h = SseRoundToInt(r[3] - r[1]);
+        int wd = SseRoundToInt(r[2] - r[0]);
         ImgObj* t = img;
+        _ReadWriteBarrier();
         if (t) {
             img = 0;
             t->Release();

@@ -137,3 +137,7 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?ParseResman@@YA_NPBDPAE@Z  00a24850  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?DoInsertValue@Rec24Vector@@QAEXPAURec24@@PBU2@@Z  00a27a40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a2e060@AudioSystem@@QAEAAIABI@Z  00a2e060  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Rehash@HashB_00a22060@@QAEXI@Z  00a22060  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Rehash@HashC_00a22110@@QAEXI@Z  00a22110  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Rehash@HTable20@@QAEXI@Z  00a22370  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DoInsertValue@ZoneVector@@QAEXPAUZone@@PBU2@@Z  00a27b90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

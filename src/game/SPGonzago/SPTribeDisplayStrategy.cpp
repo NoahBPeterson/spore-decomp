@@ -812,10 +812,7 @@ void* FUN_00b3d3e0(u32 a, u32 b);                                      // 0x00b3
 void  FUN_00dd5a10(void* self, u32 a);                                 // 0x00dd5a10
 void* FUN_00cc5a70(void* self);                                        // 0x00cc5a70 SimSingleton ctor
 void* FUN_006f3d00(void* self);                                        // 0x006f3d00 cModelInstanceSet ctor
-void  FUN_00921260(void* pool, void* arena, u32 a, u32 b, u32 c, u32 d); // 0x00921260 fixed_pool_base::init
-u32   FUN_009213c0(void* p);                                           // 0x009213c0
-void  FUN_00ccac60(u32 a1, u32 a2, void* a3, void* a4, u32 a5, void* a6, void* pool); // 0x00ccac60
-void  FUN_00daee00(void* self, u32 v);                                 // 0x00daee00
+struct OrnamentPoolBase { void FUN_00921260(void* arena, u32 size, u32 nodeSize, u32 align, u32 offset); }; // 0x00921260 fixed_pool_base::init
 void* FUN_00ccad80(u32 header, void* end, void* value, u8 flags);     // 0x00ccad80
 void* FUN_00ccc120(void* self, void* node, void* value);               // 0x00ccc120
 void* FUN_00ccc070(void* self, void* value);                           // 0x00ccc070
@@ -859,9 +856,37 @@ struct ModelSet {                          // SP::cModelInstanceSet (stride 0x60
 
     void* Ctor() { return FUN_006f3d00(this); }   // 0x006f3d00
 };
+struct OrnamentAllocator {                 // eastl::fixed_hashtable_allocator
+    void* mpHead;                          // +0x00
+    void* mpNext;                          // +0x04
+    u8*   mpPoolBegin;                     // +0x08
+    u8*   mpPoolEnd;                       // +0x0c
+    u32   mNodeSize;                       // +0x10
+    void* mpBuckets;                       // +0x14
+};
+struct OrnamentRehashPolicy {              // eastl::prime_rehash_policy
+    float mMaxLoadFactor;                  // +0x00
+    float mGrowthFactor;                   // +0x04
+    u32   mNextResize;                     // +0x08
+    u32   FUN_009213c0(u32 elementCount);  // 0x009213c0 GetBucketCount
+};
 struct OrnamentPool {                      // strategy +0x2c0, 0x218 bytes
-    u8 raw[0x218];
+    union {
+        u8 raw[0x218];
+        struct {
+            u32   mUnk00[2];               // +0x00
+            u32   mBucketCount;            // +0x08
+            u32   mElementCount;           // +0x0c
+            OrnamentRehashPolicy mRehashPolicy;  // +0x10
+            u32   mUnk1c[6];               // +0x1c
+            void* mBuckets[0x12];          // +0x34
+            u8    mNodes[0x140];           // +0x7c
+        };
+    };
 
+    void FUN_00ccac60(u32 bucketCount, u32 hash, u32* modRange, u32* rangedHash, u32 equal,
+                      u32* useFirst, OrnamentAllocator* pool);   // 0x00ccac60
+    void FUN_00daee00(u32 bucketCount);    // 0x00daee00 DoRehash
     void* FUN_00cccb00(u32 arg1, u32 arg2);    // 0x00cccb00
 };
 struct CitizenTree {                       // strategy +0x94  eastl::rbtree<...>
@@ -3371,26 +3396,30 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
 // @ 0x00cccb00
 void* OrnamentPool::FUN_00cccb00(u32 arg1, u32 arg2)
 {
-    u8* self = raw;
-
-    // eastl::fixed_pool_base::init(&local, self + 0x7c, 0x140, 0x14, 4, 0)
-    u8 poolBase[0x18];
-    *(void**)poolBase = 0;
-    FUN_00921260(poolBase, self + 0x7c, 0x140, 0x14, 4, 0);
-
-    // Build the container from the pool.
-    u32 ctx = FUN_00921340(0x11);
-    FUN_00ccac60(ctx, arg1, self + 0x34, self + 0x1bc, 0x14, self + 0x7c, poolBase);
-
-    // Retail float constants: 9900.0 and 2.0.
-    *(float*)(self + 0x10) = 9900.0f;      // 0x461c4000
-    *(float*)(self + 0x14) = 2.0f;         // 0x40000000
-    *(void**)(self + 0x18) = 0;
-
-    u32 v = FUN_009213c0(*(void**)(self + 0x0c));
-    if (*(u32*)(self + 0x08) < v)
-        FUN_00daee00(this, v);
-
+    {
+        OrnamentAllocator pool;
+        pool.mpHead = 0;
+        u8* nodes = mNodes;
+        ((OrnamentPoolBase*)&pool)->FUN_00921260(nodes, 0x140, 0x14, 4, 0);
+        pool.mpPoolBegin = nodes;
+        nodes += 0x140;
+        pool.mpPoolEnd = nodes;
+        pool.mNodeSize = 0x14;
+        pool.mpBuckets = mBuckets;
+        u32 bucketCount = FUN_00921340(0x11);
+        // &(&arg1)[1] is arg2's address again; spelled this way the compiler re-forms it as retail does
+        FUN_00ccac60(bucketCount, arg1, &arg2, &(&arg1)[1], arg2, &arg2, &pool);
+    }
+    {
+        OrnamentRehashPolicy policy;
+        policy.mMaxLoadFactor = 10000.0f;
+        policy.mGrowthFactor = 2.0f;
+        policy.mNextResize = 0;
+        mRehashPolicy = policy;
+        u32 wanted = policy.FUN_009213c0(mElementCount);
+        if (wanted > mBucketCount)
+            FUN_00daee00(wanted);
+    }
     return this;
 }
 

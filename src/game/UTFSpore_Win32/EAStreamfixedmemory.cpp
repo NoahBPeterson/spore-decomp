@@ -156,7 +156,7 @@ int FixedMemoryStream::Read(void* pData, size_t nSize)
     if ((size_type)nSize > 0) {
         size_type avail = mnSize - mnPosition;
         if (avail != 0) {
-            if (avail < (size_type)nSize)
+            if ((size_type)nSize > avail)
                 nSize = avail;
             MemCpyThunk(pData, (char*)mpData + mnPosition, nSize);
             mnPosition += nSize;

@@ -1,2 +1,8 @@
 # source  symbol  va  flags
 slices/s00904510/s00904510.cpp  ?FUN_00904510@@YAHH@Z  00904510  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s00904510/oss_xmlparse.cpp  _XML_ParseBuffer  00904580  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00904510/oss_xmlparse.cpp  _XML_DefaultCurrent  00904680  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00904510/oss_xmlparse.cpp  _doIgnoreSection  009049e0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00904510/oss_xmlparse.cpp  _initializeEncoding  00904b40  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00904510/oss_xmlparse.cpp  _setElementTypePrefix  00904be0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
+slices/s00904510/oss_xmlparse.cpp  _getContext  00904cb0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP

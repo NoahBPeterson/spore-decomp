@@ -3215,6 +3215,7 @@ f64 cCreatureBase_s00c2_3f80::FUN_00c24df0()
         if (community)
         {
             bool leader = (MOPS(community)->FUN_00c00650() == (void*)self);
+            _ReadWriteBarrier();
             if (leader)
                 scale = gF_0158121c * scale;
         }

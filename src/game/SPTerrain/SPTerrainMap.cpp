@@ -2489,7 +2489,7 @@ void EastlVec::Resize08(unsigned int n)
 {
     char* endp = mpEnd;
     char* begp = mpBegin;
-    if ((unsigned int)(endp - begp) < n) {
+    if (n > (unsigned)(endp - begp)) {
         unsigned int add = n - (unsigned int)(endp - begp);
         char zero = 0;
         ((void (__thiscall*)(EastlVec*, char*, unsigned int, char*))(void*)TerrainByteVectorInsert)
@@ -2497,7 +2497,8 @@ void EastlVec::Resize08(unsigned int n)
         return;
     }
     char* dst = begp + n;
-    eastl_fill(dst, endp, 0);
+    char* last = endp;
+    eastl_fill(dst, endp, (int)(mpEnd - last));
     *(int*)((char*)this + 0x04) += dst - endp;
 }
 

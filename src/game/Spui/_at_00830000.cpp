@@ -7,6 +7,7 @@
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/ISerializable.h"
+#include "EA/UTFWin/SerInfo.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 
@@ -27,13 +28,9 @@ struct W20 {
 // ---- items of slice s0082f9a0 end
 
 // ---- items of slice s008356e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static inline void** Vtbl(void* o) { return *(void***)o; }
-template <class F> static F VFn(void* o, int byteOff) {
-    return (F)(*(void**)((char*)Vtbl(o) + byteOff));
-}
 extern "C" void __cdecl FUN_00835f80(void* obj, void* owner) throw(...);   // 0x835f80
-struct TooltipHelper {
-    void Attach(void* param);
+struct TooltipHelper : EA::UTFWin::IDrawable, EA::UTFWin::ISerializable {
+    virtual void GetSerializationInfo(EA::UTFWin::SerInfo& info);
 };
 // ---- items of slice s008356e0 end
 
@@ -86,9 +83,8 @@ bool W20::SetThing(void *p)
 }
 
 // @ 0x00835fa0
-void TooltipHelper::Attach(void* param)
+void TooltipHelper::GetSerializationInfo(EA::UTFWin::SerInfo& info)
 {
-    FUN_00835f80(param, (char*)this - 4);
-    void* r = VFn<void*(__thiscall*)(void*)>(this, 0x14)(this);
-    *(void**)((char*)param + 0xc) = r;
+    FUN_00835f80(&info, this);
+    info.mClassId = GetClassId();
 }

@@ -1,2 +1,6 @@
 # source  symbol  va  flags
 slices/s011bcd00/s011bcd00.cpp  _FUN_011bcd00  011bcd00  /O2 /MD /Gy /EHsc /TP
+slices/s011bcd00/oss_ech_key.cpp  _ECDH_compute_key  011bd400  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011bcd00/oss_t1_enc.cpp  _tls1_final_finish_mac  011bcd50  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011bcd00/oss_t1_enc.cpp  _tls1_generate_master_secret  011bd100  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011bcd00/oss_t1_enc.cpp  _tls1_alert_code  011bd270  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

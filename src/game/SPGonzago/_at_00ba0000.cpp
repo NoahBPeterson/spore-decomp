@@ -56,6 +56,7 @@ extern float g_identityMatrix;   // 0x01688924  identity basis copied into the p
 void* __cdecl FUN_00b974c0(void* a, void* b, void* c);               // 0x00b974c0
 struct Call2 { void f(void* a, void* b); };
 struct Call1 { void f(void* a); };
+struct BucketArray { void FUN_00b939f0(int nBucketCount); };   // 0x00b939f0 DoRehash
 struct ElemVec18
 {
     char* mpBegin;
@@ -127,16 +128,17 @@ struct FixedPool
 };
 struct PoolProbe
 {
-    int mPad0[6];
-    unsigned grow(float f);
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    unsigned grow(unsigned elementCount);
 };
 struct SimObj
 {
     int      mPad0[2];   // +0x00
     unsigned mMax8;      // +0x08
-    char*    mpEndC;     // +0x0c
-    Vec2     mVec10;     // +0x10
-    int      m18;        // +0x18
+    unsigned mCount;     // +0x0c
+    PoolProbe mPolicy;   // +0x10
     int      mPad1C[6];  // +0x1c
     void*    mpCtx34;    // +0x34
     int      mPad38[17]; // +0x38
@@ -1723,27 +1725,27 @@ SimObj* SimObj::setup(void* a2, void* a3)
     {
         FixedPool pool;
         pool.mHead = 0;
-        pool.init((char*)this + 0x7c, 0x480, 0x48, 8, 0);
-        pool.mpBegin = (char*)this + 0x7c;
-        pool.mpEnd = (char*)this + 0x4fc;
+        char* nodes = (char*)mPool7C;
+        pool.init(nodes, 0x480, 0x48, 8, 0);
+        pool.mpBegin = nodes;
+        nodes += 0x480;
+        pool.mpEnd = nodes;
         pool.mElemSize = 0x48;
-        pool.mpOwner = (char*)this + 0x34;
-        void* p = FUN_00921340(0x11);
-        ((Call7*)this)->f(p, a2, &a3, &a3, a3, &a3, &pool);
+        pool.mpOwner = &mpCtx34;
+        void* bucketCount = FUN_00921340(0x11);
+        // &(&a2)[1] is a3's address again; spelled this way the compiler re-forms it as retail does
+        ((Call7*)this)->f(bucketCount, a2, &a3, &(&a2)[1], a3, &a3, &pool);
     }
-    Vec2 v;
-    v.x = g_flt10000;
-    v.y = g_flt2;
-    mVec10 = v;
-    int zero = 0;
-    m18 = zero;
-    unsigned n;
     {
-        PoolProbe probe;
-        n = probe.grow(*(float*)&mpEndC);
+        PoolProbe policy;
+        policy.mfMaxLoadFactor = g_flt10000;
+        policy.mfGrowthFactor = g_flt2;
+        policy.mnNextResize = 0;
+        mPolicy = policy;
+        unsigned n = policy.grow(mCount);
+        if (n > mMax8)
+            ((BucketArray*)this)->FUN_00b939f0(n);
     }
-    if (mMax8 < n)
-        ((Call1*)this)->f((void*)n);
     return this;
 }
 
@@ -2743,11 +2745,16 @@ int Goal::Field0c(const void* key)
 // @ 0x00ba43b0
 void* __thiscall VBlk::InsertAt(char* pos, const WKey* key)
 {
-    char* at = (pos != this->end && WKeyLess(key, (const WKey*)pos)) ? this->begin : pos;
-    at = (char*)LowerBound16(at, this->end, key, this->flag);
-    if (at == this->end || WKeyLess((const WKey*)at, key))
-        at = (char*)((Vec16*)this)->InsertSorted(at, (void*)key);
-    return at;
+    char* const end = this->end;
+    bool less = false;
+    if (pos != end)
+        less = WKeyLess(key, (const WKey*)pos);
+    char* at = less
+        ? (char*)LowerBound16(this->begin, pos, key, this->flag)
+        : (char*)LowerBound16(pos, end, key, this->flag);
+    if (at != end && !WKeyLess(key, (const WKey*)at))
+        return at;
+    return ((Vec16*)this)->InsertSorted(at, (void*)key);
 }
 
 // The flag belongs to the planet data block, outside the vector assignment.
@@ -3645,7 +3652,7 @@ void InsertionSortC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, con
             if (!compare(&temp, prev))
                 break;
             *p = *prev;
-            p = prev;
+            p = p - 1;
         }
         *p = temp;
     }

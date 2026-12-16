@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 slices/s00854ea0/s00854ea0.cpp  _FUN_00854ea0  00854ea0  /O2 /MD /Gy /EHsc /TP
+slices/s00854ea0/oss_jcparam.cpp  _jpeg_add_quant_table  00854f30  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00854ea0/oss_jcparam.cpp  _jpeg_set_quality  008550e0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

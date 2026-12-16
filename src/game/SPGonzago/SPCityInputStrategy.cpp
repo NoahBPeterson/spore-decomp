@@ -1177,20 +1177,20 @@ void __cdecl FUN_00cf10d0(void** first, void** last, CityElemCompare compare)
 // @ 0x00cf11b0
 void __cdecl FUN_00cf11b0(void** first, void** last, CityElemCompare compare)
 {
-    for (; first != last; first++)
+    void** p = first;
+    for (; p != last; p = p + 1)
     {
-        void* val = *first;
-        void** q = first;
+        void* val = *p;
+        void** q = p;
         if (val)
             (**(void (__thiscall***)(void*))val)(val);
-        for (;;)
+        while (true)
         {
-            void* prev = *(q - 1);
-            u8 less = compare(ElemKey(val),
-                              ElemKey(prev));
+            void* prev = q[-1];
+            bool less = compare(ElemKey(val), ElemKey(prev));
             if (!less)
                 break;
-            void* a = *(q - 1);
+            void* a = q[-1];
             void* b = *q;
             if (a != b)
             {
@@ -1200,7 +1200,7 @@ void __cdecl FUN_00cf11b0(void** first, void** last, CityElemCompare compare)
                 if (b)
                     Release(b);
             }
-            q--;
+            q = q - 1;
         }
         void* b = *q;
         if (val != b)

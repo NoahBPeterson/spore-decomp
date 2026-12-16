@@ -7270,6 +7270,7 @@ creature_static_data_s009c_1f60::creature_static_data_s009c_1f60()
     inv_bone_rest_xforms.mpBegin = 0;
     inv_bone_rest_xforms.mpEnd = 0;
     inv_bone_rest_xforms.mpCapacity = 0;
+    _ReadWriteBarrier();
     RefCount = 0;
     Clear(1);
 }

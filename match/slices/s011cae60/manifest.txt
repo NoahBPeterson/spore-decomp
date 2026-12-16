@@ -17,3 +17,14 @@ slices/s011cae60/ecp_mont.cpp  _ec_GFp_mont_field_decode  011cce30  /O2 /arch:SS
 slices/s011cae60/ecp_mont.cpp  _ec_GFp_mont_field_set_to_one  011cce70  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011cae60_inc
 slices/s011cae60/ecp_nist.cpp  _ec_GFp_nist_group_set_curve  011ccef0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011cae60_inc
 slices/s011cae60/ecp_nist.cpp  _ec_GFp_nist_field_mul  011cd030  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011cae60_inc
+slices/s011cae60/oss_bn_gf2m.cpp  _bn_GF2m_mul_1x1  011cbe30  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_bn_gf2m.cpp  _BN_GF2m_add  011cbfb0  /O2 /MD /Gy /TP /GS- /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_ec2_mult.cpp  _gf2m_Mdouble  011cb490  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_bn_gf2m.cpp  _BN_GF2m_mod_arr  011cc040  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_bn_gf2m.cpp  _BN_GF2m_mod_sqr_arr  011cc270  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_bn_gf2m.cpp  _BN_GF2m_poly2arr  011cc3d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_bn_gf2m.cpp  _BN_GF2m_mod_mul_arr  011cc570  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_bn_gf2m.cpp  _BN_GF2m_mod_inv  011cc860  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_ec2_mult.cpp  _gf2m_Madd  011cb580  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_ec2_mult.cpp  _gf2m_Mxy  011cb690  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cae60/oss_ec2_mult.cpp  _ec_GF2m_simple_mul  011cbc60  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

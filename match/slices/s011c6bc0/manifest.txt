@@ -1,2 +1,11 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s011c6bc0/s011c6bc0.cpp  FUN_011c6bc0  011c6bc0  /O2 /MD /Gy /TP /EHsc
+slices/s011c6bc0/oss_bn_sqr.cpp  _bn_sqr_normal  011c8070  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c6bc0/oss_cfb64enc.cpp  _DES_cfb64_encrypt  011c74b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c6bc0/oss_cfb_enc.cpp  _DES_cfb_encrypt  011c76a0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c6bc0/oss_ofb64enc.cpp  _DES_ofb64_encrypt  011c72c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c6bc0/oss_a_bytes.cpp  _i2d_ASN1_bytes  011c7fd0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c6bc0/oss_bn_sqr.cpp  _bn_sqr_recursive  011c8130  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c6bc0/oss_bn_sqr.cpp  _BN_sqr  011c82d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c6bc0/oss_ecb_enc.cpp  _DES_ecb_encrypt  011c7210  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c6bc0/oss_set_key.cpp  _DES_set_key_unchecked  011c6c40  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

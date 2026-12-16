@@ -1009,7 +1009,9 @@ void cRegistrationDialog_s0061_fbd0::ConfirmLogin()
 namespace SP { namespace Pollen {
 DomElement* cXHTMLRegistrationHandler::FindFirstTaggedElement(DomElement* e)
 {
-  if (e->mTag != 0x15) {
+  if (e->mTag == 0x15) {
+    return e;
+  } else {
     DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
     DomNode* end = (DomNode*)&e->mChildren;
     bool done = false;
@@ -1025,7 +1027,6 @@ DomElement* cXHTMLRegistrationHandler::FindFirstTaggedElement(DomElement* e)
     }
     return 0;
   }
-  return e;
 }
 }}  // namespace SP::Pollen
 

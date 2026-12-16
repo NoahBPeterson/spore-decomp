@@ -476,9 +476,7 @@ struct PaintSystemPool {
     u8   mPad00[0x08];      // +0x00..0x07
     u32  mSize;             // +0x08
     u32  mCount;            // +0x0c
-    float mBoundHigh;       // +0x10 (10000.0f)
-    float mBoundLow;        // +0x14 (2.0f)
-    u32  mField18;          // +0x18
+    PoolRehashPolicy mRehash;   // +0x10: max load 10000.0f, growth 2.0f, next resize
     u8   mPad1c[0x18];      // +0x1c..0x33
     u8   mField34[0x04];    // +0x34
     u8   mPad38[0x800];     // +0x38..0x837
@@ -3551,25 +3549,27 @@ void *PaintSystemPool::InitPool(void *a, void *b)
     {
         FixedPoolBase fixedPool;
         fixedPool.m0 = 0;
-        fixedPool.init(mNodes, 0x12000, 0x24, 4, 0);
-
-        fixedPool.mpBegin   = mNodes;
-        fixedPool.mpEnd     = mNodes + 0x12000;
+        u8* nodes = mNodes;
+        fixedPool.init(nodes, 0x12000, 0x24, 4, 0);
+        fixedPool.mpBegin = nodes;
+        nodes += 0x12000;
+        fixedPool.mpEnd = nodes;
         fixedPool.mElemSize = 0x24;
-        fixedPool.mpOwner   = (u8 *)this + 0x34;
+        fixedPool.mpOwner = (u8 *)this + 0x34;
 
         u32 nNodes = FUN_00921340(0x200);
-        InitNodes(nNodes, a, &b, &b, b, &b, &fixedPool);
+        InitNodes(nNodes, a, &b, &(&a)[1], b, &b, &fixedPool);
     }
 
+    u32 need;
+    {
     PoolRehashPolicy pol;
-    pol.mMaxLoad = g_013f0620;
-    pol.mGrowth = g_01470f1c;
-    mBoundHigh = pol.mMaxLoad;
-    mBoundLow  = pol.mGrowth;
-    pol.mNextResize = 0;
-    mField18   = 0;
-    u32 need = pol.GetBucketCount(mCount);
+        pol.mMaxLoad = g_013f0620;
+        pol.mGrowth = g_01470f1c;
+        pol.mNextResize = 0;
+        mRehash = pol;
+            need = pol.GetBucketCount(mCount);
+    }
     if (need > mSize)
         Grow(need);
     return this;

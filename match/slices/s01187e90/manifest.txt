@@ -15,3 +15,4 @@ slices/s01187e90/oss_bn_mul.cpp  _bn_mul_normal  011885c0  /O2 /arch:SSE /MD /Gy
 slices/s01187e90/oss_bn_mul.cpp  _bn_mul_recursive  011886e0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01187e90/oss_bn_mul.cpp  _bn_mul_part_recursive  01188b30  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01187e90/oss_bn_mul.cpp  _BN_mul  01188f90  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01187e90/oss_b_print.cpp  _doapr_outch  01189660  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

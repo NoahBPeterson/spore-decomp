@@ -1,2 +1,6 @@
 # source  symbol  va  flags
 slices/s0085b0b0/s0085b0b0.cpp  ?FUN_0085b0b0@@YAHH@Z  0085b0b0  /O2 /MD /Gy /EHsc /TP
+slices/s0085b0b0/oss_jdmarker.cpp  _get_sof  0085b150  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085b0b0/oss_jdmarker.cpp  _get_sos  0085b460  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085b0b0/oss_jdmarker.cpp  _get_app0  0085b760  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085b0b0/oss_jdmarker.cpp  _get_app14  0085b9e0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

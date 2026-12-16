@@ -5602,32 +5602,40 @@ bool B4B060::run(void* a1, void* a2, float* a3, float* a4, float f5, float f6, v
     return FUN_00b45540(a1, a2, a3, a4, out) != 0;
 }
 
+struct RehashPolicy_00b4b1d0 {      // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint     mnNextResize;
+    uint     GetBucketCount(uint nElementCount);    // 0x009213c0
+};
+
 // @ 0x00b4b1d0
 int B4B1D0::init(void* a, void* b)
 {
-    PoolDesc d;
-    char* base = (char*)this + 0x43c;
-
-    d.head = 0;
-    ((FixedPoolBase*)&d)->Init(base, 0x800, 8, 4, 0);
-    d.begin = base;
-    d.end = base + 0x800;
-    d.elem = 8;
-    d.alloc = (char*)this + 0x34;
-
-    int h = (int)FUN_00921340(0x101);
-    this->FUN_00b41a80((void*)h, a, (void**)&b, (void**)&b, b, (void**)&b, &d);
-
-    F2* f = (F2*)&d;
-    f->a = 10000.0f;
-    f->b = 2.0f;
-    *(F2*)((char*)this + 0x10) = *f;
-    d.begin = 0;
-    *(int*)((char*)this + 0x18) = (int)d.begin;
-
-    unsigned n = (unsigned)((PoolBase*)&d)->SizeFor(*(int*)((char*)this + 0xc));
-    if (n > *(unsigned*)((char*)this + 8))
-        DoFreeNodes((int)n);
+    {
+        PoolDesc pool;
+        pool.head = 0;
+        char* nodes = (char*)this + 0x43c;
+        ((FixedPoolBase*)&pool)->Init(nodes, 0x800, 8, 4, 0);
+        pool.begin = nodes;
+        nodes += 0x800;
+        pool.end = nodes;
+        pool.elem = 8;
+        pool.alloc = (char*)this + 0x34;
+        void* bucketCount = (void*)FUN_00921340(0x101);
+        // &(&a)[1] is b's address again; spelled this way the compiler re-forms it as retail does
+        this->FUN_00b41a80(bucketCount, a, (void**)&b, &(&a)[1], b, (void**)&b, &pool);
+    }
+    {
+        RehashPolicy_00b4b1d0 policy;
+        policy.mfMaxLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        *(RehashPolicy_00b4b1d0*)((char*)this + 0x10) = policy;
+        uint n = policy.GetBucketCount(*(uint*)((char*)this + 0xc));
+        if (n > *(uint*)((char*)this + 8))
+            DoFreeNodes((int)n);
+    }
     return (int)this;
 }
 

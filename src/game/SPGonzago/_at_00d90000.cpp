@@ -19,6 +19,7 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cSpatialObject.h"
 #include <math.h>
+#include "sse_helpers.h"
 #include <stddef.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -1473,14 +1474,8 @@ float DistanceBetweenBodies(const Vector3* pA, float fRadiusA, const Vector3* pB
     d.z = pA->z - pB->z;
 
     float fDist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) - (fRadiusA + fRadiusB);
-    if (bClamp) {
-        // The clamp runs in the float domain (the original stores the distance, then
-        // maxes it against zero), so the result is rounded to float before the compare.
-        volatile float fStore = fDist;
-        if (fStore < 0.0f)
-            fStore = 0.0f;
-        return fStore;
-    }
+    if (bClamp)
+        return SseMaxZero(fDist);
     return fDist;
 }
 
@@ -2330,20 +2325,19 @@ void __cdecl FUN_00d9d800(void* owner)
 }
 
 // @ 0x00d9d840
-int S::FUN_00d9d840(int idx)
+struct SlotNode_00d9d840 { unsigned flags; char pad[0x210 - 4]; };   // one 0x210-byte record of the table
+int S::FUN_00d9d840(int index)
 {
-  unsigned* base = *(unsigned**)this;
-  u8 first = (u8)(base[idx * 0x84] >> 0x1e);
-  if (first & 1) return 0x3fffffff;
-  u8 lo;
-  do {
-    ++idx;
-    unsigned v = base[idx * 0x84];
-    u8 hi = (u8)(v >> 0x1f);
-    if (!(hi & 1)) return idx;
-    lo = (u8)(v >> 0x1e);
-  } while ((lo & 1) == 0);
-  return 0x3fffffff;
+    for (;;)
+    {
+        bool stop = (((SlotNode_00d9d840*)*(char**)this)[index].flags >> 0x1e) & 1;
+        if (stop)
+            return 0x3fffffff;
+        ++index;
+        bool empty = (((SlotNode_00d9d840*)*(char**)this)[index].flags >> 0x1f) & 1;
+        if (!empty)
+            return index;
+    }
 }
 
 // @ 0x00d9d890

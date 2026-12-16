@@ -546,28 +546,53 @@ struct E44 {
   char pad[0x14];
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void __cdecl FUN_0056e2d0(void* dst, const void* src);   // 0x0056e2d0 eastl::wstring copy ctor
+extern "C" void __cdecl FUN_00579a90(void* self, int n);            // 0x00579a90 eastl::wstring::range_initialize
+
+// 16-byte game string, built as in 0x00c19b60: ctor = empty range, dtor frees a heap block longer than one char.
+struct WStrTmp16 {
+  wchar_t* b;
+  wchar_t* e;
+  wchar_t* c;
+  void* alloc;
+  WStrTmp16() { b = 0; e = 0; c = 0; ((void (__thiscall*)(void*, int))FUN_00579a90)(this, 0); }
+  ~WStrTmp16() { if (((char*)c - (char*)b & ~1) > 2 && b) FUN_00f47380(b); }
+};
+
+// Function-scope copy of that string: copy construction only.
+struct WStrKey16 {
+  wchar_t* b;
+  wchar_t* e;
+  wchar_t* c;
+  void* alloc;
+  WStrKey16(const WStrTmp16& o) { ((void (__thiscall*)(void*, const void*))FUN_0056e2d0)(this, &o); }
+};
+
 // @ 0x00f29410
-int fn29410(ISer* ser, const char* name, int* list) {
-  char* begin = (char*)list[0];
-  char* end = (char*)list[1];
-  char flag = 1;
-  if (begin != end) {
-    String16 src;
-    WStr w;
-    buildName(name, &src, &w);
-    freeString16(src);
-    if (w.b != w.e) ser->s0(w.b);
-    else ser->s0(L"list");
-    char* tailEnd = (char*)list[1];
-    for (char* p = (char*)list[0]; p != tailEnd; p += 0x44) {
-      if (flag != 0) {
-        if (fn289d0(ser, 0, (ObjD*)p)) flag = 1;
-        else flag = 0;
-      }
-    }
-    if (w.b != w.e) ser->s1(w.b);
-    else ser->s1(L"list");
-    freeWStr(w);
+char fn29410(ISer* ser, const char* name, int* list) {
+  char ok = 1;
+  if (list[0] != list[1]) {
+    WStrKey16 key = name != 0 ? ((WStrTmp16 (__cdecl*)(const char*, int))FUN_0093c5a0)(name, -1) : WStrTmp16();
+    ISer* volatile* sp = (ISer* volatile*)&ser;
+    ISer* w = *sp;
+    const wchar_t* nm = key.b;
+    _ReadWriteBarrier();
+    if (nm != key.e)
+      w->s0(nm);
+    else
+      w->s0(L"list");
+    char* it = (char*)list[0];
+    char* end = (char*)list[1];
+    for (; it != end; it += 0x44)
+      ok = ok && (char)fn289d0(w, 0, (ObjD*)it) != 0;
+    if (nm != key.e)
+      w->s1(nm);
+    else
+      w->s1(L"list");
+    if (((char*)key.c - (char*)nm & ~1) > 2 && nm)
+      FUN_00f47380((void*)nm);
   }
-  return flag;
+  return ok;
 }

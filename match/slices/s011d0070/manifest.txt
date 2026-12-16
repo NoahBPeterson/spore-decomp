@@ -1,2 +1,6 @@
 # source  symbol  va  flags
 slices/s011d0070/s011d0070.cpp  _FUN_011d0070  011d0070  /O2 /MD /Gy /EHsc /TP
+slices/s011d0070/oss_p5_crpt2.cpp  _PKCS5_PBKDF2_HMAC_SHA1  011d7980  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011d0070/oss_ech_lib.cpp  _ecdh_data_dup  011d0270  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011d0070/oss_ech_lib.cpp  _ecdh_check  011d02d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011d0070/oss_hmac.cpp  _HMAC  011d00b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

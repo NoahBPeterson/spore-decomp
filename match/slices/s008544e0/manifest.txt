@@ -3,3 +3,6 @@ slices/s008544e0/s008544e0.cpp  ?FUN_00854d10@@YAXPAUcTerrainExport@@@Z  00854d1
 slices/s008544e0/s008544e0.cpp  ?FUN_00854d40@@YAXPAUcTerrainExport@@@Z  00854d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s008544e0/s008544e0.cpp  ?FUN_00854e70@@YAXPAUcTerrainExport@@@Z  00854e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s008544e0/s008544e0.cpp  ?FUN_008552d0@@YAXPAUcTerrainExport@@@Z  008552d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s008544e0/oss_jcmaster.cpp  _validate_script  008544e0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s008544e0/oss_jcmaster.cpp  _select_scan_parameters  008548a0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s008544e0/oss_jcmaster.cpp  _per_scan_setup  00854990  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

@@ -91,6 +91,9 @@ static void CopyBytes(void* dst, const void* src, unsigned n) {
 }
 
 struct S {
+  int* mpBegin;
+  int* mpEnd;
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
   void  FUN_00b2c980(void* obj, char flag);
   void  FUN_00b2ca30(unsigned n);
   void** FUN_00b2ca80(void** out, void* first, void* last);
@@ -142,13 +145,11 @@ void S::FUN_00b2c980(void* obj, char flag) {
 // @ 0x00b2ca30 — vector<ptr>::resize(n)
 // ---------------------------------------------------------------------------
 void S::FUN_00b2ca30(unsigned n) {
-  int* begin = *(int**)this;
-  int* end = *(int**)((char*)this + 4);
-  if (n > (unsigned)(end - begin)) {
+  if (n > size()) {
     int zero = 0;
-    ((E*)this)->bfe0(end, n - (unsigned)(end - begin), &zero);
+    ((E*)this)->bfe0(mpEnd, n - size(), &zero);
   } else {
-    ((E*)this)->e25bd0(begin + n, end);
+    ((E*)this)->e25bd0(mpBegin + n, mpEnd);
   }
 }
 

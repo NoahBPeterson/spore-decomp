@@ -1,2 +1,6 @@
 # source  symbol  va  flags
 slices/s011c88b0/s011c88b0.cpp  _FUN_011c88b0  011c88b0  /O2 /MD /Gy /EHsc /TP
+slices/s011c88b0/oss_ui_lib.cpp  _general_allocate_prompt  011c88e0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c88b0/oss_ui_lib.cpp  _general_allocate_string  011c8960  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c88b0/oss_ui_lib.cpp  _print_error  011c8a40  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c88b0/oss_ui_lib.cpp  _UI_process  011c8aa0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

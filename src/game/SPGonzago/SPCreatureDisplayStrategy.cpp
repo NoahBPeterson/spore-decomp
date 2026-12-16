@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // src/game/SPGonzago/SPCreatureDisplayStrategy.cpp -- migrated from slice(s) s00d2dd20, s00d2cea0, s00d2bd00, s00b6b1a0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCreatureDisplayStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -343,7 +345,7 @@ public:
     void Rebuild(uint32_t nBucketCount);
 
     uint8_t mPad000[0x04];                      // 0x000
-    void** volatile mpBuckets;                  // 0x004
+    void** mpBuckets;                           // 0x004
     uint32_t mnBucketCount;                     // 0x008
     uint8_t mPad00c[0x10];                      // 0x00c
     void* mpFreeHead;                           // 0x01c
@@ -1092,16 +1094,15 @@ void cCreatureTimerBar::SetBarPosition(float fValue)
 // @ 0x00d2bf60
 void cBucketTable::Rebuild(uint32_t nBucketCount)
 {
-    void** pNewBuckets = (void**)AllocHashBuckets(nBucketCount);
+    void** const pNewBuckets = (void**)AllocHashBuckets(nBucketCount);
 
     for (uint32_t nBucket = 0; nBucket < mnBucketCount; nBucket++) {
-        cBucketNode* pNode = (cBucketNode*)mpBuckets[nBucket];
-        while (pNode != nullptr) {
-            uint32_t nHash = pNode->mnHash;
+        cBucketNode* pNode;
+        while ((pNode = (cBucketNode*)mpBuckets[nBucket]) != nullptr) {
+            const uint32_t nNewBucketIndex = pNode->mnHash % nBucketCount;
             mpBuckets[nBucket] = pNode->mpNext;
-            pNode->mpNext = (cBucketNode*)pNewBuckets[nHash % nBucketCount];
-            pNewBuckets[nHash % nBucketCount] = pNode;
-            pNode = (cBucketNode*)mpBuckets[nBucket];
+            pNode->mpNext = (cBucketNode*)pNewBuckets[nNewBucketIndex];
+            pNewBuckets[nNewBucketIndex] = pNode;
         }
     }
 
@@ -1110,14 +1111,15 @@ void cBucketTable::Rebuild(uint32_t nBucketCount)
         if (pOldBuckets >= mpPoolLo && pOldBuckets < mpPoolHi) {
             *(void**)pOldBuckets = mpFreeHead;
             mpFreeHead = pOldBuckets;
+            _ReadWriteBarrier();
         }
         else {
             operator delete[](pOldBuckets);
         }
     }
 
-    mpBuckets = pNewBuckets;
     mnBucketCount = nBucketCount;
+    mpBuckets = pNewBuckets;
 }
 
 // @ 0x00d2c000
@@ -1533,6 +1535,7 @@ struct cFixedTable {
 // @ 0x00d2d300
 SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
 {
+  {
     cFixedTableAllocator allocator;
     allocator.mpHead = 0;
     uint8_t* nodes = mNodes;
@@ -1542,17 +1545,20 @@ SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
     allocator.mpPoolEnd = nodes;
     allocator.mnNodeSize = 0x18;
     allocator.mpBucketBuffer = mBuckets;
-    Base((uint32_t)FUN_00921340(8), hash, &equal, &equal, equal, &equal, &allocator);
-
-    cRehashPolicy policy;
-    policy.mfMaxLoadFactor = 10000.0f;
-    policy.mfGrowthFactor = 2.0f;
-    policy.mnNextResize = 0;
-    mRehashPolicy = policy;
-    uint32_t count = policy.GetBucketCount(mnElementCount);
+    uint32_t bucketCount = (uint32_t)FUN_00921340(8);
+    Base(bucketCount, hash, &equal, &(&hash)[1], equal, &equal, &allocator);
+  }
+  {
+    cRehashPolicy scratch;
+    scratch.mfMaxLoadFactor = 10000.0f;
+    scratch.mfGrowthFactor = 2.0f;
+    scratch.mnNextResize = 0;
+    mRehashPolicy = scratch;
+    uint32_t count = scratch.GetBucketCount(mnElementCount);
     if (count > mnBucketCount)
         ((cBucketTable*)this)->Rebuild(count);
-    return this;
+  }
+  return this;
 }
 
 // @ 0x00d2d3d0
@@ -1661,18 +1667,19 @@ SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
     allocator.mnNodeSize = 0xc;
     allocator.mpBucketBuffer = mBuckets;
     uint32_t bucketCount = (uint32_t)FUN_00921340(0x11);
-    Base(bucketCount, hash, &equal, &equal, equal, &equal, &allocator);
+    Base(bucketCount, hash, &equal, &(&hash)[1], equal, &equal, &allocator);
   }
-
-    cRehashPolicy policy;
-    policy.mfMaxLoadFactor = gDefaultMax;
-    policy.mfGrowthFactor = gDefaultMin;
-    policy.mnNextResize = 0;
-    mRehashPolicy = policy;
-    uint32_t count = policy.GetBucketCount(mnElementCount);
+  {
+    cRehashPolicy scratch;
+    scratch.mfMaxLoadFactor = gDefaultMax;
+    scratch.mfGrowthFactor = gDefaultMin;
+    scratch.mnNextResize = 0;
+    mRehashPolicy = scratch;
+    uint32_t count = scratch.GetBucketCount(mnElementCount);
     if (count > mnBucketCount)
         Rehash(count);
-    return this;
+  }
+  return this;
 }
 
 // @ 0x00d2d690

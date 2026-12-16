@@ -23,3 +23,4 @@ slices/s00853750/jcmarker.c  _write_scan_header  008540c0  /O2 /arch:SSE /MD /Gy
 slices/s00853750/jcmarker.c  _write_tables_only  008541b0  /O2 /arch:SSE /MD /Gy /TC /Iwork/third_party/build/jpeg-6a-inc /Iwork/third_party/src/jpeg-6a
 slices/s00853750/jcmarker.c  _jinit_marker_writer  00854290  /O2 /arch:SSE /MD /Gy /TC /Iwork/third_party/build/jpeg-6a-inc /Iwork/third_party/src/jpeg-6a
 slices/s00853750/jcmaster.c  _initial_setup  00854300  /O2 /arch:SSE /MD /Gy /TC /Iwork/third_party/build/jpeg-6a-inc /Iwork/third_party/src/jpeg-6a
+slices/s00853750/oss_jcmarker.cpp  _write_file_trailer  00854190  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

@@ -1,2 +1,4 @@
 slices/s0085d480/s0085d480.cpp  ?FUN_0085d480@@YAXPAUJpegDecoder@@PAXPAIHPAPAX2@Z  0085d480  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
+slices/s0085d480/oss_jdmerge.cpp  _h2v1_merged_upsample  0085d4c0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085d480/oss_jdmerge.cpp  _h2v2_merged_upsample  0085d610  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

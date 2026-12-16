@@ -7,3 +7,5 @@ slices/s011db0c0/oss_ecp_smpl.cpp  _ec_GFp_simple_point_init  011db9b0  /O2 /arc
 slices/s011db0c0/oss_ecp_smpl.cpp  _ec_GFp_simple_set_Jprojective_coordinates_GFp  011dba20  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011db0c0/oss_ecp_smpl.cpp  _ec_GFp_simple_get_Jprojective_coordinates_GFp  011dbb70  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011db0c0/oss_ui_openssl.cpp  _noecho_fgets  011db0d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011db0c0/oss_ui_openssl.cpp  _read_string_inner  011db190  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011db0c0/oss_ui_openssl.cpp  _read_string  011db2e0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

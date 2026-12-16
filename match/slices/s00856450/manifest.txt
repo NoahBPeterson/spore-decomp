@@ -1,1 +1,3 @@
 slices/s00856450/s00856450.cpp  _finish_pass_phuff  00856450  /O2 /arch:SSE /MD /Gy /TC
+slices/s00856450/oss_jcsample.cpp  _expand_right_edge  00856da0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00856450/oss_jcsample.cpp  _h2v2_downsample  008570e0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

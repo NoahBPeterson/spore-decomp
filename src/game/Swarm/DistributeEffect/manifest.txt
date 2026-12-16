@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Swarm/DistributeEffect.cpp  ?MulVec3@@YAXPAV?$Vector3Template@M$0A@@fpu@math@rw@@PBV1234@@Z  00705290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?GetResourceID@cDistributeEffect@Swarm@EA@@QAE_JXZ  00a88220  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?UninitCopySurfaceRecs@Swarm@EA@@YAPAUcSurfaceRec@12@PAU312@00@Z  00a88250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?IsEmitMapDirty@cDistributeEffect@Swarm@EA@@QAEHXZ  00a88350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?GetBuffer@cSharedParticleRenderer@Swarm@EA@@UAEHHPAPAEPAH@Z  00a88390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -22,3 +23,4 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?StartDecal@cDistributeSimulator@Swarm@EA@@QAEXM@Z  00a86590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Stream_Quad_V4F_N4F_C4B_T4B@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z  00a8b420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Stream_Quad_V3F_C4B_T2F@cDistributeEffect@Swarm@EA@@QAEXPAUcModelStreamRenderer@23@@Z  00a8a450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?CopyInit@cDistributeSampleVector@Swarm@EA@@QAEPAU123@ABU123@@Z  00a8c480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

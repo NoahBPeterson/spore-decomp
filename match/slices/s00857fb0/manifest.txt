@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 slices/s00857fb0/s00857fb0.cpp  _FUN_00857fb0  00857fb0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00857fb0/oss_jdatasrc.cpp  _skip_input_data  00858080  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00857fb0/oss_jdatasrc.cpp  _jpeg_stdio_src  008580c0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
