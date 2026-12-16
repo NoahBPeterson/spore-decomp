@@ -4273,22 +4273,33 @@ int* FUN_00ba95f0(int* begin, int* end, int* value)
     return begin;
 }
 
+int* FUN_00ba96e0(RefObj** first, RefObj** last, RefObj* value); // 0x00ba96e0, the old view for the callers
+// an intrusive pointer to a RefObj ordered by the key at +0x28
+struct Ref_ba96e0 {
+    RefObj* mpObject;
+    ~Ref_ba96e0() { mpObject->Release(); }
+    operator RefObj*() const { return mpObject; }
+};
+struct KeyLess_ba96e0 {
+    void* mpArg;
+    bool operator()(const RefObj* a, const RefObj* b) const { return a->m28 < b->m28; }
+};
 // @ 0x00ba96e0
-int* FUN_00ba96e0(RefObj** first, RefObj** last, RefObj* value)
+Ref_ba96e0* FUN_00ba96e0(Ref_ba96e0* first, Ref_ba96e0* last, Ref_ba96e0 pivotValue, KeyLess_ba96e0 compare)
 {
-    for (;;) {
-        int pivot = value->m28;
-        while (RecKey((int*)*first) < pivot) first += 1;
-        do {
-            last -= 1;
-        } while (pivot < RecKey((int*)*last));
-        if (first >= last) break;
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
         FUN_00b2af00((int*)first, (int*)last);
-        first += 1;
     }
-    StarBody_Release(value);
-    return (int*)first;
 }
+
 
 // @ 0x00ba9740
 void FUN_00ba9740(int* a, int* b, int* c, void* d)
