@@ -1,5 +1,4 @@
 004385e0  140  HasZeroKey - exact-key search; /Od slots differ
-00438700  257  RefreshLinks - link refresh; /Od accessor slots differ
 004388b0  277  Attach - entity attach; /Od accessor/refcount slots differ
 00438f20  366  GetKey - recursive property lookup; /Od frame differs
 00438440  176  FindEntry - key-vector search; /Od local slot layout differs

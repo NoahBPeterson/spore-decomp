@@ -120,6 +120,11 @@ struct BitSet60 {
         if (i < 60) return (data[i >> 5] & (1u << (i % 32))) != 0;
         return false;
     }
+    uint32_t GetWord(uint32_t i) const { return data[i >> 5]; }
+    bool testw(uint32_t i) const {
+        if (i < 60) return (GetWord(i) & (1u << (i % 32))) != 0;
+        return false;
+    }
     void Set(int i, bool v);             // 00435A10
 };
 }
@@ -143,6 +148,7 @@ class cContentValidationSummarizer { public:
     LinkRec*        linkRec;             // +0x378
     char            pad37c[0x3E0 - 0x37C];
     cContentValidationSummarizer* link3e0;// +0x3E0
+    cContentValidationSummarizer* GetLink3e0() { return link3e0; }
     cContentValidationSummarizer* link3e4;// +0x3E4
     char            pad3e8[0x774 - 0x3E8];
     TripleVec       vec774;              // +0x774 (each vector spans 0x78 bytes)
@@ -4926,17 +4932,17 @@ namespace SP {
 void cContentValidationSummarizer::RefreshLinks(cContentValidationSummarizer* e)
 {
     Attach(e);
-    if (node != 0 && node->Check() && !e->bits.Get(7)) {
-        if (link3e0 == 0) {
-            if (e->link3e0 != 0 && Sub_4A7E60(this)) {
-                if (!bits.Get(11)) {
-                    Attach(e->link3e0);
-                } else if (GetCount() == 0) {
-                    Attach(e->link3e0);
-                }
+    if (node != 0 && node->Check() && !e->bits.testw(7)) {
+        if (GetLink3e0() != 0) {
+            if (e->GetLink3e0() != 0)
+                GetLink3e0()->Attach(e->GetLink3e0());
+        } else if (e->GetLink3e0() != 0 && Sub_4A7E60(this)) {
+            if (bits.testw(11)) {
+                if (GetCount() == 0.0f)
+                    Attach(e->GetLink3e0());
+            } else {
+                Attach(e->GetLink3e0());
             }
-        } else if (e->link3e0 != 0) {
-            link3e0->Attach(e->link3e0);
         }
     }
 }
