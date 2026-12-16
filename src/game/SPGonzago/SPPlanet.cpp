@@ -4439,36 +4439,29 @@ void InsertionSortByDistance_Positioned(cPositionedObject** pFirst, cPositionedO
         *pSlot = pValue;
     }}
 
+void InsertionSortByDistance_Positioned_FromRange(cPositionedObject** pFirst, cPositionedObject** pLast, const Vec3* pReference); // 0x00b008f0, the old view for the callers
+// orders objects by their squared distance from a reference point held by pointer
+struct NearerTo_b008f0 {
+    const Vec3* mpP;
+    bool operator()(const cPositionedObject* a, const cPositionedObject* b) const
+    {
+        const float ay = mpP->mY - a->mY, ax = mpP->mX - a->mX, az = mpP->mZ - a->mZ;
+        const float bx = mpP->mX - b->mX, by = mpP->mY - b->mY, bz = mpP->mZ - b->mZ;
+        return az * az + (ax * ax + ay * ay) < bx * bx + by * by + bz * bz;
+    }
+};
 // @ 0x00b008f0
-void InsertionSortByDistance_Positioned_FromRange(cPositionedObject** pFirst, cPositionedObject** pLast, const Vec3* pReference)
+void InsertionSortSimple_b008f0(cPositionedObject** first, cPositionedObject** last, NearerTo_b008f0 compare)
 {
-    if (pFirst == pLast)
-        return;
-
-    float refX = pReference->mX;
-    float refY = pReference->mY;
-    float refZ = pReference->mZ;
-    do {
-        cPositionedObject* pValue = *pFirst;
-        float dx1 = refX - pValue->mX;
-        float dy1 = refY - pValue->mY;
-        float dz1 = refZ - pValue->mZ;
-        cPositionedObject** pSlot = pFirst;
-        cPositionedObject** pWrite = pFirst;
-        for (;;) {
-            --pSlot;
-            cPositionedObject* pPrev = *pSlot;
-            float dx2 = refX - pPrev->mX;
-            float dy2 = refY - pPrev->mY;
-            float dz2 = refZ - pPrev->mZ;
-            if (dx2 * dx2 + dy2 * dy2 + dz2 * dz2 <= dx1 * dx1 + dy1 * dy1 + dz1 * dz1)
-                break;
-            *pWrite = pPrev;
-            --pWrite;
-        }
-        ++pFirst;
-        *pWrite = pValue;
-    } while (pFirst != pLast);
+    // eastl::insertion_sort_simple (unguarded)
+    for (cPositionedObject** current = first; current != last; ++current) {
+        cPositionedObject** end = current;
+        cPositionedObject** prev = current;
+        cPositionedObject* const temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
 }
 
 // @ 0x00b009b0
