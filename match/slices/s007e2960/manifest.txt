@@ -1,0 +1,1 @@
+slices/s007e2960/s007e2960.cpp  ?find@HTable@@QBE?AUHIter@@AB_K@Z  007e2960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

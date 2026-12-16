@@ -1,7 +1,7 @@
 // Slice s007e2960: eastl hashtable find for an 8-byte key.  Retail shape: thiscall with a hidden
 // sret iterator, `ret 8`; the key and the result iterator are passed by pointer.  The compare functor
-// reloads the key each step (a _ReadWriteBarrier inside the walk keeps the hash's loads from being
-// hoisted), and the bucket count stays live in a register.
+// reloads the key words each step (a word-wise compare through pointers), and the bucket count stays
+// live in a register.
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 #include "types.h"
 #include <intrin.h>
@@ -24,6 +24,8 @@ struct HNode {
 struct HIter {
     HNode*  mpNode;    // +0x00
     HNode** mppBucket; // +0x04
+    HIter(HNode* pNode, HNode** pBucket) : mpNode(pNode), mppBucket(pBucket) {}
+    HIter(HNode** pBucket) : mpNode(*pBucket), mppBucket(pBucket) {}
 };
 
 struct HTable {
@@ -32,32 +34,22 @@ struct HTable {
     u32   mnBucketCount;     // +0x08
     u32   mnElementCount;    // +0x0c
 
-    void find(HIter* out, const uint64_t* key) const;   // 0x007e2960
+    HNode* DoFindNode(HNode* pNode, const uint64_t& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            // word-wise compare (the key words are reloaded every step in retail)
+            if (((const u32*)&k)[0] == ((const u32*)&pNode->mKey)[0] && ((const u32*)&k)[1] == ((const u32*)&pNode->mKey)[1])
+                return pNode;
+        }
+        return 0;
+    }
+    HIter find(const uint64_t& key) const;   // 0x007e2960
 };
 
 // @ 0x007e2960
-void HTable::find(HIter* out, const uint64_t* key) const
+HIter HTable::find(const uint64_t& key) const
 {
-    u32 count = mnBucketCount;
-    HNode** buckets = mpBucketArray;
-    u32 h = ((const HFunctorBase*)this)->hash(*key) % count;
-    HNode** pBucket = buckets + h;
-    HNode* pNode = *pBucket;
-    volatile HIter it;
-    if (pNode) {
-        do {
-            _ReadWriteBarrier();
-            if (*key == pNode->mKey) {
-                it.mpNode = pNode;
-                it.mppBucket = pBucket;
-                goto done;
-            }
-            pNode = pNode->mpNext;
-        } while (pNode);
-    }
-    it.mpNode = buckets[count];
-    it.mppBucket = buckets + count;
-done:
-    out->mpNode = it.mpNode;
-    out->mppBucket = it.mppBucket;
+    const u32 n = ((const HFunctorBase*)this)->hash(key) % mnBucketCount;
+    HNode* const pNode = DoFindNode(mpBucketArray[n], key);
+    return pNode ? HIter(pNode, mpBucketArray + n) : HIter(mpBucketArray + mnBucketCount);
 }
