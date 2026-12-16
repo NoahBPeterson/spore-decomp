@@ -79,29 +79,36 @@ static inline void Elem38Free(Elem38* p) {
   if (p && ((int*)p)[-1]) delete[] (char*)p;
 }
 
+struct E38Tag { E38Tag() {} };
+template <class P> struct E38It {
+    P mIterator;
+    explicit E38It(P p) : mIterator(p) {}
+};
+E38It<Elem38*> __cdecl E38UninitCopy(E38It<const Elem38*> first, E38It<const Elem38*> last, E38It<Elem38*> dest, E38Tag);   // 0x00b1a1d0
+inline Elem38* E38UCP(const Elem38* first, const Elem38* last, Elem38* result)
+{
+    const E38It<Elem38*> i(E38UninitCopy(E38It<const Elem38*>(first), E38It<const Elem38*>(last), E38It<Elem38*>(result), E38Tag()));
+    return i.mIterator;
+}
+
 // @ 0x00b1a7b0
 Elem38Vector& Elem38Vector::operator=(const Elem38Vector& x) {
   if (&x != this) {
-    Elem38* const xBegin = x.mpBegin;
-    Elem38* const xEnd = x.mpEnd;
-    const unsigned nNewSize = (unsigned)(xEnd - xBegin);
-    Elem38* const pBegin = mpBegin;
-    if (nNewSize > (unsigned)(mpCapacity - pBegin)) {
-      Elem38* pNewData = DoAllocateAndCopy(nNewSize, xBegin, xEnd);
+    const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+      Elem38* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
       Destruct(mpBegin, mpEnd);
       Elem38Free(mpBegin);
       mpBegin = pNewData;
-      mpCapacity = mpBegin + nNewSize;
-    } else if (nNewSize > (unsigned)(mpEnd - pBegin)) {
-      unsigned size = (unsigned)(mpEnd - pBegin);
-      Elem38_Copy(xBegin, xBegin + size, pBegin);
-      char tmp[4];
-      Elem38_UninitCopy5(tmp, x.mpBegin + (unsigned)(mpEnd - mpBegin), x.mpEnd, mpEnd, &x);
+      mpCapacity = mpBegin + n;
+    } else if (n > (unsigned)(mpEnd - mpBegin)) {
+      Elem38_Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+      E38UCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
     } else {
-      Elem38* pNewEnd = Elem38_Copy(xBegin, xEnd, pBegin);
+      Elem38* const pNewEnd = Elem38_Copy(x.mpBegin, x.mpEnd, mpBegin);
       Destruct(pNewEnd, mpEnd);
     }
-    mpEnd = mpBegin + nNewSize;
+    mpEnd = mpBegin + n;
   }
   return *this;
 }
