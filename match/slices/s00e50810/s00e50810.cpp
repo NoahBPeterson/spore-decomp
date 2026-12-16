@@ -444,19 +444,23 @@ float FUN_00e513d0(float a, float b, float c, float lo, float hi) {
   return (hi - lo) * t + lo;
 }
 
+// Cell level table as ints: 7-dword rows from 0x01483c14 ([1] = level threshold, [2] = value); row 21 is level 1000.
+extern int gCellLevelTable_1483c14[22 * 7];
+
 // @ 0x00e51430
 int __fastcall FUN_00e51430(int level) {
-  int* row;
-  if (level == 1000) row = (int*)0x1483e60;
+  const int* row;
+  if (level == 1000) row = &gCellLevelTable_1483c14[21 * 7];
   else {
     int i = 0;
-    int* p = (int*)0x1483c34;
-    if (level >= 0) { do { p += 7; ++i; } while (*p <= level); }
-    row = (int*)(0x1483c14 + i * 0x1c);
+    if (level >= 0) {
+      const int* p = &gCellLevelTable_1483c14[1 * 7 + 1];
+      do { p += 7; ++i; } while (level >= *p);
+    }
+    row = &gCellLevelTable_1483c14[i * 7];
   }
   if (level == row[1]) return row[2];
-  float t = FUN_00e513d0((float)row[1], (float)row[8], (float)level, (float)row[2], (float)row[9]);
-  return RoundToInt(t);
+  return SseRoundToInt(FUN_00e513d0((float)row[1], (float)row[8], (float)level, (float)row[2], (float)row[9]));
 }
 
 // @ 0x00e514c0
