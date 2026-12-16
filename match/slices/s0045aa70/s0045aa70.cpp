@@ -346,16 +346,36 @@ void cContentValidationSummarizer::SetEnabled(int key, bool b)
     if (e) e->SetIsHidden(!b);
 }
 
+namespace rm_45b150 {
+struct ItBase {
+    Node* node; Node** bucket;
+    ItBase() {}
+    ItBase(Node* n, Node** pb) : node(n), bucket(pb) {}
+};
+struct It : ItBase {
+    It() {}
+    It(Node** pb) : ItBase(*pb, pb) {}
+    It(const It& o) : ItBase(o.node, o.bucket) {}
+    bool operator!=(const It& o) const { return node != o.node; }
+};
+inline IEffect*& ValueOf(const It& i) { Node* node = i.node; return node->value.mpObject; }
+struct Tbl : HTable {
+    It Find(const int& key);                      // @0x421950
+    It End() { return It(buckets + nbuckets); }
+    It Erase(It pos);                             // @0x45b3e0
+};
+}
+
 // @ 0x45b150
 void cContentValidationSummarizer::Remove(int key)
 {
-    Iter it;
-    table.find(&it, &key);
-    Node* endNode = *(&table.buckets[table.nbuckets]);
-    if (it.node != endNode) {
-        it.node->value->Stop(1);
-        Iter tmp;
-        table.erase(&tmp, it);
+    using namespace rm_45b150;
+    ScratchSlots<14>();
+    It it = static_cast<Tbl*>(&table)->Find(key);
+    if (it != static_cast<Tbl*>(&table)->End()) {
+        IEffect* pEffect = ValueOf(it);
+        pEffect->Stop(1);
+        static_cast<Tbl*>(&table)->Erase(it);
     }
 }
 
