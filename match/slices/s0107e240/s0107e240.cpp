@@ -36,12 +36,13 @@ template<class KEY> void hkPointerMapBase<KEY>::resizeTable(int newSize)
     KEY* nt = (KEY*)hkMemory::s_instance->allocateChunk(newSize * (int)sizeof(KEY) * 2, HK_MEMORY_CLASS_ARRAY);
     mTable = nt;
     hkString::memSet(nt, 0, newSize * (int)sizeof(KEY));
-    mMask = newSize - 1;
     mCount = 0;
-    KEY* vals = old + oldCount;
-    for (int i = 0; i < oldCount; ++i, ++vals)
-        if (old[i] != 0)
-            insert(old[i], *vals);
+    mMask = newSize - 1;
+    for (int i = 0; i < oldCount; ++i) {
+        KEY k = old[i];
+        if (k != 0)
+            insert(k, old[oldCount + i]);
+    }
     hkMemory::s_instance->deallocateChunk(old, oldCount * (int)sizeof(KEY) * 2, HK_MEMORY_CLASS_ARRAY);
 }
 
