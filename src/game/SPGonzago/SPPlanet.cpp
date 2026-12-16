@@ -1727,6 +1727,20 @@ struct EaMap {
     void* find(void* key);              // 0x00ba4e60  thiscall, ret 4
     void  find(void* out, void* key);   // 0x00c729b0  thiscall, ret 8
     void* insert(void* key);            // 0x00ba4520  thiscall, ret 4
+    // eastl vector_map-style find over 0xb0-byte records keyed by their first dword (equal_range shape)
+    inline int* LowerBound(const int& k);
+    int* End() { return (int*)end; }
+    int* FindRecord(const int& k) {
+        int* lower = LowerBound(k);
+        int* upper;
+        if (lower == End() || (unsigned)k < (unsigned)*lower)
+            upper = lower;
+        else
+            upper = (int*)((char*)lower + 0xb0);
+        if (lower != upper)
+            return lower;
+        return End();
+    }
 };
 struct EaVec { void* begin; void* end; void* cap; };  // eastl vector
 struct Key12 { unsigned k0, k1, k2; };
@@ -8968,14 +8982,36 @@ void SP::cVisiblePlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator
     StrAppendSprintf(str, "\nVisiblePlanet");
 }
 
+// eastl lower_bound over the 0xb0-byte scanned-planet records (0x00c72540, matched in _at_00c71bf0.cpp).
+// Its body is visible here so cl knows it writes no memory: FUN_00c72d70 then keeps the end pointer
+// it read before the call.
+__declspec(noinline) void* FUN_00c72540(void* first, void* last, void* pKey, int)
+{
+    char* begin = (char*)first;
+    int n = (int)((char*)last - begin) / 0xb0;
+    if (n > 0) {
+        const uint32_t value = *(uint32_t*)pKey;
+        do {
+            int half = n >> 1;
+            char* mid = begin + (size_t)half * 0xb0;
+            if (*(uint32_t*)mid < value) {
+                begin = mid + 0xb0;
+                n = n - half - 1;
+            } else {
+                n = half;
+            }
+        } while (n > 0);
+    }
+    return begin;
+}
+
+inline int* EaMap::LowerBound(const int& k) { return (int*)FUN_00c72540(begin, end, (void*)&k, mCmp14); }
+
 // @ 0x00c72d70
 bool PlanetCls::FUN_00c72d70(int key)
 {
-    int* end = (int*)mScanned.end;
-    int* r = (int*)FUN_00c72540(mScanned.begin, end, &key, mScanned.mCmp14);
-    if (r == end || (unsigned)key < (unsigned)*r || r == (int*)((char*)r + 0xb0))
-        r = end;
-    if (r != end)
+    int* r = mScanned.FindRecord(key);
+    if (r != mScanned.End())
         return *(char*)((char*)r + 0xaa) != 0;
     return false;
 }

@@ -131,3 +131,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b034f0@@YGEPAIIIIPAX@Z  00b034f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_CountBuildings@@YAHPAUSimCivObject_c7@@@Z  00c702f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_AnyCityHasBuildings@@YA_NPAUSimCivObject_c7@@@Z  00c70260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72d70@PlanetCls@@QAE_NH@Z  00c72d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
