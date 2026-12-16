@@ -6354,57 +6354,64 @@ CVec* __fastcall FUN_00d59280(CVec* self, void* edx, int count, void* src)
     return self;
 }
 
+void FUN_00d592e0(int* array, int count, int unusedParam, int start, IObj* obj, int a6, int a7, int a8); // 0x00d592e0, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_d592e0Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0xbc];
+};
+// the positioned interface the comparator reads, at +0xc0
+struct Base_d592e0 {
+    virtual void b00();
+};
+struct Obj_d592e0 : Obj_d592e0Body, Base_d592e0 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_d592e0 {
+    Obj_d592e0* mpObject;
+    Ref_d592e0(const Ref_d592e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d592e0() { if (mpObject) mpObject->Release(); }
+    Ref_d592e0& operator=(const Ref_d592e0& x) { return operator=(x.mpObject); }
+    Ref_d592e0& operator=(Obj_d592e0* pObject) {
+        if (pObject != mpObject) {
+            Obj_d592e0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_d592e0*() const { return mpObject; }
+};
+struct V3_d592e0 {
+    float x, y, z;
+    V3_d592e0(const V3_d592e0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_d592e0 {
+    V3_d592e0 mP;
+    bool operator()(Base_d592e0* a, Base_d592e0* b) const;   // 0x00ac0730
+};
+void PromoteHeap_d592e0(Ref_d592e0* first, int topPosition, int position, Ref_d592e0 value, Cmp_d592e0 compare); // 0x00d587e0 eastl::promote_heap
 // @ 0x00d592e0
-void FUN_00d592e0(int* array, int count, int unusedParam, int start, IObj* obj, int a6, int a7, int a8)
+void AdjustHeap_d592e0(Ref_d592e0* first, int topPosition, int heapSize, int position, Ref_d592e0 value, Cmp_d592e0 compare)
 {
-    char cmp;   // the empty comparator object
-    int idx = start;
-    int doubleIdx = 0;
-    int childIndex = 0;
-    while (true) {
-        doubleIdx = idx * 2;
-        childIndex = doubleIdx + 2;
-        if (count <= childIndex)
-            break;
-        void* cl = array[childIndex - 1]
-                       ? (void*)((char*)(uintptr_t)array[childIndex - 1] + 0xc0)
-                       : 0;
-        void* cr = (void*)((char*)(uintptr_t)array[childIndex] + 0xc0);
-        if (((ThisCall*)&cmp)->FUN_00ac0730(cr, cl) != 0)
-            childIndex = doubleIdx + 1;
-        void* v1 = (void*)(uintptr_t)array[childIndex];
-        void* v2 = (void*)(uintptr_t)array[idx];
-        if (v1 != v2) {
-            if (v1)
-                ((IObj*)v1)->Slot0();
-            array[idx] = (int)(uintptr_t)v1;
-            if (v2)
-                ((IObj*)v2)->Slot4();
-        }
-        idx = childIndex;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (childIndex == count) {
-        void* v1 = (void*)(uintptr_t)array[childIndex - 1];
-        void* v2 = (void*)(uintptr_t)array[idx];
-        if (v1 != v2) {
-            if (v1)
-                ((IObj*)v1)->Slot0();
-            array[idx] = (int)(uintptr_t)v1;
-            if (v2)
-                ((IObj*)v2)->Slot4();
-        }
-        idx = doubleIdx + 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    (void)unusedParam;
-    (void)a6;
-    (void)a7;
-    (void)a8;
-    if (obj)
-        obj->Slot0();
-    FUN_00d587e0();
-    if (obj)
-        obj->Slot4();
+    PromoteHeap_d592e0(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00d59520
 void __fastcall FUN_00d59520(CityVis* self, void* edx, Vector3* pos)
