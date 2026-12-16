@@ -397,78 +397,68 @@ void cPaintAddVariableCommand::Execute(cArguments& args)
     mParser->Notify(this);
 }
 
-static inline void PadSlots4_536910() { uint32_t unused[4]; }
-
 // @ 0x00536910
 void cPaintComparePositionCommand::Execute(cArguments& args)
 {
-    const char** h = args.MainArguments(3);
-    cSPVector3 p = mParser->GetVector(h[0]);
-    float w = mParser->GetFloat(h[1]);
-    float x = mParser->GetFloat(h[2]);
-    cPaintVarEvalList* n = mState->mpEvalList;
-    if ((n->mModifiers.size() > 0 && n->mModifiers[0].mModType < 0xfd) ||
-        (n->mModifiers.size() > 1 && n->mModifiers[1].mModType < 0xfe))
-        do { return; } while (0);
-    if (n->mModifiers.size() < 2) {
-        cPaintVarEvalList::Modifier tmp;
-        tmp.mVec.x = gPaintVec[0];
-        tmp.mVec.y = gPaintVec[1];
-        tmp.mVec.z = gPaintVec[2];
-        tmp.mModType = 0xff;
-        tmp.mVarModIdx = 0;
-        tmp.mCurveOffset = 0;
-        n->mModifiers.resize(2, tmp);
+    const char** argv = args.MainArguments(3);
+    cSPVector3 v = mParser->GetVector(argv[0]);
+    float f1 = mParser->GetFloat(argv[1]);
+    float f2 = mParser->GetFloat(argv[2]);
+    cPaintVarEvalList* list = mState->mpEvalList;
+    if ((list->mModifiers.size() == 0 || list->mModifiers[0].mModType >= 0xfd) &&
+        (list->mModifiers.size() <= 1 || list->mModifiers[1].mModType >= 0xfe)) {
+        if (list->mModifiers.size() < 2) {
+            cPaintVarEvalList::Modifier tmp;
+            tmp.mVec.x = gPaintVec[0];
+            tmp.mVec.y = gPaintVec[1];
+            tmp.mVec.z = gPaintVec[2];
+            tmp.mModType = 0xff;
+            tmp.mVarModIdx = 0;
+            tmp.mCurveOffset = 0;
+            list->mModifiers.resize(2, tmp);
+        }
+        cPaintVarEvalList::Modifier mod;
+        mod.mVec.x = v.x;
+        mod.mVec.y = v.y;
+        mod.mVec.z = v.z;
+        mod.mModType = 0xfd;
+        mod.mVarModIdx = 2;
+        mod.mCurveOffset = (uint16_t)list->mCurveData.size();
+        list->mModifiers[0] = mod;
+        list->mCurveData.push_back(f1);
+        list->mCurveData.push_back(f2);
     }
-    cPaintVarEvalList::Modifier s;
-    s.mVec.x = p.x;
-    s.mVec.y = p.y;
-    s.mVec.z = p.z;
-    s.mModType = 0xfd;
-    s.mVarModIdx = 2;
-    ResizeStackSlots();
-    s.mCurveOffset = (uint16_t)n->mCurveData.size();
-    n->mModifiers[0] = s;
-    n->mCurveData.push_back(w);
-    n->mCurveData.push_back(x);
-    PadSlots4_536910();
 }
-
-// Retail /Od frame has 2 + 6 dead dword slots around the curve-data size temp (inline helpers whose
-// locals compiled away); these empty inlines reserve the same slots.
-static inline void PadSlots2_536b00() { uint32_t unused[2]; }
 
 // @ 0x00536b00
 void cPaintCompareNormalCommand::Execute(cArguments& args)
 {
-    const char** a = args.MainArguments(2);
-    cSPVector3 q = mParser->GetVector(a[0]);
-    cSPVector3 p = mParser->GetVector(a[1]);
-    cPaintVarEvalList* n = mState->mpEvalList;
-    if ((n->mModifiers.size() > 0 && n->mModifiers[0].mModType < 0xfd) ||
-        (n->mModifiers.size() > 1 && n->mModifiers[1].mModType < 0xfe))
-        do { return; } while (0);
-    if (n->mModifiers.size() < 2) {
-        cPaintVarEvalList::Modifier tmp;
-        tmp.mVec.x = gPaintVec[0];
-        tmp.mVec.y = gPaintVec[1];
-        tmp.mVec.z = gPaintVec[2];
-        tmp.mModType = 0xff;
-        tmp.mVarModIdx = 0;
-        tmp.mCurveOffset = 0;
-        n->mModifiers.resize(2, tmp);
+    const char** argv = args.MainArguments(2);
+    cSPVector3 v0 = mParser->GetVector(argv[0]);
+    cSPVector3 v1 = mParser->GetVector(argv[1]);
+    cPaintVarEvalList* list = mState->mpEvalList;
+    if ((list->mModifiers.size() == 0 || list->mModifiers[0].mModType >= 0xfd) &&
+        (list->mModifiers.size() <= 1 || list->mModifiers[1].mModType >= 0xfe)) {
+        if (list->mModifiers.size() < 2) {
+            cPaintVarEvalList::Modifier tmp;
+            tmp.mVec.x = gPaintVec[0];
+            tmp.mVec.y = gPaintVec[1];
+            tmp.mVec.z = gPaintVec[2];
+            tmp.mModType = 0xff;
+            tmp.mVarModIdx = 0;
+            tmp.mCurveOffset = 0;
+            list->mModifiers.resize(2, tmp);
+        }
+        cPaintVarEvalList::Modifier mod;
+        mod.mVec.x = v0.x;
+        mod.mVec.y = v0.y;
+        mod.mVec.z = v0.z;
+        mod.mModType = 0xfe;
+        mod.mVarModIdx = 3;
+        mod.mCurveOffset = (uint16_t)list->mCurveData.size();
+        list->mModifiers[1] = mod;
+        list->mCurveData.push_back(v1.x);
+        list->mCurveData.push_back(v1.y);
+        list->mCurveData.push_back(v1.z);
     }
-    cPaintVarEvalList::Modifier s;
-    s.mVec.x = q.x;
-    s.mVec.y = q.y;
-    s.mVec.z = q.z;
-    s.mModType = 0xfe;
-    s.mVarModIdx = 3;
-    PadSlots2_536b00();
-    s.mCurveOffset = (uint16_t)n->mCurveData.size();
-    n->mModifiers[1] = s;
-    n->mCurveData.push_back(p[0]);
-    n->mCurveData.push_back(p[1]);
-    n->mCurveData.push_back(p[2]);
-    ResizeStackSlots();
 }

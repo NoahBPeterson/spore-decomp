@@ -23,33 +23,7 @@ void RBTreeInsert(void* node, void* where, void* anchor, int side);   // 0x00921
 void RBTreeErase(void* node, void* anchor);
 
 struct RBTreeIntStub { int CopyCtor(void* src); };
-namespace rbc_568110 {
-struct NodeBase {
-    NodeBase* mpNodeRight;
-    NodeBase* mpNodeLeft;
-    NodeBase* mpNodeParent;
-    char      mColor;
-};
-inline NodeBase* MinChild(NodeBase* pNode) { while (pNode->mpNodeRight) pNode = pNode->mpNodeRight; return pNode; }
-inline NodeBase* MaxChild(NodeBase* pNode) { while (pNode->mpNodeLeft) pNode = pNode->mpNodeLeft; return pNode; }
-struct EmptyCompare {};
-}
-struct RBTreeFloatStub {
-    rbc_568110::EmptyCompare mCompare;
-    rbc_568110::NodeBase     mAnchor;
-    unsigned                 mnSize;
-    RBTreeFloatStub(const RBTreeFloatStub& x);
-    rbc_568110::NodeBase* DoCopySubtree(const rbc_568110::NodeBase* pSrc, rbc_568110::NodeBase* pDest); // 0x00569b80
-    void reset()
-    {
-        mAnchor.mpNodeRight  = &mAnchor;
-        mAnchor.mpNodeLeft   = &mAnchor;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mColor       = 0;
-        mnSize               = 0;
-    }
-    int InsertFloat(int retval, void* pos, float* key, char flag);
-};
+struct RBTreeFloatStub { int CopyCtor(void* src); int InsertFloat(int retval, void* pos, float* key, char flag); };
 struct HashFreeStub { void DoFreeNodes(void** pArr, unsigned n); };
 struct VecRangeStub { void RangeCtor(int* first, int* last, int flag); };
 
@@ -268,17 +242,32 @@ int RBTreeIntInsert::FUN_005681f0(int retval, void* pos, int* key, bool flag) {
 }
 
 // @ 0x00568320
-RBTreeFloatStub::RBTreeFloatStub(const RBTreeFloatStub& x)
-    : mAnchor(), mnSize(0)
-{
-    using namespace rbc_568110;
-    reset();
-    if (x.mAnchor.mpNodeParent) {
-        mAnchor.mpNodeParent = DoCopySubtree(x.mAnchor.mpNodeParent, &mAnchor);
-        mAnchor.mpNodeRight  = MinChild(mAnchor.mpNodeParent);
-        mAnchor.mpNodeLeft   = MaxChild(mAnchor.mpNodeParent);
-        mnSize               = x.mnSize;
+int RBTreeFloatStub::CopyCtor(void* src) {
+    void* this_ = this;
+    *(int*)((char*)this_ + 4) = 0;
+    *(int*)((char*)this_ + 8) = 0;
+    *(int*)((char*)this_ + 0xc) = 0;
+    *(int*)((char*)this_ + 0x10) = 0;
+    *(int*)((char*)this_ + 0x14) = 0;
+    *(int*)((char*)this_ + 4) = (int)((char*)this_ + 4);
+    *(int*)((char*)this_ + 8) = (int)((char*)this_ + 4);
+    *(int*)((char*)this_ + 0xc) = 0;
+    *(char*)((char*)this_ + 0x10) = 0;
+    *(int*)((char*)this_ + 0x14) = 0;
+    if (*(int*)((char*)src + 0xc) != 0) {
+        void* u = ((RBTreeOps*)this_)->FUN_00569b80(*(void**)((char*)src + 0xc), (char*)this_ + 4);
+        *(void**)((char*)this_ + 0xc) = u;
+        int* local_8;
+        for (local_8 = *(int**)((char*)this_ + 0xc); *local_8 != 0; local_8 = (int*)*local_8) {
+        }
+        *(int**)((char*)this_ + 4) = local_8;
+        int local_c;
+        for (local_c = *(int*)((char*)this_ + 0xc); *(int*)(local_c + 4) != 0; local_c = *(int*)(local_c + 4)) {
+        }
+        *(int*)((char*)this_ + 8) = local_c;
+        *(int*)((char*)this_ + 0x14) = *(int*)((char*)src + 0x14);
     }
+    return (int)this_;
 }
 
 // @ 0x00568400
