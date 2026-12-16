@@ -9,6 +9,7 @@ extern "C" char g_1601760[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/vector.h"
 #include "SP/cCivData.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSPTimer.h"
@@ -252,8 +253,7 @@ struct cNounManager {
 };
 struct cCivEntryList {
     uint8_t pad00[0x2c];
-    cCivData** mp2c;            // +0x2c (begin)
-    cCivData** mp30;            // +0x30 (end)
+    eastl::vector<cCivData*> mEntries; // +0x2c
 };
 struct cSpaceGame_s0100_d0d0 {
     uint8_t pad00[0x30];
@@ -418,6 +418,30 @@ struct NounCompare {
 // ---- items of slice s0100e150 end
 
 // ---- items of slice s010104c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// The adjustment helper takes an owning copy of the parent, as in s0100f3e0.
+struct cRefCounted {
+    virtual void AddRef();                                    // +0x00
+    virtual void Release();                                   // +0x04
+};
+struct cAutoRef {
+    cRefCounted* mpObject;                                    // +0x00
+    cAutoRef() {}
+    cAutoRef(const cAutoRef& other)
+    {
+        mpObject = other.mpObject;
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~cAutoRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+
+typedef int (__cdecl* NounHeapCompare)(void*, void*);
+void FUN_0100fee0(void** first, int top, int count, int hole, cAutoRef value, NounHeapCompare compare);
+
 struct cSPTimer_s0101_04c0 {
     void*  mVtbl;        // +0x00
     int    mRefCount;    // +0x04
@@ -814,10 +838,13 @@ float cSPSimulatorSpaceGame::GetTimerSeconds()
 // @ 0x0100d500
 float ProbabilityFromRatio(float value, float max)
 {
-    if (!(max > 0.0f))
-        return 0.0f;
-    double ratio = (double)(value / max);
-    return 1.0f - (float)exp(ratio * kfHalfLog);
+    if (max > 0.0f) {
+        double ratio = (double)(value / max);
+        max = 1.0f - (float)exp(ratio * kfHalfLog);
+    } else {
+        max = 0.0f;
+    }
+    return max;
 }
 
 // @ 0x0100d560
@@ -922,13 +949,11 @@ extern "C" void* DestroyTimerRange(void* first, void* last, void* dest) throw(..
 int SumOfOtherCivValues()
 {
     int total = 0;
-    cCivEntryList* pList = SpaceGameGet_s0100_d0d0()->mp30;
-    int count = (int)(pList->mp30 - pList->mp2c);
+    eastl::vector<cCivData*>& entries = SpaceGameGet_s0100_d0d0()->mp30->mEntries;
+    int count = entries.end() - entries.begin();
     cCivData* pHome = (cCivData*)GetPlayerHomePlanet();
-    if (count <= 0)
-        return 0;
     for (int i = 0; i < count; ++i) {
-        cCivData* pCiv = pList->mp2c[i];
+        cCivData* pCiv = entries.begin()[i];
         if (pCiv != pHome)
             total += GetCivValue(pCiv);
     }
@@ -1452,8 +1477,17 @@ extern "C" tGrobShockData* __cdecl FUN_01010bb0(tGrobShockData* first, tGrobShoc
 }
 
 // @ 0x01010c20
-void FUN_01010c20(void)
-{}
+void MakeNounHeap(cAutoRef* first, cAutoRef* last, NounHeapCompare compare)
+{
+    int count = last - first;
+    if (count >= 2) {
+        int parent = ((count - 2) >> 1) + 1;
+        do {
+            --parent;
+            FUN_0100fee0(reinterpret_cast<void**>(first), parent, count, parent, first[parent], compare);
+        } while (parent != 0);
+    }
+}
 
 // @ 0x01010e30
 tGrobShockData* __cdecl FUN_01010e30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
