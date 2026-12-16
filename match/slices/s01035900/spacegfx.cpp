@@ -157,7 +157,7 @@ extern void  cSolarSystem_ActivateGraphics(int ss, int on);      // 0x00c86c70
 struct RenderMgrApi { int Setup(int a, int b); };                // 0x01034950
 struct Planet { int GetPlanetType(); };                          // 0x00c70880
 extern Planet* FUN_01021260();                                   // 0x01021260
-extern int   FUN_01021280();                                     // 0x01021280 (GetUniverseContext)
+extern int   FUN_01021080();                                     // 0x01021080 (GetUniverseContext)
 struct SimPlanetX { int GetNameRow(bool a); };                   // 0x00c707f0 (ret 4)
 extern int   SP_GetCurrentGameMode();                            // 0x00b5b800
 extern void* RBTreeIncrement(void* node);                        // 0x00921580
@@ -180,7 +180,7 @@ void FUN_010361c0();                                             // fwd (0x01036
 // @ 0x010361c0
 void FUN_010361c0()
 {
-    switch (FUN_01021280()) {
+    switch (FUN_01021080()) {
     case 0:
         ((RenderMgrApi*)FUN_00b3d470())->Setup(1, ((Planet*)FUN_01021260())->GetPlanetType());
         break;
