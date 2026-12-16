@@ -4165,35 +4165,43 @@ void FUN_00b74cc0(char* begin, char* end, void* cmp)
     }
 }
 
+// heap of node pointers ordered by squared distance from the comparator's Vector3 (memberwise copy ctor)
+struct Vec3_00b74d60 {
+    float x, y, z;
+    Vec3_00b74d60(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_00b74d60(const Vec3_00b74d60& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_00b74d60 operator-(const Vec3_00b74d60& v) const { return Vec3_00b74d60(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct Node_00b74d60 {
+    char mPad[0x38];
+    Vec3_00b74d60 mPos;        // +0x38
+    const Vec3_00b74d60& GetPosition() const { return mPos; }
+};
+struct DistCmp_00b74d60 {
+    Vec3_00b74d60 mPos;
+    bool operator()(const Node_00b74d60* a, const Node_00b74d60* b) const
+        { return (mPos - a->GetPosition()).SquaredLength() < (mPos - b->GetPosition()).SquaredLength(); }
+};
+void __cdecl PromoteHeap_00b74d60(Node_00b74d60** first, int topPosition, int position, Node_00b74d60* value, DistCmp_00b74d60 compare); // 0x00b73920
 // @ 0x00b74d60
-void FUN_00b74d60(int* base, void* b, int n, int i, void* cmp, float x, float y, float z)
+void __cdecl FUN_00b74d60(Node_00b74d60** first, int topPosition, int heapSize, int position, Node_00b74d60* value, DistCmp_00b74d60 compare)
 {
-    int c = i * 2 + 2;
-    if (c < n) {
-        do {
-            int* n1 = (int*)(base[c]);
-            float dz1 = z - *(float*)((char*)n1 + 0x40);
-            float dx1 = x - *(float*)((char*)n1 + 0x38);
-            float dy1 = y - *(float*)((char*)n1 + 0x3c);
-            int* n2 = (int*)(base[c - 1]);
-            float dy2 = y - *(float*)((char*)n2 + 0x3c);
-            float dx2 = x - *(float*)((char*)n2 + 0x38);
-            float dz2 = z - *(float*)((char*)n2 + 0x40);
-            float d1 = dz1 * dz1 + dx1 * dx1 + dy1 * dy1;
-            float d2 = dz2 * dz2 + dy2 * dy2 + dx2 * dx2;
-            c = (d2 > d1) ? (i * 2 + 1) : c;
-            base[i] = base[c];
-            i = c;
-            c = i * 2 + 2;
-        } while (c < n);
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (c == n) {
-        base[i] = base[c - 1];
-        i = c - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    Vec3 v; v.x = x; v.y = y; v.z = z;
-    FUN_00b73920((int)base, b, i, cmp, v);
+    PromoteHeap_00b74d60(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00b74e90
 struct ObstacleRec { char mPad00[0x5c]; int mId; };               // +0x5c
