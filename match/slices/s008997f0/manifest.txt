@@ -7,3 +7,5 @@ slices/s008997f0/s008997f0_g8.cpp  ?DoAllocateAndCopy@CvecU16@@QAEPAGIPBG0@Z  00
 slices/s008997f0/s008997f0_g8.cpp  ?set_capacity@WString@@QAEXI@Z  008997f0  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
 slices/s008997f0/s008997f0_g8.cpp  ?DoInsertValues@VecGlyph@@QAEXPAUGlyphLayoutInfo@@IABU2@@Z  00899c90  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
 slices/s008997f0/s008997f0_g8.cpp  ?DoInsertValues@VecAnalysis@@QAEXPAUAnalysisInfo@@IABU2@@Z  00899900  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
+slices/s008997f0/s008997f0.cpp  ?DoInsertValueN@Vec16@@QAEXPAUE16@@IPBU2@@Z  00899e10  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
+slices/s008997f0/s008997f0.cpp  ?DoInsertValueN@Vec8@@QAEXPAUT8@@IPBU2@@Z  00899ae0  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
