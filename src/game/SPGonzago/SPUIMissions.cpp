@@ -3657,6 +3657,42 @@ void cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
     ((void (__thiscall*)(void*, PanelAreaKey))FUN_00e4a790)(mUnlockPanel.mpObject, key);
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e14fb0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e14fb0 {
+    Obj_e14fb0* mpObject;
+    Ref_e14fb0(const Ref_e14fb0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e14fb0() { if (mpObject) mpObject->Release(); }
+    Ref_e14fb0& operator=(const Ref_e14fb0& x) { return operator=(x.mpObject); }
+    Ref_e14fb0& operator=(Obj_e14fb0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e14fb0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e14fb0*() const { return mpObject; }
+};
+struct Cmp_e14fb0 {
+    bool operator()(Obj_e14fb0* a, Obj_e14fb0* b) const;   // 0x00e13160
+};
+// @ 0x00e14fb0
+void PromoteHeap_e14fb0(Ref_e14fb0* first, int topPosition, int position, Ref_e14fb0 value, Cmp_e14fb0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
 // @ 0x00e15060
 bool cUICard::Init(bool bVisible)
 {
