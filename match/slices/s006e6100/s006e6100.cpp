@@ -517,19 +517,23 @@ void SortPairsB(uint32_t* begin, uint32_t* end)
     }
 }
 
+// ordered so that the smallest key is on top: operator< compares keys in reverse
+struct HeapEntry_6e6d40 {
+    uint32_t key;
+    uint32_t value;
+    bool operator<(const HeapEntry_6e6d40& x) const { return key > x.key; }
+};
 // @ 0x006e6d40
-struct HeapPair { uint32_t key; uint32_t value; };
-
-void SiftUp(HeapPair* table, int limit, int index, uint32_t key, uint32_t value)
+void FUN_006e6d40(HeapEntry_6e6d40* first, int topPosition, int position, HeapEntry_6e6d40 value)
 {
-    int parent = (index - 1) >> 1;
-    while (limit < index && key < table[parent].key) {
-        table[index] = table[parent];
-        index = parent;
-        parent = (index - 1) >> 1;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && (*(first + parentPosition) < value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    table[index].key = key;
-    table[index].value = value;
+    *(first + position) = value;
 }
 
 // @ 0x006e6d90 ?FillSix@FillBBox@@QAEXXZ
