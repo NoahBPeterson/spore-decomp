@@ -3,3 +3,4 @@ slices/s00549e40/s00549e40_lifted.cpp  _FUN_00549e40  00549e40  /Od /Ob1 /MD /Gy
 slices/s00549e40/s00549e40.cpp  ?DoInsertValue@PairVec_54a920@@QAEXPAUPair20_54a920@@ABU2@@Z  0054a920  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s00549e40/s00549e40.cpp  ?DoInsertValue@Pod16Vec_54a070@@QAEXPAUPod16_54a070@@ABU2@@Z  0054a070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s00549e40/s00549e40.cpp  ?FUN_00549f80@@YAPAUWStr@@PAU1@0ABU1@ULessW16@lb_549f80@@@Z  00549f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s00549e40/s00549e40.cpp  ?FUN_0054a2d0@@YAPAUElem8@lb_549f80@@PAU12@0ABU12@ULessW8@2@@Z  0054a2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

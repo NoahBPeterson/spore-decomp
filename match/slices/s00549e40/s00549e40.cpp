@@ -189,18 +189,18 @@ void Pod16Vec_54a070::DoInsertValue(Pod16_54a070* position, const Pod16_54a070& 
 }
 
 // @ 0x0054a2d0
-uint16_t** FUN_0054a2d0(uint16_t** first, int last, const uint16_t** value)
+lb_549f80::Elem8* FUN_0054a2d0(lb_549f80::Elem8* first, lb_549f80::Elem8* last, const lb_549f80::Elem8& value, lb_549f80::LessW8 compare)
 {
-    int n = (last - (int)first) >> 3;
-    while (n > 0) {
-        int half = n >> 1;
-        uint16_t** mid = first + half * 2;
-        if (WCompare(mid[0], value[0]) < 0) {
-            first = mid + 2;
-            n = n - (half + 1);
-        } else {
-            n = half;
-        }
+    int d = lb_549f80::distance(first, last);
+    while (d > 0) {
+        lb_549f80::Elem8* i = first;
+        int d2 = d >> 1;
+        lb_549f80::advance(i, d2);
+        if (compare(*i, value)) {
+            first = ++i;
+            d -= d2 + 1;
+        } else
+            d = d2;
     }
     return first;
 }
