@@ -181,54 +181,73 @@ Obj* Obj::FUN_00540470(int unused)
     return this;
 }
 
-// @ 0x00540560  (vector of 8-byte pairs: DoInsertValue/grow)
+// eastl's DoInsertValue helpers for the 8-byte pair, as retail's /Od body inlines them
+namespace s8_540560 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct S8 { int a, b; S8() {} };
+S8* UninitCopyPtr(S8* first, S8* last, S8* dest);   // 0x004554f0
+struct copy_backward_impl {
+    static S8* do_copy(S8* first, S8* last, S8* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(S8* first, S8* last, S8* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    operator_delete__(pBlock);
+}
+inline void DoFree(S8* p, unsigned n)
+{
+    if (p && ((unsigned*)p)[-1])
+        FreeBlock(p, n * sizeof(S8));
+}
+struct VecS8 { S8* mpBegin; S8* mpEnd; S8* mpCapacity; int mAllocator; };
+}  // namespace s8_540560
+
+// @ 0x00540560  (eastl vector<8-byte pair>::DoInsertValue(position, value))
+#define position ((s8_540560::S8*)pos)
+#define mpBegin ((s8_540560::VecS8*)this)->mpBegin
+#define mpEnd ((s8_540560::VecS8*)this)->mpEnd
+#define mpCapacity ((s8_540560::VecS8*)this)->mpCapacity
 void Obj::FUN_00540560(int* pos, int* value)
 {
-    int* v = (int*)this;
-    if (v[1] == v[2]) {
-        int oldCount = (v[1] - *v) >> 3;
-        int newCap = oldCount == 0 ? 1 : oldCount << 1;
-        int* newBuf = newCap == 0 ? 0
-            : (int*)FUN_0042dee0((char*)v + 0xc, newCap << 3, 4, 0);
-        int at = (pos - (int*)*v) >> 3;
-        int* old = (int*)*v;
-        for (int i = 0; i < at; i = i + 1) {
-            newBuf[i * 2] = old[i * 2];
-            newBuf[i * 2 + 1] = old[i * 2 + 1];
-        }
-        newBuf[at * 2] = value[0];
-        newBuf[at * 2 + 1] = value[1];
-        for (int i = at; i < oldCount; i = i + 1) {
-            newBuf[(i + 1) * 2] = old[i * 2];
-            newBuf[(i + 1) * 2 + 1] = old[i * 2 + 1];
-        }
-        if (old != 0 && *(int*)((char*)old - 4) != 0)
-            operator_delete__(old); // 0x00f47380
-        *v = (int)newBuf;
-        v[1] = (int)(newBuf + (oldCount + 1) * 2);
-        v[2] = (int)(newBuf + newCap * 2);
+    using s8_540560::S8;
+    if (mpEnd != mpCapacity) {
+        const S8* pValue = (const S8*)value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new((void*)mpEnd) S8(*(mpEnd - 1));
+        s8_540560::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
     } else {
-        int* insertAt = pos;
-        if ((int*)pos <= (int*)value && (int*)value < (int*)v[1])
-            insertAt = value + 2;
-        int* dst = (int*)v[1];
-        if (dst != 0) {
-            dst[0] = *(int*)(v[1] - 8);
-            dst[1] = *(int*)(v[1] - 4);
-        }
-        int* w = (int*)v[1];
-        int* r = (int*)(v[1] - 8);
-        while (r != insertAt) {
-            w[-2] = r[-2];
-            w[-1] = r[-1];
-            w = w - 2;
-            r = r - 2;
-        }
-        insertAt[0] = value[0];
-        insertAt[1] = value[1];
-        v[1] = v[1] + 8;
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        S8* const pNewData = nNewSize ? (S8*)FUN_0042dee0(&((s8_540560::VecS8*)this)->mAllocator, nNewSize * sizeof(S8), 4, 0) : 0;
+        S8* pNewEnd = s8_540560::UninitCopyPtr(mpBegin, position, pNewData);
+        ::new((void*)pNewEnd) S8(*(const S8*)value);
+        pNewEnd = s8_540560::UninitCopyPtr(position, mpEnd, ++pNewEnd);
+        s8_540560::ScratchSlots<16>();
+        s8_540560::DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
+#undef position
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
 
 // 0x005407a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005407a0/s005407a0.cpp  (resize a vector of 8-byte pairs)
 void Obj::FUN_005407a0(unsigned int n)
