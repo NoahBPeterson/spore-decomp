@@ -616,27 +616,17 @@ hkCapsuleShape::hkCapsuleShape(const hkVector4& a, const hkVector4& b, float rad
 // @ 0x010c27a0  hkCapsuleShape::getSupportingVertex
 void hkCapsuleShape::getSupportingVertex(const hkVector4& dir, hkCdVertex& out) const
 {
-    // the original groups the y/z products inside the x term (x87 evaluation order)
-    float d = (m_vertexB.x - m_vertexA.x) * dir.x
-            + ((m_vertexB.y - m_vertexA.y) * dir.y
-             + (m_vertexB.z - m_vertexA.z) * dir.z);
-    // both branches copy the whole vertex and then overwrite the w word (0.5f, 0.5f | 0x10 for B)
-    if (d < 0.0f)
-    {
-        out.m_pos.x = m_vertexA.x;
-        out.m_pos.y = m_vertexA.y;
-        out.m_pos.z = m_vertexA.z;
-        out.m_pos.w = m_vertexA.w;
-        *(hkUint32*)&out.m_pos.w = 0x3f000000;
-    }
-    else
-    {
-        out.m_pos.x = m_vertexB.x;
-        out.m_pos.y = m_vertexB.y;
-        out.m_pos.z = m_vertexB.z;
-        out.m_pos.w = m_vertexB.w;
-        *(hkUint32*)&out.m_pos.w = 0x3f000010;
-    }
+    hkVector4 delta;
+    delta.x = m_vertexB.x - m_vertexA.x;
+    delta.y = m_vertexB.y - m_vertexA.y;
+    delta.z = m_vertexB.z - m_vertexA.z;
+    delta.w = m_vertexB.w - m_vertexA.w;
+    const float d = delta.x * dir.x + (delta.y * dir.y + delta.z * dir.z);
+    // vertex id (0 = A, 1 = B) lives in bits 4.. of w, as in convertVertexIdsToVertices
+    hkUint32 idBits;
+    if (d < 0.0f) { out.m_pos.set(m_vertexA); idBits = 0; }
+    else          { out.m_pos.set(m_vertexB); idBits = 0x10; }
+    *(hkUint32*)&out.m_pos.w = idBits | 0x3f000000;
 }
 
 // @ 0x010c2830  hkCapsuleShape::getFirstVertex
