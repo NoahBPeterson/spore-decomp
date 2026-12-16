@@ -2495,32 +2495,61 @@ cSpatialObject_s00dc_2720** FUN_00dc2e40(cSpatialObject_s00dc_2720** first, cSpa
     return first;
 }
 
-// @ 0x00dc2ee0
-void FUN_00dc2ee0(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720** first, cSpatialObject_s00dc_2720** last, AgentDistanceCompare pred)
-{
-    FUN_00aca890(begin, first, pred);
-    for (cSpatialObject_s00dc_2720** it = first; it < last; ++it) {
-        cSpatialObject_s00dc_2720* elem = *it;
-        if (!pred.FUN_00ac0730(ObjectSpatial(elem), ObjectSpatial(*begin)))
-            continue;
-
-        if (elem)
-            elem->AddRef();
-
-        cSpatialObject_s00dc_2720* head = *begin;
-        if (head != elem) {
-            if (head)
-                head->AddRef();
-            *it = head;
-            if (elem)
-                elem->Release();
+void FUN_00dc2ee0(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720** first, cSpatialObject_s00dc_2720** last, AgentDistanceCompare pred); // 0x00dc2ee0, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_dc2ee0Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0x11c];
+};
+// the positioned interface the comparator reads, at +0x120
+struct Base_dc2ee0 {
+    virtual void b00();
+};
+struct Obj_dc2ee0 : Obj_dc2ee0Body, Base_dc2ee0 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_dc2ee0 {
+    Obj_dc2ee0* mpObject;
+    Ref_dc2ee0(const Ref_dc2ee0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_dc2ee0() { if (mpObject) mpObject->Release(); }
+    Ref_dc2ee0& operator=(const Ref_dc2ee0& x) { return operator=(x.mpObject); }
+    Ref_dc2ee0& operator=(Obj_dc2ee0* pObject) {
+        if (pObject != mpObject) {
+            Obj_dc2ee0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-
-        FUN_00aca0c0(begin, 0, (int)(first - begin), 0, EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720>(elem), pred);
-        if (elem)
-            elem->Release();
+        return *this;
     }
-    FUN_00aca900(begin, first, pred);
+    operator Obj_dc2ee0*() const { return mpObject; }
+};
+struct V3_dc2ee0 {
+    float x, y, z;
+    V3_dc2ee0(const V3_dc2ee0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_dc2ee0 {
+    V3_dc2ee0 mP;
+    bool operator()(Base_dc2ee0* a, Base_dc2ee0* b) const;   // 0x00ac0730
+};
+void MakeHeap_dc2ee0(Ref_dc2ee0* first, Ref_dc2ee0* last, Cmp_dc2ee0 compare);   // 0x00aca890 eastl::make_heap
+void AdjustHeap_dc2ee0(Ref_dc2ee0* first, int topPosition, int heapSize, int position, Ref_dc2ee0 value, Cmp_dc2ee0 compare); // 0x00aca0c0 eastl::adjust_heap
+void SortHeap_dc2ee0(Ref_dc2ee0* first, Ref_dc2ee0* last, Cmp_dc2ee0 compare);   // 0x00aca900 eastl::sort_heap
+// @ 0x00dc2ee0
+void PartialSort_dc2ee0(Ref_dc2ee0* first, Ref_dc2ee0* middle, Ref_dc2ee0* last, Cmp_dc2ee0 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_dc2ee0(first, middle, compare);
+    for (Ref_dc2ee0* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_dc2ee0 temp(*i);
+            *i = *first;
+            AdjustHeap_dc2ee0(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_dc2ee0(first, middle, compare);
 }
 
 // the object's reference counting lives in vtable slots 0x0/0x4
