@@ -2,6 +2,8 @@
 // heap helpers, vectors of intrusive refs, and the manager (Mgr) that owns two trees.
 #include "types.h"
 #include <string.h>
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);  // 0x00F47380
@@ -579,6 +581,7 @@ RefD* Mgr::Add(RefB* k, ObjX* o, int v)
     Iter it = t1.Find(&key);
     if (it.n != &t1.anchor_) {
         NodeP* n = (NodeP*)it.n;
+        _ReadWriteBarrier();
         RefD* const& qq = n->v.second.q;
         qq->stamp = g_counter;
         ++g_counter;

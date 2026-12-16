@@ -274,7 +274,6 @@ void ActiveState::Reset(void) {
   for (u32 i = 0; i < 17; ++i) g_16f5c58[i] = 0;
   for (u32 i = 0; i < 17 * 33; ++i) g_16f5ca0[i] = 0xcdcdcdcd;
   for (u32 i = 0; i < 17 * 14; ++i) g_16f8d08[i] = 0xcdcdcdcd;
-  u32 pendingVS = g_16f6564;
   g_16f85ac = 0;
   g_16f6568 = 0;
   g_16f6590[2] = 0.0f; g_16f6590[1] = 0.0f; g_16f6590[0] = 0.0f;
@@ -283,7 +282,7 @@ void ActiveState::Reset(void) {
   g_16f90c4 = 0;
   for (u32 i = 0; i < 8; ++i) g_16f656c[i] = 0;
   g_16f9130 = 0;
-  if (pendingVS != 0) {
+  if (g_16f6564 != 0) {
     DeviceSetVertexShader(g_16f89d0, 0);
     g_16f6564 = 0;
   }

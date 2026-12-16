@@ -7,4 +7,3 @@
 # behaviourally equivalent but the vector-helper / EASTL realloc_insert loop-rotation shapes and
 # the switch-dispatch scheduling do not reproduce cl 14.x output byte-for-byte.
 009e0d90  439  AddGait: complete switch-over-Record::kind dispatch; push_back-inlined per-kind slabs scheduled differently | difftest WEAK (324 valid, 11.7% cov)
-009e1760  91   ItemArr::Build: complete reserve+copy; inlined reserve/realloc differs | difftest WEAK (31 valid, 50.0% cov)
