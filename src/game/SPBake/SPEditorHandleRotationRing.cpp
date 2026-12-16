@@ -2,6 +2,9 @@
 // Object file: SPBake/SPEditorHandleRotationRing.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+#include <math.h>
 #include "cSPBoundingBox.h"
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
@@ -111,6 +114,8 @@ void* EditorTuning();                                      // 0x00401070
 inline float Length(const Vector3F& v) { return VectorLength(v); }
 inline const float& MaxFloat(const float& a, const float& b) { return (a > b) ? a : b; }
 inline float AbsFloat(float x) { float r = static_cast<float>(fabs(x)); return r; }
+inline float AbsFloatR(float x) { float r = fabsf(x); return r; }
+inline float Delta(float a, float b) { return a - b; }
 
 template <int N>
 struct BitSet {
@@ -792,7 +797,7 @@ void RetailRotationRing::ApplyAnimTime()
     RetailModelWorld* world = mBlock->GetModelWorld();
     if (world && mAnimID) {
         float target = mTargetAnimTime;
-        if (AbsFloat(target - mCurrentAnimTime) > 1.5258789e-05f) {
+        if (AbsFloatR(Delta(target, mCurrentAnimTime)) > 1.5258789e-05f) {
             if (IsVisible()) {
                 mCurrentAnimTime = target;
                 world->SetAnimTime(mModel, mAnimID, target, 0);
