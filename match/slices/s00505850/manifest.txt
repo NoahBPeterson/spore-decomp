@@ -1,2 +1,3 @@
 slices/s00505850/s00505850.cpp  ?SqrDistancePointTriangle@@YAMPBUVector3@@000PAM1@Z  0x00505850  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00505850/s00505850.cpp  ?cCreatureAbility_Cleanup@@YIXPAUcCreatureAbility@@@Z  005066d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00505850/s00505850.cpp  ?cCreatureAbility_ctor@@YIPAUcCreatureAbility@@PAU1@@Z  005062f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
