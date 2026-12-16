@@ -2934,46 +2934,56 @@ cTribePlanner_s00ce_4e10::~cTribePlanner_s00ce_4e10()
         operator delete[](pPlansBegin);
 }
 
+// eastl::vector<PlannerGroup> (0x58-byte elements) operator= as a view over the group vector.
+struct PGElemV { uint32_t w[22]; };
+PGElemV* __cdecl PGElemVCopy(const PGElemV* first, const PGElemV* last, PGElemV* dest);   // 0x00ce2b30
+struct PGElemVTag { PGElemVTag() {} };
+template <class P> struct PGElemVIt {
+    P mIterator;
+    explicit PGElemVIt(P p) : mIterator(p) {}
+};
+PGElemVIt<PGElemV*> __cdecl PGElemVUninitCopy(PGElemVIt<const PGElemV*> first, PGElemVIt<const PGElemV*> last,
+                                             PGElemVIt<PGElemV*> dest, PGElemVTag);   // 0x00ce29c0
+inline PGElemV* PGElemVUCP(const PGElemV* first, const PGElemV* last, PGElemV* result)
+{
+    const PGElemVIt<PGElemV*> i(PGElemVUninitCopy(PGElemVIt<const PGElemV*>(first), PGElemVIt<const PGElemV*>(last),
+                                                 PGElemVIt<PGElemV*>(result), PGElemVTag()));
+    return i.mIterator;
+}
+struct PGVecV {
+    PGElemV* mpBegin;
+    PGElemV* mpEnd;
+    PGElemV* mpCapacity;
+    PGElemV* DoRealloc(unsigned n, const PGElemV* first, const PGElemV* last);   // 0x00ce2cc0
+    void DoDestroyValues(PGElemV* first, PGElemV* last);                       // 0x00ce0e00
+    __forceinline PGVecV& operator=(const PGVecV& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                PGElemV* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoDestroyValues(mpBegin, mpEnd);
+                if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                PGElemVCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                PGElemVUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                PGElemV* const pNewEnd = PGElemVCopy(x.mpBegin, x.mpEnd, mpBegin);
+                DoDestroyValues(pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00ce5050
 PlannerGroupVector* PlannerGroupVector::FUN_00ce5050(const PlannerGroupVector* pOther)
 {
-    PlannerGroupVector* pVec = this;
-    if (pOther == pVec)
-        return pVec;
-
-    PlannerGroup_s00ce_4e10* pSource = pOther->mpBegin;
-    uint32_t nSource = (uint32_t)((char*)pOther->mpEnd - (char*)pSource) / 0x18;
-    PlannerGroup_s00ce_4e10* pBegin = pVec->mpBegin;
-    uint32_t nCapacity = (uint32_t)((char*)pVec->mpCapacity - (char*)pBegin) / 0x18;
-
-    if (nCapacity < nSource) {
-        PlannerGroup_s00ce_4e10* pNew = (PlannerGroup_s00ce_4e10*)FUN_00ce2cc0(pVec, nSource, pSource, pOther->mpEnd);
-        FUN_00ce0e00(pVec->mpBegin, pVec->mpEnd);
-        if (pVec->mpBegin) {
-            if (((int32_t*)pVec->mpBegin)[-1] != 0)
-                operator delete[](pVec->mpBegin);
-        }
-        pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pNew + nSource * 0x18);
-        pVec->mpBegin = pNew;
-        pVec->mpCapacity = pVec->mpEnd;
-        return pVec;
-    }
-
-    uint32_t nSize = (uint32_t)((char*)pVec->mpEnd - (char*)pBegin) / 0x18;
-    if (nSize < nSource) {
-        FUN_00ce2b30(pSource, (char*)pSource + nSize * 0x18, pBegin);
-        PlannerGroup_s00ce_4e10* pIn = (PlannerGroup_s00ce_4e10*)((char*)pSource + nSize * 0x18);
-        PlannerGroup_s00ce_4e10* pOtherEnd = pOther->mpEnd;
-        void* pResult = nullptr;
-        FUN_00ce29c0(&pResult, pIn, pOtherEnd, pVec->mpEnd, pOtherEnd);
-        pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pVec->mpBegin + nSource * 0x18);
-        return pVec;
-    }
-
-    PlannerGroup_s00ce_4e10* pEnd = (PlannerGroup_s00ce_4e10*)FUN_00ce2b30(pSource, pOther->mpEnd, pBegin);
-    FUN_00ce0e00(pEnd, pVec->mpEnd);
-    pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pVec->mpBegin + nSource * 0x18);
-    return pVec;
+    *(PGVecV*)this = *(const PGVecV*)pOther;
+    return this;
 }
 
 // @ 0x00ce5190
@@ -3145,18 +3155,37 @@ void PlannerStepVector::FUN_00ce5a80()
     ((C_00ae6970*)&value.mWorkers)->Run();
 }
 
+// value_type() for resize: the fixed_vector member's allocator field (+0x30) is cleared before the
+// inline buffer pointers, as its base is built first.
+struct PlannerStepDataT_s00ce5b30 : PlannerStepData {
+    __forceinline PlannerStepDataT_s00ce5b30(int) {
+        mID = 0;
+        mState = 0;
+        mFrequency = 0;
+        mCheckTime = 0.0f;
+        mFoodRequired = 0;
+        mFoodAccumulated = 0.0f;
+        mbCheck = 0;
+        mWorkers.mPad0c2 = 0;
+        mWorkers.mpBegin = (void*)&mWorkers.mSlot0;
+        mWorkers.mpEnd = (void*)&mWorkers.mSlot0;
+        mWorkers.mpCapacityEnd = (void*)(&mWorkers.mSlot0 + 8);
+        mWorkers.mPad38 = 0;
+    }
+};
+struct PlannerStepErase_s00ce5b30 {
+    void erase(PlannerStepData* first, PlannerStepData* last);   // 0x00ce5650 (thiscall)
+};
+
 // @ 0x00ce5b30
 void PlannerStepVector::FUN_00ce5b30(uint32_t nCount)
 {
-    PlannerStepData* pEnd = mpEnd;
-    PlannerStepData* pBegin = mpBegin;
-    if (nCount > (uint32_t)(pEnd - pBegin)) {
-        PlannerStepData value;
-        FUN_00ce57e0(pEnd, nCount - (uint32_t)(pEnd - pBegin), &value);
+    if (nCount > (uint32_t)(mpEnd - mpBegin)) {
+        PlannerStepDataT_s00ce5b30 value(0);
+        FUN_00ce57e0(mpEnd, nCount - (uint32_t)(mpEnd - mpBegin), &value);
         ((C_00ae6970*)&value.mWorkers)->Run();
-        return;
-    }
-    FUN_00ce5650(pBegin + nCount, pEnd);
+    } else
+        ((PlannerStepErase_s00ce5b30*)this)->erase(mpBegin + nCount, mpEnd);
 }
 
 // @ 0x00ce5c40

@@ -1085,6 +1085,9 @@ extern "C" int Feq_008055c0(F4* a, F4* b) throw(...)
     return 0;
 }
 
+// The rect is empty when it has no width or no height.
+static inline bool RectIsEmpty(const F4* r) { return r->x == r->z || r->y == r->w; }
+
 // @ 0x00805660
 bool ExpandRect(UIWindowInterface* p, F4* r)
 {
@@ -1092,7 +1095,7 @@ bool ExpandRect(UIWindowInterface* p, F4* r)
         F4 o;
         extern void GetBounds(F4*, UIWindowInterface*, int);
         GetBounds(&o, p, 0);
-        if (r->x == r->z || r->y == r->w) {
+        if (RectIsEmpty(r)) {
             r->x = o.x;
             r->y = o.y;
             r->z = o.z;

@@ -5,3 +5,4 @@ slices/s00424010/s00424010.cpp  ?CopyVec4@@YAPAUVec4@@PAU1@00@Z  00424770  /Od /
 slices/s00424010/s00424010.cpp  ?erase@RcVec@@QAEPAURcPtr@@PAU2@0@Z  004247f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00424010/s00424010.cpp  ?DoAllocateAndCopy@Vec4Vec@@QAEPAUVec4@@IPAU2@0@Z  004246e0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00424010/s00424010.cpp  ?UninitCopy24@@YAPAUElem24@@PAU1@00@Z  00424340  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00424010/s00424010.cpp  ?DoInsertValue@Vec24@@QAEXPAUElem24@@ABU2@@Z  00424010  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE

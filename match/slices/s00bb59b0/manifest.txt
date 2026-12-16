@@ -1,0 +1,1 @@
+slices/s00bb59b0/s00bb59b0.cpp  ?GetOrActivatePlanet@cStarManager@@QAEXPAUcPlanetRecord@@PAPAUcPlanet@@@Z  00bb59b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -74,14 +74,19 @@ uint32_t RandomLinearCongruential::RandomUint32Uniform(uint32_t range)
     return (uint32_t)(((uint64_t)u * range) >> 32);
 }
 
+// @ 0x00a68fe0
 float RandomLinearCongruential::RandomFloat()
 {
     if (mnSeed == 0)
         mnSeed = (uint32_t)__rdtsc();
-    int s = (int)mnSeed * 0x278dde6d;
-    mnSeed = (uint32_t)s;
-    float f = (float)s * g_2p328e10 + g_0p5;
-    return (g_1p0 <= f) ? 0.0f : f;
+    uint32_t v = mnSeed * 0x278dde6d;
+    mnSeed = v;
+    double d = (int)v;
+    d *= g_2p328e10;
+    d += g_0p5;
+    if (d >= 1.0)
+        return 0.0f;
+    return (float)d;
 }
 
 float RandomLinearCongruential::RandomFloatSSE()

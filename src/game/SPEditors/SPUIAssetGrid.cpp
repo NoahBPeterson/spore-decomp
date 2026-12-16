@@ -2168,139 +2168,193 @@ void SP::cSPUIAssetGrid_s0064_eb60::SetEntryState(int idx, bool force)
 // @ 0x0064ecc0
 void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
 {
-    FlagKey f1, f2, f3, f4;
+    struct FlagKey2 {
+        bool f00, f01, f02, f03, f04, f05, f06, f07;
+        bool f08, f09, f0a, f0b, f0c, f0d, f0e, f0f;
+        bool f10, f11, f12, f13, f14, f15, f16, f17;
+        uint32_t mValue;
+        bool mExtra;
+        bool* flags() { return &f00; }
+    };
+    struct LocalTimer {
+        virtual ~LocalTimer() {
+            if (mpTimeFunction) mpTimeFunction->Release();
+        }
+        AnimRef* mpTimeFunction;
+    };
+    struct LocalAnim {
+        virtual ~LocalAnim() {}
+        void* mActionFunc;
+        LocalTimer mTimer;
+        uint32_t d00, d01, d02, d03, d04, d05, d06, d07;
+        uint32_t d08, d09, d0a, d0b, d0c, d0d, d0e, d0f;
+        uint32_t d10, d11, d12, d13, d14, d15, d16, d17;
+        uint32_t d18, d19, d1a, d1b;
+    };
+    struct IWin2 {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+        virtual void v20() = 0; virtual void v24() = 0;
+        virtual unsigned int GetFlags() = 0;
+        virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0;
+        virtual void v3c() = 0; virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0;
+        virtual void v4c() = 0; virtual void v50() = 0; virtual void v54() = 0; virtual void v58() = 0;
+        virtual void v5c() = 0; virtual void v60() = 0;
+        virtual void SetPos(float x, float y) = 0;
+        virtual void SetSize(float w, float h) = 0;
+        virtual void v6c() = 0; virtual void v70() = 0; virtual void v74() = 0; virtual void v78() = 0;
+        virtual void SetFlag(int flag, bool value) = 0;
+    };
+
+    FlagKey2 f1, f2, f3, f4;
 
     ((::FillBuf*)&f1)->Set(1, g_140042c);
     ((::FillBuf*)&f2)->Set(1, g_140042c);
     ((::FillBuf*)&f3)->Set(1, g_140042c);
     ((::FillBuf*)&f4)->Set(1, g_140042c);
 
-    bool extra = false;
-
     if (m19c && me0) {
-        f2 = *(FlagKey*)((char*)m19c + 0x158);
-        f3 = *(FlagKey*)((char*)me0 + 0x44);
-        f4 = ((AssetBrowserObj*)SP::AssetBrowser())->m1f0;
+        f2 = *(FlagKey2*)((char*)m19c + 0x158);
+        f3 = *(FlagKey2*)((char*)me0 + 0x44);
+        {
+            struct AB2 {
+                char pad[0x1f0];
+                FlagKey2 m1f0;
+                const FlagKey2& GetKeys() const { return m1f0; }
+            };
+            f4 = ((AB2*)SP::AssetBrowser())->GetKeys();
+        }
 
         for (int i = 0; i < 0x18; i += 6) {
-            f1.mFlags[i + 0] = f2.mFlags[i + 0] && f3.mFlags[i + 0] && f4.mFlags[i + 0];
-            f1.mFlags[i + 1] = f2.mFlags[i + 1] && f3.mFlags[i + 1] && f4.mFlags[i + 1];
-            f1.mFlags[i + 2] = f2.mFlags[i + 2] && f3.mFlags[i + 2] && f4.mFlags[i + 2];
-            f1.mFlags[i + 3] = f2.mFlags[i + 3] && f3.mFlags[i + 3] && f4.mFlags[i + 3];
-            f1.mFlags[i + 4] = f2.mFlags[i + 4] && f3.mFlags[i + 4] && f4.mFlags[i + 4];
-            f1.mFlags[i + 5] = f2.mFlags[i + 5] && f3.mFlags[i + 5] && f4.mFlags[i + 5];
+            f1.flags()[i + 0] = f2.flags()[i + 0] && f3.flags()[i + 0] && f4.flags()[i + 0];
+            f1.flags()[i + 1] = f2.flags()[i + 1] && f3.flags()[i + 1] && f4.flags()[i + 1];
+            f1.flags()[i + 2] = f2.flags()[i + 2] && f3.flags()[i + 2] && f4.flags()[i + 2];
+            f1.flags()[i + 3] = f2.flags()[i + 3] && f3.flags()[i + 3] && f4.flags()[i + 3];
+            f1.flags()[i + 4] = f2.flags()[i + 4] && f3.flags()[i + 4] && f4.flags()[i + 4];
+            f1.flags()[i + 5] = f2.flags()[i + 5] && f3.flags()[i + 5] && f4.flags()[i + 5];
         }
 
         if (f4.mValue != 0) {
             f1.mValue = f4.mValue;
-            extra = f4.mExtra;
+            f1.mExtra = f4.mExtra;
         } else {
             f1.mValue = f2.mValue;
-            extra = f2.mExtra;
+            f1.mExtra = f2.mExtra;
         }
     }
 
     if (me0) {
-        char ok = ((FeedFilterStub*)me0)->AllHaveAssets(*(uint32_t*)((char*)me0 + 0x18));
+        struct FFH {
+            static uint32_t IdOf(void* p) { return *(uint32_t*)((char*)p + 0x18); }
+        };
+        uint32_t fid = FFH::IdOf(me0);
+        char ok = ((FeedFilterStub*)me0)->AllHaveAssets(fid);
         if (!ok)
-            f1.mFlags[5] = 0;
+            f1.flags()[5] = 0;
     }
 
     if (me0) {
-        AssetBrowserObj* ab = (AssetBrowserObj*)SP::AssetBrowser();
-        if (ab && ab->m1cc != 0 &&
-            (ab->m1cc == 0x9ea3031au || ab->m1cc == 0x4178b8e8u)) {
-            void* pv = ((ModeViewGetter*)me0)->Get(false);
-            char* pBegin = *(char**)pv;
-            char* pEnd = *((char**)pv + 1);
-            bool all = true;
-            if (pBegin != pEnd) {
-                int n = (int)(pEnd - pBegin) / 0x34;
-                for (int i = 0; i < n; ++i) {
-                    if (FUN_004bb860(*(uint32_t*)(pBegin + i * 0x34)) != 0x2b978c46u)
-                        all = false;
+        if (SP::AssetBrowser() && ((AssetBrowserObj*)SP::AssetBrowser())->m1cc != 0) {
+            uint32_t modeId = ((AssetBrowserObj*)SP::AssetBrowser())->m1cc;
+            if (modeId == 0x9ea3031au || modeId == 0x4178b8e8u) {
+                struct ModeItem { uint32_t id; char pad[0x30]; };
+                struct ModeVec {
+                    ModeItem* mpBegin;
+                    ModeItem* mpEnd;
+                    bool empty() const { return mpBegin == mpEnd; }
+                    size_t size() const { return (size_t)(mpEnd - mpBegin); }
+                };
+                ModeVec* pv = (ModeVec*)((ModeViewGetter*)me0)->Get(false);
+                if (!pv->empty()) {
+                    bool all = true;
+                    for (size_t i = 0; i < pv->size(); ++i) {
+                        if (FUN_004bb860(pv->mpBegin[i].id) != 0x2b978c46u)
+                            all = false;
+                    }
+                    if (all) {
+                        f1.flags()[13] = 1;
+                        f1.flags()[14] = 1;
+                        f1.flags()[15] = 1;
+                        f1.flags()[16] = 1;
+                        f1.flags()[17] = 1;
+                    }
                 }
             }
-            if (all) {
-                f1.mFlags[13] = 1;
-                f1.mFlags[14] = 1;
-                f1.mFlags[15] = 1;
-                f1.mFlags[16] = 1;
-                f1.mFlags[17] = 1;
-            }
         }
     }
 
+    bool extra = f1.mExtra;
     int idx = FindIndex0066a5c0(f1.mValue);
-    if (idx == 0x18 || !f1.mFlags[idx]) {
+    if (idx == 0x18 || !f1.flags()[idx]) {
         idx = FindIndex0066a5c0(f2.mValue);
         extra = f2.mExtra;
     }
-    if (idx == 0x18 || !f1.mFlags[idx]) {
+    if (idx == 0x18 || !f1.flags()[idx]) {
         idx = FindIndex0066a5c0(f3.mValue);
         extra = f3.mExtra;
     }
-    if (m1a4 != idx || m1a0 == 0x18 || !f1.mFlags[m1a0])
+    if (m1a4 != idx || m1a0 == 0x18 || !f1.flags()[m1a0])
         SetEntryState(idx, extra);
     m1a4 = idx;
 
-    AssetBrowserObj* ab2 = (AssetBrowserObj*)SP::AssetBrowser();
-    SP::cSPUIAnimator* animator = ab2 ? (SP::cSPUIAnimator*)ab2->m14 : 0;
+    SP::cSPUIAnimator* animator = SP::AssetBrowser()
+        ? (SP::cSPUIAnimator*)((AssetBrowserObj*)SP::AssetBrowser())->m14 : 0;
+
+    typedef LocalAnim (__cdecl *PosFn)(void*, ::Vec2, float, float, int);
+    typedef LocalAnim (__cdecl *ScaleFn)(void*, float, float, float, int);
 
     int position = 0;
-    for (int i = 0; i < 0x18; ++i) {
-        void* p = mWinArray[i];
-        if (!p)
+    struct WinRef {
+        IWin2* mp;
+        IWin2* operator->() const { return mp; }
+        IWin2* get() const { return mp; }
+        operator bool() const { return mp != 0; }
+    };
+    WinRef* slot = (WinRef*)mWinArray;
+    for (int i = 0; i < 0x18; ++i, ++slot) {
+        if (!slot->mp)
             continue;
 
-        unsigned int uVar9;
-
-        if (!f1.mFlags[i]) {
-            // hide the window
-            if (!animator) {
-                ((void(__thiscall*)(void*, float, float))VT(p)[0x68 / 4])(p, 0.0f, 0.0f);
-            } else {
-                ((::cSPUIAnimator*)animator)->RemoveAnimation((EA::COM::IRefCount*)p, -1);
-                AnimRawTmp tmp;
-                float elapsed = GetElapsedSeconds(0.2f, 1, p, 0x9c1cab90u);
-                AnimRawTmp* r = SPUICreateWindowAnimationTargetScale(
-                    &tmp, p, 1.52587890625e-05f, elapsed);
-                ((::SPUIAnimatorImpl*)animator)->AddAnimation((AnimationStorage const*)r, (EA::COM::IRefCount*)p, 0x9c1cab90u);
-                if (tmp.mpRef)
-                    ((AnimRef*)tmp.mpRef)->Release();
-            }
-            uVar9 = 1;
-        } else {
+        if (f1.flags()[i]) {
             float fPos = (float)position * m134;
             ++position;
-            if (!animator) {
-                ((void(__thiscall*)(void*, float, float))VT(p)[0x64 / 4])(p, fPos, 0.0f);
-                ((void(__thiscall*)(void*, float, float))VT(p)[0x68 / 4])(p, m12c, m130);
-            } else {
-                ((::cSPUIAnimator*)animator)->RemoveAnimation((EA::COM::IRefCount*)p, -1);
-                if (!(((unsigned int(__thiscall*)(void*))VT(p)[0x28 / 4])(p) & 0x10)) {
-                    AnimRawTmp tmp;
-                    float elapsed = GetElapsedSeconds(0.2f, 2, p, 0x4b0531a7u);
-                    AnimRawTmp* r = SPUICreateWindowAnimationTargetPosition(
-                        &tmp, p, fPos, 0.0f, elapsed);
-                    ((::SPUIAnimatorImpl*)animator)->AddAnimation((AnimationStorage const*)r, (EA::COM::IRefCount*)p, 0x4b0531a7u);
-                    if (tmp.mpRef)
-                        ((AnimRef*)tmp.mpRef)->Release();
+            if (animator) {
+                ((::cSPUIAnimator*)animator)->RemoveAnimation((EA::COM::IRefCount*)slot->get(), -1);
+                if (((*slot)->GetFlags() & 0x10) != 0) {
+                    (*slot)->SetPos(fPos, 0.0f);
                 } else {
-                    ((void(__thiscall*)(void*, float, float))VT(p)[0x64 / 4])(p, fPos, 0.0f);
+                    ((::SPUIAnimatorImpl*)animator)->AddAnimation(
+                        (AnimationStorage const*)&((PosFn)(void*)SPUICreateWindowAnimationTargetPosition)(
+                            slot->get(), ::Vec2(fPos, 0.0f), ::GetElapsedSeconds(), 0.2f, 2),
+                        (EA::COM::IRefCount*)slot->get(), 0x4b0531a7u);
                 }
-                AnimRawTmp tmp2;
-                float elapsed2 = GetElapsedSeconds(0.2f, 2, p, 0x9c1cab90u);
-                AnimRawTmp* r2 = SPUICreateWindowAnimationTargetScale(
-                    &tmp2, p, 1.0f, elapsed2);
-                ((::SPUIAnimatorImpl*)animator)->AddAnimation((AnimationStorage const*)r2, (EA::COM::IRefCount*)p, 0x9c1cab90u);
-                if (tmp2.mpRef)
-                    ((AnimRef*)tmp2.mpRef)->Release();
+                {
+                    IWin2* w = slot->get();
+                    ((::SPUIAnimatorImpl*)animator)->AddAnimation(
+                        (AnimationStorage const*)&((ScaleFn)(void*)SPUICreateWindowAnimationTargetScale)(
+                            w, 1.0f, ::GetElapsedSeconds(), 0.2f, 2),
+                        (EA::COM::IRefCount*)w, 0x9c1cab90u);
+                }
+            } else {
+                (*slot)->SetPos(fPos, 0.0f);
+                (*slot)->SetSize(m12c, m130);
             }
-            uVar9 = 0;
+            (*slot)->SetFlag(0x10, false);
+        } else {
+            if (animator) {
+                ((::cSPUIAnimator*)animator)->RemoveAnimation((EA::COM::IRefCount*)slot->get(), -1);
+                {
+                    IWin2* w = slot->get();
+                    ((::SPUIAnimatorImpl*)animator)->AddAnimation(
+                        (AnimationStorage const*)&((ScaleFn)(void*)SPUICreateWindowAnimationTargetScale)(
+                            w, 1.52587890625e-05f, ::GetElapsedSeconds(), 0.2f, 1),
+                        (EA::COM::IRefCount*)w, 0x9c1cab90u);
+                }
+            } else {
+                (*slot)->SetSize(0.0f, 0.0f);
+            }
+            (*slot)->SetFlag(0x10, true);
         }
-
-        ((void(__thiscall*)(void*, int, unsigned int))VT(p)[0x7c / 4])(p, 0x10, uVar9);
     }
 }
 
@@ -3907,55 +3961,56 @@ char cSPUIAssetGrid_s0065_35b0::HandleMessage(int wparam, unsigned lparam)
 
     if ((lparam & 0xffffffbf) == 0) {
         if (wparam == 0x21 || wparam == 0x22) {
-            void* window = *(void**)((char*)*(void**)(s + 0x18c) + 0x20);
-            int visible = (*(int(__thiscall**)(void*))((char*)*(void**)window + 0x40))(window);
-            int total = (*(int(__thiscall**)(void*))((char*)*(void**)window + 0x48))(window);
+            int visible = (*(int(__thiscall**)(void*))((char*)*(void**)(*(void**)((char*)*(void**)(s + 0x18c) + 0x20)) + 0x40))(*(void**)((char*)*(void**)(s + 0x18c) + 0x20));
+            int total = (*(int(__thiscall**)(void*))((char*)*(void**)(*(void**)((char*)*(void**)(s + 0x18c) + 0x20)) + 0x48))(*(void**)((char*)*(void**)(s + 0x18c) + 0x20));
             int step;
-            if (total < visible)
-                step = visible - total;
-            else
+            if (visible <= total)
                 step = 1;
+            else
+                step = visible - total;
             if (wparam == 0x21)
                 step = -step;
-            float offset = (float)step + *(float*)(s + 0x180);
-            if (!(offset > 0.0f))
-                offset = 0.0f;
-            if (*(float*)(s + 0x188) <= offset)
-                offset = *(float*)(s + 0x188);
-            *(float*)(s + 0x180) = offset;
+            *(float*)(s + 0x180) = SseClamp((float)step + *(float*)(s + 0x180), 0.0f, *(float*)(s + 0x188));
             s[0x190] = 1;
             SPUIHelpers_UpdateMouseFocus(1);
             return 1;
         }
-        if (wparam == 0x25 || wparam == 0x26 || wparam == 0x27 || wparam == 0x28) {
-            int index = (wparam == 0x25 || wparam == 0x26) ? GridScanFwd() : GridScanRev();
+        if (wparam == 0x26 || wparam == 0x28 || wparam == 0x25 || wparam == 0x27) {
+            int index;
+            if (wparam == 0x26 || wparam == 0x25)
+                index = GridScanFwd();
+            else if (wparam == 0x28 || wparam == 0x27)
+                index = GridScanRev();
+            else
+                return 1;
+            if (index == -1)
+                return 1;
             char* grid = *(char**)(s + 0xe8);
-            if (index != -1 && *(void**)(grid + index * 0x20 + 0x10) != 0) {
-                const int columns = *(int*)(s + 0x110);
-                const int count = (int)((*(char**)(s + 0xec) - grid) >> 5);
-                int next = index;
-                switch (wparam) {
-                case 0x25:
-                    if (index % columns != 0)
-                        next = index - 1;
-                    break;
-                case 0x26:
-                    if (columns <= index)
-                        next = index - columns;
-                    break;
-                case 0x27:
-                    if (index != count - 1 && index % columns != columns - 1)
-                        next = index + 1;
-                    break;
-                case 0x28:
-                    if (index < count - columns)
-                        next = columns + index;
-                    break;
-                }
-                void* entry = *(void**)(grid + next * 0x20 + 0x10);
-                if (next != index && entry != 0 && *(char*)((char*)entry + 0xf4) != 0)
-                    ((cSPUIAssetView*)entry)->SelectAsset(0, 1, 0, 0, 0);
+            if (*(void**)(grid + index * 0x20 + 0x10) == 0)
+                return 1;
+            int next = index;
+            switch (wparam) {
+            case 0x26:
+                if (index >= *(int*)(s + 0x110))
+                    next = index - *(int*)(s + 0x110);
+                break;
+            case 0x28:
+                if (index < (int)((*(char**)(s + 0xec) - grid) >> 5) - *(int*)(s + 0x110))
+                    next = index + *(int*)(s + 0x110);
+                break;
+            case 0x25:
+                if (index % *(int*)(s + 0x110) != 0)
+                    next = index - 1;
+                break;
+            case 0x27:
+                if (index != (int)((*(char**)(s + 0xec) - grid) >> 5) - 1 &&
+                    index % *(int*)(s + 0x110) != *(int*)(s + 0x110) - 1)
+                    next = index + 1;
+                break;
             }
+            void* entry = *(void**)(grid + next * 0x20 + 0x10);
+            if (next != index && entry != 0 && *(char*)((char*)entry + 0xf4) != 0)
+                ((cSPUIAssetView*)entry)->SelectAsset(0, 1, 0, 0, 0);
             return 1;
         }
     }
@@ -3964,14 +4019,14 @@ char cSPUIAssetGrid_s0065_35b0::HandleMessage(int wparam, unsigned lparam)
         return 0;
     int index;
     if (wparam == 0x24) {
-        if (*(int*)(s + 0x1b0) <= 0)
+        if (*(unsigned int*)(s + 0x1b0) <= 0)
             return 0;
-        index = CheckFlag() ? 1 : 0;
+        index = ((SP::cSPUIAssetGrid_s0064_eb60*)this)->CheckFlag() ? 1 : 0;
     } else if (wparam == 0x23) {
-        const int count = *(int*)(s + 0x1b0);
+        unsigned int count = *(unsigned int*)(s + 0x1b0);
         if (count <= 0)
             return 0;
-        index = CheckFlag() ? count : count - 1;
+        index = ((SP::cSPUIAssetGrid_s0064_eb60*)this)->CheckFlag() ? count : count - 1;
     } else {
         return 0;
     }

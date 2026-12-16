@@ -2963,75 +2963,76 @@ void cSPUISettings_s0060_2940::AddTab(cSettingsTab_s0060_2940* tab, const wchar_
 // @ 0x00603260
 bool cSPUISettings_s0060_2940::Init(int a)
 {
+  extern const char g_13f6b3c[];
+  extern const wchar_t g_151d960[];
+  extern const wchar_t g_151d96c[];
+  extern const wchar_t g_151d978[];
+  extern const wchar_t g_151d984[];
+  extern const wchar_t g_151d990[];
+  extern const wchar_t g_151d99c[];
+  extern const wchar_t g_151d9a8[];
   bool rotated = false;
-  cSPUILayout_s0060_2940* p = new ((const char*)0x13f6b3c, 0, 0, 0, 0) cSPUILayout_s0060_2940();
-  if (p != mpLayout) {
-    if (p) p->AddRef();
-    cSPUILayout_s0060_2940* old = mpLayout;
-    mpLayout = p;
-    if (old) old->Release();
-  }
-  if (!((cSPUILayout*)mpLayout)->Init(L"GameSettings", 0x40464100, 1, 0x5b598f7)) {
-    cSPUILayout_s0060_2940* l = mpLayout;
-    if (l) {
-      mpLayout = 0;
-      l->Release();
+  EA::AutoRefCount<cSPUILayout>& layoutRef = *(EA::AutoRefCount<cSPUILayout>*)&mpLayout;
+  layoutRef = new (g_13f6b3c, 0, 0, 0, 0) cSPUILayout();
+  if (layoutRef->Init(L"GameSettings", 0x40464100, 1, 0x5b598f7)) {
+    IWin* win = (IWin*)layoutRef->FindWindowByID(0x43c8b98, true);
+    IWin* main = ((IWin*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
+    float rot[4];
+    rot[0] = 0.0f; rot[1] = DAT_01485720; rot[2] = 0.0f; rot[3] = gF151d728;
+    const F4* cur = AttrP1c((UIWindowInterface*)main);
+    if (cur->x != 0.0f || cur->y != 0.0f || cur->z != DAT_01485720 || cur->w != 0.0f) {
+      SPUIHelpers::SetRotation(win, rot);
+      rotated = true;
     }
-    return false;
-  }
 
-  IWin* win = mpLayout->FindWindowByID(0x43c8b98, 1);
-  IWin* main = ((IWin*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
-  float rot[4];
-  rot[0] = 0.0f; rot[1] = DAT_01485720; rot[2] = 0.0f; rot[3] = gF151d728;
-  const F4* cur = AttrP1c((UIWindowInterface*)main);
-  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != DAT_01485720 || cur->w != 0.0f) {
-    SPUIHelpers::SetRotation(win, rot);
-    rotated = true;
-  }
+    cCreditsTab13* tab0 = (cCreditsTab13*)((char*)this + 0x20);
+    AddTab(tab0, g_151d960, 0x463f008);
+    AddTab((cSettingsTab_s0060_2940*)((char*)this + 0xc0), g_151d96c, 0x437a960);
+    if (g_015fd918->sub->flag) {
+      AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x10c), g_151d984, 0x437a968);
+    } else {
+      AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x10c), g_151d978, 0x437a968);
+    }
+    AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x160), g_151d990, 0x437a978);
+    AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x1b0), g_151d99c, 0x46c1800);
+    cLastTab* last = (cLastTab*)((char*)this + 0x1dc);
+    AddTab((cSettingsTab_s0060_2940*)last, g_151d9a8, 0x679e383);
+    if (!last->OnModalWindowEnd(a)) {
+      IWin* w = (IWin*)layoutRef->FindWindowByID(0x473ff98, true);
+      if (w) {
+        w->SetFlag(2, 0);
+        w->SetFlag(0x10, 1);
+      }
+    }
+    tab0->FUN_00600c00();
+    tab0->FUN_00600e80(tab0->f9c);
+    if (rotated) SPUIHelpers::ResetWindowRotation(win);
 
-  cCreditsTab13* tab0 = (cCreditsTab13*)((char*)this + 0x20);
-  AddTab(tab0, (const wchar_t*)0x151d960, 0x463f008);
-  AddTab((cSettingsTab_s0060_2940*)((char*)this + 0xc0), (const wchar_t*)0x151d96c, 0x437a960);
-  AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x10c),
-         g_015fd918->sub->flag ? (const wchar_t*)0x151d984 : (const wchar_t*)0x151d978, 0x437a968);
-  AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x160), (const wchar_t*)0x151d990, 0x437a978);
-  AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x1b0), (const wchar_t*)0x151d99c, 0x46c1800);
-  cLastTab* last = (cLastTab*)((char*)this + 0x1dc);
-  AddTab((cSettingsTab_s0060_2940*)last, (const wchar_t*)0x151d9a8, 0x679e383);
-  if (!last->OnModalWindowEnd(a)) {
-    IWin* w = mpLayout->FindWindowByID(0x473ff98, 1);
+    IWin* w = (IWin*)layoutRef->FindWindowByID(0x473ff78, true);
     if (w) {
-      w->SetFlag(2, 0);
-      w->SetFlag(0x10, 1);
+      w->QueryChild(0x8ed27e7a)->SetState(4, 1);
+      IWin* x = (IWin*)layoutRef->FindWindowByID(((EA::UTFWin::IWindow*)w)->GetCommandId(), true);
+      if (x) {
+        x->SetFlag(2, 1);
+        x->SetFlag(1, 1);
+      }
     }
-  }
-  tab0->FUN_00600c00();
-  tab0->FUN_00600e80(tab0->f9c);
-  if (rotated) SPUIHelpers::ResetWindowRotation(win);
-
-  IWin* w = mpLayout->FindWindowByID(0x473ff78, 1);
-  if (w) {
-    w->QueryChild(0x8ed27e7a)->SetState(4, 1);
-    IWin* x = mpLayout->FindWindowByID(w->GetID(1), 1);
-    if (x) {
-      x->SetFlag(2, 1);
-      x->SetFlag(1, 1);
+    if (g_015fd918->sub->flag) {
+      w = (IWin*)layoutRef->FindWindowByID(0x473ff88, true);
+      if (w) {
+        SP::cString s;
+        s.Load(0xad7b2086, 0x473ef2e, L"*capture button*");
+        w->SetCaption(s.c_str());
+      }
     }
+    win->SetFlag(1, 1);
+    IMsgListener* h = (IMsgListener*)((char*)this + 0x10);
+    MessageServer_s0060_2940()->AddListener(h, 0x238de9c);
+    MessageServer_s0060_2940()->AddListener(h, 0x62752d3);
+    return true;
   }
-  if (g_015fd918->sub->flag) {
-    w = mpLayout->FindWindowByID(0x473ff88, 1);
-    if (w) {
-      SP::cString s;
-      s.Load(0xad7b2086, 0x473ef2e, L"*capture button*");
-      w->SetCaption(s.c_str());
-      win->SetFlag(1, 1);
-    }
-  }
-  IMsgListener* h = (IMsgListener*)((char*)this + 0x10);
-  MessageServer_s0060_2940()->AddListener(h, 0x238de9c);
-  MessageServer_s0060_2940()->AddListener(h, 0x62752d3);
-  return true;
+  layoutRef = 0;
+  return false;
 }
 
 // @ 0x006035d0

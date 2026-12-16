@@ -2158,7 +2158,7 @@ struct MetaObj_s0057_7130 {                                  // Pollinator::cAss
 };
 struct ResRef {                                   // holder whose out-of-line ctor stores + AddRefs
     void* mpObject;
-    explicit ResRef(void* p);                     // 0x00572660
+    __declspec(noalias) explicit ResRef(void* p); // 0x00572660
 };
 struct cMWModel_s0057_7130 {
     virtual void s0();
@@ -9970,8 +9970,7 @@ bool SP::cAppModeEditorBase_s0057_7130::HasSkin()
 
 // @ 0x00577650
 void SP::cAppModeEditorBase_s0057_7130::SaveSomething()
-{
-    IResMan_s0057_7130* mgr = GetManager_s0057_7130();
+{    IResMan_s0057_7130* mgr = GetManager_s0057_7130();
     void* saveArea = SP_GetSaveArea(Ref<uint32_t>(this, 0x2ac));
     GetTexSvc()->Slot68(Ref<void*>(this, 0x28c));
     ModelRes* model = new ("Editor", 0, 0, 0, 0) ModelRes();
@@ -9991,10 +9990,13 @@ void SP::cAppModeEditorBase_s0057_7130::SaveSomething()
         model->Release();
         return;
     }
-    if (FlushFactory(Ref<void*>(this, 0x154))) {
-        ThumbRes* t = new ("Editor", 0, 0, 0, 0) ThumbRes();
-        ResRef tr(t);
-        ThumbRes* th = (ThumbRes*)tr.mpObject;
+    void* fac = Ref<void*>(this, 0x154);
+    if (FlushFactory(fac)) {
+        ThumbRes* th;
+        {
+            ResRef tr(new ("Editor", 0, 0, 0, 0) ThumbRes());
+            th = (ThumbRes*)tr.mpObject;
+        }
         Fn46d840(model, th);
         ResKey3 tk = *newKey;
         tk.b = 0xf43029a;
@@ -10009,32 +10011,40 @@ void SP::cAppModeEditorBase_s0057_7130::SaveSomething()
         th->Release();
     }
     bool pollen = false;
-    int mode = Ref<int>(this, 0x388);
-    if (((mode == 2 && Ref<char>(this, 0x4b5) != 0 && Field<cMWModel_s0057_7130>(this, 0x9c)->mKey.b != 0x3d97a8e4) || mode == 1) &&
+    if (((Ref<int>(this, 0x388) == 2 && Ref<char>(this, 0x4b5) != 0 && Field<cMWModel_s0057_7130>(this, 0x9c)->mKey.b != 0x3d97a8e4) || Ref<int>(this, 0x388) == 1) &&
         Fn4f3d60(Ref<Bits128_s0057_7130>(this, 0x58), g_validBits))
         pollen = true;
-    MetaObj_s0057_7130* mo = new ("Pollinator", 0, 0, 0, 0) MetaObj_s0057_7130();
-    ResRef mr(mo);
-MetaObj_s0057_7130* meta = (MetaObj_s0057_7130*)mr.mpObject;
-#define META meta
+    ResRef mr(new ("Pollinator", 0, 0, 0, 0) MetaObj_s0057_7130());
     cMWModel_s0057_7130* ped = Field<cMWModel_s0057_7130>(this, 0x9c);
     ResKey3* parentKey = (ResKey3*)((char*)this + 0x1d0);
-    META->Set(newKey, ped->Slot1(), ped->Slot3(), ((SubObj5*)((char*)this + 0xc))->Slot5(), parentKey, pollen);
-    bool w3 = mgr->WriteResource(META, 0, saveArea, 0, 0);
-    bool w4 = FUN_006ad010(META);
+    ((MetaObj_s0057_7130*)mr.mpObject)->Set(newKey, ped->Slot1(), ped->Slot3(), ((SubObj5*)((char*)this + 0xc))->Slot5(), parentKey, pollen);
+    bool w3 = mgr->WriteResource(mr.mpObject, 0, saveArea, 0, 0);
+    bool w4;
+    if ((uintptr_t)mr.mpObject & 0x100) w4 = FUN_006ad010(mr.mpObject);
+    else w4 = FUN_006ad010(mr.mpObject);
     if (w3 && w4) {
         cImportExport* ie = GetImportExport();
-        if (ie)
-            ((SP::Thumbnail::cImportExport_s005f_a8d0*)ie)->CreateExportThumb(model, Field<ImgObj>(this, 0x28c)->GetPixels(), saveArea, 0, 0);
-        if (!pollen) {
+        if (ie) {
+            void* pixels = Field<ImgObj>(this, 0x28c)->GetPixels();
+            ((SP::Thumbnail::cImportExport_s005f_a8d0*)ie)->CreateExportThumb(model, pixels, saveArea, 0, 0);
+        }
+        if (pollen) {
+            if (!((IAuth*)SP::Pollen::AuthManager())->Slot24())
+                ((SP::cAppModeEditorBase_s0057_18f0*)this)->PostDone(&Field<cMWModel_s0057_7130>(this, 0x9c)->mKey);
+        } else {
             Ref<char>(this, 0x4b0) = 1;
-        } else if (!((IAuth*)SP::Pollen::AuthManager())->Slot24()) {
-            ((SP::cAppModeEditorBase_s0057_18f0*)this)->PostDone(&Field<cMWModel_s0057_7130>(this, 0x9c)->mKey);
         }
         if (model->mKey.b == 0x2b978c46) {
-            int* vb = Ref<int*>(this, 0x588);
-            int* ve = Ref<int*>(this, 0x58c);
-            if (vb == ve) {
+            if (Ref<int*>(this, 0x588) != Ref<int*>(this, 0x58c)) {
+                int* vb = Ref<int*>(this, 0x588);
+                _ReadWriteBarrier();
+                int n = Ref<int*>(this, 0x58c) - vb;
+                for (int i = 0; i < n; i++) {
+                    int part = Ref<int*>(this, 0x588)[i];
+                    if (part)
+                        SummarizeVehiclePart(newKey, part);
+                }
+            } else {
                 if (Ref<char>(this, 0x4b8) != 0 && GetModelCategory(parentKey) == 1) {
                     SummarizePart(parentKey, newKey, 0xa426730b);
                     SummarizePart(parentKey, newKey, 0xad56080c);
@@ -10042,18 +10052,11 @@ MetaObj_s0057_7130* meta = (MetaObj_s0057_7130*)mr.mpObject;
                     SummarizePart(parentKey, newKey, 0xbeb528cb);
                     SummarizePart(parentKey, newKey, 0x2db6dad3);
                 }
-            } else {
-                int n = ve - vb;
-                for (int i = 0; i < n; i++) {
-                    int part = Ref<int*>(this, 0x588)[i];
-                    if (part)
-                        SummarizeVehiclePart(newKey, part);
-                }
             }
         }
     }
-    if (META)
-        META->Release();
+    if (mr.mpObject)
+        ((MetaObj_s0057_7130*)mr.mpObject)->Release();
     model->Release();
 }
 

@@ -3369,7 +3369,8 @@ struct PluginObj {
     void* FUN_00b81630(void*, void*);                   // 0x00b81630
     void* FUN_00b7f190(void*, void*);                   // 0x00b7f190
     void* FUN_00ff3f00();                               // 0x00ff3f00
-    bool  FUN_00f41420(void*, void*, int, int);         // 0x00f41420
+    bool  FUN_00f41420(void*, void*, bool, int);        // 0x00f41420
+    void* FUN_00f3d780(void*);                          // 0x00f3d780
     bool  FUN_00f3b9e0(void*, void*, int);              // 0x00f3b9e0
     void* FUN_00f3e8a0(void*);                          // 0x00f3e8a0
     void  FUN_00f3bbd0(void*, int);                     // 0x00f3bbd0
@@ -5047,25 +5048,32 @@ void FUN_00ef2b20(float)
 {
     SP::cGameNounManager* m = SP_NounManager();
     SP::cGameNounManager::tGameDataVector* src = m->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00ef2640, FUN_00b1e500, 0x70703b3);
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& objs = src->mObjects;
 
-    void*  local[8];
-    PtrVec vec;
-    vec.mpBegin = local;
-    vec.mpEnd = local;
-    vec.mpCapacity = local + 8;
+    struct FixedPtrVec : PtrVec {
+        uint32_t mOverflowAllocator;
+        void* mpPoolBegin;
+        uint32_t mUnknown14;
+        void* mBuffer[8];
+    } vec;
+    vec.mpPoolBegin = vec.mBuffer;
+    vec.mpEnd = vec.mBuffer;
+    vec.mpBegin = vec.mBuffer;
+    vec.mpCapacity = vec.mBuffer + 8;
 
-    int n = src->mObjects.mpEnd - src->mObjects.mpBegin;
+    int n = objs.mpEnd - objs.mpBegin;
     for (int i = 0; i < n; ++i) {
-        INoun* noun = (INoun*)src->mObjects.mpBegin[i];
+        INoun* __restrict noun = (INoun*)objs.mpBegin[i];
         if (noun == 0) continue;
         if (noun->v2c() != 0) continue;
         if (((cTribeTool*)noun)->bcc800() <= g_15acb44) continue;
-        noun->v00();
         void* item = noun;
+        noun->v00();
         if (vec.mpEnd < vec.mpCapacity) {
             void** slot = vec.mpEnd++;
             if (slot != 0) {
                 *slot = noun;
+                _ReadWriteBarrier();
                 noun->v00();
             }
         } else {
@@ -5076,14 +5084,21 @@ void FUN_00ef2b20(float)
     }
 
     int cnt = vec.mpEnd - vec.mpBegin;
-    for (int i = 0; i < cnt; ++i)
-        SP_NounManager()->RemoveNoun((SP::cGameData*)vec.mpBegin[i]);
+    for (int i = 0; i < cnt; ++i) {
+        void* obj;
+        if ((uintptr_t)vec.mpBegin & 0x100) obj = vec.mpBegin[i];
+        else if ((uintptr_t)vec.mpBegin & 0x200) obj = vec.mpBegin[i];
+        else if ((uintptr_t)vec.mpBegin & 0x400) obj = vec.mpBegin[i];
+        else obj = vec.mpBegin[i];
+        SP_NounManager()->RemoveNoun((SP::cGameData*)obj);
+    }
 
-    for (void** p = vec.mpBegin; p < vec.mpEnd; ++p) {
+    void** end = vec.mpEnd;
+    for (void** p = vec.mpBegin; p < end; ++p) {
         if (*p != 0)
             ((INoun*)*p)->v04();
     }
-    if (vec.mpBegin != 0 && vec.mpBegin != local)
+    if (vec.mpBegin != 0 && vec.mpBegin != vec.mpPoolBegin)
         operator delete[](vec.mpBegin);
 }
 
@@ -5279,27 +5294,36 @@ cLayerKeyProvider* __fastcall FUN_00ef45b0(cLayerKeyProvider* self, void* dummy,
 // @ 0x00ef4620
 void __fastcall FUN_00ef4620(cLayerKeyProvider* self, void* dummy, void* param)
 {
-    void* pm;
+    struct PropBag {
+        virtual void AddRef() {}
+        virtual void Release() {}
+    };
+    struct PropMgr {
+        virtual void s00() {}
+        virtual void s04() {}
+        virtual void s08() {}
+        virtual void s0c() {}
+        virtual void s10() {}
+        virtual void s14() {}
+        virtual void s18() {}
+        virtual void s1c() {}
+        virtual void s20() {}
+        virtual void s24() {}
+        virtual void s28() {}
+        virtual bool GetPropertyList(int a, int b, PropBag** out) { return false; }
+    };
 
     self->LayerInit(param);
-    void* bag = 0;
-    pm = SP_PropertyManager();
-    ResetWindow(&bag);
-    if (PropertyManager_Get(pm, self->m04, self->m0C, &bag)) {
-        SP::GetPropertyAsText((SP::cPropertyList const*)bag, 0x71e9bd1, (SP::cString*)&self->mName);
+    EA::AutoRefCount<PropBag> bag;
+    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    if (pm->GetPropertyList(self->m04, self->m0C, bag.AsPPTypeParam())) {
+        SP::GetPropertyAsText((SP::cPropertyList const*)bag.mpObject, 0x71e9bd1, (SP::cString*)&self->mName);
         self->mKeyInstance = 0;
-        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)bag, 0x5cd8beab, (unsigned int*)&self->mKeyInstance);
-        self->mKeyA.mId = 0;
-        self->mKeyA.mType = 0;
-        self->mKeyA.mSub = 0;
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)bag, 0xaeb7704e, (EA::ResourceMan::Key*)&self->mKeyA);
-        self->mKeyB.mId = 0;
-        self->mKeyB.mType = 0;
-        self->mKeyB.mSub = 0;
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)bag, 0xf9efbb, (EA::ResourceMan::Key*)&self->mKeyB);
-    }
-    if (bag) {
-        WndRelease(bag);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)bag.mpObject, 0x5cd8beab, (unsigned int*)&self->mKeyInstance);
+        *(EA::ResourceMan::Key*)&self->mKeyA = EA::ResourceMan::Key();
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)bag.mpObject, 0xaeb7704e, (EA::ResourceMan::Key*)&self->mKeyA);
+        *(EA::ResourceMan::Key*)&self->mKeyB = EA::ResourceMan::Key();
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)bag.mpObject, 0xf9efbb, (EA::ResourceMan::Key*)&self->mKeyB);
     }
 }
 
@@ -7289,42 +7313,46 @@ bool CEditor_s00ef_7d90::FUN_00ef8820(int param_2)
 // @ 0x00ef8860
 void CEditor_s00ef_7d90::FUN_00ef8860()
 {
-    int param_1 = (int)this;
-    int iVar3 = *(int*)(param_1 + 0x30);
-    if (iVar3 == -1)
+    cScenarioTutorials* self = (cScenarioTutorials*)this;
+    int step = self->mCurStep;
+    if (step == -1)
         return;
-    int iVar1 = *(int*)(param_1 + 0x34);
-    if (iVar1 == -1)
+    int lesson = self->mCurLesson;
+    if (lesson == -1)
         return;
-    int* table = 0;
-    if (iVar1 == 0)
-        table = (int*)(0x148b450 + iVar3 * 0x10);
-    else if (iVar1 == 1)
-        table = (int*)(0x148b510 + iVar3 * 0x10);
+    StepInfo* table = 0;
+    if (lesson == 0)
+        table = &gStepInfo0[step];
+    else if (lesson == 1)
+        table = &gStepInfo1[step];
     if (table) {
-        int i = table[0];
-        while (i <= table[1]) {
-            ((Stub*)((char*)param_1 + 0x5c))->FUN_00a23d20(&i);
-            ++i;
+        for (int i = table->lo; i <= table->hi; ++i) {
+            int key = i;
+            ((PHTable*)&self->mSeenSteps)->Erase(&key);
         }
         for (int k = 0; k != 0xad; ++k)
-            ((Stub*)param_1)->FUN_00ef7ec0(k);
+            ((CatUpdate*)self)->f(k);
     }
-    int o = (int)((Stub*)(*(void**)((char*)(*(void**)(char*)&g_simMgr) + 0x14)))->FUN_00ed4b50(*(int*)(param_1 + 0x34));
-    if (o) {
-        void* sub = *(void**)(o + 0x1c);
-        ((VObj*)sub)->s31(1, 0);
+    int curLesson = self->mCurLesson;
+    _ReadWriteBarrier();
+    cTutorialPage* page = gTutorialApp->mpRoot->GetPage(curLesson);
+    if (page) {
+        IWindow_s00ef_8dc0* w;
+        if ((uintptr_t)self & 0x100)
+            w = page->mpWindowB.mp;
+        else
+            w = page->mpWindowB.mp;
+        w->SetFlag(1, false);
     }
-    *(int*)(param_1 + 0x30) = -1;
-    *(int*)(param_1 + 0x34) = -1;
-    *(char*)(param_1 + 0x3b) = 0;
-    *(char*)(param_1 + 0x3d) = 0;
-    *(char*)(param_1 + 0x3e) = 0;
-    *(char*)(param_1 + 0x3f) = 0;
-    *(char*)(param_1 + 0x40) = 0;
-    *(int*)(param_1 + 0x44) = -1;
-    *(short*)(param_1 + 0x38) = 0;
-    *(char*)(param_1 + 0x3a) = 0;
+    self->mCurStep = -1;
+    self->mCurLesson = -1;
+    self->mFlag3b = 0;
+    self->mFlag3d = 0;
+    self->mFlag3e = 0;
+    self->mFlag3f = 0;
+    self->mFlag40 = 0;
+    self->mField44 = -1;
+    memset(self->pad38, 0, 3);
 }
 
 // @ 0x00ef8940
@@ -9379,15 +9407,14 @@ bool Scene::FUN_00efeae0(int arg)
         bool flag = (g_15acb40 != 0 && arg != 0 && (void*)arg == g_016c7b88_s00ef_dee0->mpHover);
         bl = ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420(o, o, flag, 0);
 
-        SceneState* g = g_016c7b88_s00ef_dee0;
-        if (g_15acb40 != 0 && arg != 0 && (void*)arg == g->mTarget.mpObj) {
+        if (g_15acb40 != 0 && arg != 0 && (void*)arg == g_016c7b88_s00ef_dee0->mTarget.mpObj) {
+            SceneState* g = g_016c7b88_s00ef_dee0;
             ListItem32* p = g->mpItems;
             ListItem32* end = g->mpItemsEnd;
             while (p != end) {
-                int elem = p->mId;
-                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420((void*)elem, o, 0, 1);
-                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3b9e0((void*)elem,
-                         FUN_00b18e00((VObj*)(FUN_00f3d780((void*)elem))), 1);
+                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420((void*)p->mId, o, false, 1);
+                void* obj = FUN_00b18e00((VObj*)(((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3d780((void*)p->mId)));
+                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3b9e0((void*)p->mId, obj, 1);
                 ++p;
             }
         }
@@ -9528,9 +9555,8 @@ void* UI_s00ef_ee60::f_efeee0(int param)
     Vec3 v;
     efQuat4 q;
     FUN_00efc930(&v);
-    GObj* model = (GObj*)FUN_00b3d350_s00ef_ee60();
+    ((cPlanetModel_s00b7_ea80*)FUN_00b3d350_s00ef_ee60())->BuildSurfaceOrientation((Quat*)&q, (Vec3 const*)&v);
     void* r;
-    ((cPlanetModel_s00b7_ea80*)model)->BuildSurfaceOrientation((Quat*)&q, (Vec3 const*)&v);
     if (param == -2) {
         r = pGame->F43420(&v, &q);
     } else {
@@ -9538,14 +9564,14 @@ void* UI_s00ef_ee60::f_efeee0(int param)
         r = pGame->F44370(param, &v, &q, -1.0f);
     }
     pGame->F427C0();
-    float f = (float)(g_016c7d20 == 0.0f);
-    g_016c7d20 = f;
+    g_016c7d20 = (float)(g_016c7d20 == 0.0f);
+    float f = g_016c7d20;
     void* at = GetSystemAT();
     if (at) {
-        ((void (__thiscall*)(void*, int))(*(void***)at)[0x38/4])(at, 0x3cdd1a9);
-        ((void (__thiscall*)(void*, int, int))(*(void***)at)[0x40/4])(at, 0x34753a7, 0xcb1fdf45);
-        ((void (__thiscall*)(void*, float))(*(void***)at)[0x3c/4])(at, f);
-        ((void (__thiscall*)(void*))(*(void***)at)[0x58/4])(at);
+        VCall1(at, 0x38, 0x3cdd1a9);
+        VCall2I(at, 0x40, 0x34753a7, 0xcb1fdf45);
+        VCall2F(at, 0x3c, 0x34753aa, f);
+        VCall0(at, 0x58);
     }
     return r;
 }
@@ -9582,8 +9608,6 @@ void UI_s00ef_ee60::f_eff030()
 // @ 0x00eff0c0
 void UI_s00ef_ee60::f_eff0c0()
 {
-    void* volatile self = this;
-    __declspec(align(16)) volatile float stagedLerp;
     if (((MgrState*)g_mgr)->p20 == 0) return;
 
     Object1b0* o = (Object1b0*)pGame->p1b0;
@@ -9591,24 +9615,35 @@ void UI_s00ef_ee60::f_eff0c0()
     void* firstArg = 0;
     void* secondArg = 0;
 
+    struct MorphObject {
+        virtual void Slot00() = 0; virtual void Slot01() = 0; virtual void Slot02() = 0; virtual void Slot03() = 0;
+        virtual void Slot04() = 0; virtual void Slot05() = 0; virtual void Slot06() = 0; virtual void Slot07() = 0;
+        virtual void Slot08() = 0; virtual void Slot09() = 0; virtual void Slot10() = 0; virtual void Slot11() = 0;
+        virtual void Slot12() = 0; virtual float GetMorphValue() = 0;
+    };
+    struct FrameSlot {
+        int pad;
+        __forceinline FrameSlot() {}
+    };
+
     if (o != 0) {
         void* h = ((MgrState*)g_mgr)->handle;
         if (h != 0 && (((MgrState*)g_mgr)->pC == 0 || ((MgrState*)g_mgr)->p10 != 0)) {
-            obj = FUN_00b18e00((VObj*)h);
+            FrameSlot slot;
+            if (slot.pad & 1) obj = FUN_00b18e00((VObj*)h);
+            else obj = FUN_00b18e00((VObj*)h);
 
             OrientationState* s = o->p4;
-            if (s->f64 > s->f60) {
+            if ((float)(s->f64 > s->f60) != 0.0f) {
                 void* ring = ((MgrState*)g_mgr)->p5c;
-                stagedLerp = ((float(__thiscall*)(void*))Vt(obj)[0x34 / 4])(obj);
-                stagedLerp -= 3.0f;
-                ((cMorphHandle_s00c6_5940*)ring)->SetTLerp(stagedLerp);
+                ((cMorphHandle_s00c6_5940*)ring)->SetTLerp(((MorphObject*)obj)->GetMorphValue() - 3.0f);
                 firstArg = obj;
             }
 
             s = o->p4;
-            if (s->f5c > s->f58) {
-                ((cMorphHandle_s00c6_5940*)((MgrState*)g_mgr)->p60)->SetTLerp(o->value0c);
+            if ((float)(s->f5c > s->f58) != 0.0f) {
                 secondArg = obj;
+                ((cMorphHandle_s00c6_5940*)((MgrState*)g_mgr)->p60)->SetTLerp(o->value0c);
             }
         }
     }
@@ -9625,7 +9660,6 @@ void UI_s00ef_ee60::f_eff0c0()
         void* p = ((MgrState*)g_mgr)->p60;
         ((void(__thiscall*)(void*, void*))Vt(p)[0x54 / 4])(p, secondArg);
     }
-    self = this;
 }
 
 // @ 0x00eff1e0

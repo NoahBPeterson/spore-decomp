@@ -1111,22 +1111,22 @@ bool cCollectableItems::UnlockItemsFromSet(fixed_vector_u64& out, uint64_t setId
 // @ 0x00597910
 bool cCollectableItems::UnlockItemFromRowType(fixed_vector_u64& out, int state, int maxLevel, int unused, const void* resourceKey)
 {
+    bool result = false;
     out.erase(out.mpBegin, out.mpEnd);
     cItemDataResource* table = 0;
     if (resourceKey)
         GetItemDataResource(resourceKey, &table);
-    bool result;
-    struct { fixed_vector_u64 v; uint64_t buffer[64]; } sets;
+    struct { fixed_vector_u64 v; __declspec(align(8)) uint64_t buffer[64]; } sets;
+    sets.v.mpPoolBegin = sets.buffer;
     sets.v.mpBegin = sets.v.mpEnd = sets.buffer;
     sets.v.mpCapacity = sets.buffer + 64;
-    sets.v.mpPoolBegin = sets.buffer;
     GetSets(sets.v, state, maxLevel, table);
     const int n = (int)(sets.v.mpEnd - sets.v.mpBegin);
     if (n > 0) {
         const uint32_t pick = sMathRandom.RandomUint32Uniform(n - 1);
-        result = UnlockItemsFromSet(out, sets.v.mpBegin[pick], maxLevel);
-    } else
-        result = false;
+        const uint64_t setId = sets.v.mpBegin[pick];
+        result = UnlockItemsFromSet(out, setId, maxLevel);
+    }
     sets.v.DoFree(sets.v.mpBegin);
     if (table)
         table->Release();

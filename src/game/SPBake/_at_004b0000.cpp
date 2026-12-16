@@ -285,45 +285,115 @@ void Vec24::Wrapper(void* a, void* b)
 // @ 0x004b0590
 void AutoRefVector::DoInsertValues(AutoRef* position, unsigned n, const AutoRef* value)
 {
-    if ((unsigned)(mpCapacity - mpEnd) < n) {
-        unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nGrow = nOldSize ? nOldSize * 2 : 1;
-        unsigned nNewSize = nGrow > nOldSize + n ? nGrow : nOldSize + n;
-        AutoRef* pNewData = nNewSize
-            ? (AutoRef*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(AutoRef), 4, 0) : 0;
-        AutoRef* pNewPos = (AutoRef*)memcpy(pNewData, mpBegin,
-            (unsigned)((char*)position - (char*)mpBegin)) + (position - mpBegin);
-        ConstructArray(pNewPos, n, value, false);
-        AutoRef* pNewEnd = (AutoRef*)memcpy(pNewPos + n, position,
-            (unsigned)((char*)mpEnd - (char*)position)) + (mpEnd - position);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    } else if (n > 0) {
-        AutoRef temp(*value);
-        unsigned nExtra = (unsigned)(mpEnd - position);
-        AutoRef* pOldEnd = mpEnd;
-        if (n < nExtra) {
-            AutoRef* result;
-            UninitializedCopyRef(&result, mpEnd - n, mpEnd, mpEnd);
-            mpEnd = pOldEnd + n;
-            AutoRef* src = pOldEnd - n;
-            AutoRef* dst = pOldEnd;
-            while (src != position) {
-                --src;
-                --dst;
-                dst->Set(src->mpObject);
-            }
-            FillRef(position, position + n, &temp);
-        } else {
-            ConstructArray(mpEnd, n - nExtra, &temp, false);
-            mpEnd = pOldEnd + (n - nExtra);
-            CopyRef(position, pOldEnd, mpEnd);
-            mpEnd = mpEnd + nExtra;
-            FillRef(position, pOldEnd, &temp);
+    struct ObjV {
+        virtual void _v0() = 0;
+        virtual void AddRef() = 0;
+        virtual void Release() = 0;
+    };
+    struct AR {
+        void* mpObject;
+        __forceinline void AddRef() { ((ObjV*)mpObject)->AddRef(); }
+        __forceinline void Release() { ((ObjV*)mpObject)->Release(); }
+        __forceinline AR() : mpObject(0) {}
+        __forceinline AR(const AR& other) : mpObject(other.mpObject) { if (mpObject != 0) AddRef(); }
+        __forceinline ~AR() { if (mpObject != 0) Release(); }
+    };
+    struct FalseType {
+        __forceinline FalseType() {}
+    };
+    struct GenIter {
+        AR* mIterator;
+        __forceinline GenIter() {}
+        __forceinline explicit GenIter(AR* const& x) : mIterator(x) {}
+        __forceinline AR* base() const { return mIterator; }
+    };
+    struct H {
+        static __forceinline unsigned int GetNewCapacity(unsigned int currentCapacity) {
+            return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
         }
+        static __forceinline AR* DoAllocate(AutoRefVector* self, unsigned int n) {
+            return n ? (AR*)EASTL_Allocate(&self->mAllocator, n * sizeof(AR), 4, 0) : 0;
+        }
+        static __forceinline void FreeBlock(void* p) {
+            void* pBlock = p;
+            operator delete[](pBlock);
+        }
+        static __forceinline void deallocate(void* p, unsigned int) {
+            if (*((unsigned int*)p - 1))
+                FreeBlock(p);
+        }
+        static __forceinline void DoFree(AR* p, unsigned int n) {
+            if (p)
+                deallocate(p, n * sizeof(AR));
+        }
+        static __forceinline AR* CopyMemcpy(AR* first, AR* last, AR* result) {
+            return (last - first) + (AR*)memcpy(result, first, (unsigned)((char*)last - (char*)first));
+        }
+        static __forceinline AR* UninitMove(AR* first, AR* last, AR* result) {
+            const bool bHasTrivialRelocate = true;
+            AR* p = CopyMemcpy(first, last, result);
+            const bool bHasTrivialCopy = true;
+            return p;
+        }
+        static __forceinline void UninitCopyPtr(AR* first, AR* last, AR* result) {
+            GenIter i;
+            FalseType m;
+            ((GenIter*(__cdecl*)(GenIter*, GenIter, GenIter, GenIter, FalseType))(void*)UninitializedCopyRef)(
+                &i, GenIter(first), GenIter(last), GenIter(result), FalseType());
+        }
+        static __forceinline void UninitFillNPtr(AR* first, unsigned int n, const AR& value) {
+            FalseType tag;
+            ((void(__cdecl*)(GenIter, unsigned int, const AR&, FalseType))(void*)ConstructArray)(
+                GenIter(first), n, value, FalseType());
+        }
+        static __forceinline AR* CopyBackwardImpl(AR* first, AR* last, AR* resultEnd) {
+            while (last != first) {
+                --last;
+                --resultEnd;
+                ((AutoRef*)resultEnd)->Set(last->mpObject);
+            }
+            return resultEnd;
+        }
+        static __forceinline AR* CopyBackwardLoop(AR* first, AR* last, AR* resultEnd) {
+            const bool bIsMove = false;
+            const bool bCanMemmove = false;
+            const bool bIsPod = false;
+            return CopyBackwardImpl(first, last, resultEnd);
+        }
+    };
+
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const AR temp(*(const AR*)value);
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            AR* const pEnd = (AR*)mpEnd;
+            if (n < nExtra) {
+                H::UninitCopyPtr((AR*)mpEnd - n, (AR*)mpEnd, (AR*)mpEnd);
+                mpEnd += n;
+                H::CopyBackwardLoop((AR*)position, pEnd - n, pEnd);
+                FillRef(position, position + n, (const AutoRef*)&temp);
+                ScratchSlots<2>();
+            } else {
+                H::UninitFillNPtr((AR*)mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyRef(position, (AutoRef*)pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillRef(position, (AutoRef*)pEnd, (const AutoRef*)&temp);
+                ScratchSlots<14>();
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = H::GetNewCapacity(nPrevSize);
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        AR* const pNewData = H::DoAllocate(this, nNewSize);
+        AR* pNewEnd = H::UninitMove((AR*)mpBegin, (AR*)position, pNewData);
+        H::UninitFillNPtr(pNewEnd, n, *(const AR*)value);
+        pNewEnd = H::UninitMove((AR*)position, (AR*)mpEnd, pNewEnd + n);
+        H::DoFree((AR*)mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = (AutoRef*)pNewData;
+        mpEnd = (AutoRef*)pNewEnd;
+        mpCapacity = (AutoRef*)(pNewData + nNewSize);
     }
 }
 

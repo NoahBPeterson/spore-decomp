@@ -28,7 +28,9 @@ struct cStarManager {
     void FUN_00bb5930(cPlanetRecord* rec, int flag);               // 0x00bb5930
     cPlanet* FUN_00baf130(unsigned int id, cPlanetRecord* rec, cPlanet* parent);   // 0x00baf130 (ret 0xc)
 };
-extern "C" cPlanetRecord* __cdecl FUN_00bbaa60(void* rec, unsigned int kind);   // 0x00bbaa60
+struct cPlanetSlot {
+    cPlanetRecord* FUN_00bbaa60(unsigned int kind);   // 0x00bbaa60 (thiscall)
+};
 
 struct cPlanetVT {
     void* pad[0xbc / 4];
@@ -43,8 +45,9 @@ void cStarManager::GetOrActivatePlanet(cPlanetRecord* rec, cPlanet** out)
     FUN_00bb5930(rec, 0);
     *out = 0;
     for (cPlanet** it = mpPlanetsBegin; it != mpPlanetsEnd; ++it) {
-        if ((*it)->mpRecord == rec) {
-            *out = *it;
+        cPlanet* p = *it;
+        if (p->mpRecord == rec) {
+            *out = p;
             break;
         }
     }
@@ -52,18 +55,22 @@ void cStarManager::GetOrActivatePlanet(cPlanetRecord* rec, cPlanet** out)
         unsigned int id = rec->GetId();
         cPlanet* parent = 0;
         if (rec->HasParent()) {
+            cPlanetRecord* parentRec = 0;
             int key = rec->GetParentKey();
             if (key != -1) {
                 unsigned int idx = (unsigned int)key & 0xffffff;
                 char* row = (char*)((int*)mpRecordTable)[(idx >> 12) * 5];
-                cPlanetRecord* parentRec = FUN_00bbaa60(((void**)row)[idx & 0xfff], (unsigned int)key >> 24);
-                if (parentRec) {
-                    ((cPlanet*)parentRec)->AddRef();
-                    if (parent) { cPlanet* old = parent; parent = 0; PlanetRelease(old); }
-                    GetOrActivatePlanet(parentRec, &parent);
-                    ((cPlanet*)parentRec)->Release0();
+                cPlanetSlot* slot = ((cPlanetSlot**)row)[idx & 0xfff];
+                cPlanetRecord* found = slot->FUN_00bbaa60((unsigned int)key >> 24);
+                if (found) {
+                    ((cPlanet*)found)->AddRef();
+                    parentRec = found;
                 }
             }
+            if (parent) { cPlanet* old = parent; parent = 0; PlanetRelease(old); }
+            GetOrActivatePlanet(parentRec, &parent);
+            if (parentRec)
+                ((cPlanet*)parentRec)->Release0();
         }
         *out = FUN_00baf130(id, rec, parent);
         if (parent) PlanetRelease(parent);

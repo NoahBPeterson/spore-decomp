@@ -1,13 +1,13 @@
 // Slice s0089b010: constructor of a large object with two sub-objects.
-// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 //
-// Complete (m0C/m10, both sub-constructors, the 0x370..0x37a block, the three head pointers).
-// Remaining difference: retail zeroes the head pointers into a fresh register (`xor eax,eax` before
-// m371/m374, then three `mov [esi+0/4/8],eax` after m374), i.e. they are not known to be zero yet at
-// that point in the original source; ours reuses ebx (already 0) and schedules the stores earlier.
-// Tried: explicit zero init at the top, inlined defaulted base/ctor, assigning from an inline helper,
-// from a zero-valued global (adds a load) and via a shared local — all keep the ebx form.
+// The three head pointers are cleared with one inline memset: that gives retail's fresh
+// `xor eax,eax` and the three dword stores after m374. Under /arch:SSE2 the same memset becomes
+// `pxor xmm0; movq` (8 bytes) plus a dword, and three separate `= 0` stores reuse ebx, so the
+// row is /arch:SSE, not /arch:SSE2 (docs/codegen.md 20.1).
 #include "types.h"
+#include <string.h>
+#pragma intrinsic(memset)
 
 extern "C" float g_01485720;   // 0x01485720
 
@@ -51,8 +51,6 @@ S89B010* S89B010::ctor()
     m37A = 0;
     m371 = 1;
     m374 = f;
-    p0 = 0;
-    p4 = 0;
-    p8 = 0;
+    memset(&p0, 0, 3 * sizeof(void*));
     return this;
 }

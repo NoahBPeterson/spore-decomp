@@ -1220,7 +1220,9 @@ public:
 
 // ---- items of slice s00ee6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    DAT_015fd918;         // 0x15fd918 app property list (also 0x15ac72c key)
-extern "C" const char g_allocName_13f6b3c[];     // 0x13f6b3c allocator name
+extern "C" const char g_allocName_13f6b3c[];
+extern "C" const EA::ResourceMan::Key g_15ac800;    // 0x015ac800
+extern "C" const EA::ResourceMan::Key g_15ac80c[3]; // 0x015ac80c     // 0x13f6b3c allocator name
 extern "C" EA::ResourceMan::Key g_15ac72c;                                                       // 0x015ac72c
 struct cXPicker {
     cXPicker();                                                                              // 0x005a5a50
@@ -2948,26 +2950,24 @@ bool __cdecl f_ee06d0(Container* c, Elem* e, int idx, void* arg4)
 // @ 0x00ee0960
 bool __cdecl f_ee0960(int key, int index, int value)
 {
-    Container* c = (Container*)g_16c7aa4->f74->Find(key);
-    Elem* e = &c->begin[index];
+    Manager* mgr = g_16c7aa4->f74;
+    Container* c = (Container*)mgr->Find(key);
+    Elem* base = c->begin;
+    Elem* e = &base[index];
     bool changed;
 
-    if (c->f20 == 0) {
-        changed = (e->v4a4 != value);
-        if (!changed)
-            return changed;
-        g_16c7aa4->f74->Lock();
-        e->v4a4 = value;
-        g_16c7aa4->f74->Unlock();
-    }
-    else {
+    if (c->f20 != 0) {
         int cur = e->v4a4;
         changed = false;
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-            if (c->begin[i].v4a4 != cur) {
-                changed = true;
-                break;
-            }
+        int i = 0;
+        if (0 < (int)(c->end - base)) {
+            do {
+                if (base[i].v4a4 != cur) {
+                    changed = true;
+                    break;
+                }
+                ++i;
+            } while (i < (int)(*(Elem* volatile*)&c->end - c->begin));
         }
         if (!changed) {
             changed = (cur != value);
@@ -2975,14 +2975,21 @@ bool __cdecl f_ee0960(int key, int index, int value)
                 return changed;
         }
         g_16c7aa4->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-            c->begin[i].v4a4 = value;
+        for (int j = 0; j < (int)((c->end - c->begin)); ++j)
+            (*(Elem* volatile*)&c->begin)[j].v4a4 = value;
         g_16c7aa4->f74->Unlock();
+    } else {
+        changed = (e->v4a4 != value);
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            e->v4a4 = value;
+            g_16c7aa4->f74->Unlock();
+        }
     }
 
     if (changed) {
-        void* p = (void*)(*(void**)((char*)g_16c7aa4->f14 + 0x18));
-        ((Obj14*)p)->SetFlag(key);
+        Ed14* ed = (Ed14*)g_16c7aa4->f14;
+        ((Obj14*)ed->F6c0200())->SetFlag(key);
         g_16c7aa4->f74->Refresh();
     }
     return changed;
@@ -2993,60 +3000,84 @@ bool __cdecl f_ee0af0(Container* c, Elem* e, int value)
 {
     bool changed = false;
     if (c->f20 != 0) {
-        int cur = e->v4bc;
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-            if (c->begin[i].v4bc != cur) {
-                changed = true;
-                break;
-            }
+        int diff = (int)((char*)c->end - (char*)c->begin);
+        int cur = *(const volatile int*)&e->v4bc;
+        int n = diff / (int)sizeof(Elem);
+        int i = 0;
+        if (n > 0) {
+            Elem* p = c->begin;
+            do {
+                if (p->v4bc != cur) {
+                    changed = true;
+                    break;
+                }
+                _ReadWriteBarrier();
+                ++i;
+                ++p;
+            } while (i < (int)(c->end - c->begin));
         }
         if (!changed) {
             changed = (cur != value);
-            if (!changed)
-                return changed;
         }
-        g_16c7aa4->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-            c->begin[i].v4bc = value;
-        g_16c7aa4->f74->Unlock();
-        return changed;
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            for (int j = 0; j < (int)(c->end - c->begin); ++j) {
+                _ReadWriteBarrier();
+                c->begin[j].v4bc = value;
+            }
+            g_16c7aa4->f74->Unlock();
+        }
+    } else {
+        changed = (e->v4bc != value);
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            e->v4bc = value;
+            g_16c7aa4->f74->Unlock();
+        }
     }
-    if (e->v4bc == value)
-        return false;
-    g_16c7aa4->f74->Lock();
-    e->v4bc = value;
-    g_16c7aa4->f74->Unlock();
-    return true;
+    return changed;
 }
 
 // @ 0x00ee0c30
 bool __cdecl f_ee0c30(Container* c, Elem* e, int value)
 {
     bool changed = false;
-    if (c->f20 == 0) {
-        if (e->v4c0 == value)
-            return false;
-        g_16c7aa4->f74->Lock();
-        e->v4c0 = value;
-        g_16c7aa4->f74->Unlock();
-        return true;
-    }
-    int cur = e->v4c0;
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-        if (c->begin[i].v4c0 != cur) {
-            changed = true;
-            break;
+    if (c->f20 != 0) {
+        int diff = (int)((char*)c->end - (char*)c->begin);
+        int cur = *(const volatile int*)&e->v4c0;
+        int n = diff / (int)sizeof(Elem);
+        int i = 0;
+        if (n > 0) {
+            Elem* p = c->begin;
+            do {
+                if (p->v4c0 != cur) {
+                    changed = true;
+                    break;
+                }
+                _ReadWriteBarrier();
+                ++i;
+                ++p;
+            } while (i < (int)(c->end - c->begin));
+        }
+        if (!changed) {
+            changed = (cur != value);
+        }
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            for (int j = 0; j < (int)(c->end - c->begin); ++j) {
+                _ReadWriteBarrier();
+                c->begin[j].v4c0 = value;
+            }
+            g_16c7aa4->f74->Unlock();
+        }
+    } else {
+        changed = (e->v4c0 != value);
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            e->v4c0 = value;
+            g_16c7aa4->f74->Unlock();
         }
     }
-    if (!changed) {
-        changed = (cur != value);
-        if (!changed)
-            return changed;
-    }
-    g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-        c->begin[i].v4c0 = value;
-    g_16c7aa4->f74->Unlock();
     return changed;
 }
 
@@ -3055,30 +3086,42 @@ bool __cdecl f_ee0d70(Container* c, Elem_s00ee_0d70* e, int value)
 {
     bool changed = false;
     if (c->f20 != 0) {
-        int cur = e->v4c4;
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-            if (c->begin[i].v4c4 != cur) {
-                changed = true;
-                break;
-            }
+        int diff = (int)((char*)c->end - (char*)c->begin);
+        int cur = *(const volatile int*)&e->v4c4;
+        int n = diff / (int)sizeof(Elem_s00ee_0d70);
+        int i = 0;
+        if (n > 0) {
+            Elem* p = c->begin;
+            do {
+                if (p->v4c4 != cur) {
+                    changed = true;
+                    break;
+                }
+                _ReadWriteBarrier();
+                ++i;
+                ++p;
+            } while (i < (int)(c->end - c->begin));
         }
         if (!changed) {
             changed = (cur != value);
-            if (!changed)
-                return changed;
         }
-        g_16c7aa4_s00ee_0d70->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-            c->begin[i].v4c4 = value;
-        g_16c7aa4_s00ee_0d70->f74->Unlock();
-        return changed;
+        if (changed) {
+            g_16c7aa4_s00ee_0d70->f74->Lock();
+            for (int j = 0; j < (int)(c->end - c->begin); ++j) {
+                _ReadWriteBarrier();
+                c->begin[j].v4c4 = value;
+            }
+            g_16c7aa4_s00ee_0d70->f74->Unlock();
+        }
+    } else {
+        changed = (e->v4c4 != value);
+        if (changed) {
+            g_16c7aa4_s00ee_0d70->f74->Lock();
+            e->v4c4 = value;
+            g_16c7aa4_s00ee_0d70->f74->Unlock();
+        }
     }
-    if (e->v4c4 == value)
-        return false;
-    g_16c7aa4_s00ee_0d70->f74->Lock();
-    e->v4c4 = value;
-    g_16c7aa4_s00ee_0d70->f74->Unlock();
-    return true;
+    return changed;
 }
 
 // @ 0x00ee0eb0
@@ -3730,12 +3773,11 @@ void Beh::F31D0()
 // @ 0x00ee3230
 void __cdecl f00ee3230(int key, void* self)
 {
-    Beh* beh = (Beh*)self;
     MGR()->F45970();
     int active = FUN_00efc520();
 
     int idx = -1;
-    for (int i = 0; i < 0xc; ++i)
+    for (u32 i = 0; i < 0xc; ++i)
     {
         if (key == (int)kTutorialTypeTable[i])
         {
@@ -3744,23 +3786,21 @@ void __cdecl f00ee3230(int key, void* self)
         }
     }
 
+    Beh* beh = (Beh*)self;
     int pid = beh->mSel;
     int other = -1;
     int found = MGR()->F3e8a0(pid);
-    int keep = pid;
     if (idx == 9 && found != 0 && !((Tut*)found)->F254D0())
     {
-        keep = -1;
         other = pid;
+        pid = -1;
     }
 
-    int res = MGR()->F43a10(active, idx, keep, other);
+    int res = MGR()->F43a10(active, idx, pid, other);
     MGR()->F45a80();
 
-    int vol = 0;
     void* au = FUN_00a206f0();
-    if (au != 0)
-        vol = VC0(au, 0x20);
+    int vol = (au != 0) ? VC0(au, 0x20) : 0;
     void* au2 = FUN_00a206f0();
     if (au2 != 0)
     {
@@ -3775,14 +3815,24 @@ void __cdecl f00ee3230(int key, void* self)
         GD4()->ToggleHint(0x6a, 0x6b);
     if (*r == 6)
     {
-        if (MGR()->F3e8a0(r[1]) != 0)
+        Mgrs* m = MGR();
+        if (m->F3e8a0(r[1]) != 0)
             GD4()->ToggleHint(0x7b, 0x7c);
     }
 
     ((cSPUIPieMenu*)beh->mpPie)->Hide();
-    beh->mbc6 = 0;
-    beh->mSel = -1;
-    beh->F31D0();
+    if ((int)self < 0)
+    {
+        beh->mbc6 = 0;
+        beh->mSel = -1;
+    }
+    else
+    {
+        beh->mbc6 = 0;
+        beh->mSel = -1;
+    }
+    void (Beh::*fn)() = ((u32)self & 0x100) ? &Beh::F31D0 : &Beh::F31D0;
+    (beh->*fn)();
     MGR()->F427c0();
 
     if (*r == 2)
@@ -5321,16 +5371,16 @@ void __thiscall SpuEd::Dtor3()
 u8 __thiscall SpuEd::InitLayout(void* parent)
 {
     u8 ret = 0;
-    void* mem = operator new[](0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
+    void* mem = operator new[](0x18, g_allocName_13f6b3c, 0, 0, 0, 0);
     XDialog* dlg = mem ? ((XDialog*)mem)->Ctor() : 0;
     XDialog* old = (XDialog*)o168;
     if (dlg != old)
     {
-        if (dlg) ((VI*)dlg)->v00();
+        if (dlg) ((VI*)dlg)->v01();
         o168 = (u32)dlg;
         if (old) ((VI*)old)->v02();
     }
-    if (!((XLayout*)o168)->Init((const void*)0x15ac800, 0, 0x5b598fa))
+    if (!((XLayout*)o168)->Init(&g_15ac800, 0, 0x5b598fa))
     {
         ((cSPUILayout*)o168)->Shutdown(1);
         if (o168)
@@ -5347,25 +5397,43 @@ u8 __thiscall SpuEd::InitLayout(void* parent)
         ((cSPUILayout*)o168)->SetParentWin((EA::UTFWin::IWindow*)parent, 1, 0x5b598fa);
         Rect* rf = ((XWin*)parent)->w14();
         Rect rc;
+        rc.x = rf->x;
+        rc.y = rf->y;
+        rc.w = rf->w;
+        rc.h = rf->h;
+        float rw = rc.w - rc.x;
+        float rh = rc.h - rc.y;
         rc.x = 0.0f;
         rc.y = 0.0f;
-        rc.w = rf->w - rf->x;
-        rc.h = rf->h - rf->y;
+        rc.w = rw;
+        rc.h = rh;
         ((XWin*)w)->w27(&rc);
-        ((XWin*)w)->w65((void*)((char*)this + 8));
+        struct Pad8 { int pad[2]; };
+        struct Base8 { int x; };
+        struct Deriv8 : Pad8, Base8 {};
+        ((XWin*)w)->w65(static_cast<Base8*>((Deriv8*)this));
         ret = 1;
     }
     int tag = 0x72c2820;
-    char* kp = (char*)0x15ac80c;
+    const char* kp = (const char*)g_15ac80c;
     char* sub = (char*)this + 0x18;
-    int n = 3;
     int k = 0;
+    int n = 3;
     do
     {
-        Rect r2;
-        r2.x = 0.0f; r2.y = 0.0f; r2.w = 0.0f; r2.h = 0.0f;
-        void* win = ((XLayout*)o168)->FindWindowByID((u32)(k + 0x78fea00), true);
-        if (((XSub*)sub)->Check(win, &r2))
+        EA::ResourceMan::Key r2;
+        int kz1 = k;
+        int kz2 = k;
+        int d = kz1 - kz2;
+        if (kz1 < 0) {
+            if (kz2 < 0) sub += d;
+            else sub += d;
+        } else {
+            if (kz2 < 0) sub += d;
+            else sub += d;
+        }
+        XLayout* lay = (XLayout*)o168;
+        if (((XSub*)sub)->Check(lay->FindWindowByID((u32)(k + 0x78fea00), true), &r2))
         {
             if (((XSub*)sub)->CheckKey(kp, 3))
             {
@@ -5379,8 +5447,8 @@ u8 __thiscall SpuEd::InitLayout(void* parent)
             }
         }
         kp += 0xc;
-        sub += 0x70;
         k++;
+        sub += 0x70;
     } while (--n);
     return ret;
 }
@@ -7560,32 +7628,44 @@ bool __cdecl f00eedc10(cSpinPoint* point, void* view)
         return false;
 
     float* pos = VCP(view, 0x2c);
-    float dx = point->mX - pos[0];
-    float dy = point->mY - pos[1];
-    float dz = point->mZ - pos[2];
-    float radius = gPickRadiusMargin;
-    float rsum = VCF(view, 0x70) + radius;
+    Vector3 diff;
+    diff.x = point->mX - pos[0];
+    diff.y = point->mY - pos[1];
+    diff.z = point->mZ - pos[2];
+    float rsum = VCF(view, 0x70) + gPickRadiusMargin;
 
-    if (dx * dx + dy * dy + dz * dz <= rsum * rsum &&
-        (void*)hit != view &&
-        (((unsigned)hit[0xa8] >> 1) & 1) &&
-        fabs(*(float*)((char*)hit + 0xb4)) <= radius) {
-        hkVector4 normal;
-        RadialRay ray;
-        ray.mPos.x = point->mX;
-        ray.mPos.y = point->mY;
-        ray.mPos.z = point->mZ;
-        ray.mPos.w = 0.0f;
-        ray.mH0 = 0.05f;
-        ray.mH1 = -radius;
-        RayHitResult_s00ee_d3f0 res;
-        res.mNormalOut = &normal;
-        res.mDistOut = 0;
-        res.mUserData = 0;
-        res.mEntity = 0;
-        FUN_00b668c0(&ray, FUN_00b3d350(), (hkWorld_s00ee_d3f0*)g_167ecd0, 0, true, &res, false);
-        return view == FUN_00b18e00(res.mUserData);
-    }
+    if (diff.z * diff.z + diff.y * diff.y + diff.x * diff.x > rsum * rsum)
+        return false;
+    if ((void*)hit == view)
+        return false;
+    unsigned shifted = (unsigned)hit[0x2a] >> 1;
+    bool flagSet = (shifted & 1) != 0;
+    if (!flagSet)
+        return false;
+    if (fabs(*(float*)((char*)hit + 0xb4)) > gPickRadiusMargin)
+        return false;
+
+    cPlanetModel_s00ee_d3f0* planet = FUN_00b3d350();
+    float px = point->mX;
+    float py = point->mY;
+    float pz = point->mZ;
+    _ReadWriteBarrier();
+    __declspec(align(16)) hkVector4 normal;
+    __declspec(align(16)) RadialRay ray;
+    __declspec(align(16)) RayHitResult_s00ee_d3f0 res;
+    res.mNormalOut = &normal;
+    ray.mPos.x = px;
+    res.mDistOut = 0;
+    res.mUserData = 0;
+    res.mEntity = 0;
+    ray.mPos.w = 0.0f;
+    ray.mH0 = 0.05f;
+    ray.mPos.y = py;
+    ray.mPos.z = pz;
+    ray.mH1 = -gPickRadiusMargin;
+    FUN_00b668c0(&ray, planet, (hkWorld_s00ee_d3f0*)g_167ecd0, 0, true, &res, false);
+    if (view == FUN_00b18e00(res.mUserData))
+        return true;
     return false;
 }
 
@@ -7823,6 +7903,32 @@ void __cdecl FUN_00eee530(float* p1, float* p2, float* p3, float* p4, float* out
 // @ 0x00eee760
 void __cdecl FUN_00eee760(void* target, ListRange* list)
 {
+    struct V3 {
+        float x, y, z;
+        V3() {}
+        V3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+        V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+        V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+        V3 operator*(const float& s) const { return V3(x * s, y * s, z * s); }
+        static V3 Cross(const V3& a, const V3& b) {
+            return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        }
+    };
+    struct Q4 {
+        float x, y, z, w;
+        Q4() {}
+        Q4(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+        Q4& operator=(const Q4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+        Q4 operator*(const Q4& b) const {
+            V3 av(x, y, z);
+            float ty = av.y;
+            V3 bv(b.x, b.y, b.z);
+            V3 c = V3::Cross(av, bv);
+            V3 v = bv * w + av * b.w + c;
+            float rw = w * b.w - (av.x * bv.x + av.z * bv.z + ty * bv.y);
+            return Q4(v.x, v.y, v.z, rw);
+        }
+    };
     Manager_s00ee_b770* mgr = g_16c7aa4_s00ee_b770->f74;
     if (!target)
         return;
@@ -7839,25 +7945,13 @@ void __cdecl FUN_00eee760(void* target, ListRange* list)
     if (it == end)
         return;
     do {
-        float aux[3];
+        V3 aux;
         float* m = (float*)((void*(__thiscall*)(void*))(*(void***)edi)[0x30 / 4])(edi);
-        float* rr = FUN_0059aed0(aux, it->p, m);
-        float* sp = (float*)((void*(__thiscall*)(void*))(*(void***)edi)[0x2c / 4])(edi);
-        float* pos = (float*)((char*)it->pObj + 4);
-        pos[0] = sp[0] + rr[0];
-        pos[1] = sp[1] + rr[1];
-        pos[2] = sp[2] + rr[2];
-        float* a = (float*)((void*(__thiscall*)(void*))(*(void***)edi)[0x30 / 4])(edi);
-        float a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3];
-        float e0 = it->q[0], e1 = it->q[1], e2 = it->q[2], e3 = it->q[3];
-        float t0 = e3 * a1 - e1 * a2;
-        float t1 = a2 * e0 - e3 * a0;
-        float t2 = e1 * a0 - e0 * a1;
-        float* oq = (float*)((char*)it->pObj + 0x10);
-        oq[0] = (a3 * e0 + e3 * a0) + t0;
-        oq[1] = (a3 * e1 + e3 * a1) + t1;
-        oq[2] = (a3 * e2 + e3 * a2) + t2;
-        oq[3] = e3 * a3 - ((e2 * a2 + e0 * a0) + e1 * a1);
+        V3* rr = (V3*)FUN_0059aed0(&aux.x, it->p, m);
+        V3* sp = (V3*)((void*(__thiscall*)(void*))(*(void***)edi)[0x2c / 4])(edi);
+        *(V3*)((char*)it->pObj + 4) = *sp + *rr;
+        Q4* a = (Q4*)((void*(__thiscall*)(void*))(*(void***)edi)[0x30 / 4])(edi);
+        *(Q4*)((char*)it->pObj + 0x10) = *a * *(Q4*)it->q;
         mgr->FUN_00f3da90(it->pObj, 0);
         ++it;
     } while (it != end);
@@ -7872,41 +7966,33 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
         key.a = asset->p0;
         key.b = 0x30bdee3;
         key.c = asset->p2;
-        void* slot = 0;
+        IntrusivePtr_s00ee_de20<IPropList_s00ee_de20> slot;
         ResMgr* mgr = (ResMgr*)FUN_0067dcd0();
-        mgr->Slot3(&key, &slot, 0, 0, 0, 0);
+        mgr->Slot3(&key, (void**)&slot, 0, 0, 0, 0);
         if (slot) {
-            void* p = ((void*(__thiscall*)(void*, int))(*(void***)slot)[0xc / 4])(slot, 0x30bdee3);
+            void* p = ((void*(__thiscall*)(void*, int))(*(void***)(IPropList_s00ee_de20*)slot)[0xc / 4])((IPropList_s00ee_de20*)slot, 0x30bdee3);
             if (p) {
                 ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
                 const wchar_t* name = ((ExtCall*)p)->FUN_00414e10();
                 const wchar_t* end = name;
                 while (*end)
                     ++end;
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)outStr)->assign(name, end);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)outStr)->assign(name, name + (end - name));
                 bl = true;
                 ((void(__thiscall*)(void*))(*(void***)p)[4 / 4])(p);
             }
-            ((void(__thiscall*)(void*))(*(void***)slot)[4 / 4])(slot);
         }
-        return bl;
-    }
-    if (asset->type != (void*)0xb1b104)
-        return bl;
-    SP::cString cs;
-    {
-        void* slot = 0;
+    } else if (asset->type == (void*)0xb1b104) {
+        IntrusivePtr_s00ee_de20<IPropList_s00ee_de20> slot;
+        SP::cString cs;
         PropMgr_s00ee_de20* pm = FUN_0067de30_s00ee_de20();
-        bool ok = ((bool(__thiscall*)(void*, uint32_t, uint32_t, IPropList_s00ee_de20**))(*(void***)pm)[0x2c / 4])
-            (pm, (uint32_t)asset->p0, (uint32_t)asset->p2, (IPropList_s00ee_de20**)&slot);
-        if (ok) {
-            if (FUN_006a1360(slot, 0x71e9bd1, &cs)) {
+        if (((bool(__thiscall*)(void*, uint32_t, uint32_t, IPropList_s00ee_de20**))(*(void***)pm)[0x2c / 4])
+            (pm, (uint32_t)asset->p0, (uint32_t)asset->p2, &slot)) {
+            if (FUN_006a1360((IPropList_s00ee_de20*)slot, 0x71e9bd1, &cs)) {
                 outStr->FUN_005c3d90(cs.c_str());
                 bl = true;
             }
         }
-        if (slot)
-            ((void(__thiscall*)(void*))(*(void***)slot)[4 / 4])(slot);
     }
     return bl;
 }

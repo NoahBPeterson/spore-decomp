@@ -29,7 +29,7 @@ struct cViewer { };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
+extern "C" float __cdecl FUN_00eec370(void*, bool, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 void __fastcall FUN_00efce30(void* p, void* a, void* b, float c);   // 0x00efce30, defined in _at_00ef0000.cpp
 struct Vec3;
@@ -345,9 +345,23 @@ extern "C" void* __cdecl GetSystemAT() throw(...);              // 0x00a206f0 EA
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
+extern "C" float __cdecl FUN_00eec370(void*, bool, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
+extern "C" void* __cdecl FUN_0059aed0(void*, void*, void*); // 0x0059aed0
+static __declspec(noinline) Vec3* ObjPlaneVec_00efd8e0(void* obj, Vec3* result) // 0x00efd8e0 (TU-local static edi/esi stand-in)
+{
+    void* t = FUN_00b18e00((VObj*)obj);
+    float* rc = (float*)FUN_00eebf80(obj);
+    float* src = rc ? (rc + 4) : ((float*(__thiscall*)(void*))(*(void***)t)[0x30 / 4])(t);
+    float q[4] = { src[0], src[1], src[2], src[3] };
+    Vec3 tmp;
+    Vec3* r = (Vec3*)FUN_0059aed0(&tmp, (char*)g_mgr + 0x6c, q);
+    result->x = r->x;
+    result->y = r->y;
+    result->z = r->z;
+    return result;
+}
 // ---- items of slice s00f00610 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -400,6 +414,8 @@ struct SnapOpt {
 struct Planet {
   Vector3* Project(Vector3* sret, Vector3* from, Vector3* dir);             // 0x00b82110 (ret 12)
   Vector3* ProjectOpt(Vector3* sret, Vector3* from, Vector3* dir, SnapOpt* o);  // 0x00b82620 (ret 16)
+  Vec3* ProjectToSurface(Vec3* out, const Vec3* in, uint32_t a, int b, int c, int d); // 0x00b82df0
+  Vec3* ProjectToSurface(Vec3* out, const Vec3* in, bool a, int b, int c, int d); // 0x00b82df0
 };
 bool __cdecl RayPlanet(Vector3* from, Vector3* dir, Vector3* zero, float maxT, float* t);  // 0x00ebaa20
 void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* a, const Vector3* b); // 0x00698180
@@ -610,6 +626,7 @@ struct GObj_s00f0_2160 {
     GObj_s00f0_2160* f3e8a0(void*);          // 0x00f3e8a0 ret 4
     void  f3da90(void*, int);     // 0x00f3da90 ret 8
     void  f3bbd0(void*, int);     // 0x00f3bbd0 ret 8
+    void  f3bbd0(void*, bool);    // 0x00f3bbd0 ret 8
 };
 struct Sim {
     char  pad00[0x74];            // +0x00 .. +0x73
@@ -707,6 +724,29 @@ struct PL {
     void  f030a0();              // 0x00f030a0
     char  CheckObject(void*);        // 0x00efeae0 ret 8
 };
+static __forceinline void* EditorInterfaceCast_00efce30(void* object)
+{
+    if (object)
+        return (void*)((void*(__thiscall*)(void*, unsigned))((*(void***)object)[3]))(object, 0x175cdc9);
+    return 0;
+}
+static __declspec(noinline) void F5ce30_00efce30(void* self, void* a, void* b, float c) // 0x00efce30 (TU-local static ecx-arg stand-in)
+{
+    void* r = EditorInterfaceCast_00efce30(self);
+    if (*(void**)((char*)r + 0x54) != 0) {
+        _ReadWriteBarrier();
+        void* s = EditorInterfaceCast_00efce30(*(void**)((char*)r + 0x54));
+        ((void(__thiscall*)(void*, int))((*(void***)s)[0x15]))(s, 1);
+        void* f = *(void**)((char*)r + 0x54);
+        void* t = FUN_00b18e00((VObj*)f);
+        ((void(__thiscall*)(void*, void*))((*(void***)t)[0xe]))(t, a);
+        t = FUN_00b18e00((VObj*)*(void**)((char*)r + 0x54));
+        ((void(__thiscall*)(void*, void*))((*(void***)t)[0xf]))(t, b);
+        void* last = *(void**)((char*)r + 0x54);
+        t = FUN_00b18e00((VObj*)last);
+        ((void(__thiscall*)(void*, float))((*(void***)t)[0x10]))(t, c);
+    }
+}
 // ---- items of slice s00f02160 end
 
 // ---- items of slice s00f031a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1324,69 +1364,104 @@ generic_iterator_00f01140<Rec*> __cdecl f01140(generic_iterator_00f01140<const R
 // @ 0x00f011b0
 void BuildScene()
 {
-    Mgr* m = (Mgr*)g_mgr;
-    void* sel = m->mpSelected;
+    struct V3 {
+        float x, y, z;
+        __forceinline V3() {}
+        __forceinline V3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    };
+    struct Q4 {
+        float x, y, z, w;
+        __forceinline Q4() {}
+        __forceinline Q4(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    };
+    struct Math {
+        static __forceinline V3 Add(const V3& a, const V3& b) { return V3(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline V3 MulR(const V3& a, const float& s) { return V3(a.x * s, a.y * s, a.z * s); }
+        static __forceinline V3 MulL(const float& s, const V3& a) { return V3(s * a.x, s * a.y, s * a.z); }
+        static __forceinline Q4 MulQ(const float& s, const Q4& q) { return Q4(s * q.x, s * q.y, s * q.z, q.w * s); }
+        static __forceinline V3 Cross(const V3& a, const V3& b) {
+            return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        }
+        static __forceinline float Dot(const V3& a, const V3& b) { return (a.x * b.x + a.z * b.z) + a.y * b.y; }
+        static __forceinline Q4 QMul(const Q4& a, const Q4& b) {
+            V3 av(a.x, a.y, a.z);
+            V3 bv(b.x, b.y, b.z);
+            V3 c = Cross(av, bv);
+            V3 t1 = MulL(b.w, av);
+            V3 t2 = MulL(a.w, bv);
+            V3 v = Add(Add(t2, t1), c);
+            return Q4(v.x, v.y, v.z, a.w * b.w - Dot(av, bv));
+        }
+        static __forceinline Q4 Normalize(const Q4& q) {
+            float inv = 1.0f / sqrtf(((q.x * q.x + q.y * q.y) + q.z * q.z) + q.w * q.w);
+            Q4 sv = MulQ(inv, q);
+            return Q4(sv.x, sv.y, sv.z, sv.w);
+        }
+    };
+
+    void* sel = ((Mgr*)g_mgr)->mpSelected;
     Node* n = (Node*)FUN_00eebf80(sel);
-    uint32_t handle = (uint32_t)(size_t)FUN_00b18e00((VObj*)sel);
-    Vec3 base = n->pos;
-    float radius = m->f78;
+    void* handle = FUN_00b18e00((VObj*)sel);
+    V3* pPos = (V3*)&n->pos;
+    V3 oldPos;
+    oldPos.x = pPos->x;
+    oldPos.y = pPos->y;
+    oldPos.z = pPos->z;
 
-    void* app = SP::App();
-    Vec3 dirA, dirB;
-    // the main viewer comes from slot 0x58; the two vectors are the arguments of its member
-    cViewer* viewer = (cViewer*)((void*(__thiscall*)(void*))vslot(app, 0x58))(app);
-    ((SP::cViewer*)viewer)->GetWorldRayFromCursor((cSPVector3*)((cSPVector3*)&dirB), (cSPVector3*)((cSPVector3*)&dirA));
-    FUN_00efd8e0();
+    V3 dirA, dirB;
+    V3 from;
+    float tVal;
+    {
+        float t = ((Mgr*)g_mgr)->f78;
+        ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&dirA, (cSPVector3*)&dirB);
+        {
+            Vec3 plane;
+            ObjPlaneVec_00efd8e0(sel, &plane);
+            from = Math::Add(dirA, *(const V3*)&plane);
+        }
+        char hitOk;
+        {
+            V3 rayOrigin(from.x, from.y, from.z);
+            hitOk = FUN_00ebaa20(&rayOrigin, &dirB, g_016c7b98, t, &t);
+        }
+        if (!hitOk) return;
+        tVal = t;
+    }
 
-    // probe point: base + dirA
-    float p1 = base.x + dirA.x;
-    float p2 = base.y + dirA.y;
-    float p3 = base.z + dirA.z;
-    float g1 = p1, g2 = p2, g3 = p3;
+    V3 hit = Math::Add(Math::MulR(dirB, tVal), from);
+    {
+        Q4 q;
+        FUN_00698180(&q, &oldPos, &hit);
+        // Shift c2 symbol keys past 683 so 16-bit OptHashNode wraps Dot's z*z below x*x (zero code emitted).
+#define D10(p) int _k##p##0=0,_k##p##1=0,_k##p##2=0,_k##p##3=0,_k##p##4=0,_k##p##5=0,_k##p##6=0,_k##p##7=0,_k##p##8=0,_k##p##9=0;
+#define D50(p) D10(p##a) D10(p##b) D10(p##c) D10(p##d) D10(p##e)
+        D50(a) D50(b) D50(c) D50(d) D10(ea) D10(eb)
+#undef D50
+#undef D10
+        Q4 prod = Math::QMul(q, *(const Q4*)&n->rot);
+        *(Q4*)&n->rot = Math::Normalize(prod);
+        *pPos = hit;
 
-    float probeR = radius;
-    if (FUN_00ebaa20(&p1, &dirB, g_016c7b98, radius, &probeR)) {
-        Vec3 hit;
-        hit.x = dirB.x * radius + g1;
-        hit.y = dirB.y * radius + g2;
-        hit.z = dirB.z * radius + g3;
-
-        Quaternion q;
-        FUN_00698180(&q, &n->pos, &hit);
-
-        float rx = n->rot.x, ry = n->rot.y, rz = n->rot.z, rw = n->rot.w;
-        float t68 = rz * q.w - ry * q.z;
-        float t64 = q.z * rx - rz * q.x;
-        float t60 = ry * q.x - q.y * rx;
-        float nx = q.w * rx + rw * q.x + t68;
-        float ny = q.w * ry + rw * q.y + t64;
-        float nz = q.w * rz + rw * q.z + t60;
-        float nw = q.w * rw - (rx * q.x + rz * q.z + ry * q.y);
-        float inv = 1.0f / sqrtf(nw * nw + (nz * nz + (ny * ny + nx * nx)));
-        nx *= inv; ny *= inv; nz *= inv; nw *= inv;
-
-        n->rot.x = nx; n->rot.y = ny; n->rot.z = nz; n->rot.w = nw;
-        n->pos = hit;
-
-        uint32_t flags = 1;
-        f00eed720((cNoun*)n, (SpinOwner*)((size_t)handle), (SpinOut*)&flags);
-        uint32_t f = (uint32_t)((handle >> 4) & 1);
+        Query qry;
+        qry.a = 0;
+        qry.b = 1;
+        qry.mode = 2;
+        qry.c = 0.0f;
+        qry.flags = 0;
+        f00eed720((cNoun*)n, (SpinOwner*)handle, (SpinOut*)&qry);
+        bool f = ((qry.flags >> 4) & 1) != 0;
         uint32_t sel2 = 1;
-        float dist = FUN_00eec370(&n->pos, f, &sel2);
-        n->f220 = dist;
-        char c81 = 0, c82 = 0;
+        n->f220 = FUN_00eec370(pPos, f, &sel2);
+        char c82, c81;
         FUN_00eec8e0(n, &c82, &c81);
         if ((n->f220 > 0.0f && c81 == 0) || (n->f220 < 0.0f && c82 == 0)) {
             Vec3 out;
-            out.x = out.y = out.z = 0.0f;
-            void* planet = (Planet*)SP::PlanetModel();
-            Vec3* res = FUN_00b82df0(planet, 0, &out, &n->pos, f, 1, 1, 0);
-            n->pos = *res;
+            *pPos = *(V3*)((Planet*)SP::PlanetModel())->ProjectToSurface(&out, (const Vec3*)pPos, f, 1, 1, 0);
             n->f220 = 0.0f;
         }
+        ((Obj74*)((Simulator*)gSimulator)->p74)->F3DA90(n, 0);
+        if (g_015acb40 != 0) FUN_00eee760(n, &((Mgr*)g_mgr)->begin8c);
     }
-    ((Obj74*)((Simulator*)gSimulator)->p74)->F3DA90(n, 0);
-    if (g_015acb40 != 0) FUN_00eee760(n, &m->begin8c);
 }
 
 // @ 0x00f015b0
@@ -1526,108 +1601,106 @@ extern "C" void FUN_00f01e60(uint32_t handle) throw(...)
 // @ 0x00f02160
 void PL::f02160()
 {
-    Mgr_s00f0_2160* m = MGR;
-    if (!m->fC || !m->f10) {
-        if (g_015acb40 && m->f4) SIM->p74->f3bbd0(m->f4, 0);
+    struct Rect4_2160 { float a, b, c, d; };
+    struct ObjQuery_2160 {
+        virtual void v00() {}
+        virtual void v04() {}
+        virtual void v08() {}
+        virtual Ter* Query(unsigned) { return 0; }
+    };
+    void* obj = MGR->fC;
+    if (!obj || !MGR->f10) {
+        if (g_015acb40) {
+            void* f4 = MGR->f4;
+            if (f4) SIM->p74->f3bbd0(f4, 0);
+        }
         return;
     }
 
-    Big* eso = (Big*)FUN_00eebf80(m->fC);
-    void* w10 = m->f10;
+    Big* eso = (Big*)FUN_00eebf80(obj);
+    void* w10 = MGR->f10;
     int state = (int)((void*(__thiscall*)(void*))((void**)*(void**)w10)[0x38 / 4])(w10);
 
-    if (state == 0x771ad6a) {
-        WndC* wp = (WndC*)m->f10;
+    switch (state) {
+    case 0x771ad6a: {
+        WndC* wp = (WndC*)MGR->f10;
         ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
-        if ((void*)wp == m->f2c) {
-            GObj_s00f0_2160* sc = SIM->p74->f3e8a0(eso->h0);
-            if (sc->b20 == 0) {
-                *(float*)(eso->begin + m->curIdx * 0x34) = wp->f17c;
-            } else {
-                int n = (int)((eso->end - eso->begin) / 0x34);
-                for (int i = 0; i < n; ++i)
+        if ((void*)wp == MGR->f2c) {
+            GObj_s00f0_2160* p74 = SIM->p74;
+            GObj_s00f0_2160* sc = p74->f3e8a0(eso->h0);
+            if (sc->b20 != 0) {
+                for (int i = 0; i < (int)((eso->end - eso->begin) / 0x34); ++i)
                     *(float*)(eso->begin + i * 0x34) = wp->f17c;
+            } else {
+                *(float*)(eso->begin + MGR->curIdx * 0x34) = wp->f17c;
             }
-        } else if ((void*)wp == m->f54) {
-            void** vc = *(void***)m->fC;
-            Ter* t = (Ter*)((void*(__thiscall*)(void*, unsigned))vc[0x0c / 4])(m->fC, 0x74e0069);
+        } else if ((void*)wp == MGR->f54) {
+            Ter* t = ((ObjQuery_2160*)obj)->Query(0x74e0069);
             if (t) eso->f1e4 = wp->f_efc4c0() * (t->f16c - t->f168) + t->f168;
-            Ter* r = (Ter*)FUN_00efc830(m->fC);
+            Ter* r = (Ter*)FUN_00efc830(obj);
             if (!r) return;
             eso->f1e4 = wp->f_efc4c0() * (r->f12c - r->f128) + r->f128;
-        } else if ((void*)wp == m->f58) {
-            void** vc = *(void***)m->fC;
-            Ter* t = (Ter*)((void*(__thiscall*)(void*, unsigned))vc[0x0c / 4])(m->fC, 0x74e0069);
+        } else if ((void*)wp == MGR->f58) {
+            Ter* t = ((ObjQuery_2160*)obj)->Query(0x74e0069);
             if (t) eso->f20 = wp->f_efc4c0() * (t->f174 - t->f170) + t->f170;
-            Ter* r = (Ter*)FUN_00efc830(m->fC);
+            Ter* r = (Ter*)FUN_00efc830(obj);
             if (!r) return;
             eso->f20 = wp->f_efc4c0() * (r->f134 - r->f130) + r->f130;
         }
-        return;
+        break;
     }
-
-    if (state == 0x76c67df) {
-        WndC* wp = (WndC*)m->f10;
+    case 0x76c67df: {
+        WndC* wp = (WndC*)MGR->f10;
         ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
         GObj_s00f0_2160* sc = ((GObj_s00f0_2160*)pGame)->f3e8a0(eso->h0);
         if (((Obj*)sc)->fn253e0() != 0) {
-            void* sub = ((void*(__thiscall*)(void*))((void**)wp->sub34.vtable)[0x2c / 4])(&wp->sub34);
+            Vec3* sub = (Vec3*)((void*(__thiscall*)(void*))((void**)wp->sub34.vtable)[0x2c / 4])(&wp->sub34);
             Quaternion q;
             SP_QuaternionFromDirections(&q, eso->v1e8, sub);
-            eso->v1e8[0] = ((float*)sub)[0];
-            eso->v1e8[1] = ((float*)sub)[1];
-            eso->v1e8[2] = ((float*)sub)[2];
-            float loA, loB;
-            void* r = FUN_007dcb00(&loA, &loB, eso->rc1f4);
-            ((RectT*)eso->rc1f4)->assign(r);
-            FUN_00efce30(m->fC, eso->v1e8, eso->rc1f4, eso->f204);
+            *(Vec3*)eso->v1e8 = *sub;
+            Quaternion tmp;
+            ((RectT*)eso->rc1f4)->assign(FUN_007dcb00(&tmp, &q, eso->rc1f4));
+            F5ce30_00efce30(obj, eso->v1e8, eso->rc1f4, eso->f204);
             return;
         }
         ((PathObj*)VEC30)->Fn64940(wp);
-        if (sc->b20 == 0) {
-            char* e = eso->begin + m->curIdx * 0x34;
-            bool ok;
-            ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
-            if (ok) *(int*)(e + 0x30) = 2;
-        } else {
-            int n = (int)((eso->end - eso->begin) / 0x34);
-            for (int i = 0; i < n; ++i) {
-                char* e = eso->begin + i * 0x34;
+        if (sc->b20 != 0) {
+            for (int i = 0; i < (int)((eso->end - eso->begin) / 0x34); ++i) {
                 bool ok;
-                ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
-                if (ok) *(int*)(e + 0x30) = 2;
+                ((COrnList*)VEC30)->Collect((Vector3Vec*)(eso->begin + i * 0x34 + 0x1c), (char*)&ok);
+                if (ok) *(int*)(eso->begin + i * 0x34 + 0x30) = 2;
             }
-        }
-        return;
-    }
-
-    if (state == 0x7a81824) {
-        WndC* wp = (WndC*)m->f10;
-        ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
-        if ((void*)wp == m->f14) {
-            eso->rc1f4[0] = wp->f1a4; eso->rc1f4[1] = wp->f1a8;
-            eso->rc1f4[2] = wp->f1ac; eso->rc1f4[3] = wp->f1b0;
-            FUN_00efce30(m->fC, eso->v1e8, eso->rc1f4, eso->f204);
         } else {
-            eso->rc10[0] = wp->f1a4; eso->rc10[1] = wp->f1a8;
-            eso->rc10[2] = wp->f1ac; eso->rc10[3] = wp->f1b0;
+            bool ok;
+            ((COrnList*)VEC30)->Collect((Vector3Vec*)(eso->begin + MGR->curIdx * 0x34 + 0x1c), (char*)&ok);
+            if (ok) *(int*)(eso->begin + MGR->curIdx * 0x34 + 0x30) = 2;
+        }
+        break;
+    }
+    case 0x7a81824: {
+        WndC* wp = (WndC*)MGR->f10;
+        ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
+        if ((void*)wp == MGR->f14) {
+            *(Rect4_2160*)eso->rc1f4 = *(Rect4_2160*)&wp->f1a4;
+            F5ce30_00efce30(obj, eso->v1e8, eso->rc1f4, eso->f204);
+        } else {
+            *(Rect4_2160*)eso->rc10 = *(Rect4_2160*)&wp->f1a4;
         }
         ((GObj_s00f0_2160*)pGame)->f3da90(eso, 0);
         if (g_015acb40) FUN_00eee760(eso, &MGR->vec8c);
-        char chk = ((PL*)g_15ad328)->CheckObject(m->fC);
-        SIM->p74->f3bbd0(m->fC, chk == 0);
-        return;
+        GObj_s00f0_2160* p74 = SIM->p74;
+        p74->f3bbd0(obj, ((PL*)g_15ad328)->CheckObject(obj) == 0);
+        break;
     }
-
-    if (state == 0x7abdd8d) {
-        WndC* wp = (WndC*)m->f10;
+    case 0x7abdd8d: {
+        WndC* wp = (WndC*)MGR->f10;
         ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
-        eso->rc10[0] = wp->f198; eso->rc10[1] = wp->f19c;
-        eso->rc10[2] = wp->f1a0; eso->rc10[3] = wp->f1a4;
+        *(Rect4_2160*)eso->rc10 = *(Rect4_2160*)&wp->f198;
         ((GObj_s00f0_2160*)pGame)->f3da90(eso, 0);
-        char chk = ((PL*)g_15ad328)->CheckObject(m->fC);
-        SIM->p74->f3bbd0(m->fC, chk == 0);
-        return;
+        GObj_s00f0_2160* p74 = SIM->p74;
+        p74->f3bbd0(obj, ((PL*)g_15ad328)->CheckObject(obj) == 0);
+        break;
+    }
     }
 }
 

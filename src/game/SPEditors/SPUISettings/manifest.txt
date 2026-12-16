@@ -28,3 +28,4 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?AddTab@cSPUISettings_s0060_2940@@QAEXPAUcSettingsTab_s0060_2940@@PB_WI@Z  006031c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?DoMessage@cOnlineTabMsg@SP@@QAE_NPAVIWindow_s0060_1fd0@UTFWin@EA@@PAUMessage_s0060_1fd0@45@@Z  006026f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?InitUIState@cOnlineTab_s0060_2940@@QAEXE@Z  00602940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?Init@cSPUISettings_s0060_2940@@QAE_NH@Z  00603260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

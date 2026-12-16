@@ -1,5 +1,4 @@
 # <va> <diff-bytes> <reason>
-00c7e1c0 104 schedule: FUN_00c7e1c0 matches retail branch for branch. Retail emits each group's decrement/increment after the third component store (`mov [eax+8],edx; dec [eax]`), keeps the loop pointer in esi (`lea esi,[eax+8]`) and counts down with `sub edi,1; jne`; ours emits the dec/inc before the third store, keeps the pointer in eax, and counts with `dec edi; test edi,edi; jne`. c2force derives `reg t193 edx` and one order chain (bdiff 17) but the forced build still differs (bytes differ, 69 vs 71 instructions).
 00c7e370 286 FUN_00c7e370: complete; species/resource-key comparisons approximated; size 315 vs 287; equiv: WEAK (171 valid inputs, 16.2% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00c7e5d0 174 CS::FUN_00c7e5d0: complete; cube-neighbour callback walk, callee arg shape approximated; equiv: UNSUPPORTED (0/400 inputs valid: fake-arity 329) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00c7e780 292 CS::FUN_00c7e780: complete; cube face/side callback sweep; equiv: UNSUPPORTED (0/400 inputs valid: fake-arity 400) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast

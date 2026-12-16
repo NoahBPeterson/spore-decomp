@@ -50,9 +50,9 @@ struct Obj43 {
     void  FUN_00548b10(int param_2, int param_3);
 };
 
-// @ 0x00547e90  
+// 0x00547e90: in match/slices/s00547e90/s00547e90.cpp
 
-// @ 0x005481d0  
+// 0x005481d0: in match/slices/s00547e90/s00547e90.cpp
 
 // @ 0x00548400
 void Obj43::FUN_00548400()
@@ -66,7 +66,7 @@ void Obj43::FUN_00548400()
     }
 }
 
-// @ 0x00548450  
+// 0x00548450: in match/slices/s00547e90/s00547e90.cpp
 
 // @ 0x00548b10  
     void operator_delete__(...); // 0x00f47380

@@ -70,10 +70,27 @@ Elem38* __cdecl Elem38_Copy(Elem38* first, Elem38* last, Elem38* dest);         
 Elem38* __cdecl Elem38_CopyBackward(Elem38* first, Elem38* last, Elem38* dest);  // 0x00b19e70
 Elem38* __cdecl Elem38_UninitCopy5(void* tmp, Elem38* first, Elem38* last, Elem38* dest, const void* vec);  // 0x00b1a1d0
 
+// eastl::generic_iterator<Elem38*>: wraps a pointer; returned through a hidden pointer.
+struct Elem38Iter {
+  Elem38* mIterator;
+  Elem38Iter() {}
+  explicit Elem38Iter(Elem38* p) : mIterator(p) {}
+  Elem38* base() const { return mIterator; }
+};
+struct NotTrivialTag { NotTrivialTag() {} };   // eastl false_type: Elem38 has a real copy constructor
+Elem38Iter __cdecl Elem38_UninitCopyImpl(Elem38Iter first, Elem38Iter last, Elem38Iter dest, NotTrivialTag);  // 0x00b1a1d0
+
+// eastl::uninitialized_copy_ptr
+inline Elem38* UninitializedCopyPtr(Elem38* first, Elem38* last, Elem38* result) {
+  const Elem38Iter i(Elem38_UninitCopyImpl(Elem38Iter(first), Elem38Iter(last), Elem38Iter(result), NotTrivialTag()));
+  return i.base();
+}
+
 struct Elem38Vector {
   Elem38* mpBegin;
   Elem38* mpEnd;
   Elem38* mpCapacity;
+  int mAllocator;                                             // +0x0c
   Elem38Vector* __thiscall DoAllocate(unsigned n, void* a);  // 0x00b199f0
   Elem38* __thiscall DoAllocateAndCopy(unsigned n, Elem38* first, Elem38* last);  // 0x00b1a540
   Elem38Vector(const Elem38Vector& x);  // 0x00b1a350
@@ -154,6 +171,7 @@ extern "C" unsigned __int64 __rdtsc();
 
 // ------------------------------------------------------------------ interfaces
 struct IObj;
+struct CursorPos { int header; float x, y; };  // filled by IRootB::Get3c; handlers pass on &x
 struct IRootB {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
   virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
@@ -324,13 +342,12 @@ bool cInput::F196a0(float x, float y, int key) {
   return false;
 }
 
-// ================================================================== @ 0x00b197b0
+// @ 0x00b197b0
 bool cInput::F197b0(int a, int b, int c, int d) {
   IObj* e = GetRoot()->Get34();
-  char buf[0x10];
-  GetRoot()->Get3c(buf, 0);
-  int f = e->GetObjId(d);
-  Fn30(8, b, e, buf, f);
+  CursorPos pos;
+  GetRoot()->Get3c(&pos, 0);
+  Fn30(8, b, e, &pos.x, e->GetObjId(d));
   return false;
 }
 
@@ -663,12 +680,10 @@ int __cdecl FUN_00b1a290(const string8* s) {
   return v;
 }
 
-// ================================================================== @ 0x00b1a350
+// @ 0x00b1a350
 Elem38Vector::Elem38Vector(const Elem38Vector& o) {
-  DoAllocate((unsigned)(o.mpEnd - o.mpBegin), (void*)((char*)&o + 0xc));
-  Elem38* end;
-  Elem38_UninitCopy5(&end, o.mpBegin, o.mpEnd, mpBegin, (const void*)&o);
-  mpEnd = end;
+  DoAllocate((unsigned)(o.mpEnd - o.mpBegin), (void*)&o.mAllocator);
+  mpEnd = UninitializedCopyPtr(o.mpBegin, o.mpEnd, mpBegin);
 }
 
 // ================================================================== @ 0x00b1a540

@@ -1,1 +1,0 @@
-00427640  587  /Od vector<2xVector3 pair> DoInsertValue: structure matches (branches, calls, copy-backward) but inlined element copy-ctor temp slot (this+0xc stored) and many nested-inline stack slots differ; frame 0x6c vs 0xa0

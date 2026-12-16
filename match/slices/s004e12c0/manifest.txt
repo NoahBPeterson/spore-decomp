@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s004e12c0/s004e12c0.cpp  ?GetTutorialToolPrice@@YAHPAUPropertyHolder@@HH@Z  004e1c30  /Od /Ob1 /MD /Gy /TP
 slices/s004e12c0/s004e12c0.cpp  ?GetPropertyFloat@@YAMPAUPropertyHolder@@HM@Z    004e1c70  /Od /Ob1 /MD /Gy /TP
+slices/s004e12c0/s004e12c0.cpp  ?ContainerIteratorHelper@@YIPAXPAX@Z  004e1a20  /Od /Ob1 /MD /Gy /TP

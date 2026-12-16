@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-011e5430 20 regalloc: arena type section fixup: same loads, stores and call; retail uses ecx/eax for the section pointer and loops with the count loaded into a register (test eax,eax). Same behaviour.

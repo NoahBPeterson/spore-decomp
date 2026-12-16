@@ -1329,66 +1329,107 @@ void* __cdecl translateTransform(void* dst, void* src, void* outDst)
 // @ 0x00627660
 void cCreatureCameraBase_s0062_6db0::FUN_00627660()
 {
+  struct V3 {
+    float x, y, z;
+    __forceinline V3() {}
+    __forceinline V3(float a, float b, float c) : x(a), y(b), z(c) {}
+    __forceinline V3(const cVec3& o) : x(o.x), y(o.y), z(o.z) {}
+    __forceinline V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+    __forceinline V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    __forceinline void MulInPlace(float s) { x = s * x; y = y * s; z = z * s; }
+    __forceinline V3& operator*=(float s) { MulInPlace(s); return *this; }
+    __forceinline V3& operator+=(const cVec3& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    __forceinline float Z() const { return z; }
+    __forceinline void Normalize() {
+      MulInPlace(1.0f / sqrtf(x * x + (y * y + z * z)));
+    }
+  };
+  struct Helper {
+    static __forceinline V3 MulMat(const cVec3& v, const cSPTransformR& t) {
+      return V3(
+        (t.zAxis.x * v.z + t.yAxis.x * v.y) + t.xAxis.x * v.x,
+        (t.zAxis.y * v.z + t.yAxis.y * v.y) + t.xAxis.y * v.x,
+        (t.zAxis.z * v.z + t.yAxis.z * v.y) + t.xAxis.z * v.x);
+    }
+    static __forceinline void TransformPoint(const cSPTransformR& t, const cVec3& v, V3& r) {
+      r.x = v.x; r.y = v.y; r.z = v.z;
+      if ((t.mFlags & 2) != 0)
+        r = MulMat(v, t);
+      r *= t.mScale;
+      int d0 = 0; int d1 = 0; int d2 = 0; int d3 = 0; int d4 = 0; int d5 = 0;
+      const cVec3& tr = t.mTranslation;
+      r += tr;
+    }
+    static __forceinline void TransformVector(const cSPTransformR& t, const cVec3& v, V3& r) {
+      r.x = v.x; r.y = v.y; r.z = v.z;
+      if ((t.mFlags & 2) != 0)
+        r = MulMat(v, t);
+      r *= t.mScale;
+    }
+    static __forceinline void Scale(const V3& v, float s, V3& r) {
+      r.x = v.x; r.y = v.y; r.z = v.z;
+      r.MulInPlace(s);
+    }
+    static __forceinline V3 ScaleRaw(const V3& v, float s) { return V3(s * v.x, v.y * s, v.z * s); }
+    static __forceinline V3 Add(const V3& a, const V3& b) { return V3(a.x + b.x, a.y + b.y, a.z + b.z); }
+    static __forceinline V3 Sub(const V3& a, const V3& b) { return V3(a.x - b.x, a.y - b.y, a.z - b.z); }
+    static __forceinline void SubC(const cVec3& a, const V3& b, V3& r) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; }
+    static __forceinline void SubPosH(const cVec3& a, const V3& b, float h, V3& r) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - h; }
+    static __forceinline void SetTrans(cSPTransformR& t, const V3& p, float h) {
+      cVec3 np;
+      np.x = p.x; np.y = p.y; np.z = h;
+      t.mTranslation = np;
+      t.mFlags |= 4;
+      t.mModificationCount += 1;
+    }
+    static __forceinline float Dot(const V3& a, const V3& b) { return (a.z * b.z + a.y * b.y) + a.x * b.x; }
+    static __forceinline void ToVec(const V3& v, cVec3& o) { o.x = v.x; o.y = v.y; o.z = v.z; }
+  };
   CamView* cv = (CamView*)this;
-  cSPTransformR& t = cv->mCameraToWorld;
-  float lx = gCamLocalPos.x, ly = gCamLocalPos.y, lz = gCamLocalPos.z;
-  RotateDir(t, lx, ly, lz);
-  float s = t.mScale;
-  cVec3 pos;
-  pos.x = s * lx + t.mTranslation.x;
-  pos.y = t.mTranslation.y + ly * s;
-  pos.z = t.mTranslation.z + lz * s;
+  V3 pos;
+  Helper::TransformPoint(cv->mCameraToWorld, gCamLocalPos, pos);
   float fovX = cv->mFieldOfViewX;
   float fovY = cv->mFieldOfViewY;
-  float fx = gCamForward.x, fy = gCamForward.y, fz = gCamForward.z;
-  RotateDir(t, fx, fy, fz);
-  float s1 = t.mScale;
-  cVec3 fwd; fwd.x = s1 * fx; fwd.y = fy * s1; fwd.z = fz * s1;
-  float rx = gCamRight.x, ry = gCamRight.y, rz = gCamRight.z;
-  RotateDir(t, rx, ry, rz);
-  float s2 = t.mScale;
-  cVec3 rgt; rgt.x = s2 * rx; rgt.y = ry * s2; rgt.z = rz * s2;
-  float near_ = cv->mNearClip;
-  float halfW = (float)(tan(fovX) * near_);
-  cVec3 tgt;
-  tgt.x = near_ * fwd.x + pos.x;
-  tgt.y = fwd.y * near_ + pos.y;
-  tgt.z = fwd.z * near_ + pos.z;
-  cVec3 off;
-  off.x = rgt.x * halfW;
-  off.y = rgt.y * halfW;
-  off.z = rgt.z * halfW;
-  cVec3 c1, c2;
-  c1.x = off.x + tgt.x; c1.y = off.y + tgt.y; c1.z = off.z + tgt.z;
-  c2.x = tgt.x - off.x; c2.y = tgt.y - off.y; c2.z = tgt.z - off.z;
-  float r0 = cv->QueryClearance(&pos);
-  float r1 = cv->QueryClearance(&tgt);
-  if (r1 < 0.0f) r1 = 0.0f;
-  float r2 = cv->QueryClearance(&c1);
-  if (r2 < 0.0f) r2 = 0.0f;
-  float r3 = cv->QueryClearance(&c2);
-  if (r3 < 0.0f) r3 = 0.0f;
+  V3 fwd;
+  Helper::TransformVector(cv->mCameraToWorld, gCamForward, fwd);
+  V3 rgt;
+  Helper::TransformVector(cv->mCameraToWorld, gCamRight, rgt);
+  float r0, r1, r2, r3;
+  {
+    const float* nc = &cv->mNearClip + 1;
+    float halfW = (float)(tan(fovX) * nc[-1]);
+    V3 scaledFwd;
+    Helper::Scale(fwd, cv->mNearClip, scaledFwd);
+    V3 tgt = Helper::Add(scaledFwd, pos);
+    V3 off = Helper::ScaleRaw(rgt, halfW);
+    V3 c1 = Helper::Add(tgt, off);
+    V3 c2 = Helper::Sub(tgt, off);
+    cVec3 q1, q2;
+    Helper::ToVec(c1, q1);
+    Helper::ToVec(c2, q2);
+    r0 = cv->QueryClearance((const cVec3*)&pos);
+    r1 = cv->QueryClearance((const cVec3*)&tgt);
+    if (r1 < 0.0f) r1 = 0.0f;
+    r2 = cv->QueryClearance(&q1);
+    if (r2 < 0.0f) r2 = 0.0f;
+    r3 = cv->QueryClearance(&q2);
+    if (r3 < 0.0f) r3 = 0.0f;
+  }
   const float* pa = (r3 > r2) ? &r3 : &r2;
   const float* pb = (r1 > r0) ? &r1 : &r0;
-  const float* pm = pb;
-  if (*pa > *pb) pm = pa;
+  const float* pm = (*pa > *pb) ? pa : pb;
   float h2 = (float)(tan(fovY) * cv->mNearClip + *pm);
-  if (pos.z < h2) {
+  if (pos.Z() < h2) {
     cv->bPenetrating = true;
-    t.mFlags |= 4;
-    t.mModificationCount += 1;
-    cVec3 np; np.x = pos.x; np.y = pos.y; np.z = h2;
-    t.mTranslation = np;
+    Helper::SetTrans(cv->mCameraToWorld, pos, h2);
     float oldPitch = cv->currentPlayerPitch;
-    float dx1 = cv->desiredLookAt.x - pos.x;
-    float dy1 = cv->desiredLookAt.y - pos.y;
-    float dz1 = cv->desiredLookAt.z - pos.z;
-    float inv1 = 1.0f / sqrtf(dx1 * dx1 + (dy1 * dy1 + dz1 * dz1));
-    float dz2 = cv->desiredLookAt.z - h2;
-    float dy2 = cv->desiredLookAt.y - pos.y;
-    float dx2 = cv->desiredLookAt.x - pos.x;
-    float inv2 = 1.0f / sqrtf(dx2 * dx2 + (dy2 * dy2 + dz2 * dz2));
-    float dot = (dz2 * inv2) * (dz1 * inv1) + (dy2 * inv2) * (dy1 * inv1) + (inv2 * dx2) * (inv1 * dx1);
+    V3 d1;
+    Helper::SubC(cv->desiredLookAt, pos, d1);
+    d1.Normalize();
+    V3 d2;
+    Helper::SubPosH(cv->desiredLookAt, pos, h2, d2);
+    d2.Normalize();
+    float dot = Helper::Dot(d2, d1);
     dot = SseClamp(dot, -1.0f, 1.0f);
     float ang = (float)acos(dot) + cv->currentPlayerPitch;
     cv->currentPlayerPitch = ang;
@@ -1397,8 +1438,7 @@ void cCreatureCameraBase_s0062_6db0::FUN_00627660()
     cv->currentPlayerPitch = oldPitch;
     return;
   }
-  cv->bPenetrating = false;
-}
+  cv->bPenetrating = false;}
 
 // @ 0x00627ca0
 void cCreatureCameraBase_s0062_6db0::Activate()

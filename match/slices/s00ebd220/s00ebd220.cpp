@@ -343,9 +343,9 @@ struct PropertyOwner
 
 struct GameModeMgr
 {
-    PropertyOwner* GetPropertyOwner();                 // 0x00b1daf0
+    PropertyOwner* GetPropertyOwner(uint32_t mode, int flags);   // 0x00b1daf0 (thiscall, ret 8)
 };
-void* __stdcall FUN_00b3d320(uint32_t mode, int flags); // 0x00b3d320
+GameModeMgr* FUN_00b3d320();                              // 0x00b3d320 (no arguments: mov eax,[g]; ret)
 
 struct RbNode
 {
@@ -394,15 +394,8 @@ void cAnimViewer::FUN_00ebd220()
     TimerArray& timers = m_timers1c;
     timers.EnsureElementCount(count);
 
-    if (count > 0) {
-        int offset = 0;
-        do {
-            Timer* timer = (Timer*)((char*)timers.m_timers + offset);
-            timer->Restart();
-            offset += 0x20;
-            count--;
-        } while (count != 0);
-    }
+    for (int i = 0; i < count; ++i)
+        timers.m_timers[i].Restart();
 
     switch (GetCurrentGameMode()) {
     case 0x1654c05:
@@ -411,8 +404,7 @@ void cAnimViewer::FUN_00ebd220()
         break;
 
     case 0x1654c10: {
-        GameModeMgr* manager = (GameModeMgr*)FUN_00b3d320(0x1654c10, 0);
-        PropertyOwner* owner = manager->GetPropertyOwner();
+        PropertyOwner* owner = FUN_00b3d320()->GetPropertyOwner(0x1654c10, 0);
         if (owner != 0) {
             cPropertyValue* value;
             if (owner->GetProperty(0x7a8f88b, &value) &&

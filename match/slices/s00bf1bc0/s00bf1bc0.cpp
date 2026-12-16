@@ -25,14 +25,20 @@ extern "C" bool __cdecl FUN_0093aa70(void* stream, unsigned int* pValue, int cou
 extern "C" void __cdecl FUN_00ae2e40(cArchiveOps* ar, void* value); // 0x00ae2e40
 extern "C" RBNode* __cdecl FUN_00921580(RBNode* n);                 // 0x00921580 RBTreeIncrement
 
+// Writes one 32-bit value to the archive's raw stream (inlined at each use).
+static inline void WriteUint32(cStreamPos* s, unsigned int value)
+{
+    unsigned int v = value;
+    void* raw = s->GetRaw();
+    FUN_0093aa70(raw, &v, 1, 0);
+}
+
 // @ 0x00bf1bc0
 extern "C" void __cdecl FUN_00bf1bc0(cArchiveOps* ar, cKeyedTree* tree)
 {
-    unsigned int count = tree->mCount;
-    FUN_0093aa70(ar->GetStream()->GetRaw(), &count, 1, 0);
+    WriteUint32(ar->GetStream(), tree->mCount);
     for (RBNode* it = tree->mAnchor.right; it != &tree->mAnchor; it = FUN_00921580(it)) {
-        unsigned int key = ((RBNodeKV*)it)->key;
-        FUN_0093aa70(ar->GetStream()->GetRaw(), &key, 1, 0);
+        WriteUint32(ar->GetStream(), ((RBNodeKV*)it)->key);
         ar->EndItem();
         FUN_00ae2e40(ar, ((RBNodeKV*)it)->value);
         ar->EndItem();
