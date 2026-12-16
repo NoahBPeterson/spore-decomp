@@ -2570,50 +2570,53 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
     default: return false;
     }
     Database* pSave = (Database*)SP_GetSaveArea(dbId);
-    uint32_t group = key.group;
     Key newKey; newKey.instance = 0; newKey.type = 0; newKey.group = 0;
-    if ((group & 0xc0000000) != 0x40000000 || dbId == 0)
+    if ((key.group & 0xc0000000) != 0x40000000 || dbId == 0)
         return false;
+    uint32_t group = key.group;
 
     cIDGenerator* gen = IDGenerator_0067de60();
     gen->Generate(newKey, key.type, (group >> 16) & 0xff, (group >> 24) & 0x1f,
                   (group >> 8) & 0xff, 0);
-    Ref<ResObj> spModel;
+    EA::AutoRefCount<ResObj> spModel;
     IResourceManager* mgr = GetManager();
     spModel.Reset();
-    if (!mgr->GetPrivateResource(key, &spModel, 0, 0, 0, 0))
-        return false;
+    if (mgr->GetPrivateResource(key, (Ref<ResObj>*)&spModel, 0, 0, 0, 0)) {
 
     // Re-key the privately loaded model and write it into the save area.
-    spModel.p->mKey = newKey;
-    Key nameKey = newKey;
-    CastTarget3c609f8* pBase = (CastTarget3c609f8*)spModel.p->Cast(0x3c609f8);
-    if (pBase) {
-        if (size != -1)
-            pBase->mField18 = size;
-        nameKey.type = 0x1a99b06b;
+    {
+        spModel.mpObject->mKey = newKey;
+        Key nameKey = newKey;
+        CastTarget3c609f8* pBase = (CastTarget3c609f8*)spModel.mpObject->Cast(0x3c609f8);
+        if (pBase) {
+            if (size != -1)
+                pBase->mField18 = size;
+            nameKey.type = 0x1a99b06b;
+        }
+        FUN_006ad010((char*)spModel.mpObject);
+        GetManager()->WriteResource(spModel.mpObject, 0, pSave, 0, &nameKey);
     }
-    FUN_006ad010((char*)spModel.p);
-    GetManager()->WriteResource(spModel.p, 0, pSave, 0, &nameKey);
 
     // Clone the .pollen_metadata record next to the model.
+    bool bMetaOK = false;
     Key metaKey = key;
     metaKey.type = 0x30bdee3;
-    bool bMetaOK = false;
-    Ref<ResObj> spMeta;
+    EA::AutoRefCount<ResObj> spMeta;
     mgr = GetManager();
     spMeta.Reset();
-    if (mgr->GetResource(metaKey, &spMeta, 0, 0, 0, 0)) {
-        cAssetMetadata* pOld = spMeta.p ? (cAssetMetadata*)spMeta.p->Cast(0x30bdee3) : 0;
-        Ref<cAssetMetadata> spNew(new ("Pollinator", 0, 0, 0, 0) cAssetMetadata());
-        String16 tags;
-        tags.mpBegin = gEmptyString16; tags.mpEnd = gEmptyString16; tags.mpCapacity = gEmptyString16 + 1;
+    if (mgr->GetResource(metaKey, (Ref<ResObj>*)&spMeta, 0, 0, 0, 0)) {
+        cAssetMetadata* pOld = spMeta.mpObject ? (cAssetMetadata*)spMeta.mpObject->Cast(0x30bdee3) : 0;
+        EA::AutoRefCount<cAssetMetadata> spNew(new ("Pollinator", 0, 0, 0, 0) cAssetMetadata());
+        struct String16Init {
+            wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
+            String16Init() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+        };
+        String16Init tags;
         pOld->GetTagsString(&tags);
-        Key parentKey;
-        if (bKeepParent) { parentKey = key; } else { parentKey.instance = 0; parentKey.type = 0; parentKey.group = 0; }
-        spNew.p->Set(newKey, pOld->GetName(), pOld->GetDescription(), tags.mpBegin, parentKey, false);
-        FUN_006ad010((char*)spNew.p);
-        bMetaOK = GetManager()->WriteResource(spNew.p, 0, pSave, 0, 0);
+        EA::ResourceMan::Key parentKey = bKeepParent ? *(EA::ResourceMan::Key*)&key : EA::ResourceMan::Key();
+        spNew.mpObject->Set(newKey, pOld->GetName(), pOld->GetDescription(), tags.mpBegin, *(Key*)&parentKey, false);
+        FUN_006ad010((char*)spNew.mpObject);
+        bMetaOK = GetManager()->WriteResource(spNew.mpObject, 0, pSave, 0, 0);
         ((WideStr*)&tags)->DeallocateSelf();
     }
 
@@ -2627,10 +2630,12 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
 
     {
     ImgPtr img(GetThumbService()->LoadImage(pngKey, 2));
-    void* pixels = ((SP::cTextureInstance*)img.p)->GetRasterForRender();
-    if (img.p && pixels) {
+    ImgObj* pImg = img.p;
+    _ReadWriteBarrier();
+    void* pixels = ((SP::cTextureInstance*)pImg)->GetRasterForRender();
+    if (pImg && pixels) {
         bool bFlag = !IsBakeableType(key.type, false);
-        bThumb = ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->CreateExportThumb(spModel.p, pixels, pSave, 0, bFlag);
+        bThumb = ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->CreateExportThumb(spModel.mpObject, pixels, pSave, 0, bFlag);
     }
     img = 0;
     if (bThumb) {
@@ -2641,10 +2646,13 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
             pngKey.group = (pngKey.group & 0xffffff00) | ((i + 1) & 0xff);
             pngNew.group = (pngNew.group & 0xffffff00) | ((i + 1) & 0xff);
             bool opened = pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info);
+            _ReadWriteBarrier();
             if (!opened) {
                 if (i != 0) continue;
                 pngKey.group &= 0xffffff00;
-                if (!pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info)) continue;
+                bool opened2 = pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info);
+                _ReadWriteBarrier();
+                if (!opened2) continue;
             }
             if (info.compressedSize == (uint32_t)-1) continue;
             void* buf = g_pSPMemPool->LockedAlloc(info.compressedSize, 0, 0, 0, 0, 0);
@@ -2671,6 +2679,8 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
     GetMessageServer()->PostMessage(0xca665fa7, &newKey, 0);
     *pOutKey = newKey;
     return true;
+    }
+    return false;
 }
 
 // @ 0x00646ae0
