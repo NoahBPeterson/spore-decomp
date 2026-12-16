@@ -1252,48 +1252,64 @@ void SortNounsByDistance(cGameNounOwner** pBegin, cGameNounOwner** pEnd, float x
     }
 }
 
+void SortNounsByDistanceInPlace(cGameNounOwner** pBegin, cGameNounOwner** pEnd, float x, float y, float z); // 0x0100ebb0, the old view for the callers
+struct V3_100ebb0 {
+    float x, y, z;
+    V3_100ebb0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_100ebb0(const V3_100ebb0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_100ebb0 operator-(const V3_100ebb0& v) const { return V3_100ebb0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_100ebb0 {
+    virtual void AddRef();
+    virtual void Release();
+    struct Pos_100ebb0* GetOwner() const;   // 0x00b8de30
+};
+struct Pos_100ebb0 {
+    const V3_100ebb0& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_100ebb0 {
+    Obj_100ebb0* mpObject;
+    Ref_100ebb0(const Ref_100ebb0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_100ebb0() { if (mpObject) mpObject->Release(); }
+    Ref_100ebb0& operator=(const Ref_100ebb0& x) { return operator=(x.mpObject); }
+    Ref_100ebb0& operator=(Obj_100ebb0* pObject) {
+        if (pObject != mpObject) {
+            Obj_100ebb0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_100ebb0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_100ebb0 {
+    V3_100ebb0 mP;
+    bool operator()(Obj_100ebb0* a, Obj_100ebb0* b) const
+    {
+        const V3_100ebb0 da(a->GetOwner()->GetPosition() - mP);
+        const V3_100ebb0 db(b->GetOwner()->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
 // @ 0x0100ebb0
-void SortNounsByDistanceInPlace(cGameNounOwner** pBegin, cGameNounOwner** pEnd, float x, float y, float z)
+void InsertionSortSimple_100ebb0(Ref_100ebb0* first, Ref_100ebb0* last, Cmp_100ebb0 compare)
 {
-    for (; pBegin != pEnd; ++pBegin) {
-        cGameNounOwner* pCurrent = *pBegin;
-        if (pCurrent)
-            pCurrent->AddRef();
-        cGameNounOwner** pSlot = pBegin;
-        for (;;) {
-            float* pC = pCurrent->GetNounManager()->GetCities();
-            float dx = pC[0] - x;
-            float dy = pC[1] - y;
-            float dz = pC[2] - z;
-            cGameNounOwner* pPrevious = pSlot[-1];
-            float* pP = pPrevious->GetNounManager()->GetCities();
-            float px = pP[0] - x;
-            float py = pP[1] - y;
-            float pz = pP[2] - z;
-            if (pz * pz + py * py + px * px <= dz * dz + dx * dx + dy * dy)
-                break;
-            if (pPrevious != *pSlot) {
-                if (pPrevious)
-                    pPrevious->AddRef();
-                cGameNounOwner* pOld = *pSlot;
-                *pSlot = pPrevious;
-                if (pOld)
-                    pOld->Release();
-            }
-            --pSlot;
-        }
-        cGameNounOwner* pOld = *pSlot;
-        if (pCurrent != pOld) {
-            if (pCurrent)
-                pCurrent->AddRef();
-            *pSlot = pCurrent;
-            if (pOld)
-                pOld->Release();
-        }
-        if (pCurrent)
-            pCurrent->Release();
+    // eastl::insertion_sort_simple (unguarded)
+    for (Ref_100ebb0* current = first; current != last; ++current) {
+        Ref_100ebb0* end = current;
+        Ref_100ebb0* prev = current;
+        const Ref_100ebb0 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
 
 // @ 0x0100efc0
 void PromoteHeap(cGameNounOwner** pArray, int topIndex, int nHole, cGameNounOwner* pValue, float x, float y, float z)
