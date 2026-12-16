@@ -1264,14 +1264,14 @@ bool cGraphicsSystemBakeView::InitSnapshotTexture()
     RectID* rt = mRTTManager->CreateRenderTarget(&tmp, width, height, 0x15, 9, 0xffffffff, 0);
     int pageID = rt->mPageID;
     int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "CameraSnapshot");
+    ((RTTResultManager*)(RenderTargetManager*)mRTTManager)->SetRenderTargetName(*rt, "CameraSnapshot");
     if (allocID != -1) {
         void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
         mSnapshotTexture.SetImageResource(image);
         mSnapshotRectID.mPageID = pageID;
         mSnapshotRectID.mAllocID = allocID;
     }
-    return mSnapshotTexture.mpObject != 0;
+    return mSnapshotTexture.mpObject ? true : false;
 }
 
 // @ 0x007a5990

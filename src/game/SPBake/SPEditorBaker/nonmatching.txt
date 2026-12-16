@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00411e50 697 wrong inlining/layout of big Tick routine; behavioral approximation only (1149 vs 1627 bytes) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00412900 3405 5053-byte /Od rope-builder; behavioral approximation (4188 vs 5053 bytes), inlined vec helpers/temps not reproduced, Builder layout and some helper arities approximate flags: /Od /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0041aaa0 2400 4776-byte /Od function (/Od /Ob1 /MD /Gy /EHsc); behaviorally approximate, structure differs (orig 4776 bytes vs ours ~2845 with diffs from early prologue onward: inlined min/max/ceil and stack layout not reproduced) flags: /Od /Ob1 /MD /Gy /EHsc /arch:SSE /fp:fast
 0041c1d0 1848 COMPLETE /Od DumpBlockDescriptions (all paths and callees written; frame layout 0x1730 vs 0x17c0, local slot order and dead rec/out release branches not reproduced; 72 vs 70 calls) [equiv: UNSUPPORTED: 13 unresolved refs]

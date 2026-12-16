@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00424010  628  Vec24::DoInsertValue: right algorithm and mostly the same instruction sequence, but the original frame is 0xa0 vs 0x78 (dead inline slots) and the inline copy of the two Vector3 members stores &this->b in a temp before the call (not reproduced)

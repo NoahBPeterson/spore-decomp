@@ -863,14 +863,10 @@ public:
 };
 cToolNounManager* SP_ToolNounManager();                             // 0x00b3d300
 struct HintKey { uint32_t x, y, z; };
-struct HintOffset {
-    float x, y, z;
-    HintOffset(const float& a, float c) { z = c; x = y = a; }
-    HintOffset(const HintOffset& o) { x = o.x; y = o.y; z = o.z; }
-};
 class cHintManager {
 public:
-    void ShowHint(HintKey key, void* pTarget, int nFlags, HintOffset vOffset,
+    // the Vector3 offset arrives as three by-value floats (x, y, z)
+    void ShowHint(HintKey key, void* pTarget, int nFlags, float x, float y, float z,
                   int nDelay, int nOptions);                        // 0x0067aaf0
 };
 cHintManager* SP_HintManager();                                     // 0x0067caf0
@@ -1179,8 +1175,8 @@ struct Widget_s0107_afa0 {
     uint8_t mnPad00[0x14];         // +0x000
     uint32_t mn14;                 // +0x014
     uint8_t mnPad18[0x1c];         // +0x018
-    ListNode_s0107_afa0 mHead;     // +0x034
-    uint8_t mnPad3c[0x108];        // +0x03c
+    ListNode_s0107_afa0 mHead;     // +0x034 (list anchor; only next/prev are real, +0x3c belongs to the anchor's owner)
+    uint8_t mnPad40[0x104];        // +0x040
     FeedList_s0107_afa0* mp144;    // +0x144
     void* mp148;                   // +0x148
     void FUN_0107afa0();
@@ -1396,7 +1392,8 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
             key.x = 0x10b45e75;
             key.y = 0xb1b104;
             key.z = 0x3629f036;
-            SP_HintManager()->ShowHint(key, 0, 0, HintOffset(g_13eb1bc, 0.0f), 0, 0);
+            float offset = g_13eb1bc;
+            SP_HintManager()->ShowHint(key, 0, 0, offset, offset, 0.0f, 0, 0);
         }
     }
 }

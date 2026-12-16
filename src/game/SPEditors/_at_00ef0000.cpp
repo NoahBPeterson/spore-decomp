@@ -7306,42 +7306,46 @@ bool CEditor_s00ef_7d90::FUN_00ef8820(int param_2)
 // @ 0x00ef8860
 void CEditor_s00ef_7d90::FUN_00ef8860()
 {
-    int param_1 = (int)this;
-    int iVar3 = *(int*)(param_1 + 0x30);
-    if (iVar3 == -1)
+    cScenarioTutorials* self = (cScenarioTutorials*)this;
+    int step = self->mCurStep;
+    if (step == -1)
         return;
-    int iVar1 = *(int*)(param_1 + 0x34);
-    if (iVar1 == -1)
+    int lesson = self->mCurLesson;
+    if (lesson == -1)
         return;
-    int* table = 0;
-    if (iVar1 == 0)
-        table = (int*)(0x148b450 + iVar3 * 0x10);
-    else if (iVar1 == 1)
-        table = (int*)(0x148b510 + iVar3 * 0x10);
+    StepInfo* table = 0;
+    if (lesson == 0)
+        table = &gStepInfo0[step];
+    else if (lesson == 1)
+        table = &gStepInfo1[step];
     if (table) {
-        int i = table[0];
-        while (i <= table[1]) {
-            ((Stub*)((char*)param_1 + 0x5c))->FUN_00a23d20(&i);
-            ++i;
+        for (int i = table->lo; i <= table->hi; ++i) {
+            int key = i;
+            ((PHTable*)&self->mSeenSteps)->Erase(&key);
         }
         for (int k = 0; k != 0xad; ++k)
-            ((Stub*)param_1)->FUN_00ef7ec0(k);
+            ((CatUpdate*)self)->f(k);
     }
-    int o = (int)((Stub*)(*(void**)((char*)(*(void**)(char*)&g_simMgr) + 0x14)))->FUN_00ed4b50(*(int*)(param_1 + 0x34));
-    if (o) {
-        void* sub = *(void**)(o + 0x1c);
-        ((VObj*)sub)->s31(1, 0);
+    int curLesson = self->mCurLesson;
+    _ReadWriteBarrier();
+    cTutorialPage* page = gTutorialApp->mpRoot->GetPage(curLesson);
+    if (page) {
+        IWindow_s00ef_8dc0* w;
+        if ((uintptr_t)self & 0x100)
+            w = page->mpWindowB.mp;
+        else
+            w = page->mpWindowB.mp;
+        w->SetFlag(1, false);
     }
-    *(int*)(param_1 + 0x30) = -1;
-    *(int*)(param_1 + 0x34) = -1;
-    *(char*)(param_1 + 0x3b) = 0;
-    *(char*)(param_1 + 0x3d) = 0;
-    *(char*)(param_1 + 0x3e) = 0;
-    *(char*)(param_1 + 0x3f) = 0;
-    *(char*)(param_1 + 0x40) = 0;
-    *(int*)(param_1 + 0x44) = -1;
-    *(short*)(param_1 + 0x38) = 0;
-    *(char*)(param_1 + 0x3a) = 0;
+    self->mCurStep = -1;
+    self->mCurLesson = -1;
+    self->mFlag3b = 0;
+    self->mFlag3d = 0;
+    self->mFlag3e = 0;
+    self->mFlag3f = 0;
+    self->mFlag40 = 0;
+    self->mField44 = -1;
+    memset(self->pad38, 0, 3);
 }
 
 // @ 0x00ef8940
@@ -9624,8 +9628,6 @@ void UI_s00ef_ee60::f_eff030()
 // @ 0x00eff0c0
 void UI_s00ef_ee60::f_eff0c0()
 {
-    void* volatile self = this;
-    __declspec(align(16)) volatile float stagedLerp;
     if (((MgrState*)g_mgr)->p20 == 0) return;
 
     Object1b0* o = (Object1b0*)pGame->p1b0;
@@ -9633,24 +9635,35 @@ void UI_s00ef_ee60::f_eff0c0()
     void* firstArg = 0;
     void* secondArg = 0;
 
+    struct MorphObject {
+        virtual void Slot00() = 0; virtual void Slot01() = 0; virtual void Slot02() = 0; virtual void Slot03() = 0;
+        virtual void Slot04() = 0; virtual void Slot05() = 0; virtual void Slot06() = 0; virtual void Slot07() = 0;
+        virtual void Slot08() = 0; virtual void Slot09() = 0; virtual void Slot10() = 0; virtual void Slot11() = 0;
+        virtual void Slot12() = 0; virtual float GetMorphValue() = 0;
+    };
+    struct FrameSlot {
+        int pad;
+        __forceinline FrameSlot() {}
+    };
+
     if (o != 0) {
         void* h = ((MgrState*)g_mgr)->handle;
         if (h != 0 && (((MgrState*)g_mgr)->pC == 0 || ((MgrState*)g_mgr)->p10 != 0)) {
-            obj = FUN_00b18e00((VObj*)h);
+            FrameSlot slot;
+            if (slot.pad & 1) obj = FUN_00b18e00((VObj*)h);
+            else obj = FUN_00b18e00((VObj*)h);
 
             OrientationState* s = o->p4;
-            if (s->f64 > s->f60) {
+            if ((float)(s->f64 > s->f60) != 0.0f) {
                 void* ring = ((MgrState*)g_mgr)->p5c;
-                stagedLerp = ((float(__thiscall*)(void*))Vt(obj)[0x34 / 4])(obj);
-                stagedLerp -= 3.0f;
-                ((cMorphHandle_s00c6_5940*)ring)->SetTLerp(stagedLerp);
+                ((cMorphHandle_s00c6_5940*)ring)->SetTLerp(((MorphObject*)obj)->GetMorphValue() - 3.0f);
                 firstArg = obj;
             }
 
             s = o->p4;
-            if (s->f5c > s->f58) {
-                ((cMorphHandle_s00c6_5940*)((MgrState*)g_mgr)->p60)->SetTLerp(o->value0c);
+            if ((float)(s->f5c > s->f58) != 0.0f) {
                 secondArg = obj;
+                ((cMorphHandle_s00c6_5940*)((MgrState*)g_mgr)->p60)->SetTLerp(o->value0c);
             }
         }
     }
@@ -9667,7 +9680,6 @@ void UI_s00ef_ee60::f_eff0c0()
         void* p = ((MgrState*)g_mgr)->p60;
         ((void(__thiscall*)(void*, void*))Vt(p)[0x54 / 4])(p, secondArg);
     }
-    self = this;
 }
 
 // @ 0x00eff1e0

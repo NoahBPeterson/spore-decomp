@@ -5,6 +5,4 @@
 00ed8130 290 Panel::FUN_00ed8130: complete; entry message-id compare polarity/block layout and the deferred callee-save (ebp) push in the Classify-false path differ (417 vs 423 bytes). equiv: WEAK (399 valid inputs, no mismatch, 7.5% coverage). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00ed9150 1003 cursor-path polyline builder reconstructed (count/step/endpoint logic and cursor transition present) but MSVC register/SSE scheduling differs; equiv: UNSUPPORTED (fault(read) inputs, 0 valid) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ed9e60 111 UI/banning predicate reconstructed (gate, ban keys 1000/1002/1001, app/viewer/key path) but codegen differs; equiv: WEAK (200 valid, 6.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00eda2f0 738 complete; primary IWindow message switch (flags /O2 /MD /Gy /TP); equiv FAIL on leftover eax (47bf0000 vs 0, only 8 valid inputs / 16% coverage) - ABI-undefined dead return-register artifact
 00edaa80 85 complete; constructor (flags /O2 /MD /Gy /TP); equiv PASS 400/400 100% coverage; residual is literal-0 register-choice (ecx vs ebx) ordering
-00edb120 364 acts-bar entry refresh; abridged UI reconstruction. flags /O2 /MD /Gy /TP; difftest UNSUPPORTED (0 valid inputs)

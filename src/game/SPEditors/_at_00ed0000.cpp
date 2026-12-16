@@ -1123,6 +1123,8 @@ struct NamingBase {
 extern void cSPEditorNaming_ctor();        // 0x005bfff0
 extern int   FUN_00edabf0(int);            // 0x00edabf0
 extern void  SPUIHelpers_SetTooltipText(void*, int);                 // 0x00806de0
+extern void  SPUIHelpers_SetTooltipText_4(void*, const wchar_t*, int, int); // 0x00806de0
+extern wchar_t gEmptyString16_00edb120[];                            // 0x01667bac
 extern int   FUN_0067dd60();                                         // 0x0067dd60
 extern void  FUN_00edaca0();               // 0x00edaca0
 extern void  FUN_00edad00();               // 0x00edad00
@@ -3239,77 +3241,114 @@ void InputStrategy::FUN_00eda130()
 bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
 {
     char* self = (char*)this;
-    char* g = g_pStrategy;
-    bool allow = true;
-    if ((g_bEditorMode == 0) || (((FnB)(*(void***)g)[0x38 / 4])(g))) {
-        allow = false;
-    } else {
-        if (IsMouseButtonDown(1000) || IsMouseButtonDown(0x3ea) || IsMouseButtonDown(0x3e9)) {
-            allow = false;
-        } else {
-            void** app = (void**)SP::App();
-            void* cam = ((FnP)(*(void***)app)[0x50 / 4])(app);
-            void* sub = ((FnP)(*(void***)cam)[0x38 / 4])(cam);
-            if (sub) {
-                void* q = ((FnPI)(*(void***)sub)[0xc / 4])(sub, 0x11966ed);
-                if (q)
-                    allow = !((CameraCtl*)q)->KeysHeld();
+    char* strat = g_pStrategy;
+    char* g = strat;
+    bool allow;
+    if (g_bEditorMode != 0) {
+        if (!((FnB)(*(void***)strat)[0x38 / 4])(strat)) {
+            allow = true;
+            if (IsMouseButtonDown(1000) || IsMouseButtonDown(0x3ea) || IsMouseButtonDown(0x3e9)) {
+                allow = false;
+                strat = g_pStrategy;
             }
+        } else {
+            strat = g_pStrategy;
+            _ReadWriteBarrier();
+            allow = false;
         }
+    } else {
+        allow = false;
+    }
+    if (allow) {
+        void** app = (void**)SP::App();
+        void* cam = ((FnP)(*(void***)app)[0x50 / 4])(app);
+        void* sub = ((FnP)(*(void***)cam)[0x38 / 4])(cam);
+        if (sub) {
+            void* q = ((FnPI)(*(void***)sub)[0xc / 4])(sub, 0x11966ed);
+            if (q)
+                allow = !((CameraCtl*)q)->KeysHeld();
+        }
+        strat = g_pStrategy;
     }
 
+    bool handled = false;
     switch (msg) {
-    case 0x101:
-        if (allow && *(void**)(g_pMagic + 0x14))
-            ((Panel*)*(void**)(g_pMagic + 0x14))->FUN_00ed76e0(2);
-        return true;
-    case 0x106:
-        if (allow && *(void**)(g_pMagic + 0x14))
-            ((Panel*)*(void**)(g_pMagic + 0x14))->FUN_00ed4b60();
-        return true;
+    case 0x101: {
+        Panel* panel = *(Panel**)(g_pMagic + 0x14);
+        if (allow && panel)
+            panel->FUN_00ed76e0(2);
+        handled = true;
+        break;
+    }
+    case 0x106: {
+        Panel* panel = *(Panel**)(g_pMagic + 0x14);
+        if (allow && panel)
+            panel->FUN_00ed4b60();
+        handled = true;
+        break;
+    }
     case 0x238de9c:
         *(uint8_t*)(self + 0x51) = 1;
-        return true;
+        handled = true;
+        break;
     case 0x3a127dc:
         if ((*(uint32_t*)((char*)data + 8) == 0x3a129ee) &&
             (*(uint32_t*)((char*)data + 0x10) == *(uint32_t*)(self + 0x6c))) {
             *(uint32_t*)(self + 0x6c) = 0;
             SetGlobalProperty(0x8dff6314u, 0.0f);
         }
-        return true;
+        handled = true;
+        break;
     case 0x44eaa93:
     case 0x452e0ca:
         RecordEvent2(0xe76c9b4fu, GetRecorderState_s00ed_af10());
         ((InputStrategy*)self)->FUN_00ed9b80();
-        return true;
+        handled = true;
+        break;
     case 0x522f9cd:
         ((InputStrategy*)self)->ToggleTriggerConfig((TriggerMsg14*)data);
-        return true;
+        handled = true;
+        break;
     case 0x522f9ce:
         ((InputStrategy*)self)->FUN_00ed9b40(data);
-        return true;
+        handled = true;
+        break;
     case 0x620222b:
     case 0x620271c:
     case 0x62663dd:
         ((InputStrategy*)self)->FUN_00ed9bd0();
-        return true;
+        handled = true;
+        break;
     case 0x24ce123:
-        if (g_pStrategy == (char*)&g_15ad328)
+        if (strat == (char*)&g_15ad328)
             FUN_00efc860();
-        return true;
-    case 0x24ce124:
-        if ((HasActiveModalWindow() == 0) && (g_pStrategy == (char*)&g_15ad328))
+        handled = true;
+        break;
+    case 0x24ce124: {
+        bool isPlace = true;
+        if (strat != (char*)&g_15ad328)
+            isPlace = false;
+        if (((uint8_t)HasActiveModalWindow() == 0) && isPlace)
             g_15ad328.RefreshGrids(0x24ce124, data);
-        return true;
-    case 0x411e1e8d:
-        if ((HasActiveModalWindow() == 0) && (g_pStrategy == (char*)&g_15ad328))
+        handled = true;
+        break;
+    }
+    case 0x411e1e8d: {
+        bool isPlace = true;
+        if (strat != (char*)&g_15ad328)
+            isPlace = false;
+        if (((uint8_t)HasActiveModalWindow() == 0) && isPlace)
             FUN_00efc890();
-        return true;
+        handled = true;
+        break;
+    }
     case 0x7561116:
-        return true;
+        handled = true;
+        break;
     case 0xf3327645:
         ((InputStrategy*)self)->FUN_00ed9b80();
-        return true;
+        handled = true;
+        break;
     case 0xc9d86390:
         if (allow) {
             if (g_modeObj.FUN_00ed4840()) {
@@ -3318,7 +3357,8 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
                 ((C40*)((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
             }
         }
-        return true;
+        handled = true;
+        break;
     case 0xc9d86391:
         if (allow) {
             if (g_modeObj.FUN_00ed48b0()) {
@@ -3327,18 +3367,30 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
                 ((C40*)((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
             }
         }
-        return true;
-    case 0xc9d86392:
-    case 0xc9d86393:
-    case 0xc9d86394:
-    case 0xc9d86395:
+        handled = true;
+        break;
     case 0xc9d86396:
         if (allow)
-            ((FnV)(*(void***)g)[msg - 0xc9d86392 + 1])(g);
-        return true;
-    default:
-        return false;
+            ((FnV)(*(void***)g)[4])(g);
+        handled = true;
+        break;
+    case 0xc9d86392:
+        if (allow)
+            ((FnV)(*(void***)g)[1])(g);
+        handled = true;
+        break;
+    case 0xc9d86393:
+        if (allow)
+            ((FnV)(*(void***)g)[2])(g);
+        handled = true;
+        break;
+    case 0xc9d86394:
+        if (allow)
+            ((FnV)(*(void***)g)[3])(g);
+        handled = true;
+        break;
     }
+    return handled;
 }
 
 // @ 0x00eda6f0
@@ -3645,47 +3697,114 @@ ActsBarUI* __fastcall FUN_00edaf10(ActsBarUI* self)
 // @ 0x00edb120
 void ActsBarUI::FUN_00edb120(int idx)
 {
+    struct WStrLocal : eastl::string16 {
+        WStrLocal() {
+            mpEnd = mpBegin = gEmptyString16_00edb120;
+            mpCapacity = mpBegin + 1;
+        }
+        ~WStrLocal() {
+            if ((mpCapacity - mpBegin) > 1 && mpBegin)
+                operator delete[](mpBegin);
+        }
+    };
+    struct KeyLocal {
+        uint32_t mInstance;
+        uint32_t mType;
+        uint32_t mGroup;
+    };
+    struct Sys67dd60 {
+        virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
+        virtual void v4() {} virtual void v5() {} virtual void v6() {} virtual void v7() {}
+        virtual void v8() {} virtual void v9() {} virtual void v10() {}
+        virtual EA::ResourceMan::Key GetKey(int pid) { EA::ResourceMan::Key k; return k; }
+    };
+
     char* self = (char*)this;
-    int b1 = FUN_00edabf0(idx), b2 = FUN_00edabf0(idx);
-    (void)b2;
-    char* g = g_pMagic;
-    int rgCount = ((S_00f04060*)(*(Recorder**)(g + 0xd8)))->Count();
+    unsigned char b1 = FUN_00edabf0((uint32_t)idx);
+    int minIdx = FUN_00edac50((uint32_t)idx);
+    int rgCount = ((S_00f04060*)(*(Recorder**)(g_pMagic + 0xd8)))->Count();
     bool shown = (idx != 0) || b1 || rgCount != 0;
-    char* layout = (char*)((cSPUILayout*)*(void**)(self + 0x18))->FindWindowByID(0x7c7a720 + idx, true);
-    void* w = (*(FnPII)(*(void**)(*(char**)layout + 0xf0)))(layout, 0x447b980, 1);
-    if (w)
-        (*(FnII)(*(void**)(*(char**)w + 0x7c)))(w, 2, shown);
-    void* w2 = (*(FnPII)(*(void**)(*(char**)layout + 0xf0)))(layout, 0x447b968, 1);
-    if (w2)
-        (*(FnII)(*(void**)(*(char**)w2 + 0x7c)))(w2, 2, shown);
-    void* icon = (*(FnPII)(*(void**)(*(char**)layout + 0xf0)))(layout, 0x771fb08, 1);
+
+    cSPUILayout* lay = (cSPUILayout*)*(void**)(self + 0x18);
+    EA::UTFWin::IWindow* layout = lay->FindWindowByID(idx + 0x7c7a720, true);
+    if (EA::UTFWin::IWindow* w = layout->GetChild(0x447b980, true))
+        w->SetFlag(2, shown);
+    if (EA::UTFWin::IWindow* w2 = layout->GetChild(0x447b968, true))
+        w2->SetFlag(2, shown);
+
+    EA::UTFWin::IWindow* icon = layout->GetChild(0x771fb08, true);
     int state = *(int*)(self + 0x7c + idx * 4);
-    if (state == -3) {
-        *(int*)(self + 0xbc + idx * 4) = 2;
-        SetWindowImage_00807bb0((UIWindowInterface*)icon, 0, -1);
-    } else if (state == -1) {
-        *(int*)(self + 0xbc + idx * 4) = 3;
-        int* q = (int*)(self + 0x8c + idx * 0xc);
-        q[0] = q[1] = q[2] = 0;
-    } else if (state == -2) {
+    uint32_t tooltipId = 0x7736327;
+    switch (state) {
+    case -3: {
+        *(int*)(self + 0xbc + idx * 4) = 1;
+        char* t = *(char**)(*(char**)(g_pMagic + 0x74) + 0x10);
+        KeyLocal key;
+        key.mInstance = *(uint32_t*)(t + 8);
+        key.mType = *(uint32_t*)(t + 0xc);
+        key.mGroup = *(uint32_t*)(t + 0x10);
+        uint32_t c = key.mGroup ^ (((uint32_t)(idx + 1) ^ key.mGroup) & 0xff);
+        key.mType = 0x2f7d0004;
+        key.mGroup = c;
+        SetWindowImage_00807bb0((UIWindowInterface*)icon, (const EA::ResourceMan::Key*)&key, -1);
+        break;
+    }
+    case -2: {
         *(int*)(self + 0xbc + idx * 4) = 0;
-        int* q = (int*)(self + 0x8c + idx * 0xc);
-        q[0] = q[1] = q[2] = 0;
-        int pid = ((InstanceManager_s005a_acf0*)*(void**)(g + 0x74))->GetActiveCount();
+        *(EA::ResourceMan::Key*)(self + 0x8c + idx * 0xc) = EA::ResourceMan::Key();
+        int pid = ((InstanceManager_s005a_acf0*)*(void**)(g_pMagic + 0x74))->GetActiveCount();
         if (pid) {
-            char* sys = (char*)FUN_0067dd60();
-            (*(FnII)(*(void**)(*(char**)sys + 0x2c)))(sys, pid, 0);
-            uint32_t tex = SPUIHelpers_GetImageFromTexture(q[0], q[2], -1, -1);
+            EA::ResourceMan::Key key = ((Sys67dd60*)FUN_0067dd60())->GetKey(pid);
+            uint32_t tex = SPUIHelpers_GetImageFromTexture(key.mInstance, key.mGroup, -1, -1);
             SPUIHelpers_SetDrawableImage(icon, tex, -1);
         }
-    } else {
-        *(int*)(self + 0xbc + idx * 4) = 1;
-        int* q = (int*)(self + 0x8c + idx * 0xc);
-        uint32_t tex = SPUIHelpers_GetImageFromTexture(q[0], q[1], -1, -1);
-        SPUIHelpers_SetDrawableImage(icon, tex, -1);
+        tooltipId = 0x7736328;
+        break;
     }
-    (*(FnII)(*(void**)(*(char**)layout + 0xf0)))(layout, 0x7e08150, 1);
-    SPUIHelpers_SetTooltipText(0, -1);
+    case -1: {
+        *(int*)(self + 0xbc + idx * 4) = 3;
+        *(EA::ResourceMan::Key*)(self + 0x8c + idx * 0xc) = EA::ResourceMan::Key();
+        tooltipId = 0x7736326;
+        break;
+    }
+    default: {
+        *(int*)(self + 0xbc + idx * 4) = 2;
+        uint32_t tex = SPUIHelpers_GetImageFromTexture(*(uint32_t*)(self + idx * 0xc + 0x8c), *(uint32_t*)(self + idx * 0xc + 0x94), -1, -1);
+        SPUIHelpers_SetDrawableImage(icon, tex, -1);
+        break;
+    }
+    }
+
+    if (idx == 0)
+        tooltipId = 0x7736325;
+    cString tooltip(0xc4f86ae0, tooltipId, 0);
+    SPUIHelpers_SetTooltipText_4(layout->GetChild(0x7e08150, true), tooltip.c_str(), -1, 0);
+
+    int btnState = *(int*)(self + 0xbc + idx * 4);
+    EA::UTFWin::IWindow* wA = layout->GetChild(0x7d0d800, true);
+    if (wA)
+        wA->SetFlag(1, btnState == 0);
+    EA::UTFWin::IWindow* wB = layout->GetChild(0x771fb08, true);
+    if (wB)
+        wB->SetFlag(1, btnState != 3);
+    bool hasRec = *(int*)(self + 0x7c + idx * 4) >= 0;
+    EA::UTFWin::IWindow* wC = layout->GetChild(0x447c040, true);
+    if (wC)
+        wC->SetFlag(2, hasRec);
+
+    int cur = *(int*)(self + 0x7c + idx * 4) - minIdx + 1;
+    int total = rgCount - minIdx;
+    if (idx == 0) {
+        if (*(int*)(self + 0x7c) >= 0)
+            --cur;
+        --total;
+    }
+    WStrLocal text;
+    text.sprintf(L"%d/%d", cur, total);
+    const wchar_t* cap = text.c_str();
+    EA::UTFWin::IWindow* wD = layout->GetChild(0x447ca18, true);
+    if (wD)
+        wD->SetText(cap);
 }
 
 // @ 0x00edb4c0

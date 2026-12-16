@@ -6,7 +6,7 @@
 // Allocation / raw-range helpers (VAs in comments; call targets are relocations
 // masked by the matcher).
 void* __cdecl EA_Alloc(size_t, const char*, int, int, const char*, int);  // 0x00F473A0
-void  __cdecl EA_Delete(void*);                                           // 0x00F47380
+void  __cdecl EA_Delete(void*) throw();                                        // 0x00F47380
 void  __cdecl MoveA(void*, void*, void*);
 void  __cdecl MoveB(void*, void*, void*);
 void* __cdecl operator new(size_t, const char*, int, int, int, int);
@@ -163,7 +163,7 @@ struct V238 {
     int f0c; int f10;
     int f14; int f18;
     void Clear();                       // 0x00F2ECD0
-    void PushConst();                   // 0x00F2EB30
+    void PushConst() throw();           // 0x00F2EB30
     void Insert(void* pos, void* value);   // 0x00F2E5D0
     int  AssignAt(void* value);         // 0x00F2ED20
 };
@@ -181,7 +181,7 @@ void V238::Clear()
 }
 
 // @ 0x00F2EB30
-void V238::PushConst()
+void V238::PushConst() throw()
 {
     if (mpEnd < mpCapacity) {
         E238* p = mpEnd++;
@@ -194,38 +194,52 @@ void V238::PushConst()
     }
 }
 
+inline void* operator new(size_t, void* p) throw() { return p; }
+// The 0x234-byte slot payload, as AssignAt sees it: copy ctor 0xdfdfe0, an
+// eastl string at +0x28 (dtor: erase all through 0xdfb850, then free) and a vector at +0x20c.
+struct P234Str {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
+    void erase(char* first, char* last) throw();   // 0x00DFB850
+    __forceinline ~P234Str() { erase(mpBegin, mpEnd); if (mpBegin && ((int*)mpBegin)[-1]) EA_Delete(mpBegin); }
+};
+struct P234Vec {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
+    __forceinline ~P234Vec() { if (mpBegin && ((int*)mpBegin)[-1]) EA_Delete(mpBegin); }
+};
+struct P234 {
+    char m00[0x28];
+    P234Str mName;          // +0x28
+    char m38[0x20c - 0x38];
+    P234Vec mVec;           // +0x20c
+    char m21c[0x234 - 0x21c];
+    P234(const P234& x) throw();   // 0x00DFDFE0
+    __forceinline ~P234() {}
+};
+struct E238v { unsigned flags; P234 value; };
+
 // @ 0x00F2ED20
-int V238::AssignAt(void* value)
+// eastl slot vector: take the free-list head, else grow by one, and copy-construct the value there
+int V238::AssignAt(void* pv)
 {
-    int idx = *(int*)((char*)this + 0x18);
-    int ret = idx;
-    if (idx != 0x3fffffff) {
-        E238* el = (E238*)((char*)mpBegin + idx * 0x238);
-        *(int*)((char*)this + 0x18) = el->flags & 0x3fffffff;
-        el->flags &= 0x7fffffff;
-        void* dst = (char*)el + 4;
-        if (dst) ((TC1)H_dfdff0)(dst, value);
+    const P234& value = *(const P234*)pv;
+    int n = f18;
+    if (n != 0x3fffffff) {
+        f18 = ((E238v*)mpBegin)[n].flags & 0x3fffffff;
+        ((E238v*)mpBegin)[n].flags &= 0x7fffffff;
+        ::new (&((E238v*)mpBegin)[n].value) P234(value);
     } else {
-        char tmp[0x234];
-        ((TC1)H_dfdff0)(tmp, value);
-        ret = (int)((char*)mpEnd - (char*)mpBegin) / 0x238;
+        P234 tmp(value);
+        n = (int)((E238v*)mpEnd - (E238v*)mpBegin);
         PushConst();
-        if (ret != 0) {
-            E238* prev = (E238*)((char*)mpBegin + ret * 0x238 - 0x238);
-            prev->flags &= 0xbfffffff;
-        }
-        E238* el = (E238*)((char*)mpBegin + ret * 0x238);
-        el->flags |= 0x40000000;
-        el->flags &= 0x7fffffff;
-        void* dst = (char*)el + 4;
-        if (dst) ((TC1)H_dfdff0)(dst, tmp + 4);
-        FreeBlock(*(void**)tmp);
-        ((void(__stdcall*)(void*, void*))H_dfb850)(tmp, *(void**)(tmp + 4));
-        FreeBlock(*(void**)tmp);
+        if (n)
+            ((E238v*)mpBegin)[n - 1].flags &= 0xbfffffff;
+        { E238v& e = ((E238v*)mpBegin)[n]; e.flags |= 0x40000000; }
+        { E238v& e = ((E238v*)mpBegin)[n]; e.flags &= 0x7fffffff; }
+        ::new (&((E238v*)mpBegin)[n].value) P234(tmp);
     }
-    if (*(unsigned*)((char*)this + 0x14) > (unsigned)ret)
-        *(int*)((char*)this + 0x14) = ret;
-    return ret;
+    if ((unsigned)f14 > (unsigned)n)
+        f14 = n;
+    return n;
 }
 
 // ---------------------------------------------------------------- 0x27e0

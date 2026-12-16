@@ -94,6 +94,8 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee0960@@YA_NHHH@Z  00ee0960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00eedc10@@YA_NPAUcSpinPoint@@PAX@Z  00eedc10  /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00ee3230@@YAXHPAX@Z  00ee3230  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?InitLayout@SpuEd@@QAEEPAX@Z  00ee7f00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eee760@@YAXPAXPAUListRange@@@Z  00eee760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?F7@OBJ28@@UAEXH@Z  00ee9350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee06d0@@YA_NPAUContainer@@PAUElem@@HPAX@Z  00ee06d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Update@OBJ174@@QAEXXZ  00ee8d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

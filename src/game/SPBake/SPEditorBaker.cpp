@@ -6378,64 +6378,58 @@ extern MsgMgr* __cdecl GetMsgMgr();    // 0x0067dcc0
 
 // ---- items of slice s00412900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace A {
-struct Vec3 { float x, y, z; };
-}
-namespace A {
-Vec3* __cdecl Vec3Sub(Vec3* out, const Vec3* a, const Vec3* b);                       // 41db10
-}
-namespace A {
-Vec3* __cdecl Vec3SubScaled(Vec3* out, const Vec3* a, const Vec3* b, const float* s); // 41db10 (4-arg call site)
-}
-namespace A {
-Vec3* __cdecl Vec3Unary(Vec3* out, const Vec3* v);                                    // 41dca0
-}
-namespace A {
-Vec3* __cdecl AddVec3(Vec3* out, const Vec3* a, const Vec3* b);                       // 41dc10
-}
-namespace A {
-void  __cdecl Vec3Normalize(Vec3* v, const Vec3* ref);                                // 41ddb0
-}
-namespace A {
-float __cdecl Vec3Length(const Vec3* v);                                              // 413d60
-}
-namespace A {
-float __cdecl Vec3Length2(const Vec3* v);                                             // 40ae50
-}
-namespace A {
-Vec3* __cdecl Vec3Transform(Vec3* out, const Vec3* v, const Vec3* m);                 // unchecked helper
-}
-namespace A {
-extern "C" Vec3* __cdecl CatmullRom(Vec3* out, const Vec3* a, const Vec3* b, const Vec3* c, const Vec3* d, float t) throw(...); // 4224b0
-}
-namespace A {
-Vec3* __cdecl Vec3Blend(Vec3* out, const Vec3* a, const Vec3* b, float t, const float* w, const Vec3* c); // 413cc0
-}
-namespace A {
-void  __cdecl GetFloatProp(int obj, uint32_t id, float* v);                           // 40cf10
-}
-namespace A {
-void  __cdecl GetIntProp(int obj, uint32_t id, int* v);                               // 6a12a0
-}
-namespace A {
-int*  __cdecl FindFirst(int* begin, int* end, const int* key);                        // 422430
-}
-namespace A {
-struct PointList { char pad[8]; char* first; char* last; };
-}
-namespace A {
+template <int N> inline void Scratch_s0041_2900() { uint32_t s[N]; }
+struct VecR { float x, y, z; };
+struct VecRet : VecR { VecRet() {} };
+struct Vec3 : VecR {
+    Vec3() {}
+    Vec3(float a, float b, float c) { x = a; y = b; z = c; }
+    Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3(const VecR& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3& operator=(const VecR& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    float& operator[](int i) { return (&x)[i]; }
+    inline void Rotate(const struct Mat3& m);
+};
+struct Mat3 { float m[9]; };
+extern const float kFltMin_s0041_2900;   // 0x013eb254
+
+VecRet __cdecl operator*(const VecR& v, const Mat3& m);                    // 41daf0
+inline void Vec3::Rotate(const Mat3& m) { *this = *this * m; }
+VecRet __cdecl operator-(const VecR& a, const VecR& b);                    // 41db10
+VecRet __cdecl operator*(const VecR& v, const float& s);                   // 41dca0
+VecRet __cdecl operator+(const VecR& a, const VecR& b);                    // 41dc10
+VecR& __cdecl operator+=(VecR& v, const VecR& d);                        // 41ddb0
+float __cdecl Length2(const Vec3& v);                                    // 40ae50
+float __cdecl MinLen(const Vec3& v);                                     // 413d60
+VecRet __cdecl Lerp3(const VecR& a, const VecR& b, float t);               // 413cc0
+VecRet __cdecl CatmullRom(const VecR& a, const VecR& b, const VecR& c, const VecR& d, float t); // 4224b0
+void  __cdecl GetFloatProp(int obj, uint32_t id, float* v);              // 40cf10
+void  __cdecl GetIntProp(int obj, uint32_t id, int* v);                  // 6a12a0
+struct Track { int key; int count; int off; };
+Track* __cdecl FindFirst(Track* begin, Track* end, const int& key);      // 422430
+template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+inline float Eps_s0041_2900() { Scratch_s0041_2900<5>(); return 0.01f; }
+inline float Lerp1(float a, float b, float t) { float d = b - a; d *= t; return a + d; }
+struct PathPt { char b[0x18]; };
+struct PtVec { PathPt* mpBegin; PathPt* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+struct TrackVec { Track* mpBegin; Track* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
 struct Path {
-    int AddPoint(const Vec3* pos, float w, float width, uint32_t color);   // 4fcc20
+    char pad[8];
+    PtVec points;
+    int AddPoint(const VecR& pos, float w, float width, uint32_t color);   // 4fcc20
     void Link(int a, int b, float w, uint32_t color);                      // 4fcca0
 };
-}
-namespace A {
+struct PathRef { Path* p; Path* operator->() const { return p; } };
 struct Node {                 // sizeof 0x8c
-    uint16_t pad0;
+    int      pad0;
     int16_t  parent;          // 0x04
-    uint16_t flags;           // 0x08 (low byte at 8, type byte at 0xb)
-    char     pad1[0x30 - 0x0a];
-    Vec3     axis;            // 0x30
-    char     pad2[0x54 - 0x3c];
+    uint16_t pad6;
+    uint16_t flags;           // 0x08 (type byte at 0xb)
+    char     pad1[0x14 - 0x0a];
+    Vec3     e0;              // 0x14
+    Vec3     e1;              // 0x20
+    char     pad1b[0x30 - 0x2c];
+    Mat3     axis;            // 0x30
     Vec3     pos;             // 0x54
     char     pad3[0x70 - 0x60];
     float    radius;          // 0x70
@@ -6446,46 +6440,20 @@ struct Node {                 // sizeof 0x8c
     int      keyB;            // 0x84
     int      keyA;            // 0x88
 };
-}
-namespace A {
 struct Builder {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
+virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
     virtual int LookupEffect(int a, int b);   // slot 0x58/4 = 22
-    char pad[0x90 - 4 - 23 * 4 + 0];          // up to 0x90 -> fields at 0x90.. (approx)
-    PointList tracks;   // 0x90 (param_1[0x24])
-    char* tracksEnd;    // 0x94
-    char pad2[0x88 - 0x08 + 0];
-    int  dataBase;      // 0xa4 (param_1[0x29])
-    Path* path;         // 0x88 in Ghidra's index 0x22 (approx)
+    char pad[0x88 - 4];
+    PathRef path;       // 0x88
+    char pad1[4];
+    TrackVec tracks;    // 0x90
+    char pad2[0xa4 - 0x98];
+    float* data;        // 0xa4
     int BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t colB, uint32_t colMid, int prev);
 };
-}
-namespace A {
-static const float kLinkW = 0.3f;     // 0x3e99999a
-}
-namespace A {
-static const float kOne_s0041_2900   = 1.0f;
 }
 // ---- items of slice s00412900 end
 
@@ -10481,130 +10449,160 @@ void Owner::Rebuild()
 namespace A {
 int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t colB, uint32_t colMid, int prev)
 {
-    const uint32_t kPropWidth = 0xfe0926f6, kPropScale = 0xfba611, kPropA = 0x105f54ff, kPropB = 0xf061e767;
-    Node* n = nodes + idx;
-    float radius = n->radius;
-    Vec3 base = n->pos;
-    Vec3 dir = { 0.0f, -radius, 0.0f };
-    Vec3 tmp;
-    dir = *Vec3Transform(&tmp, &dir, &n->axis);
-    Vec3Normalize(&dir, &n->pos);
-
-    int fx = LookupEffect(n->keyA, n->keyB);
-    if (fx != 0) {
-        float minW = 0.5f;
-        GetFloatProp(fx, kPropWidth, &minW);
-        float minWidth = minW * 0.1f;
-        if ((n->flags & 0x10) == 0) {
-            float scale = 1.0f; int keyA = 0, keyB = 0;
-            GetFloatProp(fx, kPropScale, &scale);
-            GetIntProp(fx, kPropA, &keyA);
-            GetIntProp(fx, kPropB, &keyB);
-            if (keyA == 0 || keyB == 0) {
-                Vec3 d1; Vec3 e = *Vec3Sub(&d1, (Vec3*)((char*)n + 0x20), (Vec3*)((char*)n + 0x14));
-                float len = Vec3Length(&e);
-                float lo = 0.01f;
-                const float* pl = (len <= lo) ? &lo : &len;
-                float base_w = *pl;
-                float w3 = base_w * 3.0f, w27 = base_w * 2.7f, w2 = base_w * 2.0f;
-                float half = 0.5f;
-                Vec3 t1, t2, t3;
-                Vec3 mid = *AddVec3(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &half)));
-                if (prev == -1) prev = path->AddPoint(&base, kOne_s0041_2900, w3, colA | 0x80000000);
-                int pm = path->AddPoint(&mid, kOne_s0041_2900, w27, colMid);
-                int pe = path->AddPoint(&dir, kOne_s0041_2900, w2, colB | 0x80000000);
-                path->Link(prev, pm, kLinkW, colMid);
-                path->Link(pm, pe, kLinkW, colMid);
-            } else {
-                int data = dataBase;
-                int* tb = (int*)tracks.pad;  // list begin (approx)
-                int* lb = *(int**)&tracks.first;
-                int* le = (int*)((char*)lb + ((((char*)tracksEnd - (char*)lb) / 12) * 12));
-                int* sa = FindFirst(lb, le, &keyA);
-                int* sb = FindFirst(lb, le, &keyB);
-                int na = 0, nb = 0;
-                int* pa = sa; int* pb = sb;
-                for (; pa != le && *pa == keyA; pa += 3) na++;
-                for (; pb != le && *pb == keyB; pb += 3) nb++;
-                (void)tb;
-                if (na == nb) {
-                    for (int k = 0; k < na; k++) {
-                        int cnt = sa[k * 3 + 1];
-                        if (sa[k * 3 + 1] != sa[k * 3 + 1]) break;
-                        int offA = data + sa[k * 3 + 2] * 4;
-                        int offB = data + sb[k * 3 + 2] * 4;
-                        int posA = offA, widA = offA + cnt * 12, wA = offA + cnt * 16;
-                        int posB = offB, widB = offB + cnt * 12, wB = offB + cnt * 16;
-                        int cur = (*(int*)((char*)path + 0xc) - *(int*)((char*)path + 8)) / 0x18;
-                        int start = 0;
-                        if (prev == -1) { path->Link(cur, cur + 1, kLinkW, colMid); cur++; }
-                        else { path->Link(prev, cur, kLinkW, colMid); start = 1; }
-                        for (int i = start; i < cnt; i++) {
-                            float tt = n->t, w1 = n->w0, w2 = n->w1;
-                            if (w2 < 0.0f) w2 = 1.0f;
-                            float a0 = *(float*)(wA + i * 4);
-                            float mixed = a0 + (*(float*)(wB + i * 4) - a0) * tt;
-                            Vec3 t1, t2, t3, t4, t5;
-                            Vec3 p = *AddVec3(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &mixed)));
-                            Vec3 d0 = *Vec3Sub(&t4, &p, &base);
-                            float f0 = 1.0f - Vec3Length2(&d0) / radius;
-                            Vec3 d1v = *Vec3Sub(&t5, &p, &dir);
-                            float f1 = 1.0f - Vec3Length2(&d1v) / radius;
-                            float c0 = ((w1 - 0.0f) * f0 + 0.0f + (w2 - 0.0f) * f1 + 0.0f) * scale;
-                            float wa = *(float*)(widA + i * 4);
-                            float w = (wa + (*(float*)(widB + i * 4) - wa) * tt) * c0;
-                            if (w < minWidth) w = minWidth;
-                            Vec3 t6, t7, t8;
-                            Vec3 pt = *Vec3Transform(&t8, Vec3Unary(&t7, Vec3Blend(&t6, (Vec3*)(i * 12 + posA), (Vec3*)(i * 12 + posB), tt, &c0, &n->axis)), 0);
-                            uint32_t col;
-                            if (i == 0) col = colA | 0x80000000;
-                            else if (i == cnt - 1) col = colB | 0x80000000;
-                            else { col = colMid; path->Link(cur, cur + 1, kLinkW, colMid); cur++; }
-                            path->AddPoint(&pt, kOne_s0041_2900, w, col);
-                        }
+    const float minWidth = 0.3f;
+    const float kPropA = 1.0f;
+    const float tenth = 0.1f;
+    const uint32_t linkW = 0xfba611;
+    const uint32_t kPropB = 0xfe0926f6;
+    const uint32_t minW = 0x105f54ff;
+    const uint32_t juc = 0xf061e767;
+    Node* kPropScale = nodes + idx;
+    float dir = kPropScale->radius;
+    Vec3 gbc(kPropScale->pos);
+    Vec3 one(0.0f, -dir, 0.0f);
+    one.Rotate(kPropScale->axis);
+    one += kPropScale->pos;
+    Scratch_s0041_2900<6>();
+    int tl = LookupEffect(kPropScale->keyA, kPropScale->keyB);
+    if (tl == 0)
+        return prev;
+    float fx = 0.5f;
+    GetFloatProp(tl, kPropB, &fx);
+    float base = fx * tenth;
+    if ((kPropScale->flags & 0x10) == 0) {
+        float scale = 1.0f;
+        int keyB = 0;
+        int keyA = 0;
+        GetFloatProp(tl, linkW, &scale);
+        GetIntProp(tl, minW, &keyB);
+        GetIntProp(tl, juc, &keyA);
+        if (keyB != 0 && keyA != 0) {
+            float* sa = this->data;
+            Track* data = tracks.mpBegin;
+            Track* hz = data + tracks.size();
+            Track* le = FindFirst(data, hz, keyB);
+            Track* lb = FindFirst(data, hz, keyA);
+            int nb = 0;
+            int na = 0;
+            for (Track* it = le; it != hz && it->key == keyB; ++it)
+                nb++;
+            for (Track* jt = lb; jt != hz && jt->key == keyA; ++jt)
+                na++;
+            if (nb == na) {
+                for (int k = 0; k < nb; k++) {
+                    if (le[k].count != le[k].count)
+                        break;
+                    int cur = le[k].count;
+                    VecR* wA = (VecR*)(sa + le[k].off);
+                    float* wB = sa + le[k].off + cur * 3;
+                    float* start = sa + le[k].off + cur * 4;
+                    VecR* fnc = (VecR*)(sa + lb[k].off);
+                    float* widB = sa + lb[k].off + cur * 3;
+                    float* so = sa + lb[k].off + cur * 4;
+                    int posB = path->points.size();
+                    int g = 0;
+                    if (prev == -1) {
+                        path->Link(posB, posB + 1, minWidth, colMid);
+                        posB++;
+                    } else {
+                        path->Link(prev, posB, minWidth, colMid);
+                        g = 1;
                     }
+                    for (int i = g; i < cur; i++) {
+                        float p = kPropScale->t;
+                        float w1 = kPropScale->w0;
+                        float w = kPropScale->w1;
+                        if (0.0f > w)
+                            w = 1.0f;
+                        Vec3 d;
+                        d = gbc + (one - gbc) * Lerp1(start[i], so[i], p);
+                        float f1 = 1.0f - Length2(d - gbc) / dir;
+                        Scratch_s0041_2900<1>();
+                        float tt = 1.0f - Length2(d - one) / dir;
+                        Scratch_s0041_2900<1>();
+                        float f0 = Lerp1(0.0f, w1, f1) + Lerp1(0.0f, w, tt);
+                        f0 *= scale;
+                        float c0 = Lerp1(wB[i], widB[i], p) * f0;
+                        if (base > c0)
+                            c0 = base;
+                        Scratch_s0041_2900<10>();
+                        d += Lerp3(wA[i], fnc[i], p) * f0 * kPropScale->axis;
+                        uint32_t col;
+                        if (i == 0)
+                            col = colA | 0x80000000;
+                        else if (i == cur - 1)
+                            col = colB | 0x80000000;
+                        else {
+                            col = colMid;
+                            path->Link(posB, posB + 1, minWidth, colMid);
+                            posB++;
+                        }
+                        path->AddPoint(d, kPropA, c0, col);
+                    }
+                    posB++;
                 }
             }
         } else {
-            // chained branch: walk following nodes of type 3 that are children of this node
-            Vec3 pA = base, pB = dir, pC = base, pD = dir;
-            if (n->parent != -1 && (nodes[n->parent].flags & 4)) pC = nodes[n->parent].pos;
-            int j = idx;
-            for (;;) {
-                j++;
-                if (j >= count || *((char*)nodes + 0xb + j * 0x8c) != 3 || nodes[j].parent < idx) break;
-                if (nodes[j].parent == idx) {
-                    Vec3 t9; Vec3 v = { 0.0f, -nodes[j].radius, 0.0f };
-                    pD = *Vec3Transform(&t9, &v, &nodes[j].axis);
-                    Vec3Normalize(&pD, &nodes[j].pos);
-                    break;
-                }
-            }
-            float w1 = n->w0, w2 = n->w1;
-            if (w2 < 0.0f) w2 = 1.0f;
-            float a = w1 * 0.1f, b = w2 * 0.1f;
-            if (a < minWidth) a = minWidth;
-            if (b < minWidth) b = minWidth;
-            float half = 0.5f; Vec3 t1, t2, t3;
-            Vec3 mid = *AddVec3(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &half)));
-            (void)mid;
-            if (prev == -1) prev = path->AddPoint(&base, kOne_s0041_2900, a, colA | 0x80000000);
-            bool degenerate = !(1.1754944e-38f <= (pA.x < 0 ? -pA.x : pA.x) || 1.1754944e-38f <= (pB.x < 0 ? -pB.x : pB.x));
-            if (degenerate) { pC.x = 0.0f; pD.x = 0.0f; }
-            int last = prev;
-            for (float f = 1.0f; f < 15.0f; f += 1.0f) {
-                float t = f / 15.0f;
-                Vec3 t4; Vec3 p = *CatmullRom(&t4, &pC, &pA, &pB, &pD, t);
-                int cur = path->AddPoint(&p, kOne_s0041_2900, a + (b - a) * t, colMid);
-                path->Link(last, cur, kLinkW, colMid);
-                last = cur;
-            }
-            int fin = path->AddPoint(&dir, kOne_s0041_2900, b, colB | 0x80000000);
-            path->Link(last, fin, kLinkW, colMid);
+            float pe = Max(Eps_s0041_2900(), MinLen(kPropScale->e1 - kPropScale->e0));
+            float w27 = pe * 3.0f;
+            float w2 = pe * 2.7f;
+            float w3 = pe * 2.0f;
+            Vec3 pm = gbc + (one - gbc) * 0.5f;
+            if (prev == -1)
+                prev = path->AddPoint(gbc, kPropA, w27, colA | 0x80000000);
+            int mid = path->AddPoint(pm, kPropA, w2, colMid);
+            int bw = path->AddPoint(one, kPropA, w3, colB | 0x80000000);
+            path->Link(prev, mid, minWidth, colMid);
+            path->Link(mid, bw, minWidth, colMid);
         }
-        prev = (*(int*)((char*)path + 0xc) - *(int*)((char*)path + 8)) / 0x18 - 1;
+    } else {
+        Vec3 pB(gbc);
+        Vec3 a(one);
+        Vec3 w2(pB);
+        Vec3 pA(a);
+        if (kPropScale->parent != -1 && (nodes[kPropScale->parent].flags & 4))
+            w2 = nodes[kPropScale->parent].pos;
+        for (int j = idx + 1; j < count && *((unsigned char*)&nodes[j] + 0xb) == 3 && nodes[j].parent >= idx; j++) {
+            if (nodes[j].parent == idx) {
+                pA = Vec3(0.0f, -nodes[j].radius, 0.0f);
+                pA.Rotate(nodes[j].axis);
+                pA += nodes[j].pos;
+                break;
+            }
+        }
+        float pC = kPropScale->w0;
+        float yqk = kPropScale->w1;
+        if (0.0f > yqk)
+            yqk = 1.0f;
+        float b = pC * tenth;
+        float last = yqk * tenth;
+        if (base > b)
+            b = base;
+        if (base > last)
+            last = base;
+        Vec3 fin = gbc + (one - gbc) * 0.5f;
+        float mid = 15.0f;
+        if (prev == -1)
+            prev = path->AddPoint(gbc, kPropA, b, colA | 0x80000000);
+        bool u = fabsf(pB[0]) < kFltMin_s0041_2900 && fabsf(a[0]) < kFltMin_s0041_2900;
+        if (u) {
+            w2[0] = 0.0f;
+            pA[0] = 0.0f;
+        }
+        Scratch_s0041_2900<83>();
+        int degenerate = prev;
+        for (float f = 1.0f; f < mid; f += 1.0f) {
+            float p = f / mid;
+            VecR cur = CatmullRom(w2, pB, a, pA, p);
+            float zrm = Lerp1(b, last, p);
+            int t = path->AddPoint(cur, kPropA, zrm, colMid);
+            path->Link(degenerate, t, minWidth, colMid);
+            degenerate = t;
+        }
+        int w1 = path->AddPoint(one, kPropA, last, colB | 0x80000000);
+        path->Link(degenerate, w1, minWidth, colMid);
     }
-    return prev;
+    return path->points.size() - 1;
 }
 }  // namespace A
 

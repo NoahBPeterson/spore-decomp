@@ -3,4 +3,3 @@
 00f00790  20   placement apply: `this`/param register allocation swapped (this in esi vs original edi); equiv WEAK 31.8% cov [/O2 /MD /Gy /TP]
 00f00850  524  secondary placement apply: container/record walk and vcall schedule differs; equiv WEAK 12.8% cov [/O2 /MD /Gy /TP]
 00f00bd0  270  placement commit: vcall/refcount call schedule differs; equiv PASS 83.0% cov [/O2 /MD /Gy /TP]
-00f011b0  919  scene build: inline SSE/quaternion math and register-ABI helper FUN_00efd8e0 (pointer arrives in esi) not reproducible; equiv UNSUPPORTED (0/400 valid) [/O2 /MD /Gy /TP]
