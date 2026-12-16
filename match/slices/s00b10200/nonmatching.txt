@@ -1,6 +1,5 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
 00b10340  268  three-block interpolation-target setter; maxss clamp + branch layout differs
-00b104c0    4  regalloc: distance reset + 0.1 floor; c2force-equivalent (equivalent/00b104c0.c2force). The max(v, 0.1f) only produces retail's stack-temp/`lea` select when the bound is a local (`float t = g_kMinInterpTime; const float& x = v > t ? v : t;`), and retail then emits `xor al,al` after the mulss rather than before the m118 store; one issue-order directive covers that. Tried: value ternary, std::max-shaped ternary, `if` clamp, chained vs separate m118/m11c stores, and bool-set spellings.
 00b10540  482  combined distance/pitch/yaw setter; block layout and clamp schedule differ (size 502 vs 542); equivalence needed the slice's SSE flags (default x87 clobbered ecx), now PASS 400/400, 100% cov. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b10760  309  hard reset of all three interpolation blocks; block layout differs
 00b10e50  688  Hermite/Catmull-Rom segment; float scheduling differs (size 541 vs 776); equivalence needed the slice's SSE flags (default x87's 80-bit intermediates diverged on float-special inputs), now PASS 397/397, 100% cov. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
