@@ -155,7 +155,8 @@ bool g_bng_setup()
     sGuiEmptySymbol = *sym;
     sym = gensym(&s, "bng");
     spBngClass = class_new7(*sym, reinterpret_cast<void*>(bng_new), 0, 0x3c, 0, 9, 0);
-    bool ok = spBngClass != 0;
+    bool ok = true;
+    ok &= spBngClass != 0;
     ok &= FUN_00a47f10((S_00a47f10*)spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f30((S_00a47f30*)spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f50(spBngClass, reinterpret_cast<void*>(bng_any));
