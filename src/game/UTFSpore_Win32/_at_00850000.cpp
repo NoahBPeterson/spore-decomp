@@ -1011,10 +1011,10 @@ boolean encode_mcu_gather(j_compress_ptr cinfo, JCOEF*** MCU_data)
     for (blkn = 0; blkn < cinfo->blocks_in_MCU;) {
         ci = cinfo->MCU_membership[blkn];
         compptr = cinfo->cur_comp_info[ci];
-        htest_one_block(*MCU_data[blkn], entropy->saved.last_dc_val[ci],
+        htest_one_block((JCOEF*)MCU_data[blkn], entropy->saved.last_dc_val[ci],
                         entropy->dc_count_ptrs[compptr->dc_tbl_no],
                         entropy->ac_count_ptrs[compptr->ac_tbl_no]);
-        entropy->saved.last_dc_val[ci] = (*MCU_data[blkn])[0];
+        entropy->saved.last_dc_val[ci] = ((JCOEF*)MCU_data[blkn])[0];
         blkn++;
     }
 
