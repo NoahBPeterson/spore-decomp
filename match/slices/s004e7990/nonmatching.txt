@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-004e7eb0  2058  complete (creature verb-icon list builder); /Od named-local slot order (profile among locals by name hash) and frame (0xb00 vs 0xb20); difftest WEAK (no mismatch; 1.5% coverage, cSpeciesProfile ctor/Update fault on random inputs)

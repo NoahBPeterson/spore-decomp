@@ -343,47 +343,67 @@ struct RWXform {
 // @ 0x004e5d00
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
 {
-    uint32_t id1 = CapabilityManager::GetPropIDForAbility(0x4d18efd, 0);
-    PropListRef plist((PropertyList*)0);
-    if (id1 != 0) {
-        GetPropertyManager()->GetPropertyList(id1, 0x1b68db4, ((OwnPtrV1*)&plist)->Reset());
-    }
-    cSPEditorVerbIconData* icon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData();
-    icon->SetPropertyList(plist.mp);
-    icon->mLevel = 3.0f;
-    icon->mMaxLevel = 3.0f;
-    {
-        VerbIconRef r(icon);
-        out->push_back(r);
-    }
+    struct VRef {
+        cSPEditorVerbIconData* mp;
+        __forceinline VRef(cSPEditorVerbIconData* p) : mp(p) { if (mp) mp->AddRef(); }
+        __forceinline ~VRef() { if (mp) mp->Release(); }
+    };
+    struct PListRef {
+        PropertyList* mp;
+        __forceinline PListRef(PropertyList* p = 0) : mp(p) { if (mp) mp->AddRef(); }
+        __forceinline ~PListRef() { if (mp) mp->Release(); }
+        __forceinline PropertyList** AsPPVoidParam() {
+            if (mp) {
+                PropertyList* t = mp;
+                mp = 0;
+                t->Release();
+            }
+            return &mp;
+        }
+    };
+    struct H {
+        static __forceinline OwnPtrV1* Reset(PListRef& p) { return ((OwnPtrV1*)&p)->Reset(); }
+        static __forceinline void PushBack(IconVec* o, const VRef& r) {
+            o->push_back(*(const VerbIconRef*)&r);
+            uint32_t s[2];
+        }
+    };
 
-    cSPEditorVerbIconData* icon2 = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData();
-    AutoRefCount<PropertyList> plist2;
-    uint32_t id2;
+    uint32_t m = CapabilityManager::GetPropIDForAbility(0x4d18efd, 0);
+    PListRef pList((PropertyList*)0);
+    if (m != 0) {
+        GetPropertyManager()->GetPropertyList(m, 0x1b68db4, H::Reset(pList));
+    }
+    cSPEditorVerbIconData* pIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData();
+    pIcon->SetPropertyList(pList.mp);
+    pIcon->mLevel = 3.0f;
+    pIcon->mMaxLevel = 3.0f;
+    H::PushBack(out, VRef(pIcon));
+
+    cSPEditorVerbIconData* pIcon2 = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData();
+    PListRef plist2;
+    uint32_t propId;
     if (!flags->test(2) && !flags->test(0) && !flags->test(1)) {
-        id2 = CapabilityManager::GetPropIDForAbility(0x4d192a14, 0);
+        propId = CapabilityManager::GetPropIDForAbility(0x4d192a14, 0);
     } else if (!flags->test(2) && !flags->test(0) && flags->test(1)) {
-        id2 = CapabilityManager::GetPropIDForAbility(0x4d192a2, 0);
+        propId = CapabilityManager::GetPropIDForAbility(0x4d192a2, 0);
     } else if (!flags->test(2) && flags->test(0) && !flags->test(1)) {
-        id2 = CapabilityManager::GetPropIDForAbility(0x4d192a1, 0);
+        propId = CapabilityManager::GetPropIDForAbility(0x4d192a1, 0);
     } else if (!flags->test(2) && flags->test(0) && flags->test(1)) {
-        id2 = CapabilityManager::GetPropIDForAbility(0x177209ee, 0);
+        propId = CapabilityManager::GetPropIDForAbility(0x177209ee, 0);
     } else if (flags->test(2) && !flags->test(0) && !flags->test(1)) {
-        id2 = CapabilityManager::GetPropIDForAbility(0x4d192a3, 0);
+        propId = CapabilityManager::GetPropIDForAbility(0x4d192a3, 0);
     } else if (flags->test(2) && !flags->test(0) && flags->test(1)) {
-        id2 = CapabilityManager::GetPropIDForAbility(0x64e7222b, 0);
+        propId = CapabilityManager::GetPropIDForAbility(0x64e7222b, 0);
     } else if (flags->test(2) && flags->test(0) && !flags->test(1)) {
-        id2 = CapabilityManager::GetPropIDForAbility(0xf613df04, 0);
+        propId = CapabilityManager::GetPropIDForAbility(0xf613df04, 0);
     } else if (flags->test(2) && flags->test(0) && flags->test(1)) {
-        id2 = CapabilityManager::GetPropIDForAbility(0x50c34699, 0);
+        propId = CapabilityManager::GetPropIDForAbility(0x50c34699, 0);
     }
-    GetPropertyManager()->GetPropertyList(id2, 0x1b68db4, plist2.AsPPVoidParam());
-    icon2->SetPropertyList(plist2.mp);
-    icon2->mLevel = 0.0f;
-    {
-        VerbIconRef r(icon2);
-        out->push_back(r);
-    }
+    GetPropertyManager()->GetPropertyList(propId, 0x1b68db4, plist2.AsPPVoidParam());
+    pIcon2->SetPropertyList(plist2.mp);
+    pIcon2->mLevel = 0.0f;
+    H::PushBack(out, VRef(pIcon2));
 }
 
 // @ 0x004e6920
