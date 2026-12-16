@@ -2446,29 +2446,49 @@ namespace ContainerWriter {
 template bool WriteVector<Map<unsigned, Object<Record<28> > > >(Writer*, const char*, const Map<unsigned, Object<Record<28> > >::Vector*);
 }  // namespace ContainerWriter
 
+// The object 0x00acb490 copy-constructs: vptr, four floats, four eastl::vector<T*> (0x14 bytes each:
+// begin/end/capacity + allocator), each copied as base_type(x.size(), x.mAllocator) + uninitialized_copy_ptr.
+struct PtrVAlloc { const char* mpName; int mFlags; };
+struct PtrVTag { PtrVTag() {} };
+template <class P> struct PtrVIt {
+    P mIterator;
+    explicit PtrVIt(P p) : mIterator(p) {}
+};
+PtrVIt<void**> __cdecl PtrVUninitCopy(PtrVIt<void**> first, PtrVIt<void**> last, PtrVIt<void**> dest, PtrVTag);   // 0x00829110
+inline void** PtrVUCP(void** first, void** last, void** result)
+{
+    const PtrVIt<void**> i(PtrVUninitCopy(PtrVIt<void**>(first), PtrVIt<void**>(last), PtrVIt<void**>(result), PtrVTag()));
+    return i.mIterator;
+}
+struct PtrVBase {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    PtrVAlloc mAllocator;
+    PtrVBase(unsigned n, const PtrVAlloc& allocator);   // 0x00b93c60
+};
+struct PtrV : PtrVBase {
+    __forceinline PtrV(const PtrV& x) : PtrVBase((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
+    {
+        mpEnd = PtrVUCP(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct PtrVOwner {
+    virtual void v0();
+    float mA, mB, mC, mD;
+    PtrV mV0;
+    PtrV mV1;
+    PtrV mV2;
+    PtrV mV3;
+    __forceinline PtrVOwner(const PtrVOwner& o) : mA(o.mA), mB(o.mB), mC(o.mC), mD(o.mD), mV0(o.mV0), mV1(o.mV1), mV2(o.mV2), mV3(o.mV3) {}
+};
+
+
 // @ 0x00acb490
 void* VO::FUN_00acb490(int* src)
 {
-    int* p = (int*)this;
-    int tmp = (int)src;
-    p[0] = 0x145a184;
-    p[1] = src[1];
-    p[2] = src[2];
-    p[3] = src[3];
-    p[4] = src[4];
-    ((::V_00b93c60*)((uchar*)p + 0x14))->init((src[6] - src[5]) >> 2, (int)((uchar*)src + 0x20));
-    FUN_00829110(&tmp, (void*)src[5], (void*)src[6], (void*)p[5], (void*)tmp);
-    p[6] = tmp;
-    ((::V_00b93c60*)((uchar*)p + 0x28))->init((src[11] - src[10]) >> 2, (int)((uchar*)src + 0x34));
-    FUN_00829110(&tmp, (void*)src[10], (void*)src[11], (void*)p[10], (void*)tmp);
-    p[0xb] = tmp;
-    ((::V_00b93c60*)((uchar*)p + 0x3c))->init((src[0x10] - src[0xf]) >> 2, (int)((uchar*)src + 0x48));
-    FUN_00829110(&tmp, (void*)src[0xf], (void*)src[0x10], (void*)p[0xf], (void*)tmp);
-    p[0x10] = tmp;
-    ((::V_00b93c60*)((uchar*)p + 0x50))->init((src[0x15] - src[0x14]) >> 2, (int)((uchar*)src + 0x5c));
-    FUN_00829110(&tmp, (void*)src[0x14], (void*)src[0x15], (void*)p[0x14], (void*)tmp);
-    p[0x15] = tmp;
-    return p;
+    ((PtrVOwner*)this)->PtrVOwner::PtrVOwner(*(const PtrVOwner*)src);
+    return this;
 }
 
 // @ 0x00acb680
