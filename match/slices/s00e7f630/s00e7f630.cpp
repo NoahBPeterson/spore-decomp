@@ -49,14 +49,14 @@ struct Manager {                         // the +0x54 runtime object registry
     void  Destroy();                     // 0x00b720e0
     void  Reset();                       // 0x00b72110
 };
-struct RefObj  { char Check(); };        // 0x00e18c70
+struct RefObj  { char Check(int a); };   // 0x00e18c70
 struct RefObj2 { char Check(); };        // 0x00e393b0
 
 static Manager* manager()      { return (Manager*)(gspCellGame + 0x54); }
 static Manager* otherManager() { return (Manager*)(gspCellGame + 0x38); }
 
 // ---------------------------------------------------------------- callees
-void* FUN_00b3d3f0(int a);              // 0x00b3d3f0
+RefObj* FUN_00b3d3f0(void);             // 0x00b3d3f0
 void* FUN_00b3d410(void);               // 0x00b3d410
 int   FUN_00e61320(int a);              // 0x00e61320
 char  FUN_00e82da0(void);               // 0x00e82da0  (thunk of FUN_00809970)
@@ -64,7 +64,7 @@ char  FUN_00e00ac0(void);               // 0x00e00ac0
 char  FUN_00e50f30(void);               // 0x00e50f30
 char  FUN_00e82cc0(void);               // 0x00e82cc0
 char  FUN_00e82cd0(void);               // 0x00e82cd0
-void  FUN_00e53860(int a);              // 0x00e53860
+void  FUN_00e53860(bool a);             // 0x00e53860
 void  FUN_00e538b0(int a);              // 0x00e538b0
 void  FUN_00e53920(void);               // 0x00e53920
 void  FUN_00e53950(int a);              // 0x00e53950
@@ -100,18 +100,43 @@ char FUN_00e7f630(int msg, uint32 flags)
         return 0;
 
     switch (msg) {
-    case 8:
-        if (!FUN_00e82da0() && !FUN_00e50f30())
-            FUN_00e76320();
-        break;
-
-    case 0x1b:
-        FUN_00e7f5a0();
-        return 1;
-
     case 0x31:
     case 0x32:
         return (char)FUN_00e61320(msg - 0x31);
+
+    case 0x4c:
+        if (FUN_00b3d3f0()->Check(0) ||
+            (!FUN_00e82da0() && !FUN_00e50f30())) {
+            char c = FUN_00b3d3f0()->Check(0);
+            FUN_00e53860(c == 0);
+            return 1;
+        }
+        break;
+
+    case 0x53:
+        if (flags == 2 && B(gspCellGameMode, 0x937) == 0 &&
+            !FUN_00e50f30() && !FUN_00e00ac0()) {
+            void** ms = (void**)MessageServer();
+            ((Vfn3)VTBL(ms)[5])(ms, 0x1cd20f0, 0, 0);
+            return 1;
+        }
+        break;
+
+    case 0x50:
+    case 0xc0:
+        if (!FUN_00e82da0() && !FUN_00e00ac0() && !FUN_00e50f30()) {
+            FUN_00e53920();
+            return 1;
+        }
+        break;
+
+    case 0x54:
+        if (!((RefObj2*)FUN_00b3d410())->Check() &&
+            !FUN_00e82da0() && !FUN_00e00ac0() && !FUN_00e50f30()) {
+            FUN_00e53950(1);
+            return 1;
+        }
+        break;
 
     case 0x42:
         if (FUN_00e82cc0()) {
@@ -132,9 +157,9 @@ char FUN_00e7f630(int msg, uint32 flags)
                 return 1;
         } else {
             if (flags != 1)
-                return 1;
+                break;
             if (msg != 0xbf)
-                return 1;
+                break;
         }
         if (FUN_00e82cd0()) {
             void** ms = (void**)MessageServer();
@@ -149,38 +174,13 @@ char FUN_00e7f630(int msg, uint32 flags)
         }
         break;
 
-    case 0x4c:
-        if (((RefObj*)FUN_00b3d3f0(0))->Check() ||
-            (!FUN_00e82da0() && !FUN_00e50f30())) {
-            char c = ((RefObj*)FUN_00b3d3f0(0))->Check();
-            FUN_00e53860(c == 0);
-            return 1;
-        }
-        break;
+    case 0x1b:
+        FUN_00e7f5a0();
+        return 1;
 
-    case 0x50:
-    case 0xc0:
-        if (!FUN_00e82da0() && !FUN_00e00ac0() && !FUN_00e50f30()) {
-            FUN_00e53920();
-            return 1;
-        }
-        break;
-
-    case 0x53:
-        if (flags == 2 && B(gspCellGameMode, 0x937) == 0 &&
-            !FUN_00e50f30() && !FUN_00e00ac0()) {
-            void** ms = (void**)MessageServer();
-            ((Vfn3)VTBL(ms)[5])(ms, 0x1cd20f0, 0, 0);
-            return 1;
-        }
-        break;
-
-    case 0x54:
-        if (!((RefObj2*)FUN_00b3d410())->Check() &&
-            !FUN_00e82da0() && !FUN_00e00ac0() && !FUN_00e50f30()) {
-            FUN_00e53950(1);
-            return 1;
-        }
+    case 8:
+        if (!FUN_00e82da0() && !FUN_00e50f30())
+            FUN_00e76320();
         break;
 
     default:
