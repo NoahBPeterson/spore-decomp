@@ -282,7 +282,7 @@ class cSPEditorBlock_s0043_a460 { public:
     char     padA4c[0xDC8 - 0xA4C];
     BitSet60_s0043_a460 bits;                   // +0xDC8
 
-    bool F3AC40(int type, uint8_t a, uint8_t b);          // 0043AC40
+    bool F43ac40(int type, uint8_t a, uint8_t b);         // 0043AC40 (hex name, so the symbol check reads 0x0043ac40)
     bool F5a0();                                          // 0043A5A0
     bool F5c0();                                          // 0043A5C0
     float Length1();                                      // 0043A460
@@ -5371,7 +5371,7 @@ BlockRef_s0043_a460* Remove_43a5e0(BlockRef_s0043_a460* first, BlockRef_s0043_a4
 namespace SP {
 bool cSPEditorBlock_s0043_a460::SetUIState(eBlockUIState_s0043_a460 state, bool b1, bool b2, bool b3)
 {
-    bool changed = F3AC40(state, b1, b2);
+    bool changed = F43ac40(state, b1, b2);
     int unused;   // unreferenced local in the original (one dword between changed and the pile list)
     if (b3 && !((Bits_43a5e0*)&bits)->test(7)) {
         BlockVector_s0043_a460 piles;
@@ -5386,14 +5386,14 @@ bool cSPEditorBlock_s0043_a460::SetUIState(eBlockUIState_s0043_a460 state, bool 
             case kUIState2_s0043_a460:
             case kUIState4_s0043_a460:
             case kUIState5_s0043_a460:
-                changed = changed & PILE(i)->F3AC40(state, b1, b2);
+                changed = changed & PILE(i)->F43ac40(state, b1, b2);
                 break;
             case kUIState0_s0043_a460:
                 // A block with no settled child asks 2 (the child state), one without asks 0.
                 if (F5a0() || F5c0()) {
-                    changed = changed & PILE(i)->F3AC40(kUIState2_s0043_a460, b1, b2);
+                    changed = changed & PILE(i)->F43ac40(kUIState2_s0043_a460, b1, b2);
                 } else {
-                    changed = changed & PILE(i)->F3AC40(kUIState0_s0043_a460, b1, b2);
+                    changed = changed & PILE(i)->F43ac40(kUIState0_s0043_a460, b1, b2);
                 }
                 break;
             }
