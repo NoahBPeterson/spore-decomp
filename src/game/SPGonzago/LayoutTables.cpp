@@ -388,23 +388,42 @@ void __thiscall LayoutTableManager::ClearBucketChains()
     t2p->size = 0;
 }
 
+// map<> default value: the anchor is value-initialised (four zero dwords), then reset() self-links it
+// and clears parent/colour/size; the rb_base compare dword at +0 keeps the two apart.
+struct MapAnchor_s00af0f70 { void* right; void* left; Node* parent; u32 color; };
+struct MapTmp_s00af0f70 {
+    u32 unk00;
+    MapAnchor_s00af0f70 anchor;
+    u32 size;
+    u32 allocator;
+    MapTmp_s00af0f70() : anchor() {
+        anchor.right = &anchor;
+        anchor.left = &anchor;
+        anchor.parent = 0;
+        *(u8*)&anchor.color = 0;
+        size = 0;
+    }
+};
+struct FalseTag_s00af0f70 { u8 v; FalseTag_s00af0f70() : v(0) {} };
+struct XHashInsTag_s00af0f70 {
+    void __thiscall InsertVal(HIter* out, const void* val, FalseTag_s00af0f70 unique);  // 0xaf0e40
+};
+
 // @ 0x00af0f70
 void* __thiscall LayoutHashTable::GetOrCreate(const u32* key)
 {
-    HIter it;
+    struct { HIter it; bool inserted; } res;
+    HIter& it = res.it;
     ((XHash*)this)->HashFind(&it, key);
     if ((LayoutHashNode*)it.a == buckets[bucketCount])
     {
-        RBTree tmp = {};
-        tmp.base = &tmp.base;
-        tmp.end = &tmp.base;
+        MapTmp_s00af0f70 tmp;
         struct Val { u32 key; RBTree w; } v;
         v.key = *key;
         ((XTreeCopy*)&v.w)->CopyFrom(&tmp);
-        u8 unique = 0;
-        ((XHashIns*)this)->InsertVal(&it, &v, unique);
+        ((XHashInsTag_s00af0f70*)this)->InsertVal(&it, &v, FalseTag_s00af0f70());
         ((WorldMapStorage*)&v.w)->DoNukeSubtree((eastl::rbtree_node_base*)v.w.root);
-        ((WorldMapStorage*)&tmp)->DoNukeSubtree((eastl::rbtree_node_base*)tmp.root);
+        ((WorldMapStorage*)&tmp)->DoNukeSubtree((eastl::rbtree_node_base*)tmp.anchor.parent);
     }
     return (char*)it.a + 4;
 }
