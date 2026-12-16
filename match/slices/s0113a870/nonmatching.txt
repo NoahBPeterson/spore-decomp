@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-0113ad50 10 schedule: same stores, same latency update; cl emits the 0x30 store before the 0x28 store and loads the third constant later than retail. Same behaviour.
+0113ad50 10 schedule: same stores, same latency update; cl emits the 0x30 store before the 0x28 store and loads the third constant later than retail. Same behaviour. W2 2026-12-15: loading all three constants up front (a,b,c then stores 28,30,b8,latency,bc,38,c0) leaves two residuals: c2 loads c before `mov eax,[esi+8]` (retail after) and stores 0x30 before 0x28. Tried chained assignments (both directions; they reload constants, +24 bytes), separate declarations, swapped declaration order, explicit system local, store-order permutations: none moves either residual.
 0113ba40 60 schedule: reset command; retail peels the first list pop and keeps zero in ebx, cl keeps one loop. Same writes.
