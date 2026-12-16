@@ -2653,6 +2653,7 @@ struct TxnDeque_00610e90 {
     TxnIter_00610e90 mItBegin;
     TxnIter_00610e90 mItEnd;
     TxnIter_00610e90 erase(TxnIter_00610e90 first, TxnIter_00610e90 last);  // 0x0060f4a0
+    TxnIter_00610e90* eraseTo(TxnIter_00610e90* out, TxnIter_00610e90 first, TxnIter_00610e90 last);  // 0x0060f4a0
     void Clear();
 };
 extern "C" TxnIter_00610e90 FUN_0060e800(TxnIter_00610e90 first, TxnIter_00610e90 last, TxnCancelPred_00610e90 pred);
@@ -2661,7 +2662,7 @@ void TxnDeque_00610e90::Clear()
 {
     TxnCancelPred_00610e90 pred = { this };
     TxnIter_00610e90 it = FUN_0060e800(mItBegin, mItEnd, pred);
-    it = erase(it, mItEnd);
+    eraseTo(&it, it, mItEnd);
 }
 
 // @ 0x00610f30
