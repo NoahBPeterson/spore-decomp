@@ -2804,56 +2804,91 @@ extern "C" char g_1667bac[];   // shared empty string storage
 extern "C" char g_1667bad[];
 extern "C" void FUN_00547840();   // 0x00547840 ~PollinatorFeedDesc
 struct PollinatorFeedDesc_s0061_1580 { char mData[0x70]; ~PollinatorFeedDesc_s0061_1580() { ((void(__thiscall*)(void*))FUN_00547840)(this); } };  // 0x00547840
+struct IPollinatorField4_s0061_1580 { virtual void v0(); virtual void Release(); };
 struct PollinatorFeedVec7c_s0061_1580 {
 };
 struct PollinatorRbAnchor34_s0061_1580 {
     void Release(void* node);    // 0x0060f8a0 (thiscall + pushed arg)
 };
+struct PollinatorDequeIt_s0061_1580 {
+    void* mpCurrent; void* mpBegin; void* mpEnd; void** mpCurrentArrayPtr;
+    PollinatorDequeIt_s0061_1580() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
 struct PollinatorDeque8_s0061_1580 {
+    void** mpPtrArray;
+    int mnPtrArraySize;
+    PollinatorDequeIt_s0061_1580 mItBegin;
+    PollinatorDequeIt_s0061_1580 mItEnd;
+    PollinatorDeque8_s0061_1580() : mpPtrArray(0), mnPtrArraySize(0), mItBegin(), mItEnd() { Ctor(0); }
     void Ctor(int n);            // 0x0060d4f0 (thiscall)
     void Dtor();                 // 0x0060e660 (thiscall)
 };
-struct IPollinatorField4_s0061_1580 { virtual void v0(); virtual void Release(); };
+// eastl::rbtree as cPollinator's two trees build it: the anchor is value-initialised, then reset()
+struct PollinatorTree_s0061_1580 {
+    char mCompare;
+    eastl::rbtree_node_base mAnchor;
+    unsigned int mnSize;
+    PollinatorTree_s0061_1580() : mAnchor() { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+// the owner pointer at +4 and the transaction queue's deque share one sub-object
+struct PollinatorQueue_s0061_1580 {
+    IPollinatorField4_s0061_1580* mpOwner;
+    PollinatorDeque8_s0061_1580 mDeque;
+    int mUnk30;
+    PollinatorQueue_s0061_1580() : mpOwner(0) {}
+};
+struct PollinatorIds_s0061_1580 {
+    int mId50, mId54, mCount58, mUnk5c, mId60, mId64;
+    PollinatorIds_s0061_1580() { mCount58 = 0; mId50 = -1; mId54 = -1; mId60 = -1; mId64 = -1; }
+};
+struct PollinatorVec_s0061_1580 {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    PollinatorVec_s0061_1580() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct PollinatorString_s0061_1580 {
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    PollinatorString_s0061_1580() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bad) {}
+};
 struct PollinatorRaw_s0061_1580 {
-    void* Create();
+    void* mpVtable;                          // +0x00
+    PollinatorQueue_s0061_1580 mQueue;       // +0x04
+    PollinatorTree_s0061_1580 mActive;       // +0x34
+    int mUnk4c;
+    PollinatorIds_s0061_1580 mIds;           // +0x50
+    PollinatorVec_s0061_1580 mUploadQueue;   // +0x68
+    int mUnk74, mUnk78;
+    PollinatorTree_s0061_1580 mStatus;       // +0x7c
+    int mUnk94;
+    PollinatorVec_s0061_1580 mVec98;         // +0x98
+    int mUnkA4, mUnkA8, mUnkAC;
+    bool mFlagB0, mFlagB1;                   // +0xb0
+    PollinatorVec_s0061_1580 mSporecasts;    // +0xb4
+    int mUnkC0, mUnkC4;
+    PollinatorVec_s0061_1580 mSubscriptions; // +0xc8
+    int mUnkD4, mUnkD8;
+    PollinatorVec_s0061_1580 mVecDC;         // +0xdc
+    int mUnkE8, mUnkEC;
+    bool mFlagF0, mFlagF1;                   // +0xf0
+    PollinatorVec_s0061_1580 mVecF4;         // +0xf4
+    int mUnk100, mUnk104, mUnk108;
+    int mUnk10c;                             // +0x10c
+    PollinatorString_s0061_1580 mAcceptLanguage; // +0x110
+    PollinatorRaw_s0061_1580();
     void Destroy();
 };
 
 // @ 0x00611580
-void* PollinatorRaw_s0061_1580::Create()
+PollinatorRaw_s0061_1580::PollinatorRaw_s0061_1580()
+    : mpVtable(g_13fc000), mFlagB0(false), mFlagB1(false), mFlagF0(false), mFlagF1(false), mUnk10c(0xf)
 {
-    char* const p = (char*)this;
-    *(void**)p = (void*)g_13fc000;
-    *(void**)(p + 4) = 0;
-    for (int off = 8; off <= 0x2c; off += 4) *(void**)(p + off) = 0;
-    ((PollinatorDeque8_s0061_1580*)(p + 8))->Ctor(0);
-    {
-        char* const a = p + 0x38;
-        *(void**)(a + 4) = 0; *(void**)(a + 8) = 0; *(void**)(a + 0xc) = 0;
-        *(void**)(p + 0x3c) = a; *(void**)a = a;
-    }
-    *(void**)(p + 0x40) = 0; *(char*)(p + 0x44) = 0; *(void**)(p + 0x48) = 0;
-    *(void**)(p + 0x58) = 0;
-    {
-        const unsigned int minus1 = (unsigned int)-1;
-        *(void**)(p + 0x50) = (void*)minus1; *(void**)(p + 0x54) = (void*)minus1;
-        *(void**)(p + 0x60) = (void*)minus1; *(void**)(p + 0x64) = (void*)minus1;
-    }
-    *(void**)(p + 0x68) = 0; *(void**)(p + 0x6c) = 0; *(void**)(p + 0x70) = 0;
-    *(void**)(p + 0x84) = 0; *(void**)(p + 0x88) = 0; *(void**)(p + 0x8c) = 0;
-    *(void**)(p + 0x88) = 0; *(char*)(p + 0x8c) = 0; *(void**)(p + 0x90) = 0;
-    { char* const a = p + 0x80; *(void**)(p + 0x84) = a; *(void**)a = a; }
-    *(void**)(p + 0x98) = 0; *(void**)(p + 0x9c) = 0; *(void**)(p + 0xa0) = 0;
-    *(char*)(p + 0xb0) = 0; *(char*)(p + 0xb1) = 0;
-    *(void**)(p + 0xb4) = 0; *(void**)(p + 0xb8) = 0; *(void**)(p + 0xbc) = 0;
-    *(void**)(p + 0xc8) = 0; *(void**)(p + 0xcc) = 0; *(void**)(p + 0xd0) = 0;
-    *(void**)(p + 0xdc) = 0; *(void**)(p + 0xe0) = 0; *(void**)(p + 0xe4) = 0;
-    *(char*)(p + 0xf0) = 0; *(char*)(p + 0xf1) = 0;
-    *(void**)(p + 0xf4) = 0; *(void**)(p + 0xf8) = 0; *(void**)(p + 0xfc) = 0;
-    *(void**)(p + 0x10c) = (void*)0xf;
-    *(void**)(p + 0x110) = (void*)g_1667bac; *(void**)(p + 0x114) = (void*)g_1667bac;
-    *(void**)(p + 0x118) = (void*)g_1667bad;
-    return this;
 }
 
 // @ 0x006116c0
