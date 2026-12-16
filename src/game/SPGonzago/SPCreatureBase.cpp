@@ -521,14 +521,11 @@ struct F_b316c0 { long long __thiscall f(); };            // 0x00b316c0
 struct F_a05270 { };          // 0x00a05270
 struct F_a048a0 { float* __thiscall f(); };                // 0x00a048a0
 struct F_c0c080 { };              // 0x00c0c080
-struct F_b1daf0 { void* __thiscall f(); };                 // 0x00b1daf0
 struct F_41ea70 { float* __thiscall f(); };                // 0x0041ea70
 struct F_c88670 { };           // 0x00c88670
-struct F_terrain { char __thiscall q(int, void*); };        // 0x00b1daf0 result
 struct F_d9030 {
     int* __thiscall f(void*);                              // 0x004d9030
 };
-void* __cdecl FUN_00b3d320(SP::eGameMode);                         // 0x00b3d320
 float* __cdecl FUN_0099c1a0(void*, void*, void*);          // 0x0099c1a0
 #define G32(a)  (*(uint32_t*)(a))
 #define GF(a)   (*(float*)(a))
@@ -8624,34 +8621,51 @@ int __thiscall CCB_s00c0_ce80::db60()
     return *(int*)((char*)this + 0x9c);
 }
 
+// 0x00b3d320 takes no arguments (`mov eax,[g]; ret`): the game mode and the flag
+// pushed around it are the arguments of GetPropertyList (0x00b1daf0).
+struct cPropValue_s00c0_db80 {
+    char  mPad00[0x12];
+    short mType;                                                 // +0x12
+    float* GetFloat();                                           // 0x0041ea70
+};
+struct cPropList_s00c0_db80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(uint32_t id, cPropValue_s00c0_db80** out);   // +0x24
+};
+struct cGameModeMgr_s00c0_db80 {
+    cPropList_s00c0_db80* GetPropertyList(int mode, int flag);   // 0x00b1daf0 (thiscall, ret 8)
+};
+cGameModeMgr_s00c0_db80* FUN_00b3d320_s00c0_db80();              // 0x00b3d320
+extern const float g_1486114_s00c0_db80;                         // 0x01486114
+
+static inline void GetFloatProp_s00c0_db80(cPropList_s00c0_db80* list, uint32_t id, float* out)
+{
+    cPropValue_s00c0_db80* value;
+    if (list->GetProperty(id, &value) && value->mType == 0xd)
+        *out = *value->GetFloat();
+}
+
 // @ 0x00c0db80
 float __cdecl FUN_00c0db80(float amount, int creature)
 {
-    void* a = FUN_00b3d320(SP::GetCurrentGameMode());
-    void* t = ((F_b1daf0*)a)->f();
-    float factorA = GF(0x13ec4d0);
-    float factorB = GF(0x1486114);
-    float factorC = GF(0x1488874);
-    float reserveFraction = factorB;
-    if (t != 0) {
-        void* h = 0;
-        if (((F_terrain*)t)->q(0x7422b3b, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            factorA = *((F_41ea70*)h)->f();
-        h = 0;
-        if (((F_terrain*)t)->q(0x760c17c, &h) && *(short*)((char*)h + 0x12) == 0xd) {
-            factorB = *((F_41ea70*)h)->f();
-            reserveFraction = factorB;
-        }
-        h = 0;
-        if (((F_terrain*)t)->q(0x760c181, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            factorC = *((F_41ea70*)h)->f();
+    cPropList_s00c0_db80* list =
+        FUN_00b3d320_s00c0_db80()->GetPropertyList(SP::GetCurrentGameMode(), 1);
+    float factorA = _Tolerance;
+    float factorC = kPlenEpsilon;
+    float factorB = g_1486114_s00c0_db80;
+    if (list != 0) {
+        GetFloatProp_s00c0_db80(list, 0x7422b3b, &factorA);
+        GetFloatProp_s00c0_db80(list, 0x760c17c, &factorB);
+        GetFloatProp_s00c0_db80(list, 0x760c181, &factorC);
     }
-    float newReserve = factorC * amount * reserveFraction * factorA + GF(creature + 0xe58);
-    float* pf5 = (float*)(creature + 0xe58);
-    float* pf6 = (float*)(creature + 0xe5c);
-    *pf5 = newReserve;
-    if (newReserve > *pf6) *pf5 = *pf6;
-    return amount - reserveFraction * amount;
+    float kept = factorC * amount;
+    float* pReserve = (float*)(creature + 0xe58);
+    float* pMax = (float*)(creature + 0xe5c);
+    *pReserve = kept * factorB * factorA + *pReserve;
+    *pReserve = *(*pReserve > *pMax ? pMax : pReserve);
+    return amount - kept;
 }
 
 struct CreatureModePropertyManager {
