@@ -737,7 +737,8 @@ NOINLINE bool FUN_00a58ec0()
     t_symbol* p = gensym(&s, "collwrite");
     gCollWriteClass = class_new(p->mHash, p->mpName, reinterpret_cast<void*>(CollWriteNew),
                                 0, 0x30, 0, 6, 0);
-    bool ok = gCollWriteClass != 0;
+    bool ok = true;
+    ok &= gCollWriteClass != 0;
     ok &= FUN_00a47f70((S_00a47f70*)gCollWriteClass, reinterpret_cast<void*>(EA::Audio::Eapd::FUN_00a58e70));
     p = gensym(&s, "delete");
     ok &= class_addmethod(gCollWriteClass, reinterpret_cast<void*>(CollWriteDelete),

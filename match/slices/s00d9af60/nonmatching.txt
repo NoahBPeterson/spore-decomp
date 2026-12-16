@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00d9b320  109 stimulus kick-off returning float: Play(0,0x200) then 0xd998d0 and the 0xb3d2b0/0xac7de0 chain, stores f into stimuli+8 and tree state into stimuli+0x18; body complete but the two 0.0f returns are inlined instead of merged into one shared epilogue block (size 123 vs 114); difftest FAIL (5/75, ours faults inside FUN_00ac7de0 on degenerate inputs)
 00d9bc70  450 SocialProposeBlock::RewardPlayer (thiscall ret 8): memory-block reward path; body present at full size but the register allocation across the entangled lookup chain differs heavily (size 620 vs 616); difftest UNSUPPORTED (0/400 valid)

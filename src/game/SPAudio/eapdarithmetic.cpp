@@ -959,7 +959,8 @@ bool clip_setup()
 {
     t_symbol  s;
     t_symbol* sym = gensym(&s, "clip");
-    bool ok = (spClipClass = EA::Audio::Eapd::class_new(*sym, (void*)clip_new, 0, 0x30, 0, 5, 5, 0)) != 0;
+    bool ok = true;
+    ok &= (spClipClass = EA::Audio::Eapd::class_new(*sym, (void*)clip_new, 0, 0x30, 0, 5, 5, 0)) != 0;
     ok &= FUN_00a47f30((S_00a47f30*)spClipClass, (void*)clip_float);
     return ok;
 }

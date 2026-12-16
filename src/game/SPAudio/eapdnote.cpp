@@ -313,7 +313,8 @@ byte makenote_setup()
     t_symbol_s00a5_e0f0 local;
     t_symbol_s00a5_e0f0* sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&local, "makenote");
     g_makenoteClass_16756b8 = class_new8(*sym, (void*)makenote_new, (void*)makenote_free_all, 0x3c, 0, 5, 5, 0);
-    byte ok = g_makenoteClass_16756b8 != 0;
+    byte ok = true;
+    ok &= g_makenoteClass_16756b8 != 0;
     ok &= class_doaddfloat((t_class*)g_makenoteClass_16756b8, (void*)makenote_float);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&local, "stop");
     ok &= class_addmethod1((t_class*)g_makenoteClass_16756b8, (void*)makenote_release_all, *sym, 0);
@@ -565,7 +566,8 @@ bool poly_setup()
 
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "poly");
     spPolyClass = class_new8(*sym, (void*)poly_new, (void*)poly_free, 0x44, 0, 5, 5, 0);
-    bool ok = spPolyClass != 0;
+    bool ok = true;
+    ok &= spPolyClass != 0;
     ok &= class_doaddfloat(spPolyClass, (void*)poly_doaddfloat);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "stop");
     ok &= class_addmethod1(spPolyClass, (void*)poly_list, *sym, 0);
@@ -665,7 +667,8 @@ bool bag_setup()
 
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "bag");
     spBagClass = class_new6(*sym, (void*)bag_new, (void*)bag_clear, 0x30, 0, 0);
-    bool ok = spBagClass != 0;
+    bool ok = true;
+    ok &= spBagClass != 0;
     ok &= class_doaddfloat(spBagClass, (void*)bag_float);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "flush");
     ok &= class_addmethod1(spBagClass, (void*)bag_flush, *sym, 0);

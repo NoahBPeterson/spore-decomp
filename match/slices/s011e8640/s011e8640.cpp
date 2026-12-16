@@ -752,41 +752,44 @@ char* __fastcall SkipSign(char* s, char* negFlag, char* zeroFlag)
 }
 
 // @ 0x011e92c0
-static void ParseWidth(char* s, int* width)
+static char* ParseWidth(char* s, int* width)
 {
     *width = 0;
-    char c = *s;
-    while (c > '/' && c < ':')
+    while (*s >= '0' && *s <= '9')
     {
         *width *= 10;
         *width += *s - '0';
         ++s;
-        c = *s;
     }
+    return s;
 }
 
 // @ 0x011e9300
-static void ParsePrecision(char* s, int* prec)
+static char* ParsePrecision(char* s, int* prec)
 {
     *prec = 6;
-    if (*s != '.')
-        return;
-    ++s;
-    *prec = 0;
-    char c = *s;
-    if (c > '/' && c < ':')
+    if (*s == '.')
     {
-        do
+        ++s;
+        *prec = 0;
+        while (*s >= '0' && *s <= '9')
         {
-            int v = *prec;
-            *prec = v * 10;
-            c = *s;
+            *prec *= 10;
+            *prec += *s - '0';
             ++s;
-            *prec = c + v * 10 - '0';
-        } while (*s > '/' && *s < ':');
+        }
+        if (*prec > 10)
+            *prec = 10;
     }
-    if (*prec > 10)
-        *prec = 10;
+    return s;
+}
+
+// Stand-in caller: the printf and scanf parsers (0x011e9a10, 0x011ea070) that call the two helpers above are in other
+// slices. A caller in this file keeps them and gives them cl's register arguments.
+char* ParseWidthAndPrecision(char* s, int* width, int* prec)
+{
+    s = ParseWidth(s, width);
+    return ParsePrecision(s, prec);
 }
 
 // @ 0x011e9350

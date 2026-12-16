@@ -1789,8 +1789,8 @@ void StepLengthArray::Build(const BinaryGaitHeader* src)
     for (uint32 i = 0; i < (uint32)src->stepLengthCount; i++) {
         t.stepLength = pairs[i].dutyFactor;
         StepLengthKeyBuild it;
-        it.parts.tail = t;
         it.parts.speed = pairs[i].trigger;
+        it.parts.tail = t;
         Add(&it.key);
     }
 }

@@ -2579,7 +2579,7 @@ float AttackNearbyTribe_Decide(Citizen* c, int a2, int a3, int a4, void* stimuli
             {
                 if (stimuli)
                     ((BehaviorStimuli*)stimuli)->GetAny();
-                void* payload = &obj->mStimulusPayload_5a8;
+                void* __restrict payload = &obj->mStimulusPayload_5a8;
                 *(void**)((char*)stimuli + 4) = payload;
                 *out = 1;
                 return 1.0f;
@@ -2607,8 +2607,8 @@ float DetectNearbyCreature_Decide(Citizen* c, int a2, int a3, int a4, void* stim
             {
                 if (stimuli)
                     ((BehaviorStimuli*)stimuli)->GetAny();
-                uint32_t payload = (uint32_t)(&obj->mStimulusPayload_5a8);
-                *(uint32_t*)((char*)stimuli + 4) = payload;
+                void* __restrict payload = &obj->mStimulusPayload_5a8;
+                *(void**)((char*)stimuli + 4) = payload;
                 *out = 1;
                 return 1.0f;
             }
