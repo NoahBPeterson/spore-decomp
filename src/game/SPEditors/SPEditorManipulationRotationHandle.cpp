@@ -787,19 +787,13 @@ bool RotationHandle::OnMouseUp(int button, float x, float y, int mods)
 {
   (void)button; (void)x; (void)y; (void)mods;
   if (m1c && m20) {
-    cSPVector3_s005b_4170 v(1.0f, 1.0f, 1.0f);
-    m20->AddToEffectsMask(v, false);
+    ((SP::cSPEditorBlock*)m20)->AddToEffectsMask(*(const cSPColorRGBA*)(&kGroundNormal + 22));
     m1c->SetState(3, 1);
-    m20->F3cad0();
+    ((SP::cSPEditorBlock*)m20)->ShowAllHandles();
     if (mChangedObject) {
-      SP::cSPEditorAnimatedEventInfo_s005b_4170* msg = new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimatedEventInfo_s005b_4170();
-      if (msg)
-        msg->AddRef();
-      PM::Blk* block = m20;
-      PM::Model* model = block ? block->model : 0;
-      msg->MessagePost(0x211685f7, block, model, 0, false, 0.0f, 0, -1, 1.0f);
-      if (msg)
-        msg->Release();
+      AutoRefCount<SP::cSPEditorAnimatedEventInfo_s005b_4170> msg(
+          new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimatedEventInfo_s005b_4170());
+      msg->MessagePost(0x211685f7, m20, m20 == 0 ? 0 : m20->model, 0, false, 0.0f, 0, -1, 1.0f);
     }
     PM::DeleteInvalidBlocks(m20, &mPile);
   }

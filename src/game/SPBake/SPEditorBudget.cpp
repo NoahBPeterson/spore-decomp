@@ -126,7 +126,7 @@ struct EconomyPtr {                        // AddRef inline, Release out of line
     EconomyPtr& operator=(cSPEditorEconomy* p) {
         if (p != mpObject) {
             cSPEditorEconomy* const pTemp = mpObject;
-            if (p) p->AddRef();
+            if (p) { int r = p->mRefCount++ + 1; (void)r; }
             mpObject = p;
             if (pTemp) pTemp->Release();
         }
@@ -155,7 +155,7 @@ struct cSPEditorBudget {
     ARCv<IWinX> mWinBudget;                 // +0x3c
     ARCv<cSPUITooltipWinProc_s0045_75d0> mTooltip;     // +0x40
     WinList mDisplayWindows;                // +0x44
-    char pad48[0x58 - 0x48];
+    char pad48[0x58 - 0x45];
     SimpleVectorU mWealthHistory;           // +0x58
 
     void* AsInterface(unsigned int id);   // 0x00457950
@@ -252,7 +252,38 @@ bool cSPEditorBudget::HandleMessage(int msg, int* data)
 // @ 0x00457af0
 void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned short currency, IWinX* parent, const wchar_t* tooltipText)
 {
-    mEconomy = economy;
+    struct EconomyPtrView {
+        cSPEditorEconomy* mpObject;
+        static __forceinline int IncRef(cSPEditorEconomy* p) { return p->mRefCount++ + 1; }
+        __forceinline EconomyPtrView& operator=(cSPEditorEconomy* p) {
+            if (p != mpObject) {
+                cSPEditorEconomy* const pTemp = mpObject;
+                if (p) IncRef(p);
+                mpObject = p;
+                if (pTemp) pTemp->Release();
+            }
+            return *this;
+        }
+    };
+    struct H {
+        static __forceinline void Pad4() { unsigned int slots[4]; (void)slots; }
+        static __forceinline void Pad15() { unsigned int slots[15]; (void)slots; }
+        struct Col4 : Vector4 {
+            __forceinline Col4(int i) {
+                x = kBudgetColor[0];
+                y = kBudgetColor[1];
+                z = kBudgetColor[2];
+                w = (float)(5 - i) / 5.0f;
+            }
+            __forceinline const float* Ptr() const { return &x; }
+        };
+        struct RawTip {
+            cSPUITooltipWinProc_s0045_75d0* p;
+            __forceinline RawTip() { p = (cSPUITooltipWinProc_s0045_75d0*)AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0())); }
+            __forceinline cSPUITooltipWinProc_s0045_75d0* Make() { return p ? p->Construct() : 0; }
+        };
+    };
+    (*(EconomyPtrView*)&mEconomy) = economy;
     mCurrencyChar = currency;
     ((MessageServer*)SP_MessageServer())->RegisterHandler(this, 0x3150c27);
     ((MessageServer*)SP_MessageServer())->RegisterHandler(this, 0x522f9cd);
@@ -261,40 +292,35 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
     mLayout.get()->Init(*(const EA::ResourceMan::Key*)key, true, 0x5b598fa);
     mLayout.get()->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
     mWinBudget = (IWinX*)mLayout.get()->FindWindowByID(0x41e98c3, true);
-    mActualWealth = mEconomy.mpObject->GetWealth(0);
+    mActualWealth = mEconomy->GetWealth(0);
+    H::Pad4();
     mDisplayWindows.Add(&mWinBudget);
     mWealthHistory.push_back((unsigned int&)mActualWealth);
     for (int i = 1; i < 5; i++) {
         IWinX* w = (IWinX*)CreateDefaultTextWindow((UIWindowInterface*)(mWinBudget.get()));
+        H::Pad15();
         if (w) {
-            unsigned int fontID = 0x323b4096;
-            w->SetTextFontID(fontID);
-            Vector4 col;
-            col.x = kBudgetColor[0];
-            col.y = kBudgetColor[1];
-            col.z = kBudgetColor[2];
-            col.w = (float)(5 - i) / 5.0f;
-            w->SetTextColor(ColorRGBAToU32(&col.x));
+            const unsigned int fontId = 0x323b4096;
+            w->SetTextFontID(fontId);
+            w->SetTextColor(ColorRGBAToU32(H::Col4(i).Ptr()));
             w->SetFlag(2, false);
             w->SetFlag(0x10, true);
-            ARCv<IWinX> held(w);
-            mDisplayWindows.Add(&held);
+            mDisplayWindows.Add(&ARCv<IWinX>(w));
             mWealthHistory.push_back((unsigned int&)mActualWealth);
             wchar_t sym[2];
             sym[0] = mCurrencyChar;
             sym[1] = 0;
-            wchar_t buf[40];
-            SetMoneyString_008822e0((double)mActualWealth, buf, 0x28, L"%-F%-p", sym);
-            w->SetCaption(buf);
+            wchar_t b[40];
+            SetMoneyString_008822e0((double)mActualWealth, b, 0x28, L"%-F%-p", sym);
+            w->SetCaption(b);
         }
     }
     if (tooltipText) {
-        IWinX* win = (IWinX*)mLayout.get()->FindWindowByID(0x6526734, true);
-        if (win) {
-            cSPUITooltipWinProc_s0045_75d0* raw2 = (cSPUITooltipWinProc_s0045_75d0*)AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-            mTooltip = raw2 ? raw2->Construct() : 0;
+        IWinX* tw = (IWinX*)mLayout.get()->FindWindowByID(0x6526734, true);
+        if (tw) {
+            mTooltip = H::RawTip().Make();
             ((cSPUITooltipWinProc_s0083_56e0*)mTooltip.get())->SetText(tooltipText, (void*)-1, 1);
-            win->AddWinProc(mTooltip.get());
+            tw->AddWinProc(mTooltip.get());
         }
     }
 }

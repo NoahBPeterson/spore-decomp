@@ -347,85 +347,99 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
 // @ 0x00622130
 bool cXHTMLControlAppearance31::Init()
 {
-  ref_ptr<Image> img;
-  ref_ptr<StdDrawable> p(NewStd());
   ControlDrawable_s0062_2130 cd;
+  cd.id = 0;
+  ref_ptr<StdDrawable> p(NewStd());
+  ref_ptr<Image> img;
+
+
+  #define PUSH_CD(vec, v) do { \
+    eastl::vector_s0062_1830* pv_ = (eastl::vector_s0062_1830*)&(vec); \
+    ControlDrawable_s0062_2130* e_ = (ControlDrawable_s0062_2130*)pv_->mpEnd; \
+    if (e_ < (ControlDrawable_s0062_2130*)pv_->mpCap) { \
+      pv_->mpEnd = (ControlDrawable*)(e_ + 1); \
+      if (e_) new (e_) ControlDrawable_s0062_2130(v); \
+    } else { \
+      pv_->DoInsertValue((ControlDrawable*)e_, *(const ControlDrawable*)&(v)); \
+    } \
+  } while (0)
+  #define IMG2(set, name, slot) \
+    img.reset(); \
+    if (CreateImageFromResource(0x2f7d0004, 0x11c0bde, name, (Image**)&img, 0, -1, -1)) \
+      (set).SetImage(slot, img);
 
   // button
-  IMG(p->set, L"button-generic-norm", 0);
-  IMG(p->set, L"button-generic-hl", 2);
-  IMG(p->set, L"button-generic-act", 3);
-  IMG(p->set, L"button-generic-off", 1);
+  IMG2(p->set, L"button-generic-norm", 0);
+  IMG2(p->set, L"button-generic-hl", 2);
+  IMG2(p->set, L"button-generic-act", 3);
+  IMG2(p->set, L"button-generic-off", 1);
   ref_ptr<HitMask> mask;
   if (((cXHTMLControlAppearance*)this)->CreateHitMaskFromResource((int*)0x11c0bde, (int*)(L"button-generic-hitmask"), (void**)((HitMask**)&mask)))
     p->set.SetHitMask(mask);
   p->set.SetMode(2);
   cd.d = p->GetDrawable(0x6ec581fd);
-  mVec.push_back(cd);
+  PUSH_CD(mVec, cd);
   cd.id = 2;
 
   // checkbox
   p = NewStd();
-  img.reset();
-  IMG(p->set, L"button-chckbox-norm", 0);
-  IMG(p->set, L"button-chckbox-hl", 2);
-  IMG(p->set, L"button-chckbox-act", 3);
-  IMG(p->set, L"button-chckbox-off", 1);
-  IMG(p->set, L"button-chckbox-on-norm", 4);
-  IMG(p->set, L"button-chckbox-on-hl", 6);
-  IMG(p->set, L"button-chckbox-on-act", 7);
-  IMG(p->set, L"button-chckbox-on-off", 5);
-  mask.reset();
+  IMG2(p->set, L"button-chckbox-norm", 0);
+  IMG2(p->set, L"button-chckbox-hl", 2);
+  IMG2(p->set, L"button-chckbox-act", 3);
+  IMG2(p->set, L"button-chckbox-off", 1);
+  IMG2(p->set, L"button-chckbox-on-norm", 4);
+  IMG2(p->set, L"button-chckbox-on-hl", 6);
+  IMG2(p->set, L"button-chckbox-on-act", 7);
+  IMG2(p->set, L"button-chckbox-on-off", 5);
+  if (mask) mask.reset();
   if (((cXHTMLControlAppearance*)this)->CreateHitMaskFromResource((int*)0x11c0bde, (int*)(L"button-chckbox-hitmask"), (void**)((HitMask**)&mask)))
     p->set.SetHitMask(mask);
   p->set.SetMode(1);
   cd.d = p->GetDrawable(0x6ec581fd);
-  mVec.push_back(cd);
+  PUSH_CD(mVec, cd);
   cd.id = 3;
 
   // radio
   p = NewStd();
-  img.reset();
-  IMG(p->set, L"radiobox-norm", 0);
-  IMG(p->set, L"radiobox-hl", 2);
-  IMG(p->set, L"radiobox-act", 3);
-  IMG(p->set, L"radiobox-off", 1);
-  IMG(p->set, L"radiobox-on-norm", 4);
-  IMG(p->set, L"radiobox-on-hl", 6);
-  IMG(p->set, L"radiobox-on-act", 7);
-  IMG(p->set, L"radiobox-on-off", 5);
-  mask.reset();
+  IMG2(p->set, L"radiobox-norm", 0);
+  IMG2(p->set, L"radiobox-hl", 2);
+  IMG2(p->set, L"radiobox-act", 3);
+  IMG2(p->set, L"radiobox-off", 1);
+  IMG2(p->set, L"radiobox-on-norm", 4);
+  IMG2(p->set, L"radiobox-on-hl", 6);
+  IMG2(p->set, L"radiobox-on-act", 7);
+  IMG2(p->set, L"radiobox-on-off", 5);
+  if (mask) mask.reset();
   if (((cXHTMLControlAppearance*)this)->CreateHitMaskFromResource((int*)0x11c0bde, (int*)(L"radiobox-hitmask"), (void**)((HitMask**)&mask)))
     p->set.SetHitMask(mask);
   p->set.SetMode(1);
   cd.d = p->GetDrawable(0x6ec581fd);
-  mVec.push_back(cd);
+  PUSH_CD(mVec, cd);
   cd.id = 1;
 
   // text
   p = NewStd();
-  img.reset();
-  IMG(p->set, L"text-bakgrnd", 0);
+  IMG2(p->set, L"text-bakgrnd", 0);
   p->set.SetMode(2);
   cd.d = p->GetDrawable(0x6ec581fd);
-  mVec.push_back(cd);
+  PUSH_CD(mVec, cd);
 
   // vertical scrollbar
   mpScroll1 = NewScroll();
-  img.reset();
-  IMG(mpScroll1->set, L"scroll-arrows-up", 1);
-  IMG(mpScroll1->set, L"scroll-thumb", 3);
-  IMG(mpScroll1->set, L"scroll-thumb-bkgrnd", 4);
-  IMG(mpScroll1->set, L"scroll-arrows-down", 6);
-  IMG(mpScroll1->set, L"scroll-bkgrnd-opaque", 0);
+  IMG2(mpScroll1->set, L"scroll-arrows-up", 1);
+  IMG2(mpScroll1->set, L"scroll-thumb", 3);
+  IMG2(mpScroll1->set, L"scroll-thumb-bkgrnd", 4);
+  IMG2(mpScroll1->set, L"scroll-arrows-down", 6);
+  IMG2(mpScroll1->set, L"scroll-bkgrnd-opaque", 0);
 
   // horizontal scrollbar
   mpScroll2 = NewScroll();
-  img.reset();
-  IMG(mpScroll2->set, L"scroll-arrows-left", 1);
-  IMG(mpScroll2->set, L"scroll-thumb-hrz", 3);
-  IMG(mpScroll2->set, L"scroll-thumb-bkgrnd-hrz", 4);
-  IMG(mpScroll2->set, L"scroll-arrows-right", 6);
-  IMG(mpScroll2->set, L"scroll-bkgrnd-opaque-hrz", 0);
+  IMG2(mpScroll2->set, L"scroll-arrows-left", 1);
+  IMG2(mpScroll2->set, L"scroll-thumb-hrz", 3);
+  IMG2(mpScroll2->set, L"scroll-thumb-bkgrnd-hrz", 4);
+  IMG2(mpScroll2->set, L"scroll-arrows-right", 6);
+  IMG2(mpScroll2->set, L"scroll-bkgrnd-opaque-hrz", 0);
+  #undef IMG2
+  #undef PUSH_CD
   return true;
 }

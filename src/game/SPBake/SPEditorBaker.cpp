@@ -3297,7 +3297,10 @@ struct Slot_s0041_45c0 {  // 0x24 bytes
     Slot_s0041_45c0(ip<Entry_s0041_45c0>* pe) : tail(pe) { int u0, u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11; }
     ~Slot_s0041_45c0();
 };
-struct Container { void Add(Slot_s0041_45c0* s, int); };  // 0x4204f0
+struct Container {
+    void Add(Slot_s0041_45c0* s, int);      // 0x004204f0
+    void Replace(Slot_s0041_45c0* s, int);  // 0x004204d0
+};
 inline void GetIntProp_s0041_45c0(IPropList_s0041_45c0* l, unsigned int id, int& out) {
     Property_s0041_45c0* p;
     if (l && l->GetProperty(id, &p) && p->type == 9) out = *p->GetInt();
@@ -4758,6 +4761,9 @@ static void CommitProperty(PropertyList_s0040_7280* list, uint32_t id, void* val
     list->SetProperty(id, value);
     if (info[0] & 4) FlushProperty(0);
 }
+struct V3Derived_s0040_7280 : Vector3Copyable {
+    __forceinline V3Derived_s0040_7280(const Vector3Copyable& o) : Vector3Copyable(o) {}
+};
 struct SettingsBuilder {
     void* vtbl;
     virtual void v0();
@@ -4784,7 +4790,53 @@ virtual void v20();
     virtual void GetBounds(uint32_t a, uint32_t b, float* outMin, float* outMax, uint32_t c); // +0x54
 
     void BuildGraphicsProperties(ResourceKey_s0040_7280* key);
+    void ApplyOffset_s0040_7280(void* boxes, Vector3Copyable off); // 0x004071e0
+    void ApplyOffsetV_s0040_7280(void* boxes, V3Derived_s0040_7280 off); // 0x004071e0
 };
+struct Vec3_s0040_7280 { float x, y, z; };
+struct BBox_s0040_7280 { Vec3_s0040_7280 min, max; };
+struct FixedVec192_s0040_7280 {
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc[2]; void* mpPool; uint32_t mU14; uint32_t mBuf[0xc0 / 4];
+    void Init0();                                              // 0x0041cf00
+    void Init();                                               // 0x0041d830
+    void push_back(const Vec3_s0040_7280& v);                  // 0x004220b0
+    void push_back(const ResourceKey_s0040_7280& k);           // 0x004e19a0
+    void FreeBase();                                           // 0x00427f70
+    void FreeVec();                                            // 0x005156b0
+};
+struct FixedVec64_s0040_7280 {
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc[2]; void* mpPool; uint32_t mU14; uint32_t mBuf[0x40 / 4];
+    void Init0();                                              // 0x0041cfe0
+    void assign(int count, const float& val);                  // 0x00427a50
+    void FreeBase();                                           // 0x004c0b80
+};
+struct FixedVec384_s0040_7280 {
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc[2]; void* mpPool; uint32_t mU14; uint32_t mBuf[0x180 / 4];
+    void Init0();                                              // 0x0041d420
+    void push_back(const BBox_s0040_7280& v);                  // 0x00421fb0
+    void FreeBase();                                           // 0x00427970
+};
+struct FixedVec1536_s0040_7280 {
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc[2]; void* mpPool; uint32_t mU14; uint32_t mBuf[0x600 / 4];
+    void Init();                                               // 0x0041da70
+    void Destroy();                                            // 0x0041e730
+    void reserve(uint32_t n);                                  // 0x0041e770
+    void push_back(const BBox_s0040_7280& v);                  // 0x0041e8b0
+};
+struct FixedVec896_s0040_7280 {
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc[2]; void* mpPool; uint32_t mU14; uint32_t mBuf[0x380 / 4];
+    void Init();                                               // 0x0041dab0
+    void FreeBase();                                           // 0x00427440
+};
+PropertyList_s0040_7280* __cdecl LookupPropList_s0040_7280(void* ref);                    // 0x00421f60
+void __cdecl CollectKeyedFloats_s0040_7280(Model* model, void* out);                      // 0x00433210
+Vec3_s0040_7280 __cdecl GetTranslationOffset_s0040_7280(void* boxes, Model* model, void* creature); // 0x0046c000
+Vector3Copyable __cdecl GetTranslationOffsetV_s0040_7280(void* boxes, Model* model, void* creature); // 0x0046c000
+void __cdecl AddInitialBoundInfo_s0040_7280(Model* model, PropertyList_s0040_7280* propList); // 0x00471b50
+Vec3_s0040_7280* __cdecl Vec3Negate_s0040_7280(Vec3_s0040_7280* out, const Vec3_s0040_7280* in); // 0x00422020
+void __cdecl AddInitialBoundInfo5_s0040_7280(uint64_t* ids, void* boxes, int count, int modelType, PropertyList_s0040_7280* pl); // 0x00471000
+extern Vector3Copyable g_AxisA_s0040_7280;                     // 0x015d1480
+extern Vec3_s0040_7280 g_AxisB_s0040_7280;                     // 0x015d13ac
 // ---- items of slice s00407280 end
 
 // ---- items of slice s00411b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5367,6 +5419,7 @@ struct RefVector_s0040_aeb0 {
     void*  mpEnd;                    // +0x04
     void*  mpCapacity;               // +0x08
     void*  mAllocator;               // +0x0c
+    int    mAllocPad;                // +0x10
 
     void  Construct(const void* tag);          // 0x00540470  (VSet ctor)
     bool  empty() const;                       // 0x00526430
@@ -5377,25 +5430,27 @@ struct RefVector_s0040_aeb0 {
     void* at(int i) const { return ((void**)mpBegin)[i]; }
 };
 struct ByteVector {
-    uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity; void* mAllocator;
+    uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity; void* mAllocator; int mAllocPad;
     void push_back(const uint8_t& value);      // 0x00421080
 };
 struct ModifierVector {
-    Modifier* mpBegin; Modifier* mpEnd; Modifier* mpCapacity; void* mAllocator;
+    Modifier* mpBegin; Modifier* mpEnd; Modifier* mpCapacity; void* mAllocator; int mAllocPad;
     void push_back(const Modifier& value);     // 0x0041e460
+    void push_back_38(const Modifier& value);  // 0x00420770
 };
 struct Item7cVector {                          // baked-animation block, 0x7c bytes each
-    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator;
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator; int mAllocPad;
     void push_back(const void* value);         // 0x0041f650
     int  size() const { return ((char*)mpEnd - (char*)mpBegin) / 0x7c; }
 };
 struct TripleVector {                          // three-float elements
-    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator;
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator; int mAllocPad;
     void push_back(const Vector3_s0040_aeb0& value);      // 0x004206f0
+    void push_back_38(const Modifier& value);  // 0x00420770 (mVarD is 0x38-stride)
     int   size() const { return ((char*)mpEnd - (char*)mpBegin) / 0xc; }
 };
 struct IntVector_s0040_aeb0 {
-    int* mpBegin; int* mpEnd; int* mpCapacity; void* mAllocator;
+    int* mpBegin; int* mpEnd; int* mpCapacity; void* mAllocator; int mAllocPad;
     void push_back(const int& value);          // 0x00422380
     int  size() const { return mpEnd - mpBegin; }
 };
@@ -5406,7 +5461,7 @@ struct Item24 {                                // element of the +0x3c8 vector
     void Destroy();                            // 0x00421190
 };
 struct Item24Vector {
-    Item24* mpBegin; Item24* mpEnd; Item24* mpCapacity; void* mAllocator;
+    Item24* mpBegin; Item24* mpEnd; Item24* mpCapacity; void* mAllocator; int mAllocPad;
     void push_back(const Item24& value);       // 0x004215f0
 };
 struct IntMap {                                // eastl hash map, 0x18 bytes
@@ -5425,10 +5480,13 @@ struct AbilityMap {                            // map<PartAbilitySlot*, int> at 
     int* operator[](PartAbilitySlot** key);               // 0x0041d1f0
 };
 struct PairIter { int* mpNode; int* mpEnd; };
+struct PairIterCtor { int* mpNode; int* mpEnd; PairIterCtor(const PairIterCtor&); };
 struct PairMap {                               // intrusive node map used for materials
     int  mPad00;
     int* mpEndNode;                            // +0x04
     void Find(PairIter* out, int key);         // 0x00426d90
+    void FindRef(PairIter* out, const int& key); // 0x00426d90
+    PairIterCtor FindIter(const int& key);     // 0x00426d90
 };
 struct PartKeyVec {
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator;
@@ -5643,6 +5701,27 @@ extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned in
 void  __fastcall FUN_0041eb80(void* self);                            // 0x0041eb80 (thiscall, ret)
 void  __cdecl FUN_00732270(void* src, void* out);                     // 0x00732270
 Modifier* __cdecl FUN_0043d220(EditorPart* part);                     // 0x0043d220
+struct RefA_s0040_aeb0 {
+    void* mp;
+    void Init(void* value);                                              // 0x0041cc20
+};
+struct RefB_s0040_aeb0 {
+    void* mp;
+    void Init(void* value);                                              // 0x0041ccc0
+};
+struct EditorPartXf_s0040_aeb0 {
+    Modifier* GetPartXf();                                               // 0x0043d220
+};
+struct PartAbilitySlot_s0040_aeb0 {
+    uint32_t mPad00;
+    uint32_t mPad04;
+    RefVector_s0040_aeb0 mAbilities;
+    PartAbilitySlot_s0040_aeb0();                                        // 0x0077d1d0
+};
+struct AbilityData_s0040_aeb0 {
+    uint8_t mPad[0x2c];
+    AbilityData_s0040_aeb0(const void* twoEntries);                      // 0x0041d490
+};
 // ---- items of slice s0040aeb0 end
 
 // ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7091,7 +7170,6 @@ virtual void v7();
 virtual void v8();
 virtual void v9();
 virtual void v10();
-virtual void v11();
     virtual void F2c(void* a);                              // +0x2c
 };
 struct TRef_s0041_57d0 {
@@ -7115,8 +7193,8 @@ struct KeyedRecord_s0041_57d0 {
 };
 extern void*   __cdecl GetManager_s0041_57d0();                    // 0x0067dcd0
 extern MsgMgr_s0041_57d0* __cdecl GetMsgMgr_s0041_57d0();                     // 0x0067dcc0
-namespace SP { namespace EditorUtils { char    __cdecl RegisterCreaturePlaceholder(uint32_t key, uint32_t id, Target_s0041_57d0** out); } }   // 0x00469920
-extern char    __cdecl FUN_004bafc0(void* msg, Target_s0041_57d0** out);                   // 0x004bafc0
+namespace SP { namespace EditorUtils { bool    __cdecl RegisterCreaturePlaceholder(uint32_t key, uint32_t id, Target_s0041_57d0** out); } }   // 0x00469920
+extern bool    __cdecl FUN_004bafc0(void* msg, Target_s0041_57d0** out);                   // 0x004bafc0
 extern void*   __cdecl FUN_004186c0(void* a, void* b, Target_s0041_57d0** out);            // 0x004186c0
 inline void* Msg_s0041_57d0::operator new(unsigned size, const char* name)
 {
@@ -7944,109 +8022,601 @@ void KeyRemapper::Apply(vector_s0040_6ac0<KeyPair>& pairs, ResourceKey key)
 // @ 0x00407280
 void SettingsBuilder::BuildGraphicsProperties(ResourceKey_s0040_7280* key)
 {
-    PropertyList_s0040_7280* result = 0;     // list being produced (ebp-0x1590)
-    char ref[0x100];
-    ResourceManager_s0040_7280* rm = GetResourceManager_s0040_7280();
-    rm->GetResource(key->instance, key->group, (void*)(unsigned)MakeKey(&result));
+    struct EmptyAlloc {
+        __forceinline EmptyAlloc() {}
+        __forceinline operator const char&() const { return *(const char*)this; }
+        __forceinline operator const void*() const { return this; }
+    };
+    #pragma pack(push, 1)
+    struct PVar {
+        uint32_t w0, w1, w2, w3;
+        unsigned short mFlags;
+        unsigned short mTypeId;
+        __forceinline PVar() : mFlags(0), mTypeId(0) {}
+        __forceinline PVar(uint16_t type, uint16_t baseFlags, const void* data, uint32_t elemSize, uint32_t count, bool readOnly) : mFlags(0), mTypeId(0) {
+            SetArr(type, baseFlags, data, elemSize, count, readOnly);
+        }
+        __forceinline operator const EA::Variant&() const { return *(const EA::Variant*)this; }
+        __forceinline ~PVar() {
+            if (mFlags & 4) ((EA::Variant*)this)->Destruct(false);
+        }
+        __forceinline void SetArr(uint16_t type, uint16_t baseFlags, const void* data, uint32_t elemSize, uint32_t count, bool readOnly) {
+            if (readOnly) {
+                ((PropVal*)this)->Construct(type, (uint16_t)(baseFlags | 0x10 | 8), data, elemSize, count);
+            }
+            else {
+                ((PropVal*)this)->Construct(type, (uint16_t)(baseFlags | 0x20), data, elemSize, count);
+            }
+        }
+        __forceinline void SetInt(const int& v) { ((PropVal*)this)->Assign(v); }
+        __forceinline void SetUint(const uint32_t& v) { ((PropVal*)this)->SetInt((const int*)&v); }
+        __forceinline void SetFloat(const float& v) { ((PropVal*)this)->SetFloat(&v); }
+        __forceinline void SetWStr(const RefreshWStr_s0040_d2d0& s) { ((PropVal*)this)->Assign(s); }
+    };
+    #pragma pack(pop)
+    struct PVarInt : PVar { __forceinline PVarInt(const int& v) { SetInt(v); } };
+    struct PVarUint : PVar { __forceinline PVarUint(const uint32_t& v) { SetUint(v); } };
+    struct PVarFloat : PVar { __forceinline PVarFloat(const float& v) { SetFloat(v); } };
+    struct PVarWStr : PVar { __forceinline PVarWStr(const RefreshWStr_s0040_d2d0& s) { SetWStr(s); } };
+    struct PtrProp {
+        SP::cPropertyList* mpObject;
+        __forceinline PtrProp() : mpObject(0) {}
+        __forceinline PtrProp(SP::cPropertyList* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+        __forceinline ~PtrProp() { if (mpObject) mpObject->Release(); }
+        __forceinline PtrProp& operator=(SP::cPropertyList* p) {
+            if (p != mpObject) {
+                SP::cPropertyList* old = mpObject;
+                if (p) p->AddRef();
+                mpObject = p;
+                if (old) old->Release();
+            }
+            return *this;
+        }
+        __forceinline SP::cPropertyList* Get() const { return mpObject; }
+        __forceinline SP::cPropertyList* operator->() const { return mpObject; }
+        __forceinline bool GetBoolProp(uint32_t id, bool& out) const {
+            SP::cPropertyList* pl = mpObject;
+            const EA::Variant* prop;
+            if (pl != 0 && pl->GetProperty(id, &prop) && prop->mTypeId == 1) {
+                out = *prop->GetBool();
+                return true;
+            }
+            return false;
+        }
+    };
+    struct PtrObj {
+        IRefCounted_s0040_7280* mpObject;
+        __forceinline PtrObj() : mpObject(0) {}
+        __forceinline ~PtrObj() { if (mpObject) mpObject->Release(); }
+    };
+    struct __declspec(align(4)) FVec1536 {
+        void* mpBegin; void* mpEnd; void* mpCapacity; void* mpPool; void* mAlloc[2];
+        uint32_t mBuf[0x600 / 4];
+        __forceinline void Init() { ((RefVector_s0040_aeb0*)this)->Construct(EmptyAlloc()); ((FixedVec1536_s0040_7280*)this)->Init(); }
+        __forceinline void push_back(const BBox_s0040_7280& v) { ((FixedVec1536_s0040_7280*)this)->push_back(v); }
+        __forceinline void Destroy() { ((FixedVec1536_s0040_7280*)this)->Destroy(); }
+        __forceinline void* Data() const { return mpBegin; }
+        __forceinline int size() const { return ((char*)mpEnd - (char*)mpBegin) / 0x18; }
+    };
+    struct __declspec(align(4)) FVec896 {
+        void* mpBegin; void* mpEnd; void* mpCapacity; void* mpPool; void* mAlloc[2];
+        uint32_t mBuf[0x380 / 4];
+        __forceinline void Init() { ((RefVector_s0040_aeb0*)this)->Construct(EmptyAlloc()); ((FixedVec896_s0040_7280*)this)->Init(); }
+        __forceinline bool empty() const { return ((RefVector_s0040_aeb0*)this)->empty(); }
+        __forceinline int size() const { return ((char*)mpEnd - (char*)mpBegin) / 0x38; }
+        __forceinline cSPTransform* Data() const { return (cSPTransform*)mpBegin; }
+        __forceinline void* RawData() const { return mpBegin; }
+        __forceinline void push_back(const cSPTransform& xf) { ((ModifierVector*)this)->push_back(*(const Modifier*)&xf); }
+        __forceinline void Done() {
+            for (char* p = (char*)mpBegin; p < (char*)mpEnd; p += 0x38) {}
+            ((FixedVec896_s0040_7280*)this)->FreeBase();
+        }
+    };
+    struct __declspec(align(4)) FVec384 {
+        void* mpBegin; void* mpEnd; void* mpCapacity; void* mpPool; void* mAlloc[2];
+        uint32_t mBuf[0x180 / 4];
+        __forceinline void Init0() { ((FixedVec384_s0040_7280*)this)->Init0(); }
+        __forceinline void push_back(const BBox_s0040_7280& v) { ((FixedVec384_s0040_7280*)this)->push_back(v); }
+        __forceinline int size() const { return ((char*)mpEnd - (char*)mpBegin) / 0x18; }
+        __forceinline cSPBoundingBox* Data() const { return (cSPBoundingBox*)mpBegin; }
+        __forceinline cSPBoundingBox* At(int i) const { return &((cSPBoundingBox*)mpBegin)[i]; }
+        __forceinline void Done() {
+            for (char* p = (char*)mpBegin; p < (char*)mpEnd; p += 0x18) {}
+            ((FixedVec384_s0040_7280*)this)->FreeBase();
+        }
+    };
+    struct __declspec(align(4)) FVec192 {
+        void* mpBegin; void* mpEnd; void* mpCapacity; void* mpPool; void* mAlloc[2];
+        uint32_t mBuf[0xc0 / 4];
+        __forceinline void Init0() { ((FixedVec192_s0040_7280*)this)->Init0(); }
+        __forceinline void Init() { ((RefVector_s0040_aeb0*)this)->Construct(EmptyAlloc()); ((FixedVec192_s0040_7280*)this)->Init(); }
+        __forceinline bool empty() const { return ((RefVector_s0040_aeb0*)this)->empty(); }
+        __forceinline int size() const { return ((char*)mpEnd - (char*)mpBegin) / 0xc; }
+        __forceinline void* RawData() const { return mpBegin; }
+        __forceinline void push_back_key(const ResourceKey_s0040_7280& k) {
+            ((FixedVec192_s0040_7280*)this)->push_back(k);
+        }
+        __forceinline void push_back_k12(const Vec3_s0040_7280& v) {
+            ((TripleVector*)this)->push_back(*(const Vector3_s0040_aeb0*)&v);
+        }
+        __forceinline void DoneBase() {
+            for (char* p = (char*)mpBegin; p < (char*)mpEnd; p += 0xc) {}
+            ((FixedVec192_s0040_7280*)this)->FreeBase();
+        }
+        __forceinline void DoneVec() {
+            for (char* p = (char*)mpBegin; p < (char*)mpEnd; p += 0xc) {}
+            ((FixedVec192_s0040_7280*)this)->FreeVec();
+        }
+    };
+    struct __declspec(align(4)) FVec64 {
+        void* mpBegin; void* mpEnd; void* mpCapacity; void* mpPool; void* mAlloc[2];
+        uint32_t mBuf[0x40 / 4];
+        __forceinline void Init0() { ((FixedVec64_s0040_7280*)this)->Init0(); }
+        __forceinline void assign(int n, const float& v) { ((FixedVec64_s0040_7280*)this)->assign(n, v); }
+        __forceinline float* Data() const { return (float*)mpBegin; }
+        __forceinline void Done() {
+            for (char* p = (char*)mpBegin; p < (char*)mpEnd; p += 4) {}
+            ((FixedVec64_s0040_7280*)this)->FreeBase();
+        }
+    };
+    struct KFItem { uint32_t key; float val; };
+    struct KFList : KeyedFloatList {
+        void* mpAlloc;
+        uint32_t mPad;
+        __forceinline KFList(const EmptyAlloc& ea) : KeyedFloatList(ea) {}
+        __forceinline ~KFList() {
+            for (char* p = (char*)first; p < (char*)last; p += 8) {}
+        }
+    };
+    struct BoundsProv {
+        virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
+        virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
+        virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0; virtual void v11() = 0;
+        virtual void v12() = 0; virtual void v13() = 0; virtual void v14() = 0; virtual void v15() = 0;
+        virtual void v16() = 0; virtual void v17() = 0; virtual void v18() = 0; virtual void v19() = 0;
+        virtual void v20() = 0;
+        virtual void GetBounds(uint32_t a, uint32_t b, void* c, uint32_t d, cSPVector3* outMin, cSPVector3* outMax) = 0; // +0x54
+    };
+    struct BBoxWrap : cSPBoundingBox {
+        __forceinline bool Empty() const { return Component(mMin, 0) > Component(mMax, 0); }
+    };
+    struct UninitVec3 { float x, y, z; __forceinline UninitVec3() {} };
+    struct NegVec {
+        float x, y, z;
+        __forceinline NegVec(const Vec3_s0040_7280* p) : x(p->x), y(p->y), z(p->z) {}
+    };
+    struct Mat3Conv : cSPMatrix3 {
+        __forceinline Mat3Conv(const Matrix3_s0040_ccb0& m) { *(Matrix3_s0040_ccb0*)this = m; }
+    };
+    struct GroupWord {
+        uint32_t lo : 8;
+        uint32_t mid : 8;
+        uint32_t hi : 16;
+        __forceinline GroupWord(uint32_t g) { *(uint32_t*)this = g; }
+    };
+    struct KeyWrap : ResourceKey_s0040_7280 {
+        __forceinline uint32_t GetGroup() const { return group; }
+        __forceinline GroupWord GetGroupWord() const { return *(const GroupWord*)&group; }
+    };
+    struct GroupTop {
+        uint32_t lo : 30;
+        uint32_t top : 2;
+    };
+    struct PartVec {
+        Part* mpBegin;
+        Part* mpEnd;
+        __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    };
+    struct ModelWrap {
+        uint32_t pad0[6];
+        uint32_t kind;
+        uint8_t pad1[0x7c];
+        Part* partsBegin;
+        Part* partsEnd;
+        __forceinline PartVec* Parts() { return (PartVec*)((char*)this + 0x98); }
+        __forceinline uint32_t GetKind() const { return kind; }
+    };
+    struct Pad {
+        static __forceinline void P1() { unsigned d[1]; }
+        static __forceinline void P3() { unsigned d[3]; }
+        static __forceinline void P4() { unsigned d[4]; }
+        static __forceinline void P8() { unsigned d[8]; }
+        static __forceinline void P9() { unsigned d[9]; }
+        static __forceinline void P27() { unsigned d[27]; }
+        static __forceinline void P40() { unsigned d[40]; }
+    };
+    struct Helper {
+        static __forceinline bool GetFloatProp(SP::cPropertyList* pl, uint32_t id, float& out) {
+            const EA::Variant* prop;
+            if (pl != 0 && pl->GetProperty(id, &prop) && prop->mTypeId == 0xd) {
+                out = *prop->GetFloat();
+                return true;
+            }
+            return false;
+        }
+        static __forceinline bool GetUint32Prop(SP::cPropertyList* pl, uint32_t id, uint32_t& out) {
+            const EA::Variant* prop;
+            if (pl != 0 && pl->GetProperty(id, &prop) && prop->mTypeId == 0xa) {
+                out = *prop->GetUint32();
+                return true;
+            }
+            return false;
+        }
+        static __forceinline bool GetBoolProp(SP::cPropertyList* pl, uint32_t id, bool& out) {
+            const EA::Variant* prop;
+            if (pl != 0 && pl->GetProperty(id, &prop) && prop->mTypeId == 1) {
+                out = *prop->GetBool();
+                return true;
+            }
+            return false;
+        }
+        static __forceinline float Add3(float a, float b, float c) {
+            return (a + b) + c;
+        }
+        static __forceinline uint32_t PatchGroup(uint32_t g, uint8_t midVal) {
+            GroupWord gw = *(GroupWord*)&g;
+            gw.mid = midVal;
+            return *(uint32_t*)&gw;
+        }
+        static __forceinline bool CheckTop1(uint32_t g) {
+            return ((GroupTop*)&g)->top == 1;
+        }
+        static __forceinline void SetProp(const PtrProp& pl, uint32_t id, const PVar& v) {
+            pl.Get()->SetProperty(id, *(const EA::Variant*)&v);
+        }
+        static __forceinline uint32_t GetMid(uint32_t g) {
+            GroupWord gw = *(GroupWord*)&g;
+            return gw.mid;
+        }
+        static __forceinline float Dot(const Vector3Copyable& a, const NegVec& n) {
+            return Add3(a.x * n.x, a.y * n.y, a.z * n.z);
+        }
+        static __forceinline Vector3Copyable CrossBox(const cSPBoundingBox* b) {
+            Vector3_s0041_3cc0 tmp;
+            return *(const Vector3Copyable*)CrossLike(&tmp, &b->mMax, &b->mMin);
+        }
+        static __forceinline void TransformItem(cSPTransform* elem, const Vector3Copyable& off) {
+            RemapKey(*(ResourceKey*)((char*)elem + 4), *(const ResourceKey*)&off);
+            elem->mFlags |= 4;
+            elem->mModificationCount++;
+        }
+    };
 
-    ResourceKey_s0040_7280 modelKey = *key;
-    ResourceFactory* rf = GetResourceFactory();
-    int modelRef = 0;
-    if (!rf->Create(key, (void*)(unsigned)MakeKey(ref), 0, 0, 0, 0)) {
-        if (result) result->Release();
+    Vector3& MulMatrixAssign(Vector3& dst, const Matrix3& m);
+
+    PtrProp dn;
+    GetResourceManager_s0040_7280()->GetResource(key->instance, key->group, MakeKey(&dn.mpObject));
+
+    PtrObj k_9;
+    if (!GetResourceFactory()->Create(key, MakeKey(&k_9.mpObject), 0, 0, 0, 0)) {
         return;
     }
-    Model* model = LookupModel(&modelRef);
-    if (!model) { if (result) result->Release(); return; }
+    ModelWrap* ca = (ModelWrap*)LookupModel(&k_9.mpObject);
+    if (!ca) {
+        return;
+    }
 
-    // Optional secondary key (type 0x30bdee3) resolved through the factory.
-    modelKey.type = 0x30bdee3;
-    PropertyList_s0040_7280* extra = 0;
-    if (rf->Create(&modelKey, (void*)(unsigned)MakeKey(ref), 0, 0, 0, 0)) {
-        PropertyList_s0040_7280* found = (PropertyList_s0040_7280*)LookupModel(&modelRef);
-        if (found != extra) {
-            PropertyList_s0040_7280* old = extra;
-            if (found) found->AddRef();
-            extra = found;
-            if (old) old->Release();
+    ResourceKey_s0040_7280 bm = *key;
+    bm.type = 0x30bdee3;
+    PtrProp bi;
+    if (GetResourceFactory()->Create(&bm, MakeKey(&k_9.mpObject), 0, 0, 0, 0)) {
+        bi = (SP::cPropertyList*)LookupPropList_s0040_7280(&k_9.mpObject);
+    }
+
+    if (dn.mpObject == 0) {
+        dn = new (g_GraphicsTag, 0, 0, 0, 0) SP::cPropertyList();
+    }
+
+    PtrProp k_37;
+    uint32_t k_36 = 0x4529f96f;
+    if (GetResourceManager_s0040_7280()->GetResource(k_36, key->group, MakeKey(&k_37.mpObject))) {
+        dn->SetParent(k_37.Get());
+    }
+
+    dn->RemoveProperty(0x3704e55);
+    dn->RemoveProperty(0x3704e56);
+    dn->RemoveProperty(0xf9efc1);
+
+    float bc = 1.0f;
+    Helper::GetFloatProp(k_37.Get(), 0xfba611, bc);
+
+    FVec1536 dm;
+    dm.Init();
+    ((FixedVec1536_s0040_7280*)&dm)->reserve(ca->Parts()->size());
+
+    FVec192 k_4;
+    k_4.Init();
+
+    FVec896 aa;
+    aa.Init();
+
+    FVec896 ce;
+    ce.Init();
+
+    FVec896 k_26;
+    k_26.Init();
+
+    FVec192 k_28;
+    k_28.Init0();
+
+    FVec384 ah;
+    ah.Init0();
+    Pad::P4();
+
+    FVec192 dv;
+    FVec64 k_0;
+
+    uint32_t ds = 0;
+    if (bi.mpObject != 0) {
+        ds = ((EditorObject*)bi.Get())->GetField78();
+    }
+    Pad::P1();
+    if (ds != 0) {
+        Helper::SetProp(dn, 0x43afa7e, PVarWStr(RefreshWStr_s0040_d2d0((const wchar_t*)ds, EmptyAlloc())));
+    }
+
+    uint32_t bq = 0;
+    float k_39 = 0.0f;
+    float k_8 = 0.0f;
+    uint32_t k_27 = 0;
+
+    for (int k_3 = 0, ct = (int)ca->Parts()->size(); k_3 < ct; k_3++) {
+        Part* dj = &ca->partsBegin[k_3];
+        cSPTransform bk;
+        bk.SetTranslation(*(const cSPVector3*)((char*)dj + 0x14));
+        bk.SetScale(*(float*)((char*)dj + 0x10));
+        bk.SetRotation(Mat3Conv(*(const Matrix3_s0040_ccb0*)((char*)dj + 0x5c) * *(const Matrix3_s0040_ccb0*)((char*)dj + 0x38)));
+        ((XForm2*)&bk)->PreRotateY(kPartYaw);
+
+        BBoxWrap dc;
+        dc.MakeEmpty();
+        ((BoundsProv*)this)->GetBounds(((uint32_t*)dj)[1], ((uint32_t*)dj)[0], (char*)dj + 0x94, ((uint32_t*)dj)[0x90 / 4], &dc.mMin, &dc.mMax);
+        if (dc.Empty()) {
+            dc.MakeCube(*(const cSPVector3*)&g_ZeroVector, 0.1f);
+        }
+        dc.Transform(bk);
+        dm.push_back(*(const BBox_s0040_7280*)&dc);
+        ah.push_back(*(const BBox_s0040_7280*)&dc);
+        Pad::P40();
+
+        PtrProp dy;
+        if (GetResourceManager_s0040_7280()->GetResource(((uint32_t*)dj)[1], ((uint32_t*)dj)[0], MakeKey(&dy.mpObject))) {
+            EA::ResourceMan::Key cx;
+            if (SP::GetPropertyAsKey_006a1250(dy.Get(), 0xf1fae962, &cx)) {
+                k_4.push_back_key(*(const ResourceKey_s0040_7280*)&cx);
+                aa.push_back(bk);
+                if (((int*)dj)[3] == -1) {
+                    k_4.push_back_key(*(const ResourceKey_s0040_7280*)&cx);
+                    aa.push_back(bk);
+                }
+            }
+            Pad::P8();
+            if (SP::GetPropertyAsKey_006a1250(dy.Get(), 0x186609d, &cx)) {
+                if (cx.mInstance == 0x8ae7f465) {
+                    ce.push_back(bk);
+                }
+                else if (cx.mInstance == 0x6fedae4d) {
+                    k_26.push_back(bk);
+                }
+                else if (cx.mInstance == 0xec6a8fc6) {
+                    k_27 |= 1;
+                }
+                else if (cx.mInstance == 0xab7ba222) {
+                    Pad::P4();
+                    Vector3Copyable axis(g_AxisA_s0040_7280);
+                    if ((*(uint16_t*)&bk) & 2) {
+                        MulMatrixAssign(*(Vector3*)&axis, *(const Matrix3*)((char*)&bk + 0x14));
+                    }
+                    if (Helper::Dot(axis, NegVec(Vec3Negate_s0040_7280((Vec3_s0040_7280*)&UninitVec3(), &g_AxisB_s0040_7280))) > 0.5f) {
+                        k_27 |= 2;
+                    }
+                }
+                else if (cx.mInstance == 0xac6ea6b2) {
+                    k_27 |= 4;
+                }
+            }
+            int dk;
+            char* dz;
+            if (FUN_006a0ae0(dy.Get(), 0x32f4549, &dk, &dz)) {
+                for (int j = 0; j < dk; j++) {
+                    if (SP::GetPropertyAsKey_006a1250(dy.Get(), 0x501197b, &cx)) {
+                        k_28.push_back_k12(*(const Vec3_s0040_7280*)&cx);
+                    }
+                    else {
+                        k_28.push_back_k12(*(const Vec3_s0040_7280*)&EA::ResourceMan::Key(0, 0, 0));
+                    }
+                }
+            }
+            Pad::P4();
+            uint32_t cp = 0;
+            float cm = 0.0f;
+            if (Helper::GetUint32Prop(dy.Get(), 0x46d0560, cp) && Helper::GetFloatProp(dy.Get(), 0x46d0572, cm)) {
+                float w = cm * *(float*)((char*)dj + 0x10);
+                if (w > k_39) {
+                    bq = cp;
+                    k_8 = *(float*)((char*)dj + 0x10);
+                }
+            }
         }
     }
 
-    if (!result) {
-        void* mem = AllocPropertyList(0x38, g_GraphicsTag, 0, 0, 0, 0);
-        PropertyList_s0040_7280* fresh = mem ? ConstructPropertyList(mem) : 0;
-        if (fresh != result) {
-            PropertyList_s0040_7280* old = result;
-            if (fresh) fresh->AddRef();
-            result = fresh;
-            if (old) old->Release();
+    Pad::P4();
+    float k_38 = 0.0f;
+    k_0.Init0();
+    dv.Init0();
+    k_0.assign(ah.size(), 0.0f);
+    for (int k_3 = 0; k_3 < ah.size(); k_3++) {
+        Vector3Copyable dh(Helper::CrossBox(ah.At(k_3)));
+        float cc = dh.x * dh.y * dh.z;
+        if (cc > k_38) {
+            k_38 = cc;
+        }
+        k_0.Data()[k_3] = cc;
+    }
+    for (int k_3 = 0; k_3 < ah.size(); k_3++) {
+        if (k_0.Data()[k_3] / k_38 > 0.25f) {
+            ((FixedVec192_s0040_7280*)&dv)->push_back(*(const Vec3_s0040_7280*)&ah.At(k_3)->Center());
         }
     }
 
-    // Seed scale from an existing float property, defaulting to 1.0.
-    float scale = 1.0f;
-    PropertyInfo* info = 0;
-    if (result->GetProperty(0xfba611, &info) && info->type == 0xd)
-        scale = *(float*)LookupModel(&info);
+    Pad::P9();
+    Vector3Copyable dr = GetTranslationOffsetV_s0040_7280(&dm, (Model*)ca, 0);
+    ApplyOffsetV_s0040_7280(&dm, dr);
 
-    // Per-part pass: accumulate dominant extent and per-part volumes.
-    int partCount = (int)(model->partsEnd - model->partsBegin);
-    float maxVolume = 0.0f;
-    float bestWeight = 0.0f;
-    uint32_t bestId = 0, bestScale = 0;
-    for (int i = 0; i < partCount; ++i) {
-        Part* part = &model->partsBegin[i];
-        MeshEntry entry; BuildPartEntry(&entry, part);
-        entry.flags |= 4; entry.count += 2;
-        entry.flags |= 2; entry.count += 1;
-        float lo[3], hi[3];
-        GetBounds(((uint32_t*)part)[1], ((uint32_t*)part)[0], lo, hi, ((uint32_t*)part)[0x24]);
-        if (hi[0] < lo[0]) { /* swap handled by helper */ }
-        AddPartBounds(&entry, part);
+    if (!k_4.empty()) {
+        for (int k_3 = 0, k_1 = aa.size(); k_3 < k_1; k_3++) {
+            Helper::TransformItem(&((cSPTransform*)aa.mpBegin)[k_3], dr);
+            ((cSPTransform*)aa.mpBegin)[k_3].PreScaleBy(bc);
+        }
+        PVar bh(0x20, 0x80, k_4.RawData(), 0xc, k_4.size(), true);
+        PVar de(0x38, 0x80, aa.RawData(), 0x38, aa.size(), true);
+        dn->SetProperty(0xf1fae962, bh);
+        dn->SetProperty(0xf1fae963, de);
     }
 
-    // Commit the standard properties (all via the vtable +0x14 setter).
-    CommitProperty(result, 0xf1fae962, 0);
-    CommitProperty(result, 0xf1fae963, 0);
-    CommitProperty(result, 0x4c71061, 0);
-    CommitProperty(result, 0x4c71062, 0);
-    CommitProperty(result, 0x519e304, 0);
-    CommitProperty(result, 0x5b567d1, 0);
-    CommitProperty(result, 0x4ff954a, 0);
-
-    // Model-kind dependent default (property 0x46d0560): hashed kind switch in the original.
-    switch (model->kind) {
-    case 0x8f963dcb: case 0xc15695da: case 0x2a5147a9: case 0x1f2a25b6:
-        CommitProperty(result, 0x46d0560, 0); break;
-    case 0x98e03c0d: case 0x1a4e0708: case 0x2090a11b: case 0x441cd3e6: case 0x449c040f:
-        CommitProperty(result, 0x46d0560, 0); break;
-    case 0xc0b74287: case 0x9ad7d4aa: case 0xbc1041e6: case 0xf670aa43: case 0x7d433fad:
-        CommitProperty(result, 0x46d0560, 0); break;
-    default: break;
-    }
-    if (!result->HasProperty(0x4a5b8d2)) {
-        if (model->kind == 0x47c10953 || model->kind == 0x72c49181)
-            CommitProperty(result, 0x4a5b8d2, 0);
+    Pad::P27();
+    if (!ce.empty()) {
+        for (int k_3 = 0, k_1 = ce.size(); k_3 < k_1; k_3++) {
+            ((XForm2*)&((cSPTransform*)ce.mpBegin)[k_3])->PreRotateY(kPartYaw);
+            Helper::TransformItem(&((cSPTransform*)ce.mpBegin)[k_3], dr);
+            ((cSPTransform*)ce.mpBegin)[k_3].PreScaleBy(bc);
+        }
+        PVar vB(0x38, 0x80, ce.RawData(), 0x38, ce.size(), true);
+        dn->SetProperty(0x4c71061, vB);
     }
 
-    GetResourceManager_s0040_7280()->SetResource(result, key->instance, key->group);
+    Pad::P27();
+    if (!k_26.empty()) {
+        for (int k_3 = 0, k_1 = k_26.size(); k_3 < k_1; k_3++) {
+            ((XForm2*)&((cSPTransform*)k_26.mpBegin)[k_3])->PreRotateY(kPartYaw);
+            Helper::TransformItem(&((cSPTransform*)k_26.mpBegin)[k_3], dr);
+            ((cSPTransform*)k_26.mpBegin)[k_3].PreScaleBy(bc);
+        }
+        PVar vC(0x38, 0x80, k_26.RawData(), 0x38, k_26.size(), true);
+        dn->SetProperty(0x4c71062, vC);
+    }
 
-    // Group 'b' variant: publish a second list when property 0x339ff24 is a set bool.
-    if ((key->group >> 30) == 1 && ((key->group >> 8) & 0xff) == 0x62) {
-        PropertyInfo* pi = 0; char flag = 0;
-        if (result && result->GetProperty(0x339ff24, &pi) && pi->type == 1) flag = 1;
-        if (flag) {
-            void* mem = AllocPropertyList(0x38, "Graphics", 0, 0, 0, 0);
-            PropertyList_s0040_7280* second = mem ? ConstructPropertyList(mem) : 0;
-            if (second) second->AddRef();
-            GetResourceManager_s0040_7280()->SetResource(second, key->instance,
-                                              (key->group & 0xffff00ff) | 0x7e00);
-            if (second) second->Release();
+    if (!dv.empty()) {
+        for (int k_3 = 0, k_1 = dv.size(); k_3 < k_1; k_3++) {
+            RemapKey(*(ResourceKey*)((char*)dv.mpBegin + k_3 * 0xc), *(const ResourceKey*)&dr);
+            ScaleInPlace((Vector3_s0041_3cc0*)((char*)dv.mpBegin + k_3 * 0xc), (const Vector3_s0041_3cc0*)&bc);
+        }
+        PVar vN(0x31, 0x80, dv.RawData(), 0xc, dv.size(), true);
+        dn->SetProperty(0x519e304, vN);
+    }
+
+    Helper::SetProp(dn, 0x5b567d1, PVarUint(k_27));
+
+    if (!k_28.empty()) {
+        PVar vV3(0x20, 0x80, k_28.RawData(), 0xc, k_28.size(), true);
+        dn->SetProperty(0x4ff954a, vV3);
+    }
+
+    AddInitialBoundInfo_s0040_7280((Model*)ca, (PropertyList_s0040_7280*)dn.mpObject);
+
+    if (dn->HasProperty(0x720be500) && dn->HasProperty(0x720be501) && dn->HasProperty(0x720be502)) {
+        KFList cs((EmptyAlloc()));
+        CollectKeyedFloats_s0040_7280((Model*)ca, &cs);
+        float db = 0.0f;
+        for (int k_1 = 0, k_3 = ((char*)cs.last - (char*)cs.first) >> 3; k_1 < k_3; k_1++) {
+            float scaledVal = ((KFItem*)cs.first)[k_1].val * g_13eb2ac;
+            switch (((KFItem*)cs.first)[k_1].key) {
+            case 0x11b78a71: {
+                dn->SetProperty(0x720be502, PVarFloat(scaledVal));
+                break;
+            }
+            case 0x6329468:
+            case 0x6329469:
+            case 0x632946a:
+            case 0x11b78a72:
+                db += scaledVal;
+                break;
+            case 0x11b78a70: {
+                dn->SetProperty(0x720be500, PVarFloat(scaledVal));
+                break;
+            }
+            default:
+                break;
+            }
+        }
+        dn->SetProperty(0x720be501, PVarFloat(db));
+    }
+
+    if (bq != 0) {
+        Helper::SetProp(dn, 0x46d0560, PVarUint(bq));
+        Helper::SetProp(dn, 0x46d0572, PVarFloat(k_8));
+    }
+    else {
+        Helper::SetProp(dn, 0x46d0572, PVarInt(1));
+        switch (ca->kind) {
+        case 0x7d433fad:
+        case 0x9ad7d4aa:
+        case 0xbc1041e6:
+        case 0xc0b74287:
+        case 0xf670aa43: {
+            dn->SetProperty(0x46d0560, PVarUint(*(const uint32_t*)&g_KeyA));
+            break;
+        }
+        case 0x1f2a25b6:
+        case 0x2a5147a9:
+        case 0x8f963dcb:
+        case 0xc15695da: {
+            dn->SetProperty(0x46d0560, PVarUint(*(const uint32_t*)&g_KeyB));
+            break;
+        }
+        case 0x1a4e0708:
+        case 0x2090a11b:
+        case 0x441cd3e6:
+        case 0x449c040f:
+        case 0x98e03c0d: {
+            dn->SetProperty(0x46d0560, PVarUint(*(const uint32_t*)&g_KeyC));
+            break;
+        }
+        default:
+            break;
         }
     }
 
-    if (extra)  extra->Release();
-    if (result) result->Release();
+    if (!dn->HasProperty(0x4a5b8d2)) {
+        switch (ca->kind) {
+        case 0x47c10953: {
+            dn->SetProperty(0x4a5b8d2, PVarUint(*(const uint32_t*)&g_KeyD));
+            break;
+        }
+        case 0x72c49181: {
+            dn->SetProperty(0x4a5b8d2, PVarUint(*(const uint32_t*)&g_KeyE));
+            break;
+        }
+        default:
+            break;
+        }
+    }
+
+    GetResourceManager_s0040_7280()->SetResource((PropertyList_s0040_7280*)dn.mpObject, key->instance, key->group);
+
+    bool k_2 = false;
+    if (Helper::CheckTop1(((const KeyWrap*)key)->GetGroup()) && GroupWord(((const KeyWrap*)key)->GetGroup()).mid == 0x62 && dn.GetBoolProp(0x339ff24, k_2) && k_2) {
+            PtrProp second(new (g_GraphicsTag, 0, 0, 0, 0) SP::cPropertyList());
+            second->SetParent(k_37.Get());
+            Pad::P1();
+            if (ds != 0) {
+                Helper::SetProp(second, 0x43afa7e, PVarWStr(RefreshWStr_s0040_d2d0((const wchar_t*)ds, EmptyAlloc())));
+            }
+            Pad::P3();
+            AddInitialBoundInfo5_s0040_7280(0, dm.Data(), dm.size(), ca->GetKind(), (PropertyList_s0040_7280*)second.Get());
+            GetResourceManager_s0040_7280()->SetResource((PropertyList_s0040_7280*)second.mpObject, key->instance, Helper::PatchGroup(key->group, 0x7e));
+        }
+
+    dv.DoneBase();
+    k_0.Done();
+    ah.Done();
+    k_28.DoneBase();
+    k_26.Done();
+    ce.Done();
+    aa.Done();
+    k_4.DoneVec();
+    dm.Destroy();
+    Pad::P1();
 }
 
 // @ 0x004098a0
@@ -8369,500 +8939,721 @@ extern "C" float VectorLength(const Vector3_s0040_a9c0* v) throw(...)
 // @ 0x0040aeb0
 void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
 {
-    if (mCurIndex >= (uint32_t)mParts.size()) {
+    struct EmptyAlloc {
+        __forceinline EmptyAlloc() {}
+        __forceinline operator const void*() const { return this; }
+    };
+    struct ModLocal : Modifier {
+        __forceinline ModLocal() { FUN_00409930(this); }
+        __forceinline ModLocal(const Modifier& o) { AssignCopy(o); }
+        __forceinline ModLocal(const ModLocal& o) { AssignCopy(o); }
+    };
+    struct VRefTarget {
+        virtual void AddRef() = 0;
+        virtual void Release() = 0;
+    };
+    struct VRefPtr {
+        VRefTarget* mpObject;
+        __forceinline void Init() { mpObject = 0; }
+        __forceinline void* GetParam() { return ((EditorRefSlot*)this)->GetParam(); }
+        __forceinline VRefPtr& operator=(VRefTarget* p) {
+            if (mpObject != p) {
+                VRefTarget* old = mpObject;
+                if (p) p->AddRef();
+                mpObject = p;
+                if (old) old->Release();
+            }
+            return *this;
+        }
+    };
+    struct VRefDtor {
+        VRefTarget* mpObject;
+        __forceinline ~VRefDtor() {
+            if (mpObject) mpObject->Release();
+        }
+    };
+    struct VRefAuto {
+        VRefTarget* mpObject;
+        __forceinline VRefAuto(const VRefPtr& o) : mpObject(o.mpObject) {
+            if (mpObject) mpObject->AddRef();
+        }
+        __forceinline ~VRefAuto() {
+            if (mpObject) mpObject->Release();
+        }
+    };
+    struct OtherTarget {
+        uint32_t mPad0;
+        int mRefCount;
+        __forceinline int AddRef() { return mRefCount++ + 1; }
+    };
+    struct PlainRef4 {
+        OtherTarget* mpObject;
+        __forceinline void* GetParam() { return ((EditorRefSlot*)this)->GetParam(); }
+        __forceinline void* GetRaw() { return ((EditorRefSlot*)this)->GetRaw(); }
+        __forceinline void* Get() const { return mpObject; }
+        __forceinline PlainRef4& operator=(OtherTarget* p) {
+            if (mpObject != p) {
+                OtherTarget* old = mpObject;
+                if (p) p->AddRef();
+                mpObject = p;
+                if (old) ((EditorRefSlot*)old)->Release();
+            }
+            return *this;
+        }
+    };
+    struct ThreadObj4 {
+        uint32_t vtbl;
+        volatile long mRef;
+        __forceinline void AddRef() { _InterlockedIncrement(&mRef); }
+    };
+    struct ThreadObj8 {
+        uint32_t vtbl;
+        uint8_t mFlags;
+        uint8_t mPad[3];
+        volatile long mRef;
+        __forceinline void AddRef() { _InterlockedIncrement(&mRef); }
+        __forceinline uint8_t Flags() const { return mFlags; }
+    };
+    struct AtomicRef4 {
+        void* mpObject;
+        __forceinline AtomicRef4(void* p) : mpObject(p) {
+            if (mpObject) ((ThreadObj4*)mpObject)->AddRef();
+        }
+        __forceinline ~AtomicRef4() {
+            if (mpObject) ((Resource_s0041_3cc0::ThreadedObject_s0041_3cc0*)mpObject)->Release();
+        }
+        __forceinline operator void* const&() const { return mpObject; }
+    };
+    struct AtomicRef4Slot {
+        PartAbilitySlot* mpObject;
+        __forceinline AtomicRef4Slot(PartAbilitySlot* p) : mpObject(p) {
+            if (mpObject) ((ThreadObj4*)mpObject)->AddRef();
+        }
+        __forceinline ~AtomicRef4Slot() {
+            if (mpObject) ((Resource_s0041_3cc0::ThreadedObject_s0041_3cc0*)mpObject)->Release();
+        }
+        __forceinline PartAbilitySlot* Get() const { return mpObject; }
+        __forceinline PartAbilitySlot*& GetRef() { return mpObject; }
+    };
+    struct AtomicRef8 {
+        RefCounted_s0040_aeb0* mpObject;
+        __forceinline AtomicRef8(RefCounted_s0040_aeb0* p) : mpObject(p) {
+            if (mpObject) ((ThreadObj8*)mpObject)->AddRef();
+        }
+        __forceinline ~AtomicRef8() {
+            if (mpObject) mpObject->Release();
+        }
+        __forceinline ThreadObj8* Get() const { return (ThreadObj8*)mpObject; }
+        __forceinline AtomicRef8& operator=(RefCounted_s0040_aeb0* p) {
+            if (p != mpObject) {
+                RefCounted_s0040_aeb0* old = mpObject;
+                if (p) ((ThreadObj8*)p)->AddRef();
+                mpObject = p;
+                if (old) old->Release();
+            }
+            return *this;
+        }
+    };
+    struct ARCLocal {
+        void* mp;
+        __forceinline ARCLocal() { mp = 0; }
+    };
+    struct Elem7cIf {
+        Transform_s0041_9780 a;
+        Modifier b;
+        int mField;
+        RefA_s0040_aeb0 mRef;
+        RefB_s0040_aeb0 mHolder;
+        __forceinline Elem7cIf(const Modifier& xf, void* r, void* h) {
+            b.AssignCopy(xf);
+            mField = -1;
+            mRef.Init(r);
+            mHolder.Init(h);
+        }
+        __forceinline ~Elem7cIf() {
+            unsigned pad[2];
+            FUN_00472540(&mHolder);
+            FUN_004a9b10(&mRef);
+        }
+    };
+    struct Elem7cElseBase {
+        Transform_s0041_9780 a;
+        Transform_s0041_9780 b;
+        int mField;
+        __forceinline Elem7cElseBase() { mField = 0; }
+    };
+    struct Elem7cElse : Elem7cElseBase {
+        ARCLocal mRef;
+        ARCLocal mHolder;
+        __forceinline Elem7cElse() {}
+        __forceinline ~Elem7cElse() {
+            unsigned pad[8];
+            FUN_00472540(&mHolder);
+            FUN_004a9b10(&mRef);
+        }
+    };
+    struct Item24Local : Item24 {
+        __forceinline Item24Local() { mKeys.Construct(EmptyAlloc()); }
+        __forceinline ~Item24Local() { unsigned pad[2]; Destroy(); }
+    };
+    struct StreamInfoLocal {
+        uint32_t mCount;
+        uint8_t* mpData;
+        uint16_t mStride0;
+        uint16_t mStride;
+        VRefDtor mpRef;
+        __forceinline void Init(void* src) { ((StreamInfo*)this)->Init(src); }
+        __forceinline int& Slot(int i) const { return *(int*)(mpData + (uint32_t)mStride * i); }
+    };
+    struct __declspec(align(4)) PartKeyVecLocal : PartKeyVec {
+        uint8_t pad[0x118 - sizeof(PartKeyVec)];
+    };
+    struct __declspec(align(4)) TransformVec2Local : TransformVec2 {
+        uint8_t pad[0xc18 - sizeof(TransformVec2)];
+    };
+    struct RefVecWrap : RefVector_s0040_aeb0 {
+        __forceinline void* AtVal(int i) const {
+            void** p = (void**)((char*)mpBegin + i * 4);
+            return *p;
+        }
+    };
+    struct PartManagerLocal {
+        virtual void v00() = 0; virtual void v01() = 0; virtual void v02() = 0; virtual void v03() = 0;
+        virtual void v04() = 0; virtual void v05() = 0; virtual void v06() = 0; virtual void v07() = 0;
+        virtual void v08() = 0; virtual void v09() = 0; virtual void v10() = 0; virtual void v11() = 0;
+        virtual void v12() = 0; virtual void v13() = 0; virtual void v14() = 0; virtual void v15() = 0;
+        virtual void v16() = 0; virtual void v17() = 0; virtual void v18() = 0; virtual void v19() = 0;
+        virtual void v20() = 0; virtual void v21() = 0; virtual void v22() = 0; virtual void v23() = 0;
+        virtual void v24() = 0; virtual void v25() = 0; virtual void v26() = 0; virtual void v27() = 0;
+        virtual void v28() = 0; virtual void v29() = 0; virtual void v30() = 0; virtual void v31() = 0;
+        virtual void v32() = 0;
+        virtual int  GetPartCount(PartModel* model) = 0;                        // +0x84
+        virtual void GetData3(PartModel* model, int* out, int index) = 0;       // +0x88
+        virtual void GetData2(PartModel* model, int* out) = 0;                  // +0x8c
+        virtual void GetPartKeys(PartModel* model, int* out) = 0;               // +0x90
+        virtual void v37() = 0; virtual void v38() = 0; virtual void v39() = 0; virtual void v40() = 0;
+        virtual void v41() = 0;
+        virtual void* CreateInstance(PartModel* model, int arg) = 0;            // +0xa8
+        virtual void v43() = 0; virtual void v44() = 0; virtual void v45() = 0; virtual void v46() = 0;
+        virtual void v47() = 0; virtual void v48() = 0; virtual void v49() = 0; virtual void v50() = 0;
+        virtual void v51() = 0; virtual void v52() = 0; virtual void v53() = 0; virtual void v54() = 0;
+        virtual void v55() = 0; virtual void v56() = 0; virtual void v57() = 0; virtual void v58() = 0;
+        virtual void v59() = 0;
+        virtual void GetKeys(PartModel* model, RefVector_s0040_aeb0* keys, Modifier* xf) = 0; // +0xf0
+        virtual void v61() = 0; virtual void v62() = 0; virtual void v63() = 0;
+        virtual bool BuildKeys(PartModel* model, RefVector_s0040_aeb0* keys, void* a, void* b,
+                               Modifier* xf) = 0;                               // +0x100
+        virtual void v65() = 0;
+        virtual Modifier* GetKeyType(PartModel* model) = 0;                     // +0x108
+    };
+    struct ResMgrLocal {
+        virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
+        virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0;
+        virtual void* Create(ResourceKey_s0040_aeb0 key, int flag) = 0;         // +0x1c
+    };
+    struct ModelWrap : PartModel {
+        __forceinline SP::cPropertyList* GetProps() const { return mpProperties; }
+    };
+    struct StateWrap : EmbeddedState {
+        __forceinline int HasFlag8() const { return (mFlags & 8) != 0; }
+    };
+    struct TagWrap : TagObject {
+        __forceinline void* GetTagData(int tag) {
+            int idx = FindTag(tag);
+            if (idx >= 0) {
+                void* d = mEntries[idx]->mpData;
+                return d;
+            }
+            else {
+                return 0;
+            }
+        }
+        __forceinline int* EntryPtr(int idx) const {
+            return (int*)((char*)mEntries + idx * 4);
+        }
+    };
+    struct PairMapWrap : PairMap {
+        __forceinline int* EndNode() const {
+            int* p = mpEndNode;
+            return p;
+        }
+        __forceinline void Find(PairIter* out, const int& key) {
+            FindRef(out, key);
+        }
+        __forceinline int* FindNode(const int& key) {
+            PairIterCtor it = FindIter(key);
+            if (it.mpNode != it.mpEnd) return it.mpNode;
+            return EndNode();
+        }
+    };
+    struct PartWrap : EditorPart {
+        __forceinline PartModel* GetModel() const { PartModel* m = mpModel; return m; }
+        __forceinline PartManagerLocal* GetMgr() const { PartManagerLocal* m = (PartManagerLocal*)mpManager; return m; }
+        __forceinline float GetScale() const { return mScale; }
+        __forceinline int GetField3e0() const { return mField3e0; }
+        __forceinline bool HasFlag(uint32_t bit) {
+            if (bit < 0x3c) {
+                uint32_t w = (&mFlagsBits)[bit >> 5];
+                return (w & (1u << (bit % 0x20))) != 0;
+            }
+            return false;
+        }
+    };
+    struct ColorKeyPod {
+        uint8_t type, r, g, b;
+        float a, b2, c, d;
+    };
+    struct ColorAbility20 : CreatureAbility {
+        ColorKeyPod mColor;
+        static __forceinline void* operator new(unsigned sz, const char* name, int flags, unsigned dbg, const char* file, int line) {
+            return ::operator new[](sz, name, flags, dbg, file, line);
+        }
+        __forceinline ColorAbility20(const ColorKeyPod& c) {
+            Ctor(0x210, 0x14, 0);
+            mColor = c;
+            *(void***)this = vtAbility;
+            mpData = this ? &mColor : 0;
+        }
+    };
+    struct Vec4 {
+        uint32_t a, b, c, d;
+    };
+    struct GroupBitsLocal {
+        uint32_t lo : 8;
+        uint32_t mid : 8;
+        uint32_t hi : 8;
+        uint32_t rest : 6;
+        uint32_t top : 2;
+        __forceinline GroupBitsLocal() { *(uint32_t*)this = 0; }
+        __forceinline void Set(uint32_t h, uint32_t m) {
+            hi = h;
+            mid = m;
+        }
+        static __forceinline uint32_t MakeDefault() {
+            GroupBitsLocal gb;
+            gb.top = 1;
+            gb.Set(0x60, 0x21);
+            return *(uint32_t*)&gb;
+        }
+    };
+    struct PairIterWrap : PairIter {
+        __forceinline PairIterWrap() {}
+        __forceinline PairIterWrap(int* n, int* e) { mpNode = n; mpEnd = e; }
+        __forceinline PairIterWrap* Self() { return this; }
+        __forceinline bool operator!=(const PairIterWrap& o) const { return mpNode != o.mpNode; }
+        __forceinline int* Node() const { return mpNode; }
+    };
+    struct AbilityMapWrap : AbilityMap {
+        __forceinline PairIterWrap MakeIter(int* bucketEnd) const {
+            return PairIterWrap((int*)*bucketEnd, bucketEnd);
+        }
+        __forceinline PairIterWrap End() const {
+            return MakeIter((int*)((char*)mpEndNode + mBucketCount * 4));
+        }
+    };
+    struct EditorWrap : Editor_s0040_aeb0 {
+        __forceinline bool IsEditorMode() const { return (mFlags238 & 0x100) != 0; }
+    };
+    struct Pad {
+        static __forceinline void P2() { unsigned d[2]; }
+        static __forceinline void P4() { unsigned d[4]; }
+        static __forceinline void P6() { unsigned d[6]; }
+        static __forceinline void P8() { unsigned d[8]; }
+        static __forceinline void P11() { unsigned d[11]; }
+        static __forceinline void P12() { unsigned d[12]; }
+        static __forceinline void P17() { unsigned d[17]; }
+        static __forceinline void P32() { unsigned d[32]; }
+    };
+    struct Helper {
+        static __forceinline bool GetBoolProp(const SP::cPropertyList* list, uint32_t id, bool& out) {
+            const EA::Variant* prop;
+            if (list != 0 && list->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeBool) {
+                out = *prop->GetBool();
+                return true;
+            }
+            return false;
+        }
+        static __forceinline bool GetUint32Prop(const SP::cPropertyList* list, uint32_t id, uint32_t& out) {
+            const EA::Variant* prop;
+            if (list != 0 && list->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeUint32) {
+                out = *prop->GetUint32();
+                return true;
+            }
+            return false;
+        }
+        static __forceinline ModLocal Compose(const Modifier& a, const Modifier& b) {
+            ModLocal m(a);
+            m.Accumulate(b);
+            return m;
+        }
+        static __forceinline void* PtrGet(const VRefPtr& p) { return p.mpObject; }
+        static __forceinline int GetShaderData(Material* m, int id) {
+            StateWrap* s = (StateWrap*)m->mpState;
+            if (s != 0 && (int)((s->mFlags & 8) != 0)) {
+                return s->D3D9GetShaderData(id);
+            }
+            return 0;
+        }
+        static __forceinline bool WrapBuild(PartManagerLocal* m, PartModel* mdl, RefVector_s0040_aeb0* ks, void* a, void* b, Modifier* xf) {
+            return m->BuildKeys(mdl, ks, a, b, xf);
+        }
+        static __forceinline const PairIterWrap& CallFind(PairMapWrap* pm, PairIterWrap* out, const int& k) {
+            pm->Find(out, k);
+            return *out;
+        }
+        static __forceinline int* ResolveVal(PairMapWrap* pm, PairIterCtor it) {
+            if (it.mpNode != it.mpEnd) return it.mpNode;
+            return pm->EndNode();
+        }
+    };
+
+    if (*(uint32_t*)((char*)this + 0x10f4) >= (uint32_t)mParts.size()) {
         ProcessSkipped(arg);
         return;
     }
 
-    const bool editorMode = (mFlags238 & 0x100) != 0;
+    float* v23;
+    IntVector_s0040_aeb0* v02;
+    TripleVector* v27;
+    IntVector_s0040_aeb0* v01;
+    RefVector_s0040_aeb0* v07;
+    bool v17;
+    RefVector_s0040_aeb0* v08;
+    int* v04;
+    ByteVector* v13;
+    PartModel* v24;
+    void* v19;
+    BlockContainer* v28;
 
-    EditorPart* part = (EditorPart*)mParts.at((int)mCurIndex);
-    PartModel*  model = part->mpModel;
-    PartManager* mgr  = part->mpManager;
+    RefVector_s0040_aeb0* v16 = &this->mParts;
+    int* v10 = &this->mTotalCost;
+    v08 = &this->mAbilities;
+    v07 = &this->mPartKeys;
+    ModifierVector* v22 = &this->mComposedXforms;
+    RefVector_s0040_aeb0* v29 = &this->mInstances;
+    IntMap* v15 = &this->mAbilityIndexMap;
+    Item24Vector* v18 = &this->mEntries;
+    Item7cVector* v30 = &this->mBakedAnims;
+    v27 = &this->mVarA;
+    ModifierVector* v05 = &this->mVarB;
+    ModifierVector* v03 = &this->mVarC;
+    TripleVector* v09 = &this->mVarD;
+    v01 = &this->mVarE;
+    v04 = &this->mThreshold;
+    v23 = &this->mScaleLimit;
+    float* v20 = &this->mScaleUsed;
+    v13 = &this->mEnabledFlags;
+    v02 = &this->mEntryIndices;
+    AbilityMap* v14 = (AbilityMap*)((char*)this + 0x10d4);
+    (void)v07;
+    (void)v22;
 
-    // ------------------------------------------------------------------
-    // "disabled" property (bool, id 0x065fc9ab) on the part's model
-    // ------------------------------------------------------------------
-    bool enabled = true;
-    SP::cPropertyList* props = model->mpProperties;
-    if (props != 0) {
-        const EA::Variant* prop = 0;
-        const EA::Variant* check = 0;
-        if (props != 0 && props->GetProperty(0x065fc9ab, &check) && check->mTypeId == EA::Variant::kTypeBool) {
-            prop = check;
-        }
-        if (prop != 0) {
-            enabled = !*prop->GetBool();
-        }
-    }
+    v17 = ((EditorWrap*)this)->IsEditorMode();
 
-    // ------------------------------------------------------------------
-    // save the model transform, rotate it for this placement, instantiate
-    // ------------------------------------------------------------------
-    Modifier savedXf;
-    savedXf.AssignCopy(model->mTransform);
-    ((XForm2*)&model->mTransform)->PreRotateY(kPartYaw);
+    EditorPart* pBaker = (EditorPart*)v16->at((int)*(uint32_t*)((char*)this + 0x10f4));
+    v24 = ((PartWrap*)pBaker)->GetModel();
+    PartManagerLocal* v25 = ((PartWrap*)pBaker)->GetMgr();
 
-    void* instance = mgr->CreateInstance(model, -1);
-
-    RefVector_s0040_aeb0 keys;
-    keys.Construct(&savedXf);                    // tag argument is a dummy local in the original
-    EditorRefSlot baker;                         // [ebp-0x60]: filled by BuildKeys (animation baker)
-    baker.mpObject = 0;
-    EditorRefSlot other;                         // [ebp-0xb0]: filled by BuildKeys
-    other.mpObject = 0;
-
-    Modifier composedXf;
-    composedXf.AssignCopy(model->mTransform);
-    composedXf.Accumulate(*mgr->GetKeyType(model));   // ComposeTransforms(key)
-
-    Modifier keyXf;
-    keyXf.AssignCopy(composedXf);
-
-    void* bakerSlot = baker.GetParam();          // 0x0041d870: release, return &mpObject
-    void* otherSlot = other.GetRaw();            // 0x0041d900: release, return &mpObject
-
-    bool built = mgr->BuildKeys(model, &keys, bakerSlot, otherSlot, &keyXf);
-    if (!built) {
-        mgr->GetKeys(model, &keys, &keyXf);
-        for (int i = 0; i < keys.size(); i++) {
-            FUN_007387f0((int)keys.at(i));
+    bool v12 = true;
+    if (((ModelWrap*)v24)->GetProps() != 0) {
+        bool abilitySlot;
+        if (Helper::GetBoolProp(((ModelWrap*)v24)->GetProps(), 0x065fc9ab, abilitySlot)) {
+            v12 = !abilitySlot;
         }
     }
-    else {
+
+    ModLocal varC(v24->mTransform);
+    ((XForm2*)&v24->mTransform)->PreRotateY(kPartYaw);
+
+    v19 = v25->CreateInstance(v24, -1);
+
+    RefVector_s0040_aeb0 baked;
+    baked.Construct(EmptyAlloc());
+    int usedScale;
+    VRefPtr v26;
+    v26.Init();
+    PlainRef4 flagsVec;
+    flagsVec.mpObject = 0;
+
+    ModLocal nInst(Helper::Compose(v24->mTransform, *v25->GetKeyType(v24)));
+
+    if (Helper::WrapBuild(v25, v24, &baked, ((EditorRefSlot*)&v26)->GetParam(), flagsVec.GetRaw(), &nInst)) {
         int cost = 0;
-        if (!keys.empty()) {
-            cost = FUN_0071dd80((int)keys.at(0), 5);
+        if (!baked.empty()) {
+            cost = FUN_0071dd80((int)((RefVecWrap*)&baked)->AtVal(0), 5);
         }
-        if (mTotalCost + cost <= 0x40) {
-            if (mCurIndex == 0) {
+        if (*v10 + cost <= 0x40) {
+            if (*(uint32_t*)((char*)this + 0x10f4) == 0) {
                 mFirstFlag = 1;
             }
-            mTotalCost += cost;
+            *v10 += cost;
         }
         else {
-            if (baker.mpObject != 0) {
-                void** vt = *(void***)baker.mpObject;
-                ((void (__thiscall*)(void*))vt[1])(baker.mpObject);   // Release
-                baker.mpObject = 0;
+            v26 = 0;
+            flagsVec = 0;
+            baked.erase(baked.mpBegin, baked.mpEnd);
+            v25->GetKeys(v24, &baked, &nInst);
+            for (int keyCount = 0, i = baked.size(); keyCount < i; keyCount++) {
+                FUN_007387f0((int)((RefVecWrap*)&baked)->AtVal(keyCount));
             }
-            if (other.mpObject != 0) {
-                other.Release();                 // 0x00453540
-                other.mpObject = 0;
-            }
-            keys.erase(keys.mpBegin, keys.mpEnd);
-            mgr->GetKeys(model, &keys, &keyXf);
-            for (int i = 0; i < keys.size(); i++) {
-                FUN_007387f0((int)keys.at(i));
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // a part always carries at least one ability: an empty key list gets a
-    // fresh ListAbility, a non-empty one is truncated to its first entry
-    // ------------------------------------------------------------------
-    if (keys.empty()) {
-        ListAbility* listAbility = (ListAbility*)operator new[](0x58, kEditorAllocName, 0, 0u, 0, 0);
-        if (listAbility != 0) {
-            listAbility->Ctor();                 // 0x0040d160 ListAbility ctor
-            _InterlockedIncrement((volatile long*)&listAbility->mRefCount);
-        }
-        keys.push_back(listAbility);
-        if (listAbility != 0) {
-            ((void (__thiscall*)(void*))0x00404f90)(listAbility);  // drop temp ref
         }
     }
     else {
-        if (keys.size() > 1) {
-            keys.resize(1);
+        v25->GetKeys(v24, &baked, &nInst);
+        for (int keyCount = 0, i = baked.size(); keyCount < i; keyCount++) {
+            FUN_007387f0((int)((RefVecWrap*)&baked)->AtVal(keyCount));
         }
     }
-    keys.resize(1);
 
-    BlockContainer* ability = (BlockContainer*)keys.at(0);
-    mInstances.push_back(instance);
-    int instanceIndex = mInstances.size() - 1;
-    mAbilities.push_back(ability);
-    mComposedXforms.push_back(keyXf);
-    mEnabledFlags.push_back(*(const uint8_t*)&enabled);
-
-    // ------------------------------------------------------------------
-    // baked-animation block (+0x388): either the animations published by the
-    // baker object, or an empty transform pair
-    // ------------------------------------------------------------------
-    if (baker.mpObject != 0 && FUN_0071dd80((int)ability, 5) > 0) {
-        void* b = baker.mpObject;
-        void** vt = *(void***)b;
-        ((void (__thiscall*)(void*))vt[0])(b);                   // AddRef
-        FUN_006c1ae0(b, baker.GetParam());                       // GetBakedAnimations
-        baker.mpObject = 0;
-
-        uint8_t block[0x7c];
-        FUN_00409930(block);                                     // Transform ctor
-        *(Modifier*)(block + 0x38) = keyXf;                      // copy ctor in the original
-        AutoRefPair refA;                                        // [ebp-0x106c] { -1, baker }
-        refA.mId = -1;
-        refA.mpObject = 0;
-        FUN_0041cc20(&refA.mpObject, 0, b);                                  // 0x0041cc20 ctor
-        EditorRefSlot refB;
-        refB.mpObject = 0;
-        FUN_0041ccc0(&refB, 0, other.mpObject);                     // 0x0041ccc0 init
-        mBakedAnims.push_back(block);
-        FUN_00472540(&refB);                                     // ~EditorRefSlot
-        FUN_004a9b10(&refA.mpObject);                                     // ~AutoRefCount
-
-        vt = *(void***)b;
-        ((void (__thiscall*)(void*))vt[1])(b);                   // Release
+    Pad::P2();
+    if (baked.empty()) {
+        baked.push_back((void*)AtomicRef4(new (kEditorAllocName, 0, 0u, (const char*)0, 0) ListAbility_s0040_ccb0()));
     }
     else {
-        uint8_t block[0x7c];
-        FUN_00409930(block);                                     // Transform ctor
-        FUN_00409930(block + 0x38);                              // second Transform ctor
-        AutoRefPair refA;
-        refA.mId = 0;
-        refA.mpObject = 0;
-        EditorRefSlot refB;
-        refB.mpObject = 0;
-        mBakedAnims.push_back(block);
-        FUN_00472540(&refB);
-        FUN_004a9b10(&refA.mpObject);
+        if ((uint32_t)baked.size() > 1) {
+            baked.resize(1);
+        }
+    }
+    baked.resize(1);
+
+    Pad::P8();
+    v28 = (BlockContainer*)((RefVecWrap*)&baked)->AtVal(0);
+    v29->push_back((void*)AtomicRef4(v19));
+    int v21 = v29->size() - 1;
+    Pad::P2();
+    v08->push_back((void*)AtomicRef4(v28));
+    Pad::P6();
+    v22->push_back(nInst);
+    v13->push_back(*(const uint8_t*)&v12);
+
+    if (v26.mpObject != 0 && FUN_0071dd80((int)v28, 5) > 0) {
+        VRefAuto b(v26);
+        FUN_006c1ae0(b.mpObject, v26.GetParam());
+        v30->push_back(&Elem7cIf(nInst, Helper::PtrGet(v26), flagsVec.Get()));
+    }
+    else {
+        v30->push_back(&Elem7cElse());
     }
 
-    // ------------------------------------------------------------------
-    // ability-index bookkeeping
-    // ------------------------------------------------------------------
-    int abilitySlot = mAbilities.size() - 1;
-    *mAbilityIndexMap[&abilitySlot] = instanceIndex;
+    usedScale = v08->size() - 1;
+    *(*v15)[&usedScale] = v21;
 
-    Item24 entry;
-    entry.mKeys.Construct(&savedXf);
-    entry.mExtra = 0;
-    mEntries.push_back(entry);
-    entry.Destroy();
+    v18->push_back(Item24Local());
 
-    Item24* lastEntry = (Item24*)((char*)mEntries.mpEnd - 0x18);
-    FUN_00756860(lastEntry, mgr, model, instance);
+    Item24* v11 = (Item24*)((char*)v18->mpEnd - 0x18);
+    FUN_00756860(v11, (PartManager*)v25, v24, v28);
 
-    // ------------------------------------------------------------------
-    // editor mode: material streams -> per-material ability/shader objects
-    // ------------------------------------------------------------------
-    if (editorMode) {
-        ConvertObjectIdsToIndices(ability);
+    if (v17) {
+        ConvertObjectIdsToIndices(v28);
 
-        int streamIdxA = FindBlock(ability, 0x14, 0, 6, 8);
-        int streamIdxB = FindBlock(ability, 0x15, 0, 6, 8);
+        int streamIdxA = FindBlock(v28, 0x14, 0, 6, 8);
+        int streamIdxB = FindBlock(v28, 0x15, 0, 6, 8);
         if (streamIdxA >= 0 && streamIdxB >= 0) {
-            StreamInfo streamA;
-            StreamInfo streamB;
-            streamA.Init((char*)ability + 8 + streamIdxA * 0x20 + 0x10);
-            streamB.Init((char*)ability + 8 + streamIdxB * 0x20 + 0x10);
+            StreamInfoLocal streamA;
+            StreamInfoLocal streamB;
+            streamA.Init(&v28->mEntries.mpBegin[streamIdxA].mBlock);
+            streamB.Init(&v28->mEntries.mpBegin[streamIdxB].mBlock);
 
-            MaterialManager* materialMgr = (MaterialManager*)FUN_0067dd70();
-            PairMap* pairMap = (PairMap*)((char*)mEntries.mpEnd - 0x18);
+            for (int i = 0, streamCount = (int)streamA.mCount; i < streamCount; i++) {
+                Material* data212 = (Material*)((MaterialManager*)FUN_0067dd70())->GetMaterial(streamB.Slot(i));
+                int shader244 = Helper::GetShaderData(data212, 0x217);
+                int material = Helper::GetShaderData(data212, 0x244);
 
-            for (int i = 0; i < (int)streamA.mCount; i++) {
-                Material* material = (Material*)materialMgr->GetMaterial(*streamB.Slot(i));
-                EmbeddedState* state = material->mpState;
-                int shader244 = 0;
-                if (state != 0 && (state->mFlags & 8) != 0) {
-                    shader244 = state->D3D9GetShaderData(0x244);
-                }
-                state = material->mpState;
-                int shader217 = 0;
-                if (state != 0 && (state->mFlags & 8) != 0) {
-                    shader217 = state->D3D9GetShaderData(0x217);
+                int* tagObj = ((PairMapWrap*)v11)->FindNode(streamA.Slot(i));
+                TagObject* slot = 0;
+                if (tagObj != ((PairMapWrap*)v11)->EndNode()) {
+                    slot = (TagObject*)tagObj[1];
                 }
 
-                PairIter found;
-                pairMap->Find(&found, *streamA.Slot(i));
-                int* node = found.mpNode;
-                if (node == found.mpEnd) {
-                    node = pairMap->mpEndNode;
+                void* data213 = slot ? ((TagWrap*)slot)->GetTagData(0x212) : 0;
+                void* idx20d = slot ? ((TagWrap*)slot)->GetTagData(0x213) : 0;
+                int node = slot ? slot->FindTag(0x20d) : -1;
+
+                AtomicRef4Slot shader217((PartAbilitySlot*)new (kEditorAllocName, 0, 0u, (const char*)0, 0) PartAbilitySlot_s0040_aeb0());
+
+                if (data213 != 0) {
+                    ColorKeyPod zColor;
+                    ((ColorKey*)&zColor)->Ctor();
+                    zColor.type = 2;
+                    zColor.b2 = *(float*)((char*)data213 + 0x0c);
+                    zColor.a  = *(float*)((char*)data213 + 0x1c);
+                    zColor.c  = 1.0f;
+                    zColor.d  = 0.3f;
+                    shader217.mpObject->Push((int)new (kEditorAllocName, 0, 0u, 0, 0) ColorAbility20(zColor));
+
+                    Vec4 aEntries[2];
+                    VectorCtorIterator(aEntries, 0x10, 2, (void*)FUN_00402ab0);
+                    aEntries[0] = *(const Vec4*)((char*)data213 + 0x00);
+                    *(float*)&aEntries[0].d = 1.0f;
+                    aEntries[1] = *(const Vec4*)((char*)data213 + 0x10);
+                    *(float*)&aEntries[1].d = 1.0f;
+                    shader217.mpObject->Push((int)new (kEditorAllocName, 0, 0u, (const char*)0, 0) AbilityData_s0040_aeb0(aEntries));
                 }
-                TagObject* tagObj = 0;
-                if (node != pairMap->mpEndNode) {
-                    tagObj = (TagObject*)node[1];
+                else if (idx20d != 0) {
+                    Pad::P2();
+                    ColorKeyPod zColor;
+                    ((ColorKey*)&zColor)->Ctor();
+                    zColor.type = 2;
+                    zColor.b2 = *(float*)((char*)idx20d + 0x24);
+                    zColor.a  = *(float*)((char*)idx20d + 0x20);
+                    zColor.c  = *(float*)((char*)idx20d + 0x28);
+                    zColor.d  = *(float*)((char*)idx20d + 0x2c);
+                    shader217.mpObject->Push((int)new (kEditorAllocName, 0, 0u, 0, 0) ColorAbility20(zColor));
+
+                    Vec4 aEntries[2];
+                    VectorCtorIterator(aEntries, 0x10, 2, (void*)FUN_00402ab0);
+                    aEntries[0] = *(const Vec4*)((char*)idx20d + 0x00);
+                    aEntries[1] = *(const Vec4*)((char*)idx20d + 0x10);
+                    shader217.mpObject->Push((int)new (kEditorAllocName, 0, 0u, (const char*)0, 0) AbilityData_s0040_aeb0(aEntries));
                 }
 
-                PartAbilitySlot* slot = (PartAbilitySlot*)operator new[](0x1c, kEditorAllocName, 0, 0u, 0, 0);
-                if (slot != 0) {
-                    slot->Ctor();                  // 0x0077d1d0
-                    _InterlockedIncrement((volatile long*)&slot->mPad04);
+                if (material != 0) {
+                }
+                else if (shader244 != 0) {
+                    ResourceKey_s0040_aeb0 key;
+                    key.mName = 0;
+                    key.mType = 0;
+                    key.mFlags = 0;
+                    if (!pBaker->GetResourceKey(&key.mName)) {
+                        key.mName = 0xffffffff;
+                    }
+                    key.mType = 0x2f4e681c;
+                    key.mFlags = GroupBitsLocal::MakeDefault();
+
+                    AtomicRef8 res((RefCounted_s0040_aeb0*)((ResMgrLocal*)FUN_0067dd60())->Create(key, 2));
+                    if (res.mpObject == 0 || (res.Get()->Flags() & 4) != 0) {
+                        key.mName = EA::Hash::FNV1_String8("black", 0x811c9dc5, 1);
+                        res = (RefCounted_s0040_aeb0*)((ResMgrLocal*)FUN_0067dd60())->Create(key, 0);
+                    }
+                    if (res.mpObject != 0) {
+                        SlotAbility_s0040_ccb0* sa = new (kEditorAllocName, 0, 0u, (const char*)0, 0) SlotAbility_s0040_ccb0();
+                        ((SlotAbility*)sa)->SetResource(0, res.mpObject);
+                        ((ShaderState*)sa)->setSlotU0(0, 1);
+                        ((ShaderState*)sa)->setSlotU1(0, 2);
+                        shader217.mpObject->Push((int)sa);
+                    }
+                }
+                else if (node >= 0) {
+                    shader217.Get()->Push(FUN_0077d710(*((TagWrap*)slot)->EntryPtr(node)));
                 }
 
-                int idx212 = tagObj != 0 ? tagObj->FindTag(0x212) : -1;
-                TagEntry* entry212 = (idx212 >= 0) ? tagObj->mEntries[idx212] : 0;
-                void* data212 = entry212 != 0 ? entry212->mpData : 0;
-
-                int idx213 = tagObj != 0 ? tagObj->FindTag(0x213) : -1;
-                TagEntry* entry213 = (idx213 >= 0) ? tagObj->mEntries[idx213] : 0;
-                void* data213 = entry213 != 0 ? entry213->mpData : 0;
-
-                int idx20d = tagObj != 0 ? tagObj->FindTag(0x20d) : -1;
-
-                if (data212 == 0) {
-                    if (data213 != 0) {
-                        ColorKey color;
-                        color.Ctor();                // 0x0040cf60
-                        Ability20* a = (Ability20*)operator new[](0x20, kEditorAllocName, 0, 0u, 0, 0);
-                        if (a != 0) {
-                            a->Ctor(0x210, 0x14, 0);
-                            a->mField0c = 2;
-                            a->mField10 = *(uint32_t*)((char*)data213 + 0x20);
-                            a->mField14 = *(uint32_t*)((char*)data213 + 0x24);
-                            a->mField18 = *(uint32_t*)((char*)data213 + 0x28);
-                            a->mField1c = *(uint32_t*)((char*)data213 + 0x2c);
-                            slot->Push((int)a);
-                        }
-                        uint32_t twoEntries[8];
-                        VectorCtorIterator(twoEntries, 0x10, 2, (void*)FUN_00402ab0);
-                        for (int k = 0; k < 8; k++) {
-                            twoEntries[k] = *(uint32_t*)((char*)data213 + k * 4);
-                        }
-                        AbilityData* data = (AbilityData*)operator new[](0x2c, kEditorAllocName, 0, 0u, 0, 0);
-                        if (data != 0) {
-                            data->Ctor(twoEntries);  // 0x0041d490
-                            slot->Push((int)data);
-                        }
+                if (!shader217.Get()->mAbilities.empty()) {
+                    Pad::P12();
+                    (*(int*)((char*)this + 0x10f8))++;
+                    PairIterWrap foundIt;
+                    v14->Find(&foundIt.mpNode, &shader217.mpObject);
+                    if (foundIt != ((AbilityMapWrap*)v14)->End()) {
+                        streamA.Slot(i) = foundIt.Node()[1];
+                    }
+                    else {
+                        int p1 = v02->size();
+                        v02->push_back(*(const int*)&shader217.GetRef());
+                        *(*v14)[&shader217.GetRef()] = p1;
+                        streamA.Slot(i) = p1;
+                        (*(int*)((char*)this + 0x10fc))++;
                     }
                 }
                 else {
-                    ColorKey color;
-                    color.Ctor();                    // 0x0040cf60
-                    Ability20* a = (Ability20*)operator new[](0x20, kEditorAllocName, 0, 0u, 0, 0);
-                    if (a != 0) {
-                        a->Ctor(0x210, 0x14, 0);
-                        a->mField0c = 2;
-                        a->mField10 = *(uint32_t*)((char*)data212 + 0x1c);
-                        a->mField14 = *(uint32_t*)((char*)data212 + 0x0c);
-                        a->mField18 = 0x3f800000;
-                        a->mField1c = 0x3e99999a;
-                        slot->Push((int)a);
-                    }
-                    uint32_t twoEntries[8];
-                    VectorCtorIterator(twoEntries, 0x10, 2, (void*)FUN_00402ab0);
-                    twoEntries[0] = *(uint32_t*)((char*)data212 + 0x00);
-                    twoEntries[1] = *(uint32_t*)((char*)data212 + 0x04);
-                    twoEntries[2] = *(uint32_t*)((char*)data212 + 0x08);
-                    twoEntries[3] = 0x3f800000;
-                    twoEntries[4] = *(uint32_t*)((char*)data212 + 0x10);
-                    twoEntries[5] = *(uint32_t*)((char*)data212 + 0x14);
-                    twoEntries[6] = *(uint32_t*)((char*)data212 + 0x18);
-                    twoEntries[7] = 0x3f800000;
-                    AbilityData* data = (AbilityData*)operator new[](0x2c, kEditorAllocName, 0, 0u, 0, 0);
-                    if (data != 0) {
-                        data->Ctor(twoEntries);      // 0x0041d490
-                        slot->Push((int)data);
-                    }
+                    Pad::P17();
+                    streamA.Slot(i) = -1;
                 }
-
-                // shader/state selection
-                if (shader244 == 0) {
-                    if (shader217 == 0) {
-                        if (idx20d >= 0) {
-                            int* tagged = (int*)((char*)tagObj->mEntries + idx20d * 4);
-                            slot->Push(FUN_0077d710(*tagged));  // 0x0077d710
-                        }
-                    }
-                    else {
-                        ResourceKey_s0040_aeb0 key;
-                        key.mName = 0;
-                        if (!part->GetResourceKey(&key.mName)) {   // 0x0043bf20
-                            key.mName = 0xffffffff;
-                        }
-                        key.mType  = 0x2f4e681c;
-                        key.mFlags = 0x40602100;
-
-                        ResourceManager_s0040_aeb0* resMgr = FUN_0067dd60();
-                        RefCounted_s0040_aeb0* res = (RefCounted_s0040_aeb0*)resMgr->Create(
-                            key.mName, key.mType, key.mFlags, 2);
-                        if (res != 0) {
-                            _InterlockedIncrement((volatile long*)((char*)res + 8));
-                        }
-                        bool have = (res != 0) &&
-                                    (((*(uint8_t*)((char*)res + 4)) & 4) == 0);
-                        if (!have) {
-                            key.mName = EA::Hash::FNV1_String8("black", 0x811c9dc5, 1);
-                            resMgr = FUN_0067dd60();
-                            RefCounted_s0040_aeb0* other = (RefCounted_s0040_aeb0*)resMgr->Create(
-                                key.mName, key.mType, key.mFlags, 0);
-                            if (other != res) {
-                                RefCounted_s0040_aeb0* old = res;
-                                if (other != 0) {
-                                    _InterlockedIncrement((volatile long*)((char*)other + 8));
-                                }
-                                res = other;
-                                if (old != 0) {
-                                    old->Release();
-                                }
-                            }
-                        }
-                        if (res != 0) {
-                            SlotAbility* sa = (SlotAbility*)operator new[](0x70, kEditorAllocName, 0, 0u, 0, 0);
-                            if (sa != 0) {
-                                sa->Ctor();               // 0x0040d010
-                                sa->SetResource(0, res);  // 0x0077cb10
-                                ((ShaderState*)sa)->setSlotU0(0, 1);       // 0x00777a60
-                                ((ShaderState*)sa)->setSlotU1(0, 2);       // 0x00777a80
-                                slot->Push((int)sa);
-                            }
-                        }
-                        if (res != 0) {
-                            res->Release();               // 0x00402420
-                        }
-                    }
-                }
-
-                // publish the ability index into the stream slot, or -1
-                if (!slot->mAbilities.empty()) {
-                    mCounterA++;
-                    int* foundNode = 0;
-                    mSlotIndexMap.Find(&foundNode, &slot);
-                    int* endNode = (int*)((char*)mSlotIndexMap.mpEndNode
-                                          + mSlotIndexMap.mBucketCount * 4);
-                    if (foundNode[0] == *endNode) {
-                        int newIndex = mEntryIndices.size();
-                        mEntryIndices.push_back(newIndex);
-                        *mSlotIndexMap[&slot] = newIndex;
-                        *streamA.Slot(i) = newIndex;
-                        mCounterB++;
-                    }
-                    else {
-                        *streamA.Slot(i) = foundNode[1];
-                    }
-                }
-                else {
-                    *streamA.Slot(i) = -1;
-                }
-
-                if (slot != 0) {
-                    ((void (__thiscall*)(void*))0x00404f90)(slot);
-                }
-            }
-
-            if (streamA.mpRef != 0) {
-                ((void (__thiscall*)(void*))((void**)streamA.mpRef)[1])(streamA.mpRef);
-            }
-            if (streamB.mpRef != 0) {
-                ((void (__thiscall*)(void*))((void**)streamB.mpRef)[1])(streamB.mpRef);
             }
         }
     }
 
-    // ------------------------------------------------------------------
-    // per-part property tables
-    // ------------------------------------------------------------------
-    props = model->mpProperties;
-    if (props != 0) {
-        int count = 0;
-        char* base = 0;
-        if (FUN_006a0ae0(props, 0x32f4549, &count, &base)) {
-            uint32_t bits = part->mFlagsDcc;
-            if ((bits & 0x80) != 0) {
-                Modifier* partXf = FUN_0043d220(part);
-                Modifier tmp;
-                tmp.AssignCopy(model->mTransform);
-                tmp.Accumulate(*partXf);
-                Modifier out;
-                out.AssignCopy(tmp);
+    if (((ModelWrap*)v24)->GetProps() != 0) {
+        int count;
+        char* pScaled;
+        if (FUN_006a0ae0(((ModelWrap*)v24)->GetProps(), 0x32f4549, &count, &pScaled)) {
+            if (((PartWrap*)pBaker)->HasFlag(0x27)) {
+                ModLocal out = Helper::Compose(v24->mTransform, *((EditorPartXf_s0040_aeb0*)pBaker)->GetPartXf());
                 for (int i = 0; i < count; i++) {
-                    mVarA.push_back(*(Vector3_s0040_aeb0*)((char*)base + i * 0xc));
-                    mVarB.push_back(out);
+                    v27->push_back(*(Vector3_s0040_aeb0*)((char*)pScaled + i * 0xc));
+                    v05->push_back_38(out);
                 }
             }
             else {
+                Pad::P4();
                 int have = 0;
-                cSPTransform* table = 0;
-                SP::GetPropertyAsTransformArray(props, 0x2a907b6, &have, &table);
+                cSPTransform* table;
+                SP::GetPropertyAsTransformArray(((ModelWrap*)v24)->GetProps(), 0x2a907b6, &have, &table);
+                Pad::P2();
                 for (int i = 0; i < count; i++) {
-                    mVarA.push_back(*(Vector3_s0040_aeb0*)((char*)base + i * 0xc));
+                    v27->push_back(*(Vector3_s0040_aeb0*)((char*)pScaled + i * 0xc));
                     if (i < have) {
-                        Modifier tmp;
-                        tmp.AssignCopy(model->mTransform);
-                        tmp.Accumulate(*(Modifier*)((char*)table + i * 0x38));
-                        mVarB.push_back(tmp);
+                        v05->push_back_38(Helper::Compose(v24->mTransform, *(Modifier*)((char*)table + i * 0x38)));
                     }
                     else {
-                        mVarB.push_back(model->mTransform);
+                        v05->push_back_38(v24->mTransform);
                     }
                 }
             }
         }
 
-        EA::ResourceMan::Key keyPos;
-        if (SP::GetPropertyAsKey_006a1250(props, 0xf1fae962, &keyPos)) {
-            const int kPartTag = (int)0xc045a9a3;
-            int partCount = mgr->GetPartCount(model);        // vtable +0x84
-            PartKeyVec keyVec;
-            keyVec.Init(partCount);                          // 0x0041d0c0
-            int* partKeys = (int*)keyVec.mpBegin;
-            mgr->GetPartKeys(model, partKeys);               // vtable +0x90
+        Pad::P4();
+        EA::ResourceMan::Key aPosKey;
+        if (SP::GetPropertyAsKey_006a1250(((ModelWrap*)v24)->GetProps(), 0xf1fae962, &aPosKey)) {
+            const int aKeyTag = (int)0xc045a9a3;
+            int c6 = v25->GetPartCount(v24);
+            PartKeyVecLocal partXf;
+            partXf.Init(c6);
+            v25->GetPartKeys(v24, (int*)partXf.mpBegin);
 
-            Modifier partXf;                                 // [ebp-0x3b4]
-            FUN_00409930(&partXf);
-            for (int i = 0; i < partCount; i++) {
-                if (partKeys[i] != kPartTag) {
-                    continue;
+            Modifier keyVec;
+            FUN_00409930(&keyVec);
+            for (int i = 0; i < c6; i++) {
+                if (((int*)partXf.mpBegin)[i] == aKeyTag) {
+                    Modifier secondXf;
+                    FUN_00409930(&secondXf);
+                    TransformVec2Local tvec;
+                    tvec.Init(c6);
+                    v25->GetData2(v24, (int*)tvec.mpBegin);
+                    FUN_00732270((char*)tvec.mpBegin + i * 0x30, &keyVec);
+                    v25->GetData3(v24, (int*)tvec.mpBegin, 0);
+                    FUN_00732270((char*)tvec.mpBegin + i * 0x30, &secondXf);
+                    keyVec.Accumulate(secondXf);
+                    Pad::P32();
+                    keyVec.AccumulateScaled(*v25->GetKeyType(v24));
+                    tvec.Done();
+                    break;
                 }
-                Modifier secondXf;                           // [ebp-0x1048]
-                FUN_00409930(&secondXf);
-                TransformVec2 tvec;
-                tvec.Init(partCount);                        // 0x0041d510
-                void* keyData = tvec.mpBegin;
-                mgr->GetData2(model, (int*)keyData);         // vtable +0x8c
-                FUN_00732270((char*)keyData + i * 0x30, &partXf);
-                mgr->GetData3(model, (int*)keyData, 0);      // vtable +0x88
-                FUN_00732270((char*)keyData + i * 0x30, &secondXf);
-                partXf.Accumulate(secondXf);                 // 0x0040ccb0
-                partXf.AccumulateScaled(*mgr->GetKeyType(model)); // 0x0040cd80
-                tvec.Done();                                 // 0x004222a0
-                break;
             }
 
-            int newIndex = -1;
-            if (!keys.empty()) {
-                newIndex = mBakedAnims.size() - 1;
+            int p1 = -1;
+            if (!baked.empty()) {
+                p1 = v30->size() - 1;
             }
-            Modifier tmp;
-            tmp.AssignCopy(model->mTransform);
-            tmp.Accumulate(partXf);
-            Modifier out;
-            out.AssignCopy(tmp);
-            mVarD.push_back(*(Vector3_s0040_aeb0*)&keyPos);
-            mVarB.push_back(out);
-            mVarE.push_back(newIndex);
-            if (part->mField3e0 == 0) {
-                mVarD.push_back(*(Vector3_s0040_aeb0*)&keyPos);
-                mVarB.push_back(out);
-                mVarE.push_back(newIndex);
+            ModLocal zOut = Helper::Compose(v24->mTransform, keyVec);
+            ((TripleVector*)v03)->push_back(*(Vector3_s0040_aeb0*)&aPosKey);
+            v09->push_back_38(zOut);
+            v01->push_back(p1);
+            Pad::P6();
+            if (((PartWrap*)pBaker)->GetField3e0() == 0) {
+                ((TripleVector*)v03)->push_back(*(Vector3_s0040_aeb0*)&aPosKey);
+                v09->push_back_38(zOut);
+                v01->push_back(p1);
             }
-            keyVec.Done();                                   // 0x004209b0
+            partXf.Done();
         }
 
-        float thresholdValue = 0.0f;
-        int haveInt = 0;
-        const EA::Variant* p = 0;
-        if (props != 0 && props->GetProperty(0x46d0560, &p) && p->mTypeId == EA::Variant::kTypeUint32) {
-            thresholdValue = (float)(int)*p->GetUint32();
-            haveInt = 1;
-        }
-        float scaled = 0.0f;
-        if (haveInt && SP::GetFloatProperty(props, 0x46d0572, scaled)) {
-            float s = scaled * part->mScale;
-            if (mScaleLimit <= s && s != mScaleLimit) {
-                mThreshold = (int)thresholdValue;
-                mScaleUsed = part->mScale;
+        uint32_t aThreshVal = 0;
+        float c5 = 0.0f;
+        if (Helper::GetUint32Prop(((ModelWrap*)v24)->GetProps(), 0x46d0560, aThreshVal) &&
+            SP::GetFloatProperty(((ModelWrap*)v24)->GetProps(), 0x46d0572, c5)) {
+            float s = c5 * ((PartWrap*)pBaker)->GetScale();
+            if (s > *v23) {
+                *v04 = (int)aThreshVal;
+                *v20 = ((PartWrap*)pBaker)->GetScale();
             }
         }
     }
 
-    model->mTransform.AssignFrom(savedXf);
-    FUN_00472540(&other);
-    FUN_004a9b10(&baker);
-    FUN_0041eb80(&keys);
+    v24->mTransform.AssignFrom(varC);
+    FUN_00472540(&flagsVec);
+    FUN_004a9b10(&v26);
+    FUN_0041eb80(&baked);
 
-    mCurIndex++;
+    (*(uint32_t*)((char*)this + 0x10f4))++;
     ((EditorArg*)arg)->Finish(this);
 }
 
@@ -8930,195 +9721,233 @@ void __cdecl    PostPartL();                                                // 0
 void __fastcall WrapKeyL(void* p);                                          // 0x427fd0
 
 // @ 0x0040d2d0
-void __fastcall RefreshProperties(char* self)
+void Editor_s0040_aeb0::ProcessSkipped(void* arg)
 {
-    int*  model = *(int**)(self + 0x334);
-    void* flagsBlock = self + 0x234;
-    void* editorBlock = self + 0x388;
-    (void)flagsBlock;
+    struct EmptyAlloc {
+        __forceinline EmptyAlloc() {}
+        __forceinline operator const char&() const { return *(const char*)this; }
+    };
+    struct ARCLocal : AutoRefCount_s0040_d2d0 {
+        __forceinline ARCLocal() { mp = 0; }
+    };
+    struct RefBLocal : RefHolderB_s0040_d2d0 {
+        __forceinline RefBLocal() { mp = 0; }
+    };
+    struct Elem7cLocal {
+        Transform a;
+        Transform b;
+        int mField;
+        ARCLocal mRef;
+        RefBLocal mHolder;
+        __forceinline Elem7cLocal() : mField(0) {}
+        __forceinline ~Elem7cLocal() { unsigned pad[2]; }
+    };
+    struct KFListLocal : KeyedFloatList {
+        void* alloc[2];
+        __forceinline KFListLocal(const char& a = EmptyAlloc()) : KeyedFloatList(a) {}
+        __forceinline ~KFListLocal() {
+            for (KeyedFloat* p = first; p < last; ++p) {
+                unsigned pad[1];
+            }
+        }
+    };
+    struct IntFlagVar : EA::Variant {
+        __forceinline IntFlagVar(const int& v) {
+            mTypeId = 9;
+            mFlags = 2;
+            EA::Variant::operator=(v);
+        }
+    };
+#pragma pack(push, 1)
+    struct PVar {
+        unsigned char raw[0x10];
+        unsigned short mFlags;
+        unsigned short mTypeId;
+        __forceinline PVar(const float& x) : mFlags(0), mTypeId(0) {
+            *(EA::Variant*)this = x;
+        }
+        __forceinline PVar(const int& x) : mFlags(0), mTypeId(0) {
+            *(EA::Variant*)this = x;
+        }
+        __forceinline PVar(const unsigned int& x) : mFlags(0), mTypeId(0) {
+            *(EA::Variant*)this = x;
+        }
+        __forceinline PVar(const eastl::basic_string<wchar_t, eastl::allocator>& x) : mFlags(0), mTypeId(0) {
+            *(EA::Variant*)this = x;
+        }
+        __forceinline ~PVar() {
+            if (mFlags & 4) ((EA::Variant*)this)->Destruct(0);
+        }
+        __forceinline operator const EA::Variant&() const { return *(const EA::Variant*)this; }
+    };
+#pragma pack(pop)
+    struct Var : EA::Variant {
+        __forceinline Var() {}
+        __forceinline Var(uint16_t typeId, uint16_t flags, const void* data, uint32_t elemSize, uint32_t elemCount, bool copy) {
+            if (copy) Construct(typeId, (uint16_t)(flags | kfCArray | kfConstruct), data, elemSize, elemCount);
+            else Construct(typeId, (uint16_t)(flags | kfRawPointer), data, elemSize, elemCount);
+        }
+    };
+    struct ModelWrap : RefreshModel_s0040_d2d0 {
+        __forceinline int GetKind() const { return mKind; }
+    };
+    struct Helper {
+        static __forceinline bool GetFloatProp(const SP::cPropertyList* list, uint32_t id, float& out) {
+            const EA::Variant* prop;
+            if (list != 0 && list->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
+                out = *prop->GetFloat();
+                return true;
+            }
+            return false;
+        }
+        static __forceinline void SetProp(EA::AutoRefCount<SP::cPropertyList>* bagPtr, uint32_t id, const EA::Variant& v) {
+            (*bagPtr)->SetProperty(id, v);
+        }
+        static __forceinline void Pad3() {
+            unsigned pad[3];
+        }
+        static __forceinline void* VecData(const TripleVector* v) { return v->mpBegin; }
+        static __forceinline int VecCount12(const TripleVector* v) { return ((char*)v->mpEnd - (char*)v->mpBegin) / 0xc; }
+        static __forceinline void* ModData(const ModifierVector* v) { return v->mpBegin; }
+        static __forceinline int ModCount12(const ModifierVector* v) { return ((char*)v->mpEnd - (char*)v->mpBegin) / 0xc; }
+        static __forceinline int ModCount56(const ModifierVector* v) { return ((char*)v->mpEnd - (char*)v->mpBegin) / 0x38; }
+        static __forceinline int TriCount56(const TripleVector* v) { return ((char*)v->mpEnd - (char*)v->mpBegin) / 0x38; }
+        static __forceinline int* IntData(const IntVector_s0040_aeb0* v) { return v->mpBegin; }
+        static __forceinline int IntCount(const IntVector_s0040_aeb0* v) { return v->mpEnd - v->mpBegin; }
+    };
 
-    if (!IsEditorMode(editorBlock)) {
-        char tmpA[0x40]; (void)tmpA;
-        InitEmptyAL(0); InitEmptyAL(0);
-        LocalCleanup1L();
-        LocalCleanup2L();
+    RefreshModel_s0040_d2d0* model = *(RefreshModel_s0040_d2d0**)((char*)this + 0x334);
+    void* flagBits = (char*)this + 0x234;
+    Item7cVector* props = &this->mBakedAnims;
+    (void)flagBits;
+
+    if (!((RefVector_s0040_aeb0*)props)->empty()) {
+        props->push_back(&Elem7cLocal());
     }
 
-    IPropertyBag** bagPtr = (IPropertyBag**)(self + 0x434);
-    if (*bagPtr == 0) {
-        LocalCleanup3L();
-        FinishRefreshL(self);
+    EA::AutoRefCount<SP::cPropertyList>* s9 = (EA::AutoRefCount<SP::cPropertyList>*)((char*)this + 0x434);
+    if (*s9 == 0) {
+        model->Clear();
+        ((Registry_s0040_d2d0*)arg)->AddB((char*)this);
         return;
     }
 
-    RangeVec_s0040_d2d0* vecA = (RangeVec_s0040_d2d0*)(self + 0x438);
-    RangeVec_s0040_d2d0* vecB = (RangeVec_s0040_d2d0*)(self + 0x510);
-    RangeVec_s0040_d2d0* vecC = (RangeVec_s0040_d2d0*)(self + 0x8a8);
-    RangeVec_s0040_d2d0* vecD = (RangeVec_s0040_d2d0*)(self + 0x980);
-    RangeVec_s0040_d2d0* vecE = (RangeVec_s0040_d2d0*)(self + 0xd18);
-    int*      keyOrPtr = (int*)(self + 0xd70);
-    void*     keyVal   = self + 0xd78;
+    TripleVector* arrC = &this->mVarA;
+    ModifierVector* vecB = &this->mVarB;
+    ModifierVector* s3 = &this->mVarC;
+    TripleVector* s11 = &this->mVarD;
+    IntVector_s0040_aeb0* vecE = &this->mVarE;
+    int* s4 = &this->mThreshold;
+    float* s14 = &this->mScaleUsed;
+    ModifierVector* xforms = &this->mComposedXforms;
+    (void)xforms;
 
-    {
-        PropValL_s0040_d2d0 v; v.type = 9; v.flags = 2;
-        WrapIntL(self + 0xd88);
-        (*bagPtr)->SetProperty(0x7ff150b, &v);
-        if (v.flags & 4) FreePropValL(0);
-    }
+    (*s9)->SetProperty(0x7ff150b, IntFlagVar(this->mFirstFlag));
 
-    if (!IsEditorMode(editorBlock)) {
+    if (!((RefVector_s0040_aeb0*)arrC)->empty()) {
         float scale = 1.0f;
-        bool haveScale;
-        PropInfo* info;
-        if (*bagPtr == 0 || !(*bagPtr)->GetPropertyInfo(0xfba611, &info) || info->typeId != 0xd) {
-            haveScale = false;
-        } else {
-            scale = *GetDefaultScaleL();
-            haveScale = true;
-        }
-        if (haveScale) {
-            int n = (vecB->end - vecB->begin) / 14;
-            for (int i = 0; i < n; i++) ApplyScaleL(*(int*)&scale);
-        }
-        PropValL_s0040_d2d0 p1, p2;
-        WrapArrayL(0x20, 0x98, vecA->begin, 0xc, (vecA->end - vecA->begin) / 3);
-        WrapArrayL(0x38, 0x98, vecB->begin, 0x38, (vecB->end - vecB->begin) / 14);
-        (*bagPtr)->SetProperty(0x2a907b5, &p1);
-        (*bagPtr)->SetProperty(0x2a907b6, &p2);
-        if (p2.flags & 4) FreePropValL(0);
-        if (p1.flags & 4) FreePropValL(0);
-    }
-
-    if (!IsEditorMode(editorBlock)) {
-        float scale = 1.0f;
-        bool haveScale;
-        PropInfo* info;
-        if (*bagPtr == 0 || !(*bagPtr)->GetPropertyInfo(0xfba611, &info) || info->typeId != 0xd) {
-            haveScale = false;
-        } else {
-            scale = *GetDefaultScaleL();
-            haveScale = true;
-        }
-        if (haveScale) {
-            int n = (vecD->end - vecD->begin) / 14;
-            for (int i = 0; i < n; i++) ApplyScaleL(*(int*)&scale);
-        }
-        PropValL_s0040_d2d0 a, b, c;
-        WrapArrayL(0x20, 0x98, vecC->begin, 0xc, (vecC->end - vecC->begin) / 3);
-        WrapArrayL(0x38, 0x98, vecD->begin, 0x38, (vecD->end - vecD->begin) / 14);
-        WrapArrayL(9, 0x98, vecE->begin, 4, vecE->end - vecE->begin);
-        (*bagPtr)->SetProperty(0xf1fae962, &a);
-        (*bagPtr)->SetProperty(0xf1fae963, &b);
-        (*bagPtr)->SetProperty(0x4caccce, &c);
-        if (c.flags & 4) FreePropValL(0);
-        if (b.flags & 4) FreePropValL(0);
-        if (a.flags & 4) FreePropValL(0);
-    }
-
-    if ((*bagPtr)->HasProperty(0x720be500) && (*bagPtr)->HasProperty(0x720be501) &&
-        (*bagPtr)->HasProperty(0x720be502)) {
-        char dummy;
-        InitBoolL(&dummy);
-        KeyedFloatListL_s0040_d2d0 list;
-        CollectKeyedFloatsL_s0040_d2d0(model, &list);
-        float total = 0.0f;
-        int count = list.last - list.first;
-        for (int i = 0; i < count; i++) {
-            float v = list.first[i].value * 0.1;
-            uint32_t k = list.first[i].key;
-            if (k < 0x11b78a72) {
-                if (k == 0x11b78a71) {
-                    PropValL_s0040_d2d0 pv; WrapFloatL(&v);
-                    (*bagPtr)->SetProperty(0x720be502, &pv);
-                    if (pv.flags & 4) FreePropValL(0);
-                } else if (k > 0x6329467) {
-                    if (k < 0x632946b) { total += v; }
-                    else if (k == 0x11b78a70) {
-                        PropValL_s0040_d2d0 pv; WrapFloatL(&v);
-                        (*bagPtr)->SetProperty(0x720be500, &pv);
-                        if (pv.flags & 4) FreePropValL(0);
-                    }
-                }
-            } else if (k == 0x11b78a72) {
-                total += v;
+        if (Helper::GetFloatProp(*s9, 0xfba611, scale)) {
+            int i = 0;
+            int n = ((char*)vecB->mpEnd - (char*)vecB->mpBegin) / 0x38;
+            for (; i < n; i++) {
+                ((Transform*)((char*)vecB->mpBegin + i * 0x38))->Scale(scale);
             }
         }
-        PropValL_s0040_d2d0 pt; WrapFloatL(&total);
-        (*bagPtr)->SetProperty(0x720be501, &pt);
-        if (pt.flags & 4) FreePropValL(0);
-        FreeKeyedFloatsL();
+        Var p1(0x20, 0x80, Helper::VecData(arrC), 0xc, Helper::VecCount12(arrC), true);
+        Var p2(0x38, 0x80, Helper::ModData(vecB), 0x38, Helper::ModCount56(vecB), true);
+        (*s9)->SetProperty(0x2a907b5, p1);
+        (*s9)->SetProperty(0x2a907b6, p2);
     }
 
-    int part = ((IModelDataL_s0040_d2d0*)model)->GetPartRoot();
+    if (!((RefVector_s0040_aeb0*)s3)->empty()) {
+        float scale = 1.0f;
+        if (Helper::GetFloatProp(*s9, 0xfba611, scale)) {
+            int i = 0;
+            int n = ((char*)s11->mpEnd - (char*)s11->mpBegin) / 0x38;
+            for (; i < n; i++) {
+                ((Transform*)((char*)s11->mpBegin + i * 0x38))->Scale(scale);
+            }
+        }
+        Var c(0x20, 0x80, Helper::ModData(s3), 0xc, Helper::ModCount12(s3), true);
+        Var b(0x38, 0x80, Helper::VecData(s11), 0x38, Helper::TriCount56(s11), true);
+        Var p2(9, 0x80, Helper::IntData(vecE), 4, Helper::IntCount(vecE), true);
+        (*s9)->SetProperty(0xf1fae962, c);
+        (*s9)->SetProperty(0xf1fae963, b);
+        (*s9)->SetProperty(0x4caccce, p2);
+    }
+
+    if ((*s9)->HasProperty(0x720be500) && (*s9)->HasProperty(0x720be501) &&
+        (*s9)->HasProperty(0x720be502)) {
+        KFListLocal list;
+        CollectKeyedFloats(model, &list);
+        float res = 0.0f;
+        int s2 = 0;
+        int s4 = list.last - list.first;
+        for (; s2 < s4; s2++) {
+            float v = list.first[s2].value * g_13eb2ac;
+            switch (list.first[s2].key) {
+            case 0x11b78a71:
+                (*s9)->SetProperty(0x720be502, PVar(v));
+                break;
+            case 0x6329468:
+            case 0x6329469:
+            case 0x632946a:
+            case 0x11b78a72:
+                res += v;
+                break;
+            case 0x11b78a70:
+                (*s9)->SetProperty(0x720be500, PVar(v));
+                break;
+            }
+        }
+        (*s9)->SetProperty(0x720be501, PVar(res));
+    }
+
+    const wchar_t* part = model->GetPartName();
     if (part != 0) {
-        char tmp[20];
-        int info = GetPartInfoL(part, tmp);
-        PropValL_s0040_d2d0 pv; WrapPtrL((void*)info);
-        (*bagPtr)->SetProperty(0x43afa7e, &pv);
-        if (pv.flags & 4) FreePropValL(0);
-        PostPartL();
+        Helper::SetProp(s9, 0x43afa7e, PVar(*(const eastl::basic_string<wchar_t, eastl::allocator>*)&RefreshWStr_s0040_d2d0(part, EmptyAlloc())));
+        Helper::Pad3();
     }
 
-    int* keyPtr = keyOrPtr;
-    if (*keyPtr != 0) {
-        PropValL_s0040_d2d0 p1; WrapKeyL(keyPtr);
-        (*bagPtr)->SetProperty(0x46d0560, &p1);
-        if (p1.flags & 4) FreePropValL(0);
-        PropValL_s0040_d2d0 p2; WrapFloatL((float*)keyVal);
-        (*bagPtr)->SetProperty(0x46d0572, &p2);
-        if (p2.flags & 4) FreePropValL(0);
+    if (*s4 != 0) {
+        Helper::SetProp(s9, 0x46d0560, PVar(*(const unsigned int*)s4));
+        Helper::SetProp(s9, 0x46d0572, PVar(*s14));
     } else {
-        int one = 1;
-        PropValL_s0040_d2d0 p;
-        WrapIntL(&one);
-        (*bagPtr)->SetProperty(0x46d0572, &p);
-        if (p.flags & 4) FreePropValL(0);
-
-        int kind = model[0x16];
-        int* which = 0;
-        switch (kind) {
+        Helper::SetProp(s9, 0x46d0572, PVar(1));
+        switch (((ModelWrap*)model)->GetKind()) {
         case -0x43efbe1a: case -0x65282b56: case -0x3f48bd79: case -0x98f55bd:
         case 0x7d433fad:
-            which = &g_KeyA; break;
+            (*s9)->SetProperty(0x46d0560, PVar(*(const unsigned int*)&g_KeyA));
+            break;
         case -0x7069c235: case -0x3ea96a26: case 0x1f2a25b6: case 0x2a5147a9:
-            which = &g_KeyB; break;
+            (*s9)->SetProperty(0x46d0560, PVar(*(const unsigned int*)&g_KeyB));
+            break;
         case 0x1a4e0708: case -0x671fc3f3: case 0x441cd3e6: case 0x2090a11b:
         case 0x449c040f:
-            which = &g_KeyC; break;
-        }
-        if (which) {
-            PropValL_s0040_d2d0 pk; WrapKeyL(which);
-            (*bagPtr)->SetProperty(0x46d0560, &pk);
-            if (pk.flags & 4) FreePropValL(0);
+            (*s9)->SetProperty(0x46d0560, PVar(*(const unsigned int*)&g_KeyC));
+            break;
         }
     }
 
-    if (!(*bagPtr)->HasProperty(0x4a5b8d2)) {
-        if (model[0x16] == 0x47c10953) {
-            PropValL_s0040_d2d0 pv; WrapKeyL(&g_KeyD);
-            (*bagPtr)->SetProperty(0x4a5b8d2, &pv);
-            if (pv.flags & 4) FreePropValL(0);
-        } else if (model[0x16] == 0x72c49181) {
-            PropValL_s0040_d2d0 pv; WrapKeyL(&g_KeyE);
-            (*bagPtr)->SetProperty(0x4a5b8d2, &pv);
-            if (pv.flags & 4) FreePropValL(0);
+    if (!(*s9)->HasProperty(0x4a5b8d2)) {
+        switch (((ModelWrap*)model)->GetKind()) {
+        case 0x47c10953:
+            (*s9)->SetProperty(0x4a5b8d2, PVar(*(const unsigned int*)&g_KeyD));
+            break;
+        case 0x72c49181:
+            (*s9)->SetProperty(0x4a5b8d2, PVar(*(const unsigned int*)&g_KeyE));
+            break;
         }
     }
 
-    bool hasFlag = (*(uint16_t*)(self + 0x238) & 0x100) != 0;
-    if (hasFlag) {
-        int v1 = *(int*)(self + 0x10fc);
-        PropValL_s0040_d2d0 pa; WrapIntL(&v1);
-        (*bagPtr)->SetProperty(0xafb4cda4, &pa);
-        if (pa.flags & 4) FreePropValL(0);
-        int v2 = *(int*)(self + 0x10f8);
-        PropValL_s0040_d2d0 pb; WrapIntL(&v2);
-        (*bagPtr)->SetProperty(0x98e3be5, &pb);
-        if (pb.flags & 4) FreePropValL(0);
+    bool s7 = (this->mFlags238 & 0x100) != 0;
+    if (s7) {
+        (*s9)->SetProperty(0xafb4cda4, PVar(+(*(int*)((char*)this + 0x10fc))));
+        (*s9)->SetProperty(0x98e3be5, PVar(+(*(int*)((char*)this + 0x10f8))));
     }
 
-    LocalCleanup3L();
-    FinishRefreshL(self);
+    model->Clear();
+    ((Registry_s0040_d2d0*)arg)->AddB((char*)this);
 }
 
 // @ 0x0040e5b0
@@ -10167,106 +10996,188 @@ bool ConfigManager_s0041_4e30::FindModelKey(unsigned int instanceID, unsigned in
 // @ 0x004157d0
 bool Handler_s0041_57d0::HandleMessage(const MsgKey* msg, const MsgArgs* args)
 {
-    uint32_t key2   = msg->mKey2;
-    uint32_t id71   = (key2 & 0xffff00ff) | (0x71 << 8);
-    uint32_t id62   = (key2 & 0xffff00ff) | (0x62 << 8);
-    uint32_t packed = 0;
-    if (((key2 >> 16) & 0xff) == 0x62)
-        packed = (id62 & 0xe0ffffff) | 0x01000000;
+    union G {
+        uint32_t value;
+        struct {
+            uint32_t low : 8;
+            uint32_t sub : 8;
+            uint32_t kind : 8;
+            uint32_t variant : 5;
+            uint32_t high : 3;
+        };
+    };
+    struct GVal {
+        uint32_t value;
+        __forceinline GVal(uint32_t v) : value(v) {}
+    };
+    struct BMsg : Msg_s0041_57d0 {
+        __forceinline BMsg(uint32_t id) : Msg_s0041_57d0(id) { vtbl = vtbl_SlotMessage; f38 = 0; }
+    };
+    struct HSlots {
+        Slot_s0041_57d0 slot[5];
+        uint32_t id30;
+        uint32_t pad34;
+        __forceinline HSlots(uint32_t id) : id30(id) {}
+    };
+    struct HMsgBase {
+        void* vtbl;
+        uint32_t pad4;
+        HSlots s;
+        uint32_t f38;
+        uint32_t pad3c;
+        __forceinline HMsgBase(uint32_t id) : s(id) {
+            ((Msg_s0041_57d0*)this)->Base2Init();
+            vtbl = vtbl_UI_BehaviorMessage;
+        }
+        static __forceinline void* operator new(unsigned size, const char* name) {
+            return operator new[](size, name, 0, 0u, 0, 0);
+        }
+    };
+    struct HMsg : HMsgBase {
+        __forceinline HMsg(uint32_t id) : HMsgBase(id) {
+            vtbl = vtbl_SlotMessage;
+            f38 = 0;
+        }
+    };
+    struct Ref : TRef_s0041_57d0 {
+        __forceinline Ref() { p = 0; }
+        __forceinline ~Ref() { if (p) p->Release(); }
+        __forceinline Target_s0041_57d0* Get() { return p; }
+        __forceinline Target_s0041_57d0** OutPtr() { return Out(); }
+    };
+    struct JobRef {
+        Target_s0041_57d0* p;
+        __forceinline JobRef() { p = 0; }
+        __forceinline ~JobRef() { if (p) FUN_00690120(p); }
+        __forceinline Target_s0041_57d0** Out() {
+            if (p) {
+                Target_s0041_57d0* old = p;
+                p = 0;
+                FUN_00690120(old);
+            }
+            return &p;
+        }
+    };
+    struct Rec30 {
+        MsgKey mKey;
+        MsgArgs mArgs;
+        void* mField14;
+        void* mField18;
+        TRef_s0041_57d0 mJob1C;
+        void* mField20;
+        TRef_s0041_57d0 mSlots24[3];
+        __forceinline Rec30() { ScratchSlots<7>(); FUN_004036e0(this); }
+        __forceinline ~Rec30() { FUN_00401f20(this); }
+    };
+    struct H {
+        static __forceinline uint32_t SetSub(uint32_t v, uint8_t s) {
+            G g;
+            g.value = v;
+            g.sub = s;
+            return g.value;
+        }
+        static __forceinline uint32_t SetVariant(uint32_t v, uint8_t var) {
+            G g;
+            g.value = v;
+            g.variant = var;
+            return g.value;
+        }
+        static __forceinline GVal MakeG(uint32_t v) { return GVal(v); }
+        static __forceinline bool GetBool(const PropList_s0040_a590* props, uint32_t id) { return props->GetBool(id); }
+        static __forceinline void CallF2c(Target_s0041_57d0* t, void* a) {
+            typedef void(__thiscall* Fn)(void*, void*);
+            (*(Fn**)t)[0x2c / 4](t, a);
+        }
+        static __forceinline void AssignRef(Target_s0041_57d0* src, TRef_s0041_57d0& dst) {
+            if (src != dst.p) {
+                Target_s0041_57d0* old = dst.p;
+                if (src) src->AddRef();
+                dst.p = src;
+                if (old) old->Release();
+            }
+        }
+        static __forceinline void AssignJob(Target_s0041_57d0* src, TRef_s0041_57d0& dst) {
+            if (src != dst.p) {
+                Target_s0041_57d0* old = dst.p;
+                if (src) FUN_0068f950(src);
+                dst.p = src;
+                if (old) FUN_00690120(old);
+            }
+        }
+    };
 
-    GetManager_s0041_57d0();
+    uint32_t q = H::SetSub(msg->mKey2, 0x71);
+    uint32_t key62 = H::SetSub(msg->mKey2, 0x62);
+    uint32_t f = 0;
+    if (((H::MakeG(msg->mKey2).value >> 16) & 0xff) == 0x62)
+        f = H::SetVariant(key62, 1);
+
+    void* u = GetManager_s0041_57d0();
 
     bool ok = true;
-    if ((args->mFlags & 0x20) == 0 &&
-        FUN_006a25a0(g_AppProperties, 0, 0x26cd3a5) != 0) {
-        bool handled = ((char(__thiscall*)(void*, const MsgKey*, uint32_t))mpVtbl[0x1c / 4])(this, msg, 0) != 0;
-        if (!handled)
-            handled = ((char(__thiscall*)(void*, const MsgKey*, uint32_t))mpVtbl[0x38 / 4])(this, msg, args->mId) != 0;
-        ok = !handled;
+    bool bOk = (args->mFlags & 0x20) == 0 &&
+               H::GetBool((const PropList_s0040_a590*)g_AppProperties, 0x26cd3a5);
+    if (bOk) {
+        ok = !((bool(__thiscall*)(void*, const MsgKey*, uint32_t))mpVtbl[0x1c / 4])(this, msg, 0) &&
+             !((bool(__thiscall*)(void*, const MsgKey*, uint32_t))mpVtbl[0x38 / 4])(this, msg, args->mId);
     }
 
-    if (!ok) {
-        Msg_s0041_57d0* m;
-        NEW_HMSG_s0041_57d0(m, 0x695e243)
+    if (ok) {
+        Ref r1, a4c, a54, r3;
+
+        if (FUN_004bafc0((void*)msg, r1.OutPtr()) == 0) {
+            Msg_s0041_57d0* m = new (kEditorAllocName) BMsg(0x695e243);
+            m->Set(0, msg->mKey0);
+            m->Set(1, msg->mKey2);
+            m->Set(2, msg->mKey1);
+            m->Set(3, args->mId);
+            m->Set(4, 1);
+            GetMsgMgr_s0041_57d0()->Post(0x695e243, m, 0, 0);
+            return false;
+        }
+
+        SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, q, a4c.OutPtr());
+
+        if (SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, key62, a54.OutPtr()) != 0)
+            FUN_00471830(r1.Get(), a54.Get());
+
+        if (f != 0) {
+            if (SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, f, r3.OutPtr()) != 0)
+                r3.Get()->F2c(a54.Get());
+        }
+
+        JobRef r0;
+        if (FUN_004186c0(r1.Get(), (void*)args, r0.Out()) == 0) {
+            Msg_s0041_57d0* m = new (kEditorAllocName) BMsg(0x695e243);
+            m->Set(0, msg->mKey0);
+            m->Set(1, msg->mKey2);
+            m->Set(2, msg->mKey1);
+            m->Set(3, args->mId);
+            m->Set(4, 1);
+            GetMsgMgr_s0041_57d0()->Post(0x695e243, m, 0, 0);
+            return false;
+        }
+
+        Rec30 p;
+        H::AssignJob(r0.p, p.mJob1C);
+        p.mArgs = *args;
+        p.mKey = *msg;
+        H::AssignRef(a4c.Get(), p.mSlots24[0]);
+        H::AssignRef(a54.Get(), p.mSlots24[1]);
+        H::AssignRef(r3.Get(), p.mSlots24[2]);
+        if (args->mFlags & 1)
+            ((Container*)mRecordSet)->Add((Slot_s0041_45c0*)&p, args->mValue);
+        else
+            ((Container*)mRecordSet)->Replace((Slot_s0041_45c0*)&p, args->mValue);
+    } else {
+        Msg_s0041_57d0* m = (Msg_s0041_57d0*)new (kEditorAllocName) HMsg(0x695e243);
         m->Set(0, msg->mKey0);
         m->Set(1, msg->mKey2);
         m->Set(2, msg->mKey1);
         m->Set(3, args->mId);
         m->Set(4, 0);
         GetMsgMgr_s0041_57d0()->Post(0x695e243, m, 0, 0);
-        return true;
     }
-
-    TRef_s0041_57d0 a50, a4c, a54, a5c;
-    a50.p = 0;
-    a4c.p = 0;
-    a54.p = 0;
-    a5c.p = 0;
-    Target_s0041_57d0* job = 0;
-
-    if (FUN_004bafc0((void*)msg, a50.Out()) == 0) {
-        Msg_s0041_57d0* m = new (kEditorAllocName) BMsg_s0041_57d0(0x695e243);
-        m->Set(0, msg->mKey0);
-        m->Set(1, msg->mKey2);
-        m->Set(2, msg->mKey1);
-        m->Set(3, args->mId);
-        m->Set(4, 1);
-        GetMsgMgr_s0041_57d0()->Post(0x695e243, m, 0, 0);
-        RELEASE_REF(a5c);
-        RELEASE_REF(a54);
-        RELEASE_REF(a4c);
-        RELEASE_REF(a50);
-        return false;
-    }
-
-    SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, id71, a4c.Out());
-
-    if (SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, id62, a54.Out()) != 0)
-        FUN_00471830(a50.p, a54.p);
-
-    if (packed != 0) {
-        if (SP::EditorUtils::RegisterCreaturePlaceholder(msg->mKey0, packed, a5c.Out()) != 0)
-            a5c.p->F2c(a54.p);
-    }
-
-    job = 0;
-    if (FUN_004186c0(a50.p, (void*)args, &job) == 0) {
-        Msg_s0041_57d0* m = new (kEditorAllocName) BMsg_s0041_57d0(0x695e243);
-        m->Set(0, msg->mKey0);
-        m->Set(1, msg->mKey2);
-        m->Set(2, msg->mKey1);
-        m->Set(3, args->mId);
-        m->Set(4, 1);
-        GetMsgMgr_s0041_57d0()->Post(0x695e243, m, 0, 0);
-        RELEASE_JOB(job);
-        RELEASE_REF(a5c);
-        RELEASE_REF(a54);
-        RELEASE_REF(a4c);
-        RELEASE_REF(a50);
-        return false;
-    }
-
-    KeyedRecord_s0041_57d0 rec;
-    ASSIGN_JOB(rec.mJob1C, job);
-    rec.mField0C = args->mId;
-    rec.mFlags10 = args->mFlags;
-    rec.mValue12 = args->mValue;
-    rec.mKey00 = msg->mKey0;
-    rec.mKey04 = msg->mKey1;
-    rec.mKey08 = msg->mKey2;
-    ASSIGN_REF(rec.mSlots24[0], a4c.p);
-    ASSIGN_REF(rec.mSlots24[1], a54.p);
-    ASSIGN_REF(rec.mSlots24[2], a5c.p);
-    if (args->mFlags & 1)
-        FUN_004204f0(mRecordSet, 0, (const KeyedRecord_s0040_a170*)&rec, args->mValue);
-    else
-        FUN_004204d0(mRecordSet, 0, (const KeyedRecord_s0040_a170*)&rec, args->mValue);
-    rec.Destroy();
-    RELEASE_JOB(job);
-    RELEASE_REF(a5c);
-    RELEASE_REF(a54);
-    RELEASE_REF(a4c);
-    RELEASE_REF(a50);
     return true;
 }
 
@@ -10827,50 +11738,132 @@ bool EditorResource::NotifyB(LoadHandle_s0041_86c0* pParent)
 // @ 0x00419000
 char LoadTask::Run(Finisher* fin)
 {
-    Engine* eng = GetEngine()->Module();
-    ModelData* md = owner->data;
-    int count = md->items.size();
-    TimeBudget budget;
+    struct TimeBudgetDtor : TimeBudget {
+        __forceinline ~TimeBudgetDtor() {}
+        __forceinline bool Expired() {
+            int64_t t;
+            QueryPerformanceCounter(&t);
+            int64_t now = t;
+            return deadline - now < 0;
+        }
+    };
+    struct Mat9 { uint32_t v[9]; };
+    struct Vec3 { uint32_t v[3]; };
+    struct SubObj {
+        uint16_t flags;
+        uint16_t count;
+        Vec3 pos;
+        float f10;
+        Mat9 mat;
+        __forceinline void SetF10(float v) { f10 = v; count++; }
+        __forceinline void SetMat(const Mat9& m) { mat = m; flags |= 2; count++; }
+        __forceinline void SetPos(const Vec3& p) { pos = p; flags |= 4; count++; }
+    };
+    struct ObjPtr {
+        SceneObj* ptr;
+        __forceinline void Assign(SceneObj* o) {
+            if (o != ptr) {
+                SceneObj* old = ptr;
+                if (o) o->refs++;
+                ptr = o;
+                if (old) {
+                    ScratchSlots<2>();
+                    ReleaseObj(old);
+                }
+            }
+        }
+    };
+    struct Bitset32 {
+        uint32_t w;
+        __forceinline bool test(size_t n) const {
+            if (n < 32) {
+                uint32_t word = w;
+                return (word & (1u << (n % 32))) != 0;
+            }
+            return false;
+        }
+    };
+    struct XfInner {
+        uint32_t pad[14];
+        int id;
+        uint32_t pad2[7];
+        XfInner() { ((Transform_s0041_9000*)this)->Construct(); }
+    };
+    struct XfItem {
+        uint32_t f0;
+        XfInner inner;
+    };
+    struct EngV {
+        virtual void v0() {} virtual void v1() {} virtual void v2() {}
+        virtual SceneObj* Lookup(uint32_t a, uint32_t b, int c) { return 0; }
+        virtual void v04() {} virtual void v05() {} virtual void v06() {} virtual void v07() {}
+        virtual void v08() {} virtual void v09() {} virtual void v10() {} virtual void v11() {}
+        virtual void v12() {} virtual void v13() {} virtual void v14() {} virtual void v15() {}
+        virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
+        virtual void v20() {} virtual void v21() {}
+        virtual void Prepare(SceneObj* o) {}
+        virtual void v23() {}
+        virtual Engine* Module() { return 0; }
+        virtual void v25() {} virtual void v26() {} virtual void v27() {}
+        virtual void SetA(SceneObj* o, int idx, int z, float v, int w) {}
+        virtual void SetB(SceneObj* o, int idx, float v, int z) {}
+        virtual void SetC(SceneObj* o, int idx, float v, int z) {}
+        virtual void v31() {}
+        virtual bool Query(SceneObj* o, int idx, float* lo, float* hi, int z) { return 0; }
+        virtual void v33() {} virtual void v34() {} virtual void v35() {} virtual void v36() {}
+        virtual void v37() {} virtual void v38() {} virtual void v39() {} virtual void v40() {}
+        virtual void v41() {} virtual void v42() {} virtual void v43() {} virtual void v44() {}
+        virtual void v45() {} virtual void v46() {} virtual void v47() {} virtual void v48() {}
+        virtual void v49() {} virtual void v50() {} virtual void v51() {} virtual void v52() {}
+        virtual void v53() {} virtual void v54() {} virtual void v55() {} virtual void v56() {}
+        virtual void v57() {}
+        virtual int Enumerate(SceneObj* o, Transform_s0041_9000* out, int max) { return 0; }
+    };
+    struct H {
+        static __forceinline const int& Min(const int& a, const int& b) { return a < b ? a : b; }
+        static __forceinline const float& At(float* p, int idx) { return p[idx]; }
+        static __forceinline float Lerp(float a, float b, const float& t) {
+            float d = b - a;
+            d *= t;
+            return a + d;
+        }
+        static __forceinline Owner_s0041_9000* GetOwner(LoadTask* t) { return t->owner; }
+        static __forceinline ModelData* GetData(Owner_s0041_9000* o) { return o->data; }
+        static __forceinline int ObjCount(SceneObj*** p) { return (int)(p[1] - p[0]); }
+    };
+
+    Engine* elem = GetEngine()->Module();
+    Item_s0041_9000* pItems = H::GetData(H::GetOwner(this))->items.begin;
+    int count = H::GetData(H::GetOwner(this))->items.size();
+    TimeBudgetDtor budget;
     budget.Init(4, 0);
     budget.Arm(1, 1);
-    SceneObj*** objsP = &objs;
-    for (int i = (int)(objsP[1] - objsP[0]); i < count; ++i) {
-        int64_t now;
-        QueryPerformanceCounter(&now);
-        if (budget.deadline - now < 0)
+    for (int i = H::ObjCount(&objs); i < count; ++i) {
+        if (budget.Expired())
             return fin->Done(this);
         PollLoader(&objs);
-        char* it = (char*)md->items.begin + i * 0x8c;
-        if (*(uint16_t*)(it + 8) & 1) continue;
-        SceneObj* o = eng->Lookup(*(uint32_t*)(it + 0x88), *(uint32_t*)(it + 0x84), 6);
-        if (!o) o = eng->Lookup(0x4f5f8ce, g_DefaultKey, 6);
-        if (!o) continue;
-        SceneObj*& slot = objs[i];
-        if (o != slot) {
-            SceneObj* old = slot;
-            if (o) o->refs++;
-            slot = o;
-            if (old) ReleaseObj(old);
-        }
-        o->f18 = *(uint32_t*)(it + 0x2c);
-        o->refCount++;
-        for (int k = 0; k < 9; ++k) o->f1c[k] = ((uint32_t*)(it + 0x30))[k];
-        o->flags |= 2; o->refCount++;
-        o->f0c[0] = *(uint32_t*)(it + 0x54); o->f0c[1] = *(uint32_t*)(it + 0x58); o->f0c[2] = *(uint32_t*)(it + 0x5c);
-        o->flags |= 4; o->refCount++;
-        if (!(o->state & 0x4000)) eng->Prepare(o);
-        Transform_s0041_9000 xf[0x20];
-        for (int k = 0; k < 0x20; ++k) xf[k].Construct();
-        int n = eng->Enumerate(o, xf, 0x20);
-        int lim = it[0x11];
-        if (n < lim) lim = n;
-        for (int j = 0; j < lim; ++j) {
-            float lo = 0.0f, hi = 1.0f;
-            if (eng->Query(o, ((int*)&xf[j])[0], &lo, &hi, 0)) {
-                float v = lo + (hi - lo) * owner->data->weights[*(uint16_t*)(it + 0xe) + j];
-                eng->SetA(o, ((int*)&xf[j])[0], 0, 3, 0);
-                eng->SetB(o, ((int*)&xf[j])[0], v, 0);
-                eng->SetC(o, ((int*)&xf[j])[0], 1.0f, 0);
+        ScratchSlots<3>();
+        if (!(*(uint16_t*)((char*)&pItems[i] + 8) & 1)) {
+            SceneObj* p = elem->Lookup(*(uint32_t*)((char*)&pItems[i] + 0x88), *(uint32_t*)((char*)&pItems[i] + 0x84), 6);
+            if (!p) p = elem->Lookup(0x4f5f8ce, g_DefaultKey, 6);
+            if (p) {
+                ((ObjPtr*)&objs[i])->Assign(p);
+                ((SubObj*)((char*)p + 8))->SetF10(*(float*)((char*)&pItems[i] + 0x2c));
+                ((SubObj*)((char*)p + 8))->SetMat(*(const Mat9*)((char*)&pItems[i] + 0x30));
+                ((SubObj*)((char*)p + 8))->SetPos(*(const Vec3*)((char*)&pItems[i] + 0x54));
+                if (!((Bitset32*)&p->state)->test(0xe)) elem->Prepare(p);
+                XfItem xf[0x20];
+                int total = elem->Enumerate(p, (Transform_s0041_9000*)xf, 0x20);
+                int lim = H::Min((int)*(uint8_t*)((char*)&pItems[i] + 0x11), total);
+                for (int j = 0; j < lim; ++j) {
+                    float lo = 0.0f, hi = 1.0f;
+                    if (((EngV*)elem)->Query(p, xf[j].inner.id, &lo, &hi, 0)) {
+                        float v = H::Lerp(lo, hi, H::At(H::GetData(H::GetOwner(this))->weights, *(uint16_t*)((char*)&pItems[i] + 0xe) + j));
+                        ((EngV*)elem)->SetA(p, xf[j].inner.id, 3, 0.0f, 0);
+                        ((EngV*)elem)->SetB(p, xf[j].inner.id, v, 0);
+                        ((EngV*)elem)->SetC(p, xf[j].inner.id, 1.0f, 0);
+                    }
+                }
             }
         }
     }

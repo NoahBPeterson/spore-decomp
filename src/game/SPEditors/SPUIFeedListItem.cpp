@@ -901,23 +901,53 @@ void FeedItem::FUN_00666cb0()
     if (!(cAssetBrowser*)SP::AssetBrowser()) return;
     if (!((cAssetBrowser*)SP::AssetBrowser())->mpProps) return;
 
-    // Each branch passes its default colours as globals read by value (retail copies the four floats of each global).
-    const bool kind = (mFeedType == 0xb);
+    struct LocalH {
+        __forceinline void* Props() {
+            return ((cAssetBrowser*)SP::AssetBrowser())->mpProps;
+        }
+    } h;
+
+    cSPColorRGBA buf;
     if (mIsLocked) {
-        if (kind) SetTargetColors(0x3c9e2f78, 0x29bb594b, kColorLockedDefault, kColorLockedDefault);
-        else      SetTargetColors(0x01374de4, 0x662e782f, kColorLockedDefault, kColorLockedDefault);
+        if (mFeedType == 0xb) {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x3c9e2f78, kColorLockedDefault);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x29bb594b, kColorLockedDefault);
+        } else {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x01374de4, kColorLockedDefault);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x662e782f, kColorLockedDefault);
+        }
     } else if (mIsSelected && mIsRolledOver) {
-        if (kind) SetTargetColors(0x2fe293fe, 0x1ebe1819, kColorDefaultA, kColorDefaultB);
-        else      SetTargetColors(0x7dfbb96a, 0x9f1eaf9d, kColorDefaultA, kColorDefaultB);
+        if (mFeedType == 0xb) {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2fe293fe, kColorDefaultA);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x1ebe1819, kColorDefaultB);
+        } else {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x7dfbb96a, kColorDefaultA);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x9f1eaf9d, kColorDefaultB);
+        }
     } else if (mIsSelected) {
-        if (kind) SetTargetColors(0x77db09a5, 0x808686c2, kColorDefaultA, kColorDefaultB);
-        else      SetTargetColors(0x2fba3a11, 0xd2c09a86, kColorDefaultA, kColorDefaultB);
+        if (mFeedType == 0xb) {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x77db09a5, kColorDefaultA);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x808686c2, kColorDefaultB);
+        } else {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2fba3a11, kColorDefaultA);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xd2c09a86, kColorDefaultB);
+        }
     } else if (mIsRolledOver) {
-        if (kind) SetTargetColors(0x6fe3fc19, 0xb924dfa6, kColorDefaultA, kColorDefaultB);
-        else      SetTargetColors(0x2eeb1c55, 0x5c2eddea, kColorDefaultA, kColorDefaultB);
+        if (mFeedType == 0xb) {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x6fe3fc19, kColorDefaultA);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xb924dfa6, kColorDefaultB);
+        } else {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2eeb1c55, kColorDefaultA);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x5c2eddea, kColorDefaultB);
+        }
     } else {
-        if (kind) SetTargetColors(0x139ac029, 0xe025f710, kColorDefaultA, kColorDefaultB);
-        else      SetTargetColors(0x6b9f30ed, 0x2695d23c, kColorDefaultA, kColorDefaultB);
+        if (mFeedType == 0xb) {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x139ac029, kColorDefaultA);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xe025f710, kColorDefaultB);
+        } else {
+            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x6b9f30ed, kColorDefaultA);
+            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x2695d23c, kColorDefaultB);
+        }
     }
 }
 
