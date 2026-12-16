@@ -487,7 +487,7 @@ class hkConstraintConstructionKit { public:
     int setPivotB(const hkVector4_s0108_8960& pivot);
     void end();
 };
-struct hk1dLinearBilateralConstraintInfo {
+struct __declspec(align(16)) hk1dLinearBilateralConstraintInfo {   // hkVector4 members
     uint32_t m_pivotA[4];            // copied raw from the parameter block
     uint32_t m_pivotB[4];
     uint32_t m_constrainedDofW[4];
@@ -1653,17 +1653,21 @@ void hkConstraintConstructionKit::end()
 void __stdcall hkGenericConstraint_buildLinearBasisWorld(int, int, int, hkGenericConstraintParameters* p, const hkConstraintQueryIn* in, hkConstraintQueryOut* out)
 {
     hk1dLinearBilateralConstraintInfo info;
-    for (int i = 0; i < 4; ++i) { info.m_pivotA[i] = p->m_vec[i]; info.m_pivotB[i] = p->m_vec[4 + i]; }
-    info.m_constrainedDofW[3] = 0;
-    info.m_constrainedDofW[2] = 0;
-    info.m_constrainedDofW[1] = 0;
-    info.m_constrainedDofW[0] = 0x3f800000;            // 1.0f
+    info.m_pivotA[0] = p->m_vec[0]; info.m_pivotA[1] = p->m_vec[1];
+    info.m_pivotA[2] = p->m_vec[2]; info.m_pivotA[3] = p->m_vec[3];
+    info.m_pivotB[0] = p->m_vec[4]; info.m_pivotB[1] = p->m_vec[5];
+    info.m_pivotB[2] = p->m_vec[6]; info.m_pivotB[3] = p->m_vec[7];
+    float* dofW = (float*)info.m_constrainedDofW;      // hkVector4 m_constrainedDofW
+    dofW[3] = 0.0f;
+    dofW[2] = 0.0f;
+    dofW[1] = 0.0f;
+    dofW[0] = 1.0f;
     hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
-    info.m_constrainedDofW[0] = 0;
-    info.m_constrainedDofW[1] = 0x3f800000;
+    dofW[0] = 0.0f;
+    dofW[1] = 1.0f;
     hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
-    info.m_constrainedDofW[1] = 0;
-    info.m_constrainedDofW[2] = 0x3f800000;
+    dofW[1] = 0.0f;
+    dofW[2] = 1.0f;
     hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
     p->m_numJacobians = p->m_numJacobians + 3;
 }
@@ -1677,7 +1681,10 @@ void __stdcall hkGenericConstraint_buildLinearDof(int** commands, int, int, hkGe
     hk1dLinearBilateralConstraintInfo info;
     info.m_constrainedDofW[0] = dof[0]; info.m_constrainedDofW[1] = dof[1];
     info.m_constrainedDofW[2] = dof[2]; info.m_constrainedDofW[3] = dof[3];
-    for (int i = 0; i < 4; ++i) { info.m_pivotA[i] = p->m_vec[i]; info.m_pivotB[i] = p->m_vec[4 + i]; }
+    info.m_pivotA[0] = p->m_vec[0]; info.m_pivotA[1] = p->m_vec[1];
+    info.m_pivotA[2] = p->m_vec[2]; info.m_pivotA[3] = p->m_vec[3];
+    info.m_pivotB[0] = p->m_vec[4]; info.m_pivotB[1] = p->m_vec[5];
+    info.m_pivotB[2] = p->m_vec[6]; info.m_pivotB[3] = p->m_vec[7];
     hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
     p->m_numJacobians = p->m_numJacobians + 1;
 }

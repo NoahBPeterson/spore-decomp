@@ -36,3 +36,5 @@
 ../src/game/Havok/_at_01080000.cpp  ?setLinearDofWorld@hkConstraintConstructionKit@@QAEHABVhkVector4_s0108_8960@@H@Z  010892c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setPivotB@hkConstraintConstructionKit@@QAEHABVhkVector4_s0108_8960@@@Z  010895e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setPivotA@hkConstraintConstructionKit@@QAEHABVhkVector4_s0108_8960@@@Z  01089550  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?hkGenericConstraint_buildLinearDof@@YGXPAPAHHHPAUhkGenericConstraintParameters@@PBVhkConstraintQueryIn@@PAUhkConstraintQueryOut@@@Z  010897d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?hkGenericConstraint_buildLinearBasisWorld@@YGXHHHPAUhkGenericConstraintParameters@@PBVhkConstraintQueryIn@@PAUhkConstraintQueryOut@@@Z  01089700  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
