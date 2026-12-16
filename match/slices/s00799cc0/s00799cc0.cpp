@@ -420,32 +420,62 @@ int *FUN_0079a800(int *param_1, int *param_2, int *param_3, int param_4)
     return param_1;
 }
 
-// @ 0x0079a8f0
-void FUN_0079a8f0(int *param_1, int param_2, int *param_3)
+// eastl::vector<Pair8_a8f0> (0x14 bytes: begin, end, capacity, allocator) and its copy
+// constructor, with the element copy (eastl::uninitialized_copy_ptr) expanded inline.
+struct Pair8_a8f0 { int mA, mB; };
+struct PairIter_a8f0 {
+    Pair8_a8f0* mpNode;
+    PairIter_a8f0() : mpNode(0) {}
+    explicit PairIter_a8f0(Pair8_a8f0* const& x) : mpNode(x) {}
+    Pair8_a8f0& operator*() const { return *mpNode; }
+    PairIter_a8f0& operator++() { ++mpNode; return *this; }
+    Pair8_a8f0* base() const { return mpNode; }
+};
+inline bool operator!=(const PairIter_a8f0& a, const PairIter_a8f0& b) { return a.mpNode != b.mpNode; }
+struct false_type_a8f0 {};
+inline PairIter_a8f0 UninitializedCopyImpl_a8f0(PairIter_a8f0 first, PairIter_a8f0 last, PairIter_a8f0 dest, false_type_a8f0)
 {
-    for (; param_2 != 0; param_2 = param_2 + -1) {
-        if (param_1 != 0) {
-            int iVar3 = (param_3[1] - *param_3) >> 3;
-            int *puVar1;
-            if (iVar3 == 0) puVar1 = 0;
-            else puVar1 = (int *)FUN_00f473a0(iVar3 * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
-            *param_1 = (int)puVar1;
-            param_1[1] = (int)puVar1;
-            param_1[2] = (int)puVar1 + iVar3 * 8;
-            int iVar2 = *param_3;
-            while (iVar2 != param_3[1]) {
-                if (puVar1 != 0) {
-                    *puVar1 = *(int *)iVar2;
-                    puVar1[1] = *(int *)(iVar2 + 4);
-                }
-                puVar1 = puVar1 + 2;
-                iVar2 += 8;
-            }
-            param_1[1] = (int)puVar1;
-        }
-        param_1 = param_1 + 5;
+    PairIter_a8f0 currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new((void*)&*currentDest) Pair8_a8f0(*first);
+    return currentDest;
+}
+__forceinline Pair8_a8f0* UninitializedCopyPtr_a8f0(Pair8_a8f0* first, Pair8_a8f0* last, Pair8_a8f0* dest)
+{
+    false_type_a8f0 tag;
+    const PairIter_a8f0 i(UninitializedCopyImpl_a8f0(PairIter_a8f0(first), PairIter_a8f0(last), PairIter_a8f0(dest), tag));
+    return i.base();
+}
+struct VecBase_a8f0 {
+    Pair8_a8f0* mpBegin;
+    Pair8_a8f0* mpEnd;
+    Pair8_a8f0* mpCapacity;
+    int mAllocator[2];
+    __forceinline VecBase_a8f0(unsigned n)
+    {
+        mpBegin = n ? (Pair8_a8f0*)FUN_00f473a0(n * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
     }
-    return;
+};
+struct Vec_a8f0 : VecBase_a8f0 {
+    __forceinline Vec_a8f0(const Vec_a8f0& x) : VecBase_a8f0((unsigned)(x.mpEnd - x.mpBegin))
+    {
+        mpEnd = UninitializedCopyPtr_a8f0(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct VecIter_a8f0 {
+    Vec_a8f0* mpNode;
+    Vec_a8f0& operator*() const { return *mpNode; }
+    VecIter_a8f0& operator++() { ++mpNode; return *this; }
+};
+
+// @ 0x0079a8f0  (eastl::uninitialized_fill_n of vector copies)
+void FUN_0079a8f0(VecIter_a8f0 first, unsigned n, const Vec_a8f0& value)
+{
+    VecIter_a8f0 currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new((void*)&*currentDest) Vec_a8f0(value);
 }
 
 // eastl::vector<Pair8_a9d0> (0x14 bytes) and the generic_iterator / false_type pieces of

@@ -10,3 +10,4 @@ slices/s00799cc0/s00799cc0.cpp  ?FUN_00799e00@@YAPAUSharedPair@@PAU1@00@Z  00799
 slices/s00799cc0/s00799cc0.cpp  ?FUN_0079aaa0@@YAPAUElem_0079aaa0@@PAU1@00@Z  0079aaa0  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s00799cc0/s00799cc0.cpp  ?FUN_00799e70@@YAXHHMPAX00@Z  00799e70  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s00799cc0/s00799cc0.cpp  ?FUN_0079a9d0@@YAXUVecIter_a9d0@@IABUVec_a9d0@@@Z  0079a9d0  /O2 /MD /Gy /EHsc /TP /fp:fast /GS-
+slices/s00799cc0/s00799cc0.cpp  ?FUN_0079a8f0@@YAXUVecIter_a8f0@@IABUVec_a8f0@@@Z  0079a8f0  /O2 /MD /Gy /EHsc /TP /fp:fast /GS-
