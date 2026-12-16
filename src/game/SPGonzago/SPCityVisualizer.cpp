@@ -6632,23 +6632,63 @@ int* __cdecl FUN_00d59d00(int* first, int* last, IntrusivePtr pOwner, OriginComp
     return first;
 }
 
+void __cdecl FUN_00d59da0(int* begin, int* middle, int* last, Vector3 pos); // 0x00d59da0, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_d59da0Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0xbc];
+};
+// the positioned interface the comparator reads, at +0xc0
+struct Base_d59da0 {
+    virtual void b00();
+};
+struct Obj_d59da0 : Obj_d59da0Body, Base_d59da0 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_d59da0 {
+    Obj_d59da0* mpObject;
+    Ref_d59da0(const Ref_d59da0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d59da0() { if (mpObject) mpObject->Release(); }
+    Ref_d59da0& operator=(const Ref_d59da0& x) { return operator=(x.mpObject); }
+    Ref_d59da0& operator=(Obj_d59da0* pObject) {
+        if (pObject != mpObject) {
+            Obj_d59da0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_d59da0*() const { return mpObject; }
+};
+struct V3_d59da0 {
+    float x, y, z;
+    V3_d59da0(const V3_d59da0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_d59da0 {
+    V3_d59da0 mP;
+    bool operator()(Base_d59da0* a, Base_d59da0* b) const;   // 0x00ac0730
+};
+void MakeHeap_d59da0(Ref_d59da0* first, Ref_d59da0* last, Cmp_d59da0 compare);   // 0x00d597b0 eastl::make_heap
+void AdjustHeap_d59da0(Ref_d59da0* first, int topPosition, int heapSize, int position, Ref_d59da0 value, Cmp_d59da0 compare); // 0x00d592e0 eastl::adjust_heap
+void SortHeap_d59da0(Ref_d59da0* first, Ref_d59da0* last, Cmp_d59da0 compare);   // 0x00d59820 eastl::sort_heap
 // @ 0x00d59da0
-void __cdecl FUN_00d59da0(int* begin, int* middle, int* last, Vector3 pos)
+void PartialSort_d59da0(Ref_d59da0* first, Ref_d59da0* middle, Ref_d59da0* last, Cmp_d59da0 compare)
 {
-    FUN_00d597b0(begin, middle, pos);
-    for (int* p = middle; p < last; ++p)
-    {
-        if (((OriginCompare*)&pos)->Compare(PosOf(p), PosOf(begin)))
-        {
-            IntrusivePtr* pp = (IntrusivePtr*)p;
-            IntrusivePtr* bp = (IntrusivePtr*)begin;
-            IntrusivePtr value(*pp);
-            *pp = *bp;
-            FUN_00d592e0(begin, 0, (int)(middle - begin), 0, value, pos);
+    // eastl::partial_sort
+    MakeHeap_d59da0(first, middle, compare);
+    for (Ref_d59da0* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_d59da0 temp(*i);
+            *i = *first;
+            AdjustHeap_d59da0(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00d59820(begin, middle, pos);
+    SortHeap_d59da0(first, middle, compare);
 }
+
 
 // @ 0x00d59f00
 void* VecHeader::Insert8(Elem8* pos, const Elem8* pValue)

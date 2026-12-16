@@ -7,4 +7,3 @@
 # byte-exact budget because cl 15.00.30729.01 allocates the loop-carried pointers, hoists the x87
 # loads and orders the by-value Vec3 copies differently than the original build.
 #
-00d59da0  314  eastl partial_sort<int*>: make_heap(00d597b0) over [begin,middle), scan [middle,last) with the OriginCompare distance test, *p = *begin through IntrusivePtr, adjust_heap(00d592e0), then sort_heap(00d59820). C++ is complete (278 B vs 339 B); equiv WEAK 155/400 valid inputs, 31.6% coverage (call-heavy inputs fault).
