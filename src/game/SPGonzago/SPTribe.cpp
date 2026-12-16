@@ -7070,26 +7070,18 @@ void* CHash::FUN_00c96950(void* pArg)
 u32 CHash::FUN_00c96a00(void* pKey)
 {
     u32 before = mW0c;
-    u32 key = *(u32*)pKey;
-    u32 b = key % mW08;
-    HashNode** buckets = (HashNode**)mpBuckets;
-    HashNode** link = &buckets[b];
-    if (*link == 0)
-        return before - mW0c;
-
-    while ((u32)(size_t)*link != 0 && (*link)->mKey != key)
-        link = &(*link)->pNext;
-    if (*link == 0)
-        return before - mW0c;
-
-    while ((u32)(size_t)*link != 0) {
-        HashNode* cur = *link;
-        if (cur->mKey != key)
-            break;
-        *link = cur->pNext;
-        SELF(&cur->mGap04[0x00])->FUN_00abf900();
-        operator delete[](cur);
-        --mW0c;
+    const u32& key = *(u32*)pKey;
+    HashNode** link = &((HashNode**)mpBuckets)[key % mW08];
+    if (*link != 0) {
+        while (*link != 0 && key != (*link)->mKey)
+            link = &(*link)->pNext;
+        while (*link != 0 && key == (*link)->mKey) {
+            HashNode* cur = *link;
+            *link = cur->pNext;
+            SELF(&cur->mGap04[0x00])->FUN_00abf900();
+            operator delete[](cur);
+            --mW0c;
+        }
     }
     return before - mW0c;
 }
