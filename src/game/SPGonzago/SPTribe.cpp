@@ -5118,11 +5118,34 @@ void __cdecl insertion_sort(tVec3** pFirst, tVec3** pLast, void* pCompare)
 }
 }  // namespace SP
 
-// @ 0x00c90a40
 namespace SP {
-void __cdecl insertion_sort(tVec3** pFirst, tVec3** pLast)
+// a point whose copy constructor copies member by member
+struct Point_c90a40 {
+    float mX, mY, mZ;
+    Point_c90a40(const Point_c90a40& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
+};
+// orders points by their squared distance from a reference point
+struct NearerTo_c90a40 {
+    Point_c90a40 mP;
+    bool operator()(const Point_c90a40& a, const Point_c90a40& b) const
+    {
+        const float ax = mP.mX - a.mX, ay = mP.mY - a.mY, az = mP.mZ - a.mZ;
+        const float bx = mP.mX - b.mX, by = mP.mY - b.mY, bz = mP.mZ - b.mZ;
+        return ay * ay + (az * az + ax * ax) < bx * bx + by * by + bz * bz;
+    }
+};
+// @ 0x00c90a40
+void __cdecl InsertionSortSimple_c90a40(Point_c90a40* first, Point_c90a40* last, NearerTo_c90a40 compare)
 {
-    (void)pFirst; (void)pLast;
+    // eastl::insertion_sort_simple (unguarded)
+    for (Point_c90a40* current = first; current != last; ++current) {
+        Point_c90a40* end = current;
+        Point_c90a40* prev = current;
+        const Point_c90a40 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
 }
 }  // namespace SP
 
