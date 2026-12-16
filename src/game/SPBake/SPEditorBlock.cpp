@@ -4867,24 +4867,24 @@ bool cContentValidationSummarizer::FindEntry(KeyOwner* owner, int type)
 {
     TripleVec* v = 0;
     switch (type) {
-    case 0x16: v = &vec864; break;
     case 0x17: v = &vec774; break;
-    case 0x1A: v = &vec8dc; break;
+    case 0x16: v = &vec864; break;
     case 0x1B: v = &vec954; break;
+    case 0x35: v = &vec9cc; break;
+    case 0x1A: v = &vec8dc; break;
     case 0x1C:
     case 0x1D: v = &vec7ec; break;
     case 0x2B: v = &vecabc; break;
-    case 0x35: v = &vec9cc; break;
     }
     if (v != 0) {
         Triple q;
         owner->GetKey(&q);
-        int count = v->end - v->begin;
-        for (int i = 0; i < count; i++) {
-            Triple* e = &v->begin[i];
-            bool mismatch = q.c != e->c;
-            if (!mismatch && e->a != 0 && q.a != e->a) mismatch = true;
-            if (!mismatch && e->b != 0 && q.b != e->b) mismatch = true;
+        for (int i = 0, count = v->end - v->begin; i < count; i++) {
+            Triple k = v->begin[i];
+            bool mismatch = false;
+            if (q.c != k.c) mismatch = true;
+            if (!mismatch && k.a != 0 && q.a != k.a) mismatch = true;
+            if (!mismatch && k.b != 0 && q.b != k.b) mismatch = true;
             if (!mismatch) return true;
         }
     }

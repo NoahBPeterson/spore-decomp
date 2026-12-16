@@ -121,3 +121,4 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?A_00448fa0@cSPEditorBlock_s0044_8fa0@@QAEXUVector3_s0044_8fa0@@_N@Z  00448fa0  /Od /Ob1 /Oi /Oy /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?A4a0e0@Blk_s0044_9ed0@@QAEXUM3@@_N@Z  0044a0e0  /Od /Ob1 /Oi /Oy /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?D9e0@Blk_s0044_d4f0@@QAEHUVec3_s0044_d4f0@@M@Z  0044d9e0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FindEntry@cContentValidationSummarizer@SP@@QAE_NPAUKeyOwner@2@H@Z  00438440  /Od /MD /Gy /EHsc /TP /Isrc/game/include

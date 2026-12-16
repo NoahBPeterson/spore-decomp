@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00438440 176 FindEntry - key-vector search; /Od local slot layout differs flags: /Od /MD /Gy /EHsc /TP
 004385e0 140 HasZeroKey - exact-key search; /Od slots differ flags: /Od /MD /Gy /EHsc /TP
 00438700 197 RefreshLinks - link refresh; /Od accessor slots differ flags: /Od /MD /Gy /EHsc /TP
 004388b0 218 Attach - entity attach; /Od accessor/refcount slots differ flags: /Od /MD /Gy /EHsc /TP
