@@ -163,12 +163,8 @@ void SphereVolumeInstance_GetInterval(const __m128* dir, const __m128* pt, float
 // @ 0x01206ba0
 void SphereVolumeInstance_GetIntervals(const __m128* dir, const __m128* pts, uint32_t count, float* out)
 {
-    while (count--) {
-        float d = Get(Dot3(*pts, *dir), 0);
-        out[0] = d;
-        out[1] = d;
-        out += 4;
-        ++pts;
+    for (uint32_t i = 0; i < count; ++i) {
+        SphereVolumeInstance_GetInterval(dir, &pts[i], &out[i * 4]);
     }
 }
 
