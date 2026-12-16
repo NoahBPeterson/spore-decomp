@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-006cdca0 740  bake evaluator (uv4x16/colour4f/pos3f, core FUN_006c4200, acos tail); /O2 frame + scheduling differ; equiv: PASS (547 valid inputs; the old cached object still called the sqrt import, rebuilt with the current SSE sqrt helper)
 006ce000 643  bake evaluator (uv4x8/const colour/pos3f, core FUN_006c3550, dot tail); /O2 frame + scheduling differ; equiv: PASS
 006ce2e0 604  bake evaluator (uv2x16/const colour/pos3f, core FUN_006c3550, dot tail); /O2 frame + scheduling differ; equiv: FAIL (5/159 mismatch, memory pool)
 006ce580 643  bake evaluator (uv4x16/const colour/pos3f, core FUN_006c3550, dot tail); /O2 frame + scheduling differ; equiv: FAIL (1/498 mismatch, memory pool)

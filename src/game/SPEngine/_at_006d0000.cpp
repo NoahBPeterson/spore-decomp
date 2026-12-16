@@ -94,43 +94,6 @@ struct ScaleInfo
 // ---- items of slice s006d8880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl acos(double);
 extern "C" double __cdecl sqrt(double);
-#define BAKE_PROLOG()                                                                                 \
-    Elem32* base = table->mBegin;                                                                     \
-    Handle hA = base[index].handle;                                                                   \
-    Handle hB;                                                                                        \
-    if (handleIndex >= 0)                                                                             \
-        hB.Assign(&base[handleIndex].handle);                                                         \
-    if (count == 0)                                                                                   \
-        return true;                                                                                  \
-    {                                                                                                 \
-        float axisDir[3] = { 1.0f, 0.0f, 0.0f };                                                      \
-        float white[4] = { 1.0f, 0.0f, 0.0f, 0.0f };                                                  \
-        float* o = out;                                                                               \
-        BakeEntry* e = entries;                                                                       \
-        int n = count;                                                                                \
-        do                                                                                            \
-        {                                                                                             \
-            float color[4];                                                                           \
-            float p3[3];                                                                              \
-            float res[3];                                                                             \
-            float scratch[3];                                                                         \
-            (void)white;                                                                              \
-            (void)color; (void)p3; (void)res; (void)scratch;
-#define BAKE_EPILOG()                                                                                 \
-            o += 2;                                                                                   \
-            e += 1;                                                                                   \
-        } while (--n);                                                                                \
-    }                                                                                                 \
-    return true;
-#define BAKE_TAIL_ACOS()                                                                              \
-            float scale = scaleInfo->scale;                                                           \
-            float dx = res[0] - axis[2];                                                              \
-            float dy = res[1] - axis[3];                                                              \
-            float sq = dx * dx + dy * dy;                                                             \
-            float len = (float)sqrt((double)sq);                                                      \
-            float angle = (float)acos((double)(dx / len));                                            \
-            o[0] = ((axis[0] * angle) * 1.2732406f) * scale;                                          \
-            o[1] = (1.0f - axis[1] * len) * scale;
 struct RBNode
 {
     RBNode* mpLeft;     // +0
@@ -717,84 +680,6 @@ bool Bake_6d35a0(float* out, int count, ElemTable* table, BakeEntry* entries, St
         } while (--n);
     }
     return true;
-}
-
-// @ 0x006d8880
-bool Bake_6d8880(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDesc* pos, float* axis, ScaleInfo* scaleInfo, int index, int handleIndex, int param10)
-{
-    BAKE_PROLOG()
-    uint16_t* s = (uint16_t*)(hA.b + hA.d * e->fc);
-    uint32_t uv[4];
-    uv[0] = s[0] / 3; uv[1] = s[1] / 3; uv[2] = s[2] / 3; uv[3] = s[3] / 3;
-    (void)uv;
-    {
-        uint8_t* c = (uint8_t*)(hB.b + hB.d * e->f8);
-        color[0] = (float)c[0] * (1.0f / 255.0f); color[1] = (float)c[1] * (1.0f / 255.0f);
-        color[2] = (float)c[2] * (1.0f / 255.0f); color[3] = (float)c[3] * (1.0f / 255.0f);
-    }
-    float* ps = (float*)(pos->base + pos->stride * e->f0);
-    p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
-    BAKE_TAIL_ACOS()
-    BAKE_EPILOG()
-}
-
-// @ 0x006d8c00
-bool Bake_6d8c00(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDesc* pos, float* axis, ScaleInfo* scaleInfo, int index, int handleIndex, int param10)
-{
-    BAKE_PROLOG()
-    uint8_t* s = (uint8_t*)(hA.b + hA.d * e->fc);
-    uint32_t uv[4];
-    uv[0] = s[0] / 3; uv[1] = s[1] / 3; uv[2] = s[2] / 3; uv[3] = s[3] / 3;
-    (void)uv;
-    {
-        float* c = (float*)(hB.b + hB.d * e->f8);
-        color[0] = c[0]; color[1] = c[1]; color[2] = c[2]; color[3] = c[3];
-    }
-    float* ps = (float*)(pos->base + pos->stride * e->f0);
-    p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
-    BAKE_TAIL_ACOS()
-    BAKE_EPILOG()
-}
-
-// @ 0x006d8f60
-bool Bake_6d8f60(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDesc* pos, float* axis, ScaleInfo* scaleInfo, int index, int handleIndex, int param10)
-{
-    BAKE_PROLOG()
-    uint16_t* s = (uint16_t*)(hA.b + hA.d * e->fc);
-    uint32_t uv[4];
-    uv[0] = s[0] / 3; uv[1] = s[1] / 3;
-    uv[2] = 0; uv[3] = 0;
-    (void)uv;
-    {
-        float* c = (float*)(hB.b + hB.d * e->f8);
-        color[0] = c[0]; color[1] = c[1]; color[2] = c[2]; color[3] = c[3];
-    }
-    float* ps = (float*)(pos->base + pos->stride * e->f0);
-    p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
-    BAKE_TAIL_ACOS()
-    BAKE_EPILOG()
-}
-
-// @ 0x006d9280
-bool Bake_6d9280(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDesc* pos, float* axis, ScaleInfo* scaleInfo, int index, int handleIndex, int param10)
-{
-    BAKE_PROLOG()
-    uint16_t* s = (uint16_t*)(hA.b + hA.d * e->fc);
-    uint32_t uv[4];
-    uv[0] = s[0] / 3; uv[1] = s[1] / 3; uv[2] = s[2] / 3; uv[3] = s[3] / 3;
-    (void)uv;
-    {
-        float* c = (float*)(hB.b + hB.d * e->f8);
-        color[0] = c[0]; color[1] = c[1]; color[2] = c[2]; color[3] = c[3];
-    }
-    float* ps = (float*)(pos->base + pos->stride * e->f0);
-    p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
-    BAKE_TAIL_ACOS()
-    BAKE_EPILOG()
 }
 
 // @ 0x006d95e0

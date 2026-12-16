@@ -1,9 +1,17 @@
 // Slice s006cdca0: second group of bake evaluators.
 // Bake_6ce860 is hand-written at the end (the shared macro's dot tail is x87, retail is SSE).
 #include "../s006ccf50/s006ccf50.h"
+#include "vertex_projection.h"
 
-// uv4u16 / colour4f  / acos(weight res.z)
-DEFINE_BAKE(Bake_6cdca0, 0, 4, 1, 1, 0)   // @ 0x006cdca0
+namespace VertexProjection {
+
+// @ 0x006cdca0 ??$Project@U?$Cylinder@UAxisZ@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Cylinder<AxisZ>, ShortBones4, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisZ>*, const TextureInfo*, int, int,
+    const Stream*);
+
+}  // namespace VertexProjection
+
 // uv4u8  / const     / dot
 DEFINE_BAKE(Bake_6ce000, 2, 4, 0, 3, 1)   // @ 0x006ce000
 // uv2u16 / const     / dot

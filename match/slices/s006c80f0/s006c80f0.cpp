@@ -1,38 +1,26 @@
-// Slice s006c80f0: per-vertex bake helpers (see ../s006c5940/bake.h).
-// BakeCore is __forceinline so each helper is self-contained (the original inlined it);
-// it copies the colour block and the assign block into BakeRange locals, which is what
-// the original does before calling Handle_Assign, and keeps the colour / attribute
-// math in scalar SSE like the original (shared header, per-transform component order).
-#include "../s006c5940/bake.h"
+// Slice s006c80f0: texture coordinates of skinned vertices, projected around an axis.
+#include "vertex_projection.h"
 
-// @ 0x006c80f0
-bool FUN_006c80f0(float* out, int count, int res, int* data, int vtx, const float* scalePair,
-                  const char* params, int blockIdx, int assignIdx, int layout) {
-  BakeCore(out, count, res, data, vtx, scalePair, params, blockIdx, assignIdx, layout,
-           XF_POINT, CF_USHORT2);
-  return true;
-}
+namespace VertexProjection {
 
-// @ 0x006c83e0
-bool FUN_006c83e0(float* out, int count, int res, int* data, int vtx, const float* scalePair,
-                  const char* params, int blockIdx, int assignIdx, int layout) {
-  BakeCore(out, count, res, data, vtx, scalePair, params, blockIdx, assignIdx, layout,
-           XF_POINT, CF_USHORT4);
-  return true;
-}
+// @ 0x006c80f0 ??$Project@U?$Cylinder@UAxisY@VertexProjection@@@VertexProjection@@UShortBones2@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Cylinder<AxisY>, ShortBones2, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
 
-// @ 0x006c8710
-bool FUN_006c8710(float* out, int count, int res, int* data, int vtx, const float* scalePair,
-                  const char* params, int blockIdx, int assignIdx, int layout) {
-  BakeCore(out, count, res, data, vtx, scalePair, params, blockIdx, assignIdx, layout,
-           XF_OFFSET, CF_BYTE4);
-  return true;
-}
+// @ 0x006c83e0 ??$Project@U?$Cylinder@UAxisY@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Cylinder<AxisY>, ShortBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
 
-// @ 0x006c8a60
-bool FUN_006c8a60(float* out, int count, int res, int* data, int vtx, const float* scalePair,
-                  const char* params, int blockIdx, int assignIdx, int layout) {
-  BakeCore(out, count, res, data, vtx, scalePair, params, blockIdx, assignIdx, layout,
-           XF_OFFSET, CF_USHORT2);
-  return true;
-}
+// @ 0x006c8710 ??$Project@U?$Cylinder@UAxisY@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Cylinder<AxisY>, ByteBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c8a60 ??$Project@U?$Cylinder@UAxisY@VertexProjection@@@VertexProjection@@UShortBones2@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Cylinder<AxisY>, ShortBones2, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+}  // namespace VertexProjection

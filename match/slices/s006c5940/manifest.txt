@@ -1,1 +1,3 @@
 # no byte-exact functions in this slice; see nonmatching.txt
+slices/s006c5940/s006c5940.cpp  ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@UShortBones2@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006c5940  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s006c5940/s006c5940.cpp  ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@UShortBones2@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006c6310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
