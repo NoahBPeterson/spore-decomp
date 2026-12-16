@@ -576,11 +576,18 @@ struct PtrVector {
 
 static __forceinline float DistSq(const Vector3* pa, const Vector3* pb)
 {
-    float dx = pb->x - pa->x;
-    float dy = pb->y - pa->y;
-    float dz = pb->z - pa->z;
+    float dx = pa->x - pb->x;
+    float dy = pa->y - pb->y;
+    float dz = pa->z - pb->z;
     return dz * dz + dy * dy + dx * dx;
 }
+
+// 0x00b3d360 SP::PlanetImpostorManager() takes no arguments; 0x00b7d580 is its method taking the planet.
+struct cPlanetImpostorManager_c382e0 {
+    void FUN_00b7d580(void* pPlanet);   // 0x00b7d580
+};
+cPlanetImpostorManager_c382e0* PlanetImpostorManager_c382e0();   // 0x00b3d360
+void __fastcall FUN_01045c10_c382e0(void* pThis);                // 0x01045c10
 
 // @ 0x00c382e0
 void cSPGameDataUFO::ExitToSpace()
@@ -589,12 +596,12 @@ void cSPGameDataUFO::ExitToSpace()
     PtrVector* pStars = (PtrVector*)FUN_00c308d0(FUN_01021300());
 
     U32 bestEmpire = FUN_00c30c60(FUN_01021300());
-    float fBest = DistSq((const Vector3*)GetCities((void*)planet),
-                         (const Vector3*)GetCities((void*)bestEmpire));
+    float fBest = DistSq((const Vector3*)GetCities((void*)bestEmpire),
+                         (const Vector3*)GetCities((void*)planet));
     for (U32* pIter = pStars->mpBegin; pIter != pStars->mpEnd; ++pIter) {
         U32 star = *pIter;
-        float d = DistSq((const Vector3*)GetCities((void*)planet),
-                         (const Vector3*)GetCities((void*)star));
+        float d = DistSq((const Vector3*)GetCities((void*)star),
+                         (const Vector3*)GetCities((void*)planet));
         if (fBest > d) {
             fBest = d;
             bestEmpire = star;
@@ -605,21 +612,22 @@ void cSPGameDataUFO::ExitToSpace()
     switch (ctx) {
     case 0:
         if (FUN_01021240() == bestEmpire && FUN_00fdd200((void*)FUN_00fd9c60()) == FUN_010212a0())
-            goto done;
-        FUN_00b7d580((void*)FUN_00b3d360((void*)FUN_01021260()));
+            break;
+        PlanetImpostorManager_c382e0()->FUN_00b7d580((void*)FUN_01021260());
         ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fde3e0(0);
+        ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
+        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
         break;
     case 1:
+        ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
+        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
         break;
     case 2:
         ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromGalaxyToSolar();
+        ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
+        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
         break;
-    default:
-        goto done;
     }
-    ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
-    ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
-done:
     FUN_01066dd0((void*)FUN_010666a0());
     U32 ms = MessageServerRaw();
     ((void(__thiscall*)(U32, U32, U32, U32))((void**)(*(void***)ms)[5]))(ms, 0x6174b67, 0, 0);
@@ -629,7 +637,7 @@ done:
         mp7f0 = 0;
         ((void(__thiscall*)(U32))((void**)(*(void***)pOld)[1]))(pOld);
     }
-    ((void(__fastcall*)(void*))0x01045c10)((void*)FUN_01046fc0());
+    FUN_01045c10_c382e0((void*)FUN_01046fc0());
     mInt53c = 0;
     float f = ((ICombatant*)&mpVftbl508)->GetWeaponPositionF();
     FUN_00f924e0(&mpVftbl508, f);
