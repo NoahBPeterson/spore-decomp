@@ -2293,9 +2293,70 @@ int __cdecl FUN_00b63f70(int base, int n)
     return -1;
 }
 
+// Havok reflection views for the shape-builder lookup below.
+struct hkSbKeySource {
+    void* Get();                                           // 0x00fc8380
+};
+extern hkSbKeySource g_hkSbKeySource;                      // 0x016e603c
+struct hkSbMember {
+    void* mName;                                           // +0x00
+    void* mpClass;                                         // +0x04
+    void* mFlags;                                          // +0x08
+};
+struct hkSbMemberList {
+    hkSbMember* mpData;                                    // +0x00
+    int mnSize;                                            // +0x04
+};
+struct hkSbObject {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual hkSbMemberList* GetMembers(void* pKey);        // +0x10
+};
+struct hkSbClassLookup {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void* FindClass(void* pName);                  // +0x0c
+};
+struct hkSbRegistry {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual hkSbClassLookup* GetClassLookup();             // +0x10
+};
+extern hkSbRegistry* g_hkSbRegistry;                       // 0x016e60a8
+struct hkSbBool {
+    char mBool;
+    operator bool() const { return mBool != 0; }
+};
+struct hkSbBaseClass {
+    hkSbBool isSuperClass(void* pClass);                   // 0x01080300
+};
+extern hkSbBaseClass g_hkSbBaseClass;                      // 0x016e5454
+
 // @ 0x00b63fb0
+// Returns the first member class that derives from the shape base class, or 0.
 extern "C" int __cdecl FUN_00b63fb0(void* a) throw(...)
-{ (void)a; return 0; }
+{
+    hkSbObject* pObject = (hkSbObject*)a;
+    hkSbMemberList* pList = pObject->GetMembers(g_hkSbKeySource.Get());
+    if (pList != 0) {
+        int nCount = pList->mnSize;
+        for (int i = 0; i < nCount; ++i) {
+            void* const* ppClass = &pList->mpData[i].mpClass;
+            void* pClass = g_hkSbRegistry->GetClassLookup()->FindClass(*ppClass);
+            if (pClass != 0 && g_hkSbBaseClass.isSuperClass(pClass)) {
+                void* pResult = *ppClass;
+                if (pResult != 0)
+                    return (int)pResult;
+            }
+        }
+    }
+    return 0;
+}
 
 // @ 0x00b64040
 void __cdecl FUN_00b64040()
