@@ -8,3 +8,5 @@ slices/s01129d50/s01129d50.cpp  ?isCollisionEnabled@hkConstrainedSystemFilter@@U
 slices/s01129d50/s01129d50.cpp  ?isCollisionEnabled@hkConstrainedSystemFilter@@UBE?AVhkBool@@ABUhkCollisionInput@@ABUhkCdBody@@1ABVhkShapeCollection@@I@Z  0112a2b0  /vc71 /O2 /MD /Gy /TP
 slices/s01129d50/s01129d50.cpp  ??0hkDisableEntityCollisionFilter@@QAE@VhkFinishLoadedObjectFlag@@@Z  01129d50  /vc71 /O2 /MD /Gy /TP
 slices/s01129d50/s01129d50.cpp  ??1hkDisableEntityCollisionFilter@@UAE@XZ  01129e30  /vc71 /O2 /MD /Gy /TP
+slices/s01129d50/s01129d50.cpp  ?loadEntireFileInplace@hkBinaryPackfileReader@@UAE?AW4hkResult@@PAXH@Z  0112aab0  /vc71 /O2 /MD /Gy /TP
+slices/s01129d50/s01129d50.cpp  ?fixupGlobalReferences@hkBinaryPackfileReader@@QAE?AW4hkResult@@XZ  0112a9c0  /vc71 /O2 /MD /Gy /TP

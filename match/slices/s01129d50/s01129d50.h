@@ -47,6 +47,17 @@ struct hkArrayPOD
         m_data[m_size] = t;
         m_size = m_size + 1;
     }
+    int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+    void reserve(int n)
+    {
+        if (getCapacity() < n)
+        {
+            int cap2 = 2 * getCapacity();
+            int newSize = (n < cap2) ? cap2 : n;
+            hkArrayUtil::_reserveExactly(this, newSize, (int)sizeof(T));
+        }
+    }
+    void setSize(int n) { reserve(n); m_size = n; }
 };
 
 class hkQuaternion
