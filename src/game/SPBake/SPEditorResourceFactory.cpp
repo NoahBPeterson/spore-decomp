@@ -169,6 +169,13 @@ class FixedBufferAllocator_s004b_bfb0 { public:
     bool IsValid();                                                           // 004bc990 0x004bc990
     void destroy_shared();                                                    // 004bca10 0x004bca10
     void Free(void* p);                                                       // 004bcab0 0x004bcab0
+    bool IsInitialized_4bcab0() const { return mpBufferInfo != 0; }
+    bool IsValidPtr_4bcab0(void* p) const {
+        return (char*)p >= (char*)mpBufferInfo + 0x10 && (char*)p < (char*)mpBufferInfo + 0x10 + mpBufferInfo->mSize;
+    }
+    static FixedBufferAllocator_s004b_bfb0* Owner_4bcab0(int* h) {
+        return (*h & 0x40000000) ? *(FixedBufferAllocator_s004b_bfb0**)((char*)h + (*h & 0x3fffffff) - 4) : 0;
+    }
 };
 }
 }
@@ -596,7 +603,7 @@ struct FixedBufferAllocatorStub {
     buffer_info* mpBufferInfo;
     bool IsInitialized() const { return mpBufferInfo != 0; }
     void* Malloc(uint32_t nSize, uint32_t nAlignment);   // 0x4bfc40
-    void Free(void* p);                 // 0x4bcab0
+    void Free(void* p);                 // 0x4bcab0 (defined as EA::Allocator::FixedBufferAllocator_s004b_bfb0::Free)
 };
 __declspec(thread) void* g_tls_current;
 struct ResourceObject {
@@ -607,9 +614,6 @@ struct ResourceObject {
 #define FBA_MASK 0x3fffffff
 #define FBA_INUSE 0x80000000
 #define FBA_TRAILER 0x40000000
-void FixedBufferAllocatorStub::Free(void* p) {
-    (void)p;
-}
 struct IStream_s004b_f430 {
 virtual void Unk00();
 virtual void Unk04();
@@ -1274,41 +1278,29 @@ void FixedBufferAllocator_s004b_bfb0::destroy_shared()
 namespace EA { namespace Allocator {
 void FixedBufferAllocator_s004b_bfb0::Free(void* p)
 {
-    if (mpBufferInfo == 0) {
-        g_pGlobalAllocator->Free(p);
-        return;
-    }
-    bool inRange =
-        !((char*)p < (char*)mpBufferInfo + 0x10) &&
-        (char*)p < (char*)mpBufferInfo + 0x10 + mpBufferInfo->mSize;
-    if (!inRange) {
-        g_pGlobalAllocator->Free(p);
-        return;
-    }
-    int* h = (int*)((char*)p - 8);
-    if (*h < 0) {
-        FixedBufferAllocator_s004b_bfb0* owner;
-        if ((*h & 0x40000000) == 0)
-            owner = 0;
-        else
-            owner = *(FixedBufferAllocator_s004b_bfb0**)((char*)h + (*h & 0x3fffffff) - 4);
-        if (owner == this) {
-            *h &= 0x3fffffff;
-            if ((char*)mpBufferInfo->mpFirstFree > (char*)h)
-                mpBufferInfo->mpFirstFree = h;
-            mpBufferInfo->mSizeFree += (*h & 0x3fffffff);
+    if (IsInitialized_4bcab0() && IsValidPtr_4bcab0(p)) {
+        int* h = (int*)((char*)p - 8);
+        if (*h < 0) {
+            if ((*h & 0x40000000) == 0 || Owner_4bcab0(h) == this) {
+                *h &= 0x3fffffff;
+                if ((char*)mpBufferInfo->mpFirstFree > (char*)h)
+                    mpBufferInfo->mpFirstFree = h;
+                mpBufferInfo->mSizeFree += *h & 0x3fffffff;
+            }
         }
-    }
-    int* first = (int*)((char*)mpBufferInfo + 0x10);
-    if ((*first & 0x3fffffff) > 0x30) {
-        int* next = (int*)((char*)first + (*first & 0x3fffffff));
-        int* block = (int*)((char*)first + 8);
-        *block = (*first & 0x3fffffff) - 8;
-        *first = (*first & 0xc0000000) | 8;
-        next[1] = (int)block;
-        block[1] = (int)first;
-        mpBufferInfo->mpFirstFree = block;
-        mpBufferInfo->mSizeFree += *block;
+        h = (int*)((char*)mpBufferInfo + 0x10);
+        if ((*h & 0x3fffffff) > 0x30) {
+            int* next = (int*)((char*)h + (*h & 0x3fffffff));
+            int* block = h + 2;
+            *block = (*h & 0x3fffffff) - 8;
+            *h = (*h & 0xc0000000) | 8;
+            next[1] = (int)block;
+            block[1] = (int)h;
+            mpBufferInfo->mpFirstFree = block;
+            mpBufferInfo->mSizeFree += *block;
+        }
+    } else {
+        g_pGlobalAllocator->Free(p);
     }
 }
 }}  // namespace EA::Allocator

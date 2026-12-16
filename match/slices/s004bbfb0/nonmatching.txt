@@ -1,1 +1,2 @@
 004bcab0  364  EA::Allocator::FixedBufferAllocator::Free: complete transcription; original frame/locals differ [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
+004bca10  118  EA::Allocator::FixedBufferAllocator::destroy_shared: complete transcription; original frame keeps 3 extra reserved slots and orders locals differently
