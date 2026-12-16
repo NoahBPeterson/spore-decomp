@@ -127,3 +127,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetState@cStateObject@@QAEXH_N@Z  00b00080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?InsertionSortSimple_b008f0@@YAXPAPAUcPositionedObject@@0UNearerTo_b008f0@@@Z  00b008f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ??0Simulator_cTreeData@@QAE@XZ  00b01770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02930@@YAXPAPAUNode_00b02930@@HHHPAU1@UDistCmp_00b02930@@@Z  00b02930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

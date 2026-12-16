@@ -5344,37 +5344,43 @@ void __cdecl FUN_00b02830(void** first, void* last, int n, int holeIndex, void* 
     FUN_00b014f0(first, last, holeIndex, top, pos);
 }
 
+// the distance comparator: a Vector3 (memberwise copy ctor) and a squared-distance less-than
+struct Vec3_00b02930 {
+    float x, y, z;
+    Vec3_00b02930(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_00b02930(const Vec3_00b02930& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_00b02930 operator-(const Vec3_00b02930& v) const { return Vec3_00b02930(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct Node_00b02930 {
+    char mPad[0x10];
+    Vec3_00b02930 mPos;        // +0x10
+    const Vec3_00b02930& GetPosition() const { return mPos; }
+};
+struct DistCmp_00b02930 {
+    Vec3_00b02930 mPos;
+    bool operator()(const Node_00b02930* a, const Node_00b02930* b) const
+        { return (mPos - a->GetPosition()).SquaredLength() < (mPos - b->GetPosition()).SquaredLength(); }
+};
+void __cdecl PromoteHeap_00b02930(Node_00b02930** first, int topPosition, int position, Node_00b02930* value, DistCmp_00b02930 compare); // 0x00b015c0
 // @ 0x00b02930
-void __cdecl FUN_00b02930(void** first, void* last, int n, int holeIndex, void* top, float px, float py, float pz)
+void __cdecl FUN_00b02930(Node_00b02930** first, int topPosition, int heapSize, int position, Node_00b02930* value, DistCmp_00b02930 compare)
 {
-    int child = holeIndex * 2 + 2;
-    if (child < n) {
-        for (;;) {
-            HeapNodeSmall* left  = (HeapNodeSmall*)first[child];
-            HeapNodeSmall* right = (HeapNodeSmall*)first[child - 1];
-            float dly = py - left->y;
-            float dlx = px - left->x;
-            float dlz = pz - left->z;
-            float drx = px - right->x;
-            float dry = py - right->y;
-            float drz = pz - right->z;
-            float dl = dlz * dlz + dlx * dlx + dly * dly;
-            float dr = drz * drz + dry * dry + drx * drx;
-            if (dl < dr)
-                --child;
-            first[holeIndex] = first[child];
-            holeIndex = child;
-            child = child * 2 + 2;
-            if (child >= n)
-                break;
-        }
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == n) {
-        first[holeIndex] = first[child - 1];
-        holeIndex = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00b015c0(first, last, holeIndex, top, px, py, pz);
+    PromoteHeap_00b02930(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00b02a40
 void __cdecl FUN_00b02a40(void** first, void* last, int n, int holeIndex, void* top, float px, float py, float pz)
