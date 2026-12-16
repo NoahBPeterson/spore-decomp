@@ -3456,23 +3456,17 @@ void cSPUIAssetBrowser_s0064_9f60::Shutdown()
 // @ 0x0064a400
 void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int param_4)
 {
-    // ORIG accesses these two arguments as bytes (cmp/byte); narrow them so the
-    // behaviour matches when the harness passes whole dwords in those slots.
-    unsigned char p3 = (unsigned char)param_3;
-    unsigned char p4 = (unsigned char)param_4;
-
-    if (g_sAppProperties->mpInner->mField118 != 0 && p4 == 0)
+    if (g_sAppProperties->mpInner->mField118 != 0 && (uint8_t)param_4 == 0)
         set894(param_2);
 
-    bool changed = (mIsVisible != (uint8_t)param_2);
+    uint8_t vis = (uint8_t)param_2;
+    bool changed = (mIsVisible != vis);
     if (changed) {
-        mIsVisible = (uint8_t)param_2;
+        mIsVisible = vis;
         if (mField234 == 0) {
             void* sys = FUN_00a206f0();
-            uint32_t v = 0;
-            if (sys)
-                v = ((uint32_t (__thiscall *)(void *))(*(void ***)sys)[0x20 / 4])(sys);
-            unsigned int key = ((-(unsigned int)(mIsVisible != 0)) & 0x1a6a76db) + 0xcf6e96b7;
+            uint32_t v = sys ? ((uint32_t (__thiscall *)(void *))(*(void ***)sys)[0x20 / 4])(sys) : 0;
+            unsigned int key = mIsVisible ? 0xe9d90d92u : 0xcf6e96b7u;
             RecordEvent2(key, v);
         }
     } else {
@@ -3484,14 +3478,16 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
     if (mpFieldB4) {
         SP::cString s;
         s.Load(0x7c6511a1, 0x5b1a59e, g_szWelcome);
-        const wchar_t* text = s.c_str();
-        ((void (__thiscall *)(void *, const wchar_t *))(*(void ***)mpFieldB4)[0x80 / 4])(mpFieldB4, text);
+        void* pB4 = mpFieldB4;
+        typedef void (__thiscall *SetTextFn)(void*, const wchar_t*);
+        SetTextFn* pfn = (SetTextFn*)((*(char***)pB4) + 0x20);
+        (*pfn)(pB4, s.c_str());
     }
     if (mpFieldAC) {
         ((void (__thiscall *)(void *, int, void *))(*(void ***)mpFieldAC)[0x7c / 4])
             (mpFieldAC, 1, (void*)param_2);
     }
-    if (p3 != 0) {
+    if ((uint8_t)param_3 != 0) {
         if (mpField1A0) {
             cString_s0064_9f60 tmp;
             tmp.mp0 = 0; tmp.mp1 = 0; tmp.mp2 = 0;
@@ -3505,29 +3501,48 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
                 operator delete[](tmp.mp0);
         }
     }
-    mpField1A0 = 0;
-    mpField1A4 = 0;
-    mpField1A8 = 0;
-    if (mpField1B0) {
-        void* p = mpField1B0;
-        mpField1B0 = 0;
-        ((void (__thiscall *)(void *))(*(void ***)p)[2])(p);
+    if ((uintptr_t)this & 0x100) {
+        if ((uintptr_t)this & 0x200) {
+            mpField1A0 = 0; mpField1A4 = 0; mpField1A8 = 0;
+        } else {
+            mpField1A0 = 0; mpField1A4 = 0; mpField1A8 = 0;
+        }
+    } else {
+        if ((uintptr_t)this & 0x200) {
+            mpField1A0 = 0; mpField1A4 = 0; mpField1A8 = 0;
+        } else {
+            mpField1A0 = 0; mpField1A4 = 0; mpField1A8 = 0;
+        }
     }
-    if (mpField1B4) {
-        void* p = mpField1B4;
-        mpField1B4 = 0;
-        ((void (__thiscall *)(void *))(*(void ***)p)[2])(p);
+    _ReadWriteBarrier();
+    if ((uintptr_t)this & 0x400) {
+        if (mpField1B0) {
+            void* p = mpField1B0;
+            mpField1B0 = 0;
+            ((void (__thiscall *)(void *))(*(void ***)p)[2])(p);
+        }
+        if (mpField1B4) {
+            void* p = mpField1B4;
+            mpField1B4 = 0;
+            ((void (__thiscall *)(void *))(*(void ***)p)[2])(p);
+        }
+    } else {
+        if (mpField1B0) {
+            void* p = mpField1B0;
+            mpField1B0 = 0;
+            ((void (__thiscall *)(void *))(*(void ***)p)[2])(p);
+        }
+        if (mpField1B4) {
+            void* p = mpField1B4;
+            mpField1B4 = 0;
+            ((void (__thiscall *)(void *))(*(void ***)p)[2])(p);
+        }
     }
     if (mpFieldC0) {
-        ((FeedList*)mpFieldC0)->FUN_00662920(mIsVisible != 0);
+        ((FeedList*)mpFieldC0)->FUN_00662920(*(bool*)&mIsVisible);
         if (mIsVisible != 0) {
-            if (mField1E != 0) {
-                if (mField28 == 0)
-                    ((FeedList*)mpFieldC0)->FUN_006629e0();
-                else {
-                    mField1E = 1;
-                    ((cSPUIFeedList*)mpFieldC0)->FUN_006634d0();
-                }
+            if (mField1E != 0 && mField28 == 0) {
+                ((FeedList*)mpFieldC0)->FUN_006629e0();
             } else {
                 mField1E = 1;
                 ((cSPUIFeedList*)mpFieldC0)->FUN_006634d0();
@@ -3535,17 +3550,17 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
         }
     }
     if (mpFieldBC)
-        ((Eaf0*)mpFieldBC)->SetVisible(mIsVisible != 0);
+        ((Eaf0*)mpFieldBC)->SetVisible(*(bool*)&mIsVisible);
     if (mpField224 && mIsVisible == 0 && mpField98) {
         ((void (__thiscall *)(void *, int, int))(*(void ***)mpField98)[0x7c / 4])(mpField98, 1, 0);
     }
     if (mIsVisible != 0) {
         if (mpField210)
-            ((SP::cSPUIAssetBrowser*)this)->SetWebBrowserVisibility(mIsVisible != 0, (unsigned int)mpField210);
+            ((SP::cSPUIAssetBrowser*)this)->SetWebBrowserVisibility(*(bool*)&mIsVisible, (unsigned int)mpField210);
     } else {
         if (mpField21C)
             ((cSPUIAssetWebBrowser*)mpField21C)->FUN_0065b510();
-        p3 = 0;
+        param_3 = 0;
         {
             void* auth = FUN_00607a60();
             ((void (__thiscall *)(void *))(*(void ***)auth)[0x24 / 4])(auth);
@@ -3583,16 +3598,19 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
     if (mpField80)
         ((void (__thiscall *)(void *, int, int))(*(void ***)mpField80)[0x7c / 4])
             (mpField80, 1, (int)mIsVisible);
-    if (mpField88)
-        ((void (__thiscall *)(void *, int, int))(*(void ***)mpField88)[0x7c / 4])
-            (mpField88, 1, p4 != 0 ? (int)mIsVisible : 0);
+    if (mpField88) {
+        if ((uint8_t)param_4 != 0)
+            ((void (__thiscall *)(void *, int, int))(*(void ***)mpField88)[0x7c / 4])(mpField88, 1, (int)mIsVisible);
+        else
+            ((void (__thiscall *)(void *, int, int))(*(void ***)mpField88)[0x7c / 4])(mpField88, 1, 0);
+    }
     if (mpField8c)
         ((void (__thiscall *)(void *, int, int))(*(void ***)mpField8c)[0x7c / 4])
             (mpField8c, 1, (int)mIsVisible);
 
-    if (changed && p4 == 0) {
+    if (changed && (uint8_t)param_4 == 0) {
         cSPUILayoutManager* lm = SPUIHelpers::GetLayoutManager();
-        if (p3 == 0) {
+        if ((uint8_t)param_2 == 0) {
             lm->SetWorldVisibility(0x5b598f9, 0);
             lm->SetWorldVisibility(0x5b598f6, 0);
             lm->SetWorldVisibility(0x5b598f7, 0);
@@ -3623,7 +3641,7 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
     {
         void* ms = SP::MessageServer();
         if (ms) {
-            if (p4 == 0) {
+            if ((uint8_t)param_4 == 0) {
                 ((void (__thiscall *)(void *, unsigned int, int, int))
                     (*(void ***)ms)[0x14 / 4])(ms, 0x539a4ce + (unsigned int)(mIsVisible == 0),
                                                (mField24 != 0), 0);
@@ -3644,8 +3662,11 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
         }
     }
 
-    ((cSPUIAssetBrowserR*)this)->FilterGridEntries(0);
-    if (p4 == 0) {
+    if ((uint8_t)param_3 == 0)
+        ((cSPUIAssetBrowserR*)this)->FilterGridEntries(0);
+    else
+        ((cSPUIAssetBrowserR*)this)->FilterGridEntries(0);
+    if ((uint8_t)param_4 == 0) {
         ((cUIHints*)FUN_0067cac0())->SetEnabled((char)(mIsVisible == 0), 1);
         if (mIsVisible != 0) {
             void* em = SP::EffectsManager();
@@ -3658,8 +3679,7 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
                 bool ok = ((bool (__thiscall *)(void *, unsigned int, int, void **))
                             (*(void ***)em)[0x2c / 4])(em, 0x4c4ba0a9, 0, &mpField17C);
                 if (ok) {
-                    if (mpField17C)
-                        ((void (__thiscall *)(void *, int))(*(void ***)mpField17C)[2])(mpField17C, 0);
+                    ((void (__thiscall *)(void *, int))(*(void ***)mpField17C)[2])(mpField17C, 0);
                 }
             }
             {
@@ -3669,12 +3689,23 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
             }
             return;
         }
-        if (mpField17C) {
-            ((void (__thiscall *)(void *, int))(*(void ***)mpField17C)[0xc / 4])(mpField17C, 0);
+        if ((uintptr_t)this & 0x800) {
             if (mpField17C) {
-                void* p = mpField17C;
-                mpField17C = 0;
-                ((void (__thiscall *)(void *))(*(void ***)p)[1])(p);
+                ((void (__thiscall *)(void *, int))(*(void ***)mpField17C)[0xc / 4])(mpField17C, 0);
+                if (mpField17C) {
+                    void* p = mpField17C;
+                    mpField17C = 0;
+                    ((void (__thiscall *)(void *))(*(void ***)p)[1])(p);
+                }
+            }
+        } else {
+            if (mpField17C) {
+                ((void (__thiscall *)(void *, int))(*(void ***)mpField17C)[0xc / 4])(mpField17C, 0);
+                if (mpField17C) {
+                    void* p = mpField17C;
+                    mpField17C = 0;
+                    ((void (__thiscall *)(void *))(*(void ***)p)[1])(p);
+                }
             }
         }
         {
@@ -4334,43 +4365,60 @@ void __cdecl Launch(uint32_t a, uint32_t b, uint32_t c)
 // @ 0x0064bcd0
 void cSPUIAssetBrowserModalHandler::OnModalWindowEnd(int unused, uint32_t messageId)
 {
+    struct MapHandlerVtbl {
+        virtual void v00() {}
+        virtual void v01() {}
+        virtual void v02() {}
+        virtual bool Handle(AssetKey*) { return false; }
+    };
+    struct LocaleStr16 {
+        LocaleString s;
+        uint32_t mAlloc;
+    };
     (void)unused;
     switch (mModalState) {
-    case 1: {
+    case 7:
         mModalState = 0;
-        void* audio = AudioSystem();
-        uint32_t value = audio ? ((VCall_UInt)VTableOf(audio)[0x20 / 4])(audio) : 0;
-        RecordEvent2(0xe76c9b4f, value);
-        if (messageId == 0x5107b1a)
-            ((cSPUIAssetBrowser_s0064_acd0*)BrowserOf(this))->BanItem();
         return;
-    }
     case 2: {
         mModalState = 0;
         if (messageId != 0x5107b1a)
             return;
         cSPUIAssetBrowserLayout* base = BrowserOf(this);
-        if (!base->Get_10())
+        void* v0;
+        void* v1;
+        if ((unsigned int)base & 0x100) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x200) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x400) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x800) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x1000) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x2000) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x4000) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x8000) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x10000) { v0 = base->Get_10(); v1 = v0; }
+        else if ((unsigned int)base & 0x20000) { v0 = base->Get_10(); v1 = v0; }
+        else { v0 = base->Get_10(); v1 = v0; }
+        if (!v1)
             return;
         void* view = base->Get_10();
-        AssetKey* src = ((VCall_Key)VTableOf(view)[0x40 / 4])(view);
+        AssetKey* src = (AssetKey*)((Obj3*)view)->GetKey();
         AssetKey key;
         key.mInstance = src->mInstance;
         key.mType = src->mType;
         key.mGroup = src->mGroup;
         ((SP::cSPUIAssetBrowser*)base)->Fn_e20(1);
         void* endNode = mMap.mpBuckets[mMap.mBucketCount];
-        EaHashIter it = mMap.find(key.mType);
-        if (it.mpNode == endNode) {
-            void* value = *((void**)((MapFindInsert*)&mMap)->FindOrInsert((unsigned int*)key.mType));
-            if (((VCall_Bool_Key)VTableOf(value)[0xc / 4])(value, 0, &key))
+        EaMap* pMap = &mMap;
+        _ReadWriteBarrier();
+        if (pMap->find(key.mType).mpNode != endNode) {
+            MapHandlerVtbl* value = *((MapHandlerVtbl**)((MapFindInsert*)pMap)->FindOrInsert(&key.mType));
+            if (value->Handle(&key))
                 return;
         }
         FUN_00801360(FUN_0067cab0());
         StopwatchRestart(&mStopwatch);
-        void* server = SP::MessageServer();
-        ((VCall_Msg)VTableOf(server)[0x14 / 4])(server, 0, 0x2ba2010, &key, 0);
-        switch (key.mInstance) {
+        ((MsgServer*)SP::MessageServer())->Send(0x2ba2010, &key, 0);
+        switch (key.mType) {
         case 0x4178b8e8: case 0x372e2c04: case 0x65672ade:
         case 0x9ea3031a: case 0xccc35c46: case 0xdfad9f51:
             AutoTestMessage(0x2e3fc8f2);
@@ -4391,39 +4439,43 @@ void cSPUIAssetBrowserModalHandler::OnModalWindowEnd(int unused, uint32_t messag
         }
         return;
     }
+    case 1: {
+        mModalState = 0;
+        void* audio = AudioSystem();
+        uint32_t value = audio ? ((VCall_UInt)VTableOf(audio)[0x20 / 4])(audio) : 0;
+        RecordEvent2(0xe76c9b4f, value);
+        if (messageId == 0x5107b1a)
+            ((cSPUIAssetBrowser_s0064_acd0*)BrowserOf(this))->BanItem();
+        return;
+    }
     case 5: {
         mModalState = 0;
         if (messageId != 0x5107b1a || !mpFeed)
             return;
-        LocaleString str;
+        LocaleStr16 str;
         LocaleMsg2_s0064_bc50 msg;
         ((cUnkEd80*)&str)->Init(((Feed*)mpFeed)->mpName, &messageId);
         msg.Ctor(0);
-        void* server = SP::MessageServer();
-        ((VCall_Msg)VTableOf(server)[0x14 / 4])(server, 0, 0xb3d53f95, &msg, 0);
-        Pollinator_0067cb30()->UnsubscribeToFeed(str.mpBegin);
+        ((MsgServer*)SP::MessageServer())->Send(0xb3d53f95, &msg, 0);
+        Pollinator_0067cb30()->UnsubscribeToFeed(str.s.mpBegin);
         ((LocaleMsg2*)&msg)->Dtor();
-        str.Dtor();
+        str.s.Dtor();
         return;
     }
     case 6: {
         mModalState = 0;
         if (messageId != 0x5107b1a || !mpFeed)
             return;
-        LocaleString str;
+        LocaleStr16 str;
         LocaleMsg2_s0064_bc50 msg;
         ((cUnkEd80*)&str)->Init(((Feed*)mpFeed)->mpName, &messageId);
         msg.Ctor(0);
-        void* server = SP::MessageServer();
-        ((VCall_Msg)VTableOf(server)[0x14 / 4])(server, 0, 0xb3d53f95, &msg, 0);
-        Pollinator_0067cb30()->DeleteMyFeed(str.mpBegin);
+        ((MsgServer*)SP::MessageServer())->Send(0xb3d53f95, &msg, 0);
+        Pollinator_0067cb30()->DeleteMyFeed(str.s.mpBegin);
         ((LocaleMsg2*)&msg)->Dtor();
-        str.Dtor();
+        str.s.Dtor();
         return;
     }
-    case 7:
-        mModalState = 0;
-        return;
     default:
         return;
     }

@@ -778,12 +778,13 @@ inline int64* CopyRange64(const int64* first, const int64* last, int64* dst)
     memcpy(dst, first, (uint)((const char*)last - (const char*)first));
     return dst + (last - first);
 }
+struct ListIteratorTag { ListIteratorTag() {} };            // empty EASTL iterator category, passed by value
 struct Int64ListVector {
     int64* mpBegin;                                         // +0x00
     int64* mpEnd;                                           // +0x04
     int64* mpCapacity;                                      // +0x08
 
-    void InsertList(int64* pos, ListNode* first, ListNode* last, ListNode* first2); // 0x00f143c0 (retail pops four arguments)
+    void InsertList(int64* pos, ListNode* first, ListNode* last, ListIteratorTag tag); // 0x00f143c0 (retail pops four arguments)
     void AssignFromList(ListIterator first, ListIterator last, int tag);   // 0x00f16280
 };
 struct Element {
@@ -4773,9 +4774,8 @@ void fixed_vector_int64_32::DoInsertValue(int64_t* position, const int64_t& valu
 }  // namespace eastl
 
 // @ 0x00f143c0
-void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_, ListNode* first2)
+void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_, ListIteratorTag)
 {
-    (void)first2;
     char* self = (char*)this;
     uint32_t* pos = (uint32_t*)pos_;
     uint32_t* first = (uint32_t*)first_;
@@ -5325,7 +5325,7 @@ void Int64ListVector::AssignFromList(ListIterator first, ListIterator last, int 
         CopyRange64(lastPos, mpEnd, p);
         mpEnd -= lastPos - p;
     } else {
-        InsertList(mpEnd, first.mpNode, last.mpNode, first.mpNode);
+        InsertList(mpEnd, first.mpNode, last.mpNode, ListIteratorTag());
     }
 }
 

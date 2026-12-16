@@ -44,3 +44,5 @@
 ../src/game/SPEditors/SPEditorUI.cpp  ?Update@EditorUI@@QAEXH@Z  005de450  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005dec10@EUI@@QAEXI@Z  005dec10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?Init@EditorUI@@QAE_NPAUAppMode@@HIH@Z  005ddd60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?HandleMessage@HandlerSub@@QAE_NIH@Z  005dee70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?EnableBasicEditorButtons@EditorUI@@QAEXHD@Z  005de690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

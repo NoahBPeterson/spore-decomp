@@ -334,33 +334,129 @@ void cSPEditorHandle::LoadProps()
 // @ 0x0047db30
 void cSPEditorHandle::Init(cSPEditorBlock* block, bool loadProps, uint32_t modelKey, uint32_t overdrawKey)
 {
+    struct HV {
+        virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
+        virtual void v4() {} virtual void v5() {} virtual void v6() {} virtual void v7() {}
+        virtual void v8() {} virtual void v9() {} virtual void v10() {} virtual void v11() {}
+        virtual void v12() {} virtual void v13() {}
+        virtual float GetHighlight(int state) { return 0; }
+        virtual float GetOverdrawHighlight(int state) { return 0; }
+        virtual const Vector3* GetColor(Vector3* out, int state) { return out; }
+        virtual const Vector3* GetOverdrawColor(Vector3* out, int state) { return out; }
+        virtual float GetScale() { return 0; }
+    };
+    struct ARC {
+        IUnknown32* mpObject;
+        __forceinline ARC& operator=(IUnknown32* pNew) {
+            IUnknown32* pTemp = mpObject;
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pTemp)
+                pTemp->Release();
+            return *this;
+        }
+    };
+    struct MR {
+        cMWModel* mpObject;
+        __forceinline cMWModel* get() const { return mpObject; }
+        __forceinline MR& operator=(cMWModel* pNew) {
+            cMWModel* pTemp = mpObject;
+            if (pNew)
+                ++pNew->mRefCount;
+            mpObject = pNew;
+            if (pTemp)
+                ((Counted*)pTemp)->Release();
+            return *this;
+        }
+    };
+    struct BS {
+        uint32_t mWord[1];
+        __forceinline uint32_t& word() { return mWord[0]; }
+        __forceinline void set(unsigned i, bool value) {
+            if (i < 0x20) {
+                if (value)
+                    word() |= (1u << (i % 0x20));
+                else
+                    word() &= ~(1u << (i % 0x20));
+            }
+        }
+    };
+    struct H {
+        static __forceinline void ReleaseWorld(cMWModel* p) {
+            p->mWorld->ReleaseModel(p, 0);
+        }
+        static __forceinline void ClearArc(ARC* slot) {
+            if (slot->mpObject)
+                *slot = 0;
+        }
+        static __forceinline void ClearRef(MR* ref) {
+            if (ref->mpObject)
+                *ref = 0;
+        }
+        static __forceinline cIModelWorld* GetWorld(cSPEditorBlock* b) {
+            cIModelWorld* w = (cIModelWorld*)b->mModelWorld;
+            return w;
+        }
+        static __forceinline void SetRef(MR* ref, cMWModel* m) {
+            if (m != ref->mpObject)
+                *ref = m;
+        }
+        static __forceinline void SetArc(ARC* slot, IUnknown32* owner) {
+            if (owner != slot->mpObject)
+                *slot = owner;
+        }
+        static __forceinline void SetFlag0(cMWModel* mdl) {
+            mdl->SetFlag(0);
+            ScratchSlots<1>();
+        }
+        static __forceinline void SetScale(cMWModel* mdl, float scale) {
+            char* tf = (char*)mdl + 8;
+            *(float*)(tf + 0x10) = scale;
+            ++*(uint16_t*)(tf + 2);
+        }
+    };
     this->mCurrentState = 1;
     this->mBlock = block;
-    if (MDL(mModel))
-        DROP_OWNER(MDL(mModel))
-    if (MDL(mOverdrawModel))
-        DROP_OWNER(MDL(mOverdrawModel))
-    {
-        ModelRef* ref = (ModelRef*)&this->mModel;
-        if (ref->mpObject)
-            *ref = 0;
+    if (((MR*)&this->mModel)->get()) {
+        H::ReleaseWorld(((MR*)&this->mModel)->get());
+        H::ClearArc((ARC*)((char*)((MR*)&this->mModel)->get() + 0x64));
     }
-    {
-        ModelRef* ref = (ModelRef*)&this->mOverdrawModel;
-        if (ref->mpObject)
-            *ref = 0;
+    if (((MR*)&this->mOverdrawModel)->get()) {
+        H::ReleaseWorld(((MR*)&this->mOverdrawModel)->get());
+        H::ClearArc((ARC*)((char*)((MR*)&this->mOverdrawModel)->get() + 0x64));
     }
+    H::ClearRef((MR*)&this->mModel);
+    H::ClearRef((MR*)&this->mOverdrawModel);
     if (loadProps) {
         LoadProps();
-        cIModelWorld* world = (cIModelWorld*)this->mBlock->mModelWorld;
+        cIModelWorld* world = H::GetWorld(this->mBlock);
         if (modelKey == 0)
             modelKey = this->mDefaultModelKey[0];
-        if (modelKey)
-            SETUP_MODEL(mModel, modelKey, GetColor, GetHighlight)
+        if (modelKey) {
+            H::SetRef((MR*)&this->mModel, world->CreateModel(modelKey, g_modelGroup, 0));
+            world->RegisterModel(((MR*)&this->mModel)->get());
+            H::SetArc((ARC*)((char*)((MR*)&this->mModel)->get() + 0x64), (IUnknown32*)this);
+            H::SetFlag0(((MR*)&this->mModel)->get());
+            ((BS*)((char*)((MR*)&this->mModel)->get() + 4))->set(1, true);
+            H::SetScale(((MR*)&this->mModel)->get(), ((HV*)this)->GetScale());
+            Vector3 tmp;
+            *(Vector3*)((char*)((MR*)&this->mModel)->get() + 0x4c) = *((HV*)this)->GetColor(&tmp, this->mCurrentState);
+            *(float*)((char*)((MR*)&this->mModel)->get() + 0x58) = ((HV*)this)->GetHighlight(this->mCurrentState);
+        }
         if (overdrawKey == 0 && this->mHasOverdraw)
             overdrawKey = this->mDefaultOverdrawKey[0];
-        if (overdrawKey && this->mHasOverdraw)
-            SETUP_MODEL(mOverdrawModel, overdrawKey, GetOverdrawColor, GetOverdrawHighlight)
+        if (overdrawKey && this->mHasOverdraw) {
+            H::SetRef((MR*)&this->mOverdrawModel, world->CreateModel(overdrawKey, g_modelGroup, 0));
+            world->RegisterModel(((MR*)&this->mOverdrawModel)->get());
+            H::SetArc((ARC*)((char*)((MR*)&this->mOverdrawModel)->get() + 0x64), (IUnknown32*)this);
+            H::SetFlag0(((MR*)&this->mOverdrawModel)->get());
+            ((BS*)((char*)((MR*)&this->mOverdrawModel)->get() + 4))->set(1, true);
+            H::SetScale(((MR*)&this->mOverdrawModel)->get(), ((HV*)this)->GetScale());
+            Vector3 tmp2;
+            *(Vector3*)((char*)((MR*)&this->mOverdrawModel)->get() + 0x4c) = *((HV*)this)->GetOverdrawColor(&tmp2, this->mCurrentState);
+            *(float*)((char*)((MR*)&this->mOverdrawModel)->get() + 0x58) = ((HV*)this)->GetOverdrawHighlight(this->mCurrentState);
+        }
     }
 }
 

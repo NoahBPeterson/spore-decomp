@@ -123,6 +123,7 @@ struct Vector3f {
 struct cObjectPool {
     char mStorage[0x1c];     // the pool's own storage (0x1c bytes)
     char* GetSafe(int id);   // 0x00b721d0 (null when the handle is stale)
+    struct cCell* GetCell(int handle) { return (cCell*)GetSafe(handle); }   // inlined in retail; name inferred
     char* Get(int id);       // 0x00b72210
     int   Alloc();           // 0x00b72160
     void  Free(int id);      // 0x00b72260
@@ -7549,18 +7550,19 @@ void FUN_00e6d560()
 }
 
 // @ 0x00e6d600
-void FUN_00e6d600()
+int FUN_00e6d600()
 {
     IContext* p = FUN_0067de90_s00e6_cbd0()->FUN_007ec160(0, 5);
     p->FUN_007eb820(2);
     p->mOut[0] = gspCellGame_s00e6_cbd0->mpLevelInfo->mField74;
-    cCell* c = (cCell*)gspCellGame_s00e6_cbd0->mCells.GetSafe(gspCellGame_s00e6_cbd0->mHandle411c);
+    cCell* c = gspCellGame_s00e6_cbd0->mCells.GetCell(gspCellGame_s00e6_cbd0->mHandle411c);
     if (c == 0) {
-        p->mOut[1] = (int)c;
-        return;
+        p->mOut[1] = 0;
+        return 0;
     }
-    CellInfo* info = FindCellInfo(c->mKey);
-    p->mOut[1] = *(int*)info;
+    int type = *(int*)FindCellInfo(c->mKey);
+    p->mOut[1] = type;
+    return type;
 }
 
 // @ 0x00e6d680

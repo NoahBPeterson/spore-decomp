@@ -12,6 +12,7 @@ struct cPlanetModel {
 };
 struct ByteVec {
     char* mpBegin; char* mpEnd; char* mpCap;
+    void* mAllocator[2];                   // +0x0c allocator (8 bytes)
     void resize(unsigned int n);           // 0x00b87c70
     ByteVec* CopyCtor(const ByteVec* src); // 0x00b85fb0
     void swap(ByteVec* other);             // 0x00b86980
@@ -20,6 +21,7 @@ struct ByteVec {
 struct Elem18 { char b[0x18]; };
 struct Vec18 {
     Elem18* mpBegin; Elem18* mpEnd; Elem18* mpCap;
+    void* mAllocator[2];                   // +0x0c allocator (8 bytes)
     void Resize(unsigned int n);           // 0x00b85f30
     Vec18* CopyCtor(const Vec18* src);     // 0x00b84b10
     void swap(Vec18* other);               // 0x00b85ea0
@@ -35,13 +37,22 @@ struct cPlanetModelSub {
     char pad1[0x78 - 0x4c];
     void* mpBuf78;          // +0x78
     Vec18 mVerts;           // +0x7c
-    char pad2[0x90 - 0x88];
     ByteVec mBytes;         // +0x90
-    char pad3[0xa4 - 0x9c];
     cLayer* mpLayer;        // +0xa4
     void Shutdown2();
 };
 
+// Empty a vector, then swap it with a copy of itself to drop its capacity.
+static inline void ResizeTo0(ByteVec& v) { v.resize(0); }
+static inline void ResizeTo0(Vec18& v) { v.Resize(0); }
+template <class V> static __forceinline void ClearAndShrink(V& v)
+{
+    if (v.mpEnd - v.mpBegin != 0)
+        ResizeTo0(v);
+    V tmp;
+    tmp.CopyCtor(&v);
+    v.swap(&tmp);
+}
 // @ 0x00b8d320 ?Shutdown2@cPlanetModelSub@@QAEXXZ
 void cPlanetModelSub::Shutdown2()
 {
@@ -53,16 +64,6 @@ void cPlanetModelSub::Shutdown2()
     EAFree(mpBuf78);
     mpBuf48 = 0;
     mpBuf78 = 0;
-    if (mBytes.mpEnd - mBytes.mpBegin != 0) {
-        mBytes.resize(0);
-        ByteVec tmp;
-        tmp.CopyCtor(&mBytes);
-        mBytes.swap(&tmp);
-    }
-    if (mVerts.mpEnd - mVerts.mpBegin != 0) {
-        mVerts.Resize(0);
-        Vec18 tmp;
-        tmp.CopyCtor(&mVerts);
-        mVerts.swap(&tmp);
-    }
+    ClearAndShrink(mBytes);
+    ClearAndShrink(mVerts);
 }

@@ -450,7 +450,7 @@ uint rw::core::thread::Semaphore::Post(int count)
         }
         LONG prev = InterlockedExchangeAdd(&mSemaphoreData.mnCount, count);
         if (prev < 0) {
-            if (count > -prev) {
+            if (count >= -prev) {
                 count = -prev;
             }
             ReleaseSemaphore(mSemaphoreData.mhSemaphore, count, 0);
