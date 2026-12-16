@@ -582,34 +582,14 @@ void __fastcall FUN_00adb8d0(void* self, int /*edx*/, cArguments* args)
         m->tag = 0x0798207d;
         int n = 0;
         const char** av = args->MainArguments(&n, 1, 2);
-        Str8 t;
-        t.b = 0; t.e = 0; t.c = 0;
-        const char* src = av[0];
-        unsigned int len = strlen(src);
-        char* p;
-        char* cap;
-        if (len + 1 > 1) {
-            p = (char*)operator new(len + 1, "Simulator", 0, 0, g_13ebb38, 0xd1);
-            cap = p + len + 1;
-        } else {
-            p = g_1667bac;
-            cap = g_1667bac + 1;
-        }
-        t.b = p; t.e = p; t.c = cap;
-        FUN_011e0744(p, src, len);
-        t.e = p + len;
-        *t.e = 0;
-
-        Str16 w;
+        EStr8 t(av[0]);
+        EStr16 w;
         FUN_0093c6d0(&w, &t);
         ResKey key;
         key.f0 = -1; key.f4 = -1; key.f8 = -1;
         if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
         m->f08 = key.f8;
         m->f10 = key.f0;
-
-        if ((((char*)w.c - (char*)w.b) & ~1) > 2 && w.b) operator_delete_array(w.b);
-        if ((t.c - t.b) > 1 && t.b) operator_delete_array(t.b);
     }
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
