@@ -2279,6 +2279,7 @@ template<class T> struct evector {
     uint32_t mAllocator[2];
     evector(uint32_t n, const uint32_t& allocator);
     T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    void DoFree(T* p, uint32_t n);
     void push_back(const T& value) {
         if (mpEnd < mpCapacity) ::new(mpEnd++) T(value);
         else DoInsertValue(mpEnd, value);
@@ -12444,29 +12445,87 @@ template<> evector<cSPEditorPart*>::evector(uint32_t n, const uint32_t& allocato
 }  // namespace SP
 
 
+// eastl's inlined copy_backward / uninitialized_copy wrappers as retail's /Od body keeps them
+namespace SP {
+namespace wp_aa3c0 {
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+template <typename T>
+inline void WalkBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialDestructor = false;
+    T* f;
+    T* d = dest;
+    for (f = first; f != last; ++f, ++d) {
+    }
+}
+template <typename T>
+inline T* UninitCopyFront(T* first, T* last, T* dest)
+{
+    T* result = uninitialized_copy_ptr(first, last, dest);
+    ScratchSlots<4>();
+    WalkBack(first, last, dest);
+    return result;
+}
+template <typename T>
+inline T* UninitCopyBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialCopy = false;
+    T* result = uninitialized_copy_ptr2(first, last, dest);
+    ScratchSlots<3>();
+    WalkBack(first, last, dest);
+    return result;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTLFree(pBlock);
+}
+}  // namespace wp_aa3c0
+template <class T>
+inline void evector<T>::DoFree(T* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        wp_aa3c0::FreeBlock(p, n * sizeof(T));
+}
+}  // namespace SP
+
 // @ 0x004aa3c0
 namespace SP {
 template<> void evector<WeightedPoint>::DoInsertValue(WeightedPoint* position, const WeightedPoint& value)
 {
     if (mpEnd != mpCapacity) {
         const WeightedPoint* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
         ::new(mpEnd) WeightedPoint(*(mpEnd - 1));
-        {
-            WeightedPoint* d = mpEnd;
-            WeightedPoint* s = mpEnd - 1;
-            while (s != position) *--d = *--s;      // copy_backward
-        }
+        wp_aa3c0::CopyBackward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         WeightedPoint* const pNewData = DoAllocate(nNewSize);
-        WeightedPoint* pNewEnd = uninitialized_copy_ptr(mpBegin, position, pNewData);
+        WeightedPoint* pNewEnd = wp_aa3c0::UninitCopyFront(mpBegin, position, pNewData);
         ::new(pNewEnd) WeightedPoint(value);
-        pNewEnd = uninitialized_copy_ptr2(position, mpEnd, ++pNewEnd);
-        if (mpBegin && ((int*)mpBegin)[-1]) EASTLFree(mpBegin);   // DoFree
+        ++pNewEnd;
+        pNewEnd = wp_aa3c0::UninitCopyBack(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
