@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00549e40/s00549e40_lifted.cpp  _FUN_00549e40  00549e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s00549e40/s00549e40.cpp  ?DoInsertValue@Pod16Vec_54a070@@QAEXPAUPod16_54a070@@ABU2@@Z  0054a070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
