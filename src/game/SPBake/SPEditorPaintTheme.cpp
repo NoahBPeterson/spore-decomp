@@ -311,7 +311,6 @@ struct PaintRbTreeOps : public PaintRbTreeBase {
     PaintRbIter InsertFloat(PaintRbIter pos, const void* value);            // 0x004b5f00
     PaintRbIter* LowerBoundKey16(PaintRbIter* out, const void* key);        // 0x004b5f40
 
-    uint32_t* FindOrInsert4(const uint32_t* key);                           // 0x004b5080
     uint32_t* FindOrInsert28(const uint32_t* key);                          // 0x004b5160
     PaintRbIter* FindByColor(PaintRbIter* out, const ColorKey* key);        // 0x004b5210
     float* FindOrInsertColor(const ColorKey* key);                          // 0x004b5370
@@ -2074,28 +2073,41 @@ void PaintRbTreeBase::Reset()
     mnSize = 0;
 }
 
+// The mapped value of PaintModelTree (map<uint32_t, vector<PaintRegionMap>>): zeroed inline by its
+// default constructor, copied by 0x004b63b0 and destroyed by 0x004b5610.
+struct PaintModelVec {
+    PaintRegionMap* mpBegin;
+    PaintRegionMap* mpEnd;
+    PaintRegionMap* mpCap;
+    uint32_t mAllocator[2];                                                 // allocator, not set by the default constructor
+    PaintModelVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    PaintModelVec(const PaintModelVec& x);                                  // 0x004b63b0
+    ~PaintModelVec();                                                       // 0x004b5610
+};
+struct PaintModelPair {
+    uint32_t first;
+    PaintModelVec second;
+    PaintModelPair(const uint32_t& k, const PaintModelVec& v) : first(k), second(v) {}
+};
+struct PaintModelTreeOps : public PaintRbTreeBase {
+    // The 8-byte result slot retail reserves is an (iterator, bool) pair; only the iterator is read.
+    struct InsertResult { PaintRbIter first; bool second; InsertResult() {} };
+    InsertResult* InsertValue(InsertResult* out, PaintRbIter pos, const PaintModelPair& value);   // 0x004b59e0
+};
+
 // @ 0x004b5080
-uint32_t* PaintRbTreeOps::FindOrInsert4(const uint32_t* key)
+// map::operator[]: find the key's lower bound and insert (key, empty vector) when it is missing.
+PaintMapVector* PaintModelTree::FindOrInsert(const uint32_t* key)
 {
     PaintRbIter found;
     LowerBound(&found, key);
     PaintRbIter end;
     end.Assign(&mAnchor);
-    if (found.mpNode == end.mpNode || *key < *found.Value()) {
-        NodeVecScratch scratchA;
-        scratchA.Construct();
-        PaintUIntNodeVal value;
-        value.mKey = *key;
-        value.mVal = 0;
-        NodeVecScratch scratchB;
-        ((::D_00455cf0*)&scratchB)->FUN_00455cf0((int)(&(scratchA)));
-        PaintRbIter out;
-        InsertVal4(&out, found, &value);
-        found = out;
-        scratchB.Destroy();
-        scratchA.Destroy();
+    if (found == end || ((UIntTree0*)this)->mCompare(*key, (const uint32_t&)(*found).first)) {
+        found = ((PaintModelTreeOps*)this)->InsertValue(&static_cast<PaintModelTreeOps::InsertResult&>(PaintModelTreeOps::InsertResult()), found, PaintModelPair(*key, PaintModelVec()))->first;
     }
-    return found.Value() + 1;
+    ScratchSlots<18>();                              // unused /Od frame
+    return (PaintMapVector*)(found.Value() + 1);
 }
 
 // @ 0x004b5160
