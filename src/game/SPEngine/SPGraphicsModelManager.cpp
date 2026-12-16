@@ -1788,6 +1788,7 @@ struct ListenerMap {          // eastl::map<unsigned, AutoRefCount<IListenerV>> 
     ListenerMap() {}
     struct iterator { RBNodeBase* mpNode; iterator() {} };
     iterator find(const unsigned& key);      // 0x00e5c780
+    void find(RBNodeBase** out, const unsigned& key);   // 0x00e5c780 too, body visible below
     void clear()
     {
         DoNukeSubtree(mAnchor.mpNodeParent);
@@ -1804,7 +1805,7 @@ struct ListenerMap {          // eastl::map<unsigned, AutoRefCount<IListenerV>> 
         --mnSize;
         RBTreeIncrement(position.mpNode);
         RBTreeErase(position.mpNode, &mAnchor);
-        IListenerV* pValue = *(IListenerV* volatile*)&((MapNode*)position.mpNode)->mpValue;
+        IListenerV* pValue = ((MapNode*)position.mpNode)->mpValue;
         if (pValue) pValue->Release();
         EASTL_allocator_deallocate(position.mpNode);
     }
@@ -7328,20 +7329,36 @@ bool ListenerResource::Shutdown()
     return true;
 }
 
+// eastl::rbtree<unsigned, ...>::find (0x00e5c780, matched source in match/slices/s00e5c250), with its body
+// visible here so cl knows it touches only *out: RemoveListener then keeps the map pointer across the call.
+__declspec(noinline) void ListenerMap::find(RBNodeBase** out, const unsigned& key)
+{
+    RBNodeBase* anchor = &mAnchor;
+    MapNode* n = (MapNode*)mAnchor.mpNodeParent;
+    MapNode* lower = (MapNode*)anchor;
+    while (n) {
+        if (n->mKey >= key) {
+            lower = n;
+            n = (MapNode*)n->base.mpNodeLeft;
+        } else {
+            n = (MapNode*)n->base.mpNodeRight;
+        }
+    }
+    if ((RBNodeBase*)lower != anchor && *(const volatile unsigned*)&key >= lower->mKey)
+        *out = (RBNodeBase*)lower;
+    else
+        *out = anchor;
+}
+
 // @ 0x0074f130
 void ListenerResource::RemoveListener(unsigned key)
 {
-    ListenerMap::iterator it = mListeners.find(key);
-    if (it.mpNode != mListeners.end().mpNode)
-    {
-        RBNodeBase* node = it.mpNode;
-        ((MapNode*)node)->mpValue->Notify();
-        --mListeners.mnSize;
-        RBTreeIncrement(node);
-        RBTreeErase(node, &mListeners.mAnchor);
-        IListenerV* pRelease = ((MapNode*)node)->mpValue;
-        if (pRelease) pRelease->Release();
-        EASTL_allocator_deallocate(node);
+    RBNodeBase* node;
+    mListeners.find(&node, key);
+    if (node != mListeners.end().mpNode) {
+        ListenerMap::iterator it;
+        it.mpNode = node;
+        mListeners.erase(it);
     }
 }
 
