@@ -2436,8 +2436,7 @@ public:
     cTerrainSphere_s00e4_3270* GetCurrentTerrainSphere();             // 0x00f67d90 (thiscall)
 };
 cGameNounManager_s00e4_3270* NounManager_s00e4_3270();                           // 0x00b3d300
-struct cKeyCollector { void FUN_00acc800(); };             // 0x00acc800 (thiscall, no arguments)
-cKeyCollector* __stdcall FUN_00b3d480(KeyVector_s00e4_3270* keys);    // 0x00b3d480 (callee pops its argument)
+struct cKeyCollector { void FUN_00acc800(KeyVector_s00e4_3270* keys); };   // 0x00acc800 (thiscall, ret 4)
 class cSPEditorSpeciesManager_s00e4_3270 {
 public:
     cSpeciesProfile_s00e4_3270* GetAvatarProfile();                   // 0x004df420 (thiscall)
@@ -6297,27 +6296,33 @@ void CollectAllSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     keys->erase(pNewEnd, keys->mpEnd);
 }
 
+extern "C" void FUN_00b21080();   // 0x00b21080
+extern "C" void FUN_00d3d420();   // 0x00d3d420
+extern "C" void FUN_00b236c0();   // 0x00b236c0
+extern "C" void FUN_00b1e500();   // 0x00b1e500
 // @ 0x00e43710
 void CollectCivilizationModelKeys(KeyVector_s00e4_3270* keys)
 {
-    if (GetActivePlanet() == 0)
-        return;
-    FUN_00b3d480(keys)->FUN_00acc800();
-    cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
-    GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
-        (void*)0x00b21080, (void*)0x00d3d420, (void*)0x00b236c0, (void*)0x00b1e500, (void*)0x018c816a));
-    if (nouns->mList.mpBegin != nouns->mList.mpEnd) {
-        cGameNoun* pCiv = *nouns->mList.mpBegin;
-        for (uint32_t i = 0; i < 7; ++i) {
-            if (pCiv->HasProperty(gCreaturePropertyIDs[i]))
-                keys->push_back(*pCiv->GetModelTypeKey(gCreaturePropertyIDs[i]));
+    if (GetActivePlanet() != 0) {
+        ((cKeyCollector*)FUN_00b3d480())->FUN_00acc800(keys);
+        cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
+        GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
+            (void*)FUN_00b21080, (void*)FUN_00d3d420, (void*)FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816a));
+        GameDataList& list = nouns->mList;
+        if (list.mpBegin != list.mpEnd) {
+            cGameNoun* pCiv = *list.mpBegin;
+            for (uint32_t i = 0; i < 7; ++i) {
+                if (pCiv->HasProperty(gCreaturePropertyIDs[i]))
+                    keys->push_back(*pCiv->GetModelTypeKey(gCreaturePropertyIDs[i]));
+            }
         }
+        cTerrainSphere_s00e4_3270* pSphere = NounManager_s00e4_3270()->GetCurrentTerrainSphere();
+        keys->push_back(pSphere->mKey1168);
+        KeyVector* kv = (KeyVector*)keys;
+        FUN_004f6b70(kv->begin(), kv->end());
+        uint32_t* pLast = FUN_004f6830(kv->begin(), kv->end());
+        kv->erase(pLast, kv->end());
     }
-    cTerrainSphere_s00e4_3270* pSphere = NounManager_s00e4_3270()->GetCurrentTerrainSphere();
-    keys->push_back(pSphere->mKey1168);
-    SortKeys(keys->mpBegin, keys->mpEnd);
-    ResourceKey_s00e4_3270* pNewEnd = UniqueKeys(keys->mpBegin, keys->mpEnd);
-    keys->erase(pNewEnd, keys->mpEnd);
 }
 
 // @ 0x00e44200
