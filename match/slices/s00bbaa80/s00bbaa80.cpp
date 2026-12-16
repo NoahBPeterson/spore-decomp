@@ -687,49 +687,68 @@ void StarGridSiftDownEq1(uint32_t* self, int slot, int index, char doCmp)
 // ===========================================================================
 // @ 0x00bbb710  grid pass: swap a record up its own measure list
 // ===========================================================================
-void StarGridSiftUpEq0(uint32_t* self, int slot, int index, char doCmp)
+struct GridEdge_bbb710 {
+    uint16_t mTag;
+    int16_t mHandle;
+    float mPos;
+};
+struct GridPair_bbb710 {
+    int mLo, mHi;
+};
+struct GridHandle_bbb710 {
+    int mId;
+    int mField4;
+    int16_t mMax[2];
+    int16_t mMin[2];
+};
+struct Grid_bbb710 {
+    uint32_t mPairMax;              // +0x00
+    uint32_t mField4;               // +0x04
+    uint32_t mnPairs;               // +0x08
+    GridPair_bbb710* mpPairs;       // +0x0c
+    uint32_t mField10;              // +0x10
+    GridHandle_bbb710* mpHandles;   // +0x14
+    uint32_t mField18[2];           // +0x18
+    uint32_t mnEdges;               // +0x20
+    GridEdge_bbb710* mpEdges[2];    // +0x24
+};
+
+void StarGridSiftUpEq0(uint32_t* selfRaw, int slot, int index, char doCmp)
 {
-    uint32_t count = self[8];
-    uint32_t* a = (uint32_t*)(self[5] + index * 16);
-    uint32_t* list = (uint32_t*)self[9 + slot];
-    uint32_t* start = list + (int)(short)*(uint16_t*)((char*)a + 0xc + slot * 2) * 2;
-    uint32_t* end = list + count * 2;
-
-    uint32_t* e = start;
-    for (uint32_t* p = start + 2; p < end; p += 2, e += 2) {
-        if (!(*(float*)(p + 1) < *(float*)(e + 1)))
+    Grid_bbb710* self = (Grid_bbb710*)selfRaw;
+    GridHandle_bbb710* h = &self->mpHandles[index];
+    GridEdge_bbb710* end = self->mpEdges[slot] + self->mnEdges;
+    GridEdge_bbb710* e = self->mpEdges[slot] + h->mMin[slot];
+    GridEdge_bbb710* p = e + 1;
+    for (; p < end; ++p, ++e) {
+        if (!(e->mPos > p->mPos))
             return;
-
-        uint16_t tag = *(uint16_t*)p;
-        if (tag != 0xfffeu) {
-            uint32_t* other = (uint32_t*)(self[5] + (int)(short)*(uint16_t*)((char*)p + 2) * 16);
-            if (tag == 0) {
-                if (doCmp &&
-                    StarGridSlotCmp0(self, slot, (int*)a, (int*)other) &&
-                    self[2] != self[0]) {
-                    int x = (int)a[0];
-                    int y = (int)other[0];
-                    int lo = (x < y) ? x : y;
-                    int hi = (x < y) ? y : x;
-                    int* dst = (int*)(self[3] + self[2] * 8);
-                    dst[0] = lo;
-                    dst[1] = hi;
-                    self[2] = self[2] + 1;
+        if ((short)p->mTag != -2) {
+            GridHandle_bbb710* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 0) {
+                if (doCmp && StarGridSlotCmp0(self, slot, (int*)h, (int*)other) && self->mnPairs != self->mPairMax) {
+                    int lo, hi;
+                    if (h->mId < other->mId) {
+                        lo = h->mId;
+                        hi = other->mId;
+                    } else {
+                        lo = other->mId;
+                        hi = h->mId;
+                    }
+                    GridPair_bbb710* d = &self->mpPairs[self->mnPairs];
+                    d->mLo = lo;
+                    d->mHi = hi;
+                    ++self->mnPairs;
                 }
-                *(uint16_t*)((char*)other + 8 + slot * 2) =
-                    *(uint16_t*)((char*)other + 8 + slot * 2) - 1;
+                --other->mMax[slot];
             } else {
-                *(uint16_t*)((char*)other + 0xc + slot * 2) =
-                    *(uint16_t*)((char*)other + 0xc + slot * 2) - 1;
+                --other->mMin[slot];
             }
         }
-
-        *(uint16_t*)((char*)a + 0xc + slot * 2) =
-            *(uint16_t*)((char*)a + 0xc + slot * 2) + 1;
-
-        uint32_t t0 = e[0], t1 = e[1];
-        e[0] = p[0]; e[1] = p[1];
-        p[0] = t0; p[1] = t1;
+        ++h->mMin[slot];
+        GridEdge_bbb710 t = *e;
+        *e = *p;
+        *p = t;
     }
 }
 
