@@ -714,6 +714,8 @@ namespace SP { void* __cdecl FruitManager(void); }
 void* __cdecl FUN_00b3d3b0();          // returns the global singleton at 0x0167eb10
 void* __cdecl FUN_00401090();
 struct RbtLookup { void* Find(void* out, void* key); };
+struct RangePair_b034f0 { uint32 first; uint32 second; };
+struct RbtRange_b034f0 { RangePair_b034f0* equal_range(RangePair_b034f0* out, const uint32* key); }; // 0x00b02430
 struct Op {
     void* M18660();                    // 0x00b18660 SP::cGameData::cGameData
     void  M03d0();                     // 0x00ac03d0 SP::cInteractionTarget::cInteractionTarget
@@ -5697,25 +5699,26 @@ void cFruitGroup::FillSlots(cFruitGroup* group)
     }
 }
 
+static inline uint32 RangeDistance_b034f0(uint32 first, uint32 last)
+{
+    uint32 n = 0;
+    while (first != last) {
+        first = (uint32)FUN_00921580((void*)first);
+        ++n;
+    }
+    return n;
+}
 // @ 0x00b034f0
 uint8 __stdcall FUN_00b034f0(uint32* out, uint32 key0, uint32 key1, uint32 count, void* owner)
 {
-    uint32 pair[2];
-    ((RbtLookup*)owner)->Find(pair, &key0);
-    uint32 it = pair[0];
-    uint32 end = pair[1];
-    out[0] = it;
-    out[1] = end;
-    uint32 n = 0;
-    if (it != end) {
-        do {
-            it = (uint32)FUN_00921580((void*)it);
-            ++n;
-        } while (it != end);
-        if (n != 0 && n == count)
-            return 1;
-    }
-    return 0;
+    bool result = false;
+    RangePair_b034f0 tmp;
+    RangePair_b034f0& range = *(RangePair_b034f0*)out;
+    range = *((RbtRange_b034f0*)owner)->equal_range(&tmp, &key0);
+    const uint32 n = RangeDistance_b034f0(range.first, range.second);
+    if (n > 0 && n == count)
+        result = true;
+    return result;
 }
 
 // @ 0x00b03550
