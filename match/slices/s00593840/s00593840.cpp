@@ -702,20 +702,23 @@ bool cCollectableItems::FindBestItem(uint64_t* out)
 typedef eastl::hashtable<eastl::pair<uint64_t, bool>, eastl::fixed_hashtable_allocator> ItemFlagMap;
 
 // NM 0x00593a40: register allocation and iterator scheduling differ
+static inline void WriteU32_593a40(EA::IO::IStream* stream, uint32_t v) { EA::IO::WriteUint32(stream, &v, 1, 0); }
+static inline void WriteBool_593a40(EA::IO::IStream* stream, bool v) { EA::IO::WriteBool8(stream, &v, 1); }
 // @ 0x00593a40
 void WriteItemFlagMap(ISerializer* s, ItemFlagMap& map)
 {
     uint32_t count = map.mnElementCount;
-    EA::IO::IStream* stream = s->GetStreamHolder()->GetStream();
-    EA::IO::WriteUint32(stream, &count, 1, 0);
-    for (ItemFlagMap::iterator it = map.begin(); it != map.end(); ++it) {
+    ISerializerStream* __restrict holder = s->GetStreamHolder();
+    WriteU32_593a40(holder->GetStream(), count);
+    for (ItemFlagMap::iterator it = map.begin(), itEnd = map.end(); it != itEnd; ++it) {
+        holder = s->GetStreamHolder();
         uint64_t key = it->first;
-        stream = s->GetStreamHolder()->GetStream();
+        EA::IO::IStream* stream = holder->GetStream();
         EA::IO::WriteUint64(stream, &key, 1, 0);
         s->EndItem();
+        holder = s->GetStreamHolder();
         bool value = it->second;
-        stream = s->GetStreamHolder()->GetStream();
-        EA::IO::WriteBool8(stream, &value, 1);
+        WriteBool_593a40(holder->GetStream(), value);
         s->EndItem();
     }
     s->EndItem();
