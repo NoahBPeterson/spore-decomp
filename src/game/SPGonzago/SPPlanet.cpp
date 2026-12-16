@@ -4196,23 +4196,21 @@ void cStateObject::SetState(int32_t nState, bool bForce)
         return;
     switch (nState) {
     case 0:
-        mnState = nState;
         mbFlagA4 = 1;
         mbFlagA3 = 1;
         break;
+    case 1:
+        break;
     case 2:
-        mnState = nState;
         mField168 = 0;
         break;
     case 3:
-        mnState = nState;
         mbFlagA5 = 1;
         break;
     case 4:
         mbFlagA4 = 0;
         mbFlagA3 = 0;
         mSub.SetData(gStateData);
-        mnState = nState;
         break;
     case 5:
     case 6:
@@ -4221,11 +4219,11 @@ void cStateObject::SetState(int32_t nState, bool bForce)
             mpObject108 = 0;
             pObject->Release();
         }
-        // fall through
-    case 1:
-        mnState = nState;
         break;
+    default:
+        return;
     }
+    mnState = nState;
 }
 
 // @ 0x00b00150
