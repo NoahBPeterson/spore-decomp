@@ -2523,6 +2523,46 @@ void FUN_00dc2ee0(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720**
     FUN_00aca900(begin, first, pred);
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_dc3040 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_dc3040 {
+    Obj_dc3040* mpObject;
+    Ref_dc3040(const Ref_dc3040& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_dc3040() { if (mpObject) mpObject->Release(); }
+    Ref_dc3040& operator=(const Ref_dc3040& x) { return operator=(x.mpObject); }
+    Ref_dc3040& operator=(Obj_dc3040* pObject) {
+        if (pObject != mpObject) {
+            Obj_dc3040* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_dc3040*() const { return mpObject; }
+};
+struct Cmp_dc3040 { float x, y, z; Cmp_dc3040(const Cmp_dc3040& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+const Ref_dc3040& Median_dc3040(const Ref_dc3040& a, const Ref_dc3040& b, const Ref_dc3040& c, Cmp_dc3040 compare);     // 0x00dbf230 eastl::median
+Ref_dc3040* GetPartition_dc3040(Ref_dc3040* first, Ref_dc3040* last, Ref_dc3040 pivotValue, Cmp_dc3040 compare);       // 0x00dc2e40 eastl::get_partition
+void PartialSort_dc3040(Ref_dc3040* first, Ref_dc3040* middle, Ref_dc3040* last, Cmp_dc3040 compare);              // 0x00dc2ee0 eastl::partial_sort
+// @ 0x00dc3040
+void QuickSortImpl_dc3040(Ref_dc3040* first, Ref_dc3040* last, int kRecursionCount, Cmp_dc3040 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_dc3040* const position(GetPartition_dc3040(first, last,
+            Median_dc3040(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_dc3040(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_dc3040(first, last, last, compare);
+}
+
 // @ 0x00dc4560
 extern "C" void __cdecl FUN_00dc4560(void* name, float x, float y, float z) throw(...)
 {
