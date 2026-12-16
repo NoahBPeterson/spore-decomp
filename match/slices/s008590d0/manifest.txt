@@ -30,3 +30,4 @@ slices/s008590d0/jdhuff.cpp  _jpeg_fill_bit_buffer  00859bb0  /O2 /arch:SSE /MD 
 slices/s008590d0/jdhuff.cpp  _jpeg_huff_decode  00859cc0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
 slices/s008590d0/jdhuff.cpp  _process_restart  00859db0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
 slices/s008590d0/jddctmgr.cpp  _jinit_inverse_dct  00859980  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s008590d0/oss_jddctmgr.cpp  _start_pass  00859660  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

@@ -6,3 +6,7 @@ slices/s00873a60/s00873a60.cpp  _png_handle_hIST  00874a80  /O2 /arch:SSE /MD /G
 slices/s00873a60/s00873a60.cpp  _png_handle_pHYs  00874c00  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
 slices/s00873a60/s00873a60.cpp  _png_handle_oFFs  00874d20  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
 slices/s00873a60/s00873a60.cpp  _png_handle_sCAL  00875100  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00873a60/oss_pngrutil.cpp  _png_handle_sRGB  00873f70  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00873a60/oss_pngrutil.cpp  _png_handle_iCCP  00874180  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00873a60/oss_pngrutil.cpp  _png_handle_sPLT  00874340  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00873a60/oss_pngrutil.cpp  _png_handle_pCAL  00874e40  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

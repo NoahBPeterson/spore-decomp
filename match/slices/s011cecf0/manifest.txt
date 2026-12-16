@@ -1,1 +1,2 @@
 slices/s011cecf0/s011cecf0.cpp  _FUN_011cecf0  011cecf0  /O2 /MD /Gy /EHsc /TP
+slices/s011cecf0/oss_conf_def.cpp  ?def_create@@YAPAUconf_st@@PAUconf_method_st@@@Z  011ced30  /O2 /MD /Gy /TP /GS- /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

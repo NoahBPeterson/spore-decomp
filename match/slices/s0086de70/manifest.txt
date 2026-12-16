@@ -1,1 +1,12 @@
 slices/s0086de70/s0086de70.cpp  _FUN_0086de70  0086de70  /O2 /MD /Gy /EHsc /TP
+slices/s0086de70/oss_pngrtran.cpp  _png_do_read_swap_alpha  0086dec0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_read_invert_alpha  0086dff0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_read_filler  0086e0b0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_gray_to_rgb  0086e350  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_rgb_to_gray  0086e4d0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_background  0086ec20  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_gamma  0086fcc0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_expand_palette  008700c0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_expand  008702e0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_dither  008706f0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086de70/oss_pngrtran.cpp  _png_do_read_intrapixel  00870f30  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

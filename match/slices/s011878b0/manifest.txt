@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 slices/s011878b0/s011878b0.cpp  ?FUN_011878b0@@YAHHH@Z  011878b0  /O2 /MD /Gy /EHsc /TP
+slices/s011878b0/oss_bn_ctx.cpp  _BN_POOL_get  01187990  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011878b0/oss_bn_gcd.cpp  _BN_mod_inverse_no_branch  01187be0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

@@ -1,1 +1,3 @@
 slices/s011c9390/s011c9390.cpp  _FUN_011c9390  011c9390  /O2 /MD /Gy /EHsc /TP
+slices/s011c9390/oss_ec_mult.cpp  _ec_pre_comp_free  011c93b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011c9390/oss_ec_mult.cpp  _ec_pre_comp_clear_free  011c9410  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

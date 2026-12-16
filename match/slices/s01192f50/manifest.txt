@@ -1,1 +1,2 @@
 slices/s01192f50/s01192f50.cpp  _FUN_01192f50  01192f50  /O2 /MD /Gy /EHsc /TP
+slices/s01192f50/oss_ssl_ciph.cpp  _ssl_cipher_get_evp  01193050  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

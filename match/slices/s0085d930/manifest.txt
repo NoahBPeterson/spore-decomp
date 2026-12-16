@@ -2,3 +2,8 @@ slices/s0085d930/s0085d930.cpp  ?FUN_0085e630@@YAXHHHHHPAHH@Z  0085e630  /O2 /MD
 slices/s0085d930/s0085d930.cpp  ?FUN_0085e6b0@@YAXHHHHHPAH@Z  0085e6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0085d930/s0085d930.cpp  ?FUN_0085e760@@YAXHHHHHPAHH@Z  0085e760  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0085d930/s0085d930.cpp  ?FUN_0085e5c0@@YAXH@Z  0085e5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0085d930/oss_jdphuff.cpp  _decode_mcu_DC_first  0085d930  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085d930/oss_jdphuff.cpp  _decode_mcu_AC_first  0085db80  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085d930/oss_jdphuff.cpp  _decode_mcu_DC_refine  0085ddd0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085d930/oss_jdphuff.cpp  _decode_mcu_AC_refine  0085ded0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s0085d930/oss_jdphuff.cpp  _start_pass_phuff_decoder  0085e2d0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

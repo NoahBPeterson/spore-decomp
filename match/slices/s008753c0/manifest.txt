@@ -1,2 +1,5 @@
 # source  symbol  va  flags
 slices/s008753c0/s008753c0.cpp  _FUN_008753c0  008753c0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s008753c0/oss_pngrutil.cpp  _png_handle_zTXt  008754e0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008753c0/oss_pngrutil.cpp  _png_handle_unknown  00875640  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008753c0/oss_pngrutil.cpp  _png_read_finish_row  008757c0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

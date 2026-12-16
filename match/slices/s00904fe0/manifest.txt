@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 slices/s00904fe0/s00904fe0.cpp  ?FUN_00904fe0@@YAHH@Z  00904fe0  /O2 /MD /Gy /EHsc /TP
+slices/s00904fe0/oss_xmlparse.cpp  _dtdReset  009050d0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP

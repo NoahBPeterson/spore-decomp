@@ -1,1 +1,0 @@
-0119dd40 492 /O2 /MD /Gy /TP FAIL - complete; harness fault on the switch's generated jump table (5 valid inputs, 5.0% coverage): `execution` mismatch, our object faults at its own dispatch address while the original returns 1. Switch arms and the IP-address body are literal transcriptions of the original; size 496 vs 492.

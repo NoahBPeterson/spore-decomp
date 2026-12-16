@@ -29,3 +29,5 @@ slices/s0087bdc0/s0087bdc0.cpp  ?EA_Gimex_AddImportFormat@@YAXPAX@Z    0087d590 
 slices/s0087bdc0/s0087bdc0.cpp  ?FUN_0087d5b0@@YAXPAX@Z                0087d5b0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0087bdc0/s0087bdc0.cpp  ?FUN_0087d5d0@@YAHPA_WHPB_W1@Z         0087d5d0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0087bdc0/s0087bdc0.cpp  ?FUN_0087d690@@YAHHPB_W_W@Z            0087d690  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0087bdc0/oss_trees.cpp  _compress_block  0087bdc0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087bdc0/oss_trees.cpp  _set_data_type  0087c1c0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 slices/s00876fb0/s00876fb0.cpp  _FUN_00876fb0  00876fb0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00876fb0/oss_pngtrans.cpp  _png_do_strip_filler  00877000  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

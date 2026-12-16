@@ -1,1 +1,2 @@
 slices/s011c8bf0/s011c8bf0.cpp  _FUN_011c8bf0  011c8bf0  /O2 /MD /Gy /EHsc /TP
+slices/s011c8bf0/oss_ui_lib.cpp  _UI_get0_test_string  011c8c10  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

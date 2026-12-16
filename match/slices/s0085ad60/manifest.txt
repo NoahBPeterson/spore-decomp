@@ -3,3 +3,4 @@
 slices/s0085ad60/s0085ad60.cpp  ?FUN_0085ad60@@YAXPAUReader@@III@Z  0085ad60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0085ad60/s0085ad60.cpp  ?FUN_0085af20@@YAXPAUReader@@III@Z  0085af20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0085ad60/s0085ad60.cpp  ?FUN_0085af50@@YAXPAUReader@@H@Z  0085af50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0085ad60/oss_jdmainct.cpp  _jinit_d_main_controller  0085afd0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

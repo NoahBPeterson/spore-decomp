@@ -1,2 +1,5 @@
 # source  symbol  va  flags
 slices/s008664e0/s008664e0.cpp  ?FUN_008664e0@@YAXH@Z  008664e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s008664e0/oss_jquant2.cpp  _finish_pass1  00866580  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s008664e0/oss_jquant2.cpp  _start_pass_2_quant  008665b0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s008664e0/oss_jquant2.cpp  _jinit_2pass_quantizer  00866700  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

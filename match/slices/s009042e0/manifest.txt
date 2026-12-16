@@ -1,2 +1,3 @@
 
 slices/s009042e0/s009042e0_lift.cpp  ?FUN_009042e0@@YAHH@Z  009042e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s009042e0/oss_xmlparse.cpp  _build_node  00904400  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP

@@ -30,3 +30,4 @@ slices/s00859e20/jdinput.cpp  _jinit_input_controller  0085a9a0  /O2 /arch:SSE /
 slices/s00859e20/jdmainct.cpp  _alloc_funny_pointers  0085a9f0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
 slices/s00859e20/jdmainct.cpp  _make_funny_pointers  0085aaa0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
 slices/s00859e20/jdmainct.cpp  _set_wraparound_pointers  0085abe0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00859e20/oss_jdmainct.cpp  _set_bottom_pointers  0085acc0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
