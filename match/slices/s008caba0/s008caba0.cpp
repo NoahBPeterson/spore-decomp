@@ -431,13 +431,13 @@ uint32 ReadLowUnsignedNumber(InputStream* in)
 // @ 0x008cb520
 // Grow the point arrays so that `count` points fit, copying the existing points.  The glyph
 // arrives in ECX and the count in EAX.
-void AllocatePointSpaceIfNeeded(GlyphClass* g, int32 count)
+static __declspec(noinline) void AllocatePointSpaceIfNeeded(GlyphClass* g, int32 count)
 {
     if (count > g->pointCount32) {
+        void* oldBase = g->x50;
         int16* oldOox = g->oox;
         int16* oldOoy = g->ooy;
         uint8* oldOn = g->onCurve;
-        void* oldBase = g->x50;
         int n;
         int16* newOox;
         int16* newOoy;
@@ -461,6 +461,13 @@ void AllocatePointSpaceIfNeeded(GlyphClass* g, int32 count)
             tsi_DeAllocMem(mem, oldBase);
     }
 }
+
+// Stand-in caller: keeps the file-local helper above and its register arguments.
+void GrowGlyphPoints(GlyphClass* g, int32 count)
+{
+    AllocatePointSpaceIfNeeded(g, count);
+}
+
 
 // @ 0x008cb5e0
 // Open a sub-stream on one glyph's 'glyf' data, storing its length in *len.  The font arrives

@@ -29,3 +29,4 @@
 ../src/game/SPBake/_at_00520000.cpp  ?CreatePlaceholderTextures@@YA_NHHHPAH0PAM@Z  0052a400  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  _HSVtoRGB  0052a030  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?LoadSkinnerMesh@@YA_NHH@Z  0052a700  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  _SkinPaintBuild  0052b340  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

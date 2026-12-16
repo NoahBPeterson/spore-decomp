@@ -629,7 +629,8 @@ bool obj_init()
     bool ok;
 
     spInletClass = class_new(*gensym(&s, "inlet"), 0, 0, 0x28, 1, 0);
-    ok = spInletClass != 0;
+    ok = true;
+    ok &= spInletClass != 0;
     ok &= FUN_00a47f10((S_00a47f10*)spInletClass, (void*)inlet_bang);
     ok &= FUN_00a47f30((S_00a47f30*)spInletClass, (void*)inlet_float);
     ok &= FUN_00a47f50(spInletClass, (void*)inlet_symbol);

@@ -1,6 +1,5 @@
 # va  diff  reason
 00a62ec0   53  custom-register ABI: `iface` arrives in edi, sym/sym2/p4/p5 on the stack; cannot be expressed in plain C++ without naked asm [equiv UNSUPPORTED 0/400 valid, fault(read)] [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 esp]
-00a630c0  270  x_input_setup: many gensym/class_new/class_addcreator calls; register allocation and call-argument materialisation differ [equiv UNSUPPORTED 0/400 valid, fault(read)]
 00a634a0  245  InputParseSymbols: large multi-branch parser; register allocation + local buffer scheduling differ [equiv UNSUPPORTED 2 unresolved references: _memcpy_f, _strchr_f]
 00a635d0   18  GetGroupSymbol: only the three global-symbol load ordering (eax/edx/ecx) differs [equiv UNSUPPORTED 0/400 valid, fault(read)] [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 memory]
 00a63860   87  EraseEvent: original keeps `this` in edi / bool in bl; register allocation artifact [equiv PASS 376 valid, 100.0% cov]

@@ -64,3 +64,5 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?FastAtan2@@YAOMM@Z  00a78d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?set@cHaltonSequence2@Swarm@EA@@QAEXH@Z  00a7c3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?GetBounds@cMapInfo@Swarm@EA@@QAEXPAM@Z  00a75750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?cMapInfo_SortRect3@Swarm@EA@@YAXPAMPBM1@Z  00a75410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?cMapInfo_SortRect3R@Swarm@EA@@YAXPAMPBM1@Z  00a75480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

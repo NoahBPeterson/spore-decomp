@@ -275,15 +275,17 @@ void cAddressRepLookupSet::AutoDatabaseAdd()
     mbLookedForDBFiles = true;
 
     wchar_t aPath[0x104];
-    const wchar_t* pA = 0;
-    const wchar_t* pB = 0;
-    wchar_t* pName = 0;
+    const wchar_t* pA;
+    const wchar_t* pB;
+    wchar_t* pName;
 
     GetApplicationPath(aPath);
+    pName = 0;
     EA::IO::FUN_00930dd0((wchar_t const*)aPath, (wchar_t const**)((wchar_t**)&pB), (wchar_t const**)((wchar_t**)&pA), (wchar_t const**)&pName);
-    wcscpy(pName, L".map");
+    wchar_t* pExtension = pName;
+    wcscpy(pExtension, L".map");
     if (EA::IO::File::Exists(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
-    wcscpy(pName, L".pdb");
+    wcscpy(pExtension, L".pdb");
     if (EA::IO::File::Exists(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
 }
 

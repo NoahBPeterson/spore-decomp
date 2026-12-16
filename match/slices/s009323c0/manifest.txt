@@ -12,3 +12,4 @@ slices/s009323c0/s009323c0.cpp  ?SetStream@EA_IO_IniFile@@QAE_NPAX@Z  009330c0  
 slices/s009323c0/s009323c0.cpp  ?EnsureDirectoryExists@@YA_NPB_W@Z  00932ae0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s009323c0/s009323c0.cpp  ?GetEncoding@EA_IO_IniFile@@QAEHXZ  00933250  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s009323c0/s009323c0.cpp  ?Init@StackArrayChar256@@QAEPADPADH@Z  009332d0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s009323c0/s009323c0.cpp  ?CreateTempFileW@@YA_NPA_WPB_W11@Z  00932580  /O2 /MD /Gy /EHsc /TP /GS-

@@ -786,7 +786,7 @@ void EA::Swarm::cMapInfo_SortRect3(float* out, const float* b, const float* a)
     const float* p3 = (a[3] < b[3]) ? a + 3 : b + 3;
     const float* p2 = (a[2] < b[2]) ? a + 2 : b + 2;
     const float* p1 = (a[1] < b[1]) ? a + 1 : b + 1;
-    const float* p0 = (a[0] < b[0]) ? a : b;
+    const float* __restrict p0 = (a[0] < b[0]) ? a : b;
     *out = p0[0];
     out[1] = p1[0];
     out[2] = p2[0];
@@ -801,7 +801,7 @@ void EA::Swarm::cMapInfo_SortRect3R(float* out, const float* b, const float* a)
     const float* p3 = (a[3] > b[3]) ? a + 3 : b + 3;
     const float* p2 = (a[2] > b[2]) ? a + 2 : b + 2;
     const float* p1 = (a[1] > b[1]) ? a + 1 : b + 1;
-    const float* p0 = (a[0] > b[0]) ? a : b;
+    const float* __restrict p0 = (a[0] > b[0]) ? a : b;
     out[0] = *p0;
     out[1] = *p1;
     out[2] = *p2;

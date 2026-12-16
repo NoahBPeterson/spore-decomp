@@ -1167,7 +1167,7 @@ uint32_t RefineMinMaxColors(const uint32_t* px, uint32_t* out)
 }
 
 // @ 0x007ae5b0
-void PackAlpha4BitBlock(const uint8_t* src, uint8_t* dst, int stride)
+static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, uint8_t* dst, int stride)
 {
     const uint8_t* p = src;
     for (int i = 0; i < 4; i++) {
@@ -1176,6 +1176,13 @@ void PackAlpha4BitBlock(const uint8_t* src, uint8_t* dst, int stride)
         p += stride;
     }
 }
+
+// Stand-in caller: keeps the file-local helper above and its register arguments.
+void PackAlpha4Bits(const uint8_t* src, uint8_t* dst, int stride)
+{
+    PackAlpha4BitBlock(src, dst, stride);
+}
+
 
 // @ 0x007ae660
 void InterpolatedAlphaBlock(int hi, int lo, const uint8_t* src, uint8_t* dst)

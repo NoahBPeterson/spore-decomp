@@ -27,7 +27,6 @@
                 and the `(baseOff+3)&~3` rounding use different registers
 011fdba0   26  Ctl::SetFrame: complete; the memcpy inlining and the -1.0f path order differ
                 against a register copy of 0.0f instead of fs:[0]
-011fdc30   20  Ctl::SetFormat: complete; the format test ((u8)fmt==1 && (u8)(fmt>>8)==3 &&
                 byte2==0) is 3 compares in both, registers differ
 011fdc70  169  Ctl::Init: complete; the Alloc call, the align round-up of the key table and the [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 memory]
                 ten field stores use different registers than the prebuilt object

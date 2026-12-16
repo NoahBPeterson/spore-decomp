@@ -104,7 +104,7 @@ void __thiscall cUberTool::AppendEntry(void* src, bool add)
             if (*it == e) break;
             it++;
         } while (it != end);
-        if (it != end) return;
+        if (it != mEntries.end) return;
     }
     Entry* tmp = e;
     if (tmp) tmp->v0();
