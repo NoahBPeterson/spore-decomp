@@ -4462,6 +4462,54 @@ void cMissionPanel::FUN_00e17570(void* mission)
 {
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e17b30 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e17b30 {
+    Obj_e17b30* mpObject;
+    Ref_e17b30(const Ref_e17b30& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e17b30() { if (mpObject) mpObject->Release(); }
+    Ref_e17b30& operator=(const Ref_e17b30& x) { return operator=(x.mpObject); }
+    Ref_e17b30& operator=(Obj_e17b30* pObject) {
+        if (pObject != mpObject) {
+            Obj_e17b30* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e17b30*() const { return mpObject; }
+};
+struct Cmp_e17b30 {
+    bool operator()(Obj_e17b30* a, Obj_e17b30* b) const;   // 0x00e13160
+};
+void MakeHeap_e17b30(Ref_e17b30* first, Ref_e17b30* last, Cmp_e17b30 compare);   // 0x00e174d0 eastl::make_heap
+void AdjustHeap_e17b30(Ref_e17b30* first, int topPosition, int heapSize, int position, Ref_e17b30 value, Cmp_e17b30 compare); // 0x00e15f20 eastl::adjust_heap
+void PopHeap_e17b30(Ref_e17b30* first, Ref_e17b30* last, Cmp_e17b30 compare);    // 0x00e17520 eastl::pop_heap
+inline void SortHeap_e17b30(Ref_e17b30* first, Ref_e17b30* last, Cmp_e17b30 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_e17b30(first, last, compare);
+}
+// @ 0x00e17b30
+void PartialSort_e17b30(Ref_e17b30* first, Ref_e17b30* middle, Ref_e17b30* last, Cmp_e17b30 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e17b30(first, middle, compare);
+    for (Ref_e17b30* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_e17b30 temp(*i);
+            *i = *first;
+            AdjustHeap_e17b30(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e17b30(first, middle, compare);
+}
+
 // @ 0x00e17c10
 void cUIMissionCard::UpdateDetails(char flag)
 {    if (m_mission == 0) {
