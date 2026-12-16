@@ -2502,13 +2502,17 @@ struct Vector3T_s0048_dcd0 {
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
-struct Vector3Val : Vector3T_s0048_dcd0 {
+struct Vector3Copy_s0048_dcd0 : Vector3T_s0048_dcd0 {
+    Vector3Copy_s0048_dcd0() {}
+    Vector3Copy_s0048_dcd0(const Vector3Copy_s0048_dcd0& v);            // @ 0x4098a0
+};
+struct Vector3Val : Vector3Copy_s0048_dcd0 {
     Vector3Val() {}
-    Vector3Val(const Vector3Val& v);                                    // @ 0x4098a0
 };
 struct cSPVector3_s0048_dcd0 : Vector3T_s0048_dcd0 {
     cSPVector3_s0048_dcd0() {}
     __forceinline cSPVector3_s0048_dcd0(const Vector3T_s0048_dcd0& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s0048_dcd0(float a, float b, float c) { x = a; y = b; z = c; }
     cSPVector3_s0048_dcd0& operator=(const Vector3T_s0048_dcd0& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 struct hkBool_s0048_dcd0 {
@@ -2524,13 +2528,15 @@ struct __declspec(align(16)) hkVector4_s0048_dcd0 {
     __forceinline void operator=(const hkVector4_s0048_dcd0& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
     __forceinline hkReal& operator()(int i) { return (&x)[i]; }
     __forceinline const hkReal& operator()(int i) const { return (&x)[i]; }
-    __forceinline void setInterpolate4(const hkVector4_s0048_dcd0& v0, const hkVector4_s0048_dcd0& v1, hkReal t)
+    __forceinline void setInterpolate4(const hkVector4_s0048_dcd0& v0, const hkVector4_s0048_dcd0& v1, const hkReal& tr)
     {
+        hkReal t = tr;
         const hkReal s = 1.0f - t;
-        (*this)(0) = s * v0(0) + t * v1(0);
-        (*this)(1) = s * v0(1) + t * v1(1);
-        (*this)(2) = s * v0(2) + t * v1(2);
-        (*this)(3) = s * v0(3) + t * v1(3);
+        hkVector4_s0048_dcd0& self = *this;
+        self(0) = s * v0(0) + t * v1(0);
+        self(1) = s * v0(1) + t * v1(1);
+        self(2) = s * v0(2) + t * v1(2);
+        self(3) = s * v0(3) + t * v1(3);
     }
 };
 struct hkMatrix3_s0048_dcd0 {
@@ -2580,7 +2586,7 @@ struct hkCollidable_s0048_dcd0 : hkCdBody_s0048_dcd0 {
     hkReal m_allowedPenetrationDepth;
     void* getOwner() const { return (char*)this + m_ownerOffset; }
 };
-struct hkQuaternion_s0048_dcd0 {
+struct __declspec(align(16)) hkQuaternion_s0048_dcd0 {
     hkReal x, y, z, w;
     __forceinline hkQuaternion_s0048_dcd0() {}
     __forceinline hkQuaternion_s0048_dcd0(const hkQuaternion_s0048_dcd0& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
@@ -2614,7 +2620,7 @@ struct hkContactPoint_s0048_dcd0 {
     hkVector4_s0048_dcd0 m_position;
     hkVector4_s0048_dcd0 m_separatingNormal;
     const hkVector4_s0048_dcd0& getPosition() const { return m_position; }
-    hkReal getDistance() const { return m_separatingNormal(3); }
+    const hkReal& getDistance() const { return m_separatingNormal(3); }
     void setDistance(hkReal d) { m_separatingNormal(3) = d; }
 };
 struct hkRootCdPoint_s0048_dcd0 {
@@ -2679,6 +2685,7 @@ struct cSPEditorBlock_s0048_dcd0 {
     char pad2c[0x18c - 0x2c];
     hkRigidBody_s0048_dcd0* mpRigidBody;                   // +0x18c
     Matrix3_s0048_dcd0 GetNeutralOrientation(Vector3Val direction);    // @ 0x4494b0 (ret 0x10)
+    hkRigidBody_s0048_dcd0* GetRigidBody() { return mpRigidBody; }
 };
 Vector3T_s0048_dcd0 operator*(const float& s, const Vector3T_s0048_dcd0& v);              // @ 0x41de40
 Vector3T_s0048_dcd0 operator+(const Vector3T_s0048_dcd0& a, const Vector3T_s0048_dcd0& b);           // @ 0x41dc10
@@ -2690,9 +2697,7 @@ __forceinline cSPVector3_s0048_dcd0 ToSPVector3_s0048_dcd0(const hkVector4_s0048
     float x = v(0);
     float y = v(1);
     float z = v(2);
-    cSPVector3_s0048_dcd0 r;
-    r.x = x; r.y = y; r.z = z;
-    return r;
+    return cSPVector3_s0048_dcd0(x, y, z);
 }
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 // ---- items of slice s0048dcd0 end
@@ -6977,7 +6982,6 @@ void* HkObj::F_48dc50(HkObj* src)
 namespace SP { namespace EditorUtils {
 bool GetMissStackingPosition(cSPEditorBlock_s0048_dcd0* block, BlockList& piles, Vector3Val position, Vector3Val direction, Matrix3_s0048_dcd0 orientation, cSPVector3_s0048_dcd0* outPosition)
 {
-    (void)orientation;
     cSPEditorModel_s0048_dcd0* model = block->mEditorModel;
     int noParent = 0;
     int filterInfo = 1;
@@ -6989,52 +6993,36 @@ bool GetMissStackingPosition(cSPEditorBlock_s0048_dcd0* block, BlockList& piles,
     collector.resetInline();
     hkLinearCastInput_s0048_dcd0 input;
 
-    float top = model->GetMaxHeight();
-    float span = top - model->GetMinHeight();
+    float span = model->GetMaxHeight() - model->GetMinHeight();
     float grid = model->GetGridSize();
-    const float& extra = Max(grid, span);
-    float distance = VectorLength(position) + extra;
+    float distance = VectorLength(position) + Max(grid, span);
     cSPVector3_s0048_dcd0 target = position + distance * direction;
     float tmp[4];
     input.m_to = *(hkVector4_s0048_dcd0*)F_48e510(tmp, (Vec4T&)target);
 
     bool found = false;
-    if (block != 0) {
-        hkRigidBody_s0048_dcd0* rb = block->mpRigidBody;
-        if (rb != 0) {
-            hkRigidBody_s0048_dcd0* rb2 = block->mpRigidBody;
-            hkMotion_s0048_dcd0* motion = rb2->getRigidMotion();
-            hkQuaternion_s0048_dcd0 savedRotation(motion->getRotation());
-
-            Matrix3_s0048_dcd0 neutral = block->GetNeutralOrientation(direction);
-            hkRotation_s0048_dcd0 rotation;
-            ToHkRotation(neutral, rotation);
-            hkTransform_s0048_dcd0 castTransform;
-            castTransform = rb->getRigidMotion()->getTransform();
-            castTransform.setRotation(rotation);
-            rb->setTransform(castTransform);
-
-            hkVector4_s0048_dcd0 start(position[0], position[1], position[2], 0.0f);
-            rb->setPosition(start);
-
-            hkRigidBody_s0048_dcd0* body = block->mpRigidBody;
-            model->GetPhysicsWorld()->World()->linearCast(body->getCollidable(), input, collector, 0);
-
-            bool hit = collector.hasHit();
-            if (hit) {
-                hkRigidBody_s0048_dcd0* hitBody = hkGetRigidBody_s0048_dcd0(collector.getHit().m_rootCollidableB);
-                if (hitBody != model->GetPhysicsWorld()->GetGroundBody()) {
-                    float fraction = collector.getHit().m_contact.getDistance();
-                    hkMotion_s0048_dcd0* m = block->mpRigidBody->getRigidMotion();
-                    const hkVector4_s0048_dcd0& cur = m->getPosition();
-                    hkVector4_s0048_dcd0 blended;
-                    blended.setInterpolate4(cur, input.m_to, fraction);
-                    *outPosition = ToSPVector3_s0048_dcd0(blended);
-                    found = true;
-                }
+    int unused = 0;   // dead local in retail (stored, never read)
+    if (block != 0 && block->GetRigidBody() != 0) {
+        hkQuaternion_s0048_dcd0 savedRotation(block->GetRigidBody()->getRigidMotion()->getRotation());
+        Matrix3_s0048_dcd0 neutral = block->GetNeutralOrientation(direction);
+        hkRotation_s0048_dcd0 rotation;
+        ToHkRotation(neutral, rotation);
+        hkTransform_s0048_dcd0 castTransform(block->GetRigidBody()->getRigidMotion()->getTransform());
+        castTransform.setRotation(rotation);
+        block->GetRigidBody()->setTransform(castTransform);
+        hkVector4_s0048_dcd0 start(position[0], position[1], position[2], 0.0f);
+        block->GetRigidBody()->setPosition(start);
+        model->GetPhysicsWorld()->World()->linearCast(block->GetRigidBody()->getCollidable(), input, collector, 0);
+        if (collector.hasHit()) {
+            if (hkGetRigidBody_s0048_dcd0(collector.getHit().m_rootCollidableB) != model->GetPhysicsWorld()->GetGroundBody()) {
+                float fraction = collector.getHit().m_contact.getDistance();
+                hkVector4_s0048_dcd0 blended;
+                blended.setInterpolate4(block->GetRigidBody()->getRigidMotion()->getPosition(), input.m_to, fraction);
+                *outPosition = ToSPVector3_s0048_dcd0(blended);
+                found = true;
             }
-            rb->setRotation(savedRotation);
         }
+        block->GetRigidBody()->setRotation(savedRotation);
     }
     model->NumberBlocks();
     model->GetPhysicsWorld()->SetDefaultFloorFilter();
