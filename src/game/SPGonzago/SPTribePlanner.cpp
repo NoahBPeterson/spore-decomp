@@ -3145,18 +3145,37 @@ void PlannerStepVector::FUN_00ce5a80()
     ((C_00ae6970*)&value.mWorkers)->Run();
 }
 
+// value_type() for resize: the fixed_vector member's allocator field (+0x30) is cleared before the
+// inline buffer pointers, as its base is built first.
+struct PlannerStepDataT_s00ce5b30 : PlannerStepData {
+    __forceinline PlannerStepDataT_s00ce5b30(int) {
+        mID = 0;
+        mState = 0;
+        mFrequency = 0;
+        mCheckTime = 0.0f;
+        mFoodRequired = 0;
+        mFoodAccumulated = 0.0f;
+        mbCheck = 0;
+        mWorkers.mPad0c2 = 0;
+        mWorkers.mpBegin = (void*)&mWorkers.mSlot0;
+        mWorkers.mpEnd = (void*)&mWorkers.mSlot0;
+        mWorkers.mpCapacityEnd = (void*)(&mWorkers.mSlot0 + 8);
+        mWorkers.mPad38 = 0;
+    }
+};
+struct PlannerStepErase_s00ce5b30 {
+    void erase(PlannerStepData* first, PlannerStepData* last);   // 0x00ce5650 (thiscall)
+};
+
 // @ 0x00ce5b30
 void PlannerStepVector::FUN_00ce5b30(uint32_t nCount)
 {
-    PlannerStepData* pEnd = mpEnd;
-    PlannerStepData* pBegin = mpBegin;
-    if (nCount > (uint32_t)(pEnd - pBegin)) {
-        PlannerStepData value;
-        FUN_00ce57e0(pEnd, nCount - (uint32_t)(pEnd - pBegin), &value);
+    if (nCount > (uint32_t)(mpEnd - mpBegin)) {
+        PlannerStepDataT_s00ce5b30 value(0);
+        FUN_00ce57e0(mpEnd, nCount - (uint32_t)(mpEnd - mpBegin), &value);
         ((C_00ae6970*)&value.mWorkers)->Run();
-        return;
-    }
-    FUN_00ce5650(pBegin + nCount, pEnd);
+    } else
+        ((PlannerStepErase_s00ce5b30*)this)->erase(mpBegin + nCount, mpEnd);
 }
 
 // @ 0x00ce5c40
