@@ -70,6 +70,7 @@ struct Tree {
     RBNode** find(RBNode** out, const unsigned* key);                 // 0x00e5c780
     struct IterBool* InsertID(struct IterBool* out, struct IDPair* v, struct Tag t); // 0x0069e770
     Iter* InsertHint(Iter* out, Iter pos, struct IDPair* v, struct Tag t); // 0x0069e8f0
+    inline Iter insert(Iter pos, struct IDPair* v);
     IterBool* InsertClass(IterBool* out, struct ClassPair* v, Tag t); // 0x0069eea0
     void* IndexID(const unsigned* key);                               // operator[]
 };
@@ -392,6 +393,7 @@ bool cObjDB::HasKey(const ResKey* key)
 }
 
 // 0x0069e9e0 onGetSPSerializable, 0x0069eb60 map operator[]
+inline Iter Tree::insert(Iter pos, IDPair* v) { Iter r; InsertHint(&r, pos, v, Tag()); return r; }
 // @ 0x0069eb60
 void* Tree::IndexID(const unsigned* key)
 {
@@ -408,8 +410,7 @@ void* Tree::IndexID(const unsigned* key)
     if (lb == &mAnchor || *key < *(unsigned*)((char*)lb + 0x10)) {
         AR tmp;
         IDPair v(*key, tmp);
-        Iter r;
-        InsertHint(&r, Iter(lb), &v, Tag());
+        Iter r = insert(Iter(lb), &v);
         __assume(v.second.p == 0);
         __assume(tmp.p == 0);
         lb = r.n;
