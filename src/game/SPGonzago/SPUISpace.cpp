@@ -12119,21 +12119,24 @@ void SP::cSPUISpaceTrading::FUN_01077e20()
 }
 
 // @ 0x01077f10
-cScrollElem** __cdecl FUN_01077f10(cScrollElem** pOut, cScrollElem* first, cScrollElem* last, cScrollElem* value)
+// first/last are by-value iterator structs (they stay in their stack homes, as in retail)
+struct ScrollIt { cScrollElem* p; };
+cScrollElem** __cdecl FUN_01077f10(cScrollElem** pOut, ScrollIt first, ScrollIt last, cScrollElem* value)
 {
     *pOut = value;
-    while (first != last) {
+    while (first.p != last.p) {
         cScrollElem* d = *pOut;
         if (d != 0) {
-            void* p = first->mpObj;
+            cScrollElem* f = first.p;
+            void* p = f->mpObj;
             d->mpObj = p;
             if (p != 0)
                 ((Fn_v_p)VTSLOT(p, 4))(p);
-            d->mField4 = first->mField4;
-            d->mByte8 = first->mByte8;
+            d->mField4 = f->mField4;
+            d->mByte8 = f->mByte8;
         }
         ++(*pOut);
-        ++first;
+        ++first.p;
     }
     return pOut;
 }
