@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 010ceb50  50  complete; difftest PASS (225 valid, 100% cov). createShapeBvAgent; the word-sized class-tag store and the argument shuffle into the ctor differ. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#1 edx]
 010cecf0  99  complete; difftest PASS (400 valid, 100% cov). hkContactPoint::setFlipped; original keeps d in st(0) and emits fmul [mem] with an ebp/and-esp,-16 frame, ours spills d and reuses st(1).
-010ced60  273  complete; difftest PASS (307 valid, 100% cov). Two-collector rebuild; 12-float copy + collector stack layout and branch order differ.
 010cf0d0  -  complete; difftest FAIL (fault in hkTransform::setMulInverseMul under synthetic body). Full 924-byte getClosestPoints body emitted at 806 bytes: transform setup and the two transformed 16-byte vectors are scheduled/spilled differently, so no same-size symbol is produced.
 010cf470  -  complete; difftest FAIL (same inlined-body gap). Static getClosestPoints; identical to 010cf0d0 apart from the ABI.
 010cf8d0  -  complete; difftest FAIL (fault in setMulInverseMul under synthetic body). processCollision body emitted at 780 bytes vs 922: same transform/vector scheduling and matrix-store ordering gap, no same-size symbol.
