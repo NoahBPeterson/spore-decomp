@@ -18,6 +18,7 @@ extern "C" char g_16c9e44[];
 extern "C" char g_16c9e68[];
 extern "C" char g_16ca0d8[];
 
+#include "sse_helpers.h"
 #include "types.h"
 #include <xmmintrin.h>
 #include <stddef.h>
@@ -184,15 +185,8 @@ void __cdecl FUN_00f96920(const unsigned char* data, int w, int h, float u, floa
         *outA = 0.5f;
         return;
     }
-    float fu = (float)(w - 1) * u;
-    float fv = (float)(h - 1) * v;
-    int ix, iy;
-    __asm {
-        cvtss2si eax, dword ptr fu
-        mov      ix, eax
-        cvtss2si eax, dword ptr fv
-        mov      iy, eax
-    }
+    int ix = SseRoundToInt((float)(w - 1) * u);
+    int iy = SseRoundToInt((float)(h - 1) * v);
     int index = (iy % h) * w + (ix % w);
     const unsigned char* px = data + index * 4;
     *outB = (float)px[2] * 0.003921569f;
