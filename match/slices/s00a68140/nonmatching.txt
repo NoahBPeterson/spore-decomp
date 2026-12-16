@@ -1,4 +1,3 @@
-00a68fe0  999  x87 float rounding on return differs
 00a681e0  11  singleton teardown; local allocator-guard reg allocation (esi vs ecx reload), EH frame [equiv: WEAK 31.8% cov]
 00a686e0  73  hashtable remove; listener null-test form (cmp mem,0 + reload) and bl result [equiv: WEAK 190 valid]
 00a68740  126  hashtable erase + callback; register allocation (node in ebx), result kept in param slot [equiv: PASS]
