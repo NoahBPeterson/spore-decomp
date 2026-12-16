@@ -5133,15 +5133,29 @@ extern "C" void FUN_00747340(int param_1) throw(...)
     }
 }
 
+// eastl deque<cLoadQueueEntry*> iterator: {mpCurrent, mpBegin, mpEnd, mpCurrentArrayPtr}.
+struct LoadDequeIter {
+    int mpCurrent; int mpBegin; int mpEnd; int mpCurrentArrayPtr;
+    LoadDequeIter() {}
+    LoadDequeIter(const LoadDequeIter& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+};
+LoadDequeIter FindLoadEntry(LoadDequeIter first, LoadDequeIter last, int value);   // 0x00745560 (eastl::find)
+
+struct LoadQueueOwner {
+    char          pad[0x28c];
+    LoadDequeIter mBegin;   // +0x28c  deque mItBegin
+    LoadDequeIter mEnd;     // +0x29c  deque mItEnd
+    bool Contains(int* key);
+};
+
 // @ 0x00747640
-int FUN_00747640(int self, int* key)
+// find(begin, end, *key) != end over the load-queue deque.
+bool LoadQueueOwner::Contains(int* key)
 {
-    int local[4];
-    int b = (int)self;
-    FUN_00745560(local, *(int*)(b + 0x28c), *(int*)(b + 0x290), *(int*)(b + 0x294),
-                 *(int*)(b + 0x298), *(int*)(b + 0x29c), *(int*)(b + 0x2a0),
-                 *(int*)(b + 0x2a4), *(int*)(b + 0x2a8), *key);
-    return local[0] != *(int*)(b + 0x29c);
+    int k = *key;
+    LoadDequeIter it = FindLoadEntry(mBegin, mEnd, k);
+    return it.mpCurrent != mEnd.mpCurrent;
 }
 
 struct LoadQueueDequeEntryView {
