@@ -2,4 +2,3 @@
 005f4750  591  cSPOLDPaletteItemUIDragAndBuy::OnLeftMouseDown: complete (availability + allow-rotation + scale factor, rollover update-or-create with Editor vehicle-abilities object, bounding boxes, swatch MessageSend); /O2 scheduling differs
 005f49f0  395  cSPOLDPaletteItemUIDragAndBuy::OnMouseDown: complete (locked/model guards, economy GetItemStatus switch, audio, TakeCapture, mouse position capture, rollover hide, pv24); /O2 scheduling differs
 005f4b80  372  cSPOLDPaletteItemUIDragAndBuy::OnMouseUp: complete (capture dispose, drag message with AddRef'd subobject ref, MessageSend, viewport recenter, guarded releases); /O2 scheduling differs
-005f4d00  265  0x38-byte record copy loop (cSPTransform-shaped element): complete (field-wise copy behind a null-destination guard, returns the advanced end pointer); block-move and x87-vs-SSE field scheduling not reproduced

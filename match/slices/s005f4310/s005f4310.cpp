@@ -1043,11 +1043,43 @@ inline Blob38& Blob38::operator=(const Blob38& o) {
   return *this;
 }
 
+// the record is cSPTransform-shaped: flags, Vector3 translation, scale, Matrix3 rotation
+struct Vec3_5f4d00 {
+  float x, y, z;
+  Vec3_5f4d00(const Vec3_5f4d00& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Row_5f4d00 {
+  float x, y, z;
+  Row_5f4d00() {}
+  Row_5f4d00(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct Mat3_5f4d00 {
+  Row_5f4d00 r[3];
+  Mat3_5f4d00(const Mat3_5f4d00& o) { Set(o.r[0], o.r[1], o.r[2]); }
+  void Set(const Row_5f4d00& a, const Row_5f4d00& b, const Row_5f4d00& c)
+  {
+    r[0] = Row_5f4d00(a.x, a.y, a.z);
+    r[1] = Row_5f4d00(b.x, b.y, b.z);
+    r[2] = Row_5f4d00(c.x, c.y, c.z);
+  }
+};
+struct Xform_5f4d00 {
+  unsigned short mFlags;
+  unsigned short mModificationCount;
+  Vec3_5f4d00 mTranslation;
+  float mScale;
+  Mat3_5f4d00 mRotation;
+  Xform_5f4d00(const Xform_5f4d00& o)
+    : mFlags(o.mFlags), mModificationCount(o.mModificationCount),
+      mTranslation(o.mTranslation), mScale(o.mScale), mRotation(o.mRotation) {}
+};
+inline void* operator new(unsigned int, Xform_5f4d00* p) { return p; }
+inline void operator delete(void*, Xform_5f4d00*) {}
+
 // @ 0x005F4D00 -- element-wise copy of 0x38-byte records (returns the end pointer).
 Blob38* copy_blob38(Blob38* first, Blob38* last, Blob38* out) {
   for (; first != last; ++first, ++out)
-    if (out != 0)
-      *out = *first;
+    ::new ((Xform_5f4d00*)out) Xform_5f4d00(*(const Xform_5f4d00*)first);
   return out;
 }
 
