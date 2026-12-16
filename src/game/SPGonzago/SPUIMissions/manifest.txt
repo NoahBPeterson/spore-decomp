@@ -70,4 +70,12 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?PartialSort_e1b800@@YAXPAURef_e1b800@@00UCmp_e1b800@@@Z  00e1b800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?PartialSort_e1b970@@YAXPAURef_e1b970@@00UCmp_e1b970@@@Z  00e1b970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?PartialSort_e1bae0@@YAXPAURef_e1bae0@@00UCmp_e1bae0@@@Z  00e1bae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIMissions.cpp  ?PopHeap_e1b1b0@@YAXPAURef_e1b1b0@@0UCmp_e1b1b0@@@Z  00e1b1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PromoteHeap_e14fb0@@YAXPAUSortRef@@HHU1@USortCmp_e13160@@@Z  00e14fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PartialSort_e17b30@@YAXPAUSortRef@@00USortCmp_e13160@@@Z  00e17b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PromoteHeap_e1aa50@@YAXPAUSortRef@@HHU1@USortCmp_e19dd0@@@Z  00e1aa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PromoteHeap_e1ab00@@YAXPAUSortRef@@HHU1@USortCmp_e19d30@@@Z  00e1ab00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PromoteHeap_e1abb0@@YAXPAUSortRef@@HHU1@USortCmp_e19f60@@@Z  00e1abb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PromoteHeap_e1ac60@@YAXPAUSortRef@@HHU1@USortCmp_e1a040@@@Z  00e1ac60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PopHeap_e1b120@@YAXPAUSortRef@@0USortNoCmp@@@Z  00e1b120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PopHeap_e1b1b0@@YAXPAUSortRef@@0USortNoCmp@@@Z  00e1b1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PopHeap_e1b240@@YAXPAUSortRef@@0USortNoCmp@@@Z  00e1b240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
