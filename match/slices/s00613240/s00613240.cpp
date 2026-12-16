@@ -449,9 +449,9 @@ struct cPropertyListFactory {
     bool CreateResource(IStreamLike* pStream, cPropertyBag** ppOut, int unused, uint32_t typeId);
 };
 bool cPropertyListFactory::CreateResource(IStreamLike* pStream, cPropertyBag** ppOut, int unused, uint32_t typeId) {
-    cPropertyBag* pBag = 0;
+    bool bResult = false;
     if (typeId == 0xfd60f0c1) {
-        pBag = new ("Pollinator", 0, 0, 0, 0) cPropertyBag();
+        cPropertyBag* pBag = new ("Pollinator", 0, 0, 0, 0) cPropertyBag();
         if (pBag) pBag->AddRef();
         if (pStream) {
             if (ReadResource(pStream, pBag, unused, 0xfd60f0c1)) {
@@ -459,12 +459,12 @@ bool cPropertyListFactory::CreateResource(IStreamLike* pStream, cPropertyBag** p
                 return true;
             }
             if (pBag) pBag->Release();
-            return false;
+        } else {
+            *ppOut = pBag;
+            return true;
         }
-        *ppOut = pBag;
-        return true;
     }
-    return false;
+    return bResult;
 }
 
 // ---------------------------------------------------------------------------------------------
