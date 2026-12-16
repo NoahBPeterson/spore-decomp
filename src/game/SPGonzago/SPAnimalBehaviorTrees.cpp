@@ -12004,7 +12004,7 @@ bool __cdecl FUN_00d86850(Citizen* c, void*, void*, void*, void*, StateReceive* 
         return false;
     if (obj->mp108 != 0 && obj->mp108 != (cObj*)c && ((unsigned char)(c->mFlagsB58 >> 9) & 1) == 0)
         return false;
-    cLoco* loco = &c->mLoco;
+    cLoco* __restrict loco = &c->mLoco;
     FUN_00b57bf0(loco, (char*)obj + 0x34, kFloatMax);
     ((AutoRef*)&obj->mp108)->operator=((cObj*)c);
     return true;
