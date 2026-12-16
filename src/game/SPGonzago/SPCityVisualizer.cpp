@@ -4758,10 +4758,21 @@ virtual void v54();
     virtual void Commit();                                 // 0x58
 };
 AudioSystem_s00d5_a260* GetSystemAT_s00d5_a260();                                // 0x00a206f0
+void* __cdecl memcpy_thunk_d5adf0(void* dst, const void* src, unsigned int n);   // 0x011e0744 (the memcpy thunk)
+// eastl::vector<uint32_t> of sound handles.
 struct SoundHandleList
 {
-    int mBegin;                                            // +0x00
-    int mEnd;                                              // +0x04
+    u32_s00d5_a260* mBegin;                                // +0x00
+    u32_s00d5_a260* mEnd;                                  // +0x04
+    int size() const { return (int)(mEnd - mBegin); }
+    u32_s00d5_a260& operator[](int n) { return mBegin[n]; }
+    u32_s00d5_a260* erase(u32_s00d5_a260* first, u32_s00d5_a260* last)
+    {
+        memcpy_thunk_d5adf0(first, last, (unsigned int)((char*)mEnd - (char*)last));
+        mEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mBegin, mEnd); }
 };
 namespace SP
 {
@@ -7131,29 +7142,19 @@ Vec4* Vec4Vector::insert(Vec4* pos, const Vec4& value)
 // @ 0x00d5adf0
 void SP::StopAndClearSoundList(SoundHandleList* handles)
 {
-    int i = 0;
-    u32_s00d5_a260 handle;
-    if (((handles->mEnd - handles->mBegin) & ~3) > 0)
+    for (int i = 0; i < handles->size(); ++i)
     {
-        do
+        const u32_s00d5_a260 handle = (*handles)[i];
+        AudioSystem_s00d5_a260* audio = GetSystemAT_s00d5_a260();
+        if (audio)
         {
-            handle = ((u32_s00d5_a260*)handles->mBegin)[i];
-            AudioSystem_s00d5_a260* audio = GetSystemAT_s00d5_a260();
-            if (audio)
-            {
-                audio->Begin(0x347536b);
-                audio->SetParam(0x3475385, handle);
-                audio->SetParam(0x34753a0, 0);
-                audio->Commit();
-            }
-            i++;
-        } while (i < (handles->mEnd - handles->mBegin) >> 2);
+            audio->Begin(0x347536b);
+            audio->SetParam(0x3475385, handle);
+            audio->SetParam(0x34753a0, 0);
+            audio->Commit();
+        }
     }
-
-    u32_s00d5_a260* last = (u32_s00d5_a260*)handles->mEnd;
-    u32_s00d5_a260* first = (u32_s00d5_a260*)handles->mBegin;
-    memcpy(first, last, (char*)last - (char*)last);
-    handles->mEnd += -((((int)last - (int)first) >> 2)) * 4;
+    handles->clear();
 }
 
 // @ 0x00d5ae80
