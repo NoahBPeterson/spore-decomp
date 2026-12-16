@@ -537,7 +537,9 @@ void hkTypedBroadPhaseDispatcher::addPairs(hkTypedBroadPhaseHandlePair* newPairs
 		const hkCollidable* collB = (const hkCollidable*)((const char*)b + b->m_ownerOffset);
 		if (filter->isCollisionEnabled(*collA, *collB))
 		{
-			m_broadPhaseListeners[newPairs->m_a->m_type][newPairs->m_b->m_type]->addCollisionPair(*newPairs);
+			int typeA = newPairs->m_a->m_type;
+			int typeB = newPairs->m_b->m_type;
+			m_broadPhaseListeners[typeA][typeB]->addCollisionPair(*newPairs);
 		}
 		++newPairs;
 	}
