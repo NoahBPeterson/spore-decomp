@@ -898,6 +898,7 @@ class Worker:
         esp = self.IN["esp"]
         self.assume += [C.UGE(esp, 0x10000), C.ULE(esp, 0x7fff0000), (esp & 3) == 0]
         self.PROBE = C.BVS("x_probe", 32, explicit_name=True)
+        self.hook_hardware()
         self.zmemo = {}
         self.zarr = {}
         self.stats = {}
@@ -1260,6 +1261,24 @@ class Worker:
         st.globals["visits"] = ()
         st.globals["escaped"] = False
         return st
+
+    def hook_hardware(self):
+        """rdtsc: an event, like a call, whose value both sides share when it is the same event of the path (so one
+        more or one fewer read, or a read moved across a call, stays a difference). cpuid: angr answers for one fixed
+        CPU, which would prove things that hold on that CPU only, so it is refused."""
+        from angr.engines.vex.heavy import dirty
+
+        def rdtsc(state):
+            ev = state.globals["events"]
+            state.globals["events"] = ev + (dict(kind="rdtsc"),)
+            return self.C.BVS("tsc%d" % len(ev), 64, explicit_name=True), []
+
+        def cpuid(state, *args, **kw):
+            raise Unsupported("cpuid")
+        dirty.x86g_dirtyhelper_RDTSC = rdtsc
+        for n in dir(dirty):
+            if n.startswith("x86g_dirtyhelper_CPUID"):
+                setattr(dirty, n, cpuid)
 
     def snapshot(self, s):
         g = {r: getattr(s.regs, r) for r in GPR}
@@ -1668,7 +1687,7 @@ class Worker:
         inesp = self.IN["esp"]
         for n, (x, y) in enumerate(zip(ea, eb)):
             tag = "%s#%d" % (x["kind"], n)
-            if x["kind"] in ("noreturn", "trap"):
+            if x["kind"] in ("noreturn", "trap", "rdtsc"):
                 continue
             if x["kind"] == "call":
                 obs.append((tag + " target", x["target"], y["target"]))
