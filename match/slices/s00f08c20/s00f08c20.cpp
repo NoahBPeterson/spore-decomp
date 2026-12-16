@@ -131,6 +131,8 @@ struct InsertRet {
     InsertRet(void* n, void* s, bool i) : node(n), slot(s), inserted(i) {}
 };
 
+struct HtNode_f09170 { IWin* mpValue; uint mKey; HtNode_f09170* mpNext; };
+struct HtIter_f09170 { HtNode_f09170* mpNode; HtNode_f09170** mpBucket; };
 struct HashTbl {
     void*      f00;          // +0x00
     IWin**     buckets;      // +0x04
@@ -146,6 +148,7 @@ struct HashTbl {
     void  clearBuckets(IWin** buckets, uint n);           // 0x00f09090
     void  clearBuckets2(IWin** buckets, uint n);          // 0x0093dc70 (other slice)
     void* erase(void* out, void* node, void* bucketPtr);  // 0x00f09170
+    HtIter_f09170 DoErase(HtIter_f09170 i);   // 0x00f09170 (eastl erase(iterator))
     int*  FindOrInsertTextStyle(int* key);                // 0x00f09bf0
     int   TaskGroupLookup(int* key);                      // 0x00f09c90
 };
@@ -440,34 +443,31 @@ void HashTbl::clearBuckets(IWin** buckets, uint n)
 // Erase one node from a 0x15ad538-style container and delete it.
 // ---------------------------------------------------------------------------
 // @ 0x00f09170
-void* HashTbl::erase(void* out, void* node, void* bucketPtr)
+HtIter_f09170 HashTbl::DoErase(HtIter_f09170 i)
 {
-    int* o = (int*)out;
-    int v = *(int*)((char*)node + 8);
-    o[1] = (int)bucketPtr;
-    o[0] = v;
-    while (v == 0) {
-        o[1] += 4;
-        v = *(int*)o[1];
-        o[0] = v;
-    }
-    int* p = *(int**)bucketPtr;
-    if (p == (int*)node) {
-        *(int*)bucketPtr = p[2];
+    HtIter_f09170 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    HtNode_f09170* pNode = i.mpNode;
+    HtNode_f09170* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        int* q = (int*)p[2];
-        while (q != (int*)node) {
-            p = q;
-            q = (int*)q[2];
+        HtNode_f09170* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        p[2] = q[2];
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    IWin* r = *(IWin**)node;
-    if (r)
+    if (IWin* const r = pNode->mpValue)
         r->IRelease();
-    OperatorDelete(node);
-    size--;
-    return out;
+    OperatorDelete(pNode);
+    --size;
+    return iNext;
 }
 
 // ---------------------------------------------------------------------------
