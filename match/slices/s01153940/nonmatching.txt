@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01154410 130 schedule: gain apply: retail copies floats through the x87 stack (fld/fstp) and keeps the loop counter in a stack slot; cl uses integer moves and different registers. Same calls and stores.
