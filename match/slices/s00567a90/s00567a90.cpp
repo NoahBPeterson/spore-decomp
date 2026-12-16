@@ -150,62 +150,77 @@ void Vec12Stub::DoInsertValue(void* pos, int n_, void* value)
 #undef mpEnd
 #undef mpCapacity
 
-// @ 0x00567e70  (large vector insert helper, 8-byte elements)
-void Vec8Stub::InsertOne(void* pos, void* value) {
-    char* self = (char*)this;
-    if (*(int*)(self + 4) == *(int*)(self + 8)) {
-        // --- grow ---
-        int oldCount = (*(int*)(self + 4) - *(int*)(self)) >> 3;
-        int grow;
-        if (oldCount == 0)
-            grow = 1;
-        else
-            grow = oldCount << 1;
-        char* mem;
-        if (grow == 0)
-            mem = 0;
-        else
-            mem = (char*)FUN_0042dee0(self + 0xc, grow << 3, 4, 0);
-        char* p = (char*)FUN_004554f0(*(void**)(self), pos, mem);
-        char* q;
-        if (p == 0) {
-            q = 0;
-        } else {
-            *(int*)p = *(int*)value;
-            *(int*)(p + 4) = *(int*)((char*)value + 4);
-            q = p;
-        }
-        char* end2 = (char*)FUN_004554f0(pos, *(void**)(self + 4), (char*)p + 8);
-        if (*(void**)(self) != 0)
-            EASTL_allocator_deallocate(*(void**)(self));
-        *(void**)(self) = mem;
-        *(void**)(self + 4) = end2;
-        *(void**)(self + 8) = mem + (grow << 3);
-        (void)p;
-    } else {
-        // --- insert in place ---
-        char* src = (char*)value;
-        if ((unsigned)pos <= (unsigned)value && value < *(void**)(self + 4))
-            src = (char*)value + 8;
-        char* end = *(char**)(self + 4);
-        if (end != 0) {
-            *(int*)end = *(int*)(end - 8);
-            *(int*)(end + 4) = *(int*)(end - 4);
-        }
-        char* dst = end;
-        char* cur = end - 8;
-        while (cur != (char*)pos) {
-            *(int*)(dst - 8) = *(int*)(cur - 8);
-            *(int*)(dst - 4) = *(int*)(cur - 4);
-            dst -= 8;
-            cur -= 8;
-        }
-        *(int*)pos = *(int*)src;
-        *(int*)((char*)pos + 4) = *(int*)(src + 4);
-        *(int*)(self + 4) = *(int*)(self + 4) + 8;
+// eastl's DoInsertValue helpers for the 8-byte pair, as retail's /Od body inlines them
+#ifndef __PLACEMENT_NEW_INLINE
+#define __PLACEMENT_NEW_INLINE
+inline void* operator new(unsigned int, void* p) { return p; }
+#endif
+namespace s8_567e70 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct S8 { int a, b; S8() {} };
+S8* UninitCopyPtr(S8* first, S8* last, S8* dest);   // 0x004554f0
+struct copy_backward_impl {
+    static S8* do_copy(S8* first, S8* last, S8* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
     }
-    (void)pos;
+};
+inline void CopyBackward(S8* first, S8* last, S8* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
 }
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+inline void DoFree(S8* p, unsigned n)
+{
+    if (p)
+        FreeBlock(p, n * sizeof(S8));
+}
+struct VecS8 { S8* mpBegin; S8* mpEnd; S8* mpCapacity; int mAllocator; };
+}  // namespace s8_567e70
+
+// @ 0x00567e70  (eastl vector<8-byte element>::DoInsertValue(position, value))
+#define position ((s8_567e70::S8*)pos)
+#define mpBegin ((s8_567e70::VecS8*)this)->mpBegin
+#define mpEnd ((s8_567e70::VecS8*)this)->mpEnd
+#define mpCapacity ((s8_567e70::VecS8*)this)->mpCapacity
+void Vec8Stub::InsertOne(void* pos, void* value)
+{
+    using s8_567e70::S8;
+    if (mpEnd != mpCapacity) {
+        const S8* pValue = (const S8*)value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new((void*)mpEnd) S8(*(mpEnd - 1));
+        s8_567e70::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        S8* const pNewData = nNewSize ? (S8*)FUN_0042dee0(&((s8_567e70::VecS8*)this)->mAllocator, nNewSize * sizeof(S8), 4, 0) : 0;
+        S8* pNewEnd = s8_567e70::UninitCopyPtr(mpBegin, position, pNewData);
+        ::new((void*)pNewEnd) S8(*(const S8*)value);
+        pNewEnd = s8_567e70::UninitCopyPtr(position, mpEnd, ++pNewEnd);
+        s8_567e70::ScratchSlots<16>();
+        s8_567e70::DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+#undef position
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
 
 struct RangeRecord80 {
     struct Parameters {
