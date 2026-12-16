@@ -5415,31 +5415,53 @@ void cSPEditorBlock_s0043_a460::F830(uint8_t p)
 }
 }  // namespace SP
 
-// @ 0x0043a870
 namespace SP {
+struct Key_43a870 { uint32_t instance; uint32_t type; uint32_t group; };
+struct KeyList_43a870 {
+    Key_43a870* mpBegin;
+    Key_43a870* mpEnd;
+    bool empty() const;   // 0x00526430
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Bits_43a870 {
+    uint32_t data[2];
+    bool test(unsigned int i) {
+        if (i < 60) {
+            uint32_t w = data[i >> 5];
+            return (w & (1u << (i % 32))) != 0;
+        }
+        return false;
+    }
+};
+// k = result, r = key list (short names keep the /Od slot order); the dead bool is in the original too.
+// @ 0x0043a870
 int cSPEditorBlock_s0043_a460::GetSkinIdentifierForPicking()
 {
-    int result = 3;
+    int k;
     bool useParent = false;
-    if ((char*)&keys == 0) {
-        useParent = true;
-    } else {
-        if (!keys.empty()) {
-            int count = (int)(((char*)keys.end - (char*)keys.begin) / 12);
-            for (int i = 0; i < count; i++) {
-                uint32_t id = *(uint32_t*)((char*)keys.begin + i * 12);
-                if (id == 0xE16370D5u) result = 1;
-                else if (id == 0x6189D2DEu) result = 0;
-            }
-        } else {
+    KeyList_43a870* r = (KeyList_43a870*)&keys;
+    if (r) {
+        if (r->empty()) {
             useParent = true;
+        } else {
+            k = 3;
+            int i = 0;
+            int count = r->size();
+            for (; i < count; i++) {
+                Key_43a870 key = r->mpBegin[i];
+                bool unused = false;
+                if (key.instance == 0xE16370D5u) k = 1;
+                else if (key.instance == 0x6189D2DEu) k = 0;
+            }
         }
+    } else {
+        useParent = true;
     }
     if (useParent) {
-        if (bits.Get(11)) result = 0;
-        else result = 1;
+        if (((Bits_43a870*)&bits)->test(11)) k = 0;
+        else k = 1;
     }
-    return result;
+    return k;
 }
 }  // namespace SP
 
