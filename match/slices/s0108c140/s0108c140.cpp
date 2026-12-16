@@ -299,17 +299,15 @@ void hkSimpleShapePhantom::removeOverlappingCollidable(hkCollidable* c)
 		{
 			if (m_collisionDetails.m_data[i].m_collidable == c)
 			{
-				fireCollidableRemoved(c, hkBool(true));
-				int last = m_collisionDetails.m_size - 1;
-				m_collisionDetails.m_size = last;
-				m_collisionDetails.m_data[i] = m_collisionDetails.m_data[last];
+				fireCollidableRemoved(c, true);
+				m_collisionDetails.m_data[i] = m_collisionDetails.m_data[--m_collisionDetails.m_size];
 				return;
 			}
 		}
 		// Not found: tell the overlap listeners the collidable went away without being tracked.
 		hkCollidableRemovedEvent event;
-		event.m_phantom = this;
 		event.m_collidable = c;
+		event.m_phantom = this;
 		event.m_collidableRemoved = hkBool(false);
 		for (int i = m_overlapListeners.m_size - 1; i >= 0; --i)
 		{

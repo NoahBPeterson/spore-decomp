@@ -9,3 +9,4 @@ slices/s0108c140/s0108c140.cpp  ?calcStatistics@hkSimpleShapePhantom@@UBEXPAVhkS
 slices/s0108c140/s0108c140.cpp  ?clone@hkSimpleShapePhantom@@UBEPAV1@XZ  0108c7e0  /vc71 /O2 /MD /Gy /TP
 slices/s0108c140/s0108c140.cpp  ?finishLoadedObject@hkSimpleShapePhantom@@SAXPAXH@Z  0108c700  /vc71 /O2 /MD /Gy /TP
 slices/s0108c140/s0108c140.cpp  ?getClosestPoints@hkSimpleShapePhantom@@UAEXAAVhkCdPointCollector@@@Z  0108c430  /vc71 /O2 /MD /Gy /TP
+slices/s0108c140/s0108c140.cpp  ?removeOverlappingCollidable@hkSimpleShapePhantom@@UAEXPAVhkCollidable@@@Z  0108c590  /vc71 /O2 /MD /Gy /TP
