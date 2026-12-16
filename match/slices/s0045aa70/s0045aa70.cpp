@@ -55,7 +55,7 @@ struct EffectsMgr {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
     virtual void v8(); virtual void v9(); virtual void v10();
-    virtual bool CreateEffect(int key, int unused, IEffect** out);   // 0x2c
+    virtual bool CreateEffect(unsigned long long id, IEffect** out);  // 0x2c
 };
 EffectsMgr* SP_EffectsManager();            // @0x67ddd0
 
@@ -207,34 +207,66 @@ void cContentValidationSummarizer::ClearAll()
     static_cast<Tbl*>(&table)->Clear();
 }
 
+namespace pl_45ac20 {
+struct EffPtr {
+    IEffect* mp;
+    EffPtr(IEffect* p = 0) : mp(p) { if (mp) mp->AddRef(); }
+    ~EffPtr() { if (mp) mp->Release(); }
+    IEffect* operator->() const { return mp; }
+    operator IEffect*() const { return mp; }
+    IEffect** operator&() { if (mp) { IEffect* t = mp; mp = 0; t->Release(); } return &mp; }
+    EffPtr& operator=(const EffPtr& o) { return operator=(o.mp); }
+    EffPtr& operator=(IEffect* p)
+    {
+        if (p != mp) {
+            IEffect* old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct ItBase {
+    Node* node; Node** bucket;
+    ItBase() {}
+    ItBase(Node* n, Node** pb) : node(n), bucket(pb) {}
+};
+struct It : ItBase {
+    It() {}
+    It(Node** pb) : ItBase(*pb, pb) {}
+    bool operator==(const It& o) const { return node == o.node; }
+};
+struct Tbl : HTable {
+    It Find(const int& key);                      // @0x421950
+    It End() { return It(buckets + nbuckets); }
+};
+}
+
 // @ 0x45ac20
 IEffect* cContentValidationSummarizer::Play(int key, int mode, void* msg, int key2)
 {
-    IEffect* eff = 0;
-    EffectsMgr* mgr = SP_EffectsManager();
-    if (eff) { IEffect* t = eff; eff = 0; t->Release(); }
-    if (mgr->CreateEffect(key, 0, &eff)) {
+    using namespace pl_45ac20;
+    EffPtr eff;
+    if (SP_EffectsManager()->CreateEffect((unsigned int)key, &eff)) {
+        ScratchSlots<12>();
         eff->SetTransform(msg);
         eff->Start(0);
-        if (mode == 1) {
+        switch (mode) {
+        default:
+            break;
+            break;  // the second (dead) break is in the retail code: a separate jmp to the end
+        case 1:
             if (key2 != 0) key = key2;
-            Iter it;
-            table.find(&it, &key);
-            if (it.node == *(&table.buckets[table.nbuckets])) {
-                IEffect** slot = (IEffect**)table.at(&key);
-                IEffect* cur = eff;
-                IEffect* old = *slot;
-                if (cur != old) {
-                    if (cur) ((IRefObj*)cur)->AddRef();
-                    *slot = cur;
-                    if (old) old->Release();
-                }
+            It it = static_cast<Tbl*>(&table)->Find(key);
+            if (it == static_cast<Tbl*>(&table)->End()) {
+                ScratchSlots<27>();
+                *(EffPtr*)table.at(&key) = eff;
             }
+            break;
         }
     }
-    IEffect* ret = eff;
-    if (eff) eff->Release();
-    return ret;
+    return eff;
 }
 
 // 0x0045ae10: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045ae10/s0045ae10.cpp
