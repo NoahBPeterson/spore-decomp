@@ -5,3 +5,4 @@
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Alpha@VolumeCmd@@QAEXPAVcArguments_s007e_e060@ArgScript@EA@@@Z  007ee700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Color@VolumeCmd@@QAEXPAVcArguments_s007e_e060@ArgScript@EA@@@Z  007ee730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?CopyFields@cVolumeDescription@SP@@QAEPAU12@ABU12@@Z  007ee7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppVolumeDescription.cpp  ?RegisterVolumeCommands@@YAXPAX0@Z  007ef120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

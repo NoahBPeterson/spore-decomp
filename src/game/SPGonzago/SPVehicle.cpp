@@ -4370,32 +4370,33 @@ void SortClosestBegin(RefCounted** first, RefCounted** last, Vec4 p)
     }
 }
 
-// @ 0x00ca0ba0
-void __cdecl FUN_00ca0ba0(void** first, void** last)
+struct RefV_ca0 {
+    void* mp;
+    RefV_ca0(void* p) : mp(p) {}
+    RefV_ca0(const RefV_ca0& o) : mp(o.mp) { IOREF_ADDREF(mp); }
+    ~RefV_ca0() { IOREF_RELEASE(mp); }
+    RefV_ca0& operator=(const RefV_ca0& o) { return operator=(o.mp); }
+    RefV_ca0& operator=(void* p) {
+        if (p != mp) { void* old = mp; IOREF_ADDREF(p); mp = p; IOREF_RELEASE(old); }
+        return *this;
+    }
+    operator void*() const { return mp; }
+};
+struct CompareV_ca0 { bool operator()(void* a, void* b) const; };
+// @ 0x00ca0ba0 ?FUN_00ca0ba0@@YAXPAPAX0UCompareV_ca0@@@Z
+void __cdecl FUN_00ca0ba0(void** first0, void** last0, CompareV_ca0 compare)
 {
-    for (; first != last; first++) {
-        void* val = *first;
-        IOREF_ADDREF(val);
-        void** hole = first;
-        bool cont = FUN_00c9f490(val, hole[-1]);
-        while (cont) {
-            void* moved = hole[-1];
-            void* dst = *hole;
-            if (moved != dst) {
-                IOREF_ADDREF(moved);
-                *hole = moved;
-                IOREF_RELEASE(dst);
-            }
-            cont = FUN_00c9f490(val, hole[-2]);
-            hole--;
-        }
-        void* dst = *hole;
-        if (val != dst) {
-            IOREF_ADDREF(val);
-            *hole = val;
-            IOREF_RELEASE(dst);
-        }
-        IOREF_RELEASE(val);
+    RefV_ca0* first = (RefV_ca0*)first0;
+    RefV_ca0* last = (RefV_ca0*)last0;
+    for (RefV_ca0* current = first; current != last; ++current) {
+        RefV_ca0* end = current;
+        RefV_ca0* prev = current;
+        const RefV_ca0 value(*current);
+
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+
+        *end = value;
     }
 }
 
@@ -4495,28 +4496,42 @@ E16* __cdecl FUN_00ca0ef0(E16* first, E16* s, E16* d)
     return d;
 }
 
-// @ 0x00ca0f60
-void __cdecl FUN_00ca0f60(void** heap, int top, void* val)
-{
-    while (top > 0) {
-        int parent = (top - 1) >> 1;
-        if (!FUN_00c9f490(heap[parent], val)) break;
-        void* moved = heap[parent];
-        void* dst = heap[top];
-        if (moved != dst) {
-            IOREF_ADDREF(moved);
-            heap[top] = moved;
-            IOREF_RELEASE(dst);
+typedef void (__thiscall* RefFn_ca0f60)(void*);
+inline void RefAdd_ca0f60(void* o) { ((RefFn_ca0f60)(*(void***)o)[0x60 / 4])(o); }
+inline void RefRelease_ca0f60(void* o) { ((RefFn_ca0f60)(*(void***)o)[0x64 / 4])(o); }
+struct P_ca0f60 {
+    void* p;
+    P_ca0f60() : p(0) {}
+    P_ca0f60(const P_ca0f60& o) : p(o.p) { if (p) RefAdd_ca0f60(p); }
+    P_ca0f60& operator=(const P_ca0f60& o) {
+        void* q = o.p;
+        void* old = p;
+        if (q != old) {
+            if (q) RefAdd_ca0f60(q);
+            p = q;
+            if (old) RefRelease_ca0f60(old);
         }
-        top = parent;
+        return *this;
     }
-    void* dst = heap[top];
-    if (val != dst) {
-        IOREF_ADDREF(val);
-        heap[top] = val;
-        IOREF_RELEASE(dst);
+    ~P_ca0f60() { if (p) RefRelease_ca0f60(p); }
+};
+struct Cmp_ca0f60 {
+    char FUN_00c9f490(void* a, void* b);   // 0x00c9f490 (thiscall, ret 8)
+};
+// @ 0x00ca0f60
+void __cdecl FUN_00ca0f60(P_ca0f60* first, int top, int hole, P_ca0f60 value, Cmp_ca0f60 comp)
+{
+    int parent = (hole - 1) >> 1;
+    while (hole > top) {
+        void* vv = value.p;
+        void* pp = first[parent].p;
+        if (!comp.FUN_00c9f490(pp, vv))
+            break;
+        first[hole] = first[parent];
+        hole = parent;
+        parent = (hole - 1) >> 1;
     }
-    IOREF_RELEASE(val);
+    first[hole] = value;
 }
 
 // @ 0x00ca1010

@@ -606,36 +606,120 @@ int FUN_01021b70(int* p1, int** p2) {
 // ===========================================================================
 // 0x01021bb0  (sift-down, approximate)
 // ===========================================================================
-// @ 0x01021bb0
-void FUN_01021bb0(int* a, int idx, int count, int start, int v, int (*cmp)(int, int)) {
-    int i = start;
-    while (2 * i + 2 < count) {
-        int c = 2 * i + 2;
-        if (cmp(a[c], a[c - 1]) != 0) c = 2 * i + 1;
-        RefAssign(*(int**)&a[i], (int*)a[c]);
-        i = c;
+// A counted object of the heap below: AddRef in slot 47, Release in slot 48.
+struct HeapObject {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void AddRef();   // +0xbc
+    virtual void Release();  // +0xc0
+};
+struct HeapRef {
+    HeapObject* mpObject;
+    HeapRef(const HeapRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef() { if (mpObject) mpObject->Release(); }
+    HeapRef& operator=(const HeapRef& o)
+    {
+        HeapObject* pNew = o.mpObject;
+        HeapObject* pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
     }
-    if (2 * i + 2 == count) {
-        RefAssign(*(int**)&a[i], (int*)a[2 * i + 1]);
-        i = 2 * i + 1;
+};
+typedef int (*HeapCompare)(int, int);
+void PromoteHeap(HeapRef* a, int top, int position, HeapRef value, HeapCompare compare);  // 0x010215e0
+
+// @ 0x01021bb0  eastl::adjust_heap
+void FUN_01021bb0(HeapRef* a, int top, int count, int start, HeapRef value, HeapCompare compare)
+{
+    int child = start * 2 + 2;
+    while (child < count) {
+        if (compare((int)a[child].mpObject, (int)a[child - 1].mpObject))
+            --child;
+        HeapObject* pNew = a[child].mpObject;
+        HeapObject* pOld = a[start].mpObject;
+        if (pNew != pOld) {
+            void** vtable = 0;
+            if (pNew) {
+                vtable = *(void***)pNew;
+                ((void (__thiscall*)(void*))vtable[0xbc / 4])(pNew);
+            }
+            a[start].mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        start = child;
+        child = child * 2 + 2;
     }
-    FUN_010215e0(a, idx, i, v, cmp);
-    (void)idx;
+    if (child == count) {
+        HeapObject* pNew = a[child - 1].mpObject;
+        HeapObject* pOld = a[start].mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            a[start].mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        start = child - 1;
+    }
+    PromoteHeap(a, top, start, value, compare);
 }
 
 // ===========================================================================
 // 0x01021ca0  (approximate)
 // ===========================================================================
-// @ 0x01021ca0
-void FUN_01021ca0(int* a, int* p, int v) {
-    int* first = (int*)*(p - 1);
-    AddRef2(first);
-    int* v0 = (int*)*a;
-    int* old = (int*)*(p - 1);
-    if (v0 != old) { RefAssign(*(int**)&p[-1], v0); }
-    (void)v;
-    FUN_01021bb0(a, 0, (int)(p - a) - 1, 0, v, 0);
-    Release(first);
+// @ 0x01021ca0  eastl::pop_heap
+void FUN_01021ca0(HeapRef* first, HeapRef* last, HeapCompare compare)
+{
+    HeapRef bottom(last[-1]);
+    last[-1] = first[0];
+    FUN_01021bb0(first, 0, (int)(last - first) - 1, 0, bottom, compare);
 }
 
 // ===========================================================================
@@ -687,15 +771,15 @@ BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
 // ===========================================================================
 // 0x01021e00  (heapify, approximate)
 // ===========================================================================
-// @ 0x01021e00
-void FUN_01021e00(int a, int b, int v) {
-    int n = (b - a) >> 2;
-    if (n < 2) return;
-    int i = ((n - 2) >> 1) + 1;
+// @ 0x01021e00  eastl::make_heap
+void FUN_01021e00(HeapRef* first, HeapRef* last, HeapCompare compare)
+{
+    const int count = (int)(last - first);
+    if (count < 2)
+        return;
+    int parent = ((count - 2) >> 1) + 1;
     do {
-        --i;
-        int* p = *(int**)(a + i * 4);
-        if (p) ((void(__thiscall*)(void*))VTP(p)[0xbc / 4])(p);
-        FUN_01021bb0((int*)a, i, n, i, v, 0);
-    } while (i != 0);
+        --parent;
+        FUN_01021bb0(first, parent, count, parent, first[parent], compare);
+    } while (parent != 0);
 }

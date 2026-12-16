@@ -1081,11 +1081,17 @@ extern "C" void  __cdecl FUN_00e25240(void*, int, int, int);
 extern "C" void  __cdecl FUN_00e253c0(void*, void*, void*);
 extern "C" void  __cdecl partition(void*, void*, void*, void*);
 extern "C" void  __cdecl FUN_00e25f40(void*, void*, void*);
-extern "C" void  __cdecl FUN_00e26410(void*, void*, int, void*);
+extern "C" void  __cdecl FUN_00e26410(void** first, void** last, int depth, void* compare);
 extern "C" void  __cdecl FUN_00bbf1a0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00bbea40(void*, int, int, int);
-extern "C" void* __cdecl RecordMedian3(void*, void*, void*, void*, void*) throw(...);
-extern "C" void* __cdecl Partition4(void*, void*) throw(...);
+extern "C" void** __cdecl RecordMedian3(void** a, void** b, void** c, void* compare) throw(...);  // 0x00bbc7c0
+struct RecordObject { virtual void AddRef(); };
+// A counted reference passed by value; the callee releases it.
+struct RecordRef {
+  RecordObject* mpObject;
+  RecordRef(const RecordRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+extern "C" void** __cdecl Partition4(void** first, void** last, RecordRef pivot, void* compare) throw(...);  // 0x00b95480
 extern "C" void* __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*) throw(...);
 extern "C" EA::AutoRefCount<EA::Trace::ILogReporter>* __cdecl FUN_006782c0(EA::AutoRefCount<EA::Trace::ILogReporter>* first,
     EA::AutoRefCount<EA::Trace::ILogReporter>* last, EA::AutoRefCount<EA::Trace::ILogReporter>* dest);  // eastl::copy
@@ -3567,18 +3573,16 @@ bool cPosseItem15::OnTick(void* msg)
   return false;
 }
 
-// @ 0x00e26410
-void __cdecl FUN_00e26410(char* first, char* last, int depth, void* ctx)
+// @ 0x00e26410  eastl::quick_sort_impl over counted references, ordered by a comparison function
+void __cdecl FUN_00e26410(void** first, void** last, int depth, void* compare)
 {
-  while ((int)(((last - first) & 0xfffffffc)) > 0x70 && depth > 0) {
-    char* pivot = (char*)RecordMedian3(first, first + (((last - first) >> 2) >> 1) * 4, last - 4, ctx, ctx);
-    void* a = *(void**)pivot;
-    if (a) { void* o = *(void**)a; ((void(__thiscall*)(void*))o)(a); }
-    char* mid = (char*)Partition4(first, last);
-    FUN_00e26410(mid, last, depth - 1, ctx);
-    last = mid;
+  while (last - first > 28 && depth > 0) {
+    void** position = Partition4(first, last,
+        *(RecordRef*)RecordMedian3(first, first + (last - first) / 2, last - 1, compare), compare);
+    FUN_00e26410(position, last, --depth, compare);
+    last = position;
   }
-  if (depth == 0) partition(first, last, last, ctx);
+  if (depth == 0) partition(first, last, last, compare);
 }
 
 // 0x00e264b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e264b0/s00e264b0.cpp

@@ -397,38 +397,43 @@ int __fastcall Fn00950610(int* p)
     return 0;
 }
 
+extern "C" char gEmptyString8[];   // 0x01667bac
+struct StrView { char* mpBegin; char* mpEnd; char* mpCapacity; };
+template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ? a : b; }
 // @ 0x00950650
 int* Sock::Sprintf(const char* fmt, void* ap)
 {
-    int* self = (int*)this;
-    int used = self[1] - self[0];
-    int avail;
-    if ((void*)self[0] == (void*)0x01667BAC)
-        avail = 0;
-    else
-        avail = self[2] - self[1];
-    int n = Vsnprintf8((char*)self[1], (unsigned)avail, fmt, ap);
-    if (n < self[2] - self[1]) {
-        if (n < 0) {
-            int a = (self[1] - self[0]) * 2;
-            int seven = 7;
-            int cap = (a > 7) ? a : seven;
-            do {
-                if ((unsigned)cap >= 0xf4240)
-                    break;
-                ((Ext_s0094_fb80*)self)->resize((unsigned)cap);
-                n = Vsnprintf8((char*)(self[0] + used), (unsigned)(cap - used) + 1, fmt, ap);
-                cap *= 2;
-            } while (n < 0);
-        }
+    StrView* self = (StrView*)this;
+    int len = self->mpEnd - self->mpBegin;
+    int n;
+    if (self->mpBegin == gEmptyString8) {
+        n = Vsnprintf8(self->mpEnd, 0, fmt, ap);
     } else {
-        ((Ext_s0094_fb80*)self)->resize((unsigned)(n + used));
-        n = Vsnprintf8((char*)(self[0] + used), (unsigned)(n + 1), fmt, ap);
+        unsigned cap = self->mpCapacity - self->mpEnd;
+        n = Vsnprintf8(self->mpEnd, cap, fmt, ap);
+    }
+    if (n >= (self->mpCapacity - self->mpEnd)) {
+        ((Ext_s0094_fb80*)this)->resize(n + len);
+        char* dst = self->mpBegin + len;
+        n = Vsnprintf8(dst, n + 1, fmt, ap);
+    } else if (n < 0) {
+        unsigned seven = 7;
+        unsigned cur = (self->mpEnd - self->mpBegin) * 2;
+        unsigned cap = vmax(cur, seven);
+        do {
+            if (cap >= 1000000)
+                break;
+            ((Ext_s0094_fb80*)this)->resize(cap);
+            char* dst = self->mpBegin + len;
+            n = Vsnprintf8(dst, (cap - len) + 1, fmt, ap);
+            cap *= 2;
+        } while (n < 0);
     }
     if (n >= 0)
-        self[1] = self[0] + n + used;
-    return self;
+        self->mpEnd = self->mpBegin + n + len;
+    return (int*)this;
 }
+
 
 // @ 0x00950740
 void __fastcall Fn00950740(void* self)

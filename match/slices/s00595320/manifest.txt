@@ -6,3 +6,5 @@ slices/s00595320/s00595320.cpp  ?WriteItemList@SP@@YAXPAVISerializer@1@AAV?$list
 slices/s00595320/s00595320.cpp  ??0?$fixed_hash_map_storage@$0DA@$0BAA@$0BAB@$0EDM@@SP@@QAE@II@Z  00595c60  /O2 /MD /Gy /TP /GS- /arch:SSE
 slices/s00595320/s00595320.cpp  ??0?$fixed_hash_map_storage@$0BI@$0BAA@$0BAB@$0EDM@@SP@@QAE@II@Z  00595dd0  /O2 /MD /Gy /TP /GS- /arch:SSE
 slices/s00595320/s00595320.cpp  ??0?$fixed_hash_map_storage@$0BI@$0EA@$0EB@$0BDM@@SP@@QAE@II@Z  00595f20  /O2 /MD /Gy /TP /GS- /arch:SSE
+slices/s00595320/s00595320.cpp  ??0?$fixed_hash_map_storage@$0M@$07$08$0FM@@SP@@QAE@II@Z  00596060  /O2 /MD /Gy /TP /GS- /arch:SSE
+slices/s00595320/s00595320.cpp  ??0?$fixed_hash_map_storage@$0BI@$03$04$0EM@@SP@@QAE@II@Z  005961e0  /O2 /MD /Gy /TP /GS- /arch:SSE

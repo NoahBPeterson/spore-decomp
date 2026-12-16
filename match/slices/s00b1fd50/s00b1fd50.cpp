@@ -530,30 +530,39 @@ int __thiscall FeedbackMgr::ClassifyById(unsigned id)
 }
 
 // ------------------------------------------------------------------ hashtable find
+// eastl::hashtable iterator: the node and its bucket
+struct HashTableIter {
+    void*  mpNode;
+    void** mpBucket;
+    HashTableIter(void* pNode, void** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    HashTableIter(void** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    HashTableIter(const HashTableIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
 struct HashTable {
     char pad0[4];
     void** mBuckets;   // +0x04
     uint   mCount;     // +0x08
-    void Find(void** out, uint* key);  // 0xb207f0
+    struct Key { uint a, b; };
+    static void* DoFindNode(void* pNode, const Key& key) {
+        if (pNode) {
+            const Key k = key;
+            do {
+                if (k.a == *(uint*)pNode && k.b == *(uint*)((char*)pNode + 4))
+                    return pNode;
+                pNode = *(void**)((char*)pNode + 0x18);
+            } while (pNode);
+        }
+        return 0;
+    }
+    HashTableIter Find(const uint* key);  // 0xb207f0
 };
 
 // @ 0x00b207f0
-void __thiscall HashTable::Find(void** out, uint* key)
+HashTableIter HashTable::Find(const uint* key)
 {
-    uint u = *key % mCount;
-    void** p = *(void***)((char*)mBuckets + u * 4);
-    void** bucket = (void**)((char*)mBuckets + u * 4);
-    if (p) {
-        do {
-            if (key[0] == *(uint*)p && key[1] == *(uint*)((char*)p + 4)) goto done;
-            p = (void**)*(void**)((char*)p + 0x18);
-        } while (p);
-    }
-    bucket = (void**)((char*)mBuckets + mCount * 4);
-    p = (void**)*bucket;
-done:
-    out[0] = p;
-    out[1] = bucket;
+    const uint n = key[0] % mCount;
+    void* const pNode = DoFindNode(mBuckets[n], *(const Key*)key);
+    return pNode ? HashTableIter(pNode, mBuckets + n) : HashTableIter(mBuckets + mCount);
 }
 
 // ------------------------------------------------------------------ map<string,int>::find

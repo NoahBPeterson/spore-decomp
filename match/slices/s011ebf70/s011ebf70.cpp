@@ -700,20 +700,19 @@ int* __fastcall f_011ec830(int* p) { *p = 0; return p; }
 // @ 0x011ec840
 char ThreadObj::setPriority(int prio)
 {
-    if (this->mField0 != 0)
-    {
-        if (SetThreadPriority(*(void**)this->mField0, prio) != 0) return 1;
-        if (prio < 0xf)
-        {
-            do
-            {
-                if (prio <= -0xf) return SetThreadPriority(*(void**)this->mField0, -0xf) != 0;
-                char r = SetThreadPriority(*(void**)this->mField0, prio) != 0;
-                if (r) return 1;
-                prio++;
-            } while (prio < 0xf);
+    if (mField0 != 0) {
+        bool ok = SetThreadPriority(*(void**)mField0, prio) != 0;
+        if (!ok) {
+            do {
+                if (prio >= 0xf)
+                    return SetThreadPriority(*(void**)mField0, 0xf) != 0 ? 1 : 0;
+                if (prio <= -0xf)
+                    return SetThreadPriority(*(void**)mField0, -0xf) != 0 ? 1 : 0;
+                ok = SetThreadPriority(*(void**)mField0, prio) != 0;
+                ++prio;
+            } while (!ok);
         }
-        return SetThreadPriority(*(void**)this->mField0, 0xf) != 0;
+        return ok;
     }
     return 0;
 }

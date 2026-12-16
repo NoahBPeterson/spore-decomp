@@ -6,7 +6,6 @@
 010455e0 166 debug list dump: wstring/build path approximated; 184 vs 352 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 01045740 212 CreateVisual: effect arg setup and map insert differ; 251 vs 423 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 01045910 142 CreatePlanetRecordVisual: effect arg setup differs; 165 vs 324 bytes flags: /O2 /MD /Gy /TP /arch:SSE
-01045a60 92 RemoveVisual(ptr): iteration/erase block differs; 110 vs 121 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 regalloc: complete RemoveVisual over the range map at +0x58 (equal_range by key, release the stored visual via its vtable, erase with 0x921880, step 0x921580, count in mMember+0x14, Destroy 0xc). Best 165-172 vs retail 171; structural parts agree (call set, branches). Residuals: keyLo in ebp (retail ebx), an extra mov ecx,edx/sar ecx,0x1f, the increment block placed after the loop body instead of inline after jne, the inner Destroy null test as cmp [esi+0x14],0 + reload (retail mov ecx,[esi+0x14]; test ecx,ecx), and the bool->int Destroy argument (mov eax,[esp+0x28] vs retail xor/setne). Tried: key split with a local uint64, comparing low/high fields, nested vs single if, inner null-check shapes. c2force picks do not close it.
 01045c80 434 FilterHelperTravelTrail: trail filter loop partially reconstructed; 488 vs 771 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 01045f90 338 FilterHelperVisited: visited filter vector iteration partially reconstructed; 388 vs 454 bytes flags: /O2 /MD /Gy /TP /arch:SSE

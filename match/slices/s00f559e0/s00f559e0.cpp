@@ -410,6 +410,8 @@ void cCloudWarpCommand::Execute(cArguments& args)
     }
 }
 
+struct Pair2_f56660 { float x, y; };
+
 // @ 0x00f56660
 void cCloudWalkCommand::Execute(cArguments& args)
 {
@@ -425,10 +427,10 @@ void cCloudWalkCommand::Execute(cArguments& args)
         float b = 0.0f;
         if (count > 1)
             b = mParser->GetFloat(opt[1]);
-        float lo = a - b;
-        float hi = a + b;
-        mState->mDelayMin = lo;
-        mState->mDelayMax = hi;
+        Pair2_f56660 v;
+        v.x = a - b;
+        v.y = a + b;
+        *(Pair2_f56660*)&mState->mDelayMin = v;
     }
 
     opt = args.OptionArguments("strength", &count, 1, 2);
@@ -437,10 +439,10 @@ void cCloudWalkCommand::Execute(cArguments& args)
         float b = 0.0f;
         if (count > 1)
             b = mParser->GetFloat(opt[1]);
-        float lo = a - b;
-        float hi = a + b;
-        mState->mStrengthMin = lo;
-        mState->mStrengthMax = hi;
+        Pair2_f56660 v;
+        v.x = a - b;
+        v.y = a + b;
+        *(Pair2_f56660*)&mState->mStrengthMin = v;
     }
 
     opt = args.OptionArguments("randomTurn", &count, 1, 0x7fffffff);

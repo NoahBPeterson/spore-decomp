@@ -1757,20 +1757,21 @@ VEffect* cStarMap::CreatePlanetRecordVisual(cStarRecord* rec, int key, int group
 }
 
 // @ 0x01045a60
+struct VEffectInt_01045a60 {
+  virtual void v00();
+  virtual void Release();
+  virtual void SetVisible(bool);
+  virtual void Destroy(int);
+};
 void cStarMap::RemoveVisual(VEffect* object, bool destroy)
 {
-  RBNode* anchor = (RBNode*)&this->mObjectVisuals.mpAnchorLeft;
   RBNode* node = this->mObjectVisuals.mpAnchorRight;
-  while (node != anchor) {
-    if (object == node->mValue.mpObject) {
-      VisualDestroy(node->mValue.mpObject, destroy);
-      this->mObjectVisuals.mnSize = this->mObjectVisuals.mnSize - 1;
-      RBNode* next = RBTreeIncrement(node);
-      RBTreeErase(node, (RBNode**)&this->mObjectVisuals.mpAnchorLeft);
-      if (node->mValue.mpObject != 0)
-        node->mValue.mpObject->Release();
-      operator_delete__(node);
-      node = next;
+  while (node != (RBNode*)&this->mObjectVisuals.mpAnchorLeft) {
+    if (object == (VEffect*)node->mValue.mKey) {
+      VEffect* obj = node->mValue.mpObject;
+      if (obj != 0)
+        ((VEffectInt_01045a60*)obj)->Destroy(destroy ? 1 : 0);
+      node = this->mObjectVisuals.MultiMapErase(node).mpNode;
     } else {
       node = RBTreeIncrement(node);
     }

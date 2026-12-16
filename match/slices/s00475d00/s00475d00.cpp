@@ -182,6 +182,22 @@ E12* UninitCopy12(E12* first, E12* last, E12* dest)
     return result;
 }
 
+namespace eastl {
+template <typename T>
+inline T* copy_trivial(const T* first, const T* last, T* result)
+{
+    const bool bInputIsGenericIterator = false;
+    const bool bOutputIsGenericIterator = false;
+    const bool bHasTrivialCopy = true;
+    return (T*)FUN_011e0744(result, first, (unsigned int)((uint)last - (uint)first)) + (last - first);
+}
+template <typename T>
+inline void destruct_trivial(T* first, T* last)
+{
+    for (; first < last; ++first)
+        ;
+}
+}
 // @ 0x004769b0
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int bytes);   // 0x011e0744 (memcpy)
 struct Vec4 {
@@ -190,8 +206,8 @@ struct Vec4 {
 };
 uint* Vec4::erase(uint* first, uint* last)
 {
-    uint* newEnd = (uint*)FUN_011e0744(first, last, (char*)mpEnd - (char*)last) + (mpEnd - last);
-    for (uint* p = newEnd; p < mpEnd; ++p) {}
+    uint* const position = eastl::copy_trivial(last, mpEnd, first);
+    eastl::destruct_trivial(position, mpEnd);
     mpEnd -= (last - first);
     return first;
 }

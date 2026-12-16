@@ -5,3 +5,4 @@
 ../src/game/ealayer30/helper_lbmpeg_ealayer3.cpp.cpp  ?Destroy@HELPER_CEALayer3_s0115_a5b0@core@audio@rw@@QAEPAXI@Z  0115b400  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_lbmpeg_ealayer3.cpp.cpp  ?DecodeStereo@HELPER_CEALayer3_s0115_a5b0@core@audio@rw@@QAEHPAM@Z  0115b180  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_lbmpeg_ealayer3.cpp.cpp  ?LoadBitRegister@HELPER_CMpegBase@core@audio@rw@@QAEXXZ  01159860  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/ealayer30/helper_lbmpeg_ealayer3.cpp.cpp  ?GetBits@HELPER_CMpegBase@core@audio@rw@@QAEGH@Z  011598a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

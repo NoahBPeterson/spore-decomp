@@ -214,7 +214,7 @@ struct VecP8 {
   P8* mBegin;
   P8* mEnd;
   P8* mCap;
-  void __thiscall InsertN_A(P8* pos, unsigned int n, const P8* val);  // 0x00abb660
+  void __thiscall InsertN_A(P8* position, unsigned int n, const P8& value);  // 0x00abb660
   void __thiscall InsertN_B(P8* pos, unsigned int n, const P8* val);  // 0x00abb820
   void __thiscall Resize_A(unsigned int n);                           // 0x00abba40
   void __thiscall Erase(P8* first, P8* last);                         // FUN_00d018d0
@@ -228,47 +228,66 @@ extern void __cdecl FillRange(P8* first, P8* last, const P8* val);   // FUN_00a5
 extern void __cdecl FillN(P8* first, unsigned int n, const P8* val); // FUN_006ac440
 extern P8* FUN_00abb5f0(P8* dst, unsigned int n, const P8* val);
 
-// @ 0x00abb660
-void __thiscall VecP8::InsertN_A(P8* pos, unsigned int n, const P8* val) {
-  if (n <= (unsigned int)(mCap - mEnd)) {
-    if (n != 0) {
-      P8 tmp = *val;
-      P8* where = pos;  // eastl::copy writes its result into pos's slot; later uses keep the original pos
-      P8* oldEnd = mEnd;
-      unsigned int after = mEnd - where;
-      if (n < after) {
-        P8* mid = oldEnd - n;
-        CopyFwdA(&pos, mid, oldEnd, oldEnd, (unsigned int)mid);
-        mEnd += n;
-        CopyBackward(where, mid, oldEnd);
-        FillRange(where, where + n, &tmp);
-        return;
-      }
-      unsigned int extra = n - after;
-      FillN(oldEnd, extra, &tmp);
-      mEnd += extra;
-      CopyFwdA(&pos, where, oldEnd, mEnd, after);
-      mEnd += after;
-      FillRange(where, oldEnd, &tmp);
+// The calls that eastl::vector<8-byte element>::insert(position, n, value) makes. The shared uninitialized move takes its
+// iterators as wrapper objects and an empty tag, both by value.
+struct TrivialTagP8 { TrivialTagP8() {} };
+struct PairIteratorP8 {
+    P8* mIterator;
+    explicit PairIteratorP8(P8* p) : mIterator(p) {}
+};
+PairIteratorP8 __cdecl UninitializedMoveP8(PairIteratorP8 first, PairIteratorP8 last, PairIteratorP8 dest, TrivialTagP8); // 0x0076ffd0
+P8* __cdecl CopyBackwardP8(P8* first, P8* last, P8* resultEnd);       // 0x0073fe50
+void __cdecl FillP8(P8* first, P8* last, const P8& value);              // 0x00a52da0
+void __cdecl UninitializedFillNP8(P8* first, unsigned int n, const P8& value); // 0x006ac440
+P8* __cdecl UninitializedCopyP8(P8* first, P8* last, P8* dest);       // 0x0099efa0
+inline P8* UninitializedMovePtrP8(P8* first, P8* last, P8* result)
+{
+    const PairIteratorP8 i(UninitializedMoveP8(PairIteratorP8(first), PairIteratorP8(last), PairIteratorP8(result), TrivialTagP8()));
+    return i.mIterator;
+}
+inline void UninitializedFillNInlineP8(PairIteratorP8 first, unsigned int n, const P8& value, TrivialTagP8)
+{
+    PairIteratorP8 currentDest(first);
+    for (; n > 0; --n, ++currentDest.mIterator) {
+        P8* const p = currentDest.mIterator;
+        if (p) *p = value;
     }
-  } else {
-    int size = mEnd - mBegin;
-    unsigned int grow = size * 2;
-    if (size == 0) grow = 1;
-    unsigned int newCap = size + n;
-    if (newCap < grow) newCap = grow;
-    P8* mem = (P8*)EALLOC(newCap * 8);
-    P8* p = CopyA(mBegin, pos, mem);
-    P8* q = p;
-    for (unsigned int i = n; i != 0; --i, ++q)
-      if (q)
-        *q = *val;
-    P8* nend = CopyA(pos, mEnd, p + n);
-    EFREE(mBegin);
-    mBegin = mem;
-    mEnd = nend;
-    mCap = mem + newCap;
-  }
+}
+
+// @ 0x00abb660  eastl::vector::DoInsertValues
+void __thiscall VecP8::InsertN_A(P8* position, unsigned int n, const P8& value)
+{
+    if (n <= (unsigned int)(mCap - mEnd)) {
+        if (n > 0) {
+            const P8 temp = value;
+            const unsigned int nExtra = (unsigned int)(mEnd - position);
+            P8* const pEnd = mEnd;
+            if (n < nExtra) {
+                UninitializedMovePtrP8(pEnd - n, pEnd, pEnd);
+                mEnd += n;
+                CopyBackwardP8(position, pEnd - n, pEnd);
+                FillP8(position, position + n, temp);
+            } else {
+                UninitializedFillNP8(pEnd, n - nExtra, temp);
+                mEnd += n - nExtra;
+                UninitializedMovePtrP8(position, pEnd, mEnd);
+                mEnd += nExtra;
+                FillP8(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mEnd - mBegin);
+        const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        P8* const pNewData = (P8*)(nNewSize ? operator new(nNewSize * 8, "EASTL", 0, 0, EASTL_ALLOC_H, 0xd1) : 0);
+        P8* pNewEnd = UninitializedCopyP8(mBegin, position, pNewData);
+        UninitializedFillNInlineP8(PairIteratorP8(pNewEnd), n, value, TrivialTagP8());
+        pNewEnd = UninitializedCopyP8(position, mEnd, pNewEnd + n);
+        if (mBegin && ((int*)mBegin)[-1] != 0) operator_delete__(mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCap = pNewData + nNewSize;
+    }
 }
 
 // @ 0x00abb820
@@ -343,7 +362,7 @@ void __thiscall VecP8::Resize_A(unsigned int n) {
     uint32_t v[2];
     v[0] = 0;
     v[1] = 0x100;
-    InsertN_A(mEnd, n - (mEnd - mBegin), (P8*)v);
+    InsertN_A(mEnd, n - (mEnd - mBegin), *(P8*)v);
     return;
   }
   Erase(mBegin + n, mEnd);

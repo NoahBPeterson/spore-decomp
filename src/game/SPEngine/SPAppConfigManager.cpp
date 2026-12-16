@@ -1875,23 +1875,39 @@ bool cConfigManager::GetConfigString(unsigned i, Str16* out)
 typedef void* (__thiscall* InsertThiscallFn)(void*, void*);
 static InsertThiscallFn volatile g_insertAutoRef = (InsertThiscallFn)InsertAutoRef;
 
-struct AutoRefSet {                                             // eastl::vector<AutoRef> head, 0x14 bytes
+struct AutoRefSetBase {                                         // eastl::vector<AutoRef>'s storage
     AutoRef* mpBegin;                                           // +0x00
     AutoRef* mpEnd;                                             // +0x04
     AutoRef* mpCap;                                             // +0x08
     int mAlloc;                                                 // +0x0c
+    AutoRefSetBase(unsigned n, const int& alloc);               // @ 0x007c7a40
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ~AutoRefSetBase() { if (mpBegin) operator delete[](mpBegin); }
+};
+struct AutoRefSet : AutoRefSetBase {                            // 0x14 bytes
     int mPad10;                                                 // +0x10
-    __declspec(noinline) AutoRefSet(const AutoRefSet& o);                          // @ 0x007c8af0
-    void Allocate(unsigned n, const void* alloc);               // @ 0x007c7a40 (thiscall, ret 8)
+    __declspec(noinline) AutoRefSet(const AutoRefSet& o);       // @ 0x007c8af0
 };
 
-// @ 0x007c8af0
-AutoRefSet::AutoRefSet(const AutoRefSet& o)
+// eastl::uninitialized_copy as the vector's copy constructor calls it: iterator wrappers and an empty tag, all by value.
+struct CopyTagAutoRef { CopyTagAutoRef() {} };
+struct CopyIteratorAutoRef {
+    AutoRef* mIterator;
+    explicit CopyIteratorAutoRef(AutoRef* p) : mIterator(p) {}
+    AutoRef* base() const { return mIterator; }
+};
+CopyIteratorAutoRef UninitializedCopyAutoRef(CopyIteratorAutoRef first, CopyIteratorAutoRef last, CopyIteratorAutoRef dest, CopyTagAutoRef);  // 0x007c7d70
+inline AutoRef* UninitializedCopyPtrAutoRef(AutoRef* first, AutoRef* last, AutoRef* result)
 {
-    const unsigned count = (unsigned)(o.mpEnd - o.mpBegin);
-    Allocate(count, &o.mAlloc);
-    VecUninitCopy(0, o.mpBegin, o.mpEnd, mpBegin, (void*)&o);
-    mpEnd = mpBegin + count;
+    const CopyIteratorAutoRef i(UninitializedCopyAutoRef(CopyIteratorAutoRef(first), CopyIteratorAutoRef(last), CopyIteratorAutoRef(result), CopyTagAutoRef()));
+    return i.base();
+}
+
+// @ 0x007c8af0  eastl::vector's copy constructor
+AutoRefSet::AutoRefSet(const AutoRefSet& o)
+    : AutoRefSetBase(o.size(), o.mAlloc)
+{
+    mpEnd = UninitializedCopyPtrAutoRef(o.mpBegin, o.mpEnd, mpBegin);
 }
 struct AutoRefElem {
     AutoRefSet set;                                             // +0x00

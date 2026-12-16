@@ -1724,8 +1724,14 @@ public:
     void DoInsertUnique(RBInsertResult_s0103_c3a0* pResult, const ResourceKey_s0103_c3a0& value, bool bInsertUnique);                       // 0x0103bc40
     RBInsertResult_s0103_c3a0* insert(RBInsertResult_s0103_c3a0* pResult, RBNode_s0103_c3a0* position, const ResourceKey_s0103_c3a0& value, bool bUnused);
 };
-void* MedianOfThree(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* mid, ItemPtr_s0103_c3a0* last, ItemCompare_s0103_c3a0 cmp, ItemCompare_s0103_c3a0 cmp2);   // 0x01021180
-ItemPtr_s0103_c3a0* PartitionRange(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* last);                        // 0x0103bd10
+void* MedianOfThree(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* mid, ItemPtr_s0103_c3a0* last, ItemCompare_s0103_c3a0 cmp);   // 0x01021180
+// The pivot, passed by value; the callee releases it.
+struct SortPivotObject_s0103_c3a0 { virtual void v00(); virtual void AddRef(); };
+struct SortPivot_s0103_c3a0 {
+    SortPivotObject_s0103_c3a0* mpObject;
+    SortPivot_s0103_c3a0(const SortPivot_s0103_c3a0& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+ItemPtr_s0103_c3a0* PartitionRange(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* last, SortPivot_s0103_c3a0 pivot, ItemCompare_s0103_c3a0 cmp);                        // 0x0103bd10
 void UnguardedInsertionSort(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* last, ItemPtr_s0103_c3a0* end, ItemCompare_s0103_c3a0 cmp);  // 0x0103bd90
 void QuickSortImpl(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* last, int depth, ItemCompare_s0103_c3a0 cmp);  // 0x0103c800
 namespace SP {
@@ -2938,29 +2944,56 @@ void FUN_0103b100(void* stream, void* map)
     (void)lookahead;
 }
 
-// @ 0x0103b1b0
+// @ 0x0103b1b0  eastl::adjust_heap
 void FUN_0103b1b0(AutoRef* a, int top, int n, int start, AutoRef value, int (*fn)(int,int))
 {
-    int hole = start;
     int child = start * 2 + 2;
     while (child < n) {
-        if (fn((int)a[child].mpRef, (int)a[child - 1].mpRef) != 0) --child;
-        a[hole] = a[child];
-        hole = child;
-        child = hole * 2 + 2;
+        if (fn((int)a[child].mpRef, (int)a[child - 1].mpRef))
+            --child;
+        {
+            HRef* pNew = a[child].mpRef;
+            HRef* pOld = a[start].mpRef;
+            if (pNew != pOld) {
+                void** vt = 0;
+                if (pNew) { vt = *(void***)pNew; ((void (__thiscall*)(void*))vt[1])(pNew); }
+                a[start].mpRef = pNew;
+                if (pOld) pOld->Release();
+            }
+        }
+        start = child;
+        child = child * 2 + 2;
     }
     if (child == n) {
-        a[hole] = a[child - 1];
-        hole = child - 1;
+        {
+            HRef* pNew = a[child - 1].mpRef;
+            HRef* pOld = a[start].mpRef;
+            if (pNew != pOld) {
+                if (pNew) pNew->AddRef();
+                a[start].mpRef = pNew;
+                if (pOld) pOld->Release();
+            }
+        }
+        start = child - 1;
     }
-    FUN_0103a280(a, top, hole, value, fn);
+    FUN_0103a280(a, top, start, value, fn);
 }
 
 // @ 0x0103b290
+static inline void AutoRefAssignLoaded(AutoRef& dst, const AutoRef& src)
+{
+    HRef* q = src.mpRef;
+    HRef* old = dst.mpRef;
+    if (q != old) {
+        if (q) q->AddRef();
+        dst.mpRef = q;
+        if (old) old->Release();
+    }
+}
 void FUN_0103b290(AutoRef* a, AutoRef* b, int (*fn)(int,int))
 {
     AutoRef value = b[-1];
-    a[0] = b[-1];
+    AutoRefAssignLoaded(b[-1], a[0]);
     FUN_0103b1b0(a, 0, (int)(b - a) - 1, 0, value, fn);
 }
 
@@ -3570,24 +3603,17 @@ RBInsertResult_s0103_c3a0* RBTree_s0103_c3a0::insert(RBInsertResult_s0103_c3a0* 
     return pResult;
 }
 
-// @ 0x0103c800
+// @ 0x0103c800  eastl::quick_sort_impl
 void QuickSortImpl(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* last, int depth, ItemCompare_s0103_c3a0 cmp)
 {
-    for (;;) {
-        int nBytes = (int)((char*)last - (char*)first) & ~3;
-        if (!(nBytes > 0x70 && depth > 0)) {
-            if (depth == 0)
-                UnguardedInsertionSort(first, last, last, cmp);
-            return;
-        }
-        ItemPtr_s0103_c3a0* pPivot = (ItemPtr_s0103_c3a0*)MedianOfThree(first, first + (last - first) / 2, last - 1, cmp, cmp);
-        ItemPtr_s0103_c3a0 pivot = *pPivot;
-        pivot.~ItemPtr_s0103_c3a0();
-        ItemPtr_s0103_c3a0* pMid = PartitionRange(first, last);
-        --depth;
-        QuickSortImpl(pMid, last, depth, cmp);
-        last = pMid;
+    while (last - first > 28 && depth > 0) {
+        ItemPtr_s0103_c3a0* position = PartitionRange(first, last,
+            *(SortPivot_s0103_c3a0*)MedianOfThree(first, first + (last - first) / 2, last - 1, cmp), cmp);
+        QuickSortImpl(position, last, --depth, cmp);
+        last = position;
     }
+    if (depth == 0)
+        UnguardedInsertionSort(first, last, last, cmp);
 }
 
 // @ 0x0103c8a0

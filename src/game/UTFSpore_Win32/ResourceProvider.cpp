@@ -1122,12 +1122,17 @@ unsigned PMap::erase(const uint16_t* const* key)
 }
 
 // @ 0x008ff0b0
-VObj* VObj::CopyCtor(VObj* src)
+VObj* VObj::CopyCtor(VObj* volatile src)
 {
-    x = src->x;
-    v.AllocInit(((char*)src->v.mpEnd - (char*)src->v.mpBegin) >> 3, &src->alloc);
-    copy8((void**)&src, src->v.mpBegin, src->v.mpEnd, v.mpBegin, src);
-    v.mpEnd = src;
+    VObj* s = src;
+    x = s->x;
+    VBase& target = v;
+    target.AllocInit(((char*)s->v.mpEnd - (char*)s->v.mpBegin) >> 3, &s->alloc);
+    void* destination = target.mpBegin;
+    void* last = s->v.mpEnd;
+    void* first = s->v.mpBegin;
+    copy8((void**)&src, first, last, destination, src);
+    target.mpEnd = src;
     return this;
 }
 

@@ -2139,37 +2139,46 @@ void IntVec8::FUN_00b98ea0(int value)
 }
 // ---- items of slice s00b99ed0 end
 
-// @ 0x00b90010
-void* S::FUN_00b90010(void* key)
+struct PlantKey {                   // ordered by type (+0), then the third and the second word
+  unsigned k0, k1, k2;
+  bool operator<(const PlantKey& o) const {
+    if (k0 != o.k0) return k0 < o.k0;
+    if (k2 != o.k2) return k2 < o.k2;
+    return k1 < o.k1;
+  }
+};
+struct PlantMapValue { PlantKey first; void* second; };
+struct PlantMapIter { TreeNode* mpNode; PlantMapIter() {} PlantMapIter(const PlantMapIter& o) : mpNode(o.mpNode) {} };
+struct PlantMapTag {  };       // eastl::true_type
+struct PlantMap {                   // the map that S is, for its operator[]
+  int mCompare;                     // +0x00
+  TreeNode* mAnchor[4];             // +0x04
+  PlantMapIter lower_bound(const PlantKey* key);                                              // 0x00c7f560
+  void DoInsertValue(PlantMapIter* out, PlantMapIter position, const PlantMapValue* value, PlantMapTag);  // 0x00b8fdd0
+};
+static inline PlantMapIter* ClearValue(void*& value, PlantMapIter* out) { value = 0; return out; }
+static inline TreeNode* EndNode(TreeNode** anchor) { PlantMapIter end; end.mpNode = (TreeNode*)anchor; return end.mpNode; }
+
+// @ 0x00b90010  eastl::map::operator[]
+void* S::FUN_00b90010(void* keyWords)
 {
-  char* self = (char*)this;
-  unsigned tmp = 0;
-  char* anchor = self + 4;
-  unsigned local_10 = 0;
-  unsigned local_c = 0;
-  unsigned local_8 = 0;
-  unsigned local_4 = 0;
-  void* node = 0;
-  ((void (*)(void**, void*))0x00c7f560)(&node, key);   // FUN_00c7f560(&param_2, key)
-  unsigned* k = (unsigned*)key;
-  char* found = (char*)node;
-  bool go = true;
-  if (found != anchor) {
-    bool lt = k[0] < *(unsigned*)(found + 0x10);
-    if (k[0] == *(unsigned*)(found + 0x10) && (lt = k[2] < *(unsigned*)(found + 0x18),
-                                                 k[2] == *(unsigned*)(found + 0x18)))
-      lt = k[1] < *(unsigned*)(found + 0x14);
-    go = lt;
+  PlantMap* map = (PlantMap*)this;
+  const PlantKey* key = (const PlantKey*)keyWords;
+  TreeNode* node;
+  {
+    PlantMapIter lower = map->lower_bound(key);
+    node = lower.mpNode;
   }
-  if (go) {
-    local_10 = k[0];
-    local_c = k[1];
-    local_8 = k[2];
-    local_4 = 0;
-    ((void* (*)(void**, void*, unsigned*, unsigned))0x00b8fdd0)(&node, found, &local_10, 0);
+  if (node == EndNode(map->mAnchor) || *key < *(const PlantKey*)&node->k0) {
+    PlantMapValue value;
+    value.first = *key;
+    PlantMapIter position;
+    position.mpNode = node;
+    PlantMapIter inserted;
+    map->DoInsertValue(ClearValue(value.second, &inserted), position, &value, PlantMapTag());
+    node = inserted.mpNode;
   }
-  (void)tmp;
-  return found + 0x1c;
+  return &node->value;
 }
 
 // @ 0x00b900a0
@@ -2827,45 +2836,50 @@ void BucketArray::FUN_00b939f0(int newBucketCount)
     mpBuckets = buckets;
 }
 
-// @ 0x00b93a90
-void FUN_00b93a90(int* arr, int top, int end, int start, int* elem, float kx, float ky, float kz)
-{
-    int i = start;
-    int j = i * 2 + 2;
-    if (j < end) {
-        do {
-            if (((CmpStub*)(void*)&kx)->FUN_00ac0730((void*)arr[j], (void*)arr[j - 1]))
-                --j;
-            int* cur = (int*)arr[i];
-            int* child = (int*)arr[j];
-            if (child != cur) {
-                if (child != 0)
-                    ((TCV)(*(void***)child)[0xbc / 4])((void*)child);
-                arr[i] = (int)child;
-                if (cur != 0)
-                    ((TCV)(*(void***)cur)[0xc0 / 4])((void*)cur);
-            }
-            i = j;
-            j = i * 2 + 2;
-        } while (j < end);
-    }
-    if (j == end) {
-        int* cur = (int*)arr[i];
-        int* child = (int*)arr[j - 1];
-        if (child != cur) {
-            if (child != 0)
-                ((TCV)(*(void***)child)[0xbc / 4])((void*)child);
-            arr[i] = (int)child;
-            if (cur != 0)
-                ((TCV)(*(void***)cur)[0xc0 / 4])((void*)cur);
+// A counted reference to a spatial object, as the heap functions below hold it.
+struct SpatialRef {
+    cSpatialObject* mpObject;
+
+    SpatialRef(const SpatialRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SpatialRef() { if (mpObject) mpObject->Release(); }
+    SpatialRef& operator=(const SpatialRef& other)
+    {
+        cSpatialObject* newObject = other.mpObject;
+        cSpatialObject* oldObject = mpObject;
+        if (newObject != oldObject) {
+            if (newObject) newObject->AddRef();
+            mpObject = newObject;
+            if (oldObject) oldObject->Release();
         }
-        i = j - 1;
+        return *this;
     }
-    if (elem != 0)
-        ((TCV)(*(void***)elem)[0xbc / 4])((void*)elem);
-    FUN_00b90b10(arr, top, i, elem, kx, ky, kz);
-    if (elem != 0)
-        ((TCV)(*(void***)elem)[0xc0 / 4])((void*)elem);
+};
+
+// The comparator of the heap: orders objects by their distance from a position.
+struct SpatialDistanceLess {
+    float x, y, z;
+    SpatialDistanceLess(const SpatialDistanceLess& other) : x(other.x), y(other.y), z(other.z) {}
+    bool operator()(cSpatialObject* a, cSpatialObject* b) const { return ((CmpStub*)this)->FUN_00ac0730(a, b) != 0; }
+};
+
+void PromoteSpatialHeap(SpatialRef* first, int top, int position, SpatialRef value, SpatialDistanceLess compare); // 0x00b90b10
+
+// @ 0x00b93a90  eastl::adjust_heap
+void AdjustSpatialHeap(SpatialRef* first, int top, int size, int position, SpatialRef value, SpatialDistanceLess compare)
+{
+    int child = position * 2 + 2;
+    while (child < size) {
+        if (compare(first[child].mpObject, first[child - 1].mpObject))
+            --child;
+        first[position] = first[child];
+        position = child;
+        child = child * 2 + 2;
+    }
+    if (child == size) {
+        first[position] = first[child - 1];
+        position = child - 1;
+    }
+    PromoteSpatialHeap(first, top, position, value, compare);
 }
 
 // @ 0x00b93ba0

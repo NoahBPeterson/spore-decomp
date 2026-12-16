@@ -1730,6 +1730,7 @@ public:
     void resize(uint32_t nSize);                // 0x00b20610
     void Assign(const cEAString& pOther);       // 0x00b20c00
     void swap(cEAString& pOther);               // 0x00b22060
+    cEAString* AppendVSprintf(const char* fmt, va_list args);
     void FUN_00b230b0(uint32_t nSize);          // 0x00b230b0
 };
 class cNamedString {
@@ -2600,37 +2601,40 @@ void __stdcall FreeBucketNodes(void** buckets, uint n)
     }
 }
 
+template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ? a : b; }
 // @ 0x00b20aa0
-void* __cdecl FormatAppend(void* self, const char* fmt, ...)
+cEAString* cEAString::AppendVSprintf(const char* fmt, va_list args)
 {
-    va_list args;
-    int base = *(int*)((char*)self + 4);
-    int iVar3 = base - *(int*)self;
-    int cap = *(int*)self == (int)&gEmptyChar ? 0
-              : *(int*)((char*)self + 8) - base;
-    VA_START(args, fmt);
-    int n = Vsnprintf8((char*)base, (unsigned)cap, fmt, args);
-    if (n < *(int*)((char*)self + 8) - *(int*)((char*)self + 4)) {
-        if (n < 0) {
-            uint grow = 7;
-            uint cur = (uint)((*(int*)((char*)self + 4) - *(int*)self) * 2);
-            uint chosen = cur < 8 ? grow : cur;
-            for (;;) {
-                if (chosen >= 0xf4240) break;
-                ((cEAString*)self)->resize(chosen);
-                n = Vsnprintf8((char*)(*(int*)self + iVar3),
-                               (chosen - (uint)iVar3) + 1, fmt, args);
-                chosen *= 2;
-                if (n >= 0) break;
-            }
-        }
+    int len = mpEnd - mpBegin;
+    int n;
+    if (mpBegin == (uint8_t*)&gEmptyChar) {
+        n = Vsnprintf8((char*)mpEnd, 0, fmt, args);
     } else {
-        ((cEAString*)self)->resize((unsigned)(n + iVar3));
-        n = Vsnprintf8((char*)(*(int*)self + iVar3), (unsigned)(n + 1), fmt, args);
+        unsigned cap = mpEndAlloc - mpEnd;
+        n = Vsnprintf8((char*)mpEnd, cap, fmt, args);
     }
-    if (n >= 0) *(int*)((char*)self + 4) = *(int*)self + n + iVar3;
-    return self;
+    if (n >= (int)(mpEndAlloc - mpEnd)) {
+        resize(n + len);
+        char* dst = (char*)mpBegin + len;
+        n = Vsnprintf8(dst, n + 1, fmt, args);
+    } else if (n < 0) {
+        unsigned seven = 7;
+        unsigned cur = (mpEnd - mpBegin) * 2;
+        unsigned cap = vmax(cur, seven);
+        do {
+            if (cap >= 1000000)
+                break;
+            resize(cap);
+            char* dst = (char*)mpBegin + len;
+            n = Vsnprintf8(dst, (cap - len) + 1, fmt, args);
+            cap *= 2;
+        } while (n < 0);
+    }
+    if (n >= 0)
+        mpEnd = mpBegin + n + len;
+    return this;
 }
+
 
 // @ 0x00b20b90
 void* __thiscall StringC::ctor(void* a)
