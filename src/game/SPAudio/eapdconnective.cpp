@@ -1250,12 +1250,13 @@ __declspec(noinline) void trigger_list(TriggerObj* obj, t_symbol s, int argc, At
         } else if (e->type == 0) {
             outlet_bang(e->outlet);
         } else if (e->type == 2) {
-            if (argc == 0) {
-                outlet_symbol(e->outlet, gEmptySymbol);
-            } else {
+            t_symbol sym;
+            if (argc != 0) {
                 t_symbol tmp;
-                outlet_symbol(e->outlet, *atom_getsymbol(&tmp, argv));
-            }
+                sym = *atom_getsymbol(&tmp, argv);
+            } else
+                sym = gEmptySymbol;
+            outlet_symbol(e->outlet, sym);
         } else {
             outlet_list(e->outlet, gListSymbol, argc, argv);
         }
