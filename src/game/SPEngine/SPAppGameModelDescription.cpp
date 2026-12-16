@@ -1582,14 +1582,31 @@ template <> void ModelVec<AnimCurve>::resize(unsigned n)
     }
 }
 
+struct ModelVecErase_s007d3860 { SplitCtrl* erase(SplitCtrl* first, SplitCtrl* last); };  // 0x007d29e0 (thiscall)
+// A default cSplitTxf whose map teardown stays the out-of-line eastl::rbtree::DoNukeSubtree call
+// (cl inlines its first level in cGameModelSplitCommand::Execute but not here).
+struct SplitCtrlTemp_s007d3860 {
+    uint8_t  mCommand;
+    uint8_t  m01[3];
+    int32_t  mCount;
+    cXform   xf;
+    rw::math::fpu::Vector3Template<float, 0> mOrigin;
+    cRBT     map;
+    SplitCtrlTemp_s007d3860();    // 0x007d0670 (cSplitTxf::cSplitTxf)
+    ~SplitCtrlTemp_s007d3860() {
+        ((WorldMapStorage*)&map)->DoNukeSubtree((eastl::rbtree_node_base*)map.mAnchor.mpNodeParent);
+    }
+};
+struct ModelVecIns_s007d3860 : ModelVec<SplitCtrl> {
+    void insert(SplitCtrl* pos, unsigned k, const SplitCtrl& v) { DoInsertValues(pos, k, v); }
+};
 // @ 0x007d3860
 template <> void ModelVec<SplitCtrl>::resize(unsigned n)
 {
-    unsigned have = (unsigned)size();
-    if (n > have) {
-        DoInsertValues(mpEnd, n - have, SplitCtrl());
+    if (n > (unsigned)size()) {
+        ((ModelVecIns_s007d3860*)this)->insert(mpEnd, n - (unsigned)size(), (const SplitCtrl&)SplitCtrlTemp_s007d3860());
     } else {
-        FUN_007d29e0(this, 0, mpBegin + n, mpEnd);
+        ((ModelVecErase_s007d3860*)this)->erase(mpBegin + n, mpEnd);
     }
 }
 
