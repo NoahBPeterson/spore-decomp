@@ -1398,19 +1398,24 @@ float* InsertionSort8F(float* first, float* last)
     return last;
 }
 
+struct FloatPair_47b890 {
+    float x, y;
+    float& operator[](int i) { return (&x)[i]; }
+};
+static inline bool PairLess_47b890(FloatPair_47b890& a, FloatPair_47b890& b) { return a[0] < b[0]; }
+
 // @ 0x0047b890
 void InsertionSort8F2(float* first, float* last)
 {
-    for (float* i = first; i != last; i += 2) {
-        float* w = i;
-        float k0 = i[0], k1 = i[1];
-        float* p = i;
-        while (p - 2 >= first && k0 < p[-2]) {
-            float t = p[-1];
-            w[0] = p[-2]; w[1] = t;
-            w -= 2; p -= 2;
-        }
-        w[0] = k0; w[1] = k1;
+    for (FloatPair_47b890* i = (FloatPair_47b890*)first; i != (FloatPair_47b890*)last; ++i) {
+        FloatPair_47b890* end = i;
+        FloatPair_47b890* prev = i;
+        FloatPair_47b890 value;
+        value.x = i->x;
+        value.y = i->y;
+        for (--prev; PairLess_47b890(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
     }
 }
 
