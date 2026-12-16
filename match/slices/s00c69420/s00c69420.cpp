@@ -324,16 +324,15 @@ extern "C" float g_1485720;      // 0x01485720
 float __cdecl PickScaledValue(float dt)
 {
     float thr = g_150c8cc * g_150c8dc * dt;
-    float limit = g_14718ec;
-    float best = 0.0f;
+    dt = 0.0f;
     const float* begin = (const float*)g_15d976c;
     unsigned n = (unsigned)((const float*)g_15d9770 - begin);
     for (unsigned i = 0; i < n; ++i) {
         float x = begin[i];
-        if (limit > best || !(thr < x))
-            best = x;
+        if (g_14718ec > dt || thr >= x)
+            dt = x;
     }
-    if (limit > best)
+    if (g_14718ec > dt)
         dt = g_1485720;
     return dt;
 }

@@ -613,7 +613,7 @@ void TwoArrayOwner::Free()
 }
 
 // ===========================================================================
-// @ 0x00ba8280  RB-tree serializer.
+// 0x00ba8280  RB-tree serializer.
 // ===========================================================================
 bool EA_IO_WriteUint32(void* writer, const uint* v, uint n, int f); // 0x0093aa70
 unsigned char FUN_00692e50(void* io, void* range);                     // 0x00692e50
@@ -652,25 +652,23 @@ struct BufIfc {
     virtual void* Buf18();                  // +0x18
 };
 
-// (see above) @ 0x00ba8280
+inline bool WriteUint(void* buf, uint value)
+{
+    return EA_IO_WriteUint32(buf, &value, 1, 0);
+}
+
+// @ 0x00ba8280
 void SerializeRBTree(StreamIfc* self, char* tree)
 {
-    uint v = *(uint*)(tree + 0x14);
-    void* w = self->AcquireWriter();
-    void* buf = ((BufIfc*)w)->Buf18();
-    EA_IO_WriteUint32(buf, &v, 1, 0);
+    uint count = *(uint*)(tree + 0x14);
+    WriteUint(((BufIfc*)self->AcquireWriter())->Buf18(), count);
 
     for (RBNode* n = *(RBNode**)(tree + 8);
          n != (RBNode*)(tree + 4);
          n = RBTreeIncrement(n)) {
-        void* w1 = self->AcquireWriter();
-        FUN_00692e50(((BufIfc*)w1)->Buf18(), (char*)n + 0x10);
+        FUN_00692e50(((BufIfc*)self->AcquireWriter())->Buf18(), (char*)n + 0x10);
         self->Flush();
-
-        void* w2 = self->AcquireWriter();
-        v = *(uint*)((char*)n + 0x20);
-        void* buf2 = ((BufIfc*)w2)->Buf18();
-        EA_IO_WriteUint32(buf2, &v, 1, 0);
+        WriteUint(((BufIfc*)self->AcquireWriter())->Buf18(), *(uint*)((char*)n + 0x20));
         self->Flush();
     }
     self->Flush();

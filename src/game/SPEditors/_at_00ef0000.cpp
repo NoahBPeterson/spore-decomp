@@ -3369,7 +3369,8 @@ struct PluginObj {
     void* FUN_00b81630(void*, void*);                   // 0x00b81630
     void* FUN_00b7f190(void*, void*);                   // 0x00b7f190
     void* FUN_00ff3f00();                               // 0x00ff3f00
-    bool  FUN_00f41420(void*, void*, int, int);         // 0x00f41420
+    bool  FUN_00f41420(void*, void*, bool, int);        // 0x00f41420
+    void* FUN_00f3d780(void*);                          // 0x00f3d780
     bool  FUN_00f3b9e0(void*, void*, int);              // 0x00f3b9e0
     void* FUN_00f3e8a0(void*);                          // 0x00f3e8a0
     void  FUN_00f3bbd0(void*, int);                     // 0x00f3bbd0
@@ -5047,25 +5048,32 @@ void FUN_00ef2b20(float)
 {
     SP::cGameNounManager* m = SP_NounManager();
     SP::cGameNounManager::tGameDataVector* src = m->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00ef2640, FUN_00b1e500, 0x70703b3);
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& objs = src->mObjects;
 
-    void*  local[8];
-    PtrVec vec;
-    vec.mpBegin = local;
-    vec.mpEnd = local;
-    vec.mpCapacity = local + 8;
+    struct FixedPtrVec : PtrVec {
+        uint32_t mOverflowAllocator;
+        void* mpPoolBegin;
+        uint32_t mUnknown14;
+        void* mBuffer[8];
+    } vec;
+    vec.mpPoolBegin = vec.mBuffer;
+    vec.mpEnd = vec.mBuffer;
+    vec.mpBegin = vec.mBuffer;
+    vec.mpCapacity = vec.mBuffer + 8;
 
-    int n = src->mObjects.mpEnd - src->mObjects.mpBegin;
+    int n = objs.mpEnd - objs.mpBegin;
     for (int i = 0; i < n; ++i) {
-        INoun* noun = (INoun*)src->mObjects.mpBegin[i];
+        INoun* __restrict noun = (INoun*)objs.mpBegin[i];
         if (noun == 0) continue;
         if (noun->v2c() != 0) continue;
         if (((cTribeTool*)noun)->bcc800() <= g_15acb44) continue;
-        noun->v00();
         void* item = noun;
+        noun->v00();
         if (vec.mpEnd < vec.mpCapacity) {
             void** slot = vec.mpEnd++;
             if (slot != 0) {
                 *slot = noun;
+                _ReadWriteBarrier();
                 noun->v00();
             }
         } else {
@@ -5076,14 +5084,21 @@ void FUN_00ef2b20(float)
     }
 
     int cnt = vec.mpEnd - vec.mpBegin;
-    for (int i = 0; i < cnt; ++i)
-        SP_NounManager()->RemoveNoun((SP::cGameData*)vec.mpBegin[i]);
+    for (int i = 0; i < cnt; ++i) {
+        void* obj;
+        if ((uintptr_t)vec.mpBegin & 0x100) obj = vec.mpBegin[i];
+        else if ((uintptr_t)vec.mpBegin & 0x200) obj = vec.mpBegin[i];
+        else if ((uintptr_t)vec.mpBegin & 0x400) obj = vec.mpBegin[i];
+        else obj = vec.mpBegin[i];
+        SP_NounManager()->RemoveNoun((SP::cGameData*)obj);
+    }
 
-    for (void** p = vec.mpBegin; p < vec.mpEnd; ++p) {
+    void** end = vec.mpEnd;
+    for (void** p = vec.mpBegin; p < end; ++p) {
         if (*p != 0)
             ((INoun*)*p)->v04();
     }
-    if (vec.mpBegin != 0 && vec.mpBegin != local)
+    if (vec.mpBegin != 0 && vec.mpBegin != vec.mpPoolBegin)
         operator delete[](vec.mpBegin);
 }
 
@@ -5279,27 +5294,36 @@ cLayerKeyProvider* __fastcall FUN_00ef45b0(cLayerKeyProvider* self, void* dummy,
 // @ 0x00ef4620
 void __fastcall FUN_00ef4620(cLayerKeyProvider* self, void* dummy, void* param)
 {
-    void* pm;
+    struct PropBag {
+        virtual void AddRef() {}
+        virtual void Release() {}
+    };
+    struct PropMgr {
+        virtual void s00() {}
+        virtual void s04() {}
+        virtual void s08() {}
+        virtual void s0c() {}
+        virtual void s10() {}
+        virtual void s14() {}
+        virtual void s18() {}
+        virtual void s1c() {}
+        virtual void s20() {}
+        virtual void s24() {}
+        virtual void s28() {}
+        virtual bool GetPropertyList(int a, int b, PropBag** out) { return false; }
+    };
 
     self->LayerInit(param);
-    void* bag = 0;
-    pm = SP_PropertyManager();
-    ResetWindow(&bag);
-    if (PropertyManager_Get(pm, self->m04, self->m0C, &bag)) {
-        SP::GetPropertyAsText((SP::cPropertyList const*)bag, 0x71e9bd1, (SP::cString*)&self->mName);
+    EA::AutoRefCount<PropBag> bag;
+    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    if (pm->GetPropertyList(self->m04, self->m0C, bag.AsPPTypeParam())) {
+        SP::GetPropertyAsText((SP::cPropertyList const*)bag.mpObject, 0x71e9bd1, (SP::cString*)&self->mName);
         self->mKeyInstance = 0;
-        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)bag, 0x5cd8beab, (unsigned int*)&self->mKeyInstance);
-        self->mKeyA.mId = 0;
-        self->mKeyA.mType = 0;
-        self->mKeyA.mSub = 0;
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)bag, 0xaeb7704e, (EA::ResourceMan::Key*)&self->mKeyA);
-        self->mKeyB.mId = 0;
-        self->mKeyB.mType = 0;
-        self->mKeyB.mSub = 0;
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)bag, 0xf9efbb, (EA::ResourceMan::Key*)&self->mKeyB);
-    }
-    if (bag) {
-        WndRelease(bag);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)bag.mpObject, 0x5cd8beab, (unsigned int*)&self->mKeyInstance);
+        *(EA::ResourceMan::Key*)&self->mKeyA = EA::ResourceMan::Key();
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)bag.mpObject, 0xaeb7704e, (EA::ResourceMan::Key*)&self->mKeyA);
+        *(EA::ResourceMan::Key*)&self->mKeyB = EA::ResourceMan::Key();
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)bag.mpObject, 0xf9efbb, (EA::ResourceMan::Key*)&self->mKeyB);
     }
 }
 
@@ -9383,15 +9407,14 @@ bool Scene::FUN_00efeae0(int arg)
         bool flag = (g_15acb40 != 0 && arg != 0 && (void*)arg == g_016c7b88_s00ef_dee0->mpHover);
         bl = ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420(o, o, flag, 0);
 
-        SceneState* g = g_016c7b88_s00ef_dee0;
-        if (g_15acb40 != 0 && arg != 0 && (void*)arg == g->mTarget.mpObj) {
+        if (g_15acb40 != 0 && arg != 0 && (void*)arg == g_016c7b88_s00ef_dee0->mTarget.mpObj) {
+            SceneState* g = g_016c7b88_s00ef_dee0;
             ListItem32* p = g->mpItems;
             ListItem32* end = g->mpItemsEnd;
             while (p != end) {
-                int elem = p->mId;
-                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420((void*)elem, o, 0, 1);
-                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3b9e0((void*)elem,
-                         FUN_00b18e00((VObj*)(FUN_00f3d780((void*)elem))), 1);
+                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420((void*)p->mId, o, false, 1);
+                void* obj = FUN_00b18e00((VObj*)(((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3d780((void*)p->mId)));
+                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3b9e0((void*)p->mId, obj, 1);
                 ++p;
             }
         }
@@ -9532,9 +9555,8 @@ void* UI_s00ef_ee60::f_efeee0(int param)
     Vec3 v;
     efQuat4 q;
     FUN_00efc930(&v);
-    GObj* model = (GObj*)FUN_00b3d350_s00ef_ee60();
+    ((cPlanetModel_s00b7_ea80*)FUN_00b3d350_s00ef_ee60())->BuildSurfaceOrientation((Quat*)&q, (Vec3 const*)&v);
     void* r;
-    ((cPlanetModel_s00b7_ea80*)model)->BuildSurfaceOrientation((Quat*)&q, (Vec3 const*)&v);
     if (param == -2) {
         r = pGame->F43420(&v, &q);
     } else {
@@ -9542,14 +9564,14 @@ void* UI_s00ef_ee60::f_efeee0(int param)
         r = pGame->F44370(param, &v, &q, -1.0f);
     }
     pGame->F427C0();
-    float f = (float)(g_016c7d20 == 0.0f);
-    g_016c7d20 = f;
+    g_016c7d20 = (float)(g_016c7d20 == 0.0f);
+    float f = g_016c7d20;
     void* at = GetSystemAT();
     if (at) {
-        ((void (__thiscall*)(void*, int))(*(void***)at)[0x38/4])(at, 0x3cdd1a9);
-        ((void (__thiscall*)(void*, int, int))(*(void***)at)[0x40/4])(at, 0x34753a7, 0xcb1fdf45);
-        ((void (__thiscall*)(void*, float))(*(void***)at)[0x3c/4])(at, f);
-        ((void (__thiscall*)(void*))(*(void***)at)[0x58/4])(at);
+        VCall1(at, 0x38, 0x3cdd1a9);
+        VCall2I(at, 0x40, 0x34753a7, 0xcb1fdf45);
+        VCall2F(at, 0x3c, 0x34753aa, f);
+        VCall0(at, 0x58);
     }
     return r;
 }

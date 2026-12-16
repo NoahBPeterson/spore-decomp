@@ -165,28 +165,43 @@ static const float* const kConstB    = (const float*)0x016d6714;
 static const float* const kConstC    = (const float*)0x016d6718;
 static const float* const kOne       = (const float*)0x01485720;
 
+// cSPTransform as this setter lays it out (retail frame: flags +0x00,
+// counter +0x02, position +0x04..+0x0c, scale +0x10, matrix +0x14).
+struct TransformP {
+    uint16_t field00;                       // +0x00
+    int16_t  counter02;                     // +0x02
+    float    mx04;                          // +0x04
+    float    my08;                          // +0x08
+    float    mz0c;                          // +0x0c
+    float    mOne10;                        // +0x10
+    Matrix33 mMat;                          // +0x14..+0x37
+};
+
+extern "C" const float DAT_016d6710;   // 0x016d6710
+extern "C" const float DAT_016d6714;   // 0x016d6714
+extern "C" const float DAT_016d6718;   // 0x016d6718
+extern "C" const float DAT_01485720;   // 0x01485720 (1.0f)
+extern "C" const char  DAT_016d6db0;   // 0x016d6db0 (identity Matrix33 table)
+
 // @ 0x00fbacb0
 void TerrainMgr::SetPosition(const Vec3& p)
 {
     mPos34 = p;
 
-    // cSPTransform local: constant floats, zero flags/counter, one = 1.0f,
-    // then a matrix built by Matrix33T::Assign.
-    Transform t;
-    t.mx04 = *kConstA;
-    t.my08 = *kConstB;
-    t.mz0c = *kConstC;
+    TransformP t;
+    t.mx04 = DAT_016d6710;
     t.field00 = 0;
+    t.my08 = DAT_016d6714;
     t.counter02 = 0;
-    t.pad10 = 0;
-    t.mOne14 = *kOne;
-    ((Matrix33T*)&t.mMat)->Assign(kMatrixSrc);
+    t.mz0c = DAT_016d6718;
+    t.mOne10 = DAT_01485720;
+    ((Matrix33T*)&t.mMat)->Assign(&DAT_016d6db0);
 
     float dir[3];
     dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 1.0f;
 
-    ((Matrix33T*)&t.mMat)->Build((const float*)&mPos34, dir);
-    ((Matrix33T*)&t.mMat)->BuildBasis((float*)&mBasis40);
+    ((Matrix33T*)&t)->Build((const float*)&mPos34, dir);
+    ((Matrix33T*)&t)->BuildBasis((float*)&mBasis40);
 }
 
 // @ 0x00fbad70

@@ -29,3 +29,4 @@
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004f2d40@@YAXPAUEntryG4f@@PAUIRef@@PAUBBoxG4f@@0@Z  004f2d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004e9ca0@@YAXPAUVec@@@Z  004e9ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ed320@@YA_NHPAUFlags128@@@Z  004ed320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f5720  004f5720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

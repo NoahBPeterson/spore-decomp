@@ -70,17 +70,20 @@ struct VectorSample {
     void DoInsertValue(Sample* position, const Sample& value);   // @ 0x00534a70
 };
 
+#include <new>
+#pragma intrinsic(memcpy)
+// the element as eastl constructs it: an inline copy constructor that copies through the memcpy intrinsic
+struct SamplePushCopy_5349f0 : Sample {
+    SamplePushCopy_5349f0(const Sample& x) { memcpy(this, &x, sizeof(Sample)); }
+};
+
 // @ 0x005349f0
 void VectorSample::push_back(const Sample& value)
 {
-    Sample* pEnd = mpEnd;
-    if (mpEnd < mpCapacity) {
-        mpEnd = pEnd + 1;
-        if (pEnd != 0)
-            *pEnd = value;
-    } else {
-        DoInsertValue(pEnd, value);
-    }
+    if (mpEnd < mpCapacity)
+        ::new ((void*)mpEnd++) SamplePushCopy_5349f0(value);
+    else
+        DoInsertValue(mpEnd, value);
 }
 
 // @ 0x00534a70

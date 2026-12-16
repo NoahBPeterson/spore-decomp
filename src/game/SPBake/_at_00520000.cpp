@@ -3,7 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "nSPSkinner/cRTTBuffer.h"
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
 struct Elem8;
@@ -335,6 +338,7 @@ struct FixedVec8_s0052_7a70 {
     void* mpCapacity;
     Alloc4 mAllocator;
     void* mpInlineBuffer;    // +0x10
+    void* AllocAndCopy8(uint32_t n, void* first, void* last);  // 0x0056a0e0
     // retail pops three dwords (ret 0xc) but only ever reads [ebp+8] and [ebp+0xc]
     void assign(void* first, void* last, void* unused);   // 0x005283d0
 };
@@ -353,13 +357,61 @@ extern uint8_t DAT_013f1f10[64];
 void  ClustersAndEdges(void* mesh, int flags);                     // 0x00735470 / CreateClustersAndEdges
 extern "C" int   FUN_00733ed0(void* mesh) throw(...);                                         // 0x00733ed0
 int   MeshOp2(void* mesh, int, int, int, int);                     // 0x0071ddc0
-extern "C" int   SelectStreams(void* mesh, int, int*, int*, int, int*, int) throw(...);           // 0x0071ded0
+extern "C" bool  SelectStreams(void* mesh, int, int*, int*, int, int*, int) throw(...);           // 0x0071ded0
 void  MeshOp4(void* mesh);                                         // 0x00736b00
-extern "C" int   MatchingIndices(void* mesh) throw(...);                                         // 0x0071e230
+extern "C" bool  MatchingIndices(void* mesh, int limit = 0, const int* keys = 0, int* out = 0) throw(...); // 0x0071e230
 int   RasterFill(void* r, int);                                    // rw::graphics::Raster::Fill
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
 void* TextureManager();                                            // 0x0067dd60
 void  ReleaseRaster(void*);                                        // 0x00402420
+struct Raster_s0052a400 {
+    int Fill(int);                                                 // 0x011f0000
+    void SetMipLevelData(const void* data, unsigned char level);   // 0x011f0270
+};
+struct TexMgr_s0052a400 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void* v19(int, int, void*, int);
+};
+struct cTextureInstance_s0052a400 {
+    uint32_t pad[2];
+    volatile long mRefCount;
+    void Release();                                                // 0x00402420
+};
+struct TextureRefLocal_s0052a400 {
+    cTextureInstance_s0052a400* mp;
+    TextureRefLocal_s0052a400() : mp(0) {}
+    ~TextureRefLocal_s0052a400() { if (mp) mp->Release(); }
+    void Assign(cTextureInstance_s0052a400* p) {
+        if (p != mp) {
+            cTextureInstance_s0052a400* old = mp;
+            if (p) _InterlockedIncrement(&p->mRefCount);
+            mp = p;
+            if (old) old->Release();
+        }
+    }
+    cTextureInstance_s0052a400* Detach() {
+        cTextureInstance_s0052a400* p = mp;
+        mp = 0;
+        return p;
+    }
+};
+struct ColorF_s0052a400 {
+    float c[3];
+    float operator[](int i) const { return c[i]; }
+};
+struct Pixel_s0052a400 {
+    uint8_t b, g, r, a;
+};
+static __forceinline void FillBuf_s0052a400(Pixel_s0052a400* buf, uint8_t b, uint8_t g, uint8_t r) {
+    buf[0].b = b; buf[0].g = g; buf[0].r = r; buf[0].a = 0xff;
+    buf[1].b = b; buf[1].g = g; buf[1].r = r; buf[1].a = 0xff;
+    buf[2].b = b; buf[2].g = g; buf[2].r = r; buf[2].a = 0xff;
+    buf[3].b = b; buf[3].g = g; buf[3].r = r; buf[3].a = 0xff;
+}
 struct Vec3Array { };       // 0x00473810
 struct Pair8Vec { void FUN_00473dc0(uint32_t n); };   // 0x00473dc0
 struct SkinVec50d3c0 { void FUN_0050d3c0(uint32_t n); };   // 0x0050d3c0
@@ -1078,40 +1130,51 @@ void VectorElem40_s0052_7a70::DoInsertValues(Elem40_s0052_7a70* position, size_t
 // @ 0x005283d0
 void FixedVec8_s0052_7a70::assign(void* first, void* last, void* unused)
 {
+    struct Elem8 { uint32_t a, b; };
+    struct H {
+        static __forceinline void Pad10() { uint32_t slots[10]; }
+        static __forceinline void Pad11() { uint32_t slots[11]; }
+        static __forceinline void Destruct(Elem8* p, Elem8* e) {
+            for (; p < e; ++p)
+                ;
+        }
+        static __forceinline Elem8* CopyImpl(const Elem8* f, const Elem8* l, Elem8* r) {
+            for (; f != l; ++r, ++f)
+                *r = *f;
+            return r;
+        }
+        static __forceinline Elem8* Copy(const Elem8* f, const Elem8* l, Elem8* r) {
+            const bool bIsMove = false;
+            const bool bCanMemmove = false;
+            const bool bIsPod = false;
+            return CopyImpl(f, l, r);
+        }
+        static __forceinline void DoFree(FixedVec8_s0052_7a70* self, void* p, uint32_t) {
+            if (p && p != self->mpInlineBuffer) {
+                void* q = p;
+                operator delete[](q);
+            }
+        }
+    };
     (void)unused;
-    uint32_t n = (uint32_t)(((char*)last - (char*)first) >> 3);
-    if ((uint32_t)(((char*)mpCapacity - (char*)mpBegin) >> 3) < n) {
-        void* pNew = FixedAlloc8(this, 0, n, first, last);
-        for (void* p = mpBegin; p < mpEnd; p = (char*)p + 8) { }
-        void* old = mpBegin;
-        if (old && old != mpInlineBuffer) {
-            void* q = old;
-            operator delete[](q);
-        }
-        mpBegin = pNew;
-        mpEnd = (char*)mpBegin + n * 8;
+    const uint32_t n = (uint32_t)((const Elem8*)last - (const Elem8*)first);
+    if (n > (uint32_t)((Elem8*)mpCapacity - (Elem8*)mpBegin)) {
+        void* const pNewData = AllocAndCopy8(n, first, last);
+        H::Pad10();
+        H::Destruct((Elem8*)mpBegin, (Elem8*)mpEnd);
+        H::DoFree(this, mpBegin, (uint32_t)((Elem8*)mpCapacity - (Elem8*)mpBegin));
+        mpBegin = pNewData;
+        mpEnd = (Elem8*)mpBegin + n;
         mpCapacity = mpEnd;
-    } else if ((uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 3) < n) {
-        void* dst = mpBegin;
-        uint32_t cur = (uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 3);
-        void* s = first;
-        while (s != (char*)first + cur * 8) {
-            *(uint32_t*)dst = *(uint32_t*)s;
-            *((uint32_t*)dst + 1) = *((uint32_t*)s + 1);
-            dst = (char*)dst + 8;
-            s = (char*)s + 8;
-        }
-        void* newEnd = FixedUninit8((char*)first + cur * 8, last, mpEnd);
-        mpEnd = newEnd;
+    } else if (n <= (uint32_t)((Elem8*)mpEnd - (Elem8*)mpBegin)) {
+        Elem8* const position = H::Copy((const Elem8*)first, (const Elem8*)last, (Elem8*)mpBegin);
+        H::Destruct(position, (Elem8*)mpEnd);
+        mpEnd = position;
     } else {
-        void* dst = mpBegin;
-        for (void* s = first; s != last; s = (char*)s + 8) {
-            *(uint32_t*)dst = *(uint32_t*)s;
-            *((uint32_t*)dst + 1) = *((uint32_t*)s + 1);
-            dst = (char*)dst + 8;
-        }
-        for (void* p = dst; p < mpEnd; p = (char*)p + 8) { }
-        mpEnd = dst;
+        const Elem8* position = (const Elem8*)first + ((Elem8*)mpEnd - (Elem8*)mpBegin);
+        H::Copy((const Elem8*)first, position, (Elem8*)mpBegin);
+        mpEnd = FixedUninit8((void*)position, last, mpEnd);
+        H::Pad11();
     }
 }
 
@@ -1168,202 +1231,258 @@ extern "C" float* RGBtoHSV(float* out, float r, float g, float b) throw(...)
 // @ 0x0052a030
 extern "C" float* HSVtoRGB(float* out, float param_2, float param_3) throw(...)
 {
-    float local_10 = param_2 * 0.016666668f;
-    int local_c = (int)local_10;
-    float local_98 = 1.0f - param_3;
-    float local_80 = 1.0f - (local_10 - (float)local_c) * param_3;
-    float local_9c = (local_10 - (float)local_c) * param_3 + local_98;
-    float local_18 = local_9c;
-    float local_14 = local_80;
-    float local_8 = local_98;
-    float result[3];
-    switch (local_c) {
+    struct HSV {
+        float c[3];
+        __forceinline float& operator[](int i) { return c[i]; }
+    };
+    struct H {
+        static __forceinline void Copy3(float* dst, float* src) {
+            dst[0] = src[0];
+            dst[1] = src[1];
+            dst[2] = src[2];
+        }
+    };
+    float f = (*(HSV*)&param_2)[0] * 0.016666668f;
+    if (0) {}
+    if (0) {}
+    int s = (int)f;
+    float p = 1.0f - (*(HSV*)&param_2)[1];
+    float q = 1.0f - (f - (float)s) * (*(HSV*)&param_2)[1];
+    float t = (f - (float)s) * (*(HSV*)&param_2)[1] + p;
+    switch (s) {
+    default: {
+        float v[3] = { 1.0f, p, q };
+        float result[3];
+        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        return out;
+    }
     case 0: {
-        float v[3] = { 1.0f, local_9c, local_98 };
-        float* p = Vector3Scale(result, &param_3 + 1, v);
-        out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
-        break;
+        float v[3] = { 1.0f, t, p };
+        float result[3];
+        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        return out;
     }
     case 1: {
-        float v[3] = { local_80, 1.0f, local_98 };
-        float* p = Vector3Scale(result, &param_3 + 1, v);
-        out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
-        break;
+        float v[3] = { q, 1.0f, p };
+        float result[3];
+        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        return out;
     }
     case 2: {
-        float v[3] = { local_98, 1.0f, local_9c };
-        float* p = Vector3Scale(result, &param_3 + 1, v);
-        out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
-        break;
+        float v[3] = { p, 1.0f, t };
+        float result[3];
+        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        return out;
     }
     case 3: {
-        float v[3] = { local_98, 1.0f, 0.0f };
-        float* p = Vector3Scale(result, &param_3 + 1, v);
-        out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
-        break;
+        float v[3] = { p, q, 1.0f };
+        float result[3];
+        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        return out;
     }
     case 4: {
-        float v[3] = { local_80, local_98, 0.0f };
-        float* p = Vector3Scale(result, &param_3 + 1, v);
-        out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
-        break;
-    }
-    default: {
-        float v[3] = { 1.0f, local_98, local_80 };
-        float* p = Vector3Scale(result, &param_3 + 1, v);
-        out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
+        float v[3] = { t, p, 1.0f };
+        float result[3];
+        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        return out;
     }
     }
-    return out;
 }
 
 // @ 0x0052a400
-int CreatePlaceholderTextures(int a, int b, int c, int* out1, int* out2, float* color)
+bool CreatePlaceholderTextures(int a, int b, int c, int* out1, int* out2, float* color)
 {
-    float f = color[0];
-    if (f < 0.0f) f = 0.0f;
-    f = f * 255.0f;
-    if (f > 255.0f) f = 255.0f;
-    uint8_t local_36 = (uint8_t)(int)(f + 0.5f);
-    f = color[1];
-    if (f < 0.0f) f = 0.0f;
-    f = f * 255.0f;
-    if (f > 255.0f) f = 255.0f;
-    uint8_t local_37 = (uint8_t)(int)(f + 0.5f);
-    f = color[2];
-    if (f < 0.0f) f = 0.0f;
-    f = f * 255.0f;
-    if (f > 255.0f) f = 255.0f;
-    uint8_t local_38 = (uint8_t)(int)(f + 0.5f);
-    uint8_t local_35 = 0xff, local_31 = 0xff, local_2d = 0xff, local_29 = 0xff;
-    int local_3c = 0, local_40 = 0;
-    uint8_t local_34 = local_38, local_33 = local_37, local_32 = local_36;
-    uint8_t local_30 = local_38, local_2f = local_37, local_2e = local_36;
-    uint8_t local_2c = local_38, local_2b = local_37, local_2a = local_36;
-    uint8_t local_25 = local_38, local_1d = local_37, local_15 = local_36;
-    uint8_t buf[16];
-    buf[0] = local_38; buf[1] = local_37; buf[2] = local_36; buf[3] = 0xff;
-    buf[4] = local_34; buf[5] = local_33; buf[6] = local_32; buf[7] = local_35;
-    buf[8] = local_30; buf[9] = local_2f; buf[10] = local_2e; buf[11] = local_31;
-    buf[12] = local_2c; buf[13] = local_2b; buf[14] = local_2a; buf[15] = local_29;
-    (void)local_25; (void)local_1d; (void)local_15;
-
-    int iVar2;
-    void* pR = SP_CreateRaster(2, 2, 0, 8, 0x15);
-    if (pR && (iVar2 = RasterFill(pR, 0)) == 0x10) {
-        RasterMip(pR, buf, 0);
-        TexMgr* tm = (TexMgr*)TextureManager();
-        iVar2 = (int)tm->v19(a, b, pR, 0);
-        if (iVar2 != 0) {
-            local_3c = iVar2;
-            *(int*)(iVar2 + 8) = *(int*)(iVar2 + 8) + 1;
-        }
+    Pixel_s0052a400 buf[4];
+    FillBuf_s0052a400(buf,
+        SseSaturate255ToByteInPlace((*(const ColorF_s0052a400*)color)[2]),
+        SseSaturate255ToByteInPlace((*(const ColorF_s0052a400*)color)[1]),
+        SseSaturate255ToByteInPlace((*(const ColorF_s0052a400*)color)[0]));
+    TextureRefLocal_s0052a400 t1;
+    TextureRefLocal_s0052a400 t2;
+    Raster_s0052a400* r = (Raster_s0052a400*)SP_CreateRaster(2, 2, 0, 8, 0x15);
+    if (r && r->Fill(0) == 0x10) {
+        r->SetMipLevelData(buf, 0);
+        t1.Assign((cTextureInstance_s0052a400*)((TexMgr_s0052a400*)TextureManager())->v19(a, b, r, 0));
     }
-    int iVar1 = local_3c;
-    pR = SP_CreateRaster(2, 2, 0, 8, 0x15);
-    if (pR && (iVar2 = RasterFill(pR, 0)) == 0x10) {
-        RasterMip(pR, DAT_013f1f10, 0);
-        TexMgr* tm = (TexMgr*)TextureManager();
-        iVar2 = (int)tm->v19(a, c, pR, 0);
-        if (iVar2 != 0) {
-            local_40 = iVar2;
-            *(int*)(iVar2 + 8) = *(int*)(iVar2 + 8) + 1;
-        }
+    r = (Raster_s0052a400*)SP_CreateRaster(2, 2, 0, 8, 0x15);
+    if (r && r->Fill(0) == 0x10) {
+        r->SetMipLevelData(DAT_013f1f10, 0);
+        t2.Assign((cTextureInstance_s0052a400*)((TexMgr_s0052a400*)TextureManager())->v19(a, c, r, 0));
     }
-    int iVar4 = local_40;
-    if (out1) *out1 = iVar1;
-    if (out2) *out2 = iVar4;
-    if (local_40) ReleaseRaster((void*)local_40);
-    if (local_3c) ReleaseRaster((void*)local_3c);
-    return 1;
+    if (out1) *out1 = (int)t1.Detach();
+    if (out2) *out2 = (int)t2.Detach();
+    return true;
 }
 
 // @ 0x0052a700
-int LoadSkinnerMesh(int mesh, int md)
+bool LoadSkinnerMesh(int mesh, int md)
 {
+    struct H {
+        struct V3 {
+            float x, y, z;
+            __forceinline V3() {}
+        };
+        struct Pair8 { uint32_t a, b; };
+        struct PairI {
+            int first;
+            int second;
+            __forceinline PairI(int a, int b) { second = b; first = a; }
+        };
+        struct PairB {
+            int first;
+            int second;
+            __forceinline PairB(const PairI& o) { first = o.first; second = o.second; }
+        };
+        struct SkinTriVert { V3 pos; V3 norm; };
+        struct Vec12 {
+            V3* mpBegin; V3* mpEnd; V3* mpCap; uint32_t mAlloc[2];
+            __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+            __forceinline void grow(uint32_t n) {
+                ScratchSlots<5>();
+                ((V_00473810*)this)->FUN_00473810(n);
+            }
+            __forceinline void set(uint32_t idx, const V3& v) { mpBegin[idx] = v; }
+            __forceinline V3& at(uint32_t idx) {
+                ScratchSlots<5>();
+                return mpBegin[idx];
+            }
+        };
+        struct Vec24 {
+            SkinTriVert* mpBegin; SkinTriVert* mpEnd; SkinTriVert* mpCap; uint32_t mAlloc[2];
+            __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+            __forceinline void setPos(uint32_t idx, const V3& v) { mpBegin[idx].pos = v; }
+            __forceinline SkinTriVert& at(uint32_t idx) { return mpBegin[idx]; }
+        };
+        struct Vec8 {
+            Pair8* mpBegin; Pair8* mpEnd; Pair8* mpCap; uint32_t mAlloc[2];
+            __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+            __forceinline void grow(uint32_t n) {
+                ScratchSlots<4>();
+                ((Pair8Vec*)this)->FUN_00473dc0(n);
+            }
+            __forceinline void set(uint32_t idx, const Pair8& v) { mpBegin[idx] = v; }
+        };
+        struct Vec4 {
+            int* mpBegin; int* mpEnd; int* mpCap; uint32_t mAlloc[2];
+            __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+            __forceinline void grow(uint32_t n) { ((PtrVec*)this)->FUN_004cd3c0(n); }
+        };
+        struct PairIVec {
+            PairI* mpBegin; PairI* mpEnd; PairI* mpCap; uint32_t mAlloc[2];
+        };
+        struct Stream {
+            uint32_t mCount;
+            uint8_t* mpData;
+            uint16_t mPad8;
+            uint16_t mStride;
+            __forceinline uint32_t count() const { return mCount; }
+            __forceinline uint32_t size() const { return count(); }
+            __forceinline uint8_t* at(uint32_t idx) const { return mStride * idx + mpData; }
+        };
+        struct Block {
+            uint32_t mCount;
+            uint8_t mPad04[0x10];
+            int mKeys[4];
+            uint8_t mPad24[0x20];
+            VectorU32 mList;
+            uint8_t mPad48[0x8c - 0x48];
+            __forceinline uint32_t count() const { return mCount; }
+            __forceinline uint32_t size() const { return count(); }
+            __forceinline bool hasList() const { return !mList.empty(); }
+        };
+        struct BlockVec {
+            Block* mpBegin;
+            Block* mpEnd;
+            __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+            __forceinline Block* at(uint32_t idx) const { return &mpBegin[idx]; }
+        };
+        struct Mesh {
+            uint32_t mPad00[2];
+            uint8_t* mpStreams;
+            uint8_t mPad0C[0x10];
+            BlockVec mBlocks;
+            __forceinline Stream* stream(int idx) const { return (Stream*)(mpStreams + 0x10 + idx * 0x20); }
+        };
+        struct MeshData {
+            uint32_t mPad00[2];
+            Vec12 mPos;       // +0x08
+            Vec12 mNorm;      // +0x1c
+            Vec8 mUV;         // +0x30
+            Vec24 mFrame;     // +0x44
+            Vec4 mIdxPos;     // +0x58
+            Vec4 mIdxNorm;    // +0x6c
+            Vec4 mIdxUV;      // +0x80
+            uint8_t mPad94[0x124 - 0x94];
+            PairIVec mMap;    // +0x124
+        };
+    };
+
     FUN_00733ed0((void*)mesh);
     ClustersAndEdges((void*)mesh, 1);
-    uint32_t i = 0;
-    uint32_t nBlocks = (uint32_t)((*(int*)(mesh + 0x20) - *(int*)(mesh + 0x1c)) / 0x8c);
-    while (i < nBlocks) {
-        // each block carries a list at +0x44; bail out if it is already populated
-        VectorU32* pList = (VectorU32*)(i * 0x8c + *(int*)(mesh + 0x1c) + 0x44);
-        if (!pList->empty())
-            return 0;
-        i++;
+    for (uint32_t j = 0, m = ((H::Mesh*)mesh)->mBlocks.size(); j < m; j++) {
+        if (((H::Mesh*)mesh)->mBlocks.at(j)->hasList())
+            return false;
     }
 
-    int r = MeshOp2((void*)mesh, 3, -1, 3, 0xe);
-    if (r < 0)
+    if (MeshOp2((void*)mesh, 3, -1, 3, 0xe) < 0)
         MeshOp4((void*)mesh);
-    int local_48[4] = { 1, 2, 3, 8 };
-    int local_38[4] = { 3, 3, 3, 2 };
-    int local_24[4] = { -1, -1, -1, -1 };
-    uint32_t uVar4 = (uint32_t)SelectStreams((void*)mesh, 4, local_24, local_48, 0, local_38, 0);
-    if ((uVar4 & 0xff) == 0)
-        return uVar4 & 0xffffff00u;
+    int k[4] = { 1, 2, 3, 8 };
+    int g[4] = { 3, 3, 3, 2 };
+    int f[4] = { -1, -1, -1, -1 };
+    if (!SelectStreams((void*)mesh, 4, f, k, 0, g, 0))
+        return false;
 
-    uint32_t* local_10 = (uint32_t*)(*(int*)(mesh + 8) + 0x10 + local_24[0] * 0x20);
-    uint32_t* local_54 = (uint32_t*)(*(int*)(mesh + 8) + 0x10 + local_24[1] * 0x20);
-    int local_8 = *(int*)(mesh + 8) + 0x10 + local_24[2] * 0x20;
-    uint32_t* local_28 = (uint32_t*)(*(int*)(mesh + 8) + 0x10 + local_24[3] * 0x20);
-    int local_c = (*(int*)(md + 0xc) - *(int*)(md + 8)) / 0xc;
-    int local_4c = (*(int*)(md + 0x20) - *(int*)(md + 0x1c)) / 0xc;
-    int local_14 = (*(int*)(md + 0x48) - *(int*)(md + 0x44)) / 0x18;
-    int local_50 = (*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3;
-    ((V_00473810*)(md + 8))->FUN_00473810(local_c + *local_10);
-    for (uint32_t k = 0; k < *local_10; k++) {
-        uint32_t* src = (uint32_t*)(*(uint16_t*)((char*)local_10 + 10) * k + local_10[1]);
-        uint32_t* dst = (uint32_t*)(*(int*)(md + 8) + (local_c + k) * 0xc);
-        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
+    H::Stream* n = ((H::Mesh*)mesh)->stream(f[0]);
+    H::Stream* d = ((H::Mesh*)mesh)->stream(f[1]);
+    H::Stream* h = ((H::Mesh*)mesh)->stream(f[2]);
+    H::Stream* q = ((H::Mesh*)mesh)->stream(f[3]);
+    int a = ((H::MeshData*)md)->mPos.size();
+    int l = ((H::MeshData*)md)->mNorm.size();
+    int u = ((H::MeshData*)md)->mFrame.size();
+    int r = ((H::MeshData*)md)->mUV.size();
+    ((H::MeshData*)md)->mPos.grow(a + n->size());
+    for (uint32_t t = 0, c = n->size(); t < c; t++) {
+        ((H::MeshData*)md)->mPos.set(a + t, *(const H::V3*)n->at(t));
     }
-    ((V_00473810*)(md + 0x1c))->FUN_00473810(local_4c + *local_54);
-    for (uint32_t k = 0; k < *local_54; k++) {
-        uint32_t* dst = (uint32_t*)((local_4c + k) * 0xc + *(int*)(md + 0x1c));
-        char tmp[12];
-        uint32_t* src = (uint32_t*)V3NormalizeSafe(tmp, (void*)(*(uint16_t*)((char*)local_54 + 10) * k + local_54[1]));
-        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
+    ((H::MeshData*)md)->mNorm.grow(l + d->size());
+    for (uint32_t t = 0, c = d->size(); t < c; t++) {
+        ((H::MeshData*)md)->mNorm.at(l + t) = *(H::V3*)V3NormalizeSafe((void*)&(const H::V3&)H::V3(), d->at(t));
     }
-    ((Pair8Vec*)(md + 0x30))->FUN_00473dc0(local_50 + *local_28);
-    ((SkinVec50d3c0*)(md + 0x44))->FUN_0050d3c0((*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3);
-    for (uint32_t k = 0; k < *local_28; k++) {
-        uint32_t* src = (uint32_t*)(*(uint16_t*)(local_8 + 10) * k + *(int*)(local_8 + 4));
-        uint32_t* dst = (uint32_t*)(*(int*)(md + 0x44) + (local_14 + k) * 0x18);
-        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
-        int row = (local_14 + k) * 0x18 + *(int*)(md + 0x44);
-        char tmp[12];
-        uint32_t* t = (uint32_t*)Cross((cSPVector3*)tmp, (cSPVector3 const*)((*(uint16_t*)((char*)local_54 + 10) * k + local_54[1])),
-                                              (cSPVector3 const*)((*(uint16_t*)(local_8 + 10) * k + *(int*)(local_8 + 4))));
-        *(uint32_t*)(row + 0xc) = t[0];
-        *(uint32_t*)(row + 0x10) = t[1];
-        *(uint32_t*)(row + 0x14) = t[2];
-        uint32_t* s2 = (uint32_t*)(*(uint16_t*)((char*)local_28 + 10) * k + local_28[1]);
-        int base = *(int*)(md + 0x30);
-        *(uint32_t*)(base + (local_50 + k) * 8) = s2[0];
-        *(uint32_t*)(base + 4 + (local_50 + k) * 8) = s2[1];
+    ((H::MeshData*)md)->mUV.grow(r + q->size());
+    ((SkinVec50d3c0*)&((H::MeshData*)md)->mFrame)->FUN_0050d3c0(((H::MeshData*)md)->mUV.size());
+    ScratchSlots<8>();
+    for (uint32_t t = 0, c = q->size(); t < c; t++) {
+        ((H::MeshData*)md)->mFrame.setPos(u + t, *(const H::V3*)h->at(t));
+        ((H::MeshData*)md)->mFrame.at(u + t).norm = *(H::V3*)Cross((cSPVector3*)&(const H::V3&)H::V3(), (cSPVector3 const*)d->at(t), (cSPVector3 const*)h->at(t));
+        ((H::MeshData*)md)->mUV.set(r + t, *(const H::Pair8*)q->at(t));
     }
-    int pairv[2] = { 0, -1 };
-    ((PairVec*)(md + 0x124))->resize((uint32_t)(*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3, *(const PairIF*)pairv);
-    for (uint32_t b = 0; b < (uint32_t)((*(int*)(mesh + 0x20) - *(int*)(mesh + 0x1c)) / 0x8c); b++) {
-        uint32_t* blk = (uint32_t*)(b * 0x8c + *(int*)(mesh + 0x1c));
-        char ok = (char)MatchingIndices(blk + 5);
-        if (ok) {
-            uint32_t cnt = *blk;
-            int local_8c = (*(int*)(md + 0x5c) - *(int*)(md + 0x58)) >> 2;
-            ((PtrVec*)(md + 0x58))->FUN_004cd3c0(local_8c + cnt);
-            ((PtrVec*)(md + 0x6c))->FUN_004cd3c0(local_8c + cnt);
-            ((PtrVec*)(md + 0x80))->FUN_004cd3c0(local_8c + cnt);
-            for (uint32_t m = 0; m < cnt; m++) {
-                int idx = ((ArrF*)blk)->FUN_00467980(m);
-                *(int*)(*(int*)(md + 0x58) + (local_8c + m) * 4) = local_c + idx;
-                *(int*)(*(int*)(md + 0x6c) + (local_8c + m) * 4) = local_4c + idx;
-                *(int*)(*(int*)(md + 0x80) + (local_8c + m) * 4) = local_50 + idx;
-                if (*(int*)(*(int*)(md + 0x124) + 4 + (local_50 + idx) * 8) == -1)
-                    *(int*)(*(int*)(md + 0x124) + 4 + (local_50 + idx) * 8) = local_8c + m;
+    ((PairVec*)&((H::MeshData*)md)->mMap)->resize(((H::MeshData*)md)->mUV.size(), *(const PairIF*)&H::PairB(H::PairI(0, -1)));
+    ScratchSlots<2>();
+    for (uint32_t bi = 0, nBlocks2 = ((H::Mesh*)mesh)->mBlocks.size(); bi < nBlocks2; bi++) {
+        H::Block* blk = ((H::Mesh*)mesh)->mBlocks.at(bi);
+        if (MatchingIndices(blk->mKeys, 4, f, 0)) {
+            H::Block* blk2 = blk;
+            {
+                uint32_t cnt = blk2->size();
+                {
+                    int local_8c = ((H::MeshData*)md)->mIdxPos.size();
+                    ((H::MeshData*)md)->mIdxPos.grow(local_8c + cnt);
+                    ((H::MeshData*)md)->mIdxNorm.grow(local_8c + cnt);
+                    ((H::MeshData*)md)->mIdxUV.grow(local_8c + cnt);
+                    for (uint32_t mIdx = 0; mIdx < cnt; mIdx++) {
+                        int idx = ((ArrF*)blk2)->FUN_00467980(mIdx);
+                        ((H::MeshData*)md)->mIdxPos.mpBegin[local_8c + mIdx] = a + idx;
+                        ((H::MeshData*)md)->mIdxNorm.mpBegin[local_8c + mIdx] = l + idx;
+                        ((H::MeshData*)md)->mIdxUV.mpBegin[local_8c + mIdx] = r + idx;
+                        if (((H::MeshData*)md)->mMap.mpBegin[r + idx].second == -1)
+                            ((H::MeshData*)md)->mMap.mpBegin[r + idx].second = local_8c + mIdx;
+                    }
+                }
             }
         }
     }
-    return 1;
+    ScratchSlots<3>();
+    return true;
 }
 
 // @ 0x0052ae30

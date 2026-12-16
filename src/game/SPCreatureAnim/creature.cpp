@@ -1998,8 +1998,6 @@ struct creature_static_data_s009b_3e40 {
 #pragma intrinsic(fabs)
 void* __cdecl FUN_0099c1a0(void* out, void* quat, void* pos);   // 0x0099c1a0 QuaternionVectorTransform
 void __cdecl FUN_009b3090(unsigned int tag, int n);              // 0x009b3090
-void __cdecl FUN_009dfc40(int* p);                               // 0x009dfc40 AnimA dtor
-void __cdecl FUN_009dfd30(int* p);                               // 0x009dfd30 AnimC dtor
 double __cdecl FUN_009f9c60(void* p);                            // 0x009f9c60
 bool __cdecl nSPCreatureAnim_ShouldJiggle(void* p);              // ShouldJiggle
 namespace nSPCreatureAnim {
@@ -3964,19 +3962,31 @@ void nSPCreatureAnim::Solver::SortFlaggedRuns()
     }
 }
 
+// The animation members of the object ShutdownAnims runs on: 24 AnimC records from +0x140 and one AnimA at +0x1220.
+// ShutdownAnims is their destructor run by hand: AnimA first, then the AnimC array from the last element down.
+struct AnimC
+{
+    unsigned char mData[0xb4];
+    ~AnimC();                                                      // 0x009dfd30
+};
+
+struct AnimA
+{
+    ~AnimA();                                                      // 0x009dfc40
+};
+
+struct SolverAnims
+{
+    unsigned char mPad[0x140];
+    AnimC mAnimsC[24];                                             // +0x140
+    AnimA mAnimA;                                                  // +0x1220
+    __forceinline ~SolverAnims() {}
+};
+
 // @ 0x009b59c0
 void nSPCreatureAnim::Solver::ShutdownAnims()
 {
-    Solver* self = this;
-    // Both destructors are __thiscall in retail (the object arrives in ecx, nothing is pushed).
-    ((void(__thiscall*)(void*))(void(__cdecl*)(int*))FUN_009dfc40)((int*)((char*)self + 0x1220));
-    int* p = (int*)((char*)self + 0x1220);
-    int i = 0x17;
-    do {
-        p = (int*)((char*)p - 0xb4);
-        ((void(__thiscall*)(void*))(void(__cdecl*)(int*))FUN_009dfd30)(p);
-        --i;
-    } while (i >= 0);
+    reinterpret_cast<SolverAnims*>(this)->~SolverAnims();
 }
 
 // 0x009b5a00: not byte-exact; the byte-exact version is the lifted one in match/slices/s009b5a00/s009b5a00.cpp

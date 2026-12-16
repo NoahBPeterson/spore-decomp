@@ -1,4 +1,4 @@
-// Flags: /O2 /MD /Gy /vc71 /TP
+// Flags: /O2 /MD /Gy /EHsc /TP
 // RenderWare audio: StreamPool release command (0x0112e380). Unlinks the pool from the registry, calls every live stream-lost
 // callback and queues the pool's release handler on the system timer.
 

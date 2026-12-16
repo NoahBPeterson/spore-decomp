@@ -24,3 +24,4 @@
 ../src/game/SPEditors/SPNameGenerator.cpp  ?DoInsertValue@U16Map@@QAEPAUInsertResult@@PAU2@PBUMapValueType@@UUniqueKeysTag@@@Z  005ebdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPNameGenerator.cpp  ?FUN_005ec130@cSPNameGenerator_s005e_c030@@QAEXPAUStrVec@@PAUNameGenData@@@Z  005ec130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPNameGenerator.cpp  ?CreateRandomName@cSPNameGenerator@@QAEPAUWStr@@PAU2@PAUWStrVec@@_N@Z  005ebb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPNameGenerator.cpp  ?GetName@cSPNameGenerator_s005e_cf80@@QAEPAXPAXI@Z  005ecf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
