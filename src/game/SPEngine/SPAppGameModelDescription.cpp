@@ -1687,8 +1687,21 @@ IStream* ReadAnimationCurves(IStream* stream, AnimVec* vec)
 }
 
 // thiscall in retail (ecx = the object); the definitions are elsewhere in this file or in the string code
-cGameModelDescription* __fastcall FUN_007d35b0(cGameModelDescription* self, int, cGameModelDescription* src);   // Assign
-void __fastcall FUN_00454cb0(void* self, int, const char* first, const char* last);                         // string assign
+
+// a freshly constructed GameModelState (vtable 0x030bac64, default description, no kernel parser)
+struct GameModelStateTmp_7d41f0 {
+    void* vtbl;
+    cGameModelDescription mDesc;
+    SP::EA::Swarm::cEffectsParser* mKernelParser;
+    GameModelStateTmp_7d41f0() : vtbl((void*)0x30bac64), mKernelParser(0) {}
+};
+// GameModelState::operator=
+static inline void AssignState_7d41f0(GameModelState& d, GameModelStateTmp_7d41f0& src)
+{
+    d.vtbl = src.vtbl;
+    d.mDesc.Assign(&src.mDesc);
+    d.mKernelParser = src.mKernelParser;
+}
 
 // @ 0x007d41f0
 void cGameModelEffectCommand::Execute(cArguments& args)
@@ -1697,18 +1710,17 @@ void cGameModelEffectCommand::Execute(cArguments& args)
     const char* const* av = args.MainArguments(&count, 1, 3);
 
     const char* s = av[0];
-    const char* end = s;
-    while (*end) ++end;
-    FUN_00454cb0(&mDescName, 0, s, end);
+    mDescName.assign(s, s + strlen(s));
 
-    cGameModelDescription tmp;
-    mGameModelState.vtbl = (void*)0x30bac64;
-    FUN_007d35b0(&mGameModelState.mDesc, 0, &tmp);
+    {
+        GameModelStateTmp_7d41f0 fresh;
+        AssignState_7d41f0(mGameModelState, fresh);
+    }
     mGameModelState.mKernelParser = (SP::EA::Swarm::cEffectsParser*)mField30;
     if (count > 1) {
         cGameModelDescription* inh = ((SP::EA::Swarm::cEffectsParser*)mField30)->GetInheritedA(av, count, 0x25);
         if (inh)
-            FUN_007d35b0(&mGameModelState.mDesc, 0, inh);
+            mGameModelState.mDesc.Assign(inh);
     }
     ((ArgParser*)mParser)->StartBlock(this);
 }
