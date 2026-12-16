@@ -2606,35 +2606,38 @@ extern "C" bool FUN_004ee3b0(char* res, Flags128* flags) throw(...)
 }
 
 // @ 0x004ee560
+// The local names give retail's /Od slot order (cl orders same-scope locals by name), so they
+// are not descriptive. Roles: lower = property manager, pvMin = property list, pProp / w = the
+// min / max values, tmp / t1 = their value slots, pp / pRes = the entry pointers.
 extern "C" bool FUN_004ee560(char* res, Flags128* flags) throw(...)
 {
     EntryVec* p15 = (EntryVec*)(res + 0x98);
     int iEntry = 0;
     int size = (int)(p15->mpEnd - p15->mpBegin) / 0x1d8;
     for (; iEntry < size; iEntry++) {
-        Manager* mgr = (Manager*)GetMgr401010();
-        char* p12 = p15->mpBegin + iEntry * 0x1d8;
-        char* v18 = p15->mpBegin + iEntry * 0x1d8;
-        IRef* prop = (IRef*)mgr->Find(*(int*)(v18 + 4), *(int*)p12);
-        float lo, hi;
-        if (!prop) {
+        PVSlot tmp;
+        PVSlot t1;
+        Manager* lower = (Manager*)GetMgr401010();
+        char* pp = p15->mpBegin + iEntry * 0x1d8;
+        char* pRes = p15->mpBegin + iEntry * 0x1d8;
+        IRef* pvMin = (IRef*)lower->Find(*(int*)(pRes + 4), *(int*)pp);
+        float pProp, w;
+        if (!pvMin) {
             if (flags) flags->set(7, true);
             return false;
         }
-        if (prop->Has(0xf023ed73)) {
-            PVSlot pv1;
-            if (prop && prop->Get(0xf023ed73, (void**)&pv1.p) && pv1.p->type == 0xd)
-                lo = *((EA::Variant*)pv1.p)->GetFloat();
-            if (*(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10) < lo - 1.5258789e-05f) {
+        if (pvMin->Has(0xf023ed73)) {
+            if (pvMin && pvMin->Get(0xf023ed73, (void**)&tmp.p) && tmp.p->type == 0xd)
+                pProp = *((EA::Variant*)tmp.p)->GetFloat();
+            if (*(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10) < pProp - 1.5258789e-05f) {
                 if (flags) flags->set(7, true);
                 return false;
             }
         }
-        if (prop->Has(0xf023ed79)) {
-            PVSlot pv2;
-            if (prop && prop->Get(0xf023ed79, (void**)&pv2.p) && pv2.p->type == 0xd)
-                hi = *((EA::Variant*)pv2.p)->GetFloat();
-            if (hi + 1.5258789e-05f < *(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10)) {
+        if (pvMin->Has(0xf023ed79)) {
+            if (pvMin && pvMin->Get(0xf023ed79, (void**)&t1.p) && t1.p->type == 0xd)
+                w = *((EA::Variant*)t1.p)->GetFloat();
+            if (*(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10) > w + 1.5258789e-05f) {
                 if (flags) flags->set(7, true);
                 return false;
             }

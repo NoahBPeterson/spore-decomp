@@ -32,3 +32,4 @@
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f5720  004f5720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?GetListOfUnknownPartsAndPaints@@YA_NPBUKey@@PAUKeyVec@@1@Z  004f5c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?Attach@RWXform@@QAEDPAURenderObj@@HD@Z  004e9500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  _FUN_004ee560  004ee560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
