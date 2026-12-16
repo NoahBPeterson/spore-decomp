@@ -456,7 +456,8 @@ bool print_setup()
 
     sym = gensym(&s, "print");
     spPrintClass = class_new7(*sym, (void*)print_new, (void*)0, 0x30, 0, 6, 0);
-    bool ok = spPrintClass != 0;
+    bool ok = true;
+    ok &= spPrintClass != 0;
     ok &= class_addbang(spPrintClass, (void*)sys_gui);
     ok &= class_doaddfloat(spPrintClass, (void*)sys_gui);
     ok &= class_addsymbol(spPrintClass, (void*)sys_gui);
@@ -540,7 +541,8 @@ bool x_random_setup()
 
     sym = gensym(&s, "random");
     spRandomClass = class_new7(*sym, (void*)random_new, (void*)0, 0x30, 0, 5, 0);
-    bool ok = spRandomClass != 0;
+    bool ok = true;
+    ok &= spRandomClass != 0;
     ok &= class_addbang(spRandomClass, (void*)random_bang);
     sym = gensym(&s, "seed");
     ok &= class_addmethod2(spRandomClass, (void*)random_seed_method, *sym, 1, 0);

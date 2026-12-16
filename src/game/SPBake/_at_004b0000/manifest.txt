@@ -4,3 +4,4 @@
 ../src/game/SPBake/_at_004b0000.cpp  ?FillAutoRef@@YAXPAUAutoRef_s004b_11f0@@0PAPAX@Z  004b22b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?ConstructArray@@YAXPAPAURefCounted@@I0@Z  004b2320  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValues@AutoRefVector@@QAEXPAUAutoRef@@IPBU2@@Z  004b0590  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValues@FloatVector@@QAEXPAMIPBM@Z  004b0a10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

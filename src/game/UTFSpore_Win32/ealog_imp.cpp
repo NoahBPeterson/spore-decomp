@@ -1302,7 +1302,7 @@ bool EA::Trace::Server::AddLogReporter(EA::Trace::ILogReporter * rep)
     if (!rep->GetFormatter()) {
         ILogFormatter* df = mDefaultFormatter.mpObject;
         if (df) {
-            ILogFormatter* f = df->Clone();
+            ILogFormatter* __restrict f = df->Clone();
             f->SetName(rep->GetName());
             rep->SetFormatter(f);
         }

@@ -2810,7 +2810,7 @@ void __cdecl FUN_00b520a0()
 {
     int** tbl = (int**)g_arr12;
     int* node = *tbl;
-    int** pi = tbl;
+    int** pi = (int**)g_arr12;
     if (node == 0) {
         ++pi;
         _ReadWriteBarrier();

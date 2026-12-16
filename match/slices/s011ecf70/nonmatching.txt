@@ -19,7 +19,6 @@
 
 011ed2a0  stdc::Memset32            size 122 vs 127, 116 diff. Equivalence PASS (364 valid, 100% coverage). The original loads the three args in order eax/edx/ecx and keeps the loop counter in ecx; MSVC loads them in reverse and uses esi, and folds the first `n-0x20` test differently. Semantically identical.
 
-011ed350  RwSemaphoreData::UpdateCancelCount  size 88 vs 93, 70 diff. Equivalence UNSUPPORTED (_InterlockedCompareExchange@12, _InterlockedExchangeAdd@8 are not in the harness). Body is the correct compare-exchange retry loop, but the interlocked intrinsic call shapes differ.
 
 
 011ed400  Semaphore::Init           size 92 vs 104. regalloc: the source already had the right two branches (intra != 0 -> CreateSemaphoreA(0, 0x3fffffff, 0, 0); intra == 0 -> CreateSemaphoreA(0, 0x3fffffff, mnCount, name)); they are now written in retail's order (fall-through is the intra != 0 unnamed call, `je` to the named one). Residual: retail tests `p` before spilling `this` into esi (mov eax,[esp+4]; test eax,eax; push esi; mov esi,ecx) and calls CreateSemaphoreA through the IAT (call dword ptr [0x13cc198]); ours saves `this` first and the unnamed call goes through the function-pointer slot. fix1: quick check WEAK (no mismatch on random inputs) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]

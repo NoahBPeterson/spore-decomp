@@ -1416,9 +1416,10 @@ void cSPMission_s00c4_7a10::DataExportOnInit()
 // @ 0x00c48470
 void cSPMission_s00c4_7a10::FUN_00c48470(int32_t* key)
 {
+    struct Key3 { void* a; void* b; void* c;
+        bool operator==(const Key3& o) const { return a == o.a && b == o.b && c == o.c; } };
     if ((mKey170 != 0 && mField16C == 0)
-        || (key != 0 && mKey170 == (void*)key[0] && mKey174 == (void*)key[1]
-            && mKey178 == (void*)key[2])) {
+        || (key != 0 && *(const Key3*)key == *(const Key3*)&mKey170)) {
         if (!pv99()) {
             mField16C = 0;
             SetState(1);

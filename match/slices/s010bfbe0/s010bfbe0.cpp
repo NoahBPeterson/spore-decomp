@@ -65,6 +65,8 @@ public:
     virtual void getSupportingVertex(const hkVector4& direction, hkCdVertex& supportingVertexOut) const;          // 9
     virtual void convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const;       // 10
     virtual void getFirstVertex(hkVector4& v) const;                                                               // 11
+    hkConvexShape() {}
+    explicit hkConvexShape(float radius) : m_radius(radius) {}
     float m_radius;                                                                                                // +0x0c
 };
 
@@ -234,14 +236,14 @@ void hkConvexTranslateShape::calcStatistics(hkStatisticsCollector* c) const
 
 // @ 0x010bfeb0
 hkConvexTranslateShape::hkConvexTranslateShape(const hkConvexShape* childShape, const hkVector4& translation)
+    : hkConvexShape(childShape->m_radius), m_childShape(const_cast<hkConvexShape*>(childShape))
 {
-    m_childShape = const_cast<hkConvexShape*>(childShape);
-    m_radius = childShape->m_radius;
     m_userData = 0;
     m_translation.x = translation.x;
     m_translation.y = translation.y;
     m_translation.z = translation.z;
-    m_translation.w = 0.0f;                    // the w copy is overwritten with 0
+    m_translation.w = translation.w;
+    m_translation.w = 0.0f;
     m_childShape->addReference();
 }
 

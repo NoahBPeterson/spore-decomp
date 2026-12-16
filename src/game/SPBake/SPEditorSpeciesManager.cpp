@@ -2664,83 +2664,121 @@ template <> void vector_s004c_d1b0<Rec38>::DoInsertValue(Rec38* position, const 
 // @ 0x004ce310
 void VecF32::DoInsertValueF32(float* position, float const& value)
 {
+    __declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);
+    struct H {
+        static __forceinline float* copy_memcpy(float* first, float* last, float* result) {
+            return (float*)memcpy(result, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+        }
+        static __forceinline float* uninitialized_copy_ptr(float* first, float* last, float* result) {
+            const bool bA = true;
+            float* p = copy_memcpy(first, last, result);
+            const bool bB = true;
+            return p;
+        }
+        static __forceinline float* copy_backward(float* first, float* last, float* resultEnd) {
+            const bool bInputIsGenericIterator = false;
+            const bool bOutputIsGenericIterator = false;
+            const bool bHasTrivialCopy = true;
+            return (float*)ImportedMemmove(resultEnd - (last - first), first, (unsigned int)((char*)last - (char*)first));
+        }
+        static __forceinline unsigned int GetNewCapacity(unsigned int nPrevSize) {
+            return (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        }
+        static __forceinline float* DoAllocate(int* pAlloc, unsigned int n) {
+            return n ? (float*)EASTL_Allocate(pAlloc, n * sizeof(float), 4, 0) : 0;
+        }
+        static __forceinline void FreeBlock(void* p) {
+            void* pBlock = p;
+            EASTLFree(pBlock);
+        }
+        static __forceinline void DoFree(VecF32* self, float* p, unsigned int n) {
+            if (p) {
+                if (p != self->mpInline)
+                    FreeBlock(p);
+            }
+        }
+    };
+
     if (mpEnd != mpCapacity) {
         const float* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        *(float*)mpEnd = *(float*)(mpEnd - 1);
-        memmove((void*)(mpEnd - ((((char*)(mpEnd - 1) - (char*)position) >> 2) << 2)),
-                position, (unsigned int)((char*)(mpEnd - 1) - (char*)position));
+        ::new (mpEnd) float(*(mpEnd - 1));
+        H::copy_backward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
-        return;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = H::GetNewCapacity(nPrevSize);
+        float* const pNewData = H::DoAllocate(&mAlloc, nNewSize);
+        float* pNewEnd = H::uninitialized_copy_ptr(mpBegin, position, pNewData);
+        ::new (pNewEnd) float(value);
+        pNewEnd = H::uninitialized_copy_ptr(position, mpEnd, ++pNewEnd);
+        H::DoFree(this, mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
-    unsigned int nNewSize = (nPrevSize == 0) ? 1u : (nPrevSize << 1);
-    float* pNewData;
-    if (nNewSize == 0)
-        pNewData = 0;
-    else
-        pNewData = (float*)EASTL_Allocate(&mAlloc, nNewSize << 2, 4, 0);
-
-    float* begin = mpBegin;
-    void* p = memcpy(pNewData, begin, (unsigned int)((char*)position - (char*)begin));
-    float* pNewEnd = (float*)((char*)p + (((char*)position - (char*)begin) >> 2) * 4);
-    if (pNewEnd != 0)
-        *pNewEnd = value;
-
-    float* end = mpEnd;
-    void* r = memcpy(pNewEnd + 1, position, (unsigned int)((char*)end - (char*)position));
-    float* pNewEnd2 = (float*)((char*)r + ((((char*)end - (char*)position) >> 2) * 4));
-
-    if (mpBegin != 0 && mpBegin != mpInline)
-        operator delete[](mpBegin);
-
-    mpBegin = pNewData;
-    mpEnd = pNewEnd2;
-    mpCapacity = pNewData + nNewSize;
 }
 
 // @ 0x004ce550
 void VecU8::DoInsertValueU8(unsigned char* position, unsigned char const& value)
 {
+    __declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);
+    struct H {
+        static __forceinline unsigned char* copy_memcpy(unsigned char* first, unsigned char* last, unsigned char* result) {
+            return (unsigned char*)memcpy(result, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+        }
+        static __forceinline unsigned char* uninitialized_copy_ptr(unsigned char* first, unsigned char* last, unsigned char* result) {
+            const bool bA = true;
+            unsigned char* p = copy_memcpy(first, last, result);
+            const bool bB = true;
+            return p;
+        }
+        static __forceinline unsigned char* copy_backward(unsigned char* first, unsigned char* last, unsigned char* resultEnd) {
+            const bool bInputIsGenericIterator = false;
+            const bool bOutputIsGenericIterator = false;
+            const bool bHasTrivialCopy = true;
+            return (unsigned char*)ImportedMemmove(resultEnd - (last - first), first, (unsigned int)((char*)last - (char*)first));
+        }
+        static __forceinline unsigned int GetNewCapacity(unsigned int nPrevSize) {
+            return (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        }
+        static __forceinline unsigned char* DoAllocate(int* pAlloc, unsigned int n) {
+            return n ? (unsigned char*)EASTL_Allocate(pAlloc, n, 1, 0) : 0;
+        }
+        static __forceinline void FreeBlock(void* p) {
+            void* pBlock = p;
+            EASTLFree(pBlock);
+        }
+        static __forceinline void DoFree(VecU8* self, unsigned char* p, unsigned int n) {
+            if (p) {
+                if (p != self->mpInline)
+                    FreeBlock(p);
+            }
+        }
+    };
+
     if (mpEnd != mpCapacity) {
         const unsigned char* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        *(unsigned char*)mpEnd = *(unsigned char*)(mpEnd - 1);
-        memmove((void*)(mpEnd - (((char*)(mpEnd - 1) - (char*)position))),
-                position, (unsigned int)((char*)(mpEnd - 1) - (char*)position));
+        ::new (mpEnd) unsigned char(*(mpEnd - 1));
+        H::copy_backward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
-        return;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = H::GetNewCapacity(nPrevSize);
+        unsigned char* const pNewData = H::DoAllocate(&mAlloc, nNewSize);
+        unsigned char* pNewEnd = H::uninitialized_copy_ptr(mpBegin, position, pNewData);
+        ::new (pNewEnd) unsigned char(value);
+        pNewEnd = H::uninitialized_copy_ptr(position, mpEnd, ++pNewEnd);
+        H::DoFree(this, mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
-    unsigned int nNewSize = (nPrevSize == 0) ? 1u : (nPrevSize << 1);
-    unsigned char* pNewData;
-    if (nNewSize == 0)
-        pNewData = 0;
-    else
-        pNewData = (unsigned char*)EASTL_Allocate(&mAlloc, nNewSize, 1, 0);
-
-    unsigned char* begin = mpBegin;
-    void* p = memcpy(pNewData, begin, (unsigned int)((char*)position - (char*)begin));
-    unsigned char* pNewEnd = (unsigned char*)((char*)p + ((char*)position - (char*)begin));
-    if (pNewEnd != 0)
-        *pNewEnd = value;
-
-    unsigned char* end = mpEnd;
-    void* r = memcpy(pNewEnd + 1, position, (unsigned int)((char*)end - (char*)position));
-    unsigned char* pNewEnd2 = (unsigned char*)((char*)r + ((char*)end - (char*)position));
-
-    if (mpBegin != 0 && mpBegin != mpInline)
-        operator delete[](mpBegin);
-
-    mpBegin = pNewData;
-    mpEnd = pNewEnd2;
-    mpCapacity = pNewData + nNewSize;
 }
 
 // @ 0x004ce770
@@ -2894,62 +2932,91 @@ void VectorPtr::DoInsertValues(VecT* position, unsigned int n, const VecT& value
 // @ 0x004cef00
 void VecE8::DoInsertValuesE8(Elem8* position, unsigned int n, Elem8 const& value)
 {
-    if (((unsigned int)(mpCapacity - mpEnd)) < n) {
-        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
-        unsigned int nNewSize = (nPrevSize == 0) ? 1u : (nPrevSize << 1);
-        unsigned int nWant = (nPrevSize + n < nNewSize) ? nNewSize : (nPrevSize + n);
-
-        Elem8* pNewData;
-        if (nWant == 0)
-            pNewData = 0;
-        else
-            pNewData = (Elem8*)EASTL_Allocate(&mAlloc, nWant << 3, 4, 0);
-
-        Elem8* p = (Elem8*)DoFreeNodes(mpBegin, position, pNewData);
-        Elem8FillN(p, n, (void*)&value, 0);
-        Elem8* pNewEnd = (Elem8*)DoFreeNodes(position, mpEnd, &p[n]);
-
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nWant;
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    Elem8 tmp;
-    tmp.a = value.a;
-    tmp.b = value.b;
-
-    unsigned int tail = (unsigned int)(mpEnd - position);
-    Elem8* end = mpEnd;
-
-    if (n < tail) {
-        int holder;
-        MoveTail8(&holder, end - n, end, end, 0);
-        mpEnd = end + n;
-        Elem8* d = end;
-        Elem8* s = end - n;
-        while (s != position) {
-            *--d = *--s;
+    struct H {
+        struct false_type_c { __forceinline false_type_c() {} };
+        struct has_trivial_relocate_c : public false_type_c { __forceinline has_trivial_relocate_c() {} };
+        struct generic_iterator {
+            Elem8* mIterator;
+            __forceinline explicit generic_iterator(Elem8* const& x) : mIterator(x) {}
+            __forceinline const Elem8* const& base() const { return *(const Elem8* const*)&mIterator; }
+        };
+        static __forceinline Elem8* uninitialized_copy_ptr_local(Elem8* first, Elem8* last, Elem8* result) {
+            generic_iterator __cdecl MoveTail8_impl(generic_iterator first, generic_iterator last, generic_iterator result, false_type_c);
+            const generic_iterator i(MoveTail8_impl(generic_iterator(first), generic_iterator(last), generic_iterator(result), has_trivial_relocate_c()));
+            return (Elem8*)i.base();
         }
-        for (Elem8* it = position; it != position + n; ++it) {
-            it->a = tmp.a;
-            it->b = tmp.b;
+        static __forceinline void uninitialized_fill_n_ptr_local(Elem8* first, unsigned int n, const Elem8& value) {
+            void __cdecl Elem8FillN_impl(generic_iterator first, unsigned int n, const Elem8& value, false_type_c);
+            Elem8FillN_impl(generic_iterator(first), n, value, has_trivial_relocate_c());
+        }
+        static __forceinline Elem8* copy_backward_impl_local(Elem8* first, Elem8* last, Elem8* resultEnd) {
+            while (last != first)
+                *--resultEnd = *--last;
+            return resultEnd;
+        }
+        static __forceinline Elem8* copy_backward_local(Elem8* first, Elem8* last, Elem8* resultEnd) {
+            const bool bInputIsGenericIterator = false;
+            const bool bOutputIsGenericIterator = false;
+            const bool bHasTrivialCopy = false;
+            return copy_backward_impl_local(first, last, resultEnd);
+        }
+        static __forceinline void fill_local(Elem8* first, Elem8* last, const Elem8& value) {
+            for (; first != last; ++first)
+                *first = value;
+        }
+        static __forceinline unsigned int GetNewCapacity(unsigned int currentCapacity) {
+            return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
+        }
+        static __forceinline Elem8* DoAllocate(int* pAlloc, unsigned int n) {
+            return n ? (Elem8*)EASTL_Allocate(pAlloc, n * sizeof(Elem8), 4, 0) : 0;
+        }
+        static __forceinline void FreeBlock(void* p) {
+            void* pBlock = p;
+            EASTLFree(pBlock);
+        }
+        static __forceinline void deallocate(void* p, unsigned int) {
+            if (*((unsigned int*)p - 1))
+                FreeBlock(p);
+        }
+        static __forceinline void DoFree(Elem8* p, unsigned int n) {
+            if (p)
+                deallocate(p, n * sizeof(Elem8));
+        }
+    };
+
+    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const Elem8 temp = value;
+            const unsigned int nExtra = (unsigned int)(mpEnd - position);
+            Elem8* const pEnd = mpEnd;
+            if (n < nExtra) {
+                H::uninitialized_copy_ptr_local(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                H::copy_backward_local(position, pEnd - n, pEnd);
+                H::fill_local(position, position + n, temp);
+            } else {
+                H::uninitialized_fill_n_ptr_local(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                MovePtr8(position, pEnd, mpEnd);
+                ScratchSlots<11>();
+                mpEnd += nExtra;
+                H::fill_local(position, pEnd, temp);
+            }
         }
     } else {
-        Elem8FillN(mpEnd, n - tail, &tmp, 0);
-        mpEnd = mpEnd + (n - tail);
-        MovePtr8(position, end, mpEnd);
-        mpEnd = mpEnd + tail;
-        for (Elem8* it = position; it != end; ++it) {
-            it->a = tmp.a;
-            it->b = tmp.b;
-        }
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nGrowSize = H::GetNewCapacity(nPrevSize);
+        const unsigned int nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        Elem8* const pNewData = H::DoAllocate(&mAlloc, nNewSize);
+        Elem8* pNewEnd = (Elem8*)DoFreeNodes(mpBegin, position, pNewData);
+        ScratchSlots<8>();
+        H::uninitialized_fill_n_ptr_local(pNewEnd, n, value);
+        pNewEnd = (Elem8*)DoFreeNodes(position, mpEnd, pNewEnd + n);
+        ScratchSlots<8>();
+        H::DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 

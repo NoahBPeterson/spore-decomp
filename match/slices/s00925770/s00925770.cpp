@@ -666,7 +666,11 @@ static __forceinline int ToLower_9261f0(int c) {
 // @ 0x009261f0
 bool C26190::Equal(const char* a, const char* b, unsigned len) {
     unsigned n = 0;
-    while (b[n] != 0) ++n;
+    if (b[n] != 0) {
+        do {
+            ++n;
+        } while (b[n] != 0);
+    }
     if (len != n) return false;
     if (mCaseSensitive) return memcmp(a, b, len) == 0;
     for (unsigned i = 0; i < len; ++i) {

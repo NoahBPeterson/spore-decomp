@@ -199,8 +199,8 @@ bool cRandom::Reset()
         if (v & 0xf0u)       { n += 4;   v >>= 4; }
         if (v & 0xcu)        { n += 2;   v >>= 2; }
         if (v & 2u)          { n += 1; }
-        uint32_t p = g_BitLengthTable[n];
         int m = ++n;
+        uint32_t p = g_BitLengthTable[m - 1];
         mPoly  = p;
         mState = p;
         mMask  = (1u << m) - 1;
