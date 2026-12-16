@@ -6,7 +6,7 @@
 // ---- EASTL-ish container helpers ---------------------------------------------------------
 struct Float4_77d800 { float x, y, z, w; };
 
-void __cdecl operator_delete__(void* p);   // 0x00f47380
+void __cdecl operator_delete__(void* p) throw();   // 0x00f47380
 
 struct U32Vec {
     unsigned* begin;   // +0
@@ -152,36 +152,44 @@ void Vec4_77d800::Assign(char* first, char* last, void* unused) {
   this->end = UninitCopy_va(mid, last, this->end);
 }
 
-// @ 0x0077d8c0  (168 bytes) EH destructor: release every element, reset the vector, swap vftable.
-struct ElemVec_77d8c0 {
-  void*   m00;   // +0x00 vftable
-  char    pad04[4];
-  void**  begin;// +0x08
-  void**  end;  // +0x0c
-  void Dtor();
+struct Elem_77d8c0 {
+  virtual ~Elem_77d8c0();
 };
 extern "C" void* __cdecl memcpy_vd(void*, const void*, size_t);    // 0x011e0744
-extern "C" char g_140e878[];    // 0x0140e878
-extern "C" char g_13ef094[];    // 0x013ef094
 
-void ElemVec_77d8c0::Dtor() {
-  this->m00 = (void*)g_140e878;                 // ??_7...@@6B@ intermediate vftable
-  int n = (int)(this->end - this->begin);
-  for (int i = 0; i < n; ++i) {
-    void* p = this->begin[i];
-    if (p != 0)
-      ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);   // vcall slot 0 with 1
+struct ElemPtrVec_77d8c0 {
+  Elem_77d8c0** mpBegin;   // +0x00
+  Elem_77d8c0** mpEnd;     // +0x04
+  Elem_77d8c0** mpCapacity;// +0x08
+  int size() const { return (int)(mpEnd - mpBegin); }
+  Elem_77d8c0** erase(Elem_77d8c0** first, Elem_77d8c0** last) {
+    memcpy_vd(first, last, (char*)mpEnd - (char*)last);
+    mpEnd -= (last - first);
+    return first;
   }
-  void** b = this->begin;
-  void** e = this->end;
-  // The original emits memcpy(begin, end, 0): an EASTL move the compiler folded to a no-op.
-  memcpy_vd(b, e, 0);
-  int bytes = (int)((char*)e - (char*)b);
-  this->end = (void**)((char*)this->end + (-(bytes >> 2)) * 4);
-  void* nb = this->begin;
-  if (nb != 0 && ((int*)nb)[-1] != 0)
-    operator_delete__(nb);
-  this->m00 = (void*)g_13ef094;                 // ??_7hkReferencedObject@@6B@
+  void clear() { erase(mpBegin, mpEnd); }
+  ~ElemPtrVec_77d8c0() {
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator_delete__(mpBegin);
+  }
+};
+
+struct ElemBase_77d8c0 {
+  virtual ~ElemBase_77d8c0() {}
+  int m04;
+};
+
+// @ 0x0077d8c0  (168 bytes) EH destructor: release every element, reset the vector, restore the base vftable.
+struct ElemVec_77d8c0 : ElemBase_77d8c0 {
+  ElemPtrVec_77d8c0 mElems;   // +0x08
+  ~ElemVec_77d8c0();
+};
+
+ElemVec_77d8c0::~ElemVec_77d8c0() {
+  int n = mElems.size();
+  for (int i = 0; i < n; ++i)
+    delete mElems.mpBegin[i];
+  mElems.clear();
 }
 
 struct InlineVectorStorage100 {
