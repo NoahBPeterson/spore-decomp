@@ -215,7 +215,11 @@ class hkShapeCollection : public hkShape { public:
 };
 
 // ---- arrays: layout shared by every hkArray<T> (data, size, capacity | flags) -----------------------------------
-struct hkArrayUtil { static void _reserveMore(void* array, int elemSize); };   // 0x0107F530
+struct hkArrayUtil
+{
+	static void _reserveMore(void* array, int elemSize);                    // 0x0107F530
+	static void _reserveExactly(void* array, int numElem, int elemSize);   // 0x0107F4A0
+};
 template <class T>
 class hkArray
 { public:
@@ -224,6 +228,24 @@ class hkArray
 	int m_size;
 	int m_capacityAndFlags;
 	hkArray() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
+	// over a caller's buffer (hkInplaceArray): never freed
+	hkArray(T* buffer, int size, int capacity)
+		: m_data(buffer), m_size(size), m_capacityAndFlags(capacity | DONT_DEALLOCATE_FLAG) {}
+	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
+	void reserve(int n)
+	{
+		if (getCapacity() < n)
+		{
+			int cap2 = 2 * getCapacity();
+			int newSize = (n < cap2) ? cap2 : n;
+			hkArrayUtil::_reserveExactly(this, newSize, (int)sizeof(T));
+		}
+	}
+	void setSize(int n)
+	{
+		reserve(n);
+		m_size = n;
+	}
 	void pushBack(const T& t)
 	{
 		if (m_size == (int)((unsigned)m_capacityAndFlags & CAPACITY_MASK))
