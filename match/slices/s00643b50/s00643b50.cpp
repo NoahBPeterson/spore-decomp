@@ -212,11 +212,13 @@ void Hub3::Request(const Entry* e, char flag) {
                 obj->v1(e);
                 AddResource((const Key3*)e, obj);
             }
-            if (obj) obj->Release();
-            return;
+            goto done;
         }
         AT(VecE, 0x78).push_back(*e);
+        return;
     }
+done:
+    if (obj) obj->Release();
 }
 
 // ---- list-node helpers (pool-backed list at +0x8c) ----
