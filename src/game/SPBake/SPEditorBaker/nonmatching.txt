@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-00407280 1880 9755-byte /Od function (property-list builder); behaviorally approximate reconstruction, not byte-exact, not attempted past source stage
+00407280 1880 9755-byte /Od function (property-list builder); behaviorally approximate reconstruction, not byte-exact, not attempted past source stage b56 lead: /Od 9755B SPEditorBaker property-list builder; inspect frame layout and inline helpers
 0040aeb0 5382 7667-byte /Od function; complete behaviour port (4229 bytes): every branch and callee of the original is present, inline EASTL/resource helpers are modelled through named stubs so no byte-exact attempt was made; equiv UNSUPPORTED: 0/400 inputs valid (faults reading/writing unmodelled editor/model state) flags: /Od /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0040d2d0 2668 4824-byte /Od function; equivalent source (3309 bytes), original inlines property-variant helpers not reproduced; no byte-exact attempt beyond first compile; equiv UNSUPPORTED: only 0/930 inputs valid (faults reading/writing unmodelled memory) flags: /Od /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00411e50 697 wrong inlining/layout of big Tick routine; behavioral approximation only (1149 vs 1627 bytes) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
