@@ -10,6 +10,11 @@
 template <typename T> struct hkArrayRaw
 {
     T* m_data; int m_size; int m_capacityAndFlags;
+    ~hkArrayRaw()                     // hkArray::releaseMemory (the owner clears m_size itself)
+    {
+        if ((m_capacityAndFlags & 0x80000000) == 0)
+            hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+    }
     // Copy-assign of a pointer array as the binary does it (reserve exactly when too small, then copy dwords).
     __forceinline void copyFrom(const hkArrayRaw& src)
     {
@@ -457,7 +462,8 @@ void hkCachingShapePhantom::setPositionAndLinearCast(const hkVector4& position, 
 // @ 0x01097690
 void hkCachingShapePhantom::getClosestPoints(hkCdPointCollector& collector)
 {
-    const hkCollisionInput input = *m_world->m_collisionInput;      // 16-byte copy
+    hkProcessCollisionInput* ci = m_world->m_collisionInput;
+    const hkCollisionInput input = *ci;                              // 16-byte copy
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
         m_collisionDetails.m_data[i].m_agent->getClosestPoints(m_collidable, *m_collisionDetails.m_data[i].m_collidable, input, collector);
 }
@@ -465,15 +471,14 @@ void hkCachingShapePhantom::getClosestPoints(hkCdPointCollector& collector)
 // @ 0x01097700
 void hkCachingShapePhantom::getPenetrations(hkCdBodyPairCollector& collector)
 {
-    const hkCollisionInput input = *m_world->m_collisionInput;
-    int i = m_collisionDetails.m_size;
-    do
+    hkProcessCollisionInput* ci = m_world->m_collisionInput;
+    const hkCollisionInput input = *ci;
+    for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
     {
-        --i;
-        if (i < 0)
-            return;
         m_collisionDetails.m_data[i].m_agent->getPenetrations(m_collidable, *m_collisionDetails.m_data[i].m_collidable, input, collector);
-    } while (!collector.m_earlyOut);
+        if (collector.m_earlyOut)
+            break;
+    }
 }
 
 // @ 0x01097780
@@ -523,7 +528,8 @@ void hkCachingShapePhantom::removeOverlappingCollidable(hkCollidable* c)
 // @ 0x01097880
 void hkCachingShapePhantom::updateShapeCollectionFilter()
 {
-    const hkCollisionInput input = *m_world->m_collisionInput;
+    hkProcessCollisionInput* ci = m_world->m_collisionInput;
+    const hkCollisionInput input = *ci;
     for (int i = 0; i < m_collisionDetails.m_size; ++i)
         m_collisionDetails.m_data[i].m_agent->updateShapeCollectionFilter(m_collidable, *m_collisionDetails.m_data[i].m_collidable, input);
 }
@@ -584,12 +590,12 @@ void finishLoadedObject_hkCachingShapePhantom(void* p)
 hkCachingShapePhantom::~hkCachingShapePhantom()
 {
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
-        m_collisionDetails.m_data[i].m_agent->cleanup();        // no null check here (unlike removeOverlappingCollidable)
+    {
+        hkCollisionDetail* detail = &m_collisionDetails.m_data[i];
+        detail->m_agent->cleanup();                              // no null check here (unlike removeOverlappingCollidable)
+    }
     m_collisionDetails.m_size = 0;
-    if (m_collisionDetails.m_capacityAndFlags >= 0)
-        hkThreadMemory::getInstance().deallocateChunk(m_collisionDetails.m_data,
-            (m_collisionDetails.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkCollisionDetail), HK_MEMORY_CLASS_ARRAY);
-    // ~hkPhantom() (0x0108E550) runs next (tail jump in the binary)
+    // then m_collisionDetails' own destructor frees the storage, and ~hkPhantom() (0x0108E550) runs (tail jump)
 }
 
 // @ 0x01097b20

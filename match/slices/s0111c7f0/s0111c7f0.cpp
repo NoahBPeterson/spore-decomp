@@ -525,9 +525,9 @@ void MoppChunk::computeShift()
 	for (int axis = 3; axis != 0; --axis)
 	{
 		int n = 0;
-		for (unsigned t = (1u << ((bits - 4) & 31)) + extent; t != 0; t >>= 1)
+		for (unsigned t = (1u << (bits - 4)) + extent; t != 0; t >>= 1)
 			++n;
-		if (best < n)
+		if (n > best)
 			best = n;
 	}
 	CW(8) = (best > 0x18) ? 0x18 : best;

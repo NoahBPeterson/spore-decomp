@@ -618,20 +618,28 @@ static char* GetNthNameFromEncodingVector(T1Blob* ctx, int n)
 {
     char* p = ctx->str;
     int count = ATOI((const uint8*)p);
-    int i = 0;
-    if (count > 0) {
-        do {
-            char* q = tsi_T1Find(ctx, "dup ", (int)(p - (char*)ctx->base), ctx->limit);
-            if (q == 0)
-                return 0;
-            while (*q != '/')
-                ++q;
-            ++q;
-            if (i == n)
-                return q;
-            p = q;
-            ++i;
-        } while (i < count);
+    for (int i = 0; i < count; ++i) {
+        p = tsi_T1Find(ctx, "dup ", (int)(p - (char*)ctx->base), ctx->limit);
+        if (p == 0)
+            return 0;
+        while (*p != '/')
+            ++p;
+        ++p;
+        if (i == n)
+            return p;
+    }
+    return 0;
+}
+
+// Stand-in for its real caller T1stringsAreEqual (0x008b8e20, slice s008b81a0): the class stays in ebx across
+// the ATOI call, so cl gives the static GetNthNameFromEncodingVector its ebx + stack-index convention.
+extern "C" int T1NthNameFirstChar(T1Blob* t, int16 code)
+{
+    char first = *t->str;
+    if (first >= '0' && first <= '9' && (int)(uint16)code < (int)ATOI((const uint8*)t->str)) {
+        char* name = GetNthNameFromEncodingVector(t, (uint16)code);
+        if (name != 0)
+            return name[0];
     }
     return 0;
 }

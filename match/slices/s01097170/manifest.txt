@@ -4,3 +4,7 @@ slices/s01097170/s01097170.cpp  ?isOverlappingCollidableAdded@hkCachingShapePhan
 slices/s01097170/s01097170.cpp  ?setMass@hkBoxMotion@@UAEXM@Z  01098120  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01097170/s01097170.cpp  ?removeOverlappingCollidable@hkCachingShapePhantom@@UAEXPAVhkCollidable@@@Z  010977d0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01097170/s01097170.cpp  ?finishLoadedObject_hkCachingShapePhantom@@YAXPAX@Z  01097a60  /vc71 /O2 /MD /Gy /TP
+slices/s01097170/s01097170.cpp  ?getPenetrations@hkCachingShapePhantom@@UAEXAAVhkCdBodyPairCollector@@@Z  01097700  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s01097170/s01097170.cpp  ?getClosestPoints@hkCachingShapePhantom@@UAEXAAVhkCdPointCollector@@@Z  01097690  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s01097170/s01097170.cpp  ?updateShapeCollectionFilter@hkCachingShapePhantom@@UAEXXZ  01097880  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s01097170/s01097170.cpp  ??1hkCachingShapePhantom@@UAE@XZ  01097ab0  /vc71 /O2 /MD /Gy /TP

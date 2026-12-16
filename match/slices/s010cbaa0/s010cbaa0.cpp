@@ -240,18 +240,28 @@ struct hkAllRayHitCollector : hkRayHitCollector          // vtable 0x0146494C
 	hkArray<hkWorldRayCastOutput> m_hits;                   // +0x10
 };
 
+// hkArray::expandOne: grow by one element and return it (the array is reached through a reference, as retail does)
+static inline hkWorldRayCastOutput& ExpandOne(hkArray<hkWorldRayCastOutput>& a)
+{
+	if (a.m_size == a.getCapacity())
+		hkArrayUtil::_reserveMore(&a, (int)sizeof(hkWorldRayCastOutput));
+	return a.m_data[a.m_size++];
+}
+
 // @ 0x010cbfb0
 void hkAllRayHitCollector::addRayHit(const hkCdBody& cdBody, const hkShapeRayCastOutput& hitInfo)
 {
-	if (m_hits.m_size == m_hits.getCapacity())
-		hkArrayUtil::_reserveMore(&m_hits, 0x30);
-	hkWorldRayCastOutput* e = &m_hits.m_data[m_hits.m_size];
-	m_hits.m_size = m_hits.m_size + 1;
-	memcpy(e, &hitInfo, 0x18);                              // six raw dwords (padding is not copied)
+	hkWorldRayCastOutput& e = ExpandOne(m_hits);
+	e.m_normal.x = hitInfo.m_normal.x;
+	e.m_normal.y = hitInfo.m_normal.y;
+	e.m_normal.z = hitInfo.m_normal.z;
+	e.m_normal.w = hitInfo.m_normal.w;
+	e.m_shapeKey = hitInfo.m_shapeKey;
+	e.m_hitFraction = hitInfo.m_hitFraction;             // the padding is not copied
 	const hkCdBody* root = &cdBody;
 	while (root->m_parent)
 		root = root->m_parent;
-	e->m_rootCollidable = (const hkCollidable*)root;
+	e.m_rootCollidable = (const hkCollidable*)root;
 }
 
 // Element copy used by the swap in the quick sort: the first six dwords plus m_rootCollidable.
@@ -527,7 +537,9 @@ void hkTypedBroadPhaseDispatcher::addPairs(hkTypedBroadPhaseHandlePair* newPairs
 		const hkCollidable* collB = (const hkCollidable*)((const char*)b + b->m_ownerOffset);
 		if (filter->isCollisionEnabled(*collA, *collB))
 		{
-			m_broadPhaseListeners[newPairs->m_a->m_type][newPairs->m_b->m_type]->addCollisionPair(*newPairs);
+			int typeA = newPairs->m_a->m_type;
+			int typeB = newPairs->m_b->m_type;
+			m_broadPhaseListeners[typeA][typeB]->addCollisionPair(*newPairs);
 		}
 		++newPairs;
 	}
