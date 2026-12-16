@@ -4684,26 +4684,27 @@ void FUN_00b01690(void** arr, int root, int hole, const f32* key, f32 kx, f32 ky
     arr[hole] = (void*)key;
 }
 
+extern "C" char g_13ec458, g_145c678, g_145c668;   // vtables (base RefCount, cTreeData primary and secondary)
 // @ 0x00b01770
 Simulator_cTreeData::Simulator_cTreeData()
 {
-    this->vtbl8 = (void*)0x013ec458;
+    *(void* volatile*)&this->vtbl8 = &g_13ec458;
     this->f08 = 0;
-    this->vtbl = (void*)0x0145c678;
-    this->vtbl8 = (void*)0x0145c668;
-    this->f0e = 0;
+    *(void* volatile*)&this->vtbl = &g_145c678;
+    *(void* volatile*)&this->vtbl8 = &g_145c668;
     this->f0c = 0;
+    this->f0e = 0;
     this->f10 = g_167af5c.x;
     this->f14 = g_167af5c.y;
     this->f18 = g_167af5c.z;
     this->f1c = 1.0f;
-    M3(&this->m20[0])->Assign((const void*)0x0167b554);
+    M3(&this->m20[0])->Assign(&g_167b554);
     this->f48 = 0;
     this->f4c = 0;
     this->f50 = 0;
-    this->f54 = 0;
-    this->f58 = 0x6d60a1cc;
-    this->f5c = 0;
+    *(volatile u32*)&this->f54 = 0;
+    *(volatile u32*)&this->f58 = 0x6d60a1cc;
+    *(volatile u32*)&this->f5c = 0;
     this->f60 = 0;
     this->f64 = 0;
     this->f68 = 0;
