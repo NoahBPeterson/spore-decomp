@@ -895,7 +895,7 @@ void* XmlHashTableLookup(HASH_TABLE* table, const ushort* name, uint createSize)
 // 0x00904170 -- poolGrow
 // ---------------------------------------------------------------------------
 // @ 0x00904170
-bool XmlPoolGrow(STRING_POOL* pool)
+static __declspec(noinline) bool XmlPoolGrow(STRING_POOL* pool)
 {
     if (pool->freeBlocks) {
         if (pool->start == 0) {
@@ -948,3 +948,10 @@ bool XmlPoolGrow(STRING_POOL* pool)
     }
     return true;
 }
+
+// same-TU stand-in caller: gives cl a call site, so it picks the static-helper register convention
+bool XmlPoolGrow_caller(STRING_POOL* pool)
+{
+    return XmlPoolGrow(pool);
+}
+
