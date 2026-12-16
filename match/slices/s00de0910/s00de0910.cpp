@@ -99,7 +99,7 @@ extern cPanelIDs* kGUI_PanelIDs;   // 0x016a1344
 
 class cString {
 public:
-    uint8_t mData[0x18];
+    uint8_t mData[0x14];
 };
 
 // Simulator::cContentValidationSummarizer (retail layout: two vfptrs + 0x0c/0x10)
@@ -441,9 +441,10 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t param_2, uint32_t pa
 // @ 0x00de0e90
 void __thiscall cGalaxyGameEntryImpl::FUN_00de0e90(uint32_t param_1, uint32_t* param_2, int param_3)
 {
-    kGUI_PanelIDs->m188 = param_2[0];
-    kGUI_PanelIDs->m18c = param_2[1];
-    kGUI_PanelIDs->m190 = param_2[2];
+    uint32_t* r = &kGUI_PanelIDs->m188;
+    r[0] = param_2[0];
+    r[1] = param_2[1];
+    r[2] = param_2[2];
 
     cString str;
     ((tHost*)&str)->FUN_006b5060();
@@ -451,13 +452,9 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0e90(uint32_t param_1, uint32_t* p
     cEditorLaunchData* pEd;
     {
         void* pRaw = FUN_00f473a0(0x9c, k_szSimulator, 0, 0, 0, 0);
-        if (pRaw == 0) {
-            pEd = 0;
-        } else {
-            pEd = (cEditorLaunchData*)((tHost*)pRaw)->FUN_005a9080();
-            if (pEd != 0)
-                ((void(__thiscall*)(void*))VFN(pEd, 4))(pEd);
-        }
+        pEd = pRaw ? (cEditorLaunchData*)((tHost*)pRaw)->FUN_005a9080() : 0;
+        if (pEd != 0)
+            ((void(__thiscall*)(void*))VFN(pEd, 4))(pEd);
     }
     pEd->m0c = param_1;
     pEd->m10 = param_2[0];
