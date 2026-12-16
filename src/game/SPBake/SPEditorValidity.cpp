@@ -1627,24 +1627,110 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
     local_30.z = local_178.m[2];
 }
 
+struct RefCounted_4e9500 {
+    virtual void slot00();
+    virtual int Release();                                   // +0x04
+};
+struct Builder_4e9500 {
+    virtual void slot00();
+    virtual void slot04();
+    virtual void slot08();
+    virtual void slot0c();
+    virtual void slot10();
+    virtual void slot14();
+    virtual void slot18();
+    virtual void slot1c();
+    virtual void slot20();
+    virtual void slot24();
+    virtual void slot28();
+    virtual void slot2c();
+    virtual void slot30();
+    virtual void slot34();
+    virtual void slot38();
+    virtual void slot3c();
+    virtual void slot40();
+    virtual void slot44();
+    virtual void slot48();
+    virtual void slot4c();
+    virtual void slot50();
+    virtual void slot54();
+    virtual void slot58();
+    virtual void slot5c();
+    virtual void slot60();
+    virtual void slot64();
+    virtual void slot68();
+    virtual void slot6c();
+    virtual void slot70();
+    virtual void slot74();
+    virtual void slot78();
+    virtual void slot7c();
+    virtual void slot80();
+    virtual void slot84();
+    virtual void slot88();
+    virtual void slot8c();
+    virtual void slot90();
+    virtual void slot94();
+    virtual void slot98();
+    virtual void slot9c();
+    virtual void slota0();
+    virtual void slota4();
+    virtual void slota8();
+    virtual void slotac();
+    virtual void slotb0();
+    virtual void slotb4();
+    virtual void slotb8();
+    virtual void slotbc();
+    virtual void slotc0();
+    virtual void slotc4();
+    virtual void slotc8();
+    virtual void slotcc();
+    virtual void slotd0();
+    virtual void slotd4();
+    virtual void slotd8();
+    virtual void slotdc();
+    virtual void slote0();
+    virtual void slote4();
+    virtual void slote8();
+    virtual void slotec();
+    virtual void slotf0();
+    virtual void slotf4();
+    virtual void slotf8();
+    virtual void slotfc();
+    virtual void slot100();
+    virtual void slot104();
+    virtual void slot108();
+    virtual void slot10c();
+    virtual void slot110();
+    virtual bool Build(void* a, int b, void** out, unsigned char c);   // +0x114
+};
+inline void* BuilderOf_4e9500(RenderObj* o) { return o->mp18; }
+inline Builder_4e9500* TypedBuilderOf_4e9500(RenderObj* o) { return (Builder_4e9500*)BuilderOf_4e9500(o); }
+inline void* SourceOf_4e9500(RenderObj* o) { return o->mp10; }
+
+inline void** ResetSlot_4e9500(void** slot)
+{
+    if (*slot != 0) {
+        RefCounted_4e9500* old = (RefCounted_4e9500*)*slot;
+        *slot = 0;
+        old->Release();
+    }
+    return slot;
+}
+
 // @ 0x004e9500
 char RWXform::Attach(RenderObj* a0, int a1, char a2)
 {
     mp00 = a0;
-    if (mp00 == 0 || mp00->mp10 == 0 || mp00->mp18 == 0)
+    if (mp00 != 0 && SourceOf_4e9500(mp00) != 0 && BuilderOf_4e9500(mp00) != 0) {
+        bool r = TypedBuilderOf_4e9500(mp00)->Build(SourceOf_4e9500(mp00), a1, ResetSlot_4e9500(&mp04), a2);
+        if (r) {
+            mInt44 = a1;
+            mChar48 = a2;
+        }
+        return r;
+    } else {
         return 0;
-    void** slot = &mp04;
-    if (*slot != 0) {
-        void* old = *slot;
-        *slot = 0;
-        ((RefObj*)old)->mVtbl->mRelease(old);
     }
-    char r = ((RenderObj*)mp00->mp18)->mVtbl->mBuild(mp00->mp18, mp00->mp10, a1, slot, a2);
-    if (r != 0) {
-        mInt44 = a1;
-        mChar48 = a2;
-    }
-    return r;
 }
 
 // @ 0x004e95e0
