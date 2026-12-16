@@ -3250,22 +3250,18 @@ template <> void eastl::insertion_sort<cDrawModelInfo*, cAlphaSortLessComparator
 }
 
 // @ 0x00743d20
-template <> void eastl::insertion_sort_simple<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelInfo* first, cDrawModelInfo* last, cAlphaSortLessComparator)
+template <> void eastl::insertion_sort_simple<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelInfo* first, cDrawModelInfo* last, cAlphaSortLessComparator compare)
 {
     for (cDrawModelInfo* current = first; current != last; ++current) {
-        void* val = current->p;
-        float key = current->key;
         cDrawModelInfo* end = current;
-        cDrawModelInfo* prev = current - 1;
-        while (key < prev->key) {
+        cDrawModelInfo* prev = current;
+        const cDrawModelInfo temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
             *end = *prev;
-            --end;
-            --prev;
-        }
-        end->p = val;
-        end->key = key;
+        *end = temp;
     }
 }
+
 
 // @ 0x00743d90
 extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst) throw(...)
