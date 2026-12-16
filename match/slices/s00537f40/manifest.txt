@@ -11,3 +11,4 @@ slices/s00537f40/s00537f40.cpp  ?AddRef@Host538380@@QAEHXZ  00538380  /Od /Ob1 /
 slices/s00537f40/s00537f40.cpp  ?ParseLine@cSPSkinPaintParticlechainCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z  00538af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00537f40/s00537f40.cpp  ?ParseLine@cSPSkinPaintParticlebrushCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z  00538a00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00537f40/s00537f40.cpp  ?Update@EffectObj538080@@QAEXHHH@Z  00538080  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00537f40/s00537f40.cpp  ?ParseLine@cSPSkinPaintParticlediffuseColorCommand@?A0xa774cc4f@@UAEXAAVcArguments@ArgScript@EA@@@Z  00538b80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
