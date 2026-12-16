@@ -86,6 +86,12 @@ class hkArray
         }
         m_size = n;
     }
+    T& expandOne()
+    {
+        if (m_size == getCapacity())
+            hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+        return m_data[m_size++];
+    }
     void pushBack(const T& t)
     {
         if (m_size == getCapacity())
@@ -457,6 +463,15 @@ hkConvexVerticesShape::~hkConvexVerticesShape()
 
 struct hkConvexVerticesShapeAssign { void assign(const void* src_); };
 
+// hkCdBody::getRootCdBody(): follow m_parent (+0xc) to the root.
+static inline hkUint32 hkCdBodyRoot(hkUint32 body)
+{
+    hkUint32 b = body;
+    while (*(hkUint32*)(b + 0xc) != 0)
+        b = *(hkUint32*)(b + 0xc);
+    return b;
+}
+
 // @ 0x010c2230  hkConvexVerticesShape assignment from an hkGeometry-like source
 void hkConvexVerticesShapeAssign::assign(const void* src_)
 {
@@ -472,13 +487,9 @@ void hkConvexVerticesShapeAssign::assign(const void* src_)
         *(hkUint32*)(s + 0x24) = src[5];
         *(hkUint32*)(s + 0x28) = src[6];
         *(hkUint32*)(s + 0x2c) = src[7];
-        hkUint32 v = src[8];
-        for (hkUint32 c = *(hkUint32*)(v + 0xc); c != 0; c = *(hkUint32*)(c + 0xc)) v = c;
-        *(hkUint32*)(s + 0x30) = v;
+        *(hkUint32*)(s + 0x30) = hkCdBodyRoot(src[8]);
         *(hkUint32*)(s + 0x34) = *(hkUint32*)(src[8] + 4);
-        hkUint32 w = src[9];
-        for (hkUint32 c = *(hkUint32*)(w + 0xc); c != 0; c = *(hkUint32*)(c + 0xc)) w = c;
-        *(hkUint32*)(s + 0x38) = w;
+        *(hkUint32*)(s + 0x38) = hkCdBodyRoot(src[9]);
         *(hkUint32*)(s + 0x3c) = *(hkUint32*)(src[9] + 4);
         *(hkUint32*)(s + 4) = src[7];
     }
@@ -487,16 +498,13 @@ void hkConvexVerticesShapeAssign::assign(const void* src_)
 // @ 0x010c2310  hkAllCdPointCollector::addCdPoint
 void hkAllCdPointCollector::addCdPoint(const hkCdPoint& p)
 {
-    m_points.pushBack(p);
-    hkCdPoint& out = m_points.m_data[m_points.m_size - 1];
-    hkUint32 v = p.m[8];
-    for (hkUint32 c = *(hkUint32*)(v + 0xc); c != 0; c = *(hkUint32*)(c + 0xc)) v = c;
-    out.m[8] = v;
-    out.m[9] = *(hkUint32*)(p.m[8] + 4);
-    hkUint32 w = p.m[9];
-    for (hkUint32 c = *(hkUint32*)(w + 0xc); c != 0; c = *(hkUint32*)(c + 0xc)) w = c;
-    out.m[10] = w;
-    out.m[11] = *(hkUint32*)(p.m[9] + 4);
+    hkCdPoint& out = m_points.expandOne();
+    out.m[0] = p.m[0]; out.m[1] = p.m[1]; out.m[2] = p.m[2]; out.m[3] = p.m[3];   // m_contact
+    out.m[4] = p.m[4]; out.m[5] = p.m[5]; out.m[6] = p.m[6]; out.m[7] = p.m[7];
+    out.m[8] = hkCdBodyRoot(p.m[8]);                  // m_rootCollidableA
+    out.m[9] = *(hkUint32*)(p.m[8] + 4);              // m_shapeKeyA
+    out.m[10] = hkCdBodyRoot(p.m[9]);                 // m_rootCollidableB
+    out.m[11] = *(hkUint32*)(p.m[9] + 4);             // m_shapeKeyB
 }
 
 // @ 0x010c23c0  hkAlgorithm::quickSortRecursive<hkRootCdPoint, less>
