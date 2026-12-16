@@ -5046,9 +5046,9 @@ void hkConvexListAgent::cleanup()
 void hkConvexListConvexShape::convertVertexIdsToVertices(const uint16_t* ids, int numIds, hkCdVertex* verticesOut) const
 {
     for (int i = 0; i < numIds; i++) {
-        uint32_t idx = (uint16_t)(*ids) >> 8;
-        uint32_t localId = (uint32_t)(*ids) & 0xff;
-        m_subShapesData[idx].m_shape->convertVertexIdsToVertices((const uint16_t*)&localId, 1, verticesOut);
+        int idx = ids[0] >> 8;
+        uint16_t localId = (uint16_t)(ids[0] & 0xff);
+        m_subShapesData[idx].m_shape->convertVertexIdsToVertices(&localId, 1, verticesOut);
         verticesOut->wBits = ((verticesOut->wBits & 0xc0ffffff) + (idx << 8)) | 0x3f000000;
         ids++;
         verticesOut++;
