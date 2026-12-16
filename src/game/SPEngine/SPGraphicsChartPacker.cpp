@@ -589,7 +589,7 @@ extern "C" void InsertionSortCR_Body(SP::cClusterRect_s006d_eee0* first, SP::cCl
         SP::cClusterRect_s006d_eee0 tmp = *cur;
         uint key = AreaKey(tmp);
         SP::cClusterRect_s006d_eee0* dst = cur;
-        while (dst != first && AreaKey(dst[-1]) < key)
+        while (dst != first && key > AreaKey(dst[-1]))
         {
             *dst = dst[-1];
             --dst;

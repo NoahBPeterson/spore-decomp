@@ -5102,6 +5102,7 @@ void* cCulturalProjectile_s00cb_7e50::FUN_00cb8dd0()
     mpVehicle = (IVtblObject*)zero;
     mpTarget = (IVtblObject*)zero;
     mpTool = (cSPSpaceToolData_s00cb_7e50*)zero;
+    _ReadWriteBarrier();
     mField528 = 0xffffffff;
     mbExplode = (uint8_t)zero;
     mbSpin = (uint8_t)zero;

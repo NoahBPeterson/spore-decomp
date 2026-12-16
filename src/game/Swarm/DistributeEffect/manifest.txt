@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Swarm/DistributeEffect.cpp  ?MulVec3@@YAXPAV?$Vector3Template@M$0A@@fpu@math@rw@@PBV1234@@Z  00705290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?GetResourceID@cDistributeEffect@Swarm@EA@@QAE_JXZ  00a88220  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?UninitCopySurfaceRecs@Swarm@EA@@YAPAUcSurfaceRec@12@PAU312@00@Z  00a88250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?IsEmitMapDirty@cDistributeEffect@Swarm@EA@@QAEHXZ  00a88350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?GetBuffer@cSharedParticleRenderer@Swarm@EA@@UAEHHPAPAEPAH@Z  00a88390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

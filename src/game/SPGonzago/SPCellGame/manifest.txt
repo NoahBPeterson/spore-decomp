@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4ee30@@YAHH@Z  00e4ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e57ec0@@YAXH@Z  00e57ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?SP_sDestroyCell@@YAHH@Z  00e4ef60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4f550@@YAXXZ  00e4f550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4f660@@YAXH@Z  00e4f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

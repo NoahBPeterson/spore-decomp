@@ -2,5 +2,4 @@
 00692080  8    complete; AddWaitingJob scoped-lock register swap (esi/edi)
 006920f0  8    complete; FlushWaiting scoped-lock register swap (esi/edi)
 00691680  -    complete CircularRef (bidirectional job-dependency search, fixed hash sets + stacks); frame slot offsets shifted 4, EH/dtor layout differs
-00691d30  -    complete RunJob; list-unlink/relink scheduling and edi/ebp register choice differ
 00692330  -    complete CancelJob; mutex pointer kept in ebp in original, reloaded from the lock object here

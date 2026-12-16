@@ -3645,7 +3645,7 @@ void InsertionSortC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, con
             if (!compare(&temp, prev))
                 break;
             *p = *prev;
-            p = prev;
+            p = p - 1;
         }
         *p = temp;
     }

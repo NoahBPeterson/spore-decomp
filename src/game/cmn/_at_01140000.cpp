@@ -920,10 +920,10 @@ namespace rw { namespace audio { namespace core {
 void DelayLine::Reset(s32 readPosition)
 {
     const s32 capacity = miCapacity;
+    miCleanCursor = 0;
     miAvailableSamples = capacity;
     const s32 guard = miGuardSamples;
     miWritePhase = guard;
-    miCleanCursor = 0;
     miReadPosition = readPosition;
     mbFilterChanged = 0;
 }

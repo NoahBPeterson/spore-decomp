@@ -670,6 +670,9 @@ void RefVecOwner::push(Ref* p) {
   }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // ------------------------------------------------------------------
 // @ 0x00e65a00
 //  build a gfx object from two vcalls and append it
@@ -680,6 +683,7 @@ void FUN_00e65a00(int* param) {
   ((Obj30*)objp)->ctor0();
   void* src = *(void**)param;
   void* old = *(void**)(objp + 0x70);
+  _ReadWriteBarrier();
   if (src != old) {
     if (src) ((void(__thiscall*)(void*))VT(src)[0])(src);
     *(void**)(objp + 0x70) = src;

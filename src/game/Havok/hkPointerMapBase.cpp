@@ -206,8 +206,8 @@ template<class KEY> void hkPointerMapBase<KEY>::resizeTable(int newSize)
     KEY* nt = (KEY*)hkAlloc(newSize * (int)sizeof(KEY) * 2, 0x14);
     mTable = nt;
     hkMemSet(nt, 0, newSize * (int)sizeof(KEY));
-    mMask = newSize - 1;
     mCount = 0;
+    mMask = newSize - 1;
     for (int i = 0; i < oldCount; ++i)
         if (old[i] != 0)
             insert(old[i], old[oldCount + i]);

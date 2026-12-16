@@ -994,8 +994,8 @@ void cDistributeSimulator::UpdateDecal(float dt, float blend, cComponentStats* s
 // @ 0x00a88220
 __int64 cDistributeEffect::GetResourceID()
 {
-    uint32_t a = mOverrideIDLo;
     uint32_t b = mOverrideIDHi;
+    uint32_t a = mOverrideIDLo;
     if ((a & b) == ~0u) {
         cDistributeDescription* d = mDesc;
         a = d->mDrawInfo.mResourceIDLo;

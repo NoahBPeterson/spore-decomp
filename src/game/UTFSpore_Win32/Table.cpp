@@ -623,6 +623,7 @@ void Background::SetStyle(Style::StyleState& style)
     mPosX.mUnits = style.mBackgroundPosX.mUnits;
     mPosY.mValue = style.mBackgroundPosY.mValue;
     mPosY.mUnits = style.mBackgroundPosY.mUnits;
+    _ReadWriteBarrier();
     mFontMetrics = style.mFontMetrics;
 
     mbDraw = (mpImageURL != 0);
