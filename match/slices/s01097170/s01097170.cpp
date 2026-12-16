@@ -20,7 +20,7 @@ template <typename T> struct hkArrayRaw
     {
         if ((m_capacityAndFlags & 0x3fffffff) < src.m_size)
         {
-            if (m_capacityAndFlags >= 0)
+            if ((m_capacityAndFlags & 0x80000000) == 0)
                 hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
             m_data = (T*)hkThreadMemory::getInstance().allocateChunk(src.m_size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
             m_capacityAndFlags = (m_capacityAndFlags & 0x40000000) | src.m_size;

@@ -8,3 +8,4 @@ slices/s01097170/s01097170.cpp  ?getPenetrations@hkCachingShapePhantom@@UAEXAAVh
 slices/s01097170/s01097170.cpp  ?getClosestPoints@hkCachingShapePhantom@@UAEXAAVhkCdPointCollector@@@Z  01097690  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01097170/s01097170.cpp  ?updateShapeCollectionFilter@hkCachingShapePhantom@@UAEXXZ  01097880  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01097170/s01097170.cpp  ??1hkCachingShapePhantom@@UAE@XZ  01097ab0  /vc71 /O2 /MD /Gy /TP
+slices/s01097170/s01097170.cpp  ?getEntities@hkConstraintChainInstanceAction@@UAEXAAV?$hkArray@PAVhkEntity@@@@@Z  01097340  /vc71 /O2 /MD /Gy /EHsc /TP
