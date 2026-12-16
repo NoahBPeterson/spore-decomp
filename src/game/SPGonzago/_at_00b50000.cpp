@@ -2772,26 +2772,71 @@ void Big::M_b51ee0()
     }
 }
 
+// The +0x1569cb8 table as eastl::hash_map<Key3, T*> (16-byte values, next at +0x10), with find (0x00833840,
+// matched via match/synth/hashtable_find_key3_xor) and erase (0x00b4f930) bodies visible, noinline: cl then
+// knows both touch only *out and the table, and keeps the found node in esi across M_b51ee0.
+struct K3Key { int a, b, c; };
+struct K3Node { K3Key k; void* v; K3Node* mpNext; };
+struct K3It {
+    K3Node* mpNode; K3Node** mpBucket;
+    K3It() {}
+    K3It(const K3It& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+struct K3Table {
+    int mFunctors; K3Node** mpBuckets; unsigned mnBuckets; unsigned mnCount;
+    void find(K3It* out, const K3Key& k);
+    K3It* erase(K3It* out, K3It it);
+};
+__declspec(noinline) void K3Table::find(K3It* out, const K3Key& k)
+{
+    const unsigned cnt = mnBuckets;
+    const unsigned n = (unsigned)(k.a ^ k.c) % cnt;
+    K3Node** const pb = mpBuckets;
+    K3Node* p = pb[n];
+    for (; p; p = p->mpNext)
+        if (k.a == p->k.a && k.b == p->k.b && k.c == p->k.c)
+            break;
+    if (p) { out->mpNode = p; out->mpBucket = pb + n; }
+    else   { out->mpNode = pb[cnt]; out->mpBucket = pb + cnt; }
+}
+__declspec(noinline) K3It* K3Table::erase(K3It* out, K3It it)
+{
+    K3Node* n = it.mpNode->mpNext;
+    out->mpBucket = it.mpBucket;
+    out->mpNode = n;
+    if (!n) {
+        do {
+            ++out->mpBucket;
+            n = *out->mpBucket;
+            out->mpNode = n;
+        } while (!n);
+    }
+    K3Node* prev = *it.mpBucket;
+    if (prev == it.mpNode) {
+        *it.mpBucket = prev->mpNext;
+    } else {
+        K3Node* cur = prev->mpNext;
+        while (cur != it.mpNode) { prev = cur; cur = cur->mpNext; }
+        prev->mpNext = cur->mpNext;
+    }
+    operator delete[](it.mpNode);
+    --mnCount;
+    return out;
+}
+
 // @ 0x00b52020
 void Big::M_b52020(int* p)
 {
-    int it[2];
-    int key[3];
-    key[0] = p[0];
-    *(volatile int*)&key[1] = p[1];
-    key[2] = p[2];
-    *(volatile int*)&key[1] = 0;
+    K3Key key;
+    key = *(K3Key*)p;
+    key.b = 0;
 
-    ((Ext*)&g_ht12)->FUN_00833840(it, key);
-
-    int node = it[0];
-    int end = g_arr12[g_cnt12];
-    if (node != end) {
-        ((Big*)(*(int**)(node + 0xc)))->M_b51ee0();
-        Pair8 v;
-        v.a = it[0];
-        v.b = it[1];
-        ((Ext*)&g_ht12)->FUN_00b4f930(it, v);
+    K3Table* t = (K3Table*)&g_ht12;
+    K3It it;
+    t->find(&it, key);
+    if (it.mpNode != t->mpBuckets[t->mnBuckets]) {
+        ((Big*)it.mpNode->v)->M_b51ee0();
+        t->erase(&it, it);
     }
 }
 
