@@ -685,7 +685,7 @@ void normalizeLines(ushort* s)
 // 0x00903bb0 -- reportDefault
 // ---------------------------------------------------------------------------
 // @ 0x00903bb0
-void reportDefault(XmlParser* parser, const ENCODING* enc, const char* s, const char* end)
+static __declspec(noinline) void reportDefault(XmlParser* parser, const ENCODING* enc, const char* s, const char* end)
 {
     // Parser in esi, encoding in ebx, end in eax in retail; stack: s.
     if (!enc->isUtf16 || ((unsigned long)s & 1)) {
@@ -708,6 +708,12 @@ void reportDefault(XmlParser* parser, const ENCODING* enc, const char* s, const 
     } else {
         parser->m_defaultHandler(parser->m_handlerArg, (const ushort*)s, (int)((const ushort*)end - (const ushort*)s));
     }
+}
+
+// same-TU stand-in caller (expat's doContent/doProlog call reportDefault)
+void reportDefault_caller(XmlParser* parser, const ENCODING* enc, const char* s, const char* end)
+{
+    reportDefault(parser, enc, s, end);
 }
 
 // ---------------------------------------------------------------------------

@@ -2,24 +2,15 @@
 # -- functions that are NOT byte-exact.
 
 # Flags: /O2 /MD /Gy /EHsc /TP /arch=SSE /fp:fast
-
 # Many of the helpers in this slice are expat *internal statics* whose caller
 # passes the parser state in a specific register (esi/edi/ebx/eax) rather than on
 # the stack.  Those cannot be reproduced from an ordinary C declaration, so the
 # reconstructed bodies use cdecl and match the original instruction-for-
 # instruction except for the prologue/epilogue; they are recorded here.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+009038f0  handleUnknownEncoding size 246 vs 281, 248 diff. Equivalence UNSUPPORTED (all inputs fault(read) -- the state arrives in esi). Body follows the Ghidra control flow (handler call, decoder alloc, init dispatch) but the register-passed state and the 0x414 stack buffer prologue differ.
+00903b50  normalizeLines  size 98 vs 83, 109 diff. Equivalence UNSUPPORTED ("original reads eax at entry" -- custom register ABI). The pointer arrives in eax; the body matches the original after the missing prologue.
+00903d30  regalloc: collapseWhitespace size 100 vs 104, 97 diff. The original is a *static* helper entered directly with the string pointer in edi and the destination in esi; our cdecl form always gets the argument in esi, so the prologue cannot be reproduced (no source shape moves it to edi: ~20 static-helper/caller shapes tried in work/scratch/collapse[2-8].cpp). The body also differs inside: retail reads movzx edx,[esi];movzx ecx,dx twice, stores dx, and orders the tails (empty-input path shared with the dst==s path), ours folds the two loads and swaps branch targets. Equivalence UNSUPPORTED (all inputs fault(read)).
+00903a10  0x30  other: expat processInternalEntity, complete; parser in esi in retail (register ABI), here the first stack argument
+00903c60  0x40  other: expat defineAttribute, complete; type in esi, isId in dl, parser in ebx in retail (register ABI)
+00903dd0  0x60  inline: expat lookup(), complete; table in edi in retail (register ABI); retail does not inline XmlHash on the first-allocation path
+00904170  0x10  other: expat poolGrow, complete and byte-equal apart from the pool arriving in esi (register ABI) in retail
