@@ -5099,6 +5099,54 @@ cMissionPanelDerived* cMissionPanelDerived::Construct()
     return this;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1b970 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1b970 {
+    Obj_e1b970* mpObject;
+    Ref_e1b970(const Ref_e1b970& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1b970() { if (mpObject) mpObject->Release(); }
+    Ref_e1b970& operator=(const Ref_e1b970& x) { return operator=(x.mpObject); }
+    Ref_e1b970& operator=(Obj_e1b970* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1b970* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1b970*() const { return mpObject; }
+};
+struct Cmp_e1b970 {
+    bool operator()(Obj_e1b970* a, Obj_e1b970* b) const;   // 0x00e19f60
+};
+void MakeHeap_e1b970(Ref_e1b970* first, Ref_e1b970* last, Cmp_e1b970 compare);   // 0x00e1b4c0 eastl::make_heap
+void AdjustHeap_e1b970(Ref_e1b970* first, int topPosition, int heapSize, int position, Ref_e1b970 value, Cmp_e1b970 compare); // 0x00e1aed0 eastl::adjust_heap
+void PopHeap_e1b970(Ref_e1b970* first, Ref_e1b970* last, Cmp_e1b970 compare);    // 0x00e1b510 eastl::pop_heap
+inline void SortHeap_e1b970(Ref_e1b970* first, Ref_e1b970* last, Cmp_e1b970 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_e1b970(first, last, compare);
+}
+// @ 0x00e1b970
+void PartialSort_e1b970(Ref_e1b970* first, Ref_e1b970* middle, Ref_e1b970* last, Cmp_e1b970 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e1b970(first, middle, compare);
+    for (Ref_e1b970* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_e1b970 temp(*i);
+            *i = *first;
+            AdjustHeap_e1b970(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e1b970(first, middle, compare);
+}
+
 // @ 0x00e1bbc0
 namespace SP {
 void cUIMissionButton::SetTracked()
