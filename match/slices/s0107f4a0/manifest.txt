@@ -25,3 +25,4 @@ slices/s0107f4a0/s0107f4a0.cpp  ?_reduce@hkArrayUtil@@SAXPAXH0H@Z  0107f5d0  /vc
 slices/s0107f4a0/s0107f4a0.cpp  ?_reserveExactly@hkArrayUtil@@SAXPAXHH@Z  0107f4a0  /vc71 /O2 /MD /Gy /TP
 slices/s0107f4a0/s0107f4a0.cpp  ?read@hkMemoryStreamReader@@UAEHPAXH@Z  01080040  /vc71 /O2 /MD /Gy /TP
 slices/s0107f4a0/s0107f4a0.cpp  ?_reserveMore@hkArrayUtil@@SAXPAXH@Z  0107f530  /vc71 /O2 /MD /Gy /TP
+slices/s0107f4a0/s0107f4a0.cpp  ?seek@hkMemoryStreamReader@@UAE?AW4hkResult@@HW4SeekWhence@hkStreamReader@@@Z  01080170  /vc71 /O2 /MD /Gy /TP
