@@ -3571,16 +3571,15 @@ struct Handle3c50 {
 ResMgr3c50* GetManager3c50();   // 0x0067dcd0
 extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...);
 // @ 0x004f3c50
-// Resolves the resource named by `a` and reports whether the 128-bit mask (b..e, one by-value Bits128 in retail;
-// the symbols/ row is stale: ?FUN_004f3c50@@YA_NHUBits128@@@Z) has no bit in common with the model's own mask.
-bool FUN_004f3c50(int a, int b, int c, int d, int e)
+// Resolves the resource named by `a` and reports whether the 128-bit mask has no bit in common with the model's own mask.
+bool FUN_004f3c50(int a, Bits128 mask)
 {
     ResMgr3c50* man = GetManager3c50();
     Handle3c50 handle;
     if (!(man != 0 && (handle.Reset(), man->Find(a, &handle.mp, 0, 0, 0, 0))))
         return false;
-    Model3c50* m = (Model3c50*)handle.mp;
-    return FUN_004f3d60(m->CalcValidity(*(Bits128*)&b, 1), *(Bits128*)&b);
+    Model3c50* pModel = (Model3c50*)handle.mp;
+    return FUN_004f3d60(pModel->CalcValidity(mask, 1), mask);
 }
 
 // @ 0x004f3d60

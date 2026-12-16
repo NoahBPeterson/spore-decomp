@@ -7,5 +7,4 @@
 004f2210  1017  frame: nearly identical to retail; only /Od stack slot order differs.
 004f31c0  1165  other: retail returns true immediately; the dead end-effector test is kept, so size differs.
 004f3650  1253  other: retail returns true immediately; the dead floating-parts test is kept, so size differs.
-004f3c50  266  frame: same behaviour as retail; /Od slots differ. symbols row stale: b..e are one by-value Bits128.
 004e95e0 868 other: complete body (limb placement composer); 1044 vs 868 bytes, /Od vector-math temporaries differ from retail flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-

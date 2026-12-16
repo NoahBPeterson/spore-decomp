@@ -34,3 +34,4 @@
 ../src/game/SPBake/SPEditorValidity.cpp  ?Attach@RWXform@@QAEDPAURenderObj@@HD@Z  004e9500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004ee560  004ee560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f2610  004f2610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004f3c50@@YA_NHUBits128@@@Z  004f3c50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
