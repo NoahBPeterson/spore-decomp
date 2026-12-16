@@ -2161,6 +2161,7 @@ void ScnRecBody::ClearTwo(int key)
     map->Find(&key);
 
     int k = key;
+    _ReadWriteBarrier();
     PalEntry* e = (PalEntry*)FUN_00ed1f00(&palVecA, k);
     if (e) {
         void* obj = e->item;
@@ -2183,6 +2184,7 @@ void ScnRecBody::DeselectTwo(int key)
     map->Find(&key);
 
     int k = key;
+    _ReadWriteBarrier();
     PalEntry* e = (PalEntry*)FUN_00ed1f00(&palVecA, k);
     if (e) {
         void* obj = e->item;
