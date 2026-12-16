@@ -315,6 +315,8 @@ float CalculateModelSize(cSPEditorModel* model)
     return size;
 }
 
+template<class T> struct ValBase_48cc20 { T mv; operator T() const { return mv; } };
+struct IdVal_48cc20 : ValBase_48cc20<int> {};
 // @ 0x48cc20
 int CountModelParts(cSPEditorModel* model)
 {
@@ -324,11 +326,13 @@ int CountModelParts(cSPEditorModel* model)
         for (int i = 0; i < n; i++) {
             cSPEditorBlock* block = model->GetPart(i);
             bool match = false;
-            int id = model->mResourceId;
-            if (id < 0x47c10954) {
-                if (id == 0x47c10953 || id == (int)0x99e92f05 || id == (int)0xbdd15f3d) match = true;
-            } else {
-                if (id == 0x4e3f7777 || id == (int)0x72c49181) match = true;
+            switch (*(IdVal_48cc20*)&model->mResourceId) {
+            case 0x47c10953:
+            case (int)0x99e92f05:
+            case (int)0xbdd15f3d:
+            case 0x4e3f7777:
+            case (int)0x72c49181:
+                match = true;
             }
             if (match || FUN_004a7e60(block)) count++;
         }
