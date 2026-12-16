@@ -276,32 +276,39 @@ CollNode** CollTable::NewBuckets(unsigned count)
     return p;
 }
 
+struct PoolLink_a57900 { PoolLink_a57900* mpNext; };
+struct Pool_a57900 {
+    PoolLink_a57900* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a57900*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a57900*)p;
+    }
+};
 // @ 0x00a57900
 void CollTable::FreeChains(unsigned count)
 {
-    CollNode** tmp = NewBuckets(count);
+    // eastl hashtable::DoRehash
+    CollNode** const pNewBucketArray = NewBuckets(count);
     for (unsigned i = 0; i < mBucketCount; ++i) {
-        CollNode* node = mBuckets[i];
-        while (node) {
-            mBuckets[i] = node->next;
-            unsigned h = HashOf(node);
-            node->next = tmp[h % count];
-            tmp[h % count] = node;
-            node = mBuckets[i];
+        CollNode* pNode;
+        while ((pNode = mBuckets[i]) != 0) {
+            const unsigned nNewBucketIndex = HashOf(pNode) % count;
+            mBuckets[i] = pNode->next;
+            pNode->next = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    CollNode** old = mBuckets;
-    if (mBucketCount > 1 && old != (CollNode**)mSpecial) {
+    CollNode** const pOld = mBuckets;
+    if (mBucketCount > 1 && pOld != (CollNode**)mSpecial) {
         --mCount;
-        if (old >= (CollNode**)mBegin && old < (CollNode**)mEnd) {
-            *(CollNode**)old = mFree;
-            mFree = (CollNode*)old;
-        } else {
-            mAlloc.Free(old);
-        }
+        if (pOld >= (CollNode**)mBegin && pOld < (CollNode**)mEnd)
+            reinterpret_cast<Pool_a57900*>(&mFree)->deallocate(pOld);
+        else
+            mAlloc.Free(pOld);
     }
-    mBuckets = tmp;
     mBucketCount = count;
+    mBuckets = pNewBucketArray;
 }
 
 // @ 0x00a579d0
