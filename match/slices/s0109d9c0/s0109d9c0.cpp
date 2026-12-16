@@ -779,6 +779,8 @@ void hkContactEventMgr::processContactPointRemoved(hkUint32 contactPointId)
         hkEntityFireCollisionRemoved(entityB, &event);
 }
 
+// hkMath::min2 (by-value, forceinline): the call form fixes retail's compare/register order
+static __forceinline hkUint16 MinDelay(hkUint16 a, hkUint16 b) { return a < b ? a : b; }
 // @ 0x0109e5b0
 void hkContactEventMgr::processContact(hkCollidable* a, hkCollidable* b, void* /*unused*/,
                                        hkProcessCollisionData* data)
@@ -790,14 +792,11 @@ void hkContactEventMgr::processContact(hkCollidable* a, hkCollidable* b, void* /
 
     hkEntity* entityA = (hkEntity*)((char*)a + a->m_ownerOffset);
     hkEntity* entityB = (hkEntity*)((char*)b + b->m_ownerOffset);
-    hkUint16 nextDelay = entityB->m_processContactCallbackDelay;
-    if (entityA->m_processContactCallbackDelay < nextDelay)
-        nextDelay = entityA->m_processContactCallbackDelay;
+    m_delay = MinDelay(entityA->m_processContactCallbackDelay, entityB->m_processContactCallbackDelay);
 
     hkContactProcessEvent event;
     event.m_collidableA = a;
     event.m_collidableB = b;
-    m_delay = nextDelay;
     event.m_collisionData = data;
     event.m_internalContactMgr = this;
 
