@@ -1796,55 +1796,61 @@ extern "C" u8 __cdecl FUN_00c31ca0(u32, void* list) throw(...)
   return 1;
 }
 
-// @ 0x00c31d50
-void __cdecl FUN_00c31d50(void** first, void** last, float px, float py, float pz)
-{
-  void** piVar9 = first;
-  if (first != last) {
-    while (1) {
-      piVar9 = piVar9 + 1;
-      if (piVar9 == last) break;
-      void* pcVar4 = *piVar9;
-      void** piVar8 = piVar9;
-      if (pcVar4 != 0) {
-        (*(void(__thiscall**)(void*))VT(pcVar4, 0))(pcVar4);
-      }
-      for (; piVar8 != first; piVar8 = piVar8 - 1) {
-        void* pcVar5 = piVar8[-1];
-        float* c4 = (float*)FUN_005c65e0(pcVar4);
-        float f1 = c4[0], f2 = c4[1], f3 = c4[2];
-        float* c5 = (float*)FUN_005c65e0(pcVar5);
-        if (((c5[2] - pz) * (c5[2] - pz) + (c5[1] - py) * (c5[1] - py)) +
-            (c5[0] - px) * (c5[0] - px) <=
-            ((f3 - pz) * (f3 - pz) + (f1 - px) * (f1 - px)) +
-            (f2 - py) * (f2 - py)) break;
-        void* piVar6 = piVar8[-1];
-        void* piVar7 = *piVar8;
-        if (piVar6 != piVar7) {
-          if (piVar6 != 0) {
-            (*(void(__thiscall**)(void*))VT(piVar6, 0))(piVar6);
-          }
-          *piVar8 = piVar6;
-          if (piVar7 != 0) {
-            (*(void(__thiscall**)(void*))(VT(piVar7, 4)))(piVar7);
-          }
+void __cdecl FUN_00c31d50(void** first, void** last, float px, float py, float pz); // 0x00c31d50, the old view for the callers
+struct V3_c31d50 {
+    float x, y, z;
+    V3_c31d50(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c31d50(const V3_c31d50& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c31d50 operator-(const V3_c31d50& v) const { return V3_c31d50(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_c31d50 {
+    virtual void AddRef();
+    virtual void Release();
+    const V3_c31d50& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c31d50 {
+    Obj_c31d50* mpObject;
+    Ref_c31d50(const Ref_c31d50& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c31d50() { if (mpObject) mpObject->Release(); }
+    Ref_c31d50& operator=(const Ref_c31d50& x) { return operator=(x.mpObject); }
+    Ref_c31d50& operator=(Obj_c31d50* pObject) {
+        if (pObject != mpObject) {
+            Obj_c31d50* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-      }
-      void* pcVar5 = *piVar8;
-      if (pcVar4 != pcVar5) {
-        if (pcVar4 != 0) {
-          (*(void(__thiscall**)(void*))VT(pcVar4, 0))(pcVar4);
-        }
-        *piVar8 = pcVar4;
-        if (pcVar5 != 0) {
-          (*(void(__thiscall**)(void*))VT(pcVar5, 0))(pcVar5);
-        }
-      }
-      if (pcVar4 != 0) {
-        (*(void(__thiscall**)(void*))(VT(pcVar4, 4)))(pcVar4);
-      }
+        return *this;
     }
-  }
+    operator Obj_c31d50*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_c31d50 {
+    V3_c31d50 mP;
+    bool operator()(Obj_c31d50* a, Obj_c31d50* b) const
+    {
+        const V3_c31d50 da(a->GetPosition() - mP);
+        const V3_c31d50 db(b->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+// @ 0x00c31d50
+void InsertionSort_c31d50(Ref_c31d50* first, Ref_c31d50* last, Cmp_c31d50 compare)
+{
+    // eastl::insertion_sort
+    if (first != last) {
+        Ref_c31d50 *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const Ref_c31d50 temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
 }
 
 void __cdecl FUN_00c31ed0(void** first, void** last, float px, float py, float pz); // 0x00c31ed0, the old view for the callers
