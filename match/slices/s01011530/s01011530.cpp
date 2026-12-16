@@ -144,63 +144,76 @@ struct cShockList {
 
 // ---------------------------------------------------------------- 0x01011530
 
-// eastl::partial_sort<AutoRefCount<cPlanetRecord>*, BioProtectorSort>
-//
-//   make_heap(first, middle, comp);
-//   for (it = middle; it < last; ++it) {
-//       pa = (*it)->GetCivData()->GetCities();       // evaluated first (2nd arg)
-//       pb = (*first)->GetCivData()->GetCities();
-//       if (dist2(pb - comp) > dist2(pa - comp)) {   // comp(*first, *it)
-//           value = *it;                             // AutoRefCount copy ctor (AddRef)
-//           *it = *first;                            // AutoRefCount assignment
-//           adjust_heap(first, 0, middle - first, 0, value, comp);
-//           value->Release();                        // ~value
-//       }
-//   }
-//   sort_heap(first, middle, comp);
-//
-// The comparator (BioProtectorSort) is a 12-byte functor holding the reference
-// position; MSVC passes it by value in the outgoing argument area, so the source
-// models it as three floats.
-//
-// @ 0x01011530
-void __cdecl FUN_01011530(void** first, void** middle, void** last,
-                          float cx, float cy, float cz)
+// eastl::partial_sort<AutoRefCount<cPlanetRecord>*, BioProtectorSort>, in EASTL's own shape.
+// The comparator takes raw cPlanetRecord pointers (AutoRefCount converts at the call), which is
+// why retail loads *first before the GetCivData calls. No /EHsc for this row: retail has no EH
+// state around the AutoRefCount temporary (manifest flags column).
+struct BpVector3 {
+    float x, y, z;
+    BpVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    BpVector3(const BpVector3& o) : x(o.x), y(o.y), z(o.z) {}
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+inline BpVector3 operator-(const BpVector3& a, const BpVector3& b)
 {
-    FUN_01010c70(first, middle, cx, cy, cz);
+    return BpVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+struct BpCivData { const BpVector3& GetPosition(); };            // 0x005c65e0 (thiscall)
+struct BpPlanetRecord {
+    virtual void AddRef();                                      // +0x00
+    virtual void Release();                                     // +0x04
+    BpCivData* GetCivData();                                    // 0x00b8de30 (thiscall)
+};
+// eastl-style intrusive pointer: copy = AddRef, assignment = AddRef new / Release old.
+struct BpAutoRef {
+    BpPlanetRecord* mpObject;
+    BpAutoRef(const BpAutoRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~BpAutoRef() { if (mpObject) mpObject->Release(); }
+    BpAutoRef& operator=(const BpAutoRef& x) { return operator=(x.mpObject); }
+    BpAutoRef& operator=(BpPlanetRecord* pObject)
+    {
+        if (pObject != mpObject) {
+            BpPlanetRecord* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    BpPlanetRecord* operator->() const { return mpObject; }
+    operator BpPlanetRecord*() const { return mpObject; }
+};
+// BioProtectorSort: nearest planet to a reference position first.
+struct BioProtectorSort {
+    BpVector3 mPos;
+    bool operator()(BpPlanetRecord* a, BpPlanetRecord* b) const
+    {
+        const BpVector3 da = a->GetCivData()->GetPosition() - mPos;
+        const BpVector3 db = b->GetCivData()->GetPosition() - mPos;
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void make_heap(BpAutoRef* first, BpAutoRef* last, BioProtectorSort compare);        // 0x01010c70
+void adjust_heap(BpAutoRef* first, int topPosition, int heapSize, int position,
+                 BpAutoRef value, BioProtectorSort compare);                        // 0x0100ffc0
+void sort_heap(BpAutoRef* first, BpAutoRef* last, BioProtectorSort compare);        // 0x01010ce0
 
-    for (void** it = middle; it < last; ++it) {
-        float* pa = ((cPlanetRecord*)*it)->GetCivData()->GetCities();
-        float ax = pa[0] - cx;
-        float ay = pa[1] - cy;
-        float az = pa[2] - cz;
-        float d2a = ax * ax + ay * ay + az * az;
+// @ 0x01011530
+void partial_sort(BpAutoRef* first, BpAutoRef* middle, BpAutoRef* last, BioProtectorSort compare)
+{
+    make_heap(first, middle, compare);
 
-        float* pb = ((cPlanetRecord*)*first)->GetCivData()->GetCities();
-        float bx = pb[0] - cx;
-        float by = pb[1] - cy;
-        float bz = pb[2] - cz;
-        float d2b = bx * bx + by * by + bz * bz;
-
-        if (d2b > d2a) {
-            cRefObj* value = (cRefObj*)*it;          // AutoRefCount copy ctor
-            if (value)
-                value->AddRef();
-            cRefObj* top = (cRefObj*)*first;         // AutoRefCount assignment
-            if (top != value) {
-                if (top)
-                    top->AddRef();
-                *it = (void*)top;
-                if (value)
-                    value->Release();
-            }
-            FUN_0100ffc0(first, 0, (int)(middle - first), 0, value, cx, cy, cz);
-            if (value)
-                value->Release();
+    for (BpAutoRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const BpAutoRef temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
 
-    FUN_01010ce0(first, middle, cx, cy, cz);
+    sort_heap(first, middle, compare);
 }
 
 // ---------------------------------------------------------------- 0x010117c0
