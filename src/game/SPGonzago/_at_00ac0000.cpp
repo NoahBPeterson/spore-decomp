@@ -2650,38 +2650,54 @@ namespace ContainerWriter {
 template bool WriteContents<Map<unsigned, TypedValue<Int32Type> >, HashTable<Map<unsigned, TypedValue<Int32Type> >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, TypedValue<Int32Type> >::Element>*);
 }  // namespace ContainerWriter
 
+// eastl::vector<E12V> view of the object (0xc-byte elements) for its operator=.
+struct E12V { int a, b, c; };
+E12V* __cdecl E12VCopy(const E12V* first, const E12V* last, E12V* dest);   // 0x00ac9740
+struct E12VTag { E12VTag() {} };
+template <class P> struct E12VIt {
+    P mIterator;
+    explicit E12VIt(P p) : mIterator(p) {}
+};
+E12VIt<E12V*> __cdecl E12VUninitCopy(E12VIt<const E12V*> first, E12VIt<const E12V*> last, E12VIt<E12V*> dest, E12VTag);   // 0x00ac94c0
+inline E12V* E12VUCP(const E12V* first, const E12V* last, E12V* result)
+{
+    const E12VIt<E12V*> i(E12VUninitCopy(E12VIt<const E12V*>(first), E12VIt<const E12V*>(last), E12VIt<E12V*>(result), E12VTag()));
+    return i.mIterator;
+}
+struct E12VVec {
+    E12V* mpBegin;
+    E12V* mpEnd;
+    E12V* mpCapacity;
+    E12V* DoRealloc(unsigned n, const E12V* first, const E12V* last);   // 0x00acaa50
+    void DoDestroyValues(E12V* first, E12V* last);                     // 0x00ac8930
+    __forceinline E12VVec& operator=(const E12VVec& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                E12V* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoDestroyValues(mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                E12VCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                E12VUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                E12V* const pNewEnd = E12VCopy(x.mpBegin, x.mpEnd, mpBegin);
+                DoDestroyValues(pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00acbd90
 int* VO::FUN_00acbd90(int* other)
 {
-    int* v = (int*)this;
-    if (other != v) {
-        int src0 = *other;
-        uint n2 = (other[1] - src0) / 0xc;
-        int dst0 = *v;
-        if ((uint)((v[2] - dst0) / 0xc) < n2) {
-            int mem = (int)FUN_00acaa50(n2, (void*)src0, (void*)other[1]);
-            FUN_00ac8930((void*)*v, (void*)v[1]);
-            int old = *v;
-            if (old && *(int*)(old - 4) != 0) operator delete[]((void*)old);
-            v[2] = mem + n2 * 0xc;
-            *v = mem;
-            v[1] = mem + n2 * 0xc;
-            return v;
-        }
-        uint u3 = (v[1] - dst0) / 0xc;
-        if (u3 < n2) {
-            FUN_00ac9740((void*)src0, (void*)(src0 + u3 * 0xc), (void*)dst0);
-            int p = other[1];
-            int tmp = p;
-            FUN_00ac94c0(&tmp, (void*)(*other + ((v[1] - *v) / 0xc) * 0xc), (void*)p, (void*)v[1], (void*)p);
-            v[1] = *v + n2 * 0xc;
-            return v;
-        }
-        int r = (int)FUN_00ac9740((void*)src0, (void*)other[1], (void*)dst0);
-        FUN_00ac8930((void*)r, (void*)v[1]);
-        v[1] = *v + n2 * 0xc;
-    }
-    return v;
+    *(E12VVec*)this = *(const E12VVec*)other;
+    return (int*)this;
 }
 
 // @ 0x00acbed0
