@@ -6,7 +6,7 @@
 00806b20 149 complete; index/wrap expression and scheduling differ
 00806ca0 56 complete; SSE scheduling differs
 00806de0 72 complete; loop/register differences
-00807590 4 schedule: retail tests the first m10c result and falls straight into the loop body; c2 lays out a rotated-entry loop with a jmp+lea pad, so only that 2-instruction pad plus the following branch displacements differ
+00807590 4 other: only a loop-head alignment pad differs (ours 111 bytes, retail 102). Retail falls from the first GetNextWinProc test straight into the body at +0x27; cl 15 /O2 inserts `jmp +0x30; lea esp,[esp]` to 16-align it. Probe (standalone copy, head shifted by volatile stores): this cl pads a loop head when the gap is <=9 bytes (jmp-over when >7) and leaves it at >=11, so a 9-byte gap is always padded; retail's unpadded loops in this module (00805150, 008077f0, 00807880) all needed >=11. Tried, all 111 bytes: do/while after an explicit first test, while(it) with fetch at the end, nested ifs instead of &&, break + RemoveWinProc after the loop, a named bool, inverted test with continue, guard as an enclosing if; flags /GS-, /Ox, /O2 without /Ot (/Os and /O1 give 78). prove.py: rename unknown (11 vs 13 blocks), angr times out (loop calls virtuals, unsupported); DDEC needs Docker, not tried. c2force has no alignment directive. See Papercuts.md op3_big (2).
 00807600 106 complete; ctor/control-flow differences
 00807a50 215 complete; button-drawable selection/register schedule differs
 00807f50 185 complete; rotation switch/register differences
