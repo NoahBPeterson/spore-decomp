@@ -5057,6 +5057,42 @@ uint32_t __fastcall FUN_00e1a1a0(CIndexedArray* pThis)
     return 0;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1aa50 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1aa50 {
+    Obj_e1aa50* mpObject;
+    Ref_e1aa50(const Ref_e1aa50& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1aa50() { if (mpObject) mpObject->Release(); }
+    Ref_e1aa50& operator=(const Ref_e1aa50& x) { return operator=(x.mpObject); }
+    Ref_e1aa50& operator=(Obj_e1aa50* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1aa50* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1aa50*() const { return mpObject; }
+};
+struct Cmp_e1aa50 {
+    bool operator()(Obj_e1aa50* a, Obj_e1aa50* b) const;   // 0x00e19dd0
+};
+// @ 0x00e1aa50
+void PromoteHeap_e1aa50(Ref_e1aa50* first, int topPosition, int position, Ref_e1aa50 value, Cmp_e1aa50 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
 // @ 0x00e1b2d0
 cMissionPanelDerived* cMissionPanelDerived::Construct()
 {
