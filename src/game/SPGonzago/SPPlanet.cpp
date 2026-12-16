@@ -9760,14 +9760,12 @@ bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pO
 
 // @ 0x00c70260
 bool SimCivObject_AnyCityHasBuildings(SimCivObject_c7* self) {
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    if (n <= 0) return false;
+    int n = (int)(self->mpCivEnd_160 - self->mpCivBegin_15c);
     for (int i = 0; i < n; ++i) {
         WorldObject_c7* pObj = (WorldObject_c7*)self->GetSubObject(i);
-        char* begin = (char*)pObj->mpVec3c_3c;
-        int m = (int)((char*)pObj->mpVec3c_40 - begin) >> 2;
+        int m = (int)(pObj->mpVec3c_40 - pObj->mpVec3c_3c);
         for (int j = 0; j < m; ++j) {
-            CityData_c7* pCity = *(CityData_c7**)(begin + j * 4);
+            CityData_c7* pCity = (CityData_c7*)pObj->mpVec3c_3c[j];
             if (pCity->GetValue() >= 1.0f) return true;
         }
     }
@@ -9776,14 +9774,15 @@ bool SimCivObject_AnyCityHasBuildings(SimCivObject_c7* self) {
 
 // @ 0x00c702f0
 int SimCivObject_CountBuildings(SimCivObject_c7* self) {
+    struct PtrVec { CityData_c7** b; CityData_c7** e; CityData_c7*& operator[](int k) { return b[k]; } };
     int total = 0;
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void** pVec = (void**)(void*)self->mpCivBegin_15c[i]->GetCities();
-        void** pBegin = (void**)pVec[0];
-        int m = (int)((char*)pVec[1] - (char*)pBegin) >> 2;
+    int i = 0;
+    int n = (int)(self->mpCivEnd_160 - self->mpCivBegin_15c);
+    for (; i < n; ++i) {
+        PtrVec& v = *(PtrVec*)self->mpCivBegin_15c[i]->GetCities();
+        int m = (int)(v.e - v.b);
         for (int j = 0; j < m; ++j)
-            total += ((CityData_c7*)pBegin[j])->GetNumBuildings();
+            total += v[j]->GetNumBuildings();
     }
     return total;
 }
