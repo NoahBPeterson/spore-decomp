@@ -598,8 +598,8 @@ float kDampRangeA = 2.5f;           // 0x0155151c (2.5)
 extern "C" float kExtentScale;          // 0x015514e0 (1.0)
 char gForceFullDamping = 0;     // 0x0166c6b0
 char gFreezeSpin = 0;           // 0x0166c6b1
-float kLargePos = 1e+06f;             // 0x014479b4 (1000000.0f)
-float kLargeNeg = -1e+06f;             // 0x013ef654 (-1000000.0f)
+const float kLargePos = 1e+06f;       // 0x014479b4 (1000000.0f)
+const float kLargeNeg = -1e+06f;       // 0x013ef654 (-1000000.0f)
 float kBlendFilterAlpha = 0.8f;     // 0x015514a0 (0.8f)
 float kHalfScale = 0.5f;            // 0x015514a4 (0.5f)
 float kTurnReduction = 0.9f;        // 0x015514a8 (0.9f)
@@ -2289,15 +2289,17 @@ void HostBC::ComputeFootBounds(float* w, float* h, float* minX, float* maxX, flo
     *maxX = kLargeNeg;
     *minY = kLargePos;
     *maxY = kLargeNeg;
+    struct F {
+        static __forceinline const float& MinRef(const float& a, const float& b) { return (b < a) ? b : a; }
+    };
+    HostBC* __restrict self = this;
     u32 n = static_cast<u32>(end - begin);
     for (u32 i = 0; i < n; i++) {
-        RetailDynamicsFoot* e = begin[i];
-        float x = e->rest_angle[0];
-        float y = e->rest_angle[1];
-        if (x > *maxX) *maxX = x;
-        if (x < *minX) *minX = x;
-        if (y > *maxY) *maxY = y;
-        if (y < *minY) *minY = y;
+        RetailDynamicsFoot* e = self->begin[i];
+        *maxX = MaxRef(*maxX, e->rest_angle[0]);
+        *minX = F::MinRef(*minX, e->rest_angle[0]);
+        *maxY = MaxRef(*maxY, e->rest_angle[1]);
+        *minY = F::MinRef(*minY, e->rest_angle[1]);
     }
     *w = *maxX - *minX;
     *h = *maxY - *minY;
