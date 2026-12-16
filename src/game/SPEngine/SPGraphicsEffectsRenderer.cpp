@@ -2559,8 +2559,8 @@ void ShaderHost::SetMode(int mode, int value)
 // @ 0x006e6b70
 void ShaderHost::SetParams(int a, int b, char c1, char c2, char c3)
 {
-    *(int*)((char*)this + 0x1f8) = a;
     *(char*)((char*)this + 0x1f4) = 1;
+    *(int*)((char*)this + 0x1f8) = a;
     *(int*)((char*)this + 0x1fc) = b;
     *(int*)((char*)this + 0x200) = 0;
     if (c1 != 0) {
