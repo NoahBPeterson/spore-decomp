@@ -5110,11 +5110,36 @@ cPointerBlockIter* FUN_00c908a0(void* local, V4 a, V4 b, V4 c)
     return p;
 }
 
-// @ 0x00c90920
 namespace SP {
-void __cdecl insertion_sort(tVec3** pFirst, tVec3** pLast, void* pCompare)
+// a point whose copy constructor copies member by member
+struct Point_c90920 {
+    float mX, mY, mZ;
+    Point_c90920(const Point_c90920& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
+};
+// orders points by their squared distance from a reference point
+struct NearerTo_c90920 {
+    Point_c90920 mP;
+    bool operator()(const Point_c90920& a, const Point_c90920& b) const
+    {
+        const float ax = mP.mX - a.mX, ay = mP.mY - a.mY, az = mP.mZ - a.mZ;
+        const float bx = mP.mX - b.mX, by = mP.mY - b.mY, bz = mP.mZ - b.mZ;
+        return ay * ay + (az * az + ax * ax) < bx * bx + by * by + bz * bz;
+    }
+};
+// @ 0x00c90920
+void __cdecl InsertionSort_c90920(Point_c90920* first, Point_c90920* last, NearerTo_c90920 compare)
 {
-    (void)pFirst; (void)pLast; (void)pCompare;
+    // eastl::insertion_sort
+    if (first != last) {
+        Point_c90920 *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const Point_c90920 temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
 }
 }  // namespace SP
 
