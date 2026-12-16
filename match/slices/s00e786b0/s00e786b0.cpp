@@ -385,8 +385,9 @@ void __cdecl FUN_00e78de0(void)
     ((ObjStub*)FUN_00b3d4d0())->ad7e40(0);
     *(char*)(g_16b3c0c + 0x936) = 0;
     *(char*)(g_16b3c0c + 0xe4) = 0;
+    int arg = *(int*)(g_cellGame + 0x411c);
     CellStub* cells = (CellStub*)(g_cellGame + 0x1c);
-    int v = cells->b721d0(*(int*)(g_cellGame + 0x411c));
+    int v = cells->b721d0(arg);
     *(char*)(g_cellGame + 0x51dc) = 0;
     if (v)
         FUN_00e77930(v);
