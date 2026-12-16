@@ -317,7 +317,7 @@ SimArray* SimArray::Assign(int count, const SimRecord* value, int unused)
     mBegin = p;
     mCur = p;
     mEnd = p + count;
-    SimFillRecords(p, count, value, count);
+    SimFillRecords(p, count, value, *(volatile int*)&count);   // retail re-reads count from its stack slot here
     mCur = mBegin + count;
     return this;
 }
