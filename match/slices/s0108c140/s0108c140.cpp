@@ -398,9 +398,11 @@ hkSimpleShapePhantom::~hkSimpleShapePhantom()
 		hkThreadMemory_getInstance()->deallocateChunk(m_collisionDetails.m_data,
 			(m_collisionDetails.m_capacityAndFlags & hkArray<hkCollisionDetail>::CAPACITY_MASK) * 4, HK_MEMORY_CLASS_ARRAY_T);
 	}
-	// ~hkPhantom runs next (tail call in the binary). The scalar deleting destructor 0x0108C9D0 is the compiler-generated
-	// wrapper: destructor body, then hkMemory::deallocateChunk(this, memSize, 0x2e) when the delete flag is set.
+	// ~hkPhantom runs next (tail call in the binary).
 }
+
+// @ 0x0108c9d0 is the compiler-generated scalar deleting destructor (??_G): the destructor body above, then
+// hkMemory::deallocateChunk(this, memSize, 0x2e) when the delete flag is set.
 
 // Copies one pointer array: reallocates when the destination's capacity is too small, then copies the pointers.
 template <typename T>
