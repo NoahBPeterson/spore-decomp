@@ -529,7 +529,6 @@ extern "C" bool ComputeCategoryRankImageMap(RBTree* self, int modelType) throw(.
 {
     struct H {
         static __forceinline PropertyList* Get(AutoRefCount<PropertyList>& r) { return r.mp; }
-        static __forceinline void Pad6() { unsigned slots[6]; }
     };
     struct K3z {
         uint32_t w[3];
@@ -574,7 +573,6 @@ extern "C" bool ComputeCategoryRankImageMap(RBTree* self, int modelType) throw(.
                     rec.k.w[1] = categoryKey.w[1];
                     rec.k.w[2] = categoryKey.w[2];
                     int entry = abilityKeys[j].w[0];
-                    H::Pad6();
                     *(Rec*)self->FindOrInsert(&entry) = rec;
                     ++rank;
                 }
@@ -963,26 +961,38 @@ void TreeHead::Reset()
     mCount = 0;
 }
 
+namespace foi_4e88a0 {
+struct It {
+    RBNode* mpNode;
+    It(void* anchor);                                     // 0x00566c50
+    It(const It& o);                                      // 0x005673e0
+    int* operator*() const;                               // 0x00564f50 (&node->mKey)
+    bool operator==(const It& o) const { return mpNode == o.mpNode; }
+};
+struct Triple { int a, b, c; Triple() { a = 0; b = 0; c = 0; } };
+struct Mapped { int n; Triple t; Mapped() : n(0) {} };
+struct ValueType {
+    int    first;
+    Mapped second;
+    ValueType(const int& k, const Mapped& v) : first(k), second(v) {}
+};
+struct Less { static bool Compare(const int& a, const int& b) { return a < b; } };
+struct Tree : RBTree {
+    It LowerBoundV(const int* key);                       // 0x004e89c0
+    It End() { return It((char*)this + 4); }
+    It Insert(It hint, const ValueType& v);               // 0x004e8980
+};
+}
+
 // @ 0x004e88a0
-// inline: retail 0x004e5180 calls this out of line but keeps its 0x3c-byte local frame (an /Ob1 inline it declined)
+// inline: retail 0x004e5180 calls this out of line (an /Ob1 inline it declined)
 inline int RBTree::FindOrInsert(const int* key)
 {
-    RBSink lb;   // lower_bound result
-    RBSink end;  // end() handle
-    LowerBound(&lb, (int*)key);
-    end.Init((char*)this + 4);
-    if (lb.mNode == end.mNode || *key < *lb.Payload()) {
-        Key5 value;
-        value.m0 = *key;
-        value.m1 = 0;
-        value.m2 = 0;
-        value.m3 = 0;
-        value.m4 = 0;
-        RBSink node;
-        RBSink* r = (RBSink*)FUN_004e8980(this, 0, &node, lb.mNode, &value);
-        lb.mNode = r->mNode;
-    }
-    return (int)((char*)lb.Payload() + 4);
+    using namespace foi_4e88a0;
+    It it = static_cast<Tree*>(this)->LowerBoundV(key);
+    if (it == static_cast<Tree*>(this)->End() || Less::Compare(*key, **it))
+        it = static_cast<Tree*>(this)->Insert(it, ValueType(*key, Mapped()));
+    return (int)(*it + 1);
 }
 
 // @ 0x004e89c0

@@ -13,3 +13,4 @@
 ../src/game/SPBake/SPEditorStats.cpp  _ComputeCategoryRankImageMap  004e5180  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _ComputeVerbIconData  004e5410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _BigBuilder2368  004e7eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  ?FindOrInsert@RBTree@@QAEHPBH@Z  004e88a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
