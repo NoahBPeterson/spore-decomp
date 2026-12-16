@@ -845,10 +845,13 @@ struct StrOut { int a, b, c; };
 typedef void (__cdecl* StringFn)(StrOut*, int, int, int, int, int);
 extern StringFn g_pfnString;                     // 0x0154c464
 struct RbIter { int* n; RbIter() {} RbIter(const RbIter& o) { n = o.n; } };
+struct RbAnchor { RbAnchor* mpRight; RbAnchor* mpLeft; RbAnchor* mpParent; int mColor; };
 struct RbTree {
-    char pad[0x10];
-    int  size;      // tree object at owner+4: size at owner+0x14
-    RbIter find(const unsigned& key);    // 0x00e5c780
+    unsigned mCompare;   // +0x00
+    RbAnchor mAnchor;    // +0x04
+    int  size;           // +0x14 (tree object at owner+4: size at owner+0x18)
+    void find(int** out, const unsigned& key);    // 0x00e5c780, body below
+    inline void erase(int* node);
 };
 void RBTreeIncrement(void* n);                 // 0x00921580
 void RBTreeErase(void* n, void* anchor);       // 0x00921880
@@ -6389,19 +6392,43 @@ void Tracker::Process(TObj* o)
     }
 }
 
+inline void RbTree::erase(int* node)
+{
+    size += -1;
+    RBTreeIncrement(node);
+    RBTreeErase(node, &mAnchor);
+    operator delete[](node); // 0x00f47380
+}
+
+// eastl::rbtree<unsigned, ...>::find (0x00e5c780, matched source in match/slices/s00e5c250), with its body
+// visible here so cl knows it touches only *out: RcMap::Release then keeps the tree pointer across the call.
+__declspec(noinline) void RbTree::find(int** out, const unsigned& key)
+{
+    RbAnchor* anchor = &mAnchor;
+    RbAnchor* n = mAnchor.mpParent;
+    RbAnchor* lower = anchor;
+    while (n) {
+        if (((unsigned*)n)[4] >= key) {
+            lower = n;
+            n = n->mpLeft;
+        } else {
+            n = n->mpRight;
+        }
+    }
+    if (lower != anchor && *(const volatile unsigned*)&key >= ((unsigned*)lower)[4])
+        *out = (int*)lower;
+    else
+        *out = (int*)anchor;
+}
+
 // @ 0x00a25000
 void RcMap::Release(unsigned key)
 {
-    RbTree* t = &mTree;
-    RbIter it = t->find(key);
-    int* node = it.n;
-    if ((int*)(t + 1) != node) {
-        if ((*(volatile int*)&node[5] += -1) == 0) {
-            t->size += -1;
-            RBTreeIncrement(node);
-            RBTreeErase(node, (char*)t + 4);
-            operator delete[](node); // 0x00f47380
-        }
+    int* node;
+    mTree.find(&node, key);
+    if ((int*)&mTree.mAnchor != node) {
+        if ((node[5] += -1) == 0)
+            mTree.erase(node);
     }
 }
 
