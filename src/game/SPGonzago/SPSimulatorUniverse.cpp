@@ -418,6 +418,30 @@ struct NounCompare {
 // ---- items of slice s0100e150 end
 
 // ---- items of slice s010104c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// The adjustment helper takes an owning copy of the parent, as in s0100f3e0.
+struct cRefCounted {
+    virtual void AddRef();                                    // +0x00
+    virtual void Release();                                   // +0x04
+};
+struct cAutoRef {
+    cRefCounted* mpObject;                                    // +0x00
+    cAutoRef() {}
+    cAutoRef(const cAutoRef& other)
+    {
+        mpObject = other.mpObject;
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~cAutoRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+
+typedef int (__cdecl* NounHeapCompare)(void*, void*);
+void FUN_0100fee0(void** first, int top, int count, int hole, cAutoRef value, NounHeapCompare compare);
+
 struct cSPTimer_s0101_04c0 {
     void*  mVtbl;        // +0x00
     int    mRefCount;    // +0x04
@@ -926,7 +950,7 @@ int SumOfOtherCivValues()
 {
     int total = 0;
     eastl::vector<cCivData*>& entries = SpaceGameGet_s0100_d0d0()->mp30->mEntries;
-    int count = (int)(entries.end() - entries.begin());
+    int count = entries.end() - entries.begin();
     cCivData* pHome = (cCivData*)GetPlayerHomePlanet();
     for (int i = 0; i < count; ++i) {
         cCivData* pCiv = entries.begin()[i];
@@ -1464,33 +1488,10 @@ extern "C" tGrobShockData* __cdecl FUN_01010bb0(tGrobShockData* first, tGrobShoc
     return result;
 }
 
-struct cRefCounted {
-    virtual void AddRef();                                    // +0x00
-    virtual void Release();                                   // +0x04
-};
-struct cAutoRef {
-    cRefCounted* mpObject;                                    // +0x00
-    cAutoRef() {}
-    cAutoRef(const cAutoRef& other)
-    {
-        mpObject = other.mpObject;
-        if (mpObject)
-            mpObject->AddRef();
-    }
-    ~cAutoRef()
-    {
-        if (mpObject)
-            mpObject->Release();
-    }
-};
-
-typedef int (__cdecl* NounHeapCompare)(void*, void*);
-void FUN_0100fee0(void** first, int top, int count, int hole, cAutoRef value, NounHeapCompare compare);
-
 // @ 0x01010c20
 void MakeNounHeap(cAutoRef* first, cAutoRef* last, NounHeapCompare compare)
 {
-    int count = (int)(last - first);
+    int count = last - first;
     if (count >= 2) {
         int parent = ((count - 2) >> 1) + 1;
         do {
