@@ -13,3 +13,4 @@ slices/s0076ed30/s0076ed30.cpp  ??$uninitialized_copy_ptr@UJobRecordF@@@eastl@@Y
 slices/s0076ed30/s0076ed30.cpp  ??$uninitialized_copy@UJobRecordF@@@eastl@@YA?AU?$generic_iterator@UJobRecordF@@@0@U10@00@Z  00770140  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ??$do_copy@UJobRecordI@@@copy_impl@eastl@@SAPAUJobRecordI@@PAU2@00@Z  0076fa30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ??$do_copy@UJobRecordI@@@copy_backward_impl@eastl@@SAPAUJobRecordI@@PAU2@00@Z  0076fad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s0076ed30/s0076ed30.cpp  ?InsertionSortSimple_76f700@@YAXPAUKey20@@0P6A_NABU1@1@Z@Z  0076f700  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
