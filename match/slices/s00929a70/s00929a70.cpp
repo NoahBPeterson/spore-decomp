@@ -156,6 +156,24 @@ struct CallbackProcessor : EA::Thread::IRunnable {
     bool Remove(Callback* cb);                                              // 0x929bf0
 };
 
+// eastl-style intrusive pointer: the Callback's held object
+struct CbObjRef {
+    IRefCount* mpObject;
+    CbObjRef() : mpObject(0) {}
+    operator IRefCount*() const { return mpObject; }
+    IRefCount* operator->() const { return mpObject; }
+    CbObjRef& operator=(IRefCount* pObject) {
+        if (pObject != mpObject) {
+            IRefCount* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
 struct Callback {
     int mProc;               // +4  (1 = threaded processor)
     int mTimeType;           // +8
@@ -163,7 +181,7 @@ struct Callback {
     int mJitter;             // +0x10
     CallbackFn mpFn;         // +0x14
     void* mpCtx;             // +0x18
-    IRefCount* mpObj;        // +0x1c
+    CbObjRef mpObj;          // +0x1c
     bool mbActive;           // +0x20
 
     virtual ~Callback();                                                    // 0x929d50 (body)
@@ -172,16 +190,7 @@ struct Callback {
     bool Set(CallbackFn fn, void* ctx, IRefCount* obj);                     // 0x929da0
     inline void SetObj(IRefCount* obj)
     {
-        IRefCount* old = mpObj;
-        if (obj != old) {
-            if (obj) {
-                obj->AddRef();
-            }
-            mpObj = obj;
-            if (old) {
-                old->Release();
-            }
-        }
+        mpObj = obj;
     }
     bool Cancel();                                                          // 0x929c60
     bool Schedule(bool oneShot);                                            // 0x92a7a0
@@ -293,14 +302,14 @@ bool Callback::Set(CallbackFn fn, void* ctx, IRefCount* obj)
 
 // 0x929e00
 Callback::Callback()
-    : mProc(2), mTimeType(0), mPeriod(1000), mJitter(500), mpObj(0), mbActive(false)
+    : mProc(2), mTimeType(0), mPeriod(1000), mJitter(500), mbActive(false)
 {
     Set(0, 0, 0);
 }
 
 // @ 0x00929e70
 Callback::Callback(CallbackFn fn, void* ctx, int period, int jitter, int proc, int timeType, IRefCount* obj)
-    : mProc(proc), mTimeType(timeType), mPeriod(period), mJitter(jitter), mpObj(0), mbActive(false)
+    : mProc(proc), mTimeType(timeType), mPeriod(period), mJitter(jitter), mbActive(false)
 {
     Set(fn, ctx, obj);
 }
