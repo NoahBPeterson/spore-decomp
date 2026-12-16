@@ -520,7 +520,7 @@ unsigned hkStringMapBase::getWithDefault(const char* key, unsigned def) const
     unsigned result = def;
     int i = findKey(key);
     if (i <= m_mask)
-        result = (unsigned)m_table[i + m_mask * 2 + 2];
+        result = (unsigned)m_table[i + (m_mask + m_mask) + 2];
     return result;
 }
 

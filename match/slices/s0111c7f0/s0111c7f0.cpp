@@ -163,9 +163,9 @@ hkResult hkDefaultToiResourceMgr::beginToiAndSetupResources(const hkToiEvent& ev
 	resources.m_stackBytes = size;
 	// hkThreadMemory::allocateStack(size): round (size + 16) to 16, bump the stack top or fall back to a new chunk.
 	hkThreadMemory* tm = hkThreadMemory_getInstance();
-	char* top = tm->m_stackTop;
 	unsigned rounded = ((unsigned)size + 0x10u) & 0xfffffff0u;
 	char* result;
+	char* top = tm->m_stackTop;
 	if (top + rounded <= tm->m_stackEnd)
 	{
 		tm->m_stackTop = top + rounded;

@@ -118,7 +118,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_class*  class_new7(PgSymbol name, int size, void* freemethod, void* newmethod,
+t_class*  class_new7(PgSymbol name, void* newmethod, void* freemethod, int size,
                      int a1, int a2, int a3);                         // 0x00a48ea0
 }
 }
@@ -400,8 +400,9 @@ bool x_input_setup()
     PgSymbol s;
     bool ok;
 
-    gpInputClass = class_new7(*(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "input"), 0x44, 0, (void*)input_bang, 8, 9, 0);
-    ok = gpInputClass != 0;
+    gpInputClass = class_new7(*(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "input"), 0, (void*)input_bang, 0x44, 8, 9, 0);
+    ok = true;
+    ok &= gpInputClass != 0;
     ok &= class_addcreator((void*)input_new_bang_local,     *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "event"), 2, 0);
     ok &= class_addcreator((void*)input_new_float_local,    *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "floatparam"), 2, 0);
     ok &= class_addcreator((void*)input_new_float_local,    *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "fparam"), 2, 0);

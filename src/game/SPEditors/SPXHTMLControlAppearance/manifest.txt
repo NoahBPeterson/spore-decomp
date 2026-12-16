@@ -5,3 +5,4 @@
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?erase@vector_s0062_1830@eastl@@QAEPAUControlDrawable@@PAU3@0@Z  00621f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?CreateHitMaskFromResource@cXHTMLControlAppearance@@QAE_NPAH0PAPAX@Z  00621db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?DoInsertValue@vector_s0062_1830@eastl@@QAEXPAUControlDrawable@@ABU3@@Z  00621fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?Init@cXHTMLControlAppearance31@@QAE_NXZ  00622130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
