@@ -247,12 +247,6 @@ void hkSimpleShapePhantom::setPositionAndLinearCast(const hkVector4& position, c
 	}
 }
 
-// The agent2 dispatch entries are __thiscall functions whose `this` is bodyB: the original sets
-// ECX = other right before the call (and still pushes bodyB as a stack argument). A member-function
-// pointer on the body reproduces that (MSVC passes `this` in ECX, the 4 arguments on the stack).
-typedef void (hkCdBody::*hkAgent2GetClosestPointsMfn)(const hkCdBody&, const hkCdBody&,
-                                                      const hkCollisionInput&, hkCdPointCollector&) const;
-
 // @ 0x0108c430
 void hkSimpleShapePhantom::getClosestPoints(hkCdPointCollector& collector)
 {
@@ -260,13 +254,11 @@ void hkSimpleShapePhantom::getClosestPoints(hkCdPointCollector& collector)
 	hkCollisionDispatcher* dispatcher = input->m_dispatcher;
 	for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
 	{
-		hkCollidable* other = m_collisionDetails.m_data[i].m_collidable;
-		int typeOther = other->m_shape->getType();
+		hkCollisionDetail& detail = m_collisionDetails.m_data[i];
+		int typeOther = detail.m_collidable->m_shape->getType();
 		int typeThis = m_collidable.m_shape->getType();
 		uint8_t agentType = dispatcher->m_agent2TypesDiscrete[typeThis][typeOther];
-		hkAgent2GetClosestPointsMfn closestFn;
-		memcpy(&closestFn, &dispatcher->m_agent2Func[agentType].m_getClosestPointFunc, sizeof(closestFn));
-		(other->*closestFn)(m_collidable, *other, *input, collector);
+		dispatcher->m_agent2Func[agentType].m_getClosestPointFunc(m_collidable, *detail.m_collidable, *input, collector);
 	}
 }
 
@@ -277,11 +269,11 @@ void hkSimpleShapePhantom::getPenetrations(hkCdBodyPairCollector& collector)
 	hkCollisionDispatcher* dispatcher = input->m_dispatcher;
 	for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
 	{
-		hkCollidable* other = m_collisionDetails.m_data[i].m_collidable;
-		int typeOther = other->m_shape->getType();
+		hkCollisionDetail& detail = m_collisionDetails.m_data[i];
+		int typeOther = detail.m_collidable->m_shape->getType();
 		int typeThis = m_collidable.m_shape->getType();
 		uint8_t agentType = dispatcher->m_agent2TypesDiscrete[typeThis][typeOther];
-		dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(m_collidable, *other, *input, collector);
+		dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(m_collidable, *detail.m_collidable, *input, collector);
 		if (collector.m_earlyOut)
 			return;
 	}
