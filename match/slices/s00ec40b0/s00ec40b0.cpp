@@ -316,16 +316,17 @@ void FUN_00ec44a0(Rec* first_rec, Rec* last_rec)
 // @ 0x00ec4500  -- backwards insertion sort
 void FUN_00ec4500(Rec* first, Rec* last)
 {
-    for (Rec* cur = first; cur != last; ++cur)
+    // eastl::insertion_sort_simple over 64-bit keys (value:key packed, compared as one 64-bit integer)
+    unsigned __int64* f = (unsigned __int64*)first;
+    unsigned __int64* l = (unsigned __int64*)last;
+    for (unsigned __int64* current = f; current != l; ++current)
     {
-        Rec v = *cur;
-        Rec* p = cur - 1;
-        while (p >= first && less_rec(v, *p))
-        {
-            *(p + 1) = *p;
-            --p;
-        }
-        *(p + 1) = v;
+        const unsigned __int64 value(*current);
+        unsigned __int64* end = current;
+        unsigned __int64* prev = current;
+        for (--prev; value < *prev; --end, --prev)
+            *end = *prev;
+        *end = value;
     }
 }
 
