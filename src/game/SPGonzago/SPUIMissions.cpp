@@ -4636,6 +4636,46 @@ void cUIMissionCardPanel_s00e1_7c10::UpdateCardDetails(void *mission)
     }
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e17ea0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e17ea0 {
+    Obj_e17ea0* mpObject;
+    Ref_e17ea0(const Ref_e17ea0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e17ea0() { if (mpObject) mpObject->Release(); }
+    Ref_e17ea0& operator=(const Ref_e17ea0& x) { return operator=(x.mpObject); }
+    Ref_e17ea0& operator=(Obj_e17ea0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e17ea0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e17ea0*() const { return mpObject; }
+};
+struct Cmp_e17ea0 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e17ea0& Median_e17ea0(const Ref_e17ea0& a, const Ref_e17ea0& b, const Ref_e17ea0& c, Cmp_e17ea0 compare);     // 0x00e14f30 eastl::median
+Ref_e17ea0* GetPartition_e17ea0(Ref_e17ea0* first, Ref_e17ea0* last, Ref_e17ea0 pivotValue, Cmp_e17ea0 compare);       // 0x00e17aa0 eastl::get_partition
+void PartialSort_e17ea0(Ref_e17ea0* first, Ref_e17ea0* middle, Ref_e17ea0* last, Cmp_e17ea0 compare);              // 0x00e17b30 eastl::partial_sort
+// @ 0x00e17ea0
+void QuickSortImpl_e17ea0(Ref_e17ea0* first, Ref_e17ea0* last, int kRecursionCount, Cmp_e17ea0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e17ea0* const position(GetPartition_e17ea0(first, last,
+            Median_e17ea0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e17ea0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e17ea0(first, last, last, compare);
+}
+
 // @ 0x00e17f40
 void cUIMissionCard::Setup(void *mission, char a, char b)
 {
