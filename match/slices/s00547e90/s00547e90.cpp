@@ -67,48 +67,86 @@ struct Obj43 {
     void  FUN_00548b10(int param_2, int param_3);
 };
 
-// @ 0x00547e90  (vector of 0x10-byte wstrings: insert/grow)
-void Obj43::FUN_00547e90(int* pos, int* value)
+// 0x00547e90: eastl::vector<wstring>::DoInsertValue (byte-exact as WStrVec_547e90::DoInsertValue below)
+#include <new>
+struct WStr_547e90 {                           // eastl::basic_string<wchar_t> (0x10)
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    WStr_547e90(const WStr_547e90& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    WStr_547e90& operator=(const WStr_547e90& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);     // 0x00423820
+    WStr_547e90& assign(const wchar_t* pBegin, const wchar_t* pEnd);      // 0x00423650
+};
+WStr_547e90* CopyWStrs_549e40(WStr_547e90* first, WStr_547e90* last, WStr_547e90* dest);   // 0x00549e40
+namespace wv_547e90 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
 {
-    int* v = (int*)this;
-    if (v[1] == v[2]) {
-        int old = v[1] - *v >> 4;
-        int cap = old == 0 ? 1 : old << 1;
-        int newBuf = cap == 0 ? 0 : (int)FUN_0042dee0((char*)v + 0xc, cap << 4, 4, 0);
-        int* p = (int*)FUN_00549e40(*v, (int)pos, newBuf);
-        int* mid;
-        if (p == 0) mid = 0;
-        else {
-            p[0] = 0; p[1] = 0; p[2] = 0;
-            ((WStrElem*)p)->AllocateSelf(value[0], value[1]);
-            mid = p;
-        }
-        int end = (int)FUN_00549e40((int)pos, v[1], (int)(p + 4));
-        (void)mid;
-        if (*v != 0) operator_delete__((void*)*v);
-        *v = newBuf;
-        v[1] = end;
-        v[2] = cap * 0x10 + newBuf;
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, unsigned int)
+{
+    void* pBlock = p;
+    operator_delete__(pBlock);
+}
+}  // namespace wv_547e90
+struct WStrVec_547e90 {
+    WStr_547e90* mpBegin;
+    WStr_547e90* mpEnd;
+    WStr_547e90* mpCapacity;
+    int mAllocator[2];
+    void DoInsertValue(WStr_547e90* position, const WStr_547e90& value);
+    void DoFree(WStr_547e90* p, unsigned int n)
+    {
+        if (p)
+            wv_547e90::FreeBlock(p, n * sizeof(WStr_547e90));
+    }
+};
+
+// @ 0x00547e90
+void WStrVec_547e90::DoInsertValue(WStr_547e90* position, const WStr_547e90& value)
+{
+    if (mpEnd != mpCapacity) {
+        const WStr_547e90* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) WStr_547e90(*(mpEnd - 1));
+        wv_547e90::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
     } else {
-        int* src = value;
-        if ((int*)pos <= value && value < (int*)v[1]) src = value + 4;
-        int* end = (int*)v[1];
-        if (end != 0) {
-            end[0] = 0; end[1] = 0; end[2] = 0;
-            ((WStrElem*)end)->AllocateSelf(value[0], value[1]);
-        }
-        int* dst = (int*)v[1];
-        int* cur = (int*)(v[1] - 0x10);
-        while (cur != pos) {
-            int* nxt = cur - 4;
-            dst = dst - 4;
-            if (nxt != dst)
-                WStringAssign(nxt, (const wchar_t*)cur[-3]);
-            cur = nxt;
-        }
-        if (src != pos)
-            WStringAssign(src, (const wchar_t*)src[1]);
-        v[1] = v[1] + 0x10;
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        WStr_547e90* const pNewData = nNewSize ? (WStr_547e90*)FUN_0042dee0(&mAllocator, nNewSize * sizeof(WStr_547e90), 4, 0) : 0;
+        WStr_547e90* pNewEnd = CopyWStrs_549e40(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) WStr_547e90(value);
+        ++pNewEnd;
+        pNewEnd = CopyWStrs_549e40(position, mpEnd, pNewEnd);
+        wv_547e90::ScratchSlots<20>();
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
