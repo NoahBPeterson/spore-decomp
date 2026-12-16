@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // src/game/SPGonzago/SPGonzagoSimulator.cpp -- migrated from slice(s) s00b5b540, s008337d0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPGonzagoSimulator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -43,13 +45,13 @@ public:
 // @ 0x00834200
 int SP::cGonzagoSimulator::Release()
 {
-    int n = *(volatile int*)&mRefCount;
-    n += -1;
-    *(volatile int*)&mRefCount = n;
+    int n = mRefCount + -1;
+    mRefCount = mRefCount - 1;
     if (n == 0) {
-        *(volatile int*)&mRefCount = 1;
+        mRefCount = 1;
+        _ReadWriteBarrier();
         ((void (__thiscall*)(void*, int))VT(this)[0 / 4])(this, 1);
-        n = 0;
+        return 0;
     }
     return n;
 }

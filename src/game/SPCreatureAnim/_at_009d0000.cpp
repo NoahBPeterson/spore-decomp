@@ -3391,10 +3391,16 @@ Item* __stdcall AllocCopyItems(u32 n, Item* first, Item* last)
 // @ 0x009d86c0
 ItemVec* ItemVec::CopyInit(ItemVec* src)
 {
-    ((Vec38*)this)->DoAllocate(src->e - src->b, &src->alloc);
-    UninitCopyOut((Item**)&src, src->b, src->e, b, (u32)src);
-    e = (Item*)src;
-    return this;
+    ItemVec* self = this;
+    ((Vec38*)self)->DoAllocate(src->e - src->b, &src->alloc);
+    void* out;
+    struct Tag { Tag() {} };
+    struct Iter { void* p; Iter(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))UninitCopyOut;
+    fn(&out, Iter(src->b), Iter(src->e), Iter(self->b), Tag());
+    self->e = (Item*)out;
+    return self;
 }
 
 // @ 0x009d8720
@@ -4218,19 +4224,22 @@ void FUN_009dafd0(Elem* first, Elem* last, int depth, Compare cmp)
         FUN_009dac20(first, last, last, cmp);
 }
 
+template <typename Size>
+inline Size SortLog2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
 // @ 0x009db0b0
 extern "C" void FUN_009db0b0(Elem* first, Elem* last, Compare cmp) throw(...)
 {
     if (first != last) {
-        int n = (int)((char*)last - (char*)first) / 0x104;
-        int i = n;
-        int depth = 0;
-        while (i != 0) {
-            i >>= 1;
-            ++depth;
-        }
-        FUN_009daef0(first, last, depth * 2 - 2, cmp);
-        if (n > 0x1c) {
+
+        FUN_009daef0(first, last, 2 * SortLog2(last - first), cmp);
+        if (last - first > 0x1c) {
             FUN_009d9840(first, (Elem*)((char*)first + 0x1c70), cmp);
             FUN_009d9970((Elem*)((char*)first + 0x1c70), last, cmp);
         } else {
@@ -4243,15 +4252,8 @@ extern "C" void FUN_009db0b0(Elem* first, Elem* last, Compare cmp) throw(...)
 extern "C" void FUN_009db140(Elem* first, Elem* last, Compare cmp) throw(...)
 {
     if (first != last) {
-        int n = (int)((char*)last - (char*)first) / 0x104;
-        int i = n;
-        int depth = 0;
-        while (i != 0) {
-            i >>= 1;
-            ++depth;
-        }
-        FUN_009dafd0(first, last, depth * 2 - 2, cmp);
-        if (n > 0x1c) {
+        FUN_009dafd0(first, last, 2 * SortLog2(last - first), cmp);
+        if ((last - first) > 0x1c) {
             FUN_009d9a90(first, (Elem*)((char*)first + 0x1c70), cmp);
             FUN_009d9bc0((Elem*)((char*)first + 0x1c70), last, cmp);
         } else {

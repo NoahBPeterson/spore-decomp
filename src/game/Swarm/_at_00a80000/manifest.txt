@@ -30,3 +30,6 @@
 ../src/game/Swarm/_at_00a80000.cpp  ?ReadLODScales@@YAPAXPAUIOStream@@PAX@Z  00a84850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?ReadDesc@@YAXPAVIStream@IO@EA@@HPAUcDescIO@@@Z  00a85dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ??$uninitialized_copy_ptr@USwarmElem@@@eastl@@YAPAUSwarmElem@@PAU1@00@Z  00a87380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  _FUN_00a85090  00a85090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?Assign@VecAssigner@@QAEPAU1@PAUElemVec@@@Z  00a87920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?Assign@SimVector58@@QAEPAU1@PAU1@@Z  00a87b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

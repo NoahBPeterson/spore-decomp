@@ -3003,19 +3003,21 @@ void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
     *curOrient = *r;
 }
 
+template <typename Size>
+inline Size SortLog2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
 // @ 0x009d7b20
 void __cdecl SortElems(TElem* first, TElem* last, CmpObj cmp)
 {
     if (first != last) {
-        int n = last - first;
-        int m = n;
-        int lg = 0;
-        while (m != 0) {
-            m >>= 1;
-            ++lg;
-        }
-        IntroLoop(first, last, lg * 2 - 2, cmp);
-        if (n > 28) {
+        IntroLoop(first, last, 2 * SortLog2(last - first), cmp);
+        if ((last - first) > 28) {
             InsertionSort(first, first + 28, cmp);
             UnguardedInsertionSort(first + 28, last, cmp);
         } else {

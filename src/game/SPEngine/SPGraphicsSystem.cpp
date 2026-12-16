@@ -552,7 +552,7 @@ public:
     unsigned char mReserved0d[3];
     BakeOwned<RenderService> mRenderer;
     BakeOwned<void> mField14;
-    BakeOwned<RenderTargetManager> mRTTManager;
+    BakeOwned<RTTResultManager> mRTTManager;
     BakeOwned<void> mField1c;
     BakeOwned<void> mField20;
     BakeOwned<void> mField24;
@@ -1025,11 +1025,11 @@ namespace SP {
 void cGraphicsSystemBakeView::ReleaseGifExportTextures()
 {
     if (mAnimGifExportTexture.mpObject != 0) {
-        mRTTManager->ReleaseRenderTarget(mAnimGifExportRectID.mPageID, mAnimGifExportRectID.mAllocID);
+        mRTTManager->ReleaseRenderTarget(mAnimGifExportRectID);
         mAnimGifExportTexture.Release();
     }
     if (mEditGifExportTexture.mpObject != 0) {
-        mRTTManager->ReleaseRenderTarget(mEditGifExportRectID.mPageID, mEditGifExportRectID.mAllocID);
+        mRTTManager->ReleaseRenderTarget(mEditGifExportRectID);
         mEditGifExportTexture.Release();
     }
     ReleaseSelf();
@@ -1054,15 +1054,12 @@ bool cGraphicsSystemBakeView::InitSplatterTexture()
 {
     int dim = mField170;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "SplatterRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "SplatterRTT");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mSplatterTexture.SetImageResource(image);
-        mSplatterTextureRectID.mPageID = pageID;
-        mSplatterTextureRectID.mAllocID = allocID;
+        mSplatterTextureRectID = rect;
         return true;
     }
     return false;
@@ -1075,10 +1072,10 @@ bool cGraphicsSystemBakeView::InitAnimGifExportTexture()
     int h = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "AnimGIFExportRTT");
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "AnimGIFExportRTT");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mAnimGifExportTexture.SetImageResource(image);
         mAnimGifExportRectID = rect;
         return true;
@@ -1093,10 +1090,10 @@ bool cGraphicsSystemBakeView::InitEditGifExportTexture()
     int h = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "EditGIFExportRTT");
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "EditGIFExportRTT");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mEditGifExportTexture.SetImageResource(image);
         mEditGifExportRectID = rect;
         return true;
@@ -1109,15 +1106,12 @@ bool cGraphicsSystemBakeView::InitAOTexture()
 {
     int dim = mField170;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xba595d5d, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "AORTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xba595d5d, 0);
+    mRTTManager->SetRenderTargetName(rect, "AORTT");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mAOTexture.SetImageResource(image);
-        mAOTextureRectID.mPageID = pageID;
-        mAOTextureRectID.mAllocID = allocID;
+        mAOTextureRectID = rect;
         return true;
     }
     return false;
@@ -1128,15 +1122,12 @@ bool cGraphicsSystemBakeView::InitBakeInfoTexture()
 {
     int dim = mField170;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "BakeInfoRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "BakeInfoRTT");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mBakeInfoTexture.SetImageResource(image);
-        mBakeInfoRectID.mPageID = pageID;
-        mBakeInfoRectID.mAllocID = allocID;
+        mBakeInfoRectID = rect;
         return true;
     }
     return false;
@@ -1147,15 +1138,12 @@ bool cGraphicsSystemBakeView::InitNMapSpecTexture()
 {
     int dim = mField170;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "NMapSpecRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "NMapSpecRTT");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mNMapSpecTexture.SetImageResource(image);
-        mNMapSpecRectID.mPageID = pageID;
-        mNMapSpecRectID.mAllocID = allocID;
+        mNMapSpecRectID = rect;
         return true;
     }
     return false;
@@ -1166,15 +1154,12 @@ bool cGraphicsSystemBakeView::InitFinalBakedTexture()
 {
     int dim = mField170;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "FinalBakedRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "FinalBakedRTT");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mFinalBakedTexture.SetImageResource(image);
-        mFinalBakedRectID.mPageID = pageID;
-        mFinalBakedRectID.mAllocID = allocID;
+        mFinalBakedRectID = rect;
         return true;
     }
     return false;
@@ -1185,15 +1170,12 @@ bool cGraphicsSystemBakeView::InitSmallFinalBakedTexture()
 {
     int dim = mField170 >> 1;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "SmallFinalBakedRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "SmallFinalBakedRTT");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mSmallFinalBakedTexture.SetImageResource(image);
-        mSmallFinalBakedRectID.mPageID = pageID;
-        mSmallFinalBakedRectID.mAllocID = allocID;
+        mSmallFinalBakedRectID = rect;
         return true;
     }
     return false;
@@ -1206,10 +1188,10 @@ bool cGraphicsSystemBakeView::InitDepthTexture()
     unsigned short width = extent->mWidth;
     unsigned short height = extent->mWidth2;
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, width, height, 0x15, 0, 0x9b304161, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "DepthTexture");
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, width, height, 0x15, 0, 0x9b304161, 0);
+    mRTTManager->SetRenderTargetName(rect, "DepthTexture");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mDepthTexture.SetImageResource(image);
         mDepthRectID = rect;
         return true;
@@ -1222,15 +1204,12 @@ bool cGraphicsSystemBakeView::InitShadowTexture()
 {
     Renderer_0067dd50()->GetExtent();
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, 0x200, 0x200, 0x15, 8, 0xf19d8d5, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "ShadowRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, 0x200, 0x200, 0x15, 8, 0xf19d8d5, 0);
+    mRTTManager->SetRenderTargetName(rect, "ShadowRTT");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mShadowTexture.SetImageResource(image);
-        mShadowRectID.mPageID = pageID;
-        mShadowRectID.mAllocID = allocID;
+        mShadowRectID = rect;
         return true;
     }
     return false;
@@ -1243,10 +1222,10 @@ bool cGraphicsSystemBakeView::InitShadowBlurTexture()
     unsigned short width = extent->mWidth;
     unsigned short height = extent->mWidth2;
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, width, height, 0x15, 9, 0xfd9802c7, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "ShadowBlurTexture");
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, width, height, 0x15, 9, 0xfd9802c7, 0);
+    mRTTManager->SetRenderTargetName(rect, "ShadowBlurTexture");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mShadowBlurTexture.SetImageResource(image);
         mShadowBlurRectID = rect;
         return true;
@@ -1261,15 +1240,12 @@ bool cGraphicsSystemBakeView::InitSnapshotTexture()
     int width = extent[0];
     int height = extent[1];
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, width, height, 0x15, 9, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    ((RTTResultManager*)(RenderTargetManager*)mRTTManager)->SetRenderTargetName(*rt, "CameraSnapshot");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, width, height, 0x15, 9, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "CameraSnapshot");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mSnapshotTexture.SetImageResource(image);
-        mSnapshotRectID.mPageID = pageID;
-        mSnapshotRectID.mAllocID = allocID;
+        mSnapshotRectID = rect;
     }
     return mSnapshotTexture.mpObject ? true : false;
 }
@@ -1279,15 +1255,12 @@ bool cGraphicsSystemBakeView::InitLargeThumbnailTexture()
 {
     int dim = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x8649077);
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "LargeThumbnailRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "LargeThumbnailRTT");
+    if (rect.mAllocID != -1) {
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mLargeThumbnailTexture.SetImageResource(image);
-        mLargeThumbnailRectID.mPageID = pageID;
-        mLargeThumbnailRectID.mAllocID = allocID;
+        mLargeThumbnailRectID = rect;
         return true;
     }
     return false;
@@ -1297,10 +1270,10 @@ bool cGraphicsSystemBakeView::InitLargeThumbnailTexture()
 bool cGraphicsSystemBakeView::InitThumbnailBoundsTexture()
 {
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, 0x40, 0x40, 0x15, 0, 0xffffffff, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "ThumbnailBoundsRect");
+    RectID rect = *mRTTManager->CreateRenderTarget(&tmp, 0x40, 0x40, 0x15, 0, 0xffffffff, 0);
+    mRTTManager->SetRenderTargetName(rect, "ThumbnailBoundsRect");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
+        void* image = mRTTManager->GetRenderTargetImage(rect);
         mThumbnailBoundsTexture.SetImageResource(image);
         mThumbnailBoundsRectID = rect;
         return true;
@@ -1314,7 +1287,7 @@ void cGraphicsSystemBakeView::RecycleBakeBuffers()
     for (int i = 0; i < 2; ++i) {
         RectID& rect = mBakeBufferRectIDs[i];
         if (mBakeBufferRasters[i] != 0) {
-            mRTTManager->ReleaseRenderTarget(rect.mPageID, rect.mAllocID);
+            mRTTManager->ReleaseRenderTarget(rect);
             cTextureInstance* inst = mBakeBuffers[i].mpObject;
             if (inst != 0) {
                 volatile long* rc = (volatile long*)&inst->mRefCount;
@@ -1336,11 +1309,11 @@ void cGraphicsSystemBakeView::InitBakeBuffer(int index)
     if (mBakeBuffers[index].mpObject == 0) {
         int dimension = mField170;
         RectID temporary;
-        RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(
+        RectID rect = *mRTTManager->CreateRenderTarget(
             &temporary, dimension, dimension, 0x15, 0, -1, 0);
-        reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "BakeBuffers");
+        mRTTManager->SetRenderTargetName(rect, "BakeBuffers");
         if (rect.mPageID != -1) {
-            void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
+            void* image = mRTTManager->GetRenderTargetImage(rect);
             mBakeBuffers[index].SetImageResource(image);
             mBakeBufferRectIDs[index] = rect;
         }

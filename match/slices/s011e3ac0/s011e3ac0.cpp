@@ -351,20 +351,24 @@ int Arena_FUN_011e4970(int param_1, int param_2)
     return param_2;
 }
 
+struct BaseDesc_011e49d0 {
+    unsigned size;
+    unsigned alignment;
+    BaseDesc_011e49d0() : size(0), alignment(1) {}
+    BaseDesc_011e49d0(const unsigned& s, const unsigned& a) : size(s), alignment(a) {}
+};
+struct Desc_011e49d0 {
+    BaseDesc_011e49d0 base[4];
+    Desc_011e49d0() {}
+    Desc_011e49d0(const unsigned& size, const unsigned& alignment)
+    {
+        base[0] = BaseDesc_011e49d0(size, alignment);
+    }
+};
 // @ 0x011e49d0
-int* Arena_FUN_011e49d0(int* param_1, int param_2)
+Desc_011e49d0 Arena_FUN_011e49d0(int count)
 {
-    param_1[1] = 1;
-    param_1[3] = 1;
-    *param_1 = 0;
-    param_1[2] = 0;
-    param_1[5] = 1;
-    param_1[4] = 0;
-    param_1[7] = 1;
-    param_1[6] = 0;
-    *param_1 = param_2 * 4 + 0xc;
-    param_1[1] = 4;
-    return param_1;
+    return Desc_011e49d0(count * 4 + 0xc, 4);
 }
 
 // ---------------------------------------------------------------- arena loading

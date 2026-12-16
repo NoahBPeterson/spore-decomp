@@ -68,3 +68,6 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag8@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag10@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag20@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cResourceKeySet@@QAEPAV1@II@Z  00c785e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cResourceKeyTable@@QAEPAV1@II@Z  00c786b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cUInt32Map@@QAEPAV1@II@Z  00c78790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

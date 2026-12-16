@@ -4499,23 +4499,32 @@ string8_s0061_8150 operator+(const string8_s0061_8150& a, const string8_s0061_81
 namespace eastl {
 template <> string8_s0061_8150& string8_s0061_8150::append_sprintf_va_list(const char* pFormat, void* arguments)
 {
-  const int nInitialSize = (int)(mpEnd - mpBegin);
-  int nCount;
-  if (mpBegin == gEmptyString)
-    nCount = Vsnprintf8(mpEnd, 0, pFormat, arguments);
-  else
-    nCount = Vsnprintf8(mpEnd, (unsigned int)(mpCapacity - mpEnd), pFormat, arguments);
-  if (nCount >= (int)(mpCapacity - mpEnd)) {
-    set_capacity(nInitialSize + nCount);
-    nCount = Vsnprintf8(mpBegin + nInitialSize, (unsigned int)(nCount + 1), pFormat, arguments);
-  } else if (nCount < 0) {
-    unsigned int nCapacity = max_alt((unsigned int)7, (unsigned int)(mpEnd - mpBegin) * 2);
-    for (; (nCount < 0) && (nCapacity < 1000000); nCapacity *= 2) {
-      set_capacity(nCapacity);
-      nCount = Vsnprintf8(mpBegin + nInitialSize, nCapacity - nInitialSize + 1, pFormat, arguments);
-    }
+  int len = (int)(mpEnd - mpBegin);
+  int n;
+  if (mpBegin == gEmptyString) {
+    n = Vsnprintf8(mpEnd, 0, pFormat, arguments);
+  } else {
+    unsigned int cap = (unsigned int)(mpCapacity - mpEnd);
+    n = Vsnprintf8(mpEnd, cap, pFormat, arguments);
   }
-  if (nCount >= 0) mpEnd = mpBegin + nInitialSize + nCount;
+  if (n >= (int)(mpCapacity - mpEnd)) {
+    set_capacity(len + n);
+    char* dst = mpBegin + len;
+    n = Vsnprintf8(dst, (unsigned int)(n + 1), pFormat, arguments);
+  } else if (n < 0) {
+    unsigned int seven = 7;
+    unsigned int cur = (unsigned int)(mpEnd - mpBegin) * 2;
+    unsigned int cap = max_alt(seven, cur);
+    do {
+      if (cap >= 1000000)
+        break;
+      set_capacity(cap);
+      char* dst = mpBegin + len;
+      n = Vsnprintf8(dst, (cap - len) + 1, pFormat, arguments);
+      cap *= 2;
+    } while (n < 0);
+  }
+  if (n >= 0) mpEnd = mpBegin + n + len;
   return *this;
 }
 }  // namespace eastl

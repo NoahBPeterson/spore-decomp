@@ -140,7 +140,7 @@ struct cDistributeSampleVector : public SpVectorView<cDistributeSample> {
     void reserve(unsigned n);                                                        // 0x00a8cc40
     void swap(cDistributeSampleVector& other);                                       // 0x00a8cf50
     void Free();                                                                     // 0x00a8cfe0
-    void CopyInit(const cDistributeSampleVector& src);                               // 0x00a8c480
+    cDistributeSampleVector* CopyInit(const cDistributeSampleVector& src);           // 0x00a8c480
     void push_back(const cDistributeSample& value)
     {
         if (mpEnd < mpCapacity)

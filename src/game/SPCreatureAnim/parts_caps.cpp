@@ -827,23 +827,25 @@ void cDeformBlocksEnabledCommand::Execute(bool enable)
     target->blocks = 0;
 }
 
+template <typename Size>
+inline Size SortLog2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
 // @ 0x009fe010
 void sort_elem(CapName* first, CapName* last, CapCmp compare)
 {
     if (first != last) {
-        int nCount = (int)(last - first);
-        int i = nCount;
-        int nDepth = 0;
-        while (i != 0) {
-            i >>= 1;
-            ++nDepth;
-        }
-        quick_sort_elem(first, last, nDepth * 2 - 2, compare);
-        if (nCount > 0x1c) {
+
+        quick_sort_elem(first, last, 2 * SortLog2(last - first), compare);
+        if (last - first > 0x1c) {
             insertion_sort_elem(first, first + 0x1c, compare);
             insertion_sort_simple_elem(first + 0x1c, last, compare);
-        }
-        else {
+        } else {
             insertion_sort_elem(first, last, compare);
         }
     }

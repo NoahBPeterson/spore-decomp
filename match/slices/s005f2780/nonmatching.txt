@@ -1,2 +1,1 @@
-005f27c0  8  DoMessage: complete (both switches, jump tables match); one pop edi scheduled after instead of before the captured-button store
 005f2d00  204  SetImage: retail zeroes eax up front (overlay loaded into al) and keeps imageID in edx; mine swaps registers, shifting all offsets by 1 byte

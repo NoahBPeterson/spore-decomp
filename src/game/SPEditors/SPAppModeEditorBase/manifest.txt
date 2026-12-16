@@ -125,3 +125,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?PopulateScriptList@@YA_NPAUListUI@@PBDPAUCharVec@@@Z  0057efa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?BuildPartMask@cAppModeEditorBase_s0057_9e20@SP@@QAEXPAUBits128@@PAX1H@Z  0057ac00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ReadEditorInfo@cEditorInfoIO@@QAEXXZ  00580df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Resize@cIntVec@@QAEXI@Z  00584160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

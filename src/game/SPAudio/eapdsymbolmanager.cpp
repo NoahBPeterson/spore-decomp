@@ -1540,14 +1540,17 @@ HashIter* Hashtable::DoInsertValue(HashIter* sret, const KeyValue* value, const 
 }
 
 // @ 0x00a67440
+extern "C" extern float g_13f0620;
+extern "C" extern float DAT_01470f1c;
 bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
 {
-    bool r = mAlloc.InitTables(a, b, c);
+    FixedHashtableAllocator* am = &mAlloc;
+    bool r = am->InitTables(a, b, c);
     if (r) {
-        Rehash(mAlloc.mnBucketCount - 1);
+        Rehash(am->mnBucketCount - 1);
         RehashPolicy policy;
-        policy.mfMaxLoadFactor = 10000.0f;
-        policy.mfGrowthFactor = 2.0f;
+        policy.mfMaxLoadFactor = g_13f0620;
+        policy.mfGrowthFactor = DAT_01470f1c;
         policy.mnNextResize = 0;
         mRehashPolicy = policy;
         uint32_t n = policy.GetBucketCount(mnElementCount);
@@ -1556,6 +1559,7 @@ bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
     }
     return r;
 }
+
 
 // @ 0x00a674e0
 bool SymbolManager::InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eapd::t_symbol* out)

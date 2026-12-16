@@ -465,9 +465,8 @@ int MoppAssembler::addTerminal(const void* a1, const void* a2, const void* a3)
 		m_buffer->addOp32(0x53, (int)u);             // HK_MOPP_TERM32
 	for (int i = 0; i < at<int>(a1, 0x2c); ++i)
 	{
-		int v = at<int>(a1, 0x30 + 4 * i);
-		if (v != 0 && at<int>(a2, 0x44 + 4 * i) != 0)
-			addProperty(i, v);
+				if ((at<int>(a1, 0x30 + 4 * i)) != 0 && at<int>(a2, 0x44 + 4 * i) != 0)
+			addProperty(i, (at<int>(a1, 0x30 + 4 * i)));
 	}
 	return m_buffer->m_count - before;
 }

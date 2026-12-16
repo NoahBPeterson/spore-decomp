@@ -151,15 +151,16 @@ void FUN_00b90560(int param_1, int param_2, int param_3)
 }
 
 // @ 0x00b906a0
-float FUN_00b906a0(float param_1, float param_2)
+float FUN_00b906a0(float minValue, float maxValue)
 {
-    // The retail code keeps the whole lerp in x87 double precision and only
-    // narrows when the value is returned; the two clamps compare doubles.
-    double d = ((double)param_2 - (double)param_1) * ((cRandomGlobal*)&DAT_016888e8)->RandomDouble() + (double)param_1;
-    if ((double)param_2 <= d)
-        return param_2;
-    if ((double)param_1 > d)
-        return param_1;
+    const double lo = minValue;
+    const double hi = maxValue;
+    const double r = ((cRandomGlobal*)&DAT_016888e8)->RandomDouble();
+    const double d = lo + (hi - lo) * r;
+    if (d >= hi)
+        return (float)hi;
+    if (d < lo)
+        return (float)lo;
     return (float)d;
 }
 

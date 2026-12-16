@@ -1138,13 +1138,17 @@ int SetNumberString(double value, wchar_t* pBuffer, int bufferCapacity, const wc
 // @ 0x00881ed0
 void __cdecl FormatCurrencyDefault(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
-    FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, g_currencyFmtDefault);
+    const wchar_t* pFmt = g_currencyFmtDefault;
+    _ReadWriteBarrier();
+    FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, pFmt);
 }
 
 // @ 0x00881f00
 void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
-    FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, g_currencyFmtAlt);
+    const wchar_t* pFmt = g_currencyFmtAlt;
+    _ReadWriteBarrier();
+    FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, pFmt);
 }
 
 // @ 0x00881f30
