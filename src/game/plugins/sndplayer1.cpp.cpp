@@ -16,6 +16,8 @@
 #include <emmintrin.h>
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/TimerManager.h"
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 extern "C" void* FUN_011390a0() throw(...);  // 0x011390a0
 extern "C" void* FUN_01138cf0() throw(...);  // 0x01138cf0
 struct Node;
@@ -1560,6 +1562,7 @@ void SndPlayer1::FreeFinishedRequests()
     while (internal(mNextRequestToFree)->state == 4) {
         FreeRequest(mNextRequestToFree);
         unsigned char n = (unsigned char)(mNextRequestToFree + 1);
+        _ReadWriteBarrier();
         mNextRequestToFree = (unsigned char)(n & ((n == mMaxRequests) - 1));
     }
 }
