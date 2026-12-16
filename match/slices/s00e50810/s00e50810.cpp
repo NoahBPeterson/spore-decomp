@@ -358,21 +358,23 @@ void FUN_00e51060(int n) {
   *(uint32_t*)((char*)gState_16b3c0c + 0x88) = 0;
 }
 
+// FUN_00e50f30 as an inline predicate: a mode of 1/2 or the 0x936 flag.
+static inline bool CellModeBusy() {
+  int v = *(int*)((char*)FUN_00b3d4d0() + 0x2c);
+  return v == 1 || v == 2 || *((char*)gState_16b3c0c + 0x936) != 0;
+}
+
 // @ 0x00e510f0
 int FUN_00e510f0() {
-  char* s = (char*)gState_16b3c0c;
-  if (*(char*)(s + 0x937) != 0) return 0;
-  if (FUN_00e00b00()) return 3;
-  char* r = (char*)FUN_00b3d4d0();
-  int v = *(int*)(r + 0x2c);
-  if (v == 1 || v == 2 || *(char*)(s + 0x936) != 0) return 1;
-  if (!FUN_00e393b0(FUN_00b3d410())) {
-    if (!FUN_00e82cd0()) {
-      if (!FUN_00e82cc0()) {
-        if (!thunk_FUN_00809970()) return (FUN_00e00ac0() == 0) ? 2 + 2 : 2;
+  if (*((char*)gState_16b3c0c + 0x937) == 0) {
+    if (FUN_00e00b00()) return 3;
+    if (CellModeBusy()) return 1;
+    if (!FUN_00e393b0(FUN_00b3d410()) && !FUN_00e82cd0() && !FUN_00e82cc0()) {
+      if (thunk_FUN_00809970()) {
         if (((cUIMissionCardPanel_e18c70*)FUN_00b3d3f0())->ShouldShow(0)) return 5;
-        return (*(char*)(s + 0x938) != 0) ? 5 : 2;
+        return (*((unsigned char*)gState_16b3c0c + 0x938) != 0) ? 5 : 2;
       }
+      return (FUN_00e00ac0() == 0) ? 4 : 2;
     }
   }
   return 0;
