@@ -3328,22 +3328,33 @@ CB::CB()
 CB::~CB()
 {}
 
+// eastl::make_heap over ref-counted handles (AddRef = vtable +0xbc) with a 12-byte by-value comparator (three
+// floats, a reference point): each parent is copied straight into adjust_heap's by-value argument.
+struct HeapHandle_b95160 {
+    void* mpObject;
+    HeapHandle_b95160(const HeapHandle_b95160& o) : mpObject(o.mpObject)
+    {
+        if (mpObject) ((void(__thiscall*)(void*))(*(void***)mpObject)[0xbc / 4])(mpObject);
+    }
+    ~HeapHandle_b95160();
+};
+struct HeapCompare_b95160 {
+    float x, y, z;
+    HeapCompare_b95160(const HeapCompare_b95160& o) : x(o.x), y(o.y), z(o.z) {}
+};
+void AdjustHeap_b95160(HeapHandle_b95160* first, int topPosition, int heapSize, int position,
+                       HeapHandle_b95160 value, HeapCompare_b95160 compare);   // 0xb93a90
+
 // @ 0x00b95160
-void HeapMake(void** base, void** end, unsigned int a3, unsigned int a4, unsigned int a5)
+void HeapMake(HeapHandle_b95160* first, HeapHandle_b95160* last, HeapCompare_b95160 compare)
 {
-    int n = (int)((char*)end - (char*)base) >> 2;
-    if (n > 1) {
-        int i = ((n - 2) >> 1) + 1;
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
-            --i;
-            void* p = base[i];
-            if (p) {
-                void** vt = *(void***)p;
-                ((Thiscall2)vt[0xbc / 4])(p, (int)a4, (int)a5);
-                (void)a3;
-            }
-            HeapFixdown(base, i, n, i);
-        } while (i != 0);
+            --parentPosition;
+            AdjustHeap_b95160(first, parentPosition, heapSize, parentPosition, first[parentPosition], compare);
+        } while (parentPosition != 0);
     }
 }
 

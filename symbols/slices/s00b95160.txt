@@ -1,4 +1,4 @@
-00b95160 ?HeapMake@@YAXPAPAX0III@Z  # HeapMake migrated from s00b95160 (verbatim, slice spelling)
+00b95160 ?HeapMake@@YAXPAUHeapHandle_b95160@@0UHeapCompare_b95160@@@Z  # HeapMake (eastl::make_heap), migrated from s00b95160
 00b952e0 ?LowerBound16@@YAPAUElem16@@PAU1@0PBI@Z  # LowerBound16 migrated from s00b95160 (verbatim, slice spelling)
 00b95340 ?UpperBound16@@YAPAUElem16@@PAU1@0PBI@Z  # UpperBound16 migrated from s00b95160 (verbatim, slice spelling)
 00b953a0 ?RbClone@@YAPAURbNode@@PAU1@0@Z  # RbClone migrated from s00b95160 (verbatim, slice spelling)
