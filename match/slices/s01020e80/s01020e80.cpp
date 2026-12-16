@@ -462,18 +462,40 @@ void FUN_01021500(Ref_1021500* first, Ref_1021500* last, Cmp_1021500 compare)
 // ===========================================================================
 // 0x010215e0  (sift-up, approximate)
 // ===========================================================================
-// @ 0x010215e0
-void FUN_010215e0(int* a, int idx, int count, int v, int (*cmp)(int, int)) {
-    int i = idx;
-    while (i > 0) {
-        int parent = (i - 1) >> 1;
-        if (cmp(a[parent], v) == 0) break;
-        RefAssign(*(int**)&a[i], (int*)a[parent]);
-        i = parent;
+void FUN_010215e0(int* a, int idx, int count, int v, int (*cmp)(int, int)); // 0x010215e0, the old view for the caller
+// heap elements are intrusive pointers (AddRef/Release at vtable +0xbc/+0xc0) that convert to the
+// compare function's argument type, so the elements convert at the call
+struct HeapObj_010215e0 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual int AddRef(); virtual int Release(); };
+struct HeapRef_010215e0 {
+    HeapObj_010215e0* mpObject;
+    HeapRef_010215e0(const HeapRef_010215e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_010215e0() { if (mpObject) mpObject->Release(); }
+    operator int() const { return (int)mpObject; }
+    HeapRef_010215e0& operator=(const HeapRef_010215e0& x) { return operator=(x.mpObject); }
+    HeapRef_010215e0& operator=(HeapObj_010215e0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_010215e0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    RefAssign(*(int**)&a[i], (int*)(intptr_t)v);
-    Release((int*)v);
+};
+typedef int (*HeapCmp_010215e0)(int, int);
+// @ 0x010215e0
+void FUN_010215e0(HeapRef_010215e0* first, int topPosition, int position, HeapRef_010215e0 value, HeapCmp_010215e0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // ===========================================================================
 // 0x010216a0  (swap, approximate)
