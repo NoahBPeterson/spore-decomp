@@ -138,34 +138,81 @@ int64_t CacheList::AddOrUpdate(const Key12& k, uint32_t score) {
   return (int64_t)score;
 }
 
-// @ 0x6b0c00
-Cache::Cache(int a, int b) {
-  vt0 = (uint32_t)g_14095cc;
-  vt1 = (uint32_t)g_13ef094;
-  _InterlockedExchange((long*)&refcnt, 0);
-  vt0 = (uint32_t)g_14096c4;
-  vt1 = (uint32_t)g_14096c0;
-  m0c = a;
-  if (a != 0) {
-    RefObj* r = (RefObj*)(a + 4);
-    r->v0();
+// The real LRUCache constructor: two bases (vptr at +0; vptr + atomic refcount at +4), an intrusive_ptr
+// at +0x0c, an eastl::map at +0x1c, an intrusive list at +0x34, two intrusive_ptrs at +0x54/+0x58 and the
+// +0x60 member (ctor 0x006b0900). Each subobject with a destructor is one EH state (0..6).
+struct CB0_s006b0c00 {
+  uint32_t vt0;
+  CB0_s006b0c00() { vt0 = (uint32_t)g_14095cc; }
+  ~CB0_s006b0c00();
+};
+struct CB1_s006b0c00 {
+  uint32_t vt1;
+  long refcnt;
+  CB1_s006b0c00() { vt1 = (uint32_t)g_13ef094; long* p = &refcnt; _InterlockedExchange(p, 0); }
+  ~CB1_s006b0c00();
+};
+struct CPtr_s006b0c00 {
+  int p;
+  CPtr_s006b0c00(int a) : p(a) { if (a != 0) ((RefObj*)(a + 4))->v0(); }
+  ~CPtr_s006b0c00();
+};
+extern "C" void* __cdecl memset(void*, int, unsigned int);
+#pragma intrinsic(memset)
+struct CAnchor_s006b0c00 {
+  void* right; void* left; void* parent; uint32_t color;
+  CAnchor_s006b0c00() { memset(&left, 0, 12); }
+};
+struct CMap_s006b0c00 {
+  uint8_t compare;            // +0x18 (eastl::less, rb_base)
+  CAnchor_s006b0c00 anchor;   // +0x1c
+  uint32_t size;              // +0x2c
+  uint32_t allocator;         // +0x30
+  CMap_s006b0c00() {
+    anchor.right = &anchor;
+    anchor.left = &anchor;
+    anchor.parent = 0;
+    *(uint8_t*)&anchor.color = 0;
+    size = 0;
   }
-  m10 = b;
-  ((uint8_t*)this)[0x14] = 0;
-  ((uint8_t*)this)[0x15] = 0;
-  m1c = (uint32_t)&m1c;
-  m20 = (uint32_t)&m1c;
-  m24 = 0;
-  m28 = 0;
-  m2c = 0;
-  nodeNext = (uint32_t)&nodeNext;
-  nodePrev = (uint32_t)&nodeNext;
-  m40 = 0;
-  m48 = 0;
-  m4c = 0;
-  capacity = 9000;
-  stream = 0;
-  job = 0;
+  ~CMap_s006b0c00();
+};
+struct CList_s006b0c00 {
+  void* next; void* prev;
+  CList_s006b0c00() { next = this; prev = this; }
+  ~CList_s006b0c00();
+};
+struct CRef_s006b0c00 {
+  void* p;
+  CRef_s006b0c00() : p(0) {}
+  ~CRef_s006b0c00();
+};
+struct Cache_s006b0c00 : CB0_s006b0c00, CB1_s006b0c00 {
+  CPtr_s006b0c00 m0c;         // +0x0c
+  uint32_t m10;               // +0x10
+  uint8_t m14, m15;           // +0x14
+  CMap_s006b0c00 map;         // +0x18
+  CList_s006b0c00 list;       // +0x34
+  uint32_t m3c;               // +0x3c
+  uint64_t m40;               // +0x40
+  uint32_t m48, m4c;          // +0x48
+  uint32_t capacity;          // +0x50
+  CRef_s006b0c00 stream;      // +0x54
+  CRef_s006b0c00 job;         // +0x58
+  uint32_t m5c;               // +0x5c
+  CacheSub60 sub;             // +0x60
+  Cache_s006b0c00(int a, int b);
+  static int SetVtables(Cache_s006b0c00* c, int a) {
+    c->vt0 = (uint32_t)g_14096c4;
+    c->vt1 = (uint32_t)g_14096c0;
+    return a;
+  }
+};
+
+// @ 0x6b0c00
+Cache_s006b0c00::Cache_s006b0c00(int a, int b)
+  : m0c(SetVtables(this, a)), m10(b), m14(0), m15(0), m40(0), m48(0), m4c(0), capacity(9000)
+{
   sub.Init();
 }
 
