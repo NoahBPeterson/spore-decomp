@@ -2621,52 +2621,49 @@ void* __cdecl FUN_00e23ee0(void* first, void* last, u32* key)
   return first;
 }
 
+void __cdecl FUN_00e23f30(void* first, void* last, u8(__cdecl* pred)(void*, void*)); // 0x00e23f30, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e23f30 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e23f30 {
+    Obj_e23f30* mpObject;
+    Ref_e23f30(const Ref_e23f30& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e23f30() { if (mpObject) mpObject->Release(); }
+    Ref_e23f30& operator=(const Ref_e23f30& x) { return operator=(x.mpObject); }
+    Ref_e23f30& operator=(Obj_e23f30* pObject) {
+        if (pObject != mpObject) {
+            Obj_e23f30* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e23f30*() const { return mpObject; }
+};
+// an 8-byte element: two reference-counted pointers
+struct Pair_e23f30 {
+    Ref_e23f30 mFirst;
+    Ref_e23f30 mSecond;
+};
+typedef bool (*Cmp_e23f30)(const Pair_e23f30& a, const Pair_e23f30& b);
 // @ 0x00e23f30
-void __cdecl FUN_00e23f30(void* first, void* last, u8(__cdecl* pred)(void*, void*))
+void InsertionSort_e23f30(Pair_e23f30* first, Pair_e23f30* last, Cmp_e23f30 compare)
 {
-  if (first == last) return;
-  for (void* cur = (char*)first + 8; cur != last; cur = (char*)cur + 8) {
-    Ref local0 = *(Ref*)cur;
-    if (local0) ((TFv)(*(void***)local0)[0])(local0);
-    Ref local1 = *(Ref*)((char*)cur + 4);
-    if (local1) ((TFv)(*(void***)local1)[0])(local1);
-    void* hole = cur;
-    while (hole != first) {
-      void* prev = (char*)hole - 8;
-      if (!pred(&local0, prev)) break;
-      /* shift prev into hole */
-      Ref os0 = *(Ref*)hole;
-      Ref ns0 = *(Ref*)prev;
-      if (ns0 != os0) {
-        if (ns0) ((TFv)(*(void***)ns0)[0])(ns0);
-        *(Ref*)hole = ns0;
-        if (os0) ((TFv)(*(void***)os0)[1])(os0);
-      }
-      Ref os1 = *(Ref*)((char*)hole + 4);
-      Ref ns1 = *(Ref*)((char*)prev + 4);
-      if (ns1 != os1) {
-        if (ns1) ((TFv)(*(void***)ns1)[0])(ns1);
-        *(Ref*)((char*)hole + 4) = ns1;
-        if (os1) ((TFv)(*(void***)os1)[1])(os1);
-      }
-      hole = prev;
+    // eastl::insertion_sort
+    if (first != last) {
+        Pair_e23f30 *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const Pair_e23f30 temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
     }
-    /* place local into hole */
-    Ref d0 = *(Ref*)hole;
-    if (local0 != d0) {
-      if (local0) ((TFv)(*(void***)local0)[0])(local0);
-      *(Ref*)hole = local0;
-      if (d0) ((TFv)(*(void***)d0)[1])(d0);
-    }
-    Ref d1 = *(Ref*)((char*)hole + 4);
-    if (local1 != d1) {
-      if (local1) ((TFv)(*(void***)local1)[0])(local1);
-      *(Ref*)((char*)hole + 4) = local1;
-      if (d1) ((TFv)(*(void***)d1)[1])(d1);
-    }
-    if (local1) ((TFv)(*(void***)local1)[1])(local1);
-    if (local0) ((TFv)(*(void***)local0)[1])(local0);
-  }
 }
 
 void __cdecl FUN_00e240b0(void* first, void* last, u8(__cdecl* pred)(void*, void*)); // 0x00e240b0, the old view for the callers
