@@ -1687,31 +1687,31 @@ float EapdSystemData::GetCurveValue(unsigned int name)
 }
 
 // @ 0x00a443c0
-SoundMap::iterator SoundMap::erase(iterator position)
+SoundMap::iterator SoundMap::erase(iterator i)
 {
-    Node* pNode = position.mpNode;
-    iterator result;
-    result.mpBucket = position.mpBucket;
-    result.mpNode = pNode->mpNext;
-    while (!result.mpNode) {
-        ++result.mpBucket;
-        result.mpNode = *result.mpBucket;
-    }
+    iterator iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
 
-    if (*position.mpBucket == pNode) {
-        *position.mpBucket = pNode->mpNext;
+    Node* pNode = i.mpNode;
+    Node* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        Node* pPrev = *position.mpBucket;
-        while (pPrev->mpNext != pNode)
-            pPrev = pPrev->mpNext;
-        pPrev->mpNext = pNode->mpNext;
+        Node* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-
-    if (pNode->mpConfig)
-        pNode->mpConfig->Release();
+    if (ConfigRef* const p = pNode->mpConfig)
+        p->Release();
     operator delete(pNode);
     --mnElementCount;
-    return result;
+    return iNext;
 }
 
 // @ 0x00a44440
