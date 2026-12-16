@@ -2055,13 +2055,21 @@ struct ToolSet_s0107_a510 {
     ToolIter_s0107_a510   end() { return ToolIter_s0107_a510(mpBucketArray + mnBucketCount); }
 };
 
-class cToolWidget {
-public:
+struct ToolWidgetBase {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
     virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
     virtual bool IsToolShown(cToolItem_s0107_a510* item);   // 0x38
 
+    uint8_t pad04[8];
+};
+struct ToolMessageHandler {
+    virtual bool HandleMessage(uint32_t id, void* message); // 0x0107a6b0
+};
+
+class cToolWidget : public ToolWidgetBase, public ToolMessageHandler {
+public:
+    virtual bool HandleMessage(uint32_t id, void* message);
     void FUN_0107a510();
     __declspec(noinline) void FUN_0107a5b0();
     void FUN_0107a6b0();
@@ -2070,7 +2078,7 @@ public:
     void FUN_0107a070(cToolItem_s0107_a510* item);       // add the tool's button
     void FUN_01077ce0(cToolItem_s0107_a510* item);       // remove the tool's button
 
-    uint8_t  pad004[0x90 - 4];                           // +0x004 .. +0x08f
+    uint8_t  pad010[0x90 - 0x10];                        // +0x010 .. +0x08f
     int32_t  mField90;                                   // +0x090
     uint8_t  pad094[0xe8 - 0x94];                        // +0x094 .. +0x0e7
     bool     mFlagE8;                                    // +0x0e8
@@ -12788,8 +12796,24 @@ void UISpace::SetSelection(uint value)
 }
 
 // @ 0x0107ab40
-void __cdecl FUN_0107ab40()
+bool SP::cToolWidget::HandleMessage(uint32_t id, void* message)
 {
+    bool handled = true;
+    cToolItem_s0107_a510* item = static_cast<cToolItem_s0107_a510*>(message);
+    switch (id) {
+    case 0x61dae5c:
+        if (IsToolShown(item))
+            FUN_0107a070(item);
+        break;
+    case 0x61dae65:
+        if (IsToolShown(item))
+            FUN_01077ce0(item);
+        break;
+    default:
+        handled = ToolMessageHandler::HandleMessage(id, message);
+        break;
+    }
+    return handled;
 }
 
 // @ 0x0107abb0
