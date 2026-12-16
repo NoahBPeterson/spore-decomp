@@ -339,6 +339,76 @@ SgEntry* SgEntryList::FUN_00b2a690(uint32_t a, uint32_t b, uint32_t c)
 
 void __stdcall FUN_00b2a6f0(SgEntry* e);
 
+struct V3_b2a920 {
+    float x, y, z;
+    V3_b2a920(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_b2a920(const V3_b2a920& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_b2a920 operator-(const V3_b2a920& v) const { return V3_b2a920(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_b2a920 {
+    virtual void AddRef();
+    virtual void Release();
+    char mPadL[0x30];
+    struct Loc_b2a920 {
+        virtual void l00();
+        virtual void l04();
+        virtual void l08();
+        virtual void l0c();
+        virtual void l10();
+        virtual void l14();
+        virtual void l18();
+        virtual void l1c();
+        virtual void l20();
+        virtual void l24();
+        virtual void l28();
+        virtual const V3_b2a920& GetPosition() const;
+    } mLoc;   // +0x34
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b2a920 {
+    Obj_b2a920* mpObject;
+    Ref_b2a920(const Ref_b2a920& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b2a920() { if (mpObject) mpObject->Release(); }
+    Ref_b2a920& operator=(const Ref_b2a920& x) { return operator=(x.mpObject); }
+    Ref_b2a920& operator=(Obj_b2a920* pObject) {
+        if (pObject != mpObject) {
+            Obj_b2a920* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_b2a920*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_b2a920 {
+    V3_b2a920 mP;
+    bool operator()(Obj_b2a920* a, Obj_b2a920* b) const
+    {
+        const V3_b2a920 da(mP - a->mLoc.GetPosition());
+        const V3_b2a920 db(mP - b->mLoc.GetPosition());
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+// @ 0x00b2a920
+void InsertionSort_b2a920(Ref_b2a920* first, Ref_b2a920* last, Cmp_b2a920 compare)
+{
+    // eastl::insertion_sort
+    if (first != last) {
+        Ref_b2a920 *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const Ref_b2a920 temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
+}
+
 struct V3_b2aab0 {
     float x, y, z;
     V3_b2aab0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}

@@ -725,6 +725,156 @@ cAbilityRecord* AssignRange(cAbilityRecord* pSrcBegin, cAbilityRecord* pSrcEnd,
 
 // @ 0x00b2afb0 SP::cTerrainDistributeInfo::~cTerrainDistributeInfo
 // Compiler-generated SP::cTerrainDistributeInfo destructor.
+struct V3_b2c640 {
+    float x, y, z;
+    V3_b2c640(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_b2c640(const V3_b2c640& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_b2c640 operator-(const V3_b2c640& v) const { return V3_b2c640(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_b2c640 {
+    virtual void AddRef();
+    virtual void Release();
+    char mPadL[0x30];
+    struct Loc_b2c640 {
+        virtual void l00();
+        virtual void l04();
+        virtual void l08();
+        virtual void l0c();
+        virtual void l10();
+        virtual void l14();
+        virtual void l18();
+        virtual void l1c();
+        virtual void l20();
+        virtual void l24();
+        virtual void l28();
+        virtual const V3_b2c640& GetPosition() const;
+    } mLoc;   // +0x34
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b2c640 {
+    Obj_b2c640* mpObject;
+    Ref_b2c640(const Ref_b2c640& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b2c640() { if (mpObject) mpObject->Release(); }
+    Ref_b2c640& operator=(const Ref_b2c640& x) { return operator=(x.mpObject); }
+    Ref_b2c640& operator=(Obj_b2c640* pObject) {
+        if (pObject != mpObject) {
+            Obj_b2c640* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_b2c640*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_b2c640 {
+    V3_b2c640 mP;
+    bool operator()(Obj_b2c640* a, Obj_b2c640* b) const
+    {
+        const V3_b2c640 da(mP - a->mLoc.GetPosition());
+        const V3_b2c640 db(mP - b->mLoc.GetPosition());
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void MakeHeap_b2c640(Ref_b2c640* first, Ref_b2c640* last, Cmp_b2c640 compare);   // 0x00b2c150 eastl::make_heap
+void AdjustHeap_b2c640(Ref_b2c640* first, int topPosition, int heapSize, int position, Ref_b2c640 value, Cmp_b2c640 compare); // 0x00b2b8a0 eastl::adjust_heap
+void PopHeap_b2c640(Ref_b2c640* first, Ref_b2c640* last, Cmp_b2c640 compare);    // 0x00b2c1c0 eastl::pop_heap
+inline void SortHeap_b2c640(Ref_b2c640* first, Ref_b2c640* last, Cmp_b2c640 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_b2c640(first, last, compare);
+}
+// @ 0x00b2c640
+void PartialSort_b2c640(Ref_b2c640* first, Ref_b2c640* middle, Ref_b2c640* last, Cmp_b2c640 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_b2c640(first, middle, compare);
+    for (Ref_b2c640* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_b2c640 temp(*i);
+            *i = *first;
+            AdjustHeap_b2c640(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_b2c640(first, middle, compare);
+}
+
+struct V3_b2b8a0 {
+    float x, y, z;
+    V3_b2b8a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_b2b8a0(const V3_b2b8a0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_b2b8a0 operator-(const V3_b2b8a0& v) const { return V3_b2b8a0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_b2b8a0 {
+    virtual void AddRef();
+    virtual void Release();
+    char mPadL[0x30];
+    struct Loc_b2b8a0 {
+        virtual void l00();
+        virtual void l04();
+        virtual void l08();
+        virtual void l0c();
+        virtual void l10();
+        virtual void l14();
+        virtual void l18();
+        virtual void l1c();
+        virtual void l20();
+        virtual void l24();
+        virtual void l28();
+        virtual const V3_b2b8a0& GetPosition() const;
+    } mLoc;   // +0x34
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b2b8a0 {
+    Obj_b2b8a0* mpObject;
+    Ref_b2b8a0(const Ref_b2b8a0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b2b8a0() { if (mpObject) mpObject->Release(); }
+    Ref_b2b8a0& operator=(const Ref_b2b8a0& x) { return operator=(x.mpObject); }
+    Ref_b2b8a0& operator=(Obj_b2b8a0* pObject) {
+        if (pObject != mpObject) {
+            Obj_b2b8a0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_b2b8a0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_b2b8a0 {
+    V3_b2b8a0 mP;
+    bool operator()(Obj_b2b8a0* a, Obj_b2b8a0* b) const
+    {
+        const V3_b2b8a0 da(mP - a->mLoc.GetPosition());
+        const V3_b2b8a0 db(mP - b->mLoc.GetPosition());
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void PromoteHeap_b2b8a0(Ref_b2b8a0* first, int topPosition, int position, Ref_b2b8a0 value, Cmp_b2b8a0 compare); // 0x00b2ada0 eastl::promote_heap
+// @ 0x00b2b8a0
+void AdjustHeap_b2b8a0(Ref_b2b8a0* first, int topPosition, int heapSize, int position, Ref_b2b8a0 value, Cmp_b2b8a0 compare)
+{
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    PromoteHeap_b2b8a0(first, topPosition, position, value, compare);
+}
+
 // the object's reference counting lives in vtable slots 0x0/0x4
 struct Obj_b2cb10 {
     virtual void AddRef();
