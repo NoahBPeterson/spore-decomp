@@ -71,6 +71,6 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8fa60@cTribe@@QAE_NXZ  00c8fa60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?ReserveToolSlot@cTribe_s00c9_82a0@SP@@QAEPAXHPAHPAUcGameData_s00c9_82a0@2@@Z  00c986d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?InitTribeAttributes@Simulator@@YAXXZ  013551e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?InsertionSortSimple_c90a40@SP@@YAXPAUPoint_c90a40@1@0UNearerTo_c90a40@1@@Z  00c90a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?InsertionSort_c90920@SP@@YAXPAUPoint_c90920@1@0UNearerTo_c90920@1@@Z  00c90920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?InsertionSortSimple_c90a40@SP@@YAXPAUTribePoint@1@0UTribeNearerTo@1@@Z  00c90a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?InsertionSort_c90920@SP@@YAXPAUTribePoint@1@0UTribeNearerTo@1@@Z  00c90920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?QuickSortImpl_c94ec0@eastl@@YAXPAUPoint_c94ec0@1@0HUNearerTo_c94ec0@1@@Z  00c94ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

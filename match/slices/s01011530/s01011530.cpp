@@ -148,32 +148,32 @@ struct cShockList {
 // The comparator takes raw cPlanetRecord pointers (AutoRefCount converts at the call), which is
 // why retail loads *first before the GetCivData calls. No /EHsc for this row: retail has no EH
 // state around the AutoRefCount temporary (manifest flags column).
-struct BpVector3 {
+struct PlanetVec3 {
     float x, y, z;
-    BpVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    BpVector3(const BpVector3& o) : x(o.x), y(o.y), z(o.z) {}
+    PlanetVec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    PlanetVec3(const PlanetVec3& o) : x(o.x), y(o.y), z(o.z) {}
     float SquaredLength() const { return x * x + y * y + z * z; }
 };
-inline BpVector3 operator-(const BpVector3& a, const BpVector3& b)
+inline PlanetVec3 operator-(const PlanetVec3& a, const PlanetVec3& b)
 {
-    return BpVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+    return PlanetVec3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
-struct BpCivData { const BpVector3& GetPosition(); };            // 0x005c65e0 (thiscall)
-struct BpPlanetRecord {
+struct PlanetCivData { const PlanetVec3& GetPosition(); };            // 0x005c65e0 (thiscall)
+struct PlanetRecord {
     virtual void AddRef();                                      // +0x00
     virtual void Release();                                     // +0x04
-    BpCivData* GetCivData();                                    // 0x00b8de30 (thiscall)
+    PlanetCivData* GetCivData();                                    // 0x00b8de30 (thiscall)
 };
 // eastl-style intrusive pointer: copy = AddRef, assignment = AddRef new / Release old.
-struct BpAutoRef {
-    BpPlanetRecord* mpObject;
-    BpAutoRef(const BpAutoRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~BpAutoRef() { if (mpObject) mpObject->Release(); }
-    BpAutoRef& operator=(const BpAutoRef& x) { return operator=(x.mpObject); }
-    BpAutoRef& operator=(BpPlanetRecord* pObject)
+struct PlanetRef {
+    PlanetRecord* mpObject;
+    PlanetRef(const PlanetRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~PlanetRef() { if (mpObject) mpObject->Release(); }
+    PlanetRef& operator=(const PlanetRef& x) { return operator=(x.mpObject); }
+    PlanetRef& operator=(PlanetRecord* pObject)
     {
         if (pObject != mpObject) {
-            BpPlanetRecord* const pTemp = mpObject;
+            PlanetRecord* const pTemp = mpObject;
             if (pObject)
                 pObject->AddRef();
             mpObject = pObject;
@@ -182,32 +182,32 @@ struct BpAutoRef {
         }
         return *this;
     }
-    BpPlanetRecord* operator->() const { return mpObject; }
-    operator BpPlanetRecord*() const { return mpObject; }
+    PlanetRecord* operator->() const { return mpObject; }
+    operator PlanetRecord*() const { return mpObject; }
 };
 // BioProtectorSort: nearest planet to a reference position first.
 struct BioProtectorSort {
-    BpVector3 mPos;
-    bool operator()(BpPlanetRecord* a, BpPlanetRecord* b) const
+    PlanetVec3 mPos;
+    bool operator()(PlanetRecord* a, PlanetRecord* b) const
     {
-        const BpVector3 da = a->GetCivData()->GetPosition() - mPos;
-        const BpVector3 db = b->GetCivData()->GetPosition() - mPos;
+        const PlanetVec3 da = a->GetCivData()->GetPosition() - mPos;
+        const PlanetVec3 db = b->GetCivData()->GetPosition() - mPos;
         return da.SquaredLength() < db.SquaredLength();
     }
 };
-void make_heap(BpAutoRef* first, BpAutoRef* last, BioProtectorSort compare);        // 0x01010c70
-void adjust_heap(BpAutoRef* first, int topPosition, int heapSize, int position,
-                 BpAutoRef value, BioProtectorSort compare);                        // 0x0100ffc0
-void sort_heap(BpAutoRef* first, BpAutoRef* last, BioProtectorSort compare);        // 0x01010ce0
+void make_heap(PlanetRef* first, PlanetRef* last, BioProtectorSort compare);        // 0x01010c70
+void adjust_heap(PlanetRef* first, int topPosition, int heapSize, int position,
+                 PlanetRef value, BioProtectorSort compare);                        // 0x0100ffc0
+void sort_heap(PlanetRef* first, PlanetRef* last, BioProtectorSort compare);        // 0x01010ce0
 
 // @ 0x01011530
-void partial_sort(BpAutoRef* first, BpAutoRef* middle, BpAutoRef* last, BioProtectorSort compare)
+void partial_sort(PlanetRef* first, PlanetRef* middle, PlanetRef* last, BioProtectorSort compare)
 {
     make_heap(first, middle, compare);
 
-    for (BpAutoRef* i = middle; i < last; ++i) {
+    for (PlanetRef* i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
-            const BpAutoRef temp(*i);
+            const PlanetRef temp(*i);
             *i = *first;
             adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
@@ -218,55 +218,26 @@ void partial_sort(BpAutoRef* first, BpAutoRef* middle, BpAutoRef* last, BioProte
 
 // ---------------------------------------------------------------- 0x010117c0
 
-// eastl::partial_sort<AutoRefCount<cPlanetRecord>*, ...>, EASTL's own shape: the comparator's
-// operator() is out of line and takes raw pointers (AutoRefCount converts at the call). No /EHsc
-// for this row: retail has no EH state around the AutoRefCount temporary (manifest flags column).
-struct BsVector3 {
-    float x, y, z;
-    BsVector3(const BsVector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
-struct BsPlanetRecord {
-    virtual void AddRef();                                      // +0x00
-    virtual void Release();                                     // +0x04
-};
-// eastl-style intrusive pointer (AutoRefCount<cPlanetRecord>).
-struct BsAutoRef {
-    BsPlanetRecord* mpObject;
-    BsAutoRef(const BsAutoRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~BsAutoRef() { if (mpObject) mpObject->Release(); }
-    BsAutoRef& operator=(const BsAutoRef& x) { return operator=(x.mpObject); }
-    BsAutoRef& operator=(BsPlanetRecord* pObject)
-    {
-        if (pObject != mpObject) {
-            BsPlanetRecord* const pTemp = mpObject;
-            if (pObject)
-                pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-    operator BsPlanetRecord*() const { return mpObject; }
-};
+// eastl::partial_sort<AutoRefCount<cPlanetRecord>*, ...> over the same PlanetRef list. No /EHsc for this row:
+// retail has no EH state around the AutoRefCount temporary (manifest flags column).
 // The second planet-position comparator: a 12-byte functor with an out-of-line operator().
 struct BioSort2 {
-    BsVector3 mPos;
-    bool operator()(BsPlanetRecord* a, BsPlanetRecord* b) const;   // 0x0100dc20
+    PlanetVec3 mPos;
+    bool operator()(PlanetRecord* a, PlanetRecord* b) const;   // 0x0100dc20
 };
-void make_heap(BsAutoRef* first, BsAutoRef* last, BioSort2 compare);         // 0x01010d50
-void adjust_heap(BsAutoRef* first, int topPosition, int heapSize, int position,
-                 BsAutoRef value, BioSort2 compare);                         // 0x01010190
-void sort_heap(BsAutoRef* first, BsAutoRef* last, BioSort2 compare);         // 0x01010dc0
+void make_heap(PlanetRef* first, PlanetRef* last, BioSort2 compare);         // 0x01010d50
+void adjust_heap(PlanetRef* first, int topPosition, int heapSize, int position,
+                 PlanetRef value, BioSort2 compare);                         // 0x01010190
+void sort_heap(PlanetRef* first, PlanetRef* last, BioSort2 compare);         // 0x01010dc0
 
 // @ 0x010117c0
-void partial_sort(BsAutoRef* first, BsAutoRef* middle, BsAutoRef* last, BioSort2 compare)
+void partial_sort(PlanetRef* first, PlanetRef* middle, PlanetRef* last, BioSort2 compare)
 {
     make_heap(first, middle, compare);
 
-    for (BsAutoRef* i = middle; i < last; ++i) {
+    for (PlanetRef* i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
-            const BsAutoRef temp(*i);
+            const PlanetRef temp(*i);
             *i = *first;
             adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }

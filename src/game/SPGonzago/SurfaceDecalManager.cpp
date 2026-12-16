@@ -553,17 +553,9 @@ void __fastcall RemoveEntity(void* selfv, void* /*edx*/, void* key)
 void FUN_00afee20(char* first, char* last, SortCtx ctx); // 0x00afee20, the old view for the callers
 struct Slot_afee20;
 typedef int SlotIndex_afee20;
-struct V3_afee20 {
-    float x, y, z;
-    V3_afee20(const V3_afee20& v) : x(v.x), y(v.y), z(v.z) {}
-};
-struct DistCmp_afee20 {
-    V3_afee20 mP;
-    void* mCircle;
-};
-void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afee20 compare); // 0x00afc500 eastl::quick_sort_impl
-void FUN_00afb230(int* first, int* last, DistCmp_afee20 compare);   // 0x00afb230 eastl::insertion_sort
-void FUN_00afb340(int* first, int* last, DistCmp_afee20 compare);   // 0x00afb340 eastl::insertion_sort_simple
+void FUN_00afc500(int* first, int* last, int kRecursionCount, cDecalDistanceLess compare); // 0x00afc500 eastl::quick_sort_impl
+void FUN_00afb230(int* first, int* last, cDecalDistanceLess compare);   // 0x00afb230 eastl::insertion_sort
+void FUN_00afb340(int* first, int* last, cDecalDistanceLess compare);   // 0x00afb340 eastl::insertion_sort_simple
 template <typename Size>
 inline Size Log2_afee20(Size n)
 {
@@ -573,7 +565,7 @@ inline Size Log2_afee20(Size n)
     return i - 1;
 }
 // @ 0x00afee20
-void Sort_afee20(int* first, int* last, DistCmp_afee20 compare)
+void Sort_afee20(int* first, int* last, cDecalDistanceLess compare)
 {
     // eastl::sort
     if (first != last) {

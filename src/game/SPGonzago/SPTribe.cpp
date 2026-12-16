@@ -5112,14 +5112,14 @@ cPointerBlockIter* FUN_00c908a0(void* local, V4 a, V4 b, V4 c)
 
 namespace SP {
 // a point whose copy constructor copies member by member
-struct Point_c90920 {
+struct TribePoint {
     float mX, mY, mZ;
-    Point_c90920(const Point_c90920& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
+    TribePoint(const TribePoint& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
 };
 // orders points by their squared distance from a reference point
-struct NearerTo_c90920 {
-    Point_c90920 mP;
-    bool operator()(const Point_c90920& a, const Point_c90920& b) const
+struct TribeNearerTo {
+    TribePoint mP;
+    bool operator()(const TribePoint& a, const TribePoint& b) const
     {
         const float ax = mP.mX - a.mX, ay = mP.mY - a.mY, az = mP.mZ - a.mZ;
         const float bx = mP.mX - b.mX, by = mP.mY - b.mY, bz = mP.mZ - b.mZ;
@@ -5127,13 +5127,13 @@ struct NearerTo_c90920 {
     }
 };
 // @ 0x00c90920
-void __cdecl InsertionSort_c90920(Point_c90920* first, Point_c90920* last, NearerTo_c90920 compare)
+void __cdecl InsertionSort_c90920(TribePoint* first, TribePoint* last, TribeNearerTo compare)
 {
     // eastl::insertion_sort
     if (first != last) {
-        Point_c90920 *iCurrent, *iNext, *iSorted = first;
+        TribePoint *iCurrent, *iNext, *iSorted = first;
         for (++iSorted; iSorted != last; ++iSorted) {
-            const Point_c90920 temp(*iSorted);
+            const TribePoint temp(*iSorted);
             iNext = iCurrent = iSorted;
             for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
                 *iNext = *iCurrent;
@@ -5144,29 +5144,14 @@ void __cdecl InsertionSort_c90920(Point_c90920* first, Point_c90920* last, Neare
 }  // namespace SP
 
 namespace SP {
-// a point whose copy constructor copies member by member
-struct Point_c90a40 {
-    float mX, mY, mZ;
-    Point_c90a40(const Point_c90a40& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
-};
-// orders points by their squared distance from a reference point
-struct NearerTo_c90a40 {
-    Point_c90a40 mP;
-    bool operator()(const Point_c90a40& a, const Point_c90a40& b) const
-    {
-        const float ax = mP.mX - a.mX, ay = mP.mY - a.mY, az = mP.mZ - a.mZ;
-        const float bx = mP.mX - b.mX, by = mP.mY - b.mY, bz = mP.mZ - b.mZ;
-        return ay * ay + (az * az + ax * ax) < bx * bx + by * by + bz * bz;
-    }
-};
 // @ 0x00c90a40
-void __cdecl InsertionSortSimple_c90a40(Point_c90a40* first, Point_c90a40* last, NearerTo_c90a40 compare)
+void __cdecl InsertionSortSimple_c90a40(TribePoint* first, TribePoint* last, TribeNearerTo compare)
 {
     // eastl::insertion_sort_simple (unguarded)
-    for (Point_c90a40* current = first; current != last; ++current) {
-        Point_c90a40* end = current;
-        Point_c90a40* prev = current;
-        const Point_c90a40 temp(*current);
+    for (TribePoint* current = first; current != last; ++current) {
+        TribePoint* end = current;
+        TribePoint* prev = current;
+        const TribePoint temp(*current);
         for (--prev; compare(temp, *prev); --end, --prev)
             *end = *prev;
         *end = temp;

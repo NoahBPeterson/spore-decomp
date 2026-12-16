@@ -2853,26 +2853,26 @@ void cSocialBandPool::ReleaseObject(uint32_t nIndex)
 }
 
 void Fd9ec20(int* first, int* last, CompareFn cmp); // 0x00d9ec20, the old view for the callers
-struct V3_d9ec20 {
+struct CreatureV3 {
     float x, y, z;
-    V3_d9ec20(const V3_d9ec20& v) : x(v.x), y(v.y), z(v.z) {}
+    CreatureV3(const CreatureV3& v) : x(v.x), y(v.y), z(v.z) {}
 };
 // a 32-byte record: a 4-byte key and seven floats (memberwise copy, block assignment)
-struct Rec_d9ec20 {
+struct CreatureRec {
     unsigned int mKey;
-    V3_d9ec20 mA;
-    V3_d9ec20 mB;
+    CreatureV3 mA;
+    CreatureV3 mB;
     float mC;
 };
-typedef bool (*Cmp_d9ec20)(const Rec_d9ec20& a, const Rec_d9ec20& b);
+typedef bool (*CreatureCmp)(const CreatureRec& a, const CreatureRec& b);
 // @ 0x00d9ec20
-void InsertionSort_d9ec20(Rec_d9ec20* first, Rec_d9ec20* last, Cmp_d9ec20 compare)
+void InsertionSort_d9ec20(CreatureRec* first, CreatureRec* last, CreatureCmp compare)
 {
     // eastl::insertion_sort
     if (first != last) {
-        Rec_d9ec20 *iCurrent, *iNext, *iSorted = first;
+        CreatureRec *iCurrent, *iNext, *iSorted = first;
         for (++iSorted; iSorted != last; ++iSorted) {
-            const Rec_d9ec20 temp(*iSorted);
+            const CreatureRec temp(*iSorted);
             iNext = iCurrent = iSorted;
             for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
                 *iNext = *iCurrent;
@@ -2882,26 +2882,14 @@ void InsertionSort_d9ec20(Rec_d9ec20* first, Rec_d9ec20* last, Cmp_d9ec20 compar
 }
 
 void Fd9ed10(int* first, int* last, CompareFn cmp); // 0x00d9ed10, the old view for the callers
-struct V3_d9ed10 {
-    float x, y, z;
-    V3_d9ed10(const V3_d9ed10& v) : x(v.x), y(v.y), z(v.z) {}
-};
-// a 32-byte record: a 4-byte key and seven floats (memberwise copy, block assignment)
-struct Rec_d9ed10 {
-    unsigned int mKey;
-    V3_d9ed10 mA;
-    V3_d9ed10 mB;
-    float mC;
-};
-typedef bool (*Cmp_d9ed10)(const Rec_d9ed10& a, const Rec_d9ed10& b);
 // @ 0x00d9ed10
-void InsertionSortSimple_d9ed10(Rec_d9ed10* first, Rec_d9ed10* last, Cmp_d9ed10 compare)
+void InsertionSortSimple_d9ed10(CreatureRec* first, CreatureRec* last, CreatureCmp compare)
 {
     // eastl::insertion_sort_simple (unguarded)
-    for (Rec_d9ed10* current = first; current != last; ++current) {
-        Rec_d9ed10* end = current;
-        Rec_d9ed10* prev = current;
-        const Rec_d9ed10 temp(*current);
+    for (CreatureRec* current = first; current != last; ++current) {
+        CreatureRec* end = current;
+        CreatureRec* prev = current;
+        const CreatureRec temp(*current);
         for (--prev; compare(temp, *prev); --end, --prev)
             *end = *prev;
         *end = temp;
