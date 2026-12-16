@@ -7530,33 +7530,56 @@ u8 __cdecl EvaluateTrigger(TrigInfo* info, void* strat, void* creature)
   return 1;
 }
 
+// eastl::vector<TrigInfo> (0x2c-byte elements) operator= as a view over TrigVec.
+struct TrigElemV { u32 w[11]; };
+TrigElemV* __cdecl TrigElemVCopy(const TrigElemV* first, const TrigElemV* last, TrigElemV* dest);   // 0x00d46af0
+struct TrigElemVTag { TrigElemVTag() {} };
+template <class P> struct TrigElemVIt {
+    P mIterator;
+    explicit TrigElemVIt(P p) : mIterator(p) {}
+};
+TrigElemVIt<TrigElemV*> __cdecl TrigElemVUninitCopy(TrigElemVIt<const TrigElemV*> first, TrigElemVIt<const TrigElemV*> last,
+                                                   TrigElemVIt<TrigElemV*> dest, TrigElemVTag);   // 0x00d46a10
+inline TrigElemV* TrigElemVUCP(const TrigElemV* first, const TrigElemV* last, TrigElemV* result)
+{
+    const TrigElemVIt<TrigElemV*> i(TrigElemVUninitCopy(TrigElemVIt<const TrigElemV*>(first), TrigElemVIt<const TrigElemV*>(last),
+                                                       TrigElemVIt<TrigElemV*>(result), TrigElemVTag()));
+    return i.mIterator;
+}
+struct TrigVecV {
+    TrigElemV* mpBegin;
+    TrigElemV* mpEnd;
+    TrigElemV* mpCapacity;
+    TrigElemV* DoRealloc(unsigned n, const TrigElemV* first, const TrigElemV* last);   // 0x00d46bd0
+    void DoDestroyValues(TrigElemV* first, TrigElemV* last);                         // 0x00d3b320
+    __forceinline TrigVecV& operator=(const TrigVecV& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                TrigElemV* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoDestroyValues(mpBegin, mpEnd);
+                if (mpBegin && ((s32*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                TrigElemVCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                TrigElemVUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                TrigElemV* const pNewEnd = TrigElemVCopy(x.mpBegin, x.mpEnd, mpBegin);
+                DoDestroyValues(pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00d47020
 TrigVec* __fastcall FUN_00d47020(TrigVec* self, void* dummy, TrigVec* src)
 {
   (void)dummy;
-  if (src == self) return self;
-  s32 n = (s32)(((char*)src->mEnd - (char*)src->mBegin) / 0x2c);
-  if ((s32)(((char*)self->mCap - (char*)self->mBegin) / 0x2c) < n) {
-    TrigInfo* nb = self->Grow(n, src->mBegin, src->mEnd);
-    self->DestroyRange(self->mBegin, self->mEnd);
-    if (self->mBegin != 0 && *(s32*)((char*)self->mBegin - 4) != 0)
-      operator delete[](self->mBegin);
-    self->mEnd = (TrigInfo*)((char*)nb + n * 0x2c);
-    self->mBegin = nb;
-    self->mCap = (TrigInfo*)((char*)nb + n * 0x2c);
-    return self;
-  }
-  s32 size = (s32)(((char*)self->mEnd - (char*)self->mBegin) / 0x2c);
-  if (size < n) {
-    FUN_00d46af0(src->mBegin, (char*)src->mBegin + size * 0x2c, self->mBegin);
-    void* tmp[8];
-    FUN_00d46a10(tmp, (char*)src->mBegin + size * 0x2c, src->mEnd, self->mEnd, src->mEnd);
-    self->mEnd = (TrigInfo*)((char*)self->mBegin + n * 0x2c);
-    return self;
-  }
-  TrigInfo* end = (TrigInfo*)FUN_00d46af0(src->mBegin, src->mEnd, self->mBegin);
-  self->DestroyRange(end, self->mEnd);
-  self->mEnd = (TrigInfo*)((char*)self->mBegin + n * 0x2c);
+  *(TrigVecV*)self = *(const TrigVecV*)src;
   return self;
 }
 

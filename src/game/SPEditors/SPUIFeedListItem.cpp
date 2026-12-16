@@ -590,6 +590,7 @@ struct FStr {                               // eastl::basic_string<wchar_t> (16 
   void Append(const wchar_t* p);            // 0x005c3d90
   int FindB(const wchar_t* p, int pos);     // 0x00608340
   FStr* Substr(FStr* out, int pos, int n);  // 0x00453d20 (ret 0xc)
+  FStr substr(unsigned pos, unsigned n) const;  // 0x00453d20
   void MakeLower();                         // 0x005e8e80
 };
 struct CStr {                               // SP::cString (0x14 bytes)
@@ -1791,9 +1792,8 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
 // @ 0x00669f50
 bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
 {
-  (void)a5;
   Prop_s0066_9f50* prop;
-  {   // AutoRefCount assignments
+  {
     void* old = ref98;
     if (a1 != old) {
       if (a1) ((void(__thiscall*)(void*))VTS(a1, 0))(a1);
@@ -1811,12 +1811,18 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
   }
   propId = a3;
   {
-    void* old = ref90;
-    if (a4 != old) {
-      if (a4) ((void(__thiscall*)(void*))VTS(a4, 8))(a4);
-      ref90 = a4;
-      if (old) ((void(__thiscall*)(void*))VTS(old, 0xc))(old);
-    }
+    struct R90 {
+      void* mp;
+      __forceinline void Set(void* p) {
+        if (p != mp) {
+          void* const old = mp;
+          if (p) ((void(__thiscall*)(void*))VTS(p, 8))(p);
+          mp = p;
+          if (old) ((void(__thiscall*)(void*))VTS(old, 0xc))(old);
+        }
+      }
+    };
+    ((R90*)&ref90)->Set(a4);
   }
   b14 = true;
   void* pm = SP::PropertyManager();
@@ -1839,13 +1845,15 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
       u188 = *((EA::Variant*)prop)->GetUint32();
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x744717c3, (unsigned int*)&typeKey);
     if (typeKey != 0xffffffff) {
-      CStr text1;
-      if (SP::GetPropertyAsText((SP::cPropertyList const*)propList, 0x744717c5, (SP::cString*)&text1))
-        s18.Append(text1.c_str());
-      CStr text2;
-      if (SP::GetPropertyAsText((SP::cPropertyList const*)propList, 0x5af1baf, (SP::cString*)&text2))
-        s40.Append(text2.c_str());
-      GetBoolProperty(propList, 0x74b839b7, &b16);
+      SP::cString text1;
+      SP::cPropertyList const* pl1 = (SP::cPropertyList const*)propList;
+      if (SP::GetPropertyAsText(pl1, 0x744717c5, &text1))
+        s18.Append((const wchar_t*)text1.c_str());
+      SP::cString text2;
+      EA::AutoRefCount<SP::cPropertyList>& cfg = *(EA::AutoRefCount<SP::cPropertyList>*)&propList;
+      if (SP::GetPropertyAsText(cfg, 0x5af1baf, &text2))
+        s40.Append((const wchar_t*)text2.c_str());
+      GetBoolProperty((void*)(SP::cPropertyList*)cfg, 0x74b839b7, &b16);
       GetBoolProperty(propList, 0x744717c8, &bc0);
       SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propList, 0xf4906970, (EA::ResourceMan::Key*)&key78);
       GetBoolProperty(propList, 0xb5135387, &b141);
@@ -1855,30 +1863,30 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
       if (k == 0x11f44f6b || k == 0xe8104769 || k == 0x48a6f111) {
         int i = 0;
         do {
+          unsigned propKey = g_Keys24[i];
           if (propList != 0 &&
-              ((bool(__thiscall*)(void*, unsigned, Prop_s0066_9f50**))VTS(propList, 0x24))(propList, g_Keys24[i], &prop) &&
+              ((bool(__thiscall*)(void*, unsigned, Prop_s0066_9f50**))VTS(propList, 0x24))(propList, propKey, &prop) &&
               prop->type == 1)
             flags158[i] = *prop->GetBool();
           i++;
         } while (i < 0x18);
         SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, g_140041c, (unsigned int*)&u170);
       }
-      switch (typeKey) {
-      case 0xe8104769:
+      switch ((int)typeKey) {
+      case (int)0xe8104769:
         SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x56b8d5e, (unsigned int*)&u144);
         break;
-      case 0xaabe8769:
+      case (int)0xaabe8769:
         SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x144d7575, (unsigned int*)&u14c);
         break;
-      case 0x984b7145:
+      case (int)0x984b7145:
         SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x58b92cd, (unsigned int*)&u12c);
         break;
       case 0x11f44f6b: {
         SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x744717c6, (unsigned int*)&u138);
-        int* b = (int*)a2;
+        int* b = (int*)a5;
         if (b != 0) {
-          int v = b[0x10];
-          i130 = v & ((v < 0) - 1);
+          i130 = (b[0x10] < 0) ? 0 : b[0x10];
           s28.Append((const wchar_t*)b[0]);
           u38 = b[4];
           u3c = b[5];
@@ -1886,30 +1894,26 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
           i134 = ((Obj5467_s0054_67e0*)b)->F5467e0();
           s50.Assign(b + 0x15);
           void* am = AuthManager();
-          long long id = ((long long(__thiscall*)(void*))VTS(am, 0x40))(am);
-          unsigned lo = (unsigned)id, hi = (unsigned)(id >> 32);
-          if ((unsigned)b[4] == lo && (unsigned)b[5] == hi)
-            b140 = 1;
-          else
-            b140 = 0;
-          int kind = b[0x1a];
-          if (kind == 2) {
+          b140 = (*(unsigned long long*)&b[4] == ((unsigned long long(__thiscall*)(void*))VTS(am, 0x40))(am));
+          switch (b[0x1a]) {
+          case 2: {
             s18.Append((const wchar_t*)b[0]);
-            {
-              FStr tmp(s18);
-              tmp.MakeLower();
-              if (tmp.FindB(L"maxis", 0) != -1)
-                key78 = 0xf29655f5;
-            }
-          } else if (kind == 3) {
+            FStr tmp(s18);
+            tmp.MakeLower();
+            if (tmp.FindB(L"maxis", 0) != -1)
+              key78 = 0xf29655f5;
+            break;
+          }
+          case 3: {
             FStr tmp;
             tmp.Append((const wchar_t*)b[6]);
-            if (((wstring16*)&tmp)->find_first_of(L"Assets tagged", 0) != -1) {
-              FStr sub;
-              ((WString*)&s18)->assignPair((void**)(tmp.Substr(&sub, 0xf, (int)(tmp.me - tmp.mb) - 0x10)));
-            }
-          } else {
+            if (((wstring16*)&tmp)->find_first_of(L"Assets tagged", 0) != -1)
+              ((WString*)&s18)->assignPair((void**)&tmp.substr(0xf, ((eastl::string16*)&tmp)->length() - 0xf - 1));
+            break;
+          }
+          default:
             s18.Append((const wchar_t*)b[6]);
+            break;
           }
         }
         break;
@@ -1925,32 +1929,34 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
       }
     }
   }
-  AssetVec av;
-  av.b = 0; av.e = 0; av.c = 0;
-  GetAssetList(&av);
-  int cnt = (int)(av.e - av.b) >> 4;
-  if (av.b != 0 && *(int*)(av.b - 4) != 0)
-    operator delete[](av.b);
-  count60 = cnt;
-  LayoutObj* lay;
-  void* mem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
-  if (mem != 0)
-    lay = ((LayoutObj*)mem)->Ctor();
-  else
-    lay = 0;
   {
-    void* old = layout94;
-    if ((void*)lay != old) {
-      if (lay) ((void(__thiscall*)(void*))VTS(lay, 4))(lay);
-      layout94 = lay;
-      if (old) ((void(__thiscall*)(void*))VTS(old, 8))(old);
+    struct { char* b; char* e; char* c; void* a1; void* a2; } av;
+    av.b = 0; av.e = 0; av.c = 0;
+    GetAssetList(&av);
+    int cnt = (int)(av.e - av.b) >> 4;
+    if (av.b != 0 && *(int*)(av.b - 4) != 0)
+      operator delete[](av.b);
+    count60 = cnt;
+    LayoutObj* lay;
+    void* mem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
+    if (mem != 0)
+      lay = ((LayoutObj*)mem)->Ctor();
+    else
+      lay = 0;
+    {
+      void* old = layout94;
+      if ((void*)lay != old) {
+        if (lay) ((void(__thiscall*)(void*))VTS(lay, 4))(lay);
+        layout94 = lay;
+        if (old) ((void(__thiscall*)(void*))VTS(old, 8))(old);
+      }
     }
+    struct Key3 { unsigned a, b, c; } key3;
+    key3.c = g_1527824;
+    key3.a = 0xc1966e00;
+    key3.b = 0x510a95b;
+    ((LayoutObj*)layout94)->Init((unsigned*)&key3, 1, 0x5b598fa);
   }
-  struct Key3 { unsigned a, b, c; } key3;
-  key3.c = g_1527824;
-  key3.a = 0xc1966e00;
-  key3.b = 0x510a95b;
-  ((LayoutObj*)layout94)->Init((unsigned*)&key3, 1, 0x5b598fa);
   ((cSPUILayout*)layout94)->SetParentWin((EA::UTFWin::IWindow*)((int)ref98), 1, 0x5b598fa);
   ((LayoutObj*)layout94)->SetReloadCallback((void*)(void (__cdecl*)(FeedItem_s0066_9430*, int, bool))ReloadCallback, this);
   ReloadCallback(this, layout94, 1);

@@ -820,6 +820,36 @@ cFeedCategory* cUIMissionCard::GetCurrent()
 // @ 0x005c98a0
 void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
 {
+  void __cdecl CenterWindow_00806ca0(UIWindowInterface* w, UIPoint p);
+  typedef eastl::vector<EA::UTFWinControls::IWinButton*, eastl::sp_vector_allocator> BtnVec;
+  typedef eastl::vector<UIWindowInterface*, eastl::sp_vector_allocator> WinVec;
+  typedef eastl::vector<SP::cSPPaletteCategoryUI_s005c_1d70*, eastl::sp_vector_allocator> CatVec;
+  typedef eastl::vector<float, eastl::sp_vector_allocator> FloatVec;
+
+  struct LocalHelpers {
+    static cVec2 GetTargetButtonPosition(const cSPPaletteSubCategoryUI* self, int i) {
+      if (i > self->mSelectedIndex) {
+        return cVec2(0.0f, (self->mBottomHidden - self->mTopVisible) -
+                           (float)((int)((const BtnVec*)&self->mVec30)->size() - i) * self->mStep);
+      }
+      return cVec2(0.0f, (float)i * self->mStep);
+    }
+    static EA::RectT<float> GetSubCategoryWindowArea(const cSPPaletteSubCategoryUI* self, int i) {
+      EA::RectT<float> r;
+      r.mLeft = 0.0f;
+      r.mTop = (*(BtnVec*)&self->mVec30)[i]->AsIWindow()->GetPhysicalArea().mBottom;
+      if ((i >> 30) & 1) r.mRight = self->mBottomVisible - self->mTopHidden;
+      else if ((i >> 29) & 1) r.mRight = self->mBottomVisible - self->mTopHidden;
+      else if ((i >> 28) & 1) r.mRight = self->mBottomVisible - self->mTopHidden;
+      else r.mRight = self->mBottomVisible - self->mTopHidden;
+      if (i == (int)((const BtnVec*)&self->mVec30)->size() - 1)
+        r.mBottom = self->mBottomHidden - self->mTopVisible;
+      else
+        r.mBottom = (*(BtnVec*)&self->mVec30)[i + 1]->AsIWindow()->GetPhysicalArea().mTop;
+      return r;
+    }
+  };
+
   // delta = clamp((float)deltaMs * 0.01f, 0.0f, 1.0f)
   const float delta = SseSaturate((float)deltaMs * kScrollRate, kRealOne);
 
@@ -828,91 +858,65 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
     // Array sizes disagree: nothing to animate.
   } else {
     // Pass 1: slide each entry toward its slot, then move it to the lerped point.
-    const int count = (int)(mVec30.mpEnd - mVec30.mpBegin);
+    const int count = (int)((BtnVec*)&mVec30)->size();
     for (int i = 0; i < count; ++i) {
-      float target;
-      if (mSelectedIndex < i)
-        target = (mBottomHidden - mTopVisible) - (float)(count - i) * mStep;
-      else
-        target = (float)i * mStep;
-
-      void* const item = mVec30.mpBegin[i];
-      typedef UIWindowInterface* (__thiscall *GetObjFn)(void*);
-      UIWindowInterface* const obj = vslot<GetObjFn>(item, 0x10)(item);
-
-      const cVec2 point = GetWindowLocation(obj);
-      const float x = point.x - point.x * delta;
-      const float y = point.y + (target - point.y) * delta;
-
-      void* const obj2 = vslot<GetObjFn>(item, 0x10)(item);
-      typedef void (__thiscall *SetPosFn)(void*, float, float);
-      vslot<SetPosFn>(obj2, 0x64)(obj2, x, y);
+      const cVec2 target = LocalHelpers::GetTargetButtonPosition(this, i);
+      cVec2 point = GetWindowLocation((UIWindowInterface*)(*(BtnVec*)&mVec30)[i]->AsIWindow());
+      point.x += (target.x - point.x) * delta;
+      point.y += (target.y - point.y) * delta;
+      (*(BtnVec*)&mVec30)[i]->AsIWindow()->SetPosition(point.x, point.y);
     }
 
     // Pass 2: stretch each window between the current and next entry, then fade it.
-    const int wcount = (int)(mVec58.mpEnd - mVec58.mpBegin);
+    const int wcount = (int)((WinVec*)&mVec58)->size();
     for (int i = 0; i < wcount; ++i) {
-      typedef void* (__thiscall *GetObjFn)(void*);
-      typedef void* (__thiscall *GetBoxFn)(void*);
-      void* const item = mVec30.mpBegin[i];
-      void* const obj = vslot<GetObjFn>(item, 0x10)(item);
-      const float top = *(float*)((char*)vslot<GetBoxFn>(obj, 0x38)(obj) + 0xc);
-      const float mid = mBottomVisible - mTopHidden;
+      const EA::RectT<float> area = LocalHelpers::GetSubCategoryWindowArea(this, i);
+      const UIPoint sum(area.mLeft + area.mRight, area.mBottom + area.mTop);
+      float sx;
+      if (sum.x > kHalf) sx = sum.x * kHalf;
+      else if (sum.x < kHalf) sx = sum.x * kHalf;
+      else sx = sum.x * kHalf;
+      CenterWindow_00806ca0((*(WinVec*)&mVec58)[i], UIPoint(sx, sum.y * kHalf));
 
-      float bottom;
-      if (i == (int)(mVec30.mpEnd - mVec30.mpBegin) - 1) {
-        bottom = mBottomHidden - mTopVisible;
-      } else {
-        void* const nitem = mVec30.mpBegin[i + 1];
-        void* const nobj = vslot<GetObjFn>(nitem, 0x10)(nitem);
-        bottom = *(float*)((char*)vslot<GetBoxFn>(nobj, 0x38)(nobj) + 4);
-      }
-
-      UIWindowInterface* const window = mVec58.mpBegin[i];
-      CenterWindowAtPoint(window, mid * kHalf, (bottom + top) * kHalf);
-
-      float ratio = (bottom - top) / mClipHeight;
+      float ratio = (area.mBottom - area.mTop) / mClipHeight;
       if (ratio == 0.0f)
         ratio = kMinRatio;
-      SetWindowScaleXY(window, kRealOne, ratio);
+      SetWindowScaleXY((*(WinVec*)&mVec58)[i], kRealOne, ratio);
 
-      float alpha = GetAlpha(window);
-      float weight = mVec80.mpBegin[i];
-      if (weight != kRealOne)
-        weight = (weight - alpha) * delta * kHalf + alpha;
-      SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)window, weight);
-      ((SP::cSPPaletteCategoryUI_s005c_1d70*)mVec6c.mpBegin[i])->SetVisibility(ratio > kScrollRate);
+      float alpha = GetAlpha((*(WinVec*)&mVec58)[i]);
+      if ((*(FloatVec*)&mVec80)[i] != kRealOne)
+        alpha = ((*(FloatVec*)&mVec80)[i] - alpha) * delta * kHalf + alpha;
+      else
+        alpha = (*(FloatVec*)&mVec80)[i];
+      SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)(*(WinVec*)&mVec58)[i], alpha);
+      (*(CatVec*)&mVec6c)[i]->SetVisibility(alpha > kScrollRate);
     }
   }
 
   // Refresh every category UI.
-  const int ccount = (int)(mVec6c.mpEnd - mVec6c.mpBegin);
+  const int ccount = (int)((CatVec*)&mVec6c)->size();
   for (int i = 0; i < ccount; ++i)
-    ((SP::cSPPaletteCategoryUI_s005c_1d70*)mVec6c.mpBegin[i])->Update(deltaMs);
+    (*(CatVec*)&mVec6c)[i]->Update(deltaMs);
 
   // Pick each entry's icon from its state flags and push it to the window.
-  const int icount = (int)(mVec30.mpEnd - mVec30.mpBegin);
+  const int icount = (int)((BtnVec*)&mVec30)->size();
   for (int i = 0; i < icount; ++i) {
-    void* const item = mVec30.mpBegin[i];
-    typedef unsigned (__thiscall *GetFlagsFn)(void*);
-    const unsigned flags = vslot<GetFlagsFn>(item, 0x20)(item);
-    void* image;
+    const unsigned flags = (*(BtnVec*)&mVec30)[i]->GetButtonState();
     if (flags & 4) {
       if (flags & 2)
-        image = g_1516838 + 0x54;
+        SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)(g_1516838 + 0x54), -1);
       else if (flags & 8)
-        image = g_1516838 + 0x48;
+        SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)(g_1516838 + 0x48), -1);
       else
-        image = g_1516838 + 0x30;
+        SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)(g_1516838 + 0x30), -1);
     } else {
       if (flags & 2)
-        image = g_1516838 + 0x24;
+        SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)(g_1516838 + 0x24), -1);
       else if (flags & 8)
-        image = g_1516838 + 0x18;
+        SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)(g_1516838 + 0x18), -1);
       else
-        image = g_1516838;
+        SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)g_1516838, -1);
     }
-    SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)image, -1);
   }
 }
 

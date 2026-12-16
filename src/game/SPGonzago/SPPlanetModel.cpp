@@ -2202,37 +2202,54 @@ void cPlanetModel_s00b7_ea80::FUN_f060(Vec3* out, const Vec3* v, float* frac)
     out->z = gNoSurfacePosition.z;
 }
 
+struct HTNode_00b7f510;
+struct HTView_00b7f510 {
+    unsigned int m00;
+    HTNode_00b7f510** mpBucketArray;     // +0x04
+    unsigned int mnBucketCount;      // +0x08
+    unsigned int mnElementCount;     // +0x0c
+    unsigned int mRehashPolicy[3];   // +0x10
+    void* mpFreeList;                // +0x1c
+    unsigned int m20;
+    void* mpPoolBegin;               // +0x24
+    void* mpPoolEnd;                 // +0x28
+    unsigned int mnNodeSize;         // +0x2c
+    void* mpInlineBuckets;           // +0x30
+};
+struct PoolLink_00b7f510 { PoolLink_00b7f510* mpNext; };
+struct Pool_00b7f510 {
+    PoolLink_00b7f510* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_00b7f510*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_00b7f510*)p;
+    }
+};
 // @ 0x00b7f510
 void cPlanetModel_s00b7_ea80::FUN_f510(unsigned n)
 {
-    int table = FUN_00b7f4a0(n);
-    unsigned i = 0;
-    if (*(unsigned*)((char*)this + 8) != 0) {
-        do {
-            int node = *(int*)(*(int*)((char*)this + 4) + i * 4);
-            while (node) {
-                unsigned h = (unsigned)(*(int*)(node + 8) * 0xfd + *(int*)node * 0x25 + *(int*)(node + 4)) % n;
-                *(int*)(*(int*)((char*)this + 4) + i * 4) = *(int*)(node + 0x20);
-                *(int*)(node + 0x20) = *(int*)(table + h * 4);
-                *(int*)(table + h * 4) = node;
-                node = *(int*)(*(int*)((char*)this + 4) + i * 4);
-            }
-            i++;
-        } while (i < *(unsigned*)((char*)this + 8));
-    }
-    int p = *(int*)((char*)this + 4);
-    if (*(unsigned*)((char*)this + 8) > 1 && p != *(int*)((char*)this + 0x30)) {
-        if (p >= *(int*)((char*)this + 0x24) && p < *(int*)((char*)this + 0x28)) {
-            *(int*)p = *(int*)((char*)this + 0x1c);
-            *(int*)((char*)this + 0x1c) = p;
-            *(int*)((char*)this + 4) = table;
-            *(unsigned*)((char*)this + 8) = n;
-            return;
+    // eastl hashtable::DoRehash over the fixed hashtable layout.
+    HTView_00b7f510* const h = (HTView_00b7f510*)this;
+    HTNode_00b7f510** const pNewBucketArray = (HTNode_00b7f510**)(FUN_00b7f4a0(n));
+    for (unsigned int i = 0; i < h->mnBucketCount; ++i) {
+        HTNode_00b7f510* pNode;
+        while ((pNode = h->mpBucketArray[i]) != 0) {
+            const int* const k = (const int*)pNode;
+            const unsigned int nNewBucketIndex = (unsigned int)(k[2] * 0xfd + k[0] * 0x25 + k[1]) % n;
+            h->mpBucketArray[i] = *(HTNode_00b7f510**)((char*)pNode + 0x20);
+            *(HTNode_00b7f510**)((char*)pNode + 0x20) = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
-        operator_delete__((void*)p);
     }
-    *(int*)((char*)this + 4) = table;
-    *(unsigned*)((char*)this + 8) = n;
+    void* const pOld = h->mpBucketArray;
+    if (h->mnBucketCount > 1 && pOld != h->mpInlineBuckets) {
+        if ((const char*)pOld >= (const char*)h->mpPoolBegin && (const char*)pOld < (const char*)h->mpPoolEnd)
+            reinterpret_cast<Pool_00b7f510*>(&h->mpFreeList)->deallocate(pOld);
+        else
+            operator_delete__(pOld);
+    }
+    h->mnBucketCount = n;
+    h->mpBucketArray = pNewBucketArray;
 }
 
 // @ 0x00b7f5c0

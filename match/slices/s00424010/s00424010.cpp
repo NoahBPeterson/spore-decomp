@@ -28,10 +28,15 @@ struct Vector3 { float x, y, z; Vector3(const Vector3& o); };                   
 struct Elem24 {
     Vector3 a, b;
     Elem24(const Elem24& o);                                                       // 0x00511140
+    Elem24& operator=(const Elem24& o) { b = o.b; a = o.a; return *this; }
 };
 // View of the same record whose copy is done member by member (assignment copies b, then a).
+// a Vector3 whose copy constructor is an inline forwarder to the out-of-line one
+struct Vector3W : Vector3 {
+    Vector3W(const Vector3W& o) : Vector3(o) {}
+};
 struct Elem24Inl {
-    Vector3 a, b;
+    Vector3W a, b;
     Elem24Inl& operator=(const Elem24Inl& o) { b = o.b; a = o.a; return *this; }
 };
 Elem24* __cdecl UninitCopy24(Elem24* first, Elem24* last, Elem24* dest);          // 0x00424340
@@ -40,6 +45,7 @@ Elem24* __cdecl UninitMove24(Elem24* first, Elem24* last, Elem24* dest);        
 struct Vec24 {
     Elem24* mpBegin; Elem24* mpEnd; Elem24* mpCap; Alloc alloc;
     void DoInsertValue(Elem24* pos, const Elem24& v);
+    void DoFree(Elem24* p, unsigned n);
 };
 inline void dealloc24(Elem24* p, unsigned n) { if (((int*)p)[-1]) { void* q = p; EASTL_allocator_deallocate(q); } }
 inline void free24(Elem24* p, unsigned n) { if (p) dealloc24(p, n); }
@@ -64,27 +70,80 @@ inline Elem24* Vec24_Move(Elem24* first, Elem24* last, Elem24* dest)
     return e;
 }
 
-// @ 0x00424010  (not byte-exact: the inline copy of the two Vector3 members at the end of the
-//               vector stores the sub-object address in a temp in the original)
-void Vec24::DoInsertValue(Elem24* pos, const Elem24& v)
+// eastl's inlined copy_backward / uninitialized_copy wrappers as retail's /Od body keeps them
+namespace v24_424010 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+template <typename T>
+inline void WalkBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialDestructor = false;
+    T* f;
+    T* d = dest;
+    for (f = first; f != last; ++f, ++d) {
+    }
+}
+template <typename T>
+inline T* UninitCopyBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialCopy = false;
+    T* result = UninitMove24(first, last, dest);
+    ScratchSlots<2>();
+    WalkBack(first, last, dest);
+    return result;
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}  // namespace v24_424010
+inline void Vec24::DoFree(Elem24* p, unsigned n)
+{
+    if (p && ((unsigned*)p)[-1])
+        v24_424010::FreeBlock(p, n * sizeof(Elem24));
+}
+
+// @ 0x00424010
+void Vec24::DoInsertValue(Elem24* position, const Elem24& value)
 {
     if (mpEnd != mpCap) {
-        const Elem24* iter = &v;
-        if (iter >= pos && iter < mpEnd) ++iter;
-        ::new((void*)mpEnd) Elem24Inl(*(Elem24Inl*)(mpEnd - 1));
-        Vec24_CopyBack(pos, mpEnd - 1, mpEnd);
-        *(Elem24Inl*)pos = *(const Elem24Inl*)iter;
+        const Elem24* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) Elem24Inl(*(Elem24Inl*)(mpEnd - 1));
+        v24_424010::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
         ++mpEnd;
     } else {
-        unsigned tag1 = (unsigned)(mpEnd - mpBegin);
-        unsigned ret = (tag1 > 0) ? tag1 * 2 : 1;
-        Elem24* pD = ret ? (Elem24*)AllocatorAllocate(&alloc, ret * 0x18, 4, 0) : 0;
-        Elem24* pv = UninitCopy24(mpBegin, pos, pD);
-        ::new((void*)pv) Elem24(v);
-        ++pv;
-        pv = Vec24_Move(pos, mpEnd, pv);
-        free24(mpBegin, mpCap - mpBegin);
-        mpBegin = pD; mpEnd = pv; mpCap = pD + ret;
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Elem24* const pNewData = nNewSize ? (Elem24*)AllocatorAllocate(&alloc, nNewSize * sizeof(Elem24), 4, 0) : 0;
+        Elem24* pNewEnd = UninitCopy24(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Elem24(value);
+        ++pNewEnd;
+        v24_424010::ScratchSlots<10>();
+        pNewEnd = v24_424010::UninitCopyBack(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (unsigned)(mpCap - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
     }
 }
 

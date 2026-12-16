@@ -433,18 +433,17 @@ void cAddressRepCache::DoFreeNodes(cHashNode** ppBuckets, uint32_t nBucketCount)
     for (uint32_t i = 0; i < nBucketCount; i++) {
         cHashNode* pNode = ppBuckets[i];
         while (pNode) {
-            cHashNode* pNext = pNode->mpNext;
-            cWString* pBlock = &pNode->mValue.mBlocks[4];
+            cHashNode* pCurrent = pNode;
+            pNode = pNode->mpNext;
+            cWString* pBlock = &pCurrent->mValue.mBlocks[4];
             int k = 3;
             do {
-                cWString* s = pBlock - 1;
-                int nBytes = (int)((char*)s->mpEnd - (char*)s->mpBegin);
-                if (nBytes > 1 && s->mpBegin) operator delete[](s->mpBegin);
                 --pBlock;
+                int nBytes = (int)((char*)pBlock->mpEnd - (char*)pBlock->mpBegin);
+                if (nBytes > 1 && pBlock->mpBegin) operator delete[](pBlock->mpBegin);
                 --k;
             } while (k >= 0);
-            operator delete[](pNode);
-            pNode = pNext;
+            operator delete[](pCurrent);
         }
         ppBuckets[i] = 0;
     }

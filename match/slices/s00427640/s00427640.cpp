@@ -47,11 +47,12 @@ struct CopyBackwardAlgo
 struct V3i { uint32_t x, y, z; V3i(const V3i& s); };    // Vector3_CopyCtor at 0x004098a0
 struct ElemPair;
 struct ElemPairX { uint32_t w[6]; ElemPairX(const ElemPairX& s); };   // same layout; out-of-line copy ctor FUN_00511140
+// a V3i whose copy constructor is an inline forwarder to the out-of-line one
+struct V3iW : V3i { V3iW(const V3iW& o) : V3i(o) {} };
 struct ElemPair
 {
-    V3i a;
-    V3i b;
-    ElemPair(const ElemPair& s) : a(s.a), b(s.b) { ScratchSlots<1>(); }
+    V3iW a;
+    V3iW b;
     ElemPair& operator=(const ElemPair& s) { b = s.b; a = s.a; return *this; }
 };
 ElemPair* __cdecl MoveRangePair1(ElemPair* first, ElemPair* pos, ElemPair* dest);   // FUN_00424340
@@ -81,48 +82,78 @@ struct VecPair
     Allocator mAllocator;
     ElemPair* mInline;
 
-    void DoFreeRange(ElemPair* p, uint32_t /*n*/)
+    static void FreeBlock(void* p, uint32_t) { void* pBlock = p; AllocatorDeallocate(pBlock); }
+    void DoFreeRange(ElemPair* p, uint32_t n)
     {
-        if (p)
-        {
-            if (p != mInline)
-            {
-                void* q = p;
-                AllocatorDeallocate(q);
-            }
-        }
+        if (p && (p != mInline))
+            FreeBlock(p, n * sizeof(ElemPair));
     }
     void DoInsertValue(ElemPair* pos, const ElemPair* value);
     void Free();
 };
 
-// @ 0x00427640
-void VecPair::DoInsertValue(ElemPair* pos, const ElemPair* value)
-{
-    if (mEnd != mCapacity)
+namespace vp_427640 {
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
     {
-        const ElemPair* v = value;
-        if (v >= pos && v < mEnd)
-            ++v;
-
-        new (mEnd) ElemPair(*(mEnd - 1));
-        CopyBackwardAlgo<ElemPair>::CopyBackward(pos, mEnd - 1, mEnd);
-        *pos = *v;
-        ++mEnd;
+        while (last != first)
+            *--dest = *--last;
+        return dest;
     }
-    else
-    {
-        uint32_t prevCount = mEnd - mBegin;
-        uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
-        ElemPair* result = newCount ? (ElemPair*)AllocatorAllocate(&mAllocator, newCount * sizeof(ElemPair), 4, 0) : 0;
-        ElemPair* nCount = MoveRangePair1(mBegin, pos, result);
-        new (nCount) ElemPairX(*(const ElemPairX*)value);   // FUN_00511140
-        nCount = nCount + 1;
-        nCount = UninitMovePair(pos, mEnd, nCount);
-        DoFreeRange(mBegin, mCapacity - mBegin);
-        mBegin = result;
-        mEnd = nCount;
-        mCapacity = result + newCount;
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+template <typename T>
+inline void WalkBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialDestructor = false;
+    T* f;
+    T* d = dest;
+    for (f = first; f != last; ++f, ++d) {
+    }
+}
+template <typename T>
+inline T* UninitCopyBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialCopy = false;
+    T* result = MoveRangePair2(first, last, dest);
+    ScratchSlots<2>();
+    WalkBack(first, last, dest);
+    return result;
+}
+}  // namespace vp_427640
+
+// @ 0x00427640
+void VecPair::DoInsertValue(ElemPair* position, const ElemPair* value)
+{
+    if (mEnd != mCapacity) {
+        const ElemPair* pValue = value;
+        if ((pValue >= position) && (pValue < mEnd))
+            ++pValue;
+        ::new ((void*)mEnd) ElemPair(*(mEnd - 1));
+        vp_427640::CopyBackward(position, mEnd - 1, mEnd);
+        *position = *pValue;
+        ++mEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        ElemPair* const pNewData = nNewSize ? (ElemPair*)AllocatorAllocate(&mAllocator, nNewSize * sizeof(ElemPair), 4, 0) : 0;
+        ElemPair* pNewEnd = MoveRangePair1(mBegin, position, pNewData);
+        ::new ((void*)pNewEnd) ElemPairX(*(const ElemPairX*)value);   // FUN_00511140
+        ++pNewEnd;
+        ScratchSlots<10>();
+        pNewEnd = vp_427640::UninitCopyBack(position, mEnd, pNewEnd);
+        DoFreeRange(mBegin, (uint32_t)(mCapacity - mBegin));
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCapacity = pNewData + nNewSize;
     }
 }
 

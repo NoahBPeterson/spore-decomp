@@ -363,6 +363,18 @@ struct IntVec3 {
             operator delete[](mpBegin);
     }
 };
+struct IntVec5 {                   // eastl vector<int> with its allocator (name, flags)
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCap;
+    const char* mpAllocName;
+    int mnAllocFlags;
+    ~IntVec5()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
 struct VertexRec {                 // 0x20 bytes
     uint32_t pad00[4];
     int mCount;                    // +0x10
@@ -2281,17 +2293,109 @@ int __cdecl FUN_00b63f70(int base, int n)
     return -1;
 }
 
+// Havok reflection views for the shape-builder lookup below.
+struct hkSbKeySource {
+    void* Get();                                           // 0x00fc8380
+};
+extern hkSbKeySource g_hkSbKeySource;                      // 0x016e603c
+struct hkSbMember {
+    void* mName;                                           // +0x00
+    void* mpClass;                                         // +0x04
+    void* mFlags;                                          // +0x08
+};
+struct hkSbMemberList {
+    hkSbMember* mpData;                                    // +0x00
+    int mnSize;                                            // +0x04
+};
+struct hkSbObject {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual hkSbMemberList* GetMembers(void* pKey);        // +0x10
+};
+struct hkSbClassLookup {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void* FindClass(void* pName);                  // +0x0c
+};
+struct hkSbRegistry {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual hkSbClassLookup* GetClassLookup();             // +0x10
+};
+extern hkSbRegistry* g_hkSbRegistry;                       // 0x016e60a8
+struct hkSbBool {
+    char mBool;
+    operator bool() const { return mBool != 0; }
+};
+struct hkSbBaseClass {
+    hkSbBool isSuperClass(void* pClass);                   // 0x01080300
+};
+extern hkSbBaseClass g_hkSbBaseClass;                      // 0x016e5454
+
 // @ 0x00b63fb0
+// Returns the first member class that derives from the shape base class, or 0.
 extern "C" int __cdecl FUN_00b63fb0(void* a) throw(...)
-{ (void)a; return 0; }
+{
+    hkSbObject* pObject = (hkSbObject*)a;
+    hkSbMemberList* pList = pObject->GetMembers(g_hkSbKeySource.Get());
+    if (pList != 0) {
+        int nCount = pList->mnSize;
+        for (int i = 0; i < nCount; ++i) {
+            void* const* ppClass = &pList->mpData[i].mpClass;
+            void* pClass = g_hkSbRegistry->GetClassLookup()->FindClass(*ppClass);
+            if (pClass != 0 && g_hkSbBaseClass.isSuperClass(pClass)) {
+                void* pResult = *ppClass;
+                if (pResult != 0)
+                    return (int)pResult;
+            }
+        }
+    }
+    return 0;
+}
 
 // @ 0x00b64040
 void __cdecl FUN_00b64040()
 {}
 
 // @ 0x00b64390
+// Counts a mesh's vertices (into *b) and the primitives of its index lists (into *c).
 __declspec(noinline) void __cdecl FUN_00b64390(void* a, int* b, int* c)
-{ (void)a; *b = 0; *c = 0; }
+{
+    Mesh* m = (Mesh*)a;
+    *b = 0;
+    *c = 0;
+    int e = FindVertexIndex(m, 1, 0xffffffff, 3, 0xe);
+    if (e < 0)
+        return;
+    *b += m->mpVert[e].mCount;
+    IntVec5 prims;
+    prims.mpBegin = 0;
+    prims.mpEnd = 0;
+    prims.mpCap = 0;
+    FindPrimitives(m, (IntVec3*)&prims, -1, 4, -1);
+    int n = (int)(prims.mpEnd - prims.mpBegin);
+    for (int i = 0; i < n; ++i) {
+        Prim14* p = &m->mpPrimBegin[prims.mpBegin[i]];
+        int t = p->mType;
+        int q;
+        if (t > 0) {
+            if (t < 10) {
+                if (t == 9)
+                    q = t - 8;
+                else
+                    q = (g_PrimTab84[t] - p->mStart + p->mEnd) / g_PrimTab90[t];
+            } else
+                q = 0;
+        } else
+            q = 0;
+        *c += q;
+    }
+}
 
 // @ 0x00b647e0
 hkShapeBuilderMap* GetShapeBuilderMap()

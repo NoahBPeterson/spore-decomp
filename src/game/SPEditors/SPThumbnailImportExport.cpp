@@ -2568,6 +2568,14 @@ void MapWK::Insert(IterBool* out, const ValueWK& v, bool)
   ((char*)out)[8] = 1;
 }
 
+static __forceinline NodeKW* FindNode_5f95a0(NodeKW* pNode, const ValueKW& v)
+{
+  for (; pNode; pNode = pNode->next) {
+    if (v.k.a == pNode->k.a && v.k.b == pNode->k.b && v.k.c == pNode->k.c)
+      return pNode;
+  }
+  return 0;
+}
 // @ 0x005f95a0
 void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
 {
@@ -2579,22 +2587,18 @@ void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
   if (node)
     new (node) ValueKW(*(const PairKW*)&v);
   node->next = 0;
-  NodeKW* head = mBuckets[idx];
-  NodeKW* p = head;
-  for (; p; p = p->next) {
-    if (v.k.a == p->k.a && v.k.b == p->k.b && v.k.c == p->k.c)
-      break;
-  }
-  if (p) {
-    node->next = p->next;
-    p->next = node;
-  } else {
-    node->next = head;
+  NodeKW* const pNodePrev = FindNode_5f95a0(mBuckets[idx], v);
+  if (pNodePrev == 0) {
+    node->next = mBuckets[idx];
     mBuckets[idx] = node;
+  } else {
+    node->next = pNodePrev->next;
+    pNodePrev->next = node;
   }
   ++mCount;
-  out->it[0] = (int)node;
-  out->it[1] = (int)&mBuckets[idx];
+  IterBool* __restrict const pOut = out;
+  pOut->it[0] = (int)node;
+  pOut->it[1] = (int)(mBuckets + idx);
 }
 
 // @ 0x005f9680

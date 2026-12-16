@@ -32,3 +32,4 @@
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661180@@YADPAX0@Z  00661180  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661390@Vec34@@QAEPAU1@PAU1@@Z  00661390  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?GetSupportedFilterTypes@cSPUIFeedFilter_s0065_f970@@QAEXH@Z  006600c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?DoMessage@EventLog@@QAEXXZ  0065fd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

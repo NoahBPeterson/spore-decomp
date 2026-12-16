@@ -143,3 +143,4 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?PostSelectionMessages@Panel_s0041_11e0@SendSel@@QAEXPAUParams@2@MM@Z  004111e0  /Od /MD /Gy /TP /Ob1 /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??4Obj_s0041_1b90@A@@QAEAAU01@ABU01@@Z  00411b90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?HandleKey@EditorList@@QAE_NPBUResourceKey@@PBUKeyFlags@@@Z  0040a590  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?BuildRope@Builder@A@@QAEHPAUNode@2@HHIIIH@Z  00412900  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
