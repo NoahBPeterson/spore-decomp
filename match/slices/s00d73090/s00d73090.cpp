@@ -305,7 +305,10 @@ public:
     uint8_t  pad_b50[0xb64 - 0xb50];                     // +0xb50..+0xb64
     uint8_t  mFlagB64;                                   // +0xb64
 
-    void  SetToolFacing(float x, float y, float z);      // 0x00c227f0
+    struct Vec3c_s00d7_3ec0 : Vector3 {   // copied member by member (movss), in place in the argument area
+        Vec3c_s00d7_3ec0(const Vec3c_s00d7_3ec0& o) { x = o.x; y = o.y; z = o.z; }
+    };
+    void  SetToolFacing(Vec3c_s00d7_3ec0 dir);           // 0x00c227f0 (Vector3 by value)
     uint8_t GetFlagB64();                                // 0x00c0b700  (byte at +0xb64)
     bool  HasSocialAction();                             // 0x00c22850
     void  SetToolArg(int a);                             // 0x00c22860
@@ -366,11 +369,17 @@ struct AutoRefCount {
     void Assign(void* p);                                // 0x00b5f950
 };
 
+// the 24-byte agent reference RemoveAgent takes by value: the agent map and the slot index, then 4 more dwords
+struct AgentSlot_s00d7_3ec0 { uint32_t mKey; void* mpAgent; };
+struct AgentRef_s00d7_3ec0 {
+    void***  mpMap;
+    uint32_t mIndex;
+    uint32_t m08, m0c, m10, m14;
+};
 // base behaviour whose RemoveAgent we forward to
 class cBehaviorSpaceTurret {
 public:
-    void RemoveAgent(void* a1, uint32_t a2, uint32_t a3,
-                     uint32_t a4, uint32_t a5, uint32_t a6);   // 0x00d7a020 (ret 0x18)
+    void RemoveAgent(AgentRef_s00d7_3ec0 ref);           // 0x00d7a020 (24-byte arg by value, ret 0x18)
 };
 
 int  __cdecl SetupHotSpot(Vector3* pos, int a);         // 0x00c9afb0 (static, caller cleans)
@@ -378,7 +387,8 @@ int  HotSpotGetClosest(Vector3* pos, float a);           // 0x00c8f040
 void* AgentOrderFirstPending(void* mgr);                 // 0x00bca2c0
 struct cOrderNodePos { Vector3* AgentOrderNodePos(); };  // 0x00cce910 (thiscall, ecx = the node's +0x39 member)
 void  HotSpotGetPos(Vector3* out, int key);              // 0x00c9af80
-void* AgentVecPush(int a, void* vec);                    // 0x00b3d2b0
+struct cFishSpot;
+cFishSpot* AgentVecPush();                               // 0x00b3d2b0 (no arguments: mov eax,[g]; ret)
 cSurfaceSampler* SamplerFromPos(uint32_t key);           // 0x00c94430
 void  ClearSamplerCell(cSurfaceSampler* s, unsigned idx); // 0x00d726e0
 
@@ -512,8 +522,7 @@ public:
     bool CheckAgent(void* agent);                            // 0x00d7a010
     void PreAction_A();                                      // 0x00d739c0
     bool PreAction_B(void* agent);                           // 0x00d73ca0
-    void RemoveAgent(void* agentMap, uint32_t idx, uint32_t a,
-                     uint32_t b, uint32_t c, uint32_t d);    // 0x00d73ec0
+    void RemoveAgent(AgentRef_s00d7_3ec0 ref);           // 0x00d73ec0
 };
 
 } // namespace SP
@@ -671,12 +680,9 @@ bool SP::cTribeGameBehaviorFish::PreAction_B(void* agentRaw)
 }
 
 // @ 0x00d73ec0
-void SP::cTribeGameBehaviorFish::RemoveAgent(void* agentMap, uint32_t idx, uint32_t a,
-                                             uint32_t b, uint32_t c, uint32_t d)
+void SP::cTribeGameBehaviorFish::RemoveAgent(AgentRef_s00d7_3ec0 ref)
 {
-    void* root  = ((void**)agentMap)[0];
-    void* block = ((void**)root)[idx >> 7];
-    void* agent = *(void**)((char*)block + (idx & 0x7f) * 8 + 4);
+    void* const& agent = ((AgentSlot_s00d7_3ec0*)(*ref.mpMap)[ref.mIndex >> 7])[ref.mIndex & 0x7f].mpAgent;
 
     if (agent != 0) {
         cSPCreatureCitizen* citizen =
@@ -687,10 +693,8 @@ void SP::cTribeGameBehaviorFish::RemoveAgent(void* agentMap, uint32_t idx, uint3
 
             void** key = &citizen->mAgentKey;
             cAgentInfo* info = mAgentInfoMap.FindOrAdd((uint32_t*)&key);
-            if ((uint32_t)mLastTime != 0xffffffffu) {
-                cSurfaceSampler* sampler = SamplerFromPos((uint32_t)mLastTime);
-                ClearSamplerCell(sampler, (unsigned)info->mStateTime);
-            }
+            if (mLastTime != 0xffffffffffffffffull)
+                ClearSamplerCell(SamplerFromPos((uint32_t)mLastTime), (unsigned)info->mStateTime);
 
             uint8_t flag = info->mFlag_2a;
             info->mStateTime = -1;
@@ -698,25 +702,23 @@ void SP::cTribeGameBehaviorFish::RemoveAgent(void* agentMap, uint32_t idx, uint3
 
             bool social = citizen->HasSocialAction();
             citizen->SetToolArg(1);
-            citizen->SetToolFacing(DAT_0169eee0, DAT_0169eee4, DAT_0169eee8);
+            citizen->SetToolFacing(*(cSPCreatureCitizen::Vec3c_s00d7_3ec0*)&DAT_0169eee0);   // the 3 floats at 0x0169eee0
 
             if (handle != 0) {
                 if (eng->Radius() == 0.0f) {
-                    void* spot = AgentVecPush((int)(size_t)handle, eng);
-                    ((cFishSpot*)spot)->Cleanup(handle, eng);
+                    AgentVecPush()->Cleanup(handle, eng);
                 } else if (!social) {
                     citizen->PerformSocialAction((int)(size_t)handle, -1);
                     mWaterCheckDistance += *(float*)((char*)handle + 0x134);
                 }
             }
 
-            int spot = info->mHotSpotKey;
-            citizen->GetTribe()->FindSpot(0xd, spot);
+            citizen->GetTribe()->FindSpot(0xd, info->mHotSpotKey);
             citizen->GetTribe()->TribeSpotRemove(0xd, citizen);
         }
     }
 
-    ((cBehaviorSpaceTurret*)this)->RemoveAgent(agentMap, idx, a, b, c, d);
+    ((cBehaviorSpaceTurret*)this)->RemoveAgent(ref);
 }
 
 
