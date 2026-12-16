@@ -5,7 +5,7 @@
 // 0109aca0  hkDiscreteSimulation::recoverFromStepFailure  (ret 8,   this = simulation)
 // 0109ae00  recursive add-reference walker over a small step-info pair
 // 0109ae60  hkWorldObject::removeReference
-// 0109ae80  broadphase-handle "less than" predicate (returns byte* out)
+// 0109ae80  broadphase-handle "less than" predicate (returns hkBool)
 // 0109aed0  hkArray::insert (0x14-byte elements)
 // 0109afe0  hkWorldOperationQueue::enqueue (ret 4)
 // 0109b3e0  hkWorldOperationQueue::hkWorldOperationQueue (this = queue, arg = ctx)
@@ -346,23 +346,28 @@ void hkRefBase::removeReference()
     }
 }
 
-// @ 0x0109ae80
-// Less-than predicate on the broadphase handles reached through two step records.
-// Out byte is 1 when param_2 < param_3.
-void FUN_0109ae80(hkUint8* out, hkUint8* param_2, hkUint8* param_3)
+// Havok's hkBool (a char with a bool constructor): returned by value through a hidden pointer
+class hkBool
 {
-    hkUint32 a0 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(param_2 + 4) + 0x5c) + 0x20);
-    hkUint32 a1 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(param_3 + 4) + 0x5c) + 0x20);
+public:
+    hkBool() {}
+    hkBool(bool b) : m_bool(b ? 1 : 0) {}
+private:
+    char m_bool;
+};
 
-    if (a0 < a1) { *out = 1; return; }
-    if (a0 == a1) {
-        hkUint32 v2 = *(hkUint32*)(*(hkUint32*)(param_2 + 8) + 0x5c);
-        hkUint32 v3 = *(hkUint32*)(*(hkUint32*)(param_3 + 8) + 0x5c);
-        hkUint16 b0 = *(hkUint16*)(v2 + 0x20);
-        hkUint16 b1 = *(hkUint16*)(v3 + 0x20);
-        if (b0 < b1) { *out = 1; return; }
-    }
-    *out = 0;
+// @ 0x0109ae80
+// Less-than predicate on the broadphase handles reached through two step records: true when a sorts before b.
+hkBool FUN_0109ae80(hkUint8* a, hkUint8* b)
+{
+    hkUint32 a0 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(a + 4) + 0x5c) + 0x20);
+    hkUint32 b0 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(b + 4) + 0x5c) + 0x20);
+    hkBool less;
+    if (a0 >= b0 && (a0 != b0 || *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(a + 8) + 0x5c) + 0x20) >= *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(b + 8) + 0x5c) + 0x20)))
+        less = false;
+    else
+        less = true;
+    return less;
 }
 
 // @ 0x0109aed0
