@@ -5,7 +5,7 @@
 ?FUN_011eaf70@@YAXPAXPAH1PAI@Z 011eaf70
 ?StaticAtomTable_Fixup@@YAXPAUStaticAtomMembers@@@Z 011eb040
 ?rw_ArenaTypeRegistry_Find@@YAPAUArenaTypeReg@@PAUrw_ArenaTypeRegistry@@I@Z 011eb0a0
-?Add@rw_ArenaTypeRegistry@@QAEPAUArenaTypeReg@@I@Z 011eb110
+?rw_ArenaTypeRegistry_Add@@YAXPAUrw_ArenaTypeRegistry@@I@Z 011eb110
 ?FUN_011eb180@@YAXPAH@Z 011eb180
 ?FUN_011eb1d0@@YAXPAHI@Z 011eb1d0
 ?FUN_011eb2f0@@YAXPAHI@Z 011eb2f0
