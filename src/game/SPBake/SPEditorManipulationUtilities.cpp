@@ -12234,16 +12234,18 @@ void ConvertToMatrix(void* quat, void* outMatrix)
 // @ 0x004a96d0
 bool AllChildrenNoFlag(cSPEditorBlock_s004a_89e0* block)
 {
-    if (block == 0) return false;
-    if (!block->IsFlagSet(0xb)) return false;
-    BlockVec_s004a_89e0& v = block->mChildren;
-    int i = 0;
-    int n = v.mpEnd - v.mpBegin;
-    for (; i < n; ++i) {
-        cSPEditorBlock_s004a_89e0* elem = v.mpBegin[i];
-        if (elem->IsFlagSet(0xb) || elem->IsFlagSet(0xc)) return false;
+    if (block != 0 && block->IsFlagSet(0xb)) {
+        BlockVec_s004a_89e0& v = block->mChildren;
+        int i = 0;
+        int n = v.mpEnd - v.mpBegin;
+        for (; i < n; ++i) {
+            cSPEditorBlock_s004a_89e0* elem = v[i];
+            if (elem->IsFlagSet(0xb) || elem->IsFlagSet(0xc)) return false;
+        }
+        return true;
+    } else {
+        return false;
     }
-    return true;
 }
 
 // @ 0x004a9840
