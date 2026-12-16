@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00b75f70  129  introsort Hoare-partition helper (Vec3* first/last, Vec3 pivot by value, comparator fn-ptr); complete, 155B vs 163B -- MSVC mixed movss/int register allocation around the swap loop differs; equiv: UNSUPPORTED (0/400 valid inputs; our code faults on fetch of the generated comparator)
 00b76160  552  SP::cSPSimPlanetHighLOD::InitForPlanet; complete, 658B vs 665B; ~15 calls + vcalls over two EASTL containers; block layout differs; equiv: WEAK (233 valid, 11.8% coverage, no mismatch)
 00b764e0  54  hashtable iterator advance helper (sret It8, ret 0x14); complete, 69B vs 77B -- original builds the by-value It8 arg with `sub esp,8` + mov, ours with two pushes; equiv: WEAK (222 valid, 48.1% coverage, no mismatch)
 00b76620  125  eastl fixed hashtable erase(key) returning the removed-element count; complete, 130B vs 137B -- original hoists the initial bucket-null test and reloads the key each iteration; equiv: WEAK (273 valid, 55.8% coverage, no mismatch)

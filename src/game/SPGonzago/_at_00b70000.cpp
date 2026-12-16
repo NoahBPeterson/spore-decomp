@@ -4833,21 +4833,35 @@ void E16Vector::Insert(char* at, unsigned n, const void* value)
     }
 }
 
-// @ 0x00b75f70
-Vec3_s00b7_5f70* __cdecl FUN_00b75f70(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, Vec3_s00b7_5f70 pivot, bool (__cdecl* comp)(const Vec3_s00b7_5f70*, const Vec3_s00b7_5f70*))
+Vec3_s00b7_5f70* __cdecl FUN_00b75f70(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, Vec3_s00b7_5f70 pivot, bool (__cdecl* comp)(const Vec3_s00b7_5f70*, const Vec3_s00b7_5f70*)); // 0x00b75f70, the old view for the callers
+// a Vector3 with a memberwise copy ctor (copies are movss) and the implicit dword assignment
+struct V3_b75f70 {
+    float x, y, z;
+    V3_b75f70(const V3_b75f70& v) : x(v.x), y(v.y), z(v.z) {}
+};
+template <typename T>
+inline void IterSwap_b75f70(T* a, T* b)
 {
-    Vec3_s00b7_5f70* l = last;
-    Vec3_s00b7_5f70* f = first;
-    for (;;) {
-        while (comp(f, &pivot)) ++f;
-        do { --l; } while (comp(&pivot, l));
-        if (f >= l) return f;
-        Vec3_s00b7_5f70 tmp = *f;
-        *f = *l;
-        *l = tmp;
-        ++f;
+    T temp(*a);
+    *a = *b;
+    *b = temp;
+}
+// @ 0x00b75f70
+V3_b75f70* __cdecl FUN_00b75f70(V3_b75f70* first, V3_b75f70* last, V3_b75f70 pivotValue, bool (__cdecl* compare)(const V3_b75f70*, const V3_b75f70*))
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(first, &pivotValue))
+            ++first;
+        --last;
+        while (compare(&pivotValue, last))
+            --last;
+        if (first >= last)
+            return first;
+        IterSwap_b75f70(first, last);
     }
 }
+
 
 // @ 0x00b76020
 void __cdecl FUN_00b76020(void** base, void** cur, void** end, Vec3_s00b7_5f70 p)
