@@ -437,8 +437,10 @@ void cEventModifierPrimitiveFootTypeBase::ModifyEventWithFootName(char* footName
         ((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fa0ab, &id);
         GetSystemAT()->GetFootName(id);
     }
-    if (!footName) footName = gDefaultFootName;
-    Append(dst, capacity, footName, true);
+    if (footName)
+        Append(dst, capacity, footName, true);
+    else
+        Append(dst, capacity, gDefaultFootName, true);
     uint32_t surface;
     ((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fa0b1, &surface);
     char* s = (surface & 1) ? gStrSurfaceA : gStrSurfaceB;
