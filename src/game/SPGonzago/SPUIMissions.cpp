@@ -4074,13 +4074,15 @@ void cUIMissionCardPanel::ShowAllCards()
 // @ 0x00e15b90
 void cUIMissionCardPanel::ExpandMissionCard(int missionId)
 {
-    int count = (int)(mpCardsEnd - mpCardsBegin);
-    for (int i = 0; i < count; ++i) {
-        cUICard* pCard = mpCardsBegin[i].mpObject;
-        if (pCard == nullptr)
+    int n = (int)(mpCardsEnd - mpCardsBegin);
+    for (int i = 0; i < n; ++i) {
+        CardRef& slot = mpCardsBegin[i];
+        if (!slot.mpObject)
             continue;
-        cUICardMissionCard* pTarget = (cUICardMissionCard*)pCard->FindChild(0x334c6eec);
-        if (pTarget != nullptr && pTarget->mMissionId == missionId) {
+        cUICardMissionCard* pTarget = (cUICardMissionCard*)slot.mpObject->FindChild(0x334c6eec);
+        if (!pTarget)
+            continue;
+        if (pTarget->mMissionId == missionId) {
             pTarget->ExpandCard(true);
             return;
         }

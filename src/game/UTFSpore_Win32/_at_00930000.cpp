@@ -1862,11 +1862,16 @@ static void WStr_EraseRange(WStr_s0093_d740* t, unsigned pos, unsigned n)
 namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetUInt16(const unsigned short* p)
 {
-    VAR_PRELUDE(3, 2)
+    if (mFlags & 4) {
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
+    }
+    if ((mFlags & 2) && mTypeId != 3) { Construct(3, 0, p, 2, 1); return this; }
+    unsigned short f = mFlags & 2;
     unsigned short v = *p;
-    mFlags = f;
     *(unsigned short*)&value0 = v;
     mTypeId = 3;
+    mFlags = f;
     return this;
 }
 }  // namespace EA
@@ -1875,11 +1880,16 @@ Variant_s0093_d740* Variant_s0093_d740::SetUInt16(const unsigned short* p)
 namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetUInt8(const unsigned char* p)
 {
-    VAR_PRELUDE(5, 1)
+    if (mFlags & 4) {
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
+    }
+    if ((mFlags & 2) && mTypeId != 5) { Construct(5, 0, p, 1, 1); return this; }
+    unsigned short f = mFlags & 2;
     unsigned char v = *p;
-    mFlags = f;
     *(unsigned char*)&value0 = v;
     mTypeId = 5;
+    mFlags = f;
     return this;
 }
 }  // namespace EA
@@ -1888,11 +1898,16 @@ Variant_s0093_d740* Variant_s0093_d740::SetUInt8(const unsigned char* p)
 namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetInt8(const unsigned char* p)
 {
-    VAR_PRELUDE(6, 1)
+    if (mFlags & 4) {
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
+    }
+    if ((mFlags & 2) && mTypeId != 6) { Construct(6, 0, p, 1, 1); return this; }
+    unsigned short f = mFlags & 2;
     unsigned char v = *p;
-    mFlags = f;
     *(unsigned char*)&value0 = v;
     mTypeId = 6;
+    mFlags = f;
     return this;
 }
 }  // namespace EA
@@ -1901,11 +1916,16 @@ Variant_s0093_d740* Variant_s0093_d740::SetInt8(const unsigned char* p)
 namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetUInt16b(const unsigned short* p)
 {
-    VAR_PRELUDE(7, 2)
+    if (mFlags & 4) {
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
+    }
+    if ((mFlags & 2) && mTypeId != 7) { Construct(7, 0, p, 2, 1); return this; }
+    unsigned short f = mFlags & 2;
     unsigned short v = *p;
-    mFlags = f;
     *(unsigned short*)&value0 = v;
     mTypeId = 7;
+    mFlags = f;
     return this;
 }
 }  // namespace EA

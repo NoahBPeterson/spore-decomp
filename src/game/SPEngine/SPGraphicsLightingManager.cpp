@@ -4624,8 +4624,7 @@ static __forceinline void LConfigGrow8(LConfigVec_s0070_de90* self, unsigned n, 
 // @ 0x0070e060
 void LConfigVec_s0070_de90::Resize(unsigned n)
 {
-    unsigned sz = (unsigned)(mpEnd - mpBegin);
-    if (n > sz)
+    if (n > (unsigned)(mpEnd - mpBegin))
     {
         LConfigGrow8(this, n, LConfig());
     }

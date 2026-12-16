@@ -58,3 +58,5 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Assign@VBlk@@QAEAAU1@ABU1@@Z  00ba3550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Assign@VBlk8@@QAEAAU1@ABU1@@Z  00ba3620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?InsertionSortSimpleC@@YAXPAUElemC@@0P6A_NPBU1@1@Z@Z  00ba7880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?setup@SimObj@@QAEPAU1@PAX0@Z  00ba0570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?InsertAt@VBlk@@QAEPAXPADPBUWKey@@@Z  00ba43b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

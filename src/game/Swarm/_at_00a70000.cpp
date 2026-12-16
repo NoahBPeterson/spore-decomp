@@ -1310,22 +1310,20 @@ int MapInfo::SumCounts()
 }
 
 // @ 0x00a76fb0
+struct RectHalf_00a76fb0 { float a, b, c; };
+struct Rect_00a76fb0 { RectHalf_00a76fb0 lo, hi; };
 void MapInfo::GetRect(float* out)
 {
-    float v[6];
-    v[0] = m18;
-    v[1] = m20;
-    v[2] = m1c;
-    v[3] = m24;
-    v[4] = 0.0f;
-    v[5] = 0.0f;
-
-    out[0] = v[0];
-    out[1] = v[1];
-    out[2] = v[2];
-    out[3] = v[3];
-    out[4] = v[4];
-    out[5] = v[5];
+    Rect_00a76fb0 t;
+    t.lo.a = m18;
+    t.lo.b = m20;
+    t.lo.c = m1c;
+    t.hi.a = m24;
+    t.hi.b = 0.0f;
+    t.hi.c = 0.0f;
+    Rect_00a76fb0* dst = (Rect_00a76fb0*)out;
+    dst->hi = t.hi;
+    dst->lo = t.lo;
 }
 
 // @ 0x00a77020

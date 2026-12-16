@@ -625,7 +625,7 @@ hkListShape::~hkListShape()
 // ---- hkFastMeshShape --------------------------------------------------------------------
 // FastMesh keeps its triangles in one float4-vertex, 16-bit-index subpart referenced by +0x24.
 class hkFastMeshShape : public hkMeshShape { public:
-    hkFastMeshShape(int finishLoadedFlag);
+    hkFastMeshShape(hkFinishLoadedObjectFlag f) : hkMeshShape(f) {}
     virtual const hkShape* getChildShape(uint32_t key, char (&buffer)[512]) const;
 };
 
@@ -668,12 +668,11 @@ const hkShape* hkFastMeshShape::getChildShape(uint32_t key, char (&buffer)[512])
 void hkFastMeshShape_constructFinishLoaded(hkFastMeshShape* self)
 {
     if (self != 0) {
-        new ((hkMeshShape*)self) hkMeshShape(1);
-        *(void**)self = (void*)0x014a4060;
+        hkFinishLoadedObjectFlag flag(1);
+        new (self) hkFastMeshShape(flag);
     }
 }
 
-hkFastMeshShape::hkFastMeshShape(int finishLoadedFlag) : hkMeshShape(1) {}
 
 // ---- hkCylinderShape / misc -------------------------------------------------------------
 // Only the virtuals used here; the cylinder's geometry is in slice s010c90a0.

@@ -20,7 +20,6 @@
 0057f6c0 2217 complete SaveModel; same 112 calls/vcall slots/constants in order, size 3120 vs 3119; ebx/ebp const-register swap, refcount dec spelled sub, minor scheduling, frame 0x294 vs 0x29c
 00582250 2048 complete; /O2 register allocation and frame size (0xa0 vs 0xc0) differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00582fe0 1665 complete; /O2 register allocation (holder/skin swapped), frame 0xbc vs 0xa0, x87 fild/fidiv angle arithmetic and merged tail differ
-00584160 52 complete but not byte-exact (register/size mismatch in resize helper)
 00586b00 1546 complete; frame 0x2c vs 0x30 and register allocation differ
 00587270 1584 complete; branch layout / register allocation differ; difftest WEAK (335 valid, no mismatch, 4.3% coverage: guard this+0x38c in {0,6} rarely holds on random objects; fix: per-method callee annotations)
 00589ce0 836 complete; large function, frame/register allocation differs

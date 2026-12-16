@@ -2215,13 +2215,18 @@ void AsyncLoader::WrapDf0(int)
         b334 = 1;
 }
 
+struct Rec7cIter_00765 {
+    Rec7c* p;
+    Rec7cIter_00765& operator++() { ++p; return *this; }
+    Rec7c& operator*() const { return *p; }
+};
 // @ 0x00765230
-extern "C" void __cdecl UninitializedFillRec7c(Rec7c* p, unsigned count, const Rec7c& value) throw(...)
+extern "C" void __cdecl UninitializedFillRec7c(Rec7cIter_00765 first, unsigned n, const Rec7c& a) throw(...)
 {
-    for (unsigned i = count; i > 0; --i) {
-        if (p)
-            new ((void*)p) Rec7c(value);
-        p = (Rec7c*)((char*)p + 0x7c);
+    Rec7cIter_00765 cur = first;
+    for (; n > 0; --n, ++cur) {
+        void* v = &*cur;
+        new (v) Rec7c(a);
     }
 }
 

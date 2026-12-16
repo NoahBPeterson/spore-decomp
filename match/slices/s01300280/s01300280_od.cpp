@@ -336,6 +336,9 @@ void init_154fbe4()
     *(int*)g_154fc74 = 1;
 }
 
+// Inlined in retail, which adds the two parts at run time (this file is built without optimization).
+__forceinline int AddInt(int a, int b) { return a + b; }
+
 // @ 0x01300e00
 void init_154fe1c()
 {
@@ -344,7 +347,7 @@ void init_154fe1c()
     *(void**)g_154fe24 = (void*)g_1418fd8;
     *(int*)g_154fe28 = 0xff1173c;
     *(short*)g_154fe2c = 0x13;
-    *(int*)g_154fe30 = 0x14 + 0x584;
+    *(int*)g_154fe30 = AddInt(0x14, 0x584);
     *(int*)g_154fe34 = 1;
 }
 
@@ -416,6 +419,6 @@ void init_15501e4()
     *(void**)g_15501ec = (void*)g_1441580;
     *(int*)g_15501f0 = 0xff1173c;
     *(short*)g_15501f4 = 0x13;
-    *(int*)g_15501f8 = 0x14 + 0xa890;
+    *(int*)g_15501f8 = AddInt(0x14, 0xa890);
     *(int*)g_15501fc = 1;
 }

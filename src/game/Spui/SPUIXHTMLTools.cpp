@@ -439,16 +439,15 @@ uint32_t ResFinder::FindByExt(wchar_t* name)
 BoolVec* BoolVec::Init(const BoolVec& other)
 {
     mpBegin = 0;
-    mpEnd = 0;
+    mpEnd = mpBegin;
     mpCapacity = 0;
     mAllocator = other.mAllocator;
-    uint32_t size = (uint32_t)(other.mpEnd - other.mpBegin);
-    const uint8_t* pSrc = other.mpBegin;
-    const uint8_t* pEnd = other.mpEnd;
-    ReserveBuffer(size + 1);
+    uint8_t* pEnd = other.mpEnd;
+    uint8_t* pSrc = other.mpBegin;
+    ReserveBuffer((uint32_t)(pEnd - pSrc) + 1);
     uint8_t* dst = mpBegin;
-    VectorBool_DoInsertValue(dst, pSrc, size);
-    mpEnd = dst + (pEnd - pSrc);
+    VectorBool_DoInsertValue(dst, pSrc, (uint32_t)(pEnd - pSrc));
+    mpEnd = (dst - pSrc) + pEnd;
     *mpEnd = 0;
     return this;
 }

@@ -300,33 +300,60 @@ EffectDb::EffectDb()
     m90  = 0;
 }
 
+// eastl::vector<T>::operator=, written once for the element types below. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+struct Calls_00a6b9a0 {
+    static __forceinline Rec84* Realloc(void* v, unsigned n, const Rec84* first, const Rec84* last) { return ((Rec84Vec*)v)->AllocCopy84(n, (Rec84*)first, (Rec84*)last); }
+    static __forceinline void DestroyValues(void* v, Rec84* first, Rec84* last) { ((Rec84Vec*)v)->DestroyRange(first, last); }
+    static __forceinline void Free(Rec84* p) { operator_delete__(p); }
+    static __forceinline Rec84* Copy(const Rec84* first, const Rec84* last, Rec84* dest) { return ((Rec84*(__cdecl*)(const Rec84*, const Rec84*, Rec84*))Copy84)(first, last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)UninitCopy84; }
+};
+
 // @ 0x00a6b9a0
 Rec84Vec& Rec84Vec::operator=(const Rec84Vec& o)
 {
-    if (this != &o) {
-        unsigned n = (unsigned)(o.mpEnd - o.mpBegin);
-        if (n > (unsigned)(mpCap - mpBegin)) {
-            Rec84* buf = AllocCopy84(n, o.mpBegin, o.mpEnd);
-            DestroyRange(mpBegin, mpEnd);
-            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                operator_delete__(mpBegin);
-            mpEnd   = buf + n;
-            mpBegin = buf;
-            mpCap   = buf + n;
-        } else {
-            unsigned have = (unsigned)(mpEnd - mpBegin);
-            if (have < n) {
-                void* tmp;
-                Copy84(o.mpBegin, o.mpBegin + have, mpBegin);
-                UninitCopy84(&tmp, o.mpBegin + have, o.mpEnd, mpEnd, o.mpEnd);
-                mpEnd = mpBegin + n;
-            } else {
-                Copy84(o.mpBegin, o.mpEnd, mpBegin);
-                DestroyRange(mpBegin + n, mpEnd);
-                mpEnd = mpBegin + n;
-            }
-        }
-    }
+    typedef EastlVectorAssign<Rec84, Calls_00a6b9a0> Vector;
+    *(Vector*)this = (const Vector&)o;
     return *this;
 }
 

@@ -352,8 +352,23 @@ struct Weighted {
 };
 struct Float3 { float x, y, z; };
 typedef char (__thiscall *TC_Char_IPtr)(void*, int, int*);
+struct BucketNode {                  // hash chain node: key at +0, next at +0x40
+    uint32_t    mKey;
+    uint8_t     mPad04[0x3c];
+    BucketNode* mpNext;
+};
 struct BucketArray {
-    int* FUN_00b93980(int buckets);      // 0x00b93980 allocate
+    uint32_t     mWord0;                // +0x00
+    BucketNode** mpBuckets;             // +0x04
+    uint32_t     mnBucketCount;         // +0x08
+    uint8_t      mPad0c[0x10];          // +0x0c
+    void*        mpFreeList;            // +0x1c
+    uint32_t     mWord20;               // +0x20
+    void*        mpPoolBegin;           // +0x24
+    void*        mpPoolEnd;             // +0x28
+    uint32_t     mWord2c;               // +0x2c
+    void*        mpBucketEnd;           // +0x30 (inline bucket buffer)
+    BucketNode** FUN_00b93980(int buckets);      // 0x00b93980 allocate
     void FUN_00b939f0(int buckets);
 };
 // ---- items of slice s00b930c0 end
@@ -2786,32 +2801,30 @@ float* FUN_00b938d0(float* out, int* prop, int mode, float fx, float fy, float f
 }
 
 // @ 0x00b939f0
-void BucketArray::FUN_00b939f0(int param_2)
+void BucketArray::FUN_00b939f0(int newBucketCount)
 {
-    int* self = (int*)this;
-    int* buckets = (int*)FUN_00b93980(param_2);
-    for (u32 i = 0; i < (u32)self[2]; ++i) {
-        int* p = *(int**)(self[1] + i * 4);
-        while (p != 0) {
-            unsigned rem = (unsigned)p[0] % (unsigned)param_2;
-            int* next = (int*)p[0x10];
-            *(int*)(self[1] + i * 4) = (int)next;
-            p[0x10] = buckets[rem];
-            buckets[rem] = (int)p;
-            p = *(int**)(self[1] + i * 4);
+    BucketNode** const buckets = FUN_00b93980(newBucketCount);
+    for (u32 i = 0; i < mnBucketCount; ++i) {
+        BucketNode* p;
+        while ((p = mpBuckets[i]) != 0) {
+            const u32 rem = p->mKey % (u32)newBucketCount;
+            mpBuckets[i] = p->mpNext;
+            p->mpNext = buckets[rem];
+            buckets[rem] = p;
         }
     }
-    int* old = (int*)self[1];
-    if ((u32)self[2] > 1 && old != (int*)self[0x30 / 4]) {
-        if (old < (int*)self[0x24 / 4] || old >= (int*)self[0x28 / 4]) {
-            operator delete[](old);
+    BucketNode** const old = mpBuckets;
+    if (mnBucketCount > 1 && old != mpBucketEnd) {
+        if ((void*)old >= mpPoolBegin && (void*)old < mpPoolEnd) {
+            *(void**)old = mpFreeList;
+            mpFreeList = old;
+            _ReadWriteBarrier();
         } else {
-            *old = self[0x1c / 4];
-            self[0x1c / 4] = (int)old;
+            operator delete[](old);
         }
     }
-    self[1] = (int)buckets;
-    self[2] = param_2;
+    mnBucketCount = newBucketCount;
+    mpBuckets = buckets;
 }
 
 // @ 0x00b93a90

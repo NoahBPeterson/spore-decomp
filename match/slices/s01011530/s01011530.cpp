@@ -457,44 +457,57 @@ VecAutoRef* VecAutoRef::Assign(const VecAutoRef& o)
 // The two conditional temporaries of the wstring initialiser are each freed
 // through operator_delete_ when their capacity check says they are heap blocks.
 //
+// 16-byte string, built as in 0x00c19b60: ctor = empty range, dtor frees a heap block longer than one char.
+struct cWStrTmp : cWString {
+    void* mAlloc;
+    __forceinline cWStrTmp()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCap = 0;
+        RangeInitialize(0);
+    }
+    __forceinline ~cWStrTmp()
+    {
+        if (((char*)mpCap - (char*)mpBegin & ~1) > 2 && mpBegin)
+            operator_delete_(mpBegin);
+    }
+};
+
+// Function-scope copy of that string: copy construction only.
+struct cWStrKey : cWString {
+    void* mAlloc;
+    __forceinline cWStrKey(const cWStrTmp& o)
+    {
+        CopyCtor(&o);
+    }
+};
+
 // @ 0x01011db0
 char __cdecl FUN_01011db0(cXmlWriter* writer, const wchar_t* name, cShockList* list)
 {
     char ok = 1;
-
-    if (list->mpBegin == list->mpEnd)
-        return ok;
-
-    cWString text;
-    if (name == 0) {
-        cWString empty;
-        empty.mpBegin = 0;
-        empty.mpEnd   = 0;
-        empty.mpCap   = 0;
-        empty.RangeInitialize(0);
-        text.CopyCtor(&empty);
-        if (((int)((char*)empty.mpCap - (char*)empty.mpBegin) & 0xfffffffe) > 2 && empty.mpBegin != 0)
-            operator_delete_(empty.mpBegin);
-    } else {
-        cWString conv;
-        ConvertToString16(&conv, name, -1);
-        text.CopyCtor(&conv);
-        if (((int)((char*)conv.mpCap - (char*)conv.mpBegin) & 0xfffffffe) > 2 && conv.mpBegin != 0)
-            operator_delete_(conv.mpBegin);
+    if (list->mpBegin != list->mpEnd) {
+        cWStrKey key = name != 0 ? ((cWStrTmp (__cdecl*)(const wchar_t*, int))ConvertToString16)(name, -1) : cWStrTmp();
+        cXmlWriter* volatile* wp = (cXmlWriter* volatile*)&writer;
+        cXmlWriter* w = *wp;
+        const wchar_t* nm = key.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != key.mpEnd)
+            w->BeginBlock(nm);
+        else
+            w->BeginBlock(L"list");
+        tGrobShockData* it = list->mpBegin;
+        tGrobShockData* const end = list->mpEnd;
+        for (; it != end; ++it)
+            ok = ok && FUN_00ac8050(w, 0, it);
+        if (nm != key.mpEnd)
+            w->EndBlock(nm);
+        else
+            w->EndBlock(L"list");
+        if (((char*)key.mpCap - (char*)nm & ~1) > 2 && nm)
+            operator_delete_((void*)nm);
     }
-
-    const wchar_t* block = (text.mpBegin == text.mpEnd) ? L"list" : text.mpBegin;
-
-    writer->BeginBlock(block);
-    for (tGrobShockData* it = list->mpBegin; it != list->mpEnd; ++it) {
-        if (ok)
-            ok = FUN_00ac8050(writer, 0, it);
-    }
-    writer->EndBlock(block);
-
-    if (((int)((char*)text.mpCap - (char*)text.mpBegin) & 0xfffffffe) > 2 && text.mpBegin != 0)
-        operator_delete_(text.mpBegin);
-
     return ok;
 }
 

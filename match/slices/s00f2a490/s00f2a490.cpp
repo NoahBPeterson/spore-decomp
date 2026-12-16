@@ -531,29 +531,29 @@ struct TreeLike {
     void insert(uint* key, uint* val);
 };
 
+// Retail order: [0], then [2], then [1].
+static inline bool TreeKeyLess(const uint* a, const uint* b)
+{
+    if (a[0] == b[0]) {
+        if (a[2] == b[2])
+            return a[1] < b[1];
+        return a[2] < b[2];
+    }
+    return a[0] < b[0];
+}
+
 // @ 0x00f2afc0
 void TreeLike::insert(uint* key, uint* val)
 {
     int* end = mpEnd;
-    int* pos;
-    if (key != (uint*)end) {
-        bool less = *val < *key;
-        if (*val == *key && (less = val[2] < key[2], val[2] == key[2]))
-            less = val[1] < key[1];
-        if (less) {
-            pos = (int*)FUN_00f27fc0((int)mpBegin, (int)key, (int*)val, mFlag);
-            goto check;
-        }
-    }
-    pos = (int*)FUN_00f27fc0((int)key, (int)end, (int*)val, mFlag);
-check:
-    if (pos != end) {
-        bool less = *val < *(uint*)pos;
-        if (*val == *(uint*)pos && (less = val[2] < ((uint*)pos)[2], val[2] == ((uint*)pos)[2]))
-            less = val[1] < ((uint*)pos)[1];
-        if (!less)
-            return;
-    }
+    bool less = false;
+    if (key != (uint*)end)
+        less = TreeKeyLess(val, key);
+    int* pos = less
+        ? (int*)FUN_00f27fc0((int)mpBegin, (int)key, (int*)val, mFlag)
+        : (int*)FUN_00f27fc0((int)key, (int)end, (int*)val, mFlag);
+    if (pos != end && !TreeKeyLess(val, (uint*)pos))
+        return;
     ((Vec18*)this)->insert((Elem18*)pos, *(const Elem18*)val);
 }
 

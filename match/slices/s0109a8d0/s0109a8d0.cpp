@@ -314,27 +314,24 @@ struct StepObj {
     virtual void v20(void* other);                              // +0x20
 };
 
-void __stdcall FUN_0109ae00(StepRec** param_1)
+static inline void* stepArg(StepRec* r) { return (hkUint8*)r + r->m_off5; }
+static inline StepObj* stepObj(StepRec* r)
 {
-    StepRec* a = param_1[0];
-    hkUint8 kind = a->m_kind;
-    if (kind == 3) {
-        StepRec* b = param_1[1];
-        if (b->m_kind == kind)
-            return;
-        if (a->m_kind == kind) {
-            hkUint8* ap = (hkUint8*)a + a->m_off5;
-            StepObj* ao = (StepObj*)(*(hkUint32*)(ap + 0x10) + (hkUint32)ap);
-            ao->v20((hkUint8*)b + b->m_off5);
-        }
+    hkUint8* p = (hkUint8*)r + r->m_off5;
+    return (StepObj*)(*(hkUint32*)(p + 0x10) + (hkUint32)p);
+}
+void __stdcall FUN_0109ae00(StepRec** p)
+{
+    if (p[0]->m_kind == 3 && p[1]->m_kind == p[0]->m_kind)
+        return;
+    if (p[0]->m_kind == 3)
+    {
+        void* arg = stepArg(p[1]);
+        stepObj(p[0])->v20(arg);
     }
-    StepRec* b2 = param_1[1];
-    if (b2->m_kind == 3) {
-        hkUint8* bp = (hkUint8*)b2 + b2->m_off5;
-        StepObj* bo = (StepObj*)(*(hkUint32*)(bp + 0x10) + (hkUint32)bp);
-        StepRec* a2 = param_1[0];
-        return bo->v20((hkUint8*)a2 + a2->m_off5);
-    }
+    if (p[1]->m_kind != 3)
+        return;
+    return stepObj(p[1])->v20(stepArg(p[0]));
 }
 
 // @ 0x0109ae60

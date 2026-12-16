@@ -5791,14 +5791,16 @@ bool CallbackPair::SetCallbackPair(CallbackPair* self, void* newObj)
         oldArg = *(void**)((char*)self + 0x20);
         *(void**)((char*)self + 0x20) = newObj;
         *(void**)((char*)self + 0x24) = (void*)&FUN_00a02d80;
+        if (oldFn != 0) oldFn(oldArg);
+        return true;
     } else {
         oldFn = *(void(**)(void*))((char*)self + 0x24);
         oldArg = *(void**)((char*)self + 0x20);
         *(void**)((char*)self + 0x20) = 0;
         *(void**)((char*)self + 0x24) = 0;
+        if (oldFn != 0) oldFn(oldArg);
+        return true;
     }
-    if (oldFn != 0) oldFn(oldArg);
-    return true;
 }
 
 // @ 0x00a057f0

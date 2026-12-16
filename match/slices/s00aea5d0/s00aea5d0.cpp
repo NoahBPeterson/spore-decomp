@@ -466,6 +466,7 @@ struct EaString16 {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  void* mAlloc;   // retail's string is 16 bytes: a trailing word the ctors never touch
 
   EaString16(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   EaString16(const EaString16& o);                 // 0x0056e2d0
@@ -479,25 +480,43 @@ struct EaString16 {
 
 EaString16 ConvertToString16(const char* s, int n);   // 0x0093c5a0
 
+extern "C" void __cdecl FUN_0056e2d0(void* dst, const void* src);   // 0x0056e2d0 eastl::basic_string copy ctor
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+// Function-scope copy of the name string: copy construction only, no destructor (the cleanup is done by hand below).
+struct EaKey16 {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  void* mAlloc;
+  EaKey16(const EaString16& o) { ((void (__thiscall*)(void*, const void*))FUN_0056e2d0)(this, &o); }
+};
+
 // @ 0x00aeacc0
 bool SerializeList(CWriter* writer, const char* name, Vec12* list) {
-  bool ok = 1;
-  if (list->mpBegin == list->mpEnd)
-    return ok;
-  EaString16 str = name ? ConvertToString16(name, -1) : EaString16(0);
-  const wchar_t* field = str.empty() ? L"list" : str.mpBegin;
-  ((tc1_t*)(*(void***)writer))[0](writer, (int)field);
-  for (E12* p = list->mpBegin; p != list->mpEnd; p = (E12*)((char*)p + 0xc)) {
-    if (ok != 0) {
-      char r = FUN_00ac8050(writer, 0, p);
-      ok = 1;
-      if (r == 0)
-        ok = 0;
-    } else {
-      ok = 0;
-    }
+  bool ok = true;
+  if (list->mpBegin != list->mpEnd) {
+    EaKey16 key = name ? ConvertToString16(name, -1) : EaString16(0);
+    CWriter* volatile* wp = (CWriter* volatile*)&writer;
+    CWriter* w = *wp;
+    const wchar_t* nm = key.mpBegin;
+    _ReadWriteBarrier();
+    if (nm != key.mpEnd)
+      w->Field(nm);
+    else
+      w->Field(L"list");
+    E12* it = list->mpBegin;
+    E12* const end = list->mpEnd;
+    for (; it != end; ++it)
+      ok = ok && FUN_00ac8050(w, 0, it) != 0;
+    if (nm != key.mpEnd)
+      w->EndField(nm);
+    else
+      w->EndField(L"list");
+    if (((int)((char*)key.mpCapacity - (char*)nm) & ~1) > 2 && nm)
+      op_del((void*)nm);
   }
-  ((tc1_t*)(*(void***)writer))[1](writer, (int)field);
   return ok;
 }
 

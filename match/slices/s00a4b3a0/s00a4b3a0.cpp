@@ -412,16 +412,16 @@ bool g_canvas_setup()
 int openpanel_new(void)
 {
     int x = pd_new(gpOpenpanelClass);
-    if (x == 0)
-        return 0;
-    char name[52];
-    sprintf(name, "d%lx", (unsigned long)x);
-    t_symbol sym;
-    t_symbol* p = gensym(&sym, name);
-    *(uint32_t*)((char*)x + 0x28) = p->s_hash;
-    *(uint32_t*)((char*)x + 0x2c) = (uint32_t)(intptr_t)p->s_name;
-    pd_bind((void*)x, p->s_hash, p->s_name);
-    outlet_new((t_glist*)x, gSymbolSymbol, (void*)&gSymbolSymbolData);
+    if (x) {
+        char name[52];
+        sprintf(name, "d%lx", (unsigned long)x);
+        t_symbol sym;
+        t_symbol* p = gensym(&sym, name);
+        *(uint32_t*)((char*)x + 0x28) = p->s_hash;
+        *(uint32_t*)((char*)x + 0x2c) = (uint32_t)(intptr_t)p->s_name;
+        pd_bind((void*)x, p->s_hash, p->s_name);
+        outlet_new((t_glist*)x, gSymbolSymbol, gSymbolSymbolData);
+    }
     return x;
 }
 

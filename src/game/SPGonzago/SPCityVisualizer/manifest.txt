@@ -50,3 +50,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?QuickSortImpl_d5ab90@@YAXPAUCitySortRef@@0HUCitySortCmp@@@Z  00d5ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?AdjustHeap_d592e0@@YAXPAUCitySortRef@@HHHU1@UCitySortCmp@@@Z  00d592e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?PartialSort_d59da0@@YAXPAUCitySortRef@@00UCitySortCmp@@@Z  00d59da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d58700@@YAXPAPAX0PAX@Z  00d58700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

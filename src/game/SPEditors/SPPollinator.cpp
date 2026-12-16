@@ -2030,9 +2030,11 @@ void DequeBase::DoReallocPtrArray(unsigned int nAdditionalCapacity, Side allocat
     const unsigned int nNewPtrArraySize = mnPtrArraySize + max_alt(mnPtrArraySize, nAdditionalCapacity) + 2;
     StreamPtr** const pNewPtrArray =
         (StreamPtr**)operator new[](nNewPtrArraySize * sizeof(void*), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
-    pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) +
-                     ((allocationSide == kSideFront) ? nAdditionalCapacity : 0);
-    if (mpPtrArray) memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, USED_PTR_SPACE);
+    StreamPtr** pBegin = mItBegin.mpCurrentArrayPtr;
+    StreamPtr** pOld = mpPtrArray;
+    int nFront = ((char*)pBegin - (char*)pOld) >> 2;
+    pPtrArrayBegin = pNewPtrArray + (nFront + ((allocationSide == kSideFront) ? nAdditionalCapacity : 0));
+    if (pOld) memcpy(pPtrArrayBegin, pBegin, USED_PTR_SPACE);
     if (mpPtrArray) operator delete[](mpPtrArray);
     mpPtrArray = pNewPtrArray;
     mnPtrArraySize = nNewPtrArraySize;

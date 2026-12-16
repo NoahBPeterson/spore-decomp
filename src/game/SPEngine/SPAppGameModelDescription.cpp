@@ -1188,9 +1188,13 @@ struct Vec20C : VecM {
 Vec20C::Vec20C(const Vec20C& src)
     : VecM(src.size(), src.get_alloc())
 {
-    OutPtr tmp;
-    VecAssignSplitOut(&tmp.p, src.mpBegin, src.mpEnd, mpBegin, tmp);
-    mpEnd = (SplitCtrl68*)tmp.p;
+    struct Tag { Tag() {} };
+    struct It { void* p; It(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
+    Fn fn = (Fn)VecAssignSplitOut;
+    void* out;
+    fn(&out, It(src.mpBegin), It(src.mpEnd), It(mpBegin), Tag());
+    mpEnd = (SplitCtrl68*)out;
 }
 
 struct GameModelEffect_7d2670 {
@@ -1389,57 +1393,75 @@ void cGameModelEffectCommand::OnEndBlock(char b)
     }
 }
 
+// eastl::vector<T>::operator=, written once for the element types below. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+struct Calls_007d2f90 {
+    static __forceinline AnimCurve* Realloc(void* v, unsigned n, const AnimCurve* first, const AnimCurve* last) { return ((AnimCurve*(__thiscall*)(void*, unsigned, const AnimCurve*, const AnimCurve*))FUN_007d2610)(v, n, first, last); }
+    static __forceinline void DestroyValues(void* v, AnimCurve* first, AnimCurve* last) { ((void(__thiscall*)(void*, AnimCurve*, AnimCurve*))FUN_007d08e0)(v, first, last); }
+    static __forceinline void Free(AnimCurve* p) { operator delete[](p); }
+    static __forceinline AnimCurve* Copy(const AnimCurve* first, const AnimCurve* last, AnimCurve* dest) { return (AnimCurve*)CopyRange12C0((S2C*)first, (S2C*)last, (S2C*)dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_007d11b0; }
+};
+
 // @ 0x007d2f90
 template <> ModelVec<AnimCurve>& ModelVec<AnimCurve>::AssignCopy(const ModelVec<AnimCurve>& src)
 {
-    if (&src == this)
-        return *this;
-    unsigned n = (unsigned)src.size();
-    if (n > (unsigned)(mpCapacity - mpBegin)) {
-        AnimCurve* newData = FUN_007d2610(this, 0, n, src.mpBegin, src.mpEnd);
-        FUN_007d08e0(this, 0, mpBegin, mpEnd);
-        FreeVecBlock(mpBegin);
-        mpBegin = newData;
-        mpEnd = newData + n;
-        mpCapacity = newData + n;
-    } else if (n <= (unsigned)size()) {
-        AnimCurve* p = (AnimCurve*)CopyRange12C0((S2C*)src.mpBegin, (S2C*)src.mpEnd, (S2C*)mpBegin);
-        FUN_007d08e0(this, 0, p, mpEnd);
-        mpEnd = mpBegin + n;
-    } else {
-        unsigned have = (unsigned)size();
-        CopyRange12C0((S2C*)src.mpBegin, (S2C*)(src.mpBegin + have), (S2C*)mpBegin);
-        AnimCurve* cursor;
-        FUN_007d11b0(&cursor, src.mpBegin + have, src.mpEnd, mpEnd, src.mpEnd);
-        mpEnd = mpBegin + n;
-    }
+    typedef EastlVectorAssign<AnimCurve, Calls_007d2f90> Vector;
+    *(Vector*)this = (const Vector&)src;
     return *this;
 }
+struct Calls_007d30d0 {
+    static __forceinline SplitCtrl* Realloc(void* v, unsigned n, const SplitCtrl* first, const SplitCtrl* last) { return ((SplitCtrl*(__thiscall*)(void*, unsigned, const SplitCtrl*, const SplitCtrl*))FUN_007d2500)(v, n, first, last); }
+    static __forceinline void DestroyValues(void* v, SplitCtrl* first, SplitCtrl* last) { ((void(__thiscall*)(void*, SplitCtrl*, SplitCtrl*))FUN_007d0b30)(v, first, last); }
+    static __forceinline void Free(SplitCtrl* p) { operator delete[](p); }
+    static __forceinline SplitCtrl* Copy(const SplitCtrl* first, const SplitCtrl* last, SplitCtrl* dest) { return (SplitCtrl*)CopyRange1320((S68*)first, (S68*)last, (S68*)dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_007d0dd0; }
+};
 
 // @ 0x007d30d0
 template <> ModelVec<SplitCtrl>& ModelVec<SplitCtrl>::AssignCopy(const ModelVec<SplitCtrl>& src)
 {
-    if (&src == this)
-        return *this;
-    unsigned n = (unsigned)src.size();
-    if (n > (unsigned)(mpCapacity - mpBegin)) {
-        SplitCtrl* newData = FUN_007d2500(this, 0, n, src.mpBegin, src.mpEnd);
-        FUN_007d0b30(this, 0, mpBegin, mpEnd);
-        FreeVecBlock(mpBegin);
-        mpBegin = newData;
-        mpEnd = newData + n;
-        mpCapacity = newData + n;
-    } else if (n <= (unsigned)size()) {
-        SplitCtrl* p = (SplitCtrl*)CopyRange1320((S68*)src.mpBegin, (S68*)src.mpEnd, (S68*)mpBegin);
-        FUN_007d0b30(this, 0, p, mpEnd);
-        mpEnd = mpBegin + n;
-    } else {
-        unsigned have = (unsigned)size();
-        CopyRange1320((S68*)src.mpBegin, (S68*)(src.mpBegin + have), (S68*)mpBegin);
-        SplitCtrl* cursor;
-        FUN_007d0dd0(&cursor, src.mpBegin + have, src.mpEnd, mpEnd, src.mpEnd);
-        mpEnd = mpBegin + n;
-    }
+    typedef EastlVectorAssign<SplitCtrl, Calls_007d30d0> Vector;
+    *(Vector*)this = (const Vector&)src;
     return *this;
 }
 
