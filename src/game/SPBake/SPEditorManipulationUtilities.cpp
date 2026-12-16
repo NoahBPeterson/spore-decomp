@@ -972,7 +972,7 @@ struct Vector3_s0049_74e0 : Vector3T_s0049_74e0 {         // cSPVector3
     Vector3_s0049_74e0(const Vector3_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
     Vector3_s0049_74e0(const Vector3T_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
     Vector3_s0049_74e0(float a, float b, float c) { x = a; y = b; z = c; }
-    float& operator[](int i) { return (&x)[i]; }
+    float& operator[](int i) { ScratchSlots<2>(); return (&x)[i]; }
 };
 struct Vec3O_s0049_74e0 {
     float v[3];
@@ -980,6 +980,13 @@ struct Vec3O_s0049_74e0 {
     Vec3O_s0049_74e0& operator=(const Vector3T_s0049_74e0& o);   // 0x004098a0 (the copy constructor's code, folded)
     float& operator[](int i) { return v[i]; }
 };
+struct Vec3A_s0049_74e0 : Vec3O_s0049_74e0 {
+    Vec3A_s0049_74e0(const Vec3O_s0049_74e0& o) : Vec3O_s0049_74e0(o) {}
+};
+inline float Dot_s0049_74e0(const Vec3O_s0049_74e0& a, const Vec3O_s0049_74e0& b) {
+    ScratchSlots<5>();
+    return a.v[0] * b.v[0] + a.v[1] * b.v[1] + a.v[2] * b.v[2];
+}
 struct FlagOwner {
     void SetFlag(int flag, char v);       // 0x00435a10
 };
@@ -998,14 +1005,19 @@ struct BlockRef {
     BlockRef(cSPEditorBlock_s0049_74e0* p) : mp(p) { if (mp) mp->AddRef(); }
     ~BlockRef() { if (mp) mp->Release(); }
 };
+struct BlockAllocTag_s0049_74e0 { BlockAllocTag_s0049_74e0() {} };
 struct BlockVector_s0049_74e0 {
     BlockRef** mpBegin;
     BlockRef** mpEnd;
     BlockRef** mpCapacity;
-    char mAllocator[4];
-    BlockVector_s0049_74e0() : mpBegin(0), mpEnd(0), mpCapacity(0) { char alloc; Init(&alloc); }
-    ~BlockVector_s0049_74e0();                        // 0x00453eb0
-    void Init(const void* alloc);          // 0x00429360 (allocator, ret 4)
+    struct Alloc {                         // +0xc, 8-byte allocator
+        char pad[8];
+        void Init(const void* tag);        // 0x00429360 (ret 4)
+    } mAllocator;
+    BlockVector_s0049_74e0(const BlockAllocTag_s0049_74e0& tag = BlockAllocTag_s0049_74e0())
+        : mpBegin(0), mpEnd(0), mpCapacity(0) { mAllocator.Init(&tag); }
+    ~BlockVector_s0049_74e0() { ScratchSlots<7>(); Destroy(); }
+    void Destroy();                        // 0x00453eb0 (the vector's out-of-line dtor body)
     void reserve(unsigned n);              // 0x004e0880
     void push_back(const BlockRef& r);     // 0x004541f0
 };
@@ -1035,6 +1047,11 @@ struct EString {                           // eastl::basic_string<char>, empty
 };
 struct X982;
 struct Vec3P_s0049_74e0 { float a, b, c; };
+struct DirP_s0049_74e0 {                   // direction stored on the block: built from a cSPVector3
+    float a, b, c;
+    DirP_s0049_74e0(const Vector3T_s0049_74e0& o) { a = o.x; b = o.y; c = o.z; }
+    DirP_s0049_74e0(const Vector3_s0049_74e0& o) { a = o.x; b = o.y; c = o.z; }
+};
 Vec3O_s0049_74e0 normalized_safe(const Vec3O_s0049_74e0& in);                              // 0x00449c20
 Vector3_s0049_74e0* Vec_Mul(Vector3_s0049_74e0* out, Vec3O_s0049_74e0* in, const float* scale);      // 0x0041dca0
 Vector3_s0049_74e0* Vec_Sub(Vector3_s0049_74e0* out, Vector3_s0049_74e0* a, Vector3_s0049_74e0* b);             // 0x0041db10
@@ -1044,9 +1061,22 @@ Vector3_s0049_74e0* Vec_NegateO(Vector3_s0049_74e0* out, Vec3O_s0049_74e0* in); 
 Vector3_s0049_74e0 Vec_Normalize(const Vector3_s0049_74e0& in);                            // 0x00436ce0
 float VectorLength(Vector3_s0049_74e0* v);                                      // 0x0040ae50
 float VectorLength(const Vector3_s0049_74e0& v);                                // 0x0040ae50
+struct LenArg_s0049_74e0 : Vector3T_s0049_74e0 {      // VectorLength's argument type
+    LenArg_s0049_74e0(const Vector3T_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
+};
+float LengthOf_s0049_74e0(const LenArg_s0049_74e0& v);                               // 0x0040ae50
 Vector3Value_s0049_74e0 operator-(const Vector3T_s0049_74e0& a, const Vector3T_s0049_74e0& b);   // 0x0041db10
 Vector3_s0049_74e0 operator*(const Vector3T_s0049_74e0& a, const float& s);                      // 0x0041dca0
 Vec3O_s0049_74e0 Vec_Normalize2(const Vec3O_s0049_74e0& in);                               // 0x00436ce0
+struct Vec3N_s0049_74e0 {                   // Normalize's argument: built from the stored direction
+    float v[3];
+    Vec3N_s0049_74e0(const Vec3O_s0049_74e0& o);   // 0x004098a0
+};
+Vec3O_s0049_74e0 Vec_Normalize3(const Vec3N_s0049_74e0& in);                               // 0x00436ce0
+Vector3_s0049_74e0 operator*(const Vec3O_s0049_74e0& a, const float& s);                      // 0x0041dca0
+Vector3_s0049_74e0& operator+=(Vector3_s0049_74e0& a, const Vector3_s0049_74e0& b);             // 0x0041ddb0
+Vector3Value_s0049_74e0 operator-(const Vec3O_s0049_74e0& a);                                  // 0x00422020
+Vector3Value_s0049_74e0 operator-(const Vector3T_s0049_74e0& a);                               // 0x00422020
 bool BlockBlocked(X982* p);
 int PickBlocks(BlockVector_s0049_74e0* blocks, Vector3_s0049_74e0 a, Vector3_s0049_74e0 b, Vector3_s0049_74e0* hitPos, Vector3_s0049_74e0* hitNormal,
                int* hitBlock, bool* flag, int c);                    // 0x004a4840
@@ -1062,6 +1092,8 @@ struct X982 : cSPEditorBlock_s0049_74e0 {
     char pad144[0x33c - 0x144];
     X982* parent;                          // 0x33c
     X982* Parent() const { return parent; }
+    void SetDir(DirP_s0049_74e0 v) { *(DirP_s0049_74e0*)dir = v; }
+    bool InReach(float len, float tol) { ScratchSlots<1>(); return FUN_0043bc70(len, tol); }
     void** begin;                          // 0x340
     void** end;                            // 0x344
     char pad2[0xdc8 - 0x348];
@@ -1075,6 +1107,7 @@ struct X982 : cSPEditorBlock_s0049_74e0 {
     }
     bool FUN_00435c80();                   // 0x00435c80
     bool FUN_0043bd50(Vec3O_s0049_74e0 v, float f);   // 0x0043bd50
+    bool FitsAt(Vec3A_s0049_74e0 v, float f);   // 0x0043bd50 (argument built by an inline ctor)
     bool FUN_0043bd50(Vector3_s0049_74e0 v, float f); // 0x0043bd50 (inline-copied argument)
     bool FUN_0043bc70(float a, float b);   // 0x0043bc70
     void SetUserOrientation(Matrix3_s0049_74e0 m);          // 0x0043ffa0
@@ -8632,21 +8665,30 @@ char FUN_004973f0(X973* p, void* mat, float f, char flag)
     return result;
 }
 
+// Names in the ray-pick branch come from an /Od slot-order search: zb = hit block index, fb = negated
+// direction, zj = hit normal, sj = hit position, mf = pick result, yc = snapped flag, nf = ray end,
+// nc = ray start, qc = block list.
 // @ 0x004974e0
-bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* outFlag, float tol, char force)
+bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* outFlag, float tol, uint8_t force)
 {
     bool r = false;
     *outFlag = true;
     *outHit = v;
     if (p) {
         if (p->FUN_00435c80()) {
-            if (!p->GetFlag(0x1f) || !p->Parent()) return false;
-            if (!p->Parent()->GetFlag(0x1f)) return false;
-            if (p->Parent()->FUN_00435c80()) return false;
+            if (p->GetFlag(0x1f) && p->Parent()) {
+                if (p->Parent()->GetFlag(0x1f)) {
+                    if (p->Parent()->FUN_00435c80()) return false;
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            }
         }
         Vec3O_s0049_74e0 cur(v);
         r = false;
-        if (p->FUN_0043bd50(cur, tol)) {
+        if (p->FitsAt(cur, tol)) {
             bool ok = true;
             if (p->Parent()) {
                 if (!p->Parent()->GetFlag(0xf)) ok = false;
@@ -8657,57 +8699,44 @@ bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* o
                 if (d[0] != 0.0f || d[1] != 0.0f || d[2] != 0.0f) {
                     d[0] = 0.0f;
                     d = normalized_safe(d);
-                    if (d.v[0] * d.v[0] + d.v[1] * d.v[1] + d.v[2] * d.v[2] > 0.9f) {
+                    if (Dot_s0049_74e0(d, d) > 0.9f) {
                         bool f2 = p->Parent() != 0;
                         if (p->GetFlag(0x1f) && f2) {
                             if (p->GetFlag(0x20)) f2 = false;
                         }
                         if (f2) {
-                            if (p->Parent()->GetFlag(0xa)) {
-                                Vec3O_s0049_74e0 t(*(Vec3O_s0049_74e0*)p->dir);
-                                Vec3O_s0049_74e0 nrm = Vec_Normalize2(t);
-                                float a0 = nrm[0];
-                                if (tol * 0.5f > (float)fabs(a0)) {
-                                    r = true;
-                                    Vector3_s0049_74e0 copy(*(Vector3_s0049_74e0*)&d);
-                                    *(Vec3P_s0049_74e0*)p->dir = *(Vec3P_s0049_74e0*)&copy;
-                                } else {
-                                    r = false;
-                                }
-                            } else {
-                                BlockVector_s0049_74e0 blocks;
-                                blocks.reserve(1);
-                                {
-                                    BlockRef blk(p->Parent());
-                                    blocks.push_back(blk);
-                                }
-                                Vector3_s0049_74e0 start(*(Vector3_s0049_74e0*)&cur);
-                                start[0] = 0.0f;
-                                Vector3_s0049_74e0 end(start);
-                                const float scale = 4.0f;
-                                Vector3_s0049_74e0 mulTmp;
-                                Vec_AddAssign(&end, Vec_Mul(&mulTmp, &d, &scale));
-                                Vector3_s0049_74e0 negTmp;
-                                Vector3_s0049_74e0 negd = *Vec_NegateO(&negTmp, &d);
-                                bool flag = false;
-                                int hitBlock;
-                                Vector3_s0049_74e0 hitPos;
-                                Vector3_s0049_74e0 hitNormal;
-                                int pick = PickBlocks(&blocks, end, negd, &hitPos, &hitNormal, &hitBlock, &flag, 0);
-                                if (pick) {
-                                    Vector3_s0049_74e0 subTmp;
-                                    Vector3_s0049_74e0 dv = *Vec_Sub(&subTmp, &hitPos, &start);
-                                    float len = VectorLength(&dv);
-                                    if (p->FUN_0043bc70(len, tol)) {
-                                        Vector3_s0049_74e0 nn(hitNormal);
-                                        *(Vec3P_s0049_74e0*)p->dir = *(Vec3P_s0049_74e0*)&nn;
-                                        *(Vec3P_s0049_74e0*)outHit = *(Vec3P_s0049_74e0*)&hitPos;
-                                        Vector3_s0049_74e0 negatedNormal;
-                                        p->MoveTo(hitBlock, hitPos, *Vec_Negate(&negatedNormal, &hitNormal), flag);
+                            if (!p->Parent()->GetFlag(0xa)) {
+                                BlockVector_s0049_74e0 qc;
+                                qc.reserve(1);
+                                qc.push_back(BlockRef(p->Parent()));
+                                Vector3_s0049_74e0 nc(*(Vector3_s0049_74e0*)&cur);
+                                nc[0] = 0.0f;
+                                Vector3_s0049_74e0 nf(nc);
+                                nf += d * 4.0f;
+                                Vector3_s0049_74e0 fb = -d;
+                                bool yc = false;
+                                int zb;
+                                Vector3_s0049_74e0 sj;
+                                Vector3_s0049_74e0 zj;
+                                int mf = PickBlocks(&qc, nf, fb, &sj, &zj, &zb, &yc, 0);
+                                if (mf) {
+                                    float len = LengthOf_s0049_74e0(sj - nc);
+                                    if (p->InReach(len, tol)) {
+                                        p->SetDir(zj);
+                                        *(Vec3P_s0049_74e0*)outHit = *(Vec3P_s0049_74e0*)&sj;
+                                        p->MoveTo(zb, sj, -zj, yc);
                                         r = true;
                                     } else {
                                         r = false;
                                     }
+                                }
+                            } else {
+                                Vec3O_s0049_74e0 nrm = Vec_Normalize3(*(Vec3O_s0049_74e0*)p->dir);
+                                if (0.5f * tol > fabsf(nrm[0])) {
+                                    r = true;
+                                    p->SetDir(*(Vector3T_s0049_74e0*)&d);
+                                } else {
+                                    r = false;
                                 }
                             }
                         }
@@ -8723,8 +8752,7 @@ bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* o
                 }
             }
             if (!r) {
-                Vector3_s0049_74e0 again(*(Vector3_s0049_74e0*)&cur);
-                if (p->FUN_0043bd50(again, 0.2f)) {
+                if (p->FUN_0043bd50(*(Vector3_s0049_74e0*)&cur, 0.2f)) {
                     r = true;
                     *outFlag = false;
                 }
