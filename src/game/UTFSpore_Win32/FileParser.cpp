@@ -747,7 +747,7 @@ struct FileWatcherMap_840340 {
 };
 
 // An input file spec (0x14 bytes): a path string (begin, end, capacity, allocator) and a flags word.
-struct FileSpec_840340 {
+struct FileSpec {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
@@ -755,7 +755,7 @@ struct FileSpec_840340 {
     int   mFlags;
 };
 
-static __forceinline void DestructSpecs(FileSpec_840340* first, FileSpec_840340* last)
+static __forceinline void DestructSpecs(FileSpec* first, FileSpec* last)
 {
     for (; first < last; ++first) {
         if (first->mpCapacity - first->mpBegin > 1 && first->mpBegin)
@@ -764,13 +764,13 @@ static __forceinline void DestructSpecs(FileSpec_840340* first, FileSpec_840340*
 }
 
 // The begin/end pair of the parser's spec vector, with eastl::vector's inline erase/clear.
-struct SpecVector_840340 {
-    FileSpec_840340* mpBegin;
-    FileSpec_840340* mpEnd;
+struct FileSpecVector {
+    FileSpec* mpBegin;
+    FileSpec* mpEnd;
 
-    __forceinline FileSpec_840340* erase(FileSpec_840340* first, FileSpec_840340* last)
+    __forceinline FileSpec* erase(FileSpec* first, FileSpec* last)
     {
-        FileSpec_840340* const newEnd = (FileSpec_840340*)CopyBackwardSpecs((int*)last, (int*)mpEnd, (int*)first);
+        FileSpec* const newEnd = (FileSpec*)CopyBackwardSpecs((int*)last, (int*)mpEnd, (int*)first);
         DestructSpecs(newEnd, mpEnd);
         mpEnd -= (last - first);
         return first;
@@ -780,7 +780,7 @@ struct SpecVector_840340 {
 
 struct FileParserLayout_840340 {
     char                         mPad0[0x14];
-    SpecVector_840340            mSpecs;       // +0x14
+    FileSpecVector            mSpecs;       // +0x14
     char                         mPad1c[0x2c - 0x1c];
     FileWatcherMap_840340        mWatchers;    // +0x2c
 };
