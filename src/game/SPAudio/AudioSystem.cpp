@@ -8733,32 +8733,45 @@ void ARVector::DoInsertValue(AR_s00a2_af30* pos, const AR_s00a2_af30* value)
     }
 }
 
-// @ 0x00a2b2e0
-void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, const AR_s00a2_af30* last2)
+// CopyElems20 (0x00a24750) as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result,
+// tag), returning a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct ARTag_a2b2e0 {};
+template <typename It> struct ARGenIter_a2b2e0 {
+    It mIterator;
+    ARGenIter_a2b2e0() : mIterator(It()) {}
+    explicit ARGenIter_a2b2e0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+ARGenIter_a2b2e0<AR_s00a2_af30*> __cdecl ARUninitCopy_a2b2e0(ARGenIter_a2b2e0<const AR_s00a2_af30*> first, ARGenIter_a2b2e0<const AR_s00a2_af30*> last,
+                                                            ARGenIter_a2b2e0<AR_s00a2_af30*> result, ARTag_a2b2e0 tag);
+static __forceinline AR_s00a2_af30* ARUninitCopyNoTag_a2b2e0(const AR_s00a2_af30* first, const AR_s00a2_af30* last, AR_s00a2_af30* result)
 {
-    (void)last2;
-    size_t n = (size_t)(last - first);
+    ARTag_a2b2e0 tag;
+    const ARGenIter_a2b2e0<AR_s00a2_af30*> i(ARUninitCopy_a2b2e0(ARGenIter_a2b2e0<const AR_s00a2_af30*>(first), ARGenIter_a2b2e0<const AR_s00a2_af30*>(last),
+                                                                ARGenIter_a2b2e0<AR_s00a2_af30*>(result), tag));
+    return i.base();
+}
+// @ 0x00a2b2e0
+// eastl::vector::DoAssignFromIterator for a forward range (fixed_vector storage at +0x10).
+void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, const AR_s00a2_af30*)
+{
+    const size_t n = (size_t)(last - first);
     if (n > (size_t)(mpCap - mpBegin)) {
-        AR_s00a2_af30* pNew = DoAllocate((u32)n, (AR_s00a2_af30*)first, (AR_s00a2_af30*)last);
+        AR_s00a2_af30* const pNewData = DoAllocate((u32)n, (AR_s00a2_af30*)first, (AR_s00a2_af30*)last);
         Destroy(mpBegin, mpEnd);
-        if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNew + n;
-        mpCap = pNew + n;
-        return;
-    }
-    size_t size = (size_t)(mpEnd - mpBegin);
-    if (n <= size) {
-        AR_s00a2_af30* pNewEnd = ARCopy((AR_s00a2_af30*)first, (AR_s00a2_af30*)last, mpBegin);
+        if (mpBegin && mpBegin != mpFixed)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpCap = mpEnd = mpBegin + n;
+    } else if (n <= (size_t)(mpEnd - mpBegin)) {
+        AR_s00a2_af30* const pNewEnd = ARCopy((AR_s00a2_af30*)first, (AR_s00a2_af30*)last, mpBegin);
         Destroy(pNewEnd, mpEnd);
         mpEnd = pNewEnd;
-        return;
+    } else {
+        const AR_s00a2_af30* const position = first + (mpEnd - mpBegin);
+        ARCopy((AR_s00a2_af30*)first, (AR_s00a2_af30*)position, mpBegin);
+        mpEnd = ARUninitCopyNoTag_a2b2e0(position, last, mpEnd);
     }
-    AR_s00a2_af30* mid = (AR_s00a2_af30*)first + size;
-    ARCopy((AR_s00a2_af30*)first, mid, mpBegin);
-    AR_s00a2_af30* out;
-    CopyElems20(&out, mid, (AR_s00a2_af30*)last, mpEnd, (AR_s00a2_af30*)last);
-    mpEnd = out;
 }
 
 // @ 0x00a2b3e0
