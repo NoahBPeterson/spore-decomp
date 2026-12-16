@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 # (this slice has no byte-exact matches; all VAs are listed in nonmatching.txt / partial.txt)
+slices/s00f21850/s00f21850.cpp  ?FUN_00f21d30@@YAXPAUVec3_f21d@@PAUQuat_f21d@@MI@Z  00f21d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
