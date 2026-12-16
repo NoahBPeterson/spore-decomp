@@ -468,7 +468,7 @@ public:
 	        const hkClassMember* members, int numMembers, const void* defaults);   // 0x010802B0
 	hkBool hasVtable() const;                                // 0x01080450
 	hkBool isSuperClass(const hkClass& k) const;             // 0x01080300
-	int getObjectSize() const { return m_objectSize; }
+	int getObjectSize() const;   // out of line (retail calls the folded getter at 0x0093B6C0)
 	int getNumMembers() const;                               // 0x01080330
 	const hkClassMember& getMember(int i) const;             // 0x01080350
 	const hkClassMember& getDeclaredMember(int i) const;     // 0x010803B0
