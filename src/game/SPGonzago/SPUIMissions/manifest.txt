@@ -66,3 +66,4 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?GetPartition_e1b600@@YAPAURef_e1b600@@PAU1@0U1@UCmp_e1b600@@@Z  00e1b600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Median_e1a8d0@@YAABURef_e1a8d0@@ABU1@00UCmp_e1a8d0@@@Z  00e1a8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Median_e1a950@@YAABURef_e1a950@@ABU1@00UCmp_e1a950@@@Z  00e1a950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?PartialSort_e1b690@@YAXPAURef_e1b690@@00UCmp_e1b690@@@Z  00e1b690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
