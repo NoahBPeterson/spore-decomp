@@ -158,3 +158,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SnapBlockToSocket@@YAXPAUcSPEditorBlock_s004a_29a0@@H0@Z  004a29a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetOrientation@cSPEditorLimbJoint_s0048_8600@SP@@QAE?AUcSPMatrix3_s0048_8600@@H@Z  00488600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Place@Tracker_s0043_7b00@@QAE_NUVector3_s0043_7b00@@0@Z  00437b00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MirrorTargetsOffset@cSPEditorLimbStructure_s0048_9530@SP@@QAEXPAVcSPEditorLimbJoint_s0048_9530@2@M@Z  00489640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

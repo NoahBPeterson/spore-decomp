@@ -6542,7 +6542,7 @@ void cSPEditorLimbStructure_s0048_9530::MirrorTargetsOffset(cSPEditorLimbJoint_s
 {
     if (!joint->mJointBlock->IsLimbPart()) {
         cSPVector3_s0048_9530 m = Mirror(joint->mTargetPosition);
-        m.x = f * 2.0f + m.x;
+        m[0] += f * 2.0f;
         joint->mTargetPosition = m;
         for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
             MirrorTargetsOffset(joint->mLowerJoints[i], f);
