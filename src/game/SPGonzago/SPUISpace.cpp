@@ -4390,10 +4390,15 @@ struct Key_s0107_1a00 {                                           // 12-byte res
 extern Key_s0107_1a00 gNullKey_s0107_1a00;                                   // 0x016e224c
 extern "C" const Key_s0107_1a00 kSlotImages[9];                       // 0x015b93b4 (3 triples of window images)
 struct Elem;
+struct ElemPtrRange {
+    Elem** mpBegin;
+    Elem** mpEnd;
+};
 struct ElemVector {
     uint32_t mUnused;
     Elem** mpBegin;                                    // +4
     Elem** mpEnd;                                      // +8
+    ElemPtrRange& Range() { return *(ElemPtrRange*)&mpBegin; }
 };
 struct Sim {                                            // Sim sub-object at Elem+0x508
     char pad[0x20c];
@@ -4541,6 +4546,8 @@ struct Posse {                                         // cSPUIPosse (at cSPUISp
     char pad0[0xa4];
     PosseEntry* mpBegin;                               // +0xa4
     PosseEntry* mpEnd;                                 // +0xa8
+    struct Range { PosseEntry* mpBegin; PosseEntry* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+    Range& Items() { return *(Range*)&mpBegin; }
     Elem* FindItem(Elem* noun);                        // 0x00e24c90 (ret 4)
 };
 struct UfoItem {                                       // item returned by cSPUIPosse::FindItem
@@ -10931,11 +10938,13 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
 {
     if (mpPosse == 0)
         return;
-    ElemVector* v = GetNounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                                        (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
-                                                        0x18ebadc);
-    Elem** it = v->mpBegin;
-    Elem** end = v->mpEnd;
+    NounManager_s0107_1a00* nm = GetNounManager();
+    ElemVector* v = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                          (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
+                                          0x18ebadc);
+    ElemPtrRange& vec = v->Range();
+    Elem** it = vec.mpBegin;
+    Elem** end = vec.mpEnd;
     while (it != end) {
         Elem* noun = *it;
         if (noun->mType == 3) {
@@ -10947,7 +10956,7 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
     }
     TerrainEditor_s0107_1a00* te = GetNounManager()->GetCurrentTerrainSphere();
     int n = te->mField;
-    while ((int)(mpPosse->mpEnd - mpPosse->mpBegin) < n) {
+    while (mpPosse->Items().size() < n) {
         void* raw = FUN_009512d0(0x14c, 4, "UI/PosseItem", FUN_009512c0());
         void* item = raw != 0 ? ((PosseItemSpace*)raw)->Construct(0) : 0;
         VT1(void, mpPosse, 0xa4, item);
