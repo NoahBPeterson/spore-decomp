@@ -1,5 +1,5 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-// RenderWare audio: MPEG decoder layer setup (0x01168380) and the arena section type fixup (0x011e5430).
+// RenderWare audio: MPEG decoder layer setup (0x01168380).
 
 namespace Snd {
 class CMpegBase
@@ -37,28 +37,4 @@ int Snd::CMpegBase::OpenLayer()
 	m_stereoA = 1;
 	m_stereoB = 1;
 	return 0;
-}
-
-// ---- 0x011e5430: turn the section's type-id array into type registrations ------------------------------------------------
-unsigned int __cdecl FUN_011e21b0(unsigned int typeId);   // 0x011e21b0 rw::core::arena::rw_FindTypeReg
-
-struct ArenaTypeSection
-{
-	int m_pad00;
-	unsigned int m_count;                        // +0x04
-	unsigned int* m_types;                       // +0x08 (an offset from the section until fixed up)
-};
-
-// @ 0x011e5430
-int __cdecl FUN_011e5430(ArenaTypeSection* s)
-{
-	unsigned int* first = (unsigned int*)((char*)s + (int)s->m_types);
-	s->m_types = first;
-	first[0] = 0;
-	s->m_types[1] = 0x10030;
-	s->m_types[2] = 0x10031;
-	s->m_types[3] = 0x10032;
-	for (unsigned int i = 0; i < s->m_count; ++i)
-		s->m_types[i] = FUN_011e21b0(s->m_types[i]);
-	return 1;
 }

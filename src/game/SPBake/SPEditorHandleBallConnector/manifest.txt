@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPBake/SPEditorHandleBallConnector.cpp  ?Init@cSPEditorHandleBallConnector@SP@@QAEXPAVcSPEditorBlock@2@@Z  0047f720  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -1,2 +1,1 @@
-00a51240  355  enregistered x1..y2 and pattern slot sharing differ (register allocation) ; difftest PASS (gpTextClass annotated 0x016754f0)
 00a51510  243  register assignment (b/vec) and canvas_objtext is a register-convention static (edi=b)

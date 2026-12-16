@@ -154,6 +154,7 @@ extern "C" unsigned __int64 __rdtsc();
 
 // ------------------------------------------------------------------ interfaces
 struct IObj;
+struct CursorPos { int header; float x, y; };  // filled by IRootB::Get3c; handlers pass on &x
 struct IRootB {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
   virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
@@ -324,13 +325,12 @@ bool cInput::F196a0(float x, float y, int key) {
   return false;
 }
 
-// ================================================================== @ 0x00b197b0
+// @ 0x00b197b0
 bool cInput::F197b0(int a, int b, int c, int d) {
   IObj* e = GetRoot()->Get34();
-  char buf[0x10];
-  GetRoot()->Get3c(buf, 0);
-  int f = e->GetObjId(d);
-  Fn30(8, b, e, buf, f);
+  CursorPos pos;
+  GetRoot()->Get3c(&pos, 0);
+  Fn30(8, b, e, &pos.x, e->GetObjId(d));
   return false;
 }
 
