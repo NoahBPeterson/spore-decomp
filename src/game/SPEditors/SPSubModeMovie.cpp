@@ -2177,6 +2177,14 @@ struct cString_s00f0_5110
     ~cString_s00f0_5110();                                        // 0x6b5240
     const void* GetText();                             // 0x6b55c0
 };
+struct EaStr16NoAlias_00f05110 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAlloc;
+    __declspec(noalias) EaStr16NoAlias_00f05110& assign(const wchar_t* pBegin, const wchar_t* pEnd); // 0x00423650
+    __declspec(noalias) EaStr16NoAlias_00f05110& Erase(unsigned int, unsigned int); // 0x004228e0
+};
 struct UIHints { }; // 0x67c420
 struct SpGameTime { };     // 0xb32220
 struct Layout
@@ -3985,7 +3993,26 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
 // @ 0x00f05110
 void Movie::LayoutYouTube()
 {
-    cString_s00f0_5110 title(0x7518573e, 0x5e501eb, 0);
+    struct RectWrap : public EA::RectT<float> {
+        __forceinline RectWrap() {}
+        __forceinline RectWrap(const EA::RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+        __forceinline void MoveTo(float x, float y) {
+            float w = mRight - mLeft;
+            float h = mBottom - mTop;
+            mLeft = x;
+            mTop = y;
+            mRight = w + x;
+            mBottom = h + y;
+        }
+    };
+    struct TitleWrap {
+        cString_s00f0_5110 s;
+        int extra;
+        __forceinline TitleWrap(uint id, uint key, const void* text) : s(id, key, text) {}
+        __forceinline const void* GetText() { return s.GetText(); }
+    };
+
+    TitleWrap title(0x7518573e, 0x5e501eb, 0);
     EaStr16 text;
     EaStr16 before;
     EaStr16 after;
@@ -3997,71 +4024,62 @@ void Movie::LayoutYouTube()
         e++;
     ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(p, p + (e - p));
 
-    void* icon  = ((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5e51108, 1);
-    void* label = ((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5daa660, 1);
+    IWindow* icon  = (IWindow*)((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5e51108, 1);
+    IWindow* label = (IWindow*)((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5daa660, 1);
 
     EaStr16 marker(L"<youtubeicon>");
 
     int pos = text.find((const wchar_t*)marker.mpBegin, 0);
     if (pos != -1) {
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&before)->assign((const wchar_t*)text.mpBegin, (const wchar_t*)text.mpEnd);
-        ((WString*)&text)->Erase(pos, (int)(before.mpEnd - before.mpBegin) >> 1);
-        ((WString*)&before)->Erase(0, pos + ((int)(marker.mpEnd - marker.mpBegin) >> 1));
-        if (((int)(text.mpEnd - text.mpBegin) & ~1) == 0) {
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign((const wchar_t*)before.mpBegin, (const wchar_t*)before.mpEnd);
-        } else {
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign((const wchar_t*)text.mpBegin, (const wchar_t*)text.mpEnd);
+        const wchar_t* textEnd = (const wchar_t*)text.mpEnd;
+        ((EaStr16NoAlias_00f05110*)&before)->assign((const wchar_t*)text.mpBegin, textEnd);
+        ((WString*)&text)->Erase(pos, (int)(textEnd - (const wchar_t*)text.mpBegin));
+        ((EaStr16NoAlias_00f05110*)&before)->Erase(0, pos + ((int)(marker.mpEnd - marker.mpBegin) >> 1));
+        if (((int)(text.mpEnd - text.mpBegin) & ~1) != 0) {
+            ((EaStr16NoAlias_00f05110*)&after)->assign((const wchar_t*)text.mpBegin, (const wchar_t*)text.mpEnd);
             iconFirst = false;
+        } else {
+            ((EaStr16NoAlias_00f05110*)&after)->assign((const wchar_t*)before.mpBegin, (const wchar_t*)before.mpEnd);
         }
     }
 
     if (label != 0) {
-        ((void (__thiscall*)(void*, const void*))((void**)*(void**)label)[0x80 / 4])(label, after.mpBegin);
+        label->SetText((const wchar_t*)after.mpBegin);
         AutoSizeWindowForText_00806e40(label, 0, 0);
     }
 
     float baseX;
-    void* spanWin;
+    float spanRight;
     if (!iconFirst) {
-        RectF aR = *(RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)icon)[0x38 / 4])(icon);
-        RectF* rb = (RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)label)[0x38 / 4])(label);
-        RectF nb = *rb;
-        nb.left   = aR.left;
-        nb.right  = (rb->right - rb->left) + aR.left;
-        nb.bottom = (rb->bottom - rb->top) + rb->top;
-        ((void (__thiscall*)(void*, const RectF*))((void**)*(void**)label)[0x6c / 4])(label, &nb);
+        RectWrap aR(icon->GetPhysicalArea());
+        RectWrap nb(label->GetPhysicalArea());
+        nb.MoveTo(aR.mLeft, nb.mTop);
+        label->SetPhysicalArea(nb);
 
-        float right = ((RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)label)[0x38 / 4])(label))->right + 3.0f;
-        aR.right  = (aR.right - aR.left) + right;
-        aR.left   = right;
-        aR.bottom = (aR.bottom - aR.top) + aR.top;
-        ((void (__thiscall*)(void*, const RectF*))((void**)*(void**)icon)[0x6c / 4])(icon, &aR);
+        float right = label->GetPhysicalArea().mRight + 3.0f;
+        aR.MoveTo(right, aR.mTop);
+        icon->SetPhysicalArea(aR);
 
-        baseX = ((RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)label)[0x38 / 4])(label))->left;
-        spanWin = icon;
+        baseX = label->GetPhysicalArea().mLeft;
+        spanRight = icon->GetPhysicalArea().mRight;
     } else {
-        baseX = ((RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)icon)[0x38 / 4])(icon))->left;
-        spanWin = label;
+        baseX = icon->GetPhysicalArea().mLeft;
+        spanRight = label->GetPhysicalArea().mRight;
     }
-    float spanRight = ((RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)spanWin)[0x38 / 4])(spanWin))->right;
 
-    void* panel = ((cSPUILayout*)at<void*>(this, 0x2c))->FindWindowByID(0x5b5ef50, 1);
-    RectF* pr = (RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)panel)[0x38 / 4])(panel);
-    float shift = (spanRight + baseX) * 0.5f - (pr->right - pr->left) * 0.5f;
+    cSPUILayout* lay = (cSPUILayout*)at<void*>(this, 0x2c);
+    IWindow* panel = (IWindow*)lay->FindWindowByID(0x5b5ef50, 1);
+    const EA::RectT<float>& pr = panel->GetPhysicalArea();
+    float shift = (spanRight + baseX) * 0.5f - (pr.mRight - pr.mLeft) * 0.5f;
 
-    RectF ia = *(RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)icon)[0x38 / 4])(icon);
-    ia.left   = ia.left - shift;
-    ia.right  = (ia.right - (ia.left + shift)) + ia.left;
-    ia.bottom = (ia.bottom - ia.top) + ia.top;
-    ((void (__thiscall*)(void*, const RectF*))
-     ((void**)*(void**)icon)[0x6c / 4])(icon, &ia);
+    RectWrap ia(icon->GetPhysicalArea());
+    RectWrap la(label->GetPhysicalArea());
 
-    RectF la = *(RectF*)((RectF* (__thiscall*)(void*))((void**)*(void**)label)[0x38 / 4])(label);
-    la.left   = la.left - shift;
-    la.right  = (la.right - (la.left + shift)) + la.left;
-    la.bottom = (la.bottom - la.top) + la.top;
-    ((void (__thiscall*)(void*, const RectF*))
-     ((void**)*(void**)label)[0x6c / 4])(label, &la);
+    ia.MoveTo(ia.mLeft - shift, ia.mTop);
+    icon->SetPhysicalArea(ia);
+
+    la.MoveTo(la.mLeft - shift, la.mTop);
+    label->SetPhysicalArea(la);
 }
 
 // @ 0x00f055c0
@@ -4800,7 +4818,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
 {
     TempRef tmp;
 
-    switch (msgId) {
+    switch ((uint32_t)msgId) {
     case 0x7c651b1: {
         void* gtm = SP::GameTimeManager();
         ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x4bf38a7);
@@ -4817,10 +4835,10 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
 
         if (!m_f1) {
             void* em = SP::EffectsManager();
-            unsigned char (__thiscall* play)(void*, int, int, void*) =
-                (unsigned char (__thiscall*)(void*, int, int, void*))((*(void***)em)[0x2c / 4]);
+            void** slot = *(void***)em + 0x2c / 4;
             void* param = ((AutoRef_s00f0_6d40*)&m_c4)->F_00a16f40();
-            unsigned char ok = play(em, 0x44ed103, 0, param);
+            unsigned char ok = ((unsigned char (__thiscall*)(void*, int, int, void*))(*slot))
+                (em, 0x44ed103, 0, param);
             if (ok) {
                 void* r = m_c4;
                 ((void (__thiscall*)(void*, int))((*(void***)r)[0x08 / 4]))(r, 0);
@@ -4863,7 +4881,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
     if (m24 == 0)
         return false;
 
-    switch (msgId) {
+    switch ((uint32_t)msgId) {
     case 0x55e5212: {
         int a = msg->m10.i;
         int b = msg->m08;
@@ -4876,8 +4894,8 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
                 m_b4 = true;
                 return false;
             }
-            F_00472fe0(&m74, (const char*)0x13f5b98, ((SubMsg*)msg->m18)->m0c);
-            F_00472fe0(&m84, (const char*)0x13f5b98, ((SubMsg*)msg->m20)->m0c);
+            F_00472fe0(&m74, (const char*)g_13f5b98, ((SubMsg*)msg->m18)->m0c);
+            F_00472fe0(&m84, (const char*)g_13f5b98, ((SubMsg*)msg->m20)->m0c);
             m_b7 = true;
             return false;
         }
@@ -4898,28 +4916,30 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         }
         if (F_0063b890()) {
             ((UI_s00f0_31a0*)((char*)this - 8))->f03e90();
-            return false;
+            break;
         }
         CreateConnectingDialog();
         ((Movie*)((char*)this - 8))->SendPublicAuth();
-        return false;
+        break;
     }
     case 0x55e8be4: {
         if (msg->m08)
             m_ba = true;
-        if (!m_ba) {
-            m_c0 = (uint32_t)msg->m10.p;
+        if (m_ba) {
+            WStr url;
+            url.mBegin = g_01667bac;
+            url.mEnd = g_01667bac;
+            url.mCap = g_01667bac + 1;
+            F_0041e050(&url, g_13f5c04,
+                       (const wchar_t*)((SubMsg*)msg->m10.p)->m0c);
+            if (!F_0063d170(&url, &m_a4))
+                m_a4.F_0057cb60(url);
+            g_015f7cf4->m30 = m_a4.mBegin;
+            ((WideStr*)&url)->DeallocateSelf();
             m_bc = true;
             return false;
         }
-        WStr url;
-        url.mBegin = url.mEnd = g_01667bac; url.mCap = g_01667bac + 1;
-        F_0041e050(&url, (const wchar_t*)0x13f5c04,
-                   (const wchar_t*)((SubMsg*)msg->m10.p)->m0c);
-        if (!F_0063d170(&url, &m_a4))
-            m_a4.F_0057cb60(url);
-        g_015f7cf4->m30 = m_a4.mBegin;
-        ((WideStr*)&url)->DeallocateSelf();
+        m_c0 = (uint32_t)msg->m10.p;
         m_bc = true;
         return false;
     }
@@ -4942,20 +4962,21 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         return false;
     case 0x5dd52c7:
         m_bd = false;
-        if (!m_be)
-            return false;
-        m_be = false;
-        if (F_0063b890()) {
-            ((UI_s00f0_31a0*)((char*)this - 8))->f03e90();
+        if (m_be) {
+            m_be = false;
+            if (F_0063b890()) {
+                ((UI_s00f0_31a0*)((char*)this - 8))->f03e90();
+                return false;
+            }
+            CreateConnectingDialog();
+            ((Movie*)((char*)this - 8))->SendPublicAuth();
             return false;
         }
-        CreateConnectingDialog();
-        ((Movie*)((char*)this - 8))->SendPublicAuth();
-        return false;
+        break;
     case 0x5d2c5c0: {
         DestroyConnectingDialog(false);
-        void* ctx = (void*)((char*)this - 4);
-        FUN_00809db0(ctx, (const wchar_t*)0x15ad4b0);
+        void* ctx = ((char*)this - 8) ? (void*)((char*)this - 4) : 0;
+        FUN_00809db0(ctx, (const wchar_t*)(g_15ad4a4 + 0x0c));
         m20 = 0xb;
         tmp.mPtr = (void*)0x55e7aed;
         void* ms = (cMessageServer*)SP::MessageServer();

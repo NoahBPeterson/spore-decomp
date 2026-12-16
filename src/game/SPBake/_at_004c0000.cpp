@@ -633,7 +633,7 @@ extern "C" void H_429360();   // 0x00429360 sub-object init (thiscall, 1 stack a
 extern "C" void H_11e073e();  // 0x011E073E uninitialized_fill_n(first,value,count)
 extern "C" void H_11e0744();  // 0x011E0744 vector<bool>::DoInsertValue(dst,first,n)
 void  __cdecl operator delete(void*);                       // 0x00F47380
-void* __cdecl memmove(void*, const void*, size_t);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 typedef void (__thiscall *TC1)(void*, void*);
 struct RefObj { virtual void AddRef(); virtual void Release(); };
 inline RefObj* RC(void* p) { return (RefObj*)((char*)p + 0xbc); }
@@ -641,6 +641,10 @@ struct Elem { int val; void* obj; };
 struct Vec8 {
     Elem* mpBegin; Elem* mpEnd; Elem* mpCap; char alloc[4]; void* mpBuffer;
     void FUN_004c6190(Elem* pos, Elem* value);
+};
+struct FixedVec1_6560 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; char mAllocator[4]; void* mpBuffer;
+    void FUN_004c6560(char* pos, unsigned count, char* value);
 };
 // ---- items of slice s004c6190 end
 
@@ -1910,53 +1914,101 @@ Elem* __cdecl FUN_004c6520(Elem* first, Elem* last, Elem* dst)
 }
 
 // @ 0x004c6560
-void __fastcall FUN_004c6560(char* self, int edx, char* pos, unsigned count, char* value)
+void FixedVec1_6560::FUN_004c6560(char* pos, unsigned count, char* value)
 {
-    if ((unsigned)(*(int*)(self + 8) - *(int*)(self + 4)) < count) {
-        int curSize = *(int*)(self + 4) - *(int*)self;
-        unsigned newCap = curSize == 0 ? 1 : (unsigned)curSize * 2;
-        unsigned need = (unsigned)curSize + count;
-        unsigned cap = newCap > need ? newCap : need;
-        char* newData = cap != 0
-            ? (char*)((void*(__cdecl*)(void*, unsigned, int, int))(void (__cdecl*)())&EASTL_Allocate)
-                         ((void*)(self + 0xc), cap, 1, 0)
-            : 0;
-        char* oldBegin = *(char**)self;
-        int off = (int)pos - (int)oldBegin;
-        void* r1 = ((void*(__cdecl*)(void*, void*, int))H_11e0744)(newData, oldBegin, off);
-        char* p = (char*)r1 + off;
-        FillCharRange((char**)((int*)&p), p, (int)count, value);
-        int oldEnd = *(int*)(self + 4);
-        int tail = oldEnd - (int)pos;
-        void* r2 = ((void*(__cdecl*)(void*, void*, int))H_11e0744)(p + count, pos, tail);
-        p = (char*)r2 + tail;
-        char* ob = *(char**)self;
-        if (ob != 0 && ob != *(char**)(self + 0x10))
-            operator delete(ob);
-        *(char**)self = newData;
-        *(char**)(self + 4) = p;
-        *(char**)(self + 8) = newData + cap;
-    } else if (count != 0) {
-        char v = *value;
-        int tail = *(int*)(self + 4) - (int)pos;
-        char* end = *(char**)(self + 4);
-        if (count < (unsigned)tail) {
-            int out1;
-            FUN_004c6b30(&out1, end - count, end, end);
-            *(char**)(self + 4) = *(char**)(self + 4) + count;
-            int n = (int)end - (int)count;
-            memmove(pos + count, pos, (unsigned)(n - (int)pos));
-            ((void(__cdecl*)(void*, int, unsigned))H_11e073e)(pos, (int)v, count);
-        } else {
-            char* p3 = end;
-            FillCharRange((char**)((int*)&p3), p3, (int)(count - (unsigned)tail), &v);
-            *(char**)(self + 4) = *(char**)(self + 4) + (count - (unsigned)tail);
-            char* newEnd = *(char**)(self + 4);
-            int out2;
-            FUN_004c6b30(&out2, pos, end, newEnd);
-            *(char**)(self + 4) = *(char**)(self + 4) + tail;
-            ((void(__cdecl*)(void*, int, int))H_11e073e)(pos, (int)v, (int)end - (int)pos);
+    struct H {
+        static __forceinline unsigned int GetNewCapacity(unsigned int currentCapacity) {
+            return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
         }
+        static __forceinline char* DoAllocate(FixedVec1_6560* self, unsigned int n) {
+            return n ? (char*)EASTL_Allocate(self->mAllocator, n, 1, 0) : 0;
+        }
+        static __forceinline void DoFree(FixedVec1_6560* self, char* p, unsigned int n) {
+            (void)n;
+            if (p && p != (char*)self->mpBuffer) {
+                void* pBlock = p;
+                operator delete(pBlock);
+            }
+        }
+        static __forceinline void Cp2(int* po, char* f, char* l, char* d) {
+            char* c = d;
+            char* b = l;
+            char* a = f;
+            bool x = true;
+            bool y = true;
+            (void)x; (void)y;
+            FUN_004c6b30(po, a, b, c);
+        }
+        static __forceinline void Cp1(char* volatile f, char* volatile l, char* volatile d) {
+            int x;
+            unsigned int n;
+            char* b = d;
+            char* s2 = l;
+            char* o = f;
+            (void)n;
+            Cp2(&x, o, s2, b);
+        }
+        static __forceinline void Fl2(char* p, unsigned int cnt, const char* v) {
+            char* pbeg = p;
+            char* aa;
+            FillCharRange(&aa, pbeg, cnt, (char*)v);
+        }
+        static __forceinline void Fl1(char* volatile p, unsigned int cnt, const char* v) {
+            unsigned int res;
+            char* ret = p;
+            (void)res;
+            Fl2(ret, cnt, v);
+        }
+        static __forceinline char* copy_backward(char* first, char* last, char* resultEnd) {
+            const bool bInputIsGenericIterator = false;
+            const bool bOutputIsGenericIterator = false;
+            const bool bHasTrivialCopy = true;
+            return (char*)memmove(resultEnd - (last - first), first, (unsigned int)(last - first));
+        }
+        static __forceinline void fill(char* first, char* last, const char& value) {
+            ((void(__cdecl*)(void*, int, int))H_11e073e)(first, (int)value, (int)(last - first));
+        }
+        static __forceinline char* CopyMemcpy(char* first, char* last, char* result) {
+            return (last - first) + (char*)((void*(__cdecl*)(void*, void*, int))H_11e0744)(result, first, (int)(last - first));
+        }
+        static __forceinline char* UninitMove(char* first, char* last, char* result) {
+            const bool bHasTrivialRelocate = true;
+            char* p = CopyMemcpy(first, last, result);
+            const bool bHasTrivialCopy = true;
+            return p;
+        }
+    };
+
+    if (count <= (unsigned int)(mpCapacity - mpEnd)) {
+        if (count > 0) {
+            const char temp = *value;
+            const unsigned int nExtra = (unsigned int)(mpEnd - pos);
+            char* const pEnd = mpEnd;
+            if (count < nExtra) {
+                H::Cp1(mpEnd - count, mpEnd, mpEnd);
+                mpEnd += count;
+                H::copy_backward(pos, pEnd - count, pEnd);
+                H::fill(pos, pos + count, temp);
+            } else {
+                H::Fl1(mpEnd, count - nExtra, &temp);
+                mpEnd += count - nExtra;
+                H::Cp1(pos, pEnd, mpEnd);
+                mpEnd += nExtra;
+                H::fill(pos, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nGrowSize = H::GetNewCapacity(nPrevSize);
+        const unsigned int nNewSize = nGrowSize > (nPrevSize + count) ? nGrowSize : (nPrevSize + count);
+        char* const pNewData = H::DoAllocate(this, nNewSize);
+        char* pNewEnd = H::UninitMove(mpBegin, pos, pNewData);
+        H::Fl1(pNewEnd, count, value);
+        pNewEnd = H::UninitMove(pos, mpEnd, pNewEnd + count);
+        H::DoFree(this, mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 

@@ -1891,97 +1891,91 @@ void cSPNameGenerator_s005e_c030::Init()
 void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
 {
   char* const o = (char*)out;
-  const int k = (int)key;
-  if (k > 0x7e1310a) {
-    if (k == 0x51aa76bb) {
-      if (!mFlag244) {
-        CreateRandomName(o, &mVec3c, false);
-        return out;
-      }
-      if (mFlag3bb)
-        PickName(o, &mVec2c0, &mVec388, &mVec3a4, &mVec3c, false);
+  switch ((int)key) {
+    case (int)0xdeb2d943:
+      if (mFlag244)
+        PickName(o, &mVec298, &mVec388, &mVec3a4, &mVec28, false);
       else
-        CreateRandomCompoundName(o, &mVec2c0, &mVec190, &mVec388, &mVec3a4, &mVec3c, false);
+        CreateRandomName(o, &mVec28, false);
       return out;
-    }
-    if (k == 0x58f4c251) {
-      if (!mFlag244) {
-        CreateRandomName(o, &mVec64, false);
-        return out;
+    case (int)0xba1fd5ac:
+      if (mFlag244) {
+        if (mFlag3be)
+          PickName(o, &mVec338, &mVec388, &mVec3a4, &mVec78, false);
+        else
+          CreateRandomCompoundName(o, &mVec338, &mVec1cc, &mVec388, &mVec3a4, &mVec78, false);
+      } else {
+        CreateRandomName(o, &mVec78, false);
       }
-      if (mFlag3bd)
-        PickName(o, &mVec310, &mVec388, &mVec3a4, &mVec64, false);
-      else
-        CreateRandomCompoundName(o, &mVec310, &mVec154, &mVec388, &mVec3a4, &mVec64, false);
       return out;
-    }
-    if (k == 0x7cab064c) {
-      if (!mFlag244) {
-        CreateRandomName(o, &mVec14, true);
-        return out;
+    case 0x3dee114:
+      if (mFlag244) {
+        if (mFlag3bf)
+          PickName(o, &mVec360, &mVec388, &mVec3a4, &mVec8c, false);
+        else
+          CreateRandomCompoundName(o, &mVec360, &mVec208, &mVec388, &mVec3a4, &mVec8c, false);
+      } else {
+        CreateRandomName(o, &mVec8c, false);
       }
-      if (mFlag3b9)
-        PickName(o, &mVec248, &mVec388, &mVec3a4, &mVec14, true);
-      else
-        CreateRandomCompoundName(o, &mVec248, &mVecDc, &mVec388, &mVec3a4, &mVec14, true);
       return out;
-    }
-  } else if (k == 0x7e1310a) {
-    if (!mFlag244) {
-      CreateRandomName(o, this, true);
-      return out;
-    }
-    if (mFlag3b8)
-      PickName(o, &mVec270, &mVec388, &mVec3a4, this, true);
-    else
-      CreateRandomCompoundName(o, &mVec270, &mVecA0, &mVec388, &mVec3a4, this, true);
-    return out;
-  } else if (k > 0x3dee114) {
-    if (k == 0x55ea490) {
-      if (!mFlag244) {
+    case 0x55ea490:
+      if (mFlag244) {
+        if (mFlag3bc)
+          PickName(o, &mVec2e8, &mVec388, &mVec3a4, &mVec50, false);
+        else
+          CreateRandomCompoundName(o, &mVec2e8, &mVec118, &mVec388, &mVec3a4, &mVec50, false);
+      } else {
         CreateRandomName(o, &mVec50, false);
-        return out;
       }
-      if (mFlag3bc)
-        PickName(o, &mVec2e8, &mVec388, &mVec3a4, &mVec50, false);
-      else
-        CreateRandomCompoundName(o, &mVec2e8, &mVec118, &mVec388, &mVec3a4, &mVec50, false);
+      return out;
+    case 0x7e1310a:
+      if (mFlag244) {
+        if (mFlag3b8)
+          PickName(o, &mVec270, &mVec388, &mVec3a4, this, true);
+        else
+          CreateRandomCompoundName(o, &mVec270, &mVecA0, &mVec388, &mVec3a4, this, true);
+      } else {
+        CreateRandomName(o, this, true);
+      }
+      return out;
+    case 0x51aa76bb:
+      if (mFlag244) {
+        if (mFlag3bb)
+          PickName(o, &mVec2c0, &mVec388, &mVec3a4, &mVec3c, false);
+        else
+          CreateRandomCompoundName(o, &mVec2c0, &mVec190, &mVec388, &mVec3a4, &mVec3c, false);
+      } else {
+        CreateRandomName(o, &mVec3c, false);
+      }
+      return out;
+    case 0x58f4c251:
+      if (mFlag244) {
+        if (mFlag3bd)
+          PickName(o, &mVec310, &mVec388, &mVec3a4, &mVec64, false);
+        else
+          CreateRandomCompoundName(o, &mVec310, &mVec154, &mVec388, &mVec3a4, &mVec64, false);
+      } else {
+        CreateRandomName(o, &mVec64, false);
+      }
+      return out;
+    case 0x7cab064c:
+      if (mFlag244) {
+        if (mFlag3b9)
+          PickName(o, &mVec248, &mVec388, &mVec3a4, &mVec14, true);
+        else
+          CreateRandomCompoundName(o, &mVec248, &mVecDc, &mVec388, &mVec3a4, &mVec14, true);
+      } else {
+        CreateRandomName(o, &mVec14, true);
+      }
+      return out;
+    default: {
+      const wchar_t* def = (const wchar_t*)gDefaultWStr;
+      eastl::basic_string_s005e_cf80<wchar_t>* s = (eastl::basic_string_s005e_cf80<wchar_t>*)o;
+      s->mpBegin = 0;
+      s->mpEnd = 0;
+      s->mpCapacity = 0;
+      s->RangeInitialize(def);
       return out;
     }
-  } else if (k == 0x3dee114) {
-    if (!mFlag244) {
-      CreateRandomName(o, &mVec8c, false);
-      return out;
-    }
-    if (mFlag3bf)
-      PickName(o, &mVec360, &mVec388, &mVec3a4, &mVec8c, false);
-    else
-      CreateRandomCompoundName(o, &mVec360, &mVec208, &mVec388, &mVec3a4, &mVec8c, false);
-    return out;
-  } else if (k == (int)0xba1fd5ac) {
-    if (!mFlag244) {
-      CreateRandomName(o, &mVec78, false);
-      return out;
-    }
-    if (mFlag3be)
-      PickName(o, &mVec338, &mVec388, &mVec3a4, &mVec78, false);
-    else
-      CreateRandomCompoundName(o, &mVec338, &mVec1cc, &mVec388, &mVec3a4, &mVec78, false);
-    return out;
-  } else if (k == (int)0xdeb2d943) {
-    if (!mFlag244) {
-      CreateRandomName(o, &mVec28, false);
-      return out;
-    }
-    PickName(o, &mVec298, &mVec388, &mVec3a4, &mVec28, false);
-    return out;
   }
-  {
-    eastl::basic_string_s005e_cf80<wchar_t>* s = (eastl::basic_string_s005e_cf80<wchar_t>*)o;
-    s->mpBegin = 0;
-    s->mpEnd = 0;
-    s->mpCapacity = 0;
-    s->RangeInitialize((const wchar_t*)gDefaultWStr);
-  }
-  return out;
 }

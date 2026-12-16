@@ -2383,32 +2383,44 @@ void EditorUI::Update(int dt)
     }
 }
 
-// @ 0x005de690
+// @ 0x005de690 ?EnableBasicEditorButtons@EditorUI@@QAEXHD@Z
 void EditorUI::EnableBasicEditorButtons(int a, char b)
 {
-    char c = (char)a;
-    fd1 = c;
+    struct Local {
+        static __forceinline EA::UTFWin::IWindow_s005d_bd20* Find(EditorUI* p, unsigned id) {
+            EA::UTFWin::IWindow_s005d_bd20* w = (EA::UTFWin::IWindow_s005d_bd20*)((cSPUILayout*)&p->mLayout)->FindWindowByID(id, 1);
+            if (w)
+                return w;
+            return (EA::UTFWin::IWindow_s005d_bd20*)((cSPUILayout*)&p->mCamera)->FindWindowByID(id, 1);
+        }
+        static __forceinline void Set(EA::UTFWin::IWindow_s005d_bd20* w, bool on) {
+            w->SetFlag(2, on);
+            w->SetFlag(0x10, !on);
+            w->Invalidate();
+        }
+    };
+    bool on = *(bool*)&a;
+    fd1 = on;
     const unsigned* ids = g_basicButtonIds;
     do {
-        Widget* w = FindWindow(this, *ids);
-        if (w)
-            SetButton(w, a, c);
+        if (EA::UTFWin::IWindow_s005d_bd20* w = Local::Find(this, *ids))
+            Local::Set(w, on);
         ++ids;
     } while ((int)ids < (int)(g_basicButtonIds + 18));
     if (b) {
-        Widget* w = FindWindow(this, 0x70218642);
+        EA::UTFWin::IWindow_s005d_bd20* w = Local::Find(this, 0x70218642);
         if (w && mApp->mMode != 2)
-            SetButton(w, a, c);
-        w = FindWindow(this, 0xf019c2f3);
+            Local::Set(w, on);
+        w = Local::Find(this, 0xf019c2f3);
         if (w && mApp->mMode != 1)
-            SetButton(w, a, c);
-        w = FindWindow(this, 0xf019c2e7);
+            Local::Set(w, on);
+        w = Local::Find(this, 0xf019c2e7);
         if (w && mApp->mMode != 0)
-            SetButton(w, a, c);
+            Local::Set(w, on);
     }
     ((SP::cSPEditorUI_s005d_cd80*)this)->UpdateUIBasedOnModelSaveability();
     ((SP::cSPEditorUI_s005d_bd20*)this)->UpdateSaveButtons();
-    ((SP::cSPEditorUI_s005d_bd20*)this)->EnableUndoRedo(a);
+    ((SP::cSPEditorUI_s005d_bd20*)this)->EnableUndoRedo(on);
 }
 
 // @ 0x005de870

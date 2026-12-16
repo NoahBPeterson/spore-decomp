@@ -1086,70 +1086,64 @@ void cSPUIFeedListCategory_s0066_4c90::Populate()
 void ReloadCallback(CFull* self, void* layout, char reload)
 {
   if (!reload) {
-    int n = (int)(((int)self->m8c - (int)self->m88) >> 2);
+    VecAutoRef4* v = (VecAutoRef4*)&self->m88;
+    int n = (int)(((int)v->end - (int)v->begin) >> 2);
     for (int i = 0; i < n; i++)
-      ((CFeed*)((void**)self->m88)[i])->Teardown();
-    ((VecAutoRef4*)&self->m88)->erase(self->m88, self->m8c);
-    if (self->m7c) ((FnV1p)((VObj*)self->m7c)->vt[66])(self->m7c, (char*)self + 4);
-    if (self->m74) ((FnV1p)((VObj*)self->m74)->vt[66])(self->m74, (char*)self + 4);
-    if (self->m80) ((FnV1p)((VObj*)self->m80)->vt[66])(self->m80, (char*)self + 4);
-    if (self->m84) ((FnV1p)((VObj*)self->m80)->vt[66])(self->m80, (char*)self + 4);
+      ((CFeed*)((void**)v->begin)[i])->Teardown();
+    v->erase(v->begin, v->end);
+    if (self->m7c) ((IWindow*)self->m7c)->AttachProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+    if (self->m74) ((IWindow*)self->m74)->AttachProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+    if (self->m80) ((IWindow*)self->m80)->AttachProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+    if (self->m84) ((IWindow*)self->m80)->AttachProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
     if (self->md4) {
       ((Handler*)self->md4)->Reset();
-      void** p = &self->md4;
-      if (*p) { *p = 0; ((FnV1)((VObj*)*p)->vt[2])(*p); }
+      ((EA::AutoRefCount<Dlg>*)&self->md4)->Reset();
     }
-    if (self->m70) { void* p = self->m70; self->m70 = 0; ((FnV1)((VObj*)p)->vt[1])(p); }
-    if (self->m74) { void* p = self->m74; self->m74 = 0; ((FnV1)((VObj*)p)->vt[1])(p); }
-    if (self->m78) { void* p = self->m78; self->m78 = 0; ((FnV1)((VObj*)p)->vt[1])(p); }
-    if (self->m7c) { void* p = self->m7c; self->m7c = 0; ((FnV1)((VObj*)p)->vt[1])(p); }
-    if (self->m80) { void* p = self->m80; self->m80 = 0; ((FnV1)((VObj*)p)->vt[1])(p); }
-    if (self->m84) { void* p = self->m84; self->m84 = 0; ((FnV1)((VObj*)p)->vt[1])(p); }
+    ((EA::AutoRefCount<UIWindowInterface>*)&self->m70)->Reset();
+    ((EA::AutoRefCount<UIWindowInterface>*)&self->m74)->Reset();
+    ((EA::AutoRefCount<UIWindowInterface>*)&self->m78)->Reset();
+    ((EA::AutoRefCount<UIWindowInterface>*)&self->m7c)->Reset();
+    ((EA::AutoRefCount<UIWindowInterface>*)&self->m80)->Reset();
+    ((EA::AutoRefCount<UIWindowInterface>*)&self->m84)->Reset();
     return;
   }
-  SetRefSlot(&self->m70, FindWindowByIDF(layout, 0xf3c6dc19, true));
-  SetRefSlot(&self->m74, FindWindowByIDF(layout, 0x684be28, true));
-  SetRefSlot(&self->m78, FindWindowByIDF(layout, 0xb3c6efca, true));
-  SetRefSlot(&self->m7c, FindWindowByIDF(layout, 0xf3c839e5, true));
-  SetRefSlot(&self->m80, FindWindowByIDF(layout, 0xb3c6efc2, true));
-  SetRefSlot(&self->m84, FindWindowByIDF(layout, 0xb48e2560, true));
+  *(EA::AutoRefCount<UIWindowInterface>*)&self->m70 = (UIWindowInterface*)((cSPUILayout*)self->m64)->FindWindowByID(0xf3c6dc19, true);
+  *(EA::AutoRefCount<UIWindowInterface>*)&self->m74 = (UIWindowInterface*)((cSPUILayout*)self->m64)->FindWindowByID(0x684be28, true);
+  *(EA::AutoRefCount<UIWindowInterface>*)&self->m78 = (UIWindowInterface*)((cSPUILayout*)self->m64)->FindWindowByID(0xb3c6efca, true);
+  *(EA::AutoRefCount<UIWindowInterface>*)&self->m7c = (UIWindowInterface*)((cSPUILayout*)self->m64)->FindWindowByID(0xf3c839e5, true);
+  *(EA::AutoRefCount<UIWindowInterface>*)&self->m80 = (UIWindowInterface*)((cSPUILayout*)self->m64)->FindWindowByID(0xb3c6efc2, true);
+  *(EA::AutoRefCount<UIWindowInterface>*)&self->m84 = (UIWindowInterface*)((cSPUILayout*)self->m64)->FindWindowByID(0xb48e2560, true);
   if (self->m78)
     ((FnV1i)((VObj*)self->m78)->vt[32])(self->m78, self->m18);
   if (self->m70) {
-    float* a = (float*)((FnV0)((VObj*)self->m68)->vt[14])(self->m68);
-    float rect[4];
-    rect[0] = a[2] - a[0];
-    rect[1] = a[3] - a[1];
-    float* b = (float*)((FnV0)((VObj*)self->m70)->vt[14])(self->m70);
-    rect[3] = b[3] - b[1];
-    rect[2] = 0.0f;
-    ((FnV1p)((VObj*)self->m70)->vt[24])(self->m70, rect);
-    self->m28 = rect[0]; self->m2c = rect[1];
-    self->m30 = rect[2]; self->m34 = rect[3];
+    UIRectangleF rect = *(UIRectangleF*)((UIWindowInterface*)self->m68)->GetArea();
+    rect = UIRectangleF(0.0f, 0.0f, rect.r - rect.l, rect.b - rect.t);
+    WindowAreaVec4* b = ((UIWindowInterface*)self->m70)->GetArea();
+    rect.b = b->w - b->y;
+    ((UIWindowInterface*)self->m70)->SetArea((const WindowAreaVec4*)&rect);
+    self->m28 = rect.l; self->m2c = rect.t;
+    self->m30 = rect.r; self->m34 = rect.b;
   }
   if (self->m74) {
-    float out[4];
-    FUN_00805ef0(out, self->m74);
-    self->m38 = out[0]; self->m3c = out[1];
-    self->m40 = out[2]; self->m44 = out[3];
-    self->m48 = self->m38; self->m4c = self->m3c;
-    self->m50 = self->m40; self->m54 = self->m44;
-    ((FnV1p)((VObj*)self->m74)->vt[65])(self->m74, (char*)self + 4);
+    WindowAreaVec4 out;
+    WindowAreaVec4* r = ComputeWindowArea(&out, (UIWindowInterface*)self->m74);
+    *(UIRectangleF*)&self->m38 = *(UIRectangleF*)r;
+    *(UIRectangleF*)&self->m48 = *(UIRectangleF*)&self->m38;
+    ((UIWindowInterface*)self->m74)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
   }
   if (self->m7c)
-    ((FnV1p)((VObj*)self->m7c)->vt[65])(self->m7c, (char*)self + 4);
+    ((UIWindowInterface*)self->m7c)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
   if (self->m80) {
-    float* a = (float*)((FnV0)((VObj*)self->m80)->vt[13])(self->m80);
-    self->m58 = a[3] - a[1];
-    ((FnV1p)((VObj*)self->m80)->vt[65])(self->m80, (char*)self + 4);
+    WindowAreaVec4* a = ((UIWindowInterface*)self->m80)->GetRealArea();
+    self->m58 = a->w - a->y;
+    ((UIWindowInterface*)self->m80)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
   }
   if (self->m84)
-    ((FnV1p)((VObj*)self->m84)->vt[65])(self->m84, (char*)self + 4);
-  Dlg* d = new("Sporepedia", 0, 0, 0, 0) Dlg();
-  SetRefSlot(&self->md4, d);
-  ((FnV1p)((VObj*)self->md4)->vt[66])(self->md4, self->m74);
-  ((::Handler*)self->md4)->Func2((ObjT1*)(self->m74), (ObjT1*)(self->m78), (ObjT1*)(self->m6c), (unsigned int)((char*)self + 8));
-  Populate(self);
+    ((UIWindowInterface*)self->m84)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+  cPropLayout* d = new("Sporepedia", 0, 0, 0, 0) cPropLayout();
+  *(EA::AutoRefCount<Dlg>*)&self->md4 = (Dlg*)d;
+  ((::Handler*)self->md4)->Func2((ObjT1*)(self->m74), (ObjT1*)(self->m78), (ObjT1*)(self->m6c), (unsigned int)static_cast<EA::RefCountVTemplate<int>*>((SP::cSPUIFeedListCategory*)self));
+  ((cSPUIFeedListCategory_s0066_4c90*)self)->Populate();
 }
 
 // @ 0x006661d0

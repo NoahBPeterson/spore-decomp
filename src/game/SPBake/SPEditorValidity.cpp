@@ -3647,62 +3647,73 @@ extern "C" bool FUN_004f56f0(wchar_t c) throw(...)
 // @ 0x004f5720
 extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
 {
+    struct IdBox {
+        uint32_t v;
+        __forceinline IdBox(uint32_t x) : v(x) {}
+    };
+    struct H {
+        static __forceinline PropListRef_s004f_56f0* OutCfg(PropListRef_s004f_56f0& c) { return &c; }
+        static __forceinline uint32_t ModelType(Model_s004f_56f0* m) { return m->modelType; }
+        static __forceinline uint32_t GetSlot(Model_s004f_56f0* m, int s) { uint32_t r = m->slots[s]; return r; }
+        static __forceinline uint32_t GetId(LimbEntry_s004f_56f0* e, int i) { uint32_t r = e->ids[i]; return r; }
+    };
     out->erase(out->mpBegin, out->mpEnd);
     if (model) {
         uint32_t type = model->modelType;
-        PropListRef_s004f_56f0 cfg;
+        PropListRef_s004f_56f0 config;
         if (model) {
-            PropertyManager_s004f_56f0* pm = (PropertyManager_s004f_56f0*)PropertyManager_Get();
-            if (pm->GetPropertyList(model->modelType, &cfg)) {
-                uint32_t k1 = 0, k2 = 0;
-                bool flag = false;
-                SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)cfg.mp, 0xf5cbe065, (unsigned int*)&k1);
-                SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)cfg.mp, 0x7a926123, (unsigned int*)&k2);
-                GetBoolInline(cfg.mp, 0x300de90b, flag);
-                Elem16Vec_s004f_56f0* v1 = g_Map1_s004f_56f0[k1];
-                Elem16Vec_s004f_56f0* v2 = g_Map2_s004f_56f0[k2];
-                if (((VectorU32*)v2)->empty() || ((VectorU32*)v1)->empty())
+            if (((PropertyManager_s004f_56f0*)PropertyManager_Get())->GetPropertyListV(
+                    SP::Editor::GetConfigFromModelType(H::ModelType(model)), gEditorConfigGroup, H::OutCfg(config))) {
+                uint32_t partsKey = 0, paintKey = 0;
+                bool useSlots = false;
+                SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)config.mp, 0xf5cbe065, (unsigned int*)&partsKey);
+                SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)config.mp, 0x7a926123, (unsigned int*)&paintKey);
+                GetBoolInline(config.mp, 0x300de90b, useSlots);
+                Elem16Vec_s004f_56f0* partVec = g_Map1_s004f_56f0[partsKey];
+                Elem16Vec_s004f_56f0* paintVec = g_Map2_s004f_56f0[paintKey];
+                ScratchSlots<34>();
+                if (((VectorU32*)paintVec)->empty() || ((VectorU32*)partVec)->empty())
                     return false;
-                LimbVec_s004f_56f0* limbs = &model->mLimbs;
-                LimbEntry_s004f_56f0* limb = 0;
-                int i = 0;
-                int count = (int)(limbs->mpEnd - limbs->mpBegin);
-                for (; i < count; i++) {
-                    limb = &limbs->mpBegin[i];
-                    Obj key(limb->group, limb->instance);
-                    uint32_t idx = FindKeyIndex(v1->begin(), v1->end(), key);
+                LimbVec_s004f_56f0* posList = &model->mLimbs;
+                LimbEntry_s004f_56f0* pVec = 0;
+                int limbIdx = 0;
+                int n2 = (int)(posList->mpEnd - posList->mpBegin);
+                for (; limbIdx < n2; limbIdx++) {
+                    pVec = &posList->mpBegin[limbIdx];
+                    uint32_t idx = FindKeyIndex(partVec->begin(), partVec->end(), Obj(pVec->group, pVec->instance));
                     if (idx != -1) {
-                        uint32_t* it = FindU32(out->begin(), out->end(), idx);
-                        if (it == out->end())
+                        if (FindU32(out->begin(), out->end(), idx) == out->end()) {
                             out->push_back(idx);
+                            ScratchSlots<2>();
+                        }
                     }
                 }
-                if (flag) {
+                if (useSlots) {
                     for (int s = 0; s < 3; s++) {
                         if (model->slots[s] != 0) {
-                            uint32_t id = model->GetSlot(s);
-                            uint32_t idx = FindIdIndex(v2->begin(), v2->end(), id);
+                            uint32_t idx = FindIdIndex(paintVec->begin(), paintVec->end(), IdBox(H::GetSlot(model, s)).v);
                             if (idx != -1) {
-                                uint32_t* it = FindU32(out->begin(), out->end(), idx);
-                                if (it == out->end())
+                                if (FindU32(out->begin(), out->end(), idx) == out->end()) {
                                     out->push_back(idx);
+                                    ScratchSlots<2>();
+                                }
                             }
                         }
                     }
                 } else {
-                    LimbVec_s004f_56f0* l2 = &model->mLimbs;
-                    LimbEntry_s004f_56f0* e = 0;
+                    LimbVec_s004f_56f0* limbs2 = &model->mLimbs;
+                    LimbEntry_s004f_56f0* pLimb = 0;
                     int j = 0;
-                    int n2 = (int)(l2->mpEnd - l2->mpBegin);
-                    for (; j < n2; j++) {
-                        e = &l2->mpBegin[j];
-                        for (int m = 0; m < e->nIds; m++) {
-                            uint32_t id = e->GetId(m);
-                            uint32_t idx = FindIdIndex(v2->begin(), v2->end(), id);
+                    int limbCount = (int)(limbs2->mpEnd - limbs2->mpBegin);
+                    for (; j < limbCount; j++) {
+                        pLimb = &limbs2->mpBegin[j];
+                        for (int m = 0; m < pLimb->nIds; m++) {
+                            uint32_t idx = FindIdIndex(paintVec->begin(), paintVec->end(), IdBox(H::GetId(pLimb, m)).v);
                             if (idx != -1) {
-                                uint32_t* it = FindU32(out->begin(), out->end(), idx);
-                                if (it == out->end())
+                                if (FindU32(out->begin(), out->end(), idx) == out->end()) {
                                     out->push_back(idx);
+                                    ScratchSlots<2>();
+                                }
                             }
                         }
                     }
@@ -3710,9 +3721,8 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
             }
         }
         return true;
-    } else {
-        return false;
     }
+    return false;
 }
 
 // @ 0x004f5c60

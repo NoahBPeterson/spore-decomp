@@ -2909,26 +2909,24 @@ bool __cdecl f_ee06d0(Container* c, Elem* e, int idx, void* arg4)
 // @ 0x00ee0960
 bool __cdecl f_ee0960(int key, int index, int value)
 {
-    Container* c = (Container*)g_16c7aa4->f74->Find(key);
-    Elem* e = &c->begin[index];
+    Manager* mgr = g_16c7aa4->f74;
+    Container* c = (Container*)mgr->Find(key);
+    Elem* base = c->begin;
+    Elem* e = &base[index];
     bool changed;
 
-    if (c->f20 == 0) {
-        changed = (e->v4a4 != value);
-        if (!changed)
-            return changed;
-        g_16c7aa4->f74->Lock();
-        e->v4a4 = value;
-        g_16c7aa4->f74->Unlock();
-    }
-    else {
+    if (c->f20 != 0) {
         int cur = e->v4a4;
         changed = false;
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-            if (c->begin[i].v4a4 != cur) {
-                changed = true;
-                break;
-            }
+        int i = 0;
+        if (0 < (int)(c->end - base)) {
+            do {
+                if (base[i].v4a4 != cur) {
+                    changed = true;
+                    break;
+                }
+                ++i;
+            } while (i < (int)(*(Elem* volatile*)&c->end - c->begin));
         }
         if (!changed) {
             changed = (cur != value);
@@ -2936,14 +2934,21 @@ bool __cdecl f_ee0960(int key, int index, int value)
                 return changed;
         }
         g_16c7aa4->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-            c->begin[i].v4a4 = value;
+        for (int j = 0; j < (int)((c->end - c->begin)); ++j)
+            (*(Elem* volatile*)&c->begin)[j].v4a4 = value;
         g_16c7aa4->f74->Unlock();
+    } else {
+        changed = (e->v4a4 != value);
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            e->v4a4 = value;
+            g_16c7aa4->f74->Unlock();
+        }
     }
 
     if (changed) {
-        void* p = (void*)(*(void**)((char*)g_16c7aa4->f14 + 0x18));
-        ((Obj14*)p)->SetFlag(key);
+        Ed14* ed = (Ed14*)g_16c7aa4->f14;
+        ((Obj14*)ed->F6c0200())->SetFlag(key);
         g_16c7aa4->f74->Refresh();
     }
     return changed;
@@ -2954,60 +2959,84 @@ bool __cdecl f_ee0af0(Container* c, Elem* e, int value)
 {
     bool changed = false;
     if (c->f20 != 0) {
-        int cur = e->v4bc;
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-            if (c->begin[i].v4bc != cur) {
-                changed = true;
-                break;
-            }
+        int diff = (int)((char*)c->end - (char*)c->begin);
+        int cur = *(const volatile int*)&e->v4bc;
+        int n = diff / (int)sizeof(Elem);
+        int i = 0;
+        if (n > 0) {
+            Elem* p = c->begin;
+            do {
+                if (p->v4bc != cur) {
+                    changed = true;
+                    break;
+                }
+                _ReadWriteBarrier();
+                ++i;
+                ++p;
+            } while (i < (int)(c->end - c->begin));
         }
         if (!changed) {
             changed = (cur != value);
-            if (!changed)
-                return changed;
         }
-        g_16c7aa4->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-            c->begin[i].v4bc = value;
-        g_16c7aa4->f74->Unlock();
-        return changed;
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            for (int j = 0; j < (int)(c->end - c->begin); ++j) {
+                _ReadWriteBarrier();
+                c->begin[j].v4bc = value;
+            }
+            g_16c7aa4->f74->Unlock();
+        }
+    } else {
+        changed = (e->v4bc != value);
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            e->v4bc = value;
+            g_16c7aa4->f74->Unlock();
+        }
     }
-    if (e->v4bc == value)
-        return false;
-    g_16c7aa4->f74->Lock();
-    e->v4bc = value;
-    g_16c7aa4->f74->Unlock();
-    return true;
+    return changed;
 }
 
 // @ 0x00ee0c30
 bool __cdecl f_ee0c30(Container* c, Elem* e, int value)
 {
     bool changed = false;
-    if (c->f20 == 0) {
-        if (e->v4c0 == value)
-            return false;
-        g_16c7aa4->f74->Lock();
-        e->v4c0 = value;
-        g_16c7aa4->f74->Unlock();
-        return true;
-    }
-    int cur = e->v4c0;
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-        if (c->begin[i].v4c0 != cur) {
-            changed = true;
-            break;
+    if (c->f20 != 0) {
+        int diff = (int)((char*)c->end - (char*)c->begin);
+        int cur = *(const volatile int*)&e->v4c0;
+        int n = diff / (int)sizeof(Elem);
+        int i = 0;
+        if (n > 0) {
+            Elem* p = c->begin;
+            do {
+                if (p->v4c0 != cur) {
+                    changed = true;
+                    break;
+                }
+                _ReadWriteBarrier();
+                ++i;
+                ++p;
+            } while (i < (int)(c->end - c->begin));
+        }
+        if (!changed) {
+            changed = (cur != value);
+        }
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            for (int j = 0; j < (int)(c->end - c->begin); ++j) {
+                _ReadWriteBarrier();
+                c->begin[j].v4c0 = value;
+            }
+            g_16c7aa4->f74->Unlock();
+        }
+    } else {
+        changed = (e->v4c0 != value);
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            e->v4c0 = value;
+            g_16c7aa4->f74->Unlock();
         }
     }
-    if (!changed) {
-        changed = (cur != value);
-        if (!changed)
-            return changed;
-    }
-    g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-        c->begin[i].v4c0 = value;
-    g_16c7aa4->f74->Unlock();
     return changed;
 }
 
@@ -3016,30 +3045,42 @@ bool __cdecl f_ee0d70(Container* c, Elem_s00ee_0d70* e, int value)
 {
     bool changed = false;
     if (c->f20 != 0) {
-        int cur = e->v4c4;
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-            if (c->begin[i].v4c4 != cur) {
-                changed = true;
-                break;
-            }
+        int diff = (int)((char*)c->end - (char*)c->begin);
+        int cur = *(const volatile int*)&e->v4c4;
+        int n = diff / (int)sizeof(Elem_s00ee_0d70);
+        int i = 0;
+        if (n > 0) {
+            Elem* p = c->begin;
+            do {
+                if (p->v4c4 != cur) {
+                    changed = true;
+                    break;
+                }
+                _ReadWriteBarrier();
+                ++i;
+                ++p;
+            } while (i < (int)(c->end - c->begin));
         }
         if (!changed) {
             changed = (cur != value);
-            if (!changed)
-                return changed;
         }
-        g_16c7aa4_s00ee_0d70->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-            c->begin[i].v4c4 = value;
-        g_16c7aa4_s00ee_0d70->f74->Unlock();
-        return changed;
+        if (changed) {
+            g_16c7aa4_s00ee_0d70->f74->Lock();
+            for (int j = 0; j < (int)(c->end - c->begin); ++j) {
+                _ReadWriteBarrier();
+                c->begin[j].v4c4 = value;
+            }
+            g_16c7aa4_s00ee_0d70->f74->Unlock();
+        }
+    } else {
+        changed = (e->v4c4 != value);
+        if (changed) {
+            g_16c7aa4_s00ee_0d70->f74->Lock();
+            e->v4c4 = value;
+            g_16c7aa4_s00ee_0d70->f74->Unlock();
+        }
     }
-    if (e->v4c4 == value)
-        return false;
-    g_16c7aa4_s00ee_0d70->f74->Lock();
-    e->v4c4 = value;
-    g_16c7aa4_s00ee_0d70->f74->Unlock();
-    return true;
+    return changed;
 }
 
 // @ 0x00ee0eb0
@@ -3691,12 +3732,11 @@ void Beh::F31D0()
 // @ 0x00ee3230
 void __cdecl f00ee3230(int key, void* self)
 {
-    Beh* beh = (Beh*)self;
     MGR()->F45970();
     int active = FUN_00efc520();
 
     int idx = -1;
-    for (int i = 0; i < 0xc; ++i)
+    for (u32 i = 0; i < 0xc; ++i)
     {
         if (key == (int)kTutorialTypeTable[i])
         {
@@ -3705,23 +3745,21 @@ void __cdecl f00ee3230(int key, void* self)
         }
     }
 
+    Beh* beh = (Beh*)self;
     int pid = beh->mSel;
     int other = -1;
     int found = MGR()->F3e8a0(pid);
-    int keep = pid;
     if (idx == 9 && found != 0 && !((Tut*)found)->F254D0())
     {
-        keep = -1;
         other = pid;
+        pid = -1;
     }
 
-    int res = MGR()->F43a10(active, idx, keep, other);
+    int res = MGR()->F43a10(active, idx, pid, other);
     MGR()->F45a80();
 
-    int vol = 0;
     void* au = FUN_00a206f0();
-    if (au != 0)
-        vol = VC0(au, 0x20);
+    int vol = (au != 0) ? VC0(au, 0x20) : 0;
     void* au2 = FUN_00a206f0();
     if (au2 != 0)
     {
@@ -3736,14 +3774,24 @@ void __cdecl f00ee3230(int key, void* self)
         GD4()->ToggleHint(0x6a, 0x6b);
     if (*r == 6)
     {
-        if (MGR()->F3e8a0(r[1]) != 0)
+        Mgrs* m = MGR();
+        if (m->F3e8a0(r[1]) != 0)
             GD4()->ToggleHint(0x7b, 0x7c);
     }
 
     ((cSPUIPieMenu*)beh->mpPie)->Hide();
-    beh->mbc6 = 0;
-    beh->mSel = -1;
-    beh->F31D0();
+    if ((int)self < 0)
+    {
+        beh->mbc6 = 0;
+        beh->mSel = -1;
+    }
+    else
+    {
+        beh->mbc6 = 0;
+        beh->mSel = -1;
+    }
+    void (Beh::*fn)() = ((u32)self & 0x100) ? &Beh::F31D0 : &Beh::F31D0;
+    (beh->*fn)();
     MGR()->F427c0();
 
     if (*r == 2)
@@ -7399,32 +7447,44 @@ bool __cdecl f00eedc10(cSpinPoint* point, void* view)
         return false;
 
     float* pos = VCP(view, 0x2c);
-    float dx = point->mX - pos[0];
-    float dy = point->mY - pos[1];
-    float dz = point->mZ - pos[2];
-    float radius = gPickRadiusMargin;
-    float rsum = VCF(view, 0x70) + radius;
+    Vector3 diff;
+    diff.x = point->mX - pos[0];
+    diff.y = point->mY - pos[1];
+    diff.z = point->mZ - pos[2];
+    float rsum = VCF(view, 0x70) + gPickRadiusMargin;
 
-    if (dx * dx + dy * dy + dz * dz <= rsum * rsum &&
-        (void*)hit != view &&
-        (((unsigned)hit[0xa8] >> 1) & 1) &&
-        fabs(*(float*)((char*)hit + 0xb4)) <= radius) {
-        hkVector4 normal;
-        RadialRay ray;
-        ray.mPos.x = point->mX;
-        ray.mPos.y = point->mY;
-        ray.mPos.z = point->mZ;
-        ray.mPos.w = 0.0f;
-        ray.mH0 = 0.05f;
-        ray.mH1 = -radius;
-        RayHitResult_s00ee_d3f0 res;
-        res.mNormalOut = &normal;
-        res.mDistOut = 0;
-        res.mUserData = 0;
-        res.mEntity = 0;
-        FUN_00b668c0(&ray, FUN_00b3d350(), (hkWorld_s00ee_d3f0*)g_167ecd0, 0, true, &res, false);
-        return view == FUN_00b18e00(res.mUserData);
-    }
+    if (diff.z * diff.z + diff.y * diff.y + diff.x * diff.x > rsum * rsum)
+        return false;
+    if ((void*)hit == view)
+        return false;
+    unsigned shifted = (unsigned)hit[0x2a] >> 1;
+    bool flagSet = (shifted & 1) != 0;
+    if (!flagSet)
+        return false;
+    if (fabs(*(float*)((char*)hit + 0xb4)) > gPickRadiusMargin)
+        return false;
+
+    cPlanetModel_s00ee_d3f0* planet = FUN_00b3d350();
+    float px = point->mX;
+    float py = point->mY;
+    float pz = point->mZ;
+    _ReadWriteBarrier();
+    __declspec(align(16)) hkVector4 normal;
+    __declspec(align(16)) RadialRay ray;
+    __declspec(align(16)) RayHitResult_s00ee_d3f0 res;
+    res.mNormalOut = &normal;
+    ray.mPos.x = px;
+    res.mDistOut = 0;
+    res.mUserData = 0;
+    res.mEntity = 0;
+    ray.mPos.w = 0.0f;
+    ray.mH0 = 0.05f;
+    ray.mPos.y = py;
+    ray.mPos.z = pz;
+    ray.mH1 = -gPickRadiusMargin;
+    FUN_00b668c0(&ray, planet, (hkWorld_s00ee_d3f0*)g_167ecd0, 0, true, &res, false);
+    if (view == FUN_00b18e00(res.mUserData))
+        return true;
     return false;
 }
 
@@ -7711,41 +7771,33 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
         key.a = asset->p0;
         key.b = 0x30bdee3;
         key.c = asset->p2;
-        void* slot = 0;
+        IntrusivePtr_s00ee_de20<IPropList_s00ee_de20> slot;
         ResMgr* mgr = (ResMgr*)FUN_0067dcd0();
-        mgr->Slot3(&key, &slot, 0, 0, 0, 0);
+        mgr->Slot3(&key, (void**)&slot, 0, 0, 0, 0);
         if (slot) {
-            void* p = ((void*(__thiscall*)(void*, int))(*(void***)slot)[0xc / 4])(slot, 0x30bdee3);
+            void* p = ((void*(__thiscall*)(void*, int))(*(void***)(IPropList_s00ee_de20*)slot)[0xc / 4])((IPropList_s00ee_de20*)slot, 0x30bdee3);
             if (p) {
                 ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
                 const wchar_t* name = ((ExtCall*)p)->FUN_00414e10();
                 const wchar_t* end = name;
                 while (*end)
                     ++end;
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)outStr)->assign(name, end);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)outStr)->assign(name, name + (end - name));
                 bl = true;
                 ((void(__thiscall*)(void*))(*(void***)p)[4 / 4])(p);
             }
-            ((void(__thiscall*)(void*))(*(void***)slot)[4 / 4])(slot);
         }
-        return bl;
-    }
-    if (asset->type != (void*)0xb1b104)
-        return bl;
-    SP::cString cs;
-    {
-        void* slot = 0;
+    } else if (asset->type == (void*)0xb1b104) {
+        IntrusivePtr_s00ee_de20<IPropList_s00ee_de20> slot;
+        SP::cString cs;
         PropMgr_s00ee_de20* pm = FUN_0067de30_s00ee_de20();
-        bool ok = ((bool(__thiscall*)(void*, uint32_t, uint32_t, IPropList_s00ee_de20**))(*(void***)pm)[0x2c / 4])
-            (pm, (uint32_t)asset->p0, (uint32_t)asset->p2, (IPropList_s00ee_de20**)&slot);
-        if (ok) {
-            if (FUN_006a1360(slot, 0x71e9bd1, &cs)) {
+        if (((bool(__thiscall*)(void*, uint32_t, uint32_t, IPropList_s00ee_de20**))(*(void***)pm)[0x2c / 4])
+            (pm, (uint32_t)asset->p0, (uint32_t)asset->p2, &slot)) {
+            if (FUN_006a1360((IPropList_s00ee_de20*)slot, 0x71e9bd1, &cs)) {
                 outStr->FUN_005c3d90(cs.c_str());
                 bl = true;
             }
         }
-        if (slot)
-            ((void(__thiscall*)(void*))(*(void***)slot)[4 / 4])(slot);
     }
     return bl;
 }

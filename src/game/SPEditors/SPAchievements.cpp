@@ -825,40 +825,47 @@ void __fastcall FUN_006792f0(char* p)
 char Container::ModifyBool(Elem* elem)
 {
     IRefObj* pProp = 0;
-    void* mgr;
-    int flag = 0;
     void* pm = SP::PropertyManager();
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
-    { void* m = GetManager(); mgr = ((TCp0)VS(m, 4))(m); }
+    void* m = GetManager();
+    void* mgr = ((TCp0)VS(m, 4))(m);
+    ModifyCtx ctx;
+    unsigned* arr;
+    int count;
     if (pProp) {
-        PropVal* out = 0;
-        if (((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8e9u, (void**)&out)) {
-            if (out->mType == 10) {
-                unsigned v = *(unsigned*)((TCp0)FUN_0041ea00)(out);
-                if (v) {
-                    void* t = ((TCp2i)VS(mgr, 0xf0))(mgr, (int)v, 1);
-                    if (t) mgr = t;
-                }
-            }
+        unsigned v = 0;
+        {
+            PropVal* out;
+            if (((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8e9u, (void**)&out) && out->mType == 10)
+                v = *(unsigned*)((TCp0)FUN_0041ea00)(out);
+        }
+        if (v) {
+            void* t = ((TCp2i)VS(mgr, 0xf0))(mgr, (int)v, 1);
+            if (t) mgr = t;
         }
     }
-    char result = 1;
-    do {
-    bool toTail = false;
     if (elem->mX == -1.0f && elem->mY == -1.0f && elem->mpRef1 == 0) {
-        if (pProp == 0) {
-            toTail = true;
-        } else {
+        if (pProp != 0) {
             unsigned v = 0;
-            ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&SP::GetPropertyAsUint32)(pProp, 0x615a45eu, &v);
+            {
+                unsigned tmp = 0;
+                ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&SP::GetPropertyAsUint32)(pProp, 0x615a45eu, &tmp);
+                v = tmp;
+            }
             if (v == 0 && elem->mpFunc130)
                 v = elem->mpFunc130(pProp);
             bool b = false;
-            ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&GetBoolProperty)(pProp, 0x761fbbdu, &b);
-            if (v == 0 && !b) { result = 0; break; }
+            {
+                bool tb = false;
+                ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&GetBoolProperty)(pProp, 0x761fbbdu, &tb);
+                b = tb;
+            }
+            if (v == 0 && !b) {
+                if (pProp) ((TC0)VS(pProp, 4))(pProp);
+                return 0;
+            }
             char c = ((char (__cdecl*)(void*, unsigned, int))FUN_0064f350)(pProp, 0x6280c2fu, 0);
-            ModifyCtx ctx;
             ctx.mpObj = (void*)v;
             ctx.mpOut = 0;
             void* visitor = c ? (void*)FUN_00678000 : (void*)FUN_00678050;
@@ -876,109 +883,117 @@ char Container::ModifyBool(Elem* elem)
             if (ctx.mpOut) ((TC0)VS(ctx.mpOut, 4))(ctx.mpOut);
         }
     }
-    if (!toTail && pProp != 0) {
-        PropVal* out = 0;
-        if (((TCq2)VS(pProp, 0x24))(pProp, 0x75e3dbdu, (void**)&out) && out->mType == 10) {
-        unsigned v = *(unsigned*)((TCp0)FUN_0041ea00)(out);
-        if (v != 0 && elem->mpRef1 != 0) {
-        void* val;
-        void* t = 0;
-        if ((unsigned)(int)((TCp0)VS(elem->mpRef1, 0x1c))(elem->mpRef1) == v) {
-            val = elem->mpRef1;
-        } else {
-            t = ((TCp2i)VS(elem->mpRef1, 0xf0))(elem->mpRef1, (int)v, 1);
-            if (t) ((TC0)VS(t, 0))(t);
-            flag = 1;
-            val = t;
+    if (pProp != 0) {
+        unsigned v = 0;
+        {
+            PropVal* out;
+            if (((TCq2)VS(pProp, 0x24))(pProp, 0x75e3dbdu, (void**)&out) && out->mType == 10)
+                v = *(unsigned*)((TCp0)FUN_0041ea00)(out);
         }
-        if (flag && t) ((TC0)VS(t, 4))(t);
-        if (val != 0) {
-            ((TC0)VS(val, 0))(val);
-            { void* slot = val; elem->mVec.PushBack(&slot); if (slot) ((TC0)VS(slot, 4))(slot); }
-            break;
-        }
-        }
+        if (v != 0) {
+            IRefObj** pSlot = &elem->mpRef1;
+            if (*pSlot != 0) {
+                struct RefNoThrow {
+                    IRefObj* p;
+                    RefNoThrow() throw() {}
+                    ~RefNoThrow() throw() {
+                        if (p) ((void (__thiscall*)(void*) throw())VS(p, 4))(p);
+                    }
+                    static IRefObj* CallF0(IRefObj* q, unsigned id) throw() {
+                        return (IRefObj*)((TCp2i)VS(q, 0xf0))(q, (int)id, 1);
+                    }
+                    RefNoThrow& Set(IRefObj* q) throw() {
+                        p = q;
+                        if (p) ((void (__thiscall*)(void*) throw())VS(p, 0))(p);
+                        return *this;
+                    }
+                };
+                IRefObj* val = (((unsigned)(int)((TCp0)VS(*pSlot, 0x1c))(*pSlot) == v)
+                    ? *(const RefNoThrow*)pSlot
+                    : RefNoThrow().Set(RefNoThrow::CallF0(*pSlot, v))).p;
+                if (val != 0) {
+                    void* slot = val;
+                    val->AddRef();
+                    elem->mVec.PushBack(&slot);
+                    if (slot) ((IRefObj*)slot)->Release();
+                    if (pProp) ((TC0)VS(pProp, 4))(pProp);
+                    return 1;
+                }
+            }
         }
     }
-    if (elem->mX == -1.0f || elem->mY == -1.0f) { result = 0; break; }
+    if (elem->mX == -1.0f || elem->mY == -1.0f) {
+        if (pProp) ((TC0)VS(pProp, 4))(pProp);
+        return 0;
+    }
     {
-        unsigned* arr = 0;
-        int count = 0;
+        arr = 0;
+        count = 0;
         ((void (__cdecl*)(void*, unsigned, void*, void*))FUN_006a0840)(pProp, 0x64bd8e8u, &count, &arr);
         for (int i = 0; i < count; ++i) {
             unsigned w = arr[i];
             if (w == 0) continue;
-            void* val;
-            if ((unsigned)(int)((TCp0)VS(mgr, 0x1c))(mgr) == w) {
-                val = mgr;
-            } else {
+            void* val = ((unsigned)(int)((TCp0)VS(mgr, 0x1c))(mgr) == w) ? mgr : 0;
+            if (!val) {
                 val = ((TCp2i)VS(mgr, 0xf0))(mgr, (int)w, 1);
                 if (val == 0) continue;
             }
             void* slot = val;
-            ((TC0)VS(val, 0))(val);
-            if (elem->mVec.mpEnd < elem->mVec.mpCapacity) {
-                int* p = elem->mVec.mpEnd;
-                elem->mVec.mpEnd = p + 1;
-                *(void**)p = val;
-                if (val) ((TC0)VS(val, 0))(val);
+            if (val) ((TC0)VS(val, 0))(val);
+            RefVec* vec = &elem->mVec;
+            if (vec->mpEnd < vec->mpCapacity) {
+                int* p = vec->mpEnd;
+                vec->mpEnd = p + 1;
+                if (p) {
+                    *p = (int)val;
+                    if (val) ((TC0)VS(val, 0))(val);
+                }
             } else {
-                elem->mVec.Insert(elem->mVec.mpEnd, &slot);
+                vec->Insert(vec->mpEnd, &slot);
+                val = slot;
             }
             if (val) ((TC0)VS(val, 4))(val);
         }
+    }
+    {
         {
-            if (pProp) {
-                PropVal* pv = 0;
-                if (((TCq2)VS(pProp, 0x24))(pProp, 0x64beceeu, (void**)&pv)) {
-                    if (pv->mType == 1) {
-                        void* q = (pv->mFlags & 0x30) ? pv->mpData : (void*)pv;
-                        elem->mByte12c = *(unsigned char*)q;
-                    } else {
-                        elem->mByte12c = 1;
-                    }
-                } else {
-                    elem->mByte12c = 1;
-                }
+            PropVal* pv;
+            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x64beceeu, (void**)&pv) && pv->mType == 1) {
+                void* q = (pv->mFlags & 0x30) ? pv->mpData : (void*)pv;
+                elem->mByte12c = *(unsigned char*)q;
             } else {
                 elem->mByte12c = 1;
             }
-            void* t3 = 0;
-            bool got3 = false;
-            if (pProp) {
-                PropVal* p3 = 0;
-                if (((TCq2)VS(pProp, 0x24))(pProp, 0x652468fu, (void**)&p3)) {
-                    if (p3->mType == 10) {
-                        unsigned x = (p3->mFlags & 0x30)
-                            ? *(unsigned*)p3->mpData
-                            : *(unsigned*)p3;
-                        if (x) {
-                            void* o = ((TCp2i)VS(mgr, 0xf0))(mgr, (int)x, 1);
-                            t3 = o;
-                            got3 = true;
-                        }
-                    }
-                }
+        }
+        void* t3;
+        unsigned x = 0;
+        {
+            PropVal* p3;
+            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x652468fu, (void**)&p3) && p3->mType == 10) {
+                void* q = (p3->mFlags & 0x30) ? p3->mpData : (void*)p3;
+                x = *(unsigned*)q;
             }
-            if (!got3) {
-                if (elem->mpRef1 == 0) break;
-                if (((unsigned (__thiscall*)(void*, unsigned))VS(elem->mpRef1, 0xc))(elem->mpRef1, 0x8ed27e7au) == 0)
-                    break;
-                t3 = elem->mpRef1;
+        }
+        if (x != 0) {
+            t3 = ((TCp2i)VS(mgr, 0xf0))(mgr, (int)x, 1);
+        } else {
+            if (elem->mpRef1 == 0 || ((unsigned (__thiscall*)(void*, unsigned))VS(elem->mpRef1, 0xc))(elem->mpRef1, 0x8ed27e7a) == 0) {
+                if (pProp) ((TC0)VS(pProp, 4))(pProp);
+                return 1;
             }
-            {
-                IRefObj* old3 = elem->mpRef3;
-                if ((IRefObj*)t3 != old3) {
-                    if (t3) ((TC0)VS(t3, 0))(t3);
-                    elem->mpRef3 = (IRefObj*)t3;
-                    if (old3) ((TC0)VS(old3, 4))(old3);
-                }
+            t3 = elem->mpRef1;
+        }
+        {
+            IRefObj* old3 = elem->mpRef3;
+            if ((IRefObj*)t3 != old3) {
+                if (t3) ((TC0)VS(t3, 0))(t3);
+                elem->mpRef3 = (IRefObj*)t3;
+                if (old3) ((TC0)VS(old3, 4))(old3);
             }
         }
     }
-    } while (0);
     if (pProp) ((TC0)VS(pProp, 4))(pProp);
-    return result;
+    return 1;
 }
 
 // @ 0x00679b40
@@ -1198,9 +1213,7 @@ char Container::Update(Elem* elem)
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
     void* boxmem = operator new[](0x78, "UI/CalloutMessageBox", 0, 0, 0, 0);
-    void* box = 0;
-    if (boxmem)
-        box = ((TCp_p)FUN_00816cb0)(boxmem, (char*)this + 0x170);
+    void* box = boxmem ? ((TCp_p)FUN_00816cb0)(boxmem, (char*)this + 0x170) : 0;
     {
         IRefObj* old = elem->mpRef0;
         if ((IRefObj*)box != old) {
@@ -1213,33 +1226,42 @@ char Container::Update(Elem* elem)
     if (ok) {
         void* at = ((void* (__cdecl*)(void))GetSystemAT)();
         at = at ? ((TCp0)VS(at, 0x20))(at) : 0;
-        ((void (__stdcall*)(unsigned, void*))RecordEvent2)(0x2c1b3216u, at);
+        ((void (__cdecl*)(unsigned, void*))RecordEvent2)(0x2c1b3216u, at);
         ((void (__thiscall*)(void*, void*, void*, float, float))FUN_00816a20)(
             (void*)elem->mpRef0, (void*)0x15112d6, (void*)0x15112d2, -1.0f, -1.0f);
-        float f1 = 0.5f;
+        float f1;
         {
-            PropVal* out = 0;
+            PropVal* out;
             if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x678b195u, (void**)&out) && out->mType == 0xd)
                 f1 = *(float*)((TCp0)FUN_0041ea70)(out);
+            else
+                f1 = 0.5f;
         }
-        float f2 = 0.5f;
+        float f2;
         {
-            PropVal* out = 0;
+            PropVal* out;
             if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8efu, (void**)&out) && out->mType == 0xd)
                 f2 = *(float*)((TCp0)FUN_0041ea70)(out);
+            else
+                f2 = 0.5f;
         }
         void* win = ((TCp0)FUN_00816ca0)((void*)elem->mpRef0);
-        FUN_00678370((char*)this + 8, win);
-        void* par = ((TCp0)VS(win, 0x10))(win);
-        float* r1 = (float*)((TCp0)VS(win, 0x38))(win);
-        float* r2 = (float*)((TCp0)VS(par, 0x38))(par);
-        float x1 = r1[0], y1 = r1[1], x2 = r1[2], y2 = r1[3];
-        float px1 = r2[0], py1 = r2[1], px2 = r2[2], py2 = r2[3];
-        float tx = px2 - (x2 - x1);
-        float nx = (px1 < tx) ? (tx - px1) * (1.0f - f1) + px1 : x1;
-        float ty = py2 - (y2 - y1);
-        float ny = (ty > py1) ? (ty - py1) * (1.0f - f2) + py1 : y1;
-        ((TCff)VS(win, 0x70))(win, nx, ny);
+        FUN_00678370(this ? (char*)this + 8 : 0, win);
+        {
+            struct Rect4 {
+                float x1, y1, x2, y2;
+                Rect4() {}
+                Rect4(const Rect4& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+            };
+            Rect4 r1 = *(Rect4*)((TCp0)VS(win, 0x38))(win);
+            void* par = ((TCp0)VS(win, 0x10))(win);
+            Rect4 r2 = *(Rect4*)((TCp0)VS(par, 0x38))(par);
+            float tx = r2.x2 - (r1.x2 - r1.x1);
+            float nx = (r2.x1 < tx) ? (tx - r2.x1) * (1.0f - f1) + r2.x1 : r1.x1;
+            float ty = r2.y2 - (r1.y2 - r1.y1);
+            float ny = (ty > r2.y1) ? (ty - r2.y1) * (1.0f - f2) + r2.y1 : r1.y1;
+            ((TCff)VS(win, 0x70))(win, nx, ny);
+        }
         if (modify) {
             void* t2 = ((TCp2i)VS(win, 0xf0))(win, 0x64be838, 1);
             if (t2) ((TC0)VS(t2, 0))(t2);
@@ -1251,16 +1273,17 @@ char Container::Update(Elem* elem)
             }
             if (t2) {
                 StrLocal sl;
-                sl.mpBegin = (unsigned short*)0x1667bac;
-                sl.mpEnd = (unsigned short*)0x1667bac;
-                sl.mpCapacity = (unsigned short*)0x1667bae;
+                extern unsigned short gEmptyWStr16[];  // 0x01667bac
+                sl.mpBegin = gEmptyWStr16;
+                sl.mpEnd = gEmptyWStr16;
+                sl.mpCapacity = gEmptyWStr16 + 1;
                 char sok = ((char (__cdecl*)(void*, unsigned, void*))GetPropertyAsString16)(pProp, 0x64bd9cau, &sl);
                 if (sok) elem->mStr.Assign(sl.mpBegin);
                 ((void (__thiscall*)(void*, int, int))VS(t2, 0x7c))(t2, 1, 0);
                 if (elem->mpRef3)
-                    ((TC1p)VS(elem->mpRef3, 0x104))(elem->mpRef3, (char*)this + 8);
+                    ((TC1p)VS(elem->mpRef3, 0x104))(elem->mpRef3, this ? (char*)this + 8 : 0);
                 ((void (__thiscall*)(void*, int))FUN_0092a7a0)(&this->mCb1b4, 1);
-                if ((((int)sl.mpCapacity - (int)sl.mpBegin) & 0xfffffffe) > 2 && sl.mpBegin)
+                if ((((int)sl.mpCapacity - (int)sl.mpBegin) & ~1) > 2 && sl.mpBegin)
                     operator delete[](sl.mpBegin);
                 ((TC0)VS(t2, 4))(t2);
             }

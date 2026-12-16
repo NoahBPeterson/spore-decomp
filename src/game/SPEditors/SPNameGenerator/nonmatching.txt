@@ -9,4 +9,3 @@
 005ec130 479 complete (n-gram count + chain table build); EASTL inlines differ
 005ec370 851 complete (markov name generation with retries, exclusions, duplicate suffix); EASTL inlines differ; difftest WEAK after fixing the empty-result path (0x0056e2d0 is the basic_string copy constructor; it takes the empty string object at 0x015f0a1c, not an L"" literal) and the wstring size (0x10 with the allocator word)
 005ec7c0 1294 complete (cSPNameGenerator::Init property loading and chain setup); inlines differ; difftest WEAK after fixing the symbol mapping (checker tested FUN_005ec130), defining the inlined vector erase (copy_impl 0x0084ab40 + DoDestroyValues) that was only declared, and the wstring size (0x10)
-005ecf80 771 schedule: GetName seven-key dispatch; the first key (0x7e1310a) passes this as the name list like retail; comparison tree is written as signed int ladder (914 vs 922 bytes); branch layout differs
