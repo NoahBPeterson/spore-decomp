@@ -226,9 +226,7 @@ struct cPropHolder {
     u8             pad000[0x04];                         // +0x00 .. +0x03
     u32            m_flags004;                           // +0x04
     u8             pad008[0x4c - 0x08];                  // +0x08 .. +0x4b
-    float          m_scaleC4;                            // +0x4c
-    float          m_scaleC8;                            // +0x50
-    float          m_scaleCC;                            // +0x54
+    Vec3           m_scale;                              // +0x4c
     u8             pad058[0x90 - 0x58];                  // +0x58 .. +0x8f
     cPropertyList* mpPropertyList;                       // +0x90
 };
@@ -342,8 +340,8 @@ struct cVehicle {
 // The property-holder pointer lives at +0x0d0 (mPropD0 in the sibling slices).
 inline cPropHolder* propHolder(cVehicle* v) { return v->m_pPropHolder; }
 
-// Same object seen through the embedded spatial sub-object pointer (cVehicle+0x34):
-// the register-arg ABI hands this base to cVehicle::LoadModel.
+// Same object seen through the embedded spatial sub-object (cVehicle+0x34): LoadModel is an
+// override on that secondary base, so its 'this' arrives already adjusted (plain thiscall).
 struct cVehicleSpatialView {
     void**         mpVtbl;                               // +0x000
     u8             pad004[0x9c - 0x04];                  // +0x004 .. +0x09b
@@ -397,9 +395,7 @@ extern "C" {
     void  FUN_00c8a550();                                   // 0x00c8a550  cSpatialObject::LoadModel
     void  FUN_00c9f650();                                   // 0x00c9f650
     void  FUN_006a0ca0(void* pl, u32 key, int n, void* v);  // 0x006a0ca0  SetProperty<bool> (cdecl)
-    extern float DAT_0157c714;                              // 0x0157c714  1.0f
-    extern float DAT_0157c718;                              // 0x0157c718  1.0f
-    extern float DAT_0157c71c;                              // 0x0157c71c  1.0f
+    extern Vec3  DAT_0157c714;                              // 0x0157c714  (1, 1, 1) default model scale
     extern float DAT_0157c708;                              // 0x0157c708  1.0f  game-mode scale
     extern float HK_REAL_ONE;                               // 0x01485720  1.0f
     extern float HK_REAL_NEG_ONE;                           // 0x013eb1bc  -1.0f
@@ -445,6 +441,7 @@ inline void  CallC893f0(void* self, Vec3* a, Vec3* b) {
 inline void  CallC9f650(void* self, Vec3* out) {
     ((void (__thiscall*)(void*, Vec3*))FUN_00c9f650)(self, out);
 }
+struct cVehicleScaleView { Vec3 GetModelScale(); };       // 0x00c9f650 (cVehicle, Vec3 by value)
 inline char  CallC8a550(void* self, int modelType) {
     return ((char (__thiscall*)(void*, int))FUN_00c8a550)(self, modelType);
 }
@@ -822,59 +819,49 @@ void __cdecl FUN_00cab0e0(ISerializer* pSerializer, cSlotVector24* pSlots)
 char cVehicleSpatialView::LoadModel(int modelType)
 {
     cVehicleSpatialView* self = this;
-    if (CallC8a550(self, modelType) == 0)
-        return 0;
+    if (CallC8a550(self, modelType) != 0) {
+        if (FUN_00b5b800() != 0x01654c10u) {
+            const Vec3& pa = *(Vec3*)FUN_00ca10a0();
+            Vec3 a;
+            a.x = pa.x; a.y = pa.y; a.z = pa.z;
+            const Vec3& pb = *(Vec3*)FUN_00ca1130();
+            Vec3 b;
+            b.x = pb.x; b.y = pb.y; b.z = pb.z;
+            CallC893f0(self, &b, &a);
+        }
 
-    if (FUN_00b5b800() != 0x01654c10u) {
-        Vec3 a = *(Vec3*)FUN_00ca10a0();
-        Vec3 b = *(Vec3*)FUN_00ca1130();
-        CallC893f0(self, &b, &a);
-    }
+        self->m_pPropHolder->m_flags004 |= 4;
 
-    self->m_pPropHolder->m_flags004 |= 4;
-
-    if (FUN_00b5b800() == 0x01654c10u) {
-        self->m_pPropHolder->m_flags004 &= 0xfffff7ffu;
-        self->m_pPropHolder->m_flags004 &= 0xfffffffb;
-        cPropHolder* h = self->m_pPropHolder;
-        h->m_scaleC4 = DAT_0157c714;
-        h->m_scaleC8 = DAT_0157c718;
-        h->m_scaleCC = DAT_0157c71c;
-    } else {
-        char occupied = ((char (__thiscall*)(cVehicleSpatialView*))self->mpVtbl[0x58 / 4])(self);
-        if (occupied != 0) {
+        if (FUN_00b5b800() == 0x01654c10u) {
+            self->m_pPropHolder->m_flags004 &= 0xfffff7ffu;
+            self->m_pPropHolder->m_flags004 &= 0xfffffffb;
+            self->m_pPropHolder->m_scale = DAT_0157c714;
+        } else if (((char (__thiscall*)(cVehicleSpatialView*))self->mpVtbl[0x58 / 4])(self) != 0) {
             self->m_pPropHolder->m_flags004 &= 0xfffff7ffu;
             self->m_pPropHolder->m_flags004 |= 4;
             cPropHolder* h = self->m_pPropHolder;
-            Vec3 out;
-            CallC9f650((cVehicle*)((char*)this - 0x34), &out);
-            h->m_scaleC4 = out.x;
-            h->m_scaleC8 = out.y;
-            h->m_scaleCC = out.z;
+            h->m_scale = ((cVehicleScaleView*)((char*)this - 0x34))->GetModelScale();
         } else {
             self->m_pPropHolder->m_flags004 |= 0x800u;
             self->m_pPropHolder->m_flags004 |= 4;
             cPropHolder* h = self->m_pPropHolder;
-            Vec3 out;
-            CallC9f650((cVehicle*)((char*)this - 0x34), &out);
-            h->m_scaleC4 = out.x;
-            h->m_scaleC8 = out.y;
-            h->m_scaleCC = out.z;
+            h->m_scale = ((cVehicleScaleView*)((char*)this - 0x34))->GetModelScale();
         }
+
+        if (self->m_pPropHolder->mpPropertyList != 0) {
+            u8 bit = (self->m_faction == 1) ? 1 : 0;
+            Call6a0ca0(self->m_pPropHolder->mpPropertyList, 0x4e5f251c, 1, &bit);
+            bit = (bit == 0) ? 1 : 0;
+            Call6a0ca0(self->m_pPropHolder->mpPropertyList, 0xd4b5ed03, 1, &bit);
+        }
+
+        u32 w = self->m_pPropHolder->m_flags004;
+        self->m_fieldD10 = (u8)((~(w >> 0x12)) & 1);
+
+        cVehicle* veh = (cVehicle*)((char*)this - 0x34);
+        SP_cVehicle_ReadWeaponsFromPropList(veh);
+        CallC9f7c0(veh);
+        return 1;
     }
-
-    if (self->m_pPropHolder->mpPropertyList != 0) {
-        u8 bit = (self->m_faction == 1) ? 1 : 0;
-        Call6a0ca0(self->m_pPropHolder->mpPropertyList, 0x4e5f251c, 1, &bit);
-        u8 bit2 = (bit == 0) ? 1 : 0;
-        Call6a0ca0(self->m_pPropHolder->mpPropertyList, 0xd4b5ed03, 1, &bit2);
-    }
-
-    u32 w = self->m_pPropHolder->m_flags004;
-    self->m_fieldD10 = (u8)((~(w >> 0x12)) & 1);
-
-    cVehicle* veh = (cVehicle*)((char*)this - 0x34);
-    SP_cVehicle_ReadWeaponsFromPropList(veh);
-    CallC9f7c0(veh);
-    return 1;
+    return 0;
 }
