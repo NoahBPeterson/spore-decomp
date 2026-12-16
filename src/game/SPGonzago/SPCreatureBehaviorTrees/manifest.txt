@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b950@@YAXPAUHeapElem32@@HHU1@P6A_NPBU1@2@Z@Z  00d9b950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SortCreatureHeap@@YAXPAH0UVector3@@@Z  00d9efa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?InsertionSortSimple_d9ed10@@YAXPAURec_d9ed10@@0P6A_NABU1@1@Z@Z  00d9ed10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?InsertionSort_d9ec20@@YAXPAURec_d9ec20@@0P6A_NABU1@1@Z@Z  00d9ec20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

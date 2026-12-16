@@ -48,3 +48,4 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dcbeb0@@YA_NPAUBehaviorObj@@@Z  00dcbeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ??$do_copy@UcMovingFormation@SP@@@copy_impl@eastl@@SAPAUcMovingFormation@SP@@PAU23@00@Z  00dcec20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?QuickSortImpl_dc3040@@YAXPAURef_dc3040@@0HUCmp_dc3040@@@Z  00dc3040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?PartialSort_dc2ee0@@YAXPAURef_dc2ee0@@00UCmp_dc2ee0@@@Z  00dc2ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

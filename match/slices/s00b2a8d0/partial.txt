@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00b2a920  386  HeapInsertRange: same make-heap loop from pBegin+1, AddRef of the item, per-level squared-xyz distance test against the parent ability position and Assign/AssignObject/Release tail, but retail keeps the item position triple in xmm registers across the whole level walk and our reload of GetPosition per comparison forces different spills (size 202 vs retail body). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast, equiv UNSUPPORTED (0 of 400 inputs valid)

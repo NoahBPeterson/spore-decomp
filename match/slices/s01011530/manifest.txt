@@ -4,3 +4,4 @@ slices/s01011530/s01011530.cpp  ?FUN_01011a40@@YAXPAUtGrobShockData@@0P6A_NABU1@
 slices/s01011530/s01011530.cpp  ?Start@cGrobTeaseRaid@@QAEHHH@Z  01012640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s01011530/s01011530.cpp  ?Assign@VecAutoRef@@QAEPAU1@ABU1@@Z  01011cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s01011530/s01011530.cpp  ?partial_sort@@YAXPAUBpAutoRef@@00UBioProtectorSort@@@Z  01011530  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01011530/s01011530.cpp  ?partial_sort@@YAXPAUBsAutoRef@@00UBioSort2@@@Z  010117c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
