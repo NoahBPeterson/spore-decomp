@@ -83,7 +83,7 @@ struct Big8c {
 struct VecBig8c {
     Big8c* mpBegin; Big8c* mpEnd; Big8c* mpCapacity;
     char mAllocator_0c;                             // +0xc allocator object (address only)
-    void* InsertValue(Big8c* position, const Big8c& value);
+    void InsertValue(Big8c* position, const Big8c& value);
 };
 
 // ---- helpers ----------------------------------------------------------------------------
@@ -216,42 +216,79 @@ V32* Vec32::EraseV32(V32* first, V32* last)
     return first;
 }
 
-// @ 0x00477460  (the original leaves its last stored value in eax: new mpEnd, or `this` when it grew)
-void* VecBig8c::InsertValue(Big8c* position, const Big8c& value)
-{
-    if (mpEnd != mpCapacity) {
-        const Big8c* v = &value;
-        if (v >= position && v < mpEnd)
-            v = (const Big8c*)((const char*)v + sizeof(Big8c));
-        if (mpEnd)
-            mpEnd->CopyConstruct(*(mpEnd - 1));
-        Big8c* dst = mpEnd;
-        Big8c* src = mpEnd - 1;
-        while (src != position) {
-            --src;
-            --dst;
-            dst->Assign(*src);
-        }
-        position->Assign(*v);
-        ++mpEnd;
-        return mpEnd;
+// eastl's DoInsertValue helpers for the 0x8c-byte element, as retail's /Od body inlines them
+namespace b8c_477460 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct E8c {   // the element with its out-of-line copy ctor and assignment
+    char d[0x8c];
+    E8c(const E8c& o);              // 0x0042cba0
+    E8c& operator=(const E8c& o);   // 0x00477700
+};
+E8c* UninitCopyPtr(E8c* first, E8c* last, E8c* dest);   // 0x0047b310
+struct copy_backward_impl {
+    static E8c* do_copy(E8c* first, E8c* last, E8c* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
     }
-    uint oldSize = (uint)(mpEnd - mpBegin);
-    uint newSize = oldSize ? oldSize * 2 : 1;
-    Big8c* pNew = (Big8c*)EASTL_Allocate(&mAllocator_0c, newSize * sizeof(Big8c), 4, 0);
-    Big8c* p = UninitializedCopyBig8c(mpBegin, position, pNew);
-    if (p)
-        p->CopyConstruct(value);
-    ++p;
-    p = UninitializedCopyBig8c(position, mpEnd, p);
-    Big8c* oldBegin = mpBegin;
-    if (oldBegin && ((const AllocPrefix*)oldBegin - 1)->mDebugFill != 0)
-        EASTL_allocator_deallocate(oldBegin);
-    mpBegin = pNew;
-    mpEnd = p;
-    mpCapacity = pNew + newSize;
-    return this;
+};
+inline void CopyBackward(E8c* first, E8c* last, E8c* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
 }
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+inline void DoFree(E8c* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(E8c));
+}
+struct VecE8c { E8c* mpBegin; E8c* mpEnd; E8c* mpCapacity; char mAllocator; };
+}  // namespace b8c_477460
+
+// @ 0x00477460  eastl::vector<0x8c-byte element>::DoInsertValue(position, value)
+#define position ((b8c_477460::E8c*)position_)
+#define value (*(const b8c_477460::E8c*)&value_)
+#define mpBegin ((b8c_477460::VecE8c*)this)->mpBegin
+#define mpEnd ((b8c_477460::VecE8c*)this)->mpEnd
+#define mpCapacity ((b8c_477460::VecE8c*)this)->mpCapacity
+void VecBig8c::InsertValue(Big8c* position_, const Big8c& value_)
+{
+    using b8c_477460::E8c;
+    if (mpEnd != mpCapacity) {
+        const E8c* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new((void*)mpEnd) E8c(*(mpEnd - 1));
+        b8c_477460::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        E8c* const pNewData = nNewSize ? (E8c*)EASTL_Allocate(&((b8c_477460::VecE8c*)this)->mAllocator, nNewSize * sizeof(E8c), 4, 0) : 0;
+        E8c* pNewEnd = b8c_477460::UninitCopyPtr(mpBegin, position, pNewData);
+        ::new((void*)pNewEnd) E8c(value);
+        pNewEnd = b8c_477460::UninitCopyPtr(position, mpEnd, ++pNewEnd);
+        b8c_477460::ScratchSlots<21>();
+        b8c_477460::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+#undef position
+#undef value
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
 
 // @ 0x00477700
 Big8c* Big8c::Assign(const Big8c& src)
