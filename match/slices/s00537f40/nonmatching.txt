@@ -1,2 +1,1 @@
 00538b80  85  cSPSkinPaintParticlediffuseColorCommand::Execute complete; /Od slot order (index/color/hsv temps vs A) differs [equiv: UNSUPPORTED 0/400 valid, MainArguments throws]
-00538080  106  particle effect Update complete; /Od temp slot order (comp/ps/target) and an uninitialized -0x10 original temp differ (171 vs 180 bytes) [equiv: PASS 304 valid, 98.3% cov] [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]

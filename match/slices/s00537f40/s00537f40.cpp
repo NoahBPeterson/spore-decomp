@@ -123,10 +123,15 @@ struct V3Pass538 {                                  // 12-byte vector passed by 
     V3Pass538() {}
     V3Pass538(const V3Pass538& v) { x = v.x; y = v.y; z = v.z; }
 };
+struct Base8_538080;
 struct PaintSystem538080 {
-    void Spawn(void* target, V3Pass538 v, uint32_t rnd);   // 0x00524150 (this, ret 0x14)
+    void Spawn(struct Base8_538080* target, V3Pass538 v, uint32_t rnd);   // 0x00524150 (this, ret 0x14)
 };
-struct EffectComp538080 { char pad[0xb4]; int mB4; };        // object reached through +0x48
+struct Base0_538080 { char pad0[8]; };
+struct Base8_538080 { char pad8[0xb4 - 8]; };
+struct EffectComp538080 : Base0_538080, Base8_538080 { int mB4; void SetB4(int v) { mB4 = v; } };   // object reached through +0x48
+template<class T> struct ValBase538080 { T mv; operator T() const { return mv; } };
+struct CompVal538080 : ValBase538080<EffectComp538080*> {};
 struct EffectObj538080 {
     char pad0[0x10];
     V3Pass538 mVec;                                         // +0x10
@@ -136,6 +141,7 @@ struct EffectObj538080 {
     EffectComp538080* mpComp;                               // +0x48
     int m4c;                                                // +0x4c
     void Update(int a, int b, int c);
+    EffectComp538080* GetComp() { return mpComp; }
 };
 namespace EA { namespace Random {
 struct RandomLinearCongruential {
@@ -150,9 +156,8 @@ void EffectObj538080::Update(int, int, int)
 {
     PaintSystem538080* ps = (PaintSystem538080*)GetPaintSystem();
     if (!mReady) {
-        EffectComp538080* comp = mpComp;
-        comp->mB4 = m4c;
-        ps->Spawn(mpComp ? (char*)mpComp + 8 : 0, mVec, EA::Swarm::sRandom.RandomUint32Uniform());
+        GetComp()->mB4 = m4c;
+        ps->Spawn(*(CompVal538080*)&mpComp, mVec, EA::Swarm::sRandom.RandomUint32Uniform());
         mReady = 1;
     }
 }
