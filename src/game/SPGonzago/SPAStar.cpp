@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "write_typed_value.h"
 #include "game/types.h"
 #include "EA/Stopwatch.h"
 #include "EA/Variant.h"
@@ -32,7 +33,6 @@ static inline uint64_t GetStopwatchCycleInline()
 
 // ---- items of slice s006755c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gpEmptyBucketArray[2];   // 0x0154DF28
-extern wchar_t gEmptyString16[];       // 0x01667BAC  eastl::gEmptyString16
 extern char    g_bWriteTypeAttribute;  // 0x015D8B51
 extern "C" const char g_editorAllocName_13eb430[];      // ?kEditorAllocName@@3QBDB
 extern "C" const char kEastlAllocFile[];   // ".../EASTL/allocator.h"  // 0x013ebb38
@@ -135,23 +135,6 @@ struct Elem16Vec {
     Elem16* insert(Elem16* pPos, const Elem16* pValue);            // 0x00676370
     void    DoInsertValue(Elem16* pPos, const Elem16* pValue);     // 0x00675B90
 };
-struct TWString {
-    wchar_t* mpBegin;   // +0x00
-    wchar_t* mpEnd;     // +0x04
-    wchar_t* mpCap;     // +0x08
-    int      mAlloc;    // +0x0c
-    TWString* Clone(const TWString* pOther);          // 0x0056E2D0 (copy ctor)
-    void      RangeInitialize(const wchar_t* pFirst); // 0x00579A90
-    // eastl::basic_string destructor: release everything but the shared empty buffer.
-    void Release()
-    {
-        if ((unsigned)((char*)mpCap - (char*)mpBegin) > 2 && mpBegin != 0)
-            operator delete[](mpBegin);
-    }
-};
-TWString* __cdecl ConvertToString16W(TWString* pOut, const char* pSrc, int nLen);          // 0x0093C5A0
-TWString* __cdecl ConvertToString16FromW(TWString* pOut, const TWString* pSrc);             // 0x0093C6D0
-void      __cdecl TypedValueToString16(TWString* pOut, const void* pValue);                 // 0x00694F00
 extern "C" bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue,
                           const wchar_t* pType) throw(...);
 // ---- items of slice s006755c0 end
@@ -211,56 +194,8 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
     return pResult;
 }
 
-// @ 0x00675990
-extern "C" bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue, const wchar_t* pType) throw(...)
-{
-    TWString strValue;                                  // formatted value
-    strValue.mpBegin = gEmptyString16;                  // the retail empty-string triple: the capacity
-    strValue.mpEnd   = gEmptyString16;                  //   sentinel sits one *byte* past the buffer
-    strValue.mpCap   = (wchar_t*)((char*)gEmptyString16 + 1);
-    strValue.mAlloc  = 0;
-    TypedValueToString16(&strValue, pValue);
-    if (strValue.mpBegin == strValue.mpEnd) {
-        strValue.Release();
-        return true;
-    }
-
-    // Entry name: widen the caller's text into a temporary, then copy-construct the real string.
-    TWString strTemp;
-    if (pText != 0) {
-        ConvertToString16W(&strTemp, pText, -1);
-    } else {
-        strTemp.mpBegin = gEmptyString16;
-        strTemp.mpEnd   = gEmptyString16;
-        strTemp.mpCap   = gEmptyString16 + 1;
-        strTemp.mAlloc  = 0;
-    }
-    TWString strName;
-    strName.Clone(&strTemp);
-    strTemp.Release();
-
-    TWString strText;                                   // entry text: the formatted value
-    ConvertToString16FromW(&strText, &strValue);
-
-    // Every writer call is folded back to 0/1, like the original's explicit setne/xor pairs.
-    bool bResult;
-    if (strName.mpBegin == strName.mpEnd) {
-        bResult = pWriter->Begin(pType) != 0;
-    } else {
-        bResult = pWriter->Begin(strName.mpBegin) != 0;
-        if (bResult && g_bWriteTypeAttribute != 0)
-            bResult = pWriter->Attr(L"type", pType) != 0;
-    }
-    if (bResult)
-        bResult = pWriter->Text(strText.mpBegin) != 0;
-    if (bResult)
-        bResult = pWriter->End((strName.mpBegin == strName.mpEnd) ? pType : strName.mpBegin) != 0;
-
-    strText.Release();
-    strName.Release();
-    strValue.Release();
-    return bResult;
-}
+// @ 0x00675990 ??$WriteTypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBIPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::Uint32Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Uint32Type::Value*, const wchar_t*);
 
 // @ 0x00675b90
 void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)

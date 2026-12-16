@@ -33,3 +33,4 @@
 ../src/game/SPGonzago/_at_00b80000.cpp  ?PurgeEmptyRules@cPropertyList@@QAEXXZ  00b8e760  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?EraseRule@cPropertyList@@QAEXH@Z  00b8e7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?assignSlow@PtrVec@@QAEPAU1@ABU1@@Z  00b8ef40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b80000.cpp  ??$WriteTypedValue@U?$ValueType@C@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBCPB_W@Z  00b8e590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

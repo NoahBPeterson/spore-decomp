@@ -3,6 +3,7 @@ extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
 
 #include <string.h>
+#include "write_container.h"
 #include <float.h>
 #pragma intrinsic(strlen)
 // src/game/SPGonzago/SPVehicle.cpp -- migrated from slice(s) s01355f90, s01354df0, s01351ae0, s00cb2f70, s00cb1110, s00cb02f0, s00caded0, s00cacf40, s00ca9820, s00ca8710, s00ca75e0, s00ca6630, s00ca5b10, s00ca4f90, s00ca46c0, s00ca3f20, s00ca3030, s00ca2210, s00ca1310, s00c9ffd0, s00c9de50, s00c9ef20 by tools/migrate/rewrite.py
@@ -1786,7 +1787,6 @@ struct Self72a0 {
 
 // ---- items of slice s00ca75e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);                               // 0x0093c5a0 EA::ConvertToString16
-extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
 extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
 float g_01473c70 = 10.0f;   // 0x01473c70
@@ -2285,23 +2285,7 @@ struct cVehicle_s00ca_8710 {
     void Move(int a, float b, float c, int flag);        // 0x00ca81d0
     void EndAngryCrowdAttack();                          // 0x00ca8180
 };
-const wchar_t* ConvertToString16(wchar_t* buffer, const char* text, int length);  // 0x0093c5a0
-struct WideString {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    WideString(const wchar_t* text);
-    ~WideString();
-    bool empty() const { return mpBegin == mpEnd; }
-    const wchar_t* c_str() const { return mpBegin; }
-};
 struct DebugItem { uint8_t mData[0x10]; };
-struct DebugRange { DebugItem* mpBegin; DebugItem* mpEnd; };
-struct DebugListOwner {
-    virtual void BeginList(const wchar_t* name);   // slot 0
-    virtual void EndList(const wchar_t* name);     // slot 1
-};
-bool CheckDebugListItem(DebugListOwner* owner, int index, DebugItem* item);  // 0x00ac8050
 struct RefCounted {
     PV8 PV8 PV8
     virtual void AddRef();    // +0x60
@@ -6123,77 +6107,20 @@ bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
     return false;
 }
 
-// @ 0x00ca8470
-bool __cdecl FUN_00ca8470(cListArchive* a, int key, UIntDeque* d)
-{
-    if (d->mItBegin.mpCurrent == d->mItEnd.mpCurrent)
-        return true;
+// @ 0x00ca8470 ??$WriteContents@U?$List@U?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@U?$Record@$03@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<List<Unwritten<Record<4> > >, Deque<List<Unwritten<Record<4> > >::Element> >(Writer*, const char*, const Deque<List<Unwritten<Record<4> > >::Element>*);
+}  // namespace ContainerWriter
 
-    eWstring name;
-    buildListName(&name, key);
-    const wchar_t* nm = (name.mpBegin == name.mpEnd) ? L"list" : (const wchar_t*)name.mpBegin;
-    a->v00(nm);
-
-    bool flag = true;
-    uint32_t* cur = d->mItBegin.mpCurrent;
-    uint32_t* blkEnd = d->mItBegin.mpEnd;
-    uint32_t** blk = d->mItBegin.mpCurrentArrayPtr;
-    uint32_t* end = d->mItEnd.mpCurrent;
-    while (cur != end) {
-        flag = (flag != 0);
-        ++cur;
-        if (cur == blkEnd) {
-            ++blk;
-            uint32_t* nb = *blk;
-            cur = nb;
-            blkEnd = nb + 64;
-        }
-    }
-
-    a->v04(nm);
-    freeName(&name);
-    return flag;
-}
-
-// @ 0x00ca85c0
-extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v) throw(...)
-{
-    if (v[0] == v[1])
-        return true;
-
-    eWstring name;
-    buildListName(&name, key);
-    const wchar_t* nm = (name.mpBegin == name.mpEnd) ? L"list" : (const wchar_t*)name.mpBegin;
-    a->v00(nm);
-
-    bool ok = true;
-    char* p = (char*)v[0];
-    char* e = (char*)v[1];
-    for (; p != e; p += 0x18) {
-        if (ok)
-            ok = FUN_00ac8050(a, 0, p) != 0;
-    }
-
-    a->v04(nm);
-    freeName(&name);
-    return ok;
-}
+// @ 0x00ca85c0 ??$WriteVector@U?$List@U?$Object@U?$Record@$0BI@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$0BI@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<Object<Record<24> > > >(Writer*, const char*, const List<Object<Record<24> > >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00ca8710
-extern "C" bool ValidateDebugList(DebugListOwner* owner, const char* name, DebugRange* range) throw(...)
-{
-    bool ok = true;
-    if (range->mpBegin != range->mpEnd) {
-        wchar_t buffer[0x100];
-        WideString converted(name ? ConvertToString16(buffer, name, -1) : L"");
-        const wchar_t* displayName = converted.empty() ? L"list" : converted.c_str();
-        owner->BeginList(displayName);
-        for (DebugItem* it = range->mpBegin; it != range->mpEnd; ++it)
-            ok = ok && CheckDebugListItem(owner, 0, it);
-        owner->EndList(displayName);
-    }
-    return ok;
-}
+namespace ContainerWriter {
+template bool WriteVector<List<Object<DebugItem> > >(Writer*, const char*, const List<Object<DebugItem> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00ca89b0
 void UpdateClosest(RefCounted** slot, RefCounted** begin, RefCounted** end, Vec4 p)

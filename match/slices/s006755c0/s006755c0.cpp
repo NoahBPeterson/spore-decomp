@@ -9,6 +9,7 @@ extern "C" char g_13ef094[];
 extern "C" char g_140116c[];
 
 #include "types.h"
+#include "write_container.h"
 
 typedef unsigned int uint32_t;
 void* operator new(unsigned int, void*);
@@ -635,38 +636,10 @@ char __fastcall FUN_00675ed0(SaveSession* pThis)
 // ---------------------------------------------------------------------------
 // 0x00675FF0 : stream a uint32 id list as a property entry.
 // ---------------------------------------------------------------------------
-// @ 0x00675FF0
-bool __cdecl FUN_00675ff0(IPropWriter* pWriter, const char* pName, U32Vec* pVec)
-{
-    bool bResult = true;
-    if (pVec->mpBegin == pVec->mpEnd)
-        return bResult;
-
-    // Name: widen into a temporary, then copy-construct the string the entry is written with.
-    TWString strTemp;
-    if (pName != 0) {
-        ConvertToString16W(&strTemp, pName, -1);
-    } else {
-        strTemp.mpBegin = 0;
-        strTemp.mpEnd   = 0;
-        strTemp.mpCap   = 0;
-        strTemp.mAlloc  = 0;
-        strTemp.RangeInitialize(0);
-    }
-    TWString strName;
-    strName.Clone(&strTemp);
-    strTemp.Release();
-    const wchar_t* pName16 = (strName.mpBegin != strName.mpEnd) ? strName.mpBegin : gEmptyEntryName;
-
-    pWriter->Begin(pName16);
-    for (uint32_t* p = pVec->mpBegin; p != pVec->mpEnd; ++p) {
-        if (bResult)
-            bResult = FUN_00675990(pWriter, 0, p, L"uint32_t");
-    }
-    pWriter->End(pName16);
-    strName.Release();
-    return bResult;
-}
+// @ 0x00675ff0 ??$WriteVector@U?$Set@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBI@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Set<TypedValue<Uint32Type> > >(Writer*, const char*, const Set<TypedValue<Uint32Type> >::Vector*);
+}  // namespace ContainerWriter
 
 // ---------------------------------------------------------------------------
 // 0x00676140 : read a uint32 -> uint32 hash table back in.
@@ -878,3 +851,8 @@ void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
     }
     pWriter->NextEntry();
 }
+
+// @ 0x006761f0 ??$WriteContents@U?$Set@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@I@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Set<TypedValue<Uint32Type> >, HashTable<Set<TypedValue<Uint32Type> >::Element> >(Writer*, const char*, const HashTable<Set<TypedValue<Uint32Type> >::Element>*);
+}  // namespace ContainerWriter
