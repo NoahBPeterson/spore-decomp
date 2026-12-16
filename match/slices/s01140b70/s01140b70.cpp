@@ -27,13 +27,18 @@ extern "C" int16_t g_order[];       // 0x16e8050
 extern "C" uint32_t g_orderFlag;    // 0x16e805c
 // 0x16e7c24 : voice timestamp counter
 extern "C" uint32_t g_tick;         // 0x16e7c24
-// 0x16e7c1e : number of registered callbacks (signed char)
-extern "C" int8_t g_cbCount;        // 0x16e7c1e
 // 0x16e7c1c : callbacks-enabled flag
 extern "C" int8_t g_cbEnabled;      // 0x16e7c1c (signed byte; see the note in nonmatching.txt)
-// 0x16e7c40 : callback table (function pointers)
 typedef void (*CbFn)();
-extern "C" CbFn g_callbacks[];      // 0x16e7c40
+// Snd9 callback registry as one block of the system state (count byte at 0x16e7c1e,
+// table at 0x16e7c40): stores into the table may alias the count, so it is re-read.
+struct SndCbRegistry {
+    int8_t  count;          // 0x16e7c1e
+    char    pad[0x21];
+    CbFn    table[8];       // 0x16e7c40
+};
+extern "C" SndCbRegistry g_sndCbRegistry;   // 0x16e7c1e
+
 // 0x16e7bfb : voice-alloc mode selector byte
 extern "C" uint8_t g_voiceMode;     // 0x16e7bfb
 // 0x16e7c74 : short lookup table
@@ -676,15 +681,12 @@ extern "C" void SNDI_patchtohdr(int arg0, const char* hdr, void* p4, void* p100,
 // ===========================================================================
 //  FUN_01141690   (register callback)
 // ===========================================================================
-// @ 0x01141690  -- index-then-increment. The _ReadWriteBarrier keeps cl from caching the
-// count byte in a register across the array store; the /GL original re-reads it as inc [mem]
-// and leaves edx untouched (a live edx in an LTCG caller).
+// @ 0x01141690  -- index-then-increment. The table store may alias the count byte (both live in
+// the Snd9 state block), so the count is re-read as inc [mem].
 extern "C" void FUN_01141690(int32_t p)
 {
-    int idx = g_cbCount;
-    g_callbacks[idx] = (CbFn)p;
-    _ReadWriteBarrier();
-    g_cbCount = g_cbCount + 1;
+    g_sndCbRegistry.table[g_sndCbRegistry.count] = (CbFn)p;
+    ++g_sndCbRegistry.count;
 }
 
 // ===========================================================================
@@ -693,21 +695,12 @@ extern "C" void FUN_01141690(int32_t p)
 // @ 0x011416b0
 extern "C" void FUN_011416b0(int32_t p)
 {
-    int i = 0;
-    int8_t c = g_cbCount;
-    if (c > 0) {
-        while ((int32_t)g_callbacks[i] != p) {
-            i++;
-            if (c <= i)
-                return;
-        }
-        c = c - 1;
-        g_cbCount = c;
-        if (i < c) {
-            do {
-                g_callbacks[i] = g_callbacks[i + 1];
-                i++;
-            } while (i < g_cbCount);
+    for (int i = 0; i < g_sndCbRegistry.count; ++i) {
+        if ((int32_t)g_sndCbRegistry.table[i] == p) {
+            --g_sndCbRegistry.count;
+            for (; i < g_sndCbRegistry.count; ++i)
+                g_sndCbRegistry.table[i] = g_sndCbRegistry.table[i + 1];
+            return;
         }
     }
 }
@@ -721,12 +714,12 @@ extern "C" void FUN_01141710(void)
 {    if (g_cbEnabled == 0)
         return;
     int i = 0;
-    if (g_cbCount <= 0)
+    if (g_sndCbRegistry.count <= 0)
         return;
     do {
-        g_callbacks[i]();
+        g_sndCbRegistry.table[i]();
         i++;
-    } while (i < g_cbCount);
+    } while (i < g_sndCbRegistry.count);
 }
 
 // ===========================================================================
