@@ -638,16 +638,13 @@ const hkClassMember& hkClass::getDeclaredMember(int index) const
 // @ 0x010803c0
 const hkClassMember* hkClass::getMemberByName(const char* name) const
 {
-	int i = 0;
-	for (;;)
+	for (int i = 0; i < getNumMembers(); i++)
 	{
-		if (getNumMembers() <= i)
-			return 0;
-		const hkClassMember* m = &getMember(i);
-		if (hkString::strCmp(m->m_name, name) == 0)
-			return m;
-		i++;
+		const hkClassMember& m = getMember(i);
+		if (hkString::strCmp(m.getName(), name) == 0)
+			return &m;
 	}
+	return 0;
 }
 // --- equivalence checker address annotations
     extern unsigned int g_hkThreadMemoryTls; // 0x016e4174

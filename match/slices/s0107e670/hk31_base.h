@@ -446,6 +446,7 @@ public:
 	int getCstyleArraySize() const;   // 0x01080CD0
 	int getSizeInBytes() const;       // 0x01080CE0
 	int getAlignment() const;         // 0x01080DB0
+	const char* getName() const { return m_name; }
 
 	const char* m_name;               // 0x00
 	const hkClass* m_class;           // 0x04
