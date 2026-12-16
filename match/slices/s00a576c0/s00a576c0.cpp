@@ -584,32 +584,25 @@ void PdLength(void* x, t_symbol s, int argc, void* atoms)
                              *(uint32_t*)((char*)x + 0x2c), gCollClass);
     if (!o)
         return;
-    OutletList* ol = *(OutletList**)((char*)x + 0xc);
     if (argc == 0) {
-        ++gOutletCount;
-        if (gOutletCount < 1000 && ol) {
-            float v = (float)*(int*)((char*)o + 0x18c);
-            for (OutletNode* n = ol->head; n; n = n->next)
-                outlet_float(n->target, v);
+        const int n = *(int*)((char*)o + 0x18c);
+        OutletList* ol = *(OutletList**)((char*)x + 0xc);
+        if (++gOutletCount < 1000) {
+            for (OutletNode* p = ol->head; p; p = p->next)
+                outlet_float(p->target, (float)n);
         }
         --gOutletCount;
         return;
     }
     if (argc != 1)
         return;
-    CollRecv* r = (CollRecv*)((char*)o + 0x30);
-    uint32_t* a = (uint32_t*)atoms;
-    int count = 0, items = 0;
-    CollKey key;
-    key.type = a[0];
-    key.value = a[1];
-    key.sym = a[2];
-    if (r->LookupKey(key, &count, &items)) {
-        ++gOutletCount;
-        if (gOutletCount < 1000 && ol) {
-            float v = (float)count;
-            for (OutletNode* n = ol->head; n; n = n->next)
-                outlet_float(n->target, v);
+    int count, items;
+    if (((CollRecv*)((char*)o + 0x30))->LookupKey(*(CollKey*)atoms, &count, &items)) {
+        const float v = (float)count;
+        OutletList* ol = *(OutletList**)((char*)x + 0xc);
+        if (++gOutletCount < 1000) {
+            for (OutletNode* p = ol->head; p; p = p->next)
+                outlet_float(p->target, v);
         }
         --gOutletCount;
     }
