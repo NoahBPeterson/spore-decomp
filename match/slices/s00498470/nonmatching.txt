@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (flags /Od /Ob1 /arch:SSE /fp:fast /MD /Gy /TP /GS- ; no /EHsc, AutoRef params destroyed by callee)
-00498470 314 complete; /Od slot order (is15/b1 high bytes, outPos) not fitted; difftest PASS after fixing the build flags (recorded as a // Flags: comment; the checker had compiled /Od /EHsc without /Ob1 /arch:SSE /fp:fast) and the e parameter type (bool passed straight to FUN_0049ec40, not uint8_t normalised with != 0)

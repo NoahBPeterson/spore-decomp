@@ -1136,7 +1136,8 @@ struct Vec3CDer_s0049_8850 : Vec3C {
 struct Matrix3_s0049_8470 {
     float m[9];
     Matrix3_s0049_8470() {}
-    Matrix3_s0049_8470(const Matrix3_s0049_8470& o);                  // 0x0041cb40 (Matrix3::Assign)
+    Matrix3_s0049_8470(const Matrix3_s0049_8470& o) { Assign(o); }
+    void Assign(const Matrix3_s0049_8470& o);                         // 0x0041cb40 (Matrix3::Assign)
 };
 template <unsigned N> struct Bitset {
     u32 mWord[(N + 31) / 32];
@@ -1203,7 +1204,7 @@ struct Block {
     float FUN_0043f3a0();                       // 0x0043f3a0
 };
 bool  __cdecl FUN_004974e0(Block* b, Vec3_s0049_8470 pos, P3* out, bool* ok, float f, uint8_t g);
-Matrix3_s0049_8470* __cdecl MoveBlockAndTranslateSnappedBlocks(Matrix3_s0049_8470* ret, Block* b, Matrix3_s0049_8470 m);   // 0x00493ce0
+Matrix3_s0049_8470 __cdecl MoveBlockAndTranslateSnappedBlocks(Block* b, Matrix3_s0049_8470 m);   // 0x00493ce0
 bool  __cdecl FUN_004973f0(Block* b, Matrix3_s0049_8470* m, float f, uint8_t g);
 void  __cdecl FUN_0049ec40(Block* b, P3* pos, Matrix3_s0049_8470* m1, Matrix3_s0049_8470* m2, bool e);
 void  __cdecl FUN_004983d0(Block* b, bool v);
@@ -8842,38 +8843,43 @@ void FUN_004983d0(X982* p, uint8_t flag)
 }
 
 // @ 0x00498470
-bool FUN_00498470(Block* blk, P3* pos, Matrix3_s0049_8470* m1, Matrix3_s0049_8470* m2, bool e, float f, uint8_t g, char h)
+// /Od slot fit: local names are picked for slot order (outPos = the flag-15 test,
+// is15 = the snap-ok flag, b1 = the snapped position); the ScratchSlots<11> pads
+// give retail's dead temp slots.
+bool FUN_00498470(Block* blk, P3* pos, Matrix3_s0049_8470* m1, Matrix3_s0049_8470* m2, bool e, float f, uint8_t g, bool h)
 {
     if (blk != 0 && (blk->mSocketBlock || g != 0) && blk->mEditorModel && blk->mEditorModel->UsingSymmetry()) {
-        bool is15 = blk->mFlags.test(0xf);
-        bool b1 = true;
-        P3 outPos;
-        if (FUN_004974e0(blk, *(Vec3_s0049_8470*)pos, &outPos, &b1, f, g)) {
-            Matrix3_s0049_8470 tmpRet;
-            *m1 = *MoveBlockAndTranslateSnappedBlocks(&tmpRet, blk, *m1);
+        bool outPos = blk->mFlags.test(0xf);
+        bool is15 = true;
+        P3 b1;
+        if (FUN_004974e0(blk, *(Vec3_s0049_8470*)pos, &b1, &is15, f, g)) {
+            ScratchSlots<11>();
+            *m1 = MoveBlockAndTranslateSnappedBlocks(blk, *m1);
+            ScratchSlots<11>();
             Matrix3_s0049_8470 saved(*m2);
-            if (FUN_004973f0(blk, m2, f, g)) {
+            bool rotated = FUN_004973f0(blk, m2, f, g);
+            if (rotated) {
                 e = true;
-            } else if (is15) {
+            } else if (outPos) {
                 e = false;
                 *m2 = saved;
             }
-            if (!b1) {
-                e = false;
-                *m2 = saved;
-            }
-            *pos = outPos;
-            FUN_0049ec40(blk, pos, m1, m2, e);
             if (!is15) {
+                e = false;
+                *m2 = saved;
+            }
+            *pos = b1;
+            FUN_0049ec40(blk, pos, m1, m2, e);
+            if (!outPos) {
                 blk->SetBooleanAttribute(0xf, true);
                 if (h)
-                    FUN_004983d0(blk, is15);
+                    FUN_004983d0(blk, outPos);
             }
             return true;
-        } else if (is15) {
+        } else if (outPos) {
             FUN_00498230(blk, 0);
             if (h)
-                FUN_004983d0(blk, is15);
+                FUN_004983d0(blk, outPos);
         }
     }
     return false;
