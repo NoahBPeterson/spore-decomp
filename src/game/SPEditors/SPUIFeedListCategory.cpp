@@ -1140,7 +1140,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
   }
   if (self->m84)
     ((UIWindowInterface*)self->m84)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
-  cPropLayout* d = new("Sporepedia", 0, 0, 0, 0) cPropLayout();
+  cPropLayout* d = new("UI", 0, 0, 0, 0) cPropLayout();
   *(EA::AutoRefCount<Dlg>*)&self->md4 = (Dlg*)d;
   ((::Handler*)self->md4)->Func2((ObjT1*)(self->m74), (ObjT1*)(self->m78), (ObjT1*)(self->m6c), (unsigned int)static_cast<EA::RefCountVTemplate<int>*>((SP::cSPUIFeedListCategory*)self));
   ((cSPUIFeedListCategory_s0066_4c90*)self)->Populate();

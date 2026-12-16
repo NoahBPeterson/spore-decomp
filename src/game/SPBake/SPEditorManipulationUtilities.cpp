@@ -8992,7 +8992,7 @@ Block* FUN_00499410(GeometryEntity* e, Vector3_s0049_9410 org, Vector3_s0049_941
             Vector3_s0049_9410 d = *VectorSub(&V3U(), &onPlane, &hit);
             H::Pad5();
             if (((SkinMgr_s0049_9410*)(SkinMgr*)skin)->PickSkin_Copy(n37, *(Vec3CDer_s0049_9410*)&hit, Vector3_Normalize_Val(&d), (Vector3_s0049_9410*)&t25, (Vector3_s0049_9410*)&m, &n1, 1)) {
-                if (n1 < 1.0f && e->HasAnyBlockFlag())
+                if (n1 < 0.25f && e->HasAnyBlockFlag())
                     t14 = true;
             }
         }
