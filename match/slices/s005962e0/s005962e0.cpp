@@ -1,6 +1,8 @@
 // slice s005962e0 — cCollectableItems queries (retail layout); shared EASTL subset (from slices s00593840/s00595320) — SP::cCollectableItems (retail layout) and the EASTL containers it instantiates:
 // fixed_hash_map rehash/node allocation, hashtable find/insert, list<uint64>, serializer helpers.
 #include "types.h"
+#include "write_container.h"
+#include "fixed_hash_map.h"
 #include <string.h>
 
 // EA allocator entry points (0x00F473A0 / 0x00F47380)
@@ -151,10 +153,6 @@ struct hashtable_iterator {
 
 struct true_type {};
 
-struct fixed_pool_base {
-    void* mpHead;
-    void init(void* pMemory, uint32_t memorySize, uint32_t nodeSize, uint32_t alignment, uint32_t alignmentOffset); // 0x00921260
-};
 
 struct prime_rehash_policy {
     float mfMaxLoadFactor;
@@ -779,23 +777,12 @@ public:
 
 typedef eastl::hashtable<eastl::pair<uint64_t, bool>, eastl::fixed_hashtable_allocator> ItemFlagMap;
 
-// NM 0x005962e0: string temporaries/flag handling and stack layout differ
-// @ 0x005962e0
-bool WriteItemFlagMapXml(IXmlWriter* writer, const char* name, ItemFlagMap& map)
-{
-    bool ok = true;
-    if (map.mnElementCount) {
-        eastl::string16 name16(name ? EA::ConvertToString16(name) : eastl::string16((const wchar_t*)0));
-        writer->BeginElement(name16.empty() ? L"hash_map" : name16.c_str());
-        for (ItemFlagMap::iterator it = map.begin(), itEnd = map.end(); it != itEnd; ++it)
-            ok = ok && WriteTypedValue<bool>(writer, 0, it->second, L"uint8_t");
-        writer->EndElement(name16.empty() ? L"hash_map" : name16.c_str());
-    }
-    return ok;
-}
-
-
 } // namespace SP
+
+// @ 0x005962e0 ??$WriteContents@U?$Map@_KU?$TypedValue@U?$ValueType@E@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@_KE@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@_KE@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<unsigned __int64, TypedValue<Uint8Type> >, HashTable<Map<unsigned __int64, TypedValue<Uint8Type> >::Element> >(Writer*, const char*, const HashTable<Map<unsigned __int64, TypedValue<Uint8Type> >::Element>*);
+}  // namespace ContainerWriter
 
 namespace eastl {
 template <typename T>
@@ -1102,88 +1089,14 @@ void cCollectableItems::LockItemsBeyond(int count)
     }
 }
 
-// fixed_hash_map_storage<0x18, 4, 5, 0x4c>: node pool at +0x4c (4 nodes of 0x18),
-// embedded bucket buffer at +0x34 (6 slots), prime-rehash policy at +0x10.
-struct FixedAllocator {
-    void* mpPoolBegin;      // +0x00
-    void* mpNext;           // +0x04
-    void* mpCapacity;       // +0x08
-    uint32_t mnNodeSize;    // +0x0c
-    void* mpUnused;         // +0x10
-    void* mpBucketBuffer;   // +0x14
-};
-
-struct MapIterator {
-    void*  mpNode;
-    void** mpBucket;
-};
-
-uint32_t GetPrevBucketCountOnly(uint32_t n);   // 0x00921340
-
-struct ItemMapStorage {
-    uint32_t mHashCodeBase;                     // +0x00
-    void**   mpBucketArray;                     // +0x04
-    uint32_t mnBucketCount;                     // +0x08
-    uint32_t mnElementCount;                    // +0x0c
-    eastl::prime_rehash_policy mRehashPolicy;  // +0x10
-    FixedAllocator mAllocator;                  // +0x1c
-    void* mBucketBuffer[6];                     // +0x34
-    char  mPool[0x60];                          // +0x4c
-    ItemMapStorage(const ItemMapStorage& other);
-    void BaseConstruct(uint32_t nBucketCount, const uint32_t& hash, const uint32_t& h2,
-                       const uint32_t& h3, const uint32_t& eq, const uint32_t& ex,
-                       const FixedAllocator& alloc);       // 0x005946b0
-    void DoRehash(uint32_t nNewBucketCount);              // 0x00593e70
-    void DoInsertRange(MapIterator first, MapIterator last); // 0x005959a0
-};
-
 } // namespace SP
 
 // @ 0x005965b0 ?push_back@?$sp_vector@PAX
 template void SP::sp_vector<void*>::push_back(void* const&);
 
-// @ 0x005965e0
-SP::ItemMapStorage::ItemMapStorage(const ItemMapStorage& other)
-{
-    eastl::fixed_pool_base pool;
-    pool.mpHead = 0;
-    pool.init(mPool, sizeof(mPool), 0x18, 8, 0);
-
-    FixedAllocator allocator;
-    allocator.mpPoolBegin = pool.mpHead;
-    allocator.mpNext = 0;
-    allocator.mpCapacity = mPool + sizeof(mPool);
-    allocator.mnNodeSize = 0x18;
-    allocator.mpUnused = 0;
-    allocator.mpBucketBuffer = mBucketBuffer;
-    uint32_t dummy = other.mHashCodeBase;
-    BaseConstruct(SP::GetPrevBucketCountOnly(5), dummy, dummy, dummy, dummy, dummy, allocator);
-    mRehashPolicy.mfMaxLoadFactor = 10000.0f;
-    mRehashPolicy.mfGrowthFactor = 2.0f;
-    mRehashPolicy.mnNextResize = 0;
-    eastl::prime_rehash_policy policy;
-    policy.mfMaxLoadFactor = 10000.0f;
-    policy.mfGrowthFactor = 2.0f;
-    policy.mnNextResize = 0;
-    const uint32_t nBuckets = policy.GetBucketCount(mnElementCount);
-    if (nBuckets > mnBucketCount)
-        DoRehash(nBuckets);
-
-    void** pBucket = other.mpBucketArray;
-    MapIterator first;
-    first.mpBucket = pBucket;
-    first.mpNode = *pBucket;
-    if (!first.mpNode) {
-        do {
-            ++first.mpBucket;
-            first.mpNode = *first.mpBucket;
-        } while (!first.mpNode);
-    }
-    MapIterator last;
-    last.mpBucket = pBucket + other.mnBucketCount;
-    last.mpNode = *last.mpBucket;
-    DoInsertRange(first, last);
-}
+// @ 0x005965e0 ??0?$FixedHashMap@$03$0BI@$04U?$HashTable@$03$0BI@$07@FixedHash@@@FixedHash@@QAE@ABU01@@Z
+typedef FixedHash::FixedHashMap<4, 24, 5, FixedHash::HashTable<4, 24, 8> > ItemMapStorage;
+template ItemMapStorage::FixedHashMap(const ItemMapStorage&);
 // --- equivalence checker address annotations
     void* operator new[](unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
     void operator delete[](void*); // 0x00f47380

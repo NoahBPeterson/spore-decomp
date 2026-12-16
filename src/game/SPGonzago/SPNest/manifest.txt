@@ -36,3 +36,6 @@
 ../src/game/SPGonzago/SPNest.cpp  ?OnAnimalRemoved@cHerd_s00c6_a550@SP@@QAEXPAX@Z  00c6b440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  _FUN_00c6adc0  00c6adc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  _FUN_00c6c390  00c6c390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ??$WriteTypedValue@U?$ValueType@$$BY01M@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPAY01$$CBMPB_W@Z  00c6bf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$BY02$$CBI@0@@Z  00c6c4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ??$WriteVector@U?$List@U?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$03@ContainerWriter@@@0@@Z  00c6c630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

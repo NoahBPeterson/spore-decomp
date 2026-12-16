@@ -1,4 +1,5 @@
 #include "assign_trivial_vector.h"
+#include "write_typed_value.h"
 // src/game/SPGonzago/_at_00b80000.cpp -- migrated from slice(s) s00b8f230, s00b8e180, s00b8d190, s00b8bb70 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00b80000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -617,19 +618,10 @@ struct Deser {
 #define COMM_FROM(p, s) ((Deser*)(p))->CommodityFrom(s)
 #define RULE_FROM(p, s) ((Deser*)(p))->RuleFrom(s)
 void __stdcall WString_Assign(const void* b, const void* e);                  // 0x00423650
-void __cdecl TypedValueWrite(void* self, const void* value);                  // 0x00694f60
-void __cdecl ConvertToString16Impl(void* dst, const char* src, unsigned len); // 0x0093c5a0
-void* __cdecl ConvertToString16(void* dst, const void* src);                  // 0x0093c6d0
 struct Vec4 {
     void** mpBegin;   // +0
     void** mpEnd;     // +4
     void** mpCap;     // +8
-};
-struct WString16 {
-    void* mpBegin;      // +0
-    void* mpEnd;        // +4
-    void* mpCapacity;   // +8
-    void CopyFrom(const WString16& src);   // 0x0056e2d0 (__thiscall)
 };
 struct Rule {
     uint32_t w[0x2c / 4];
@@ -689,12 +681,6 @@ struct cPropertyList : GmeEditorResBase {
     void PurgeEmptyRules();
     void EraseRule(int key);
     void EraseAllRules();
-};
-struct IMatcher {
-    virtual char M0(const void* key);                 // vtable +0x0
-    virtual char M1(const void* key);                 // vtable +0x4
-    virtual char M2(const void* a, const void* b);    // vtable +0x8
-    virtual char M3(const void* value);               // vtable +0xc
 };
 struct LayoutElem {
     void SetSerializer();                                                  // 0x00c2e4e0
@@ -1275,73 +1261,8 @@ void cPropertyList::AssignRange(const Vec4& r)
         WString_Assign(r.mpBegin, r.mpEnd);
 }
 
-// @ 0x00b8e590
-bool __cdecl TypedMatcherMatch(IMatcher* self, const char* key, const void* value, const void* typeName)
-{
-    void* gEmpty = (void*)0x01667bac;
-    WString16 valueStr;
-    valueStr.mpBegin = gEmpty;
-    valueStr.mpEnd = gEmpty;
-    valueStr.mpCapacity = (void*)0x01667bad;
-    TypedValueWrite(&valueStr, value);
-    bool result = true;
-    if (valueStr.mpBegin == valueStr.mpEnd)
-        goto cleanup_value;
-
-    {
-        WString16 keyTmp;
-        WString16 keyCopy;
-        if (key == 0) {
-            keyTmp.mpBegin = gEmpty;
-            keyTmp.mpEnd = gEmpty;
-            keyTmp.mpCapacity = (void*)0x01667bae;
-        } else {
-            ConvertToString16Impl(&keyTmp, key, 0xffffffff);
-        }
-        keyCopy.CopyFrom(keyTmp);
-        if ((int)(((int)keyTmp.mpCapacity - (int)keyTmp.mpBegin) & 0xfffffffe) > 2
-                && keyTmp.mpBegin != 0)
-            operator_delete(keyTmp.mpBegin);
-
-        WString16 valueCopy;
-        ConvertToString16(&valueCopy, &valueStr);
-
-        bool matched = false;
-        if (keyCopy.mpBegin == keyCopy.mpEnd) {
-            if (self->M0(typeName) != 0 && self->M3(valueCopy.mpBegin) != 0)
-                matched = true;
-        } else {
-            char c = self->M0(keyCopy.mpBegin);
-            if (g_flag15d8b4c == 0) {
-                if (c != 0 && self->M3(valueCopy.mpBegin) != 0)
-                    matched = true;
-            } else if (c != 0) {
-                if (self->M2((const void*)0x013f36bc, typeName) != 0
-                        && self->M3(valueCopy.mpBegin) != 0)
-                    matched = true;
-            }
-        }
-        if (keyCopy.mpBegin == keyCopy.mpEnd) {
-            if (!matched || self->M1(typeName) == 0)
-                result = false;
-        } else {
-            if (!matched || self->M1(keyCopy.mpBegin) == 0)
-                result = false;
-        }
-        if ((int)(((int)valueCopy.mpCapacity - (int)valueCopy.mpBegin) & 0xfffffffe) > 2
-                && valueCopy.mpBegin != 0)
-            operator_delete(valueCopy.mpBegin);
-        if ((int)(((int)keyCopy.mpCapacity - (int)keyCopy.mpBegin) & 0xfffffffe) > 2
-                && keyCopy.mpBegin != 0)
-            operator_delete(keyCopy.mpBegin);
-    }
-
-cleanup_value:
-    if ((int)(((int)valueStr.mpCapacity - (int)valueStr.mpBegin) & 0xfffffffe) > 2
-            && valueStr.mpBegin != 0)
-        operator_delete(valueStr.mpBegin);
-    return result;
-}
+// @ 0x00b8e590 ??$WriteTypedValue@U?$ValueType@C@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBCPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::Int8Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Int8Type::Value*, const wchar_t*);
 
 // @ 0x00b8e760
 void cPropertyList::PurgeEmptyRules()

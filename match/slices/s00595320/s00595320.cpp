@@ -1,6 +1,7 @@
 // slice s00595320 — collectable-item serializers and fixed hash map helpers; shared EASTL subset (from slice s00593840) — SP::cCollectableItems (retail layout) and the EASTL containers it instantiates:
 // fixed_hash_map rehash/node allocation, hashtable find/insert, list<uint64>, serializer helpers.
 #include "types.h"
+#include "write_typed_value.h"
 #include <string.h>
 
 // EA allocator entry points (0x00F473A0 / 0x00F47380)
@@ -493,62 +494,11 @@ typedef basic_string<wchar_t> string16;
 
 } // namespace eastl
 
-// Typed value -> XML element writers
-namespace EA {
-eastl::string16 ConvertToString16(const char* p, int length = -1);   // 0x0093C5A0
-eastl::string16 ConvertToString16(const eastl::string& s);           // 0x0093C6D0
-}
-
-namespace SP {
-
-class IXmlWriter {
-public:
-    virtual bool BeginElement(const wchar_t* name) = 0;
-    virtual bool EndElement(const wchar_t* name) = 0;
-    virtual bool WriteAttribute(const wchar_t* name, const wchar_t* value) = 0;
-    virtual bool WriteCharacters(const wchar_t* text) = 0;
-};
-
-template <typename T>
-struct cTypedValueToStringT {
-    static bool sbWriteType;
-    static void Write(eastl::string& out, const T& value);
-};
-
-template <typename T>
-bool WriteTypedValue(IXmlWriter* writer, const char* name, const T& value, const wchar_t* typeName)
-{
-    bool result = true;
-    eastl::string str;
-    cTypedValueToStringT<T>::Write(str, value);
-    if (!str.empty()) {
-        eastl::string16 name16(name ? EA::ConvertToString16(name) : eastl::string16());
-        eastl::string16 text(EA::ConvertToString16(str));
-        const wchar_t* element = name16.empty() ? typeName : name16.c_str();
-        if (writer->BeginElement(element) &&
-            (name16.empty() || !cTypedValueToStringT<T>::sbWriteType || writer->WriteAttribute(L"type", typeName)) &&
-            writer->WriteCharacters(text.c_str()) &&
-            writer->EndElement(element))
-            result = true;
-        else
-            result = false;
-    }
-    return result;
-}
-
-
-
-} // namespace SP
-
 // ---------------------------------------------------------------------------------------------
-namespace SP {
-// NM 0x00595320: same template as s0057bfb0 0x0057C770: short-circuit chain/stack slots differ
-// @ 0x00595320 ??$WriteTypedValue@_N@SP@@YA_NPAVIXmlWriter@0@PBDAB_NPB_W@Z
-template bool WriteTypedValue<bool>(IXmlWriter*, const char*, const bool&, const wchar_t*);
-// NM 0x005954f0: same template as s0057bfb0 0x0057C770: short-circuit chain/stack slots differ
-// @ 0x005954f0 ??$WriteTypedValue@_J@SP@@YA_NPAVIXmlWriter@0@PBDAB_JPB_W@Z
-template bool WriteTypedValue<__int64>(IXmlWriter*, const char*, const __int64&, const wchar_t*);
-} // namespace SP
+// @ 0x00595320 ??$WriteTypedValue@U?$ValueType@E@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBEPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::Uint8Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Uint8Type::Value*, const wchar_t*);
+// @ 0x005954f0 ??$WriteTypedValue@U?$ValueType@_K@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPB_KPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::Uint64Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Uint64Type::Value*, const wchar_t*);
 
 namespace EA { namespace IO {
 bool ReadBool8(IStream* s, bool* p, uint32_t n);                          // 0x0093A6C0
@@ -872,3 +822,8 @@ void cCollectableItems::RebuildItemLevels(const ResourceKey& key)
 }
 
 } // namespace SP
+
+// @ 0x00596460 ??$WriteContents@U?$List@U?$TypedValue@U?$ValueType@_K@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$LinkedList@_K@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$LinkedList@_K@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<List<TypedValue<Uint64Type> >, LinkedList<List<TypedValue<Uint64Type> >::Element> >(Writer*, const char*, const LinkedList<List<TypedValue<Uint64Type> >::Element>*);
+}  // namespace ContainerWriter

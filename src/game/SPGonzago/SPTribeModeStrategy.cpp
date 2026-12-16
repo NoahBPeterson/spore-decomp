@@ -10,6 +10,7 @@ extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
 #include "EA/ResourceMan/Key.h"
+#include "write_container.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cIObjectDatabaseIStream.h"
@@ -5624,29 +5625,26 @@ int cTribeModeStrategy::F_cd5750()
 // @ 0x00cd5810
 void* SP_FindClosest(const TribeVec* v, const cSPVector3_s00cd_5550* pos, TribePred pred)
 {
-    unsigned char* it = v->mpBegin;
-    unsigned char* end = v->mpEnd;
-    void* best = 0;
-    float bestDist = g_fltmax;
-    if (it == end)
-        return best;
-    do {
-        void* elem = *(void**)it;
-        if (pred(elem)) {
-            void* sub = (unsigned char*)elem + 0x120;
-            cSPVector3_s00cd_5550* p = ((cSPVector3_s00cd_5550* (__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
-            float dx = p->x - pos->x;
-            float dy = p->y - pos->y;
-            float dz = p->z - pos->z;
-            float d = dx * dx + dy * dy + dz * dz;
-            if (bestDist > d) {
-                best = elem;
-                bestDist = d;
+    void* pBest = 0;
+    float fBest = 3.402823466e38f;
+    unsigned char* pCur = v->mpBegin;
+    unsigned char* pEnd = v->mpEnd;
+    for (; pCur != pEnd; pCur += 4) {
+        void* pNoun = *(void**)pCur;
+        if (pred(pNoun)) {
+            void* sub = (unsigned char*)pNoun + 0x120;
+            cSPVector3_s00cd_5550* pNounPos = ((cSPVector3_s00cd_5550* (__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
+            float fY = pNounPos->y - pos->y;
+            float fX = pNounPos->x - pos->x;
+            float fZ = pNounPos->z - pos->z;
+            float fDist = (fX * fX + fY * fY) + fZ * fZ;
+            if (fDist < fBest) {
+                pBest = pNoun;
+                fBest = fDist;
             }
         }
-        it += 4;
-    } while (it != end);
-    return best;
+    }
+    return pBest;
 }
 
 // @ 0x00cd58d0
@@ -6780,29 +6778,10 @@ void Vec12::push_back(const Elem12& v)
 }
 }  // namespace SP
 
-// @ 0x00cd92f0
-namespace SP {
-uint8_t __fastcall FUN_00cd92f0(void** self, void* range, const uint32_t* str)
-{
-    uint8_t ok = 1;
-    if (str[0] != str[1]) {
-        uint32_t tmp[3];
-        if (range == 0) {
-            tmp[0] = tmp[1] = tmp[2] = 0;
-        } else {
-            FUN_005ecf80(tmp, (uint32_t)range);
-        }
-        void* text = (tmp[0] != 0) ? (void*)tmp[0] : (void*)0x013f6254;
-        ((void (__thiscall*)(void*, void*))(*(void***)self)[0])(self, text);
-        for (uint8_t* it = (uint8_t*)str[0]; it != (uint8_t*)str[1]; it += 8) {
-            ok = 0;
-        }
-        ((void (__thiscall*)(void*, void*))(*(void***)self)[1])(self, text);
-        if (tmp[0] != 0) operator delete[]((void*)tmp[0]);
-    }
-    return ok;
-}
-}  // namespace SP
+// @ 0x00cd92f0 ??$WriteVector@U?$Map@IU?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@II@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, TypedValue<Uint32Type> > >(Writer*, const char*, const Map<unsigned, TypedValue<Uint32Type> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00cd9440
 namespace SP {

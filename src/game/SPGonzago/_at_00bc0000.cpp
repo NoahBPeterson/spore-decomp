@@ -17,6 +17,7 @@ extern "C" char g_1590b30[];
 extern "C" char g_15aa9e8[];
 
 #include "game/types.h"
+#include "write_container.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
 #include "SP/cIObjectDatabaseIStream.h"
@@ -6775,20 +6776,10 @@ ListEntry* RawList::Insert(const char* name, unsigned typeId, int value, int fla
     return e;
 }
 
-// @ 0x00bcb160
-bool __cdecl WriteListProperty(void* writer, const char* name, RawList* list)
-{
-    bool ok = true;
-    if (list->mpNext != (ListNode*)list) {
-        string16_s00bc_b0b0 s = name ? ConvertToString16(name, -1) : string16_s00bc_b0b0();
-        const char16* label = s.empty() ? (const char16*)L"list" : s.mpBegin;
-        ((void (__thiscall*)(void*, const char16*))(*(void***)writer)[0])(writer, label);
-        for (ListNode* n = list->mpNext; n != (ListNode*)list; n = n->mpNext)
-            ok = ok && WriteListElement(writer, 0, &n->mEntry);
-        ((void (__thiscall*)(void*, const char16*))(*(void***)writer)[1])(writer, label);
-    }
-    return ok;
-}
+// @ 0x00bcb160 ??$WriteContents@U?$List@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$LinkedList@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$LinkedList@U?$Record@$03@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<List<Object<Record<4> > >, LinkedList<List<Object<Record<4> > >::Element> >(Writer*, const char*, const LinkedList<List<Object<Record<4> > >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00bcb2a0
 cVarListEditor* cVarListEditor::Construct()

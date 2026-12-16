@@ -1,2 +1,1 @@
-00c6c630 303 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 303 bytes - game-data serialisation helper not reconstructed.
 00c6c8c0 802 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 802 bytes - cGameData::RemoveOwner not reconstructed.

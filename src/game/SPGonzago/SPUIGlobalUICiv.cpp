@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "write_container.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cStarManager.h"
@@ -62,11 +63,6 @@ struct UnsignedVoidMap {
     u32         mnSize;       // +0x14
     char        mAllocator;   // +0x18
 };
-struct EaWString {
-    u32 mpBegin;   // +0x00
-    u32 mpEnd;     // +0x04
-    u32 mpCap;     // +0x08
-};
 struct KeyVec {
     u32 mWords[5];  // 0x14 bytes
     KeyVec& operator=(const KeyVec& o);
@@ -96,8 +92,6 @@ u8    __cdecl FUN_00ba9d60(void* a, void* b);                       // 0x00ba9d6
 extern "C" void* __cdecl FUN_006abf00() throw(...);                                       // 0x006abf00
 void  __cdecl FUN_00dd6740(void* a, void* b, u32 c);                // 0x00dd6740
 void  __cdecl FUN_00579bd0(void* a, void* b, u32 c);                // 0x00579bd0
-void  __cdecl EA_ConvertToString16(void* out, void* in, u32 n);     // 0x0093c5a0
-u8    __cdecl FUN_00ba99f0(void* a, int b, void* c, void* d);       // 0x00ba99f0
 extern "C" void* __cdecl Shuffle4(void* a, void* b, void* c) throw(...);              // 0x00b96130
 void* __cdecl FUN_009360d0();                                       // 0x009360d0
 void  __cdecl FUN_00bb9b00(int a, int b);                           // 0x00bb9b00
@@ -145,12 +139,6 @@ struct SerReaderVT {
     virtual void r14();
     virtual void r18(void* out, int n, int b);
 };
-struct WriterVT {
-    virtual void Begin(const wchar_t* name);
-    virtual void End(const wchar_t* name);
-};
-void __cdecl wstr_RangeInitialize(void* self, int n);                // 0x00579a90
-void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2d0
 // ---- items of slice s00baa930 end
 
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -218,7 +206,6 @@ extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040a
 struct UIWindowInterface;
 extern "C" void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int) throw(...);  // 0x00808ad0
 struct RBNode;
-char FUN_00acaf80(void*, char const*, void*, void const*);  // 0x00acaf80
 int FUN_00bef920(int);  // 0x00bef920
 struct KeyVec_s00ba_c830 {                                         // eastl::vector<Key, sp_vector_allocator>
     Key* mBegin;                                        // +0x00
@@ -1503,107 +1490,15 @@ extern "C" void FUN_00bab200(SerializerVT* ser, void* tree) throw(...)
     ser->v1c();
 }
 
-// @ 0x00bab380
-u8 FUN_00bab380(char* self, int arg1, int* list)
-{
-    // self is the serializer interface at caller's param_1 (a char* whose vtbl[0]/[4] are used)
-    WriterVT* w = (WriterVT*)self;
-    u8 result = 1;
-    if (*list == list[1]) {
-        return result;
-    }
+// @ 0x00bab380 ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@UString8@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUString8@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<TypedValue<String8Type> > >(Writer*, const char*, const List<TypedValue<String8Type> >::Vector*);
+}  // namespace ContainerWriter
 
-    // Build the field-name wstring from arg1.
-    EaWString tmpA;
-    EaWString tmpB;
-    int flag = 0;
-    u8  ok = 1;
-    if (arg1 != 0) {
-        EA_ConvertToString16(&tmpA, (void*)arg1, 0xffffffffu);
-        flag = 1;
-    } else {
-        tmpA.mpBegin = 0; tmpA.mpEnd = 0; tmpA.mpCap = 0;
-        wstr_RangeInitialize(&tmpA, 0);
-        flag = 2;
-    }
-    wstr_Ctor(&tmpB, &tmpA);
-    if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator delete[]((void*)tmpA.mpBegin);
-        flag &= ~2;
-    }
-    if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator delete[]((void*)tmpA.mpBegin);
-    }
-
-    const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
-    w->Begin(name);
-
-    int end = *(int*)((char*)&list + 4);
-    ok = 1;
-    for (int it = *list; it != end; it += 0x10) {
-        if (ok) {
-            u8 r = FUN_00ba99f0((void*)self, 0, (void*)it, (void*)L"EA::String8");
-            ok = r ? 1 : 0;
-        }
-    }
-
-    const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
-    w->End(name2);
-    if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator delete[]((void*)tmpB.mpBegin);
-    }
-    return ok;
-}
-
-// @ 0x00bab4d0
-u8 FUN_00bab4d0(char* self, int arg1, int* list)
-{
-    WriterVT* w = (WriterVT*)self;
-    u8 result = 1;
-    if (*list == list[1]) {
-        return result;
-    }
-
-    EaWString tmpA;
-    EaWString tmpB;
-    int flag = 0;
-    u8  ok = 1;
-    if (arg1 != 0) {
-        EA_ConvertToString16(&tmpA, (void*)arg1, 0xffffffffu);
-        flag = 1;
-    } else {
-        tmpA.mpBegin = 0; tmpA.mpEnd = 0; tmpA.mpCap = 0;
-        wstr_RangeInitialize(&tmpA, 0);
-        flag = 2;
-    }
-    wstr_Ctor(&tmpB, &tmpA);
-    if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator delete[]((void*)tmpA.mpBegin);
-        flag &= ~2;
-    }
-    if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator delete[]((void*)tmpA.mpBegin);
-    }
-
-    const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
-    w->Begin(name);
-
-    int end = *(int*)((char*)&list + 4);
-    ok = 1;
-    for (int it = *list; it != end; it += 0x10) {
-        if (ok) {
-            u8 r = FUN_00acaf80((void*)self, 0, (void*)it, (void*)L"EA::String16");
-            ok = r ? 1 : 0;
-        }
-    }
-
-    const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
-    w->End(name2);
-    if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator delete[]((void*)tmpB.mpBegin);
-    }
-    return ok;
-}
+// @ 0x00bab4d0 ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@UString@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUString@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<TypedValue<String16Type> > >(Writer*, const char*, const List<TypedValue<String16Type> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00bab620
 extern "C" void FUN_00bab620(SerializerVT* ser, void* tree) throw(...)
@@ -1643,58 +1538,10 @@ extern "C" void FUN_00bab620(SerializerVT* ser, void* tree) throw(...)
     ser->v1c();
 }
 
-// @ 0x00bab740
-extern "C" u8 FUN_00bab740(char* self, int* tree) throw(...)
-{
-    WriterVT* w = (WriterVT*)self;
-    u8 result = 1;
-    if (tree[5] == 0) {           // +0x14 size
-        return result;
-    }
-
-    EaWString tmpA;
-    EaWString tmpB;
-    int flag = 0;
-    if (tree != 0) {
-        EA_ConvertToString16(&tmpA, (void*)tree, 0xffffffffu);
-        flag = 1;
-    } else {
-        tmpA.mpBegin = 0; tmpA.mpEnd = 0; tmpA.mpCap = 0;
-        wstr_RangeInitialize(&tmpA, 0);
-        flag = 2;
-    }
-    wstr_Ctor(&tmpB, &tmpA);
-    if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator delete[]((void*)tmpA.mpBegin);
-        flag &= ~2;
-    }
-    if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator delete[]((void*)tmpA.mpBegin);
-    }
-
-    const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"map" : (const wchar_t*)tmpB.mpBegin;
-    w->Begin(name);
-
-    u8 ok = 1;
-    void* anchor = (char*)tree + 4;
-    void* node = *(void**)((char*)tree + 8);
-    if (node != anchor) {
-        do {
-            if (ok) {
-                u8 r = FUN_00ba99f0((void*)self, 0, (char*)node + 0x14, (void*)L"uint32_t");
-                ok = r ? 1 : 0;
-            }
-            node = RBTreeIncrement((RBNode*)node);
-        } while (node != anchor);
-    }
-
-    const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"map" : (const wchar_t*)tmpB.mpBegin;
-    w->End(name2);
-    if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator delete[]((void*)tmpB.mpBegin);
-    }
-    return ok;
-}
+// @ 0x00bab740 ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Map<unsigned, TypedValue<Uint32Type> > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
 // @ 0x00bac830
 void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount, int mode, char flag, KeyVec_s00ba_c830* out)

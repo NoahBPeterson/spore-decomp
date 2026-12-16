@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "write_container.h"
 #include <intrin.h>
 #include "SP/cTribe.h"
 #include "SP/cLocalInputState.h"
@@ -400,75 +401,10 @@ extern "C" void ReadSTLMapT(void* stream, HashTable* map) throw(...)
     ((void(__thiscall*)(void*))(*(void***)stream)[0x1c / 4])(stream);
 }
 
-// @ 0x00cd3920
-extern "C" bool WriteSTLMapT_00cd3920(void* stream, const char* name, HashTable* map) throw(...)
-{
-    uint32_t flags = 0;
-    bool ok = true;
-    if (map->mnElementCount == 0)
-        return ok;
-    WString wname;
-    uint32_t fb = 1;
-    if (name != 0) {
-        F_0093c5a0(&wname, name, -1);
-        fb = 3;
-    } else {
-        wname.mBegin = 0; wname.mEnd = 0; wname.mCap = 0;
-        ((cWString*)&wname)->RangeInitialize(0);
-        fb = 2;
-    }
-    WString key;
-    key.F_0056e2d0(&wname);
-    if (fb & 2) {
-        if (((unsigned)((char*)wname.mEnd - (char*)wname.mBegin) & 0xfffffffe) > 2 && wname.mBegin != 0)
-            operator delete[](wname.mBegin);
-    }
-    if (fb & 1) {
-        if (((unsigned)((char*)key.mEnd - (char*)key.mBegin) & 0xfffffffe) > 2 && key.mBegin != 0)
-            operator delete[](key.mBegin);
-    }
-    {
-        void* a = key.mBegin;
-        if (a == key.mEnd)
-            a = (void*)0x013f6254;
-        ((void(__thiscall*)(void*, void*))(*(void***)stream)[0])(stream, a);
-    }
-    HashNode* i = *(HashNode**)map->mppBuckets;
-    HashNode** slot = map->mppBuckets;
-    if (i == 0) {
-        if (*slot != 0) {
-            ++slot;
-        } else {
-            do { ++slot; } while (*slot == 0);
-        }
-        i = *slot;
-    }
-    HashNode* end = map->mppBuckets[map->mnBucketCount];
-    bool flag = ok;
-    while (i != end) {
-        if (flag) {
-            if (!ToXml_00ac8050(stream, 0, &i->mValue))
-                flag = false;
-            else
-                flag = true;
-        } else {
-            flag = false;
-        }
-        i = i->mNext;
-        if (i == 0) {
-            do { i = *++slot; } while (i == 0);
-        }
-    }
-    {
-        void* a = key.mBegin;
-        if (a == key.mEnd)
-            a = (void*)0x013f6254;
-        ((void(__thiscall*)(void*, void*))(*(void***)stream)[0x4 / 4])(stream, a);
-    }
-    if (((unsigned)((char*)key.mEnd - (char*)key.mBegin) & 0xfffffffe) > 2 && key.mBegin != 0)
-        operator delete[](key.mBegin);
-    return ok;
-}
+// @ 0x00cd3920 ??$WriteContents@U?$Map@IU?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<unsigned, Object<Record<4> > >, HashTable<Map<unsigned, Object<Record<4> > >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, Object<Record<4> > >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00cd3ab0
 TM::~TM()
