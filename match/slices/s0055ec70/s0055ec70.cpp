@@ -97,27 +97,55 @@ bool EcxStub70::FUN_0055f7a0(void* job) {
     return 1;
 }
 
+namespace rg_55f8e0 {
+struct Key12 { int a, b, c; };
+struct NodeBase_55f8e0 { NodeBase_55f8e0* mpNodeRight; NodeBase_55f8e0* mpNodeLeft; NodeBase_55f8e0* mpNodeParent; char mColor; };
+struct Node_55f8e0 : NodeBase_55f8e0 { int mValue[3]; };
+struct Job_55f8e0 { bool RemoveContinuation(void* db); };  // 0x00564fb0
+inline bool PendingEmpty(void* self) { return *(unsigned*)((char*)self + 0x5c) == 0; }
+struct It {
+    void* mpNode;
+    It(void* node);                                     // 0x00566c50
+    Key12& operator*() const;                           // 0x00564f50
+    It& operator++();                                   // 0x00422c50
+};
+inline It Begin(void* self) { return It(*(void**)((char*)self + 0x50)); }
+struct KeySet {
+    int   mCompare;     // +0x00
+    void* mpNodeRight;  // +0x04 (anchor)
+    void* mpNodeLeft;   // +0x08
+    void* mpNodeParent; // +0x0c
+    int   mColor;       // +0x10
+    unsigned mnSize;    // +0x14
+    static void Deallocate(void* p, unsigned) { EASTL_allocator_deallocate(p); }
+    void DoFreeNode(Node_55f8e0* pNode) { Deallocate(pNode, sizeof(Node_55f8e0)); }
+    It DoErase(It position)
+    {
+        const It iErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(iErase.mpNode, &mpNodeRight);
+        Node_55f8e0* pNode = static_cast<Node_55f8e0*>((NodeBase_55f8e0*)iErase.mpNode);
+        DoFreeNode(pNode);
+        return position;
+    }
+    It erase(It position) { return DoErase(position); }
+};
+}
+
 // @ 0x0055f8e0
 bool EcxStub70::FUN_0055f8e0(void* job) {
-    void* this_ = this;
-    if (*(int*)((char*)this_ + 0x5c) == 0) {
-        ((LookupDB70*)this_)->OnIndexComplete();
-        *(unsigned char*)((char*)this_ + 0x40) = 1;
-        return 1;
+    using namespace rg_55f8e0;
+    if (!PendingEmpty(this)) {
+        const Key12& key = *Begin(this);
+        ((void (__thiscall *)(void*, const Key12&))(*(void***)this)[0x70 / 4])(this, key);
+        ((KeySet*)((char*)this + 0x48))->erase(Begin(this));
+        return ((Job_55f8e0*)job)->RemoveContinuation(this);
+    } else {
+        ((LookupDB70*)this)->OnIndexComplete();
+        *(unsigned char*)((char*)this + 0x40) = 1;
     }
-    Iter70 it;
-    it.Construct(*(void**)((char*)this_ + 0x50));
-    void* key = it.Deref();
-    ((Vfn1)(*(void***)this_)[0x70 / 4])(this_, key);
-    Iter70 eraseIt;
-    eraseIt.Construct(*(void**)((char*)this_ + 0x50));
-    void* node = eraseIt.mpNode;
-    *(int*)((char*)this_ + 0x5c) -= 1;
-    void* next = node;
-    ((Iter70*)&next)->Increment();
-    RBTreeErase(node, (char*)this_ + 0x4c);
-    EASTL_allocator_deallocate(node);
-    return ((CJob70*)job)->RemoveContinuation(this_);
+    return 1;
 }
 
 // @ 0x0055f9e0
