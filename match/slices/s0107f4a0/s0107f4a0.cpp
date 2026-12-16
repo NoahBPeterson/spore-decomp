@@ -47,10 +47,11 @@ void hkArrayUtil::_reserveExactly(void* array, int newCapacity, int elemSize)
 void hkArrayUtil::_reserveMore(void* array, int elemSize)
 {
 	hkArrayRaw* a = (hkArrayRaw*)array;
-	int newCapacity = (a->m_size == 0) ? 1 : a->m_size * 2;
-	void* mem = hkThreadMemory::getInstance().allocateChunk(newCapacity * elemSize, HK_MEMORY_CLASS_ARRAY);
+	int newCapacity = a->m_size ? a->m_size * 2 : 1;
+	hkThreadMemory& tm = hkThreadMemory::getInstance();
+	void* mem = tm.allocateChunk(newCapacity * elemSize, HK_MEMORY_CLASS_ARRAY);
 	hkString::memCpy(mem, a->m_data, a->m_size * elemSize);
-	if (a->m_capacityAndFlags >= 0)
+	if ((a->m_capacityAndFlags & 0x80000000) == 0)
 	{
 		hkThreadMemory::getInstance().deallocateChunk(a->m_data, (a->m_capacityAndFlags & 0x3fffffff) * elemSize,
 		                                              HK_MEMORY_CLASS_ARRAY);
@@ -278,33 +279,39 @@ hkPoolMemory::hkPoolMemory()
 }
 
 // Pops one block from size class `row`, refilling the row from a fresh 0x2040-byte page when its free list is empty.
-void* hkPoolMemory::_allocateFromRow(int row)
+__forceinline void* hkPoolMemory::_allocateFromRow(int row)
 {
 	m_rowCounts[row] = m_rowCounts[row] + 1;
 	m_stats.m_inUseBytes = m_stats.m_inUseBytes + m_rowSizes[row];
 	void** head = (void**)m_freeLists[row];
 	void* result;
-	if (head == 0)
+	if (head != 0)
+	{
+		m_freeLists[row] = *head;
+		result = head;
+	}
+	else
 	{
 		int sz = m_rowSizes[row];
 		if (row < 0xd)
 		{
 			// Small rows are carved from the shared bump page.
-			if ((hkUlong)m_pageEnd < (hkUlong)(m_pageCur + sz))
+			int off = sz;
+			if ((hkUlong)(m_pageCur + sz) > (hkUlong)m_pageEnd)
 			{
 				hkUint8* page = (hkUint8*)_aligned_malloc(0x2040, 0x40);
 				*(hkUint8**)page = m_pageList;
 				m_pageList = page;
-				m_pageStart = page + 0x40;
-				m_pageCur = page + 0x40;
-				m_pageEnd = page + 0x2040;
+				hkUint8* start = page + 0x40;
+				m_pageStart = start;
+				m_pageCur = start;
+				m_pageEnd = start + 0x2000;
 				m_stats.m_numPages = m_stats.m_numPages + 1;
 			}
 			result = m_pageCur;
-			hkUint8* p = m_pageCur + sz;
+			hkUint8* p = (hkUint8*)result + sz;
 			m_pageCur = p;
 			int saved = m_rowCounts[row];
-			int off = sz;
 			while (off < 0x100 && (hkUlong)(p + sz) < (hkUlong)m_pageEnd)
 			{
 				m_rowCounts[row] = m_rowCounts[row] - 1;
@@ -320,15 +327,15 @@ void* hkPoolMemory::_allocateFromRow(int row)
 		{
 			// Large rows get a page of their own.
 			hkUint8* page = (hkUint8*)_aligned_malloc(0x2040, 0x40);
-			if (m_pageList == 0)
-			{
-				*(hkUint8**)page = 0;
-				m_pageList = page;
-			}
-			else
+			if (m_pageList != 0)
 			{
 				*(hkUint8**)page = *(hkUint8**)m_pageList;
 				*(hkUint8**)m_pageList = page;
+			}
+			else
+			{
+				*(hkUint8**)page = 0;
+				m_pageList = page;
 			}
 			m_stats.m_numPages = m_stats.m_numPages + 1;
 			int saved = m_rowCounts[row];
@@ -348,11 +355,6 @@ void* hkPoolMemory::_allocateFromRow(int row)
 			}
 			m_rowCounts[row] = saved;
 		}
-	}
-	else
-	{
-		m_freeLists[row] = *head;
-		result = head;
 	}
 	return result;
 }
