@@ -8,3 +8,5 @@
 ../src/game/SPAudio/eapdguistubs.cpp  ?bng_new@Eapd@Audio@EA@@YAPAXPAX0HPAUt_atom@123@@Z  00a60aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdguistubs.cpp  ?toggle_new@Eapd@Audio@EA@@YAPAXPAX0HPAUt_atom@123@@Z  00a60ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdguistubs.cpp  _slider_float  00a61180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdguistubs.cpp  ?bng_any@Eapd@Audio@EA@@YAXPAD@Z  00a60b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdguistubs.cpp  ?bng_loadbang@Eapd@Audio@EA@@YAXPAD@Z  00a60bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

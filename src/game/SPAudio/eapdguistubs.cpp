@@ -118,6 +118,11 @@ void* bng_new(void* a, void* b, int argc, t_atom* argv)
     return x;
 }
 
+static inline void send_symbol_bang(const t_symbol& sym)
+{
+    pd_send_bang(sym.mHash, reinterpret_cast<uint32_t>(sym.mpName));
+}
+
 // @ 0x00a60b70
 void bng_any(char* x)
 {
@@ -125,7 +130,7 @@ void bng_any(char* x)
     outlet_bang(gui->mpOutlet);
     if (gui->mSym.mHash != sGuiEmptySymbol.mHash
         && gui->mSym.mHash != gui->mSymTo.mHash)
-        pd_send_bang(gui->mSym.mHash, reinterpret_cast<uint32_t>(gui->mSym.mpName));
+        send_symbol_bang(gui->mSym);
 }
 
 // @ 0x00a60bb0
@@ -137,7 +142,7 @@ void bng_loadbang(char* x)
     outlet_bang(gui->mpOutlet);
     if (gui->mSym.mHash != sGuiEmptySymbol.mHash
         && gui->mSym.mHash != gui->mSymTo.mHash)
-        pd_send_bang(gui->mSym.mHash, reinterpret_cast<uint32_t>(gui->mSym.mpName));
+        send_symbol_bang(gui->mSym);
 }
 
 // @ 0x00a60bf0
