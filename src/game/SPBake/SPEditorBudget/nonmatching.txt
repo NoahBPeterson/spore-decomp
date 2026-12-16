@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00457af0 858 cSPEditorBudget::Init complete (economy/layout/window ARC assigns, 3 message registrations, bar-window loop with money strings, optional tooltip); call and vtable sequence follows the original, /Od frame is 0xdc vs 0x134 (hidden inline slots not reproduced) [equiv: UNSUPPORTED (0/400 valid inputs, deep object graph)] flags: /Od /MD /Gy /EHsc /TP /arch:SSE

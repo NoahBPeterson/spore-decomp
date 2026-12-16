@@ -144,3 +144,8 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ??4Obj_s0041_1b90@A@@QAEAAU01@ABU01@@Z  00411b90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?HandleKey@EditorList@@QAE_NPBUResourceKey@@PBUKeyFlags@@@Z  0040a590  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?BuildRope@Builder@A@@QAEHPAUNode@2@HHIIIH@Z  00412900  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Run@LoadTask@@QAEDPAUFinisher@@@Z  00419000  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?HandleMessage@Handler_s0041_57d0@@QAE_NPBUMsgKey@@PBUMsgArgs@@@Z  004157d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?ProcessSkipped@Editor_s0040_aeb0@@QAEXPAX@Z  0040d2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?ProcessCurrentPart@Editor_s0040_aeb0@@QAEXPAX@Z  0040aeb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?BuildGraphicsProperties@SettingsBuilder@@QAEXPAUResourceKey_s0040_7280@@@Z  00407280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include

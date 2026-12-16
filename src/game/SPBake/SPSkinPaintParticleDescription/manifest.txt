@@ -22,3 +22,4 @@
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticleinheritCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539d70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticleinitDirCommand@?A0xc850e17c@@QAEXAAVcArguments@ArgScript@EA@@@Z  005394e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlealignCommand@?A0x9143151e@@QAEXAAVcArguments@ArgScript@EA@@@Z  005391c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?insert@PaintEntryVector@@QAEXPAUEntry@cPaintVarEvalList@nSPSkinner@@IABU234@@Z  0053cd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
