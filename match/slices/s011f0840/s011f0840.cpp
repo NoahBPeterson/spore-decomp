@@ -413,7 +413,7 @@ void GlobalState::D3D9InitializeBitShiftTable(void) {
     do {
       u32 shift = 0;
       int t = (int)v;
-      while ((t & 1) == 0) {
+      while (0 == (t & 1)) {
         ++shift;
         t = (int)(v >> shift);
       }
