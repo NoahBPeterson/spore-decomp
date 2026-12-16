@@ -3420,21 +3420,27 @@ void FUN_00b73200(K12* first, K12* last, Pred12 pred)
     } while (iSorted != last);
 }
 
+void FUN_00b732a0(K12* first, K12* last, Pred12 pred); // 0x00b732a0, the old view for the callers
+// a Vector3 with a memberwise copy ctor (the value copy is movss) and the implicit dword assignment
+struct V3_b732a0 {
+    float x, y, z;
+    V3_b732a0(const V3_b732a0& v) : x(v.x), y(v.y), z(v.z) {}
+};
 // @ 0x00b732a0
-void FUN_00b732a0(K12* first, K12* last, Pred12 pred)
+void FUN_00b732a0(V3_b732a0* first, V3_b732a0* last, bool (*compare)(const V3_b732a0*, const V3_b732a0*))
 {
-    for (K12* current = first; current != last; ++current) {
-        K12* end = current;
-        K12* prev = current - 1;
-        K12 value = *current;
-        while (pred(&value, prev)) {
+    // eastl::insertion_sort_simple (unguarded)
+    for (V3_b732a0* current = first; current != last; ++current) {
+        V3_b732a0* end = current;
+        V3_b732a0* prev = current;
+        const V3_b732a0 temp(*current);
+        for (--prev; compare(&temp, prev); --end, --prev)
             *end = *prev;
-            --end;
-            --prev;
-        }
-        *end = value;
+        *end = temp;
     }
 }
+
+
 
 // @ 0x00b73350
 void FUN_00b73350(Op** first, Op** last, float x, float y, float z)
