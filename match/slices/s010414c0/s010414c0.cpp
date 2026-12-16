@@ -31,8 +31,10 @@ struct Property {
     char pad0[0x10];
     uint16_t flags;     // +0x10 (0x30 = value is a pointer)
     uint16_t type;      // +0x12 (1 bool, 0xd float)
-    float* GetFloat() { return (flags & 0x30) ? *(float**)this : (float*)this; }
-    bool* GetBool() { return (flags & 0x30) ? *(bool**)this : (bool*)this; }
+    bool IsPointer() const { return (flags & 0x30) != 0; }
+    bool IsType(uint16_t t) const { return type == t; }
+    float* GetFloat() { return IsPointer() ? *(float**)this : (float*)this; }
+    bool* GetBool() { return IsPointer() ? *(bool**)this : (bool*)this; }
 };
 
 struct PropertyList : RefCounted {
@@ -97,14 +99,21 @@ struct cShaderManager {
     ShaderInfoVector mInfos;    // +0x18
 };
 
+// Looks up property id of pl; true when it exists and has the given type. The inlined layers here and in Property
+// matter: cl orders [keys + i*12] in RegisterShaderDataInfo by internal temp numbers, which each inlined call advances.
+inline bool GetTypedProperty(PropertyList* pl, uint32_t id, uint16_t type, Property** pp) {
+    if (!pl)
+        return false;
+    return pl->Get(id, pp) && (*pp)->IsType(type);
+}
 inline void ReadFloat(PropertyList* pl, uint32_t id, float* dst) {
     Property* p;
-    if (pl && pl->Get(id, &p) && p->type == 0xd)
+    if (GetTypedProperty(pl, id, 0xd, &p))
         *dst = *p->GetFloat();
 }
 inline void ReadBool(PropertyList* pl, uint32_t id, bool* dst) {
     Property* p;
-    if (pl && pl->Get(id, &p) && p->type == 1)
+    if (GetTypedProperty(pl, id, 1, &p))
         *dst = *p->GetBool();
 }
 
@@ -123,76 +132,75 @@ void __fastcall RegisterShaderDataInfo(cShaderManager* mgr)
         AutoRefCount<PropertyList> list;
         uint32_t id = *it;
         PropertyManager()->GetPropertyList(id, group, list.AsPPointer());
-        if (!list)
-            continue;
+        if (list) {
+            mgr->mInfos.push_back();
+            ShaderDataInfo* info = mgr->mInfos.mpEnd - 1;
 
-        mgr->mInfos.push_back();
-        ShaderDataInfo* info = mgr->mInfos.mpEnd - 1;
-
-        uint32_t key;
-        GetPropertyAsKeyInstance(list, 0x5e7c551, &info->mKey0);
-        GetPropertyAsKeyInstance(list, 0x5e7c589, &info->mKey1);
-        GetPropertyAsKeyInstance(list, 0x6932a26, &info->mKey2);
-        GetPropertyAsKeyInstance(list, 0x7a13cca, &info->mKey3);
-        if (GetPropertyAsKeyInstance(list, 0x5e7c598, &key)) {
-            switch (key) {
-            case 0x4a5daa3: info->mMode = 0; break;
-            case 0x3e9c273b: info->mMode = 1; break;
-            case 0xa076618: info->mMode = 2; break;
-            case 0x96b84350: info->mMode = 3; break;
-            }
-        }
-        if (GetPropertyAsKeyInstance(list, 0x5e7c5d6, &key)) {
-            switch (key) {
-            case 0x28346586: info->mUsageFlags |= 8; break;
-            case 0x419c2c6e:
-            case 0x5dfe4d8c: info->mUsageFlags |= 0x18; break;
-            case 0x9e3c3dfa: info->mUsageFlags |= 0x10; break;
-            }
-        }
-
-        int count;
-        ResourceKey* keys;
-        if (GetPropertyAsKeyArray(list, 0x5e7c5ab, &count, &keys)) {
-            for (int i = 0; i < count; i++) {
-                switch (keys[i].instanceID) {
-                case 0x408ae13a: info->mUsageFlags |= 1; break;
-                case 0x998a3717: info->mUsageFlags |= 2; break;
-                case 0xdbc59db3: info->mUsageFlags |= 4; break;
-                case 0x419c2c6e:
-                case 0x5dfe4d8c: info->mUsageFlags |= 7; break;
+            uint32_t key;
+            GetPropertyAsKeyInstance(list, 0x5e7c551, &info->mKey0);
+            GetPropertyAsKeyInstance(list, 0x5e7c589, &info->mKey1);
+            GetPropertyAsKeyInstance(list, 0x6932a26, &info->mKey2);
+            GetPropertyAsKeyInstance(list, 0x7a13cca, &info->mKey3);
+            if (GetPropertyAsKeyInstance(list, 0x5e7c598, &key)) {
+                switch (key) {
+                case 0x4a5daa3: info->mMode = 0; break;
+                case 0x3e9c273b: info->mMode = 1; break;
+                case 0xa076618: info->mMode = 2; break;
+                case 0x96b84350: info->mMode = 3; break;
                 }
             }
-        }
-        if (GetPropertyAsKeyArray(list, 0x60a0704, &count, &keys)) {
-            for (int i = 0; i < count; i++) {
-                switch (keys[i].instanceID) {
-                case 0x2f57018a: info->mUsageFlags |= 0x20; break;
-                case 0xcc9c4f70: info->mUsageFlags |= 0x40; break;
-                case 0xdc86b714: info->mUsageFlags |= 0x80; break;
+            if (GetPropertyAsKeyInstance(list, 0x5e7c5d6, &key)) {
+                switch (key) {
+                case 0x28346586: info->mUsageFlags |= 8; break;
                 case 0x419c2c6e:
-                case 0x5dfe4d8c: info->mUsageFlags |= 0xe0; break;
+                case 0x5dfe4d8c: info->mUsageFlags |= 0x18; break;
+                case 0x9e3c3dfa: info->mUsageFlags |= 0x10; break;
                 }
             }
-        }
 
-        ReadFloat(list, 0x5e7c63d, &info->mF18);
-        ReadFloat(list, 0x5e7c648, &info->mF1C);
-        ReadFloat(list, 0x6121b4f, &info->mF20);
-        ReadFloat(list, 0x6121282, &info->mF24);
-        ReadFloat(list, 0x61215a4, &info->mF28);
-        ReadFloat(list, 0x61215ac, &info->mF2C);
-        ReadFloat(list, 0x5e7c654, &info->mF30);
-        ReadFloat(list, 0x5e7c65f, &info->mF34);
-        ReadFloat(list, 0x61329ab, &info->mF38);
-        ReadBool(list, 0x7a143d4, &info->mB3C);
-        ReadBool(list, 0x7a143d8, &info->mB3D);
-        ReadFloat(list, 0x7a143db, &info->mF40);
-        ReadFloat(list, 0x7a14405, &info->mF44);
-        ReadFloat(list, 0x609e03a, &info->mF48);
-        ReadFloat(list, 0x60b0498, &info->mF4C);
-        ReadBool(list, 0x609e078, &info->mB50);
-        ReadBool(list, 0x60b0488, &info->mB51);
+            int count;
+            ResourceKey* keys;
+            if (GetPropertyAsKeyArray(list, 0x5e7c5ab, &count, &keys)) {
+                for (int i = 0; i < count; i++) {
+                    switch (keys[i].instanceID) {
+                    case 0x408ae13a: info->mUsageFlags |= 1; break;
+                    case 0x998a3717: info->mUsageFlags |= 2; break;
+                    case 0xdbc59db3: info->mUsageFlags |= 4; break;
+                    case 0x419c2c6e:
+                    case 0x5dfe4d8c: info->mUsageFlags |= 7; break;
+                    }
+                }
+            }
+            if (GetPropertyAsKeyArray(list, 0x60a0704, &count, &keys)) {
+                for (int i = 0; i < count; i++) {
+                    switch (keys[i].instanceID) {
+                    case 0x2f57018a: info->mUsageFlags |= 0x20; break;
+                    case 0xcc9c4f70: info->mUsageFlags |= 0x40; break;
+                    case 0xdc86b714: info->mUsageFlags |= 0x80; break;
+                    case 0x419c2c6e:
+                    case 0x5dfe4d8c: info->mUsageFlags |= 0xe0; break;
+                    }
+                }
+            }
+
+            ReadFloat(list, 0x5e7c63d, &info->mF18);
+            ReadFloat(list, 0x5e7c648, &info->mF1C);
+            ReadFloat(list, 0x6121b4f, &info->mF20);
+            ReadFloat(list, 0x6121282, &info->mF24);
+            ReadFloat(list, 0x61215a4, &info->mF28);
+            ReadFloat(list, 0x61215ac, &info->mF2C);
+            ReadFloat(list, 0x5e7c654, &info->mF30);
+            ReadFloat(list, 0x5e7c65f, &info->mF34);
+            ReadFloat(list, 0x61329ab, &info->mF38);
+            ReadBool(list, 0x7a143d4, &info->mB3C);
+            ReadBool(list, 0x7a143d8, &info->mB3D);
+            ReadFloat(list, 0x7a143db, &info->mF40);
+            ReadFloat(list, 0x7a14405, &info->mF44);
+            ReadFloat(list, 0x609e03a, &info->mF48);
+            ReadFloat(list, 0x60b0498, &info->mF4C);
+            ReadBool(list, 0x609e078, &info->mB50);
+            ReadBool(list, 0x60b0488, &info->mB51);
+        }
     }
 }
 

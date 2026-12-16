@@ -6,10 +6,12 @@
 #include "SP/cMWModel.h"
 using SP::cMWModel;
 #include "SP/cSPEditorHandle.h"
+#include "SP/cSPEditorHandleBallConnector.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPEditorHandle;
+using SP::cSPEditorHandleBallConnector;
 
 // ---- items of slice s0047f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint32_t u32;
@@ -28,6 +30,18 @@ virtual void v9();
 };
 struct cSPEditorHandle;
 struct cSPEditorBlock;
+struct Bitset64_0047f720 {
+    u32 mWord[2];
+    __forceinline u32& DoGetWord(u32 i) { return mWord[i >> 5]; }
+    __forceinline void set(u32 i, bool val = true) {
+        if (i < 0x40) {
+            if (val)
+                DoGetWord(i) |= 1u << (i % 32);
+            else
+                DoGetWord(i) &= ~(1u << (i % 32));
+        }
+    }
+};
 static void SetGroupBit(cMWModel* m, u32 bit)
 {
     if (bit < 0x40)
@@ -38,15 +52,15 @@ static void SetGroupBit(cMWModel* m, u32 bit)
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // @ 0x0047f720
-void __fastcall BallConnector_Init(cSPEditorHandle* self, int /*edx*/, void* param)
+void cSPEditorHandleBallConnector::Init(SP::cSPEditorBlock* param)
 {
-    self->cSPEditorHandle::Init((SP::cSPEditorBlock*)param, true, 0, 0);   // 0x0047db30, called directly
-    if (self->mBlock) {
-        if (self->mModel)
-            SetGroupBit(self->mModel, ((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x900c6cdd, 0));
-        if (self->mOverdrawModel) {
-            SetGroupBit(self->mOverdrawModel, ((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x22fff11, 0));
-            SetGroupBit(self->mOverdrawModel, ((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x900c6cdd, 0));
-        }
+    this->cSPEditorHandle::Init(param, true, 0, 0);   // 0x0047db30, called directly
+    if (!this->mBlock)
+        return;
+    if (this->mModel)
+        ((Bitset64_0047f720*)this->mModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x900c6cdd, 0));
+    if (this->mOverdrawModel) {
+        ((Bitset64_0047f720*)this->mOverdrawModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x22fff11, 0));
+        ((Bitset64_0047f720*)this->mOverdrawModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x900c6cdd, 0));
     }
 }

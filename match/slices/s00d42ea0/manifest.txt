@@ -1,0 +1,1 @@
+slices/s00d42ea0/s00d42ea0.cpp  ?HandleMessage@cCreatureModeStrategy@SP@@UAE_NIPAX@Z  00d42ea0  /O2 /MD /Gy /TP /arch:SSE

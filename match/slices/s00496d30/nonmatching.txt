@@ -1,1 +1,0 @@
-00496d30  1465  complete: two opposed ray casts + hit-point/length evals; /Od slot order and out-of-line W-copy arg temps differ

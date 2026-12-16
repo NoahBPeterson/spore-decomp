@@ -498,7 +498,7 @@ void FUN_01205820(float* a, float* b, float* out)
     float d = vdot(a, b);
     out[1] = d;
     *out = d;
-    float e = a[0x1c] * fabsf_(vdot(a + 0x10, b));
+    float e = a[0x1c] * fabsf_(vdot(b, a + 0x10));
     *out = d - e;
     out[1] = d + e;
 }

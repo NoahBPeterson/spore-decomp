@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0049d1f0  -  stub: placeholder body (ours 5 bytes, retail 416 bytes); needs real source; match/slices/s0049cfd0/s0049cfd0.cpp mentions this address and may hold an earlier draft. Was noted as complete: complete; recursive flag sweep + facing-matrix build; /Od frame slot layout differs
-0049d6b0  -  stub: placeholder body (ours 5 bytes, retail 1508 bytes); needs real source; match/slices/s0049cfd0/s0049cfd0.cpp mentions this address and may hold an earlier draft. Was noted as complete: complete; skin pick + repin + orientation resolve path; /Od frame and slot layout differ

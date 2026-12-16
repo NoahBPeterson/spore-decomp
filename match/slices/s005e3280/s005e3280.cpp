@@ -1,4 +1,5 @@
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 
 // Slice s005e3280: SP::cSPEditorVerbIcon (per-frame Update, transition and Disappear).
@@ -38,6 +39,9 @@ struct AudioSystemAT { virtual void s0(); virtual void s1(); virtual void s2(); 
 AudioSystemAT* GetSystemAT();                       // 0xa206f0
 void KillSetiEffects(unsigned int id, int a);        // 0x435ed0
 
+// The value a fraction t of the way along a range. Inlined in retail; name inferred.
+static inline float Interpolate(float from, float range, float t) { return range * t + from; }
+
 // Linear interpolation value (5 floats).
 struct LinInterp {
     float target, cur, elapsed, start, dur;
@@ -45,27 +49,13 @@ struct LinInterp {
     void Update(float dt)
     {
         if (!IsDone()) {
-            elapsed = elapsed + dt;
-            if (elapsed >= dur) {
+            float t = elapsed + dt;
+            elapsed = t;
+            if (t >= dur) {
                 cur = target;
                 elapsed = dur;
             } else {
-                cur = (elapsed / dur) * (target - start) + start;
-            }
-        }
-    }
-};
-
-struct LinInterp2 : LinInterp {
-    void Update(float dt)
-    {
-        if (!IsDone()) {
-            elapsed = dt + elapsed;
-            if (elapsed >= dur) {
-                cur = target;
-                elapsed = dur;
-            } else {
-                cur = (elapsed / dur) * (target - start) + start;
+                cur = (t / dur) * (target - start) + start;
             }
         }
     }
@@ -97,9 +87,10 @@ struct MidInterp {
             } else {
                 float u = t / dur;
                 if (u < t1) {
-                    cur = (mid - start) * (u / t1) + start;
+                    float v = u / t1;
+                    cur = Interpolate(start, mid - start, v);
                 } else if (u > t2) {
-                    cur = ((u - t2) / (1.0f - t2)) * (target - mid) + mid;
+                    cur = Interpolate(mid, target - mid, (u - t2) / (1.0f - t2));
                 } else {
                     cur = mid;
                 }
@@ -128,17 +119,6 @@ struct FlashInterp {
 
 static inline const float& MaxRef(const float& a, const float& b) { return a < b ? b : a; }
 
-static inline float ClampF(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
-
 struct VerbIcon {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
@@ -166,7 +146,7 @@ struct VerbIcon {
     LinInterp charge;     // +0x98
     ScaleInterp sa;       // +0xac
     ScaleInterp sb;       // +0xc8
-    LinInterp2 upg;        // +0xe4
+    LinInterp upg;        // +0xe4
     ScaleInterp sc;       // +0xf8
     AlphaInterp al;       // +0x114
     MidInterp mid;        // +0x134
@@ -185,7 +165,7 @@ struct VerbIcon {
 bool VerbIcon::Update(unsigned int dtMs)
 {
     bool result = false;
-    float dt = ClampF((float)dtMs * 0.001f, 0.0f, 0.1f);
+    float dt = SseClamp((float)dtMs * 0.001f, 0.0f, 0.1f);
 
     if (chargeOn && !charge.IsDone()) {
         charge.Update(dt);

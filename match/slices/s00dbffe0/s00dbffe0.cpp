@@ -31,8 +31,30 @@ struct IController
 
 struct IHeld
 {
-    virtual void V00();
+    virtual void AddRef();          // slot 0
     virtual void Release();         // slot 4
+};
+
+// eastl::intrusive_ptr's assignment from a raw pointer: the null it is assigned stays a value (ebx in retail)
+// shared with the other zeros of the function.
+template <typename T>
+struct intrusive_ptr
+{
+    T* mpObject;
+
+    intrusive_ptr& operator=(T* pObject)
+    {
+        if (pObject != mpObject)
+        {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
 };
 
 struct cDriver
@@ -40,7 +62,7 @@ struct cDriver
     /* 000h */ uint8_t mPad_000[0x508];
     /* 508h */ IController mController;
     /* 50ch */ uint8_t mPad_50c[0x68c - 0x50c];
-    /* 68ch */ IHeld* mpHeld;
+    /* 68ch */ intrusive_ptr<IHeld> mpHeld;
     /* 690h */ uint8_t mHeldFlag;
     /* 691h */ uint8_t mPad_691[0x6b4 - 0x691];
     /* 6b4h */ float mLimitA;
@@ -50,14 +72,10 @@ struct cDriver
 // @ 0x00dbffe0
 extern "C" void FUN_00dbffe0(cDriver* self)
 {
-    self->mLimitA = g_1485720;
-    self->mLimitB = g_1485720;
+    float limit = g_1485720;
+    self->mLimitA = limit;
+    self->mLimitB = limit;
     self->mController.Stop(0);
-    IHeld* held = self->mpHeld;
-    if (held)
-    {
-        self->mpHeld = 0;
-        held->Release();
-    }
+    self->mpHeld = 0;
     self->mHeldFlag = 0;
 }

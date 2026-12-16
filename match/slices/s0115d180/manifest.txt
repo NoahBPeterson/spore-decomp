@@ -3,3 +3,4 @@ slices/s0115d180/s0115d180.cpp  @FUN_0115d3f0@4  0115d3f0  /O2 /MD /Gy /TP /arch
 slices/s0115d180/s0115d180.cpp  ?FUN_0115d5c0@D@@QAEXH@Z  0115d5c0  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s0115d180/s0115d180.cpp  @FUN_0115d600@4  0115d600  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s0115d180/s0115d180.cpp  _FUN_0115d500  0115d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s0115d180/s0115d180.cpp  _FUN_0115d470  0115d470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
