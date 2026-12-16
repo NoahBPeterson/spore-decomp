@@ -228,23 +228,32 @@ struct MoppAssembler
 	hkBool needsExtraProperty(const void* a, const int* b) const;   // 0x0111CED0
 };
 
+struct MoppInplaceEntry
+{
+	int m_w[2];                                   // 8 bytes (the reserve call passes sizeof == 8)
+};
+
+// hkArray over its own inline storage of N elements.
+template <class T, unsigned N>
+class hkInplaceArray : public hkArray<T>
+{ public:
+	hkInplaceArray(int size = 0) : hkArray<T>(m_storage, size, N) {}
+	T m_storage[N];
+};
+
 // @ 0x0111cc90
-// Constructor of an object holding an inline array of 128 entries (storage at +0x10): data = this+0x10, size 0,
-// capacity 128 with the "don't deallocate" flag. The compiled code also contains a dead _reserveExactly branch.
+// Constructor of an object holding an inline array of 128 entries (storage at +0x10): data = storage, size 0,
+// capacity 128 with the "don't deallocate" flag, then setSize(0), whose reserve branch can never run.
 struct MoppInplaceArrayHolder
 {
-	int m_unk0;                                   // +0
-	hkArray<int> m_array;                     // +4: data, size, capacityAndFlags
-	// inline storage starts at +0x10
+	int m_unk0;                                           // +0
+	hkInplaceArray<MoppInplaceEntry, 128> m_array;        // +4: data, size, capacityAndFlags, then the storage
 	MoppInplaceArrayHolder();
 };
 MoppInplaceArrayHolder::MoppInplaceArrayHolder()
+	: m_unk0(0)
 {
-	m_unk0 = 0;
-	m_array.m_data = (int*)((char*)this + 0x10);   // 32-bit layout assumption: storage directly after the array header
-	m_array.m_size = 0;
-	m_array.m_capacityAndFlags = (int)0x80000080;   // 128 | DONT_DEALLOCATE
-	m_array.m_size = 0;
+	m_array.setSize(0);
 }
 
 // @ 0x0111cdb0

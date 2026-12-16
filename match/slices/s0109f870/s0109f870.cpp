@@ -463,13 +463,21 @@ void hkWorldOperationUtil::removeAttachedActionsFromFixedIsland(hkWorld* world, 
 	}
 }
 
+// Swap the last island into this island's slot and shrink the array.
+static inline void removeIslandFromArray(hkArray<hkSimulationIsland*>& arr, hkSimulationIsland* island)
+{
+	arr.m_data[island->m_storageIndex] = arr.m_data[arr.m_size - 1];
+	arr.m_data[island->m_storageIndex]->m_storageIndex = island->m_storageIndex;
+	arr.m_size--;
+}
+
 // @ 0x0109fd50
 void hkWorldOperationUtil::removeIsland(hkWorld* world, hkSimulationIsland* island)
 {
-	hkArray<hkSimulationIsland*>& arr = island->m_active ? world->m_activeSimulationIslands : world->m_inactiveSimulationIslands;
-	arr.m_data[island->m_storageIndex] = arr.m_data[arr.m_size - 1];
-	arr.m_data[island->m_storageIndex]->m_storageIndex = island->m_storageIndex;
-	arr.m_size = arr.m_size - 1;
+	if (!island->m_active)
+		removeIslandFromArray(world->m_inactiveSimulationIslands, island);
+	else
+		removeIslandFromArray(world->m_activeSimulationIslands, island);
 	if (island->m_dirtyListIndex != 0xffff)
 	{
 		world->m_dirtySimulationIslands.m_data[island->m_dirtyListIndex] = 0;
