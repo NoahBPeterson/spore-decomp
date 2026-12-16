@@ -47,6 +47,6 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ??$do_copy@UcActionCircle_s00d5_ccf0@@@copy_backward_impl@eastl@@SAPAUcActionCircle_s00d5_ccf0@@PAU2@00@Z  00d5d570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Assign@SlotRange@@QAEAAU1@PBU1@@Z  00d5bdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Assign12@VecHeader@@QAEPAXPAPAX@Z  00d5a010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?QuickSortImpl_d5ab90@@YAXPAURef_d5ab90@@0HUCmp_d5ab90@@@Z  00d5ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?AdjustHeap_d592e0@@YAXPAURef_d592e0@@HHHU1@UCmp_d592e0@@@Z  00d592e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?PartialSort_d59da0@@YAXPAURef_d59da0@@00UCmp_d59da0@@@Z  00d59da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?QuickSortImpl_d5ab90@@YAXPAUCitySortRef@@0HUCitySortCmp@@@Z  00d5ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?AdjustHeap_d592e0@@YAXPAUCitySortRef@@HHHU1@UCitySortCmp@@@Z  00d592e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?PartialSort_d59da0@@YAXPAUCitySortRef@@00UCitySortCmp@@@Z  00d59da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

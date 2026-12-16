@@ -2623,41 +2623,41 @@ void* __cdecl FUN_00e23ee0(void* first, void* last, u32* key)
 
 void __cdecl FUN_00e23f30(void* first, void* last, u8(__cdecl* pred)(void*, void*)); // 0x00e23f30, the old view for the callers
 // the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_e23f30 {
+struct PosseObj {
     virtual void AddRef();
     virtual void Release();
 };
 // an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_e23f30 {
-    Obj_e23f30* mpObject;
-    Ref_e23f30(const Ref_e23f30& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_e23f30() { if (mpObject) mpObject->Release(); }
-    Ref_e23f30& operator=(const Ref_e23f30& x) { return operator=(x.mpObject); }
-    Ref_e23f30& operator=(Obj_e23f30* pObject) {
+struct PosseRef {
+    PosseObj* mpObject;
+    PosseRef(const PosseRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~PosseRef() { if (mpObject) mpObject->Release(); }
+    PosseRef& operator=(const PosseRef& x) { return operator=(x.mpObject); }
+    PosseRef& operator=(PosseObj* pObject) {
         if (pObject != mpObject) {
-            Obj_e23f30* const pTemp = mpObject;
+            PosseObj* const pTemp = mpObject;
             if (pObject) pObject->AddRef();
             mpObject = pObject;
             if (pTemp) pTemp->Release();
         }
         return *this;
     }
-    operator Obj_e23f30*() const { return mpObject; }
+    operator PosseObj*() const { return mpObject; }
 };
 // an 8-byte element: two reference-counted pointers
-struct Pair_e23f30 {
-    Ref_e23f30 mFirst;
-    Ref_e23f30 mSecond;
+struct PossePair {
+    PosseRef mFirst;
+    PosseRef mSecond;
 };
-typedef bool (*Cmp_e23f30)(const Pair_e23f30& a, const Pair_e23f30& b);
+typedef bool (*PosseCmp)(const PossePair& a, const PossePair& b);
 // @ 0x00e23f30
-void InsertionSort_e23f30(Pair_e23f30* first, Pair_e23f30* last, Cmp_e23f30 compare)
+void InsertionSort_e23f30(PossePair* first, PossePair* last, PosseCmp compare)
 {
     // eastl::insertion_sort
     if (first != last) {
-        Pair_e23f30 *iCurrent, *iNext, *iSorted = first;
+        PossePair *iCurrent, *iNext, *iSorted = first;
         for (++iSorted; iSorted != last; ++iSorted) {
-            const Pair_e23f30 temp(*iSorted);
+            const PossePair temp(*iSorted);
             iNext = iCurrent = iSorted;
             for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
                 *iNext = *iCurrent;
@@ -2667,42 +2667,14 @@ void InsertionSort_e23f30(Pair_e23f30* first, Pair_e23f30* last, Cmp_e23f30 comp
 }
 
 void __cdecl FUN_00e240b0(void* first, void* last, u8(__cdecl* pred)(void*, void*)); // 0x00e240b0, the old view for the callers
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_e240b0 {
-    virtual void AddRef();
-    virtual void Release();
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_e240b0 {
-    Obj_e240b0* mpObject;
-    Ref_e240b0(const Ref_e240b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_e240b0() { if (mpObject) mpObject->Release(); }
-    Ref_e240b0& operator=(const Ref_e240b0& x) { return operator=(x.mpObject); }
-    Ref_e240b0& operator=(Obj_e240b0* pObject) {
-        if (pObject != mpObject) {
-            Obj_e240b0* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_e240b0*() const { return mpObject; }
-};
-// an 8-byte element: two reference-counted pointers
-struct Pair_e240b0 {
-    Ref_e240b0 mFirst;
-    Ref_e240b0 mSecond;
-};
-typedef bool (*Cmp_e240b0)(const Pair_e240b0& a, const Pair_e240b0& b);
 // @ 0x00e240b0
-void InsertionSortSimple_e240b0(Pair_e240b0* first, Pair_e240b0* last, Cmp_e240b0 compare)
+void InsertionSortSimple_e240b0(PossePair* first, PossePair* last, PosseCmp compare)
 {
     // eastl::insertion_sort_simple (unguarded)
-    for (Pair_e240b0* current = first; current != last; ++current) {
-        Pair_e240b0* end = current;
-        Pair_e240b0* prev = current;
-        const Pair_e240b0 temp(*current);
+    for (PossePair* current = first; current != last; ++current) {
+        PossePair* end = current;
+        PossePair* prev = current;
+        const PossePair temp(*current);
         for (--prev; compare(temp, *prev); --end, --prev)
             *end = *prev;
         *end = temp;
@@ -3627,50 +3599,22 @@ void* __cdecl FUN_00e264b0(char* first, char* last, char** out1, char** out2, vo
 }
 
 void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred); // 0x00e26530, the old view for the callers
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_e26530 {
-    virtual void AddRef();
-    virtual void Release();
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_e26530 {
-    Obj_e26530* mpObject;
-    Ref_e26530(const Ref_e26530& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_e26530() { if (mpObject) mpObject->Release(); }
-    Ref_e26530& operator=(const Ref_e26530& x) { return operator=(x.mpObject); }
-    Ref_e26530& operator=(Obj_e26530* pObject) {
-        if (pObject != mpObject) {
-            Obj_e26530* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_e26530*() const { return mpObject; }
-};
-// an 8-byte element: two reference-counted pointers
-struct Pair_e26530 {
-    Ref_e26530 mFirst;
-    Ref_e26530 mSecond;
-};
-typedef bool (*Cmp_e26530)(const Pair_e26530& a, const Pair_e26530& b);
-void MakeHeap_e26530(Pair_e26530* first, Pair_e26530* last, Cmp_e26530 compare);   // 0x00e25f40 eastl::make_heap
-void AdjustHeap_e26530(Pair_e26530* first, int topPosition, int heapSize, int position, Pair_e26530 value, Cmp_e26530 compare); // 0x00e25240 eastl::adjust_heap
-void PopHeap_e26530(Pair_e26530* first, Pair_e26530* last, Cmp_e26530 compare);    // 0x00e253c0 eastl::pop_heap
-inline void SortHeap_e26530(Pair_e26530* first, Pair_e26530* last, Cmp_e26530 compare)
+void MakeHeap_e26530(PossePair* first, PossePair* last, PosseCmp compare);   // 0x00e25f40 eastl::make_heap
+void AdjustHeap_e26530(PossePair* first, int topPosition, int heapSize, int position, PossePair value, PosseCmp compare); // 0x00e25240 eastl::adjust_heap
+void PopHeap_e26530(PossePair* first, PossePair* last, PosseCmp compare);    // 0x00e253c0 eastl::pop_heap
+inline void SortHeap_e26530(PossePair* first, PossePair* last, PosseCmp compare)
 {
     for (; (last - first) > 1; --last)
         PopHeap_e26530(first, last, compare);
 }
 // @ 0x00e26530
-void PartialSort_e26530(Pair_e26530* first, Pair_e26530* middle, Pair_e26530* last, Cmp_e26530 compare)
+void PartialSort_e26530(PossePair* first, PossePair* middle, PossePair* last, PosseCmp compare)
 {
     // eastl::partial_sort
     MakeHeap_e26530(first, middle, compare);
-    for (Pair_e26530* i = middle; i < last; ++i) {
+    for (PossePair* i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
-            const Pair_e26530 temp(*i);
+            const PossePair temp(*i);
             *i = *first;
             AdjustHeap_e26530(first, 0, (int)(middle - first), 0, temp, compare);
         }
@@ -3847,36 +3791,8 @@ void* EaVec8::eraseAt(void* pos)
 }
 
 void FUN_00e27060(EaPair* first, EaPair* last, int depth, char (*cmp)(const EaPair&, const EaPair&)); // 0x00e27060, the old view for the callers
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_e27060 {
-    virtual void AddRef();
-    virtual void Release();
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_e27060 {
-    Obj_e27060* mpObject;
-    Ref_e27060(const Ref_e27060& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_e27060() { if (mpObject) mpObject->Release(); }
-    Ref_e27060& operator=(const Ref_e27060& x) { return operator=(x.mpObject); }
-    Ref_e27060& operator=(Obj_e27060* pObject) {
-        if (pObject != mpObject) {
-            Obj_e27060* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_e27060*() const { return mpObject; }
-};
-// an 8-byte element: two reference-counted pointers
-struct Pair_e27060 {
-    Ref_e27060 mFirst;
-    Ref_e27060 mSecond;
-};
-typedef bool (*Cmp_e27060)(const Pair_e27060& a, const Pair_e27060& b);
-Pair_e27060* GetPartition_e27060(Pair_e27060* first, Pair_e27060* last, Pair_e27060 pivotValue, Cmp_e27060 compare); // 0x00e264b0 eastl::get_partition
-void PartialSort_e27060(Pair_e27060* first, Pair_e27060* middle, Pair_e27060* last, Cmp_e27060 compare);              // 0x00e26530 eastl::partial_sort
+PossePair* GetPartition_e27060(PossePair* first, PossePair* last, PossePair pivotValue, PosseCmp compare); // 0x00e264b0 eastl::get_partition
+void PartialSort_e27060(PossePair* first, PossePair* middle, PossePair* last, PosseCmp compare);              // 0x00e26530 eastl::partial_sort
 template <typename T, typename Compare>
 inline const T& Median_e27060(const T& a, const T& b, const T& c, Compare compare)
 {
@@ -3895,11 +3811,11 @@ inline const T& Median_e27060(const T& a, const T& b, const T& c, Compare compar
     return b;
 }
 // @ 0x00e27060
-void QuickSortImpl_e27060(Pair_e27060* first, Pair_e27060* last, int kRecursionCount, Cmp_e27060 compare)
+void QuickSortImpl_e27060(PossePair* first, PossePair* last, int kRecursionCount, PosseCmp compare)
 {
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
-        Pair_e27060* const position(GetPartition_e27060(first, last,
+        PossePair* const position(GetPartition_e27060(first, last,
             Median_e27060(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
         QuickSortImpl_e27060(position, last, --kRecursionCount, compare);
         last = position;

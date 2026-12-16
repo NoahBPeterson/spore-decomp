@@ -6356,46 +6356,46 @@ CVec* __fastcall FUN_00d59280(CVec* self, void* edx, int count, void* src)
 
 void FUN_00d592e0(int* array, int count, int unusedParam, int start, IObj* obj, int a6, int a7, int a8); // 0x00d592e0, the old view for the callers
 // the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_d592e0Body {
+struct CitySortObjBody {
     virtual void AddRef();
     virtual void Release();
     char mBody[0xbc];
 };
 // the positioned interface the comparator reads, at +0xc0
-struct Base_d592e0 {
+struct CitySortBase {
     virtual void b00();
 };
-struct Obj_d592e0 : Obj_d592e0Body, Base_d592e0 {
+struct CitySortObj : CitySortObjBody, CitySortBase {
 };
 // an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_d592e0 {
-    Obj_d592e0* mpObject;
-    Ref_d592e0(const Ref_d592e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_d592e0() { if (mpObject) mpObject->Release(); }
-    Ref_d592e0& operator=(const Ref_d592e0& x) { return operator=(x.mpObject); }
-    Ref_d592e0& operator=(Obj_d592e0* pObject) {
+struct CitySortRef {
+    CitySortObj* mpObject;
+    CitySortRef(const CitySortRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CitySortRef() { if (mpObject) mpObject->Release(); }
+    CitySortRef& operator=(const CitySortRef& x) { return operator=(x.mpObject); }
+    CitySortRef& operator=(CitySortObj* pObject) {
         if (pObject != mpObject) {
-            Obj_d592e0* const pTemp = mpObject;
+            CitySortObj* const pTemp = mpObject;
             if (pObject) pObject->AddRef();
             mpObject = pObject;
             if (pTemp) pTemp->Release();
         }
         return *this;
     }
-    operator Obj_d592e0*() const { return mpObject; }
+    operator CitySortObj*() const { return mpObject; }
 };
-struct V3_d592e0 {
+struct CitySortV3 {
     float x, y, z;
-    V3_d592e0(const V3_d592e0& v) : x(v.x), y(v.y), z(v.z) {}
+    CitySortV3(const CitySortV3& v) : x(v.x), y(v.y), z(v.z) {}
 };
 // orders objects by their distance from a point (the comparison itself is out of line)
-struct Cmp_d592e0 {
-    V3_d592e0 mP;
-    bool operator()(Base_d592e0* a, Base_d592e0* b) const;   // 0x00ac0730
+struct CitySortCmp {
+    CitySortV3 mP;
+    bool operator()(CitySortBase* a, CitySortBase* b) const;   // 0x00ac0730
 };
-void PromoteHeap_d592e0(Ref_d592e0* first, int topPosition, int position, Ref_d592e0 value, Cmp_d592e0 compare); // 0x00d587e0 eastl::promote_heap
+void PromoteHeap_d592e0(CitySortRef* first, int topPosition, int position, CitySortRef value, CitySortCmp compare); // 0x00d587e0 eastl::promote_heap
 // @ 0x00d592e0
-void AdjustHeap_d592e0(Ref_d592e0* first, int topPosition, int heapSize, int position, Ref_d592e0 value, Cmp_d592e0 compare)
+void AdjustHeap_d592e0(CitySortRef* first, int topPosition, int heapSize, int position, CitySortRef value, CitySortCmp compare)
 {
     // eastl::adjust_heap
     int childPosition = (2 * position) + 2;
@@ -6633,55 +6633,17 @@ int* __cdecl FUN_00d59d00(int* first, int* last, IntrusivePtr pOwner, OriginComp
 }
 
 void __cdecl FUN_00d59da0(int* begin, int* middle, int* last, Vector3 pos); // 0x00d59da0, the old view for the callers
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_d59da0Body {
-    virtual void AddRef();
-    virtual void Release();
-    char mBody[0xbc];
-};
-// the positioned interface the comparator reads, at +0xc0
-struct Base_d59da0 {
-    virtual void b00();
-};
-struct Obj_d59da0 : Obj_d59da0Body, Base_d59da0 {
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_d59da0 {
-    Obj_d59da0* mpObject;
-    Ref_d59da0(const Ref_d59da0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_d59da0() { if (mpObject) mpObject->Release(); }
-    Ref_d59da0& operator=(const Ref_d59da0& x) { return operator=(x.mpObject); }
-    Ref_d59da0& operator=(Obj_d59da0* pObject) {
-        if (pObject != mpObject) {
-            Obj_d59da0* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_d59da0*() const { return mpObject; }
-};
-struct V3_d59da0 {
-    float x, y, z;
-    V3_d59da0(const V3_d59da0& v) : x(v.x), y(v.y), z(v.z) {}
-};
-// orders objects by their distance from a point (the comparison itself is out of line)
-struct Cmp_d59da0 {
-    V3_d59da0 mP;
-    bool operator()(Base_d59da0* a, Base_d59da0* b) const;   // 0x00ac0730
-};
-void MakeHeap_d59da0(Ref_d59da0* first, Ref_d59da0* last, Cmp_d59da0 compare);   // 0x00d597b0 eastl::make_heap
-void AdjustHeap_d59da0(Ref_d59da0* first, int topPosition, int heapSize, int position, Ref_d59da0 value, Cmp_d59da0 compare); // 0x00d592e0 eastl::adjust_heap
-void SortHeap_d59da0(Ref_d59da0* first, Ref_d59da0* last, Cmp_d59da0 compare);   // 0x00d59820 eastl::sort_heap
+void MakeHeap_d59da0(CitySortRef* first, CitySortRef* last, CitySortCmp compare);   // 0x00d597b0 eastl::make_heap
+void AdjustHeap_d59da0(CitySortRef* first, int topPosition, int heapSize, int position, CitySortRef value, CitySortCmp compare); // 0x00d592e0 eastl::adjust_heap
+void SortHeap_d59da0(CitySortRef* first, CitySortRef* last, CitySortCmp compare);   // 0x00d59820 eastl::sort_heap
 // @ 0x00d59da0
-void PartialSort_d59da0(Ref_d59da0* first, Ref_d59da0* middle, Ref_d59da0* last, Cmp_d59da0 compare)
+void PartialSort_d59da0(CitySortRef* first, CitySortRef* middle, CitySortRef* last, CitySortCmp compare)
 {
     // eastl::partial_sort
     MakeHeap_d59da0(first, middle, compare);
-    for (Ref_d59da0* i = middle; i < last; ++i) {
+    for (CitySortRef* i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
-            const Ref_d59da0 temp(*i);
+            const CitySortRef temp(*i);
             *i = *first;
             AdjustHeap_d59da0(first, 0, (int)(middle - first), 0, temp, compare);
         }
@@ -7088,38 +7050,16 @@ int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue)
     return 0;
 }
 
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_d5ab90 {
-    virtual void AddRef();
-    virtual void Release();
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_d5ab90 {
-    Obj_d5ab90* mpObject;
-    Ref_d5ab90(const Ref_d5ab90& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_d5ab90() { if (mpObject) mpObject->Release(); }
-    Ref_d5ab90& operator=(const Ref_d5ab90& x) { return operator=(x.mpObject); }
-    Ref_d5ab90& operator=(Obj_d5ab90* pObject) {
-        if (pObject != mpObject) {
-            Obj_d5ab90* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_d5ab90*() const { return mpObject; }
-};
-struct Cmp_d5ab90 { float x, y, z; Cmp_d5ab90(const Cmp_d5ab90& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
-const Ref_d5ab90& Median_d5ab90(const Ref_d5ab90& a, const Ref_d5ab90& b, const Ref_d5ab90& c, Cmp_d5ab90 compare);     // 0x00d9b840 eastl::median
-Ref_d5ab90* GetPartition_d5ab90(Ref_d5ab90* first, Ref_d5ab90* last, Ref_d5ab90 pivotValue, Cmp_d5ab90 compare);       // 0x00d59d00 eastl::get_partition
-void PartialSort_d5ab90(Ref_d5ab90* first, Ref_d5ab90* middle, Ref_d5ab90* last, Cmp_d5ab90 compare);              // 0x00d59da0 eastl::partial_sort
+  // holds a Vector3 (memberwise copy)
+const CitySortRef& Median_d5ab90(const CitySortRef& a, const CitySortRef& b, const CitySortRef& c, CitySortCmp compare);     // 0x00d9b840 eastl::median
+CitySortRef* GetPartition_d5ab90(CitySortRef* first, CitySortRef* last, CitySortRef pivotValue, CitySortCmp compare);       // 0x00d59d00 eastl::get_partition
+void PartialSort_d5ab90(CitySortRef* first, CitySortRef* middle, CitySortRef* last, CitySortCmp compare);              // 0x00d59da0 eastl::partial_sort
 // @ 0x00d5ab90
-void QuickSortImpl_d5ab90(Ref_d5ab90* first, Ref_d5ab90* last, int kRecursionCount, Cmp_d5ab90 compare)
+void QuickSortImpl_d5ab90(CitySortRef* first, CitySortRef* last, int kRecursionCount, CitySortCmp compare)
 {
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
-        Ref_d5ab90* const position(GetPartition_d5ab90(first, last,
+        CitySortRef* const position(GetPartition_d5ab90(first, last,
             Median_d5ab90(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
         QuickSortImpl_d5ab90(position, last, --kRecursionCount, compare);
         last = position;

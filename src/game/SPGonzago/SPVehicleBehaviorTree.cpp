@@ -2497,54 +2497,54 @@ cSpatialObject_s00dc_2720** FUN_00dc2e40(cSpatialObject_s00dc_2720** first, cSpa
 
 void FUN_00dc2ee0(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720** first, cSpatialObject_s00dc_2720** last, AgentDistanceCompare pred); // 0x00dc2ee0, the old view for the callers
 // the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_dc2ee0Body {
+struct VehicleObjBody {
     virtual void AddRef();
     virtual void Release();
     char mBody[0x11c];
 };
 // the positioned interface the comparator reads, at +0x120
-struct Base_dc2ee0 {
+struct VehicleBase {
     virtual void b00();
 };
-struct Obj_dc2ee0 : Obj_dc2ee0Body, Base_dc2ee0 {
+struct VehicleObj : VehicleObjBody, VehicleBase {
 };
 // an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_dc2ee0 {
-    Obj_dc2ee0* mpObject;
-    Ref_dc2ee0(const Ref_dc2ee0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_dc2ee0() { if (mpObject) mpObject->Release(); }
-    Ref_dc2ee0& operator=(const Ref_dc2ee0& x) { return operator=(x.mpObject); }
-    Ref_dc2ee0& operator=(Obj_dc2ee0* pObject) {
+struct VehicleRef {
+    VehicleObj* mpObject;
+    VehicleRef(const VehicleRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~VehicleRef() { if (mpObject) mpObject->Release(); }
+    VehicleRef& operator=(const VehicleRef& x) { return operator=(x.mpObject); }
+    VehicleRef& operator=(VehicleObj* pObject) {
         if (pObject != mpObject) {
-            Obj_dc2ee0* const pTemp = mpObject;
+            VehicleObj* const pTemp = mpObject;
             if (pObject) pObject->AddRef();
             mpObject = pObject;
             if (pTemp) pTemp->Release();
         }
         return *this;
     }
-    operator Obj_dc2ee0*() const { return mpObject; }
+    operator VehicleObj*() const { return mpObject; }
 };
-struct V3_dc2ee0 {
+struct VehicleV3 {
     float x, y, z;
-    V3_dc2ee0(const V3_dc2ee0& v) : x(v.x), y(v.y), z(v.z) {}
+    VehicleV3(const VehicleV3& v) : x(v.x), y(v.y), z(v.z) {}
 };
 // orders objects by their distance from a point (the comparison itself is out of line)
-struct Cmp_dc2ee0 {
-    V3_dc2ee0 mP;
-    bool operator()(Base_dc2ee0* a, Base_dc2ee0* b) const;   // 0x00ac0730
+struct VehicleCmp {
+    VehicleV3 mP;
+    bool operator()(VehicleBase* a, VehicleBase* b) const;   // 0x00ac0730
 };
-void MakeHeap_dc2ee0(Ref_dc2ee0* first, Ref_dc2ee0* last, Cmp_dc2ee0 compare);   // 0x00aca890 eastl::make_heap
-void AdjustHeap_dc2ee0(Ref_dc2ee0* first, int topPosition, int heapSize, int position, Ref_dc2ee0 value, Cmp_dc2ee0 compare); // 0x00aca0c0 eastl::adjust_heap
-void SortHeap_dc2ee0(Ref_dc2ee0* first, Ref_dc2ee0* last, Cmp_dc2ee0 compare);   // 0x00aca900 eastl::sort_heap
+void MakeHeap_dc2ee0(VehicleRef* first, VehicleRef* last, VehicleCmp compare);   // 0x00aca890 eastl::make_heap
+void AdjustHeap_dc2ee0(VehicleRef* first, int topPosition, int heapSize, int position, VehicleRef value, VehicleCmp compare); // 0x00aca0c0 eastl::adjust_heap
+void SortHeap_dc2ee0(VehicleRef* first, VehicleRef* last, VehicleCmp compare);   // 0x00aca900 eastl::sort_heap
 // @ 0x00dc2ee0
-void PartialSort_dc2ee0(Ref_dc2ee0* first, Ref_dc2ee0* middle, Ref_dc2ee0* last, Cmp_dc2ee0 compare)
+void PartialSort_dc2ee0(VehicleRef* first, VehicleRef* middle, VehicleRef* last, VehicleCmp compare)
 {
     // eastl::partial_sort
     MakeHeap_dc2ee0(first, middle, compare);
-    for (Ref_dc2ee0* i = middle; i < last; ++i) {
+    for (VehicleRef* i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
-            const Ref_dc2ee0 temp(*i);
+            const VehicleRef temp(*i);
             *i = *first;
             AdjustHeap_dc2ee0(first, 0, (int)(middle - first), 0, temp, compare);
         }
@@ -2552,38 +2552,16 @@ void PartialSort_dc2ee0(Ref_dc2ee0* first, Ref_dc2ee0* middle, Ref_dc2ee0* last,
     SortHeap_dc2ee0(first, middle, compare);
 }
 
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_dc3040 {
-    virtual void AddRef();
-    virtual void Release();
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_dc3040 {
-    Obj_dc3040* mpObject;
-    Ref_dc3040(const Ref_dc3040& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_dc3040() { if (mpObject) mpObject->Release(); }
-    Ref_dc3040& operator=(const Ref_dc3040& x) { return operator=(x.mpObject); }
-    Ref_dc3040& operator=(Obj_dc3040* pObject) {
-        if (pObject != mpObject) {
-            Obj_dc3040* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_dc3040*() const { return mpObject; }
-};
-struct Cmp_dc3040 { float x, y, z; Cmp_dc3040(const Cmp_dc3040& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
-const Ref_dc3040& Median_dc3040(const Ref_dc3040& a, const Ref_dc3040& b, const Ref_dc3040& c, Cmp_dc3040 compare);     // 0x00dbf230 eastl::median
-Ref_dc3040* GetPartition_dc3040(Ref_dc3040* first, Ref_dc3040* last, Ref_dc3040 pivotValue, Cmp_dc3040 compare);       // 0x00dc2e40 eastl::get_partition
-void PartialSort_dc3040(Ref_dc3040* first, Ref_dc3040* middle, Ref_dc3040* last, Cmp_dc3040 compare);              // 0x00dc2ee0 eastl::partial_sort
+  // holds a Vector3 (memberwise copy)
+const VehicleRef& Median_dc3040(const VehicleRef& a, const VehicleRef& b, const VehicleRef& c, VehicleCmp compare);     // 0x00dbf230 eastl::median
+VehicleRef* GetPartition_dc3040(VehicleRef* first, VehicleRef* last, VehicleRef pivotValue, VehicleCmp compare);       // 0x00dc2e40 eastl::get_partition
+void PartialSort_dc3040(VehicleRef* first, VehicleRef* middle, VehicleRef* last, VehicleCmp compare);              // 0x00dc2ee0 eastl::partial_sort
 // @ 0x00dc3040
-void QuickSortImpl_dc3040(Ref_dc3040* first, Ref_dc3040* last, int kRecursionCount, Cmp_dc3040 compare)
+void QuickSortImpl_dc3040(VehicleRef* first, VehicleRef* last, int kRecursionCount, VehicleCmp compare)
 {
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
-        Ref_dc3040* const position(GetPartition_dc3040(first, last,
+        VehicleRef* const position(GetPartition_dc3040(first, last,
             Median_dc3040(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
         QuickSortImpl_dc3040(position, last, --kRecursionCount, compare);
         last = position;
