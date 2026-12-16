@@ -1,2 +1,1 @@
-00613ab0  25  schedule: key now passed by reference (arg slot, like retail); cl folds the duplicate it==end test and reloads key later; same calls and writes, only block order differs (quick check noise: void eax)
 00613e50  390  deserializer: variant/key stack layout and slot reuse
