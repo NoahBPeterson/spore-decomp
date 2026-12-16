@@ -50,7 +50,6 @@ class cSPEditorBlock { public:
     void* mEditorModel;                         // +0x28
     char pad1[0x48 - 0x2c];
     cSPVector3 mPosition;                       // +0x48
-    const cSPVector3& GetPosition() { return mPosition; }
     char pad2[0x60 - 0x54];
     Matrix33T mOrientation;                     // +0x60
     char pad3[0x218 - 0x84];
@@ -296,7 +295,7 @@ void cSPEditorLimbStructure::F_48bfc0(cSPEditorLimbJoint* joint)
 // @ 0x48c050
 void cSPEditorLimbStructure::F_48c050(cSPEditorLimbJoint* joint)
 {
-    joint->mJointBlock->F_451330(joint->mJointBlock->GetPosition());
+    joint->mJointBlock->F_451330(joint->mJointBlock->mPosition);
     for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
         F_48c050(joint->mLowerJoints[i]);
 }
