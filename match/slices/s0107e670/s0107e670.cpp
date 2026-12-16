@@ -264,30 +264,33 @@ hkResult hkBaseSystem::init(hkMemory* memoryManager, hkThreadMemory* threadMemor
 	if (!g_hkBaseSystemInitialized)
 	{
 		hkMonitorStream::init();
-		if (memoryManager == 0)
+		if (memoryManager != 0)
+		{
+			hkMemory::replaceInstance(memoryManager);
+			if (threadMemory == 0)
+			{
+				void* mem = FUN_006abeb0(0x330);
+				hkThreadMemory* tm = mem ? new (mem) hkThreadMemory(memoryManager, 0) : 0;
+				hkThreadMemory::replaceInstance(tm);
+				hkMonitorStream::init();
+				tm->removeReference();
+			}
+			else
+			{
+				hkThreadMemory::replaceInstance(threadMemory);
+				hkMonitorStream::init();
+			}
+			hkSingletonStreambufFactory::replaceInstance(new hkDefaultStreambufFactory());
+			hkErrorSingleton::replaceInstance(new hkDefaultError(errorReportFunction, errorReportObject));
+			initSingletons();
+			g_hkBaseObject->v2();
+			g_hkBaseSystemInitialized = true;
+		}
+		else
 		{
 			HK_BREAKPOINT();
 			return HK_FAILURE;
 		}
-		hkMemory::replaceInstance(memoryManager);
-		if (threadMemory == 0)
-		{
-			void* mem = FUN_006abeb0(0x330);
-			hkThreadMemory* tm = mem ? new (mem) hkThreadMemory(memoryManager, 0) : 0;
-			hkThreadMemory::replaceInstance(tm);
-			hkMonitorStream::init();
-			tm->removeReference();
-		}
-		else
-		{
-			hkThreadMemory::replaceInstance(threadMemory);
-			hkMonitorStream::init();
-		}
-		hkSingletonStreambufFactory::replaceInstance(new hkDefaultStreambufFactory());
-		hkErrorSingleton::replaceInstance(new hkDefaultError(errorReportFunction, errorReportObject));
-		initSingletons();
-		g_hkBaseObject->v2();
-		g_hkBaseSystemInitialized = true;
 	}
 	return HK_SUCCESS;
 }

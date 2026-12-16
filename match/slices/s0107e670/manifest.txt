@@ -32,3 +32,4 @@ slices/s0107e670/s0107e670_lifted.cpp  _FUN_0107e670@4  0107e670  /vc71 /O2 /MD 
 slices/s0107e670/s0107e670.cpp  ??1hkStackTracer@@UAE@XZ  0107f050  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ??0hkStackTracer@@QAE@XZ  0107f250  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ?printf@hkOstream@@QAAXPBDZZ  0107ef20  /vc71 /O2 /MD /Gy /TP
+slices/s0107e670/s0107e670.cpp  ?init@hkBaseSystem@@SA?AW4hkResult@@PAVhkMemory@@PAVhkThreadMemory@@P6AXPBDPAX@Z3@Z  0107eb20  /vc71 /O2 /MD /Gy /TP
