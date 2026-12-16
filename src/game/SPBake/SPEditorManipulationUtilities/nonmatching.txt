@@ -30,7 +30,6 @@
 00499410 816 editor pick-block routine (ray vs block pick / skin pick / ground-plane fallback): complete; /Od inner-scope slot layout, Vector3 copy flavours (inline movss vs fld/fstp vs 0x4098a0 call) and by-value temp order differ; difftest PASS (fixed: the skin-pick retry passes the plane hit as Vec3C, copied with the out-of-line copy ctor 0x4098a0, as the original)
 0049a0c0 349 block-direction picker (GetDir of owner+0x28, -1 sentinel test, normalized -dir or dir-delta): complete; /Od frame has extra reserved slots and by-value temps ordered differently; difftest PASS [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]
 0049b460  -  complete draft carried over from s0049b340 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 733, retail 1089
-0049bcc0  -  complete draft carried over from s0049b340 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 888, retail 1068
 0049cb90 509 complete; /Od frame/slot layout and tracker call shapes differ
 0049ce40 243 complete; /Od frame 0x100 vs 0xa8, temp/slot layout differs
 0049fbd0 485 COMPLETE RepinBlockToTorso; /Od frame slot layout and by-value arg temps differ; difftest PASS (mapped ctor annotations; touched vector now uses the AutoRefCount vector dtor 0x453eb0 that releases elements)

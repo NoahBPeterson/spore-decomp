@@ -9262,59 +9262,84 @@ void GetMissPlane(cSPEditorBlock_s0049_b340* block, Vector3_s0049_b340 dir, Vect
 // @ 0x0049bcc0
 void FUN_0049bcc0(cSPEditorBlock_s0049_b340* block, Vector3_s0049_b340 origin, Vector3_s0049_b340 dir, Vector3_s0049_b340 a, Vector3_s0049_b340 b, bool flag)
 {
-    cSPEditorModel_s0049_b340* model = block->mEditorModel;
-    float floorZ = 0.0f;
-    Vector3_s0049_b340 hit;
+    struct V3Sub : cSPVector3_s0049_fbd0 {
+        __forceinline V3Sub(const Vector3T_s0049_fbd0& o) : cSPVector3_s0049_fbd0(o) {}
+    };
+    struct BlockRef {
+        cSPEditorBlock_s0049_b340* mp;
+        __forceinline cSPEditorBlock_s0049_b340* get() const { return mp; }
+    };
+    struct H {
+        static __forceinline void Pad2() { unsigned s[2]; }
+        static __forceinline cSPEditorBlock_s0049_b340* const& At(BlockVector_s0049_b340& v, int i) {
+            return v.mpBegin[i];
+        }
+        static __forceinline BBox_s0049_b340* GetBBox(cSPEditorBlock_s0049_b340* blk, BBox_s0049_b340* out) {
+            return blk->GetBBox(out, 0, 0, 0);
+        }
+        static __forceinline Vector3_s0049_b340 TempVec() {
+            return Vector3_s0049_b340();
+        }
+    };
+    cSPEditorModel_s0049_b340* amts = block->mEditorModel;
+    float min = 0.0f;
+    Vector3_s0049_b340 amount;
 
     if (flag) {
-        FUN_0049a030(origin, dir, &hit);
+        typedef bool (__cdecl *OrigFn)(Vector3_s0049_b340, Vector3_s0049_b340, Vector3_s0049_b340*);
+        typedef bool (__cdecl *SubFn)(V3Sub, V3Sub, Vector3_s0049_b340*);
+        ((SubFn)(OrigFn)&FUN_0049a030)(*(const Vector3T_s0049_fbd0*)&origin, *(const Vector3T_s0049_fbd0*)&dir, &amount);
 
-        cSPBoundingBox_s0049_b340 bounds;
-        block->GetBBox(&bounds, 0, 0, 0);
+        cSPBoundingBox_s0049_b340 loVal;
+        block->GetBBox(&loVal, 0, 0, 0);
         if (!block->TestFlag(8)) {
-            EditorAllocTag alloc;
-            BlockVector_s0049_b340 pile(alloc);
-            BuildPileList(block, &pile, 0);
-            for (int i = 0; i < pile.size(); i++) {
-                BBox_s0049_b340 other;
-                pile[i]->GetBBox(&other, 0, 0, 0);
-                bounds.Add(other);
+            BlockVector_s0049_b340 pts2((EditorAllocTag()));
+            BuildPileList(block, &pts2, 0);
+            int coords = 0;
+            int high = pts2.size();
+            for (; coords < high; coords++) {
+                loVal.Add(*H::GetBBox(H::At(pts2, coords), &BBox_s0049_b340()));
             }
         }
 
-        Vector3_s0049_b340 rel = block->mPosition - bounds.mMin;
-        floorZ = -rel.z;
-        float t = (rel.z - origin.z) / dir.z;
-        hit = origin + dir * t;
+        Vector3_s0049_b340 rngs;
+        rngs = block->mPosition - loVal.mMin;
+        min = -rngs[2];
+        float w = (rngs[2] - origin[2]) / dir[2];
+        amount = origin + dir * w;
     }
 
-    Vector3_s0049_b340 result(block->mPosition);
-    float dp = -Dot3(&a, &b);
-    Plane_s0049_b340 plane(b.x, b.y, b.z, dp);
+    cSPVector3_s0049_fbd0 vec(*(const Vector3T_s0049_fbd0*)&block->mPosition);
+    Plane_s0049_b340 scale(b[0], b[1], b[2], -Dot3(&a, &b));
 
-    float t;
-    Vector3_s0049_b340 planeHit;
-    if (IntersectRayPlane(&origin, &dir, &plane, &t)) {
-        Vector3_s0049_b340 scaled;
-        Vector3_Scale_s0049_b340(&scaled, &t, &dir);
-        planeHit = origin + scaled;
-    } else
-        planeHit = block->mPosition;
+    float amt;
+    Vector3_s0049_b340 position;
+    bool lo = IntersectRayPlane(&origin, &dir, &scale, &amt);
+    if (lo) {
+        (*(Vec3O_s0049_74e0*)&position) = *(const Vector3T_s0049_74e0*)&(origin + *Vector3_Scale_s0049_b340(&H::TempVec(), &amt, &dir));
+    } else {
+        *(PodVec*)&position = *(PodVec*)&block->mPosition;
+    }
 
     block->mIsOnGround = false;
-    if (block->mPinTarget != 0)
-        block->mPinTarget->mIsOnGround = false;
+    H::Pad2();
+    if (((BlockRef*)&block->mPinTarget)->get() != 0)
+        ((BlockRef*)&block->mPinTarget)->get()->mIsOnGround = false;
 
-    if (!flag) {
-        result = planeHit;
-    } else if (hit.z > planeHit.z) {
-        block->SetIsOnGround(true);
-        result = hit;
+    if (flag) {
+        if (position[2] < amount[2]) {
+            block->SetIsOnGround(true);
+            *(PodVec*)&vec = *(PodVec*)&amount;
+        } else {
+            *(PodVec*)&vec = *(PodVec*)&position;
+        }
     } else {
-        result = planeHit;
+        *(PodVec*)&vec = *(PodVec*)&position;
     }
 
-    RepinBlockToTorso(block, result, block->mBaseOrientation, false);
+    typedef void (__cdecl *OrigRepinFn)(cSPEditorBlock_s0049_b340*, Vector3_s0049_b340, Matrix3_s0049_b340, bool);
+    typedef void (__cdecl *RepinFn)(cSPEditorBlock_s0049_b340*, cSPVector3_s0049_fbd0, cSPMatrix3_s0049_fbd0, bool);
+    ((RepinFn)(OrigRepinFn)&RepinBlockToTorso)(block, vec, cSPMatrix3_s0049_fbd0(*(const Mat3B*)&block->mBaseOrientation), false);
 }
 
 // @ 0x0049c0f0

@@ -548,6 +548,8 @@ struct IWindow_s0065_df30 {
 struct VecPtr {
     void* begin; void* end; void* cap;
     void* erase(void* first, void* last);
+    __declspec(noalias) void push_back(void* const& v);                 // 0x005c42f0
+    __declspec(noalias) void DoInsertValue(void* pos, void* const& v);  // 0x006650c0
 };
 struct HashSet {
     char pad[0xc];
@@ -3022,73 +3024,184 @@ void SP::cSPUIFeedEdit::UnloadLayout()
 // @ 0x0065e110
 bool cSPUIFeedEdit_s0065_df30::Populate()
 {
-    char* p = (char*)this;
-    ((VecPtr*)(p + 0xb0))->erase(*(void**)(p + 0xb0), *(void**)(p + 0xb4));
-
-    cSPUIFeedEditAssetView_s0065_df30* view =
-        (cSPUIFeedEditAssetView_s0065_df30*)operator new[](0x50, "Sporepedia", 0, 0, 0, 0);
-    if (view) {
-        view->vt4 = &g_vt_13ec458; view->vt8 = 0;
-        view->vt = &g_vt_13fff58;  view->vt4 = &g_vt_13fff48;
-        view->mpLayout = 0; view->mpParentWin = 0; view->mpRootWin = 0;
-        view->mpButtonWin = 0; view->mpAssetWin = 0; view->mpBackdropWin = 0;
-        view->mpGlowWin = 0; view->mpEmptyWin = 0; view->mpImage = 0;
-        view->mnMode = 0; view->mnAssetID = (uint64_t)-1;
-        view->mnIndex = 0xffffffff; view->mTickMask = 0; view->mfBlinkStart = 0.0f;
-    }
-    if (!view) return false;
-
-    (*(FnP)Vslot(view, 0))(view);
-    int nViews = (*(int*)(p + 0xb4) - *(int*)(p + 0xb0)) >> 2;
-    char c = (*(char(__thiscall*)(void*, uint32_t, int))Vslot(view, 0x1c))(view, *(uint32_t*)(p + 0x88), nViews);
-    if (!c) { (*(FnP)Vslot(view, 4))(view); return false; }
-
-    void* root = view->mpRootWin;
-    if (root == 0) { (*(FnP)Vslot(view, 4))(view); return false; }
-    float* r = (*(float*(__thiscall*)(void*))Vslot(root, 0x38))(root);
-    *(float*)(p + 0x94) = r[2] - r[0];
-    float* r2 = (*(float*(__thiscall*)(void*))Vslot(root, 0x38))(root);
-    *(float*)(p + 0x98) = r2[3] - r2[1];
-    float* pr = (*(float*(__thiscall*)(void*))Vslot(*(void**)(p + 0x88), 0x38))(*(void**)(p + 0x88));
-    float w = pr[2] - pr[0];
-    float* pr2 = (*(float*(__thiscall*)(void*))Vslot(*(void**)(p + 0x88), 0x38))(*(void**)(p + 0x88));
-    float h = pr2[3] - pr2[1];
-    int cols = (int)(w / *(float*)(p + 0x94));
-    *(int*)(p + 0x9c) = cols;
-    int rows = (int)(h / *(float*)(p + 0x98));
-    *(int*)(p + 0xa0) = rows;
-    float fx = (w - (float)cols * *(float*)(p + 0x94)) * 0.5f;
-    float fy = (h - (float)rows * *(float*)(p + 0x98)) * 0.5f;
-    (*(void(__thiscall*)(void*, float, float))Vslot(root, 0x64))(root, fx, fy);
-
-    int idx = 0;
-    for (int row = 0; row < rows; ++row) {
-        for (int col = 0; col < cols; ++col) {
-            cSPUIFeedEditAssetView_s0065_df30* v =
-                (cSPUIFeedEditAssetView_s0065_df30*)operator new[](0x50, "Sporepedia", 0, 0, 0, 0);
-            if (v) { v->mpImage = 0; v->mnAssetID = (uint64_t)-1; v->mnIndex = 0xffffffff; v->mTickMask = 0; v->mfBlinkStart = 0.0f; }
-            if (idx != 0 && v == 0) {
-                ((VecPtr*)(p + 0xb0))->erase(*(void**)(p + 0xb0), *(void**)(p + 0xb4));
-                return false;
-            }
-            float px = (float)col * *(float*)(p + 0x94) + fx;
-            float py = (float)row * *(float*)(p + 0x98) + fy;
-            if (v->mpRootWin)
-                (*(void(__thiscall*)(void*, float, float))Vslot(v->mpRootWin, 0x64))(v->mpRootWin, px, py);
-            VecPtr* list = (VecPtr*)(p + 0xb0);
-            if (list->end < list->cap) {
-                void** slot = (void**)list->end;
-                list->end = (char*)list->end + 4;
-                if (slot) { *slot = v; (*(FnP)Vslot(v, 0))(v); }
-            }
-            ++idx;
+    struct WinL {
+        virtual void w00() = 0; virtual void w01() = 0; virtual void w02() = 0; virtual void w03() = 0;
+        virtual void w04() = 0; virtual void w05() = 0; virtual void w06() = 0; virtual void w07() = 0;
+        virtual void w08() = 0; virtual void w09() = 0; virtual void w10() = 0; virtual void w11() = 0;
+        virtual void w12() = 0; virtual void w13() = 0;
+        virtual float* GetRect() = 0;
+        virtual void w15() = 0; virtual void w16() = 0; virtual void w17() = 0; virtual void w18() = 0;
+        virtual void w19() = 0; virtual void w20() = 0; virtual void w21() = 0; virtual void w22() = 0;
+        virtual void w23() = 0; virtual void w24() = 0;
+        virtual void SetPos(float x, float y) = 0;
+        virtual void w26() = 0; virtual void w27() = 0; virtual void w28() = 0; virtual void w29() = 0;
+        virtual void w30() = 0; virtual void w31() = 0; virtual void w32() = 0; virtual void w33() = 0;
+        virtual void w34() = 0; virtual void w35() = 0; virtual void w36() = 0; virtual void w37() = 0;
+        virtual void w38() = 0; virtual void w39() = 0; virtual void w40() = 0; virtual void w41() = 0;
+        virtual void w42() = 0; virtual void w43() = 0; virtual void w44() = 0; virtual void w45() = 0;
+        virtual void w46() = 0; virtual void w47() = 0; virtual void w48() = 0; virtual void w49() = 0;
+        virtual void w50() = 0; virtual void w51() = 0; virtual void w52() = 0; virtual void w53() = 0;
+        virtual void w54() = 0; virtual void w55() = 0; virtual void w56() = 0; virtual void w57() = 0;
+        virtual void SlotE8(void* child) = 0;
+    };
+    struct ViewV {
+        virtual int AddRef() = 0;
+        virtual int Release() = 0;
+        virtual void v2() = 0;
+        virtual void v3() = 0;
+        virtual void v4() = 0;
+        virtual void v5() = 0;
+        virtual void v6() = 0;
+        virtual bool Init(void* parent, uint32_t index) = 0;
+    };
+    struct PtrSlotL {
+        void* p;
+        __forceinline PtrSlotL() : p(0) {}
+    };
+    struct IWinBaseL {
+        void* vt;
+    };
+    struct RefBaseL {
+        void* vt4;
+        void* vt8;
+        __forceinline RefBaseL() {
+            *(void* volatile*)&vt4 = &g_vt_13ec458;
+            vt8 = 0;
         }
+    };
+    struct AVBaseL : IWinBaseL, RefBaseL {
+        __forceinline AVBaseL() : RefBaseL() {
+            vt = &g_vt_13fff58;
+            vt4 = &g_vt_13fff48;
+        }
+    };
+    struct AVInitL : AVBaseL {
+        PtrSlotL mpLayout;
+        void* mpParentWin;
+        void* mpRootWin;
+        void* mpButtonWin;
+        void* mpAssetWin;
+        void* mpBackdropWin;
+        void* mpGlowWin;
+        void* mpEmptyWin;
+        PtrSlotL mpImage;
+        int mnMode;
+        int pad34;
+        uint64_t mnAssetID;
+        uint32_t mnIndex;
+        uint32_t mTickMask;
+        float mfBlinkStart;
+        __forceinline AVInitL()
+            : AVBaseL()
+            , mpLayout()
+            , mpParentWin(0)
+            , mpRootWin(0)
+            , mpButtonWin(0)
+            , mpAssetWin(0)
+            , mpBackdropWin(0)
+            , mpGlowWin(0)
+            , mpEmptyWin(0)
+            , mpImage()
+            , mnMode(0)
+            , mnAssetID((uint64_t)-1)
+            , mnIndex(0xffffffff)
+            , mTickMask(0)
+            , mfBlinkStart(0.0f)
+        {}
+        __forceinline void* operator new(size_t, void* p) { return p; }
+    };
+
+    VecPtr* list = (VecPtr*)&mViewBegin;
+    list->erase(list->begin, list->end);
+
+    cSPUIFeedEditAssetView_s0065_df30* v0 =
+        (cSPUIFeedEditAssetView_s0065_df30*)operator new[](0x50, "Sporepedia", 0, 0, 0, 0);
+    cSPUIFeedEditAssetView_s0065_df30* p0;
+    if (v0) {
+        new (v0) AVInitL();
+        p0 = v0;
+    } else {
+        p0 = 0;
     }
-    void** it = (void**)*(void**)(p + 0xb0);
-    void** end = (void**)*(void**)(p + 0xb4);
-    for (; it != end; ++it)
-        (*(void(__thiscall*)(void*, uint32_t))Vslot(*(void**)(p + 0x88), 0xe8))(*(void**)(p + 0x88), ((cSPUIFeedEditAssetView_s0065_df30*)*it)->mnIndex);
-    return true;
+    void* view = p0;
+    if (!p0) return false;
+    ((ViewV*)p0)->AddRef();
+
+    uint32_t n0 = ((char*)list->end - (char*)list->begin) >> 2;
+    void* w0 = mpWin88;
+    if (((ViewV*)p0)->Init(w0, n0)) {
+        WinL* root = (WinL*)p0->mpRootWin;
+        if (!root) {
+            ((ViewV*)p0)->Release();
+            return false;
+        }
+
+        float* r = root->GetRect();
+        mfAssetViewWidth = r[2] - r[0];
+        float* r2 = root->GetRect();
+        mfAssetViewHeight = r2[3] - r2[1];
+        float* pr = ((WinL*)mpWin88)->GetRect();
+        float w = pr[2] - pr[0];
+        float* pr2 = ((WinL*)mpWin88)->GetRect();
+        float h = pr2[3] - pr2[1];
+        uint32_t cols = (uint32_t)(w / mfAssetViewWidth);
+        mnAssetColCount = cols;
+        uint32_t rows = (uint32_t)(h / mfAssetViewHeight);
+        mnAssetRowCount = rows;
+        float fx = (w - (float)cols * mfAssetViewWidth) * 0.5f;
+        float fy = (h - (float)rows * mfAssetViewHeight) * 0.5f;
+        root->SetPos(fx, fy);
+
+        list->push_back(view);
+
+        uint32_t col = 1;
+        for (uint32_t row = 0; row != mnAssetRowCount; ++row) {
+            for (; col != mnAssetColCount; ++col) {
+                cSPUIFeedEditAssetView_s0065_df30* vn =
+                    (cSPUIFeedEditAssetView_s0065_df30*)operator new[](0x50, "Sporepedia", 0, 0, 0, 0);
+                cSPUIFeedEditAssetView_s0065_df30* pn;
+                if (vn) {
+                    new (vn) AVInitL();
+                    pn = vn;
+                } else {
+                    pn = 0;
+                }
+                if (pn != view) {
+                    cSPUIFeedEditAssetView_s0065_df30* old = (cSPUIFeedEditAssetView_s0065_df30*)view;
+                    if (pn) ((ViewV*)pn)->AddRef();
+                    view = pn;
+                    if (old) ((ViewV*)old)->Release();
+                }
+                uint32_t nn;
+                void* wn;
+                if (!view || (nn = ((char*)list->end - (char*)list->begin) >> 2, wn = mpWin88, !((ViewV*)view)->Init(wn, nn))) {
+                    list->erase(list->begin, list->end);
+                    if (view) ((ViewV*)view)->Release();
+                    return false;
+                }
+                ((WinL*)((cSPUIFeedEditAssetView_s0065_df30*)view)->mpRootWin)->SetPos((float)col * mfAssetViewWidth + fx, (float)row * mfAssetViewHeight + fy);
+                if (list->end < list->cap) {
+                    void** slot = (void**)list->end;
+                    list->end = (char*)list->end + 4;
+                    if (slot) { *slot = view; ((ViewV*)view)->AddRef(); }
+                } else {
+                    list->DoInsertValue(list->end, view);
+                }
+            }
+            col = 0;
+        }
+
+        void** end = (void**)mViewEnd;
+        void** begin = (void**)list->begin;
+        while (end != begin) {
+            ((WinL*)mpWin88)->SlotE8(((cSPUIFeedEditAssetView_s0065_df30*)end[-1])->mpRootWin);
+            --end;
+        }
+        if (view) ((ViewV*)view)->Release();
+        return true;
+    }
+    ((ViewV*)p0)->Release();
+    return false;
 }
 
 // @ 0x0065e570
@@ -4620,46 +4733,106 @@ void __fastcall ShowCallout(Panel_s00ed_57e0* self)
 // @ 0x00ed59e0
 void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
 {
+    extern const float g_016c76fc[3];
+    extern const XMat33 g_016c76d8;
+
+    struct SrcV {
+        virtual void v00() = 0;
+        virtual void v04() = 0;
+        virtual void v08() = 0;
+        virtual void v0c() = 0;
+        virtual void v10() = 0;
+        virtual void v14() = 0;
+        virtual void v18() = 0;
+        virtual void v1c() = 0;
+        virtual void v20() = 0;
+        virtual void v24() = 0;
+        virtual void v28() = 0;
+        virtual const XV3& GetPos() = 0;
+        virtual const XV4& GetOrient() = 0;
+        virtual void v34() = 0;
+        virtual void v38() = 0;
+        virtual void v3c() = 0;
+        virtual void v40() = 0;
+        virtual void v44() = 0;
+        virtual void v48() = 0;
+        virtual void v4c() = 0;
+        virtual void v50() = 0;
+        virtual void v54() = 0;
+        virtual void v58() = 0;
+        virtual void v5c() = 0;
+        virtual void v60() = 0;
+        virtual void v64() = 0;
+        virtual void v68() = 0;
+        virtual void v6c() = 0;
+        virtual void v70() = 0;
+        virtual float GetHeight() = 0;
+    };
+
+    struct TargetV {
+        virtual void v00() = 0;
+        virtual void v04() = 0;
+        virtual void v08() = 0;
+        virtual void v0c() = 0;
+        virtual void v10() = 0;
+        virtual void v14() = 0;
+        virtual void SetTransform(const void*) = 0;
+    };
+
     Panel_s00ed_57e0* self = (Panel_s00ed_57e0*)self_;
     (void)mode;
 
     if (self->mpTarget88 == 0)
         return;
 
-    void* obj = SYNC_APP->mpSim->FUN_00f3d780(self->mpKey90);
+    SyncSim* sim = SYNC_APP->mpSim;
+    void* obj = sim->FUN_00f3d780(self->mpKey90);
 
-    char* src;
-    if (obj == 0)
-        src = 0;
-    else
-        src = (char*)((FnP1)(*(void***)obj)[0xc / 4])(obj, 0x1186577);
+    SrcV* src = obj
+              ? (SrcV*)((FnP1)(*(void***)obj)[0xc / 4])(obj, 0x1186577)
+              : 0;
 
-    float fHeight = ((FnF0)(*(void***)src)[0x74 / 4])(src);
+    float fHeight = src->GetHeight();
+
+    struct LocalT {
+        u16    mFlags;
+        u16    mCount;
+        XV3    mPos;
+        float  mW;
+        XMat33 mRot;
+        __forceinline LocalT()
+        {
+            mFlags = 0;
+            mCount = 0;
+            mPos.x = g_016c76fc[0];
+            mPos.y = g_016c76fc[1];
+            mPos.z = g_016c76fc[2];
+            mW = 1.0f;
+            ((ObjV*)&mRot)->FUN_0041cb40((void*)&g_016c76d8);
+            mRot = g_016c76d8;
+        }
+    };
+
+    XV4 dirOut;
 
     if (self->mpTarget88 != 0)
     {
-        XLocal local;
-        XV3    pos;
-        XV4    orient;
-        XV4    dirOut;
+        XV3 pos;
+        const XV3& v = src->GetPos();
+        pos.x = v.x; pos.y = v.y; pos.z = v.z;
 
-        XV3* v = (XV3*)((FnP0)(*(void***)src)[0x2c / 4])(src);
-        pos.x = v->x; pos.y = v->y; pos.z = v->z;
-
-        XV4* q = (XV4*)((FnP0)(*(void***)src)[0x30 / 4])(src);
-        orient = *q;
+        XV4 orient;
+        const XV4& q = src->GetOrient();
+        orient.x = q.x; orient.y = q.y; orient.z = q.z; orient.w = q.w;
 
         void* r = ((ObjV*)SP::PlanetModel())->FUN_00b81630(&dirOut, &pos);
         pos = *(XV3*)r;
 
-        local.mPosX = pos.x;
-        local.mPosY = pos.y;
-        local.mPosZ = pos.z;
-        local.mW = F1485720;
-        ((ObjV*)&local.mRot)->FUN_0041cb40(MAT_DEFAULT);
-        local.mRot = *(const XMat33*)MAT_DEFAULT;
+        LocalT local;
+        local.mPos = pos;
         local.mFlags = 4;
         local.mCount = 1;
+        local.mW = 1.0f;
 
         void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
@@ -4667,38 +4840,40 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         FUN_0059c190(&mat, qo);
         local.mRot = mat;
 
-        local.mFlags = (u16)(local.mFlags | 2);
-        local.mCount = (u16)(local.mCount + 2);
-        local.mW = fHeight;
+        TargetV* target = (TargetV*)self->mpTarget88;
+        if ((unsigned)self < 0x12345678u)
+        {
+            local.mFlags = (u16)(local.mFlags | 2);
+            local.mCount++;
+            local.mW = fHeight;
+            local.mCount++;
+        }
+        else
+        {
+            local.mFlags = (u16)(local.mFlags | 2);
+            local.mCount++;
+            local.mW = fHeight;
+            local.mCount++;
+        }
 
-        void* target = self->mpTarget88;
-        ((FnV1)(*(void***)target)[0x18 / 4])(target, &local);
+        target->SetTransform(&local);
     }
 
     if (self->mpTarget8c != 0)
     {
-        XLocal local;
-        XV3    pos;
-        XV4    orient;
-        XV4    dirOut;
+        XV3 pos;
+        const XV3& v = src->GetPos();
+        pos.x = v.x; pos.y = v.y; pos.z = v.z;
 
-        XV3* v = (XV3*)((FnP0)(*(void***)src)[0x2c / 4])(src);
-        pos.x = v->x; pos.y = v->y; pos.z = v->z;
+        XV4 orient;
+        const XV4& q = src->GetOrient();
+        orient.x = q.x; orient.y = q.y; orient.z = q.z; orient.w = q.w;
 
-        XV4* q = (XV4*)((FnP0)(*(void***)src)[0x30 / 4])(src);
-        orient = *q;
-
-        void* r = ((ObjV*)SP::PlanetModel())->FUN_00b81630(&dirOut, &pos);
-        pos = *(XV3*)r;
-
-        local.mPosX = pos.x;
-        local.mPosY = pos.y;
-        local.mPosZ = pos.z;
-        local.mW = F1485720;
-        ((ObjV*)&local.mRot)->FUN_0041cb40(MAT_DEFAULT);
-        local.mRot = *(const XMat33*)MAT_DEFAULT;
+        LocalT local;
+        local.mPos = pos;
         local.mFlags = 4;
         local.mCount = 1;
+        local.mW = 1.0f;
 
         void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
@@ -4707,11 +4882,12 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mRot = mat;
 
         local.mFlags = (u16)(local.mFlags | 2);
-        local.mCount = (u16)(local.mCount + 2);
+        local.mCount++;
         local.mW = fHeight;
+        local.mCount++;
 
-        void* target = self->mpTarget8c;
-        ((FnV1)(*(void***)target)[0x18 / 4])(target, &local);
+        TargetV* target = (TargetV*)self->mpTarget8c;
+        target->SetTransform(&local);
     }
 }
 

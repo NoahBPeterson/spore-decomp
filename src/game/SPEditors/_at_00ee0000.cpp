@@ -1220,7 +1220,9 @@ public:
 
 // ---- items of slice s00ee6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    DAT_015fd918;         // 0x15fd918 app property list (also 0x15ac72c key)
-extern "C" const char g_allocName_13f6b3c[];     // 0x13f6b3c allocator name
+extern "C" const char g_allocName_13f6b3c[];
+extern "C" const EA::ResourceMan::Key g_15ac800;    // 0x015ac800
+extern "C" const EA::ResourceMan::Key g_15ac80c[3]; // 0x015ac80c     // 0x13f6b3c allocator name
 extern "C" EA::ResourceMan::Key g_15ac72c;                                                       // 0x015ac72c
 struct cXPicker {
     cXPicker();                                                                              // 0x005a5a50
@@ -5321,16 +5323,16 @@ void __thiscall SpuEd::Dtor3()
 u8 __thiscall SpuEd::InitLayout(void* parent)
 {
     u8 ret = 0;
-    void* mem = operator new[](0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
+    void* mem = operator new[](0x18, g_allocName_13f6b3c, 0, 0, 0, 0);
     XDialog* dlg = mem ? ((XDialog*)mem)->Ctor() : 0;
     XDialog* old = (XDialog*)o168;
     if (dlg != old)
     {
-        if (dlg) ((VI*)dlg)->v00();
+        if (dlg) ((VI*)dlg)->v01();
         o168 = (u32)dlg;
         if (old) ((VI*)old)->v02();
     }
-    if (!((XLayout*)o168)->Init((const void*)0x15ac800, 0, 0x5b598fa))
+    if (!((XLayout*)o168)->Init(&g_15ac800, 0, 0x5b598fa))
     {
         ((cSPUILayout*)o168)->Shutdown(1);
         if (o168)
@@ -5347,25 +5349,43 @@ u8 __thiscall SpuEd::InitLayout(void* parent)
         ((cSPUILayout*)o168)->SetParentWin((EA::UTFWin::IWindow*)parent, 1, 0x5b598fa);
         Rect* rf = ((XWin*)parent)->w14();
         Rect rc;
+        rc.x = rf->x;
+        rc.y = rf->y;
+        rc.w = rf->w;
+        rc.h = rf->h;
+        float rw = rc.w - rc.x;
+        float rh = rc.h - rc.y;
         rc.x = 0.0f;
         rc.y = 0.0f;
-        rc.w = rf->w - rf->x;
-        rc.h = rf->h - rf->y;
+        rc.w = rw;
+        rc.h = rh;
         ((XWin*)w)->w27(&rc);
-        ((XWin*)w)->w65((void*)((char*)this + 8));
+        struct Pad8 { int pad[2]; };
+        struct Base8 { int x; };
+        struct Deriv8 : Pad8, Base8 {};
+        ((XWin*)w)->w65(static_cast<Base8*>((Deriv8*)this));
         ret = 1;
     }
     int tag = 0x72c2820;
-    char* kp = (char*)0x15ac80c;
+    const char* kp = (const char*)g_15ac80c;
     char* sub = (char*)this + 0x18;
-    int n = 3;
     int k = 0;
+    int n = 3;
     do
     {
-        Rect r2;
-        r2.x = 0.0f; r2.y = 0.0f; r2.w = 0.0f; r2.h = 0.0f;
-        void* win = ((XLayout*)o168)->FindWindowByID((u32)(k + 0x78fea00), true);
-        if (((XSub*)sub)->Check(win, &r2))
+        EA::ResourceMan::Key r2;
+        int kz1 = k;
+        int kz2 = k;
+        int d = kz1 - kz2;
+        if (kz1 < 0) {
+            if (kz2 < 0) sub += d;
+            else sub += d;
+        } else {
+            if (kz2 < 0) sub += d;
+            else sub += d;
+        }
+        XLayout* lay = (XLayout*)o168;
+        if (((XSub*)sub)->Check(lay->FindWindowByID((u32)(k + 0x78fea00), true), &r2))
         {
             if (((XSub*)sub)->CheckKey(kp, 3))
             {
@@ -5379,8 +5399,8 @@ u8 __thiscall SpuEd::InitLayout(void* parent)
             }
         }
         kp += 0xc;
-        sub += 0x70;
         k++;
+        sub += 0x70;
     } while (--n);
     return ret;
 }
@@ -7823,6 +7843,32 @@ void __cdecl FUN_00eee530(float* p1, float* p2, float* p3, float* p4, float* out
 // @ 0x00eee760
 void __cdecl FUN_00eee760(void* target, ListRange* list)
 {
+    struct V3 {
+        float x, y, z;
+        V3() {}
+        V3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+        V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+        V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+        V3 operator*(const float& s) const { return V3(x * s, y * s, z * s); }
+        static V3 Cross(const V3& a, const V3& b) {
+            return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        }
+    };
+    struct Q4 {
+        float x, y, z, w;
+        Q4() {}
+        Q4(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+        Q4& operator=(const Q4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+        Q4 operator*(const Q4& b) const {
+            V3 av(x, y, z);
+            float ty = av.y;
+            V3 bv(b.x, b.y, b.z);
+            V3 c = V3::Cross(av, bv);
+            V3 v = bv * w + av * b.w + c;
+            float rw = w * b.w - (av.x * bv.x + av.z * bv.z + ty * bv.y);
+            return Q4(v.x, v.y, v.z, rw);
+        }
+    };
     Manager_s00ee_b770* mgr = g_16c7aa4_s00ee_b770->f74;
     if (!target)
         return;
@@ -7839,25 +7885,13 @@ void __cdecl FUN_00eee760(void* target, ListRange* list)
     if (it == end)
         return;
     do {
-        float aux[3];
+        V3 aux;
         float* m = (float*)((void*(__thiscall*)(void*))(*(void***)edi)[0x30 / 4])(edi);
-        float* rr = FUN_0059aed0(aux, it->p, m);
-        float* sp = (float*)((void*(__thiscall*)(void*))(*(void***)edi)[0x2c / 4])(edi);
-        float* pos = (float*)((char*)it->pObj + 4);
-        pos[0] = sp[0] + rr[0];
-        pos[1] = sp[1] + rr[1];
-        pos[2] = sp[2] + rr[2];
-        float* a = (float*)((void*(__thiscall*)(void*))(*(void***)edi)[0x30 / 4])(edi);
-        float a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3];
-        float e0 = it->q[0], e1 = it->q[1], e2 = it->q[2], e3 = it->q[3];
-        float t0 = e3 * a1 - e1 * a2;
-        float t1 = a2 * e0 - e3 * a0;
-        float t2 = e1 * a0 - e0 * a1;
-        float* oq = (float*)((char*)it->pObj + 0x10);
-        oq[0] = (a3 * e0 + e3 * a0) + t0;
-        oq[1] = (a3 * e1 + e3 * a1) + t1;
-        oq[2] = (a3 * e2 + e3 * a2) + t2;
-        oq[3] = e3 * a3 - ((e2 * a2 + e0 * a0) + e1 * a1);
+        V3* rr = (V3*)FUN_0059aed0(&aux.x, it->p, m);
+        V3* sp = (V3*)((void*(__thiscall*)(void*))(*(void***)edi)[0x2c / 4])(edi);
+        *(V3*)((char*)it->pObj + 4) = *sp + *rr;
+        Q4* a = (Q4*)((void*(__thiscall*)(void*))(*(void***)edi)[0x30 / 4])(edi);
+        *(Q4*)((char*)it->pObj + 0x10) = *a * *(Q4*)it->q;
         mgr->FUN_00f3da90(it->pObj, 0);
         ++it;
     } while (it != end);

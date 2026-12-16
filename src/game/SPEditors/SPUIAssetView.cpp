@@ -6,6 +6,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/cSPUIAssetView.h"
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
@@ -228,9 +229,14 @@ inline void AssignLayout(void** slot, void* p) {
     }
 }
 
+struct AutoRefWin_s0065_a070 {
+    void* mpObject;
+    void Assign(void* p);  // 0x00b5f950
+};
 extern cPropertyList* g_pAppProperties;                // 0x15fd918
 struct G {
     void FUN_00834930(int a);
+    void FUN_00659270();
     void FUN_006596b0();
     void FUN_00659ec0();
     unsigned long long Stopwatch_GetElapsed();
@@ -543,40 +549,7 @@ namespace Image {
 // ---- items of slice s006596b0 end
 
 // @ 0x004bb860
-extern "C" uint32_t FUN_004bb860(uint32_t type) throw(...)
-{
-    switch (type) {
-    case 0xdfad9f51: return 0x3d97a8e4;
-    case 0x4178b8e8:
-    case 0x372e2c04:
-    case 0xccc35c46:
-    case 0x9ea3031a:
-    case 0x65672ade: return 0x2b978c46;
-    case 0x72c49181:
-    case 0x47c10953:
-    case 0x4e3f7777:
-    case 0xbdd15f3d:
-    case 0x99e92f05: return 0x2399be55;
-    case 0x2a5147a9:
-    case 0x1a4e0708:
-    case 0x1f2a25b6:
-    case 0x2090a11b:
-    case 0x441cd3e6:
-    case 0x449c040f:
-    case 0x7d433fad:
-    case 0x8f963dcb:
-    case 0x9ad7d4aa:
-    case 0xc0b74287:
-    case 0xf670aa43:
-    case 0xbc1041e6:
-    case 0xc15695da: return 0x24682294;
-    case 0x98e03c0d: return 0x476a98c7;
-    case 0x37148141:
-    case 0xb8669ec9:
-    case 0xbcd73e89: return 0x438f6347;
-    default: return 0;
-    }
-}
+extern "C" uint32_t FUN_004bb860(uint32_t type) throw(...);
 
 // @ 0x00657240
 extern "C" void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c) throw(...)
@@ -1263,118 +1236,129 @@ void FUN_00659340(void* self)
 void FUN_006593c0(void* self)
 { (void)self; }
 
+struct UIImage_s0065_96b0 {
+    UIImage_s0065_96b0(void* pSrc);                                            // 0x008333b0
+    unsigned GetC();                                                           // 0x008332a0
+    unsigned GetE();                                                           // 0x008332d0
+};
+struct UIImageView_s0065_96b0 {
+    virtual int AddRef();
+    virtual int Release();
+    UIImageView_s0065_96b0(UIImage_s0065_96b0* pSrc, unsigned w, unsigned h, float u0, float v0, float u1, float v1, int flag); // 0x009579f0
+};
+struct G_s0065_96b0 {
+    void FUN_006596b0();
+};
+
 // @ 0x006596b0
-void FUN_006596b0(void* pSelf)
+void G_s0065_96b0::FUN_006596b0()
 {
-    char* self = (char*)pSelf;
-
-    // Both asset images must be available; otherwise rescan the list.
-    if (*(int*)(self + 0x98) == 0 || *(int*)(self + 0x9c) == 0)
-        FUN_00659270(pSelf);
-
-    void* pThumb = *(void**)(self + 0x90);
-    if (pThumb == 0)
+    struct Thumb_96b0 {
+        virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
+        virtual void v4() = 0; virtual void v5() = 0;
+        virtual unsigned* GetKeyA(unsigned* out) = 0;
+        virtual unsigned* GetKeyB(unsigned* out) = 0;
+        virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0; virtual void v11() = 0;
+        virtual void v12() = 0; virtual void v13() = 0; virtual void v14() = 0; virtual void v15() = 0;
+        virtual void v16() = 0; virtual void v17() = 0; virtual void v18() = 0; virtual void v19() = 0;
+        virtual void v20() = 0; virtual void v21() = 0;
+        virtual bool IsFlipped() = 0;
+    };
+    struct AreaWin_96b0 {
+        virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
+        virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
+        virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0; virtual void v11() = 0;
+        virtual void v12() = 0; virtual void v13() = 0;
+        virtual float* GetArea() = 0;
+    };
+    cSPUIAssetView_s0065_a070* self = (cSPUIAssetView_s0065_a070*)this;
+    if (!self->mpField98 || !self->mpField9c)
+        ((G*)this)->FUN_00659270();
+    Thumb_96b0* pThumb = (Thumb_96b0*)self->mP90;
+    if (!pThumb)
         return;
 
-    // ---------------- main image (self+0x3c) ----------------
-    if (*(int*)(self + 0x3c) != 0) {
-        bool bZoomed = ((bool (*)(void*))(*(void***)pThumb)[0x58 / 4])(pThumb);
-        if (!bZoomed) {
-            if (*(int*)(self + 0x98) == 0) {
-                // No asset image: just give the window the thumbnail bitmap.
-                void* pBitmap = ((void* (*)(void*, int))(*(void***)pThumb)[0x18 / 4])(pThumb, -1);
-                SetWindowImage_00807bb0(*(void**)(self + 0x3c), pBitmap, -1);
-            } else {
-                // Build a UIImage over the asset's image and hand it to the window.
-                UIImageS69* pImage = 0;
-                void* pSrc = DbgNew(0x14, "\x01", 0, 0, 0, 0);
-                if (pSrc)
-                    pSrc = (void*)S69::UI::Image::Image(*(void**)(self + 0x98));
-                void* pMem = DbgNew(0x2c, "UI/Image", 0, 0, 0, 0);
-                if (pMem) {
-                    pImage = (UIImageS69*)pMem;
-                    pImage->Init(pSrc, (void*)((RefHolder*)pSrc)->GetC(), (void*)((RefHolder*)pSrc)->GetE());
-                    if (pImage)
-                        ((void (*)(UIImageS69*))(*(void***)pImage)[0])(pImage);
-                }
-                SetWindowDrawableImage((UIWindowInterface*)(*(void**)(self + 0x3c)), pImage, -1);
-                if (pImage)
-                    pImage->Release();
-            }
+    unsigned key[3];
+    if (self->mWinAuthor) {
+        if (pThumb->IsFlipped()) {
+            SetWindowDrawableImage((UIWindowInterface*)self->mWinAuthor, 0, -1);
+        } else if (self->mpField98) {
+            void* p0 = DbgNew(0x14, "\x01", 0, 0, 0, 0);
+            UIImage_s0065_96b0* pSrc = p0 ? new (p0) UIImage_s0065_96b0(self->mpField98) : 0;
+            void* p1 = DbgNew(0x2c, "UI/Image", 0, 0, 0, 0);
+            UIImageView_s0065_96b0* pImage = p1 ? new (p1) UIImageView_s0065_96b0(pSrc, pSrc->GetC(), pSrc->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0) : 0;
+            if (pImage)
+                pImage->AddRef();
+            SetWindowDrawableImage((UIWindowInterface*)self->mWinAuthor, pImage, -1);
+            if (pImage)
+                pImage->Release();
         } else {
-            SetWindowDrawableImage((UIWindowInterface*)(*(void**)(self + 0x3c)), 0, -1);
+            void* pWin = self->mWinAuthor;
+            SetWindowImage_00807bb0(pWin, ((Thumb_96b0*)self->mP90)->GetKeyA(key), -1);
         }
     }
 
-    // ---------------- rollover image (self+0x40) ----------------
-    if (*(int*)(self + 0x40) == 0)
+    if (!self->mWinTimestamp)
         return;
 
-    float fRect[3] = { 0.0f, 0.0f, 0.0f };
-    bool bZoomed2 = ((bool (*)(void*))(*(void***)pThumb)[0x58 / 4])(pThumb);
-
-    int nAsset;
-    void* pSrcRect;
-    if (!bZoomed2) {
-        nAsset = *(int*)(self + 0x9c);
-        pSrcRect = ((void* (*)(void*, float*))(*(void***)pThumb)[0x1c / 4])(pThumb, fRect);
+    key[0] = 0;
+    key[1] = 0;
+    key[2] = 0;
+    unsigned tmp[3];
+    void* nAsset;
+    bool bZoomed2;
+    unsigned* got;
+    if (((Thumb_96b0*)self->mP90)->IsFlipped()) {
+        bZoomed2 = true;
+        nAsset = self->mpField98;
+        got = ((Thumb_96b0*)self->mP90)->GetKeyA(tmp);
     } else {
-        nAsset = *(int*)(self + 0x98);
-        pSrcRect = ((void* (*)(void*, float*))(*(void***)pThumb)[0x18 / 4])(pThumb, fRect);
+        bZoomed2 = false;
+        nAsset = self->mpField9c;
+        got = ((Thumb_96b0*)self->mP90)->GetKeyB(tmp);
     }
-    float fSrc[3];
-    fSrc[0] = ((float*)pSrcRect)[0];
-    fSrc[1] = ((float*)pSrcRect)[1];
-    fSrc[2] = ((float*)pSrcRect)[2];
+    key[0] = got[0];
+    key[1] = got[1];
+    key[2] = got[2];
 
-    if (nAsset == 0) {
-        SetWindowImage_00807bb0(*(void**)(self + 0x40), fSrc, -1);
-        return;
-    }
+    if (nAsset) {
+        void* p0 = DbgNew(0x14, "\x01", 0, 0, 0, 0);
+        UIImage_s0065_96b0* pSrc = p0 ? new (p0) UIImage_s0065_96b0(nAsset) : 0;
 
-    void* pSrc = DbgNew(0x14, "\x01", 0, 0, 0, 0);
-    if (pSrc)
-        pSrc = (void*)S69::UI::Image::Image((void*)nAsset);
-
-    // Fit the source rect into the window's client rect.
-    float fOffY = 0.0f;
-    float fOffX = 0.0f;
-    float fScaleX = 1.0f;
-    float fScaleY = 1.0f;
-    if (bZoomed2) {
-        void* pWin = *(void**)(self + 0x40);
-        int nSrcW = (int)((RefHolder*)pSrc)->GetC();
-        int nSrcH = (int)((RefHolder*)pSrc)->GetE();
-        float* pRect = ((float* (*)(void*))(*(void***)pWin)[0x38 / 4])(pWin);
-        float fWinW = pRect[2];
-        float fWinX = pRect[0];
-        float* pRect2 = ((float* (*)(void*))(*(void***)pWin)[0x38 / 4])(pWin);
-        float fWinH = pRect2[3] - pRect2[1];
-
-        if (nSrcW > 0 && nSrcH > 0 && fWinW - fWinX > 0.0f && fWinH > 0.0f) {
-            float fAspectSrc = (fWinW - fWinX) / fWinH;
-            float fRatio = fAspectSrc / ((float)nSrcW / (float)nSrcH);
-            if (1.0f <= fAspectSrc) {
-                fScaleY = 1.0f / fRatio;
-                fOffX = (1.0f - fScaleY) * 0.5f;
-            } else {
-                fOffY = (1.0f - fRatio) * 0.5f;
-                fScaleX = fRatio;
+        float fOffX = 0.0f;
+        float fOffY = 0.0f;
+        float fScaleX = 1.0f;
+        float fScaleY = 1.0f;
+        if (bZoomed2) {
+            float fSrcW = (float)(int)pSrc->GetC();
+            float fSrcH = (float)(int)pSrc->GetE();
+            float* pRect = ((AreaWin_96b0*)self->mWinTimestamp)->GetArea();
+            float fWinW = pRect[2] - pRect[0];
+            float* pRect2 = ((AreaWin_96b0*)self->mWinTimestamp)->GetArea();
+            float fWinH = pRect2[3] - pRect2[1];
+            if (fSrcW > 0.0f && fSrcH > 0.0f && fWinW > 0.0f && fWinH > 0.0f) {
+                float fWinAspect = fWinW / fWinH;
+                float fRatio = fWinAspect / (fSrcW / fSrcH);
+                if (1.0f > fWinAspect) {
+                    fScaleX = fRatio;
+                    fOffX = (1.0f - fRatio) * 0.5f;
+                } else {
+                    fScaleY = 1.0f / fRatio;
+                    fOffY = (1.0f - fScaleY) * 0.5f;
+                }
             }
         }
-    }
 
-    void* pMem = DbgNew(0x2c, "UI/Image", 0, 0, 0, 0);
-    UIImageS69* pImage = 0;
-    if (pMem) {
-        pImage = (UIImageS69*)pMem;
-        pImage->Init(pSrc, (void*)((RefHolder*)pSrc)->GetC(), (void*)((RefHolder*)pSrc)->GetE());
+        void* p1 = DbgNew(0x2c, "UI/Image", 0, 0, 0, 0);
+        UIImageView_s0065_96b0* pImage = p1 ? new (p1) UIImageView_s0065_96b0(pSrc, pSrc->GetC(), pSrc->GetE(), fOffX, fOffY, fScaleX, fScaleY, 0) : 0;
         if (pImage)
-            ((void (*)(UIImageS69*))(*(void***)pImage)[0])(pImage);
+            pImage->AddRef();
+        SetWindowDrawableImage((UIWindowInterface*)self->mWinTimestamp, pImage, -1);
+        if (pImage)
+            pImage->Release();
+    } else {
+        SetWindowImage_00807bb0(self->mWinTimestamp, key, -1);
     }
-    SetWindowDrawableImage((UIWindowInterface*)(*(void**)(self + 0x40)), pImage, -1);
-    if (pImage)
-        pImage->Release();
 }
 
 extern "C" bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial) throw(...);               // 0x004bbe20
@@ -1394,9 +1378,10 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
     if (!mP78)
         return;
     vc2(mP78, 0x7c, 1, 1);
-    if (!mP90)
+    void* p90 = mP90;
+    if (!p90)
         return;
-    if (!IsBakeableType(((uint32_t*)vcp0(mP90, 0x40))[1], 0))
+    if (!IsBakeableType((*(uint32_t*(__thiscall**)(void*))((char*)*(void**)p90 + 0x40))(p90)[1], 0))
         return;
 
     if (mP7c)
@@ -1410,6 +1395,9 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
         vc2(mP84, 0x7c, 0x40, 1);
     }
 
+    typedef void (cSPUIAssetView::*M57640KeyFn)(EA::ResourceMan::Key, EA::ResourceMan::Key, void*, void**, void*);
+    M57640KeyFn fn57640 = (M57640KeyFn)&cSPUIAssetView::m57640;
+
     if (!mP88 && CastSub(&mP90)) {
         void* asset = vcp0(mP90, 0x24);
         uint32_t typeKey = (uint32_t)asset;
@@ -1419,27 +1407,28 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
                 typeKey = t;
         }
         int id = SP::Editor::GetConfigFromModelType((int)typeKey);
-        void* props = 0;
-        void* pm = SP::PropertyManager();
-        ((void(__thiscall*)(void*, int, int, void**))(*(void**)((char*)*(void**)pm + 0x2c)))(
-            pm, id, g_15263ec, ((void**)((AutoRefCount*)&props)->AsPPTypeParam()));
-        if (props) {
-            int ka[3] = { 0, 0, 0 };
-            int kb[3] = { 0, 0, 0 };
-            int kc[3] = { 0, 0, 0 };
-            GetPropertyAsKey(props, 0x4aa3989, ka);
-            GetPropertyAsKey(props, 0x4dc41d2, kb);
-            GetPropertyAsKey(props, 0xd56e0288, kc);
+        struct PM_av {
+            virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
+            virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
+            virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0;
+            virtual void GetPropertyList(int, int, void**) = 0;
+        };
+        EA::AutoRefCount<SP::cPropertyList> props;
+        ((PM_av*)SP::PropertyManager())->GetPropertyList(id, g_15263ec, ((void**)((AutoRefCount*)&props.mpObject)->AsPPTypeParam()));
+        if (props.mpObject) {
+            EA::ResourceMan::Key ka;
+            EA::ResourceMan::Key kb;
+            EA::ResourceMan::Key kc;
+            GetPropertyAsKey(props.mpObject, 0x4aa3989, (int*)&ka);
+            GetPropertyAsKey(props.mpObject, 0x4dc41d2, (int*)&kb);
+            GetPropertyAsKey(props.mpObject, 0xd56e0288, (int*)&kc);
             float r = ((float(__thiscall*)(void*))(*(void**)((char*)*(void**)mP90 + 0x3c)))(mP90);
-            if (r > 0.0f && kc[0]) {
-                kb[0] = kc[0];
-                kb[1] = kc[1];
-                kb[2] = kc[2];
+            if (r > 0.0f && kc.mInstance)
+                kb = kc;
+            if (ka.mInstance && kb.mInstance) {
+                void* w78 = mP78;
+                (((cSPUIAssetView*)this)->*fn57640)(kb, ka, w78, ((void**)((AutoRefCount*)&mP88)->AsPPTypeParam()), asset);
             }
-            if (ka[0] && kb[0])
-                ((cSPUIAssetView*)this)->m57640((void*)kb[0], (void*)kb[1], (void*)kb[2], (void*)ka[0], (void*)ka[1], (void*)ka[2],
-                       mP78, ((void**)((AutoRefCount*)&mP88)->AsPPTypeParam()), asset);
-            vc0(props, 4);
         }
     }
 
@@ -1447,32 +1436,79 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
         void* asset = vcp0(mP90, 0x24);
         if (((uint32_t*)vcp0(mP90, 0x40))[1] == 0x2b978c46) {
             int* g = (int*)SP_AssetBrowser();
-            int k0 = g[0x1d0 / 4];
-            int k1 = g[0x1d4 / 4];
-            int k2 = g[0x1d8 / 4];
-            if (((char*)SP_AssetBrowser())[0x1c] && k0 && mP80 && mP84)
-                ((cSPUIAssetView*)this)->m57640((void*)k0, (void*)k1, (void*)k2, 0, 0, 0,
-                       mP80, ((void**)((AutoRefCount*)&mP8c)->AsPPTypeParam()), asset);
+            EA::ResourceMan::Key k(g[0x1d0 / 4], g[0x1d4 / 4], g[0x1d8 / 4]);
+            if (((char*)SP_AssetBrowser())[0x1c] && k.mInstance) {
+                void* w80 = mP80;
+                if (w80 && mP84) {
+                    EA::ResourceMan::Key zero;
+                    (((cSPUIAssetView*)this)->*fn57640)(k, zero, w80, ((void**)((AutoRefCount*)&mP8c)->AsPPTypeParam()), asset);
+                }
+            }
         }
         if (!mP8c)
             return;
     }
 
     float* r = vcfp(mP80, 0x38);
-    ((void(__thiscall*)(void*, float, float))(*(void**)((char*)*(void**)mP84 + 0x70)))(mP84, r[2] - r[0], 0.0f);
+    float r0 = r[0];
+    float r2 = r[2];
+    if (mP84)
+        ((void(__thiscall*)(void*, float, float))(*(void**)((char*)*(void**)mP84 + 0x70)))(mP84, r2 - r0, 0.0f);
+    else
+        ((void(__thiscall*)(void*, float, float))(*(void**)((char*)*(void**)mP84 + 0x70)))(mP84, r2 - r0, 0.0f);
     void* page = ((PaletteCategory_av*)mP8c)->GetPage(0);
     if (!page)
         return;
     void* inner = vcp0(page, 0x30);
-    float rcOuter[4];
-    float rcInner[4];
-    SPUIHelpers_GetBoundingScreenRect_00808d20(rcOuter, mWinRoot, 0);
-    SPUIHelpers_GetBoundingScreenRect_00808d20(rcInner, inner, 0);
-    if (rcInner[2] > rcOuter[2]) {
-        float* w = vcfp(inner, 0x38);
-        ((void(__thiscall*)(void*, float, float))(*(void**)((char*)*(void**)mP84 + 0x70)))(mP84, -(w[2] - w[0]), 0.0f);
+    {
+        float rcOuter[4];
+        float rcInner[4];
+        SPUIHelpers_GetBoundingScreenRect_00808d20(rcOuter, mWinRoot, 0);
+        SPUIHelpers_GetBoundingScreenRect_00808d20(rcInner, inner, 0);
+        if (rcInner[2] > rcOuter[2]) {
+            void* p84 = mP84;
+            float* w = vcfp(inner, 0x38);
+            ((void(__thiscall*)(void*, float, float))(*(void**)((char*)*(void**)p84 + 0x70)))(p84, -(w[2] - w[0]), 0.0f);
+        }
     }
 }
+
+#pragma optimize("", off)
+extern "C" uint32_t FUN_004bb860(uint32_t type) throw(...)
+{
+    switch (type) {
+    case 0xdfad9f51: return 0x3d97a8e4;
+    case 0x4178b8e8:
+    case 0x372e2c04:
+    case 0xccc35c46:
+    case 0x9ea3031a:
+    case 0x65672ade: return 0x2b978c46;
+    case 0x72c49181:
+    case 0x47c10953:
+    case 0x4e3f7777:
+    case 0xbdd15f3d:
+    case 0x99e92f05: return 0x2399be55;
+    case 0x2a5147a9:
+    case 0x1a4e0708:
+    case 0x1f2a25b6:
+    case 0x2090a11b:
+    case 0x441cd3e6:
+    case 0x449c040f:
+    case 0x7d433fad:
+    case 0x8f963dcb:
+    case 0x9ad7d4aa:
+    case 0xc0b74287:
+    case 0xf670aa43:
+    case 0xbc1041e6:
+    case 0xc15695da: return 0x24682294;
+    case 0x98e03c0d: return 0x476a98c7;
+    case 0x37148141:
+    case 0xb8669ec9:
+    case 0xbcd73e89: return 0x438f6347;
+    default: return 0;
+    }
+}
+#pragma optimize("", on)
 
 // @ 0x00659ec0
 __declspec(noinline) void G::FUN_00659ec0()
@@ -1712,13 +1748,12 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
 // @ 0x0065a990
 void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
 {
-    if (mP100) {
+    void* p100 = mP100;
+    if (p100) {
         void* a = GetSystemAT();
-        bool keep = false;
-        if (a) {
-            if (vci1(a, 0x28, (int)mP100) != 0) keep = true;
-        }
-        if (!keep) {
+        bool ok = false;
+        if (a) ok = (*(bool(__thiscall**)(void*, void*))((char*)*(void**)a + 0x28))(a, p100);
+        if (!ok) {
             mP100 = 0;
             SetGlobalProperty(0x8dff6314, 0.0f);
         }
@@ -1728,62 +1763,76 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
         if (!IsAnimTargetDifferent()) ((cSPUIAssetView*)this)->Hide();
     }
 
-    if (mWinGameplayName == 0 && fF5 == 0 && b) {
-        struct { uint32_t a, b, c; } key;
-        key.a = 0x2692833b; key.b = 0x2f7d0004; key.c = 0x11c0bde;
-        void* w = SPUIHelpers::CreateWindowFromResource(&key, 0.0f, 0.0f, mWinRoot);
-        AssignWin_s0065_a070(&mWinGameplayName, w);
-        vc2_s0065_a070(mWinGameplayName, 0x7c, 0x10, 1);
-        vc1_s0065_a070(mWinGameplayName, 0x5c, (int)0x88ffffff);
-    }
-    if (mWinGameplayName) {
-        vc2f(mWinGameplayName, 0x64, mTargetX, mTargetY);
-        unsigned long long el = ((G*)((char*)this + 0xa0))->Stopwatch_GetElapsed();
-        float f = (float)(unsigned long long)el * 0.002f;
-        float v[4];
-        v[0] = 0.0f; v[1] = 0.0f; v[2] = 1.0f; v[3] = -f;
-        SPUIHelpers::SetWindowRotation(mWinGameplayName, v);
+    struct AutoRefHelper {
+        void* mpObject;
+        void* get() const { return mpObject; }
+        operator void*() const { return mpObject; }
+    };
+    {
+        AutoRefHelper& gnr = *(AutoRefHelper*)&mWinGameplayName;
+        if (gnr.get() == 0 && fF5 == 0 && b) {
+            struct Vec2_a990 {
+                float x, y;
+                __forceinline Vec2_a990(float a, float b) : x(a), y(b) {}
+                __forceinline Vec2_a990(const Vec2_a990& o) : x(o.x), y(o.y) {}
+            };
+            void* w = ((void*(__cdecl*)(const EA::ResourceMan::Key&, Vec2_a990, void*))&SPUIHelpers::CreateWindowFromResource)(
+                EA::ResourceMan::Key(0x2692833b, 0x2f7d0004, 0x11c0bde), Vec2_a990(0.0f, 0.0f), ((AutoRefHelper*)&mWinRoot)->get());
+            ((AutoRefWin_s0065_a070*)&mWinGameplayName)->Assign(w);
+            vc2_s0065_a070(gnr.get(), 0x7c, 0x10, 1);
+            vc1_s0065_a070(gnr.get(), 0x5c, (int)0x88ffffff);
+        }
+        if (gnr.get()) {
+            vc2f(gnr.get(), 0x64, mTargetX, mTargetY);
+            unsigned long long el = ((G*)((char*)this + 0xa0))->Stopwatch_GetElapsed();
+            float f = (float)(unsigned long long)el * 0.002f;
+            float v[4];
+            v[0] = 0.0f; v[1] = 0.0f; v[2] = 1.0f; v[3] = -f;
+            SPUIHelpers::SetWindowRotation(gnr.get(), v);
+        }
     }
 
     if (mWinShine && !mResponds) {
-        float* cur = vpf0(mWinShine, 0x34);
-        float px = cur[0], py = cur[1];
-        if (px == mTargetX && py == mTargetY) {
+        struct Point2 {
+            float x, y;
+            Point2() {}
+            Point2(float a, float b) : x(a), y(b) {}
+            bool operator==(const Point2& o) const { return x == o.x && y == o.y; }
+            Point2 operator-(const Point2& o) const { Point2 r; r.x = x - o.x; r.y = y - o.y; return r; }
+            Point2 operator+(const Point2& o) const { Point2 r; r.x = x + o.x; r.y = y + o.y; return r; }
+            Point2 operator*(float s) const { Point2 r; r.x = x * s; r.y = y * s; return r; }
+            float Length() const { return sqrtf((x * x) + y * y); }
+            float Length2() const { return sqrtf(x * x + y * y); }
+        };
+        float* area = vpf0(mWinShine, 0x34);
+        Point2 cur(area[0], area[1]);
+        if (cur == *(Point2*)&mTargetX) {
             mDist = 0.0f;
         }
         else {
-            float dx = mTargetX - px;
-            float dy = mTargetY - py;
-            float dist = sqrtf(dx * dx + dy * dy) + 1.5258789e-05f;
+            float dist = (*(Point2*)&mTargetX - cur).Length() + 1.5258789e-05f;
             if (mDist == 0.0f) mDist = dist;
-            float q = 1.0f - dist / mDist;
+            float q0 = 1.0f - dist / mDist;
 
             float mult = 4.0f;
             float t2 = 1.0f;
             float t3 = 0.5f;
-            void* ab = SP_AssetBrowser();
-            if (ab) {
-                void* o = *(void**)((char*)ab + 0x18);
-                if (o) {
-                    mult = GetPropertyT_f((int)o, 0x1c7d9d9d, 4.0f);
-                    t2 = GetPropertyT_f((int)o, 0x551398b5, 1.0f);
-                    t3 = GetPropertyT_f((int)o, 0x6f7f8ef5, 0.5f);
-                }
+            if (SP_AssetBrowser() && *(void**)((char*)SP_AssetBrowser() + 0x18)) {
+                mult = GetPropertyT_f((int)((AutoRefHelper*)((char*)SP_AssetBrowser() + 0x18))->get(), 0x1c7d9d9d, 4.0f);
+                t2 = GetPropertyT_f((int)((AutoRefHelper*)((char*)SP_AssetBrowser() + 0x18))->get(), 0x551398b5, 1.0f);
+                t3 = GetPropertyT_f((int)((AutoRefHelper*)((char*)SP_AssetBrowser() + 0x18))->get(), 0x6f7f8ef5, 0.5f);
             }
             float f = (float)dt * mult * 0.001f;
-            float cl = 0.0f;
-            if (cl < f) cl = f;
-            if (cl > 1.0f) cl = 1.0f;
-            float nx = (mTargetX - px) * cl + px;
-            float ny = (mTargetY - py) * cl + py;
-            float rx = nx - mTargetX;
-            float ry = ny - mTargetY;
-            float rlen = sqrtf(rx * rx + ry * ry);
-            if (rlen < t2) { nx = mTargetX; ny = mTargetY; }
-            if (FUN_008050b0(mWinShine) && b && fF4 && t3 > q && 1.0f >= t3) {
-                cSPUISpace_KillSetiEffects(GetRecorderState(), 0x4e79d7d1);
+            float cl = SseClamp01(f);
+            Point2 np = (*(Point2*)&mTargetX - cur) * cl + cur;
+            if ((np - *(Point2*)&mTargetX).Length() < t2) {
+                np = *(Point2*)&mTargetX;
             }
-            vc2f(mWinShine, 0x64, nx, ny);
+            float q1 = 1.0f - (*(Point2*)&mTargetX - np).Length2() / mDist;
+            if (FUN_008050b0(((AutoRefHelper*)&mWinShine)->get()) && b && fF4 && t3 > q0 && q1 >= t3) {
+                RecordEvent2(0x4e79d7d1, GetRecorderState());
+            }
+            vc2f(((AutoRefHelper*)&mWinShine)->get(), 0x64, np.x, np.y);
         }
 
         if (fF6 && mP94) {
@@ -1793,29 +1842,31 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
             vc1_s0065_a070(mP88, 0x1c, (int)dt);
         }
         unsigned long long el = ((G*)((char*)this + 0xb8))->Stopwatch_GetElapsed();
-        if ((el >> 32) != 0 || (unsigned)el > 1000) {
+        if (el > 1000) {
             ((G*)((char*)this + 0xb8))->Stopwatch_Restart();
         }
         if (mWinLocked) {
             unsigned long long e2 = ((G*)((char*)this + 0xb8))->Stopwatch_GetElapsed();
             if (e2 == 0) {
-                if (vci0(mP90, 0x5c) != 0) {
-                    int arr[3];
-                    arr[0] = 0x1667bac; arr[1] = 0x1667bac; arr[2] = 0x1667bae;
-                    int r = vci1(mP90, 0x28, (int)arr);
-                    if (GetTimeString(r, 0) != 0) {
-                        vc1_s0065_a070(mWinLocked, 0x80, arr[0]);
+                if ((*(bool(__thiscall**)(void*))((char*)*(void**)mP90 + 0x5c))(mP90)) {
+                    extern wchar_t gEmptyString16[]; // 0x01667bac
+                    struct Str16_a990 { wchar_t* b; wchar_t* e; wchar_t* c; int alloc; };
+                    Str16_a990 arr;
+                    arr.b = gEmptyString16; arr.e = gEmptyString16; arr.c = gEmptyString16 + 1;
+                    typedef bool (__cdecl *GetTimeStringFn)(unsigned long long, void*);
+                    if (((GetTimeStringFn)&GetTimeString)((*(unsigned long long(__thiscall**)(void*))((char*)*(void**)mP90 + 0x28))(mP90), &arr)) {
+                        vc1p_s0065_a070(mWinLocked, 0x80, arr.b);
                     }
                     ((G*)((char*)this + 0xb8))->Stopwatch_Restart();
-                    ((AssetView*)this)->SetWindowArea(arr[0] != arr[1]);
-                    ((G*)arr)->QualifyNameWithGroup();
+                    ((AssetView*)this)->SetWindowArea(arr.b != arr.e);
+                    ((G*)&arr)->QualifyNameWithGroup();
                 }
                 else {
                     ((AssetView*)this)->SetWindowArea(0);
                 }
             }
         }
-        if (g_pAppProperties->GetDescription(0xb4daca6a) != 0) {
+        if (((unsigned char)(uintptr_t)g_pAppProperties->GetDescription(0xb4daca6a)) != 0) {
             ((G*)this)->FUN_00659ec0();
         }
     }

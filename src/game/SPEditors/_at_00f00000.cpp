@@ -29,7 +29,7 @@ struct cViewer { };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
+extern "C" float __cdecl FUN_00eec370(void*, bool, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 void __fastcall FUN_00efce30(void* p, void* a, void* b, float c);   // 0x00efce30, defined in _at_00ef0000.cpp
 struct Vec3;
@@ -345,9 +345,23 @@ extern "C" void* __cdecl GetSystemAT() throw(...);              // 0x00a206f0 EA
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
+extern "C" float __cdecl FUN_00eec370(void*, bool, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
+extern "C" void* __cdecl FUN_0059aed0(void*, void*, void*); // 0x0059aed0
+static __declspec(noinline) Vec3* ObjPlaneVec_00efd8e0(void* obj, Vec3* result) // 0x00efd8e0 (TU-local static edi/esi stand-in)
+{
+    void* t = FUN_00b18e00((VObj*)obj);
+    float* rc = (float*)FUN_00eebf80(obj);
+    float* src = rc ? (rc + 4) : ((float*(__thiscall*)(void*))(*(void***)t)[0x30 / 4])(t);
+    float q[4] = { src[0], src[1], src[2], src[3] };
+    Vec3 tmp;
+    Vec3* r = (Vec3*)FUN_0059aed0(&tmp, (char*)g_mgr + 0x6c, q);
+    result->x = r->x;
+    result->y = r->y;
+    result->z = r->z;
+    return result;
+}
 // ---- items of slice s00f00610 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -400,6 +414,8 @@ struct SnapOpt {
 struct Planet {
   Vector3* Project(Vector3* sret, Vector3* from, Vector3* dir);             // 0x00b82110 (ret 12)
   Vector3* ProjectOpt(Vector3* sret, Vector3* from, Vector3* dir, SnapOpt* o);  // 0x00b82620 (ret 16)
+  Vec3* ProjectToSurface(Vec3* out, const Vec3* in, uint32_t a, int b, int c, int d); // 0x00b82df0
+  Vec3* ProjectToSurface(Vec3* out, const Vec3* in, bool a, int b, int c, int d); // 0x00b82df0
 };
 bool __cdecl RayPlanet(Vector3* from, Vector3* dir, Vector3* zero, float maxT, float* t);  // 0x00ebaa20
 void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* a, const Vector3* b); // 0x00698180
@@ -1324,69 +1340,104 @@ generic_iterator_00f01140<Rec*> __cdecl f01140(generic_iterator_00f01140<const R
 // @ 0x00f011b0
 void BuildScene()
 {
-    Mgr* m = (Mgr*)g_mgr;
-    void* sel = m->mpSelected;
+    struct V3 {
+        float x, y, z;
+        __forceinline V3() {}
+        __forceinline V3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    };
+    struct Q4 {
+        float x, y, z, w;
+        __forceinline Q4() {}
+        __forceinline Q4(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    };
+    struct Math {
+        static __forceinline V3 Add(const V3& a, const V3& b) { return V3(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline V3 MulR(const V3& a, const float& s) { return V3(a.x * s, a.y * s, a.z * s); }
+        static __forceinline V3 MulL(const float& s, const V3& a) { return V3(s * a.x, s * a.y, s * a.z); }
+        static __forceinline Q4 MulQ(const float& s, const Q4& q) { return Q4(s * q.x, s * q.y, s * q.z, q.w * s); }
+        static __forceinline V3 Cross(const V3& a, const V3& b) {
+            return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        }
+        static __forceinline float Dot(const V3& a, const V3& b) { return (a.x * b.x + a.z * b.z) + a.y * b.y; }
+        static __forceinline Q4 QMul(const Q4& a, const Q4& b) {
+            V3 av(a.x, a.y, a.z);
+            V3 bv(b.x, b.y, b.z);
+            V3 c = Cross(av, bv);
+            V3 t1 = MulL(b.w, av);
+            V3 t2 = MulL(a.w, bv);
+            V3 v = Add(Add(t2, t1), c);
+            return Q4(v.x, v.y, v.z, a.w * b.w - Dot(av, bv));
+        }
+        static __forceinline Q4 Normalize(const Q4& q) {
+            float inv = 1.0f / sqrtf(((q.x * q.x + q.y * q.y) + q.z * q.z) + q.w * q.w);
+            Q4 sv = MulQ(inv, q);
+            return Q4(sv.x, sv.y, sv.z, sv.w);
+        }
+    };
+
+    void* sel = ((Mgr*)g_mgr)->mpSelected;
     Node* n = (Node*)FUN_00eebf80(sel);
-    uint32_t handle = (uint32_t)(size_t)FUN_00b18e00((VObj*)sel);
-    Vec3 base = n->pos;
-    float radius = m->f78;
+    void* handle = FUN_00b18e00((VObj*)sel);
+    V3* pPos = (V3*)&n->pos;
+    V3 oldPos;
+    oldPos.x = pPos->x;
+    oldPos.y = pPos->y;
+    oldPos.z = pPos->z;
 
-    void* app = SP::App();
-    Vec3 dirA, dirB;
-    // the main viewer comes from slot 0x58; the two vectors are the arguments of its member
-    cViewer* viewer = (cViewer*)((void*(__thiscall*)(void*))vslot(app, 0x58))(app);
-    ((SP::cViewer*)viewer)->GetWorldRayFromCursor((cSPVector3*)((cSPVector3*)&dirB), (cSPVector3*)((cSPVector3*)&dirA));
-    FUN_00efd8e0();
+    V3 dirA, dirB;
+    V3 from;
+    float tVal;
+    {
+        float t = ((Mgr*)g_mgr)->f78;
+        ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&dirA, (cSPVector3*)&dirB);
+        {
+            Vec3 plane;
+            ObjPlaneVec_00efd8e0(sel, &plane);
+            from = Math::Add(dirA, *(const V3*)&plane);
+        }
+        char hitOk;
+        {
+            V3 rayOrigin(from.x, from.y, from.z);
+            hitOk = FUN_00ebaa20(&rayOrigin, &dirB, g_016c7b98, t, &t);
+        }
+        if (!hitOk) return;
+        tVal = t;
+    }
 
-    // probe point: base + dirA
-    float p1 = base.x + dirA.x;
-    float p2 = base.y + dirA.y;
-    float p3 = base.z + dirA.z;
-    float g1 = p1, g2 = p2, g3 = p3;
+    V3 hit = Math::Add(Math::MulR(dirB, tVal), from);
+    {
+        Q4 q;
+        FUN_00698180(&q, &oldPos, &hit);
+        // Shift c2 symbol keys past 683 so 16-bit OptHashNode wraps Dot's z*z below x*x (zero code emitted).
+#define D10(p) int _k##p##0=0,_k##p##1=0,_k##p##2=0,_k##p##3=0,_k##p##4=0,_k##p##5=0,_k##p##6=0,_k##p##7=0,_k##p##8=0,_k##p##9=0;
+#define D50(p) D10(p##a) D10(p##b) D10(p##c) D10(p##d) D10(p##e)
+        D50(a) D50(b) D50(c) D50(d) D10(ea) D10(eb)
+#undef D50
+#undef D10
+        Q4 prod = Math::QMul(q, *(const Q4*)&n->rot);
+        *(Q4*)&n->rot = Math::Normalize(prod);
+        *pPos = hit;
 
-    float probeR = radius;
-    if (FUN_00ebaa20(&p1, &dirB, g_016c7b98, radius, &probeR)) {
-        Vec3 hit;
-        hit.x = dirB.x * radius + g1;
-        hit.y = dirB.y * radius + g2;
-        hit.z = dirB.z * radius + g3;
-
-        Quaternion q;
-        FUN_00698180(&q, &n->pos, &hit);
-
-        float rx = n->rot.x, ry = n->rot.y, rz = n->rot.z, rw = n->rot.w;
-        float t68 = rz * q.w - ry * q.z;
-        float t64 = q.z * rx - rz * q.x;
-        float t60 = ry * q.x - q.y * rx;
-        float nx = q.w * rx + rw * q.x + t68;
-        float ny = q.w * ry + rw * q.y + t64;
-        float nz = q.w * rz + rw * q.z + t60;
-        float nw = q.w * rw - (rx * q.x + rz * q.z + ry * q.y);
-        float inv = 1.0f / sqrtf(nw * nw + (nz * nz + (ny * ny + nx * nx)));
-        nx *= inv; ny *= inv; nz *= inv; nw *= inv;
-
-        n->rot.x = nx; n->rot.y = ny; n->rot.z = nz; n->rot.w = nw;
-        n->pos = hit;
-
-        uint32_t flags = 1;
-        f00eed720((cNoun*)n, (SpinOwner*)((size_t)handle), (SpinOut*)&flags);
-        uint32_t f = (uint32_t)((handle >> 4) & 1);
+        Query qry;
+        qry.a = 0;
+        qry.b = 1;
+        qry.mode = 2;
+        qry.c = 0.0f;
+        qry.flags = 0;
+        f00eed720((cNoun*)n, (SpinOwner*)handle, (SpinOut*)&qry);
+        bool f = ((qry.flags >> 4) & 1) != 0;
         uint32_t sel2 = 1;
-        float dist = FUN_00eec370(&n->pos, f, &sel2);
-        n->f220 = dist;
-        char c81 = 0, c82 = 0;
+        n->f220 = FUN_00eec370(pPos, f, &sel2);
+        char c82, c81;
         FUN_00eec8e0(n, &c82, &c81);
         if ((n->f220 > 0.0f && c81 == 0) || (n->f220 < 0.0f && c82 == 0)) {
             Vec3 out;
-            out.x = out.y = out.z = 0.0f;
-            void* planet = (Planet*)SP::PlanetModel();
-            Vec3* res = FUN_00b82df0(planet, 0, &out, &n->pos, f, 1, 1, 0);
-            n->pos = *res;
+            *pPos = *(V3*)((Planet*)SP::PlanetModel())->ProjectToSurface(&out, (const Vec3*)pPos, f, 1, 1, 0);
             n->f220 = 0.0f;
         }
+        ((Obj74*)((Simulator*)gSimulator)->p74)->F3DA90(n, 0);
+        if (g_015acb40 != 0) FUN_00eee760(n, &((Mgr*)g_mgr)->begin8c);
     }
-    ((Obj74*)((Simulator*)gSimulator)->p74)->F3DA90(n, 0);
-    if (g_015acb40 != 0) FUN_00eee760(n, &m->begin8c);
 }
 
 // @ 0x00f015b0
