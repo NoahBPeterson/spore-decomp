@@ -38,7 +38,7 @@ struct hkArrayPOD
     int indexOf(const T& t) const { int i = 0; while (i < m_size) { if (m_data[i] == t) return i; ++i; } return -1; }
     void freeBuffer(int elemSize)
     {
-        if (m_capacityAndFlags >= 0)
+        if ((m_capacityAndFlags & 0x80000000) == 0)
             hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * elemSize, HK_MEMORY_CLASS_ARRAY);
     }
     void pushBack(const T& t)

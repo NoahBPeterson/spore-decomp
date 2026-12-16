@@ -103,7 +103,7 @@ class hkCollisionFilter : public hkReferencedObject, public hkCollidableCollidab
                           public hkRayCollidableFilter
 {
 public:
-    virtual ~hkCollisionFilter() {}     // 0x005EFD40 (resets the base vtables)
+    // implicit virtual ~hkCollisionFilter() (0x005EFD40)
     // Default implementations: the shared "return true" stubs 0x01129350 / 0x01129C60 / 0x01082D70.
     virtual hkBool isCollisionEnabled(const hkCollisionInput&, const hkCdBody&, const hkCdBody&,
                                       const hkShapeCollection&, hkUint32) const { return true; }
