@@ -295,6 +295,11 @@ float __cdecl f_00eec5c0(void* p)
     return 1.0f;
 }
 
+// The defaults are written as one 12-byte value (retail: or eax,-1; mov ecx,0x7fffffff; mov edx,ecx; three stores).
+struct IntTriple_eec760 {
+    int a, b, c;
+    IntTriple_eec760(int x, int y, int z) : a(x), b(y), c(z) {}
+};
 // ===========================================================================
 // @ 0x00eec760   three hashed property reads into an int triple
 // ===========================================================================
@@ -305,10 +310,7 @@ void __cdecl f_00eec760(void* obj, int* out)
     if (!out)
         return;
     IPropOwner* o = (IPropOwner*)obj;
-    int a = -1, b = 0x7fffffff;
-    out[0] = a;
-    out[1] = b;
-    out[2] = b;
+    *(IntTriple_eec760*)out = IntTriple_eec760(-1, 0x7fffffff, 0x7fffffff);
     void* prop;
     if (o->Get(0x1f0372ed, &prop) && ((Property*)prop)->mType == 10)
         out[0] = *((Property*)prop)->GetUInt();
