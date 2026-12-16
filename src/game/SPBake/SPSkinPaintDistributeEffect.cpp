@@ -67,6 +67,7 @@ struct VectorAutoRef {
     cIVisualEffect** mpCapacity;
     uint32_t mAlloc[2];
     VectorAutoRef() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    cIVisualEffect** end() { return mpEnd; }
     ~VectorAutoRef();
     void clear()
     {
@@ -449,12 +450,15 @@ void cSPSkinPaintDistributeEffect::Start(void* a)
 }
 
 // @ 0x005313e0
+template<class T> struct ValBase_5313e0 { T mv; operator T() const { return mv; } T operator->() const { return mv; } };
+struct PtrVal_5313e0 : ValBase_5313e0<cIVisualEffect*> {};
 void cSPSkinPaintDistributeEffect::Stop(cIVisualEffect::tTransitionType immediate)
 {
-    GetPaintSystem();
-    for (cIVisualEffect** p = mEffectsList.mpBegin; p != mEffectsList.mpEnd; ++p)
-        (*p)->Stop(immediate);
-    mEffectsList.erase(mEffectsList.mpBegin, mEffectsList.mpEnd);
+    cPaintSystem* paint = GetPaintSystem();
+    for (cIVisualEffect** it = mEffectsList.mpBegin; it != mEffectsList.end(); ++it) {
+        ((cIVisualEffect*)*(PtrVal_5313e0*)it)->Stop(immediate);
+    }
+    mEffectsList.clear();
     mNeedsFirstTick = false;
 }
 

@@ -10,3 +10,4 @@
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?IsRunning@cSPSkinPaintDistributeEffect@@QAE_NXZ  00531470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?ApplyEffect@cSPSkinPaintDistributeEffect@@UAEXMMPAUcComponentStats@Swarm@EA@@@Z  00531510  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  _BarycentricCoords  00532fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?Stop@cSPSkinPaintDistributeEffect@@QAEXW4tTransitionType@cIVisualEffect@Swarm@EA@@@Z  005313e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
