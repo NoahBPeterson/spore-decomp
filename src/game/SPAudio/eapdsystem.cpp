@@ -1205,16 +1205,14 @@ NOINLINE TaskList::~TaskList()
 // @ 0x00a67f60
 NOINLINE void SymbolHashtable::RehashTo(uint32_t n)
 {
-    HashNode** nb = AllocateBuckets(n);
+    HashNode** pBucketArray = AllocateBuckets(n);
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
-        HashNode* node = mpBucketArray[i];
-        while (node) {
-            uint32_t idx = node->mKey % n;
-            HashNode* next = node->mpNext;
-            mpBucketArray[i] = next;
-            node->mpNext = nb[idx];
-            nb[idx] = node;
-            node = mpBucketArray[i];
+        HashNode* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = pNode->mKey % n;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
         }
     }
     HashNode** old = mpBucketArray;
@@ -1225,10 +1223,11 @@ NOINLINE void SymbolHashtable::RehashTo(uint32_t n)
         } else {
             *(void**)old = mAlloc.mpHead;
             mAlloc.mpHead = old;
+            _ReadWriteBarrier();
         }
     }
-    mpBucketArray = nb;
     mnBucketCount = n;
+    mpBucketArray = pBucketArray;
 }
 
 // @ 0x00a68010

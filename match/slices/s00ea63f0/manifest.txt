@@ -28,3 +28,4 @@ slices/s00ea63f0/s00ea63f0.cpp  ?GmeEditorResBase_dtor@@YIPAXPAUGmeRefCounted@@P
 slices/s00ea63f0/s00ea63f0.cpp  ?Ability_7190@@YIXPAUPrimBase@@PAXMI@Z  00ea7190  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ea63f0/s00ea63f0.cpp  ?Ability_6b60@@YIDPAX0IPAM@Z  00ea6b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ea63f0/s00ea63f0.cpp  ?F_ea663f0@@YIXPAUPrimBase@@PAXMI@Z  00ea63f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ea63f0/s00ea63f0.cpp  ?Ability_7040@@YAPAXPAPAXPAMP6ADPAX@Z@Z  00ea7040  /O2 /MD /Gy /TP /arch:SSE /fp:fast

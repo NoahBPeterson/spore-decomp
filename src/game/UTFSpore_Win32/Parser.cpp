@@ -2165,29 +2165,38 @@ cIMetaCommand* cParser::CommandLookup(const char* pName)
 // @ 0x008439b0
 eastl::cHashInsertResult eastl::cHashTable::insert(const cString8* pKey, eastl::cRehashLocal*)
 {
-    unsigned hash = 0x811c9dc5;
-    const unsigned char* p = static_cast<const unsigned char*>(static_cast<const void*>(pKey->mpBegin));
-    for (unsigned c = *p; c != 0; c = *++p)
-        hash = (hash * 0x1000193) ^ c;
-
-    const unsigned nBucketCount = mnBucketCount;
-    _ReadWriteBarrier();
-    unsigned bucket = hash % nBucketCount;
-    cHashNode** ppBucket = mpBucketArray + bucket;
-    cHashNode* const pNode = DoFindNode(*ppBucket, *pKey);
-    if (pNode == 0) {
-        const cRehashLocal rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnNodeCount, 1);
-        cHashNode* const pNew = ConstructMacroNode(pKey);
-        if (rehash.mbGrown) {
-            bucket = hash % rehash.mnNewCount;
-            FreeMacroBuckets(rehash.mnNewCount);
-        }
-        pNew->mpNext = mpBucketArray[bucket];
-        mpBucketArray[bucket] = pNew;
-        ++mnNodeCount;
-        return cHashInsertResult(pNew, mpBucketArray + bucket, true);
+    const unsigned char* p = reinterpret_cast<const unsigned char*>(pKey->mpBegin);
+    unsigned c = 0x811c9dc5;
+    unsigned ch = *p;
+    while (ch != 0) {
+        ++p;
+        c = c * 0x1000193 ^ ch;
+        ch = *p;
     }
-    return cHashInsertResult(pNode, ppBucket, false);
+    unsigned nBucketCount = mnBucketCount;
+    _ReadWriteBarrier();
+    unsigned n = c % nBucketCount;
+    cHashNode*  pNode   = mpBucketArray[n];
+    cHashNode** pBucket = mpBucketArray + n;
+    for (; pNode; pNode = pNode->mpNext) {
+        if (operator==(*pKey, pNode->key))
+            break;
+    }
+    if (pNode == 0) {
+        unsigned elemCount = mnNodeCount;
+        _ReadWriteBarrier();
+        cRehashLocal bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, elemCount, 1);
+        cHashNode* pNodeNew = ConstructMacroNode(pKey);
+        if (bRehash.mbGrown) {
+            n = c % bRehash.mnNewCount;
+            FreeMacroBuckets(bRehash.mnNewCount);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnNodeCount;
+        return cHashInsertResult(pNodeNew, mpBucketArray + n, true);
+    }
+    return cHashInsertResult(pNode, pBucket, false);
 }
 
 namespace eastl {

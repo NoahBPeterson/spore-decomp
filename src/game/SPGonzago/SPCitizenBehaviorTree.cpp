@@ -2786,31 +2786,25 @@ bool WanderFlee_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* ou
 namespace SP { namespace CitizenTree {
 void* FindNearestObj(void** vec, const Vector3* p, bool (*pred)(void*))
 {
-    void** begin = (void**)vec[0];
-    void** end = (void**)vec[1];
-    void* best = 0;
-    float bestD = FLT_MAX;
-    if (begin == end)
-        return 0;
-    do
-    {
-        void* o = *begin;
-        if (pred(o))
-        {
-            const Vector3* op = ((ObjView*)o)->mSpatial_34.GetPosition();
-            float dx = op->x - p->x;
-            float dy = op->y - p->y;
-            float dz = op->z - p->z;
-            float d = (dx * dx + dz * dz) + dy * dy;
-            if (d < bestD)
-            {
-                bestD = d;
-                best = o;
+    void* pBest = 0;
+    float fBest = FLT_MAX;
+    void** pCur = (void**)vec[0];
+    void** pEnd = (void**)vec[1];
+    for (; pCur != pEnd; pCur++) {
+        void* pNoun = *pCur;
+        if (pred(pNoun)) {
+            const Vector3* pNounPos = ((ObjView*)pNoun)->mSpatial_34.GetPosition();
+            float fY = pNounPos->y - p->y;
+            float fX = pNounPos->x - p->x;
+            float fZ = pNounPos->z - p->z;
+            float fDist = (fX * fX + fY * fY) + fZ * fZ;
+            if (fDist < fBest) {
+                pBest = pNoun;
+                fBest = fDist;
             }
         }
-        ++begin;
-    } while (begin != end);
-    return best;
+    }
+    return pBest;
 }
 }}  // namespace SP::CitizenTree
 

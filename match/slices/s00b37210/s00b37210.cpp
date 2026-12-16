@@ -284,8 +284,7 @@ struct AnalysisVector {
 };
 
 AnalysisInfo* vecCopy(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
-VectorCopy::CopyCursor<AnalysisInfo>* vecUninitCopy(VectorCopy::CopyCursor<AnalysisInfo>* out,
-    AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest, VectorCopy::Tag);  // 0x00898b80
+VectorCopy::CopyIterator<AnalysisInfo> vecUninitCopy(VectorCopy::CopyIterator<AnalysisInfo> first, VectorCopy::CopyIterator<AnalysisInfo> last, VectorCopy::CopyIterator<AnalysisInfo> dest, VectorCopy::Tag);  // 0x00898b80
 
 // @ 0x00b375f0  eastl vector<AnalysisInfo>::operator=
 AnalysisVector& AnalysisVector::assign(const AnalysisVector& src)

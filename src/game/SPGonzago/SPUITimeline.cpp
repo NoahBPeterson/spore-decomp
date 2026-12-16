@@ -6,6 +6,7 @@
 unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x064d0818u, 0x064d0819u };  // 0x015a5a54
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "map_index.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
@@ -1808,46 +1809,29 @@ struct RBAnchor {
     uint8_t     mPad0d[3];    // +0x0d
     uint32_t    mLength;      // +0x10
 };
+// A new entry of the two maps below is not initialised.
+struct ModelSize {
+    float mWidth;
+    float mHeight;
+    ModelSize() {}
+    ModelSize(const ModelSize& other) : mWidth(other.mWidth), mHeight(other.mHeight) {}
+};
+struct ModelBounds {
+    float mLeft;
+    float mTop;
+    float mRight;
+    float mBottom;
+    ModelBounds() {}
+    ModelBounds(const ModelBounds& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
+};
 struct ModelTree {
     void*       mpAllocator;  // +0x00
     RBAnchor    mAnchor;      // +0x04
     uint32_t    mPad18;       // +0x18
 
-    float* WorldAt(const uint32_t* pKey);      // 0x00e3eca0
-    float* BoundsAt(const uint32_t* pKey);     // 0x00e3ed30
+    float* WorldAt(const uint32_t* pKey) { return &(*(MapIndex::Map<uint32_t, ModelSize>*)this)[*pKey].mWidth; }
+    float* BoundsAt(const uint32_t* pKey) { return &(*(MapIndex::Map<uint32_t, ModelBounds>*)this)[*pKey].mLeft; }
 };
-struct WorldNode : RBNodeBase {
-    uint32_t mKey;            // +0x10
-    float    mWidth;          // +0x14
-    float    mHeight;         // +0x18
-    uint32_t mPad1c;          // +0x1c
-};
-struct BoundsNode : RBNodeBase {
-    uint32_t mKey;            // +0x10
-    float    mLeft;           // +0x14
-    float    mTop;            // +0x18
-    float    mRight;          // +0x1c
-    float    mBottom;         // +0x20
-};
-struct WorldPair {
-    union { uint32_t mKey; float mKeyValue; };       // +0x00
-    union { float mWidth; uint32_t mWidthBits; };    // +0x04
-    union { float mHeight; uint32_t mHeightBits; };  // +0x08
-};
-struct BoundsPair {
-    union { uint32_t mKey; float mKeyValue; };       // +0x00
-    union { float mLeft;   uint32_t mLeftBits;   };  // +0x04
-    union { float mTop;    uint32_t mTopBits;    };  // +0x08
-    union { float mRight;  uint32_t mRightBits;  };  // +0x0c
-    union { float mBottom; uint32_t mBottomBits; };  // +0x10
-};
-struct InsertPos {
-    RBNodeBase* mpNode;       // +0x00
-};
-void __stdcall InsertWorldPair(WorldNode** ppResult, InsertPos pos,
-                               const WorldPair* pValue, bool bMulti);      // 0x00e3db00
-void __stdcall InsertBoundsPair(BoundsNode** ppResult, InsertPos pos,
-                                const BoundsPair* pValue, bool bMulti);    // 0x00e3dbd0
 void __stdcall DoNukeSubtree(void* pTree, RBNodeBase* pRoot);              // 0x009a9600
 RBNodeBase* FindInWorldTree(ModelTree* pTree, const uint32_t* pKey);       // 0x00e5c780
 struct KeyVector {
@@ -2649,7 +2633,6 @@ extern "C" void* __cdecl GameTimeManager();                                     
 bool CreateAndBindEditorImage(void* pHost, void* pKey);  // 0x00e3a6b0
 extern "C" void  __cdecl FUN_00e3b0f0(void* pThis);                                  // 0x00e3b0f0
 extern "C" void  __cdecl FUN_00e3b180(void* pThis);                                  // 0x00e3b180
-extern "C" void* __cdecl FUN_00e3da30(void* pOut, void* pHint, void* pKey, void* pPair); // 0x00e3da30
 extern "C" void  __cdecl WString_DeallocateSelf(void* pStr);                         // 0x00933960
 extern "C" void* __cdecl SpVector_erase(void* first, void* last);                    // 0x0050f740
 extern "C" void* __cdecl RandomUint32Uniform(void* self, uint32_t n);                // 0x00a68fb0
@@ -2808,20 +2791,6 @@ struct cBigEditorObject_s00e3_dca0 {
     void Activate(char bOn, const void* pKey, char bFlag);          // @ 0x00e3e350
     void PrepareBuildingMenu();                                      // @ 0x00e3e7f0
     void RandomKey(KeyTriple* out);                                  // @ 0x00e3ea70
-};
-struct MapNode {
-    MapNode*  mpLeft;    // +0x00
-    MapNode*  mpRight;   // +0x04
-    MapNode*  mpParent;  // +0x08
-    uint32_t  mColor;    // +0x0c
-    int32_t   mKey;      // +0x10
-    KeyTriple mValue;    // +0x14
-};
-struct KeyMap {
-    uint32_t mpHead;      // +0x00
-    MapNode  mAnchor;     // +0x04  (root stored in mAnchor.mpParent)
-
-    KeyTriple* FindOrInsertKey(const KeyTriple* pKey);  // @ 0x00e3ec20
 };
 static inline void FreeCounted(char* p) {
     if (p) {
@@ -5505,100 +5474,14 @@ void cBigEditorObject_s00e3_dca0::RandomKey(KeyTriple* out)
     }
 }
 
-// @ 0x00e3ec20
-KeyTriple* KeyMap::FindOrInsertKey(const KeyTriple* pKey)
-{
-    MapNode* pAnchor = &mAnchor;
-    MapNode* pParent = &mAnchor;
-    MapNode* pNode = mAnchor.mpParent;      // root
-    int32_t  key = (int32_t)pKey->mInstance;
+// @ 0x00e3ec20 ??A?$Map@HPAVIRangeObj@@@MapIndex@@QAEAAPAVIRangeObj@@ABH@Z
+template IRangeObj*& MapIndex::Map<int, IRangeObj*>::operator[](const int&);
 
-    while (pNode) {
-        if ((int32_t)pNode->mKey < key) {
-            pNode = pNode->mpLeft;          // tree is ordered descending
-        } else {
-            pParent = pNode;
-            pNode = pNode->mpRight;
-        }
-    }
+// @ 0x00e3eca0 ??A?$Map@IUModelSize@@@MapIndex@@QAEAAUModelSize@@ABI@Z
+template ModelSize& MapIndex::Map<uint32_t, ModelSize>::operator[](const uint32_t&);
 
-    if (pParent != pAnchor && key >= (int32_t)pParent->mKey)
-        return &pParent->mValue;
-
-    // Insert: marshal a pair<hint, key> and hand it to the rbtree insert.
-    struct PairIn  { MapNode* mpHint; int32_t mKey; };
-    struct PairOut { MapNode* mpNode; uint8_t mInserted; };
-    PairIn  in;
-    PairOut out;
-    in.mpHint = pParent;
-    in.mKey   = key;
-    out.mpNode = 0;
-    out.mInserted = 0;
-    FUN_00e3da30(&out, pParent, &in.mKey, &in);
-    return &out.mpNode->mValue;
-}
-
-// @ 0x00e3eca0
-float* ModelTree::WorldAt(const uint32_t* pKey)
-{
-    RBNodeBase* pAnchor = (RBNodeBase*)&mAnchor;
-    RBNodeBase* pPos = pAnchor;
-    RBNodeBase* pNode = mAnchor.mpParent;
-
-    while (pNode != 0) {
-        if (!(((WorldNode*)pNode)->mKey < *pKey)) {
-            pPos = pNode;
-            pNode = pNode->mpLess;
-        } else {
-            pNode = pNode->mpGreater;
-        }
-    }
-    if (pPos != pAnchor && !(*pKey < ((WorldNode*)pPos)->mKey)) {
-        return &((WorldNode*)pPos)->mWidth;
-    }
-
-    WorldPair value;
-    value.mKey    = *pKey;
-    value.mWidth  = value.mKeyValue;
-    value.mHeight = value.mWidth;
-
-    InsertPos pos = { pPos };
-    WorldNode* pNew;
-    InsertWorldPair(&pNew, pos, &value, false);
-    return &pNew->mWidth;
-}
-
-// @ 0x00e3ed30
-float* ModelTree::BoundsAt(const uint32_t* pKey)
-{
-    RBNodeBase* pAnchor = (RBNodeBase*)&mAnchor;
-    RBNodeBase* pPos = pAnchor;
-    RBNodeBase* pNode = mAnchor.mpParent;
-
-    while (pNode != 0) {
-        if (!(((BoundsNode*)pNode)->mKey < *pKey)) {
-            pPos = pNode;
-            pNode = pNode->mpLess;
-        } else {
-            pNode = pNode->mpGreater;
-        }
-    }
-    if (pPos != pAnchor && !(*pKey < ((BoundsNode*)pPos)->mKey)) {
-        return &((BoundsNode*)pPos)->mLeft;
-    }
-
-    BoundsPair value;
-    value.mKey     = *pKey;
-    value.mLeft    = value.mKeyValue;
-    value.mTop     = value.mLeft;
-    value.mRight   = value.mTop;
-    value.mBottom  = value.mRight;
-
-    InsertPos pos = { pPos };
-    BoundsNode* pNew;
-    InsertBoundsPair(&pNew, pos, &value, false);
-    return &pNew->mLeft;
-}
+// @ 0x00e3ed30 ??A?$Map@IUModelBounds@@@MapIndex@@QAEAAUModelBounds@@ABI@Z
+template ModelBounds& MapIndex::Map<uint32_t, ModelBounds>::operator[](const uint32_t&);
 
 // @ 0x00e3ede0
 void FUN_00e3ede0(KeyVector* pKeys)

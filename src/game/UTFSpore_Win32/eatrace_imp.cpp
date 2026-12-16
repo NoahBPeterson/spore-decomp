@@ -582,18 +582,18 @@ void TraceHashtable::DoRehash(unsigned nNewBucketCount)
             pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    if (mnBucketCount > 1 && (HNode**)mpBucketArray != mpInlineBuckets) {
-        if ((char*)mpBucketArray >= mpPoolBegin && (char*)mpBucketArray < mpPoolEnd) {
-            *(HNode**)mpBucketArray = mpFreeList;
-            mpFreeList = (HNode*)mpBucketArray;
-            mpBucketArray = pNewBucketArray;
-            mnBucketCount = nNewBucketCount;
-            return;
+    HNode** pOldBucketArray = mpBucketArray;
+    if (mnBucketCount > 1 && pOldBucketArray != mpInlineBuckets) {
+        if ((char*)pOldBucketArray >= mpPoolBegin && (char*)pOldBucketArray < mpPoolEnd) {
+            *(HNode**)pOldBucketArray = mpFreeList;
+            mpFreeList = (HNode*)pOldBucketArray;
+            _ReadWriteBarrier();
+        } else {
+            operator delete[](pOldBucketArray);
         }
-        operator delete[](mpBucketArray);
     }
-    mpBucketArray = pNewBucketArray;
     mnBucketCount = nNewBucketCount;
+    mpBucketArray = pNewBucketArray;
 }
 }}  // namespace EA::Trace
 

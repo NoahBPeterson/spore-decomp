@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_00710000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "assign_vector_range.h"
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -213,11 +214,13 @@ static inline void* ea_new(unsigned size)
     return ea_alloc("Graphics", size, 0, 0, "EASTL/allocator.h", 0xd1);
 }
 struct Elem40 { void* p0; void* pad0[4]; void* p14; void* pad1[4]; };
-void* __cdecl alloc20(int count, const void* first, const void* last);
-void* __cdecl copy20(const void* first, const void* last, void* dst);
-void  __cdecl uninit20(void* out, const void* first, const void* last, void* end, void* tmp);
+struct Elem20 { int m[5]; };
+Elem20* copy20(Elem20* first, Elem20* last, Elem20* dst);  // 0x00951bf0
+typedef VectorCopy::CopyIterator<Elem20> Elem20Iter;
+Elem20Iter uninit20(Elem20Iter first, Elem20Iter last, Elem20Iter dst, VectorCopy::Tag);  // 0x008f05f0
 struct Vec20 {
-    char* mpBegin; char* mpEnd; char* mpCapacity;
+    Elem20* mpBegin; Elem20* mpEnd; Elem20* mpCapacity;
+    Elem20* AllocateAndCopy(unsigned count, Elem20* first, Elem20* last);  // 0x00774980
     Vec20& assign(const Vec20& x);
 };
 void* __cdecl alloc4(int count, const void* first, const void* last);
@@ -1474,34 +1477,7 @@ void __cdecl f7150d0(int* first, int* last, Cmp4 cmp)
 // @ 0x00715120
 Vec20& Vec20::assign(const Vec20& x)
 {
-    if (&x == this)
-        return *this;
-
-    char* srcBegin = x.mpBegin;
-    int count = (int)(x.mpEnd - x.mpBegin) / 0x14;
-    int have = (int)(mpCapacity - mpBegin) / 0x14;
-    if (have < count) {
-        // Not enough room: allocate a fresh block and re-seat all three pointers.
-        char* buf = (char*)alloc20(count, x.mpBegin, x.mpEnd);
-        ea_del(mpBegin);
-        mpCapacity = buf + count * 0x14;
-        mpBegin = buf;
-        mpEnd = buf + count * 0x14;
-        return *this;
-    }
-
-    int cur = (int)(mpEnd - mpBegin) / 0x14;
-    if (cur < count) {
-        // Copy the overlap, then fill the new tail with copies of the source elements.
-        copy20(x.mpBegin, x.mpBegin + cur * 0x14, mpBegin);
-        uninit20(mpEnd, x.mpBegin + cur * 0x14, x.mpEnd, mpEnd, 0);
-        mpEnd = mpBegin + count * 0x14;
-        return *this;
-    }
-
-    copy20(x.mpBegin, x.mpEnd, mpBegin);
-    mpEnd = mpBegin + count * 0x14;
-    return *this;
+    return VectorCopy::assign(*this, x, &Vec20::AllocateAndCopy, copy20, uninit20, operator delete[]);
 }
 
 // @ 0x00715250

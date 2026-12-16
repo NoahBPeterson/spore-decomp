@@ -1,1 +1,2 @@
 slices/s00b37210/s00b37210.cpp  ?dtor@cEditorRes@@QAEXXZ  00b37440  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00b37210/s00b37210.cpp  ?assign@AnalysisVector@@QAEAAU1@ABU1@@Z  00b375f0  /O2 /MD /Gy /EHsc /TP /arch:SSE
