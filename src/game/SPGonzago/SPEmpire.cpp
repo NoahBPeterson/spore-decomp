@@ -2559,35 +2559,65 @@ void** __cdecl FUN_00c338f0(void** first_, void** last_, void* pivotp, float px,
     return first;
 }
 
+void eastl_partial_sort_stars(void** first, void** middle, void** last, DistanceToHome home); // 0x00c33ab0, the old view for the callers
+struct V3_c33ab0 {
+    float x, y, z;
+    V3_c33ab0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c33ab0(const V3_c33ab0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c33ab0 operator-(const V3_c33ab0& v) const { return V3_c33ab0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_c33ab0 {
+    virtual void AddRef();
+    virtual void Release();
+    const V3_c33ab0& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c33ab0 {
+    Obj_c33ab0* mpObject;
+    Ref_c33ab0(const Ref_c33ab0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c33ab0() { if (mpObject) mpObject->Release(); }
+    Ref_c33ab0& operator=(const Ref_c33ab0& x) { return operator=(x.mpObject); }
+    Ref_c33ab0& operator=(Obj_c33ab0* pObject) {
+        if (pObject != mpObject) {
+            Obj_c33ab0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_c33ab0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_c33ab0 {
+    V3_c33ab0 mP;
+    bool operator()(Obj_c33ab0* a, Obj_c33ab0* b) const
+    {
+        const V3_c33ab0 da(a->GetPosition() - mP);
+        const V3_c33ab0 db(b->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void MakeHeap_c33ab0(Ref_c33ab0* first, Ref_c33ab0* last, Cmp_c33ab0 compare);   // 0x00c33330 eastl::make_heap
+void AdjustHeap_c33ab0(Ref_c33ab0* first, int topPosition, int heapSize, int position, Ref_c33ab0 value, Cmp_c33ab0 compare); // 0x00c32a60 eastl::adjust_heap
+void SortHeap_c33ab0(Ref_c33ab0* first, Ref_c33ab0* last, Cmp_c33ab0 compare);   // 0x00c333a0 eastl::sort_heap
 // @ 0x00c33ab0
-void eastl_partial_sort_stars(void** first, void** middle, void** last, DistanceToHome home)
+void PartialSort_c33ab0(Ref_c33ab0* first, Ref_c33ab0* middle, Ref_c33ab0* last, Cmp_c33ab0 compare)
 {
-    make_heap_stars(first, middle, home);
-    for (void** it = middle; it < last; ++it) {
-        void* pfirst = *first;
-        float* a = (float*)((MC*)*it)->f_005c65e0();
-        float ax = a[0] - home.x, ay = a[1] - home.y, az = a[2] - home.z;
-        float* b = (float*)((MC*)pfirst)->f_005c65e0();
-        float bx = b[0] - home.x, by = b[1] - home.y, bz = b[2] - home.z;
-        float da = ax * ax + ay * ay + az * az;
-        float db = bx * bx + by * by + bz * bz;
-        if (da < db) {
-            void* tmp = *it;
-            if (tmp) ADDREF(tmp);
-            void* f = *first;
-            void* i = *it;
-            if (f != i) {
-                if (f) ADDREF(f);
-                *it = f;
-                if (i) RELEASE(i);
-            }
-            int n = (int)(((char*)middle - (char*)first) >> 2);
-            adjust_heap_stars(first, 0, n, 0, tmp, home);
-            if (tmp) RELEASE(tmp);
+    // eastl::partial_sort
+    MakeHeap_c33ab0(first, middle, compare);
+    for (Ref_c33ab0* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_c33ab0 temp(*i);
+            *i = *first;
+            AdjustHeap_c33ab0(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    sort_heap_stars(first, middle, home);
+    SortHeap_c33ab0(first, middle, compare);
 }
+
 
 // @ 0x00c33cc0
 int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
