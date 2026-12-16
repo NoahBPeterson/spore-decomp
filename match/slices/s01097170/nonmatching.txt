@@ -3,7 +3,6 @@
 010971f0 0 regalloc: flags /vc71 /O2 /MD /Gy /TP (no /EHsc: retail has no EH frame around the new). hkString::memCpy of everything past the hkReferencedObject header, then clone m_savedMotion; 100 vs 102 bytes. Retail loads m_savedMotion into eax and copies it to ecx for the virtual call; ours loads ecx directly. A local (hkRigidMotion* or hkMotion*), a reference, a condition declaration, a static_cast to hkMotion and a C cast don't change it.
 01097340 0 regalloc: copy loop rewritten to use local dst/src pointers so cl emits the original pointer-difference copy (sub src-dst, add 4 / dec count); same shape, 58/58 insns, remaining diff is esi/edi swapped (out vs &src) and js vs jl. fix1: quick check UNSUPPORTED (emulator time limit)
 010973e0 0 havok-equivalent
-01097700 0 havok-equivalent
 01097880 0 havok-equivalent
 010978f0 0 havok-equivalent
 01097ab0 0 havok-equivalent
