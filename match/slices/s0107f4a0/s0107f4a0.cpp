@@ -440,7 +440,7 @@ int hkMemoryStreamReader::read(void* buf, int nbytes)
 	{
 		int avail = m_length - m_pos;
 		int n = nbytes;
-		if (avail <= nbytes)
+		if (nbytes >= avail)
 			n = avail;
 		hkString::memCpy(buf, m_buf + m_pos, n);
 		m_pos = m_pos + n;
