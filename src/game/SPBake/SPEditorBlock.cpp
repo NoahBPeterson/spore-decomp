@@ -4948,26 +4948,63 @@ void cContentValidationSummarizer::RefreshLinks(cContentValidationSummarizer* e)
 }
 }  // namespace SP
 
-// @ 0x004388b0
 namespace SP {
+// entities is an eastl::vector<AutoRefCount<cContentValidationSummarizer> >, link33c an AutoRefCount,
+// bits an eastl::bitset<60>; the find is eastl::find (inline).
+struct SumRef_4388b0 {
+    cContentValidationSummarizer* mpObject;
+    SumRef_4388b0(cContentValidationSummarizer* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~SumRef_4388b0() { if (mpObject) mpObject->Release(); }
+    cContentValidationSummarizer* operator->() const { return mpObject; }
+    operator cContentValidationSummarizer*() const { return mpObject; }
+    operator bool() const { return (cContentValidationSummarizer*)*this != 0; }
+    cContentValidationSummarizer* get() const { cContentValidationSummarizer* p = mpObject; return p; }
+};
+struct SumRefVec_4388b0 {
+    SumRef_4388b0* mpBegin;
+    SumRef_4388b0* mpEnd;
+    SumRef_4388b0* begin() { return mpBegin; }
+    SumRef_4388b0* end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Bits_4388b0 {
+    uint32_t data[2];
+    bool test(unsigned int i) {
+        if (i < 60) {
+            uint32_t w = data[i >> 5];
+            return (w & (1u << (i % 32))) != 0;
+        }
+        return false;
+    }
+};
+template<class It, class T> inline It find_4388b0(It first, It last, const T& value)
+{
+    while (first != last && !(first->get() == value))
+        ++first;
+    return first;
+}
+#define ENTS (*(SumRefVec_4388b0*)&entities)
+// @ 0x004388b0
 void cContentValidationSummarizer::Attach(cContentValidationSummarizer* e)
 {
     if (e == 0) return;
-    cContentValidationSummarizer** it = entities.begin;
-    while (it != entities.end && *it != e) ++it;
-    if (it == entities.end) {
-        if (e->link33c != 0) e->link33c->RefreshLinked(e);
-        cContentValidationSummarizer* p = e;
-        if (p != 0) p->AddRef();
-        entities.push_back(p);
-        if (p != 0) p->Release();
+    if (find_4388b0(ENTS.begin(), ENTS.end(), e) == ENTS.end()) {
+        if (*(SumRef_4388b0*)&e->link33c)
+            (*(SumRef_4388b0*)&e->link33c)->RefreshLinked(e);
+        {
+            SumRef_4388b0 p(e);
+            entities.push_back(*(cContentValidationSummarizer* const*)&p);
+        }
+        ScratchSlots<2>();
         e->SetLink(this);
-        if (e->bits.Get(11)) SetFlag(9, 1);
+        if (((Bits_4388b0*)&e->bits)->test(11)) SetFlag(9, 1);
     }
-    int count = entities.end - entities.begin;
-    for (int i = 0; i < count; i++) {
+    int count = ENTS.size();
+    int i;
+    for (i = 0; i < count; i++) {
     }
 }
+#undef ENTS
 }  // namespace SP
 
 // @ 0x00438a40
