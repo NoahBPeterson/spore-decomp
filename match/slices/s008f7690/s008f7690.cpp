@@ -14,11 +14,29 @@
 
 namespace EA {
 namespace Allocator {
-class StackAllocator;
+class StackAllocator {
+public:
+    char mPad00[0x08];
+    char* mpEnd;        // +0x08
+    char* mpCurrent;    // +0x0c
+    char* mpLast;       // +0x10
+    bool AllocateNewBlock(unsigned int nSize);  // 0x00928ba0
+    void* Malloc(unsigned int nSize) {
+        if ((int)(mpEnd - mpCurrent) - (int)nSize < 0) {
+            if (!AllocateNewBlock(nSize))
+                return 0;
+        }
+        char* p = mpCurrent;
+        mpCurrent = p + nSize;
+        mpLast = p + nSize;
+        return p;
+    }
+};
 }  // namespace Allocator
 }  // namespace EA
 
-inline void* operator new(unsigned int nSize, EA::Allocator::StackAllocator& allocator) throw();
+inline void* operator new(unsigned int nSize, EA::Allocator::StackAllocator& allocator) throw() { return allocator.Malloc(nSize); }
+inline void operator delete(void*, EA::Allocator::StackAllocator&) throw() {}
 
 namespace EA {
 namespace XHTML {
@@ -52,6 +70,7 @@ public:
 
 class Property {  // size 0x8
 public:
+    Property() : mpNext(0) {}
     virtual void Apply(StyleState* pState) const;
     Property* mpNext;  // +0x4
 };
@@ -135,7 +154,7 @@ private:
     bool MatchSymbolSize7(const void* pTable, int* pValue);       // 0x008f5320 MatchSymbol<...,7>
     bool MatchSymbolSizeFloat(const void* pTable, float* pValue);  // 0x008f5320 MatchSymbol<...,float>
     bool MatchKeyword(const wchar_t* pWord);                      // 0x008f43a0
-    bool LookupListStyleType(unsigned* pType);
+    bool MatchListStyleType(unsigned* pType);   // MatchSymbol over the list-style-type table, inlined
     bool ParseListStyleImage(PropertyList* pList);
     bool ParseListStylePosition(PropertyList* pList);
     void SkipWhitespace();
@@ -197,6 +216,16 @@ extern const char gBorderStyleEnd[];          // 0x0154d9c8
 // ===========================================================================
 // Whitespace skip: clears the pending run and advances the reader.
 // ===========================================================================
+inline bool CSSParser::MatchListStyleType(unsigned* pType) {
+    const wchar_t* pKey = mMatchText.mpBegin;
+    DefinitionRange r;
+    StaticDefEqualRange(&r, gListStyleTypeTable, gListStylePositionTable, &pKey);
+    if (r.mpFirst + 1 != r.mpLast)
+        return false;
+    *pType = r.mpFirst->mValue;
+    Advance();
+    return true;
+}
 inline void CSSParser::SkipWhitespace() {
     while (mToken == TokenWS) {
         wchar_t* pBegin = mpTokenValueBegin;
@@ -471,26 +500,25 @@ bool CSSParser::ParseBorderStyle2(PropertyList* pList) {
 // ===========================================================================
 // 0x008f81b0  EA::XHTML::Style::CSSParser::ParseListStyle
 // ===========================================================================
+// CreatePropertyFunc<unsigned>, inlined here (ParsePosition calls the 0x008f33a0 copy)
+class PropertyFuncUint : public Property {
+public:
+    PropertyFuncUint(void (StyleState::*pSetter)(unsigned), unsigned arg) : mSetter(pSetter), mArg(arg) {}
+    void (StyleState::*mSetter)(unsigned);  // +0x08 (16-byte pointer to member)
+    unsigned mArg;                          // +0x18
+};
+static inline Property* NewPropertyFuncUint(StackAllocator* pAllocator, void (StyleState::*pSetter)(unsigned), unsigned arg) {
+    return new (*pAllocator) PropertyFuncUint(pSetter, arg);
+}
 // @ 0x008f81b0  EA::XHTML::Style::CSSParser::ParseListStyle
 bool CSSParser::ParseListStyle(PropertyList* pList) {
     bool bAny = false;
     for (;;) {
-        if (mToken == TokenIdent) {
-            const wchar_t* pText = mMatchText.mpBegin;
-            unsigned listType = 0;
-            (void)pText;
-            if (LookupListStyleType(&listType)) {
-                Advance();
-                Property* p = CreatePropUint(mAllocator, &StyleState::SetListStyleType, listType);
-                p->mpNext = pList->mpFirst;
-                pList->mpFirst = p;
-            } else if (!ParseListStyleImage(pList)) {
-                if (!ParseListStylePosition(pList))
-                    return false;
-            }
-        } else if (!ParseListStyleImage(pList)) {
-            if (!ParseListStylePosition(pList))
-                return false;
+        unsigned listType;
+        if (mToken == TokenIdent && MatchListStyleType(&listType)) {
+            pList->Add(NewPropertyFuncUint(mAllocator, &StyleState::SetListStyleType, listType));
+        } else if (!ParseListStyleImage(pList) && !ParseListStylePosition(pList)) {
+            return bAny;
         }
         SkipWhitespace();
         bAny = true;
