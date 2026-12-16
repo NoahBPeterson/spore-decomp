@@ -215,13 +215,11 @@ void cSPEditorLimbStructure::SetFeetTargets(bool b)
 void cSPEditorLimbStructure::SetHandsTargets(bool b)
 {
     for (int i = 0, n = mHands.size(); i < n; i++) {
-        cSPEditorLimbJoint* j = mHands[i];
-        float d = j->F_485eb0();
+        float d = mHands[i]->F_485eb0();
         if (d < 0.0f) {
             cSPVector3 v;
-            j->F_485b90(&v);
-            j->mTargetPosition = v;
-            if (b) j->mJointBlock->F_448e90(&j->mTargetPosition, 0);
+            mHands[i]->mTargetPosition = *mHands[i]->F_485b90(&v);
+            if (b) mHands[i]->mJointBlock->F_448e90(&mHands[i]->mTargetPosition, 0);
         }
     }
 }
