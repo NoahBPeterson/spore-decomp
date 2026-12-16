@@ -3846,60 +3846,66 @@ void* EaVec8::eraseAt(void* pos)
     return pos;
 }
 
-// @ 0x00e27060
-void FUN_00e27060(EaPair* first, EaPair* last, int depth, char (*cmp)(const EaPair&, const EaPair&))
-{
-    size_t size = (size_t)((char*)last - (char*)first) & 0xfffffff8;
-
-    for (;;) {
-        if (size < 0xe1 || depth < 1) {
-            if (depth == 0)
-                FUN_00e26530(first, last, last, (void*)cmp);
-            return;
+void FUN_00e27060(EaPair* first, EaPair* last, int depth, char (*cmp)(const EaPair&, const EaPair&)); // 0x00e27060, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e27060 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e27060 {
+    Obj_e27060* mpObject;
+    Ref_e27060(const Ref_e27060& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e27060() { if (mpObject) mpObject->Release(); }
+    Ref_e27060& operator=(const Ref_e27060& x) { return operator=(x.mpObject); }
+    Ref_e27060& operator=(Obj_e27060* pObject) {
+        if (pObject != mpObject) {
+            Obj_e27060* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-
-        EaPair* mid = first + (size / 8) / 2;
-        EaPair* p;
-
-        if (cmp(*first, *mid)) {
-            if (cmp(*last, *(last - 1))) {
-                p = mid;
-            } else if (cmp(*first, *(last - 1))) {
-                p = last - 1;
-            } else {
-                p = first;
-            }
-        } else {
-            if (cmp(*first, *(last - 1)) == 0) {
-                p = first;
-            } else if (cmp(*mid, *(last - 1))) {
-                p = last - 1;
-            } else {
-                p = mid;
-            }
-        }
-
-        // Move the pivot out of the way (ref-counted copy into a temporary).
-        EaPair tmp;
-        tmp.mFirst = p->mFirst;
-        if (tmp.mFirst != 0)
-            ((void(__thiscall*)(void*)) (*(void***)tmp.mFirst)[0])(tmp.mFirst);
-        tmp.mSecond = p->mSecond;
-        if (tmp.mSecond != 0)
-            ((void(__thiscall*)(void*)) (*(void***)tmp.mSecond)[0])(tmp.mSecond);
-
-        EaPair* split = FUN_00e264b0(first, last);
-
-        FUN_00e27060(split, last, depth - 1, cmp);
-
-        last = split;
-        size = (size_t)((char*)split - (char*)first) & 0xfffffff8;
-        if (size <= 0xe0) {
-            if (depth - 1 == 0)
-                FUN_00e26530(first, last, last, (void*)cmp);
-            return;
-        }
+        return *this;
     }
+    operator Obj_e27060*() const { return mpObject; }
+};
+// an 8-byte element: two reference-counted pointers
+struct Pair_e27060 {
+    Ref_e27060 mFirst;
+    Ref_e27060 mSecond;
+};
+typedef bool (*Cmp_e27060)(const Pair_e27060& a, const Pair_e27060& b);
+Pair_e27060* GetPartition_e27060(Pair_e27060* first, Pair_e27060* last, Pair_e27060 pivotValue, Cmp_e27060 compare); // 0x00e264b0 eastl::get_partition
+void PartialSort_e27060(Pair_e27060* first, Pair_e27060* middle, Pair_e27060* last, Cmp_e27060 compare);              // 0x00e26530 eastl::partial_sort
+template <typename T, typename Compare>
+inline const T& Median_e27060(const T& a, const T& b, const T& c, Compare compare)
+{
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+// @ 0x00e27060
+void QuickSortImpl_e27060(Pair_e27060* first, Pair_e27060* last, int kRecursionCount, Cmp_e27060 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Pair_e27060* const position(GetPartition_e27060(first, last,
+            Median_e27060(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e27060(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e27060(first, last, last, compare);
 }
 
 // @ 0x00e27170
