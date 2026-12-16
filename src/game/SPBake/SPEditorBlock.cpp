@@ -685,6 +685,18 @@ class cMWModel_s0043_d690;
 class cSPEditorHandleDeform_s0043_d690;
 }
 namespace SP {
+// AutoRefCount<T> and vector<AutoRefCount<T> > stand-ins (the model world, model and deformation handles).
+template<class T> struct AutoRef_3e0f0 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct HandleRefVec_3e0f0 {
+    AutoRef_3e0f0<cSPEditorHandleDeform_s0043_d690>* mpBegin;
+    AutoRef_3e0f0<cSPEditorHandleDeform_s0043_d690>* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    AutoRef_3e0f0<cSPEditorHandleDeform_s0043_d690>& operator[](int i) { return mpBegin[i]; }
+};
 struct cSPEditorBlockStub {
     char     pad00[0x10];
     cMWModel_s0043_d690* mModel;   // +0x10
@@ -707,14 +719,8 @@ struct cSPEditorBlockStub {
     float    f440;          // +0x440
     float    f444;          // +0x444
     char     pad448[0x6CC - 0x448];
-    struct HandleVec {
-        cSPEditorHandleDeform_s0043_d690** mpBegin;
-        cSPEditorHandleDeform_s0043_d690** mpEnd;
-        int size() const { return (int)(mpEnd - mpBegin); }
-        cSPEditorHandleDeform_s0043_d690*& operator[](int i) { return mpBegin[i]; }
-    };
     union {
-        HandleVec handles;      // +0x6CC
+        HandleRefVec_3e0f0 handles;      // +0x6CC
         struct {
             void** vec6cc;      // +0x6CC
             void** vec6d0;      // +0x6D0
@@ -6037,22 +6043,14 @@ Vec3* cSPEditorBlockStub::F3e080(Vec3* out)
 }
 }  // namespace SP
 
-// @ 0x0043e0f0
 namespace SP {
+// @ 0x0043e0f0
 bool cSPEditorBlockStub::F3e0f0(int* out)
 {
-    IModelWorld* a1;
-    IModelWorld* a2;
-    IModelWorld* w1 = a1;
-    w1 = p18;
-    cMWModel_s0043_d690* m1 = mModel;
-    int n = w1->GetAnimCount(m1, 0);
+    int n = ((AutoRef_3e0f0<IModelWorld>&)p18)->GetAnimCount((AutoRef_3e0f0<cMWModel_s0043_d690>&)mModel, 0);
     if (out != 0 && n > 0) {
-        IModelWorld* w2 = a2;
-        w2 = p18;
-        cMWModel_s0043_d690* m2 = mModel;
         uint32_t ids[32];
-        w2->GetAnimIDs(m2, ids, 0);
+        ((AutoRef_3e0f0<IModelWorld>&)p18)->GetAnimIDs((AutoRef_3e0f0<cMWModel_s0043_d690>&)mModel, ids, 0);
         for (int i = 0; i < n; i++) {
             bool found = false;
             for (int j = 0, c = handles.size(); j < c; j++) {
