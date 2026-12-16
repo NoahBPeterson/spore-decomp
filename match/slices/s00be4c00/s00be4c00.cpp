@@ -160,13 +160,14 @@ struct cObj324 {
   float f258;                         // 0x258
 };
 
+struct false_type_s00be {};
 // eastl-style vector of slots living at self+0x354.
 struct cSlotVec {
   u32* begin;                         // 0x00
   u32* end;                           // 0x04
   u32* cap;                           // 0x08
   void erase(u32* first, u32* last);                  // 0x00e25bd0
-  void Insert3(u32* first, u32* last, void* v);       // 0x00bdf600
+  void Insert3(u32* first, u32* last, false_type_s00be tag);   // 0x00bdf600
 };
 
 // Self object base: only vtable slot 0x84 (post-load hook) is called.
@@ -428,7 +429,8 @@ void __fastcall FUN_00be5700(cRaidBeh* self, void* dummy, cSlotVec* v)
   if (v == s)
     return;
   v->erase(v->begin, v->end);
-  v->Insert3(s->begin, s->end, v);
+  false_type_s00be tag;
+  v->Insert3(s->begin, s->end, tag);
 }
 
 // ---------------------------------------------------------------------------
