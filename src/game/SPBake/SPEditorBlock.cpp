@@ -5926,16 +5926,22 @@ namespace SP {
 void cSPEditorBlock_s0043_cad0::F3d420()
 {
     if (mModel && mBooleanAttributes.test(0x27) && f2bc != -1) {
-        int numBones = p18->GetNumBones(mModel);
-        Transform xf;
-        BoneTransformVec64 bones(numBones);
-        p18->GetBoneTransforms(mModel, bones.data());
-        BoneTransformToTransform(bones.mpBegin + f2bc, &xf);
-        xf.Accumulate(mCSnapBoneTransform1);
-        xf.AccumulateScaled(*p18->GetMeshTransform(mModel));
-        xf.mScale = 1.0f;
-        xf.mChangeCount++;
-        mCSnapBoneTransform2.Assign(&xf);
+        {
+            int q_n23 = p18->GetNumBones(mModel);
+            Transform q_v36;
+            ScratchSlots<3>();
+            fixed_vector<BoneTransform, 64> q_t20(q_n23);
+            p18->GetBoneTransforms(mModel, q_t20.data());
+            BoneTransformToTransform(q_t20.mpBegin + f2bc, &q_v36);
+            ScratchSlots<17>();
+            q_v36.Accumulate(mCSnapBoneTransform1);
+            q_v36.AccumulateScaled(*p18->GetMeshTransform(mModel));
+            ScratchSlots<15>();
+            q_v36.mScale = 1.0f;
+            q_v36.mChangeCount++;
+            mCSnapBoneTransform2.Assign(&q_v36);
+        }
+        ScratchSlots<3>();
     }
 }
 }  // namespace SP
