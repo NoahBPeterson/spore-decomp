@@ -269,14 +269,23 @@ u32* FUN_011f34a0(u32* param_1, int n, int src)
 //  FUN_011f3540 @ 0x011f3540 -- (EAX = creation flags) can we use a D3D vertex buffer?
 // @ 0x011f3540
 // ===================================================================================
+// 1 when a vertex buffer with these flags cannot be used: 0x800000 never can, 0x400000 needs stream offsets
+// (D3DCAPS9::DevCaps2 at +0xd4, bit D3DDEVCAPS2_STREAMOFFSET). The original computes this and returns its negation;
+// the test is reached only from other /GL code, so it takes its flags in eax (ltcg/011f3540.cpp).
+static int CannotUseVertexBuffer_011f3540(u32 flags)
+{
+  if ((flags & 0x800000) == 0)
+  {
+    if ((flags & 0x400000) == 0)
+      return 0;
+    if ((DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1) != 0)
+      return 0;
+  }
+  return 1;
+}
 int FUN_011f3540(u32 flags)
 {
-  if ((flags & 0x800000) != 0)
-    return 0;
-  if ((flags & 0x400000) != 0 &&
-      (DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1) == 0)
-    return 0;
-  return 1;
+  return !CannotUseVertexBuffer_011f3540(flags);
 }
 
 
