@@ -57,45 +57,88 @@ PairIter uninitialized_copy(PairIter first, PairIter last, PairIter dest)
 extern "C" void     __cdecl FUN_0052c8f0(PairIF* dst, uint32_t n, const PairIF* value, uint8_t tag);  // 0x0052c8f0 fill_n (retail passes a fourth, unused byte)
 extern "C" PairIF*  __cdecl FUN_004554f0(const PairIF* first, const PairIF* last, PairIF* dest);       // 0x004554f0 copy
 
+// eastl's DoInsertValues helpers for PairIF, as retail's /Od body inlines them
+namespace if_530db0 {
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<PairIF*>
+    PairIF* mIterator;
+    explicit GenericIterator(PairIF* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x005311a0
+void UninitFillNImpl(GenericIterator first, uint32_t n, const PairIF& value, false_type_);                        // 0x0052c8f0
+inline void uninitialized_copy(PairIF* first, PairIF* last, PairIF* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(PairIF* first, uint32_t n, const PairIF& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static PairIF* do_copy(PairIF* first, PairIF* last, PairIF* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(PairIF* first, PairIF* last, PairIF* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void fill(PairIF* first, PairIF* last, const PairIF& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+inline void DoFree(PairIF* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(PairIF));
+}
+}  // namespace if_530db0
+
 // @ 0x00530db0
 void VectorIF::DoInsertValues(PairIF* position, uint32_t n, const PairIF& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        if (n != 0) {
-            PairIF temp = value;
-            uint32_t nExtra = (uint32_t)(mpEnd - position);
-            PairIF* oldEnd = mpEnd;
+        if (n > 0) {
+            const PairIF temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            PairIF* const pEnd = mpEnd;
             if (n < nExtra) {
-                uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
-                mpEnd = mpEnd + n;
-                PairIF* src = oldEnd - n;
-                PairIF* dst = oldEnd;
-                while (src != position) {
-                    --src;
-                    --dst;
-                    *dst = *src;
-                }
-                for (PairIF* p = position; p != position + n; ++p)
-                    *p = temp;
+                if_530db0::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                if_530db0::CopyBackward(position, pEnd - n, pEnd);
+                if_530db0::fill(position, position + n, temp);
             } else {
-                FUN_0052c8f0(mpEnd, n - nExtra, &temp, 0);
-                mpEnd = mpEnd + (n - nExtra);
-                uninitialized_copy(position, oldEnd, mpEnd);
-                mpEnd = mpEnd + nExtra;
-                for (PairIF* p = position; p != oldEnd; ++p)
-                    *p = temp;
+                if_530db0::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                if_530db0::uninitialized_copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                if_530db0::fill(position, pEnd, temp);
             }
         }
     } else {
-        uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
-        uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        PairIF* pNewData = nNewSize ? (PairIF*)EASTL_Allocate(mAlloc, nNewSize << 3, 4, 0) : 0;
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        PairIF* const pNewData = nNewSize ? (PairIF*)EASTL_Allocate(mAlloc, nNewSize * sizeof(PairIF), 4, 0) : 0;
         PairIF* pNewEnd = FUN_004554f0(mpBegin, position, pNewData);
-        FUN_0052c8f0(pNewEnd, n, &value, 0);
+        ScratchSlots<8>();
+        if_530db0::uninitialized_fill_n_ptr(pNewEnd, n, value);
         pNewEnd = FUN_004554f0(position, mpEnd, pNewEnd + n);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            EASTL_allocator_deallocate(mpBegin);
+        ScratchSlots<8>();
+        if_530db0::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
