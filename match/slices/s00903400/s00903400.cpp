@@ -720,8 +720,8 @@ void reportDefault_caller(XmlParser* parser, const ENCODING* enc, const char* s,
 // 0x00903c60 -- storeAtts-ish table insert
 // ---------------------------------------------------------------------------
 // @ 0x00903c60
-int XmlStoreAttsTableInsert(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID* attId, char isCdata,
-                           char isId, const ushort* value)
+static __declspec(noinline) int XmlStoreAttsTableInsert(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID* attId,
+                                                      char isCdata, char isId, const ushort* value)
 {
     // expat defineAttribute: type in esi, isId in dl, parser in ebx; stack: attId, isCdata, value.
     if (value || isId) {
@@ -755,6 +755,13 @@ int XmlStoreAttsTableInsert(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID*
         attId->maybeTokenized = 1;
     type->nDefaultAtts += 1;
     return 1;
+}
+
+// same-TU stand-in caller (expat's doProlog calls defineAttribute)
+int XmlStoreAttsTableInsert_caller(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID* attId, char isCdata,
+                                   char isId, const ushort* value)
+{
+    return XmlStoreAttsTableInsert(parser, type, attId, isCdata, isId, value);
 }
 
 // ---------------------------------------------------------------------------
