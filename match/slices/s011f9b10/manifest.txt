@@ -22,3 +22,4 @@ slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransformConstantB@@YAXIIH@Z  011
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransposedMatrixA@@YAXIIH@Z  011fa920  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransposedMatrixB@@YAXIIH@Z  011fa9d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetMatrixA5B8@@YAXIIH@Z  011faa80  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?D3D9UpdateSoftStateBehaviour@BuildState@@QAEXIH@Z  011f9c50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

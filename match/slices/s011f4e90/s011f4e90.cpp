@@ -694,16 +694,18 @@ u32 FUN_011f5a40(void)
   g_vtxFreeHead = 0;
   if (g_vtxPoolSize == 0)
     return 1;
+  u32 ok = 1;
   g_vtxCurSlot = 0;
-  u32 off = 0;
-  do {
+  for (u32 off = 0; off < 0x30; off += 0xc) {
     if (FUN_011f56b0(g_vtxPoolSize, (void**)((u8*)g_vtxSlots + off), 0) < 0)
-      return 0;
+    {
+      ok = 0;
+      break;
+    }
     *(u32*)((u8*)g_vtxSlots + off + 4) = g_vtxPoolSize;
     *(u32*)((u8*)g_vtxSlots + off + 8) = 0;
-    off += 0xc;
-  } while (off < 0x30);
-  return 1;
+  }
+  return ok;
 }
 
 
