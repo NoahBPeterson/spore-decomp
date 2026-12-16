@@ -938,7 +938,8 @@ struct HMap {
     HIter* FindRet(void* out, const void* key);         // 0x007e2ea0 (same function; callers that read eax)
     void Find2(void* out, const void* key);             // 0x0041fb20
     uint32_t EraseKey(const unsigned __int64* key);     // 0x006a43b0
-    HIter* Erase(HIter* ret, HIter pos);                // 0x006a4450 (hidden return slot pushed explicitly)
+    HIter Erase(HIter pos);                             // 0x006a4450
+    __forceinline void Erase(HIter* out, HIter pos) { *out = Erase(pos); }
     void ClearBuckets(void** b, uint32_t n);       // 0x042a7b0 (thiscall)
 };
 struct HashMapKey8 {
@@ -1438,21 +1439,21 @@ uint32_t HMap::EraseKey(const unsigned __int64* key)
     return before - mnElementCount;
 }
 
-// @ 0x006a4450
-HIter* HMap::Erase(HIter* ret, HIter pos)
+// @ 0x006a4450 ?Erase@HMap@@QAE?AUHIter@@U2@@Z
+HIter HMap::Erase(HIter pos)
 {
-    HNode* node = static_cast<HNode*>(pos.node);
-    ret->bucket = pos.bucket;
-    ret->node = node->mpNext;
-    while (!ret->node) {
-        ++ret->bucket;
-        ret->node = *ret->bucket;
+    HIter result(pos);
+    result.node = static_cast<const HNode*>(result.node)->mpNext;
+    while (!result.node) {
+        ++result.bucket;
+        result.node = *result.bucket;
     }
     HNode** pBucket = (HNode**)pos.bucket;
-    if (*pBucket == node) {
-        *pBucket = node->mpNext;
+    HNode* prev = *pBucket;
+    HNode* node = static_cast<HNode*>(pos.node);
+    if (prev == node) {
+        *pBucket = prev->mpNext;
     } else {
-        HNode* prev = *pBucket;
         HNode* cur = prev->mpNext;
         while (cur != node) {
             prev = cur;
@@ -1460,11 +1461,12 @@ HIter* HMap::Erase(HIter* ret, HIter pos)
         }
         prev->mpNext = cur->mpNext;
     }
-    if (node->mpValue)
-        static_cast<IReleasable*>(node->mpValue)->Release();
+    IReleasable* value = static_cast<IReleasable*>(node->mpValue);
+    if (value)
+        value->Release();
     operator delete[](node);
     --mnElementCount;
-    return ret;
+    return result;
 }
 
 // @ 0x006a44d0
