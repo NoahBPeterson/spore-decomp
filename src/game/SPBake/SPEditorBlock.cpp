@@ -2652,6 +2652,7 @@ struct cSPEditorBlock_s0044_8380 {
     cSPVector3 mPosition;                       // +0x48
     char pad54[0x33c - 0x54];
     void* mField33c;                            // +0x33c
+    void* GetField33c() { return mField33c; }
     BlockList_s0044_8380 mChildBlockList;                  // +0x340
     char pad350[0x3e0 - 0x350];
     AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380> mSymmetricBlock;   // +0x3e0
@@ -7743,14 +7744,14 @@ void cSPEditorBlock_s0044_7150::InitializeHandleData(cPropertyList_s0044_7150* p
 namespace SP {
 float cSPEditorBlock_s0044_8380::GetEffectsMaskScale()
 {
-    float result;
-    float a = mField33c != 0 ? 1.0f : 0.6f;
+    float v;
+    float a = GetField33c() != 0 ? 1.0f : 0.6f;
     float b = mEditorModel ? mEditorModel->GetScale() : 1.0f;
     if (mFlags.test(0x22))
-        result = 0.04f * a * b * 2.0f;
+        v = 0.04f * a * b * 2.0f;
     else
-        result = 0.04f * a * b;
-    return result;
+        v = 0.04f * a * b;
+    return v;
 }
 }  // namespace SP
 
