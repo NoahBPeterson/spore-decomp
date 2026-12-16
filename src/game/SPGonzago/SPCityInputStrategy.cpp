@@ -1798,6 +1798,46 @@ struct CamMgr_00cf2330 {
 };
 struct MsgOwner_00cf2330 {
 };
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_cf2200 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_cf2200 {
+    Obj_cf2200* mpObject;
+    Ref_cf2200(const Ref_cf2200& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_cf2200() { if (mpObject) mpObject->Release(); }
+    Ref_cf2200& operator=(const Ref_cf2200& x) { return operator=(x.mpObject); }
+    Ref_cf2200& operator=(Obj_cf2200* pObject) {
+        if (pObject != mpObject) {
+            Obj_cf2200* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_cf2200*() const { return mpObject; }
+};
+struct Cmp_cf2200 { float x, y, z; Cmp_cf2200(const Cmp_cf2200& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+const Ref_cf2200& Median_cf2200(const Ref_cf2200& a, const Ref_cf2200& b, const Ref_cf2200& c, Cmp_cf2200 compare);     // 0x00cf1280 eastl::median
+Ref_cf2200* GetPartition_cf2200(Ref_cf2200* first, Ref_cf2200* last, Ref_cf2200 pivotValue, Cmp_cf2200 compare);       // 0x00cf2010 eastl::get_partition
+void PartialSort_cf2200(Ref_cf2200* first, Ref_cf2200* middle, Ref_cf2200* last, Cmp_cf2200 compare);              // 0x00cf20b0 eastl::partial_sort
+// @ 0x00cf2200
+void QuickSortImpl_cf2200(Ref_cf2200* first, Ref_cf2200* last, int kRecursionCount, Cmp_cf2200 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_cf2200* const position(GetPartition_cf2200(first, last,
+            Median_cf2200(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_cf2200(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_cf2200(first, last, last, compare);
+}
+
 // @ 0x00cf2330
 void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
 {

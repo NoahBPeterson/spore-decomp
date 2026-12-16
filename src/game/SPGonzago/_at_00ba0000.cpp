@@ -3661,21 +3661,17 @@ void InsertionSortC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, con
 // @ 0x00ba7880
 void InsertionSortSimpleC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, const ElemC*))
 {
-    if (first == last)
-        return;
-    for (ElemC* iNext = first + 1; iNext != last; ++iNext) {
-        ElemC temp = *iNext;
-        ElemC* p = iNext - 1;
-        if (!compare(&temp, p)) {
-            *iNext = temp;
-            continue;
-        }
-        do {
-            *(*((ElemC**)&p + 1)) = *p;
-        } while (compare(&temp, --p));
-        *(p + 1) = temp;
+    // eastl::insertion_sort_simple (unguarded)
+    for (ElemC* current = first; current != last; ++current) {
+        ElemC* end = current;
+        ElemC* prev = current;
+        const ElemC temp(*current);
+        for (--prev; compare(&temp, prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
 
 // @ 0x00ba7920
 Elem16* UninitMove16(Elem16* first, Elem16* last, Elem16* dst)

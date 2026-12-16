@@ -2855,57 +2855,48 @@ void cSocialBandPool::ReleaseObject(uint32_t nIndex)
         mnTailIndex = ((::S*)this)->FUN_00d9d840(nIndex);
 }
 
+void Fd9ec20(int* first, int* last, CompareFn cmp); // 0x00d9ec20, the old view for the callers
+struct CreatureV3 {
+    float x, y, z;
+    CreatureV3(const CreatureV3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// a 32-byte record: a 4-byte key and seven floats (memberwise copy, block assignment)
+struct CreatureRec {
+    unsigned int mKey;
+    CreatureV3 mA;
+    CreatureV3 mB;
+    float mC;
+};
+typedef bool (*CreatureCmp)(const CreatureRec& a, const CreatureRec& b);
 // @ 0x00d9ec20
-void Fd9ec20(int* first, int* last, CompareFn cmp)
+void InsertionSort_d9ec20(CreatureRec* first, CreatureRec* last, CreatureCmp compare)
 {
-    if (first == last)
-        return;
-    int* cur = first + 8;
-    if (cur == last)
-        return;
-    do {
-        int tmp[8];
-        for (int i = 0; i < 8; ++i)
-            tmp[i] = cur[i];
-        int* p = cur;
-        while (p != first) {
-            int* prev = p - 8;
-            if (!cmp(tmp, prev))
-                break;
-            for (int i = 0; i < 8; ++i)
-                p[i] = prev[i];
-            p = prev;
+    // eastl::insertion_sort
+    if (first != last) {
+        CreatureRec *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const CreatureRec temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        for (int i = 0; i < 8; ++i)
-            p[i] = tmp[i];
-        cur += 8;
-    } while (cur != last);
+    }
 }
 
+void Fd9ed10(int* first, int* last, CompareFn cmp); // 0x00d9ed10, the old view for the callers
 // @ 0x00d9ed10
-void Fd9ed10(int* first, int* last, CompareFn cmp)
+void InsertionSortSimple_d9ed10(CreatureRec* first, CreatureRec* last, CreatureCmp compare)
 {
-    if (first == last)
-        return;
-    int* cur = first;
-    do {
-        int tmp[8];
-        for (int i = 0; i < 8; ++i)
-            tmp[i] = cur[i];
-        int* p = cur;
-        int* prev = p - 8;
-        bool more = cmp(tmp, prev);
-        while (more) {
-            for (int i = 0; i < 8; ++i)
-                p[i] = prev[i];
-            p = prev;
-            prev = p - 8;
-            more = cmp(tmp, prev);
-        }
-        for (int i = 0; i < 8; ++i)
-            p[i] = tmp[i];
-        cur += 8;
-    } while (cur + 5 != last);
+    // eastl::insertion_sort_simple (unguarded)
+    for (CreatureRec* current = first; current != last; ++current) {
+        CreatureRec* end = current;
+        CreatureRec* prev = current;
+        const CreatureRec temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
 }
 
 struct CreatureHeapEntry {

@@ -956,22 +956,94 @@ void* cTargetList::FindTargetThunk()
     return FindTarget((char*)this + 0x28);
 }
 
-// @ 0x00c7d940
-void __cdecl SortRec(void** a, void** b, int depth, Vec3_s00c7_d120 v)
-{
-    while ((((char*)b - (char*)a) & ~3) > 0x70 && depth > 0) {
-        void** p = (void**)FUN_00af9e60(a, a + (b - a) / 2, b - 1, v);
-        void* pivot = *p;
-        if (pivot)
-            RefAddRef(pivot);
-        void** mid = Partition(a, b, pivot, v);
-        --depth;
-        SortRec(mid, b, depth, v);
-        b = mid;
+void __cdecl SortRec(void** a, void** b, int depth, Vec3_s00c7_d120 v); // 0x00c7d940, the old view for the callers
+// the object's reference counting lives in vtable slots 0xbc/0xc0
+struct Obj_c7d940 {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v1a();
+    virtual void v1b();
+    virtual void v1c();
+    virtual void v1d();
+    virtual void v1e();
+    virtual void v1f();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v2a();
+    virtual void v2b();
+    virtual void v2c();
+    virtual void v2d();
+    virtual void v2e();
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c7d940 {
+    Obj_c7d940* mpObject;
+    Ref_c7d940(const Ref_c7d940& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c7d940() { if (mpObject) mpObject->Release(); }
+    Ref_c7d940& operator=(const Ref_c7d940& x) { return operator=(x.mpObject); }
+    Ref_c7d940& operator=(Obj_c7d940* pObject) {
+        if (pObject != mpObject) {
+            Obj_c7d940* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    if (depth == 0)
-        HeapOps(a, b, b, v);
+    operator Obj_c7d940*() const { return mpObject; }
+};
+struct Cmp_c7d940 { float x, y, z; Cmp_c7d940(const Cmp_c7d940& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+const Ref_c7d940& Median_c7d940(const Ref_c7d940& a, const Ref_c7d940& b, const Ref_c7d940& c, Cmp_c7d940 compare);     // 0x00af9e60 eastl::median
+Ref_c7d940* GetPartition_c7d940(Ref_c7d940* first, Ref_c7d940* last, Ref_c7d940 pivotValue, Cmp_c7d940 compare);       // 0x00c7d8a0 eastl::get_partition
+void PartialSort_c7d940(Ref_c7d940* first, Ref_c7d940* middle, Ref_c7d940* last, Cmp_c7d940 compare);              // 0x00b95fe0 eastl::partial_sort
+// @ 0x00c7d940
+void QuickSortImpl_c7d940(Ref_c7d940* first, Ref_c7d940* last, int kRecursionCount, Cmp_c7d940 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_c7d940* const position(GetPartition_c7d940(first, last,
+            Median_c7d940(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_c7d940(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_c7d940(first, last, last, compare);
 }
+
 
 // @ 0x00c7da70
 bool cTargetList::HasKey(void* obj)

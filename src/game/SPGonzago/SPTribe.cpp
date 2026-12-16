@@ -5110,19 +5110,52 @@ cPointerBlockIter* FUN_00c908a0(void* local, V4 a, V4 b, V4 c)
     return p;
 }
 
-// @ 0x00c90920
 namespace SP {
-void __cdecl insertion_sort(tVec3** pFirst, tVec3** pLast, void* pCompare)
+// a point whose copy constructor copies member by member
+struct TribePoint {
+    float mX, mY, mZ;
+    TribePoint(const TribePoint& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
+};
+// orders points by their squared distance from a reference point
+struct TribeNearerTo {
+    TribePoint mP;
+    bool operator()(const TribePoint& a, const TribePoint& b) const
+    {
+        const float ax = mP.mX - a.mX, ay = mP.mY - a.mY, az = mP.mZ - a.mZ;
+        const float bx = mP.mX - b.mX, by = mP.mY - b.mY, bz = mP.mZ - b.mZ;
+        return ay * ay + (az * az + ax * ax) < bx * bx + by * by + bz * bz;
+    }
+};
+// @ 0x00c90920
+void __cdecl InsertionSort_c90920(TribePoint* first, TribePoint* last, TribeNearerTo compare)
 {
-    (void)pFirst; (void)pLast; (void)pCompare;
+    // eastl::insertion_sort
+    if (first != last) {
+        TribePoint *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const TribePoint temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
 }
 }  // namespace SP
 
-// @ 0x00c90a40
 namespace SP {
-void __cdecl insertion_sort(tVec3** pFirst, tVec3** pLast)
+// @ 0x00c90a40
+void __cdecl InsertionSortSimple_c90a40(TribePoint* first, TribePoint* last, TribeNearerTo compare)
 {
-    (void)pFirst; (void)pLast;
+    // eastl::insertion_sort_simple (unguarded)
+    for (TribePoint* current = first; current != last; ++current) {
+        TribePoint* end = current;
+        TribePoint* prev = current;
+        const TribePoint temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
 }
 }  // namespace SP
 
@@ -6396,21 +6429,37 @@ template <> SpVector<Vector3_s00c9_47d0>& SpVector<Vector3_s00c9_47d0>::operator
     return *this;
 }
 
-// @ 0x00c94ec0
 namespace eastl {
-Vector3_s00c9_47d0* quick_sort_impl(Vector3_s00c9_47d0* first, Vector3_s00c9_47d0* last, int depth, SP::ComparePositions compare)
-{
-    while (last - first > 0x1c && depth > 0) {
-        Vector3_s00c9_47d0* pPivot = SelectPivot(first, first + (last - first) / 2, last - 1, compare);
-        const Vector3_s00c9_47d0 pivot = *pPivot;
-        Vector3_s00c9_47d0* pCut = PartitionRange(first, last, pivot, compare);
-        --depth;
-        quick_sort_impl(pCut, last, depth, compare);
-        last = pCut;
+Vector3_s00c9_47d0* quick_sort_impl(Vector3_s00c9_47d0* first, Vector3_s00c9_47d0* last, int depth, SP::ComparePositions compare); // 0x00c94ec0, the old view for the callers
+// a point whose copy constructor copies member by member
+struct Point_c94ec0 {
+    float mX, mY, mZ;
+    Point_c94ec0(const Point_c94ec0& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
+};
+// orders points by their squared distance from a reference point
+struct NearerTo_c94ec0 {
+    Point_c94ec0 mP;
+    bool operator()(const Point_c94ec0& a, const Point_c94ec0& b) const
+    {
+        const float ax = mP.mX - a.mX, ay = mP.mY - a.mY, az = mP.mZ - a.mZ;
+        const float bx = mP.mX - b.mX, by = mP.mY - b.mY, bz = mP.mZ - b.mZ;
+        return ay * ay + (az * az + ax * ax) < bx * bx + by * by + bz * bz;
     }
-    if (depth == 0)
-        InsertionSort(first, last, compare);
-    return first;
+};
+const Point_c94ec0& Median_c94ec0(const Point_c94ec0& a, const Point_c94ec0& b, const Point_c94ec0& c, NearerTo_c94ec0 compare);   // 0x00c90b40 eastl::median
+Point_c94ec0* GetPartition_c94ec0(Point_c94ec0* first, Point_c94ec0* last, Point_c94ec0 pivotValue, NearerTo_c94ec0 compare);   // 0x00c940d0 eastl::get_partition
+void PartialSort_c94ec0(Point_c94ec0* first, Point_c94ec0* middle, Point_c94ec0* last, NearerTo_c94ec0 compare);   // 0x00c94270 eastl::partial_sort
+// @ 0x00c94ec0
+void QuickSortImpl_c94ec0(Point_c94ec0* first, Point_c94ec0* last, int kRecursionCount, NearerTo_c94ec0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Point_c94ec0* const position(GetPartition_c94ec0(first, last, Median_c94ec0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_c94ec0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_c94ec0(first, last, last, compare);
 }
 }  // namespace eastl
 

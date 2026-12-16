@@ -2621,98 +2621,64 @@ void* __cdecl FUN_00e23ee0(void* first, void* last, u32* key)
   return first;
 }
 
+void __cdecl FUN_00e23f30(void* first, void* last, u8(__cdecl* pred)(void*, void*)); // 0x00e23f30, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct PosseObj {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct PosseRef {
+    PosseObj* mpObject;
+    PosseRef(const PosseRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~PosseRef() { if (mpObject) mpObject->Release(); }
+    PosseRef& operator=(const PosseRef& x) { return operator=(x.mpObject); }
+    PosseRef& operator=(PosseObj* pObject) {
+        if (pObject != mpObject) {
+            PosseObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator PosseObj*() const { return mpObject; }
+};
+// an 8-byte element: two reference-counted pointers
+struct PossePair {
+    PosseRef mFirst;
+    PosseRef mSecond;
+};
+typedef bool (*PosseCmp)(const PossePair& a, const PossePair& b);
 // @ 0x00e23f30
-void __cdecl FUN_00e23f30(void* first, void* last, u8(__cdecl* pred)(void*, void*))
+void InsertionSort_e23f30(PossePair* first, PossePair* last, PosseCmp compare)
 {
-  if (first == last) return;
-  for (void* cur = (char*)first + 8; cur != last; cur = (char*)cur + 8) {
-    Ref local0 = *(Ref*)cur;
-    if (local0) ((TFv)(*(void***)local0)[0])(local0);
-    Ref local1 = *(Ref*)((char*)cur + 4);
-    if (local1) ((TFv)(*(void***)local1)[0])(local1);
-    void* hole = cur;
-    while (hole != first) {
-      void* prev = (char*)hole - 8;
-      if (!pred(&local0, prev)) break;
-      /* shift prev into hole */
-      Ref os0 = *(Ref*)hole;
-      Ref ns0 = *(Ref*)prev;
-      if (ns0 != os0) {
-        if (ns0) ((TFv)(*(void***)ns0)[0])(ns0);
-        *(Ref*)hole = ns0;
-        if (os0) ((TFv)(*(void***)os0)[1])(os0);
-      }
-      Ref os1 = *(Ref*)((char*)hole + 4);
-      Ref ns1 = *(Ref*)((char*)prev + 4);
-      if (ns1 != os1) {
-        if (ns1) ((TFv)(*(void***)ns1)[0])(ns1);
-        *(Ref*)((char*)hole + 4) = ns1;
-        if (os1) ((TFv)(*(void***)os1)[1])(os1);
-      }
-      hole = prev;
+    // eastl::insertion_sort
+    if (first != last) {
+        PossePair *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const PossePair temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
     }
-    /* place local into hole */
-    Ref d0 = *(Ref*)hole;
-    if (local0 != d0) {
-      if (local0) ((TFv)(*(void***)local0)[0])(local0);
-      *(Ref*)hole = local0;
-      if (d0) ((TFv)(*(void***)d0)[1])(d0);
-    }
-    Ref d1 = *(Ref*)((char*)hole + 4);
-    if (local1 != d1) {
-      if (local1) ((TFv)(*(void***)local1)[0])(local1);
-      *(Ref*)((char*)hole + 4) = local1;
-      if (d1) ((TFv)(*(void***)d1)[1])(d1);
-    }
-    if (local1) ((TFv)(*(void***)local1)[1])(local1);
-    if (local0) ((TFv)(*(void***)local0)[1])(local0);
-  }
 }
 
+void __cdecl FUN_00e240b0(void* first, void* last, u8(__cdecl* pred)(void*, void*)); // 0x00e240b0, the old view for the callers
 // @ 0x00e240b0
-void __cdecl FUN_00e240b0(void* first, void* last, u8(__cdecl* pred)(void*, void*))
+void InsertionSortSimple_e240b0(PossePair* first, PossePair* last, PosseCmp compare)
 {
-  for (void* cur = first; cur != last; cur = (char*)cur + 8) {
-    Ref local0 = *(Ref*)cur;
-    if (local0) ((TFv)(*(void***)local0)[0])(local0);
-    Ref local1 = *(Ref*)((char*)cur + 4);
-    if (local1) ((TFv)(*(void***)local1)[0])(local1);
-    void* hole = (char*)cur - 8;
-    u8 go = pred(&local0, hole);
-    while (go) {
-      Ref os0 = *(Ref*)cur;
-      Ref ns0 = *(Ref*)hole;
-      if (ns0 != os0) {
-        if (ns0) ((TFv)(*(void***)ns0)[0])(ns0);
-        *(Ref*)cur = ns0;
-        if (os0) ((TFv)(*(void***)os0)[1])(os0);
-      }
-      Ref os1 = *(Ref*)((char*)cur + 4);
-      Ref ns1 = *(Ref*)((char*)hole + 4);
-      if (ns1 != os1) {
-        if (ns1) ((TFv)(*(void***)ns1)[0])(ns1);
-        *(Ref*)((char*)cur + 4) = ns1;
-        if (os1) ((TFv)(*(void***)os1)[1])(os1);
-      }
-      cur = hole;
-      hole = (char*)hole - 8;
-      go = pred(&local0, hole);
+    // eastl::insertion_sort_simple (unguarded)
+    for (PossePair* current = first; current != last; ++current) {
+        PossePair* end = current;
+        PossePair* prev = current;
+        const PossePair temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
-    Ref d0 = *(Ref*)cur;
-    if (local0 != d0) {
-      if (local0) ((TFv)(*(void***)local0)[0])(local0);
-      *(Ref*)cur = local0;
-      if (d0) ((TFv)(*(void***)d0)[1])(d0);
-    }
-    Ref d1 = *(Ref*)((char*)cur + 4);
-    if (local1 != d1) {
-      if (local1) ((TFv)(*(void***)local1)[0])(local1);
-      *(Ref*)((char*)cur + 4) = local1;
-      if (d1) ((TFv)(*(void***)d1)[1])(d1);
-    }
-    if (local1) ((TFv)(*(void***)local1)[1])(local1);
-    if (local0) ((TFv)(*(void***)local0)[1])(local0);
-  }
 }
 
 // @ 0x00e24220
@@ -3632,26 +3598,28 @@ void* __cdecl FUN_00e264b0(char* first, char* last, char** out1, char** out2, vo
   return first;
 }
 
-// @ 0x00e26530
-void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred)
+void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred); // 0x00e26530, the old view for the callers
+void MakeHeap_e26530(PossePair* first, PossePair* last, PosseCmp compare);   // 0x00e25f40 eastl::make_heap
+void AdjustHeap_e26530(PossePair* first, int topPosition, int heapSize, int position, PossePair value, PosseCmp compare); // 0x00e25240 eastl::adjust_heap
+void PopHeap_e26530(PossePair* first, PossePair* last, PosseCmp compare);    // 0x00e253c0 eastl::pop_heap
+inline void SortHeap_e26530(PossePair* first, PossePair* last, PosseCmp compare)
 {
-  unsigned char (*fn)(void*, void*) = (unsigned char (*)(void*, void*))pred;
-  FUN_00e25f40(first, last, pred);
-  char* i = last;
-  for (; i < end; i += 8) {
-    if (!fn(i, first)) continue;
-    char* a = *(char**)i;
-    char* b = *(char**)(i + 4);
-    RefRelease(a); RefRelease(b);
-    char* fa = *(char**)first;
-    char* fb = *(char**)(first + 4);
-    if (fa != a) { RefRelease(a); *(char**)i = fa; }
-    if (fb != b) { RefRelease(b); *(char**)(i + 4) = fb; }
-    FUN_00e25240(first, 0, (int)((char*)last - (char*)first) >> 3, 0);
-    RefRelease(b); RefRelease(a);
-  }
-  for (; (int)((last - first) & 0xfffffff8) > 8; last -= 8)
-    FUN_00e253c0(first, last, pred);
+    for (; (last - first) > 1; --last)
+        PopHeap_e26530(first, last, compare);
+}
+// @ 0x00e26530
+void PartialSort_e26530(PossePair* first, PossePair* middle, PossePair* last, PosseCmp compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e26530(first, middle, compare);
+    for (PossePair* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const PossePair temp(*i);
+            *i = *first;
+            AdjustHeap_e26530(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e26530(first, middle, compare);
 }
 
 // @ 0x00e26680
@@ -3822,60 +3790,38 @@ void* EaVec8::eraseAt(void* pos)
     return pos;
 }
 
-// @ 0x00e27060
-void FUN_00e27060(EaPair* first, EaPair* last, int depth, char (*cmp)(const EaPair&, const EaPair&))
+void FUN_00e27060(EaPair* first, EaPair* last, int depth, char (*cmp)(const EaPair&, const EaPair&)); // 0x00e27060, the old view for the callers
+PossePair* GetPartition_e27060(PossePair* first, PossePair* last, PossePair pivotValue, PosseCmp compare); // 0x00e264b0 eastl::get_partition
+void PartialSort_e27060(PossePair* first, PossePair* middle, PossePair* last, PosseCmp compare);              // 0x00e26530 eastl::partial_sort
+template <typename T, typename Compare>
+inline const T& Median_e27060(const T& a, const T& b, const T& c, Compare compare)
 {
-    size_t size = (size_t)((char*)last - (char*)first) & 0xfffffff8;
-
-    for (;;) {
-        if (size < 0xe1 || depth < 1) {
-            if (depth == 0)
-                FUN_00e26530(first, last, last, (void*)cmp);
-            return;
-        }
-
-        EaPair* mid = first + (size / 8) / 2;
-        EaPair* p;
-
-        if (cmp(*first, *mid)) {
-            if (cmp(*last, *(last - 1))) {
-                p = mid;
-            } else if (cmp(*first, *(last - 1))) {
-                p = last - 1;
-            } else {
-                p = first;
-            }
-        } else {
-            if (cmp(*first, *(last - 1)) == 0) {
-                p = first;
-            } else if (cmp(*mid, *(last - 1))) {
-                p = last - 1;
-            } else {
-                p = mid;
-            }
-        }
-
-        // Move the pivot out of the way (ref-counted copy into a temporary).
-        EaPair tmp;
-        tmp.mFirst = p->mFirst;
-        if (tmp.mFirst != 0)
-            ((void(__thiscall*)(void*)) (*(void***)tmp.mFirst)[0])(tmp.mFirst);
-        tmp.mSecond = p->mSecond;
-        if (tmp.mSecond != 0)
-            ((void(__thiscall*)(void*)) (*(void***)tmp.mSecond)[0])(tmp.mSecond);
-
-        EaPair* split = FUN_00e264b0(first, last);
-
-        FUN_00e27060(split, last, depth - 1, cmp);
-
-        last = split;
-        size = (size_t)((char*)split - (char*)first) & 0xfffffff8;
-        if (size <= 0xe0) {
-            if (depth - 1 == 0)
-                FUN_00e26530(first, last, last, (void*)cmp);
-            return;
-        }
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
     }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+// @ 0x00e27060
+void QuickSortImpl_e27060(PossePair* first, PossePair* last, int kRecursionCount, PosseCmp compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        PossePair* const position(GetPartition_e27060(first, last,
+            Median_e27060(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e27060(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e27060(first, last, last, compare);
 }
 
 // @ 0x00e27170

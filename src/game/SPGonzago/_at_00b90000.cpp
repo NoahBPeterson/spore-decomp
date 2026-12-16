@@ -2905,27 +2905,95 @@ int* FUN_00b93bf0(int* begin, int* end, int* out)
     return out;
 }
 
-// @ 0x00b93cc0
-void FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz)
-{
-    int* old = (int*)slot[-1];
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xbc / 4])((void*)old);
-    int* nw = (int*)*arr;
-    int* prev = (int*)slot[-1];
-    if (nw != prev) {
-        if (nw != 0)
-            ((TCV)(*(void***)nw)[0xbc / 4])((void*)nw);
-        slot[-1] = (int)nw;
-        if (prev != 0)
-            ((TCV)(*(void***)prev)[0xc0 / 4])((void*)prev);
+void FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz); // 0x00b93cc0, the old view for the callers
+// the object's reference counting lives in vtable slots 0xbc/0xc0
+struct HeapObj {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v1a();
+    virtual void v1b();
+    virtual void v1c();
+    virtual void v1d();
+    virtual void v1e();
+    virtual void v1f();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v2a();
+    virtual void v2b();
+    virtual void v2c();
+    virtual void v2d();
+    virtual void v2e();
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct HeapRef {
+    HeapObj* mpObject;
+    HeapRef(const HeapRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef() { if (mpObject) mpObject->Release(); }
+    HeapRef& operator=(const HeapRef& x) { return operator=(x.mpObject); }
+    HeapRef& operator=(HeapObj* pObject) {
+        if (pObject != mpObject) {
+            HeapObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xbc / 4])((void*)old);
-    FUN_00b93a90(arr, 0, (int)(slot - arr) - 1, 0, old, fx, fy, fz);
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xc0 / 4])((void*)old);
+    operator HeapObj*() const { return mpObject; }
+};
+struct HeapVec3 {
+    float x, y, z;
+    HeapVec3(const HeapVec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_b93cc0 {
+    HeapVec3 mP;
+    bool operator()(HeapObj* a, HeapObj* b) const;   // 0x00000000
+};
+void AdjustHeap_b93cc0(HeapRef* first, int topPosition, int heapSize, int position, HeapRef value, Cmp_b93cc0 compare); // 0x00b93a90 eastl::adjust_heap
+// @ 0x00b93cc0
+void PopHeap_b93cc0(HeapRef* first, HeapRef* last, Cmp_b93cc0 compare)
+{
+    // eastl::pop_heap
+    const HeapRef tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_b93cc0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+
 
 // @ 0x00b93dc0
 extern "C" float FUN_00b93dc0(void* self, int mode)
@@ -3341,22 +3409,33 @@ CB::CB()
 CB::~CB()
 {}
 
+// eastl::make_heap over ref-counted handles (AddRef = vtable +0xbc) with a 12-byte by-value comparator (three
+// floats, a reference point): each parent is copied straight into adjust_heap's by-value argument.
+struct HeapHandle_b95160 {
+    void* mpObject;
+    HeapHandle_b95160(const HeapHandle_b95160& o) : mpObject(o.mpObject)
+    {
+        if (mpObject) ((void(__thiscall*)(void*))(*(void***)mpObject)[0xbc / 4])(mpObject);
+    }
+    ~HeapHandle_b95160();
+};
+struct HeapCompare_b95160 {
+    float x, y, z;
+    HeapCompare_b95160(const HeapCompare_b95160& o) : x(o.x), y(o.y), z(o.z) {}
+};
+void AdjustHeap_b95160(HeapHandle_b95160* first, int topPosition, int heapSize, int position,
+                       HeapHandle_b95160 value, HeapCompare_b95160 compare);   // 0xb93a90
+
 // @ 0x00b95160
-void HeapMake(void** base, void** end, unsigned int a3, unsigned int a4, unsigned int a5)
+void HeapMake(HeapHandle_b95160* first, HeapHandle_b95160* last, HeapCompare_b95160 compare)
 {
-    int n = (int)((char*)end - (char*)base) >> 2;
-    if (n > 1) {
-        int i = ((n - 2) >> 1) + 1;
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
-            --i;
-            void* p = base[i];
-            if (p) {
-                void** vt = *(void***)p;
-                ((Thiscall2)vt[0xbc / 4])(p, (int)a4, (int)a5);
-                (void)a3;
-            }
-            HeapFixdown(base, i, n, i);
-        } while (i != 0);
+            --parentPosition;
+            AdjustHeap_b95160(first, parentPosition, heapSize, parentPosition, first[parentPosition], compare);
+        } while (parentPosition != 0);
     }
 }
 
@@ -3637,43 +3716,30 @@ HashTableIter HashTable::Find(const unsigned int* key)
     return pNode ? HashTableIter(pNode, buckets + n) : HashTableIter(buckets + count);
 }
 
+extern "C" void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsigned int a6) throw(...); // 0x00b95fe0, the old view for the callers
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_b95fe0 {
+    HeapVec3 mP;
+    bool operator()(HeapObj* a, HeapObj* b) const;   // 0x00ac0730
+};
+void MakeHeap_b95fe0(HeapRef* first, HeapRef* last, Cmp_b95fe0 compare);   // 0x00b95160 eastl::make_heap
+void AdjustHeap_b95fe0(HeapRef* first, int topPosition, int heapSize, int position, HeapRef value, Cmp_b95fe0 compare); // 0x00b93a90 eastl::adjust_heap
+void SortHeap_b95fe0(HeapRef* first, HeapRef* last, Cmp_b95fe0 compare);   // 0x00b951d0 eastl::sort_heap
 // @ 0x00b95fe0
-extern "C" void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsigned int a6) throw(...)
+void PartialSort_b95fe0(HeapRef* first, HeapRef* middle, HeapRef* last, Cmp_b95fe0 compare)
 {
-    // make-heap (variant that also inlines the same helper)
-    {
-        int n = (int)((char*)last - (char*)first) >> 2;
-        if (n > 1) {
-            int i = ((n - 2) >> 1) + 1;
-            do {
-                --i;
-                void* p = first[i];
-                if (p) {
-                    void** vt = *(void***)p;
-                    ((Thiscall2)vt[0xbc / 4])(p, (int)a5, (int)a6);
-                }
-                HeapFixdown2(first, i, n, i);
-            } while (i != 0);
+    // eastl::partial_sort
+    MakeHeap_b95fe0(first, middle, compare);
+    for (HeapRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const HeapRef temp(*i);
+            *i = *first;
+            AdjustHeap_b95fe0(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-
-    for (void** it = last; it < first; ++it) {
-        if (Func_ac0730(*it, *first)) {
-            void* saved = *it;
-            HandleAddRef(saved);
-            void* old = *it;
-            void* nv = *first;
-            if (nv != old) {
-                HandleAddRef(nv);
-                *it = nv;
-                HandleRelease(old);
-            }
-            HandleRelease(saved);
-            HeapFixdown2(first, 0, (int)((char*)last - (char*)first) >> 2, 0);
-        }
-    }
-    HeapMake2(first, last, a4, a5, a6);
+    SortHeap_b95fe0(first, middle, compare);
 }
+
 
 // @ 0x00b96130
 extern "C" void Shuffle4(void** first, void** last, RandomLinearCongruential* rng) throw(...)
