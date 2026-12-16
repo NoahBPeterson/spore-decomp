@@ -226,10 +226,9 @@ u32 BuildState::D3D9HasVertexDescriptor() const
 // @ 0x011f9c50
 void BuildState::D3D9UpdateSoftStateBehaviour(u32 bits, i32 behaviour)
 {
-    u32 notBits = ~bits;
-    m_softStateDynamic &= notBits;
-    m_softStateExternal &= notBits;
-    m_softStateDynamicShared &= notBits;
+    m_softStateDynamic &= ~bits;
+    m_softStateDynamicShared &= ~bits;
+    m_softStateExternal &= ~bits;
     if (behaviour == 1)
         m_softStateDynamic |= bits;
     else if (behaviour == 2)
