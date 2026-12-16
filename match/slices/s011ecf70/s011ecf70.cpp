@@ -343,22 +343,17 @@ void rw::core::thread::Semaphore::UpdateCancelCount(int n)
     if (n > 0)
     {
         LONG cur = mSemaphoreData.mnCount;
-        if (cur < 0)
+        while (cur < 0)
         {
-            for (;;)
+            LONG want = cur + n;
+            if (want > 0)
+                want = 0;
+            LONG prev = cur;
+            cur = InterlockedCompareExchange(&mSemaphoreData.mnCount, want, prev);
+            if (cur == prev)
             {
-                LONG want = cur + n;
-                if (want > 0)
-                    want = 0;
-                LONG got = InterlockedCompareExchange(&mSemaphoreData.mnCount, want, cur);
-                if (got == cur)
-                {
-                    n = n + (got - want);
-                    break;
-                }
-                cur = got;
-                if (got >= 0)
-                    break;
+                n += cur - want;
+                break;
             }
         }
         if (n > 0)

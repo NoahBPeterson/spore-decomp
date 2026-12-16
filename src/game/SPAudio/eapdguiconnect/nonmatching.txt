@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a4e810 31 g_guiconnect_setup: class_new/class_addanything/class_addmethod are called with the right argument counts and order, but cl omits the original's `and bl,1` bool normalisation after `setne bl` and reorders the setne against the two class_addanything argument pushes.  difftest UNSUPPORTED (only 0/400 inputs valid). flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

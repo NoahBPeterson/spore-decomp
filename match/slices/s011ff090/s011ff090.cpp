@@ -516,7 +516,7 @@ void DecodeRun3(void* base, u32 sel, FormatCallbacks* d)
 u32 SelectMaxStride16(u32 sel, u32 /*unused*/, const FormatDesc* d)
 {
     u32 r = 0;
-    if ((sel & 0xff00) != 0) {
+    if ((u8)((u16)sel >> 8) != 0) {
         r = 0x10;
         if (d->mFlag_0 != 0) r = d->mStride3_c;
     }

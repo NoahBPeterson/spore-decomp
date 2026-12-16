@@ -34,7 +34,7 @@ void hkArrayUtil::_reserveExactly(void* array, int newCapacity, int elemSize)
 	hkThreadMemory& tm = hkThreadMemory::getInstance();
 	void* mem = tm.allocateChunk(newCapacity * elemSize, HK_MEMORY_CLASS_ARRAY);
 	hkString::memCpy(mem, a->m_data, a->m_size * elemSize);
-	if (a->m_capacityAndFlags >= 0)
+	if ((a->m_capacityAndFlags & 0x80000000) == 0)	// 0x80000000: the array does not own its storage
 	{
 		hkThreadMemory::getInstance().deallocateChunk(a->m_data, (a->m_capacityAndFlags & 0x3fffffff) * elemSize,
 		                                              HK_MEMORY_CLASS_ARRAY);
@@ -440,7 +440,7 @@ int hkMemoryStreamReader::read(void* buf, int nbytes)
 	{
 		int avail = m_length - m_pos;
 		int n = nbytes;
-		if (avail <= nbytes)
+		if (nbytes >= avail)
 			n = avail;
 		hkString::memCpy(buf, m_buf + m_pos, n);
 		m_pos = m_pos + n;

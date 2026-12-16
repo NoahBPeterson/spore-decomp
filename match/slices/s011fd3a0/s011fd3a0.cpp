@@ -707,7 +707,7 @@ void Ctl::SetFormat(u32 fmt)
 {
     u8* s = (u8*)this;
     ((CtlRaw*)s)->SetDesc(fmt);
-    if ((u8)fmt == 1 && (u8)(fmt >> 8) == 3 && *(u8*)((u8*)&fmt + 2) == 0)
+    if ((u8)fmt == 1 && ((u8*)&fmt)[1] == 3 && ((u8*)&fmt)[2] == 0)
         *(void**)(s + 0x38) = (void*)FUN_011ff680;
     else
         *(void**)(s + 0x38) = (void*)FUN_011fed20;

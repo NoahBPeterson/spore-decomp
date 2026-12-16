@@ -1234,7 +1234,7 @@ extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, in
             }
             if (!(job->mFlags28 & 8)) {
                 void* t = slots->mSlot2;
-                SetCachingType(5, t ? (void*)((FnI1)VT(t)[3])(t, 0x355d6f5) : (void*)0);
+                SetCachingType(5, t ? (void*)((FnI1)(*(void***)t)[3])(t, 0x355d6f5) : (void*)0);
             }
         } else {
             void* inv = self->mInvalidRaster;

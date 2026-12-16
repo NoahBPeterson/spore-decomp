@@ -37,3 +37,4 @@
 ../src/game/SPEditors/SPEditorAnimatedCreatureManager.cpp  ??A?$map_s0059_c4c0@IV?$AutoRefCount_s0059_c4c0@VcSPEditorAnimatedCreatureData_s0059_c4c0@SP@@@EA@@@eastl@@QAEAAV?$AutoRefCount_s0059_c4c0@VcSPEditorAnimatedCreatureData_s0059_c4c0@SP@@@EA@@ABI@Z  0059c740  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorAnimatedCreatureManager.cpp  ?IsAnimationPlaying@cSPEditorAnimatedCreatureManager_s0059_c4c0@SP@@QAE_NII@Z  0059cc40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorAnimatedCreatureManager.cpp  ?AddCreature@cSPEditorAnimatedCreatureManager_s0059_c4c0@SP@@QAEIPAUcEditorSkin@2@PAUcEditorModel@2@_N2@Z  0059c830  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorAnimatedCreatureManager.cpp  ?HandleAnimatedEvent@cSPEditorAnimatedCreatureManager_s0059_d300@SP@@QAE_NPAX@Z  0059d300  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

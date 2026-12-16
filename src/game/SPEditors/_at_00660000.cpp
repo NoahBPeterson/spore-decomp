@@ -601,13 +601,14 @@ unsigned CmpAd::operator()(int a, int b)
 // @ 0x0066afd0
 int __stdcall FUN_0066afd0(ObjA* a, ObjB* b)
 {
-    if (a->c && b->c) {
-        unsigned va = gMapU[((FnIntV)VT(a->c)[9])(a->c)];
+    ObjA* __restrict r = a;
+    if (r->c && b->c) {
+        unsigned va = gMapU[((FnIntV)VT(r->c)[9])(r->c)];
         unsigned vb = gMapU[((FnIntV)VT(b->c)[9])(b->c)];
         if (va == vb) return 0;
         return (va < vb) ? -1 : 1;
     }
-    if (a->c) return -1;
+    if (r->c) return -1;
     return b->c != 0;
 }
 
