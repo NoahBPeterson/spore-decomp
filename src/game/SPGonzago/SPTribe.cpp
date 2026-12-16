@@ -5241,38 +5241,38 @@ Elem14* __cdecl CopyElems14Range(Elem14* first, const Elem14* last, Elem14* dst)
   return dst;
 }
 
-// @ 0x00c90e80
-void __cdecl AssignRefRange(SegIter* out, SegIter src, SegIter dst, RefCnt*** dstPageSlot)
+// intrusive_ptr<RefCnt>::operator=
+static inline void AssignRef(RefCnt*& rDst, RefCnt* value)
 {
-  while (src.mpCur != dst.mpEnd) {
-    RefCnt* value = *src.mpCur;
-    RefCnt* old   = *dst.mpCur;
-    if (value != old) {
-      if (value != 0)
-        value->AddRef();
-      *dst.mpCur = value;
-      if (old != 0)
-        old->Release();
-    }
-    dst.mpCur++;
-    if (dst.mpCur == dst.mpEnd) {
-      dst.mpBegin = (RefCnt**)*dstPageSlot;
-      dst.mpEnd   = dst.mpBegin + 0x40;
-      dst.mpCur   = dst.mpBegin;
-      dstPageSlot++;
-    }
-    src.mpCur++;
-    if (src.mpCur == src.mpEnd) {
-      src.mppPage++;
-      src.mpBegin = (RefCnt**)*src.mppPage;
-      src.mpEnd   = src.mpBegin + 0x40;
-      src.mpCur   = src.mpBegin;
-    }
+  RefCnt* old = rDst;
+  if (value != old) {
+    if (value != 0)
+      value->AddRef();
+    rDst = value;
+    if (old != 0)
+      old->Release();
   }
-  out->mpCur   = dst.mpCur;
-  out->mpBegin = dst.mpBegin;
-  out->mpEnd   = dst.mpEnd;
-  out->mppPage = dst.mppPage;
+}
+static inline void AdvanceSeg(SegIter& it)
+{
+  if (++it.mpCur == it.mpEnd) {
+    it.mpBegin = *++it.mppPage;
+    it.mpEnd   = it.mpBegin + 0x40;
+    it.mpCur   = it.mpBegin;
+  }
+}
+
+// @ 0x00c90e80
+// eastl::copy over a deque of intrusive_ptr<RefCnt>, 64 elements per page: assigns
+// [first, last) onto dest and returns the advanced dest iterator.
+SegIter __cdecl AssignRefRange(SegIter first, SegIter last, SegIter dest)
+{
+  while (first.mpCur != last.mpCur) {
+    AssignRef(*dest.mpCur, *first.mpCur);
+    AdvanceSeg(dest);
+    AdvanceSeg(first);
+  }
+  return dest;
 }
 
 // @ 0x00c90f50
