@@ -234,3 +234,36 @@ bool cUIMissionCardPanel::RemoveBadgeCard(uint32_t badgeId)
 }
 
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e16000 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e16000 {
+    Obj_e16000* mpObject;
+    Ref_e16000(const Ref_e16000& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e16000() { if (mpObject) mpObject->Release(); }
+    Ref_e16000& operator=(const Ref_e16000& x) { return operator=(x.mpObject); }
+    Ref_e16000& operator=(Obj_e16000* pObject) {
+        if (pObject != mpObject) {
+            Obj_e16000* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e16000*() const { return mpObject; }
+};
+struct Cmp_e16000 { };
+void AdjustHeap_e16000(Ref_e16000* first, int topPosition, int heapSize, int position, Ref_e16000 value, Cmp_e16000 compare); // 0x00e15f20 eastl::adjust_heap
+// @ 0x00e16000
+void PopHeap_e16000(Ref_e16000* first, Ref_e16000* last, Cmp_e16000 compare)
+{
+    // eastl::pop_heap
+    const Ref_e16000 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e16000(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
