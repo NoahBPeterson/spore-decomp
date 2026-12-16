@@ -1,2 +1,1 @@
 007ce500  -     complete behavioural translation of GroundCoverCirclePhysics (SSE vector math); not byte-exact; equiv: UNSUPPORTED (unresolved ref RandomLinearCongruential::RandomDoubleUniform)
-007cf030  346   eastl vector<8B>::insert(pos,n,value); block layout + this/mpEnd callee-saved register swap differ (esi/edi); flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 [equiv: WEAK]
