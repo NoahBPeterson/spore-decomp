@@ -337,7 +337,7 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix,
         dir = tmp;
     }
     char fsbuf[0x22c];
-    for (uint32_t i = 0; i < 5000; i++) {
+    for (uint32_t i = 0; i < 5000; i++, t--) {
         int n = Snprintf16((short*)path, 0x104, L"%ls%ls%lld%ls", dir, prefix, t, suffix);
         if (n >= 0x104)
             return false;
@@ -349,7 +349,6 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix,
             return true;
         }
         fs->Destroy();
-        t--;
     }
     return false;
 }

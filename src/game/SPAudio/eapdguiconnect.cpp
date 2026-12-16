@@ -394,11 +394,11 @@ bool g_guiconnect_setup()
 {
     t_symbol tmp;
     t_symbol* s;
-    char ok;
+    bool ok = true;
 
     s = gensym(&tmp, "guiconnect");
     spGuiconnectClass = class_new(*s, 0, (void*)guiconnect_unlink, 0x3c, 1, 0);
-    ok = (spGuiconnectClass != 0);
+    ok &= spGuiconnectClass != 0;
     ok &= FUN_00a47f90((S_00a47f90*)spGuiconnectClass, (void*)guiconnect_anything);
     s = gensym(&tmp, "signoff");
     ok &= EA::Audio::Eapd::class_addmethod(spGuiconnectClass, (void*)guiconnect_signoff, *s, 0);

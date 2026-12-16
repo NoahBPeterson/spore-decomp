@@ -169,7 +169,7 @@ void* FUN_00685620(void* first, void* last, const wchar_t* pName) {
 bool FUN_00685710(int param1, void** param2) {
   if (EA_IO_IsSubdirectory(*param2, param1, 4)) {
     int len = (int)wcslen((const wchar_t*)*param2);
-    const wchar_t* pName = (const wchar_t*)(param1 + len * 2);
+    const wchar_t* __restrict pName = (const wchar_t*)(param1 + len * 2);
     // Pin the length computation before the vector loads (retail issues them after).
     _ReadWriteBarrier();
     int** holder = (int**)param2[1];

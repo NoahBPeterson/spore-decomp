@@ -746,10 +746,41 @@ struct FileWatcherMap_840340 {
     void FreeNodes(char** buckets, unsigned count);  // 0x0083fee0 thiscall, ret 8
 };
 
+// An input file spec (0x14 bytes): a path string (begin, end, capacity, allocator) and a flags word.
+struct FileSpec {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    int   mFlags;
+};
+
+static __forceinline void DestructSpecs(FileSpec* first, FileSpec* last)
+{
+    for (; first < last; ++first) {
+        if (first->mpCapacity - first->mpBegin > 1 && first->mpBegin)
+            operator delete[](first->mpBegin);
+    }
+}
+
+// The begin/end pair of the parser's spec vector, with eastl::vector's inline erase/clear.
+struct FileSpecVector {
+    FileSpec* mpBegin;
+    FileSpec* mpEnd;
+
+    __forceinline FileSpec* erase(FileSpec* first, FileSpec* last)
+    {
+        FileSpec* const newEnd = (FileSpec*)CopyBackwardSpecs((int*)last, (int*)mpEnd, (int*)first);
+        DestructSpecs(newEnd, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+
 struct FileParserLayout_840340 {
     char                         mPad0[0x14];
-    char*                        mpSpecBegin;  // +0x14
-    char*                        mpSpecEnd;    // +0x18
+    FileSpecVector            mSpecs;       // +0x14
     char                         mPad1c[0x2c - 0x1c];
     FileWatcherMap_840340        mWatchers;    // +0x2c
 };
@@ -763,18 +794,8 @@ void __fastcall FileParser_ClearFilePaths(int* self)
     FileWatcherMap_840340* map = &fp->mWatchers;
     map->FreeNodes(map->mpBuckets, map->mnBuckets);
     map->mnSize = 0;
-    // Destroy and drop the input file specs (0x14 bytes each).
-    int* first = (int*)fp->mpSpecBegin;
-    int* end = (int*)fp->mpSpecEnd;
-    int* p = CopyBackwardSpecs(end, end, first);
-    int* stop = (int*)fp->mpSpecEnd;
-    while (p < stop) {
-        char* b = (char*)p[0];
-        if (p[2] - (int)b > 1 && b)
-            operator delete[](b);
-        p += 5;
-    }
-    fp->mpSpecEnd += (((int)end - (int)first) / -0x14) * 0x14;
+    // Destroy and drop the input file specs.
+    fp->mSpecs.clear();
 }
 
 // Local string types with the retail inline constructor / destructor (eastl/string.h has none).

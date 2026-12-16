@@ -9125,25 +9125,27 @@ bool AWARENESS_ATTACK_Tick(cSPCreatureBase_s00da_dce0* c, int, int, int, int, Aw
     if (anim != 0) {
         cSPCreatureBase_s00da_dce0* blk = (cSPCreatureBase_s00da_dce0*)WatchMemoryBlock((uint32_t)anim);
         if (blk != 0) {
-            if (c->mLoco.IsNearGoal()) {
-                uint32_t id = 0;
-                int count = 0;
-                c->mpB54->Query((int*)&id, 0, &count, 0);
-                if (id == 0x4cff8) {
-                    if (count >= 3) {
-                        void* ev = blk->GetAnimEvent(0xee3f516e);
-                        c->mpBehavior->mStimuli.SetStimulus(0, 0x80, g_1486110_s00da_dce0, ev);
-                        return false;
-                    }
-                }
-                else if (!c->FUN_00c0e0c0(0x4cff8)) {
+            if (!c->mLoco.IsNearGoal())
+                return true;
+            uint32_t id = 0;
+            int count = 0;
+            c->mpB54->Query((int*)&id, 0, &count, 0);
+            if (id == 0x4cff8) {
+                if (count < 3)
+                    return true;
+                void* ev = blk->GetAnimEvent(0xee3f516e);
+                c->mpBehavior->mStimuli.SetStimulus(0, 0x80, g_1486110_s00da_dce0, ev);
+            } else {
+                if (!c->FUN_00c0e0c0(0x4cff8)) {
                     ((SP::cSPTimer*)&c->mTimer)->Restart();
-                    c->PlayAnimationWithTargetObj(0x4cff8, &blk->mLoco, -1, -1);
+                    void* __restrict target = &blk->mLoco;
+                    c->PlayAnimationWithTargetObj(0x4cff8, target, -1, -1);
                 }
+                return true;
             }
         }
     }
-    return true;
+    return false;
 }
 }  // namespace SP
 

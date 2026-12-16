@@ -1452,7 +1452,7 @@ void cParticleLifeCommand::Execute(EA::ArgScript::cArguments& args)
         w = Parser()->ParseFloat(a[1]);
     {
         cParticleParseState* state = mState;
-        state->mDesc.mLifeMin = v - w;
+        mState->mDesc.mLifeMin = v - w;
         state->mDesc.mLifeMax = v + w;
     }
 

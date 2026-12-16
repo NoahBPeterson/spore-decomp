@@ -13,8 +13,11 @@ extern "C" char g_14a43a4[];
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
+// Havok's hkBool: a one-byte class passed by value; the caller builds it in the argument
+// slot through esp (`mov eax,esp; mov byte ptr [eax],v`) instead of pushing a constant.
+class hkBool_s010c_cbc0 { public: char m_bool; hkBool_s010c_cbc0(bool b) { m_bool = (char)b; } };
 struct hkCollisionDispatcherOps_s010c_cbc0 {  // defined in Havok/SmallFunctions.cpp
-    void setFlag(bool);  // 0x010ccbc0
+    void setFlag(hkBool_s010c_cbc0);  // 0x010ccbc0 hkCollisionDispatcher::setEnableChecks
 };
 
 // ---- items of slice s010c19a0 begin (TODO(rewrite): local stubs, replace by canonical classes)

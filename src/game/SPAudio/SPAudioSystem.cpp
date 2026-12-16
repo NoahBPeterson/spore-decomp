@@ -162,6 +162,8 @@ void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned
 void* operator new(unsigned int, const char*, int, int, int, int);
 void* operator new(unsigned int);
 void  operator delete(void*);
+// matching placement delete (EASTL/EA new): lets a throwing constructor free the block
+void  operator delete(void*, const char*, int, int, int, int);
 void  operator delete[](void*);
 
 extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
@@ -2357,12 +2359,12 @@ cAudioSystem::~cAudioSystem()
 }
 
 // @ 0x00a45f30
-extern "C" void* __cdecl AudioSystem_Create()
+extern "C" void* __cdecl AudioSystem_Create() throw(...)
 {
     cAudioSystem* o = new("Audio", 0, 0, 0, 0) cAudioSystem;
-    if (!o)
-        return 0;
-    return &o->mSystem;
+    if (o)
+        return &o->mSystem;
+    return 0;
 }
 
 // globals this file uses, with the values the game starts with

@@ -6,4 +6,3 @@
 00ff48d0 413 AddToInventory(void*,u32,bool): complete; the body mixes the base AddToInventory call, the GetToolFromToolID / interface_cast tool path and the SSO/vector fills; branch layout and register homing differ throughout (539 vs 563 bytes). [equiv UNSUPPORTED: unresolved ?GetPlayerInventory@cUFOSim@@QAEPAUcPlayerInventory@@XZ, ?Assign@cToolSetObj@@QAEXPAX@Z]
 00ff4b90 316 cSPPlayerInventory::UseToolSet: complete; the tool-set build loop inlines CreateToolFromToolID plus the vector push and retail keeps several pointers live differently (412 vs 439 bytes). [equiv WEAK: 399 valid inputs, 17.0% coverage]
 00ff4d50 194 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
-00ff5190 45 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-

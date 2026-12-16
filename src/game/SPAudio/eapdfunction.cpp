@@ -423,7 +423,8 @@ bool g_function_setup()
 
     sym = gensym(&s, "function");
     spFunctionClass = EA::Audio::Eapd::class_new(*sym, (void*)function_new, (void*)function_free, 0x70, 0, 9, 0);
-    bool ok = spFunctionClass != 0;
+    bool ok = true;
+    ok &= spFunctionClass != 0;
     ok &= FUN_00a47f30((S_00a47f30*)spFunctionClass, (void*)function_float);
     sym = gensym(&s, "inrange");
     ok &= class_addmethod3(spFunctionClass, (void*)function_inrange, *sym, 1, 1, 0);
