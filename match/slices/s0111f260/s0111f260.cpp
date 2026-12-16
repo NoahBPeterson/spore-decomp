@@ -259,9 +259,19 @@ void MoppQuery::freeNode(MoppChainNode* node)
     }
 }
 
+// hkAlgorithm::less<T>: empty comparator passed by value
+struct MoppLess
+{
+};
+// 16-byte record copied with plain dword moves (no 16-byte aligned temporaries)
+struct MoppRecWords
+{
+    uint32_t w[4];
+};
+
 // 0x0111faa0
 // @ 0x0111faa0
-void MoppSortRecs(MoppPrimRec* base, int lo, int hi, int unused)
+void MoppSortRecs(MoppPrimRec* base, int lo, int hi, MoppLess unused)
 {
     MoppPrimRec tmp;
     int i;
@@ -586,6 +596,13 @@ void MoppQuery::bucketPass(int32_t mode, MoppBucketState* state, int32_t arg, in
 }
 
 // 0x0111fc30
+// hkAlgorithm::quickSort(pArr, n, cmpLess)
+inline void MoppQuickSort(MoppPrimRec* pArr, int n, MoppLess cmpLess)
+{
+    if (n > 1)
+        MoppSortRecs(pArr, 0, n - 1, cmpLess);
+}
+
 // @ 0x0111fc30
 void MoppQuery::splitBuckets(MoppPrimRec** p0, MoppPrimRec** p1, MoppPrimRec** p2,
                              MoppPrimRec** p3, MoppPrimRec** p4, MoppPrimRec** p5,
@@ -620,15 +637,13 @@ void MoppQuery::splitBuckets(MoppPrimRec** p0, MoppPrimRec** p1, MoppPrimRec** p
 
     MoppPrimRec* first = *p4;
     int32_t count = (int32_t)(*p5 - first);
-    int32_t cells[2];
-    m_splitter->getRangeCells(m_axisCtx + axis, first, count, &cells[0], &cells[1]);
-    if (count > 1)
-        MoppSortRecs(first, 0, count - 1, 0);
+    {
+        int32_t cells[2];
+        m_splitter->getRangeCells(m_axisCtx + axis, first, count, &cells[0], &cells[1]);
+    }
+    MoppQuickSort(*p4, count, MoppLess());
 
-    bool aShort = (int32_t)((*p1 - *p0) & ~15) < (int32_t)((*p3 - *p2) & ~15);
-    MoppPrimRec tmpX;
-    MoppPrimRec tmpY;
-    MoppPrimRec tmpZ;
+    bool aShort = (int32_t)(((char*)*p1 - (char*)*p0) & ~15) < (int32_t)(((char*)*p3 - (char*)*p2) & ~15);
     while (*p4 < *p5)
     {
         int32_t na = (int32_t)(*p1 - *p0);
@@ -637,26 +652,25 @@ void MoppQuery::splitBuckets(MoppPrimRec** p0, MoppPrimRec** p1, MoppPrimRec** p
             nb *= 4;
         else
             na *= 4;
-        if (na >= nb)
+        if (na < nb)
         {
-            *p3 += 1;
-            *p4 += 1;
-            aShort = false;
-        }
-        else
-        {
-            MoppPrimRec* end = *p5 - 1;
-            tmpX = *end;
-            tmpY = **p2;
-            tmpZ = *end;
-            *end = **p4;
-            **p1 = tmpZ;
-            **p4 = tmpY;
+            MoppRecWords* end = (MoppRecWords*)(*p5 - 1);
+            MoppRecWords tmpA = *end;
+            *end = *(MoppRecWords*)*p4;
+            MoppRecWords tmpB = *(MoppRecWords*)*p2;
+            *(MoppRecWords*)*p1 = tmpA;
+            *(MoppRecWords*)*p4 = tmpB;
             *p1 += 1;
             *p2 += 1;
             *p4 += 1;
             *p3 += 1;
             aShort = true;
+        }
+        else
+        {
+            *p3 += 1;
+            *p4 += 1;
+            aShort = false;
         }
     }
 }
