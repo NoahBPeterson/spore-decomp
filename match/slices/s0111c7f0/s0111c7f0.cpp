@@ -259,6 +259,16 @@ MoppInplaceArrayHolder::MoppInplaceArrayHolder()
 // @ 0x0111cdb0
 // Copies a "chunk" description: this[0x38] = p[0x28] - p[0x24], this[0x3c] = p[0x2c], then for each of the
 // p[0x2c] entries p[0x30+4i]: this[0x40+4i] = p[0x30+4i], this[0x44+4i] = p[0x34+4i] - p[0x30+4i].
+// The split list copyFrom reads: a range [m_lo, m_hi] and m_numSplits split positions.
+struct MoppSplitList
+{
+	int m_unknown[9];  // +0x00
+	int m_lo;          // +0x24
+	int m_hi;          // +0x28
+	int m_numSplits;   // +0x2c
+	int m_splits[1];   // +0x30, m_numSplits + 1 entries
+};
+
 struct MoppChunk
 {
 	int m_w[0x20];     // raw words; the layout is not recovered (0x80 bytes covers every access here)
@@ -272,12 +282,13 @@ struct MoppChunk
 
 void MoppChunk::copyFrom(const void* p)
 {
-	CW(0x38) = at<int>(p, 0x28) - at<int>(p, 0x24);
-	CW(0x3c) = at<int>(p, 0x2c);
-	for (int i = 0; i < at<int>(p, 0x2c); ++i)
+	const MoppSplitList* src = (const MoppSplitList*)p;
+	CW(0x38) = src->m_hi - src->m_lo;
+	CW(0x3c) = src->m_numSplits;
+	for (int i = 0; i < src->m_numSplits; ++i)
 	{
-		CW(0x40 + 4 * i) = at<int>(p, 0x30 + 4 * i);
-		CW(0x44 + 4 * i) = at<int>(p, 0x34 + 4 * i) - at<int>(p, 0x30 + 4 * i);
+		m_w[0x10 + i] = src->m_splits[i];
+		m_w[0x11 + i] = src->m_splits[i + 1] - src->m_splits[i];
 	}
 }
 
