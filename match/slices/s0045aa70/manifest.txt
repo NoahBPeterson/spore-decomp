@@ -13,3 +13,4 @@ slices/s0045aa70/s0045aa70.cpp  ?Play@cContentValidationSummarizer@@QAEPAUIEffec
 slices/s0045aa70/s0045aa70.cpp  ?PlayFrom@cContentValidationSummarizer@@QAEXHHPADH@Z  0045ae40  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ?Remove@cContentValidationSummarizer@@QAEXH@Z  0045b150  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ?at@HTable@@QAEPAPAUNode@@PAH@Z  0045b290  /Od /Ob1 /MD /Gy /TP
+slices/s0045aa70/s0045aa70.cpp  ?allocNode@HTable@@QAEPAUNode@@PAX@Z  0045b660  /Od /Ob1 /MD /Gy /EHsc /TP

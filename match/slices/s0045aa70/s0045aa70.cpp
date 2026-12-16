@@ -73,6 +73,12 @@ struct Node {               // hash node: key, value, next
     Node*    next;
     __forceinline ~Node() {}
 };
+struct RefPtr_45b660 {
+    IEffect* mpObject;
+    __forceinline RefPtr_45b660(const RefPtr_45b660& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct NodeValue_45b660 { int key; RefPtr_45b660 value; };
+__forceinline void* operator new(size_t, void* p) { return p; }
 struct Iter { Node* node; Node** bucket; };
 struct FalseTag_45b290 {};
 inline bool operator!=(const Iter& a, const Iter& b) { return a.node != b.node; }
@@ -456,14 +462,8 @@ extern void* Alloc(void* allocator, int size, int align, int flags);   // @0x42d
 // @ 0x45b660
 Node* HTable::allocNode(void* pairv)
 {
-    struct P { int key; IRefObj* val; };
-    P* pr = (P*)pairv;
     Node* n = (Node*)Alloc((char*)this + 0x1c, 0xc, 4, 0);
-    if (n) {
-        n->key = pr->key;
-        n->value = (IEffect*)pr->val;
-        if (n->value) n->value->AddRef();
-    }
+    new (n) NodeValue_45b660(*(const NodeValue_45b660*)pairv);
     n->next = 0;
     return n;
 }
