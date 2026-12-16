@@ -1,3 +1,4 @@
+#include <intrin.h>
 // Slice s00ef26c0: the "ScenarioPlanet" play-mode flow of Spore's scenario/planet
 // editor. A singleton flow object (0x15acc30) drives a small state machine that
 // rebuilds the scene's cMWModel set from the planet model store and refreshes the
@@ -274,6 +275,7 @@ struct RCMsg {
     uint32_t mId;       // +0x30
     uint32_t pad34;     // +0x34
     uint32_t mRCFlags;  // +0x38
+    uint32_t pad3c;     // +0x3c
     void Destruct();                                       // 0x421cf0
 };
 struct IMsgServer {
@@ -509,40 +511,50 @@ void FUN_00ef2b20(float)
         FUN_00f47380(begin);
 }
 
+extern "C" void FUN_00cd7d10();
+extern "C" void FUN_00d3d420();
+extern "C" void FUN_00ace0f0();
+extern "C" void FUN_00b1e500();
+struct NounPtrVecEF { void** mpBegin; void** mpEnd; };
+static inline const float& MinRefEF(const float& a, const float& b) { return (b < a) ? b : a; }
+
+extern char g_13eb90c[];    // 0x013eb90c
+extern char g_13eb844[];    // 0x013eb844
 // @ 0x00ef2c70
-void FUN_00ef2c70(int ms)
+void FUN_00ef2c70(uint32_t ms)
 {
     if (((uint8_t*)SP_GameTimeManager())[0x48] & 1) return;
     float dt = (float)ms * 0.001f;
 
     cGameNounManager* m = (cGameNounManager*)SP_NounManager();
-    NounVec* v = m->GetGameDataVector(0xcd7d10, 0xd3d420, 0xace0f0, 0xb1e500, 0x18eb45e);
-    int n = (int)(v->mpEnd - v->mpBegin);
+    NounVec* v = m->GetGameDataVector((uint32_t)FUN_00cd7d10, (uint32_t)FUN_00d3d420, (uint32_t)FUN_00ace0f0,
+                                        (uint32_t)FUN_00b1e500, 0x18eb45e);
+    NounPtrVecEF& vec = *(NounPtrVecEF*)&v->mpBegin;
+    int n = (int)(vec.mpEnd - vec.mpBegin);
     for (int i = 0; i < n; ++i) {
-        uint8_t* noun = (uint8_t*)v->mpBegin[i];
+        uint8_t* noun = (uint8_t*)vec.mpBegin[i];
         uint8_t* combat = noun + 0x5a8;
         if (((CombatState*)combat)->GetDamageState() != 2) {
-            float* e58 = (float*)(noun + 0xe58);
-            float* e5c = (float*)(noun + 0xe5c);
-            float vel = *(float*)(*(uint8_t**)(noun + 0xb20) + 0x640) * dt + *e58;
-            *e58 = vel;
-            if (vel > *e5c) vel = *e5c;
-            *e58 = vel;
+            uint8_t* tune = *(uint8_t**)(noun + 0xb20);
+            float& e58 = *(float*)(noun + 0xe58);
+            e58 = *(float*)(tune + 0x640) * dt + e58;
+            e58 = MinRefEF(e58, *(float*)(noun + 0xe5c));
 
-            float local50 = *(float*)(*(uint8_t**)(noun + 0xb20) + 0x66c) * dt +
+            float local50 = *(float*)(tune + 0x66c) * dt +
                             *(float*)(noun + 0x5e0);
             float f48 = ((float (__thiscall*)(void*))*(void**)(*(char**)combat + 0x58))(combat);
-            if (local50 > f48) local50 = f48;
+            local50 = MinRefEF(local50, f48);
 
             void* loc = ((ILoc*)FUN_00b3d320())->GetLocation();
             if (loc == (void*)0x1654c10) {
                 float d = local50 - *(float*)(noun + 0x5e0);
                 if (d > 0.0f) {
                     RCMsg msg;
-                    msg.mpVtbl = (void*)0x13eb844;
-                    msg.mRefCount = 0;
-                    msg.mRCFlags = 0;
                     msg.mId = 0x7c789f8;
+                    *(void* volatile*)&msg.mpVtbl = (void*)g_13eb90c;
+                    _InterlockedExchange((long*)&msg.mRefCount, 0);
+                    *(void* volatile*)&msg.mpVtbl = (void*)g_13eb844;
+                    msg.mRCFlags = 0;
                     msg.mData[0] = d;
                     ((IMsgServer*)FUN_0067dcc0())->Send(msg.mId, &msg, 0);
                     msg.Destruct();
@@ -553,11 +565,11 @@ void FUN_00ef2c70(int ms)
         }
         if (*(uint8_t*)(noun + 0xe68) != 0) {
             uint32_t t = *(uint32_t*)(noun + 0xe6c);
-            if (t > (uint32_t)ms) {
-                *(uint32_t*)(noun + 0xe6c) = t - (uint32_t)ms;
+            if (t > ms) {
+                *(uint32_t*)(noun + 0xe6c) = t - ms;
             } else {
                 *(uint32_t*)(noun + 0xe6c) = 0;
-                ((PosseSim*)FUN_00d539d0())->RemovePosseMember(0, 0, noun);
+                ((PosseSim*)FUN_00d539d0())->RemovePosseMember(noun, 0, 0);
                 *(uint8_t*)(noun + 0xe68) = 0;
                 ((SimObj*)noun)->Tick();
             }
