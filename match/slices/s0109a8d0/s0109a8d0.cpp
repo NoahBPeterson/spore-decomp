@@ -356,14 +356,21 @@ private:
     char m_bool;
 };
 
+// The 16-bit broadphase key of the handle a step record reaches through its slot at `slot` (+4 or +8).
+static inline hkUint16 HandleKey(const hkUint8* record, int slot)
+{
+    return *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(record + slot) + 0x5c) + 0x20);
+}
+
 // @ 0x0109ae80
-// Less-than predicate on the broadphase handles reached through two step records: true when a sorts before b.
+// Less-than predicate on the broadphase handles reached through two step records: true when a sorts before b
+// (first by the keys behind slot +4, then by those behind slot +8).
 hkBool FUN_0109ae80(hkUint8* a, hkUint8* b)
 {
-    hkUint32 a0 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(a + 4) + 0x5c) + 0x20);
-    hkUint32 b0 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(b + 4) + 0x5c) + 0x20);
+    hkUint32 a0 = HandleKey(a, 4);
+    hkUint32 b0 = HandleKey(b, 4);
     hkBool less;
-    if (a0 >= b0 && (a0 != b0 || *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(a + 8) + 0x5c) + 0x20) >= *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(b + 8) + 0x5c) + 0x20)))
+    if (a0 >= b0 && (a0 != b0 || HandleKey(a, 8) >= HandleKey(b, 8)))
         less = false;
     else
         less = true;
