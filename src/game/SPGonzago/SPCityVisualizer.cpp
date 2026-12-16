@@ -7806,9 +7806,63 @@ void FUN_00d5ccf0(void)
 void FUN_00d5cfd0(void)
 {}
 
+// Local views for cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle.
+struct cAbandonVec3 {
+    float x, y, z;
+    cAbandonVec3() {}
+    cAbandonVec3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+    cAbandonVec3(const cAbandonVec3& o) : x(o.x), y(o.y), z(o.z) {}
+    cAbandonVec3 operator*(float f) const { return cAbandonVec3(x * f, y * f, z * f); }
+};
+struct cAbandonLocomotion {                                // citizen +0x34
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const cAbandonVec3& ToWorld(cAbandonVec3 v);   // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11();
+    virtual bool IsActive();                               // +0x48
+    cAbandonVec3* GetVelocity();                           // 0x00d20610
+};
+struct cAbandonPlacer {                                    // citizen +0x508
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual int Place(cAbandonVec3 v);                     // +0x10
+};
+struct cAbandonCitizen {
+    char pad00[0x34];
+    cAbandonLocomotion mLocomotion;                        // +0x34
+    char pad38[0x508 - 0x38];
+    cAbandonPlacer mPlacer;                                // +0x508
+    char pad50c[0xb1c - 0x50c];
+    int mnVehicleKind;                                     // +0xb1c
+    int mnCitizenKind;                                     // +0xb20
+    char padb24[0xd04 - 0xb24];
+    int mnBusy;                                            // +0xd04
+};
+struct cAbandonedCitizenVisualizer {
+    void Spawn(int kind, int flags, int placement);        // 0x00d5cfd0
+    void MakeCitizensAbandonVehicle(cAbandonCitizen* pCitizen);
+};
+extern const float kQuarter;                               // 0x013eb8a0
+
 // @ 0x00d5d360
-void FUN_00d5d360(void)
-{}
+void cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle(cAbandonCitizen* pCitizen)
+{
+    if (!pCitizen->mLocomotion.IsActive() || pCitizen->mnBusy != 0)
+        return;
+    int flags;
+    switch (pCitizen->mnCitizenKind) {
+    case 0: flags = 4; break;
+    case 1: flags = 4; break;
+    default: flags = 4; break;
+    }
+    switch (pCitizen->mnVehicleKind) {
+    case 1: flags = 5; break;
+    case 2: flags = 5; break;
+    }
+    cAbandonVec3 v = *pCitizen->mLocomotion.GetVelocity() * kQuarter;
+    Spawn(2, flags, pCitizen->mPlacer.Place(pCitizen->mLocomotion.ToWorld(v)));
+}
 
 // @ 0x00d5d430
 void FUN_00d5d430(void)
