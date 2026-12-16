@@ -383,6 +383,26 @@ AnimTarget* __cdecl CreateScaleTarget(AnimTarget* out, IWindow_s0065_f970* win, 
 AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindow_s0065_f970* win, int alpha, float dur);        // 0x007f8290
 extern "C" void  __cdecl SetWindowScale_00808210(IWindow_s0065_f970* w, float s) throw(...);                               // 0x00808210
 extern "C" void  __cdecl SetWindowAlpha(IWindow_s0065_f970* w, float a) throw(...);                               // 0x00804fc0
+struct Point2_s0065_fd30 {
+    float x, y;
+    Point2_s0065_fd30(float a, float b) : x(a), y(b) {}
+    Point2_s0065_fd30(const Point2_s0065_fd30& o) : x(o.x), y(o.y) {}
+};
+struct AnimTarget_s0065_fd30 {
+    void* vtbl;
+    int pad;
+    void* vtbl2;
+    IWindow_s0065_f970* pWin;
+    char data[0x70];
+    ~AnimTarget_s0065_fd30() { vtbl = g_animTargetVtbl; vtbl2 = g_animTargetVtbl2; if (pWin) pWin->Release(); }
+};
+struct SPUIAnimatorImpl_s0065_fd30 {
+    void AddAnimation(const AnimTarget_s0065_fd30&, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
+};
+float __cdecl GetElapsedSeconds_s0065_fd30();  // 0x00805080
+AnimTarget_s0065_fd30 __cdecl CreatePositionTarget_s0065_fd30(IWindow_s0065_f970* win, Point2_s0065_fd30 pt, float start, float dur, int type);  // 0x007f80d0
+AnimTarget_s0065_fd30 __cdecl CreateScaleTarget_s0065_fd30(IWindow_s0065_f970* win, float scale, float start, float dur, int type);                // 0x007f81d0
+AnimTarget_s0065_fd30 __cdecl CreateShadeAlphaTarget_s0065_fd30(IWindow_s0065_f970* win, int alpha, float start, float dur, int type);            // 0x007f8290
 static __forceinline cSPUIAnimator_s0065_f970* CurrentAnimator() {
     return SP::AssetBrowser() ? *(cSPUIAnimator_s0065_f970**)((char*)SP::AssetBrowser() + 0x14) : 0;
 }
@@ -1119,10 +1139,12 @@ AreaRec::AreaRec(const AreaRec& o)
 // @ 0x0065fd30
 void EventLog::DoMessage()
 {
-    for (EventNode* it = mBegin; it != (EventNode*)&mEnd; it = (EventNode*)RBTreeIncrement((RBNode*)it)) {
+    EventNode* end = (EventNode*)&mEnd;
+    for (EventNode* it = mBegin; it != end; it = (EventNode*)RBTreeIncrement((RBNode*)it)) {
+        EA::AutoRefCount<IWindow_s0065_f970>& mWin = *(EA::AutoRefCount<IWindow_s0065_f970>*)&it->mWin;
         if (it->b18) {
-            if (!it->mWin) continue;
-            IButton* btn = (IButton*)it->mWin->FindWindow(0x8ed27e7a);
+            if (!mWin) continue;
+            IButton* btn = (IButton*)mWin->FindWindow(0x8ed27e7a);
             if (btn) {
                 if (it->b19) {
                     btn->SetStateFlag(4, true);
@@ -1132,39 +1154,49 @@ void EventLog::DoMessage()
                 }
             }
             float y = it->f28 + it->f20;
-            float x = it->f24 + it->f1c;
+            float px[2];
+            px[0] = it->f24 + it->f1c;
             cSPUIAnimator_s0065_f970* anim = CurrentAnimator();
-            if (!anim) {
-                SetWindowScale_00808210(it->mWin, 1.0f);
-                SetWindowAlpha(it->mWin, 1.0f);
-                it->mWin->SetLocation(x, y);
-            } else {
-                ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)it->mWin, -1);
-                if (!(it->mWin->GetFlags() & 0x10)) {
-                    AnimTarget t;
-                    ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreatePositionTarget(&t, it->mWin, x, y, GetElapsedSeconds(0.5f, 3))), (EA::COM::IRefCount*)it->mWin, 1);
+            _ReadWriteBarrier();
+            if (anim) {
+                ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, -1);
+                if (mWin->GetFlags() & 0x10) {
+                    mWin->SetLocation(px[0], y);
                 } else {
-                    it->mWin->SetLocation(x, y);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreatePositionTarget_s0065_fd30(mWin, Point2_s0065_fd30(px[0], y), GetElapsedSeconds_s0065_fd30(), 0.5f, 3), (EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, 1);
                 }
-                { AnimTarget t;
-                  ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateScaleTarget(&t, it->mWin, 1.0f, GetElapsedSeconds(0.5f, 2))), (EA::COM::IRefCount*)it->mWin, 0); }
-                { AnimTarget t;
-                  ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateShadeAlphaTarget(&t, it->mWin, 0xff, GetElapsedSeconds(0.5f, 0))), (EA::COM::IRefCount*)it->mWin, 2); }
-            }
-            it->mWin->SetFlag(0x10, false);
-        } else {
-            if (!it->mWin) continue;
-            it->mWin->SetFlag(0x10, true);
-            cSPUIAnimator_s0065_f970* anim = CurrentAnimator();
-            if (!anim) {
-                SetWindowScale_00808210(it->mWin, 1.52587890625e-05f);
-                SetWindowAlpha(it->mWin, 0.0f);
+                {
+                    IWindow_s0065_f970* w = mWin;
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.0f, GetElapsedSeconds_s0065_fd30(), 0.5f, 2), (EA::COM::IRefCount*)w, 0);
+                }
+                {
+                    IWindow_s0065_f970* w = mWin;
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0xff, GetElapsedSeconds_s0065_fd30(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
+                }
             } else {
-                ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)it->mWin, -1);
-                { AnimTarget t;
-                  ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateScaleTarget(&t, it->mWin, 1.52587890625e-05f, GetElapsedSeconds(0.5f, 1))), (EA::COM::IRefCount*)it->mWin, 0); }
-                { AnimTarget t;
-                  ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateShadeAlphaTarget(&t, it->mWin, 0, GetElapsedSeconds(0.5f, 0))), (EA::COM::IRefCount*)it->mWin, 2); }
+                SetWindowScale_00808210(mWin, 1.0f);
+                SetWindowAlpha(mWin, 1.0f);
+                mWin->SetLocation(px[0], y);
+            }
+            mWin->SetFlag(0x10, false);
+        } else {
+            if (!mWin) continue;
+            mWin->SetFlag(0x10, true);
+            cSPUIAnimator_s0065_f970* anim = CurrentAnimator();
+            _ReadWriteBarrier();
+            if (anim) {
+                ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, -1);
+                {
+                    IWindow_s0065_f970* w = mWin;
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.52587890625e-05f, GetElapsedSeconds_s0065_fd30(), 0.5f, 1), (EA::COM::IRefCount*)w, 0);
+                }
+                {
+                    IWindow_s0065_f970* w = mWin;
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0, GetElapsedSeconds_s0065_fd30(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
+                }
+            } else {
+                SetWindowScale_00808210(mWin, 1.52587890625e-05f);
+                SetWindowAlpha(mWin, 0.0f);
             }
         }
     }

@@ -1158,165 +1158,159 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 	{
 	case 9:
 	{
-		int src = msg->field04;
-		ObjHolder3c* w = mp3c;
-		if (w && src == w->Slot4())
+		struct WinMgr4
 		{
-			ObjHolder3c* t = mp3c;
-			GetWindowManager()->Apply10((void*)((FnSlot4b)VT(t)[4])(t, mp3c, msg, 0));
+			virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0;
+			virtual void SendMsg(SP::IWindow_s0066_daf0* parent, SP::IWindow_s0066_daf0* target, Message* m, int flag) = 0;
+		};
+		SP::cSPUILargeAssetView_s0066_daf0* view = (SP::cSPUILargeAssetView_s0066_daf0*)this;
+		SP::IWindow_s0066_daf0* src = (SP::IWindow_s0066_daf0*)msg->field04;
+		if (view->mWinDescription && src == view->mWinDescription->GetParent())
+		{
+			((WinMgr4*)GetWindowManager())->SendMsg(view->mWinDescription->GetParent(), view->mWinDescription, msg, 0);
 		}
-		w = mp40;
-		if (!w)
-			return false;
-		if (src != w->Slot4())
-			return false;
-		ObjHolder3c* t = mp40;
-		GetWindowManager()->Apply10((void*)((FnSlot4b)VT(t)[4])(t, mp40, msg, 0));
+		if (!view->mWinTags)
+			break;
+		if (src != view->mWinTags->GetParent())
+			break;
+		((WinMgr4*)GetWindowManager())->SendMsg(view->mWinTags->GetParent(), view->mWinTags, msg, 0);
 		return false;
 	}
 	case 2:
 	{
 		ChildPanel* c = mp7c;
 		if (!c)
-			return false;
+			break;
 		if (!WalkAll((UIWindowInterface*)(c->GetLinkable())))
-			return false;
-		if (!mp7c->HandleMessage(window, msg))
-			return false;
-		return true;
+			break;
+		if (mp7c->HandleMessage(window, msg))
+			return true;
+		break;
 	}
 	case 1:
 	{
-		if (((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0xb4daca6a) && mp74)
+		if (((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0xb4daca6a))
 		{
-			ResKey key = *((FnGetKey)VT(mp74)[0x40 / 4])(mp74);
-			if (key.type == 0x2b978c46)
+			void* src74 = mp74;
+			if (src74)
 			{
-				enum { kNone, kSet, kReset };
-				uint32_t axis = 0;
-				uint32_t nv = 0;
-				int action = kNone;
-				switch (msg->field10)
+				ResKey key = *((FnGetKey)VT(src74)[0x40 / 4])(src74);
+				if (key.type == 0x2b978c46)
 				{
-				case 0x31:
-					axis = 0xa426730b;
-					switch (KeyGetAxis(&key, axis))
+					uint32_t axis = 0;
+					uint32_t nv;
+					bool doReset = false;
+					switch (msg->field10)
 					{
-					case 0xcfb01b93: nv = 0xa8ec6f99; action = kSet; break;
-					case 0xa8ec6f99: nv = 0x5ece4770; action = kSet; break;
-					case 0: nv = 0xcfb01b93; action = kSet; break;
-					case 0x5ece4770:
-					default:
-						action = kReset;
+					case 0x31:
+						axis = 0xa426730b;
+						switch (KeyGetAxis(&key, axis))
+						{
+						case 0xcfb01b93: nv = 0xa8ec6f99; break;
+						case 0xa8ec6f99: nv = 0x5ece4770; break;
+						case 0: nv = 0xcfb01b93; break;
+						case 0x5ece4770: doReset = true; break;
+						default: doReset = true; break;
+						}
 						break;
-					}
-					break;
-				case 0x32:
-					axis = 0xad56080c;
-					switch (KeyGetAxis(&key, axis))
-					{
-					case 0xfd159d91: nv = 0xb9de15f2; action = kSet; break;
-					case 0: nv = 0x17e5ef84; action = kSet; break;
-					case 0x17e5ef84: nv = 0xfd159d91; action = kSet; break;
-					case 0xb9de15f2:
-					default:
-						action = kReset;
+					case 0x32:
+						axis = 0xad56080c;
+						switch (KeyGetAxis(&key, axis))
+						{
+						case 0xfd159d91: nv = 0xb9de15f2; break;
+						case 0: nv = 0x17e5ef84; break;
+						case 0x17e5ef84: nv = 0xfd159d91; break;
+						case 0xb9de15f2: doReset = true; break;
+						default: doReset = true; break;
+						}
 						break;
-					}
-					break;
-				case 0x33:
-					axis = 0xf71fa311;
-					switch (KeyGetAxis(&key, axis))
-					{
-					case 0: nv = 0x0cac124d; action = kSet; break;
-					case 0x0cac124d: nv = 0x60a78928; action = kSet; break;
-					case 0x60a78928: nv = 0xc2ca9495; action = kSet; break;
-					case 0xc2ca9495:
-					default:
-						action = kReset;
+					case 0x33:
+						axis = 0xf71fa311;
+						switch (KeyGetAxis(&key, axis))
+						{
+						case 0: nv = 0x0cac124d; break;
+						case 0x0cac124d: nv = 0x60a78928; break;
+						case 0x60a78928: nv = 0xc2ca9495; break;
+						case 0xc2ca9495: doReset = true; break;
+						default: doReset = true; break;
+						}
 						break;
-					}
-					break;
-				case 0x34:
-					axis = 0xbeb528cb;
-					switch (KeyGetAxis(&key, axis))
-					{
-					case 0x0a35d0f5: nv = 0x3360727f; action = kSet; break;
-					case 0: nv = 0x0a35d0f5; action = kSet; break;
-					case 0x3360727f: nv = 0x6aeb96a1; action = kSet; break;
-					case 0x6aeb96a1:
-					default:
-						action = kReset;
+					case 0x34:
+						axis = 0xbeb528cb;
+						switch (KeyGetAxis(&key, axis))
+						{
+						case 0x0a35d0f5: nv = 0x3360727f; break;
+						case 0: nv = 0x0a35d0f5; break;
+						case 0x3360727f: nv = 0x6aeb96a1; break;
+						case 0x6aeb96a1: doReset = true; break;
+						default: doReset = true; break;
+						}
 						break;
-					}
-					break;
-				case 0x35:
-					KeyResetAxis(&key, 0xa426730b);
-					KeyResetAxis(&key, 0xad56080c);
-					KeyResetAxis(&key, 0xf71fa311);
-					KeyResetAxis(&key, 0xbeb528cb);
-					KeyResetAxis(&key, 0x2db6dad3);
-					return false;
-				default:
-					break;
-				}
-				if (action != kNone)
-				{
-					if (action == kSet)
-						KeySetValue(&key, nv);
-					else
-						KeyResetAxis(&key, axis);
-					int a = KeyGetAxis(&key, 0xa426730b);
-					int b = KeyGetAxis(&key, 0xad56080c);
-					int c = KeyGetAxis(&key, 0xf71fa311);
-					int d = KeyGetAxis(&key, 0xbeb528cb);
-					KeySetValue(&key, KeyCombine(a, b, c, d));
-				}
-			}
-		}
-		{
-			ChildPanel* c = mp7c;
-			if (c)
-			{
-				if (WalkAll((UIWindowInterface*)(c->GetLinkable())))
-				{
-					if (!mp7c->HandleMessage(window, msg))
+					case 0x35:
+						KeyResetAxis(&key, 0xa426730b);
+						KeyResetAxis(&key, 0xad56080c);
+						KeyResetAxis(&key, 0xf71fa311);
+						KeyResetAxis(&key, 0xbeb528cb);
+						KeyResetAxis(&key, 0x2db6dad3);
 						return false;
-					return true;
+					default:
+						break;
+					}
+					if (axis != 0)
+					{
+						if (doReset)
+							KeyResetAxis(&key, axis);
+						else
+							KeySetValue(&key, nv);
+						int a = KeyGetAxis(&key, 0xa426730b);
+						int b = KeyGetAxis(&key, 0xad56080c);
+						int c = KeyGetAxis(&key, 0xf71fa311);
+						int d = KeyGetAxis(&key, 0xbeb528cb);
+						KeySetValue(&key, KeyCombine(a, b, c, d));
+					}
 				}
 			}
 		}
-		return false;
+		ChildPanel* c = mp7c;
+		if (c && WalkAll((UIWindowInterface*)(c->GetLinkable())) && mp7c->HandleMessage(window, msg))
+			return true;
+		break;
 	}
 	case 0x1b:
 	{
 		MsgWindow* w = msg->source;
 		if (!w)
-			return false;
-		uint32_t id = w->GetControlID();
-		if (id == 0x53d6fe29)
+			break;
+		switch (w->GetControlID())
 		{
-			if (!mp90)
-				return false;
-			mp90->Activate(0);
-			return false;
-		}
-		if (id + 0x4b2511b0u > 4)
-			return false;
-		void* src74 = mp74;
-		PtrVec items;
-		if (src74 && ((FnFill)VT(src74)[0x8c / 4])(src74, &items))
+		case 0xb4daee50:
+		case 0xb4daee51:
+		case 0xb4daee52:
+		case 0xb4daee53:
+		case 0xb4daee54:
 		{
-			void* item = items.mBegin[w->GetControlID() + 0x4b2511b0u];
-			if (mp84 && item)
+			void* src74 = mp74;
+			PtrVec items;
+			if (src74 && ((FnFill)VT(src74)[0x8c / 4])(src74, &items))
 			{
-				mp84->SetItem(item);
-				mp84->v8();
-				((SP::cSpaceInventory*)mp84)->FUN_00599530();
-				SetWindowParent(w, ((cSPUIPropertyLayout*)mp84)->GetRootWindow(), 1);
+				unsigned idx = w->GetControlID() - 0xb4daee50;
+				void* item = items.mBegin[idx];
+				if (mp84 && item)
+				{
+					mp84->SetItem(item);
+					mp84->v8();
+					((SP::cSpaceInventory*)mp84)->FUN_00599530();
+					SetWindowParent(w, ((cSPUIPropertyLayout*)mp84)->GetRootWindow(), 1);
+				}
 			}
+			break;
 		}
-		return false;
+		case 0x53d6fe29:
+			if (mp90)
+				mp90->Activate(0);
+			break;
+		}
+		break;
 	}
 	case 0x287259f6:
 	{
@@ -1334,12 +1328,11 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 		{
 			void* src74 = mp74;
 			if (src74)
-			{
-				WinMgrObj* target = StatusDisplay()->GetTarget();
-				void* v = ((FnSlot4c)VT(src74)[4])(src74, 0);
-				target->Apply34(v);
-			}
-			FUN_00809db0((char*)this + 8, kCalloutText);
+				StatusDisplay()->GetTarget()->Apply34(((FnSlot4c)VT(src74)[4])(src74, 0));
+			struct Pad8 { int pad[2]; };
+			struct Base8 { int x; };
+			struct Deriv8 : Pad8, Base8 {};
+			FUN_00809db0(static_cast<Base8*>((Deriv8*)this), kCalloutText);
 			return true;
 		}
 		case 0x54acb9f1:
@@ -1347,47 +1340,47 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			return false;
 		case 0x74d01473:
 		{
-			if (!mp7c)
-				return false;
-			FlagsObj* f = mp7c->mpFlags;
-			if (!f)
-				return false;
-			if (!f->Test(2))
-				f->Set(2);
+			if (!mp7c || !mp7c->mpFlags)
+				break;
+			if (!mp7c->mpFlags->Test(2))
+				mp7c->mpFlags->Set(2);
 			else
-				f->Clear(2);
-			f = mp7c->mpFlags;
-			if (!f->Test(10))
+				mp7c->mpFlags->Clear(2);
+			if (!mp7c->mpFlags->Test(10))
 			{
-				f->Set(10);
+				mp7c->mpFlags->Set(10);
 				return false;
 			}
-			f->Clear(10);
+			mp7c->mpFlags->Clear(10);
 			return false;
 		}
 		case 0x74174c59:
 			GetMessageServer()->Send(0x14ac4938, 0, 0);
 			return true;
 		}
-		return false;
+		break;
 	}
 	case 0x1c:
 	{
 		MsgWindow* w = msg->source;
 		if (!w)
-			return false;
-		uint32_t id = w->GetControlID();
-		if (id == 0x53d6fe29)
+			break;
+		switch (w->GetControlID())
 		{
+		case 0xb4daee50:
+		case 0xb4daee51:
+		case 0xb4daee52:
+		case 0xb4daee53:
+		case 0xb4daee54:
+			if (mp84)
+				((SP::cSpaceInventory*)mp84)->FUN_00599560();
+			break;
+		case 0x53d6fe29:
 			if (mp90)
 				mp90->Deactivate(0);
-			return false;
+			break;
 		}
-		if (id + 0x4b2511b0u > 4)
-			return false;
-		if (mp84)
-			((SP::cSpaceInventory*)mp84)->FUN_00599560();
-		return false;
+		break;
 	}
 	}
 	return false;
