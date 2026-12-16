@@ -292,7 +292,7 @@ void hkWorldObject::copyProperties(const hkWorldObject* other)
 {
     if ((m_properties.m_capacityAndFlags & 0x3fffffff) < other->m_properties.m_size)
     {
-        if (m_properties.m_capacityAndFlags >= 0)
+        if ((m_properties.m_capacityAndFlags & 0x80000000) == 0)
             hkThreadMemory::getInstance().deallocateChunk(m_properties.m_data,
                 (m_properties.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkProperty), HK_MEMORY_CLASS_ARRAY);
         m_properties.m_data = (hkProperty*)hkThreadMemory::getInstance().allocateChunk(
@@ -301,8 +301,10 @@ void hkWorldObject::copyProperties(const hkWorldObject* other)
     }
     int count = other->m_properties.m_size;
     m_properties.m_size = count;
+    hkProperty* dst = m_properties.m_data;
+    const hkProperty* src = other->m_properties.m_data;
     for (int i = 0; i < count; ++i)
-        memcpy(&m_properties.m_data[i], &other->m_properties.m_data[i], sizeof(hkProperty));   // 4 dword copies
+        dst[i] = src[i];
 }
 
 // @ 0x01087d50
