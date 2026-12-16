@@ -496,6 +496,57 @@ void __stdcall FUN_00adb680(void* list, unsigned int count)
 // ribbon static commands (0xadb700 / 0xadb8d0 / 0xadbaa0)
 // ================================================================================
 
+// eastl::basic_string<char> as EASTL writes it: the const char* constructor, RangeInitialize,
+// AllocateSelf/DoAllocate and the destructor's DeallocateSelf, all inline.
+struct EStr8 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    const char* mAllocatorName;     // eastl::allocator
+    __forceinline EStr8(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+    ~EStr8() { DeallocateSelf(); }
+    static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+    {
+        FUN_011e0744(pDestination, pSource, (int)(pSourceEnd - pSource));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    void AllocateSelf(unsigned int n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new(n, "Simulator", 0, 0, g_13ebb38, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = g_1667bac;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned int n = (unsigned int)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    void DeallocateSelf()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator_delete_array(mpBegin);
+    }
+};
+struct EStr16 {
+    unsigned short* mpBegin;
+    unsigned short* mpEnd;
+    unsigned short* mpCapacity;
+    const char* mAllocatorName;     // eastl::allocator
+    ~EStr16()
+    {
+        if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator_delete_array(mpBegin);
+    }
+};
+
 // @ 0x00adb700
 void __fastcall FUN_00adb700(void* self, int /*edx*/, cArguments* args)
 {
@@ -507,34 +558,14 @@ void __fastcall FUN_00adb700(void* self, int /*edx*/, cArguments* args)
         m->tag = 0x04448b85;
         int n = 0;
         const char** av = args->MainArguments(&n, 1, 2);
-        Str8 t;
-        t.b = 0; t.e = 0; t.c = 0;
-        const char* src = av[0];
-        unsigned int len = strlen(src);
-        char* p;
-        char* cap;
-        if (len + 1 > 1) {
-            p = (char*)operator new(len + 1, "Simulator", 0, 0, g_13ebb38, 0xd1);
-            cap = p + len + 1;
-        } else {
-            p = g_1667bac;
-            cap = g_1667bac + 1;
-        }
-        t.b = p; t.e = p; t.c = cap;
-        FUN_011e0744(p, src, len);
-        t.e = p + len;
-        *t.e = 0;
-
-        Str16 w;
+        EStr8 t(av[0]);
+        EStr16 w;
         FUN_0093c6d0(&w, &t);
         ResKey key;
         key.f0 = -1; key.f4 = -1; key.f8 = -1;
         if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
         m->f08 = key.f8;
         m->f10 = key.f0;
-
-        if ((((char*)w.c - (char*)w.b) & ~1) > 2 && w.b) operator_delete_array(w.b);
-        if ((t.c - t.b) > 1 && t.b) operator_delete_array(t.b);
     }
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
