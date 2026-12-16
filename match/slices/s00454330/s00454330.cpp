@@ -407,48 +407,88 @@ void PtrRangeOwner::ReleaseRange(cRefCounted** first, cRefCounted** last)
 // vector<intrusive_ptr>::DoInsertValue(position, value)
 struct RefPtrVec { cRefCounted** mpBegin; cRefCounted** mpEnd; cRefCounted** mpCapacity; int mAlloc;
     void DoInsertValue(cRefCounted** position, cRefCounted** value);
+    void DoFree(cRefCounted** p, unsigned n);
 };
+// eastl::intrusive_ptr<cRefCounted> as the vector's element
+struct IPtr_454ee0 {
+    cRefCounted* mpObject;
+    IPtr_454ee0(const IPtr_454ee0& ip) : mpObject(ip.mpObject) { if (mpObject) mpObject->AddRef(); }
+    IPtr_454ee0& operator=(const IPtr_454ee0& ip) { return operator=(ip.mpObject); }
+    IPtr_454ee0& operator=(cRefCounted* pObject)
+    {
+        if (pObject != mpObject) {
+            cRefCounted* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace ip_454ee0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    ScratchSlots<2>();
+    Ptr_Move(first, last, dest);
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)FUN_11e0744_memcpy(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    Operator_Delete(pBlock);
+}
+}  // namespace ip_454ee0
+inline void RefPtrVec::DoFree(cRefCounted** p, unsigned n)
+{
+    if (p && ((unsigned*)p)[-1])
+        ip_454ee0::FreeBlock(p, n * sizeof(cRefCounted*));
+}
 // @ 0x00454ee0
 void RefPtrVec::DoInsertValue(cRefCounted** position, cRefCounted** value)
 {
-    if (mpEnd == mpCapacity) {
-        // grow: copy the slot before the insertion point, construct the new element, copy the tail
-        int size = (int)(mpEnd - mpBegin);
-        int newCap = size > 0 ? size << 1 : 1;
-        cRefCounted** newData = newCap ? (cRefCounted**)EASTL_Allocate(&mAlloc, newCap << 2, 4, 0) : 0;
-        int before = (int)(position - mpBegin);
-        cRefCounted** slot = (cRefCounted**)FUN_11e0744_memcpy(newData, mpBegin, before * 4) + before;
-        if (slot) {
-            *slot = *value;
-            if (*slot) (*slot)->AddRef();
-        }
-        ++slot;
-        int after = (int)(mpEnd - position);
-        slot = (cRefCounted**)FUN_11e0744_memcpy(slot, position, after * 4) + after;
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) {
-            Operator_Delete(mpBegin);
-        }
-        mpBegin = newData;
-        mpEnd = slot;
-        mpCapacity = newData + newCap;
-    } else {
-        // shift the tail one slot up, then assign the new pointer at the position
-        cRefCounted* const* v = value;
-        if (position <= value && value < mpEnd) ++v;
-        cRefCounted** e = mpEnd;
-        if (e) {
-            *e = e[-1];
-            if (*e) (*e)->AddRef();
-        }
-        Ptr_Move(position, mpEnd - 1, mpEnd);
-        cRefCounted* nv = *v;
-        if (nv != *position) {
-            cRefCounted* old = *position;
-            if (nv) nv->AddRef();
-            *position = nv;
-            if (old) old->Release();
-        }
+    typedef IPtr_454ee0 T;
+    if (mpEnd != mpCapacity) {
+        const T* pValue = (const T*)value;
+        if ((pValue >= (T*)position) && (pValue < (T*)mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) T(*((T*)mpEnd - 1));
+        ip_454ee0::CopyBackward((T*)position, (T*)mpEnd - 1, (T*)mpEnd);
+        *(T*)position = *pValue;
         ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        T* const pNewData = nNewSize ? (T*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(T), 4, 0) : 0;
+        T* pNewEnd = ip_454ee0::UninitCopyTrivial((T*)mpBegin, (T*)position, pNewData);
+        ::new ((void*)pNewEnd) T(*(const T*)value);
+        ++pNewEnd;
+        pNewEnd = ip_454ee0::UninitCopyTrivial((T*)position, (T*)mpEnd, pNewEnd);
+        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = (cRefCounted**)pNewData;
+        mpEnd = (cRefCounted**)pNewEnd;
+        mpCapacity = (cRefCounted**)(pNewData + nNewSize);
     }
 }
 
