@@ -149,10 +149,25 @@ public:
     int32_t* mpBegin;                   // +0x00
     int32_t* mpEnd;                     // +0x04
     void Resize(int32_t nCount);        // 0x004cd3c0
+    int32_t* begin() { return mpBegin; }
+    int32_t* end() { return mpEnd; }
 };
 class cSurfaceDecalManager;
 void SortDecalsImpl(cSurfaceDecal* pBegin, cSurfaceDecal* pEnd,
                     cVector3 vPosition, cSurfaceDecalManager* pManager); // 0x00afee20
+// eastl::sort of the decal index order with a by-value comparator holding the reference point.
+struct cDecalPoint {
+    float x, y, z;
+    cDecalPoint(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+    cDecalPoint(const cDecalPoint& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cDecalDistanceLess {
+    cDecalPoint mPosition;
+    cSurfaceDecalManager* mpManager;
+    cDecalDistanceLess(const cDecalPoint& position, cSurfaceDecalManager* pManager)
+        : mPosition(position), mpManager(pManager) {}
+};
+void SortDecalOrder(int32_t* pBegin, int32_t* pEnd, cDecalDistanceLess compare);   // 0x00afee20
 extern "C" void Vec3_Cross_00454b80(int32_t nCount) throw(...);                                    // 0x00454b80
 class cSurfaceDecalManager {
 public:
@@ -608,7 +623,8 @@ void cSurfaceDecalManager::SortDecals(const cVector3* pPosition, cIntVector* pOr
     pOrder->Resize(nCount);
     for (int32_t i = 0; i < nCount; ++i)
         pOrder->mpBegin[i] = i;
-    SortDecalsImpl(mpDecalBegin, mpDecalEnd, *pPosition, this);
+    SortDecalOrder(pOrder->begin(), pOrder->end(), cDecalDistanceLess(cDecalPoint(pPosition->x, pPosition->y, pPosition->z), this));
+
 }
 
 // @ 0x00aff070
