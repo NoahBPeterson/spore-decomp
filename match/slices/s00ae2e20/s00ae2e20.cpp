@@ -407,9 +407,8 @@ uint8 Sim::PickLowest()
             r += 0x64;
         }
     }
-    if (idx == -1)
-        return 0;
-    return *(uint8*)((char*)mpBegin + idx * 0x64 + 0x26);
+    uint8 selection = (idx == -1) ? 0 : mpBegin[idx].mSel26;
+    return selection;
 }
 
 // =============================================================================================
