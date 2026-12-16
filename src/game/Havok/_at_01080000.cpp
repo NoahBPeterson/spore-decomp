@@ -1207,6 +1207,19 @@ template<class T> class hkArray_s0108_e080 { public:
     T*      m_data;                 // +0x00
     int32_t m_size;                 // +0x04
     int32_t m_capacityAndFlags;     // +0x08
+    int indexOf(const T& t) const
+    {
+        for (int i = 0; i < m_size; ++i)
+            if (m_data[i] == t)
+                return i;
+        return -1;
+    }
+    void removeAtAndCopy(int index)
+    {
+        --m_size;
+        for (int i = index; i < m_size; ++i)
+            m_data[i] = m_data[i + 1];
+    }
 };
 class hkReferencedObject_s0108_e080 { public:
     uint16_t m_memSizeAndFlags;     // +0x04
@@ -2614,20 +2627,7 @@ void hkPhantom_s0108_e080::firePhantomShapeSet()
 // @ 0x0108e450
 void hkPhantom_s0108_e080::overlapRemoveAtValue(void* value)
 {
-    int idx = -1;
-    for (int k = 0; k < m_overlapListeners.m_size; ++k) {
-        if (m_overlapListeners.m_data[k] == value) {
-            idx = k;
-            break;
-        }
-    }
-    {
-        int n = --m_overlapListeners.m_size;
-        if (idx < n) {
-            for (int j = idx; j < n; ++j)
-                m_overlapListeners.m_data[j] = m_overlapListeners.m_data[j + 1];
-        }
-    }
+    m_overlapListeners.removeAtAndCopy(m_overlapListeners.indexOf(value));
 }
 
 // @ 0x0108e4a0
