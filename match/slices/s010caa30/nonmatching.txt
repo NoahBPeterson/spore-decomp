@@ -2,4 +2,3 @@
 010cadb0 249 UNSUPPORTED difftest: orig-abi-broken(fake) child-shape vtable unemulatable; codegen diff (size 192 vs 134)
 010cb250 547 FAIL difftest: ours faults where orig succeeds (child-shape vtable layout differs); size 530 vs 563
 010cb4d0 333 UNSUPPORTED difftest: fault(read) child getAabb unemulatable; size 327 vs 346
-010cb9a0 84 WEAK difftest: WEAK 172 valid inputs, 70.0% coverage; size 156 vs 168

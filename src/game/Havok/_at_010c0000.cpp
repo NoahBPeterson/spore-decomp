@@ -1551,15 +1551,25 @@ void hkConvexPieceMeshShape::getAabb(const hkTransform_s010c_aa30& t, float radi
     } while (k != 0xffffffffu);
 }
 
+extern char hkCollisionFilterList_vtbl00[];      // 0x014a4210
+extern char hkCollisionFilterList_vtbl08[];      // 0x014a4208
+extern char hkCollisionFilterList_vtbl0c[];      // 0x014a4200
+extern char hkCollisionFilterList_vtbl10[];      // 0x014a41f8
+extern char hkCollisionFilterList_vtbl14[];      // 0x014a41f0
+extern char hkReferencedObject_vtbl[];           // 0x013ef094
+extern char hkCollisionFilterList_baseVtbl14[];  // 0x013ef82c (hkReferencedObject-side base vtable of the +0x14 sub-object)
+extern char hkCollisionFilterList_baseVtbl10[];  // 0x013ef824
+extern char hkCollisionFilterList_baseVtbl0c[];  // 0x013ef824
+extern char hkCollisionFilterList_baseVtbl08[];  // 0x013ef82c
 // @ 0x010cb9a0
 void hkCollisionFilterList::dtor()
 {
     hkCollisionFilterList* self = this;
-    *(void**)self = (void*)0x014a4210;
-    *(void**)((char*)self + 8)  = (void*)0x014a4208;
-    *(void**)((char*)self + 0xc) = (void*)0x014a4200;
-    *(void**)((char*)self + 0x10) = (void*)0x014a41f8;
-    *(void**)((char*)self + 0x14) = (void*)0x014a41f0;
+    *(void**)self = hkCollisionFilterList_vtbl00;
+    *(void**)((char*)self + 8)  = hkCollisionFilterList_vtbl08;
+    *(void**)((char*)self + 0xc) = hkCollisionFilterList_vtbl0c;
+    *(void**)((char*)self + 0x10) = hkCollisionFilterList_vtbl10;
+    *(void**)((char*)self + 0x14) = hkCollisionFilterList_vtbl14;
 
     for (int i = 0; i < *(volatile int*)((char*)self + 0x1c); ++i) {
         RefObj* f = ((RefObj**)(*(void**)((char*)self + 0x18)))[i];
@@ -1568,16 +1578,16 @@ void hkCollisionFilterList::dtor()
                 f->dtor(1);
         }
     }
-    if (*(int*)((char*)self + 0x20) >= 0) {
+    if ((*(unsigned*)((char*)self + 0x20) & 0x80000000u) == 0) {
         hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         mem->deallocateChunk(*(void**)((char*)self + 0x18),
-                             (*(int*)((char*)self + 0x20) & 0x3fffffff) << 2, 0x14);
+                             (*(int*)((char*)self + 0x20) & 0x3fffffff) * (int)sizeof(void*), 0x14);
     }
-    *(void**)((char*)self + 0x14) = (void*)0x013ef82c;
-    *(void**)((char*)self + 0x10) = (void*)0x013ef824;
-    *(void**)((char*)self + 0xc)  = (void*)0x013ef824;
-    *(void**)((char*)self + 8)   = (void*)0x013ef82c;
-    *(void**)self = (void*)0x013ef094;
+    *(void* volatile*)((char*)self + 0x14) = hkCollisionFilterList_baseVtbl14;
+    *(void* volatile*)((char*)self + 0x10) = hkCollisionFilterList_baseVtbl10;
+    *(void* volatile*)((char*)self + 0xc)  = hkCollisionFilterList_baseVtbl0c;
+    *(void* volatile*)((char*)self + 8)   = hkCollisionFilterList_baseVtbl08;
+    *(void* volatile*)self = hkReferencedObject_vtbl;
 }
 
 // @ 0x010cdac0
