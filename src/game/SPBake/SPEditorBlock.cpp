@@ -6706,27 +6706,43 @@ void cSPEditorBlock_s0044_0110::F40e00(cSPEditorBlock_s0044_0110* o)
 }
 }  // namespace SP
 
+namespace SP {
+// eastl::vector_map::find: equal_range, then first or end()
+struct TransMap_440e60 : TransMap {
+    void find(char*& out, const uint32_t& key)
+    {
+        Range r;
+        Find(&r, &key);
+        ScratchSlots<3>();
+        if (r.a != r.b)
+            out = (char*)r.a;
+        else
+            out = end();
+    }
+};
+// AutoRefCount<T>::operator T*() as compiled here (the pointer goes through a local)
+struct ModelRef_440e60 {
+    void* mpObject;
+    operator void*() const { void* p = mpObject; return p; }
+};
+}
+#define MODELREF(m) ((void*)*(ModelRef_440e60*)&(m))
 // @ 0x00440e60
 namespace SP {
 void cSPEditorBlock_s0044_0110::F_00440e60(uint32_t key)
 {
     static Trans sDefault;
-    TransMap* m = Map();
-    Range r;
-    m->Find(&r, &key);
     char* it;
-    if (r.a != r.b)
-        it = (char*)r.a;
-    else
-        it = m->end();
+    ScratchSlots<2>();
+    ((TransMap_440e60*)Map())->find(it, key);
     Trans* t = (it == Map()->end()) ? &sDefault : (Trans*)(it + 4);
     Trans* t2 = t;
-    if (mpModel && mpModelWorld) {
-        void* model = mpModel;
-        void* world = mpModelWorld;
-        Sub_4B8180(*t2, world, model, key);
+    if (MODELREF(mpModel) && MODELREF(mpModelWorld)) {
+        Sub_4B8180(*t2, MODELREF(mpModelWorld), MODELREF(mpModel), key);
     }
+    ScratchSlots<4>();
 }
+#undef MODELREF
 }  // namespace SP
 
 // 0x00440f60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00440f60/s00440f60.cpp
