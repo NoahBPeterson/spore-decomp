@@ -63,7 +63,6 @@
 00a2e1b0 109 complete; rbtree erase, node relink schedule differs
 00a2e420 57 complete; pool node alloc, EH/pool order differs
 00a2e650 1433 complete effect-creation routine; frame/register allocation and EH state layout differ (structure aligned)
-00a2edd0  505  regalloc: MgrBase::SetEntry. Compare `mov eax,[esp+8]; lea edi,[eax+4]` + `mov ecx,edi` + `cmp [edi+0x18],0` matches retail only if we add a dead local (used to reuse esi); without it ours uses eax/edi. Retail spells the erase argument as `mov byte [esp+0x20],0; mov eax,[esp+0x20]; mov [esp+0x18],edi` (8-byte temp with its byte cleared), ours copies the iterator into the arg block with no zero store; frame 0x10 vs 8. Tried: HIter copy, node/bucket assigns, erase(e)/erase(it), End() vs inline compare.
 00a2ef60 388 complete stopwatch-timed table rebuild; locals/regs and EH layout differ; difftest WEAK (19% coverage: ObjectError() returns global 0x1667aa0, null in the image, so the body is unreachable)
 00a2f5d0 86 complete pool node alloc+construct; EH object frame (placement-new temp) differs
 00a2f730 268 Submix::LoadFromResman: structure/head reproduced but large resman-parse branches omitted (ours 324 bytes vs retail 556); flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast; equiv WEAK (392 valid, 19.8% coverage, need 60%)

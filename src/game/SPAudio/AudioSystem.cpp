@@ -1491,7 +1491,9 @@ struct HT1 {  // key -> node table at +0x1277b4
     void** mpBuckets;
     unsigned mnBuckets;
     HIter find(const unsigned& key);  // 0x00a23c10
+    void  FindIt(HIter* out, const unsigned& key);   // 0x00a23c10 too, body visible below
     HIter erase(HIter it);            // 0x00a2e1b0
+    HIter* eraseTo(HIter* out, HIter it);            // 0x00a2e1b0 with its result pointer spelled out
     void* End() { return mpBuckets[mnBuckets]; }
 };
 struct Pair2 {
@@ -10205,16 +10207,64 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
     return true;
 }
 
+// the same erase as AudioSystem::FUN_00a2e1b0, as an HT1 member with eastl's by-value iterator; body
+// visible so cl knows it touches only *out and the table.
+__declspec(noinline) HIter* HT1::eraseTo(HIter* out, HIter it)
+{
+    int* o = (int*)out;
+    int* par = (int*)it.bucket;
+    int bucketHead = par[9];
+    o[1] = (int)it.bucket;
+    *o = bucketHead;
+    while (bucketHead == 0) {
+        o[1] += 4;
+        bucketHead = *(int*)o[1];
+        *o = bucketHead;
+    }
+    int* pPrev = (int*)*par;
+    if (pPrev == it.node) {
+        *par = pPrev[9];
+    } else {
+        for (int* pCur = (int*)pPrev[9]; pCur != it.node; pCur = (int*)pCur[9])
+            pPrev = pCur;
+        pPrev[9] = ((int*)it.node)[9];
+    }
+    operator delete[](it.node);
+    *(int*)((char*)this + 0xc) -= 1;
+    return out;
+}
+
+// eastl::hashtable<unsigned, 36-byte value>::find (0x00a23c10, matched via match/synth/eastl_hashtable_find_u32),
+// its body visible so cl knows it touches only *out.
+__declspec(noinline) void HT1::FindIt(HIter* out, const unsigned& key)
+{
+    const unsigned c = mnBuckets;
+    void** const pb = mpBuckets;
+    const unsigned n = key % c;
+    unsigned* pNode = (unsigned*)pb[n];
+    for (; pNode; pNode = (unsigned*)pNode[9])
+        if (key == pNode[0])
+            break;
+    if (pNode) {
+        out->node = pNode;
+        out->bucket = pb + n;
+    } else {
+        out->node = pb[c];
+        out->bucket = pb + c;
+    }
+}
+
 // @ 0x00a2edd0
 void MgrBase::SetEntry(unsigned key, void* val)
 {
     HT1* m = &AT(HT1, this, 0x1277b4);
-    HIter it = m->find(key);
-    if (it.node != m->End()) {
+    HIter it;
+    m->FindIt(&it, key);
+    if (m->End() != it.node) {
         EntryVal* ev = (EntryVal*)((char*)it.node + 4);
         ev->Assign(val);
         if (ev->m18 == 0)
-            it = m->erase(it);
+            m->eraseTo(&it, it);
     }
 }
 
