@@ -2012,20 +2012,70 @@ u32 __cdecl FUN_01077b40(void* p);
 // ---- items of slice s01077470 end
 
 // ---- items of slice s0107a510 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl FUN_0107a5b0_SideEffect();       // external state change
 namespace SP {
+struct cToolItem_s0107_a510 {                            // inventory item (slots used here)
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14();
+    virtual uint32_t* GetKey();                          // 0x18
+};
+struct cInventory_s0107_a510 {                           // cSPPlayerInventory (slots used here)
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58();
+    virtual int GetItemCount();                          // 0x5c
+    virtual cToolItem_s0107_a510* GetItem(int index);    // 0x60
+};
+struct cSpaceGame_s0107_a510 {
+    cInventory_s0107_a510* FUN_00a1ad60();               // GetPlayerInventory
+};
+cSpaceGame_s0107_a510* FUN_01002bd0();                   // SpaceGameGet
+
+// eastl::hash_set<uint32_t>: the ids of the tools the widget shows
+struct ToolNode_s0107_a510;
+struct ToolTrueType_s0107_a510 {};
+struct ToolIter_s0107_a510 {
+    ToolNode_s0107_a510*  mpNode;
+    ToolNode_s0107_a510** mpBucket;
+    ToolIter_s0107_a510() {}
+    explicit ToolIter_s0107_a510(ToolNode_s0107_a510** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    bool operator!=(const ToolIter_s0107_a510& x) const { return mpNode != x.mpNode; }
+};
+struct ToolInsert_s0107_a510 { ToolIter_s0107_a510 first; bool second; };
+struct ToolSet_s0107_a510 {
+    uint32_t              mHash;                         // +0x00
+    ToolNode_s0107_a510** mpBucketArray;                 // +0x04
+    uint32_t              mnBucketCount;                 // +0x08
+    uint32_t              mnElementCount;                // +0x0c
+
+    ToolIter_s0107_a510   FUN_00a23ef0(const uint32_t& key);                             // find
+    ToolInsert_s0107_a510 FUN_006758a0(const uint32_t& key, ToolTrueType_s0107_a510);    // DoInsertKey
+    ToolIter_s0107_a510   FUN_01078bf0(ToolIter_s0107_a510 it);                          // erase
+    ToolIter_s0107_a510   end() { return ToolIter_s0107_a510(mpBucketArray + mnBucketCount); }
+};
+
 class cToolWidget {
 public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual bool IsToolShown(cToolItem_s0107_a510* item);   // 0x38
+
     void FUN_0107a510();
     __declspec(noinline) void FUN_0107a5b0();
     void FUN_0107a6b0();
     void FUN_0107a9a0();
     void FUN_0107abb0();
+    void FUN_0107a070(cToolItem_s0107_a510* item);       // add the tool's button
+    void FUN_01077ce0(cToolItem_s0107_a510* item);       // remove the tool's button
 
-    uint8_t  pad000[0x90];                               // +0x000 .. +0x08f
+    uint8_t  pad004[0x90 - 4];                           // +0x004 .. +0x08f
     int32_t  mField90;                                   // +0x090
     uint8_t  pad094[0xe8 - 0x94];                        // +0x094 .. +0x0e7
     bool     mFlagE8;                                    // +0x0e8
+    uint8_t  pad0e9[0x140 - 0xe9];                       // +0x0e9 .. +0x13f
+    ToolSet_s0107_a510 mShownTools;                      // +0x140
 };
 }
 // ---- items of slice s0107a510 end
@@ -12693,9 +12743,29 @@ void __thiscall SP::cToolWidget::FUN_0107a510()
 }
 
 // @ 0x0107a5b0
+// Brings the shown tool buttons in line with the inventory: adds a button for each item that should show and
+// has none, removes the button of each that has one and should not.
 __declspec(noinline) void __thiscall SP::cToolWidget::FUN_0107a5b0()
 {
-    FUN_0107a5b0_SideEffect();                           // clobbers ecx like the original
+    cInventory_s0107_a510* inventory = FUN_01002bd0()->FUN_00a1ad60();
+    if (inventory == 0)
+        return;
+    int count = inventory->GetItemCount();
+    for (int i = 0; i < count; ++i) {
+        cToolItem_s0107_a510* item = inventory->GetItem(i);
+        uint32_t id = *item->GetKey();
+        ToolIter_s0107_a510 it = mShownTools.FUN_00a23ef0(id);
+        bool show = IsToolShown(item);
+        if (show != (it != mShownTools.end())) {
+            if (show) {
+                FUN_0107a070(item);
+                mShownTools.FUN_006758a0(id, ToolTrueType_s0107_a510());
+            } else {
+                FUN_01077ce0(item);
+                mShownTools.FUN_01078bf0(it);
+            }
+        }
+    }
 }
 
 // @ 0x0107a6b0
