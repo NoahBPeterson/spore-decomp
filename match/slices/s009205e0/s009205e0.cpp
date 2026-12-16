@@ -339,9 +339,8 @@ void RangeMapper::Map(unsigned char* out, int a, int b, int c) {
             a = 0;
         float f = (float)n;
         float q = f / scale;
-        float g = (float)(unsigned)a;
-        if (q > g) {
-            float t = growth * g;
+        if (q > (float)(unsigned)a) {
+            float t = growth * (float)(unsigned)a;
             const float* ps = (t > q) ? &t : &q;
             float sel = *ps;
             unsigned key = (unsigned)SseTruncToInt(sel);
@@ -353,7 +352,7 @@ void RangeMapper::Map(unsigned char* out, int a, int b, int c) {
             *(int*)(out + 4) = (int)v;
             return;
         }
-        limit = SseCeilToInt(scale * g);
+        limit = SseCeilToInt(scale * (float)(unsigned)a);
     }
     *(int*)(out + 4) = 0;
     out[0] = 0;

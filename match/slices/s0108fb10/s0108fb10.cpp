@@ -497,13 +497,14 @@ void hkSphereMotionEx::getInertiaLocal(hkMatrix3& out) const
 	*(volatile hkMatrix3*)&out;
 }
 
+// hkMath::max2 (by value)
+static inline float hkMath_max2(float a, float b) { return a > b ? a : b; }
+
 // @ 0x1090960
 void hkSphereMotionEx::setInertiaLocal(const hkMatrix3& inertia)
 {
-	const float* m = (const float*)&inertia;
-	float f = m[5];
-	if (f < m[0]) f = m[0];
-	if (f < m[10]) f = m[10];
+	// largest diagonal element
+	float f = hkMath_max2(hkMath_max2(inertia.m_col0.x, inertia.m_col1.y), inertia.m_col2.z);
 	if (f > 0.0f)
 		m_particleMinInertiaDiagInv = g_hkOne_01485720 / f;
 	else

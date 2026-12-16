@@ -799,7 +799,7 @@ static void Imdct36(float* in, float* out, const float* win)
 }
 
 // @ 0x01167190
-void FUN_01167190(float* pOut, const float* pIn, float* pHistory)
+static __declspec(noinline) void FUN_01167190(float* pOut, const float* pIn, float* pHistory)
 {
     for (unsigned int lane = 0; lane < 4; ++lane)
     {
@@ -812,6 +812,13 @@ void FUN_01167190(float* pOut, const float* pIn, float* pHistory)
         ROT(48); ROT(52); ROT(56); ROT(60); ROT(64); ROT(68);
     }
 }
+
+// Stand-in caller: keeps the file-local helper above and its register arguments.
+void WindowLanes(float* pOut, const float* pIn, float* pHistory)
+{
+    FUN_01167190(pOut, pIn, pHistory);
+}
+
 
 // @ 0x011673e0
 void HELPER_Imdct12X4Implementation::Transform(unsigned int nChannel, unsigned int nBlock, float* pOutput)

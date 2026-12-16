@@ -153,4 +153,7 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00498850@@YA_NPAUHandle@@U?$AutoRef@UIPicker@@@@@Z  00498850  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00499410@@YAPAUBlock@@PAUGeometryEntity@@UVector3_s0049_9410@@1UAutoRefCountSkinMgr@@PAU3@3I@Z  00499410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0049bcc0@@YAXPAUcSPEditorBlock_s0049_b340@@UVector3_s0049_b340@@111_N@Z  0049bcc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ComputeDirection@DirectionController_s0043_64a0@@QAEPAUVector3_s0043_64a0@@PAU2@@Z  004364a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateBig@RotationRing@@QAEXMM@Z  004860b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SnapBlockToSocket@@YAXPAUcSPEditorBlock_s004a_29a0@@H0@Z  004a29a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetOrientation@cSPEditorLimbJoint_s0048_8600@SP@@QAE?AUcSPMatrix3_s0048_8600@@H@Z  00488600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

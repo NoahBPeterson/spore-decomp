@@ -2886,64 +2886,74 @@ bool __cdecl f_ee0590(Container* c, Elem* e, unsigned idx)
 // @ 0x00ee06d0
 bool __cdecl f_ee06d0(Container* c, Elem* e, int idx, void* arg4)
 {
-    if (idx < 0 || idx >= 5)
-        return false;
-    int newval = kTbl4b8[idx];
-    int cur = e->v4b8;
-    bool changed;
-
-    if (c->f20 == 0) {
-        if (cur == newval)
-            return false;
-        g_16c7aa4->f74->Lock();
-        e->v4b8 = newval;
-        if (!((cur == 4 && newval == 6) || (cur == 6 && newval == 4))) {
-            IntVec vec = { 0, 0, 0 };
-            g_16c7aa4->f74->CollectByNoun(arg4, &vec);
-            int n = (int)(vec.end - vec.begin);
-            if (n > 0) {
-                for (int i = 0; i < n; ++i)
-                    FUN_00eef170((void*)vec.begin[i], FUN_00efc520());
+    bool changed = false;
+    if (idx >= 0 && (unsigned)idx < 5) {
+        int newval = kTbl4b8[idx];
+        int cur = e->v4b8;
+        if (c->f20 != 0) {
+            int i = 0;
+            if ((int)(c->end - c->begin) > 0) {
+                _ReadWriteBarrier();
+                int* p = &c->begin->v4b8;
+                do {
+                    if (*p != cur) {
+                        changed = true;
+                        break;
+                    }
+                    _ReadWriteBarrier();
+                    ++i;
+                    p += sizeof(Elem) / sizeof(int);
+                } while (i < (int)(c->end - c->begin));
             }
-            if (vec.begin != 0 && *(int*)(vec.begin - 1) != 0)
-                operator delete[](vec.begin);
-        }
-        g_16c7aa4->f74->Unlock();
-        return true;
-    }
-
-    changed = false;
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-        if (c->begin[i].v4b8 != cur) {
-            changed = true;
-            break;
-        }
-    }
-    if (!changed) {
-        changed = (cur != newval);
-        if (!changed)
-            return changed;
-    }
-    g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-        int* slot = &c->begin[i].v4b8;
-        if (*slot != newval) {
-            int old = *slot;
-            *slot = newval;
-            if (!((old == 4 && newval == 6) || (old == 6 && newval == 4))) {
-                IntVec vec = { 0, 0, 0 };
-                g_16c7aa4->f74->CollectByNoun(arg4, &vec);
-                int n = (int)(vec.end - vec.begin);
-                if (n > 0) {
-                    for (int k = 0; k < n; ++k)
-                        FUN_00eef170((void*)vec.begin[k], i);
+            if (!changed)
+                changed = (cur != newval);
+            if (changed) {
+                g_16c7aa4->f74->Lock();
+                Elem* const* pBegin = &c->begin;
+                for (int i = 0; i < (int)(c->end - *pBegin); ++i) {
+                    _ReadWriteBarrier();
+                    int* slot = &(*pBegin)[i].v4b8;
+                    if (*slot != newval) {
+                        int old = e->v4b8;
+                        *slot = newval;
+                        if (!((old == 4 && newval == 6) || (old == 6 && newval == 4))) {
+                            int vec[5];
+                            vec[0] = 0; vec[1] = 0; vec[2] = 0;
+                            int k = 0;
+                            g_16c7aa4->f74->CollectByNoun(arg4, (IntVec*)vec);
+                            int n = (int)(((IntVec*)vec)->end - ((IntVec*)vec)->begin);
+                            for (; k < n; ++k)
+                                FUN_00eef170((void*)((IntVec*)vec)->begin[k], i);
+                            if (((IntVec*)vec)->begin != 0 && *(int*)(((IntVec*)vec)->begin - 1) != 0)
+                                operator delete[](((IntVec*)vec)->begin);
+                        }
+                    }
                 }
-                if (vec.begin != 0 && *(int*)(vec.begin - 1) != 0)
-                    operator delete[](vec.begin);
+                g_16c7aa4->f74->Unlock();
+            }
+        } else {
+            if (newval != cur) {
+                changed = true;
+                g_16c7aa4->f74->Lock();
+                int old = e->v4b8;
+                e->v4b8 = newval;
+                if (!((old == 4 && newval == 6) || (old == 6 && newval == 4))) {
+                    int k = 0;
+                    int vec[5];
+                    vec[0] = k; vec[1] = k; vec[2] = k;
+                    g_16c7aa4->f74->CollectByNoun(arg4, (IntVec*)vec);
+                    int n = (int)(((IntVec*)vec)->end - ((IntVec*)vec)->begin);
+                    for (; k < n; ++k) {
+                        int& item = ((IntVec*)vec)->begin[k];
+                        FUN_00eef170((void*)item, FUN_00efc520());
+                    }
+                    if (((IntVec*)vec)->begin != 0 && *(int*)(((IntVec*)vec)->begin - 1) != 0)
+                        operator delete[](((IntVec*)vec)->begin);
+                }
+                g_16c7aa4->f74->Unlock();
             }
         }
     }
-    g_16c7aa4->f74->Unlock();
     return changed;
 }
 
@@ -5721,13 +5731,30 @@ uint8_t C40::Setup(int a)
     mEditor->F1c();
 
     EA::ResourceMan::Key key;
-    key.mInstance = 0xdc;
     key.mType = 0xb1b104;
     key.mGroup = 0x406b6a00;
+    key.mInstance = 0xdc;
     if (mPalette->Init(key, -1, 0, 0, 0, 0, 0)) {
-        AutoRefCount_s00ee_8860<cSPPaletteInfo> info =
-            new ("Editor", 0, 0, 0, 0) cSPPaletteInfo();
-        info->m08 = (RefCountInt*)((Space*)GetSpacePtr())->m10;
+        cSPPaletteInfo* info = new ("Editor", 0, 0, 0, 0) cSPPaletteInfo();
+        if (info) info->AddRef();
+        {
+            RefCountInt* r = ((Space*)GetSpacePtr())->m10;
+            RefCountInt* old = info->m08.mpObject;
+            if (r != old) {
+                if (r) ++r->mRefCount;
+                info->m08.mpObject = r;
+                if (old) {
+                    int n = *(volatile int*)&old->mRefCount;
+                    --n;
+                    old->mRefCount = n;
+                    if (old->mRefCount == 0) {
+                        old->mRefCount = 1;
+                        _ReadWriteBarrier();
+                        (*(void (__thiscall **)(RefCountInt*, int))(*(void**)old))(old, 1);
+                    }
+                }
+            }
+        }
         info->m14 = mEditor.mpObject;
         if (info->m10) {
             RefCount04* p = info->m10;
@@ -5735,35 +5762,52 @@ uint8_t C40::Setup(int a)
             p->Release();
         }
         info->m18 = 0x268a;
-        mPalUI->Init(mPalette.mpObject,
-                     ((IWindow_s00ee_8860*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x8d0f4fb)),
-                     0, info);
+        {
+            cSPPalette* pal2 = mPalette.mpObject;
+            cSPPaletteUI* palUI2 = mPalUI.mpObject;
+            palUI2->Init(pal2,
+                         ((IWindow_s00ee_8860*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x8d0f4fb)),
+                         0, info);
+        }
         mPalUI->SetCurrentCategoryIndex(0);
         mPalUI->SetFlag(1);
+        info->Release();
     }
 
-    OBJ64* o64 = new ((const char*)0x13f6b3c, 0, 0, 0, 0) OBJ64();
+    OBJ64* o64 = new (g_allocName_13f6b3c, 0, 0, 0, 0) OBJ64();
     mObj64 = o64;
-    if (!mObj64->F4(mPalUI->GetSubCategory(3)->GetPageUI(0)->m10)) {
-        mObj64 = 0;
+    {
+        OBJ64* p64 = mObj64;
+        void* pg = mPalUI->GetSubCategory(3)->GetPageUI(0)->m10;
+        if (!p64->F4(pg)) {
+            mObj64 = 0;
+        }
     }
 
-    OBJ174* o174 = new ((const char*)0x13f6b3c, 0, 0, 0, 0) OBJ174();
+    OBJ174* o174 = new (g_allocName_13f6b3c, 0, 0, 0, 0) OBJ174();
     mObj174 = o174;
-    if (!mObj174->F4(mPalUI->GetSubCategory(2)->GetPageUI(0)->m10)) {
-        mObj174 = 0;
+    {
+        OBJ174* p174 = mObj174;
+        void* pg = mPalUI->GetSubCategory(2)->GetPageUI(0)->m10;
+        if (!p174->F4(pg)) {
+            mObj174 = 0;
+        }
     }
 
-    OBJ28* o28 = new ((const char*)0x13f6b3c, 0, 0, 0, 0) OBJ28();
+    OBJ28* o28 = new (g_allocName_13f6b3c, 0, 0, 0, 0) OBJ28();
     mObj28 = o28;
     if (!mObj28->F4()) {
         mObj28 = 0;
     }
 
-    OBJ14* o14 = new ((const char*)0x13f6b3c, 0, 0, 0, 0) OBJ14();
+    OBJ14* o14 = new (g_allocName_13f6b3c, 0, 0, 0, 0) OBJ14();
     mObj14 = o14;
-    if (!mObj14->F5(mPalUI->GetSubCategory(1)->GetPageUI(0)->m10)) {
-        mObj14 = 0;
+    {
+        OBJ14* p14 = mObj14;
+        void* pg = mPalUI->GetSubCategory(1)->GetPageUI(0)->m10;
+        if (!p14->F5(pg)) {
+            mObj14 = 0;
+        }
     }
     return 1;
 }
@@ -5778,72 +5822,88 @@ void OBJ174::Update()
         if (w) {
             IWindow_s00ee_8860* c = (IWindow_s00ee_8860*)w->AsInterface(0xf00a8a0);
             if (c) {
-                int n = c->V30(0);
-                c->V1c((int)((float)n * rec->m10c));
+                typedef int (__thiscall* V30Fn)(void*);
+                typedef void (__thiscall* V1cFn)(void*, int, int);
+                float f = rec->m10c;
+                ((V1cFn)(*(void***)c)[0x1c / 4])(c, (int)((float)((V30Fn)(*(void***)c)[0x30 / 4])(c) * f), 0);
             }
         }
     }
 
-    uint32_t id = 0x72c2820;
-    for (int k = 9; k != 0; --k) {
-        IWindow_s00ee_8860* w = ((IWindow_s00ee_8860*)((cSPUILayout*)mLayout)->FindWindowByID(id, 1));
-        if (w) {
-            int idx = FindPlanetSlot(id, 0, 0);
-            bool found = (idx != -1);
-            IWindow_s00ee_8860* c = (IWindow_s00ee_8860*)w->Vf0(0x73d54a0, 1);
-            if (c) c->V7c(1, found ? 0 : 1);
-            IWindow_s00ee_8860* c2 = (IWindow_s00ee_8860*)w->Vf0(0x4a1cb6e, 1);
-            if (c2) c2->V7c(1, *(uint32_t*)&rec->m10c);
-            if (found) {
-                EA::ResourceMan::Key k;
-                k.mInstance = rec->mBc.mBegin[idx].mInstance;
-                k.mType = 0x2f7d0004;
-                k.mGroup = rec->mBc.mBegin[idx].mGroup;
-                SPUIHelpers::SetWindowImage(w, &k, -1);
+    {
+        for (int k = 0; k < 9; ++k) {
+            uint32_t id = 0x72c2820 + k;
+            IWindow_s00ee_8860* w = ((IWindow_s00ee_8860*)((cSPUILayout*)mLayout)->FindWindowByID(id, 1));
+            if (w) {
+                typedef void (__thiscall* V7cFn)(void*, int, bool);
+                int idx = FindPlanetSlot(id, 0, 0);
+                bool found = (idx != -1);
+                IWindow_s00ee_8860* c = (IWindow_s00ee_8860*)w->Vf0(0x73d54a0, 1);
+                if (c) ((V7cFn)(*(void***)c)[0x7c / 4])(c, 1, !found);
+                IWindow_s00ee_8860* c2 = (IWindow_s00ee_8860*)w->Vf0(0x4a1cb6e, 1);
+                if (c2) ((V7cFn)(*(void***)c2)[0x7c / 4])(c2, 1, found);
+                if (found) {
+                    EA::ResourceMan::Key k = rec->mBc.mBegin[idx];
+                    k.mType = 0x2f7d0004;
+                    SPUIHelpers::SetWindowImage(c2, &k, -1);
+                }
+                ((SpuEd*)this)->Select(w);
             }
-            ((SpuEd*)this)->Select(w);
         }
-        ++id;
     }
 
-    if (!mLayout) return;
     void* space = GetSpacePtr();
-    if (!space) return;
+    if (!mLayout || !space) return;
     u32 e = ((Space*)space)->m160;
-    int idx = -1;
-    uint8_t flag = 0;
-    Fn7910(e, &idx, &flag);
+    int idx;
+    uint8_t flag;
+    {
+        int tmp = -1;
+        flag = 0;
+        Fn7910(e, &tmp, &flag);
+        idx = tmp;
+    }
 
     for (uint32_t i = 0; i < 0xf; i++) {
         IWindow_s00ee_8860* w = ((IWindow_s00ee_8860*)((cSPUILayout*)mLayout)->FindWindowByID(0x16b18090 + i, 1));
         if (w) {
+            typedef void (__thiscall* V28Fn)(void*, int, bool);
+            bool eq;
+            *(volatile bool*)&eq = (i == (uint32_t)idx);
             IWindow_s00ee_8860* q = (IWindow_s00ee_8860*)w->AsInterface(0x8ed27e7a);
-            if (q) q->V28(4, i == (uint32_t)idx);
+            if (q) ((V28Fn)(*(void***)q)[0x28 / 4])(q, 4, eq);
         }
     }
 
     IWindow_s00ee_8860* last = ((IWindow_s00ee_8860*)((cSPUILayout*)mLayout)->FindWindowByID(0x16b1858d, 1));
     if (last) {
+        typedef void (__thiscall* V28Fn)(void*, int, bool);
+        typedef void (__thiscall* V7cFn)(void*, int, bool);
         int i1 = -1;
         int i2 = i1 - 1;
-        for (int i = 0; i < 0xf; i++) { if (kCategoryIdsB[i] == e) { i1 = i; break; } }
-        for (int i = 0; i < 0xf; i++) { if (kCategoryIdsA[i] == e) { i2 = i; break; } }
+        for (uint32_t i = 0; i < 0xf; i++) { if (kCategoryIdsB[i] == e) { i1 = i; break; } }
+        for (uint32_t i = 0; i < 0xf; i++) { if (kCategoryIdsA[i] == e) { i2 = i; break; } }
         bool diff = (i2 != i1);
-        bool on = flag ? diff : false;
+        bool on = (flag && diff);
         IWindow_s00ee_8860* q = (IWindow_s00ee_8860*)last->AsInterface(0x8ed27e7a);
-        if (q) q->V28(4, on);
-        last->V7c(2, diff);
+        if (q) ((V28Fn)(*(void***)q)[0x28 / 4])(q, 4, on);
+        ((V7cFn)(*(void***)last)[0x7c / 4])(last, 2, diff);
     }
 
     IWindow_s00ee_8860* tw = ((IWindow_s00ee_8860*)((cSPUILayout*)mLayout)->FindWindowByID(0x7d61ff2, 1));
     if (tw && tw->V10()) {
+        typedef void (__thiscall* V70Fn)(void*, float, float);
         float* hp = ((IWindow_s00ee_8860*)tw->V10())->V38();
-        float a0 = hp[0];
-        float a2 = hp[2];
+        union { struct { float m0, m1, m2, m3; }; double d[2]; } hb;
+        hb.m0 = hp[0];
+        hb.m2 = hp[2];
         float* tp = tw->V38();
         float c0 = tp[0];
+        float c1 = tp[1];
+        void** vtbl = *(void***)tw;
         float c2 = tp[2];
-        tw->V70((float)floor((double)(a0 + ((a2 - a0) - (c2 - c0)) * 0.5f)));
+        _ReadWriteBarrier();
+        ((V70Fn)vtbl[0x70 / 4])(tw, (float)floor((double)(hb.m0 + ((hb.m2 - hb.m0) - (c2 - c0)) * 0.5f)), c1);
     }
 }
 
@@ -5941,18 +6001,21 @@ void OBJ174::SetVisible(bool visible)
 // @ 0x00ee9350
 void OBJ28::F7(int a)
 {
+    struct ObjRef {
+        EffectsHandle* mpObject;
+        ObjRef(EffectsHandle* p = 0) : mpObject(p) {}
+        ~ObjRef() { if (mpObject) mpObject->Release(); }
+    };
+
     (void)a;
     Space* space = (Space*)GetSpacePtr();
     EffectSlot* slot = (EffectSlot*)space->F32790(FUN_00efe5b0());
     EffectSlot* cur = (EffectSlot*)space->m1b0;
-    bool created;
-    if (cur == slot || slot == 0) {
-        created = true;
-    } else {
-        created = false;
+    bool created = (cur == slot || slot == 0);
+    if (!created) {
         cur = slot;
     }
-    void* obj = cur ? cur->mpObject : 0;
+    void* obj = (cur ? *(ObjRef*)&cur->mpObject : ObjRef(0)).mpObject;
     void* owner = cur ? cur->mpOwner : 0;
 
     if (gSelObject != obj) {
@@ -5979,7 +6042,7 @@ void OBJ28::F7(int a)
 
     if (m24.mpObject) {
         uint8_t* t = (uint8_t*)FUN_00b18e00(obj);
-        uint8_t c = t[0x6e];
+        bool hidden = (t[0x6e] == 0);
 
         EffectPose pose;
         pose.flags = 0;
@@ -5990,17 +6053,15 @@ void OBJ28::F7(int a)
         pose.f = 1.0f;
         pose.mat.Assign(g_16c7870);
 
-        float* v = vcallR<float*, VObj_s00ee_8860, 0x2c>((VObj_s00ee_8860*)t);
-        pose.pos[0] = v[0];
-        pose.pos[1] = v[1];
-        pose.pos[2] = v[2];
+        float* v = ((float* (__thiscall *)(void*))((*(void***)t)[0x2c / 4]))(t);
+        *(Vector3*)pose.pos = *(Vector3*)v;
         pose.flags |= 4;
         ++pose.refs;
 
-        void* qq = vcallR<void*, VObj_s00ee_8860, 0x30>((VObj_s00ee_8860*)t);
+        void* qq = ((void* (__thiscall *)(void*))((*(void***)t)[0x30 / 4]))(t);
         Matrix3 tmp;
-        float* r = (float*)Matrix3FromQuaternion(&tmp, qq);
-        for (int i = 0; i < 9; ++i) pose.mat.m[i] = r[i];
+        Matrix3* r = (Matrix3*)Matrix3FromQuaternion(&tmp, qq);
+        pose.mat = *r;
         pose.flags |= 2;
         ++pose.refs;
 
@@ -6009,9 +6070,14 @@ void OBJ28::F7(int a)
         m24.mpObject->V14(&pose);
 
         float f = cur->Fn1b70();
-        if (!created) f *= 0.25f;
+        if (!created) {
+            static float k = 0.25f;
+            float s = k;
+            _ReadWriteBarrier();
+            f = s * f;
+        }
         m24.mpObject->V44(4, &f, 1);
-        m24.mpObject->V30(c != 0);
+        m24.mpObject->V30(!hidden);
     }
     space->FnC2E4E0();
 }

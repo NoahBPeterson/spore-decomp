@@ -647,7 +647,7 @@ bool PFRecordRead::Release()
 {
     if (_InterlockedExchangeAdd((volatile long*)&stream.mnOpenCount, 0) == 0)
         return false;
-    if (_InterlockedExchangeAdd((volatile long*)&stream.mnOpenCount, -1) == 1 && mnAccessFlags != 0) {
+    if (_InterlockedDecrement((volatile long*)&stream.mnOpenCount) == 0 && mnAccessFlags != 0) {
         return ((bool(__thiscall*)(void*, void*))(*(void***)mpParent)[0x3c / 4])(mpParent, this);
     }
     return true;
@@ -676,7 +676,7 @@ bool PFRecordWrite::Release()
 {
     if (_InterlockedExchangeAdd((volatile long*)&mnOpenCount, 0) == 0)
         return false;
-    if (_InterlockedExchangeAdd((volatile long*)&mnOpenCount, -1) == 1 && mnAccessFlags != 0) {
+    if (_InterlockedDecrement((volatile long*)&mnOpenCount) == 0 && mnAccessFlags != 0) {
         return ((bool(__thiscall*)(void*, void*))(*(void***)mpParent)[0x3c / 4])(mpParent, this);
     }
     return true;

@@ -222,20 +222,29 @@ void hkBvAgent::createZombie(unsigned short contactPointId)
 		m_childAgent->createZombie(contactPointId);
 }
 
+// hkCdBody's child constructor and setShape (Havok inlines; the shared hkCdBody has no constructors)
+static inline void hkCdBody_initChild(hkCdBody& body, const hkCdBody* parent)
+{
+	body.m_parent = parent;
+	body.m_motion = parent->m_motion;
+}
+static inline void hkCdBody_setShape(hkCdBody& body, const hkShape* shape, uint32_t key)
+{
+	body.m_shapeKey = key;
+	body.m_shape = shape;
+}
+
 // @ 0x010e6cf0
 void hkBvAgent::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input)
 {
 	const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
 	hkCdBody body;
-	body.m_parent = &bodyA;
-	body.m_motion = bodyA.m_motion;
-	body.m_shapeKey = bodyA.m_shapeKey;
-	body.m_shape = bvShape->m_boundingVolumeShape;
+	hkCdBody_initChild(body, &bodyA);
+	hkCdBody_setShape(body, bvShape->m_boundingVolumeShape, body.m_parent->m_shapeKey);
 	m_boundingVolumeAgent->updateShapeCollectionFilter(body, bodyB, input);
 	if (m_childAgent)
 	{
-		body.m_shapeKey = bodyA.m_shapeKey;
-		body.m_shape = bvShape->m_childShape;
+		hkCdBody_setShape(body, bvShape->m_childShape, body.m_parent->m_shapeKey);
 		m_childAgent->updateShapeCollectionFilter(body, bodyB, input);
 	}
 }

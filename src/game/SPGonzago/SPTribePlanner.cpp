@@ -1804,6 +1804,11 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
     return HasPendingOrder((cTribePlanData_s00ce_1390*)0, 8);
 }
 
+static inline bool PassWorker(WorkerIter& it, cCreature* w)
+{
+    return ((PassThunk)(PassFn)FUN_00cdfea0)(&it.mFilter, w);
+}
+
 // @ 0x00ce18f0
 bool PLANNER_GIFTING_Activate(cTribePlannerContext* ctx, int, int, int, int, GiftState* st)
 {
@@ -1829,7 +1834,7 @@ bool PLANNER_GIFTING_Activate(cTribePlannerContext* ctx, int, int, int, int, Gif
                     WorkerIter it;
                     it.mCur = pCur;
                     it.mEnd = pEnd;
-                    if (pCur != pEnd && !((PassThunk)(PassFn)FUN_00cdfea0)(&it.mFilter, *pCur)) {
+                    if (pCur != pEnd && !PassWorker(it, *pCur)) {
                         FUN_00cdff70((int***)&it);
                         pEnd = it.mEnd;
                         pCur = it.mCur;

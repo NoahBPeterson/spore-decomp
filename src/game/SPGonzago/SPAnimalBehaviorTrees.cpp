@@ -7904,7 +7904,8 @@ float __cdecl CURIOUS_Deactivate(CB* cb, int, int, uint, void* st, char* out)
         if (cb->Prox(o, 1.0f, 0.0f) && cb->CheckA(o)) {
           if (st != 0) ((behavior_stimuli*)st)->GetAny();
           *out = 1;
-          ((sStimulusTarget*)st)->mpTarget04 = &o->mStim5a8;
+          void* __restrict target = &o->mStim5a8;
+          ((sStimulusTarget*)st)->mpTarget04 = target;
           BS(cb)->ClearAll(0x800, 0);
           return 1.0f;
         }
@@ -7927,7 +7928,8 @@ float __cdecl FRIENDLY_Deactivate(CB* cb, int, int, uint, void* st, char* out)
         if (cb->CheckB(o)) {
           if (st != 0) ((behavior_stimuli*)st)->GetAny();
           *out = 1;
-          ((sStimulusTarget*)st)->mpTarget04 = &o->mStim5a8;
+          void* __restrict target = &o->mStim5a8;
+          ((sStimulusTarget*)st)->mpTarget04 = target;
           BS(cb)->ClearAll(0x800, 0);
           return 1.0f;
         }
@@ -11182,7 +11184,8 @@ bool __cdecl FRIENDLY_Tick(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint
                     }
                     while (nAnim == pCtx->mn04);
 
-                    pCreature->PlayAnimationWithTarget(nAnim, &pTarget->mLoco, -1, -1);
+                    void* __restrict target = &pTarget->mLoco;
+                    pCreature->PlayAnimationWithTarget(nAnim, target, -1, -1);
                     pCtx->mf00 = RandomRange(1.0f, g_kTwo);
                     pCtx->mn04 = nAnim;
                 }
@@ -12001,7 +12004,7 @@ bool __cdecl FUN_00d86850(Citizen* c, void*, void*, void*, void*, StateReceive* 
         return false;
     if (obj->mp108 != 0 && obj->mp108 != (cObj*)c && ((unsigned char)(c->mFlagsB58 >> 9) & 1) == 0)
         return false;
-    cLoco* loco = &c->mLoco;
+    cLoco* __restrict loco = &c->mLoco;
     FUN_00b57bf0(loco, (char*)obj + 0x34, kFloatMax);
     ((AutoRef*)&obj->mp108)->operator=((cObj*)c);
     return true;
@@ -15284,7 +15287,7 @@ void __cdecl FUN_00d8f170(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
                         break;
                     ++it;
                 } while (it != end);
-                if (it != end)
+                if (it != child->mCreatures.end())
                     child->mCreatures.erase(it);
             }
         }

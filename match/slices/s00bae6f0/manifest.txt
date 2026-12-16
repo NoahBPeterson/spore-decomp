@@ -2,3 +2,4 @@
 slices/s00bae6f0/s00bae6f0.cpp  ?CreateEmpire@EmpireHolder@@QAEPAUcEmpire@@I@Z  00baf0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bae6f0/s00bae6f0.cpp  ?Insert@CivTool@@QAEXPAUCivilization@@I@Z  00baf590  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bae6f0/s00bae6f0.cpp  ?Contains@StringTool@@QAE_NPBX@Z  00baf5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bae6f0/s00bae6f0.cpp  ?AppendEntry@cUberTool@@QAEXPAX_N@Z  00baecc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

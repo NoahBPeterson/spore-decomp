@@ -271,37 +271,63 @@ void SP::Feed::AtomParserImageOps::StartImage4(const wchar_t** attrs)
 // @ 0x00543c10
 void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
 {
-    if (mbInDoc) {
-        const wchar_t** p = attrs;
-        const wchar_t* pRel = 0;
-        const wchar_t* pTerm = 0;
-        while (*p != 0) {
-            const wchar_t* key = *p++;
-            const wchar_t* val = *p++;
-            if (wcscmp(key, gAttrRel) == 0) {
-                pRel = val;
-                continue;
-            }
-            if (wcscmp(key, gAttrTerm) == 0)
-                pTerm = val;
+    struct Tag {
+        unsigned char v;
+    };
+    struct H {
+        static __forceinline LinkNode* End(LinkMap* m) {
+            return static_cast<LinkNode*>(static_cast<void*>(m->mpEnd));
         }
-        if (mpCurEntry != 0 && pRel != 0 && pTerm != 0) {
+        static __forceinline LinkNode* Find(LinkMap* m, const wchar_t* const* k) {
             LinkRange res;
-            gLinkMap.FindRange(&res, &pRel);
-            LinkNode* endNode = static_cast<LinkNode*>(static_cast<void*>(gLinkMap.mpEnd));
-            LinkNode* it = (res.first != res.second) ? res.first : endNode;
-            if (it != endNode) {
+            m->FindRange(&res, k);
+            unsigned int pad1[6];
+            if (res.first != res.second)
+                return res.first;
+            return End(m);
+        }
+        static __forceinline void Assign(eastl::string8& dst, const eastl::string8& src) {
+            unsigned int pad2[18];
+            if (&src != &dst)
+                dst.assign(src.mpBegin, src.mpEnd);
+        }
+        static __forceinline void DestroyStr(eastl::string8& s) {
+            if ((s.mpCapacity - s.mpBegin) > 1) {
+                size_type g = static_cast<size_type>(s.mpCapacity - s.mpBegin);
+                char* v = s.mpBegin;
+                void* p;
+                if (v) {
+                    p = v;
+                    operator delete[](p);
+                }
+                (void)g;
+            }
+        }
+    };
+    if (mbInDoc) {
+        const wchar_t** v = attrs;
+        const wchar_t* rel = 0;
+        const wchar_t* res = 0;
+        while (*v != 0) {
+            const wchar_t* k = *v++;
+            const wchar_t* value = *v++;
+            if (wcscmp(k, gAttrRel) == 0) {
+                rel = value;
+            } else if (wcscmp(k, gAttrTerm) == 0) {
+                res = value;
+            }
+        }
+        if (mpCurEntry != 0 && rel != 0 && res != 0) {
+            LinkNode* it = H::Find(&gLinkMap, &rel);
+            if (it != H::End(&gLinkMap)) {
                 unsigned int type = it->mnValue;
                 if (type == 0x2f7d0004) {
-                    unsigned char tag = 0;
                     eastl::string8 local;
-                    eastl::string8* src = String8_CtorSprintf(&local, tag, "%ls", pTerm);
-                    AtomEntryRetail* entry = static_cast<AtomEntryRetail*>(static_cast<void*>(mpCurEntry));
-                    eastl::string8* dst = ((eastl::string8*)((Obj42*)&entry->mLinkMap)->FUN_00546930((unsigned int*)&mode));
-                    if (src != dst)
-                        dst->assign(src->mpBegin, src->mpEnd);
-                    if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin)
-                        operator delete[](local.mpBegin);
+                    H::Assign(
+                        *reinterpret_cast<eastl::string8*>(
+                            reinterpret_cast<Obj42*>(&static_cast<AtomEntryRetail*>(static_cast<void*>(mpCurEntry))->mLinkMap)->FUN_00546930(reinterpret_cast<unsigned int*>(&mode))),
+                        *String8_CtorSprintf(&local, Tag().v, "%ls", res));
+                    H::DestroyStr(local);
                 }
             }
         }

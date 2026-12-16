@@ -635,6 +635,9 @@ struct SkinBuildData {
     PlainVector v5;           // +0x6c
     PlainVector v6;           // +0x80
     SkinBuildData();
+    static inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) {
+        return ::operator new[](size, pName, flags, debugFlags, pFile, line);
+    }
 };
 template <class T> struct VectorT {                  // eastl::vector<T> (0x14 bytes)
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -760,7 +763,7 @@ struct cSkinObject_s004c_b340 {
     uint32_t* mBoneWeights90;                        // +0x90  per-element bone-weight records (0x10 bytes)
 
     bool BuildMesh();                                // 0x004cb340
-    int  BuildBones();                               // 0x004cb820
+    bool BuildBones();                               // 0x004cb820
 };
 }
 // ---- items of slice s004cb340 end
@@ -973,215 +976,318 @@ public:
 // @ 0x004ca6e0
 bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
 {
-    SP::cSkinObject_s004c_a6e0* self = this;
-    cRuntimeCreatureBlock_s004c_a6e0* blocks = self->GetResource()->mBlocks.mpBegin;
-    int nBlocks = self->GetResource()->mBlocks.size();
-    self->mTextureSubRects.clear();
-    if (nBlocks == 0)
+    struct H {
+        struct V3 {
+            float x, y, z;
+            __forceinline V3() {}
+            __forceinline V3(const V3& v) : x(v.x), y(v.y), z(v.z) {}
+            __forceinline V3& operator=(const V3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+        };
+        struct __declspec(align(4)) IndexMap4 {
+            int* mpBegin;
+            int* mpEnd;
+            int* mpCapacity;
+            uint32_t mAllocator[3];
+            int mBuffer[64];
+            __forceinline IndexMap4(int n, int value) {
+                ((IndexMap*)this)->IndexMap::IndexMap(n, value);
+            }
+            __forceinline ~IndexMap4() {
+                for (int* p = mpBegin; p < mpEnd; ++p) {
+                }
+                ((::StrWriter*)this)->Free();
+                Scratch3();
+            }
+        };
+        static __forceinline void Scratch3() { uint32_t s[3]; }
+        static __forceinline void Scratch4() { uint32_t s[4]; }
+        static __forceinline void Scratch44() { uint32_t s[44]; }
+        static __forceinline void TransformVec(cSPVector3_s004c_a6e0& p, const cSPMatrix3_s004c_a6e0& m) {
+            *(V3*)&p = *(V3*)&Unchecked_idl0(p, m);
+        }
+    };
+
+    cSPTransform_s004c_a6e0* pBegin; // -0x10 transforms
+    int pOld;                        // -0x0c nExtraBones
+    SP::cSkinObject_s004c_a6e0* first = this; // -0x08 self
+    int w;                           // -0x04 nBlocks
+    int nSize;                       // -0x14 i
+    SkinNode* iter;                  // -0x1c nodes
+    SkinBone* nCount;                // -0x18 bones
+    int pEnd;                        // -0x20 firstType4
+    int key;                         // -0x24 limbEnd
+    int len;                         // -0x28 nSpine
+    cRuntimeCreatureBlock_s004c_a6e0* val; // -0x2c blocks
+
+    val = first->GetResource()->mBlocks.mpBegin;
+    w = first->GetResource()->mBlocks.size();
+    H::Scratch4();
+    first->mTextureSubRects.clear();
+    H::Scratch3();
+    if (w == 0)
         return false;
 
-    int i;
-    for (i = 0; i < nBlocks && blocks[i].mBlockType == 5; i++) {
+    for (nSize = 0; nSize < w && val[nSize].mBlockType == 5; nSize++) {
     }
-    int nSpine = i;
-    int nExtraBones = 0;
-    if (nSpine > 0) {
-        for (; i < nBlocks && blocks[i].mBlockType == 3; i++) {
-            if (blocks[i].mFlags & 2)
-                nExtraBones++;
+    len = nSize;
+    pOld = 0;
+    if (len > 0) {
+        for (; nSize < w && val[nSize].mBlockType == 3; nSize++) {
+            if (val[nSize].mFlags & 2)
+                pOld++;
         }
     } else {
-        for (; i < nBlocks && blocks[i].mBlockType == 3; i++) {
+        for (; nSize < w && val[nSize].mBlockType == 3; nSize++) {
         }
     }
-    int limbEnd = i;
-    int nRemaining = nBlocks - i;
-    int firstType4 = -1;
-    if (i < nBlocks && blocks[i].mBlockType == 4)
-        firstType4 = i;
+    key = nSize;
+    int mem = w - nSize;             // nRemaining
+    pEnd = -1;
+    if (nSize < w && val[nSize].mBlockType == 4)
+        pEnd = nSize;
 
-    int nNodes = blocks[nBlocks - 1].mNodeIndex + 1;
-    int nBones = nBlocks + nExtraBones;
-    self->mNodes.clear();
-    self->mBones.clear();
-    self->mBoneTransforms.clear();
-    self->mNodes.resize(nNodes);
-    self->mBones.resize(nBones);
-    self->mBoneTransforms.resize(nBones);
-    SkinNode* nodes = self->mNodes.begin();
-    SkinBone* bones = self->mBones.begin();
-    cSPTransform_s004c_a6e0* transforms = self->mBoneTransforms.begin();
+    int r = val[w - 1].mNodeIndex + 1; // nNodes
+    int k = w + pOld;                  // nBones
+    first->mNodes.clear();
+    H::Scratch4();
+    first->mBones.clear();
+    H::Scratch4();
+    first->mBoneTransforms.clear();
+    H::Scratch44();
+    first->mNodes.resize(r);
+    first->mBones.resize(k);
+    first->mBoneTransforms.resize(k);
+    iter = first->mNodes.begin();
+    nCount = first->mBones.begin();
+    pBegin = first->mBoneTransforms.begin();
 
-    IndexMap nodeBlocks(nNodes, -1);
-    for (i = 0; i < nBlocks; i++) {
-        if (blocks[i].mFlags & 2)
-            nodeBlocks.mpBegin[blocks[i].mNodeIndex - 1] = i;
-        nodeBlocks.mpBegin[blocks[i].mNodeIndex] = i;
+    H::IndexMap4 pNew(r, -1);        // nodeBlocks
+    for (nSize = 0; nSize < w; nSize++) {
+        if (val[nSize].mFlags & 2)
+            pNew.mpBegin[val[nSize].mNodeIndex - 1] = nSize;
+        pNew.mpBegin[val[nSize].mNodeIndex] = nSize;
     }
 
-    for (i = 0; i < nNodes; i++) {
-        cRuntimeCreatureBlock_s004c_a6e0* pBlock = &blocks[nodeBlocks.mpBegin[i]];
-        if (pBlock->mBlockType == 5) {
-            if (i == 0 || i == nSpine) {
-                nodes[i].mPosition = pBlock->mTranslation;
+    for (nSize = 0; nSize < r; nSize++) {
+        cRuntimeCreatureBlock_s004c_a6e0* from = &val[pNew.mpBegin[nSize]];
+        if (from->mBlockType == 5) {
+            if (nSize == 0 || nSize == len) {
+                iter[nSize].mPosition = from->mTranslation;
             } else {
-                cRuntimeCreatureBlock_s004c_a6e0* pNext = &blocks[nodeBlocks.mpBegin[i] + 1];
-                AssignVector(&nodes[i].mPosition, (pBlock->mTranslation + pNext->mTranslation) * 0.5f);
+                cRuntimeCreatureBlock_s004c_a6e0* nIndex = &val[pNew.mpBegin[nSize] + 1];
+                AssignVector(&iter[nSize].mPosition, (from->mTranslation + nIndex->mTranslation) * 0.5f);
             }
-        } else if (pBlock->mBlockType == 3) {
-            if (i == pBlock->mNodeIndex) {
-                cSPVector3_s004c_a6e0 pos(0.0f, -pBlock->mJointLength, 0.0f);
-                pos = Unchecked_idl0(pos, pBlock->mRotation);
-                pos += pBlock->mTranslation;
-                nodes[i].mPosition = pos;
+        } else if (from->mBlockType == 3) {
+            if (nSize == from->mNodeIndex) {
+                cSPVector3_s004c_a6e0 item(0.0f, -from->mJointLength, 0.0f);
+                H::TransformVec(item, from->mRotation);
+                item += from->mTranslation;
+                iter[nSize].mPosition = item;
             } else {
-                nodes[i].mPosition = pBlock->mTranslation;
+                iter[nSize].mPosition = from->mTranslation;
             }
         } else {
-            nodes[i].mPosition = pBlock->mTranslation;
+            iter[nSize].mPosition = from->mTranslation;
         }
     }
 
-    i = 0;
-    if (nSpine != 0) {
-        for (i = 0; i < nSpine; i++) {
-            bones[i].mParentNode = i;
-            bones[i].mChildNode = i + 1;
-            transforms[i].SetRotation(blocks[i].mRotation);
-            transforms[i].SetTranslation(blocks[i].mTranslation);
+    nSize = 0;
+    if (len != 0) {
+        for (nSize = 0; nSize < len; nSize++) {
+            nCount[nSize].mParentNode = nSize;
+            nCount[nSize].mChildNode = nSize + 1;
+            pBegin[nSize].SetRotation(val[nSize].mRotation);
+            pBegin[nSize].SetTranslation(val[nSize].mTranslation);
         }
     }
-    for (; i < nBlocks && blocks[i].mBlockType == 3; i++) {
-        if (blocks[i].mFlags & 2)
-            bones[i].mParentNode = blocks[i].mNodeIndex - 1;
+    for (; nSize < w && val[nSize].mBlockType == 3; nSize++) {
+        if (val[nSize].mFlags & 2)
+            nCount[nSize].mParentNode = val[nSize].mNodeIndex - 1;
         else
-            bones[i].mParentNode = blocks[blocks[i].mParentIndex].mNodeIndex;
-        bones[i].mChildNode = blocks[i].mNodeIndex;
-        transforms[i].SetRotation(blocks[i].mRotation);
-        transforms[i].SetTranslation(blocks[i].mTranslation);
+            nCount[nSize].mParentNode = val[val[nSize].mParentIndex].mNodeIndex;
+        nCount[nSize].mChildNode = val[nSize].mNodeIndex;
+        pBegin[nSize].SetRotation(val[nSize].mRotation);
+        pBegin[nSize].SetTranslation(val[nSize].mTranslation);
     }
-    for (; i < nBlocks; i++) {
-        if (nSpine != 0) {
-            if (blocks[i].mParentIndex < nSpine / 2)
-                bones[i].mParentNode = bones[blocks[i].mParentIndex].mParentNode;
+    for (; nSize < w; nSize++) {
+        if (len != 0) {
+            if (val[nSize].mParentIndex < len / 2)
+                nCount[nSize].mParentNode = nCount[val[nSize].mParentIndex].mParentNode;
             else
-                bones[i].mParentNode = bones[blocks[i].mParentIndex].mChildNode;
-        } else if (blocks[i].mFlags & 2) {
-            bones[i].mParentNode = blocks[i].mNodeIndex - 1;
+                nCount[nSize].mParentNode = nCount[val[nSize].mParentIndex].mChildNode;
+        } else if (val[nSize].mFlags & 2) {
+            nCount[nSize].mParentNode = val[nSize].mNodeIndex - 1;
         } else {
-            bones[i].mParentNode = blocks[blocks[i].mParentIndex].mNodeIndex;
+            nCount[nSize].mParentNode = val[val[nSize].mParentIndex].mNodeIndex;
         }
-        bones[i].mChildNode = blocks[i].mNodeIndex;
-        transforms[i].SetRotation(blocks[i].mRotation);
-        transforms[i].SetTranslation(blocks[i].mTranslation);
+        nCount[nSize].mChildNode = val[nSize].mNodeIndex;
+        pBegin[nSize].SetRotation(val[nSize].mRotation);
+        pBegin[nSize].SetTranslation(val[nSize].mTranslation);
     }
 
-    int nExtra = 0;
-    if (nSpine > 0) {
-        for (i = nSpine; i < limbEnd; i++) {
-            if (blocks[i].mFlags & 2) {
-                int bone = nBlocks + nExtra;
-                bones[bone].mParentNode = bones[blocks[i].mParentIndex].mChildNode;
-                bones[bone].mChildNode = blocks[i].mNodeIndex - 1;
-                transforms[bone].SetRotation(blocks[blocks[i].mParentIndex].mRotation);
-                transforms[bone].SetTranslation(blocks[blocks[i].mParentIndex].mTranslation);
-                nExtra++;
+    int d = 0;
+    if (len > 0) {
+        for (nSize = len; nSize < key; nSize++) {
+            if (val[nSize].mFlags & 2) {
+                int src = w + d;
+                nCount[src].mParentNode = nCount[val[nSize].mParentIndex].mChildNode;
+                nCount[src].mChildNode = val[nSize].mNodeIndex - 1;
+                pBegin[src].SetRotation(val[val[nSize].mParentIndex].mRotation);
+                pBegin[src].SetTranslation(val[val[nSize].mParentIndex].mTranslation);
+                d++;
             }
         }
     }
 
-    for (i = 0; i < nBones; i++) {
-        int boneIndex = i;
-        nodes[bones[i].mParentNode].mBoneIndices.push_back(boneIndex);
-        int boneIndex2 = i;
-        nodes[bones[i].mChildNode].mBoneIndices.push_back(boneIndex2);
+    for (nSize = 0; nSize < k; nSize++) {
+        ((IntVec*)&iter[nCount[nSize].mParentNode].mBoneIndices)->push_back(nSize);
+        ((IntVec*)&iter[nCount[nSize].mChildNode].mBoneIndices)->push_back(nSize);
     }
-    (void)nRemaining;
-    (void)firstType4;
+    H::Scratch4();
+    (void)mem;
+    (void)pEnd;
     return true;
 }
 
 // @ 0x004cb820
-int SP::cSkinObject_s004c_b340::BuildBones()
+bool SP::cSkinObject_s004c_b340::BuildBones()
 {
-    MeshPaintTarget* mesh = mMesh;
-    if (mesh->mVertexList.empty())
-        mesh->FUN_00509450();
-    if (mesh->mIndexList.empty())
-        mesh->FUN_005098a0();
-    RenderThreadYield();
-
-    mesh->FUN_00509b20();
-
-    cRuntimeCreatureResource_s004c_b340* res = mResource;
-    MeshElement* elems = (MeshElement*)res->mpElements;
-    int count = (int)(res->mpElementsEnd - res->mpElements) / 0x8c;
-    uint32_t* capCodes = res->mpCapCodes;
-
-    int partCount = 0;
-    for (int i = 0; i < count; ++i) {
-        MeshElement& e = elems[i];
-        if ((e.mFlags & 1) != 0)
-            continue;
-
-        Vector3 diff;
-        FUN_0041db10(&diff, &e.mPosA, &e.mPosB);      // posA - posB
-        float len = VectorLength((Vector3_s0040_a9c0 const*)&diff);
-        float d = len * e.mf2c;
-
-        int jEnd = (int)e.mf0c + (int)e.mf10;
-        for (int j = (int)e.mf0c; j < jEnd; ++j) {
-            if (capCodes[j] == 0x74756f6du) {         // "mout"
-                d *= g_014854c8;
-                break;
+    struct H {
+        struct Vector3_c {
+            float x, y, z;
+            __forceinline Vector3_c() {}
+            __forceinline Vector3_c(const Vector3_c& v) : x(v.x), y(v.y), z(v.z) {}
+            __forceinline Vector3_c& operator=(const Vector3_c& v) { x = v.x; y = v.y; z = v.z; return *this; }
+        };
+        struct BoneWeight4 {
+            float x, y, z, w;
+            __forceinline void Set(float a, float b, float c, float d) {
+                x = a; y = b; z = c; w = d;
             }
+        };
+        static __forceinline uint32_t GetTeb() {
+            return __readfsdword(0x18);
         }
-        d = d * g_013ec434 + kSkinPartRadiusBias;
+        static __forceinline bool IsRenderThread() {
+            return g_01600778 == GetTeb();
+        }
+        static __forceinline cRuntimeCreatureResource_s004c_b340* GetResource(cSkinObject_s004c_b340* s) {
+            return s->mResource;
+        }
+        static __forceinline int GetBlockCount(cRuntimeCreatureResource_s004c_b340* r) {
+            struct RawVec { uint8_t* mpBegin; uint8_t* mpEnd; };
+            RawVec* v = (RawVec*)&r->mpElements;
+            return (int)(v->mpEnd - v->mpBegin) / 0x8c;
+        }
+        static __forceinline void ClearVec(VectorIF* v) {
+            ((ParticleSelectVector*)v)->erase((ParticleSelectEntry*)v->mpBegin, (ParticleSelectEntry*)v->mpEnd);
+        }
+        static __forceinline SkinBuildData*& PartAt(SimpleVectorU* v, int idx) {
+            return ((SkinBuildData**)v->mpBegin)[idx];
+        }
+        static __forceinline BoneWeight4* BoneWeightAt(uint32_t* base, int k) {
+            return (BoneWeight4*)((uint8_t*)base + k * 0x10);
+        }
+    };
 
-        SkinBuildData* p = (SkinBuildData*)operator new[](0x94, kEditorAllocName, 0, 0, 0, 0);
-        if (p != 0)
-            p->SkinBuildData::SkinBuildData();
-        p->mIndex = (uint32_t)partCount;
-        p->mf04 = 0;
-        p->mf60 = g_01485378;
-        p->mf58 = g_01485378;
-        p->mf64 = d;
-        p->mf5c = d;
-        p->mf68 = 0;
-        mesh->mParts.FUN_00454860(&p);
-        ++partCount;
+    MeshPaintTarget* pBegin;
+    int pOld;
+    SP::cSkinObject_s004c_b340* first = this;
+    int w;
+    int nSize;
+    MeshElement* elems;
+    int i;
+    SkinBuildData* pEnd;
+    uint32_t key;
+    float len;
+    float val;
+    int k;
+    int d;
+    int src;
+    MeshElement* pos;
+
+    pBegin = first->mMesh;
+    if (pBegin->mVertexList.empty())
+        pBegin->FUN_00509450();
+    if (!pBegin->mIndexList.empty())
+        pBegin->FUN_005098a0();
+    if (!H::IsRenderThread()) {
+        unsigned int zero1 = 0;
+        EA::Thread::ThreadSleep(zero1);
     }
 
-    ((ParticleSelectVector*)&mesh->mVec30)->erase((ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpBegin), (ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpEnd));
-    ((ParticleSelectVector*)&mesh->mVec124)->erase((ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpBegin), (ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpEnd));
+    pBegin->FUN_00509b20();
 
-    if (!mesh->mVec58.empty()) {
-        mesh->mState = 2;
-        ((SkinnerMesh*)mesh)->DiscoverCharts();
-        mesh->mState = 0;
+    nSize = 0;
+    elems = (MeshElement*)H::GetResource(first)->mpElements;
+    w = H::GetBlockCount(H::GetResource(first));
+
+    for (i = 0; i < w; ++i) {
+        if ((elems[i].mFlags & 1) == 0) {
+            H::Vector3_c v;
+            H::Vector3_c sret;
+            v = *(H::Vector3_c*)FUN_0041db10((Vector3*)&sret, &elems[i].mPosB, &elems[i].mPosA);
+            len = VectorLength((Vector3_s0040_a9c0 const*)&v);
+            val = len * elems[i].mf2c;
+            ScratchSlots_s004c_b340<1>();
+            key = 0x74756f6du;
+            k = (int)elems[i].mf0c;
+            d = (int)elems[i].mf0c + (int)elems[i].mf10;
+            for (; k < d; ++k) {
+                if (H::GetResource(first)->mpCapCodes[k] == 0x74756f6du) {
+                    val *= g_014854c8;
+                    break;
+                }
+            }
+            val = val * g_013ec434 + kSkinPartRadiusBias;
+
+            pEnd = new (kEditorAllocName, 0, 0, 0, 0) SkinBuildData;
+            pEnd->mIndex = (uint32_t)nSize;
+            pEnd->mf04 = 0;
+            pEnd->mf60 = g_01485378;
+            pEnd->mf58 = g_01485378;
+            pEnd->mf64 = val;
+            pEnd->mf5c = val;
+            pEnd->mf68 = 0;
+            pBegin->mParts.FUN_00454860(&pEnd);
+            ScratchSlots_s004c_b340<5>();
+            ++nSize;
+        }
     }
-    RenderThreadYield();
 
-    ((SkinnerMesh*)mesh)->PackAndRescaleCharts(kSkinUVChartPadding);
-    RenderThreadYield();
-    mesh->FUN_005087b0();                             // TangentBuilder::BuildTangents
-    RenderThreadYield();
-    mesh->mState = 3;
-    mesh->FUN_00508fd0();
-    mesh->mState = 0;
+    H::ClearVec(&pBegin->mVec30);
+    H::ClearVec(&pBegin->mVec124);
 
-    int idx = 0;
-    for (int k = 0; k < count; ++k) {
-        MeshElement& e = elems[k];
-        if ((e.mFlags & 1) != 0)
-            continue;
-        SkinBuildData* sb = (SkinBuildData*)mesh->mParts.mpBegin[idx];
-        float* out = (float*)((uint8_t*)mBoneWeights90 + k * 0x10);
-        out[0] = sb->mf58;
-        out[1] = sb->mf60;
-        out[2] = sb->mf5c;
-        out[3] = sb->mf64;
-        ++idx;
+    if (!pBegin->mVec58.empty()) {
+        pBegin->mState = 2;
+        ((SkinnerMesh*)pBegin)->DiscoverCharts();
+        pBegin->mState = 0;
     }
-    return 1;
+    if (!H::IsRenderThread())
+        EA::Thread::ThreadSleep(0);
+
+    ((SkinnerMesh*)pBegin)->PackAndRescaleCharts(kSkinUVChartPadding);
+    if (!H::IsRenderThread())
+        EA::Thread::ThreadSleep(0);
+    pBegin->FUN_005087b0();
+    if (!H::IsRenderThread())
+        EA::Thread::ThreadSleep(0);
+    pBegin->mState = 3;
+    pBegin->FUN_00508fd0();
+    pBegin->mState = 0;
+
+    pOld = 0;
+    for (src = 0; src < w; ++src) {
+        pos = &elems[src];
+        if ((pos->mFlags & 1) == 0) {
+            H::BoneWeightAt(first->mBoneWeights90, src)->Set(
+                H::PartAt(&pBegin->mParts, pOld)->mf58,
+                H::PartAt(&pBegin->mParts, pOld)->mf60,
+                H::PartAt(&pBegin->mParts, pOld)->mf5c,
+                H::PartAt(&pBegin->mParts, pOld)->mf64
+            );
+            ++pOld;
+        }
+    }
+    return true;
 }

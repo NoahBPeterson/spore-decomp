@@ -1929,7 +1929,8 @@ float FUN_00d9b320(Creature* self, int a, int b, int c, int d, void* stimuli, ch
     if (h != 0) {
         int f = FUN_00d998d0((int)h, 0x4ffcdeda);
         if (f != 0) {
-            void* v = FUN_00b3d2b0(f, &self->mSub34);
+            void* __restrict pSub = &self->mSub34;
+            void* v = FUN_00b3d2b0(f, pSub);
             ((void (__thiscall*)(void*))FUN_00ac7de0)(v);
             void* p = (void*)d;
             if (p) ((void (__thiscall*)(void*))GetAny_00d997e0)(p);

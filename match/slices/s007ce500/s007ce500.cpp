@@ -464,48 +464,77 @@ struct Vec8 {
     void insert(P8* pos, const P8& value);
 };
 
-// @ 0x007cf030  insert(pos, n, value)
+// EASTL vector<8-byte POD>::DoInsertValues (shared COMDAT body), as a view.
+struct InsCE { unsigned int a, b; };
+struct InsCTag { InsCTag() {} };
+template <class P> struct InsCIt {
+    P mIterator;
+    explicit InsCIt(P p) : mIterator(p) {}
+};
+InsCIt<InsCE*> __cdecl InsCUninitMove(InsCIt<InsCE*> first, InsCIt<InsCE*> last, InsCIt<InsCE*> dest, InsCTag);   // 0x0076ffd0
+inline InsCE* InsCUMP(InsCE* first, InsCE* last, InsCE* result)
+{
+    const InsCIt<InsCE*> i(InsCUninitMove(InsCIt<InsCE*>(first), InsCIt<InsCE*>(last), InsCIt<InsCE*>(result), InsCTag()));
+    return i.mIterator;
+}
+InsCE* __cdecl InsCCopyBackward(InsCE* first, InsCE* last, InsCE* resultEnd);      // 0x0073fe50
+void __cdecl InsCFill(InsCE* first, InsCE* last, const InsCE& value);           // 0x00a52da0
+void __cdecl InsCFillN(InsCE* first, unsigned int n, const InsCE& value);    // 0x006ac440
+InsCE* __cdecl InsCUninitCopy(InsCE* first, InsCE* last, InsCE* dest);             // 0x0099efa0
+void* __cdecl InsCAlloc(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
+inline void InsCFillNInline(InsCIt<InsCE*> first, unsigned int n, const InsCE& value, InsCTag)
+{
+    InsCIt<InsCE*> currentDest(first);
+    for (; n > 0; --n, ++currentDest.mIterator) {
+        InsCE* const p = currentDest.mIterator;
+        if (p) *p = value;
+    }
+}
+struct InsCVec {
+    InsCE* mpBegin;
+    InsCE* mpEnd;
+    InsCE* mpCapacity;
+    __forceinline void DoInsertValues(InsCE* position, unsigned int n, const InsCE& value)
+    {
+        if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const InsCE temp = value;
+                const unsigned int nExtra = (unsigned int)(mpEnd - position);
+                InsCE* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    InsCUMP(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    InsCCopyBackward(position, pEnd - n, pEnd);
+                    InsCFill(position, position + n, temp);
+                } else {
+                    InsCFillN(pEnd, n - nExtra, temp);
+                    mpEnd += n - nExtra;
+                    InsCUMP(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    InsCFill(position, pEnd, temp);
+                }
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+            const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+            const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+            InsCE* const pNewData = nNewSize ? (InsCE*)InsCAlloc(nNewSize * 8, "App", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+            InsCE* pNewEnd = InsCUninitCopy(mpBegin, position, pNewData);
+            InsCFillNInline(InsCIt<InsCE*>(pNewEnd), n, value, InsCTag());
+            pNewEnd = InsCUninitCopy(position, mpEnd, pNewEnd + n);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x007cf030 ?insert@Vec8@@QAEXPAUP8@@IABU2@@Z
 void Vec8::insert(P8* pos, uint32_t n, const P8& value)
 {
-    if (n <= (uint32_t)(mpEndCap - mpEnd)) {
-        if (n > 0) {
-            P8 local = value;
-            P8* const end = mpEnd;
-            const uint32_t tail = (uint32_t)(end - pos);
-            if (n < tail) {
-                const uint32_t nn = n * 8;
-                P8* const src = (P8*)((char*)end - nn);
-                FUN_0076ffd0(&pos, src, end, end, src);
-                mpEnd = (P8*)((char*)mpEnd + nn);
-                FUN_0073fe50(pos, src, end);
-                FUN_00a52da0(pos, (char*)pos + nn, &local);
-            } else {
-                const uint32_t extra = n - tail;
-                FUN_006ac440(end, extra, &local);
-                mpEnd = (P8*)((char*)mpEnd + extra * 8);
-                FUN_0076ffd0(&pos, pos, end, mpEnd, (void*)tail);
-                mpEnd = (P8*)((char*)mpEnd + tail * 8);
-                FUN_00a52da0(pos, end, &local);
-            }
-        }
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize  = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        P8* const nb = nNewSize ? (P8*)EAlloc(nNewSize * 8, "App", 0, 0,
-             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        P8* mid = (P8*)FUN_0099efa0(mpBegin, pos, nb);
-        for (uint32_t i = n; i != 0; --i) {
-            if (mid) { mid->a = value.a; mid->b = value.b; }
-            mid++;
-        }
-        P8* ne = (P8*)FUN_0099efa0(pos, mpEnd, mid);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            EFree(mpBegin);
-        mpBegin = nb;
-        mpEnd = ne;
-        mpEndCap = (P8*)((char*)nb + nNewSize * 8);
-    }
+    ((InsCVec*)this)->DoInsertValues((InsCE*)pos, n, (const InsCE&)value);
 }
 
 // @ 0x007cf1f0  insert(pos, value)
