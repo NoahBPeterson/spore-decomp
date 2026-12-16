@@ -749,17 +749,16 @@ void hkShapePhantom::calcAabb(hkAabb& out)
 // @ 0x0108dc50
 int hkShapePhantom::setShape(hkShape* shape)
 {
-    hkWorld* world = m_world;
-    if (world) {
-        if (world->m_criticalOperationsLockCount != 0) {
-            hkWorldOperationQueued op;
-            op.m_type = 5;                  // SET_PHANTOM_SHAPE
-            op.m_object = this;
-            op.m_arg = shape;
-            world->queueOperation(op);
-            return 0;                       // result: postponed
-        }
-        world->m_criticalOperationsLockCount++;
+    if (m_world && m_world->m_criticalOperationsLockCount != 0) {
+        hkWorldOperationQueued op;
+        op.m_type = 5;                      // SET_PHANTOM_SHAPE
+        op.m_object = this;
+        op.m_arg = shape;
+        m_world->queueOperation(op);
+        return 0;                           // result: postponed
+    }
+    if (m_world) {
+        m_world->m_criticalOperationsLockCount++;
         hkWorldOperationUtil_removePhantomBP(m_world, this);
     }
 
