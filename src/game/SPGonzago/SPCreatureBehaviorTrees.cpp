@@ -2905,20 +2905,30 @@ void Fd9ed10(int* first, int* last, CompareFn cmp)
     } while (cur + 5 != last);
 }
 
+struct CreatureHeapEntry {
+    int id;
+    Vector3 position;
+    Vector3 direction;
+    float weight;
+    CreatureHeapEntry(const CreatureHeapEntry& other)
+        : id(other.id), position(other.position), direction(other.direction), weight(other.weight) {}
+};
+
+void FUN_00d9d9a0(CreatureHeapEntry* first, int top, int count, int hole,
+                  CreatureHeapEntry value, CompareFn compare);
+
 // @ 0x00d9edf0
 void Fd9edf0(int* first, int* last, CompareFn cmp)
 {
-    int n = (last - first) >> 5;
-    if (n < 2)
-        return;
-    int hole = ((n - 2) >> 1) + 1;
-    int* e = (int*)((char*)first + (hole - 1) * 0x20 + 0x20);
-    do {
-        --hole;
-        Fd9d9a0(first, hole, n, hole, e[-0xb], e[-0xa], e[-9], e[-8],
-                 e[-7], e[-6], e[-5], e[-4], cmp);
-        e -= 8;
-    } while (hole != 0);
+    CreatureHeapEntry* entries = reinterpret_cast<CreatureHeapEntry*>(first);
+    int count = reinterpret_cast<CreatureHeapEntry*>(last) - entries;
+    if (count >= 2) {
+        int parent = ((count - 2) >> 1) + 1;
+        do {
+            --parent;
+            FUN_00d9d9a0(entries, parent, count, parent, entries[parent], cmp);
+        } while (parent != 0);
+    }
 }
 
 // @ 0x00d9ee70
