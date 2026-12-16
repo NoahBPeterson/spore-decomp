@@ -4877,6 +4877,11 @@ template<class T> struct vector_s0048_9530 {
 };
 template<int N> struct bitset_s0048_9530 {
     uint32_t mWord[(N + 31) / 32];
+    uint32_t GetWord(uint32_t i) const { return mWord[i >> 5]; }
+    bool testw(uint32_t i) const {
+        if (i < N) return (GetWord(i) & (1u << (i % 32))) != 0;
+        return false;
+    }
     bool test(uint32_t i) const {
         if (i < N) return (mWord[i >> 5] & (1u << (i % 32))) != 0;
         return false;
@@ -6578,24 +6583,27 @@ void cSPEditorLimbStructure_s0048_9530::RefreshBlockTargets(cSPEditorBlock_s0048
 
 // @ 0x00489900
 namespace SP {
+inline bool HasEntries_489900(cSPEditorBlock_s0048_9530* block) { return !block->mVec0c0c.empty(); }
+cSPEditorBlock_s0048_9530* FUN_004a9a00_1(cSPEditorBlock_s0048_9530* block);   // @ 0x4a9a00
 void cSPEditorLimbStructure_s0048_9530::CollectBlocks(cSPEditorBlock_s0048_9530* block)
 {
-    if (block == 0) return;
-    bool done = false;
-    if (block != 0 && !block->mVec0c0c.empty()) {
-        if (block->mFlags.test(0x2d)) {
-            mEndBlock = block;
-            done = true;
-        } else if (block->mFlags.test(0x2c)) {
-            mEndBlock = block;
-            done = true;
+    if (block != 0) {
+        bool done = false;
+        if (block != 0 && HasEntries_489900(block)) {
+            if (block->mFlags.testw(0x2d)) {
+                mEndBlock = block;
+                done = true;
+            } else if (block->mFlags.testw(0x2c)) {
+                mEndBlock = block;
+                done = true;
+            }
         }
-    }
-    if (!done) {
-        bool b = (block->mLink33c != 0 && !block->mLink33c->mFlags.test(0xb));
-        mLastBone = FUN_004a9a00(mBaseBlock, b);
-        mEndBlock = GetFirstFootBlock(mBaseBlock);
-        if (mEndBlock == 0) mEndBlock = FUN_004a9920(mBaseBlock);
+        if (!done) {
+            bool b = (block->GetLink() != 0 && !block->GetLink()->mFlags.testw(0xb));
+            mLastBone = FUN_004a9a00_1(mBaseBlock);
+            mEndBlock = GetFirstFootBlock(mBaseBlock);
+            if (mEndBlock == 0) mEndBlock = FUN_004a9920(mBaseBlock);
+        }
     }
 }
 }  // namespace SP
