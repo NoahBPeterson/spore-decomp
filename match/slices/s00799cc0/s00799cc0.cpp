@@ -2,6 +2,7 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /fp:fast (scalar math is x87 here).
 
 #include <intrin.h>
+#include <new>
 #include <math.h>
 #include <xmmintrin.h>
 
@@ -447,26 +448,54 @@ void FUN_0079a8f0(int *param_1, int param_2, int *param_3)
     return;
 }
 
-// @ 0x0079a9d0
-void FUN_0079a9d0(int *param_1, int param_2, int *param_3)
+// eastl::vector<Pair8_a9d0> (0x14 bytes) and the generic_iterator / false_type pieces of
+// eastl::uninitialized_copy_ptr, whose impl (0x00799290) returns the iterator by value.
+struct Pair8_a9d0 { int mA, mB; };
+struct PairIter_a9d0 {
+    Pair8_a9d0* mpNode;
+    PairIter_a9d0() : mpNode(0) {}
+    explicit PairIter_a9d0(Pair8_a9d0* const& x) : mpNode(x) {}
+    Pair8_a9d0* base() const { return mpNode; }
+};
+struct false_type_a9d0 {};
+PairIter_a9d0 UninitializedCopyImpl_a9d0(PairIter_a9d0 first, PairIter_a9d0 last, PairIter_a9d0 dest, false_type_a9d0);  // 0x00799290
+__forceinline Pair8_a9d0* UninitializedCopyPtr_a9d0(Pair8_a9d0* first, Pair8_a9d0* last, Pair8_a9d0* dest)
 {
-    int *piVar4 = param_1;
-    for (int iVar3 = param_2; iVar3 != 0; iVar3 = iVar3 + -1) {
-        if (piVar4 != 0) {
-            int iVar5 = (param_3[1] - *param_3) >> 3;
-            int iVar2;
-            if (iVar5 == 0) iVar2 = 0;
-            else iVar2 = FUN_00f473a0(iVar5 * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
-            *piVar4 = iVar2;
-            piVar4[1] = iVar2;
-            piVar4[2] = iVar2 + iVar5 * 8;
-            int local = 0;
-            FUN_00799290((int **)&local, (int *)*param_3, (int *)param_3[1], (int *)iVar2);
-            piVar4[1] = local;
-        }
-        piVar4 = piVar4 + 5;
+    false_type_a9d0 tag;
+    const PairIter_a9d0 i(UninitializedCopyImpl_a9d0(PairIter_a9d0(first), PairIter_a9d0(last), PairIter_a9d0(dest), tag));
+    return i.base();
+}
+struct VecBase_a9d0 {
+    Pair8_a9d0* mpBegin;
+    Pair8_a9d0* mpEnd;
+    Pair8_a9d0* mpCapacity;
+    int mAllocator[2];
+    __forceinline VecBase_a9d0(unsigned n)
+    {
+        mpBegin = n ? (Pair8_a9d0*)FUN_00f473a0(n * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
     }
-    return;
+};
+struct Vec_a9d0 : VecBase_a9d0 {
+    __forceinline Vec_a9d0(const Vec_a9d0& x) : VecBase_a9d0((unsigned)(x.mpEnd - x.mpBegin))
+    {
+        mpEnd = UninitializedCopyPtr_a9d0(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+
+struct VecIter_a9d0 {
+    Vec_a9d0* mpNode;
+    Vec_a9d0& operator*() const { return *mpNode; }
+    VecIter_a9d0& operator++() { ++mpNode; return *this; }
+};
+
+// @ 0x0079a9d0  (eastl::uninitialized_fill_n of vector copies)
+void FUN_0079a9d0(VecIter_a9d0 first, unsigned n, const Vec_a9d0& value)
+{
+    VecIter_a9d0 currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new((void*)&*currentDest) Vec_a9d0(value);
 }
 
 struct Transform_0079aaa0 {
