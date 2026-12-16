@@ -7003,20 +7003,30 @@ bool AudioSystem_s00a2_5c40::Map_26790(uint arg)
     return *(void**)p != end;
 }
 
+// eastl hash_map<uint, ...>: it = map.find(id); if (it != map.end()) { map.erase(it); if (map2.find(id) == map2.end())
+// ring.Push(id); }. Retail keeps one iterator slot: erase and the second find return into it.
+struct HIt_a267d0 { void* mpNode; void** mpBucket; };
+struct HMap_a267d0 {
+    void*    mp0;
+    void**   mpBucketArray;
+    uint32_t mnBucketCount;
+    HIt_a267d0 find(const uint& key);      // 0xa23ef0
+    HIt_a267d0* FindInto(HIt_a267d0* out, const uint& key);   // 0xa23ef0
+    HIt_a267d0* EraseInto(HIt_a267d0* out, void* node, void** bucket);   // 0xa23db0
+    HIt_a267d0 end() { HIt_a267d0 it; it.mpNode = mpBucketArray[mnBucketCount]; it.mpBucket = mpBucketArray + mnBucketCount; return it; }
+};
 // @ 0x00a267d0
 void AudioSystem_s00a2_5c40::Map_267d0(uint id)
 {
     if (id - 1 > 999) return;
-    uint it[2] = {0, 0};
-    mMap_132808.find2(it, &id);
-    void* node = (void*)(size_t)it[0];
-    if (mMap_132808.NotFound(node)) return;
-    void* bucket = (void*)(size_t)it[1];
-    ((PHTable*)&mMap_132808)->EraseNode((PHNode**)((void**)it), (PHNode*)node, (PHNode**)bucket);
-    void* end = mMap_128ae0.End();
-    uint it2[2] = {0, 0};
-    uint* p = mMap_128ae0.find2(it2, &id);
-    if (*(void**)p == end) mRing_1366d4.Push(&id);
+    HMap_a267d0& map = *(HMap_a267d0*)&mMap_132808;
+    HIt_a267d0 it = map.find(id);
+    if (it.mpNode != map.end().mpNode) {
+        map.EraseInto(&it, it.mpNode, it.mpBucket);
+        HMap_a267d0& map2 = *(HMap_a267d0*)&mMap_128ae0;
+        if (map2.FindInto(&it, id)->mpNode == map2.end().mpNode)
+            mRing_1366d4.Push(&id);
+    }
 }
 
 // @ 0x00a26860
