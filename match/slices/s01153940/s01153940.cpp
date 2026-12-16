@@ -6,10 +6,9 @@
 extern const float g_14ce6c4;    // 0x014ce6c4
 extern const float g_14ce6c8;    // 0x014ce6c8
 extern const float g_14ce6d0;    // 0x014ce6d0
-extern const float g_14ce6e8;    // 0x014ce6e8
+// 0x014ce6e8 = pi and 0x01447a18 = 1/pi: literal constants (retail folds them as memory operands like __real@ constants)
 extern const float g_13f7344;    // 0x013f7344
 extern const float g_1485720;    // 0x01485720 (1.0f)
-extern const float g_1447a18;    // 0x01447a18
 extern const float g_140e968;    // 0x0140e968
 extern const double g_140ebb0;   // 0x0140ebb0
 
@@ -77,13 +76,20 @@ public:
 void MixPlugInFilter::SetCutoff(float cutoff)
 {
 	BiquadObj* bq = (BiquadObj*)((char*)this + m_biquadOffset);
-	for (int i = -32; i < 0; ++i) {
+	int i = -32;
+	float* p = m_taps;
+	for (int n = 32; n != 0; --n) {
 		float x = (float)i;
-		float t = x * g_14ce6e8;
-		m_taps[i + 32] = (float)((sin(t) - sin(x * cutoff)) / t);
+		float t = x * 3.14159265f;
+		*p++ = (float)((sin(t) - sin(x * cutoff)) / t);
+		++i;
 	}
-	m_gain = g_1485720 - cutoff * g_1447a18;
+	m_gain = 1.0f - cutoff * 0.31830987f;
 	bq->SetCoefficients(m_taps, 0x40);
+
+
+
+
 }
 
 // ---- 0x01154410 ----------------------------------------------------------------------------------------------------------
