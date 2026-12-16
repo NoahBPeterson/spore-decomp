@@ -53,17 +53,19 @@ struct WStringFwd {
     void Assign(const void* first, const void* last);    // 0x00423650
 };
 #define WString_Assign(t, a, b) (((WStringFwd*)(t))->Assign((a), (b)))
-extern void* __stdcall FUN_00b3d320(const void*);         // 0x00b3d320
-extern void  __fastcall FUN_00b1e410(int x);             // 0x00b1e410
-extern void* SP_StarManager();                           // 0x00b3d2a0
-extern void  FUN_00bad940(void*);                        // 0x00bad940
-extern void* SP_NounManager();                           // 0x00b3d300
-extern void* GetCurrentTerrainSphere(void*);             // 0x00f67d90
-extern void  FUN_00c75a20(void*);                        // 0x00c75a20
-extern void  FUN_00c75580(void*);                        // 0x00c75580
-extern void  FUN_00c75410(void*);                        // 0x00c75410
-extern void* AchievementsController();                   // 0x00675250
-extern void  AchievementsReset(void*);                   // 0x00675590
+struct LsGame { void SetMode(const void* mode); };            // 0x00b1e410 (thiscall, ret 4)
+LsGame* FUN_00b3d320();                                       // 0x00b3d320 (no arguments)
+struct LsStarMgr { void Load(void* rec); };                   // 0x00bad940 (thiscall, ret 4)
+LsStarMgr* SP_StarManager();                                  // 0x00b3d2a0 (no arguments)
+struct LsTerrain {
+    void SetC75a20(void* p);                                  // 0x00c75a20
+    void SetC75580(void* p);                                  // 0x00c75580
+    void SetC75410(int k);                                    // 0x00c75410
+};
+struct LsNouns { LsTerrain* GetCurrentTerrainSphere(); };     // 0x00f67d90
+LsNouns* SP_NounManager();                                    // 0x00b3d300
+struct LsAchievements { void Reset(); };                      // 0x00675590
+LsAchievements* AchievementsController();                     // 0x00675250
 extern void* FUN_0057cba0(void*, const void*, const void*); // 0x0057cba0
 struct SavedGameTreeNode;
 struct SavedGameTree {
@@ -201,8 +203,7 @@ bool ResetDefaultSavedGame()
     if ((void*)&DAT_0167df60 != (void*)&gDefaultSavedGameFilename) {
         ((WStringFwd*)&gDefaultSavedGameFilename)->Assign(DAT_0167df60, DAT_0167df64);
     }
-    void* p = FUN_00b3d320(&DAT_01654c08);
-    FUN_00b1e410((int)p);
+    FUN_00b3d320()->SetMode(&DAT_01654c08);
     return true;
 }
 
@@ -232,19 +233,21 @@ void* SavedGameCleanup::Destroy(uint32_t flags)
 // ===========================================================================
 // @ 0x00b271f0  load the saved game named by the command string
 // ===========================================================================
-void LoadSavedGame(void* p)
+extern const wchar_t kEmptyStr_013ec468[];     // L"" (0x013ec468)
+
+void __stdcall LoadSavedGame(void* p)
 {
     uint8_t* s = (uint8_t*)p;
-    At<uint8_t>(0x015689ac) = 1;
-    uint8_t* name = (uint8_t*)ADDR_c00;
+    DAT_015689ac = 1;
+    uint8_t* name = (uint8_t*)ADDR_c00;   // key addresses as numbers: with symbols cl keeps the case 0/3 stores (retail sends 0/3 to the join)
 
     if (*(void**)s == *(void**)(s + 4)) {
-        WString_Assign((void*)ADDR_3ec460, (void*)ADDR_3ec460, (void*)ADDR_3ec460);
+        ((WStringFwd*)&DAT_0167df60)->Assign((void*)kEmptyStr_013ec468, (void*)kEmptyStr_013ec468);
     } else {
-        uint32_t tmp[3];
-        void* r = FUN_0057cba0(tmp, s, (void*)At<uint32_t>(0x015689a8));
-        if (r != (void*)ADDR_df60) {
-            WString_Assign((void*)ADDR_df60, r, *(void**)((uint8_t*)r + 4));
+        uint32_t tmp[4];
+        void* r = FUN_0057cba0(tmp, s, (void*)DAT_015689a8);
+        if (r != (void*)&DAT_0167df60) {
+            ((WStringFwd*)&DAT_0167df60)->Assign(*(void**)r, *(void**)((uint8_t*)r + 4));
         }
         if (2 < (int)((tmp[2] - tmp[0]) & 0xfffffffeu) && tmp[0] != 0) {
             operator_delete((void*)tmp[0]);
@@ -258,32 +261,21 @@ void LoadSavedGame(void* p)
     case 3: name = (uint8_t*)ADDR_c00; break;
     case 4: name = (uint8_t*)ADDR_c04; break;
     case 5: name = (uint8_t*)ADDR_c05; break;
-    default: name = (uint8_t*)ADDR_c00; break;
     }
 
-    SP_StarManager();
-    FUN_00bad940(p);
-    void* nt = SP_NounManager();
-    if (GetCurrentTerrainSphere(nt) != 0) {
-        SP_NounManager();
-        FUN_00c75a20(s + 0x58);
-        SP_NounManager();
-        FUN_00c75580(*(void**)(s + 0xb0));
-        uint32_t k = *(uint32_t*)(s + 0xa0);
-        if (k == 0) {
-            SP_NounManager();
-            FUN_00c75410(0);
-        } else if (k == 1) {
-            SP_NounManager();
-            FUN_00c75410((void*)1);
-        } else if (k == 2) {
-            SP_NounManager();
-            FUN_00c75410((void*)2);
+    SP_StarManager()->Load(p);
+    if (SP_NounManager()->GetCurrentTerrainSphere() != 0) {
+        SP_NounManager()->GetCurrentTerrainSphere()->SetC75a20(s + 0x58);
+        SP_NounManager()->GetCurrentTerrainSphere()->SetC75580(*(void**)(s + 0xb0));
+        switch (*(uint32_t*)(s + 0xa0)) {
+        case 0: SP_NounManager()->GetCurrentTerrainSphere()->SetC75410(0); break;
+        case 1: SP_NounManager()->GetCurrentTerrainSphere()->SetC75410(1); break;
+        case 2: SP_NounManager()->GetCurrentTerrainSphere()->SetC75410(2); break;
         }
     }
 
-    AchievementsReset(AchievementsController());
-    FUN_00b1e410((int)FUN_00b3d320(name));
+    AchievementsController()->Reset();
+    FUN_00b3d320()->SetMode(name);
 }
 
 // ===========================================================================
