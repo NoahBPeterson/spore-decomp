@@ -5033,13 +5033,13 @@ void hkConvexListAgent::createZombie(hkContactPointId_s010d_cd40 id)
 // @ 0x010dd180
 void hkConvexListAgent::cleanup()
 {
+    // The manifold and the agent track share +0x30 (a union in the original), so both arms use one address.
     if (m_inGskMode) {
         hkGskManifold_cleanup(&m_manifold, m_contactMgr);
-        hkReferencedObject_deletingDtor(1);      // virtual deleting destructor, flag 1 (vtable slot 0)
-        return;
+    } else {
+        hkAgent1nMachine_Destroy(&m_manifold, m_dispatcher, m_contactMgr);
     }
-    hkAgent1nMachine_Destroy((char*)this + 0x30, m_dispatcher, m_contactMgr);
-    hkReferencedObject_deletingDtor(1);
+    hkReferencedObject_deletingDtor(1);      // delete this: virtual deleting destructor, flag 1 (vtable slot 0)
 }
 
 // @ 0x010dd300
