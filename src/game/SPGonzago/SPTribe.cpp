@@ -470,8 +470,7 @@ virtual void vac();
     void FUN_00c8f3d0(int32_t nA1, void* pA2, float fA3, void* pA4,
                       cSPVector3_s00c8_ec60* pA5, uint32_t nA6);
     void SetStimuli(int32_t nA1, int32_t nA2, float fA3, void* pA4);
-    void FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB,
-                      void* pC, void* pD);
+    void FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, float fC, void* pD);
     void FUN_00c8f660(int32_t nValue);
     bool FUN_00c8f730(int32_t nId);
     void ResetDefaultToolPlacement(int32_t nType);
@@ -4712,8 +4711,15 @@ void cTribe::SetStimuli(int32_t nA1, int32_t nA2, float fA3, void* pA4)
     }
 }
 
+// the stimulus entry as an area stimulus: centre at +0xc, radius at +0x18 (SetStimuli's entries use +0xc/+0x10 as ints)
+struct cAreaStimulusEntry_c8f540 {
+    uint8_t mPad000[0x0c];                                  // 0x000
+    cSPVector3_s00c8_ec60 mPosition;                        // 0x00c
+    float mfRadius;                                         // 0x018
+};
+
 // @ 0x00c8f540
-void cTribe::FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, void* pC, void* pD)
+void cTribe::FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, float fC, void* pD)
 {
     uint32_t* pList = (uint32_t*)GetAgents();
 
@@ -4722,21 +4728,22 @@ void cTribe::FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32
         cTransformNode* pNode = &pCreature->mNode;
 
         cSPVector3_s00c8_ec60* pMemberPosition = pNode->GetPosition();
-        float fDx = pMemberPosition->mx - pPosition->mx;
-        float fDy = pMemberPosition->my - pPosition->my;
-        float fDz = pMemberPosition->mz - pPosition->mz;
+        float d[3];
+        d[0] = pMemberPosition->mx - pPosition->mx;
+        d[1] = pMemberPosition->my - pPosition->my;
+        d[2] = pMemberPosition->mz - pPosition->mz;
 
         float fMemberRadius = pNode->GetRadius();
         float fLimit = fMemberRadius + fRadius;
 
-        float fDistSq = fDz * fDz + fDy * fDy + fDx * fDx;
-        if (!(fLimit * fLimit > fDistSq))
+        float fDistSq = d[2] * d[2] + d[1] * d[1] + d[0] * d[0];
+        if (!(fDistSq < fLimit * fLimit))
             continue;
 
-        cStimulusEntry* pEntry =
-            (cStimulusEntry*)pCreature->mpBehaviorTree->mStimuli.Play(nA, pB, (float)(int32_t)pC, pD);
+        cAreaStimulusEntry_c8f540* pEntry =
+            (cAreaStimulusEntry_c8f540*)pCreature->mpBehaviorTree->mStimuli.Play(nA, pB, fC, pD);
         pEntry->mPosition = *pPosition;
-        pEntry->mnField0C = (int32_t)fRadius;
+        pEntry->mfRadius = fRadius;
         (void)fMemberRadius;
     }
 }
