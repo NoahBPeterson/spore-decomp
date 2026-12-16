@@ -37,9 +37,20 @@ struct cActionVector {
 };
 
 extern "C" void* __cdecl FUN_00672910(void* first, void* last, void* dest);                         // copy
-extern "C" void __cdecl FUN_00672c30(DetokString** pResult, const DetokString* first, const DetokString* last, DetokString* dest, const DetokString* a);
+struct TrivialTag_6731e0 { TrivialTag_6731e0() {} };
+template <class P> struct GenIt_6731e0 {
+    P mIterator;
+    explicit GenIt_6731e0(P p) : mIterator(p) {}
+};
+GenIt_6731e0<DetokString*> __cdecl FUN_00672c30(GenIt_6731e0<const DetokString*> first, GenIt_6731e0<const DetokString*> last, GenIt_6731e0<DetokString*> dest, TrivialTag_6731e0);   // 0x00672c30
 extern "C" void* __cdecl FUN_00672c90(void* first, void* last, void* dest);                         // copy
-extern "C" void __cdecl FUN_00672f00(cAction** pResult, const cAction* first, const cAction* last, cAction* dest, const cAction* a);
+GenIt_6731e0<cAction*> __cdecl FUN_00672f00(GenIt_6731e0<const cAction*> first, GenIt_6731e0<const cAction*> last, GenIt_6731e0<cAction*> dest, TrivialTag_6731e0);   // 0x00672f00
+
+inline DetokString* UCP_6731e0(const DetokString* first, const DetokString* last, DetokString* result)
+{
+    const GenIt_6731e0<DetokString*> i(FUN_00672c30(GenIt_6731e0<const DetokString*>(first), GenIt_6731e0<const DetokString*>(last), GenIt_6731e0<DetokString*>(result), TrivialTag_6731e0()));
+    return i.mIterator;
+}
 
 // @ 0x006731e0
 void DetokStringVector::DoAssignFromIterator(const DetokString* first, const DetokString* last, int)
@@ -60,10 +71,14 @@ void DetokStringVector::DoAssignFromIterator(const DetokString* first, const Det
     } else {
         const DetokString* const pMid = first + (mpEnd - mpBegin);
         FUN_00672910((void*)first, (void*)pMid, mpBegin);
-        DetokString* pResult;
-        FUN_00672c30(&pResult, pMid, last, mpEnd, last);
-        mpEnd = pResult;
+        mpEnd = UCP_6731e0(pMid, last, mpEnd);
     }
+}
+
+inline cAction* UCP_673570(const cAction* first, const cAction* last, cAction* result)
+{
+    const GenIt_6731e0<cAction*> i(FUN_00672f00(GenIt_6731e0<const cAction*>(first), GenIt_6731e0<const cAction*>(last), GenIt_6731e0<cAction*>(result), TrivialTag_6731e0()));
+    return i.mIterator;
 }
 
 // @ 0x00673570
@@ -85,8 +100,6 @@ void cActionVector::DoAssignFromIterator(const cAction* first, const cAction* la
     } else {
         const cAction* const pMid = first + (mpEnd - mpBegin);
         FUN_00672c90((void*)first, (void*)pMid, mpBegin);
-        cAction* pResult;
-        FUN_00672f00(&pResult, pMid, last, mpEnd, last);
-        mpEnd = pResult;
+        mpEnd = UCP_673570(pMid, last, mpEnd);
     }
 }

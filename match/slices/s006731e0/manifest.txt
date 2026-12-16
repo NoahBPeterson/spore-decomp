@@ -1,0 +1,2 @@
+slices/s006731e0/s006731e0.cpp  ?DoAssignFromIterator@cActionVector@@QAEXPBUcAction@@0H@Z  00673570  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s006731e0/s006731e0.cpp  ?DoAssignFromIterator@DetokStringVector@@QAEXPBUDetokString@@0H@Z  006731e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
