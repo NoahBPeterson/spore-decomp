@@ -131,18 +131,44 @@ virtual void s1();
 };
 struct hkPropertyValue_s0108_2350 { uint32_t m_lo, m_hi; };       // 64-bit payload
 class hkProperty_s0108_2350 { public: uint32_t m_key; uint32_t m_alignmentPadding; hkPropertyValue_s0108_2350 m_value; };   // 0x10
-class hkTypedBroadPhaseHandle_s0108_2350 { public: uint32_t m_id; uint8_t m_type; int8_t m_ownerOffset; int16_t m_objectQualityType; uint32_t m_collisionFilterInfo; };  // 0xc
-class hkLinkedCollidable_s0108_2350 { public:                            // size 0x30
-    hkShape_s0108_2350* m_shape;                                  // +0x00 (hkCdBody)
+class hkTypedBroadPhaseHandle_s0108_2350 { public: uint32_t m_id; uint8_t m_type; int8_t m_ownerOffset; int16_t m_objectQualityType; uint32_t m_collisionFilterInfo;  // 0xc
+    hkTypedBroadPhaseHandle_s0108_2350() {}
+    hkTypedBroadPhaseHandle_s0108_2350(int type) { m_type = (uint8_t)type; m_id = 0; m_collisionFilterInfo = 0; m_ownerOffset = 0x7f; }
+    void setOwner(void* owner) { uintptr_t offset = (uintptr_t)owner - (uintptr_t)this; m_ownerOffset = (int8_t)offset; }
+};
+class hkCdBody_s0108_2350 { public:                                     // size 0x10
+    hkShape_s0108_2350* m_shape;                                  // +0x00
     uint32_t m_shapeKey;                               // +0x04
     void* m_motion;                                    // +0x08
     void* m_parent;                                    // +0x0c
+    hkCdBody_s0108_2350() {}
+    hkCdBody_s0108_2350(const hkShape_s0108_2350* shape, void* motion)
+    {
+        m_motion = motion;
+        m_parent = 0;
+        m_shapeKey = 0xffffffffu;
+        m_shape = (hkShape_s0108_2350*)shape;
+    }
+};
+class hkLinkedCollidable_s0108_2350 : public hkCdBody_s0108_2350 { public:   // size 0x30
     int m_ownerOffset;                                 // +0x10
     hkTypedBroadPhaseHandle_s0108_2350 m_broadPhaseHandle;        // +0x14
     float m_allowedPenetrationDepth;                   // +0x20
     hkArray<void*[2]> m_collisionEntries;              // +0x24  (8-byte entries)
+    hkLinkedCollidable_s0108_2350() {}
+    hkLinkedCollidable_s0108_2350(const hkShape_s0108_2350* shape, int type)
+        : hkCdBody_s0108_2350(shape, 0), m_ownerOffset(0), m_broadPhaseHandle(type)
+    {
+        m_broadPhaseHandle.setOwner(this);
+        m_collisionEntries.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
+        m_collisionEntries.m_data = 0;
+        m_collisionEntries.m_size = 0;
+    }
+    void setOwner(void* owner) { m_ownerOffset = (int)((char*)owner - (char*)this); }
 };
-class hkMultiThreadLock_s0108_2350 { public: uint32_t m_threadId; int m_lockCount; };
+class hkMultiThreadLock_s0108_2350 { public: uint32_t m_threadId; int m_lockCount;
+    hkMultiThreadLock_s0108_2350() : m_threadId(0xffffffd1u), m_lockCount(0) {}
+};
 class hkBool_s0108_2350
 {
 public:
@@ -421,8 +447,6 @@ void hkWorldObject_s0108_2350::calcStatistics(hkStatisticsCollector* c) const
 // @ 0x010826e0
 hkWorldObject_s0108_2350::hkWorldObject_s0108_2350(int finishLoadedFlag)
 {
-    m_multithreadLock.m_threadId = 0xffffffd1u;
-    m_multithreadLock.m_lockCount = 0;
     m_collidable.m_broadPhaseHandle.m_id = 0;
     if (finishLoadedFlag)
         m_collidable.m_broadPhaseHandle.m_ownerOffset =
@@ -445,29 +469,12 @@ hkWorldObject_s0108_2350::~hkWorldObject_s0108_2350()
 
 // @ 0x01082800
 hkWorldObject_s0108_2350::hkWorldObject_s0108_2350(const hkShape_s0108_2350* shape, int broadPhaseType)
+    : m_world(0), m_userData(0), m_name(0), m_collidable(shape, broadPhaseType)
 {
-    m_world = 0;
-    m_userData = 0;
-    m_name = 0;
-    m_multithreadLock.m_threadId = 0xffffffd1u;
-    m_multithreadLock.m_lockCount = 0;
-    m_collidable.m_motion = 0;
-    m_collidable.m_parent = 0;
-    m_collidable.m_shapeKey = 0xffffffffu;
-    m_collidable.m_ownerOffset = 0;
-    m_collidable.m_shape = (hkShape_s0108_2350*)shape;
-    m_collidable.m_broadPhaseHandle.m_type = (uint8_t)broadPhaseType;
-    m_collidable.m_broadPhaseHandle.m_id = 0;
-    m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = 0;
-    m_collidable.m_broadPhaseHandle.m_ownerOffset =
-        (int8_t)(uint8_t)((uint8_t)(uintptr_t)&m_collidable - (uint8_t)(uintptr_t)&m_collidable.m_broadPhaseHandle);
-    m_collidable.m_collisionEntries.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_collidable.m_collisionEntries.m_data = 0;
-    m_collidable.m_collisionEntries.m_size = 0;
     m_properties.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
     m_properties.m_data = 0;
     m_properties.m_size = 0;
-    m_collidable.m_ownerOffset = (int)((char*)this - (char*)&m_collidable);
+    m_collidable.setOwner(this);
     if (shape != 0)
-        m_collidable.m_shape->addReference();
+        ((hkShape_s0108_2350*)shape)->addReference();
 }
