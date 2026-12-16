@@ -74,6 +74,7 @@ struct Node {               // hash node: key, value, next
     __forceinline ~Node() {}
 };
 struct Iter { Node* node; Node** bucket; };
+struct FalseTag_45b290 {};
 inline bool operator!=(const Iter& a, const Iter& b) { return a.node != b.node; }
 
 struct EffectTable {        // lives at cSummarizer+8
@@ -111,7 +112,7 @@ struct HTable {
     Iter* erase(Iter* out, Iter it);                    // @0x45b3e0
     void  clearBuckets(Node** b, uint32_t n);           // @0x45b750
     Node** at(int* key);                                // @0x45b290
-    void  FUN_0045b4c0(Iter* out, void* pair, int unused); // @0x45b4c0 insert (thiscall, 3 args)
+    void  FUN_0045b4c0(Iter* out, void* pair, struct FalseTag_45b290 tag); // @0x45b4c0 insert (thiscall, 3 args)
     Node* allocNode(void* pair);                        // @0x45b660
     void  freeNode(Node* n);                            // @0x45b6f0
 };
@@ -388,21 +389,45 @@ IEffect* cContentValidationSummarizer::Find(int key)
     return it.node->value;
 }
 
+namespace ht_45b290 {
+struct RefPtr {
+    IEffect* mpObject;
+    RefPtr() : mpObject(0) {}
+    RefPtr(const RefPtr& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+};
+struct ValuePair {
+    int first; RefPtr second;
+    ValuePair(const int& k, const RefPtr& v) : first(k), second(v) {}
+};
+struct ItBase {
+    Node* node; Node** bucket;
+    ItBase() {}
+    ItBase(Node* n, Node** pb) : node(n), bucket(pb) {}
+};
+struct It : ItBase {
+    It() {}
+    It(Node** pb) : ItBase(*pb, pb) {}
+    bool operator!=(const It& o) const { return node != o.node; }
+};
+struct InsertRet { It first; bool second; };
+struct Table : HTable {
+    It End() { return It(buckets + nbuckets); }
+    InsertRet DoInsertValue(const ValuePair& v, FalseTag_45b290 tag);   // @0x45b4c0
+    InsertRet Insert(const ValuePair& v) { return DoInsertValue(v, FalseTag_45b290()); }
+};
+}
+
 // @ 0x45b290
 Node** HTable::at(int* key)
 {
-    Iter it;
-    find(&it, key);
-    if (it.node == *(&buckets[nbuckets])) {
-        struct { int key; IRefObj* a; IRefObj* b; } pair = { *key, 0, 0 };
-        Iter r;
-        FUN_0045b4c0(&r, &pair, 0);
-        Node** slot = (Node**)((char*)r.node + 4);
-        if (pair.b) pair.b->Release();
-        if (pair.a) pair.a->Release();
-        return slot;
-    }
-    return (Node**)((char*)it.node + 4);
+    using namespace ht_45b290;
+    It it;
+    ScratchSlots<13>();
+    find((Iter*)&it, key);
+    if (it != static_cast<Table*>(this)->End())
+        return (Node**)((char*)it.node + 4);
+    return (Node**)((char*)static_cast<Table*>(this)->Insert(ValuePair(*key, RefPtr())).first.node + 4);
 }
 
 // 0x0045b3e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045b3e0/s0045b3e0.cpp

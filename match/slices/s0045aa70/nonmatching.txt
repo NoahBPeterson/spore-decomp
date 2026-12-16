@@ -1,3 +1,2 @@
-0045b290 109 complete; insert is a thiscall member on this with 3 stack args; /Od frame differs
 0045b660 86 complete; allocator selector is this+0x1c (not +0x14); /Od frame differs
 0045b7c0 347 ColladaExport::ColladaExport: complete; flags /Od /Ob1 /MD /Gy /TP; vector ctors 0x540470, pad allocator 0x429360, WString::SetEmpty 0x45dac0; frame 0x78 vs 0x58 (tag/temp slot layout only); difftest PASS 400 valid/100% cov
