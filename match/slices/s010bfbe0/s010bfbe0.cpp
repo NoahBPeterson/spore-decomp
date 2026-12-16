@@ -51,6 +51,7 @@ public:
     virtual float getMaximumProjection(const hkVector4& dir) const;                                                // 4
     virtual hkBool castRay(const struct hkShapeRayCastInput& input, struct hkShapeRayCastOutput& output) const;    // 5
     virtual void castRayWithCollector();                                                                           // 6
+    hkShape() : m_userData(0) {}
     int32_t m_userData;                                                                                            // +0x08
 };
 class hkSphereRepShape : public hkShape
@@ -441,13 +442,8 @@ void hkAabbUtil::calcAabb(const hkTransform& t, const hkVector4& halfExtents, fl
 
 // @ 0x010c05d0
 hkBoxShape::hkBoxShape(const hkVector4& halfExtents, float radius)
+    : hkConvexShape(radius), m_halfExtents(halfExtents)
 {
-    m_radius = radius;
-    m_userData = 0;
-    m_halfExtents.x = halfExtents.x;
-    m_halfExtents.y = halfExtents.y;
-    m_halfExtents.z = halfExtents.z;
-    m_halfExtents.w = halfExtents.w;
     // w = min(x, y, z), with the compare/NaN behaviour of the fcomp sequence
     float m = (m_halfExtents.x < m_halfExtents.y) ? m_halfExtents.x : m_halfExtents.y;
     m_halfExtents.w = m;
