@@ -10,3 +10,4 @@ slices/s00ad8b10/s00ad8b10.cpp  ?FUN_00ad9370@Self@@QAE?AUFindResult@@PAXI@Z  00
 slices/s00ad8b10/s00ad8b10.cpp  ?FUN_00ad9010@Self@@QAEPAXPAX@Z  00ad9010  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ad8b10/s00ad8b10.cpp  ?FUN_00ad94c0@Self@@QAEDH@Z  00ad94c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ad8b10/s00ad8b10.cpp  ?FUN_00ad97c0@Self@@QAEXPAUCArgs@@@Z  00ad97c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ad8b10/s00ad8b10.cpp  ?FUN_00ad8b10@Self@@QAEXDD@Z  00ad8b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
