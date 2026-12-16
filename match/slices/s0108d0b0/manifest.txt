@@ -15,3 +15,4 @@ slices/s0108d0b0/s0108d0b0.cpp  ?calcAabb@hkAabbPhantom@@UAEAAVhkAabb@@AAV2@@Z  
 slices/s0108d0b0/s0108d0b0.cpp  ?addOverlappingCollidable@hkAabbPhantom@@UAEXPAX@Z  0108dee0  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?hkAabbPhantom_constructFinishLoaded@@YAXPAVhkAabbPhantom@@@Z  0108df90  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?setShape@hkShapePhantom@@UAEHPAVhkShape@@@Z  0108dc50  /vc71 /O2 /MD /Gy /TP
+slices/s0108d0b0/s0108d0b0.cpp  ?removeOverlappingCollidable@hkAabbPhantom@@UAEXPAX@Z  0108de70  /vc71 /O2 /MD /Gy /TP
