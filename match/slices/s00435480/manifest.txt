@@ -7,3 +7,4 @@ slices/s00435480/s00435480.cpp  ?GetF30@Summ@@QAEMXZ  00435c00  /Od /Ob1 /MD /Gy
 slices/s00435480/s00435480.cpp  ?GetResource@Summ@@QAEII@Z  00435c20  /Od /Ob1 /MD /Gy /TP
 slices/s00435480/s00435480.cpp  ?HasFlag3B3C@Summ@@QAE_NXZ  00435c80  /Od /Ob1 /MD /Gy /TP
 slices/s00435480/s00435480.cpp  ?StartIfUnset@Timer@@QAEXXZ  00435480  /vc71 /Od /Ob1 /MD /Gy /TP
+slices/s00435480/s00435480.cpp  ?SetFlag@Summ@@QAEXI_N@Z  00435a10  /Od /Ob1 /MD /Gy /TP
