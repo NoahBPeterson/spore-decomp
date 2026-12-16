@@ -106,6 +106,7 @@ struct VecIntBuf {
     void* mAllocator;                                  // +0x0c allocator object (address only)
     int* mpBuffer;                                     // +0x10 storage the vector was seeded with
     void DoInsertValue(int* position, const int& value);
+    void DoFree(int* p, uint n);
 };
 
 I4* CopyDestruct4(I4* first, I4* last, I4* dest);
@@ -118,38 +119,61 @@ void* AllocOwner::ReallocRefs4(uint n, void* first, void* last)
     return buf;
 }
 
+struct Int_476fe0 { int v; };   // the element as a 4-byte struct (copied as a struct)
+namespace vib_476fe0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, uint)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}  // namespace vib_476fe0
+inline void VecIntBuf::DoFree(int* p, uint n)
+{
+    if (p && (p != mpBuffer))        // do not free the storage we do not own
+        vib_476fe0::FreeBlock(p, n * sizeof(int));
+}
+
 // @ 0x00476fe0  eastl::vector<int>::DoInsertValue(position, value)  (this in ECX, ret 8)
 void VecIntBuf::DoInsertValue(int* position, const int& value)
 {
-    if (mpEnd != mpCapacity) // size < capacity
-    {
-        // If value comes from within the range to be moved, it will have shifted by one.
+    if (mpEnd != mpCapacity) {
         const int* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        ::new((void*)mpEnd) int(*(mpEnd - 1));      // construct the last slot from the one before it
-        int* last   = mpEnd - 1;
-        int* result = mpEnd;
-        while (last != position) {                  // eastl::copy_backward(position, mpEnd - 1, mpEnd)
-            --last;
-            --result;
-            *result = *last;
-        }
-        *position = *pValue;
+        ::new ((void*)mpEnd) Int_476fe0(*(Int_476fe0*)(mpEnd - 1));
+        vib_476fe0::CopyBackward((Int_476fe0*)position, (Int_476fe0*)(mpEnd - 1), (Int_476fe0*)mpEnd);
+        *(Int_476fe0*)position = *(const Int_476fe0*)pValue;
         ++mpEnd;
-    }
-    else // size == capacity -> grow
-    {
+    } else {
         const uint nPrevSize = (uint)(mpEnd - mpBegin);
-        const uint nNewSize  = nPrevSize ? (nPrevSize * 2) : 1;
-        int* const pNewData  = nNewSize ? (int*)EASTL_Allocate((char*)this + 0xc, nNewSize * sizeof(int), 2, 0) : 0;
+        const uint nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        int* const pNewData = nNewSize ? (int*)EASTL_Allocate((char*)this + 0xc, nNewSize * sizeof(int), 2, 0) : 0;
         int* pNewEnd = (int*)CopyDestruct4((I4*)mpBegin, (I4*)position, (I4*)pNewData);
-        ::new((void*)pNewEnd) int(value);
-        pNewEnd = (int*)CopyDestruct4((I4*)position, (I4*)mpEnd, (I4*)++pNewEnd);
-        if (mpBegin && mpBegin != mpBuffer)        // do not free the storage we do not own
-            EASTL_allocator_deallocate(mpBegin);
-        mpBegin    = pNewData;
-        mpEnd      = pNewEnd;
+        ::new ((void*)pNewEnd) Int_476fe0(*(const Int_476fe0*)&value);
+        ++pNewEnd;
+        pNewEnd = (int*)CopyDestruct4((I4*)position, (I4*)mpEnd, (I4*)pNewEnd);
+        vib_476fe0::ScratchSlots<16>();
+        DoFree(mpBegin, (uint)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
     }
 }
