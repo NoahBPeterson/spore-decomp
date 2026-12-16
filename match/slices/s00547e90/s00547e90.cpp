@@ -166,37 +166,77 @@ void Obj43::FUN_00548400()
     }
 }
 
-// @ 0x00548450  (vector of 0x118-byte entries: insert/grow)
-void Obj43::FUN_00548450(int pos, int value)
+// 0x00548450: eastl::vector<0x118-byte entry>::DoInsertValue (byte-exact as EntryVec_548450::DoInsertValue below)
+#include <new>
+struct Entry118_548450 {
+    char mData[0x118];
+    Entry118_548450(const Entry118_548450& x);                    // 0x00548ee0
+    Entry118_548450& operator=(const Entry118_548450& x);         // 0x00549250
+};
+Entry118_548450* CopyEntries_549ec0(Entry118_548450* first, Entry118_548450* last, Entry118_548450* dest);   // 0x00549ec0
+namespace ev_548450 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
 {
-    int* v = (int*)this;
-    if (v[1] == v[2]) {
-        int old = (v[1] - *v) / 0x118;
-        int cap = old == 0 ? 1 : old << 1;
-        int newBuf = cap == 0 ? 0 : (int)FUN_0042dee0((char*)v + 0xc, cap * 0x118, 8, 0);
-        int iVar1 = FUN_00549ec0(*v, pos, newBuf);
-        int uVar2;
-        if (iVar1 == 0) uVar2 = 0;
-        else uVar2 = (int)FUN_00548ee0(value);
-        (void)uVar2;
-        int iVar3 = FUN_00549ec0(pos, v[1], iVar1 + 0x118);
-        iVar1 = *v;
-        if (iVar1 != 0 && *(int*)(iVar1 - 4) != 0) operator_delete__((void*)iVar1);
-        *v = newBuf;
-        v[1] = iVar3;
-        v[2] = cap * 0x118 + newBuf;
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, unsigned int)
+{
+    void* pBlock = p;
+    operator_delete__(pBlock);
+}
+}  // namespace ev_548450
+struct EntryVec_548450 {
+    Entry118_548450* mpBegin;
+    Entry118_548450* mpEnd;
+    Entry118_548450* mpCapacity;
+    int mAllocator[2];
+    void DoInsertValue(Entry118_548450* position, const Entry118_548450& value);
+    void DoFree(Entry118_548450* p, unsigned int n)
+    {
+        if (p && ((unsigned int*)p)[-1])
+            ev_548450::FreeBlock(p, n * sizeof(Entry118_548450));
+    }
+};
+
+// @ 0x00548450
+void EntryVec_548450::DoInsertValue(Entry118_548450* position, const Entry118_548450& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Entry118_548450* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) Entry118_548450(*(mpEnd - 1));
+        ev_548450::ScratchSlots<2>();
+        ev_548450::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
     } else {
-        int src = value;
-        if ((unsigned int)pos <= (unsigned int)value && (unsigned int)value < (unsigned int)v[1])
-            src = value + 0x118;
-        if (v[1] != 0) FUN_00548ee0(v[1] - 0x118);
-        int cur = v[1] - 0x118;
-        while (cur != pos) {
-            cur = cur - 0x118;
-            FUN_00549250(cur);
-        }
-        FUN_00549250(src);
-        v[1] = v[1] + 0x118;
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Entry118_548450* const pNewData = nNewSize ? (Entry118_548450*)FUN_0042dee0(&mAllocator, nNewSize * sizeof(Entry118_548450), 8, 0) : 0;
+        Entry118_548450* pNewEnd = CopyEntries_549ec0(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Entry118_548450(value);
+        ++pNewEnd;
+        pNewEnd = CopyEntries_549ec0(position, mpEnd, pNewEnd);
+        ev_548450::ScratchSlots<12>();
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
