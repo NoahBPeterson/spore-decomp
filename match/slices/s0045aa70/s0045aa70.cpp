@@ -498,7 +498,7 @@ void HTable::clearBuckets(Node** b, uint32_t n)
 // ---------------------------------------------------------------------------
 // ColladaExport (0x150 bytes), layout shared with slice s004629e0.
 // ---------------------------------------------------------------------------
-struct VAlloc { char b; };              // empty allocator tag (distinct temp per member)
+struct VAlloc { char b; VAlloc() {} };            // empty allocator tag (distinct temp per member)
 
 struct AllocObj {                       // allocator sub-object at +0xc of a vector
     uint32_t mA, mB;                    // +0x00, +0x04
@@ -510,8 +510,7 @@ struct VecHdr {                         // vector header + sp_vector_allocator (
     void*    mpEnd;                     // +0x04
     void*    mpCapacity;                // +0x08
     AllocObj mAllocator;                // +0x0c
-    VecHdr() { ctor(VAlloc()); }
-    VecHdr(const VAlloc& alloc) { ctor(alloc); }
+    VecHdr(const VAlloc& alloc = VAlloc()) { ctor(alloc); }
     void ctor(const VAlloc& alloc);     // 0x540470  (empty the three pointers)
     void dtor4();                       // 0x425990  (4-byte elements: int/uint32/pointer)
     void dtor8();                       // 0x45daf0  (8-byte elements)
@@ -526,7 +525,7 @@ struct PadVec {                         // 0x14: vector whose allocator is const
     void*    mpEnd;                     // +0x04
     void*    mpCapacity;                // +0x08
     AllocObj mAllocator;                // +0x0c
-    PadVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAllocator.ctor(VAlloc()); }
+    PadVec(const VAlloc& alloc = VAlloc()) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAllocator.ctor(alloc); }
     void dtor64();                      // 0x45d750
 };
 
@@ -535,7 +534,7 @@ struct WString {
     void*    mpEnd;                     // +0x04
     void*    mpCapacity;                // +0x08
     uint32_t mAllocator;                // +0x0c
-    WString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; SetEmpty(); }
+    WString(const VAlloc& = VAlloc()) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; SetEmpty(); }
     void SetEmpty();                    // 0x45dac0
     void Free();                        // 0x4237d0
 };
