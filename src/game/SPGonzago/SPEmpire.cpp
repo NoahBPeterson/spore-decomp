@@ -1797,54 +1797,54 @@ extern "C" u8 __cdecl FUN_00c31ca0(u32, void* list) throw(...)
 }
 
 void __cdecl FUN_00c31d50(void** first, void** last, float px, float py, float pz); // 0x00c31d50, the old view for the callers
-struct V3_c31d50 {
+struct EmpireVec3 {
     float x, y, z;
-    V3_c31d50(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    V3_c31d50(const V3_c31d50& v) : x(v.x), y(v.y), z(v.z) {}
-    V3_c31d50 operator-(const V3_c31d50& v) const { return V3_c31d50(x - v.x, y - v.y, z - v.z); }
+    EmpireVec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    EmpireVec3(const EmpireVec3& v) : x(v.x), y(v.y), z(v.z) {}
+    EmpireVec3 operator-(const EmpireVec3& v) const { return EmpireVec3(x - v.x, y - v.y, z - v.z); }
     float SquaredLength() const { return x * x + y * y + z * z; }
 };
 // the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_c31d50 {
+struct EmpireObj {
     virtual void AddRef();
     virtual void Release();
-    const V3_c31d50& GetPosition() const;   // 0x005c65e0
+    const EmpireVec3& GetPosition() const;   // 0x005c65e0
 };
 // an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_c31d50 {
-    Obj_c31d50* mpObject;
-    Ref_c31d50(const Ref_c31d50& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_c31d50() { if (mpObject) mpObject->Release(); }
-    Ref_c31d50& operator=(const Ref_c31d50& x) { return operator=(x.mpObject); }
-    Ref_c31d50& operator=(Obj_c31d50* pObject) {
+struct EmpireRef {
+    EmpireObj* mpObject;
+    EmpireRef(const EmpireRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~EmpireRef() { if (mpObject) mpObject->Release(); }
+    EmpireRef& operator=(const EmpireRef& x) { return operator=(x.mpObject); }
+    EmpireRef& operator=(EmpireObj* pObject) {
         if (pObject != mpObject) {
-            Obj_c31d50* const pTemp = mpObject;
+            EmpireObj* const pTemp = mpObject;
             if (pObject) pObject->AddRef();
             mpObject = pObject;
             if (pTemp) pTemp->Release();
         }
         return *this;
     }
-    operator Obj_c31d50*() const { return mpObject; }
+    operator EmpireObj*() const { return mpObject; }
 };
 // orders objects by their squared distance from a point
-struct Cmp_c31d50 {
-    V3_c31d50 mP;
-    bool operator()(Obj_c31d50* a, Obj_c31d50* b) const
+struct EmpireCmp {
+    EmpireVec3 mP;
+    bool operator()(EmpireObj* a, EmpireObj* b) const
     {
-        const V3_c31d50 da(a->GetPosition() - mP);
-        const V3_c31d50 db(b->GetPosition() - mP);
+        const EmpireVec3 da(a->GetPosition() - mP);
+        const EmpireVec3 db(b->GetPosition() - mP);
         return da.SquaredLength() < db.SquaredLength();
     }
 };
 // @ 0x00c31d50
-void InsertionSort_c31d50(Ref_c31d50* first, Ref_c31d50* last, Cmp_c31d50 compare)
+void InsertionSort_c31d50(EmpireRef* first, EmpireRef* last, EmpireCmp compare)
 {
     // eastl::insertion_sort
     if (first != last) {
-        Ref_c31d50 *iCurrent, *iNext, *iSorted = first;
+        EmpireRef *iCurrent, *iNext, *iSorted = first;
         for (++iSorted; iSorted != last; ++iSorted) {
-            const Ref_c31d50 temp(*iSorted);
+            const EmpireRef temp(*iSorted);
             iNext = iCurrent = iSorted;
             for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
                 *iNext = *iCurrent;
@@ -1854,54 +1854,14 @@ void InsertionSort_c31d50(Ref_c31d50* first, Ref_c31d50* last, Cmp_c31d50 compar
 }
 
 void __cdecl FUN_00c31ed0(void** first, void** last, float px, float py, float pz); // 0x00c31ed0, the old view for the callers
-struct V3_c31ed0 {
-    float x, y, z;
-    V3_c31ed0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    V3_c31ed0(const V3_c31ed0& v) : x(v.x), y(v.y), z(v.z) {}
-    V3_c31ed0 operator-(const V3_c31ed0& v) const { return V3_c31ed0(x - v.x, y - v.y, z - v.z); }
-    float SquaredLength() const { return x * x + y * y + z * z; }
-};
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_c31ed0 {
-    virtual void AddRef();
-    virtual void Release();
-    const V3_c31ed0& GetPosition() const;   // 0x005c65e0
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_c31ed0 {
-    Obj_c31ed0* mpObject;
-    Ref_c31ed0(const Ref_c31ed0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_c31ed0() { if (mpObject) mpObject->Release(); }
-    Ref_c31ed0& operator=(const Ref_c31ed0& x) { return operator=(x.mpObject); }
-    Ref_c31ed0& operator=(Obj_c31ed0* pObject) {
-        if (pObject != mpObject) {
-            Obj_c31ed0* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_c31ed0*() const { return mpObject; }
-};
-// orders objects by their squared distance from a point
-struct Cmp_c31ed0 {
-    V3_c31ed0 mP;
-    bool operator()(Obj_c31ed0* a, Obj_c31ed0* b) const
-    {
-        const V3_c31ed0 da(a->GetPosition() - mP);
-        const V3_c31ed0 db(b->GetPosition() - mP);
-        return da.SquaredLength() < db.SquaredLength();
-    }
-};
 // @ 0x00c31ed0
-void InsertionSortSimple_c31ed0(Ref_c31ed0* first, Ref_c31ed0* last, Cmp_c31ed0 compare)
+void InsertionSortSimple_c31ed0(EmpireRef* first, EmpireRef* last, EmpireCmp compare)
 {
     // eastl::insertion_sort_simple (unguarded)
-    for (Ref_c31ed0* current = first; current != last; ++current) {
-        Ref_c31ed0* end = current;
-        Ref_c31ed0* prev = current;
-        const Ref_c31ed0 temp(*current);
+    for (EmpireRef* current = first; current != last; ++current) {
+        EmpireRef* end = current;
+        EmpireRef* prev = current;
+        const EmpireRef temp(*current);
         for (--prev; compare(temp, *prev); --end, --prev)
             *end = *prev;
         *end = temp;
@@ -1910,46 +1870,8 @@ void InsertionSortSimple_c31ed0(Ref_c31ed0* first, Ref_c31ed0* last, Cmp_c31ed0 
 
 
 void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py, float pz); // 0x00c32030, the old view for the callers
-struct V3_c32030 {
-    float x, y, z;
-    V3_c32030(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    V3_c32030(const V3_c32030& v) : x(v.x), y(v.y), z(v.z) {}
-    V3_c32030 operator-(const V3_c32030& v) const { return V3_c32030(x - v.x, y - v.y, z - v.z); }
-    float SquaredLength() const { return x * x + y * y + z * z; }
-};
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_c32030 {
-    virtual void AddRef();
-    virtual void Release();
-    const V3_c32030& GetPosition() const;   // 0x005c65e0
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_c32030 {
-    Obj_c32030* mpObject;
-    Ref_c32030(const Ref_c32030& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_c32030() { if (mpObject) mpObject->Release(); }
-    Ref_c32030& operator=(const Ref_c32030& x) { return operator=(x.mpObject); }
-    Ref_c32030& operator=(Obj_c32030* pObject) {
-        if (pObject != mpObject) {
-            Obj_c32030* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_c32030*() const { return mpObject; }
-};
-// orders objects by their squared distance from a point
-struct Cmp_c32030 {
-    V3_c32030 mP;
-    bool operator()(Obj_c32030* a, Obj_c32030* b) const
-    {
-        return (a->GetPosition() - mP).SquaredLength() < (b->GetPosition() - mP).SquaredLength();
-    }
-};
 // @ 0x00c32030
-const Ref_c32030& Median_c32030(const Ref_c32030& a, const Ref_c32030& b, const Ref_c32030& c, Cmp_c32030 compare)
+const EmpireRef& Median_c32030(const EmpireRef& a, const EmpireRef& b, const EmpireRef& c, EmpireCmp compare)
 {
     // eastl::median
     if (compare(a, b)) {
@@ -2596,57 +2518,17 @@ void** __cdecl FUN_00c338f0(void** first_, void** last_, void* pivotp, float px,
 }
 
 void eastl_partial_sort_stars(void** first, void** middle, void** last, DistanceToHome home); // 0x00c33ab0, the old view for the callers
-struct V3_c33ab0 {
-    float x, y, z;
-    V3_c33ab0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    V3_c33ab0(const V3_c33ab0& v) : x(v.x), y(v.y), z(v.z) {}
-    V3_c33ab0 operator-(const V3_c33ab0& v) const { return V3_c33ab0(x - v.x, y - v.y, z - v.z); }
-    float SquaredLength() const { return x * x + y * y + z * z; }
-};
-// the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_c33ab0 {
-    virtual void AddRef();
-    virtual void Release();
-    const V3_c33ab0& GetPosition() const;   // 0x005c65e0
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_c33ab0 {
-    Obj_c33ab0* mpObject;
-    Ref_c33ab0(const Ref_c33ab0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_c33ab0() { if (mpObject) mpObject->Release(); }
-    Ref_c33ab0& operator=(const Ref_c33ab0& x) { return operator=(x.mpObject); }
-    Ref_c33ab0& operator=(Obj_c33ab0* pObject) {
-        if (pObject != mpObject) {
-            Obj_c33ab0* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_c33ab0*() const { return mpObject; }
-};
-// orders objects by their squared distance from a point
-struct Cmp_c33ab0 {
-    V3_c33ab0 mP;
-    bool operator()(Obj_c33ab0* a, Obj_c33ab0* b) const
-    {
-        const V3_c33ab0 da(a->GetPosition() - mP);
-        const V3_c33ab0 db(b->GetPosition() - mP);
-        return da.SquaredLength() < db.SquaredLength();
-    }
-};
-void MakeHeap_c33ab0(Ref_c33ab0* first, Ref_c33ab0* last, Cmp_c33ab0 compare);   // 0x00c33330 eastl::make_heap
-void AdjustHeap_c33ab0(Ref_c33ab0* first, int topPosition, int heapSize, int position, Ref_c33ab0 value, Cmp_c33ab0 compare); // 0x00c32a60 eastl::adjust_heap
-void SortHeap_c33ab0(Ref_c33ab0* first, Ref_c33ab0* last, Cmp_c33ab0 compare);   // 0x00c333a0 eastl::sort_heap
+void MakeHeap_c33ab0(EmpireRef* first, EmpireRef* last, EmpireCmp compare);   // 0x00c33330 eastl::make_heap
+void AdjustHeap_c33ab0(EmpireRef* first, int topPosition, int heapSize, int position, EmpireRef value, EmpireCmp compare); // 0x00c32a60 eastl::adjust_heap
+void SortHeap_c33ab0(EmpireRef* first, EmpireRef* last, EmpireCmp compare);   // 0x00c333a0 eastl::sort_heap
 // @ 0x00c33ab0
-void PartialSort_c33ab0(Ref_c33ab0* first, Ref_c33ab0* middle, Ref_c33ab0* last, Cmp_c33ab0 compare)
+void PartialSort_c33ab0(EmpireRef* first, EmpireRef* middle, EmpireRef* last, EmpireCmp compare)
 {
     // eastl::partial_sort
     MakeHeap_c33ab0(first, middle, compare);
-    for (Ref_c33ab0* i = middle; i < last; ++i) {
+    for (EmpireRef* i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
-            const Ref_c33ab0 temp(*i);
+            const EmpireRef temp(*i);
             *i = *first;
             AdjustHeap_c33ab0(first, 0, (int)(middle - first), 0, temp, compare);
         }
@@ -2743,37 +2625,15 @@ void EVec::Insert_33da0(void* pos_, unsigned n, void* value_)
 }
 
 // the object's reference counting lives in vtable slots 0x0/0x4
-struct Obj_c33f30 {
-    virtual void AddRef();
-    virtual void Release();
-};
-// an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_c33f30 {
-    Obj_c33f30* mpObject;
-    Ref_c33f30(const Ref_c33f30& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_c33f30() { if (mpObject) mpObject->Release(); }
-    Ref_c33f30& operator=(const Ref_c33f30& x) { return operator=(x.mpObject); }
-    Ref_c33f30& operator=(Obj_c33f30* pObject) {
-        if (pObject != mpObject) {
-            Obj_c33f30* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator Obj_c33f30*() const { return mpObject; }
-};
-struct Cmp_c33f30 { float x, y, z; Cmp_c33f30(const Cmp_c33f30& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
-const Ref_c33f30& Median_c33f30(const Ref_c33f30& a, const Ref_c33f30& b, const Ref_c33f30& c, Cmp_c33f30 compare);     // 0x00c32030 eastl::median
-Ref_c33f30* GetPartition_c33f30(Ref_c33f30* first, Ref_c33f30* last, Ref_c33f30 pivotValue, Cmp_c33f30 compare);       // 0x00c338f0 eastl::get_partition
-void PartialSort_c33f30(Ref_c33f30* first, Ref_c33f30* middle, Ref_c33f30* last, Cmp_c33f30 compare);              // 0x00c33ab0 eastl::partial_sort
+const EmpireRef& Median_c33f30(const EmpireRef& a, const EmpireRef& b, const EmpireRef& c, EmpireCmp compare);     // 0x00c32030 eastl::median
+EmpireRef* GetPartition_c33f30(EmpireRef* first, EmpireRef* last, EmpireRef pivotValue, EmpireCmp compare);       // 0x00c338f0 eastl::get_partition
+void PartialSort_c33f30(EmpireRef* first, EmpireRef* middle, EmpireRef* last, EmpireCmp compare);              // 0x00c33ab0 eastl::partial_sort
 // @ 0x00c33f30
-void QuickSortImpl_c33f30(Ref_c33f30* first, Ref_c33f30* last, int kRecursionCount, Cmp_c33f30 compare)
+void QuickSortImpl_c33f30(EmpireRef* first, EmpireRef* last, int kRecursionCount, EmpireCmp compare)
 {
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
-        Ref_c33f30* const position(GetPartition_c33f30(first, last,
+        EmpireRef* const position(GetPartition_c33f30(first, last,
             Median_c33f30(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
         QuickSortImpl_c33f30(position, last, --kRecursionCount, compare);
         last = position;
