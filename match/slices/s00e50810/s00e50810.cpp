@@ -544,27 +544,25 @@ int FUN_00e516c0(int obj) {
   return (sl - base) + 2;
 }
 
+// Level table: 7-dword rows from 0x01483c14, threshold at +4, scale at +0x18; row 21 is level 1000.
+struct CellLevelRow { float f0; int threshold; float f08, f0c, f10, f14; float scale; };
+extern CellLevelRow gCellLevelRows_1483c14[22];
+
 // @ 0x00e51720
 float FUN_00e51720(int idx) {
+  float scale = gTable_1483e7c[idx];
   int level = *(int*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x1c);
-  float* row;
-  if (level == 1000) row = (float*)0x1483e60;
+  const CellLevelRow* row;
+  if (level == 1000) row = &gCellLevelRows_1483c14[21];
   else {
     int i = 0;
-    int* p = (int*)0x1483c34;
-    if (level >= 0) { do { p += 7; ++i; } while (*p <= level); }
-    row = (float*)(0x1483c14 + i * 0x1c);
+    if (level >= 0) {
+      const int* p = &gCellLevelRows_1483c14[1].threshold;
+      do { p += 7; ++i; } while (level >= *p);
+    }
+    row = &gCellLevelRows_1483c14[i];
   }
-  float v = row[6] * gTable_1483e7c[idx];
-  float zero = 0.0f;
-  float one = 1.0f;
-  __asm {
-    movss xmm0, v
-    maxss xmm0, zero
-    minss xmm0, one
-    movss v, xmm0
-  }
-  return v;
+  return SseClamp(row->scale * scale, 0.0f, 1.0f);
 }
 
 // @ 0x00e517d0
