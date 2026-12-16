@@ -19,6 +19,7 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cSpatialObject.h"
 #include <math.h>
+#include "sse_helpers.h"
 #include <stddef.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -1473,14 +1474,8 @@ float DistanceBetweenBodies(const Vector3* pA, float fRadiusA, const Vector3* pB
     d.z = pA->z - pB->z;
 
     float fDist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) - (fRadiusA + fRadiusB);
-    if (bClamp) {
-        // The clamp runs in the float domain (the original stores the distance, then
-        // maxes it against zero), so the result is rounded to float before the compare.
-        volatile float fStore = fDist;
-        if (fStore < 0.0f)
-            fStore = 0.0f;
-        return fStore;
-    }
+    if (bClamp)
+        return SseMaxZero(fDist);
     return fDist;
 }
 
