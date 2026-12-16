@@ -179,19 +179,18 @@ template<> void hkPointerMapBase<unsigned long>::remove(Dummy* d)
     unsigned int i = (unsigned int)(int)d;
     --mCount;
     mTable[i] = 0;
-    unsigned int mask = (unsigned int)mMask;
-    unsigned int p = (mask + i) & mask;
-    while (mTable[p] != 0)
-        p = (p + mask) & mask;
-    unsigned int s = (p + 1) & mask;
-    for (unsigned int j = (i + 1) & mask; mTable[j] != 0; j = (j + 1) & mask) {
+    unsigned int lo = (mMask + i) & mMask;
+    while (mTable[lo] != 0)
+        lo = (lo + mMask) & mMask;
+    lo = (lo + 1) & mMask;
+    for (unsigned int j = (i + 1) & mMask; mTable[j] != 0; j = (j + 1) & mMask) {
         unsigned long v = mTable[j];
-        unsigned int k = ((unsigned int)(v >> 4) * 0x9e3779b1u) & mask;
-        if (((j < s) || (k <= i)) &&
-            ((i <= j) || (k <= i && j < k)) &&
-            ((k <= i) || (s <= k))) {
+        unsigned int k = ((unsigned int)(v >> 4) * 0x9e3779b1u) & mMask;
+        if (((j < lo) || (k <= i)) &&
+            ((j >= i) || (k <= i && k > j)) &&
+            ((k <= i) || (k >= lo))) {
             mTable[i] = v;
-            mTable[mask + 1 + i] = mTable[mask + 1 + j];
+            mTable[mMask + i + 1] = mTable[mMask + j + 1];
             mTable[j] = 0;
             i = j;
         }
