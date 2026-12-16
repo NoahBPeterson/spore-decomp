@@ -366,30 +366,47 @@ void __stdcall FUN_00680390(unsigned** pVec, IOStream* pStream) {
   }
 }
 
+// The record as the serializer copies it: two 0x9a-bit bitsets, a cString, three dwords.
+struct SerStr {
+  void* p0; void* p1; void* p2; void* p3; void* p4;
+  SerStr(const SerStr& src);   // 0x006b56f0
+  ~SerStr();                   // 0x006b5240
+};
+struct SerBits { unsigned w0, w1, w2, w3, w4; };   // bitset<0x9a>
+struct SerRec48 {
+  SerBits  mBits0;             // +0x00
+  SerBits  mBits1;             // +0x14
+  SerStr   mName;              // +0x28
+  unsigned mB;                 // +0x3c
+  unsigned mA;                 // +0x40
+  unsigned mC;                 // +0x44
+};
+struct Ser68 {
+  void WriteBits(const SerBits& bits, IOStream* pStream);     // 0x00680500
+  void FUN_006805c0(char** pVec, IOStream* pStream);
+};
+
 // @ 0x006805c0
-extern "C" void FUN_006b56f0(cString14*, const cString14*);
-struct Ser68 { void FUN_006805c0(char** pVec, IOStream* pStream); };
 void Ser68::FUN_006805c0(char** pVec, IOStream* pStream) {
-  char* pBegin = pVec[0];
-  char* pEnd = pVec[1];
-  int count = (int)(pEnd - pBegin) / 0x48;
+  SerRec48* const* const v = (SerRec48* const*)pVec;
+  int count = (int)(v[1] - v[0]);
   pStream->Write(&count, 4);
-  for (char* it = pBegin; it != pEnd; it += 0x48) {
-    unsigned bits0[5];
-    unsigned bits1[5];
-    for (int i = 0; i < 5; ++i) bits0[i] = *(unsigned*)(it + 4 * i);
-    for (int i = 0; i < 5; ++i) bits1[i] = *(unsigned*)(it + 0x14 + 4 * i);
-    cString14 tmp;
-    tmp.CopyCtor(*(cString14*)(it + 0x28));
-    unsigned x = *(unsigned*)(it + 0x3c);
-    unsigned y = *(unsigned*)(it + 0x40);
-    unsigned z = *(unsigned*)(it + 0x44);
-    FUN_00680500(bits0, pStream);
-    FUN_00680500(bits1, pStream);
-    WriteUint32(pStream, &x, 1, 0);
-    WriteUint32(pStream, &y, 1, 0);
-    WriteUint32(pStream, &z, 1, 0);
-    tmp.c_str();
+  for (const SerRec48* it = v[0], *end = v[1]; it != end; ++it) {
+    const SerRec48 rec(*it);
+    WriteBits(rec.mBits0, pStream);
+    WriteBits(rec.mBits1, pStream);
+    {
+      unsigned a = rec.mA;
+      WriteUint32(pStream, &a, 1, 0);
+    }
+    {
+      unsigned b = rec.mB;
+      WriteUint32(pStream, &b, 1, 0);
+    }
+    {
+      unsigned c = rec.mC;
+      WriteUint32(pStream, &c, 1, 0);
+    }
   }
 }
 
