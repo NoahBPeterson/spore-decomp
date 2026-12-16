@@ -40,3 +40,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetBabyCelebrationAnim@cSPPlayMode@@QAEMXZ  006294e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629c50@cSPPlayMode@@QAEXXZ  00629c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062b000@@YIXPAX@Z  0062b000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?SendButtonEventToBabies@cAppModeEditorBaseT@SP@@QAEXH@Z  00628ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
