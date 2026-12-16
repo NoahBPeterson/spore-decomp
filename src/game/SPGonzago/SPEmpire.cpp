@@ -1909,34 +1909,64 @@ void InsertionSortSimple_c31ed0(Ref_c31ed0* first, Ref_c31ed0* last, Cmp_c31ed0 
 }
 
 
-// @ 0x00c32030
-void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py, float pz)
-{
-    void* pav = *pa;
-    void* pbv = *pb;
-    Vec3Pod da;
-    Vec3* a = (Vec3*)((Fn_p_p1)FUN_005c65e0)(pav);
-    da.x = a->x - px;
-    da.y = a->y - py;
-    da.z = a->z - pz;
-    Vec3* b = (Vec3*)((Fn_p_p1)FUN_005c65e0)(pbv);
-    Vec3Pod db;
-    db.x = b->x - px;
-    db.y = b->y - py;
-    db.z = b->z - pz;
-    Vec3* pos = (Vec3*)&px;
-    float sa = da.x * da.x + da.y * da.y + da.z * da.z;
-    float sb = db.x * db.x + db.y * db.y + db.z * db.z;
-    if (sa >= sb) {
-        if (((Fn_b_ppp)FUN_00c31080)(pos, *pa, *pc)) return pa;
-        if (((Fn_b_ppp)FUN_00c31080)(pos, *pb, *pc)) return pc;
-        return pb;
-    } else {
-        if (((Fn_b_ppp)FUN_00c31080)(pos, *pb, *pc)) return pb;
-        if (((Fn_b_ppp)FUN_00c31080)(pos, *pa, *pc)) return pc;
-        return pa;
+void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py, float pz); // 0x00c32030, the old view for the callers
+struct V3_c32030 {
+    float x, y, z;
+    V3_c32030(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c32030(const V3_c32030& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c32030 operator-(const V3_c32030& v) const { return V3_c32030(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_c32030 {
+    virtual void AddRef();
+    virtual void Release();
+    const V3_c32030& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c32030 {
+    Obj_c32030* mpObject;
+    Ref_c32030(const Ref_c32030& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c32030() { if (mpObject) mpObject->Release(); }
+    Ref_c32030& operator=(const Ref_c32030& x) { return operator=(x.mpObject); }
+    Ref_c32030& operator=(Obj_c32030* pObject) {
+        if (pObject != mpObject) {
+            Obj_c32030* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
+    operator Obj_c32030*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_c32030 {
+    V3_c32030 mP;
+    bool operator()(Obj_c32030* a, Obj_c32030* b) const
+    {
+        return (a->GetPosition() - mP).SquaredLength() < (b->GetPosition() - mP).SquaredLength();
+    }
+};
+// @ 0x00c32030
+const Ref_c32030& Median_c32030(const Ref_c32030& a, const Ref_c32030& b, const Ref_c32030& c, Cmp_c32030 compare)
+{
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
 }
+
 
 // @ 0x00c32160
 extern "C" void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, float px, float py, float pz) throw(...)
