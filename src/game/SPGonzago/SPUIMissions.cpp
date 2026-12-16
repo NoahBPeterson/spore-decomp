@@ -4636,6 +4636,46 @@ void cUIMissionCardPanel_s00e1_7c10::UpdateCardDetails(void *mission)
     }
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e17ea0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e17ea0 {
+    Obj_e17ea0* mpObject;
+    Ref_e17ea0(const Ref_e17ea0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e17ea0() { if (mpObject) mpObject->Release(); }
+    Ref_e17ea0& operator=(const Ref_e17ea0& x) { return operator=(x.mpObject); }
+    Ref_e17ea0& operator=(Obj_e17ea0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e17ea0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e17ea0*() const { return mpObject; }
+};
+struct Cmp_e17ea0 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e17ea0& Median_e17ea0(const Ref_e17ea0& a, const Ref_e17ea0& b, const Ref_e17ea0& c, Cmp_e17ea0 compare);     // 0x00e14f30 eastl::median
+Ref_e17ea0* GetPartition_e17ea0(Ref_e17ea0* first, Ref_e17ea0* last, Ref_e17ea0 pivotValue, Cmp_e17ea0 compare);       // 0x00e17aa0 eastl::get_partition
+void PartialSort_e17ea0(Ref_e17ea0* first, Ref_e17ea0* middle, Ref_e17ea0* last, Cmp_e17ea0 compare);              // 0x00e17b30 eastl::partial_sort
+// @ 0x00e17ea0
+void QuickSortImpl_e17ea0(Ref_e17ea0* first, Ref_e17ea0* last, int kRecursionCount, Cmp_e17ea0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e17ea0* const position(GetPartition_e17ea0(first, last,
+            Median_e17ea0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e17ea0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e17ea0(first, last, last, compare);
+}
+
 // @ 0x00e17f40
 void cUIMissionCard::Setup(void *mission, char a, char b)
 {
@@ -5523,6 +5563,166 @@ void cUIMissionButton::SetTracked()
         ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x5c));
 }
 }  // namespace SP
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c570 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c570 {
+    Obj_e1c570* mpObject;
+    Ref_e1c570(const Ref_e1c570& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c570() { if (mpObject) mpObject->Release(); }
+    Ref_e1c570& operator=(const Ref_e1c570& x) { return operator=(x.mpObject); }
+    Ref_e1c570& operator=(Obj_e1c570* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c570* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c570*() const { return mpObject; }
+};
+struct Cmp_e1c570 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c570& Median_e1c570(const Ref_e1c570& a, const Ref_e1c570& b, const Ref_e1c570& c, Cmp_e1c570 compare);     // 0x00e1a850 eastl::median
+Ref_e1c570* GetPartition_e1c570(Ref_e1c570* first, Ref_e1c570* last, Ref_e1c570 pivotValue, Cmp_e1c570 compare);       // 0x00e1b600 eastl::get_partition
+void PartialSort_e1c570(Ref_e1c570* first, Ref_e1c570* middle, Ref_e1c570* last, Cmp_e1c570 compare);              // 0x00e1b690 eastl::partial_sort
+// @ 0x00e1c570
+void QuickSortImpl_e1c570(Ref_e1c570* first, Ref_e1c570* last, int kRecursionCount, Cmp_e1c570 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c570* const position(GetPartition_e1c570(first, last,
+            Median_e1c570(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c570(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c570(first, last, last, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c610 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c610 {
+    Obj_e1c610* mpObject;
+    Ref_e1c610(const Ref_e1c610& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c610() { if (mpObject) mpObject->Release(); }
+    Ref_e1c610& operator=(const Ref_e1c610& x) { return operator=(x.mpObject); }
+    Ref_e1c610& operator=(Obj_e1c610* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c610* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c610*() const { return mpObject; }
+};
+struct Cmp_e1c610 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c610& Median_e1c610(const Ref_e1c610& a, const Ref_e1c610& b, const Ref_e1c610& c, Cmp_e1c610 compare);     // 0x00e1a8d0 eastl::median
+Ref_e1c610* GetPartition_e1c610(Ref_e1c610* first, Ref_e1c610* last, Ref_e1c610 pivotValue, Cmp_e1c610 compare);       // 0x00e1b770 eastl::get_partition
+void PartialSort_e1c610(Ref_e1c610* first, Ref_e1c610* middle, Ref_e1c610* last, Cmp_e1c610 compare);              // 0x00e1b800 eastl::partial_sort
+// @ 0x00e1c610
+void QuickSortImpl_e1c610(Ref_e1c610* first, Ref_e1c610* last, int kRecursionCount, Cmp_e1c610 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c610* const position(GetPartition_e1c610(first, last,
+            Median_e1c610(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c610(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c610(first, last, last, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c6b0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c6b0 {
+    Obj_e1c6b0* mpObject;
+    Ref_e1c6b0(const Ref_e1c6b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c6b0() { if (mpObject) mpObject->Release(); }
+    Ref_e1c6b0& operator=(const Ref_e1c6b0& x) { return operator=(x.mpObject); }
+    Ref_e1c6b0& operator=(Obj_e1c6b0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c6b0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c6b0*() const { return mpObject; }
+};
+struct Cmp_e1c6b0 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c6b0& Median_e1c6b0(const Ref_e1c6b0& a, const Ref_e1c6b0& b, const Ref_e1c6b0& c, Cmp_e1c6b0 compare);     // 0x00e1a950 eastl::median
+Ref_e1c6b0* GetPartition_e1c6b0(Ref_e1c6b0* first, Ref_e1c6b0* last, Ref_e1c6b0 pivotValue, Cmp_e1c6b0 compare);       // 0x00e1b8e0 eastl::get_partition
+void PartialSort_e1c6b0(Ref_e1c6b0* first, Ref_e1c6b0* middle, Ref_e1c6b0* last, Cmp_e1c6b0 compare);              // 0x00e1b970 eastl::partial_sort
+// @ 0x00e1c6b0
+void QuickSortImpl_e1c6b0(Ref_e1c6b0* first, Ref_e1c6b0* last, int kRecursionCount, Cmp_e1c6b0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c6b0* const position(GetPartition_e1c6b0(first, last,
+            Median_e1c6b0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c6b0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c6b0(first, last, last, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c750 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c750 {
+    Obj_e1c750* mpObject;
+    Ref_e1c750(const Ref_e1c750& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c750() { if (mpObject) mpObject->Release(); }
+    Ref_e1c750& operator=(const Ref_e1c750& x) { return operator=(x.mpObject); }
+    Ref_e1c750& operator=(Obj_e1c750* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c750* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c750*() const { return mpObject; }
+};
+struct Cmp_e1c750 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c750& Median_e1c750(const Ref_e1c750& a, const Ref_e1c750& b, const Ref_e1c750& c, Cmp_e1c750 compare);     // 0x00e1a9d0 eastl::median
+Ref_e1c750* GetPartition_e1c750(Ref_e1c750* first, Ref_e1c750* last, Ref_e1c750 pivotValue, Cmp_e1c750 compare);       // 0x00e1ba50 eastl::get_partition
+void PartialSort_e1c750(Ref_e1c750* first, Ref_e1c750* middle, Ref_e1c750* last, Cmp_e1c750 compare);              // 0x00e1bae0 eastl::partial_sort
+// @ 0x00e1c750
+void QuickSortImpl_e1c750(Ref_e1c750* first, Ref_e1c750* last, int kRecursionCount, Cmp_e1c750 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c750* const position(GetPartition_e1c750(first, last,
+            Median_e1c750(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c750(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c750(first, last, last, compare);
+}
 
 // @ 0x00e1ca30
 namespace SP {
