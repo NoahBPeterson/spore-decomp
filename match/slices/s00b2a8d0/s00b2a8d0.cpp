@@ -326,29 +326,71 @@ cDistributeTile* ConstructTiles(const cDistributeTile* pSrcBegin, const cDistrib
     return pDest;
 }
 
-// @ 0x00b2ada0
-void HeapInsertAt(AutoRef* ppItems, int32_t index, int32_t count, IRefCounted* pObj,
-                  float x, float y, float z)
-{
-    while (index < count) {
-        IRefCounted* pParent = ppItems[(index - 1) >> 1].mpObject;
-        float* pParentPos = ((cAbility*)pParent)->mPosition.GetPosition();
-        float* pObjPos = ((cAbility*)pObj)->mPosition.GetPosition();
-        float dParent = (y - pParentPos[1]) * (y - pParentPos[1])
-                      + (x - pParentPos[0]) * (x - pParentPos[0])
-                      + (z - pParentPos[2]) * (z - pParentPos[2]);
-        float dObj = (y - pObjPos[1]) * (y - pObjPos[1])
-                   + (x - pObjPos[0]) * (x - pObjPos[0])
-                   + (z - pObjPos[2]) * (z - pObjPos[2]);
-        if (dParent <= dObj)
-            break;
-        ppItems[count].Assign(ppItems[index]);
-        count = index;
+struct V3_b2ada0 {
+    float x, y, z;
+    V3_b2ada0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_b2ada0(const V3_b2ada0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_b2ada0 operator-(const V3_b2ada0& v) const { return V3_b2ada0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_b2ada0 {
+    virtual void AddRef();
+    virtual void Release();
+    char mPadL[0x30];
+    struct Loc_b2ada0 {
+        virtual void l00();
+        virtual void l04();
+        virtual void l08();
+        virtual void l0c();
+        virtual void l10();
+        virtual void l14();
+        virtual void l18();
+        virtual void l1c();
+        virtual void l20();
+        virtual void l24();
+        virtual void l28();
+        virtual const V3_b2ada0& GetPosition() const;
+    } mLoc;   // +0x34
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b2ada0 {
+    Obj_b2ada0* mpObject;
+    Ref_b2ada0(const Ref_b2ada0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b2ada0() { if (mpObject) mpObject->Release(); }
+    Ref_b2ada0& operator=(const Ref_b2ada0& x) { return operator=(x.mpObject); }
+    Ref_b2ada0& operator=(Obj_b2ada0* pObject) {
+        if (pObject != mpObject) {
+            Obj_b2ada0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    ppItems[count].AssignObject(pObj);
-    if (pObj)
-        pObj->Release();
+    operator Obj_b2ada0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_b2ada0 {
+    V3_b2ada0 mP;
+    bool operator()(Obj_b2ada0* a, Obj_b2ada0* b) const
+    {
+        const V3_b2ada0 da(mP - a->mLoc.GetPosition());
+        const V3_b2ada0 db(mP - b->mLoc.GetPosition());
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+// @ 0x00b2ada0
+void PromoteHeap_b2ada0(Ref_b2ada0* first, int topPosition, int position, Ref_b2ada0 value, Cmp_b2ada0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00b2af00
 void SwapRefs(AutoRef* pA, AutoRef* pB)
