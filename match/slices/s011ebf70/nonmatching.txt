@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-011ec8c0  30  other: setName with the retail filter -1 (EXCEPTION_CONTINUE_EXECUTION, was execute-handler); retail returns a stale eax (record pointer) on normal paths, ours returns 0; callers ignore the value
 011ec960  60  schedule: setIdealProcessor with the negative->0x20 early call; instruction order differs
 011ecb20  160  other: start routine; the exception filter is -1 and the handler falls through to run the start routine (was returning -1), start routine called as mStart(ctx, arg); retail splits it across 011ecb20 and the 011ecba9 continuation, so one C++ function cannot match its 133 bytes
 011ecba9  109  complete f_011ecba9 (SEH continuation: same start-routine dispatch, f_011ec750(0,0), mState=2 and refcount release) [equiv: UNSUPPORTED 0/400 -- the random record pointer never maps, every input faults]

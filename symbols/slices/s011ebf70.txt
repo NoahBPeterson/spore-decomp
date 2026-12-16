@@ -26,7 +26,7 @@
 011ec830 refcounted-object init
 011ec840 ?setPriority@ThreadObj@@QAEDH@Z  # ThreadObj::setPriority(int)
 011ec8c0 stream wait/timed
-011ec8c0 ?setName@ThreadObj@@QAEHPBD@Z  # ThreadObj::setName(const char*)
+011ec8c0 ?setName@ThreadObj@@QAEXPBD@Z  # ThreadObj::setName(const char*): SEH-guarded SetThreadName
 011ec960 ?setIdealProcessor@ThreadObj@@QAEXH@Z  # ThreadObj::setIdealProcessor(int)
 011eca30 AllocThreadRecord  # refcounted ThreadRecord allocator (0x20 lock words, 0x16f4eb0 table)
 011eca90 ?f_011eca90@@YAXPAH@Z  # refcounted ThreadRecord release
