@@ -2892,27 +2892,95 @@ int* FUN_00b93bf0(int* begin, int* end, int* out)
     return out;
 }
 
-// @ 0x00b93cc0
-void FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz)
-{
-    int* old = (int*)slot[-1];
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xbc / 4])((void*)old);
-    int* nw = (int*)*arr;
-    int* prev = (int*)slot[-1];
-    if (nw != prev) {
-        if (nw != 0)
-            ((TCV)(*(void***)nw)[0xbc / 4])((void*)nw);
-        slot[-1] = (int)nw;
-        if (prev != 0)
-            ((TCV)(*(void***)prev)[0xc0 / 4])((void*)prev);
+void FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz); // 0x00b93cc0, the old view for the callers
+// the object's reference counting lives in vtable slots 0xbc/0xc0
+struct Obj_b93cc0 {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v1a();
+    virtual void v1b();
+    virtual void v1c();
+    virtual void v1d();
+    virtual void v1e();
+    virtual void v1f();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v2a();
+    virtual void v2b();
+    virtual void v2c();
+    virtual void v2d();
+    virtual void v2e();
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b93cc0 {
+    Obj_b93cc0* mpObject;
+    Ref_b93cc0(const Ref_b93cc0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b93cc0() { if (mpObject) mpObject->Release(); }
+    Ref_b93cc0& operator=(const Ref_b93cc0& x) { return operator=(x.mpObject); }
+    Ref_b93cc0& operator=(Obj_b93cc0* pObject) {
+        if (pObject != mpObject) {
+            Obj_b93cc0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xbc / 4])((void*)old);
-    FUN_00b93a90(arr, 0, (int)(slot - arr) - 1, 0, old, fx, fy, fz);
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xc0 / 4])((void*)old);
+    operator Obj_b93cc0*() const { return mpObject; }
+};
+struct V3_b93cc0 {
+    float x, y, z;
+    V3_b93cc0(const V3_b93cc0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_b93cc0 {
+    V3_b93cc0 mP;
+    bool operator()(Obj_b93cc0* a, Obj_b93cc0* b) const;   // 0x00000000
+};
+void AdjustHeap_b93cc0(Ref_b93cc0* first, int topPosition, int heapSize, int position, Ref_b93cc0 value, Cmp_b93cc0 compare); // 0x00b93a90 eastl::adjust_heap
+// @ 0x00b93cc0
+void PopHeap_b93cc0(Ref_b93cc0* first, Ref_b93cc0* last, Cmp_b93cc0 compare)
+{
+    // eastl::pop_heap
+    const Ref_b93cc0 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_b93cc0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+
 
 // @ 0x00b93dc0
 extern "C" float FUN_00b93dc0(void* self, int mode)
