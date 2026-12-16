@@ -208,18 +208,20 @@ extern "C" void __cdecl FUN_0115d470(int param_1, int param_2, float param_3, in
 extern "C" void __cdecl FUN_0115d500(int param_1, int param_2, float param_3, float param_4, int param_5,
                                      int param_6, int param_7)
 {
+    param_3 = (param_3 - param_4) * DAT_014ce8ec;
     param_5 = param_5 + param_6 * 6;
-    unsigned uVar2 = (unsigned char)DAT_014dd46a[param_5 * 2];
-    if (uVar2 <= (unsigned char)DAT_014dd46b[param_5 * 2]) {
+    unsigned char* range = &DAT_014dd46a[param_5 * 2];
+    unsigned uVar2 = range[0];
+    if (uVar2 <= range[1]) {
         do {
             unsigned char bVar1 = DAT_014dd4c0[uVar2];
             FUN_011600e0(*(int*)(param_1 + (unsigned)(bVar1 >> 5) * 4),
                          *(int*)(param_2 + (bVar1 >> 2 & 7) * 4),
                          DAT_014dd46c[bVar1 & 3] * param_4,
-                         DAT_014dd46c[bVar1 & 3] * ((param_3 - param_4) * DAT_014ce8ec),
+                         DAT_014dd46c[bVar1 & 3] * param_3,
                          param_7);
             uVar2 = uVar2 + 1;
-        } while (uVar2 <= (unsigned char)DAT_014dd46b[param_5 * 2]);
+        } while (uVar2 <= range[1]);
     }
 }
 
