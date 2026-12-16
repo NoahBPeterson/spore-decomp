@@ -1608,6 +1608,34 @@ int* SimHash::FUN_00bbf630(const int* key)
     return (int*)(node + 4);
 }
 
+struct Elem_bbf6c0 { char mData[4]; };
+typedef bool (*Cmp_bbf6c0)(const Elem_bbf6c0&, const Elem_bbf6c0&);
+void FUN_00d53940(Elem_bbf6c0* first, Elem_bbf6c0* last, int kRecursionCount, Cmp_bbf6c0 compare); // 0x00d53940 eastl::quick_sort_impl
+void FUN_00b909f0(Elem_bbf6c0* first, Elem_bbf6c0* last, Cmp_bbf6c0 compare);   // 0x00b909f0 eastl::insertion_sort
+void FUN_00bbc760(Elem_bbf6c0* first, Elem_bbf6c0* last, Cmp_bbf6c0 compare);   // 0x00bbc760 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_bbf6c0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00bbf6c0
+void Sort_bbf6c0(Elem_bbf6c0* first, Elem_bbf6c0* last, Cmp_bbf6c0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00d53940(first, last, 2 * Log2_bbf6c0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00b909f0(first, first + 28, compare);
+            FUN_00bbc760(first + 28, last, compare);
+        }
+        else
+            FUN_00b909f0(first, last, compare);
+    }
+}
+
 // @ 0x00bbf730
 int SimSelf_s00bb_f630::FUN_00bbf730(const int* src, float f)
 {

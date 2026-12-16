@@ -4692,6 +4692,7 @@ struct cSPVector3_s0048_8600 : Vector3T_s0048_8600 {
     cSPVector3_s0048_8600() {}
     cSPVector3_s0048_8600(const Vector3T_s0048_8600& v) : Vector3T_s0048_8600(v) {}
     cSPVector3_s0048_8600& operator=(const Vector3T_s0048_8600& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float Dot(const Vector3T_s0048_8600& v) const { return x * v.x + y * v.y + z * v.z; }
 };
 Vector3T_s0048_8600 operator*(const Vector3T_s0048_8600& v, const Matrix33T_s0048_8600& m);   // @ 0x41daf0
 Vector3T_s0048_8600 operator-(const Vector3T_s0048_8600& v);                       // @ 0x422020
@@ -6406,17 +6407,18 @@ cSPMatrix3_s0048_8600 cSPEditorLimbJoint_s0048_8600::GetOrientation(int mode)
         cSPVector3_s0048_8600 lower = GetLowerDirection(0);
         dir = lower - pos;
     } else {
-        cSPVector3_s0048_8600 upper = GetUpperDirection(0);
-        cSPVector3_s0048_8600 p = pos;
-        dir = p - upper;
+        cSPVector3_s0048_8600 upperDir = GetUpperDirection(0);
+        cSPVector3_s0048_8600 from = pos;
+        dir = from - upperDir;
     }
-    if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z > 1.5258789e-05f) {
-        dir = Normalize(dir);
-        cSPVector3_s0048_8600 up = GetUpVector(true);
-        cSPVector3_s0048_8600 side = Cross(dir, up);
-        return MatrixFromAxes(dir, side);
+    if (dir.Dot(dir) > 1.5258789e-05f) {
+        (Vector3T_s0048_8600&)dir = Normalize(dir);   // base-class (trivial) assignment: dword copy
+        cSPVector3_s0048_8600 upv = GetUpVector(true);
+        cSPVector3_s0048_8600 n = Cross(dir, upv);
+        return MatrixFromAxes(dir, n);
     } else {
         cMatrix3Init m(-1.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        ScratchSlots<14>();   // dead /Od frame slots of retail's return-copy path
         return m;
     }
 }
