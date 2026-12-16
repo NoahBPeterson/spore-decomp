@@ -1572,37 +1572,44 @@ void* S28::FUN_00ac9200(S28* s)
     return this;
 }
 
-// @ 0x00ac93c0
-void FUN_00ac93c0(int base, int start, int idx, int* value, SortValue cmp)
-{
-    int i = idx;
-    while (start < i) {
-        int parent = (i - 1) >> 1;
-        void* b;
-        if (value == 0) b = 0;
-        else b = (char*)value + 0x120;
-        int e = *(int*)(base + parent * 4);
-        void* a;
-        if (e == 0) a = 0;
-        else a = (char*)e + 0x120;
-        if (!cmp.FUN_00ac0730(a, b)) break;
-        RCObj* pv = *(RCObj**)(base + parent * 4);
-        RCObj* pi = *(RCObj**)(base + i * 4);
-        if (pv != pi) {
-            if (pv) pv->AddRef();
-            *(RCObj**)(base + i * 4) = pv;
-            if (pi) pi->Release();
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4); the comparator is the
+// distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_00ac93c0 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00ac93c0 {
+    HeapObj_00ac93c0* mpObject;
+    HeapRef_00ac93c0(const HeapRef_00ac93c0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00ac93c0() { if (mpObject) mpObject->Release(); }
+    HeapRef_00ac93c0& operator=(const HeapRef_00ac93c0& x) { return operator=(x.mpObject); }
+    HeapRef_00ac93c0& operator=(HeapObj_00ac93c0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00ac93c0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-        i = parent;
+        return *this;
     }
-    RCObj* pv = *(RCObj**)(base + i * 4);
-    if (value != (int*)pv) {
-        if (value) ((RCObj*)value)->AddRef();
-        *(int**)(base + i * 4) = value;
-        if (pv) pv->Release();
+};
+struct HeapPos_00ac93c0 { float x, y, z; HeapPos_00ac93c0(const HeapPos_00ac93c0& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_00ac93c0 {
+    HeapPos_00ac93c0 mPos;
+    bool operator()(const HeapRef_00ac93c0& a, const HeapRef_00ac93c0& b) {
+        return ((SortValue*)this)->FUN_00ac0730(a.mpObject ? (char*)a.mpObject + 0x120 : 0, b.mpObject ? (char*)b.mpObject + 0x120 : 0) != 0;
     }
-    if (value) ((RCObj*)value)->Release();
+};
+// @ 0x00ac93c0
+void FUN_00ac93c0(HeapRef_00ac93c0* first, int topPosition, int position, HeapRef_00ac93c0 value, HeapCmp_00ac93c0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00ac9480
 RefPtr_s00ac_8d00* RefPtr_s00ac_8d00::assign(RefPtr_s00ac_8d00* src)
