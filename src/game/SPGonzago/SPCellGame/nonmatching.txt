@@ -52,7 +52,7 @@
 00e67ec0 105 schedule: W4 12-16: the vector is read through a const struct reference (gives the retail lea of +0xc). What is left (57 lines): the order of the 3x3 matrix products under /fp:fast. Retail computes nx first, (c10*vy + c20*vz) + vx*c00, then ny, then nz into xmm0/xmm1/xmm5. Mine computes ny, nz, nx. Statement reorders give 49 to 57; unparenthesised forms 65; an inline Matrix*Vector struct helper 117 (spills). Also the first early-return path loads out after the fld
 00e68000 282 transform-to-cell (box lookup + rotate + translate): complete; eastl map lookup, FUN_00e84150 call setup and the two-term rotation/flag update are scheduled/sized differently
 00e68170 580 schedule: facing/aim orientation update: complete; large FP block (sqrt/sin/cos, quaternion build, transform composition) scheduled differently; x87/SSE interleave and CALL-arg setup differ
-00e68470 139 cell-mode accessor returning char: complete; SSE compare/select and branch layout differ (original uses x87/SSE mix we cannot steer)
+00e68470 139 other: W4 12-16: 35 lines. Retail repeats the (f != 0 && a == 3) tests after the b==1 miss (no jump threading), and compares b against a in a register (cmp ebx, edi) where cl 15 folds it to cmp ebx, 2. That looks like /vc71 codegen, but SPCellGame.cpp does not compile under /vc71 (C4234 on its __thiscall casts), so it could not be checked; it may need its own slice under /vc71
 00e695f0 124 cell-value getter (reads +0xac): complete; switch on level-info field and double/branch schedule differ
 00e69a90 270 effect spawn (5-arg): complete; record build/pool call-site scheduling and register allocation differ
 00e69c10 320 effect spawn variant: complete; record build/pool call-site scheduling and register allocation differ
