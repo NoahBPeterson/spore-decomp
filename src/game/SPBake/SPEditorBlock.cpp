@@ -5343,38 +5343,66 @@ void cSPEditorBlock_s0043_9110::SetModelBasedOnSymmetrySign(int symmetrySign, bo
 }
 }  // namespace SP
 
+namespace SP {
+struct Bits_43a5e0 {
+    uint32_t data[2];
+    bool test(unsigned int i) {
+        if (i < 60) {
+            uint32_t w = data[i >> 5];
+            return (w & (1u << (i % 32))) != 0;
+        }
+        return false;
+    }
+};
+// the pile list holds AutoRefCount<cSPEditorBlock>: operator[] returns a reference, operator-> copies the pointer
+struct PileRef_43a5e0 {
+    cSPEditorBlock_s0043_a460* mpObject;
+    cSPEditorBlock_s0043_a460* operator->() const { cSPEditorBlock_s0043_a460* p = mpObject; return p; }
+};
+struct PileVec_43a5e0 {
+    PileRef_43a5e0* mpBegin;
+    PileRef_43a5e0& operator[](int i) { return mpBegin[i]; }
+};
+// eastl::remove(first, last, value): the block pointer binds to the const reference through a temporary.
+BlockRef_s0043_a460* Remove_43a5e0(BlockRef_s0043_a460* first, BlockRef_s0043_a460* last, cSPEditorBlock_s0043_a460* const& value);   // 0x004549B0
+}
+#define PILE(i) (((PileVec_43a5e0&)piles)[i])
 // @ 0x0043a5e0
 namespace SP {
 bool cSPEditorBlock_s0043_a460::SetUIState(eBlockUIState_s0043_a460 state, bool b1, bool b2, bool b3)
 {
     bool changed = F3AC40(state, b1, b2);
-    if (b3 && !bits.Get(7)) {
+    int unused;   // unreferenced local in the original (one dword between changed and the pile list)
+    if (b3 && !((Bits_43a5e0*)&bits)->test(7)) {
         BlockVector_s0043_a460 piles;
         BuildPileList(this, &piles, 0);
-        piles.erase(Remove(piles.begin(), piles.end(), BlockRef_s0043_a460(this)), piles.end());
-        for (int i = 0, n = piles.size(); i < n; i++) {
+        piles.erase(Remove_43a5e0(piles.begin(), piles.end(), this), piles.end());
+        ScratchSlots<11>();
+        int i = 0;
+        int n = piles.size();
+        for (; i < n; i++) {
             switch (state) {
-            case kUIState0_s0043_a460:
-                // A block with no settled child asks 2 (the child state), one without asks 0.
-                if (F5a0() || F5c0()) {
-                    changed = changed & piles[i]->F3AC40(kUIState2_s0043_a460, b1, b2);
-                } else {
-                    changed = changed & piles[i]->F3AC40(kUIState0_s0043_a460, b1, b2);
-                }
-                break;
             case kUIState1_s0043_a460:
             case kUIState2_s0043_a460:
             case kUIState4_s0043_a460:
             case kUIState5_s0043_a460:
-                changed = changed & piles[i]->F3AC40(state, b1, b2);
+                changed = changed & PILE(i)->F3AC40(state, b1, b2);
                 break;
-            default:
+            case kUIState0_s0043_a460:
+                // A block with no settled child asks 2 (the child state), one without asks 0.
+                if (F5a0() || F5c0()) {
+                    changed = changed & PILE(i)->F3AC40(kUIState2_s0043_a460, b1, b2);
+                } else {
+                    changed = changed & PILE(i)->F3AC40(kUIState0_s0043_a460, b1, b2);
+                }
                 break;
             }
         }
+        ScratchSlots<5>();
     }
     return changed;
 }
+#undef PILE
 }  // namespace SP
 
 // @ 0x0043a830
