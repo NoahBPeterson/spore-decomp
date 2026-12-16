@@ -583,21 +583,22 @@ void TextZoomName::Anim2(int a2, float a3, float a4)
     char ramp[8];
     ((void (__cdecl*)(void*, float, float, float, float, float))FUN_007f60d0)(ramp, a3, 0.0f, 0.0f, a4, 0.0f);
 
-    ZVar vTarget;
-    ((void (__thiscall*)(void*, int, int, const void*, int, int))FUN_0093dd80)(&vTarget, 0x10, 0x20, this, 0, 0);
-    ZVar vFrom;
-    ZVar vTo;
-
     char anim[0x80];
-    ((void (__cdecl*)(void*, int, void*, void*, void*, void*, void*, void*, void*))FUN_007f7740)(
-        anim, a2, &vFrom, (void*)FUN_008344d0, (void*)FUN_00c2e4e0, ramp, &vTarget, &vTo, (void*)FUN_00834560);
+    {
+        ZVar vTo;
+        ZVar vTarget;
+        ((void (__thiscall*)(void*, int, int, const void*, int, int))FUN_0093dd80)(&vTarget, 0x10, 0x20, this, 0, 0);
+        ZVar vFrom;
+        ((void (__cdecl*)(void*, int, void*, void*, void*, void*, void*, void*, void*))FUN_007f7740)(
+            anim, a2, &vFrom, (void*)FUN_008344d0, (void*)FUN_00c2e4e0, ramp, &vTarget, &vTo, (void*)FUN_00834560);
+    }
 
     ((void (__thiscall*)(void*, void*, int, int))FUN_007f8d10)((char*)this + 0x10, anim, a2, 0x61ee328);
     SetActive(1);
 
     *(void**)(anim + 0) = &g_vtblAnimTmp0;
     *(void**)(anim + 8) = &g_vtblAnimTmp1;
-    void* r = *(void**)(anim + 0x10);
+    void* r = *(void**)(anim + 0xc);
     if (r) ((VFv)VT(r)[4 / 4])(r);
     *(void**)(ramp + 0) = &g_vtblAnimTmp1;
     r = *(void**)(ramp + 4);
