@@ -5886,30 +5886,38 @@ Rec60* __cdecl FUN_00c92d50(Rec60* first, Rec60* last, uint32_t* key)
     return first;
 }
 
+// the elements are Vector3s (memberwise copy ctor) ordered by squared distance from a Vector3 held by the comparator
+struct V3_c92e20 {
+    float x, y, z;
+    V3_c92e20(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c92e20(const V3_c92e20& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c92e20 operator-(const V3_c92e20& v) const { return V3_c92e20(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct DistCmp_c92e20 {
+    V3_c92e20 mPos;
+    bool operator()(const V3_c92e20& a, const V3_c92e20& b) const
+        { V3_c92e20 da(mPos - a); V3_c92e20 db(mPos - b); return da.SquaredLength() < db.SquaredLength(); }
+};
+void __cdecl PromoteHeap_c92e20(V3_c92e20* first, int topPosition, int position, V3_c92e20 value, DistCmp_c92e20 compare); // 0x00c90f50
 // @ 0x00c92e20
-void __cdecl FUN_00c92e20(Vec3_s00c9_2a90* first, int top, int heapSize, int pos, Vec3_s00c9_2a90 value, CmpPos cmp)
+void __cdecl FUN_00c92e20(V3_c92e20* first, int topPosition, int heapSize, int position, V3_c92e20 value, DistCmp_c92e20 compare)
 {
-    int child = 2 * pos + 2;
-    for (; child < heapSize; child = 2 * child + 2) {
-        float ax = cmp.x - first[child].x;
-        float ay = cmp.y - first[child].y;
-        float az = cmp.z - first[child].z;
-        float da = ax * ax + ay * ay + az * az;
-        float bx = cmp.x - first[child - 1].x;
-        float by = cmp.y - first[child - 1].y;
-        float bz = cmp.z - first[child - 1].z;
-        float db = bx * bx + by * by + bz * bz;
-        if (db > da)
-            --child;
-        first[pos] = first[child];
-        pos = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == heapSize) {
-        first[pos] = first[child - 1];
-        pos = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00c90f50(first, top, pos, value, cmp);
+    PromoteHeap_c92e20(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00c92f80
 char* __cdecl FUN_00c92f80(char* first, char* last, char* out)

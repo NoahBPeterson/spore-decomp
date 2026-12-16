@@ -77,3 +77,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93810@Thing@@QAEPAV1@PAH@Z  00c93810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f540@cTribe@@QAEXPAVcSPVector3_s00c8_ec60@@MHPAXM1@Z  00c8f540  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?AssignRefRange@@YA?AUSegIter@@U1@00@Z  00c90e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c92e20@@YAXPAUV3_c92e20@@HHHU1@UDistCmp_c92e20@@@Z  00c92e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
