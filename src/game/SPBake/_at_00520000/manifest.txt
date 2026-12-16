@@ -25,3 +25,7 @@
 ../src/game/SPBake/_at_00520000.cpp  ?Accum@BoneWeightList@@QAEXHM@Z  0052b060  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?CopyTop@BoneWeightList@@QAEXH@Z  0052b220  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?SkinBoneWeights@@YAXHHHHM@Z  0052aeb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?assign@FixedVec8_s0052_7a70@@QAEXPAX00@Z  005283d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?CreatePlaceholderTextures@@YA_NHHHPAH0PAM@Z  0052a400  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  _HSVtoRGB  0052a030  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?LoadSkinnerMesh@@YA_NHH@Z  0052a700  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

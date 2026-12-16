@@ -242,108 +242,120 @@ float cTraitQuery::Op1(cFeatureVector* a, cFeatureVector* b)
 // @ 0x00570e50
 float cTraitQuery::Op2(cFeatureVector* a, cFeatureVector* b)
 {
-    Key12* itA = a->begin();
-    Key12* itB = b->begin();
-    Key12* endA = a->end();
-    Key12* endB = b->end();
-    float fA = 0.0f;
-    float fB = 0.0f;
-    float fC = 0.0f;
+    struct H {
+        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
+        static __forceinline Key12* Find3(cTraitSet& s, const Key12& k) {
+            Range r = s.FUN_00555980(k);
+            ScratchSlots<3>();
+            if (r.first != r.second)
+                return r.first;
+            return End(s);
+        }
+        static __forceinline Key12* Find5(cTraitSet& s, const Key12& k) {
+            Range r = s.FUN_00555980(k);
+            ScratchSlots<5>();
+            if (r.first != r.second)
+                return r.first;
+            return End(s);
+        }
+    };
+    Key12* p = a->begin();
+    Key12* f = b->begin();
+    Key12* h = a->end();
+    Key12* s = b->end();
+    float i = 0.0f;
+    float q = 0.0f;
+    float n = 0.0f;
 
-    while (itA != endA && itB != endB) {
-        while (itA != endA && itB != endB && *itA < *itB) {
-            Range rA = g_traitSet_15e4a1c.FUN_00555980(*itA);
-            Key12* pA = rA.first != rA.second ? rA.first : g_traitSet_15e4a1c.mpEnd;
-            if (pA != g_traitSet_15e4a1c.mpEnd)
-                fA += 1.0f;
-            ++itA;
+    while (p != h && f != s) {
+        for (; p != h && f != s && *p < *f; ++p) {
+            Key12* pA = p;
+            if (H::Find3(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
+                i += 1.0f;
         }
-        while (itA != endA && itB != endB && *itB < *itA) {
-            Range rB = g_traitSet_15e4a1c.FUN_00555980(*itB);
-            Key12* pB = rB.first != rB.second ? rB.first : g_traitSet_15e4a1c.mpEnd;
-            if (pB != g_traitSet_15e4a1c.mpEnd)
-                fB += 1.0f;
-            ++itB;
+        for (; p != h && f != s && *f < *p; ++f) {
+            Key12* pB = f;
+            if (H::Find3(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
+                q += 1.0f;
         }
-        while (*itA == *itB && itA != endA && itB != endB) {
-            Range rC = g_traitSet_15e4a1c.FUN_00555980(*itA);
-            Key12* pC = rC.first != rC.second ? rC.first : g_traitSet_15e4a1c.mpEnd;
-            if (pC != g_traitSet_15e4a1c.mpEnd) {
-                fC += 1.0f;
-                fA += 1.0f;
-                fB += 1.0f;
+        for (; *p == *f && p != h && f != s; ++p, ++f) {
+            Key12* pC = p;
+            if (H::Find5(g_traitSet_15e4a1c, *pC) != H::End(g_traitSet_15e4a1c)) {
+                n += 1.0f;
+                i += 1.0f;
+                q += 1.0f;
             }
-            ++itA;
-            ++itB;
         }
     }
-
-    char ignore = 0;
-    return (fA + fB) * ((TraitData*)&ignore)->Intersect(a, b) / (2.0f * fC);
+    struct TD { unsigned char f; };
+    return ((TraitData*)&TD())->Intersect(a, b) * (i + q) / (2.0f * n);
 }
 
 // @ 0x00571100
 float cTraitQuery::Op3(cFeatureVector* a, cFeatureVector* b)
 {
-    Key12* itA = a->begin();
-    Key12* itB = b->begin();
-    Key12* endA = a->end();
-    Key12* endB = b->end();
-    float fA = 0.0f;
-    float fB = 0.0f;
-    float fC = 0.0f;
+    struct H {
+        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
+        static __forceinline Key12* Find(cTraitSet& s, const Key12& k) {
+            Range r = s.FUN_00555980(k);
+            if (r.first != r.second)
+                return r.first;
+            return End(s);
+        }
+        static __forceinline Key12* Find3(cTraitSet& s, const Key12& k) {
+            Range r = s.FUN_00555980(k);
+            ScratchSlots<3>();
+            if (r.first != r.second)
+                return r.first;
+            return End(s);
+        }
+        static __forceinline float Finish(float fA, float fB, float fC) {
+            float nA = (float)(double)(float)sqrt((double)fB);
+            float nB = (float)(double)(float)sqrt((double)fC);
+            return (float)acos((double)(fA / (nA * nB)));
+        }
+    };
+    Key12* p = a->begin();
+    Key12* f = b->begin();
+    Key12* h = a->end();
+    Key12* fA = b->end();
+    float n = 0.0f;
+    float s = 0.0f;
+    float q = 0.0f;
 
-    while (itA != endA && itB != endB) {
-        while (itA != endA && itB != endB && *itA < *itB) {
-            Key12* pA = itA;
-            Range rA = g_traitSet_15e4a1c.FUN_00555980(*pA);
-            Key12* found = rA.first != rA.second ? rA.first : g_traitSet_15e4a1c.mpEnd;
-            if (found != g_traitSet_15e4a1c.mpEnd)
-                fB += pA->mC * pA->mC;
-            ++itA;
+    while (p != h && f != fA) {
+        for (; p != h && f != fA && *p < *f; ++p) {
+            Key12* pA = p;
+            if (H::Find(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
+                s += pA->mC * pA->mC;
         }
-        while (itA != endA && itB != endB && *itB < *itA) {
-            Key12* pB = itB;
-            Range rB = g_traitSet_15e4a1c.FUN_00555980(*pB);
-            Key12* found = rB.first != rB.second ? rB.first : g_traitSet_15e4a1c.mpEnd;
-            if (found != g_traitSet_15e4a1c.mpEnd)
-                fC += pB->mC * pB->mC;
-            ++itB;
+        for (; p != h && f != fA && *f < *p; ++f) {
+            Key12* pB = f;
+            if (H::Find(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
+                q += pB->mC * pB->mC;
         }
-        while (*itA == *itB && itA != endA && itB != endB) {
-            Key12* pA = itA;
-            float mB = itB->mC;
-            Range rC = g_traitSet_15e4a1c.FUN_00555980(*pA);
-            Key12* found = rC.first != rC.second ? rC.first : g_traitSet_15e4a1c.mpEnd;
-            if (found != g_traitSet_15e4a1c.mpEnd) {
-                fA += pA->mC * mB;
-                fB += pA->mC * pA->mC;
-                fC += mB * mB;
+        for (; *p == *f && p != h && f != fA; ++p, ++f) {
+            Key12* pA = p;
+            float mB = f->mC;
+            if (H::Find(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c)) {
+                n += pA->mC * mB;
+                s += pA->mC * pA->mC;
+                q += mB * mB;
             }
-            ++itA;
-            ++itB;
         }
     }
-    while (itA != endA && itB == endB) {
-        Key12* pA = itA;
-        Range rA = g_traitSet_15e4a1c.FUN_00555980(*pA);
-        Key12* found = rA.first != rA.second ? rA.first : g_traitSet_15e4a1c.mpEnd;
-        if (found != g_traitSet_15e4a1c.mpEnd)
-            fB += pA->mC * pA->mC;
-        ++itA;
+    for (; p != h && f == fA; ++p) {
+        Key12* pA = p;
+        if (H::Find3(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
+            s += pA->mC * pA->mC;
     }
-    while (itA == endA && itB != endB) {
-        Key12* pB = itB;
-        Range rB = g_traitSet_15e4a1c.FUN_00555980(*pB);
-        Key12* found = rB.first != rB.second ? rB.first : g_traitSet_15e4a1c.mpEnd;
-        if (found != g_traitSet_15e4a1c.mpEnd)
-            fC += pB->mC * pB->mC;
-        ++itB;
+    for (; p == h && f != fA; ++f) {
+        Key12* pB = f;
+        if (H::Find3(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
+            q += pB->mC * pB->mC;
     }
 
-    float nA = (float)sqrt((double)fB);
-    float nB = (float)sqrt((double)fC);
-    return (float)acos((double)(fA / (nA * nB)));
+    return H::Finish(n, s, q);
 }
 
 // @ 0x00571530

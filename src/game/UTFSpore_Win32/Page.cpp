@@ -330,10 +330,10 @@ struct TextStyleHashIter {
     TextStyleHashNode** mpBucket;
 };
 
+// eastl::pair<iterator, bool>
 struct TextStyleHashInsertResult {
-    TextStyleHashNode* mpNode;
-    TextStyleHashNode** mpBucket;
-    bool mbInserted;
+    TextStyleHashIter first;
+    bool second;
 };
 
 struct RehashHint {
@@ -387,7 +387,7 @@ public:
         TextStyleHashNode* pNode, const EA::Text::TextStyle* pStyle,
         unsigned int hash);                                                      // 0x008ec130
     void Find(TextStyleHashIter* pOut, const EA::Text::TextStyle* pStyle);       // 0x008ec200
-    struct UniqueTag { UniqueTag() {} };   // eastl true_type: unique-key insert, passed by value (4 bytes)
+    struct UniqueTag {};                   // eastl true_type: unique-key insert, passed by value (4 bytes)
     void DoInsertValue(TextStyleHashInsertResult* pOut,
                        const EA::Text::TextStyle* pStyle, UniqueTag tag);        // 0x008ec280
     void DoFreeNodes(void* pBuckets, uint32_t count);                            // 0x008ebbe0
@@ -991,9 +991,9 @@ void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertRes
     unsigned int bucket = h % mnBucketCount;
     TextStyleHashNode* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
     if (pNode) {
-        pOut->mpBucket = &mpBuckets[bucket];
-        pOut->mpNode = pNode;
-        pOut->mbInserted = false;
+        pOut->first.mpBucket = &mpBuckets[bucket];
+        pOut->first.mpNode = pNode;
+        pOut->second = false;
         return;
     }
     RehashHint hint;
@@ -1006,9 +1006,9 @@ void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertRes
     pNew->mpNext = mpBuckets[bucket];
     mpBuckets[bucket] = pNew;
     mnSize += 1;
-    pOut->mpNode = pNew;
-    pOut->mpBucket = &mpBuckets[bucket];
-    pOut->mbInserted = true;
+    pOut->first.mpNode = pNew;
+    pOut->first.mpBucket = &mpBuckets[bucket];
+    pOut->second = true;
 }
 
 static __forceinline const float& MaxFloat(const float& a, const float& b)
@@ -1087,7 +1087,7 @@ EA::Text::TextStyle* EA::XHTML::Layout::Page::GetTextStyle(EA::XHTML::Style::Sty
     pCache->Find(&iter, key);
     if (iter.mpNode == pCache->mpBuckets[pCache->mnBucketCount]) {
         pCache->DoInsertValue(&res, key, TextStyleHashtable::UniqueTag());
-        return &res.mpNode->mStyle;
+        iter = res.first;
     }
     return &iter.mpNode->mStyle;
 }

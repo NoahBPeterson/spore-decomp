@@ -3339,14 +3339,23 @@ void CallbackObj::Handler(int a, int b)
 bool cSPUIFeedEdit_s0065_ea00::LoadFilter(int param, bool b)
 {
     char* s = (char*)this;
-    mNewAssets.DoFreeNodes(*(void**)(s + 0xdc), *(void**)(s + 0xe0)); mNewAssets.count = 0;
-    mDeleteAssets.DoFreeNodes(*(void**)(s + 0xfc), *(void**)(s + 0x100)); mDeleteAssets.count = 0;
-    mExistingAssets.DoFreeNodes(*(void**)(s + 0x11c), *(void**)(s + 0x120)); mExistingAssets.count = 0;
-    mAssetList.erase(mAssetList.begin, mAssetList.end);
+    void** newAssetsF = (void**)&mNewAssets;
+    HashSet_s0065_ea00& newAssets = *(HashSet_s0065_ea00*)newAssetsF;
+    newAssets.DoFreeNodes(newAssetsF[1], newAssetsF[2]); newAssets.count = 0;
+    void** delAssetsF = (void**)(s + 0xf8);
+    HashSet_s0065_ea00& delAssets = *(HashSet_s0065_ea00*)delAssetsF;
+    delAssets.DoFreeNodes(delAssetsF[1], delAssetsF[2]); delAssets.count = 0;
+    void** oldAssetsF = (void**)(s + 0x118);
+    HashSet_s0065_ea00& oldAssets = *(HashSet_s0065_ea00*)oldAssetsF;
+    oldAssets.DoFreeNodes(oldAssetsF[1], oldAssetsF[2]); oldAssets.count = 0;
+    AssetVec_s0065_ea00& list = mAssetList;
+    list.erase(list.begin, list.end);
 
+    struct FilterVec { FilterRec* b; FilterRec* e; FilterRec* c; };
     FilterDB* db = Pollinator_0067cb30();
-    FilterRec* it = db->mpFilterBegin;
-    FilterRec* itEnd = db->mpFilterEnd;
+    FilterVec& filters = *(FilterVec*)((char*)db + 0xb4);
+    FilterRec* it = filters.b;
+    FilterRec* itEnd = filters.e;
     for (; it != itEnd; it = (FilterRec*)((char*)it + 0x70)) {
         if (it->id == param)
             break;
@@ -3355,41 +3364,66 @@ bool cSPUIFeedEdit_s0065_ea00::LoadFilter(int param, bool b)
         return false;
     *(FEStr_s0065_ea00*)(s + 0x138) = it->name;
 
-    FKeyVec keys;
+    struct FKeyVec20 : FKeyVec {
+        int alloc[2];
+    };
+    struct VecHelper {
+        static __forceinline void PushBack(AssetVec_s0065_ea00* vec) {
+            if (vec->end < vec->cap) {
+                AssetInfo_s0065_ea00* p = vec->end;
+                vec->end = p + 1;
+                if (p)
+                    *(void**)((char*)p + 0xc) = 0;
+            } else {
+                AssetInfoT tmp;
+                vec->DoInsertValue(vec->end, (AssetInfo_s0065_ea00*)&tmp);
+            }
+        }
+    };
+
+    FKeyVec20 keys;
     ObjectTemplateDB_0067cb40()->Query(&keys, Cons(0x3cc89b1, 0, param), Cons(0));
     if (!b) {
-        FKey* kEnd = keys.e;
-        for (FKey* k = keys.b; k != kEnd; ++k) {
-            uint64_t id;
-            if (Pollinator_0067cb30()->mpDir->GetServerId(k, &id, false)) {
-                void* img = GetImageFromTexture(k->a, k->c, -1, -1);
-                if (img) {
-                    AssetInfo_s0065_ea00* pEnd = mAssetList.end;
-                    if (pEnd < mAssetList.cap) {
-                        mAssetList.end = pEnd + 1;
-                        if (pEnd)
-                            *(void**)((char*)pEnd + 0xc) = 0;
-                    } else {
-                        AssetInfoT tmp;
-                        mAssetList.DoInsertValue(pEnd, (AssetInfo_s0065_ea00*)&tmp);
+        if (keys.b != keys.e) {
+            FKey* k = keys.b;
+            FKey* kEnd = keys.e;
+            do {
+                uint64_t id;
+                IAssetDir* dir = Pollinator_0067cb30()->mpDir;
+                if (dir->GetServerId(k, &id, false)) {
+                    void* img = GetImageFromTexture(k->a, k->c, -1, -1);
+                    if (img) {
+                        VecHelper::PushBack(&mAssetList);
+                        AssetInfo_s0065_ea00* e = mAssetList.end - 1;
+                        uint32_t type;
+                        if (!ObjectTemplateDB_0067cb40()->Lookup(k, &type))
+                            type = k->b;
+                        e->mnAssetID = id;
+                        e->mnType = type;
+                        void* old = e->mpImage;
+                        if (img != old) {
+                            if (img == (void*)this) {
+                                if ((int)img & 1)
+                                    ((IRef*)img)->AddRef();
+                                else
+                                    ((IRef*)img)->AddRef();
+                            } else {
+                                if ((int)img & 1)
+                                    ((IRef*)img)->AddRef();
+                                else
+                                    ((IRef*)img)->AddRef();
+                            }
+                            e->mpImage = img;
+                            if (old)
+                                ((IRef*)old)->Release();
+                        }
+                        TrueType64 tt;
+                        tt.c = 0;
+                        ((Tbl2I*)&mNewAssets)->DoInsertValue(&id, tt);
                     }
-                    AssetInfo_s0065_ea00* e = mAssetList.end - 1;
-                    uint32_t type;
-                    if (!ObjectTemplateDB_0067cb40()->Lookup(k, &type))
-                        type = k->b;
-                    e->mnAssetID = id;
-                    e->mnType = type;
-                    void* old = e->mpImage;
-                    if (img != old) {
-                        ((FnP)Vslot(img, 0))(img);
-                        e->mpImage = img;
-                        if (old)
-                            ((FnP)Vslot(old, 4))(old);
-                    }
-                    uint32_t itOut[2];
-                    mNewAssets.Insert(itOut, &id, TrueTag());
                 }
-            }
+                ++k;
+            } while (k != kEnd);
         }
     }
     m8c = 1;
@@ -3419,6 +3453,7 @@ bool cSPUIFeedEdit_s0065_ea00::LoadFilter(int param, bool b)
     mbNameSet = 0;
     Sub65cae0();
     if (mAssetList.begin != mAssetList.end) {
+        _ReadWriteBarrier();
         AssetInfo_s0065_ea00* last = mAssetList.end;
         ((cSPUIFeedEdit_s0065_d050*)this)->ShowAsset(((int*)last)[-4], ((int*)last)[-3]);
     }
@@ -4718,6 +4753,11 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
 // @ 0x00ed5d70
 bool Panel_s00ed_57e0::SyncState()
 {
+    struct PrimaryB { virtual void pb0() = 0; u32 p4; };
+    struct IWinProcB { virtual void wp0() = 0; void* o; };
+    struct IMsgListenerB { virtual void ml0() = 0; };
+    struct PanelMI : PrimaryB, IWinProcB, IMsgListenerB {};
+
     SyncKey key = { 0x396f69f5, 0x510a95b, 0x40464100 };
 
     mLayout = new (g_allocName_13f6b3c, 0, 0, 0, 0) SyncLayout();
@@ -4729,7 +4769,7 @@ bool Panel_s00ed_57e0::SyncState()
 
     IWinS* win = mLayout->FindWindowByID(0xffffffff, 1);
     if (win)
-        win->SetWinProc(&mWinProc);
+        win->SetWinProc(static_cast<IWinProcB*>((PanelMI*)this));
 
     IWinS* w = mLayout->FindWindowByID(0x73bd748, 1);
     if (w) {
@@ -4791,11 +4831,13 @@ bool Panel_s00ed_57e0::SyncState()
     }
 
     IWinS* pw = ((SyncWinMgr*)SP::WindowManager())->GetWindows()->FindWindow(0x774b060, 1);
+    IWinProcB* pwp = static_cast<IWinProcB*>((PanelMI*)this);
     if (pw)
-        pw->SetWinProc(&mWinProc);
+        pw->SetWinProc(pwp);
 
+    IMsgListenerB* ml = static_cast<IMsgListenerB*>((PanelMI*)this);
     mHandler.mpServer = SP::MessageServer();
-    mHandler.mpObject = &mpMsgObject;
+    mHandler.mpObject = ml;
     mHandler.mpFunc = kMessageHandlerStub;
     mHandler.mFlags = 1;
     mHandler.mExtra = 0;
@@ -5159,27 +5201,27 @@ void Panel_s00ed_6720::Deactivate2()
 // @ 0x00ed6bf0
 bool PanelBase::DoBadgeMessage(int key, void* data)
 {
-    Panel_s00ed_6720* p = panel();
     char* pb = (char*)data;
 
-    if (key == 0x30c11c7) {
+    switch ((unsigned int)key) {
+    case 0x30c11c7: {
         int* r = (int*)Panel_Find(pb + 0x10);
         if (r == 0 || pb[0x44] != 0)
-            return false;
+            break;
         int id = r[2];
-        void* args = pb + 0x18;
         g_16c7aa4_s00ed_6720->sim->f45970();
-        if (id == -1)
-            g_16c7aa4_s00ed_6720->sim->f40ae0(args);
+        if (id != -1)
+            g_16c7aa4_s00ed_6720->sim->f3bce0(id, pb + 0x18);
         else
-            g_16c7aa4_s00ed_6720->sim->f3bce0(id, args);
+            g_16c7aa4_s00ed_6720->sim->f40ae0(pb + 0x18);
         g_16c7aa4_s00ed_6720->sim->f45a80();
-        p->Refresh();
+        panel()->Refresh();
         g_16c7aa4_s00ed_6720->sim->f427c0();
-        return false;
+        break;
     }
 
-    if (key == 0x462c656) {
+    case 0x462c656: {
+        Panel_s00ed_6720* p = panel();
         if (((Obj4e30*)p)->f() != 0x7eaf739) {
             switch (p->mMode) {
             case 1: case 3: case 4: case 6: case 7:
@@ -5189,125 +5231,122 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
                 break;
             }
         }
-        return false;
+        break;
     }
 
-    if (key == 0x6202731 || key == 0x5d1536c) {
+    case 0x6202731:
+    case 0x5d1536c:
         if (FUN_00e00ac0_impl())
-            p->mOptions44->Enable(1);
-        return false;
-    }
+            panel()->mOptions44->Enable(1);
+        break;
 
-    if (key == 0x65ff54a) {
+    case 0x65ff54a: {
         if (*(uint32_t*)(pb + 0x10) != 0x40464100)
-            return false;
+            break;
         uint32_t v = *(uint32_t*)(pb + 0x18);
         if (v != 0x396f69f5 && v != 0x709cbc09)
-            return false;
-        bool vis = false;
-        if (p->mLayout != 0 && ((cSPUILayout*)p->mLayout)->IsVisible()) {
-            vis = true;
-            p->Deactivate2();
-        }
-        p->UpdateModes();
-        ((Panel_s00ed_57e0*)p)->SyncState();
+            break;
+        bool vis = (panel()->mLayout != 0 && ((cSPUILayout*)panel()->mLayout)->IsVisible());
         if (vis)
-            p->Activate2();
-        return false;
+            panel()->Deactivate2();
+        panel()->UpdateModes();
+        ((Panel_s00ed_57e0*)panel())->SyncState();
+        if (vis)
+            panel()->Activate2();
+        break;
     }
 
-    if (key == 0x72bdb11) {
-        p->Refresh();
-        return false;
-    }
+    case 0x72bdb11:
+        panel()->Refresh();
+        break;
 
-    if (key == 0x774e2dc) {
+    case 0x774e2dc: {
         int id  = *(int*)(pb + 8);
-        uint32_t w0 = *(uint32_t*)(pb + 0x10);
-        uint32_t w1 = *(uint32_t*)(pb + 0x18);
-        uint32_t w2 = *(uint32_t*)(pb + 0x20);
         uint32_t args[3];
+        args[1] = *(uint32_t*)(pb + 0x10);
+        args[2] = *(uint32_t*)(pb + 0x18);
+        args[0] = *(uint32_t*)(pb + 0x20);
         g_16c7aa4_s00ed_6720->sim->f45970();
-        args[0] = w0; args[1] = w1; args[2] = w2;
-        if (id == -1)
-            g_16c7aa4_s00ed_6720->sim->f40ae0(args);
-        else
+        if (id != -1)
             g_16c7aa4_s00ed_6720->sim->f3bce0(id, args);
+        else
+            g_16c7aa4_s00ed_6720->sim->f40ae0(args);
         g_16c7aa4_s00ed_6720->sim->f45a80();
-        p->Refresh();
+        panel()->Refresh();
         g_16c7aa4_s00ed_6720->sim->f427c0();
-        return false;
+        break;
     }
 
-    if (key == 0x7d8af04) {
-        int v = (int)p->mSet1c;
-        if (v == 0) {
-            p->mPage14->GetPlayerInventory()->ToggleExpanded();
-            return false;
+    case 0x7d8af04:
+        switch ((int)panel()->mSet1c) {
+        case 0:
+            panel()->mPage14->GetPlayerInventory()->ToggleExpanded();
+            break;
+        case 2:
+            (*(cInventory**)((char*)panel()->mMenu + 0x20))->ToggleExpanded();
+            break;
         }
-        if (v - 2 == 0) {
-            p->mMenu->GetExpandedItem()->ToggleExpanded();
-            return false;
-        }
-        return false;
-    }
+        break;
 
-    if (key == 0x7ec5866) {
+    case 0x7ec5866:
         if (*(int*)(pb + 8) != 0)
-            return false;
-        p->Select(1);
+            break;
+        panel()->Select(1);
         if (FUN_00e00ac0_impl())
-            p->mOptions44->OnClick2();
-        if (p->mOwned84 != 0) {
-            void* o = p->mOwned84;
-            p->mOwned84 = 0;
-            (*(void(__thiscall**)(void*))(*(uint32_t**)o)[1])(o);
+            panel()->mOptions44->OnClick2();
+        if (panel()->mOwned84 != 0) {
+            void* o = panel()->mOwned84;
+            panel()->mOwned84 = 0;
+            struct OwnedV { virtual void v0() {} virtual void Release() {} };
+            ((OwnedV*)o)->Release();
         }
-        return false;
-    }
+        break;
 
-    if (key == 0x14051500) {
+    case 0x14051500: {
         int* r = (int*)*(void**)(pb + 8);
         g_16c7aa4_s00ed_6720->sim->f45970();
-        if (r[2] == -1) {
-            int n = g_16c7aa4_s00ed_6720->sim->f3bf60();
-            g_16c7aa4_s00ed_6720->sim->f3bcc0(n - 1);
-        }
-        else {
+        if (r[2] != -1) {
             g_16c7aa4_s00ed_6720->sim->f3e810(r[2]);
         }
+        else {
+            cSim_s00ed_6720* sim = g_16c7aa4_s00ed_6720->sim;
+            int n = sim->f3bf60();
+            sim->f3bcc0(n - 1);
+        }
         g_16c7aa4_s00ed_6720->sim->f45a80();
-        p->Refresh();
+        panel()->Refresh();
         g_16c7aa4_s00ed_6720->sim->f427c0();
         cAudioSystem* at = GetSystemAT();
         int state = at ? at->GetState() : 0;
         RecordEvent2(0xf89e056, state);
-        return false;
+        break;
     }
 
-    if (key == 0xcc0bf723) {
-        if (p->mMode == 4 && data != 0) {
-            int v = *(int*)data;
-            if (v == 1 || v == 3) {
-                p->mMode = 0;
-            }
-            else if (v == 2) {
-                p->SetMode(0x7eaf738);
-            }
+    case 0xfd7a08d0: {
+        panel()->Select(1);
+        if (panel()->mMode == 3) {
+            panel()->ShowCallout();
+            break;
         }
-        return false;
-    }
-
-    if (key == 0xfd7a08d0) {
-        p->Select(1);
-        if (p->mMode == 3) {
-            p->ShowCallout();
-            return false;
-        }
-        void* where = (p != 0) ? (char*)p + 0xc : 0;
+        void* where = (panel() != 0) ? (char*)panel() + 0xc : 0;
         FUN_00809db0(where, &g_15ac184);
         mCalloutKey = g_15ac184.a;
-        return false;
+        break;
+    }
+
+    case 0xcc0bf723:
+        if (panel()->mMode == 4 && data != 0) {
+            switch (*(int*)data) {
+            case 1:
+            case 3:
+                panel()->mMode = 0;
+                break;
+            case 2:
+                panel()->SetMode(0x7eaf738);
+                break;
+            }
+        }
+        break;
     }
 
     return false;

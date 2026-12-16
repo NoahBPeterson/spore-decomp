@@ -87,3 +87,10 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee0590@@YA_NPAUContainer@@PAUElem@@I@Z  00ee0590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eec440@@YAXPAH@Z  00eec440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?SampleColor@View@@QAEXPAMM@Z  00eeab90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee0af0@@YA_NPAUContainer@@PAUElem@@H@Z  00ee0af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee0d70@@YA_NPAUContainer@@PAUElem_s00ee_0d70@@H@Z  00ee0d70  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee0c30@@YA_NPAUContainer@@PAUElem@@H@Z  00ee0c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eeea50@@YA_NPAUAssetRef@@PAUExtCall@@@Z  00eeea50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee0960@@YA_NHHH@Z  00ee0960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f00eedc10@@YA_NPAUcSpinPoint@@PAX@Z  00eedc10  /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f00ee3230@@YAXHPAX@Z  00ee3230  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

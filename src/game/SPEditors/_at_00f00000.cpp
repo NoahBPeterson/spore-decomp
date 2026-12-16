@@ -610,6 +610,7 @@ struct GObj_s00f0_2160 {
     GObj_s00f0_2160* f3e8a0(void*);          // 0x00f3e8a0 ret 4
     void  f3da90(void*, int);     // 0x00f3da90 ret 8
     void  f3bbd0(void*, int);     // 0x00f3bbd0 ret 8
+    void  f3bbd0(void*, bool);    // 0x00f3bbd0 ret 8
 };
 struct Sim {
     char  pad00[0x74];            // +0x00 .. +0x73
@@ -707,6 +708,29 @@ struct PL {
     void  f030a0();              // 0x00f030a0
     char  CheckObject(void*);        // 0x00efeae0 ret 8
 };
+static __forceinline void* EditorInterfaceCast_00efce30(void* object)
+{
+    if (object)
+        return (void*)((void*(__thiscall*)(void*, unsigned))((*(void***)object)[3]))(object, 0x175cdc9);
+    return 0;
+}
+static __declspec(noinline) void F5ce30_00efce30(void* self, void* a, void* b, float c) // 0x00efce30 (TU-local static ecx-arg stand-in)
+{
+    void* r = EditorInterfaceCast_00efce30(self);
+    if (*(void**)((char*)r + 0x54) != 0) {
+        _ReadWriteBarrier();
+        void* s = EditorInterfaceCast_00efce30(*(void**)((char*)r + 0x54));
+        ((void(__thiscall*)(void*, int))((*(void***)s)[0x15]))(s, 1);
+        void* f = *(void**)((char*)r + 0x54);
+        void* t = FUN_00b18e00((VObj*)f);
+        ((void(__thiscall*)(void*, void*))((*(void***)t)[0xe]))(t, a);
+        t = FUN_00b18e00((VObj*)*(void**)((char*)r + 0x54));
+        ((void(__thiscall*)(void*, void*))((*(void***)t)[0xf]))(t, b);
+        void* last = *(void**)((char*)r + 0x54);
+        t = FUN_00b18e00((VObj*)last);
+        ((void(__thiscall*)(void*, float))((*(void***)t)[0x10]))(t, c);
+    }
+}
 // ---- items of slice s00f02160 end
 
 // ---- items of slice s00f031a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1526,108 +1550,106 @@ extern "C" void FUN_00f01e60(uint32_t handle) throw(...)
 // @ 0x00f02160
 void PL::f02160()
 {
-    Mgr_s00f0_2160* m = MGR;
-    if (!m->fC || !m->f10) {
-        if (g_015acb40 && m->f4) SIM->p74->f3bbd0(m->f4, 0);
+    struct Rect4_2160 { float a, b, c, d; };
+    struct ObjQuery_2160 {
+        virtual void v00() {}
+        virtual void v04() {}
+        virtual void v08() {}
+        virtual Ter* Query(unsigned) { return 0; }
+    };
+    void* obj = MGR->fC;
+    if (!obj || !MGR->f10) {
+        if (g_015acb40) {
+            void* f4 = MGR->f4;
+            if (f4) SIM->p74->f3bbd0(f4, 0);
+        }
         return;
     }
 
-    Big* eso = (Big*)FUN_00eebf80(m->fC);
-    void* w10 = m->f10;
+    Big* eso = (Big*)FUN_00eebf80(obj);
+    void* w10 = MGR->f10;
     int state = (int)((void*(__thiscall*)(void*))((void**)*(void**)w10)[0x38 / 4])(w10);
 
-    if (state == 0x771ad6a) {
-        WndC* wp = (WndC*)m->f10;
+    switch (state) {
+    case 0x771ad6a: {
+        WndC* wp = (WndC*)MGR->f10;
         ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
-        if ((void*)wp == m->f2c) {
-            GObj_s00f0_2160* sc = SIM->p74->f3e8a0(eso->h0);
-            if (sc->b20 == 0) {
-                *(float*)(eso->begin + m->curIdx * 0x34) = wp->f17c;
-            } else {
-                int n = (int)((eso->end - eso->begin) / 0x34);
-                for (int i = 0; i < n; ++i)
+        if ((void*)wp == MGR->f2c) {
+            GObj_s00f0_2160* p74 = SIM->p74;
+            GObj_s00f0_2160* sc = p74->f3e8a0(eso->h0);
+            if (sc->b20 != 0) {
+                for (int i = 0; i < (int)((eso->end - eso->begin) / 0x34); ++i)
                     *(float*)(eso->begin + i * 0x34) = wp->f17c;
+            } else {
+                *(float*)(eso->begin + MGR->curIdx * 0x34) = wp->f17c;
             }
-        } else if ((void*)wp == m->f54) {
-            void** vc = *(void***)m->fC;
-            Ter* t = (Ter*)((void*(__thiscall*)(void*, unsigned))vc[0x0c / 4])(m->fC, 0x74e0069);
+        } else if ((void*)wp == MGR->f54) {
+            Ter* t = ((ObjQuery_2160*)obj)->Query(0x74e0069);
             if (t) eso->f1e4 = wp->f_efc4c0() * (t->f16c - t->f168) + t->f168;
-            Ter* r = (Ter*)FUN_00efc830(m->fC);
+            Ter* r = (Ter*)FUN_00efc830(obj);
             if (!r) return;
             eso->f1e4 = wp->f_efc4c0() * (r->f12c - r->f128) + r->f128;
-        } else if ((void*)wp == m->f58) {
-            void** vc = *(void***)m->fC;
-            Ter* t = (Ter*)((void*(__thiscall*)(void*, unsigned))vc[0x0c / 4])(m->fC, 0x74e0069);
+        } else if ((void*)wp == MGR->f58) {
+            Ter* t = ((ObjQuery_2160*)obj)->Query(0x74e0069);
             if (t) eso->f20 = wp->f_efc4c0() * (t->f174 - t->f170) + t->f170;
-            Ter* r = (Ter*)FUN_00efc830(m->fC);
+            Ter* r = (Ter*)FUN_00efc830(obj);
             if (!r) return;
             eso->f20 = wp->f_efc4c0() * (r->f134 - r->f130) + r->f130;
         }
-        return;
+        break;
     }
-
-    if (state == 0x76c67df) {
-        WndC* wp = (WndC*)m->f10;
+    case 0x76c67df: {
+        WndC* wp = (WndC*)MGR->f10;
         ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
         GObj_s00f0_2160* sc = ((GObj_s00f0_2160*)pGame)->f3e8a0(eso->h0);
         if (((Obj*)sc)->fn253e0() != 0) {
-            void* sub = ((void*(__thiscall*)(void*))((void**)wp->sub34.vtable)[0x2c / 4])(&wp->sub34);
+            Vec3* sub = (Vec3*)((void*(__thiscall*)(void*))((void**)wp->sub34.vtable)[0x2c / 4])(&wp->sub34);
             Quaternion q;
             SP_QuaternionFromDirections(&q, eso->v1e8, sub);
-            eso->v1e8[0] = ((float*)sub)[0];
-            eso->v1e8[1] = ((float*)sub)[1];
-            eso->v1e8[2] = ((float*)sub)[2];
-            float loA, loB;
-            void* r = FUN_007dcb00(&loA, &loB, eso->rc1f4);
-            ((RectT*)eso->rc1f4)->assign(r);
-            FUN_00efce30(m->fC, eso->v1e8, eso->rc1f4, eso->f204);
+            *(Vec3*)eso->v1e8 = *sub;
+            Quaternion tmp;
+            ((RectT*)eso->rc1f4)->assign(FUN_007dcb00(&tmp, &q, eso->rc1f4));
+            F5ce30_00efce30(obj, eso->v1e8, eso->rc1f4, eso->f204);
             return;
         }
         ((PathObj*)VEC30)->Fn64940(wp);
-        if (sc->b20 == 0) {
-            char* e = eso->begin + m->curIdx * 0x34;
-            bool ok;
-            ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
-            if (ok) *(int*)(e + 0x30) = 2;
-        } else {
-            int n = (int)((eso->end - eso->begin) / 0x34);
-            for (int i = 0; i < n; ++i) {
-                char* e = eso->begin + i * 0x34;
+        if (sc->b20 != 0) {
+            for (int i = 0; i < (int)((eso->end - eso->begin) / 0x34); ++i) {
                 bool ok;
-                ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
-                if (ok) *(int*)(e + 0x30) = 2;
+                ((COrnList*)VEC30)->Collect((Vector3Vec*)(eso->begin + i * 0x34 + 0x1c), (char*)&ok);
+                if (ok) *(int*)(eso->begin + i * 0x34 + 0x30) = 2;
             }
-        }
-        return;
-    }
-
-    if (state == 0x7a81824) {
-        WndC* wp = (WndC*)m->f10;
-        ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
-        if ((void*)wp == m->f14) {
-            eso->rc1f4[0] = wp->f1a4; eso->rc1f4[1] = wp->f1a8;
-            eso->rc1f4[2] = wp->f1ac; eso->rc1f4[3] = wp->f1b0;
-            FUN_00efce30(m->fC, eso->v1e8, eso->rc1f4, eso->f204);
         } else {
-            eso->rc10[0] = wp->f1a4; eso->rc10[1] = wp->f1a8;
-            eso->rc10[2] = wp->f1ac; eso->rc10[3] = wp->f1b0;
+            bool ok;
+            ((COrnList*)VEC30)->Collect((Vector3Vec*)(eso->begin + MGR->curIdx * 0x34 + 0x1c), (char*)&ok);
+            if (ok) *(int*)(eso->begin + MGR->curIdx * 0x34 + 0x30) = 2;
+        }
+        break;
+    }
+    case 0x7a81824: {
+        WndC* wp = (WndC*)MGR->f10;
+        ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
+        if ((void*)wp == MGR->f14) {
+            *(Rect4_2160*)eso->rc1f4 = *(Rect4_2160*)&wp->f1a4;
+            F5ce30_00efce30(obj, eso->v1e8, eso->rc1f4, eso->f204);
+        } else {
+            *(Rect4_2160*)eso->rc10 = *(Rect4_2160*)&wp->f1a4;
         }
         ((GObj_s00f0_2160*)pGame)->f3da90(eso, 0);
         if (g_015acb40) FUN_00eee760(eso, &MGR->vec8c);
-        char chk = ((PL*)g_15ad328)->CheckObject(m->fC);
-        SIM->p74->f3bbd0(m->fC, chk == 0);
-        return;
+        GObj_s00f0_2160* p74 = SIM->p74;
+        p74->f3bbd0(obj, ((PL*)g_15ad328)->CheckObject(obj) == 0);
+        break;
     }
-
-    if (state == 0x7abdd8d) {
-        WndC* wp = (WndC*)m->f10;
+    case 0x7abdd8d: {
+        WndC* wp = (WndC*)MGR->f10;
         ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
-        eso->rc10[0] = wp->f198; eso->rc10[1] = wp->f19c;
-        eso->rc10[2] = wp->f1a0; eso->rc10[3] = wp->f1a4;
+        *(Rect4_2160*)eso->rc10 = *(Rect4_2160*)&wp->f198;
         ((GObj_s00f0_2160*)pGame)->f3da90(eso, 0);
-        char chk = ((PL*)g_15ad328)->CheckObject(m->fC);
-        SIM->p74->f3bbd0(m->fC, chk == 0);
-        return;
+        GObj_s00f0_2160* p74 = SIM->p74;
+        p74->f3bbd0(obj, ((PL*)g_15ad328)->CheckObject(obj) == 0);
+        break;
+    }
     }
 }
 
