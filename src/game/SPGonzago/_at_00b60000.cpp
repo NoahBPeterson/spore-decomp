@@ -363,6 +363,18 @@ struct IntVec3 {
             operator delete[](mpBegin);
     }
 };
+struct IntVec5 {                   // eastl vector<int> with its allocator (name, flags)
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCap;
+    const char* mpAllocName;
+    int mnAllocFlags;
+    ~IntVec5()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
 struct VertexRec {                 // 0x20 bytes
     uint32_t pad00[4];
     int mCount;                    // +0x10
@@ -2351,8 +2363,39 @@ void __cdecl FUN_00b64040()
 {}
 
 // @ 0x00b64390
+// Counts a mesh's vertices (into *b) and the primitives of its index lists (into *c).
 __declspec(noinline) void __cdecl FUN_00b64390(void* a, int* b, int* c)
-{ (void)a; *b = 0; *c = 0; }
+{
+    Mesh* m = (Mesh*)a;
+    *b = 0;
+    *c = 0;
+    int e = FindVertexIndex(m, 1, 0xffffffff, 3, 0xe);
+    if (e < 0)
+        return;
+    *b += m->mpVert[e].mCount;
+    IntVec5 prims;
+    prims.mpBegin = 0;
+    prims.mpEnd = 0;
+    prims.mpCap = 0;
+    FindPrimitives(m, (IntVec3*)&prims, -1, 4, -1);
+    int n = (int)(prims.mpEnd - prims.mpBegin);
+    for (int i = 0; i < n; ++i) {
+        Prim14* p = &m->mpPrimBegin[prims.mpBegin[i]];
+        int t = p->mType;
+        int q;
+        if (t > 0) {
+            if (t < 10) {
+                if (t == 9)
+                    q = t - 8;
+                else
+                    q = (g_PrimTab84[t] - p->mStart + p->mEnd) / g_PrimTab90[t];
+            } else
+                q = 0;
+        } else
+            q = 0;
+        *c += q;
+    }
+}
 
 // @ 0x00b647e0
 hkShapeBuilderMap* GetShapeBuilderMap()

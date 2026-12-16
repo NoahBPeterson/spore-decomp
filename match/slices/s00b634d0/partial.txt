@@ -8,5 +8,4 @@
            reconstructed (stub); partial
 00b64040   -   Havok hkSimpleMeshShape builder (vertex/primitive array copy + scale): not
            reconstructed (stub); partial
-00b64390   -   primitive Qty counter (FindPrimitives + per-primitive formula): not reconstructed
            (stub); partial
