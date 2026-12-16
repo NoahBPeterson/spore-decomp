@@ -523,7 +523,8 @@ void hkCachingShapePhantom::removeOverlappingCollidable(hkCollidable* c)
 // @ 0x01097880
 void hkCachingShapePhantom::updateShapeCollectionFilter()
 {
-    const hkCollisionInput input = *m_world->m_collisionInput;
+    hkProcessCollisionInput* ci = m_world->m_collisionInput;
+    const hkCollisionInput input = *ci;
     for (int i = 0; i < m_collisionDetails.m_size; ++i)
         m_collisionDetails.m_data[i].m_agent->updateShapeCollectionFilter(m_collidable, *m_collisionDetails.m_data[i].m_collidable, input);
 }
