@@ -6051,17 +6051,32 @@ void __cdecl FUN_00c938f0(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos 
     }
 }
 
-// @ 0x00c93980
-void __cdecl FUN_00c93980(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos cmp)
+void __cdecl FUN_00c93980(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos cmp); // 0x00c93980, the old view for the callers
+// Vector3 positions with memberwise copy ctors (value copies are movss); the comparator holds the reference point
+struct V3_c93980 {
+    float x, y, z;
+    V3_c93980(const V3_c93980& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct CmpPos_c93980 {
+    float x, y, z;
+    CmpPos_c93980(const CmpPos_c93980& v) : x(v.x), y(v.y), z(v.z) {}
+};
+void __cdecl FUN_00c92e20(V3_c93980* first, int topPosition, int heapSize, int position, V3_c93980 value, CmpPos_c93980 compare); // 0x00c92e20 eastl::adjust_heap
+inline void PopHeap_c93980(V3_c93980* first, V3_c93980* last, CmpPos_c93980 compare)
 {
-    Vec3_s00c9_2a90* p = last;
-    while ((p - first) > 1) {
-        --p;
-        Vec3_s00c9_2a90 t = *p;
-        *p = *first;
-        FUN_00c92e20(first, 0, (int)(p - first), 0, t, cmp);
-    }
+    // eastl::pop_heap
+    const V3_c93980 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_00c92e20(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+// @ 0x00c93980
+void __cdecl FUN_00c93980(V3_c93980* first, V3_c93980* last, CmpPos_c93980 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_c93980(first, last, compare);
+}
+
 
 // @ 0x00c93a40
 void __fastcall TribeUpdate(cTribe_s00c9_3a40* self)
