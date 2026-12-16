@@ -3626,26 +3626,56 @@ void* __cdecl FUN_00e264b0(char* first, char* last, char** out1, char** out2, vo
   return first;
 }
 
-// @ 0x00e26530
-void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred)
+void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred); // 0x00e26530, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e26530 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e26530 {
+    Obj_e26530* mpObject;
+    Ref_e26530(const Ref_e26530& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e26530() { if (mpObject) mpObject->Release(); }
+    Ref_e26530& operator=(const Ref_e26530& x) { return operator=(x.mpObject); }
+    Ref_e26530& operator=(Obj_e26530* pObject) {
+        if (pObject != mpObject) {
+            Obj_e26530* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e26530*() const { return mpObject; }
+};
+// an 8-byte element: two reference-counted pointers
+struct Pair_e26530 {
+    Ref_e26530 mFirst;
+    Ref_e26530 mSecond;
+};
+typedef bool (*Cmp_e26530)(const Pair_e26530& a, const Pair_e26530& b);
+void MakeHeap_e26530(Pair_e26530* first, Pair_e26530* last, Cmp_e26530 compare);   // 0x00e25f40 eastl::make_heap
+void AdjustHeap_e26530(Pair_e26530* first, int topPosition, int heapSize, int position, Pair_e26530 value, Cmp_e26530 compare); // 0x00e25240 eastl::adjust_heap
+void PopHeap_e26530(Pair_e26530* first, Pair_e26530* last, Cmp_e26530 compare);    // 0x00e253c0 eastl::pop_heap
+inline void SortHeap_e26530(Pair_e26530* first, Pair_e26530* last, Cmp_e26530 compare)
 {
-  unsigned char (*fn)(void*, void*) = (unsigned char (*)(void*, void*))pred;
-  FUN_00e25f40(first, last, pred);
-  char* i = last;
-  for (; i < end; i += 8) {
-    if (!fn(i, first)) continue;
-    char* a = *(char**)i;
-    char* b = *(char**)(i + 4);
-    RefRelease(a); RefRelease(b);
-    char* fa = *(char**)first;
-    char* fb = *(char**)(first + 4);
-    if (fa != a) { RefRelease(a); *(char**)i = fa; }
-    if (fb != b) { RefRelease(b); *(char**)(i + 4) = fb; }
-    FUN_00e25240(first, 0, (int)((char*)last - (char*)first) >> 3, 0);
-    RefRelease(b); RefRelease(a);
-  }
-  for (; (int)((last - first) & 0xfffffff8) > 8; last -= 8)
-    FUN_00e253c0(first, last, pred);
+    for (; (last - first) > 1; --last)
+        PopHeap_e26530(first, last, compare);
+}
+// @ 0x00e26530
+void PartialSort_e26530(Pair_e26530* first, Pair_e26530* middle, Pair_e26530* last, Cmp_e26530 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e26530(first, middle, compare);
+    for (Pair_e26530* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Pair_e26530 temp(*i);
+            *i = *first;
+            AdjustHeap_e26530(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e26530(first, middle, compare);
 }
 
 // @ 0x00e26680
