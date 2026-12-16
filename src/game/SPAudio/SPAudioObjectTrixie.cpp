@@ -115,6 +115,19 @@ TrackEntry* __cdecl CopyBackwardTrackEntries(TrackEntry* first, TrackEntry* last
                                              TrackEntry* dst);                      // 0x00a3fcd0
 TrackEntry* __cdecl CopyForwardTrackEntries(TrackEntry* first, TrackEntry* last,
                                             TrackEntry* dst);                       // 0x00a3fd20
+struct TETag_a3ffa0 { TETag_a3ffa0() {} };
+template <class P> struct TEIt_a3ffa0 {
+    P mIterator;
+    explicit TEIt_a3ffa0(P p) : mIterator(p) {}
+};
+TEIt_a3ffa0<TrackEntry*> __cdecl TEUninitCopy_a3ffa0(TEIt_a3ffa0<TrackEntry*> first, TEIt_a3ffa0<TrackEntry*> last,
+                                                     TEIt_a3ffa0<TrackEntry*> dest, TETag_a3ffa0);   // 0x00a3f660
+inline TrackEntry* TEUCP_a3ffa0(TrackEntry* first, TrackEntry* last, TrackEntry* result)
+{
+    const TEIt_a3ffa0<TrackEntry*> i(TEUninitCopy_a3ffa0(TEIt_a3ffa0<TrackEntry*>(first), TEIt_a3ffa0<TrackEntry*>(last),
+                                                         TEIt_a3ffa0<TrackEntry*>(result), TETag_a3ffa0()));
+    return i.mIterator;
+}
 TrackEntry* __cdecl UninitCopyTrackEntries(TrackEntry* first, TrackEntry* last,
                                            TrackEntry* dst);                        // 0x00a3f6e0
 int __cdecl DestroyTrackEntryRange(TrackEntry* first, TrackEntry* last, int acc);   // 0x00a3f3f0
@@ -651,27 +664,23 @@ void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
 // @ 0x00a3ffa0
 VecTE& VecTE::operator=(const VecTE& src)
 {
-    if (&src == this) return *this;
-    size_type n = src.mpEnd - src.mpBegin;
-    if (n > (size_type)(mpCapacity - mpBegin)) {
-        TrackEntry* nd = Allocate(n, src.mpBegin, src.mpEnd);
-        DestroyRange(mpBegin, mpEnd);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin);
-        mpCapacity = nd + n;
-        mpBegin = nd;
-        mpEnd = nd + n;
-        return *this;
-    }
-    if (n > (size_type)(mpEnd - mpBegin)) {
-        CopyForwardTrackEntries(src.mpBegin, src.mpBegin + (mpEnd - mpBegin), mpBegin);
-        TrackEntry* out;
-        UninitCopyTrackEntriesOut(&out, src.mpBegin + (mpEnd - mpBegin), src.mpEnd, mpEnd, src.mpEnd);
+    if (&src != this) {
+        const size_type n = (size_type)(src.mpEnd - src.mpBegin);
+        if (n > (size_type)(mpCapacity - mpBegin)) {
+            TrackEntry* const pNewData = Allocate(n, src.mpBegin, src.mpEnd);
+            DestroyRange(mpBegin, mpEnd);
+            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (size_type)(mpEnd - mpBegin)) {
+            CopyForwardTrackEntries(src.mpBegin, src.mpBegin + (mpEnd - mpBegin), mpBegin);
+            TEUCP_a3ffa0(src.mpBegin + (mpEnd - mpBegin), src.mpEnd, mpEnd);
+        } else {
+            TrackEntry* const pNewEnd = CopyForwardTrackEntries(src.mpBegin, src.mpEnd, mpBegin);
+            DestroyRange(pNewEnd, mpEnd);
+        }
         mpEnd = mpBegin + n;
-        return *this;
     }
-    TrackEntry* e = CopyForwardTrackEntries(src.mpBegin, src.mpEnd, mpBegin);
-    DestroyRange(e, mpEnd);
-    mpEnd = mpBegin + n;
     return *this;
 }
 
