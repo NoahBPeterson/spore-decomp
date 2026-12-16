@@ -392,13 +392,7 @@ void FUN_00e511b0() {
 // @ 0x00e511e0
 float FUN_00e511e0(int a, int b) {
   float v = ((1000.0f - (float)(a + b)) * 0.0f + (float)(b - a)) * 0.001f;
-  __asm {
-    movss xmm0, v
-    maxss xmm0, gNegOne_13eb1bc
-    minss xmm0, gOne_1485720
-    movss v, xmm0
-  }
-  return v;
+  return SseClamp(v, -1.0f, 1.0f);
 }
 
 // @ 0x00e51250
