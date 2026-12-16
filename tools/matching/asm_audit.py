@@ -126,7 +126,9 @@ def transcribed(src, review=False):
             parts = _MARK.split(text)
             marked = set()
             for i in range(1, len(parts), 2):
-                d = re.search(r"(\w+)\s*\(", _own_body(_strip_comments(parts[i + 1]))[0])
+                # skip __declspec(...) so a `__declspec(naked) T C::F(...)` head yields F, not __declspec
+                head = re.sub(r"__declspec\s*\([^)]*\)", " ", _own_body(_strip_comments(parts[i + 1]))[0])
+                d = re.search(r"(\w+)\s*\(", head)
                 if d:
                     marked.add(d.group(1))
             helpers = _asm_functions(_strip_comments(text), marked)
