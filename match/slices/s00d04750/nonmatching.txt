@@ -4,4 +4,3 @@
 00d04e90 241 find-or-insert (lower_bound + insert + two temp-tree nukes); lower_bound and tree copy-constructor inlined (equiv PASS, 100% coverage)
 00d053e0 271 manager reset (map/vector/bit-vector clears, global class-tree reset); inlined resets and pointer arithmetic differ (equiv PASS, 100% coverage)
 00d055d0 199 map find-or-append; inlined lower_bound and element insert differ (equiv PASS)
-00d05730 169 regalloc: map insert path; moving cPlanetRecord::embassyId()/Vec20::FUN_00d055d0 into real member calls and computing the key directly no longer copies the key to stack, but cl keeps ebx/ebp saved across the whole body (retail uses them as ids and saves them only for the query); no clean source shape found
