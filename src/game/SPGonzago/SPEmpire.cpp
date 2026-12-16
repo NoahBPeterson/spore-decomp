@@ -1847,53 +1847,61 @@ void __cdecl FUN_00c31d50(void** first, void** last, float px, float py, float p
   }
 }
 
+void __cdecl FUN_00c31ed0(void** first, void** last, float px, float py, float pz); // 0x00c31ed0, the old view for the callers
+struct V3_c31ed0 {
+    float x, y, z;
+    V3_c31ed0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c31ed0(const V3_c31ed0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c31ed0 operator-(const V3_c31ed0& v) const { return V3_c31ed0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_c31ed0 {
+    virtual void AddRef();
+    virtual void Release();
+    const V3_c31ed0& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c31ed0 {
+    Obj_c31ed0* mpObject;
+    Ref_c31ed0(const Ref_c31ed0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c31ed0() { if (mpObject) mpObject->Release(); }
+    Ref_c31ed0& operator=(const Ref_c31ed0& x) { return operator=(x.mpObject); }
+    Ref_c31ed0& operator=(Obj_c31ed0* pObject) {
+        if (pObject != mpObject) {
+            Obj_c31ed0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_c31ed0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_c31ed0 {
+    V3_c31ed0 mP;
+    bool operator()(Obj_c31ed0* a, Obj_c31ed0* b) const
+    {
+        const V3_c31ed0 da(a->GetPosition() - mP);
+        const V3_c31ed0 db(b->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
 // @ 0x00c31ed0
-void __cdecl FUN_00c31ed0(void** first, void** last, float px, float py, float pz)
+void InsertionSortSimple_c31ed0(Ref_c31ed0* first, Ref_c31ed0* last, Cmp_c31ed0 compare)
 {
-  void** p = first;
-  for (; p != last; p = p + 1) {
-    void* pcVar4 = *p;
-    void** piVar9 = p;
-    if (pcVar4 != 0) {
-      (*(void(__thiscall**)(void*))VT(pcVar4, 0))(pcVar4);
+    // eastl::insertion_sort_simple (unguarded)
+    for (Ref_c31ed0* current = first; current != last; ++current) {
+        Ref_c31ed0* end = current;
+        Ref_c31ed0* prev = current;
+        const Ref_c31ed0 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
-    while (1) {
-      void* pcVar5 = piVar9[-1];
-      float* c4 = (float*)FUN_005c65e0(pcVar4);
-      float f1 = c4[0], f2 = c4[1], f3 = c4[2];
-      float* c5 = (float*)FUN_005c65e0(pcVar5);
-      if (((c5[2] - pz) * (c5[2] - pz) + (c5[1] - py) * (c5[1] - py)) +
-          (c5[0] - px) * (c5[0] - px) <=
-          ((f3 - pz) * (f3 - pz) + (f1 - px) * (f1 - px)) +
-          (f2 - py) * (f2 - py)) break;
-      void* piVar6 = piVar9[-1];
-      void* piVar7 = *piVar9;
-      if (piVar6 != piVar7) {
-        if (piVar6 != 0) {
-          (*(void(__thiscall**)(void*))VT(piVar6, 0))(piVar6);
-        }
-        *piVar9 = piVar6;
-        if (piVar7 != 0) {
-          (*(void(__thiscall**)(void*))VT(piVar7, 4))(piVar7);
-        }
-      }
-      piVar9 = piVar9 - 1;
-    }
-    void* pcVar5 = *piVar9;
-    if (pcVar4 != pcVar5) {
-      if (pcVar4 != 0) {
-        (*(void(__thiscall**)(void*))VT(pcVar4, 0))(pcVar4);
-      }
-      *piVar9 = pcVar4;
-      if (pcVar5 != 0) {
-        (*(void(__thiscall**)(void*))VT(pcVar5, 4))(pcVar5);
-      }
-    }
-    if (pcVar4 != 0) {
-      (*(void(__thiscall**)(void*))VT(pcVar4, 4))(pcVar4);
-    }
-  }
 }
+
 
 // @ 0x00c32030
 void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py, float pz)
