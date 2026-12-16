@@ -15,3 +15,4 @@ slices/s01209060/s01209060.cpp  ?isValid@hkStringMapBase@@QBE?AVhkBool@@H@Z  012
 slices/s01209060/s01209060.cpp  ?resizeTable@hkStringMapBase@@IAEXH@Z  01209ad0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01209060/s01209060.cpp  ?setCentreOfRotationLocal@hkSweptTransformUtil@@SAXABUhkVector4@@AAVhkMotionState@@@Z  01209b90  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01209060/s01209060.cpp  ?getWithDefault@hkStringMapBase@@QBEIPBDI@Z  01209a40  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s01209060/s01209060.cpp  ?collapseTree@hkUnionFind@@AAEXXZ  01209620  /vc71 /O2 /MD /Gy /EHsc /TP
