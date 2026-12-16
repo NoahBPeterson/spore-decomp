@@ -1,0 +1,1 @@
+slices/s00779790/s00779790.cpp  ?FUN_00779790@@YAXIIH@Z  00779790  /O2 /MD /Gy /TP /arch:SSE /fp:fast
