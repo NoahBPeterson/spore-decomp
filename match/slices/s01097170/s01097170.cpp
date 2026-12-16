@@ -457,7 +457,8 @@ void hkCachingShapePhantom::setPositionAndLinearCast(const hkVector4& position, 
 // @ 0x01097690
 void hkCachingShapePhantom::getClosestPoints(hkCdPointCollector& collector)
 {
-    const hkCollisionInput input = *m_world->m_collisionInput;      // 16-byte copy
+    hkProcessCollisionInput* ci = m_world->m_collisionInput;
+    const hkCollisionInput input = *ci;                              // 16-byte copy
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
         m_collisionDetails.m_data[i].m_agent->getClosestPoints(m_collidable, *m_collisionDetails.m_data[i].m_collidable, input, collector);
 }
