@@ -826,13 +826,15 @@ bool CubeCell::Read(SP::cIObjectDatabaseIStream* stream)
 // @ 0x00c7e1c0
 bool __stdcall FUN_00c7e1c0(int* a, int* b)
 {
-    b[0] = a[0]; b[1] = a[1]; b[2] = a[2]; b[0] -= 1;
-    b[3] = a[0]; b[4] = a[1]; b[5] = a[2]; b[3] += 1;
-    b[6] = a[0]; b[7] = a[1]; b[8] = a[2]; b[7] -= 1;
-    b[9] = a[0]; b[10] = a[1]; b[11] = a[2]; b[10] += 1;
+    struct Int3 { int x, y, z; };
+    Int3* B = (Int3*)b;
+    B[0] = *(const Int3*)a; --B[0].x;
+    B[1] = *(const Int3*)a; ++B[1].x;
+    B[2] = *(const Int3*)a; --B[2].y;
+    B[3] = *(const Int3*)a; ++B[3].y;
     if (a[0] > 0 && a[0] < 3 && a[1] > 0 && a[1] < 3) return false;
     int* p = b + 2;
-    for (int i = 4; i != 0; --i, p += 3) {
+    for (int i = 0; i < 4; ++i, p += 3) {
         int t = *p;
         WrapCubeFace_00684ca0(4, &t, p - 2, p - 1, 0, 0);
         *p = t;
