@@ -639,25 +639,29 @@ float FUN_00eba480(const Vector3* p, int* hit)
     return 0.0f;
 }
 
+// eastl::max-style: returns a reference, so the larger value is copied through a pointer
+template <typename T> static inline const T& Max_eba540(const T& a, const T& b) { return (b < a) ? a : b; }
 // @ 0x00eba540
 bool FUN_00eba540(const Vector3* p, uint32_t flags)
 {
     float len = sqrtf(p->x * p->x + p->y * p->y + p->z * p->z);
-    int hit = 0;
+    int hit;
     float surf = 0.0f;
 
     if (flags & 0x400) {
         float d = FUN_00eba480(p, &hit);
         if (hit != 0)
-            surf = (d > 0.0f) ? d : surf;
+            surf = Max_eba540(d, surf);
     }
     if (flags & 0x100) {
         float r = PlanetModel()->GetRadiusAt(p);
-        surf = (r > surf) ? r : surf;
+        surf = Max_eba540(r, surf);
     }
     if (flags & 0x200) {
         float wh = PlanetModel()->GetWaterHeight();
-        surf = (wh > surf) ? wh : surf;
+        surf = Max_eba540(wh, surf);
     }
-    return fabs(len - surf) < 0.1f;
+    if (fabs(len - surf) < 0.1f)
+        return true;
+    return false;
 }
