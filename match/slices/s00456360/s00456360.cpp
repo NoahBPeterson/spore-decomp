@@ -167,7 +167,7 @@ Vec3* Vec3_Scale(Vec3* out, const Vec3* v, float s)
     return out;
 }
 
-// @ 0x4566e0  (vector<uint32_t>::insert(pos, n, value))
+// (vector<uint32_t>::insert(pos, n, value))
 struct U32Vector {
     uint32_t* mpBegin;      // +0
     uint32_t* mpEnd;        // +4
@@ -175,45 +175,112 @@ struct U32Vector {
     uint32_t  alloc[1];     // +0xC
     uint32_t* mpFixedBuf;   // +0x10
     void insert(uint32_t* pos, uint32_t n, const uint32_t* value);
+    inline void DoFree(uint32_t* p, uint32_t n);
 };
 
-void U32Vector::insert(uint32_t* pos, uint32_t n, const uint32_t* value)
+// eastl's DoInsertValues helpers for uint32_t, as retail's /Od body inlines them
+namespace u4_4566e0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct true_type_ { true_type_() {} };
+struct has_trivial_relocate_ : true_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<uint32_t*>
+    uint32_t* mIterator;
+    explicit GenericIterator(uint32_t* const& x) : mIterator(x) {}
+};
+GenericIterator CopyGeneric(GenericIterator first, GenericIterator last, GenericIterator result);   // 0x004d1240
+GenericIterator FillNGeneric(GenericIterator first, uint32_t n, const uint32_t& value);            // 0x004ab450
+inline GenericIterator copy(GenericIterator first, GenericIterator last, GenericIterator result)
 {
-    if ((uint32_t)(mpCapacity - mpEnd) < n) {
-        uint32_t oldSize = mpEnd - mpBegin;
-        uint32_t grow = oldSize ? oldSize * 2 : 1;
-        uint32_t newCap = (oldSize + n < grow) ? grow : oldSize + n;
-        uint32_t* newBuf = newCap ? (uint32_t*)EASTL_Allocate(alloc, newCap * 4, 4, 0) : 0;
-        uint32_t* d = newBuf;
-        size_t headBytes = (char*)pos - (char*)mpBegin;
-        memmove(d, mpBegin, headBytes);
-        d += headBytes >> 2;
-        for (uint32_t i = 0; i < n; ++i) d[i] = *value;
-        d += n;
-        size_t tailBytes = (char*)mpEnd - (char*)pos;
-        memmove(d, pos, tailBytes);
-        d += tailBytes >> 2;
-        if (mpBegin && mpBegin != mpFixedBuf)
-            EASTL_Free(mpBegin);
-        mpBegin = newBuf;
-        mpEnd = d;
-        mpCapacity = newBuf + newCap;
-    } else if (n != 0) {
-        uint32_t v = *value;
-        uint32_t tail = mpEnd - pos;
-        uint32_t* oldEnd = mpEnd;
-        if (n < tail) {
-            memmove(oldEnd, oldEnd - n, n * 4);
-            mpEnd += n;
-            memmove(oldEnd - ((oldEnd - n) - pos), pos, ((char*)(oldEnd - n)) - (char*)pos);
-            for (uint32_t* p = pos; p != pos + n; ++p) *p = v;
-        } else {
-            for (uint32_t i = 0; i < n - tail; ++i) oldEnd[i] = v;
-            mpEnd += n - tail;
-            memmove(mpEnd, pos, tail * 4);
-            mpEnd += tail;
-            for (uint32_t* p = pos; p != oldEnd; ++p) *p = v;
+    const bool bInputIsPointer = true;
+    const bool bCanBeMemmoved = true;
+    return CopyGeneric(first, last, result);
+}
+inline GenericIterator uninitialized_copy_impl(GenericIterator first, GenericIterator last, GenericIterator result, true_type_)
+{
+    return copy(first, last, result);
+}
+inline void uninitialized_copy(uint32_t* first, uint32_t* last, uint32_t* result)
+{
+    const GenericIterator i(uninitialized_copy_impl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_impl(GenericIterator first, uint32_t n, const uint32_t& value, true_type_)
+{
+    FillNGeneric(first, n, value);
+}
+inline void uninitialized_fill_n_ptr(uint32_t* first, uint32_t n, const uint32_t& value)
+{
+    uninitialized_fill_n_impl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+inline void CopyBackward(uint32_t* first, uint32_t* last, uint32_t* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memmove(dest - (last - first), first, (uint32_t)((char*)last - (char*)first));
+}
+inline void fill(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    for (const uint32_t temp = value; first != last; ++first)
+        *first = temp;
+}
+inline uint32_t* UninitCopyImpl(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    return (uint32_t*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+inline uint32_t* UninitCopyTrivial(uint32_t* first, uint32_t* last, uint32_t* dest)
+{
+    uint32_t* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_Free(pBlock);
+}
+}  // namespace u4_4566e0
+inline void U32Vector::DoFree(uint32_t* p, uint32_t n)
+{
+    if (p && (p != mpFixedBuf))
+        u4_4566e0::FreeBlock(p, n * sizeof(uint32_t));
+}
+
+// @ 0x004566e0
+void U32Vector::insert(uint32_t* position, uint32_t n, const uint32_t* value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const uint32_t temp = *value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            uint32_t* const pEnd = mpEnd;
+            if (n < nExtra) {
+                u4_4566e0::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                u4_4566e0::CopyBackward(position, pEnd - n, pEnd);
+                u4_4566e0::fill(position, position + n, temp);
+            } else {
+                u4_4566e0::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                u4_4566e0::uninitialized_copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                u4_4566e0::fill(position, pEnd, temp);
+            }
         }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        uint32_t* const pNewData = nNewSize ? (uint32_t*)EASTL_Allocate(alloc, nNewSize * sizeof(uint32_t), 4, 0) : 0;
+        uint32_t* pNewEnd = u4_4566e0::UninitCopyTrivial(mpBegin, position, pNewData);
+        u4_4566e0::uninitialized_fill_n_ptr(pNewEnd, n, *value);
+        pNewEnd = u4_4566e0::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
