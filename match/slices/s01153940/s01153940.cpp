@@ -1,4 +1,4 @@
-// Flags: /O2 /MD /Gy /vc71 /TP /arch:SSE
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 // RenderWare audio (EA mixer) plug-in parameter setters: 0x01153940 gain/ramp, 0x01153f90 sinc filter taps, 0x01154410 gain apply.
 #include <math.h>
 #include "sse_helpers.h"
@@ -36,19 +36,23 @@ public:
 };
 
 // @ 0x01153940
+// The 0.05f/10.0f/-0.9f/1.0f constants are literals: retail folds them as memory operands like linker-merged
+// __real@ constants (0x014ce6c4, 0x014ce6c8, 0x014ce6d0, 0x01485720, 0x0140ebb0); lin stays a double on the x87 stack.
 void MixPlugInGain::SetRamp(float rate)
 {
 	if (m_fraction < 0.0f)
 		m_fraction = 0.0f;
-	else if (m_fraction > g_14ce6c8)
-		m_fraction = g_14ce6c8;
-	double exponent = m_level * g_14ce6c4;
-	float lin = (float)pow(g_140ebb0, exponent);
-	int a = SseRoundToInt(rate * g_14ce6c4);
+	else if (m_fraction > 10.0f)
+		m_fraction = 10.0f;
+	double exponent = m_level * 0.05f;
+	double lin = pow(10.0, exponent);
+	double lin2 = g_13f7344 * lin;
+	int a = SseRoundToInt(rate * 0.05f);
 	int b = SseRoundToInt(rate * m_fraction);
 	if (b == 0)
 		b++;
-	m_ramp.Configure(lin, g_13f7344 * lin, g_14ce6d0, a, b, m_scale != g_1485720);
+	bool unity = m_scale == 1.0f;
+	m_ramp.Configure((float)lin, (float)lin2, -0.9f, a, b, unity);
 }
 
 // ---- 0x01153f90 ----------------------------------------------------------------------------------------------------------
