@@ -5480,6 +5480,46 @@ void cUIMissionButton::SetTracked()
 }
 }  // namespace SP
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c750 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c750 {
+    Obj_e1c750* mpObject;
+    Ref_e1c750(const Ref_e1c750& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c750() { if (mpObject) mpObject->Release(); }
+    Ref_e1c750& operator=(const Ref_e1c750& x) { return operator=(x.mpObject); }
+    Ref_e1c750& operator=(Obj_e1c750* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c750* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c750*() const { return mpObject; }
+};
+struct Cmp_e1c750 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c750& Median_e1c750(const Ref_e1c750& a, const Ref_e1c750& b, const Ref_e1c750& c, Cmp_e1c750 compare);     // 0x00e1a9d0 eastl::median
+Ref_e1c750* GetPartition_e1c750(Ref_e1c750* first, Ref_e1c750* last, Ref_e1c750 pivotValue, Cmp_e1c750 compare);       // 0x00e1ba50 eastl::get_partition
+void PartialSort_e1c750(Ref_e1c750* first, Ref_e1c750* middle, Ref_e1c750* last, Cmp_e1c750 compare);              // 0x00e1bae0 eastl::partial_sort
+// @ 0x00e1c750
+void QuickSortImpl_e1c750(Ref_e1c750* first, Ref_e1c750* last, int kRecursionCount, Cmp_e1c750 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c750* const position(GetPartition_e1c750(first, last,
+            Median_e1c750(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c750(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c750(first, last, last, compare);
+}
+
 // @ 0x00e1ca30
 namespace SP {
 void cUIMissionButton::Shutdown()
