@@ -3399,21 +3399,21 @@ extern "C" int FUN_00b53940(void* p)
 // @ 0x00b539e0
 extern "C" void FUN_00b539e0(void* p)
 {
-    uint k = (uint)p;
-    EIt it = HT_1682a48.find(k);
-    if (it.node != HT_1682a48.buckets[HT_1682a48.bucketCount])
-        FUN_00b4e1d0((char*)p, (char*)(*(int*)((char*)it.node + 4)));
-    if (p == 0)
-        { FUN_00b523e0(p, 0); return; }
-    int e = ((CObj*)p)->m46(0x116dd1b);
-    if (e == 0)
-        { FUN_00b523e0(p, 0); return; }
-    EIt it2 = HT_167ed58.find(k);
-    if (it2.node == HT_167ed58.buckets[HT_167ed58.bucketCount])
-        return;
-    if (*(int*)((char*)it2.node + 4) == 0)
-        return;
-    FUN_00b537f0((CObj*)e, *(int*)((char*)it2.node + 4), 1, 1);
+    {
+        EIt it = HT_1682a48.find((uint)p);
+        if (it.node != HT_1682a48.buckets[HT_1682a48.bucketCount])
+            FUN_00b4e1d0((char*)p, (char*)(*(int*)((char*)it.node + 4)));
+    }
+    if (p != 0) {
+        int e = ((CObj*)p)->m46(0x116dd1b);
+        if (e != 0) {
+            EIt it2 = HT_167ed58.find((uint)p);
+            if (it2.node != HT_167ed58.buckets[HT_167ed58.bucketCount] && *(int*)((char*)it2.node + 4) != 0)
+                FUN_00b537f0((CObj*)e, *(int*)((char*)it2.node + 4), 1, 1);
+            return;
+        }
+    }
+    FUN_00b523e0(p, 0);
 }
 
 // @ 0x00b53aa0
