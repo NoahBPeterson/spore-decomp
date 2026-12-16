@@ -333,14 +333,18 @@ void FUN_00ec4500(Rec* first, Rec* last)
 // @ 0x00ec4570  -- median-of-three (EASTL median(a,b,c,comp))
 Rec* FUN_00ec4570(Rec* a, Rec* b, Rec* c)
 {
-    if (less_rec(*a, *b))
+    // eastl::median(a, b, c) over 64-bit keys (value:key packed, compared as one 64-bit integer)
+    const unsigned __int64& x = *(const unsigned __int64*)a;
+    const unsigned __int64& y = *(const unsigned __int64*)b;
+    const unsigned __int64& z = *(const unsigned __int64*)c;
+    if (x < y)
     {
-        if (less_rec(*b, *c)) return b;
-        if (less_rec(*a, *c)) return c;
-        return a;
+        if (y < z) return b;
+        else if (x < z) return c;
+        else return a;
     }
-    if (less_rec(*a, *c)) return a;
-    if (less_rec(*b, *c)) return c;
+    else if (x < z) return a;
+    else if (y < z) return c;
     return b;
 }
 
