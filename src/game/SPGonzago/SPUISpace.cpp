@@ -836,7 +836,7 @@ struct cMission {
 };
 struct cMissionManager { void** GetMissionList(); };  // 0xfedd50
 struct cBannerSort { void* SortBanners(); };           // 0xb8de30
-struct cCivData { void** GetCities(void* a, void* b); };
+struct cCivData { void** GetCities(void* a, void* b); void** GetCities(); };
 struct cPlanet_s0106_a0a0 {
     void* GetName();  // 0x00c707e0 (cPlanet::GetName)
     void* FUN_00c71e30();
@@ -850,7 +850,7 @@ struct cEmpire {
 struct cEfxNode {
 virtual void e00();
 virtual void e04();
-virtual void e08();
+virtual void e08(int);
 virtual void e0c();
 virtual void e10();
 virtual void e14();
@@ -8862,17 +8862,18 @@ void cSPUISpace_s0106_a0a0::FUN_0106ac90(void* civ)
     if (SP_GetUniverseContext() == 0) return;
     cEfxNode* node = 0;
     cEffectsMgr* mgr = (cEffectsMgr*)SP::EffectsManager();
-    if (node != 0) { node->e04(); node = 0; }
+    if (node != 0) { cEfxNode* t = node; node = 0; t->e04(); }
     u8 ok = mgr->m2c(0x3e2cc60, 0, &node);
     if (ok != 0) {
-        node->e08();
-        struct { u16 f0; u16 f2; u16 f4; float x, y, z; } args;
-        args.f0 = 0; args.f2 = 0; args.f4 = 0;
+        node->e08(0);
+        struct { u16 f0; u16 f2; float x, y, z, w; } args;
+        args.f0 = 0; args.f2 = 0;
         args.x = gEfxVec[0]; args.y = gEfxVec[1]; args.z = gEfxVec[2];
+        args.w = DAT_01485720;
         rw::math::fpu::Matrix33Template<float, 0> mat;
         mat.Assign(gEfxMatrixSrc);
         if (SP_GetUniverseContext() == 2) {
-            void** p = ((cCivData*)civ)->GetCities(0, 0);
+            void** p = ((cCivData*)civ)->GetCities();
             *(u32*)&args.x = (u32)p[0];
             *(u32*)&args.y = (u32)p[1];
             *(u32*)&args.z = (u32)p[2];
