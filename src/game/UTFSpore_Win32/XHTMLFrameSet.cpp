@@ -356,6 +356,7 @@ void __thiscall JobDeque::DoPushBack(const RawJobEntry* entry)
     JobEntry* nb = old[1];
     mItEnd.mpBegin = nb;
     mItEnd.mpEnd = mItEnd.mpBegin + 16;
+    _ReadWriteBarrier();
     mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 

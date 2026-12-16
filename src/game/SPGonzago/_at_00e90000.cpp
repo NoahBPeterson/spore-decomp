@@ -229,12 +229,13 @@ void SP::cPlaceholderColonyEditorCursorAttachment::HandleSimulationUpdate_c40(in
         c.x = 0.0f;
         c.y = 0.1f;
         c.z = 1.0f;
+        mColor = c;
     } else {
         c.x = 1.0f;
         c.y = 0.0f;
         c.z = 0.1f;
+        mColor = c;
     }
-    mColor = c;
 }
 
 // @ 0x00e90d00

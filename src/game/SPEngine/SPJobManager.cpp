@@ -1354,8 +1354,7 @@ void cJobManagerExt::RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData*
 {
     UnlinkNode(static_cast<intrusive_list_node*>(job));
     AppendTail(&mJobs[SP::kJobStatusRunning].mAnchor, static_cast<intrusive_list_node*>(job));
-    cJob* j = job;
-    if (j->mpCallback != 0) {
+    if (job->mpCallback != 0) {
         job->mStatus = SP::kJobStatusRunning;
         cJobData* prev = thread->mCurrentJob;
         thread->mCurrentJob = job;
@@ -1364,7 +1363,7 @@ void cJobManagerExt::RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData*
         for (int i = 0; i < n; ++i)
             lock->mpMutex->Unlock();
         lock->mpMutex->Unlock();
-        bool ok = ((bool (*)(cJob*, void*))j->mpCallback)(j, job->mpCallbackData);
+        bool ok = ((bool (*)(cJob*, void*))job->mpCallback)(job, job->mpCallbackData);
         lock->mpMutex->Lock(g_MutexFlags);
         for (int i = 0; i < n; ++i)
             lock->mpMutex->Lock(g_MutexFlags);

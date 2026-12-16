@@ -221,7 +221,7 @@ void CSSParser::ParsePadding(PropertyList* pList) {
         SkipWhitespace();
         ++n;
     } while (n < 4);
-    SetEdgePropertiesLength(pList, values, n, &StyleState::SetBorderWidth);
+    SetEdgePropertiesLength(pList, values, n, &StyleState::SetPadding);
 }
 
 // ===========================================================================
@@ -256,7 +256,11 @@ void CSSParser::ParseBorderWidth(PropertyList* pList) {
     int n = 0;
     Length* p = values;
     do {
-        if (mToken == TokenIdent) {
+        if (mToken != TokenIdent) {
+            if (!MatchLength(p)) {
+                break;
+            }
+        } else {
             const wchar_t* pText = mMatchText.mpBegin;
             if (wcscmp(L"thin", pText) == 0) {
                 Advance();
@@ -273,8 +277,6 @@ void CSSParser::ParseBorderWidth(PropertyList* pList) {
             } else if (!MatchLength(p)) {
                 break;
             }
-        } else if (!MatchLength(p)) {
-            break;
         }
         SkipWhitespace();
         ++n;

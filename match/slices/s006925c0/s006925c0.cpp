@@ -168,7 +168,7 @@ void cJobManager::WaitForJob(void* job) {
 // ===========================================================================
 void cJob::Wait() {
     cJobData* p = static_cast<cJobData*>(this);
-    p->mpManager->WaitForJob(p);
+    static_cast<cJobData*>(this)->mpManager->WaitForJob(p);
     return;
 }
 

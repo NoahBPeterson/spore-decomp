@@ -92,6 +92,9 @@ void D4060::ctor(uint count)
 // ================================================================================================
 // 0x00ac4390 -- segmented container push_back of a 5-dword element.
 struct E14 { uint d[5]; };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x00ac4390
 void D4060::push_back(const E14& v)
 {
@@ -108,6 +111,7 @@ void D4060::push_back(const E14& v)
     ep = nep;
     eb = *nep;
     ee = (E4060*)((char*)eb + 160);
+    _ReadWriteBarrier();
     ec = eb;
 }
 

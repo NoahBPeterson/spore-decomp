@@ -3956,8 +3956,7 @@ void FUN_00e57ec0(int hud)
 {
   for (int i = 2; i < 0xb; ++i) {
     if (i == 3 || i == 9) continue;
-    cSPUILayout_s00e5_77a0* layout = *(cSPUILayout_s00e5_77a0**)(hud + 0x34);
-    IWindow_s00e5_77a0* w = layout->FindWindowByID((unsigned)(i + 0x93310500), 1);
+    IWindow_s00e5_77a0* w = (*(cSPUILayout_s00e5_77a0**)(hud + 0x34))->FindWindowByID((unsigned)(i + 0x93310500), 1);
     if (w != 0) w->SetFlag(1, 0);
   }
   int buf[4];
