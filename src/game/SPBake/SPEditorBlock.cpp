@@ -5502,20 +5502,21 @@ bool cSPEditorBlock_s0043_a460::F9e0(uint8_t a, uint8_t b)
 
 // @ 0x0043ab90
 namespace SP {
+struct StatePair_43ab90 { uint32_t a, b; };
 bool cSPEditorBlock_s0043_a460::Fb90(uint8_t p)
 {
-    if (f38 == p) return false;
-    f40 = *(uint32_t*)&f38;
-    f44 = f3c;
-    f38 = p;
-    if (f3c == 3) {
-        if (p == 0) {
-            F448a80();
-        } else {
-            F448690(g_v4_a);
+    if (f38 != p) {
+        *(StatePair_43ab90*)&f40 = *(StatePair_43ab90*)&f38;
+        f38 = p;
+        if (f3c == 3) {
+            if (p != 0)
+                F448690(g_v4_a);
+            else
+                F448a80();
         }
+        return true;
     }
-    return true;
+    return false;
 }
 }  // namespace SP
 
