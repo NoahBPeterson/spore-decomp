@@ -4894,26 +4894,28 @@ bool cContentValidationSummarizer::FindEntry(KeyOwner* owner, int type)
 
 // @ 0x004385e0
 namespace SP {
+__forceinline Triple* TVBegin_4385e0(TripleVec* v) { return v->begin; }
+__forceinline Triple* TVEnd_4385e0(TripleVec* v) { return v->end; }
+__forceinline bool TripleEq_4385e0(const Triple& x, const Triple& y) { return x.a == y.a && x.b == y.b && x.c == y.c; }
+__forceinline Triple* TripleFind_4385e0(Triple* first, Triple* last, const Triple& value)
+{
+    while (first != last && !TripleEq_4385e0(*first, value))
+        ++first;
+    return first;
+}
 bool cContentValidationSummarizer::HasZeroKey(int type)
 {
     TripleVec* v = 0;
     switch (type) {
-    case 0x16: v = &vec864; break;
     case 0x17: v = &vec774; break;
-    case 0x1A: v = &vec8dc; break;
+    case 0x16: v = &vec864; break;
     case 0x1B: v = &vec954; break;
+    case 0x1A: v = &vec8dc; break;
     }
     if (v != 0) {
-        Triple want;
+        Triple want = {0, 0, 0};
         want.a = 0x96B84350;
-        want.b = 0;
-        want.c = 0;
-        Triple* it;
-        for (it = v->begin; it != v->end; it++) {
-            bool eq = it->a == want.a && it->b == want.b && it->c == want.c;
-            if (eq) break;
-        }
-        if (it == v->end) return true;
+        if (TripleFind_4385e0(TVBegin_4385e0(v), TVEnd_4385e0(v), want) == TVEnd_4385e0(v)) return true;
     }
     return false;
 }
