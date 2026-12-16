@@ -72,28 +72,60 @@ struct VStr {
     void* FUN_0054b480(int n, void* first, void* last);
 };
 
+// eastl::vector<uint32_t> operator= helpers, as retail's /Od body inlines them
+namespace vu_54afe0 {
+template <int N> inline void ScratchSlots() { unsigned int s[N]; }
+inline void copy(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memcpy(result, first, (unsigned int)((const char*)last - (const char*)first));
+}
+inline uint32_t* copy_ret(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    return (uint32_t*)memcpy(result, first, (unsigned int)((const char*)last - (const char*)first)) + (last - first);
+}
+inline void destruct(uint32_t* first, uint32_t* last)
+{
+    for (; first < last; ++first) {
+    }
+}
+inline void FreeBlock(void* p, unsigned int)
+{
+    void* pBlock = p;
+    operator_delete(pBlock);
+}
+inline void DoFree(uint32_t* p, unsigned int n)
+{
+    if (p)
+        FreeBlock(p, n * sizeof(uint32_t));
+}
+}  // namespace vu_54afe0
 // @ 0x0054afe0
 void* VU32::operator=(VU32* other)
 {
     if (other != this) {
-        unsigned n = (unsigned)(other->end - other->begin) >> 2;
-        if ((unsigned)((cap - begin) >> 2) < n) {
-            void* buf = AllocCopy((int)n, other->begin, other->end);
-            uint32_t* p = begin;
-            while (p < end) { p = p + 1; }
-            if (begin != 0) operator_delete(begin);
-            begin = (uint32_t*)buf;
-            cap = (uint32_t*)((char*)buf + n * 4);
-        } else if ((unsigned)((end - begin) >> 2) < n) {
-            unsigned cnt = (unsigned)((end - begin) >> 2);
-            memcpy(begin, other->begin, cnt * 4);
-            Sub_511f70((char*)other->begin + cnt * 4, other->end, end);
+        const unsigned int n = (unsigned int)(other->end - other->begin);
+        if (n > (unsigned int)(cap - begin)) {
+            uint32_t* const pNewData = (uint32_t*)AllocCopy((int)n, other->begin, other->end);
+            vu_54afe0::ScratchSlots<13>();
+            vu_54afe0::destruct(begin, end);
+            vu_54afe0::DoFree(begin, (unsigned int)(cap - begin));
+            begin = pNewData;
+            cap = begin + n;
+        } else if (n > (unsigned int)(end - begin)) {
+            vu_54afe0::copy(other->begin, other->begin + (end - begin), begin);
+            Sub_511f70(other->begin + (end - begin), other->end, end);
+            vu_54afe0::ScratchSlots<17>();
         } else {
-            memcpy(begin, other->begin, (unsigned)((char*)other->end - (char*)other->begin));
-            uint32_t* p = begin + ((unsigned)((char*)other->end - (char*)other->begin) >> 2);
-            while (p < end) { p = p + 1; }
+            uint32_t* const pNewEnd = vu_54afe0::copy_ret(other->begin, other->end, begin);
+            vu_54afe0::destruct(pNewEnd, end);
         }
-        end = (uint32_t*)((char*)begin + n * 4);
+        end = begin + n;
     }
     return this;
 }
