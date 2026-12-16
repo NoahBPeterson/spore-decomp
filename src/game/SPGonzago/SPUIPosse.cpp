@@ -2669,50 +2669,47 @@ void __cdecl FUN_00e23f30(void* first, void* last, u8(__cdecl* pred)(void*, void
   }
 }
 
+void __cdecl FUN_00e240b0(void* first, void* last, u8(__cdecl* pred)(void*, void*)); // 0x00e240b0, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e240b0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e240b0 {
+    Obj_e240b0* mpObject;
+    Ref_e240b0(const Ref_e240b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e240b0() { if (mpObject) mpObject->Release(); }
+    Ref_e240b0& operator=(const Ref_e240b0& x) { return operator=(x.mpObject); }
+    Ref_e240b0& operator=(Obj_e240b0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e240b0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e240b0*() const { return mpObject; }
+};
+// an 8-byte element: two reference-counted pointers
+struct Pair_e240b0 {
+    Ref_e240b0 mFirst;
+    Ref_e240b0 mSecond;
+};
+typedef bool (*Cmp_e240b0)(const Pair_e240b0& a, const Pair_e240b0& b);
 // @ 0x00e240b0
-void __cdecl FUN_00e240b0(void* first, void* last, u8(__cdecl* pred)(void*, void*))
+void InsertionSortSimple_e240b0(Pair_e240b0* first, Pair_e240b0* last, Cmp_e240b0 compare)
 {
-  for (void* cur = first; cur != last; cur = (char*)cur + 8) {
-    Ref local0 = *(Ref*)cur;
-    if (local0) ((TFv)(*(void***)local0)[0])(local0);
-    Ref local1 = *(Ref*)((char*)cur + 4);
-    if (local1) ((TFv)(*(void***)local1)[0])(local1);
-    void* hole = (char*)cur - 8;
-    u8 go = pred(&local0, hole);
-    while (go) {
-      Ref os0 = *(Ref*)cur;
-      Ref ns0 = *(Ref*)hole;
-      if (ns0 != os0) {
-        if (ns0) ((TFv)(*(void***)ns0)[0])(ns0);
-        *(Ref*)cur = ns0;
-        if (os0) ((TFv)(*(void***)os0)[1])(os0);
-      }
-      Ref os1 = *(Ref*)((char*)cur + 4);
-      Ref ns1 = *(Ref*)((char*)hole + 4);
-      if (ns1 != os1) {
-        if (ns1) ((TFv)(*(void***)ns1)[0])(ns1);
-        *(Ref*)((char*)cur + 4) = ns1;
-        if (os1) ((TFv)(*(void***)os1)[1])(os1);
-      }
-      cur = hole;
-      hole = (char*)hole - 8;
-      go = pred(&local0, hole);
+    // eastl::insertion_sort_simple (unguarded)
+    for (Pair_e240b0* current = first; current != last; ++current) {
+        Pair_e240b0* end = current;
+        Pair_e240b0* prev = current;
+        const Pair_e240b0 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
-    Ref d0 = *(Ref*)cur;
-    if (local0 != d0) {
-      if (local0) ((TFv)(*(void***)local0)[0])(local0);
-      *(Ref*)cur = local0;
-      if (d0) ((TFv)(*(void***)d0)[1])(d0);
-    }
-    Ref d1 = *(Ref*)((char*)cur + 4);
-    if (local1 != d1) {
-      if (local1) ((TFv)(*(void***)local1)[0])(local1);
-      *(Ref*)((char*)cur + 4) = local1;
-      if (d1) ((TFv)(*(void***)d1)[1])(d1);
-    }
-    if (local1) ((TFv)(*(void***)local1)[1])(local1);
-    if (local0) ((TFv)(*(void***)local0)[1])(local0);
-  }
 }
 
 // @ 0x00e24220
