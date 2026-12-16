@@ -201,7 +201,7 @@ class hashtable {
 public:
     typedef hash_node<Value> node_type;
     typedef hashtable_iterator<Value, node_type> iterator;
-    struct insert_return_type { iterator first; bool second; insert_return_type() {} insert_return_type(const iterator& i, bool b) : first(i), second(b) {} };
+    struct insert_return_type { iterator first; bool second; insert_return_type() {} insert_return_type(const iterator& i, bool b) : first(i), second(b) {} insert_return_type(node_type* pNode, node_type** pBucket, bool b) : first(pNode, pBucket), second(b) {} };
 
     uint32_t            mHashCodeBase;     // +0x00 (empty functor bases)
     node_type**         mpBucketArray;     // +0x04
@@ -284,7 +284,6 @@ hashtable<Value, Allocator, HashCode>::DoInsertValue(const Value& value, true_ty
     const uint32_t c = hash_of(value);
     uint32_t n = c % mnBucketCount;
     node_type* const pNode = DoFindNode(mpBucketArray[n], value.first);
-    insert_return_type result;
     if (pNode == 0) {
         const prime_rehash_policy::RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
         node_type* const pNodeNew = DoAllocateNode(value);
@@ -295,13 +294,9 @@ hashtable<Value, Allocator, HashCode>::DoInsertValue(const Value& value, true_ty
         pNodeNew->mpNext = mpBucketArray[n];
         mpBucketArray[n] = pNodeNew;
         ++mnElementCount;
-        result.first = iterator(pNodeNew, mpBucketArray + n);
-        result.second = true;
-        return result;
+        return insert_return_type(pNodeNew, mpBucketArray + n, true);
     }
-    result.first = iterator(pNode, mpBucketArray + n);
-    result.second = false;
-    return result;
+    return insert_return_type(pNode, mpBucketArray + n, false);
 }
 
 // Iterator distance (0x005939D0)

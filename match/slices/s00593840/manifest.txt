@@ -29,3 +29,4 @@ slices/s00593840/s00593840.cpp  ?DoAllocateNode@?$hashtable@UcItemSmall@@Vfixed_
 slices/s00593840/s00593840.cpp  ?Write@cCollectableItems@SP@@QAE_NPAVISerializer@2@@Z  00593890  /O2 /MD /Gy /TP /GS-
 slices/s00593840/s00593840.cpp  ??$fill@PAUItemId@@U1@@eastl@@YAXPAUItemId@@0ABU1@@Z  00594260  /O2 /MD /Gy /TP /GS-
 slices/s00593840/s00593840.cpp  ?WriteItemFlagMap@SP@@YAXPAVISerializer@1@AAV?$hashtable@U?$pair@_K_N@eastl@@Vfixed_hashtable_allocator@2@I@eastl@@@Z  00593a40  /O2 /MD /Gy /TP /GS-
+slices/s00593840/s00593840.cpp  ?DoInsertValue@?$hashtable@UcItemPair@@Vallocator@eastl@@I@eastl@@QAE?AUinsert_return_type@12@ABUcItemPair@@Utrue_type@2@@Z  00594b60  /O2 /MD /Gy /TP /GS-
