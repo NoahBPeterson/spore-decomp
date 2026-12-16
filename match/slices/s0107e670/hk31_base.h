@@ -276,10 +276,10 @@ public:
 class hkOstream : public hkReferencedObject
 {
 public:
-	hkOstream(void* buf, int bufSize, hkBool nullTerminate);      // 0x0107EF80
-	virtual ~hkOstream();                                         // 0x0107EFD0 (deleting 0x0107F000)
+	__declspec(noinline) hkOstream(void* buf, int bufSize, hkBool nullTerminate);      // 0x0107EF80
+	__declspec(noinline) virtual ~hkOstream();                    // 0x0107EFD0 (deleting 0x0107F000)
 	hkOstream& operator<<(char c);                                // 0x0107EE10
-	hkOstream& operator<<(const char* s);                         // 0x0107EE30
+	__declspec(noinline) hkOstream& operator<<(const char* s);    // 0x0107EE30
 	hkOstream& operator<<(int i);                                 // 0x0107EE80 ("%i")
 	hkOstream& operator<<(unsigned int u);                        // 0x0107EED0 ("%u")
 	void printf(const char* fmt, ...);                            // 0x0107EF20
@@ -331,6 +331,7 @@ public:
 	static void replaceInstance(hkThreadMemory* t);      // 0x0107DBD0
 	hkThreadMemory(hkMemory* m, int n);                  // 0x0107D7E0
 	void removeReference();                              // 0x0107D790
+	virtual ~hkThreadMemory();                           // slot 0
 	virtual void releaseCachedMemory();                  // slot 1 (0x0107D740)
 };
 
@@ -345,9 +346,8 @@ class hkArray
 	hkArray() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
 	~hkArray()
 	{
-		m_size = 0;
-		if (m_capacityAndFlags >= 0)
-			hkThreadMemory::getInstance().deallocateChunk(m_data, m_capacityAndFlags * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
+			hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	void pushBack(const T& t)
 	{

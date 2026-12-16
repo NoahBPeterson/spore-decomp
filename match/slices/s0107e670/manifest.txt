@@ -33,3 +33,6 @@ slices/s0107e670/s0107e670.cpp  ??1hkStackTracer@@UAE@XZ  0107f050  /vc71 /O2 /M
 slices/s0107e670/s0107e670.cpp  ??0hkStackTracer@@QAE@XZ  0107f250  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ?printf@hkOstream@@QAAXPBDZZ  0107ef20  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ?init@hkBaseSystem@@SA?AW4hkResult@@PAVhkMemory@@PAVhkThreadMemory@@P6AXPBDPAX@Z3@Z  0107eb20  /vc71 /O2 /MD /Gy /TP
+slices/s0107e670/s0107e670.cpp  ?quitSingletons@hkBaseSystem@@SAXXZ  0107ec20  /vc71 /O2 /MD /Gy /TP
+slices/s0107e670/s0107e670.cpp  ?hkErrorMessage@@YAXPBD@Z  0107edb0  /vc71 /O2 /MD /Gy /TP
+slices/s0107e670/s0107e670.cpp  ?quit@hkBaseSystem@@SA?AW4hkResult@@XZ  0107ed00  /vc71 /O2 /MD /Gy /TP

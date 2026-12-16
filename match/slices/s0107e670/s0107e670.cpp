@@ -328,14 +328,12 @@ hkResult hkBaseSystem::quit()
 	{
 		quitSingletons();
 
-		hkReferencedObject* e = hkError::s_instance;
-		if (e != 0)
-			e->removeReference();
+		if (hkError::s_instance)
+			hkError::s_instance->removeReference();
 		hkError::s_instance = 0;
 
-		hkReferencedObject* f = g_hkStreambufFactoryInstance;
-		if (f != 0)
-			f->removeReference();
+		if (g_hkStreambufFactoryInstance)
+			g_hkStreambufFactoryInstance->removeReference();
 		g_hkStreambufFactoryInstance = 0;
 
 		hkMonitorStream::quit();
