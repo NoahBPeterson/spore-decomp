@@ -3039,12 +3039,14 @@ struct RefMap {
     CountedRes** FindOrInsert(const uint32_t* key);
 };
 struct ENode { uint32_t pad[3]; RefObj* value; ENode* next; };
+struct EIter_a27660 { ENode* mpNode; ENode** mpBucket; };
 struct ETable {
     char pad0[4];
     void** mpBuckets;       // +4
     uint32_t mnBuckets;     // +8
     uint32_t mnElements;    // +0xc
     HIter_s00a2_6e10* erase(HIter_s00a2_6e10* out, ENode* node, ENode** bucket);
+    EIter_a27660 DoErase(EIter_a27660 i);   // 0x00a27660 (eastl erase(iterator))
 };
 struct SubNode_s00a2_6e10 { void* link; uint32_t key; void* pad; char* sub; SubNode_s00a2_6e10* next; };
 struct SubTable {
@@ -7320,29 +7322,31 @@ CountedRes** RefMap::FindOrInsert(const uint32_t* key)
 }
 
 // @ 0x00a27660
-HIter_s00a2_6e10* ETable::erase(HIter_s00a2_6e10* out, ENode* node, ENode** bucket)
+EIter_a27660 ETable::DoErase(EIter_a27660 i)
 {
-    out->bucket = (void**)bucket;
-    out->node = node->next;
-    while (out->node == 0) {
-        out->bucket = (void**)((char*)out->bucket + 4);
-        out->node = *(void**)out->bucket;
-    }
-    ENode* cur = *bucket;
-    if (cur == node) {
-        *bucket = cur->next;
+    EIter_a27660 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->next;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    ENode* pNode = i.mpNode;
+    ENode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->next;
     } else {
-        ENode* nx = cur->next;
-        while (nx != node) {
-            cur = nx;
-            nx = nx->next;
+        ENode* pNodeNext = pNodeCurrent->next;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->next;
         }
-        cur->next = nx->next;
+        pNodeCurrent->next = pNodeNext->next;
     }
-    if (node->value) node->value->Release();
-    operator delete(node);
-    mnElements--;
-    return out;
+    if (RefObj* const p = pNode->value)
+        p->Release();
+    operator delete(pNode);
+    --mnElements;
+    return iNext;
 }
 
 // @ 0x00a276e0
