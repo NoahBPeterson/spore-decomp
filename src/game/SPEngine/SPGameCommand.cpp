@@ -617,11 +617,13 @@ public:
         struct CmdIter {
             RbNode* mpNode;
             CmdIter(RbNode* p) : mpNode(p) {}
+            CmdIter(const CmdIter& x) : mpNode(x.mpNode) {}
         };
         struct InsertResult { RbNode* mpNode; bool mbInserted; };
         struct TrueType {};
         void DestroyNodes(RbNode* node);
         CmdIter erase(CmdIter position);
+        void find(RbNode** out, const uint32* key);   // 0x00e5c780, body below (same function as RbTreeBase::Find)
         InsertResult* DoInsertValue(InsertResult* out, const CommandInfoPair* value, TrueType t);   // 0x0068ba40
         ~CmdMap() { DestroyNodes(mAnchor.mpParent); }
     };
@@ -1004,11 +1006,30 @@ bool CommandServerView::GetCommandInfo(u32 id, WStr* name, WStr* param)
     return false;
 }
 
+// The fill value as retail's LTCG build sees it: an empty basic_string whose destructor folds away
+// (capacity known to be one past the shared empty buffer), but which still owns an unwind state.
+struct WStrFillTmp_68a460 {
+    wch* mpBegin;
+    wch* mpEnd;
+    wch* mpEndCap;
+    u32 mAllocator;
+    WStrFillTmp_68a460()
+    {
+        mpBegin = gEmptyWStr;
+        mpEnd = gEmptyWStr;
+        mpEndCap = (wch*)((char*)gEmptyWStr + 2);
+    }
+    ~WStrFillTmp_68a460() { if (sizeof(WStr) != 0x10) DtorFree(); }
+    void DtorFree();
+};
+
+struct WStrFalse_68a460 { WStrFalse_68a460() {} };
+void __cdecl WStrFillN_68a460(WStr* first, u32 n, const WStrFillTmp_68a460& value, WStrFalse_68a460);  // 0x00555c40
+
 // @ 0x0068a460
 WStrVec::WStrVec(u32 n, const EmptyAlloc& a)
 : VBase16(n, a) {
-    const WStr tmp;
-    Ins16(mpBegin, (void*)n, tmp, a);
+    WStrFillN_68a460(mpBegin, n, WStrFillTmp_68a460(), WStrFalse_68a460());
     mpEnd = (WStr*)((char*)mpBegin + n * 0x10);
 }
 
@@ -1576,17 +1597,39 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
     return false;
 }
 
+// eastl::rbtree<uint32, ...>::find (0x00e5c780, RbTreeBase::Find; matched source in match/slices/s00e5c250).
+// Its body is visible here so cl knows it keeps neither the out pointer nor &key: UnregisterCommand below
+// then reuses the dead id home for erase's result and loads the found node straight into edi.
+__declspec(noinline) void CommandServerImpl::CmdMap::find(RbNode** out, const uint32* key)
+{
+    RbNode* anchor = &mAnchor;
+    CmdInfoNode* n = (CmdInfoNode*)mAnchor.mpParent;
+    CmdInfoNode* lower = (CmdInfoNode*)anchor;
+    while (n) {
+        if (n->mKey >= *key) {
+            lower = n;
+            n = (CmdInfoNode*)n->mBase.mpLeft;
+        } else {
+            n = (CmdInfoNode*)n->mBase.mpRight;
+        }
+    }
+    if ((RbNode*)lower != anchor && *(const volatile uint32*)key >= lower->mKey)
+        *out = (RbNode*)lower;
+    else
+        *out = anchor;
+}
+
 // @ 0x0068bec0
 bool CommandServerImpl::UnregisterCommand(uint32 id)
 {
-    RbNode* it = &mCommandInfoMap.mAnchor;
-    mCommandInfoMap.Find(&it, &id);
-    RbNode* end = &mCommandInfoMap.mAnchor;
-    if (it == end)
-        return false;
-    ((ParamWalker*)this)->Walk((char*)&((CmdInfoNode*)it)->mnID, 0, 0);
-    mCommandInfoMap.erase(CmdMap::CmdIter(it));
-    return true;
+    RbNode* node;
+    mCommandInfoMap.find(&node, &id);
+    if (node != &mCommandInfoMap.mAnchor) {
+        ((ParamWalker*)this)->Walk((char*)&((CmdInfoNode*)node)->mnID, 0, 0);
+        mCommandInfoMap.erase(CmdMap::CmdIter(node));
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0068bf20
