@@ -4342,24 +4342,33 @@ extern "C" UFOElem* TCopyForward(UFOElem* first, UFOElem* last, UFOElem* dst) th
     }
     return d;}
 
+static inline void UFOAssign_1008850(UFOElem* d, const UFOElem* s)
+{
+    d->mpLink0c = s->mpLink0c;
+    d->mpLink10 = s->mpLink10;
+}
+// eastl::copy
+static inline UFOElem* UFOCopy_1008850(const UFOElem* first, const UFOElem* last, UFOElem* result)
+{
+    for (; first != last; ++result, ++first)
+        UFOAssign_1008850(result, first);
+    return result;
+}
+// eastl::destruct
+static inline void UFODestruct_1008850(UFOElem* first, UFOElem* last)
+{
+    for (; first < last; ++first)
+        first->Destroy(0);
+}
 // @ 0x01008850
 UFOElem* UFOArray::erase(UFOElem* first, UFOElem* last)
 {
-    UFOElem* dst = first;
-    if (last != this->mpEnd) {
-        UFOElem* src = last;
-        do {
-            dst->mpLink0c = src->mpLink0c;
-            dst->mpLink10 = src->mpLink10;
-            ++src;
-            ++dst;
-        } while (src != this->mpEnd);
-    }
-    for (UFOElem* p = dst; p < this->mpEnd; ++p)
-        p->Destroy(0);
-    this->mpEnd += last - first;
+    UFOElem* const position = UFOCopy_1008850(last, mpEnd, first);
+    UFODestruct_1008850(position, mpEnd);
+    mpEnd -= (last - first);
     return first;
 }
+
 
 // @ 0x010088e0
 UFOElem* TCopyBackward(UFOElem* first, UFOElem* last, UFOElem* dst)
