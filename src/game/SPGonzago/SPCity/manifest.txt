@@ -105,3 +105,6 @@
 ../src/game/SPGonzago/SPCity.cpp  ?sub_be9980@Sim@@QAEXH@Z  00be9980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?_E445@@YAXXZ  0132d6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?CopyBack@CityVec50@@QAEPAUCityBubble@@PAU2@0@Z  00bdeb10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8f60@@YIDPAUcCity@@PAX@Z  00bd8f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdbaa0@CStub@@QAEXXZ  00bdbaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?RemoveOwner@SimData@@QAEXXZ  00be0f20  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

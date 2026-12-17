@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 00983940  22  BasicFactory_ScrollbarDrawable::CreateInstance: complete; dead base-vptr stores / zero-register differ; difftest PASS after annotating the three ScrollbarDrawable vtable externs
 009844c0  206 Refresh: complete; float temp scheduling / min() ref temps differ
-00984880  44  ComputeValueAtCursor: complete; cvtss2si result copy and half-size evaluation order differ
+00984880  44  other: W4 12-16: the current source uses raw __asm cvtss2si. Switching to #include "sse_helpers.h" with return minV + SseRoundToInt((float)(maxV-minV)*frac) makes the whole tail exact and drops the push ecx frame (24 diff lines, was 44+; W4p3/984880_best.cpp). Left over: retail does NOT CSE the thumb width. It computes (r[1][2]-r[1][0])*0.5 first, loads x, then recomputes r[1][2]-r[1][0] for the range. Not fixed by an explicit w local, /2.0f, inline Width() helpers, x-=half, or flags (SSE2 and GS- the same, no fp:fast worse). Maybe the half comes from a different expression or member in the original

@@ -2330,15 +2330,14 @@ u8 __cdecl FUN_00d93430(cObj* a1)
 // @ 0x00d934f0
 u8 __cdecl FUN_00d934f0(cObj* a1)
 {
-    cSub* sub = a1->mFB8;
-    cEntry* begin = sub->mB94;
-    cEntry* end = sub->mB98;
-    s32 count = (s32)(end - begin);
+    struct EntryVec { cEntry* b; cEntry* e; cEntry& operator[](int k) { return b[k]; } };
+    EntryVec& v = *(EntryVec*)&a1->mFB8->mB94;
+    s32 count = (s32)(v.e - v.b);
     for (s32 i = 0; i < count; i++) {
-        if (begin[i].key == a1->mFF0) {
-            if (begin[i].count > 0) {
+        if (a1->mFF0 == v[i].key) {
+            if (v[i].count > 0) {
                 a1->mFF0 = ((u32 (__thiscall*)(void*))VT(a1)[0x4c / 4])(a1);
-                begin[i].count -= 1;
+                v[i].count -= 1;
             }
             break;
         }
@@ -2349,19 +2348,20 @@ u8 __cdecl FUN_00d934f0(cObj* a1)
 // @ 0x00d93560
 u8 __cdecl FUN_00d93560(cObj* a1)
 {
-    cSub* sub = a1->mFB8;
-    cEntry* begin = sub->mB80;
-    cEntry* end = sub->mB84;
-    s32 count = (s32)(end - begin);
+    struct EntryVec { cEntry* b; cEntry* e; cEntry& operator[](int k) { return b[k]; } };
+    EntryVec& v = *(EntryVec*)&a1->mFB8->mB80;
+    s32 count = (s32)(v.e - v.b);
+    u8 r = 0;
     for (s32 i = 0; i < count; i++) {
-        if (begin[i].count > 0) {
-            a1->mFF0 = begin[i].key;
-            begin[i].count -= 1;
+        if (v[i].count > 0) {
+            a1->mFF0 = v[i].key;
+            v[i].count -= 1;
             MOPS(a1)->FUN_00c12310(0x4fe76c4, 0xffffffff, 0);
-            return 1;
+            r = 1;
+            break;
         }
     }
-    return 0;
+    return r;
 }
 
 // @ 0x00d935d0

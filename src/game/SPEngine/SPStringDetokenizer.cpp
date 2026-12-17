@@ -29,6 +29,7 @@ __declspec(dllimport) wchar16* __cdecl wcschr(const wchar16* s, wchar16 c);
 extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
 extern "C" unsigned __cdecl wcslen(const wchar_t* s);
 inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
+inline void __cdecl operator delete(void*, void*) throw() {}
 extern wchar16 gEmptyStringRep[2];   // 0x01667bac: eastl empty-string rep
 namespace eastl {
 struct string16_s006b_5770 {
@@ -465,21 +466,10 @@ bool App::cStringDetokenizer::ProcessStringEx(const wchar16* pStr, eastl::string
 // @ 0x006b5f80
 void App::TranslatorVector::push_back(const intrusive_ptr& v)
 {
-    SlotGuard guard;                 // SEH: destroy the new slot if AddRef throws
-    guard.mpSlot = 0;
-    if (mpEnd < mpCapacity) {
-        intrusive_ptr* slot = mpEnd;
-        mpEnd = slot + 1;
-        guard.mpSlot = slot;
-        if (slot) {
-            ITokenTranslator* p = v.ptr;
-            slot->ptr = p;
-            if (p)
-                p->AddRef();
-        }
-    } else {
+    if (mpEnd < mpCapacity)
+        ::new((void*)mpEnd++) intrusive_ptr(v);
+    else
         DoInsertValue(mpEnd, &v);
-    }
 }
 
 // @ 0x006b6000

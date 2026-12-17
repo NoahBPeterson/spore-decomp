@@ -1460,22 +1460,39 @@ void cSwarmThis::Sub_7d6c10(int arg)
     }
 }
 
+// 0x007d5aa0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct ElemTag {};
+template <typename It> struct ElemGenIter {
+    It mIterator;
+    ElemGenIter() : mIterator(It()) {}
+    explicit ElemGenIter(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+ElemGenIter<cElement*> __cdecl ElemUninitCopy(ElemGenIter<const cElement*> first, ElemGenIter<const cElement*> last,
+                                                           ElemGenIter<cElement*> result, ElemTag tag);
+static __forceinline cElement* ElemUninitCopyNoTag(const cElement* first, const cElement* last, cElement* result)
+{
+    ElemTag tag;
+    const ElemGenIter<cElement*> i(ElemUninitCopy(ElemGenIter<const cElement*>(first), ElemGenIter<const cElement*>(last),
+                                                               ElemGenIter<cElement*>(result), tag));
+    return i.base();
+}
 // @ 0x007d7080
+// eastl::vector<cElement>::operator= (cElement has a trivial destructor, so no destroy calls).
 CElementVector& CElementVector::operator=(const CElementVector& x)
 {
-    if (this != &x) {
-        size_type n = (size_type)(x.mpEnd - x.mpBegin);
-        if ((size_type)(mpCapacity - mpBegin) < n) {
-            cElement* pNew = AllocElementArray(n, x.mpBegin, x.mpEnd);
-            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+    if (&x != this) {
+        const size_type n = (size_type)(x.mpEnd - x.mpBegin);
+        if (n > (size_type)(mpCapacity - mpBegin)) {
+            cElement* const pNewData = AllocElementArray(n, x.mpBegin, x.mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
                 operator delete[](mpBegin);
-            mpBegin = pNew;
-            mpCapacity = pNew + n;
-        } else if ((size_type)(mpEnd - mpBegin) < n) {
-            size_type nOld = (size_type)(mpEnd - mpBegin);
-            AssignElements(x.mpBegin, x.mpBegin + nOld, mpBegin);
-            cElement* cur = mpEnd;
-            UninitCopyElements(&cur, x.mpBegin + nOld, x.mpEnd, mpEnd);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (size_type)(mpEnd - mpBegin)) {
+            AssignElements(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            ElemUninitCopyNoTag(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
             AssignElements(x.mpBegin, x.mpEnd, mpBegin);
         }
@@ -1518,16 +1535,25 @@ void AssignValueRange(cSplitInstanceList* first, cSplitInstanceList* last, const
     }
 }
 
+// eastl::vector<cSplitInstanceList>::resize: DoInsertValues(mpEnd, n - size(), value_type()) or erase.
+// The value_type() temporary: mNextFree = -1, an empty element vector (begin/end/capacity, allocator
+// not touched), mExtra = 0; its inline destructor frees the vector buffer.
+struct SplitListTemp_s007d7560 {
+    int   mNextFree;
+    void* mpBegin; void* mpEnd; void* mpCapacity; int mAlloc;
+    int   mUnk14;
+    int   mExtra;
+    SplitListTemp_s007d7560() : mNextFree(-1), mpBegin(0), mpEnd(0), mpCapacity(0), mExtra(0) {}
+    ~SplitListTemp_s007d7560() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+
 // @ 0x007d7560
 void ListVector::resize(size_type n)
 {
-    const size_type nSize = (size_type)(mpEnd - mpBegin);
-    if (n > nSize) {
-        cSplitInstanceList value;
-        DoInsertValues(mpEnd, n - nSize, value);
-    } else {
+    if (n > (size_type)(mpEnd - mpBegin))
+        DoInsertValues(mpEnd, n - (size_type)(mpEnd - mpBegin), (const cSplitInstanceList&)SplitListTemp_s007d7560());
+    else
         erase(mpBegin + n, mpEnd);
-    }
 }
 
 // @ 0x007d7ce0

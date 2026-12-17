@@ -1465,12 +1465,15 @@ void __cdecl f715090(int* first, int* last, int cmp)
 // @ 0x007150d0
 void __cdecl f7150d0(int* first, int* last, Cmp4 cmp)
 {
-    if (last - first <= 1)
-        return;
-    for (int* it = last - 1; it > first; --it) {
-        int value = *it;
-        *it = *first;
-        adjust_heap(first, 0, (int)(it - first), 0, value, cmp);
+    if ((last - first) > 1) {
+        const uint32_t** base = cmp.mpBase;
+        do {
+            const int temp = *(last - 1);
+            *(last - 1) = *first;
+            Cmp4 c; c.mpBase = base;
+            adjust_heap(first, 0, (int)(last - first) - 1, 0, temp, c);
+            --last;
+        } while ((last - first) > 1);
     }
 }
 
