@@ -1216,24 +1216,25 @@ void __fastcall FUN_00ea1570(cCityMusicEditor_s00ea_0910* self)
 // @ 0x00ea1710
 char cCityMusicHandler::HandleMessage(int id, Message* msg)
 {
-    if (id == 0xf62def) {
+    bool handled = false;
+    switch (id) {
+    case 0xf62def: {
         ReloadArgs v;
         v.a = msg->mField18;
         v.b = msg->mType;
         v.c = msg->mField10;
-        char ok = Config()->Reload(v) ? 1 : 0;
-        if (ok)
+        handled = Config()->Reload(v);
+        if (handled)
             FUN_00ea1570(Editor());
-        return ok;
+        break;
     }
-    if (id == 0x510b72f) {
-        if ((void*)Editor()->mpPlayer != (void*)msg) {
-            return 0;
-        }
-        Editor()->Redraw();
-        return 1;
+    case 0x510b72f:
+        handled = (void*)Editor()->mpPlayer == (void*)msg;
+        if (handled)
+            Editor()->Redraw();
+        break;
     }
-    return 0;
+    return handled;
 }
 
 // @ 0x00ea17b0
