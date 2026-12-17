@@ -26,3 +26,4 @@
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?AddPlantSpecies@cSimPlanetLowLOD_s00c7_ff90@SP@@QAE_NPAUtSpeciesKey@@@Z  00c809d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7ed00@CS@@QAEXPAH0@Z  00c7ed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e1c0@@YG_NPAH0@Z  00c7e1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7f4c0@@YIHPAX0PAH@Z  00c7f4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
