@@ -55,7 +55,7 @@ struct EffectsMgr {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
     virtual void v8(); virtual void v9(); virtual void v10();
-    virtual bool CreateEffect(int key, int unused, IEffect** out);   // 0x2c
+    virtual bool CreateEffect(unsigned long long id, IEffect** out);  // 0x2c
 };
 EffectsMgr* SP_EffectsManager();            // @0x67ddd0
 
@@ -73,7 +73,14 @@ struct Node {               // hash node: key, value, next
     Node*    next;
     __forceinline ~Node() {}
 };
+struct RefPtr_45b660 {
+    IEffect* mpObject;
+    __forceinline RefPtr_45b660(const RefPtr_45b660& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct NodeValue_45b660 { int key; RefPtr_45b660 value; };
+__forceinline void* operator new(size_t, void* p) { return p; }
 struct Iter { Node* node; Node** bucket; };
+struct FalseTag_45b290 {};
 inline bool operator!=(const Iter& a, const Iter& b) { return a.node != b.node; }
 
 struct EffectTable {        // lives at cSummarizer+8
@@ -111,7 +118,7 @@ struct HTable {
     Iter* erase(Iter* out, Iter it);                    // @0x45b3e0
     void  clearBuckets(Node** b, uint32_t n);           // @0x45b750
     Node** at(int* key);                                // @0x45b290
-    void  FUN_0045b4c0(Iter* out, void* pair, int unused); // @0x45b4c0 insert (thiscall, 3 args)
+    void  FUN_0045b4c0(Iter* out, void* pair, struct FalseTag_45b290 tag); // @0x45b4c0 insert (thiscall, 3 args)
     Node* allocNode(void* pair);                        // @0x45b660
     void  freeNode(Node* n);                            // @0x45b6f0
 };
@@ -172,50 +179,101 @@ cContentValidationSummarizer::~cContentValidationSummarizer()
     (void)pos;
 }
 
+namespace sc_45ab30 {
+struct ItBase {
+    Node* node; Node** bucket;
+    ItBase() {}
+    ItBase(Node* n, Node** pb) : node(n), bucket(pb) {}
+};
+struct It : ItBase {
+    It() {}
+    It(Node** pb) : ItBase(*pb, pb) {}
+    It(const It& o) : ItBase(o.node, o.bucket) {}
+    bool operator!=(const It& o) const { return node != o.node; }
+};
+inline IEffect*& ValueOf(const It& i) { Node* node = i.node; return node->value.mpObject; }
+struct Tbl : HTable {
+    It Begin();                                   // @0x564140
+    It End() { return It(buckets + nbuckets); }
+    It Erase(It pos);                             // @0x45b3e0
+    void Clear() { clearBuckets(buckets, nbuckets); count = 0; }
+};
+}
+
 // @ 0x45ab30
 void cContentValidationSummarizer::ClearAll()
 {
-    Iter it;
-    table.begin(&it);              // 0x564140
-    while (it != table.end()) {
-        Node* node = it.node;
-        IEffect* pEffect = node->value;
+    using namespace sc_45ab30;
+    ScratchSlots<6>();
+    It it = static_cast<Tbl*>(&table)->Begin();
+    while (it != static_cast<Tbl*>(&table)->End()) {
+        IEffect* pEffect = ValueOf(it);
         pEffect->Stop(1);
-        Iter tmp;
-        it = *table.erase(&tmp, it);
+        it = static_cast<Tbl*>(&table)->Erase(it);
     }
-    table.clearBuckets(table.buckets, table.nbuckets);
-    table.count = 0;
+    static_cast<Tbl*>(&table)->Clear();
+}
+
+namespace pl_45ac20 {
+struct EffPtr {
+    IEffect* mp;
+    EffPtr(IEffect* p = 0) : mp(p) { if (mp) mp->AddRef(); }
+    ~EffPtr() { if (mp) mp->Release(); }
+    IEffect* operator->() const { return mp; }
+    operator IEffect*() const { return mp; }
+    IEffect** operator&() { if (mp) { IEffect* t = mp; mp = 0; t->Release(); } return &mp; }
+    EffPtr& operator=(const EffPtr& o) { return operator=(o.mp); }
+    EffPtr& operator=(IEffect* p)
+    {
+        if (p != mp) {
+            IEffect* old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct ItBase {
+    Node* node; Node** bucket;
+    ItBase() {}
+    ItBase(Node* n, Node** pb) : node(n), bucket(pb) {}
+};
+struct It : ItBase {
+    It() {}
+    It(Node** pb) : ItBase(*pb, pb) {}
+    bool operator==(const It& o) const { return node == o.node; }
+};
+struct Tbl : HTable {
+    It Find(const int& key);                      // @0x421950
+    It End() { return It(buckets + nbuckets); }
+};
 }
 
 // @ 0x45ac20
 IEffect* cContentValidationSummarizer::Play(int key, int mode, void* msg, int key2)
 {
-    IEffect* eff = 0;
-    EffectsMgr* mgr = SP_EffectsManager();
-    if (eff) { IEffect* t = eff; eff = 0; t->Release(); }
-    if (mgr->CreateEffect(key, 0, &eff)) {
+    using namespace pl_45ac20;
+    EffPtr eff;
+    if (SP_EffectsManager()->CreateEffect((unsigned int)key, &eff)) {
+        ScratchSlots<12>();
         eff->SetTransform(msg);
         eff->Start(0);
-        if (mode == 1) {
+        switch (mode) {
+        default:
+            break;
+            break;  // the second (dead) break is in the retail code: a separate jmp to the end
+        case 1:
             if (key2 != 0) key = key2;
-            Iter it;
-            table.find(&it, &key);
-            if (it.node == *(&table.buckets[table.nbuckets])) {
-                IEffect** slot = (IEffect**)table.at(&key);
-                IEffect* cur = eff;
-                IEffect* old = *slot;
-                if (cur != old) {
-                    if (cur) ((IRefObj*)cur)->AddRef();
-                    *slot = cur;
-                    if (old) old->Release();
-                }
+            It it = static_cast<Tbl*>(&table)->Find(key);
+            if (it == static_cast<Tbl*>(&table)->End()) {
+                ScratchSlots<27>();
+                *(EffPtr*)table.at(&key) = eff;
             }
+            break;
         }
     }
-    IEffect* ret = eff;
-    if (eff) eff->Release();
-    return ret;
+    return eff;
 }
 
 // 0x0045ae10: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045ae10/s0045ae10.cpp
@@ -228,13 +286,10 @@ void cContentValidationSummarizer::Play0(int key, int mode)
 void cContentValidationSummarizer::PlayFrom(int key, int mode, char* src, int key2)
 {
     XformMsg m;
+    ScratchSlots<10>();
     if (src) {
-        m.pos[0] = *(float*)(src + 0x48);
-        m.pos[1] = *(float*)(src + 0x4c);
-        m.pos[2] = *(float*)(src + 0x50);
-        m.flags |= 4; m.count += 1;
-        for (int i = 0; i < 9; i++) m.mat[i] = *(uint32_t*)(src + 0x60 + i * 4);
-        m.flags |= 2; m.count += 1;
+        m.SetPos(((TransformSource*)src)->position);
+        m.SetMat(((TransformSource*)src)->rotation);
     }
     Play(key, mode, &m, key2);
 }
@@ -298,16 +353,36 @@ void cContentValidationSummarizer::SetEnabled(int key, bool b)
     if (e) e->SetIsHidden(!b);
 }
 
+namespace rm_45b150 {
+struct ItBase {
+    Node* node; Node** bucket;
+    ItBase() {}
+    ItBase(Node* n, Node** pb) : node(n), bucket(pb) {}
+};
+struct It : ItBase {
+    It() {}
+    It(Node** pb) : ItBase(*pb, pb) {}
+    It(const It& o) : ItBase(o.node, o.bucket) {}
+    bool operator!=(const It& o) const { return node != o.node; }
+};
+inline IEffect*& ValueOf(const It& i) { Node* node = i.node; return node->value.mpObject; }
+struct Tbl : HTable {
+    It Find(const int& key);                      // @0x421950
+    It End() { return It(buckets + nbuckets); }
+    It Erase(It pos);                             // @0x45b3e0
+};
+}
+
 // @ 0x45b150
 void cContentValidationSummarizer::Remove(int key)
 {
-    Iter it;
-    table.find(&it, &key);
-    Node* endNode = *(&table.buckets[table.nbuckets]);
-    if (it.node != endNode) {
-        it.node->value->Stop(1);
-        Iter tmp;
-        table.erase(&tmp, it);
+    using namespace rm_45b150;
+    ScratchSlots<14>();
+    It it = static_cast<Tbl*>(&table)->Find(key);
+    if (it != static_cast<Tbl*>(&table)->End()) {
+        IEffect* pEffect = ValueOf(it);
+        pEffect->Stop(1);
+        static_cast<Tbl*>(&table)->Erase(it);
     }
 }
 
@@ -320,21 +395,45 @@ IEffect* cContentValidationSummarizer::Find(int key)
     return it.node->value;
 }
 
+namespace ht_45b290 {
+struct RefPtr {
+    IEffect* mpObject;
+    RefPtr() : mpObject(0) {}
+    RefPtr(const RefPtr& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+};
+struct ValuePair {
+    int first; RefPtr second;
+    ValuePair(const int& k, const RefPtr& v) : first(k), second(v) {}
+};
+struct ItBase {
+    Node* node; Node** bucket;
+    ItBase() {}
+    ItBase(Node* n, Node** pb) : node(n), bucket(pb) {}
+};
+struct It : ItBase {
+    It() {}
+    It(Node** pb) : ItBase(*pb, pb) {}
+    bool operator!=(const It& o) const { return node != o.node; }
+};
+struct InsertRet { It first; bool second; };
+struct Table : HTable {
+    It End() { return It(buckets + nbuckets); }
+    InsertRet DoInsertValue(const ValuePair& v, FalseTag_45b290 tag);   // @0x45b4c0
+    InsertRet Insert(const ValuePair& v) { return DoInsertValue(v, FalseTag_45b290()); }
+};
+}
+
 // @ 0x45b290
 Node** HTable::at(int* key)
 {
-    Iter it;
-    find(&it, key);
-    if (it.node == *(&buckets[nbuckets])) {
-        struct { int key; IRefObj* a; IRefObj* b; } pair = { *key, 0, 0 };
-        Iter r;
-        FUN_0045b4c0(&r, &pair, 0);
-        Node** slot = (Node**)((char*)r.node + 4);
-        if (pair.b) pair.b->Release();
-        if (pair.a) pair.a->Release();
-        return slot;
-    }
-    return (Node**)((char*)it.node + 4);
+    using namespace ht_45b290;
+    It it;
+    ScratchSlots<13>();
+    find((Iter*)&it, key);
+    if (it != static_cast<Table*>(this)->End())
+        return (Node**)((char*)it.node + 4);
+    return (Node**)((char*)static_cast<Table*>(this)->Insert(ValuePair(*key, RefPtr())).first.node + 4);
 }
 
 // 0x0045b3e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045b3e0/s0045b3e0.cpp
@@ -363,14 +462,8 @@ extern void* Alloc(void* allocator, int size, int align, int flags);   // @0x42d
 // @ 0x45b660
 Node* HTable::allocNode(void* pairv)
 {
-    struct P { int key; IRefObj* val; };
-    P* pr = (P*)pairv;
     Node* n = (Node*)Alloc((char*)this + 0x1c, 0xc, 4, 0);
-    if (n) {
-        n->key = pr->key;
-        n->value = (IEffect*)pr->val;
-        if (n->value) n->value->AddRef();
-    }
+    new (n) NodeValue_45b660(*(const NodeValue_45b660*)pairv);
     n->next = 0;
     return n;
 }
@@ -405,7 +498,7 @@ void HTable::clearBuckets(Node** b, uint32_t n)
 // ---------------------------------------------------------------------------
 // ColladaExport (0x150 bytes), layout shared with slice s004629e0.
 // ---------------------------------------------------------------------------
-struct VAlloc { char b; };              // empty allocator tag (distinct temp per member)
+struct VAlloc { char b; VAlloc() {} };            // empty allocator tag (distinct temp per member)
 
 struct AllocObj {                       // allocator sub-object at +0xc of a vector
     uint32_t mA, mB;                    // +0x00, +0x04
@@ -417,8 +510,7 @@ struct VecHdr {                         // vector header + sp_vector_allocator (
     void*    mpEnd;                     // +0x04
     void*    mpCapacity;                // +0x08
     AllocObj mAllocator;                // +0x0c
-    VecHdr() { ctor(VAlloc()); }
-    VecHdr(const VAlloc& alloc) { ctor(alloc); }
+    VecHdr(const VAlloc& alloc = VAlloc()) { ctor(alloc); }
     void ctor(const VAlloc& alloc);     // 0x540470  (empty the three pointers)
     void dtor4();                       // 0x425990  (4-byte elements: int/uint32/pointer)
     void dtor8();                       // 0x45daf0  (8-byte elements)
@@ -433,7 +525,7 @@ struct PadVec {                         // 0x14: vector whose allocator is const
     void*    mpEnd;                     // +0x04
     void*    mpCapacity;                // +0x08
     AllocObj mAllocator;                // +0x0c
-    PadVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAllocator.ctor(VAlloc()); }
+    PadVec(const VAlloc& alloc = VAlloc()) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAllocator.ctor(alloc); }
     void dtor64();                      // 0x45d750
 };
 
@@ -442,7 +534,7 @@ struct WString {
     void*    mpEnd;                     // +0x04
     void*    mpCapacity;                // +0x08
     uint32_t mAllocator;                // +0x0c
-    WString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; SetEmpty(); }
+    WString(const VAlloc& = VAlloc()) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; SetEmpty(); }
     void SetEmpty();                    // 0x45dac0
     void Free();                        // 0x4237d0
 };

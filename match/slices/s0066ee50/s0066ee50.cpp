@@ -542,20 +542,20 @@ bool MissionCard::FUN_0066f5c0(void* unused, MissionMsg* msg)
 void MissionCard::FUN_0066f8e0(char on, int unused, int keyLo, int keyHi)
 {
     void** slot = (void**)((char*)this + 0xb0);
-    int*   idp  = (int*)((char*)this + 0x20);
-    for (int i = 2; i != 0; --i, ++slot, idp += 10) {
+    volatile int* idp = (volatile int*)((char*)this + 0x20);   // re-read each pass: retail loads both keys into registers before comparing
+    for (int i = 0; i < 2; ++i, ++slot, idp += 10) {
         if (idp[0] == keyLo && idp[1] == keyHi) {
             void* w1 = slot[-2];
             if (w1) ((FnVoidII)VT(w1)[0x7c / 4])(w1, 1, 0);
-            if (on == 0) {
-                void* w2 = slot[-4];
-                if (w2) ((FnVoidII)VT(w2)[0x7c / 4])(w2, 1, 1);
-                UI::CalloutMessageBox(0, g_15282c0);
-            } else {
+            if (on != 0) {
                 void* w3 = slot[0];
                 if (w3) ((FnVoidII)VT(w3)[0x7c / 4])(w3, 1, 1);
                 void* server = FUN_0067dcc0();
                 ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x53dd093, 0, 0);
+            } else {
+                void* w2 = slot[-4];
+                if (w2) ((FnVoidII)VT(w2)[0x7c / 4])(w2, 1, 1);
+                UI::CalloutMessageBox(0, g_15282c0);
             }
         }
     }

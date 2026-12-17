@@ -988,66 +988,58 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
 // @ 0x00f52b80
 void ParseEffectLifetimeOptions(EA::ArgScript::cArguments* args, EffectParams& out, cArgParser& eval)
 {
+    struct Vec2 { float x, y; };
     int count;
     const char* const* p;
-    unsigned short u16;
-    bool hasMode = true;
-
-    p = args->OptionArguments("loop", &count, 1, 2);
-    if (p != 0) {
+    if ((p = args->OptionArguments("loop", &count, 1, 2)) != 0)
+    {
         out.m_value = eval.ToFloat(p[0]);
-        u16 = (count > 1) ? eval.ToUShort(p[1]) : 0;
-    } else {
-        p = args->OptionArguments("single", &count, 0, 1);
-        if (p != 0) {
-            out.m_value = (count > 0) ? eval.ToFloat(p[0]) : 0.01f;
-            u16 = 1;
-        } else {
-            p = args->OptionArguments("sustain", &count, 1, 2);
-            if (p != 0) {
-                out.m_flags |= 4;
-            } else {
-                p = args->OptionArguments("hold", &count, 1, 2);
-                if (p != 0) {
-                    out.m_flags |= 0x10000000;
-                } else {
-                    p = args->OptionArguments("kill", &count, 1, 2);
-                    if (p != 0)
-                        out.m_flags |= 0x8000000;
-                    else
-                        hasMode = false;
-                }
-            }
-            if (hasMode) {
-                out.m_value = eval.ToFloat(p[0]);
-                u16 = (count > 1) ? eval.ToUShort(p[1]) : 1;
-            }
-        }
+        if (count > 1) out.m_7c = eval.ToUShort(p[1]); else out.m_7c = 0;
     }
-    if (hasMode)
-        out.m_7c = u16;
+    else if ((p = args->OptionArguments("single", &count, 0, 1)) != 0)
+    {
+        if (count > 0) out.m_value = eval.ToFloat(p[0]); else out.m_value = 0.01f;
+        out.m_7c = 1;
+    }
+    else if ((p = args->OptionArguments("sustain", &count, 1, 2)) != 0)
+    {
+        out.m_flags |= 4;
+        out.m_value = eval.ToFloat(p[0]);
+        if (count > 1) out.m_7c = eval.ToUShort(p[1]); else out.m_7c = 1;
+    }
+    else if ((p = args->OptionArguments("hold", &count, 1, 2)) != 0)
+    {
+        out.m_flags |= 0x10000000;
+        out.m_value = eval.ToFloat(p[0]);
+        if (count > 1) out.m_7c = eval.ToUShort(p[1]); else out.m_7c = 1;
+    }
+    else if ((p = args->OptionArguments("kill", &count, 1, 2)) != 0)
+    {
+        out.m_flags |= 0x8000000;
+        out.m_value = eval.ToFloat(p[0]);
+        if (count > 1) out.m_7c = eval.ToUShort(p[1]); else out.m_7c = 1;
+    }
 
-    if (args->HasFlag("sizeScale"))   out.m_flags |= 0x100;
-    if (args->HasFlag("areaScale"))   out.m_flags |= 0x200;
-    if (args->HasFlag("volumeScale")) out.m_flags |= 0x400;
+    if (args->HasFlag("sizeScale"))
+        out.m_flags |= 0x100;
+    if (args->HasFlag("areaScale"))
+        out.m_flags |= 0x200;
+    if (args->HasFlag("volumeScale"))
+        out.m_flags |= 0x400;
 
-    p = args->OptionArguments("speedScale", 1);
-    if (p != 0)
+    if ((p = args->OptionArguments("speedScale", 1)) != 0)
         out.m_speedScale = eval.ToFloat(p[0]);
 
+    Vec2 d;
     const char* const* q = args->OptionArguments("delay", &count, 1, 0x7fffffff);
     if (q != 0) {
-        float vec[2];
-        float* v = ParseVector2(vec, &eval, (const char***)&q, count);
-        out.m_delayX = v[0];
-        out.m_delayY = v[1];
+        float* v = ParseVector2(&d.x, &eval, (const char***)&q, count);
+        *reinterpret_cast<Vec2*>(&out.m_delayX) = *reinterpret_cast<Vec2*>(v);
     }
     q = args->OptionArguments("trigger", &count, 1, 0x7fffffff);
     if (q != 0) {
-        float vec[2];
-        float* v = ParseVector2(vec, &eval, (const char***)&q, count);
-        out.m_triggerX = v[0];
-        out.m_triggerY = v[1];
+        float* v = ParseVector2(&d.x, &eval, (const char***)&q, count);
+        *reinterpret_cast<Vec2*>(&out.m_triggerX) = *reinterpret_cast<Vec2*>(v);
     }
 }
 

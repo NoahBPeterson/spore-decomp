@@ -1,2 +1,1 @@
-00530db0 999 schedule: behaves like retail (fill_n 0x52c8f0 and copy 0x4554f0 helpers, uninitialized_copy 0x5311a0, element-count capacity test); /Od inline temporaries and frame layout still differ
 005313e0  82   Stop: loop/deref temp slots and GetPaintSystem path differ

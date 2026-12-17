@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "map_index.h"
 #include "game/types.h"
 #include <xmmintrin.h>
 #include <string.h>
@@ -94,30 +95,6 @@ struct ScaleInfo
 // ---- items of slice s006d8880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl acos(double);
 extern "C" double __cdecl sqrt(double);
-struct RBNode
-{
-    RBNode* mpLeft;     // +0
-    RBNode* mpRight;    // +4
-    RBNode* mpParent;   // +8
-    uint32_t mColour;   // +c
-    int mKey;           // +10   value follows at +14
-};
-struct RBTree
-{
-    uint32_t mPad;      // +0
-    RBNode anchor;      // +4
-    void* FindOrInsert(const int* pKey);   // 0x006d95e0
-};
-struct TrueTypeTag { bool b; };
-struct MapEntry
-{
-    int mKey;       // stored at node +0x10
-    int mMapped;    // stored at node +0x14
-};
-struct TreeInsert
-{
-    void* DoInsertValue(void** out, RBNode* position, const MapEntry* value, TrueTypeTag tag);
-};
 struct VecElem
 {
 };
@@ -682,36 +659,8 @@ bool Bake_6d35a0(float* out, int count, ElemTable* table, BakeEntry* entries, St
     return true;
 }
 
-// @ 0x006d95e0
-void* RBTree::FindOrInsert(const int* pKey)
-{
-    RBNode* endNode = &this->anchor;
-    RBNode* lower = endNode;
-    RBNode* node = this->anchor.mpParent;    // root
-    if (node != 0)
-    {
-        do
-        {
-            if (node->mKey < *pKey)
-                node = node->mpLeft;
-            else
-            {
-                lower = node;
-                node = node->mpRight;
-            }
-        } while (node != 0);
-    }
-    if (lower == endNode || *pKey < lower->mKey)
-    {
-        MapEntry entry = { *pKey, 0 };
-        void* result = 0;
-        TrueTypeTag tag;
-        tag.b = false;
-        ((TreeInsert*)this)->DoInsertValue(&result, lower, &entry, tag);
-        return (char*)result + 0x14;
-    }
-    return (char*)lower + 0x14;
-}
+// @ 0x006d95e0 ??A?$Map@HH@MapIndex@@QAEAAHABH@Z
+template int& MapIndex::Map<int, int>::operator[](const int&);
 
 // @ 0x006d9660
 void HandleVec::Insert(uint32_t position, uint32_t value)

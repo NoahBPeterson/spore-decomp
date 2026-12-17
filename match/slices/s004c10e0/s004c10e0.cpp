@@ -231,6 +231,74 @@ extern "C" void* __cdecl FUN_011e073e(void* dst, int c, uint32_t n);            
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, uint32_t n);       // 0x011e0744 memcpy
 void __cdecl operator_delete__(void* p);                                              // 0x00f47380
 
+// eastl's DoInsertValues helpers for bool, as retail's /Od body inlines them
+namespace bv_4c10e0 {
+struct true_type_ { true_type_() {} };
+struct has_trivial_relocate_ : true_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<bool*>
+    bool* mIterator;
+    explicit GenericIterator(bool* const& x) : mIterator(x) {}
+};
+extern "C++" GenericIterator __cdecl CopyGeneric(GenericIterator first, GenericIterator last, GenericIterator result);   // 0x004c6b30
+extern "C++" GenericIterator __cdecl FillNGeneric(GenericIterator first, uint32_t n, const bool& value);               // 0x004c6ae0
+inline GenericIterator copy(GenericIterator first, GenericIterator last, GenericIterator result)
+{
+    const bool bInputIsPointer = true;
+    const bool bCanBeMemmoved = true;
+    return CopyGeneric(first, last, result);
+}
+inline GenericIterator uninitialized_copy_impl(GenericIterator first, GenericIterator last, GenericIterator result, true_type_)
+{
+    return copy(first, last, result);
+}
+inline void uninitialized_copy(bool* first, bool* last, bool* result)
+{
+    const GenericIterator i(uninitialized_copy_impl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline GenericIterator uninitialized_fill_n_impl(GenericIterator first, uint32_t n, const bool& value, true_type_)
+{
+    return FillNGeneric(first, n, value);
+}
+inline void uninitialized_fill_n_ptr(bool* first, uint32_t n, const bool& value)
+{
+    uninitialized_fill_n_impl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+inline void CopyBackward(bool* first, bool* last, bool* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memmove(dest - (last - first), first, (uint32_t)(last - first));
+}
+inline void fill(bool* first, bool* last, const bool& value)
+{
+    FUN_011e073e(first, (unsigned char)value, (uint32_t)(last - first));
+}
+inline bool* UninitCopyImpl(const bool* first, const bool* last, bool* dest)
+{
+    return (bool*)FUN_011e0744(dest, first, (uint32_t)(last - first)) + (last - first);
+}
+inline bool* UninitCopyTrivial(bool* first, bool* last, bool* dest)
+{
+    bool* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator_delete__(pBlock);
+}
+inline void DoFree(bool* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(bool));
+}
+}  // namespace bv_4c10e0
+
 // @ 0x004c10e0 ?DoInsertValues@?$vector@_N@eastl@@QAEXPA_NIAB_N@Z  eastl::vector<bool,fixed_vector_allocator<1,16,1,0,1>>::DoInsertValues
 template <> void vector<bool>::DoInsertValues(bool* position, uint32_t n, const bool& value)
 {
@@ -238,32 +306,29 @@ template <> void vector<bool>::DoInsertValues(bool* position, uint32_t n, const 
         if (n > 0) {
             const bool temp = value;
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            bool* const pOldEnd = mpEnd;
-            int out;
+            bool* const pEnd = mpEnd;
             if (n < nExtra) {
-                FUN_004c6b30(&out, pOldEnd - n, pOldEnd, pOldEnd);
+                bv_4c10e0::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
                 mpEnd += n;
-                memmove(position + n, position, (uint32_t)((pOldEnd - n) - position));
-                FUN_011e073e(position, temp, (uint32_t)((position + n) - position));
+                bv_4c10e0::CopyBackward(position, pEnd - n, pEnd);
+                bv_4c10e0::fill(position, position + n, temp);
             } else {
-                FUN_004c6ae0(&out, (char*)mpEnd, (int)(n - nExtra), (char*)&temp);
+                bv_4c10e0::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
                 mpEnd += n - nExtra;
-                FUN_004c6b30(&out, position, pOldEnd, mpEnd);
+                bv_4c10e0::uninitialized_copy(position, pEnd, mpEnd);
                 mpEnd += nExtra;
-                FUN_011e073e(position, temp, (uint32_t)(pOldEnd - position));
+                bv_4c10e0::fill(position, pEnd, temp);
             }
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
-        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
         bool* const pNewData = nNewSize ? (bool*)FUN_0042dee0(&mAllocator, nNewSize, 1, 0) : 0;
-        int out;
-        bool* pNewEnd = (bool*)FUN_011e0744(pNewData, mpBegin, (uint32_t)(position - mpBegin)) + (position - mpBegin);
-        FUN_004c6ae0(&out, (char*)pNewEnd, (int)n, (char*)&value);
-        pNewEnd = (bool*)FUN_011e0744(pNewEnd + n, position, (uint32_t)(mpEnd - position)) + (mpEnd - position);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+        bool* pNewEnd = bv_4c10e0::UninitCopyTrivial(mpBegin, position, pNewData);
+        bv_4c10e0::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = bv_4c10e0::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
+        bv_4c10e0::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

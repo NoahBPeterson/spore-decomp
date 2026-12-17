@@ -469,30 +469,29 @@ struct Noun120 {
     virtual void v08(); virtual void v09(); virtual void v0a();
     virtual float* GetPos();                 // +0x2c (slot 11)
 };
+// @ 0x00ea7040
 void* __cdecl Ability_7040(void** range, float* ctx, char(__cdecl* pred)(void*))
 {
-    void** end = (void**)range[1];
-    void* result = 0;
-    float best = kFf;
-    for (void** it = (void**)range[0]; it != end; ++it)
-    {
-        void* o = *it;
-        if (pred(o))
-        {
-            Noun120* p = (Noun120*)((char*)o + 0x120);
+    void* pBest = 0;
+    float fBest = kFf;
+    void** pCur = (void**)range[0];
+    void** pEnd = (void**)range[1];
+    for (; pCur != pEnd; pCur++) {
+        void* pNoun = *pCur;
+        if (pred(pNoun)) {
+            Noun120* p = (Noun120*)((char*)pNoun + 0x120);
             float* pos = p->GetPos();
-            float dx = pos[0] - ctx[0];
-            float dy = pos[1] - ctx[1];
-            float dz = pos[2] - ctx[2];
-            float d2 = dx * dx + dy * dy + dz * dz;
-            if (best > d2)
-            {
-                result = o;
-                best = d2;
+            float fY = pos[1] - ctx[1];
+            float fX = pos[0] - ctx[0];
+            float fZ = pos[2] - ctx[2];
+            float fDist = (fX * fX + fY * fY) + fZ * fZ;
+            if (fDist < fBest) {
+                pBest = pNoun;
+                fBest = fDist;
             }
         }
     }
-    return result;
+    return pBest;
 }
 
 // ===========================================================================================================

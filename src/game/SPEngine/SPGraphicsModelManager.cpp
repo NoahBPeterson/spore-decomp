@@ -2833,12 +2833,20 @@ __forceinline const float* ValFloat_s0074_b170(Property* p)
     return &kDefaultFloatValue;
 }
 struct Quad { uint32_t v[4]; };
-extern "C" void ChunkFind(uint32_t* out, Quad a, Quad b, int key);            // 0x00745560
+struct ChunkIterator {
+    int*  mpCurrent;         // +0x00
+    int*  mpBegin;           // +0x04
+    int*  mpEnd;             // +0x08
+    int** mpCurrentArrayPtr; // +0x0c
+    ChunkIterator(const ChunkIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+};
+ChunkIterator ChunkFind(ChunkIterator first, ChunkIterator last, int key);   // 0x00745560
 struct Stub747190 { void* F(int*); };                                         // 0x00747190
 struct SlotList {
     char pad0[0x28c];
-    Quad mQ1;                                     // +0x28c
-    Quad mQ2;                                     // +0x29c
+    ChunkIterator mBegin;                              // +0x28c
+    ChunkIterator mEnd;                                // +0x29c
     void Find(void* key);
     void Erase(int* key);
 };
@@ -4068,21 +4076,18 @@ int SlotVec::next(int idx)
     return 0x3fffffff;}
 
 // @ 0x00745560
-void ChunkFind(uint32_t* out, int* cur, int* start, int* end, int** seg, int key)
+ChunkIterator ChunkFind(ChunkIterator first, ChunkIterator last, int key)
 {
-    while (cur != end && *cur != key) {
-        cur += 7;
-        if (cur == end) {
-            seg += 1;
-            cur = *seg;
-            end = cur + 0x38;
-            start = cur;
+    while (first.mpCurrent != last.mpCurrent && *first.mpCurrent != key) {
+        first.mpCurrent += 7;
+        if (first.mpCurrent == first.mpEnd) {
+            ++first.mpCurrentArrayPtr;
+            first.mpBegin = *first.mpCurrentArrayPtr;
+            first.mpEnd = first.mpBegin + 0x38;
+            first.mpCurrent = first.mpBegin;
         }
     }
-    out[2] = (uint32_t)end;
-    out[3] = (uint32_t)seg;
-    out[0] = (uint32_t)cur;
-    out[1] = (uint32_t)start;
+    return first;
 }
 
 // @ 0x007455e0
@@ -6616,10 +6621,9 @@ void SlotList::Find(void* key_)
 {
     char* self = (char*)this;
     int* key = (int*)key_;
-    int out[4];
-    ChunkFind((uint32_t*)out, mQ1, mQ2, key[0]);
-    if (out[0] != *(int*)(self + 0x29c)) {
-        ((Stub747190*)out[0])->F(key);
+    ChunkIterator found = ChunkFind(mBegin, mEnd, key[0]);
+    if (found.mpCurrent != mEnd.mpCurrent) {
+        ((Stub747190*)found.mpCurrent)->F(key);
         return;
     }
     ((Vec1c*)(self + 0x284))->DoInsert((const T1c*)key);
@@ -8096,7 +8100,8 @@ void __fastcall FUN_00753630(void* self, int, void* param)
                         *(uint32_t*)(base + 0x2a4), *(uint32_t*)(base + 0x2a8) };
           Quad qBegin = { *(uint32_t*)(base + 0x28c), *(uint32_t*)(base + 0x290),
                           *(uint32_t*)(base + 0x294), *(uint32_t*)(base + 0x298) };
-          ChunkFind(range, qBegin, qEnd, (int)job);
+          ChunkIterator r = ChunkFind(*(ChunkIterator*)&qBegin, *(ChunkIterator*)&qEnd, (int)job);
+          range[0] = (uint32_t)r.mpCurrent; range[1] = (uint32_t)r.mpBegin; range[2] = (uint32_t)r.mpEnd; range[3] = (uint32_t)r.mpCurrentArrayPtr;
           if (range[0] != *(uint32_t*)(base + 0x29c)) {
             ((FeedbackJobsLq*)found)->Start((void**)range[0]);
             helper_50180_00750180(base + 0x284, 0, range, range[0], range[1], range[2], range[3]);

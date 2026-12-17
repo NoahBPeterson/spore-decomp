@@ -39,47 +39,106 @@ struct VecU32 {
     void EraseRange(uint32_t* a, uint32_t* b);            // 0x004769B0
 };
 
+// eastl's DoInsertFromIterator helpers for uint32_t, as retail's /Od body inlines them
+namespace u32_42b9e0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct true_type_ { true_type_() {} };
+struct has_trivial_relocate_ : true_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<uint32_t*>
+    uint32_t* mIterator;
+    explicit GenericIterator(uint32_t* const& x) : mIterator(x) {}
+};
+GenericIterator CopyGeneric(GenericIterator first, GenericIterator last, GenericIterator result);   // 0x004d1240
+inline GenericIterator copy(GenericIterator first, GenericIterator last, GenericIterator result)
+{
+    const bool bInputIsPointer = true;
+    const bool bCanBeMemmoved = true;
+    return CopyGeneric(first, last, result);
+}
+inline GenericIterator uninitialized_copy_impl(GenericIterator first, GenericIterator last, GenericIterator result, true_type_)
+{
+    return copy(first, last, result);
+}
+inline void uninitialized_copy(uint32_t* first, uint32_t* last, uint32_t* result)
+{
+    const GenericIterator i(uninitialized_copy_impl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void copy_backward(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    g_13cc480(dest - (last - first), first, (uint32_t)((const char*)last - (const char*)first));
+}
+inline void copy(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memcpy(result, first, (uint32_t)((const char*)last - (const char*)first));
+}
+inline void advance(const uint32_t*& i, uint32_t n) { i += n; }
+inline uint32_t* UninitCopyImpl(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    return (uint32_t*)memcpy(dest, first, (uint32_t)((const char*)last - (const char*)first)) + (last - first);
+}
+inline uint32_t* UninitCopyTrivial(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    uint32_t* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlockN(void* p, uint32_t)
+{
+    void* pBlock = p;
+    FreeBlock(pBlock);
+}
+inline void DoFree(uint32_t* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlockN(p, n * sizeof(uint32_t));
+}
+}  // namespace u32_42b9e0
+
 // @ 0x0042B9E0
-void VecU32::InsertRange(uint32_t* pos, const uint32_t* first, const uint32_t* last, Empty tag) {
-    (void)tag;
-    if (first == last)
-        return;
-    uint32_t n = last - first;
-    if (n <= (uint32_t)(mCap - mEnd)) {
-        uint32_t elemsAfter = mEnd - pos;
-        uint32_t* oldEnd = mEnd;
-        if (n < elemsAfter) {
-            Empty tag;
-            UninitCopy4(&tag, mEnd - n, mEnd, mEnd);
-            mEnd += n;
-            g_13cc480(oldEnd - (elemsAfter - n), pos, (elemsAfter - n) * 4);
-            memcpy((void*)pos, first, (last - first) * 4);
+void VecU32::InsertRange(uint32_t* position, const uint32_t* first, const uint32_t* last, Empty tag) {
+    if (first != last) {
+        const uint32_t n = (uint32_t)(last - first);
+        if (n <= (uint32_t)(mCap - mEnd)) {
+            const uint32_t nExtra = (uint32_t)(mEnd - position);
+            uint32_t* const pEnd = mEnd;
+            if (n < nExtra) {
+                u32_42b9e0::ScratchSlots<1>();
+                u32_42b9e0::uninitialized_copy(mEnd - n, mEnd, mEnd);
+                mEnd += n;
+                u32_42b9e0::copy_backward(position, pEnd - n, pEnd);
+                u32_42b9e0::copy(first, last, position);
+            } else {
+                const uint32_t* iTemp = first;
+                u32_42b9e0::advance(iTemp, nExtra);
+                u32_42b9e0::uninitialized_copy((uint32_t*)iTemp, (uint32_t*)last, mEnd);
+                mEnd += n - nExtra;
+                u32_42b9e0::uninitialized_copy(position, pEnd, mEnd);
+                mEnd += nExtra;
+                u32_42b9e0::copy_backward(first, iTemp, position + nExtra);
+            }
         } else {
-            const uint32_t* mid = first + elemsAfter;
-            Empty tag;
-            UninitCopy4(&tag, (uint32_t*)mid, (uint32_t*)last, mEnd);
-            mEnd += n - elemsAfter;
-            Empty tag2;
-            UninitCopy4(&tag2, pos, oldEnd, mEnd);
-            mEnd += elemsAfter;
-            g_13cc480(pos, first, (mid - first) * 4);
+            const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
+            const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+            const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+            uint32_t* const pNewData = nNewSize ? AllocateBytes(&mAlloc, nNewSize * sizeof(uint32_t), 4, 0) : 0;
+            uint32_t* pNewEnd = u32_42b9e0::UninitCopyTrivial(mBegin, position, pNewData);
+            pNewEnd = CopyRange4(first, last, pNewEnd);
+            u32_42b9e0::ScratchSlots<17>();
+            pNewEnd = u32_42b9e0::UninitCopyTrivial(position, mEnd, pNewEnd);
+            u32_42b9e0::DoFree(mBegin, (uint32_t)(mCap - mBegin));
+            mBegin = pNewData;
+            mEnd = pNewEnd;
+            mCap = pNewData + nNewSize;
         }
-    } else {
-        uint32_t oldSize = mEnd - mBegin;
-        uint32_t grow = oldSize ? oldSize * 2 : 1;
-        uint32_t newSize = grow > oldSize + n ? grow : oldSize + n;
-        uint32_t* newBuf = newSize ? AllocateBytes(&mAlloc, newSize * 4, 4, 0) : 0;
-        uint32_t* cur = newBuf;
-        memcpy(cur, mBegin, (pos - mBegin) * 4);
-        cur += pos - mBegin;
-        cur = CopyRange4(first, last, cur);
-        memcpy(cur, pos, (mEnd - pos) * 4);
-        cur += mEnd - pos;
-        if (mBegin && mBegin[-1])
-            FreeBlock(mBegin);
-        mBegin = newBuf;
-        mEnd = cur;
-        mCap = newBuf + newSize;
     }
 }
 

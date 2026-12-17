@@ -3,3 +3,4 @@ slices/s00530db0/s00530db0.cpp  ?CreateDistributeEffect@@  00531220  /Od /Ob1 /M
 slices/s00530db0/s00530db0.cpp  ?SetWorld@cSPSkinPaintDistributeEffect@@  00531360  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00530db0/s00530db0.cpp  ?Start@cSPSkinPaintDistributeEffect@@  005313c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00530db0/s00530db0.cpp  ?uninitialized_copy@@YA?AUPairIter@@U1@00@Z  005311a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00530db0/s00530db0.cpp  ?DoInsertValues@VectorIF@@QAEXPAUPairIF@@IABU2@@Z  00530db0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-

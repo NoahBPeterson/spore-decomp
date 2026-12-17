@@ -2,3 +2,4 @@
 slices/s0050e850/s0050e850.cpp  ?erase@Vec12@@QAEPAUT12@@PAU2@0@Z  0050f740  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s0050e850/s0050e850.cpp  ??1VecBase@@QAE@XZ  0050f070  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s0050e850/s0050e850.cpp  ?HashWord@@YAII@Z  0050ea00  /Od /Ob1 /MD /Gy /TP /arch:SSE
+slices/s0050e850/s0050e850.cpp  ?DoInsertValue@Vec100@@QAEXPAUElem100@@ABU2@@Z  0050ed90  /Od /Ob1 /MD /Gy /TP /arch:SSE
