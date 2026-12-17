@@ -244,36 +244,58 @@ KeyVector& KeyVector::operator=(const KeyVector& x)
     return VectorAssignment::assign(*this, x);
 }
 
-// @ 0x00735fa0
-void FUN_00735fa0(int param_1, int param_2, int* param_3)
-{
-    if (param_2 != 0)
+// The 0x24-byte element: four words and an eastl::vector<uint32_t> (begin/end/capacity + 8-byte allocator),
+// copy-constructed by eastl::uninitialized_fill_n_impl (generic_iterator taken by value).
+struct U32VecBase_735fa0 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    int       mAllocator[2];
+    static uint32_t* DoAllocate(int n)
     {
-        int* piVar2 = (int*)(param_1 + 0x14);
-        do
-        {
-            if (piVar2 != (int*)0x14)
-            {
-                piVar2[-5] = param_3[0];
-                piVar2[-4] = param_3[1];
-                piVar2[-3] = param_3[2];
-                piVar2[-2] = param_3[3];
-                int iVar3 = (param_3[5] - param_3[4]) >> 2;
-                void* pvVar1 = 0;
-                if (iVar3 != 0)
-                    pvVar1 = EAAlloc(iVar3 * 4, "Graphics", 0, 0,
-                                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                piVar2[-1] = (int)pvVar1;
-                *piVar2 = (int)pvVar1;
-                piVar2[1] = (int)pvVar1 + iVar3 * 4;
-                size_t sz = param_3[5] - param_3[4];
-                pvVar1 = memcpy(pvVar1, (void*)param_3[4], sz);
-                *piVar2 = (int)pvVar1 + ((int)sz >> 2) * 4;
-            }
-            param_2 = param_2 - 1;
-            piVar2 = piVar2 + 9;
-        } while (param_2 != 0);
+        return n ? (uint32_t*)EAAlloc(n * 4, "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     }
+    explicit U32VecBase_735fa0(int n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct U32Vec_735fa0 : U32VecBase_735fa0 {
+    int size() const { return (int)(mpEnd - mpBegin); }
+    static uint32_t* UninitCopy(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+    {
+        const unsigned n = (unsigned)((const char*)last - (const char*)first);
+        return (uint32_t*)memcpy(dest, first, n) + (last - first);
+    }
+    U32Vec_735fa0(const U32Vec_735fa0& x) : U32VecBase_735fa0(x.size())
+    {
+        mpEnd = UninitCopy(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct Elem24_735fa0 {
+    int a, b, c, d;
+    U32Vec_735fa0 v;
+};
+inline void* operator new(unsigned, Elem24_735fa0* p) { return p; }
+inline void operator delete(void*, Elem24_735fa0*) {}
+struct Elem24Iter_735fa0 {
+    Elem24_735fa0* mIterator;
+    explicit Elem24Iter_735fa0(Elem24_735fa0* p) : mIterator(p) {}
+    Elem24Iter_735fa0(const Elem24Iter_735fa0& x) : mIterator(x.mIterator) {}
+    Elem24_735fa0& operator*() const { return *mIterator; }
+    Elem24Iter_735fa0& operator++() { ++mIterator; return *this; }
+};
+struct Elem24False_735fa0 { Elem24False_735fa0() {} };
+
+// @ 0x00735fa0
+void FUN_00735fa0(Elem24Iter_735fa0 first, unsigned n, const Elem24_735fa0& value, Elem24False_735fa0)
+{
+    Elem24Iter_735fa0 currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new (&*currentDest) Elem24_735fa0(value);
 }
 
 // @ 0x007353c0

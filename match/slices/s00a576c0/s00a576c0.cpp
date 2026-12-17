@@ -276,32 +276,39 @@ CollNode** CollTable::NewBuckets(unsigned count)
     return p;
 }
 
+struct PoolLink_a57900 { PoolLink_a57900* mpNext; };
+struct Pool_a57900 {
+    PoolLink_a57900* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a57900*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a57900*)p;
+    }
+};
 // @ 0x00a57900
 void CollTable::FreeChains(unsigned count)
 {
-    CollNode** tmp = NewBuckets(count);
+    // eastl hashtable::DoRehash
+    CollNode** const pNewBucketArray = NewBuckets(count);
     for (unsigned i = 0; i < mBucketCount; ++i) {
-        CollNode* node = mBuckets[i];
-        while (node) {
-            mBuckets[i] = node->next;
-            unsigned h = HashOf(node);
-            node->next = tmp[h % count];
-            tmp[h % count] = node;
-            node = mBuckets[i];
+        CollNode* pNode;
+        while ((pNode = mBuckets[i]) != 0) {
+            const unsigned nNewBucketIndex = HashOf(pNode) % count;
+            mBuckets[i] = pNode->next;
+            pNode->next = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    CollNode** old = mBuckets;
-    if (mBucketCount > 1 && old != (CollNode**)mSpecial) {
+    CollNode** const pOld = mBuckets;
+    if (mBucketCount > 1 && pOld != (CollNode**)mSpecial) {
         --mCount;
-        if (old >= (CollNode**)mBegin && old < (CollNode**)mEnd) {
-            *(CollNode**)old = mFree;
-            mFree = (CollNode*)old;
-        } else {
-            mAlloc.Free(old);
-        }
+        if (pOld >= (CollNode**)mBegin && pOld < (CollNode**)mEnd)
+            reinterpret_cast<Pool_a57900*>(&mFree)->deallocate(pOld);
+        else
+            mAlloc.Free(pOld);
     }
-    mBuckets = tmp;
     mBucketCount = count;
+    mBuckets = pNewBucketArray;
 }
 
 // @ 0x00a579d0
@@ -577,32 +584,25 @@ void PdLength(void* x, t_symbol s, int argc, void* atoms)
                              *(uint32_t*)((char*)x + 0x2c), gCollClass);
     if (!o)
         return;
-    OutletList* ol = *(OutletList**)((char*)x + 0xc);
     if (argc == 0) {
-        ++gOutletCount;
-        if (gOutletCount < 1000 && ol) {
-            float v = (float)*(int*)((char*)o + 0x18c);
-            for (OutletNode* n = ol->head; n; n = n->next)
-                outlet_float(n->target, v);
+        const int n = *(int*)((char*)o + 0x18c);
+        OutletList* ol = *(OutletList**)((char*)x + 0xc);
+        if (++gOutletCount < 1000) {
+            for (OutletNode* p = ol->head; p; p = p->next)
+                outlet_float(p->target, (float)n);
         }
         --gOutletCount;
         return;
     }
     if (argc != 1)
         return;
-    CollRecv* r = (CollRecv*)((char*)o + 0x30);
-    uint32_t* a = (uint32_t*)atoms;
-    int count = 0, items = 0;
-    CollKey key;
-    key.type = a[0];
-    key.value = a[1];
-    key.sym = a[2];
-    if (r->LookupKey(key, &count, &items)) {
-        ++gOutletCount;
-        if (gOutletCount < 1000 && ol) {
-            float v = (float)count;
-            for (OutletNode* n = ol->head; n; n = n->next)
-                outlet_float(n->target, v);
+    int count, items;
+    if (((CollRecv*)((char*)o + 0x30))->LookupKey(*(CollKey*)atoms, &count, &items)) {
+        const float v = (float)count;
+        OutletList* ol = *(OutletList**)((char*)x + 0xc);
+        if (++gOutletCount < 1000) {
+            for (OutletNode* p = ol->head; p; p = p->next)
+                outlet_float(p->target, v);
         }
         --gOutletCount;
     }

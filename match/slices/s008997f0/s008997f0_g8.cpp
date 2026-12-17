@@ -234,6 +234,14 @@ void   AIFillN12(AnalysisInfo* dest, unsigned int n, const AnalysisInfo* value);
 void   AIFill12(AnalysisInfo* first, AnalysisInfo* last, const AnalysisInfo* value);                              // 0x00a177f0
 void   AICopyBackward12(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);                             // 0x00abced0
 AnalysisInfo* AICopyRaw12(const AnalysisInfo* first, const AnalysisInfo* last, AnalysisInfo* dest);               // 0x00a11310
+struct AINotTrivial {};
+Iter12 AIUninitCopyImpl12(const AnalysisInfo* first, const AnalysisInfo* last, AnalysisInfo* dest, AINotTrivial);  // 0x00898b80
+static __forceinline AnalysisInfo* AIUninitCopy(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest)
+{
+    AINotTrivial tag;
+    const Iter12 i(AIUninitCopyImpl12(first, last, dest, tag));
+    return i.mpCurrent;
+}
 
 Iter32 AIUninitCopy32(const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, GlyphLayoutInfo* dest, const void* tag);  // 0x00c04920
 void   AIFillN32(GlyphLayoutInfo* dest, unsigned int n, const GlyphLayoutInfo* value);                                      // 0x00898550
@@ -241,6 +249,60 @@ void   AIFill32(GlyphLayoutInfo* first, GlyphLayoutInfo* last, const GlyphLayout
 void   AICopyBackward32(const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, GlyphLayoutInfo* dest);                 // 0x00898f90
 void   AICopy32(const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, GlyphLayoutInfo* dest);                         // 0x00c06600
 GlyphLayoutInfo* AICopyRaw32(const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, GlyphLayoutInfo* dest);            // 0x00c033a0
+Iter32 AIUninitCopyImpl32(const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, GlyphLayoutInfo* dest, AINotTrivial);  // 0x00c04920
+static __forceinline GlyphLayoutInfo* AIUninitCopy(GlyphLayoutInfo* first, GlyphLayoutInfo* last, GlyphLayoutInfo* dest)
+{
+    AINotTrivial tag;
+    const Iter32 i(AIUninitCopyImpl32(first, last, dest, tag));
+    return i.mpCurrent;
+}
+// Overload set so one DoInsertValues body serves both element types.
+static __forceinline void AICopyBackward(AnalysisInfo* f, AnalysisInfo* l, AnalysisInfo* d) { AICopyBackward12(f, l, d); }
+static __forceinline void AICopyBackward(GlyphLayoutInfo* f, GlyphLayoutInfo* l, GlyphLayoutInfo* d) { AICopyBackward32(f, l, d); }
+static __forceinline void AIFill(AnalysisInfo* f, AnalysisInfo* l, const AnalysisInfo* v) { AIFill12(f, l, v); }
+static __forceinline void AIFill(GlyphLayoutInfo* f, GlyphLayoutInfo* l, const GlyphLayoutInfo* v) { AIFill32(f, l, v); }
+static __forceinline void AIFillN(AnalysisInfo* d, unsigned int n, const AnalysisInfo* v) { AIFillN12(d, n, v); }
+static __forceinline void AIFillN(GlyphLayoutInfo* d, unsigned int n, const GlyphLayoutInfo* v) { AIFillN32(d, n, v); }
+static __forceinline AnalysisInfo* AICopyRaw(const AnalysisInfo* f, const AnalysisInfo* l, AnalysisInfo* d) { return AICopyRaw12(f, l, d); }
+static __forceinline GlyphLayoutInfo* AICopyRaw(const GlyphLayoutInfo* f, const GlyphLayoutInfo* l, GlyphLayoutInfo* d) { return AICopyRaw32(f, l, d); }
+
+// eastl::vector<T>::DoInsertValues for the two non-trivial element types of this file.
+template <class V, class T>
+static __forceinline void AIDoInsertValues(V* self, T* position, unsigned int n, const T& value)
+{
+    if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                AIUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                AICopyBackward(position, pEnd - n, pEnd);
+                AIFill(position, position + n, &temp);
+            } else {
+                AIFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                AIUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                AIFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+        const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)self->mpAllocator->Alloc(nNewSize * sizeof(T), 0, self->mFlags) : 0;
+        T* pNewEnd = AICopyRaw(self->mpBegin, position, pNewData);
+        AIFillN(pNewEnd, n, &value);
+        pNewEnd = AICopyRaw(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin)
+            self->mpAllocator->Free(self->mpBegin, (unsigned int)(self->mpCapacity - self->mpBegin) * sizeof(T));
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
 
 // ---------------------------------------------------------------------------
 // 0x00899900: vector<AnalysisInfo>::DoInsertValues(position, n, value)
@@ -258,44 +320,7 @@ struct VecAnalysis {
 // @ 0x00899900
 void VecAnalysis::DoInsertValues(AnalysisInfo* position, unsigned int n, const AnalysisInfo& value)
 {
-    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const AnalysisInfo temp = value;
-            unsigned int nExtra = (unsigned int)(mpEnd - position);
-            AnalysisInfo* const pEnd = mpEnd;
-
-            if (n < nExtra) {
-                AIUninitCopy12(mpEnd - n, mpEnd, mpEnd, position);
-                mpEnd += n;
-                AICopyBackward12(position, pEnd - n, pEnd);
-                AIFill12(position, position + n, &temp);
-            } else {
-                AIFillN12(mpEnd, n - nExtra, &temp);
-                mpEnd += n - nExtra;
-                AIUninitCopy12(position, pEnd, mpEnd, position);
-                mpEnd += nExtra;
-                AIFill12(position, pEnd, &temp);
-            }
-        }
-    } else {
-        unsigned int nPrev = (unsigned int)(mpEnd - mpBegin);
-        unsigned int cap2 = nPrev * 2;
-        if (nPrev == 0)
-            cap2 = 1;
-        unsigned int want = nPrev + n;
-        if (cap2 > want)
-            want = cap2;
-
-        AnalysisInfo* pNewData = want ? (AnalysisInfo*)mpAllocator->Alloc(want * sizeof(AnalysisInfo), 0, mFlags) : 0;
-        AnalysisInfo* pNewEnd = AICopyRaw12(mpBegin, position, pNewData);
-        AIFillN12(pNewEnd, n, &value);
-        pNewEnd = AICopyRaw12(position, mpEnd, pNewEnd + n);
-        if (mpBegin)
-            mpAllocator->Free(mpBegin, (unsigned int)(mpCapacity - mpBegin) * sizeof(AnalysisInfo));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + want;
-    }
+    AIDoInsertValues(this, position, n, value);
 }
 
 // ---------------------------------------------------------------------------
@@ -315,44 +340,7 @@ struct VecGlyph {
 // @ 0x00899c90
 void VecGlyph::DoInsertValues(GlyphLayoutInfo* position, unsigned int n, const GlyphLayoutInfo& value)
 {
-    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            unsigned int nExtra = (unsigned int)(mpEnd - position);
-            const GlyphLayoutInfo temp = value;
-            GlyphLayoutInfo* const pEnd = mpEnd;
-
-            if (n < nExtra) {
-                AIUninitCopy32(mpEnd - n, mpEnd, mpEnd, position);
-                mpEnd += n;
-                AICopyBackward32(position, pEnd - n, pEnd);
-                AIFill32(position, position + n, &temp);
-            } else {
-                AIFillN32(mpEnd, n - nExtra, &temp);
-                mpEnd += n - nExtra;
-                AIUninitCopy32(position, pEnd, mpEnd, position);
-                mpEnd += nExtra;
-                AIFill32(position, pEnd, &temp);
-            }
-        }
-    } else {
-        unsigned int nPrev = (unsigned int)(mpEnd - mpBegin);
-        unsigned int cap2 = nPrev * 2;
-        if (nPrev == 0)
-            cap2 = 1;
-        unsigned int want = nPrev + n;
-        if (cap2 > want)
-            want = cap2;
-
-        GlyphLayoutInfo* pNewData = want ? (GlyphLayoutInfo*)mpAllocator->Alloc(want * sizeof(GlyphLayoutInfo), 0, mFlags) : 0;
-        GlyphLayoutInfo* pNewEnd = AICopyRaw32(mpBegin, position, pNewData);
-        AIFillN32(pNewEnd, n, &value);
-        pNewEnd = AICopyRaw32(position, mpEnd, pNewEnd + n);
-        if (mpBegin)
-            mpAllocator->Free(mpBegin, (unsigned int)(mpCapacity - mpBegin) * sizeof(GlyphLayoutInfo));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + want;
-    }
+    AIDoInsertValues(this, position, n, value);
 }
 
 // ---------------------------------------------------------------------------

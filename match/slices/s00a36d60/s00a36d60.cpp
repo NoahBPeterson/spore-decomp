@@ -25,6 +25,10 @@ void __cdecl operator_delete(void*);        // 0x00f47380
 void* __cdecl operator_new_swarm(u32, const char*, int, int, int, int); // 0x00f473a0
 void FUN_00572020(void*, int);              // 0x00572020
 void FUN_009fbc50(void* p, float x, float y, float z); // 0x009fbc50
+struct SndPos { float x, y, z; };
+// The position reaches 0x9fbc50 through an inline taking the handle and a const& position: the
+// handle is then read before the m28 store, as in retail (a direct call reads it after).
+static inline void SetListenerPos(void* h, const SndPos& p) { FUN_009fbc50(h, p.x, p.y, p.z); }
 
 // EASTL-style small vector of refcounted elements (inline buffer at +0x18).
 struct IPrimVec {
@@ -329,7 +333,7 @@ struct SoundEffect {
     void* vtbl1;      // +0x04
     int   m8;         // +0x08
     void* m0c;        // +0x0c
-    float m10;        // +0x10
+    float m10;        // +0x10  position (m10, m14, m18): see Pos()
     float m14;        // +0x14
     float m18;        // +0x18
     bool  b1c;        // +0x1c
@@ -342,6 +346,8 @@ struct SoundEffect {
     float m2c;        // +0x2c
     float m30;        // +0x30
 
+    // A SndPos view of the three floats (a real member struct changes SetLocation's code).
+    const SndPos& Pos() const { return *(const SndPos*)&m10; }
     void Activate(int a);                       // 0xa372e0
     bool SetFloatParams(int which, float* val, int x); // 0xa37320
     void Pause(bool p);                         // 0xa37400
@@ -430,7 +436,7 @@ void SoundEffect::ApplyEffect(float dt, int, void* ctx)
         b1e = false;
         if (!s)
             return;
-        if ((*(u32*)((char*)m0c + 8) >> 4) & 1)
+        if ((bool)((*(u32*)((char*)m0c + 8) >> 4) & 1))
             m20 = *(void**)((char*)m0c + 0x18);
         else
             m20 = ((void* (__thiscall*)(void*))((*(void***)s)[0x24 / 4]))(s);
@@ -449,11 +455,11 @@ void SoundEffect::ApplyEffect(float dt, int, void* ctx)
         return;
     if (b1d && *(float*)((char*)m0c + 0x1c) > 0.0f && m24 > m28) {
         m28 = *(float*)((char*)m0c + 0x1c) + m24;
-        FUN_009fbc50(m20, m10, m14, m18);
+        SetListenerPos(m20, Pos());
         b1d = false;
     }
-    if (m30 != m2c) {
-        float v = m2c;
+    float v = m2c;
+    if (m30 != v) {
         m30 = v;
         SetSoundGain(m20, v);
     }

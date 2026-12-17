@@ -9,3 +9,4 @@ slices/s00624fb0/s00624fb0.cpp  ?QueryHeight@cCreatureCameraBase@SP@@QAEMPBUcSPV
 slices/s00624fb0/s00624fb0.cpp  ?InitAvatarData@cCreatureCameraDepends@SP@@QAEXXZ  006256a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00624fb0/s00624fb0.cpp  ?SetCurrentCamera@cCreatureCameraBase@SP@@QAEXMMM@Z  00625560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00624fb0/s00624fb0.cpp  ?OnMouseMove@cCreatureCameraBase@SP@@QAE_NMMH@Z  00625010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00624fb0/s00624fb0.cpp  ?HandleMessage@cCreatureCameraBase@SP@@QAE_NIPAX@Z  00625380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

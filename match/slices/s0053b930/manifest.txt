@@ -2,3 +2,5 @@
 slices/s0053b930/s0053b930.cpp  ?PaintResetModifier@PaintResetModifierCmd@@QAEXPAX@Z  0053c4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0053b930/s0053b930.cpp  ?Execute@PaintVarCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  0053bd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0053b930/s0053b930_lifted.cpp  _FUN_0053b930  0053b930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0053b930/s0053b930.cpp  ?Execute@PaintAddVar2Command@@QAEXAAVcArguments@ArgScript@EA@@@Z  0053c500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0053b930/s0053b930.cpp  ?Execute@PaintVarModifierCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  0053c190  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

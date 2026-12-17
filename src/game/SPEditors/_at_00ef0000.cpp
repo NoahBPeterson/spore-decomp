@@ -2062,7 +2062,7 @@ extern char       g_16c7b80[];         // 0x016c7b80
 uint32_t g_16c7b84 = 0;           // 0x016c7b84
 extern char       g_16c7b60[];         // 0x016c7b60
 int g_15acef0 = -1;           // 0x015acef0
-extern "C" int   sscanf(const char*, const char*, ...);
+extern "C" __declspec(dllimport) int   sscanf(const char*, const char*, ...);
 extern "C" void* memcpy(void*, const void*, unsigned);
 extern void* gVtbl_A;   // 0x0148b59c
 extern void* gVtbl_B;   // 0x0148b58c
@@ -2114,6 +2114,7 @@ struct CAllocMgr {
 };
 struct CAutoRef {
     void* mpObject;
+    void* AsPPTypeParam();
     void* AsPPTypeParam(int);
 };
 struct CResolver {
@@ -4663,56 +4664,67 @@ void cSim::FUN_00ef1c40(void)
 // @ 0x00ef1ca0
 void cSim::FUN_00ef1ca0(void)
 {
-    *(u32*)((char*)this + 4) = 0;
-    *(u32*)((char*)this + 8) = 0xffffffff;
-    *(u32*)((char*)this + 0xc) = 0xffffffff;
-    *(u32*)((char*)this + 0x10) = 0;
+    struct K4 { int a, b, c, d; };
+    K4 k = { 0, -1, -1, 0 };
+    *(K4*)((char*)this + 4) = k;
     FUN_00ef1c40();
     *(u32*)((char*)this + 4) = 0;
     void* a = g_16c7aa4->mpField74;
     *(void**)((char*)this + 0x14) = a;
-    char* b = (char*)*(void**)((char*)a + 0x10);
-    u32 cnt = *(u32*)(b + 0x2c24);
-    u32* e = (u32*)*(u32*)(b + 0x2c14);
+    struct StoreSub {
+        u32* mpBegin;
+        u32* mpEnd;
+        u32 pad[3];
+        u32 mIndex;
+        u32* begin() {
+            u32 idx = mIndex;
+            if (idx < 0x3fffffff)
+                return (u32*)(idx * 0x238 + (char*)mpBegin);
+            return mpEnd;
+        }
+    };
+    StoreSub* sub = (StoreSub*)((char*)*(void**)((char*)a + 0x10) + 0x2c10);
+    u32 cnt = sub->mIndex;
+    u32* e = sub->mpEnd;
     u32* bp;
     if (cnt < 0x3fffffff)
-        bp = (u32*)(cnt * 0x238 + *(u32*)(b + 0x2c10));
+        bp = (u32*)(cnt * 0x238 + (char*)sub->mpBegin);
     else
         bp = e;
-    int n = FUN_00ef1990(bp, e, 0);
+    struct Tag { u8 pad; };
+    Tag tag;
+    int n = FUN_00ef1990(bp, e, *(u32**)&tag);
     Vec2v* v60 = (Vec2v*)((char*)this + 0x60);
     ((V_00d01790*)v60)->f(n);
-    char* e60 = (char*)v60->mpEnd;
-    char* b60 = (char*)v60->mpBegin;
-    eastl_vector_insert(b60, e60, (u32)(e60 - e60));
-    v60->mpEnd = (char*)v60->mpEnd + (int)(b60 - e60);
+    void** e60 = (void**)v60->mpEnd;
+    void** b60 = (void**)v60->mpBegin;
+    eastl_vector_insert(b60, e60, (u32)((char*)v60->mpEnd - (char*)e60));
+    v60->mpEnd = (void**)v60->mpEnd - (e60 - b60);
     Vec2v* v4c = (Vec2v*)((char*)this + 0x4c);
     v4c->Reserve4(n);
     ((Vec12*)v4c)->erase((T12*)v4c->mpBegin, (T12*)v4c->mpEnd);
-    ht.DoFreeNodes(ht.mpBuckets, ht.mnElements);
-    ht.mAlloc = 0;
+    HT3* h = &ht;
+    h->DoFreeNodes(h->mpBuckets, h->mnElements);
+    h->mAlloc = 0;
     int* v = (int*)FUN_00ff3f00_f(*(void**)((char*)this + 0x14));
     if (v) {
         void* k = f_00eec0d0(v);
         FUN_00ef1b70((u32)k);
     }
-    u32 cnt2 = *(u32*)(b + 0x2c24);
-    u32* end2 = (u32*)*(u32*)(b + 0x2c14);
-    u32* cur;
-    if (cnt2 < 0x3fffffff)
-        cur = (u32*)(cnt2 * 0x238 + *(u32*)(b + 0x2c10));
-    else
-        cur = end2;
-    u32* e2 = (u32*)*(u32*)(b + 0x2c14);
-    while (e2 != cur) {
-        FUN_00ef1b70((u32)f_00eec0d0(cur + 1));
-        u32* q;
+    u32* b2 = sub->begin();
+    u32* e2 = sub->mpEnd;
+    u32* cur = b2;
+    if (e2 != b2) {
         do {
-            q = cur;
-            cur = q + 0x8e;
-            if ((*q >> 0x1e) & 1)
-                break;
-        } while ((*cur >> 0x1f) & 1);
+            FUN_00ef1b70((u32)f_00eec0d0(cur + 1));
+            u32* q;
+            do {
+                q = cur;
+                cur = q + 0x8e;
+                if ((unsigned char)(*q >> 0x1e) & 1)
+                    break;
+            } while ((unsigned char)(*cur >> 0x1f) & 1);
+        } while (e2 != cur);
     }
 }
 
@@ -6413,110 +6425,122 @@ unsigned int CAssetView::RemoveKey(void* key)
 // @ 0x00ef6f20
 bool CAssetView::HandleMessage(uint32_t msg, void* arg1)
 {
+    extern const char g_15acee4[]; // 0x015acee4
     char* self = (char*)this;
-    CAssetView* owner = (CAssetView*)(self - 4);
-    CVec* vec = (CVec*)(self + 0xc0);
-    if (msg == 0x1dd7bda9) {
+    switch (msg) {
+    case 0x1dd7bda9: {
         char* a = (char*)arg1;
-        bool flag = (*(int*)a != 1);
+        bool flag = (*(int*)a == 1);
         void* o = *(void**)(a + 4);
         if (o == 0)
-            return false;
-        int id = ((FN0_i)((*(void***)o)[4]))(o);
-        if (id == 0x226182d1) {
+            break;
+        if (((FN0_i)((*(void***)o)[4]))(o) == 0x226182d1) {
             o = *(void**)(a + 4);
             if (o == 0)
-                return false;
+                break;
             if (*(int*)((char*)o + 0xf0) != *(int*)(self + 0xb4) ||
                 *(int*)((char*)o + 0xf4) != *(int*)(self + 0xb8))
-                return false;
+                break;
+            CVec* vec = (CVec*)(self + 0xc0);
             if (flag) {
-                *(uint8_t*)(self + 0xbf) = 0;
-                ((cBoolVec*)vec)->EraseAll();
-                return false;
+                vec->f_ef6f00(*(void**)((char*)o + 0xf8), *(void**)((char*)o + 0xfc));
+                break;
             }
-            vec->f_ef6f00(*(void**)((char*)o + 0xf8), *(void**)((char*)o + 0xfc));
-            return false;
+            *(uint8_t*)(self + 0xbf) = 0;
+            vec->clear();
+            break;
         }
-        if (id == 0x326ffe34) {
+        o = *(void**)(a + 4);
+        if (((FN0_i)((*(void***)o)[4]))(o) == 0x326ffe34) {
             o = *(void**)(a + 4);
             if (o == 0)
-                return false;
+                break;
             void* layoutObj = *(void**)(self + 0x98);
             int r = ((FN0_i)((*(void***)layoutObj)[0x10]))(layoutObj);
             if ((char)FUN_004eb930((char*)o + 0x14, r) != 0) {
                 if (flag) {
-                    *(uint8_t*)(self + 0xbf) = 0;
-                    ((cBoolVec*)vec)->EraseAll();
-                    return false;
+                    CVec* vec = (CVec*)(self + 0xc0);
+                    vec->RemoveKey((char*)o + 0x10);
+                    if (vec->begin == vec->end) {
+                        *(uint8_t*)(self + 0xbf) = 0;
+                        ((CAssetView*)(self - 4))->sub_ef4bd0();
+                    }
+                    break;
                 }
-                ((CAssetView*)vec)->RemoveKey((char*)o + 0x10);
-                if (*(int*)(self + 0xc0) == *(int*)(self + 0xc4)) {
-                    *(uint8_t*)(self + 0xbf) = 0;
-                    owner->sub_ef4bd0();
-                    return false;
-                }
+                *(uint8_t*)(self + 0xbf) = 0;
+                ((CVec*)(self + 0xc0))->clear();
+                ((CAssetView*)(self - 4))->sub_ef4bd0();
             }
-            return false;
+            break;
         }
-        if (id == 0x3053c62 && *(int*)((char*)o + 0xc) == 1) {
-            int64_t v = -1;
-            if (sscanf(*(const char**)((char*)o + 0x1c), "tag:spore.com,2006:user/%I64u", &v) == 1 &&
-                *(void**)(self + 0x98) != 0) {
-                void* layoutObj = *(void**)(self + 0x98);
-                int64_t cur = ((int64_t(__thiscall*)(void*))(*(void***)layoutObj)[0x15])(layoutObj);
-                if (cur == v) {
-                    if (*(void**)(self + 0x4c) != 0)
-                        ((FN2_ii)((*(void***)*(void**)(self + 0x4c))[0x1f]))(*(void**)(self + 0x4c), 1, 0);
-                    if (flag) {
-                        if (*(void**)(self + 0x48) != 0)
-                            ((FN2_ii)((*(void***)*(void**)(self + 0x48))[0x1f]))(*(void**)(self + 0x48), 1, 1);
-                        FUN_00809db0(0, (void const*)0x015acee4);
-                    } else {
-                        if (*(void**)(self + 0x50) != 0)
-                            ((FN2_ii)((*(void***)*(void**)(self + 0x50))[0x1f]))(*(void**)(self + 0x50), 1, 1);
-                        void* ms = SP_MessageServer();
-                        ((FN2_ii)((*(void***)ms)[5]))(ms, 0x53dd093, 0);
+        o = *(void**)(a + 4);
+        if (((FN0_i)((*(void***)o)[4]))(o) == 0x3053c62) {
+            o = *(void**)(a + 4);
+            if (*(int*)((char*)o + 0xc) == 1) {
+                int64_t v = -1;
+                const char* str = *(const char**)((char*)o + 0x1c);
+                if (sscanf(str, "tag:spore.com,2006:user/%I64u", &v) == 1 &&
+                    *(void**)(self + 0x98) != 0) {
+                    void* layoutObj = *(void**)(self + 0x98);
+                    int64_t cur = ((int64_t(__thiscall*)(void*))(*(void***)layoutObj)[0x15])(layoutObj);
+                    if (v == cur) {
+                        if (*(void**)(self + 0x4c) != 0)
+                            ((FN2_ii)((*(void***)*(void**)(self + 0x4c))[0x1f]))(*(void**)(self + 0x4c), 1, 0);
+                        if (flag) {
+                            if (*(void**)(self + 0x50) != 0)
+                                ((FN2_ii)((*(void***)*(void**)(self + 0x50))[0x1f]))(*(void**)(self + 0x50), 1, 1);
+                            void* ms = SP_MessageServer();
+                            ((FN3_iii)((*(void***)ms)[5]))(ms, 0x53dd093, 0, 0);
+                        } else {
+                            if (*(void**)(self + 0x48) != 0)
+                                ((FN2_ii)((*(void***)*(void**)(self + 0x48))[0x1f]))(*(void**)(self + 0x48), 1, 1);
+                            FUN_00809db0(0, g_15acee4);
+                        }
                     }
                 }
             }
-            return false;
+            break;
         }
-        return false;
+        break;
     }
-    if (msg == 0x7a43c598) {
+    case 0x7a43c598: {
         int v[3];
         v[0] = ((int*)arg1)[0];
         v[1] = ((int*)arg1)[1];
         v[2] = ((int*)arg1)[2];
         void* ms = SP_MessageServer();
-        ((FN2_ii)((*(void***)ms)[5]))(ms, 0x14ac4938, 0);
+        ((FN3_iii)((*(void***)ms)[5]))(ms, 0x14ac4938, 0, 0);
         ms = SP_MessageServer();
-        ((FN2_ip)((*(void***)ms)[5]))(ms, 0xcadf3aca, (void*)v);
-        return false;
+        ((void (__thiscall*)(void*, int, void*, int))((*(void***)ms)[5]))(ms, 0xcadf3aca, (void*)v, 0);
+        break;
     }
-    if (msg == 0x9818ab6c && arg1 != 0) {
-        char* a = (char*)arg1;
-        if (*(int*)(self + 0xb4) == *(int*)(a + 8) && *(int*)(self + 0xb8) == *(int*)(a + 0xc)) {
-            void* x = SP::Telemetry();
-            CResolver* obj = *(CResolver**)((char*)x + 0x5c);
-            CAutoRef tmp;
-            tmp.mpObject = 0;
-            if (*(char*)a == 0) {
-                void* p = tmp.AsPPTypeParam(0);
-                if (obj->FUN_00612f50(*(int*)(self + 0xb4), *(int*)(self + 0xb8), p, 0) != 0)
-                    ((cLargeAssetView*)owner)->ShowMetadata((IResource*)tmp.mpObject);
-            } else {
-                void* p = tmp.AsPPTypeParam(0);
-                obj->FUN_00612f50(*(int*)(self + 0xb4), *(int*)(self + 0xb8), p, 0);
-                if (tmp.mpObject != 0)
-                    ((cLargeAssetView*)owner)->ShowMetadata((IResource*)tmp.mpObject);
+    case 0x9818ab6c: {
+        if (arg1 != 0) {
+            char* a = (char*)arg1;
+            if (*(int*)(self + 0xb4) == *(int*)(a + 8) && *(int*)(self + 0xb8) == *(int*)(a + 0xc)) {
+                if (*(char*)a != 0) {
+                    CAutoRef tmp;
+                    tmp.mpObject = 0;
+                    CResolver* obj = *(CResolver**)((char*)SP::Telemetry() + 0x5c);
+                    obj->FUN_00612f50(*(int*)(self + 0xb4), *(int*)(self + 0xb8), tmp.AsPPTypeParam(), 0);
+                    if (tmp.mpObject != 0)
+                        ((cLargeAssetView*)(self - 4))->ShowMetadata((IResource*)tmp.mpObject);
+                    if (tmp.mpObject != 0)
+                        ((void(__thiscall*)(void*))(*(void***)tmp.mpObject)[1])(tmp.mpObject);
+                } else {
+                    CAutoRef tmp;
+                    tmp.mpObject = 0;
+                    CResolver* obj = *(CResolver**)((char*)SP::Telemetry() + 0x5c);
+                    if (obj->FUN_00612f50(*(int*)(self + 0xb4), *(int*)(self + 0xb8), tmp.AsPPTypeParam(), 0) != 0)
+                        ((cLargeAssetView*)(self - 4))->ShowMetadata((IResource*)tmp.mpObject);
+                    if (tmp.mpObject != 0)
+                        ((void(__thiscall*)(void*))(*(void***)tmp.mpObject)[1])(tmp.mpObject);
+                }
+                *(uint8_t*)(self + 0xbe) = 0;
             }
-            if (tmp.mpObject != 0)
-                ((void(__thiscall*)(void*))(*(void***)tmp.mpObject)[1])(tmp.mpObject);
-            *(uint8_t*)(self + 0xbe) = 0;
         }
-        return false;
+        break;
+    }
     }
     return false;
 }

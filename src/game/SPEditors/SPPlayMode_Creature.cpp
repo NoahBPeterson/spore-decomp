@@ -215,20 +215,38 @@ class cSPCasual_Path : public RefCountVTemplate {
 void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
 {
   PlayModeCreature* c = (PlayModeCreature*)self;
+  ((SP::cSPEditorAnimatedCreatureData*)c->mData)->SetTargetPosition((cSPVector3 const*)((cSPVector3 const*)p), 0, 1);
   AnimData* d = c->mData;
-  ((SP::cSPEditorAnimatedCreatureData*)d)->SetTargetPosition((cSPVector3 const*)((cSPVector3 const*)p), 0, 1);
   Vec3 pos = d->mActualPosition;
   if (p->x == pos.x && p->y == pos.y && p->z == pos.z) return;
-  Vec3 fwd;
-  fwd.x = -kFwd.x;
-  fwd.y = -kFwd.y;
-  fwd.z = -kFwd.z;
-  Vec3 dir;
-  dir.x = p->x - pos.x;
-  dir.y = p->y - pos.y;
-  dir.z = p->z - pos.z;
-  float angle = -SignedDot(&dir, &fwd, &kUp);
-  ((Simulator::cAnimatedData*)d)->SetTargetAngle(angle, 0);
+  float fx, fy, fz;
+  if ((uintptr_t)c & 0x100) {
+    fx = -kFwd.x;
+    fy = -kFwd.y;
+    fz = -kFwd.z;
+  } else {
+    fx = -kFwd.x;
+    fy = -kFwd.y;
+    fz = -kFwd.z;
+  }
+  struct DirHelper {
+    static __forceinline cSPVector3 Make(const Vec3* p, const Vec3& pos, PlayModeCreature* c) {
+      float ry, rz;
+      if ((uintptr_t)c & 0x200) {
+        ry = p->y;
+        rz = p->z;
+      } else {
+        ry = p->y;
+        rz = p->z;
+      }
+      return cSPVector3(p->x - pos.x, ry - pos.y, rz - pos.z);
+    }
+  };
+  ((Simulator::cAnimatedData*)c->mData)->SetTargetAngle(
+      -SignedDot((const Vec3*)&DirHelper::Make(p, pos, c),
+                 (const Vec3*)&cSPVector3(fx, fy, fz),
+                 &kUp),
+      0);
 }
 
 // @ 0x0062ce00

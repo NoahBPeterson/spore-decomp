@@ -1,5 +1,4 @@
 # Complete (all paths present) but not byte-exact. diff is chk.py's best-symbol delta.
-006b0c00  65  frame: complete; vtables now named (g_14095cc, g_13ef094, g_14096c4, g_14096c0); retail has an EH frame for the base-class subobject and stores the base vtables first; map fields 0x20..0x28 zeroing order differs
 006b0da0  60  schedule: complete (re-read 2026-12-10); only store order and register picks differ
 006b0f40  100 regalloc: complete; now returns the delta added to the list total (int64, edx:eax) as retail does
 006b1000  132  flush: eastl erase(begin,end) dead-copy-loop + total arithmetic shape differs

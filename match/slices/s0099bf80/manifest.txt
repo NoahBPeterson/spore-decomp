@@ -9,3 +9,4 @@ slices/s0099bf80/s0099bf80.cpp  ?assign@IntrusivePtr@@QAEPAU1@PAX@Z  0099cab0  /
 slices/s0099bf80/s0099bf80.cpp  ?FUN_0099c910@@YGXPAUS99c910Ctx@@PAEE@Z  0099c910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0099bf80/s0099bf80.cpp  ?InitChannel99@@YGXPAUS99c7b0@@HPAX@Z  0099c7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0099bf80/s0099bf80.cpp  ?f@ListHead@@QAEXPAURefNode@@@Z  0099bf80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0099bf80/s0099bf80.cpp  ?FUN_0099c600@@YAH_K@Z  0099c600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -516,17 +516,14 @@ void fnt_FDEF(fnt_Ctx* ctx)
 // @ 0x008af1d0
 void fnt_LOOPCALL(fnt_Ctx* ctx)
 {
-    ctx->stackTop--;
-    fnt_State*   state = ctx->state;
-    fnt_FuncDef* fd    = state->funcs + ctx->stackTop[0];
-    int32  base = state->codeBase[fd->opIdx];
-    uint16 len  = fd->length;
-    ctx->stackTop--;
-    int16 count = (int16)ctx->stackTop[0];
-    PF_FNT_RANGE run = ctx->moveZP;
-    while ((count = count - 1) >= 0) {
-        run(ctx, fd->offset + base, (int32)len + fd->offset + base);
-    }
+    int16 count;
+    fnt_FuncDef* fd = &ctx->state->funcs[*--ctx->stackTop];
+    int32 base = ctx->state->codeBase[fd->opIdx];
+    int32 start = fd->offset + base;
+    int32 end = fd->length + fd->offset + base;
+    PF_FNT_RANGE func = ctx->moveZP;
+    for (count = (int16)(*--ctx->stackTop - 1); count >= 0; --count)
+        func(ctx, start, end);
 }
 
 // @ 0x008af240

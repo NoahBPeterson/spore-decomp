@@ -170,48 +170,40 @@ void* HashtableBig::EraseFn(void* out, void* node, void** bucket)
 // next-link lives at +0x10, then free the old array (to the pool when it came
 // from there, otherwise to the overflow allocator).
 // ===========================================================================
+struct PoolLink_a658b0 { PoolLink_a658b0* mpNext; };
+struct Pool_a658b0 {
+    PoolLink_a658b0* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a658b0*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a658b0*)p;
+    }
+};
 // @ 0x00a658b0
-void* HashtableBig::Rehash16(uint32_t newCount)
+void HashtableBig::Rehash16(uint32_t newCount)
 {
-    void** newBuckets = (void**)AllocBuckets(newCount);
-    uint32_t i = 0;
-    if (mnBucketCount > i)
-    {
-        do
-        {
-            void* node = mpBucketArray[i];
-            while (node)
-            {
-                uint32_t h = *(uint32_t*)node % newCount;
-                HashNode20* next = *(HashNode20**)((char*)node + 0x10);
-                mpBucketArray[i] = next;
-                *(void**)((char*)node + 0x10) = newBuckets[h];
-                newBuckets[h] = node;
-                node = mpBucketArray[i];
-            }
-            ++i;
-        } while (i < mnBucketCount);
+    void** const pNewBucketArray = (void**)AllocBuckets(newCount);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        void* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = *(uint32_t*)pNode % newCount;
+            mpBucketArray[i] = *(HashNode20**)((char*)pNode + 0x10);
+            *(void**)((char*)pNode + 0x10) = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
+        }
     }
-    void** old = (void**)mpBucketArray;
-    if (mnBucketCount > 1 && old != (void**)mAlloc.mpBucketBuffer)
-    {
+    void** const pOld = (void**)mpBucketArray;
+    if (mnBucketCount > 1 && pOld != (void**)mAlloc.mpBucketBuffer) {
         --mAlloc.mnCurrentSize;
-        if (old >= (void**)mAlloc.mpPoolBegin && old < (void**)mAlloc.mpPoolEnd)
-        {
-            *old = mAlloc.mpHead;
-            mAlloc.mpHead = old;
-        }
-        else
-        {
+        if (pOld >= (void**)mAlloc.mpPoolBegin && pOld < (void**)mAlloc.mpPoolEnd) {
+            reinterpret_cast<Pool_a658b0*>(&mAlloc.mpHead)->deallocate(pOld);
+        } else {
             typedef void (__thiscall* Fn)(void*, void*);
-            ((Fn)(*(void***)&mAlloc.mOverflowAllocator)[3])(&mAlloc.mOverflowAllocator, old);
+            ((Fn)(*(void***)&mAlloc.mOverflowAllocator)[3])(&mAlloc.mOverflowAllocator, pOld);
         }
     }
-    mpBucketArray = (HashNode20**)newBuckets;
     mnBucketCount = newCount;
-    /* retail returns the OLD bucket array (the value left in eax by the free
-       path), not the freshly allocated one */
-    return old;
+    mpBucketArray = (HashNode20**)pNewBucketArray;
 }
 
 // ===========================================================================
@@ -785,32 +777,38 @@ void* InstanceManager::FindInstance(uint32_t id)
 // canvas interface (vtable slot 3), register the filename symbols, then tell
 // the interface we are done (slot 4).  Returns the canvas id (0 on failure).
 // ===========================================================================
+// The symbols travel as {hash, name} pairs by value: a2/a3 and a4/a5 are two such pairs on the stack (read
+// from there each time), the interface's slot 3 takes three pairs and two outputs, the canvas id is the output
+// pair, and the manager's interface pointer is reloaded for slot 4.
+void  GetGroupSymbol_a655f0(SymPair_a655f0* out);                                       // 0xa635d0
+void  SetFilenameSymbol1_a655f0(SymPair_a655f0 s);                                       // 0xa4a410
+void  SetFilenameSymbol2_a655f0(uint32_t hash, uint32_t name);                                       // 0xa4a3f0
+uint32_t MakeCanvasId_a655f0(SymPair_a655f0 id);                                         // 0xa47c00
+extern SymPair_a655f0 g_CanvasSym_1675864;   // 0x01675864
+extern SymPair_a655f0 g_EmptySym_167589c;    // 0x0167589c
+struct CanvasIface_a655f0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool Create(SymPair_a655f0 group, SymPair_a655f0 name, SymPair_a655f0 kind,
+                        uint32_t* outA, uint32_t* outB);                                  // +0x0c
+    virtual void Destroy(uint32_t id);                                                   // +0x10
+};
+
 // @ 0x00a655f0
-uint32_t InstanceManager::CreateCanvas(void* a2, void* a3, uint32_t a4, uint32_t a5)
+uint32_t InstanceManager::CreateCanvas(SymPair_a655f0 name, SymPair_a655f0 file)
 {
-    uint32_t uVar2 = 0;
-    /* Frame order matches the original: local_10/local_c are the two outputs of
-       the interface call, symHash/symName the pair GetGroupSymbol fills. */
-    uint32_t local_10;
-    uint32_t local_c;
-    uint32_t symHash;
-    uint32_t symName;
-    GetGroupSymbol(&symHash);                           // 0xa635d0
-    Canvas* cv = *(Canvas**)((char*)this + 0x38);
-    typedef uint8_t (__thiscall* Slot3Fn)(void*, uint32_t, uint32_t, void*, void*,
-                                          uint32_t, uint32_t, uint32_t*, uint32_t*);
-    uint8_t ok = ((Slot3Fn)(*(void***)cv)[3])(cv, symHash, symName, a2, a3,
-                                              g_1675864, g_1675868,
-                                              &local_10, &local_c);
-    if (ok) {
-        SetNewFilenameSymbol1(a2, a3);                   // 0xa4a410
-        SetNewFilenameSymbol2((void*)a4, (void*)a5);     // 0xa4a3f0
-        uVar2 = MakeCanvasId((void*)local_10, (void*)local_c); // 0xa47c00
-        SetNewFilenameSymbol1((void*)gEmptySymbol, (void*)g_16758a0);
-        SetNewFilenameSymbol2((void*)0, (void*)0);
-        typedef void (__thiscall* Slot4Fn)(void*, void*);
-        ((Slot4Fn)(*(void***)cv)[4])(cv, (void*)local_10);
+    uint32_t result = 0;
+    SymPair_a655f0 id;
+    SymPair_a655f0 group;
+    GetGroupSymbol_a655f0(&group);
+    if ((*(CanvasIface_a655f0**)((char*)this + 0x38))->Create(group, name, g_CanvasSym_1675864,
+                                                             &id.a, &id.b)) {
+        SetFilenameSymbol1_a655f0(name);
+        SetFilenameSymbol2_a655f0(file.a, file.b);
+        result = MakeCanvasId_a655f0(id);
+        SetFilenameSymbol1_a655f0(g_EmptySym_167589c);
+        SetFilenameSymbol2_a655f0(0, 0);
+        (*(CanvasIface_a655f0**)((char*)this + 0x38))->Destroy(id.a);
     }
-    return uVar2;
+    return result;
 }
 

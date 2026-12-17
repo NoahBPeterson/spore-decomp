@@ -469,33 +469,35 @@ void Draw2D::FUN_00956310(const Drawing::Vertex2D* pSrc, unsigned int count, Tex
   Text::FontMetrics* pFont = (Text::FontMetrics*)pObj->v3(0x1be6ab3);
   if (!pFont) return;
   if (!mpRenderable) mpRenderable = &mDefaultRenderable;
-  if (count == 0) return;
 
-  const Drawing::Vertex2D* src = pSrc;
-  for (unsigned int n = count; n != 0; --n) {
+  for (unsigned int n = 0; n < count; ++n) {
     Drawing::Vertex2D out[3];
-    for (unsigned int i = 0; i < 3; ++i) {
-      out[i].x = src[i].x;
-      out[i].y = src[i].y;
-      out[i].c = src[i].c;
-      out[i].u = pFont->mfSx * src[i].u + pFont->mfTx;
-      out[i].v = pFont->mfSy * src[i].v + pFont->mfTy;
-    }
+    out[0] = pSrc[n];
+    out[1] = pSrc[n + 1];
+    out[2] = pSrc[n + 2];
+    out[0].u = pFont->mfSx * out[0].u + pFont->mfTx;
+    out[0].v = pFont->mfSy * out[0].v + pFont->mfTy;
+    out[1].u = pFont->mfSx * out[1].u + pFont->mfTx;
+    out[1].v = pFont->mfSy * out[1].v + pFont->mfTy;
+    out[2].u = pFont->mfSx * out[2].u + pFont->mfTx;
+    out[2].v = pFont->mfSy * out[2].v + pFont->mfTy;
 
     bool bClip = false;
     if (mbClip) {
-      for (unsigned int i = 0; i < 3; ++i)
-        if (!ClipContains(out[i])) {
+      for (int i = 0; i < 3; ++i) {
+        const Point2D pt = {out[i].x, out[i].y};
+        if (!mClipRect.Contains(pt)) {
           bClip = true;
           break;
         }
+      }
     }
     if (!bClip) {
       mpRenderable->BeginPart(1, (Image*)pFont);
-      mpRenderable->mVerts.insert(mpRenderable->mVerts.mpEnd, out, out + 3);
+      eastl::bidirectional_iterator_tag tag;
+      mpRenderable->mVerts.DoInsertFromIterator(mpRenderable->mVerts.mpEnd, out, out + 3, tag);
       mpRenderable->EndPart(3);
     }
-    ++src;
   }
 }
 
@@ -505,33 +507,38 @@ void Draw2D::FUN_00956500(const Drawing::Vertex2D* pSrc, unsigned int count, Tex
   Text::FontMetrics* pFont = (Text::FontMetrics*)pObj->v3(0x1be6ab3);
   if (!pFont) return;
   if (!mpRenderable) mpRenderable = &mDefaultRenderable;
-  if (count == 0) return;
 
-  const Drawing::Vertex2D* src = pSrc;
-  for (unsigned int n = count; n != 0; --n) {
+  for (unsigned int n = 0; n < count; ++n) {
     Drawing::Vertex2D out[4];
-    for (unsigned int i = 0; i < 4; ++i) {
-      out[i].x = src[i].x;
-      out[i].y = src[i].y;
-      out[i].c = src[i].c;
-      out[i].u = pFont->mfSx * src[i].u + pFont->mfTx;
-      out[i].v = pFont->mfSy * src[i].v + pFont->mfTy;
-    }
+    out[0] = pSrc[n];
+    out[1] = pSrc[n + 1];
+    out[2] = pSrc[n + 2];
+    out[3] = pSrc[n + 3];
+    out[0].u = pFont->mfSx * out[0].u + pFont->mfTx;
+    out[0].v = pFont->mfSy * out[0].v + pFont->mfTy;
+    out[1].u = pFont->mfSx * out[1].u + pFont->mfTx;
+    out[1].v = pFont->mfSy * out[1].v + pFont->mfTy;
+    out[2].u = pFont->mfSx * out[2].u + pFont->mfTx;
+    out[2].v = pFont->mfSy * out[2].v + pFont->mfTy;
+    out[3].u = pFont->mfSx * out[3].u + pFont->mfTx;
+    out[3].v = pFont->mfSy * out[3].v + pFont->mfTy;
 
     bool bClip = false;
     if (mbClip) {
-      for (unsigned int i = 0; i < 4; ++i)
-        if (!ClipContains(out[i])) {
+      for (int i = 0; i < 4; ++i) {
+        const Point2D pt = {out[i].x, out[i].y};
+        if (!mClipRect.Contains(pt)) {
           bClip = true;
           break;
         }
+      }
     }
     if (!bClip) {
       mpRenderable->BeginPart(2, (Image*)pFont);
-      mpRenderable->mVerts.insert(mpRenderable->mVerts.mpEnd, out, out + 4);
+      eastl::bidirectional_iterator_tag tag;
+      mpRenderable->mVerts.DoInsertFromIterator(mpRenderable->mVerts.mpEnd, out, out + 4, tag);
       mpRenderable->EndPart(4);
     }
-    ++src;
   }
 }
 

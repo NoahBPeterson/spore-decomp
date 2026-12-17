@@ -8,3 +8,4 @@ slices/s008f7690/s008f7690.cpp  ?ParseFontSmooth@CSSParser@Style@XHTML@EA@@QAE_N
 slices/s008f7690/s008f7690.cpp  ?ParseBorderSpacing@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f8400  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s008f7690/s008f7690.cpp  ?ParsePosition@CSSParser@Style@XHTML@EA@@QAE_NPAX@Z  008f82d0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s008f7690/s008f7690.cpp  ?ParseBorderWidth@CSSParser@Style@XHTML@EA@@QAEXPAVPropertyList@234@@Z  008f7820  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s008f7690/s008f7690.cpp  ?ParseListStyle@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f81b0  /O2 /MD /Gy /EHsc /TP /arch:SSE

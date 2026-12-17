@@ -3,11 +3,9 @@
 // last, dest) (its out iterator pointer is the first argument, the last one is dead),
 // 0x00705250 memmove, 0x00f47380 operator delete.
 //
-// NOT BYTE-EXACT YET.  The source is as close as the work on this address got (see
-// nonmatching.txt for everything that was tried): the retail code keeps state in
-// ebx/esi/edi only, derives `n` into edi from (last - first) >> 4 and reloads
-// mpBegin/mpCapacity where they are needed, while cl 15 here insists on ebp (pushed
-// past the test), passes the size in a register and re-reads the globals differently.
+// Byte-exact.  The tail call is EASTL's uninitialized_copy_ptr: the pointers travel as
+// generic_iterator values (a class with a converting ctor, so the result comes back through a
+// hidden pointer that cl places in a dead argument slot) plus an uninitialised trait tag.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
 
@@ -26,7 +24,19 @@ void  __cdecl EastlFree(void* p);                                    // 0x00f473
 
 // eastl::uninitialized_copy(first, last, dest): the destination travels as a writable
 // iterator (its address), which is how cl compiles the call.
-void __cdecl UninitializedCopy(Rec16** pResult, Rec16* first, Rec16* last, Rec16* dest, int tag);   // 0x007f1890
+struct CopyTag {};
+struct GenIt16 {
+    Rec16* mIterator;
+    GenIt16(Rec16* p) : mIterator(p) {}
+    Rec16* base() const { return mIterator; }
+};
+GenIt16 __cdecl UninitializedCopy(GenIt16 first, GenIt16 last, GenIt16 dest, CopyTag tag);
+inline Rec16* uninitialized_copy_ptr(Rec16* first, Rec16* last, Rec16* result)
+{
+    CopyTag t;
+    const GenIt16 i(UninitializedCopy(GenIt16(first), GenIt16(last), GenIt16(result), t));
+    return i.base();
+}   // 0x007f1890
 
 struct Allocator16 {        // EASTL allocator at this+0x0c (name 0x013f2150, file 0x013ebb38)
     unsigned int mA;        // +0x00
@@ -55,18 +65,13 @@ void Vec16::assign(Rec16* first, Rec16* last, int tag)
         Rec16* b = mpBegin;
         if (b != 0 && b != (Rec16*)mAllocator.mB)
             EastlFree(b);
-        Rec16* end = (Rec16*)((char*)p + (n << 4));
         mpBegin = p;
-        mpCapacity = end;
-        mpEnd = end;
-    } else if (n > (size_type)(mpEnd - mpBegin)) {
-        const size_type oldSize = (size_type)(mpEnd - mpBegin);
-        Rec16* mid = first + oldSize;
-        ClearRange16(first, mid, mpBegin);
-        Rec16* out;
-        UninitializedCopy(&out, mid, last, mpEnd, tag);
-        mpEnd = out;
-    } else {
+        mpEnd = mpCapacity = p + n;
+    } else if (n <= (size_type)(mpEnd - mpBegin)) {
         mpEnd = (Rec16*)ClearRange16(first, last, mpBegin);
+    } else {
+        Rec16* mid = first + (size_type)(mpEnd - mpBegin);
+        ClearRange16(first, mid, mpBegin);
+        mpEnd = uninitialized_copy_ptr(mid, last, mpEnd);
     }
 }

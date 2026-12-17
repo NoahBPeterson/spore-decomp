@@ -1,3 +1,4 @@
+#include <intrin.h>
 // Slice s00ad6960 - Spore Simulator ArgScript commands + UI layout/subsystem
 // helpers (show/hide widget groups, subtitles, modal, action target ctor).
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
@@ -232,7 +233,6 @@ void* SimCmd::init()
 }
 
 // ===========================================================================
-// @ 0x00ad6bc0
 // ===========================================================================
 struct CSummActor {                   // 0x3c-byte actor settings summarizer
     void* mVtbl0;                     // +0x00
@@ -248,74 +248,76 @@ struct CSummActor {                   // 0x3c-byte actor settings summarizer
     float mFaceOffset[3];             // +0x30
 };
 extern float gDefaultPosX, gDefaultPosY, gDefaultPosZ;                // 0x167a4bc/c0/c4
+struct SimV3 { float x, y, z; };
+static inline bool SpecFlag(uint32_t f, int i) { return (f >> i) & 1; }
+static inline int SimHash(const char* s) { return EA_Hash_FNV1_String8(s, 0x811c9dc5, 1); }
+struct SpecBits { unsigned b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1; };
+static inline CSummActor* SummActorInit(CSummActor* s)
+{
+    *(void* volatile*)&s->mVtbl1 = (void*)g_13ec458;
+    s->mField8 = 0;
+    *(void* volatile*)&s->mVtbl0 = (void*)g_145aff4;
+    *(void* volatile*)&s->mVtbl1 = (void*)g_149bad8;
+    s->mHashName = 0;
+    s->mPosType = 0;
+    s->mFacingState = 3;
+    s->mInitialPos[0] = gDefaultPosX;
+    s->mInitialPos[1] = gDefaultPosY;
+    s->mInitialPos[2] = gDefaultPosZ;
+    s->mFaceKind = 0;
+    s->mHashFace = 0;
+    s->mFaceOffset[0] = gDefaultPosX;
+    s->mFaceOffset[1] = gDefaultPosY;
+    s->mFaceOffset[2] = gDefaultPosZ;
+    return s;
+}
+static inline CBehavMsg* BehavMsgInit(CBehavMsg* m)
+{
+    m->mMsgId = 0;
+    *(void* volatile*)&m->mVtbl = (void*)g_13eb90c;
+    _InterlockedExchange((long*)&m->mField4, 0);
+    *(void* volatile*)&m->mVtbl = (void*)g_13eb844;
+    m->mFlags = 0;
+    return m;
+}
+// @ 0x00ad6bc0
 void CArgCmd2::FUN_00ad6bc0(void* a)
 {
     SimCmd* c = (SimCmd*)this;
     c->mObjectName = 0;
-    c->mInitialPos[0] = gDefaultPosX;
-    c->mInitialPos[1] = gDefaultPosY;
-    c->mInitialPos[2] = gDefaultPosZ;
+    *(SimV3*)c->mInitialPos = *(SimV3*)&gDefaultPosX;
     c->mFaceState = 0;
     c->mFaceName = 0;
-    c->mFaceOffset[0] = gDefaultPosX;
-    c->mFaceOffset[1] = gDefaultPosY;
-    c->mFaceOffset[2] = gDefaultPosZ;
+    *(SimV3*)c->mFaceOffset = *(SimV3*)&gDefaultPosX;
     c->mSpec.parse(a, c->mParser);
 
-    CSummActor* s = (CSummActor*)operator_new6(0x3c, "Simulator", 0, 0, 0, 0);
-    if (s) {
-        s->mVtbl1 = (void*)g_13ec458;
-        s->mField8 = 0;
-        s->mVtbl0 = (void*)g_145aff4;
-        s->mVtbl1 = (void*)g_149bad8;
-        s->mHashName = 0;
-        s->mPosType = 0;
-        s->mFacingState = 3;
-        s->mInitialPos[0] = gDefaultPosX;
-        s->mInitialPos[1] = gDefaultPosY;
-        s->mInitialPos[2] = gDefaultPosZ;
-        s->mFaceKind = 0;
-        s->mHashFace = 0;
-        s->mFaceOffset[0] = gDefaultPosX;
-        s->mFaceOffset[1] = gDefaultPosY;
-        s->mFaceOffset[2] = gDefaultPosZ;
-        ((CRefVtbl*)s)->v00();
-    }
-    s->mHashName = EA_Hash_FNV1_String8(c->mObjectName, 0x811c9dc5, 1);
+    void* ps = operator_new6(0x3c, "Simulator", 0, 0, 0, 0);
+    CSummActor* s = ps ? SummActorInit((CSummActor*)ps) : 0;
+    if (s) ((CRefVtbl*)s)->v00();
+    s->mHashName = SimHash(c->mObjectName);
     if (c->mSpec.mFlags & 1) {
-        s->mInitialPos[0] = c->mInitialPos[0];
-        s->mInitialPos[1] = c->mInitialPos[1];
-        s->mInitialPos[2] = c->mInitialPos[2];
+        *(SimV3*)s->mInitialPos = *(SimV3*)c->mInitialPos;
         s->mPosType = c->mObjectPosType;
-        s->mHashPos = EA_Hash_FNV1_String8(c->mInitialPosName, 0x811c9dc5, 1);
+        s->mHashPos = SimHash(c->mInitialPosName);
     }
-    if (c->mSpec.mFlags & 2) {
+    if (SpecFlag(c->mSpec.mFlags, 1)) {
         s->mFaceKind = c->mFaceState;
-        s->mHashFace = EA_Hash_FNV1_String8(c->mFaceName, 0x811c9dc5, 1);
-        s->mFaceOffset[0] = c->mFaceOffset[0];
-        s->mFaceOffset[1] = c->mFaceOffset[1];
-        s->mFaceOffset[2] = c->mFaceOffset[2];
+        s->mHashFace = SimHash(c->mFaceName);
+        *(SimV3*)s->mFaceOffset = *(SimV3*)c->mFaceOffset;
     }
-    if (c->mSpec.mFlags & 4) s->mFacingState = 0;
-    else if (c->mSpec.mFlags & 8) s->mFacingState = 1;
-    else s->mFacingState = (~(c->mSpec.mFlags >> 4)) & 1 | 2;
+    if (SpecFlag(c->mSpec.mFlags, 2)) s->mFacingState = 0;
+    else if (SpecFlag(c->mSpec.mFlags, 3)) s->mFacingState = 1;
+    else if (SpecFlag(c->mSpec.mFlags, 4)) s->mFacingState = 2;
+    else s->mFacingState = 3;
 
-    CBehavMsg* m = (CBehavMsg*)operator_new6(0x40, "Simulator", 0, 0, 0, 0);
-    if (m) {
-        m->mMsgId = 0;
-        m->mVtbl = (void*)g_13eb90c;
-        m->mField4 = 0;
-        m->mVtbl = (void*)g_13eb844;
-        m->mFlags = 0;
-        ((CRefVtbl*)m)->v04();
-    }
+    void* pm = operator_new6(0x40, "Simulator", 0, 0, 0, 0);
+    CBehavMsg* m = pm ? BehavMsgInit((CBehavMsg*)pm) : 0;
+    if (m) ((CRefVtbl*)m)->v04();
     m->mMsgId = 0x4470a41;
 
-    CEditorRes* r = (CEditorRes*)operator_new6(0x14, "Simulator", 0, 0, 0, 0);
-    if (r) {
-        r = (CEditorRes*)((EditorResCtor*)r)->ctor();
-        if (r) ((CRefVtbl*)&r->mObj)->v00();
-    }
+    void* pr = operator_new6(0x14, "Simulator", 0, 0, 0, 0);
+    CEditorRes* r = pr ? (CEditorRes*)((EditorResCtor*)pr)->ctor() : 0;
+    if (r) ((CRefVtbl*)&r->mObj)->v00();
     CRefVtbl* old = r->mValue;
     if ((void*)s != (void*)old) {
         ((CRefVtbl*)s)->v00();

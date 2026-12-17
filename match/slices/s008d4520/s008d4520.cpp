@@ -127,23 +127,43 @@ extern "C" int* FUN_008d38d0(int* a, int* b, int* c, void* cmp);              //
 extern "C" int* FUN_008d4250(int* a, int* b, int, int, int, int, void* cmp);  // 0x008d4250
 extern "C" void FUN_008d4320(int* a, int* b, int* c, void* cmp);              // 0x008d4320
 
-extern "C" void FUN_008d4680(int a, int b, int depth, void* cmp)
-{
-    uint diff = (uint)(b - a);
-    while ((int)(diff & 0xfffffff0) > 0x1c0 && depth > 0) {
-        int* pivot = FUN_008d38d0(
-            (int*)a,
-            (int*)(((int)((uint)((b - a) >> 4) - (uint)((b - a) >> 0x1f)) >> 1) * 0x10 + a),
-            (int*)(b - 0x10), cmp);
-        int* m = FUN_008d4250((int*)a, (int*)b, pivot[0], pivot[1], pivot[2], pivot[3], cmp);
-        depth--;
-        FUN_008d4680((int)m, b, depth, cmp);
-        diff = (uint)((int)m - a);
-        b = (int)m;
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB; the comparator is 4 bytes
+struct GlyphKey_8d4680 {
+    unsigned int mA;
+    unsigned int mB;
+    unsigned short mLo;
+    unsigned short mHi;
+    unsigned int mD;
+};
+struct GlyphLess_8d4680 {
+    unsigned int mPad;
+    bool operator()(const GlyphKey_8d4680& a, const GlyphKey_8d4680& b) const
+    {
+        if (a.mA != b.mA)
+            return a.mA < b.mA;
+        if (a.mHi != b.mHi)
+            return a.mHi > b.mHi;
+        if (a.mLo != b.mLo)
+            return a.mLo > b.mLo;
+        return a.mB < b.mB;
     }
-    if (depth == 0)
-        FUN_008d4320((int*)a, (int*)b, (int*)b, cmp);
+};
+const GlyphKey_8d4680& FUN_008d38d0(const GlyphKey_8d4680& a, const GlyphKey_8d4680& b, const GlyphKey_8d4680& c, GlyphLess_8d4680 compare); // 0x008d38d0 eastl::median
+GlyphKey_8d4680* FUN_008d4250(GlyphKey_8d4680* first, GlyphKey_8d4680* last, GlyphKey_8d4680 pivotValue, GlyphLess_8d4680 compare);   // 0x008d4250 eastl::get_partition
+void FUN_008d4320(GlyphKey_8d4680* first, GlyphKey_8d4680* middle, GlyphKey_8d4680* last, GlyphLess_8d4680 compare);               // 0x008d4320 eastl::partial_sort
+void FUN_008d4680(GlyphKey_8d4680* first, GlyphKey_8d4680* last, int kRecursionCount, GlyphLess_8d4680 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        GlyphKey_8d4680* const position(FUN_008d4250(first, last,
+            FUN_008d38d0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        FUN_008d4680(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        FUN_008d4320(first, last, last, compare);
 }
+
 
 // ---------------------------------------------------------------------------
 // Sorted table of 0x10-byte entries, each {key, value, flags, extra}.

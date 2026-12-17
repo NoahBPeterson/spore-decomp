@@ -232,17 +232,16 @@ found:
 // ===========================================================================
 // @ 0x0099c600  bit-length (position of highest set bit + 1)
 // ===========================================================================
-int FUN_0099c600(uint lo, uint hi) {
+int FUN_0099c600(unsigned __int64 x) {
   int r = 0;
-  if (hi != 0) { r = 0x20; lo = hi; hi = 0; }
+  if (x & 0xffffffff00000000ui64) { r = 0x20; x >>= 32; }
+  uint lo = (uint)x;
   int c = 0;
   if (lo & 0xffff0000) { c = 0x10; lo >>= 0x10; }
   if (lo & 0xff00) { c += 8; lo >>= 8; }
   if (lo & 0xf0) { c += 4; lo >>= 4; }
   if (lo & 0xc) { c += 2; lo >>= 2; }
-  int t = c + 1;
-  if ((lo & 2) == 0) t = c;
-  return t + r;
+  return ((lo & 2) ? c + 1 : c) + r;
 }
 
 // ===========================================================================

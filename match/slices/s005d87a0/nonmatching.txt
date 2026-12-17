@@ -1,2 +1,1 @@
-005d8f10  16  UpdateComponent(transform): the two quaternion locals land in swapped stack slots
 005d9800  180  map<AutoRefCount<cMWModel>, AutoRefCount<cIModelWorld>>::operator[]: original keeps the temp pair's key in a register and elides the null mapped-value release (looks like cross-function const knowledge); cl reloads and releases [equiv: PASS 911 valid inputs, 100% coverage]

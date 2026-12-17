@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 00593ba0  69  register assignment of first/last swapped in adjacent_find/unique
-00594b60  40  scheduling of the bucket/element-count stores at the end differs; equiv UNSUPPORTED (unresolved callees DoAllocateBuckets, operator new[]/delete[])
-00593a40  177  register allocation and iterator scheduling differ
