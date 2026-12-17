@@ -365,27 +365,43 @@ CmdActor::CmdActor() {
         "-fourCC^ <fourcc:cstring>", 3, &mFourCC, "sets the fourCC level on the animation", 0);
 }
 
+struct ResPool30 : FixedPoolBase {
+    __forceinline ResPool30() { mpHead = 0; }
+    __forceinline void Init30(void* p) {
+        init(p, 0x18, 0xc, 4, 0);
+        mpBegin = p;
+        mpEnd = (char*)p + 0x18;
+        mNum = 0xc;
+    }
+};
+struct ResAlloc30 {
+    ResPool30 mPool;
+    __forceinline explicit ResAlloc30(void* buf) { mPool.Init30(buf); }
+    __forceinline ResAlloc30(const ResAlloc30& x) { mPool.Init30(x.mPool.mpHead); }
+};
+struct ResNode30 {
+    void* mpNext;
+    void* mpPrev;
+};
+struct ResList30 {
+    ResNode30 mNode;     // +0x00
+    ResAlloc30 mAlloc;   // +0x08
+    char mBuffer[0x18];  // +0x1c
+    __forceinline ResList30(const ResAlloc30& a) : mNode(), mAlloc(a) {
+        mNode.mpNext = &mNode;
+        mNode.mpPrev = &mNode;
+    }
+};
+struct ResFixedList30 : ResList30 {
+    __forceinline ResFixedList30() : ResList30(ResAlloc30(mBuffer)) {}
+};
+
 // ===========================================================================
 // @ 0x00ad5e40
 // ===========================================================================
 char* __fastcall ResCtor30(char* self) {
-    FixedPoolBase tmp;
-    FixedPoolBase* poolA = (FixedPoolBase*)(self + 8);
-    tmp.mpHead = 0;
-    tmp.init(self + 0x1c, 0x18, 0xc, 4, 0);
-    char* head = (char*)tmp.mpHead;
-    tmp.mpBegin = self + 0x1c;
-    tmp.mpEnd = self + 0x1c + 0x18;
-    tmp.mNum = 0xc;
-    poolA->mpHead = tmp.mpHead;
-    *(void**)self = head;
-    *(void**)(self + 4) = head;
-    poolA->init(head, 0x18, 0xc, 4, 0);
-    poolA->mpBegin = head;
-    poolA->mpEnd = (char*)head + 0x18;
-    poolA->mNum = 0x0c;
-    *(void**)self = self;
-    *(void**)(self + 4) = self;
+    ResFixedList30* p = (ResFixedList30*)self;
+    p->ResFixedList30::ResFixedList30();
     return self;
 }
 

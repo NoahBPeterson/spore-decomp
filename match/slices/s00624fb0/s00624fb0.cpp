@@ -291,27 +291,19 @@ bool cCreatureCameraBase::HandleMessage(unsigned messageID, void* pMsg)
     case 0x3d72548:
         v = *(unsigned*)((char*)pMsg + 8);
     }
-    cAnimatingCreature* pAnim;
     switch (messageID) {
     case 0x3d72520:
         mDepends.mAnimCreature = (cAnimatingCreature*)(unsigned)(0 < v);
-        mCameraInputState = (eCameraInputState)(unsigned)mDepends.mAnimCreature;
-        return false;
+        break;
     case 0x3d7252c:
-        pAnim = (cAnimatingCreature*)(0 < v ? 2 : 0);
-        mDepends.mAnimCreature = pAnim;
-        mCameraInputState = (eCameraInputState)(unsigned)pAnim;
-        return false;
+        mDepends.mAnimCreature = (cAnimatingCreature*)(0 < v ? 2 : 0);
+        break;
     case 0x3d7253e:
-        pAnim = (cAnimatingCreature*)(0 < v ? 4 : 0);
-        mDepends.mAnimCreature = pAnim;
-        mCameraInputState = (eCameraInputState)(unsigned)pAnim;
-        return false;
+        mDepends.mAnimCreature = (cAnimatingCreature*)(0 < v ? 4 : 0);
+        break;
     case 0x3d72548:
-        pAnim = (cAnimatingCreature*)(0 < v ? 5 : 0);
-        mDepends.mAnimCreature = pAnim;
-        mCameraInputState = (eCameraInputState)(unsigned)pAnim;
-        return false;
+        mDepends.mAnimCreature = (cAnimatingCreature*)(0 < v ? 5 : 0);
+        break;
     case 0x3d72502:
         mDepends.mAnimCreature = (cAnimatingCreature*)3;
         break;

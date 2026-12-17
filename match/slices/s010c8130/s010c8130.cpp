@@ -319,11 +319,10 @@ HK_OFFSET_CHECK(chk_mesh_radius, sizeof(hkShape) == 0x0c || sizeof(void*) != 4);
 // @ 0x010c8560
 uint32_t hkMeshShape::getFirstKey() const
 {
-    char buffer[512];
+    __declspec(align(16)) char buffer[512];
     const hkTriangleShape* tri = (const hkTriangleShape*)getChildShape(0, *(char(*)[512])buffer);
-    hkBool ok = hkTriangleUtil_isNonDegenerate(tri->m_vertices[0], tri->m_vertices[1], tri->m_vertices[2],
-                                               hkMeshShape_triangleDegeneracyTolerance);
-    if (ok.m_bool == 1)
+    if (hkTriangleUtil_isNonDegenerate(tri->m_vertices[0], tri->m_vertices[1], tri->m_vertices[2],
+                                       hkMeshShape_triangleDegeneracyTolerance).m_bool == 1)
         return 0;
     return getNextKey(0);
 }
@@ -331,16 +330,18 @@ uint32_t hkMeshShape::getFirstKey() const
 // @ 0x010c85c0
 const hkMeshMaterial* hkMeshShape::getMeshMaterial(uint32_t key) const
 {
-    uint32_t bits = (uint32_t)m_numBitsForSubpartIndex;
-    uint32_t local = (0xffffffffu >> (bits & 0x1f)) & key;
-    const hkMeshShapeSubpart& sp = m_subparts.m_data[key >> ((0x20 - bits) & 0x1f)];
-    if (sp.m_materialIndexBase == 0)
-        return 0;
-    const uint8_t* idxAddr = (const uint8_t*)sp.m_materialIndexBase + (uint32_t)sp.m_materialIndexStriding * local;
-    uint32_t idx;
-    if (sp.m_materialIndexStridingType == 1) idx = *(const uint8_t*)idxAddr;
-    else                                      idx = *(const uint16_t*)idxAddr;
-    return (const hkMeshMaterial*)((const uint8_t*)sp.m_materialBase + (int32_t)(sp.m_materialStriding * idx));
+    int triangleIndex = key & (~0U >> m_numBitsForSubpartIndex);
+    const hkMeshShapeSubpart& part = m_subparts.m_data[key >> (32 - m_numBitsForSubpartIndex)];
+    if (part.m_materialIndexBase)
+    {
+        uint32_t materialId;
+        if (part.m_materialIndexStridingType == 1)
+            materialId = ((const uint8_t*)part.m_materialIndexBase)[triangleIndex * part.m_materialIndexStriding];
+        else
+            materialId = *(const uint16_t*)((const char*)part.m_materialIndexBase + triangleIndex * part.m_materialIndexStriding);
+        return (const hkMeshMaterial*)((const char*)part.m_materialBase + materialId * part.m_materialStriding);
+    }
+    return 0;
 }
 
 // @ 0x010c8630 (hkMeshShape::getNextKey, slot 9)
@@ -625,7 +626,7 @@ hkListShape::~hkListShape()
 // ---- hkFastMeshShape --------------------------------------------------------------------
 // FastMesh keeps its triangles in one float4-vertex, 16-bit-index subpart referenced by +0x24.
 class hkFastMeshShape : public hkMeshShape { public:
-    hkFastMeshShape(int finishLoadedFlag);
+    hkFastMeshShape(hkFinishLoadedObjectFlag f) : hkMeshShape(f) {}
     virtual const hkShape* getChildShape(uint32_t key, char (&buffer)[512]) const;
 };
 
@@ -668,12 +669,11 @@ const hkShape* hkFastMeshShape::getChildShape(uint32_t key, char (&buffer)[512])
 void hkFastMeshShape_constructFinishLoaded(hkFastMeshShape* self)
 {
     if (self != 0) {
-        new ((hkMeshShape*)self) hkMeshShape(1);
-        *(void**)self = (void*)0x014a4060;
+        hkFinishLoadedObjectFlag flag(1);
+        new (self) hkFastMeshShape(flag);
     }
 }
 
-hkFastMeshShape::hkFastMeshShape(int finishLoadedFlag) : hkMeshShape(1) {}
 
 // ---- hkCylinderShape / misc -------------------------------------------------------------
 // Only the virtuals used here; the cylinder's geometry is in slice s010c90a0.

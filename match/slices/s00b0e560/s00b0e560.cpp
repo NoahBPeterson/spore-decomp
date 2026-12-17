@@ -407,53 +407,87 @@ void cRenderQueue::FUN_00b0e890()
     }
 }
 
+// The two slot vectors FUN_00b0e920 works on (8-byte slots: info word, payload).
+// Info bit 31 = free slot, bit 30 = last live slot of a run.
+struct RQRef { virtual void AddRef(); virtual void Release(); };
+struct RQSlotInfo { uint32_t mIndex : 30; uint32_t mbLast : 1; uint32_t mbFree : 1; };
+struct RQRefPtr {
+    RQRef* mpObject;
+    __forceinline ~RQRefPtr() { if (mpObject) mpObject->Release(); }
+};
+struct RQSlotB {
+    RQSlotInfo mInfo; RQRefPtr mpValue;
+    RQSlotB& operator=(const RQSlotB& x);   // 0x00b0d050
+};
+struct RQSlotC { uint32_t mInfo; void* mpValue; };
+extern "C" RQSlotC* RQCopySlotsC(RQSlotC* first, RQSlotC* last, RQSlotC* dest);   // 0x00b0d1d0
+struct RQIterB {
+    RQSlotB* mpSlot;
+    RQIterB(RQSlotB* p) : mpSlot(p) {}
+    RQIterB& operator++() {
+        do {
+            const RQSlotB* const pPrev = mpSlot;
+            ++mpSlot;
+            if ((bool)pPrev->mInfo.mbLast)
+                break;
+        } while ((bool)mpSlot->mInfo.mbFree);
+        return *this;
+    }
+};
+struct RQSlotVecB {   // +0x60
+    RQSlotB* mpBegin; RQSlotB* mpEnd; RQSlotB* mpCapacity; uint32_t m0c; uint32_t m10;
+    uint32_t mFirst;   // +0x14
+    uint32_t mFree;    // +0x18
+    RQSlotB* begin() { return mFirst < 0x3fffffff ? mpBegin + mFirst : mpEnd; }
+    static RQSlotB* copy(RQSlotB* first, RQSlotB* last, RQSlotB* dest) {
+        for (; first != last; ++first, ++dest)
+            *dest = *first;
+        return dest;
+    }
+    static void destroy(RQSlotB* first, RQSlotB* last) {
+        for (; first < last; ++first) {
+            if (!(bool)first->mInfo.mbFree)
+                first->mpValue.~RQRefPtr();
+        }
+    }
+    void erase(RQSlotB* first, RQSlotB* last) {
+        RQSlotB* const pNewEnd = copy(last, mpEnd, first);
+        destroy(pNewEnd, mpEnd);
+        mpEnd -= (last - first);
+        mFirst = 0x3fffffff;
+        mFree = 0x3fffffff;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct RQSlotVecC {   // +0x7c
+    RQSlotC* mpBegin; RQSlotC* mpEnd; RQSlotC* mpCapacity; uint32_t m0c; uint32_t m10;
+    uint32_t mFirst;   // +0x14
+    uint32_t mFree;    // +0x18
+    void DoDestroySlots(RQSlotC* first, RQSlotC* last);   // 0x00b0cfd0
+    void insert(const void* value);                        // 0x00b0e490
+    void clear() {
+        RQSlotC* const pBegin = mpBegin;
+        RQSlotC* const pEnd = mpEnd;
+        RQSlotC* const pNewEnd = RQCopySlotsC(pEnd, pEnd, pBegin);
+        DoDestroySlots(pNewEnd, mpEnd);
+        mpEnd -= (pEnd - pBegin);
+        mFirst = 0x3fffffff;
+        mFree = 0x3fffffff;
+    }
+};
+
 // @ 0x00b0e920
-// Empties the +0x7c slot vector, then moves every live slot of the +0x60 vector
-// into it and releases the +0x60 entries.
+// Moves every live slot of the +0x60 slot vector into the (cleared) +0x7c one, then clears +0x60.
 int cRenderQueue::FUN_00b0e920()
 {
-    RenderQueueView* q = (RenderQueueView*)this;
-    SlotVector* vc = &q->mVecC;   // +0x7c
-    SlotVector* vb = &q->mVecB;   // +0x60
-
-    // 1) erase everything the +0x7c vector currently holds
-    uint8_t* begC = vc->mpSlots;
-    uint8_t* endC = vc->mpSlotsEnd;
-    void* moved = FUN_00b0d1d0(endC, endC, begC);
-    FUN_00b0cfd0(moved, vc->mpSlotsEnd);
-    vc->mpSlotsEnd += -8 * (int)((endC - begC) >> 3);
-    vc->mBegin = SlotVector::kNil;
-    vc->mFreeChain = SlotVector::kNil;
-
-    // 2) re-insert every live slot of the +0x60 vector, skipping free runs
-    uint8_t* cur = vb->beginSlot();
-    uint8_t* endB = vb->mpSlotsEnd;
-    while (endB != cur)
-    {
-        ((void (__thiscall*)(SlotVector*, void*))FUN_00b0e490)(vc, cur + 4);
-        do
-        {
-            uint32_t w = *(uint32_t*)cur;
-            cur += 8;
-            if (w & 0x40000000u) break;
-        } while ((int)*(uint32_t*)cur < 0);
-    }
-
-    // 3) release and drop every slot of the +0x60 vector
-    uint8_t* begB = vb->mpSlots;
-    uint8_t* p = begB;
-    uint8_t* endVb = vb->mpSlotsEnd;
-    while (p < endVb)
-    {
-        SlotEntry* e = (SlotEntry*)p;
-        if ((int)e->mSlotInfo >= 0 && e->mpData != 0)
-            vcall0<void>(e->mpData, 0x4);
-        p += 8;
-    }
-    vb->mpSlotsEnd += -8 * (int)((endVb - begB) >> 3);
-    vb->mBegin = SlotVector::kNil;
-    vb->mFreeChain = SlotVector::kNil;
-
+    RQSlotVecB& vb = *(RQSlotVecB*)((char*)this + 0x60);
+    RQSlotVecC& vc = *(RQSlotVecC*)((char*)this + 0x7c);
+    vc.clear();
+    RQIterB it(vb.begin());
+    RQSlotB* const pEnd = vb.mpEnd;
+    for (; pEnd != it.mpSlot; ++it)
+        vc.insert(&it.mpSlot->mpValue);
+    vb.clear();
     return 0x3fffffff;
 }
 

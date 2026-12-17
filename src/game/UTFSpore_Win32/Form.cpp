@@ -732,26 +732,22 @@ void CounterMap::DoRehash(unsigned int nNewBucketCount)
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     FUN_011e073e(pBucketArray, 0, nSize);
-    *(node**)((char*)pBucketArray + nSize) = (node*)(unsigned int)~0;
-    unsigned int i = 0;
-    if (mnBucketCount != 0) {
-        do {
-            node* pNode = mpBucketArray[i];
-            while (pNode) {
-                const unsigned short* c = (const unsigned short*)pNode->key;
-                unsigned int h = 0x811c9dc5u;
-                unsigned int ch;
-                while ((ch = *c++) != 0)
-                    h = (h * 0x1000193u) ^ ch;
-                mpBucketArray[i] = pNode->mpNext;
-                pNode->mpNext = pBucketArray[h % nNewBucketCount];
-                pBucketArray[h % nNewBucketCount] = pNode;
-                pNode = mpBucketArray[i];
-            }
-            ++i;
-        } while (i < mnBucketCount);
+    pBucketArray[nNewBucketCount] = (node*)(unsigned int)~0;
+    node* pNode;
+    for (unsigned int i = 0; i < mnBucketCount; ++i) {
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const unsigned short* c = (const unsigned short*)pNode->key;
+            unsigned int h = 0x811c9dc5u;
+            unsigned int ch;
+            while ((ch = *c++) != 0)
+                h = (h * 0x1000193u) ^ ch;
+            const unsigned int nNewBucketIndex = h % nNewBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
+        }
     }
-    if (mnBucketCount >= 2)
+    if (mnBucketCount > 1)
         operator delete[](mpBucketArray);
     mpBucketArray = pBucketArray;
     mnBucketCount = nNewBucketCount;

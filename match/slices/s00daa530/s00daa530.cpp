@@ -59,14 +59,8 @@ struct StimOwner { int32_t mId; };   // stimuli owner block at btree+0x1d0
 struct cBehaviorTreeData {
     char        pad004[8];
     StimuliMgr  mStimuli;                        // +0x08
-    uint32_t    mFlags1c8;                       // +0x1c8
-    union {
-        unsigned long long mFlags1cc64;          // +0x1cc   (retail tests the flag as one 64-bit word)
-        struct {
-            uint32_t  mFlags1cc;                 // +0x1cc   (0x80000 tested)
-            StimOwner mOwner1d0;                 // +0x1d0
-        };
-    };
+    unsigned long long mStimFlags;               // +0x1c8   64-bit stimulus mask (the same bits Play/ClearAll take as lo, hi)
+    StimOwner   mOwner1d0;                       // +0x1d0
     char        pad1d4[0x1d8 - 0x1d4];
     uint32_t    mKey1d8;                         // +0x1d8
     char        pad1dc[0x5fc - 0x1dc];
@@ -469,7 +463,7 @@ float __cdecl FUN_00daa9b0(Creature* c, uint32_t, uint32_t, uint32_t,
                 float fDistSq = fVar12 * fVar12;
                 fDistSq += fVar13 * fVar13;
                 fDistSq += fVar14 * fVar14;
-                if (fDistSq < 400.0f && (pcVar2->mpB4C->mFlags1cc64 & 0x80000) == 0) {
+                if (fDistSq < 400.0f && (pcVar2->mpB4C->mStimFlags & 0x0008000000000000ULL) == 0) {
                     void* uVar11 = piVar5->v0c();
                     pcVar2->mpB4C->mStimuli.PlayWith(0, 0x80000, uVar1, uVar11);
                 }

@@ -322,15 +322,25 @@ void Vec38::DtorRange2(u32 first, u32 last)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006c1380  eastl vector<0x38> clear/destroy
-// ---------------------------------------------------------------------------
-void Vec38::Clear()
+// eastl fixed_vector<0x38> destructor: ~vector() destroys the elements (DoDestroyValues, out of line at
+// 0x006c1350); the base's destructor then frees the block unless it is the inline buffer (+0x10). The base
+// destructor still runs if the element destruction throws, hence the EH frame.
+extern "C" void __cdecl Vec38Free(void* p);   // 0x00f47380 (allocator deallocate; nothrow)
+struct Vec38Base {
+    u32 mpBegin, mpEnd, mpCapacity, mAllocator, mpPoolBegin;
+    ~Vec38Base()
+    {
+        if (mpBegin != 0 && mpBegin != mpPoolBegin)
+            Vec38Free((void*)mpBegin);
+    }
+};
+struct Vec38Fixed : Vec38Base {
+    ~Vec38Fixed();
+};
+// @ 0x006c1380 ??1Vec38Fixed@@QAE@XZ
+Vec38Fixed::~Vec38Fixed()
 {
-    int* v = m;
-    DtorRange2(v[0], v[1]);
-    int p = v[0];
-    if (p != 0 && p != v[4])
-        sub_f47380((void*)p);
+    ((Vec38*)this)->DtorRange2(mpBegin, mpEnd);
 }
 
 // ---------------------------------------------------------------------------

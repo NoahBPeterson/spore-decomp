@@ -9670,19 +9670,19 @@ uint8_t __cdecl FUN_00daeca0(CC* self, int a1, int a2, int a3, int a4, Out* a5)
 }
 
 // @ 0x00daed20
+struct SlotNode_00daed20 { unsigned flags; char pad[0x250 - 4]; };   // one 0x250-byte record of the table
 int SlotTable::FUN_00daed20(int idx)
 {
-    int* base = mpBase;
-    uint32_t* p = (uint32_t*)((char*)base + idx * 0x250);
-    uint32_t u = *p;
-    do {
-        if (u >> 0x1e & 1)
+    for (;;)
+    {
+        bool stop = (((SlotNode_00daed20*)mpBase)[idx].flags >> 0x1e) & 1;
+        if (stop)
             return 0x3fffffff;
-        u = p[0x94];
-        p += 0x94;
         ++idx;
-    } while (u >> 0x1f & 1);
-    return idx;
+        bool empty = (((SlotNode_00daed20*)mpBase)[idx].flags >> 0x1f) & 1;
+        if (!empty)
+            return idx;
+    }
 }
 
 // @ 0x00daeea0

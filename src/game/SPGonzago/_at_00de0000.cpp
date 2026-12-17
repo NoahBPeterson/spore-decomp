@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "write_container.h"
+#include "map_index.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/EditorBaseHelpers.h"
@@ -559,16 +561,11 @@ struct RbNode {                                     // eastl::rbtree_node_base
     uint8_t  mColor;                                // +0x0c
     uint8_t  mPad0d[3];
 };
-struct IntNode : RbNode {
-    int      mKey;                                  // +0x10
-    Handler* mpValue;                               // +0x14
-};
 struct IntMap {
     uint32_t mPad00;                                // +0x00
     RbNode   mAnchor;                               // +0x04
     uint32_t mPad14;                                // +0x14
-    Handler** Slot(int* pKey);                      // 0x00de7630
-    void      Insert(RbNode** ppNode, RbNode* pWhere, const int* pKey, char bFlag);   // 0x00de6a60
+    Handler** Slot(int* pKey) { return &(*(MapIndex::Map<int, Handler*>*)this)[*pKey]; }
 };
 struct Prop {
     void* data;       // +0
@@ -674,12 +671,6 @@ struct FeedbackMap {
     void  RemoveKeyEntry(void* pValue, const uint32_t* pKey);        // 0x00de6f20
     void  InsertKey(FeedbackNode** ppNode, RbNode* pWhere, const Key* pKey, RbNode* pWhere2);  // 0x00de6900
 };
-struct FeedbackWriter {
-    virtual void Begin(const wchar_t* pName);       // +0x00
-    virtual void End(const wchar_t* pName);         // +0x04
-};
-bool WriteKeyValue(void* pWriter, int nZero, const void* pKey, const wchar_t* pTypeName);
-bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap);
 struct WorldNode : RbNode {                         // node of map<Key, cSPUILayoutManager::cWorld>
     Key      mKey;                                  // +0x10
     uint32_t mValueA;                               // +0x1c
@@ -742,15 +733,6 @@ struct KeyCollector {
     uint8_t mPad00[0x3c];
     RbNode  mAnchor;                                // +0x3c
     void CollectKeys(KeyVector* pOut);              // 0x00de7530
-};
-struct InsertResult {                               // the locals of 0x00de7630
-    RbNode*  mpNode;                                // +0x00
-    uint32_t mPad04;                                // +0x04
-    uint32_t mPad08;                                // +0x08
-    uint32_t mPad0c;                                // +0x0c
-    char     mFlag;                                 // +0x10
-    uint8_t  mPad11[3];
-    uint32_t mPad12;                                // +0x14
 };
 struct EffectNode : RbNode {
     int       mKey;                                 // +0x10
@@ -1567,28 +1549,10 @@ void ReadWorldMap(Reader* pReader, WorldMap* pMap)
     pReader->NextKey();
 }
 
-// @ 0x00de7330
-bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap)
-{
-    if (pMap->mCount == 0)
-        return true;
-
-    const wchar_t* pKeyName = pName ? pName : L"";
-    pWriter->Begin(pKeyName);
-
-    bool bOk = true;
-    for (RbNode* pNode = pMap->mAnchor.mpRight; pNode != &pMap->mAnchor;
-         pNode = RBTreeIncrement(pNode)) {
-        if (bOk)
-            bOk = WriteKeyValue(pWriter, 0, &((FeedbackNode*)pNode)->mpValue,
-                                L"EA::ResourceMan::Key");
-        else
-            bOk = false;
-    }
-
-    pWriter->End(pKeyName);
-    return bOk;
-}
+// @ 0x00de7330 ??$WriteTree@U?$Map@$$BY02IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Map<ResourceKey, TypedValue<KeyType> > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
 // @ 0x00de74c0
 void FeedbackMap::EraseUintKey(const uint32_t* pKey)
@@ -1652,32 +1616,8 @@ void* FeedbackMap::FindOrInsertKey(const Key* pKey)
     return &pNode->mpValue;
 }
 
-// @ 0x00de7630
-Handler** IntMap::Slot(int* pKey)
-{
-    RbNode* pHeader = &mAnchor;
-    RbNode* pCandidate = pHeader;
-    RbNode* pNode = mAnchor.mpParent;
-    int nKey = *pKey;
-
-    while (pNode) {
-        if (((IntNode*)pNode)->mKey < nKey) {
-            pNode = pNode->mpLeft;
-        } else {
-            pCandidate = pNode;
-            pNode = pNode->mpRight;
-        }
-    }
-
-    if (pCandidate != pHeader && nKey >= ((IntNode*)pCandidate)->mKey)
-        return &((IntNode*)pCandidate)->mpValue;
-
-    InsertResult res;
-    res.mpNode = 0;
-    res.mFlag = 0;
-    Insert(&res.mpNode, pCandidate, &nKey, 0);
-    return &((IntNode*)res.mpNode)->mpValue;
-}
+// @ 0x00de7630 ??A?$Map@HPAUHandler@@@MapIndex@@QAEAAPAUHandler@@ABH@Z
+template Handler*& MapIndex::Map<int, Handler*>::operator[](const int&);
 
 // @ 0x00de76b0
 void Ctl::Ctor()

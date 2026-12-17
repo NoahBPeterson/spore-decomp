@@ -102,3 +102,8 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?erase@?$vector@V?$AutoRefCount@VILogReporter@Trace@EA@@@EA@@Usp_vector_allocator@eastl@@@eastl@@QAEPAV?$AutoRefCount@VILogReporter@Trace@EA@@@EA@@PAV34@0@Z  00e25bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e24b10@cSPUIPosse_s00e2_4700@@QAEDXZ  00e24b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?MotiveBarsAndBackgroundCollectInitialMetrics@cSPUIPosseItem_s00e2_1880@@QAEXXZ  00e22270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?InsertionSortSimple_e240b0@@YAXPAUPossePair@@0P6A_NABU1@1@Z@Z  00e240b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?InsertionSort_e23f30@@YAXPAUPossePair@@0P6A_NABU1@1@Z@Z  00e23f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?PartialSort_e26530@@YAXPAUPossePair@@00P6A_NABU1@1@Z@Z  00e26530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?QuickSortImpl_e27060@@YAXPAUPossePair@@0HP6A_NABU1@1@Z@Z  00e27060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  _FUN_00e26410  00e26410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

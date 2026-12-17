@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_01340000.cpp  ?InitUFOAttributes@@YAXXZ  01347610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

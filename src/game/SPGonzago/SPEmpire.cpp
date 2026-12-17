@@ -1796,133 +1796,99 @@ extern "C" u8 __cdecl FUN_00c31ca0(u32, void* list) throw(...)
   return 1;
 }
 
+void __cdecl FUN_00c31d50(void** first, void** last, float px, float py, float pz); // 0x00c31d50, the old view for the callers
+struct EmpireVec3 {
+    float x, y, z;
+    EmpireVec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    EmpireVec3(const EmpireVec3& v) : x(v.x), y(v.y), z(v.z) {}
+    EmpireVec3 operator-(const EmpireVec3& v) const { return EmpireVec3(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct EmpireObj {
+    virtual void AddRef();
+    virtual void Release();
+    const EmpireVec3& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct EmpireRef {
+    EmpireObj* mpObject;
+    EmpireRef(const EmpireRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~EmpireRef() { if (mpObject) mpObject->Release(); }
+    EmpireRef& operator=(const EmpireRef& x) { return operator=(x.mpObject); }
+    EmpireRef& operator=(EmpireObj* pObject) {
+        if (pObject != mpObject) {
+            EmpireObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator EmpireObj*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct EmpireCmp {
+    EmpireVec3 mP;
+    bool operator()(EmpireObj* a, EmpireObj* b) const
+    {
+        const EmpireVec3 da(a->GetPosition() - mP);
+        const EmpireVec3 db(b->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
 // @ 0x00c31d50
-void __cdecl FUN_00c31d50(void** first, void** last, float px, float py, float pz)
+void InsertionSort_c31d50(EmpireRef* first, EmpireRef* last, EmpireCmp compare)
 {
-  void** piVar9 = first;
-  if (first != last) {
-    while (1) {
-      piVar9 = piVar9 + 1;
-      if (piVar9 == last) break;
-      void* pcVar4 = *piVar9;
-      void** piVar8 = piVar9;
-      if (pcVar4 != 0) {
-        (*(void(__thiscall**)(void*))VT(pcVar4, 0))(pcVar4);
-      }
-      for (; piVar8 != first; piVar8 = piVar8 - 1) {
-        void* pcVar5 = piVar8[-1];
-        float* c4 = (float*)FUN_005c65e0(pcVar4);
-        float f1 = c4[0], f2 = c4[1], f3 = c4[2];
-        float* c5 = (float*)FUN_005c65e0(pcVar5);
-        if (((c5[2] - pz) * (c5[2] - pz) + (c5[1] - py) * (c5[1] - py)) +
-            (c5[0] - px) * (c5[0] - px) <=
-            ((f3 - pz) * (f3 - pz) + (f1 - px) * (f1 - px)) +
-            (f2 - py) * (f2 - py)) break;
-        void* piVar6 = piVar8[-1];
-        void* piVar7 = *piVar8;
-        if (piVar6 != piVar7) {
-          if (piVar6 != 0) {
-            (*(void(__thiscall**)(void*))VT(piVar6, 0))(piVar6);
-          }
-          *piVar8 = piVar6;
-          if (piVar7 != 0) {
-            (*(void(__thiscall**)(void*))(VT(piVar7, 4)))(piVar7);
-          }
+    // eastl::insertion_sort
+    if (first != last) {
+        EmpireRef *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const EmpireRef temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-      }
-      void* pcVar5 = *piVar8;
-      if (pcVar4 != pcVar5) {
-        if (pcVar4 != 0) {
-          (*(void(__thiscall**)(void*))VT(pcVar4, 0))(pcVar4);
-        }
-        *piVar8 = pcVar4;
-        if (pcVar5 != 0) {
-          (*(void(__thiscall**)(void*))VT(pcVar5, 0))(pcVar5);
-        }
-      }
-      if (pcVar4 != 0) {
-        (*(void(__thiscall**)(void*))(VT(pcVar4, 4)))(pcVar4);
-      }
     }
-  }
 }
 
+void __cdecl FUN_00c31ed0(void** first, void** last, float px, float py, float pz); // 0x00c31ed0, the old view for the callers
 // @ 0x00c31ed0
-void __cdecl FUN_00c31ed0(void** first, void** last, float px, float py, float pz)
+void InsertionSortSimple_c31ed0(EmpireRef* first, EmpireRef* last, EmpireCmp compare)
 {
-  void** p = first;
-  for (; p != last; p = p + 1) {
-    void* pcVar4 = *p;
-    void** piVar9 = p;
-    if (pcVar4 != 0) {
-      (*(void(__thiscall**)(void*))VT(pcVar4, 0))(pcVar4);
+    // eastl::insertion_sort_simple (unguarded)
+    for (EmpireRef* current = first; current != last; ++current) {
+        EmpireRef* end = current;
+        EmpireRef* prev = current;
+        const EmpireRef temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
-    while (1) {
-      void* pcVar5 = piVar9[-1];
-      float* c4 = (float*)FUN_005c65e0(pcVar4);
-      float f1 = c4[0], f2 = c4[1], f3 = c4[2];
-      float* c5 = (float*)FUN_005c65e0(pcVar5);
-      if (((c5[2] - pz) * (c5[2] - pz) + (c5[1] - py) * (c5[1] - py)) +
-          (c5[0] - px) * (c5[0] - px) <=
-          ((f3 - pz) * (f3 - pz) + (f1 - px) * (f1 - px)) +
-          (f2 - py) * (f2 - py)) break;
-      void* piVar6 = piVar9[-1];
-      void* piVar7 = *piVar9;
-      if (piVar6 != piVar7) {
-        if (piVar6 != 0) {
-          (*(void(__thiscall**)(void*))VT(piVar6, 0))(piVar6);
-        }
-        *piVar9 = piVar6;
-        if (piVar7 != 0) {
-          (*(void(__thiscall**)(void*))VT(piVar7, 4))(piVar7);
-        }
-      }
-      piVar9 = piVar9 - 1;
-    }
-    void* pcVar5 = *piVar9;
-    if (pcVar4 != pcVar5) {
-      if (pcVar4 != 0) {
-        (*(void(__thiscall**)(void*))VT(pcVar4, 0))(pcVar4);
-      }
-      *piVar9 = pcVar4;
-      if (pcVar5 != 0) {
-        (*(void(__thiscall**)(void*))VT(pcVar5, 4))(pcVar5);
-      }
-    }
-    if (pcVar4 != 0) {
-      (*(void(__thiscall**)(void*))VT(pcVar4, 4))(pcVar4);
-    }
-  }
 }
 
+
+void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py, float pz); // 0x00c32030, the old view for the callers
 // @ 0x00c32030
-void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py, float pz)
+const EmpireRef& Median_c32030(const EmpireRef& a, const EmpireRef& b, const EmpireRef& c, EmpireCmp compare)
 {
-    void* pav = *pa;
-    void* pbv = *pb;
-    Vec3Pod da;
-    Vec3* a = (Vec3*)((Fn_p_p1)FUN_005c65e0)(pav);
-    da.x = a->x - px;
-    da.y = a->y - py;
-    da.z = a->z - pz;
-    Vec3* b = (Vec3*)((Fn_p_p1)FUN_005c65e0)(pbv);
-    Vec3Pod db;
-    db.x = b->x - px;
-    db.y = b->y - py;
-    db.z = b->z - pz;
-    Vec3* pos = (Vec3*)&px;
-    float sa = da.x * da.x + da.y * da.y + da.z * da.z;
-    float sb = db.x * db.x + db.y * db.y + db.z * db.z;
-    if (sa >= sb) {
-        if (((Fn_b_ppp)FUN_00c31080)(pos, *pa, *pc)) return pa;
-        if (((Fn_b_ppp)FUN_00c31080)(pos, *pb, *pc)) return pc;
-        return pb;
-    } else {
-        if (((Fn_b_ppp)FUN_00c31080)(pos, *pb, *pc)) return pb;
-        if (((Fn_b_ppp)FUN_00c31080)(pos, *pa, *pc)) return pc;
-        return pa;
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
     }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
 }
+
 
 // @ 0x00c32160
 extern "C" void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, float px, float py, float pz) throw(...)
@@ -2551,35 +2517,25 @@ void** __cdecl FUN_00c338f0(void** first_, void** last_, void* pivotp, float px,
     return first;
 }
 
+void eastl_partial_sort_stars(void** first, void** middle, void** last, DistanceToHome home); // 0x00c33ab0, the old view for the callers
+void MakeHeap_c33ab0(EmpireRef* first, EmpireRef* last, EmpireCmp compare);   // 0x00c33330 eastl::make_heap
+void AdjustHeap_c33ab0(EmpireRef* first, int topPosition, int heapSize, int position, EmpireRef value, EmpireCmp compare); // 0x00c32a60 eastl::adjust_heap
+void SortHeap_c33ab0(EmpireRef* first, EmpireRef* last, EmpireCmp compare);   // 0x00c333a0 eastl::sort_heap
 // @ 0x00c33ab0
-void eastl_partial_sort_stars(void** first, void** middle, void** last, DistanceToHome home)
+void PartialSort_c33ab0(EmpireRef* first, EmpireRef* middle, EmpireRef* last, EmpireCmp compare)
 {
-    make_heap_stars(first, middle, home);
-    for (void** it = middle; it < last; ++it) {
-        void* pfirst = *first;
-        float* a = (float*)((MC*)*it)->f_005c65e0();
-        float ax = a[0] - home.x, ay = a[1] - home.y, az = a[2] - home.z;
-        float* b = (float*)((MC*)pfirst)->f_005c65e0();
-        float bx = b[0] - home.x, by = b[1] - home.y, bz = b[2] - home.z;
-        float da = ax * ax + ay * ay + az * az;
-        float db = bx * bx + by * by + bz * bz;
-        if (da < db) {
-            void* tmp = *it;
-            if (tmp) ADDREF(tmp);
-            void* f = *first;
-            void* i = *it;
-            if (f != i) {
-                if (f) ADDREF(f);
-                *it = f;
-                if (i) RELEASE(i);
-            }
-            int n = (int)(((char*)middle - (char*)first) >> 2);
-            adjust_heap_stars(first, 0, n, 0, tmp, home);
-            if (tmp) RELEASE(tmp);
+    // eastl::partial_sort
+    MakeHeap_c33ab0(first, middle, compare);
+    for (EmpireRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const EmpireRef temp(*i);
+            *i = *first;
+            AdjustHeap_c33ab0(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    sort_heap_stars(first, middle, home);
+    SortHeap_c33ab0(first, middle, compare);
 }
+
 
 // @ 0x00c33cc0
 int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
@@ -2666,6 +2622,24 @@ void EVec::Insert_33da0(void* pos_, unsigned n, void* value_)
     memcpy(mEnd, pos, (unsigned)(end - pos));
     mEnd = (char*)mEnd + after * 4;
     for (char* q = pos; q != end; q += 4) *(uint32_t*)q = v;
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+const EmpireRef& Median_c33f30(const EmpireRef& a, const EmpireRef& b, const EmpireRef& c, EmpireCmp compare);     // 0x00c32030 eastl::median
+EmpireRef* GetPartition_c33f30(EmpireRef* first, EmpireRef* last, EmpireRef pivotValue, EmpireCmp compare);       // 0x00c338f0 eastl::get_partition
+void PartialSort_c33f30(EmpireRef* first, EmpireRef* middle, EmpireRef* last, EmpireCmp compare);              // 0x00c33ab0 eastl::partial_sort
+// @ 0x00c33f30
+void QuickSortImpl_c33f30(EmpireRef* first, EmpireRef* last, int kRecursionCount, EmpireCmp compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        EmpireRef* const position(GetPartition_c33f30(first, last,
+            Median_c33f30(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_c33f30(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_c33f30(first, last, last, compare);
 }
 
 // @ 0x00c34140

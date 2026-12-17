@@ -3657,6 +3657,48 @@ void cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
     ((void (__thiscall*)(void*, PanelAreaKey))FUN_00e4a790)(mUnlockPanel.mpObject, key);
 }
 
+// The eastl heap and sort helpers below (0x00e14fb0 .. 0x00e1b240) all work on one element type: an intrusive
+// pointer whose object keeps its reference count in vtable slots 0x0/0x4.
+struct SortObj {
+    virtual void AddRef();
+    virtual void Release();
+};
+// eastl-style intrusive pointer (assignment through the pTemp form)
+struct SortRef {
+    SortObj* mpObject;
+    SortRef(const SortRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SortRef() { if (mpObject) mpObject->Release(); }
+    SortRef& operator=(const SortRef& x) { return operator=(x.mpObject); }
+    SortRef& operator=(SortObj* pObject) {
+        if (pObject != mpObject) {
+            SortObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator SortObj*() const { return mpObject; }
+};
+struct SortNoCmp { };   // an empty comparator (pushed as a 4-byte slot)
+// the comparators, one per sorted list
+struct SortCmp_e13160 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e13160
+struct SortCmp_e19d30 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e19d30
+struct SortCmp_e19dd0 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e19dd0
+struct SortCmp_e19f60 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e19f60
+struct SortCmp_e1a040 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e1a040
+
+// @ 0x00e14fb0
+void PromoteHeap_e14fb0(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e13160 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
 // @ 0x00e15060
 bool cUICard::Init(bool bVisible)
 {
@@ -4032,13 +4074,15 @@ void cUIMissionCardPanel::ShowAllCards()
 // @ 0x00e15b90
 void cUIMissionCardPanel::ExpandMissionCard(int missionId)
 {
-    int count = (int)(mpCardsEnd - mpCardsBegin);
-    for (int i = 0; i < count; ++i) {
-        cUICard* pCard = mpCardsBegin[i].mpObject;
-        if (pCard == nullptr)
+    int n = (int)(mpCardsEnd - mpCardsBegin);
+    for (int i = 0; i < n; ++i) {
+        CardRef& slot = mpCardsBegin[i];
+        if (!slot.mpObject)
             continue;
-        cUICardMissionCard* pTarget = (cUICardMissionCard*)pCard->FindChild(0x334c6eec);
-        if (pTarget != nullptr && pTarget->mMissionId == missionId) {
+        cUICardMissionCard* pTarget = (cUICardMissionCard*)slot.mpObject->FindChild(0x334c6eec);
+        if (!pTarget)
+            continue;
+        if (pTarget->mMissionId == missionId) {
             pTarget->ExpandCard(true);
             return;
         }
@@ -4460,6 +4504,29 @@ void PaintSystem::FUN_00e17470(int id)
 // @ 0x00e17570
 void cMissionPanel::FUN_00e17570(void* mission)
 {
+}
+
+void MakeHeap_e17b30(SortRef* first, SortRef* last, SortCmp_e13160 compare);   // 0x00e174d0 eastl::make_heap
+void AdjustHeap_e17b30(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortCmp_e13160 compare); // 0x00e15f20 eastl::adjust_heap
+void PopHeap_e17b30(SortRef* first, SortRef* last, SortCmp_e13160 compare);    // 0x00e17520 eastl::pop_heap
+inline void SortHeap_e17b30(SortRef* first, SortRef* last, SortCmp_e13160 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_e17b30(first, last, compare);
+}
+// @ 0x00e17b30
+void PartialSort_e17b30(SortRef* first, SortRef* middle, SortRef* last, SortCmp_e13160 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e17b30(first, middle, compare);
+    for (SortRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const SortRef temp(*i);
+            *i = *first;
+            AdjustHeap_e17b30(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e17b30(first, middle, compare);
 }
 
 // @ 0x00e17c10
@@ -5227,6 +5294,80 @@ const Ref_e1a950& Median_e1a950(const Ref_e1a950& a, const Ref_e1a950& b, const 
     else if (compare(b, c))
         return c;
     return b;
+}
+
+// @ 0x00e1aa50
+void PromoteHeap_e1aa50(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e19dd0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x00e1ab00
+void PromoteHeap_e1ab00(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e19d30 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x00e1abb0
+void PromoteHeap_e1abb0(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e19f60 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x00e1ac60
+void PromoteHeap_e1ac60(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e1a040 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+void AdjustHeap_e1b120(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortNoCmp compare); // 0x00e1adf0 eastl::adjust_heap
+// @ 0x00e1b120
+void PopHeap_e1b120(SortRef* first, SortRef* last, SortNoCmp compare)
+{
+    // eastl::pop_heap
+    const SortRef tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e1b120(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
+void AdjustHeap_e1b1b0(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortNoCmp compare); // 0x00e1aed0 eastl::adjust_heap
+// @ 0x00e1b1b0
+void PopHeap_e1b1b0(SortRef* first, SortRef* last, SortNoCmp compare)
+{
+    // eastl::pop_heap
+    const SortRef tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e1b1b0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
+void AdjustHeap_e1b240(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortNoCmp compare); // 0x00e1afb0 eastl::adjust_heap
+// @ 0x00e1b240
+void PopHeap_e1b240(SortRef* first, SortRef* last, SortNoCmp compare)
+{
+    // eastl::pop_heap
+    const SortRef tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e1b240(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
 
 // @ 0x00e1b2d0

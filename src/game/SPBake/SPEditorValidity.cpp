@@ -12,6 +12,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include <string.h>
+#include "sse_helpers.h"
 #include <wchar.h>
 #include <new>
 #include "SP/cDirectPropertyList.h"
@@ -118,6 +119,9 @@ struct PropListPtrG4f {
     ~PropListPtrG4f() { if (mp) mp->Release(); }
     PropListG4f** operator&() { if (mp) { PropListG4f* t = mp; mp = 0; t->Release(); } return &mp; }
     PropListG4f** ResetOut();                // 0x0041d870 (out of line)
+    PropListPtrG4f() : mp(0) {}
+    PropListG4f* get() { return mp; }
+    PropListG4f** Out() { return ResetOut(); }
 };
 struct PropMgrG4f {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03();
@@ -1627,24 +1631,110 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
     local_30.z = local_178.m[2];
 }
 
+struct RefCounted_4e9500 {
+    virtual void slot00();
+    virtual int Release();                                   // +0x04
+};
+struct Builder_4e9500 {
+    virtual void slot00();
+    virtual void slot04();
+    virtual void slot08();
+    virtual void slot0c();
+    virtual void slot10();
+    virtual void slot14();
+    virtual void slot18();
+    virtual void slot1c();
+    virtual void slot20();
+    virtual void slot24();
+    virtual void slot28();
+    virtual void slot2c();
+    virtual void slot30();
+    virtual void slot34();
+    virtual void slot38();
+    virtual void slot3c();
+    virtual void slot40();
+    virtual void slot44();
+    virtual void slot48();
+    virtual void slot4c();
+    virtual void slot50();
+    virtual void slot54();
+    virtual void slot58();
+    virtual void slot5c();
+    virtual void slot60();
+    virtual void slot64();
+    virtual void slot68();
+    virtual void slot6c();
+    virtual void slot70();
+    virtual void slot74();
+    virtual void slot78();
+    virtual void slot7c();
+    virtual void slot80();
+    virtual void slot84();
+    virtual void slot88();
+    virtual void slot8c();
+    virtual void slot90();
+    virtual void slot94();
+    virtual void slot98();
+    virtual void slot9c();
+    virtual void slota0();
+    virtual void slota4();
+    virtual void slota8();
+    virtual void slotac();
+    virtual void slotb0();
+    virtual void slotb4();
+    virtual void slotb8();
+    virtual void slotbc();
+    virtual void slotc0();
+    virtual void slotc4();
+    virtual void slotc8();
+    virtual void slotcc();
+    virtual void slotd0();
+    virtual void slotd4();
+    virtual void slotd8();
+    virtual void slotdc();
+    virtual void slote0();
+    virtual void slote4();
+    virtual void slote8();
+    virtual void slotec();
+    virtual void slotf0();
+    virtual void slotf4();
+    virtual void slotf8();
+    virtual void slotfc();
+    virtual void slot100();
+    virtual void slot104();
+    virtual void slot108();
+    virtual void slot10c();
+    virtual void slot110();
+    virtual bool Build(void* a, int b, void** out, unsigned char c);   // +0x114
+};
+inline void* BuilderOf_4e9500(RenderObj* o) { return o->mp18; }
+inline Builder_4e9500* TypedBuilderOf_4e9500(RenderObj* o) { return (Builder_4e9500*)BuilderOf_4e9500(o); }
+inline void* SourceOf_4e9500(RenderObj* o) { return o->mp10; }
+
+inline void** ResetSlot_4e9500(void** slot)
+{
+    if (*slot != 0) {
+        RefCounted_4e9500* old = (RefCounted_4e9500*)*slot;
+        *slot = 0;
+        old->Release();
+    }
+    return slot;
+}
+
 // @ 0x004e9500
 char RWXform::Attach(RenderObj* a0, int a1, char a2)
 {
     mp00 = a0;
-    if (mp00 == 0 || mp00->mp10 == 0 || mp00->mp18 == 0)
+    if (mp00 != 0 && SourceOf_4e9500(mp00) != 0 && BuilderOf_4e9500(mp00) != 0) {
+        bool r = TypedBuilderOf_4e9500(mp00)->Build(SourceOf_4e9500(mp00), a1, ResetSlot_4e9500(&mp04), a2);
+        if (r) {
+            mInt44 = a1;
+            mChar48 = a2;
+        }
+        return r;
+    } else {
         return 0;
-    void** slot = &mp04;
-    if (*slot != 0) {
-        void* old = *slot;
-        *slot = 0;
-        ((RefObj*)old)->mVtbl->mRelease(old);
     }
-    char r = ((RenderObj*)mp00->mp18)->mVtbl->mBuild(mp00->mp18, mp00->mp10, a1, slot, a2);
-    if (r != 0) {
-        mInt44 = a1;
-        mChar48 = a2;
-    }
-    return r;
 }
 
 // @ 0x004e95e0
@@ -2520,35 +2610,38 @@ extern "C" bool FUN_004ee3b0(char* res, Flags128* flags) throw(...)
 }
 
 // @ 0x004ee560
+// The local names give retail's /Od slot order (cl orders same-scope locals by name), so they
+// are not descriptive. Roles: lower = property manager, pvMin = property list, pProp / w = the
+// min / max values, tmp / t1 = their value slots, pp / pRes = the entry pointers.
 extern "C" bool FUN_004ee560(char* res, Flags128* flags) throw(...)
 {
     EntryVec* p15 = (EntryVec*)(res + 0x98);
     int iEntry = 0;
     int size = (int)(p15->mpEnd - p15->mpBegin) / 0x1d8;
     for (; iEntry < size; iEntry++) {
-        Manager* mgr = (Manager*)GetMgr401010();
-        char* p12 = p15->mpBegin + iEntry * 0x1d8;
-        char* v18 = p15->mpBegin + iEntry * 0x1d8;
-        IRef* prop = (IRef*)mgr->Find(*(int*)(v18 + 4), *(int*)p12);
-        float lo, hi;
-        if (!prop) {
+        PVSlot tmp;
+        PVSlot t1;
+        Manager* lower = (Manager*)GetMgr401010();
+        char* pp = p15->mpBegin + iEntry * 0x1d8;
+        char* pRes = p15->mpBegin + iEntry * 0x1d8;
+        IRef* pvMin = (IRef*)lower->Find(*(int*)(pRes + 4), *(int*)pp);
+        float pProp, w;
+        if (!pvMin) {
             if (flags) flags->set(7, true);
             return false;
         }
-        if (prop->Has(0xf023ed73)) {
-            PVSlot pv1;
-            if (prop && prop->Get(0xf023ed73, (void**)&pv1.p) && pv1.p->type == 0xd)
-                lo = *((EA::Variant*)pv1.p)->GetFloat();
-            if (*(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10) < lo - 1.5258789e-05f) {
+        if (pvMin->Has(0xf023ed73)) {
+            if (pvMin && pvMin->Get(0xf023ed73, (void**)&tmp.p) && tmp.p->type == 0xd)
+                pProp = *((EA::Variant*)tmp.p)->GetFloat();
+            if (*(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10) < pProp - 1.5258789e-05f) {
                 if (flags) flags->set(7, true);
                 return false;
             }
         }
-        if (prop->Has(0xf023ed79)) {
-            PVSlot pv2;
-            if (prop && prop->Get(0xf023ed79, (void**)&pv2.p) && pv2.p->type == 0xd)
-                hi = *((EA::Variant*)pv2.p)->GetFloat();
-            if (hi + 1.5258789e-05f < *(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10)) {
+        if (pvMin->Has(0xf023ed79)) {
+            if (pvMin && pvMin->Get(0xf023ed79, (void**)&t1.p) && t1.p->type == 0xd)
+                w = *((EA::Variant*)t1.p)->GetFloat();
+            if (*(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10) > w + 1.5258789e-05f) {
                 if (flags) flags->set(7, true);
                 return false;
             }
@@ -3141,59 +3234,66 @@ extern "C" bool FUN_004f2610(int a, Flags128* flags) throw(...)
 {
     return true;
 
-    int typeId = ((ModelG4f*)a)->mTypeId;
-    bool gated = false;
-    switch (typeId) {
+    uint32_t zq20;
+    uint32_t qo;
+    uint32_t zq18;
+    float gh;
+    float ujp;
+    int ck = ((ModelG4f*)a)->mTypeId;
+    bool ivr = false;
+    switch (ck) {
     case 0x1f2a25b6: case 0xc0b74287: case 0x8f963dcb: case 0x9ad7d4aa: case 0xf670aa43:
     case 0x1a4e0708: case 0x449c040f: case 0x2a5147a9: case 0x441cd3e6: case 0x7d433fad:
-        gated = true;
+        ivr = true;
         break;
     }
-    if (!gated) {
+    if (!ivr) {
         if (flags)
             flags->set(12, false);
         return true;
     }
-    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
-    float sumA = g_1485378;
-    float sumB = g_1485378;
-    float sumC = g_1485378;
-    int i = 0;
-    int count = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
-    for (; i < count; i++) {
-        EntryG4f* entry = &vec->mBegin[i];
-        PropListPtrG4f list(0);
-        GetPropMgrG4f()->GetList(entry->mKeyB, entry->mKeyA, list.ResetOut());
-        if (!list.mp) {
+    EntryVecG4f* zq05 = &((ModelG4f*)a)->mEntries;
+    float zq02 = g_1485378;
+    float zq00 = g_1485378;
+    float zq06 = g_1485378;
+    int fczr = 0;
+    int bj = (int)(((char*)zq05->mEnd - (char*)zq05->mBegin) / 0x1d8);
+    for (; fczr < bj; fczr++) {
+        EntryG4f* hp = &zq05->mBegin[fczr];
+        PropListPtrG4f au(0);
+        GetPropMgrG4f()->GetList(hp->mKeyB, hp->mKeyA, au.Out());
+        if (!au.mp) {
             if (flags)
                 flags->set(12, true);
             return false;
         }
-        int idx = vec->mBegin[i].mGroupIndex;
-        float scale = (idx >= 0 && idx < count) ? DAT_01471064 : g_1485720;
-        uint32_t x;
-        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a71u, &x))
-            sumA = (float)(int)x * scale + sumA;
-        uint32_t y;
-        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a72u, &y))
-            sumB = (float)(int)y * scale + sumB;
-        uint32_t z;
-        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a70u, &z))
-            sumC = (float)(int)z * scale + sumC;
+        if (au.mp) {
+            int hhkp = zq05->mBegin[fczr].mGroupIndex;
+            float hwn = (hhkp >= 0 && hhkp < bj) ? DAT_01471064 : g_1485720;
+            if (TryGetUIntPropG4f((IRef*)au.get(), 0x11b78a71u, &zq20))
+                zq02 = (float)(int)zq20 * hwn + zq02;
+            ScratchSlots<3>();
+            if (TryGetUIntPropG4f((IRef*)au.get(), 0x11b78a72u, &qo))
+                zq00 = (float)(int)qo * hwn + zq00;
+            ScratchSlots<3>();
+            if (TryGetUIntPropG4f((IRef*)au.get(), 0x11b78a70u, &zq18))
+                zq06 = (float)(int)zq18 * hwn + zq06;
+            ScratchSlots<3>();
+        }
     }
-    PropListPtrG4f limits(0);
-    if (GetPropMgrG4f()->GetListByKey(0xb6a5c63du, &limits)) {
-        float hi;
-        float total;
-        GetFloatPropG4f((IRef*)limits.mp, 0x55962f7u, &hi);
-        GetFloatPropG4f((IRef*)limits.mp, 0x5596301u, &total);
-        sumA = (sumA < g_1485378) ? g_1485378 : sumA;
-        sumA = (sumA > hi) ? hi : sumA;
-        sumB = (sumB < g_1485378) ? g_1485378 : sumB;
-        sumB = (sumB > hi) ? hi : sumB;
-        sumC = (sumC < g_1485378) ? g_1485378 : sumC;
-        sumC = (sumC > hi) ? hi : sumC;
-        if (sumA + sumB + sumC > total) {
+    PropListPtrG4f ig;
+    const uint32_t bhbre = 0xb6a5c63du;
+    const uint32_t zq15 = 0x55962f7u;
+    const uint32_t qfv = 0x5596301u;
+    bool pln = GetPropMgrG4f()->GetListByKey(bhbre, &ig);
+    if (pln) {
+        GetFloatPropG4f((IRef*)ig.mp, zq15, &gh);
+        GetFloatPropG4f((IRef*)ig.mp, qfv, &ujp);
+        ScratchSlots<6>();
+        zq02 = SseClamp(zq02, 0.0f, gh);
+        zq00 = SseClamp(zq00, 0.0f, gh);
+        zq06 = SseClamp(zq06, 0.0f, gh);
+        if (zq02 + zq00 + zq06 > ujp) {
             if (flags)
                 flags->set(12, true);
             return false;
@@ -3471,16 +3571,15 @@ struct Handle3c50 {
 ResMgr3c50* GetManager3c50();   // 0x0067dcd0
 extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...);
 // @ 0x004f3c50
-// Resolves the resource named by `a` and reports whether the 128-bit mask (b..e, one by-value Bits128 in retail;
-// the symbols/ row is stale: ?FUN_004f3c50@@YA_NHUBits128@@@Z) has no bit in common with the model's own mask.
-bool FUN_004f3c50(int a, int b, int c, int d, int e)
+// Resolves the resource named by `a` and reports whether the 128-bit mask has no bit in common with the model's own mask.
+bool FUN_004f3c50(int a, Bits128 mask)
 {
     ResMgr3c50* man = GetManager3c50();
     Handle3c50 handle;
     if (!(man != 0 && (handle.Reset(), man->Find(a, &handle.mp, 0, 0, 0, 0))))
         return false;
-    Model3c50* m = (Model3c50*)handle.mp;
-    return FUN_004f3d60(m->CalcValidity(*(Bits128*)&b, 1), *(Bits128*)&b);
+    Model3c50* pModel = (Model3c50*)handle.mp;
+    return FUN_004f3d60(pModel->CalcValidity(mask, 1), mask);
 }
 
 // @ 0x004f3d60

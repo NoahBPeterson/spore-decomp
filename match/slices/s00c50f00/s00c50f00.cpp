@@ -8,6 +8,7 @@
 //
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
+#include "write_container.h"
 
 #pragma warning(disable : 4100)
 
@@ -105,14 +106,12 @@ struct WString {                     // eastl::basic_string<wchar_t, eastl::allo
     void ConstructFrom(const WString* other);       // 0x0056e2d0
 };
 
-void  __cdecl ConvertToString16(WString* out, const char* text, int length);   // 0x0093c5a0
 WString* __cdecl WStr_Format(WString* out, const wchar_t* format, ...);        // 0x0041e050
 void  __cdecl EASTLFreeArray(void* block);                                     // 0x00f47380
 void* __cdecl EASTLAlloc(uint32_t size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 
 extern wchar_t       g_fmtProgress[];    // 0x0146e428 L"%d/%d"
 extern wchar_t       g_fmtDecimal[];     // 0x013f01bc L"%d"
-extern const wchar_t g_strList[];        // 0x013f58ac L"list"
 extern char          g_allocatorName[];  // 0x013f09b4 "Simulator"
 extern char          g_allocatorFile[];  // 0x013ebb38 "allocator.h"
 
@@ -253,12 +252,6 @@ typedef IArchiver2 IArchiver;
 void __cdecl EA_ReadInt32(void* stream, void* out, int count, int flag);   // 0x0093a780
 void* __cdecl FUN_00c50b10(IArchiver* stream, tCityVisitInfo* record);     // 0x00c50b10
 
-// 0x00c51440 writes one "list" section through this writer interface
-struct IListWriter {
-    virtual void BeginSection(const wchar_t* name);
-    virtual void EndSection(const wchar_t* name);
-};
-char __cdecl FUN_00ac8050(IListWriter* writer, int flag, const tCityVisitInfo* record);  // 0x00ac8050
 
 // ---------------------------------------------------------------------------------------------
 // cSPMission -- retail base layout (dev PDB cSPMission + 0x68 for every member)
@@ -506,43 +499,14 @@ static void FreeWStringTemp(WString* text)
         EASTLFreeArray(text->mpBegin);
 }
 
+}  // namespace SP
+
 // @ 0x00c51440
-bool __cdecl FUN_00c51440(IListWriter* writer, const char* name, const tCityVisitInfoVector* section)
-{
-    if (section->mpBegin == section->mpEnd)
-        return true;
+namespace ContainerWriter {
+template bool WriteVector<List<Object<SP::tCityVisitInfo> > >(Writer*, const char*, const List<Object<SP::tCityVisitInfo> >::Vector*);
+}  // namespace ContainerWriter
 
-    // the section name is widened into a temporary wstring; a null name becomes the empty string
-    WString converted;
-    WString empty;
-    const WString* source;
-    if (name) {
-        ConvertToString16(&converted, name, -1);
-        source = &converted;
-    } else {
-        empty.mpBegin = 0;
-        empty.mpEnd = 0;
-        empty.mpCapacity = 0;
-        empty.RangeInitialize(0);
-        source = &empty;
-    }
-    WString title;
-    title.ConstructFrom(source);
-    if (!name)
-        FreeWStringTemp(&empty);
-    else
-        FreeWStringTemp(&converted);
-
-    const wchar_t* label = (title.mpBegin == title.mpEnd) ? g_strList : title.mpBegin;
-    writer->BeginSection(label);
-    const tCityVisitInfo* record = section->mpBegin;
-    bool ok = true;
-    for (; record != section->mpEnd; ++record)
-        ok = ok && FUN_00ac8050(writer, 0, record) != 0;
-    writer->EndSection(label);
-    FreeWStringTemp(&title);
-    return ok;
-}
+namespace SP {
 
 // ---------------------------------------------------------------------------------------------
 // 0x00c51590 -- GetProgressString: "visited/to visit"

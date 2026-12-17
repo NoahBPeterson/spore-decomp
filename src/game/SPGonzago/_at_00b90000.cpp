@@ -352,8 +352,23 @@ struct Weighted {
 };
 struct Float3 { float x, y, z; };
 typedef char (__thiscall *TC_Char_IPtr)(void*, int, int*);
+struct BucketNode {                  // hash chain node: key at +0, next at +0x40
+    uint32_t    mKey;
+    uint8_t     mPad04[0x3c];
+    BucketNode* mpNext;
+};
 struct BucketArray {
-    int* FUN_00b93980(int buckets);      // 0x00b93980 allocate
+    uint32_t     mWord0;                // +0x00
+    BucketNode** mpBuckets;             // +0x04
+    uint32_t     mnBucketCount;         // +0x08
+    uint8_t      mPad0c[0x10];          // +0x0c
+    void*        mpFreeList;            // +0x1c
+    uint32_t     mWord20;               // +0x20
+    void*        mpPoolBegin;           // +0x24
+    void*        mpPoolEnd;             // +0x28
+    uint32_t     mWord2c;               // +0x2c
+    void*        mpBucketEnd;           // +0x30 (inline bucket buffer)
+    BucketNode** FUN_00b93980(int buckets);      // 0x00b93980 allocate
     void FUN_00b939f0(int buckets);
 };
 // ---- items of slice s00b930c0 end
@@ -2124,37 +2139,46 @@ void IntVec8::FUN_00b98ea0(int value)
 }
 // ---- items of slice s00b99ed0 end
 
-// @ 0x00b90010
-void* S::FUN_00b90010(void* key)
+struct PlantKey {                   // ordered by type (+0), then the third and the second word
+  unsigned k0, k1, k2;
+  bool operator<(const PlantKey& o) const {
+    if (k0 != o.k0) return k0 < o.k0;
+    if (k2 != o.k2) return k2 < o.k2;
+    return k1 < o.k1;
+  }
+};
+struct PlantMapValue { PlantKey first; void* second; };
+struct PlantMapIter { TreeNode* mpNode; PlantMapIter() {} PlantMapIter(const PlantMapIter& o) : mpNode(o.mpNode) {} };
+struct PlantMapTag {  };       // eastl::true_type
+struct PlantMap {                   // the map that S is, for its operator[]
+  int mCompare;                     // +0x00
+  TreeNode* mAnchor[4];             // +0x04
+  PlantMapIter lower_bound(const PlantKey* key);                                              // 0x00c7f560
+  void DoInsertValue(PlantMapIter* out, PlantMapIter position, const PlantMapValue* value, PlantMapTag);  // 0x00b8fdd0
+};
+static inline PlantMapIter* ClearValue(void*& value, PlantMapIter* out) { value = 0; return out; }
+static inline TreeNode* EndNode(TreeNode** anchor) { PlantMapIter end; end.mpNode = (TreeNode*)anchor; return end.mpNode; }
+
+// @ 0x00b90010  eastl::map::operator[]
+void* S::FUN_00b90010(void* keyWords)
 {
-  char* self = (char*)this;
-  unsigned tmp = 0;
-  char* anchor = self + 4;
-  unsigned local_10 = 0;
-  unsigned local_c = 0;
-  unsigned local_8 = 0;
-  unsigned local_4 = 0;
-  void* node = 0;
-  ((void (*)(void**, void*))0x00c7f560)(&node, key);   // FUN_00c7f560(&param_2, key)
-  unsigned* k = (unsigned*)key;
-  char* found = (char*)node;
-  bool go = true;
-  if (found != anchor) {
-    bool lt = k[0] < *(unsigned*)(found + 0x10);
-    if (k[0] == *(unsigned*)(found + 0x10) && (lt = k[2] < *(unsigned*)(found + 0x18),
-                                                 k[2] == *(unsigned*)(found + 0x18)))
-      lt = k[1] < *(unsigned*)(found + 0x14);
-    go = lt;
+  PlantMap* map = (PlantMap*)this;
+  const PlantKey* key = (const PlantKey*)keyWords;
+  TreeNode* node;
+  {
+    PlantMapIter lower = map->lower_bound(key);
+    node = lower.mpNode;
   }
-  if (go) {
-    local_10 = k[0];
-    local_c = k[1];
-    local_8 = k[2];
-    local_4 = 0;
-    ((void* (*)(void**, void*, unsigned*, unsigned))0x00b8fdd0)(&node, found, &local_10, 0);
+  if (node == EndNode(map->mAnchor) || *key < *(const PlantKey*)&node->k0) {
+    PlantMapValue value;
+    value.first = *key;
+    PlantMapIter position;
+    position.mpNode = node;
+    PlantMapIter inserted;
+    map->DoInsertValue(ClearValue(value.second, &inserted), position, &value, PlantMapTag());
+    node = inserted.mpNode;
   }
-  (void)tmp;
-  return found + 0x1c;
+  return &node->value;
 }
 
 // @ 0x00b900a0
@@ -2786,73 +2810,76 @@ float* FUN_00b938d0(float* out, int* prop, int mode, float fx, float fy, float f
 }
 
 // @ 0x00b939f0
-void BucketArray::FUN_00b939f0(int param_2)
+void BucketArray::FUN_00b939f0(int newBucketCount)
 {
-    int* self = (int*)this;
-    int* buckets = (int*)FUN_00b93980(param_2);
-    for (u32 i = 0; i < (u32)self[2]; ++i) {
-        int* p = *(int**)(self[1] + i * 4);
-        while (p != 0) {
-            unsigned rem = (unsigned)p[0] % (unsigned)param_2;
-            int* next = (int*)p[0x10];
-            *(int*)(self[1] + i * 4) = (int)next;
-            p[0x10] = buckets[rem];
-            buckets[rem] = (int)p;
-            p = *(int**)(self[1] + i * 4);
+    BucketNode** const buckets = FUN_00b93980(newBucketCount);
+    for (u32 i = 0; i < mnBucketCount; ++i) {
+        BucketNode* p;
+        while ((p = mpBuckets[i]) != 0) {
+            const u32 rem = p->mKey % (u32)newBucketCount;
+            mpBuckets[i] = p->mpNext;
+            p->mpNext = buckets[rem];
+            buckets[rem] = p;
         }
     }
-    int* old = (int*)self[1];
-    if ((u32)self[2] > 1 && old != (int*)self[0x30 / 4]) {
-        if (old < (int*)self[0x24 / 4] || old >= (int*)self[0x28 / 4]) {
-            operator delete[](old);
+    BucketNode** const old = mpBuckets;
+    if (mnBucketCount > 1 && old != mpBucketEnd) {
+        if ((void*)old >= mpPoolBegin && (void*)old < mpPoolEnd) {
+            *(void**)old = mpFreeList;
+            mpFreeList = old;
+            _ReadWriteBarrier();
         } else {
-            *old = self[0x1c / 4];
-            self[0x1c / 4] = (int)old;
+            operator delete[](old);
         }
     }
-    self[1] = (int)buckets;
-    self[2] = param_2;
+    mnBucketCount = newBucketCount;
+    mpBuckets = buckets;
 }
 
-// @ 0x00b93a90
-void FUN_00b93a90(int* arr, int top, int end, int start, int* elem, float kx, float ky, float kz)
-{
-    int i = start;
-    int j = i * 2 + 2;
-    if (j < end) {
-        do {
-            if (((CmpStub*)(void*)&kx)->FUN_00ac0730((void*)arr[j], (void*)arr[j - 1]))
-                --j;
-            int* cur = (int*)arr[i];
-            int* child = (int*)arr[j];
-            if (child != cur) {
-                if (child != 0)
-                    ((TCV)(*(void***)child)[0xbc / 4])((void*)child);
-                arr[i] = (int)child;
-                if (cur != 0)
-                    ((TCV)(*(void***)cur)[0xc0 / 4])((void*)cur);
-            }
-            i = j;
-            j = i * 2 + 2;
-        } while (j < end);
-    }
-    if (j == end) {
-        int* cur = (int*)arr[i];
-        int* child = (int*)arr[j - 1];
-        if (child != cur) {
-            if (child != 0)
-                ((TCV)(*(void***)child)[0xbc / 4])((void*)child);
-            arr[i] = (int)child;
-            if (cur != 0)
-                ((TCV)(*(void***)cur)[0xc0 / 4])((void*)cur);
+// A counted reference to a spatial object, as the heap functions below hold it.
+struct SpatialRef {
+    cSpatialObject* mpObject;
+
+    SpatialRef(const SpatialRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SpatialRef() { if (mpObject) mpObject->Release(); }
+    SpatialRef& operator=(const SpatialRef& other)
+    {
+        cSpatialObject* newObject = other.mpObject;
+        cSpatialObject* oldObject = mpObject;
+        if (newObject != oldObject) {
+            if (newObject) newObject->AddRef();
+            mpObject = newObject;
+            if (oldObject) oldObject->Release();
         }
-        i = j - 1;
+        return *this;
     }
-    if (elem != 0)
-        ((TCV)(*(void***)elem)[0xbc / 4])((void*)elem);
-    FUN_00b90b10(arr, top, i, elem, kx, ky, kz);
-    if (elem != 0)
-        ((TCV)(*(void***)elem)[0xc0 / 4])((void*)elem);
+};
+
+// The comparator of the heap: orders objects by their distance from a position.
+struct SpatialDistanceLess {
+    float x, y, z;
+    SpatialDistanceLess(const SpatialDistanceLess& other) : x(other.x), y(other.y), z(other.z) {}
+    bool operator()(cSpatialObject* a, cSpatialObject* b) const { return ((CmpStub*)this)->FUN_00ac0730(a, b) != 0; }
+};
+
+void PromoteSpatialHeap(SpatialRef* first, int top, int position, SpatialRef value, SpatialDistanceLess compare); // 0x00b90b10
+
+// @ 0x00b93a90  eastl::adjust_heap
+void AdjustSpatialHeap(SpatialRef* first, int top, int size, int position, SpatialRef value, SpatialDistanceLess compare)
+{
+    int child = position * 2 + 2;
+    while (child < size) {
+        if (compare(first[child].mpObject, first[child - 1].mpObject))
+            --child;
+        first[position] = first[child];
+        position = child;
+        child = child * 2 + 2;
+    }
+    if (child == size) {
+        first[position] = first[child - 1];
+        position = child - 1;
+    }
+    PromoteSpatialHeap(first, top, position, value, compare);
 }
 
 // @ 0x00b93ba0
@@ -2892,27 +2919,95 @@ int* FUN_00b93bf0(int* begin, int* end, int* out)
     return out;
 }
 
-// @ 0x00b93cc0
-void FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz)
-{
-    int* old = (int*)slot[-1];
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xbc / 4])((void*)old);
-    int* nw = (int*)*arr;
-    int* prev = (int*)slot[-1];
-    if (nw != prev) {
-        if (nw != 0)
-            ((TCV)(*(void***)nw)[0xbc / 4])((void*)nw);
-        slot[-1] = (int)nw;
-        if (prev != 0)
-            ((TCV)(*(void***)prev)[0xc0 / 4])((void*)prev);
+void FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz); // 0x00b93cc0, the old view for the callers
+// the object's reference counting lives in vtable slots 0xbc/0xc0
+struct HeapObj {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v1a();
+    virtual void v1b();
+    virtual void v1c();
+    virtual void v1d();
+    virtual void v1e();
+    virtual void v1f();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v2a();
+    virtual void v2b();
+    virtual void v2c();
+    virtual void v2d();
+    virtual void v2e();
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct HeapRef {
+    HeapObj* mpObject;
+    HeapRef(const HeapRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef() { if (mpObject) mpObject->Release(); }
+    HeapRef& operator=(const HeapRef& x) { return operator=(x.mpObject); }
+    HeapRef& operator=(HeapObj* pObject) {
+        if (pObject != mpObject) {
+            HeapObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xbc / 4])((void*)old);
-    FUN_00b93a90(arr, 0, (int)(slot - arr) - 1, 0, old, fx, fy, fz);
-    if (old != 0)
-        ((TCV)(*(void***)old)[0xc0 / 4])((void*)old);
+    operator HeapObj*() const { return mpObject; }
+};
+struct HeapVec3 {
+    float x, y, z;
+    HeapVec3(const HeapVec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_b93cc0 {
+    HeapVec3 mP;
+    bool operator()(HeapObj* a, HeapObj* b) const;   // 0x00000000
+};
+void AdjustHeap_b93cc0(HeapRef* first, int topPosition, int heapSize, int position, HeapRef value, Cmp_b93cc0 compare); // 0x00b93a90 eastl::adjust_heap
+// @ 0x00b93cc0
+void PopHeap_b93cc0(HeapRef* first, HeapRef* last, Cmp_b93cc0 compare)
+{
+    // eastl::pop_heap
+    const HeapRef tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_b93cc0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+
 
 // @ 0x00b93dc0
 extern "C" float FUN_00b93dc0(void* self, int mode)
@@ -3328,22 +3423,33 @@ CB::CB()
 CB::~CB()
 {}
 
+// eastl::make_heap over ref-counted handles (AddRef = vtable +0xbc) with a 12-byte by-value comparator (three
+// floats, a reference point): each parent is copied straight into adjust_heap's by-value argument.
+struct HeapHandle_b95160 {
+    void* mpObject;
+    HeapHandle_b95160(const HeapHandle_b95160& o) : mpObject(o.mpObject)
+    {
+        if (mpObject) ((void(__thiscall*)(void*))(*(void***)mpObject)[0xbc / 4])(mpObject);
+    }
+    ~HeapHandle_b95160();
+};
+struct HeapCompare_b95160 {
+    float x, y, z;
+    HeapCompare_b95160(const HeapCompare_b95160& o) : x(o.x), y(o.y), z(o.z) {}
+};
+void AdjustHeap_b95160(HeapHandle_b95160* first, int topPosition, int heapSize, int position,
+                       HeapHandle_b95160 value, HeapCompare_b95160 compare);   // 0xb93a90
+
 // @ 0x00b95160
-void HeapMake(void** base, void** end, unsigned int a3, unsigned int a4, unsigned int a5)
+void HeapMake(HeapHandle_b95160* first, HeapHandle_b95160* last, HeapCompare_b95160 compare)
 {
-    int n = (int)((char*)end - (char*)base) >> 2;
-    if (n > 1) {
-        int i = ((n - 2) >> 1) + 1;
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
-            --i;
-            void* p = base[i];
-            if (p) {
-                void** vt = *(void***)p;
-                ((Thiscall2)vt[0xbc / 4])(p, (int)a4, (int)a5);
-                (void)a3;
-            }
-            HeapFixdown(base, i, n, i);
-        } while (i != 0);
+            --parentPosition;
+            AdjustHeap_b95160(first, parentPosition, heapSize, parentPosition, first[parentPosition], compare);
+        } while (parentPosition != 0);
     }
 }
 
@@ -3624,43 +3730,30 @@ HashTableIter HashTable::Find(const unsigned int* key)
     return pNode ? HashTableIter(pNode, buckets + n) : HashTableIter(buckets + count);
 }
 
+extern "C" void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsigned int a6) throw(...); // 0x00b95fe0, the old view for the callers
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_b95fe0 {
+    HeapVec3 mP;
+    bool operator()(HeapObj* a, HeapObj* b) const;   // 0x00ac0730
+};
+void MakeHeap_b95fe0(HeapRef* first, HeapRef* last, Cmp_b95fe0 compare);   // 0x00b95160 eastl::make_heap
+void AdjustHeap_b95fe0(HeapRef* first, int topPosition, int heapSize, int position, HeapRef value, Cmp_b95fe0 compare); // 0x00b93a90 eastl::adjust_heap
+void SortHeap_b95fe0(HeapRef* first, HeapRef* last, Cmp_b95fe0 compare);   // 0x00b951d0 eastl::sort_heap
 // @ 0x00b95fe0
-extern "C" void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsigned int a6) throw(...)
+void PartialSort_b95fe0(HeapRef* first, HeapRef* middle, HeapRef* last, Cmp_b95fe0 compare)
 {
-    // make-heap (variant that also inlines the same helper)
-    {
-        int n = (int)((char*)last - (char*)first) >> 2;
-        if (n > 1) {
-            int i = ((n - 2) >> 1) + 1;
-            do {
-                --i;
-                void* p = first[i];
-                if (p) {
-                    void** vt = *(void***)p;
-                    ((Thiscall2)vt[0xbc / 4])(p, (int)a5, (int)a6);
-                }
-                HeapFixdown2(first, i, n, i);
-            } while (i != 0);
+    // eastl::partial_sort
+    MakeHeap_b95fe0(first, middle, compare);
+    for (HeapRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const HeapRef temp(*i);
+            *i = *first;
+            AdjustHeap_b95fe0(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-
-    for (void** it = last; it < first; ++it) {
-        if (Func_ac0730(*it, *first)) {
-            void* saved = *it;
-            HandleAddRef(saved);
-            void* old = *it;
-            void* nv = *first;
-            if (nv != old) {
-                HandleAddRef(nv);
-                *it = nv;
-                HandleRelease(old);
-            }
-            HandleRelease(saved);
-            HeapFixdown2(first, 0, (int)((char*)last - (char*)first) >> 2, 0);
-        }
-    }
-    HeapMake2(first, last, a4, a5, a6);
+    SortHeap_b95fe0(first, middle, compare);
 }
+
 
 // @ 0x00b96130
 extern "C" void Shuffle4(void** first, void** last, RandomLinearCongruential* rng) throw(...)

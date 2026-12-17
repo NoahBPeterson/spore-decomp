@@ -4522,14 +4522,22 @@ struct CEditorResourceThunk {
 
 // ---- items of slice s0041c1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_ResType0, g_ResType1, g_ResType2, g_ResType3, g_ResType4, g_ResType5;   // 0x015d13b8,0x15d117c,0x15d1248,0x15d1174,0x15d1254,0x15d132c
-struct ResKey3 { uint32_t mInstance, mGroup, mType; };      // 12-byte key in the property array
+struct ResKey3 {                             // 12-byte key in the property array
+    uint32_t mInstance, mGroup, mType;
+    ResKey3(uint64_t instance, uint32_t group, uint32_t type) : mInstance((uint32_t)instance), mGroup(group), mType(type) {}
+};
+struct BakeAlloc { BakeAlloc() {} };         // eastl::allocator stand-in (default-argument temporaries)
+struct BakeTrueType {};
 struct IPropertyList {                       // vtable only needs Release at +4
     virtual void v0();
     virtual void Release();
 };
 struct PropListPtr {                         // EA::AutoRefCount<PropertyList>
     IPropertyList* mp;
+    PropListPtr() : mp(0) {}
+    ~PropListPtr() { ScratchSlots<2>(); if (mp) mp->Release(); }
     void** AsPPVoidParam();                  // 0x0041d870
+    void** AsPPVoid() { return AsPPVoidParam(); }
 };
 struct IPropertyManager {                    // SP::PropertyManager() 0x0067de30
 virtual void v0();
@@ -4553,33 +4561,43 @@ virtual void v17();
     virtual void GetPropertyIDs(uint32_t typeID, void* idsVec);             // +0x48
 };
 IPropertyManager* PropertyManager();         // 0x0067de30
-struct KeySet {
-    uint32_t mAlloc;
-    void* mpEnd;                             // +4  (header node)
-    void* mpBegin;                           // +8  (leftmost)
-    void* mpRoot;                            // +0xc
-    uint32_t pad[3];
-    KeySet(const uint8_t* tag);              // 0x004b5980
-    void Insert(void* outPair, ResKey3* key, bool b);   // 0x004290c0 DoInsertValue_unique
-    void Find(void* outIter, ResKey3* key);              // 0x00422b00
-};
 struct KeyIter {
     void* mpNode;
     KeyIter(void* node);                     // 0x00566c50
     KeyIter& operator++();                   // 0x00422c50
     ResKey3& operator*();                    // 0x00564f50
+    bool operator==(const KeyIter& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const KeyIter& x) const { return mpNode != x.mpNode; }
 };
-struct AuxAlloc { uint32_t a, b; AuxAlloc(const uint8_t* tag); };   // 0x00429360
-struct IdVec {                               // SimpleVector<uint32_t>
+struct KeyInsertResult { KeyIter first; bool second; };
+struct KeySet {                              // eastl::set<ResKey3>
+    uint32_t mCompare;
+    void* mpEnd;                             // +4  (anchor)
+    void* mpBegin;                           // +8  (leftmost)
+    void* mpRoot;                            // +0xc
+    uint32_t pad[3];
+    KeySet(const BakeAlloc& a = BakeAlloc()); // 0x004b5980
+    ~KeySet() { ScratchSlots<3>(); ((FreeCtx*)this)->FreeNodes(mpRoot); }
+    KeyInsertResult DoInsertValue(const ResKey3& key, BakeTrueType);   // 0x004290c0
+    KeyInsertResult insert(const ResKey3& key) { return DoInsertValue(key, BakeTrueType()); }
+    KeyIter find(const ResKey3& key);        // 0x00422b00
+    KeyIter begin() { return KeyIter(mpBegin); }
+    KeyIter end() { return KeyIter(&mpEnd); }
+};
+struct AuxAlloc { uint32_t a, b; AuxAlloc(const BakeAlloc& a); };   // 0x00429360
+struct IdVec {                               // eastl::vector<uint32_t>
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
     AuxAlloc mAlloc;
-    IdVec(const uint8_t* tag) : mAlloc(tag) { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    IdVec(const BakeAlloc& a = BakeAlloc()) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(a) {}
+    ~IdVec() { for (uint32_t* p = mpBegin; p < mpEnd; ++p) {} FreeAll(); }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
     void erase(uint32_t* first, uint32_t* last);   // 0x004769b0
+    void clear() { ScratchSlots<4>(); erase(mpBegin, mpEnd); }
     void FreeAll();                                // 0x00425990
 };
-struct WideBufA { uint32_t mpData; uint32_t pad[0x85]; WideBufA(); void ReleaseHeap(); };  // 0x0041d660 / 0x004292a0
-struct WideBufB { uint32_t mpData; uint32_t pad[0x107]; WideBufB(); void ReleaseHeap(); }; // 0x0041d6c0 / 0x004292a0
-struct ByteBuf  { uint32_t mpData; uint32_t pad[0x87]; ByteBuf(); void ReleaseHeap(); };   // 0x0041d720 / 0x00429300
+struct WideBufA { const wchar_t* c_str() const { return (const wchar_t*)mpData; } uint32_t mpData; uint32_t pad[0x85]; WideBufA(); ~WideBufA(); };  // 0x0041d660 / 0x004292a0
+struct WideBufB { const wchar_t* c_str() const { return (const wchar_t*)mpData; } uint32_t mpData; uint32_t pad[0x105]; WideBufB(); ~WideBufB(); }; // 0x0041d6c0 / 0x004292a0
+struct ByteBuf  { uint32_t mpData; uint32_t pad[0x85]; ByteBuf(); ~ByteBuf(); };    // 0x0041d720 / 0x00429300
 struct IStream_s0041_c1d0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
 virtual void v6();
@@ -4589,6 +4607,7 @@ virtual void v9();
 virtual void v10();
 virtual void v11();
 virtual void v12();
+virtual void v13();
                  virtual void Write(const void* data, uint32_t size); };       // +0x38
 struct IRecord { virtual void v0(); virtual void v1(); virtual void Release();   // +8
 virtual void v3();
@@ -4598,8 +4617,32 @@ virtual void v5();
 virtual void v7();
 virtual void v8();
                  virtual void Close(); };                                        // +0x24
-struct ResKeyRec { uint32_t mInstance, mType, mGroup; };    // key passed to OpenRecord, 0x10 bytes incl. pad
-struct IRecordCounted { char pad[0x40]; int mRefCount; void Release(); };       // Counted::Release 0x0040f360
+struct ResKeyRec {                                          // ResourceKey passed to OpenRecord
+    uint32_t mInstance, mType, mGroup;
+    ResKeyRec(uint64_t instance, uint32_t type, uint32_t group) : mInstance((uint32_t)instance), mType(type), mGroup(group) {}
+};
+struct IRecordCounted { uint32_t pad[0x10]; int mRefCount; void Release(); };   // Counted::Release 0x0040f360
+inline void intrusive_ptr_add_ref(IRecordCounted* p) { p->mRefCount = p->mRefCount + 1; }
+struct RecordPtr {                                                              // intrusive_ptr<IRecordCounted>
+    IRecordCounted* mp;
+    RecordPtr(IRecordCounted* p) : mp(p) { if (mp) intrusive_ptr_add_ref(mp); }
+    ~RecordPtr() { ScratchSlots<2>(); if (mp) mp->Release(); }
+    operator IRecordCounted*() const { return mp; }
+};
+struct RecordOut {                                                              // EA::AutoRefCount<IRecord>
+    IRecord* mp;
+    RecordOut() : mp(0) {}
+    ~RecordOut() { ScratchSlots<7>(); if (mp) mp->Release(); }
+    IRecord* operator->() const { return mp; }
+    IRecord** AsOut() {
+        if (mp) {
+            IRecord* const p = mp;
+            mp = 0;
+            p->Release();
+        }
+        return &mp;
+    }
+};
 struct IDatabaseDir {                                                           // Baker()->vcall(0x60)
 virtual void v0();
 virtual void v1();
@@ -4656,7 +4699,7 @@ IBakerLike* Baker_s0041_c1d0();                                                 
 struct IPkgSecondary { virtual void AddRef(); virtual void Release(); };         // sub-object at +4
 struct IPkgPrimary {
 virtual void v0();
-virtual void Release();
+virtual void Init();
 virtual void v2();
 virtual void v3();
 virtual void v4();
@@ -4671,7 +4714,7 @@ virtual void v10();
     virtual bool OpenRecord(ResKeyRec* key, IRecord** out, int a, int b, int c, int d);   // +0x34
 };
 struct DatabasePackedFile : IPkgPrimary, IPkgSecondary {
-    char pad[0x380];
+    uint32_t pad[0xe0];
     DatabasePackedFile(const wchar_t* path, void* alloc);                        // 0x008d9f80
     bool SetHoleUse(int mode, float f);                                          // 0x008d8530
 };
@@ -4683,7 +4726,23 @@ struct MemoryStream {
     bool SetPosition(int off, int type);                    // 0x0093c0c0
     uint32_t GetSize();                                     // 0x00fc7e50
     void* GetData();                                        // 0x0093ba70
-    void Destroy();                                         // 0x0093bde0
+    ~MemoryStream();                                        // 0x0093bde0
+};
+struct PackagePtr {                                         // intrusive_ptr<DatabasePackedFile>
+    DatabasePackedFile* mp;
+    PackagePtr(DatabasePackedFile* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~PackagePtr() { ScratchSlots<2>(); if (mp) mp->Release(); }
+    DatabasePackedFile* operator->() const { return mp; }
+};
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00926020
+struct BlockFileStream {                                    // EA::IO::FileStream (0x22c bytes), path buffer as words
+    void* mpVTable;
+    uint32_t mData[0x8a];
+    BlockFileStream(const wchar_t* path);                   // 0x00931e10
+    ~BlockFileStream();                                     // 0x00931e70
+    bool Open(int access, int cd, int sharing, int hints);  // 0x009318f0
+    bool Write(const void* data, uint32_t size);            // 0x00931d30
+    bool Close();                                           // 0x00931a70
 };
 struct Transform_s0041_c1d0 {  // 0x00409930
     uint32_t pad[0x16];
@@ -12418,135 +12477,93 @@ BoundsVec3 MinVec(const BoundsVec3& a, const BoundsVec3& b)
     return BoundsVec3(Min(a[0], b[0]), Min(a[1], b[1]), Min(a[2], b[2]));
 }
 
+// Local names below were picked by an /Od slot-order search, so they do not describe their roles:
+// ids = block-list property id, count = unused zero local, seen = block key set, slots = key array,
+// adcur = "have a block list", list/arr = property list and key count, kBlockListProperty = id vector,
+// scratch = package path, ms = package, filePath = database dir, pkg = transform slots,
+// unused = file path, q = scratch bytes, dirPath = resource types, haveList = memory stream.
+// WideBufA/B and ByteBuf sizes and the ScratchSlots<N> in the inline dtors reproduce retail's frame holes.
 // @ 0x0041c1d0
 void DumpBlockDescriptions(int group, int instance)
 {
-    uint8_t tag;
-    KeySet seen(&tag);
-    bool haveList = group != 0;
-    if (haveList) {
+    const uint32_t ids = 0x53878d0;
+    int count = 0;
+    KeySet seen;
+    ResKey3* slots;
+    bool adcur = group;
+    if (adcur) {
         PropListPtr list;
-        list.mp = 0;
-        PropertyManager()->GetPropertyList(instance, group, list.AsPPVoidParam());
+        int arr;
+        PropertyManager()->GetPropertyList(instance, group, list.AsPPVoid());
         if (list.mp) {
-            int count;
-            ResKey3* arr;
-            GetArrayProperty(list.mp, 0x53878d0, &count, &arr);
-            for (int i = 0; i < count; ++i) {
-                arr[i].mGroup = 0;
-                ResKey3* key = &arr[i];
-                uint8_t dup = 0;
-                char outPair[8];
-                seen.Insert(outPair, key, dup != 0);
+            GetArrayProperty(list.mp, ids, &arr, &slots);
+            for (int i = 0; i < arr; ++i) {
+                slots[i].mGroup = 0;
+                seen.insert(slots[i]);
             }
-            KeyIter it(seen.mpBegin);
-            for (;;) {
-                KeyIter e(seen.mpEnd);
-                if (!(it.mpNode != e.mpNode)) break;
-                ResKey3 copy = *it;
-                ++it;
-            }
-            if (list.mp) list.mp->Release();
+        }
+        for (KeyIter it = seen.begin(); it != seen.end(); ++it) {
+            ResKey3 key = *it;
         }
     }
 
-    uint8_t tag2;
-    IdVec ids(&tag2);
-    WideBufA dirPath;
-    FormatPath(&dirPath, L"%lsEditors_BlockData.package", GetBasePath());
+    IdVec kBlockListProperty;
+    WideBufA scratch;
+    FormatPath(&scratch, L"%lsEditors_BlockData.package", GetBasePath());
+    PackagePtr ms = new ("Editor", 0, 0, 0, 0) DatabasePackedFile(0, 0);
+    ms->SetPath(scratch.c_str());
+    ms->SetHoleUse(5, -1.0f);
+    ms->Init();
+    ms->Open(2, 2, 0);
+    FormatPath(&scratch, L"%lsBlockData/", GetBasePath());
+    CreateDirectoryPath(scratch.c_str());
+    IDatabaseDir* filePath = Baker_s0041_c1d0()->GetDatabaseDir();
 
-    DatabasePackedFile* pkg;
-    void* mem = ZoneObject_new(0x388, "Editor", 0, 0, 0, 0);
-    if (mem) pkg = new (mem) DatabasePackedFile(0, 0);
-    else pkg = 0;
-    if (pkg) ((IPkgSecondary*)pkg)->AddRef();
-    pkg->SetPath(dirPath.mpData ? (const wchar_t*)dirPath.mpData : 0);
-    pkg->SetHoleUse(5, -1.0f);
-    ((IPkgPrimary*)pkg)->Release();
-    pkg->Open(2, 2, 0);
-    FormatPath(&dirPath, L"%lsBlockData/", GetBasePath());
-    CreateDirectoryPath((const wchar_t*)dirPath.mpData);
-    IDatabaseDir* dbdir = Baker_s0041_c1d0()->GetDatabaseDir();
+    XfSlot pkg[32];
+    WideBufB unused;
+    ByteBuf q;
+    uint32_t dirPath[6];
+    dirPath[0] = g_ResType0; dirPath[1] = g_ResType1; dirPath[2] = g_ResType2;
+    dirPath[3] = g_ResType3; dirPath[4] = g_ResType4; dirPath[5] = g_ResType5;
 
-    XfSlot slots[32];
-    WideBufB filePath;
-    ByteBuf scratch;
-    uint32_t types[6];
-    types[0] = g_ResType0; types[1] = g_ResType1; types[2] = g_ResType2;
-    types[3] = g_ResType3; types[4] = g_ResType4; types[5] = g_ResType5;
-
-    MemoryStream ms(0, 0, "UTF/MemoryStream");
-    ms.AddRef();
-    ((EA::IO::GraphicsFactoryAsyncRequest*)&ms)->SetProperty(1, 1.0f);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)&ms)->SetProperty(2, 2.0f);
+    MemoryStream haveList(0, 0, "UTF/MemoryStream");
+    haveList.AddRef();
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&haveList)->SetProperty(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&haveList)->SetProperty(2, 2.0f);
 
     for (unsigned t = 0; t < 6; ++t) {
-        ids.erase(ids.mpBegin, ids.mpEnd);
-        PropertyManager()->GetPropertyIDs(types[t], &ids);
-        for (int i = 0; i < (int)(ids.mpEnd - ids.mpBegin); ++i) {
-            if (haveList) {
-                ResKey3 probe;
-                probe.mInstance = ids.mpBegin[i];
-                probe.mGroup = 0;
-                probe.mType = types[t];
-                KeyIter found(0);
-                seen.Find(&found, &probe);
-                KeyIter e(seen.mpEnd);
-                if (found.mpNode == e.mpNode)
+        kBlockListProperty.clear();
+        PropertyManager()->GetPropertyIDs(dirPath[t], &kBlockListProperty);
+        for (int i = 0; i < kBlockListProperty.mpEnd - kBlockListProperty.mpBegin; ++i) {
+            if (adcur) {
+                ResKey3 probe(kBlockListProperty.mpBegin[i], 0, dirPath[t]);
+                KeyIter found = seen.find(probe);
+                if (found == seen.end())
                     continue;
             }
-            uint32_t* elem = &ids.mpBegin[i];
-            IRecordCounted* rec = dbdir->GetRecord(*elem, types[t], 4);
-            if (rec)
-                rec->mRefCount = rec->mRefCount + 1;
-            if (!rec) {
+            RecordPtr out = filePath->GetRecord(kBlockListProperty[i], dirPath[t], 4);
+            if (!out.mp)
                 continue;
-            }
-            dbdir->Process(rec);
-            ms.SetSize(0);
-            ms.SetPosition(0, 0);
-            if (!CollectAndDestroy(rec, &ms)) {
-                rec->Release();
+            filePath->Process(out.mp);
+            haveList.SetSize(0);
+            haveList.SetPosition(0, 0);
+            if (!CollectAndDestroy(out, &haveList))
                 continue;
+            ResKeyRec key(kBlockListProperty.mpBegin[i], 0x5caa5e28, dirPath[t]);
+            RecordOut fs;
+            if (ms->OpenRecord(&key, fs.AsOut(), 2, 2, 1, 0)) {
+                fs->GetStream()->Write(haveList.GetData(), haveList.GetSize());
+                fs->Close();
             }
-            ResKeyRec key;
-            key.mInstance = ids.mpBegin[i];
-            key.mType = 0x5caa5e28;
-            key.mGroup = types[t];
-            IRecord* out = 0;
-            if (out) {
-                IRecord* o = out;
-                out = 0;
-                o->Release();
+            FormatPath(&unused, L"%s0x%08x!0x%08x.blockdata", scratch.c_str(), dirPath[t], kBlockListProperty[i]);
+            BlockFileStream rec(unused.c_str());
+            if (rec.Open(2, 2, 0, 0)) {
+                rec.Write(haveList.GetData(), haveList.GetSize());
+                rec.Close();
             }
-            if (pkg->OpenRecord(&key, &out, 2, 2, 1, 0)) {
-                IStream_s0041_c1d0* st = out->GetStream();
-                st->Write(ms.GetData(), ms.GetSize());
-                out->Close();
-            }
-            uint32_t* elem2 = &ids.mpBegin[i];
-            FormatPath(&filePath, L"%s0x%08x!0x%08x.blockdata", (const wchar_t*)dirPath.mpData, types[t], *elem2);
-            FileStream fs((const wchar_t*)filePath.mpData);
-            if (fs.Open(2, 2, 0, 0)) {
-                fs.Write(ms.GetData(), ms.GetSize());
-                fs.Close();
-            }
-            if (out)
-                out->Release();
-            rec->Release();
         }
     }
-    pkg->Close();
-    ms.Destroy();
-    scratch.ReleaseHeap();
-    filePath.ReleaseHeap();
-    if (pkg)
-        ((IPkgSecondary*)pkg)->Release();
-    dirPath.ReleaseHeap();
-    for (uint32_t* p = ids.mpBegin; p < ids.mpEnd; ++p) {
-    }
-    ids.FreeAll();
-    ((FreeCtx*)&seen)->FreeNodes(seen.mpRoot);
+    ms->Close();
 }
 
 // @ 0x0042f720

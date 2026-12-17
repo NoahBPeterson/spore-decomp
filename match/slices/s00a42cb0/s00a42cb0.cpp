@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // Slice s00a42cb0 -- SP::Audio::cSystem::ReadTuningValues (00a43a50): reads the tuning values for a resource key,
 // then pushes the two float tuning values into the EAPD singleton.
 // Module flags (guess, verify): /O2 /MD /Gy /TP /arch:SSE /fp:fast
@@ -351,35 +353,28 @@ void cSystemTuning::ReadPolyphonyCounters() {
 // ===========================================================================
 // @ 0x00a42e90
 void EastlHashTable::Erase(uint32_t n) {
-    void** newBuckets = AllocBuckets(n);
-    uint32_t i = 0;
-    if (mBucketCount != 0) {
-        do {
-            void** node = (void**)mpBuckets[i];
-            while (node != 0) {
-                uint32_t bucket = *(uint32_t*)node % n;
-                void** next = (void**)node[3];
-                mpBuckets[i] = next;
-                node[3] = newBuckets[bucket];
-                newBuckets[bucket] = node;
-                node = (void**)mpBuckets[i];
-            }
-            ++i;
-        } while (i < mBucketCount);
+    void** const newBuckets = AllocBuckets(n);
+    for (uint32_t i = 0; i < mBucketCount; ++i) {
+        void** node;
+        while ((node = (void**)mpBuckets[i]) != 0) {
+            const uint32_t bucket = *(uint32_t*)node % n;
+            mpBuckets[i] = node[3];
+            node[3] = newBuckets[bucket];
+            newBuckets[bucket] = node;
+        }
     }
-    void** old = mpBuckets;
+    void** const old = mpBuckets;
     if (mBucketCount > 1 && old != mpBucketEnd) {
         if (old >= mpPoolBegin && old < mpPoolEnd) {
             *old = mpFreeList;
             mpFreeList = old;
-            mpBuckets = newBuckets;
-            mBucketCount = n;
-            return;
+            _ReadWriteBarrier();
+        } else {
+            EAOperatorDelete(old);
         }
-        EAOperatorDelete(old);
     }
-    mpBuckets = newBuckets;
     mBucketCount = n;
+    mpBuckets = newBuckets;
 }
 
 // ===========================================================================
@@ -483,8 +478,8 @@ bool cSystemTuning::SelectAudioObject(SelectParams* sel, void** out) {
 bool cSystemTuning::DoCommand(AudioCommand* cmd) {
     switch (cmd->GetType()) {
     case 0x435e22d: {
-        uint32_t a = 0;
         void* v = 0;
+        uint32_t a = 0;
         cmd->GetUint32(0x435e384, &a);
         cmd->GetVoidPtr(0x435e315, &v);
         if (a != 0 && v != 0)
@@ -495,9 +490,7 @@ bool cSystemTuning::DoCommand(AudioCommand* cmd) {
         cmd->GetUint32(0x433911b, &m15bc3c);
         return SysDoCommand(cmd);
     case 0x5c2b8a3: {
-        if (cmd->GetParent() == 0) {
-            ReadPolyphonyCounters();
-        } else {
+        if (cmd->GetParent() != 0) {
             uint32_t count = 0;
             uint32_t key;
             uint32_t spare;
@@ -523,6 +516,8 @@ bool cSystemTuning::DoCommand(AudioCommand* cmd) {
                 }
                 entry = cmd->EnumParameter(&count, &key, &spare, &kind);
             }
+        } else {
+            ReadPolyphonyCounters();
         }
         return SysDoCommand(cmd);
     }

@@ -3,3 +3,4 @@
 # 9 of 9 functions decompiled: 7 nonmatching (01054110 010541f0 010542a0 01054350
 # 01054ec0 01055040 01055130), 2 partial sketches (010543e0 010551b0).
 # See nonmatching.txt / partial.txt.
+slices/s01054110/s01054110_lift.cpp  @FUN_01054110@12  01054110  /O2 /MD /Gy /EHsc /TP

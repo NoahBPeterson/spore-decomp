@@ -339,3 +339,87 @@ SgEntry* SgEntryList::FUN_00b2a690(uint32_t a, uint32_t b, uint32_t c)
 
 void __stdcall FUN_00b2a6f0(SgEntry* e);
 
+struct NearVec3 {
+    float x, y, z;
+    NearVec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    NearVec3(const NearVec3& v) : x(v.x), y(v.y), z(v.z) {}
+    NearVec3 operator-(const NearVec3& v) const { return NearVec3(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct NearObj {
+    virtual void AddRef();
+    virtual void Release();
+    char mPadL[0x30];
+    struct Loc_b2a920 {
+        virtual void l00();
+        virtual void l04();
+        virtual void l08();
+        virtual void l0c();
+        virtual void l10();
+        virtual void l14();
+        virtual void l18();
+        virtual void l1c();
+        virtual void l20();
+        virtual void l24();
+        virtual void l28();
+        virtual const NearVec3& GetPosition() const;
+    } mLoc;   // +0x34
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct NearRef {
+    NearObj* mpObject;
+    NearRef(const NearRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~NearRef() { if (mpObject) mpObject->Release(); }
+    NearRef& operator=(const NearRef& x) { return operator=(x.mpObject); }
+    NearRef& operator=(NearObj* pObject) {
+        if (pObject != mpObject) {
+            NearObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator NearObj*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct NearCmp {
+    NearVec3 mP;
+    bool operator()(NearObj* a, NearObj* b) const
+    {
+        const NearVec3 da(mP - a->mLoc.GetPosition());
+        const NearVec3 db(mP - b->mLoc.GetPosition());
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+// @ 0x00b2a920
+void InsertionSort_b2a920(NearRef* first, NearRef* last, NearCmp compare)
+{
+    // eastl::insertion_sort
+    if (first != last) {
+        NearRef *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const NearRef temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
+}
+
+// @ 0x00b2aab0
+void InsertionSortSimple_b2aab0(NearRef* first, NearRef* last, NearCmp compare)
+{
+    // eastl::insertion_sort_simple (unguarded)
+    for (NearRef* current = first; current != last; ++current) {
+        NearRef* end = current;
+        NearRef* prev = current;
+        const NearRef temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
+}
+

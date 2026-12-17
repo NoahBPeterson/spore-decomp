@@ -464,7 +464,7 @@ u32 Keep_008cd610(KernSubTable0* t, u16 keyhi, i32 keylo)
 
 // @ 0x008cd660
 // retail takes the stream in eax and mem in edi (TU-local convention) and the format flag on the stack
-u8* New_kernSubTable(void* mem, i32 flag, Stream* in)
+static __declspec(noinline) u8* New_kernSubTable(void* mem, i32 flag, Stream* in)
 {
     u8* p = (u8*)tsi_AllocMem(mem, 0x14);
     *(u32*)p = (u32)mem;
@@ -483,3 +483,10 @@ u8* New_kernSubTable(void* mem, i32 flag, Stream* in)
         *(u32*)(p + 0x10) = (u32)New_kernSubTable0Data(mem, in);
     return p;
 }
+
+// same-TU stand-in caller: gives cl a call site, so it picks the static-helper register convention
+u8* New_kernSubTable_caller(void* mem, i32 flag, Stream* in)
+{
+    return New_kernSubTable(mem, flag, in);
+}
+

@@ -400,28 +400,37 @@ int __cdecl FUN_011f8400(u32 fmt)
 }
 
 // ---------------------------------------------------------------------------
+// rw ResourceDescriptor: four {size, alignment} pairs, default {0, 1}; the (size, alignment) ctor sets pair 0.
+struct RwBaseResourceDescriptor {
+    u32 size;
+    u32 alignment;
+    RwBaseResourceDescriptor() : size(0), alignment(1) {}
+    RwBaseResourceDescriptor(const u32& s, const u32& a) : size(s), alignment(a) {}
+};
+struct RwResourceDescriptor {
+    RwBaseResourceDescriptor m_base[4];
+    RwResourceDescriptor(const u32& size, const u32& alignment)
+    {
+        m_base[0] = RwBaseResourceDescriptor(size, alignment);
+    }
+};
+
 // @ 0x011f8a40
-// ---------------------------------------------------------------------------
-void __cdecl FUN_011f8a40(int* out, int param_2)
+// Resource descriptor for the device-format table: 0x44 bytes per entry plus 16 per
+// supported format across all adapters (D3D9 vtable +0x18 = GetAdapterModeCount).
+RwResourceDescriptor __cdecl FUN_011f8a40(int param_2)
 {
+    u32 size = param_2 * 0x44;
     int total = 0;
     for (u32 a = 0; a < (u32)g_adapterCount; ++a) {
         for (u32 f = 0; f < 0x10; f += 4) {
             void* d = g_d3d9;
-            int n = ((int(__stdcall*)(void*, int, int))VTD(d)[0x18 / 4])(d, a, DAT_015d07ec[f / 4]);
+            int n = ((int(__stdcall*)(void*, int, int))VTD(d)[0x18 / 4])(d, a, *(int*)((char*)DAT_015d07ec + f));
             total += n;
         }
     }
-    out[0] = 0;
-    out[2] = 0;
-    out[1] = 1;
-    out[3] = 1;
-    out[4] = 0;
-    out[5] = 1;
-    out[6] = 0;
-    out[7] = 1;
-    out[0] = param_2 * 0x44 + total * 0x10;
-    out[1] = 1;
+    size += total * 0x10;
+    return RwResourceDescriptor(size, 1);
 }
 
 // ---------------------------------------------------------------------------

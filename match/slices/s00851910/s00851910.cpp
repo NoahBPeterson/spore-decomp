@@ -47,6 +47,7 @@ typedef my_fdct_controller * my_fdct_ptr;
 
 /* Helper outside this slice (start_pass_fdctmgr is referenced by jinit_forward_dct
  * but lives in another VA range): upstream jcdctmgr.c body. */
+// @ 0x00851630  start_pass_fdctmgr
 METHODDEF(void)
 start_pass_fdctmgr (j_compress_ptr cinfo)
 {

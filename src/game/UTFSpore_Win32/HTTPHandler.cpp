@@ -584,11 +584,18 @@ void HTTPz::SetFilter(LogFilter* p, unsigned mask)
 // @ 0x008fd240
 AutoRef* AutoRef::operator=(RCObj* p)
 {
+    if (p == mp)
+        return this;
     RCObj* old = mp;
-    if (p != old) {
-        RCAddRef(p);
-        mp = p;
-        RCRelease(old);
+    RCAddRef(p);
+    mp = p;
+    if (old) {
+        volatile long* cnt = (volatile long*)((char*)old + 4);
+        long n = _InterlockedDecrement(cnt);
+        if (n != 0)
+            return this;
+        _InterlockedExchange(cnt, 1);
+        old->v0(1);
     }
     return this;
 }

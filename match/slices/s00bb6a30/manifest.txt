@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00bb6a30/s00bb6a30.cpp  ?Shutdown@StarSystem@@QAEXXZ  00bb7250  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bb6a30/s00bb6a30.cpp  ?InitEffects@StarSystem@@QAEXXZ  00bb7820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00bb6a30/s00bb6a30.cpp  ?ActivateAllPlanets@StarSystem@@QAEXXZ  00bb7620  /O2 /MD /Gy /TP /arch:SSE /fp:fast

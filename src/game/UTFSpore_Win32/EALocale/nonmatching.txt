@@ -10,6 +10,4 @@
 0087f900 226 register/format-schedule difference (420B); equiv UNSUPPORTED (_setlocale unresolved); flags /O2 /MD /Gy /EHsc /TP /GS-
 0087fe90  EQUIV (c2force): double-branch Loc<16> formatter; writing the shared AppendElement+Release at the end of each branch (early return from the len==10 arm) keeps retail's duplicated tail instead of c2's tail merge, and a _ReadWriteBarrier() after the else arm's InitCap stops the argument load from being hoisted. Only the InitCap store order inside the two arms remains; recorded as c2force-equivalent with two order directives (equivalent/0087fe90.c2force).
 0087ff90 120 numeric formatter (173B, mine 144B) size/schedule mismatch; equiv PASS 262 valid 71% cov; flags /O2 /MD /Gy /EHsc /TP /GS-
-00881ed0 6 Locale number formatter with a global format string: complete; cl loads the b/c/d arguments into different registers than the original
-00881f00 6 Locale number formatter with a global format string: same register schedule
 008822e0  EQUIV (c2force): SetMoneyString wrapper FtoaEnglish16(a,buf,0x80,10,0) + sign/digit skip + FUN_00881f30(buf,q,...). Declaring the scan pointer before the FtoaEnglish16 call makes retail's whole frame and instruction stream; the only leftover is `xor ecx,ecx` placement around the two argument pushes. Recorded as c2force-equivalent with one order directive (equivalent/008822e0.c2force).

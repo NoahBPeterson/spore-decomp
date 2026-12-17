@@ -66,6 +66,10 @@ struct fnt_RoundState {
     int32     f10;       // +0x10
     int32     minDist;   // +0x14 minimum distance
     PF_FNT_CALC roundFn; // +0x18 current rounding function
+    uint8     pad1c[0x0e]; // +0x1c
+    uint16    rp0;       // +0x2a reference point 0
+    uint16    rp1;       // +0x2c reference point 1
+    uint8     pad2e[0x02]; // +0x2e
 };
 
 // Glyph/face state block (ctx+0x28).
@@ -74,10 +78,7 @@ struct fnt_State {
     uint16      cvtCount;     // +0x0c number of CVT entries
     uint8       pad0e[0x4a];  // +0x0e
     fnt_RoundState round;        // +0x58
-    uint8       pad74[0x0e];  // +0x74
-    uint16      rp0;          // +0x82 reference point 0
-    uint16      rp1;          // +0x84 reference point 1
-    uint8       pad86[0x04];  // +0x86
+    uint8       pad88[0x02];  // +0x88
     uint8       autoFlip;     // +0x8a flip auto-flip flag
     uint8       pad8b[0x05];  // +0x8b
     fnt_FuncDef* funcs;       // +0x90 functions called by CALL/LOOPCALL
@@ -515,17 +516,14 @@ void fnt_FDEF(fnt_Ctx* ctx)
 // @ 0x008af1d0
 void fnt_LOOPCALL(fnt_Ctx* ctx)
 {
-    ctx->stackTop--;
-    fnt_State*   state = ctx->state;
-    fnt_FuncDef* fd    = state->funcs + ctx->stackTop[0];
-    int32  base = state->codeBase[fd->opIdx];
-    uint16 len  = fd->length;
-    ctx->stackTop--;
-    int16 count = (int16)ctx->stackTop[0];
-    PF_FNT_RANGE run = ctx->moveZP;
-    while ((count = count - 1) >= 0) {
-        run(ctx, fd->offset + base, (int32)len + fd->offset + base);
-    }
+    int16 count;
+    fnt_FuncDef* fd = &ctx->state->funcs[*--ctx->stackTop];
+    int32 base = ctx->state->codeBase[fd->opIdx];
+    int32 start = fd->offset + base;
+    int32 end = fd->length + fd->offset + base;
+    PF_FNT_RANGE func = ctx->moveZP;
+    for (count = (int16)(*--ctx->stackTop - 1); count >= 0; --count)
+        func(ctx, start, end);
 }
 
 // @ 0x008af240
@@ -600,19 +598,19 @@ void fnt_ClearPointFlags(fnt_Ctx* ctx)
 void fnt_SetRp0(fnt_Ctx* ctx)
 {
     ctx->stackTop--;
-    ctx->state->rp0 = (uint16)ctx->stackTop[0];
+    ctx->state->round.rp0 = (uint16)ctx->stackTop[0];
 }
 
 // @ 0x008af3b0
 void fnt_SetRp1(fnt_Ctx* ctx)
 {
     ctx->stackTop--;
-    ctx->state->rp1 = (uint16)ctx->stackTop[0];
+    ctx->state->round.rp1 = (uint16)ctx->stackTop[0];
 }
 
 // Applies a DELTAP/DELTAC nibble run.  Retail passes ctx in esi; every caller is in this file, so a plain call is equivalent.
 // @ 0x008af3d0
-__declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int32 rp0, int32 shift)
+static __declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int32 rp0, int32 shift)
 {
     fnt_State* state = ctx->state;
     ctx->stackTop--;
@@ -653,9 +651,9 @@ __declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, in
 // @ 0x008af4a0
 void fnt_DeltaP1(fnt_Ctx* ctx)
 {
-    fnt_State* state = ctx->state;
-    int32 shift = (int32)(state->rp1 & 0xffff);
-    int32 rp0   = (int32)(state->rp0 & 0xffff);
+    fnt_RoundState* block = &ctx->state->round;
+    int32 shift = (int32)(block->rp1 & 0xffff);
+    int32 rp0   = (int32)(block->rp0 & 0xffff);
     PF_FNT_MOVE fn = ctx->movePoint;
     fnt_DeltaEngine(ctx, fn, rp0, shift);
 }
@@ -663,9 +661,9 @@ void fnt_DeltaP1(fnt_Ctx* ctx)
 // @ 0x008af4d0
 void fnt_DeltaP2(fnt_Ctx* ctx)
 {
-    fnt_State* state = ctx->state;
-    int32 rp0   = (int32)((uint16)(state->rp0 + 0x10) & 0xffff);
-    int32 shift = (int32)(state->rp1 & 0xffff);
+    fnt_RoundState* block = &ctx->state->round;
+    int32 rp0   = (int32)((uint16)(block->rp0 + 0x10) & 0xffff);
+    int32 shift = (int32)(block->rp1 & 0xffff);
     PF_FNT_MOVE fn = ctx->movePoint;
     fnt_DeltaEngine(ctx, fn, rp0, shift);
 }
@@ -673,9 +671,9 @@ void fnt_DeltaP2(fnt_Ctx* ctx)
 // @ 0x008af500
 void fnt_DeltaP3(fnt_Ctx* ctx)
 {
-    fnt_State* state = ctx->state;
-    int32 rp0   = (int32)((uint16)(state->rp0 + 0x20) & 0xffff);
-    int32 shift = (int32)(state->rp1 & 0xffff);
+    fnt_RoundState* block = &ctx->state->round;
+    int32 rp0   = (int32)((uint16)(block->rp0 + 0x20) & 0xffff);
+    int32 shift = (int32)(block->rp1 & 0xffff);
     PF_FNT_MOVE fn = ctx->movePoint;
     fnt_DeltaEngine(ctx, fn, rp0, shift);
 }
@@ -683,27 +681,27 @@ void fnt_DeltaP3(fnt_Ctx* ctx)
 // @ 0x008af530
 void fnt_DeltaC1(fnt_Ctx* ctx)
 {
-    fnt_State* state = ctx->state;
-    int32 shift = (int32)(state->rp1 & 0xffff);
-    int32 rp0   = (int32)(state->rp0 & 0xffff);
+    fnt_RoundState* block = &ctx->state->round;
+    int32 shift = (int32)(block->rp1 & 0xffff);
+    int32 rp0   = (int32)(block->rp0 & 0xffff);
     fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
 }
 
 // @ 0x008af560
 void fnt_DeltaC2(fnt_Ctx* ctx)
 {
-    fnt_State* state = ctx->state;
-    int32 rp0   = (int32)((uint16)(state->rp0 + 0x10) & 0xffff);
-    int32 shift = (int32)(state->rp1 & 0xffff);
+    fnt_RoundState* block = &ctx->state->round;
+    int32 rp0   = (int32)((uint16)(block->rp0 + 0x10) & 0xffff);
+    int32 shift = (int32)(block->rp1 & 0xffff);
     fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
 }
 
 // @ 0x008af5a0
 void fnt_DeltaC3(fnt_Ctx* ctx)
 {
-    fnt_State* state = ctx->state;
-    int32 rp0   = (int32)((uint16)(state->rp0 + 0x20) & 0xffff);
-    int32 shift = (int32)(state->rp1 & 0xffff);
+    fnt_RoundState* block = &ctx->state->round;
+    int32 rp0   = (int32)((uint16)(block->rp0 + 0x20) & 0xffff);
+    int32 shift = (int32)(block->rp1 & 0xffff);
     fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
 }
 

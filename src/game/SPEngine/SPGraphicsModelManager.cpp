@@ -2833,12 +2833,20 @@ __forceinline const float* ValFloat_s0074_b170(Property* p)
     return &kDefaultFloatValue;
 }
 struct Quad { uint32_t v[4]; };
-extern "C" void ChunkFind(uint32_t* out, Quad a, Quad b, int key);            // 0x00745560
+struct ChunkIterator {
+    int*  mpCurrent;         // +0x00
+    int*  mpBegin;           // +0x04
+    int*  mpEnd;             // +0x08
+    int** mpCurrentArrayPtr; // +0x0c
+    ChunkIterator(const ChunkIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+};
+ChunkIterator ChunkFind(ChunkIterator first, ChunkIterator last, int key);   // 0x00745560
 struct Stub747190 { void* F(int*); };                                         // 0x00747190
 struct SlotList {
     char pad0[0x28c];
-    Quad mQ1;                                     // +0x28c
-    Quad mQ2;                                     // +0x29c
+    ChunkIterator mBegin;                              // +0x28c
+    ChunkIterator mEnd;                                // +0x29c
     void Find(void* key);
     void Erase(int* key);
 };
@@ -3250,22 +3258,18 @@ template <> void eastl::insertion_sort<cDrawModelInfo*, cAlphaSortLessComparator
 }
 
 // @ 0x00743d20
-template <> void eastl::insertion_sort_simple<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelInfo* first, cDrawModelInfo* last, cAlphaSortLessComparator)
+template <> void eastl::insertion_sort_simple<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelInfo* first, cDrawModelInfo* last, cAlphaSortLessComparator compare)
 {
     for (cDrawModelInfo* current = first; current != last; ++current) {
-        void* val = current->p;
-        float key = current->key;
         cDrawModelInfo* end = current;
-        cDrawModelInfo* prev = current - 1;
-        while (key < prev->key) {
+        cDrawModelInfo* prev = current;
+        const cDrawModelInfo temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
             *end = *prev;
-            --end;
-            --prev;
-        }
-        end->p = val;
-        end->key = key;
+        *end = temp;
     }
 }
+
 
 // @ 0x00743d90
 extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst) throw(...)
@@ -4072,21 +4076,18 @@ int SlotVec::next(int idx)
     return 0x3fffffff;}
 
 // @ 0x00745560
-void ChunkFind(uint32_t* out, int* cur, int* start, int* end, int** seg, int key)
+ChunkIterator ChunkFind(ChunkIterator first, ChunkIterator last, int key)
 {
-    while (cur != end && *cur != key) {
-        cur += 7;
-        if (cur == end) {
-            seg += 1;
-            cur = *seg;
-            end = cur + 0x38;
-            start = cur;
+    while (first.mpCurrent != last.mpCurrent && *first.mpCurrent != key) {
+        first.mpCurrent += 7;
+        if (first.mpCurrent == first.mpEnd) {
+            ++first.mpCurrentArrayPtr;
+            first.mpBegin = *first.mpCurrentArrayPtr;
+            first.mpEnd = first.mpBegin + 0x38;
+            first.mpCurrent = first.mpBegin;
         }
     }
-    out[2] = (uint32_t)end;
-    out[3] = (uint32_t)seg;
-    out[0] = (uint32_t)cur;
-    out[1] = (uint32_t)start;
+    return first;
 }
 
 // @ 0x007455e0
@@ -4249,43 +4250,49 @@ void DequeInit(int* self, unsigned count)
     self[6] = self[7] + (count & 7) * 0x1c;
 }
 
+extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*)) throw(...); // 0x007459c0, the old view for the callers
+// six floats that copy member by member (assignment stays a block move)
+struct ModelSortRec {
+    float m[6];
+    ModelSortRec(const ModelSortRec& r)
+    {
+        m[0] = r.m[0]; m[1] = r.m[1]; m[2] = r.m[2];
+        m[3] = r.m[3]; m[4] = r.m[4]; m[5] = r.m[5];
+    }
+};
+typedef bool (*ModelSortCmp)(const ModelSortRec& a, const ModelSortRec& b);
 // @ 0x007459c0
-extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*)) throw(...)
+void InsertionSort_7459c0(ModelSortRec* first, ModelSortRec* last, ModelSortCmp compare)
 {
-    if (first == last)
-        return;
-    uint32_t* cur = first;
-    while ((cur += 6) != last) {
-        uint32_t tmp[6];
-        tmp[0] = cur[0]; tmp[1] = cur[1]; tmp[2] = cur[2];
-        tmp[3] = cur[3]; tmp[4] = cur[4]; tmp[5] = cur[5];
-        uint32_t* p = cur;
-        while (p != first) {
-            uint32_t* prev = p - 6;
-            if (!compare(tmp, prev))
-                break;
-            p[0] = prev[0]; p[1] = prev[1]; p[2] = prev[2];
-            p[3] = prev[3]; p[4] = prev[4]; p[5] = prev[5];
-            p = prev;
+    // eastl::insertion_sort
+    if (first != last) {
+        ModelSortRec *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const ModelSortRec temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        p[0] = tmp[0]; p[1] = tmp[1]; p[2] = tmp[2];
-        p[3] = tmp[3]; p[4] = tmp[4]; p[5] = tmp[5];
     }
 }
 
+// six floats with a memberwise copy ctor (the value copy is movss) and the implicit dword assignment
 // @ 0x00745ac0
-extern "C" void Sort24(P6* first, P6* last, Compare24 compare) throw(...)
+void Sort24(ModelSortRec* first, ModelSortRec* last, bool (__cdecl* compare)(const ModelSortRec&, const ModelSortRec&))
 {
-    for (P6* i = first; i != last; ++i) {
-        P6 temp(*i);
-        P6* j = i;
-        while (compare(temp, *(j - 1))) {
-            *j = *(j - 1);
-            --j;
-        }
-        *j = temp;
+    // eastl::insertion_sort_simple (unguarded)
+    for (ModelSortRec* current = first; current != last; ++current) {
+        ModelSortRec* end = current;
+        ModelSortRec* prev = current;
+        const ModelSortRec temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
+
 
 // @ 0x00745bb0
 struct Vec4_s0074_5bb0 {
@@ -6614,10 +6621,9 @@ void SlotList::Find(void* key_)
 {
     char* self = (char*)this;
     int* key = (int*)key_;
-    int out[4];
-    ChunkFind((uint32_t*)out, mQ1, mQ2, key[0]);
-    if (out[0] != *(int*)(self + 0x29c)) {
-        ((Stub747190*)out[0])->F(key);
+    ChunkIterator found = ChunkFind(mBegin, mEnd, key[0]);
+    if (found.mpCurrent != mEnd.mpCurrent) {
+        ((Stub747190*)found.mpCurrent)->F(key);
         return;
     }
     ((Vec1c*)(self + 0x284))->DoInsert((const T1c*)key);
@@ -8094,7 +8100,8 @@ void __fastcall FUN_00753630(void* self, int, void* param)
                         *(uint32_t*)(base + 0x2a4), *(uint32_t*)(base + 0x2a8) };
           Quad qBegin = { *(uint32_t*)(base + 0x28c), *(uint32_t*)(base + 0x290),
                           *(uint32_t*)(base + 0x294), *(uint32_t*)(base + 0x298) };
-          ChunkFind(range, qBegin, qEnd, (int)job);
+          ChunkIterator r = ChunkFind(*(ChunkIterator*)&qBegin, *(ChunkIterator*)&qEnd, (int)job);
+          range[0] = (uint32_t)r.mpCurrent; range[1] = (uint32_t)r.mpBegin; range[2] = (uint32_t)r.mpEnd; range[3] = (uint32_t)r.mpCurrentArrayPtr;
           if (range[0] != *(uint32_t*)(base + 0x29c)) {
             ((FeedbackJobsLq*)found)->Start((void**)range[0]);
             helper_50180_00750180(base + 0x284, 0, range, range[0], range[1], range[2], range[3]);

@@ -602,44 +602,64 @@ void FUN_0100fee0(void** pArray, int nTop, int nLen, int nHole, cAutoRef value, 
 }
 
 // ===========================================================================================
+void AdjustPlanetHeapDist(void** pArray, int nTop, int nLen, int nHole, cAutoRef value, float x, float y, float z); // 0x0100ffc0, the old view
+// heap of intrusive pointers ordered by squared distance from a point the comparator holds
+struct Vec3_100ffc0 {
+    float x, y, z;
+    Vec3_100ffc0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_100ffc0(const Vec3_100ffc0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_100ffc0 operator-(const Vec3_100ffc0& v) const { return Vec3_100ffc0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct Owner_100ffc0 {
+    virtual void AddRef();
+    virtual void Release();
+    cGameNounManager* GetNounManager();                       // 0x00b8de30
+};
+struct Ref_100ffc0 {
+    Owner_100ffc0* mpObject;
+    Ref_100ffc0(const Ref_100ffc0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_100ffc0() { if (mpObject) mpObject->Release(); }
+    operator Owner_100ffc0*() const { return mpObject; }
+    Ref_100ffc0& operator=(const Ref_100ffc0& x) { return operator=(x.mpObject); }
+    Ref_100ffc0& operator=(Owner_100ffc0* pObject) {
+        if (pObject != mpObject) {
+            Owner_100ffc0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct DistLess_100ffc0 {
+    Vec3_100ffc0 mPos;
+    static const Vec3_100ffc0& Pos(Owner_100ffc0* p) { return *(const Vec3_100ffc0*)p->GetNounManager()->GetCities(); }
+    bool operator()(Owner_100ffc0* a, Owner_100ffc0* b) {
+        Vec3_100ffc0 da(Pos(a) - mPos);
+        Vec3_100ffc0 db(Pos(b) - mPos);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void FUN_0100efc0(Ref_100ffc0* first, int topPosition, int position, Ref_100ffc0 value, DistLess_100ffc0 compare); // 0x0100efc0 promote_heap
 // @ 0x0100ffc0
-void AdjustPlanetHeapDist(void** pArray, int nTop, int nLen, int nHole, cAutoRef value, float x, float y, float z)
+void FUN_0100ffc0(Ref_100ffc0* first, int topPosition, int heapSize, int position, Ref_100ffc0 value, DistLess_100ffc0 compare)
 {
-    BioProtectorSortInline compare;
-    compare.mX = x;
-    compare.mY = y;
-    compare.mZ = z;
-    int nHoleIndex = nHole;
-    int nChild = nHoleIndex * 2 + 2;
-    while (nChild < nLen) {
-        if (compare(pArray[nChild], pArray[nChild - 1]))
-            --nChild;
-        cRefCounted* pNew = (cRefCounted*)pArray[nChild];
-        cRefCounted* pOld = (cRefCounted*)pArray[nHoleIndex];
-        if (pNew != pOld) {
-            if (pNew)
-                pNew->AddRef();
-            pArray[nHoleIndex] = pNew;
-            if (pOld)
-                pOld->Release();
-        }
-        nHoleIndex = nChild;
-        nChild = nChild * 2 + 2;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (nChild == nLen) {
-        cRefCounted* pNew = (cRefCounted*)pArray[nChild - 1];
-        cRefCounted* pOld = (cRefCounted*)pArray[nHoleIndex];
-        if (pNew != pOld) {
-            if (pNew)
-                pNew->AddRef();
-            pArray[nHoleIndex] = pNew;
-            if (pOld)
-                pOld->Release();
-        }
-        nHoleIndex = nChild - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    PromotePlanetHeapDist(pArray, nTop, nHoleIndex, value, compare);
+    FUN_0100efc0(first, topPosition, position, value, compare);
 }
+
 
 // ===========================================================================================
 // @ 0x010103f0

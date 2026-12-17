@@ -11,3 +11,4 @@ slices/s00850930/oss_jcdctmgr.cpp  _start_pass_fdctmgr  00851630  /O2 /MD /Gy /T
 slices/s00850930/oss_jccolor.cpp  _rgb_gray_convert  00851120  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
 slices/s00850930/oss_jccolor.cpp  _grayscale_convert  00851320  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
 slices/s00850930/oss_jccolor.cpp  _null_convert  00851380  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00850930/s00850930.cpp  _compress_data  008506b0  /O2 /MD /Gy /TC /arch:SSE /GS- /fp:fast

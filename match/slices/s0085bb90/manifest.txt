@@ -8,3 +8,4 @@ slices/s0085bb90/s0085bb90.cpp  _next_marker  0085c3e0  /O2 /arch:SSE /MD /Gy /T
 slices/s0085bb90/s0085bb90.cpp  _first_marker  0085c500  /O2 /arch:SSE /MD /Gy /TC /GS-
 slices/s0085bb90/s0085bb90.cpp  _read_markers  0085c5b0  /O2 /arch:SSE /MD /Gy /TC /GS-
 slices/s0085bb90/s0085bb90.cpp  _jpeg_resync_to_restart  0085c9f0  /O2 /arch:SSE /MD /Gy /TC /GS-
+slices/s0085bb90/s0085bb90.cpp  _get_app0  0085b760  /O2 /arch:SSE /MD /Gy /TC /GS-

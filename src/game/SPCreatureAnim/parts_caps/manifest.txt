@@ -15,3 +15,4 @@
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?ElemConstructRange@@YA?AUElemIter@@U1@00@Z  009fc5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?DoInsertValues@CapVec@@QAEXPAUCapName@@IABU2@@Z  009fdb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?quick_sort_elem@@YAXPAUCapName@@0HP6A_NABU1@1@Z@Z  009fdd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?sort_elem@@YAXPAUCapName@@0P6A_NABU1@1@Z@Z  009fe010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

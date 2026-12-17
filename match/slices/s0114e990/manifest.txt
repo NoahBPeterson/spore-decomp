@@ -2,3 +2,6 @@
 slices/s0114e990/s0114e990.cpp  ?RawPuller2PreProcess@@YAHPAURawPuller2@@HHH@Z  0114ed60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0114e990/s0114e990.cpp  ?ClearIirState@@YIXPAMH@Z  0114f4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0114e990/s0114e990.cpp  ?PausePreProcess@@YAHPAUPause@@HDI@Z  0114f510  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0114e990/s0114e990.cpp  ?RechannelProcess@@YAHPAURechannel@@PAUAudioProcessContext@@@Z  0114ec60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0114e990/s0114e990.cpp  ?RawPuller2Process@@YAHPAURawPuller2@@PAUAudioProcessContext@@@Z  0114ed70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0114e990/s0114e990.cpp  ?PauseProcess@@YAHPAUPause@@PAUAudioProcessContext@@@Z  0114f5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

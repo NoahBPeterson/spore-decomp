@@ -7258,25 +7258,28 @@ u8 __fastcall FUN_00d463a0(void* self, void* dummy, SP::cIObjectDatabaseIStream*
 void* __fastcall fixed_hash_map(HashMapC* self, void* dummy, void* a0, void* a1)
 {
   (void)dummy;
-  union {
+  {
     FixedPoolLocal local;
+    local.mpHead = 0;
+    u8* nodes = self->mPool138;
+    ((FixedPoolC*)&local)->Init(nodes, 0x6200, 0x188, 4, 0);
+    local.p08 = nodes;
+    nodes += 0x6200;
+    local.p0C = nodes;
+    local.x10 = 0x188;
+    local.p14 = &self->mField34;
+    void* alloc = FUN_00921340(0x40);
+    self->Construct(alloc, a0, &a1, &(&a0)[1], a1, &a1, &local);
+  }
+  {
     PrimeRehashPolicyC policy;
-  } u;
-  void* pool = self->mPool138;
-  u.local.mpHead = 0;
-  ((FixedPoolC*)&u.local)->Init(pool, 0x6200, 0x188, 4, 0);
-  u.local.p08 = pool;
-  u.local.p0C = (char*)pool + 0x6200;
-  u.local.x10 = 0x188;
-  u.local.p14 = &self->mField34;
-  void* alloc = FUN_00921340(0x40);
-  self->Construct(alloc, a0, &a1, &a1, a1, &a1, &u.local);
-  u.policy.mfMaxLoadFactor = 10000.0f;
-  u.policy.mfGrowthFactor = 2.0f;
-  u.policy.mnNextResize = 0;
-  self->mPolicy = u.policy;
-  u32 n = u.policy.GetBucketCount(self->mField0C);
-  if (n > self->mField08) self->Grow(n);
+    policy.mfMaxLoadFactor = 10000.0f;
+    policy.mfGrowthFactor = 2.0f;
+    policy.mnNextResize = 0;
+    self->mPolicy = policy;
+    u32 n = policy.GetBucketCount(self->mField0C);
+    if (n > self->mField08) self->Grow(n);
+  }
   return self;
 }
 

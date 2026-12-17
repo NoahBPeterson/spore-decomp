@@ -206,17 +206,20 @@ void hkBvTreeAgent::calcAabbLinearCast(const hkCdBody& bodyA, const hkCdBody& bo
 	aabbOut.m_max.w = maxW + aabbOut.m_max.w;
 }
 
+// array end through the array reference (the retail copies the begin pointer before adding the size)
+static inline const hkBvAgentEntryInfo* BvEnd_10e2110(const hkArray<hkBvAgentEntryInfo>& a) { return a.m_data + a.m_size; }
+
 // @ 0x010e2110
 void hkBvTreeAgent::calcStatistics(hkStatisticsCollector* c) const
 {
 	c->beginObject("BvTreeAgt", 8, this);
-	if (m_collisionPartners.m_capacityAndFlags >= 0)
+	if ((m_collisionPartners.m_capacityAndFlags & 0x80000000) == 0)
 	{
 		c->addArray("AgentPtrs", 8, m_collisionPartners.m_data, m_collisionPartners.m_size * 12,
 		            (m_collisionPartners.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) * 12);
 	}
 	const hkBvAgentEntryInfo* entry = m_collisionPartners.m_data;
-	const hkBvAgentEntryInfo* end = entry + m_collisionPartners.m_size;
+	const hkBvAgentEntryInfo* end = BvEnd_10e2110(m_collisionPartners);
 	for (; entry != end; ++entry)
 	{
 		if (entry->m_collisionAgent)

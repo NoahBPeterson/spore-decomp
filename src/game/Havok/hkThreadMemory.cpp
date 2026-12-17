@@ -171,13 +171,24 @@ hkThreadMemory::hkThreadMemory(hkMemory* memory, int stackSize)
     }
 }
 
-#if _MSC_VER >= 1400
+// hkMemory's chunk virtuals (+0x10 allocate, +0x14 deallocate, +0x18 allocate by row, +0x1c deallocate by row)
+class hkMemoryChunkVt {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void* allocateChunk(int nbytes, int memClass);
+    virtual void deallocateChunk(void* p, int nbytes, int memClass);
+    virtual void* allocateChunkByRow(int row, int memClass);
+    virtual void deallocateChunkByRow(void* p, int row, int memClass);
+};
 
 // @ 0x0107daa0
 void* hkThreadMemory::allocateChunk(int size, int cls)
 {
     if (size > 0x2000 || mMaxRows == 0)
-        return ((void*(__thiscall*)(void*, int, int))VFN(mMemory, 0x10))(mMemory, size, cls);
+        return ((hkMemoryChunkVt*)mMemory)->allocateChunk(size, cls);
     int row;
     if (size <= 0x200)
         row = mClassForSize[size];
@@ -189,14 +200,14 @@ void* hkThreadMemory::allocateChunk(int size, int cls)
         *(int*)((char*)this + 0x38 + row * 4) = *(int*)head;
         return (void*)head;
     }
-    return ((void*(__thiscall*)(void*, int, int))VFN(mMemory, 0x18))(mMemory, row, cls);
+    return ((hkMemoryChunkVt*)mMemory)->allocateChunkByRow(row, cls);
 }
 
 // @ 0x0107db10
 void hkThreadMemory::deallocateChunk(void* p, int size, int cls)
 {
     if (size > 0x2000 || mMaxRows == 0) {
-        ((void(__thiscall*)(void*, void*, int, int))VFN(mMemory, 0x14))(mMemory, p, size, cls);
+        ((hkMemoryChunkVt*)mMemory)->deallocateChunk(p, size, cls);
         return;
     }
     int row;
@@ -204,15 +215,15 @@ void hkThreadMemory::deallocateChunk(void* p, int size, int cls)
         row = mClassForSize[size];
     else
         row = *(int*)((char*)this + 0x308 + ((size - 1) >> 10) * 4);
-    if (*(int*)((char*)this + 0x7c + row * 4) < mMaxRows) {
+    int count = mRowCounts[row];
+    if (count < mMaxRows) {
+        mRowCounts[row] = count + 1;
         *(int*)p = *(int*)((char*)this + 0x38 + row * 4);
         *(int*)((char*)this + 0x38 + row * 4) = (int)p;
-        ++mRowCounts[row];
         return;
     }
-    ((void(__thiscall*)(void*, void*, int, int))VFN(mMemory, 0x1c))(mMemory, p, row, cls);
+    ((hkMemoryChunkVt*)mMemory)->deallocateChunkByRow(p, row, cls);
 }
-#endif
 
 // @ 0x0107db90
 void hkThreadMemory::onStackUnderflow(void* p)

@@ -1,3 +1,1 @@
-00ed7a10 1253 scenario-editor toolbar handler: complete; register homes (zero const/sim/panel) and the shared hint-text call tail differ
 00ed76e0  406  Panel::FUN_00ed76e0: complete; this/mode/zero register homes, the mode key-buffer stack slot sharing and the point at which the callout key is zeroed differ (812 vs 808 bytes). equiv: WEAK (369 valid inputs, no mismatch, 34.2% coverage).
-00ed8130  296  Panel::FUN_00ed8130: complete; entry message-id compare polarity/block layout and the deferred callee-save (ebp) push in the Classify-false path differ (417 vs 423 bytes). equiv: WEAK (399 valid inputs, no mismatch, 7.5% coverage).

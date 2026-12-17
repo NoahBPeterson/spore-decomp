@@ -1735,9 +1735,8 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     if (!((cSPUILayout*)&mLayout)->IsVisible())
         return false;
     mbField60 = false;
-    if (msg->mType != 0x287259f6)
-        return false;
-
+    if (msg->mType == 0x287259f6) {
+    int post = 0;
     switch (msg->mCommandID) {
     case 0x3e40428:
         mpPlayMode->FUN_006284b0(1);
@@ -1855,7 +1854,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
             IWindow_s0063_6560* w = FindPlayModeUIWindow(0x5ac71db);
             if (w) w->SetFlag(2, false);
             ((SP::cSPPlayModeUI*)this)->SetSelected(0x445ea50, true);
-            if (((S_00cee370*)mpPlayMode->GetPhotoMode()->GetQueue())->Count() > 0)
+            if ((uint32_t)((S_00cee370*)mpPlayMode->GetPhotoMode()->GetQueue())->Count() > 0)
                 ((SP::cSPPlayModeUI*)this)->SetUIGroupVisible(0x4463e78, true);
             ((SP::cSPPlayModeUI_s0063_54c0*)this)->SetEditorUIGroupVisible(0x447c040, true);
             ((SP::cSPPlayModeUI_s0063_54c0*)this)->SetEditorUIGroupVisible(0x447c4e8, true);
@@ -1928,15 +1927,25 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     case 0x4866b68: case 0x4866b69: case 0x4866b6a: case 0x4866b6b: case 0x4866b6c: case 0x4866b6d:
     case 0x5652348: case 0x5665f58: case 0x56be960: case 0x58b74e8: case 0x5adbea8: case 0x5b02188:
     case 0x5b5bd80: case 0x5b5ef51: case 0x5b5ef52: case 0x5b5ef53: case 0x5baefc8:
+        post = 1;
+        break;
     case 0x7034070: case 0x7034071:
-        RecordEvent2(0xa03e74b2, GetAudioState());
-        // fall through
+        post = 1;
+        break;
     case 0x44eec00:
+        post = 2;
+        break;
+    default:
+        break;
+    }
+    if (post) {
+        if (post == 1)
+            RecordEvent2(0xa03e74b2, GetAudioState());
         mpPlayMode->HandleCommand(msg->mCommandID);
         return true;
-    default:
-        return false;
     }
+    }
+    return false;
 }
 
 // @ 0x006373e0
@@ -2302,13 +2311,14 @@ void SP::cSPPlayModeUI_s0063_7f80::ShowMovieSavedDialogCustom()
             float width2 = r2[2] - r2[0];
             float* r1 = w1->GetRealArea();
             float newX = r1[0] - width2;
-            w2->SetLayoutLocation(newX, r2[1]);
+            float* pNewX = &newX;   // retail keeps newX in memory and copies it with fld/fstp
+            w2->SetLayoutLocation(*pNewX, r2[1]);
             IWindow_s0063_7f80* w3 = FindPlayModeUIWindow(0x5b5ef53);
             if (w3) {
                 SPUIHelpers::AutoSizeWindowForText(w3, false, false);
                 Rect4Union u;
                 u.FUN_00634b60(w2->GetRealArea(), w3->GetRealArea());
-                extra = u.v[0] - width2;   // approximate (see partial.txt)
+                extra = u.v[2] - u.v[0];
             }
         }
     }

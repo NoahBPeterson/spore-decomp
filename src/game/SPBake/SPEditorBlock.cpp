@@ -120,6 +120,11 @@ struct BitSet60 {
         if (i < 60) return (data[i >> 5] & (1u << (i % 32))) != 0;
         return false;
     }
+    uint32_t GetWord(uint32_t i) const { return data[i >> 5]; }
+    bool testw(uint32_t i) const {
+        if (i < 60) return (GetWord(i) & (1u << (i % 32))) != 0;
+        return false;
+    }
     void Set(int i, bool v);             // 00435A10
 };
 }
@@ -143,6 +148,7 @@ class cContentValidationSummarizer { public:
     LinkRec*        linkRec;             // +0x378
     char            pad37c[0x3E0 - 0x37C];
     cContentValidationSummarizer* link3e0;// +0x3E0
+    cContentValidationSummarizer* GetLink3e0() { return link3e0; }
     cContentValidationSummarizer* link3e4;// +0x3E4
     char            pad3e8[0x774 - 0x3E8];
     TripleVec       vec774;              // +0x774 (each vector spans 0x78 bytes)
@@ -276,7 +282,7 @@ class cSPEditorBlock_s0043_a460 { public:
     char     padA4c[0xDC8 - 0xA4C];
     BitSet60_s0043_a460 bits;                   // +0xDC8
 
-    bool F3AC40(int type, uint8_t a, uint8_t b);          // 0043AC40
+    bool F43ac40(int type, uint8_t a, uint8_t b);         // 0043AC40 (hex name, so the symbol check reads 0x0043ac40)
     bool F5a0();                                          // 0043A5A0
     bool F5c0();                                          // 0043A5C0
     float Length1();                                      // 0043A460
@@ -308,19 +314,22 @@ extern const Vec4 g_v4_b;   // 015D21D4
 
 // ---- items of slice s0043ac40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Model;
+template <class T> struct AutoRef_s0043_ac40 {      // EA::AutoRefCount<T>
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
 }
 namespace SP {
-struct BitField {
-    uint32_t m;
-    bool Get(int i) const {
-        if (i < 32) return (m & (1u << (i % 32))) != 0;
-        return false;
-    }
-    void Set(int i, bool v) {
+struct Bitset32_s0043_ac40 {                         // eastl::bitset<32> (BitsetBase<1>)
+    uint32_t mWord[1];
+    uint32_t& DoGetWord(size_t) { return mWord[0]; }
+    void set(size_t i, bool value) {
         if (i < 32) {
-            if (v) m |= (1u << (i % 32));
-            else   m &= ~(1u << (i % 32));
+            if (value)
+                DoGetWord(i) |= 1u << (i % 32);
+            else
+                DoGetWord(i) &= ~(1u << (i % 32));
         }
     }
 };
@@ -328,9 +337,9 @@ struct BitField {
 namespace SP {
 struct Model {
     char     pad0[4];
-    BitField flags;      // +0x04
+    Bitset32_s0043_ac40 flags;   // +0x04
     char     pad8[0x5C - 8];
-    uint8_t  state;      // +0x5C
+    uint8_t  state;              // +0x5C
 };
 }
 namespace SP {
@@ -348,17 +357,21 @@ struct State {
     uint16_t pad;    // +2
     int32_t  type;   // +4
 };                   // size 8
+inline bool operator==(const State& x, const State& y)
+{
+    return x.a == y.a && x.b == y.b && x.type == y.type;
+}
 }
 namespace SP {
 struct cSPEditorBlock_s0043_ac40 {
     char        pad00[0x10];
-    Model*      mModel;      // +0x10
+    AutoRef_s0043_ac40<Model> mModel;      // +0x10
     char        pad14[0x38 - 0x14];
     State       cur;         // +0x38
     State       prev;        // +0x40
     char        pad48[0x3EC - 0x48];
-    ModelState* p3ec;        // +0x3EC
-    Model*      p3f0;        // +0x3F0
+    AutoRef_s0043_ac40<ModelState> p3ec;   // +0x3EC
+    AutoRef_s0043_ac40<Model> p3f0;        // +0x3F0
 
     bool F3AC40(int type, uint8_t a, uint8_t b);
 };
@@ -672,6 +685,18 @@ class cMWModel_s0043_d690;
 class cSPEditorHandleDeform_s0043_d690;
 }
 namespace SP {
+// AutoRefCount<T> and vector<AutoRefCount<T> > stand-ins (the model world, model and deformation handles).
+template<class T> struct AutoRef_3e0f0 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct HandleRefVec_3e0f0 {
+    AutoRef_3e0f0<cSPEditorHandleDeform_s0043_d690>* mpBegin;
+    AutoRef_3e0f0<cSPEditorHandleDeform_s0043_d690>* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    AutoRef_3e0f0<cSPEditorHandleDeform_s0043_d690>& operator[](int i) { return mpBegin[i]; }
+};
 struct cSPEditorBlockStub {
     char     pad00[0x10];
     cMWModel_s0043_d690* mModel;   // +0x10
@@ -694,14 +719,8 @@ struct cSPEditorBlockStub {
     float    f440;          // +0x440
     float    f444;          // +0x444
     char     pad448[0x6CC - 0x448];
-    struct HandleVec {
-        cSPEditorHandleDeform_s0043_d690** mpBegin;
-        cSPEditorHandleDeform_s0043_d690** mpEnd;
-        int size() const { return (int)(mpEnd - mpBegin); }
-        cSPEditorHandleDeform_s0043_d690*& operator[](int i) { return mpBegin[i]; }
-    };
     union {
-        HandleVec handles;      // +0x6CC
+        HandleRefVec_3e0f0 handles;      // +0x6CC
         struct {
             void** vec6cc;      // +0x6CC
             void** vec6d0;      // +0x6D0
@@ -2639,6 +2658,7 @@ struct cSPEditorBlock_s0044_8380 {
     cSPVector3 mPosition;                       // +0x48
     char pad54[0x33c - 0x54];
     void* mField33c;                            // +0x33c
+    void* GetField33c() { return mField33c; }
     BlockList_s0044_8380 mChildBlockList;                  // +0x340
     char pad350[0x3e0 - 0x350];
     AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380> mSymmetricBlock;   // +0x3e0
@@ -4867,24 +4887,24 @@ bool cContentValidationSummarizer::FindEntry(KeyOwner* owner, int type)
 {
     TripleVec* v = 0;
     switch (type) {
-    case 0x16: v = &vec864; break;
     case 0x17: v = &vec774; break;
-    case 0x1A: v = &vec8dc; break;
+    case 0x16: v = &vec864; break;
     case 0x1B: v = &vec954; break;
+    case 0x35: v = &vec9cc; break;
+    case 0x1A: v = &vec8dc; break;
     case 0x1C:
     case 0x1D: v = &vec7ec; break;
     case 0x2B: v = &vecabc; break;
-    case 0x35: v = &vec9cc; break;
     }
     if (v != 0) {
         Triple q;
         owner->GetKey(&q);
-        int count = v->end - v->begin;
-        for (int i = 0; i < count; i++) {
-            Triple* e = &v->begin[i];
-            bool mismatch = q.c != e->c;
-            if (!mismatch && e->a != 0 && q.a != e->a) mismatch = true;
-            if (!mismatch && e->b != 0 && q.b != e->b) mismatch = true;
+        for (int i = 0, count = v->end - v->begin; i < count; i++) {
+            Triple k = v->begin[i];
+            bool mismatch = false;
+            if (q.c != k.c) mismatch = true;
+            if (!mismatch && k.a != 0 && q.a != k.a) mismatch = true;
+            if (!mismatch && k.b != 0 && q.b != k.b) mismatch = true;
             if (!mismatch) return true;
         }
     }
@@ -4894,26 +4914,28 @@ bool cContentValidationSummarizer::FindEntry(KeyOwner* owner, int type)
 
 // @ 0x004385e0
 namespace SP {
+__forceinline Triple* TVBegin_4385e0(TripleVec* v) { return v->begin; }
+__forceinline Triple* TVEnd_4385e0(TripleVec* v) { return v->end; }
+__forceinline bool TripleEq_4385e0(const Triple& x, const Triple& y) { return x.a == y.a && x.b == y.b && x.c == y.c; }
+__forceinline Triple* TripleFind_4385e0(Triple* first, Triple* last, const Triple& value)
+{
+    while (first != last && !TripleEq_4385e0(*first, value))
+        ++first;
+    return first;
+}
 bool cContentValidationSummarizer::HasZeroKey(int type)
 {
     TripleVec* v = 0;
     switch (type) {
-    case 0x16: v = &vec864; break;
     case 0x17: v = &vec774; break;
-    case 0x1A: v = &vec8dc; break;
+    case 0x16: v = &vec864; break;
     case 0x1B: v = &vec954; break;
+    case 0x1A: v = &vec8dc; break;
     }
     if (v != 0) {
-        Triple want;
+        Triple want = {0, 0, 0};
         want.a = 0x96B84350;
-        want.b = 0;
-        want.c = 0;
-        Triple* it;
-        for (it = v->begin; it != v->end; it++) {
-            bool eq = it->a == want.a && it->b == want.b && it->c == want.c;
-            if (eq) break;
-        }
-        if (it == v->end) return true;
+        if (TripleFind_4385e0(TVBegin_4385e0(v), TVEnd_4385e0(v), want) == TVEnd_4385e0(v)) return true;
     }
     return false;
 }
@@ -4924,42 +4946,79 @@ namespace SP {
 void cContentValidationSummarizer::RefreshLinks(cContentValidationSummarizer* e)
 {
     Attach(e);
-    if (node != 0 && node->Check() && !e->bits.Get(7)) {
-        if (link3e0 == 0) {
-            if (e->link3e0 != 0 && Sub_4A7E60(this)) {
-                if (!bits.Get(11)) {
-                    Attach(e->link3e0);
-                } else if (GetCount() == 0) {
-                    Attach(e->link3e0);
-                }
+    if (node != 0 && node->Check() && !e->bits.testw(7)) {
+        if (GetLink3e0() != 0) {
+            if (e->GetLink3e0() != 0)
+                GetLink3e0()->Attach(e->GetLink3e0());
+        } else if (e->GetLink3e0() != 0 && Sub_4A7E60(this)) {
+            if (bits.testw(11)) {
+                if (GetCount() == 0.0f)
+                    Attach(e->GetLink3e0());
+            } else {
+                Attach(e->GetLink3e0());
             }
-        } else if (e->link3e0 != 0) {
-            link3e0->Attach(e->link3e0);
         }
     }
 }
 }  // namespace SP
 
-// @ 0x004388b0
 namespace SP {
+// entities is an eastl::vector<AutoRefCount<cContentValidationSummarizer> >, link33c an AutoRefCount,
+// bits an eastl::bitset<60>; the find is eastl::find (inline).
+struct SumRef_4388b0 {
+    cContentValidationSummarizer* mpObject;
+    SumRef_4388b0(cContentValidationSummarizer* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~SumRef_4388b0() { if (mpObject) mpObject->Release(); }
+    cContentValidationSummarizer* operator->() const { return mpObject; }
+    operator cContentValidationSummarizer*() const { return mpObject; }
+    operator bool() const { return (cContentValidationSummarizer*)*this != 0; }
+    cContentValidationSummarizer* get() const { cContentValidationSummarizer* p = mpObject; return p; }
+};
+struct SumRefVec_4388b0 {
+    SumRef_4388b0* mpBegin;
+    SumRef_4388b0* mpEnd;
+    SumRef_4388b0* begin() { return mpBegin; }
+    SumRef_4388b0* end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Bits_4388b0 {
+    uint32_t data[2];
+    bool test(unsigned int i) {
+        if (i < 60) {
+            uint32_t w = data[i >> 5];
+            return (w & (1u << (i % 32))) != 0;
+        }
+        return false;
+    }
+};
+template<class It, class T> inline It find_4388b0(It first, It last, const T& value)
+{
+    while (first != last && !(first->get() == value))
+        ++first;
+    return first;
+}
+#define ENTS (*(SumRefVec_4388b0*)&entities)
+// @ 0x004388b0
 void cContentValidationSummarizer::Attach(cContentValidationSummarizer* e)
 {
     if (e == 0) return;
-    cContentValidationSummarizer** it = entities.begin;
-    while (it != entities.end && *it != e) ++it;
-    if (it == entities.end) {
-        if (e->link33c != 0) e->link33c->RefreshLinked(e);
-        cContentValidationSummarizer* p = e;
-        if (p != 0) p->AddRef();
-        entities.push_back(p);
-        if (p != 0) p->Release();
+    if (find_4388b0(ENTS.begin(), ENTS.end(), e) == ENTS.end()) {
+        if (*(SumRef_4388b0*)&e->link33c)
+            (*(SumRef_4388b0*)&e->link33c)->RefreshLinked(e);
+        {
+            SumRef_4388b0 p(e);
+            entities.push_back(*(cContentValidationSummarizer* const*)&p);
+        }
+        ScratchSlots<2>();
         e->SetLink(this);
-        if (e->bits.Get(11)) SetFlag(9, 1);
+        if (((Bits_4388b0*)&e->bits)->test(11)) SetFlag(9, 1);
     }
-    int count = entities.end - entities.begin;
-    for (int i = 0; i < count; i++) {
+    int count = ENTS.size();
+    int i;
+    for (i = 0; i < count; i++) {
     }
 }
+#undef ENTS
 }  // namespace SP
 
 // @ 0x00438a40
@@ -5056,45 +5115,53 @@ void cContentValidationSummarizer::SetLink3e4(cContentValidationSummarizer* p)
 }
 }  // namespace SP
 
-// @ 0x00438f20
 namespace SP {
+// props is an AutoRefCount<cPropertyList>: HasProperty goes through operator->, the helper call through
+// operator T*().
+struct PropsRef_438f20 {
+    PropertyList* mpObject;
+    PropertyList* operator->() const { return mpObject; }
+    operator PropertyList*() const { return mpObject; }
+};
+#define PROPS (*(PropsRef_438f20*)&props)
+// @ 0x00438f20
 Triple cContentValidationSummarizer::GetKey(int type, int sub)
 {
     Triple out;
     out.a = 0;
     out.b = 0;
     out.c = 0;
-    if (props != 0) {
+    if (PROPS) {
         if (type == 0) {
-            if (props->HasProperty(0x3A3B9D21)) {
-                SP_GetPropertyAsKey(props, 0x3A3B9D21, &out);
+            if (PROPS->HasProperty(0x3A3B9D21)) {
+                SP_GetPropertyAsKey((PropertyList*)PROPS, 0x3A3B9D21, &out);
             } else if (sub != 0) {
-                Triple t = GetKey(sub, 0);
-                out = t;
-            } else if (props->HasProperty(0x18C1DBE0)) {
-                SP_GetPropertyAsKey(props, 0x18C1DBE0, &out);
+                out = GetKey(sub, 0);
+            } else if (PROPS->HasProperty(0x18C1DBE0)) {
+                SP_GetPropertyAsKey((PropertyList*)PROPS, 0x18C1DBE0, &out);
             } else {
-                out.a = keyA;
                 out.c = keyB;
+                out.a = keyA;
             }
         } else if (type == -1) {
-            if (props->HasProperty(0x18C1DBE0)) {
-                SP_GetPropertyAsKey(props, 0x18C1DBE0, &out);
+            if (PROPS->HasProperty(0x18C1DBE0)) {
+                SP_GetPropertyAsKey((PropertyList*)PROPS, 0x18C1DBE0, &out);
             } else {
-                out.a = keyA;
                 out.c = keyB;
+                out.a = keyA;
             }
         } else if (type == 1) {
-            if (props->HasProperty(0x0F48EB09)) {
-                SP_GetPropertyAsKey(props, 0x0F48EB09, &out);
+            if (PROPS->HasProperty(0x0F48EB09)) {
+                SP_GetPropertyAsKey((PropertyList*)PROPS, 0x0F48EB09, &out);
             } else {
-                out.a = keyA;
                 out.c = keyB;
+                out.a = keyA;
             }
         }
     }
     return out;
 }
+#undef PROPS
 }  // namespace SP
 
 // @ 0x00439110
@@ -5290,38 +5357,66 @@ void cSPEditorBlock_s0043_9110::SetModelBasedOnSymmetrySign(int symmetrySign, bo
 }
 }  // namespace SP
 
+namespace SP {
+struct Bits_43a5e0 {
+    uint32_t data[2];
+    bool test(unsigned int i) {
+        if (i < 60) {
+            uint32_t w = data[i >> 5];
+            return (w & (1u << (i % 32))) != 0;
+        }
+        return false;
+    }
+};
+// the pile list holds AutoRefCount<cSPEditorBlock>: operator[] returns a reference, operator-> copies the pointer
+struct PileRef_43a5e0 {
+    cSPEditorBlock_s0043_a460* mpObject;
+    cSPEditorBlock_s0043_a460* operator->() const { cSPEditorBlock_s0043_a460* p = mpObject; return p; }
+};
+struct PileVec_43a5e0 {
+    PileRef_43a5e0* mpBegin;
+    PileRef_43a5e0& operator[](int i) { return mpBegin[i]; }
+};
+// eastl::remove(first, last, value): the block pointer binds to the const reference through a temporary.
+BlockRef_s0043_a460* Remove_43a5e0(BlockRef_s0043_a460* first, BlockRef_s0043_a460* last, cSPEditorBlock_s0043_a460* const& value);   // 0x004549B0
+}
+#define PILE(i) (((PileVec_43a5e0&)piles)[i])
 // @ 0x0043a5e0
 namespace SP {
 bool cSPEditorBlock_s0043_a460::SetUIState(eBlockUIState_s0043_a460 state, bool b1, bool b2, bool b3)
 {
-    bool changed = F3AC40(state, b1, b2);
-    if (b3 && !bits.Get(7)) {
+    bool changed = F43ac40(state, b1, b2);
+    int unused;   // unreferenced local in the original (one dword between changed and the pile list)
+    if (b3 && !((Bits_43a5e0*)&bits)->test(7)) {
         BlockVector_s0043_a460 piles;
         BuildPileList(this, &piles, 0);
-        piles.erase(Remove(piles.begin(), piles.end(), BlockRef_s0043_a460(this)), piles.end());
-        for (int i = 0, n = piles.size(); i < n; i++) {
+        piles.erase(Remove_43a5e0(piles.begin(), piles.end(), this), piles.end());
+        ScratchSlots<11>();
+        int i = 0;
+        int n = piles.size();
+        for (; i < n; i++) {
             switch (state) {
-            case kUIState0_s0043_a460:
-                // A block with no settled child asks 2 (the child state), one without asks 0.
-                if (F5a0() || F5c0()) {
-                    changed = changed & piles[i]->F3AC40(kUIState2_s0043_a460, b1, b2);
-                } else {
-                    changed = changed & piles[i]->F3AC40(kUIState0_s0043_a460, b1, b2);
-                }
-                break;
             case kUIState1_s0043_a460:
             case kUIState2_s0043_a460:
             case kUIState4_s0043_a460:
             case kUIState5_s0043_a460:
-                changed = changed & piles[i]->F3AC40(state, b1, b2);
+                changed = changed & PILE(i)->F43ac40(state, b1, b2);
                 break;
-            default:
+            case kUIState0_s0043_a460:
+                // A block with no settled child asks 2 (the child state), one without asks 0.
+                if (F5a0() || F5c0()) {
+                    changed = changed & PILE(i)->F43ac40(kUIState2_s0043_a460, b1, b2);
+                } else {
+                    changed = changed & PILE(i)->F43ac40(kUIState0_s0043_a460, b1, b2);
+                }
                 break;
             }
         }
+        ScratchSlots<5>();
     }
     return changed;
 }
+#undef PILE
 }  // namespace SP
 
 // @ 0x0043a830
@@ -5334,31 +5429,53 @@ void cSPEditorBlock_s0043_a460::F830(uint8_t p)
 }
 }  // namespace SP
 
-// @ 0x0043a870
 namespace SP {
+struct Key_43a870 { uint32_t instance; uint32_t type; uint32_t group; };
+struct KeyList_43a870 {
+    Key_43a870* mpBegin;
+    Key_43a870* mpEnd;
+    bool empty() const;   // 0x00526430
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Bits_43a870 {
+    uint32_t data[2];
+    bool test(unsigned int i) {
+        if (i < 60) {
+            uint32_t w = data[i >> 5];
+            return (w & (1u << (i % 32))) != 0;
+        }
+        return false;
+    }
+};
+// k = result, r = key list (short names keep the /Od slot order); the dead bool is in the original too.
+// @ 0x0043a870
 int cSPEditorBlock_s0043_a460::GetSkinIdentifierForPicking()
 {
-    int result = 3;
+    int k;
     bool useParent = false;
-    if ((char*)&keys == 0) {
-        useParent = true;
-    } else {
-        if (!keys.empty()) {
-            int count = (int)(((char*)keys.end - (char*)keys.begin) / 12);
-            for (int i = 0; i < count; i++) {
-                uint32_t id = *(uint32_t*)((char*)keys.begin + i * 12);
-                if (id == 0xE16370D5u) result = 1;
-                else if (id == 0x6189D2DEu) result = 0;
-            }
-        } else {
+    KeyList_43a870* r = (KeyList_43a870*)&keys;
+    if (r) {
+        if (r->empty()) {
             useParent = true;
+        } else {
+            k = 3;
+            int i = 0;
+            int count = r->size();
+            for (; i < count; i++) {
+                Key_43a870 key = r->mpBegin[i];
+                bool unused = false;
+                if (key.instance == 0xE16370D5u) k = 1;
+                else if (key.instance == 0x6189D2DEu) k = 0;
+            }
         }
+    } else {
+        useParent = true;
     }
     if (useParent) {
-        if (bits.Get(11)) result = 0;
-        else result = 1;
+        if (((Bits_43a870*)&bits)->test(11)) k = 0;
+        else k = 1;
     }
-    return result;
+    return k;
 }
 }  // namespace SP
 
@@ -5399,20 +5516,21 @@ bool cSPEditorBlock_s0043_a460::F9e0(uint8_t a, uint8_t b)
 
 // @ 0x0043ab90
 namespace SP {
+struct StatePair_43ab90 { uint32_t a, b; };
 bool cSPEditorBlock_s0043_a460::Fb90(uint8_t p)
 {
-    if (f38 == p) return false;
-    f40 = *(uint32_t*)&f38;
-    f44 = f3c;
-    f38 = p;
-    if (f3c == 3) {
-        if (p == 0) {
-            F448a80();
-        } else {
-            F448690(g_v4_a);
+    if (f38 != p) {
+        *(StatePair_43ab90*)&f40 = *(StatePair_43ab90*)&f38;
+        f38 = p;
+        if (f3c == 3) {
+            if (p != 0)
+                F448690(g_v4_a);
+            else
+                F448a80();
         }
+        return true;
     }
-    return true;
+    return false;
 }
 }  // namespace SP
 
@@ -5421,53 +5539,47 @@ namespace SP {
 bool cSPEditorBlock_s0043_ac40::F3AC40(int type, uint8_t a, uint8_t b)
 {
     cur.type = type;
-    bool same = prev.a == cur.a && prev.b == cur.b && prev.type == cur.type;
-    if (same && b == 0) {
+    if (prev == cur && b == 0)
         return false;
-    }
     prev = cur;
     switch (cur.type) {
-    case 0:
-        if (cur.b == 0 || cur.a == 0) {
-            if (cur.b == 0) {
-                if (cur.a == 0) {
-                    if (p3ec != 0) p3ec->SetState(0, 10);
-                    if (p3f0 != 0) p3f0->flags.Set(3, false);
-                    if (mModel != 0) { mModel->flags.Set(3, true); mModel->state = 10; }
-                } else {
-                    if (p3ec != 0) p3ec->SetState(1, 5);
-                    if (p3f0 != 0) { p3f0->flags.Set(3, true); p3f0->state = 5; }
-                    if (mModel != 0) { mModel->flags.Set(3, true); mModel->state = 5; }
-                }
-            } else {
-                if (p3ec != 0) p3ec->SetState(1, 7);
-                if (p3f0 != 0) { p3f0->flags.Set(3, true); p3f0->state = 7; }
-                if (mModel != 0) { mModel->flags.Set(3, true); mModel->state = 7; }
-            }
-        } else {
-            if (p3ec != 0) p3ec->SetState(1, 8);
-            if (mModel != 0) { mModel->flags.Set(3, true); mModel->state = 8; }
-        }
-        break;
     case 1:
-        if (p3ec != 0) p3ec->SetState(1, 6);
-        if (p3f0 != 0) { p3f0->flags.Set(3, true); p3f0->state = 6; }
-        if (mModel != 0) { mModel->flags.Set(3, true); mModel->state = 6; }
-        break;
-    case 2:
-        if (p3ec != 0) p3ec->SetState(1, 9);
-        if (p3f0 != 0) { p3f0->flags.Set(3, true); p3f0->state = 9; }
-        if (mModel != 0) { mModel->flags.Set(3, true); mModel->state = 9; }
+        if (p3ec) p3ec->SetState(1, 6);
+        if (p3f0) { p3f0->flags.set(3, true); p3f0->state = 6; }
+        if (mModel) { mModel->flags.set(3, true); mModel->state = 6; }
         break;
     case 4:
-        if (p3ec != 0) p3ec->SetState(1, 0xB);
-        if (p3f0 != 0) { p3f0->flags.Set(3, true); p3f0->state = 0xB; }
-        if (mModel != 0) { mModel->flags.Set(3, true); mModel->state = 0xB; }
+        if (p3ec) p3ec->SetState(1, 0xB);
+        if (p3f0) { p3f0->flags.set(3, true); p3f0->state = 0xB; }
+        if (mModel) { mModel->flags.set(3, true); mModel->state = 0xB; }
+        break;
+    case 0:
+        if (cur.b != 0 && cur.a != 0) {
+            if (p3ec) p3ec->SetState(1, 8);
+            if (mModel) { mModel->flags.set(3, true); mModel->state = 8; }
+        } else if (cur.b != 0) {
+            if (p3ec) p3ec->SetState(1, 7);
+            if (p3f0) { p3f0->flags.set(3, true); p3f0->state = 7; }
+            if (mModel) { mModel->flags.set(3, true); mModel->state = 7; }
+        } else if (cur.a != 0) {
+            if (p3ec) p3ec->SetState(1, 5);
+            if (p3f0) { p3f0->flags.set(3, true); p3f0->state = 5; }
+            if (mModel) { mModel->flags.set(3, true); mModel->state = 5; }
+        } else {
+            if (p3ec) p3ec->SetState(0, 0xA);
+            if (p3f0) p3f0->flags.set(3, false);
+            if (mModel) { mModel->flags.set(3, true); mModel->state = 0xA; }
+        }
+        break;
+    case 2:
+        if (p3ec) p3ec->SetState(1, 9);
+        if (p3f0) { p3f0->flags.set(3, true); p3f0->state = 9; }
+        if (mModel) { mModel->flags.set(3, true); mModel->state = 9; }
         break;
     case 5:
-        if (p3ec != 0) p3ec->SetState(1, 0xC);
-        if (p3f0 != 0) { p3f0->flags.Set(3, true); p3f0->state = 0xC; }
-        if (mModel != 0) { mModel->flags.Set(3, true); mModel->state = 0xC; }
+        if (p3ec) p3ec->SetState(1, 0xC);
+        if (p3f0) { p3f0->flags.set(3, true); p3f0->state = 0xC; }
+        if (mModel) { mModel->flags.set(3, true); mModel->state = 0xC; }
         break;
     }
     return true;
@@ -5718,22 +5830,49 @@ Blk* cSPEditorBlock_s0043_cad0::GetSlot(int i)
 }
 }  // namespace SP
 
-// @ 0x0043ce40
 namespace SP {
+// The slot blocks, the +0x160 block and the +0x6cc handles are AutoRefCount members in the real class;
+// IsShown() is the inline getter of the slot blocks' +0x92 flag.
+struct Slot_ce40 : Blk {
+    bool IsShown() const { return *(const bool*)((const char*)this + 0x92); }
+};
+template<class T> struct AutoRef_ce40 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct HandleRefVec_ce40 {
+    AutoRef_ce40<Blk>* mpBegin;
+    AutoRef_ce40<Blk>* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    AutoRef_ce40<Blk>& operator[](int i) { return mpBegin[i]; }
+};
+#define SlotRef(i) (((AutoRef_ce40<Slot_ce40>*)slots)[i])
+#define Ref160 (*(AutoRef_ce40<Blk>*)&slot160)
+#define HandleRefs (*(HandleRefVec_ce40*)&vec6cc)
+// @ 0x0043ce40
 void cSPEditorBlock_s0043_cad0::F3ce40()
 {
-    if (Sub_401060() == 0) return;
-    for (int i = 0; i < 3; i++) {
-        Blk* b = slots[i];
-        if (b != 0 && *(uint8_t*)((char*)b + 0x92) != 0) b->SetState(1, 1);
-    }
-    if (slot160 != 0 && *(uint8_t*)((char*)slot160 + 0x5D) != 0) slot160->SetState(1, 1);
-    int count = (int)(vec6d0 - vec6cc);
-    for (int i = 0; i < count; i++) {
-        Blk* b = *(Blk**)((char*)vec6cc + i * 4);
-        if (*(uint8_t*)((char*)b + 0x1D4) != 0) b->SetState(1, 1);
+    void* mgr = Sub_401060();
+    if (mgr != 0) {
+        int i;
+        for (i = 0; i < 3; i++) {
+            if (SlotRef(i) && SlotRef(i)->IsShown())
+                SlotRef(i)->SetState(1, 1);
+        }
+        if (Ref160 && *((uint8_t*)(Blk*)Ref160 + 0x5D) != 0)
+            Ref160->SetState(1, 1);
+        int j = 0;
+        int size = HandleRefs.size();
+        for (; j < size; j++) {
+            if (*((uint8_t*)(Blk*)HandleRefs[j] + 0x1D4) != 0)
+                HandleRefs[j]->SetState(1, 1);
+        }
     }
 }
+#undef SlotRef
+#undef Ref160
+#undef HandleRefs
 }  // namespace SP
 
 // @ 0x0043cfc0
@@ -5794,16 +5933,22 @@ namespace SP {
 void cSPEditorBlock_s0043_cad0::F3d420()
 {
     if (mModel && mBooleanAttributes.test(0x27) && f2bc != -1) {
-        int numBones = p18->GetNumBones(mModel);
-        Transform xf;
-        BoneTransformVec64 bones(numBones);
-        p18->GetBoneTransforms(mModel, bones.data());
-        BoneTransformToTransform(bones.mpBegin + f2bc, &xf);
-        xf.Accumulate(mCSnapBoneTransform1);
-        xf.AccumulateScaled(*p18->GetMeshTransform(mModel));
-        xf.mScale = 1.0f;
-        xf.mChangeCount++;
-        mCSnapBoneTransform2.Assign(&xf);
+        {
+            int q_n23 = p18->GetNumBones(mModel);
+            Transform q_v36;
+            ScratchSlots<3>();
+            fixed_vector<BoneTransform, 64> q_t20(q_n23);
+            p18->GetBoneTransforms(mModel, q_t20.data());
+            BoneTransformToTransform(q_t20.mpBegin + f2bc, &q_v36);
+            ScratchSlots<17>();
+            q_v36.Accumulate(mCSnapBoneTransform1);
+            q_v36.AccumulateScaled(*p18->GetMeshTransform(mModel));
+            ScratchSlots<15>();
+            q_v36.mScale = 1.0f;
+            q_v36.mChangeCount++;
+            mCSnapBoneTransform2.Assign(&q_v36);
+        }
+        ScratchSlots<3>();
     }
 }
 }  // namespace SP
@@ -5898,22 +6043,14 @@ Vec3* cSPEditorBlockStub::F3e080(Vec3* out)
 }
 }  // namespace SP
 
-// @ 0x0043e0f0
 namespace SP {
+// @ 0x0043e0f0
 bool cSPEditorBlockStub::F3e0f0(int* out)
 {
-    IModelWorld* a1;
-    IModelWorld* a2;
-    IModelWorld* w1 = a1;
-    w1 = p18;
-    cMWModel_s0043_d690* m1 = mModel;
-    int n = w1->GetAnimCount(m1, 0);
+    int n = ((AutoRef_3e0f0<IModelWorld>&)p18)->GetAnimCount((AutoRef_3e0f0<cMWModel_s0043_d690>&)mModel, 0);
     if (out != 0 && n > 0) {
-        IModelWorld* w2 = a2;
-        w2 = p18;
-        cMWModel_s0043_d690* m2 = mModel;
         uint32_t ids[32];
-        w2->GetAnimIDs(m2, ids, 0);
+        ((AutoRef_3e0f0<IModelWorld>&)p18)->GetAnimIDs((AutoRef_3e0f0<cMWModel_s0043_d690>&)mModel, ids, 0);
         for (int i = 0; i < n; i++) {
             bool found = false;
             for (int j = 0, c = handles.size(); j < c; j++) {
@@ -6568,27 +6705,43 @@ void cSPEditorBlock_s0044_0110::F40e00(cSPEditorBlock_s0044_0110* o)
 }
 }  // namespace SP
 
+namespace SP {
+// eastl::vector_map::find: equal_range, then first or end()
+struct TransMap_440e60 : TransMap {
+    void find(char*& out, const uint32_t& key)
+    {
+        Range r;
+        Find(&r, &key);
+        ScratchSlots<3>();
+        if (r.a != r.b)
+            out = (char*)r.a;
+        else
+            out = end();
+    }
+};
+// AutoRefCount<T>::operator T*() as compiled here (the pointer goes through a local)
+struct ModelRef_440e60 {
+    void* mpObject;
+    operator void*() const { void* p = mpObject; return p; }
+};
+}
+#define MODELREF(m) ((void*)*(ModelRef_440e60*)&(m))
 // @ 0x00440e60
 namespace SP {
 void cSPEditorBlock_s0044_0110::F_00440e60(uint32_t key)
 {
     static Trans sDefault;
-    TransMap* m = Map();
-    Range r;
-    m->Find(&r, &key);
     char* it;
-    if (r.a != r.b)
-        it = (char*)r.a;
-    else
-        it = m->end();
+    ScratchSlots<2>();
+    ((TransMap_440e60*)Map())->find(it, key);
     Trans* t = (it == Map()->end()) ? &sDefault : (Trans*)(it + 4);
     Trans* t2 = t;
-    if (mpModel && mpModelWorld) {
-        void* model = mpModel;
-        void* world = mpModelWorld;
-        Sub_4B8180(*t2, world, model, key);
+    if (MODELREF(mpModel) && MODELREF(mpModelWorld)) {
+        Sub_4B8180(*t2, MODELREF(mpModelWorld), MODELREF(mpModel), key);
     }
+    ScratchSlots<4>();
 }
+#undef MODELREF
 }  // namespace SP
 
 // 0x00440f60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00440f60/s00440f60.cpp
@@ -7589,14 +7742,14 @@ void cSPEditorBlock_s0044_7150::InitializeHandleData(cPropertyList_s0044_7150* p
 namespace SP {
 float cSPEditorBlock_s0044_8380::GetEffectsMaskScale()
 {
-    float result;
-    float a = mField33c != 0 ? 1.0f : 0.6f;
+    float v;
+    float a = GetField33c() != 0 ? 1.0f : 0.6f;
     float b = mEditorModel ? mEditorModel->GetScale() : 1.0f;
     if (mFlags.test(0x22))
-        result = 0.04f * a * b * 2.0f;
+        v = 0.04f * a * b * 2.0f;
     else
-        result = 0.04f * a * b;
-    return result;
+        v = 0.04f * a * b;
+    return v;
 }
 }  // namespace SP
 
@@ -7644,22 +7797,54 @@ void cSPEditorBlock_s0044_8380::UpdateAllHandles()
 }
 }  // namespace SP
 
+namespace SP {
+// eastl::bitset<64>::set(n, value), inlined with both branches
+struct GroupBits_448690 {
+    uint32_t mWord[2];
+    uint32_t& DoGetWord(uint32_t n) { return mWord[n >> 5]; }
+    __forceinline void set(uint32_t n, bool value)
+    {
+        if (n < 64) {
+            if (value)
+                DoGetWord(n) |= 1u << (n % 32);
+            else
+                DoGetWord(n) &= ~(1u << (n % 32));
+        }
+    }
+};
+// Vector3 with a user-written member-wise operator=
+struct Offset_448690 {
+    float x, y, z;
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+// AutoRefCount<cSPTransformOps>::operator=(T*) (AddRef/Release through the vtable)
+struct OwnerRef_448690 {
+    cSPTransformOps* mpObject;
+    OwnerRef_448690& operator=(cSPTransformOps* p)
+    {
+        if (p != mpObject) {
+            cSPTransformOps* old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+}
 // @ 0x00448690
 namespace SP {
 void cSPEditorBlock_s0044_8380::AddToEffectsMask(cSPVector3 pos, bool /*flag*/)
 {
-    if (mField438)
-        return;
-    RemoveFromEffectsMask();
-    cMWModel_s0044_8380* model = mModelWorld->CreateEffectsMask(mInstance, mGroup, 6);
-    mEffectsMaskObject = model;
-    if (mEffectsMaskObject) {
-        mEffectsMaskObject->mOffset = pos;
-        uint32_t index = GetModelManager()->GetGroupIndex(0x23008d4, 0);
-        if (index < 0x40)
-            mEffectsMaskObject->mGroups[index >> 5] |= 1u << (index % 32);
-        mEffectsMaskObject->mOwner = &mXformOps;
-        UpdateEffectsMask();
+    if (!mField438) {
+        RemoveFromEffectsMask();
+        mEffectsMaskObject = mModelWorld->CreateEffectsMask(mInstance, mGroup, 6);
+        if (mEffectsMaskObject) {
+            ((Offset_448690&)mEffectsMaskObject->mOffset).Set(pos[0], pos[1], pos[2]);
+            ((GroupBits_448690*)mEffectsMaskObject->mGroups)->set(GetModelManager()->GetGroupIndex(0x23008d4, 0), true);
+            ((OwnerRef_448690&)mEffectsMaskObject->mOwner) = this != 0 ? &mXformOps : 0;
+            UpdateEffectsMask();
+        }
     }
 }
 }  // namespace SP

@@ -37,9 +37,8 @@ public:
 		const int newSize = oldSize + 1;
 		if (getCapacity() < newSize)
 		{
-			int newCapacity = getCapacity() * 2;
-			if (newCapacity <= newSize)
-				newCapacity = newSize;
+			int cap2 = 2 * getCapacity();
+			int newCapacity = (newSize < cap2) ? cap2 : newSize;
 			hkArrayUtil::_reserveExactly(this, newCapacity, (int)sizeof(T));
 		}
 		m_size = newSize;
@@ -135,8 +134,8 @@ void hkGeomConvexHullBuilder::findWeightedNeighbours(const hkGeomConvexHullToler
 
 	hkGeomEdge* edges = hull.m_edges.m_data;
 	const hkVector4* vertices = hull.m_vertices;
-	const hkGeomEdge* e = &edges[edge->m_twin];
-	const hkGeomEdge* start = e;
+	const hkGeomEdge* start = &edges[edge->m_twin];
+	const hkGeomEdge* e = start;
 	do
 	{
 		float w;

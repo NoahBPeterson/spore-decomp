@@ -96,6 +96,15 @@ class sp_vector {
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
   __declspec(noinline) sp_vector& operator=(const sp_vector& x);   // 0x005bc9b0
+  T* DoRealloc(unsigned n, T* first, T* last);                    // 0x005bc8e0
+  void DoFree(T* p, unsigned)
+  {
+    if (p && ((int*)p)[-1] != 0) operator delete[](p);
+  }
+  static T* CopyTrivial(T* first, T* last, T* dest)
+  {
+    return (T*)memcpy(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first);
+  }
 };
 }
 namespace EA { namespace Swarm {
@@ -495,10 +504,20 @@ cSPEditorManipulationStackingSimple::~cSPEditorManipulationStackingSimple()
 namespace eastl {
 template <typename T> sp_vector<T>& sp_vector<T>::operator=(const sp_vector<T>& x)
 {
-  if (this != &x) {
-    mpBegin = x.mpBegin;
-    mpEnd = x.mpEnd;
-    mpCapacity = x.mpCapacity;
+  if (&x != this) {
+    const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+      T* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+      DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+      mpBegin = pNewData;
+      mpCapacity = mpBegin + n;
+    } else if (n > (unsigned)(mpEnd - mpBegin)) {
+      CopyTrivial(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+      CopyTrivial(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+    } else {
+      CopyTrivial(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    mpEnd = mpBegin + n;
   }
   return *this;
 }

@@ -187,43 +187,63 @@ void FUN_00ebfad0(void)
     }
 }
 
+static __forceinline unsigned* U32UninitCopy(unsigned* first, unsigned* last, unsigned* dest)
+{
+    return (unsigned*)FUN_011e0744(dest, first, (int)((char*)last - (char*)first)) + (last - first);
+}
+// eastl::vector<uint32_t> as the layout keeps it at +0x14
+struct U32Vec {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    unsigned  mAllocator[2];
+    __forceinline U32Vec(const U32Vec& x)
+    {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        mpBegin = n ? (unsigned*)FUN_00f473a0(n * sizeof(unsigned), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        mpCapacity = mpBegin + n;
+        mpEnd = U32UninitCopy(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    ~U32Vec()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            FUN_00f47380(mpBegin);
+    }
+    void swap(U32Vec& x) throw();   // 0x00ebf480
+    __forceinline unsigned* erase(unsigned* first, unsigned* last)
+    {
+        FUN_011e0744(first, last, (int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void resize(unsigned n) { erase(mpBegin + n, mpEnd); }
+    __forceinline void set_capacity(unsigned n)
+    {
+        if (n < (unsigned)(mpEnd - mpBegin))
+            resize(n);
+        U32Vec temp(*this);
+        swap(temp);
+    }
+};
+struct LayoutElemV {
+    char   pad00[0x14];
+    U32Vec mIds;   // +0x14 (0x14 bytes: three pointers and an 8-byte allocator)
+    int    sub;    // +0x28 cSPUILayout*
+};
+
+extern "C" void* DAT_016c744c;   // 0x016c744c, the UI layout hash
+
 // @ 0x00ebfc20
 void FUN_00ebfc20(void)
 {
-    int h = *(int*)0x016c744c;
-    int key;
-    int e;
-
-    key = EXT(h).iA();
-    e   = EXT(h).iI(&key);
-    while (e != 0) {
-        LayoutElem* L = (LayoutElem*)e;
-        VecBool* v = (VecBool*)((char*)L + 0x14);
-        EXT(L->sub).c3(0);
-        FUN_011e0744((void*)v->b, (void*)v->e, 0);
-        v->e += ((v->e - v->b) >> 2) * -4;
-        if (((v->e - v->b) >> 2) > 0) {
-            FUN_011e0744((void*)v->b, (void*)v->e, 0);
-            v->e += ((v->e - v->b) >> 2) * -4;
-        }
-        {
-            VecBool tmp;
-            int m = (v->e - v->b) >> 2;
-            tmp.c = 0;
-            if (m == 0) {
-                tmp.b = 0;
-            } else {
-                tmp.b = (int)FUN_00f473a0(m * 4, "Simulator", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                    0xd1);
-            }
-            tmp.c = tmp.b + m * 4;
-            tmp.e = FUN_011e0744((void*)tmp.b, (void*)v->b, v->e - v->b) + m * 4;
-            v->swap(&tmp);
-            if (tmp.b != 0 && *(int*)(tmp.b - 4) != 0)
-                FUN_00f47380((void*)tmp.b);
-        }
-        e = EXT(h).iI(&key);
+    int key = EXT((int)DAT_016c744c).iA();
+    for (LayoutElemV* e = (LayoutElemV*)EXT((int)DAT_016c744c).iI(&key); e != 0;
+         e = (LayoutElemV*)EXT((int)DAT_016c744c).iI(&key)) {
+        EXT(e->sub).c3(0);
+        e->mIds.clear();
+        e->mIds.set_capacity(0);
     }
 }
 

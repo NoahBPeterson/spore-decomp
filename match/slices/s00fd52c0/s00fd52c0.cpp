@@ -386,9 +386,9 @@ void FUN_00fd5fc0(int* out, const unsigned* dims)
     out[3] = dims[0] >> 3;
     out[4] = dims[1] >> 3;
 
-    unsigned a = dims[2];
-    out[5] = a;
+    out[5] = dims[2];
     out[6] = dims[3];
+    unsigned a = out[5];
 
     unsigned q = (a - 8 * out[3]) >> 1;
     out[0] = (a + 1) * q;

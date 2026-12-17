@@ -332,8 +332,8 @@ struct HTbl {
     void   FindSmall(FindSmallResult* out, const uint32_t* key);            // 0x00db4780
     void   InsertSmall(SmallNode** pos, const void* value, bool flag);      // 0x00ad9370
     void   insertEntry(void* out, const void* value, NameInsertTag tag);            // 0x00ad9090
-    Iter*  erase(Iter* out, SimNode* node, SimNode** bucket);               // 0x00adc970
-    IterA* eraseA(IterA* out, BigNode* node, BigNode** bucket);             // 0x00adc9f0
+    Iter   erase(Iter i);                                                   // 0x00adc970
+    IterA eraseA(IterA i);                                                  // 0x00adc9f0
 
     void   clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnSize = 0; }
 };
@@ -486,27 +486,32 @@ uint32_t* Sub10::GetValue(uint32_t* key)
 }
 
 // @ 0x00adc970
-Iter* HTbl::erase(Iter* out, SimNode* node, SimNode** bucket)
+Iter HTbl::erase(Iter i)
 {
-    out->mpBucket = bucket;
-    out->mpNode = node->mpNext;
-    while (!out->mpNode) {
-        ++out->mpBucket;
-        out->mpNode = *out->mpBucket;
-    }
-    if (*bucket == node) {
-        *bucket = node->mpNext;
+    Iter iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (!iNext.mpNode)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    SimNode* const pNode = i.mpNode;
+    SimNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        SimNode* prev = *bucket;
-        while (prev->mpNext != node)
-            prev = prev->mpNext;
-        prev->mpNext = node->mpNext;
+        SimNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    if (node->mpValue)
-        node->mpValue->Release();
-    operator_delete(node);
+    IRef* v = pNode->mpValue;
+    if (v)
+        v->Release();
+    operator_delete(pNode);
     --mnSize;
-    return out;
+    return iNext;
 }
 
 extern char g_145b2f8[];
@@ -514,36 +519,36 @@ extern char g_145b2ec[];
 extern char g_13eb938[];
 extern char g_13ef094[];
 // @ 0x00adc9f0
-IterA* HTbl::eraseA(IterA* out, BigNode* node, BigNode** bucket)
+IterA HTbl::eraseA(IterA i)
 {
-    out->mpBucket = bucket;
-    out->mpNode = node->mpNext;
-    while (!out->mpNode) {
-        ++out->mpBucket;
-        out->mpNode = *out->mpBucket;
-    }
-    if (*bucket == node) {
-        *bucket = node->mpNext;
+    IterA iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (!iNext.mpNode)
+        iNext.mpNode = *++iNext.mpBucket;
+    BigNode* node = i.mpNode;
+    BigNode* cur = *i.mpBucket;
+    if (cur == node) {
+        *i.mpBucket = cur->mpNext;
     } else {
-        BigNode* prev = *bucket;
-        BigNode* cur = prev->mpNext;
-        while (cur != node) {
-            prev = cur;
-            cur = cur->mpNext;
+        BigNode* nx2 = cur->mpNext;
+        while (nx2 != node) {
+            cur = nx2;
+            nx2 = cur->mpNext;
         }
-        prev->mpNext = node->mpNext;
+        cur->mpNext = nx2->mpNext;
     }
     BigNode* dead = node;
     dead->mpVptrA = (void*)g_145b2f8;
     dead->mpVptrB = (void*)g_145b2ec;
-    IRef* ref = dead->mpRef;
-    if (ref)
-        ref->Release();
+    IRef*& rref = dead->mpRef;
+    if (rref)
+        rref->Release();
     dead->mpVptrB = (void*)g_13eb938;
     dead->mpVptrA = (void*)g_13ef094;
     operator_delete(dead);
     --mnSize;
-    return out;
+    return iNext;
 }
 
 // @ 0x00adca90

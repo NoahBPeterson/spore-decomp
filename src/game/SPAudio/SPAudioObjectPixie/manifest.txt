@@ -8,3 +8,4 @@
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?pixie_new@@YAHPAX0HPAUAtom@@@Z  00a3ed00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ??$uninitialized_copy_ptr@UPixieSlot@@@eastl@@YAPAUPixieSlot@@PAU1@00@Z  00a3e040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?AssignItems@VecTItem@@QAEPAU1@PBU1@@Z  00a3e130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectPixie.cpp  _Pixie_Register  00a3edb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

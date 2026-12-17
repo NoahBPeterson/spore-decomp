@@ -165,7 +165,7 @@ extern "C" const float kSign;   // 0x013eb8b0
 extern "C" const float kHalf2;  // 0x01470f1c
 extern "C" const float kInv4096;// 0x013f1ca8
 
-__declspec(dllimport) void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // the statically linked CRT memcpy at 0x011e0744
 
 // @ 0x011586f0
 u32 CSubbandDecoder::FUN_011586f0(int dst)
@@ -333,19 +333,17 @@ void* CSubbandDecoder::FUN_01158ad0(u8 flags)
 void GrowScratch(void** dst, int* count, int needed, int stride)
 {
     int n = *count;
-    if (n >= needed)
+    if (*count >= needed)
         return;
-    if (n == 0) {
+    if (*count == 0) {
         *count = needed;
     } else {
-        int d = *count;
-        do {
-            d += d;
-            *count = d;
-        } while (d < needed);
+        while (*count < needed)
+            *count *= 2;
     }
+    int bytes = *count * stride;
     void* src = *dst;
-    void* dstNew = g_pSystem->Alloc(*count * stride, 0, 0x10, 0);
+    void* dstNew = g_pSystem->Alloc(bytes, 0, 0x10, 0);
     if (src != 0) {
         memcpy(dstNew, src, (size_t)n * stride);
         g_pSystem->Free(src, 0);

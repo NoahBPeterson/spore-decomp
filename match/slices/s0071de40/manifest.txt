@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s0071de40/s0071de40.cpp  _FUN_0071de40  0071de40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

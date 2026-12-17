@@ -2,6 +2,8 @@
 // Object file: SPEditors/SPAppModeEditorBase.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "assign_vector_range.h"
+#include "map_index.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -3739,6 +3741,7 @@ template <class T> struct vector_s0057_e480 {
         }
     }
     T* DoRealloc(uint32_t n, const T* first, const T* last);
+    T* ReallocAndCopy(uint32_t n, T* first, T* last);
     void DoInsertValue(T* position, const T& value);
     void DoInsertValues(T* position, uint32_t n, const T& value);
     vector_s0057_e480& operator=(const vector_s0057_e480& x);
@@ -3756,7 +3759,10 @@ namespace eastl {
 template <class T> T* uninitialized_copy_ool(T* first, T* last, T* dest);      // out of line (0x00576A10)
 }
 namespace eastl {
-template <> Rec18* vector_s0057_e480<Rec18>::DoRealloc(uint32_t n, const Rec18* first, const Rec18* last);   // 0x0050E750
+template <> Rec18* vector_s0057_e480<Rec18>::ReallocAndCopy(uint32_t n, Rec18* first, Rec18* last);   // 0x0050E750
+Rec18* CopyRec18(Rec18* first, Rec18* last, Rec18* dest);   // 0x005729B0
+typedef VectorCopy::CopyIterator<Rec18> Rec18Iter;
+Rec18Iter ConstructRec18(Rec18Iter first, Rec18Iter last, Rec18Iter dest, VectorCopy::Tag);   // 0x004B2400
 }
 struct RefElem {                                 // intrusive pointer, AddRef at vtbl+4, Release at vtbl+8
     RC1* p;
@@ -4688,6 +4694,7 @@ struct cIntVec {
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void Resize(uint32_t n);
     int* Insert(int* at, uint32_t count, const int* value);   // @ 0x0057f220
     int* Erase(int* first, int* last);                       // @ 0x005c2170
@@ -6497,12 +6504,7 @@ struct TutorialShownMap {
     uint32_t mCompare;                      // +0x00 (+0x454 in the editor)
     eastl::rbtree_node_base mAnchor;        // +0x04 (+0x458)
     iterator find(const uint32_t& key);                               // @ 0xe5c780
-    bool& operator[](const uint32_t& key);                            // @ 0x5841b0
-    struct Node : eastl::rbtree_node_base { eastl::pair<const uint32_t, bool> mValue; };
-    struct Iterator { Node* mpNode; };
-    struct InsertResult { Iterator first; bool second; };
-    struct TrueType {};
-    InsertResult DoInsertValue(Iterator position, const eastl::pair<const uint32_t, bool>& value, TrueType tag);   // @ 0x006432d0
+    bool& operator[](const uint32_t& key) { return (*(MapIndex::Map<uint32_t, bool>*)this)[key]; }
     bool IsEnd(const iterator& it) { return it.mpNode == (void*)&mAnchor; }
 };
 }
@@ -10153,17 +10155,28 @@ bool SP::cAppModeEditorBase_s0057_94b0::HasSameMask()
     return true;
 }
 
+// eastl basic_string<wchar_t>::RangeInitialize(const T* p) = RangeInitialize(p, p + CharStrlen(p)): AllocateSelf(n + 1),
+// CharStringUninitializedCopy (memmove thunk, returns dst + n), terminator.
+static __forceinline unsigned CharStrlen_579a90(const wchar_t* p)
+{
+    const wchar_t* pCurrent = p;
+    while (*pCurrent)
+        ++pCurrent;
+    return (unsigned)(pCurrent - p);
+}
+static __forceinline wchar_t* CharStringUninitializedCopy_579a90(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
 // @ 0x00579a90
 void cWString::RangeInitialize(const wchar_t* s)
 {
-    const wchar_t* e = s;
-    while (*e != 0)
-        ++e;
-    uint32_t len = (uint32_t)(e - s);
-    uint32_t nSize = len * 2;
-    AllocateSelf(len + 1);
-    memcpy(mpBegin, s, nSize);
-    mpEnd = (wchar_t*)((char*)mpBegin + nSize);
+    const wchar_t* const pBegin = s;
+    const wchar_t* const pEnd = s + CharStrlen_579a90(s);
+    const unsigned n = (unsigned)(pEnd - pBegin);
+    AllocateSelf(n + 1);
+    mpEnd = CharStringUninitializedCopy_579a90(pBegin, pEnd, mpBegin);
     *mpEnd = 0;
 }
 
@@ -11594,29 +11607,11 @@ void* cVec16::EraseAfter(void* pos)
     return pos;
 }
 
-// @ 0x0057ee20
+// @ 0x0057ee20 ??4?$vector_s0057_e480@URec18@@@eastl@@QAEAAU01@ABU01@@Z
 namespace eastl {
 template <> vector_s0057_e480<Rec18>& vector_s0057_e480<Rec18>::operator=(const vector_s0057_e480<Rec18>& x)
 {
-    if (&x != this) {
-        const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
-        if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            Rec18* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
-            DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-            mpCapacity = pNewData + n;
-            mpBegin = pNewData;
-            mpEnd = mpBegin + n;
-        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
-            const uint32_t nSize = (uint32_t)(mpEnd - mpBegin);
-            copy_ool(x.mpBegin, x.mpBegin + nSize, mpBegin);
-            uninitialized_copy_ptr((const Rec18*)(x.mpBegin + (uint32_t)(mpEnd - mpBegin)), (const Rec18*)x.mpEnd, mpEnd);
-            mpEnd = mpBegin + n;
-        } else {
-            copy_ool(x.mpBegin, x.mpEnd, mpBegin);
-            mpEnd = mpBegin + n;
-        }
-    }
-    return *this;
+    return VectorCopy::assign(*this, x, &vector_s0057_e480<Rec18>::ReallocAndCopy, CopyRec18, ConstructRec18, ::operator delete[]);
 }
 }  // namespace eastl
 
@@ -12242,12 +12237,13 @@ void cAppModeEditorBase_5820a0::FUN_005820a0()
     vec.clear();
     if (mpBlock) {
         v = (uint)mpBlock;
-        vec.push_back(v);
+        mBlocks.push_back(v);
         mAnchor = (mFlags & 2) ? -1 : mSavedAnchor;
         if (mpModel->UsingSymmetry()) {
-            v = mpBlock->mPaired;
-            if (v)
-                vec.push_back(v);
+            if (mpBlock->mPaired) {
+                v = mpBlock->mPaired;
+                mBlocks.push_back(v);
+            }
         }
         unsigned f = mFlags;
         if (!(f & 0x10)) {
@@ -12257,7 +12253,7 @@ void cAppModeEditorBase_5820a0::FUN_005820a0()
                 vec.clear();
                 for (int i = 0, cnt = mpModel->GetBlockCount(); i < cnt; i++) {
                     v = (uint)mpModel->GetBlock(i);
-                    vec.push_back(v);
+                    mBlocks.push_back(v);
                 }
             }
         }
@@ -12813,38 +12809,16 @@ void cAppModeEditorBase_s0058_4070::FUN_00584070()
 // @ 0x00584160
 void cIntVec::Resize(uint32_t n)
 {
-    int* begin = mpBegin;
-    int* end = mpEnd;
-    uint32_t cur = (uint32_t)(end - begin);
-    if (n > cur) {
+    if (n > size()) {
         int zero = 0;
-        Insert(end, n - cur, &zero);
-        return;
+        Insert(mpEnd, n - size(), &zero);
+    } else {
+        Erase(mpBegin + n, mpEnd);
     }
-    Erase(begin + n, end);
 }
 
-// @ 0x005841b0 ??ATutorialShownMap@SP@@QAEAA_NABI@Z
-bool& SP::TutorialShownMap::operator[](const uint32_t& key)
-{
-    Node* hint = (Node*)&mAnchor;
-    Node* node = (Node*)mAnchor.mpNodeParent;
-    while (node) {
-        if (node->mValue.first < key) {
-            node = (Node*)node->mpNodeRight;
-        } else {
-            hint = node;
-            node = (Node*)node->mpNodeLeft;
-        }
-    }
-    if (hint == (Node*)&mAnchor || key < hint->mValue.first) {
-        eastl::pair<const uint32_t, bool> value = { key, false };
-        Iterator position = { hint };
-        InsertResult result = DoInsertValue(position, value, TrueType());
-        return result.first.mpNode->mValue.second;
-    }
-    return hint->mValue.second;
-}
+// @ 0x005841b0 ??A?$Map@I_N@MapIndex@@QAEAA_NABI@Z
+template bool& MapIndex::Map<uint32_t, bool>::operator[](const uint32_t&);
 
 // @ 0x00584230
 void FUN_00584230()
@@ -13229,9 +13203,40 @@ void SP::cAppModeEditorBase_s0058_5d40::FUN_00586960()
 // @ 0x00586b00
 void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
 {
-    if (M(uint8_t, 0x472)) ScaleBlock();
+    struct Vec3C {
+        float x, y, z;
+        __forceinline Vec3C() {}
+        __forceinline Vec3C(float a, float b, float c) : x(a), y(b), z(c) {}
+        __forceinline Vec3C(const Vec3C& o) : x(o.x), y(o.y), z(o.z) {}
+    };
+    struct WStr16 {
+        WStrE s;
+        int mAlloc;
+    };
+    struct ModelPtr {
+        SPModel* p;
+        __forceinline SPModel* operator->() const { return p; }
+        __forceinline operator SPModel*() const { return p; }
+    };
+    struct CMgrPtr {
+        SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* p;
+        __forceinline SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* operator->() const { return p; }
+    };
+    struct DecoPtr {
+        DecoMgr* p;
+        __forceinline DecoMgr* operator->() const { return p; }
+    };
+    struct SkinPtr {
+        SkinMgr_s0058_6b00* p;
+        __forceinline SkinMgr_s0058_6b00* operator->() const { return p; }
+    };
+    typedef void (__cdecl* Fn4934d0)(SPModel*, Vec3C, int);
+    typedef void (__thiscall SkinMgr_s0058_6b00::*Fn4c4650)(bool);
+
+    if (M(bool, 0x472)) ScaleBlock();
 
     if (M(void*, 0x380)) {
+        _ReadWriteBarrier();
         IRef* p = M(IRef*, 0x380);
         if (p) {
             M(void*, 0x380) = 0;
@@ -13243,14 +13248,11 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
     {
         uint* e = M(uint*, 0x3a0);
         uint* b = M(uint*, 0x39c);
-        FUN_011e0744(b, e, (char*)e - (char*)e);
+        FUN_011e0744(b, e, (char*)M(uint*, 0x3a0) - (char*)e);
         M(uint*, 0x3a0) = M(uint*, 0x3a0) + (-(e - b));
     }
 
-    {
-        IRef* p = M(IRef*, 0xd0);
-        if (p) { M(void*, 0xd0) = 0; p->Release(); }
-    }
+    M(AutoRefCount_s0058_7a20<IRef>, 0xd0) = 0;
     {
         IRef4* p = M(IRef4*, 0x148);
         if (p) { M(void*, 0x148) = 0; p->Release(); }
@@ -13274,8 +13276,10 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
 
     if (M(SPModel*, 0x98)) ((SP::cSPEditorModel*)M(SPModel*, 0x98))->Clear();
 
-    NameProvider* np = (NameProvider*)((char*)this + 0xc);
-    if (M(char*, 0x1cc)) np->SetC(*(const wchar_t**)(M(char*, 0x1cc) + 0x50));
+    if (char* ld = M(char*, 0x1cc)) {
+        const wchar_t* s = *(const wchar_t**)(ld + 0x50);
+        ((NameProvider*)((char*)this + 0xc))->SetC(s);
+    }
 
     SPModel* newModel = model;
     if (newModel) {
@@ -13283,7 +13287,15 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
         if (newModel != cur) {
             newModel->mRefCount++;
             M(SPModel*, 0x98) = newModel;
-            if (cur) RcRelease(cur);
+            if (cur) {
+                RefCountTemplate_s0058_7a20* sub = (SP::cSPEditorModel_s0058_7a20*)cur;
+                int n = sub->mnRefCount;
+                sub->mnRefCount = n - 1;
+                if (n - 1 == 0) {
+                    sub->mnRefCount = 1;
+                    delete sub;
+                }
+            }
         }
         Key key;
         SPModel* m = M(SPModel*, 0x98);
@@ -13300,21 +13312,21 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
         }
         if (mgr->GetResource(&key, &meta, 0, 0, 0, 0)) {
             AssetMeta* am = meta ? meta->Cast(0x30bdee3) : 0;
-            WStrE tags;
-            am->GetTagsString(&tags);
-            np->SetC(tags.mb);
+            WStr16 tagStr;
+            am->GetTagsString(&tagStr.s);
+            ((NameProvider*)((char*)this + 0xc))->SetC(tagStr.s.mb);
         }
-        ((SP::cSPEditorNaming_s005b_fb90*)M(void*, 0x358))->SetDataProvider((SP::cISPEditorNameProvider_s005b_fb90*)np);
-        ((TokenTranslator_s005d_6090*)gEditorTokenTranslator)->SetOldModelName(np->GetA());
+        ((SP::cSPEditorNaming_s005b_fb90*)M(void*, 0x358))->SetDataProvider((SP::cISPEditorNameProvider_s005b_fb90*)((NameProvider*)((char*)this + 0xc)));
+        ((TokenTranslator_s005d_6090*)gEditorTokenTranslator)->SetOldModelName(((NameProvider*)((char*)this + 0xc))->GetA());
         TokenTranslator* tt = gEditorTokenTranslator;
-        ((cBakeManager_s005d_60c0*)tt)->Invalidate((wchar_t const*)(np->GetA()));
+        ((cBakeManager_s005d_60c0*)tt)->Invalidate((wchar_t const*)(((NameProvider*)((char*)this + 0xc))->GetA()));
         if (meta) ((IRef4*)meta)->Release();
         newModel = model;
     }
 
     if (M(void*, 0x360) && M(uint, 0x364)) {
-        if (M(uint8_t, 0x385)) ((cAppModeEditorBase_s0057_d710*)this)->FUN_0057e340(0);
-        ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(void*, 0x360))->RemoveCreature(M(uint, 0x364));
+        if (M(bool, 0x385)) ((cAppModeEditorBase_s0057_d710*)this)->FUN_0057e340(0);
+        M(CMgrPtr, 0x360)->RemoveCreature(M(uint, 0x364));
         M(uint, 0x364) = 0;
     }
 
@@ -13322,27 +13334,26 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
     M(uint8_t, 0x4b2) = 0;
     M(uint8_t, 0x39a) = 1;
     m->FUN_004ada80(M(float, 0x2b8));
-    M(SPModel*, 0x98)->FUN_004adac0(M(float, 0x2bc));
-    M(SPModel*, 0x98)->FUN_004adae0(M(float, 0x2c0));
-    M(SPModel*, 0x98)->FUN_004adb20(M(float, 0x2c4));
-    M(SPModel*, 0x98)->FUN_004adc00(M(float, 0x2d4));
-    M(SPModel*, 0x98)->FUN_004ae260(M(uint, 0x84), M(uint, 0x90), 1, 1);
-    ((cModel_s004a_dba0*)M(SPModel*, 0x98))->SetLocked(M(uint8_t, 0x470));
-    ((SPModel_s004a_dbe0*)M(SPModel*, 0x98))->FUN_004adbe0(M(uint8_t, 0x471));
-    ((SPModel_s004a_db60*)M(SPModel*, 0x98))->FUN_004adb60(M(uint8_t, 0x2f9));
-    ((SPModel_s004a_bad0*)M(SPModel*, 0x98))->FUN_004abad0(M(uint, 0x304));
+    M(ModelPtr, 0x98)->FUN_004adac0(M(float, 0x2bc));
+    M(ModelPtr, 0x98)->FUN_004adae0(M(float, 0x2c0));
+    M(ModelPtr, 0x98)->FUN_004adb20(M(float, 0x2c4));
+    M(ModelPtr, 0x98)->FUN_004adc00(M(float, 0x2d4));
+    M(ModelPtr, 0x98)->FUN_004ae260(M(uint, 0x84), M(uint, 0x90), 1, 1);
+    ((cModel_s004a_dba0*)M(ModelPtr, 0x98).operator->())->SetLocked(M(bool, 0x470));
+    ((SPModel_s004a_dbe0*)M(ModelPtr, 0x98).operator->())->FUN_004adbe0(M(bool, 0x471));
+    ((SPModel_s004a_db60*)M(ModelPtr, 0x98).operator->())->FUN_004adb60(M(bool, 0x2f9));
+    ((SPModel_s004a_bad0*)M(ModelPtr, 0x98).operator->())->FUN_004abad0(M(uint, 0x304));
 
     if (M(float, 0x2d4) > gFloatThreshold) {
-        if (!FUN_4a0ac0((cSPEditorModel_s0049_fbd0*)(M(SPModel*, 0x98)))) {
-            float minZ = GetModelMinZ(M(SPModel*, 0x98));
+        if (!FUN_4a0ac0((cSPEditorModel_s0049_fbd0*)(SPModel*)M(ModelPtr, 0x98))) {
+            float minZ = GetModelMinZ(M(ModelPtr, 0x98));
             if (M(float, 0x2d4) > minZ) {
                 float d = M(float, 0x2d4) - minZ;
                 float bbox[6];
-                M(SPModel*, 0x98)->FUN_004ad550(bbox, 0);
+                M(ModelPtr, 0x98)->FUN_004ad550(bbox, 0);
                 float top = bbox[5] + d;
-                if (M(SPModel*, 0x98)->FUN_004adb40() > top) {
-                    Vec3 v = { 0.0f, 0.0f, d };
-                    FUN_004934d0(M(SPModel*, 0x98), v, 0);
+                if (M(ModelPtr, 0x98)->FUN_004adb40() > top) {
+                    ((Fn4934d0)&FUN_004934d0)(M(ModelPtr, 0x98), Vec3C(0.0f, 0.0f, d), 0);
                 }
             }
         }
@@ -13353,30 +13364,29 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
         if (M(PropList_s0058_6b00*, 0x24)->Get(0x600c6b8, &prop) && prop->type == 0xa) {
             uint v = *((EA::Variant*)prop)->GetUint32();
             if (v) {
-                float out[4];
-                ComputeEditorModelOffset((cSPVector3*)out, (SP::cSPEditorModel*)(M(SPModel*, 0x98)), v);
-                Vec3 t = { out[3], out[1], out[2] };
-                FUN_004934d0(M(SPModel*, 0x98), t, 0);
+                Vec3C out;
+                ComputeEditorModelOffset((cSPVector3*)&out, (SP::cSPEditorModel*)(SPModel*)M(ModelPtr, 0x98), v);
+                ((Fn4934d0)&FUN_004934d0)(M(ModelPtr, 0x98), out, 0);
             }
         }
     }
 
-    if (M(uint8_t, 0x2f2)) {
+    if (M(bool, 0x2f2)) {
         if (M(DecoMgr*, 0x14c)) ((Spine*)M(DecoMgr*, 0x14c))->FUN_005d31b0();
-        if (M(uint8_t, 0x2f3)) {
+        if (M(bool, 0x2f3)) {
             if (newModel)
-                M(DecoMgr*, 0x14c)->FUN_005d3f10(M(SPModel*, 0x98), M(void*, 0x84));
+                M(DecoPtr, 0x14c)->FUN_005d3f10(M(ModelPtr, 0x98), M(void*, 0x84));
             else
-                M(DecoMgr*, 0x14c)->FUN_005d36e0(M(SPModel*, 0x98), M(void*, 0x84), 8);
+                M(DecoPtr, 0x14c)->FUN_005d36e0(M(ModelPtr, 0x98), M(void*, 0x84), 8);
         }
     }
 
-    if (M(uint8_t, 0x2f1)) {
+    if (M(bool, 0x2f1)) {
         SkinMgr_s0058_6b00* sk = M(SkinMgr_s0058_6b00*, 0x150);
         if (sk) {
             bool r = sk->FUN_004c4630();
-            M(SkinMgr_s0058_6b00*, 0x150)->FUN_004c4eb0();
-            M(SkinMgr_s0058_6b00*, 0x150)->FUN_004c3070(this, M(SPModel*, 0x98), M(void*, 0x84));
+            M(SkinPtr, 0x150)->FUN_004c4eb0();
+            M(SkinPtr, 0x150)->FUN_004c3070(this, M(ModelPtr, 0x98), M(void*, 0x84));
             float a = gDefaultA;
             float b = gDefaultB;
             if (M(PropList_s0058_6b00*, 0x24)) {
@@ -13389,25 +13399,25 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
                 if (M(PropList_s0058_6b00*, 0x24)->Get(0x711306ce, &prop) && prop->type == 0xd)
                     b = *((EA::Variant*)prop)->GetFloat();
             }
-            M(SkinMgr_s0058_6b00*, 0x150)->FUN_004c5100(a, b);
-            M(SkinMgr_s0058_6b00*, 0x150)->FUN_004c4650(r);
+            M(SkinPtr, 0x150)->FUN_004c5100(a, b);
+            (M(SkinPtr, 0x150).operator->()->*((Fn4c4650)&SkinMgr_s0058_6b00::FUN_004c4650))(r);
         }
         if (M(int, 0x31c) == 1) {
             FUN_00582fe0(0, 0);
             ((cAppModeEditorBase_s0057_d710*)this)->FUN_0057e340(1);
             SPModel* mm = M(SPModel*, 0x98);
-            bool skip = false;
-            if (M(SkinMgr_s0058_6b00*, 0x154)) skip = ((SP::cSPEditorSkinManager*)M(SkinMgr_s0058_6b00*, 0x154))->IsSkinPaintRunning();
-            if (!skip && mm && M(SkinMgr_s0058_6b00*, 0x150)) ((Ed*)M(SkinMgr_s0058_6b00*, 0x150))->Update5200((SkinDesc*)((SkinDesc*)mm));
+            if ((!M(SkinMgr_s0058_6b00*, 0x154) || !((SP::cSPEditorSkinManager*)M(SkinMgr_s0058_6b00*, 0x154))->IsSkinPaintRunning()) && mm && M(SkinMgr_s0058_6b00*, 0x150))
+                ((Ed*)M(SkinMgr_s0058_6b00*, 0x150))->Update5200((SkinDesc*)((SkinDesc*)mm));
         }
     } else {
-        FUN_004b7660(M(SPModel*, 0x98));
+        FUN_004b7660(M(ModelPtr, 0x98));
         if (M(int, 0x31c) == 1) {
             SPModel* mm = M(SPModel*, 0x98);
+            int i = 0;
             int n = mm->FUN_004accf0();
-            for (int i = 0; i < n; i++) {
-                M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a5e0(3, 1, 0, 1);
-                ((SP::cSPEditorBlock_s0043_a460*)M(SPModel*, 0x98)->FUN_004accb0(i))->F830(0);
+            for (; i < n; i++) {
+                M(ModelPtr, 0x98)->FUN_004accb0(i)->FUN_0043a5e0(3, 1, 0, 1);
+                ((SP::cSPEditorBlock_s0043_a460*)M(ModelPtr, 0x98)->FUN_004accb0(i))->F830(0);
             }
         }
     }
@@ -13417,7 +13427,7 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
         SPModel* mm = M(SPModel*, 0x98);
         if (mm->f58 == 0) mm->f58 = *M(uint*, 0x334);
     }
-    if (M(uint8_t, 0x2f4)) M(SPModel*, 0x98)->FUN_004adc20(1);
+    if (M(bool, 0x2f4)) M(ModelPtr, 0x98)->FUN_004adc20(1);
 
     if (M(char*, 0x1cc) && M(SPModel*, 0x98)->kType == 0x2b978c46) {
         // M(0x588) = ld->vec at +0x70  (eastl::vector<float>::operator=)
@@ -13425,15 +13435,24 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
     } else {
         uint* e = M(uint*, 0x58c);
         uint* b = M(uint*, 0x588);
-        FUN_011e0744(b, e, (char*)e - (char*)e);
+        FUN_011e0744(b, e, (char*)M(uint*, 0x58c) - (char*)e);
         M(uint*, 0x58c) = M(uint*, 0x58c) + (-(e - b));
     }
-    M(SPModel*, 0x98)->FUN_004adfc0(0);
-}
+    M(ModelPtr, 0x98)->FUN_004adfc0(0);}
 
 // @ 0x00587270
 bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
 {
+    struct IdH {
+        static __forceinline SP::cSPEditorModel* IdM(SPModel** p) { return (SP::cSPEditorModel*)*p; }
+        static __forceinline ::cSPEditorAnimatedCreatureManager_s0058_2fe0* IdC(CreatureMgr** p) { return (::cSPEditorAnimatedCreatureManager_s0058_2fe0*)*p; }
+    };
+    struct SkinHelper {
+        static __forceinline void* GetSkin(SP::cAppModeEditorBase_s0058_6b00* self) {
+            return *(SkinMgr_s0058_6b00**)((char*)self + 0x150) ? (*(SkinMgr_s0058_6b00**)((char*)self + 0x150))->GetSkin(1) : 0;
+        }
+    };
+    Vector3 vecBuf;
     int* pMode = &M(int, 0x31c);
     int old = *pMode;
     if (old == mode && !force) return false;
@@ -13441,22 +13460,28 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
     if (busy != 0 && busy != 6) return false;
     M(float, 0x68) = 0.0f;
 
-    if (old == 0) {
+    switch (old) {
+    case 0:
         if (M(uint8_t, 0x472)) ScaleBlock();
-    } else if (old == 1) {
+        break;
+    case 1: {
+        int i = 0;
         int n = M(SPModel*, 0x98)->FUN_004accf0();
-        for (int i = 0; i < n; i++) {
+        for (; i < n; i++) {
             M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a5e0(0, 1, 0, 1);
             ((SP::cSPEditorBlock_s0043_a460*)M(SPModel*, 0x98)->FUN_004accb0(i))->F830(0);
         }
         M(uint, 0x3c) &= ~1u;
-    } else if (old == 2) {
-        if (((Obj401050*)SP::EditorEffects())->FUN_0045b210(M(int, 0x278)))
+        break;
+    }
+    case 2: {
+        if (((SP::cWindowManager*)SP::EditorEffects())->IsWindowOpen(M(int, 0x278)))
             ((Obj401050*)SP::EditorEffects())->FUN_0045b150(M(int, 0x278));
         if (M(int, 0x27c)) ((Obj401050*)SP::EditorEffects())->FUN_0045ae10(M(int, 0x27c), 1);
         char* a = M(char*, 0xa4);
         if (a) {
-            FUN_011e0744(a + 0x1c, gDefaultBlock, 36);
+            struct Copy36 { uint32_t d[9]; };
+            *(Copy36*)(a + 0x1c) = *(const Copy36*)gDefaultBlock;
             *(uint16_t*)(a + 8) |= 2;
             (*(uint16_t*)(a + 0xa))++;
         }
@@ -13464,22 +13489,27 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
         char* b = M(char*, 0xa8);
         if (b) *(uint*)(b + 4) |= 1;
         CreateWidget2(3);
-        CreatureMgr* cm = M(CreatureMgr*, 0x360);
-        ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)cm)->SetCreaturePreserveHeight(M(uint, 0x364), 1);
-        float bb[8];
-        GetEditorModelTranslationOffset((cSPVector3*)bb, (SP::cSPEditorModel*)(M(SPModel*, 0x98)));
-        cm = M(CreatureMgr*, 0x360);
-        cm->SetCreatureTargetPosition(M(uint, 0x364), -bb[2], -bb[3], -bb[4], 1, 0);
+        ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->SetCreaturePreserveHeight(M(uint, 0x364), 1);
+        GetEditorModelTranslationOffset((cSPVector3*)&vecBuf, IdH::IdM(&M(SPModel*, 0x98)));
+        Vector3 neg;
+        neg.x = -vecBuf.x;
+        neg.y = -vecBuf.y;
+        neg.z = -vecBuf.z;
+        IdH::IdC(&M(CreatureMgr*, 0x360))->SetCreatureTargetPosition(M(uint, 0x364), neg, true, false);
         if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->GetCreatureStructure(M(uint, 0x364))) {
-            ((Simulator::cAnimatedData*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->GetCreatureStructure(M(uint, 0x364)))->FUN_0059aea0(1);
+            SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* cm2 = (SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360);
+            ((Simulator::cAnimatedData*)cm2->GetCreatureStructure(M(uint, 0x364)))->FUN_0059aea0(1);
         }
+        break;
+    }
     }
 
     FUN_00573c00(0, -1);
     {
         char* h = M(char*, 0xd4);
         if (h) {
-            if (!((*(uint*)(h + 0xdc8) >> 1) & 1)) {
+            struct FlagsDC8 { uint f; bool is1() const { return (f >> 1) & 1; } };
+            if (!((FlagsDC8*)(h + 0xdc8))->is1()) {
                 Handle_s0058_6b00* hd = M(Handle_s0058_6b00*, 0xe4);
                 if (hd && hd->FUN_0047e6c0() == h) ((SP::cAppModeEditorBase_s0057_3520*)this)->SetRolloverHandle(0, 1);
                 ((SP::cSPEditorBlock_s0043_a460*)M(void*, 0xd4))->F9a0(0, 1);
@@ -13504,13 +13534,11 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
     } else if (nowPainted) {
         M(SkinMgr_s0058_6b00*, 0x150)->FUN_004c4650(1);
         SPModel* mm = M(SPModel*, 0x98);
-        bool skip = false;
-        if (M(SkinMgr_s0058_6b00*, 0x154)) skip = ((SP::cSPEditorSkinManager*)M(SkinMgr_s0058_6b00*, 0x154))->IsSkinPaintRunning();
-        if (!skip && mm && M(SkinMgr_s0058_6b00*, 0x150)) ((Ed*)M(SkinMgr_s0058_6b00*, 0x150))->Update5200((SkinDesc*)((SkinDesc*)mm));
+        if ((!M(SkinMgr_s0058_6b00*, 0x154) || !((SP::cSPEditorSkinManager*)M(SkinMgr_s0058_6b00*, 0x154))->IsSkinPaintRunning()) && mm && M(SkinMgr_s0058_6b00*, 0x150)) ((Ed*)M(SkinMgr_s0058_6b00*, 0x150))->Update5200((SkinDesc*)((SkinDesc*)mm));
     }
     ((SP::cAppModeEditorBase_s0057_44b0*)this)->ShowBudgetWindows(mode);
 
-    if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && old == 0) {
+    if (M(void*, 0x360) && SkinHelper::GetSkin(this) && old == 0) {
         if (M(void*, 0x360) && M(uint, 0x364)) {
             if (M(uint8_t, 0x385)) ((cAppModeEditorBase_s0057_d710*)this)->FUN_0057e340(0);
             ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->RemoveCreature(M(uint, 0x364));
@@ -13519,14 +13547,14 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
     }
     *pMode = mode;
 
-    if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && mode == 0) {
+    if (M(void*, 0x360) && SkinHelper::GetSkin(this) && mode == 0) {
         if (M(void*, 0x360) && M(uint, 0x364)) {
             if (M(uint8_t, 0x385)) ((cAppModeEditorBase_s0057_d710*)this)->FUN_0057e340(0);
             ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->RemoveCreature(M(uint, 0x364));
             M(uint, 0x364) = 0;
         }
     }
-    if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && M(uint8_t, 0x385) == 0) {
+    if (M(void*, 0x360) && SkinHelper::GetSkin(this) && M(uint8_t, 0x385) == 0) {
         FUN_00582fe0(0, 0);
         ((cAppModeEditorBase_s0057_d710*)this)->FUN_0057e340(1);
     } else if (M(uint8_t, 0x385) && old == 2) {
@@ -13541,24 +13569,28 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
         }
     }
 
-    if (mode == 0) {
-        if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && M(uint8_t, 0x2b5))
+    switch (mode) {
+    case 0: {
+        if (M(void*, 0x360) && SkinHelper::GetSkin(this) && M(uint8_t, 0x2b5))
             ((cEditor*)this)->HideCreature();
         void* rawEv = operator new[](0x30, "Editor", 0, 0, 0, 0);
         AnimEventInfo* ev = rawEv ? ((AnimEventInfo*)rawEv)->Init() : 0;
         if (ev) ev->AddRef();
         ev->MessageSend(0xcb52be29, 0, M(void*, 0x98), 0, 0, 0.0f, 0, -1, 1.0f);
         if (ev) ev->Release();
-    } else if (mode == 1) {
+        break;
+    }
+    case 1: {
         M(char*, 0x4d8)[5] = 1;
         int r = FUN_00576140();
         if (r < 6 && M(char*, 0x1cc) && M(char*, 0x1cc)[0x6e]) {
             (*(char**)((char*)this + r * 20 + 0x508))[5] = 1;
         }
-        if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && M(uint8_t, 0x2b5))
+        if (M(void*, 0x360) && SkinHelper::GetSkin(this) && M(uint8_t, 0x2b5))
             ((cEditor*)this)->HideCreature();
+        int i = 0;
         int n = M(SPModel*, 0x98)->FUN_004accf0();
-        for (int i = 0; i < n; i++) {
+        for (; i < n; i++) {
             M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a5e0(3, 1, 0, 1);
             ((SP::cSPEditorBlock_s0043_a460*)M(SPModel*, 0x98)->FUN_004accb0(i))->F830(0);
         }
@@ -13568,42 +13600,51 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
         ev->MessageSend(0x565d8223, 0, M(void*, 0x98), 0, 0, 0.0f, 0, -1, 1.0f);
         SP::MessageServer()->MessageSend(0x578dedb, 0, 0);
         if (ev) ev->Release();
-    } else if (mode == 2) {
+        break;
+    }
+    case 2: {
         M(char*, 0x4d8)[6] = 1;
         int r = FUN_00576140();
         if (r < 6 && M(char*, 0x1cc) && M(char*, 0x1cc)[0x6e]) {
             char** c = (char**)((char*)this + r * 20 + 0x508);
-            M(char*, 0x580)[r] = (*c)[6];
+            ((char*)this + 0x580)[r] = (*c)[6];
             (*c)[6] = 1;
         }
         CreateWidget2(2);
-        if (M(VProbe*, 0x358)) M(VProbe*, 0x358)->SlotX(0);
-        if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1)) ((cEditor*)this)->ShowCreature();
+        struct VProbe1c { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {} virtual void v5() {} virtual void v6() {} virtual void SlotX(int a) {} };
+        if (M(VProbe1c*, 0x358)) M(VProbe1c*, 0x358)->SlotX(0);
+        if (M(void*, 0x360) && SkinHelper::GetSkin(this)) ((cEditor*)this)->ShowCreature();
         {
             char* cm = M(char*, 0x360);
             if (cm) {
                 CamHolder* ch = *(CamHolder**)(cm + 0x38);
                 if (ch) {
                     ch->SlotX(1);
-                    char* s = (char*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->GetCreatureStructure(M(uint, 0x364));
+                    CreatureMgr* __restrict cm_m2 = M(CreatureMgr*, 0x360);
+                    char* s = (char*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)cm_m2)->GetCreatureStructure(M(uint, 0x364));
                     if (s && *(void**)(s + 8)) {
                         for (int i = 0; i < 3; i++) {
                             float tmp[3];
                             float* p = M(SPModel*, 0x98)->FUN_004adca0(tmp, i);
-                            Vec3 v = { p[0], p[1], p[2] };
-                            ((cAnimatingCreature_s00a0_3da0*)*(void**)(s + 8))->FUN_00a04550(i, (float const*)&v);
+                            vecBuf.x = p[0];
+                            vecBuf.y = p[1];
+                            _ReadWriteBarrier();
+                            *(volatile float*)&vecBuf.z = p[2];
+                            (*(cAnimatingCreature_s00a0_3da0* volatile*)(s + 8))->FUN_00a04550(i, (float const*)&vecBuf);
                         }
                     }
                 }
             }
         }
-        if (((Obj401050*)SP::EditorEffects())->FUN_0045b210(M(int, 0x27c)))
+        if (((SP::cWindowManager*)SP::EditorEffects())->IsWindowOpen(M(int, 0x27c)))
             ((Obj401050*)SP::EditorEffects())->FUN_0045b150(M(int, 0x27c));
         if (M(int, 0x278)) ((Obj401050*)SP::EditorEffects())->FUN_0045ae10(M(int, 0x278), 1);
         char* b = M(char*, 0xa8);
         if (b) *(uint*)(b + 4) &= ~1u;
         ((PM*)M(PlayMode*, 0x7c))->FUN_0062bf10(M(int, 0x278));
         ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->SetCreaturePreserveHeight(M(uint, 0x364), 0);
+        break;
+    }
     }
 
     if (M(uint8_t, 0x20e)) PlayEditorSound(0x1d6253c0, 0xbd5385c8, (float)*pMode, 0);

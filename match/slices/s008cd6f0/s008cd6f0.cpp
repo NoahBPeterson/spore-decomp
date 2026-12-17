@@ -247,42 +247,43 @@ void Delete_kernClass(kernClass* k)
     }
 }
 
-// TU-local helper: this (kernSub10*) in ecx, the high key half in dx, the low half on
-// the stack, caller-cleaned.  A same-TU static body lets cl reproduce that convention.
-// 0x008cd610
-struct KernReader { uint16 __fastcall Get(uint16 hi, uint16 lo); };
-static __declspec(noinline) uint16 __fastcall GetKernSubTable0Value(kernSub10* t, uint16 hi, uint16 lo)
+// TU-local helper: the sub-table in ecx, the high key half in dx, the low half on the stack,
+// caller-cleaned: cl's private register convention for a static helper, which follows the
+// helper's own register allocation (docs/codegen.md section 6.3 and 18).
+// 0x008cd610 (byte-exact in s008cc770; this copy gives GetSfntClassKernValue its callee)
+static __declspec(noinline) uint16 GetKernSubTable0Value(kernSub10* t, uint16 hi, uint16 lo)
 {
-    uint32 key = ((uint32)hi << 16) | lo;
     kernSubEntry* rec = t->f0c;
+    uint16 value = 0;
+    uint32 key = ((uint32)hi << 16) | lo;
     int32 low = 0;
-    int32 high = (int32)t->count - 1;
-    while (high >= low) {
-        int32 mid = (high + low) >> 1;
+    int32 high = t->count;
+    high--;
+    do {
+        int32 mid = (low + high) >> 1;
         uint32 k = rec[mid].key;
         if (key > k) {
             low = mid + 1;
-        } else if (key == k) {
-            return rec[mid].value;
-        } else {
+        } else if (key < k) {
             high = mid - 1;
+        } else {
+            value = rec[mid].value;
+            break;
         }
-    }
-    return 0;
+    } while (high >= low);
+    return value;
 }
 
 // @ 0x008cd810
 void GetSfntClassKernValue(sfntClass* sfnt, int32 a2, int32 a3, uint16* out1, uint16* out2)
 {
-    uint16 v = 0;
-    *out2 = 0;
     *out1 = 0;
+    *out2 = 0;
+    uint16 v = 0;
     kernClass* k = sfnt->kern;
     if (k != NULL) {
-        if (k->nTables > 0 && k->tables[0]->version == 0) {
-            KernReader* r = (KernReader*)&k->tables[0]->f10->mem;
-            v = r->Get(a2, a3);
-        }
+        if (k->nTables > 0 && k->tables[0]->version == 0)
+            v = GetKernSubTable0Value(k->tables[0]->f10, (uint16)a2, (uint16)a3);
         *out1 = v;
     }
 }

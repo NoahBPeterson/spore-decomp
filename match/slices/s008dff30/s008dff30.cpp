@@ -129,7 +129,7 @@ struct HashTable {    uint32 mUnk0;               // +0x00
     void  DoFreeNodes3(void** pBucketArray, uint32 n);    // 0x0093DC70
     HashInsert18Result insertNode18(void* pKey, void* p3); // 0x008E02B0
     HashInsert18Result insertNode18(void* pKey, HashTag1 p3); // 0x008E02B0
-    void* insertNode20(void* pOut, void* pKey, void* p3); // 0x008E0390
+    HashInsert18Result insertNode20(void* pKey, void* p3); // 0x008E0390
     HashInsert18Result insertNode1c(void* pKey, void* p3); // 0x008E0550
     int   eraseKey(uint32* pKey);                         // 0x008E0630
     void* refKey(uint32 nKey);                            // 0x008E0E10
@@ -542,10 +542,11 @@ HashInsert18Result HashTable::insertNode18(void* pKey, void* p3)
 }
 
 // ===========================================================================
-// @ 0x008E0390
+// @ 0x008E0390 ?insertNode20@HashTable@ResourceMan@EA@@QAE?AUHashInsert18Result@23@PAX0@Z
 // ===========================================================================
-void* HashTable::insertNode20(void* pOut, void* pKey, void* p3)
+HashInsert18Result HashTable::insertNode20(void* pKey, void* p3)
 {
+    HashInsert18Result result;
     (void)p3;
     uint32* pK = (uint32*)pKey;
     uint32 hash = pK[0] ^ pK[2];
@@ -556,31 +557,28 @@ void* HashTable::insertNode20(void* pOut, void* pKey, void* p3)
         if (pK[0] == pNode[0] && pK[1] == pNode[1] && pK[2] == pNode[2])
             break;
     }
-    if (pNode) {
-        *(void**)pOut = (void*)pNode;
-        *((uint8*)pOut + 8) = 0;
-        *((void**)pOut + 1) = pSlot;
-        return pOut;
+    if (pNode == 0) {
+        RehashResult pol;
+        ((RehashPolicy*)((char*)this + 0x10))->evaluate(&pol, mnBucketCount, mnElementCount, 1);
+        void* pNew = mpAllocator->Allocate(0x20, 0, mpName);
+        if (pNew) ((NodeCtorProxy*)pNew)->ctor20(pKey);
+        *(void**)((char*)pNew + 0x1c) = 0;
+        if (pol.mbGrew) {
+            idx = hash % pol.mnBucketCount;
+            doRehash3(pol.mnBucketCount);
+        }
+        *(void**)((char*)pNew + 0x1c) = mpBucketArray[idx];
+        mpBucketArray[idx] = pNew;
+        ++mnElementCount;
+        result.node = pNew;
+        result.bucket = &mpBucketArray[idx];
+        result.inserted = 1;
+        return result;
     }
-    RehashResult pol;
-    ((RehashPolicy*)((char*)this + 0x10))->evaluate(&pol, mnBucketCount, mnElementCount, 1);
-    void* pNew = mpAllocator->Allocate(0x20, 0, mpName);
-    if (pNew) ((NodeCtorProxy*)pNew)->ctor20(pKey);
-    *(void**)((char*)pNew + 0x1c) = 0;
-    uint32 nIdx;
-    if (!pol.mbGrew) {
-        nIdx = idx;
-    } else {
-        nIdx = hash % pol.mnBucketCount;
-        doRehash3(pol.mnBucketCount);
-    }
-    *(void**)((char*)pNew + 0x1c) = mpBucketArray[nIdx];
-    mpBucketArray[nIdx] = pNew;
-    ++mnElementCount;
-    *(void**)pOut = pNew;
-    *((void**)pOut + 1) = &mpBucketArray[nIdx];
-    *((uint8*)pOut + 8) = 1;
-    return pOut;
+    result.node = (void*)pNode;
+    result.bucket = pSlot;
+    result.inserted = 0;
+    return result;
 }
 
 // ===========================================================================

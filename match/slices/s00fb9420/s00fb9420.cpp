@@ -313,102 +313,53 @@ void __cdecl FUN_00fb9950(float* param_1, int* param_2, float param_3) {
     param_1[1] = (local_c - local_4) * f + local_4;
 }
 
+// Four-way phase blend of four 4-float colours (stride 0x10) by the phase float at +0x30:
+// one colour weight is 1 per quarter-phase band, built with Vector4 * float and Vector4 + Vector4.
+struct PhaseCol4 { float r, g, b, a; };
+static inline PhaseCol4 operator*(const PhaseCol4& c, float s)
+{
+    PhaseCol4 o;
+    o.r = c.r * s;
+    o.g = c.g * s;
+    o.b = c.b * s;
+    o.a = c.a * s;
+    return o;
+}
+static inline PhaseCol4 operator+(const PhaseCol4& x, const PhaseCol4& y)
+{
+    PhaseCol4 o;
+    o.r = x.r + y.r;
+    o.g = x.g + y.g;
+    o.b = x.b + y.b;
+    o.a = x.a + y.a;
+    return o;
+}
+static __forceinline void PhaseBlend(float f, const PhaseCol4* c, float* out)
+{
+    const float w3 = (f <= 0.125f) ? 1.0f : 0.0f;
+    const float w0 = ((f > 0.125f && f <= 0.375f) || (f > 0.625f && f <= 0.875f)) ? 1.0f : 0.0f;
+    const float w1 = (f > 0.375f && f <= 0.625f) ? 1.0f : 0.0f;
+    float w2 = 0.0f;
+    if (f > 0.875f)
+        w2 = 1.0f;
+    const PhaseCol4 r = c[2] * w3 + c[0] * w0 + c[1] * w1 + c[3] * w2;
+    out[0] = r.r;
+    out[1] = r.g;
+    out[2] = r.b;
+    out[3] = r.a;
+}
+
 // @ 0x00fb9ad0 -- FUN_00fb9ad0
-// Blends four 4-float colours (0x50c/0x51c/0x52c/0x53c, stride 0x10) with the
-// phase weights derived from the float at +0x30.
 void __fastcall FUN_00fb9ad0(int param_1, int junk, float* param_2) {
-    float f = *(float*)(param_1 + 0x30);
-    float w16, w15;
-    float w13 = 0.0f;
-    if (0.125f < f) {
-        w16 = 0.0f;
-        if (0.375f < f) {
-            if (f <= 0.625f || 0.875f < f) {
-                w15 = 0.0f;
-                goto L2c;
-            }
-            w15 = 1.0f;
-            goto L2c;
-        }
-        w15 = 1.0f;
-    } else {
-        w16 = 1.0f;
-        if (f <= 0.625f || 0.875f < f) {
-            w15 = 0.0f;
-            goto L2c;
-        }
-        w15 = 1.0f;
-    }
-L2c:
-    float w14;
-    if (f <= 0.375f || 0.625f < f) {
-        w14 = 0.0f;
-    } else {
-        w14 = 1.0f;
-    }
-    if (0.875f < f) {
-        w13 = 1.0f;
-    }
-    param_2[0] = ((*(float*)(param_1 + 0x52c) * w16 + *(float*)(param_1 + 0x50c) * w15) +
-                  *(float*)(param_1 + 0x51c) * w14) + *(float*)(param_1 + 0x53c) * w13;
-    param_2[1] = ((*(float*)(param_1 + 0x530) * w16 + *(float*)(param_1 + 0x510) * w15) +
-                  *(float*)(param_1 + 0x520) * w14) + *(float*)(param_1 + 0x540) * w13;
-    param_2[2] = ((*(float*)(param_1 + 0x534) * w16 + *(float*)(param_1 + 0x514) * w15) +
-                  *(float*)(param_1 + 0x524) * w14) + *(float*)(param_1 + 0x544) * w13;
-    param_2[3] = ((*(float*)(param_1 + 0x538) * w16 + *(float*)(param_1 + 0x518) * w15) +
-                  *(float*)(param_1 + 0x528) * w14) + *(float*)(param_1 + 0x548) * w13;
+    PhaseBlend(*(float*)(param_1 + 0x30), (const PhaseCol4*)(param_1 + 0x50c), param_2);
 }
 
 // @ 0x00fb9ca0 -- FUN_00fb9ca0
-// Same four-colour phase blend as FUN_00fb9ad0, for the second colour row at 0x54c.
+// Same blend for the second colour row (0x54c/0x55c/0x56c/0x57c).
 void __fastcall FUN_00fb9ca0(int param_1, int junk, float* param_2) {
-    float f = *(float*)(param_1 + 0x30);
-    float w16, w15;
-    float w13 = 0.0f;
-    if (0.125f < f) {
-        w16 = 0.0f;
-        if (0.375f < f) {
-            if (f <= 0.625f || 0.875f < f) {
-                w15 = 0.0f;
-                goto L2c;
-            }
-            w15 = 1.0f;
-            goto L2c;
-        }
-        w15 = 1.0f;
-    } else {
-        w16 = 1.0f;
-        if (f <= 0.625f || 0.875f < f) {
-            w15 = 0.0f;
-            goto L2c;
-        }
-        w15 = 1.0f;
-    }
-L2c:
-    float w14;
-    if (f <= 0.375f || 0.625f < f) {
-        w14 = 0.0f;
-    } else {
-        w14 = 1.0f;
-    }
-    if (0.875f < f) {
-        w13 = 1.0f;
-    }
-    param_2[0] = ((*(float*)(param_1 + 0x56c) * w16 + *(float*)(param_1 + 0x54c) * w15) +
-                  *(float*)(param_1 + 0x55c) * w14) + *(float*)(param_1 + 0x57c) * w13;
-    param_2[1] = ((*(float*)(param_1 + 0x570) * w16 + *(float*)(param_1 + 0x550) * w15) +
-                  *(float*)(param_1 + 0x560) * w14) + *(float*)(param_1 + 0x580) * w13;
-    param_2[2] = ((*(float*)(param_1 + 0x574) * w16 + *(float*)(param_1 + 0x554) * w15) +
-                  *(float*)(param_1 + 0x564) * w14) + *(float*)(param_1 + 0x584) * w13;
-    param_2[3] = ((*(float*)(param_1 + 0x578) * w16 + *(float*)(param_1 + 0x558) * w15) +
-                  *(float*)(param_1 + 0x568) * w14) + *(float*)(param_1 + 0x588) * w13;
+    PhaseBlend(*(float*)(param_1 + 0x30), (const PhaseCol4*)(param_1 + 0x54c), param_2);
 }
 
-// ---------------------------------------------------------------------------
-// Reference-counted resource owner released by FUN_00fb9fc0.
-// The first fourteen pointers own intrusive references whose count lives at +0x08;
-// the last eight point at interface objects released through vtable slot 1.
-// ---------------------------------------------------------------------------
 struct RefVtbl {
     void* v00;                                              // +0x00
     void (__fastcall *v04)(void* self);                     // +0x04  release

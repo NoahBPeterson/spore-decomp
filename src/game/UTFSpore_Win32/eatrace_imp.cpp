@@ -582,18 +582,18 @@ void TraceHashtable::DoRehash(unsigned nNewBucketCount)
             pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    if (mnBucketCount > 1 && (HNode**)mpBucketArray != mpInlineBuckets) {
-        if ((char*)mpBucketArray >= mpPoolBegin && (char*)mpBucketArray < mpPoolEnd) {
-            *(HNode**)mpBucketArray = mpFreeList;
-            mpFreeList = (HNode*)mpBucketArray;
-            mpBucketArray = pNewBucketArray;
-            mnBucketCount = nNewBucketCount;
-            return;
+    HNode** pOldBucketArray = mpBucketArray;
+    if (mnBucketCount > 1 && pOldBucketArray != mpInlineBuckets) {
+        if ((char*)pOldBucketArray >= mpPoolBegin && (char*)pOldBucketArray < mpPoolEnd) {
+            *(HNode**)pOldBucketArray = mpFreeList;
+            mpFreeList = (HNode*)pOldBucketArray;
+            _ReadWriteBarrier();
+        } else {
+            operator delete[](pOldBucketArray);
         }
-        operator delete[](mpBucketArray);
     }
-    mpBucketArray = pNewBucketArray;
     mnBucketCount = nNewBucketCount;
+    mpBucketArray = pNewBucketArray;
 }
 }}  // namespace EA::Trace
 
@@ -772,31 +772,29 @@ TempTraceHelperMap_s0092_5770* TempTraceHelperMap_s0092_5770::Init()
 namespace EA { namespace Trace {
 TraceHashtable_s0092_5770* TraceHashtable_s0092_5770::Init(unsigned a1, unsigned a2)
 {
-    char* self = (char*)this;
-    union { FixedPool pool; RehashPolicy tmp; } u;
-    FixedPool& pool = u.pool;
     {
+        FixedPool pool;
         pool.mpHead = 0;
-        char* buf = self + 0x138;
-        ((::FixedPool*)&pool)->init((unsigned char*)buf, 0x2f4, 0xc, 4, 0);
-        pool.mBuf = buf;
-        char* alloc = self + 0x34;
-        buf += 0x2f4;
-        pool.mBufEnd = buf;
+        char* nodes = (char*)this + 0x138;
+        ((::FixedPool*)&pool)->init((unsigned char*)nodes, 0x2f4, 0xc, 4, 0);
+        pool.mBuf = nodes;
+        nodes += 0x2f4;
+        pool.mBufEnd = nodes;
         pool.mNodeSize = 0xc;
-        pool.mAlloc = alloc;
+        pool.mAlloc = mNodes;
         unsigned nb = FUN_00921340(0x40);
-        Init7(nb, a1, a2, a2, a2, a2, &pool);
+        // &(&a1)[1] is a2's address again; spelled this way the compiler re-forms it as retail does
+        Init7(nb, a1, a2, (&a1)[1], a2, a2, &pool);
     }
-    RehashPolicy& tmp = u.tmp;
-    tmp.mMaxLoad = g_013f0620;
-    tmp.mGrowth = g_01470f1c;
-    tmp.mNextResize = 0;
-    *(int*)&mPolicy.mMaxLoad = *(int*)&tmp.mMaxLoad;
-    *(int*)&mPolicy.mGrowth = *(int*)&tmp.mGrowth;
-    mPolicy.mNextResize = tmp.mNextResize;
-    unsigned n = tmp.GetBucketCount(mElementCount);
-    if (n > mBucketCount) DoRehash(n);
+    {
+        RehashPolicy policy;
+        policy.mMaxLoad = g_013f0620;
+        policy.mGrowth = g_01470f1c;
+        policy.mNextResize = 0;
+        mPolicy = policy;
+        unsigned n = policy.GetBucketCount(mElementCount);
+        if (n > mBucketCount) DoRehash(n);
+    }
     return this;
 }
 }}  // namespace EA::Trace

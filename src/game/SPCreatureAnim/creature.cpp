@@ -7019,25 +7019,66 @@ void HTable::DoInsertValue(void** out, void* key, u32_s009c_0f60* value, char re
     *out = node;
 }
 
+// The parts of eastl::fixed_hash_map that the constructor below uses. The names follow EASTL; hash and predicate are
+// the (empty) function objects, which arrive as two unused stack words.
+struct FixedPool_009c1630 {
+    void* mpHead;                                           // +0x00
+    void* mpNext;                                           // +0x04
+    void* mpPoolBegin;                                      // +0x08
+    void* mpCapacity;                                       // +0x0c
+    u32_s009c_0f60 mnNodeSize;                              // +0x10
+    void* mpBucketBuffer;                                   // +0x14
+    void init(void* memory, u32_s009c_0f60 memorySize, u32_s009c_0f60 nodeSize, u32_s009c_0f60 alignment, u32_s009c_0f60 alignmentOffset); // 0x00921260
+};
+struct RehashPolicy_009c1630 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    u32_s009c_0f60 mnNextResize;
+    u32_s009c_0f60 GetBucketCount(u32_s009c_0f60 elementCount) const; // 0x009213c0
+};
+struct FixedHashMap_009c1630 {
+    void* mAllocator;                                       // +0x00
+    void** mpBucketArray;                                   // +0x04
+    u32_s009c_0f60 mnBucketCount;                           // +0x08
+    u32_s009c_0f60 mnElementCount;                          // +0x0c
+    RehashPolicy_009c1630 mRehashPolicy;                    // +0x10
+    FixedPool_009c1630 mPool;                               // +0x1c
+    void* mBucketBuffer[0x12];                              // +0x34
+    char mNodeBuffer[0xc0];                                 // +0x7c
+
+    FixedHashMap_009c1630(u32_s009c_0f60 hash, u32_s009c_0f60 predicate);
+    void Construct(u32_s009c_0f60 bucketCount, u32_s009c_0f60 hash, const u32_s009c_0f60& rangeHash, const u32_s009c_0f60& hashBase,
+                   u32_s009c_0f60 predicate, const u32_s009c_0f60& extractKey, const FixedPool_009c1630& pool); // 0x009c09c0
+    void Rehash(u32_s009c_0f60 bucketCount);                // 0x00a22220
+    void SetRehashPolicy(const RehashPolicy_009c1630& policy) {
+        mRehashPolicy = policy;
+        const u32_s009c_0f60 bucketCount = policy.GetBucketCount(mnElementCount);
+        if (bucketCount > mnBucketCount)
+            Rehash(bucketCount);
+    }
+};
+
 // @ 0x009c1630
-HTable* HTableCtor(HTable* self, u32_s009c_0f60 bucketCount, void* allocator)
+FixedHashMap_009c1630::FixedHashMap_009c1630(u32_s009c_0f60 hash, u32_s009c_0f60 predicate)
 {
-    void* pool[0x18 / 4];
-    ((void**)pool)[0] = 0;                                  // mpHead
-    fixed_pool_base_init(pool, (u8_s009c_0f60*)self + 0x7c, 0xc0, 0xc, 4, 0);
+    union {
+        FixedPool_009c1630 pool;
+        RehashPolicy_009c1630 policy;
+    } temp;
+    char* const nodes = mNodeBuffer;
+    temp.pool.mpHead = 0;
+    temp.pool.init(nodes, sizeof(mNodeBuffer), 0xc, 4, 0);
+    temp.pool.mpPoolBegin = nodes;
+    temp.pool.mpCapacity = nodes + sizeof(mNodeBuffer);
+    temp.pool.mnNodeSize = 0xc;
+    temp.pool.mpBucketBuffer = mBucketBuffer;
+    const u32_s009c_0f60 bucketCount = (u32_s009c_0f60)FUN_00921340(0x11);
+    Construct(bucketCount, hash, predicate, (&hash)[1], predicate, predicate, temp.pool);
 
-    void* node = FUN_00921340(0x11);
-    FUN_009c09c0(node, (void*)bucketCount, &allocator, &allocator, allocator,
-                 &allocator, pool);
-
-    (*(float*)((u8_s009c_0f60*)self + 0x10)) = 1.0f;                   // 0x461c4000
-    (*(float*)((u8_s009c_0f60*)self + 0x14)) = 2.0f;                   // 0x40000000
-    *(void**)((u8_s009c_0f60*)self + 0x18) = 0;
-
-    u32_s009c_0f60 need = FUN_009213c0(*(u32_s009c_0f60*)((u8_s009c_0f60*)self + 0x0c));
-    if (*(u32_s009c_0f60*)((u8_s009c_0f60*)self + 0x08) < need)
-        FUN_00a22220(need);                                 // Rehash
-    return self;
+    temp.policy.mfMaxLoadFactor = 10000.0f;
+    temp.policy.mfGrowthFactor = 2.0f;
+    temp.policy.mnNextResize = 0;
+    SetRehashPolicy(temp.policy);
 }
 
 // @ 0x009c1790
@@ -7270,6 +7311,7 @@ creature_static_data_s009c_1f60::creature_static_data_s009c_1f60()
     inv_bone_rest_xforms.mpBegin = 0;
     inv_bone_rest_xforms.mpEnd = 0;
     inv_bone_rest_xforms.mpCapacity = 0;
+    _ReadWriteBarrier();
     RefCount = 0;
     Clear(1);
 }

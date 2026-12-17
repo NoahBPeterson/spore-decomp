@@ -53,3 +53,4 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?ToXmlScenarioAct@Simulator@@YA_NPAXPBD0@Z  00f28580  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?ToXmlScenarioGoal@Simulator@@YA_NPAXPBD0@Z  00f28680  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?ToXmlScenarioClassAct@Simulator@@YA_NPAXPBD0@Z  00f28780  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  _fn27ee0  00f27ee0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

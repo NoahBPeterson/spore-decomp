@@ -16,8 +16,10 @@ extern "C" char g_16f5b40[];   // 0x016f5b40, 0x20 lock words
 #define __thiscall
 #endif
 #include <intrin.h>
+#include <string.h>
 
 #define EXCEPTION_EXECUTE_HANDLER 1
+#define EXCEPTION_CONTINUE_EXECUTION (-1)
 
 void FUN_011eca90(int*);
 
@@ -244,7 +246,7 @@ struct ThreadObj
     __declspec(noinline) void threadCleanup(char force);          // 0x011ec5d0
     __declspec(noinline) void threadAdd(void* handle, char add);  // 0x011ec650
     __declspec(noinline) char setPriority(int prio);              // 0x011ec840
-    __declspec(noinline) int  setName(const char* name);          // 0x011ec8c0
+    __declspec(noinline) void setName(const char* name);          // 0x011ec8c0
     __declspec(noinline) void setIdealProcessor(int value);       // 0x011ec960
     __declspec(noinline) void* createThread(int ctx, int arg, ThreadDesc* desc, int start);  // 0x011ecc20
 };
@@ -417,14 +419,7 @@ Mutex* Mutex::ctor0(int a, char b)
     this->mnLockCount = 0;
     this->mField28 = 0;
     this->mbIntraProcess = 1;
-    this->mData0 = 0;
-    this->mField04 = 0;
-    this->mField08 = 0;
-    this->mField0C = 0;
-    this->mField10 = 0;
-    this->mField14 = 0;
-    this->mField18 = 0;
-    this->mField1C = 0;
+    memset(&this->mData0, 0, 0x20);   // the 32-byte OS mutex block (inlined memset -> edi stores)
     if (a == 0 && b != 0)
     {
         RwwString nm;
@@ -700,20 +695,19 @@ int* __fastcall f_011ec830(int* p) { *p = 0; return p; }
 // @ 0x011ec840
 char ThreadObj::setPriority(int prio)
 {
-    if (this->mField0 != 0)
-    {
-        if (SetThreadPriority(*(void**)this->mField0, prio) != 0) return 1;
-        if (prio < 0xf)
-        {
-            do
-            {
-                if (prio <= -0xf) return SetThreadPriority(*(void**)this->mField0, -0xf) != 0;
-                char r = SetThreadPriority(*(void**)this->mField0, prio) != 0;
-                if (r) return 1;
-                prio++;
-            } while (prio < 0xf);
+    if (mField0 != 0) {
+        bool ok = SetThreadPriority(*(void**)mField0, prio) != 0;
+        if (!ok) {
+            do {
+                if (prio >= 0xf)
+                    return SetThreadPriority(*(void**)mField0, 0xf) != 0 ? 1 : 0;
+                if (prio <= -0xf)
+                    return SetThreadPriority(*(void**)mField0, -0xf) != 0 ? 1 : 0;
+                ok = SetThreadPriority(*(void**)mField0, prio) != 0;
+                ++prio;
+            } while (!ok);
         }
-        return SetThreadPriority(*(void**)this->mField0, 0xf) != 0;
+        return ok;
     }
     return 0;
 }
@@ -770,33 +764,30 @@ void __fastcall f_011ecf40(int* p)
 }
 
 // @ 0x011ec8c0
-// Set the thread name (SEH-guarded): copy the requested name into the thread record and
-// hand it to the debugger through RaiseException.
-int __thiscall ThreadObj::setName(const char* name)
+// Set the thread name: copy the requested name into the thread record and, if the thread is running,
+// hand it to the debugger with the usual SetThreadName exception (ignored when no debugger is attached).
+void __thiscall ThreadObj::setName(const char* name)
 {
-    int result = 0;
-    __try
+    if (mField0 != 0 && name != 0)
     {
-        if (mField0 != 0 && name != 0)
+        strncpy(mField0->mName, name, 0x40);
+        mField0->mName[0x3f] = 0;
+        if (mField0->mHandle != 0)
         {
-            strncpy(mField0->mName, name, 0x40);
-            mField0->mName[0x3f] = 0;
-            if (mField0->mHandle != 0)
+            THREADNAME_INFO info;
+            info.dwType = 0x1000;
+            info.szName = mField0->mName;
+            info.dwThreadID = mField0->mThreadId;
+            info.dwFlags = 0;
+            __try
             {
-                THREADNAME_INFO info;
-                info.dwType = 0x1000;
-                info.szName = mField0->mName;
-                info.dwThreadID = mField0->mThreadId;
-                info.dwFlags = 0;
-                RaiseException(0x406d1388, 0, 4, (unsigned long*)&info);
+                RaiseException(0x406d1388, 0, sizeof(info) / sizeof(unsigned long), (unsigned long*)&info);
+            }
+            __except (EXCEPTION_CONTINUE_EXECUTION)
+            {
             }
         }
     }
-    __except(EXCEPTION_EXECUTE_HANDLER)
-    {
-        return -1;
-    }
-    return result;
 }
 
 // @ 0x011ec960

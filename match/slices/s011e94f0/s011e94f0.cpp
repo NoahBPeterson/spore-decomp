@@ -258,17 +258,14 @@ char* __cdecl EmitStrZeroPad(char* dst, const void* src, int width, int* pWidth,
 //   Emits the digits of (hi:lo) most-significant first; returns the advanced cursor.
 // ---------------------------------------------------------------------------
 // @ 0x011e98b0
-static char* __cdecl UIntToADigits(char* dst, u32 lo, u32 hi)
+static char* __cdecl UIntToADigits(char* dst, u64 value)
 {
-    if (hi == 0 && lo == 0)
-        return dst;
-
-    u64 value = ((u64)hi << 32) | lo;
-    u32 rem   = (u32)(value % 10);
-    u64 quot  = value / 10;
-
-    dst = UIntToADigits(dst, (u32)quot, (u32)(quot >> 32));
-    *dst++ = (char)(rem + '0');
+    if (value > 0) {
+        u64 quot = value / 10;
+        value %= 10;   // one _aulldvrm; the remainder goes back into the argument slot
+        dst = UIntToADigits(dst, quot);
+        *dst++ = (char)value + '0';
+    }
     return dst;
 }
 
@@ -279,16 +276,13 @@ static char* __cdecl UIntToADigits(char* dst, u32 lo, u32 hi)
 // @ 0x011e9900
 char* __cdecl UInt64ToA(char* dst, u32 lo, u32 hi)
 {
-    if (hi == 0 && lo == 0) {
+    u64 value = ((u64)hi << 32) | lo;
+    if (value == 0) {
         dst[0] = '0';
         dst[1] = 0;
         return dst;
     }
-    u64 value = ((u64)hi << 32) | lo;
-    u32 rem   = (u32)(value % 10);
-    u64 quot  = value / 10;
-    char* end = UIntToADigits(dst, (u32)quot, (u32)(quot >> 32));
-    *end++ = (char)(rem + '0');
+    char* end = UIntToADigits(dst, value);   // retail inlines the first level of the digit walk
     *end = 0;
     return dst;
 }

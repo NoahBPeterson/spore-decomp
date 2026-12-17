@@ -665,12 +665,6 @@ static __forceinline void monMark(const char* tag)
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 3);
     }
 }
-struct QueryResult {
-    void* vtbl;   // +0x00
-    int   dist;   // +0x04
-    float p[4];   // +0x08 .. +0x17
-    int   user;   // +0x18
-};
 static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, int* collector)
 {
     int* shapeA = (int*)*bodyA;
@@ -1551,15 +1545,25 @@ void hkConvexPieceMeshShape::getAabb(const hkTransform_s010c_aa30& t, float radi
     } while (k != 0xffffffffu);
 }
 
+extern char hkCollisionFilterList_vtbl00[];      // 0x014a4210
+extern char hkCollisionFilterList_vtbl08[];      // 0x014a4208
+extern char hkCollisionFilterList_vtbl0c[];      // 0x014a4200
+extern char hkCollisionFilterList_vtbl10[];      // 0x014a41f8
+extern char hkCollisionFilterList_vtbl14[];      // 0x014a41f0
+extern char hkReferencedObject_vtbl[];           // 0x013ef094
+extern char hkCollisionFilterList_baseVtbl14[];  // 0x013ef82c (hkReferencedObject-side base vtable of the +0x14 sub-object)
+extern char hkCollisionFilterList_baseVtbl10[];  // 0x013ef824
+extern char hkCollisionFilterList_baseVtbl0c[];  // 0x013ef824
+extern char hkCollisionFilterList_baseVtbl08[];  // 0x013ef82c
 // @ 0x010cb9a0
 void hkCollisionFilterList::dtor()
 {
     hkCollisionFilterList* self = this;
-    *(void**)self = (void*)0x014a4210;
-    *(void**)((char*)self + 8)  = (void*)0x014a4208;
-    *(void**)((char*)self + 0xc) = (void*)0x014a4200;
-    *(void**)((char*)self + 0x10) = (void*)0x014a41f8;
-    *(void**)((char*)self + 0x14) = (void*)0x014a41f0;
+    *(void**)self = hkCollisionFilterList_vtbl00;
+    *(void**)((char*)self + 8)  = hkCollisionFilterList_vtbl08;
+    *(void**)((char*)self + 0xc) = hkCollisionFilterList_vtbl0c;
+    *(void**)((char*)self + 0x10) = hkCollisionFilterList_vtbl10;
+    *(void**)((char*)self + 0x14) = hkCollisionFilterList_vtbl14;
 
     for (int i = 0; i < *(volatile int*)((char*)self + 0x1c); ++i) {
         RefObj* f = ((RefObj**)(*(void**)((char*)self + 0x18)))[i];
@@ -1568,16 +1572,16 @@ void hkCollisionFilterList::dtor()
                 f->dtor(1);
         }
     }
-    if (*(int*)((char*)self + 0x20) >= 0) {
+    if ((*(unsigned*)((char*)self + 0x20) & 0x80000000u) == 0) {
         hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         mem->deallocateChunk(*(void**)((char*)self + 0x18),
-                             (*(int*)((char*)self + 0x20) & 0x3fffffff) << 2, 0x14);
+                             (*(int*)((char*)self + 0x20) & 0x3fffffff) * (int)sizeof(void*), 0x14);
     }
-    *(void**)((char*)self + 0x14) = (void*)0x013ef82c;
-    *(void**)((char*)self + 0x10) = (void*)0x013ef824;
-    *(void**)((char*)self + 0xc)  = (void*)0x013ef824;
-    *(void**)((char*)self + 8)   = (void*)0x013ef82c;
-    *(void**)self = (void*)0x013ef094;
+    *(void* volatile*)((char*)self + 0x14) = hkCollisionFilterList_baseVtbl14;
+    *(void* volatile*)((char*)self + 0x10) = hkCollisionFilterList_baseVtbl10;
+    *(void* volatile*)((char*)self + 0xc)  = hkCollisionFilterList_baseVtbl0c;
+    *(void* volatile*)((char*)self + 8)   = hkCollisionFilterList_baseVtbl08;
+    *(void* volatile*)self = hkReferencedObject_vtbl;
 }
 
 // @ 0x010cdac0
@@ -1764,42 +1768,40 @@ void __fastcall FUN_010cecf0(ContactPoint* self, int, const ContactPoint* o)
 }
 
 // @ 0x010ced60
+extern char hkSymmetricAgentFlipCastCollector_vtbl[];  // 0x014a43ac
+struct __declspec(align(16)) Vec4_10ced60 { float x, y, z, w; };
+struct __declspec(align(16)) Seg_10ced60 { Vec4_10ced60 from, to, dir; };
+// hkSymmetricAgentFlipCastCollector laid out flat: early-out distance, cast path, original collector
+struct Collector_10ced60 {
+    void* vtbl;        // +0x00
+    float dist;        // +0x04  m_earlyOutDistance
+    Vec4_10ced60 p;    // +0x10  m_path
+    int   user;        // +0x20  m_original
+};
 void __stdcall FUN_010ced60(int a, int b, float* c, int d, int e)
 {
-    float cp[12];
-    QueryResult col1;
-    QueryResult col2;
-    int i;
+    Seg_10ced60 cp = *(const Seg_10ced60*)c;
+    const Vec4_10ced60* to = (const Vec4_10ced60*)(c += 4);
+    cp.to.x = -to->x;
+    cp.to.y = -to->y;
+    cp.to.z = -to->z;
+    cp.to.w = -to->w;
 
-    cp[0] = c[0];
-    cp[1] = c[1];
-    cp[2] = c[2];
-    cp[3] = c[3];
-    cp[4] = -c[4];
-    cp[5] = -c[5];
-    cp[6] = -c[6];
-    cp[7] = -c[7];
-    cp[8] = c[8];
-    cp[9] = c[9];
-    cp[10] = c[10];
-    cp[11] = c[11];
-
-    col1.vtbl = (void*)0x14a43ac;
-    col1.dist = 0x7f7fffee;
-    for (i = 0; i < 4; i++)
-        col1.p[i] = c[i];
+    Collector_10ced60 col1;
+    col1.dist = 3.402820018e38f;
+    col1.vtbl = hkSymmetricAgentFlipCastCollector_vtbl;
+    col1.p = *to;
     col1.user = d;
-
     if (e != 0) {
-        col2.vtbl = (void*)0x14a43ac;
-        col2.dist = 0x7f7fffee;
-        for (i = 0; i < 4; i++)
-            col2.p[i] = c[4 + i];
+        Collector_10ced60 col2;
+        col2.vtbl = hkSymmetricAgentFlipCastCollector_vtbl;
+        col2.dist = 3.402820018e38f;
+        col2.p = *to;
         col2.user = e;
-        FUN_010e49c0(b, a, cp, &col1, &col2);
+        FUN_010e49c0(b, a, &cp, &col1, &col2);
         return;
     }
-    FUN_010e49c0(b, a, cp, &col1, 0);
+    FUN_010e49c0(b, a, &cp, &col1, 0);
 }
 
 struct hkSymmetricBvTreeStreamAgent_s010c_eaf0 : public hkBvTreeStreamAgent_s010c_eaf0 {

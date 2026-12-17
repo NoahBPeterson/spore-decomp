@@ -59,7 +59,6 @@
 #                active there.  Complete reconstruction (113 vs 108 bytes); the original emits the merged
 #                false-block first and repeats the owner comparison, ours merges it later.
 #                equiv WEAK: 400/400 inputs valid, 26.8% coverage.
-00c382e0  260  ExitToSpace(): picks the nearest star to the planet's cities, then switches on
 #                GetUniverseContext() - ctx 0 stops the current planet context and clears the app mode,
 #                ctx 2 leaves the galaxy, ctx 1 falls straight through, default skips the transition - and
 #                calls TransitionFromPlanetToSolar(best,0) + the mode update, then posts the two messages,

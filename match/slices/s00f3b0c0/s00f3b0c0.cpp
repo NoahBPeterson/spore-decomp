@@ -156,7 +156,7 @@ struct CPlanet {
 };
 struct CPlanetModel {
     void  f81780(float* pos, float x, float a, float b); // 0x00b81780
-    float f7e500();                                      // 0x00b7e500
+    float GetRadius_b7e500();                             // 0x00b7e500
 };
 struct CNounManager {
     int f989360();                                      // 0x00989360
@@ -181,7 +181,7 @@ void*         FUN_00b3d300(int a, int b);
 int           FUN_00c099e0(float* out, int thing, int one, int u);
 double        FUN_00f3b590(float a, float b);
 void          FUN_00eed720(CPlacement* p, int a1, int* cfg);
-float*        FUN_00eec2b0(void* out, float* pos, unsigned flag, void* one, int a2);
+float*        FUN_00eec2b0(void* out, float* pos, unsigned flag, void* one, bool a2);
 void          FUN_00eec8e0(CPlacement* p, char* a, char* b);
 extern unsigned char g_15acb40;                       // 0x015acb40
 
@@ -703,7 +703,7 @@ bool __stdcall FUN_00f3b9e0(CPlacement* p, void* bounds, char edge)
         { a, b, f }, { d, b, f }, { a, e, f }, { d, e, f }
     };
 
-    float r = FUN_00b3d350()->f7e500();
+    float r = FUN_00b3d350()->GetRadius_b7e500();
     float r2 = r * r;
     for (int i = 0; i < 8; i++) {
         if (corners[i][0] * corners[i][0] +
@@ -720,7 +720,7 @@ bool __stdcall FUN_00f3b9e0(CPlacement* p, void* bounds, char edge)
         FUN_00eec2b0(out, v, 0, &r2, g_15acb40 == 0);
         if (flagA == 0) {
             float d0 = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-            float d1 = sqrtf(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
+            float d1 = sqrtf(out[0] * out[0] + out[2] * out[2] + out[1] * out[1]);
             if (d0 < d1 - 0.001f) return false;
         }
     }

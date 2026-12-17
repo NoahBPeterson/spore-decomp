@@ -31,9 +31,14 @@ class hkThreadMemory
     void deallocateChunk(void* p, int nbytes, int memClass);     // 0x0107db10
     static hkThreadMemory* getInstance() { return (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
     char m_pad00[0x20];
-    int  m_usedAt20;            // +0x20  bytes used in the current stack chunk
-    char m_pad24[8];
-    int  m_capacityAt2c;        // +0x2c  bytes available in the current stack chunk
+    struct Stack {
+        char*  m_current;       // +0x20
+        Stack* m_prev;          // +0x24
+        char*  m_base;          // +0x28
+        char*  m_end;           // +0x2c
+    };
+    Stack m_stack;              // +0x20
+    int getStackAvailable() const { const Stack& s = m_stack; return (int)(s.m_end - s.m_current) - 0x10; }
 };
 
 // hkMemory::getInstance() (0x016e4178): vtable slot 5 = deallocateChunk.
@@ -770,12 +775,11 @@ int hkAsynchronousSimulation::stepDeltaTime(hkWorld* world, float deltaTime, flo
 
             int estimate = world->calcMaxIslandSizeEstimate();
             hkThreadMemory* threadMemory = hkThreadMemory::getInstance();
-            int& used = threadMemory->m_usedAt20;
-            if (estimate > threadMemory->m_capacityAt2c - used - 0x10)
+            if (estimate > threadMemory->getStackAvailable())
             {
                 int total = hkMemory::s_instance->m_allocatedAt28 + hkMemory::s_instance->m_usedAt14;
-                int available = (hkMemory::s_instance->m_freeAt08 > total)
-                              ? hkMemory::s_instance->m_freeAt08 - total : 0;
+                int available = (hkMemory::s_instance->m_freeAt08 <= total)
+                              ? 0 : hkMemory::s_instance->m_freeAt08 - total;
                 if (estimate > available)
                 {
                     hkMemory::s_instance->m_outOfMemory4 = 1;
@@ -804,8 +808,10 @@ int hkAsynchronousSimulation::stepDeltaTime(hkWorld* world, float deltaTime, flo
 
     world->m_stepTime0c = world->m_currentTime;
     HK_TIMER_CMD("TtPostSimulateCb");
-    hkWorldCallbackUtil::firePostSimulationCallback(
-        world, &hkStepInfo(world->m_currentTime - deltaTime, world->m_currentTime));
+    {
+        hkStepInfo stepInfo(world->m_currentTime - deltaTime, world->m_currentTime);
+        hkWorldCallbackUtil::firePostSimulationCallback(world, &stepInfo);
+    }
     HK_TIMER_CMD(hkMonitorTimerEndTag);
     HK_TIMER_CMD(hkMonitorTimerEndTag);
     return 0;

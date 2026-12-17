@@ -11,6 +11,7 @@ extern "C" char g_1667bae[];    // 0x01667bae  empty wstring terminator
 extern "C" char g_1667bac[];    // 0x01667bac  empty wstring
 extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 
+#include "assign_vector_range.h"
 #include "game/types.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
@@ -388,12 +389,15 @@ struct Vertex3DVec {
     void InsertFillN(Vertex3D *pos, u32 n, const Vertex3D *pVal); // 0x00b85710
 };
 struct Vertex2D { float x, y, z, w; u32 m10; u32 m14; };  // 0x18
+Vertex2D* CopyVertices(Vertex2D* first, Vertex2D* last, Vertex2D* dst);  // 0x00720250
+typedef VectorCopy::CopyIterator<Vertex2D> Vertex2DIter;
+Vertex2DIter ConstructVertices(Vertex2DIter first, Vertex2DIter last, Vertex2DIter dst, VectorCopy::Tag);  // 0x00b7f5c0
 struct Vertex2DVec {
     Vertex2D *mpBegin;   // +0x00
     Vertex2D *mpEnd;     // +0x04
-    Vertex2D *mpCap;     // +0x08
-    Vertex2D *Assign(const Vertex2DVec *pSrc);          // 0x00b855e0
-    Vertex2D *ReallocAssign(u32 n, const Vertex2D *pSrc, const Vertex2D *pSrcEnd); // 0x00b83be0
+    Vertex2D *mpCapacity; // +0x08
+    Vertex2DVec& Assign(const Vertex2DVec& src);        // 0x00b855e0
+    Vertex2D *ReallocAssign(u32 n, Vertex2D *pSrc, Vertex2D *pSrcEnd); // 0x00b83be0
     void      FUN_00b84e90(Vertex2D *pos, u32 n, const Vertex2D *pValue);        // 0x00b84e90 insert n copies
     void      Resize(u32 n);                                                     // 0x00b85f30
 };
@@ -476,9 +480,7 @@ struct PaintSystemPool {
     u8   mPad00[0x08];      // +0x00..0x07
     u32  mSize;             // +0x08
     u32  mCount;            // +0x0c
-    float mBoundHigh;       // +0x10 (10000.0f)
-    float mBoundLow;        // +0x14 (2.0f)
-    u32  mField18;          // +0x18
+    PoolRehashPolicy mRehash;   // +0x10: max load 10000.0f, growth 2.0f, next resize
     u8   mPad1c[0x18];      // +0x1c..0x33
     u8   mField34[0x04];    // +0x34
     u8   mPad38[0x800];     // +0x38..0x837
@@ -3395,33 +3397,9 @@ void Vec3f_ReverseSwap(Vec3f *pBegin, Vec3f *pEnd)
 }
 
 // @ 0x00b855e0
-Vertex2D *Vertex2DVec::Assign(const Vertex2DVec *pSrc)
+Vertex2DVec& Vertex2DVec::Assign(const Vertex2DVec& src)
 {
-    if (pSrc == this)
-        return (Vertex2D *)this;
-    Vertex2D *pFirst = pSrc->mpBegin;
-    Vertex2D *pLast = pSrc->mpEnd;
-    u32 n = (u32)(pLast - pFirst);
-    u32 cap = (u32)(mpCap - mpBegin);
-    if (n > cap) {
-        Vertex2D *pNew = ReallocAssign(n, pFirst, pLast);
-        if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
-        mpCap = pNew + n;
-        mpBegin = pNew;
-        mpEnd = pNew + n;
-        return (Vertex2D *)this;
-    }
-    u32 size = (u32)(mpEnd - mpBegin);
-    if (size < n) {
-        FUN_720250_CopyVertex3D(pFirst, pFirst + size, mpBegin);
-        FUN_00b7f5c0(&pLast, mpBegin + size, pLast, mpEnd, pLast);
-        mpEnd = mpBegin + n;
-        return (Vertex2D *)this;
-    }
-    FUN_720250_CopyVertex3D(pFirst, pLast, mpBegin);
-    mpEnd = mpBegin + n;
-    return (Vertex2D *)this;
+    return VectorCopy::assign(*this, src, &Vertex2DVec::ReallocAssign, CopyVertices, ConstructVertices, operator_delete_array);
 }
 
 // @ 0x00b85710
@@ -3551,25 +3529,27 @@ void *PaintSystemPool::InitPool(void *a, void *b)
     {
         FixedPoolBase fixedPool;
         fixedPool.m0 = 0;
-        fixedPool.init(mNodes, 0x12000, 0x24, 4, 0);
-
-        fixedPool.mpBegin   = mNodes;
-        fixedPool.mpEnd     = mNodes + 0x12000;
+        u8* nodes = mNodes;
+        fixedPool.init(nodes, 0x12000, 0x24, 4, 0);
+        fixedPool.mpBegin = nodes;
+        nodes += 0x12000;
+        fixedPool.mpEnd = nodes;
         fixedPool.mElemSize = 0x24;
-        fixedPool.mpOwner   = (u8 *)this + 0x34;
+        fixedPool.mpOwner = (u8 *)this + 0x34;
 
         u32 nNodes = FUN_00921340(0x200);
-        InitNodes(nNodes, a, &b, &b, b, &b, &fixedPool);
+        InitNodes(nNodes, a, &b, &(&a)[1], b, &b, &fixedPool);
     }
 
+    u32 need;
+    {
     PoolRehashPolicy pol;
-    pol.mMaxLoad = g_013f0620;
-    pol.mGrowth = g_01470f1c;
-    mBoundHigh = pol.mMaxLoad;
-    mBoundLow  = pol.mGrowth;
-    pol.mNextResize = 0;
-    mField18   = 0;
-    u32 need = pol.GetBucketCount(mCount);
+        pol.mMaxLoad = g_013f0620;
+        pol.mGrowth = g_01470f1c;
+        pol.mNextResize = 0;
+        mRehash = pol;
+            need = pol.GetBucketCount(mCount);
+    }
     if (need > mSize)
         Grow(need);
     return this;

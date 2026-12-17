@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
 00925100 113 DisplayTraceDialog: complete; original re-reads msg from the stack instead of keeping it in ebp
-00925370 106 hashtable::DoRehash: complete; ebp used for both bucket count and node temp in the original
 009255f0 133 TempTraceHelperMap::ReleaseHelpers: complete; iterator/register allocation differs
-00925a30 63 TraceHashtable ctor: &a2 arg lea not repeated (CSE'd), policy copy order [equiv: PASS]

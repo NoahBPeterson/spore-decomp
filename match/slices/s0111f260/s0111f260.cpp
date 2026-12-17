@@ -61,7 +61,7 @@ struct MoppSplitter
     // slot 6: clip a record against the split plane. Two argument shapes are used by the callers,
     // (record, plane, a, b, out) from 0x0111f9e0 and (record, a, b, -plane, record) from 0x0111f7e0,
     // so it is declared with an ellipsis; the callee pops the arguments.
-    virtual void clipVector(const MoppPrimRec* rec, ...);
+    virtual void clipVector(const MoppPrimRec* rec, const float* plane, float d, int32_t arg, MoppPrimRec* out);
     // slot 7: per-axis cell coordinates of one record (returns the axis count).
     virtual int getAxisCells(const MoppPrimRec* rec, int* out);
 };
@@ -259,9 +259,19 @@ void MoppQuery::freeNode(MoppChainNode* node)
     }
 }
 
+// hkAlgorithm::less<T>: empty comparator passed by value
+struct MoppLess
+{
+};
+// 16-byte record copied with plain dword moves (no 16-byte aligned temporaries)
+struct MoppRecWords
+{
+    uint32_t w[4];
+};
+
 // 0x0111faa0
 // @ 0x0111faa0
-void MoppSortRecs(MoppPrimRec* base, int lo, int hi, int unused)
+void MoppSortRecs(MoppPrimRec* base, int lo, int hi, MoppLess unused)
 {
     MoppPrimRec tmp;
     int i;
@@ -540,32 +550,34 @@ void MoppQuery::bucketPass(int32_t mode, MoppBucketState* state, int32_t arg, in
     MoppPrimRec tmpB;
     switch (mode)
     {
-    case 3:
+    case 1:
         *p5 += 1;
         return;
-    case 1:
+    case 2:
         *p7 -= 1;
         *p6 -= 1;
         if (*p5 == *p7)
             return;
-        tmpA = **p6;
-        **p7 = **p5;
-        **p5 = tmpA;
+        {
+            MoppPrimRec t = **p6;
+            **p7 = **p5;
+            **p5 = t;
+        }
         return;
-    case 2:
+    case 3:
         (*p3)--;
         (*p4)++;
         *p7 -= 1;
         {
             float* plane = state->m_pPlane;
             float mid = (state->m_fC0 + state->m_fBC) * 0.5f;
-            m_splitter->clipVector(*p5, plane, *(float*)&arg, mid, *p7);
+            m_splitter->clipVector(*p5, plane, mid, arg, *p7);
             float neg[4];
             neg[0] = -plane[0];
             neg[1] = -plane[1];
             neg[2] = -plane[2];
             neg[3] = -plane[3];
-            m_splitter->clipVector(*p5, arg, -mid, neg, *p5);
+            m_splitter->clipVector(*p5, neg, -mid, arg, *p5);
         }
         *p5 += 1;
         return;
@@ -573,23 +585,24 @@ void MoppQuery::bucketPass(int32_t mode, MoppBucketState* state, int32_t arg, in
         *p7 -= 1;
         *p8 -= 1;
         *p6 -= 1;
-        {
-            MoppPrimRec* a = *p5;
-            MoppPrimRec* b = *p6;
-            MoppPrimRec* c = *p7;
-            MoppPrimRec* d = *p8;
-            tmpA = *a;
-            tmpB = *b;
-            *c = *d;
-            *d = tmpA;
-            if (a != b)
-                *a = tmpB;
-        }
+        tmpA = **p5;
+        tmpB = **p6;
+        **p7 = **p8;
+        **p8 = tmpA;
+        if (*p5 != *p6)
+            **p5 = tmpB;
         return;
     }
 }
 
 // 0x0111fc30
+// hkAlgorithm::quickSort(pArr, n, cmpLess)
+inline void MoppQuickSort(MoppPrimRec* pArr, int n, MoppLess cmpLess)
+{
+    if (n > 1)
+        MoppSortRecs(pArr, 0, n - 1, cmpLess);
+}
+
 // @ 0x0111fc30
 void MoppQuery::splitBuckets(MoppPrimRec** p0, MoppPrimRec** p1, MoppPrimRec** p2,
                              MoppPrimRec** p3, MoppPrimRec** p4, MoppPrimRec** p5,
@@ -624,15 +637,13 @@ void MoppQuery::splitBuckets(MoppPrimRec** p0, MoppPrimRec** p1, MoppPrimRec** p
 
     MoppPrimRec* first = *p4;
     int32_t count = (int32_t)(*p5 - first);
-    int32_t cells[2];
-    m_splitter->getRangeCells(m_axisCtx + axis, first, count, &cells[0], &cells[1]);
-    if (count > 1)
-        MoppSortRecs(first, 0, count - 1, 0);
+    {
+        int32_t cells[2];
+        m_splitter->getRangeCells(m_axisCtx + axis, first, count, &cells[0], &cells[1]);
+    }
+    MoppQuickSort(*p4, count, MoppLess());
 
-    bool aShort = (int32_t)((*p1 - *p0) & ~15) < (int32_t)((*p3 - *p2) & ~15);
-    MoppPrimRec tmpX;
-    MoppPrimRec tmpY;
-    MoppPrimRec tmpZ;
+    bool aShort = (int32_t)(((char*)*p1 - (char*)*p0) & ~15) < (int32_t)(((char*)*p3 - (char*)*p2) & ~15);
     while (*p4 < *p5)
     {
         int32_t na = (int32_t)(*p1 - *p0);
@@ -641,26 +652,25 @@ void MoppQuery::splitBuckets(MoppPrimRec** p0, MoppPrimRec** p1, MoppPrimRec** p
             nb *= 4;
         else
             na *= 4;
-        if (na >= nb)
+        if (na < nb)
         {
-            *p3 += 1;
-            *p4 += 1;
-            aShort = false;
-        }
-        else
-        {
-            MoppPrimRec* end = *p5 - 1;
-            tmpX = *end;
-            tmpY = **p2;
-            tmpZ = *end;
-            *end = **p4;
-            **p1 = tmpZ;
-            **p4 = tmpY;
+            MoppRecWords* end = (MoppRecWords*)(*p5 - 1);
+            MoppRecWords tmpA = *end;
+            *end = *(MoppRecWords*)*p4;
+            MoppRecWords tmpB = *(MoppRecWords*)*p2;
+            *(MoppRecWords*)*p1 = tmpA;
+            *(MoppRecWords*)*p4 = tmpB;
             *p1 += 1;
             *p2 += 1;
             *p4 += 1;
             *p3 += 1;
             aShort = true;
+        }
+        else
+        {
+            *p3 += 1;
+            *p4 += 1;
+            aShort = false;
         }
     }
 }

@@ -409,39 +409,99 @@ void __fastcall Dtor3030(cEffectsResources* this_)
 }
 
 // ---- 0x006f31b0 -------------------------------------------------------------
+// The derived resources object, as its constructor sees it: cResourcesBase, then a reference-counted ability base
+// at +0x44 and an interface at +0x4c, then the members. Nothing in the body can throw once the hash tables'
+// "else Rehash()" arms are inlined away, so retail keeps the EH frame (unwind map: base, +0x5c, +0x60, +0x74, +0x88)
+// but stores no state.
+struct EffAbilityBase_31b0 {                 // +0x44
+    virtual ~EffAbilityBase_31b0() {}
+    long mRefCount;
+    EffAbilityBase_31b0() : mRefCount(0) {}
+};
+struct EffRefIface_31b0 {                    // +0x4c
+    virtual void AddRef();
+};
+struct EffRefPtr_31b0 {                      // +0x5c
+    IRefCounted* mp;
+    EffRefPtr_31b0() : mp(0) {}
+    ~EffRefPtr_31b0();                       // 0x007a9610
+};
+struct EffVecA_31b0 {                        // +0x60
+    void* mpBegin; void* mpEnd; void* mpCap; unsigned mAlloc[2];
+    EffVecA_31b0() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~EffVecA_31b0();                         // 0x007a41a0
+};
+struct EffVecB_31b0 {                        // +0x74
+    void* mpBegin; void* mpEnd; void* mpCap; unsigned mAlloc[2];
+    EffVecB_31b0() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~EffVecB_31b0();                         // 0x004e1bf0
+};
+struct EffRehashPolicy_31b0 {
+    float mMaxLoadFactor;
+    float mGrowthFactor;
+    unsigned mNextResize;
+    EffRehashPolicy_31b0() : mMaxLoadFactor(1.0f), mGrowthFactor(2.0f), mNextResize(0) {}
+};
+struct EffHashC_31b0 {                       // +0x88
+    unsigned mHash;
+    void** mpBuckets;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    EffRehashPolicy_31b0 mRehashPolicy;
+    unsigned mAlloc;
+    EffHashC_31b0(unsigned nBucketCount = 0) : mnBucketCount(0), mnElementCount(0), mRehashPolicy()
+    {
+        if (nBucketCount < 2) {
+            mnBucketCount = 1;
+            mpBuckets = g_emptyBucketArray;
+            mnElementCount = 0;
+            mRehashPolicy.mNextResize = 0;
+        } else {
+            Rehash(nBucketCount);
+        }
+    }
+    ~EffHashC_31b0();                        // 0x006f2f80
+    void Rehash(unsigned n);
+};
+struct EffHashD_31b0 {                       // +0xa8
+    unsigned mHash;
+    void** mpBuckets;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    EffRehashPolicy_31b0 mRehashPolicy;
+    unsigned mAlloc;
+    EffHashD_31b0(unsigned nBucketCount = 0) : mnBucketCount(0), mnElementCount(0), mRehashPolicy()
+    {
+        if (nBucketCount < 2) {
+            mnBucketCount = 1;
+            mpBuckets = g_emptyBucketArray;
+            mnElementCount = 0;
+            mRehashPolicy.mNextResize = 0;
+        } else {
+            Rehash(nBucketCount);
+        }
+    }
+    ~EffHashD_31b0();
+    void Rehash(unsigned n);
+};
+struct cEffectsResources31b0 : EA::Swarm::cResourcesBase, EffAbilityBase_31b0, EffRefIface_31b0 {
+    void*           mp50;        // +0x50
+    IEffectFactory* mp54;        // +0x54
+    IEffectLookup*  mp58;        // +0x58
+    EffRefPtr_31b0  mp5c;        // +0x5c
+    EffVecA_31b0    mVec60;      // +0x60
+    EffVecB_31b0    mVec74;      // +0x74
+    EffHashC_31b0   mTableC;     // +0x88
+    EffHashD_31b0   mTableD;     // +0xa8
+
+    cEffectsResources31b0();
+    virtual void AddRef();
+};
+
 // @ 0x006f31b0
-cEffectsResources* __fastcall Ctor31b0(cEffectsResources* this_)
+cEffectsResources31b0::cEffectsResources31b0()
+    : mp50(0), mp54(0), mp58(0)
 {
-    FUN_006f2fb0(this_);
-    this_->mpSecA = g_abilityVtable;
-    this_->mRefCount = 0;
-    this_->mpSecB = g_refcountVtable;
-    this_->mpVtbl = g_derivedVtable;
-    this_->mpSecA = g_secVtableA;
-    this_->mpSecB = g_secVtableB;
-    this_->mp50 = 0;
-    this_->mp54 = 0;
-    this_->mp58 = 0;
-    this_->mp5c = 0;
-    this_->mp60 = 0;
-    this_->mp64 = 0;
-    this_->mp68 = 0;
-    this_->mp74 = 0;
-    this_->mp78 = 0;
-    this_->mp7c = 0;
-    this_->mC98 = kOne;
-    this_->mC9c = kTwo;
-    this_->mTableC.mBucketCount = 1;
-    this_->mTableC.mBuckets = g_emptyBucketArray;
-    this_->mTableC.mElementCount = 0;
-    this_->mCa0 = 0.0f;
-    this_->mDb8 = kOne;
-    this_->mDbc = kTwo;
-    this_->mTableD.mBuckets = g_emptyBucketArray;
-    this_->mTableD.mElementCount = 0;
-    this_->mDc0 = 0.0f;
-    this_->mTableD.mBucketCount = 1;
-    return this_;
 }
 
 // ---- 0x006f2710 -------------------------------------------------------------

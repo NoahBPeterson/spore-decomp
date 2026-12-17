@@ -60,6 +60,7 @@ public:
     int m_size;              // +0x04
     int m_capacityAndFlags;  // +0x08 (bit 31: memory not owned)
     int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+    void removeAt_fbf80(int index) { m_data[index] = m_data[--m_size]; }
     void insertAt(int index, const hkArray<T>& other);       // 0x010FBB80 (thiscall, ret 8)
 };
 
@@ -383,27 +384,20 @@ extern "C" void _hkAgentNnMachine_DestroyAgent(hkAgentNnTrack* track, hkAgentNnE
     }
 
     // unlink the entry from both collidables (compacting each m_agents array)
-    hkUint16*      index      = entry->m_agentIndexOnCollidable;
-    hkCollidable** collidable = entry->m_collidable;
-    int            n          = 2;
-    do
+    for (int i = 0; i < 2; ++i)
     {
-        hkCollidable* c = *collidable;
-        const int slot = *index;
-        hkAgentEntryPair* pairs = c->m_agents.m_data;
-        const int last = c->m_agents.m_size - 1;
-        c->m_agents.m_size = last;
-        pairs[slot] = pairs[last];
+        hkCollidable* c = entry->m_collidable[i];
+        hkArray<hkAgentEntryPair>& agents = c->m_agents;
+        const int slot = entry->m_agentIndexOnCollidable[i];
+        c->m_agents.removeAt_fbf80(slot);
         if (slot < c->m_agents.m_size)
         {
-            hkAgentNnEntry* moved = pairs[slot].m_entry;
+            hkAgentNnEntry* moved = agents.m_data[slot].m_entry;
             moved->m_agentIndexOnCollidable[moved->m_collidable[0] != c ? 1 : 0] = (hkUint16)slot;
         }
-        if (c->m_agents.m_size * 2 + 8 <= c->m_agents.getCapacity())
-            hkArrayUtil_reduce(&c->m_agents, 8, 0, 0);
-        ++index;
-        ++collidable;
-    } while (--n);
+        if (agents.m_size * 2 + 8 <= agents.getCapacity())
+            hkArrayUtil_reduce(&agents, 8, 0, 0);
+    }
 
     hkAgentNnTrack_remove(track, entry);
 }

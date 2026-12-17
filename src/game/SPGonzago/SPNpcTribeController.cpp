@@ -195,6 +195,10 @@ struct cTimerNode : public cTreeNode
 {
     cEventTimerValue mValue;              // +0x10
 };
+struct TimerIterator {
+    cTimerNode* mpNode;
+    TimerIterator(cTimerNode* node) : mpNode(node) {}
+};
 struct cTimerInsertResult
 {
     cTimerNode* mpNode;                   // +0x00
@@ -216,7 +220,9 @@ public:
 
     void DoNukeSubtree(cTreeNode* pNode);                  // 0x009a9600
     void NukeSubtree(cTimerNode* pNode);                   // 0x00cc5390
-    void Erase(cTimerNode** ppNext, cTimerNode* pNode);    // 0x00cc5340
+    TimerIterator Erase(TimerIterator position);           // 0x00cc5340
+    void Erase(cTimerNode** next, cTimerNode* node) { *next = Erase(node).mpNode; }
+    __declspec(noalias) TimerIterator find(const cKeyRef& key);               // 0x00e5c780
     void find(cTimerNode** ppOut, cFeedbackEvent** ppKey); // 0x00e5c780
     void InsertNode(cTreeNode** ppOut, int nZero,
                     cEventTimerValue* pValue, int nFlag);  // 0x00cc5c70
@@ -1263,18 +1269,18 @@ long double __declspec(noinline) cFeedbackTimerMap::GetElapsedRatio(cFeedbackEve
     return 1.0L - nRemaining / (long double)(uint64_t)gTimeLimit;
 }
 
+static inline cTimerNode* FindEventTimer(cTimerMap& timers, cFeedbackEvent* event)
+{
+    TimerIterator found = timers.find(cKeyRef(event));
+    if (event)
+        event->Release();
+    return found.mpNode;
+}
+
 // @ 0x00cc5170
 void __declspec(noinline) cFeedbackTimerMap::RunEvent(cFeedbackEvent* pEvent)
 {
-    if (pEvent)
-        pEvent->AddRef();
-
-    cTimerNode* pNode;
-    mTimers.find(&pNode, &pEvent);
-
-    if (pEvent)
-        pEvent->Release();
-
+    cTimerNode* pNode = FindEventTimer(mTimers, pEvent);
     if (pNode != mTimers.end())
         ((SP::cGonzagoTimer*)&pNode->mValue.mTimer)->AddTime(gTimeBonus);
 }
@@ -1317,16 +1323,17 @@ void __declspec(noinline) cWorldMapReset()
 }
 
 // @ 0x00cc5340
-void __declspec(noinline) cTimerMap::Erase(cTimerNode** ppNext, cTimerNode* pNode)
+TimerIterator __declspec(noinline) cTimerMap::Erase(TimerIterator position)
 {
     --mnSize;
-    cTreeNode* pNext = (cTreeNode*)RBTreeIncrement((RBNode*)pNode);
-    RBTreeErase(pNode, &mpNodeLeft);
-    pNode->mValue.mTimer.Destroy();
-    if (pNode->mValue.Event())
-        pNode->mValue.Event()->Release();
-    operator delete[](pNode);
-    *ppNext = (cTimerNode*)pNext;
+    cTimerNode* old = position.mpNode;
+    position.mpNode = (cTimerNode*)RBTreeIncrement((RBNode*)old);
+    RBTreeErase(old, &mpNodeLeft);
+    old->mValue.mTimer.Destroy();
+    if (old->mValue.Event())
+        old->mValue.Event()->Release();
+    operator delete[](old);
+    return position;
 }
 
 // @ 0x00cc5390

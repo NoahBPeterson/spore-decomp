@@ -144,66 +144,62 @@ struct Vec12 {
   E12* erase(E12* first, E12* last);
 };
 
-// @ 0x00aeae90
-void Vec12::DoInsertValue(E12* position, const E12& value) {
-  E12* pEnd = mpEnd;
-  if (pEnd != mpCapacity) {
-    const E12* pValue = &value;
-    if (pValue >= position && pValue < pEnd)
+// @ 0x00aeae90 (Vec12::DoInsertValue, after its EASTL helpers)
+// Placement new without a matching placement delete: the construct needs no EH state.
+inline void* operator new(unsigned int, void* p) { return p; }
+// The 0xc-byte element as EASTL sees it: two plain words and an intrusive reference.
+struct E12Ref {
+  void* mp;
+  E12Ref(const E12Ref& o) : mp(o.mp) { addref(mp); }
+  E12Ref& operator=(const E12Ref& o) {
+    void* const pNew = o.mp;
+    void* const pOld = mp;
+    if (pNew != pOld) {
+      addref(pNew);
+      mp = pNew;
+      relref(pOld);
+    }
+    return *this;
+  }
+};
+struct E12R { u32 a; u32 b; E12Ref p; };
+struct Vec12R { E12R* mpBegin; E12R* mpEnd; E12R* mpCapacity; };
+void  E12CopyBackward(E12R* first, E12R* last, E12R* dest);   // 0xae98d0
+E12R* E12UninitMove(E12R* first, E12R* last, E12R* dest);     // 0xae97e0
+void  E12DestroyMoved(E12R* first, E12R* last, E12R* dest);   // 0xae9830
+template <class V, class T>
+static __forceinline void E12DoInsertValue(V* self, T* position, const T& value) {
+  if (self->mpEnd != self->mpCapacity) {
+    const T* pValue = &value;
+    if (pValue >= position && pValue < self->mpEnd)
       ++pValue;
-    if (pEnd) {
-      pEnd->a = pEnd[-1].a;
-      pEnd->b = pEnd[-1].b;
-      pEnd->p = pEnd[-1].p;
-      addref(pEnd->p);
-    }
-    vec12_move2(position, mpEnd - 1, mpEnd);
-    E12* v = (E12*)pValue;
-    u32 a = v->a, b = v->b;
-    void* pnew = v->p;
-    position->a = a;
-    position->b = b;
-    void* old = position->p;
-    if (pnew != old) {
-      addref(pnew);
-      position->p = pnew;
-      relref(old);
-    }
-    mpEnd = pEnd + 1;
-    return;
+    ::new ((void*)self->mpEnd) T(*(self->mpEnd - 1));
+    E12CopyBackward(position, self->mpEnd - 1, self->mpEnd);
+    *position = *pValue;
+    ++self->mpEnd;
+  } else {
+    const int nPrevSize = (int)(self->mpEnd - self->mpBegin);
+    const int nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+    T* const pNewData = nNewSize ? (T*)op_new(nNewSize * sizeof(T), "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    T* const pBegin = self->mpBegin;
+    T* pNewEnd = E12UninitMove(pBegin, position, pNewData);
+    E12DestroyMoved(pBegin, position, pNewData);
+    T* const pMid = pNewEnd;
+    ::new ((void*)pMid) T(value);
+    T* const pEnd = self->mpEnd;
+    pNewEnd = E12UninitMove(position, pEnd, pMid + 1);
+    E12DestroyMoved(position, pEnd, pMid + 1);
+    if (self->mpBegin && *((int*)self->mpBegin - 1) != 0)
+      op_del(self->mpBegin);
+    self->mpBegin = pNewData;
+    self->mpEnd = pNewEnd;
+    self->mpCapacity = pNewData + nNewSize;
   }
-  int nSize = (int)((char*)pEnd - (char*)mpBegin) / 0xc;
-  int nNew;
-  E12* oldBegin = mpBegin;
-  E12* oldEnd = pEnd;
-  E12* pNewData;
-  if (nSize == 0)
-    nNew = 1;
-  else {
-    nNew = nSize * 2;
-    if (nNew == 0) { pNewData = 0; goto have; }
-  }
-  pNewData = (E12*)op_new(nNew * 0xc, "Simulator", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-have:;
-  {
-    E12* pos = (E12*)vec12_ucopy(oldBegin, position, pNewData);
-    vec12_destroy(oldBegin, position, pNewData);
-    if (pos) {
-      void* p = position->p;
-      pos->a = position->a;
-      pos->b = position->b;
-      pos->p = p;
-      addref(p);
-    }
-    E12* end = (E12*)vec12_ucopy(position, oldEnd, pos + 1);
-    vec12_destroy(position, oldEnd, pos + 1);
-    if (oldBegin && *((int*)oldBegin - 1) != 0)
-      op_del(oldBegin);
-    mpBegin = pNewData;
-    mpEnd = end;
-    mpCapacity = (E12*)((char*)pNewData + nNew * 0xc);
-  }
+}
+
+void Vec12::DoInsertValue(E12* position, const E12& value) {
+  E12DoInsertValue((Vec12R*)this, (E12R*)position, *(const E12R*)&value);
 }
 
 // @ 0x00aeae10
@@ -466,6 +462,7 @@ struct EaString16 {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  void* mAlloc;   // retail's string is 16 bytes: a trailing word the ctors never touch
 
   EaString16(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   EaString16(const EaString16& o);                 // 0x0056e2d0
@@ -479,25 +476,43 @@ struct EaString16 {
 
 EaString16 ConvertToString16(const char* s, int n);   // 0x0093c5a0
 
+extern "C" void __cdecl FUN_0056e2d0(void* dst, const void* src);   // 0x0056e2d0 eastl::basic_string copy ctor
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+// Function-scope copy of the name string: copy construction only, no destructor (the cleanup is done by hand below).
+struct EaKey16 {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  void* mAlloc;
+  EaKey16(const EaString16& o) { ((void (__thiscall*)(void*, const void*))FUN_0056e2d0)(this, &o); }
+};
+
 // @ 0x00aeacc0
 bool SerializeList(CWriter* writer, const char* name, Vec12* list) {
-  bool ok = 1;
-  if (list->mpBegin == list->mpEnd)
-    return ok;
-  EaString16 str = name ? ConvertToString16(name, -1) : EaString16(0);
-  const wchar_t* field = str.empty() ? L"list" : str.mpBegin;
-  ((tc1_t*)(*(void***)writer))[0](writer, (int)field);
-  for (E12* p = list->mpBegin; p != list->mpEnd; p = (E12*)((char*)p + 0xc)) {
-    if (ok != 0) {
-      char r = FUN_00ac8050(writer, 0, p);
-      ok = 1;
-      if (r == 0)
-        ok = 0;
-    } else {
-      ok = 0;
-    }
+  bool ok = true;
+  if (list->mpBegin != list->mpEnd) {
+    EaKey16 key = name ? ConvertToString16(name, -1) : EaString16(0);
+    CWriter* volatile* wp = (CWriter* volatile*)&writer;
+    CWriter* w = *wp;
+    const wchar_t* nm = key.mpBegin;
+    _ReadWriteBarrier();
+    if (nm != key.mpEnd)
+      w->Field(nm);
+    else
+      w->Field(L"list");
+    E12* it = list->mpBegin;
+    E12* const end = list->mpEnd;
+    for (; it != end; ++it)
+      ok = ok && FUN_00ac8050(w, 0, it) != 0;
+    if (nm != key.mpEnd)
+      w->EndField(nm);
+    else
+      w->EndField(L"list");
+    if (((int)((char*)key.mpCapacity - (char*)nm) & ~1) > 2 && nm)
+      op_del((void*)nm);
   }
-  ((tc1_t*)(*(void***)writer))[1](writer, (int)field);
   return ok;
 }
 

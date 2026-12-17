@@ -57,7 +57,20 @@ struct Arena {
 struct IBufA { u32   FUN_011f4f20(u32, void*); };
 struct IBufB { void* FUN_011f4fd0(void**); };
 
-struct ResDesc { u32 v[8]; };
+// rw ResourceDescriptor: four {size, alignment} pairs, default {0, 1}; the (size, alignment) ctor sets pair 0.
+struct RwBaseResourceDescriptor {
+    u32 size;
+    u32 alignment;
+    RwBaseResourceDescriptor() : size(0), alignment(1) {}
+    RwBaseResourceDescriptor(u32 s, u32 a) : size(s), alignment(a) {}
+};
+struct RwResourceDescriptor {
+    RwBaseResourceDescriptor m_base[4];
+    RwResourceDescriptor(u32 size, u32 alignment)
+    {
+        m_base[0] = RwBaseResourceDescriptor(size, alignment);
+    }
+};
 
 
 // ===================================================================================
@@ -228,20 +241,11 @@ u32 FUN_011f50d0(u32* param_1, void* param_2)
 // ===================================================================================
 //  rw::graphics::IndexBuffer::GetResourceDescriptor @ 0x011f51d0
 // @ 0x011f51d0
-// ===================================================================================
-ResDesc* FUN_011f51d0(ResDesc* out)
+// Returns the resource descriptor through a named local (copied out with rep movsd).
+RwResourceDescriptor FUN_011f51d0()
 {
-  ResDesc d;
-  d.v[0] = 0x1c;
-  d.v[1] = 4;
-  d.v[2] = 0;
-  d.v[3] = 1;
-  d.v[4] = 0;
-  d.v[5] = 1;
-  d.v[6] = 0;
-  d.v[7] = 1;
-  *out = d;
-  return out;   // eax = the destination
+  RwResourceDescriptor rd(0x1c, 4);
+  return rd;
 }
 
 
@@ -629,15 +633,11 @@ void FUN_011f5940(void* param_1)
 // ===================================================================================
 void FUN_011f5950(void)
 {
-  u32 c = g_vtxCurSlot + 1;
-  u32 z = 0;
-  g_vtxSlots[2] = z;
-  g_vtxSlots[5] = z;
-  g_vtxSlots[8] = z;
-  g_vtxSlots[11] = z;
-  g_vtxCurSlot = c;
-  if (c >= 4)
-    g_vtxCurSlot = z;
+  // empty every slot (its "used" count, the third word of {vb, cap, used}), then move to the next slot
+  for (int i = 0; i < 4; ++i)
+    g_vtxSlots[i * 3 + 2] = 0;
+  if (++g_vtxCurSlot >= 4)
+    g_vtxCurSlot = 0;
 }
 
 
@@ -698,16 +698,18 @@ u32 FUN_011f5a40(void)
   g_vtxFreeHead = 0;
   if (g_vtxPoolSize == 0)
     return 1;
+  u32 ok = 1;
   g_vtxCurSlot = 0;
-  u32 off = 0;
-  do {
+  for (u32 off = 0; off < 0x30; off += 0xc) {
     if (FUN_011f56b0(g_vtxPoolSize, (void**)((u8*)g_vtxSlots + off), 0) < 0)
-      return 0;
+    {
+      ok = 0;
+      break;
+    }
     *(u32*)((u8*)g_vtxSlots + off + 4) = g_vtxPoolSize;
     *(u32*)((u8*)g_vtxSlots + off + 8) = 0;
-    off += 0xc;
-  } while (off < 0x30);
-  return 1;
+  }
+  return ok;
 }
 
 

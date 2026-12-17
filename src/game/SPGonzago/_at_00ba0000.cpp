@@ -1,4 +1,5 @@
 #include "vector_copy.h"
+#include "write_typed_value.h"
 // src/game/SPGonzago/_at_00ba0000.cpp -- migrated from slice(s) s00ba9810, s00ba8830, s00ba7720, s00ba6750, s00ba47b0, s00ba3860, s00ba2590, s00ba0770, s00b9f9b0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00ba0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -56,6 +57,7 @@ extern float g_identityMatrix;   // 0x01688924  identity basis copied into the p
 void* __cdecl FUN_00b974c0(void* a, void* b, void* c);               // 0x00b974c0
 struct Call2 { void f(void* a, void* b); };
 struct Call1 { void f(void* a); };
+struct BucketArray { void FUN_00b939f0(int nBucketCount); };   // 0x00b939f0 DoRehash
 struct ElemVec18
 {
     char* mpBegin;
@@ -127,16 +129,17 @@ struct FixedPool
 };
 struct PoolProbe
 {
-    int mPad0[6];
-    unsigned grow(float f);
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    unsigned grow(unsigned elementCount);
 };
 struct SimObj
 {
     int      mPad0[2];   // +0x00
     unsigned mMax8;      // +0x08
-    char*    mpEndC;     // +0x0c
-    Vec2     mVec10;     // +0x10
-    int      m18;        // +0x18
+    unsigned mCount;     // +0x0c
+    PoolProbe mPolicy;   // +0x10
     int      mPad1C[6];  // +0x1c
     void*    mpCtx34;    // +0x34
     int      mPad38[17]; // +0x38
@@ -1386,10 +1389,8 @@ void* operator_new(uint32_t nSize, const char* pName, int a, int b, const char* 
 void* OfflineAlloc(int nSize, const char* pName, int a, int b, int c, int d); // 0x00f473a0
 extern const wchar_t16 gEmptyString16[];                                // 0x01667bac
 uint8_t gbTypeCheckEnabled = 0;                                       // 0x015d8b58
-extern const wchar_t16 gTypeName[];                                      // 0x013f36bc  L"type"
 extern const wchar_t16 gDbReadInitiated[];                               // 0x0145fc38  L"dbreadinitiated"
 extern const wchar_t16 gDbReadCompleted[];                               // 0x0145fc18  L"dbreadcompleted"
-extern const wchar_t16 gUnknownString[];                                 // 0x013f6254
 struct cSortTriple {                                                    // 12-byte sort / run key
     float mX;                                                           // +0x00
     float mY;                                                           // +0x04
@@ -1438,7 +1439,6 @@ void FUN_00829110(void* pOut, const int* pFirst, const int* pLast, int* pDest,
                   const void* pSource);                                 // 0x00829110
 void* RBTreeIncrement(void* pNode);                                     // 0x00921580
 void RBTreeErase(void* pNode, void* pHead);                             // 0x00921880
-bool FUN_00ac8050_s00ba_9810(void* pVisitor, int nFlags, void* pValue);            // 0x00ac8050
 const cSortTriple* FUN_00bb9b80(void* pObject);                         // 0x00bb9b80
 int FUN_00bb9ae0(void* pObject);                                        // 0x00bb9ae0
 int GetAvatar(void* pNoun);                                             // 0x00b1fdb0
@@ -1454,7 +1454,6 @@ struct cWideString {
     void RangeInitialize(const wchar_t16* pStr);                        // 0x00579a90
     void assign(const wchar_t16* pFirst, const wchar_t16* pLast);       // 0x00423650
 };
-void ParseCommandLine(cWideString* pOut, const char* pCommandLine);     // 0x00694bf0
 cWideString* ConvertToString16(cWideString* pOut, const char* pText, int nLength);  // 0x0093c5a0
 cWideString* ConvertToString16(cWideString* pOut, const cWideString* pText);        // 0x0093c6d0
 cWideString* PathJoin(cWideString* pOut, const cWideString* pBase,
@@ -1533,10 +1532,6 @@ struct cMemoryStream {
 };
 cMemoryStream* ConstructMemoryStream(uint32_t nSize);                    // 0x0093ba40
 IPackedDatabase* ConstructDatabasePackedFile(int a, int b);              // 0x008d9f80
-struct IResourceKeyVisitor {
-    virtual void v00(const wchar_t16* pName);
-    virtual void v04(const wchar_t16* pName);
-};
 struct cStarPickState {
     uint8_t mPad000[0xf0];                                              // +0x000
     void** mpObjects;                                                   // +0x0f0
@@ -1723,27 +1718,27 @@ SimObj* SimObj::setup(void* a2, void* a3)
     {
         FixedPool pool;
         pool.mHead = 0;
-        pool.init((char*)this + 0x7c, 0x480, 0x48, 8, 0);
-        pool.mpBegin = (char*)this + 0x7c;
-        pool.mpEnd = (char*)this + 0x4fc;
+        char* nodes = (char*)mPool7C;
+        pool.init(nodes, 0x480, 0x48, 8, 0);
+        pool.mpBegin = nodes;
+        nodes += 0x480;
+        pool.mpEnd = nodes;
         pool.mElemSize = 0x48;
-        pool.mpOwner = (char*)this + 0x34;
-        void* p = FUN_00921340(0x11);
-        ((Call7*)this)->f(p, a2, &a3, &a3, a3, &a3, &pool);
+        pool.mpOwner = &mpCtx34;
+        void* bucketCount = FUN_00921340(0x11);
+        // &(&a2)[1] is a3's address again; spelled this way the compiler re-forms it as retail does
+        ((Call7*)this)->f(bucketCount, a2, &a3, &(&a2)[1], a3, &a3, &pool);
     }
-    Vec2 v;
-    v.x = g_flt10000;
-    v.y = g_flt2;
-    mVec10 = v;
-    int zero = 0;
-    m18 = zero;
-    unsigned n;
     {
-        PoolProbe probe;
-        n = probe.grow(*(float*)&mpEndC);
+        PoolProbe policy;
+        policy.mfMaxLoadFactor = g_flt10000;
+        policy.mfGrowthFactor = g_flt2;
+        policy.mnNextResize = 0;
+        mPolicy = policy;
+        unsigned n = policy.grow(mCount);
+        if (n > mMax8)
+            ((BucketArray*)this)->FUN_00b939f0(n);
     }
-    if (mMax8 < n)
-        ((Call1*)this)->f((void*)n);
     return this;
 }
 
@@ -2466,64 +2461,10 @@ void* Eh::GetOrAdd2(const void* key)
     return (char*)out.node + 4;
 }
 
-// @ 0x00ba3b10
-u8 __cdecl FUN_00ba3b10(void* iface, const char* name, Goal* g)
-{
-    u8 result = 1;
-    if (g->map1.size == 0) return result;
-    Ht* map = &g->map1;
-    WString tmp;
-    bool converted = false;
-    if (name != 0) {
-        EA_ConvertToString16(&tmp, name, 0xffffffff);
-        converted = true;
-    } else {
-        tmp.begin = 0; tmp.end = 0; tmp.cap = 0; tmp.alloc = 0;
-        tmp.RangeInitialize(0);
-    }
-    WString dst;
-    dst.CopyFrom(&tmp);
-    if (converted) {
-        if (((int)(tmp.end - tmp.begin) & ~1) > 2 && tmp.begin != 0)
-            operator_delete__(tmp.begin);
-    } else {
-        if (((int)(dst.end - dst.begin) & ~1) > 2 && dst.begin != 0)
-            operator_delete__(dst.begin);
-    }
-    {
-        wchar_t* s = dst.begin;
-        if (s == dst.end) s = g_wEmpty;
-        (*(void(__thiscall**)(void*, wchar_t*))*(void**)iface)(iface, s);
-    }
-    {
-        HtNode* first = map->bucket[0];
-        HtNode** slot = map->bucket;
-        if (first == 0) {
-            slot = map->bucket + 1;
-            first = map->bucket[1];
-            while (first == 0) { ++slot; first = *slot; }
-        }
-        HtNode* end = map->bucket[map->bucketCount];
-        u8 changed = 0;
-        while (first != end) {
-            if (changed) {
-                changed = FUN_00ac8050(iface, 0, (char*)first + 0xc) ? 1 : 0;
-            } else {
-                changed = 0;
-            }
-            first = first->next;
-            while (first == 0) { ++slot; first = *slot; }
-        }
-    }
-    {
-        wchar_t* s = tmp.begin;
-        if (s == dst.begin) s = g_wEmpty;
-        (*(void(__thiscall**)(void*, wchar_t*))((char*)*(void**)iface + 4))(iface, s);
-    }
-    if (((int)(dst.end - dst.begin) & ~1) > 2 && dst.begin != 0)
-        operator_delete__(dst.begin);
-    return result;
-}
+// @ 0x00ba3b10 ??$WriteContents@U?$Map@$$BY02IU?$Object@U?$Record@$0BE@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@$$BY02IU?$Record@$0BE@@ContainerWriter@@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@$$BY02IU?$Record@$0BE@@ContainerWriter@@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<ResourceKey, Object<Record<20> > >, HashTable<Map<ResourceKey, Object<Record<20> > >::Element> >(Writer*, const char*, const HashTable<Map<ResourceKey, Object<Record<20> > >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00ba3ca0
 PPD* PPD::CopyCtor(const PPD& src)
@@ -2743,11 +2684,16 @@ int Goal::Field0c(const void* key)
 // @ 0x00ba43b0
 void* __thiscall VBlk::InsertAt(char* pos, const WKey* key)
 {
-    char* at = (pos != this->end && WKeyLess(key, (const WKey*)pos)) ? this->begin : pos;
-    at = (char*)LowerBound16(at, this->end, key, this->flag);
-    if (at == this->end || WKeyLess((const WKey*)at, key))
-        at = (char*)((Vec16*)this)->InsertSorted(at, (void*)key);
-    return at;
+    char* const end = this->end;
+    bool less = false;
+    if (pos != end)
+        less = WKeyLess(key, (const WKey*)pos);
+    char* at = less
+        ? (char*)LowerBound16(this->begin, pos, key, this->flag)
+        : (char*)LowerBound16(pos, end, key, this->flag);
+    if (at != end && !WKeyLess(key, (const WKey*)at))
+        return at;
+    return ((Vec16*)this)->InsertSorted(at, (void*)key);
 }
 
 // The flag belongs to the planet data block, outside the vector assignment.
@@ -3654,21 +3600,17 @@ void InsertionSortC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, con
 // @ 0x00ba7880
 void InsertionSortSimpleC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, const ElemC*))
 {
-    if (first == last)
-        return;
-    for (ElemC* iNext = first + 1; iNext != last; ++iNext) {
-        ElemC temp = *iNext;
-        ElemC* p = iNext - 1;
-        if (!compare(&temp, p)) {
-            *iNext = temp;
-            continue;
-        }
-        do {
-            *(*((ElemC**)&p + 1)) = *p;
-        } while (compare(&temp, --p));
-        *(p + 1) = temp;
+    // eastl::insertion_sort_simple (unguarded)
+    for (ElemC* current = first; current != last; ++current) {
+        ElemC* end = current;
+        ElemC* prev = current;
+        const ElemC temp(*current);
+        for (--prev; compare(&temp, prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
 
 // @ 0x00ba7920
 Elem16* UninitMove16(Elem16* first, Elem16* last, Elem16* dst)
@@ -4442,49 +4384,8 @@ void ConstructIntVectorRange(cIntVectorElement* pDest, uint32_t nCount, const cI
     } while (nCount > 0);
 }
 
-// @ 0x00ba99f0
-bool SaveAreaHasType(IGameSave* pSave, const char* pCommandLine, const char* pFileName, void* pArg)
-{
-    cWideString cmdLine;
-    ParseCommandLine(&cmdLine, pCommandLine);
-    if (cmdLine.mpBegin == cmdLine.mpEnd) return true;
-
-    cWideString fileName;
-    if (pFileName) {
-        ConvertToString16(&fileName, pFileName, -1);
-    } else {
-        fileName.mpBegin = (wchar_t16*)gEmptyString16;
-        fileName.mpEnd = (wchar_t16*)gEmptyString16;
-        fileName.mpCapacityEnd = (wchar_t16*)gEmptyString16 + 1;
-    }
-    cWideString name(fileName);
-    delete[] fileName.mpBegin;
-
-    cWideString typedName;
-    ConvertToString16(&typedName, &cmdLine);
-
-    bool bMatch;
-    if (typedName.mpBegin == typedName.mpEnd) {
-        bMatch = pSave->v00((uint32_t)name.mpBegin);
-        if (!bMatch) return false;
-    } else {
-        bMatch = pSave->v00((uint32_t)typedName.mpBegin);
-        if (gbTypeCheckEnabled) {
-            if (bMatch) {
-                bMatch = pSave->v08(gTypeName, pArg);
-                if (!bMatch) return false;
-            } else {
-                return false;
-            }
-        }
-        if (!bMatch) return false;
-        bMatch = pSave->v0C(typedName.mpBegin);
-        if (!bMatch) return false;
-    }
-    delete[] typedName.mpBegin;
-    delete[] name.mpBegin;
-    return pSave->v04((uint32_t)name.mpBegin);
-}
+// @ 0x00ba99f0 ??$WriteTypedValue@U?$ValueType@UString8@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUString8@0@PB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::String8Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::String8Type::Value*, const wchar_t*);
 
 // @ 0x00ba9bc0
 // A wide string with eastl's destructor: frees only a heap buffer (more than one character of capacity).
@@ -4613,40 +4514,10 @@ int cFeedbackTree::EraseKey(uint32_t nKey)
     return false;
 }
 
-// @ 0x00baa2b0
-bool FeedbackTree_VisitRuns(IResourceKeyVisitor* pVisitor, const char* pName, cFeedbackTree* pTree)
-{
-    bool bResult = true;
-    if (pTree->mnSize == 0) return bResult;
-
-    cWideString name;
-    if (pName) {
-        ConvertToString16(&name, pName, -1);
-    } else {
-        name.mpBegin = 0;
-        name.mpEnd = 0;
-        name.mpCapacityEnd = 0;
-        name.RangeInitialize(0);
-    }
-    cWideString displayName(name);
-    FreeWideString(name);
-
-    const wchar_t16* pDisplay = displayName.mpBegin;
-    if (displayName.mpBegin == displayName.mpEnd) pDisplay = gUnknownString;
-    pVisitor->v00(pDisplay);
-
-    for (cFeedbackNode* pNode = (cFeedbackNode*)pTree->mHead.mpRight;
-         pNode != (cFeedbackNode*)&pTree->mHead;
-         pNode = (cFeedbackNode*)RBTreeIncrement(pNode)) {
-        if (bResult) bResult = FUN_00ac8050_s00ba_9810(pVisitor, 0, &pNode->mpValue);
-    }
-
-    pDisplay = displayName.mpBegin;
-    if (displayName.mpBegin == displayName.mpEnd) pDisplay = gUnknownString;
-    pVisitor->v04(pDisplay);
-    FreeWideString(displayName);
-    return bResult;
-}
+// @ 0x00baa2b0 ??$WriteTree@U?$Map@IU?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Map<unsigned, Object<Record<4> > > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
 // @ 0x00baa410
 void cRunInfoVector::Insert(cRunInfo* pPosition, const cRunInfo* pValue)

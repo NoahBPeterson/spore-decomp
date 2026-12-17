@@ -943,23 +943,25 @@ extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const ch
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE bool FixedHashtableAllocator::InitBuckets(unsigned count, InitAllocator* p1, InitAllocator* p2)
 {
-    if (mpBucketBuffer != 0) {
+    bool ok = false;
+    if (mpBucketBuffer) {
         mInitAllocator.Free(mpBucketBuffer);
         mpBucketBuffer = 0;
     }
-    unsigned nb = (unsigned)(long long)((float)count * 1.3333334f);
+    unsigned nb = static_cast<uint32_t>(static_cast<float>(count) * 1.3333334f);
     mnBucketCount = nb;
     if (nb < 3)
         mnBucketCount = 3;
     else
         mnBucketCount = FUN_00921340(nb) + 1;
     if (mnBucketCount * 4 == 0x18)
-        return Init(0x18, count + 1, p1, p2);
-    if (Init(0x18, count, p1, p2)) {
-        mpBucketBuffer = mInitAllocator.Alloc(mnBucketCount * 4);
-        return mpBucketBuffer != 0;
+        ok = Init(0x18, count + 1, p1, p2);
+    else if (Init(0x18, count, p1, p2)) {
+        void* buf = mInitAllocator.Alloc(mnBucketCount * 4);
+        mpBucketBuffer = buf;
+        ok = (buf != 0);
     }
-    return false;
+    return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1168,24 +1170,25 @@ NOINLINE FixedHashtableAllocator::~FixedHashtableAllocator()
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE bool FixedHashtableAllocator::Initialize(unsigned n, int a2, int a3)
 {
+    bool ok = false;
     if (mpBucketBuffer) {
         mInitAllocator.Free(mpBucketBuffer);
         mpBucketBuffer = 0;
     }
-    uint32_t buckets = (uint32_t)((float)n * 1.3333334f);
+    uint32_t buckets = static_cast<uint32_t>(static_cast<float>(n) * 1.3333334f);
     mnBucketCount = buckets;
     if (buckets < 3)
         mnBucketCount = 3;
     else
         mnBucketCount = FUN_00921340(buckets) + 1;
-    uint32_t bytes = mnBucketCount * 4;
-    if (bytes == 0x10)
-        return Init(0x10, n + 1, (InitAllocator*)a2, (InitAllocator*)a3);
-    if (!Init(0x10, n, (InitAllocator*)a2, (InitAllocator*)a3))
-        return false;
-    void* buf = mInitAllocator.Alloc(mnBucketCount * 4);
-    mpBucketBuffer = buf;
-    return buf != 0;
+    if (mnBucketCount * 4 == 0x10)
+        ok = Init(0x10, n + 1, (InitAllocator*)a2, (InitAllocator*)a3);
+    else if (Init(0x10, n, (InitAllocator*)a2, (InitAllocator*)a3)) {
+        void* buf = mInitAllocator.Alloc(mnBucketCount * 4);
+        mpBucketBuffer = buf;
+        ok = (buf != 0);
+    }
+    return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1202,16 +1205,14 @@ NOINLINE TaskList::~TaskList()
 // @ 0x00a67f60
 NOINLINE void SymbolHashtable::RehashTo(uint32_t n)
 {
-    HashNode** nb = AllocateBuckets(n);
+    HashNode** pBucketArray = AllocateBuckets(n);
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
-        HashNode* node = mpBucketArray[i];
-        while (node) {
-            uint32_t idx = node->mKey % n;
-            HashNode* next = node->mpNext;
-            mpBucketArray[i] = next;
-            node->mpNext = nb[idx];
-            nb[idx] = node;
-            node = mpBucketArray[i];
+        HashNode* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = pNode->mKey % n;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
         }
     }
     HashNode** old = mpBucketArray;
@@ -1222,10 +1223,11 @@ NOINLINE void SymbolHashtable::RehashTo(uint32_t n)
         } else {
             *(void**)old = mAlloc.mpHead;
             mAlloc.mpHead = old;
+            _ReadWriteBarrier();
         }
     }
-    mpBucketArray = nb;
     mnBucketCount = n;
+    mpBucketArray = pBucketArray;
 }
 
 // @ 0x00a68010
@@ -1362,42 +1364,42 @@ void EapdSystemImpl::RemoveEntry(UpdateTask* p)
         mTasks.RemoveKey(&p);
 }
 
+struct PoolLink_a68430 { PoolLink_a68430* mpNext; };
+struct Pool_a68430 {
+    PoolLink_a68430* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_a68430*)p)->mpNext = mpHead; mpHead = (PoolLink_a68430*)p; }
+};
 // @ 0x00a68430
-InputIter InputHashtable::erase(InputIter it)
+InputIter InputHashtable::erase(InputIter i)
 {
-    InputIter r;
-    r.node = it.node->mpNext;
-    r.bucket = it.bucket;
-    while (!r.node) {
-        ++r.bucket;
-        r.node = *r.bucket;
-    }
-    InputNode* node = it.node;
-    InputNode* p = *it.bucket;
-    if (p == node) {
-        *it.bucket = p->mpNext;
+    InputIter iNext;
+    iNext.bucket = i.bucket;
+    iNext.node = i.node->mpNext;
+    while (iNext.node == 0)
+        iNext.node = *++iNext.bucket;
+
+    InputNode* pNode = i.node;
+    InputNode* pNodeCurrent = *i.bucket;
+    if (pNodeCurrent == pNode) {
+        *i.bucket = pNodeCurrent->mpNext;
     } else {
-        InputNode* q = p->mpNext;
-        while (q != node) {
-            p = q;
-            q = q->mpNext;
+        InputNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        p->mpNext = q->mpNext;
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    node->mValue.~GroupEntry();
-    int delta = -1;
-    if (node != mAllocator.mpBucketBuffer) {
-        mAllocator.mnCurrentSize += delta;
-        if (node >= mAllocator.mpPoolBegin && node < mAllocator.mpPoolEnd) {
-            node->mpFreeNext = mAllocator.mpHead;
-            mAllocator.mpHead = node;
-            mnElementCount += delta;
-            return r;
-        }
-        mAllocator.mOverflowAllocator.Free(node);
+    pNode->mValue.~GroupEntry();
+    if (pNode != mAllocator.mpBucketBuffer) {
+        --mAllocator.mnCurrentSize;
+        if (pNode >= mAllocator.mpPoolBegin && pNode < mAllocator.mpPoolEnd) {
+            reinterpret_cast<Pool_a68430*>(&mAllocator.mpHead)->deallocate(pNode);
+        } else
+            mAllocator.mOverflowAllocator.Free(pNode);
     }
-    mnElementCount += delta;
-    return r;
+    --mnElementCount;
+    return iNext;
 }
 
 // @ 0x00a685a0

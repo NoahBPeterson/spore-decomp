@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "write_container.h"
 #include "SP/cISerializableObject.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cPropertyList.h"
@@ -1111,33 +1112,15 @@ SP::cSPBadgeManager::~cSPBadgeManager()
 {
 }
 
-// @ 0x00fe4aa0
-uint8_t FUN_00fe4aa0(cOutStream* pStream, const char* pszName, tU32Tree* pMap)
-{
-    bool bOk = true;
-    if (pMap->mnSize != 0) {
-        cWString text;
-        pStream->v00();
-        if (pszName != 0)
-            FUN_0093c5a0(&text, pszName, -1);
-        else
-            text.RangeInitialize(0);
-        cWString name;
-        ((cWStringCopy_0056e2d0*)&name)->ctor(&text);
-        operator delete[](text.mpBegin);
-        pStream->v01();
-        for (tPairNode* p = pMap->begin(); p != pMap->end(); p = (tPairNode*)RBTreeIncrement((RBNode*)&p->mBase))
-            bOk = bOk;
-        pStream->v02();
-        operator delete[](name.mpBegin);
-    }
-    return bOk;
-}
+// @ 0x00fe4aa0 ??$WriteTree@U?$Map@IU?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Map<unsigned, Unwritten<Record<4> > > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
-// @ 0x00fe4be0
-extern "C" void __cdecl FUN_00fe4be0() throw(...)
-{
-}
+// @ 0x00fe4be0 ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Map<unsigned, TypedValue<Int32Type> > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
 // @ 0x00fe4d60
 void __cdecl FUN_00fe4d60()

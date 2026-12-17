@@ -324,7 +324,11 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
     unsigned char* a = (unsigned char*)acc;
     a[0] = 1;
     unsigned int* d = (unsigned int*)acc;
-    d[0x0f] = 0; d[0x0e] = 0; d[0x0d] = 0; d[0x0c] = 0;
+    struct __declspec(align(16)) V4 { unsigned int u[4]; };
+    V4& v = *(V4*)(a + 0x30);
+    V4 zero;
+    zero.u[3] = 0; zero.u[2] = 0; zero.u[1] = 0; zero.u[0] = 0;
+    v.u[3] = zero.u[3]; v.u[2] = zero.u[2]; v.u[1] = zero.u[1]; v.u[0] = zero.u[0];
 
     // Word copies (integer moves): this+0x60 is m_centerOfMass1, +0xe0 mAngularVelocity, +0xd0 mLinearVelocity.
     // Float reads of those members compile to x87 loads and move the function away from retail.
@@ -333,12 +337,14 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
     d[0x08] = mAngularVelocity.u[0]; d[0x09] = mAngularVelocity.u[1]; d[0x0a] = mAngularVelocity.u[2]; d[0x0b] = mAngularVelocity.u[3];
     d[0x04] = mLinearVelocity.u[0]; d[0x05] = mLinearVelocity.u[1]; d[0x06] = mLinearVelocity.u[2]; d[0x07] = mLinearVelocity.u[3];
 
+    // hkMatrix3::setIdentity on the accumulator's inverse inertia (+0x50)
+    float* m = (float*)(a + 0x50);
     d[0x14] = 0; d[0x15] = 0; d[0x16] = 0; d[0x17] = 0;
     d[0x18] = 0; d[0x19] = 0; d[0x1a] = 0; d[0x1b] = 0;
     d[0x1c] = 0; d[0x1d] = 0; d[0x1e] = 0; d[0x1f] = 0;
-    d[0x14] = 0x3f800000;
-    d[0x19] = 0x3f800000;
-    d[0x1e] = 0x3f800000;
+    m[0] = 1.0f;
+    m[5] = 1.0f;
+    m[10] = 1.0f;
     a[0xc] = 1;
     return a + 0x80;
 }

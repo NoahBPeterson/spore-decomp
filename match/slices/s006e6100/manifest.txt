@@ -17,3 +17,5 @@ slices/s006e6100/s006e6100.cpp  ?AbsArray9@@YAXPBMPAM@Z  006e6e90  /O2 /MD /Gy /
 slices/s006e6100/s006e6100.cpp  ?Normalize3@@YAPAMPAMPBM@Z  006e6df0  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s006e6100/s006e6100.cpp  ?FillSix@FillBBox@@QAEXXZ  006e6d90  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s006e6100/s006e6100.cpp  ?MaxVector3@@YAXPAMPBM1@Z  006e6e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s006e6100/s006e6100.cpp  ?EmbeddedState_SetDeviceState@@YAPAXXZ  006e6600  /O2 /MD /Gy /EHsc /TP
+slices/s006e6100/s006e6100.cpp  ?FUN_006e6d40@@YAXPAUHeapEntry_6e6d40@@HHU1@@Z  006e6d40  /O2 /MD /Gy /EHsc /TP

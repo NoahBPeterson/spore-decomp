@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005062f0 12 frame: cCreatureAbility ctor; vtables, strings and float constants now name their retail addresses; frame size matches (0x50) but the empty[2] buffer lands at ebp-0x10 instead of ebp-0xe and retail stores its zero through ecx (xor ecx,ecx; mov [ebp-0xe],cl); behaves like retail

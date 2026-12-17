@@ -453,26 +453,46 @@ void cVolumeEffectCommand::Execute(void* args)
   ((void(__thiscall*)(void*, void*))VSLOT(mgr, 0x8c))(mgr, this);
 }
 
+struct VolumeEffectId { unsigned int mId; VolumeEffectId(unsigned int id) : mId(id) {} };
+
+// The command that "volume" registers.
+struct VolumeCommandBase : AppPropsFields {
+  void* mpVtable;
+  char pad04[0x34];
+  VolumeCommandBase() { mpVtable = &VtblVolumeEffect; }
+};
+struct VolumeCommand : VolumeCommandBase {
+  VolumeEffectId mEffectId;                       // +0x38
+  int m3c;                                        // +0x3c
+  SP::cVolumeDescription_s007e_ed10 mDescription; // +0x40
+  char padDesc[0xf0 - sizeof(SP::cVolumeDescription_s007e_ed10)];
+  char* mNameBegin;                               // +0x130
+  char* mNameEnd;                                 // +0x134
+  char* mNameCapacity;                            // +0x138
+  int m13c;                                       // +0x13c
+  __forceinline VolumeCommand() : mEffectId(0x2cf2626) {
+    mNameBegin = &Data1667bac;
+    mNameEnd = &Data1667bac;
+    mNameCapacity = &Data1667bac + 1;
+  }
+};
+
+// The command group that "volume" registers.
+struct GroupVolumeCommand : EA::ArgScript::cCommandBase_s007e_ed10 {
+  void* mpVtable;
+  char pad04[0xc];
+  GroupVolumeCommand() { mpVtable = &VtblGroupVolume; }
+};
+
 // @ 0x007ef120
-void RegisterVolumeCommands(void* unused, void* mgr)
+void RegisterVolumeCommands(void* groupRegistry, void* commandRegistry)
 {
-  void* cmd = operator new(0x140, "ArgScript/VolumeEffect", 0, 0, 0, 0);
-  if (cmd) {
-    new (cmd) AppPropsFields();
-    *(void**)cmd = &VtblVolumeEffect;
-    *(int*)((char*)cmd + 0x38) = 0x2cf2626;
-    new ((void*)((char*)cmd + 0x40)) SP::cVolumeDescription_s007e_ed10();
-    *(void**)((char*)cmd + 0x130) = &Data1667bac;
-    *(void**)((char*)cmd + 0x134) = &Data1667bac;
-    *(void**)((char*)cmd + 0x138) = (void*)0x1667bad;
-  }
-  ((void(__thiscall*)(void*, const char*, void*))VSLOT(mgr, 0x14))(mgr, g_sVolume, cmd);
-  void* grp = operator new(0x10, "ArgScript/GroupVolume", 0, 0, 0, 0);
-  if (grp) {
-    new (grp) EA::ArgScript::cCommandBase_s007e_ed10();
-    *(void**)grp = &VtblGroupVolume;
-  }
-  ((void(__thiscall*)(void*, const char*, void*))VSLOT(mgr, 0x18))(mgr, g_sVolume, grp);
+  typedef void(__thiscall * AddCommandFn)(void*, const char*, void*);
+  VolumeCommand* command = new ("ArgScript/VolumeEffect", 0, 0, 0, 0) VolumeCommand;
+  ((AddCommandFn)VSLOT(commandRegistry, 0x14))(commandRegistry, g_sVolume, command);
+
+  GroupVolumeCommand* group = new ("ArgScript/GroupVolume", 0, 0, 0, 0) GroupVolumeCommand;
+  ((AddCommandFn)VSLOT(groupRegistry, 0x18))(groupRegistry, g_sVolume, group);
 }
 
 // @ 0x007ef220

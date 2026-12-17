@@ -10,7 +10,6 @@
                (`mov eax,ecx`) and uses eax as the member base, ours uses ecx.  Equiv's only
                reported difference is that scratch eax (reported as "return value" of a void
                function): nothing reads it.
-011f9c50   34  BuildState::D3D9UpdateSoftStateBehaviour: complete; equiv PASS (100%).
                The three mask updates and the behaviour switch differ in scheduling only.
 011f9cb0  n/a  BuildState::D3D9SetShaderData: complete (ours 296 B vs 367 B; the original is
                LTCG-inlined/scheduled).  Equiv FAIL only on ecx: our build clobbers ecx, the
@@ -24,7 +23,6 @@
 011fa000   38  BuildStateLookupShader: complete; equiv WEAK (36% coverage -- the generator
                rarely produces a hash chain that walks), no behavioural mismatch.
                are reachable with generated inputs), no behavioural mismatch.
-011fa100   70  MemBlockFree: complete; equiv PASS (100% coverage).
 011fa170  116  MemBlockValidate: complete; equiv WEAK (158/200 valid, 88.5% coverage), no
                behavioural mismatch reported.
 011fa2d0  n/a  MeshCompiledStateLinkCreate: complete (ours 28 B vs 59 B; the original inlines

@@ -3,3 +3,5 @@ slices/s00aea5d0/s00aea5d0.cpp  ?destroy_hash_buckets@@YGXPAPAUHashNode@@I@Z  00
 slices/s00aea5d0/s00aea5d0.cpp  ?RemoveByPtr@SpaceTool@@QAEXPAX@Z  00aea7f0  /O2 /MD /Gy /EHsc /TP
 slices/s00aea5d0/s00aea5d0.cpp  ?ReleaseSelected@SpaceTool@@QAEXPAX@Z  00aea850  /O2 /MD /Gy /EHsc /TP
 slices/s00aea5d0/s00aea5d0_lift.cpp  @FUN_00aea5d0@16  00aea5d0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00aea5d0/s00aea5d0.cpp  ?SerializeList@@YA_NPAUCWriter@@PBDPAUVec12@@@Z  00aeacc0  /O2 /MD /Gy /TP /GS-
+slices/s00aea5d0/s00aea5d0.cpp  ?DoInsertValue@Vec12@@QAEXPAUE12@@ABU2@@Z  00aeae90  /O2 /MD /Gy /EHsc /TP

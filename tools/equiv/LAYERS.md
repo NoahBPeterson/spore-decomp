@@ -73,6 +73,8 @@ Layers run cheapest first: rename (ms), angr (seconds to minutes, loop-free or b
   function's own not-yet-allocated frame), as the compiler itself assumes when it moves pushes across loads.
   Counterexamples that rest on a guessed relocation pairing, assumed callee register reads, differences inside the
   function's own frame at L1, differing x87 sequences or supplied hints are reported as unknown, never refuted.
+  `rdtsc` is an event, like a call: the same read of a path gives both sides the same value, so an extra read or one
+  moved across a call is a difference. `cpuid` is refused (`unknown`): angr answers it for one fixed CPU.
   angr 10 note: claripy's `AST.identical()` returns True for different symbols (gave a false proof once); compare
   by hash. Unsupported (unknown): switch tables, nested loops, loops that call or write memory, segment registers.
 - **ddec** (ddec_layer.py, ddec/): DDEC from STOKE (commit 98d8a0f) in Docker, optional and mainly for maintainers:

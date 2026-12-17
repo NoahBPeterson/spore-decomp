@@ -21,3 +21,4 @@ slices/s011fd3a0/s011fd3a0.cpp  ?Bind@Ctl@@QAEHPAX@Z  011fdff0  /vc71 /O2 /MD /G
 slices/s011fd3a0/s011fd3a0.cpp  ?Advance@Ctl@@QAEXM@Z  011fdc00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fd3a0/s011fd3a0_lift.cpp  @FUN_011fd3a0@8  011fd3a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fd3a0/s011fd3a0.cpp  ?SetFormat@Ctl@@QAEXI@Z  011fdc30  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fd3a0/s011fd3a0.cpp  ?SetFrame@Ctl@@QAEXIM@Z  011fdba0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

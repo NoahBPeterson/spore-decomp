@@ -33,3 +33,12 @@
 ../src/game/Havok/_at_01080000.cpp  ?constrainToAngularDof@hkConstraintConstructionKit@@QAEXH@Z  010894a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?scalarDeletingDestructor@hkAabbPhantom@@UAEPAXI@Z  0108e250  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?deallocateInternalArrays@hkAabbPhantom@@UAEXXZ  0108e1d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setLinearDofWorld@hkConstraintConstructionKit@@QAEHABVhkVector4_s0108_8960@@H@Z  010892c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setPivotB@hkConstraintConstructionKit@@QAEHABVhkVector4_s0108_8960@@@Z  010895e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setPivotA@hkConstraintConstructionKit@@QAEHABVhkVector4_s0108_8960@@@Z  01089550  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?hkGenericConstraint_buildLinearDof@@YGXPAPAHHHPAUhkGenericConstraintParameters@@PBVhkConstraintQueryIn@@PAUhkConstraintQueryOut@@@Z  010897d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?hkGenericConstraint_buildLinearBasisWorld@@YGXHHHPAUhkGenericConstraintParameters@@PBVhkConstraintQueryIn@@PAUhkConstraintQueryOut@@@Z  01089700  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setAngularFrictionW@hkGenericConstraintData_s0108_98f0@@IBEXAAPAHAAPAVhkVector4_s0108_98f0@@ABVhkGenericConstraintDataScheme_s0108_98f0@@AAVhkGenericConstraintDataParameters@@ABVhkConstraintQueryIn@@AAVhkConstraintQueryOut_s0108_98f0@@@Z  0108a2b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setLinearLimitW@hkGenericConstraintData_s0108_98f0@@IBEXAAPAHAAPAVhkVector4_s0108_98f0@@ABVhkGenericConstraintDataScheme_s0108_98f0@@AAVhkGenericConstraintDataParameters@@ABVhkConstraintQueryIn@@AAVhkConstraintQueryOut_s0108_98f0@@@Z  01089ba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setLinearFrictionW@hkGenericConstraintData_s0108_98f0@@IBEXAAPAHAAPAVhkVector4_s0108_98f0@@ABVhkGenericConstraintDataScheme_s0108_98f0@@AAVhkGenericConstraintDataParameters@@ABVhkConstraintQueryIn@@AAVhkConstraintQueryOut_s0108_98f0@@@Z  0108a330  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?overlapRemoveAtValue@hkPhantom_s0108_e080@@QAEXPAX@Z  0108e450  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -557,11 +557,15 @@ unsigned __cdecl NextPrime(unsigned n);  // 0x00921340
         ~NAME##Base();                                                                          \
         void Rehash(unsigned n);                                                                \
     };                                                                                          \
-    struct NAME : NAME##Base {                                                                  \
+    struct NAME##Map : NAME##Base { /* the hash_map layer, inlined in retail */                 \
+        NAME##Map(unsigned nb, int* a0, int* a1, const FixedAlloc& al)                          \
+            : NAME##Base(nb, *a0, a1, &a0[1], *a1, a1, al) {}                                   \
+    };                                                                                          \
+    struct NAME : NAME##Map {                                                                  \
         NAME(int a0, int a1);                                                                   \
     };                                                                                          \
     NAME::NAME(int a0, int a1)                                                                  \
-        : NAME##Base(NextPrime(NB), a0, &a1, &a1, a1, &a1, FixedAlloc((char*)this + POOLOFF, POOLSZ, (char*)this + 0x34))  \
+        : NAME##Map(NextPrime(NB), &a0, &a1, FixedAlloc((char*)this + POOLOFF, POOLSZ, (char*)this + 0x34))  \
     {                                                                                           \
         Policy tmp;                                                                             \
         tmp.maxLoad = 10000.0f;                                                                 \

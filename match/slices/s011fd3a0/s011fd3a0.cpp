@@ -677,13 +677,11 @@ void Ctl::SetFrame(u32 handle, float frame)
     u8* s = (u8*)this;
     if (*(u32*)(s + 0x18) != 0)
     {
-        u32 n = *(u32*)(s + 0x14) * *(u32*)(s + 0x10);
-        memcpy(*(void**)(s + 0x3c), *(void**)(s + 8), n);
+        memcpy(*(void**)(s + 0x3c), *(void**)(s + 8), *(u32*)(s + 0x14) * *(u32*)(s + 0x10));
         *(float*)(s + 0x44) = frame;
-        ((Ctl*)s)->BuildKeys(handle);
-        return;
     }
-    *(float*)(s + 0x44) = -1.0f;
+    else
+        *(float*)(s + 0x44) = -1.0f;
     ((Ctl*)s)->BuildKeys(handle);
 }
 

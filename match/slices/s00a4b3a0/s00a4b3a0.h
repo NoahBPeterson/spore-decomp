@@ -129,7 +129,7 @@ int   binbuf_realizedollsym(unsigned int a, unsigned int b, void* c, void* d, in
 int   atom_getint_at(int idx, int argc, t_atom* argv);          // 0x00A46920
 t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv); // 0x00A46950
 void  class_new(t_symbol* s, void* a, void* b, void* c);        // 0x00A476E0
-extern "C" int sprintf(char*, const char*, ...);
+extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 void* getbytes(int n, const char* what);                        // 0x00A49610
 t_symbol* GetGroupSymbol(t_symbol* out);                        // 0x00A635D0
 t_symbol* canvas_makebindsym(t_symbol* out, unsigned hash, const char* name); // 0x00A4A810

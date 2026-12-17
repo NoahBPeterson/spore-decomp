@@ -1,5 +1,4 @@
 01133ad0 124 complete Collection::AddCapacity: Alloc a node block (count*0xc+8), link it, seed `count` free nodes, mCapacity += count; object-heavy, no valid inputs; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED 0/400 valid (fault(fetch)).
-01133b70 44 complete FUN_01133b70: free every node block via System::Free, zero all fields; /GL scheduling differs; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK 234/400 valid 41.5% cov.
 01133bd0 78 complete Collection::FUN_01133bd0: take a node from the free list (AddCapacity if empty) and push it on the used list; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 344/400 81.8% cov.
 01133c90 262 complete FUN_01133c90: shrink - release fully-used node blocks back to the allocator; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK 360/400 valid 15.5% cov.
 01133e30 74 complete FUN_01133e30: move every used node back to the free list; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 293/400 89.4% cov.
@@ -11,4 +10,3 @@
 01134740 275 complete Pcm16Big big-endian 16-bit -> float: guard kept explicit (a `for(i=a;i<b;i++)` lets /O2 fold it into a wrapping `b-a` count and enters the loop on overflow inputs) and the counter is hoisted (`int i = a; if (i >= b) return; for (; i < b; i++)`) so the early return leaves eax = a as in retail, byte-swap + sign-extend per element; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 327/400 100% cov (271 vs 308 B; tail reloads b from the stack where retail keeps it in esi).
 01134880 447 complete FUN_01134880: unrolled 8-wide big-endian 16-bit -> float then tail FUN_01134740; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 365/400 100% cov.
 011349a0 190 complete FUN_011349a0: Pcm16Big block fill (block header walk, per-channel FUN_01134880); flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 297/400 97.2% cov.
-01134a60 107 complete BitReader::FUN_01134a60: refill buffer with whole bytes then extract n bits; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 350/400 100% cov.

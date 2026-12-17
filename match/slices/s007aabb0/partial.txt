@@ -4,4 +4,3 @@
 007ab730  298  PARTIAL RegisterArenaContents: arena export iteration skeleton only.
 007ab860  480  PARTIAL cTextureAsyncInfo::Setup: async job setup skeleton only.
 007aba40  153  PARTIAL cLoadQueue::Update: drain-queue skeleton only.
-007abae0  151  PARTIAL cLoadQueue::Schedule: enqueue skeleton only. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]

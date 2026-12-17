@@ -23,24 +23,15 @@ void* __cdecl FUN_00f48a80();                                         // 0x00f48
 int   __cdecl FUN_00e3ea00(int, int);                                 // 0x00e3ea00
 
 // ---- framework -------------------------------------------------------------------------
-void* __cdecl FUN_0067de90(...);                                      // 0x0067de90 (variadic)
-void* __cdecl FUN_007ec160(int, ...);                                 // 0x007ec160
-void  __cdecl FUN_007eb820(int, ...);                                 // 0x007eb820
 int   __cdecl SP_GetCurrentGameMode();                                // 0x00b5b800
-void* __cdecl SP_GameTimeManager();                                   // 0x00b3d380
-uint64_t __cdecl FUN_00b316c0(void* self);                            // 0x00b316c0
+struct cGameTimeManager_s00ba_5650 { uint64_t FUN_00b316c0(); };      // 0x00b316c0 (thiscall)
+cGameTimeManager_s00ba_5650* SP_GameTimeManager();                     // 0x00b3d380 (no arguments)
 extern "C" uint64_t __cdecl _aulldiv(uint64_t, uint64_t);             // 0x011e0970
-void* __cdecl FUN_010212a0();                                         // 0x010212a0
-void* __cdecl cStarRecordRef_GetCommContext(void* self);              // 0x00ce6950
-void* __cdecl SP_NounManager(int);                                    // 0x00b3d300
-int   __cdecl FUN_00b1f9d0();                                         // 0x00b1f9d0
-void* __cdecl SP_RelationshipManager(...);                            // 0x00b3d2c0
-int   __cdecl FUN_00ba3f90(void* self, int);                          // 0x00ba3f90
-char  __cdecl FUN_00c8eb50(void* obj, int* out);                      // 0x00c8eb50
-void* __cdecl FUN_00bef950(int* obj);                                 // 0x00bef950
-void* __cdecl FUN_00c0bc00(void* obj, int a);                         // 0x00c0bc00
-char  __cdecl FUN_00c0c0e0(void* obj);                                // 0x00c0c0e0
-char  __cdecl FUN_00c0c100(void* obj);                                // 0x00c0c100
+struct cStarRecordRef_s00ba_5650 { void* FUN_00ce6950(); };          // 0x00ce6950 GetCommContext (thiscall)
+cStarRecordRef_s00ba_5650* FUN_010212a0();                            // 0x010212a0
+void* SP_RelationshipManager();                                       // 0x00b3d2c0 (no arguments)
+struct cPlanetQuery_s00ba_5650 { int FUN_00ba3f90(int* coords, int a, int b); };  // 0x00ba3f90 (thiscall)
+cPlanetQuery_s00ba_5650* FUN_00b3d4c0();                              // 0x00b3d4c0 (no arguments)
 int   __cdecl FUN_00fc2080(float, float);                             // 0x00fc2080
 extern "C" int __cdecl FUN_00b8d8e0(void);                          // 0x00b8d8e0 (thiscall: this=ecx)
 extern "C" void __cdecl FUN_00b8dde0(void);                            // 0x00b8dde0 (thiscall: this=ecx)
@@ -195,10 +186,49 @@ struct cEmpire {
     int  mField10;      // +10
     char pad14[0x84 - 0x14];
     int  mField84;      // +84
+    void* FUN_00c30c80();                                   // 0x00c30c80 (thiscall)
+    cStarRecordRef_s00ba_5650* FUN_00c31730();              // 0x00c31730 GetHomePlanet (thiscall)
 };
+// the telemetry store: FUN_0067de90() takes no arguments and returns it
+struct TelemetryMode { int v; TelemetryMode(int m) : v(m) {} };   // passed by value
+struct TelemetryEntry {
+    void FUN_007eb820(int n);                               // 0x007eb820 (thiscall)
+};
+struct TelemetryStore {
+    TelemetryEntry* FUN_00ba5410(void* prov, TelemetryMode mode);      // 0x00ba5410 FindByField10
+    TelemetryEntry* FUN_00ba5470(void* prov, TelemetryKey key);        // 0x00ba5470 FindFirst10
+    TelemetryEntry* FUN_00ba54f0(void* prov, TelemetryKey key);        // 0x00ba54f0 FindFirst24
+    TelemetryEntry* FUN_00ba5570(void* prov, int planetID);            // 0x00ba5570 FindByField24
+    TelemetryEntry* FUN_007ec160(void* prov, int a);                   // 0x007ec160 add an entry
+};
+struct TelemetryObject {                                   // the noun the record describes
+    virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03();
+    virtual void slot04(); virtual void slot05(); virtual void slot06(); virtual void slot07();
+    virtual void slot08(); virtual void slot09(); virtual void slot0a(); virtual void slot0b();
+    virtual void slot0c(); virtual void slot0d(); virtual void slot0e(); virtual void slot0f();
+    virtual void slot10(); virtual void slot11(); virtual void slot12();
+    virtual int  GetPlanetID();                                        // +0x4c
+    virtual void slot14(); virtual void slot15(); virtual void slot16(); virtual void slot17();
+    virtual void slot18(); virtual void slot19(); virtual void slot1a(); virtual void slot1b();
+    virtual void slot1c(); virtual void slot1d(); virtual void slot1e(); virtual void slot1f();
+    virtual void slot20(); virtual void slot21(); virtual void slot22(); virtual void slot23();
+    virtual void** GetList();                                          // +0x90
+    char  FUN_00c8eb50(TelemetryKey* out);                             // 0x00c8eb50 (thiscall)
+    void* FUN_00bef950();                                              // 0x00bef950 (thiscall)
+};
+struct TelemetryParamSource {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
+    virtual void s0c(); virtual void s0d(); virtual void s0e(); virtual void s0f();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s1a(); virtual void s1b();
+    virtual void s1c(); virtual void s1d(); virtual void s1e();
+    virtual float GetParam();                                          // +0x7c
+};
+TelemetryStore* FUN_0067de90();                            // 0x0067de90 (returns [0x15fd948], no arguments)
 
-void* __cdecl FUN_00c30c80(cEmpire* obj);                             // 0x00c30c80
-void* __cdecl SP_cEmpire_GetHomePlanet(cEmpire* obj);                 // 0x00c31730
 
 // Provider container: +0x0c holds a base pointer whose [3] is the record array.
 static inline TelemetryRecord* RecOf(void* rec)
@@ -211,41 +241,45 @@ static inline TelemetryRecord* RecOf(void* rec)
 void* __cdecl FUN_00ba5650(int* coords, int modeType)
 {
     void* prov = FUN_00ba5220();
-    void* rec;
-    if (modeType == 7) {
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 7), 7, modeType);
-    } else if (modeType == 8) {
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 8), 8, modeType);
-    } else {
-        rec = FUN_00ba5470(FUN_0067de90((int)prov, coords[0], coords[1], coords[2]),
-                           (uint*)coords, coords[0], coords[1], coords[2]);
-    }
+    TelemetryEntry* rec;
+    if (modeType == 7)
+        rec = FUN_0067de90()->FUN_00ba5410(prov, TelemetryMode(modeType));
+    else if (modeType == 8)
+        rec = FUN_0067de90()->FUN_00ba5410(prov, TelemetryMode(modeType));
+    else
+        rec = FUN_0067de90()->FUN_00ba5470(prov, *(TelemetryKey*)coords);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
-        if (rec == 0)
-            return 0;
+        rec = FUN_0067de90()->FUN_007ec160(prov, 0);
+        rec->FUN_007eb820(0xc);
     }
-    void* gt = SP_GameTimeManager();
-    uint64_t t = FUN_00b316c0(gt);
-    TelemetryRecord* r = RecOf(rec);
-    r->mClock = (int)_aulldiv(t, 1000);
-    r->mKey1 = coords[1];
-    r->mKey0 = coords[0];
-    r->mKey2 = coords[2];
-    r->mModeType = modeType;
-    void* u = FUN_010212a0();
-    r->mComm = u ? cStarRecordRef_GetCommContext(u) : 0;
-    r->mKind = 1;
-    r->mColorID = (int)0xff576f79;
-    if (SP_GetCurrentGameMode() == 0x1654c10) {
-        r->mValue = -1;
-    } else {
-        void* e = SP_RelationshipManager((void*)coords, 0);
-        r->mValue = FUN_00ba3f90(e, 0);
+    if (rec != 0) {
+        int clock = (int)(SP_GameTimeManager()->FUN_00b316c0() / 1000);
+        RecOf(rec)->mClock = clock;
+        RecOf(rec)->mKey1 = coords[1];
+        RecOf(rec)->mKey0 = coords[0];
+        RecOf(rec)->mKey2 = coords[2];
+        RecOf(rec)->mModeType = modeType;
+        cStarRecordRef_s00ba_5650* u = FUN_010212a0();
+        RecOf(rec)->mComm = u ? u->FUN_00ce6950() : 0;
+        RecOf(rec)->mKind = 1;
+        RecOf(rec)->mColorID = (int)0xff576f79;
+        if (SP_GetCurrentGameMode() != 0x1654c10)
+        {
+            int value = FUN_00b3d4c0()->FUN_00ba3f90(coords, 0, 0);
+            RecOf(rec)->mValue = value;
+        }
+        else
+            RecOf(rec)->mValue = -1;
+        RecOf(rec)->mPlanetID = -1;
+        int flags = 1;
+        switch (SP_GetCurrentGameMode()) {
+        case 0x1654c04:
+        case 0x1654c05:
+            flags = 0;
+            break;
+        }
+        RecOf(rec)->mFlags = flags;
     }
-    r->mPlanetID = -1;
-    r->mFlags = (uint)(SP_GetCurrentGameMode() + 0xfe9ab3fc) <= 1u;
     return rec;
 }
 
@@ -267,124 +301,125 @@ void* __cdecl FUN_00ba57a0(TelemetrySource* obj, int mode)
 void* __cdecl FUN_00ba57f0(int* coords, int modeType)
 {
     void* prov = FUN_00ba5220();
-    void* rec = ((CursorProvider*)FUN_0067de90())
-                    ->FindFirst24((uint*)&prov, coords[0], coords[1], coords[2]);
+    TelemetryEntry* rec = FUN_0067de90()->FUN_00ba54f0(prov, *(TelemetryKey*)coords);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
-        if (rec == 0)
-            return 0;
+        rec = FUN_0067de90()->FUN_007ec160(prov, 0);
+        rec->FUN_007eb820(0xc);
     }
-    void* gt = SP_GameTimeManager();
-    uint64_t t = FUN_00b316c0(gt);
-    TelemetryRecord* r = RecOf(rec);
-    r->mClock = (int)_aulldiv(t, 1000);
-    r->mKey1 = coords[1];
-    r->mKey0 = coords[0];
-    r->mKey2 = coords[2];
-    r->mModeType = modeType;
-    void* u = FUN_010212a0();
-    r->mComm = u ? cStarRecordRef_GetCommContext(u) : 0;
-    r->mKind = 0;
-    r->mColorID = (int)0xff576f79;
-    r->mValue = -1;
-    r->mPlanetID = -1;
-    r->mFlags = 0;
+    if (rec != 0) {
+        int clock = (int)(SP_GameTimeManager()->FUN_00b316c0() / 1000);
+        RecOf(rec)->mClock = clock;
+        RecOf(rec)->mKey1 = coords[1];
+        RecOf(rec)->mKey0 = coords[0];
+        RecOf(rec)->mKey2 = coords[2];
+        RecOf(rec)->mModeType = modeType;
+        cStarRecordRef_s00ba_5650* u = FUN_010212a0();
+        RecOf(rec)->mComm = u ? u->FUN_00ce6950() : 0;
+        RecOf(rec)->mKind = 0;
+        RecOf(rec)->mColorID = (int)0xff576f79;
+        RecOf(rec)->mValue = -1;
+        RecOf(rec)->mPlanetID = -1;
+        RecOf(rec)->mFlags = 0;
+    }
     return rec;
 }
 
 // ---------------------------------------------------------------- 0x00ba58e0
 // @ 0x00ba58e0
-void* __cdecl FUN_00ba58e0(int* obj, int modeType)
+void* __cdecl FUN_00ba58e0(TelemetryObject* obj, int modeType)
 {
     if (obj == 0)
         return 0;
     void* prov = FUN_00ba5220();
-    int v = ((int (__thiscall*)(void*))((void**)*obj)[0x13])(obj);
-    void* rec;
+    int v = obj->GetPlanetID();
+    TelemetryEntry* rec;
     if (modeType == 7)
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 7), 7, modeType);
+        rec = FUN_0067de90()->FUN_00ba5410(prov, TelemetryMode(modeType));
     else
-        rec = ((void*(__thiscall*)(void*, int))FUN_00ba5570)(FUN_0067de90((int)prov, v), v);
+        rec = FUN_0067de90()->FUN_00ba5570(prov, v);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
-        if (rec == 0)
-            return 0;
+        rec = FUN_0067de90()->FUN_007ec160(prov, 0);
+        rec->FUN_007eb820(0xc);
     }
-    void* gt = SP_GameTimeManager();
-    uint64_t t = FUN_00b316c0(gt);
-    TelemetryRecord* r = RecOf(rec);
-    r->mClock = (int)_aulldiv(t, 1000);
-    int v3[3] = { 0, 0, 0 };
-    if (FUN_00c8eb50(obj, v3)) {
-        r->mKey1 = v3[1];
-        r->mKey0 = v3[0];
-        r->mKey2 = v3[2];
+    if (rec != 0) {
+        int clock = (int)(SP_GameTimeManager()->FUN_00b316c0() / 1000);
+        RecOf(rec)->mClock = clock;
+        TelemetryKey key = { 0, 0, 0 };
+        if (obj->FUN_00c8eb50(&key)) {
+            RecOf(rec)->mKey1 = key.y;
+            RecOf(rec)->mKey0 = key.x;
+            RecOf(rec)->mKey2 = key.z;
+        }
+        RecOf(rec)->mModeType = modeType;
+        cStarRecordRef_s00ba_5650* u = FUN_010212a0();
+        RecOf(rec)->mComm = u ? u->FUN_00ce6950() : 0;
+        RecOf(rec)->mKind = 2;
+        RecOf(rec)->mColorID = ((int*)obj)[0x8d];
+        int value = ((RelationshipManager*)SP_RelationshipManager())->GetRelationLevel(
+            v, GetNounManager()->GetEmpireID(), 1);
+        RecOf(rec)->mValue = value;
+        void** lst = obj->GetList();
+        void** end = (void**)lst[1];
+        if (lst[0] != end) {
+            float param = ((TelemetryParamSource*)end[-1])->GetParam();
+            RecOf(rec)->mParam = param;
+        }
+        int planetID = obj->GetPlanetID();
+        RecOf(rec)->mPlanetID = planetID;
+        RecOf(rec)->mFlags = 1;
     }
-    r->mModeType = modeType;
-    void* u = FUN_010212a0();
-    r->mComm = u ? cStarRecordRef_GetCommContext(u) : 0;
-    r->mKind = 2;
-    r->mColorID = obj[0x8d];
-    void* nm = SP_NounManager(1);
-    int emp = FUN_00b1f9d0();
-    r->mValue = ((RelationshipManager*)SP_RelationshipManager((void*)v, emp))->GetRelationLevel(v, emp, 1);
-    void* lst = ((int* (__thiscall*)(void*))((void**)*obj)[0x24])(obj);
-    if (*(int*)lst != *(int*)((char*)lst + 4)) {
-        void* p = *(void**)(*(int*)((char*)lst + 4) - 4);
-        r->mParam = ((float (__thiscall*)(void*))((void**)*(void**)p)[0x1f])(p);
-    }
-    r->mPlanetID = v;
-    r->mFlags = 1;
     return rec;
 }
 
 // ---------------------------------------------------------------- 0x00ba5a60
 // @ 0x00ba5a60
-void* __cdecl FUN_00ba5a60(int* obj, int modeType)
+void* __cdecl FUN_00ba5a60(TelemetryObject* obj, int modeType)
 {
     if (obj == 0)
         return 0;
-    if (SP_RelationshipManager((void*)0, 0) == 0)
+    if (SP_RelationshipManager() == 0)
         return 0;
     void* prov = FUN_00ba5220();
-    int v = ((int (__thiscall*)(void*))((void**)*obj)[0x13])(obj);
-    void* rec;
+    int v = obj->GetPlanetID();
+    TelemetryEntry* rec;
     if (modeType == 7)
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 7), 7, modeType);
+        rec = FUN_0067de90()->FUN_00ba5410(prov, TelemetryMode(modeType));
     else
-        rec = ((void*(__thiscall*)(void*, int))FUN_00ba5570)(FUN_0067de90((int)prov, v), v);
+        rec = FUN_0067de90()->FUN_00ba5570(prov, v);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
-        if (rec == 0)
-            return 0;
+        rec = FUN_0067de90()->FUN_007ec160(prov, 0);
+        rec->FUN_007eb820(0xc);
     }
-    void* gt = SP_GameTimeManager();
-    uint64_t t = FUN_00b316c0(gt);
-    TelemetryRecord* r = RecOf(rec);
-    r->mClock = (int)_aulldiv(t, 1000);
-    void* s = FUN_00bef950(obj);
-    int* v3 = s ? (int*)((char*)s + 0x504) : (int*)0;
-    if (!s) {
-        static int zero[3] = { 0, 0, 0 };
-        v3 = zero;
+    if (rec != 0) {
+        int clock = (int)(SP_GameTimeManager()->FUN_00b316c0() / 1000);
+        RecOf(rec)->mClock = clock;
+        void* s = obj->FUN_00bef950();
+        TelemetryKey zero;
+        const TelemetryKey* k;
+        if (s) {
+            k = (TelemetryKey*)((char*)s + 0x504);
+        } else {
+            zero.x = 0;
+            zero.y = 0;
+            zero.z = 0;
+            k = &zero;
+        }
+        TelemetryKey key = *k;
+        RecOf(rec)->mKey1 = key.y;
+        RecOf(rec)->mKey0 = key.x;
+        RecOf(rec)->mKey2 = key.z;
+        RecOf(rec)->mModeType = modeType;
+        cStarRecordRef_s00ba_5650* u = FUN_010212a0();
+        RecOf(rec)->mComm = u ? u->FUN_00ce6950() : 0;
+        RecOf(rec)->mKind = 4;
+        RecOf(rec)->mColorID = ((int*)obj)[0x10];
+        RecOf(rec)->mParam = -1.0f;
+        int value = ((RelationshipManager*)SP_RelationshipManager())->GetRelationLevel(
+            v, GetNounManager()->GetEmpireID(), 1);
+        RecOf(rec)->mValue = value;
+        RecOf(rec)->mPlanetID = v;
+        RecOf(rec)->mFlags = 1;
     }
-    r->mKey1 = v3[1];
-    r->mKey0 = v3[0];
-    r->mKey2 = v3[2];
-    r->mModeType = modeType;
-    void* u = FUN_010212a0();
-    r->mComm = u ? cStarRecordRef_GetCommContext(u) : 0;
-    r->mKind = 4;
-    r->mColorID = obj[0x10];
-    r->mParam = -1.0f;
-    void* nm = SP_NounManager(1);
-    int emp = FUN_00b1f9d0();
-    r->mValue = ((RelationshipManager*)SP_RelationshipManager((void*)v, emp))->GetRelationLevel(v, emp, 1);
-    r->mPlanetID = v;
-    r->mFlags = 1;
     return rec;
 }
 
@@ -396,46 +431,50 @@ void* __cdecl FUN_00ba5bc0(cEmpire* obj, int modeType)
         return 0;
     void* prov = FUN_00ba5220();
     int field84 = obj->mField84;
-    void* rec;
+    TelemetryEntry* rec;
     if (modeType == 7)
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 7), 7, modeType);
+        rec = FUN_0067de90()->FUN_00ba5410(prov, TelemetryMode(modeType));
     else
-        rec = ((void*(__thiscall*)(void*, int))FUN_00ba5570)(FUN_0067de90((int)prov, field84), field84);
+        rec = FUN_0067de90()->FUN_00ba5570(prov, field84);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
-        if (rec == 0)
-            return 0;
+        rec = FUN_0067de90()->FUN_007ec160(prov, 0);
+        rec->FUN_007eb820(0xc);
     }
-    void* gt = SP_GameTimeManager();
-    uint64_t t = FUN_00b316c0(gt);
-    TelemetryRecord* r = RecOf(rec);
-    r->mClock = (int)_aulldiv(t, 1000);
-    void* s = FUN_00c30c80(obj);
-    int* v3 = s ? (int*)((char*)s + 0x504) : (int*)0;
-    if (!s) {
-        static int zero[3] = { 0, 0, 0 };
-        v3 = zero;
+    if (rec != 0) {
+        int clock = (int)(SP_GameTimeManager()->FUN_00b316c0() / 1000);
+        RecOf(rec)->mClock = clock;
+        void* s = obj->FUN_00c30c80();
+        TelemetryKey zero;
+        const TelemetryKey* k;
+        if (s) {
+            k = (TelemetryKey*)((char*)s + 0x504);
+        } else {
+            zero.x = 0;
+            zero.y = 0;
+            zero.z = 0;
+            k = &zero;
+        }
+        TelemetryKey key = *k;
+        RecOf(rec)->mKey1 = key.y;
+        RecOf(rec)->mKey0 = key.x;
+        RecOf(rec)->mKey2 = key.z;
+        RecOf(rec)->mModeType = modeType;
+        cStarRecordRef_s00ba_5650* home = obj->FUN_00c31730();
+        if (home) {
+            void* comm = home->FUN_00ce6950();
+            RecOf(rec)->mComm = comm;
+        }
+        RecOf(rec)->mKind = 5;
+        RecOf(rec)->mColorID = obj->mField10;
+        RecOf(rec)->mParam = -1.0f;
+        int val = 4;
+        if (modeType != 7)
+            val = ((RelationshipManager*)SP_RelationshipManager())->GetRelationLevel(
+                field84, GetNounManager()->GetEmpireID(), 1);
+        RecOf(rec)->mValue = val;
+        RecOf(rec)->mPlanetID = obj->mField84;
+        RecOf(rec)->mFlags = 1;
     }
-    r->mKey1 = v3[1];
-    r->mKey0 = v3[0];
-    r->mKey2 = v3[2];
-    r->mModeType = modeType;
-    void* home = SP_cEmpire_GetHomePlanet(obj);
-    if (home)
-        r->mComm = cStarRecordRef_GetCommContext(home);
-    r->mKind = 5;
-    r->mColorID = obj->mField10;
-    r->mParam = -1.0f;
-    int val = 4;
-    if (modeType != 7) {
-        void* nm = SP_NounManager(1);
-        int emp = FUN_00b1f9d0();
-        val = ((RelationshipManager*)SP_RelationshipManager((void*)field84, emp))->GetRelationLevel(field84, emp, 1);
-    }
-    r->mValue = val;
-    r->mPlanetID = obj->mField84;
-    r->mFlags = 1;
     return rec;
 }
 
@@ -474,34 +513,55 @@ void __cdecl FUN_00ba5df0(int* a, int* b)
 }
 
 // ---------------------------------------------------------------- 0x00ba5e10
+struct TelemetryCreatureSub {                                 // embedded at creature+0x5a8
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
+    virtual void s0c(); virtual void s0d(); virtual void s0e(); virtual void s0f();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(); virtual void s15();
+    virtual float GetParam();                                          // +0x58
+};
+struct TelemetryCreature {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
+    virtual void s0c(); virtual void s0d(); virtual void s0e(); virtual void s0f();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int  GetPlanetID();                                        // +0x4c
+    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s1a(); virtual void s1b();
+    virtual void s1c(); virtual void s1d(); virtual void s1e();
+    virtual float GetParam();                                          // +0x7c
+    int*  FUN_00c0bc00();                                              // 0x00c0bc00 coordinates (thiscall)
+    char  FUN_00c0c0e0();                                              // 0x00c0c0e0 (thiscall)
+    char  FUN_00c0c100();                                              // 0x00c0c100 (thiscall)
+    char  pad04[0x5a8 - 4];
+    TelemetryCreatureSub mSub;                                         // +0x5a8
+};
 // @ 0x00ba5e10
-void* __cdecl FUN_00ba5e10(int* obj, int a)
+void* __cdecl FUN_00ba5e10(TelemetryCreature* obj, int a)
 {
     if (obj == 0)
         return 0;
-    int v = (int)FUN_00c0bc00(obj, a);
-    void* rec = FUN_00ba5650((int*)&v, v);
+    void* rec = FUN_00ba5650(obj->FUN_00c0bc00(), a);
     if (rec == 0)
         return rec;
-    *(int*)((char*)RecOf(rec) + 0x24) =
-        ((int (__thiscall*)(void*))((void**)*obj)[0x13])(obj);
-    if (FUN_00c0c0e0(obj)) {
-        void* p = (void*)obj[0x16a];
-        *(float*)((char*)RecOf(rec) + 0x2c) =
-            ((float (__thiscall*)(void*))((void**)*(void**)p)[0x16])(p);
-        *(int*)((char*)RecOf(rec) + 0x1c) = 2;
-        return rec;
+    int planetID = obj->GetPlanetID();
+    RecOf(rec)->mPlanetID = planetID;
+    int kind = 1;
+    float param;
+    if (obj->FUN_00c0c0e0()) {
+        kind = 2;
+        param = obj->mSub.GetParam();
+    } else if (obj->FUN_00c0c100()) {
+        kind = 3;
+        param = obj->mSub.GetParam();
+    } else {
+        param = obj->GetParam();
     }
-    if (FUN_00c0c100(obj)) {
-        void* p = (void*)obj[0x16a];
-        *(float*)((char*)RecOf(rec) + 0x2c) =
-            ((float (__thiscall*)(void*))((void**)*(void**)p)[0x16])(p);
-        *(int*)((char*)RecOf(rec) + 0x1c) = 3;
-        return rec;
-    }
-    *(float*)((char*)RecOf(rec) + 0x2c) =
-        ((float (__thiscall*)(void*))((void**)*obj)[0x1f])(obj);
-    *(int*)((char*)RecOf(rec) + 0x1c) = 1;
+    RecOf(rec)->mParam = param;
+    RecOf(rec)->mColorID = kind;
     return rec;
 }
 

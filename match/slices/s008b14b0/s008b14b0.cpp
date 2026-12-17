@@ -468,23 +468,22 @@ int CmapLookup(PFRClass* p, uint16 key, int* out)
 
 // @ 0x008b1cd0
 // original: this in esi.
-void SetupTCB(PFRClass* p)
+static __declspec(noinline) void SetupTCB(PFRClass* p)
 {
-    int a = util_FixMul(p->fd0, p->fb4);
-    int b = util_FixMul(p->fc8, p->fb0);
-    p->m[0] = a + b;
-    a = util_FixMul(p->fd4, p->fb4);
-    b = util_FixMul(p->fcc, p->fb0);
-    p->m[1] = a + b;
-    a = util_FixMul(p->fd0, p->fbc);
-    b = util_FixMul(p->fc8, p->fb8);
-    p->m[2] = a + b;
-    a = util_FixMul(p->fd4, p->fbc);
-    b = util_FixMul(p->fcc, p->fb8);
-    p->m[3] = a + b;
+    p->m[0] = util_FixMul(p->fd0, p->fb4) + util_FixMul(p->fc8, p->fb0);
+    p->m[1] = util_FixMul(p->fd4, p->fb4) + util_FixMul(p->fcc, p->fb0);
+    p->m[2] = util_FixMul(p->fd0, p->fbc) + util_FixMul(p->fc8, p->fb8);
+    p->m[3] = util_FixMul(p->fd4, p->fbc) + util_FixMul(p->fcc, p->fb8);
     p->m[4] = 0;
     p->m[5] = 0;
 }
+
+// same-TU stand-in caller: gives cl a call site, so it picks the static-helper register convention
+void SetupTCB_caller(PFRClass* p)
+{
+    SetupTCB(p);
+}
+
 
 // @ 0x008b1db0
 // original: this in esi, arg1 in eax, arg2 in ecx, arg3/arg4 on the stack.

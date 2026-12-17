@@ -321,6 +321,15 @@ struct PropListCtor { PropListCtor* FUN_006a1c40(); };         // 0x006a1c40 (cP
 struct SaveBootstrapT { void FUN_00b28ec0(const wchar_t* name, uint8_t flag); };  // 0x00b28ec0 (ret 8)
 extern "C" SimSingletonT* g_167a60c;                           // 0x0167a60c
 
+
+// the local string also carries its allocator word (0x10 bytes)
+struct WideStrA : WideStr { void* mAlloc; };
+static inline uint32_t ModeVecCount(NounMgr* nm)
+{
+    GDVec* v = (GDVec*)nm->GetGameDataVector((void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00acdff0,
+                                             (void*)&FUN_00b1e500, (void*)&g_18c43e8);
+    VecView* view = (VecView*)&v->mBegin; return (uint32_t)(view->mEnd - view->mBegin); }
+
 // @ 0x00b294c0
 uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8_t flag)
 {
@@ -336,7 +345,7 @@ uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8
         if (src != &g_167df60)
             g_167df60.assign(src->mBegin, src->mEnd);
 
-        WideStr joined;
+        WideStrA joined;   // eastl::string16 local: begin/end/cap plus the allocator word
         WideStr* r = (WideStr*)PathJoinv(&joined, &g_167df60, g_u__spo_15689a8);
         if (r != &g_167df60)
             g_167df60.assign(r->mBegin, r->mEnd);
@@ -366,18 +375,7 @@ uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8
         ((TEmit)(*(void***)ms)[5])(ms, 0x680c633, g_167df60.mBegin, 0);
     }
 
-    bool rebuild = true;
-    if (GetCurrentGameMode() == (uint32_t)g_mode1654c04)
-    {
-        NounMgr* nm = NounManager();
-        GDVec* v = (GDVec*)nm->GetGameDataVector((void*)&FUN_00cd7d10,
-                                                 (void*)&FUN_00d3d420,
-                                                 (void*)&FUN_00acdff0,
-                                                 (void*)&FUN_00b1e500,
-                                                 (void*)&g_18c43e8);
-        rebuild = (uint32_t)(v->mEnd - v->mBegin) > 1;
-    }
-    if (rebuild)
+    if (GetCurrentGameMode() != (uint32_t)g_mode1654c04 || ModeVecCount(NounManager()) > 1)
     {
         SimSingletonT* s = g_167a60c;
         if (s == 0)
@@ -394,13 +392,14 @@ uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8
     if (flag != 0)
     {
         PlanetsSelT* planets = (PlanetsSelT*)StarManagerSave()->FUN_00bb9950();
-        switch (GetCurrentGameMode() - (uint32_t)g_mode1654c00)
+        // the game-mode ids are the plain numbers 0x1654c00.. (not addresses); retail switches on them directly
+        switch (GetCurrentGameMode())
         {
-        case 0: planets->FUN_00bb9ad0(1); planets->FUN_00bb9b00(0x80, 1); break;
-        case 1: planets->FUN_00bb9ad0(1); planets->FUN_00bb9b00(0x80, 0); break;
-        case 2: planets->FUN_00bb9ad0(2); planets->FUN_00bb9b00(0x80, 0); break;
-        case 4: planets->FUN_00bb9ad0(4); planets->FUN_00bb9b00(0x80, 0); break;
-        case 5: planets->FUN_00bb9ad0(5); planets->FUN_00bb9b00(0x80, 0); break;
+        case 0x1654c00: planets->FUN_00bb9ad0(1); planets->FUN_00bb9b00(0x80, 1); break;
+        case 0x1654c01: planets->FUN_00bb9ad0(1); planets->FUN_00bb9b00(0x80, 0); break;
+        case 0x1654c02: planets->FUN_00bb9ad0(2); planets->FUN_00bb9b00(0x80, 0); break;
+        case 0x1654c04: planets->FUN_00bb9ad0(4); planets->FUN_00bb9b00(0x80, 0); break;
+        case 0x1654c05: planets->FUN_00bb9ad0(5); planets->FUN_00bb9b00(0x80, 0); break;
         }
         planets->FUN_00bb9b00(2, 1);
         HomeObj* h = (HomeObj*)FUN_01021370v();
@@ -412,12 +411,22 @@ uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8
 
     {
         PlanetModelObj* pm = PlanetModelV();
-        if (flag == 0)
+        if (flag != 0)
         {
             if (pm->mp24 != 0)
             {
-                ((PlanetIface*)PlanetModelV()->mp24)->v80();
-                uint32_t key = ((PlanetIface*)PlanetModelV()->mp24)->v08();
+                PlanetModelObj* m = PlanetModelV();
+                m->mp24->v84();
+            }
+        }
+        else
+        {
+            if (pm->mp24 != 0)
+            {
+                PlanetModelObj* m = PlanetModelV();
+                m->mp24->v80();
+                PlanetModelObj* m2 = PlanetModelV();
+                uint32_t key = ((PlanetIface*)m2->mp24)->v08();
                 PropListIface* list = (PropListIface*)FUN_00f473a0(0x38, (const char*)g_str145ed5c, 0, 0, 0, 0);
                 list = list ? (PropListIface*)((PropListCtor*)list)->FUN_006a1c40() : 0;
                 if (list != 0)
@@ -428,10 +437,6 @@ uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8
                 list->v04();
             }
         }
-        else if (pm->mp24 != 0)
-        {
-            ((PlanetIface*)PlanetModelV()->mp24)->v84();
-        }
     }
 
     ((SaveBootstrapT*)self)->FUN_00b28ec0(g_167df60.mBegin, flag);
@@ -439,9 +444,9 @@ uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8
 
     if (flag != 0)
     {
-        if (StarManagerSave()->FUN_00baad00() == 0)
-            return 0;
-        return ((GameModeSaveT*)self)->FUN_00b28750();
+        if (StarManagerSave()->FUN_00baad00() != 0)
+            return ((GameModeSaveT*)self)->FUN_00b28750();
+        return 0;
     }
     return 1;
 }

@@ -287,6 +287,7 @@ struct StarSystem : Base0, IMessageListener {
     __declspec(noalias) void SetupPlanet(PlanetObj* p, PtrVec* out);        // 0x00bb5b70
     void Shutdown();                                    // 0x00bb7250
     void ActivatePlanet(PlanetObj* p);                  // 0x00bb7510
+    void ActivateEntry(PlanetObj* p);                   // inlined into 0x00bb7620
     void ActivateAllPlanets();                          // 0x00bb7620
     void InitEffects();                                 // 0x00bb7820
     void Init();
@@ -490,59 +491,43 @@ void StarSystem::ActivatePlanet(PlanetObj* p)
         local->ReleaseObj();
 }
 
+StarCtx* StarCtxInstance();                                          // 0x00b3d360 (no this)
+
+__forceinline void StarSystem::ActivateEntry(PlanetObj* p)
+{
+    StarCtx* ctx = StarCtxInstance();
+    PlanetObj* local = 0;
+    if (p->mbAC == 0)
+        ActivateOne(p);
+    uint32_t id = p->GetId(0);
+    GetOrActivatePlanet(id, &local);
+    PtrVec vec;
+    vec.mpBegin = 0;
+    vec.mpEnd = 0;
+    vec.mpCap = 0;
+    SetupPlanet(p, &vec);
+    if (vec.mpBegin != vec.mpEnd)
+        ctx->Register((PlanetObj*)vec.mpBegin[0]);
+    for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
+        if (*r)
+            ((RefCounted*)*r)->ReleaseObj();
+    }
+    if (vec.mpBegin && ((PtrHeader*)vec.mpBegin - 1)->mnCapacity != 0)
+        OpDelete(vec.mpBegin);
+    if (local)
+        local->ReleaseObj();
+}
+
 // @ 0x00bb7620
 void StarSystem::ActivateAllPlanets()
 {
-    int count = (int)(mPlanetsA.mpEnd - mPlanetsA.mpBegin);
-    for (int i = 0; i < count; ++i) {
-        PlanetObj* p = (PlanetObj*)mPlanetsA.mpBegin[i];
-        StarCtx* ctx = GetCtx();
-        PlanetObj* local = 0;
-        if (p->mbAC == 0)
-            ActivateOne(p);
-        uint32_t id = p->GetId(0);
-        GetOrActivatePlanet(id, &local);
-        PtrVec vec;
-        vec.mpBegin = 0;
-        vec.mpEnd = 0;
-        vec.mpCap = 0;
-        SetupPlanet(p, &vec);
-        if (vec.mpBegin != vec.mpEnd)
-            ctx->Register((PlanetObj*)vec.mpBegin[0]);
-        for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
-            if (*r)
-                ((RefCounted*)*r)->ReleaseObj();
-        }
-        if (vec.mpBegin && ((PtrHeader*)vec.mpBegin - 1)->mnCapacity != 0)
-            OpDelete(vec.mpBegin);
-        if (local)
-            local->ReleaseObj();
-    }
-    int count2 = (int)(mPlanetsB.mpEnd - mPlanetsB.mpBegin);
-    for (int i = 0; i < count2; ++i) {
-        PlanetObj* p = (PlanetObj*)mPlanetsB.mpBegin[i];
-        StarCtx* ctx = GetCtx();
-        PlanetObj* local = 0;
-        if (p->mbAC == 0)
-            ActivateOne(p);
-        uint32_t id = p->GetId(0);
-        GetOrActivatePlanet(id, &local);
-        PtrVec vec;
-        vec.mpBegin = 0;
-        vec.mpEnd = 0;
-        vec.mpCap = 0;
-        SetupPlanet(p, &vec);
-        if (vec.mpBegin != vec.mpEnd)
-            ctx->Register((PlanetObj*)vec.mpBegin[0]);
-        for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
-            if (*r)
-                ((RefCounted*)*r)->ReleaseObj();
-        }
-        if (vec.mpBegin && ((PtrHeader*)vec.mpBegin - 1)->mnCapacity != 0)
-            OpDelete(vec.mpBegin);
-        if (local)
-            local->ReleaseObj();
-    }
+    unsigned i = 0;
+    unsigned count = (unsigned)(mPlanetsA.mpEnd - mPlanetsA.mpBegin);
+    for (; i < count; ++i)
+        ActivateEntry((PlanetObj*)mPlanetsA.mpBegin[i]);
+    count = (unsigned)(mPlanetsB.mpEnd - mPlanetsB.mpBegin);
+    for (i = 0; i < count; ++i)
+        ActivateEntry((PlanetObj*)mPlanetsB.mpBegin[i]);
 }
 
 // @ 0x00bb7820

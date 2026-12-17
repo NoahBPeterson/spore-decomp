@@ -11,6 +11,9 @@
 
 namespace EA { namespace Audio { namespace Eapd {
 
+// a {hash, name} symbol pair passed by value (CreateCanvas 0xa655f0)
+struct SymPair_a655f0 { uint32_t a, b; };
+
 // ---------------------------------------------------------------------------
 // NamedAllocator / FixedPool (the node pool embedded in a Hashtable at +0x1c)
 // ---------------------------------------------------------------------------
@@ -141,8 +144,8 @@ public:
     void*  AllocBuckets(uint32_t n);                             // 0xa65830
     void*  AllocBuckets20(uint32_t n);                           // 0xa65960
     void*  Find(void** out, const uint32_t* key);                // 0xa3b2c0
-    void*  Rehash16(uint32_t newCount);                          // 0xa658b0
-    void*  Rehash20(uint32_t newCount);                          // 0xa659e0
+    void   Rehash16(uint32_t newCount);                          // 0xa658b0
+    void   Rehash20(uint32_t newCount);                          // 0xa659e0
     void*  EraseFn(void* out, void* node, void** bucket);        // 0xa65b10
     void*  AllocNode(const void* value);                         // 0xa65c70
     bool   InitPool10(uint32_t a, uint32_t b, uint32_t c);       // 0xa65db0
@@ -222,7 +225,9 @@ public:
     uint32_t   mCurId;       // +0xe4
     uint32_t   mCurId2;      // +0xe8
 
-    __declspec(noinline) uint32_t CreateCanvas(void* a2, void* a3, uint32_t a4, uint32_t a5); // 0xa655f0
+    __declspec(noinline) uint32_t CreateCanvas(SymPair_a655f0 name, SymPair_a655f0 file); // 0xa655f0
+    // the same function as CanvasOrId (0xa657a0) calls it: the two pairs flattened to four words
+    __declspec(noinline) uint32_t CreateCanvas(void* a2, void* a3, uint32_t a4, uint32_t a5);
     bool       CanvasOrId(void* a2, void* a3, uint32_t* out); // 0xa657a0
     bool       RemoveInstance(uint32_t id);                   // 0xa65cd0
     void*      FindInstance(uint32_t id);                     // 0xa65d60

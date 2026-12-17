@@ -463,65 +463,112 @@ void __fastcall FUN_00f41300(int self) {
 // ===========================================================================
 // 0x00f414b0 -- re-validate every listed surface node
 // ===========================================================================
+// The surface-node registry that 0x00f414b0 walks (the fastcall placeholders above, as thiscall members).
+struct SNInfoW { char pad[4]; unsigned flags; char pad8[0x54]; char m5c; };
+struct SNInfo { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+                virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+                virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+                virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+                virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+                virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+                virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+                virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+                virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+                virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+                virtual void va0(); virtual void va4(); virtual void va8();
+                virtual SNInfoW* GetW();                                  // +0xac
+                char pad[0x6a]; char m6e; };
+SNInfo* __cdecl SNInfoOf(void* noun);                                     // 0x00b18e00
+struct SNFlags {
+    unsigned v;
+    bool Test(int bit) const { return (v >> bit) & 1; }
+    void Set(unsigned mask, bool on) { if (on) v |= mask; else v &= ~mask; }
+    bool Any() const { return Test(4) || Test(1) || Test(2); }
+};
+struct SNNode {                                                           // node record +4 inside a 0x238 slot
+    char IsHidden();                                                      // 0x00edfde0
+    char pad[0x224];
+    SNFlags mFlags;                                                       // +0x224
+    unsigned mKey;                                                        // +0x228
+};
+struct SNSlot { SNFlags mHead; SNNode mNode; char pad[0x238 - 4 - sizeof(SNNode)]; };
+struct SNStore { char pad[0x2c10]; SNSlot* mBegin; SNSlot* mEnd; char pad2[0xc]; unsigned mFirst;
+    SNSlot* begin() { SNSlot* r; unsigned i = mFirst; if (i < 0x3fffffff) r = mBegin + i; else r = mEnd; return r; }
+    SNSlot* end() { return mEnd; } };
+struct SNAvatars { void* GetAvatar(); };                                   // 0x00b1fdb0
+SNAvatars* __cdecl SNAvatarMgr();                                         // 0x00b3d300
+struct SNHashNode { unsigned key; void* value; };
+struct SNIter { SNHashNode* node; SNHashNode** bucket; };
+struct SNHash { void* pad; SNHashNode** mBuckets; unsigned mBucketCount;
+                SNIter* find(SNIter* out, const unsigned* key);           // 0x00645ed0
+                void* Lookup(const unsigned& key)
+                {
+                    void* r = 0;
+                    SNIter it;
+                    find(&it, &key);
+                    if (mBuckets[mBucketCount] != it.node)
+                        r = it.node->value;
+                    return r;
+                } };
+struct SNRegistry {
+    char pad[0x10];
+    SNStore* mStore;                                                      // +0x10
+    char pad14[0x8c - 0x14];
+    SNNode* mCurrent;                                                     // +0x8c
+    char pad90[0xb0 - 0x90];
+    SNHash mNouns;                                                        // +0xb0
+    char Validate(SNNode* node, int a, int b, int c);                     // 0x00f40ed0
+    void* NounOf(SNNode* node);                                           // 0x00f3d780
+    char ShowNoun(void* noun, bool show);                                 // 0x00f3bbd0
+    bool RefreshAll();
+};
+
 // @ 0x00f414b0
-bool __fastcall FUN_00f414b0(int self) {
-    int cur = *(int*)(self + 0x8c);
-    bool okAll = 1;
-    if (cur && ((*(unsigned*)(cur + 0x224) >> 2) & 1)) {
-        char ok = FUN_00f40ed0(self, 0, cur, 0, 0, 0);
-        if (!ok) *(unsigned*)(cur + 0x224) |= 4;
-        else *(unsigned*)(cur + 0x224) &= 0xfffffffb;
-        void* n = FUN_00f3d780((void*)self, 0, (void*)cur);
-        if (n) {
-            char c = FUN_00edfde0((void*)cur, 0);
-            FUN_00f3bbd0((void*)self, 0, n, c == 0);
-        }
-        okAll = ok;
+bool SNRegistry::RefreshAll()
+{
+    bool okAll = true;
+    if (mCurrent && mCurrent->mFlags.Test(2)) {
+        char ok = Validate(mCurrent, 0, 0, 0);
+        mCurrent->mFlags.Set(4, !ok);
+        void* noun = NounOf(mCurrent);
+        if (noun)
+            ShowNoun(noun, mCurrent->IsHidden() == 0);
+        okAll = ok != 0;
     }
-    int* mgr = *(int**)(self + 0x10);
-    unsigned cnt = *(unsigned*)((char*)mgr + 0x2c24);
-    unsigned char* endp = *(unsigned char**)((char*)mgr + 0x2c14);
-    unsigned char* p = (cnt < 0x3fffffff)
-        ? (unsigned char*)(cnt * 0x238 + *(int*)((char*)mgr + 0x2c10))
-        : endp;
-    if (p == endp) return okAll;
-    for (;;) {
-        unsigned flags = *(unsigned*)(p + 0x228);
-        unsigned char* np = p + 4;
-        if ((flags >> 2) & 1) {
-            char ok = FUN_00f40ed0(self, 0, (int)np, 0, 0, 0);
-            if (!ok) *(unsigned*)(np + 0x224) |= 4;
-            else *(unsigned*)(np + 0x224) &= 0xfffffffb;
-            void* a;
-            if (np == (unsigned char*)*(int*)(self + 0x8c)) {
-                a = FUN_00b1fdb0(FUN_00b3d300(), 0);
+    SNSlot* p = mStore->begin();
+    SNSlot* end = mStore->end();
+    while (end != p) {
+        SNNode* node = &p->mNode;
+        if (node->mFlags.Test(2)) {
+            char ok = Validate(node, 0, 0, 0);
+            node->mFlags.Set(4, !ok);
+            void* noun;
+            if (node == mCurrent) {
+                noun = SNAvatarMgr()->GetAvatar();
             } else {
-                Iter8 it;
-                FUN_00645ed0((char*)self + 0xb0, 0, &it, np + 0x228);
-                a = (*(int*)((char*)self + 0xb4)
-                     + *(int*)((char*)self + 0xb8) * 4 == (int)it.node) ? 0 : *(void**)((char*)it.node + 4);
+                noun = mNouns.Lookup(node->mKey);
             }
-            if (a) {
-                unsigned nf = *(unsigned*)(np + 0x224);
-                int anyf = ((nf >> 4) & 1) || ((nf >> 1) & 1) || ((nf >> 2) & 1);
-                void* info = FUN_00b18e00((int)a);
-                *(char*)((char*)info + 0x6e) = anyf ? 1 : 0;
-                void* w = vc_p(info, 0xac);
+            if (noun) {
+                bool hide = node->mFlags.Any() == false;
+                SNInfo* info = SNInfoOf(noun);
+                info->m6e = !hide;
+                SNInfoW* w = info->GetW();
                 if (w) {
-                    if (!anyf) *(unsigned*)((char*)w + 4) &= 0xfffffff7;
-                    else { *(unsigned*)((char*)w + 4) |= 8; *(char*)((char*)w + 0x5c) = 1; }
+                    if (!hide) {
+                        w->flags |= 8;
+                        w->m5c = 1;
+                    } else {
+                        w->flags &= ~8u;
+                    }
                 }
             }
-            okAll = (okAll && ok) ? 1 : 0;
+            okAll = okAll && ok != 0;
         }
-        for (;;) {
-            unsigned f = *(unsigned*)p;
-            p += 0x238;
-            if ((f >> 30) & 1) break;
-            if ((*(unsigned*)p >> 31) & 1) continue;
-            break;
-        }
-        if (p == endp) break;
+        do {
+            SNSlot* cur = p++;
+            if (cur->mHead.Test(30))
+                break;
+        } while (p->mHead.Test(31));
     }
     return okAll;
 }

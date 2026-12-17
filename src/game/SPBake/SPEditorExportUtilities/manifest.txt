@@ -63,3 +63,5 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?PartitionBoneChildren@@YAHPBFHPAHH@Z  00460a80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildCreatureSkinBlocks@@YA_NPAUcEditorModelRes@@PAUcEditorThumbRes@@@Z  0046d840  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ExportModelToDir@@YAXPAVcSPEditorModel@SP@@PAUcRetailSkinPart@@PB_W@Z  004647b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildBoundingBoxGeometry@cBlockGeomExporter@?A0x29c537d4@@QAEXPAUcRetailEditorBlock@@@Z  004655e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildModelResource@BM@@YA_NIIPAUCreature@1@PAUBuildObj@1@PAUBuildSource@1@PAUThreadedObject@1@PBUVector3@1@_NPAUXformTmp@1@PAPAUCJob@1@PAU81@@Z  00467a20  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

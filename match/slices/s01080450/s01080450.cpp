@@ -269,40 +269,21 @@ int hkBufferedStreamWriter::flushBuffer()
 // @ 0x010809a0
 int hkBufferedStreamWriter::write(const void* buf, int nbytes)
 {
-	int space = m_bufSize - m_current;
+	const char* cmem = (const char*)buf;
 	int left = nbytes;
-	if (space < nbytes)
+	int space = m_bufSize - m_current;
+	while (left > space)
 	{
-		do
-		{
-			hkString::memCpy(m_buf + m_current, buf, space);
-			buf = (const char*)buf + space;
-			int filled = m_current + space;
-			left -= space;
-			space = 0;
-			m_current = filled;
-			if (m_stream != 0)
-			{
-				// Inlined flushBuffer(): push the whole buffer through to the wrapped writer.
-				if (filled > 0)
-				{
-					do
-					{
-						int w = m_stream->write(m_buf + space, filled - space);
-						space += w;
-						if (w == 0)
-							goto flushDone;
-					} while (space < filled);
-				}
-				m_current = 0;
-			}
-flushDone:
-			if (space != filled)
-				return nbytes - left;
-			space = m_bufSize - m_current;
-		} while (space < left);
+		hkString::memCpy(m_buf + m_current, cmem, space);
+		cmem += space;
+		m_current += space;
+		left -= space;
+		int filled = m_current;
+		if (flushBuffer() != filled)
+			return nbytes - left;
+		space = m_bufSize - m_current;
 	}
-	hkString::memCpy(m_buf + m_current, buf, left);
+	hkString::memCpy(m_buf + m_current, cmem, left);
 	m_current += left;
 	return nbytes;
 }
@@ -429,27 +410,24 @@ int hkClassMember::getSizeInBytes() const
 	case TYPE_POINTER: case TYPE_FUNCTIONPOINTER: case TYPE_ARRAY:
 	case TYPE_SIMPLEARRAY: case TYPE_HOMOGENEOUSARRAY: case TYPE_VARIANT:
 	{
-		int n = m_cArraySize;
-		if (n == 0)
-			n = 1;
-		return s_classMemberTypeProperties[m_type].m_size * n;
+		int n = m_cArraySize ? m_cArraySize : 1;
+		result = s_classMemberTypeProperties[m_type].m_size * n;
+		break;
 	}
 	case TYPE_ZERO:
-		return s_classMemberTypeProperties[m_subtype].m_size;
+		result = s_classMemberTypeProperties[m_subtype].m_size;
+		break;
 	case TYPE_ENUM:
 	{
-		int n = m_cArraySize;
-		if (n == 0)
-			n = 1;
-		int bits = (int)m_flags * n;   // enum storage size in bits
-		return bits / 8;
+		int n = m_cArraySize ? m_cArraySize : 1;
+		result = (int)m_flags * n / 8;   // enum storage size in bits
+		break;
 	}
 	case TYPE_STRUCT:
 	{
-		int n = m_cArraySize;
-		if (n == 0)
-			n = 1;
-		return m_class->getObjectSize() * n;
+		int n = m_cArraySize ? m_cArraySize : 1;
+		result = m_class->getObjectSize() * n;
+		break;
 	}
 	}
 	return result;

@@ -684,23 +684,24 @@ void ISliderDrawable::SetComponentImage(uint32_t idx, Image* p) {
 template <class T> inline const T& smax(const T& a, const T& b) { return (a < b) ? b : a; }
 template <class T> inline const T& smin(const T& a, const T& b) { return (b < a) ? b : a; }
 
+static inline float RectW(const float* r) { return r[2] - r[0]; }
+static inline float RectH(const float* r) { return r[3] - r[1]; }
 // @ 0x984150
 bool WinSlider::GetPreferredSize(int flag, float* out) {
     Layout();
     if (flag) return false;
-    float w = area[2] - area[0];
-    out[0] = w;
-    float h = area[3] - area[1];
-    out[1] = h;
+    out[0] = area[2] - area[0];
+    out[1] = area[3] - area[1];
     if (!drawable) return false;
+    float w = out[0], h = out[1];
     if (orient == 1) {
         h = 0;
-        if (h < rect[1][3] - rect[1][1]) h = rect[1][3] - rect[1][1];
-        if (h < rect[2][3] - rect[2][1]) h = rect[2][3] - rect[2][1];
+        if (h < RectH(rect[1])) h = RectH(rect[1]);
+        if (h < RectH(rect[2])) h = RectH(rect[2]);
     } else {
         w = 0;
-        if (w < rect[1][2] - rect[1][0]) w = rect[1][2] - rect[1][0];
-        if (w < rect[2][2] - rect[2][0]) w = rect[2][2] - rect[2][0];
+        if (w < RectW(rect[1])) w = RectW(rect[1]);
+        if (w < RectW(rect[2])) w = RectW(rect[2]);
     }
     out[0] = smax(14.0f, w);
     out[1] = smax(14.0f, h);

@@ -386,44 +386,57 @@ E38* Vec38::erase(E38* first, E38* last) {
   return first;
 }
 
+struct E38It { E38* mpCurrent; E38It() : mpCurrent(0) {} };
+struct E38NotTrivial {};
+E38It E38UninitCopyImpl(const E38* first, const E38* last, E38* dest, E38NotTrivial);  // 0x00dfa3c0
+static __forceinline E38* E38UninitCopy(E38* first, E38* last, E38* dest)
+{
+    E38NotTrivial tag;
+    const E38It i(E38UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline E38* E38UninitCopyPtr(E38* first, E38* last, E38* dest) { return (E38*)FUN_00f25ea0(first, last, dest); }
+template <class V, class T>
+static __forceinline void E38DoInsertValues(V* self, T* position, uint n, const T* pvalue)
+{
+    if (n <= (uint)(self->c - self->e)) {
+        if (n > 0) {
+            const T temp = *pvalue;
+            const uint nExtra = (uint)(self->e - position);
+            T* const pEnd = self->e;
+            if (n < nExtra) {
+                E38UninitCopy(pEnd - n, pEnd, pEnd);
+                self->e += n;
+                FUN_00f28350(position, pEnd - n, pEnd);
+                FUN_00f27400(position, position + n, (void*)&temp);
+            } else {
+                FUN_00f28040(pEnd, n - nExtra, &temp);
+                self->e += n - nExtra;
+                E38UninitCopy(position, pEnd, self->e);
+                self->e += nExtra;
+                FUN_00f27400(position, pEnd, (void*)&temp);
+            }
+        }
+    } else {
+        const uint nPrevSize = (uint)(self->e - self->b);
+        const uint nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)FUN_00f473a0(nNewSize * sizeof(T), "Simulator", 0, 0,
+            (const char*)g_13ebb38, 0xd1) : 0;
+        T* pNewEnd = E38UninitCopyPtr(self->b, position, pNewData);
+        FUN_00f28040(pNewEnd, n, pvalue);
+        pNewEnd = E38UninitCopyPtr(position, self->e, pNewEnd + n);
+        if (self->b && *(int*)((char*)self->b - 4) != 0)
+            FUN_00f47380(self->b);
+        self->b = pNewData;
+        self->e = pNewEnd;
+        self->c = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00f28e40
 void Vec38::insert(char* pos, uint count, char* value) {
-  uint spare = (uint)(((char*)c - (char*)e) / 0x38);
-  if (spare < count) {
-    uint used = (uint)(((char*)e - (char*)b) / 0x38);
-    uint cap = used * 2;
-    if (used == 0) cap = 1;
-    uint want = used + count;
-    if (want < cap) want = cap;
-    E38* buf;
-    if (want == 0) buf = 0;
-    else buf = (E38*)FUN_00f473a0(want * 0x38, "Simulator", 0, 0,
-                                  (const char*)g_13ebb38, 0xd1);
-    E38* p = (E38*)FUN_00f25ea0(b, pos, buf);
-    FUN_00f28040(p, count, value);
-    E38* p2 = (E38*)FUN_00f25ea0(pos, e, p + count);
-    if (b != 0 && *(int*)((char*)b - 4) != 0) FUN_00f47380(b);
-    b = buf; e = p2; c = buf + want;
-  } else if (count != 0) {
-    E38 tmp = *(E38*)value;
-    E38 tmp2;
-    E38* stop = e;
-    uint after = (uint)(((char*)stop - pos) / 0x38);
-    if (count < after) {
-      E38* mid = (E38*)((char*)stop - count * 0x38);
-      FUN_00dfa3c0(&tmp, mid, stop, stop, pos);
-      e = (E38*)((char*)e + count * 0x38);
-      FUN_00f28350(pos, mid, stop);
-      FUN_00f27400(pos, (char*)pos + count * 0x38, &tmp);
-    } else {
-      uint rem = count - after;
-      FUN_00f28040(stop, rem, &tmp);
-      e = (E38*)((char*)e + rem * 0x38);
-      FUN_00dfa3c0(&tmp2, pos, stop, e, pos);
-      e = (E38*)((char*)e + after * 0x38);
-      FUN_00f27400(pos, stop, &tmp);
-    }
-  }
+  E38DoInsertValues(this, (E38*)pos, count, (const E38*)value);
 }
 
 // @ 0x00f29030
@@ -546,28 +559,53 @@ struct E44 {
   char pad[0x14];
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void __cdecl FUN_0056e2d0(void* dst, const void* src);   // 0x0056e2d0 eastl::wstring copy ctor
+extern "C" void __cdecl FUN_00579a90(void* self, int n);            // 0x00579a90 eastl::wstring::range_initialize
+
+// 16-byte game string, built as in 0x00c19b60: ctor = empty range, dtor frees a heap block longer than one char.
+struct WStrTmp16 {
+  wchar_t* b;
+  wchar_t* e;
+  wchar_t* c;
+  void* alloc;
+  WStrTmp16() { b = 0; e = 0; c = 0; ((void (__thiscall*)(void*, int))FUN_00579a90)(this, 0); }
+  ~WStrTmp16() { if (((char*)c - (char*)b & ~1) > 2 && b) FUN_00f47380(b); }
+};
+
+// Function-scope copy of that string: copy construction only.
+struct WStrKey16 {
+  wchar_t* b;
+  wchar_t* e;
+  wchar_t* c;
+  void* alloc;
+  WStrKey16(const WStrTmp16& o) { ((void (__thiscall*)(void*, const void*))FUN_0056e2d0)(this, &o); }
+};
+
 // @ 0x00f29410
-int fn29410(ISer* ser, const char* name, int* list) {
-  char* begin = (char*)list[0];
-  char* end = (char*)list[1];
-  char flag = 1;
-  if (begin != end) {
-    String16 src;
-    WStr w;
-    buildName(name, &src, &w);
-    freeString16(src);
-    if (w.b != w.e) ser->s0(w.b);
-    else ser->s0(L"list");
-    char* tailEnd = (char*)list[1];
-    for (char* p = (char*)list[0]; p != tailEnd; p += 0x44) {
-      if (flag != 0) {
-        if (fn289d0(ser, 0, (ObjD*)p)) flag = 1;
-        else flag = 0;
-      }
-    }
-    if (w.b != w.e) ser->s1(w.b);
-    else ser->s1(L"list");
-    freeWStr(w);
+char fn29410(ISer* ser, const char* name, int* list) {
+  char ok = 1;
+  if (list[0] != list[1]) {
+    WStrKey16 key = name != 0 ? ((WStrTmp16 (__cdecl*)(const char*, int))FUN_0093c5a0)(name, -1) : WStrTmp16();
+    ISer* volatile* sp = (ISer* volatile*)&ser;
+    ISer* w = *sp;
+    const wchar_t* nm = key.b;
+    _ReadWriteBarrier();
+    if (nm != key.e)
+      w->s0(nm);
+    else
+      w->s0(L"list");
+    char* it = (char*)list[0];
+    char* end = (char*)list[1];
+    for (; it != end; it += 0x44)
+      ok = ok && (char)fn289d0(w, 0, (ObjD*)it) != 0;
+    if (nm != key.e)
+      w->s1(nm);
+    else
+      w->s1(L"list");
+    if (((char*)key.c - (char*)nm & ~1) > 2 && nm)
+      FUN_00f47380((void*)nm);
   }
-  return flag;
+  return ok;
 }

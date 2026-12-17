@@ -8,6 +8,7 @@ extern "C" SP::cDataSerializerGeneric g_15b85a0;
 extern "C" char g_16e0688[];
 
 #include <intrin.h>
+#include "write_container.h"
 #include "game/types.h"
 #include "SP/cStarRecord.h"
 #include "SP/cIObjectDatabaseIStream.h"
@@ -1633,38 +1634,10 @@ RBTree::iterator RBTree::MultiMapErase(RBNode* node)
   operator_delete__(node);
   return iterator(next);}
 
-// @ 0x010455e0
-byte FUN_010455e0(DebugWriter* writer, const char* label, Deque64<cStarRecord*>* dq)
-{
-  byte ok = 1;
-  if (dq->mItBegin.mpCurrent == dq->mItEnd.mpCurrent)
-    return ok;
-
-  const uint16_t* name = (label != 0) ? (const uint16_t*)label
-                                      : (const uint16_t*)L"list";
-  writer->Begin(name);
-
-  cStarRecord** it = dq->mItBegin.mpCurrent;
-  cStarRecord** blockEnd = dq->mItBegin.mpEnd;
-  cStarRecord*** blockPtr = dq->mItBegin.mpCurrentArrayPtr;
-  cStarRecord** end = dq->mItEnd.mpCurrent;
-
-  while (it != end) {
-    if (ok)
-      ok = FUN_00ac8050(writer, 0, *it) ? 1 : 0;
-    else
-      ok = 0;
-
-    ++it;
-    if (it == blockEnd) {
-      it = blockPtr[1];
-      ++blockPtr;
-      blockEnd = it + 0x40;
-    }
-  }
-  writer->End(name);
-  return ok;
-}
+// @ 0x010455e0 ??$WriteContents@U?$List@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@U?$Record@$03@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<List<Object<Record<4> > >, Deque<List<Object<Record<4> > >::Element> >(Writer*, const char*, const Deque<List<Object<Record<4> > >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x01045740
 VEffect* cStarMap::CreateVisual(cStarRecord* rec, int kind, int key, int group, bool flagA, bool flagB)
@@ -1757,20 +1730,21 @@ VEffect* cStarMap::CreatePlanetRecordVisual(cStarRecord* rec, int key, int group
 }
 
 // @ 0x01045a60
+struct VEffectInt_01045a60 {
+  virtual void v00();
+  virtual void Release();
+  virtual void SetVisible(bool);
+  virtual void Destroy(int);
+};
 void cStarMap::RemoveVisual(VEffect* object, bool destroy)
 {
-  RBNode* anchor = (RBNode*)&this->mObjectVisuals.mpAnchorLeft;
   RBNode* node = this->mObjectVisuals.mpAnchorRight;
-  while (node != anchor) {
-    if (object == node->mValue.mpObject) {
-      VisualDestroy(node->mValue.mpObject, destroy);
-      this->mObjectVisuals.mnSize = this->mObjectVisuals.mnSize - 1;
-      RBNode* next = RBTreeIncrement(node);
-      RBTreeErase(node, (RBNode**)&this->mObjectVisuals.mpAnchorLeft);
-      if (node->mValue.mpObject != 0)
-        node->mValue.mpObject->Release();
-      operator_delete__(node);
-      node = next;
+  while (node != (RBNode*)&this->mObjectVisuals.mpAnchorLeft) {
+    if (object == (VEffect*)node->mValue.mKey) {
+      VEffect* obj = node->mValue.mpObject;
+      if (obj != 0)
+        ((VEffectInt_01045a60*)obj)->Destroy(destroy ? 1 : 0);
+      node = this->mObjectVisuals.MultiMapErase(node).mpNode;
     } else {
       node = RBTreeIncrement(node);
     }

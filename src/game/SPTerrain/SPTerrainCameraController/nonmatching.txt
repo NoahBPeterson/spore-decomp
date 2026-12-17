@@ -1,6 +1,5 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
 00b0f770 194 ClampSpread: min/max clause selection + NaN compare order differs
-00b0f880 140 InterpByAngle: dot product / acos / pi interpolation; x87+SSE mix differs
 00b0fae0 157 Spring3f::Set: complete; NaN compare + store order differ
 00b0fbe0 68 Spring1f::Reset: complete; scheduling differs
 00b102c0 133 camera height update via cDistGrid + cTerrainMapSet; call schedule/selector differs

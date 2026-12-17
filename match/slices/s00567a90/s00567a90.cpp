@@ -22,8 +22,48 @@ void FUN_005156b0(void* p);
 void RBTreeInsert(void* node, void* where, void* anchor, int side);   // 0x009216a0 (equiv t2)
 void RBTreeErase(void* node, void* anchor);
 
-struct RBTreeIntStub { int CopyCtor(void* src); };
-struct RBTreeFloatStub { int CopyCtor(void* src); int InsertFloat(int retval, void* pos, float* key, char flag); };
+namespace rbc_568110 {
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mColor;
+};
+inline NodeBase* MinChild(NodeBase* pNode) { while (pNode->mpNodeRight) pNode = pNode->mpNodeRight; return pNode; }
+inline NodeBase* MaxChild(NodeBase* pNode) { while (pNode->mpNodeLeft) pNode = pNode->mpNodeLeft; return pNode; }
+struct EmptyCompare {};
+}
+struct RBTreeIntStub {
+    rbc_568110::EmptyCompare mCompare;
+    rbc_568110::NodeBase     mAnchor;
+    unsigned                 mnSize;
+    RBTreeIntStub(const RBTreeIntStub& x);
+    rbc_568110::NodeBase* DoCopySubtree(const rbc_568110::NodeBase* pSrc, rbc_568110::NodeBase* pDest); // 0x005699f0
+    void reset()
+    {
+        mAnchor.mpNodeRight  = &mAnchor;
+        mAnchor.mpNodeLeft   = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor       = 0;
+        mnSize               = 0;
+    }
+};
+struct RBTreeFloatStub {
+    rbc_568110::EmptyCompare mCompare;
+    rbc_568110::NodeBase     mAnchor;
+    unsigned                 mnSize;
+    RBTreeFloatStub(const RBTreeFloatStub& x);
+    rbc_568110::NodeBase* DoCopySubtree(const rbc_568110::NodeBase* pSrc, rbc_568110::NodeBase* pDest); // 0x00569b80
+    void reset()
+    {
+        mAnchor.mpNodeRight  = &mAnchor;
+        mAnchor.mpNodeLeft   = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor       = 0;
+        mnSize               = 0;
+    }
+    int InsertFloat(int retval, void* pos, float* key, char flag);
+};
 struct HashFreeStub { void DoFreeNodes(void** pArr, unsigned n); };
 struct VecRangeStub { void RangeCtor(int* first, int* last, int flag); };
 
@@ -45,112 +85,182 @@ struct Vec8Stub {
     void InsertOne(void* pos, void* value);               // 0x567e70
 };
 
-// @ 0x00567a90  (large vector DoInsertValue helper, 12-byte elements)
-void Vec12Stub::DoInsertValue(void* pos, int n, void* value) {
-    struct Vec12 { int a, b, c; };
-    struct Hdr { char* b; char* e; char* c; };
-    Hdr* h = (Hdr*)this;
-    char* self = (char*)this;
-    if ((unsigned)n > (unsigned)((h->c - h->e) / 0xc)) {
-        // --- grow ---
-        unsigned oldCount = (unsigned)((h->e - h->b) / 0xc);
-        unsigned newCount = (oldCount > 0) ? oldCount * 2 : 1;
-        unsigned grow = (newCount > oldCount + (unsigned)n) ? newCount : oldCount + (unsigned)n;
-        char* mem = grow ? (char*)FUN_0042dee0(self + 0xc, grow * 0xc, 4, 0) : 0;
-        char* mid = (char*)FUN_0050f8b0(h->b, pos, mem);
-        FUN_00457450(mid, n, value, 0);
-        char* end2 = (char*)FUN_0050f8b0(pos, h->e, mid + n * 0xc);
-        if (h->b)
-            EASTL_allocator_deallocate(h->b);
-        h->b = mem;
-        h->e = end2;
-        h->c = mem + grow * 0xc;
-    } else if (n != 0) {
-        // --- insert in place ---
-        Vec12 tmp = *(Vec12*)value;
-        unsigned after = (unsigned)((h->e - (char*)pos) / 0xc);
-        char* oldEnd = h->e;
-        if ((unsigned)n < after) {
-            char* split = oldEnd - n * 0xc;
-            char out[8];
-            FUN_00512050(out, split, oldEnd, oldEnd, 0);
-            h->e += n * 0xc;
-            char* dst = oldEnd;
-            char* src = split;
-            while (src != (char*)pos) {
-                src -= 0xc;
-                dst -= 0xc;
-                *(Vec12*)dst = *(Vec12*)src;
-            }
-            for (char* it = (char*)pos; it != (char*)pos + n * 0xc; it += 0xc)
-                *(Vec12*)it = tmp;
-        } else {
-            FUN_00457450(oldEnd, n - after, &tmp, 0);
-            h->e += (n - after) * 0xc;
-            FUN_0050eb40(pos, oldEnd, h->e);
-            h->e += after * 0xc;
-            for (char* it = (char*)pos; it != oldEnd; it += 0xc)
-                *(Vec12*)it = tmp;
-        }
-    }
+// eastl's DoInsertValues helpers for the 0xc-byte element, as retail's /Od body inlines them
+namespace e12_567a90 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct E12 { int a, b, c; };
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<E12*>
+    E12* mIterator;
+    explicit GenericIterator(E12* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x00512050
+void UninitFillNImpl(GenericIterator first, unsigned n, const E12& value, false_type_);                           // 0x00457450
+E12* UninitCopyPtr(E12* first, E12* last, E12* dest);                                                             // 0x0050f8b0
+void CopyOut(E12* first, E12* last, E12* dest);                                                                   // 0x0050eb40
+inline void uninitialized_copy(E12* first, E12* last, E12* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
 }
+inline void uninitialized_fill_n_ptr(E12* first, unsigned n, const E12& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static E12* do_copy(E12* first, E12* last, E12* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(E12* first, E12* last, E12* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void fill(E12* first, E12* last, const E12& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+inline void DoFree(E12* p, unsigned n)
+{
+    if (p)
+        FreeBlock(p, n * sizeof(E12));
+}
+struct Vec12 { E12* mpBegin; E12* mpEnd; E12* mpCapacity; int mAllocator; };
+}  // namespace e12_567a90
 
-// @ 0x00567e70  (large vector insert helper, 8-byte elements)
-void Vec8Stub::InsertOne(void* pos, void* value) {
-    char* self = (char*)this;
-    if (*(int*)(self + 4) == *(int*)(self + 8)) {
-        // --- grow ---
-        int oldCount = (*(int*)(self + 4) - *(int*)(self)) >> 3;
-        int grow;
-        if (oldCount == 0)
-            grow = 1;
-        else
-            grow = oldCount << 1;
-        char* mem;
-        if (grow == 0)
-            mem = 0;
-        else
-            mem = (char*)FUN_0042dee0(self + 0xc, grow << 3, 4, 0);
-        char* p = (char*)FUN_004554f0(*(void**)(self), pos, mem);
-        char* q;
-        if (p == 0) {
-            q = 0;
-        } else {
-            *(int*)p = *(int*)value;
-            *(int*)(p + 4) = *(int*)((char*)value + 4);
-            q = p;
+// @ 0x00567a90  (eastl vector<0xc-byte element>::DoInsertValues(position, n, value))
+#define position ((e12_567a90::E12*)pos)
+#define n ((unsigned)n_)
+#define mpBegin ((e12_567a90::Vec12*)this)->mpBegin
+#define mpEnd ((e12_567a90::Vec12*)this)->mpEnd
+#define mpCapacity ((e12_567a90::Vec12*)this)->mpCapacity
+void Vec12Stub::DoInsertValue(void* pos, int n_, void* value)
+{
+    using e12_567a90::E12;
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const E12 temp = *(E12*)value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            E12* const pEnd = mpEnd;
+            if (n < nExtra) {
+                e12_567a90::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                e12_567a90::CopyBackward(position, pEnd - n, pEnd);
+                e12_567a90::fill(position, position + n, temp);
+            } else {
+                e12_567a90::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                e12_567a90::CopyOut(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                e12_567a90::ScratchSlots<11>();
+                e12_567a90::fill(position, pEnd, temp);
+            }
         }
-        char* end2 = (char*)FUN_004554f0(pos, *(void**)(self + 4), (char*)p + 8);
-        if (*(void**)(self) != 0)
-            EASTL_allocator_deallocate(*(void**)(self));
-        *(void**)(self) = mem;
-        *(void**)(self + 4) = end2;
-        *(void**)(self + 8) = mem + (grow << 3);
-        (void)p;
     } else {
-        // --- insert in place ---
-        char* src = (char*)value;
-        if ((unsigned)pos <= (unsigned)value && value < *(void**)(self + 4))
-            src = (char*)value + 8;
-        char* end = *(char**)(self + 4);
-        if (end != 0) {
-            *(int*)end = *(int*)(end - 8);
-            *(int*)(end + 4) = *(int*)(end - 4);
-        }
-        char* dst = end;
-        char* cur = end - 8;
-        while (cur != (char*)pos) {
-            *(int*)(dst - 8) = *(int*)(cur - 8);
-            *(int*)(dst - 4) = *(int*)(cur - 4);
-            dst -= 8;
-            cur -= 8;
-        }
-        *(int*)pos = *(int*)src;
-        *(int*)((char*)pos + 4) = *(int*)(src + 4);
-        *(int*)(self + 4) = *(int*)(self + 4) + 8;
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        E12* const pNewData = nNewSize ? (E12*)FUN_0042dee0(&((e12_567a90::Vec12*)this)->mAllocator, nNewSize * sizeof(E12), 4, 0) : 0;
+        E12* pNewEnd = e12_567a90::UninitCopyPtr(mpBegin, position, pNewData);
+        e12_567a90::ScratchSlots<8>();
+        e12_567a90::uninitialized_fill_n_ptr(pNewEnd, n, *(E12*)value);
+        pNewEnd = e12_567a90::UninitCopyPtr(position, mpEnd, pNewEnd + n);
+        e12_567a90::ScratchSlots<8>();
+        e12_567a90::DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    (void)pos;
 }
+#undef position
+#undef n
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
+
+// eastl's DoInsertValue helpers for the 8-byte pair, as retail's /Od body inlines them
+#ifndef __PLACEMENT_NEW_INLINE
+#define __PLACEMENT_NEW_INLINE
+inline void* operator new(unsigned int, void* p) { return p; }
+#endif
+namespace s8_567e70 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct S8 { int a, b; S8() {} };
+S8* UninitCopyPtr(S8* first, S8* last, S8* dest);   // 0x004554f0
+struct copy_backward_impl {
+    static S8* do_copy(S8* first, S8* last, S8* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(S8* first, S8* last, S8* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+inline void DoFree(S8* p, unsigned n)
+{
+    if (p)
+        FreeBlock(p, n * sizeof(S8));
+}
+struct VecS8 { S8* mpBegin; S8* mpEnd; S8* mpCapacity; int mAllocator; };
+}  // namespace s8_567e70
+
+// @ 0x00567e70  (eastl vector<8-byte element>::DoInsertValue(position, value))
+#define position ((s8_567e70::S8*)pos)
+#define mpBegin ((s8_567e70::VecS8*)this)->mpBegin
+#define mpEnd ((s8_567e70::VecS8*)this)->mpEnd
+#define mpCapacity ((s8_567e70::VecS8*)this)->mpCapacity
+void Vec8Stub::InsertOne(void* pos, void* value)
+{
+    using s8_567e70::S8;
+    if (mpEnd != mpCapacity) {
+        const S8* pValue = (const S8*)value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new((void*)mpEnd) S8(*(mpEnd - 1));
+        s8_567e70::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        S8* const pNewData = nNewSize ? (S8*)FUN_0042dee0(&((s8_567e70::VecS8*)this)->mAllocator, nNewSize * sizeof(S8), 4, 0) : 0;
+        S8* pNewEnd = s8_567e70::UninitCopyPtr(mpBegin, position, pNewData);
+        ::new((void*)pNewEnd) S8(*(const S8*)value);
+        pNewEnd = s8_567e70::UninitCopyPtr(position, mpEnd, ++pNewEnd);
+        s8_567e70::ScratchSlots<16>();
+        s8_567e70::DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+#undef position
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
 
 struct RangeRecord80 {
     struct Parameters {
@@ -192,32 +302,17 @@ RangeRecord80* FUN_005680a0(RangeRecord80* first, RangeRecord80* last, RangeReco
 }
 
 // @ 0x00568110
-int RBTreeIntStub::CopyCtor(void* src) {
-    void* this_ = this;
-    *(int*)((char*)this_ + 4) = 0;
-    *(int*)((char*)this_ + 8) = 0;
-    *(int*)((char*)this_ + 0xc) = 0;
-    *(int*)((char*)this_ + 0x10) = 0;
-    *(int*)((char*)this_ + 0x14) = 0;
-    *(int*)((char*)this_ + 4) = (int)((char*)this_ + 4);
-    *(int*)((char*)this_ + 8) = (int)((char*)this_ + 4);
-    *(int*)((char*)this_ + 0xc) = 0;
-    *(char*)((char*)this_ + 0x10) = 0;
-    *(int*)((char*)this_ + 0x14) = 0;
-    if (*(int*)((char*)src + 0xc) != 0) {
-        void* u = ((RBTreeOps*)this_)->FUN_005699f0(*(void**)((char*)src + 0xc), (char*)this_ + 4);
-        *(void**)((char*)this_ + 0xc) = u;
-        int* local_8;
-        for (local_8 = *(int**)((char*)this_ + 0xc); *local_8 != 0; local_8 = (int*)*local_8) {
-        }
-        *(int**)((char*)this_ + 4) = local_8;
-        int local_c;
-        for (local_c = *(int*)((char*)this_ + 0xc); *(int*)(local_c + 4) != 0; local_c = *(int*)(local_c + 4)) {
-        }
-        *(int*)((char*)this_ + 8) = local_c;
-        *(int*)((char*)this_ + 0x14) = *(int*)((char*)src + 0x14);
+RBTreeIntStub::RBTreeIntStub(const RBTreeIntStub& x)
+    : mAnchor(), mnSize(0)
+{
+    using namespace rbc_568110;
+    reset();
+    if (x.mAnchor.mpNodeParent) {
+        mAnchor.mpNodeParent = DoCopySubtree(x.mAnchor.mpNodeParent, &mAnchor);
+        mAnchor.mpNodeRight  = MinChild(mAnchor.mpNodeParent);
+        mAnchor.mpNodeLeft   = MaxChild(mAnchor.mpNodeParent);
+        mnSize               = x.mnSize;
     }
-    return (int)this_;
 }
 
 // rbtree<int> insert helper: the key node comes from 0x00569980 (thiscall), the tree is linked in with RBTreeInsert.
@@ -242,32 +337,17 @@ int RBTreeIntInsert::FUN_005681f0(int retval, void* pos, int* key, bool flag) {
 }
 
 // @ 0x00568320
-int RBTreeFloatStub::CopyCtor(void* src) {
-    void* this_ = this;
-    *(int*)((char*)this_ + 4) = 0;
-    *(int*)((char*)this_ + 8) = 0;
-    *(int*)((char*)this_ + 0xc) = 0;
-    *(int*)((char*)this_ + 0x10) = 0;
-    *(int*)((char*)this_ + 0x14) = 0;
-    *(int*)((char*)this_ + 4) = (int)((char*)this_ + 4);
-    *(int*)((char*)this_ + 8) = (int)((char*)this_ + 4);
-    *(int*)((char*)this_ + 0xc) = 0;
-    *(char*)((char*)this_ + 0x10) = 0;
-    *(int*)((char*)this_ + 0x14) = 0;
-    if (*(int*)((char*)src + 0xc) != 0) {
-        void* u = ((RBTreeOps*)this_)->FUN_00569b80(*(void**)((char*)src + 0xc), (char*)this_ + 4);
-        *(void**)((char*)this_ + 0xc) = u;
-        int* local_8;
-        for (local_8 = *(int**)((char*)this_ + 0xc); *local_8 != 0; local_8 = (int*)*local_8) {
-        }
-        *(int**)((char*)this_ + 4) = local_8;
-        int local_c;
-        for (local_c = *(int*)((char*)this_ + 0xc); *(int*)(local_c + 4) != 0; local_c = *(int*)(local_c + 4)) {
-        }
-        *(int*)((char*)this_ + 8) = local_c;
-        *(int*)((char*)this_ + 0x14) = *(int*)((char*)src + 0x14);
+RBTreeFloatStub::RBTreeFloatStub(const RBTreeFloatStub& x)
+    : mAnchor(), mnSize(0)
+{
+    using namespace rbc_568110;
+    reset();
+    if (x.mAnchor.mpNodeParent) {
+        mAnchor.mpNodeParent = DoCopySubtree(x.mAnchor.mpNodeParent, &mAnchor);
+        mAnchor.mpNodeRight  = MinChild(mAnchor.mpNodeParent);
+        mAnchor.mpNodeLeft   = MaxChild(mAnchor.mpNodeParent);
+        mnSize               = x.mnSize;
     }
-    return (int)this_;
 }
 
 // @ 0x00568400

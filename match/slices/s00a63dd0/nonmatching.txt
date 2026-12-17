@@ -1,9 +1,7 @@
 # slice s00a63dd0 -- complete but not byte-exact (equivalence-checked)
 # flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 # <va> <diff> <reason incl. difftest verdict>
-00a642f0 79  EapdAssetManager::ReleaseNodeAt34: 79 diff; body matches (tree find via 0xe5c780 thiscall, RBTreeIncrement/Erase, allocator free at this+0x4c); only the 4-byte `push ecx` frame vs our 8-byte `sub esp,8` frame differs, plus the resulting local-slot offsets. difftest: WEAK (366/400 valid inputs, 49.3% coverage).
 00a64470 57  AssetSlot::Ctor: 57 diff; compiler reorders the constant-field stores; source order and register (ecx=this) match. Store-scheduling artifact. difftest: PASS.
 00a64560 51  EapdAssetManager::FreeAll: 51 diff; list unlink+free loop matches; MSVC hoists the [cur+4] load ahead of the [cur] load. difftest: UNSUPPORTED (0/400 valid; synthetic list head is unmapped => fault(write)).
 00a645c0 201 EapdAssetManager::RearrangeLists: 201 diff; two circular-list splice loops; original has a longer inlined form. difftest: UNSUPPORTED (0/400 valid; write/fetch faults).
-00a64cf0 95  ObjectHashMap::Insert: 95 diff; unlink+relocate reconstruction now matches the original's semantics (bucket-slot walk from `out`, chain unlink, ResetAndClear at node+4, allocator free at this+0x1c, --size at +0xc); MSVC picks ebx=this where retail uses ebp=this and ebx=node. difftest: UNSUPPORTED (0/400 valid; read faults / budget exceeded).
 00a63dd0 1139 EapdAssetManager::Load: 1139 diff (327 vs 1185 bytes); header/container validation (magic, field kind 2/3, version 2, hdr[4] count), empty-symbol initialization and the hdr[4]/hdr[5] InputParseSymbols record walks are reconstructed; the per-record EapdMapFindOrInsert18/28 interning, per-asset rb-tree and optional callback need the sibling map/allocator state and are not emitted. difftest: WEAK (400/400 valid, 13.5% coverage).

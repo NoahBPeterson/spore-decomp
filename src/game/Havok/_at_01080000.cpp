@@ -487,7 +487,7 @@ class hkConstraintConstructionKit { public:
     int setPivotB(const hkVector4_s0108_8960& pivot);
     void end();
 };
-struct hk1dLinearBilateralConstraintInfo {
+struct __declspec(align(16)) hk1dLinearBilateralConstraintInfo {   // hkVector4 members
     uint32_t m_pivotA[4];            // copied raw from the parameter block
     uint32_t m_pivotB[4];
     uint32_t m_constrainedDofW[4];
@@ -1207,6 +1207,19 @@ template<class T> class hkArray_s0108_e080 { public:
     T*      m_data;                 // +0x00
     int32_t m_size;                 // +0x04
     int32_t m_capacityAndFlags;     // +0x08
+    int indexOf(const T& t) const
+    {
+        for (int i = 0; i < m_size; ++i)
+            if (m_data[i] == t)
+                return i;
+        return -1;
+    }
+    void removeAtAndCopy(int index)
+    {
+        --m_size;
+        for (int i = index; i < m_size; ++i)
+            m_data[i] = m_data[i + 1];
+    }
 };
 class hkReferencedObject_s0108_e080 { public:
     uint16_t m_memSizeAndFlags;     // +0x04
@@ -1559,17 +1572,22 @@ void hkConstraintConstructionKit::begin(hkGenericConstraintData* data)
     m_angularBasisSpecifiedB = 0;
 }
 
+static inline hkVector4_s0108_8960* expandVec4Slot_s0108(hkArray_s0108_8960<hkVector4_s0108_8960>* a)
+{
+    if (a->m_size == (a->m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
+        hkArrayUtil::_reserveMore(a, 0x10);
+    hkVector4_s0108_8960* slot = &a->m_data[a->m_size];
+    a->m_size = a->m_size + 1;
+    return slot;
+}
+
 // @ 0x010892c0
 int hkConstraintConstructionKit::setLinearDofWorld(const hkVector4_s0108_8960& dof, int index)
 {
     m_scheme->m_commands.pushBack(CMD_SET_LINEAR_DOF_WORLD);
     m_scheme->m_commands.pushBack(index);
-    hkArray_s0108_8960<hkVector4_s0108_8960>& arr = m_scheme->m_data;
-    int dataIndex = arr.m_size;
-    if (arr.m_size == (arr.m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
-        hkArrayUtil::_reserveMore(&arr, 0x10);
-    hkVector4_s0108_8960* slot = &arr.m_data[arr.m_size];
-    arr.m_size = arr.m_size + 1;
+    int dataIndex = m_scheme->m_data.m_size;
+    hkVector4_s0108_8960* slot = expandVec4Slot_s0108(&m_scheme->m_data);
     copyVec4(slot, &dof);
     m_linearDofSpecifiedA[index] = 1;
     m_linearDofSpecifiedB[index] = 1;
@@ -1621,8 +1639,8 @@ int hkConstraintConstructionKit::setPivotA(const hkVector4_s0108_8960& pivot)
 {
     m_scheme->m_commands.pushBack(CMD_SET_PIVOT_A);
     int dataIndex = m_scheme->m_data.m_size;
-    hkVector4_s0108_8960 v; copyVec4(&v, &pivot);
-    m_scheme->m_data.pushBack(v);
+    hkVector4_s0108_8960* slot = expandVec4Slot_s0108(&m_scheme->m_data);
+    copyVec4(slot, &pivot);
     m_pivotSpecifiedA = 1;
     return dataIndex;
 }
@@ -1631,12 +1649,8 @@ int hkConstraintConstructionKit::setPivotA(const hkVector4_s0108_8960& pivot)
 int hkConstraintConstructionKit::setPivotB(const hkVector4_s0108_8960& pivot)
 {
     m_scheme->m_commands.pushBack(CMD_SET_PIVOT_B);
-    hkArray_s0108_8960<hkVector4_s0108_8960>& arr = m_scheme->m_data;
-    int dataIndex = arr.m_size;
-    if (arr.m_size == (arr.m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
-        hkArrayUtil::_reserveMore(&arr, 0x10);
-    hkVector4_s0108_8960* slot = &arr.m_data[arr.m_size];
-    arr.m_size = arr.m_size + 1;
+    int dataIndex = m_scheme->m_data.m_size;
+    hkVector4_s0108_8960* slot = expandVec4Slot_s0108(&m_scheme->m_data);
     copyVec4(slot, &pivot);
     m_pivotSpecifiedB = 1;
     return dataIndex;
@@ -1652,17 +1666,21 @@ void hkConstraintConstructionKit::end()
 void __stdcall hkGenericConstraint_buildLinearBasisWorld(int, int, int, hkGenericConstraintParameters* p, const hkConstraintQueryIn* in, hkConstraintQueryOut* out)
 {
     hk1dLinearBilateralConstraintInfo info;
-    for (int i = 0; i < 4; ++i) { info.m_pivotA[i] = p->m_vec[i]; info.m_pivotB[i] = p->m_vec[4 + i]; }
-    info.m_constrainedDofW[3] = 0;
-    info.m_constrainedDofW[2] = 0;
-    info.m_constrainedDofW[1] = 0;
-    info.m_constrainedDofW[0] = 0x3f800000;            // 1.0f
+    info.m_pivotA[0] = p->m_vec[0]; info.m_pivotA[1] = p->m_vec[1];
+    info.m_pivotA[2] = p->m_vec[2]; info.m_pivotA[3] = p->m_vec[3];
+    info.m_pivotB[0] = p->m_vec[4]; info.m_pivotB[1] = p->m_vec[5];
+    info.m_pivotB[2] = p->m_vec[6]; info.m_pivotB[3] = p->m_vec[7];
+    float* dofW = (float*)info.m_constrainedDofW;      // hkVector4 m_constrainedDofW
+    dofW[3] = 0.0f;
+    dofW[2] = 0.0f;
+    dofW[1] = 0.0f;
+    dofW[0] = 1.0f;
     hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
-    info.m_constrainedDofW[0] = 0;
-    info.m_constrainedDofW[1] = 0x3f800000;
+    dofW[0] = 0.0f;
+    dofW[1] = 1.0f;
     hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
-    info.m_constrainedDofW[1] = 0;
-    info.m_constrainedDofW[2] = 0x3f800000;
+    dofW[1] = 0.0f;
+    dofW[2] = 1.0f;
     hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
     p->m_numJacobians = p->m_numJacobians + 3;
 }
@@ -1676,7 +1694,10 @@ void __stdcall hkGenericConstraint_buildLinearDof(int** commands, int, int, hkGe
     hk1dLinearBilateralConstraintInfo info;
     info.m_constrainedDofW[0] = dof[0]; info.m_constrainedDofW[1] = dof[1];
     info.m_constrainedDofW[2] = dof[2]; info.m_constrainedDofW[3] = dof[3];
-    for (int i = 0; i < 4; ++i) { info.m_pivotA[i] = p->m_vec[i]; info.m_pivotB[i] = p->m_vec[4 + i]; }
+    info.m_pivotA[0] = p->m_vec[0]; info.m_pivotA[1] = p->m_vec[1];
+    info.m_pivotA[2] = p->m_vec[2]; info.m_pivotA[3] = p->m_vec[3];
+    info.m_pivotB[0] = p->m_vec[4]; info.m_pivotB[1] = p->m_vec[5];
+    info.m_pivotB[2] = p->m_vec[6]; info.m_pivotB[3] = p->m_vec[7];
     hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
     p->m_numJacobians = p->m_numJacobians + 1;
 }
@@ -1748,9 +1769,10 @@ void hkGenericConstraintData_s0108_98f0::setLinearLimitW( int*& currentCommand, 
     const int dof = *++currentCommand;
 
     hk1dLinearLimitInfo info;
-    info.m_dofW   = vars.m_linearBasisW[ dof ];
-    info.m_pivotA = vars.m_pivotAw;
-    info.m_pivotB = vars.m_pivotBw;
+    const hkVector4_s0108_98f0& dofW = vars.m_linearBasisW[ dof ];
+    info.m_dofW   = dofW;
+    info.m_pivotA.x = vars.m_pivotAw.x; info.m_pivotA.y = vars.m_pivotAw.y; info.m_pivotA.z = vars.m_pivotAw.z; info.m_pivotA.w = vars.m_pivotAw.w;
+    info.m_pivotB.x = vars.m_pivotBw.x; info.m_pivotB.y = vars.m_pivotBw.y; info.m_pivotB.z = vars.m_pivotBw.z; info.m_pivotB.w = vars.m_pivotBw.w;
 
     const hkVector4_s0108_98f0* limits = currentData++;
     info.m_min = limits->x;
@@ -1953,14 +1975,15 @@ void hkGenericConstraintData_s0108_98f0::setLinearMotorW( int*& currentCommand, 
 // @ 0x0108a2b0
 void hkGenericConstraintData_s0108_98f0::setAngularFrictionW( int*& currentCommand, hkVector4_s0108_98f0*& currentData, const hkGenericConstraintDataScheme_s0108_98f0& scheme, hkGenericConstraintDataParameters& vars, const hkConstraintQueryIn& in, hkConstraintQueryOut_s0108_98f0& out ) const
 {
+    const char* solverResults = in.m_solverResults;
     const int axis = *++currentCommand;
 
     hk1dAngularFrictionInfo info;
-    info.m_solver     = in.m_solverResults;
     info.m_axis       = &vars.m_angularBasisAw[ axis ];
-    info.m_maxImpulse = currentData++->x;
-    info.m_solver     = info.m_solver + vars.m_currentResult * 8;
+    hkVector4_s0108_98f0* data = currentData++;
+    info.m_maxImpulse = data->x;
     info.m_useVelocity = 1;
+    info.m_solver     = solverResults + vars.m_currentResult * 8;
 
     f010aa3c0( (int*)&info, (float*)&in, (int*)&out);
     vars.m_currentResult += 1;
@@ -1969,17 +1992,19 @@ void hkGenericConstraintData_s0108_98f0::setAngularFrictionW( int*& currentComma
 // @ 0x0108a330
 void hkGenericConstraintData_s0108_98f0::setLinearFrictionW( int*& currentCommand, hkVector4_s0108_98f0*& currentData, const hkGenericConstraintDataScheme_s0108_98f0& scheme, hkGenericConstraintDataParameters& vars, const hkConstraintQueryIn& in, hkConstraintQueryOut_s0108_98f0& out ) const
 {
+    const char* solverResults = in.m_solverResults;
     const int dof = *++currentCommand;
 
     hk1dLinearFrictionInfo info;
-    info.m_solver     = in.m_solverResults;
+    const hkVector4_s0108_98f0& dofW = vars.m_linearBasisW[ dof ];
+    info.m_dofW = dofW;
     info.m_deltaPivot.x = vars.m_pivotAw.x - vars.m_pivotBw.x;
-    info.m_dofW = vars.m_linearBasisW[ dof ];
     info.m_deltaPivot.y = vars.m_pivotAw.y - vars.m_pivotBw.y;
     info.m_deltaPivot.z = vars.m_pivotAw.z - vars.m_pivotBw.z;
     info.m_deltaPivot.w = vars.m_pivotAw.w - vars.m_pivotBw.w;
-    info.m_maxImpulse = currentData++->x;
-    info.m_solver     = info.m_solver + vars.m_currentResult * 8;
+    hkVector4_s0108_98f0* data = currentData++;
+    info.m_maxImpulse = data->x;
+    info.m_solver     = solverResults + vars.m_currentResult * 8;
     FUN_010aa5f0( &info, &in, &out );
     vars.m_currentResult += 1;
 }
@@ -2602,20 +2627,7 @@ void hkPhantom_s0108_e080::firePhantomShapeSet()
 // @ 0x0108e450
 void hkPhantom_s0108_e080::overlapRemoveAtValue(void* value)
 {
-    int idx = -1;
-    for (int k = 0; k < m_overlapListeners.m_size; ++k) {
-        if (m_overlapListeners.m_data[k] == value) {
-            idx = k;
-            break;
-        }
-    }
-    {
-        int n = --m_overlapListeners.m_size;
-        if (idx < n) {
-            for (int j = idx; j < n; ++j)
-                m_overlapListeners.m_data[j] = m_overlapListeners.m_data[j + 1];
-        }
-    }
+    m_overlapListeners.removeAtAndCopy(m_overlapListeners.indexOf(value));
 }
 
 // @ 0x0108e4a0

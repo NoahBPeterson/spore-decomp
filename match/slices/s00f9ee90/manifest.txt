@@ -5,3 +5,4 @@ slices/s00f9ee90/s00f9ee90.cpp  ?RenderColorMap@cTerrainSphere@@QAEXPAXI@Z  00f9
 slices/s00f9ee90/s00f9ee90.cpp  ?FUN_00f9f8f0@@YA?AURec5Iter@@URec5CIter@@0PAURec5@@@Z  00f9f8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00f9ee90/s00f9ee90_lift.cpp  @FUN_00f9ee90@20  00f9ee90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f9ee90/s00f9ee90.cpp  ?Init@SphereBlock@@QAEPAU1@XZ  00f9f950  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00f9ee90/s00f9ee90.cpp  ?FUN_00f9f810@@YAXPAUSortRec16_f9f810@@0USortLess16_f9f810@@@Z  00f9f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast

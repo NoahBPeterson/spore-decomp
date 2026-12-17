@@ -8,3 +8,4 @@ slices/s00ee9840/s00ee9840.cpp  ?SetColor@Entry@@QAEXUColorRGB@@@Z  00eea190  /O
 slices/s00ee9840/s00ee9840.cpp  ?NotifyChanged@Entry@@QAEXXZ  00eea260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ee9840/s00ee9840.cpp  ?OnClick@Entry@@QAEXHH@Z  00eea2f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ee9840/s00ee9840.cpp  ?Entry_PosGreater@@YAHPAUEntry@@0@Z  00eea760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00ee9840/s00ee9840.cpp  ?TrackPoint@Entry@@QAEXPAXPAURectF@@@Z  00ee9f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

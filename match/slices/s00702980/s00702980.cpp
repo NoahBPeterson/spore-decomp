@@ -331,24 +331,31 @@ void __cdecl grid_fill_n(cGrid* dst, unsigned n, const cGrid* value)
     }
 }
 
-// @ 0x00703210
 struct Vec3 { float x, y, z; };
+// cGrid as eastl's uninitialized_copy_ptr constructs it: four floats, the centre (a vector with a user
+// copy ctor), the cell map (copied out of line), the two mask pointers.
+struct GridCellsBase_703210 {
+    char mBytes[0x20];
+    GridCellsBase_703210(const GridCellsBase_703210& src);   // 0x00702a10 (hashtable copy constructor)
+};
+struct GridCellsV_703210 : GridCellsBase_703210 {     // hash_map: its copy ctor forwards to the base
+    GridCellsV_703210(const GridCellsV_703210& x) : GridCellsBase_703210(x) {}
+};
+struct GridV_703210 {
+    float mCellSize, mHalfCellSize, mInvCellSize, mCellRadius;
+    struct V3 { float x, y, z; V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} } mCentre;
+    GridCellsV_703210 mCells;
+    unsigned char* mMask;
+    unsigned char* mChildMask;
+};
+inline void* operator new(size_t, GridV_703210* p) { return p; }
+inline void operator delete(void*, GridV_703210*) {}
+
+// @ 0x00703210
 cGrid* __cdecl grid_copy_forward(cGrid* first, cGrid* last, cGrid* dst)
 {
-    for (; first != last; first += 1, dst += 1) {
-        if (dst) {
-            dst->mCellSize = first->mCellSize;
-            dst->mHalfCellSize = first->mHalfCellSize;
-            dst->mInvCellSize = first->mInvCellSize;
-            dst->mCellRadius = first->mCellRadius;
-            dst->mCentreOriginX = first->mCentreOriginX;
-            dst->mCentreOriginY = first->mCentreOriginY;
-            dst->mCentreOriginZ = first->mCentreOriginZ;
-            dst->mCells.CopyConstructExt(first->mCells);
-            dst->mMask = first->mMask;
-            dst->mChildMask = first->mChildMask;
-        }
-    }
+    for (; first != last; ++first, ++dst)
+        ::new ((GridV_703210*)dst) GridV_703210(*(GridV_703210*)first);
     return dst;
 }
 

@@ -1,5 +1,6 @@
 // src/game/SPAudio/SPAudioSystem.cpp -- Audio system implementation (SPAudio/SPAudioSystem.obj)
 
+#include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/System.h"
@@ -22,9 +23,6 @@
 using SP::Audio::cListener;
 struct Key12;
 namespace EA { namespace UTFWin { class IWindow; } }
-struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
-    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
-};
 struct Sys_s00a2_90b0 {  // defined in SPAudio/AudioSystem.cpp
     bool ReadTuningValues(Key12 const*);  // 0x00a29be0
 };
@@ -103,7 +101,6 @@ namespace rw { namespace audio { namespace core {
 struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
     rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
 }; } } }
-int FUN_00921340(unsigned int);  // 0x00921340
 int FUN_00a34e90();  // 0x00a34e90
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -413,7 +410,6 @@ struct FixedHashtable {
 
     void* ctor(int a, int b); // 0x00a44fc0
     void  erase(int n);       // 0x00a42e90
-    void  hashtableCtor(int bucketCount, int a, int* pb1, int* pb2, int b, int* pb3, FixedPoolBase* pool); // 0x00a43690
 };
 
 struct FixedStringBase {
@@ -823,9 +819,13 @@ struct GroupMap {
     unsigned int mnElementCount;
 
     __declspec(noalias) iterator find(const unsigned int* pName) const;            // 0x00685f30
+    void FindVis(iterator* out, const unsigned int& key);                          // 0x00685f30 too, body visible
     __declspec(noalias) iterator erase(const_iterator position);                   // 0x00b51cc0
     iterator insert(const Playing& value);                     // 0x00a44390
-    iterator insertPlaying(const Playing& value, bool bForce); // 0x00a43b10
+    struct insert_return { iterator first; bool second; };      // eastl pair<iterator, bool>
+    insert_return insertPair(const Playing& value);             // 0x00a44390 as eastl declares it
+    struct FalseTag { char c; FalseTag() : c(0) {} };       // eastl false_type passed by value
+    iterator insertPlaying(const Playing& value, FalseTag bForce); // 0x00a43b10
     bool isEnd(const iterator& it) const {
         return mpBucketArray[mnBucketCount] == it.mpNode;
     }
@@ -1573,58 +1573,70 @@ void EapdSystemData::Play(const EapdGroupParam* pGroup)
     Start3dSoundByName_00571f80(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
                        pGroup->mPosition.z);
 
-    bool bForce = false;
     Playing playing;
     playing.mpGroup = (void*)pGroup;
     playing.mpSound = pSound;
     playing.mnVoice = nVoice;
-    mGroups.insertPlaying(playing, bForce);
+    mGroups.insertPlaying(playing, GroupMap::FalseTag());
+}
+
+// eastl hashtable find (0x00685f30, matched via match/synth/eastl_hashtable_find_u32) with its body
+// visible, noinline, so cl knows it touches only *out: PlayOrStop then reuses the dead param homes.
+__declspec(noinline) void GroupMap::FindVis(iterator* out, const unsigned int& key)
+{
+    const unsigned int c = mnBucketCount;
+    Node** const pb = mpBucketArray;
+    const unsigned int n = key % c;
+    Node* p = pb[n];
+    for (; p; p = p->mpNext)
+        if (key == p->mnName)
+            break;
+    if (p) { out->mpNode = p; out->mpBucket = pb + n; }
+    else   { out->mpNode = pb[c]; out->mpBucket = pb + c; }
 }
 
 // @ 0x00a44a80
 void EapdSystemData::PlayOrStop(const EapdGroupParam* pGroup, bool bStart)
 {
     unsigned int key = (unsigned int)pGroup;
-    GroupMap::iterator it = mGroups.find(&key);
-    GroupMap::Node** pEnd = mGroups.mpBucketArray + mGroups.mnBucketCount;
-    if (!bStart) {
-        if (*pEnd != it.mpNode) {
-            GroupMap::Node* pNode = it.mpNode;
+    GroupMap::iterator it;
+    mGroups.FindVis(&it, key);
+    if (bStart) {
+        if (!mGroups.isEnd(it))
+            return;
+        unsigned int nSoundName = 0;
+        if (!pGroup)
+            return;
+        IConfigurationVtbl* pConfig = pGroup->mpConfig;
+        if (!pConfig)
+            return;
+        if (!pConfig->GetString(0x4a5b8d2, &nSoundName))
+            return;
+
+        void* pSound = (void*)(unsigned int)*GetSoundHandle(nSoundName);
+        int nVoice = FUN_00a34e90();
+
+        Playing playing;
+        playing.mpGroup = (void*)pGroup;
+        playing.mpSound = pSound;
+        playing.mnVoice = nVoice;
+        mGroups.insertPair(playing);
+
+        Start3dSoundByName_00571f80(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
+                           pGroup->mPosition.z);
+    } else {
+        if (mGroups.isEnd(it))
+            return;
+        GroupMap::Node* pNode = it.mpNode;
+        if (pNode->mpGroup) {
+            ReleaseGroupRef(pNode->mpGroup, 0);
             void* pGroupRef = pNode->mpGroup;
-            if (pGroupRef) {
-                ReleaseGroupRef(pGroupRef, 0);
-                EA::Audio::AudioAT* pAudioAT = EA::Audio::GetAudioAT();
-                if (pAudioAT)
-                    pAudioAT->SetGroupActive(pGroupRef);
-            }
-            mGroups.erase(it);
+            EA::Audio::AudioAT* pAudioAT = EA::Audio::GetAudioAT();
+            if (pAudioAT)
+                pAudioAT->SetGroupActive(pGroupRef);
         }
-        return;
+        mGroups.erase(it);
     }
-
-    if (*pEnd == it.mpNode)
-        return;
-
-    unsigned int nSoundName = 0;
-    if (!pGroup)
-        return;
-    IConfigurationVtbl* pConfig = pGroup->mpConfig;
-    if (!pConfig)
-        return;
-    if (!pConfig->GetString(0x4a5b8d2, &nSoundName))
-        return;
-
-    void* pSound = (void*)(unsigned int)*GetSoundHandle(nSoundName);
-    int nVoice = FUN_00a34e90();
-
-    Playing playing;
-    playing.mpGroup = (void*)pGroup;
-    playing.mpSound = pSound;
-    playing.mnVoice = nVoice;
-    mGroups.insert(playing);
-
-    Start3dSoundByName_00571f80(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
-                       pGroup->mPosition.z);
 }
 
 // @ 0x00a441b0
@@ -1691,31 +1703,31 @@ float EapdSystemData::GetCurveValue(unsigned int name)
 }
 
 // @ 0x00a443c0
-SoundMap::iterator SoundMap::erase(iterator position)
+SoundMap::iterator SoundMap::erase(iterator i)
 {
-    Node* pNode = position.mpNode;
-    iterator result;
-    result.mpBucket = position.mpBucket;
-    result.mpNode = pNode->mpNext;
-    while (!result.mpNode) {
-        ++result.mpBucket;
-        result.mpNode = *result.mpBucket;
-    }
+    iterator iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
 
-    if (*position.mpBucket == pNode) {
-        *position.mpBucket = pNode->mpNext;
+    Node* pNode = i.mpNode;
+    Node* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        Node* pPrev = *position.mpBucket;
-        while (pPrev->mpNext != pNode)
-            pPrev = pPrev->mpNext;
-        pPrev->mpNext = pNode->mpNext;
+        Node* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-
-    if (pNode->mpConfig)
-        pNode->mpConfig->Release();
+    if (ConfigRef* const p = pNode->mpConfig)
+        p->Release();
     operator delete(pNode);
     --mnElementCount;
-    return result;
+    return iNext;
 }
 
 // @ 0x00a44440
@@ -1959,29 +1971,8 @@ void cAudioSystem::UnregisterCurve(int key)
     }
 }
 
-// @ 0x00a44fc0
-void* FixedHashtable::ctor(int a, int b)
-{
-    FixedPoolBase pool;
-    pool.mpHead = 0;
-    ((::FixedPool*)&pool)->init(mPool, 0x140, 0x10, 4, 0);
-    pool.mpBlock    = mPool;
-    pool.mpBlockEnd = (char*)mPool + 0x140;
-    pool.mNodeSize  = 0x10;
-    pool.mpOwner    = &mPoolOwner;
-    int bucketCount = FUN_00921340(0x15);
-    hashtableCtor(bucketCount, a, &b, &b, b, &b, &pool);
-    mMaxLoadFactorBits = 0x461c4000;   // 10000.0f
-    mGrowthFactorBits  = 0x40000000;   // 2.0f
-    mNextResize        = 0;
-    PrimeRehashPolicy policy;
-    policy.mfMaxLoadFactor = 10000.0f;
-    policy.mfGrowthFactor  = 2.0f;
-    policy.mnNextResize    = 0;
-    uint32_t n = policy.GetBucketCount((uint32_t)mElementCount);
-    if ((uint32_t)mBucketCount < n) erase((int)n);
-    return this;
-}
+// @ 0x00a44fc0 ??0?$FixedHashMap@$0BE@$0BA@$0BF@U?$HashTable@$0BE@$0BA@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<20, 16>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a450c0
 FixedString::FixedString(const char* p, int len) : FixedStringBase(mBuf)

@@ -465,9 +465,8 @@ int MoppAssembler::addTerminal(const void* a1, const void* a2, const void* a3)
 		m_buffer->addOp32(0x53, (int)u);             // HK_MOPP_TERM32
 	for (int i = 0; i < at<int>(a1, 0x2c); ++i)
 	{
-		int v = at<int>(a1, 0x30 + 4 * i);
-		if (v != 0 && at<int>(a2, 0x44 + 4 * i) != 0)
-			addProperty(i, v);
+				if ((at<int>(a1, 0x30 + 4 * i)) != 0 && at<int>(a2, 0x44 + 4 * i) != 0)
+			addProperty(i, (at<int>(a1, 0x30 + 4 * i)));
 	}
 	return m_buffer->m_count - before;
 }
@@ -575,36 +574,33 @@ void __stdcall subdivideChunk(const void* parent, void* child, void* out)
 	if (t0 <= 0)
 		t0 = 0;
 	int level = at<int>(parent, 0x24);
-	int drop = level - t0;
-	if (drop > level)
-		drop = level;
+	int maxDrop = level - t0;
+	if (maxDrop > level)
+		maxDrop = level;
+	int drop = maxDrop;
 	at<uint8_t>(out, 0) = 0;
-	if (drop > 0)
+	if (maxDrop > 0)
 	{
-		if (drop >= 4)
+		if (maxDrop >= 4)
 			drop = 4;
 		for (;;)
 		{
 			at<int>(child, 0x24) = at<int>(parent, 0x24) - drop;
-			bool ok = true;
-			for (int k = 0; k < 3; ++k)
+			for (int k = 0; ; ++k)
 			{
-				int base = at<int>(parent, 0x28 + 4 * k);
-				int v = (at<int>(child, 0x0c + 8 * k) - base) >> (at<int>(parent, 0x24) & 31);
-				at<int>(child, 0x28 + 4 * k) = (v << (at<int>(parent, 0x24) & 31)) + base;
-				at<int>(out, 8 + 4 * k) = v;
-				int span = (at<int>(child, 0x10 + 8 * k) - at<int>(child, 0x28 + 4 * k)) >> (at<int>(child, 0x24) & 31);
-				if (span >= 0xff)
+				if (k >= 3)
 				{
-					ok = false;
-					break;
+					at<int>(out, 4) = drop;
+					at<uint8_t>(out, 0) = 1;
+					return;
 				}
-			}
-			if (ok)
-			{
-				at<int>(out, 4) = drop;
-				at<uint8_t>(out, 0) = 1;
-				return;
+				int base = at<int>(parent, 0x28 + 4 * k);
+				int v = (at<int>(child, 0x0c + 8 * k) - base) >> (at<int>(parent, 0x24));
+				at<int>(child, 0x28 + 4 * k) = (v << (at<int>(parent, 0x24))) + base;
+				at<int>(out, 8 + 4 * k) = v;
+				int span = (at<int>(child, 0x10 + 8 * k) - at<int>(child, 0x28 + 4 * k)) >> (at<int>(child, 0x24));
+				if (span >= 0xff)
+					break;
 			}
 			--drop;
 		}

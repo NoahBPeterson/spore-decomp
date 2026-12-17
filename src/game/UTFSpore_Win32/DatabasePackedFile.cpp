@@ -1666,19 +1666,22 @@ void DatabasePackedFile::InitializeHoleTable()
 // @ 0x008d9850
 bool EA::ResourceMan::DatabasePackedFile::ShouldRecordBeCompressed(unsigned char * src, unsigned int size, void *& ppOut, unsigned int & pOutSize, unsigned short & pFlags)
 {
+    bool bResult = false;
     ppOut = 0;
     pOutSize = 0;
     if (CompressData(src, size, ppOut, pOutSize, pFlags)) {
         float a = (float)pOutSize;
         float b = (float)size;
-        if (a / b < mfMinRatioToUseCompression)
-            return true;
-        if (ppOut)
-            mpAllocator->Free(ppOut, 0);
-        ppOut = 0;
-        pOutSize = 0;
+        if (a / b < mfMinRatioToUseCompression) {
+            bResult = true;
+        } else {
+            if (ppOut != 0)
+                mpAllocator->Free(ppOut, 0);
+            ppOut = 0;
+            pOutSize = 0;
+        }
     }
-    return false;
+    return bResult;
 }
 
 // @ 0x008d98f0
@@ -2558,24 +2561,53 @@ int* RBTree::insertUnique(int* out, int* parent, int* value, char flag)
     return pp;
 }
 
+// The records sorted below are compared by the key at +0xc.
+struct SortRecord_008db8f0 {
+    unsigned mUnk00[3];
+    unsigned mKey;   // +0x0c
+};
+struct SortRecordLess_008db8f0 {
+    int mUnk00;      // passed along by value, not used by the comparison
+    bool operator()(const SortRecord_008db8f0* a, const SortRecord_008db8f0* b) const { return a->mKey < b->mKey; }
+};
+// eastl::median
+static inline SortRecord_008db8f0* const& MedianOf3(SortRecord_008db8f0* const& a, SortRecord_008db8f0* const& b,
+                                                    SortRecord_008db8f0* const& c, const SortRecordLess_008db8f0& compare)
+{
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
 // @ 0x008db5e0
-extern "C" void* FUN_008db5e0(int* lo, int* hi, int* pivot)
+// eastl::get_partition
+extern "C" SortRecord_008db8f0** FUN_008db5e0(SortRecord_008db8f0** first, SortRecord_008db8f0** last, SortRecord_008db8f0* pivot, SortRecordLess_008db8f0)
 {
     for (;;) {
-        int t = *lo;
-        unsigned pv = *(unsigned*)((char*)pivot + 0xc);
-        if (*(unsigned*)((char*)t + 0xc) < pv) {
-            ++lo;
+        SortRecord_008db8f0* value = *first;
+        unsigned key = pivot->mKey;
+        if (value->mKey < key) {
+            ++first;
             continue;
         }
-        --hi;
-        while (pv < *(unsigned*)((char*)*hi + 0xc))
-            --hi;
-        if (lo >= hi)
-            return lo;
-        *lo = *hi;
-        *hi = t;
-        ++lo;
+        --last;
+        while (key < (*last)->mKey)
+            --last;
+        if (first >= last)
+            return first;
+        *first = *last;
+        *last = value;
+        ++first;
     }
 }
 
@@ -2681,30 +2713,15 @@ HoleSet_s008d_aff0::HoleSet_s008d_aff0()
 }
 
 // @ 0x008db8f0
-extern "C" void FUN_008db8f0(int* lo, int* hi, int depth, int d)
+extern "C" void FUN_008db8f0(SortRecord_008db8f0** first, SortRecord_008db8f0** last, int depth, SortRecordLess_008db8f0 compare)
 {
-    while ((hi - lo) * 4 > 0x70 && depth > 0) {
-        unsigned a = *(unsigned*)((char*)*lo + 0xc);
-        unsigned b = *(unsigned*)((char*)*(hi - 1) + 0xc);
-        int mid = (int)(hi - lo) / 2;
-        unsigned c = *(unsigned*)((char*)lo[mid] + 0xc);
-        int* piv;
-        if (a < c) {
-            if (c < b) piv = lo + mid;
-            else if (a < b) piv = hi - 1;
-            else piv = lo;
-        } else {
-            if (a < b) piv = lo;
-            else if (c < b) piv = lo + mid;
-            else piv = hi - 1;
-        }
-        int* split = (int*)FUN_008db5e0(lo, hi, (int*)piv);
-        --depth;
-        FUN_008db8f0(split, hi, depth, d);
-        hi = split;
+    while (last - first > 28 && depth > 0) {
+        SortRecord_008db8f0** cut = FUN_008db5e0(first, last, MedianOf3(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
+        FUN_008db8f0(cut, last, --depth, compare);
+        last = cut;
     }
     if (depth == 0)
-        FUN_008db630(lo, hi, hi, d);
+        FUN_008db630((int*)first, (int*)last, (int*)last, compare.mUnk00);
 }
 
 // @ 0x008db9b0

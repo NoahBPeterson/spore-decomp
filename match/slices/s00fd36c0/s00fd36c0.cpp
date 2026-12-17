@@ -123,6 +123,15 @@ int FUN_00fd4090(int p)
 
 // ---------------------------------------------------------------------------------------------------------
 // FUN_00fd4170 -- read the scale-factor band tables and adjust them
+static __forceinline void AddClamped_fd4170(int p, unsigned char* b, int i)
+{
+	int v = FUN_00fd4090(p) + b[i];
+	if (v < 0)
+		v = 0;
+	else if (v > 0xff)
+		v = 0xff;
+	b[i] = (unsigned char)v;
+}
 // @ 0x00fd4170
 void FUN_00fd4170(int p)
 {
@@ -165,19 +174,8 @@ void FUN_00fd4170(int p)
 			int i;
 			for (i = 0; i < 10; i++)
 			{
-				int v = FUN_00fd4090(p) + dst[i - 1];
-				if (v < 0)
-					v = 0;
-				else if (v > 0xff)
-					v = 0xff;
-				dst[i - 1] = (unsigned char)v;
-
-				v = FUN_00fd4090(p) + dst[i - 0xb];
-				if (v < 0)
-					v = 0;
-				else if (v > 0xff)
-					v = 0xff;
-				dst[i - 0xb] = (unsigned char)v;
+				AddClamped_fd4170(p, dst - 1, i);
+				AddClamped_fd4170(p, dst - 0xb, i);
 			}
 		}
 		local += 0x10;

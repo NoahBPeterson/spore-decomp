@@ -161,6 +161,7 @@ start_pass_coef (j_compress_ptr cinfo, J_BUF_MODE pass_mode)
  * For single pass, this is the same as the components in the scan.
  */
 
+// @ 0x008506b0 compress_data
 static boolean
 compress_data (j_compress_ptr cinfo, JSAMPIMAGE input_buf)
 {

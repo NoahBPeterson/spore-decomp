@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/Commands.cpp  ?DoFreeNodes@CmdHashTable@@QAEXPAXH@Z  0083cad0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ?f@S_0083c750@@QAEXXZ  0083c750  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ??1cBlockCommandBase@ArgScript@EA@@QAE@XZ  0083cd90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Commands.cpp  ?insert@CommandMapTable@@QAE?AUCommandMapInsertResult@@ABUCommandMapKey@@UCommandMapTag@@@Z  0083c900  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

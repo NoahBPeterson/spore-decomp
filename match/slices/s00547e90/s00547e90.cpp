@@ -47,6 +47,24 @@ static int Cmp16(const unsigned short* a, const unsigned short* b)
     }
 }
 
+#pragma intrinsic(wcscmp)
+namespace er_548740 {
+struct Entry16 { const wchar_t* first; int rest[3]; };
+struct WLess {
+    bool operator()(const wchar_t* a, const wchar_t* b) const { return wcscmp(a, b) < 0; }
+};
+struct ValueCompare {
+    WLess mCompare;
+    bool operator()(const wchar_t* const& a, const Entry16& b) const { return mCompare(a, b.first); }
+};
+struct PairIt {
+    Entry16* first;
+    Entry16* second;
+    PairIt(Entry16* const& x, Entry16* const& y) : first(x), second(y) {}
+};
+Entry16* LowerBound(Entry16* first, Entry16* last, const wchar_t* const& value, WLess compare); // 0x00549f80
+}
+
 // ---------------------------------------------------------------- object
 struct Obj43 {
     char* mpBegin;
@@ -60,7 +78,11 @@ struct Obj43 {
     void  FUN_00548400();
     void  FUN_00548450(int pos, int value);
     void* FUN_00548690(int* param_2, int* param_3);
-    void* FUN_00548740(int* param_2, int* param_3);
+    er_548740::PairIt FUN_00548740(const wchar_t* const& k);
+    er_548740::Entry16* begin_548740() { return (er_548740::Entry16*)mpBegin; }
+    er_548740::Entry16* end_548740() { return (er_548740::Entry16*)mpEnd; }
+    er_548740::WLess& comp_548740() { return *(er_548740::WLess*)(mPad + 8); }
+    er_548740::ValueCompare& vcomp_548740() { return *(er_548740::ValueCompare*)(mPad + 8); }
     int   FUN_00548860(int param_2, int* param_3);
     void* FUN_00548910(int* param_2, int* param_3);
     int   FUN_00548a30(int param_2, int param_3);
@@ -335,21 +357,14 @@ void* Obj43::FUN_00548690(int* param_2, int* param_3)
 }
 
 // @ 0x00548740
-void* Obj43::FUN_00548740(int* param_2, int* param_3)
+er_548740::PairIt Obj43::FUN_00548740(const wchar_t* const& k)
 {
-    int* p = (int*)this;
-    int* it = (int*)FUN_00549f80(p[0], p[1], (int)param_3, *(char*)(p + 5));
-    if (it != (int*)p[1]) {
-        int cmp = Cmp16((const unsigned short*)*it, (const unsigned short*)*param_3);
-        if (cmp >= 0) {
-            param_2[0] = (int)it;
-            param_2[1] = (int)(it + 4);
-            return param_2;
-        }
-    }
-    param_2[0] = (int)it;
-    param_2[1] = (int)it;
-    return param_2;
+    using namespace er_548740;
+    Entry16* const itLower(LowerBound(begin_548740(), end_548740(), k, comp_548740()));
+    if ((itLower == end_548740()) || vcomp_548740()(k, *itLower))
+        return PairIt(itLower, itLower);
+    Entry16* itUpper(itLower);
+    return PairIt(itLower, ++itUpper);
 }
 
 // @ 0x00548860

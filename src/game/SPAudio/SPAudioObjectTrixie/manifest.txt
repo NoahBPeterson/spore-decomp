@@ -17,3 +17,7 @@
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  ?PushBackDefault@VecTE@@QAEXXZ  00a400f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??$uninitialized_copy_ptr@UTrackEntry@@@eastl@@YAPAUTrackEntry@@PAU1@00@Z  00a3f6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??$uninitialized_copy_ptr@UTrack@@@eastl@@YAPAUTrack@@PAU1@00@Z  00a3fc40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??0Vec_a3fa50@@QAE@ABU0@@Z  00a3fa50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??0Track@@QAE@ABU0@@Z  00a3fb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??4VecTE@@QAEAAU0@ABU0@@Z  00a3ffa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??0TrackEntry@@QAE@ABU0@@Z  00a3f5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

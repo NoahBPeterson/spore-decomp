@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPJobManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -257,14 +258,18 @@ public:
     ProfHashNode** DoAllocateBuckets(unsigned int nCount); // 0x0068fa60
     void DoRehash(unsigned int nNewBucketCount);           // 0x0068fad0
 
-    ProfHashNode** mpBuckets;
-    unsigned int mnBuckets;
-    unsigned int mnEntries;
-    ProfHashNode** mpFreeList;
-    ProfHashNode** mpFixedBuckets;
-    ProfHashNode** mpPoolBegin;
-    ProfHashNode** mpPoolEnd;
-    float mfLoadFactor;
+    uint32_t mHashCodeBase;                  // +0x00
+    ProfHashNode** mpBuckets;                // +0x04
+    unsigned int mnBuckets;                  // +0x08
+    unsigned int mnEntries;                  // +0x0c
+    uint8_t mPolicy[0x1c - 0x10];            // +0x10 (rehash policy)
+    ProfHashNode** mpFreeList;               // +0x1c
+    uint32_t mPad20;                         // +0x20
+    ProfHashNode** mpPoolBegin;              // +0x24
+    ProfHashNode** mpPoolEnd;                // +0x28
+    uint32_t mPad2c;                         // +0x2c
+    ProfHashNode** mpFixedBuckets;           // +0x30
+    float mfLoadFactor;                      // +0x34
 };
 
 struct WaitingList {
@@ -673,28 +678,28 @@ bool cJob::Continuation(bool (__cdecl *a)(cJob&, void*), void* b)
 // @ 0x0068fad0
 void ProfHashTable::DoRehash(unsigned int nNewBucketCount)
 {
-    ProfHashNode** pNew = DoAllocateBuckets(nNewBucketCount);
+    ProfHashNode** const pNew = DoAllocateBuckets(nNewBucketCount);
     for (unsigned int i = 0; i < mnBuckets; ++i) {
-        ProfHashNode* pNode = mpBuckets[i];
-        while (pNode != 0) {
-            unsigned int idx = (unsigned int)pNode->mKey % nNewBucketCount;
+        ProfHashNode* pNode;
+        while ((pNode = mpBuckets[i]) != 0) {
+            const unsigned int idx = (unsigned int)pNode->mKey % nNewBucketCount;
             mpBuckets[i] = pNode->mpNext;
             pNode->mpNext = pNew[idx];
             pNew[idx] = pNode;
-            pNode = mpBuckets[i];
         }
     }
-    ProfHashNode** pOld = mpBuckets;
+    ProfHashNode** const pOld = mpBuckets;
     if (mnBuckets > 1 && pOld != mpFixedBuckets) {
         if (pOld >= mpPoolBegin && pOld < mpPoolEnd) {
             *pOld = (ProfHashNode*)mpFreeList;
             mpFreeList = pOld;
+            _ReadWriteBarrier();
         } else {
             operator delete[](pOld);
         }
     }
-    mpBuckets = pNew;
     mnBuckets = nNewBucketCount;
+    mpBuckets = pNew;
 }
 
 // @ 0x0068fbe0
@@ -1292,11 +1297,8 @@ void cJob::AddWeakDependency(cJob* other)
     static_cast<cJobData*>(this)->mpManager->AddJobDependency(*pThis, *pOther, true);
 }
 
-// @ 0x00691400
-void* FixedHashSet_Construct(void* self)
-{
-    return self;
-}
+// @ 0x00691400 ??0?$FixedHashMap@$0CA@$07$0CB@U?$HashTable@$0CA@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<32, 8>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00691500
 void InsertWaitingThread_stub(cJobThread* t, int priority)

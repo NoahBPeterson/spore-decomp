@@ -499,55 +499,66 @@ struct RunInfoVector {
     void Insert(RunInfo* pos, uint32_t n, const RunInfo& value);   // 0x00b14370
 };
 
+struct RIIt { RunInfo* mpCurrent; RIIt() : mpCurrent(0) {} };
+struct RINotTrivial {};
+RIIt RIUninitCopyImpl(const RunInfo* first, const RunInfo* last, RunInfo* dest, RINotTrivial);   // 0x00b11530
+void RIUninitFillNImpl(RunInfo* dest, uint32_t n, const RunInfo* value, RINotTrivial);           // 0x00b11580
+static __forceinline RunInfo* RIUninitCopy(RunInfo* first, RunInfo* last, RunInfo* dest)
+{
+    RINotTrivial tag;
+    const RIIt i(RIUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void RIUninitFillN(RunInfo* dest, uint32_t n, const RunInfo* value)
+{
+    RINotTrivial tag;
+    RIUninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline RunInfo* RIUninitCopyPtr(RunInfo* first, RunInfo* last, RunInfo* dest) { return FUN_00b115c0(first, last, dest); }
+template <class V, class T>
+static __forceinline void RIDoInsertValues(V* self, T* position, uint32_t n, const T& value)
+{
+    if (n <= (uint32_t)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            T temp;
+            temp.mSlot[0] = value.mSlot[0];
+            temp.mSlot[1] = value.mSlot[1];
+            temp.mSlot[2] = value.mSlot[2];
+            temp.mSlot[3] = value.mSlot[3];
+            const uint32_t nExtra = (uint32_t)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                RIUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                FUN_00edba80(position, pEnd - n, pEnd);
+                FUN_00898580(position, position + n, &temp);
+            } else {
+                RIUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                RIUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FUN_00898580(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(self->mpEnd - self->mpBegin);
+        const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)FUN_00f473a0(nNewSize * sizeof(T), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = RIUninitCopyPtr(self->mpBegin, position, pNewData);
+        RIUninitFillN(pNewEnd, n, &value);
+        pNewEnd = RIUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+            FUN_00f47380(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00b14370
 void RunInfoVector::Insert(RunInfo* pos, uint32_t n, const RunInfo& value)
 {
-    if ((uint32_t)(mpCapacity - mpEnd) / 16 < n) {
-        uint32_t oldSize = (uint32_t)(mpEnd - mpBegin) / 16;
-        uint32_t newCapacity = oldSize * 2;
-        if (oldSize == 0)
-            newCapacity = 1;
-        uint32_t newSize = oldSize + n;
-        if (newCapacity < newSize)
-            newCapacity = newSize;
-
-        RunInfo* newBegin = 0;
-        if (newCapacity != 0)
-            newBegin = (RunInfo*)FUN_00f473a0(newCapacity * 16, "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                0xd1);
-
-        RunInfo* newPos = FUN_00b115c0(mpBegin, pos, newBegin);
-        FUN_00b11580(newPos, n, &value, pos);
-        RunInfo* newEnd = FUN_00b115c0(pos, mpEnd, newPos + n);
-        if (mpBegin != 0 && *(int*)((char*)mpBegin - 4) != 0)
-            FUN_00f47380(mpBegin);
-        mpBegin = newBegin;
-        mpEnd = newEnd;
-        mpCapacity = newBegin + newCapacity;
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    RunInfo valueCopy = value;
-    uint32_t available = (uint32_t)(mpEnd - pos) / 16;
-    if (available <= n) {
-        uint32_t extra = n - available;
-        FUN_00b11580(mpEnd, extra, &valueCopy, pos);
-        RunInfo* oldEnd = mpEnd;
-        mpEnd = oldEnd + extra;
-        FUN_00b11530(pos, oldEnd, mpEnd, pos);
-        mpEnd = mpEnd + available;
-        FUN_00898580(pos, oldEnd, &valueCopy);
-        return;
-    }
-
-    RunInfo* oldEnd = mpEnd;
-    RunInfo* dest = oldEnd - n;
-    FUN_00b11530(dest, oldEnd, oldEnd, pos);
-    mpEnd = oldEnd + n;
-    FUN_00edba80(pos, dest, oldEnd);
-    FUN_00898580(pos, pos + n, &valueCopy);
+    RIDoInsertValues(this, pos, n, value);
 }

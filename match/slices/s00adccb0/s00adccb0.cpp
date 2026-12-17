@@ -303,10 +303,12 @@ void SimCommand::ExecAttached(EA::ArgScript::cArguments* args)
     res->m_attached = args->HasFlag("attached") != 0;
     res->m_softStop = !args->HasFlag("softStop");
     res->m_persist = args->HasFlag("persist") != 0;
-    res->m_pinToSurface = args->HasFlag("pinToSurface") != 0;
+    uint8_t* __restrict pin = &res->m_pinToSurface;
+    *pin = args->HasFlag("pinToSurface") != 0;
 
     Vector3 value = { 0.0f, 0.0f, 0.0f };
-    res->m_offset = value;
+    Vector3* __restrict po = &res->m_offset;
+    *po = value;
 
     const char** opt = args->OptionArguments("offset", 1);
     if (opt)
@@ -320,7 +322,8 @@ void SimCommand::ExecAttached(EA::ArgScript::cArguments* args)
     value.x = 0.0f;
     value.y = 0.0f;
     value.z = 0.0f;
-    res->m_extra = value;
+    Vector3* __restrict pe = &res->m_extra;
+    *pe = value;
 
     opt = args->OptionArguments("extraOffset", 1);
     if (opt)
@@ -341,7 +344,10 @@ void SimCommand::ExecAttached(EA::ArgScript::cArguments* args)
     msg->m_flags |= 4;
 
     opt = args->OptionArguments("target", 1);
-    SetMessageString8(msg, 3, opt ? opt[0] : g_13ec47c);
+    if (opt)
+        SetMessageString8(msg, 3, opt[0]);
+    else
+        SetMessageString8(msg, 3, g_13ec47c);
 
     m_appState->AddMessage(args, msg, 0);
     attachment->Release();

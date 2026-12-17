@@ -350,38 +350,31 @@ bool cCellMode::OnMouseMove(float a, float b, int c) {
 }
 
 // @ 0x00e51060
-void FUN_00e51060(float n) {
-  char* s = (char*)gState_16b3c0c;
-  *(float*)(s + 0xf8) = (float)(int)n + *(float*)(s + 0xf8);
-  float lo, hi;
-  FUN_00e836f0(0x71cb8a60, &n, &lo);
-  (void)hi;
-  float v = *(float*)(s + 0xf8);
-  __asm {
-    movss xmm0, v
-    maxss xmm0, n
-    minss xmm0, lo
-    movss v, xmm0
-  }
-  *(float*)(s + 0xf8) = v;
-  *(uint32_t*)(s + 0x88) = 0;
+void FUN_00e51060(int n) {
+  *(float*)((char*)gState_16b3c0c + 0xf8) += (float)n;
+  float maxZoom, minZoom;   // declaration order decides the slots: minZoom reuses n's argument slot
+  FUN_00e836f0(0x71cb8a60, &minZoom, &maxZoom);
+  *(float*)((char*)gState_16b3c0c + 0xf8) = SseClamp(*(float*)((char*)gState_16b3c0c + 0xf8), minZoom, maxZoom);
+  *(uint32_t*)((char*)gState_16b3c0c + 0x88) = 0;
+}
+
+// FUN_00e50f30 as an inline predicate: a mode of 1/2 or the 0x936 flag.
+static inline bool CellModeBusy() {
+  int v = *(int*)((char*)FUN_00b3d4d0() + 0x2c);
+  return v == 1 || v == 2 || *((char*)gState_16b3c0c + 0x936) != 0;
 }
 
 // @ 0x00e510f0
 int FUN_00e510f0() {
-  char* s = (char*)gState_16b3c0c;
-  if (*(char*)(s + 0x937) != 0) return 0;
-  if (FUN_00e00b00()) return 3;
-  char* r = (char*)FUN_00b3d4d0();
-  int v = *(int*)(r + 0x2c);
-  if (v == 1 || v == 2 || *(char*)(s + 0x936) != 0) return 1;
-  if (!FUN_00e393b0(FUN_00b3d410())) {
-    if (!FUN_00e82cd0()) {
-      if (!FUN_00e82cc0()) {
-        if (!thunk_FUN_00809970()) return (FUN_00e00ac0() == 0) ? 2 + 2 : 2;
+  if (*((char*)gState_16b3c0c + 0x937) == 0) {
+    if (FUN_00e00b00()) return 3;
+    if (CellModeBusy()) return 1;
+    if (!FUN_00e393b0(FUN_00b3d410()) && !FUN_00e82cd0() && !FUN_00e82cc0()) {
+      if (thunk_FUN_00809970()) {
         if (((cUIMissionCardPanel_e18c70*)FUN_00b3d3f0())->ShouldShow(0)) return 5;
-        return (*(char*)(s + 0x938) != 0) ? 5 : 2;
+        return (*((unsigned char*)gState_16b3c0c + 0x938) != 0) ? 5 : 2;
       }
+      return (FUN_00e00ac0() == 0) ? 4 : 2;
     }
   }
   return 0;
@@ -399,13 +392,7 @@ void FUN_00e511b0() {
 // @ 0x00e511e0
 float FUN_00e511e0(int a, int b) {
   float v = ((1000.0f - (float)(a + b)) * 0.0f + (float)(b - a)) * 0.001f;
-  __asm {
-    movss xmm0, v
-    maxss xmm0, gNegOne_13eb1bc
-    minss xmm0, gOne_1485720
-    movss v, xmm0
-  }
-  return v;
+  return SseClamp(v, -1.0f, 1.0f);
 }
 
 // @ 0x00e51250
@@ -457,19 +444,23 @@ float FUN_00e513d0(float a, float b, float c, float lo, float hi) {
   return (hi - lo) * t + lo;
 }
 
+// Cell level table as ints: 7-dword rows from 0x01483c14 ([1] = level threshold, [2] = value); row 21 is level 1000.
+extern int gCellLevelTable_1483c14[22 * 7];
+
 // @ 0x00e51430
 int __fastcall FUN_00e51430(int level) {
-  int* row;
-  if (level == 1000) row = (int*)0x1483e60;
+  const int* row;
+  if (level == 1000) row = &gCellLevelTable_1483c14[21 * 7];
   else {
     int i = 0;
-    int* p = (int*)0x1483c34;
-    if (level >= 0) { do { p += 7; ++i; } while (*p <= level); }
-    row = (int*)(0x1483c14 + i * 0x1c);
+    if (level >= 0) {
+      const int* p = &gCellLevelTable_1483c14[1 * 7 + 1];
+      do { p += 7; ++i; } while (level >= *p);
+    }
+    row = &gCellLevelTable_1483c14[i * 7];
   }
   if (level == row[1]) return row[2];
-  float t = FUN_00e513d0((float)row[1], (float)row[8], (float)level, (float)row[2], (float)row[9]);
-  return RoundToInt(t);
+  return SseRoundToInt(FUN_00e513d0((float)row[1], (float)row[8], (float)level, (float)row[2], (float)row[9]));
 }
 
 // @ 0x00e514c0
@@ -553,27 +544,25 @@ int FUN_00e516c0(int obj) {
   return (sl - base) + 2;
 }
 
+// Level table: 7-dword rows from 0x01483c14, threshold at +4, scale at +0x18; row 21 is level 1000.
+struct CellLevelRow { float f0; int threshold; float f08, f0c, f10, f14; float scale; };
+extern CellLevelRow gCellLevelRows_1483c14[22];
+
 // @ 0x00e51720
 float FUN_00e51720(int idx) {
+  float scale = gTable_1483e7c[idx];
   int level = *(int*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x1c);
-  float* row;
-  if (level == 1000) row = (float*)0x1483e60;
+  const CellLevelRow* row;
+  if (level == 1000) row = &gCellLevelRows_1483c14[21];
   else {
     int i = 0;
-    int* p = (int*)0x1483c34;
-    if (level >= 0) { do { p += 7; ++i; } while (*p <= level); }
-    row = (float*)(0x1483c14 + i * 0x1c);
+    if (level >= 0) {
+      const int* p = &gCellLevelRows_1483c14[1].threshold;
+      do { p += 7; ++i; } while (level >= *p);
+    }
+    row = &gCellLevelRows_1483c14[i];
   }
-  float v = row[6] * gTable_1483e7c[idx];
-  float zero = 0.0f;
-  float one = 1.0f;
-  __asm {
-    movss xmm0, v
-    maxss xmm0, zero
-    minss xmm0, one
-    movss v, xmm0
-  }
-  return v;
+  return SseClamp(row->scale * scale, 0.0f, 1.0f);
 }
 
 // @ 0x00e517d0

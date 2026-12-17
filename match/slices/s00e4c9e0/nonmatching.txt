@@ -6,4 +6,3 @@
 00e4d1d0  191  LayerAabb_Transform; complete (midpoints via named float locals, int-bit copies). difftest: FAIL (5/5 valid, xmm4 clobber: original uses only xmm0-xmm3)
 00e4d2b0  609  LayerAabb_Recurse; complete (SENTINEL ordering, float* p = local+1, emit-field mapping). difftest: WEAK (198 valid, 79.6% cov; no mismatches)
 00e4d550  134  LayerAabb_Init; complete (box/self 6-float extents, factory call). difftest: PASS (228 valid, 100% cov)
-00e4d6c0  280  LayerGrid_Build; complete (root=base+0x1168, grid=base+0x28). difftest: WEAK (164 valid, 100% cov; no mismatches). chk shows 161 vs 379 bytes because the slice bounds merge the separate off-slice FUN_00e4d760 [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#1 memory, call#3 memory, call#5 memory, call#7 memory]

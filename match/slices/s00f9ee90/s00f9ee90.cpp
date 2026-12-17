@@ -612,21 +612,29 @@ void __cdecl FUN_00f9f7b0(Elem16* first, Elem16* last, unsigned key)
 }
 
 // -------------------------------------------------------------------------------------
-// @ 0x00f9f810
-void __cdecl FUN_00f9f810(Elem16* first, Elem16* last, unsigned key)
+void __cdecl FUN_00f9f810(Elem16* first, Elem16* last, unsigned key); // 0x00f9f810, the old view for the callers
+// 16-byte records ordered by the dword at +8 with a 4-byte comparator
+struct SortRec16_f9f810 { uint32_t w0, w1, key, w3; };
+struct SortLess16_f9f810 {
+    uint32_t mPad;
+    bool operator()(const SortRec16_f9f810& a, const SortRec16_f9f810& b) const { return a.key < b.key; }
+};
+void __cdecl FUN_00f9af30(SortRec16_f9f810* first, int topPosition, int heapSize, int position, SortRec16_f9f810 value, SortLess16_f9f810 compare); // 0x00f9af30 eastl::adjust_heap
+inline void PopHeap_f9f810(SortRec16_f9f810* first, SortRec16_f9f810* last, SortLess16_f9f810 compare)
 {
-    int n = (int)(last - first);
-    if (n <= 1)
-        return;
-    Elem16* p = last - 1;
-    do {
-        Elem16 tmp = *p;
-        *p = *first;
-        FUN_00f9af30(first, 0, n - 1, 0, tmp, key);
-        --p;
-        n = (int)(p - first) + 1;
-    } while (n > 1);
+    // eastl::pop_heap
+    const SortRec16_f9f810 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_00f9af30(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+// @ 0x00f9f810
+void __cdecl FUN_00f9f810(SortRec16_f9f810* first, SortRec16_f9f810* last, SortLess16_f9f810 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_f9f810(first, last, compare);
+}
+
 
 struct Rec5Iter {
     Rec5* mp;

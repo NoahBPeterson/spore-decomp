@@ -61,6 +61,8 @@ public:
     T*  m_data;                // +0x00
     int m_size;                // +0x04
     int m_capacityAndFlags;    // +0x08
+    T* begin() { return m_data; }
+    T* end() { return m_data + m_size; }
 };
 
 typedef hkArray<int> hkArrayInt;
@@ -305,15 +307,10 @@ void hkUnionFind::addEdge(int a, int b)
 // hkUnionFind::collapseTree -- flatten every element onto its group root.
 void hkUnionFind::collapseTree()
 {
-    int* data = m_array->m_data;
-    int* end = data + m_array->m_size;
-
-    for (int* p = data; p != end; ++p) {
-        int v = *p;
-        if (v >= 0 && m_array->m_data[v] >= 0) {
-            do {
+    for (int* p = m_array->begin(), *end = m_array->end(); p != end; ++p) {
+        if (*p >= 0) {
+            while (m_array->m_data[*p] >= 0)
                 *p = m_array->m_data[*p];
-            } while (m_array->m_data[*p] >= 0);
         }
     }
 }
@@ -489,20 +486,26 @@ void hkStringMapBase::insert(const char* key, unsigned value)
     m_table[i + m_mask * 2 + 2] = (int)value;
 }
 
+static inline unsigned hkStringMap_hash(const char* key)
+{
+    unsigned h = 0;
+    char c = *key;
+    if (c != 0) {
+        const char* p = key;
+        do {
+            h = h * 0x1f + (unsigned)c;
+            ++p;
+            c = *p;
+        } while (c != 0);
+    }
+    return h & 0x7fffffff;
+}
+
 // @ 0x012099c0
 // hkStringMapBase::findKey -- slot holding key, or m_mask+1 when absent.
 int hkStringMapBase::findKey(const char* key) const
 {
-    unsigned h = 0;
-    const char* p = key;
-    char c = *p;
-    while (c != 0) {
-        h = h * 0x1f + (unsigned)c;
-        ++p;
-        c = *p;
-    }
-    h &= 0x7fffffff;
-
+    unsigned h = hkStringMap_hash(key);
     unsigned i = (unsigned)m_mask & h;
     while (m_table[i] != -1) {
         if ((unsigned)m_table[i] == h &&

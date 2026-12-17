@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "write_container.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "EA/Stopwatch.h"
@@ -436,11 +437,6 @@ struct PlayerMusic {
 
     void AddNote(u32 *pOut);           // 0x00eaf510
     void MoveNote(u32 noteIndex, u32 numMoved);  // 0x00eaf8d0
-};
-struct PtrVec {
-    void *mpBegin;
-    void *mpEnd;
-    void *mpCap;
 };
 // ---- items of slice s00eaefa0 end
 
@@ -2540,71 +2536,15 @@ void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
     (void)saved128;
 }
 
-// @ 0x00eafcf0
-extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName) throw(...)
-{
-    (void)pThis;
-    // Serializer: opens a "list", writes each circular-list node's payload as a
-    // "uint32_t" typed value, then closes the list.  The list head is the first
-    // argument (a sentinel whose `next` points at the first element).
-    char ok = 1;
-    ListNode *pHead = (ListNode *)pWriter;
-    if (pHead != pHead->mpNext) {
-        u32 w[4];
-        void *pKey;
-        if (pName != 0) {
-            EA__ConvertToString16(w, pName, -1);
-            pKey = w;
-        } else {
-            u32 z[3] = { 0, 0, 0 };
-            ((cWString*)z)->RangeInitialize(0);
-            pKey = z;
-        }
-        void *pNameStr;
-        eastl_wstring_ctor(&pNameStr, pKey);
-        // vtable slot 0: BeginList(name)
-        ((void (__thiscall *)(void *, void *))((void **)*(void **)pWriter)[0])(pWriter, pNameStr);
-        // walk nodes, writing the +8 payload of each
-        ListNode *end = (ListNode *)0;
-        for (ListNode *it = pHead->mpNext; it != end; it = it->mpNext) {
-            if (ok)
-                ok = FUN_00675990(&pNameStr, (void *)it->mValue, 0, (const u16 *)0x1401158);
-        }
-        // vtable slot 4: EndList(name)
-        ((void (__thiscall *)(void *, void *))((void **)*(void **)pWriter)[1])(pWriter, pNameStr);
-    }
-    return ok;
-}
+// @ 0x00eafcf0 ??$WriteContents@U?$List@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$LinkedList@I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$LinkedList@I@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<List<TypedValue<Uint32Type> >, LinkedList<List<TypedValue<Uint32Type> >::Element> >(Writer*, const char*, const LinkedList<List<TypedValue<Uint32Type> >::Element>*);
+}  // namespace ContainerWriter
 
-// @ 0x00eafe40
-extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter) throw(...)
-{
-    // Serializer over a (begin,end) range of u32: BeginList(name), Write each
-    // element as "uint32_t", EndList(name).
-    char ok = 1;
-    if (pVec->mpBegin != pVec->mpEnd) {
-        u32 w[4];
-        void *pKey;
-        if (pName != 0) {
-            EA__ConvertToString16(w, pName, -1);
-            pKey = w;
-        } else {
-            u32 z[3] = { 0, 0, 0 };
-            ((cWString*)z)->RangeInitialize(0);
-            pKey = z;
-        }
-        void *pNameStr;
-        eastl_wstring_ctor(&pNameStr, pKey);
-        ((void (__thiscall *)(void *, void *))((void **)*(void **)pWriter)[0])(pWriter, pNameStr);
-        for (u32 *it = (u32 *)pVec->mpBegin; it != (u32 *)pVec->mpEnd; ++it) {
-            if (!ok)
-                break;
-            ok = FUN_00675990(&pNameStr, it, 0, (const u16 *)0x1401158);
-        }
-        ((void (__thiscall *)(void *, void *))((void **)*(void **)pWriter)[1])(pWriter, pNameStr);
-    }
-    return ok;
-}
+// @ 0x00eafe40 ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBI@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const char*, const List<TypedValue<Uint32Type> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00eaffc0
 void* __cdecl FUN_00eaffc0(void* cont, char* cur, void* cont2, char* last, char* dest)

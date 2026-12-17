@@ -275,6 +275,7 @@ void hkCollisionDispatcher_s010c_ca60::internalRegisterCollisionAgent( unsigned 
 
 extern char g_hkCollisionDispatcherVtbl[];   // 0x014a4360
 
+class hkBool_010cd700 { char m_bool; public: hkBool_010cd700& operator=(bool b) { m_bool = (char)b; return *this; } };
 // @ 0x010cd700
 hkCollisionDispatcher_s010c_ca60* hkCollisionDispatcher_s010c_ca60::init(void (*defaultCollisionAgent)(), hkpContactMgrFactory* factory)
 {
@@ -305,8 +306,8 @@ hkCollisionDispatcher_s010c_ca60* hkCollisionDispatcher_s010c_ca60::init(void (*
 	m_debugAgent2TablePred = 0;
 	m_debugAgent3Table = 0;
 	m_debugAgent3TablePred = 0;
-	m_collisionAgentRegistered = 0;
-	m_checkEnabled = 1;
+	*(hkBool_010cd700*)&m_collisionAgentRegistered = false;
+	*(hkBool_010cd700*)&m_checkEnabled = true;
 	m_numAgent3Types = 0;
 
 	for (int i = 0; i < 8; i++)
@@ -326,6 +327,6 @@ hkCollisionDispatcher_s010c_ca60* hkCollisionDispatcher_s010c_ca60::init(void (*
 
 	m_agent3AgentSize = 0x80;
 	m_agent3SectorSize = 0x200;
-	m_agent3Registered = 0;
+	*(hkBool_010cd700*)&m_agent3Registered = false;
 	return this;
 }

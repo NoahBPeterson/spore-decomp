@@ -1,4 +1,2 @@
-009d7b20 13 complete std::sort wrapper; log2 loop reuses add flags (mov ecx,0) instead of xor+test, esi push order
 009d8020 400 complete 3-pointer sort; branch layout and register allocation differ (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast); difftest PASS after fixing the sort predicate argument (an empty struct passed by value: only its low byte is written, the rest is the stale arg slot; was passed as int 0)
 009d81f0 577 complete 4-pointer sort by squared distance; SSE scheduling and register allocation differ; difftest PASS after fixing the last compare (original measures from (d, e), not (e, f)) and the empty-struct sort predicate argument
-009d86c0 36 complete ItemVec copy-init; arg slot reuse differs

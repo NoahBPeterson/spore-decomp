@@ -2,6 +2,9 @@
 // Object file: SPBake/SPEditorHandleRotationRing.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+#include <math.h>
 #include "cSPBoundingBox.h"
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
@@ -79,6 +82,7 @@ struct TransformF {
     const Matrix3F& GetRotation() const { return mRotation; }
     void SetRotation(const Matrix3F& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetScale(float s) { mScale = s; mModificationCount++; }
+    void SetScaleR(const float& s) { mScale = s; mModificationCount++; }
     void SetTranslation(const Vector3F& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
     float GetScale() const { return mScale; }
 };
@@ -111,6 +115,8 @@ void* EditorTuning();                                      // 0x00401070
 inline float Length(const Vector3F& v) { return VectorLength(v); }
 inline const float& MaxFloat(const float& a, const float& b) { return (a > b) ? a : b; }
 inline float AbsFloat(float x) { float r = static_cast<float>(fabs(x)); return r; }
+inline float AbsFloatR(float x) { float r = fabsf(x); return r; }
+inline float Delta(float a, float b) { return a - b; }
 
 template <int N>
 struct BitSet {
@@ -126,7 +132,26 @@ struct BitSet {
         }
     }
     bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
+    uint32_t& Word(uint32_t n) { return mWord[n >> 5]; }
+    uint32_t Word(uint32_t n) const { return mWord[n >> 5]; }
+    __forceinline void setw(uint32_t n, bool value)
+    {
+        if (n < N) {
+            if (value)
+                Word(n) |= 1u << (n % 32);
+            else
+                Word(n) &= ~(1u << (n % 32));
+        }
+    }
+    bool testw(uint32_t n) const
+    {
+        if (n < N)
+            return (Word(n) & (1u << (n % 32))) != 0;
+        return false;
+    }
 };
+template <> inline uint32_t& BitSet<32>::Word(uint32_t) { return mWord[0]; }
+template <> inline uint32_t BitSet<32>::Word(uint32_t) const { return mWord[0]; }
 
 // Retail cMWModel has 64-bit mGroups (+0x44..+0x4b), shifting mColor..mBoundingBox by +4B.
 struct RetailMWModel {
@@ -144,6 +169,7 @@ struct RetailMWModel {
     void AddRef() { mRefCount = mRefCount + 1; }
     void Release();
     TransformF& GetTransform() { return mTransform; }
+    void SetScale(float s) { GetTransform().SetScaleR(s); }
 };
 
 template <class T>
@@ -250,7 +276,7 @@ struct RetailEditorHandle {
     bool mHasOverdraw;                // +0x48
     float mDefaultScale;              // +0x4c
 
-    uint32_t SetModelFlags(bool flag, uint8_t highlight);
+    void SetModelFlags(bool flag, uint8_t highlight);
     void* GetZeroVector(void* out);
     bool IsFlagSet();
     void SetState(int state, bool animate);
@@ -331,20 +357,16 @@ static inline cSPEditorModel* AsEditorModel(cSPEditorModel* model)
 
 // @ 0x0047e4b0
 namespace SP {
-uint32_t RetailEditorHandle::SetModelFlags(bool flag, uint8_t highlight)
+void RetailEditorHandle::SetModelFlags(bool flag, uint8_t highlight)
 {
     if (mModel) {
-        mModel->mFlags.set(3, flag);
+        mModel->mFlags.setw(3, flag);
         mModel->mHighlightType = highlight;
     }
     if (mOverdrawModel) {
-        mOverdrawModel->mFlags.set(3, flag);
+        mOverdrawModel->mFlags.setw(3, flag);
         mOverdrawModel->mHighlightType = highlight;
     }
-    uint32_t result = reinterpret_cast<uint32_t>(this);
-    if (mModel || mOverdrawModel)
-        result = (result & 0xFFFFFF00u) | highlight;
-    return result;
 }
 }  // namespace SP
 
@@ -431,14 +453,13 @@ void RetailEditorHandle::SetState(int state, bool animate)
 namespace SP {
 bool RetailEditorHandle::IsFlagSet()
 {
-    if (mModel == 0)
-        return false;
-    if (mOverdrawModel == 0)
-        return mModel->mFlags.test(0);
-    bool visible = mModel->mFlags.test(0);
-    if (!visible && !mOverdrawModel->mFlags.test(0))
-        return false;
-    return true;
+    if (mModel != 0) {
+        if (mOverdrawModel != 0)
+            return mModel->mFlags.testw(0) || mOverdrawModel->mFlags.testw(0);
+        else
+            return mModel->mFlags.testw(0);
+    }
+    return false;
 }
 }  // namespace SP
 
@@ -636,19 +657,19 @@ void RetailRotationRing::Resume(IModelManager* modelMgr, RetailEditorBlock* bloc
     if (mIsHiddenHandle)
         CalculateBallOffset();
     if (mModel) {
-        mModel->mGroups.set(modelMgr->GetGroupFlag(0x31390732, 0), true);
-        mModel->GetTransform().SetScale(0.5f);
+        mModel->mGroups.setw(modelMgr->GetGroupFlag(0x31390732, 0), true);
+        mModel->SetScale(0.5f);
         mModel->mColor = kModelColor;
-        RetailModelWorld* world = mBlock->mModelWorld;
+        RetailModelWorld* world = mBlock->GetModelWorld();
         if (world->GetAnimCount(mModel, 0) == 1)
             world->GetAnimIDs(mModel, &mAnimID, 0);
         else
             mActLikeBall = false;
-        float startTime = 0.0f;
-        float endTime = 0.0f;
-        world->GetAnimRange(mModel, mAnimID, &startTime, &endTime, 0);
-        float initTime = (endTime - startTime) * 0.1f + startTime;
-        world->SetAnimTime(mModel, mAnimID, initTime, 0);
+        float begin = 0.0f;
+        float end = 0.0f;
+        world->GetAnimRange(mModel, mAnimID, &begin, &end, 0);
+        float mid = (end - begin) * 0.1f + begin;
+        world->SetAnimTime(mModel, mAnimID, mid, 0);
     } else {
         mActLikeBall = false;
     }
@@ -785,7 +806,7 @@ void RetailRotationRing::ApplyAnimTime()
     RetailModelWorld* world = mBlock->GetModelWorld();
     if (world && mAnimID) {
         float target = mTargetAnimTime;
-        if (AbsFloat(target - mCurrentAnimTime) > 1.5258789e-05f) {
+        if (AbsFloatR(Delta(target, mCurrentAnimTime)) > 1.5258789e-05f) {
             if (IsVisible()) {
                 mCurrentAnimTime = target;
                 world->SetAnimTime(mModel, mAnimID, target, 0);

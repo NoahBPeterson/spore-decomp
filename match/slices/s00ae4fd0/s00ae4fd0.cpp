@@ -3,6 +3,7 @@
 // string-keyed lookups and the city abduction-target scan.
 // flags: /O2 /MD /Gy /EHsc /TP
 #include "types.h"
+#include "write_typed_value.h"
 #include <intrin.h>
 
 void __cdecl operator_delete__(void*);                    // 0x00f47380
@@ -17,11 +18,7 @@ extern "C" float g_fCombatRange;       // 0x0167a610
 extern "C" float g_f167a614;           // 0x0167a614
 extern "C" float g_f167a618;           // 0x0167a618
 extern char  g_x1654c04;               // 0x01654c04
-extern char  g_b15d8b57;               // 0x015d8b57
-extern char  g_b15d8b5a;               // 0x015d8b5a
 extern wchar_t gEmptyString16;         // 0x01667bac
-extern const wchar_t kStr_list[];      // 0x013f58ac  L"list"
-extern const wchar_t kStr_type[];      // 0x013f36bc  L"type"
 extern char vtbl_145ba98;              // 0x0145ba98
 extern char vtbl_145ba74;              // 0x0145ba74
 extern char vtbl_145b9ec;              // 0x0145b9ec
@@ -36,20 +33,11 @@ void* __cdecl FUN_00b3d2c0(int, int);                      // 0x00b3d2c0
 void* __cdecl SP_GetCurrentGameMode(void);                 // 0x00b5b800
 void* __cdecl SP_GetActivePlanetRecord(void);              // 0x010212a0
 void* __cdecl SP_NounManager(void);                        // 0x00b3d300
-char  __cdecl FUN_00ac8050(void*, int, void*);             // 0x00ac8050
 int   __cdecl FUN_00ae3390(void*);                         // 0x00ae3390
 int   __cdecl FUN_00ae33b0(void*);                         // 0x00ae33b0
 void* __cdecl FUN_00c420d0(void);                          // 0x00c420d0
 struct VtObj { float NodeValue(); };                      // 0x00bfc400
-void  __cdecl FUN_00695040(void*, const wchar_t*);         // 0x00695040
-void  __cdecl FUN_00695080(void*, const wchar_t*);         // 0x00695080
-void* __cdecl EA_ConvertToString16(void*, void*);          // 0x0093c6d0
-void  __cdecl EA_ConvertToString16Impl(void*, const char*, unsigned); // 0x0093c5a0
 void  __cdecl EA_ReadInt32(void*, void*, unsigned, unsigned); // 0x0093a780
-struct EStrOps {
-    void RangeInitialize(const wchar_t* p);                    // 0x00579a90
-    void CopyConstruct(const void* src);                       // 0x0056e2d0
-};
 void  __cdecl FUN_00b5b6f0(void*);                          // 0x00b5b6f0
 void  __cdecl FUN_00b5b690(void*);                          // 0x00b5b690
 
@@ -115,12 +103,6 @@ struct EString16 {                 // eastl::basic_string<wchar_t> (3 words)
     wchar_t* mpCap;                // +0x08
 };
 
-struct EStr16B {                   // 4-word eastl string temporary
-    void*    mx00;
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCap;
-};
 
 struct OpaqueObj {                 // p1 receiver of SetIsEnabled
     void F_00bd8bd0();             // 0x00bd8bd0
@@ -609,245 +591,17 @@ void __cdecl FUN_00ae6060(void* param_1, PtrVec* v)
 
 // ===========================================================================
 // 0x00ae5a20
-// @ 0x00ae5a20
-char __cdecl FUN_00ae5a20(void* functor, const char* name, PtrVec* v)
-{
-    char flag = 1;
-    if (v->b == v->e)
-        return 1;
-    {
-        EStr16B local;
-        EString16 key;
-        EStr16B tmp;
-        local.mx00 = 0;
-        local.mpBegin = &gEmptyString16;
-        local.mpEnd = &gEmptyString16;
-        local.mpCap = &gEmptyString16 + 1;
-        if (name != 0) {
-            EA_ConvertToString16Impl(&tmp, name, 0xffffffffu);
-        } else {
-            tmp.mx00 = 0;
-            tmp.mpBegin = &gEmptyString16;
-            tmp.mpEnd = &gEmptyString16;
-            tmp.mpCap = &gEmptyString16 + 1;
-            ((EStrOps*)&tmp.mpBegin)->RangeInitialize(&gEmptyString16);
-        }
-        ((EStrOps*)&key)->CopyConstruct(&tmp.mpBegin);
-        {
-            char* tb = (char*)tmp.mpBegin;
-            if ((int)((char*)tmp.mpCap - tb & 0xfffffffe) > 2 && tb != 0)
-                operator_delete__(tb);
-        }
-        {
-            wchar_t* ks = key.mpBegin;
-            if (ks == key.mpEnd)
-                ks = (wchar_t*)kStr_list;
-            ((PFn1v)VSlot(functor, 0x00))(functor, ks);
-        }
-        for (char* q = v->b; q != v->e; q += 0x64) {
-            if (flag != 0) {
-                char ok = FUN_00ac8050(functor, 0, q);
-                flag = 1;
-                if (ok == 0)
-                    flag = 0;
-            } else {
-                flag = 0;
-            }
-        }
-        {
-            wchar_t* ks = key.mpBegin;
-            if (ks == key.mpEnd)
-                ks = (wchar_t*)kStr_list;
-            ((PFn1v)VSlot(functor, 0x04))(functor, ks);
-        }
-        {
-            char* kb = (char*)key.mpBegin;
-            if ((int)((char*)key.mpCap - kb & 0xfffffffe) > 2 && kb != 0)
-                operator_delete__(kb);
-        }
-        {
-            char* lb = (char*)local.mpBegin;
-            if ((int)((char*)local.mpCap - lb & 0xfffffffe) > 2 && lb != 0)
-                operator_delete__(lb);
-        }
-    }
-    return flag;
-}
+// @ 0x00ae5a20 ??$WriteVector@U?$List@U?$Object@U?$Record@$0GE@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$0GE@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<Object<Record<100> > > >(Writer*, const char*, const List<Object<Record<100> > >::Vector*);
+}  // namespace ContainerWriter
 
 // ===========================================================================
 // 0x00ae5360
-// @ 0x00ae5360
-char __cdecl FUN_00ae5360(void* functor, const char* name, const wchar_t* key, void* arg3)
-{
-    EStr16B outer;
-    EStr16B conv;
-    EString16 str;
-    EString16 key2;
-    char ok;
-    outer.mx00 = 0;
-    outer.mpBegin = &gEmptyString16;
-    outer.mpEnd = &gEmptyString16;
-    outer.mpCap = &gEmptyString16 + 1;
-    FUN_00695040(&outer.mpBegin, key);
-    if (outer.mpBegin == outer.mpEnd)
-        return 1;
-    conv.mx00 = 0;
-    if (name == 0) {
-        conv.mpBegin = &gEmptyString16;
-        conv.mpEnd = &gEmptyString16;
-        conv.mpCap = &gEmptyString16 + 1;
-    } else {
-        EA_ConvertToString16Impl(&conv, name, 0xffffffffu);
-    }
-    ((EStrOps*)&str)->CopyConstruct(&conv.mpBegin);
-    {
-        char* b = (char*)conv.mpBegin;
-        if ((int)((char*)conv.mpCap - b & 0xfffffffe) > 2 && b != 0)
-            operator_delete__(b);
-    }
-    EA_ConvertToString16(&key2, &outer.mpBegin);
-    if (str.mpBegin == str.mpEnd) {
-        ok = ((PFn1c)VSlot(functor, 0x00))(functor, arg3);
-        if (ok != 0) {
-            ok = ((PFn1c)VSlot(functor, 0x0c))(functor, key2.mpBegin);
-            if (ok != 0)
-                ok = 1;
-        }
-    } else {
-        ok = ((PFn1c)VSlot(functor, 0x00))(functor, str.mpBegin);
-        if (g_b15d8b57 == 0) {
-            if (ok != 0) {
-                ok = ((PFn1c)VSlot(functor, 0x0c))(functor, key2.mpBegin);
-                if (ok != 0)
-                    ok = 1;
-            }
-        } else if (ok != 0) {
-            ok = ((PFn2c)VSlot(functor, 0x08))(functor, (void*)kStr_type, arg3);
-            if (ok != 0) {
-                ok = ((PFn1c)VSlot(functor, 0x0c))(functor, key2.mpBegin);
-                if (ok != 0)
-                    ok = 1;
-            }
-        }
-    }
-    if (str.mpBegin == str.mpEnd) {
-        if (ok != 0) {
-            char t = ((PFn1c)VSlot(functor, 0x04))(functor, arg3);
-            ok = t == 0 ? 0 : 1;
-        } else {
-            ok = 0;
-        }
-    } else {
-        if (ok != 0) {
-            char t = ((PFn1c)VSlot(functor, 0x04))(functor, str.mpBegin);
-            ok = t == 0 ? 0 : 1;
-        } else {
-            ok = 0;
-        }
-    }
-    {
-        char* b = (char*)str.mpBegin;
-        if ((int)((char*)str.mpCap - b & 0xfffffffe) > 2 && b != 0)
-            operator_delete__(b);
-    }
-    {
-        char* b = (char*)key2.mpBegin;
-        if ((int)((char*)key2.mpCap - b & 0xfffffffe) > 2 && b != 0)
-            operator_delete__(b);
-    }
-    {
-        char* b = (char*)outer.mpBegin;
-        if ((int)((char*)outer.mpCap - b) > 1 && b != 0)
-            operator_delete__(b);
-    }
-    return ok;
-}
+// @ 0x00ae5360 ??$WriteTypedValue@U?$ValueType@$$BY03M@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPAY03$$CBMPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::Vector4Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Vector4Type::Value*, const wchar_t*);
 
 // ===========================================================================
 // 0x00ae5530
-// @ 0x00ae5530
-char __cdecl FUN_00ae5530(void* functor, const char* name, const wchar_t* key, void* arg3)
-{
-    EStr16B outer;
-    EStr16B conv;
-    EString16 str;
-    EString16 key2;
-    char ok;
-    outer.mx00 = 0;
-    outer.mpBegin = &gEmptyString16;
-    outer.mpEnd = &gEmptyString16;
-    outer.mpCap = &gEmptyString16 + 1;
-    FUN_00695080(&outer.mpBegin, key);
-    if (outer.mpBegin == outer.mpEnd)
-        return 1;
-    conv.mx00 = 0;
-    if (name == 0) {
-        conv.mpBegin = &gEmptyString16;
-        conv.mpEnd = &gEmptyString16;
-        conv.mpCap = &gEmptyString16 + 1;
-    } else {
-        EA_ConvertToString16Impl(&conv, name, 0xffffffffu);
-    }
-    ((EStrOps*)&str)->CopyConstruct(&conv.mpBegin);
-    {
-        char* b = (char*)conv.mpBegin;
-        if ((int)((char*)conv.mpCap - b & 0xfffffffe) > 2 && b != 0)
-            operator_delete__(b);
-    }
-    EA_ConvertToString16(&key2, &outer.mpBegin);
-    if (str.mpBegin == str.mpEnd) {
-        ok = ((PFn1c)VSlot(functor, 0x00))(functor, arg3);
-        if (ok != 0) {
-            ok = ((PFn1c)VSlot(functor, 0x0c))(functor, key2.mpBegin);
-            if (ok != 0)
-                ok = 1;
-        }
-    } else {
-        ok = ((PFn1c)VSlot(functor, 0x00))(functor, str.mpBegin);
-        if (g_b15d8b5a == 0) {
-            if (ok != 0) {
-                ok = ((PFn1c)VSlot(functor, 0x0c))(functor, key2.mpBegin);
-                if (ok != 0)
-                    ok = 1;
-            }
-        } else if (ok != 0) {
-            ok = ((PFn2c)VSlot(functor, 0x08))(functor, (void*)kStr_type, arg3);
-            if (ok != 0) {
-                ok = ((PFn1c)VSlot(functor, 0x0c))(functor, key2.mpBegin);
-                if (ok != 0)
-                    ok = 1;
-            }
-        }
-    }
-    if (str.mpBegin == str.mpEnd) {
-        if (ok != 0) {
-            char t = ((PFn1c)VSlot(functor, 0x04))(functor, arg3);
-            ok = t == 0 ? 0 : 1;
-        } else {
-            ok = 0;
-        }
-    } else {
-        if (ok != 0) {
-            char t = ((PFn1c)VSlot(functor, 0x04))(functor, str.mpBegin);
-            ok = t == 0 ? 0 : 1;
-        } else {
-            ok = 0;
-        }
-    }
-    {
-        char* b = (char*)str.mpBegin;
-        if ((int)((char*)str.mpCap - b & 0xfffffffe) > 2 && b != 0)
-            operator_delete__(b);
-    }
-    {
-        char* b = (char*)key2.mpBegin;
-        if ((int)((char*)key2.mpCap - b & 0xfffffffe) > 2 && b != 0)
-            operator_delete__(b);
-    }
-    {
-        char* b = (char*)outer.mpBegin;
-        if ((int)((char*)outer.mpCap - b) > 1 && b != 0)
-            operator_delete__(b);
-    }
-    return ok;
-}
+// @ 0x00ae5530 ??$WriteTypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPAY02$$CBIPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::KeyType>(ContainerWriter::Writer*, const char*, const ContainerWriter::KeyType::Value*, const wchar_t*);

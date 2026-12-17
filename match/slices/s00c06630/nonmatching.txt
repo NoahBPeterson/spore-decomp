@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00c06630   86  eastl partial_sort(first,middle,last,comp): complete; equiv WEAK (56.2% coverage); heap/extract fully translated, register allocation differs
 00c066a0   153 pool node emplace (refcounted first field): complete; equiv UNSUPPORTED (unresolved pool allocator call)
 00c06750   158 pool node emplace (ptr +8, refcount +0x10): complete; equiv UNSUPPORTED (unresolved pool allocator call)
 00c06800   615 Simulator::cCreatureAnimal::cCreatureAnimal: complete; equiv UNSUPPORTED (unresolved SPTimer::Restart); vtable/store schedule differs

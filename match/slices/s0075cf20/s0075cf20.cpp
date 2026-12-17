@@ -387,19 +387,41 @@ extern "C" void* __cdecl EAAllocate(unsigned int size, const char* name, int a, 
 extern "C" void  __cdecl FUN_00f47380(void* p);                                                       // 0x00f47380 operator delete
 extern "C" void* __cdecl FUN_011e073e(void* dst, int c, unsigned int n);                              // 0x011e073e memset
 
-struct FileStream {
-    unsigned int raw[0x22c / 4];
+class FileStream {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual bool Close();                                       // 0x18
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual bool Open(int access, int disposition, int share, int flags);   // 0x4c
+    unsigned int raw[(0x22c - 4) / 4];
     FileStream(const char* path);   // 0x00931da0
     static void* operator new(unsigned int size, const char* name) { return EAAllocate(size, name, 0, 0, 0, 0); }
     static void operator delete(void* p, const char*) { FUN_00f47380(p); }
 };
 
 // Stream: the PNG writer object (0x18 bytes) driven through a FileStream.
-extern "C" void* __fastcall FUN_0087cf40(void* thisptr);   // 0x0087cf40 Stream_CtorB
-struct PngStream {
-    unsigned int raw[6];
-    PngStream() { FUN_0087cf40(this); }
-    ~PngStream() { DestroyB(); }
+struct Stream;
+Stream* __fastcall Stream_CtorB(Stream* self);   // 0x0087cf40
+struct Stream {
+    unsigned int raw[5];
+    Stream() { Stream_CtorB(this); }
+    ~Stream() { DestroyB(); }
     char AttachB(void* fileStream);       // 0x0087cf60
     char OpenByIdB(int id, int mode);     // 0x0087d2a0
     bool ReadB(int info, int buf, int n); // 0x0087d030
@@ -424,75 +446,78 @@ struct PngSprite {
     unsigned short width;    // +0x0c
     unsigned short height;   // +0x0e
     unsigned char  bpp;      // +0x10
+    int GetHeight() const { return height; }
     void FillTexture(void* buf, int size, int zero);   // 0x011f0440
 };
 
 // @ 0x0075d4b0
 bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 {
-    if (!sprite)
-        return false;
+    if (sprite) {
+        FileStream* fs = new (g_140dc54) FileStream(path);
 
-    FileStream* fs = new (g_140dc54) FileStream(path);
+        Stream st;
+        PngInfo info;
+        FUN_011e073e(&info, 0, sizeof(info));
+        info.width = sprite->width;
+        info.height = sprite->height;
+        info.bpp = sprite->bpp;
+        if (paletted) {
+            if (sprite->format == 0x15)
+                info.colorType = 8;
+        } else {
+            info.colorType = 0;
+        }
 
-    PngStream st;
-    PngInfo info;
-    FUN_011e073e(&info, 0, sizeof(info));
-    info.width = sprite->width;
-    info.height = sprite->height;
-    info.bpp = sprite->bpp;
-    if (paletted)
-        info.colorType = (sprite->format == 0x15) ? 8 : 0;
-    else
-        info.colorType = 0;
-
-    void** vt = *(void***)fs;
-    ((void (__thiscall*)(void*, int, int, int, int))vt[0x4c / 4])(fs, 3, 2, 1, 0);
-    st.AttachB(fs);
-    if (!st.OpenByIdB(4, 1))
+        fs->Open(3, 2, 1, 0);
+        st.AttachB(fs);
+        if (st.OpenByIdB(4, 1)) {
+            int size = (int)(info.bpp * info.height * info.width) / 8;
+            unsigned char* buf = (unsigned char*)EAAllocate(size, g_140dc40, 0, 0, 0, 0);
+            FUN_011e073e(buf, 0, size);
+            sprite->FillTexture(buf, size, 0);
+            bool ok = st.ReadB((int)&info, (int)buf, (int)(info.bpp * info.width) / 8);
+            FUN_00f47380(buf);
+            st.CloseB();
+            fs->Close();
+            return ok;
+        }
         return true;
-
-    int size = (int)(info.bpp * info.height * info.width) / 8;
-    unsigned char* buf = (unsigned char*)EAAllocate(size, g_140dc40, 0, 0, 0, 0);
-    FUN_011e073e(buf, 0, size);
-    sprite->FillTexture(buf, size, 0);
-    bool ok = st.ReadB((int)&info, (int)buf, (int)(info.bpp * info.width) / 8);
-    FUN_00f47380(buf);
-    st.CloseB();
-    ((void (__thiscall*)(void*))vt[0x18 / 4])(fs);
-    return ok;
+    }
+    return false;
 }
 
 // @ 0x0075d6a0
 bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int height, unsigned char* pixels,
                          bool paletted)
 {
-    if (!sprite || !pixels)
-        return false;
+    if (sprite && pixels) {
+        FileStream* fs = new (g_140dc54) FileStream(path);
 
-    FileStream* fs = new (g_140dc54) FileStream(path);
+        Stream st;
+        PngInfo info;
+        FUN_011e073e(&info, 0, sizeof(info));
+        info.width = width;
+        info.height = height;
+        info.bpp = sprite->bpp;
+        if (paletted) {
+            if (sprite->format == 0x15)
+                info.colorType = 8;
+        } else {
+            info.colorType = 0;
+        }
 
-    PngStream st;
-    PngInfo info;
-    FUN_011e073e(&info, 0, sizeof(info));
-    info.width = width;
-    info.height = height;
-    info.bpp = sprite->bpp;
-    if (paletted)
-        info.colorType = (sprite->format == 0x15) ? 8 : 0;
-    else
-        info.colorType = 0;
-
-    void** vt = *(void***)fs;
-    ((void (__thiscall*)(void*, int, int, int, int))vt[0x4c / 4])(fs, 3, 2, 1, 0);
-    st.AttachB(fs);
-    if (!st.OpenByIdB(4, 1))
+        fs->Open(3, 2, 1, 0);
+        st.AttachB(fs);
+        if (st.OpenByIdB(4, 1)) {
+            bool ok = st.ReadB((int)&info, (int)pixels, (int)(info.bpp * info.width) / 8);
+            st.CloseB();
+            fs->Close();
+            return ok;
+        }
         return true;
-
-    bool ok = st.ReadB((int)&info, (int)pixels, (int)(info.bpp * info.width) / 8);
-    st.CloseB();
-    ((void (__thiscall*)(void*))vt[0x18 / 4])(fs);
-    return ok;
+    }
+    return false;
 }
 
 // ---- helpers used by MergeLocalLights (0x0075dd30) ----

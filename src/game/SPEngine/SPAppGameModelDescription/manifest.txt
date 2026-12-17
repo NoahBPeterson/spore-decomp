@@ -29,3 +29,6 @@
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ??$uninitialized_copy_ptr@US1140@@@eastl@@YAPAUS1140@@PAU1@00@Z  007d1230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ??$uninitialized_copy@US1140@@@eastl@@YA?AU?$generic_iterator@US1140@@@0@U10@00@Z  007d11b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelEffectCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d41f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0Vec20C@@QAE@ABU0@@Z  007d2580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?AssignCopy@?$ModelVec@UAnimCurve@@@@QAEAAU1@ABU1@@Z  007d2f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?AssignCopy@?$ModelVec@UcSplitTxf@@@@QAEAAU1@ABU1@@Z  007d30d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

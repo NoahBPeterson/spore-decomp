@@ -326,29 +326,71 @@ cDistributeTile* ConstructTiles(const cDistributeTile* pSrcBegin, const cDistrib
     return pDest;
 }
 
-// @ 0x00b2ada0
-void HeapInsertAt(AutoRef* ppItems, int32_t index, int32_t count, IRefCounted* pObj,
-                  float x, float y, float z)
-{
-    while (index < count) {
-        IRefCounted* pParent = ppItems[(index - 1) >> 1].mpObject;
-        float* pParentPos = ((cAbility*)pParent)->mPosition.GetPosition();
-        float* pObjPos = ((cAbility*)pObj)->mPosition.GetPosition();
-        float dParent = (y - pParentPos[1]) * (y - pParentPos[1])
-                      + (x - pParentPos[0]) * (x - pParentPos[0])
-                      + (z - pParentPos[2]) * (z - pParentPos[2]);
-        float dObj = (y - pObjPos[1]) * (y - pObjPos[1])
-                   + (x - pObjPos[0]) * (x - pObjPos[0])
-                   + (z - pObjPos[2]) * (z - pObjPos[2]);
-        if (dParent <= dObj)
-            break;
-        ppItems[count].Assign(ppItems[index]);
-        count = index;
+struct DistVec3 {
+    float x, y, z;
+    DistVec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    DistVec3(const DistVec3& v) : x(v.x), y(v.y), z(v.z) {}
+    DistVec3 operator-(const DistVec3& v) const { return DistVec3(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct DistObj {
+    virtual void AddRef();
+    virtual void Release();
+    char mPadL[0x30];
+    struct Loc_b2ada0 {
+        virtual void l00();
+        virtual void l04();
+        virtual void l08();
+        virtual void l0c();
+        virtual void l10();
+        virtual void l14();
+        virtual void l18();
+        virtual void l1c();
+        virtual void l20();
+        virtual void l24();
+        virtual void l28();
+        virtual const DistVec3& GetPosition() const;
+    } mLoc;   // +0x34
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct DistRef {
+    DistObj* mpObject;
+    DistRef(const DistRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~DistRef() { if (mpObject) mpObject->Release(); }
+    DistRef& operator=(const DistRef& x) { return operator=(x.mpObject); }
+    DistRef& operator=(DistObj* pObject) {
+        if (pObject != mpObject) {
+            DistObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    ppItems[count].AssignObject(pObj);
-    if (pObj)
-        pObj->Release();
+    operator DistObj*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct DistCmp {
+    DistVec3 mP;
+    bool operator()(DistObj* a, DistObj* b) const
+    {
+        const DistVec3 da(mP - a->mLoc.GetPosition());
+        const DistVec3 db(mP - b->mLoc.GetPosition());
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+// @ 0x00b2ada0
+void PromoteHeap_b2ada0(DistRef* first, int topPosition, int position, DistRef value, DistCmp compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00b2af00
 void SwapRefs(AutoRef* pA, AutoRef* pB)
@@ -682,4 +724,79 @@ cAbilityRecord* AssignRange(cAbilityRecord* pSrcBegin, cAbilityRecord* pSrcEnd,
 }
 
 // @ 0x00b2afb0 SP::cTerrainDistributeInfo::~cTerrainDistributeInfo
-// Compiler-generated SP::cTerrainDistributeInfo destructor.
+void MakeHeap_b2c640(DistRef* first, DistRef* last, DistCmp compare);   // 0x00b2c150 eastl::make_heap
+void AdjustHeap_b2c640(DistRef* first, int topPosition, int heapSize, int position, DistRef value, DistCmp compare); // 0x00b2b8a0 eastl::adjust_heap
+void PopHeap_b2c640(DistRef* first, DistRef* last, DistCmp compare);    // 0x00b2c1c0 eastl::pop_heap
+inline void SortHeap_b2c640(DistRef* first, DistRef* last, DistCmp compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_b2c640(first, last, compare);
+}
+// @ 0x00b2c640
+void PartialSort_b2c640(DistRef* first, DistRef* middle, DistRef* last, DistCmp compare)
+{
+    // eastl::partial_sort
+    MakeHeap_b2c640(first, middle, compare);
+    for (DistRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const DistRef temp(*i);
+            *i = *first;
+            AdjustHeap_b2c640(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_b2c640(first, middle, compare);
+}
+
+void PromoteHeap_b2b8a0(DistRef* first, int topPosition, int position, DistRef value, DistCmp compare); // 0x00b2ada0 eastl::promote_heap
+// @ 0x00b2b8a0
+void AdjustHeap_b2b8a0(DistRef* first, int topPosition, int heapSize, int position, DistRef value, DistCmp compare)
+{
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    PromoteHeap_b2b8a0(first, topPosition, position, value, compare);
+}
+
+void IterSwap(DistRef* a, DistRef* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x00b2c470
+DistRef* GetPartition(DistRef* first, DistRef* last, DistRef pivotValue, DistCmp compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        IterSwap(first, last);
+    }
+}
+
+const DistRef& Median_b2cb10(const DistRef& a, const DistRef& b, const DistRef& c, DistCmp compare);     // 0x00b2ac10 eastl::median
+DistRef* GetPartition_b2cb10(DistRef* first, DistRef* last, DistRef pivotValue, DistCmp compare);       // 0x00b2c470 eastl::get_partition
+void PartialSort_b2cb10(DistRef* first, DistRef* middle, DistRef* last, DistCmp compare);              // 0x00b2c640 eastl::partial_sort
+// @ 0x00b2cb10
+void QuickSortImpl_b2cb10(DistRef* first, DistRef* last, int kRecursionCount, DistCmp compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        DistRef* const position(GetPartition_b2cb10(first, last,
+            Median_b2cb10(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_b2cb10(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_b2cb10(first, last, last, compare);
+}
+

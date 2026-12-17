@@ -18,11 +18,31 @@ extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 #pragma intrinsic(memcmp)
 struct BaseA2 { virtual ~BaseA2() {} };
+static __forceinline wchar_t* CharStringUninitializedCopy_6bb6c0(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
 struct WStr16 {            // eastl::basic_string<wchar_t>: begin, end, capacity + allocator word
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     int      mAlloc;
+    WStr16() {}
+    // eastl basic_string(const T* p, size_type n) = RangeInitialize(p, p + n): AllocateSelf(n + 1),
+    // CharStringUninitializedCopy (memmove thunk, returns dst + n), terminator.
+    __forceinline void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        const int n = (int)(pEnd - pBegin);
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedCopy_6bb6c0(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline WStr16(const wchar_t* p, int n)
+    {
+        RangeInitialize(p, p + n);
+    }
     ~WStr16()
     {
         if ((int)(((char*)mpCapacity - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin);
@@ -58,15 +78,8 @@ int __fastcall FUN_006bb670(void* self)
 
 // @ 0x006bb6c0
 DebugMessage_s006b_b1c0::DebugMessage_s006b_b1c0(const wchar_t* src, int count)
+    : mText(src, count)
 {
-    WStr16& t = mText;
-    t.mpBegin = 0;
-    t.mpEnd = 0;
-    t.mpCapacity = 0;
-    ((WStr_s0042_92a0*)&t)->AllocateSelf(count + 1);
-    memcpy(t.mpBegin, src, (size_t)(count * 2));
-    t.mpEnd = (wchar_t*)((char*)t.mpBegin + count * 2);
-    *t.mpEnd = 0;
     _InterlockedExchange(&mRef, 0);
 }
 

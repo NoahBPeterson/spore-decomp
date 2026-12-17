@@ -87,8 +87,7 @@ struct Trans {           // 0x38
 // The range in Rec84B contains three words per element.
 typedef unsigned SlotValue[3];
 SlotValue* DoCopy12(SlotValue* first, SlotValue* last, SlotValue* dest);  // 0x00b84c80
-VectorCopy::CopyCursor<SlotValue>* UninitCopy12(VectorCopy::CopyCursor<SlotValue>* out,
-    SlotValue* first, SlotValue* last, SlotValue* dest, VectorCopy::Tag);  // 0x00898b80
+VectorCopy::CopyIterator<SlotValue> UninitCopy12(VectorCopy::CopyIterator<SlotValue> first, VectorCopy::CopyIterator<SlotValue> last, VectorCopy::CopyIterator<SlotValue> dest, VectorCopy::Tag);  // 0x00898b80
 
 struct Vec12 {
     SlotValue* mpBegin;
@@ -593,15 +592,17 @@ void __cdecl UninitCopy84_00a6af10(char** out, char* first, char* last, char* de
 // @ 0x00a6af10
 VecRec84& VecRec84::assign(const VecRec84& o)
 {
-    int n = (int)((Rec84*)o.e - (Rec84*)o.b);
+    struct Iter { const void* p; Iter(const void* ptr) : p(ptr) {} };
+    typedef char* (__cdecl* UninitializedCopyFn)(char**, Iter, Iter, Iter, Tag_00a6af10);
+    const int n = (int)((Rec84*)o.e - (Rec84*)o.b);
     char* buf = n ? (char*)operator_new(n * sizeof(Rec84), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
     b = buf;
     e = buf;
     cap = buf + n * sizeof(Rec84);
     Tag_00a6af10 tag;
-    char* tmp;
-    UninitCopy84_00a6af10(&tmp, o.b, o.e, b, tag);
-    e = tmp;
+    char* end;
+    ((UninitializedCopyFn)UninitCopy84_00a6af10)(&end, Iter(o.b), Iter(o.e), Iter(buf), tag);
+    e = end;
     return *this;
 }
 

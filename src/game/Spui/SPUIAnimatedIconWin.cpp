@@ -13,27 +13,37 @@ extern "C" double __cdecl sqrt(double);
 typedef unsigned int   uint;
 // ---- items of slice s012b4a70 end
 
+// One entry of the table filled below; the field meanings are inferred from the values.
+struct DescEntry {
+    uint mId;                // +0x00
+    unsigned short mType;    // +0x04
+    uint mOffset;            // +0x08
+    uint mCount;             // +0x0c
+    uint m10;                // +0x10
+    uint m14;                // +0x14
+};
+extern "C" DescEntry g_15424b0[4];
+
 // @ 0x012f5e60
 void __cdecl InitDescTable()
 {
-    uint five = 5;
-    *(uint*)0x015424bc = 1;
-    *(uint*)0x015424c0 = 0;
-    *(uint*)0x015424c4 = 0;
-    *(uint*)0x015424c8 = 0xeec1d007;
-    *(unsigned short*)0x015424cc = (unsigned short)five;
-    *(uint*)0x015424d0 = 0x230;
-    *(uint*)0x015424d4 = 1;
-    *(uint*)0x015424d8 = 0;
-    *(uint*)0x015424dc = 0;
-    *(uint*)0x015424e0 = 0xeec1d008;
-    *(unsigned short*)0x015424e4 = (unsigned short)five;
-    *(uint*)0x015424e8 = 0x23c;
-    *(uint*)0x015424ec = 1;
-    *(uint*)0x015424f0 = 0;
-    *(uint*)0x015424f4 = 0;
-    *(uint*)0x015424f8 = 0xeec1d009;
-    *(unsigned short*)0x015424fc = (unsigned short)five;
-    *(uint*)0x01542500 = 0x240;
-    *(uint*)0x01542504 = 1;
+    g_15424b0[0].mCount = 1;
+    g_15424b0[0].m10 = 0;
+    g_15424b0[0].m14 = 0;
+    g_15424b0[1].mId = 0xeec1d007;
+    g_15424b0[1].mType = 5;
+    g_15424b0[1].mOffset = 0x230;
+    g_15424b0[1].mCount = 1;
+    g_15424b0[1].m10 = 0;
+    g_15424b0[1].m14 = 0;
+    g_15424b0[2].mId = 0xeec1d008;
+    g_15424b0[2].mType = 5;
+    g_15424b0[2].mOffset = 0x23c;
+    g_15424b0[2].mCount = 1;
+    g_15424b0[2].m10 = 0;
+    g_15424b0[2].m14 = 0;
+    g_15424b0[3].mId = 0xeec1d009;
+    g_15424b0[3].mType = 5;
+    g_15424b0[3].mOffset = 0x240;
+    g_15424b0[3].mCount = 1;
 }

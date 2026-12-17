@@ -144,98 +144,106 @@ struct cShockList {
 
 // ---------------------------------------------------------------- 0x01011530
 
-// eastl::partial_sort<AutoRefCount<cPlanetRecord>*, BioProtectorSort>
-//
-//   make_heap(first, middle, comp);
-//   for (it = middle; it < last; ++it) {
-//       pa = (*it)->GetCivData()->GetCities();       // evaluated first (2nd arg)
-//       pb = (*first)->GetCivData()->GetCities();
-//       if (dist2(pb - comp) > dist2(pa - comp)) {   // comp(*first, *it)
-//           value = *it;                             // AutoRefCount copy ctor (AddRef)
-//           *it = *first;                            // AutoRefCount assignment
-//           adjust_heap(first, 0, middle - first, 0, value, comp);
-//           value->Release();                        // ~value
-//       }
-//   }
-//   sort_heap(first, middle, comp);
-//
-// The comparator (BioProtectorSort) is a 12-byte functor holding the reference
-// position; MSVC passes it by value in the outgoing argument area, so the source
-// models it as three floats.
-//
-// @ 0x01011530
-void __cdecl FUN_01011530(void** first, void** middle, void** last,
-                          float cx, float cy, float cz)
+// eastl::partial_sort<AutoRefCount<cPlanetRecord>*, BioProtectorSort>, in EASTL's own shape.
+// The comparator takes raw cPlanetRecord pointers (AutoRefCount converts at the call), which is
+// why retail loads *first before the GetCivData calls. No /EHsc for this row: retail has no EH
+// state around the AutoRefCount temporary (manifest flags column).
+struct PlanetVec3 {
+    float x, y, z;
+    PlanetVec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    PlanetVec3(const PlanetVec3& o) : x(o.x), y(o.y), z(o.z) {}
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+inline PlanetVec3 operator-(const PlanetVec3& a, const PlanetVec3& b)
 {
-    FUN_01010c70(first, middle, cx, cy, cz);
+    return PlanetVec3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+struct PlanetCivData { const PlanetVec3& GetPosition(); };            // 0x005c65e0 (thiscall)
+struct PlanetRecord {
+    virtual void AddRef();                                      // +0x00
+    virtual void Release();                                     // +0x04
+    PlanetCivData* GetCivData();                                    // 0x00b8de30 (thiscall)
+};
+// eastl-style intrusive pointer: copy = AddRef, assignment = AddRef new / Release old.
+struct PlanetRef {
+    PlanetRecord* mpObject;
+    PlanetRef(const PlanetRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~PlanetRef() { if (mpObject) mpObject->Release(); }
+    PlanetRef& operator=(const PlanetRef& x) { return operator=(x.mpObject); }
+    PlanetRef& operator=(PlanetRecord* pObject)
+    {
+        if (pObject != mpObject) {
+            PlanetRecord* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    PlanetRecord* operator->() const { return mpObject; }
+    operator PlanetRecord*() const { return mpObject; }
+};
+// BioProtectorSort: nearest planet to a reference position first.
+struct BioProtectorSort {
+    PlanetVec3 mPos;
+    bool operator()(PlanetRecord* a, PlanetRecord* b) const
+    {
+        const PlanetVec3 da = a->GetCivData()->GetPosition() - mPos;
+        const PlanetVec3 db = b->GetCivData()->GetPosition() - mPos;
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void make_heap(PlanetRef* first, PlanetRef* last, BioProtectorSort compare);        // 0x01010c70
+void adjust_heap(PlanetRef* first, int topPosition, int heapSize, int position,
+                 PlanetRef value, BioProtectorSort compare);                        // 0x0100ffc0
+void sort_heap(PlanetRef* first, PlanetRef* last, BioProtectorSort compare);        // 0x01010ce0
 
-    for (void** it = middle; it < last; ++it) {
-        float* pa = ((cPlanetRecord*)*it)->GetCivData()->GetCities();
-        float ax = pa[0] - cx;
-        float ay = pa[1] - cy;
-        float az = pa[2] - cz;
-        float d2a = ax * ax + ay * ay + az * az;
+// @ 0x01011530
+void partial_sort(PlanetRef* first, PlanetRef* middle, PlanetRef* last, BioProtectorSort compare)
+{
+    make_heap(first, middle, compare);
 
-        float* pb = ((cPlanetRecord*)*first)->GetCivData()->GetCities();
-        float bx = pb[0] - cx;
-        float by = pb[1] - cy;
-        float bz = pb[2] - cz;
-        float d2b = bx * bx + by * by + bz * bz;
-
-        if (d2b > d2a) {
-            cRefObj* value = (cRefObj*)*it;          // AutoRefCount copy ctor
-            if (value)
-                value->AddRef();
-            cRefObj* top = (cRefObj*)*first;         // AutoRefCount assignment
-            if (top != value) {
-                if (top)
-                    top->AddRef();
-                *it = (void*)top;
-                if (value)
-                    value->Release();
-            }
-            FUN_0100ffc0(first, 0, (int)(middle - first), 0, value, cx, cy, cz);
-            if (value)
-                value->Release();
+    for (PlanetRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const PlanetRef temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
 
-    FUN_01010ce0(first, middle, cx, cy, cz);
+    sort_heap(first, middle, compare);
 }
 
 // ---------------------------------------------------------------- 0x010117c0
 
-// eastl::partial_sort sibling.  Same shape as 0x01011530 but the comparator is an
-// out-of-line thiscall member of the 12-byte functor stored in the caller's frame:
-//
-//   if (comp.Less(*it, *first)) { value = *it; *it = *first; adjust_heap(...); }
-//
-// @ 0x010117c0
-void __cdecl FUN_010117c0(void** first, void** middle, void** last,
-                          float cx, float cy, float cz)
-{
-    FUN_01010d50(first, middle, cx, cy, cz);
+// eastl::partial_sort<AutoRefCount<cPlanetRecord>*, ...> over the same PlanetRef list. No /EHsc for this row:
+// retail has no EH state around the AutoRefCount temporary (manifest flags column).
+// The second planet-position comparator: a 12-byte functor with an out-of-line operator().
+struct BioSort2 {
+    PlanetVec3 mPos;
+    bool operator()(PlanetRecord* a, PlanetRecord* b) const;   // 0x0100dc20
+};
+void make_heap(PlanetRef* first, PlanetRef* last, BioSort2 compare);         // 0x01010d50
+void adjust_heap(PlanetRef* first, int topPosition, int heapSize, int position,
+                 PlanetRef value, BioSort2 compare);                         // 0x01010190
+void sort_heap(PlanetRef* first, PlanetRef* last, BioSort2 compare);         // 0x01010dc0
 
-    for (void** it = middle; it < last; ++it) {
-        if (((cBioSort2*)&cx)->Less(*it, *first)) {
-            cRefObj* value = (cRefObj*)*it;          // AutoRefCount copy ctor
-            if (value)
-                value->AddRef();
-            cRefObj* top = (cRefObj*)*first;         // AutoRefCount assignment
-            if (top != value) {
-                if (top)
-                    top->AddRef();
-                *it = (void*)top;
-                if (value)
-                    value->Release();
-            }
-            FUN_01010190(first, 0, (int)(middle - first), 0, value, cx, cy, cz);
-            if (value)
-                value->Release();
+// @ 0x010117c0
+void partial_sort(PlanetRef* first, PlanetRef* middle, PlanetRef* last, BioSort2 compare)
+{
+    make_heap(first, middle, compare);
+
+    for (PlanetRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const PlanetRef temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
 
-    FUN_01010dc0(first, middle, cx, cy, cz);
+    sort_heap(first, middle, compare);
 }
 
 // ---------------------------------------------------------------- 0x01011a40
@@ -331,11 +339,17 @@ struct cSimUniverse {
 
 extern void* gSimUniverse;      // 0x016dc798
 
+extern "C" const char g_vtbl_01495748[];   // ??_7cSimulatorUniverse@@6B@
+extern "C" const char g_vtbl_01495724[];   // cISerializableObject sub-vtable
+extern "C" const char g_vtbl_01403934[];
+extern "C" const char g_vtbl_01495584[];
+extern "C" const char g_vtbl_013ec458[];   // SP::Simulator::cContentValidationSummarizer
+extern "C" const char g_vtbl_013eb938[];   // EA::Trace::ITracerBase
 // @ 0x01011b50
 void cSimUniverse::Destroy()
 {
-    mpVtbl   = (void*)0x01495748;       // ??_7cSimulatorUniverse@@6B@
-    mpVtbl08 = (void*)0x01495724;       // cISerializableObject sub-vtable
+    mpVtbl   = (void*)g_vtbl_01495748;       // ??_7cSimulatorUniverse@@6B@
+    mpVtbl08 = (void*)g_vtbl_01495724;       // cISerializableObject sub-vtable
     gSimUniverse = 0;
 
     mTree198.DoNuke();
@@ -352,29 +366,28 @@ void cSimUniverse::Destroy()
     if (mTimerVec.mpBegin)
         operator_delete_(mTimerVec.mpBegin);
 
-    void* const vtblB = (void*)0x01403934;
-    void* const vtblA = (void*)0x01495584;
+    void* vtblB = (void*)g_vtbl_01403934;
+    void* vtblA = (void*)g_vtbl_01495584;
 
     mpVtbl0f4 = vtblA;
-    mpVtbl0e4 = vtblA;
-    mpVtbl0d8 = vtblA;
-    mpVtbl0cc = vtblA;
-    mpVtbl0b0 = vtblA;
-    mpVtbl098 = vtblA;
-    mpVtbl080 = vtblA;
-    mpVtbl068 = vtblA;
-    mpVtbl050 = vtblA;
-    mpVtbl038 = vtblA;
-
     mpVtbl0e8 = vtblB;
+    mpVtbl0e4 = vtblA;
     mpVtbl0dc = vtblB;
+    mpVtbl0d8 = vtblA;
     mpVtbl0d0 = vtblB;
+    mpVtbl0cc = vtblA;
     mpVtbl0b4 = vtblB;
+    mpVtbl0b0 = vtblA;
     mpVtbl0a0 = vtblB;
+    mpVtbl098 = vtblA;
     mpVtbl088 = vtblB;
+    mpVtbl080 = vtblA;
     mpVtbl070 = vtblB;
+    mpVtbl068 = vtblA;
     mpVtbl058 = vtblB;
+    mpVtbl050 = vtblA;
     mpVtbl040 = vtblB;
+    mpVtbl038 = vtblA;
     mpVtbl034 = vtblB;
 
     mTree18.DoNuke();
@@ -383,8 +396,8 @@ void cSimUniverse::Destroy()
     if (ref)
         ref->Release();
 
-    mpVtbl   = (void*)0x013ec458;       // vtbl SP::Simulator::cContentValidationSummarizer
-    mpVtbl08 = (void*)0x013eb938;       // vtbl EA::Trace::ITracerBase
+    mpVtbl08 = (void*)g_vtbl_013eb938;       // vtbl EA::Trace::ITracerBase
+    mpVtbl   = (void*)g_vtbl_013ec458;       // vtbl SP::Simulator::cContentValidationSummarizer
 }
 
 // ---------------------------------------------------------------- 0x01011cc0
@@ -449,44 +462,57 @@ VecAutoRef* VecAutoRef::Assign(const VecAutoRef& o)
 // The two conditional temporaries of the wstring initialiser are each freed
 // through operator_delete_ when their capacity check says they are heap blocks.
 //
+// 16-byte string, built as in 0x00c19b60: ctor = empty range, dtor frees a heap block longer than one char.
+struct cWStrTmp : cWString {
+    void* mAlloc;
+    __forceinline cWStrTmp()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCap = 0;
+        RangeInitialize(0);
+    }
+    __forceinline ~cWStrTmp()
+    {
+        if (((char*)mpCap - (char*)mpBegin & ~1) > 2 && mpBegin)
+            operator_delete_(mpBegin);
+    }
+};
+
+// Function-scope copy of that string: copy construction only.
+struct cWStrKey : cWString {
+    void* mAlloc;
+    __forceinline cWStrKey(const cWStrTmp& o)
+    {
+        CopyCtor(&o);
+    }
+};
+
 // @ 0x01011db0
 char __cdecl FUN_01011db0(cXmlWriter* writer, const wchar_t* name, cShockList* list)
 {
     char ok = 1;
-
-    if (list->mpBegin == list->mpEnd)
-        return ok;
-
-    cWString text;
-    if (name == 0) {
-        cWString empty;
-        empty.mpBegin = 0;
-        empty.mpEnd   = 0;
-        empty.mpCap   = 0;
-        empty.RangeInitialize(0);
-        text.CopyCtor(&empty);
-        if (((int)((char*)empty.mpCap - (char*)empty.mpBegin) & 0xfffffffe) > 2 && empty.mpBegin != 0)
-            operator_delete_(empty.mpBegin);
-    } else {
-        cWString conv;
-        ConvertToString16(&conv, name, -1);
-        text.CopyCtor(&conv);
-        if (((int)((char*)conv.mpCap - (char*)conv.mpBegin) & 0xfffffffe) > 2 && conv.mpBegin != 0)
-            operator_delete_(conv.mpBegin);
+    if (list->mpBegin != list->mpEnd) {
+        cWStrKey key = name != 0 ? ((cWStrTmp (__cdecl*)(const wchar_t*, int))ConvertToString16)(name, -1) : cWStrTmp();
+        cXmlWriter* volatile* wp = (cXmlWriter* volatile*)&writer;
+        cXmlWriter* w = *wp;
+        const wchar_t* nm = key.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != key.mpEnd)
+            w->BeginBlock(nm);
+        else
+            w->BeginBlock(L"list");
+        tGrobShockData* it = list->mpBegin;
+        tGrobShockData* const end = list->mpEnd;
+        for (; it != end; ++it)
+            ok = ok && FUN_00ac8050(w, 0, it);
+        if (nm != key.mpEnd)
+            w->EndBlock(nm);
+        else
+            w->EndBlock(L"list");
+        if (((char*)key.mpCap - (char*)nm & ~1) > 2 && nm)
+            operator_delete_((void*)nm);
     }
-
-    const wchar_t* block = (text.mpBegin == text.mpEnd) ? L"list" : text.mpBegin;
-
-    writer->BeginBlock(block);
-    for (tGrobShockData* it = list->mpBegin; it != list->mpEnd; ++it) {
-        if (ok)
-            ok = FUN_00ac8050(writer, 0, it);
-    }
-    writer->EndBlock(block);
-
-    if (((int)((char*)text.mpCap - (char*)text.mpBegin) & 0xfffffffe) > 2 && text.mpBegin != 0)
-        operator_delete_(text.mpBegin);
-
     return ok;
 }
 
@@ -534,74 +560,66 @@ extern "C" const char g_13ebb38[];   // 0x013ebb38 the allocator.h file-name str
 // destination cursor; 0x00ac97a0 is the ref-counted move_backward;
 // 0x006782c0 is the ref-counted copy.
 //
+struct CIRef { void* mp; };
+struct CIVec { CIRef* mpBegin; CIRef* mpEnd; CIRef* mpCapacity; };
+struct CIIt { CIRef* mpCurrent; CIIt() : mpCurrent(0) {} };
+struct CINotTrivial {};
+CIIt  CIUninitCopyImpl(const CIRef* first, const CIRef* last, CIRef* dest, CINotTrivial);  // 0x00829110
+CIRef* CIMoveBackward(CIRef* first, CIRef* last, CIRef* dest);                             // 0x00ac97a0
+CIRef* CICopy(CIRef* first, CIRef* last, CIRef* dest);                                     // 0x006782c0
+static __forceinline CIRef* CIUninitCopy(CIRef* first, CIRef* last, CIRef* dest)
+{
+    CINotTrivial tag;
+    const CIIt i(CIUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline CIRef* CIMovePtr(CIRef* first, CIRef* last, CIRef* dest)
+{
+    return (CIRef*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+template <class V, class T>
+static __forceinline void CIDoInsertFromIterator(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CIUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CIMoveBackward(position, pEnd - n, pEnd);
+                CICopy(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                CIUninitCopy(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                CIUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                CIMoveBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+            T* pNewEnd = CIMovePtr(self->mpBegin, position, pNewData);
+            pNewEnd = CIUninitCopy(first, last, pNewEnd);
+            pNewEnd = CIMovePtr(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                operator_delete_(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
 // @ 0x01012030
 void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
 {
-    if (first == last)
-        return;
-
-    int n       = (int)((char*)last - (char*)first) >> 2;
-    int capLeft = (int)((char*)mpCap - (char*)mpEnd) >> 2;
-
-    if (n > capLeft) {
-        // ---- reallocate and insert
-        int size   = (int)((char*)mpEnd - (char*)mpBegin) >> 2;
-        int newCap = size + size;
-        if (size == 0)
-            newCap = 1;
-        if (newCap <= n + size)
-            newCap = n + size;
-
-        void* buf = 0;
-        if (newCap != 0)
-            buf = operator_new(newCap * 4, "Simulator", 0, 0, g_13ebb38, 0xd1);
-
-        void* endOld   = mpEnd;
-        int   posBytes = (int)((char*)pos - (char*)mpBegin);
-        memcpy(buf, mpBegin, posBytes);
-
-        void* dst = (char*)buf + posBytes;
-        move_range_range(&dst, (void**)first, (void**)last, (void**)dst, first);
-        memcpy(dst, pos, (char*)endOld - (char*)pos);
-        void* newEnd = (char*)dst + ((char*)endOld - (char*)pos);
-
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator_delete_(mpBegin);
-
-        mpBegin = buf;
-        mpEnd   = newEnd;
-        mpCap   = (char*)buf + newCap * 4;
-        return;
-    }
-
-    void* endOld = mpEnd;
-    int   tail   = (int)((char*)endOld - (char*)pos) >> 2;
-
-    if (n < tail) {
-        // ---- the tail already has room: shift it back by n, overwrite pos
-        int   nBytes = n * 4;
-        void* src    = (char*)endOld - nBytes;
-        void* cursor = 0;
-        move_range_range(&cursor, (void**)src, (void**)endOld, (void**)endOld, first);
-        mpEnd = (char*)endOld + nBytes;
-        FUN_00ac97a0(pos, src, endOld);
-        copy_impl_do_copy((void**)first, (void**)last, (void**)pos);
-        return;
-    }
-
-    // ---- n >= tail: spill the tail past the new range, then fill in front
-    int   tailBytes = tail * 4;
-    void* dstA      = (char*)first + tailBytes;
-    void* cursorA   = 0;
-    move_range_range(&cursorA, (void**)dstA, (void**)last, (void**)endOld, first);
-    mpEnd = (char*)endOld + (n - tail) * 4;
-
-    void* endNew  = mpEnd;
-    void* cursorB = 0;
-    move_range_range(&cursorB, (void**)pos, (void**)endOld, (void**)endNew, first);
-    mpEnd = (char*)endNew + tailBytes;
-
-    FUN_00ac97a0(first, dstA, (char*)pos + tailBytes);
+    (void)unused;
+    CIDoInsertFromIterator((CIVec*)this, (CIRef*)pos, (CIRef*)first, (CIRef*)last);
 }
 
 // ---------------------------------------------------------------- 0x01012330

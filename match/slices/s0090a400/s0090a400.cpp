@@ -559,7 +559,9 @@ XML_ExternalEntityParserCreate(XML_Parser oldParser,
   */
   if (ns) {
     XML_Char tmp[2];
-    *tmp = namespaceSeparator;
+    /* retail copies the separator as one 16-bit move (with the padding byte after it); parserCreate
+       reads only tmp[0] */
+    *(unsigned short *)tmp = *(unsigned short *)&namespaceSeparator;
     parser = parserCreate(encodingName, &parser->m_mem, tmp, newDtd);
   }
   else {
