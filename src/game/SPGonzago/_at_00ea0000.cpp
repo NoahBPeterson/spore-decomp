@@ -815,10 +815,10 @@ void cPlaceableSound::Update()
 
     int model = (int)mD0;
     int tmp[3];
-    f00eedba0((float*)tmp, (int)this);
-    *(int*)(model + 0x4c) = tmp[0];
-    *(int*)(model + 0x50) = tmp[1];
-    *(int*)(model + 0x54) = tmp[2];
+    int* r = FUN_00eedba0(tmp, this);
+    *(int*)(model + 0x4c) = r[0];
+    *(int*)(model + 0x50) = r[1];
+    *(int*)(model + 0x54) = r[2];
 
     if (m98 != *(float*)((char*)obj + 0x20))
         ((VObj*)((char*)this + 0x34))->v40(*(float*)((char*)obj + 0x20));
@@ -832,12 +832,8 @@ void cPlaceableSound::Update()
         m122 = 0;
     m125 = selected;
 
-    uint8_t isTutorial = 0;
-    uint8_t isScenario = 0;
-    if (state == 1) {
-        isTutorial = (uint8_t)(FUN_00efc910() == obj);
-        isScenario = (uint8_t)(FUN_00efc8f0() == obj);
-    }
+    bool isTutorial = state == 1 && FUN_00efc910() == obj;
+    bool isScenario = state == 1 && FUN_00efc8f0() == obj;
     uint8_t wasSelected = m125;
 
     if (m129 != isTutorial) {
@@ -866,8 +862,8 @@ void cPlaceableSound::Update()
                 float dy = pos->y - mSpatY;
                 float dz = pos->z - mSpatZ;
                 float dist = sqrtf(dz * dz + (dy * dy + dx * dx));
-                if (m12c * m98 > dist) {
-                    if (m125 != 0 && m122 == 0) {
+                if (dist < m12c * m98 && m125 != 0) {
+                    if (m122 == 0) {
                         m122 = 1;
                         CommitAllProperties();
                     }
@@ -899,7 +895,7 @@ void cPlaceableSound::Update()
         }
     }
 
-    ((SP::Audio::cNPCCityMusic*)this)->SetGonzagoEnabled((isScenario || isTutorial) ? 1 : 0);
+    ((SP::Audio::cNPCCityMusic*)this)->SetGonzagoEnabled(isScenario || isTutorial);
     if (m114 != 0 && wasSelected == 0) {
         PostSoundMessage((uint32_t)m114, 0);
         m114 = 0;
