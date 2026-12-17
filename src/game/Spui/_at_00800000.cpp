@@ -397,6 +397,25 @@ VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* ds
 VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
                             VecRec* dst);                                           // 0x80b970
+// 0x0080b970 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct RecTag_80bbe0 {};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct RecGenIter_80bbe0 {
+    It mIterator;
+    RecGenIter_80bbe0() : mIterator(It()) {}
+    explicit RecGenIter_80bbe0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+RecGenIter_80bbe0<VecRec*> __cdecl RecUninitCopyG_80bbe0(RecGenIter_80bbe0<const VecRec*> first, RecGenIter_80bbe0<const VecRec*> last,
+                                                        RecGenIter_80bbe0<VecRec*> dest, RecTag_80bbe0 tag);
+__forceinline VecRec* RecUninitCopyNoTag_80bbe0(const VecRec* first, const VecRec* last, VecRec* result)
+{
+    RecTag_80bbe0 tag;
+    const RecGenIter_80bbe0<VecRec*> i(RecUninitCopyG_80bbe0(RecGenIter_80bbe0<const VecRec*>(first), RecGenIter_80bbe0<const VecRec*>(last),
+                                                             RecGenIter_80bbe0<VecRec*>(result), tag));
+    return i.base();
+}
 struct RecVec {
     VecRec* begin;      // +0x00
     VecRec* end;        // +0x04
@@ -1172,30 +1191,29 @@ void RecVec::Insert(VecRec* pos, const VecRec* value)
 }
 
 // @ 0x0080bbe0
+// eastl::vector<VecRec>::DoAssignFromIterator(first, last).
 void RecVec::Assign(const VecRec* first, VecRec* last, const void* owner)
 {
-    int count = (int)(last - first);
-    if (count > (int)(cap - begin)) {
-        VecRec* mem = AllocCopyRange(count, first, last);
-        for (VecRec* p = begin; p < end; ++p)
+    const uint32_t n = (uint32_t)(last - first);
+    if (n > (uint32_t)(cap - begin)) {
+        VecRec* const pNewData = AllocCopyRange((int)n, first, last);
+        VecRec* const e = end;
+        for (VecRec* p = begin; p < e; ++p)
             p->Destroy(0);
         if (begin != 0 && begin != inlineBuf)
             operator delete[](begin);
-        begin = mem;
-        end = mem + count;
+        begin = pNewData;
+        end = begin + n;
         cap = end;
-        return;
+    } else if (n <= (uint32_t)(end - begin)) {
+        VecRec* const pNewEnd = CopyForward(first, last, begin);
+        DestroyRange2(pNewEnd, end);
+        end = pNewEnd;
+    } else {
+        const VecRec* const position = first + (end - begin);
+        CopyForward(first, position, begin);
+        end = RecUninitCopyNoTag_80bbe0(position, last, end);
     }
-    int cur = (int)(end - begin);
-    if (count > cur) {
-        CopyForward(first, first + cur, begin);
-        UninitCopyOut(&last, first + cur, last, end);
-        end = last;
-        return;
-    }
-    VecRec* newEnd = CopyForward(first, last, begin);
-    DestroyRange2(newEnd, end);
-    end = newEnd;
 }
 
 // @ 0x0080bcf0
