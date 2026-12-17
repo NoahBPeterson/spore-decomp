@@ -2795,17 +2795,59 @@ VCtor *VCtor::c4(const float *pSrc)
     return this;
 }
 
-// @ 0x0079b020
-RecVec::RecVec(const RecVec& x)
+// 0x0079a710 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct RecTag_79b020 {};
+template <typename It> struct RecGenIter_79b020 {
+    It mIterator;
+    RecGenIter_79b020() : mIterator(It()) {}
+    explicit RecGenIter_79b020(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+RecGenIter_79b020<UShortVecRec*> __cdecl RecUninitCopy_79b020(RecGenIter_79b020<const UShortVecRec*> first, RecGenIter_79b020<const UShortVecRec*> last,
+                                                            RecGenIter_79b020<UShortVecRec*> result, RecTag_79b020 tag);
+static __forceinline UShortVecRec* RecUninitCopyNoTag_79b020(const UShortVecRec* first, const UShortVecRec* last, UShortVecRec* result)
 {
-    int n = (int)(x.mpEnd - x.mpBegin);
-    UShortVecRec* p = n ? (UShortVecRec*)DoAlloc(n * 0x14) : 0;
-    mpBegin = p;
-    mpEnd = p;
-    mpCapacity = p + n;
-    UShortVecRec* res = 0;
-    UninitCopyRecs(&res, x.mpBegin, x.mpEnd, p, &x);
-    mpEnd = res;
+    RecTag_79b020 tag;
+    const RecGenIter_79b020<UShortVecRec*> i(RecUninitCopy_79b020(RecGenIter_79b020<const UShortVecRec*>(first), RecGenIter_79b020<const UShortVecRec*>(last),
+                                                                 RecGenIter_79b020<UShortVecRec*>(result), tag));
+    return i.base();
+}
+void* GfxAllocAligned_79b020(size_t n, size_t alignment, size_t offset, int flags);
+struct GfxAlloc_79b020 {
+    void* allocate(size_t n, int flags = 0) { return operator new[](n, "Graphics", flags, 0, EASTL_ALLOC_FILE, 0xd1); }
+    void* allocate(size_t n, size_t alignment, size_t offset, int flags = 0) { return GfxAllocAligned_79b020(n, alignment, offset, flags); }
+};
+// eastl::allocate_memory.
+static __forceinline void* AllocateMemory_79b020(GfxAlloc_79b020& a, size_t n, size_t alignment, size_t alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
+// eastl::VectorBase(n, allocator), inline here.
+struct RecVecBase_79b020 {
+    UShortVecRec* mpBegin;
+    UShortVecRec* mpEnd;
+    UShortVecRec* mpCapacity;
+    RecVecBase_79b020(unsigned n)
+    {
+        GfxAlloc_79b020 a;
+        mpBegin = n ? (UShortVecRec*)AllocateMemory_79b020(a, n * sizeof(UShortVecRec), 4, 0) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~RecVecBase_79b020() { DoFree(mpBegin); }
+};
+struct RecVec_79b020 : RecVecBase_79b020 {
+    RecVec_79b020(const RecVec_79b020& x);
+};
+// @ 0x0079b020
+// eastl::vector<UShortVecRec>'s copy constructor.
+RecVec_79b020::RecVec_79b020(const RecVec_79b020& x)
+    : RecVecBase_79b020((unsigned)(x.mpEnd - x.mpBegin))
+{
+    mpEnd = RecUninitCopyNoTag_79b020(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // @ 0x0079b0d0
