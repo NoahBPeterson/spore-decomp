@@ -27,6 +27,7 @@
 #include "SPEngine/RefPtr.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::AutoRefCount;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct CtrlObj;
@@ -132,12 +133,11 @@ struct cModelInstance {
     void SetWeight(int a, int b, float c);
 };
 bool __cdecl LineClip(const void*, const void*, int, int);  // 0x006989d0
-struct cSPVector3_s0074_3b20 { float x, y, z; };
 struct cSPMatrix3_s0074_3b20 { float m[9]; };
 struct cSPTransform_s0074_3b20 {
     uint16_t   mFlags;         // +0x00
     uint16_t   mModCount;      // +0x02
-    cSPVector3_s0074_3b20 mTranslation;   // +0x04
+    Vector3 mTranslation;   // +0x04
     float      mScale;         // +0x10
     cSPMatrix3_s0074_3b20 mRotation;      // +0x14
     float      mMatrix30;      // +0x38
@@ -2232,7 +2232,6 @@ struct MW6 {
 
 // ---- items of slice s007507e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vec3_s0075_07e0 { float x, y, z; };
 }
 namespace SP {
 struct Matrix3 {
@@ -2244,7 +2243,7 @@ namespace SP {
 struct cSPTransform {                                   // 0x38 bytes
     uint16_t mFlags;                                    // +0x00
     uint16_t mFlags2;                                   // +0x02
-    Vec3_s0075_07e0     mOffset;                                   // +0x04
+    Vector3     mOffset;                                   // +0x04
     float    mScale;                                    // +0x10
     Matrix3  mRotation;                                 // +0x14
     cSPTransform& operator=(const cSPTransform& o);     // 0x00537dc0
@@ -2351,13 +2350,13 @@ struct ModelPtrVector {                                 // eastl::vector<cMWMode
 namespace SP {
 struct cOccluderSlot {                                  // spstl::slot_vector entry (0x14 bytes)
     uint32_t mFlags;                                    // bit 31: free
-    Vec3_s0075_07e0 mCenter;
+    Vector3 mCenter;
     float mRadius;
 };
 }
 namespace SP {
 struct cOccluder {
-    Vec3_s0075_07e0 mDir;
+    Vector3 mDir;
     float mDistance;    // distance from the camera times cos(half angle)
     float mSinAngle;
     float mCosAngle;
@@ -2407,7 +2406,7 @@ int __cdecl FUN_00745660(cOccluderSlot* first, cOccluderSlot* last, uint32_t fra
 namespace SP {
 struct cFrustumCull_s0075_07e0 {
     void FUN_006ffa80(float f);                         // 0x006ffa80
-    uint8_t TestSphere(const Vec3_s0075_07e0* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
+    uint8_t TestSphere(const Vector3* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
 };
 }
 namespace SP {
@@ -2462,7 +2461,7 @@ namespace SP {
 extern "C" uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
 }
 namespace SP {
-extern Vec3_s0075_07e0 g_ZeroVector;                               // 0x0162eb0c
+extern Vector3 g_ZeroVector;                               // 0x0162eb0c
 }
 namespace SP {
 extern Matrix3 g_IdentityMatrix;                        // 0x0162ec4c
@@ -3333,12 +3332,12 @@ uint32_t BoxDistSq(const float* p, float radius, const float* box)
 }
 
 // @ 0x00744050
-void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* p2, const cSPTransform_s0074_3b20* t, int a, int b)
+void TransformTwo(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, int a, int b)
 {
-    cSPVector3_s0074_3b20 r1, r2;
+    Vector3 r1, r2;
     {
-        const cSPVector3_s0074_3b20* p = p1;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p1;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3356,8 +3355,8 @@ void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* 
         }
     }
     {
-        const cSPVector3_s0074_3b20* p = p2;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p2;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3378,12 +3377,12 @@ void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* 
 }
 
 // @ 0x007442c0
-bool TransformTwoOffset(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* p2, const cSPTransform_s0074_3b20* t, cSPVector3_s0074_3b20 a, cSPVector3_s0074_3b20 b, int flag, float pad)
+bool TransformTwoOffset(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, Vector3 a, Vector3 b, int flag, float pad)
 {
-    cSPVector3_s0074_3b20 r2, r1;
+    Vector3 r2, r1;
     {
-        const cSPVector3_s0074_3b20* p = p1;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p1;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3401,8 +3400,8 @@ bool TransformTwoOffset(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_
         }
     }
     {
-        const cSPVector3_s0074_3b20* p = p2;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p2;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -7718,7 +7717,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
     bool updateLOD = (flags >> 9) & 1;
     bool useOccluders = (flags >> 10) & 1;
     bool forceOpaque = (flags >> 16) & 1;
-    Vec3_s0075_07e0 camPos = camXf.mOffset;
+    Vector3 camPos = camXf.mOffset;
     int cullLevel = props->mpTuning->mCullLevel;
     float lodScale = mLODScale * props->mpTuning->mLODScale;
     uint32_t frame = g_FrameCounter;
@@ -7803,7 +7802,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
                 visible = true;
         }
 
-        Vec3_s0075_07e0 pos = model->mTransform.mOffset;
+        Vector3 pos = model->mTransform.mOffset;
         float radius = model->mTransform.mScale * model->mBoundingRadius;
         if (cullLevel > 0) {
             if (visible && !(cull->TestSphere(&pos, radius) & 0x40))

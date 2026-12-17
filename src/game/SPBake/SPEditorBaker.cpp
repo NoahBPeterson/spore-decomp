@@ -48,6 +48,8 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 void operator delete[](void*);  // 0x00f47380
 struct MsgIn;
 struct EditorMessage;
@@ -4852,13 +4854,12 @@ virtual void v20();
     void ApplyOffset_s0040_7280(void* boxes, Vector3Copyable off); // 0x004071e0
     void ApplyOffsetV_s0040_7280(void* boxes, V3Derived_s0040_7280 off); // 0x004071e0
 };
-struct Vec3_s0040_7280 { float x, y, z; };
-struct BBox_s0040_7280 { Vec3_s0040_7280 min, max; };
+struct BBox_s0040_7280 { RwVector3 min, max; };
 struct FixedVec192_s0040_7280 {
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc[2]; void* mpPool; uint32_t mU14; uint32_t mBuf[0xc0 / 4];
     void Init0();                                              // 0x0041cf00
     void Init();                                               // 0x0041d830
-    void push_back(const Vec3_s0040_7280& v);                  // 0x004220b0
+    void push_back(const RwVector3& v);                  // 0x004220b0
     void push_back(const ResourceKey_s0040_7280& k);           // 0x004e19a0
     void FreeBase();                                           // 0x00427f70
     void FreeVec();                                            // 0x005156b0
@@ -4889,13 +4890,13 @@ struct FixedVec896_s0040_7280 {
 };
 PropertyList_s0040_7280* __cdecl LookupPropList_s0040_7280(void* ref);                    // 0x00421f60
 void __cdecl CollectKeyedFloats_s0040_7280(Model* model, void* out);                      // 0x00433210
-Vec3_s0040_7280 __cdecl GetTranslationOffset_s0040_7280(void* boxes, Model* model, void* creature); // 0x0046c000
+RwVector3 __cdecl GetTranslationOffset_s0040_7280(void* boxes, Model* model, void* creature); // 0x0046c000
 Vector3Copyable __cdecl GetTranslationOffsetV_s0040_7280(void* boxes, Model* model, void* creature); // 0x0046c000
 void __cdecl AddInitialBoundInfo_s0040_7280(Model* model, PropertyList_s0040_7280* propList); // 0x00471b50
-Vec3_s0040_7280* __cdecl Vec3Negate_s0040_7280(Vec3_s0040_7280* out, const Vec3_s0040_7280* in); // 0x00422020
+RwVector3* __cdecl Vec3Negate_s0040_7280(RwVector3* out, const RwVector3* in); // 0x00422020
 void __cdecl AddInitialBoundInfo5_s0040_7280(uint64_t* ids, void* boxes, int count, int modelType, PropertyList_s0040_7280* pl); // 0x00471000
 extern Vector3Copyable g_AxisA_s0040_7280;                     // 0x015d1480
-extern Vec3_s0040_7280 g_AxisB_s0040_7280;                     // 0x015d13ac
+extern RwVector3 g_AxisB_s0040_7280;                     // 0x015d13ac
 // ---- items of slice s00407280 end
 
 // ---- items of slice s00411b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5448,12 +5449,11 @@ public:
 // ---- items of slice s0040aeb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 extern const float kPartYaw = 0.0f;            // 0x015d1318
-struct Vector3_s0040_aeb0 { float x, y, z; };
 struct Matrix3_s0040_aeb0 { float m[9]; };
 struct Modifier {
     uint16_t flags;      // +0x00
     uint16_t count;      // +0x02
-    Vector3_s0040_aeb0  pos;        // +0x04
+    RwVector3  pos;        // +0x04
     float    scale;      // +0x10
     Matrix3_s0040_aeb0  rot;        // +0x14
     // 0x38 bytes total
@@ -5504,7 +5504,7 @@ struct Item7cVector {                          // baked-animation block, 0x7c by
 };
 struct TripleVector {                          // three-float elements
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator; int mAllocPad;
-    void push_back(const Vector3_s0040_aeb0& value);      // 0x004206f0
+    void push_back(const RwVector3& value);      // 0x004206f0
     void push_back_38(const Modifier& value);  // 0x00420770 (mVarD is 0x38-stride)
     int   size() const { return ((char*)mpEnd - (char*)mpBegin) / 0xc; }
 };
@@ -8163,8 +8163,8 @@ void SettingsBuilder::BuildGraphicsProperties(ResourceKey_s0040_7280* key)
         __forceinline void push_back_key(const ResourceKey_s0040_7280& k) {
             ((FixedVec192_s0040_7280*)this)->push_back(k);
         }
-        __forceinline void push_back_k12(const Vec3_s0040_7280& v) {
-            ((TripleVector*)this)->push_back(*(const Vector3_s0040_aeb0*)&v);
+        __forceinline void push_back_k12(const RwVector3& v) {
+            ((TripleVector*)this)->push_back(*(const RwVector3*)&v);
         }
         __forceinline void DoneBase() {
             for (char* p = (char*)mpBegin; p < (char*)mpEnd; p += 0xc) {}
@@ -8210,7 +8210,7 @@ void SettingsBuilder::BuildGraphicsProperties(ResourceKey_s0040_7280* key)
     struct UninitVec3 { float x, y, z; __forceinline UninitVec3() {} };
     struct NegVec {
         float x, y, z;
-        __forceinline NegVec(const Vec3_s0040_7280* p) : x(p->x), y(p->y), z(p->z) {}
+        __forceinline NegVec(const RwVector3* p) : x(p->x), y(p->y), z(p->z) {}
     };
     struct Mat3Conv : cSPMatrix3 {
         __forceinline Mat3Conv(const Matrix3_s0040_ccb0& m) { *(Matrix3_s0040_ccb0*)this = m; }
@@ -8434,7 +8434,7 @@ void SettingsBuilder::BuildGraphicsProperties(ResourceKey_s0040_7280* key)
                     if ((*(uint16_t*)&bk) & 2) {
                         MulMatrixAssign(*(Vector3*)&axis, *(const Matrix3*)((char*)&bk + 0x14));
                     }
-                    if (Helper::Dot(axis, NegVec(Vec3Negate_s0040_7280((Vec3_s0040_7280*)&UninitVec3(), &g_AxisB_s0040_7280))) > 0.5f) {
+                    if (Helper::Dot(axis, NegVec(Vec3Negate_s0040_7280((RwVector3*)&UninitVec3(), &g_AxisB_s0040_7280))) > 0.5f) {
                         k_27 |= 2;
                     }
                 }
@@ -8447,10 +8447,10 @@ void SettingsBuilder::BuildGraphicsProperties(ResourceKey_s0040_7280* key)
             if (FUN_006a0ae0(dy.Get(), 0x32f4549, &dk, &dz)) {
                 for (int j = 0; j < dk; j++) {
                     if (SP::GetPropertyAsKey_006a1250(dy.Get(), 0x501197b, &cx)) {
-                        k_28.push_back_k12(*(const Vec3_s0040_7280*)&cx);
+                        k_28.push_back_k12(*(const RwVector3*)&cx);
                     }
                     else {
-                        k_28.push_back_k12(*(const Vec3_s0040_7280*)&EA::ResourceMan::Key(0, 0, 0));
+                        k_28.push_back_k12(*(const RwVector3*)&EA::ResourceMan::Key(0, 0, 0));
                     }
                 }
             }
@@ -8482,7 +8482,7 @@ void SettingsBuilder::BuildGraphicsProperties(ResourceKey_s0040_7280* key)
     }
     for (int k_3 = 0; k_3 < ah.size(); k_3++) {
         if (k_0.Data()[k_3] / k_38 > 0.25f) {
-            ((FixedVec192_s0040_7280*)&dv)->push_back(*(const Vec3_s0040_7280*)&ah.At(k_3)->Center());
+            ((FixedVec192_s0040_7280*)&dv)->push_back(*(const RwVector3*)&ah.At(k_3)->Center());
         }
     }
 
@@ -9595,7 +9595,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
             if (((PartWrap*)pBaker)->HasFlag(0x27)) {
                 ModLocal out = Helper::Compose(v24->mTransform, *((EditorPartXf_s0040_aeb0*)pBaker)->GetPartXf());
                 for (int i = 0; i < count; i++) {
-                    v27->push_back(*(Vector3_s0040_aeb0*)((char*)pScaled + i * 0xc));
+                    v27->push_back(*(RwVector3*)((char*)pScaled + i * 0xc));
                     v05->push_back_38(out);
                 }
             }
@@ -9606,7 +9606,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                 SP::GetPropertyAsTransformArray(((ModelWrap*)v24)->GetProps(), 0x2a907b6, &have, &table);
                 Pad::P2();
                 for (int i = 0; i < count; i++) {
-                    v27->push_back(*(Vector3_s0040_aeb0*)((char*)pScaled + i * 0xc));
+                    v27->push_back(*(RwVector3*)((char*)pScaled + i * 0xc));
                     if (i < have) {
                         v05->push_back_38(Helper::Compose(v24->mTransform, *(Modifier*)((char*)table + i * 0x38)));
                     }
@@ -9651,12 +9651,12 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                 p1 = v30->size() - 1;
             }
             ModLocal zOut = Helper::Compose(v24->mTransform, keyVec);
-            ((TripleVector*)v03)->push_back(*(Vector3_s0040_aeb0*)&aPosKey);
+            ((TripleVector*)v03)->push_back(*(RwVector3*)&aPosKey);
             v09->push_back_38(zOut);
             v01->push_back(p1);
             Pad::P6();
             if (((PartWrap*)pBaker)->GetField3e0() == 0) {
-                ((TripleVector*)v03)->push_back(*(Vector3_s0040_aeb0*)&aPosKey);
+                ((TripleVector*)v03)->push_back(*(RwVector3*)&aPosKey);
                 v09->push_back_38(zOut);
                 v01->push_back(p1);
             }

@@ -40,6 +40,7 @@ using SP::cVarListSerializer;
 #include "eastl/vector_map_search.h"
 using EA::AutoRefCount;
 #include "SP/cGameTimeManager.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cSPUIEventLog;
 using SP::cGameNounManager;
 class cNoun_s00b2_30b0;
@@ -321,7 +322,6 @@ extern "C" double __cdecl sqrt(double);
 extern const float kF_13ec4d0;                    // 0x013ec4d0
 extern const float kF_147b4bc;                    // 0x0147b4bc
 extern const float kF_13ebc5c;                    // 0x013ebc5c
-struct cSPVector2_s00d4_bc60 { float x, y; };
 struct IInterface {
 virtual void v00();
 virtual void v04();
@@ -378,7 +378,7 @@ struct cDramaEventInstanceData_s00d4_bc60 {
     i32    mEventType14;          // +0x14  index into sDramaEventToBitArray
     u32    mCountdown18;          // +0x18
     i32    mField1c;              // +0x1c
-    cSPVector2_s00d4_bc60 mVec20;            // +0x20
+    Vector2 mVec20;            // +0x20
     float  mFreq28;               // +0x28
     float  mActivationType2c;     // +0x2c
     u8     mFlag30;               // +0x30
@@ -865,7 +865,7 @@ struct cPlanetCls_s00d5_0380 {
 struct cDramaEventHandle_s00d5_0380 {
 };
 extern "C" void  FUN_00d502f0(void* self);                                  // 0x00d502f0
-struct cSPVector2_s00d5_0380 { float x, y; };      // SP::cSPVector2 (struct, 8 bytes)
+      // SP::cSPVector2 (struct, 8 bytes)
 struct VecMapU32_s00d5_0380 {
     u32* mpBegin;   // +0x00
     u32* mpEnd;     // +0x04
@@ -987,13 +987,13 @@ namespace SP {
 union F2U { float f[2]; u32 u[2]; };
 }
 namespace SP {
-union R2U { cSPVector2_s00d5_0380 v[2]; u32 u[4]; };
+union R2U { Vector2 v[2]; u32 u[4]; };
 }
 namespace SP {
 struct cMeteorStrikeEvent_s00d5_0380 {
     // ---- base cDramaEventInstanceData (retail offsets observed here) ----
     u8             m_pad00[0x20];
-    cSPVector2_s00d5_0380     m_thresh20;          // +0x20
+    Vector2     m_thresh20;          // +0x20
     float          m_f28;               // +0x28
     float          m_f2c;               // +0x2c
     u8             m_pad30[0x10];       // +0x30 .. +0x40
@@ -1090,7 +1090,7 @@ extern "C" cBigList_s00d4_f2e0* __cdecl FUN_00b3d440();       // 0x00b3d440
 extern "C" void* __cdecl SP_Matrix3FromQuaternion(void* out, void* q);  // 0x0059c190
 extern "C" bool  FUN_00d4da10();
 typedef unsigned long long u64;
-struct cSPVector2_s00d4_f2e0 { float x, y; };      // SP::cSPVector2 (struct, 8 bytes)
+      // SP::cSPVector2 (struct, 8 bytes)
 struct Vec3_s00d4_f2e0 {
     float x, y, z;
     Vec3_s00d4_f2e0() {}
@@ -1172,10 +1172,10 @@ struct Meteors_s00d4_f2e0 {
     u8     m_pad0c[0x20c];              // +0x0c .. +0x218
 };
 union F2U_s00d4_f2e0 { float f[2]; u32 u[2]; };
-union R2U_s00d4_f2e0 { cSPVector2_s00d4_f2e0 v[2]; u32 u[4]; };
+union R2U_s00d4_f2e0 { Vector2 v[2]; u32 u[4]; };
 struct cDramaEventInstanceData_s00d4_f2e0 {
     u8             m_pad00[0x20];
-    cSPVector2_s00d4_f2e0     m_thresh20;          // +0x20
+    Vector2     m_thresh20;          // +0x20
     float          m_f28;               // +0x28
     float          m_f2c;               // +0x2c
     u8             m_pad30[4];          // +0x30 (bool flag + padding)

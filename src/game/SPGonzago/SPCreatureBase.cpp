@@ -75,6 +75,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj;
@@ -5166,9 +5167,6 @@ public:
 // ---- items of slice s00c12310 end
 
 // ---- items of slice s00c12640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Quaternion_s00c1_2640 {
-    float x, y, z, w;
-};
 struct BoundingBox {
     Vector3Ops mMin;
     Vector3Ops mMax;
@@ -5193,7 +5191,7 @@ Vector3Ops normalized_safe(const Vector3Ops& v);                                
 Vector3Ops Vector3_Normalize(const Vector3Ops& v);                                       // 0x00436ce0
 Matrix3 Matrix3FromFacingAndUp(const Vector3Ops& facing, const Vector3Ops& up);          // 0x0069b440
 extern "C" Matrix3 FUN_00afa0c0(const Vector3Ops& x, const Vector3Ops& y, const Vector3Ops& z) throw(...);     // 0x00afa0c0
-Vector3Ops RotateVector_s00c1_2640(const Vector3Ops& v, const Quaternion_s00c1_2640& q);                       // 0x0059aed0
+Vector3Ops RotateVector_s00c1_2640(const Vector3Ops& v, const RwQuaternion& q);                       // 0x0059aed0
 extern const Vector3Ops kUpAxis;                // 0x0168db54
 static const uint32_t kGameDataUFO = 0x18ebadc;
 namespace EA {
@@ -5238,7 +5236,7 @@ struct cCreatureAbility_s00c1_2640 {
 struct cSpatialObject_s00c1_2640 {
     PV8 PV2 PV
     virtual const Vector3Ops& GetPosition();            // +0x2c
-    virtual const Quaternion_s00c1_2640& GetOrientation();      // +0x30
+    virtual const RwQuaternion& GetOrientation();      // +0x30
     virtual float GetScale();                        // +0x34
     PV8 PV
     virtual Vector3Ops GetDirection();                  // +0x5c
@@ -5321,9 +5319,6 @@ struct cCreatureBase_s00c1_2640 {
 // ---- items of slice s00c14350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gF_13eb1bc;         // 0x13eb1bc  duration for animation-mode 2
 uint32_t gSingleton168d900 = 0;  // 0x168d900
-struct Quaternion_s00c1_4350 {
-    float x, y, z, w;
-};
 struct cGameData_s00c1_4350 {
     PV8 PV8 PV8 PV8 PV8 PV2 PV
     virtual void* GetStream();                       // +0x20  (returns object whose +0x18 is the reader)
@@ -5345,7 +5340,7 @@ struct IRefCounted_s00c1_4350 {
 struct BodyPart_s00c1_4350 {
     uint32_t pad00[4];
     Vec3f mPosition;          // +0x10
-    Quaternion_s00c1_4350 mOrientation;    // +0x1c
+    RwQuaternion mOrientation;    // +0x1c
     uint32_t pad2C[0x38];
     float mRestDim0;            // +0x10c
     uint32_t pad110[0x0a];
@@ -5356,7 +5351,7 @@ struct BodyPart_s00c1_4350 {
 struct cCreatureInstanceData_s00c1_4350 {
     uint32_t pad00[6];
     Vec3f mPosition;          // +0x18
-    Quaternion_s00c1_4350 mOrientation;    // +0x1c
+    RwQuaternion mOrientation;    // +0x1c
     uint32_t pad2C[0xae];
     BodyPart_s00c1_4350* mBodyParts;       // +0x2e4
 };
@@ -5380,7 +5375,7 @@ struct cAnimatedCreature_s00c1_4350 {
 struct cSpatialObject_s00c1_4350 {
     PV8 PV2 PV
     virtual const Vec3f& GetPosition();            // +0x2c
-    virtual const Quaternion_s00c1_4350& GetOrientation();      // +0x30
+    virtual const RwQuaternion& GetOrientation();      // +0x30
     virtual float GetScale();                        // +0x34
     PV8 PV
     virtual Vec3f* GetSampleDir(Vec3f* out);     // +0x5c
@@ -5474,7 +5469,7 @@ struct CreatureBase_s00c1_4350 {
     void FUN_00c0cff0(int a);                                   // 0x00c0cff0
 };
 int    FUN_009ff6f0_s00c1_4350(void* a, void* b);                                                        // 0x009ff6f0
-void   Matrix3FromQuaternion(Matrix3* out, const Quaternion_s00c1_4350* q);                              // 0x0059c190
+void   Matrix3FromQuaternion(Matrix3* out, const RwQuaternion* q);                              // 0x0059c190
 void   VtFind(void* self, void* out, uint32_t* key);                                          // 0x00645ed0
 void   ExitHandler(void);                                                                     // 0x013c3590
 void   AddSetAnimationTargetModifier3(CreatureBase_s00c1_4350* self, int handle, void* target);          // 0x00c0b570
@@ -11471,7 +11466,7 @@ void* CreatureBase_s00c1_4350::CreateBodyEffectByIndex(int partIdx, uint32_t vis
         msg.mOffset = *p;
         msg.mFlags |= 4;
         msg.mVersion++;
-        const Quaternion_s00c1_4350* q = &sp->GetOrientation();
+        const RwQuaternion* q = &sp->GetOrientation();
         Matrix3FromQuaternion(&msg.mRot, q);
         msg.mFlags |= 2;
         msg.mVersion++;

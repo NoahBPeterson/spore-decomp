@@ -30,6 +30,7 @@ using SP::cSPTimer;
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using eastl::sp_vector_allocator;
 using EA::Random::RandomLinearCongruential;
 
@@ -584,7 +585,6 @@ struct cBehaviorSpaceTurret_s00d5_57f0 : cInteraction_s00d5_57f0 {
 // ---- items of slice s00d557f0 end
 
 // ---- items of slice s00d56630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00d5_6630 { float x, y, z; };
 struct IObj;
 struct IAgent {
     virtual void     a00();
@@ -647,7 +647,7 @@ virtual void v1c();
 virtual void v20();
 virtual void           v24();
 virtual void v28();
-    virtual const Vector3_s00d5_6630& GetPosition();  // 0x2c
+    virtual const Vector3& GetPosition();  // 0x2c
 };
 struct IObj {
     virtual void   v00();
@@ -661,7 +661,7 @@ virtual void v1c();
 virtual void   v20();
 virtual void v24();
 virtual void v28();
-    virtual const Vector3_s00d5_6630& GetPosition();  // 0x2c
+    virtual const Vector3& GetPosition();  // 0x2c
 };
 struct IValid { virtual bool IsValid(); };     // 0x2c bool result
 struct cCombatantView {                    // cCombatant subobject at turret+0x588
@@ -716,10 +716,10 @@ struct cTurret {
 struct cCity {                             // cast target 0xee9b2232
     uint32_t pad00[0x324 / 4];
     ISpatial mSpatial;                     // 0x324
-    Vector3_s00d5_6630* GetLocation(Vector3_s00d5_6630* out);    // 0x00bd9480
+    Vector3* GetLocation(Vector3* out);    // 0x00bd9480
 };
 struct cPlanetModel_s00d5_6630 {
-    Vector3_s00d5_6630* DirectionToSurfacePosition(uint32_t dirId, const Vector3_s00d5_6630* dir);  // 0x00b815a0
+    Vector3* DirectionToSurfacePosition(uint32_t dirId, const Vector3* dir);  // 0x00b815a0
 };
 struct SlotVector_s00d5_6630;
 struct SlotEntry_s00d5_6630 { uint32_t mNext; void* mpData; };
@@ -762,8 +762,8 @@ struct cSpaceTurretStateInfo_s00d5_6630 {              // mStateMap value
     int      mBeamOn;                       // +0x20
 };
 cPlanetModel_s00d5_6630* PlanetModel_s00d5_6630();                          // 0x00b3d350
-Vector3_s00d5_6630* normalized_safe(Vector3_s00d5_6630* out, const Vector3_s00d5_6630* in);  // 0x00449c20
-float Dot3(const Vector3_s00d5_6630& a, const Vector3_s00d5_6630& b);       // 0x00455cc0
+Vector3* normalized_safe(Vector3* out, const Vector3* in);  // 0x00449c20
+float Dot3(const Vector3& a, const Vector3& b);       // 0x00455cc0
 void* FUN_00ae33b0(void* obj);                        // 0x00ae33b0 (OnAbduction)
 struct cCreatureFlags_s00d5_6630 {
     bool FUN_00c0c0e0();                                // 0x00c0c0e0 (IsEpic)
@@ -778,7 +778,7 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     SP::cSPTimer mLifeTimer;                // 0x90
     uint64_t mNextFiringTime;             // 0xb0
     uint32_t padb8;
-    Vector3_s00d5_6630  mCityCenter;                 // 0xbc
+    Vector3  mCityCenter;                 // 0xbc
     int      mAaShotsPerTurret;           // 0xc8
     uint32_t padcc;
     uint64_t mSdrBeamLifetime;            // 0xd0
@@ -1609,8 +1609,8 @@ void cBehaviorSpaceTurret_s00d5_6630::Init(int arg)
     if (mTargetList.mBeginIndex != kSlotEmpty) {
         IObj* pFront = (IObj*)mTargetList.entry(mTargetList.mBeginIndex)->mpData;
         cCity* pCity = pFront ? (cCity*)pFront->Cast4(0xee9b2232) : 0;
-        Vector3_s00d5_6630 v;
-        Vector3_s00d5_6630* pPosition;
+        Vector3 v;
+        Vector3* pPosition;
         if (pCity)
             pPosition = pCity->GetLocation(&v);
         else
@@ -1707,23 +1707,23 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
 
                 if (priority > bestPriority) {
                     IObj* pSelf = pTurret->FUN_00bce5c0();
-                    const Vector3_s00d5_6630& a = ((ISpatial*)((uint8_t*)pSelf + 0x120))->GetPosition();
-                    const Vector3_s00d5_6630& b = pTurret->mSpatial.GetPosition();
-                    Vector3_s00d5_6630 d1;
+                    const Vector3& a = ((ISpatial*)((uint8_t*)pSelf + 0x120))->GetPosition();
+                    const Vector3& b = pTurret->mSpatial.GetPosition();
+                    Vector3 d1;
                     d1.x = b.x - a.x;
                     d1.y = b.y - a.y;
                     d1.z = b.z - a.z;
-                    Vector3_s00d5_6630 n1;
+                    Vector3 n1;
                     normalized_safe(&n1, &d1);
 
                     IObj* pSelf2 = pTurret->FUN_00bce5c0();
-                    const Vector3_s00d5_6630& a2 = ((ISpatial*)((uint8_t*)pSelf2 + 0x120))->GetPosition();
-                    const Vector3_s00d5_6630& b2 = pCand->a08()->GetPosition();
-                    Vector3_s00d5_6630 d2;
+                    const Vector3& a2 = ((ISpatial*)((uint8_t*)pSelf2 + 0x120))->GetPosition();
+                    const Vector3& b2 = pCand->a08()->GetPosition();
+                    Vector3 d2;
                     d2.x = b2.x - a2.x;
                     d2.y = b2.y - a2.y;
                     d2.z = b2.z - a2.z;
-                    Vector3_s00d5_6630 n2;
+                    Vector3 n2;
                     normalized_safe(&n2, &d2);
 
                     if (Dot3(n1, n2) > 0.5f) {
