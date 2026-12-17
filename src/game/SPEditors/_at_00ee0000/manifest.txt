@@ -100,3 +100,7 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee06d0@@YA_NPAUContainer@@PAUElem@@HPAX@Z  00ee06d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Update@OBJ174@@QAEXXZ  00ee8d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Setup@C40@@UAEEH@Z  00ee8860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?Handle@MsgHandler@@QAEEPAVIWindow@UTFWin@EA@@PAUMsg@@@Z  00ee9840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?Init@Entry@@QAEEPAVIWindow@UTFWin@EA@@MMMMPAUIRefObj@@@Z  00eea3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?SetPoints@View@@QAEXPAH0@Z  00eeb580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f00eed3f0@@YAMPAUcNoun@@MDDPAM@Z  00eed3f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

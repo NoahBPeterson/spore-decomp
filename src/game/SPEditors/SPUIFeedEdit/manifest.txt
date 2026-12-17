@@ -60,3 +60,4 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?SyncState@Panel_s00ed_57e0@@QAE_NXZ  00ed5d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Populate@cSPUIFeedEdit_s0065_df30@@QAE_NXZ  0065e110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed59e0@@YIXPAXHI@Z  00ed59e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoMessage@PanelHandler@@UAE_NPAUIWindow_s00ed_74f0@@PBUMessage@@@Z  00ed7a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
