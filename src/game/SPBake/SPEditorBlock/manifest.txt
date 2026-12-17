@@ -121,3 +121,17 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?A_00448fa0@cSPEditorBlock_s0044_8fa0@@QAEXUVector3_s0044_8fa0@@_N@Z  00448fa0  /Od /Ob1 /Oi /Oy /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?A4a0e0@Blk_s0044_9ed0@@QAEXUM3@@_N@Z  0044a0e0  /Od /Ob1 /Oi /Oy /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?D9e0@Blk_s0044_d4f0@@QAEHUVec3_s0044_d4f0@@M@Z  0044d9e0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FindEntry@cContentValidationSummarizer@SP@@QAE_NPAUKeyOwner@2@H@Z  00438440  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?HasZeroKey@cContentValidationSummarizer@SP@@QAE_NH@Z  004385e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?RefreshLinks@cContentValidationSummarizer@SP@@QAEXPAV12@@Z  00438700  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?Attach@cContentValidationSummarizer@SP@@QAEXPAV12@@Z  004388b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetKey@cContentValidationSummarizer@SP@@QAE?AUTriple@2@HH@Z  00438f20  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?SetUIState@cSPEditorBlock_s0043_a460@SP@@QAE_NW4eBlockUIState_s0043_a460@2@_N11@Z  0043a5e0  /Od /Ob1 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetSkinIdentifierForPicking@cSPEditorBlock_s0043_a460@SP@@QAEHXZ  0043a870  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?Fb90@cSPEditorBlock_s0043_a460@SP@@QAE_NE@Z  0043ab90  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?F3AC40@cSPEditorBlock_s0043_ac40@SP@@QAE_NHEE@Z  0043ac40  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?F3ce40@cSPEditorBlock_s0043_cad0@SP@@QAEXXZ  0043ce40  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?F3d420@cSPEditorBlock_s0043_cad0@SP@@QAEXXZ  0043d420  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?F_00440e60@cSPEditorBlock_s0044_0110@SP@@QAEXI@Z  00440e60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetEffectsMaskScale@cSPEditorBlock_s0044_8380@SP@@QAEMXZ  00448380  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?AddToEffectsMask@cSPEditorBlock_s0044_8380@SP@@QAEXUcSPVector3@2@_N@Z  00448690  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include

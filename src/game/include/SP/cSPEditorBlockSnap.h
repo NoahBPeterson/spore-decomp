@@ -11,6 +11,14 @@ struct Vec3_s004a_3dc0 {
 struct Plane_s004a_3dc0 { float a, b, c, d; Plane_s004a_3dc0() {} Plane_s004a_3dc0(float x, float y, float z, float w); };
 struct Bits64 {
     uint32_t w[2];
+    uint32_t& Word(uint32_t pos) { return w[pos >> 5]; }
+    __forceinline void setc(uint32_t pos, bool v)
+    {
+        if (pos < 0x40) {
+            if (v) Word(pos) |= (1u << (pos % 32));
+            else   Word(pos) &= ~(1u << (pos % 32));
+        }
+    }
     Bits64() { w[0] = 0; w[1] = 0; if (0) w[1] &= 0; }
     __forceinline void set(uint32_t pos, bool v)
     {
@@ -96,6 +104,7 @@ struct PickBlock {
     char pad14[4];
     struct SnapModelWorld* mWorld;   // +0x18
     struct SnapModelWorld* GetWorld() { return mWorld; }
+    struct SnapModelWorld* GetWorldL() { struct SnapModelWorld* w = mWorld; return w; }
     void SetNodeStateChecked(int state, bool checked);   // @ 0x437a60
     void ClearNodeState();                                // @ 0x437890
 };
@@ -106,8 +115,12 @@ struct SnapModelManager { virtual void v0(); virtual void v1(); virtual void v2(
 struct SnapModelWorld { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
     virtual struct PickHit* Raycast(const Vec3_s004a_3dc0* o, const Vec3_s004a_3dc0* e, int zero, int a, int b, cSPEditorPickInfo* filter, char* extra, int c); }; // slot 0x24
-struct PickHit { char pad[0x5d]; unsigned char mKind; char pad2[6]; void* mPtr64; };   // +0x5d kind, +0x64 ptr
-struct BitsBase { uint32_t w[2]; __forceinline void set(uint32_t pos, bool v) {
+struct PickHit { char pad[0x5d]; unsigned char mKind; char pad2[6]; void* mPtr64; void* GetPtr64() { return mPtr64; } };   // +0x5d kind, +0x64 ptr
+struct BitsBase { uint32_t w[2];
+    uint32_t& Word(uint32_t pos) { return w[pos >> 5]; }
+    __forceinline void setc(uint32_t pos, bool v) {
+        if (pos < 0x40) { if (v) Word(pos) |= (1u << (pos % 32)); else Word(pos) &= ~(1u << (pos % 32)); } }
+    __forceinline void set(uint32_t pos, bool v) {
     if (pos < 0x40) { if (v) { uint32_t* p = &w[pos >> 5]; *p = (1u << (pos % 32)) | *p; }
                       else   { uint32_t* p = &w[pos >> 5]; *p = ~(1u << (pos % 32)) & *p; } } } };
 SnapModelManager* __cdecl ModelManager();                                   // @ 0x67dd80

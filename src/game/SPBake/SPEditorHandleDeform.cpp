@@ -470,17 +470,43 @@ Vector3* Mat3_TransformDir_(Vector3* out, char* mat, void* v)
     return out;
 }
 
+// The handle's models are AutoRefCount<cMWModel> members whose group mask is an eastl::bitset<64>
+// (set(n, true) inlined); the block pointer is read through its own smart pointer (the dead copy).
+struct GroupBits_480030 {
+    u32 mWord[2];
+    u32& DoGetWord(u32 n) { return mWord[n >> 5]; }
+    __forceinline void set(u32 n, bool value)
+    {
+        if (n < 64) {
+            if (value)
+                DoGetWord(n) |= 1u << (n % 32);
+            else
+                DoGetWord(n) &= ~(1u << (n % 32));
+        }
+    }
+};
+struct Model_480030 { char pad[0x44]; GroupBits_480030 mGroups; };
+struct ModelRef_480030 {
+    Model_480030* mpObject;
+    Model_480030* operator->() const { return mpObject; }
+    operator Model_480030*() const { return mpObject; }
+};
+struct BlockRef_480030 {
+    struct Blk { char pad[0x18]; void* mp18; }* mpObject;
+    void* Get18() const { void* p = mpObject->mp18; return p; }
+};
 // @ 0x00480030  SP::cSPEditorHandleDeform::Init
 void cSPEditorHandleDeform::Init(cSPModelManager* mgr, cSPEditorBlock* block,
                                  const cModelDeformationHandle* data, bool flag)
 {
     mData.Copy(data);
     cSPEditorHandle::Init(block, flag, 0, 0);
-    if (mModel)
-        SetGroupBit(mModel, mgr->GetGroupID(0x1ba53ea, 0));
-    if (mOverdrawModel) {
-        SetGroupBit(mOverdrawModel, mgr->GetGroupID(0x1ba53eb, 0));
-        SetGroupBit(mOverdrawModel, mgr->GetGroupID(0x22fff11, 0));
+    void* world = ((BlockRef_480030*)&mBlock)->Get18();
+    if (*(ModelRef_480030*)&mModel)
+        (*(ModelRef_480030*)&mModel)->mGroups.set(mgr->GetGroupID(0x1ba53ea, 0), true);
+    if (*(ModelRef_480030*)&mOverdrawModel) {
+        (*(ModelRef_480030*)&mOverdrawModel)->mGroups.set(mgr->GetGroupID(0x1ba53eb, 0), true);
+        (*(ModelRef_480030*)&mOverdrawModel)->mGroups.set(mgr->GetGroupID(0x22fff11, 0), true);
     }
     mIsHiddenHandle = 0;
     SetData(data, false);

@@ -972,7 +972,7 @@ struct Vector3_s0049_74e0 : Vector3T_s0049_74e0 {         // cSPVector3
     Vector3_s0049_74e0(const Vector3_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
     Vector3_s0049_74e0(const Vector3T_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
     Vector3_s0049_74e0(float a, float b, float c) { x = a; y = b; z = c; }
-    float& operator[](int i) { return (&x)[i]; }
+    float& operator[](int i) { ScratchSlots<2>(); return (&x)[i]; }
 };
 struct Vec3O_s0049_74e0 {
     float v[3];
@@ -980,6 +980,13 @@ struct Vec3O_s0049_74e0 {
     Vec3O_s0049_74e0& operator=(const Vector3T_s0049_74e0& o);   // 0x004098a0 (the copy constructor's code, folded)
     float& operator[](int i) { return v[i]; }
 };
+struct Vec3A_s0049_74e0 : Vec3O_s0049_74e0 {
+    Vec3A_s0049_74e0(const Vec3O_s0049_74e0& o) : Vec3O_s0049_74e0(o) {}
+};
+inline float Dot_s0049_74e0(const Vec3O_s0049_74e0& a, const Vec3O_s0049_74e0& b) {
+    ScratchSlots<5>();
+    return a.v[0] * b.v[0] + a.v[1] * b.v[1] + a.v[2] * b.v[2];
+}
 struct FlagOwner {
     void SetFlag(int flag, char v);       // 0x00435a10
 };
@@ -998,14 +1005,19 @@ struct BlockRef {
     BlockRef(cSPEditorBlock_s0049_74e0* p) : mp(p) { if (mp) mp->AddRef(); }
     ~BlockRef() { if (mp) mp->Release(); }
 };
+struct BlockAllocTag_s0049_74e0 { BlockAllocTag_s0049_74e0() {} };
 struct BlockVector_s0049_74e0 {
     BlockRef** mpBegin;
     BlockRef** mpEnd;
     BlockRef** mpCapacity;
-    char mAllocator[4];
-    BlockVector_s0049_74e0() : mpBegin(0), mpEnd(0), mpCapacity(0) { char alloc; Init(&alloc); }
-    ~BlockVector_s0049_74e0();                        // 0x00453eb0
-    void Init(const void* alloc);          // 0x00429360 (allocator, ret 4)
+    struct Alloc {                         // +0xc, 8-byte allocator
+        char pad[8];
+        void Init(const void* tag);        // 0x00429360 (ret 4)
+    } mAllocator;
+    BlockVector_s0049_74e0(const BlockAllocTag_s0049_74e0& tag = BlockAllocTag_s0049_74e0())
+        : mpBegin(0), mpEnd(0), mpCapacity(0) { mAllocator.Init(&tag); }
+    ~BlockVector_s0049_74e0() { ScratchSlots<7>(); Destroy(); }
+    void Destroy();                        // 0x00453eb0 (the vector's out-of-line dtor body)
     void reserve(unsigned n);              // 0x004e0880
     void push_back(const BlockRef& r);     // 0x004541f0
 };
@@ -1035,6 +1047,11 @@ struct EString {                           // eastl::basic_string<char>, empty
 };
 struct X982;
 struct Vec3P_s0049_74e0 { float a, b, c; };
+struct DirP_s0049_74e0 {                   // direction stored on the block: built from a cSPVector3
+    float a, b, c;
+    DirP_s0049_74e0(const Vector3T_s0049_74e0& o) { a = o.x; b = o.y; c = o.z; }
+    DirP_s0049_74e0(const Vector3_s0049_74e0& o) { a = o.x; b = o.y; c = o.z; }
+};
 Vec3O_s0049_74e0 normalized_safe(const Vec3O_s0049_74e0& in);                              // 0x00449c20
 Vector3_s0049_74e0* Vec_Mul(Vector3_s0049_74e0* out, Vec3O_s0049_74e0* in, const float* scale);      // 0x0041dca0
 Vector3_s0049_74e0* Vec_Sub(Vector3_s0049_74e0* out, Vector3_s0049_74e0* a, Vector3_s0049_74e0* b);             // 0x0041db10
@@ -1044,9 +1061,22 @@ Vector3_s0049_74e0* Vec_NegateO(Vector3_s0049_74e0* out, Vec3O_s0049_74e0* in); 
 Vector3_s0049_74e0 Vec_Normalize(const Vector3_s0049_74e0& in);                            // 0x00436ce0
 float VectorLength(Vector3_s0049_74e0* v);                                      // 0x0040ae50
 float VectorLength(const Vector3_s0049_74e0& v);                                // 0x0040ae50
+struct LenArg_s0049_74e0 : Vector3T_s0049_74e0 {      // VectorLength's argument type
+    LenArg_s0049_74e0(const Vector3T_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
+};
+float LengthOf_s0049_74e0(const LenArg_s0049_74e0& v);                               // 0x0040ae50
 Vector3Value_s0049_74e0 operator-(const Vector3T_s0049_74e0& a, const Vector3T_s0049_74e0& b);   // 0x0041db10
 Vector3_s0049_74e0 operator*(const Vector3T_s0049_74e0& a, const float& s);                      // 0x0041dca0
 Vec3O_s0049_74e0 Vec_Normalize2(const Vec3O_s0049_74e0& in);                               // 0x00436ce0
+struct Vec3N_s0049_74e0 {                   // Normalize's argument: built from the stored direction
+    float v[3];
+    Vec3N_s0049_74e0(const Vec3O_s0049_74e0& o);   // 0x004098a0
+};
+Vec3O_s0049_74e0 Vec_Normalize3(const Vec3N_s0049_74e0& in);                               // 0x00436ce0
+Vector3_s0049_74e0 operator*(const Vec3O_s0049_74e0& a, const float& s);                      // 0x0041dca0
+Vector3_s0049_74e0& operator+=(Vector3_s0049_74e0& a, const Vector3_s0049_74e0& b);             // 0x0041ddb0
+Vector3Value_s0049_74e0 operator-(const Vec3O_s0049_74e0& a);                                  // 0x00422020
+Vector3Value_s0049_74e0 operator-(const Vector3T_s0049_74e0& a);                               // 0x00422020
 bool BlockBlocked(X982* p);
 int PickBlocks(BlockVector_s0049_74e0* blocks, Vector3_s0049_74e0 a, Vector3_s0049_74e0 b, Vector3_s0049_74e0* hitPos, Vector3_s0049_74e0* hitNormal,
                int* hitBlock, bool* flag, int c);                    // 0x004a4840
@@ -1062,6 +1092,8 @@ struct X982 : cSPEditorBlock_s0049_74e0 {
     char pad144[0x33c - 0x144];
     X982* parent;                          // 0x33c
     X982* Parent() const { return parent; }
+    void SetDir(DirP_s0049_74e0 v) { *(DirP_s0049_74e0*)dir = v; }
+    bool InReach(float len, float tol) { ScratchSlots<1>(); return FUN_0043bc70(len, tol); }
     void** begin;                          // 0x340
     void** end;                            // 0x344
     char pad2[0xdc8 - 0x348];
@@ -1075,6 +1107,7 @@ struct X982 : cSPEditorBlock_s0049_74e0 {
     }
     bool FUN_00435c80();                   // 0x00435c80
     bool FUN_0043bd50(Vec3O_s0049_74e0 v, float f);   // 0x0043bd50
+    bool FitsAt(Vec3A_s0049_74e0 v, float f);   // 0x0043bd50 (argument built by an inline ctor)
     bool FUN_0043bd50(Vector3_s0049_74e0 v, float f); // 0x0043bd50 (inline-copied argument)
     bool FUN_0043bc70(float a, float b);   // 0x0043bc70
     void SetUserOrientation(Matrix3_s0049_74e0 m);          // 0x0043ffa0
@@ -1103,7 +1136,8 @@ struct Vec3CDer_s0049_8850 : Vec3C {
 struct Matrix3_s0049_8470 {
     float m[9];
     Matrix3_s0049_8470() {}
-    Matrix3_s0049_8470(const Matrix3_s0049_8470& o);                  // 0x0041cb40 (Matrix3::Assign)
+    Matrix3_s0049_8470(const Matrix3_s0049_8470& o) { Assign(o); }
+    void Assign(const Matrix3_s0049_8470& o);                         // 0x0041cb40 (Matrix3::Assign)
 };
 template <unsigned N> struct Bitset {
     u32 mWord[(N + 31) / 32];
@@ -1170,7 +1204,7 @@ struct Block {
     float FUN_0043f3a0();                       // 0x0043f3a0
 };
 bool  __cdecl FUN_004974e0(Block* b, Vec3_s0049_8470 pos, P3* out, bool* ok, float f, uint8_t g);
-Matrix3_s0049_8470* __cdecl MoveBlockAndTranslateSnappedBlocks(Matrix3_s0049_8470* ret, Block* b, Matrix3_s0049_8470 m);   // 0x00493ce0
+Matrix3_s0049_8470 __cdecl MoveBlockAndTranslateSnappedBlocks(Block* b, Matrix3_s0049_8470 m);   // 0x00493ce0
 bool  __cdecl FUN_004973f0(Block* b, Matrix3_s0049_8470* m, float f, uint8_t g);
 void  __cdecl FUN_0049ec40(Block* b, P3* pos, Matrix3_s0049_8470* m1, Matrix3_s0049_8470* m2, bool e);
 void  __cdecl FUN_004983d0(Block* b, bool v);
@@ -2245,6 +2279,7 @@ template<class T> struct evector {
     uint32_t mAllocator[2];
     evector(uint32_t n, const uint32_t& allocator);
     T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    void DoFree(T* p, uint32_t n);
     void push_back(const T& value) {
         if (mpEnd < mpCapacity) ::new(mpEnd++) T(value);
         else DoInsertValue(mpEnd, value);
@@ -2502,13 +2537,17 @@ struct Vector3T_s0048_dcd0 {
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
-struct Vector3Val : Vector3T_s0048_dcd0 {
+struct Vector3Copy_s0048_dcd0 : Vector3T_s0048_dcd0 {
+    Vector3Copy_s0048_dcd0() {}
+    Vector3Copy_s0048_dcd0(const Vector3Copy_s0048_dcd0& v);            // @ 0x4098a0
+};
+struct Vector3Val : Vector3Copy_s0048_dcd0 {
     Vector3Val() {}
-    Vector3Val(const Vector3Val& v);                                    // @ 0x4098a0
 };
 struct cSPVector3_s0048_dcd0 : Vector3T_s0048_dcd0 {
     cSPVector3_s0048_dcd0() {}
     __forceinline cSPVector3_s0048_dcd0(const Vector3T_s0048_dcd0& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s0048_dcd0(float a, float b, float c) { x = a; y = b; z = c; }
     cSPVector3_s0048_dcd0& operator=(const Vector3T_s0048_dcd0& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 struct hkBool_s0048_dcd0 {
@@ -2524,13 +2563,15 @@ struct __declspec(align(16)) hkVector4_s0048_dcd0 {
     __forceinline void operator=(const hkVector4_s0048_dcd0& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
     __forceinline hkReal& operator()(int i) { return (&x)[i]; }
     __forceinline const hkReal& operator()(int i) const { return (&x)[i]; }
-    __forceinline void setInterpolate4(const hkVector4_s0048_dcd0& v0, const hkVector4_s0048_dcd0& v1, hkReal t)
+    __forceinline void setInterpolate4(const hkVector4_s0048_dcd0& v0, const hkVector4_s0048_dcd0& v1, const hkReal& tr)
     {
+        hkReal t = tr;
         const hkReal s = 1.0f - t;
-        (*this)(0) = s * v0(0) + t * v1(0);
-        (*this)(1) = s * v0(1) + t * v1(1);
-        (*this)(2) = s * v0(2) + t * v1(2);
-        (*this)(3) = s * v0(3) + t * v1(3);
+        hkVector4_s0048_dcd0& self = *this;
+        self(0) = s * v0(0) + t * v1(0);
+        self(1) = s * v0(1) + t * v1(1);
+        self(2) = s * v0(2) + t * v1(2);
+        self(3) = s * v0(3) + t * v1(3);
     }
 };
 struct hkMatrix3_s0048_dcd0 {
@@ -2580,7 +2621,7 @@ struct hkCollidable_s0048_dcd0 : hkCdBody_s0048_dcd0 {
     hkReal m_allowedPenetrationDepth;
     void* getOwner() const { return (char*)this + m_ownerOffset; }
 };
-struct hkQuaternion_s0048_dcd0 {
+struct __declspec(align(16)) hkQuaternion_s0048_dcd0 {
     hkReal x, y, z, w;
     __forceinline hkQuaternion_s0048_dcd0() {}
     __forceinline hkQuaternion_s0048_dcd0(const hkQuaternion_s0048_dcd0& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
@@ -2614,7 +2655,7 @@ struct hkContactPoint_s0048_dcd0 {
     hkVector4_s0048_dcd0 m_position;
     hkVector4_s0048_dcd0 m_separatingNormal;
     const hkVector4_s0048_dcd0& getPosition() const { return m_position; }
-    hkReal getDistance() const { return m_separatingNormal(3); }
+    const hkReal& getDistance() const { return m_separatingNormal(3); }
     void setDistance(hkReal d) { m_separatingNormal(3) = d; }
 };
 struct hkRootCdPoint_s0048_dcd0 {
@@ -2679,6 +2720,7 @@ struct cSPEditorBlock_s0048_dcd0 {
     char pad2c[0x18c - 0x2c];
     hkRigidBody_s0048_dcd0* mpRigidBody;                   // +0x18c
     Matrix3_s0048_dcd0 GetNeutralOrientation(Vector3Val direction);    // @ 0x4494b0 (ret 0x10)
+    hkRigidBody_s0048_dcd0* GetRigidBody() { return mpRigidBody; }
 };
 Vector3T_s0048_dcd0 operator*(const float& s, const Vector3T_s0048_dcd0& v);              // @ 0x41de40
 Vector3T_s0048_dcd0 operator+(const Vector3T_s0048_dcd0& a, const Vector3T_s0048_dcd0& b);           // @ 0x41dc10
@@ -2690,9 +2732,7 @@ __forceinline cSPVector3_s0048_dcd0 ToSPVector3_s0048_dcd0(const hkVector4_s0048
     float x = v(0);
     float y = v(1);
     float z = v(2);
-    cSPVector3_s0048_dcd0 r;
-    r.x = x; r.y = y; r.z = z;
-    return r;
+    return cSPVector3_s0048_dcd0(x, y, z);
 }
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 // ---- items of slice s0048dcd0 end
@@ -2701,14 +2741,23 @@ template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ?
 float* F_48e510(float* out, Vec4T& src);   // defined at 0x0048e510, called earlier in the TU
 
 // ---- items of slice s0048e590 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vector3R;
 struct Vector3_s0048_e590 {
     float x, y, z;
     Vector3_s0048_e590() {}
+    inline Vector3_s0048_e590& operator=(const Vector3R& o);
     Vector3_s0048_e590(float a, float b, float c) : x(a), y(b), z(c) {}
     Vector3_s0048_e590(const Vector3_s0048_e590& o) : x(o.x), y(o.y), z(o.z) {}
     float& operator[](int i) { return (&x)[i]; }
 };
 struct Vector3R : Vector3_s0048_e590 {};
+inline Vector3_s0048_e590& Vector3_s0048_e590::operator=(const Vector3R& o)
+{
+    x = o.x;
+    y = o.y;
+    z = o.z;
+    return *this;
+}
 struct RwVector3 {
     float x, y, z;
     RwVector3(const RwVector3& o);  // 0x004098a0
@@ -2724,11 +2773,12 @@ Vector3R operator+(const Vector3_s0048_e590& a, const RwVector3& b); // 0x0041dc
 Vector3R operator*(const Vector3_s0048_e590& v, const Matrix3_s0048_e590& m);    // 0x0041daf0
 Matrix3_s0048_e590 Transposed(const Matrix3_s0048_e590& m);                     // 0x0041ded0
 float VectorLength(const Vector3_s0048_e590& v);                     // 0x0040ae50
+inline float FlatLength_s0048_e590(const Vector3_s0048_e590& v) { ScratchSlots<2>(); return VectorLength(v); }
 extern const Matrix33 kIdentity33;  // 0x015d63a8
 extern const RwVector3 kZero3;      // 0x015d64d8
 inline float Abs_s0048_e590(float x)
 {
-    float r = (float)fabs((double)x);
+    float r = fabsf(x);
     return r;
 }
 template <int N>
@@ -2746,11 +2796,13 @@ struct bitset_s0048_e590 {
 struct Candidate {
     float score;
     Vector3_s0048_e590 pos;
+    Candidate() : score(0.0f) {}
 };
 struct CandVec {
     Candidate* mpBegin;
     Candidate* mpEnd;
     Candidate* mpCapacity;
+    uint32_t mAllocator[2];
 
     CandVec(const EditorAllocTag&);            // 0x00540470
     ~CandVec()
@@ -2758,28 +2810,35 @@ struct CandVec {
         for (Candidate* p = mpBegin; p < mpEnd; ++p)
             p->~Candidate();
         DoFree();
+        ScratchSlots<3>();
     }
     void DoFree();                       // 0x00554b10
     bool empty() const;                  // 0x00526430
+    int size() const { ScratchSlots<5>(); return (int)(mpEnd - mpBegin); }
     void push_back(const Candidate& c);  // 0x004a9e40
 };
-struct EditorBlock;
+struct Block_s0048_e590;
+struct BlockPtr_s0048_e590 {                 // intrusive_ptr<Block>
+    Block_s0048_e590* mp;
+    Block_s0048_e590* operator->() const { return mp; }
+};
 struct BlockList_s0048_e590 {
-    EditorBlock** mpBegin;
-    EditorBlock** mpEnd;
+    BlockPtr_s0048_e590* mpBegin;
+    BlockPtr_s0048_e590* mpEnd;
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const;  // 0x00526430
-    EditorBlock** at(int i) { return mpBegin + i; }
+    BlockPtr_s0048_e590& operator[](int i) { return mpBegin[i]; }
 };
 struct Parent {
     uint32_t pad00[0x12];
-    Vector3_s0048_e590 mOffset;  // +0x48
+    RwVector3 mOffset;  // +0x48
     uint32_t pad54[3];
     Matrix3_s0048_e590 mRotation;  // +0x60
 };
 struct Block_s0048_e590 {
     char pad00[0x28];
     struct SrcObj { float Get(); } *mpSource;  // +0x28 (thiscall getter, 0x004adaa0)
+    SrcObj* GetSource() { return mpSource; }
     char pad2c[0x48 - 0x2c];
     Vector3_s0048_e590 mPosition;                         // +0x48
     char pad54[0x33c - 0x54];
@@ -3150,6 +3209,8 @@ struct cSPEditorBlock_s0049_c210 {
     bitset_s0049_c210<60> mFlags;                           // +0xdc8
     void FUN_438700(cSPEditorBlock_s0049_c210* block);      // @ 0x438700
     bool FUN_43c510();                                      // @ 0x43c510
+    bool IsBeingDeleted();                                  // @ 0x435c80 (thiscall form)
+    void* GetSkin() const { return mSkin; }
     void GetOffsetA(cSPVector3_s0049_c210* out, bool f);    // @ 0x438120
     void GetOffsetB(cSPVector3_s0049_c210* out, bool f);    // @ 0x4381e0
     void Place(cSPVector3_s0049_c210 a, cSPVector3_s0049_c210 b);      // @ 0x437b00
@@ -4877,6 +4938,11 @@ template<class T> struct vector_s0048_9530 {
 };
 template<int N> struct bitset_s0048_9530 {
     uint32_t mWord[(N + 31) / 32];
+    uint32_t GetWord(uint32_t i) const { return mWord[i >> 5]; }
+    bool testw(uint32_t i) const {
+        if (i < N) return (GetWord(i) & (1u << (i % 32))) != 0;
+        return false;
+    }
     bool test(uint32_t i) const {
         if (i < N) return (mWord[i >> 5] & (1u << (i % 32))) != 0;
         return false;
@@ -5918,7 +5984,8 @@ bool Tracker_s0043_7b00::Place(Vector3_s0043_7b00 a, Vector3_s0043_7b00 b)
                 GetEntity()->GetModel()->SetFlag(true);
                 Query query;
                 query.Add(&mEntity);
-                int queryMode = (GetKind() != 0x9183dc9b) * 2 + 2;
+                ScratchSlots<3>();
+                int queryMode = (GetKind() == 0x9183dc9b) ? 2 : 4;
                 owner = Raycast(&query, offset, a, &position, &nrm, &hitId, &hitFlag, 0);
                 if (owner) {
                     if (owner != GetEntity())
@@ -5930,6 +5997,7 @@ bool Tracker_s0043_7b00::Place(Vector3_s0043_7b00 a, Vector3_s0043_7b00 b)
                     }
                 }
                 GetEntity()->GetModel()->SetFlag(restore);
+                ScratchSlots<6>();
             }
         }
     }
@@ -6540,7 +6608,7 @@ void cSPEditorLimbStructure_s0048_9530::MirrorTargetsOffset(cSPEditorLimbJoint_s
 {
     if (!joint->mJointBlock->IsLimbPart()) {
         cSPVector3_s0048_9530 m = Mirror(joint->mTargetPosition);
-        m.x = f * 2.0f + m.x;
+        m[0] += f * 2.0f;
         joint->mTargetPosition = m;
         for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
             MirrorTargetsOffset(joint->mLowerJoints[i], f);
@@ -6576,24 +6644,27 @@ void cSPEditorLimbStructure_s0048_9530::RefreshBlockTargets(cSPEditorBlock_s0048
 
 // @ 0x00489900
 namespace SP {
+inline bool HasEntries_489900(cSPEditorBlock_s0048_9530* block) { return !block->mVec0c0c.empty(); }
+cSPEditorBlock_s0048_9530* FUN_004a9a00_1(cSPEditorBlock_s0048_9530* block);   // @ 0x4a9a00
 void cSPEditorLimbStructure_s0048_9530::CollectBlocks(cSPEditorBlock_s0048_9530* block)
 {
-    if (block == 0) return;
-    bool done = false;
-    if (block != 0 && !block->mVec0c0c.empty()) {
-        if (block->mFlags.test(0x2d)) {
-            mEndBlock = block;
-            done = true;
-        } else if (block->mFlags.test(0x2c)) {
-            mEndBlock = block;
-            done = true;
+    if (block != 0) {
+        bool done = false;
+        if (block != 0 && HasEntries_489900(block)) {
+            if (block->mFlags.testw(0x2d)) {
+                mEndBlock = block;
+                done = true;
+            } else if (block->mFlags.testw(0x2c)) {
+                mEndBlock = block;
+                done = true;
+            }
         }
-    }
-    if (!done) {
-        bool b = (block->mLink33c != 0 && !block->mLink33c->mFlags.test(0xb));
-        mLastBone = FUN_004a9a00(mBaseBlock, b);
-        mEndBlock = GetFirstFootBlock(mBaseBlock);
-        if (mEndBlock == 0) mEndBlock = FUN_004a9920(mBaseBlock);
+        if (!done) {
+            bool b = (block->GetLink() != 0 && !block->GetLink()->mFlags.testw(0xb));
+            mLastBone = FUN_004a9a00_1(mBaseBlock);
+            mEndBlock = GetFirstFootBlock(mBaseBlock);
+            if (mEndBlock == 0) mEndBlock = FUN_004a9920(mBaseBlock);
+        }
     }
 }
 }  // namespace SP
@@ -6967,7 +7038,6 @@ void* HkObj::F_48dc50(HkObj* src)
 namespace SP { namespace EditorUtils {
 bool GetMissStackingPosition(cSPEditorBlock_s0048_dcd0* block, BlockList& piles, Vector3Val position, Vector3Val direction, Matrix3_s0048_dcd0 orientation, cSPVector3_s0048_dcd0* outPosition)
 {
-    (void)orientation;
     cSPEditorModel_s0048_dcd0* model = block->mEditorModel;
     int noParent = 0;
     int filterInfo = 1;
@@ -6979,52 +7049,36 @@ bool GetMissStackingPosition(cSPEditorBlock_s0048_dcd0* block, BlockList& piles,
     collector.resetInline();
     hkLinearCastInput_s0048_dcd0 input;
 
-    float top = model->GetMaxHeight();
-    float span = top - model->GetMinHeight();
+    float span = model->GetMaxHeight() - model->GetMinHeight();
     float grid = model->GetGridSize();
-    const float& extra = Max(grid, span);
-    float distance = VectorLength(position) + extra;
+    float distance = VectorLength(position) + Max(grid, span);
     cSPVector3_s0048_dcd0 target = position + distance * direction;
     float tmp[4];
     input.m_to = *(hkVector4_s0048_dcd0*)F_48e510(tmp, (Vec4T&)target);
 
     bool found = false;
-    if (block != 0) {
-        hkRigidBody_s0048_dcd0* rb = block->mpRigidBody;
-        if (rb != 0) {
-            hkRigidBody_s0048_dcd0* rb2 = block->mpRigidBody;
-            hkMotion_s0048_dcd0* motion = rb2->getRigidMotion();
-            hkQuaternion_s0048_dcd0 savedRotation(motion->getRotation());
-
-            Matrix3_s0048_dcd0 neutral = block->GetNeutralOrientation(direction);
-            hkRotation_s0048_dcd0 rotation;
-            ToHkRotation(neutral, rotation);
-            hkTransform_s0048_dcd0 castTransform;
-            castTransform = rb->getRigidMotion()->getTransform();
-            castTransform.setRotation(rotation);
-            rb->setTransform(castTransform);
-
-            hkVector4_s0048_dcd0 start(position[0], position[1], position[2], 0.0f);
-            rb->setPosition(start);
-
-            hkRigidBody_s0048_dcd0* body = block->mpRigidBody;
-            model->GetPhysicsWorld()->World()->linearCast(body->getCollidable(), input, collector, 0);
-
-            bool hit = collector.hasHit();
-            if (hit) {
-                hkRigidBody_s0048_dcd0* hitBody = hkGetRigidBody_s0048_dcd0(collector.getHit().m_rootCollidableB);
-                if (hitBody != model->GetPhysicsWorld()->GetGroundBody()) {
-                    float fraction = collector.getHit().m_contact.getDistance();
-                    hkMotion_s0048_dcd0* m = block->mpRigidBody->getRigidMotion();
-                    const hkVector4_s0048_dcd0& cur = m->getPosition();
-                    hkVector4_s0048_dcd0 blended;
-                    blended.setInterpolate4(cur, input.m_to, fraction);
-                    *outPosition = ToSPVector3_s0048_dcd0(blended);
-                    found = true;
-                }
+    int unused = 0;   // dead local in retail (stored, never read)
+    if (block != 0 && block->GetRigidBody() != 0) {
+        hkQuaternion_s0048_dcd0 savedRotation(block->GetRigidBody()->getRigidMotion()->getRotation());
+        Matrix3_s0048_dcd0 neutral = block->GetNeutralOrientation(direction);
+        hkRotation_s0048_dcd0 rotation;
+        ToHkRotation(neutral, rotation);
+        hkTransform_s0048_dcd0 castTransform(block->GetRigidBody()->getRigidMotion()->getTransform());
+        castTransform.setRotation(rotation);
+        block->GetRigidBody()->setTransform(castTransform);
+        hkVector4_s0048_dcd0 start(position[0], position[1], position[2], 0.0f);
+        block->GetRigidBody()->setPosition(start);
+        model->GetPhysicsWorld()->World()->linearCast(block->GetRigidBody()->getCollidable(), input, collector, 0);
+        if (collector.hasHit()) {
+            if (hkGetRigidBody_s0048_dcd0(collector.getHit().m_rootCollidableB) != model->GetPhysicsWorld()->GetGroundBody()) {
+                float fraction = collector.getHit().m_contact.getDistance();
+                hkVector4_s0048_dcd0 blended;
+                blended.setInterpolate4(block->GetRigidBody()->getRigidMotion()->getPosition(), input.m_to, fraction);
+                *outPosition = ToSPVector3_s0048_dcd0(blended);
+                found = true;
             }
-            rb->setRotation(savedRotation);
         }
+        block->GetRigidBody()->setRotation(savedRotation);
     }
     model->NumberBlocks();
     model->GetPhysicsWorld()->SetDefaultFloorFilter();
@@ -7046,95 +7100,94 @@ float* F_48e510(float* out, Vec4T& src)
     return out;
 }
 
+// Local names below come from an /Od slot-order search (they set the frame order, not meaning):
+// mh = parent rotation, dc = parent offset, aj = self position in parent space, wf/yd = low-angle /
+// have-blocks flags, xh = best gap score, zj = z-only length, xc = snapped position, db = z-only
+// position, q = candidates, kg = candidate in parent space, kj/f = x/y gap, ba = hit, bc = target,
+// sh/xb = candidate and its score, mb/sj = best target and score, ab/nh = flat position and threshold.
 // @ 0x0048e590
 float F_48e590(Block_s0048_e590* self, BlockList_s0048_e590* blocks, Vector3_s0048_e590* out, float scale)
 {
-    Matrix3_s0048_e590 xform(kIdentity33);
-    RwVector3 origin(kZero3);
+    Matrix3_s0048_e590 mh(kIdentity33);
+    RwVector3 dc(kZero3);
     if (self->GetParent()) {
-        Parent* parent = self->GetParent();
-        xform = parent->mRotation;
-        parent = self->GetParent();
-        origin = *(RwVector3*)&parent->mOffset;
+        mh = self->GetParent()->mRotation;
+        dc = self->GetParent()->mOffset;
     }
-    Vector3_s0048_e590 rel = (self->mPosition - origin) * Transposed(xform);
+    Vector3_s0048_e590 aj = (self->mPosition - dc) * Transposed(mh);
     *out = self->mPosition;
 
-    bool lowAngle = false;
+    bool wf = false;
     if (self->mFlags.test(30) && self->GetParent() == 0)
-        lowAngle = true;
-    bool haveBlocks = self->mFlags.test(53) && !blocks->empty();
-    if (!haveBlocks && !lowAngle)
+        wf = true;
+    bool yd = self->mFlags.test(53) && !blocks->empty();
+    if (!yd && !wf)
         return -1.0f;
 
-    float bestScore = -1.0f;
-    float lenZ = -1.0f;
-    Vector3_s0048_e590 resultPos;
-    Vector3_s0048_e590 zOnly;
+    float xh = -1.0f;
+    float zj = -1.0f;
+    Vector3_s0048_e590 xc;
+    Vector3_s0048_e590 db;
 
-    CandVec cands((EditorAllocTag()));
-    for (int i = 0, n = blocks->size(); i < n; ++i) {
-        Block_s0048_e590* blk = (Block_s0048_e590*)*blocks->at(i);
-        Vector3_s0048_e590 candRel = (blk->mPosition - origin) * Transposed(xform);
-        float dx = candRel[0] - rel[0];
-        float dy = candRel[1] - rel[1];
-        bool hit = false;
-        Vector3_s0048_e590 tgt = rel;
-        float adx = Abs_s0048_e590(dx);
-        if (adx < 0.2f * scale) {
-            tgt[0] += dx;
-            hit = true;
+    CandVec q((EditorAllocTag()));
+    for (int fg = 0, jh = blocks->size(); fg < jh; ++fg) {
+        Vector3_s0048_e590 kg = ((*blocks)[fg]->mPosition - dc) * Transposed(mh);
+        float kj = kg[0] - aj[0];
+        float f = kg[1] - aj[1];
+        bool ba = false;
+        Vector3_s0048_e590 bc = aj;
+        if (0.2f * scale > Abs_s0048_e590(kj)) {
+            bc[0] += kj;
+            ba = true;
         }
-        float ady = Abs_s0048_e590(dy);
-        if (ady < 0.2f * scale) {
-            tgt[1] += dy;
-            hit = true;
+        if (0.2f * scale > Abs_s0048_e590(f)) {
+            bc[1] += f;
+            ba = true;
         }
-        if (hit) {
-            Candidate c;
-            c.score = 0.0f;
-            Vector3_s0048_e590 a = tgt - rel;
-            Vector3_s0048_e590 b = candRel - rel;
-            c.score = VectorLength(a) * VectorLength(b);
-            c.pos = tgt;
-            cands.push_back(c);
+        if (ba) {
+            Candidate sh;
+            float xb = VectorLength(Vector3_s0048_e590(bc - aj)) * VectorLength(Vector3_s0048_e590(kg - aj));
+            sh.score = xb;
+            sh.pos = bc;
+            q.push_back(sh);
         }
     }
 
-    if (!cands.empty()) {
-        float best = FLT_MAX;
-        Vector3_s0048_e590 bestPos = rel;
-        for (int j = 0, m = (int)(cands.mpEnd - cands.mpBegin); j < m; ++j) {
-            if (best > cands.mpBegin[j].score) {
-                best = cands.mpBegin[j].score;
-                bestPos = cands.mpBegin[j].pos;
+    if (!q.empty()) {
+        float sj = FLT_MAX;
+        Vector3_s0048_e590 mb = aj;
+        for (int yc = 0, hh = q.size(); yc < hh; ++yc) {
+            if (sj > q.mpBegin[yc].score) {
+                sj = q.mpBegin[yc].score;
+                mb = q.mpBegin[yc].pos;
             }
         }
-        resultPos = (bestPos * xform) + origin;
-        bestScore = best;
+        xc = (mb * mh) + dc;
+        xh = sj;
     }
 
-    if (lowAngle) {
-        Vector3_s0048_e590 w = self->mPosition;
-        w[2] = 0.0f;
-        float thr = self->mpSource->Get() * 0.04f * scale;
-        if (VectorLength(w) < thr) {
-            w = self->mPosition;
-            w[0] = 0.0f;
-            w[1] = 0.0f;
-            zOnly = w;
-            lenZ = VectorLength(w);
+    if (wf) {
+        Vector3_s0048_e590 ab = self->mPosition;
+        ab[2] = 0.0f;
+        float nh = self->GetSource()->Get() * 0.04f * scale;
+        if (nh > FlatLength_s0048_e590(ab)) {
+            ab = self->mPosition;
+            ab[0] = 0.0f;
+            ab[1] = 0.0f;
+            db = ab;
+            zj = VectorLength(ab);
         }
     }
 
-    if (lenZ == -1.0f && bestScore == -1.0f)
+    if (zj == -1.0f && xh == -1.0f) {
         return -1.0f;
-    if (lenZ != -1.0f) {
-        *out = zOnly;
-        return lenZ;
+    } else if (zj != -1.0f) {
+        *out = db;
+        return zj;
+    } else {
+        *out = xc;
+        return xh;
     }
-    *out = resultPos;
-    return bestScore;
 }
 
 // @ 0x0048ef30
@@ -8616,21 +8669,30 @@ char FUN_004973f0(X973* p, void* mat, float f, char flag)
     return result;
 }
 
+// Names in the ray-pick branch come from an /Od slot-order search: zb = hit block index, fb = negated
+// direction, zj = hit normal, sj = hit position, mf = pick result, yc = snapped flag, nf = ray end,
+// nc = ray start, qc = block list.
 // @ 0x004974e0
-bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* outFlag, float tol, char force)
+bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* outFlag, float tol, uint8_t force)
 {
     bool r = false;
     *outFlag = true;
     *outHit = v;
     if (p) {
         if (p->FUN_00435c80()) {
-            if (!p->GetFlag(0x1f) || !p->Parent()) return false;
-            if (!p->Parent()->GetFlag(0x1f)) return false;
-            if (p->Parent()->FUN_00435c80()) return false;
+            if (p->GetFlag(0x1f) && p->Parent()) {
+                if (p->Parent()->GetFlag(0x1f)) {
+                    if (p->Parent()->FUN_00435c80()) return false;
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            }
         }
         Vec3O_s0049_74e0 cur(v);
         r = false;
-        if (p->FUN_0043bd50(cur, tol)) {
+        if (p->FitsAt(cur, tol)) {
             bool ok = true;
             if (p->Parent()) {
                 if (!p->Parent()->GetFlag(0xf)) ok = false;
@@ -8641,57 +8703,44 @@ bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* o
                 if (d[0] != 0.0f || d[1] != 0.0f || d[2] != 0.0f) {
                     d[0] = 0.0f;
                     d = normalized_safe(d);
-                    if (d.v[0] * d.v[0] + d.v[1] * d.v[1] + d.v[2] * d.v[2] > 0.9f) {
+                    if (Dot_s0049_74e0(d, d) > 0.9f) {
                         bool f2 = p->Parent() != 0;
                         if (p->GetFlag(0x1f) && f2) {
                             if (p->GetFlag(0x20)) f2 = false;
                         }
                         if (f2) {
-                            if (p->Parent()->GetFlag(0xa)) {
-                                Vec3O_s0049_74e0 t(*(Vec3O_s0049_74e0*)p->dir);
-                                Vec3O_s0049_74e0 nrm = Vec_Normalize2(t);
-                                float a0 = nrm[0];
-                                if (tol * 0.5f > (float)fabs(a0)) {
-                                    r = true;
-                                    Vector3_s0049_74e0 copy(*(Vector3_s0049_74e0*)&d);
-                                    *(Vec3P_s0049_74e0*)p->dir = *(Vec3P_s0049_74e0*)&copy;
-                                } else {
-                                    r = false;
-                                }
-                            } else {
-                                BlockVector_s0049_74e0 blocks;
-                                blocks.reserve(1);
-                                {
-                                    BlockRef blk(p->Parent());
-                                    blocks.push_back(blk);
-                                }
-                                Vector3_s0049_74e0 start(*(Vector3_s0049_74e0*)&cur);
-                                start[0] = 0.0f;
-                                Vector3_s0049_74e0 end(start);
-                                const float scale = 4.0f;
-                                Vector3_s0049_74e0 mulTmp;
-                                Vec_AddAssign(&end, Vec_Mul(&mulTmp, &d, &scale));
-                                Vector3_s0049_74e0 negTmp;
-                                Vector3_s0049_74e0 negd = *Vec_NegateO(&negTmp, &d);
-                                bool flag = false;
-                                int hitBlock;
-                                Vector3_s0049_74e0 hitPos;
-                                Vector3_s0049_74e0 hitNormal;
-                                int pick = PickBlocks(&blocks, end, negd, &hitPos, &hitNormal, &hitBlock, &flag, 0);
-                                if (pick) {
-                                    Vector3_s0049_74e0 subTmp;
-                                    Vector3_s0049_74e0 dv = *Vec_Sub(&subTmp, &hitPos, &start);
-                                    float len = VectorLength(&dv);
-                                    if (p->FUN_0043bc70(len, tol)) {
-                                        Vector3_s0049_74e0 nn(hitNormal);
-                                        *(Vec3P_s0049_74e0*)p->dir = *(Vec3P_s0049_74e0*)&nn;
-                                        *(Vec3P_s0049_74e0*)outHit = *(Vec3P_s0049_74e0*)&hitPos;
-                                        Vector3_s0049_74e0 negatedNormal;
-                                        p->MoveTo(hitBlock, hitPos, *Vec_Negate(&negatedNormal, &hitNormal), flag);
+                            if (!p->Parent()->GetFlag(0xa)) {
+                                BlockVector_s0049_74e0 qc;
+                                qc.reserve(1);
+                                qc.push_back(BlockRef(p->Parent()));
+                                Vector3_s0049_74e0 nc(*(Vector3_s0049_74e0*)&cur);
+                                nc[0] = 0.0f;
+                                Vector3_s0049_74e0 nf(nc);
+                                nf += d * 4.0f;
+                                Vector3_s0049_74e0 fb = -d;
+                                bool yc = false;
+                                int zb;
+                                Vector3_s0049_74e0 sj;
+                                Vector3_s0049_74e0 zj;
+                                int mf = PickBlocks(&qc, nf, fb, &sj, &zj, &zb, &yc, 0);
+                                if (mf) {
+                                    float len = LengthOf_s0049_74e0(sj - nc);
+                                    if (p->InReach(len, tol)) {
+                                        p->SetDir(zj);
+                                        *(Vec3P_s0049_74e0*)outHit = *(Vec3P_s0049_74e0*)&sj;
+                                        p->MoveTo(zb, sj, -zj, yc);
                                         r = true;
                                     } else {
                                         r = false;
                                     }
+                                }
+                            } else {
+                                Vec3O_s0049_74e0 nrm = Vec_Normalize3(*(Vec3O_s0049_74e0*)p->dir);
+                                if (0.5f * tol > fabsf(nrm[0])) {
+                                    r = true;
+                                    p->SetDir(*(Vector3T_s0049_74e0*)&d);
+                                } else {
+                                    r = false;
                                 }
                             }
                         }
@@ -8707,8 +8756,7 @@ bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* o
                 }
             }
             if (!r) {
-                Vector3_s0049_74e0 again(*(Vector3_s0049_74e0*)&cur);
-                if (p->FUN_0043bd50(again, 0.2f)) {
+                if (p->FUN_0043bd50(*(Vector3_s0049_74e0*)&cur, 0.2f)) {
                     r = true;
                     *outFlag = false;
                 }
@@ -8798,38 +8846,43 @@ void FUN_004983d0(X982* p, uint8_t flag)
 }
 
 // @ 0x00498470
-bool FUN_00498470(Block* blk, P3* pos, Matrix3_s0049_8470* m1, Matrix3_s0049_8470* m2, bool e, float f, uint8_t g, char h)
+// /Od slot fit: local names are picked for slot order (outPos = the flag-15 test,
+// is15 = the snap-ok flag, b1 = the snapped position); the ScratchSlots<11> pads
+// give retail's dead temp slots.
+bool FUN_00498470(Block* blk, P3* pos, Matrix3_s0049_8470* m1, Matrix3_s0049_8470* m2, bool e, float f, uint8_t g, bool h)
 {
     if (blk != 0 && (blk->mSocketBlock || g != 0) && blk->mEditorModel && blk->mEditorModel->UsingSymmetry()) {
-        bool is15 = blk->mFlags.test(0xf);
-        bool b1 = true;
-        P3 outPos;
-        if (FUN_004974e0(blk, *(Vec3_s0049_8470*)pos, &outPos, &b1, f, g)) {
-            Matrix3_s0049_8470 tmpRet;
-            *m1 = *MoveBlockAndTranslateSnappedBlocks(&tmpRet, blk, *m1);
+        bool outPos = blk->mFlags.test(0xf);
+        bool is15 = true;
+        P3 b1;
+        if (FUN_004974e0(blk, *(Vec3_s0049_8470*)pos, &b1, &is15, f, g)) {
+            ScratchSlots<11>();
+            *m1 = MoveBlockAndTranslateSnappedBlocks(blk, *m1);
+            ScratchSlots<11>();
             Matrix3_s0049_8470 saved(*m2);
-            if (FUN_004973f0(blk, m2, f, g)) {
+            bool rotated = FUN_004973f0(blk, m2, f, g);
+            if (rotated) {
                 e = true;
-            } else if (is15) {
+            } else if (outPos) {
                 e = false;
                 *m2 = saved;
             }
-            if (!b1) {
-                e = false;
-                *m2 = saved;
-            }
-            *pos = outPos;
-            FUN_0049ec40(blk, pos, m1, m2, e);
             if (!is15) {
+                e = false;
+                *m2 = saved;
+            }
+            *pos = b1;
+            FUN_0049ec40(blk, pos, m1, m2, e);
+            if (!outPos) {
                 blk->SetBooleanAttribute(0xf, true);
                 if (h)
-                    FUN_004983d0(blk, is15);
+                    FUN_004983d0(blk, outPos);
             }
             return true;
-        } else if (is15) {
+        } else if (outPos) {
             FUN_00498230(blk, 0);
             if (h)
-                FUN_004983d0(blk, is15);
+                FUN_004983d0(blk, outPos);
         }
     }
     return false;
@@ -9654,29 +9707,62 @@ cSPVector3_s0049_c210* FUN_49c630(cSPVector3_s0049_c210* out, cSPVector3_s0049_c
 }
 }}  // namespace SP::EditorUtils
 
+// Trivially copied 3x3 rotation and the SP::Transform the tracker list stores (its translation and rotation
+// setters bump the modification count and set the 4/2 flags).
+struct Mat33Base_c8f0 { float m[9]; Mat33Base_c8f0() {} };
+struct Rot33_c8f0 : Mat33Base_c8f0 {
+    Rot33_c8f0() {}
+    Rot33_c8f0(const Mat33Base_c8f0& b) : Mat33Base_c8f0(b) {}
+};
+struct Vec3_c8f0 { float x, y, z; };
+struct Transform_c8f0 {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vec3_c8f0 mTranslation;
+    float mScale;
+    Rot33_c8f0 mRotation;
+    Transform_c8f0();                                             // @ 0x409930
+    Transform_c8f0& operator=(const Transform_c8f0& t);           // @ 0x537dc0
+    void SetTranslation(const Vec3_c8f0& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
+    void SetRotation(const Rot33_c8f0& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
+};
+struct TrackerRecord_c8f0 {
+    cSPEditorBlock_s0049_c210* block;
+    Transform_c8f0 transform;
+    TrackerRecord_c8f0() : block(0) {}
+};
+cSPMatrix3_s0049_c210 Transposed_c8f0(const cSPMatrix3_s0049_c210& m);   // @ 0x41ded0
+Mat33Base_c8f0 MulRot_c8f0(const cSPMatrix3_s0049_c210& a, const cSPMatrix3_s0049_c210& b);   // @ 0x41de20 (operator*)
+// Local names (tr = orientation, a = offset, rot = translation, record = rotation, w = transform, x = record)
+// are chosen for the /Od slot order, which follows the names. ScratchSlots<9> is the frame of an inlined helper.
 // @ 0x0049c8f0
 namespace SP { namespace EditorUtils {
 void BuildBlockTransforms(cSPEditorBlock_s0049_c210* block, vector<TrackerRecord>* out, bool recurse)
 {
-    if (!block) return;
-    if (FUN_435c80(block)) return;
-    vector<AutoRefCount_s0049_c210<cSPEditorBlock_s0049_c210> >* syms = &block->mSymmetricBlocks;
-    int count = syms->size();
-    for (int i = 0; i < count; i++) {
-        cSPEditorBlock_s0049_c210* sym = syms->mpBegin[i];
-        if (!FUN_435c80(sym) && sym->mSkin == 0) {
-            cSPMatrix3_s0049_c210 orient = block->mOrientation;
-            cSPVector3_s0049_c210 rel = sym->mPosition - block->mPosition;
-            cSPVector3_s0049_c210 a = orient * rel;
-            cSPVector3_s0049_c210 b = orient * sym->mRestPose;
-            TrackerRecord rec;
-            rec.block = block;
-            rec.transform = cSPTransform_s0049_c210();
-            rec.transform.mTranslation = a + b;
-            rec.transform.mRotation = orient;
-            out->push_back(rec);
+    if (block && !block->IsBeingDeleted()) {
+        vector<AutoRefCount_s0049_c210<cSPEditorBlock_s0049_c210> >* syms = &block->mSymmetricBlocks;
+        int i = 0;
+        int count = syms->size();
+        for (; i < count; i++) {
+            cSPEditorBlock_s0049_c210* sym = (*syms)[i];
+            if (sym->IsBeingDeleted() && sym->GetSkin() == 0) {
+                cSPMatrix3_s0049_c210 tr;
+                tr.Assign(block->mOrientation);
+                cSPVector3_s0049_c210 a = sym->mPosition - block->mPosition;
+                Vector3T_s0049_c210 rot = a * Transposed_c8f0(tr);
+                Rot33_c8f0 record = MulRot_c8f0(*(const cSPMatrix3_s0049_c210*)&sym->mRestPose, Transposed_c8f0(tr));
+                Transform_c8f0 w;
+                w.SetTranslation((const Vec3_c8f0&)rot);
+                w.SetRotation(record);
+                TrackerRecord_c8f0 x;
+                x.block = sym;
+                x.transform = w;
+                out->push_back((const TrackerRecord&)x);
+                ScratchSlots<9>();
+            } else if (recurse) {
+                BuildBlockTransforms(sym, out, recurse);
+            }
         }
-        if (recurse) BuildBlockTransforms(sym, out, recurse);
     }
 }
 }}  // namespace SP::EditorUtils
@@ -9765,6 +9851,18 @@ void FUN_49cfd0(cSPEditorBlock_s0049_cfd0* block)
     }
 }
 
+// mChildren is a vector<AutoRefCount<cSPEditorBlock> >: operator[] hands back the smart pointer and
+// its operator T*() converts it for the recursive call.
+template<class T> struct AutoRef_49d1f0 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+};
+struct ChildRefVec_49d1f0 {
+    AutoRef_49d1f0<cSPEditorBlock_s0049_cfd0>* mpBegin;
+    AutoRef_49d1f0<cSPEditorBlock_s0049_cfd0>* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    AutoRef_49d1f0<cSPEditorBlock_s0049_cfd0>& operator[](int i) { return mpBegin[i]; }
+};
 // @ 0x49d1f0
 void FUN_49d1f0(cSPEditorBlock_s0049_cfd0* block, float scale, bool a, bool b)
 {
@@ -9780,10 +9878,10 @@ void FUN_49d1f0(cSPEditorBlock_s0049_cfd0* block, float scale, bool a, bool b)
                 block->SetModelBasedOnSymmetrySign(block->GetSymmetrySign() * -1, false, false, 0, 0);
             }
         }
-        BlockVec_s0049_cfd0* vec = &block->mChildren;
-        int n = vec->size();
+        ChildRefVec_49d1f0* children = (ChildRefVec_49d1f0*)&block->mChildren;
+        int n = children->size();
         for (int i = 0; i < n; ++i) {
-            FUN_49d1f0((*vec)[i], scale, a, b);
+            FUN_49d1f0((*children)[i], scale, a, b);
         }
     }
 }
@@ -11218,45 +11316,57 @@ cSPEditorBlock_s004a_3dc0* GetSnapPoint(cSPEditorBlock_s004a_3dc0* block, BlockV
 }
 }}  // namespace SP::EditorUtils
 
+// The local names give retail's /Od slot order (cl orders same-scope locals by name), so several
+// are not descriptive. Roles: mm = first block, first = model manager, p / extra = has-state flag
+// and state, state = pick filter, hit = raycast extra out, hasState = raycast hit, z = ray length,
+// r / o = scaled direction and ray end temporaries, top = ray end, b2 / tmp2 = second loop index
+// and block.
 // @ 0x004a4840
 void* PickBlocks(PickVec* blocks, Vec3_s004a_3dc0 origin, Vec3_s004a_3dc0 dir, int a24, int a28, int a2c, bool* outFlag, int* pState)
 {
     if (!GetResourceTypeFromModelType_(blocks)) {
         *outFlag = false;
-        PickBlock* first = (*blocks)[0];
-        SnapModelWorld* world = first->GetWorld();
-        SnapModelManager* mm = ModelManager();
-        if (mm && world) {
-            bool hasState = false;
-            int state = 4;
-            if (pState) { hasState = true; state = *pState; }
-            uint32_t id = mm->GetTypeBit(0x2cdfcbd, 0);
+        PickBlock* mm = (*blocks)[0];
+        SnapModelWorld* world = mm->GetWorldL();
+        SnapModelManager* first = ModelManager();
+        if (first && world) {
+            bool p = false;
+            int extra = 4;
+            if (pState) { p = true; extra = *pState; }
+            uint32_t id = first->GetTypeBit(0x2cdfcbd, 0);
             int count = (int)(blocks->mpEnd - blocks->mpBegin);
             for (int i = 0; i < count; i++) {
                 PickBlock* b = (*blocks)[i];
                 if (b->GetModel()) {
-                    ((BitsBase*)(b->GetModel()->mBits))->set(id, true);
+                    ((BitsBase*)(b->GetModel()->mBits))->setc(id, true);
                 }
-                b->SetNodeStateChecked(state, hasState);
+                b->SetNodeStateChecked(extra, p);
             }
-            cSPEditorPickInfo filter;
-            filter.m0.set(id, true);
-            filter.m15 |= 1;
-            float scale = 1000.0f;
-            Vec3_s004a_3dc0 end = *FUN_0041dc10(&end, &origin, Vector3_Scale(&end, &scale, &dir));
-            uint32_t extra[1];
-            PickHit* hit = world->Raycast(&origin, &end, 0, a24, a28, &filter, (char*)extra, a2c);
-            void* result = 0;
-            if (hit && hit->mPtr64) {
-                result = InterfaceCast(&hit->mPtr64);
-                if (result && hit->mKind == 2) *outFlag = true;
-            }
-            for (int i = 0; i < count; i++) {
-                PickBlock* b = (*blocks)[i];
-                if (b->GetModel()) {
-                    ((BitsBase*)(b->GetModel()->mBits))->set(id, false);
+            cSPEditorPickInfo state;
+            state.m0.setc(id, true);
+            state.m15 |= 1;
+            uint32_t hit[1];
+            PickHit* hasState;
+            void* result;
+            {
+                int b2;
+                PickBlock* tmp2;
+                float z = 1000.0f;
+                Vec3_s004a_3dc0 r, o;
+                Vec3_s004a_3dc0 top = *FUN_0041dc10(&o, &origin, Vector3_Scale(&r, &z, &dir));
+                hasState = world->Raycast(&origin, &top, 0, a24, a28, &state, (char*)hit, a2c);
+                result = 0;
+                if (hasState && hasState->GetPtr64()) {
+                    result = InterfaceCast(&hasState->mPtr64);
+                    if (result && hasState->mKind == 2) *outFlag = true;
                 }
-                b->ClearNodeState();
+                for (b2 = 0; b2 < count; b2++) {
+                    tmp2 = (*blocks)[b2];
+                    if (tmp2->GetModel()) {
+                        ((BitsBase*)(tmp2->GetModel()->mBits))->setc(id, false);
+                    }
+                    tmp2->ClearNodeState();
+                }
             }
             return result;
         }
@@ -12125,16 +12235,18 @@ void ConvertToMatrix(void* quat, void* outMatrix)
 // @ 0x004a96d0
 bool AllChildrenNoFlag(cSPEditorBlock_s004a_89e0* block)
 {
-    if (block == 0) return false;
-    if (!block->IsFlagSet(0xb)) return false;
-    BlockVec_s004a_89e0& v = block->mChildren;
-    int i = 0;
-    int n = v.mpEnd - v.mpBegin;
-    for (; i < n; ++i) {
-        cSPEditorBlock_s004a_89e0* elem = v.mpBegin[i];
-        if (elem->IsFlagSet(0xb) || elem->IsFlagSet(0xc)) return false;
+    if (block != 0 && block->IsFlagSet(0xb)) {
+        BlockVec_s004a_89e0& v = block->mChildren;
+        int i = 0;
+        int n = v.mpEnd - v.mpBegin;
+        for (; i < n; ++i) {
+            cSPEditorBlock_s004a_89e0* elem = v[i];
+            if (elem->IsFlagSet(0xb) || elem->IsFlagSet(0xc)) return false;
+        }
+        return true;
+    } else {
+        return false;
     }
-    return true;
 }
 
 // @ 0x004a9840
@@ -12333,29 +12445,79 @@ template<> evector<cSPEditorPart*>::evector(uint32_t n, const uint32_t& allocato
 }  // namespace SP
 
 
+#include "eastl/memory.h"
+// eastl's inlined copy_backward / uninitialized_copy wrappers as retail's /Od body keeps them
+namespace SP {
+namespace wp_aa3c0 {
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    ::eastl::copy_backward_impl::do_copy(first, last, dest);
+}
+template <typename T>
+inline void WalkBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialDestructor = false;
+    T* f;
+    T* d = dest;
+    for (f = first; f != last; ++f, ++d) {
+    }
+}
+template <typename T>
+inline T* UninitCopyFront(T* first, T* last, T* dest)
+{
+    T* result = uninitialized_copy_ptr(first, last, dest);
+    ScratchSlots<4>();
+    WalkBack(first, last, dest);
+    return result;
+}
+template <typename T>
+inline T* UninitCopyBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialCopy = false;
+    T* result = uninitialized_copy_ptr2(first, last, dest);
+    ScratchSlots<3>();
+    WalkBack(first, last, dest);
+    return result;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTLFree(pBlock);
+}
+}  // namespace wp_aa3c0
+template <class T>
+inline void evector<T>::DoFree(T* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        wp_aa3c0::FreeBlock(p, n * sizeof(T));
+}
+}  // namespace SP
+
 // @ 0x004aa3c0
 namespace SP {
 template<> void evector<WeightedPoint>::DoInsertValue(WeightedPoint* position, const WeightedPoint& value)
 {
     if (mpEnd != mpCapacity) {
         const WeightedPoint* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
         ::new(mpEnd) WeightedPoint(*(mpEnd - 1));
-        {
-            WeightedPoint* d = mpEnd;
-            WeightedPoint* s = mpEnd - 1;
-            while (s != position) *--d = *--s;      // copy_backward
-        }
+        wp_aa3c0::CopyBackward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         WeightedPoint* const pNewData = DoAllocate(nNewSize);
-        WeightedPoint* pNewEnd = uninitialized_copy_ptr(mpBegin, position, pNewData);
+        WeightedPoint* pNewEnd = wp_aa3c0::UninitCopyFront(mpBegin, position, pNewData);
         ::new(pNewEnd) WeightedPoint(value);
-        pNewEnd = uninitialized_copy_ptr2(position, mpEnd, ++pNewEnd);
-        if (mpBegin && ((int*)mpBegin)[-1]) EASTLFree(mpBegin);   // DoFree
+        ++pNewEnd;
+        pNewEnd = wp_aa3c0::UninitCopyBack(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

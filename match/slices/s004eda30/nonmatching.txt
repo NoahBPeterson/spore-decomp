@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-004ee560  47  complete; /Od slot order: GetMgr401010 result must sit at ebp-0x34 (below the nested pv slots), name search found no spelling; difftest WEAK (301 valid, 55% coverage, no mismatch) after splitting PropVal so the GetFloat // 0x41ea70 annotation is read
