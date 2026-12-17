@@ -107,3 +107,4 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?PartialSort_e26530@@YAXPAUPossePair@@00P6A_NABU1@1@Z@Z  00e26530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?QuickSortImpl_e27060@@YAXPAUPossePair@@0HP6A_NABU1@1@Z@Z  00e27060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  _FUN_00e26410  00e26410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e243f0@@YAXPAUPair_e243f0@@HHU1@P6AEPBU1@2@Z@Z  00e243f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

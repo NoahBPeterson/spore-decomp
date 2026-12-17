@@ -38,14 +38,20 @@ template<> struct ResizeHoles<AutoRefCount> { enum { N = 15 }; };
 template<class T> T* uninitialized_copy_ptr(T* first, T* last, T* dest);   // out of line
 template<class T> inline void destruct(T* first, T* last)
 { for (; first < last; ++first) first->~T(); }
+struct copy_impl_s00472b80 {
+    template<class T> static T* do_copy(T* first, T* last, T* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+};
 template<class T> inline T* CopyRef(T* first, T* last, T* dest)
 {
-    const bool from = false, left = false, pos = false;
-    { uint32_t unused[2]; }
-    T* pSource = first;
-    T* pDest = dest;
-    for (; pSource != last; ++pSource, ++pDest) *pDest = *pSource;
-    return pDest;
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    return copy_impl_s00472b80::do_copy(first, last, dest);
 }
 template<class T, int A>
 struct vector {
@@ -79,7 +85,7 @@ vector<T,A>& vector<T,A>::operator=(const vector& x)
         } else if (n > size()) {
             CopyRef(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
             uninitialized_copy_ptr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
-            ScratchSlots<8>();
+            ScratchSlots<12>();
         } else {
             T* const position = CopyRef(x.mpBegin, x.mpEnd, mpBegin);
             destruct(position, mpEnd);
@@ -386,12 +392,15 @@ struct VecBits {
     void reserve(uint n);
 };
 void* DoInsertValue(void* dst, void* src, int bytes);  // vector<bool,fixed_vector_allocator<1,16,1,0,1>>::DoInsertValue // 0x011e0744
+struct Pair29c_U { uint x, y; Pair29c_U() : x(0), y(0) {} };
+struct Pair29c_F { uint x; float y; Pair29c_F() : x(0), y(0.0f) {} };
+struct Word29c { uint v; Word29c() : v(0) {} };
 struct Struct29c {
     char pad[0x158];
-    uint a[64];          // 0x158 (32 pairs)
-    uint b[16];          // 0x258 (8 pairs)
-    uint c;              // 0x298
-    Struct29c* Clear();
+    Pair29c_U a[32];     // 0x158
+    Pair29c_F b[8];      // 0x258
+    Word29c c;           // 0x298
+    Struct29c();
 };
 // ---- items of slice s00474bd0 end
 
@@ -623,18 +632,46 @@ void Vec8::push_backA(uint* v)
     }
 }
 
+// eastl vector<8-byte>::reserve helpers, as retail's /Od body inlines them
+namespace vb_4756f0 {
+struct E8 { uint a, b; };
+inline E8* UninitCopyImpl(const E8* first, const E8* last, E8* dest)
+{
+    return (E8*)DoInsertValue(dest, (void*)first, (int)((char*)last - (char*)first)) + (last - first);
+}
+inline E8* UninitCopyTrivial(E8* first, E8* last, E8* dest)
+{
+    E8* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint)
+{
+    void* pBlock = p;
+    operator delete[](pBlock); // 0x00f47380
+}
+inline void DoFree(E8* p, uint n)
+{
+    if (p && ((int*)p)[-1])
+        FreeBlock(p, n * sizeof(E8));
+}
+}  // namespace vb_4756f0
 // @ 0x004756f0
 void VecBits::reserve(uint n)
 {
-    if ((uint)((mpCapacity - mpBegin) >> 3) < n) {
-        void* pNew = n ? EASTL_Allocate(mAllocator, n << 3, 8, 0) : 0;
-        DoInsertValue(pNew, mpBegin, (int)(mpEnd - mpBegin));
-        if (mpBegin && *(int*)(mpBegin - 4) != 0)
-            operator delete[](mpBegin); // 0x00f47380
-        char* old = mpBegin;
-        mpBegin = (char*)pNew;
-        mpEnd = (char*)pNew + ((mpEnd - old) >> 3) * 8;
-        mpCapacity = mpBegin + n * 8;
+    using namespace vb_4756f0;
+    if (n > (uint)((E8*)mpCapacity - (E8*)mpBegin)) {
+        uint nPrevSize;
+        E8* const pNewData = n ? (E8*)EASTL_Allocate(mAllocator, n * sizeof(E8), 8, 0) : 0;
+        UninitCopyTrivial((E8*)mpBegin, (E8*)mpEnd, pNewData);
+        DoFree((E8*)mpBegin, (uint)((E8*)mpCapacity - (E8*)mpBegin));
+        nPrevSize = (uint)((E8*)mpEnd - (E8*)mpBegin);
+        mpBegin = (char*)pNewData;
+        mpEnd = (char*)(pNewData + nPrevSize);
+        mpCapacity = (char*)((E8*)mpBegin + n);
     }
 }
 
@@ -654,14 +691,6 @@ void Vec8::push_backB(uint* v)
 }
 
 // @ 0x00475880
-Struct29c* Struct29c::Clear()
+Struct29c::Struct29c()
 {
-    int i = 0x20;
-    uint* p = a;
-    while (--i, -1 < i) { p[0] = 0; p[1] = 0; p += 2; }
-    int j = 8;
-    uint* q = b;
-    while (--j, -1 < j) { q[0] = 0; q[1] = 0; q += 2; }
-    c = 0;
-    return this;
 }

@@ -6423,9 +6423,36 @@ void __cdecl FUN_00ca9e90()
 {
 }
 
-// @ 0x00caa0c0
-void __cdecl FUN_00caa0c0()
+// The distance comparator eastl::sort passes by value (the same four floats as Vec4); its copy
+// constructor copies member by member.
+struct ClosestCompare {
+    float x, y, z, w;
+    ClosestCompare(const ClosestCompare& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+void ClosestQuickSort(RefCounted** first, RefCounted** last, int recursionCount, ClosestCompare p);  // 0x00ca9e90
+void ClosestInsertionSort(RefCounted** first, RefCounted** last, ClosestCompare p);                  // 0x00ca0ad0
+void ClosestInsertionSortSimple(RefCounted** first, RefCounted** last, ClosestCompare p);            // 0x00ca0ba0
+
+inline int ClosestSortLog2(int n)
 {
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
+// @ 0x00caa0c0
+// eastl::sort of combatant pointers, nearest to p first: quick sort down to runs of 28, then insertion sort.
+void SortClosest(RefCounted** first, RefCounted** last, ClosestCompare p)
+{
+    if (first != last) {
+        ClosestQuickSort(first, last, 2 * ClosestSortLog2(int(last - first)), p);
+        if (last - first > 28) {
+            ClosestInsertionSort(first, first + 28, p);
+            ClosestInsertionSortSimple(first + 28, last, p);
+        } else
+            ClosestInsertionSort(first, last, p);
+    }
 }
 
 // @ 0x00caa1c0

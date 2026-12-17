@@ -837,7 +837,7 @@ struct cMission {
 };
 struct cMissionManager { void** GetMissionList(); };  // 0xfedd50
 struct cBannerSort { void* SortBanners(); };           // 0xb8de30
-struct cCivData { void** GetCities(void* a, void* b); };
+struct cCivData { void** GetCities(void* a, void* b); void** GetCities(); };
 struct cPlanet_s0106_a0a0 {
     void* GetName();  // 0x00c707e0 (cPlanet::GetName)
     void* FUN_00c71e30();
@@ -851,7 +851,7 @@ struct cEmpire {
 struct cEfxNode {
 virtual void e00();
 virtual void e04();
-virtual void e08();
+virtual void e08(int);
 virtual void e0c();
 virtual void e10();
 virtual void e14();
@@ -4398,10 +4398,15 @@ struct Key_s0107_1a00 {                                           // 12-byte res
 extern Key_s0107_1a00 gNullKey_s0107_1a00;                                   // 0x016e224c
 extern "C" const Key_s0107_1a00 kSlotImages[9];                       // 0x015b93b4 (3 triples of window images)
 struct Elem;
+struct ElemPtrRange {
+    Elem** mpBegin;
+    Elem** mpEnd;
+};
 struct ElemVector {
     uint32_t mUnused;
     Elem** mpBegin;                                    // +4
     Elem** mpEnd;                                      // +8
+    ElemPtrRange& Range() { return *(ElemPtrRange*)&mpBegin; }
 };
 struct Sim {                                            // Sim sub-object at Elem+0x508
     char pad[0x20c];
@@ -4549,6 +4554,8 @@ struct Posse {                                         // cSPUIPosse (at cSPUISp
     char pad0[0xa4];
     PosseEntry* mpBegin;                               // +0xa4
     PosseEntry* mpEnd;                                 // +0xa8
+    struct Range { PosseEntry* mpBegin; PosseEntry* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+    Range& Items() { return *(Range*)&mpBegin; }
     Elem* FindItem(Elem* noun);                        // 0x00e24c90 (ret 4)
 };
 struct UfoItem {                                       // item returned by cSPUIPosse::FindItem
@@ -8870,17 +8877,18 @@ void cSPUISpace_s0106_a0a0::FUN_0106ac90(void* civ)
     if (SP_GetUniverseContext() == 0) return;
     cEfxNode* node = 0;
     cEffectsMgr* mgr = (cEffectsMgr*)SP::EffectsManager();
-    if (node != 0) { node->e04(); node = 0; }
+    if (node != 0) { cEfxNode* t = node; node = 0; t->e04(); }
     u8 ok = mgr->m2c(0x3e2cc60, 0, &node);
     if (ok != 0) {
-        node->e08();
-        struct { u16 f0; u16 f2; u16 f4; float x, y, z; } args;
-        args.f0 = 0; args.f2 = 0; args.f4 = 0;
+        node->e08(0);
+        struct { u16 f0; u16 f2; float x, y, z, w; } args;
+        args.f0 = 0; args.f2 = 0;
         args.x = gEfxVec[0]; args.y = gEfxVec[1]; args.z = gEfxVec[2];
+        args.w = DAT_01485720;
         rw::math::fpu::Matrix33Template<float, 0> mat;
         mat.Assign(gEfxMatrixSrc);
         if (SP_GetUniverseContext() == 2) {
-            void** p = ((cCivData*)civ)->GetCities(0, 0);
+            void** p = ((cCivData*)civ)->GetCities();
             *(u32*)&args.x = (u32)p[0];
             *(u32*)&args.y = (u32)p[1];
             *(u32*)&args.z = (u32)p[2];
@@ -10938,11 +10946,13 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
 {
     if (mpPosse == 0)
         return;
-    ElemVector* v = GetNounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                                        (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
-                                                        0x18ebadc);
-    Elem** it = v->mpBegin;
-    Elem** end = v->mpEnd;
+    NounManager_s0107_1a00* nm = GetNounManager();
+    ElemVector* v = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                          (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
+                                          0x18ebadc);
+    ElemPtrRange& vec = v->Range();
+    Elem** it = vec.mpBegin;
+    Elem** end = vec.mpEnd;
     while (it != end) {
         Elem* noun = *it;
         if (noun->mType == 3) {
@@ -10954,7 +10964,7 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
     }
     TerrainEditor_s0107_1a00* te = GetNounManager()->GetCurrentTerrainSphere();
     int n = te->mField;
-    while ((int)(mpPosse->mpEnd - mpPosse->mpBegin) < n) {
+    while (mpPosse->Items().size() < n) {
         void* raw = FUN_009512d0(0x14c, 4, "UI/PosseItem", FUN_009512c0());
         void* item = raw != 0 ? ((PosseItemSpace*)raw)->Construct(0) : 0;
         VT1(void, mpPosse, 0xa4, item);
@@ -12117,21 +12127,24 @@ void SP::cSPUISpaceTrading::FUN_01077e20()
 }
 
 // @ 0x01077f10
-cScrollElem** __cdecl FUN_01077f10(cScrollElem** pOut, cScrollElem* first, cScrollElem* last, cScrollElem* value)
+// first/last are by-value iterator structs (they stay in their stack homes, as in retail)
+struct ScrollIt { cScrollElem* p; };
+cScrollElem** __cdecl FUN_01077f10(cScrollElem** pOut, ScrollIt first, ScrollIt last, cScrollElem* value)
 {
     *pOut = value;
-    while (first != last) {
+    while (first.p != last.p) {
         cScrollElem* d = *pOut;
         if (d != 0) {
-            void* p = first->mpObj;
+            cScrollElem* f = first.p;
+            void* p = f->mpObj;
             d->mpObj = p;
             if (p != 0)
                 ((Fn_v_p)VTSLOT(p, 4))(p);
-            d->mField4 = first->mField4;
-            d->mByte8 = first->mByte8;
+            d->mField4 = f->mField4;
+            d->mByte8 = f->mByte8;
         }
         ++(*pOut);
-        ++first;
+        ++first.p;
     }
     return pOut;
 }
