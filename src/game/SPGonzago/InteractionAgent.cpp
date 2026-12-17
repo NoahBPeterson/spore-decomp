@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "eastl/memory.h"
 typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
@@ -891,20 +892,20 @@ void Str8::resize(uint n)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 namespace cp_478990 {
 template <int N> inline void ScratchSlots() { int s[N]; }
-struct CountedRef {   // the counted object as the element's copy ctor bumps it
+struct CountedTarget {   // the counted object as the element's copy ctor bumps it
     char pad[0x40];
     int mRefCount;
     void AddRef() { ++mRefCount; }
     void Release();   // 0x0040f360
 };
 struct CPtr {   // the element: a counted pointer
-    CountedRef* p;
+    CountedTarget* p;
     CPtr(const CPtr& o) : p(o.p) { if (p) p->AddRef(); }
     ~CPtr() { if (p) p->Release(); }
-    CPtr& operator=(CountedRef* x);   // 0x00478db0
+    CPtr& operator=(CountedTarget* x);   // 0x00478db0
 };
-struct CPtrB {   // the element as copy_backward assigns it: operator= forwards to operator=(CountedRef*)
-    CountedRef* p;
+struct CPtrB {   // the element as copy_backward assigns it: operator= forwards to operator=(CountedTarget*)
+    CountedTarget* p;
     CPtrB& operator=(const CPtrB& o) { *(CPtr*)this = o.p; return *this; }
 };
 struct false_type_ { false_type_() {} };
@@ -925,20 +926,12 @@ inline void uninitialized_fill_n_ptr(CPtr* first, unsigned n, const CPtr& value)
 {
     UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
 }
-struct copy_backward_impl {
-    static CPtrB* do_copy(CPtrB* first, CPtrB* last, CPtrB* dest)
-    {
-        while (last != first)
-            *--dest = *--last;
-        return dest;
-    }
-};
 inline void CopyBackward(CPtr* first, CPtr* last, CPtr* dest)
 {
     const bool bHasTrivialAssign = false;
     const bool bIsPointer = false;
     const bool bIsTrivial = false;
-    copy_backward_impl::do_copy((CPtrB*)first, (CPtrB*)last, (CPtrB*)dest);
+    eastl::copy_backward_impl::do_copy((CPtrB*)first, (CPtrB*)last, (CPtrB*)dest);
 }
 inline CPtr* UninitCopyImpl(const CPtr* first, const CPtr* last, CPtr* dest)
 {
@@ -1137,20 +1130,12 @@ inline void uninitialized_fill_n_ptr(F8* first, uint n, const F8& value)
 {
     UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
 }
-struct copy_backward_impl {
-    static F8* do_copy(F8* first, F8* last, F8* dest)
-    {
-        while (last != first)
-            *--dest = *--last;
-        return dest;
-    }
-};
 inline void CopyBackward(F8* first, F8* last, F8* dest)
 {
     const bool bHasTrivialAssign = false;
     const bool bIsPointer = false;
     const bool bIsTrivial = false;
-    copy_backward_impl::do_copy(first, last, dest);
+    eastl::copy_backward_impl::do_copy(first, last, dest);
 }
 inline void fill(F8* first, F8* last, const F8& value)
 {
