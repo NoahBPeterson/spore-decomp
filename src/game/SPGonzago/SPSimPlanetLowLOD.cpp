@@ -1352,38 +1352,48 @@ done:
   return 0;
 }
 
-// @ 0x00c7f4c0
+// @ 0x00c7f4c0 (FUN_00c7f4c0, after its grid iterator)
+// Walks the 4x4x6 cell grid (0x54-byte cells from +0x50); the cell pointer goes null past the last one.
+struct LowLODGridCellIter {
+  char* mpCell;
+  s32 mX;
+  s32 mZ;
+  s32 mY;
+  LowLODGridCellIter(char* first) : mpCell(first), mX(0), mZ(0), mY(0) {}
+  void operator++()
+  {
+    mX++;
+    mpCell += 0x54;
+    if (mX >= 4) {
+      mY++;
+      mX = 0;
+      if (mY >= 4) {
+        mZ++;
+        mY = 0;
+        if (mZ >= 6)
+          mpCell = 0;
+      }
+    }
+  }
+};
+
 s32 __fastcall FUN_00c7f4c0(void* self, void* dummy, s32* key)
 {
   (void)dummy;
   s32 result = 0;
-  char* cell = (char*)self + 0x50;
-  s32 i4 = 0, i3 = 0, i8 = 0;
-  for (;;) {
-    if (cell == 0) return result;
-    s32 i2 = 0;
-    s32* p = (s32*)(cell + 0x3c);
-    do {
+  for (LowLODGridCellIter it((char*)self + 0x50); it.mpCell != 0; ++it) {
+    s32 i = 0;
+    for (s32* p = (s32*)(it.mpCell + 0x3c); i < 2; i++, p += 4) {
       if (p[-2] == key[0] && p[-1] == key[1] && p[0] == key[2]) {
-        if (i2 == 0) result = 1;
-        else if (i2 == 1) result = 2;
+        switch (i) {
+        case 0: result = 1; break;
+        case 1: result = 2; break;
+        }
         break;
-      }
-      i2++;
-      p += 4;
-    } while (i2 < 2);
-    i4++;
-    cell += 0x54;
-    if (i4 > 3) {
-      i3++;
-      i4 = 0;
-      if (i3 > 3) {
-        i8++;
-        i3 = 0;
-        if (i8 > 5) return result;
       }
     }
   }
+  return result;
 }
 
 // @ 0x00c7f560

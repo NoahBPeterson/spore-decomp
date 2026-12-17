@@ -37,3 +37,6 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?QuickSortImpl@@YAXPAV?$AutoRefCount@VcSpaceInventoryItem_s0103_c3a0@@@@0HP6A_NABV1@1@Z@Z  0103c800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103b290@@YAXPAUAutoRef@@0P6AHHH@Z@Z  0103b290  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103b1b0@@YAXPAUAutoRef@@HHHU1@P6AHHH@Z@Z  0103b1b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?eastl_adjust_heap@@YAXPAU?$intrusive_ptr@UcSpaceInventoryItem@@@@HHU1@P6AHPAUcSpaceInventoryItem@@2@Z@Z  0103a280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103c2c0@@YAXPAUObjV20@@PAU?$vector_s0103_b3e0@M@@@Z  0103c2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?CollectSpicePile@cSPSpaceTrading_s0103_fe90@@QAEXPAXPAV1@@Z  0103fe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

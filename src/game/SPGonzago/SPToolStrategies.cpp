@@ -4352,49 +4352,73 @@ bool __stdcall DragInputProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, 
     return true;
 }
 
+// 0x01021300 SP::GetPlayerEmpire() and 0x00b3d390 take no arguments: the value pushed before each
+// belongs to the method called on the result.
+struct cScanValues_1057bd0 {
+    int32_t GetValue(int32_t nIndex);                                   // 0x0104c4f0
+};
+struct cEmpire_1057bd0 {
+    void* GetHomeItem();                                                // 0x00c30c60
+};
+struct cPlanetContext_1057bd0 {
+    bool IsUnlockedFor(cEmpire_1057bd0* pEmpire, int32_t nFlag);        // 0x00c70b20
+    cEmpire_1057bd0* GetOwnerEmpire();                                  // 0x00c71e30
+    int32_t GetTechLevel();                                             // 0x00c70e00
+    uint8_t mPad000[0x13c];
+    struct cObjectList_1057bd0* mpObjectList;                           // +0x13c
+};
+struct cObjectList_1057bd0 {
+    bool Contains(void* pObject);                                       // 0x00b8e040
+};
+struct cItem_1057bd0 {
+    uint32_t GetFlags();                                                // 0x00c87040
+};
+cEmpire_1057bd0* GetPlayerEmpire_1057bd0();                             // 0x01021300
+cScanValues_1057bd0* ScanValues_1057bd0();                              // 0x00b3d390
+
 // @ 0x01057bd0
 bool __stdcall PlaceObject_CanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bArg, int32_t* pOut)
 {
-    if (!BaseCanUseTool(pSelf, bArg, pOut))
-        return false;
+    if (BaseCanUseTool(pSelf, bArg, pOut)) {
+        cPlanetContext_1057bd0* pContext = (cPlanetContext_1057bd0*)FUN_01021260();
+        if (((::cSPPlaceObjectToolStrategy_s0104_cc20*)pSelf)->CanUseCheckA()) {
+            if (!pContext->IsUnlockedFor(GetPlayerEmpire_1057bd0(), 0)) {
+                SetErrorEvent(pSelf, 0xb6cb3e94, bArg);
+                if (pOut != nullptr)
+                    *pOut = ScanValues_1057bd0()->GetValue(6);
+                return false;
+            }
+        }
 
-    cUniverseContext* pContext = (cUniverseContext*)FUN_01021260();
-    if (((::cSPPlaceObjectToolStrategy_s0104_cc20*)pSelf)->CanUseCheckA()) {
-        if (!pContext->IsPlanetUnlocked(FUN_01021300(0))) {
-            SetErrorEvent(pSelf, 0xb6cb3e94, bArg);
+        if (((::cSPPlaceObjectToolStrategy_s0104_cc30*)pSelf)->CanUseCheckB()) {
+            if ((((cItem_1057bd0*)FUN_01021240())->GetFlags() & 2) != 0 &&
+                FUN_01021240() != GetPlayerEmpire_1057bd0()->GetHomeItem()) {
+                SetErrorEvent(pSelf, 0x15589a01, bArg);
+                AppendScanResult(5, pOut);
+                return false;
+            }
+            if (pContext->GetOwnerEmpire() == GetPlayerEmpire_1057bd0()) {
+                SetErrorEvent(pSelf, 0x15589a01, bArg);
+                if (pOut != nullptr)
+                    *pOut = ScanValues_1057bd0()->GetValue(5);
+                return false;
+            }
+            if (pContext->GetTechLevel() != 5) {
+                SetErrorEvent(pSelf, 0x15589a01, bArg);
+                AppendScanResult(5, pOut);
+                return false;
+            }
+        }
+
+        cObjectList_1057bd0* pList = ((cPlanetContext_1057bd0*)FUN_01021260())->mpObjectList;
+        if (pList->Contains(pSelf->Slot1c())) {
+            SetErrorEvent(pSelf, 0x14a144d8, bArg);
             if (pOut != nullptr)
-                *pOut = EraseScanItem(6)->GetValue();
+                *pOut = ScanValues_1057bd0()->GetValue(7);
             return false;
         }
-    }
-
-    if (((::cSPPlaceObjectToolStrategy_s0104_cc30*)pSelf)->CanUseCheckB()) {
-        if ((((::Noun_s00c8_7040*)FUN_01021240())->GetItemInstanceID() & 2) != 0 &&
-            pContext->GetPlayerItem() != FUN_01021240()) {
-            SetErrorEvent(pSelf, 0x15589a01, bArg);
-            AppendScanResult(5, pOut);
-            return false;
-        }
-        if (((::CPlanet*)pContext)->FUN_00c71e30() == FUN_01021300(0)) {
-            SetErrorEvent(pSelf, 0x15589a01, bArg);
-            if (pOut != nullptr)
-                *pOut = EraseScanItem(5)->GetValue();
-            return false;
-        }
-        if (((::VPlanet*)pContext)->FUN_00c70e00() != 5) {
-            SetErrorEvent(pSelf, 0x15589a01, bArg);
-            AppendScanResult(5, pOut);
-            return false;
-        }
-    }
-
-    pContext = (cUniverseContext*)FUN_01021260();
-    if (!FUN_00b8e040(*(void**)((uint8_t*)pContext + 0x13c), pSelf->Slot1c()))
         return true;
-
-    SetErrorEvent(pSelf, 0x14a144d8, bArg);
-    if (pOut != nullptr)
-        *pOut = EraseScanItem(7)->GetValue();
+    }
     return false;
 }
 
