@@ -32,3 +32,6 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?ProbabilityFromRatio@@YAMMM@Z  0100d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?MakeNounHeap@@YAXPAUcAutoRef@@0P6AHPAX1@Z@Z  01010c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?SumOfOtherCivValues@@YAHXZ  0100dae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100efc0@@YAXPAURef_100efc0@@HHU1@UDistLess_100efc0@@@Z  0100efc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetRewardTier@cRewardTierOwner@@QAEHI@Z  010107b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetPartition_1011350@@YAPAURef_1011350@@PAU1@0U1@UCmp_1011350@@@Z  01011350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
