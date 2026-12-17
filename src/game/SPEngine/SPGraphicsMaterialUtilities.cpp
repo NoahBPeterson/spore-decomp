@@ -62,7 +62,7 @@ extern EA::Stopwatch g_spStopwatch;                     // 0x162A3A0 (its coeffi
 float g_spTimeScale = 3.1415927f;                          // 0x15362C8
 extern float    g_spClipMatrixB[16];                    // 0x16F8BE0
 int  __cdecl CompileVertexAndPixelShaders_s0071_3e40();            // 0x713CB0
-void __cdecl D3DXMatrixMultiplyTranspose(float* out, const float* a, const float* b); // 0x11E1FE6
+float* __stdcall D3DXMatrixMultiplyTranspose(float* out, const float* a, const float* b); // 0x11E1FE6 (d3dx9 import thunk, WINAPI)
 void __cdecl FUN_11f7850();                             // 0x11F7850
 void __cdecl FUN_11f6920();                             // 0x11F6920
 int  __cdecl FUN_11fa000(int a);                        // 0x11FA000
@@ -134,23 +134,21 @@ void __cdecl ForwardToMaterialManager(uint32_t a, uint32_t b, uint32_t c)
 }
 
 // @ 0x00713e40
+// Vertex-shader constants for the invalid-material shader: the transposed clip matrix (4 registers)
+// and one register of time, a 0..1 sine pulse and two zeros.
 int __cdecl InvalidMaterialDispatchCallback()
 {
-    float mat[4][4];
-    float* pmat;
-    const float* clipA;
     uint32_t vs = g_spVSShader;
     if (g_spVSShaderCur != g_spVSShader) {
         void** vt = *(void***)g_spRenderDevice;
-        ((void(__thiscall*)(void*, uint32_t))vt[0x170 / 4])(g_spRenderDevice, g_spVSShader);
+        ((void(__stdcall*)(void*, uint32_t))vt[0x170 / 4])(g_spRenderDevice, g_spVSShader);
         g_spVSShaderCur = vs;
     }
-    pmat = mat[0];
-    clipA = g_spClipMatrix;
 
     // 0.5 is a float constant here, unlike the 1.0 which is a double.
     extern const float DAT_01471064;                     // 0x1471064
-    D3DXMatrixMultiplyTranspose(pmat, clipA, g_spClipMatrixB);
+    struct { float mClip[16]; float mTime, mPulse, mZero0, mZero1; } consts;
+    D3DXMatrixMultiplyTranspose(consts.mClip, g_spClipMatrix, g_spClipMatrixB);
     __int64 t = g_spStopwatch.GetElapsedTimeCycles();
     float x = (float)t * g_spStopwatch.mfStopwatchCyclesToUnitsCoefficient;
     float zero = 0.0f;
@@ -158,13 +156,11 @@ int __cdecl InvalidMaterialDispatchCallback()
     float sn = (float)sin((double)y + (double)y);
     float s = (float)(((double)sn + 1.0) * DAT_01471064);
     void* dev = g_spRenderDevice;
-    void** vt = *(void***)dev;
-    struct { float m0, m1, m2, m3; } consts;
-    consts.m0 = x;
-    consts.m2 = zero;
-    consts.m3 = zero;
-    consts.m1 = s;
-    ((void(__stdcall*)(void*, uint32_t, void*, uint32_t))vt[0x178 / 4])(dev, 0, &consts, 5);
+    consts.mTime = x;
+    consts.mZero0 = zero;
+    consts.mZero1 = zero;
+    consts.mPulse = s;
+    ((void(__stdcall*)(void*, uint32_t, void*, uint32_t))(*(void***)dev)[0x178 / 4])(dev, 0, consts.mClip, 5);
     uint32_t ps = g_spPSShader;
     if (g_spPSShaderCur != g_spPSShader) {
         void** vt2 = *(void***)g_spRenderDevice;
