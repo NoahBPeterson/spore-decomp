@@ -101,10 +101,10 @@ struct S8 {
         mpEndCap = 0;
         char* xEnd = x.mpEnd;
         char* xBegin = x.mpBegin;
-        int n = xEnd - xBegin;
-        Init(n + 1);
-        MemcpyT(mpBegin, xBegin, (uint32_t)n);
-        mpEnd = mpBegin - xBegin + xEnd;
+        Init((int)(xEnd - xBegin) + 1);
+        char* b = mpBegin;
+        MemcpyT(b, xBegin, (uint32_t)(xEnd - xBegin));
+        mpEnd = b - xBegin + xEnd;
         *mpEnd = 0;
     }
 };
@@ -390,10 +390,10 @@ struct S8_s0068_1f10 {
         mpBegin = 0; mpEnd = 0; mpCap = 0;
         char* xEnd = x.mpEnd;
         char* xBegin = x.mpBegin;
-        int n = xEnd - xBegin;
-        Init(n + 1);
-        MemcpyT(mpBegin, xBegin, (uint32_t)n);
-        mpEnd = mpBegin - xBegin + xEnd;
+        Init((int)(xEnd - xBegin) + 1);
+        char* b = mpBegin;
+        MemcpyT(b, xBegin, (uint32_t)(xEnd - xBegin));
+        mpEnd = b - xBegin + xEnd;
         *mpEnd = 0;
     }
     ~S8_s0068_1f10() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
@@ -1697,15 +1697,50 @@ Iter1 Map1::InsertHint(Iter1 hintIt, const PairC30& value, TrueTag1)
     return Iter1(nNew);
 }
 
-// @ 0x00682740
-VV12::VV12(const VV12& o)
+// VV12's copy constructor as eastl writes it: VectorBase(n, allocator) inline, then
+// mpEnd = uninitialized_copy_ptr(...) through 0x00681ca0, which is uninitialized_copy_impl(generic_iterator first,
+// last, result, tag) returning a generic_iterator in a hidden slot.
+struct Elem_682740 { char mData[0xc4]; };
+struct Tag_682740 {};
+template <typename It> struct GenIter_682740 {
+    It mIterator;
+    GenIter_682740() : mIterator(It()) {}
+    explicit GenIter_682740(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_682740<Elem_682740*> __cdecl UninitCopy_682740(GenIter_682740<const Elem_682740*> first, GenIter_682740<const Elem_682740*> last,
+                                                      GenIter_682740<Elem_682740*> result, Tag_682740 tag);
+static __forceinline Elem_682740* UninitCopyNoTag_682740(const Elem_682740* first, const Elem_682740* last, Elem_682740* result)
 {
-    int n = (int)(o.mpEnd - o.mpBegin) / 0xc4;
-    char* p = n ? (char*)operator new[]((uint32_t)n * 0xc4, (char const*)g_allocTag, 0, 0, (char const*)g_fileEASTL, 0xd1) : 0;
-    mpBegin = p;
-    mpEnd = p;
-    mpCap = p + n * 0xc4;
-    UninitCopy((void**)&mpEnd, o.mpBegin, o.mpEnd, p, (void*)&o);
+    Tag_682740 tag;
+    const GenIter_682740<Elem_682740*> i(UninitCopy_682740(GenIter_682740<const Elem_682740*>(first), GenIter_682740<const Elem_682740*>(last),
+                                                          GenIter_682740<Elem_682740*>(result), tag));
+    return i.base();
+}
+struct VecBase_682740 {
+    Elem_682740* mpBegin;
+    Elem_682740* mpEnd;
+    Elem_682740* mpCapacity;
+    VecBase_682740(unsigned n)
+    {
+        mpBegin = n ? (Elem_682740*)operator new[](n * sizeof(Elem_682740), (char const*)g_allocTag, 0, 0, (char const*)g_fileEASTL, 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~VecBase_682740()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+struct Vec_682740 : VecBase_682740 {
+    Vec_682740(const Vec_682740& x);
+};
+// @ 0x00682740
+Vec_682740::Vec_682740(const Vec_682740& x)
+    : VecBase_682740((unsigned)(x.mpEnd - x.mpBegin))
+{
+    mpEnd = UninitCopyNoTag_682740(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // @ 0x00682800

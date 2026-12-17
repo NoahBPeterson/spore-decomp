@@ -4,3 +4,4 @@
 ../src/game/SPEngine/_at_00700000.cpp  ?PushBack@Vec4b@@QAEXPBH@Z  00700640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??1cCellListObj@@QAE@XZ  00700a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??0SpCellRecord@@QAE@ABU0@@Z  00700290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0CellArrayT_s007003a0@@QAE@PBUSpCellRecord@@I@Z  007003a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -23,3 +23,5 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ?Shift8Out@@YAPAPAUP8@@PAPAU1@PAU1@11@Z  00479c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?CopyM44Range@@YAPAV?$Matrix44Template@M$0A@@fpu@math@rw@@PAV1234@00@Z  0047a9a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?InsertionSort8F2@@YAXPAM0@Z  0047b890  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?IntVectorInsert@IntVec@@QAEXPAHIABH@Z  00478990  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?Insert8@V8@@QAEXPAUP8@@IABU2@@Z  00479830  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

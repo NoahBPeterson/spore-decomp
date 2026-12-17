@@ -4807,15 +4807,14 @@ int FUN_00e59d90(int id)
     char* r = (char*)FUN_00e823a0_s00e5_9640(*(int*)(c + 0x108), obj);
     int v = *(int*)(r + 0xc0);
     if (v != 0) {
-      ((ObjHolder*)obj)->Cleanup();
-      return v;
-    }
-    int mode = *(int*)(r + 0xb4);
-    switch (mode) {
-      case 1: result = 3; break;
-      case 2: result = 1; break;
-      case 3: result = 2; break;
-      case 4: result = 4; break;
+      result = v;
+    } else {
+      switch (*(int*)(r + 0xb4)) {
+        case 1: result = 3; break;
+        case 2: result = 1; break;
+        case 3: result = 2; break;
+        case 4: result = 4; break;
+      }
     }
     ((ObjHolder*)obj)->Cleanup();
   }

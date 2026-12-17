@@ -5858,9 +5858,7 @@ char __fastcall FUN_00bd8f60(cCity* ecx_this, void* edx)
             break;
         }
         cCombatCarrier* o = *it;
-        if (o->i290 > 0 || o->mSlot120.Test() != 0) {
-            r = true;
-        }
+        r = o->i290 > 0 || o->mSlot120.Test() != 0;
         ++it;
     }
     cCombatCarrier** it2 = ecx_this->mBeg354;
@@ -5870,9 +5868,7 @@ char __fastcall FUN_00bd8f60(cCity* ecx_this, void* edx)
             break;
         }
         cCombatCarrier* o = *it2;
-        if (o->i684 > 0 || o->mSlot588.Test() != 0) {
-            r = true;
-        }
+        r = o->i684 > 0 || o->mSlot588.Test() != 0;
         ++it2;
     }
     return r;
@@ -6977,20 +6973,17 @@ void CStub::FUN_00bdbaa0()
         return;
     if (m324 == 0)
         return;
-    void* pts = 0;
+    struct V3 { int x, y, z; };
+    struct Pt { V3 p; float w; int pad; };
+    struct { V3* b; V3* e; V3* c; const char* name; int flags; } pts;
+    pts.b = 0; pts.e = 0; pts.c = 0;
     m324->FillPoints(&pts);
-    int* src = (int*)pts;
-    int* dst = (int*)m70;
-    for (int g = 0; g < 4; ++g) {
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-        *(float*)(dst + 3) = 5.0f;
-        src += 3;
-        dst += 5;
-    }
-    if (pts != 0 && *((int*)pts - 1) != 0)
-        operator delete[](pts);
+    ((Pt*)m70)[0].p = pts.b[0]; ((Pt*)m70)[0].w = 5.0f;
+    ((Pt*)m70)[1].p = pts.b[1]; ((Pt*)m70)[1].w = 5.0f;
+    ((Pt*)m70)[2].p = pts.b[2]; ((Pt*)m70)[2].w = 5.0f;
+    ((Pt*)m70)[3].p = pts.b[3]; ((Pt*)m70)[3].w = 5.0f;
+    if (pts.b != 0 && *((int*)pts.b - 1) != 0)
+        operator delete[](pts.b);
 }
 
 // @ 0x00bdbbb0
@@ -8873,15 +8866,25 @@ InfoRec* CopyInfoRecsBwd(InfoRec* first, InfoRec* last, InfoRec* dst)
     return dst;
 }
 
+// eastl::vector<int> as m1e0/m1e4 hold it; erase is EASTL's memmove-and-shrink
+struct IntVec {
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    int* erase(int* first, int* last) {
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+};
 // @ 0x00be0f20
 void SimData::RemoveOwner()
 {
-    memcpy(m1e0, m1e4, 0);
-    m1e4 += (m1e0 - m1e4);
-    mOwners1f4.erase(mOwners1f4.mpBegin, mOwners1f4.mpEnd);
+    IntVec* const v = (IntVec*)&m1e0;
+    v->erase(v->mpBegin, v->mpEnd);
+    OwnerVec* const owners = &mOwners1f4;
+    owners->erase(owners->mpBegin, owners->mpEnd);
     ((IObj_s00c3_f2d0*)m208)->DoF3d2(0);
-    cGameNounManager_s00bd_fd30* nm = NounManager_s00bd_fd30();            // 0x00b3d300
-    nm->RemoveNoun(m208);                            // 0x00b225d0
+    OwnerLink* const noun = m208;
+    NounManager_s00bd_fd30()->RemoveNoun(noun);
     if (m208) {
         OwnerLink* old = m208;
         m208 = 0;
