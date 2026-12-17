@@ -860,6 +860,17 @@ struct E28Vec {
     E28_s0076_cc00* mCap;     // +8
 
     void insert(E28_s0076_cc00* position, const E28_s0076_cc00* value);   // @ 0x0076cc00
+    void push_back(const E28_s0076_cc00& v)
+    {
+        if (mEnd < mCap) {
+            E28_s0076_cc00* p = mEnd;
+            mEnd = p + 1;
+            if (p)
+                ((AssignThunk*)p)->FUN_0076b1f0(&v);
+        } else {
+            insert(mEnd, &v);
+        }
+    }
 };
 Vector3 gCaptureTranslation;   // zero translation of the capture transform
 rw::math::fpu::Matrix33Template<float, 0> gCaptureRotation;
@@ -1217,39 +1228,38 @@ int Map2380::find()
     return cached;
 }
 
+// By-value float triple: retail copies it with plain dword moves, one load/store pair at a time.
+struct LightVec3_7623 { float x, y, z; };
+
 // @ 0x007623f0
-extern "C" int __cdecl FUN_007623f0(float a, float b, float c, int d, int e, int f) throw(...)
+extern "C" int __cdecl FUN_007623f0(LightVec3_7623 pos, LightVec3_7623 dir) throw(...)
 {
     D3 d3 = FUN_00761300(0);
     int local[4];
     local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     int o = (int)FUN_011fa2d0(local, 0);
-    // {a, b, c, a} packed as one 16-byte store at +0x20.
+    // {x, y, z, x} packed as one 16-byte store at +0x20.
     __m128 packed;
-    packed = _mm_set_ps(a, c, b, a);
-    _mm_storeu_ps((float*)(o + 0x20), packed);
-    *(int*)(o + 0x10) = d;
-    *(int*)(o + 0x14) = e;
-    *(int*)(o + 0x18) = f;
+    packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
+    _mm_store_ps((float*)(o + 0x20), packed);
+    *(LightVec3_7623*)(o + 0x10) = dir;
     return o;
 }
 
 // @ 0x007624c0
-extern "C" int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p7) throw(...)
+extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, float p7) throw(...)
 {
     D3 d3 = FUN_00761300(1);
     int local[4];
     local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     int o = (int)FUN_011fa2d0(local, 1);
-    // {a, b, c, a} packed as one 16-byte store at +0x30.
+    // {x, y, z, x} packed as one 16-byte store at +0x30.
     __m128 packed;
-    packed = _mm_set_ps(a, c, b, a);
-    _mm_storeu_ps((float*)(o + 0x30), packed);
-    *(int*)(o + 0x10) = d;
-    *(int*)(o + 0x14) = e;
-    *(int*)(o + 0x18) = f;
+    packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
+    _mm_store_ps((float*)(o + 0x30), packed);
+    *(LightVec3_7623*)(o + 0x10) = dir;
     if (p7 > g_1538fe8b) {
         *(float*)(o + 4) = p7;
         *(float*)(o + 8) = 1.0f / p7;
@@ -2329,23 +2339,15 @@ void SnapshotWrap::push_back(int a0, int a1, float a2, float a3, float a4, float
     mField50 = a1;
     e.a0 = a0;
     e.a4 = a1;
-    e.f8 = a2;
-    e.fc = a3;
-    e.f10 = a4;
+    struct V3i { float x, y, z; };
+    *(V3i*)&e.f8 = *(const V3i*)&a2;
     e.f14 = a5;
     e.b18 = a7;
     e.b19 = a8;
     e.i1c = a9;
     e.i20 = a10;
     e.i24 = a6;
-    if (mJobs.mEnd < mJobs.mCap) {
-        E28_s0076_cc00* p = mJobs.mEnd;
-        mJobs.mEnd = p + 1;
-        if (p)
-            ((AssignThunk*)p)->FUN_0076b1f0(&e);
-    } else {
-        mJobs.insert(mJobs.mEnd, &e);
-    }
+    mJobs.push_back(e);
 }
 
 // @ 0x0076d6e0
