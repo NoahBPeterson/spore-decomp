@@ -749,17 +749,16 @@ void hkShapePhantom::calcAabb(hkAabb& out)
 // @ 0x0108dc50
 int hkShapePhantom::setShape(hkShape* shape)
 {
-    hkWorld* world = m_world;
-    if (world) {
-        if (world->m_criticalOperationsLockCount != 0) {
-            hkWorldOperationQueued op;
-            op.m_type = 5;                  // SET_PHANTOM_SHAPE
-            op.m_object = this;
-            op.m_arg = shape;
-            world->queueOperation(op);
-            return 0;                       // result: postponed
-        }
-        world->m_criticalOperationsLockCount++;
+    if (m_world && m_world->m_criticalOperationsLockCount != 0) {
+        hkWorldOperationQueued op;
+        op.m_type = 5;                      // SET_PHANTOM_SHAPE
+        op.m_object = this;
+        op.m_arg = shape;
+        m_world->queueOperation(op);
+        return 0;                           // result: postponed
+    }
+    if (m_world) {
+        m_world->m_criticalOperationsLockCount++;
         hkWorldOperationUtil_removePhantomBP(m_world, this);
     }
 
@@ -832,19 +831,23 @@ hkBool hkAabbPhantom::isOverlappingCollidableAdded(const void* c)
     return hkBool(false);
 }
 
+// hkArray::indexOf, inlined
+static __forceinline int hkIndexOf_s0108_de70(void* const* data, int size, const void* t)
+{
+    const int n = size;
+    for (int i = 0; i < n; ++i) {
+        if (data[i] == t) return i;
+    }
+    return -1;
+}
 // @ 0x0108de70
 void hkAabbPhantom::removeOverlappingCollidable(void* c)
 {
-    int idx = -1;
-    int n = m_overlappingCollidables.m_size;
-    for (int i = 0; i < n; ++i) {
-        if (m_overlappingCollidables.m_data[i] == c) { idx = i; break; }
-    }
-    fireCollidableRemoved(c, hkBool(idx >= 0));
+    int idx = hkIndexOf_s0108_de70(m_overlappingCollidables.m_data, m_overlappingCollidables.m_size, c);
+    fireCollidableRemoved(c, idx >= 0);
     if (idx >= 0) {
         // remove-swap-last
-        int last = --m_overlappingCollidables.m_size;
-        m_overlappingCollidables.m_data[idx] = m_overlappingCollidables.m_data[last];
+        m_overlappingCollidables.m_data[idx] = m_overlappingCollidables.m_data[--m_overlappingCollidables.m_size];
     }
 }
 

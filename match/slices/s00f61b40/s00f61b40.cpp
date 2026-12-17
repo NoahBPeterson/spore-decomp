@@ -116,17 +116,21 @@ struct ByteVector {
     unsigned char* mpCapacity;                             // +0x08
     uint32_t mAllocator[2];                                // +0x0c
     void DoInsertValues(unsigned char* pos, unsigned int n, const bool* value);  // 0x004c10e0
+    unsigned char* erase(unsigned char* first, unsigned char* last)
+    {
+        memcpy(first, last, (unsigned int)(mpEnd - last));
+        mpEnd -= (last - first);
+        return first;
+    }
     void resize(unsigned int count)
     {
-        unsigned int size = (unsigned int)(mpEnd - mpBegin);
-        if (count > size) {
+        if (count > (unsigned int)(mpEnd - mpBegin)) {
             bool value = false;
-            DoInsertValues(mpEnd, count - size, &value);
+            DoInsertValues(mpEnd, count - (unsigned int)(mpEnd - mpBegin), &value);
         } else {
-            unsigned char* first = mpBegin + count;
-            unsigned char* last = mpEnd;
-            memcpy(first, last, (unsigned int)(mpEnd - last));
-            mpEnd -= (last - first);
+            unsigned int size = (unsigned int)(mpEnd - mpBegin);
+            (void)size;
+            erase(mpBegin + count, mpEnd);
         }
     }
 };
@@ -565,11 +569,17 @@ void cParticleEffect::Update(float dt, float t, cParticleStats* stats)
 
 // Assigns a map reference-counted interface pointer, AddRef'ing the new object before the old one
 // is released. A resource id pair of all-ones means "not bound", so the slot is left alone.
+struct MapKeyPE {
+    uint32_t a, b;
+    MapKeyPE(uint32_t ia, uint32_t ib) : a(ia), b(ib) {}
+    bool IsNull() const { return (a & b) == 0xffffffff; }
+};
 static void AssignMapRef(cIMap*& slot, cIEffectsManager* mgr, uint32_t idA, uint32_t idB)
 {
-    if ((idA & idB) == 0xffffffff)
+    MapKeyPE k(idA, idB);
+    if (k.IsNull())
         return;
-    cIMap* p = mgr->CreateMap(idA, idB);
+    cIMap* p = mgr->CreateMap(k.a, k.b);
     cIMap* old = slot;
     if (p == old)
         return;
@@ -579,6 +589,8 @@ static void AssignMapRef(cIMap*& slot, cIEffectsManager* mgr, uint32_t idA, uint
     if (old)
         old->Release();
 }
+
+static inline void CopyBoxUL(BoundingBox& dst, const BoundingBox& src) { dst.upper = src.upper; dst.lower = src.lower; }
 
 // @ 0x00f62580
 void cParticleEffect::Init(cIEffectsManager* mgr)
@@ -601,9 +613,7 @@ void cParticleEffect::Init(cIEffectsManager* mgr)
         mfDirectionW = 0.0f;
     }
 
-    const BoundingBox& srcVolume = mpDesc->mEmitVolume;
-    mEmissionVolume.upper = srcVolume.upper;
-    mEmissionVolume.lower = srcVolume.lower;
+    CopyBoxUL(mEmissionVolume, mpDesc->mEmitVolume);
 
     mfMaxParticleSize = mpDesc->mSizeCurve.mpBegin[0];
     for (uint32_t i = 1; i < mpDesc->mSizeCurve.size(); ++i) {
@@ -631,10 +641,11 @@ void cParticleEffect::Init(cIEffectsManager* mgr)
 
     mSurfaceRecs.erase(mSurfaceRecs.mpBegin, mSurfaceRecs.mpEnd);
 
-    if (mpDesc->mEffectList.mpBegin != mpDesc->mEffectList.mpEnd) {
+    EffectListVector* effects = &mpDesc->mEffectList;
+    if (effects->mpBegin != effects->mpEnd) {
         int count = 0;
         int total = 0;
-        BuildSurfaceRecs(mgr, &mpDesc->mEffectList, &mSurfaceRecs, &count, &total, &mbHaveSurfacePin);
+        BuildSurfaceRecs(mgr, effects, &mSurfaceRecs, &count, &total, &mbHaveSurfacePin);
         mbAttached = false;
         mSurfaceStateData.resize(count);
     } else {

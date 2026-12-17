@@ -502,32 +502,27 @@ hkResult hkMemoryStreamReader::rewindToMark()
 // @ 0x01080170
 hkResult hkMemoryStreamReader::seek(int offset, SeekWhence whence)
 {
-	int pos = offset;
-	if (whence != 0)
+	int absOffset = -1;
+	switch (whence)
 	{
-		if (whence == 1)
-		{
-			pos = m_pos + offset;
-		}
-		else
-		{
-			pos = -1;
-			if (whence == 2)
-				pos = m_length - offset;
-		}
+		case 0: absOffset = offset; break;
+		case 1: absOffset = m_pos + offset; break;
+		case 2: absOffset = m_length - offset; break;
+		default: break;
 	}
-	if (pos >= 0)
+	hkResult result = HK_SUCCESS;
+	if (absOffset < 0)
 	{
-		if (pos <= m_length)
-		{
-			m_pos = pos;
-			return HK_SUCCESS;
-		}
-		m_pos = m_length;
-		return HK_FAILURE;
+		absOffset = 0;
+		result = HK_FAILURE;
 	}
-	m_pos = 0;
-	return HK_FAILURE;
+	else if (absOffset > m_length)
+	{
+		absOffset = m_length;
+		result = HK_FAILURE;
+	}
+	m_pos = absOffset;
+	return result;
 }
 
 // @ 0x010801d0
@@ -643,16 +638,13 @@ const hkClassMember& hkClass::getDeclaredMember(int index) const
 // @ 0x010803c0
 const hkClassMember* hkClass::getMemberByName(const char* name) const
 {
-	int i = 0;
-	for (;;)
+	for (int i = 0; i < getNumMembers(); i++)
 	{
-		if (getNumMembers() <= i)
-			return 0;
-		const hkClassMember* m = &getMember(i);
-		if (hkString::strCmp(m->m_name, name) == 0)
-			return m;
-		i++;
+		const hkClassMember& m = getMember(i);
+		if (hkString::strCmp(m.getName(), name) == 0)
+			return &m;
 	}
+	return 0;
 }
 // --- equivalence checker address annotations
     extern unsigned int g_hkThreadMemoryTls; // 0x016e4174

@@ -53,10 +53,14 @@ extern unsigned long g_hkThreadMemoryTls;                    // 0x016e4174
 
 class hkThreadMemory { public:                                      // TLS object
     hkUint8  pad00[0x20];
-    char*    m_stack;                                        // +0x20
-    hkUint8  pad24[0x2c - 0x24];
-    char*    m_stackEnd;                                     // +0x2c
-    int getStackAvailable() const { return (int)(m_stackEnd - m_stack) - 0x10; }
+    struct Stack {
+        char*  m_current;                                    // +0x20
+        Stack* m_prev;                                       // +0x24
+        char*  m_base;                                       // +0x28
+        char*  m_end;                                        // +0x2c
+    };
+    Stack    m_stack;                                        // +0x20
+    int getStackAvailable() const { const Stack& s = m_stack; return (int)(s.m_end - s.m_current) - 0x10; }
     void deallocateChunk(void* p, int size, int cls);        // 0x0107db10
 };
 
@@ -234,8 +238,8 @@ hkUint32 hkDiscreteSimulation::stepDeltaTime(hkWorld* world, hkReal frameDeltaTi
     hkThreadMemory* threadMem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
     if (maxIsland > threadMem->getStackAvailable()) {
         int freeMem = g_hkMemory->m_memoryAvailable + g_hkMemory->m_memoryUsed;
-        freeMem = (freeMem < g_hkMemory->m_criticalMemorySize)
-                    ? (g_hkMemory->m_criticalMemorySize - freeMem) : 0;
+        freeMem = (g_hkMemory->m_criticalMemorySize <= freeMem)
+                    ? 0 : (g_hkMemory->m_criticalMemorySize - freeMem);
         if (maxIsland > freeMem) {
             g_hkMemory->m_outOfMemoryFlag = 1;
             HK_TIMER_END();

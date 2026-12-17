@@ -212,8 +212,22 @@ struct hkQueueHdr
 	int m_head;                                   // +0x0c
 	int m_tail;                                   // +0x10
 	int m_count;                                  // +0x14
+	hkQueueHdr() : m_data(0), m_size(0), m_capacity(0), m_head(0), m_tail(0), m_count(0) {}
+	void reserve(int n)
+	{
+		int cap = m_capacity;
+		if (cap < n)
+			cap = n;
+		if (m_data != 0) {
+			hkMemory* mem = g_hkMemoryInstance;
+			mem->deallocateChunk((void*)m_data, m_size << 7, 0x14);
+		}
+		m_data = (int)g_hkMemoryInstance->allocateChunk(cap << 7, 0x14);
+		m_size = cap;
+	}
 };
 
+inline void* operator new(unsigned int, void* p) { return p; }
 struct JobQueueDynamicData
 {
 	int        m_w00;                             // +0x00
@@ -222,6 +236,7 @@ struct JobQueueDynamicData
 	int        m_w0c;                             // +0x0c
 	hkQueueHdr m_queues[3];                       // +0x10..+0x57
 
+	__forceinline JobQueueDynamicData() {}
 	~JobQueueDynamicData();                       // 0x010a59b0
 };
 
@@ -253,29 +268,14 @@ hkJobQueue* hkJobQueue::ctor()
 	m_semB.ctor(0, 0x3e8);
 	m_byte44 = 0;
 
-	JobQueueDynamicData* d = (JobQueueDynamicData*)hkChunkAlloc(0x60);
-	if (d != 0) {
-		d->m_queues[0].m_data = 0; d->m_queues[0].m_size = 0; d->m_queues[0].m_capacity = 0;
-		d->m_queues[0].m_head = 0; d->m_queues[0].m_tail = 0; d->m_queues[0].m_count = 0;
-		d->m_queues[1].m_data = 0; d->m_queues[1].m_size = 0; d->m_queues[1].m_capacity = 0;
-		d->m_queues[1].m_head = 0; d->m_queues[1].m_tail = 0; d->m_queues[1].m_count = 0;
-		d->m_queues[2].m_data = 0; d->m_queues[2].m_size = 0; d->m_queues[2].m_capacity = 0;
-		d->m_queues[2].m_head = 0; d->m_queues[2].m_tail = 0; d->m_queues[2].m_count = 0;
-	}
-	m_dynamic40 = d;
+	void* mem = hkChunkAlloc(0x60);
+	m_dynamic40 = mem ? new (mem) JobQueueDynamicData() : 0;
 
 	m_dynamic40->m_w04 = 0;
 	m_dynamic40->m_w08 = 0;
 	m_dynamic40->m_w00 = 0;
 
-	int cap = m_dynamic40->m_queues[1].m_capacity;
-	if (cap < 0x80)
-		cap = 0x80;
-	if (m_dynamic40->m_queues[1].m_data != 0)
-		g_hkMemoryInstance->deallocateChunk((void*)m_dynamic40->m_queues[1].m_data,
-		                                    m_dynamic40->m_queues[1].m_size << 7, 0x14);
-	m_dynamic40->m_queues[1].m_data = (int)g_hkMemoryInstance->allocateChunk(cap << 7, 0x14);
-	m_dynamic40->m_queues[1].m_size = cap;
+	m_dynamic40->m_queues[1].reserve(0x80);
 
 	m_b50 = 3; m_b51 = 0; m_b52 = 1; m_b53 = 2; m_b54 = 3;
 	m_b55 = 1; m_b56 = 0; m_b57 = 2; m_b58 = 1; m_b59 = 2;
