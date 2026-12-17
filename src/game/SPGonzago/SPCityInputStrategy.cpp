@@ -1267,45 +1267,28 @@ struct HeapElemRef {
     operator AutoRefCount*() const { return mpObject; }
 };
 }
+void __cdecl FUN_00cf1380(void** pHeap, i32 top, i32 position, SP::HeapElemRef value, CityElemCompare compare); // the caller's view (FUN_00cf1ca0 below)
+// the comparator is the distance functor around a Vector3 whose copy ctor is memberwise
+struct CityHeapPos { float x, y, z; CityHeapPos(const CityHeapPos& v) : x(v.x), y(v.y), z(v.z) {} };
+struct CityHeapCompare {
+    CityHeapPos mPos;
+    bool operator()(const SP::HeapElemRef& a, const SP::HeapElemRef& b) {
+        return ((const CityElemCompare*)this)->FUN_00ac0730(a.mpObject ? (CityElemKey*)((char*)a.mpObject + 0x34) : 0, b.mpObject ? (CityElemKey*)((char*)b.mpObject + 0x34) : 0);
+    }
+};
 // @ 0x00cf1380
-void __cdecl FUN_00cf1380(void** pHeap, i32 top, i32 position, SP::HeapElemRef value,
-                          CityElemCompare compare)
+void __cdecl FUN_00cf1380(SP::HeapElemRef* first, int topPosition, int position, SP::HeapElemRef value, CityHeapCompare compare)
 {
-    void* pValue = value.mpObject;
-    i32 hole = position;
-    i32 iParent = (hole - 1) >> 1;
-    if (hole > top)
-    {
-        do
-        {
-        u8 less = compare(ElemKey(pHeap[iParent]),
-                          ElemKey(pValue));
-        if (!less)
-            break;
-        void* a = pHeap[iParent];
-        void* b = pHeap[hole];
-        if (a != b)
-        {
-            if (a)
-                (**(void (__thiscall***)(void*))a)(a);
-            pHeap[hole] = a;
-            if (b)
-                Release(b);
-        }
-        hole = iParent;
-        iParent = (hole - 1) >> 1;
-        } while (hole > top);
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    void* b = pHeap[hole];
-    if (pValue != b)
-    {
-        if (pValue)
-            (**(void (__thiscall***)(void*))pValue)(pValue);
-        pHeap[hole] = pValue;
-        if (b)
-            Release(b);
-    }
+    *(first + position) = value;
 }
+
 
 
 

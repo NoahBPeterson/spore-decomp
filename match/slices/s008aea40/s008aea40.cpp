@@ -138,7 +138,7 @@ int32 fnt_RoundToGrid(fnt_Ctx* ctx, int32 d, int32 c);   // 0x008ac040
 int32 fnt_Super45Round(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac100
 int32 fnt_GetCVTScale(fnt_Ctx* ctx);                     // 0x008ac370
 void  fnt_ChangeCvt(fnt_Ctx* ctx, fnt_Zone* unused, int32 idx, int32 delta); // 0x008ac460
-void  fnt_SetRoundValues();  // 0x008ad190 (ctx in eax, period in edx, flag on stack)
+void  fnt_SetRoundValues(fnt_Ctx* ctx, int32 period, int flag);   // 0x008ad190 (link /LTCG: ctx in eax, period in edx, flag on stack)
 __declspec(noreturn) fnt_FuncDef* fnt_Error(fnt_Ctx* ctx); // 0x008abf90
 }
 
@@ -719,13 +719,7 @@ void fnt_Round1(fnt_Ctx* ctx)
     ctx->stackTop--;
     int32 value = ctx->stackTop[0];
     fnt_RoundState* rnd = (fnt_RoundState*)((uint8*)ctx->state + 0x58);
-    __asm {
-        mov eax, ctx
-        mov edx, value
-        push 1
-        call fnt_SetRoundValues
-        add esp, 4
-    }
+    fnt_SetRoundValues(ctx, value, 1);
     rnd->roundFn = fnt_RoundToGridX;
 }
 
@@ -735,12 +729,6 @@ void fnt_Round0(fnt_Ctx* ctx)
     ctx->stackTop--;
     int32 value = ctx->stackTop[0];
     fnt_RoundState* rnd = (fnt_RoundState*)((uint8*)ctx->state + 0x58);
-    __asm {
-        mov eax, ctx
-        mov edx, value
-        push 0
-        call fnt_SetRoundValues
-        add esp, 4
-    }
+    fnt_SetRoundValues(ctx, value, 0);
     rnd->roundFn = fnt_Super45Round;
 }

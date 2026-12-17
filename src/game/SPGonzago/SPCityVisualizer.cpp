@@ -4755,10 +4755,21 @@ virtual void v54();
     virtual void Commit();                                 // 0x58
 };
 AudioSystem_s00d5_a260* GetSystemAT_s00d5_a260();                                // 0x00a206f0
+void* __cdecl memcpy_thunk_d5adf0(void* dst, const void* src, unsigned int n);   // 0x011e0744 (the memcpy thunk)
+// eastl::vector<uint32_t> of sound handles.
 struct SoundHandleList
 {
-    int mBegin;                                            // +0x00
-    int mEnd;                                              // +0x04
+    u32_s00d5_a260* mBegin;                                // +0x00
+    u32_s00d5_a260* mEnd;                                  // +0x04
+    int size() const { return (int)(mEnd - mBegin); }
+    u32_s00d5_a260& operator[](int n) { return mBegin[n]; }
+    u32_s00d5_a260* erase(u32_s00d5_a260* first, u32_s00d5_a260* last)
+    {
+        memcpy_thunk_d5adf0(first, last, (unsigned int)((char*)mEnd - (char*)last));
+        mEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mBegin, mEnd); }
 };
 namespace SP
 {
@@ -5982,45 +5993,44 @@ void __cdecl FUN_00d58700(void** lo, void** hi, void* ctx)
     } while (p != hi);
 }
 
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4); the comparator is the
+// distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_00d587e0 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00d587e0 {
+    HeapObj_00d587e0* mpObject;
+    HeapRef_00d587e0(const HeapRef_00d587e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00d587e0() { if (mpObject) mpObject->Release(); }
+    HeapRef_00d587e0& operator=(const HeapRef_00d587e0& x) { return operator=(x.mpObject); }
+    HeapRef_00d587e0& operator=(HeapObj_00d587e0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00d587e0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct HeapPos_00d587e0 { float x, y, z; HeapPos_00d587e0(const HeapPos_00d587e0& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_00d587e0 {
+    HeapPos_00d587e0 mPos;
+    bool operator()(const HeapRef_00d587e0& a, const HeapRef_00d587e0& b) {
+        return ((ThisCall*)this)->FUN_00ac0730(a.mpObject ? (char*)a.mpObject + 0xc0 : 0, b.mpObject ? (char*)b.mpObject + 0xc0 : 0) != 0;
+    }
+};
 // @ 0x00d587e0
-void __fastcall FUN_00d587e0(void* self, void* /*edx*/, void** base, s32 lo, s32 hi, void* v)
+void __cdecl FUN_00d587e0(HeapRef_00d587e0* first, int topPosition, int position, HeapRef_00d587e0 value, HeapCmp_00d587e0 compare)
 {
-  (void)self;
-  char cmp;   // the empty comparator object
-  void** arr = base;
-  while (hi > lo) {
-    s32 parent = (hi - 1) >> 1;
-    void* a = (v == 0) ? 0 : (char*)v + 0xc0;
-    void* up = arr[parent];
-    void* b = (up == 0) ? 0 : (char*)up + 0xc0;
-    if (((ThisCall*)&cmp)->FUN_00ac0730(b, a) == 0) break;
-    void* pv = arr[parent];
-    void* cur = arr[hi];
-    if (pv != cur) {
-      if (pv != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)pv + 0))(pv);
-      }
-      arr[hi] = pv;
-      if (cur != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-      }
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    hi = parent;
-  }
-  void* cur = arr[hi];
-  if (v != cur) {
-    if (v != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
-    }
-    arr[hi] = v;
-    if (cur != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-    }
-  }
-  if (v != 0) {
-    (*(void(__thiscall**)(void*))(*(void***)v + 1))(v);
-  }
+    *(first + position) = value;
 }
+
 
 // @ 0x00d588a0
 namespace SP {
@@ -7129,29 +7139,19 @@ Vec4* Vec4Vector::insert(Vec4* pos, const Vec4& value)
 // @ 0x00d5adf0
 void SP::StopAndClearSoundList(SoundHandleList* handles)
 {
-    int i = 0;
-    u32_s00d5_a260 handle;
-    if (((handles->mEnd - handles->mBegin) & ~3) > 0)
+    for (int i = 0; i < handles->size(); ++i)
     {
-        do
+        const u32_s00d5_a260 handle = (*handles)[i];
+        AudioSystem_s00d5_a260* audio = GetSystemAT_s00d5_a260();
+        if (audio)
         {
-            handle = ((u32_s00d5_a260*)handles->mBegin)[i];
-            AudioSystem_s00d5_a260* audio = GetSystemAT_s00d5_a260();
-            if (audio)
-            {
-                audio->Begin(0x347536b);
-                audio->SetParam(0x3475385, handle);
-                audio->SetParam(0x34753a0, 0);
-                audio->Commit();
-            }
-            i++;
-        } while (i < (handles->mEnd - handles->mBegin) >> 2);
+            audio->Begin(0x347536b);
+            audio->SetParam(0x3475385, handle);
+            audio->SetParam(0x34753a0, 0);
+            audio->Commit();
+        }
     }
-
-    u32_s00d5_a260* last = (u32_s00d5_a260*)handles->mEnd;
-    u32_s00d5_a260* first = (u32_s00d5_a260*)handles->mBegin;
-    memcpy(first, last, (char*)last - (char*)last);
-    handles->mEnd += -((((int)last - (int)first) >> 2)) * 4;
+    handles->clear();
 }
 
 // @ 0x00d5ae80
@@ -7803,9 +7803,63 @@ void FUN_00d5ccf0(void)
 void FUN_00d5cfd0(void)
 {}
 
+// Local views for cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle.
+struct cAbandonVec3 {
+    float x, y, z;
+    cAbandonVec3() {}
+    cAbandonVec3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+    cAbandonVec3(const cAbandonVec3& o) : x(o.x), y(o.y), z(o.z) {}
+    cAbandonVec3 operator*(float f) const { return cAbandonVec3(x * f, y * f, z * f); }
+};
+struct cAbandonLocomotion {                                // citizen +0x34
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const cAbandonVec3& ToWorld(cAbandonVec3 v);   // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11();
+    virtual bool IsActive();                               // +0x48
+    cAbandonVec3* GetVelocity();                           // 0x00d20610
+};
+struct cAbandonPlacer {                                    // citizen +0x508
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual int Place(cAbandonVec3 v);                     // +0x10
+};
+struct cAbandonCitizen {
+    char pad00[0x34];
+    cAbandonLocomotion mLocomotion;                        // +0x34
+    char pad38[0x508 - 0x38];
+    cAbandonPlacer mPlacer;                                // +0x508
+    char pad50c[0xb1c - 0x50c];
+    int mnVehicleKind;                                     // +0xb1c
+    int mnCitizenKind;                                     // +0xb20
+    char padb24[0xd04 - 0xb24];
+    int mnBusy;                                            // +0xd04
+};
+struct cAbandonedCitizenVisualizer {
+    void Spawn(int kind, int flags, int placement);        // 0x00d5cfd0
+    void MakeCitizensAbandonVehicle(cAbandonCitizen* pCitizen);
+};
+extern const float kQuarter;                               // 0x013eb8a0
+
 // @ 0x00d5d360
-void FUN_00d5d360(void)
-{}
+void cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle(cAbandonCitizen* pCitizen)
+{
+    if (!pCitizen->mLocomotion.IsActive() || pCitizen->mnBusy != 0)
+        return;
+    int flags;
+    switch (pCitizen->mnCitizenKind) {
+    case 0: flags = 4; break;
+    case 1: flags = 4; break;
+    default: flags = 4; break;
+    }
+    switch (pCitizen->mnVehicleKind) {
+    case 1: flags = 5; break;
+    case 2: flags = 5; break;
+    }
+    cAbandonVec3 v = *pCitizen->mLocomotion.GetVelocity() * kQuarter;
+    Spawn(2, flags, pCitizen->mPlacer.Place(pCitizen->mLocomotion.ToWorld(v)));
+}
 
 // @ 0x00d5d430
 void FUN_00d5d430(void)
