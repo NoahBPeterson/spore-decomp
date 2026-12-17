@@ -1764,39 +1764,41 @@ int VariantToString(const unsigned short* srcArg, int n, unsigned short sep, voi
 namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetVariant8(const unsigned short* p) throw()
 {
-    Variant_s0093_d740* v = this;
-    if (v->mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, v, 0, 0, 0, 0);
-        if ((v->mFlags & 2) == 0) { v->mTypeId = 0; v->mFlags = 0; }
+    if (mFlags & 4) {
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
-    unsigned short f = v->mFlags & 2;
-    if (f != 0 && v->mTypeId != 8) { v->Construct(8, 0, p, 2, 1); return v; }
-    v->value0w = *p;
-    v->mFlags = f; v->mTypeId = 8;
-    return v;
+    if ((mFlags & 2) && mTypeId != 8) { Construct(8, 0, p, 2, 1); return this; }
+    const unsigned short flags = mFlags & 2;
+    const unsigned short v = *p;
+    value0w = v;
+    mTypeId = 8;
+    mFlags = flags;
+    return this;
 }
 }  // namespace EA
 
+extern "C" void EAllocAndZero(void* dst, int zero, unsigned size);  // 0x011e073e
+struct ShortKeyHashNode { uint32_t mKey0; uint16_t mKey4; uint16_t mPad6; uint32_t mPad8; ShortKeyHashNode* mpNext; };
 // @ 0x0093dcc0
 void HashTable::Rehash(unsigned n)
 {
     unsigned int size = n * 4;
     char* buckets = (char*)operator new[](size + 4, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
-    buckets[size] = (char)0xff;
-    *(unsigned int*)(buckets + size) = 0xffffffff;
+    EAllocAndZero(buckets, 0, size);
+    *(unsigned int*)(buckets + n * 4) = 0xffffffff;
     for (unsigned i = 0; i < mnBucketCount; ++i) {
-        int* node = (int*)mpBuckets[i];
-        while (node) {
-            unsigned b = ((unsigned)*(unsigned short*)((char*)node + 4) + (unsigned)node[0]) % n;
-            mpBuckets[i] = node[3];
-            node[3] = *(int*)(buckets + b * 4);
-            *(int**)(buckets + b * 4) = node;
-            node = (int*)mpBuckets[i];
+        ShortKeyHashNode* pNode;
+        while ((pNode = (ShortKeyHashNode*)mpBuckets[i]) != 0) {
+            const unsigned b = ((unsigned)pNode->mKey4 + pNode->mKey0) % n;
+            mpBuckets[i] = (unsigned int)pNode->mpNext;
+            pNode->mpNext = *(ShortKeyHashNode**)(buckets + b * 4);
+            *(ShortKeyHashNode**)(buckets + b * 4) = pNode;
         }
     }
     if (mnBucketCount > 1) operator delete[](mpBuckets);
-    mpBuckets = (unsigned int*)buckets;
     mnBucketCount = n;
+    mpBuckets = (unsigned int*)buckets;
 }
 
 // @ 0x0093dd80

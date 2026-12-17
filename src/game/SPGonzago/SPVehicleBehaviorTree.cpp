@@ -2475,23 +2475,24 @@ void* AdjustThunk_00b5b5d0::FUN_00b5b5d0_adjust(unsigned id)
     return 0;
 }
 
+struct CursorRef { cSpatialObject_s00dc_2720* mpPtr; };   // by value, no count of its own
 // @ 0x00dc2e40
-cSpatialObject_s00dc_2720** FUN_00dc2e40(cSpatialObject_s00dc_2720** first, cSpatialObject_s00dc_2720** last, cSpatialObject_s00dc_2720* cursor, AgentDistanceCompare pred)
+cSpatialObject_s00dc_2720** FUN_00dc2e40(cSpatialObject_s00dc_2720** first, cSpatialObject_s00dc_2720** last, CursorRef cursor, AgentDistanceCompare pred)
 {
     for (;;) {
-        while (pred.FUN_00ac0730(ObjectSpatial(*first), ObjectSpatial(cursor)))
+        while (pred.FUN_00ac0730(ObjectSpatial(*first), ObjectSpatial(cursor.mpPtr)))
             ++first;
         do {
             --last;
-        } while (pred.FUN_00ac0730(ObjectSpatial(cursor), ObjectSpatial(*last)));
+        } while (pred.FUN_00ac0730(ObjectSpatial(cursor.mpPtr), ObjectSpatial(*last)));
 
         if (first >= last)
             break;
         FUN_00b2af00(first, last);
         ++first;
     }
-    if (cursor)
-        cursor->Release();
+    if (cursor.mpPtr)
+        cursor.mpPtr->Release();
     return first;
 }
 

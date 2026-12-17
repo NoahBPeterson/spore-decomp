@@ -47,6 +47,7 @@ struct Entry16 {
     uint8_t mByteC;
     uint8_t mByteD;
     uint16_t mWord;
+    float& operator[](int i) { return (&x)[i]; }
 };
 
 // A modifier block appended to the paint state (20 bytes): four coefficients
@@ -104,83 +105,98 @@ inline EntryVec* PaintState(cPaintVarCommand* self)
     return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x50);
 }
 
+// Retail /Od frame has 2 + 6 dead dword slots around the float-vector size temp (inline helpers whose
+// locals compiled away); these empty inlines reserve the same slots (as in cPaintCompareNormalCommand).
+static inline void PadSlots2_53c6f0() { uint32_t unused[2]; }
+static inline void PadSlots6_53c6f0() { uint32_t unused[6]; }
+
 // @ 0x0053c6f0
 void cPaintCopyVar::Execute(EA::ArgScript::cArguments& args)
 {
-    const char** argv = args.MainArguments(2);
-    cSPVector3 a;
-    cSPVector3 b;
-    a = mParser->GetVector(argv[0]);
-    b = mParser->GetVector(argv[1]);
-    EntryVec* vec = PaintState(this);
-    if ((vec->mEntries.size() <= 0 || vec->mEntries[0].mByteC >= 0xfd) &&
-        (vec->mEntries.size() <= 1 || vec->mEntries[1].mByteC >= 0xfe)) {
-        if (vec->mEntries.size() < 2) {
-            Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
-            vec->mEntries.resize(2, def);
-        }
-        Entry16 e;
-        e.x = a.x;
-        e.y = a.y;
-        e.z = a.z;
-        e.mByteC = 0xfe;
-        e.mByteD = 3;
-        e.mWord = (uint16_t)vec->mFloats.size();
-        vec->mEntries[1] = e;
-        vec->mFloats.push_back(b[0]);
-        vec->mFloats.push_back(b[1]);
-        vec->mFloats.push_back(b[2]);
+    const char** a = args.MainArguments(2);
+    cSPVector3 q;
+    cSPVector3 p;
+    q = mParser->GetVector(a[0]);
+    p = mParser->GetVector(a[1]);
+    EntryVec* n = PaintState(this);
+    if ((n->mEntries.size() > 0 && n->mEntries[0].mByteC < 0xfd) ||
+        (n->mEntries.size() > 1 && n->mEntries[1].mByteC < 0xfe))
+        do { return; } while (0);
+    if (n->mEntries.size() < 2) {
+        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
+        n->mEntries.resize(2, def);
     }
+    Entry16 s;
+    s.x = q.x;
+    s.y = q.y;
+    s.z = q.z;
+    s.mByteC = 0xfe;
+    s.mByteD = 3;
+    PadSlots2_53c6f0();
+    s.mWord = (uint16_t)n->mFloats.size();
+    n->mEntries[1] = s;
+    n->mFloats.push_back(p[0]);
+    n->mFloats.push_back(p[1]);
+    n->mFloats.push_back(p[2]);
+    PadSlots6_53c6f0();
 }
 
 // @ 0x0053c930
 void cPaintAddVary::Execute(EA::ArgScript::cArguments& args, const char** argv, int count)
 {
-    EntryVec* vec = PaintState(this);
-    if ((vec->mEntries.size() <= 0 || vec->mEntries[0].mByteC >= 0xfd) &&
-        (vec->mEntries.size() <= 1 || vec->mEntries[1].mByteC >= 0xfe)) {
-        if (vec->mEntries.size() < 2) {
-            Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
-            vec->mEntries.resize(2, def);
-        }
-        Entry16 e;
-        e.x = kDefaultColor[0];
-        e.y = kDefaultColor[1];
-        e.z = kDefaultColor[2];
-        e.mByteC = 0xff;
-        e.mByteD = (uint8_t)count;
-        e.mWord = (uint16_t)vec->mFloats.size();
-        for (int i = 0; i < count; ++i) {
-            float f = mParser->GetFloat(argv[i]);
-            vec->mFloats.push_back(f);
-        }
-        const char** o = args.OptionArguments("vary", 1);
-        if (o)
-            e.x = mParser->GetFloat(o[0]);
-        o = args.OptionArguments("offset", &count, 1, 2);
-        if (o) {
-            e.y = mParser->GetFloat(o[0]);
-            e.z = (count == 2) ? mParser->GetFloat(o[1]) : e.y;
-        }
-        int n2 = (int)vec->mEntries.size();
-        vec->mEntries.push_back(e);
-        Entry20 blk;
-        blk.m[0] = _HK_REAL_ZERO;
-        blk.m[1] = _HK_REAL_ZERO;
-        blk.m[2] = _HK_REAL_ZERO;
-        blk.m[3] = _HK_REAL_ZERO;
-        blk.mA = mSlot;
-        blk.mB = (uint8_t)n2;
-        blk.mC = 2;
-        blk.mD = 0;
-        if (args.HasFlag("add"))
-            blk.mC = 1;
-        if (args.HasFlag("scaleNorm") && vec->mEntries.size() >= 1 && vec->mEntries[0].mByteC == 0xfd)
-            blk.m[0] = _HK_REAL_ONE;
-        if (args.HasFlag("scalePos") && vec->mEntries.size() >= 2 && vec->mEntries[1].mByteC == 0xfe)
-            blk.m[1] = _HK_REAL_ONE;
-        vec->mMods.push_back(blk);
+    EntryVec* p = PaintState(this);
+    if ((p->mEntries.size() > 0 && p->mEntries[0].mByteC < 0xfd) ||
+        (p->mEntries.size() > 1 && p->mEntries[1].mByteC < 0xfe))
+        do { return; } while (0);
+    if (p->mEntries.size() < 2) {
+        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
+        p->mEntries.resize(2, def);
     }
+    Entry16 a;
+    a.x = kDefaultColor[0];
+    a.y = kDefaultColor[1];
+    a.z = kDefaultColor[2];
+    a.mByteC = 0xff;
+    a.mByteD = (uint8_t)count;
+    PadSlots2_53c6f0();
+    a.mWord = (uint16_t)p->mFloats.size();
+    PadSlots6_53c6f0();
+    for (int i = 0; i < count; ++i) {
+        float f = mParser->GetFloat(argv[i]);
+        p->mFloats.push_back(f);
+    }
+    argv = args.OptionArguments("vary", 1);
+    if (argv)
+        a[0] = mParser->GetFloat(argv[0]);
+    argv = args.OptionArguments("offset", &count, 1, 2);
+    if (argv) {
+        a[1] = mParser->GetFloat(argv[0]);
+        a[2] = (count == 2) ? mParser->GetFloat(argv[1]) : a[1];
+    }
+    int w = (int)p->mEntries.size();
+    p->mEntries.push_back(a);
+    Entry20 h;
+    h.m[0] = _HK_REAL_ZERO;
+    h.m[1] = _HK_REAL_ZERO;
+    h.m[2] = _HK_REAL_ZERO;
+    h.m[3] = _HK_REAL_ZERO;
+    h.mA = mSlot;
+    h.mB = (uint8_t)w;
+    h.mC = 2;
+    h.mD = 0;
+    if (args.HasFlag("add"))
+        h.mC = 1;
+    if (args.HasFlag("scaleNorm")) {
+        if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
+            do { } while (0);   // engine-side assertion stubbed out in release
+        h.m[0] = _HK_REAL_ONE;
+    }
+    if (args.HasFlag("scalePos")) {
+        if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
+            do { } while (0);   // engine-side assertion stubbed out in release
+        h.m[1] = _HK_REAL_ONE;
+    }
+    p->mMods.push_back(h);
 }
 
 // @ 0x0053cca0

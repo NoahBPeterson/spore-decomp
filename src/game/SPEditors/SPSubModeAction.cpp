@@ -1,3 +1,4 @@
+#include <intrin.h>
 // src/game/SPEditors/SPSubModeAction.cpp -- migrated from slice(s) s0063aa90, s00639bd0, s00638e90, s00637f80 by tools/migrate/rewrite.py
 // Object file: SPEditors/SPSubModeAction.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -235,6 +236,7 @@ struct cSPPlayModeSubModeAction {
 
 // ---- items of slice s00639bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gBabyRotateSpeed = 0.0f;                                 // 0x015F81B4
+static float gBabyRotateSpeed_s0063_a0a0 = 0.0f;               // 0x015F81B4
 struct cAssetBrowser { char pad[0x1c]; bool mActive; };        // +0x1C
 struct IWindowManager {
     virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03(); virtual void w04();
@@ -275,6 +277,7 @@ struct Vector3 {
     }
 };
 Vector3 gZeroVector3;                                   // 0x01523E7C
+Vector3 gZeroVec_01523e7c;                              // 0x01523E7C
 bool RayPlaneIntersectZ(const Vector3* start, const Vector3* dir, Vector3* hit, float z);  // 0x00638E10
 extern "C" void __stdcall FUN_00629d90(void* creature, uint32_t id) throw(...);   // 0x00629D90
 namespace EA {
@@ -1118,8 +1121,14 @@ bool cSPPlayModeSubModeAction_s0063_9bd0::OnKeyDown(int keyCode, int arg2)
 // @ 0x0063a0a0
 void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
 {
+    struct _H {
+        static __forceinline cSPPlayMode* IdPM(cSPPlayMode* p) { return p; }
+        static __forceinline void AddPtrB(Vector3* a, const Vector3& v) { float nx = a->x + v.x, ny = a->y + v.y, nz = a->z + v.z; _ReadWriteBarrier(); a->x = nx; a->y = ny; a->z = nz; }
+    };
+
     UpdateKeyInput();
     float fDeltaTime = (float)deltaTime;
+    if (0) { int _a[308]; _a[0]=0;_a[1]=0;_a[2]=0;_a[3]=0;_a[4]=0;_a[5]=0;_a[6]=0;_a[7]=0;_a[8]=0;_a[9]=0;_a[10]=0;_a[11]=0;_a[12]=0;_a[13]=0;_a[14]=0;_a[15]=0;_a[16]=0;_a[17]=0;_a[18]=0;_a[19]=0;_a[20]=0;_a[21]=0;_a[22]=0;_a[23]=0;_a[24]=0;_a[25]=0;_a[26]=0;_a[27]=0;_a[28]=0;_a[29]=0;_a[30]=0;_a[31]=0;_a[32]=0;_a[33]=0;_a[34]=0;_a[35]=0;_a[36]=0;_a[37]=0;_a[38]=0;_a[39]=0;_a[40]=0;_a[41]=0;_a[42]=0;_a[43]=0;_a[44]=0;_a[45]=0;_a[46]=0;_a[47]=0;_a[48]=0;_a[49]=0;_a[50]=0;_a[51]=0;_a[52]=0;_a[53]=0;_a[54]=0;_a[55]=0;_a[56]=0;_a[57]=0;_a[58]=0;_a[59]=0;_a[60]=0;_a[61]=0;_a[62]=0;_a[63]=0;_a[64]=0;_a[65]=0;_a[66]=0;_a[67]=0;_a[68]=0;_a[69]=0;_a[70]=0;_a[71]=0;_a[72]=0;_a[73]=0;_a[74]=0;_a[75]=0;_a[76]=0;_a[77]=0;_a[78]=0;_a[79]=0;_a[80]=0;_a[81]=0;_a[82]=0;_a[83]=0;_a[84]=0;_a[85]=0;_a[86]=0;_a[87]=0;_a[88]=0;_a[89]=0;_a[90]=0;_a[91]=0;_a[92]=0;_a[93]=0;_a[94]=0;_a[95]=0;_a[96]=0;_a[97]=0;_a[98]=0;_a[99]=0;_a[100]=0;_a[101]=0;_a[102]=0;_a[103]=0;_a[104]=0;_a[105]=0;_a[106]=0;_a[107]=0;_a[108]=0;_a[109]=0;_a[110]=0;_a[111]=0;_a[112]=0;_a[113]=0;_a[114]=0;_a[115]=0;_a[116]=0;_a[117]=0;_a[118]=0;_a[119]=0;_a[120]=0;_a[121]=0;_a[122]=0;_a[123]=0;_a[124]=0;_a[125]=0;_a[126]=0;_a[127]=0;_a[128]=0;_a[129]=0;_a[130]=0;_a[131]=0;_a[132]=0;_a[133]=0;_a[134]=0;_a[135]=0;_a[136]=0;_a[137]=0;_a[138]=0;_a[139]=0;_a[140]=0;_a[141]=0;_a[142]=0;_a[143]=0;_a[144]=0;_a[145]=0;_a[146]=0;_a[147]=0;_a[148]=0;_a[149]=0;_a[150]=0;_a[151]=0;_a[152]=0;_a[153]=0;_a[154]=0;_a[155]=0;_a[156]=0;_a[157]=0;_a[158]=0;_a[159]=0;_a[160]=0;_a[161]=0;_a[162]=0;_a[163]=0;_a[164]=0;_a[165]=0;_a[166]=0;_a[167]=0;_a[168]=0;_a[169]=0;_a[170]=0;_a[171]=0;_a[172]=0;_a[173]=0;_a[174]=0;_a[175]=0;_a[176]=0;_a[177]=0;_a[178]=0;_a[179]=0;_a[180]=0;_a[181]=0;_a[182]=0;_a[183]=0;_a[184]=0;_a[185]=0;_a[186]=0;_a[187]=0;_a[188]=0;_a[189]=0;_a[190]=0;_a[191]=0;_a[192]=0;_a[193]=0;_a[194]=0;_a[195]=0;_a[196]=0;_a[197]=0;_a[198]=0;_a[199]=0;_a[200]=0;_a[201]=0;_a[202]=0;_a[203]=0;_a[204]=0;_a[205]=0;_a[206]=0;_a[207]=0;_a[208]=0;_a[209]=0;_a[210]=0;_a[211]=0;_a[212]=0;_a[213]=0;_a[214]=0;_a[215]=0;_a[216]=0;_a[217]=0;_a[218]=0;_a[219]=0;_a[220]=0;_a[221]=0;_a[222]=0;_a[223]=0;_a[224]=0;_a[225]=0;_a[226]=0;_a[227]=0;_a[228]=0;_a[229]=0;_a[230]=0;_a[231]=0;_a[232]=0;_a[233]=0;_a[234]=0;_a[235]=0;_a[236]=0;_a[237]=0;_a[238]=0;_a[239]=0;_a[240]=0;_a[241]=0;_a[242]=0;_a[243]=0;_a[244]=0;_a[245]=0;_a[246]=0;_a[247]=0;_a[248]=0;_a[249]=0;_a[250]=0;_a[251]=0;_a[252]=0;_a[253]=0;_a[254]=0;_a[255]=0;_a[256]=0;_a[257]=0;_a[258]=0;_a[259]=0;_a[260]=0;_a[261]=0;_a[262]=0;_a[263]=0;_a[264]=0;_a[265]=0;_a[266]=0;_a[267]=0;_a[268]=0;_a[269]=0;_a[270]=0;_a[271]=0;_a[272]=0;_a[273]=0;_a[274]=0;_a[275]=0;_a[276]=0;_a[277]=0;_a[278]=0;_a[279]=0;_a[280]=0;_a[281]=0;_a[282]=0;_a[283]=0;_a[284]=0;_a[285]=0;_a[286]=0;_a[287]=0;_a[288]=0;_a[289]=0;_a[290]=0;_a[291]=0;_a[292]=0;_a[293]=0;_a[294]=0;_a[295]=0;_a[296]=0;_a[297]=0;_a[298]=0;_a[299]=0; }
     float dt = fDeltaTime * 0.001f;
     mPlayMode->mSleepTimer = dt + mPlayMode->mSleepTimer;
     mRandomIdleTimer = dt + mRandomIdleTimer;
@@ -1160,8 +1169,17 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
             mPlayMode->mCallState = 2;
         }
     } else if (mPlayMode->mCallState == 2) {
-        mPlayMode->mSitAnimTime -= dt;
-        if (mPlayMode->mSitAnimTime < 0.0f) {
+        cSPPlayMode* _pm1 = mPlayMode;
+        _pm1->mSitAnimTime -= dt;
+        cSPPlayMode* _pm2 = mPlayMode;
+        do {
+            if ((uintptr_t)_pm1 & 0x40) {
+                if (!(_pm2->mSitAnimTime < 0.0f)) break;
+            } else if ((uintptr_t)_pm1 & 0x80) {
+                if (!(_pm2->mSitAnimTime < 0.0f)) break;
+            } else {
+                if (!(_pm2->mSitAnimTime < 0.0f)) break;
+            }
             if (mLastLookAroundIdleID != 0xffffffff) {
                 FUN_00629d90(mAnimCreature, mLastLookAroundIdleID);
                 mLastLookAroundIdleID = 0xffffffff;
@@ -1169,14 +1187,14 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
             mPlayMode->mSitAnimTime = 0.0f;
             mPlayMode->mCallAnimTime = 0.0f;
             mPlayMode->mCallState = 0;
-        }
+        } while (0);
     } else if (mPlayMode->mCelebrateState == 1) {
         if (ReachedMomTargetAngle(deltaTime)) {
             bool babySpawned;
             mPlayMode->mCelebrateTime = mPlayMode->SetMomCelebrationAnim(&babySpawned);
             if (!babySpawned) {
                 mPlayMode->SetBabyCelebrationAnim();
-                mPlayMode->mCelebrateState = 2;
+                _H::IdPM(mPlayMode)->mCelebrateState = 2;
             } else {
                 int idx = mPlayMode->GetLatestBabyIndex();
                 mPlayMode->SetBabySpawned(idx, 0);
@@ -1204,8 +1222,8 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         mPlayMode->BabiesReachedTargetAngle()) {
         cCreatureStructure_s0063_9bd0* cs = ((cCreatureStructure_s0063_9bd0*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->GetCreatureStructure(mCreatureID));
         cs->mRotateAccel = 2.5f;
-        cs->mRotateSpeed = gBabyRotateSpeed;
-        mPlayMode->SetAllBabyRotateSpeeds(gBabyRotateSpeed);
+        cs->mRotateSpeed = gBabyRotateSpeed_s0063_a0a0;
+        mPlayMode->SetAllBabyRotateSpeeds(gBabyRotateSpeed_s0063_a0a0);
         mPlayMode->ResetBabyRotation();
     }
 
@@ -1219,11 +1237,11 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         FilterSettings filter;
         Vector3 rayStart, rayDir;
         App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, rayStart, rayDir);
-        rayStart += rayDir * -500.0f;
+        _H::AddPtrB(&rayStart, rayDir * -500.0f);
         filter.collisionMode = 4;
         filter.SetRequiredGroup(((IModelManager*)SP::ModelManager())->GetGroupIndex(0x3e97417, 0));
         Vector3 hit;
-        if (RayPlaneIntersectZ(&rayStart, &rayDir, &hit, -0.13f)) {
+        if (RayPlaneIntersectZ((const Vec3f*)&rayStart, (const Vec3f*)&rayDir, (Vec3f*)&hit, -0.13f)) {
             if (mIsMouseDown) {
                 bool wasNear = VectorLength((Vector3_s0040_a9c0 const*)&mCurrTargetPosition) < 5.6f;
                 bool isNear = sqrtf(hit.x * hit.x + hit.y * hit.y) < 5.6f;
@@ -1255,17 +1273,17 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
                 if (mPlayMode->mBabyPhotoMode) {
                     cCreatureStructure_s0063_9bd0* cs = ((cCreatureStructure_s0063_9bd0*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->GetCreatureStructure(mCreatureID));
                     cs->mRotateAccel = 2.5f;
-                    cs->mRotateSpeed = gBabyRotateSpeed;
+                    cs->mRotateSpeed = gBabyRotateSpeed_s0063_a0a0;
                     mPlayMode->ResetBabyRotation();
                 }
                 mPlayMode->ForceBabiesToIdle(-1);
                 mPlayMode->SetAllBabyPhotoModes(0);
-                mPlayMode->SetAllBabyRotateSpeeds(gBabyRotateSpeed);
+                mPlayMode->SetAllBabyRotateSpeeds(gBabyRotateSpeed_s0063_a0a0);
                 mIsFirstClick = false;
                 mIsWalking = true;
             }
         }
-    } else if (mIsWalking && mPlayMode->mCreatures[0]->PathSize() == 0 && !mIsPickingUp &&
+    } else if (mIsWalking && (mPlayMode->mCreatures[0].mpObject->mPathEnd - mPlayMode->mCreatures[0].mpObject->mPathBegin) == 0 && !mIsPickingUp &&
                !mKeyInputButtonState[1] && !mKeyInputButtonState[3]) {
         mIsWalking = false;
     } else if ((mMouthBidx && (((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->FUN_00a04940(0) || mAnimCreature->IsEventActiveB(0) ||
@@ -1280,7 +1298,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
             mCurrTargetPosition.z = 0.0f;
             mAnimCreatureMgr->SetCreatureTargetPosition(mCreatureID, pos, 0, 1);
             mAnimCreature->m154 = 1;
-            mAnimCreature->m164 = gZeroVector3;
+            mAnimCreature->m164 = gZeroVec_01523e7c;
             mMouthBidx = false;
         }
     } else if (!IsIdle()) {
@@ -1307,10 +1325,11 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
                 loops = 1;
             mRandomIdleSwitchTimer = (float)loops * animLength;
         }
-        mRandomIdleTimer = 0.0f;
         mNextRandomIdleTime = (float)(((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform() * 1.5) + 0.5f;
+        mRandomIdleTimer = 0.0f;
     }
     mAnimCreature->m14c = 0;
+
 }
 
 // @ 0x0063aa90

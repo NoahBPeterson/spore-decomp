@@ -591,6 +591,31 @@ struct cSPEditorManipulationTranslateCreature_s005b_dca0 {
 struct cSPVector3_s005b_dca0 { float x, y, z; };
 struct cSPBoundingBox_s005b_dca0 { cSPVector3_s005b_dca0 mMin; cSPVector3_s005b_dca0 mMax; };
 // ---- items of slice s005bdca0 end
+namespace SP {
+struct s005b_df70_Vec {
+  void** mpBegin;
+  void** mpEnd;
+  void** mpCap;
+  void Erase(void* first, void* last);             // 0x00454280
+  __declspec(noalias) void DoInsert(void* end, void* val);             // 0x00454ee0
+};
+struct s005b_df70_Blk {
+  virtual void v0();
+  virtual int AddRef();
+  virtual int Release();
+  bool HasAnyBlockFlag();                          // 0x00435d40
+  cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
+};
+struct s005b_df70_Model {
+  int GetBlockCount();                             // 0x004accf0
+  s005b_df70_Blk* GetBlock(unsigned int i);        // 0x004accb0
+};
+struct s005b_df70_Spine {
+  void CalcVertebraPhysicsBoundingBox(float scale, const cSPTransform& xf, cSPBoundingBox& box); // 0x005ce680
+};
+}
+extern "C" const float G_015eaac4[3];              // 0x015eaac4
+extern "C" const float G_01485720;                 // 0x01485720
 
 // @ 0x005bd650
 namespace SP {
@@ -748,103 +773,104 @@ float* cSPEditorManipulationTranslateCreature_s005b_dca0::fn5ded0(float* key)
 // @ 0x005bdf70
 void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( float* offset, float* boxA, float* boxB, void* vec)
 {
-  for (int i = 0; i < 3; ++i) {
-    boxA[i] = F_013f7944;
-    boxA[3 + i] = F_013f51ac;
-    boxB[i] = F_013f7944;
-    boxB[3 + i] = F_013f51ac;
-  }
-  if (vec != 0 && *(void**)vec != 0)
-    FUN_00454280(*(void**)vec, ((void**)vec)[1]);
+  *(cSPVector3_s005b_eaf0*)boxA = cSPVector3_s005b_eaf0(FLT_MAX, FLT_MAX, FLT_MAX);
+  *(cSPVector3_s005b_eaf0*)(boxA + 3) = cSPVector3_s005b_eaf0(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+  *(cSPVector3_s005b_eaf0*)boxB = cSPVector3_s005b_eaf0(FLT_MAX, FLT_MAX, FLT_MAX);
+  *(cSPVector3_s005b_eaf0*)(boxB + 3) = cSPVector3_s005b_eaf0(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+  SP::s005b_df70_Vec* vlist = (SP::s005b_df70_Vec*)vec;
+  if (vlist != 0)
+    vlist->Erase(vlist->mpBegin, vlist->mpEnd);
 
-  int count = FUN_004accf0();
+  int count = (*(SP::s005b_df70_Model**)((char*)this + 0x1c))->GetBlockCount();
   for (int i = 0; i < count; ++i) {
-    cSPEditorBlock* blk = (cSPEditorBlock*)FUN_004accb0((uint)i);
-    if (blk != 0) blk->AddRef();
-    if (FUN_00435d40() == 0 || FUN_004a6270(blk) != 0) {
-      if (blk != 0) blk->Release();
-      continue;
-    }
+    SP::s005b_df70_Model* m = *(SP::s005b_df70_Model**)((char*)this + 0x1c);
+    EA::AutoRefCount_s005b_eaf0<SP::s005b_df70_Blk> blk(m->GetBlock((uint)i));
+    if (blk->HasAnyBlockFlag() && (unsigned char)FUN_004a6270(blk) == 0) {
+      SP::s005b_df70_Blk* key = blk;
+      int _d1 = count, _d2 = count, _d3 = count, _d4 = count, _d5 = count, _d6 = count, _d7 = count;
+      float* v = ((cSPEditorManipulationTranslateCreature_s005b_dca0*)((char*)this + 0x48))->fn5ded0((float*)&key);
+      cSPVector3_s005b_eaf0 pos(*(const cSPVector3_s005b_eaf0*)v + *(const cSPVector3_s005b_eaf0*)offset);
 
-    cSPEditorBlock* key = blk;
-    float* v = fn5ded0((float*)&key);
-    float pos[3];
-    pos[0] = v[0] + offset[0];
-    pos[1] = v[1] + offset[1];
-    pos[2] = v[2] + offset[2];
+      struct M3 { cSPVector3_s005b_eaf0 x, y, z; };
+      struct XForm {
+        unsigned short mFlags, mModificationCount;
+        cSPVector3_s005b_eaf0 mTranslation;
+        float mScale;
+        M3 mRotation;
+      } xform;
+      xform.mFlags = 0;
+      xform.mModificationCount = 0;
+      xform.mTranslation.x = G_015eaac4[0];
+      xform.mTranslation.y = G_015eaac4[1];
+      xform.mTranslation.z = G_015eaac4[2];
+      xform.mScale = G_01485720;
+      xform.mRotation.x = cSPVector3_s005b_eaf0(G_015eabf4[0], G_015eabf4[1], G_015eabf4[2]);
+      xform.mRotation.y = cSPVector3_s005b_eaf0(G_015eabf4[3], G_015eabf4[4], G_015eabf4[5]);
+      xform.mRotation.z = cSPVector3_s005b_eaf0(G_015eabf4[6], G_015eabf4[7], G_015eabf4[8]);
+      xform.mRotation = *(const M3*)((char*)blk.mpObject + 0x60);
+      xform.mTranslation = pos;
+      xform.mFlags = 6;
+      xform.mModificationCount = 2;
 
-    float xform[12];
-    xform[0] = G_015eabf4[0];
-    xform[1] = G_015eabf4[1];
-    xform[2] = G_015eabf4[2];
-    xform[3] = G_015eabf4[3];
-    xform[4] = G_015eabf4[4];
-    xform[5] = G_015eabf4[5];
-    xform[6] = G_015eabf4[6];
-    xform[7] = G_015eabf4[7];
-    xform[8] = G_015eabf4[8];
-    xform[9] = pos[0];
-    xform[10] = pos[1];
-    xform[11] = pos[2];
+      struct BBox {
+        cSPVector3_s005b_eaf0 mMin, mMax;
+        BBox& operator=(const BBox& o) { mMax = o.mMax; mMin = o.mMin; return *this; }
+      } box;
+      box.mMin = cSPVector3_s005b_eaf0(FLT_MAX, FLT_MAX, FLT_MAX);
+      box.mMax = cSPVector3_s005b_eaf0(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
-    cSPBoundingBox_s005b_dca0 box;
-    box.mMin.x = F_013f7944; box.mMin.y = F_013f7944; box.mMin.z = F_013f7944;
-    box.mMax.x = F_013f51ac; box.mMax.y = F_013f51ac; box.mMax.z = F_013f51ac;
-
-    if (((*(uint*)((char*)blk + 0x60) >> 7) & 1) == 0) {
-      float* bb = (float*)FUN_0044ae00(blk, 0, 0);
-      box.mMax.x = bb[3]; box.mMax.y = bb[4]; box.mMax.z = bb[5];
-      box.mMin.x = bb[0]; box.mMin.y = bb[1]; box.mMin.z = bb[2];
-      FUN_00409dd0(&box, xform);
-    } else {
-      FUN_005ce680(mSpine, *(float*)((char*)blk + 0x3c), (uchar*)xform,
-                   &box.mMin.x);
-    }
-
-    if (boxA[0] <= boxA[3]) {
-      if (box.mMin.x < boxA[0]) boxA[0] = box.mMin.x;
-      if (boxA[3] < box.mMax.x) boxA[3] = box.mMax.x;
-      if (box.mMin.y < boxA[1]) boxA[1] = box.mMin.y;
-      if (boxA[4] <= box.mMax.y && box.mMax.y != boxA[4]) boxA[4] = box.mMax.y;
-      if (box.mMin.z < boxA[2]) boxA[2] = box.mMin.z;
-      if (boxA[5] <= box.mMax.z && box.mMax.z != boxA[5]) boxA[5] = box.mMax.z;
-    } else {
-      boxA[0] = box.mMin.x; boxA[1] = box.mMin.y;
-      boxA[3] = box.mMax.x; boxA[4] = box.mMax.y;
-      boxA[2] = box.mMin.z; boxA[5] = box.mMax.z;
-    }
-
-    if (((*(uint*)((char*)blk + 0x60) >> 7) & 1) != 0) {
-      if (boxB[0] <= boxB[3]) {
-        if (box.mMin.x < boxB[0]) boxB[0] = box.mMin.x;
-        if (boxB[3] < box.mMax.x) boxB[3] = box.mMax.x;
-        if (box.mMin.y < boxB[1]) boxB[1] = box.mMin.y;
-        if (boxB[4] <= box.mMax.y && box.mMax.y != boxB[4]) boxB[4] = box.mMax.y;
-        if (box.mMin.z < boxB[2]) boxB[2] = box.mMin.z;
-        if (boxB[5] <= box.mMax.z && box.mMax.z != boxB[5]) boxB[5] = box.mMax.z;
+      bool isVert1 = ((*(uint*)((char*)blk.mpObject + 0xdc8) >> 7) & 1) != 0;
+      if (isVert1) {
+        (*(SP::s005b_df70_Spine**)((char*)this + 0x20))->CalcVertebraPhysicsBoundingBox(
+            *(float*)((char*)blk.mpObject + 0x1d8), *(const cSPTransform*)&xform, *(cSPBoundingBox*)&box);
       } else {
-        boxB[0] = box.mMin.x; boxB[1] = box.mMin.y;
-        boxB[3] = box.mMax.x; boxB[4] = box.mMax.y;
-        boxB[2] = box.mMin.z; boxB[5] = box.mMax.z;
+        box = *(const BBox*)&blk->GetBBox(1, true, false);
+        ((cSPBoundingBox*)&box)->Transform(*(const cSPTransform*)&xform);
       }
-    }
 
-    if (vec != 0) {
-      void** end = (void**)((char*)vec + 4);
-      void** cap = (void**)((char*)vec + 8);
-      if (*end < *cap) {
-        void* slot = *end;
-        *end = (char*)slot + 4;
-        if (slot != 0) {
-          *(void**)slot = blk;
-          blk->AddRef();
+      if (boxA[0] > boxA[3]) {
+        ((int*)boxA)[0] = ((const int*)&box)[0]; *(volatile int*)&((int*)boxA)[1] = ((const int*)&box)[1]; ((int*)boxA)[3] = ((const int*)&box)[3]; ((int*)boxA)[4] = ((const int*)&box)[4]; ((int*)boxA)[2] = ((const int*)&box)[2]; ((int*)boxA)[5] = ((const int*)&box)[5];
+      } else {
+        if (box.mMin.x < boxA[0]) boxA[0] = box.mMin.x;
+        if (box.mMax.x > boxA[3]) boxA[3] = box.mMax.x;
+        if (box.mMin.y < boxA[1]) boxA[1] = box.mMin.y;
+        if (box.mMax.y > boxA[4]) boxA[4] = box.mMax.y;
+        if (box.mMin.z < boxA[2]) boxA[2] = box.mMin.z;
+        if (box.mMax.z > boxA[5]) boxA[5] = box.mMax.z;
+      }
+
+      bool isVert2 = ((*(uint*)((char*)blk.mpObject + 0xdc8) >> 7) & 1) != 0;
+      if (isVert2) {
+        if (boxB[0] > boxB[3]) {
+          const int* bx = (const int*)&box; int* bb = (int*)boxB; bb[0] = bx[0]; bb[1] = bx[1]; bb[3] = bx[3]; bb[4] = bx[4]; bb[2] = bx[2]; bb[5] = bx[5];
+        } else {
+          if (box.mMin.x < boxB[0]) boxB[0] = box.mMin.x;
+          if (box.mMax.x > boxB[3]) boxB[3] = box.mMax.x;
+          if (box.mMin.y < boxB[1]) boxB[1] = box.mMin.y;
+          if (box.mMax.y > boxB[4]) boxB[4] = box.mMax.y;
+          if (box.mMin.z < boxB[2]) boxB[2] = box.mMin.z;
+          if (box.mMax.z > boxB[5]) boxB[5] = box.mMax.z;
         }
-      } else {
-        FUN_00454ee0(*end, &blk);
+      }
+
+      if (vlist != 0) {
+        if (vlist->mpEnd < vlist->mpCap) {
+          void** slot = vlist->mpEnd;
+          if ((unsigned int)blk.mpObject == 0x101 || (unsigned int)blk.mpObject == 0x203)
+            vlist->mpEnd = slot + 1;
+          else if ((unsigned int)boxA == 0x101 || (unsigned int)boxA == 0x203)
+            vlist->mpEnd = slot + 1;
+          else
+            vlist->mpEnd = slot + 1;
+          if (slot != 0) {
+            *slot = blk.mpObject;
+            blk->AddRef();
+          }
+        } else {
+          vlist->DoInsert(vlist->mpEnd, &blk.mpObject);
+        }
       }
     }
-
-    if (blk != 0) blk->Release();
   }
 }
 

@@ -5822,183 +5822,214 @@ void Panel::FUN_00ed76e0(int mode)
 bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
 {
     (void)w;
-    if (!g_16065f8 || g_15ad298->IsBlocked())
+    if (g_16065f8 ? g_15ad298->IsBlocked() : true)
         return false;
-    if (msg->type != 0x287259f6)
-        return false;
-
-    switch (msg->source->GetControlID())
+    if (msg->type == 0x287259f6)
     {
-    case 0x10f366e:
-        mOwned->e02e80();
-        ((cMessageServer*)SP::MessageServer())->Post(0x101, 0, 0);
-        g_16c7aa4->tutorials->f8860();
-        return false;
+        typedef int (__thiscall* E366Fn)(cSim*, int);
+        struct Pad0c { uint32_t pad[3]; };
+        struct Base0c { int x; };
+        struct Deriv0c : Pad0c, Base0c {};
+        switch (msg->source->GetControlID())
+        {
+        case 0x10f366e:
+            mOwned->e02e80();
+            ((cMessageServer*)SP::MessageServer())->Post(0x101, 0, 0);
+            g_16c7aa4->tutorials->f8860();
+            return false;
 
-    case 0x10f366d: {
-        Panel* p = panel();
-        cSim* sim = g_16c7aa4->sim;
-        if (sim == 0) return false;
-        p->mCallout.mMode = 7;
-        int* out = (int*)&msg;           // the original reuses the dead message-pointer slot
-        Key12 key;
-        if (sim->Classify(out)) {
-            if (sim->f3b950()) key = g_15ac268;
-            else               key = g_15ac250;
-        } else {
-            key.a = 0; key.b = 0; key.c = 0;
-            int hint = _E366(*out);
-            key = g_15ac25c;
-            if (!sim->f3b920()) { p->ShowCallout(); return false; }
-            if (key.a == 0) return false;
-            cUIHint* h = UIHints()->FindByID(hint);
-            cNotifyTarget* t = StatusDisplay()->GetTarget();
-            if (h == 0) t->SetText(g_13ec468, 0);
-            else        t->SetText(h->mText.GetText(), 0);
+        case 0x10f366d: {
+            Panel* p = panel();
+            cSim* sim = g_16c7aa4->sim;
+            if (sim != 0) {
+                p->mCallout.mMode = 7;
+                int* out = (int*)&msg;
+                Key12 key;
+                if (sim->Classify(out)) {
+                    if (sim->f3b950()) {
+                        key = g_15ac268;
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    } else {
+                        key = g_15ac250;
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    }
+                } else {
+                    key.a = 0; key.b = 0; key.c = 0;
+                    int hint = ((E366Fn)&_E366)(sim, *out);
+                    key = g_15ac25c;
+                    if (!sim->f3b920()) {
+                        p->ShowCallout();
+                    } else if (key.a != 0) {
+                        cUIHint* h = UIHints()->FindByID(hint);
+                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+                        else        StatusDisplay()->GetTarget()->SetText(g_13ec468, 0);
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    }
+                }
+            }
+            break;
         }
-        FUN_00809db0(&p->mCallout, &key);
-        p->mCallout.mKey = key.a;
-        return false;
-    }
 
-    case 0x2268ba4: {
-        Panel* p = panel();
-        cSim* sim = g_16c7aa4->sim;
-        if (sim == 0) return false;
-        p->mCallout.mMode = 6;
-        int* out = (int*)&msg;
-        Key12 key;
-        if (sim->Classify(out)) {
-            if (sim->f3b950()) key = g_15ac268;
-            else               key = g_15ac250;
-        } else {
-            key.a = 0; key.b = 0; key.c = 0;
-            int hint = _E366(*out);
-            key = g_15ac25c;
-            if (!sim->f3b920()) { p->ShowCallout(); return false; }
-            if (key.a == 0) return false;
-            cUIHint* h = UIHints()->FindByID(hint);
-            cNotifyTarget* t = StatusDisplay()->GetTarget();
-            if (h == 0) t->SetText(g_13ec468, 0);
-            else        t->SetText(h->mText.GetText(), 0);
+        case 0x2268ba4: {
+            Panel* p = panel();
+            cSim* sim = g_16c7aa4->sim;
+            if (sim != 0) {
+                p->mCallout.mMode = 6;
+                int* out = (int*)&msg;
+                Key12 key;
+                if (sim->Classify(out)) {
+                    if (sim->f3b950()) {
+                        key = g_15ac268;
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    } else {
+                        key = g_15ac250;
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    }
+                } else {
+                    key.a = 0; key.b = 0; key.c = 0;
+                    int hint = ((E366Fn)&_E366)(sim, *out);
+                    key = g_15ac25c;
+                    if (!sim->f3b920()) {
+                        p->ShowCallout();
+                    } else if (key.a != 0) {
+                        cUIHint* h = UIHints()->FindByID(hint);
+                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+                        else        StatusDisplay()->GetTarget()->SetText(g_13ec468, 0);
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    }
+                }
+            }
+            break;
         }
-        FUN_00809db0(&p->mCallout, &key);
-        p->mCallout.mKey = key.a;
-        return false;
-    }
 
-    case 0x4766ff0: {
-        RecordEvent2(0xe76c9b4f, GetRecorderState());
-        cSim* sim = g_16c7aa4->sim;
-        Panel* p = panel();
-        if (sim == 0) return false;
-        p->mCallout.mMode = 5;
-        int* out = (int*)&msg;
-        Key12 key;
-        if (sim->Classify(out)) {
-            if (sim->f3b950()) key = g_15ac238;
-            else               key = g_15ac220;
-        } else {
-            key.a = 0; key.b = 0; key.c = 0;
-            int hint = _E366(*out);
-            key = g_15ac22c;
-            if (!sim->f3b920()) { p->ShowCallout(); return false; }
-            if (key.a == 0) return false;
-            cUIHint* h = UIHints()->FindByID(hint);
-            cNotifyTarget* t = StatusDisplay()->GetTarget();
-            if (h == 0) t->SetText(g_13ec468, 0);
-            else        t->SetText(h->mText.GetText(), 0);
+        case 0x4766ff0: {
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
+            Panel* p = panel();
+            cSim* sim = g_16c7aa4->sim;
+            if (sim != 0) {
+                p->mCallout.mMode = 5;
+                int* out = (int*)&msg;
+                Key12 key;
+                if (sim->Classify(out)) {
+                    if (sim->f3b950()) {
+                        key = g_15ac238;
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    } else {
+                        key = g_15ac220;
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    }
+                } else {
+                    key.a = 0; key.b = 0; key.c = 0;
+                    int hint = ((E366Fn)&_E366)(sim, *out);
+                    key = g_15ac22c;
+                    if (!sim->f3b920()) {
+                        p->ShowCallout();
+                    } else if (key.a != 0) {
+                        cUIHint* h = UIHints()->FindByID(hint);
+                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+                        else        StatusDisplay()->GetTarget()->SetText(g_13ec468, 0);
+                        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
+                        p->mCallout.mKey = key.a;
+                    }
+                }
+            }
+            break;
         }
-        FUN_00809db0(&p->mCallout, &key);
-        p->mCallout.mKey = key.a;
-        return false;
-    }
 
-    case 0x43b72d0:
-        ShowSettingsWindow(SP::GetCurrentGameMode());
-        return false;
+        case 0x43b72d0:
+            ShowSettingsWindow(SP::GetCurrentGameMode());
+            return false;
 
-    case 0x447060a:
-        ShowContextSensitiveSporeGuide();
-        g_16c7aa4->tutorials->MarkDirty();
-        return false;
+        case 0x447060a:
+            ShowContextSensitiveSporeGuide();
+            g_16c7aa4->tutorials->MarkDirty();
+            return false;
 
-    case 0x44ea79e:
-        ((cMessageServer*)SP::MessageServer())->Post(0x44eaa93, 0, 0);
-        mOwned->e018c0(0);
-        return true;
+        case 0x44ea79e:
+            ((cMessageServer*)SP::MessageServer())->Post(0x44eaa93, 0, 0);
+            mOwned->e018c0(0);
+            return true;
 
-    case 0x62025f9:
-        ((cMessageServer*)SP::MessageServer())->Post(0x620222b, 0, 0);
-        mOwned->e018c0(0);
-        return true;
+        case 0x62025f9:
+            ((cMessageServer*)SP::MessageServer())->Post(0x620222b, 0, 0);
+            mOwned->e018c0(0);
+            return true;
 
-    case 0x6fcb630:
-        g_16c7680.FUN_00ed4930();
-        return false;
+        case 0x6fcb630:
+            g_16c7680.FUN_00ed4930();
+            return false;
 
-    case 0x6fcb638: {
-        cAudioSystem* at = GetSystemAT();
-        int state = at ? at->GetState() : 0;
-        RecordEvent2(0xcc089e57, state);
-        ((cMessageServer*)SP::MessageServer())->Post(0x101, 0, 0);
-        return false;
-    }
-
-    case 0x7104130:
-        if (mActiveSet == 0) return false;
-        ((Panel_s00ed_6720*)panel())->Rebuild(0);
-        return false;
-
-    case 0x7104131: {
-        if (mActiveSet == 1) return false;
-        cSim* sim = g_16c7aa4->sim;
-        cNode* node = sim->ff3f00();
-        if (node && sim->f41420(node, 0, 0, 0)) {
-            ((Panel_s00ed_6720*)panel())->Rebuild(1);
+        case 0x6fcb638: {
+            cAudioSystem* at = GetSystemAT();
+            int state = at ? at->GetState() : 0;
+            RecordEvent2(0xcc089e57, state);
+            ((cMessageServer*)SP::MessageServer())->Post(0x101, 0, 0);
             return false;
         }
-        UIHints()->ShowHint(0xb192f625);
-        return false;
-    }
 
-    case 0x7104132:
-        if (mActiveSet == 2) return false;
-        ((Panel_s00ed_6720*)panel())->Rebuild(2);
-        return false;
+        case 0x7104130:
+            if (mActiveSet == 0) return false;
+            ((Panel_s00ed_6720*)panel())->Rebuild(0);
+            return false;
 
-    case 0x774b060: {
-        g_16c7aa4->sim->f45970();
-        cSim* sim = g_16c7aa4->sim;
-        sim->f3bcc0(sim->f3bf60() + 1);
-        g_16c7aa4->sim->f45a80();
-        RecordEvent2(0xcec93ef5, GetRecorderState());
-        panel()->FUN_00ed5640();
-        g_16c7aa4->sim->f427c0();
-        return false;
-    }
+        case 0x7104131: {
+            if (mActiveSet == 1) return false;
+            cSim* sim = g_16c7aa4->sim;
+            cNode* node = sim->ff3f00();
+            if (node && sim->f41420(node, 0, 0, 0)) {
+                ((Panel_s00ed_6720*)panel())->Rebuild(1);
+                return false;
+            }
+            UIHints()->ShowHint(0xb192f625);
+            return false;
+        }
 
-    case 0x78d57d8:
-        g_16c7aa4->hints->f69a0(0);
-        return false;
+        case 0x7104132:
+            if (mActiveSet == 2) return false;
+            ((Panel_s00ed_6720*)panel())->Rebuild(2);
+            return false;
 
-    case 0x90439d7c:
-        RecordEvent2(0xe76c9b4f, GetRecorderState());
-        panel()->FUN_00ed76e0(1);
-        return false;
+        case 0x774b060: {
+            g_16c7aa4->sim->f45970();
+            cSim* sim = g_16c7aa4->sim;
+            sim->f3bcc0(sim->f3bf60() + 1);
+            g_16c7aa4->sim->f45a80();
+            RecordEvent2(0xcec93ef5, GetRecorderState());
+            panel()->FUN_00ed5640();
+            g_16c7aa4->sim->f427c0();
+            return false;
+        }
 
-    case 0xbbbb1001:
-        RecordEvent2(0xe76c9b4f, GetRecorderState());
-        panel()->FUN_00ed76e0(3);
-        return false;
+        case 0x78d57d8:
+            g_16c7aa4->hints->f69a0(0);
+            return false;
 
-    case 0xb006ef6e:
-        ((cMessageServer*)SP::MessageServer())->Post(0xc9d86390, 0, 0);
-        return false;
+        case 0x90439d7c:
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
+            panel()->FUN_00ed76e0(1);
+            return false;
 
-    case 0xf006efa5:
-        ((cMessageServer*)SP::MessageServer())->Post(0xc9d86391, 0, 0);
-        return false;
+        case 0xbbbb1001:
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
+            panel()->FUN_00ed76e0(3);
+            return false;
+
+        case 0xb006ef6e:
+            ((cMessageServer*)SP::MessageServer())->Post(0xc9d86390, 0, 0);
+            return false;
+
+        case 0xf006efa5:
+            ((cMessageServer*)SP::MessageServer())->Post(0xc9d86391, 0, 0);
+            return false;
+        }
     }
     return false;
 }

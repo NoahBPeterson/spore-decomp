@@ -70,6 +70,7 @@ struct Tree {
     RBNode** find(RBNode** out, const unsigned* key);                 // 0x00e5c780
     struct IterBool* InsertID(struct IterBool* out, struct IDPair* v, struct Tag t); // 0x0069e770
     Iter* InsertHint(Iter* out, Iter pos, struct IDPair* v, struct Tag t); // 0x0069e8f0
+    inline Iter insert(Iter pos, struct IDPair* v);
     IterBool* InsertClass(IterBool* out, struct ClassPair* v, Tag t); // 0x0069eea0
     void* IndexID(const unsigned* key);                               // operator[]
 };
@@ -330,6 +331,14 @@ struct OStreamObj_0069e470 {
     }
 };
 struct ResKey { int a, b, c; };
+// eastl::find defined in this TU (noinline): cl then sees it does not write the vector, so begin/end stay in registers
+__declspec(noinline) ResKey* FindKey_s0069e5d0(ResKey* first, ResKey* last, const ResKey* key)  // 0x00ac0d80 eastl::find<Key*,Key>
+{
+    for (; first != last; ++first)
+        if (first->a == key->a && first->b == key->b && first->c == key->c)
+            break;
+    return first;
+}
 extern "C" ResKey* FUN_00ac0d80(ResKey* first, ResKey* last, const ResKey* key); // 0x00ac0d80 eastl::find<Key*,Key>
 struct DbVt { void* pad[0x30 / 4]; };
 struct cObjDB {
@@ -369,20 +378,22 @@ bool cObjDB::OpenOStream(int a, void** out, int b)
 }
 
 struct KeyVec {
-    ResKey* b; ResKey* e; ResKey* c;
+    ResKey* b; ResKey* e; ResKey* c; void* a0; void* a1;
+    KeyVec() : b(0), e(0), c(0) {}
     ~KeyVec() { if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b); }
 };
 
 // @ 0x0069e5d0
 bool cObjDB::HasKey(const ResKey* key)
 {
-    KeyVec v = { 0, 0, 0 };
+    KeyVec v;
     void* db = mpDatabase;
     ((void(__thiscall*)(void*, KeyVec*, int))(*(void***)db)[0x30 / 4])(db, &v, 0);
-    return FUN_00ac0d80(v.b, v.e, key) != v.e;
+    return FindKey_s0069e5d0(v.b, v.e, key) != v.e;
 }
 
 // 0x0069e9e0 onGetSPSerializable, 0x0069eb60 map operator[]
+inline Iter Tree::insert(Iter pos, IDPair* v) { Iter r; InsertHint(&r, pos, v, Tag()); return r; }
 // @ 0x0069eb60
 void* Tree::IndexID(const unsigned* key)
 {
@@ -399,8 +410,7 @@ void* Tree::IndexID(const unsigned* key)
     if (lb == &mAnchor || *key < *(unsigned*)((char*)lb + 0x10)) {
         AR tmp;
         IDPair v(*key, tmp);
-        Iter r;
-        InsertHint(&r, Iter(lb), &v, Tag());
+        Iter r = insert(Iter(lb), &v);
         __assume(v.second.p == 0);
         __assume(tmp.p == 0);
         lb = r.n;

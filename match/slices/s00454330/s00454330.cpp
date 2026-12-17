@@ -33,6 +33,10 @@ void  __cdecl  Key_Copy(void* first, void* last);                               
 void  __cdecl  Ptr_FillConstruct(void* at, unsigned n, void* value);                  // 0x4566e0
 void  __cdecl  Ptr_Copy(void* first, void* last);                                     // 0x4769b0
 Vector3* __cdecl Vec3_Normalized(Vector3* out, void* in);                             // 0x455c00
+struct Vec3Pod { float x, y, z; Vec3Pod() {} };
+Vec3Pod __cdecl Vec3_NormalizedV(void* in);                                            // 0x455c00 (by value)
+float __cdecl  Vec3_DotV(const Vec3Pod& a, const Vec3Pod& b);                          // 0x455c50
+#pragma intrinsic(acos)
 float __cdecl  Vec3_Dot(const Vector3* a, const Vector3* b);                          // 0x455c50
 void* __cdecl  FUN_006bb640(void* variant);                                           // 0x6bb640
 extern "C" void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int);        // 0x011e0744
@@ -210,18 +214,25 @@ void* __fastcall SlotInit_Wrapper2(void* self)
     return self;
 }
 
+struct PairUU98 {
+    unsigned mKey; unsigned mValue;
+    PairUU98(const unsigned& k, const unsigned& v) : mKey(k), mValue(v) {}
+};
+struct Cmp98 { bool operator()(const unsigned& a, const unsigned& b) const { return a < b; } };
 // @ 0x00454750
 struct RbUIntSet : RbSetSmall {
     unsigned* find_or_insert98(const unsigned* key)   // named apart from RbIntMap's: the marker name must be unique
     {
-        unsigned* node = (unsigned*)Tree2_LowerBound(mpBegin, mpEnd, key, mFlag98);
-        if (node == (unsigned*)mpEnd || *key < *node) {
-            unsigned zero = 0;
-            struct PairUU { unsigned mKey; unsigned mValue; } value = { *key, zero };
-            node = (unsigned*)((cVecHelpers*)this)->Insert_455590(node, &value);
-        }
+        unsigned* node = LowerBound98(*key);
+        if (node == End98() || KeyComp98()(*key, *node))
+            node = Insert98(node, PairUU98(*key, unsigned()));
         return node + 1;
     }
+    unsigned* Begin98() { return (unsigned*)mpBegin; }
+    unsigned* End98() { return (unsigned*)mpEnd; }
+    unsigned* LowerBound98(const unsigned& k) { return (unsigned*)Tree2_LowerBound(Begin98(), End98(), &k, mFlag98); }
+    Cmp98 KeyComp98() const { return *(const Cmp98*)&mFlag98; }
+    unsigned* Insert98(unsigned* pos, const PairUU98& v) { return (unsigned*)((cVecHelpers*)this)->Insert_455590(pos, (void*)&v); }
 };
 unsigned* __fastcall RbUIntSet_Index(RbUIntSet* self, int, const unsigned* key) { return self->find_or_insert98(key); }
 
@@ -276,10 +287,11 @@ cRefCounted** PtrRange_Remove(cRefCounted** first, cRefCounted** last, cRefCount
 // @ 0x00454aa0  (angle between two vectors)
 float __cdecl Vec3_AngleBetween(void* a, void* b)
 {
-    Vector3 na, nb, t1, t2;
-    na = *Vec3_Normalized(&t1, a);
-    nb = *Vec3_Normalized(&t2, b);
-    return (float)acos(Vec3_Dot(&na, &nb));
+    Vec3Pod na, nb;
+    na = Vec3_NormalizedV(a);
+    nb = Vec3_NormalizedV(b);
+    float d = Vec3_DotV(na, nb);
+    return (float)acos((double)d);
 }
 
 // @ 0x00454b10  EA::VariantTypeTraits<EA::ResourceMan::Key>::GetTPTR
@@ -395,48 +407,88 @@ void PtrRangeOwner::ReleaseRange(cRefCounted** first, cRefCounted** last)
 // vector<intrusive_ptr>::DoInsertValue(position, value)
 struct RefPtrVec { cRefCounted** mpBegin; cRefCounted** mpEnd; cRefCounted** mpCapacity; int mAlloc;
     void DoInsertValue(cRefCounted** position, cRefCounted** value);
+    void DoFree(cRefCounted** p, unsigned n);
 };
+// eastl::intrusive_ptr<cRefCounted> as the vector's element
+struct IPtr_454ee0 {
+    cRefCounted* mpObject;
+    IPtr_454ee0(const IPtr_454ee0& ip) : mpObject(ip.mpObject) { if (mpObject) mpObject->AddRef(); }
+    IPtr_454ee0& operator=(const IPtr_454ee0& ip) { return operator=(ip.mpObject); }
+    IPtr_454ee0& operator=(cRefCounted* pObject)
+    {
+        if (pObject != mpObject) {
+            cRefCounted* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace ip_454ee0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    ScratchSlots<2>();
+    Ptr_Move(first, last, dest);
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)FUN_11e0744_memcpy(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    Operator_Delete(pBlock);
+}
+}  // namespace ip_454ee0
+inline void RefPtrVec::DoFree(cRefCounted** p, unsigned n)
+{
+    if (p && ((unsigned*)p)[-1])
+        ip_454ee0::FreeBlock(p, n * sizeof(cRefCounted*));
+}
 // @ 0x00454ee0
 void RefPtrVec::DoInsertValue(cRefCounted** position, cRefCounted** value)
 {
-    if (mpEnd == mpCapacity) {
-        // grow: copy the slot before the insertion point, construct the new element, copy the tail
-        int size = (int)(mpEnd - mpBegin);
-        int newCap = size > 0 ? size << 1 : 1;
-        cRefCounted** newData = newCap ? (cRefCounted**)EASTL_Allocate(&mAlloc, newCap << 2, 4, 0) : 0;
-        int before = (int)(position - mpBegin);
-        cRefCounted** slot = (cRefCounted**)FUN_11e0744_memcpy(newData, mpBegin, before * 4) + before;
-        if (slot) {
-            *slot = *value;
-            if (*slot) (*slot)->AddRef();
-        }
-        ++slot;
-        int after = (int)(mpEnd - position);
-        slot = (cRefCounted**)FUN_11e0744_memcpy(slot, position, after * 4) + after;
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) {
-            Operator_Delete(mpBegin);
-        }
-        mpBegin = newData;
-        mpEnd = slot;
-        mpCapacity = newData + newCap;
-    } else {
-        // shift the tail one slot up, then assign the new pointer at the position
-        cRefCounted* const* v = value;
-        if (position <= value && value < mpEnd) ++v;
-        cRefCounted** e = mpEnd;
-        if (e) {
-            *e = e[-1];
-            if (*e) (*e)->AddRef();
-        }
-        Ptr_Move(position, mpEnd - 1, mpEnd);
-        cRefCounted* nv = *v;
-        if (nv != *position) {
-            cRefCounted* old = *position;
-            if (nv) nv->AddRef();
-            *position = nv;
-            if (old) old->Release();
-        }
+    typedef IPtr_454ee0 T;
+    if (mpEnd != mpCapacity) {
+        const T* pValue = (const T*)value;
+        if ((pValue >= (T*)position) && (pValue < (T*)mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) T(*((T*)mpEnd - 1));
+        ip_454ee0::CopyBackward((T*)position, (T*)mpEnd - 1, (T*)mpEnd);
+        *(T*)position = *pValue;
         ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        T* const pNewData = nNewSize ? (T*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(T), 4, 0) : 0;
+        T* pNewEnd = ip_454ee0::UninitCopyTrivial((T*)mpBegin, (T*)position, pNewData);
+        ::new ((void*)pNewEnd) T(*(const T*)value);
+        ++pNewEnd;
+        pNewEnd = ip_454ee0::UninitCopyTrivial((T*)position, (T*)mpEnd, pNewEnd);
+        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = (cRefCounted**)pNewData;
+        mpEnd = (cRefCounted**)pNewEnd;
+        mpCapacity = (cRefCounted**)(pNewData + nNewSize);
     }
 }
 

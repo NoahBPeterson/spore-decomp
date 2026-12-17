@@ -246,9 +246,11 @@ struct cCreatureAbility {
     __forceinline void InitCache()
     {
         char dead[0x30];
-        char empty[2];
-        empty[0] = char();
-        mCache.Init(&empty[0], &empty[1]);
+        // Two one-byte locals: cl lays them out by name, and "empty" lands at
+        // ebp-0xe with "nul" right after it, so &nul is the end of the range.
+        char empty[1] = {};
+        char nul;
+        mCache.Init(empty, &nul);
     }
 };
 

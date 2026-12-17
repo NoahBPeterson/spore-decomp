@@ -126,3 +126,7 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?BuildPartMask@cAppModeEditorBase_s0057_9e20@SP@@QAEXPAUBits128@@PAX1H@Z  0057ac00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ReadEditorInfo@cEditorInfoIO@@QAEXXZ  00580df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Resize@cIntVec@@QAEXI@Z  00584160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ??4?$vector_s0057_e480@URec18@@@eastl@@QAEAAU01@ABU01@@Z  0057ee20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ??A?$Map@I_N@MapIndex@@QAEAA_NABI@Z  005841b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?PrepareAppForNewModel@cAppModeEditorBase_s0058_6b00@SP@@QAEXPAUSPModel@@@Z  00586b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetMode@cAppModeEditorBase_s0058_6b00@SP@@QAE_NHD@Z  00587270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

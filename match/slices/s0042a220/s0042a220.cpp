@@ -306,36 +306,107 @@ struct VecRc {
     void DoInsertValues(RcPtr* position, size_t n, const RcPtr& value);
 };
 
+// eastl's DoInsertValues helpers for RcPtr, as retail's /Od body inlines them
+namespace rc_42a220 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct RcPtrB {   // the element as copy_backward assigns it: operator= forwards to Reset (0x0041CC60)
+    RcObj* p;
+    RcPtrB& operator=(const RcPtrB& o) { ((RcPtr*)this)->Reset(o.p); return *this; }
+};
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<RcPtr*>
+    RcPtr* mIterator;
+    explicit GenericIterator(RcPtr* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x0042E860
+void UninitFillNImpl(GenericIterator first, size_t n, const RcPtr& value, false_type_);                         // 0x0042E910
+inline void uninitialized_copy(RcPtr* first, RcPtr* last, RcPtr* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(RcPtr* first, size_t n, const RcPtr& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static RcPtrB* do_copy(RcPtrB* first, RcPtrB* last, RcPtrB* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(RcPtr* first, RcPtr* last, RcPtr* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy((RcPtrB*)first, (RcPtrB*)last, (RcPtrB*)dest);
+}
+inline void fill(RcPtr* first, RcPtr* last, const RcPtr& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline RcPtr* UninitCopyImpl(const RcPtr* first, const RcPtr* last, RcPtr* dest)
+{
+    return (RcPtr*)memcpy(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+inline RcPtr* UninitCopyTrivial(RcPtr* first, RcPtr* last, RcPtr* dest)
+{
+    RcPtr* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, size_t)
+{
+    void* pBlock = p;
+    AllocDeallocate(pBlock);
+}
+inline void DoFree(RcPtr* p, size_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(RcPtr));
+}
+}  // namespace rc_42a220
+
 // @ 0x0042A220
 void VecRc::DoInsertValues(RcPtr* position, size_t n, const RcPtr& value)
 {
     if (n <= (size_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const RcPtr val = value;
-            const size_t nExtra = mpEnd - position;
-            RcPtr* const pOldEnd = mpEnd;
+            const RcPtr temp = value;
+            const size_t nExtra = (size_t)(mpEnd - position);
+            RcPtr* const pEnd = mpEnd;
             if (n < nExtra) {
-                MoveA(mpEnd - n, mpEnd, mpEnd);
+                rc_42a220::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
                 mpEnd += n;
-                CopyBack(position, pOldEnd - n, pOldEnd);
-                FillA(position, position + n, val);
+                rc_42a220::CopyBackward(position, pEnd - n, pEnd);
+                rc_42a220::ScratchSlots<2>();
+                rc_42a220::fill(position, position + n, temp);
             } else {
-                FillN(mpEnd, n - nExtra, val);
+                rc_42a220::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
                 mpEnd += n - nExtra;
-                MovePtr(position, pOldEnd, mpEnd);
+                MovePtr(position, pEnd, mpEnd);
                 mpEnd += nExtra;
-                FillB(position, pOldEnd, val);
+                rc_42a220::ScratchSlots<14>();
+                rc_42a220::fill(position, pEnd, temp);
             }
         }
     } else {
-        const size_t nPrevSize = mpEnd - mpBegin;
-        const size_t nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
-        const size_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        RcPtr* const pNewData = AllocN(nNewSize);
-        RcPtr* pNewEnd = PodMove(mpBegin, position, pNewData);
-        FillN(pNewEnd, n, value);
-        pNewEnd = PodMove(position, mpEnd, pNewEnd + n);
-        DoFreeRange(mpBegin, mpCapacity - mpBegin);
+        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
+        const size_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const size_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        RcPtr* const pNewData = nNewSize ? (RcPtr*)AllocAllocate(&alloc, nNewSize * sizeof(RcPtr), 4, 0) : 0;
+        rc_42a220::ScratchSlots<3>();
+        RcPtr* pNewEnd = rc_42a220::UninitCopyTrivial(mpBegin, position, pNewData);
+        rc_42a220::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = rc_42a220::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
+        rc_42a220::DoFree(mpBegin, (size_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

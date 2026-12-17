@@ -1,1 +1,0 @@
-00ef1ca0 270 VC9 register rotation in the prologue and body: original `push ebx / push esi / mov esi,ecx / or ecx,-1 / xor eax,eax`, mine `push ebp / push esi / push edi / or eax,-1` and a different vector-walk shape (323 vs 342); equiv UNSUPPORTED (original reads edx at entry; our declaration passes nothing there).

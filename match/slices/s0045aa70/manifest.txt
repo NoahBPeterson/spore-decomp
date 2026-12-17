@@ -8,3 +8,10 @@ slices/s0045aa70/s0045aa70.cpp  ?freeNode@HTable@@QAEXPAUNode@@@Z  0045b6f0  /Od
 slices/s0045aa70/s0045aa70.cpp  ?PlayPos@cContentValidationSummarizer@@QAEXHHPBUVector3@@@Z  0045af60  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ?PlayPosMat@cContentValidationSummarizer@@QAEXHHPBUVector3@@PBUMatrix3@@@Z  0045aed0  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ?SetXformFrom@cContentValidationSummarizer@@QAEXHPBUTransformSource@@@Z  0045b080  /Od /Ob1 /MD /Gy /EHsc /TP
+slices/s0045aa70/s0045aa70.cpp  ?ClearAll@cContentValidationSummarizer@@QAEXXZ  0045ab30  /Od /Ob1 /MD /Gy /TP
+slices/s0045aa70/s0045aa70.cpp  ?Play@cContentValidationSummarizer@@QAEPAUIEffect@@HHPAXH@Z  0045ac20  /Od /Ob1 /MD /Gy /TP
+slices/s0045aa70/s0045aa70.cpp  ?PlayFrom@cContentValidationSummarizer@@QAEXHHPADH@Z  0045ae40  /Od /Ob1 /MD /Gy /EHsc /TP
+slices/s0045aa70/s0045aa70.cpp  ?Remove@cContentValidationSummarizer@@QAEXH@Z  0045b150  /Od /Ob1 /MD /Gy /EHsc /TP
+slices/s0045aa70/s0045aa70.cpp  ?at@HTable@@QAEPAPAUNode@@PAH@Z  0045b290  /Od /Ob1 /MD /Gy /TP
+slices/s0045aa70/s0045aa70.cpp  ?allocNode@HTable@@QAEPAUNode@@PAX@Z  0045b660  /Od /Ob1 /MD /Gy /EHsc /TP
+slices/s0045aa70/s0045aa70.cpp  ??0ColladaExport@@QAE@XZ  0045b7c0  /Od /Ob1 /MD /Gy /TP

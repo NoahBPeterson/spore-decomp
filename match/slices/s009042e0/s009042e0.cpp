@@ -137,50 +137,67 @@ int __fastcall FUN_00904510(void* parser) {
 // Token-pump driver: switches the parser to the content state, runs the prolog
 // tokenizer, then dispatches buffered data to the content handler.
 uint __cdecl FUN_00904580(char* param_1, int param_2, int param_3) {
-    uint uVar3 = 1;
-    int status = at<int>(param_1, 0x1e0);
-    bool doDefault;
-    switch (status) {
-    case 2:
-        at<int>(param_1, 0x11c) = 0x24;
+    // expat XML_ParseBuffer
+    struct ParserFields {
+        char  pad0[0x18];
+        const char* m_bufferPtr;            // +0x18
+        char* m_bufferEnd;                  // +0x1c
+        char  pad20[4];
+        long  m_parseEndByteIndex;          // +0x24
+        const char* m_parseEndPtr;          // +0x28
+        char  pad2c[0x90 - 0x2c];
+        char* m_encoding;                   // +0x90
+        char  pad94[0x118 - 0x94];
+        int (__cdecl* m_processor)(char*, const char*, const char*, const char**);   // +0x118
+        int   m_errorCode;                  // +0x11c
+        const char* m_eventPtr;             // +0x120
+        const char* m_eventEndPtr;          // +0x124
+        const char* m_positionPtr;          // +0x128
+        char  pad12c[0x198 - 0x12c];
+        char  m_position[0x1e0 - 0x198];    // +0x198
+        int   m_parsing;                    // +0x1e0
+        unsigned char m_finalBuffer;        // +0x1e4
+    };
+    ParserFields* ps = (ParserFields*)param_1;
+    uint result = 1;
+    switch (ps->m_parsing) {
+    case 3:                                     // XML_SUSPENDED
+        ps->m_errorCode = 0x21;
         return 0;
-    case 3:
-        at<int>(param_1, 0x11c) = 0x21;
+    case 2:                                     // XML_FINISHED
+        ps->m_errorCode = 0x24;
         return 0;
     default:
-        break;
+        ps->m_parsing = 1;                      // XML_PARSING
     }
-    at<int>(param_1, 0x1c) = at<int>(param_1, 0x1c) + param_2;
-    at<int>(param_1, 0x24) = at<int>(param_1, 0x24) + param_2;
-    undefined4* puVar1 = (undefined4*)(param_1 + 0x18);
-    at<int>(param_1, 0x128) = at<int>(param_1, 0x18);
-    at<int>(param_1, 0x1e0) = 1;
-    at<int>(param_1, 0x28) = at<int>(param_1, 0x1c);
-    at<char>(param_1, 0x1e4) = (char)param_3;
-    int iVar2 = (*(int(__cdecl**)(char*, int, int, void*))(param_1 + 0x118))(
-        param_1, at<int>(param_1, 0x18), at<int>(param_1, 0x1c), puVar1);
-    at<int>(param_1, 0x11c) = iVar2;
-    if (iVar2 != 0) {
-        at<int>(param_1, 0x124) = at<int>(param_1, 0x120);
-        at<void(*)()>(param_1, 0x118) = FUN_00903b40;
+    const char* start = ps->m_bufferPtr;
+    ps->m_positionPtr = start;
+    ps->m_bufferEnd += param_2;
+    ps->m_parseEndPtr = ps->m_bufferEnd;
+    ps->m_parseEndByteIndex += param_2;
+    ps->m_finalBuffer = (unsigned char)param_3;
+    ps->m_errorCode = ps->m_processor(param_1, start, ps->m_parseEndPtr, &ps->m_bufferPtr);
+    if (ps->m_errorCode != 0) {
+        ps->m_eventEndPtr = ps->m_eventPtr;
+        ps->m_processor = (int (__cdecl*)(char*, const char*, const char*, const char**))FUN_00903b40;
         return 0;
     }
-    iVar2 = at<int>(param_1, 0x1e0);
-    if (-1 < iVar2) {
-        if (iVar2 < 2) {
-            if (param_3 != 0) {
-                at<int>(param_1, 0x1e0) = 2;
-                return 1;
-            }
-        } else if (iVar2 == 3) {
-            uVar3 = 2;
+    switch (ps->m_parsing) {
+    case 3:
+        result = 2;
+        break;
+    case 0:
+    case 1:
+        if (param_3) {
+            ps->m_parsing = 2;
+            return result;
         }
+    default:;
     }
-    doDefault = true;
-    (*(void(__cdecl**)(int, int, int, char*))(at<int>(param_1, 0x90) + 0x34))(
-        at<int>(param_1, 0x90), at<int>(param_1, 0x128), *puVar1, param_1 + 0x198);
-    at<int>(param_1, 0x128) = *puVar1;
-    return uVar3;
+    (*(void(__cdecl**)(char*, const char*, const char*, char*))(ps->m_encoding + 0x34))(
+        ps->m_encoding, ps->m_positionPtr, ps->m_bufferPtr, ps->m_position);
+    ps->m_positionPtr = ps->m_bufferPtr;
+    return result;
 }
 
 // @ 0x00904680 -- XML_DefaultCurrent

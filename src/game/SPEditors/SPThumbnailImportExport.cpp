@@ -2651,6 +2651,12 @@ bool eastl::StringProps::FUN_005f97c0(const wchar_t* name, uint32 code, WStr_s00
 // @ 0x005f9920
 bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetadata_s005f_9920* meta, void* a, int b)
 {
+  struct LocalW {
+    static __forceinline bool WriteStr(IWriter* w, const Str8& s) {
+      int n = (int)(s.mpEnd - s.mpBegin);
+      return w->Write(s.mpBegin, n);
+    }
+  };
   Str8 s;
   Str8 t;
   IRequest* req = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IRequest(0, 0, "UTF/MemoryStream");
@@ -2663,102 +2669,99 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
   if (w)
     w->AddRef();
   bool ok = w->Attach(req, -1);
-  if (!ok) {
-    w->Release();
-    req->Release();
-    return false;
-  }
-  ok = w->Write("spore", 5);
-  StrSprintf(&s, "%04d", 6);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  StrSprintf(&s, "%08x", meta->GetKey()->b);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  StrSprintf(&s, "%08x", meta->GetKey()->c);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  StrSprintf(&s, "%08x", meta->GetKey()->a);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  StrSprintf(&s, "%08x", mField44);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  {
-    unsigned long long* pa = meta->GetA();
-    StrSprintf(&s, "%016llx", *pa);
-    ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  }
-  {
+  if (ok) {
+    ok = w->Write("spore", 5);
+    StrSprintf(&s, "%04d", 6);
+    ok = ok && LocalW::WriteStr(w, s);
+    StrSprintf(&s, "%08x", meta->GetKey()->b);
+    ok = ok && LocalW::WriteStr(w, s);
+    StrSprintf(&s, "%08x", meta->GetKey()->c);
+    ok = ok && LocalW::WriteStr(w, s);
+    StrSprintf(&s, "%08x", meta->GetKey()->a);
+    ok = ok && LocalW::WriteStr(w, s);
+    StrSprintf(&s, "%08x", mField44);
+    ok = ok && LocalW::WriteStr(w, s);
+    {
+      unsigned long long* pa = meta->GetA();
+      StrSprintf(&s, "%016llx", *pa);
+      ok = ok && LocalW::WriteStr(w, s);
+    }
     unsigned long long parent = (unsigned long long)-1;
     unsigned long long server = (unsigned long long)-1;
     SP::Pollen::GetParentServerID(meta, &parent, &server);
     StrSprintf(&s, "%016llx", parent);
-    ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  }
-  {
-    unsigned long long* pb = meta->GetB();
-    StrSprintf(&s, "%016llx", *pb);
-    ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  }
-  StrSprintf(&t, "%ls", meta->GetNameW());
-  StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin) && w->Write(t.mpBegin, t.mpEnd - t.mpBegin);
-  StrSprintf(&s, "%016llx", meta->GetAssetKey());
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-  StrSprintf(&t, "%ls", meta->GetNameW2());
-  StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin) && w->Write(t.mpBegin, t.mpEnd - t.mpBegin);
-  StrSprintf(&t, "%ls", meta->GetNameW3());
-  StrSprintf(&s, "%03x", t.mpEnd - t.mpBegin);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin) && w->Write(t.mpBegin, t.mpEnd - t.mpBegin);
-  {
-    unsigned n = meta->GetYCount();
-    if (n != 0) {
-      StrSprintf(&t, "%ls", meta->GetY(0));
-      for (unsigned i = 1; i < n; i++)
-        StrAppendSprintf(&t, ", %ls", meta->GetY(i));
-    } else if (t.mpBegin != t.mpEnd) {
-      *t.mpBegin = 0;
-      t.mpEnd = t.mpBegin;
+    ok = ok && LocalW::WriteStr(w, s);
+    {
+      unsigned long long* pb = meta->GetB();
+      StrSprintf(&s, "%016llx", *pb);
+      ok = ok && LocalW::WriteStr(w, s);
     }
-  }
-  StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
-  ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin) && w->Write(t.mpBegin, t.mpEnd - t.mpBegin);
-  {
-    unsigned zc = meta->GetZCount();
-    StrSprintf(&s, "%02x", zc);
-    ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-    unsigned i = 0;
-    if (ok) {
-      do {
-        if (i >= zc)
-          break;
-        StrSprintf(&s, "%08x", meta->GetZ(i));
-        ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
-        i++;
-      } while (ok);
+    StrSprintf(&t, "%ls", meta->GetNameW());
+    StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
+    ok = ok && LocalW::WriteStr(w, s) && LocalW::WriteStr(w, t);
+    StrSprintf(&s, "%016llx", meta->GetAssetKey());
+    ok = ok && LocalW::WriteStr(w, s);
+    StrSprintf(&t, "%ls", meta->GetNameW2());
+    StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
+    ok = ok && LocalW::WriteStr(w, s) && LocalW::WriteStr(w, t);
+    StrSprintf(&t, "%ls", meta->GetNameW3());
+    StrSprintf(&s, "%03x", t.mpEnd - t.mpBegin);
+    ok = ok && LocalW::WriteStr(w, s) && LocalW::WriteStr(w, t);
+    {
+      unsigned n = meta->GetYCount();
+      if (n != 0) {
+        StrSprintf(&t, "%ls", meta->GetY(0));
+        for (unsigned i = 1; i < n; i++)
+          StrAppendSprintf(&t, ", %ls", meta->GetY(i));
+      } else if (t.mpBegin != t.mpEnd) {
+        *t.mpBegin = 0;
+        t.mpEnd = t.mpBegin;
+      }
     }
-  }
-  {
-    IMgr* mgr = GetManager();
-    IRes* res = mgr->Lookup(meta->GetKey()->b, -1);
-    if (ok && res) {
-      IObj* obj = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IObj(0, w, meta->GetKey(), 0, 0);
-      if (obj)
-        obj->AddRef();
-      ok = res->Place(a, obj, 0, obj->GetInfo()->b) != 0;
-      obj->Release();
+    StrSprintf(&s, "%02x", t.mpEnd - t.mpBegin);
+    ok = ok && LocalW::WriteStr(w, s) && LocalW::WriteStr(w, t);
+    {
+      unsigned zc = meta->GetZCount();
+      StrSprintf(&s, "%02x", zc);
+      ok = ok && LocalW::WriteStr(w, s);
+      unsigned i = 0;
+      if (ok) {
+        do {
+          if (i >= zc)
+            break;
+          StrSprintf(&s, "%08x", meta->GetZ(i));
+          ok = ok && LocalW::WriteStr(w, s);
+          i++;
+        } while (ok);
+      }
+    }
+    {
+      IMgr* mgr = GetManager();
+      IRes* res = mgr->Lookup(meta->GetKey()->b, -1);
+      ok = ok && res;
+      if (ok) {
+        IObj* obj = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IObj(0, w, meta->GetKey(), 0, 0);
+        if (obj)
+          obj->AddRef();
+        void** resVt = *(void***)res;
+        typedef bool (__thiscall *PlaceFn)(IRes*, void*, IObj*, int, unsigned);
+        ok = ((PlaceFn)resVt[10])(res, a, obj, 0, obj->GetInfo()->b) != 0;
+        obj->Release();
+      }
+    }
+    if (w->IsOk() && ok) {
+      ok = true;
+      if (mLock.H3(b)) {
+        unsigned sz = req->GetSize();
+        ok = mLock.WriteData_0068eca0(req->GetData_0093ba70(), sz) && mLock.H2(1);
+      }
     } else {
       ok = false;
     }
   }
-  bool result = false;
-  if (w->IsOk() && ok) {
-    result = true;
-    if (mLock.H3(b)) {
-      unsigned sz = req->GetSize();
-      result = mLock.WriteData_0068eca0(req->GetData_0093ba70(), sz) && mLock.H2(1);
-    }
-  }
   w->Release();
   req->Release();
-  return result;
+  return ok;
 }
 
 // @ 0x005fa100

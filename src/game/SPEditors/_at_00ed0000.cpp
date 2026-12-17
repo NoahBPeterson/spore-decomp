@@ -2477,46 +2477,49 @@ char __cdecl FUN_00ed48a0(void* a, int* c)
 // @ 0x00ed8130
 bool Panel::FUN_00ed8130(int msg, int type, int extra)
 {
-    if (type != 0x366a930d)
-        return false;
+    Key12& paramKey = *(Key12*)&msg;
+    if (paramKey.b == 0x366a930d) {
+        *(Key12*)&mCallout.mParam = paramKey;
 
-    mCallout.mParam = msg;
-    mCallout.mType  = type;
-    mCallout.mExtra = extra;
-
-    cSim* sim = g_16c7aa4_s00ed_74f0->sim;
-    if (sim != 0) {
-        mCallout.mMode = 4;
-        int out;
-        Key12 key;
-        if (sim->Classify(&out)) {
-            if (sim->f3b950()) {
-                key = g_15ac208;
-                FUN_00809db0(&mCallout, &key);
-                mCallout.mKey = key.a;
+        cSim* sim = g_16c7aa4_s00ed_74f0->sim;
+        if (sim != 0) {
+            mCallout.mMode = 4;
+            struct Pad0c { uint32_t pad[3]; };
+            struct Base0c { int x; };
+            struct Deriv0c : Pad0c, Base0c {};
+            struct { int out; Key12 key; } st;
+            if (sim->Classify(&st.out)) {
+                if (sim->f3b950()) {
+                    st.key = g_15ac208;
+                    FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &st.key);
+                    mCallout.mKey = st.key.a;
+                } else {
+                    st.key = g_15ac1f0;
+                    FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &st.key);
+                    mCallout.mKey = st.key.a;
+                }
             } else {
-                key = g_15ac1f0;
-                FUN_00809db0(&mCallout, &key);
-                mCallout.mKey = key.a;
-            }
-        } else {
-            key.a = 0; key.b = 0; key.c = 0;
-            int hint = _E366(out);
-            key = g_15ac1fc;
-            if (!sim->f3b920()) {
-                ShowCallout();
-            } else if (key.a != 0) {
-                cUIHint* h = UIHints()->FindByID(hint);
-                cNotifyTarget* t = StatusDisplay()->GetTarget();
-                if (h == 0) t->SetText(g_13ec468, 0);
-                else        t->SetText(h->mText.GetText(), 0);
-                FUN_00809db0(&mCallout, &key);
-                mCallout.mKey = key.a;
+                typedef int (__thiscall* FnSimI)(cSim*, int);
+                st.key.a = 0; st.key.b = 0; st.key.c = 0;
+                int hint = ((FnSimI)(void*)&_E366)(sim, st.out);
+                st.key = g_15ac1fc;
+                if (!sim->f3b920()) {
+                    ShowCallout();
+                } else if (st.key.a != 0) {
+                    cUIHint* h = UIHints()->FindByID(hint);
+                    if (h != 0)
+                        StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+                    else
+                        StatusDisplay()->GetTarget()->SetText(g_13ec468, 0);
+                    FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &st.key);
+                    mCallout.mKey = st.key.a;
+                }
             }
         }
+        ((CEditor_s00ef_7d90*)g_16c7aa4_s00ed_74f0->tutorials)->FUN_00ef8860();
+        return true;
     }
-    ((CEditor_s00ef_7d90*)g_16c7aa4_s00ed_74f0->tutorials)->FUN_00ef8860();
-    return true;
+    return false;
 }
 
 // @ 0x00ed82e0
@@ -3105,29 +3108,27 @@ bool __stdcall FUN_00ed9cd0(int unused)
 // @ 0x00ed9e60
 bool __stdcall FUN_00ed9e60(char a)
 {
-    if (g_bEditorMode == 0)
-        return false;
-    if (((FV_r0)(*(void***)g_15ad298)[0x38 / 4])(g_15ad298) != 0)
-        return false;
-
-    if (a != 0) {
-        if (IsMouseButtonDown(1000) != 0)
-            return false;
-        if (IsMouseButtonDown(1002) != 0)
-            return false;
-        if (IsMouseButtonDown(1001) != 0)
-            return false;
+    bool allow;
+    if (g_bEditorMode != 0 && !((FnB)(*(void***)g_15ad298)[0x38 / 4])(g_15ad298)) {
+        allow = true;
+        if (a != 0) {
+            if (IsMouseButtonDown(1000) || IsMouseButtonDown(1002) || IsMouseButtonDown(1001))
+                allow = false;
+        }
+    } else {
+        allow = false;
     }
-
-    void* app = SP::App();
-    void* viewer = ((FV_p_s00ed_9150)(*(void***)app)[0x50 / 4])(app);
-    void* obj = ((FV_p_s00ed_9150)(*(void***)viewer)[0x38 / 4])(viewer);
-    if (obj == 0)
-        return true;
-    void* z = (void*)((FV_ip)(*(void***)obj)[0xc / 4])(obj, 0x11966ed);
-    if (z == 0)
-        return true;
-    return FUN_00b0f9a0(z, 0) == 0;
+    if (allow) {
+        void* app = SP::App();
+        void* viewer = ((FnP)(*(void***)app)[0x50 / 4])(app);
+        void* obj = ((FnP)(*(void***)viewer)[0x38 / 4])(viewer);
+        if (obj) {
+            void* z = ((FnPI)(*(void***)obj)[0xc / 4])(obj, 0x11966ed);
+            if (z)
+                allow = !((CameraCtl*)z)->KeysHeld();
+        }
+    }
+    return allow;
 }
 
 struct TriggerCastObj14 {

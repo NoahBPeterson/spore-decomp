@@ -2,6 +2,7 @@
 // Object file: SPAudio/_at_00a10000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "fixed_hash_map.h"
 #include "game/types.h"
 #include "SP/cSPCreatureAnimManager.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -11,11 +12,7 @@
 #include <stdlib.h>
 #include <new>
 #include "SP/SPUILayoutHelpers.h"
-struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
-    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
-};
 namespace eastl { struct rbtree_node_base; }
-int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -210,17 +207,7 @@ void* gFreeNodeList;
 static const float kFloat16 = 16.0f;    // 16.0f
 extern char gType_14bc0fc;      // "type" pointer stored at object +0
 typedef unsigned short u16;
-struct FixedPoolB {
-    void* mpHead;
-};
 extern "C" const float g_13f0620 = 10000.0f;   // 0x013f0620 (10000.0f)
-extern "C" const float g_1470f1c;   // 0x01470f1c (2.0f)
-struct PrimePolicyH {
-    float mfMaxLoad;
-    float mfGrowth;
-    u32   mnNext;
-    u32 GetBucketCount(u32 n);   // 0x009213c0
-};
 struct SoundList {
     unsigned* mpBegin;      // +0x00
     unsigned* mpEnd;        // +0x04
@@ -339,8 +326,7 @@ struct HTable28 {
     PHTable mTable;                              // +0x00
     char    mPad[0x438 - sizeof(PHTable)];
     HTable28() {}
-    __declspec(noinline) HTable28(unsigned& a, unsigned& b);
-    void ctorBase(u32 nBuckets, void* a, void* b, void* c, void* d, void* e, FixedPoolB* alloc); // 0x00a240b0
+    HTable28(unsigned& a, unsigned& b);  // 0x00a144c0
     void Rehash(u32 n);                                                                       // 0x00a22220
 };
 struct MixableBase {
@@ -618,25 +604,8 @@ Group::~Group()
     mRefVtbl = (void*)0x1449450;
 }
 
-// @ 0x00a144c0
-HTable28::HTable28(unsigned& a, unsigned& b)
-{
-    FixedPoolB fb;
-    fb.mpHead = 0;
-    ((::FixedPool*)&fb)->init((unsigned char*)this + 0x104, 600, 0xc, 4, 0);
-    u32 h = FUN_00921340(0x33);
-    ctorBase(h, &a, &b, &b, &a, &b, &fb);
-    PrimePolicyH policy;
-    policy.mfMaxLoad = g_13f0620;
-    policy.mfGrowth = g_1470f1c;
-    policy.mnNext = 0;
-    mTable.m10 = policy.mfMaxLoad;
-    mTable.m14 = policy.mfGrowth;
-    mTable.m18 = policy.mnNext;
-    u32 cap = policy.GetBucketCount(mTable.mnElementCount);
-    if (mTable.mnBucketCount < cap)
-        Rehash(cap);
-}
+// @ 0x00a144c0 ??0?$FixedHashMap@$0DC@$0M@$0DD@U?$HashTable@$0DC@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<50, 12>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a145c0
 Group::Group(u32 id)

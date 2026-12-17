@@ -13,6 +13,7 @@ struct cSPVector3 {
     cSPVector3() {}
     cSPVector3(float a, float b, float c) : x(a), y(b), z(c) {}
     float& operator[](int i) { return (&x)[i]; }
+    void Assign(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
 };
 
 namespace EA { namespace IO { struct IStream {}; } }
@@ -293,7 +294,6 @@ void PaintVarCommand::Execute(EA::ArgScript::cArguments& args)
 // @ 0x0053c190
 void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    ScratchSlots<2>();
     PaintModifier modifier;
     cPaintVarEvalList* mod = mState->mpEvalList;
     modifier.mVec.x = kDefaultColor[0];
@@ -346,17 +346,14 @@ void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments& args)
     case 5: {
         if (count < 2) {
             do { } while (0);   // engine-side assertion stubbed out in release
-        }
-        if (count > 2) {
+        } else if (count > 2) {
             do { } while (0);   // engine-side assertion stubbed out in release
         }
         cSPVector3 vec;
         float s;
         float t;
-        cSPVector3* m = mParser->GetVector(&vec, argv[1]);
-        modifier.mVec.x = m->x;
-        modifier.mVec.y = m->y;
-        modifier.mVec.z = m->z;
+        modifier.mVec.Assign(*mParser->GetVector(&vec, argv[1]));
+        ScratchSlots<2>();
         if (modifier.mModType != 4) {
             s = 1.0f / (FUN_00532f80(&modifier.mVec.x) + 1.0e-8f);
             FUN_0041dba0(&modifier.mVec.x, &s);
@@ -394,25 +391,23 @@ void PaintResetModifierCmd::PaintResetModifier(void*)
     mState->mCurrentModifier = 0xff;
 }
 
+struct V3c_53c500 {
+    float x, y, z;
+    V3c_53c500(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
+};
+
 // @ 0x0053c500
 void PaintAddVar2Command::Execute(EA::ArgScript::cArguments& args)
 {
-    ScratchSlots<10>();
-    const char** argv = args.MainArguments(3);
-    cSPVector3 vec;
-    cSPVector3* vp = mParser->GetVector(&vec, argv[0]);
-    cSPVector3 g;
-    g.x = vp->x;
-    g.y = vp->y;
-    g.z = vp->z;
-    float f1 = mParser->GetFloat(argv[1]);
-    float f2 = mParser->GetFloat(argv[2]);
-    cPaintVarEvalList* list = mState->mpEvalList;
-    if (!((list->mModifiers.size() <= 0 || list->mModifiers[0].mModType >= 0xfd) &&
-          (list->mModifiers.size() <= 1 || list->mModifiers[1].mModType >= 0xfe))) {
+    const char** h = args.MainArguments(3);
+    V3c_53c500 p = *mParser->GetVector(&cSPVector3(), h[0]);
+    float w = mParser->GetFloat(h[1]);
+    float x = mParser->GetFloat(h[2]);
+    cPaintVarEvalList* n = mState->mpEvalList;
+    if ((n->mModifiers.size() > 0 && n->mModifiers[0].mModType < 0xfd) ||
+        (n->mModifiers.size() > 1 && n->mModifiers[1].mModType < 0xfe))
         do { return; } while (0);
-    }
-    if (list->mModifiers.size() < 2) {
+    if (n->mModifiers.size() < 2) {
         PaintModifier def;
         def.mVec.x = kDefaultColor[0];
         def.mVec.y = kDefaultColor[1];
@@ -420,16 +415,18 @@ void PaintAddVar2Command::Execute(EA::ArgScript::cArguments& args)
         def.mModType = 0xff;
         def.mVarModIdx = 0;
         def.mDataIdx = 0;
-        list->mModifiers.resize(2, def);
+        n->mModifiers.resize(2, def);
     }
-    PaintModifier m;
-    m.mVec.x = g.x;
-    m.mVec.y = g.y;
-    m.mVec.z = g.z;
-    m.mModType = 0xfd;
-    m.mVarModIdx = 2;
-    m.mDataIdx = (uint16_t)list->mCurveData.size();
-    list->mModifiers[0] = m;
-    list->mCurveData.push_back(f1);
-    list->mCurveData.push_back(f2);
+    PaintModifier s;
+    s.mVec.x = p.x;
+    s.mVec.y = p.y;
+    s.mVec.z = p.z;
+    s.mModType = 0xfd;
+    s.mVarModIdx = 2;
+    ScratchSlots<6>();
+    s.mDataIdx = (uint16_t)n->mCurveData.size();
+    n->mModifiers[0] = s;
+    n->mCurveData.push_back(w);
+    n->mCurveData.push_back(x);
+    ScratchSlots<4>();
 }

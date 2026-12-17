@@ -3,7 +3,6 @@
 # Slice s008590d0 -- IJG libjpeg 6a decompression modules, linked into
 # SporeApp.exe.  Vendored upstream translation units compiled verbatim as C
 # (/TC); every function is byte-exact.
-#
 #   jdcolor.c    jdcolor.cpp
 #     008590d0 build_ycc_rgb_table     008591a0 ycc_rgb_convert
 #     008592c0 null_convert            00859350 grayscale_convert
@@ -13,7 +12,6 @@
 #     00859cc0 jpeg_huff_decode        00859db0 process_restart
 #   jddctmgr.c   jddctmgr.cpp
 #     00859980 jinit_inverse_dct
-#
 # The retail build uses a patched jpeglib.h (a 1024-byte comment buffer and a
 # 4-byte flag are inserted after CCIR601_sampling, shifting everything from
 # max_h_samp_factor on by +0x404; the error msg_parm union is 80 bytes; a
@@ -31,3 +29,4 @@ slices/s008590d0/jdhuff.cpp  _jpeg_huff_decode  00859cc0  /O2 /arch:SSE /MD /Gy 
 slices/s008590d0/jdhuff.cpp  _process_restart  00859db0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
 slices/s008590d0/jddctmgr.cpp  _jinit_inverse_dct  00859980  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
 slices/s008590d0/oss_jddctmgr.cpp  _start_pass  00859660  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s008590d0/jddctmgr.cpp  _start_pass  00859660  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

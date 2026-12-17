@@ -7,15 +7,22 @@
 // parent/mirror blocks and copies every per-block transform / attribute.
 #include "types.h"
 
+inline void* operator new(unsigned int, void* p) { return p; }
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+
 void* operator new(unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);
 
 struct Vec3 { float x, y, z; };
-struct Mat3 { uint32_t m[9]; };           // 3x3 float matrix (copied with rep movsd)
+struct Mat3 { uint32_t m[9]; Mat3() {} };           // 3x3 float matrix (copied with rep movsd)
+struct Mat3R : Mat3 {                       // the block's combined matrix
+    Mat3R& operator=(const Mat3& o) { *(Mat3*)this = o; return *this; }
+};
 
 template <typename T> struct ARC {         // EA::AutoRefCount
     T* mp;
     ARC() : mp(0) {}
     ARC(T* p) : mp(p) { if (mp) mp->AddRef(); }
+    ARC(const ARC& o) : mp(o.mp) { if (mp) mp->AddRef(); }
     ~ARC() { if (mp) mp->Release(); }
     ARC& operator=(T* p)
     {
@@ -27,18 +34,18 @@ template <typename T> struct ARC {         // EA::AutoRefCount
         }
         return *this;
     }
-    ARC& operator=(const ARC& o)
-    {
-        T* p = o.mp;
-        if (p != mp) {
-            T* old = mp;
-            if (p) p->AddRef();
-            mp = p;
-            if (old) old->Release();
-        }
-        return *this;
-    }
+    ARC& operator=(const ARC& o) { return operator=(o.mp); }
     T* operator->() const { return mp; }
+    operator T*() const { return mp; }
+    T** AsOut()
+    {
+        if (mp) {
+            T* p = mp;
+            mp = 0;
+            p->Release();
+        }
+        return &mp;
+    }
 };
 
 // ---- resources ------------------------------------------------------------
@@ -61,9 +68,18 @@ struct IResourceManager {
 namespace EA { namespace ResourceMan { IResourceManager* GetManager(); } }   // 0x0067dcd0
 
 // ---- property manager ------------------------------------------------------
+struct Property {
+    uint32_t pad00[4];
+    uint16_t pad10;
+    uint16_t mType;                        // +0x12
+    uint32_t* GetValueUInt32();            // 0x0041ea00
+};
 struct IPropertyList {
     virtual int AddRef();
     virtual int Release();                 // +4
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool GetProperty(uint32_t id, Property** out);   // +0x24
 };
 struct IPropertyManager {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -73,7 +89,10 @@ struct IPropertyManager {
 };
 struct PropListRef {
     IPropertyList* mp;
+    PropListRef() : mp(0) {}
+    ~PropListRef() { if (mp) mp->Release(); }
     IPropertyList** Out();                 // 0x0041d870 (releases, returns &mp)
+    IPropertyList** AsOut() { return Out(); }
 };
 namespace SP {
 IPropertyManager* PropertyManager();                                                   // 0x0067de30
@@ -99,28 +118,48 @@ struct WString {                           // eastl::basic_string<wchar_t> (begi
 
 struct Bitset60 {                          // std::bitset<60>
     uint32_t w[2];
-    void set(uint32_t pos, bool val)
+    uint32_t& Word(uint32_t n) { return w[n >> 5]; }
+    __forceinline void set(uint32_t pos, bool val)
     {
         if (pos < 60) {
             if (val)
-                w[pos >> 5] |= 1u << (pos % 32);
+                Word(pos) |= 1u << (pos % 32);
             else
-                w[pos >> 5] &= ~(1u << (pos % 32));
+                Word(pos) &= ~(1u << (pos % 32));
         }
     }
 };
 
-struct CountVec {                          // eastl::fixed_vector<uint32_t, 128>
+struct false_type {};
+struct is_integral_ptr : false_type {};
+struct input_iterator_tag {};
+struct forward_iterator_tag : input_iterator_tag {};
+struct bidirectional_iterator_tag : forward_iterator_tag {};
+struct random_access_iterator_tag : bidirectional_iterator_tag {};
+struct FixedAlloc { FixedAlloc(int) {} };
+
+struct CountVecBase {                      // eastl::vector<uint32_t, fixed_vector_allocator>
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
     uint32_t mFixedPad[2];
     uint32_t mOverflow;                    // +0x14
-    uint32_t mBuffer[128];                 // +0x18
-    void Init(void* allocTag);             // 0x00540470
+    CountVecBase(const FixedAlloc& alloc);        // 0x00540470
+    ~CountVecBase();                       // 0x00425990
+};
+// eastl::aligned_buffer<size, 4>: its explicit 4-byte alignment keeps the /Od frame
+// from 8-aligning the fixed_vector local.
+struct __declspec(align(4)) AlignedBuffer512 { uint32_t buffer[128]; };
+struct CountVec : CountVecBase {           // eastl::fixed_vector<uint32_t, 128>
+    AlignedBuffer512 mBuffer;              // +0x18
+    CountVec() : CountVecBase(FixedAlloc(0)) { InitFixed(); }
+    ~CountVec()
+    {
+        for (uint32_t* p = mpBegin; p < mpEnd; ++p) {
+        }
+    }
     void InitFixed();                      // 0x004c5e30
     void resize(uint32_t n, uint32_t value);   // 0x004b0560
-    void FreeOverflow();                   // 0x00425990
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
 
@@ -130,15 +169,35 @@ struct BlockList {                         // eastl::vector<AutoRefCount<cSPEdit
     ARC<cSPEditorBlock>* mpEnd;
     ARC<cSPEditorBlock>* mpCapacity;
     void erase(ARC<cSPEditorBlock>* first, ARC<cSPEditorBlock>* last);   // 0x00454280
-    void resize(uint32_t n);                                             // 0x004afbf0
-    void push_back(const ARC<cSPEditorBlock>& v);                        // 0x004541f0
+    void DoInsertValues(ARC<cSPEditorBlock>* pos, uint32_t n, const ARC<cSPEditorBlock>& v);
+    void DoInsertValueEnd(const ARC<cSPEditorBlock>& v);
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void clear() { erase(mpBegin, mpEnd); }
+    void insert(ARC<cSPEditorBlock>* pos, uint32_t n, const ARC<cSPEditorBlock>& v) { DoInsertValues(pos, n, v); }
+    void resize(uint32_t n)                                              // 0x004afbf0
+    {
+        if (n > (uint32_t)size())
+            insert(mpEnd, n - size(), ARC<cSPEditorBlock>());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+    void push_back(const ARC<cSPEditorBlock>& v)                         // 0x004541f0
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) ARC<cSPEditorBlock>(v);
+        else
+            DoInsertValueEnd(v);
+    }
+    ARC<cSPEditorBlock>& operator[](int i) { return mpBegin[i]; }
     void reserve(uint32_t n);                                            // 0x004e0880
 };
 struct WordVec {                           // eastl::vector<Word32>
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    void assign(const uint32_t* first, const uint32_t* last, const void* tag);   // 0x004d04f0
+    void DoAssignFromIterator(const uint32_t* first, const uint32_t* last, random_access_iterator_tag);   // 0x004d04f0
+    void DoAssign(const uint32_t* first, const uint32_t* last, false_type) { DoAssignFromIterator(first, last, random_access_iterator_tag()); }
+    void assign(const uint32_t* first, const uint32_t* last) { DoAssign(first, last, is_integral_ptr()); }
 };
 struct AttachEntry {
     uint32_t id;
@@ -166,7 +225,7 @@ public:
     uint32_t pad2c[(0x48 - 0x2c) / 4];
     Vec3 mOffset;                                                        // +0x48
     uint32_t pad54[(0x60 - 0x54) / 4];
-    Mat3 mMatrix;                                                        // +0x60
+    Mat3R mMatrix;                                                       // +0x60
     uint32_t pad84[(0xa8 - 0x84) / 4];
     Mat3 mMatrixA;                                                       // +0xa8
     uint32_t pada8[(0xf0 - 0xcc) / 4];
@@ -222,6 +281,13 @@ struct ModelBlockEntry {                   // 0x1d8 bytes
     uint32_t attachIds[8];                 // +0xf8
     Vec3 attachA[8];                       // +0x118
     Vec3 attachB[8];                       // +0x178
+    uint32_t GetParent() const { return parent; }
+};
+struct BlockEntryVec {
+    ModelBlockEntry* mpBegin;
+    ModelBlockEntry* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ModelBlockEntry& operator[](int i) { return mpBegin[i]; }
 };
 struct ModelHeader {                       // at data+0x18
     uint32_t type;                         // +0x00
@@ -236,12 +302,11 @@ struct EditorModelData {
     uint32_t pad14[1];
     ModelHeader header;                    // +0x18
     uint32_t pad5c[(0x98 - 0x5c) / 4];
-    ModelBlockEntry* mpBegin;              // +0x98
-    ModelBlockEntry* mpEnd;                // +0x9c
+    BlockEntryVec blocks;                  // +0x98
 };
 namespace { EditorModelData* WriteBinaryEditorModel(void* model); }          // 0x004b0010
 
-Mat3* MatrixMultiply(Mat3* out, const Mat3* a, const Mat3* b);              // 0x0041de20 (cdecl)
+Mat3 operator*(const Mat3& a, const Mat3& b);                              // 0x0041de20 (cdecl)
 
 // ---- the editor model -----------------------------------------------------------
 struct cISPEditorNameProvider {
@@ -251,27 +316,9 @@ struct cISPEditorNameProvider {
 };
 struct RefCountBase { virtual int AddRef(); virtual int Release(); int mRefCount; };
 
-struct Tag {};   // empty allocator tag
 
-inline int Strcmp(const uint16_t* a, const uint16_t* b)
-{
-    uint16_t c;
-    do {
-        c = *a;
-        if (c != *b)
-            return c < *b ? -1 : 1;
-        if (c == 0)
-            break;
-        c = a[1];
-        if (c != b[1])
-            return c < b[1] ? -1 : 1;
-        a += 2;
-        b += 2;
-    } while (c != 0);
-    return 0;
-}
-
-extern const uint16_t kEmptyWString[];     // L"" at 0x013ec468
+extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
+#pragma intrinsic(wcscmp)
 
 class cSPEditorModel : public cISPEditorNameProvider {
 public:
@@ -296,111 +343,87 @@ public:
 // @ 0x004AE3B0  SP::cSPEditorModel::LoadFromBinary
 bool cSPEditorModel::LoadFromBinary(void* source)
 {
-    cSPEditorModel* self = this;
+    cSPEditorModel* pSelf = this;
     EditorModelData* data = WriteBinaryEditorModel(source);
     if (!data)
         return false;
 
-    ModelHeader* header = &data->header;
-    uint32_t numBlocks = (uint32_t)(data->mpEnd - data->mpBegin);
+    ModelHeader* modelHeader = &data->header;
+    int numBlocks = data->blocks.size();
 
-    // header fields
-    self->mModelType = header->type;
-    self->mModelTranslationOptions = 0;
-    int config = SP::Editor::GetConfigFromModelType(self->mModelType);
-    if (config != -1) {
+    pSelf->mModelType = modelHeader->type;
+    pSelf->mModelTranslationOptions = 0;
+    int configId = SP::Editor::GetConfigFromModelType(pSelf->mModelType);
+    if (configId != -1) {
         const uint32_t kPropId = 0x51ce36a;
         PropListRef list;
-        list.mp = 0;
-        SP::PropertyManager()->GetPropertyList(config, gPropertyGroup, list.Out());
-        SP::GetPropertyAsUint32(list.mp, 0x51ce36a, &self->mModelTranslationOptions);
-        if (list.mp)
-            list.mp->Release();
+        SP::PropertyManager()->GetPropertyList(configId, gPropertyGroup, list.AsOut());
+        SP::GetPropertyAsUint32(list.mp, kPropId, &pSelf->mModelTranslationOptions);
+        ScratchSlots<3>();
     }
 
-    // clear the three name strings
-    self->mName.clear();
-    self->mDescription.clear();
-    self->mCleanName.clear();
+    mName.clear();
+    mDescription.clear();
+    mCleanName.clear();
 
-    // fetch the model's display name/description from its resource
-    ResKey key = data->key;
-    key.type = 0x30bdee3;
-    ARC<IResource> resource;
-    IResourceManager* manager = EA::ResourceMan::GetManager();
-    resource = 0;
-    if (manager->GetResource(&key, &resource.mp, 0, 0, 0, 0)) {
-        IModelInfo* info = GetModelInfo(&resource);
+    ResKey nameKey = data->key;
+    nameKey.type = 0x30bdee3;
+    ARC<IResource> res;
+    if (EA::ResourceMan::GetManager()->GetResource(&nameKey, res.AsOut(), 0, 0, 0, 0)) {
+        IModelInfo* info = GetModelInfo(&res);
         if (info) {
             const wchar_t* name = info->GetName();
             uint32_t description = info->GetDescription();
-            if (Strcmp((const uint16_t*)name, kEmptyWString) != 0)
-                self->SetName(name);
-            self->SetDescription(description);
+            if (wcscmp(name, L"") != 0)
+                SetName(name);
+            SetDescription(description);
         }
     }
 
-    // skin effects / seeds / colors
     for (int i = 0; i < 3; ++i) {
-        self->mSkinEffects[i] = header->skinEffects[i];
-        self->mSkinEffectSeeds[i] = header->skinSeeds[i];
-        self->mSkinColors[i] = header->skinColors[i];
+        pSelf->mSkinEffects[i] = modelHeader->skinEffects[i];
+        pSelf->mSkinEffectSeeds[i] = modelHeader->skinSeeds[i];
+        pSelf->mSkinColors[i] = modelHeader->skinColors[i];
     }
-    self->mZCorpScore = header->zcorp;
+    pSelf->mZCorpScore = modelHeader->zcorp;
 
-    // rebuild the block list
-    BlockList* blocks = &self->mBlockList;
-    blocks->erase(blocks->mpBegin, blocks->mpEnd);
-    blocks->resize(numBlocks);
+    pSelf->mBlockList.clear();
+    pSelf->mBlockList.resize(numBlocks);
 
     {
         CountVec childCounts;
-        Tag tag;
-        childCounts.Init(&tag);
-        childCounts.InitFixed();
         childCounts.resize(numBlocks, 0);
 
-        // count the children of every block
-        for (int i = 0; i < (int)numBlocks; ++i) {
-            if (data->mpBegin[i].parent < numBlocks) {
-                ModelBlockEntry* e = &data->mpBegin[i];
-                uint32_t* slot = &childCounts.mpBegin[e->parent];
-                *slot = *slot + 1;
-            }
+        for (int i = 0; i < numBlocks; ++i) {
+            if (data->blocks.mpBegin[i].parent < (uint32_t)numBlocks)
+                childCounts[data->blocks[i].parent]++;
         }
 
-        // create the blocks
-        for (int i = 0; i < (int)numBlocks; ++i) {
+        for (int i = 0; i < numBlocks; ++i) {
             cSPEditorBlock* block = new ("Editor", 0, 0, 0, 0) cSPEditorBlock();
-            self->mBlockList.mpBegin[i] = block;
+            pSelf->mBlockList.mpBegin[i] = block;
             block->mChildren.reserve(childCounts[i]);
         }
-
-        for (uint32_t* it = childCounts.mpBegin; it < childCounts.mpEnd; ++it) {
-        }
-        childCounts.FreeOverflow();
     }
 
-    // fill in every block
-    for (int i = 0; i < (int)numBlocks; ++i) {
-        cSPEditorBlock* block = self->mBlockList.mpBegin[i].mp;
-        ModelBlockEntry* entry = &data->mpBegin[i];
+    for (int i = 0; i < numBlocks; ++i) {
+        cSPEditorBlock* block = pSelf->mBlockList[i];
+        ModelBlockEntry* entry = &data->blocks.mpBegin[i];
 
-        block->mpModel = self;
-        bool isFlagB = entry->flagB != 0;
+        block->mpModel = pSelf;
+        bool isFlagB = entry->flagB ? true : false;
         block->mFlags.set(0x39, isFlagB);
 
         if (entry->mirror != (uint32_t)-1) {
             if (isFlagB)
                 block->mpMirror = 0;
             else
-                block->mpMirror = self->mBlockList.mpBegin[entry->mirror];
-            block->mpMirrorSource = self->mBlockList.mpBegin[entry->mirror];
+                block->mpMirror = pSelf->mBlockList.mpBegin[entry->mirror];
+            block->mpMirrorSource = pSelf->mBlockList.mpBegin[entry->mirror];
         }
         if (entry->parent != (uint32_t)-1) {
-            block->mpParent = self->mBlockList.mpBegin[entry->parent];
-            ARC<cSPEditorBlock> thisBlock(block);
-            block->mpParent->mChildren.push_back(thisBlock);
+            block->mpParent = pSelf->mBlockList.mpBegin[entry->parent];
+            block->mpParent->mChildren.push_back(ARC<cSPEditorBlock>(block));
         }
 
         block->mField20 = entry->id;
@@ -409,28 +432,26 @@ bool cSPEditorModel::LoadFromBinary(void* source)
         block->mOffset = entry->offset;
         block->mMatrixA = entry->matA;
         block->mMatrixB = entry->matB;
-        Mat3 product;
-        block->mMatrix = *MatrixMultiply(&product, &block->mMatrixB, &block->mMatrixA);
+        block->mMatrix = block->mMatrixB * block->mMatrixA;
         block->mVecA = entry->vecA;
         block->mVecB = entry->vecB;
         block->mField1cc = entry->field84;
         block->mField1d0 = entry->field88;
         block->mScale = entry->scale == 0.0f ? 1.0f : entry->scale;
-        bool isFlagA = entry->flagA != 0;
-        block->mFlags.set(0xc, isFlagA);
+        block->mFlags.set(0xc, entry->flagA ? true : false);
 
-        Tag tagA, tagB;
-        block->mWordsA.assign(entry->wordsA, entry->wordsA + entry->wordCount, &tagA);
-        block->mWordsB.assign(entry->wordsB, entry->wordsB + entry->wordCount, &tagB);
+        block->mWordsA.assign(entry->wordsA, entry->wordsA + entry->wordCount);
+        block->mWordsB.assign(entry->wordsB, entry->wordsB + entry->wordCount);
 
         for (int j = 0, n = (int)entry->attachCount; j < n; ++j) {
             AttachEntry* a = block->mAttachments.AddEntry(&entry->attachKeys[j]);
+            ScratchSlots<23>();
             a->id = entry->attachIds[j];
             a->a = entry->attachA[j];
             a->b = entry->attachB[j];
         }
     }
 
-    self->mKey = data->key;
+    pSelf->mKey = data->key;
     return true;
 }

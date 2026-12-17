@@ -11,3 +11,4 @@ slices/s008d4520/s008d4520.cpp  ?clear@ClearTwo@@QAEXXZ                         
 slices/s008d4520/s008d4520.cpp  _FUN_008d4ad0                                      008d4ad0
 slices/s008d4520/s008d4520.cpp  ?MatchString@TokenReader@@QAEEXZ  008d52f0  /O2 /MD /Gy /EHsc /TP
 slices/s008d4520/s008d4520.cpp  _FUN_008d4b30  008d4b30  /O2 /MD /Gy /EHsc /TP
+slices/s008d4520/s008d4520.cpp  ?FUN_008d4680@@YAXPAUGlyphKey_8d4680@@0HUGlyphLess_8d4680@@@Z  008d4680  /O2 /MD /Gy /EHsc /TP
