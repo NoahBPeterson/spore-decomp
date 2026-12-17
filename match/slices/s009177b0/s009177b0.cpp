@@ -331,19 +331,17 @@ int SetupGrad(const Rgba5* rect, const Rgba5* in, int nIn, Rgba5* out, int nOutM
 // @ 0x00917e70  hue -> channel byte (t in [0,6))
 unsigned char HueToByte(double a, double b, double t)
 {
-    if (t <= 6.0) {
-        if (t < 0.0)
-            t = t + 6.0;
-    } else {
+    if (t > 6.0)
         t = t - 6.0;
-    }
+    else if (t < 0.0)
+        t = t + 6.0;
     if (t < 1.0)
-        return (unsigned char)RoundToInt((a + (b - a) * t) * 255.0);
+        return (unsigned char)((a + (b - a) * t) * 255.0);
     if (t < 3.0)
-        return (unsigned char)RoundToInt(b * 255.0);
-    if (4.0 <= t)
-        return (unsigned char)RoundToInt(a * 255.0);
-    return (unsigned char)RoundToInt((a + (b - a) * (4.0 - t)) * 255.0);
+        return (unsigned char)(b * 255.0);
+    if (t < 4.0)
+        return (unsigned char)((a + (b - a) * (4.0 - t)) * 255.0);
+    return (unsigned char)(a * 255.0);
 }
 
 // @ 0x00917f80  HSL -> RGB byte triple

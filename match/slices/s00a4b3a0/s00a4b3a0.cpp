@@ -322,26 +322,41 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
 // ===========================================================================
 // 0x00a4bc40  subcanvas_new: create a sub-patch canvas from a name
 // ===========================================================================
+enum { A_FLOAT_a4bc40 = 1 };
+void  canvas_resortinlets_a4bc40(t_glist* c);                 // 0x00a4d4d0
+void  canvas_resortoutlets_a4bc40(t_glist* c);                // 0x00a4d6a0
+struct cLoadbangMgr_a4bc40 {
+    void* Register(t_glist* c, void (*fn)());                 // 0x00a643b0 (thiscall)
+};
+cLoadbangMgr_a4bc40* FUN_00a67ce0_a4bc40();                    // 0x00a67ce0
+void  canvas_loadbang_cb_a4bc40();                            // 0x00a4a6b0
+extern "C" char  g_1454650[];                                 // 0x01454650 "/SUBPATCH/"
+extern "C" float g_145464c;                                   // 0x0145464C default canvas width
+extern "C" float g_1477fc0;                                   // 0x01477FC0 default canvas height
 // @ 0x00a4bc40
-int subcanvas_new(int sym, int name)
+int subcanvas_new(t_symbol s)
 {
-    void* owner = (void*)pd_findbyclass(0, gCanvasClassData8C0, gCanvasClassData8BC);
-    if (sym == 0) {
+    t_atom a[6];
+    t_glist* z = (t_glist*)pd_findbyclass(gCanvasClassData8BC, gCanvasClassData8C0, gpCanvasClass);
+    if ((uint32_t)(uintptr_t)gEmptySymbol == s.s_hash) {
         t_symbol t;
-        gensym(&t, "/SUBPATCH/");
-        sym = (int)t.s_hash;
-        name = (int)(intptr_t)t.s_name;
+        s = *gensym(&t, g_1454650);
     }
-    int args[14] = {0};
-    args[1] = 1; args[2] = 0;
-    args[3] = 1; args[4] = 0;
-    args[6] = 1; args[8] = 1; args[12] = 1;
-    args[5] = (int)(intptr_t)name;
-    (void)args;
-    int x = canvas_new(0, gEmptySymbol, 0, 6, (t_atom*)0);
-    (void)x;
-    (void)owner;
-    return 0;
+    a[0].a_type = A_FLOAT_a4bc40; *(float*)&a[0].a_w = 0.0f;
+    a[1].a_type = A_FLOAT_a4bc40; *(float*)&a[1].a_w = 0.0f;
+    a[2].a_type = A_FLOAT_a4bc40; *(float*)&a[2].a_w = g_145464c;
+    a[3].a_type = A_FLOAT_a4bc40; *(float*)&a[3].a_w = g_1477fc0;
+    a[4].a_type = 2; a[4].a_w = s.s_hash; a[4].a_pad = (uint32_t)s.s_name;
+    a[5].a_type = A_FLOAT_a4bc40; *(float*)&a[5].a_w = gOneF;
+    t_glist* x = (t_glist*)(intptr_t)canvas_new(0, gEmptySymbol, (t_symbol*)(uintptr_t)gGfxstubDataA0, 6, a);
+    x->gl_owner = z;
+    pd_popsym(x);
+    canvas_resortinlets_a4bc40(x);
+    canvas_resortoutlets_a4bc40(x);
+    x->gl_loading = 0;
+    cLoadbangMgr_a4bc40* m = FUN_00a67ce0_a4bc40();
+    x->gl_loadbangcallback = m->Register(x, canvas_loadbang_cb_a4bc40);
+    return (int)(intptr_t)x;
 }
 
 // ===========================================================================

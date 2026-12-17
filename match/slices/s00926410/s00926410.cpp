@@ -626,7 +626,8 @@ void FreePool::BinInsert(FreeChunk* p, uint32 size, char unlink)
         }
     }
     int bit = 1 << (index & 0x1f);
-    mBinMap[index >> 5] |= bit;
+    int word = index >> 5;
+    mBinMap[word] |= bit;
     p->fd = fd;
     p->bk = bk;
     bk->fd = p;
