@@ -64,6 +64,7 @@ using SP::cSPGameDataUFO;
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
 #include "Simulator/cSpatialObject.h"
+#include "cSPVector3.h"
 struct Owner;
 struct Src;
 void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
@@ -1069,11 +1070,10 @@ static inline bool PropBool(cPropertyList_s00bc_5730* list, uint32_t id, bool de
     return def;
 }
 struct Vector2_s00bc_5730 { float x, y; Vector2_s00bc_5730() {} Vector2_s00bc_5730(float a, float b) : x(a), y(b) {} };
-struct Vector3_s00bc_5730 { float x, y, z; Vector3_s00bc_5730() {} };
 extern "C" bool GetPropertyAsString16(cPropertyList_s00bc_5730* list, uint32_t id, string16& out) throw(...);                 // 0x006a1400
 bool GetPropertyAsUint32Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, uint32_t** out); // 0x006a0840
 extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector2_s00bc_5730** out) throw(...); // 0x006a0920
-bool GetPropertyAsVector3Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector3_s00bc_5730** out); // 0x006a0ae0
+bool GetPropertyAsVector3Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, cSPVector3** out); // 0x006a0ae0
 extern "C" bool FUN_006a0760(cPropertyList_s00bc_5730* list, uint32_t id, int* count, bool** out) throw(...);       // 0x006a0760
 struct random_access_iterator_tag {};
 template <typename T> struct is_pod_copy { enum { value = 0 }; };
@@ -1130,7 +1130,7 @@ struct PropRecord_s00bc_5730 {
     fixed_vector_s00bc_5730<Vector2_s00bc_5730, 32> mVec2A;              // +0x040
     fixed_vector_s00bc_5730<float, 32> mAngles;               // +0x158
     fixed_vector_s00bc_5730<bool, 32> mFlags;                 // +0x1f0
-    fixed_vector_s00bc_5730<Vector3_s00bc_5730, 2> mVec3;                // +0x228
+    fixed_vector_s00bc_5730<cSPVector3, 2> mVec3;                // +0x228
     fixed_vector_s00bc_5730<Vector2_s00bc_5730, 2> mVec2B;               // +0x258
     fixed_vector_s00bc_5730<Elem98_s00bc_5730, 8> mLists;                // +0x280; resize = 0x00bc5340
     fixed_string32_s00bc_5730 mName;                          // +0x758
@@ -4008,7 +4008,7 @@ bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* ou
     }
 
     int nPos;
-    Vector3_s00bc_5730* pos;
+    cSPVector3* pos;
     if (GetPropertyAsVector3Array(list.mpObject, 0x0508d625, &nPos, &pos)) {
         out->mVec3.clear();
         out->mVec3.insert(out->mVec3.begin(), pos, pos + nPos);

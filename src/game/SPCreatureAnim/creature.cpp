@@ -23,6 +23,7 @@
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/dynamics_phasegroup.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -863,10 +864,6 @@ checkerlib::vector_3_s009b_c580 FUN_0099c310(const checkerlib::vector_4_s009b_c5
 float g_IKFloorWeightRate = 20.0f;   // 0x01550d88 (20.0)
 extern "C" void* memset(void* dst, int value, unsigned int size);
 namespace checkerlib {
-class vector_3_s009b_d340 { public:
-    float x, y, z;
-    vector_3_s009b_d340& operator=(const vector_3_s009b_d340& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
 }
 namespace checkerlib {
 class vector_4_s009b_d340 { public:
@@ -875,10 +872,10 @@ class vector_4_s009b_d340 { public:
 };
 }
 namespace checkerlib {
-vector_3_s009b_d340* QuaternionVectorTransform(vector_3_s009b_d340* out, const vector_4_s009b_d340* q, const vector_3_s009b_d340* v);         // 0x0099c1a0
+cSPVector3* QuaternionVectorTransform(cSPVector3* out, const vector_4_s009b_d340* q, const cSPVector3* v);         // 0x0099c1a0
 }
 namespace checkerlib {
-vector_3_s009b_d340* QuaternionVectorTransformInverse(vector_3_s009b_d340* out, const vector_4_s009b_d340* q, const vector_3_s009b_d340* v);  // 0x0099c310
+cSPVector3* QuaternionVectorTransformInverse(cSPVector3* out, const vector_4_s009b_d340* q, const cSPVector3* v);  // 0x0099c310
 }
 namespace checkerlib {
 vector_4_s009b_d340* QuaternionProduct(vector_4_s009b_d340* out, const vector_4_s009b_d340* a, const vector_4_s009b_d340* b);                // 0x0099c0b0
@@ -886,7 +883,7 @@ vector_4_s009b_d340* QuaternionProduct(vector_4_s009b_d340* out, const vector_4_
 namespace checkerlib {
 vector_4_s009b_d340 Normalize(const vector_4_s009b_d340& q, float* pLength);                                            // 0x0099cae0
 }
-checkerlib::vector_4_s009b_d340* QuaternionFromTwoVectors(checkerlib::vector_4_s009b_d340* out, const checkerlib::vector_3_s009b_d340* a, const checkerlib::vector_3_s009b_d340* b, int flag);  // 0x009ac7a0
+checkerlib::vector_4_s009b_d340* QuaternionFromTwoVectors(checkerlib::vector_4_s009b_d340* out, const cSPVector3* a, const cSPVector3* b, int flag);  // 0x009ac7a0
 namespace eastl {
 template <typename T>
 inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
@@ -924,8 +921,8 @@ struct creature_body_static_data_s009b_d340 {
     uint8_t       field_154;                    // +0x154
     uint8_t       pad_155[3];
     uint32_t      pad_158[(0x344 - 0x158) / 4];
-    checkerlib::vector_3_s009b_d340      ik_joint_r__SCALABLE;         // +0x344 (name guessed)
-    checkerlib::vector_3_s009b_d340      parent_local_joint_r__SCALABLE;  // +0x350 (name guessed)
+    cSPVector3      ik_joint_r__SCALABLE;         // +0x344 (name guessed)
+    cSPVector3      parent_local_joint_r__SCALABLE;  // +0x350 (name guessed)
 };
 }
 namespace nSPCreatureAnim {
@@ -943,12 +940,12 @@ struct creature_body_instance_data_s009b_d340 {            // size 0x2bc (retail
     void*                        creature;      // +0x004
     creature_body_instance_data_s009b_d340* parent;        // +0x008
     creature_body_instance_data_s009b_d340* first_child;   // +0x00c
-    checkerlib::vector_3_s009b_d340                     center;        // +0x010
+    cSPVector3                     center;        // +0x010
     checkerlib::vector_4_s009b_d340                     orientation;   // +0x01c
-    checkerlib::vector_3_s009b_d340                     velocity;      // +0x02c
+    cSPVector3                     velocity;      // +0x02c
     bool                         floored;       // +0x038
     uint8_t                      pad_039[3];
-    checkerlib::vector_3_s009b_d340                     blended_center; // +0x03c
+    cSPVector3                     blended_center; // +0x03c
     int32_t                      field_048;     // +0x048
     int32_t                      field_04c;     // +0x04c
     int32_t                      field_050;     // +0x050
@@ -959,14 +956,14 @@ struct creature_body_instance_data_s009b_d340 {            // size 0x2bc (retail
     uint32_t                     field_0a0;     // +0x0a0
     creature_deform              deforms[11];  // +0x0a4..+0x17f
     uint32_t                     pad_180[4];   // +0x180..+0x18f
-    checkerlib::vector_3_s009b_d340                     saved_center; // +0x190
+    cSPVector3                     saved_center; // +0x190
     checkerlib::vector_4_s009b_d340                     saved_orientation; // +0x19c
     uint32_t                     pad_1ac[(0x29c - 0x1ac) / 4];
     float                        floored_weight;     // +0x29c
     bool                         known_ground_pos;   // +0x2a0
     uint8_t                      pad_2a1[3];
-    checkerlib::vector_3_s009b_d340                     ground_pos;         // +0x2a4
-    checkerlib::vector_3_s009b_d340                     ground_normal;      // +0x2b0
+    cSPVector3                     ground_pos;         // +0x2a4
+    cSPVector3                     ground_normal;      // +0x2b0
 };
 }
 namespace nSPCreatureAnim {
@@ -975,14 +972,14 @@ struct creature_instance_data_s009b_d340 {
     uint32_t pad_004[3];                        // +0x004
     int32_t  reset_counter;                     // +0x010
     uint32_t pad_014;                           // +0x014
-    checkerlib::vector_3_s009b_d340 position;                          // +0x018
+    cSPVector3 position;                          // +0x018
     uint32_t pad_024[(0x3c - 0x24) / 4];
     checkerlib::vector_4_s009b_d340 orientation;                       // +0x03c
     uint32_t pad_04c[(0x70 - 0x4c) / 4];
     float    requested_scale;                   // +0x070
     uint32_t pad_074[(0xe8 - 0x74) / 4];
-    checkerlib::vector_3_s009b_d340 ground_pos;                        // +0x0e8
-    checkerlib::vector_3_s009b_d340 ground_normal;                     // +0x0f4
+    cSPVector3 ground_pos;                        // +0x0e8
+    cSPVector3 ground_normal;                     // +0x0f4
     uint32_t pad_100[4];                        // +0x100
     float    reset_110;                         // +0x110
     float    reset_114;                         // +0x114
@@ -1005,25 +1002,19 @@ struct creature_instance_data_s009b_d340 {
 
 // ---- items of slice s009bfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace checkerlib {
-class vector_3_s009b_fc20 { public:
-    float x, y, z;
-    vector_3_s009b_fc20() {}
-    vector_3_s009b_fc20(const vector_3_s009b_fc20& o) : x(o.x), y(o.y), z(o.z) {}
-    vector_3_s009b_fc20& operator=(const vector_3_s009b_fc20& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
 }
 namespace checkerlib {
 }
 namespace checkerlib {
-vector_3_s009b_fc20* QuaternionVectorTransform(vector_3_s009b_fc20* out, const Vector4* q, const vector_3_s009b_fc20* v);         // 0x0099c1a0
+cSPVector3* QuaternionVectorTransform(cSPVector3* out, const Vector4* q, const cSPVector3* v);         // 0x0099c1a0
 }
 namespace checkerlib {
-vector_3_s009b_fc20* QuaternionVectorTransformInverse(vector_3_s009b_fc20* out, const Vector4* q, const vector_3_s009b_fc20* v);  // 0x0099c310
+cSPVector3* QuaternionVectorTransformInverse(cSPVector3* out, const Vector4* q, const cSPVector3* v);  // 0x0099c310
 }
 namespace checkerlib {
 Vector4* Normalize(Vector4* out, const Vector4* q, float* pLength);                            // 0x0099cae0
 }
-Vector4* QuaternionFromTwoVectors(Vector4* out, const checkerlib::vector_3_s009b_fc20* a, const checkerlib::vector_3_s009b_fc20* b, int flag);  // 0x009ac7a0
+Vector4* QuaternionFromTwoVectors(Vector4* out, const cSPVector3* a, const cSPVector3* b, int flag);  // 0x009ac7a0
 float __cdecl SmoothStep(float lo, float hi, float x);                                             // 0x009b01e0
 static __forceinline Vector4 QuatMul(const Vector4& a, const Vector4& b)
 {
@@ -1043,7 +1034,7 @@ static __forceinline Vector4 QuatConjMul(const Vector4& a, const Vector4& b)
     r.w = ((a.x * b.x + a.y * b.y) + a.z * b.z) + a.w * b.w;
     return r;
 }
-static __forceinline checkerlib::vector_3_s009b_fc20 InvRotate(const Vector4& q, const checkerlib::vector_3_s009b_fc20& v)
+static __forceinline cSPVector3 InvRotate(const Vector4& q, const cSPVector3& v)
 {
     float nxw = -(q.x * q.w);
     float nzw = -(q.z * q.w);
@@ -1054,7 +1045,7 @@ static __forceinline checkerlib::vector_3_s009b_fc20 InvRotate(const Vector4& q,
     float nyy = -(q.y * q.y);
     float zy = q.z * q.y;
     float nzz = -(q.z * q.z);
-    checkerlib::vector_3_s009b_fc20 r;
+    cSPVector3 r;
     r.x = (((yx - nzw) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * 2.0f + v.x;
     r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * 2.0f + v.y;
     r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - nyw) * v.x) * 2.0f + v.z;
@@ -1062,7 +1053,7 @@ static __forceinline checkerlib::vector_3_s009b_fc20 InvRotate(const Vector4& q,
 }
 namespace nSPCreatureAnim {
 struct goal_pos_rot_s009b_fc20 {                    // size 0x24
-    checkerlib::vector_3_s009b_fc20 pos;          // +0x00
+    cSPVector3 pos;          // +0x00
     float    pos_weight;   // +0x0c
     Vector4 rot;          // +0x10
     float    rot_weight;   // +0x20
@@ -1071,10 +1062,10 @@ struct goal_pos_rot_s009b_fc20 {                    // size 0x24
 namespace nSPCreatureAnim {
 struct creature_body_static_data_s009b_fc20 {
     uint32_t pad_000[0x10c / 4];
-    checkerlib::vector_3_s009b_fc20 rest_center__SCALABLE;      // +0x10c
+    cSPVector3 rest_center__SCALABLE;      // +0x10c
     Vector4 rest_orientation_q;         // +0x118
     uint32_t pad_128[(0x138 - 0x128) / 4];
-    checkerlib::vector_3_s009b_fc20 extent;                     // +0x138 (half size, unscaled)
+    cSPVector3 extent;                     // +0x138 (half size, unscaled)
     uint32_t pad_144[(0x150 - 0x144) / 4];
     uint32_t ground_flags;               // +0x150 (bit 2: store placement, bit 4: alternate)
     uint32_t pad_154[(0x468 - 0x154) / 4];
@@ -1092,13 +1083,13 @@ struct creature_body_ref;
 namespace nSPCreatureAnim {
 struct creature_instance_data_s009b_fc20 {
     uint32_t pad_000[0x18 / 4];
-    checkerlib::vector_3_s009b_fc20 position;                   // +0x018
+    cSPVector3 position;                   // +0x018
     uint32_t pad_024[(0x3c - 0x24) / 4];
     Vector4 orientation;                // +0x03c
     uint32_t pad_04c[(0x70 - 0x4c) / 4];
     float    requested_scale;            // +0x070
     uint32_t pad_074[(0x100 - 0x74) / 4];
-    checkerlib::vector_3_s009b_fc20 ground_up;                  // +0x100
+    cSPVector3 ground_up;                  // +0x100
     uint32_t pad_10c[(0x260 - 0x10c) / 4];
     bool     ground_placement_valid;     // +0x260
     uint8_t  pad_261[0x2e4 - 0x261];
@@ -1106,8 +1097,8 @@ struct creature_instance_data_s009b_fc20 {
     creature_body_instance_data_s009b_fc20* body_end;        // +0x2e8
     creature_body_instance_data_s009b_fc20* body_capacity;   // +0x2ec
 
-    float GetGroundHeight(const checkerlib::vector_3_s009b_fc20* pos, checkerlib::vector_3_s009b_fc20* normal);   // 0x009b6220
-    checkerlib::vector_3_s009b_fc20* GetGroundUp(checkerlib::vector_3_s009b_fc20* out, const checkerlib::vector_3_s009b_fc20* pos);      // 0x009b62c0
+    float GetGroundHeight(const cSPVector3* pos, cSPVector3* normal);   // 0x009b6220
+    cSPVector3* GetGroundUp(cSPVector3* out, const cSPVector3* pos);      // 0x009b62c0
     void FUN_009b8fd0(float* pBase, float* pRate);                  // 0x009b8fd0
     void UpdateGoalGrounds();                                       // 0x009c0680
     void UpdateGoalGround(creature_body_ref* pRef);                 // 0x009c0860
@@ -1122,10 +1113,10 @@ struct creature_body_instance_data_s009b_fc20 {
     uint32_t pad_0a0[(0x2a0 - 0xa0) / 4];
     bool     known_ground_pos;               // +0x2a0
     uint8_t  pad_2a1[3];
-    checkerlib::vector_3_s009b_fc20 ground_pos;                     // +0x2a4
-    checkerlib::vector_3_s009b_fc20 ground_normal;                  // +0x2b0
+    cSPVector3 ground_pos;                     // +0x2a4
+    cSPVector3 ground_normal;                  // +0x2b0
 
-    void GroundGoal(checkerlib::vector_3_s009b_fc20* outPos, Vector4* outRot, creature_instance_data_s009b_fc20* c,
+    void GroundGoal(cSPVector3* outPos, Vector4* outRot, creature_instance_data_s009b_fc20* c,
                     float baseHeight, float rate, bool storeGround);
 };
 }
@@ -2378,16 +2369,9 @@ static inline Quat qmul(const Quat& a, const Quat& b)
 extern "C" double fmod(double, double);
 #pragma intrinsic(fmod)
 namespace checkerlib {
-class vector_3_s009b_b360 { public:
-    float x, y, z;
-    vector_3_s009b_b360() {}
-    vector_3_s009b_b360(const vector_3_s009b_b360& o) : x(o.x), y(o.y), z(o.z) {}
-    vector_3_s009b_b360& operator=(const vector_3_s009b_b360& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
 }
 namespace checkerlib {
 }
-using checkerlib::vector_3_s009b_b360;
 namespace nSPCreatureAnim {
 struct creature_static_data_s009b_b360 {
     uint32_t pad000[0x3f4 / 4];
@@ -2406,15 +2390,15 @@ struct goal_state_s009b_b360 {                       // size 0x2c
     bool      initialized;                // +0x04
     bool      reset;                      // +0x05
     uint8_t   pad06[2];
-    vector_3_s009b_b360  vel;                        // +0x08
-    vector_3_s009b_b360  pos;                        // +0x14
-    vector_3_s009b_b360  prev;                       // +0x20
+    cSPVector3  vel;                        // +0x08
+    cSPVector3  pos;                        // +0x14
+    cSPVector3  prev;                       // +0x20
 };
 }
 namespace nSPCreatureAnim {
 struct creature_body_instance_data_s009b_b360 {      // size 0x2bc; only ->pos (+0x10) is read here
     uint32_t pad000[0x10 / 4];
-    vector_3_s009b_b360 pos;                         // +0x010
+    cSPVector3 pos;                         // +0x010
     uint32_t pad01c[(0x2bc - 0x1c) / 4];
 };
 }
@@ -2430,7 +2414,7 @@ namespace nSPCreatureAnim {
 struct creature_instance_data_s009b_b360 {
     creature_static_data_s009b_b360* static_data;    // +0x000
     uint32_t pad004[(0x18 - 0x4) / 4];
-    vector_3_s009b_b360 position;                    // +0x018
+    cSPVector3 position;                    // +0x018
     uint32_t pad024[(0x3c - 0x24) / 4];
     Vector4 orientation;                 // +0x03c
     uint32_t pad04c[(0x2e4 - 0x4c) / 4];
@@ -2447,7 +2431,7 @@ struct creature_instance_data_s009b_b360 {
     float    hit_time;                    // +0x16a8
     float    root_time;                   // +0x16ac
     float    hold_time;                   // +0x16b0
-    vector_3_s009b_b360 hit_dir;                     // +0x16b4
+    cSPVector3 hit_dir;                     // +0x16b4
     float    hit_len;                     // +0x16c0
     uint32_t hit_wiggle[0x3c / 4];        // +0x16c4 (opaque instance, CreateWiggle)
     goal_state_s009b_b360 hit_goal;                  // +0x1700
@@ -2457,7 +2441,7 @@ struct creature_instance_data_s009b_b360 {
     void UpdateGoalSpring(goal_state_s009b_b360* st, int nSteps, float dt, float t, float rate); // 0x009ba990
     void UpdateHitWiggles(int nSteps, float dt, float t, float rate);
     void UpdateWiggles(float dt, float t);  // 0x009bb4f0 (nSPCreatureAnim::creature_instance_data::UpdateWiggles)
-    void HitBody(unsigned long bidx, const vector_3_s009b_b360& dir, uint32_t a3, bool a4, float a5);  // 0x009bb680 (nSPCreatureAnim::creature_instance_data::HitBody)
+    void HitBody(unsigned long bidx, const cSPVector3& dir, uint32_t a3, bool a4, float a5);  // 0x009bb680 (nSPCreatureAnim::creature_instance_data::HitBody)
 };
 }
 // ---- items of slice s009bb360 end
@@ -6013,7 +5997,7 @@ void BlendBodyPoses(float dt, float blend, creature_instance_data* c, bool keep_
             (creature_body_instance_data_s009b_d340*)((char*)c->Bodies.mpBegin + offset);
 
         if (!keep_pose) {
-            checkerlib::vector_3_s009b_d340 velocity;
+            cSPVector3 velocity;
             if (dt <= 1e-06f) {
                 velocity.x = 0.0f;
                 velocity.y = 0.0f;
@@ -6051,13 +6035,13 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
         return;
 
     // creature ground plane in creature space
-    checkerlib::vector_3_s009b_d340 normal;
+    cSPVector3 normal;
     checkerlib::QuaternionVectorTransformInverse(&normal, &c->orientation, &c->ground_normal);
-    checkerlib::vector_3_s009b_d340 rel;
+    cSPVector3 rel;
     rel.x = c->ground_pos.x - c->position.x;
     rel.y = c->ground_pos.y - c->position.y;
     rel.z = c->ground_pos.z - c->position.z;
-    checkerlib::vector_3_s009b_d340 lground;
+    cSPVector3 lground;
     checkerlib::QuaternionVectorTransformInverse(&lground, &c->orientation, &rel);
 
     const float scale = c->requested_scale;
@@ -6079,7 +6063,7 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
                 continue;
         }
 
-        checkerlib::vector_3_s009b_d340 dir;
+        cSPVector3 dir;
         float plane;
         if (b.known_ground_pos) {
             dir = b.ground_normal;
@@ -6103,51 +6087,51 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
         creature_body_instance_data_s009b_d340* parent = b.parent;
         if (parent != 0 && b.first_child == 0 && !raised && !sd->HasCap(5)) {
             // keep the joint on the parent's joint, put the center on the plane
-            checkerlib::vector_3_s009b_d340 v, r;
+            cSPVector3 v, r;
             v.x = sd->parent_local_joint_r__SCALABLE.x * scale;
             v.y = sd->parent_local_joint_r__SCALABLE.y * scale;
             v.z = sd->parent_local_joint_r__SCALABLE.z * scale;
-            const checkerlib::vector_3_s009b_d340* pr = checkerlib::QuaternionVectorTransform(&r, &parent->orientation, &v);
-            checkerlib::vector_3_s009b_d340 joint;
+            const cSPVector3* pr = checkerlib::QuaternionVectorTransform(&r, &parent->orientation, &v);
+            cSPVector3 joint;
             joint.x = pr->x + parent->center.x;
             joint.y = pr->y + parent->center.y;
             joint.z = pr->z + parent->center.z;
 
             if (parent->floored_weight > 0.0f) {
-                checkerlib::vector_3_s009b_d340 v2, r2;
+                cSPVector3 v2, r2;
                 v2.x = sd->ik_joint_r__SCALABLE.x * scale;
                 v2.y = sd->ik_joint_r__SCALABLE.y * scale;
                 v2.z = sd->ik_joint_r__SCALABLE.z * scale;
-                const checkerlib::vector_3_s009b_d340* pr2 = checkerlib::QuaternionVectorTransform(&r2, &b.orientation, &v2);
+                const cSPVector3* pr2 = checkerlib::QuaternionVectorTransform(&r2, &b.orientation, &v2);
                 const float inv = 1.0f - weight;
                 joint.x = (b.center.x + pr2->x) * inv + joint.x * weight;
                 joint.y = (b.center.y + pr2->y) * inv + joint.y * weight;
                 joint.z = (b.center.z + pr2->z) * inv + joint.z * weight;
             }
 
-            checkerlib::vector_3_s009b_d340 v3, r3;
+            cSPVector3 v3, r3;
             v3.x = sd->ik_joint_r__SCALABLE.x * scale;
             v3.y = sd->ik_joint_r__SCALABLE.y * scale;
             v3.z = sd->ik_joint_r__SCALABLE.z * scale;
-            const checkerlib::vector_3_s009b_d340* pr3 = checkerlib::QuaternionVectorTransform(&r3, &b.orientation, &v3);
-            checkerlib::vector_3_s009b_d340 arm;   // joint -> center
+            const cSPVector3* pr3 = checkerlib::QuaternionVectorTransform(&r3, &b.orientation, &v3);
+            cSPVector3 arm;   // joint -> center
             arm.x = -pr3->x;
             arm.y = -pr3->y;
             arm.z = -pr3->z;
             const float armLen2 = (arm.y * arm.y + arm.z * arm.z) + arm.x * arm.x;
             if (armLen2 > 0.0f) {
                 const float k = ((arm.z + joint.z) * dir.z + (arm.y + joint.y) * dir.y) + (arm.x + joint.x) * dir.x;
-                checkerlib::vector_3_s009b_d340 proj;
+                cSPVector3 proj;
                 proj.x = dir.x * k;
                 proj.y = dir.y * k;
                 proj.z = dir.z * k;
-                checkerlib::vector_3_s009b_d340 a;
+                cSPVector3 a;
                 a.x = (dir.x * plane + arm.x) - proj.x;
                 float ay = dir.y * plane + arm.y;
                 a.y = ay - proj.y;
                 a.z = (dir.z * plane + arm.z) - proj.z;
                 const float m = (arm.z * dir.z + arm.y * dir.y) + arm.x * dir.x;
-                checkerlib::vector_3_s009b_d340 bv;
+                cSPVector3 bv;
                 bv.x = arm.x - dir.x * m;
                 bv.y = arm.y - dir.y * m;
                 bv.z = arm.z - dir.z * m;
@@ -6161,7 +6145,7 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
                 else
                     root = 0.0f;
                 const float t = (float)(((double)root - ab) / (bb + 1e-08));
-                checkerlib::vector_3_s009b_d340 newArm;
+                cSPVector3 newArm;
                 newArm.x = bv.x * t + a.x;
                 newArm.y = bv.y * t + a.y;
                 newArm.z = bv.z * t + a.z;
@@ -6175,7 +6159,7 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
         } else {
             // tilt the body's up axis towards the plane normal, then put it on the plane
             const checkerlib::vector_4_s009b_d340& o = b.orientation;
-            checkerlib::vector_3_s009b_d340 up;
+            cSPVector3 up;
             up.x = (o.x * o.z + o.y * o.w) * 2.0f;
             up.y = (o.z * o.y - o.x * o.w) * 2.0f;
             up.z = 1.0f - (o.x * o.x + o.y * o.y) * 2.0f;
@@ -6646,10 +6630,10 @@ void WiggleAnim::Walk()
 
 // @ 0x009bfc20
 namespace nSPCreatureAnim {
-void creature_body_instance_data_s009b_fc20::GroundGoal(checkerlib::vector_3_s009b_fc20* outPos, Vector4* outRot, creature_instance_data_s009b_fc20* c, float baseHeight, float rate, bool storeGround)
+void creature_body_instance_data_s009b_fc20::GroundGoal(cSPVector3* outPos, Vector4* outRot, creature_instance_data_s009b_fc20* c, float baseHeight, float rate, bool storeGround)
 {
     // goal position in creature space
-    checkerlib::vector_3_s009b_fc20 lpos;
+    cSPVector3 lpos;
     float s;
     if (goal_b.pos_weight > 0.0f) {
         s = 1.0f / goal_b.pos_weight;
@@ -6657,20 +6641,20 @@ void creature_body_instance_data_s009b_fc20::GroundGoal(checkerlib::vector_3_s00
         lpos.y = goal_b.pos.y * s;
         lpos.z = goal_b.pos.z * s;
     } else {
-        const checkerlib::vector_3_s009b_fc20& rc = static_data->rest_center__SCALABLE;
+        const cSPVector3& rc = static_data->rest_center__SCALABLE;
         s = c->requested_scale;
         lpos.x = rc.x * s;
         lpos.y = rc.y * s;
         lpos.z = rc.z * s;
     }
-    checkerlib::vector_3_s009b_fc20 local;
+    cSPVector3 local;
     local = lpos;
 
     // world position
-    checkerlib::vector_3_s009b_fc20 wpos;
+    cSPVector3 wpos;
     {
-        checkerlib::vector_3_s009b_fc20 tmp;
-        checkerlib::vector_3_s009b_fc20* r = checkerlib::QuaternionVectorTransform(&tmp, &c->orientation, &local);
+        cSPVector3 tmp;
+        cSPVector3* r = checkerlib::QuaternionVectorTransform(&tmp, &c->orientation, &local);
         wpos.x = c->position.x + r->x;
         wpos.y = r->y + c->position.y;
         wpos.z = r->z + c->position.z;
@@ -6685,19 +6669,19 @@ void creature_body_instance_data_s009b_fc20::GroundGoal(checkerlib::vector_3_s00
         nrot = checkerlib::Normalize(&tmpB, &static_data->rest_orientation_q, 0);
     Vector4 wrot = QuatMul(c->orientation, *nrot);
 
-    checkerlib::vector_3_s009b_fc20 normal;
+    cSPVector3 normal;
     normal.x = 0.0f;
     normal.y = 0.0f;
     normal.z = 0.0f;
     float height = c->GetGroundHeight(&wpos, &normal);
     float d = (height - baseHeight) * rate;
 
-    checkerlib::vector_3_s009b_fc20 gpos;
+    cSPVector3 gpos;
     gpos.x = c->ground_up.x * d + wpos.x;
     gpos.y = c->ground_up.y * d + wpos.y;
     gpos.z = c->ground_up.z * d + wpos.z;
 
-    const checkerlib::vector_3_s009b_fc20& ext = static_data->extent;
+    const cSPVector3& ext = static_data->extent;
     float ex = ext.x * c->requested_scale;
     float ey = ext.y * c->requested_scale;
     float ez = ext.z * c->requested_scale;
@@ -6731,21 +6715,21 @@ void creature_body_instance_data_s009b_fc20::GroundGoal(checkerlib::vector_3_s00
     }
 
     if (storeGround) {
-        checkerlib::vector_3_s009b_fc20 up;
+        cSPVector3 up;
         c->GetGroundUp(&up, &wpos);
         float dot = (up.x * wpos.x + up.z * wpos.z) + up.y * wpos.y;
         float r = static_data->rest_center__SCALABLE.z * c->requested_scale;
-        checkerlib::vector_3_s009b_fc20 gp;
+        cSPVector3 gp;
         gp.x = (((wpos.x - up.x * dot) + up.x * height) + normal.x * r) - c->position.x;
         gp.y = (((wpos.y - up.y * dot) + up.y * height) + normal.y * r) - c->position.y;
         gp.z = (((wpos.z - up.z * dot) + up.z * height) + normal.z * r) - c->position.z;
-        checkerlib::vector_3_s009b_fc20 tmp;
+        cSPVector3 tmp;
         ground_pos = *checkerlib::QuaternionVectorTransformInverse(&tmp, &c->orientation, &gp);
         ground_normal = *checkerlib::QuaternionVectorTransformInverse(&tmp, &c->orientation, &normal);
         known_ground_pos = true;
     }
 
-    checkerlib::vector_3_s009b_fc20 delta;
+    cSPVector3 delta;
     delta.x = gpos.x - c->position.x;
     delta.y = gpos.y - c->position.y;
     delta.z = gpos.z - c->position.z;
@@ -6760,7 +6744,7 @@ void creature_instance_data_s009b_fc20::UpdateGoalGrounds()
 {
     const float kZero = 0.0f;
     Vector4 rot;
-    checkerlib::vector_3_s009b_fc20 pos;
+    cSPVector3 pos;
     float baseHeight;
     bool storeGround;
     float rate;
@@ -6811,7 +6795,7 @@ namespace nSPCreatureAnim {
 void creature_instance_data_s009b_fc20::UpdateGoalGround(creature_body_ref* pRef)
 {
     Vector4 rot;
-    checkerlib::vector_3_s009b_fc20 pos;
+    cSPVector3 pos;
     float baseHeight;
     float rate;
 

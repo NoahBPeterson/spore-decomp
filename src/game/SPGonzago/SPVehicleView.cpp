@@ -34,6 +34,7 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "Simulator/cSpatialObject.h"
 #include "cSPTransform.h"
 #include "SP/cGameTimeManager.h"
+#include "cSPVector3.h"
 namespace Simulator { struct SpatialEffect; }
 struct Vec3;
 struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
@@ -351,13 +352,8 @@ float DAT_016c6288[9];                  // 0x016c6288 identity matrix source
 uint32_t DAT_015a8a48 = 0x3f800000;                  // 0x015a8a48
 uint32_t DAT_015a8a4c = 0x3f800000;                  // 0x015a8a4c
 uint32_t DAT_015a8a50 = 0x3f800000;                  // 0x015a8a50
-struct Vec3_s00e9_4b60 {
-    float x, y, z;
-    Vec3_s00e9_4b60() {}
-    Vec3_s00e9_4b60(float a, float b, float c) { x = a; y = b; z = c; }
-};
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
-extern "C" void* __cdecl FUN_00b3d520(Vec3_s00e9_4b60* pos, void* parent);        // 0x00b3d520 SP::GonzagoModelWorld
+extern "C" void* __cdecl FUN_00b3d520(cSPVector3* pos, void* parent);        // 0x00b3d520 SP::GonzagoModelWorld
 class tHost {
 public:
     void   __thiscall FUN_00b63890();                 // 0x00b63890 SP::cGonzagoTimer::cGonzagoTimer
@@ -368,7 +364,7 @@ struct cTransform {
     uint16_t mFlags;              // +0x00
     uint16_t mModificationCount;  // +0x02
     float    mRotation[9];        // +0x04
-    Vec3_s00e9_4b60     mTranslation;        // +0x28
+    cSPVector3     mTranslation;        // +0x28
     float    mScale;              // +0x34
 };
 class cSpatialObjectView_s00e9_4b60 {
@@ -376,7 +372,7 @@ public:
     cSpatialObjectView_s00e9_4b60();                       // 0x00e92af0
     virtual ~cSpatialObjectView_s00e9_4b60();              // 0x00e92660
     uint8_t m004[0x14];                         // +0x04
-    Vec3_s00e9_4b60    mColor;                             // +0x18
+    cSPVector3    mColor;                             // +0x18
     uint8_t m024[0x14];                         // +0x24 -> +0x38
 };
 class cVehicleView_s00e9_4b60 : public cSpatialObjectView_s00e9_4b60 {
@@ -1092,7 +1088,7 @@ cVehicleView_s00e9_4b60::cVehicleView_s00e9_4b60()
     , mc8(0)
     , mcc(0)
 {
-    mColor = Vec3_s00e9_4b60(1.0f, 1.0f, 1.0f);
+    mColor = cSPVector3(1.0f, 1.0f, 1.0f);
 }
 
 // @ 0x00e94c50
@@ -1150,7 +1146,7 @@ void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
                 ((void(__thiscall*)(void*, void*))VFN(pNew, 0x24))(pNew, iVar4);
             } else {
                 float* pf = (float*)((void*(__thiscall*)(void*))VFN(pSub, 0x98))(pSub);
-                Vec3_s00e9_4b60 pos;
+                cSPVector3 pos;
                 pos.x = pf[0];
                 pos.y = pf[1];
                 pos.z = pf[2];
@@ -1165,7 +1161,7 @@ void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
                         pNew->mColor.z = *(float*)&DAT_015a8a50;
                     } else {
                         *(uint32_t*)((char*)r + 4) |= 4;
-                        Vec3_s00e9_4b60 tmp;
+                        cSPVector3 tmp;
                         void* q = ((::CStub_s00c9_ef20*)param_1)->FUN_00c9f650((*(Vec3*)(&tmp)));
                         float* pq = (float*)q;
                         pNew->mColor.x = pq[0];

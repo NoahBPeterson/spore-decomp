@@ -33,6 +33,7 @@
 #include "SP/FunctionalMatch/EqualConstraint.h"
 #include "SP/FunctionalMatch/RangeConstraint.h"
 #include "SP/cObstacleManager.h"
+#include "cSPVector3.h"
 typedef ObstacleMultimap::InsertResult InsertResult;
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
@@ -3025,10 +3026,6 @@ struct RandomLC_s0055_9110 {
     uint32_t mState;
     RandomLC_s0055_9110(int seed);          // 0x00936090
 };
-struct Vector3_s0055_9110 {
-    float x, y, z;
-    Vector3_s0055_9110();                   // 0x0056dec0
-};
 struct IRef_s0055_9110 { virtual void v0(); virtual int AddRef(); };
 struct RefIface_s0055_9110 {
     IRef_s0055_9110* mp;
@@ -3085,7 +3082,7 @@ public:
     RandomLC_s0055_9110 mRand1cc;   // +0x1cc
     uint8_t mByte1d0;               // +0x1d0
     uint8_t mPad1d1[3];
-    Vector3_s0055_9110 mVec1d4;     // +0x1d4
+    cSPVector3 mVec1d4;     // +0x1d4
     uint8_t mPad1e0[0xc];
     RBTreeKey16_s0055_9110 mTree1ec;// +0x1ec
     RBTreeKey16_s0055_9110 mTree208;// +0x208

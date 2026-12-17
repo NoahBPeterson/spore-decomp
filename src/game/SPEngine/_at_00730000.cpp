@@ -9,6 +9,7 @@
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+#include "cSPVector3.h"
 struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
     Handle* Assign(Handle const*);  // 0x00424f70
 };
@@ -47,15 +48,10 @@ struct RefCnt
     virtual void Release();
 };
 struct Mat4 { float m[16]; };
-struct Vec3Row_s0073_3230 {
-    float x, y, z;
-    Vec3Row_s0073_3230() {}
-    Vec3Row_s0073_3230(const Vec3Row_s0073_3230& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Mat3_s0073_3230 {
-    Vec3Row_s0073_3230 r[3];
+    cSPVector3 r[3];
     Mat3_s0073_3230() {}
-    Mat3_s0073_3230(const Mat3_s0073_3230& m) { r[0] = Vec3Row_s0073_3230(m.r[0]); r[1] = Vec3Row_s0073_3230(m.r[1]); r[2] = Vec3Row_s0073_3230(m.r[2]); }
+    Mat3_s0073_3230(const Mat3_s0073_3230& m) { r[0] = cSPVector3(m.r[0]); r[1] = cSPVector3(m.r[1]); r[2] = cSPVector3(m.r[2]); }
 };
 struct ContV;
 struct EltArrayRet_s0073_2410

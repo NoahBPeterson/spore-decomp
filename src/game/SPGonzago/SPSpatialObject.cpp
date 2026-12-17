@@ -21,6 +21,7 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 
 #include <intrin.h>
 #include <stddef.h>
 #include "EA/Variant.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -105,12 +106,6 @@ struct Transform;
 struct cViewerShim {
     void ProjectToScreen(Vector3* out, const Vector3* in) const;                  // 0x007c4180
 };
-struct cSPVector3_s00c8_8e30 {
-    float x, y, z;
-    cSPVector3_s00c8_8e30() {}
-    cSPVector3_s00c8_8e30(const cSPVector3_s00c8_8e30& o) { x = o.x; y = o.y; z = o.z; }
-    cSPVector3_s00c8_8e30& operator=(const cSPVector3_s00c8_8e30& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
 struct BBox { Vector3 mn; Vector3 mx; };
 struct Matrix3 { float m[9]; };
 struct Transform {
@@ -124,7 +119,7 @@ struct Transform {
 };
 extern Vector3    g_vec1695248;   // 0x01695248
 extern "C" Quaternion    g_quat157a1c8;  // 0x0157a1c8
-cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
+cSPVector3 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
 Vector3 g_vec1695304;   // 0x01695304
 namespace SP { void*         ObstacleManager(void); }                               // 0x00b3d3c0
@@ -175,8 +170,8 @@ struct cSO {
     uint32_t mC8;           // +0xc8
 
     bool funcE30();
-    void func78h(cSPVector3_s00c8_8e30* out);
-    void GetCommunityName(cSPVector3_s00c8_8e30* out);
+    void func78h(cSPVector3* out);
+    void GetCommunityName(cSPVector3* out);
     void SetLocalExtents(float* e, float scale);
     bool func9C();
     void func93F0(float* a, float* b);

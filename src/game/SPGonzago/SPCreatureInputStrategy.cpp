@@ -856,18 +856,12 @@ typedef void  (__thiscall *VFn_v)(void*);
 typedef void  (__thiscall *VFn_vpi)(void*, void*, int);
 typedef void  (__thiscall *VFn_vvc)(void*, void*, uint8_t);
 #define VSLOT(o, n) (((Vtbl*)*(void**)(o))->mSlots[(n) / 4])
-struct Vector3_s00d3_4f90 {
-    float x, y, z;
-    Vector3_s00d3_4f90() {}
-    Vector3_s00d3_4f90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s00d3_4f90(const Vector3_s00d3_4f90& v) { x = v.x; y = v.y; z = v.z; }
-};
 struct Quaternion {
     float x, y, z, w;
     Quaternion() {}
     Quaternion(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
 };
-extern Vector3_s00d3_4f90 sZeroVector;       // 0x0169e17c  Vector3::ZERO
+extern cSPVector3 sZeroVector;       // 0x0169e17c  Vector3::ZERO
 Matrix3 sIdentityMatrix3;  // 0x0169e1cc  Matrix3::IDENTITY
 struct IGameInputManager;
 void*              __cdecl ModelManager();         // 0x0067dd80
@@ -875,7 +869,7 @@ struct IModelWorld;
 struct Transform {
     uint16_t mFlags;      // 0x00
     uint16_t mnChanges;   // 0x02
-    Vector3_s00d3_4f90  mOffset;     // 0x04
+    cSPVector3  mOffset;     // 0x04
     float    mScale;      // 0x10
     Matrix3  mRotation;   // 0x14
 };
@@ -934,7 +928,7 @@ public:
     void InitSubstate();
 };
 struct Compare7 {
-    Vector3_s00d3_4f90    mPosition;
+    cSPVector3    mPosition;
     Quaternion mOrientation;
 };
 void FUN_00d340d0(void* first, void* last, Compare7 compare);   // 0x00d340d0
@@ -2206,11 +2200,6 @@ class cCreatureInputConfig {
 extern const float kWaterDepthThreshold = 1.52587890625e-05f;               // 0x0147a5f4 (height threshold)
 typedef unsigned short u16;
 typedef short i16;
-struct Vec3_s00d3_0fb0 {
-    float x, y, z;
-    Vec3_s00d3_0fb0() {}
-    Vec3_s00d3_0fb0(const Vec3_s00d3_0fb0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Quat {
     float x, y, z, w;
 };
@@ -2220,28 +2209,28 @@ struct Matrix3_s00d3_0fb0 {
     Matrix3_s00d3_0fb0(const Matrix3_s00d3_0fb0& o);          // 0x0041cb40 (out-of-line copy ctor)
 };
 struct GoalTemps {
-    Vec3_s00d3_0fb0 up;                            // +0x00
+    cSPVector3 up;                            // +0x00
     union {
         float q[4];                     // +0x0c (Quat)
         float ortho[3];                 // +0x0c
         float projected[3];             // +0x0c
     };
 };
-Vec3_s00d3_0fb0 gZeroVector3_0169e214;   // 0x0169e214 (constant vector)
+cSPVector3 gZeroVector3_0169e214;   // 0x0169e214 (constant vector)
 Matrix3_s00d3_0fb0 gIdentityMatrix3_0169e1f0; // 0x0169e1f0 (identity matrix)
 void Matrix3FromQuaternion(Matrix3_s00d3_0fb0* out, const Quat* q);          // 0x0059c190
-void Matrix3FromFacingAndUp(Matrix3_s00d3_0fb0* out, const Vec3_s00d3_0fb0* facing,
-                            const Vec3_s00d3_0fb0* up);                      // 0x0069b440
-void OrthogonalVector(Vec3_s00d3_0fb0* out, const Vec3_s00d3_0fb0* in);                 // 0x006985b0
+void Matrix3FromFacingAndUp(Matrix3_s00d3_0fb0* out, const cSPVector3* facing,
+                            const cSPVector3* up);                      // 0x0069b440
+void OrthogonalVector(cSPVector3* out, const cSPVector3* in);                 // 0x006985b0
 struct cPlanetModel_s00d3_0fb0 {
-    float GetWaterDepth(const Vec3_s00d3_0fb0&, bool) const;       // 0x00b7e430
-    Vec3_s00d3_0fb0* ProjectToSurface(Vec3_s00d3_0fb0* out, const Vec3_s00d3_0fb0&) const; // 0x00b81630
+    float GetWaterDepth(const cSPVector3&, bool) const;       // 0x00b7e430
+    cSPVector3* ProjectToSurface(cSPVector3* out, const cSPVector3&) const; // 0x00b81630
 };
 cPlanetModel_s00d3_0fb0* PlanetModel_s00d3_0fb0();                            // 0x00b3d350
 struct XformMsg_s00d3_0fb0 {
     u16     flags;      // +0x00
     i16     count;      // +0x02
-    Vec3_s00d3_0fb0    pos;        // +0x04
+    cSPVector3    pos;        // +0x04
     float   f10;        // +0x10
     Matrix3_s00d3_0fb0 mat;        // +0x14
 
@@ -2249,7 +2238,7 @@ struct XformMsg_s00d3_0fb0 {
         : flags(0), count(0), pos(gZeroVector3_0169e214),
           f10(1.0f), mat(gIdentityMatrix3_0169e1f0) {}
 
-    void SetPos(const Vec3_s00d3_0fb0& p)
+    void SetPos(const cSPVector3& p)
     {
         pos = p;
         flags |= 4;
@@ -2311,9 +2300,9 @@ struct AutoRefCount {
 struct cCreatureModeInputStrategy_s00d3_0fb0 {
     char pad0[0xe0];
     AutoRefCount<cIVisualEffect> mpMovementGoalEffect;  // +0xe0
-    Vec3_s00d3_0fb0 mAvatarGoal;                                   // +0xe4
+    cSPVector3 mAvatarGoal;                                   // +0xe4
 
-    void SpawnMovementGoalEffect(const Vec3_s00d3_0fb0* goal);  // 0x00d30fb0 (cCreatureModeInputStrategy::SpawnMovementGoalEffect)
+    void SpawnMovementGoalEffect(const cSPVector3* goal);  // 0x00d30fb0 (cCreatureModeInputStrategy::SpawnMovementGoalEffect)
 };
 // ---- items of slice s00d30fb0 end
 
@@ -2842,7 +2831,7 @@ extern "C" bool FUN_00d30f60(CNoun* pNoun) throw(...)
 }
 
 // @ 0x00d30fb0
-void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const Vec3_s00d3_0fb0* goal)
+void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const cSPVector3* goal)
 {
     mAvatarGoal = *goal;
 
@@ -2864,13 +2853,13 @@ void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const Vec3_s
             xform.mat = m;
             xform.flags |= 2;
             ++xform.count;
-            xform.SetPos(*planet->ProjectToSurface((Vec3_s00d3_0fb0*)tmp.projected, *goal));
+            xform.SetPos(*planet->ProjectToSurface((cSPVector3*)tmp.projected, *goal));
         } else {
             GoalTemps tmp;
             ((::cPlanetModel*)planet)->FUN_00b7e3b0((unsigned int)(&tmp.up), (unsigned int)(&(*goal)));
-            OrthogonalVector((Vec3_s00d3_0fb0*)tmp.ortho, &tmp.up);
+            OrthogonalVector((cSPVector3*)tmp.ortho, &tmp.up);
             Matrix3_s00d3_0fb0 m;
-            Matrix3FromFacingAndUp(&m, (Vec3_s00d3_0fb0*)tmp.ortho, &tmp.up);
+            Matrix3FromFacingAndUp(&m, (cSPVector3*)tmp.ortho, &tmp.up);
             xform.mat = m;
             xform.flags |= 2;
             ++xform.count;
@@ -3111,7 +3100,7 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
     issued = true;
   }
   if (mouseMode && issued && spawnEffect)
-    ((cCreatureModeInputStrategy_s00d3_0fb0*)this)->SpawnMovementGoalEffect((Vec3_s00d3_0fb0 const*)&goal);
+    ((cCreatureModeInputStrategy_s00d3_0fb0*)this)->SpawnMovementGoalEffect((cSPVector3 const*)&goal);
   return issued;
 }
 }  // namespace SP

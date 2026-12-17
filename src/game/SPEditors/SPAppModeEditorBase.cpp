@@ -6964,7 +6964,6 @@ __forceinline void cEditorCheat::ReportFailures(const ValidityBits& mask, const 
 // ---- items of slice s0058d430 end
 
 // ---- items of slice s005b94b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPVector3_s005b_94b0 { float x, y, z; cSPVector3_s005b_94b0() {} cSPVector3_s005b_94b0(float a, float b, float c) : x(a), y(b), z(c) {} };
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s005b_94b0 {
@@ -7011,14 +7010,14 @@ class cSPEditorManipulation56 : public cSPEditorManipulationObject_s005b_94b0, p
   char pad20[0x24 - 0x20];
   cSPEditorBlock_s005b_94b0* mBlock;                     // +0x24
   eastl::sp_vector_s005b_94b0<cSPEditorBlock_s005b_94b0*> mVec;     // +0x28
-  cSPVector3_s005b_94b0 mV3c;                            // +0x3c
-  cSPVector3_s005b_94b0 mV48;                            // +0x48
+  cSPVector3 mV3c;                            // +0x3c
+  cSPVector3 mV48;                            // +0x48
   float m54;                                  // +0x54
   float m58;                                  // +0x58
   char pad5c[0x60 - 0x5c];
-  cSPVector3_s005b_94b0 mV60;                            // +0x60
-  cSPVector3_s005b_94b0 mV6c;                            // +0x6c
-  cSPVector3_s005b_94b0 mV78;                            // +0x78
+  cSPVector3 mV60;                            // +0x60
+  cSPVector3 mV6c;                            // +0x6c
+  cSPVector3 mV78;                            // +0x78
   cSPEditorBlock_s005b_94b0* m84;                        // +0x84
   char pad88[0x89 - 0x88];
   bool m89;                                   // +0x89

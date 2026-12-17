@@ -471,13 +471,9 @@ struct Sub24 {
 };
 }
 namespace SP {
-struct Vec3_s005d_13f0 {
-  float x, y, z;
-  Vec3_s005d_13f0(const Vec3_s005d_13f0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Elem24 {
   int mA;
-  Vec3_s005d_13f0 mPos;
+  cSPVector3 mPos;
   Sub24 mSub;
 };
 }

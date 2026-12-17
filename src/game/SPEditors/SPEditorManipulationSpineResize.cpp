@@ -19,6 +19,7 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include <string.h>
+#include "cSPVector3.h"
 struct S_005ce260 {  // defined in SPEditors/SmallFunctions.cpp
     int get();  // 0x005ce260
 };
@@ -454,14 +455,6 @@ class Vector3Template_s005b_85d0 {
 }
 }
 }
-struct cSPVector3_s005b_85d0 : public rw::math::fpu::Vector3Template_s005b_85d0<float, 0> {
-  typedef rw::math::fpu::Vector3Template_s005b_85d0<float, 0> base;
-  cSPVector3_s005b_85d0() {}
-  cSPVector3_s005b_85d0(float ax, float ay, float az) : base(ax, ay, az) {}
-  cSPVector3_s005b_85d0(const cSPVector3_s005b_85d0& v) { x = v.x; y = v.y; z = v.z; }
-  cSPVector3_s005b_85d0& operator=(const cSPVector3_s005b_85d0& v) { x = v.x; y = v.y; z = v.z; return *this; }
-  float Dot(const cSPVector3_s005b_85d0& o) const { return x * o.x + y * o.y + z * o.z; }
-};
 namespace EA {
 template <typename T>
 class AutoRefCount_s005b_85d0 {
@@ -567,7 +560,7 @@ class cSPEditorBlock_s005b_85d0 {
   char pad04[0x28 - 4];
   cSPEditorModel_s005b_85d0* mEditorModel;  // +0x28
   char pad2c[0x48 - 0x2c];
-  cSPVector3_s005b_85d0 mPosition;          // +0x48
+  cSPVector3 mPosition;          // +0x48
   char pad54[0x340 - 0x54];
   cSPEditorBlock_s005b_85d0** mChildrenBegin;  // +0x340
   cSPEditorBlock_s005b_85d0** mChildrenEnd;    // +0x344
@@ -799,7 +792,7 @@ namespace SP {
 class cSPEditorManipulationSpineResize_s005b_85d0 : public cSPEditorManipulationObject, public EA::RefCountVTemplate_s005b_85d0<int> {
  public:
   cSPEditorBlock_s005b_85d0* mBlock;                               // +0x1c
-  cSPVector3_s005b_85d0 mMouseOffset;                              // +0x20
+  cSPVector3 mMouseOffset;                              // +0x20
   eastl::sp_vector_s005b_85d0<cSPEditorLimbStructure_s005b_85d0*> mLimbs;     // +0x2c
   cSPEditorSpine_s005b_85d0* mSpine;                               // +0x40
   EA::AutoRefCount_s005b_85d0<cSPEditorSkinManager_s005b_85d0> mSkinManager;  // +0x44
@@ -811,7 +804,7 @@ class cSPEditorManipulationSpineResize_s005b_85d0 : public cSPEditorManipulation
   float mColorTimer;                                    // +0x74
   float mFrameDelay;                                    // +0x78
   bool mHasPlanePoint;                                  // +0x7c
-  cSPVector3_s005b_85d0 mPlanePoint;                               // +0x80
+  cSPVector3 mPlanePoint;                               // +0x80
   float mUnk8c;                                         // +0x8c
 
   cSPEditorManipulationSpineResize_s005b_85d0();

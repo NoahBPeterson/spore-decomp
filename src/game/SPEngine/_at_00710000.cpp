@@ -17,6 +17,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
@@ -885,12 +886,8 @@ struct IVt {
 typedef void (__thiscall* Fn0)(IVt*);
 typedef void (__thiscall* Fn1)(IVt*, int);
 typedef void (__thiscall* Fn2)(IVt*, int, int);
-struct Vec3_s0071_c900 {
-    float x, y, z;
-    Vec3_s0071_c900(float a, float b, float c) : x(a), y(b), z(c) {}
-};
-typedef void (__thiscall* FnP)(IVt*, const Vec3_s0071_c900&);
-typedef void (__thiscall* FnPi)(IVt*, const Vec3_s0071_c900&, int);
+typedef void (__thiscall* FnP)(IVt*, const cSPVector3&);
+typedef void (__thiscall* FnPi)(IVt*, const cSPVector3&, int);
 typedef void (__thiscall* FnPv)(IVt*, const void*);
 extern "C" const Vector3 g_axisX;      // 0x01536700
 extern "C" const Vector3 g_axisY;      // 0x0153670c
@@ -2651,9 +2648,9 @@ extern "C" void SimCmd_exec_c900(IVt* self) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);                          // +0xc
     ((Fn1)self->mpVtbl[0x13])(self, 0);                    // +0x4c(0)
-    ((FnP)self->mpVtbl[6])(self, Vec3_s0071_c900(0.0f, 0.0f, 0.0f));  // +0x18
-    ((FnP)self->mpVtbl[7])(self, Vec3_s0071_c900(0.0f, 0.0f, 1.0f));  // +0x1c
-    ((FnPi)self->mpVtbl[8])(self, Vec3_s0071_c900(0.0f, 0.0f, 0.0f), 0); // +0x20
+    ((FnP)self->mpVtbl[6])(self, cSPVector3(0.0f, 0.0f, 0.0f));  // +0x18
+    ((FnP)self->mpVtbl[7])(self, cSPVector3(0.0f, 0.0f, 1.0f));  // +0x1c
+    ((FnPi)self->mpVtbl[8])(self, cSPVector3(0.0f, 0.0f, 0.0f), 0); // +0x20
     ((Fn1)self->mpVtbl[0x14])(self, 4);                    // +0x50(4)
     ((Fn2)self->mpVtbl[0x19])(self, 7, 0);                 // +0x64(7,0)
     ((Fn2)self->mpVtbl[0x19])(self, 7, 0);

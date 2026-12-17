@@ -23,6 +23,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/cGonzagoTimer.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoTimer;
 namespace SP { class cSPPaletteItem; }
@@ -753,11 +754,6 @@ public:
 };  // namespace EA
 }
 using EA::AutoRefCount_s0103_5900;
-struct Vec3_s0103_5900 {
-  float x, y, z;
-  Vec3_s0103_5900() {}
-  Vec3_s0103_5900(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
 struct Property {
   char pad[0x12];
   int16_t type;                           // +0x12
@@ -786,7 +782,7 @@ struct PhysWorld {
 };
 PropertyManagerT* PropertyManager();      // 0x0067de30
 namespace SP { World* CreateEffectsRenderer() throw(...); }                        // 0x006eea10
-extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out) throw(...);   // 0x006a1110
+extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, cSPVector3* out) throw(...);   // 0x006a1110
 extern "C" { PhysWorld g_15b7844; }            // 0x015b7844
 extern "C" { PhysWorld g_15b79b8; }            // 0x015b79b8
 extern "C" { PhysWorld g_15b7b2c; }            // 0x015b7b2c
@@ -830,12 +826,12 @@ public:
   char padb8[0x100 - 0xb8];
   bool mInitedForGame;                          // +0x100
   char pad101[3];
-  Vec3_s0103_5900 mVecA;                                   // +0x104
-  Vec3_s0103_5900 mVecB;                                   // +0x110
-  Vec3_s0103_5900 mVecC;                                   // +0x11c
+  cSPVector3 mVecA;                                   // +0x104
+  cSPVector3 mVecB;                                   // +0x110
+  cSPVector3 mVecC;                                   // +0x11c
   char pad128[4];
   uint32_t mTravelLineValue;                    // +0x12c
-  Vec3_s0103_5900 mTravelLineVec;                          // +0x130
+  cSPVector3 mTravelLineVec;                          // +0x130
   AutoRefCount_s0103_5900<PropertyList> mProps;            // +0x13c (placed below)
 };
 // ---- items of slice s01035900 end
@@ -1028,7 +1024,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
   mSolarBackgroundRenderer->SetState(0);
   mMoneyEffectPlanet->SetState(0);
 
-  Vec3_s0103_5900 zero(0.0f, 0.0f, 0.0f);
+  cSPVector3 zero(0.0f, 0.0f, 0.0f);
   mVecB = zero;
   mVecA = zero;
   mVecC = zero;

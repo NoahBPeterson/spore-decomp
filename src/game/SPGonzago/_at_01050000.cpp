@@ -311,23 +311,10 @@ extern "C" double __cdecl sin(double);
 extern "C" double __cdecl cos(double);
 #pragma pack(push, 8)
 #pragma intrinsic(sqrt, fabs, sin, cos)
-struct Vector3_s0105_d790 {
-    float x, y, z;
-    Vector3_s0105_d790() {}
-    Vector3_s0105_d790(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s0105_d790(const Vector3_s0105_d790& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3_s0105_d790& operator=(const Vector3_s0105_d790& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    Vector3_s0105_d790 operator+(const Vector3_s0105_d790& b) const { return Vector3_s0105_d790(x + b.x, y + b.y, z + b.z); }
-    Vector3_s0105_d790 operator-(const Vector3_s0105_d790& b) const { return Vector3_s0105_d790(x - b.x, y - b.y, z - b.z); }
-    Vector3_s0105_d790 operator*(float f) const { return Vector3_s0105_d790(x * f, y * f, z * f); }
-    float Dot(const Vector3_s0105_d790& b) const { return x * b.x + y * b.y + z * b.z; }
-    float Length() const { return sqrtf(x * x + y * y + z * z); }
-    Vector3_s0105_d790 Normalized() const { float inv = 1.0f / sqrtf(x * x + y * y + z * z); return Vector3_s0105_d790(x * inv, y * inv, z * inv); }
-};
 namespace SP {
 struct cBoundingBox {
-    Vector3_s0105_d790 mMin;
-    Vector3_s0105_d790 mMax;
+    cSPVector3 mMin;
+    cSPVector3 mMax;
 };
 }
 namespace SP {
@@ -339,7 +326,7 @@ struct Matrix3 {
 namespace SP {
 struct cSPTransform {
     uint32_t mFlags;                    // +0x00
-    Vector3_s0105_d790  mTranslation;              // +0x04
+    cSPVector3  mTranslation;              // +0x04
     float    mScale;                    // +0x10
     Matrix3  mMatrix;                   // +0x14
     void Invert();                      // 0x0040efa0
@@ -359,7 +346,7 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-    virtual const Vector3_s0105_d790* GetAnchor();                              // +0x2c
+    virtual const cSPVector3* GetAnchor();                              // +0x2c
 virtual void _v30();
 virtual void _v34();
 virtual void _v38();
@@ -383,25 +370,25 @@ struct cSteered {
     uint32_t   pad00[0x34 / 4];
     cSpatialObject_s0105_d790 mSpatial;                // +0x34
     uint32_t   pad38[(0x718 - 0x38) / 4];
-    Vector3_s0105_d790    mPos;                        // +0x718
-    Vector3_s0105_d790    mVel;                        // +0x724
+    cSPVector3    mPos;                        // +0x718
+    cSPVector3    mVel;                        // +0x724
     float      mQuat[4];                    // +0x730
-    Vector3_s0105_d790    mUp;                         // +0x740
+    cSPVector3    mUp;                         // +0x740
     uint8_t    pad74c[3];
     uint8_t    mbAimValid;                  // +0x74c
     float GetRadius();                      // 0x00c3be10
-    void SetUp(const Vector3_s0105_d790* pUp);         // 0x00c381e0
+    void SetUp(const cSPVector3* pUp);         // 0x00c381e0
 };
 }
 namespace SP {
 struct Quaternion { float x, y, z, w; };
 }
 namespace SP {
-Quaternion* QuaternionFromFacingAndUp(Quaternion* pOut, const Vector3_s0105_d790* pFacing,
-                                      const Vector3_s0105_d790* pUp);                     // 0x0069b600
+Quaternion* QuaternionFromFacingAndUp(Quaternion* pOut, const cSPVector3* pFacing,
+                                      const cSPVector3* pUp);                     // 0x0069b600
 }
 namespace SP {
-Vector3_s0105_d790* FUN_0059aed0(const Vector3_s0105_d790* pAxis, const Vector3_s0105_d790* pPos, Vector3_s0105_d790* pOut); // 0x0059aed0
+cSPVector3* FUN_0059aed0(const cSPVector3* pAxis, const cSPVector3* pPos, cSPVector3* pOut); // 0x0059aed0
 }
 namespace SP {
 void* FUN_01021230();                                                          // 0x01021230
@@ -479,10 +466,10 @@ struct cBodyRef {
 };
 }
 namespace SP {
-extern const Vector3_s0105_d790 kAxis;              // 0x015b8da8  (fallback position)
+extern const cSPVector3 kAxis;              // 0x015b8da8  (fallback position)
 }
 namespace SP {
-extern "C" const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
+extern "C" const cSPVector3 kUnit;              // 0x015b8db4  (reference unit vector)
 }
 namespace SP {
 extern const float kSpinMin;             // 0x015b8dfc
@@ -758,7 +745,7 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
         return;
     float cap = pProp->mfValue;
 
-    Vector3_s0105_d790& pos = p->mPos;
+    cSPVector3& pos = p->mPos;
     float norm = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
     if (norm < kMinLength)
         pos = kAxis;
@@ -777,9 +764,9 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
     float f2 = invCap * newDist;
     float c2 = (1.0f <= f2) ? 1.0f : f2;
 
-    Vector3_s0105_d790 up = p->mUp;
+    cSPVector3 up = p->mUp;
     float t = kUpBlend * c2;
-    Vector3_s0105_d790 newUp((kUnit.x * t - up.x) * c1 + up.x,
+    cSPVector3 newUp((kUnit.x * t - up.x) * c1 + up.x,
                   (kUnit.y * t - up.y) * c1 + up.y,
                   (kUnit.z * t - up.z) * c1 + up.z);
     p->SetUp(&newUp);
@@ -789,18 +776,18 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
 
     float s = sinf(angle);
     float c = cosf(angle);
-    Vector3_s0105_d790 axisRot(s * kUnit.x, s * kUnit.y, s * kUnit.z);
+    cSPVector3 axisRot(s * kUnit.x, s * kUnit.y, s * kUnit.z);
 
-    Vector3_s0105_d790 outPos;
+    cSPVector3 outPos;
     pos = *FUN_0059aed0(&axisRot, &pos, &outPos);
     (void)c;
 
-    const Vector3_s0105_d790& pp = p->mPos;
+    const cSPVector3& pp = p->mPos;
     float cx = pp.y * kUnit.z - pp.z * kUnit.y;
     float cy = pp.z * kUnit.x - pp.x * kUnit.z;
     float cz = pp.x * kUnit.y - pp.y * kUnit.x;
     float invCross = 1.0f / sqrtf(cx * cx + cy * cy + cz * cz);
-    Vector3_s0105_d790 facing(invCross * cx * sign, invCross * cy * sign, invCross * cz * sign);
+    cSPVector3 facing(invCross * cx * sign, invCross * cy * sign, invCross * cz * sign);
 
     Quaternion q;
     QuaternionFromFacingAndUp(&q, &facing, &kUnit);

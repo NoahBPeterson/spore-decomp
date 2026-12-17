@@ -34,6 +34,7 @@ extern "C" char g_14771e0[];
 #include "SP/cTerrainEditor.h"
 #include "Spui/cSPUICursorManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 using SP::cPollinator;
@@ -717,11 +718,6 @@ struct cToolButton {
 // ---- items of slice s00e34290 end
 
 // ---- items of slice s00cf2fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s00cf_2fd0 {
-    float x, y, z;
-    Vec3_s00cf_2fd0() {}
-    Vec3_s00cf_2fd0(const Vec3_s00cf_2fd0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 template <class R> static inline R VC0(void* o, int off)
 { return ((R(__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
 #define CAT2(a, b) a##b
@@ -749,7 +745,7 @@ struct Civilization {
 };
 struct PosIface {                                    // spatial interface: GetPosition() at +0x2c
     P8 P2 P1
-    virtual const Vec3_s00cf_2fd0* GetPosition();
+    virtual const cSPVector3* GetPosition();
 };
 struct City {
     virtual void v0();
@@ -763,7 +759,7 @@ struct Vehicle {                   // SP::cVehicle (fields used here)
     int  mState;                   // +0xb20
     bool Func_C9FE40(void* o);                    // 0x00c9fe40 (ret 4)
     void Func_CAC000(void* o, int a, int b);      // 0x00cac000 (ret 0xc)
-    void Func_CAC0E0(Vec3_s00cf_2fd0 pos, int n);            // 0x00cac0e0 (ret 0x10)
+    void Func_CAC0E0(cSPVector3 pos, int n);            // 0x00cac0e0 (ret 0x10)
     bool Func_CA8340(void* x);                    // 0x00ca8340 (ret 4)
 };
 struct TerrainSphere {
@@ -791,7 +787,7 @@ struct Planet {
 };
 struct SpatialIface34 {                              // interface at sel+0x34
     P8 P2 P1                                         // slots 0..10
-    virtual const Vec3_s00cf_2fd0* GetPosition();               // +0x2c
+    virtual const cSPVector3* GetPosition();               // +0x2c
     P16 P8 P2                                        // slots 12..37
     virtual void* Func98();                          // +0x98
 };
@@ -859,7 +855,7 @@ struct CityInputStrategy_s00cf_2fd0 {
     char   pad120[0x13c - 0x120];                         // +0x120
     int    mBanMode;                                      // +0x13c (0 = off)
     int    mBanId;                                        // +0x140
-    void Func_CF30B0(void* target, Vec3_s00cf_2fd0 pos, int flag);   // 0x00cf30b0 (ret 0x14)
+    void Func_CF30B0(void* target, cSPVector3 pos, int flag);   // 0x00cf30b0 (ret 0x14)
     void SetDefaultPickPriorities();                      // 0x00cf28f0 (ret 0)
     void Func_CF2B70();                                   // 0x00cf2b70 (ret 0)
     void Func_CF2D60();                                   // 0x00cf2d60 (ret 0)
@@ -872,10 +868,10 @@ struct PathMgr {                       // singleton behind 0x00b3d290
     void NextStamp();                  // 0x00ac15e0 (++[(this)+0x48])
 };
 PathMgr* GetPathManager();             // 0x00b3d290
-void __cdecl SortVehicles(Vehicle** first, Vehicle** last, Vec3_s00cf_2fd0 pos);   // 0x00cf2440
+void __cdecl SortVehicles(Vehicle** first, Vehicle** last, cSPVector3 pos);   // 0x00cf2440
 void __cdecl EndBanMode(int flag);     // 0x00dd1840 (cUIBanningContent::EndBanMode)
 void __cdecl ToggleTribeBanMode(int flag);   // 0x00dd17f0 (cTribeInputStrategy::ToggleBanningContent)
-extern Vec3_s00cf_2fd0 g_banDefaultPos;           // 0x0169cc8c (position meaning "keep the current order")
+extern cSPVector3 g_banDefaultPos;           // 0x0169cc8c (position meaning "keep the current order")
 // ---- items of slice s00cf2fd0 end
 
 // ---- items of slice s00cf3bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2006,7 +2002,7 @@ void CityInputStrategy_s00cf_2fd0::ToggleCityBanning()
 }
 
 // @ 0x00cf30b0
-void CityInputStrategy_s00cf_2fd0::Func_CF30B0(void* target, Vec3_s00cf_2fd0 pos, int flag)
+void CityInputStrategy_s00cf_2fd0::Func_CF30B0(void* target, cSPVector3 pos, int flag)
 {
     VehVec& sel = mSelected;
     if (sel.mpBegin == sel.mpEnd)

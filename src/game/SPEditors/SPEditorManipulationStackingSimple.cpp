@@ -20,6 +20,7 @@
 #include "SP/cViewer.h"
 #include <string.h>
 #include "Spui/cUIHints.h"
+#include "cSPVector3.h"
 struct hkCdPointCollector;
 struct hkCollidable;
 struct hkLinearCastInput_s0108_2350;
@@ -45,7 +46,6 @@ struct cSPEditorBlock_s004a_6690;
 void AssignCollisionGroups(cSPEditorBlock_s004a_6690*, BlockVector_s004a_6690*, int, int, bool);  // 0x004a6690
 
 // ---- items of slice s005bc0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPVector3_s005b_c0f0 { float x, y, z; cSPVector3_s005b_c0f0() {} cSPVector3_s005b_c0f0(float a, float b, float c) : x(a), y(b), z(c) {} };
 namespace EA {
 template <typename T>
 class AutoRefCount_s005b_c0f0 {
@@ -152,7 +152,7 @@ class cSPEditorBlock_s005b_c0f0 {
   char pad04[0x28 - 4];
   cSPEditorModel_s005b_c0f0* mpModel;   // +0x28
   char pad2c[0x48 - 0x2c];
-  cSPVector3_s005b_c0f0 mPosition;      // +0x48
+  cSPVector3 mPosition;      // +0x48
   char pad54[0x60 - 0x54];
   cSPMatrix3_s005b_c0f0 mOrientation;   // +0x60
   char pad84[0xa8 - 0x84];
@@ -192,15 +192,15 @@ class cSPEditorManipulationStackingSimple : public cSPEditorManipulationObject_s
   cSPEditorBlock_s005b_c0f0* mOriginalParent;                                    // +0x24
   cSPPileList_s005b_c0f0 mPileList;      // +0x28
   eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*> mEffectList;   // +0x3c
-  cSPVector3_s005b_c0f0 mMouseOffset;                                            // +0x50
+  cSPVector3 mMouseOffset;                                            // +0x50
   float mX;                                                           // +0x5c
   float mY;                                                           // +0x60
-  cSPVector3_s005b_c0f0 mOriginalMouseOffset;                                    // +0x64
+  cSPVector3 mOriginalMouseOffset;                                    // +0x64
   bool mUnk70;                                                        // +0x70
 
   cSPEditorManipulationStackingSimple();                                       // @ 0x005bc860
   ~cSPEditorManipulationStackingSimple();                                      // @ 0x005bc930
-  void Init(cSPEditorBlock_s005b_c0f0** block, cSPVector3_s005b_c0f0 offset);
+  void Init(cSPEditorBlock_s005b_c0f0** block, cSPVector3 offset);
   bool OnMouseUp(unsigned int button, float x, float y, unsigned int flags);        // 0x005bc630
   bool DoOnMouseDown(unsigned int button, float x, float y, unsigned int flags);    // 0x005bcaa0
   void PostEvent(uint32_t id);
@@ -230,8 +230,8 @@ BlockRef_s005b_c0f0* RemoveCopyBlocks_s005b_c0f0(BlockRef_s005b_c0f0* first, Blo
                                                 const BlockRef_s005b_c0f0* value);                    // 0x005aa740
 struct EffectVecTemp_s005b_c0f0 { EA::Swarm::cIVisualEffect_s005b_c0f0** mpBegin; EA::Swarm::cIVisualEffect_s005b_c0f0** mpEnd; EA::Swarm::cIVisualEffect_s005b_c0f0** mpCapacity; };   // the returned temporary, freed by hand as retail does
 EffectVecTemp_s005b_c0f0 GetBlockEffects_s005b_c0f0(cSPEditorModel_s005b_c0f0* model, unsigned int effectId);   // 0x004a37f0
-float GetAlignmentPosition_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b_c0f0 pos, cSPMatrix3_s005b_c0f0 m2,
-                                      cSPVector3_s005b_c0f0* outPos, cSPMatrix3_s005b_c0f0* outRot, bool* flag, int mode,
+float GetAlignmentPosition_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3 pos, cSPMatrix3_s005b_c0f0 m2,
+                                      cSPVector3* outPos, cSPMatrix3_s005b_c0f0* outRot, bool* flag, int mode,
                                       cSPMatrix3_s005b_c0f0 m1);                                      // 0x00490a70
 }
 extern const float g_13eb1bc;   // -1.0f
@@ -469,7 +469,7 @@ bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x
 
 // @ 0x005bc7f0
 namespace SP {
-void cSPEditorManipulationStackingSimple::Init(cSPEditorBlock_s005b_c0f0** block, cSPVector3_s005b_c0f0 offset)
+void cSPEditorManipulationStackingSimple::Init(cSPEditorBlock_s005b_c0f0** block, cSPVector3 offset)
 {
   mBlock = *block;
   mMouseOffset = offset;
@@ -485,9 +485,9 @@ namespace SP {
 cSPEditorManipulationStackingSimple::cSPEditorManipulationStackingSimple()
   : mBlock((cSPEditorBlock_s005b_c0f0*)0),
     mPileList(),
-    mMouseOffset(cSPVector3_s005b_c0f0(0.0f, 0.0f, 0.0f)),
+    mMouseOffset(cSPVector3(0.0f, 0.0f, 0.0f)),
     mEffectList(),
-    mOriginalMouseOffset(cSPVector3_s005b_c0f0(0.0f, 0.0f, 0.0f)),
+    mOriginalMouseOffset(cSPVector3(0.0f, 0.0f, 0.0f)),
     mUnk70(false)
 {
   mChangedObject = false;
@@ -563,7 +563,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
   mX = x;
   mY = y;
 
-  cSPVector3_s005b_c0f0 alignedPos = mBlock.mpObject->mPosition;
+  cSPVector3 alignedPos = mBlock.mpObject->mPosition;
   cSPMatrix3_s005b_c0f0 localRot(mBlock.mpObject->mOrientation);
   bool flagC = ((SP::cSPEditorBlock_s0043_bbc0*)mBlock.mpObject)->F_43bbc0(0);
   float score = GetAlignmentPosition_s005b_c0f0(mBlock.mpObject, &mPileList, mBlock.mpObject->mPosition, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation),

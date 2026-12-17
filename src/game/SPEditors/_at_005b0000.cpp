@@ -28,6 +28,8 @@
 #include "hkShape.h"
 #include "hkTransform.h"
 #include "hkVector4.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 namespace SP { struct cSPVector3; }
 struct D_0043f4d0 {  // defined in SPBake/_at_0043f4d0.cpp
     float FUN_0043f4d0();  // 0x0043f4d0
@@ -408,12 +410,6 @@ class cSPEditorManipulationSpine : public cSPEditorManipulationObject_s005b_7460
 // ---- items of slice s005b7460 end
 
 // ---- items of slice s005bc0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPVector3_s005b_c0f0 {
-  float x, y, z;
-  cSPVector3_s005b_c0f0() {}
-  cSPVector3_s005b_c0f0(float a, float b, float c) : x(a), y(b), z(c) {}
-  cSPVector3_s005b_c0f0(const cSPVector3_s005b_c0f0& v) : x(v.x), y(v.y), z(v.z) {}
-};
 namespace EA {
 template <typename T>
 class AutoRefCount_s005b_c0f0 {
@@ -536,7 +532,7 @@ class cSPEditorBlock_s005b_c0f0 {
   char pad04[0x28 - 4];
   cSPEditorModel_s005b_c0f0* mpModel;                      // +0x28
   char pad2c[0x48 - 0x2c];
-  cSPVector3_s005b_c0f0 mPosition;                         // +0x48
+  RwVector3 mPosition;                         // +0x48
   char pad54[0x60 - 0x54];
   cSPMatrix3 mOrientation;                      // +0x60
   char pad84[0xa8 - 0x84];
@@ -579,23 +575,23 @@ class cSPEditorManipulationStacking : public cSPEditorManipulationObject_s005b_c
   char pad1c[0x24 - 0x1c];
   cSPEditorBlock_s005b_c0f0* mpBlock;                      // +0x24
   BlockRefVector mPileList;                     // +0x28
-  cSPVector3_s005b_c0f0 mMouseOffset;                      // +0x3c
-  cSPVector3_s005b_c0f0 mStartPos;                         // +0x48
+  RwVector3 mMouseOffset;                      // +0x3c
+  RwVector3 mStartPos;                         // +0x48
   float mLastX;                                 // +0x54
   float mLastY;                                 // +0x58
   int mLastFlags;                               // +0x5c
-  cSPVector3_s005b_c0f0 mPosition;                         // +0x60
+  RwVector3 mPosition;                         // +0x60
   char pad6c[0x8a - 0x6c];
   bool mAlignmentState;                         // +0x8a
 
-  int MoveBlockStacking(cSPEditorBlock_s005b_c0f0* block, BlockRefVector* pile, cSPVector3_s005b_c0f0 rayOrigin,
-                        cSPVector3_s005b_c0f0 rayDirection);                             // 0x005bb5a0
+  int MoveBlockStacking(cSPEditorBlock_s005b_c0f0* block, BlockRefVector* pile, RwVector3 rayOrigin,
+                        RwVector3 rayDirection);                             // 0x005bb5a0
   virtual bool DoOnMouseMove(float x, float y, int flags);
 };
 }
 namespace SP {
 struct cViewer_s005b_c0f0 {
-  void GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_c0f0* origin, cSPVector3_s005b_c0f0* dir);  // 0x007c4730
+  void GetWorldRayFromScreenCoords(float x, float y, RwVector3* origin, RwVector3* dir);  // 0x007c4730
 };
 }
 namespace SP {
@@ -649,8 +645,8 @@ int g_killSetAlignmentOn = 0;                // 0x015ea668
 namespace SP {
 }
 namespace SP {
-cSPEditorBlock_s005b_c0f0* FUN_004a3dc0(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b_c0f0 origin,
-                             cSPVector3_s005b_c0f0 dir, cSPVector3_s005b_c0f0* outPosition);          // 0x004a3dc0
+cSPEditorBlock_s005b_c0f0* FUN_004a3dc0(cSPEditorBlock_s005b_c0f0* block, void* pile, RwVector3 origin,
+                             RwVector3 dir, RwVector3* outPosition);          // 0x004a3dc0
 }
 namespace SP {
 void FUN_004a1070(cSPEditorBlock_s005b_c0f0* block);                                       // 0x004a1070
@@ -659,8 +655,8 @@ namespace SP {
 bool FUN_004982b0(cSPEditorBlock_s005b_c0f0* block, char unk0, float scale, char unk1);    // 0x004982b0
 }
 namespace SP {
-void FUN_00496300(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b_c0f0 origin, cSPVector3_s005b_c0f0 dir,
-                  cSPVector3_s005b_c0f0 startPos, int unk);                                // 0x00496300
+void FUN_00496300(cSPEditorBlock_s005b_c0f0* block, void* pile, RwVector3 origin, RwVector3 dir,
+                  RwVector3 startPos, int unk);                                // 0x00496300
 }
 namespace SP {
 extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_c0f0* block, void* pile, int flag, int a, int b, int c,
@@ -673,8 +669,8 @@ namespace SP {
 void SetSymmetricBlocksUIState(cSPEditorBlock_s005b_c0f0* block, void* pile, int state);   // 0x004a7f30
 }
 namespace SP {
-float GetAlignmentPosition(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b_c0f0 pos, cSPMatrix3 m2,
-                           cSPVector3_s005b_c0f0* outPos, cSPMatrix3* outRot, bool* flag, int mode,
+float GetAlignmentPosition(cSPEditorBlock_s005b_c0f0* block, void* pile, RwVector3 pos, cSPMatrix3 m2,
+                           RwVector3* outPos, cSPMatrix3* outRot, bool* flag, int mode,
                            cSPMatrix3 m1);                                      // 0x00490a70
 }
 namespace SP {
@@ -1598,24 +1594,24 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
   mLastY = y;
   mLastFlags = flags;
 
-  cSPVector3_s005b_c0f0 startPos = block->mPosition;
+  RwVector3 startPos = block->mPosition;
   cSPEditorModel_s005b_c0f0* model = block->mpModel;
 
-  cSPVector3_s005b_c0f0 origin, dir;
+  RwVector3 origin, dir;
   App_s005b_c0f0()->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
 
   origin.x = origin.x + mMouseOffset.x;
   origin.y = origin.y + mMouseOffset.y;
   origin.z = origin.z + mMouseOffset.z;
 
-  cSPVector3_s005b_c0f0 snapped;
+  RwVector3 snapped;
   cSPEditorBlock_s005b_c0f0* hit = FUN_004a3dc0(block, &mPileList, origin, dir, &snapped);
   if (hit) {
     if (hit == block->mpParent)
       return true;
 
     mPosition = snapped;
-    cSPVector3_s005b_c0f0 delta;
+    RwVector3 delta;
     delta.x = startPos.x - snapped.x;
     delta.y = startPos.y - snapped.y;
     delta.z = startPos.z - snapped.z;

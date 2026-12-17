@@ -1955,19 +1955,7 @@ extern float   gHoverSavedZ;    // 0x0169e3bc
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct Vector3_s00c1_3340 {
-    float x, y, z;
-    Vector3_s00c1_3340() {}
-    Vector3_s00c1_3340(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3_s00c1_3340(const Vector3_s00c1_3340& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3_s00c1_3340& operator=(const Vector3_s00c1_3340& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    float Dot(const Vector3_s00c1_3340& b) const { return x * b.x + y * b.y + z * b.z; }
-    float LengthSq() const { return x * x + y * y + z * z; }
-    Vector3_s00c1_3340 operator+(const Vector3_s00c1_3340& b) const { return Vector3_s00c1_3340(x + b.x, y + b.y, z + b.z); }
-    Vector3_s00c1_3340 operator-(const Vector3_s00c1_3340& b) const { return Vector3_s00c1_3340(x - b.x, y - b.y, z - b.z); }
-    Vector3_s00c1_3340 operator*(float s) const { return Vector3_s00c1_3340(x * s, y * s, z * s); }
-};
-inline Vector3_s00c1_3340 operator*(float s, const Vector3_s00c1_3340& v) { return Vector3_s00c1_3340(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 operator*(float s, const cSPVector3& v) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
 struct Quaternion_s00c1_3340 {
     float x, y, z, w;
     Quaternion_s00c1_3340() {}
@@ -2002,7 +1990,7 @@ struct ISpatial {
 };
 struct ILoco {
     PV8 PV2 PV                                // 0x00..0x28 (11 slots)
-    virtual Vector3_s00c1_3340* Get2c();                 // 0x2c (returns a Vector3 pointer)
+    virtual cSPVector3* Get2c();                 // 0x2c (returns a Vector3 pointer)
     PV8 PV2 PV                                // 0x30..0x58 (11 slots)
     virtual void* Get5c(void* a, void* b, float c);  // 0x5c
     PV2                                       // 0x60..0x64 (2 slots)
@@ -2058,7 +2046,7 @@ void        FUN_00d7d220(void* a, void* b);                        // 0x00d7d220
 int         FUN_00c11f50(void* self, int index, int a, void* b, void* c);  // 0x00c11f50 CreateBodyEffect
 int         FUN_00c0c5b0(void* self, int a, int* out);             // 0x00c0c5b0
 void        FUN_00c10210(int a, int b, int c, int d);              // 0x00c10210
-extern Vector3_s00c1_3340 gZeroVec;        // 0x0168d910 (0,0,0)
+extern cSPVector3 gZeroVec;        // 0x0168d910 (0,0,0)
 struct Rec34 {
     uint32_t mp00;      // +0x00 (cleared with no release)
     uint8_t  pad04[0x20];
@@ -2092,7 +2080,7 @@ struct CAnim {
     virtual void  Slot48(int a, void* cb);      // 0x48
     virtual void  Slot4c(int a, int flags, int b);  // 0x4c
     uint8_t  pad4[0x160];    // +0x04 .. +0x164
-    Vector3_s00c1_3340  mLocalOffset;   // +0x164
+    cSPVector3  mLocalOffset;   // +0x164
     uint8_t  pad170[0xc];
     void*    mpModelWorld;   // +0x17c
     uint8_t  pad180[4];
@@ -2100,8 +2088,8 @@ struct CAnim {
 };
 struct CModelWorld {
     uint8_t   pad00[0x18];
-    Vector3_s00c1_3340   mPos;          // +0x18
-    Vector3_s00c1_3340   pad24;
+    cSPVector3   mPos;          // +0x18
+    cSPVector3   pad24;
     Quaternion_s00c1_3340 mQuat;        // +0x3c
 };
 struct CitRec {
@@ -5545,14 +5533,6 @@ extern float const kNetScaleA;          // 0x01571728
 extern float const kNetScaleB;          // 0x0157172c
 extern bool const gUseGroundMotion;     // 0x0169e381
 extern float const gGravityScale;       // 0x0169e384
-class cVector3_s00c1_7de0 {
-public:
-    float x;    // +0x00
-    float y;    // +0x04
-    float z;    // +0x08
-    cVector3_s00c1_7de0() {}
-    cVector3_s00c1_7de0(float fValue) : x(fValue), y(fValue), z(fValue) {}
-};
 class cQuaternion {
 public:
     float x;
@@ -5560,8 +5540,8 @@ public:
     float z;
     float w;
 };
-bool Vector3Equal(const cVector3_s00c1_7de0* a, const cVector3_s00c1_7de0* b);      // 0x004232c0
-bool Vector3_NotEqual(const cVector3_s00c1_7de0* a, const cVector3_s00c1_7de0* b);  // 0x0041dd30
+bool Vector3Equal(const cSPVector3* a, const cSPVector3* b);      // 0x004232c0
+bool Vector3_NotEqual(const cSPVector3* a, const cSPVector3* b);  // 0x0041dd30
 float* normalized_safe(float* out, const float* v);           // 0x00449c20
 namespace checkerlib
 {
@@ -5569,23 +5549,23 @@ namespace checkerlib
 }
 namespace SP
 {
-    cVector3_s00c1_7de0 const kNoDirection;        // 0x0168d910
+    cSPVector3 const kNoDirection;        // 0x0168d910
 }
-extern cVector3_s00c1_7de0 const gGravityDirection;  // 0x0169e388
-extern cVector3_s00c1_7de0 gStoredDirection;       // 0x0169e3b4
+extern cSPVector3 const gGravityDirection;  // 0x0169e388
+extern cSPVector3 gStoredDirection;       // 0x0169e3b4
 class cPose;
 class cBonePose
 {
 public:
     uint32_t pad00[(0x10) / 4];
-    cVector3_s00c1_7de0 mLocalPosition;          // +0x10
+    cSPVector3 mLocalPosition;          // +0x10
     uint32_t pad1c[(0x2bc - 0x1c) / 4];
 };
 class cPose
 {
 public:
     uint32_t pad00[(0x18) / 4];
-    cVector3_s00c1_7de0 mPosition;               // +0x18
+    cSPVector3 mPosition;               // +0x18
     uint32_t pad24[(0x3c - 0x24) / 4];
     cQuaternion mRotation;            // +0x3c
     uint32_t pad4c[(0x17c - 0x4c) / 4];
@@ -5626,17 +5606,17 @@ virtual void t21();
     int      mSubState;               // +0x158
     cPose*   mpPose;                  // +0x15c
     int      mBoneIndex;              // +0x160
-    cVector3_s00c1_7de0 mLookAtPoint;            // +0x164
+    cSPVector3 mLookAtPoint;            // +0x164
 
     bool      IsOrientIdleAnim(uint32_t nGUID);                  // 0x00a027a0
     int       GetBodyPartIndex(int nPart, int nSide);            // 0x00c17580
-    cVector3_s00c1_7de0* GetBodyPartPosition(cVector3_s00c1_7de0* out, int a, int b, int c);  // 0x00c17a30
+    cSPVector3* GetBodyPartPosition(cSPVector3* out, int a, int b, int c);  // 0x00c17a30
 };
 class cAnimData
 {
 public:
     uint32_t pad00[(0x14) / 4];
-    cVector3_s00c1_7de0 mOffset;                 // +0x14
+    cSPVector3 mOffset;                 // +0x14
     uint32_t pad20[(0x5c - 0x20) / 4];
     cAnimTarget* mpTarget;            // +0x5c
 };
@@ -5676,7 +5656,7 @@ virtual void l07();
 virtual void l08();
 virtual void l09();
 virtual void l10();
-    virtual cVector3_s00c1_7de0* GetPosition();                              // +0x2c
+    virtual cSPVector3* GetPosition();                              // +0x2c
 virtual void l12();
 virtual void l13();
 virtual void l14();
@@ -5687,12 +5667,12 @@ virtual void l19();
 virtual void l20();
 virtual void l21();
     virtual bool IsFacingValid();                                 // +0x58
-    virtual cVector3_s00c1_7de0* GetForward();                               // +0x5c
+    virtual cSPVector3* GetForward();                               // +0x5c
 
     uint32_t pad60[(0x1f4 - 0x60) / 4];
     uint32_t pad1f8[(0x548 - 0x1f8) / 4];
 
-    void OffsetPosition(cVector3_s00c1_7de0& vDelta, int nMode);             // 0x00c446d0
+    void OffsetPosition(cSPVector3& vDelta, int nMode);             // 0x00c446d0
 };
 class cSpecies
 {
@@ -5782,7 +5762,7 @@ virtual void c44();
     void      UpdateWaveMotion(float fBlend, uint32_t nAmount);    // 0x00c18740
     void      SetLookAt(cSPCreatureBase_s00c1_7de0* pTarget, int nPart);      // 0x00c0d200
     void      ClearLookAt();                                      // 0x00c0d240
-    void      LookAtTo(float fBlend, cVector3_s00c1_7de0& vPoint, int nMode); // 0x00c133d0
+    void      LookAtTo(float fBlend, cSPVector3& vPoint, int nMode); // 0x00c133d0
     uint32_t  GetCurrentAnimationGUID();                          // 0x00c0e040
     int       FindIndex(int nID);                                 // 0x00c0c080
     void      ApplyWave(float fAmount);                           // 0x00c15dc0
@@ -5805,9 +5785,9 @@ virtual void p10();
 virtual void p11();
 virtual void p12();
 virtual void p13();
-    virtual cVector3_s00c1_7de0* GetSurfaceOffset(cVector3_s00c1_7de0* out, int nMode, cVector3_s00c1_7de0 vDir);  // +0x38
+    virtual cSPVector3* GetSurfaceOffset(cSPVector3* out, int nMode, cSPVector3 vDir);  // +0x38
 
-    cVector3_s00c1_7de0* DirectionToSurfacePosition(cVector3_s00c1_7de0* out, const cVector3_s00c1_7de0* dir);  // 0x00b815a0
+    cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir);  // 0x00b815a0
     float GetLookAtRange();                                       // 0x00b7e500
 };
 class cMessageServer
@@ -10660,16 +10640,16 @@ void __fastcall FUN_00c13340(DestructOwner* self, void* edx)
 }
 
 // @ 0x00c133d0
-void __fastcall FUN_00c133d0(CCreature* self, void* edx, float dt, Vector3_s00c1_3340* target, uint32_t direct)
+void __fastcall FUN_00c133d0(CCreature* self, void* edx, float dt, cSPVector3* target, uint32_t direct)
 {
     (void)edx;
     CAnim* anim = (CAnim*)self->mpAnimating;
-    Vector3_s00c1_3340 offset = anim->mLocalOffset;
+    cSPVector3 offset = anim->mLocalOffset;
     CModelWorld* mw = (CModelWorld*)anim->mpModelWorld;
     ILoco* loco = (ILoco*)((char*)self + 0xc0);
 
     if (!(uint8_t)direct) {
-        Vector3_s00c1_3340 tmp;
+        cSPVector3 tmp;
         FUN_0099c1a0(&tmp, &mw->mQuat, &offset);
         offset.x = mw->mPos.x + tmp.x;
         offset.y = mw->mPos.y + tmp.y;
@@ -10679,24 +10659,24 @@ void __fastcall FUN_00c133d0(CCreature* self, void* edx, float dt, Vector3_s00c1
     if (offset.x == gZeroVec.x && offset.y == gZeroVec.y && offset.z == gZeroVec.z) {
         offset = *target;
     } else {
-        Vector3_s00c1_3340 bodySpace;
+        cSPVector3 bodySpace;
         ((CCB_s00c0_ce80*)self)->d660((float*)&bodySpace);
-        Vector3_s00c1_3340* v = (Vector3_s00c1_3340*)((M*)loco)->FUN_00d20610();
+        cSPVector3* v = (cSPVector3*)((M*)loco)->FUN_00d20610();
         offset.x = v->x * dt + offset.x;
         offset.y = v->y * dt + offset.y;
         offset.z = v->z * dt + offset.z;
-        Vector3_s00c1_3340* u = (Vector3_s00c1_3340*)loco->Get5c(target, &offset, dt);
-        Vector3_s00c1_3340 out;
+        cSPVector3* u = (cSPVector3*)loco->Get5c(target, &offset, dt);
+        cSPVector3 out;
         FUN_00c104d0v(&out, &bodySpace, u);
         offset = out;
     }
 
     if (!(uint8_t)direct) {
-        Vector3_s00c1_3340 d;
+        cSPVector3 d;
         d.x = offset.x - mw->mPos.x;
         d.y = offset.y - mw->mPos.y;
         d.z = offset.z - mw->mPos.z;
-        Vector3_s00c1_3340 tmp;
+        cSPVector3 tmp;
         FUN_0099c310(&tmp, &mw->mQuat, &d);
         offset = tmp;
     }
@@ -10727,13 +10707,13 @@ void __fastcall FUN_00c135f0(CCreature* self, void* edx, int dummy)
 void __fastcall FUN_00c13650(CCreature* self, void* edx)
 {
     (void)edx;
-    Vector3_s00c1_3340 pos = gZeroVec;
+    cSPVector3 pos = gZeroVec;
     uint32_t fl = self->mFlagsB58 >> 9;
     uint8_t bl = self->mb137;
     ILoco* loco = (ILoco*)((char*)self + 0xc0);
 
     if ((fl & 1) && gFlockEnabled) {
-        Vector3_s00c1_3340* v = (Vector3_s00c1_3340*)((M*)loco)->FUN_00d20610();
+        cSPVector3* v = (cSPVector3*)((M*)loco)->FUN_00d20610();
         if (v->x * v->x + v->y * v->y + v->z * v->z == 0.0f) {
             pos.x = gFlockX * gFlockScale;
             pos.y = gFlockY * gFlockScale;
@@ -10745,19 +10725,19 @@ void __fastcall FUN_00c13650(CCreature* self, void* edx)
     float dist = anim->mF548;
 
     if (!bl) {
-        Vector3_s00c1_3340* v = (Vector3_s00c1_3340*)((M*)loco)->FUN_00d20610();
-        Vector3_s00c1_3340 dir = *(loco->Get2c());
+        cSPVector3* v = (cSPVector3*)((M*)loco)->FUN_00d20610();
+        cSPVector3 dir = *(loco->Get2c());
         float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + gProp3f14);
-        Vector3_s00c1_3340 n(dir.x * inv, dir.y * inv, dir.z * inv);
+        cSPVector3 n(dir.x * inv, dir.y * inv, dir.z * inv);
         if (v->x * v->x + v->y * v->y + v->z * v->z > 0.0f) {
             float d = n.x * v->x + n.y * v->y + n.z * v->z;
-            Vector3_s00c1_3340 proj(n.x * d, n.y * d, n.z * d);
+            cSPVector3 proj(n.x * d, n.y * d, n.z * d);
             if (proj.x * n.x + proj.y * n.y + proj.z * n.z < 0.0f)
                 dist += sqrtf(proj.x * proj.x + proj.y * proj.y + proj.z * proj.z);
         }
     }
 
-    Vector3_s00c1_3340* f = loco->Get2c();
+    cSPVector3* f = loco->Get2c();
     float inv = 1.0f / sqrtf(f->x * f->x + f->y * f->y + f->z * f->z + gProp3f14);
     pos.x += f->x * inv * dist * gHoverMul;
     pos.y += f->y * inv * dist * gHoverMul;
@@ -10786,7 +10766,7 @@ void __fastcall FUN_00c13650(CCreature* self, void* edx)
     self->mAnim3 = 3;
     self->mb137 = 0;
     if ((fl & 1)) {
-        Vector3_s00c1_3340* p = loco->Get2c();
+        cSPVector3* p = loco->Get2c();
         gHoverSavedX = p->x;
         gHoverSavedY = p->y;
         gHoverSavedZ = p->z;
@@ -10811,14 +10791,14 @@ uint32_t __fastcall FUN_00c13a30(CCreature* self, void* edx, uint8_t enable)
     float delta = anim->mF54C * gAirMul;
     uint8_t bl = self->mb137;
     ILoco* loco = (ILoco*)((char*)self + 0xc0);
-    Vector3_s00c1_3340* ext = (Vector3_s00c1_3340*)loco->Get68();
+    cSPVector3* ext = (cSPVector3*)loco->Get68();
     delta += ((float*)ext)[5] * gHalfNeg;
     if (delta == 0.0f)
         delta = anim->mF54C;
     if (!bl)
         delta = 0.0f;
 
-    Vector3_s00c1_3340 pos = gZeroVec;
+    cSPVector3 pos = gZeroVec;
     if ((self->mFlagsB58 >> 9 & 1) && gFlockEnabled) {
         if (SP::Dot3(*((M*)loco)->FUN_00d20610()) == 0.0f) {
             pos.x = gFlockX * gFlockScale;
@@ -10827,8 +10807,8 @@ uint32_t __fastcall FUN_00c13a30(CCreature* self, void* edx, uint8_t enable)
         }
     }
 
-    Vector3_s00c1_3340* g = loco->Get2c();
-    Vector3_s00c1_3340 n;
+    cSPVector3* g = loco->Get2c();
+    cSPVector3 n;
     FUN_00449c20(&n, g);
     pos.x += n.x * delta;
     pos.y += n.y * delta;
@@ -12382,10 +12362,10 @@ uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffectChecked2(bool flag, uint32_
 // @ 0x00c17de0
 void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
 {
-    cVector3_s00c1_7de0 vTarget;
-    cVector3_s00c1_7de0 vScale;
-    cVector3_s00c1_7de0 vPos;
-    cVector3_s00c1_7de0 vForward;
+    cSPVector3 vTarget;
+    cSPVector3 vScale;
+    cSPVector3 vPos;
+    cSPVector3 vForward;
 
     if (!mpAnimTarget)
         return;
@@ -12421,11 +12401,11 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
             {
                 if (gUseGroundMotion)
                 {
-                    cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
+                    cSPVector3* pForward = mLocomotion.GetForward();
                     vScale.x = pForward->x * kLookAtScale;
                     vScale.y = pForward->y * kLookAtScale;
                     vScale.z = pForward->z * kLookAtScale;
-                    cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
+                    cSPVector3* pPosition = mLocomotion.GetPosition();
                     vPos.x = pPosition->x + vScale.x;
                     vPos.y = pPosition->y + vScale.y;
                     vPos.z = pPosition->z + vScale.z;
@@ -12435,17 +12415,17 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
                 else
                 {
                     cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)FUN_00b3d240_s00c1_7de0();
-                    cVector3_s00c1_7de0 vOffset = SP::kNoDirection;
+                    cSPVector3 vOffset = SP::kNoDirection;
                     vTarget = *pModel->GetSurfaceOffset(&vPos, 1, vOffset);
                 }
 
                 if (Vector3Equal(&vTarget, &SP::kNoDirection))
                 {
-                    cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
+                    cSPVector3* pForward = mLocomotion.GetForward();
                     vScale.x = pForward->x * kLookAtScale;
                     vScale.y = pForward->y * kLookAtScale;
                     vScale.z = pForward->z * kLookAtScale;
-                    cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
+                    cSPVector3* pPosition = mLocomotion.GetPosition();
                     vPos.x = pPosition->x + vScale.x;
                     vPos.y = pPosition->y + vScale.y;
                     vPos.z = pPosition->z + vScale.z;
@@ -12462,11 +12442,11 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
                 }
                 else
                 {
-                    cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
+                    cSPVector3* pForward = mLocomotion.GetForward();
                     vScale.x = pForward->x * kLookAtScale;
                     vScale.y = pForward->y * kLookAtScale;
                     vScale.z = pForward->z * kLookAtScale;
-                    cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
+                    cSPVector3* pPosition = mLocomotion.GetPosition();
                     vPos.x = pPosition->x + vScale.x;
                     vPos.y = pPosition->y + vScale.y;
                     vPos.z = pPosition->z + vScale.z;
@@ -12502,8 +12482,8 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
             if (pSource && pSource->mpParent && mpAnimTarget->mSubState == 2)
             {
                 cPose* pPose = pSource->mpParent;
-                cVector3_s00c1_7de0 vLocal;
-                cVector3_s00c1_7de0* pRotated = (cVector3_s00c1_7de0*)checkerlib::QuaternionVectorTransform(
+                cSPVector3 vLocal;
+                cSPVector3* pRotated = (cSPVector3*)checkerlib::QuaternionVectorTransform(
                     (float*)&vLocal, (float*)&pPose->mRotation,
                     (float*)&pPose->mpBones[mpAnimTarget->mBoneIndex].mLocalPosition);
                 mpAnimTarget->mLookAtPoint.x = pRotated->x + pPose->mPosition.x;
@@ -12540,8 +12520,8 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
 // @ 0x00c18370
 void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
 {
-    cVector3_s00c1_7de0 vDir;
-    cVector3_s00c1_7de0 vVel;
+    cSPVector3 vDir;
+    cSPVector3 vVel;
 
     vDir = SP::kNoDirection;
 
@@ -12554,7 +12534,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
 
         if (gUseGroundMotion)
         {
-            cVector3_s00c1_7de0* pVel = ((cVector3_s00c1_7de0*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
+            cSPVector3* pVel = ((cSPVector3*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
             float fLenSq = pVel->x * pVel->x + pVel->y * pVel->y + pVel->z * pVel->z;
             if (fLenSq == kZero)
             {
@@ -12569,11 +12549,11 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
 
     if (!bSteering)
     {
-        cVector3_s00c1_7de0* pVel = ((cVector3_s00c1_7de0*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
+        cSPVector3* pVel = ((cSPVector3*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
         vVel = *pVel;
 
-        cVector3_s00c1_7de0 vUp;
-        cVector3_s00c1_7de0* pPos = mLocomotion.GetPosition();
+        cSPVector3 vUp;
+        cSPVector3* pPos = mLocomotion.GetPosition();
         float fInv = 1.0f / sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z
                                    + kEpsilon);
         vUp.x = pPos->x * fInv;
@@ -12584,7 +12564,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
         if (kZero < fVelSq)
         {
             float fDot = vUp.x * vVel.x + vUp.z * vVel.z + vUp.y * vVel.y;
-            cVector3_s00c1_7de0 vProj;
+            cSPVector3 vProj;
             vProj.x = vUp.x * fDot;
             vProj.y = vUp.y * fDot;
             vProj.z = vUp.z * fDot;
@@ -12594,10 +12574,10 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
         }
     }
 
-    cVector3_s00c1_7de0* pPos2 = mLocomotion.GetPosition();
+    cSPVector3* pPos2 = mLocomotion.GetPosition();
     float fInv2 = 1.0f / sqrtf(pPos2->x * pPos2->x + pPos2->y * pPos2->y + pPos2->z * pPos2->z
                                + kEpsilon);
-    cVector3_s00c1_7de0 vPush;
+    cSPVector3 vPush;
     vPush.x = pPos2->x * fInv2;
     vPush.y = pPos2->y * fInv2;
     vPush.z = pPos2->z * fInv2;
@@ -12619,7 +12599,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
 
         if ((nCheck & 0x200) != 0)
         {
-            cVector3_s00c1_7de0* pPos3 = mLocomotion.GetPosition();
+            cSPVector3* pPos3 = mLocomotion.GetPosition();
             gStoredDirection = *pPos3;
         }
 
@@ -12637,7 +12617,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
 // @ 0x00c18740
 void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBlend, uint32_t nAmount)
 {
-    cVector3_s00c1_7de0* pPos = mLocomotion.GetPosition();
+    cSPVector3* pPos = mLocomotion.GetPosition();
     float fDist = sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z);
     float fRange = ((cPlanetModel_s00c1_7de0*)SP::PlanetModel())->GetLookAtRange();
 
@@ -12668,8 +12648,8 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBl
     {
         ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(fAmount);
 
-        cVector3_s00c1_7de0 vDir;
-        cVector3_s00c1_7de0 vVel;
+        cSPVector3 vDir;
+        cSPVector3 vVel;
 
         vDir = SP::kNoDirection;
 
@@ -12678,7 +12658,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBl
 
         if ((nFlags & 0x200) != 0 && gUseGroundMotion)
         {
-            cVector3_s00c1_7de0* pVelocity = ((cVector3_s00c1_7de0*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
+            cSPVector3* pVelocity = ((cSPVector3*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
             float fLenSq = pVelocity->x * pVelocity->x + pVelocity->y * pVelocity->y
                            + pVelocity->z * pVelocity->z;
             if (fLenSq == kZero)
@@ -12693,18 +12673,18 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBl
 
         if (!bSteering)
         {
-            cVector3_s00c1_7de0* pVelocity = ((cVector3_s00c1_7de0*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
+            cSPVector3* pVelocity = ((cSPVector3*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
             vVel = *pVelocity;
 
-            cVector3_s00c1_7de0 vUp;
-            cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
+            cSPVector3 vUp;
+            cSPVector3* pPosition = mLocomotion.GetPosition();
             normalized_safe((float*)&vUp, (float*)pPosition);
 
             float fVelSq = vVel.x * vVel.x + vVel.y * vVel.y + vVel.z * vVel.z;
             if (kZero < fVelSq)
             {
                 float fDot = vUp.x * vVel.x + vUp.z * vVel.z + vUp.y * vVel.y;
-                cVector3_s00c1_7de0 vProj;
+                cSPVector3 vProj;
                 vProj.x = vUp.x * fDot;
                 vProj.y = vUp.y * fDot;
                 vProj.z = vUp.z * fDot;
@@ -12714,10 +12694,10 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBl
             }
         }
 
-        cVector3_s00c1_7de0* pPos2 = mLocomotion.GetPosition();
+        cSPVector3* pPos2 = mLocomotion.GetPosition();
         float fInv = 1.0f / sqrtf(pPos2->x * pPos2->x + pPos2->y * pPos2->y + pPos2->z * pPos2->z
                                   + kEpsilon);
-        cVector3_s00c1_7de0 vPush;
+        cSPVector3 vPush;
         vPush.x = pPos2->x * fInv;
         vPush.y = pPos2->y * fInv;
         vPush.z = pPos2->z * fInv;
