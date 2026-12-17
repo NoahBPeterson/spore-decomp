@@ -402,6 +402,16 @@ extern "C" void IO_WriteUint32_006927c0(void* a, unsigned int b, void* c) throw(
 extern "C" void IO_Fwd_C(void* a, void* b, void* c, void* d) throw(...)
 { EA_IO_WriteUint64(a, &b, (void*)1, d); }
 
+static inline bool SerializerValid_00692880(const SP::cDataSerializerGeneric* p) { return p->mpReadFunc != 0 && p->mpWriteFunc != 0; }
+static inline void FillInfo_00692880(SP::cDataSerializerGeneric* p, SP::cDataSerializationInfo* info)
+{
+  info->mpSerializer = p;
+  info->mbSerialized = false;
+  info->mDataSize = 0;
+  info->mId = p->mId;
+  info->mpBinderContext = p->mpBinderContext;
+}
+
 // @ 0x00692880
 void SP::cVarListSerializer::Init(const void* obj, SP::cDataSerializerGeneric* list, unsigned int sig)
 {
@@ -411,16 +421,11 @@ void SP::cVarListSerializer::Init(const void* obj, SP::cDataSerializerGeneric* l
   mSerializedVarCount = 0;
   mSignature = sig;
   SP::cDataSerializerGeneric* p = list;
-  while (p->mpWriteFunc != 0 && p->mpReadFunc != 0) {
+  while (SerializerValid_00692880(p)) {
     if (mSerializableVarCount >= 0x80) break;
-    SP::cDataSerializationInfo* info = &mDataSerializationInfos[mSerializableVarCount];
-    info->mpSerializer = p;
-    info->mbSerialized = false;
-    info->mDataSize = 0;
-    info->mId = p->mId;
-    info->mpBinderContext = p->mpBinderContext;
-    mSerializableVarCount = mSerializableVarCount + 1;
-    ++p;
+    SP::cDataSerializationInfo* info = &mDataSerializationInfos[mSerializableVarCount++];
+    SP::cDataSerializerGeneric* cur = p++;
+    FillInfo_00692880(cur, info);
   }
 }
 

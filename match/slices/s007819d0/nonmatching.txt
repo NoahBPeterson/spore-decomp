@@ -12,7 +12,6 @@
                 destroy of +0x30, Vec12::Destroy of +0x1c, release +0x18, then the two teardown vtable stores
                 0x13ef094/0x13eb938). Differs by the SEH frame (handler 0x1213ad4) and because FUN_00781CF0 is
                 inlined here; ours is 156 bytes vs 180.
-00782270  294  Vec12::Assign: COMPLETE (self-assign early-out, grow path via Allocate + DestroyRange + header-flag
                 free, the copy-then-append path, and the truncate path via FUN_00760ba0 + DestroyRange). The
                 reallocation/relocate helper call shapes are uncertain and the register schedule differs. Equiv
                 gate: WEAK (136/400 inputs valid, 44.4% instruction coverage; no mismatch observed).

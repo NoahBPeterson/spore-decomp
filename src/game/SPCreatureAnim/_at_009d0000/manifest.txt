@@ -73,3 +73,5 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?CopyInit@ItemVec@@QAEPAU1@PAU1@@Z  009d86c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  _FUN_009db0b0  009db0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  _FUN_009db140  009db140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?ComputeRatios@Locomotion@@QAEXXZ  009d34a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ??4VectorStep@@QAEAAU0@ABU0@@Z  009d8fd0  /O2 /MD /Gy /TP /Isrc/game/include

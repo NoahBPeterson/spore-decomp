@@ -44,3 +44,4 @@
 ../src/game/SPBake/_at_00480000.cpp  ?Rebuild@cSPEditorLimbStructure_s0048_9530@SP@@QAEXPAVcSPEditorBlock_s0048_9530@2@@Z  004898a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?UpdateOffset@RotationBall@@QAEXXZ  004830c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?Update@RotationBall_s0048_34d0@@QAEXXZ  004837f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?GetLength@cSPEditorLimbJoint_s0048_6910@SP@@QAEMXZ  004873d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

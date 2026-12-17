@@ -161,20 +161,34 @@ void RecVec::resize(uint a)
     }
 }
 
+// eastl string16 copy: RangeInitialize(x.mpBegin, x.mpEnd) = AllocateSelf(n + 1), CharStringUninitializedCopy
+// (memmove thunk, returns dst + n), terminator.
+struct S16_a0d7a0 {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    static __forceinline uint16_t* CharStringUninitializedCopy(const uint16_t* pSource, const uint16_t* pSourceEnd, uint16_t* pDestination)
+    {
+        WCopy(pDestination, pSource, (uint)(pSourceEnd - pSource) * sizeof(uint16_t));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void CopyFrom(const S16_a0d7a0& x)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        const uint16_t* const pBegin = x.mpBegin;
+        const uint16_t* const pEnd = x.mpEnd;
+        ((WStr_s0042_92a0*)this)->AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
 // @ 0x00a0d7a0
 S::S(const S& o)
 {
     id = o.id;
-    s.begin = 0;
-    s.end = 0;
-    s.cap = 0;
-    const uint16_t* src = o.s.begin;
-    int n = (int)(o.s.end - src);
-    ((WStr_s0042_92a0*)&s)->AllocateSelf(n + 1);
-    uint16_t* dst = s.begin;
-    WCopy(dst, src, (uint)n * 2);
-    s.end = (uint16_t*)((char*)dst + n * 2);
-    *s.end = 0;
+    ((S16_a0d7a0*)&s)->CopyFrom((const S16_a0d7a0&)o.s);
     f14 = o.f14;
     f18 = o.f18;
     b1c = o.b1c;

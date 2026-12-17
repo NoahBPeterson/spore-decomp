@@ -2529,9 +2529,44 @@ void FUN_00600ab0()
 void FUN_00600c00()
 {}
 
+// The settings tab built at 0x00600da0 (vtable 0x013fa400, base cSettingsTab 0x013fa364). The base
+// constructor is inline: its vtable, then the layout; the tab id and window proc are set later by Init.
+struct SettingsTabBase_600da0 {
+  virtual void Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID);
+  virtual void Shutdown();
+  virtual bool DoMessageTab(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
+  virtual void RestoreSettingsFromEntry();
+  virtual ~SettingsTabBase_600da0() {}
+  EA::UTFWin::IWinProc* mWinProc;    // +0x04
+  cSPUILayout mLayout;               // +0x08
+  unsigned int mTabID;               // +0x20
+  SettingsTabBase_600da0() {}
+};
+struct SettingsTab_600da0 : SettingsTabBase_600da0 {
+  virtual void Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID);
+  virtual void Shutdown();
+  virtual bool DoMessageTab(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
+  virtual ~SettingsTab_600da0();
+  struct Entries { void* mpBegin; void* mpEnd; void* mpCapacity; Entries() : mpBegin(0), mpEnd(0), mpCapacity(0) {} };
+  struct WindowRef { EA::UTFWin::IWindow* mpObject; WindowRef() : mpObject(0) {} };
+  Entries mEntries;                  // +0x24  vector
+  uint32_t mPad30[5];                // +0x30
+  WindowRef mWinScroll;              // +0x44
+  WindowRef mWinList;                // +0x48
+  WindowRef mWinSlider;              // +0x4c
+  WindowRef mTextQuality;            // +0x50
+  uint32_t mPad54[3];                // +0x54
+  EA::Stopwatch mWatchA;             // +0x60  milliseconds
+  uint32_t mPad78[2];                // +0x78
+  EA::Stopwatch mWatchB;             // +0x80  seconds
+  SettingsTab_600da0();
+};
+
 // @ 0x00600da0
-void FUN_00600da0()
-{}
+SettingsTab_600da0::SettingsTab_600da0()
+  : mWatchA(EA::Stopwatch::kUnitsMilliseconds, false), mWatchB(EA::Stopwatch::kUnitsSeconds, false)
+{
+}
 
 // @ 0x00600df0
 void FUN_00600df0()
@@ -3242,17 +3277,25 @@ struct ListWin14 {
 };
 Pair8* __cdecl LowerBoundPair14(Pair8* first, Pair8* last, const uint32_t* key, uint8_t flag);   // 0x005701b0
 
+// The id list the config manager fills: an eastl::vector<uint32_t> with its 8-byte allocator.
+struct ConfigIdVec20 : ConfigIdVec14 { uint32_t mAllocator[2]; };
+
 // @ 0x00603820
 void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
 {
-  ConfigIdVec14 ids;
+  ConfigIdVec20 ids;
   ConfigManager_s0060_3820()->vt38(&ids);
-  if (g_151d5b4[0]) {
+  const uint32_t* pId = g_151d5b4;
+  if (*pId) {
     VecMap14* map = &mData;
-    for (const uint32_t* pId = g_151d5b4; *pId; ++pId) {
+    do {
       if (!bDefaultsOnly) {
-        Pair8* it = LowerBoundPair14(map->mpBegin, map->mpEnd, pId, map->mCompare);
-        if (it == map->mpEnd || *pId < it->first) it = map->mpEnd;
+        // vector_map::find through equal_range: [lo, lo + 1) when the key is present, else end
+        Pair8* const end = map->mpEnd;
+        Pair8* const lo = LowerBoundPair14(map->mpBegin, end, pId, map->mCompare);
+        Pair8* hi = lo;
+        if (lo != end && !(*pId < lo->first)) hi = lo + 1;
+        Pair8* it = (lo != hi) ? lo : end;
         if (it->second != 0xffffffffu) continue;
       }
       uint32_t* pFound = ids.mpEnd;
@@ -3266,7 +3309,7 @@ void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
       else
         value = ConfigManager_s0060_3820()->vt34(*pId);
       map->FUN_00564a10(*pId) = value;
-    }
+    } while (*++pId);
   }
 }
 
@@ -3281,8 +3324,8 @@ void GraphicsTabF10::init_lmh_control(uint32_t id)
     ChildIter14 it, tmp;
     list->ChildBegin(&it);
     while (it.mpLink != list->ChildEnd(&tmp)->mpLink) {
-      ChildWin14* node = (ChildWin14*)((char*)it.mpLink + g_1440aec);
-      if (node->vt20() == target) {
+      if (((ChildWin14*)((char*)it.mpLink + g_1440aec))->vt20() == target) {
+        ChildWin14* node = (ChildWin14*)((char*)it.mpLink + g_1440aec);
         if (node) {
           Obj14* b = (Obj14*)node->vt0c(0x8ed27e7a);
           if (b) b->vt28(4, true);

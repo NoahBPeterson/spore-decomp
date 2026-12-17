@@ -547,13 +547,13 @@ struct Bp { void FUN_01083110(char* result, void* entity); };   // 0x01083110 (h
 struct Vec  { void erase(void* first, void* last); };
 struct VecB { void DoInsertValue(void* dst, void* src, int n); };
 struct CreatureMgr_s0062_bb40 {
-  void* GetCreature(int idx);
+  void* GetCreature(int idx);  // 0x0059ca70
   void* GetCreatureStructure(int idx);
   int   RunSkinPaintOnEditorModel(int a, int b);
   void  DestroyAnimatedCreature(int a, int b);
 };
 struct PM {
-  void FUN_0062bb40(int a, int b);   // @ 0x0062bb40
+  void FUN_0062bb40(int a, unsigned char b);   // @ 0x0062bb40
   void FUN_0062bec0();               // @ 0x0062bec0
   void FUN_0062bdb0();               // @ 0x0062bdb0
   void FUN_0062bf10(int a);          // @ 0x0062bf10
@@ -1942,42 +1942,51 @@ void cSPPlayMode::SubtractBaby(int index)
 }  // namespace SP
 
 // @ 0x0062bb40
-__declspec(noinline) void PM::FUN_0062bb40(int, int)
-{}
+// Skeleton: of the 623-byte creature add/remove helper only the creature lookup is transcribed. A body that calls
+// out keeps cl from dropping the calls to it (an empty one lets cl remove them).
+__declspec(noinline) void PM::FUN_0062bb40(int id, unsigned char)
+{
+  void* mgr = *(void**)((char*)*(void**)((char*)this + 0x3614) + 0x360);
+  ((CreatureMgr_s0062_bb40*)mgr)->GetCreature(id);
+}
+
+extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n); // 0x011e0744
 
 // @ 0x0062bdb0
 void PM::FUN_0062bdb0()
 {
   char* s = (char*)this;
-  unsigned n = (*(unsigned*)(s + 0x68) - *(unsigned*)(s + 0x64)) >> 2;
+  unsigned n = *(int**)(s + 0x68) - *(int**)(s + 0x64);
   if (n == 0) return;
   int ids[8];
   for (int k = 0; k < 8; ++k) ids[k] = -1;
   unsigned cnt = 0;
   void* mgr = *(void**)((char*)*(void**)(s + 0x3614) + 0x360);
   for (unsigned i = 0; i < n; ++i) {
-    int id = *(int*)(*(unsigned*)(s + 0x64) + i * 4);
+    int id = (*(int**)(s + 0x64))[i];
     char* cr = (char*)((CreatureMgr_s0062_bb40*)mgr)->GetCreature(id);
     if (cr != 0 && (*(unsigned char*)(*(char**)(cr + 0x180) + 6) & 1)) {
       FUN_0062bb40(id, id != *(int*)((char*)*(void**)(s + 0x3614) + 0x364));
       ids[cnt++] = id;
     }
   }
-  for (unsigned j = 0; j < cnt; ++j) {
-    int* d = *(int**)(s + 0x64);
-    int* e = *(int**)(s + 0x68);
-    while (d != e) {
-      if (ids[j] == *d) {
-        if (d + 1 < e) {
-          ((VecB*)(s + 0x64))->DoInsertValue(d, d + 1, (int)e - (int)(d + 1));
+  if (cnt != 0) {
+    for (unsigned j = 0; j < cnt; ++j) {
+      int* d = *(int**)(s + 0x64);
+      int* e = *(int**)(s + 0x68);
+      for (; d != e; ++d) {
+        if (ids[j] == *d) {
+          int* next = d + 1;
+          if (next < e)
+            EASTL_memmove(d, next, (unsigned int)((char*)e - (char*)next));
+          --*(int**)(s + 0x68);
+          break;
         }
-        *(unsigned*)(s + 0x68) -= 4;
-        break;
       }
-      ++d;
     }
   }
 }
+
 
 // @ 0x0062bec0
 struct IRel_0062bec0 {

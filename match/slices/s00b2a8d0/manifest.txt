@@ -13,3 +13,4 @@ slices/s00b2a8d0/s00b2a8d0.cpp  ?QuickSortImpl_b2cb10@@YAXPAUDistRef@@0HUDistCmp
 slices/s00b2a8d0/s00b2a8d0.cpp  ?AdjustHeap_b2b8a0@@YAXPAUDistRef@@HHHU1@UDistCmp@@@Z  00b2b8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00b2a8d0/s00b2a8d0.cpp  ?PromoteHeap_b2ada0@@YAXPAUDistRef@@HHU1@UDistCmp@@@Z  00b2ada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00b2a8d0/s00b2a8d0.cpp  ?PartialSort_b2c640@@YAXPAUDistRef@@00UDistCmp@@@Z  00b2c640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00b2a8d0/s00b2a8d0.cpp  ?GetPartition@@YAPAUDistRef@@PAU1@0U1@UDistCmp@@@Z  00b2c470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

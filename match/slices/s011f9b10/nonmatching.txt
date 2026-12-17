@@ -27,7 +27,7 @@
                behavioural mismatch reported.
 011fa2d0  n/a  MeshCompiledStateLinkCreate: complete (ours 28 B vs 59 B; the original inlines
                the 0x40-byte zero fill).  Equiv PASS (100% coverage, return value identical).
-011fa6d0 n/a regalloc: ActiveStateSetTransformConstantC: complete, 417 vs 485 bytes: the row-by-matrix product written with SSE intrinsics on the 16-byte aligned Matrix44. The branch order agrees; from the second row on retail reloads the row of the live transform before each shuffle, ours loads it once.
+011fa6d0 n/a regalloc: ActiveStateSetTransformConstantC: complete, 417 vs 485 bytes: the row-by-matrix product written with SSE intrinsics on the 16-byte aligned Matrix44. The branch order agrees; from the second row on retail reloads the row of the live transform before each shuffle, ours loads it once.. W7: writing each row straight into m (`TransformRowTo(m.yAxis, a.yAxis, B10)`, partial sums assigned to the out ref) gives retail's reload of the row before every shuffle and 488 vs 485, but leaves a store of each partial sum to the frame (retail keeps sums in registers and stores the four rows at the end, frame 0xb0); a Matrix44 temp copied to m falls back to 417; splat helpers taking __m128 by value change nothing, a by-value Vector4 parameter is C2719
 #
 # ---- tools/difftest/equiv.py verdicts (flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE) ----
 # PASS: 011f9c50 011f9e50 011f9eb0 011f9fb0 011fa100 011fa2d0

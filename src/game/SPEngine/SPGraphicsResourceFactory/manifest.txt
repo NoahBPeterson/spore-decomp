@@ -61,3 +61,6 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ResolveColor@@YA?AUColor3@@PAUKeyDef@@@Z  007633a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadPaintStuff@@YG_NPAUPaintObj@@PAVIStream@IO@EA@@PAX@Z  00766fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _UninitializedFillRec7c  00765230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?EmbeddedStateTextureFixup@@YAIPAUEmbeddedStateView@@PAURasterThing@@@Z  00763cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Resize@V7cB@@QAEXI@Z  007682a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??0AsyncRequestInit@@QAE@PAUIRefB@@PAUIObjRef@@PAH1H@Z  00768370  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

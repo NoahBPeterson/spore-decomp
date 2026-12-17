@@ -13,3 +13,4 @@ slices/s00a64d70/s00a64d70.cpp  ?ScalarDtor@GroupMapDelView_a65500@@QAEPAU1@I@Z 
 slices/s00a64d70/s00a64d70.cpp  ?FindInstance@InstanceManager@Eapd@Audio@EA@@QAEPAXI@Z  00a65d60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00a64d70/s00a64d70.cpp  ?CreateCanvas@InstanceManager@Eapd@Audio@EA@@QAEIUSymPair_a655f0@234@0@Z  00a655f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00a64d70/s00a64d70.cpp  ?Rehash16@HashtableBig@Eapd@Audio@EA@@QAEXI@Z  00a658b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00a64d70/s00a64d70.cpp  ?Rehash20@HashtableBig@Eapd@Audio@EA@@QAEXI@Z  00a659e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
