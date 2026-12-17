@@ -295,13 +295,32 @@ struct HtIter2 {
     HtIter2(HtNode* n, void* b) : mpNode(n), mpBucket(b) {}
 };
 
+struct RehashPolicy_6f5ed0 {
+    float mLoadFactor;
+    float mMaxLoad;
+    int mNextResize;
+    RehashPolicy_6f5ed0(float f = g_RealOne) : mLoadFactor(f), mMaxLoad(2.0f), mNextResize(0) {}
+};
 struct SlotHash {
     int mUnused00;
     SlotNode** mArray; // +0x04 (+0x10 in cScreenFilter)
     int32_t mCount;    // +0x08 (+0x14 in cScreenFilter)
     int32_t mField18;  // +0x0c (+0x18 in cScreenFilter)
-    int mLoadFactor;
-    int mMaxLoad;
+    RehashPolicy_6f5ed0 mPolicy;   // +0x18 (+0x24 in cScreenFilter)
+
+    SlotHash(unsigned nBucketCount = 0) : mCount(0), mField18(0), mPolicy()
+    {
+        if (nBucketCount < 2) {
+            mCount = 1;
+            mArray = (SlotNode**)g_EmptyBuckets;
+            mField18 = 0;
+            mPolicy.mNextResize = 0;
+        } else {
+            Rehash(nBucketCount);
+        }
+    }
+    ~SlotHash();
+    void Rehash(unsigned n);
 
     HtNode* EndNode() const { return (HtNode*)mArray[mCount]; }
     __forceinline SlotNode* DoFindNode(SlotNode* pNode, const uint16_t& key) const {
@@ -338,8 +357,21 @@ struct KeyHash {
     HtNode** mArray;   // +0x04 (+0x30 in cScreenFilter)
     int32_t mCount;    // +0x08 (+0x34 in cScreenFilter)
     int32_t mField18;  // +0x0c (+0x38 in cScreenFilter)
-    int mLoadFactor;
-    int mMaxLoad;
+    RehashPolicy_6f5ed0 mPolicy;   // +0x18 (+0x44 in cScreenFilter)
+
+    KeyHash(unsigned nBucketCount = 0) : mCount(0), mField18(0), mPolicy()
+    {
+        if (nBucketCount < 2) {
+            mCount = 1;
+            mArray = (HtNode**)g_EmptyBuckets;
+            mField18 = 0;
+            mPolicy.mNextResize = 0;
+        } else {
+            Rehash(nBucketCount);
+        }
+    }
+    ~KeyHash();
+    void Rehash(unsigned n);
 
     HtNode* EndNode() const { return mArray[mCount]; }
     HtIter* FindKey64(HtIter* out, const void* key);   // 0x00a7bf40
@@ -405,11 +437,9 @@ struct cScreenFilter {
     int32_t mField04;           // +0x04
     uint16_t mSlot;             // +0x08
     uint16_t mAlign0a;          // +0x0a
-    SlotHash mHash;             // +0x0c (0x18 bytes: +0x0c..+0x23)
-    int mHashExtra0;            // +0x24
+    SlotHash mHash;             // +0x0c (0x1c bytes: +0x0c..+0x27)
     int mHashExtra1;            // +0x28
-    KeyHash mByKey;             // +0x2c (0x18 bytes: +0x2c..+0x43)
-    int mByKeyExtra0;           // +0x44
+    KeyHash mByKey;             // +0x2c (0x1c bytes: +0x2c..+0x47)
     int mByKeyExtra1;           // +0x48
     union {
         RectVec mRects;         // +0x4c: the camera textures' render-target IDs
@@ -984,22 +1014,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
 #undef VC0
 
 // @ 0x006f5ed0
-cScreenFilter::cScreenFilter() {
-    mStrength = 0.0f;
-    mField04 = 0;
-    mSlot = 0xffff;
-    mHash.mArray = (SlotNode**)g_EmptyBuckets;
-    mHash.mCount = 1;
-    mHash.mField18 = 0;
-    mHash.mLoadFactor = 0x3f800000;
-    mHash.mMaxLoad = 0x40000000;
-    mHashExtra0 = 0;
-    mByKey.mArray = (HtNode**)g_EmptyBuckets;
-    mByKey.mCount = 1;
-    mByKey.mField18 = 0;
-    mByKey.mLoadFactor = 0x3f800000;
-    mByKey.mMaxLoad = 0x40000000;
-    mByKeyExtra0 = 0;
+cScreenFilter::cScreenFilter() : mStrength(0.0f), mField04(0), mSlot(0xffff) {
     mRects.mpBegin = 0;
     mRects.mpEnd = 0;
     mRects.mpCap = 0;

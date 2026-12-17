@@ -4999,30 +4999,44 @@ void S8::m4a0(int* pos, int* pValue)
     v->cap = nb + n;
 }
 
-// @ 0x006ec5b0
-void f5b0(uint* p1, int p2, int p3, int p4)
+// 8-byte {key, value} entries ordered by key, largest first, with a stateless comparator; median is the inline template
+struct Entry_6ec5b0 { uint key; uint value; };
+struct Less_6ec5b0 {
+    bool operator()(const Entry_6ec5b0& a, const Entry_6ec5b0& b) const { return a.key > b.key; }
+};
+template <typename T, typename Compare>
+inline const T& Median_6ec5b0(const T& a, const T& b, const T& c, Compare compare)
 {
-    uint d = p2 - (int)p1;
-    while ((int)(d & 0xfffffff8) > 0xe0 && p3 > 0) {
-        uint a = *p1;
-        int i = (p2 - (int)p1) >> 3;
-        i = (i - (i >> 0x1f)) >> 1;
-        uint x = p1[i * 2];
-        uint y = x;
-        uint* m = p1 + i * 2;
-        uint* p = p1;
-        if (x < a) { y = a; m = p1; p = p1 + i * 2; a = x; }
-        if (a <= *(uint*)(p2 - 8) && *(uint*)(p2 - 8) < y)
-            p = (uint*)(p2 - 8);
-        int r = f_6ebe50(p1, p2, *p, p[1], p4);
-        p3--;
-        f5b0((uint*)r, p2, p3, p4);
-        d = r - (int)p1;
-        p2 = r;
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
     }
-    if (p3 == 0)
-        f_ac3fa0_s006e_c0c0(p1, (uint*)p2, p4);
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
 }
+Entry_6ec5b0* FUN_006ebe50(Entry_6ec5b0* first, Entry_6ec5b0* last, Entry_6ec5b0 pivotValue, Less_6ec5b0 compare); // 0x006ebe50 eastl::get_partition
+void FUN_006ebea0(Entry_6ec5b0* first, Entry_6ec5b0* middle, Entry_6ec5b0* last, Less_6ec5b0 compare);             // 0x006ebea0 eastl::partial_sort
+// @ 0x006ec5b0
+void FUN_006ec5b0(Entry_6ec5b0* first, Entry_6ec5b0* last, int kRecursionCount, Less_6ec5b0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Entry_6ec5b0* const position(FUN_006ebe50(first, last,
+            Median_6ec5b0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        FUN_006ec5b0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        FUN_006ebea0(first, last, last, compare);
+}
+
 
 struct WStrBase {
     wchar_t* mpBegin;                  // +0x00

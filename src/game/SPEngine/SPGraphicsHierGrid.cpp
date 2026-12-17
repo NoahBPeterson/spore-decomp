@@ -64,6 +64,11 @@ struct HashIterator {
     unsigned char mFlag;
 };
 
+struct CellIter {
+    CellNode* mpNode;
+    CellNode** mpBucket;
+};
+
 struct HashIterator_00a3b2c0 {
     CellNode* mpNode;
     CellNode** mpBucket;
@@ -86,6 +91,7 @@ struct CellMap : public CellHashMap {
     } // 0x00a3b2c0
     CellNode* Insert(HashIterator* out, const value_type& value, UniqueKeys unique);       // 0x00702ea0
     HashIterator* Erase(HashIterator* out, CellNode* node, CellNode** bucket);            // 0x007028e0
+    CellIter DoErase(CellIter i);                                           // 0x007028e0 (eastl erase(iterator))
     void* CloneEntry(CellNode* src);                                                      // 0x00702980
     CellMap* CopyConstruct(const CellMap& src);                                           // 0x00702a10
     CellMap& Assign(const CellMap& src);                                                  // 0x00702f60
@@ -976,38 +982,36 @@ int SP::cHierGrid::LineQuery(const cSPVector3& p0, const cSPVector3& p1, float r
 }
 
 // @ 0x007028e0
-HashIterator* __thiscall CellMap::Erase(HashIterator* out, CellNode* node, CellNode** bucket)
+CellIter CellMap::DoErase(CellIter i)
 {
-    CellNode* next = node->mpNext;
-    out->mpBucket = bucket;
-    out->mpNode = next;
-    while (next == 0) {
-        out->mpBucket = out->mpBucket + 1;
-        next = *out->mpBucket;
-        out->mpNode = next;
-    }
-    CellNode* first = *bucket;
-    if (first == node) {
-        *bucket = node->mpNext;
+    CellIter iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    CellNode* pNode = i.mpNode;
+    CellNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        CellNode* prev = first;
-        CellNode* n = first->mpNext;
-        while (n != node) {
-            prev = n;
-            n = n->mpNext;
+        CellNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        prev->mpNext = node->mpNext;
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    eastl::ListNodeBase* anchor = &node->mValue.second.mObjects.mNode;
-    eastl::ListNodeBase* it = anchor->mpNext;
-    while (it != anchor) {
-        eastl::ListNodeBase* nextNode = it->mpNext;
-        operator delete(it);
-        it = nextNode;
+    eastl::ListNodeBase* const anchor = &pNode->mValue.second.mObjects.mNode;
+    eastl::ListNodeBase* p = anchor->mpNext;
+    while (p != anchor) {
+        eastl::ListNodeBase* const pTemp = p;
+        p = p->mpNext;
+        operator delete(pTemp);
     }
-    operator delete(node);
-    mnElementCount += -1;
-    return out;
+    operator delete(pNode);
+    --mnElementCount;
+    return iNext;
 }
 
 // @ 0x00702980
@@ -1203,42 +1207,50 @@ cGridAccess* __thiscall cGridAccess::CopyConstruct(const SP::cGrid& src)
     return this;
 }
 
+// cGrid as eastl's uninitialized_copy constructs it: seven floats, the cell map (copied out of line),
+// the two mask pointers.
+struct GridCellsBase {
+    char mBytes[0x20];
+    GridCellsBase(const GridCellsBase& src);   // 0x00702a10 (hashtable copy constructor)
+};
+struct GridCellsV : GridCellsBase {     // hash_map: its copy ctor forwards to the base
+    GridCellsV(const GridCellsV& x) : GridCellsBase(x) {}
+};
+struct GridV {
+    float mCellSize, mHalfCellSize, mInvCellSize, mCellRadius;
+    struct V3 { float x, y, z; V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} } mCentre;
+    GridCellsV mCells;
+    unsigned char* mMask;
+    unsigned char* mChildMask;
+};
+inline void* operator new(unsigned int, GridV* p) { return p; }
+inline void operator delete(void*, GridV*) {}
+// eastl::generic_iterator<cGrid*> (by value; returned through a hidden pointer)
+struct GridIter {
+    GridV* mIterator;
+    explicit GridIter(GridV* p) : mIterator(p) {}
+    GridIter(const GridIter& x) : mIterator(x.mIterator) {}
+    GridV& operator*() const { return *mIterator; }
+    GridIter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const GridIter& a, const GridIter& b) { return a.mIterator != b.mIterator; }
+struct GridNotTrivialTag {};
+
 // @ 0x007030a0
-SP::cGrid* __cdecl GridUninitCopy(SP::cGrid** out, SP::cGrid* first, SP::cGrid* last, const SP::cGrid* dst)
+GridIter __cdecl GridUninitCopy(GridIter first, GridIter last, GridIter dest, GridNotTrivialTag)
 {
-    struct Guard {
-        SP::cGrid** mpOut;
-        SP::cGrid** mpSaved;
-        bool mbActive;
-        Guard(SP::cGrid** o) : mpOut(o), mpSaved(o), mbActive(false) {}
-        ~Guard()
-        {
-            if (!mbActive)
-                return;
-            SP::cGrid** p = mpOut;
-            while (mpSaved != p)
-                AsGridAccess(*--p)->Destroy();
-        }
-        void Dismiss() { mbActive = false; }
-    } guard(out);
-    *out = const_cast<SP::cGrid*>(dst);
-    for (; first != last; ++first) {
-        if (*out)
-            AsGridAccess(*out)->CopyConstruct(*first);
-        ++*out;
-    }
-    guard.Dismiss();
-    return reinterpret_cast<SP::cGrid*>(guard.mpSaved);
+    GridIter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) GridV(*first);
+    return currentDest;
 }
 
 // @ 0x00703160
-void __cdecl GridFillN(SP::cGrid* dst, unsigned n, const SP::cGrid* value)
+void __cdecl GridFillN(GridIter first, unsigned n, const GridV& value, GridNotTrivialTag)
 {
-    for (; n != 0; n--) {
-        if (dst)
-            AsGridAccess(dst)->CopyConstruct(*value);
-        dst += 1;
-    }
+    GridIter currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new (&*currentDest) GridV(value);
 }
 
 // @ 0x007032e0
