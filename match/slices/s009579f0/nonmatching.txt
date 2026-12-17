@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00957dd0  118  Fn00957dd0: complete (window proc: walk window tree, resolve target, dispatch); regalloc/jump layout differ; difftest PASS (394 valid, 100.0% coverage)
 00958640  98  DumpDisplayList: complete (splice pending nodes, reset display list, recycle nodes); regalloc/order differ; difftest WEAK (309 valid, 20.0% coverage)
 009586f0  116  WindowMgr::Plot: complete; regalloc/schedule differ; difftest UNSUPPORTED (imports WaitForSingleObject / _decode_pointer, 400/400 inputs discarded)
 00958920  197  Fn00958920 (window event dispatch/hit-test): complete; regalloc/order differ; difftest UNSUPPORTED (all 400 inputs fault: fault(read)/fake-arity)

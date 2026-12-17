@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0071c900  141  SP::CreateMesh_c900 (unit plane: 3 vectors + 4 indices): complete; only the scheduling of the vector stores vs the vtable-slot loads differs (same calls/args), tail jmp matches. flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast. equiv UNSUPPORTED (vtable fake-arity)
 0071c9e0  665  SP::CreateDiscMesh (UV sphere: ring x segment positions/normals/UVs, then a quad grid): complete; x87 trig intrinsics and loop shape match, ours 666 vs 574 bytes due to constant hoisting/stack layout. flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast. equiv UNSUPPORTED (vtable fake-arity)
 0071cc20  519  SP::CreateQuadMesh (4 corners, thinnest-axis normal, 4 UVs, 5(5,0..3) index run): complete; ours 520 vs 440 bytes (temporary layout / reload scheduling). flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast. equiv UNSUPPORTED (bad mock inputs: fault(read))
 0071cde0  725  SP::CreateBoxMesh (8 corners, +-X/+-Y/+-Z normals, six 4-index quads from 0x140ce70): complete; ours 872 vs 745 bytes (constant negation and normal temporaries). flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast. equiv UNSUPPORTED (bad mock inputs: fault(read))
