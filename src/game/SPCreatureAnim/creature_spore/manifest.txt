@@ -38,3 +38,4 @@
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?BodyToWorld@creature_mesh_instance_data@nSPCreatureAnim@@SAXPAMPAIPAURetailBodyStaticData@2@@Z  009c87e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?MinClearanceIdx@creature_mesh_instance_data@nSPCreatureAnim@@SAXPAMPAIPAURetailCreatureStaticData@2@@Z  009c86e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?MinClearance@creature_mesh_instance_data@nSPCreatureAnim@@SAXPAMPAURetailCreatureStaticData@2@@Z  009c8630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?insert@EffectHashTable@nSPCreatureAnim@@QAEPAUEffectHashIterator@2@PAU32@PBUEffectPair@2@_N@Z  009cae00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
