@@ -106,7 +106,7 @@ bool Collection::FUN_01133bd0(void* userdata)
 	if (c->mUsedHead != 0)
 		c->mUsedHead->pprev = n;
 	c->mUsedHead = n;
-	c->mSize++;
+	++*(volatile int*)&c->mSize;   // retail increments after the head store
 	return r;
 }
 
