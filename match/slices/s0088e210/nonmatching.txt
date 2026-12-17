@@ -20,7 +20,6 @@
 
 0088e350 229 EA::Text::FontServer::EnumerateFonts: complete; cause (B) -- retail copies the whole FaceSource per iteration and lays out the loop differently, our vendored source assigns only mFontDescription; cause (A) also shifts mMutex/mFaceMap. difftest verdict FAIL (5/5 valid inputs, 28% coverage) -- structural, not a decomp bug: retail FontServer is 0x160 smaller, so the harness's receiver (this=0x40010000, sized for the retail object) is read past its end by our larger offsets and faults (first mismatch: execution, ours faults reading at eip=30000024). Replay confirms the original only reads mMutex at this+0x2fb0.
 
-0088e510 105 eastl::fixed_list<EA::Text::FontServer::FaceSource,4,true>::fixed_list() (FaceSourceList default ctor): complete; cause (A) shifts the fixed_pool_base fields and the C++ exception frame. difftest verdict UNSUPPORTED (our symbol not found: template-class-ctor name does not resolve).
 
 
 
