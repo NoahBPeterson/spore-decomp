@@ -553,21 +553,23 @@ int DatabaseDirectoryFiles::GetTypeByExtension(const wchar_t* pExtension)
 }
 }}  // namespace EA::ResourceMan
 
+struct S16Alloc_8d6580 { void AllocateSelf(unsigned int n); };   // 0x00429760 eastl string16 AllocateSelf
 // @ 0x008d6580
 namespace EA { namespace ResourceMan {
 ExtPair* ExtPair::Construct(const eastl::string16& key, const uint32_t& value)
 {
+    // eastl string16 copy: RangeInitialize(x.mpBegin, x.mpEnd) = AllocateSelf(n + 1),
+    // CharStringUninitializedCopy (memmove thunk, returns dst + n), terminator.
     mKey.mpBegin    = 0;
     mKey.mpEnd      = 0;
     mKey.mpCapacity = 0;
-
-    ptrdiff_t nChars = key.mpEnd - key.mpBegin;
-    WStrAllocateSelf(&mKey, 0, static_cast<unsigned int>(nChars + 1));
-
-    wchar_t* pDst = mKey.mpBegin;
-    memcpy(pDst, key.mpBegin, static_cast<size_t>(nChars) * sizeof(wchar_t));
-    pDst[nChars] = 0;
-    mKey.mpEnd = pDst + nChars;
+    const wchar_t* const pEnd = key.mpEnd;
+    const wchar_t* const pBegin = key.mpBegin;
+    ((S16Alloc_8d6580*)&mKey)->AllocateSelf(static_cast<unsigned int>((pEnd - pBegin) + 1));
+    wchar_t* const pDestination = mKey.mpBegin;
+    memcpy(pDestination, pBegin, static_cast<size_t>(pEnd - pBegin) * sizeof(wchar_t));
+    mKey.mpEnd = pDestination + (pEnd - pBegin);
+    *mKey.mpEnd = 0;
 
     mnValue = value;
     return this;
