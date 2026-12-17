@@ -89,7 +89,7 @@ extern "C" int   canvas_getdollarzero() throw(...);                             
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int   binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max,
+char  binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max,
                             t_symbol* out);                   // 0x00a477a0
 }
 }
@@ -746,7 +746,7 @@ void binbuf_gettextbuf(t_binbuf* b, char* buf, int bufsize)
 
 // @ 0x00a477a0
 namespace EA { namespace Audio { namespace Eapd {
-int binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max, t_symbol* out)
+char binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max, t_symbol* out)
 {
     char ok = 1;
     long n = atol(s.mpName);
@@ -764,20 +764,16 @@ int binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max, t_symbo
                 else
                     atom_string(&av[n - 1], buf, 499);
             }
-            else {
-                if (max)
-                    sprintf(buf, "$%d", (int)n);
-                else
-                    ok = 0;
-            }
+            else if (!max)
+                ok = 0;
+            else
+                sprintf(buf, "$%d", (int)n);
             c = p[1];
             p++;
         } while (c);
-        if (!ok)
-            return 0;
     }
-    strncat(buf, p, 499);
-    {
+    if (ok) {
+        strncat(buf, p, 499);
         t_symbol tmp;
         t_symbol* sp = gensym(&tmp, buf);
         out->mHash = sp->mHash;

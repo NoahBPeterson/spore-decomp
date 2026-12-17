@@ -809,7 +809,7 @@ int pixie_new(void* a, void* b, int argc, Atom* argv)
 extern "C" bool Pixie_Register(void) throw(...)
 {
     int eapdOut[2];
-    tSymbol* g;
+    tSymbol* __restrict g;
     g = EA::Audio::Eapd::gensym(eapdOut, kSymList);
     spEapdSyms.mBangDummy = *g;
     g = EA::Audio::Eapd::gensym(eapdOut, kSymPixie);

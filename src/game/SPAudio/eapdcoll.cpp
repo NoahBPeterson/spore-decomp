@@ -489,40 +489,34 @@ bool CollLess::Less(CollNode* a, CollNode* b)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// eastl hashtable iterator over CollTable's buckets
+struct CollTableIt {
+    CollNode*  mpNode;
+    CollNode** mpBucket;
+    explicit CollTableIt(CollNode** b) : mpNode(*b), mpBucket(b) {}
+    void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mChain; while (mpNode == 0) mpNode = *++mpBucket; }
+    bool operator!=(const CollTableIt& o) const { return mpNode != o.mpNode; }
+};
+inline CollTableIt CollTableBegin(CollTable& t) { CollTableIt i(t.mBuckets); if (!i.mpNode) i.increment_bucket(); return i; }
+inline CollTableIt CollTableEnd(CollTable& t) { return CollTableIt(t.mBuckets + t.mBucketCount); }
+inline void CollTableClear(CollTable& t) { t.FreeList(t.mBuckets, t.mBucketCount); t.mElems = 0; }
+}}}
+
 // @ 0x00a587a0
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollRecv::Clear()
 {
-    CollNode** bp = mTable.mBuckets;
-    CollNode* n = *bp;
-    if (!n) {
-        ++bp;
-        while (true) {
-            n = *bp;
-            if (n)
-                break;
-            ++bp;
+    for (CollTableIt it = CollTableBegin(mTable); it != CollTableEnd(mTable); it.increment()) {
+        void* data = it.mpNode->mData;
+        --mPool.mCount;
+        if (data >= mPool.mBegin && data < mPool.mEnd) {
+            *static_cast<void**>(data) = mPool.mFree;
+            mPool.mFree = data;
+        } else {
+            mPool.mAlloc.Free(data);
         }
-    }
-    CollNode* sentinel = mTable.mBuckets[mTable.mBucketCount];
-    if (n != sentinel) {
-        do {
-            void* data = n->mData;
-            --mPool.mCount;
-            if (data >= mPool.mBegin && data < mPool.mEnd) {
-                *static_cast<void**>(data) = mPool.mFree;
-                mPool.mFree = data;
-            } else {
-                mPool.mAlloc.Free(data);
-            }
-            n = n->mChain;
-            while (n == 0) {
-                ++bp;
-                n = *bp;
-            }
-            if (n == sentinel)
-                break;
-        } while (true);
     }
     CollList* head = &mList;
     CollList* p = head->next;
@@ -534,8 +528,7 @@ NOINLINE void CollRecv::Clear()
     }
     head->prev = head;
     head->next = head;
-    mTable.FreeList(mTable.mBuckets, mTable.mBucketCount);
-    mTable.mElems = 0;
+    CollTableClear(mTable);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -984,8 +977,8 @@ NOINLINE bool x_coll_setup()
     g_1675620 = *gensym(&s, "up");
     g_1675608 = *gensym(&s, ":");
     g_1675600 = *gensym(&s, ",");
-    t_symbol last = *gensym(&s, "#C");
-    g_16755f8 = last;
+    t_symbol* __restrict pl = gensym(&s, "#C");
+    g_16755f8 = *pl;
     return ok;
 }
 

@@ -23,4 +23,3 @@
 
 00a47570 403 binbuf_addtext: complete; entry-guarded arg loop, `$` numeric scan with gensym fallback and sscanf("%d") index parse reproduce the original, but frame is 449 vs 513 B and the A_DOLLAR branch layout differs. difftest verdict WEAK (182/400 valid inputs, 22.4% coverage, no mismatch).
 
-00a477a0 160 binbuf_realizedollsym: complete; 5-parameter signature (symbol, ac, av, max, out) with the `$%d` sprintf + name-concat path matches, but frame 289 vs 268 B and the two formatting paths are scheduled differently. difftest verdict UNSUPPORTED (0/400 valid inputs, all fault - random t_symbol-by-value and pointer arguments are not reinterpretable in either binary).

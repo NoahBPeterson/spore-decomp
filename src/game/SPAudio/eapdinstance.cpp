@@ -333,6 +333,7 @@ struct InputInsertResult {
 
 struct FalseTag {};
 
+struct InputIter_a64cf0 { InputHashNode* mpNode; InputHashNode** mpBucket; };
 struct InputHashTableBase {
     uint32_t        mFunctors;       // +0x00
     InputHashNode** mpBucketArray;   // +0x04
@@ -346,6 +347,7 @@ struct InputHashTableBase {
     __declspec(noinline) void Dispose();                                                               // 0x00a65000
     void           DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
     InputHashIter* EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucket);         // 0x00a64cf0
+    InputIter_a64cf0 DoErase(InputIter_a64cf0 i);   // 0x00a64cf0 (eastl erase(iterator))
     InputInsertResult* Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey); // 0x00a64d70
     __declspec(noalias) InputInsertResult Insert(const InputChannelPair& v, FalseTag force);           // 0x00a64d70
     InputInsertResult InsertDefault(const InputChannelPair& v) { return Insert(v, FalseTag()); }
@@ -1114,30 +1116,30 @@ AnyGroup* Instance::GetGroup(PgSymbol sym)
 
 // @ 0x00a64cf0
 namespace EA { namespace Audio { namespace Eapd {
-InputHashIter* InputHashTableBase::EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucketPtr)
+InputIter_a64cf0 InputHashTableBase::DoErase(InputIter_a64cf0 i)
 {
-    InputHashNode* first = node->mpNext;
-    out->mpBucket = bucketPtr;
-    out->mpNode = first;
-    while (out->mpNode == 0) {
-        ++out->mpBucket;
-        out->mpNode = *out->mpBucket;
-    }
-    InputHashNode* c = *bucketPtr;
-    if (c == node) {
-        *bucketPtr = c->mpNext;
+    InputIter_a64cf0 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    InputHashNode* pNode = i.mpNode;
+    InputHashNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        InputHashNode* a = c->mpNext;
-        while (a != node) {
-            c = a;
-            a = c->mpNext;
+        InputHashNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        c->mpNext = a->mpNext;
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    node->mChannel.ResetAndClear();
-    mAlloc.Free(node);
+    pNode->mChannel.ResetAndClear();
+    mAlloc.Free(pNode);
     --mnElementCount;
-    return out;
+    return iNext;
 }
 }}}  // namespace EA::Audio::Eapd
 

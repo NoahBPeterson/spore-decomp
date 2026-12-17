@@ -146,3 +146,9 @@
 ../src/game/SPAudio/AudioSystem.cpp  ??0?$FixedHashMap@$0HFDA@$0BE@$0LLJ@U?$HashTable@$0HFDA@$0BE@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a30e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ??0?$FixedHashMap@$0GE@$0CI@$0GF@U?$HashTable@$0GE@$0CI@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a32220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ??0?$FixedHashMap@$0GE@$0BOI@$0GF@U?$HashTable@$0GE@$0BOI@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a33500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DoErase@PHTable@@QAE?AUPHIter_a23db0@@U2@@Z  00a23db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Release@RcMap@@QAEXI@Z  00a25000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Map_267d0@AudioSystem_s00a2_5c40@@QAEXI@Z  00a267d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DoErase@ETable@@QAE?AUEIter_a27660@@U2@@Z  00a27660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?assign@ARVector@@QAEXPBUAR_s00a2_af30@@00@Z  00a2b2e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?SetEntry@MgrBase@@QAEXIPAX@Z  00a2edd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

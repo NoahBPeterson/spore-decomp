@@ -1538,31 +1538,65 @@ void** EapdTree::Insert18(void** output, EapdTreeNode* hint,
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// eastl::rbtree<uint32_t, ...> as EraseEvent sees its two trees (+0x10 fields, +0x34 events)
+struct EapdKeyNode {
+    EapdKeyNode* mpRight;   // +0x00
+    EapdKeyNode* mpLeft;    // +0x04
+    EapdKeyNode* mpParent;  // +0x08
+    uint32_t     mColor;    // +0x0c
+    uint32_t     mKey;      // +0x10
+    uint32_t*    mpValue;   // +0x14
+};
+struct EapdKeyTree {
+    uint32_t    mCompare;   // +0x00
+    EapdKeyNode mAnchor;    // +0x04 (its first 0x10 bytes)
+    void find(EapdKeyNode** out, const uint32_t& key);   // 0x00e5c780, body visible here
+};
+// eastl rbtree find (0x00e5c780, matched source in match/slices/s00e5c250): its body is visible so cl knows
+// it touches only *out, and EraseEvent reuses the dead parameter homes for the results.
+__declspec(noinline) void EapdKeyTree::find(EapdKeyNode** out, const uint32_t& key)
+{
+    EapdKeyNode* anchor = (EapdKeyNode*)&mAnchor;
+    EapdKeyNode* n = mAnchor.mpParent;
+    EapdKeyNode* lower = anchor;
+    while (n) {
+        if (n->mKey >= key) {
+            lower = n;
+            n = n->mpLeft;
+        } else {
+            n = n->mpRight;
+        }
+    }
+    if (lower != anchor && *(const volatile uint32_t*)&key >= lower->mKey)
+        *out = lower;
+    else
+        *out = anchor;
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a63860
 namespace EA { namespace Audio { namespace Eapd {
 bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
 {
     bool ret = false;
-    void* found;
-    ((RbTreeView*)((char*)this + 0x34))->find(&found, &key);
-    char* val = (char*)found;
-    if ((char*)this + 0x38 != val) {
-        uint32_t* entry = (uint32_t*)*(uint32_t**)(val + 0x14);
-        uint32_t name = entry[3];
+    EapdKeyNode* found;
+    ((EapdKeyTree*)((char*)this + 0x34))->find(&found, key);
+    if ((EapdKeyNode*)((char*)this + 0x38) != found) {
+        uint32_t* entry = found->mpValue;
         if (out) {
             out->mHash = entry[2];
-            out->mpName = (const char*)name;
+            out->mpName = (const char*)entry[3];
         }
-        RbMapView* fields = (RbMapView*)((char*)this + 0x10);
-        void* f2;
-        fields->equal_range(&f2, &entry[-1]);
-        char* sentinel = (char*)this + 0x14;
-        if (sentinel != f2) {
-            --*(uint32_t*)((char*)this + 0x24);
-            (void)RBTreeIncrement((RBNode*)f2);
-            RBTreeErase(f2, sentinel);
-            char* alloc = sentinel + 0x14;
-            ((void (__thiscall*)(char*, void*))(*(void***)alloc)[3])(alloc, f2);
+        EapdKeyTree* fields = (EapdKeyTree*)((char*)this + 0x10);
+        EapdKeyNode* field;
+        fields->find(&field, entry[2]);
+        if ((EapdKeyNode*)((char*)this + 0x14) != field) {
+            --*(uint32_t*)((char*)fields + 0x14);
+            (void)RBTreeIncrement((RBNode*)field);
+            RBTreeErase(field, &fields->mAnchor);
+            char* alloc = (char*)fields + 0x18;
+            ((void (__thiscall*)(char*, void*))(*(void***)alloc)[3])(alloc, field);
         }
         ((void (__thiscall*)(void*, uint32_t))(*(void***)this)[4])(this, key);
         ret = true;
@@ -1842,6 +1876,32 @@ void EapdAssetManager_s00a6_3dd0::ReleaseEntryNode(AssetEntry* node)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// eastl::rbtree<uint32_t, ...>::find (0x00e5c780, matched source in match/slices/s00e5c250). Its body is
+// defined here so cl knows it neither keeps &key nor the out pointer: retail then reuses the dead key
+// home of ReleaseNodeAt34 below for a spill.
+struct EapdTreeFindNode { EapdTreeFindNode* mpRight; EapdTreeFindNode* mpLeft; void* mpParent; uint32_t mColor; uint32_t mKey; };
+struct EapdTreeFindView { uint32_t mCompare; EapdTreeFindNode mAnchorHead; };
+__declspec(noinline) void* EapdTreeFind::Find(void* out, const void* pKey) {
+  const uint32_t* key = (const uint32_t*)pKey;
+  EapdTreeFindNode* anchor = &((EapdTreeFindView*)this)->mAnchorHead;
+  EapdTreeFindNode* n = (EapdTreeFindNode*)anchor->mpParent;
+  EapdTreeFindNode* lower = anchor;
+  while (n) {
+    if (n->mKey >= *key) {
+      lower = n;
+      n = n->mpLeft;
+    } else {
+      n = n->mpRight;
+    }
+  }
+  if (lower != anchor && *(const volatile uint32_t*)key >= lower->mKey)
+    *(EapdTreeFindNode**)out = lower;
+  else
+    *(EapdTreeFindNode**)out = anchor;
+  return out;
+}
+}}}
 // @ 0x00a642f0
 namespace EA { namespace Audio { namespace Eapd {
 // the entries the +0x34 tree points at start with a use count
@@ -1850,9 +1910,12 @@ bool EapdAssetManager_s00a6_3dd0::ReleaseNodeAt34(uint32_t key)
 {
     bool ok = false;
     char* root = (char*)this + 0x34;
-    void* found;
-    void* n = ((EapdTreeFind*)root)->Find(&found, &key);
-    char* val = *(char**)n;
+    char* val;
+    {
+        void* found;
+        ((EapdTreeFind*)root)->Find(&found, &key);
+        val = (char*)found;
+    }
     if ((char*)this + 0x38 != val) {
         AssetEntry* entry = *(AssetEntry**)(val + 0x14);
         AssetEntry* saved = entry;

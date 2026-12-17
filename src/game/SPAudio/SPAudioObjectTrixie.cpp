@@ -65,7 +65,6 @@ char kStrSymAttrA[] = "shuffler";    // 0x01453b84
 char kStrSymAttrB[] = "rhythm";    // 0x01453b7c
 char kStrSymTrixie[] = "trixie";   // 0x01453b90
 
-extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  // 0x011e0744 (memcpy thunk)
 extern "C" int wcscmp(const wchar_t*, const wchar_t*);
 extern "C" double atof(const char*);
 
@@ -116,6 +115,19 @@ TrackEntry* __cdecl CopyBackwardTrackEntries(TrackEntry* first, TrackEntry* last
                                              TrackEntry* dst);                      // 0x00a3fcd0
 TrackEntry* __cdecl CopyForwardTrackEntries(TrackEntry* first, TrackEntry* last,
                                             TrackEntry* dst);                       // 0x00a3fd20
+struct TETag_a3ffa0 { TETag_a3ffa0() {} };
+template <class P> struct TEIt_a3ffa0 {
+    P mIterator;
+    explicit TEIt_a3ffa0(P p) : mIterator(p) {}
+};
+TEIt_a3ffa0<TrackEntry*> __cdecl TEUninitCopy_a3ffa0(TEIt_a3ffa0<TrackEntry*> first, TEIt_a3ffa0<TrackEntry*> last,
+                                                     TEIt_a3ffa0<TrackEntry*> dest, TETag_a3ffa0);   // 0x00a3f660
+inline TrackEntry* TEUCP_a3ffa0(TrackEntry* first, TrackEntry* last, TrackEntry* result)
+{
+    const TEIt_a3ffa0<TrackEntry*> i(TEUninitCopy_a3ffa0(TEIt_a3ffa0<TrackEntry*>(first), TEIt_a3ffa0<TrackEntry*>(last),
+                                                         TEIt_a3ffa0<TrackEntry*>(result), TETag_a3ffa0()));
+    return i.mIterator;
+}
 TrackEntry* __cdecl UninitCopyTrackEntries(TrackEntry* first, TrackEntry* last,
                                            TrackEntry* dst);                        // 0x00a3f6e0
 int __cdecl DestroyTrackEntryRange(TrackEntry* first, TrackEntry* last, int acc);   // 0x00a3f3f0
@@ -130,6 +142,12 @@ struct RawStr {
     int   a;  // +0x0c
 };
 
+extern "C" void* __cdecl TeMemmove(void* dest, const void* src, unsigned n);   // 0x011e0744 (memmove thunk)
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    TeMemmove(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
 struct TeString {
     char* mpBegin;     // +0x00
     char* mpEnd;       // +0x04
@@ -139,13 +157,11 @@ struct TeString {
     TeString() {}
     __forceinline TeString(const TeString& s) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
-        char* last = s.mpEnd;
-        char* first = s.mpBegin;
-        int n = (int)(last - first);
+        const char* const pEnd = s.mpEnd;
+        const char* const pBegin = s.mpBegin;
+        const unsigned n = (unsigned)(pEnd - pBegin);
         RangeInit(n + 1);
-        char* dst = mpBegin;
-        MemCopyRange(dst, first, n);
-        mpEnd = dst - first + last;
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     TeString& operator=(const TeString& x) {
@@ -474,24 +490,62 @@ void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
     mpCapacity = nd + n;
 }
 
-// @ 0x00a3fa50
-VecTE::VecTE(const VecTE& src)
+// VecTE's copy constructor as eastl writes it: VectorBase(n, allocator) inline, then
+// mpEnd = uninitialized_copy_ptr(...) through 0x00a3f660, which is uninitialized_copy_impl(generic_iterator first,
+// last, result, tag) returning a generic_iterator in a hidden slot.
+struct Tag_a3fa50 {};
+template <typename It> struct GenIter_a3fa50 {
+    It mIterator;
+    GenIter_a3fa50() : mIterator(It()) {}
+    explicit GenIter_a3fa50(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_a3fa50<TrackEntry*> __cdecl UninitCopy_a3fa50(GenIter_a3fa50<const TrackEntry*> first, GenIter_a3fa50<const TrackEntry*> last,
+                                                     GenIter_a3fa50<TrackEntry*> result, Tag_a3fa50 tag);
+static __forceinline TrackEntry* UninitCopyNoTag_a3fa50(const TrackEntry* first, const TrackEntry* last, TrackEntry* result)
 {
-    int n = src.mpEnd - src.mpBegin;
-    TrackEntry* p = 0;
-    if (n != 0)
-        p = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
-    mpBegin = p;
-    mpEnd = p;
-    mpCapacity = p + n;
-    TrackEntry* out = 0;
-    try {
-        UninitCopyTrackEntriesOut(&out, src.mpBegin, src.mpEnd, p, &src);
-    } catch (...) {
-        if (p != 0) operator delete(p);
-        throw;
+    Tag_a3fa50 tag;
+    const GenIter_a3fa50<TrackEntry*> i(UninitCopy_a3fa50(GenIter_a3fa50<const TrackEntry*>(first), GenIter_a3fa50<const TrackEntry*>(last),
+                                                         GenIter_a3fa50<TrackEntry*>(result), tag));
+    return i.base();
+}
+void* EastlAllocAligned_a3fa50(unsigned n, unsigned alignment, unsigned offset, int flags);
+struct Alloc_a3fa50 {
+    void* allocate(unsigned n, int flags = 0) { return operator new[](n, kEastlTag, flags, 0, kEastlAllocFile, 0xd1); }
+    void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0) { return EastlAllocAligned_a3fa50(n, alignment, offset, flags); }
+};
+// eastl::allocate_memory.
+static __forceinline void* AllocateMemory_a3fa50(Alloc_a3fa50& a, unsigned n, unsigned alignment, unsigned alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
+struct VecBase_a3fa50 {
+    TrackEntry* mpBegin;
+    TrackEntry* mpEnd;
+    TrackEntry* mpCapacity;
+    VecBase_a3fa50(unsigned n)
+    {
+        Alloc_a3fa50 a;
+        mpBegin = n ? (TrackEntry*)AllocateMemory_a3fa50(a, n * sizeof(TrackEntry), 4, 0) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
     }
-    mpEnd = out;
+    ~VecBase_a3fa50()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+struct Vec_a3fa50 : VecBase_a3fa50 {
+    Vec_a3fa50(const Vec_a3fa50& x);
+};
+// @ 0x00a3fa50
+Vec_a3fa50::Vec_a3fa50(const Vec_a3fa50& x)
+    : VecBase_a3fa50((unsigned)(x.mpEnd - x.mpBegin))
+{
+    mpEnd = UninitCopyNoTag_a3fa50(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // a default item built on the stack for the reallocating insert: its atom vector starts empty and frees its heap
@@ -610,27 +664,23 @@ void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
 // @ 0x00a3ffa0
 VecTE& VecTE::operator=(const VecTE& src)
 {
-    if (&src == this) return *this;
-    size_type n = src.mpEnd - src.mpBegin;
-    if (n > (size_type)(mpCapacity - mpBegin)) {
-        TrackEntry* nd = Allocate(n, src.mpBegin, src.mpEnd);
-        DestroyRange(mpBegin, mpEnd);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin);
-        mpCapacity = nd + n;
-        mpBegin = nd;
-        mpEnd = nd + n;
-        return *this;
-    }
-    if (n > (size_type)(mpEnd - mpBegin)) {
-        CopyForwardTrackEntries(src.mpBegin, src.mpBegin + (mpEnd - mpBegin), mpBegin);
-        TrackEntry* out;
-        UninitCopyTrackEntriesOut(&out, src.mpBegin + (mpEnd - mpBegin), src.mpEnd, mpEnd, src.mpEnd);
+    if (&src != this) {
+        const size_type n = (size_type)(src.mpEnd - src.mpBegin);
+        if (n > (size_type)(mpCapacity - mpBegin)) {
+            TrackEntry* const pNewData = Allocate(n, src.mpBegin, src.mpEnd);
+            DestroyRange(mpBegin, mpEnd);
+            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (size_type)(mpEnd - mpBegin)) {
+            CopyForwardTrackEntries(src.mpBegin, src.mpBegin + (mpEnd - mpBegin), mpBegin);
+            TEUCP_a3ffa0(src.mpBegin + (mpEnd - mpBegin), src.mpEnd, mpEnd);
+        } else {
+            TrackEntry* const pNewEnd = CopyForwardTrackEntries(src.mpBegin, src.mpEnd, mpBegin);
+            DestroyRange(pNewEnd, mpEnd);
+        }
         mpEnd = mpBegin + n;
-        return *this;
     }
-    TrackEntry* e = CopyForwardTrackEntries(src.mpBegin, src.mpEnd, mpBegin);
-    DestroyRange(e, mpEnd);
-    mpEnd = mpBegin + n;
     return *this;
 }
 

@@ -1942,7 +1942,9 @@ void hkWorldOperationUtil::internalDeactivateIsland(hkWorld_s0109_f870* world, h
 	active.m_data[island->m_storageIndex]->m_storageIndex = island->m_storageIndex;
 	active.m_size = active.m_size - 1;
 	island->m_storageIndex = (hkUint16)(world->m_inactiveSimulationIslands.m_size - 1);
+	_ReadWriteBarrier();
 	island->m_active = 0;
+	_ReadWriteBarrier();
 	HK_ISLAND_TIME(island) = world->m_simulationTime;
 	for (int i = 0; i < island->m_entitiesSize; i++)
 	{

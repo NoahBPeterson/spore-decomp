@@ -1364,42 +1364,42 @@ void EapdSystemImpl::RemoveEntry(UpdateTask* p)
         mTasks.RemoveKey(&p);
 }
 
+struct PoolLink_a68430 { PoolLink_a68430* mpNext; };
+struct Pool_a68430 {
+    PoolLink_a68430* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_a68430*)p)->mpNext = mpHead; mpHead = (PoolLink_a68430*)p; }
+};
 // @ 0x00a68430
-InputIter InputHashtable::erase(InputIter it)
+InputIter InputHashtable::erase(InputIter i)
 {
-    InputIter r;
-    r.node = it.node->mpNext;
-    r.bucket = it.bucket;
-    while (!r.node) {
-        ++r.bucket;
-        r.node = *r.bucket;
-    }
-    InputNode* node = it.node;
-    InputNode* p = *it.bucket;
-    if (p == node) {
-        *it.bucket = p->mpNext;
+    InputIter iNext;
+    iNext.bucket = i.bucket;
+    iNext.node = i.node->mpNext;
+    while (iNext.node == 0)
+        iNext.node = *++iNext.bucket;
+
+    InputNode* pNode = i.node;
+    InputNode* pNodeCurrent = *i.bucket;
+    if (pNodeCurrent == pNode) {
+        *i.bucket = pNodeCurrent->mpNext;
     } else {
-        InputNode* q = p->mpNext;
-        while (q != node) {
-            p = q;
-            q = q->mpNext;
+        InputNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        p->mpNext = q->mpNext;
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    node->mValue.~GroupEntry();
-    int delta = -1;
-    if (node != mAllocator.mpBucketBuffer) {
-        mAllocator.mnCurrentSize += delta;
-        if (node >= mAllocator.mpPoolBegin && node < mAllocator.mpPoolEnd) {
-            node->mpFreeNext = mAllocator.mpHead;
-            mAllocator.mpHead = node;
-            mnElementCount += delta;
-            return r;
-        }
-        mAllocator.mOverflowAllocator.Free(node);
+    pNode->mValue.~GroupEntry();
+    if (pNode != mAllocator.mpBucketBuffer) {
+        --mAllocator.mnCurrentSize;
+        if (pNode >= mAllocator.mpPoolBegin && pNode < mAllocator.mpPoolEnd) {
+            reinterpret_cast<Pool_a68430*>(&mAllocator.mpHead)->deallocate(pNode);
+        } else
+            mAllocator.mOverflowAllocator.Free(pNode);
     }
-    mnElementCount += delta;
-    return r;
+    --mnElementCount;
+    return iNext;
 }
 
 // @ 0x00a685a0

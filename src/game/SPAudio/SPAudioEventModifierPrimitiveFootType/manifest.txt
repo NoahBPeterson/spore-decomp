@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/SPAudioEventModifierPrimitiveFootType.cpp  ?ModifyEvent@cEventModifierPrimitiveFootType@Audio@SP@@UAEXPAUCommand_s00a3_9ce0@2EA@@HPADH@Z  00a3aea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioEventModifierPrimitiveFootType.cpp  ?ModifyEvent@cEventModifierPrimitiveEpicFootType@Audio@SP@@UAEXPAUCommand_s00a3_9ce0@2EA@@HPADH@Z  00a3af20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEventModifierPrimitiveFootType.cpp  ?ModifyEventWithFootName@cEventModifierPrimitiveFootTypeBase@Audio@SP@@UAEXPADPAUCommand_s00a3_9ce0@2EA@@H0H@Z  00a3ac40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

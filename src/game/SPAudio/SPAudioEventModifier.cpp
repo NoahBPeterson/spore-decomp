@@ -146,7 +146,7 @@ struct ResponseCurve_s00a3_8e40 {
     char pad14[0x350];   // +0x14..+0x363
     ResponseCurve_s00a3_8e40();                          // 0x00a1aa50
     long double GetOutputValue(float x);      // 0x00a1a110
-    ~ResponseCurve_s00a3_8e40() { if (mpData && mpData != mpInline) operator delete[](mpData); }
+    ~ResponseCurve_s00a3_8e40() throw() { if (mpData && mpData != mpInline) operator delete[](mpData); }
 };
 }
 }
@@ -305,12 +305,20 @@ struct SoundHashTable {
 }
 namespace SP {
 namespace Audio {
-class cEventModifierPrimitiveFootTypeBase : public cEventModifierPrimitive_s00a3_8e40 { public:
-    ResponseCurve_s00a3_8e40 mCurves[10];    // +0x18 .. +0x2200
+class __declspec(novtable) cEventModifierPrimitiveFootTypeBase : public cEventModifierPrimitive_s00a3_8e40 { public:
+    ResponseCurve_s00a3_8e40 mCurve0, mCurve1, mCurve2, mCurve3, mCurve4, mCurve5, mCurve6, mCurve7, mCurve8, mCurve9;   // +0x18 .. +0x2200 (ten members: the dtor inlines each)
     cEventModifierPrimitiveFootTypeBase(const char* name);   // 0xa39930
     virtual ~cEventModifierPrimitiveFootTypeBase();          // 0xa39770
     virtual void ModifyEventWithFootName(char* footName, Command_s00a3_8e40* cmd, int unused, char* dst, int cap);
     ResponseCurve_s00a3_8e40* Curve(int off) { return (ResponseCurve_s00a3_8e40*)((char*)this + off); }
+};
+// The same class as constructed: cEventModifierPrimitiveFootTypeBase is novtable (its dtor 0xa39770 does not
+// reset the vptr), so its ctor 0xa39930 is written on this twin, which stores the vptr as the retail ctor does.
+class FootTypeBaseCtor_a39930 : public cEventModifierPrimitive_s00a3_8e40 { public:
+    ResponseCurve_s00a3_8e40 mCurve0, mCurve1, mCurve2, mCurve3, mCurve4, mCurve5, mCurve6, mCurve7, mCurve8, mCurve9;
+    FootTypeBaseCtor_a39930(const char* name);   // 0xa39930
+    virtual ~FootTypeBaseCtor_a39930();
+    virtual void ModifyEventWithFootName(char* footName, Command_s00a3_8e40* cmd, int unused, char* dst, int cap);
 };
 }
 }
@@ -886,7 +894,7 @@ cEventModifier_s00a3_8e40::cEventModifier_s00a3_8e40()
 
 // @ 0x00a39930
 namespace SP { namespace Audio {
-cEventModifierPrimitiveFootTypeBase::cEventModifierPrimitiveFootTypeBase(const char* name)
+FootTypeBaseCtor_a39930::FootTypeBaseCtor_a39930(const char* name)
 : cEventModifierPrimitive_s00a3_8e40(name) {}
 }}  // namespace SP::Audio
 
