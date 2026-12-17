@@ -77,6 +77,7 @@ extern "C" void* __cdecl PropertyManager(void);                               //
 extern "C" void* __cdecl ConfigManager(void);                                 // 0x0067dd30
 struct TriggerMgrObj {
     void PostAction(uint key, void* target, int z);                           // 0x00ae09b0
+    void PostAction(uint key, const struct ActionTargetObj& target, int z);   // 0x00ae09b0
 };
 extern "C" TriggerMgrObj* __cdecl TriggerMgr(void);                           // 0x00b3d4d0
 struct TerraformMgr {
@@ -569,30 +570,45 @@ Desc* Desc::CopyFrom(const Desc* s)
 
 // =============================================================================================
 // 0x00ae3b30 -- select the next record (by key or by lowest timer) and trigger it.
+extern "C" char g_13ef094[];    // 0x013ef094 GmeRefCount vtable
+extern "C" char g_145a5d8[];    // 0x0145a5d8
+extern "C" char g_145a5d0[];    // 0x0145a5d0
+struct H34_ae3b30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const float* Pos();   // +0x2c
+    virtual uint Get30();         // +0x30
+};
+struct O34_ae3b30 { char pad[0x34]; H34_ae3b30 m34; };
+static inline void* InitSO_ae3b30(void* so)
+{
+    ((SpatialObj*)so)->Construct();
+    *(volatile uint*)((char*)so + 0xd4) = (uint)g_13ef094;
+    *(uint*)((char*)so + 0xd8) = 0;
+    *(volatile uint*)((char*)so + 0x00) = (uint)g_145a5d8;
+    *(volatile uint*)((char*)so + 0xd4) = (uint)g_145a5d0;
+    return so;
+}
+
 // @ 0x00ae3b30
 bool Sim::Select(char flag, void* key)
 {
     int idx = -1;
     if (key != 0) {
-        idx = 1;
-        for (; idx < mDeclAc; ++idx) {
-            Rec* r = (Rec*)((char*)mpBegin + idx * 0x64);
-            int mine = r->mHandle38;
-            int theirs = (*(int(__thiscall**)(void*))(*(uint*)key + 0x58))(key);
-            if (mine != theirs)
-                continue;
-            if (r->mDone30 != 0)
+        for (int i = 1; i < mDeclAc; ++i) {
+            int mine = mpBegin[i].mHandle38;
+            if (mine == (*(int(__thiscall**)(void*))(*(uint*)key + 0x58))(key) && mpBegin[i].mDone30 == 0) {
+                idx = i;
                 break;
+            }
         }
-        if (idx >= mDeclAc)
-            return false;
     } else {
         int best = 0x7fffffff;
         for (int i = 1; i < mDeclAc; ++i) {
-            Rec* r = (Rec*)((char*)mpBegin + i * 0x64);
-            if (r->mDone30 == 0 && *(int*)((char*)r + 0x28) < best) {
-                best = *(int*)((char*)r + 0x28);
+            if (mpBegin[i].mDone30 == 0 && mpBegin[i].mDead2c < best) {
                 idx = i;
+                best = mpBegin[i].mDead2c;
             }
         }
     }
@@ -601,7 +617,7 @@ bool Sim::Select(char flag, void* key)
 
     --mCurB0;
     ((cSPTimer*)&mTimer58)->Restart();
-    Rec* r = (Rec*)((char*)mpBegin + idx * 0x64);
+    Rec* r = &mpBegin[idx];
     r->mDone30 = 1;
     r->mFlag40 = (uint8)flag;
     FUN_00b9f9b0(r);
@@ -610,31 +626,22 @@ bool Sim::Select(char flag, void* key)
         void* cfg = (void*)ConfigManager();
         if ((*(int(__thiscall**)(void*, int))(*(uint*)cfg + 0x30))(cfg, 0x04ea96cb) != 0 &&
             flag == 0) {
-            void* o = FUN_00b993c0((int)r->mObj00);
-            void* h = (char*)o + 0x34;
-            const float* hp = (*(const float*(__thiscall**)(void*))(*(uint*)h + 0x2c))(h);
+            void* obj = r->mObj00;
+            O34_ae3b30* o = (O34_ae3b30*)FUN_00b993c0((int)obj);
+            const float* hp = o->m34.Pos();
+            H34_ae3b30* h = &o->m34;
             float pos[3];
             pos[0] = hp[0];
             pos[1] = hp[1];
             pos[2] = hp[2];
 
-            void* so = EAAllocate(0xdc, "Simulator", 0, 0, 0, 0);
-            if (so != 0) {
-                ((SpatialObj*)so)->Construct();
-                *(uint*)((char*)so + 0xd4) = 0x013ef094;
-                *(uint*)((char*)so + 0xd8) = 0;
-                *(uint*)((char*)so + 0x00) = 0x0145a5d8;
-                *(uint*)((char*)so + 0xd4) = 0x0145a5d0;
+            void* mem = EAAllocate(0xdc, "Simulator", 0, 0, 0, 0);
+            void* so = mem ? InitSO_ae3b30(mem) : 0;
+            if (so != 0)
                 (*(void(__thiscall**)(void*))(*(uint*)so + 0xbc))(so);
-            }
             (*(void(__thiscall**)(void*, float*))(*(uint*)so + 0x38))(so, pos);
-            uint  v = (*(uint(__thiscall**)(void*))(*(uint*)h + 0x30))(h);
-            (*(void(__thiscall**)(void*, uint))(*(uint*)so + 0x3c))(so, v);
-
-            {
-                ActionTargetObj tgt(so);
-                TriggerMgr()->PostAction(0xb232ef6d, &tgt, 0);
-            }
+            (*(void(__thiscall**)(void*, uint))(*(uint*)so + 0x3c))(so, h->Get30());
+            TriggerMgr()->PostAction(0xb232ef6d, ActionTargetObj(so), 0);
             (*(void(__thiscall**)(void*))(*(uint*)so + 0xc0))(so);
         }
     }

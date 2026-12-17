@@ -3028,72 +3028,69 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x5d6404b: {
         int button = ((cMessage*)pMessage)->mValue;
-        if (button == 0x1510d07)
-            return false;
-        switch (mDialogState) {
-        case 1:
-            if (button == -15) {
-                MessageServer()->SendMessage(0xce7afa41, 0, 0);
-                mDialogState = 0;
-            }
-            break;
-        case 2:
-            switch (button) {
-            case 0x5107b17:
-                ((cGalaxyGameEntryImpl*)this)->FUN_00de4a70();
-                return true;
-            case 0x5107b19:
-                mDialogState = 0;
-                break;
-            case 0x5107b1a:
-                ((cGalaxyGameEntryImpl*)this)->FUN_00de4b30();
-                return true;
-            }
-            break;
-        case 3:
-            switch (button) {
-            case 0x5107b19:
-                mDialogState = 4;
-                FUN_00809db0(&gCalloutTarget, &kCalloutSaveConfirm);
-                return true;
-            case 0x5107b1a:
-                mDialogState = 0;
-                if (mpDialog) {
-                    mpDialog->mResult = 3;
-                    mpDialog->Close();
-                    return true;
+        if (button != 0x1510d07) {
+            switch (mDialogState) {
+            case 1:
+                if (button == -15) {
+                    MessageServer()->SendMessage(0xce7afa41, 0, 0);
+                    mDialogState = 0;
                 }
+                return true;
+            case 2:
+                switch (button) {
+                case 0x5107b17:
+                    ((cGalaxyGameEntryImpl*)this)->FUN_00de4a70();
+                    break;
+                case 0x5107b19:
+                    mDialogState = 0;
+                    break;
+                case 0x5107b1a:
+                    ((cGalaxyGameEntryImpl*)this)->FUN_00de4b30();
+                    break;
+                }
+                return true;
+            case 3:
+                switch (button) {
+                case 0x5107b19:
+                    mDialogState = 4;
+                    FUN_00809db0(&gCalloutTarget, &kCalloutSaveConfirm);
+                    break;
+                case 0x5107b1a:
+                    mDialogState = 0;
+                    if (mpDialog) {
+                        mpDialog->mResult = 3;
+                        mpDialog->Close();
+                    }
+                    break;
+                }
+                return true;
+            case 4:
+            case 6:
+            case 7:
+                if (button == -15)
+                    mDialogState = 0;
+                return true;
+            case 5:
+                switch (button) {
+                case 0x5107b19:
+                    if (gpEditorGlobal)
+                        gpEditorGlobal->SetPaused(true);
+                    ((cGalaxyGameEntryImpl*)this)->FUN_00de4c20(mpDialog->mbWasPaused);
+                    break;
+                case 0x5107b1a:
+                    LockUI(false);
+                    mDialogState = 7;
+                    FUN_00809db0(&gCalloutTarget, &kCalloutExitConfirm);
+                    mpDialog->mResult = 7;
+                    mpDialog->Close();
+                    break;
+                }
+                return true;
+            default:
                 break;
             }
-            break;
-        case 4:
-        case 6:
-        case 7:
-            if (button == -15) {
-                mDialogState = 0;
-                return true;
-            }
-            break;
-        case 5:
-            switch (button) {
-            case 0x5107b19:
-                if (gpEditorGlobal)
-                    gpEditorGlobal->SetPaused(true);
-                ((cGalaxyGameEntryImpl*)this)->FUN_00de4c20(mpDialog->mbWasPaused);
-                return true;
-            case 0x5107b1a:
-                LockUI(false);
-                mDialogState = 7;
-                FUN_00809db0(&gCalloutTarget, &kCalloutExitConfirm);
-                mpDialog->mResult = 7;
-                mpDialog->Close();
-                return true;
-            }
-            break;
-        default:
-            return false;
         }
-        return true;
+        break;
     }
 
     case 0x5d663cd:
@@ -3138,7 +3135,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x5dd52c7:
         if (!mbActivated)
-            return false;
+            break;
         mbActivated = false;
         if (mbRefreshPending) {
             mbRefreshPending = false;
@@ -3186,7 +3183,9 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x6579712:
         if (!mbAchievementSent && !((cAchievementsController_s005c_0dd0*)GetController_00675250())->IsDisabled()) {
-            mPendingMessages.insert((cMessage*)pMessage);
+            cMessage* msg = (cMessage*)pMessage;
+            cInsertResult res = mPendingMessages.insert(msg);
+            (void)res;
             if (!gbSkipSave)
                 ShowSaveDialog();
             ((cGalaxyGameEntryImpl*)this)->FUN_00de4850();
@@ -3194,7 +3193,9 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x680c633: {
-        string16 name((const char16*)pMessage);
+        struct EmptyAlloc : allocator { __forceinline EmptyAlloc() {} };
+        EmptyAlloc alloc;
+        string16 name((const char16*)pMessage, alloc);
         if (name.size() > 4) {
             mModelName = name.substr(0, name.size() - 4);
             ((cGalaxyGameEntryImpl*)this)->FUN_00de4850();

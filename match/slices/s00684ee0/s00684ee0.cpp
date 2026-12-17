@@ -458,8 +458,8 @@ int FUN_00684ee0(int param1, unsigned* param2) {
 
 // @ 0x006850b0  split a rectangle into up to 4 sub-rectangles
 int FUN_006850b0(int param1, int* param2, int* param3) {
-  param3[0] = param2[0]; param3[1] = param2[1]; param3[2] = param2[2];
-  param3[3] = param2[3]; param3[4] = param2[4];
+  struct Rect5 { int v[5]; };   // whole-rectangle copy (retail reloads the fields for the test below)
+  *(Rect5*)param3 = *(Rect5*)param2;
   int y0 = param2[1];
   int n = 1;
   if ((~(param1 - 1) & (param2[3] | param2[4] | y0 | param2[2])) != 0) {

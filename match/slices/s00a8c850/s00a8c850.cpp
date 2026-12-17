@@ -330,13 +330,23 @@ cDistributeEffect::~cDistributeEffect()
     mVtblRefCount = (int)g_13ef094;
 }
 
+// Flag helpers (description flag bits 7/8 force subdivision; SetFlagBit takes the condition as a bool).
+static inline bool B8(uint32 f) { return (f >> 8) & 1; }
+static inline bool B7(uint32 f) { return (f >> 7) & 1; }
+static inline bool ForceSubdiv(uint32 f) { return B8(f) || B7(f); }
+static inline void SetFlagBit(volatile uint32& f, uint32 m, bool v) { if (v) f |= m; else f &= ~m; }
+
+// Resource id pair; all-ones in both halves means "not bound".
+struct MapKey { uint32 a, b; MapKey(uint32 x, uint32 y) : a(x), b(y) {} bool IsNull() const { return (a & b) == 0xffffffff; } };
+
 // Assigns a map reference counted interface pointer, AddRef'ing the new object before the old one
 // is released. A resource id pair of all-ones means "not bound", so the slot is left alone.
 static void AssignMapRef(cIMap*& slot, cIEffectsManager* mgr, uint32 idA, uint32 idB)
 {
-    if ((idA & idB) == 0xffffffff)
+    MapKey k(idA, idB);
+    if (k.IsNull())
         return;
-    cIMap* p = mgr->CreateMap(idA, idB);
+    cIMap* p = mgr->CreateMap(k.a, k.b);
     cIMap* old = slot;
     if (p == old)
         return;
@@ -533,10 +543,10 @@ void cDistributeEffect::Init(cIEffectsWorld* world, cIEffectsManager* mgr, int)
             mFlags &= ~0x200u;
     }
 
-    if (((cDistributeDescription*)mDesc)->mSurfaceRecA !=
-        ((cDistributeDescription*)mDesc)->mSurfaceRecB) {
+    uint32* recs = &((cDistributeDescription*)mDesc)->mSurfaceRecA;
+    if (recs[0] != recs[1]) {
         int count = 0;
-        BuildSurfaceRecs(mgr, &((cDistributeDescription*)mDesc)->mSurfaceRecA, &mSubC, &count,
+        BuildSurfaceRecs(mgr, recs, &mSubC, &count,
                          &mField158, 0);
         mVec130.resize(count);
     }
@@ -546,12 +556,8 @@ void cDistributeEffect::Init(cIEffectsWorld* world, cIEffectsManager* mgr, int)
         mFlags |= 4;
     else
         mFlags &= ~4u;
-    if (((cDistributeDescription*)mDesc)->mEffectIndex < 0 &&
-        ((((cDistributeDescription*)mDesc)->mFlags >> 8) & 1 ||
-         (((cDistributeDescription*)mDesc)->mFlags >> 7) & 1))
-        mFlags |= 0x2000;
-    else
-        mFlags &= ~0x2000u;
+    SetFlagBit(mFlags, 0x2000, ((cDistributeDescription*)mDesc)->mEffectIndex < 0 &&
+        ForceSubdiv(((cDistributeDescription*)mDesc)->mFlags));
 }
 
 // @ 0x00a8d350

@@ -121,22 +121,18 @@ void __cdecl InsertionSort20(Key20* first, Key20* last, bool (__cdecl* less)(con
     }
 }
 
-// @ 0x0076f700  insertion sort variant (no lower bound; caller guarantees a sentinel).
-void __cdecl InsertionSort20b(Key20* first, Key20* last, bool (__cdecl* less)(const Key20*, const Key20*))
+void __cdecl InsertionSort20b(Key20* first, Key20* last, bool (__cdecl* less)(const Key20*, const Key20*));   // 0x0076f700, the old view for the callers
+typedef bool (__cdecl* KeyLess_76f700)(const Key20& a, const Key20& b);
+// @ 0x0076f700  eastl::insertion_sort_simple (unguarded: the caller guarantees a sentinel)
+void __cdecl InsertionSortSimple_76f700(Key20* first, Key20* last, KeyLess_76f700 compare)
 {
-    for (; first != last; ++first) {
-        Key20 value = *first;
-        Key20* j;
-        Key20* p = first - 1;
-        bool c = less(&value, p);
-        j = first;
-        while (c) {
-            *j = *p;
-            --p;
-            --j;
-            c = less(&value, p);
-        }
-        *j = value;
+    for (Key20* current = first; current != last; ++current) {
+        Key20* end = current;
+        Key20* prev = current;
+        const Key20 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
 

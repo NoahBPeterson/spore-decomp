@@ -272,8 +272,10 @@ void D::ReleaseIfActive(int)
 struct EmbedRec {           // 0x18-byte structure copied into the work buffer
     uint8  f04, f05;
     uint16 f06;
+    uint   pad04;
     uint   f0c, f10;
     uint   f14;
+    uint   pad14;
 };
 // @ 0x00abc440
 void D::SetActive(int on)
@@ -313,9 +315,10 @@ void D::Activate(int)
     if (res == 0)
         return;
     if (mFlag19 != 0) {
-        char* d = (char*)mDesc0c;
         EmbedRec r;
-        r.f04 = 0; r.f05 = 0; r.f06 = 0; r.f0c = 0xffffffff; r.f10 = 0xffffffff; r.f14 = 0;
+        r.f04 = 0; r.f06 = 0; r.f14 = 0; r.f05 = 0;
+        char* d = (char*)mDesc0c;
+        r.f0c = 0xffffffff; r.f10 = 0xffffffff;
         r.f04 = *(uint8*)(d + 8);
         r.f06 = *(uint16*)(d + 0x68);
         r.f0c = *(uint*)(d + 0x60);
@@ -324,17 +327,13 @@ void D::Activate(int)
         char* out = (char*)this + 0x1c;
         if ((*(bool(__thiscall**)(void*, EmbedRec*, char*))(*(uint*)res + 0x64))(res, &r, out)) {
             d = (char*)mDesc0c;
-            float xmm0 = *(float*)(d + 0x4c);
-            float xmm1;
-            if (xmm0 > 0.0f)
-                xmm1 = DAT_01485720 / xmm0;
+            if (*(float*)(d + 0x4c) > 0.0f)
+                mRate24 = DAT_01485720 / *(float*)(d + 0x4c);
             else
-                xmm1 = 0.0f;
-            mRate24 = xmm1;
-            float v = *(float*)(d + 0x50) * xmm1;
-            mVal20 = -v;
+                mRate24 = 0.0f;
+            mVal20 = -(*(float*)(d + 0x50) * mRate24);
             uint fl = *(uint*)(d + 0xc);
-            if (((fl >> 3) & 1) != 0) {
+            if ((char)(fl >> 3) & 1) {
                 void* r2 = mRes14;
                 uint h = *(uint*)out;
                 (*(void(__thiscall**)(void*, uint, int))(*(uint*)r2 + 0x6c))(r2, h, 1);

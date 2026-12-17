@@ -449,9 +449,9 @@ struct cPropertyListFactory {
     bool CreateResource(IStreamLike* pStream, cPropertyBag** ppOut, int unused, uint32_t typeId);
 };
 bool cPropertyListFactory::CreateResource(IStreamLike* pStream, cPropertyBag** ppOut, int unused, uint32_t typeId) {
-    cPropertyBag* pBag = 0;
+    bool bResult = false;
     if (typeId == 0xfd60f0c1) {
-        pBag = new ("Pollinator", 0, 0, 0, 0) cPropertyBag();
+        cPropertyBag* pBag = new ("Pollinator", 0, 0, 0, 0) cPropertyBag();
         if (pBag) pBag->AddRef();
         if (pStream) {
             if (ReadResource(pStream, pBag, unused, 0xfd60f0c1)) {
@@ -459,12 +459,12 @@ bool cPropertyListFactory::CreateResource(IStreamLike* pStream, cPropertyBag** p
                 return true;
             }
             if (pBag) pBag->Release();
-            return false;
+        } else {
+            *ppOut = pBag;
+            return true;
         }
-        *ppOut = pBag;
-        return true;
     }
-    return false;
+    return bResult;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -518,16 +518,17 @@ struct FixedUIntSet {
         return find(key) != end();
     }
     __forceinline void insert(const uint32_t& key) {
-        uint32_t* const pEnd = mpEnd;
-        const uint32_t* it = LowerBoundSet(mpBegin, pEnd, &key, mCompare);
-        if (it == pEnd || key < *it) {
-            if (it == pEnd && pEnd != mpCapacity) {
-                uint32_t* const p = mpEnd;
-                mpEnd = p + 1;
-                if (p) *p = key;      // the original skips the store when the (null) begin is the write slot
-            } else {
-                DoInsertValue((uint32_t*)it, key);
-            }
+        const uint32_t* it = LowerBoundSet(mpBegin, mpEnd, &key, mCompare);
+        if (it != mpEnd && !(key < *it))
+            return;
+        insertAt((uint32_t*)it, key);
+    }
+    __forceinline void insertAt(uint32_t* position, const uint32_t& value) {
+        if (position == mpEnd && mpEnd != mpCapacity) {
+            uint32_t* const p = mpEnd++;
+            if (p) *p = value;        // placement new skips a null slot
+        } else {
+            DoInsertValue(position, value);
         }
     }
     void erase(uint32_t* pFirst, uint32_t* pLast) {

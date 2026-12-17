@@ -12,13 +12,7 @@ inline float Abs(float x) { float r = (float)fabs(x); return r; }
 extern float kRate_13f6a30;      // 0x013f6a30  0.008f
 extern float kClampLo_13eb960;   // 0x013eb960  0.01f
 extern float kOne_1485720;       // 0x01485720  1.0f
-extern float kNegTurn_13f6a3c;   // 0x013f6a3c -0.2f
-extern float kPosTurn_13f69ac;   // 0x013f69ac  0.2f
-extern float kNegZoom_13f6a38;   // 0x013f6a38 -0.05f
-extern float kPosZoom_13ec478;   // 0x013ec478  0.05f
 extern float kHalfPi_150f2c4;    // 0x0150f2c4  1.5707964f
-extern float kHalf_1471064;      // 0x01471064  0.5f
-extern float kPointOne_1488874;  // 0x01488874  0.1f
 extern float kSmooth_13f6a34;    // 0x013f6a34  0.37f
 
 // Angle helpers (cdecl, float in / float out).
@@ -363,25 +357,26 @@ void cEditorCameraController::Update(int nDeltaTime, App::cViewer* pViewer)
     float zoomDelta = 0.0f;
     float headingDelta = 0.0f;
     if (mInput.IsKeyDown(188))                 // VK_OEM_COMMA
-        headingDelta = rate * kNegTurn_13f6a3c;
+        headingDelta = rate * -0.2f;
     if (mInput.IsKeyDown(190))                 // VK_OEM_PERIOD
-        headingDelta = rate * kPosTurn_13f69ac;
+        headingDelta = rate * 0.2f;
     if (mInput.IsKeyDown(187) || mInput.IsKeyDown(107)) {   // VK_OEM_PLUS / VK_ADD
-        zoomDelta = rate * kNegZoom_13f6a38;
+        zoomDelta = rate * -0.05f;
         mbFOVisCurrent = 1;
     }
     if (mInput.IsKeyDown(189) || mInput.IsKeyDown(109)) {   // VK_OEM_MINUS / VK_SUBTRACT
-        zoomDelta = rate * kPosZoom_13ec478;
+        zoomDelta = rate * 0.05f;
         mbFOVisCurrent = 1;
     }
 
     mInitialHeading += headingDelta;
-    mTargetCameraZoom = (zoomDelta + kOne_1485720) * mTargetCameraZoom;
+    mTargetCameraZoom = (zoomDelta + 1.0f) * mTargetCameraZoom;
     ClampTargetZoom();
 
-    mZoom = (mTargetCameraZoom - mZoom) * rate + mZoom;
-
-    float pitchOffset = (kPointOne_1488874 - (Abs(mPitch) / kHalfPi_150f2c4) * kHalf_1471064) * mEditorScale;
+    float z = mZoom;
+    float pr = Abs(mPitch) / kHalfPi_150f2c4;
+    float pitchOffset = (0.1f - pr * 0.5f) * mEditorScale;
+    mZoom = (mTargetCameraZoom - z) * rate + z;
 
     mPitch = SP_AngleClamp(mPitch, mInitialPitch, WrapAngle(mInitialPitch, mPitch) * rate);
     mHeading = SP_AngleClamp(mHeading, mInitialHeading, WrapAngle(mInitialHeading, mHeading) * rate);
@@ -389,12 +384,13 @@ void cEditorCameraController::Update(int nDeltaTime, App::cViewer* pViewer)
     mOffsetX = (mTargetOffsetX - mOffsetX) * rate + mOffsetX;
     mOffsetY = ((mTargetOffsetY + pitchOffset) - mOffsetY) * rate + mOffsetY;
 
-    float dx = (mTargetPosition.x - mCameraPosition.x) * rate;
-    float dy = (mTargetPosition.y - mCameraPosition.y) * rate;
-    float dz = (mTargetPosition.z - mCameraPosition.z) * rate;
-    mCameraPosition.x += dx * kSmooth_13f6a34;
-    mCameraPosition.y += dy * kSmooth_13f6a34;
-    mCameraPosition.z += dz * kSmooth_13f6a34;
+    float d[3];
+    for (int i = 0; i < 3; i++)
+        d[i] = (mTargetPosition[i] - mCameraPosition[i]) * rate;
+    for (int i = 0; i < 3; i++)
+        d[i] *= kSmooth_13f6a34;
+    for (int i = 0; i < 3; i++)
+        mCameraPosition[i] = mCameraPosition[i] + d[i];
 
     EA::Swarm::cTransform xf;
     xf.mFlags = 0;

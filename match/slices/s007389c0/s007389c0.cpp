@@ -58,37 +58,49 @@ struct VecB {
     void  DestroyRange(void* first, void* last);              // 0x00717930
 };
 
-// @ 0x00738D10 — VecB::assign(const VecB&)
-// eastl::vector<0x8c-byte element>::operator= : grow to a fresh block when the
-// capacity is short, else copy as many elements as fit and fill/trim the rest.
+struct E8c { char d[0x8c]; };
+struct E8cGI { E8c* mpCurrent; E8cGI() : mpCurrent(0) {} explicit E8cGI(E8c* p) : mpCurrent(p) {} };
+struct E8cNotTrivial {};
+E8cGI E8cUninitCopyImpl(E8cGI first, E8cGI last, E8cGI dest, E8cNotTrivial);   // 0x0071F200
+E8c* E8cCopy(E8c* first, E8c* last, E8c* dest);                                // 0x0071F410
+struct E8cVec {
+    E8c* mpBegin; E8c* mpEnd; E8c* mpCapacity;
+    E8c* DoRealloc(unsigned n, E8c* first, E8c* last);   // 0x00738CB0
+    void DestroyRange(E8c* first, E8c* last);            // 0x00717930
+};
+static __forceinline E8c* E8cUninitCopy(E8c* first, E8c* last, E8c* dest)
+{
+    E8cNotTrivial tag;
+    const E8cGI i(E8cUninitCopyImpl(E8cGI(first), E8cGI(last), E8cGI(dest), tag));
+    return i.mpCurrent;
+}
+template <class V>
+static __forceinline void E8cAssign(V* self, const V& x)
+{
+    if (&x != self) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(self->mpCapacity - self->mpBegin)) {
+            E8c* const pNewData = self->DoRealloc(n, x.mpBegin, x.mpEnd);
+            self->DestroyRange(self->mpBegin, self->mpEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                EA_dealloc(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpCapacity = self->mpBegin + n;
+        } else if (n > (unsigned)(self->mpEnd - self->mpBegin)) {
+            E8cCopy(x.mpBegin, x.mpBegin + (self->mpEnd - self->mpBegin), self->mpBegin);
+            E8cUninitCopy(x.mpBegin + (self->mpEnd - self->mpBegin), x.mpEnd, self->mpEnd);
+        } else {
+            E8c* const position = E8cCopy(x.mpBegin, x.mpEnd, self->mpBegin);
+            self->DestroyRange(position, self->mpEnd);
+        }
+        self->mpEnd = self->mpBegin + n;
+    }
+}
+
+// @ 0x00738D10 VecB::assign(const VecB&) -- eastl::vector<0x8c-byte element>::operator=
 VecB& VecB::assign(const VecB& x)
 {
-    if (&x == this)
-        return *this;
-
-    char* const xb = x.begin;
-    char* const xe = x.end;
-    const unsigned n = (unsigned)((xe - xb) / 0x8c);
-    const unsigned have = (unsigned)((capacity - begin) / 0x8c);
-    if (have < n) {
-        char* pNew = (char*)DoAllocCopy((int)n, xb, xe);
-        DestroyRange(begin, end);
-        if (begin != 0 && *(int*)(begin - 4) != 0)
-            EA_dealloc(begin);
-        begin = pNew;
-        capacity = pNew + n * 0x8c;
-    } else {
-        const unsigned cur = (unsigned)((end - begin) / 0x8c);
-        if (cur < n) {
-            // Copy the overlap, then uninitialised-copy the remaining source tail.
-            CopyRange(xb, xb + cur * 0x8c, begin);
-            UninitCopyOut((void*)&x, ((end - begin) / 0x8c) * 0x8c + xb, xe, end, (void*)&x);
-        } else {
-            char* p = (char*)CopyRange(xb, xe, begin);
-            DestroyRange(p, end);
-        }
-    }
-    end = begin + n * 0x8c;
+    E8cAssign((E8cVec*)this, *(const E8cVec*)&x);
     return *this;
 }
 

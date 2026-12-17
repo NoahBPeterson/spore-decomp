@@ -685,7 +685,7 @@ void normalizeLines(ushort* s)
 // 0x00903bb0 -- reportDefault
 // ---------------------------------------------------------------------------
 // @ 0x00903bb0
-void reportDefault(XmlParser* parser, const ENCODING* enc, const char* s, const char* end)
+static __declspec(noinline) void reportDefault(XmlParser* parser, const ENCODING* enc, const char* s, const char* end)
 {
     // Parser in esi, encoding in ebx, end in eax in retail; stack: s.
     if (!enc->isUtf16 || ((unsigned long)s & 1)) {
@@ -710,12 +710,18 @@ void reportDefault(XmlParser* parser, const ENCODING* enc, const char* s, const 
     }
 }
 
+// same-TU stand-in caller (expat's doContent/doProlog call reportDefault)
+void reportDefault_caller(XmlParser* parser, const ENCODING* enc, const char* s, const char* end)
+{
+    reportDefault(parser, enc, s, end);
+}
+
 // ---------------------------------------------------------------------------
 // 0x00903c60 -- storeAtts-ish table insert
 // ---------------------------------------------------------------------------
 // @ 0x00903c60
-int XmlStoreAttsTableInsert(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID* attId, char isCdata,
-                           char isId, const ushort* value)
+static __declspec(noinline) int XmlStoreAttsTableInsert(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID* attId,
+                                                      char isCdata, char isId, const ushort* value)
 {
     // expat defineAttribute: type in esi, isId in dl, parser in ebx; stack: attId, isCdata, value.
     if (value || isId) {
@@ -749,6 +755,13 @@ int XmlStoreAttsTableInsert(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID*
         attId->maybeTokenized = 1;
     type->nDefaultAtts += 1;
     return 1;
+}
+
+// same-TU stand-in caller (expat's doProlog calls defineAttribute)
+int XmlStoreAttsTableInsert_caller(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID* attId, char isCdata,
+                                   char isId, const ushort* value)
+{
+    return XmlStoreAttsTableInsert(parser, type, attId, isCdata, isId, value);
 }
 
 // ---------------------------------------------------------------------------
@@ -882,7 +895,7 @@ void* XmlHashTableLookup(HASH_TABLE* table, const ushort* name, uint createSize)
 // 0x00904170 -- poolGrow
 // ---------------------------------------------------------------------------
 // @ 0x00904170
-bool XmlPoolGrow(STRING_POOL* pool)
+static __declspec(noinline) bool XmlPoolGrow(STRING_POOL* pool)
 {
     if (pool->freeBlocks) {
         if (pool->start == 0) {
@@ -935,3 +948,10 @@ bool XmlPoolGrow(STRING_POOL* pool)
     }
     return true;
 }
+
+// same-TU stand-in caller: gives cl a call site, so it picks the static-helper register convention
+bool XmlPoolGrow_caller(STRING_POOL* pool)
+{
+    return XmlPoolGrow(pool);
+}
+

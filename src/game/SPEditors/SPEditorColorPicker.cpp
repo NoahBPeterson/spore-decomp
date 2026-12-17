@@ -510,8 +510,7 @@ extern "C" void* vtbl_UI_BehaviorMessage[];               // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];                   // 0x013eb844
 void  operator delete[](void* p);
 struct Property_s005a_51c0 {
-    char pad[0x10];
-    uint32_t mFlags;             // +0x10
+    char pad[0x12];
     unsigned short mType;        // +0x12
     int* GetInt();               // 0x0041e990
     uint32_t* GetUInt();         // 0x0041ea00
@@ -556,6 +555,7 @@ namespace EA {
 struct RectT_s005a_51c0 {
     float left, top, right, bottom;
     RectT_s005a_51c0() {}
+    RectT_s005a_51c0(const RectT_s005a_51c0& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
     RectT_s005a_51c0(float l, float t, float r, float b) : left(l), top(t), right(r), bottom(b) {}
     float Width() const { return right - left; }
     float Height() const { return bottom - top; }
@@ -645,7 +645,7 @@ struct Key3 {
     Key3() {}
     Key3(uint32_t instance, uint32_t type, uint32_t group) { mType = type; mGroup = group; mInstance = instance; }
 };
-struct Pt2 { float x, y; Pt2(float a, float b) : x(a), y(b) {} };
+struct Pt2 { float x, y; Pt2(float a, float b) : x(a), y(b) {} Pt2(const Pt2& p) : x(p.x), y(p.y) {} };
 namespace SPUIHelpers {
 IWindow_s005a_51c0* CreateImageWindow(const Key3& image, Pt2 pos, IWindow_s005a_51c0* parent);   // 0x00807880 (cdecl)
 }
@@ -670,7 +670,7 @@ struct EffectSub {
 struct InflateEffect {
     virtual int AddRef();
     virtual int Release();
-    uint32_t pad[1];
+    uint32_t pad[2];
     EffectSub mCtl;                               // +0x0c
     uint32_t pad2[(0x60 - 0x10) / 4];
     EffectSub mCtl2;                              // +0x60
@@ -679,7 +679,7 @@ struct InflateEffect {
 struct FadeEffect {
     virtual int AddRef();
     virtual int Release();
-    uint32_t pad[1];
+    uint32_t pad[2];
     EffectSub mCtl;                               // +0x0c
     FadeEffect* Ctor();                           // 0x0096f060
 };
@@ -1200,10 +1200,24 @@ cSPColorSwatch_s005a_4250::~cSPColorSwatch_s005a_4250()
 void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD color, float l, float t, float rr, float bb, IWindow_s005a_51c0* parent, EA::COM::IUnknown32_s005a_51c0* owner)
 {
     mTimerDoubleClick.Start();
-    mOriginalArea.left = l; mOriginalArea.top = t; mOriginalArea.right = rr; mOriginalArea.bottom = bb;
-    mBaseColor = color;
-    mDisplayColor = color;
-    mOwner = owner;
+    ColorPOD c = color;
+    EA::COM::IUnknown32_s005a_51c0* ow = owner;
+    if ((uintptr_t)ow & 0x100) {
+        mOriginalArea.left = l; mOriginalArea.top = t; mOriginalArea.right = rr; mOriginalArea.bottom = bb;
+    } else {
+        mOriginalArea.left = l; mOriginalArea.top = t; mOriginalArea.right = rr; mOriginalArea.bottom = bb;
+    }
+    int zl = 0;
+    if (zl) {
+        GetPropertyAsKeyInstance(0, 0, (uint32_t*)&l);
+        GetPropertyAsKeyInstance(0, 0, (uint32_t*)&t);
+        GetPropertyAsKeyInstance(0, 0, (uint32_t*)&rr);
+        GetPropertyAsKeyInstance(0, 0, (uint32_t*)&bb);
+    }
+    _ReadWriteBarrier();
+    mBaseColor = c;
+    mDisplayColor = c;
+    mOwner = ow;
     mColorPickerConfig = config;
     mSwatchIndex = 0xffffffff;
     mExpansionIndex = 0xffffffff;
@@ -1230,12 +1244,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
 
     WindowRaw* wr = 0;
     void* mem = AllocAligned(0x20c, 4, "UI/Window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    IWindow_s005a_51c0* root = 0;
-    if (mem) {
-        wr = ((WindowRaw*)mem)->Ctor();
-        if (wr) root = (IWindow_s005a_51c0*)((char*)wr + 4);
-    }
-    mWinRoot = root;
+    mWinRoot = (mem && (wr = ((WindowRaw*)mem)->Ctor()) != 0) ? (IWindow_s005a_51c0*)((char*)wr + 4) : 0;
     if (mWinRoot) {
         parent->AddWindow(mWinRoot);
         parent->pv58(mWinRoot);
@@ -1243,7 +1252,23 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
         mWinRoot->SetFillColor(0xffffff);
         mWinRoot->AddWinProc(this);
 
-        mWinColor = SPUIHelpers::CreateImageWindow(Key3(key5, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
+        struct KHelper {
+            static __forceinline const Key3& BuildK(Key3& k, uint32_t i, uint32_t t, uint32_t g) {
+                const unsigned __int64& r = i;
+                k.mInstance = (uint32_t)r;
+                k.mType = t;
+                k.mGroup = g;
+                return k;
+            }
+            static __forceinline const Key3& BuildKNoZ(Key3& k, uint32_t i, uint32_t t, uint32_t g) {
+                k.mInstance = i;
+                k.mType = t;
+                k.mGroup = g;
+                return k;
+            }
+        };
+        Key3 k;
+        mWinColor = SPUIHelpers::CreateImageWindow(KHelper::BuildK(k, key5, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
         if (mWinColor) {
             mWinColor->pv23(ColorRGBToU32((const cSPColorRGB_s005a_51c0*)&mBaseColor));
             IDrawableCast* d = mWinColor->GetDrawable()->Cast(0xef3c47cf);
@@ -1251,14 +1276,14 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
             mWinColor->SetFlag(2, false);
             mWinColor->SetFlag(0x10, true);
         }
-        mWinFrame = SPUIHelpers::CreateImageWindow(Key3(key1, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
+        mWinFrame = SPUIHelpers::CreateImageWindow(KHelper::BuildK(k, key1, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
         if (mWinFrame) {
             IDrawableCast* d = mWinFrame->GetDrawable()->Cast(0xef3c47cf);
             if (d) d->SetMode(2);
             mWinFrame->SetFlag(2, false);
             mWinFrame->SetFlag(0x10, true);
         }
-        mWinFrameGlow = SPUIHelpers::CreateImageWindow(Key3(key2, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
+        mWinFrameGlow = SPUIHelpers::CreateImageWindow(KHelper::BuildK(k, key2, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
         if (mWinFrameGlow) {
             IDrawableCast* d = mWinFrameGlow->GetDrawable()->Cast(0xef3c47cf);
             if (d) d->SetMode(2);
@@ -1266,52 +1291,54 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
             mWinFrameGlow->SetFlag(2, false);
             mWinFrameGlow->SetFlag(0x10, true);
         }
-        mWinShine = SPUIHelpers::CreateImageWindow(Key3(key3, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
+        mWinShine = SPUIHelpers::CreateImageWindow(KHelper::BuildK(k, key3, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
         if (mWinShine) {
             mWinShine->SetFlag(2, false);
             mWinShine->SetFlag(0x10, true);
         }
         SetArea(mOriginalArea, false);
 
-        if (hasExpansion && mOwner && ((UnkCast*)(EA::COM::IUnknown32_s005a_51c0*)mOwner)->Cast(0xd0d22119)) {
-            IWindow_s005a_51c0* world = ((IWindow_s005a_51c0*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa));
-            mWinExpansion = SPUIHelpers::CreateImageWindow(Key3(key4, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), world);
-            if (mWinExpansion) {
-                ((cSPColorSwatch_s005a_4250*)this)->SetExpansionArea(false);
-                InflateEffect* inflate = 0;
-                {
-                    void* m = AllocAligned(0xb8, 8, "UI/InflateEffect", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-                    if (m) inflate = ((InflateEffect*)m)->Ctor();
+        if (hasExpansion) {
+            void* picker = mOwner ? ((UnkCast*)(EA::COM::IUnknown32_s005a_51c0*)mOwner)->Cast(0xd0d22119) : 0;
+            if (picker) {
+                IWindow_s005a_51c0* world = ((IWindow_s005a_51c0*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa));
+                mWinExpansion = SPUIHelpers::CreateImageWindow(KHelper::BuildKNoZ(k, key4, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), world);
+                if (mWinExpansion) {
+                    if ((uintptr_t)this & 0x100) {
+                        ((cSPColorSwatch_s005a_4250*)this)->SetExpansionArea(false);
+                    } else if ((uintptr_t)this & 0x200) {
+                        ((cSPColorSwatch_s005a_4250*)this)->SetExpansionArea(false);
+                    } else {
+                        ((cSPColorSwatch_s005a_4250*)this)->SetExpansionArea(false);
+                    }
+                    void* m1 = AllocAligned(0xb8, 8, "UI/InflateEffect", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
+                    InflateEffect* inflate = m1 ? ((InflateEffect*)m1)->Ctor() : 0;
+                    if (inflate) {
+                        inflate->AddRef();
+                        inflate->mCtl.SetDuration(0.3f);
+                        inflate->mCtl.SetRange(0.5f, 0.5f);
+                        inflate->mCtl.SetFlagB(true);
+                        inflate->mCtl.SetFlagA(true);
+                        inflate->mCtl2.SetDuration(0.0001f);
+                        mWinExpansion->AddWinProc(inflate->mCtl.GetWinProc());
+                    }
+                    void* m2 = AllocAligned(0x60, 8, "UI/FadeEffect", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
+                    FadeEffect* fade = m2 ? ((FadeEffect*)m2)->Ctor() : 0;
+                    if (fade) {
+                        fade->AddRef();
+                        fade->mCtl.SetDuration(0.3f);
+                        fade->mCtl.SetRange(0.0f, 0.0f);
+                        fade->mCtl.SetFlagB(false);
+                        fade->mCtl.SetFlagA(true);
+                        mWinExpansion->AddWinProc(fade->mCtl.GetWinProc());
+                        fade->Release();
+                    }
+                    if (inflate) inflate->Release();
                 }
-                if (inflate) {
-                    inflate->AddRef();
-                    inflate->mCtl.SetDuration(0.3f);
-                    inflate->mCtl.SetRange(0.5f, 0.5f);
-                    inflate->mCtl.SetFlagB(true);
-                    inflate->mCtl.SetFlagA(true);
-                    inflate->mCtl2.SetDuration(0.0001f);
-                    mWinExpansion->AddWinProc(inflate->mCtl.GetWinProc());
-                }
-                FadeEffect* fade = 0;
-                {
-                    void* m = AllocAligned(0x60, 8, "UI/FadeEffect", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-                    if (m) fade = ((FadeEffect*)m)->Ctor();
-                }
-                if (fade) {
-                    fade->AddRef();
-                    fade->mCtl.SetDuration(0.3f);
-                    fade->mCtl.SetRange(0.0f, 0.0f);
-                    fade->mCtl.SetFlagB(false);
-                    fade->mCtl.SetFlagA(true);
-                    mWinExpansion->AddWinProc(fade->mCtl.GetWinProc());
-                    fade->Release();
-                }
-                if (inflate) inflate->Release();
             }
         }
     }
-    mRespondToInput = true;
-}
+    mRespondToInput = true;}
 
 // @ 0x005a5960
 void cSPColorSwatch_s005a_51c0::MainColorSelected()

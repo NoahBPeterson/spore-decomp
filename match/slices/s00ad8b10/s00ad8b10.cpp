@@ -50,7 +50,7 @@ void* FUN_007e4190(void* args, void* msg, int b);       // 0x007e4190 cAppState:
 void  SPUIHelpers_BeginModal(void* a, int b, int c);    // 0x008099a0
 void  SPUIHelpers_EndModal(void* a, int b, int c);      // 0x00809c50
 void  SP_cSPUISpace_KillSetiEffects(u32 id, u32 a);     // 0x00435ed0
-void  FUN_00832d50(void* a, float f, int b, int c, int d); // 0x00832d50 cSPUISubtitles::Set
+struct Subtitles { bool Set(const wchar_t* text, float a2, int a3, bool a4, float a5); };  // 0x00832d50
 
 // ------------------------------------------------------------------ thiscall helper types
 struct CArgs {                                   // EA::ArgScript::cArguments
@@ -95,7 +95,6 @@ typedef int  (__thiscall *VFnIII)(void*, int, int, int);
 
 // ------------------------------------------------------------------ functions
 
-// @ 0x00ad8b10
 // ---- behavior-message construction (shape from match/synth/post_behavior_message_id.cpp)
 inline void* operator new(unsigned, void* p) { return p; }
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -126,7 +125,7 @@ struct BehaviorMsg {                             // retail's own vtables, stored
 
 // ------------------------------------------------------------------ thiscall shims
 struct Self {
-    void FUN_00ad8b10(char a, int b);
+    void FUN_00ad8b10(char a, char b);
     void* FUN_00ad8e80(void* other);
     void FUN_00ad8f20(void* name);
     void FUN_00ad8f90();
@@ -147,11 +146,11 @@ struct Self {
 
 // ------------------------------------------------------------------ functions
 
-void Self::FUN_00ad8b10(char a, int b)
+// @ 0x00ad8b10
+void Self::FUN_00ad8b10(char a, char b)
 {
     void* self = this;
     char* s = (char*)self;
-    (void)b;
     char* vp = *(char**)(s + 0x140);
     void* vt = *(void**)vp;
     u32   n  = (*(u32(__thiscall**)(void*))((char*)vt + 0x3c))(vp);
@@ -187,18 +186,18 @@ void Self::FUN_00ad8b10(char a, int b)
             (*(VFnII*)((char*)*(void**)o + 0x7c))(o, 1, 0);
         }
     }
-    o = *(void**)((char*)*(void**)(s + 0x44) + 0x1c);
-    (*(VFnII*)((char*)*(void**)o + 0x7c))(o, 1, 0);
     {
-        float one = 1.0f;
-        o = *(void**)((char*)*(void**)(s + 0x44) + 0x50);
-        FUN_00832d50(o, one, 0, 1, 0);
+        char* ui = *(char**)(s + 0x44);
+        o = *(void**)(ui + 0x1c);
+        (*(VFnII*)((char*)*(void**)o + 0x7c))(o, 1, 0);
+        ((Subtitles*)*(void**)(ui + 0x50))->Set(0, 1.0f, 0, true, 0.0f);
     }
     {
         void* g = *(void**)(s + 0x16c);
         if (g != 0) {
+            void* rb = (char*)g + 8;
             *(u32*)(s + 0x16c) = 0;
-            (*(VFn0*)((char*)*(void**)g + 4))(g);
+            (*(VFn0*)((char*)*(void**)rb + 4))(rb);
         }
     }
     {
@@ -318,7 +317,7 @@ void Self::FUN_00ad8b10(char a, int b)
         void* o2c = *(void**)((char*)ui + 0x2c);
         (*(VFnII*)((char*)*(void**)o2c + 0x7c))(o2c, 1, 0);
     }
-    {
+    if (!b) {
         o = *(void**)((char*)*(void**)(s + 0x44) + 0x48);
         (*(VFnII*)((char*)*(void**)o + 0x7c))(o, 1, 0);
     }
@@ -328,8 +327,7 @@ void Self::FUN_00ad8b10(char a, int b)
     }
     {
         void* app = SP_App();
-        void* src = (*(void*(__thiscall**)(void*, int, int))((char*)*(void**)app + 0x58))(app, 0, 0);
-        ((Viewer*)*(void**)(s + 0x40))->Copy(src, 0, 0);
+        ((Viewer*)*(void**)(s + 0x40))->Copy((*(void*(__thiscall**)(void*))((char*)*(void**)app + 0x58))(app), 0, 0);
     }
     {
         void* bm = SP_BehaviorManager();

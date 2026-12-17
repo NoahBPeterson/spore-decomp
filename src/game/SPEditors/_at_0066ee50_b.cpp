@@ -63,5 +63,3 @@ void* FUN_0066f200_getSetting3();                          // 0x00401030 GetSett
 
 typedef char (__thiscall *FnChrKey)(void*, void*, int, int, int, int, int);
 typedef void (__thiscall *FnMsgSend)(void*, int, void*, int);
-
-// @ 0x0066f8e0  

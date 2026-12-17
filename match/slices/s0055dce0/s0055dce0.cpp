@@ -185,185 +185,281 @@ unsigned char PaintStub::FUN_0055dfe0() {
     return r;
 }
 
-// ---- 0x0055e190 support types (stub layouts; member names carry the callee VA) ----
-struct Key3 { uint32_t a, b, c; };
-struct TreeIt {
-    uint32_t node;
-    TreeIt* sub_566c50(uint32_t n);          // ctor(node), ret 4
-    TreeIt* sub_5673e0(const TreeIt* o);     // copy ctor, ret 4
-    TreeIt* sub_422c50();                    // operator++
-    uint32_t* sub_564f50();                  // operator*  (&node->value, node+0x10)
+// ---- 0x0055e190 support types (slice-local stand-ins; out-of-line members are the callees) ----
+namespace rb {
+struct input_iterator_tag {};
+struct true_type {};
+struct node_base { node_base* mpRight; node_base* mpLeft; node_base* mpParent; uint32_t mColor; };
+struct IdHead { uint32_t v; };
+struct Key3 {                                                // ResourceKey-like {instance, type, group}
+    IdHead a; uint32_t b, c;
+    Key3() : a(), b(0), c(0) {}
 };
-struct VecSet32;
-struct InsertIt {                            // insert-iterator {container, position}
-    VecSet32* c; uint32_t* pos;
-    InsertIt* sub_565a80(const uint32_t* v); // ret 4
+template<typename T1, typename T2>
+struct pair {
+    T1 first; T2 second;
+    pair(const T1& x, const T2& y) : first(x), second(y) {}
+    template<typename U, typename V>
+    pair(const pair<U, V>& p) : first(p.first), second(p.second) {}
 };
-struct RangeU { uint32_t* lo; uint32_t* hi; };
-struct VecSet32 {                            // eastl::vector_set<uint32_t>, begin/end at +0/+4
-    uint32_t* b; uint32_t* e; uint32_t* cap;
-    bool sub_526430() const;
-    uint32_t* sub_566060(uint32_t* pos, const uint32_t* v);   // ret 8
-    void sub_555980(RangeU* out, const void* key);            // ret 8
-    void sub_4769b0(uint32_t* first, uint32_t* last);         // ret 8 (erase)
-};
-struct KVec3 {
-    Key3* b; Key3* e; Key3* cap;
-    KVec3* sub_540470(char* tag);            // ret 4
-    void sub_540520();
-};
-struct PSVec { uint32_t* b; uint32_t* e; uint32_t* cap; void sub_4e1bf0(); };
-struct PSys {
-    void** vptr; PSVec v; uint32_t pad;
-    PSys* sub_55eae0(uint32_t* first, uint32_t cnt);          // ret 8
-};
-struct KeySet {                              // eastl::rbtree<Key3>
-    uint32_t pad0; uint32_t aRight, aLeft, aParent; uint32_t color; uint32_t size;
-    KeySet* sub_4b5980(char* tag);           // ret 4
-    void sub_4290c0(uint32_t* out, const void* key, bool f);  // ret 0xc
-    void sub_4e8a30(uint32_t root);          // ret 4
-};
-struct HTab {
-    uint32_t pad0; uint32_t** buckets; uint32_t nBuckets; uint32_t pad3[5];
-    HTab* sub_5640f0(char* tag);             // ret 4
-    void sub_421a50(uint32_t* out, const uint32_t* kv, bool f); // ret 0xc
-    void sub_564140(uint32_t** it);          // begin(), ret 4
-    void sub_5534b0();
-};
-struct Tree7 { uint32_t anchor, left, rest[5]; };
-struct Owner {
-    void** vptr; uint32_t pad04[4];
-    uint32_t* vecBegin; uint32_t* vecEnd;
-    uint32_t pad1c[0x75];
-    Tree7 t1; Tree7 t2; VecSet32 vs;
-    unsigned char sub_55dfe0();
-    unsigned char sub_55e190(char forceAll, char skipRebuild);
-};
-void SP_WritePillRecord(uint32_t a, uint32_t b);              // 0x558d50, cdecl
-typedef void* (__thiscall *MgrQueryFn)(void* self, KVec3* out, PSys* ps, int z);
-typedef uint32_t (__thiscall *ObjGetFn)(void* self);
-typedef void (__thiscall *OwnerFn1)(void* self, const void* key);
-typedef void (__thiscall *OwnerFn2)(void* self, const void* key, int z);
-typedef void (__thiscall *AreaFn)(void* self);
+template<typename T1, typename T2>
+inline pair<T1, T2> make_pair(T1 a, T2 b) { return pair<T1, T2>(a, b); }
 
-// @ 0x0055e190
-unsigned char Owner::sub_55e190(char forceAll, char skipRebuild) {
-    unsigned char r0 = sub_55dfe0();
-    if (r0 || forceAll) {
-        // mirror the member-set tables (t1, then t2) into the sorted id set
-        InsertIt out;
-        TreeIt itEnd, itBeg;
-        itEnd.sub_566c50((uint32_t)&t1.anchor);
-        itBeg.sub_566c50(t1.left);
-        out.c = &vs; out.pos = vs.b;
-        for (; itBeg.node != itEnd.node; itBeg.sub_422c50()) {
-            uint32_t* v = itBeg.sub_564f50();
-            out.sub_565a80(v);
-        }
-        InsertIt res1 = out;
-        uint32_t* pos = vs.b;
-        TreeIt jEnd, jBeg;
-        jEnd.sub_566c50((uint32_t)&t2.anchor);
-        jBeg.sub_566c50(t2.left);
-        for (; jBeg.node != jEnd.node; jBeg.sub_422c50()) {
-            uint32_t* v = jBeg.sub_564f50();
-            pos = vs.sub_566060(pos, v);
-            pos += 1;
-        }
-        InsertIt res2; res2.c = &vs; res2.pos = pos;
+struct Obj {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual uint32_t Get10();
+    virtual uint32_t Get14();
+};
+struct ObjPtr {
+    Obj* mpObject;
+    operator Obj*() const { return mpObject; }
+};
+struct MapValue { uint32_t first; ObjPtr second; };
+
+struct iterator {                                            // rbtree_iterator<...>
+    node_base* mpNode;
+    iterator(const node_base* pNode);                        // 0x00566c50
+    iterator(const iterator& x) : mpNode(x.mpNode) {}
+    uint32_t& Key() const;                                   // 0x00564f50
+    const uint32_t& operator*() const { return Key(); }
+    iterator& operator++();                                  // 0x00422c50
+    bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+};
+struct const_iterator {
+    node_base* mpNode;
+    const_iterator(const iterator& x);                       // 0x005673e0
+    MapValue& operator*() const;                             // 0x00564f50
+    const_iterator& operator++();                            // 0x00422c50
+    bool operator!=(const const_iterator& x) const { return mpNode != x.mpNode; }
+};
+struct key_iterator {
+    node_base* mpNode;
+    key_iterator(const node_base* pNode);                    // 0x00566c50
+    Key3& operator*() const;                                 // 0x00564f50
+    key_iterator& operator++();                              // 0x00422c50
+    bool operator!=(const key_iterator& x) const { return mpNode != x.mpNode; }
+};
+struct Tree {                                                // eastl::map<uint32_t, ObjPtr>
+    uint32_t mCompare;
+    node_base mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    iterator begin() { return iterator(mAnchor.mpLeft); }
+    iterator end() { return iterator(&mAnchor); }
+};
+
+struct VecSet {                                              // eastl::vector_set<uint32_t>
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator;
+    typedef uint32_t* iterator;
+    typedef uint32_t value_type;
+    iterator begin() { return mpBegin; }
+    iterator end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const;                                      // 0x00526430
+    iterator insert(iterator position, const value_type& value);            // 0x00566060
+    pair<iterator, iterator> equal_range(const uint32_t& k);                 // 0x00555980
+    iterator erase(iterator first, iterator last);                           // 0x004769b0
+    iterator find(const uint32_t& k) {
+        const pair<iterator, iterator> pairIts = equal_range(k);
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return end();
     }
-    char tag;
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct insert_iterator_a {
+    VecSet* container; VecSet::iterator it;
+    insert_iterator_a(VecSet& x, VecSet::iterator i) : container(&x), it(i) {}
+    insert_iterator_a& operator=(const uint32_t& value);     // 0x00565a80
+    insert_iterator_a& operator*() { return *this; }
+    insert_iterator_a& operator++(int) { return *this; }
+};
+struct insert_iterator_b {
+    VecSet* container; VecSet::iterator it;
+    insert_iterator_b(VecSet& x, VecSet::iterator i) : container(&x), it(i) {}
+    __forceinline insert_iterator_b& operator=(const uint32_t& value) {
+        it = container->insert(it, value);
+        ++it;
+        return *this;
+    }
+    insert_iterator_b& operator*() { return *this; }
+    insert_iterator_b& operator++(int) { return *this; }
+};
+inline insert_iterator_a inserter_a(VecSet& x, VecSet::iterator i) { return insert_iterator_a(x, i); }
+inline insert_iterator_b inserter_b(VecSet& x, VecSet::iterator i) { return insert_iterator_b(x, i); }
+template<typename In, typename Out>
+inline Out copy(In first, In last, Out result, input_iterator_tag) {
+    for (; first != last; ++first)
+        *result++ = *first;
+    return result;
+}
+
+struct KeySet {                                              // eastl::set<Key3>
+    uint32_t mCompare;
+    node_base mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    KeySet(const eastl::allocator& a = eastl::allocator());  // 0x004b5980
+    ~KeySet() { ScratchSlots<3>(); DoNukeSubtree(mAnchor.mpParent); }
+    pair<key_iterator, bool> DoInsertValue(const Key3& value, true_type);   // 0x004290c0
+    pair<key_iterator, bool> insert(const Key3& value) { return DoInsertValue(value, true_type()); }
+    void DoNukeSubtree(node_base* pNode);                    // 0x004e8a30
+    bool empty() const { return mnSize == 0; }
+    key_iterator begin() { ScratchSlots<1>(); return key_iterator(mAnchor.mpLeft); }
+    key_iterator end() { ScratchSlots<1>(); return key_iterator(&mAnchor); }
+};
+struct KeyVec {                                              // eastl::vector<Key3>
+    Key3* mpBegin; Key3* mpEnd; Key3* mpCapacity; uint32_t mAllocator; uint32_t mPad;
+    KeyVec(const eastl::allocator& a = eastl::allocator());  // 0x00540470
+    ~KeyVec();                                               // 0x00540520
+    Key3* begin() { return mpBegin; }
+    Key3* end() { ScratchSlots<2>(); return mpEnd; }
+};
+void SortKeys(Key3* first, Key3* last);                      // 0x004f6b70 eastl::sort, cdecl
+inline void sort(Key3* first, Key3* last) { SortKeys(first, last); }
+struct GroupId { uint32_t v; GroupId(uint32_t x) : v(x) {} };
+
+struct IdVec { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator; ~IdVec(); }; // 0x004e1bf0
+struct PaintBase {
+    void* mpVTable;
+    ~PaintBase() { ScratchSlots<1>(); mpVTable = g_013eb394; }
+};
+struct PaintQuery : PaintBase {                              // Skinner::PaintSystem id filter
+    IdVec mIds;
+    uint32_t mPad;
+    PaintQuery(const uint32_t* first, int count);            // 0x0055eae0
+};
+struct PaintManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void Query(KeyVec* out, PaintQuery* q, int flags);
+};
+PaintManager* GetPaintManager();                             // 0x0067dcd0
+struct SaveArea {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual void Flush();
+};
+SaveArea* GetArea(uint32_t id);                              // 0x006b1f90
+
+struct hnode { uint32_t first; uint32_t second; hnode* mpNext; };
+struct hash_iterator_base {
+    hnode* mpNode; hnode** mpBucket;
+    hash_iterator_base(hnode* pNode, hnode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+struct hash_iterator : hash_iterator_base {
+    hash_iterator(hnode** pBucket) : hash_iterator_base(*pBucket, pBucket) {}
+    hnode* operator->() const { return mpNode; }
+    hash_iterator& operator++() {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    bool operator!=(const hash_iterator& x) const { return mpNode != x.mpNode; }
+};
+struct HashMap {                                             // eastl::hash_map<uint32_t, uint32_t>
+    uint32_t mHash; hnode** mpBucketArray; uint32_t mnBucketCount; uint32_t rest[5];
+    HashMap(const eastl::allocator& a = eastl::allocator()); // 0x005640f0
+    ~HashMap();                                              // 0x005534b0
+    pair<hash_iterator, bool> DoInsertValue(const pair<const uint32_t, uint32_t>& value, true_type); // 0x00421a50
+    pair<hash_iterator, bool> insert(const pair<const uint32_t, uint32_t>& value) { return DoInsertValue(value, true_type()); }
+    hash_iterator begin();                                   // 0x00564140
+    hash_iterator end() { ScratchSlots<6>(); return hash_iterator(mpBucketArray + mnBucketCount); }
+};
+void WritePillRecord(uint32_t a, uint32_t b);                // 0x00558d50, cdecl
+uint32_t EntityToResourceType(uint32_t modelType, int a);   // 0x004bbd20
+
+struct Entry { Key3 key; uint32_t rest[17]; };
+struct EntryVec { Entry* mpBegin; Entry* mpEnd; Entry* begin() { return mpBegin; } Entry* end() { return mpEnd; } };
+
+struct Owner {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void AddKey(const Key3& key);
+    virtual void SetKey(const Key3& key, int flags);
+    uint32_t pad04[4];
+    EntryVec mEntries;                                       // +0x14
+    uint32_t pad1c[0x74];
+    Tree mTreeA;                                             // +0x1ec
+    Tree mTreeB;                                             // +0x208
+    uint32_t mCompare224;
+    VecSet mIds;                                             // +0x228
+    bool HasChanged();                                       // 0x0055dfe0
+    bool Rebuild(bool bForce, bool bSkipQuery);
+};
+}
+
+// Local names only fix the /Od stack-slot order (cl orders a scope's locals by name); loop
+// variables are declared ahead of their loops because retail lays them out with the enclosing
+// block. ScratchSlots<N> in the inline stand-ins reproduce retail's unused inline-frame slots, and
+// insert_iterator_b::operator= is __forceinline because the /Ob1 size budget of this function
+// otherwise runs out before that site.
+// @ 0x0055e190
+bool rb::Owner::Rebuild(bool bForce, bool bSkipQuery) {
+    if (HasChanged() || bForce) {
+        copy(mTreeA.begin(), mTreeA.end(), inserter_a(mIds, mIds.begin()), input_iterator_tag());
+        copy(mTreeB.begin(), mTreeB.end(), inserter_b(mIds, mIds.begin()), input_iterator_tag());
+    }
     KeySet keys;
-    keys.sub_4b5980(&tag);
-    if (!vs.sub_526430()) {
-        if (!skipRebuild) {
-            KVec3 tmp;
-            tmp.sub_540470(&tag);
-            uint32_t count = (uint32_t)(vs.e - vs.b);
-            PSys ps;
-            ps.sub_55eae0(vs.b, count);
-            void* mgr = GetManager();
-            ((MgrQueryFn)(*(void***)mgr)[0x38 / 4])(mgr, &tmp, &ps, 0);
-            FUN_004f6b70(tmp.b, tmp.e);
-            Key3 last = { 0, 0, 0 };
-            for (Key3* k = tmp.b; k != tmp.e; ++k) {
-                if (k->c != 0 && (k->c != last.c || k->a != last.a)) {
-                    last = *k;
-                    uint32_t t = k->c;
-                    last.b = SP_EditorEntityToResourceType((t >> 16) & 0xff, 1);
-                    uint32_t res[2];
-                    keys.sub_4290c0(res, &last, false);
+    if (!mIds.empty()) {
+        if (!bSkipQuery) {
+            KeyVec x;
+            PaintQuery k(mIds.begin(), mIds.size());
+            GetPaintManager()->Query(&x, &k, 0);
+            sort(x.begin(), x.end());
+            Key3 u;
+            Key3* uz = x.mpBegin;
+            Key3* hd = x.mpEnd;
+            for (; uz != hd; ++uz) {
+                if (uz->c != 0 && (uz->c != u.c || uz->a.v != u.a.v)) {
+                    u = *uz;
+                    u.b = EntityToResourceType((GroupId(uz->c).v >> 16) & 0xff, 1);
+                    keys.insert(u);
                 }
             }
-            ps.v.sub_4e1bf0();
-            ps.vptr = (void**)0x13eb394;
-            tmp.sub_540520();
         }
-        for (uint32_t* e = vecBegin; e != vecEnd; e += 0x14) {
-            RangeU rg;
-            vs.sub_555980(&rg, e + 1);
-            uint32_t* p = (rg.lo != rg.hi) ? rg.lo : vs.e;
-            if (p != vs.e) {
-                uint32_t res[2];
-                keys.sub_4290c0(res, e, false);
-            }
+        Entry* eEnd = mEntries.begin();
+        Entry* e = mEntries.end();
+        for (; eEnd != e; ++eEnd) {
+            const Key3& key = eEnd->key;
+            if (mIds.find(key.b) != mIds.end())
+                keys.insert(key);
         }
-        vs.sub_4769b0(vs.b, vs.e);
+        mIds.clear();
     }
-    if (keys.size != 0) {
-        TreeIt ka, kb;
-        ka.sub_566c50(keys.aLeft);
-        kb.sub_566c50((uint32_t)&keys.aRight);
-        for (; ka.node != kb.node; ka.sub_422c50()) {
-            uint32_t* kp0 = ka.sub_564f50();
-            uint32_t* kp = kp0;
-            ((OwnerFn2)vptr[0x74 / 4])(this, kp, 0);
-            ((OwnerFn1)vptr[0x70 / 4])(this, kp);
+    if (!keys.empty()) {
+        key_iterator frf = keys.begin(), s = keys.end();
+        for (; frf != s; ++frf) {
+            const Key3& key = *frf;
+            SetKey(key, 0);
+            AddKey(key);
         }
-        HTab ht;
-        ht.sub_5640f0(&tag);
-        TreeIt cb, ce, d, f;
-        cb.sub_566c50(t1.left);
-        d.sub_5673e0(&cb);
-        ce.sub_566c50((uint32_t)&t1.anchor);
-        f.sub_5673e0(&ce);
-        for (; d.node != f.node; d.sub_422c50()) {
-            void* obj = (void*)d.sub_564f50()[1];
-            uint32_t second = ((ObjGetFn)(*(void***)obj)[0x14 / 4])(obj);
-            uint32_t first = ((ObjGetFn)(*(void***)obj)[0x10 / 4])(obj);
-            uint32_t kv[2] = { first, second };
-            uint32_t res[3];
-            ht.sub_421a50(res, kv, false);
+        HashMap hEnd;
+        const_iterator iEnd = mTreeA.begin(), itEnd = mTreeA.end();
+        for (; iEnd != itEnd; ++iEnd) {
+            Obj* obj = (*iEnd).second;
+            hEnd.insert(make_pair(obj->Get10(), obj->Get14()));
         }
-        TreeIt gb, ge, h, i;
-        gb.sub_566c50(t2.left);
-        h.sub_5673e0(&gb);
-        ge.sub_566c50((uint32_t)&t2.anchor);
-        i.sub_5673e0(&ge);
-        for (; h.node != i.node; h.sub_422c50()) {
-            void* obj = (void*)h.sub_564f50()[1];
-            uint32_t second = ((ObjGetFn)(*(void***)obj)[0x14 / 4])(obj);
-            uint32_t first = ((ObjGetFn)(*(void***)obj)[0x10 / 4])(obj);
-            uint32_t kv[2] = { first, second };
-            uint32_t res[3];
-            ht.sub_421a50(res, kv, false);
+        const_iterator it = mTreeB.begin(), jEnd = mTreeB.end();
+        for (; it != jEnd; ++it) {
+            Obj* obj = (*it).second;
+            hEnd.insert(make_pair(obj->Get10(), obj->Get14()));
         }
-        // iterator = {node, bucket}; end = first node of the bucket past the last
-        struct { uint32_t* n; uint32_t** b; } cur;
-        ht.sub_564140((uint32_t**)&cur);
-        uint32_t** endB = ht.buckets + ht.nBuckets;
-        uint32_t* endN = (uint32_t*)*endB;
-        while ((uint32_t*)cur.n != endN) {
-            SP_WritePillRecord(cur.n[0], cur.n[1]);
-            cur.n = (uint32_t*)cur.n[2];
-            while (!cur.n) { ++cur.b; cur.n = (uint32_t*)*cur.b; }
-        }
-        void* area = GetSaveArea(0x11ac19c);
-        ((AreaFn)(*(void***)area)[0x24 / 4])(area);
-        ht.sub_5534b0();
+        hash_iterator j = hEnd.begin(), ry = hEnd.end();
+        for (; j != ry; ++j)
+            WritePillRecord(j->first, j->second);
+        GetArea(0x11ac19c)->Flush();
     }
-    keys.sub_4e8a30(keys.aParent);
-    return 0;
+    return false;
 }
 
 // 0x0055eae0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0055eae0/s0055eae0.cpp

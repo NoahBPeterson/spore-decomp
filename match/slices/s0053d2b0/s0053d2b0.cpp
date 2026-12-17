@@ -6,18 +6,57 @@
 
 struct Entry4 { uint16_t mask; uint8_t edge; uint8_t pad; };
 
-struct Corner {                           // 4 bytes: x, y, z, w (stored by FUN_0053e190)
+struct Corner {                           // 4 bytes
     uint8_t v[4];
-    Corner* Set(uint8_t z, uint8_t y, uint8_t x, uint8_t w);   // 0x0053e190
+    Corner() {}
+    Corner(uint8_t a, uint8_t b, uint8_t c, uint8_t d)   // 0x0053e190 (out-of-line copy)
+    {
+        v[0] = c;
+        v[1] = b;
+        v[2] = a;
+        v[3] = d;
+    }
 };
 
-struct Face {                             // 0x20 bytes, built by FUN_0053e1d0
-    uint8_t idx, idxXor, bitA, bitB;
+__forceinline uint8_t Mask3(const Corner& p) { return (uint8_t)(p.v[0] | (p.v[1] << 1) | (p.v[2] << 2)); }
+
+struct Face {                             // 0x20 bytes
+    uint8_t idx;
+    uint8_t idxXor, bitA, bitB;
     uint8_t bits[4];
-    uint32_t normal;                      // +8
+    Corner normal;                        // +8
     uint8_t cornerMask, cornerCount, pad[2];
-    uint8_t c[4][4];                      // +0x10 corner coordinates
-    Face* Init(uint8_t index, uint32_t* a, uint32_t* b, uint32_t* c_, uint32_t* d, uint32_t* n);   // 0x0053e1d0
+    Corner c[4];                          // +0x10 corner coordinates
+    uint8_t Shift(uint8_t mask)           // 0x0053e3a0
+    {
+        uint8_t r = cornerMask & mask;
+        switch (idx) {
+        case 0: r <<= 1; break;
+        case 1: r >>= 1; break;
+        case 2: r <<= 2; break;
+        case 3: r >>= 2; break;
+        case 4: r <<= 4; break;
+        case 5: r >>= 4; break;
+        }
+        return r;
+    }
+    Face(uint8_t index, const Corner& a, const Corner& b, const Corner& c_, const Corner& d, const Corner& n)   // 0x0053e1d0
+        : idx(index), normal(n)
+    {
+        c[0] = a;
+        c[1] = b;
+        c[2] = c_;
+        c[3] = d;
+        bits[0] = 1 << Mask3(c[0]);
+        bits[1] = 1 << Mask3(c[1]);
+        bits[2] = 1 << Mask3(c[2]);
+        bits[3] = 1 << Mask3(c[3]);
+        cornerMask = bits[0] | bits[1] | bits[2] | bits[3];
+        cornerCount = Shift(cornerMask);
+        bitA = 1 << idx;
+        idxXor = idx ^ 1;
+        bitB = 1 << idxXor;
+    }
 };
 
 // Tables in .data/.rdata (declared extern: relocations are masked).
@@ -34,11 +73,25 @@ extern Entry4 g_entryA[64];               // 0x015e2928 (+2 = 0x015e292a)
 extern Entry4 g_entryB[64];               // 0x015e25f8
 extern Entry4 g_entryC[64];               // 0x015e2870
 
-int __cdecl Wrap(int v, int m, int* q);   // 0x0053e120: floor-mod
+inline int Wrap(int v, int m, int* q)     // 0x0053e120: floor-mod
+{
+    if (v >= 0) {
+        if (q)
+            *q = v / m;
+        return v % m;
+    } else {
+        if (q)
+            *q = -(-v / m + 1);
+        int r = -v % m;
+        if (r != 0)
+            r = m - r;
+        return r;
+    }
+}
 
-inline uint8_t Mask3(const uint8_t* p) { return (uint8_t)(p[0] | (p[1] << 1) | (p[2] << 2)); }
 
-struct AllocTag { AllocTag() {} };
+struct AllocBase {};
+struct AllocTag : AllocBase {};   // empty allocator argument
 struct Alloc1 {                          // 0xc bytes (mVec2's sits at +0x5c, mB at +0x68)
     Alloc1(const AllocTag& tag);         // 0x00429360
     uint32_t pad[3];
@@ -47,6 +100,9 @@ struct Alloc2 {                          // 0x14 bytes
     Alloc2(const AllocTag& tag);         // 0x00540470
     uint32_t pad[5];
 };
+struct VecB : Alloc2 {
+    VecB() : Alloc2(AllocTag()) {}
+};
 
 struct VecA {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
@@ -54,10 +110,14 @@ struct VecA {
     VecA(const AllocTag& tag) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(tag) {}
 };
 
-struct RefObj { int vtbl; int mRefCount; };
+struct RefObj {
+    int vtbl;
+    int mRefCount;
+    int AddRef() { return mRefCount++ + 1; }
+};
 struct RefPtr {
     RefObj* mpObject;
-    RefPtr() : mpObject(0) { if (mpObject) mpObject->mRefCount = mpObject->mRefCount + 1; }
+    RefPtr() : mpObject(0) { if (mpObject) mpObject->AddRef(); }
 };
 
 class cCreatureAbility {
@@ -77,60 +137,49 @@ public:
     uint32_t pad1c;
     VecA mVec1;                  // +0x20
     uint32_t pad38;
-    Alloc2 mA;                   // +0x3c
+    VecB mA;                     // +0x3c
     VecA mVec2;                  // +0x50
-    Alloc2 mB;                   // +0x68
-    Alloc2 mC;                   // +0x7c
+    VecB mB;                     // +0x68
+    VecB mC;                     // +0x7c
     RefPtr mRefA;                // +0x90
     RefPtr mRefB;                // +0x94
 };
 
+static const bool kFalse = false;
 // @ 0x0053d2b0
 cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
-    : mRate(rate), mInvRate(1.0f / rate), mVec1(AllocTag()), mA(AllocTag()), mVec2(AllocTag()),
-      mB(AllocTag()), mC(AllocTag())
+    : mRate(rate), mInvRate(1.0f / rate), mVec1(AllocTag()), mVec2(AllocTag())
 {
-    uint8_t unusedA[4] = { 3, 2, 1, 4 };
-    uint8_t unusedB[4] = { 3, 2, 1, 0 };
-    uint8_t unusedC[4] = { 1, 2, 3, 0 };
+    uint8_t permA[4] = { 3, 2, 1, 4 };
+    uint8_t orderB[4] = { 3, 2, 1, 0 };
+    uint8_t tableC[4] = { 1, 2, 3, 0 };
 
-    uint8_t f0a[4] = { 0, 0, 0, 0 }, f0b[4] = { 0, 1, 0, 0 }, f0c[4] = { 0, 1, 1, 0 }, f0d[4] = { 0, 0, 1, 0 }, f0n[4] = { 0xff, 0, 0, 0 };
-    uint8_t f1a[4] = { 1, 0, 0, 0 }, f1b[4] = { 1, 1, 0, 0 }, f1c[4] = { 1, 1, 1, 0 }, f1d[4] = { 1, 0, 1, 0 }, f1n[4] = { 1, 0, 0, 0 };
-    uint8_t f2a[4] = { 0, 0, 0, 0 }, f2b[4] = { 0, 0, 1, 0 }, f2c[4] = { 1, 0, 1, 0 }, f2d[4] = { 1, 0, 0, 0 }, f2n[4] = { 0, 0xff, 0, 0 };
-    uint8_t f3a[4] = { 0, 1, 0, 0 }, f3b[4] = { 0, 1, 1, 0 }, f3c[4] = { 1, 1, 1, 0 }, f3d[4] = { 1, 1, 0, 0 }, f3n[4] = { 0, 1, 0, 0 };
-    uint8_t f4a[4] = { 0, 0, 0, 0 }, f4b[4] = { 1, 0, 0, 0 }, f4c[4] = { 1, 1, 0, 0 }, f4d[4] = { 0, 1, 0, 0 }, f4n[4] = { 0, 0, 0xff, 0 };
-    uint8_t f5a[4] = { 0, 0, 1, 0 }, f5b[4] = { 1, 0, 1, 0 }, f5c[4] = { 1, 1, 1, 0 }, f5d[4] = { 0, 1, 1, 0 }, f5n[4] = { 0, 0, 1, 0 };
+    FaceTable localFaces = { {
+        Face(0, Corner(0, 0, 0, 0), Corner(0, 1, 0, 0), Corner(1, 1, 0, 0), Corner(1, 0, 0, 0), Corner(0, 0, 0xff, 0)),
+        Face(1, Corner(0, 0, 1, 0), Corner(0, 1, 1, 0), Corner(1, 1, 1, 0), Corner(1, 0, 1, 0), Corner(0, 0, 1, 0)),
+        Face(2, Corner(0, 0, 0, 0), Corner(1, 0, 0, 0), Corner(1, 0, 1, 0), Corner(0, 0, 1, 0), Corner(0, 0xff, 0, 0)),
+        Face(3, Corner(0, 1, 0, 0), Corner(1, 1, 0, 0), Corner(1, 1, 1, 0), Corner(0, 1, 1, 0), Corner(0, 1, 0, 0)),
+        Face(4, Corner(0, 0, 0, 0), Corner(0, 0, 1, 0), Corner(0, 1, 1, 0), Corner(0, 1, 0, 0), Corner(0xff, 0, 0, 0)),
+        Face(5, Corner(1, 0, 0, 0), Corner(1, 0, 1, 0), Corner(1, 1, 1, 0), Corner(1, 1, 0, 0), Corner(1, 0, 0, 0)),
+    } };
+    g_faces = localFaces;
 
-    FaceTable faces;
-    faces.f[0].Init(0, (uint32_t*)f0a, (uint32_t*)f0b, (uint32_t*)f0c, (uint32_t*)f0d, (uint32_t*)f0n);
-    faces.f[1].Init(1, (uint32_t*)f1a, (uint32_t*)f1b, (uint32_t*)f1c, (uint32_t*)f1d, (uint32_t*)f1n);
-    faces.f[2].Init(2, (uint32_t*)f2a, (uint32_t*)f2b, (uint32_t*)f2c, (uint32_t*)f2d, (uint32_t*)f2n);
-    faces.f[3].Init(3, (uint32_t*)f3a, (uint32_t*)f3b, (uint32_t*)f3c, (uint32_t*)f3d, (uint32_t*)f3n);
-    faces.f[4].Init(4, (uint32_t*)f4a, (uint32_t*)f4b, (uint32_t*)f4c, (uint32_t*)f4d, (uint32_t*)f4n);
-    faces.f[5].Init(5, (uint32_t*)f5a, (uint32_t*)f5b, (uint32_t*)f5c, (uint32_t*)f5d, (uint32_t*)f5n);
-    g_faces = faces;
-
-    CornerTable corners;
-    corners.c[0].v[0] = 0; corners.c[0].v[1] = 0; corners.c[0].v[2] = 0; corners.c[0].v[3] = 0;
-    corners.c[1].v[0] = 1; corners.c[1].v[1] = 0; corners.c[1].v[2] = 0; corners.c[1].v[3] = 0;
-    corners.c[2].v[0] = 0; corners.c[2].v[1] = 1; corners.c[2].v[2] = 0; corners.c[2].v[3] = 0;
-    corners.c[3].v[0] = 1; corners.c[3].v[1] = 1; corners.c[3].v[2] = 0; corners.c[3].v[3] = 0;
-    corners.c[4].Set(1, 0, 0, 0);
-    corners.c[5].Set(1, 0, 1, 0);
-    corners.c[6].Set(1, 1, 0, 0);
-    corners.c[7].Set(1, 1, 1, 0);
-    g_cornerTable = corners;
+    CornerTable tmpCorners = { {
+        Corner(0, 0, 0, 0), Corner(0, 0, 1, 0), Corner(0, 1, 0, 0), Corner(0, 1, 1, 0),
+        Corner(1, 0, 0, 0), Corner(1, 0, 1, 0), Corner(1, 1, 0, 0), Corner(1, 1, 1, 0),
+    } };
+    g_cornerTable = tmpCorners;
 
     uint32_t i;
     for (i = 0; i < 0x40; i++)
         g_edgeLut[i] = 0xff;
 
     for (i = 0; i < 0xc; i++) {
-        uint8_t a = g_edgeCorners[i * 2];
+        uint8_t ca = g_edgeCorners[i * 2];
         uint8_t b = g_edgeCorners[i * 2 + 1];
-        uint8_t id = (a < b) ? (uint8_t)(i << 1) : (uint8_t)((i << 1) | 1);
-        g_edgeLut[a * 8 + b] = id;
-        g_edgeLut[b * 8 + a] = id ^ 1;
+        uint8_t id = (ca < b) ? (i << 1) : ((i << 1) | 1);
+        g_edgeLut[ca * 8 + b] = id;
+        g_edgeLut[b * 8 + ca] = id ^ 1;
     }
 
     for (i = 0; i < 0xc; i++) {
@@ -143,46 +192,40 @@ cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
 
     for (i = 0; i < 6; i++) {
         Face* face = g_faces.f + i;
-        int step = (i & 1) ? 1 : -1;
+        int dir = (i & 1) ? 1 : -1;
         for (int j = 0; j < 4; j++) {
-            int c0 = Wrap(step * 0 + j, 4, 0);
-            int c1 = Wrap(j + step, 4, 0);
-            int c2 = Wrap(j + step * 2, 4, 0);
-            int c3 = Wrap(step * 3 + j, 4, 0);
-            uint8_t e01 = g_edgeLut[Mask3(face->c[c0]) * 8 + Mask3(face->c[c1])];
-            uint8_t e21 = g_edgeLut[Mask3(face->c[c2]) * 8 + Mask3(face->c[c1])];
-            uint8_t e32 = g_edgeLut[Mask3(face->c[c3]) * 8 + Mask3(face->c[c2])];
-            uint8_t e03 = g_edgeLut[Mask3(face->c[c0]) * 8 + Mask3(face->c[c3])];
-            g_entryA[e01].edge = e21;
-            g_entryA[e01].mask = (uint16_t)(1 << (e21 >> 1));
-            g_entryB[e01].edge = e32;
-            g_entryB[e01].mask = (uint16_t)(1 << (e32 >> 1));
-            g_entryC[e01].edge = e03;
-            g_entryC[e01].mask = (uint16_t)(1 << (e03 >> 1));
+            int i0 = Wrap(dir * 0 + j, 4, 0);
+            int i1 = Wrap(j + dir, 4, 0);
+            int i2 = Wrap(j + dir * 2, 4, 0);
+            int p3 = Wrap(dir * 3 + j, 4, 0);
+            uint8_t e01 = g_edgeLut[Mask3(face->c[i0]) * 8 + Mask3(face->c[i1])];
+            uint8_t e1 = g_edgeLut[Mask3(face->c[i2]) * 8 + Mask3(face->c[i1])];
+            uint8_t e2 = g_edgeLut[Mask3(face->c[p3]) * 8 + Mask3(face->c[i2])];
+            uint8_t eD = g_edgeLut[Mask3(face->c[i0]) * 8 + Mask3(face->c[p3])];
+            g_entryA[e01].edge = e1;
+            g_entryA[e01].mask = (uint16_t)(1 << (e1 >> 1));
+            g_entryB[e01].edge = e2;
+            g_entryB[e01].mask = (uint16_t)(1 << (e2 >> 1));
+            g_entryC[e01].edge = eD;
+            g_entryC[e01].mask = (uint16_t)(1 << (eD >> 1));
         }
     }
 
     for (uint32_t k = 0; k < 0x100; k++) {
         uint16_t acc = 0;
         uint16_t bit = 1;
-        for (uint32_t j = 0; j < 0xc; j++, bit = (uint16_t)(bit << 1)) {
-            uint8_t b5 = g_cornerBit[j * 2] & k;
-            uint8_t b3 = g_cornerBit[j * 2 + 1] & k;
-            if ((b5 != 0 && b3 == 0) || (b5 == 0 && b3 != 0))
-                acc = acc | bit;
+        for (uint32_t j = 0; j < 0xc; j++, bit <<= 1) {
+            uint8_t hasA = g_cornerBit[j * 2] & k;
+            uint8_t hasB = g_cornerBit[j * 2 + 1] & k;
+            if ((hasA != 0 && hasB == 0) || (hasA == 0 && hasB != 0))
+                acc |= bit;
         }
         g_edgeMaskTable[k] = acc;
     }
-}
-// --- equivalence checker address annotations
-
-// --- equivalence checker address annotations (dummy declarations) ---
-namespace __equiv_ann {
-struct Alloc2 {
-    Alloc2(int&); // 0x00540470
-};
-struct A0x162002d1 {
-    void Set(unsigned char, unsigned char, unsigned char, unsigned char); // 0x0053e190
-    void Init(unsigned char, unsigned int*, unsigned int*, unsigned int*, unsigned int*, unsigned int*); // 0x0053e1d0
-};
+    (void)0;
+    (void)0;
+    (void)0;
+    if (kFalse) {}
+    if (kFalse) {}
+    if (kFalse) {}
 }

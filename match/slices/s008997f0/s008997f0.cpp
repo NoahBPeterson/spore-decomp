@@ -82,60 +82,87 @@ struct Vec8 : EastlVecBase {
     void DoInsertValueN(T8* position, unsigned count, const T8* value);
 };
 
+// Typed view of the header for the eastl DoInsertValues body below.
+struct TypedAlloc {
+    virtual void  Slot0();
+    virtual void  Slot4();
+    virtual void* Allocate(unsigned n, int flags, void* arena);   // +0x08
+    virtual void  Deallocate(void* p, unsigned n);                 // +0x0c
+};
+template <class T> struct TypedVec {
+    T*          mpBegin;      // +0x00
+    T*          mpEnd;        // +0x04
+    T*          mpCapacity;   // +0x08
+    TypedAlloc* mpAllocator;  // +0x0c
+    void*       mpArena;      // +0x10
+};
+struct T8It { T8* mpCurrent; T8It() : mpCurrent(0) {} };
+struct T8NotTrivial {};
+T8It T8UninitCopyImpl(const T8* first, const T8* last, T8* dest, T8NotTrivial);  // 0x0076ffd0
+T8*  T8UninitCopyPtr(const T8* first, const T8* last, T8* dest);                 // 0x0099efa0
+void T8CopyBackward(T8* first, T8* last, T8* resultEnd);                         // 0x0073fe50
+void T8Fill(T8* first, T8* last, const T8* value);                               // 0x00a52da0
+void T8UninitFillN(T8* dest, unsigned n, const T8* value);                       // 0x006ac440
+static __forceinline T8* TUninitCopy(T8* first, T8* last, T8* dest)
+{
+    T8NotTrivial tag;
+    const T8It i(T8UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline T8* TUninitCopyPtr(T8* const& first, T8* const& last, T8* dest) { return T8UninitCopyPtr(first, last, dest); }
+static __forceinline void TCopyBackward(T8* first, T8* last, T8* d) { T8CopyBackward(first, last, d); }
+static __forceinline void TFill(T8* first, T8* last, const T8* v) { T8Fill(first, last, v); }
+static __forceinline void TUninitFillN(T8* dest, unsigned n, const T8* v) { T8UninitFillN(dest, n, v); }
+
+template <class T>
+static __forceinline void TPlacementFillN(T* dest, unsigned n, const T& value)
+{
+    for (; n > 0; --n, ++dest)
+        if (dest)
+            *dest = value;
+}
+
+template <class T>
+static __forceinline void TDoInsertValues(TypedVec<T>* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                TUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                TCopyBackward(position, pEnd - n, pEnd);
+                TFill(position, position + n, &temp);
+            } else {
+                TUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                TUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                TFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)self->mpAllocator->Allocate(nNewSize * sizeof(T), 0, self->mpArena) : 0;
+        T* pNewEnd = TUninitCopyPtr(self->mpBegin, position, pNewData);
+        TPlacementFillN(pNewEnd, n, value);
+        pNewEnd = TUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin)
+            self->mpAllocator->Deallocate(self->mpBegin, (unsigned)(self->mpCapacity - self->mpBegin) * sizeof(T));
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00899ae0
 void Vec8::DoInsertValueN(T8* position, unsigned count, const T8* value)
 {
-    unsigned have = (unsigned)(mpEnd - mpBegin) >> 3;
-    if (have < count) {
-        // --- grow path ----------------------------------------------------
-        unsigned oldCount = (unsigned)(mpEnd - mpBegin) >> 3;
-        unsigned cap2 = oldCount * 2;
-        if (oldCount == 0)
-            cap2 = 1;
-        unsigned want = oldCount + count;
-        if (cap2 > want)
-            want = cap2;
-        void* mem = 0;
-        if (want != 0)
-            mem = VecAllocate(this, want * 8);
-        void* q = UninitCopy8(mpBegin, position, mem);
-        for (unsigned i = count; i != 0; --i) {
-            if (q != 0) {
-                ((u32*)q)[0] = *(const u32*)value;
-                ((u32*)q)[1] = ((const u32*)value)[1];
-            }
-            q = (char*)q + 8;
-        }
-        void* out = UninitCopy8(position, mpEnd, (char*)mem + count * 8);
-        if (mpBegin != 0)
-            VecDeallocate(this, mpBegin, (unsigned)((mpEnd - mpBegin) >> 3) * 8);
-        mpBegin = (char*)mem;
-        mpEnd = (char*)out;
-        mpCap = (char*)mem + want * 8;
-        return;
-    }
-    if (count == 0)
-        return;
-
-    // --- in-place path ----------------------------------------------------
-    T8 local = *value;
-    unsigned tail = (unsigned)((char*)mpEnd - (char*)position) >> 3;
-    if (tail <= count) {
-        unsigned add = count - tail;
-        GrowFill8(mpEnd, (void*)add, &local);
-        mpEnd += add * 8;
-        Copy8((void*)0, position, (char*)mpEnd - add * 8, mpEnd, (void*)0);
-        mpEnd += tail * 8;
-        CopyBackward8((char*)position, (char*)position + add * 8, mpEnd);
-        SeqCopy8((char*)position, (char*)position + add * 8, (char*)position + tail * 8, &local, (void*)0);
-        return;
-    }
-    unsigned shift = count * 8;
-    char* cut = mpEnd - shift;
-    Copy8((void*)0, cut, mpEnd, mpEnd, (void*)0);
-    mpEnd += shift;
-    CopyBackward8((char*)position, cut, mpEnd);
-    SeqCopy8(position, (char*)position + shift, mpEnd, &local, (void*)0);
+    TDoInsertValues((TypedVec<T8>*)this, position, count, *value);
 }
 
 // ---------------------------------------------------------------------------
@@ -145,54 +172,81 @@ struct Vec16 : EastlVecBase {
     void DoInsertValueN(E16* position, unsigned count, const E16* value);
 };
 
+struct E16It { E16* mpCurrent; E16It() : mpCurrent(0) {} };
+struct E16NotTrivial {};
+E16It E16UninitCopyImpl(const E16* first, const E16* last, E16* dest, E16NotTrivial);   // 0x007f1890
+void  E16UninitFillNImpl(E16* dest, unsigned n, const E16* value, E16NotTrivial);        // 0x0088f820
+E16*  E16UninitCopyPtr(const E16* first, const E16* last, E16* dest);                    // 0x00c7ea30
+void  E16CopyBackwardT(E16* first, E16* last, E16* resultEnd);                          // 0x00edba80
+void  E16FillT(E16* first, E16* last, const E16* value);                                 // 0x00898580
+void* E16EastlAllocate(unsigned n, const char* name, int flags, int x, const char* file, int line);   // 0x00f473a0
+void  E16EastlFree(void* p);                                                             // 0x00f47380
+extern const char E16AllocName[];   // 0x013f2150
+extern const char E16AllocFile[];   // 0x013ebb38 (EASTL allocator.h path)
+static __forceinline E16* TUninitCopy(E16* first, E16* last, E16* dest)
+{
+    E16NotTrivial tag;
+    const E16It i(E16UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline E16* TUninitCopyPtr(E16* first, E16* last, E16* dest) { return E16UninitCopyPtr(first, last, dest); }
+static __forceinline void TCopyBackward(E16* first, E16* last, E16* d) { E16CopyBackwardT(first, last, d); }
+static __forceinline void TFill(E16* first, E16* last, const E16* v) { E16FillT(first, last, v); }
+static __forceinline void TUninitFillN(E16* dest, unsigned n, const E16* v)
+{
+    E16NotTrivial tag;
+    E16UninitFillNImpl(dest, n, v, tag);
+}
+
+// eastl vector with the default EASTL allocator and an inline buffer at +0x10.
+template <class T> struct PoolVec {
+    T*    mpBegin;      // +0x00
+    T*    mpEnd;        // +0x04
+    T*    mpCapacity;   // +0x08
+    void* mAllocator;   // +0x0c
+    T*    mpPool;       // +0x10
+};
+template <class T>
+static __forceinline void TDoInsertValuesPool(PoolVec<T>* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                TUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                TCopyBackward(position, pEnd - n, pEnd);
+                TFill(position, position + n, &temp);
+            } else {
+                TUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                TUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                TFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)E16EastlAllocate(nNewSize * sizeof(T), E16AllocName, 0, 0, E16AllocFile, 0xd1) : 0;
+        T* pNewEnd = TUninitCopyPtr(self->mpBegin, position, pNewData);
+        TUninitFillN(pNewEnd, n, &value);
+        pNewEnd = TUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPool)
+            E16EastlFree(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00899e10
 void Vec16::DoInsertValueN(E16* position, unsigned count, const E16* value)
 {
-    unsigned have = (unsigned)(mpEnd - mpBegin) >> 4;
-    if (have < count) {
-        unsigned oldCount = (unsigned)(mpEnd - mpBegin) >> 4;
-        unsigned cap2 = oldCount * 2;
-        if (oldCount == 0)
-            cap2 = 1;
-        unsigned want = oldCount + count;
-        if (cap2 > want)
-            want = cap2;
-        void* mem = 0;
-        if (want != 0)
-            mem = E16Allocate((void*)(want << 4));
-        void* out = E16MoveElements(mpBegin, position, mem);
-        E16FillN(out, (void*)count, value, position);
-        void* out2 = E16MoveElements(position, mpEnd, (char*)out + count * 16);
-        if (mpBegin != 0) {
-            if (mpBegin != mpAlloc[3])
-                E16Deallocate(mpBegin);
-        }
-        mpBegin = (char*)mem;
-        mpEnd = (char*)out2;
-        mpCap = (char*)mem + want * 16;
-        return;
-    }
-    if (count == 0)
-        return;
-
-    E16 local = *value;
-    unsigned tail = (unsigned)((char*)mpEnd - (char*)position) >> 4;
-    if (tail <= count) {
-        unsigned add = count - tail;
-        E16FillN(mpEnd, (void*)add, &local, position);
-        mpEnd += add * 16;
-        E16UninitCopy((void*)0, position, (char*)mpEnd - add * 16, mpEnd, (void*)0);
-        mpEnd += tail * 16;
-        E16CopyBackward((char*)position, (char*)position + add * 16, mpEnd);
-        E16Fill((char*)position, (char*)position + add * 16, &local);
-        return;
-    }
-    unsigned shift = count * 16;
-    char* cut = mpEnd - shift;
-    E16UninitCopy((void*)0, cut, mpEnd, mpEnd, (void*)0);
-    mpEnd += shift;
-    E16CopyBackward((char*)position, cut, mpEnd);
-    E16Fill(position, cut, &local);
+    TDoInsertValuesPool((PoolVec<E16>*)this, position, count, *value);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,1 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s0053c6f0/s0053c6f0.cpp  ?Execute@cPaintCopyVar@@QAEXAAVcArguments@ArgScript@EA@@@Z  0053c6f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0053c6f0/s0053c6f0.cpp  ?Execute@cPaintAddVary@@QAEXAAVcArguments@ArgScript@EA@@PAPBDH@Z  0053c930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

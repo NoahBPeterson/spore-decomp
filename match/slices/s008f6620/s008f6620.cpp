@@ -559,7 +559,8 @@ void CSSParser::ParseMargin(PropertyList* pList)
     for (; count < 4; count++) {
         if (mToken == TokenIdent && wcscmp(L"auto", mReader.mMatchText.mpBegin) == 0) {
             Advance();
-            lengths[count] = Length(0.0f, Unit_Auto);
+            lengths[count].mValue = 0.0f;
+            lengths[count].mUnits = Unit_Auto;
         } else if (!MatchLength(&lengths[count])) {
             break;
         }
@@ -568,7 +569,7 @@ void CSSParser::ParseMargin(PropertyList* pList)
             Advance();
         }
     }
-    SetEdgeProperties(pList, lengths, count, Setter(0x8f29b0));
+    SetEdgeProperties(pList, lengths, count, Setter((int)FUN_008f29b0));
 }
 
 // @ 0x008f7610

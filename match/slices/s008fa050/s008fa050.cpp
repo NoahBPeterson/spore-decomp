@@ -84,8 +84,11 @@ public:
     Property* mpFirst;  // +0x0
 };
 
+extern "C" void* __cdecl memset(void*, int, size_t);
+#pragma intrinsic(memset)
 class PropertyCollection {  // size 0x8
 public:
+    PropertyCollection() { memset(this, 0, sizeof(*this)); }
     PropertyList mpProperties[2];  // +0x0
 };
 
@@ -149,10 +152,10 @@ class Selector {  // size 0x8
 public:
     void Append(Selector* pSelector);  // 0x008f9fa0 (out of line in retail; cl turned the recursion into a loop)
     void AppendInline(Selector* pSelector) {
-        if (mpNext)
-            mpNext->Append(pSelector);
-        else
+        if (!mpNext)
             mpNext = pSelector;
+        else
+            mpNext->Append(pSelector);
     }
 
     const void* mpVTable;  // +0x0
@@ -162,7 +165,7 @@ public:
 // Element-name selector, built by Stylesheet::AddRule.
 class TypeSelector : public Selector {  // size 0x10
 public:
-    TypeSelector(const wchar_t* pName) : mpName(pName) { mpNext = 0; mpVTable = g_14399dc; }
+    TypeSelector(const wchar_t* pName) { mpNext = 0; mpVTable = g_14399dc; mpName = pName; }
     const wchar_t* mpName;  // +0x8
     uint32_t mUnknownC;     // +0xc (not set by the ctor)
 };
@@ -170,7 +173,7 @@ public:
 // Descendant-of selector.
 class ParentSelector : public Selector {  // size 0x10
 public:
-    ParentSelector(Selector* pParent) : mpParentSelectors(pParent) { mpNext = 0; mpVTable = g_1439a0c; }
+    ParentSelector(Selector* pParent) { mpNext = 0; mpVTable = g_1439a0c; mpParentSelectors = pParent; }
     Selector* mpParentSelectors;  // +0x8
     uint32_t mUnknownC;           // +0xc
 };
@@ -178,7 +181,7 @@ public:
 // Pseudo-class selector such as :link/:visited/:hover/:active.
 class PseudoClassSelector : public Selector {  // size 0x10
 public:
-    PseudoClassSelector(int pseudoClass) : mPseudoClass(pseudoClass) { mpNext = 0; mpVTable = g_1439a00; }
+    PseudoClassSelector(int pseudoClass) { mpNext = 0; mpVTable = g_1439a00; mPseudoClass = pseudoClass; }
     int mPseudoClass;    // +0x8
     uint32_t mUnknownC;  // +0xc
 };

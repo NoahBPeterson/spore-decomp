@@ -1006,8 +1006,8 @@ int IsFigure(sfntClass* t, uint16 code)
     int32 n;
 
     if (t->T1 != NULL) {
-        int32 v = t->T1->codes[code] - 0x30;
-        return (uint16)v <= 9;
+        uint16 c = t->T1->codes[code];
+        return c >= '0' && c <= '9';
     }
     if (t->T2 != NULL && t->CFF.length == 0) {
         for (i = 0x30; i < 0x3a; i++) {
@@ -1017,8 +1017,8 @@ int IsFigure(sfntClass* t, uint16 code)
         return 0;
     }
     if (t->PFR != NULL) {
-        int32 v = t->PFR->cmap[code].code - 0x30;
-        return (uint16)v <= 9;
+        uint16 c = t->PFR->cmap[code].code;
+        return c >= '0' && c <= '9';
     }
     ff_LoadCMAP(t);
     if (t->cmap != NULL) {

@@ -223,21 +223,7 @@ void cAppModeEditorBase::SetupCameraUI()
 // ---------------------------------------------------------------------------
 #include <intrin.h>
 #include <xmmintrin.h>
-
-inline int RoundToInt(float f) {                  // cvtss2si, as the original's asm helper
-    int r;
-    __asm {
-        movss xmm0, f
-        cvtss2si eax, xmm0
-        mov r, eax
-    }
-    return r;
-}
-inline int FloorToInt(float f) {
-    int i = RoundToInt(f);
-    int j = i - 1;
-    return (f < (float)i) ? j : i;
-}
+#include "sse_helpers.h"
 
 extern int g_defaultInt;                          // 0x015d1160
 struct EProperty {                                // EA::Property entry (flags +0x10, type +0x12)
@@ -296,7 +282,7 @@ void cAppModeEditorBase::SetEconomyValue()
     else Field<IEconTarget>(this, 0x434)->Set(3, 0x7fffffff);
     float f = Value<float>(this, 0x2ec);
     if (f > 0.0f)
-        Field<IEconTarget>(this, 0x434)->Set(4, FloorToInt(f));
+        Field<IEconTarget>(this, 0x434)->Set(4, SseFloorToInt(Value<float>(this, 0x2ec)));
     else
         Field<IEconTarget>(this, 0x434)->Set(4, 0x7fffffff);
     v = Value<int>(this, 0x2e8);

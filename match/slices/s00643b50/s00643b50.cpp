@@ -212,11 +212,13 @@ void Hub3::Request(const Entry* e, char flag) {
                 obj->v1(e);
                 AddResource((const Key3*)e, obj);
             }
-            if (obj) obj->Release();
+        } else {
+            AT(VecE, 0x78).push_back(*e);
             return;
         }
-        AT(VecE, 0x78).push_back(*e);
     }
+    // the already-loaded exit shares the release tail (obj is still null there)
+    if (obj) obj->Release();
 }
 
 // ---- list-node helpers (pool-backed list at +0x8c) ----

@@ -478,8 +478,8 @@ bool cSystemTuning::SelectAudioObject(SelectParams* sel, void** out) {
 bool cSystemTuning::DoCommand(AudioCommand* cmd) {
     switch (cmd->GetType()) {
     case 0x435e22d: {
-        uint32_t a = 0;
         void* v = 0;
+        uint32_t a = 0;
         cmd->GetUint32(0x435e384, &a);
         cmd->GetVoidPtr(0x435e315, &v);
         if (a != 0 && v != 0)
@@ -490,9 +490,7 @@ bool cSystemTuning::DoCommand(AudioCommand* cmd) {
         cmd->GetUint32(0x433911b, &m15bc3c);
         return SysDoCommand(cmd);
     case 0x5c2b8a3: {
-        if (cmd->GetParent() == 0) {
-            ReadPolyphonyCounters();
-        } else {
+        if (cmd->GetParent() != 0) {
             uint32_t count = 0;
             uint32_t key;
             uint32_t spare;
@@ -518,6 +516,8 @@ bool cSystemTuning::DoCommand(AudioCommand* cmd) {
                 }
                 entry = cmd->EnumParameter(&count, &key, &spare, &kind);
             }
+        } else {
+            ReadPolyphonyCounters();
         }
         return SysDoCommand(cmd);
     }

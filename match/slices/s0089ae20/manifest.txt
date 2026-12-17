@@ -1,0 +1,1 @@
+slices/s0089ae20/s0089ae20.cpp  ?assign@Vec16@@QAEXPAURec16@@0H@Z  0089ae20  /O2 /MD /Gy /TP /arch:SSE /fp:fast

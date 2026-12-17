@@ -332,7 +332,7 @@ struct HTbl {
     void   FindSmall(FindSmallResult* out, const uint32_t* key);            // 0x00db4780
     void   InsertSmall(SmallNode** pos, const void* value, bool flag);      // 0x00ad9370
     void   insertEntry(void* out, const void* value, NameInsertTag tag);            // 0x00ad9090
-    Iter*  erase(Iter* out, SimNode* node, SimNode** bucket);               // 0x00adc970
+    Iter   erase(Iter i);                                                   // 0x00adc970
     IterA* eraseA(IterA* out, BigNode* node, BigNode** bucket);             // 0x00adc9f0
 
     void   clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnSize = 0; }
@@ -486,27 +486,32 @@ uint32_t* Sub10::GetValue(uint32_t* key)
 }
 
 // @ 0x00adc970
-Iter* HTbl::erase(Iter* out, SimNode* node, SimNode** bucket)
+Iter HTbl::erase(Iter i)
 {
-    out->mpBucket = bucket;
-    out->mpNode = node->mpNext;
-    while (!out->mpNode) {
-        ++out->mpBucket;
-        out->mpNode = *out->mpBucket;
-    }
-    if (*bucket == node) {
-        *bucket = node->mpNext;
+    Iter iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (!iNext.mpNode)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    SimNode* const pNode = i.mpNode;
+    SimNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        SimNode* prev = *bucket;
-        while (prev->mpNext != node)
-            prev = prev->mpNext;
-        prev->mpNext = node->mpNext;
+        SimNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    if (node->mpValue)
-        node->mpValue->Release();
-    operator_delete(node);
+    IRef* v = pNode->mpValue;
+    if (v)
+        v->Release();
+    operator_delete(pNode);
     --mnSize;
-    return out;
+    return iNext;
 }
 
 extern char g_145b2f8[];
