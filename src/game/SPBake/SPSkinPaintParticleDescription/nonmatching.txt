@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00539130 20 cSPSkinPaintParticlecurveCommand::Execute complete; slot order + original has a dead `xor edx,edx;jne` block after the random-flag if [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#2 return target, ret#2 eax]
