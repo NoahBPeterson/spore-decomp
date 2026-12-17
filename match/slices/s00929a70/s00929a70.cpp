@@ -215,26 +215,19 @@ bool Update()
     return true;
 }
 
-// 0x929bf0
+// @ 0x00929bf0
 bool CallbackProcessor::Remove(Callback* cb)
 {
-    EA::Thread::Mutex* m = &mMutex;
-    m->Lock(&g_timeNone);
+    mMutex.Lock(&g_timeNone);
     unsigned n = (unsigned)(mEntries.e - mEntries.b);
-    unsigned i = 0;
-    if (n > 0) {
-        Entry* p = mEntries.b;
-        while (p->cb != cb) {
-            ++i;
-            ++p;
-            if (n <= i) {
-                m->Unlock();
-                return true;
-            }
+    Entry* b = mEntries.b;
+    for (unsigned i = 0; i < n; ++i) {
+        if (b[i].cb == cb) {
+            b[i].cb = 0;
+            break;
         }
-        mEntries.b[i].cb = 0;
     }
-    m->Unlock();
+    mMutex.Unlock();
     return true;
 }
 
