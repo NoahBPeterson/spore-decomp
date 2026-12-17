@@ -147,3 +147,5 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0dcb0@@YAMM@Z  00c0dcb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?ReleaseEffectRef@@YA_NPAI@Z  00c148a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1f580@cCreatureDataBlock@@QAEPAV1@PAX0@Z  00c1f580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?d9b0@CCB_s00c0_ce80@@QAEXXZ  00c0d9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0db80@@YAMMH@Z  00c0db80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -27,3 +27,7 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?EraseRange@cSlotVec@@QAEPAVtSlot@@PAV2@0@Z  00afc0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?EraseOne@cActionCircle@@QAE_NPAVtSlot@@@Z  00afc410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa290@@YAXPAV?$AutoRefCount_s00af_9aa0@VcInteractionAgent_s00af_9aa0@SP@@@EA@@0UAgentDistanceCompare@eastl@@@Z  00afa290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  _MedianOfThree_00afb430  00afb430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afb6a0@@YAXPAHHHHUDistCmp@@@Z  00afb6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afbfb0@@YAXPAH0UDistCmp_afbfb0@@@Z  00afbfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc500@@YAXPAH0HUDistCmp_afc500@@@Z  00afc500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

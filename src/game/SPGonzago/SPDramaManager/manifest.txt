@@ -71,3 +71,4 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50a40@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXXZ  00d50a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50e40@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXM@Z  00d50e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Method1540@Task@RT@@QAEXXZ  00d51540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?ShouldActivate@cMeteorStrikeEvent_s00d4_f2e0@SP@@QAE_NXZ  00d4ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

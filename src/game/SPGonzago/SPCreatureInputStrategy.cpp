@@ -205,6 +205,7 @@ struct string16 {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  unsigned mAllocator;
   ~string16() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin) delete[] mpBegin;
   }
@@ -599,7 +600,15 @@ struct Value {
         if (mRef.p) mRef.p->AddRef();
     }
 };
-extern "C" void FUN_00d2f880(Ref* first, int top, int hole, Value val);  // 0x00d2f880
+struct ValuePayload {
+    Cmp mCmp; float mF[4];
+    ValuePayload(const ValuePayload& o)
+    {
+        mCmp.px = o.mCmp.px; mCmp.py = o.mCmp.py; mCmp.pz = o.mCmp.pz;
+        mF[0] = o.mF[0]; mF[1] = o.mF[1]; mF[2] = o.mF[2]; mF[3] = o.mF[3];
+    }
+};
+extern "C" void FUN_00d2f880(Ref* first, int top, int hole, Ref ref, ValuePayload p);  // 0x00d2f880 (Value passed as ref + payload)
 // ---- items of slice s00d311b0 end
 
 // ---- items of slice s00d31a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1922,6 +1931,12 @@ namespace SP {
 struct SortCompare {
   float mFields[7];                  // +0x00 .. +0x18
   bool Less(const SortRef& a, const SortRef& b);   // 0x00d2f3c0
+  SortCompare() {}
+  SortCompare(const SortCompare& o) {
+    mFields[0] = o.mFields[0]; mFields[1] = o.mFields[1]; mFields[2] = o.mFields[2];
+    mFields[3] = o.mFields[3]; mFields[4] = o.mFields[4]; mFields[5] = o.mFields[5];
+    mFields[6] = o.mFields[6];
+  }
 };
 }
 namespace SP {
@@ -1981,35 +1996,6 @@ static void AdjustHeap(SortRef* first, int hole, int len, void* value, SortCompa
     }
   }
   AssignSortRef(first[hole], value);
-}
-}
-namespace SP {
-static SortRef* MedianOfThree(SortRef* a, SortRef* b, SortRef* c, SortCompare& comp) {
-  if (comp.Less(*b, *a)) {
-    if (comp.Less(*c, *b))
-      return b;
-    return comp.Less(*c, *a) ? c : a;
-  }
-  if (comp.Less(*c, *a))
-    return a;
-  return comp.Less(*c, *b) ? c : b;
-}
-}
-namespace SP {
-static SortRef* Partition(SortRef* first, SortRef* last, SortCompare& comp) {
-  SortRef* mid = first + (last - first) / 2;
-  SortRef* pivot = MedianOfThree(first, mid, last - 1, comp);
-  SwapSortRefs(*pivot, *(last - 1));
-  SortRef* p = last - 1;
-  SortRef* i = first;
-  for (SortRef* j = first; j < p; ++j) {
-    if (comp.Less(*j, *p)) {
-      SwapSortRefs(*i, *j);
-      ++i;
-    }
-  }
-  SwapSortRefs(*i, *p);
-  return i;
 }
 }
 // ---- items of slice s00d32fd0 end
@@ -2343,8 +2329,8 @@ void cStateMachineHost::LoadStateMachine(const char* name)
   IResourceManager* mgr = GetManager();
   {
     string16 tmp;
-    wchar_t* w = ConvertToString16(&tmp, name, -1)->mpBegin;
-    mgr->MakeKey(&key, w, 0x24a0e52, 0x24a4f5a);
+    string16& s = *ConvertToString16(&tmp, name, -1);
+    mgr->MakeKey(&key, s.mpBegin, 0x24a0e52, 0x24a4f5a);
   }
   void* rec = OpenRecordAsStream(&key, &stream);
   gScriptParser->Reset();
@@ -2940,22 +2926,45 @@ void FUN_00d31840(Ref* first, int top, int len, int hole, Value val)
         }
         first[hole] = first[idx];
     }
-    if (len == idx) {
+    if (idx == len) {
         first[hole] = first[idx - 1];
         hole = idx - 1;
     }
-    FUN_00d2f880(first, top, hole, val);
+    FUN_00d2f880(first, top, hole, val.mRef, *(ValuePayload*)&val.mCmp);
 }
 
+void FUN_00d31980(Ref* first, Ref* last, Prior val); // 0x00d31980, the old view for the callers
+// the by-value comparator: seven floats with a memberwise copy ctor
+struct Cmp_d31980 {
+    float mF[7];
+    Cmp_d31980(const Cmp_d31980& c)
+        { mF[0] = c.mF[0]; mF[1] = c.mF[1]; mF[2] = c.mF[2]; mF[3] = c.mF[3]; mF[4] = c.mF[4]; mF[5] = c.mF[5]; mF[6] = c.mF[6]; }
+};
+struct Ref_d31980 {
+    HeapObj* mpObject;
+    Ref_d31980(const Ref_d31980& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d31980() { if (mpObject) mpObject->Release(); }
+    Ref_d31980& operator=(const Ref_d31980& x) { return operator=(x.mpObject); }
+    Ref_d31980& operator=(HeapObj* pObject) {
+        if (pObject != mpObject) {
+            HeapObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+void FUN_00d31840(Ref_d31980* first, int topPosition, int heapSize, int position, Ref_d31980 value, Cmp_d31980 compare); // 0x00d31840 eastl::adjust_heap
 // @ 0x00d31980
-void FUN_00d31980(Ref* first, Ref* last, Prior val)
+void FUN_00d31980(Ref_d31980* first, Ref_d31980* last, Cmp_d31980 compare)
 {
-    Ref tmp(*(last - 1));
-
+    // eastl::pop_heap
+    const Ref_d31980 tempBottom(*(last - 1));
     *(last - 1) = *first;
-
-    FUN_00d31840(first, 0, (int)(last - first) - 1, 0, Value(val, tmp.p));
+    FUN_00d31840(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+
 
 // @ 0x00d31a70
 namespace SP {
@@ -3317,21 +3326,34 @@ void cCreatureModeInputStrategy_s00d3_2330::Update(uint32_t dtBits)
 }
 }  // namespace SP
 
-// @ 0x00d33930
 namespace SP {
-void __cdecl MakeHeap(SortRef* first, SortRef* last, SortCompare comp)
-{
-  int count = (int)(last - first);
-  if (count < 2)
-    return;
-  for (int hole = (count - 2) / 2; hole >= 0; --hole) {
-    void* value = first[hole].mpObject;
-    AddRefRaw(value);
-    AdjustHeap(first, hole, count, value, comp);
-    ReleaseRaw(value);
-  }
-}
+void __cdecl MakeHeap(SortRef* first, SortRef* last, SortCompare comp); // 0x00d33930, the old view for the callers
 }  // namespace SP
+// the by-value comparator: seven floats with a memberwise copy ctor
+struct Cmp_d33930 {
+    float mF[7];
+    Cmp_d33930(const Cmp_d33930& c)
+        { mF[0] = c.mF[0]; mF[1] = c.mF[1]; mF[2] = c.mF[2]; mF[3] = c.mF[3]; mF[4] = c.mF[4]; mF[5] = c.mF[5]; mF[6] = c.mF[6]; }
+};
+struct Ref_d33930 {
+    HeapObj* mpObject;
+    Ref_d33930(const Ref_d33930& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d33930() { if (mpObject) mpObject->Release(); }
+};
+void FUN_00d31840(Ref_d33930* first, int topPosition, int heapSize, int position, Ref_d33930 value, Cmp_d33930 compare); // 0x00d31840 eastl::adjust_heap
+// @ 0x00d33930
+void FUN_00d33930(Ref_d33930* first, Ref_d33930* last, Cmp_d33930 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            FUN_00d31840(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
 
 // @ 0x00d339d0
 namespace SP {
@@ -3405,20 +3427,30 @@ void cCreatureModeInputStrategy_s00d3_2fd0::RegisterCommandHandlers()
 }
 }  // namespace SP
 
+namespace SP {
+// by-value pivot: the copy AddRefs (vslot 0xbc); the callee releases it
+struct SortPivot {
+  void* mpObject;
+  SortPivot(const SortRef& r) : mpObject(r.mpObject) {
+    if (mpObject)
+      ((void (__thiscall*)(void*))(*(void***)mpObject)[0xbc / 4])(mpObject);
+  }
+};
+}
+extern "C" SP::SortRef* __cdecl FUN_00d2f800(SP::SortRef* a, SP::SortRef* b, SP::SortRef* c, SP::SortCompare comp);   // median of three
+extern "C" SP::SortRef* __cdecl FUN_00d338a0(SP::SortRef* first, SP::SortRef* last, SP::SortPivot pivot, SP::SortCompare comp);   // partition
 // @ 0x00d33ce0
 namespace SP {
 void __cdecl IntrosortLoop(SortRef* first, SortRef* last, int depth, SortCompare comp)
 {
-  while (last - first > 28) {
-    if (depth == 0) {
-      PartialSort(first, last, last, comp);
-      return;
-    }
+  while (last - first > 28 && depth > 0) {
+    SortRef* cut = FUN_00d338a0(first, last, *FUN_00d2f800(first, first + (last - first) / 2, last - 1, comp), comp);
     --depth;
-    SortRef* pivot = Partition(first, last, comp);
-    IntrosortLoop(pivot + 1, last, depth, comp);
-    last = pivot;
+    IntrosortLoop(cut, last, depth, comp);
+    last = cut;
   }
+  if (depth == 0)
+    PartialSort(first, last, last, comp);
 }
 }  // namespace SP
 

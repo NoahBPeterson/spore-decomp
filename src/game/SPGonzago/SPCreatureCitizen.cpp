@@ -1739,6 +1739,19 @@ public:
     i32_s00c2_78e0  mnToolEffectIndex;                     // +0x102c
     cRefCounted* mpNoun;                        // +0x1030
 };
+void* __cdecl memcpy_c279a0(void* pDst, const void* pSrc, unsigned int nBytes);   // 0x011e0744 (the memcpy thunk)
+// The eastl::vector<uint32_t> at +0xe98, as far as clear() needs it (capacity and allocator live in the pad after it).
+struct UintVecE98_c279a0 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* erase(uint32_t* first, uint32_t* last)
+    {
+        memcpy_c279a0(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 class cCreatureCitizen_s00c2_78e0 {
 public:
     void SetSpecializedTool(i32_s00c2_78e0 nTool);         // 0x00c279a0
@@ -1749,13 +1762,23 @@ public:
     i32_s00c2_78e0  mnE8c;                                 // +0x0e8c
     i32_s00c2_78e0  mnE90;                                 // +0x0e90
     f32  mfE94;                                 // +0x0e94
-    void* mpE98;                                // +0x0e98
-    void* mpE9c;                                // +0x0e9c
+    UintVecE98_c279a0 mE98;                     // +0x0e98 (begin, end, ...)
     u8   mPadEA0[0x170];                        // +0x0ea0
     cRefCounted* mpOwnerCity;                   // +0x1010
     cRefCounted* mpOwnerTribe;                  // +0x1014
     u8   mPad1018[0x14];                        // +0x1018
     i32_s00c2_78e0  mnToolEffectIndex;                     // +0x102c
+
+    // cSPCreatureCitizen::IsLeader (0x00c232d0), inlined.
+    bool IsLeader()
+    {
+        cCommunity* pCommunity = (cCommunity*)mpOwnerCity;
+        if (pCommunity == nullptr)
+            pCommunity = (cCommunity*)mpOwnerTribe;
+        if (pCommunity != nullptr)
+            return pCommunity->GetLeader() == this;
+        return false;
+    }
 };
 class cEditorList {
 public:
@@ -4160,35 +4183,63 @@ void cCreatureCitizen::SetCreatureName(const char* pName)
     }
 }
 
-// @ 0x00c278e0
-cActionCircle* cActionCircle::CopyFrom(cActionCircle* pSrc)
+// cActionCircle's copy constructor as the compiler generated it: the scalars, an eastl::vector of 4-byte
+// ref-counted handles (VectorBase(n, allocator) out of line at 0x00b93c60, then the generic_iterator copy
+// 0x00dc6730) and the star-record vector's copy ctor (0x00c277f0). Both copies are declared throw(): retail keeps
+// no EH frame.
+struct ACAlloc_c278e0 { uint32_t mWords[2]; };
+struct ACTag_c278e0 {};
+template <typename It> struct ACGenIter_c278e0 {
+    It mIterator;
+    ACGenIter_c278e0() : mIterator(It()) {}
+    explicit ACGenIter_c278e0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+struct ACRef_c278e0 { void* mp; ACRef_c278e0(const ACRef_c278e0&); };
+ACGenIter_c278e0<ACRef_c278e0*> __cdecl ACUninitCopy_c278e0(ACGenIter_c278e0<const ACRef_c278e0*> first, ACGenIter_c278e0<const ACRef_c278e0*> last,
+                                                           ACGenIter_c278e0<ACRef_c278e0*> result, ACTag_c278e0 tag) throw();
+static __forceinline ACRef_c278e0* ACUninitCopyPtr_c278e0(const ACRef_c278e0* first, const ACRef_c278e0* last, ACRef_c278e0* result)
 {
-    m00 = pSrc->m00;
-    m04 = pSrc->m04;
-    m08 = pSrc->m08;
-    m0c = pSrc->m0c;
-    m10 = pSrc->m10;
-    m14 = pSrc->m14;
-    m18 = pSrc->m18;
-    m1c = pSrc->m1c;
-    m20 = pSrc->m20;
-    m24 = pSrc->m24;
-    m28 = pSrc->m28;
-    m2c = pSrc->m2c;
-    m30 = pSrc->m30;
-    m34 = pSrc->m34;
-    m38 = pSrc->m38;
-
-    i32_s00c2_78e0 nCount = (i32_s00c2_78e0)(((u8*)pSrc->mVec.mpEnd - (u8*)pSrc->mVec.mpBegin) >> 2);
-    mVec.Resize(nCount, &pSrc->m48);
-
-    void* pCursor = mVec.mpBegin;
-    CopyRefRange(&pCursor, (void**)pSrc->mVec.mpBegin, (void**)pSrc->mVec.mpEnd,
-                 mVec.mpBegin, pSrc);
-    mVec.mpEnd = pCursor;
-
-    mStars.CopyFrom(&pSrc->mStars);
-    return this;
+    ACTag_c278e0 tag;
+    const ACGenIter_c278e0<ACRef_c278e0*> i(ACUninitCopy_c278e0(ACGenIter_c278e0<const ACRef_c278e0*>(first), ACGenIter_c278e0<const ACRef_c278e0*>(last),
+                                                               ACGenIter_c278e0<ACRef_c278e0*>(result), tag));
+    return i.base();
+}
+struct ACVecBase_c278e0 {
+    ACRef_c278e0* mpBegin;
+    ACRef_c278e0* mpEnd;
+    ACRef_c278e0* mpCapacity;
+    ACAlloc_c278e0 mAllocator;
+    ACVecBase_c278e0(unsigned n, const ACAlloc_c278e0& allocator);   // 0x00b93c60
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct ACVec_c278e0 : ACVecBase_c278e0 {
+    ACVec_c278e0(const ACVec_c278e0& x)
+        : ACVecBase_c278e0(x.size(), x.mAllocator)
+    {
+        mpEnd = ACUninitCopyPtr_c278e0(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct ACStars_c278e0 {
+    char mData[0x14];
+    ACStars_c278e0(const ACStars_c278e0& x) throw();   // 0x00c277f0
+};
+struct ACCircle_c278e0 {
+    f32 m00, m04, m08, m0c, m10, m14, m18, m1c, m20;   // +0x00
+    i32_s00c2_78e0 m24;                                // +0x24
+    u8  m28;                                           // +0x28
+    f32 m2c, m30, m34, m38;                            // +0x2c
+    ACVec_c278e0 mVec;                                 // +0x3c
+    ACStars_c278e0 mStars;                             // +0x50
+    u8 mPad64[4];
+    ACCircle_c278e0(const ACCircle_c278e0& o);
+};
+typedef char ACCircle_c278e0_check[(sizeof(ACCircle_c278e0) == 0x68) ? 1 : -1];
+// @ 0x00c278e0 ??0ACCircle_c278e0@@QAE@ABU0@@Z
+ACCircle_c278e0::ACCircle_c278e0(const ACCircle_c278e0& o)
+    : m00(o.m00), m04(o.m04), m08(o.m08), m0c(o.m0c), m10(o.m10), m14(o.m14), m18(o.m18), m1c(o.m1c), m20(o.m20),
+      m24(o.m24), m28(o.m28), m2c(o.m2c), m30(o.m30), m34(o.m34), m38(o.m38), mVec(o.mVec), mStars(o.mStars)
+{
 }
 
 // @ 0x00c279a0
@@ -4197,34 +4248,22 @@ void cCreatureCitizen_s00c2_78e0::SetSpecializedTool(i32_s00c2_78e0 nTool)
     i32_s00c2_78e0 nOld = mnToolEffectIndex;
     mnToolEffectIndex = nTool;
 
-    if (nTool == 0) {
-        cCommunity* pOwner = (cCommunity*)mpOwnerCity;
-        if (pOwner == nullptr)
-            pOwner = (cCommunity*)mpOwnerTribe;
-        if (pOwner != nullptr) {
-            if (pOwner->GetLeader() == this)
-                mnToolEffectIndex = 0xb;
-        }
-    }
+    if (nTool == 0 && IsLeader())
+        mnToolEffectIndex = 0xb;
 
     if (nOld != mnToolEffectIndex) {
         mnE8c = -1;
         mnE90 = -1;
         mfE94 = 0.0f;
 
-        u8* pBegin = (u8*)mpE98;
-        u8* pEnd   = (u8*)mpE9c;
-        memcpy(pBegin, pEnd, 0);
-        mpE9c = (u8*)mpE9c + (((i32_s00c2_78e0)(pEnd - pBegin) >> 2) * -4);
+        mE98.clear();
     }
 
     ((cDispatchObject_s00c2_78e0*)this)->CallVoidArg(0xac, 1);
 
     void* pStrategy = TribeModeStrategy();
     if (((cDispatchObject_s00c2_78e0*)pStrategy)->CallInt(0x6c) != 0) {
-        void* pStrategy2 = TribeModeStrategy();
-        void* pObj = ((cDispatchObject_s00c2_78e0*)pStrategy2)->Call(0x6c);
-        ((cTribeDisplayStrategy*)pObj)->FUN_00cca880(this, nOld);
+        ((cTribeDisplayStrategy*)((cDispatchObject_s00c2_78e0*)TribeModeStrategy())->Call(0x6c))->FUN_00cca880(this, nOld);
     }
 }
 

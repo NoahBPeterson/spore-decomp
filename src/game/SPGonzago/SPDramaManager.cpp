@@ -3107,26 +3107,27 @@ bool SP::cMeteorStrikeEvent_s00d4_f2e0::ShouldActivate()
 {
     cGameNounManager_s00d4_f2e0* mgr = (cGameNounManager_s00d4_f2e0*)SP::NounManager();
     void* avatar = ((SP::cGameNounManager*)mgr)->GetAvatar();
-    if (avatar == 0) return 0;
-
-    float fValue = 0.0f;
-    if (m_pPropList40 != 0) {
-        Property_s00d4_f2e0* p = 0;
-        if (m_pPropList40->FindProperty(0xb753f503, &p) && p->m_type12 == 0xd) {
-            fValue = *((EA::Variant*)p)->GetFloat();
+    if (avatar != 0) {
+        struct PathVec { u8* mpBegin; u8* mpEnd; u8* mpCapacity; u32 m0c; u32 m10; u32 m14; u8 mBuffer[0x80]; } path;
+        path.m14 = 0;
+        path.mpBegin = path.mBuffer;
+        path.mpEnd = path.mBuffer;
+        path.mpCapacity = path.mBuffer + 0x80;
+        float fValue = 0.0f;
+        if (cPropertyList_s00d4_f2e0* pl = m_pPropList40) {
+            Property_s00d4_f2e0* p;
+            if (pl->FindProperty(0xb753f503, &p) && p->m_type12 == 0xd) {
+                fValue = *((EA::Variant*)p)->GetFloat();
+            }
         }
+        FUN_00b3d440()->FUN_00b09340(((AnchorPath*)((u8*)avatar + 0xc0))->v2c(), fValue, (u8**)&path, false, false);
+        bool bEmpty = (path.mpBegin == path.mpEnd);
+        if (path.mpBegin != 0 && *(u32*)(path.mpBegin - 4) != 0) {
+            operator delete[](path.mpBegin);
+        }
+        return bEmpty;
     }
-
-    u8 head[0x80];
-    u8* outPtr = head;
-    u8* outInit = outPtr;
-    void* pos = ((AnchorPath*)((u8*)avatar + 0xc0))->v2c();
-    FUN_00b3d440()->FUN_00b09340(pos, fValue, &outPtr, false, false);
-    bool bEmpty = (outPtr == outInit);
-    if (outPtr != 0 && *(u32*)(outPtr - 4) != 0) {
-        operator delete[](outPtr);
-    }
-    return bEmpty;
+    return 0;
 }
 
 // @ 0x00d50040

@@ -18,3 +18,5 @@ slices/s008aea40/s008aea40.cpp  ?fnt_DeltaC1@@YAXPAUfnt_Ctx@@@Z  008af530  /O2 /
 slices/s008aea40/s008aea40.cpp  ?fnt_DeltaC2@@YAXPAUfnt_Ctx@@@Z  008af560  /O2 /MD /Gy /TP
 slices/s008aea40/s008aea40.cpp  ?fnt_DeltaC3@@YAXPAUfnt_Ctx@@@Z  008af5a0  /O2 /MD /Gy /TP
 slices/s008aea40/s008aea40.cpp  ?fnt_LOOPCALL@@YAXPAUfnt_Ctx@@@Z  008af1d0  /O2 /MD /Gy /TP
+slices/s008aea40/s008aea40.cpp  ?fnt_Round0@@YAXPAUfnt_Ctx@@@Z  008af640  /O2 /MD /Gy /TP
+slices/s008aea40/s008aea40.cpp  ?fnt_Round1@@YAXPAUfnt_Ctx@@@Z  008af610  /O2 /MD /Gy /TP
