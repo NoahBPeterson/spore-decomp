@@ -766,6 +766,23 @@ void AdjustHeap_b2b8a0(DistRef* first, int topPosition, int heapSize, int positi
     PromoteHeap_b2b8a0(first, topPosition, position, value, compare);
 }
 
+void IterSwap(DistRef* a, DistRef* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x00b2c470
+DistRef* GetPartition(DistRef* first, DistRef* last, DistRef pivotValue, DistCmp compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        IterSwap(first, last);
+    }
+}
+
 const DistRef& Median_b2cb10(const DistRef& a, const DistRef& b, const DistRef& c, DistCmp compare);     // 0x00b2ac10 eastl::median
 DistRef* GetPartition_b2cb10(DistRef* first, DistRef* last, DistRef pivotValue, DistCmp compare);       // 0x00b2c470 eastl::get_partition
 void PartialSort_b2cb10(DistRef* first, DistRef* middle, DistRef* last, DistCmp compare);              // 0x00b2c640 eastl::partial_sort

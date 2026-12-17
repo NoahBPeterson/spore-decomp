@@ -269,11 +269,10 @@ void hkSimpleShapePhantom::getPenetrations(hkCdBodyPairCollector& collector)
 	hkCollisionDispatcher* dispatcher = input->m_dispatcher;
 	for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
 	{
-		hkCollisionDetail& detail = m_collisionDetails.m_data[i];
-		int typeOther = detail.m_collidable->m_shape->getType();
-		int typeThis = m_collidable.m_shape->getType();
-		uint8_t agentType = dispatcher->m_agent2TypesDiscrete[typeThis][typeOther];
-		dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(m_collidable, *detail.m_collidable, *input, collector);
+		const hkCollidable* const& other = m_collisionDetails.m_data[i].m_collidable;
+		int typeOther = other->m_shape->getType();
+		uint8_t agentType = dispatcher->m_agent2TypesDiscrete[m_collidable.m_shape->getType()][typeOther];
+		dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(m_collidable, *other, *input, collector);
 		if (collector.m_earlyOut)
 			return;
 	}

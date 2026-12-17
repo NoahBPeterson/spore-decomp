@@ -6,6 +6,7 @@
 // property-list plumbing, constructor/destructor and terrain-state members of
 // SP::cTerrainSphere (see symbols/slices/s00f338c0.txt).
 #include "types.h"
+#include "sse_helpers.h"
 #include <new>
 #include <string.h>
 
@@ -28,6 +29,21 @@ struct SmartPtr {
     }
 };
 struct E { SmartPtr sp; int a; int b; float c; };
+
+struct PlaceVec3 {
+    float x, y, z;
+    PlaceVec3() {}
+    PlaceVec3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct PlaceQuat {
+    float x, y, z, w;
+    PlaceQuat() {}
+    PlaceQuat(const PlaceQuat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    PlaceQuat& operator=(const PlaceQuat& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+};
+struct PlaceMat33 { float m[9]; };
+PlaceQuat __cdecl PlaceQuatFromMatrix(const PlaceMat33& m, float w);   // 0x00472b80 (by-value view)
+float* __cdecl PlaceSurfaceDirection(PlaceVec3* out, const PlaceVec3* dir, int a3, int* flag, int a5);   // 0x00eec2b0
 
 // @ 0x00F33A10
 E* CopyFwd(E* first, E* last, E* dest) {
@@ -646,46 +662,50 @@ bool cTerrainSphere::AddTerrainPlacement(V4* out, int key, TerrainDesc* desc,
                                          uint32_t tag, IWorldObj* owner)
 {
     Terrain* terrain = (Terrain*)FindTerrain(key);
-    if (!terrain)
-        return false;
+    if (terrain) {
+        PlaceVec3 surface;
+        {
+            key = 1;
+            PlaceVec3 dir(desc->m04);
+            PlaceSurfaceDirection(&surface, &dir, 0, &key, 1);
+        }
 
-    Vector3 surface;
-    int one = 1;
-    SurfaceDirection(&surface.x, &desc->m04.x, 0, &one, 1);
+        if (!owner)
+            owner = GetObjectForTerrain(terrain);
 
-    if (!owner)
-        owner = GetObjectForTerrain(terrain);
+        float alpha;
+        float lo = terrain->m60;
+        float hi = terrain->m64;
+        if (hi > lo)
+            alpha = SseClamp((desc->m10 - lo) / (hi - lo), 0.0f, 1.0f);
+        else
+            alpha = 0.5f;
 
-    float alpha;
-    if (terrain->m64 > terrain->m60)
-        alpha = (desc->m10 - terrain->m60) / (terrain->m64 - terrain->m60);
-    else
-        alpha = 0.5f;
-    if (alpha < 0.0f)
-        alpha = 0.0f;
-    if (alpha > 1.0f)
-        alpha = 1.0f;
+        IWorldObj* iface = (IWorldObj*)ToWorldObject(owner);
+        iface->SetPosition((const Vector3*)&surface);
 
-    IWorldObj* iface = (IWorldObj*)ToWorldObject(owner);
-    iface->SetPosition(&surface);
+        {
+            PlaceMat33 m = *(const PlaceMat33*)desc->mMatrix;
+            PlaceQuat quat;
+            quat = PlaceQuatFromMatrix(m, 0.0f);
+            iface->SetRotation((const Quaternion*)&quat);
+        }
+        iface->SetScale(alpha + 3.0f);
 
-    Quaternion quat;
-    QuaternionFromMatrix33(&quat, desc->mMatrix, 0.0f);
-    iface->SetRotation(&quat);
-    iface->SetScale(alpha + 3.0f);
-
-    V4 tmp;
-    tmp.mpObj = (RCObj*)owner;
-    if (owner)
-        owner->AddRef();
-    tmp.mpTerrain = terrain;
-    tmp.mTag = tag;
-    tmp.mScale = 1.0f;
-    out->Assign(&tmp);
-    if (owner)
-        owner->Release();
-
-    return true;
+        {
+            V4 tmp;
+            tmp.mpObj = (RCObj*)owner;
+            if (owner)
+                owner->AddRef();
+            tmp.mpTerrain = terrain;
+            tmp.mTag = tag;
+            tmp.mScale = 1.0f;
+            out->Assign(&tmp);
+            if (owner)
+                owner->Release();
+        }
+    }
+    return terrain != 0;
 }
 
 // @ 0x00f343a0

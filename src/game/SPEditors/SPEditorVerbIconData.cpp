@@ -335,7 +335,7 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   mPadAc = 0x510a95b;
   mPadB0 = 0x40464100;
   GetPropertyAsKey_006a1250(mConfig, 0x62f16cf, (PropKey_s005e_5470*)&mPadB4);
-  float* color = (float*)mPad2c;
+  float* __restrict color = (float*)mPad2c;
   struct Rgba { float r, g, b, a; };
   Rgba white;
   white.r = g_1485720;

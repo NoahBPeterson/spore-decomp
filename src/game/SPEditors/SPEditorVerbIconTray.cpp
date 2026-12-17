@@ -124,6 +124,7 @@ class vector_s005e_5d40 {
   vector_s005e_5d40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~vector_s005e_5d40();
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  void clear() { erase(mpBegin, mpEnd); }
   T& operator[](unsigned int i) { return mpBegin[i]; }
 };
 }
@@ -667,7 +668,7 @@ struct IconData {
 struct IOverrideData_s005e_76b0 {
   PV(0)
   virtual int Release();   // +0x04
-  PV(2) PV(3)
+  PV(2) PV(3) PV(4)
   virtual void Shutdown(); // +0x14
 };
 }
@@ -723,6 +724,7 @@ struct IconVector : IconVectorBase_s005e_7400 {
   uint32_t mAllocator;
   IconVector(unsigned int n, const uint32_t& allocator);   // 0x66aec0
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  void clear() { erase(mpBegin, mpEnd); }
   struct RawRef { void* p; };
   void insert(T* pos, unsigned int n, const RawRef& value);   // 0x5e7400
   void Resize(unsigned int n);                           // 0x5e77e0
@@ -1401,8 +1403,9 @@ void cSPEditorVerbIconTray_s005e_7830::Shutdown()
   }
   int count = (int)mVerbIcons.size();
   for (int i = 0; i < count; ++i) {
-    if (mVerbIcons.mpBegin[i].mpObject)
-      mVerbIcons.mpBegin[i].mpObject->LayoutShutdown();
+    cSPEditorVerbIcon_s005e_7830* icon = mVerbIcons.mpBegin[i].mpObject;
+    if (icon)
+      icon->LayoutShutdown();
   }
   IOverrideData_s005e_76b0* overrideData = (IOverrideData_s005e_76b0*)mOverrideData;
   if (overrideData) {
@@ -1417,7 +1420,7 @@ void cSPEditorVerbIconTray_s005e_7830::Shutdown()
     operator delete[](mAbilityArray);
     mAbilityArray = 0;
   }
-  mVerbIcons.erase(mVerbIcons.mpBegin, mVerbIcons.mpEnd);
+  mVerbIcons.clear();
   mWinRoot = 0;
   mWinLevel = 0;
   mWinIcon = 0;
