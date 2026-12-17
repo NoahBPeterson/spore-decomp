@@ -15,6 +15,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/Text/GlyphInfo.h"
 #include "EA/Variant.h"
+#include "eastl/memory.h"
 #include "SP/cArenaResource.h"
 #include "SP/cGameModelResource.h"
 #include "SP/cIJobManager.h"
@@ -1411,20 +1412,12 @@ inline void uninitialized_fill_n_ptr(RefPtrEntry* first, uint32_t n, const RefPt
 {
     UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
 }
-struct copy_backward_impl {
-    static RefB* do_copy(RefB* first, RefB* last, RefB* dest)
-    {
-        while (last != first)
-            *--dest = *--last;
-        return dest;
-    }
-};
 inline void CopyBackward(RefPtrEntry* first, RefPtrEntry* last, RefPtrEntry* dest)
 {
     const bool bHasTrivialAssign = false;
     const bool bIsPointer = false;
     const bool bIsTrivial = false;
-    copy_backward_impl::do_copy((RefB*)first, (RefB*)last, (RefB*)dest);
+    eastl::copy_backward_impl::do_copy((RefB*)first, (RefB*)last, (RefB*)dest);
 }
 inline RefPtrEntry* UninitCopyImpl(const RefPtrEntry* first, const RefPtrEntry* last, RefPtrEntry* dest)
 {

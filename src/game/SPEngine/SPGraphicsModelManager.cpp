@@ -1788,7 +1788,6 @@ struct ListenerMap {          // eastl::map<unsigned, AutoRefCount<IListenerV>> 
     ListenerMap() {}
     struct iterator { RBNodeBase* mpNode; iterator() {} };
     iterator find(const unsigned& key);      // 0x00e5c780
-    void find(RBNodeBase** out, const unsigned& key);   // 0x00e5c780 too, body visible below
     void clear()
     {
         DoNukeSubtree(mAnchor.mpNodeParent);
@@ -1805,7 +1804,7 @@ struct ListenerMap {          // eastl::map<unsigned, AutoRefCount<IListenerV>> 
         --mnSize;
         RBTreeIncrement(position.mpNode);
         RBTreeErase(position.mpNode, &mAnchor);
-        IListenerV* pValue = ((MapNode*)position.mpNode)->mpValue;
+        IListenerV* pValue = *(IListenerV* volatile*)&((MapNode*)position.mpNode)->mpValue;
         if (pValue) pValue->Release();
         EASTL_allocator_deallocate(position.mpNode);
     }
@@ -5134,29 +5133,15 @@ extern "C" void FUN_00747340(int param_1) throw(...)
     }
 }
 
-// eastl deque<cLoadQueueEntry*> iterator: {mpCurrent, mpBegin, mpEnd, mpCurrentArrayPtr}.
-struct LoadDequeIter {
-    int mpCurrent; int mpBegin; int mpEnd; int mpCurrentArrayPtr;
-    LoadDequeIter() {}
-    LoadDequeIter(const LoadDequeIter& x)
-        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
-};
-LoadDequeIter FindLoadEntry(LoadDequeIter first, LoadDequeIter last, int value);   // 0x00745560 (eastl::find)
-
-struct LoadQueueOwner {
-    char          pad[0x28c];
-    LoadDequeIter mBegin;   // +0x28c  deque mItBegin
-    LoadDequeIter mEnd;     // +0x29c  deque mItEnd
-    bool Contains(int* key);
-};
-
 // @ 0x00747640
-// find(begin, end, *key) != end over the load-queue deque.
-bool LoadQueueOwner::Contains(int* key)
+int FUN_00747640(int self, int* key)
 {
-    int k = *key;
-    LoadDequeIter it = FindLoadEntry(mBegin, mEnd, k);
-    return it.mpCurrent != mEnd.mpCurrent;
+    int local[4];
+    int b = (int)self;
+    FUN_00745560(local, *(int*)(b + 0x28c), *(int*)(b + 0x290), *(int*)(b + 0x294),
+                 *(int*)(b + 0x298), *(int*)(b + 0x29c), *(int*)(b + 0x2a0),
+                 *(int*)(b + 0x2a4), *(int*)(b + 0x2a8), *key);
+    return local[0] != *(int*)(b + 0x29c);
 }
 
 struct LoadQueueDequeEntryView {
@@ -7329,36 +7314,20 @@ bool ListenerResource::Shutdown()
     return true;
 }
 
-// eastl::rbtree<unsigned, ...>::find (0x00e5c780, matched source in match/slices/s00e5c250), with its body
-// visible here so cl knows it touches only *out: RemoveListener then keeps the map pointer across the call.
-__declspec(noinline) void ListenerMap::find(RBNodeBase** out, const unsigned& key)
-{
-    RBNodeBase* anchor = &mAnchor;
-    MapNode* n = (MapNode*)mAnchor.mpNodeParent;
-    MapNode* lower = (MapNode*)anchor;
-    while (n) {
-        if (n->mKey >= key) {
-            lower = n;
-            n = (MapNode*)n->base.mpNodeLeft;
-        } else {
-            n = (MapNode*)n->base.mpNodeRight;
-        }
-    }
-    if ((RBNodeBase*)lower != anchor && *(const volatile unsigned*)&key >= lower->mKey)
-        *out = (RBNodeBase*)lower;
-    else
-        *out = anchor;
-}
-
 // @ 0x0074f130
 void ListenerResource::RemoveListener(unsigned key)
 {
-    RBNodeBase* node;
-    mListeners.find(&node, key);
-    if (node != mListeners.end().mpNode) {
-        ListenerMap::iterator it;
-        it.mpNode = node;
-        mListeners.erase(it);
+    ListenerMap::iterator it = mListeners.find(key);
+    if (it.mpNode != mListeners.end().mpNode)
+    {
+        RBNodeBase* node = it.mpNode;
+        ((MapNode*)node)->mpValue->Notify();
+        --mListeners.mnSize;
+        RBTreeIncrement(node);
+        RBTreeErase(node, &mListeners.mAnchor);
+        IListenerV* pRelease = ((MapNode*)node)->mpValue;
+        if (pRelease) pRelease->Release();
+        EASTL_allocator_deallocate(node);
     }
 }
 

@@ -27,5 +27,3 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?SetupDirectories@cAppSystem@@QAEXPAVCommandLine@EA@@@Z  007e7d00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?Init@cAppSystem@@QAE_NPAVCommandLine@EA@@@Z  007e67a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?PreInit@cAppSystem@@QAE_NPAVCommandLine@EA@@H@Z  007e8ba0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  ?general_allocate_prompt@@YAPAUUI_STRING@@PBDHHHPAD@Z  011c88e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  ?general_allocate_string@@YAHPAUUI@@PBDHHHPADHH1@Z  011c8960  /O2 /MD /Gy /TP /Isrc/game/include

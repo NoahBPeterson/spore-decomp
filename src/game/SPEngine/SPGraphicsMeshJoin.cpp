@@ -1600,29 +1600,32 @@ SP::cEltArrayRefT<T> SP::cEltArrayT<T>::AsRef()
         false);
 }
 
-struct ChartHashFn { uint32_t operator()(const float* v) const; };  // hash functor member at +2, thiscall (HashVec)
 // @ 0x00721850
 void ChartHash::GrowF(uint32_t newSize)
 {
-    // eastl hashtable::DoRehash: DoAllocateBuckets (n + 1 slots, cleared, ~0 end sentinel), relink, free the old array.
-    FChartNode** const pNewBucketArray = (FChartNode**)EASTL_allocator_allocate((newSize + 1) * sizeof(void*), "Graphics", 0, 0,
+    uint32_t size = newSize * 4;
+    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    op_new_array(pNewBucketArray, 0, newSize * sizeof(void*));
-    pNewBucketArray[newSize] = (FChartNode*)~0u;
-    for (uint32_t i = 0; i < mCapacity; ++i) {
-        FChartNode* n;
-        while ((n = (FChartNode*)mBuckets[i]) != 0) {
-            const uint32_t h =
-                (*reinterpret_cast<const ChartHashFn*>(reinterpret_cast<const char*>(this) + 2))(&n->kx) % newSize;
-            mBuckets[i] = n->next;
-            n->next = pNewBucketArray[h];
-            pNewBucketArray[h] = n;
-        }
+    op_new_array(dst, 0, size);
+    *(int*)(size + (int)dst) = -1;
+    uint32_t i = 0;
+    if (mCapacity != 0) {
+        do {
+            FChartNode* n = (FChartNode*)mBuckets[i];
+            while (n != 0) {
+                uint32_t h = HashVec(&n->kx) % newSize;
+                mBuckets[i] = n->next;
+                n->next = *(FChartNode**)(dst + h * 4);
+                *(FChartNode**)(dst + h * 4) = n;
+                n = (FChartNode*)mBuckets[i];
+            }
+            i++;
+        } while (i < mCapacity);
     }
     if (mCapacity > 1)
         EASTL_allocator_deallocate(mBuckets);
+    mBuckets = (void**)dst;
     mCapacity = newSize;
-    mBuckets = (void**)pNewBucketArray;
 }
 
 // @ 0x00721910
