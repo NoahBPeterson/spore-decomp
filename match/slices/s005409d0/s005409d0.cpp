@@ -130,55 +130,108 @@ Entry18* Obj::FUN_00540f20(Entry18* p)
     return (Entry18*)this;
 }
 
-// @ 0x00541030  (vector of 0xc-byte entries: insert/grow)
+// eastl's DoInsertValues helpers for the 0xc-byte element, as retail's /Od body inlines them
+namespace e12_541030 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct E12 { int a, b, c; };
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<E12*>
+    E12* mIterator;
+    explicit GenericIterator(E12* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x00512050
+void UninitFillNImpl(GenericIterator first, unsigned n, const E12& value, false_type_);                           // 0x00457450
+E12* UninitCopyPtr(E12* first, E12* last, E12* dest);                                                             // 0x0050f8b0
+void CopyOut(E12* first, E12* last, E12* dest);                                                                   // 0x0050eb40
+inline void uninitialized_copy(E12* first, E12* last, E12* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(E12* first, unsigned n, const E12& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static E12* do_copy(E12* first, E12* last, E12* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(E12* first, E12* last, E12* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void fill(E12* first, E12* last, const E12& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    operator_delete__(pBlock);
+}
+inline void DoFree(E12* p, unsigned n)
+{
+    if (p && ((unsigned*)p)[-1])
+        FreeBlock(p, n * sizeof(E12));
+}
+struct Vec12 { E12* mpBegin; E12* mpEnd; E12* mpCapacity; int mAllocator; };
+}  // namespace e12_541030
+
+// @ 0x00541030  (eastl vector<0xc-byte element>::DoInsertValues(position, n, value))
+#define position ((e12_541030::E12*)pos)
+#define mpBegin ((e12_541030::Vec12*)this)->mpBegin
+#define mpEnd ((e12_541030::Vec12*)this)->mpEnd
+#define mpCapacity ((e12_541030::Vec12*)this)->mpCapacity
 void Obj::FUN_00541030(int* pos, unsigned int n, int* value)
 {
-    int* v = (int*)this;
-    if ((unsigned int)((v[2] - v[1]) / 0xc) < n) {
-        int old = (v[1] - *v) / 0xc;
-        unsigned int cap = old == 0 ? 1 : (unsigned int)(old << 1);
-        unsigned int need = (unsigned int)old + n;
-        unsigned int newCap = cap < need ? need : cap;
-        int* newBuf = newCap == 0 ? 0 : (int*)FUN_0042dee0((char*)v + 0xc, newCap * 0xc, 4, 0);
-        int dst = newBuf ? (int)newBuf : 0;
-        int mid = FUN_0050f8b0(*v, (int)pos, dst);
-        FUN_00457450(mid, n, value, 0);
-        mid = FUN_0050f8b0((int)pos, v[1], (int)(n * 0xc + mid));
-        if (*v != 0 && *(int*)(*v - 4) != 0)
-            operator_delete__((void*)*v);
-        *v = dst;
-        v[1] = mid;
-        v[2] = (int)(newCap * 0xc + dst);
-    } else if (n != 0) {
-        int local_14 = value[0];
-        int local_10 = value[1];
-        int local_c = value[2];
-        unsigned int rest = (v[1] - (int)pos) / 0xc;
-        int* end = (int*)v[1];
-        if (n < rest) {
-            int moved;
-            FUN_00512050(&moved, v[1] + n * -0xc, v[1], v[1], 0);
-            v[1] = (int)(n * 0xc + v[1]);
-            int* w = end;
-            int* r = end + n * -3;
-            while (r != pos) {
-                w[-3] = r[-3]; w[-2] = r[-2]; w[-1] = r[-1];
-                w = w - 3; r = r - 3;
-            }
-            for (int* p = pos; p != pos + n * 3; p = p + 3) {
-                p[0] = local_14; p[1] = local_10; p[2] = local_c;
-            }
-        } else {
-            FUN_00457450(v[1], n - rest, &local_14, 0);
-            v[1] = (int)((n - rest) * 0xc + v[1]);
-            FUN_0050eb40((int)pos, (int)end, v[1]);
-            v[1] = (int)(rest * 0xc + v[1]);
-            for (int* p = pos; p != end; p = p + 3) {
-                p[0] = local_14; p[1] = local_10; p[2] = local_c;
+    using e12_541030::E12;
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const E12 temp = *(E12*)value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            E12* const pEnd = mpEnd;
+            if (n < nExtra) {
+                e12_541030::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                e12_541030::CopyBackward(position, pEnd - n, pEnd);
+                e12_541030::fill(position, position + n, temp);
+            } else {
+                e12_541030::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                e12_541030::CopyOut(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                e12_541030::ScratchSlots<11>();
+                e12_541030::fill(position, pEnd, temp);
             }
         }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        E12* const pNewData = nNewSize ? (E12*)FUN_0042dee0(&((e12_541030::Vec12*)this)->mAllocator, nNewSize * sizeof(E12), 4, 0) : 0;
+        E12* pNewEnd = e12_541030::UninitCopyPtr(mpBegin, position, pNewData);
+        e12_541030::ScratchSlots<8>();
+        e12_541030::uninitialized_fill_n_ptr(pNewEnd, n, *(E12*)value);
+        pNewEnd = e12_541030::UninitCopyPtr(position, mpEnd, pNewEnd + n);
+        e12_541030::ScratchSlots<8>();
+        e12_541030::DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
+#undef position
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
 
 // @ 0x00541420
 void* FUN_00541420(void* a, int b, void* c)

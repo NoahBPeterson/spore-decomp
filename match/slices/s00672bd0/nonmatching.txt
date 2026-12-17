@@ -1,3 +1,1 @@
 00672db0  42  eastl::uninitialized_move_impl<0,random_access>::do_move_start<cAction*>: complete; original keeps last in ebp, mine spills it to the arg slot (register allocation)
-006731e0  212 eastl::vector<fixed_string>::DoAssignFromIterator<fixed_string const*>: complete; register allocation of first/last/capacity differs (ebx vs ebp)
-00673570  212 eastl::vector<cAction>::DoAssignFromIterator<cAction const*>: complete; same register allocation gap as 006731e0

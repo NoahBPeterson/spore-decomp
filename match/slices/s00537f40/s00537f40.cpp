@@ -123,10 +123,15 @@ struct V3Pass538 {                                  // 12-byte vector passed by 
     V3Pass538() {}
     V3Pass538(const V3Pass538& v) { x = v.x; y = v.y; z = v.z; }
 };
+struct Base8_538080;
 struct PaintSystem538080 {
-    void Spawn(void* target, V3Pass538 v, uint32_t rnd);   // 0x00524150 (this, ret 0x14)
+    void Spawn(struct Base8_538080* target, V3Pass538 v, uint32_t rnd);   // 0x00524150 (this, ret 0x14)
 };
-struct EffectComp538080 { char pad[0xb4]; int mB4; };        // object reached through +0x48
+struct Base0_538080 { char pad0[8]; };
+struct Base8_538080 { char pad8[0xb4 - 8]; };
+struct EffectComp538080 : Base0_538080, Base8_538080 { int mB4; void SetB4(int v) { mB4 = v; } };   // object reached through +0x48
+template<class T> struct ValBase538080 { T mv; operator T() const { return mv; } };
+struct CompVal538080 : ValBase538080<EffectComp538080*> {};
 struct EffectObj538080 {
     char pad0[0x10];
     V3Pass538 mVec;                                         // +0x10
@@ -136,6 +141,7 @@ struct EffectObj538080 {
     EffectComp538080* mpComp;                               // +0x48
     int m4c;                                                // +0x4c
     void Update(int a, int b, int c);
+    EffectComp538080* GetComp() { return mpComp; }
 };
 namespace EA { namespace Random {
 struct RandomLinearCongruential {
@@ -150,9 +156,8 @@ void EffectObj538080::Update(int, int, int)
 {
     PaintSystem538080* ps = (PaintSystem538080*)GetPaintSystem();
     if (!mReady) {
-        EffectComp538080* comp = mpComp;
-        comp->mB4 = m4c;
-        ps->Spawn(mpComp ? (char*)mpComp + 8 : 0, mVec, EA::Swarm::sRandom.RandomUint32Uniform());
+        GetComp()->mB4 = m4c;
+        ps->Spawn(*(CompVal538080*)&mpComp, mVec, EA::Swarm::sRandom.RandomUint32Uniform());
         mReady = 1;
     }
 }
@@ -375,12 +380,15 @@ struct BrushDesc538 {
     cSPVector3 mUserColorHSV;           // +0x20
     char mUserColorIndex;               // +0x2c
 };
-struct Description538 {
+struct DescHead538 {
     virtual void d0();
     virtual void d1();
     int mnRefCount;
-    BrushDesc538 mBrush;                // +0x8
 };
+struct Description538 : DescHead538, BrushDesc538 {    // brush description at +0x8
+};
+template<class T> struct ValBase538 { T mv; operator T() const { return mv; } };
+struct DescVal538 : ValBase538<Description538*> {};
 template <class T> struct AutoRefCount { T* mpObject; operator T*() const { return mpObject; } };
 
 // Command objects are 0x10 bytes: vptr, parser, refcount, state.
@@ -473,14 +481,7 @@ void cSPSkinPaintParticleEffectBlockCommand::OnRegister(EA::ArgScript::cIParser*
 }
 
 #define BRUSH538(p) \
-    BrushDesc538* p; \
-    { \
-    Description538* A; \
-    Description538* pDesc; \
-    pDesc = A; \
-    pDesc = mState->mpDesc; \
-    p = pDesc ? &pDesc->mBrush : 0; \
-    }
+    BrushDesc538* p = *(DescVal538*)&mState->mpDesc;
 
 // @ 0x00538a00
 void cSPSkinPaintParticlebrushCommand::ParseLine(cArguments& args)
@@ -524,25 +525,25 @@ void cSPSkinPaintParticlechainCommand::ParseLine(cArguments& args)
 // @ 0x00538b80
 void cSPSkinPaintParticlediffuseColorCommand::ParseLine(cArguments& args)
 {
-    BRUSH538(p);
+    BRUSH538(brush);
     size_t count = 0;
     const char** argv = args.MainArguments(&count, 1, 1);
     if (_strnicmp(argv[0], "color", 5) == 0 && isdigit((unsigned char)argv[0][5])) {
         uint32_t index = atol(argv[0] + 5) - 1;
-        do { if (index >= 3) return; } while (0);
-        p->mUserColorIndex = index;
-        p->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
+        if (index >= 3) do { return; } while (0);
+        brush->mUserColorIndex = index;
+        brush->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
     } else if (_stricmp(argv[0], "identity") == 0) {
-        p->mUserColorIndex = -2;
-        p->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
+        brush->mUserColorIndex = -2;
+        brush->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
     } else {
         cSPVector3 color = mParser->GetVector(argv[0]);
         color[0] = Clamp(color[0], 1.0f);
         color[1] = Clamp(color[1], 1.0f);
         color[2] = Clamp(color[2], 1.0f);
-        p->mUserColorIndex = -1;
-        p->mUserColorHSV = RGBToHSV(color);
+        brush->mUserColorIndex = -1;
+        brush->mUserColorHSV = RGBToHSV(color);
     }
     if (args.HasFlag("identity"))
-        p->mFlags |= 0x80;
+        brush->mFlags |= 0x80;
 }
