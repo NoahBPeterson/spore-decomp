@@ -2,8 +2,3 @@
 slices/s00535d00/s00535d00.cpp  ?Set@Host5368f0@@  005368f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00535d00/s00535d00.cpp  ?RegisterPaintEvalCommands@@YAXPAUPaintRegistry@@@Z  00535e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00535d00/s00535d00.cpp  ?resize@?$sp_vector@UModifier@cPaintVarEvalList@@@@QAEXIABUModifier@cPaintVarEvalList@@@Z  005370b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00535d00/s00535d00.cpp  ?Execute@cPaintCompareNormalCommand@@QAEXAAUcArguments@@@Z  00536b00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00535d00/s00535d00.cpp  ?Execute@cPaintComparePositionCommand@@QAEXAAUcArguments@@@Z  00536910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00535d00/s00535d00.cpp  ?Execute@cPaintAddVariableCommand@@QAEXAAUcArguments@@@Z  005365b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00535d00/s00535d00.cpp  ?Execute@cPaintVariableCommand@@QAEXAAUcArguments@@@Z  005361a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00535d00/s00535d00.cpp  ?FUN_00536d40@cPaintVariableCommand@@QAEXAAUcArguments@@PAPBDH@Z  00536d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
