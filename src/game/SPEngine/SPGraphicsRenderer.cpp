@@ -1002,10 +1002,39 @@ void FreeRenderNodeArray(void* p)
     (void)p; // partial placeholder
 }
 
+// cPropertyInfo<float>: a float value watched on a property list (held by intrusive_ptr).
+struct cFloatPropListTarget {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct cFloatPropListRef {
+    cFloatPropListTarget* mpObject;
+    cFloatPropListRef(cFloatPropListTarget* p) : mpObject(p)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~cFloatPropListRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct cFloatPropertyInfo {
+    float mValue;                          // +0x00
+    cFloatPropListRef mpList;              // +0x04
+    uint32_t mPropertyID;                  // +0x08
+    int mModCount;                         // +0x0c
+    cFloatPropertyInfo(cFloatPropListTarget* pList, uint32_t propertyID, float value);
+    void Attach(cFloatPropListTarget* pList);   // 0x0075e6d0
+};
+
 // @ 0x0075ee10
-void* InitRenderNode(void* p, int a, int b)
+cFloatPropertyInfo::cFloatPropertyInfo(cFloatPropListTarget* pList, uint32_t propertyID, float value)
+    : mValue(value), mpList(pList), mPropertyID(propertyID), mModCount(0)
 {
-    (void)a; (void)b; return p; // partial placeholder
+    if (pList)
+        Attach(pList);
 }
 
 // @ 0x0075ee90
