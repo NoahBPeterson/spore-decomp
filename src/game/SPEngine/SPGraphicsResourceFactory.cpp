@@ -1098,13 +1098,14 @@ struct PreloadKeyVec : PreloadKeyVecBase {
 };
 struct Tmp7c {
     char raw[0x7c];
-    void Init(int v);
-    void Destroy();
+    explicit Tmp7c(int v);   // 0x00764760 (the BoneRangeItem init, used as the element ctor)
+    ~Tmp7c();                // 0x0041f2d0
 };
 struct V7cB {
     char* b; char* e; char* c;
     void Resize(uint32_t n);
-    void InsertFill(char* pos, uint32_t n, void* value);
+    void InsertFill(char* pos, uint32_t n, const Tmp7c& value);   // 0x00767350
+    void insert(char* pos, uint32_t n, const Tmp7c& value) { InsertFill(pos, n, value); }
     void DestroyRange(char* first, char* last);
 };
 struct IObjRef {
@@ -1822,18 +1823,19 @@ uint32_t __cdecl EmbeddedStateTextureFixup(EmbeddedStateView* hard, RasterThing*
 
     void* props = g_sAppProperties;
     if (*(uint32_t*)((char*)(*(uint32_t*)((char*)props + 0x3c)) + 0x130) != 0) {
+        int stage = 0;
         uint32_t bit = 1;
-        for (int stage = 0; stage < 4; ++stage, bit = _rotl(bit, 1)) {
+        for (; stage < 4; ++stage, bit = _rotl(bit, 1)) {
             if ((hard->dirtyBits & bit) == 0)
-                return result;
+                break;
             if (stage > 0) {
                 ((UniqVec*)raster)->AddUnique(hard->GetTextureStageState(stage));
-                void* r = 0;
                 if (stage == 1)
-                    r = g_texStageRaster0;
+                    hard->SetRaster(stage, g_texStageRaster0);
                 else if (stage == 2)
-                    r = g_texStageRaster1;
-                hard->SetRaster(stage, r);
+                    hard->SetRaster(stage, g_texStageRaster1);
+                else
+                    hard->SetRaster(stage, 0);
             }
         }
     }
@@ -3223,12 +3225,8 @@ PreloadKeyVec::PreloadKeyVec(void* arg) : PreloadKeyVecBase(m18)
 // @ 0x007682a0
 void V7cB::Resize(uint32_t n)
 {
-    uint32_t count = (uint32_t)((e - b) / 0x7c);
-    if (count < n) {
-        Tmp7c tmp;
-        tmp.Init(0);
-        InsertFill(e, n - count, &tmp);
-        tmp.Destroy();
+    if (n > (uint32_t)((e - b) / 0x7c)) {
+        insert(e, n - (uint32_t)((e - b) / 0x7c), Tmp7c(0));
     } else {
         DestroyRange(b + n * 0x7c, e);
     }
@@ -3242,8 +3240,9 @@ AsyncRequestInit::AsyncRequestInit(IRefB* a, IObjRef* b, int* c, IObjRef* d, int
     IObjRef* p = m_pE->GetChild();
     if (p) {
         if (p->GetKind() == 0x34722300)
-            p = new ("Graphics", 0, 0, 0, 0) Child(0x2000, 0, p);
-        m_p28 = p;
+            m_p28 = new ("Graphics", 0, 0, 0, 0) Child(0x2000, 0, p);
+        else
+            m_p28 = p;
     }
 }
 
