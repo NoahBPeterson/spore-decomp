@@ -16,6 +16,7 @@ extern "C" char g_1667bae[];
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCommunity.h"
 #include "SP/cGameNounManager.h"
@@ -1238,7 +1239,7 @@ struct COps {
     void* FUN_00b21340(void*, void*, void*, void*, void*); // 0x00b21340 GetGameDataVector
     void  FUN_00676e90(u32, u32);                  // 0x00676e90 AutoTest
     void  FUN_00b48770(u32);                       // 0x00b48770
-    f32   FUN_00e3f7a0();                          // 0x00e3f7a0
+    f32   FUN_00e3f7a0(u32 key);                   // 0x00e3f7a0 (ret 4)
     f32   FUN_00d05a20(void*, void*, void*);       // 0x00d05a20 CalculateRelationshipAbsolute
     void  FUN_00ad7a30(void*, void*);              // 0x00ad7a30 cActionTarget ctor
     void  FUN_00ad7ad0();                          // 0x00ad7ad0 cActionTarget dtor
@@ -1261,6 +1262,7 @@ void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
 void  __cdecl FUN_00cd9660(void*);                  // 0x00cd9660
 void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0 RelationshipManager
 s32   __cdecl FUN_00ac8fa0(u32, u32, u32);          // 0x00ac8fa0
+extern u32 DAT_01581288;   // 0x01581288
 void  __cdecl FUN_00567e70(u32*, void*);            // 0x00567e70
 void* __cdecl FUN_011e0744(void*, const void*, u32); // 0x011e0744 memcpy
 void  __cdecl FUN_00cd7010(void*);                  // 0x00cd7010
@@ -1270,7 +1272,6 @@ void  __cdecl FUN_00cd6710(void*, void*, void*);    // 0x00cd6710
 void  __cdecl FUN_00cd6030(void*, void*);           // 0x00cd6030 eastl::wstring::assign
 void  __cdecl FUN_00cd7d60(void*, u32, void*);      // 0x00cd7d60 uninitialized_fill_n
 f32   __cdecl FUN_00cdb8b0();                       // 0x00cdb8b0
-void* __cdecl FUN_00b3d410(u32);                    // 0x00b3d410
 extern f32 g_k13f26dc;   // 0x013f26dc  ( 1/3)
 extern f32 gF_0140d0cc;   // 0x0140d0cc  (-1/3)
 extern f32 gF_013eb1bc;   // 0x013eb1bc  (-1.0)
@@ -6842,16 +6843,75 @@ void Vec16::InsertOne(Elem16_s00cd_8e70* pos, Elem16_s00cd_8e70* v)
 }
 }  // namespace SP
 
-// @ 0x00cd9660
 namespace SP {
-void __fastcall FUN_00cd9660(int arg1)
+// Views for 0x00cd9660: the strategy keeps a set of member kinds it has announced (a uint32 -> int
+// hash_map at +0xa8), and the tribe hands out its members through slot 0xbc.
+struct SeenMember {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual int GetKind();                                                    // +0x58
+};
+struct SeenMemberList { SeenMember** mpBegin; SeenMember** mpEnd; };
+struct SeenOwner {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual void vb4(); virtual void vb8();
+    virtual SeenMemberList* GetMembers();                              // +0xbc
+};
+struct SeenTribe { unsigned char IsHerbivore(); };                     // 0x00c8e850
+struct SeenNode { uint32_t mKey; int mValue; SeenNode* mpNext; };
+struct SeenIter {
+    SeenNode* mpNode;
+    SeenNode** mpBucket;
+    SeenIter(SeenNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    bool operator==(const SeenIter& x) const { return mpNode == x.mpNode; }
+};
+struct SeenMap {
+    void* mpPolicy;
+    SeenNode** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    SeenIter find(const uint32_t& key);                               // 0x00645ed0
+    int& operator_index(const uint32_t& key);                                 // 0x00b54750
+    SeenIter end() { return SeenIter(mpBucketArray + mnBucketCount); }
+};
+struct SeenStrategy { char mPad[0xa8]; SeenMap mSeen; };
+struct SeenFeedback { void Post(unsigned int key, int arg); };        // 0x00e19350
+SeenFeedback* __cdecl SeenFeedback_cd9660_Get();                     // 0x00b3d3f0
+void FUN_00cd7100(int relationship);
+
+// @ 0x00cd9660
+// Announces each kind of tribe member the first time it is seen (herbivores only once the tribe is
+// herbivorous) and remembers it.
+void FUN_00cd9660(SeenOwner* owner)
 {
-    cTribe_s00cd_8e70* tribe = NounManager_s00cd_8e70()->GetPlayerTribe();
-    cTribeModeStrategy_s00cd_8e70* self = gpTribeModeStrategy;
-    TribeSub* sub = &self->mSub;
-    (void)sub;
-    if (arg1 == 0) return;
-    if (!FUN_0064f350(0x01581288, 0x1ccfdbe6, 0)) return;
+    SeenTribe* tribe = (SeenTribe*)NounManager_s00cd_8e70()->GetPlayerTribe();
+    SeenMap& seen = ((SeenStrategy*)gpTribeModeStrategy)->mSeen;
+    if (owner && GetTribeProperty(gPropertyList, 0x1ccfdbe6, 0)) {
+        SeenMemberList* members = owner->GetMembers();
+        const unsigned int count = members->mpEnd - members->mpBegin;
+        for (unsigned int i = 0; i < count; ++i) {
+            const int kind = members->mpBegin[i]->GetKind();
+            const SeenIter itEnd = seen.end();
+            if (seen.find(kind) == itEnd) {
+                if (kind != 7 || tribe->IsHerbivore()) {
+                    FUN_00cd7100(kind);
+                    SeenFeedback_cd9660_Get()->Post(0x6722bd6, kind);
+                    seen.operator_index(kind) = 1;
+                }
+            }
+        }
+    }
 }
 }  // namespace SP
 
@@ -7156,26 +7216,43 @@ void cVec16::FUN_00cdafb0(Rec16* src)
 }
 
 // @ 0x00cdb000
+static inline void PushBack_cdb000(cVec16* v, const Rec16& src)
+{
+    Rec16* end = v->mpEnd;
+    if (end < v->mpCap) {
+        v->mpEnd = end + 1;
+        if (end != 0) {
+            end->mpVtbl = (void*)g_14774c4;
+            end->mU_04 = src.mU_04;
+            end->mpObj = src.mpObj;
+            if (src.mpObj != 0)
+                ((void (__thiscall*)(void*))VT(src.mpObj)[0])(src.mpObj);
+            end->mB_0c = src.mB_0c;
+        }
+    } else {
+        v->FUN_00cd9490(end, (Rec16*)&src);
+    }
+}
 void __cdecl FUN_00cdb000(SP::cIObjectDatabaseIStream* a1, void* a2)
 {
     cVec16* v = (cVec16*)a2;
     v->FUN_00cd9440(v->mpBegin, v->mpEnd);
 
-    int32_t count = 0;
+    uint32_t count = 0;
     EA::ResourceMan::Record* reader = a1->GetRecord();
     EA::IO::IStream* stream = reader->GetStream();
-    EA::IO::ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32(stream, (int32_t*)&count, 1, 0);
     v->FUN_00cd7c70(count);
 
-    for (s32 i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < count; i++) {
         Rec16 tmp;
-        tmp.mpVtbl = (void*)0x14774c4;
-        tmp.mU_04 = 0;
+        tmp.mpVtbl = (void*)g_14774c4;
         tmp.mpObj = 0;
+        tmp.mU_04 = 0;
         tmp.mB_0c = 0;
-        (*(void (__thiscall**)(void*))0x14774cc)(&tmp);
-        v->FUN_00cdafb0(&tmp);
-        tmp.mpVtbl = (void*)0x14774c4;
+        (*(void (__thiscall**)(void*, SP::cIObjectDatabaseIStream*))(g_14774c4 + 8))(&tmp, a1);
+        PushBack_cdb000(v, tmp);
+        tmp.mpVtbl = (void*)g_14774c4;
         if (tmp.mpObj != 0)
             ((void (__thiscall*)(void*))VT(tmp.mpObj)[1])(tmp.mpObj);
     }
@@ -7355,60 +7432,49 @@ void cVec14::FUN_00cdb6a0(cSPVector3_s00cd_ab10* pos, u32 count, cSPVector3_s00c
     }
 }
 
+// the id is a by-value parameter: retail builds it in its own slot and passes its address
+static inline bool CheckId_00cdb8b0(void* planet, u32 id) { return MOPS(planet)->FUN_00c744e0(&id) != 0; }
+
 // @ 0x00cdb8b0
 f32 __cdecl FUN_00cdb8b0()
 {
-    void* rm = SP_RelationshipManager();
-    f32 lo = *(f32*)((u8*)rm + 0x10);
-    rm = SP_RelationshipManager();
-    f32 hi = *(f32*)((u8*)rm + 0x1c);
+    f32 lo = *(f32*)((u8*)SP_RelationshipManager() + 0x10);
+    f32 hi = *(f32*)((u8*)SP_RelationshipManager() + 0x1c);
 
     void* planet = FUN_01021260();
     f32 sum = 0.0f;
     if (planet != 0) {
-        s32 total = FUN_00ac8fa0(0x01581288, 0xc9ce093a, 5);
-        void* noun = SP::NounManager();
-        void* tribe = MOPS(noun)->FUN_00bfc5f0();
-        noun = SP::NounManager();
-        PtrVec* vec = (PtrVec*)MOPS(noun)->FUN_00b21340((void*)0x00cd7d10,
-                                                         (void*)0x00d3d420,
-                                                         (void*)0x00accbb0,
-                                                         (void*)0x00b1e500,
-                                                         (void*)0x018c6d19);
-        void** end = vec->mpEnd;
-        for (void** p = vec->mpBegin; p != end; p++) {
+        u32 total = FUN_00ac8fa0(DAT_01581288, 0xc9ce093a, 5);
+        sum = 0.0f;
+        void* tribe = MOPS(SP::NounManager())->FUN_00bfc5f0();
+        void* nouns = SP::NounManager();
+        PtrVec* vec = (PtrVec*)MOPS(nouns)->FUN_00b21340((void*)FUN_00cd7d10,
+                                                         (void*)FUN_00d3d420,
+                                                         (void*)FUN_00accbb0,
+                                                         (void*)FUN_00b1e500,
+                                                         (void*)DAT_018c6d19);
+        PtrVec2* v = (PtrVec2*)&vec->mpBegin;
+        for (void** p = v->mBegin, **end = v->mEnd; p != end; p++) {
             void* other = (void*)*p;
             if (other != tribe) {
-                u32 id = 0;
-                if (MOPS(other)->FUN_00c744e0(&id)) {
-                    void* a = ((void* (__thiscall*)(void*))VT(tribe)[0x4c / 4])(tribe);
-                    void* b = ((void* (__thiscall*)(void*))VT(other)[0x4c / 4])(other);
-                    f32 rel = MOPS(SP_RelationshipManager())->FUN_00d05a20(a, b, 0);
-                    if (rel < lo)
-                        rel = lo;
-                    if (rel > hi)
-                        rel = hi;
-                    sum += rel;
+                if (CheckId_00cdb8b0(planet, (u32)((void* (__thiscall*)(void*))VT(other)[0x4c / 4])(other))) {
+                    f32 rel = MOPS(SP_RelationshipManager())->FUN_00d05a20(
+                        ((void* (__thiscall*)(void*))VT(other)[0x4c / 4])(other),
+                        ((void* (__thiscall*)(void*))VT(tribe)[0x4c / 4])(tribe), 0);
+                    sum += SseClamp(rel, lo, hi);
                 }
             }
         }
-        f32 denom = (f32)(u32)total;
-        if (total < 0)
-            denom += 4294967296.0f;
-        sum = -sum / (denom * hi);
+        f32 neg = -sum;
+        sum = neg / ((f32)total * hi);
     }
 
-    void* g = FUN_00b3d410(0);
-    if (g != 0) {
-        void* gm = FUN_00b3d410(0xad56080c);
-        sum += MOPS(gm)->FUN_00e3f7a0();
-    }
+    if (FUN_00b3d410() != 0)
+        sum += MOPS(FUN_00b3d410())->FUN_00e3f7a0(0xad56080c);
 
-    if (sum < gF_013eb1bc)
-        sum = gF_013eb1bc;
-    if (sum > DAT_01485720)
-        sum = DAT_01485720;
-    return sum;
+    f32 mn = gF_013eb1bc;
+    f32 mx = DAT_01485720;
+    return SseClamp(sum, mn, mx);
 }
 
 // @ 0x00cdba50
