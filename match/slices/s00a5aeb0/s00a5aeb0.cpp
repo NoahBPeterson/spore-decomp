@@ -26,16 +26,16 @@ extern "C" t_object_* __cdecl FUN_00a5aeb0(t_symbol_ s, int argc, t_atom_* argv)
     if (x) {
         t_atom_ defaults[2];
         if (argc == 0) {
+            argv = defaults;
+            argc = 2;
             defaults[0].a_type = 1;
             defaults[0].a_float = 0.0f;
             defaults[1].a_type = 1;
             defaults[1].a_float = 0.0f;
-            argc = 2;
-            argv = defaults;
         }
         x->mCount = argc;
         UnpackOut* out = x->mpOuts = (UnpackOut*)FUN_00a49610(argc * 8, "EAPd/t_unpackout");
-        for (int i = argc; i > 0; --i) {
+        for (int i = 0; i < argc; ++i) {
             if (argv->a_type == 2) {
                 char c = *argv->a_sym.b;
                 if (c == 's' || c == 'S') {

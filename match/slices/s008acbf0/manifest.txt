@@ -18,3 +18,5 @@ slices/s008acbf0/s008acbf0.cpp  ?fnt_MIAP@@YAXPAUTTExecCtx@@@Z  008ad4b0  /O2 /M
 slices/s008acbf0/s008acbf0.cpp  ?fnt_ContourTailDelta@@YAHPAUTTExecCtx@@@Z  008ad2f0  /O2 /MD /Gy /EHsc /TP
 slices/s008acbf0/s008acbf0.cpp  ?fnt_SHP@@YAXPAUTTExecCtx@@@Z  008ad9c0  /O2 /MD /Gy /EHsc /TP
 slices/s008acbf0/s008acbf0.cpp  ?fnt_SHP_Common@@YAXPAUTTExecCtx@@HH@Z  008ad950  /O2 /MD /Gy /EHsc /TP
+slices/s008acbf0/s008acbf0.cpp  ?fnt_WPV@@YAXPAUTTExecCtx@@@Z  008acbf0  /O2 /MD /Gy /EHsc /TP
+slices/s008acbf0/s008acbf0.cpp  ?fnt_WFV@@YAXPAUTTExecCtx@@@Z  008acc30  /O2 /MD /Gy /EHsc /TP

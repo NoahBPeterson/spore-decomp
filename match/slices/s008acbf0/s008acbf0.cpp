@@ -93,7 +93,7 @@ struct TTExecCtx {
 };
 
 // Callees outside this slice.
-void fnt_ComputeAndCheck_PF_Proj(void);                         // 0x008ac7a0 (ctx in eax)
+void fnt_ComputeAndCheck_PF_Proj(TTExecCtx* c);                 // 0x008ac7a0 (link /LTCG: ctx in eax, left there)
 void fnt_MovePoint(TTExecCtx*, TTZone*, int, int);              // 0x008ac1a0
 int  fnt_Project(TTExecCtx*, int, int);                         // 0x008ac300
 int  util_FixDiv(int, int);                                     // 0x008d16d0
@@ -106,15 +106,6 @@ int  fnt_RoundOff(TTExecCtx*, int, int);                        // 0x008ac360
 int  fnt_RoundUpToGrid(TTExecCtx*, int, int);                   // 0x008ac010
 int  fnt_RoundDownToGrid(TTExecCtx*, int, int);                 // 0x008abfe0
 
-// The original helper takes its context in EAX, not on the stack.
-static TTExecCtx* fnt_CallComputeAndCheck(TTExecCtx* ctx)
-{
-    __asm {
-        mov eax, ctx
-        call fnt_ComputeAndCheck_PF_Proj
-    }
-}
-
 // --------------------------------------------------------------------------- handlers
 
 // @ 0x008acbf0
@@ -124,10 +115,10 @@ void fnt_WPV(TTExecCtx* c)
     c->mVecY = *(short*)c->mStack;
     c->mStack -= 1;
     c->mVecX = *(short*)c->mStack;
-    TTExecCtx* r = fnt_CallComputeAndCheck(c);
-    r->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
-    r->mProjFn = fnt_Project;
-    r->mDualFn = fnt_Project;
+    fnt_ComputeAndCheck_PF_Proj(c);
+    c->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
+    c->mProjFn = fnt_Project;
+    c->mDualFn = fnt_Project;
 }
 
 // @ 0x008acc30
@@ -137,10 +128,7 @@ void fnt_WFV(TTExecCtx* c)
     c->mSingleY = *(short*)c->mStack;
     c->mStack -= 1;
     c->mSingleX = *(short*)c->mStack;
-    __asm {
-        mov eax, c
-        call fnt_ComputeAndCheck_PF_Proj
-    }
+    fnt_ComputeAndCheck_PF_Proj(c);
     c->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
 }
 
