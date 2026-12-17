@@ -1634,7 +1634,13 @@ bool cPaintRenderJob::RenderInternal()
 namespace nSPSkinner {
 bool cPaintRenderJob::Render()
 {
-    if (!((IAppSystem*)SP::AppSystem())->IsMultiCore()) {
+    if (((IAppSystem*)SP::AppSystem())->IsMultiCore()) {
+        for (int i = 0; i < 0xc || mStage != 0; ++i) {
+            if (RenderInternal())
+                return true;
+        }
+        return false;
+    } else {
         if ((mStage == 0) && RenderInternal())
             return true;
         if ((mStage == 2) && RenderInternal())
@@ -1643,13 +1649,6 @@ bool cPaintRenderJob::Render()
             return true;
         return RenderInternal();
     }
-    for (int i = 0;; ++i) {
-        if ((i > 0xb) && (mStage == 0))
-            return false;
-        if (RenderInternal())
-            break;
-    }
-    return true;
 }
 }  // namespace nSPSkinner
 

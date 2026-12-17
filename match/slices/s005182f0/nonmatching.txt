@@ -1,2 +1,1 @@
 # Complete behavioral ports; differences are /Od stack-slot ordering and helper inlining.
-005182f0   137  cPaintRenderJob::Render: complete (stage dispatch + spin loop); this/app slot order differs
