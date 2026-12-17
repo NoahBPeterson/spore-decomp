@@ -39,7 +39,7 @@ void* __cdecl SP_WindowManager(void);                   // 0x0067caa0
 void* __cdecl SP_PropertyManager(void);                 // 0x0067de30
 void* __cdecl FUN_00805310(void*, int, void*);          // 0x00805310
 void  __cdecl FUN_00806aa0(void*, void*, int);          // 0x00806aa0
-int   __cdecl FUN_00ec6b20(int*, int);                  // 0x00ec6b20
+int   __cdecl FUN_00ec6b20(int* key);                   // 0x00ec6b20 (one arg: RmKey*)
 int   __cdecl FUN_00ec6a00(void*);                      // 0x00ec6a00
 int   __cdecl FUN_00ec6940(float*, float);              // 0x00ec6940
 void  __cdecl FUN_008d2f30(int*, int*);               // 0x008d2f30
@@ -562,33 +562,37 @@ void FUN_00ec7a80(void)
 }
 
 // ---------------------------------------------------------------- 0x00ec7b90
+extern wchar_t gEmptyString16[];  // 0x01667bac
+struct Pool_ec7b90 { void* FUN_00f3e8a0(int idx); };  // 0x00f3e8a0
 // @ 0x00ec7b90
 void FUN_00ec7b90(void* owner, int* desc)
 {
     int kind = desc[0];
     if (kind == 2) {
-        StageSet* set = *(StageSet**)((char*)g_16c7aa4 + 0x74);
-        StageSet* stage = (StageSet*)FUN_00f3e8a0(set, 0, desc[1]);
-        void*       res = 0, * flag = 0;
+        Pool_ec7b90* pool = *(Pool_ec7b90**)((char*)g_16c7aa4 + 0x74);
+        StageSet* stage = (StageSet*)pool->FUN_00f3e8a0(desc[1]);
+        struct { unsigned a, b, c; } res;
+        bool flag;
         stage->fn25190(&res, &flag);
-        WideString name;
-        name.begin = (unsigned short*)0x1667bac;
-        name.end   = (unsigned short*)0x1667bac;
-        name.cap   = (unsigned short*)0x1667bae;
-        stage->fn28b80(&name);
+        struct { unsigned short *begin, *end, *cap; int alloc; } name;   // eastl string16 (16 bytes)
+        name.begin = (unsigned short*)gEmptyString16;
+        name.end   = (unsigned short*)gEmptyString16;
+        name.cap   = (unsigned short*)gEmptyString16 + 1;
+        stage->fn28b80((WideString*)&name);
+        const wchar_t* title = (const wchar_t*)name.begin;
         int img = 0;
         SPUIHelpers_CreateImageFromResource(&res, &img, 0, 0xffffffffu, 0xffffffffu);
-        FUN_00ec7770(owner, 0, (void*)img, 2, (const wchar_t*)name.begin);
+        FUN_00ec7770(owner, 0, (void*)img, 2, title);
         if (img)
             ((void(__thiscall*)(void*))(*(void***)img)[0x4 / 4])((void*)img);
         if (name.cap - name.begin > 1 && name.begin != 0)
             FUN_00f47380(name.begin);
-        (void)flag;
         return;
     }
-    int sel = (kind == 1 || kind == 3 || kind == 8) ? 1 : 0;
-    int id = FUN_00ec6b20(desc, sel);
-    FUN_00ec78e0(owner, id, 0);
+    if (kind == 1 || kind == 3 || kind == 8)
+        FUN_00ec78e0(owner, FUN_00ec6b20(desc), 1);
+    else
+        FUN_00ec78e0(owner, FUN_00ec6b20(desc), 0);
 }
 
 // ---------------------------------------------------------------- 0x00ec7ca0

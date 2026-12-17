@@ -247,12 +247,6 @@ void hkSimpleShapePhantom::setPositionAndLinearCast(const hkVector4& position, c
 	}
 }
 
-// The agent2 dispatch entries are __thiscall functions whose `this` is bodyB: the original sets
-// ECX = other right before the call (and still pushes bodyB as a stack argument). A member-function
-// pointer on the body reproduces that (MSVC passes `this` in ECX, the 4 arguments on the stack).
-typedef void (hkCdBody::*hkAgent2GetClosestPointsMfn)(const hkCdBody&, const hkCdBody&,
-                                                      const hkCollisionInput&, hkCdPointCollector&) const;
-
 // @ 0x0108c430
 void hkSimpleShapePhantom::getClosestPoints(hkCdPointCollector& collector)
 {
@@ -260,13 +254,11 @@ void hkSimpleShapePhantom::getClosestPoints(hkCdPointCollector& collector)
 	hkCollisionDispatcher* dispatcher = input->m_dispatcher;
 	for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
 	{
-		hkCollidable* other = m_collisionDetails.m_data[i].m_collidable;
-		int typeOther = other->m_shape->getType();
+		hkCollisionDetail& detail = m_collisionDetails.m_data[i];
+		int typeOther = detail.m_collidable->m_shape->getType();
 		int typeThis = m_collidable.m_shape->getType();
 		uint8_t agentType = dispatcher->m_agent2TypesDiscrete[typeThis][typeOther];
-		hkAgent2GetClosestPointsMfn closestFn;
-		memcpy(&closestFn, &dispatcher->m_agent2Func[agentType].m_getClosestPointFunc, sizeof(closestFn));
-		(other->*closestFn)(m_collidable, *other, *input, collector);
+		dispatcher->m_agent2Func[agentType].m_getClosestPointFunc(m_collidable, *detail.m_collidable, *input, collector);
 	}
 }
 
@@ -277,11 +269,11 @@ void hkSimpleShapePhantom::getPenetrations(hkCdBodyPairCollector& collector)
 	hkCollisionDispatcher* dispatcher = input->m_dispatcher;
 	for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
 	{
-		hkCollidable* other = m_collisionDetails.m_data[i].m_collidable;
-		int typeOther = other->m_shape->getType();
+		hkCollisionDetail& detail = m_collisionDetails.m_data[i];
+		int typeOther = detail.m_collidable->m_shape->getType();
 		int typeThis = m_collidable.m_shape->getType();
 		uint8_t agentType = dispatcher->m_agent2TypesDiscrete[typeThis][typeOther];
-		dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(m_collidable, *other, *input, collector);
+		dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(m_collidable, *detail.m_collidable, *input, collector);
 		if (collector.m_earlyOut)
 			return;
 	}
@@ -307,17 +299,15 @@ void hkSimpleShapePhantom::removeOverlappingCollidable(hkCollidable* c)
 		{
 			if (m_collisionDetails.m_data[i].m_collidable == c)
 			{
-				fireCollidableRemoved(c, hkBool(true));
-				int last = m_collisionDetails.m_size - 1;
-				m_collisionDetails.m_size = last;
-				m_collisionDetails.m_data[i] = m_collisionDetails.m_data[last];
+				fireCollidableRemoved(c, true);
+				m_collisionDetails.m_data[i] = m_collisionDetails.m_data[--m_collisionDetails.m_size];
 				return;
 			}
 		}
 		// Not found: tell the overlap listeners the collidable went away without being tracked.
 		hkCollidableRemovedEvent event;
-		event.m_phantom = this;
 		event.m_collidable = c;
+		event.m_phantom = this;
 		event.m_collidableRemoved = hkBool(false);
 		for (int i = m_overlapListeners.m_size - 1; i >= 0; --i)
 		{
@@ -408,9 +398,11 @@ hkSimpleShapePhantom::~hkSimpleShapePhantom()
 		hkThreadMemory_getInstance()->deallocateChunk(m_collisionDetails.m_data,
 			(m_collisionDetails.m_capacityAndFlags & hkArray<hkCollisionDetail>::CAPACITY_MASK) * 4, HK_MEMORY_CLASS_ARRAY_T);
 	}
-	// ~hkPhantom runs next (tail call in the binary). The scalar deleting destructor 0x0108C9D0 is the compiler-generated
-	// wrapper: destructor body, then hkMemory::deallocateChunk(this, memSize, 0x2e) when the delete flag is set.
+	// ~hkPhantom runs next (tail call in the binary).
 }
+
+// @ 0x0108c9d0 is the compiler-generated scalar deleting destructor (??_G): the destructor body above, then
+// hkMemory::deallocateChunk(this, memSize, 0x2e) when the delete flag is set.
 
 // Copies one pointer array: reallocates when the destination's capacity is too small, then copies the pointers.
 template <typename T>

@@ -198,7 +198,7 @@ hkConstraintInstance* hkWorld::addConstraint(hkConstraintInstance* constraint)
 		if (breakable->m_childRuntimeSize == 0)
 		{
 			hkConstraintData::RuntimeInfo info;
-			breakable->m_constraintData->getRuntimeInfo(hkBool(true), info);
+			breakable->m_constraintData->getRuntimeInfo(true, info);
 			breakable->m_childRuntimeSize = (uint16_t)info.m_sizeOfExternalRuntime;
 			breakable->m_childNumSolverResults = (uint16_t)info.m_numSolverResults;
 		}

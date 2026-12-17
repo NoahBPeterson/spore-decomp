@@ -490,6 +490,20 @@ void __cdecl ReleaseShaderRegistry()
 }
 
 // 011fa100 -- free a compiled-state memory block list and reset its header.
+struct RwBaseResourceDescriptor {
+    unsigned int size;
+    unsigned int alignment;
+    RwBaseResourceDescriptor() : size(0), alignment(1) {}
+    RwBaseResourceDescriptor(unsigned int s, unsigned int a) : size(s), alignment(a) {}
+};
+struct RwResourceDescriptor {
+    RwBaseResourceDescriptor m_base[4];
+    RwResourceDescriptor(unsigned int size, unsigned int alignment)
+    {
+        m_base[0] = RwBaseResourceDescriptor(size, alignment);
+    }
+};
+
 // @ 0x011fa100
 void __fastcall MemBlockFree(void* self)
 {
@@ -499,8 +513,10 @@ void __fastcall MemBlockFree(void* self)
         u8* p = (u8*)(((u32)self + 0xc7) & ~0xfu);
         for (u32 i = 0; i < hdr[1]; ++i)
         {
-            u8* blk = (u8*)(((u32)p + 0xf) & ~0xfu);
-            p = blk + *(u32*)blk;
+            p = (u8*)(((u32)p + 0xf) & ~0xfu);
+            u8* blk = p;
+            RwResourceDescriptor rd(*(u32*)blk, 0x10);
+            p += rd.m_base[0].size;
             if (*(u32*)(blk + 8) & 0x200000)
                 p += *(u32*)p;
             ((BlockNode*)blk)->Free();

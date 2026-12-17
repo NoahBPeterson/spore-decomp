@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00ee9be0  70 Entry::Ctor: identical logic, but _mm_load_ss emits three `xorps xmm1,xmm1` dependency-break preludes the original lacks, and xorps/xor ecx are scheduled around the first vtable store (size 125 vs 116); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest PASS (400 valid, 100% cov)
-00ee9f10  430 Entry::TrackPoint: original calls IWindow::GetBox an extra time and computes the slider span in a different order, so stack slots and float scheduling differ throughout (size 605 vs 632); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (251 valid, 5.2% cov)

@@ -4,7 +4,20 @@ extern "C" void* __cdecl EAAllocate(unsigned int size, const char* name, int a, 
 extern "C" char g_13ebb38[];   // 0x013ebb38 eastl allocator.h path
 extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
 struct Elem18 { char b[0x18]; };
-extern "C" void __cdecl FUN_00b7f5c0(Elem18** out, const Elem18* first, const Elem18* last, Elem18* dst, const void* tag); // 0x00b7f5c0
+template <typename It> struct GenIter18 {
+    It mIterator;
+    GenIter18(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+struct FalseTag18 { FalseTag18() {} };
+GenIter18<Elem18*> __cdecl UninitCopy18(GenIter18<const Elem18*> first, GenIter18<const Elem18*> last,
+                                       GenIter18<Elem18*> result, FalseTag18); // 0x00b7f5c0
+static __forceinline Elem18* UninitCopyPtr18(const Elem18* first, const Elem18* last, Elem18* result)
+{
+    const GenIter18<Elem18*> i(UninitCopy18(GenIter18<const Elem18*>(first), GenIter18<const Elem18*>(last),
+                                            GenIter18<Elem18*>(result), FalseTag18()));
+    return i.base();
+}
 
 struct Vec18Vec {
     Elem18* mpBegin;    // +0x00
@@ -21,8 +34,6 @@ Vec18Vec* Vec18Vec::CopyCtor(const Vec18Vec& other)
     mpCapacity = p + n;
     mpBegin = p;
     mpEnd = p;
-    Elem18* result;
-    FUN_00b7f5c0(&result, other.mpBegin, other.mpEnd, p, &other);
-    mpEnd = result;
+    mpEnd = UninitCopyPtr18(other.mpBegin, other.mpEnd, p);
     return this;
 }

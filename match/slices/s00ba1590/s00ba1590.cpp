@@ -796,7 +796,7 @@ namespace G7
         l->Init();
     }
 
-    void CopyRange(Node** out, Node* first, Node* last, Node* dst, Obj** skip);
+    NodeIt CopyRange(NodeIt first, NodeIt last, NodeIt dst, Obj* const& value);
     struct Iterator {
         Node* mpNode;
         Iterator(Node* node) : mpNode(node) {}
@@ -1002,36 +1002,40 @@ namespace G7
         while (n != end && n->pObj != 0)
             n = n->pNext;
         if (n != end) {
-            Node* dst = n;
-            CopyRange(&dst, n->pNext, end, n, &none);
+            Node* dst = CopyRange(NodeIt(n->pNext), NodeIt(end), NodeIt(n), none).p;
             EraseRange(Iterator(dst), Iterator(end));
         }
         mCommitted = 0;
     }
 
-// @ 0x00ba1dd0
-    G7NOINLINE void CopyRange(Node** out, Node* first, Node* last, Node* dst, Obj** skip)
-    {
-        if (first == last) {
-            *out = dst;
-            return;
-        }
-        do {
-            Obj* obj = first->pObj;
-            if (obj != *skip) {
-                Obj* old = dst->pObj;
-                if (obj != old) {
-                    if (obj)
-                        ObjAddRef(obj);
-                    dst->pObj = obj;
-                    if (old)
-                        ObjRelease(old);
-                }
-                dst = dst->pNext;
+    // eastl intrusive_ptr<Obj>::operator=(T*): add-ref the new pointer, store it, release the old one.
+    struct ObjPtrRef {
+        Obj* mpObject;
+        __forceinline ObjPtrRef& operator=(Obj* pObject)
+        {
+            if (pObject != mpObject) {
+                Obj* const pTemp = mpObject;
+                if (pObject)
+                    ObjAddRef(pObject);
+                mpObject = pObject;
+                if (pTemp)
+                    ObjRelease(pTemp);
             }
-            first = first->pNext;
-        } while (first != last);
-        *out = dst;
+            return *this;
+        }
+    };
+// @ 0x00ba1dd0
+    // eastl::remove_copy over list nodes: copies every element not equal to value into dst.
+    G7NOINLINE NodeIt CopyRange(NodeIt first, NodeIt last, NodeIt dst, Obj* const& value)
+    {
+        for (; first.p != last.p; first.p = first.p->pNext) {
+            Obj* const pObject = first.p->pObj;
+            if (pObject != value) {
+                *(ObjPtrRef*)&dst.p->pObj = pObject;
+                dst.p = dst.p->pNext;
+            }
+        }
+        return dst;
     }
 
 // @ 0x00ba1e50

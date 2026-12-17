@@ -295,6 +295,11 @@ float __cdecl f_00eec5c0(void* p)
     return 1.0f;
 }
 
+// The defaults are written as one 12-byte value (retail: or eax,-1; mov ecx,0x7fffffff; mov edx,ecx; three stores).
+struct IntTriple_eec760 {
+    int a, b, c;
+    IntTriple_eec760(int x, int y, int z) : a(x), b(y), c(z) {}
+};
 // ===========================================================================
 // @ 0x00eec760   three hashed property reads into an int triple
 // ===========================================================================
@@ -305,10 +310,7 @@ void __cdecl f_00eec760(void* obj, int* out)
     if (!out)
         return;
     IPropOwner* o = (IPropOwner*)obj;
-    int a = -1, b = 0x7fffffff;
-    out[0] = a;
-    out[1] = b;
-    out[2] = b;
+    *(IntTriple_eec760*)out = IntTriple_eec760(-1, 0x7fffffff, 0x7fffffff);
     void* prop;
     if (o->Get(0x1f0372ed, &prop) && ((Property*)prop)->mType == 10)
         out[0] = *((Property*)prop)->GetUInt();
@@ -385,6 +387,15 @@ void* __cdecl FUN_00eeca60(void* outv, void* inv)
     return out;
 }
 
+template<typename T>
+struct RefPtr_eecba0 {
+    T* mp;
+    RefPtr_eecba0(T* p) : mp(p) { if (mp) mp->v0(); }
+    ~RefPtr_eecba0() { if (mp) mp->Release(); }
+    operator T*() const { return mp; }
+    T* operator->() const { return mp; }
+};
+
 // ===========================================================================
 // @ 0x00eecba0   resource lookup -> entry id
 // ===========================================================================
@@ -411,7 +422,7 @@ struct MetaE {
 struct MetaO {
     virtual void v0();
     virtual void Release();                 // +0x04
-    char pad8[0x18 - 8];
+    char pad4[0x18 - 4];
     int  m18;                               // +0x18
 };
 
@@ -419,38 +430,25 @@ int __cdecl f_00eecba0(void* p)
 {
     int id = -1;
     IntrusivePtr<IRes> list;
-    MetaE* e;
     ResMgr* mgr = GetManager();
-    if (!mgr->Find(p, &list, 0, 0, 0, 0))
-        goto tail;
-    if (!list) {
-        e = 0;
-        goto rel_e;
-    }
-    e = (MetaE*)list->Cast(0x670da17);
-    if (e) {
-        e->v0();
-        Ev* it = *(Ev**)e->FUN_5507a0();
-        Ev* end = *(Ev**)((char*)e->FUN_5507a0() + 4);
-        for (; it != end; ++it) {
-            if (it->a == 0x2dc9d1e && it->b == 0x2e1a75d) {
-                id = it->id;
-                break;
+    if (mgr->Find(p, &list, 0, 0, 0, 0)) {
+        RefPtr_eecba0<MetaE> e(list ? (MetaE*)list->Cast(0x670da17) : 0);
+        if (e) {
+            Ev* it = *(Ev**)e->FUN_5507a0();
+            Ev* end = *(Ev**)((char*)e->FUN_5507a0() + 4);
+            for (; it != end; ++it) {
+                if (it->a == 0x2dc9d1e && it->b == 0x2e1a75d) {
+                    id = it->id;
+                    break;
+                }
             }
         }
-    }
-    if (id == -1) {
-        MetaO* o = (MetaO*)list->Cast(0x3c609f8);
-        if (o) {
-            o->v0();
-            id = o->m18;
-            o->Release();
+        if (id == -1) {
+            RefPtr_eecba0<MetaO> o(list ? (MetaO*)list->Cast(0x3c609f8) : 0);
+            if (o)
+                id = o->m18;
         }
     }
-rel_e:
-    if (e)
-        e->Release();
-tail:
     return id;
 }
 

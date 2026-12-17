@@ -1,3 +1,2 @@
-00e81f30  305  PARTIAL: cCellMode::Init/Shutdown; the eastl vector DoDestroyValues/DoInsertValue and operator_delete forms are approximated.
 00e82140  81  PARTIAL: SP::sCellResourceLoadFailure; resource-manager key struct and callback call shapes approximate (difftest FAIL eax&0xff).
 00e82520  183  PARTIAL: RGB packing from 4 custom xmm-register float args (custom register ABI); body is a stub.

@@ -587,7 +587,7 @@ hk3AxisSweep::~hk3AxisSweep()
 	for (int i = 0; i < m_numMarkers; i++)
 	{
 		hkArray<BpInt>& overlapping = m_markers[i].m_overlappingObjects;
-		if (overlapping.m_capacityAndFlags >= 0)
+		if ((overlapping.m_capacityAndFlags & 0x80000000) == 0)
 			hkThreadMemory::getInstance().deallocateChunk(overlapping.m_data,
 				(overlapping.m_capacityAndFlags & hkArray<BpInt>::CAPACITY_MASK) * (int)sizeof(BpInt),
 				HK_MEMORY_CLASS_ARRAY);

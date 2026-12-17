@@ -823,305 +823,75 @@ __declspec(naked) bool cCmp7::FUN_00d2f3c0(IObjRef* a, IObjRef* b) {
 }
 
 // =============================================================================================
-// 00d2f630 / 00d2f710 / 00d2f880 -- insertion / sift sorts over refcounted IObjRef elements.
-// The comparator is passed by value in the caller's argument slot, so the callee reaches it at
-// the same stack address the retail build does (vs. an explicit pointer parameter).
-//
-// These three are transcribed as __declspec(naked) __asm.  The C++ forms below reproduce the
-// retail control flow exactly (same register assignment, same basic blocks) yet differ by
-// 15..210 bytes: MSVC 15.00's register allocator keeps the vtable pointer in edx (target in eax)
-// after any preceding call, where the retail build (which interleaves both orders within the same
-// function -- see FUN_00d2f710 at 0xd2f7ad vs 0xd2f734) keeps it in eax.  That choice is decided
-// entirely by the allocator and cannot be steered from source (every member-call, VFN-cast,
-// local-function-pointer, int* and char-temp form scores identically), so the retail instruction
-// stream is used verbatim.  `call cCmp7::FUN_00d2f3c0` emits the same rel32 call the original has.
+// 00d2f630 / 00d2f710 / 00d2f880 -- eastl insertion_sort, insertion_sort_simple and promote_heap
+// over a vector of intrusive_ptr<IObjRef>, ordered by cCmp7 (passed by value, so the callee
+// reaches it in the caller's argument slot).  The sorts hold the element being inserted as a raw
+// pointer with an explicit AddRef/Release around it; promote_heap takes the value by value and
+// releases it on the way out.  promote_heap is the copy compiled without /EHsc (the instantiation
+// the linker kept comes from an object built without exception handling, like 00d31840).
 // =============================================================================================
 
-// @ 0x00d2f630  FUN_00d2f630
-__declspec(naked) void FUN_00d2f630(IObjRef** begin, IObjRef** end, cCmp7 cmp) {
-    __asm {
-        push ecx
-        mov  eax, dword ptr [esp + 0xc]
-        push edi
-        mov  edi, dword ptr [esp + 0xc]
-        cmp  edi, eax
-        je   L_f630_pop_ret
-        push ebx
-        lea  ebx, [edi + 4]
-        mov  dword ptr [esp + 8], ebx
-        cmp  ebx, eax
-        je   L_f630_pop_ebx
-        push ebp
-        push esi
-        jmp  L_f630_loop
-      L_f630_continue:
-        mov  edi, dword ptr [esp + 0x18]
-      L_f630_loop:
-        mov  ebp, dword ptr [ebx]
-        test ebp, ebp
-        je   L_f630_after_vbc
-        mov  eax, dword ptr [ebp]
-        mov  edx, dword ptr [eax + 0xbc]
-        mov  ecx, ebp
-        call edx
-      L_f630_after_vbc:
-        mov  esi, ebx
-        cmp  ebx, edi
-        je   L_f630_shrink
-      L_f630_inner:
-        mov  eax, dword ptr [esi - 4]
-        push eax
-        push ebp
-        lea  ecx, [esp + 0x28]
-        call cCmp7::FUN_00d2f3c0
-        test al, al
-        je   L_f630_shrink
-        mov  edi, dword ptr [esi - 4]
-        mov  ebx, dword ptr [esi]
-        cmp  edi, ebx
-        je   L_f630_next
-        test edi, edi
-        je   L_f630_store_b
-        mov  eax, dword ptr [edi]
-        mov  edx, dword ptr [eax + 0xbc]
-        mov  ecx, edi
-        call edx
-      L_f630_store_b:
-        mov  dword ptr [esi], edi
-        test ebx, ebx
-        je   L_f630_next
-        mov  eax, dword ptr [ebx]
-        mov  edx, dword ptr [eax + 0xc0]
-        mov  ecx, ebx
-        call edx
-      L_f630_next:
-        mov  ebx, dword ptr [esp + 0x10]
-        add  esi, -4
-        cmp  esi, dword ptr [esp + 0x18]
-        jne  L_f630_inner
-      L_f630_shrink:
-        mov  edi, dword ptr [esi]
-        cmp  ebp, edi
-        je   L_f630_final_c0
-        test ebp, ebp
-        je   L_f630_store_cur
-        mov  eax, dword ptr [ebp]
-        mov  edx, dword ptr [eax + 0xbc]
-        mov  ecx, ebp
-        call edx
-      L_f630_store_cur:
-        mov  dword ptr [esi], ebp
-        test edi, edi
-        je   L_f630_final_c0
-        mov  eax, dword ptr [edi]
-        mov  edx, dword ptr [eax + 0xc0]
-        mov  ecx, edi
-        call edx
-      L_f630_final_c0:
-        test ebp, ebp
-        je   L_f630_advance
-        mov  eax, dword ptr [ebp]
-        mov  edx, dword ptr [eax + 0xc0]
-        mov  ecx, ebp
-        call edx
-      L_f630_advance:
-        add  ebx, 4
-        mov  dword ptr [esp + 0x10], ebx
-        cmp  ebx, dword ptr [esp + 0x1c]
-        jne  L_f630_continue
-        pop  esi
-        pop  ebp
-      L_f630_pop_ebx:
-        pop  ebx
-      L_f630_pop_ret:
-        pop  edi
-        pop  ecx
-        ret
+// eastl::intrusive_ptr<IObjRef>: AddRef is slot 0xbc, Release slot 0xc0.
+struct ObjPtr_d2f {
+    IObjRef* mpObject;
+    ObjPtr_d2f(const ObjPtr_d2f& ip) : mpObject(ip.mpObject) { if (mpObject) mpObject->v_bc(); }
+    ~ObjPtr_d2f() { if (mpObject) mpObject->v_c0(); }
+    ObjPtr_d2f& operator=(const ObjPtr_d2f& ip) { return operator=(ip.mpObject); }
+    ObjPtr_d2f& operator=(IObjRef* pObject) {
+        if (pObject != mpObject) {
+            IObjRef* const pTemp = mpObject;
+            if (pObject) pObject->v_bc();
+            mpObject = pObject;
+            if (pTemp) pTemp->v_c0();
+        }
+        return *this;
+    }
+    IObjRef* get() const { return mpObject; }
+};
+
+// @ 0x00d2f630  FUN_00d2f630  (eastl::insertion_sort)
+void FUN_00d2f630(IObjRef** begin, IObjRef** end, cCmp7 cmp) {
+    ObjPtr_d2f* first = (ObjPtr_d2f*)begin;
+    ObjPtr_d2f* last = (ObjPtr_d2f*)end;
+    if (first != last) {
+        for (ObjPtr_d2f* i = first + 1; i != last; ++i) {
+            IObjRef* temp = i->get();
+            if (temp) temp->v_bc();
+            ObjPtr_d2f* e = i;
+            ObjPtr_d2f* prev = i;
+            for (--prev; (e != first) && cmp.FUN_00d2f3c0(temp, prev->get()); --e, --prev)
+                *e = *prev;
+            *e = temp;
+            if (temp) temp->v_c0();
+        }
     }
 }
 
-// @ 0x00d2f710  FUN_00d2f710
-__declspec(naked) void FUN_00d2f710(IObjRef** begin, IObjRef** end, cCmp7 cmp) {
-    __asm {
-        push ecx
-        push ebp
-        mov  ebp, dword ptr [esp + 0xc]
-        mov  dword ptr [esp + 4], ebp
-        cmp  ebp, dword ptr [esp + 0x10]
-        je   L_f710_pop2
-        push ebx
-        push esi
-        push edi
-      L_f710_top:
-        mov  ebx, dword ptr [ebp]
-        mov  esi, ebp
-        mov  dword ptr [esp + 0x18], ebx
-        test ebx, ebx
-        je   L_f710_precmp2
-        mov  eax, dword ptr [ebx]
-        mov  edx, dword ptr [eax + 0xbc]
-        mov  ecx, ebx
-        call edx
-      L_f710_precmp2:
-        mov  eax, dword ptr [ebp - 4]
-        lea  edi, [ebp - 4]
-        push eax
-        push ebx
-        lea  ecx, [esp + 0x28]
-        call cCmp7::FUN_00d2f3c0
-        test al, al
-        je   L_f710_tail
-      L_f710_inner:
-        mov  ebx, dword ptr [edi]
-        mov  ebp, dword ptr [esi]
-        cmp  ebx, ebp
-        je   L_f710_after_inner
-        test ebx, ebx
-        je   L_f710_sib
-        mov  eax, dword ptr [ebx]
-        mov  edx, dword ptr [eax + 0xbc]
-        mov  ecx, ebx
-        call edx
-      L_f710_sib:
-        mov  dword ptr [esi], ebx
-        test ebp, ebp
-        je   L_f710_after_inner
-        mov  eax, dword ptr [ebp]
-        mov  edx, dword ptr [eax + 0xc0]
-        mov  ecx, ebp
-        call edx
-      L_f710_after_inner:
-        mov  esi, edi
-        mov  eax, dword ptr [esi - 4]
-        lea  edi, [esi - 4]
-        push eax
-        mov  eax, dword ptr [esp + 0x1c]
-        push eax
-        lea  ecx, [esp + 0x28]
-        call cCmp7::FUN_00d2f3c0
-        test al, al
-        jne  L_f710_inner
-        mov  ebp, dword ptr [esp + 0x10]
-        mov  ebx, dword ptr [esp + 0x18]
-      L_f710_tail:
-        mov  edi, dword ptr [esi]
-        cmp  ebx, edi
-        je   L_f710_final
-        test ebx, ebx
-        je   L_f710_st
-        mov  edx, dword ptr [ebx]
-        mov  eax, dword ptr [edx + 0xbc]
-        mov  ecx, ebx
-        call eax
-      L_f710_st:
-        mov  dword ptr [esi], ebx
-        test edi, edi
-        je   L_f710_final
-        mov  edx, dword ptr [edi]
-        mov  eax, dword ptr [edx + 0xc0]
-        mov  ecx, edi
-        call eax
-      L_f710_final:
-        test ebx, ebx
-        je   L_f710_adv
-        mov  edx, dword ptr [ebx]
-        mov  eax, dword ptr [edx + 0xc0]
-        mov  ecx, ebx
-        call eax
-      L_f710_adv:
-        add  ebp, 4
-        mov  dword ptr [esp + 0x10], ebp
-        cmp  ebp, dword ptr [esp + 0x1c]
-        jne  L_f710_top
-        pop  edi
-        pop  esi
-        pop  ebx
-      L_f710_pop2:
-        pop  ebp
-        pop  ecx
-        ret
+// @ 0x00d2f710  FUN_00d2f710  (eastl::insertion_sort_simple)
+void FUN_00d2f710(IObjRef** begin, IObjRef** end, cCmp7 cmp) {
+    ObjPtr_d2f* first = (ObjPtr_d2f*)begin;
+    ObjPtr_d2f* last = (ObjPtr_d2f*)end;
+    for (ObjPtr_d2f* current = first; current != last; ++current) {
+        ObjPtr_d2f* e = current;
+        IObjRef* temp = current->get();
+        if (temp) temp->v_bc();
+        ObjPtr_d2f* prev = current;
+        for (--prev; cmp.FUN_00d2f3c0(temp, prev->get()); --e, --prev)
+            *e = *prev;
+        *e = temp;
+        if (temp) temp->v_c0();
     }
 }
 
-// @ 0x00d2f880  FUN_00d2f880
-__declspec(naked) void FUN_00d2f880(IObjRef** arr, int start, int pos, IObjRef* val, cCmp7 cmp) {
-    __asm {
-        push ebx
-        push ebp
-        mov  ebp, dword ptr [esp + 0xc]
-        push esi
-        mov  esi, dword ptr [esp + 0x18]
-        push edi
-        lea  edi, [esi - 1]
-        sar  edi, 1
-        cmp  esi, dword ptr [esp + 0x18]
-        jle  L_f880_tail
-      L_f880_body:
-        mov  ecx, dword ptr [esp + 0x20]
-        mov  eax, dword ptr [ebp + edi*4]
-        push ecx
-        push eax
-        lea  ecx, [esp + 0x2c]
-        call cCmp7::FUN_00d2f3c0
-        test al, al
-        je   L_f880_tail
-        mov  ecx, dword ptr [ebp + esi*4]
-        mov  ebx, dword ptr [ebp + edi*4]
-        mov  dword ptr [esp + 0x1c], ecx
-        cmp  ebx, ecx
-        je   L_f880_adv
-        test ebx, ebx
-        je   L_f880_skip
-        mov  edx, dword ptr [ebx]
-        mov  eax, dword ptr [edx + 0xbc]
-        mov  ecx, ebx
-        call eax
-        mov  ecx, dword ptr [esp + 0x1c]
-      L_f880_skip:
-        mov  dword ptr [ebp + esi*4], ebx
-        test ecx, ecx
-        je   L_f880_adv
-        mov  edx, dword ptr [ecx]
-        mov  eax, dword ptr [edx + 0xc0]
-        call eax
-      L_f880_adv:
-        mov  esi, edi
-        dec  edi
-        sar  edi, 1
-        cmp  esi, dword ptr [esp + 0x18]
-        jg   L_f880_body
-      L_f880_tail:
-        mov  ecx, dword ptr [esp + 0x20]
-        mov  edi, dword ptr [ebp + esi*4]
-        mov  ebx, ecx
-        cmp  ecx, edi
-        je   L_f880_epi
-        test ecx, ecx
-        je   L_f880_set
-        mov  edx, dword ptr [ecx]
-        mov  eax, dword ptr [edx + 0xbc]
-        call eax
-        mov  ecx, dword ptr [esp + 0x20]
-      L_f880_set:
-        mov  dword ptr [ebp + esi*4], ebx
-        test edi, edi
-        je   L_f880_epi
-        mov  edx, dword ptr [edi]
-        mov  eax, dword ptr [edx + 0xc0]
-        mov  ecx, edi
-        call eax
-        mov  ecx, dword ptr [esp + 0x20]
-      L_f880_epi:
-        pop  edi
-        pop  esi
-        pop  ebp
-        pop  ebx
-        test ecx, ecx
-        je   L_f880_ret
-        mov  edx, dword ptr [ecx]
-        mov  eax, dword ptr [edx + 0xc0]
-        jmp  eax
-      L_f880_ret:
-        ret
+// @ 0x00d2f880  FUN_00d2f880  (eastl::promote_heap; the value and its comparator arrive by
+// value, and the callee releases the value's reference on the way out)
+void FUN_00d2f880(IObjRef** arr, int start, int pos, ObjPtr_d2f val, cCmp7 cmp) {
+    ObjPtr_d2f* first = (ObjPtr_d2f*)arr;
+    for (int parent = (pos - 1) >> 1;
+         (pos > start) && cmp.FUN_00d2f3c0(first[parent].get(), val.get());
+         parent = (pos - 1) >> 1) {
+        first[pos] = first[parent];
+        pos = parent;
     }
+    first[pos] = val;
 }

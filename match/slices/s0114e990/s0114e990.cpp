@@ -97,14 +97,13 @@ struct Rechannel {
 // @ 0x0114ec60
 int __cdecl RechannelProcess(Rechannel* self, AudioProcessContext* ctx)
 {
-    u32 inCh = ctx->mbChannelCount;
     u32 numSamples = (u32)ctx->mNumSamples;
+    u32 inCh = ctx->mbChannelCount;
 
     if (!numSamples)
         self->mbFlag20 = (u8)inCh;
 
-    u32 outCh = self->mbChannelCount;
-    if (inCh != outCh)
+    if (inCh != self->mbChannelCount)
     {
         if (numSamples)
         {
@@ -117,30 +116,19 @@ int __cdecl RechannelProcess(Rechannel* self, AudioProcessContext* ctx)
             u32 srcCount = inCh;
             if (srcCount > 6)
                 srcCount = 6;
-            u32 c = 0;
-            if (srcCount != 0)
-            {
-                do {
-                    srcPtr[c] = src->mpSamples + src->muStride * c;
-                    ++c;
-                } while (c < srcCount);
-            }
+            u32 c;
+            for (c = 0; c < srcCount; ++c)
+                srcPtr[c] = src->mpSamples + src->muStride * c;
 
-            c = 0;
-            if (outCh != 0)
-            {
-                do {
-                    dstPtr[c] = dst->mpSamples + dst->muStride * c;
-                    ++c;
-                } while (c < outCh);
-            }
+            for (c = 0; c < self->mbChannelCount; ++c)
+                dstPtr[c] = dst->mpSamples + dst->muStride * c;
 
-            ReChannelGainWrite(dstPtr, srcPtr, 1.0f, outCh, inCh, (s32)numSamples);
+            ReChannelGainWrite(dstPtr, srcPtr, 1.0f, self->mbChannelCount, inCh, (s32)numSamples);
         }
 
-        AudioChannelBuffer* tmp = ctx->mpSrcBuffer;
-        ctx->mpSrcBuffer = ctx->mpDstBuffer;
-        ctx->mpDstBuffer = tmp;
+        AudioChannelBuffer* tmp = ctx->mpDstBuffer;
+        ctx->mpDstBuffer = ctx->mpSrcBuffer;
+        ctx->mpSrcBuffer = tmp;
         ctx->mbChannelCount = self->mbChannelCount;
     }
     return 1;
@@ -323,7 +311,7 @@ int __cdecl RawPuller2Process(RawPuller2* self, AudioProcessContext* ctx)
     if (!self->mpCallback)
         return 0;
 
-    const u32 ch = self->mbNumChannels;
+    u32 ch = self->mbNumChannels;
 
     if (self->mbRestart)
     {
@@ -342,15 +330,15 @@ int __cdecl RawPuller2Process(RawPuller2* self, AudioProcessContext* ctx)
     ctx->mNumSamples = (s32)self->muFrameCount;
     ctx->mfSampleRate = self->mfRate;
 
-    if (self->mpCallback(self->muFrameCount, g_mixScratch, ctx->mfResampleGain, self->mpContext))
-    {
-        for (u32 i = 0; i < ch; ++i)
-            memcpy(out->mpSamples + out->muStride * i,
-                   (f32*)g_mixScratch + self->muFrameCount * i,
-                   4 * self->muFrameCount);
-        return 1;
-    }
-    return 0;
+    if (!self->mpCallback(self->muFrameCount, g_mixScratch, ctx->mfResampleGain, self->mpContext))
+        return 0;
+
+    AudioChannelBuffer* dst = ctx->mpSrcBuffer;
+    for (u32 i = 0; i < ch; ++i)
+        memcpy(dst->mpSamples + dst->muStride * i,
+               (f32*)g_mixScratch + self->muFrameCount * i,
+               4 * self->muFrameCount);
+    return 1;
 }
 
 // =======================================================================================
@@ -639,7 +627,7 @@ int __cdecl PauseProcess(Pause* self, AudioProcessContext* ctx)
                 rampCount = numSamples;
                 self->mPauseState = 3;
             }
-            step = (1.0f - self->mfGain);
+            step = (1.0f - self->mfGain) / (f32)(s32)ramp;
         }
         else
         {
@@ -653,10 +641,9 @@ int __cdecl PauseProcess(Pause* self, AudioProcessContext* ctx)
                 self->mPauseState = 0;
                 self->muSampleCursor = 0;
             }
-            step = self->mfGain * -1.0f;
+            step = self->mfGain * -1.0f / (f32)(s32)ramp;
         }
 
-        step = step / (f32)(s32)ramp;
         const u32 remaining = numSamples - rampCount;
 
         f32 lastGain = 2.0f;
@@ -683,10 +670,10 @@ int __cdecl PauseProcess(Pause* self, AudioProcessContext* ctx)
             self->mfGain = 0.0f;
         else
             self->mfGain = lastGain;
-    }
 
-    AudioChannelBuffer* tmp = ctx->mpDstBuffer;
-    ctx->mpDstBuffer = ctx->mpSrcBuffer;
-    ctx->mpSrcBuffer = tmp;
+        AudioChannelBuffer* tmp = ctx->mpDstBuffer;
+        ctx->mpDstBuffer = ctx->mpSrcBuffer;
+        ctx->mpSrcBuffer = tmp;
+    }
     return 1;
 }

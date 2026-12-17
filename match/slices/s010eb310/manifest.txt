@@ -13,3 +13,5 @@ slices/s010eb310/s010eb310.cpp  ?addCdBodyPair@hkSymmetricAgentFlipBodyCollector
 slices/s010eb310/s010eb310.cpp  ?addCdPoint@hkSymmetricAgentFlipCollector@@UAEXABUhkCdPoint@@@Z  010ebbb0  /vc71 /O2 /MD /Gy /TP
 slices/s010eb310/s010eb310.cpp  ?addCdPoint@hkSymmetricAgentFlipCastCollector@@UAEXABUhkCdPoint@@@Z  010ebc00  /vc71 /O2 /MD /Gy /TP
 slices/s010eb310/s010eb310.cpp  ?registerBridgeAgent3@hkAgent3Bridge@@SAXPAVhkCollisionDispatcher@@@Z  010ebb30  /vc71 /O2 /MD /Gy /TP
+slices/s010eb310/s010eb310.cpp  ?convertVertexIdsToVertices@hkConvexPieceShape@@UBEXPBGHPAVhkCdVertex@@@Z  010eb4d0  /vc71 /O2 /MD /Gy /TP
+slices/s010eb310/s010eb310.cpp  ?getSupportingVertex@hkConvexPieceShape@@UBEXABVhkVector4@@AAVhkCdVertex@@@Z  010eb730  /vc71 /O2 /MD /Gy /TP

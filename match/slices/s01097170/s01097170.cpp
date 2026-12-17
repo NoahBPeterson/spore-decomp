@@ -20,7 +20,7 @@ template <typename T> struct hkArrayRaw
     {
         if ((m_capacityAndFlags & 0x3fffffff) < src.m_size)
         {
-            if (m_capacityAndFlags >= 0)
+            if ((m_capacityAndFlags & 0x80000000) == 0)
                 hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
             m_data = (T*)hkThreadMemory::getInstance().allocateChunk(src.m_size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
             m_capacityAndFlags = (m_capacityAndFlags & 0x40000000) | src.m_size;
@@ -209,7 +209,8 @@ class hkCachingShapePhantom : public hkShapePhantom
 public:
     HK_DECLARE_CLASS_ALLOCATOR_B(0x2e)
     __forceinline hkCachingShapePhantom(hkFinishLoadedObjectFlag f) : hkShapePhantom(f) { m_collisionDetails.m_data = 0; m_collisionDetails.m_size = 0; m_collisionDetails.m_capacityAndFlags = (int)0x80000000; }
-    hkCachingShapePhantom(hkShape* shape, const hkMotionState& ms) : hkShapePhantom(shape, ms) { m_collisionDetails.m_data = 0; m_collisionDetails.m_size = 0; m_collisionDetails.m_capacityAndFlags = (int)0x80000000; }   // inlined in clone (0x01097B20)
+    hkCachingShapePhantom(hkShape* shape, const hkMotionState& ms, hkUint32 collisionFilterInfo) : hkShapePhantom(shape, ms) { InitDetails(m_collisionDetails); m_collidable.m_collisionFilterInfo = collisionFilterInfo; }
+    static __forceinline void InitDetails(hkArrayRaw<hkCollisionDetail>& a) { a.m_data = 0; a.m_size = 0; a.m_capacityAndFlags = (int)0x80000000; }   // inlined in clone (0x01097B20)
     virtual ~hkCachingShapePhantom();                                             // 0x01097ab0 (body)
     virtual void calcStatistics(hkStatisticsCollector* c) const;                  // 0x010979D0
     virtual void addOverlappingCollidable(hkCollidable* c);                       // 0x010978F0
@@ -224,6 +225,7 @@ public:
     virtual void getPenetrations(hkCdBodyPairCollector& collector);               // 0x01097700
 
     hkArrayRaw<hkCollisionDetail> m_collisionDetails;                             // +0x120 (data, size, capacity|flags)
+    hkUint32 m_pad12c;                                                            // +0x12c (sizeof 0x130: 16-byte padded)
 };
 
 // ---- motions ----------------------------------------------------------------------------------------------------------
@@ -601,8 +603,7 @@ hkCachingShapePhantom::~hkCachingShapePhantom()
 // @ 0x01097b20
 hkPhantom* hkCachingShapePhantom::clone() const
 {
-    hkCachingShapePhantom* c = new hkCachingShapePhantom(m_collidable.m_shape, m_motionState);   // class 0x2e, size 0x130
-    c->m_collidable.m_collisionFilterInfo = m_collidable.m_collisionFilterInfo;
+    hkCachingShapePhantom* c = new hkCachingShapePhantom(m_collidable.m_shape, m_motionState, m_collidable.m_collisionFilterInfo);   // class 0x2e, size 0x130
     reinterpret_cast<hkArrayRaw<hkPhantomOverlapListener*>*>(&c->m_overlapListeners)->copyFrom(
         *reinterpret_cast<const hkArrayRaw<hkPhantomOverlapListener*>*>(&m_overlapListeners));
     reinterpret_cast<hkArrayRaw<hkPhantomListener*>*>(&c->m_phantomListeners)->copyFrom(

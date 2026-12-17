@@ -295,32 +295,43 @@ void hkSimpleMeshShape::getAabb(const hkTransform& t, float tolerance, hkAabb& o
     out.m_max.x += r; out.m_max.y += r; out.m_max.z += r; out.m_max.w += r;
 }
 
+// hkTriangleShape's inline constructor, placement-new'd into the caller's buffer
+// (the null check and the `xor eax,eax` arm come from operator new).
+extern char hkTriangleShape_vtbl[];    // 0x014a3bfc
+
+struct hkShapeShim
+{
+    void*    vftable;    // +0x0
+    hkUint16 m_type;     // +0x4
+    hkUint16 m_flags;    // +0x6
+    hkUint32 m_shapeKey; // +0x8
+    hkShapeShim() : m_flags(1), m_shapeKey(0) {}
+};
+struct hkConvexShapeShim : hkShapeShim
+{
+    float m_radius;      // +0xc
+    hkConvexShapeShim(float radius) : m_radius(radius) {}
+};
+struct hkTriangleShimInit : hkConvexShapeShim
+{
+    float m_a[4], m_b[4], m_c[4];
+    void* operator new(size_t, void* p) { return p; }
+    void operator delete(void*, void*) {}
+    hkTriangleShimInit(float radius) : hkConvexShapeShim(radius) { vftable = (void*)hkTriangleShape_vtbl; }
+};
+
+static __forceinline void hkTriCopy(float* dst, const hkVector4& v)
+{
+    dst[0] = v.x; dst[1] = v.y; dst[2] = v.z; dst[3] = v.w;
+}
+
 // @ 0x010c6700
 void* hkSimpleMeshShape::getChildShape(hkUint32 key, void* buf) const
 {
-    hkTriangleShim* out = (hkTriangleShim*)buf;
-    if (out != 0) {
-        out->m_radius = m_radius;
-        out->m_flags = 1;
-        out->m_shapeKey = 0;
-        out->vftable = (void*)0x014a3bfc;
-    } else {
-        out = 0;
-    }
-    hkUint32 tri = key * 3;
-    const hkUint32* idx = (const hkUint32*)((const char*)m_triangles.m_data + tri * 4);
-    {
-        const hkVector4* v = (const hkVector4*)((const char*)m_vertices.m_data + idx[0] * 16);
-        out->m_a[0] = v->x; out->m_a[1] = v->y; out->m_a[2] = v->z; out->m_a[3] = v->w;
-    }
-    {
-        const hkVector4* v = (const hkVector4*)((const char*)m_vertices.m_data + idx[1] * 16);
-        out->m_b[0] = v->x; out->m_b[1] = v->y; out->m_b[2] = v->z; out->m_b[3] = v->w;
-    }
-    {
-        const hkVector4* v = (const hkVector4*)((const char*)m_vertices.m_data + idx[2] * 16);
-        out->m_c[0] = v->x; out->m_c[1] = v->y; out->m_c[2] = v->z; out->m_c[3] = v->w;
-    }
+    hkTriangleShimInit* out = new (buf) hkTriangleShimInit(m_radius);
+    hkTriCopy(out->m_a, ((const hkVector4*)m_vertices.m_data)[m_triangles.m_data[key].m_a]);
+    hkTriCopy(out->m_b, ((const hkVector4*)m_vertices.m_data)[m_triangles.m_data[key].m_b]);
+    hkTriCopy(out->m_c, ((const hkVector4*)m_vertices.m_data)[m_triangles.m_data[key].m_c]);
     return out;
 }
 

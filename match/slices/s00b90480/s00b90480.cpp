@@ -313,38 +313,36 @@ void FUN_00b909f0(int* param_1, int* param_2, char (*param_3)(int, int))
     }
 }
 
+// eastl::intrusive_ptr over an object whose vtable starts AddRef, Release.
+struct ISRefObj { virtual void AddRef(); virtual void Release(); };
+struct ISPtr {
+    ISRefObj* mpObject;
+    ISPtr(const ISPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ISPtr() { if (mpObject) mpObject->Release(); }
+    ISPtr& operator=(const ISPtr& x) { return operator=(x.mpObject); }
+    ISPtr& operator=(ISRefObj* pObject)
+    {
+        if (pObject != mpObject) {
+            ISRefObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator ISRefObj*() const { return mpObject; }
+};
 // @ 0x00b90a40
-void FUN_00b90a40(int** param_1, int** param_2, char (*param_3)(int*, int*))
+// eastl::insertion_sort_simple
+void FUN_00b90a40(ISPtr* first, ISPtr* last, char (*compare)(ISRefObj*, ISRefObj*))
 {
-    for (; param_1 != param_2; param_1 = param_1 + 1) {
-        int* piVar1 = *param_1;
-        if (piVar1 != 0)
-            ((void (__thiscall*)(int*))(*(void***)piVar1)[0])(piVar1);
-        char cVar5 = (*param_3)(piVar1, param_1[-1]);
-        int** piVar4 = param_1;
-        while (cVar5 != '\0') {
-            int* piVar2 = *piVar4;
-            int* piVar3 = piVar4[-1];
-            if (piVar3 != piVar2) {
-                if (piVar3 != 0)
-                    ((void (__thiscall*)(int*))(*(void***)piVar3)[0])(piVar3);
-                *piVar4 = piVar3;
-                if (piVar2 != 0)
-                    ((void (__thiscall*)(int*))(*(void***)piVar2)[1])(piVar2);
-            }
-            cVar5 = (*param_3)(piVar1, piVar4[-2]);
-            piVar4 = piVar4 - 1;
-        }
-        int* piVar2 = *piVar4;
-        if (piVar1 != piVar2) {
-            if (piVar1 != 0)
-                ((void (__thiscall*)(int*))(*(void***)piVar1)[0])(piVar1);
-            *piVar4 = piVar1;
-            if (piVar2 != 0)
-                ((void (__thiscall*)(int*))(*(void***)piVar2)[1])(piVar2);
-        }
-        if (piVar1 != 0)
-            ((void (__thiscall*)(int*))(*(void***)piVar1)[1])(piVar1);
+    for (ISPtr* current = first; current != last; ++current) {
+        ISPtr* end = current;
+        ISPtr* prev = current;
+        const ISPtr value(*current);
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
     }
 }
 

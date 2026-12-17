@@ -21,7 +21,6 @@ public:
 
 // @ 0x01133b60  get first used node
 
-// @ 0x01133b70  free every node block
 
 // @ 0x01133bd0  
 

@@ -38,7 +38,7 @@ struct hkArrayPOD
     int indexOf(const T& t) const { int i = 0; while (i < m_size) { if (m_data[i] == t) return i; ++i; } return -1; }
     void freeBuffer(int elemSize)
     {
-        if (m_capacityAndFlags >= 0)
+        if ((m_capacityAndFlags & 0x80000000) == 0)
             hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * elemSize, HK_MEMORY_CLASS_ARRAY);
     }
     void pushBack(const T& t)
@@ -47,6 +47,17 @@ struct hkArrayPOD
         m_data[m_size] = t;
         m_size = m_size + 1;
     }
+    int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+    void reserve(int n)
+    {
+        if (getCapacity() < n)
+        {
+            int cap2 = 2 * getCapacity();
+            int newSize = (n < cap2) ? cap2 : n;
+            hkArrayUtil::_reserveExactly(this, newSize, (int)sizeof(T));
+        }
+    }
+    void setSize(int n) { reserve(n); m_size = n; }
 };
 
 class hkQuaternion

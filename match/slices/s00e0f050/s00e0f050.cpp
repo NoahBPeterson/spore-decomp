@@ -38,6 +38,15 @@ public:
 
     void FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode);   // 0x00e0f1a0
     void find(cIconNode** ppOut, const uint32_t* pKey);        // 0x00e5c780
+    void FindNode(cIconNode** ppOut, const uint32_t& key);     // 0x00e5c780 too, body visible below
+    // erase(iterator) as callers see it (0x00e0f1a0): eastl's iterator has a copy ctor, so the argument is
+    // built in place
+    struct iterator {
+        cIconNode* mpNode;
+        explicit iterator(cIconNode* p) : mpNode(p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+    };
+    void erase(cIconNode** ppOut, iterator it);               // 0x00e0f1a0
 };
 
 // A UI window: slot +0xe0 removes a child, slot +0xf0 looks one up by id.
@@ -116,12 +125,46 @@ cSPUIMinimapWin::~cSPUIMinimapWin()
 {
 }
 
+// the same erase as FUN_00e0f1a0 above, spelled with the by-value iterator; noinline with its body visible
+__declspec(noinline) void cIconTree::erase(cIconNode** ppOut, iterator it)
+{
+    --mCount;
+    cIconNode* pNext = (cIconNode*)RBTreeIncrement(it.mpNode);
+    RBTreeErase(it.mpNode, &mTree);
+    cRefCounted* pValue = it.mpNode->mpValue;
+    if (pValue)
+        pValue->Release();
+    operator_delete_array(it.mpNode);
+    *ppOut = pNext;
+}
+
+// eastl rbtree find (0x00e5c780, matched source in match/slices/s00e5c250) with its body visible, so cl
+// knows it touches only *ppOut: RemoveIcon then keeps the found node and the id in registers.
+__declspec(noinline) void cIconTree::FindNode(cIconNode** ppOut, const uint32_t& key)
+{
+    cIconNode* anchor = (cIconNode*)&mTree;
+    cIconNode* n = *(cIconNode**)((char*)&mTree + 8);
+    cIconNode* lower = anchor;
+    while (n) {
+        if (n->mIconId >= key) {
+            lower = n;
+            n = *(cIconNode**)((char*)n + 4);
+        } else {
+            n = *(cIconNode**)n;
+        }
+    }
+    if (lower != anchor && *(const volatile uint32_t*)&key >= lower->mIconId)
+        *ppOut = lower;
+    else
+        *ppOut = anchor;
+}
+
 // @ 0xe0f9c0 cSPUIMinimapWin::RemoveIcon
 bool __thiscall cSPUIMinimapWin::RemoveIcon(uint32_t iconId, int first, int parentId)
 {
     if (parentId == 0) {
         cIconNode* pFound;
-        mIcons.find(&pFound, &iconId);
+        mIcons.FindNode(&pFound, iconId);
         if (pFound == (cIconNode*)&mIcons.mTree)
             return true;
         cUIWindow* pWindow = &mWindow;
@@ -129,7 +172,7 @@ bool __thiscall cSPUIMinimapWin::RemoveIcon(uint32_t iconId, int first, int pare
         if (pChild)
             pWindow->RemoveChild(pChild);
         cIconNode* pNext;
-        mIcons.FUN_00e0f1a0(&pNext, pFound);
+        mIcons.erase(&pNext, cIconTree::iterator(pFound));
         pChild = pWindow->FindChild(iconId + 1, 0);
         if (pChild)
             pWindow->RemoveChild(pChild);
@@ -153,10 +196,10 @@ bool __thiscall cSPUIMinimapWin::RemoveIcon(uint32_t iconId, int first, int pare
         }
     }
     cIconNode* pFound;
-    mIcons.find(&pFound, &iconId);
+    mIcons.FindNode(&pFound, iconId);
     if (pFound != (cIconNode*)&mIcons.mTree) {
         cIconNode* pNext;
-        mIcons.FUN_00e0f1a0(&pNext, pFound);
+        mIcons.erase(&pNext, cIconTree::iterator(pFound));
     }
     return true;
 }

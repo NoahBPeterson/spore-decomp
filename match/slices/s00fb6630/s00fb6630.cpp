@@ -500,38 +500,37 @@ void PolyVector::insert(cRibbonFacePoly* position, const cRibbonFacePoly* first,
 }
 
 // ===========================================================================
-// @ 0x00fb71c0
-PolyVector& PolyVector::operator=(const PolyVector& other)
+struct RFPGI { cRibbonFacePoly* mpCurrent; RFPGI() : mpCurrent(0) {} explicit RFPGI(cRibbonFacePoly* p) : mpCurrent(p) {} };
+struct RFPNotTrivial {};
+RFPGI RFPUninitCopyImpl(RFPGI first, RFPGI last, RFPGI dest, RFPNotTrivial); // 0xfb6690
+static __forceinline cRibbonFacePoly* RFPUninitCopy(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest)
 {
-    if (this == &other)
-        return *this;
+    RFPNotTrivial tag;
+    const RFPGI i(RFPUninitCopyImpl(RFPGI(first), RFPGI(last), RFPGI(dest), tag));
+    return i.mpCurrent;
+}
 
-    const int n = other.size();
-
-    if (capacity_count() < n)
-    {
-        cRibbonFacePoly* newBuf = DoAllocate(n, other.mpBegin, other.mpEnd);
-        DestructRange(mpBegin, mpEnd);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            EAFree(mpBegin);
-        mpBegin = newBuf;
-        mpEnd = newBuf + n;
-        mpCapacity = newBuf + n;
-        return *this;
-    }
-
-    if (size() < n)
-    {
-        VectorCopy(other.mpBegin, other.mpBegin + size(), mpBegin);
-        cRibbonFacePoly* slot = mpEnd;
-        CopyIntoSlot(&slot, other.mpBegin + size(), other.mpEnd, mpEnd);
+// @ 0x00fb71c0 ??4PolyVector@@QAEAAU0@ABU0@@Z
+PolyVector& PolyVector::operator=(const PolyVector& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            cRibbonFacePoly* const pNewData = DoAllocate((int)n, x.mpBegin, x.mpEnd);
+            DestructRange(mpBegin, mpEnd);
+            if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
+                EAFree(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            VectorCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            RFPUninitCopy(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            cRibbonFacePoly* const position = VectorCopy(x.mpBegin, x.mpEnd, mpBegin);
+            DestructRange(position, mpEnd);
+        }
         mpEnd = mpBegin + n;
-        return *this;
     }
-
-    cRibbonFacePoly* newEnd = VectorCopy(other.mpBegin, other.mpEnd, mpBegin);
-    DestructRange(newEnd, mpEnd);
-    mpEnd = mpBegin + n;
     return *this;
 }
 

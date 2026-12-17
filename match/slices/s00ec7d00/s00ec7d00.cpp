@@ -98,58 +98,62 @@ struct BigVec : evec<Big> {
     void Insert(Big* position, uint32_t count, const Big* value);  // 0x00ec7d00
 };
 
+struct BigIt { Big* mpCurrent; BigIt() : mpCurrent(0) {} };
+struct BigNotTrivial {};
+extern BigIt BigUninitCopyImpl(const Big* first, const Big* last, Big* dest, BigNotTrivial);  // 0x00c04920
+extern Big*  BigUninitCopyPtrImpl(Big* first, Big* last, Big* dest);                           // 0x00c033a0
+extern void  BigUninitFillN(Big* dest, uint32_t n, const Big* value);                          // 0x00898550
+extern Big*  BigCopyBackward(Big* first, Big* last, Big* dest);                                // 0x00898f90
+extern void  BigFill(Big* first, Big* last, const Big* value);                                 // 0x00898520
+static __forceinline Big* BigUninitCopy(Big* first, Big* last, Big* dest)
+{
+    BigNotTrivial tag;
+    const BigIt i(BigUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline Big* BigUninitCopyPtr(Big* first, Big* last, Big* dest) { return BigUninitCopyPtrImpl(first, last, dest); }
+template <class V, class T>
+static __forceinline void BigDoInsertValues(V* self, T* position, uint32_t n, const T* pvalue)
+{
+    if (n <= (uint32_t)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = *pvalue;
+            const uint32_t nExtra = (uint32_t)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                BigUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                BigCopyBackward(position, pEnd - n, pEnd);
+                BigFill(position, position + n, &temp);
+            } else {
+                BigUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                BigUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                BigFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(self->mpEnd - self->mpBegin);
+        const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = BigUninitCopyPtr(self->mpBegin, position, pNewData);
+        BigUninitFillN(pNewEnd, n, pvalue);
+        pNewEnd = BigUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+            operator_delete(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00ec7d00
 void BigVec::Insert(Big* position, uint32_t count, const Big* value)
 {
-    if (count == 0)
-        return;
-    uint32_t idx = (uint32_t)(position - mpBegin);
-    uint32_t oldSize = (uint32_t)(mpEnd - mpBegin);
-    if ((uint32_t)(mpCapacity - mpEnd) < count) {
-        uint32_t newCap = oldSize * 2;
-        if (oldSize == 0)
-            newCap = 1;
-        if (oldSize + count > newCap)
-            newCap = oldSize + count;
-        Big* buf = (Big*)operator_new(newCap * sizeof(Big), "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        if (buf) {
-            for (uint32_t i = 0; i < idx; ++i)
-                buf[i] = mpBegin[i];
-            for (uint32_t i = 0; i < count; ++i)
-                buf[idx + i] = *value;
-            for (uint32_t i = idx; i < oldSize; ++i)
-                buf[i + count] = mpBegin[i];
-        }
-        if (mpBegin && mpBegin[-1].d[7])
-            operator_delete(mpBegin);
-        mpBegin = buf;
-        mpEnd = buf + oldSize + count;
-        mpCapacity = buf + newCap;
-    } else {
-        Big tmp = *value;
-        uint32_t after = oldSize - idx;
-        Big* oldEnd = mpEnd;
-        if (after <= count) {
-            uint32_t fill = count - after;
-            for (uint32_t i = 0; i < fill; ++i)
-                oldEnd[i] = tmp;
-            for (uint32_t i = 0; i < after; ++i)
-                oldEnd[fill + i] = position[i];
-            mpEnd += fill + after;
-            for (uint32_t i = 0; i < after; ++i)
-                position[i] = tmp;
-        } else {
-            Big* src = oldEnd - count;
-            for (uint32_t i = 0; i < count; ++i)
-                oldEnd[i] = src[i];
-            for (uint32_t i = after - count; i > 0; --i)
-                position[i + count - 1] = position[i - 1];
-            mpEnd += count;
-            for (uint32_t i = 0; i < count; ++i)
-                position[i] = tmp;
-        }
-    }
+    BigDoInsertValues(this, position, count, value);
 }
 
 // ---------------------------------------------------------------------------

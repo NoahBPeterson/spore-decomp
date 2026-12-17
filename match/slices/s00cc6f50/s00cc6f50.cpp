@@ -41,6 +41,7 @@ void* operator_new_eastl(u32 n, const char* pName, u32 a, u32 b, const char* pFi
 void* Copy3D(void* first, void* last, void* result);            // 0x00720250
 void* Copy3DBackward(void* first, void* last, void* result);    // 0x00cc8b50
 void* memcpy(void* dst, const void* src, u32 n);                // 0x011e0744
+void* memcpy_thunk(void* dst, const void* src, u32 n);          // 0x011e0744 (called by name, so cl does not fold it)
 void* UninitCopy20200(void* first, void* last, void* dst);      // 0x00720200
 void  UninitCopyDual(void* dst, void* first, void* last, void* result); // 0x00720d70
 void* LowerBoundPairs(void* first, void* last, const u32* key, bool compare); // 0x00612db0
@@ -66,17 +67,23 @@ struct SpVec {
 
     void DoInsertKey4(T* pEnd, const T& value);   // 0x00b96600
 
-    void clear()
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    T& operator[](u32 n) { return mpBegin[n]; }
+    // eastl::vector::erase(first, last) and clear(), inlined; the copy goes through the memcpy thunk.
+    T* erase(T* first, T* last)
     {
-        memcpy(mpBegin, mpEnd, 0);
-        mpEnd -= (mpEnd - mpBegin);
+        memcpy_thunk(first, last, (u32)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
     }
+    void clear() { erase(mpBegin, mpEnd); }
     void push_back(const T& v)
     {
         if (mpEnd < mpCapacity)
         {
-            *mpEnd = v;
-            ++mpEnd;
+            T* const p = mpEnd++;
+            if (p)
+                *p = v;
         }
         else
         {
@@ -98,7 +105,7 @@ struct cNpcTribeController {
     SpVec<u32>      mResourceObjects;       // +0xd0
 
     const wchar* GetStatString(int type);   // 0x00cc6f50
-    void RebuildResourceObjects();          // 0x00cc6fc0
+    void RebuildResourceObjects(int unused);  // 0x00cc6fc0 (ret 4: one argument it ignores)
 };
 
 // the "Num Tribes: %d" game-data vector
@@ -162,38 +169,13 @@ const wchar* cNpcTribeController::GetStatString(int type)
 // ===========================================================================
 // @ 0x00cc6fc0
 // ===========================================================================
-void cNpcTribeController::RebuildResourceObjects()
+void cNpcTribeController::RebuildResourceObjects(int)
 {
     cSPEditorSpeciesManager* pManager = SpeciesManager();
-
-    // clear the SPVector<u32> of resource objects (erase(begin,end) -> memcpy of 0 bytes)
-    u32* pDst = mResourceObjects.mpBegin;
-    u32* pSrc = mResourceObjects.mpEnd;
-    memcpy(pDst, pSrc, 0);
-    mResourceObjects.mpEnd += -(((int)pSrc - (int)pDst) >> 2) * 4;
-
-    int iVar2 = (int)(mHerdPoints.mpEnd - mHerdPoints.mpBegin);
-    if (iVar2 != 0)
-    {
-        int iVar3 = 0;
-        do
-        {
-            u32 profile = (u32)pManager->GetProfile(*(ResKey*)((char*)mHerdPoints.mpBegin + iVar3));
-            u32* puVar1 = mResourceObjects.mpEnd;
-            if (puVar1 < mResourceObjects.mpCapacity)
-            {
-                mResourceObjects.mpEnd = puVar1 + 1;
-                if (puVar1 != 0)
-                    *puVar1 = profile;
-            }
-            else
-            {
-                mResourceObjects.DoInsertKey4(puVar1, profile);
-            }
-            iVar3 += 12;
-            --iVar2;
-        } while (iVar2 != 0);
-    }
+    mResourceObjects.clear();
+    const u32 n = mHerdPoints.size();
+    for (u32 i = 0; i < n; ++i)
+        mResourceObjects.push_back((u32)pManager->GetProfile(mHerdPoints[i]));
     ValidateAllTribes();
 }
 

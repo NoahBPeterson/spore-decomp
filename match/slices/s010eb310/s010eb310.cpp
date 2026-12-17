@@ -148,20 +148,20 @@ const hkSphere* hkConvexPieceShape::getCollisionSpheres(hkSphere* buffer) const
 // @ 0x010eb4d0
 void hkConvexPieceShape::convertVertexIdsToVertices(const uint16_t* ids, int numIds, hkCdVertex* out) const
 {
-	for (int n = numIds; n > 0; --n)
+	for (int i = numIds - 1; i >= 0; i--)
 	{
-		uint32_t id = *ids;
-		int tri = (int)id / 3;
-		int corner = (int)id % 3;
-		uint8_t buffer[HK_SHAPE_BUFFER_SIZE];
-		const hkShape* child = m_collection->getChildShape(m_keys[tri], buffer);
+		int vertexId = ids[0];
+		int key = vertexId / 3;
+		int index = vertexId % 3;
+		__declspec(align(16)) uint8_t buffer[HK_SHAPE_BUFFER_SIZE];
+		const hkShape* child = m_collection->getChildShape(m_keys[key], buffer);
 		// A triangle child keeps its three vertices at +0x10, +0x20, +0x30.
 		const hkVector4* verts = (const hkVector4*)((const char*)child + 0x10);
-		const hkVector4& v = verts[corner];
+		const hkVector4& v = verts[index];
 		out->x = v.x; out->y = v.y; out->z = v.z; out->w = v.w;
-		out->wBits = id | 0x3f000000u;
-		++ids;
-		++out;
+		out->wBits = vertexId | 0x3f000000u;
+		out++;
+		ids++;
 	}
 }
 
@@ -173,17 +173,18 @@ void hkConvexPieceShape::getAabb(const hkTransform& t, hkReal tolerance, hkAabb&
 	for (int i = 0; i < m_numVertices; ++i)
 	{
 		float x = m_vertices[i].x, y = m_vertices[i].y, z = m_vertices[i].z;
-		float tx = (y * t.m_rot[1].x + (z * t.m_rot[2].x + x * t.m_rot[0].x)) + t.m_trans.x;   // [esp+0x10]
-		float ty = (y * t.m_rot[1].y + (z * t.m_rot[2].y + x * t.m_rot[0].y)) + t.m_trans.y;   // [esp+0x14]
-		hkX87Real tz = (y * t.m_rot[1].z + (z * t.m_rot[2].z + x * t.m_rot[0].z)) + t.m_trans.z;   // X87-PRECISION: kept on the x87 stack
+		__declspec(align(16)) hkVector4 v;
+		v.x = ((x * t.m_rot[0].x + z * t.m_rot[2].x) + y * t.m_rot[1].x) + t.m_trans.x;   // [esp+0x10]
+		v.y = ((x * t.m_rot[0].y + z * t.m_rot[2].y) + y * t.m_rot[1].y) + t.m_trans.y;   // [esp+0x14]
+		hkX87Real tz = ((x * t.m_rot[0].z + z * t.m_rot[2].z) + y * t.m_rot[1].z) + t.m_trans.z;   // X87-PRECISION: kept on the x87 stack
 
 		// Each min/max is a compare and select with the binary's exact operand order (NaN picks the second operand).
-		out.m_min.x = (out.m_min.x < tx) ? out.m_min.x : tx;
-		out.m_min.y = (out.m_min.y < ty) ? out.m_min.y : ty;
+		out.m_min.x = (out.m_min.x < v.x) ? out.m_min.x : v.x;
+		out.m_min.y = (out.m_min.y < v.y) ? out.m_min.y : v.y;
 		out.m_min.z = (tz > out.m_min.z) ? out.m_min.z : (float)tz;
 		out.m_min.w = (out.m_min.w < 0.0f) ? out.m_min.w : 0.0f;
-		out.m_max.x = (out.m_max.x > tx) ? out.m_max.x : tx;
-		out.m_max.y = (out.m_max.y > ty) ? out.m_max.y : ty;
+		out.m_max.x = (out.m_max.x > v.x) ? out.m_max.x : v.x;
+		out.m_max.y = (out.m_max.y > v.y) ? out.m_max.y : v.y;
 		out.m_max.z = (tz < out.m_max.z) ? out.m_max.z : (float)tz;
 		out.m_max.w = (out.m_max.w > 0.0f) ? out.m_max.w : 0.0f;
 	}
@@ -201,25 +202,23 @@ void hkConvexPieceShape::getAabb(const hkTransform& t, hkReal tolerance, hkAabb&
 // @ 0x010eb730
 void hkConvexPieceShape::getSupportingVertex(const hkVector4& dir, hkCdVertex& out) const
 {
-	float best = -HK_REAL_MAX;
-	uint32_t bestId = 0;
-	for (int i = 0; i < m_numKeys; ++i)
+	float maxDot = -HK_REAL_MAX;
+	int vertexId = 0;
+	for (int i = 0; i < m_numKeys; i++)
 	{
-		uint8_t buffer[HK_SHAPE_BUFFER_SIZE];
+		__declspec(align(16)) uint8_t buffer[HK_SHAPE_BUFFER_SIZE];
 		const hkConvexShape* child = static_cast<const hkConvexShape*>(m_collection->getChildShape(m_keys[i], buffer));
-		hkCdVertex v;
-		child->getSupportingVertex(dir, v);
-		// X87-PRECISION: the dot product is compared before it is stored to best.
-		hkX87Real dot = ((hkX87Real)v.x * dir.x + (hkX87Real)v.y * dir.y) + (hkX87Real)v.z * dir.z;
-		if (dot > best)
+		hkCdVertex support;
+		child->getSupportingVertex(dir, support);
+		const float proj = (support.x * dir.x + support.y * dir.y) + support.z * dir.z;
+		if (proj > maxDot)
 		{
-			out.x = v.x; out.y = v.y; out.z = v.z; out.wBits = v.wBits;
-			int t = (int)(v.wBits & 0xc0ffffffu);
-			bestId = (uint32_t)(((t + ((t >> 31) & 0xf)) >> 4) + 3 * i);
-			best = (float)dot;
+			maxDot = proj;
+			out.x = support.x; out.y = support.y; out.z = support.z; out.w = support.w;
+			vertexId = i * 3 + (int)(support.wBits & 0xc0ffffffu) / 16;
 		}
 	}
-	out.wBits = bestId | 0x3f000000u;
+	out.wBits = vertexId | 0x3f000000u;
 }
 
 // @ 0x010eb820
@@ -234,7 +233,7 @@ hkBool hkConvexPieceShape::castRay(const hkShapeRayCastInput& input, hkShapeRayC
 		const hkRayShapeCollectionFilter* filter = input.m_rayShapeCollectionFilter;
 		if (filter == 0 || filter->isCollisionEnabled(input, *m_collection, m_keys[i]))
 		{
-			uint8_t buffer[HK_SHAPE_BUFFER_SIZE];
+			__declspec(align(16)) uint8_t buffer[HK_SHAPE_BUFFER_SIZE];
 			const hkShape* child = m_collection->getChildShape(m_keys[i], buffer);
 			if (child->castRay(input, local) && local.m_hitFraction < best)
 			{

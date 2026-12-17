@@ -9,3 +9,5 @@ slices/s01020e80/s01020e80.cpp  ?FUN_010219b0@@YAXHPAUBioElemSort_010219b0@@@Z  
 slices/s01020e80/s01020e80.cpp  ?FUN_01021bb0@@YAXPAUHeapRef@@HHHU1@P6AHHH@Z@Z  01021bb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 slices/s01020e80/s01020e80.cpp  ?FUN_01021ca0@@YAXPAUHeapRef@@0P6AHHH@Z@Z  01021ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 slices/s01020e80/s01020e80.cpp  ?FUN_01021e00@@YAXPAUHeapRef@@0P6AHHH@Z@Z  01021e00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+slices/s01020e80/s01020e80.cpp  ?FUN_01021500@@YAXPAURef_1021500@@0P6AHPAUObj_1021500@@1@Z@Z  01021500  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+slices/s01020e80/s01020e80.cpp  ?FUN_010215e0@@YAXPAUHeapRef_010215e0@@HHU1@P6AHHH@Z@Z  010215e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -74,6 +74,19 @@ struct Collection
 	bool      FUN_01133ad0(int add);           // 0x01133ad0
 	bool      FUN_01133bd0(void* userdata);    // 0x01133bd0
 	void      FUN_01133c30(int* slot);         // 0x01133c30
+	void      FreeBlocks();                    // 0x01133b70
+
+	CollBlock* PopBlock()
+	{
+		CollBlock* b = mBlockHead;
+		if (b != 0) {
+			mBlockHead = b->pnext;
+			if (mBlockHead == 0)
+				mBlockTail = 0;
+			--mBlockCount;
+		}
+		return b;
+	}
 };
 
 struct HeadList
@@ -169,36 +182,20 @@ int __fastcall FUN_01133b60(int p)
 // ---------------------------------------------------------------------------
 // @ 0x01133b70  free every node block
 // ---------------------------------------------------------------------------
-void __fastcall FUN_01133b70(int* c)
+void Collection::FreeBlocks()
 {
-	int* blk = (int*)*c;
-	if (blk != 0)
-	{
-		int next = *blk;
-		*c = next;
-		if (next == 0)
-			c[1] = 0;
-		c[2] = c[2] - 1;
-		while (blk != 0)
-		{
-			((System*)g_sys)->Free(blk, 0);
-			blk = (int*)*c;
-			if (blk == 0)
-				break;
-			next = *blk;
-			*c = next;
-			if (next == 0)
-				c[1] = 0;
-			c[2] = c[2] - 1;
-		}
+	CollBlock* b = PopBlock();
+	while (b != 0) {
+		((System*)g_sys)->Free(b, 0);
+		b = PopBlock();
 	}
-	c[3] = 0;
-	c[4] = 0;
-	c[0] = 0;
-	c[1] = 0;
-	c[2] = 0;
-	c[5] = 0;
-	c[6] = 0;
+	mFreeHead = 0;
+	mUsedHead = 0;
+	mBlockHead = 0;
+	mBlockTail = 0;
+	mBlockCount = 0;
+	mSize = 0;
+	mCapacity = 0;
 }
 
 // ---------------------------------------------------------------------------

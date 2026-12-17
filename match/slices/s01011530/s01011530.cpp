@@ -339,11 +339,17 @@ struct cSimUniverse {
 
 extern void* gSimUniverse;      // 0x016dc798
 
+extern "C" const char g_vtbl_01495748[];   // ??_7cSimulatorUniverse@@6B@
+extern "C" const char g_vtbl_01495724[];   // cISerializableObject sub-vtable
+extern "C" const char g_vtbl_01403934[];
+extern "C" const char g_vtbl_01495584[];
+extern "C" const char g_vtbl_013ec458[];   // SP::Simulator::cContentValidationSummarizer
+extern "C" const char g_vtbl_013eb938[];   // EA::Trace::ITracerBase
 // @ 0x01011b50
 void cSimUniverse::Destroy()
 {
-    mpVtbl   = (void*)0x01495748;       // ??_7cSimulatorUniverse@@6B@
-    mpVtbl08 = (void*)0x01495724;       // cISerializableObject sub-vtable
+    mpVtbl   = (void*)g_vtbl_01495748;       // ??_7cSimulatorUniverse@@6B@
+    mpVtbl08 = (void*)g_vtbl_01495724;       // cISerializableObject sub-vtable
     gSimUniverse = 0;
 
     mTree198.DoNuke();
@@ -360,29 +366,28 @@ void cSimUniverse::Destroy()
     if (mTimerVec.mpBegin)
         operator_delete_(mTimerVec.mpBegin);
 
-    void* const vtblB = (void*)0x01403934;
-    void* const vtblA = (void*)0x01495584;
+    void* vtblB = (void*)g_vtbl_01403934;
+    void* vtblA = (void*)g_vtbl_01495584;
 
     mpVtbl0f4 = vtblA;
-    mpVtbl0e4 = vtblA;
-    mpVtbl0d8 = vtblA;
-    mpVtbl0cc = vtblA;
-    mpVtbl0b0 = vtblA;
-    mpVtbl098 = vtblA;
-    mpVtbl080 = vtblA;
-    mpVtbl068 = vtblA;
-    mpVtbl050 = vtblA;
-    mpVtbl038 = vtblA;
-
     mpVtbl0e8 = vtblB;
+    mpVtbl0e4 = vtblA;
     mpVtbl0dc = vtblB;
+    mpVtbl0d8 = vtblA;
     mpVtbl0d0 = vtblB;
+    mpVtbl0cc = vtblA;
     mpVtbl0b4 = vtblB;
+    mpVtbl0b0 = vtblA;
     mpVtbl0a0 = vtblB;
+    mpVtbl098 = vtblA;
     mpVtbl088 = vtblB;
+    mpVtbl080 = vtblA;
     mpVtbl070 = vtblB;
+    mpVtbl068 = vtblA;
     mpVtbl058 = vtblB;
+    mpVtbl050 = vtblA;
     mpVtbl040 = vtblB;
+    mpVtbl038 = vtblA;
     mpVtbl034 = vtblB;
 
     mTree18.DoNuke();
@@ -391,8 +396,8 @@ void cSimUniverse::Destroy()
     if (ref)
         ref->Release();
 
-    mpVtbl   = (void*)0x013ec458;       // vtbl SP::Simulator::cContentValidationSummarizer
-    mpVtbl08 = (void*)0x013eb938;       // vtbl EA::Trace::ITracerBase
+    mpVtbl08 = (void*)g_vtbl_013eb938;       // vtbl EA::Trace::ITracerBase
+    mpVtbl   = (void*)g_vtbl_013ec458;       // vtbl SP::Simulator::cContentValidationSummarizer
 }
 
 // ---------------------------------------------------------------- 0x01011cc0
@@ -555,74 +560,66 @@ extern "C" const char g_13ebb38[];   // 0x013ebb38 the allocator.h file-name str
 // destination cursor; 0x00ac97a0 is the ref-counted move_backward;
 // 0x006782c0 is the ref-counted copy.
 //
+struct CIRef { void* mp; };
+struct CIVec { CIRef* mpBegin; CIRef* mpEnd; CIRef* mpCapacity; };
+struct CIIt { CIRef* mpCurrent; CIIt() : mpCurrent(0) {} };
+struct CINotTrivial {};
+CIIt  CIUninitCopyImpl(const CIRef* first, const CIRef* last, CIRef* dest, CINotTrivial);  // 0x00829110
+CIRef* CIMoveBackward(CIRef* first, CIRef* last, CIRef* dest);                             // 0x00ac97a0
+CIRef* CICopy(CIRef* first, CIRef* last, CIRef* dest);                                     // 0x006782c0
+static __forceinline CIRef* CIUninitCopy(CIRef* first, CIRef* last, CIRef* dest)
+{
+    CINotTrivial tag;
+    const CIIt i(CIUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline CIRef* CIMovePtr(CIRef* first, CIRef* last, CIRef* dest)
+{
+    return (CIRef*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+template <class V, class T>
+static __forceinline void CIDoInsertFromIterator(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CIUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CIMoveBackward(position, pEnd - n, pEnd);
+                CICopy(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                CIUninitCopy(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                CIUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                CIMoveBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+            T* pNewEnd = CIMovePtr(self->mpBegin, position, pNewData);
+            pNewEnd = CIUninitCopy(first, last, pNewEnd);
+            pNewEnd = CIMovePtr(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                operator_delete_(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
 // @ 0x01012030
 void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
 {
-    if (first == last)
-        return;
-
-    int n       = (int)((char*)last - (char*)first) >> 2;
-    int capLeft = (int)((char*)mpCap - (char*)mpEnd) >> 2;
-
-    if (n > capLeft) {
-        // ---- reallocate and insert
-        int size   = (int)((char*)mpEnd - (char*)mpBegin) >> 2;
-        int newCap = size + size;
-        if (size == 0)
-            newCap = 1;
-        if (newCap <= n + size)
-            newCap = n + size;
-
-        void* buf = 0;
-        if (newCap != 0)
-            buf = operator_new(newCap * 4, "Simulator", 0, 0, g_13ebb38, 0xd1);
-
-        void* endOld   = mpEnd;
-        int   posBytes = (int)((char*)pos - (char*)mpBegin);
-        memcpy(buf, mpBegin, posBytes);
-
-        void* dst = (char*)buf + posBytes;
-        move_range_range(&dst, (void**)first, (void**)last, (void**)dst, first);
-        memcpy(dst, pos, (char*)endOld - (char*)pos);
-        void* newEnd = (char*)dst + ((char*)endOld - (char*)pos);
-
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator_delete_(mpBegin);
-
-        mpBegin = buf;
-        mpEnd   = newEnd;
-        mpCap   = (char*)buf + newCap * 4;
-        return;
-    }
-
-    void* endOld = mpEnd;
-    int   tail   = (int)((char*)endOld - (char*)pos) >> 2;
-
-    if (n < tail) {
-        // ---- the tail already has room: shift it back by n, overwrite pos
-        int   nBytes = n * 4;
-        void* src    = (char*)endOld - nBytes;
-        void* cursor = 0;
-        move_range_range(&cursor, (void**)src, (void**)endOld, (void**)endOld, first);
-        mpEnd = (char*)endOld + nBytes;
-        FUN_00ac97a0(pos, src, endOld);
-        copy_impl_do_copy((void**)first, (void**)last, (void**)pos);
-        return;
-    }
-
-    // ---- n >= tail: spill the tail past the new range, then fill in front
-    int   tailBytes = tail * 4;
-    void* dstA      = (char*)first + tailBytes;
-    void* cursorA   = 0;
-    move_range_range(&cursorA, (void**)dstA, (void**)last, (void**)endOld, first);
-    mpEnd = (char*)endOld + (n - tail) * 4;
-
-    void* endNew  = mpEnd;
-    void* cursorB = 0;
-    move_range_range(&cursorB, (void**)pos, (void**)endOld, (void**)endNew, first);
-    mpEnd = (char*)endNew + tailBytes;
-
-    FUN_00ac97a0(first, dstA, (char*)pos + tailBytes);
+    (void)unused;
+    CIDoInsertFromIterator((CIVec*)this, (CIRef*)pos, (CIRef*)first, (CIRef*)last);
 }
 
 // ---------------------------------------------------------------- 0x01012330

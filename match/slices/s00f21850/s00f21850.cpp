@@ -267,10 +267,28 @@ struct TransformData_f21d {                                                // 0x
 };
 Mat3_f21d& __cdecl QuaternionToMatrix_f21d(Mat3_f21d& out, const Quat_f21d& q);   // 0x004a9b40
 void* __cdecl EffectsManagerPtr_f21d();                                    // 0x0067ddd0
-typedef void* (__thiscall *VFn0_f21d)(void*);
-typedef void* (__thiscall *VFn1_f21d)(void*, void*);
 typedef char  (__thiscall *VFnSpawn_f21d)(void*, unsigned, int, void**);
-typedef void  (__thiscall *VFnInt_f21d)(void*, int);
+
+struct Transform_f21d : TransformData_f21d {                               // identity transform + setters
+    inline Transform_f21d()
+    {
+        flags = 0;
+        count = 0;
+        pos.x = *(float*)&DAT_016c8398;
+        pos.y = *(float*)&DAT_016c839c;
+        pos.z = *(float*)&DAT_016c83a0;
+        scale = 1.0f;
+        rot.Assign(*(const Mat3_f21d*)&DAT_016c8374);
+    }
+    inline void SetOffset(const Vec3_f21d& v) { pos = v; flags |= 4; count++; }
+    inline void SetRotation(const Quat_f21d& q) { Mat3_f21d tmp; rot = QuaternionToMatrix_f21d(tmp, q); count++; flags |= 2; }
+    inline void SetScale(float s) { count++; scale = s; }
+};
+
+struct IEffect_f21d {                                                      // spawned effect instance
+    virtual void v0(); virtual void Release(); virtual void Start(int);
+    virtual void v3(); virtual void v4(); virtual void v5(); virtual void SetTransform(void*);
+};
 
 // @ 0x00f21d30
 void FUN_00f21d30(Vec3_f21d* pos, Quat_f21d* orient, float scale, unsigned int spid)
@@ -280,33 +298,23 @@ void FUN_00f21d30(Vec3_f21d* pos, Quat_f21d* orient, float scale, unsigned int s
     if (local) {
         void* t = local;
         local = 0;
-        ((VFn0_f21d)(*(void***)t)[1])(t);
+        ((IEffect_f21d*)t)->Release();
     }
-    if (((VFnSpawn_f21d)(*(void***)mgr)[0x2c / 4])(mgr, spid, 0, &local)) {
-        TransformData_f21d t;
-        t.pos.x = *(float*)&DAT_016c8398;
-        t.pos.y = *(float*)&DAT_016c839c;
-        t.pos.z = *(float*)&DAT_016c83a0;
-        t.flags = 0;
-        t.count = 0;
-        t.scale = 1.0f;
-        t.rot.Assign(*(const Mat3_f21d*)&DAT_016c8374);
-        t.pos = *pos;
-        t.flags |= 4;
-        t.count++;
-        {
-            Mat3_f21d tmp;
-            t.rot = QuaternionToMatrix_f21d(tmp, *orient);
-        }
-        t.flags |= 2;
-        t.count++;
-        t.scale = scale;
-        t.count++;
-        ((VFn1_f21d)(*(void***)local)[0x18 / 4])(local, &t);
-        ((VFnInt_f21d)(*(void***)local)[2])(local, 0);
+    if (!((VFnSpawn_f21d)(*(void***)mgr)[0x2c / 4])(mgr, spid, 0, &local)) {
+        if (local)
+            ((IEffect_f21d*)local)->Release();
+        return;
+    }
+    {
+        Transform_f21d t;
+        t.SetOffset(*pos);
+        t.SetRotation(*orient);
+        t.SetScale(scale);
+        ((IEffect_f21d*)local)->SetTransform(&t);
+        ((IEffect_f21d*)local)->Start(0);
     }
     if (local)
-        ((VFn0_f21d)(*(void***)local)[1])(local);
+        ((IEffect_f21d*)local)->Release();
 }
 
 // @ 0x00f21e60

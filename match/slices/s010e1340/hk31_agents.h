@@ -13,6 +13,9 @@ static inline float hkRealMax()      // 3.40282e+38f in this build: bit pattern 
 	memcpy(&f, &u, sizeof(f));
 	return f;
 }
+// The same value as a float literal (HK_REAL_MAX): cl stores it as an immediate at each use instead of CSEing an
+// integer register (hkCdPointCollector's ctor, 0x010e13e0/0x010e1ae0/0x010e6910).
+static inline float hkRealMaxLiteral() { return 3.40282e+38f; }
 
 class hkContactMgr;
 class hkMoppCode;
@@ -28,7 +31,7 @@ struct hkCdPoint { hkContactPoint m_contact; const hkCdBody* m_cdBodyA; const hk
 class hkCdPointCollector
 {
 public:
-	hkCdPointCollector() : m_earlyOutDistance(hkRealMax()) {}
+	hkCdPointCollector() : m_earlyOutDistance(hkRealMaxLiteral()) {}
 	virtual void* scalarDeletingDtor(unsigned int flags);  // 0, 0x010CDCA0
 	virtual void addCdPoint(const hkCdPoint& point) = 0;   // 1
 	float m_earlyOutDistance;                              // +4
@@ -71,7 +74,7 @@ class hkSymmetricAgentFlipCastCollector : public hkCdPointCollector    // size 0
 {
 public:
 	hkSymmetricAgentFlipCastCollector(const hkVector4& path, hkCdPointCollector* original)
-		: m_path(path), m_original(original) { m_earlyOutDistance = hkRealMax(); }
+		: m_path(path), m_original(original) {}
 	virtual void addCdPoint(const hkCdPoint& point);           // 0x010EBC00
 	hkVector4 m_path;                                          // +0x10
 	hkCdPointCollector* m_original;                            // +0x20
@@ -232,15 +235,16 @@ void hkSymmetricAgent<AGENT>::linearCast(const hkCdBody& bodyA, const hkCdBody& 
 {
 	// copy of the input with the path negated (all four components, as the binary does)
 	hkLinearCastCollisionInput input2 = input;
-	input2.m_path.x = -input.m_path.x;
-	input2.m_path.y = -input.m_path.y;
-	input2.m_path.z = -input.m_path.z;
-	input2.m_path.w = -input.m_path.w;
+	const hkVector4& path = input.m_path;
+	input2.m_path.x = -path.x;
+	input2.m_path.y = -path.y;
+	input2.m_path.z = -path.z;
+	input2.m_path.w = -path.w;
 
-	hkSymmetricAgentFlipCastCollector flipCollector(input.m_path, &collector);
+	hkSymmetricAgentFlipCastCollector flipCollector(path, &collector);
 	if (startCollector)
 	{
-		hkSymmetricAgentFlipCastCollector flipStartCollector(input.m_path, startCollector);
+		hkSymmetricAgentFlipCastCollector flipStartCollector(path, startCollector);
 		AGENT::linearCast(bodyB, bodyA, input2, flipCollector, &flipStartCollector);
 	}
 	else

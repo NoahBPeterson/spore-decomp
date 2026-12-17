@@ -93,7 +93,8 @@ void* __cdecl    FUN_0067de30();
 void* __cdecl    FUN_006a0ae0(void* a, void* b, void* c);
 void* __cdecl    FUN_00806230(void* a, void* b, int c, int d, int e);
 void  __cdecl    FUN_00da1f10(int a, int b, int c);
-struct TC_da1f10 { void FUN(int a, int b, int c); };
+struct TC_da1f10_tag { };   // eastl iterator-category tag, passed by value uninitialised
+struct TC_da1f10 { void FUN(int a, int b, TC_da1f10_tag c); };
 void  __cdecl    operator_delete(void* p);
 void* __cdecl    FUN_00645ed0(void* retbuf, void* key);
 // Member-function wrappers so the call is emitted with `this` in ecx and
@@ -142,9 +143,9 @@ void* TC_620::FUN_00ecc620(int flags)
 // @ 0x00ecc680
 void* TC_680::FUN_00ecc680(void* src)
 {
+    *(void**)this = g_1403758;
     void* self = this;
     char* s = (char*)self;
-    *(void**)s = g_1403758;
     char* d = (char*)src;
     *(int*)(s + 4) = *(int*)(d + 4);
     *(int*)(s + 8) = *(int*)(d + 8);
@@ -184,7 +185,8 @@ void* TC_680::FUN_00ecc680(void* src)
     *(void**)v = e;
     e += 0x14;
     *(void**)(v + 8) = e;
-    ((TC_da1f10*)(s + 0x40))->FUN(*(int*)(d + 0x40), *(int*)(d + 0x44), (int)src);
+    TC_da1f10_tag tag;
+    ((TC_da1f10*)(s + 0x40))->FUN(*(int*)(d + 0x40), *(int*)(d + 0x44), tag);
     *(int*)(s + 0x6c) = *(int*)(d + 0x6c);
     VObj0* t;
     t = *(VObj0**)(d + 0x70);

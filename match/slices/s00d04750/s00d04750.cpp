@@ -851,6 +851,66 @@ void __fastcall FUN_00d056c0(void* self, uint32_t scratch, void* src)
   *slot = left;
 }
 
+struct cNounMgrV { int GetPlayerEmpireOrMinus1(); };   // 0x00b1f9d0
+cNounMgrV* NounManagerV();                              // 0x00b3d300
+int GetCurrentGameModeV();                              // 0x00b5b800
+int GetPlayerEmpireIDV();                               // 0x01021090
+struct PlanetRecV { uint32_t EmbassyId(); };            // 0x00ce6950
+struct WorldTreeV { cWorld* Get(const Key8* key); };     // 0x00d04e90
+struct IdMapV { uint32_t* FindOrInsert(const uint32_t* key); };  // 0x00f41aa0
+// Visible copy of the 0x20-stride lower_bound 0x00d01210.
+__declspec(noinline) Elem20* LowerBound20V(Elem20* first, Elem20* last, const uint32_t& value, uint8_t cmp)
+{
+    int n = (int)((char*)last - (char*)first) >> 5;
+    if (n > 0) {
+        uint32_t v = value;
+        do {
+            int half = n >> 1;
+            Elem20* mid = (Elem20*)((char*)first + (half << 5));
+            if ((uint32_t)mid->mKey < v) {
+                first = (Elem20*)((char*)mid + 0x20);
+                n -= half + 1;
+            } else {
+                n = half;
+            }
+        } while (n > 0);
+    }
+    return first;
+}
+__forceinline Elem20* Vec20FindV(Vec20* v, const Pair& k)
+{
+    Elem20* end = v->mpEnd;
+    Elem20* lo = LowerBound20V(v->mpBegin, end, k.mKey, v->mField14);
+    Elem20* hi;
+    if (lo == end || k.mKey < (uint32_t)lo->mKey) hi = lo;
+    else hi = (Elem20*)((char*)lo + 0x20);
+    return lo != hi ? lo : end;
+}
+// Visible copy of 0x00d009a0 (matched in s00cffd50) so cl sees it only touches *a/*b.
+__declspec(noinline) void SwapIdsV(uint32_t* a, uint32_t* b)
+{
+    switch (GetCurrentGameModeV()) {
+    case 0x1654c05: {
+        uint32_t e = GetPlayerEmpireIDV();
+        if (*a == e && FUN_00ba6650(*a) && FUN_00ba6650(*b)) {
+            uint32_t t = *a;
+            *a = *b;
+            *b = t;
+        }
+        break;
+    }
+    case 0x1654c02: {
+        uint32_t e = NounManagerV()->GetPlayerEmpireOrMinus1();
+        if (*a == e) {
+            uint32_t t = *a;
+            *a = *b;
+            *b = t;
+        }
+        break;
+    }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // @ 0x00d05730
 // Map a pair of ids to a cWorld.  When both ids belong to the active planet's
@@ -859,7 +919,7 @@ void __fastcall FUN_00d056c0(void* self, uint32_t scratch, void* src)
 cWorld* __fastcall FUN_00d05730(void* self, uint32_t scratch, WorldTree* tree,
                                 uint32_t a, uint32_t b)
 {
-  FUN_00d009a0(&a, &b);
+  SwapIdsV(&a, &b);
 
   Key8 key;
   key.mFirst = a;
@@ -867,30 +927,26 @@ cWorld* __fastcall FUN_00d05730(void* self, uint32_t scratch, WorldTree* tree,
   uint32_t ida = a;
   uint32_t idb = b;
 
-  void* rec = FUN_010212a0();
+  PlanetRecV* rec = (PlanetRecV*)FUN_010212a0();
   if (rec != 0) {
     if (!(FUN_00ba6650(ida) && FUN_00ba6650(idb))) {
-      uint32_t emb = FUN_00ce6950(rec, 0);
+      Pair emb;
+      emb.mKey = rec->EmbassyId();
 
       Vec20* vec = (Vec20*)((char*)self + 0x9c);
-      Elem20* end = vec->mpEnd;
-      Elem20* p = FUN_00d01210(vec->mpBegin, end, (Pair*)&emb,
-                               vec->mField14);
-      if (p == end || emb < p->mKey)
-        p = end;
-
-      if (p != vec->mpEnd) {
-        cWorld* w = FUN_00d04e90((WorldTree*)((char*)p + 4), 0, &key);
-        void* t = vec->FUN_00d055d0((Pair*)&emb);
+      Elem20* p = Vec20FindV(vec, emb);
+      if (p != *(Elem20**)((char*)self + 0xa0)) {   // end re-read through self (retail cmp eax,[edi+0xa0])
+        cWorld* w = ((WorldTreeV*)((char*)p + 4))->Get(&key);
+        void* t = vec->FUN_00d055d0(&emb);
         uint32_t left = *(uint32_t*)((char*)t + 8);
-        uint32_t* slot = FUN_00f41aa0((char*)self + 0xb4, 0, &emb);
+        uint32_t* slot = ((IdMapV*)((char*)self + 0xb4))->FindOrInsert(&emb.mKey);
         *slot = left;
         return w;
       }
     }
   }
 
-  cWorld* w = FUN_00d04e90((WorldTree*)((char*)self + 0x24), 0, &key);
+  cWorld* w = ((WorldTreeV*)((char*)self + 0x24))->Get(&key);
   *(uint32_t*)((char*)self + 0x40) = *(uint32_t*)((char*)self + 0x2c);
   return w;
 }
