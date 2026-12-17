@@ -88,8 +88,9 @@ Stimulus* Stimuli::Add(uint32_t a, uint32_t b, float c, StimulusTarget* obj)
 {
     float best = 3.402823466e+38f;
     uint32_t bestIndex = 0xffffffff;
+    uint32_t i = 0;
     Stimulus* s = slot;
-    for (uint32_t i = 0; i < 8; ++i, ++s)
+    for (; i < 8; ++i, ++s)
     {
         if ((s->id | s->mask) == 0)
         {
@@ -108,13 +109,12 @@ Stimulus* Stimuli::Add(uint32_t a, uint32_t b, float c, StimulusTarget* obj)
         }
     }
     s = &slot[bestIndex];
-    mMask0 &= ~s->id;
-    mMask1 &= ~s->mask;
-    mMask0 |= a;
-    mMask1 |= b;
-    s->id = a;
-    s->mask = b;
-    s->duration = c;
+    // (id, mask) and (mMask0, mMask1) are one 64-bit key each: retail reads both halves of the slot's key before
+    // the first mask store, and stores the new key from the adjacent a/b argument slots.
+    *(uint64_t*)&mMask0 &= ~*(uint64_t*)&s->id;
+    *(uint64_t*)&mMask0 |= *(uint64_t*)&a;
+    *(uint64_t*)&s->id = *(uint64_t*)&a;
+    *(float volatile*)&s->duration = c;
     StimulusTarget* old = s->object;
     if (obj != old)
     {

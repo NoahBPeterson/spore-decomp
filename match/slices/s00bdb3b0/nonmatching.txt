@@ -2,7 +2,6 @@
 00bdb590
 00bdb880 [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
 00bdb960
-00bdbaa0
 00bdbc20
 00bdc050
 00bdc1a0
