@@ -985,27 +985,27 @@ void cFieldWalker::OffsetInstances(void* pArg1, char* pBase, cTypeDef* pType)
         return;
     int32_t offset = 0;
     do {
-        int32_t type = pRecord->mType;
         int32_t* pValue = (int32_t*)(pBase + pRecord->mOffset);
-        if (type == 3) {
+        if (pRecord->mType == 3) {
             if (*pValue)
                 *pValue = FUN_00e82420(*pValue, pRecord->mFlags);
         } else if (pRecord->mFlags == 4) {
-            if (type >= 0xc && FUN_00e4a910(type)) {
-                int32_t value = *pValue;
-                int32_t size = FUN_00e4a8a0(type);
-                int32_t count = *(int32_t*)(pBase + pRecord->mCountOffset);
-                if (count > 0) {
+            if (pRecord->mType >= 0xc && FUN_00e4a910(pRecord->mType)) {
+                char* pNew = (char*)(uintptr_t)*pValue;
+                int32_t size = FUN_00e4a8a0(pRecord->mType);
+                int32_t n = *(int32_t*)(pBase + pRecord->mCountOffset);
+                if (n > 0) {
+                    int32_t count = n;
                     do {
-                        OffsetInstances(pArg1, (char*)(uintptr_t)value, (cTypeDef*)(uintptr_t)type);
-                        value += size;
+                        OffsetInstances(pArg1, pNew, (cTypeDef*)(uintptr_t)pRecord->mType);
+                        pNew += size;
                         --count;
                     } while (count != 0);
                 }
             }
         } else {
-            if (type >= 0xc && FUN_00e4a910(type))
-                OffsetInstances(pArg1, (char*)pValue, (cTypeDef*)(uintptr_t)type);
+            if (pRecord->mType >= 0xc && FUN_00e4a910(pRecord->mType))
+                OffsetInstances(pArg1, (char*)pValue, (cTypeDef*)(uintptr_t)pRecord->mType);
         }
         offset += 0x28;
         pRecord = (cTypeRecord*)((char*)pType->mpRecords + offset);
