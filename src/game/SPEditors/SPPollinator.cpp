@@ -557,12 +557,9 @@ struct DequeIterator_s0060_ea40 {
         return kSubarraySize * ((int)(mpCurrentArrayPtr - x.mpCurrentArrayPtr) - 1)
              + (int)(mpCurrent - mpBegin) + (int)(x.mpEnd - x.mpCurrent);
     }
-    DequeIterator_s0060_ea40 copy(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last) const {  // 0x0060f180
-        return ((DequeIterator_s0060_ea40(__thiscall*)(const DequeIterator_s0060_ea40*, const DequeIterator_s0060_ea40&, const DequeIterator_s0060_ea40&))FUN_0060f180)(this, first, last);
-    }
-    DequeIterator_s0060_ea40 copy_backward(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last) const {  // 0x0060f1f0
-        return ((DequeIterator_s0060_ea40(__thiscall*)(const DequeIterator_s0060_ea40*, const DequeIterator_s0060_ea40&, const DequeIterator_s0060_ea40&))FUN_0060f1f0)(this, first, last);
-    }
+    struct NoRelocTag { NoRelocTag() {} };
+    DequeIterator_s0060_ea40 copy(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last, NoRelocTag);           // 0x0060f180
+    void copy_backward(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last, NoRelocTag);                      // 0x0060f1f0
 };
 template <class T>
 inline bool operator==(const DequeIterator_s0060_ea40<T>& a, const DequeIterator_s0060_ea40<T>& b) { return a.mpCurrent == b.mpCurrent; }
@@ -2360,15 +2357,18 @@ template <class T, int kSubarraySize> void deque<T, kSubarraySize>::erase(iterat
 // @ 0x0060f700 ?erase@?$deque@UTransactionPtr@@$0EA@@@QAE?AU?$DequeIterator_s0060_ea40@UTransactionPtr@@$0EA@@@U2@@Z
 template <class T, int kSubarraySize> typename deque<T, kSubarraySize>::iterator deque<T, kSubarraySize>::erase(iterator position)
 {
-    iterator itNext(position);
-    ++itNext;
-    const int i = (int)(position - mItBegin);
-    if (i < (int)(size() / 2)) {
-        itNext.copy_backward(mItBegin, position);
-        pop_front();
-    } else {
-        position.copy(itNext, mItEnd);
-        pop_back();
+    int i;
+    {   // itNext's scope ends before the return: retail builds the returned iterator in its stack slot
+        iterator itNext(position);
+        ++itNext;
+        i = (int)(position - mItBegin);
+        if (i < (int)(size() / 2)) {
+            itNext.copy_backward(mItBegin, position, typename iterator::NoRelocTag());
+            pop_front();
+        } else {
+            position.copy(itNext, mItEnd, typename iterator::NoRelocTag());
+            pop_back();
+        }
     }
     return mItBegin + i;
 }
