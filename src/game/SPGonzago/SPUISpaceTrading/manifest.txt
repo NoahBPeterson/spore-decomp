@@ -14,3 +14,6 @@
 ../src/game/SPGonzago/SPUISpaceTrading.cpp  ?Fn1076b00@cSPUISpaceTrading_s0107_6540@@QAEXXZ  01076b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpaceTrading.cpp  ?FUN_01077550@cSPUISpaceTrading_s0107_7470@SP@@QAEXXZ  01077550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpaceTrading.cpp  ?Init@cSPUISpaceTrading@@QAEXXZ  01076180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpaceTrading.cpp  ?UpdateMidPanel@cSPUISpaceTrading@@QAEXXZ  01075ff0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpaceTrading.cpp  ?Fn10763C0@cSPUISpaceTrading@@QAEXXZ  010763c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpaceTrading.cpp  ?FUN_01077630@cSPUISpaceTrading_s0107_7470@SP@@QAEXXZ  01077630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
