@@ -312,8 +312,9 @@ struct TSI {
     void       FUN_008d3e30(RunRec* rec, unsigned flags);               // 0x008d3e30
     void       FUN_008d41b0(OwnerNode* node);                           // 0x008d41b0
 };
-void      FUN_008d3750(unsigned* a, unsigned* b);
-void      FUN_008d3820(unsigned* a, unsigned* b);
+struct GlyphKey;
+void      FUN_008d3750(GlyphKey* first, GlyphKey* last);
+void      FUN_008d3820(GlyphKey* first, GlyphKey* last);
 unsigned* FUN_008d38d0(unsigned* a, unsigned* b, unsigned* c);
 void*     FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
                        unsigned k2, unsigned k3);
@@ -1023,141 +1024,89 @@ char TSI::FUN_008d36f0(int param_2, int param_3, int param_4)
     return 0;
 }
 
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB
+struct GlyphKey {
+    uint32_t mA;
+    uint32_t mB;
+    uint16_t mLo;
+    uint16_t mHi;
+    uint32_t mD;
+    bool operator<(const GlyphKey& x) const
+    {
+        if (mA != x.mA)
+            return mA < x.mA;
+        if (mHi != x.mHi)
+            return mHi > x.mHi;
+        if (mLo != x.mLo)
+            return mLo > x.mLo;
+        return mB < x.mB;
+    }
+};
+// the 4-byte comparator eastl's sort and heap helpers take by value
+struct GlyphLess {
+    uint32_t mPad;
+    bool operator()(const GlyphKey& a, const GlyphKey& b) const
+    {
+        if (a.mA != b.mA)
+            return a.mA < b.mA;
+        if (a.mHi != b.mHi)
+            return a.mHi > b.mHi;
+        if (a.mLo != b.mLo)
+            return a.mLo > b.mLo;
+        return a.mB < b.mB;
+    }
+};
 // @ 0x008d3750
-void FUN_008d3750(unsigned* param_1, unsigned* param_2)
+void FUN_008d3750(GlyphKey* first, GlyphKey* last)
 {
-    unsigned u1, u2, u3, u4;
-    unsigned *p5, *p6, *p7, *p8;
-    bool b;
-    unsigned short us;
-    p6 = param_1;
-    if (param_1 != param_2) {
-        while ((p6 = p6 + 4) != param_2) {
-            u1 = p6[1]; u2 = p6[3]; u3 = p6[2]; u4 = *p6;
-            p7 = p6;
-            if (p6 != param_1) {
-                us = (unsigned short)(u3 >> 0x10);
-                p5 = p6;
-                do {
-                    p8 = p5 - 4;
-                    b = u4 < *p8;
-                    if (u4 == *p8) {
-                        b = *(unsigned short*)((int)p5 - 6) <= us;
-                        if (us == *(unsigned short*)((int)p5 - 6)) {
-                            if ((unsigned short)u3 == (unsigned short)p5[-2])
-                                b = u1 < p5[-3];
-                            else
-                                b = (unsigned short)p5[-2] < (unsigned short)u3;
-                        }
-                    }
-                    if (!b) break;
-                    *p7 = *p8; p7[1] = p5[-3]; p7[2] = p5[-2]; p7[3] = p5[-1];
-                    p7 = p7 - 4;
-                    p5 = p8;
-                } while (p7 != param_1);
-            }
-            *p7 = u4; p7[1] = u1; p7[2] = u3; p7[3] = u2;
+    // eastl::insertion_sort
+    if (first != last) {
+        GlyphKey *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const GlyphKey temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && (temp < *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
     }
 }
+
 
 // @ 0x008d3820
-void FUN_008d3820(unsigned* param_1, unsigned* param_2)
+void FUN_008d3820(GlyphKey* first, GlyphKey* last)
 {
-    unsigned u1, u2, u3, u4;
-    unsigned *p5, *p6, *p7;
-    bool b;
-    unsigned short us;
-    for (; param_1 != param_2; param_1 = param_1 + 4) {
-        u1 = param_1[1]; u2 = param_1[2]; u3 = param_1[3]; u4 = *param_1;
-        us = (unsigned short)(u2 >> 0x10);
-        p7 = param_1;
-        p5 = param_1;
-        while (true) {
-            p6 = p5 - 4;
-            b = u4 < *p6;
-            if (u4 == *p6) {
-                b = *(unsigned short*)((int)p5 - 6) <= us;
-                if (us == *(unsigned short*)((int)p5 - 6)) {
-                    if ((unsigned short)u2 == (unsigned short)p5[-2])
-                        b = u1 < p5[-3];
-                    else
-                        b = (unsigned short)p5[-2] < (unsigned short)u2;
-                }
-            }
-            if (!b) break;
-            *p7 = *p6; p7[1] = p5[-3]; p7[2] = p5[-2]; p7[3] = p5[-1];
-            p7 = p7 - 4;
-            p5 = p6;
-        }
-        *p7 = u4; p7[1] = u1; p7[2] = u2; p7[3] = u3;
+    // eastl::insertion_sort_simple (unguarded)
+    for (GlyphKey* current = first; current != last; ++current) {
+        GlyphKey* end = current;
+        GlyphKey* prev = current;
+        const GlyphKey temp(*current);
+        for (--prev; temp < *prev; --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
 
+unsigned* FUN_008d38d0(unsigned* param_1, unsigned* param_2, unsigned* param_3); // 0x008d38d0, the old view for the callers
 // @ 0x008d38d0
-unsigned* FUN_008d38d0(unsigned* param_1, unsigned* param_2, unsigned* param_3)
+const GlyphKey& FUN_008d38d0(const GlyphKey& a, const GlyphKey& b, const GlyphKey& c, GlyphLess compare)
 {
-    unsigned u1, u2, u3;
-    bool b;
-    u1 = *param_1;
-    u2 = *param_2;
-    b = u1 < u2;
-    if (u1 == u2) {
-        b = *(unsigned short*)((int)param_2 + 10) <= *(unsigned short*)((int)param_1 + 10);
-        if (*(unsigned short*)((int)param_1 + 10) == *(unsigned short*)((int)param_2 + 10)) {
-            b = (unsigned short)param_2[2] <= (unsigned short)param_1[2];
-            if ((unsigned short)param_1[2] == (unsigned short)param_2[2])
-                b = param_1[1] < param_2[1];
-        }
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
     }
-    u3 = *param_3;
-    if (b) {
-        b = u2 < u3;
-        if (u2 == u3) {
-            b = *(unsigned short*)((int)param_3 + 10) <= *(unsigned short*)((int)param_2 + 10);
-            if (*(unsigned short*)((int)param_2 + 10) == *(unsigned short*)((int)param_3 + 10)) {
-                b = (unsigned short)param_3[2] <= (unsigned short)param_2[2];
-                if ((unsigned short)param_2[2] == (unsigned short)param_3[2])
-                    b = param_2[1] < param_3[1];
-            }
-        }
-        if (!b) {
-            b = u1 < u3;
-            if (u1 == u3) {
-                b = *(unsigned short*)((int)param_3 + 10) <= *(unsigned short*)((int)param_1 + 10);
-                if (*(unsigned short*)((int)param_1 + 10) == *(unsigned short*)((int)param_3 + 10)) {
-                    b = (unsigned short)param_3[2] <= (unsigned short)param_1[2];
-                    if ((unsigned short)param_1[2] == (unsigned short)param_3[2])
-                        b = param_1[1] < param_3[1];
-                }
-            }
-            if (!b) return param_1;
-            return param_3;
-        }
-    } else {
-        b = u1 < u3;
-        if (u1 == u3) {
-            b = *(unsigned short*)((int)param_3 + 10) <= *(unsigned short*)((int)param_1 + 10);
-            if (*(unsigned short*)((int)param_1 + 10) == *(unsigned short*)((int)param_3 + 10)) {
-                b = (unsigned short)param_3[2] <= (unsigned short)param_1[2];
-                if ((unsigned short)param_1[2] == (unsigned short)param_3[2])
-                    b = param_1[1] < param_3[1];
-            }
-        }
-        if (b) return param_1;
-        b = *param_2 < u3;
-        if (*param_2 == u3) {
-            b = *(unsigned short*)((int)param_3 + 10) <= *(unsigned short*)((int)param_2 + 10);
-            if (*(unsigned short*)((int)param_2 + 10) == *(unsigned short*)((int)param_3 + 10)) {
-                b = (unsigned short)param_3[2] <= (unsigned short)param_2[2];
-                if ((unsigned short)param_2[2] == (unsigned short)param_3[2])
-                    b = param_2[1] < param_3[1];
-            }
-        }
-        if (b) return param_3;
-    }
-    return param_2;
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
 }
+
 
 // @ 0x008d3a10
 void* FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsigned k2, unsigned k3)
@@ -1239,51 +1188,25 @@ void TSI::FUN_008d3b10(OwnerNode* node)
     }
 }
 
+void FUN_008d3a10(GlyphKey* first, int topPosition, int position, GlyphKey value, GlyphLess compare); // 0x008d3a10 eastl::promote_heap
 // @ 0x008d3b70
-void FUN_008d3b70(int param_1, int param_2, int param_3, int param_4, HeapKey16 value, int param_9)
+void FUN_008d3b70(GlyphKey* first, int topPosition, int heapSize, int position, GlyphKey value, GlyphLess compare)
 {
-    unsigned param_5 = value.k0, param_6 = value.k1, param_7 = value.k2, param_8 = value.k3;
-    unsigned u;
-    int i2, i3, i4, i6;
-    unsigned* p;
-    bool b;
-    (void)param_9;
-    while (true) {
-        i4 = param_4 * 2;
-        i6 = i4 + 2;
-        if (param_3 <= i6) break;
-        i2 = i6 * 0x10;
-        u = *(unsigned*)(i2 - 0x10 + param_1);
-        i3 = i2 + param_1;
-        b = *(unsigned*)(i2 + param_1) < u;
-        if (*(unsigned*)(i2 + param_1) == u) {
-            b = *(unsigned short*)(i3 - 6) <= *(unsigned short*)(i3 + 10);
-            if (*(unsigned short*)(i3 + 10) == *(unsigned short*)(i3 - 6)) {
-                b = *(unsigned short*)(i3 - 8) <= *(unsigned short*)(i3 + 8);
-                if (*(unsigned short*)(i3 + 8) == *(unsigned short*)(i3 - 8))
-                    b = *(unsigned*)(i3 + 4) < *(unsigned*)(i3 - 0xc);
-            }
-        }
-        if (b) i6 = i4 + 1;
-        i4 = i6 * 0x10 + param_1;
-        p = (unsigned*)(param_4 * 0x10 + param_1);
-        p[0] = *(unsigned*)(i6 * 0x10 + param_1);
-        p[1] = *(unsigned*)(i4 + 4);
-        p[2] = *(unsigned*)(i4 + 8);
-        p[3] = *(unsigned*)(i4 + 0xc);
-        param_4 = i6;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (i6 == param_3) {
-        p = (unsigned*)(i6 * 0x10 - 0x10 + param_1);
-        *(unsigned*)(param_4 * 0x10 + param_1) = p[0];
-        i6 = param_4 * 0x10 + param_1;
-        *(unsigned*)(i6 + 4) = p[1];
-        *(unsigned*)(i6 + 8) = p[2];
-        *(unsigned*)(i6 + 0xc) = p[3];
-        param_4 = i4 + 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_008d3a10(param_1, param_2, param_4, param_5, param_6, param_7, param_8);
+    FUN_008d3a10(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x008d3c60
 TSI* TSI::FUN_008d3c60(VAlloc* alloc)
@@ -1505,25 +1428,22 @@ void FUN_008d40b0(int param_1, int param_2, int param_3)
     } while (parent != 0);
 }
 
-// @ 0x008d4110
-void FUN_008d4110(unsigned* param_1, int param_2, int param_3)
+void FUN_008d3b70(GlyphKey* first, int topPosition, int heapSize, int position, GlyphKey value, GlyphLess compare); // 0x008d3b70 eastl::adjust_heap
+inline void PopHeap(GlyphKey* first, GlyphKey* last, GlyphLess compare)
 {
-    unsigned u1, u2, u3, u4;
-    int i5;
-    unsigned* p6;
-    i5 = param_2 - (int)param_1 >> 4;
-    if (1 < i5) {
-        p6 = (unsigned*)(param_2 - 0x10);
-        do {
-            u1 = p6[3]; u2 = p6[0]; u3 = p6[1]; u4 = p6[2];
-            p6[0] = param_1[0]; p6[1] = param_1[1]; p6[2] = param_1[2]; p6[3] = param_1[3];
-            HeapKey16 v = { u2, u3, u4, u1 };
-            FUN_008d3b70((int)param_1, 0, i5 - 1, 0, v, param_3);
-            p6 = p6 - 4;
-            i5 = (0x10 - (int)param_1) + (int)p6 >> 4;
-        } while (1 < i5);
-    }
+    // eastl::pop_heap
+    const GlyphKey tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_008d3b70(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+// @ 0x008d4110
+void FUN_008d4110(GlyphKey* first, GlyphKey* last, GlyphLess compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap(first, last, compare);
+}
+
 
 // @ 0x008d41b0
 void TSI::FUN_008d41b0(OwnerNode* node)
@@ -1554,79 +1474,49 @@ void TSI::FUN_008d41b0(OwnerNode* node)
     }
 }
 
-// @ 0x008d4250
-void FUN_008d4250(unsigned* param_1, unsigned* param_2, unsigned param_3, unsigned param_4, unsigned param_5)
+void FUN_008d4250(unsigned* param_1, unsigned* param_2, unsigned param_3, unsigned param_4, unsigned param_5); // 0x008d4250, the old view for the callers
+template <typename T>
+inline void IterSwap(T* a, T* b)
 {
-    unsigned u1, u2, u3, u4;
-    unsigned* p5;
-    unsigned short u6;
-    bool b;
-    while (true) {
-        while (true) {
-            b = *param_1 < param_3;
-            u6 = (unsigned short)param_5;
-            if (*param_1 == param_3) {
-                b = (unsigned short)(param_5 >> 0x10) <= *(unsigned short*)((int)param_1 + 10);
-                if (*(unsigned short*)((int)param_1 + 10) == (unsigned short)(param_5 >> 0x10)) {
-                    b = u6 <= (unsigned short)param_1[2];
-                    if ((unsigned short)param_1[2] == u6)
-                        b = param_1[1] < param_4;
-                }
-            }
-            if (!b) break;
-            param_1 = param_1 + 4;
-        }
-        do {
-            p5 = param_2;
-            param_2 = p5 - 4;
-            b = param_3 < p5[-4];
-            if (param_3 == p5[-4]) {
-                b = *(unsigned short*)((int)p5 - 6) <= (unsigned short)(param_5 >> 0x10);
-                if ((unsigned short)(param_5 >> 0x10) == *(unsigned short*)((int)p5 - 6)) {
-                    if (u6 == (unsigned short)p5[-2])
-                        b = param_4 < p5[-3];
-                    else
-                        b = (unsigned short)p5[-2] < u6;
-                }
-            }
-        } while (b);
-        if (param_2 <= param_1) break;
-        u1 = *param_1; u2 = param_1[1]; u3 = param_1[2]; u4 = param_1[3];
-        *param_1 = *param_2;
-        param_1[1] = p5[-3]; param_1[2] = p5[-2]; param_1[3] = p5[-1];
-        *param_2 = u1;
-        p5[-3] = u2; p5[-2] = u3; p5[-1] = u4;
-        param_1 = param_1 + 4;
+    T temp(*a);
+    *a = *b;
+    *b = temp;
+}
+// @ 0x008d4250
+GlyphKey* FUN_008d4250(GlyphKey* first, GlyphKey* last, GlyphKey pivotValue, GlyphLess compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        IterSwap(first, last);
     }
 }
 
+void FUN_008d4320(unsigned* param_1, unsigned* param_2, unsigned* param_3, int param_4); // 0x008d4320, the old view for the callers
+void FUN_008d40b0(GlyphKey* first, GlyphKey* last, GlyphLess compare);   // 0x008d40b0 eastl::make_heap
+void FUN_008d3b70(GlyphKey* first, int topPosition, int heapSize, int position, GlyphKey value, GlyphLess compare); // 0x008d3b70 eastl::adjust_heap
+void FUN_008d4110(GlyphKey* first, GlyphKey* last, GlyphLess compare);   // 0x008d4110 eastl::sort_heap
 // @ 0x008d4320
-void FUN_008d4320(unsigned* param_1, unsigned* param_2, unsigned* param_3, int param_4)
+void FUN_008d4320(GlyphKey* first, GlyphKey* middle, GlyphKey* last, GlyphLess compare)
 {
-    unsigned u1, u2, u3, u4;
-    unsigned* p5;
-    bool b;
-    FUN_008d40b0((int)param_1, (int)param_2, param_4);
-    for (p5 = param_2; p5 < param_3; p5 = p5 + 4) {
-        b = *p5 < *param_1;
-        if (*p5 == *param_1) {
-            b = *(unsigned short*)((int)param_1 + 10) <= *(unsigned short*)((int)p5 + 10);
-            if (*(unsigned short*)((int)p5 + 10) == *(unsigned short*)((int)param_1 + 10)) {
-                b = (unsigned short)param_1[2] <= (unsigned short)p5[2];
-                if ((unsigned short)p5[2] == (unsigned short)param_1[2])
-                    b = p5[1] < param_1[1];
-            }
-        }
-        if (b) {
-            u1 = *p5; u2 = p5[1]; u3 = p5[2]; u4 = p5[3];
-            *p5 = *param_1;
-            p5[1] = param_1[1]; p5[2] = param_1[2]; p5[3] = param_1[3];
-            HeapKey16 v = { u1, u2, u3, u4 };
-            FUN_008d3b70((int)param_1, 0, ((int)param_2 - (int)param_1) >> 4, 0, v, param_4);
+    // eastl::partial_sort
+    FUN_008d40b0(first, middle, compare);
+    for (GlyphKey* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const GlyphKey temp(*i);
+            *i = *first;
+            FUN_008d3b70(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_008d4110(param_1, (int)param_2, param_4);
+    FUN_008d4110(first, middle, compare);
 }
+
 
 // @ 0x008d4400
 void VecCore::grow(void* p, void* value)

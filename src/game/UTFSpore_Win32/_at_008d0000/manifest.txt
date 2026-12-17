@@ -25,3 +25,10 @@
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?GetRecordName@DatabaseDirectoryFiles_s008d_62f0@ResourceMan@EA@@QAE_NABUKey_s008d_62f0@23@PA_W@Z  008d6510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?_virtual_dtor@PFRecordWrite_s008d_d0d0@@QAEPAXH@Z  008dd1f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d40b0@@YAXHHH@Z  008d40b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d3750@@YAXPAUGlyphKey@@0@Z  008d3750  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d3820@@YAXPAUGlyphKey@@0@Z  008d3820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d38d0@@YAABUGlyphKey@@ABU1@00UGlyphLess@@@Z  008d38d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d3b70@@YAXPAUGlyphKey@@HHHU1@UGlyphLess@@@Z  008d3b70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4110@@YAXPAUGlyphKey@@0UGlyphLess@@@Z  008d4110  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4250@@YAPAUGlyphKey@@PAU1@0U1@UGlyphLess@@@Z  008d4250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4320@@YAXPAUGlyphKey@@00UGlyphLess@@@Z  008d4320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
