@@ -49,6 +49,7 @@ extern "C" char g_146c56c[];
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
 };
@@ -636,7 +637,6 @@ inline const T& tMax(const T& a, const T& b)
 
 // ---- items of slice s00c8db30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float DAT_01471064;      // 0x01471064
-struct Vec3_s00c8_db30 { float x, y, z; };
 namespace EA {
 namespace IO {
 bool ReadInt32(void* pStream, void* pData, unsigned int uCount, int nFlags);
@@ -659,9 +659,9 @@ struct Vec0C {
     uint8_t* mCap;                       // +0x08
     uint8_t* erase(uint8_t* pFirst, uint8_t* pLast);     // 0x009e0480
     void  DoResize(unsigned int n);                      // 0x00c8d890
-    void  GrowTo(uint8_t* pEnd, int n, const Vec3_s00c8_db30& rValue); // 0x00c8d940
-    void  DoInsertValue(uint8_t* pWhere, const Vec3_s00c8_db30& rValue); // 0x004b5ad0
-    void  resize(unsigned int n, const Vec3_s00c8_db30& rValue);    // 0x00c8de50
+    void  GrowTo(uint8_t* pEnd, int n, const Vector3& rValue); // 0x00c8d940
+    void  DoInsertValue(uint8_t* pWhere, const Vector3& rValue); // 0x004b5ad0
+    void  resize(unsigned int n, const Vector3& rValue);    // 0x00c8de50
 };
 struct U32Vec {
     uint32_t* mBegin;                    // +0x00
@@ -676,7 +676,7 @@ struct MWModel {
         struct { uint16_t pad04; uint8_t mb06; uint8_t pad07; };   // mb06 is bits 16..23 of the flags
     };
     uint8_t      pad08[0x4c - 8];        // +0x08..+0x4b
-    Vec3_s00c8_db30         mColor;                 // +0x4c
+    Vector3         mColor;                 // +0x4c
     float        mAlpha;                 // +0x58
     uint32_t     mID;                    // +0x5c
     void*        mAttachment;            // +0x60
@@ -688,10 +688,10 @@ struct MWModel {
 };
 struct SpatialPrefix {
     void**   vt;                         // +0x00
-    Vec3_s00c8_db30     mPosition;                  // +0x04
+    Vector3     mPosition;                  // +0x04
     uint32_t pad10[0x28 / 4];            // +0x10
-    Vec3_s00c8_db30     mExtentsMin;                // +0x38
-    Vec3_s00c8_db30     mExtentsMax;                // +0x44
+    Vector3     mExtentsMin;                // +0x38
+    Vector3     mExtentsMax;                // +0x44
     uint32_t pad50[3];                   // +0x50
     float    mBoundingRadius;            // +0x5c
     uint32_t pad60[5];                   // +0x60
@@ -700,10 +700,10 @@ struct SpatialPrefix {
 };
 struct Spatial {
     void**   vt;                         // +0x00
-    Vec3_s00c8_db30     mPosition;                  // +0x04
+    Vector3     mPosition;                  // +0x04
     uint32_t pad10[0x28 / 4];            // +0x10
-    Vec3_s00c8_db30     mExtentsMin;                // +0x38
-    Vec3_s00c8_db30     mExtentsMax;                // +0x44
+    Vector3     mExtentsMin;                // +0x38
+    Vector3     mExtentsMax;                // +0x44
     uint32_t pad50[3];                   // +0x50
     float    mBoundingRadius;            // +0x5c
     uint32_t pad60[5];                   // +0x60
@@ -733,9 +733,9 @@ struct TotemPole {
     uint32_t*    mSegmentsEnd;           // +0x120
     uint32_t*    mSegmentsCap;           // +0x124
     uint32_t     pad128[2];              // +0x128..+0x12f
-    Vec3_s00c8_db30*        mColorsBegin;           // +0x130
-    Vec3_s00c8_db30*        mColorsEnd;             // +0x134
-    Vec3_s00c8_db30*        mColorsCap;             // +0x138
+    Vector3*        mColorsBegin;           // +0x130
+    Vector3*        mColorsEnd;             // +0x134
+    Vector3*        mColorsCap;             // +0x138
     bool         PostDataLoadBase(unsigned int nID) const; // 0x00b183f0 (thiscall)
     bool         PostDataLoad(unsigned int nID);          // 0x00c8df10 (thiscall)
 };
@@ -786,7 +786,7 @@ struct MWModelSlot {                                // a counted-reference slot 
     MWModelSlot& Assign(MWModel* pModel);           // 0x00478db0 (thiscall, ret 4)
 };
 extern "C" void*   copy_refs_005f4e10(void* pFirst, void* pLast, void* pOut) throw(...); // 0x005f4e10 (eastl copy_impl::do_copy)
-extern const Vec3_s00c8_db30  kSPColorRed;   // 0x0157a9d0
+extern const Vector3  kSPColorRed;   // 0x0157a9d0
 // ---- items of slice s00c8db30 end
 
 // 0x00c40150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c40150/s00c40150.cpp
@@ -1170,12 +1170,12 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
     EA::IO::ReadInt32(pIO, &nCount, 1, 0);
     pVec->DoResize(nCount);
     for (unsigned int i = 0; i < nCount; ++i) {
-        Vec3_s00c8_db30 tmp;
+        Vector3 tmp;
         IOObject* pElementReader = pStream->v08();
         void* pElementIO = pElementReader->v06();
         EA::IO::ReadInt32(pElementIO, &tmp, 3, 0);
-        Vec3_s00c8_db30* pSlot = (Vec3_s00c8_db30*)pVec->mEnd;
-        if (pSlot < (Vec3_s00c8_db30*)pVec->mCap) {
+        Vector3* pSlot = (Vector3*)pVec->mEnd;
+        if (pSlot < (Vector3*)pVec->mCap) {
             pVec->mEnd = (uint8_t*)(pSlot + 1);
             if (pSlot != 0) {
                 pSlot->x = tmp.x;
@@ -1190,7 +1190,7 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
 }
 
 // @ 0x00c8dc10
-void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const Vec3_s00c8_db30& rColor)
+void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const Vector3& rColor)
 {
     if (pSelf->mpModelFactory_d4 != 0) {
         IRawIface* pFactory = (IRawIface*)pSelf->mpModelFactory_d4;
@@ -1262,7 +1262,7 @@ void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const V
         }
     }
     {
-        Vec3_s00c8_db30* pEnd = pSelf->mColorsEnd;
+        Vector3* pEnd = pSelf->mColorsEnd;
         if (pEnd < pSelf->mColorsCap) {
             pSelf->mColorsEnd = pEnd + 1;
             if (pEnd != 0) {
@@ -1281,7 +1281,7 @@ void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const V
 }
 
 // @ 0x00c8de50
-__declspec(noinline) void Vec0C::resize(unsigned int n, const Vec3_s00c8_db30& rValue)
+__declspec(noinline) void Vec0C::resize(unsigned int n, const Vector3& rValue)
 {
     if (n > (unsigned int)((mEnd - mBegin) / 12)) {
         GrowTo(mEnd, (int)(n - (unsigned int)((mEnd - mBegin) / 12)), rValue);
@@ -1380,7 +1380,7 @@ unsigned int __fastcall Spatial_LoadModel(Spatial* pSelf, int, void* pWorld)
         (void)pOwner; (void)pSegBegin; (void)pSegEnd; (void)pColorBegin;
     }
     {
-        Vec3_s00c8_db30 vMid;
+        Vector3 vMid;
         vMid.x = (pSelf->mExtentsMin.x + pSelf->mExtentsMax.x) * DAT_01471064;
         vMid.y = (pSelf->mExtentsMin.y + pSelf->mExtentsMax.y) * DAT_01471064;
         vMid.z = (pSelf->mExtentsMin.z + pSelf->mExtentsMax.z) * DAT_01471064;

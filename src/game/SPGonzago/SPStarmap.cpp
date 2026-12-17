@@ -1,3 +1,5 @@
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 // src/game/SPGonzago/SPStarmap.cpp -- migrated from slice(s) s01048c10, s01047300, s01044360, s010488e0, s01047850, s01046160, s01045200, s00995b20 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPStarmap.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -59,7 +61,6 @@ float gVisualPosY = 0.0f;           // 0x016e06b8
 float gVisualPosZ = 0.0f;           // 0x016e06bc
 extern const float kRealOne;        // 0x01485720
 typedef unsigned char byte;
-struct Vector3_s0104_5200 { float x, y, z; };
 class VEffect {
  public:
   virtual void v00();
@@ -1477,19 +1478,19 @@ void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
         cSPLivingUniverse_GetUniverseContext() == 1) {
       void* planet = cStarManager_GetOrActivatePlanet(FUN_00ba6dc0(mgr, rec), rec);
       VEffect* vis = (VEffect*)planet;
-      const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)vis;
+      const RwVector3* p = (const RwVector3*)vis;
       x = p->x; y = p->y; z = p->z;
       if (vis != 0)
         vis->Detach();
     } else {
       void* civ2 = BioProtectorSort_op(civ);
-      const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)cCivData_GetCities(civ2);
+      const RwVector3* p = (const RwVector3*)cCivData_GetCities(civ2);
       x = p->x; y = p->y; z = p->z;
     }
   } else if (ctx->mKind == 1) {
     void* mgr = StarManager(rec);
     void* civ = FUN_00ba6d80(mgr, rec);
-    const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)cCivData_GetCities(civ);
+    const RwVector3* p = (const RwVector3*)cCivData_GetCities(civ);
     x = p->x; y = p->y; z = p->z;
   } else {
     x = y = z = 0.0f;

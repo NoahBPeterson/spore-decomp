@@ -58,6 +58,7 @@ using SP::cGameTimeManager;
 #include "SP/GonzagoSystems.h"
 using SP::cViewer;
 #include "SP/cObstacleManager.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef ObstacleMultimap::InsertResult InsertResult;
 void operator delete[](void*);  // 0x00f47380
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
@@ -3391,7 +3392,6 @@ struct Key_s0107_0290 {
     uint32_t a, b, c;
 };
 Key_s0107_0290 gNullKey;                                    // 0x016e224c
-struct Vec3_s0107_0290 { float x, y, z; };
 struct Matrix3_s0107_0290 {
     float m[9];
     Matrix3_s0107_0290() {}
@@ -3403,17 +3403,17 @@ struct Matrix3_s0107_0290 {
         m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
     }
 };
-extern const Vec3_s0107_0290 kSavedGamePos;                        // 0x016e2824
+extern const RwVector3 kSavedGamePos;                        // 0x016e2824
 extern const Matrix3_s0107_0290 kSavedGameRot;                     // 0x016e2800
 struct cSavedGameRec {
     uint16_t mFlags;                                    // +0x00
     uint16_t mCount;                                    // +0x02
-    Vec3_s0107_0290 mPos;                                          // +0x04
+    RwVector3 mPos;                                          // +0x04
     float mW;                                           // +0x10
     Matrix3_s0107_0290 mRot;                                       // +0x14
     // The matrix arrives by reference; retail copies it into a local temporary first (the class has
     // a user copy constructor) and then bit-copies that temporary into the record.
-    cSavedGameRec(const Vec3_s0107_0290& pos, const Matrix3_s0107_0290& rot)
+    cSavedGameRec(const RwVector3& pos, const Matrix3_s0107_0290& rot)
         : mFlags(0), mCount(0), mPos(pos), mW(kOne) { mRot = rot; }
 };
 struct cProperty {
@@ -3483,7 +3483,7 @@ struct cPlanet_s0107_0290 {
 };
 cPlanet_s0107_0290* GetPlayerHomePlanet();                         // 0x01021370
 struct cCivData_s0107_0290 {
-    Vec3_s0107_0290* GetCities();                                  // 0x005c65e0
+    RwVector3* GetCities();                                  // 0x005c65e0
 };
 struct cSPUISpace_s0107_0290 {
     char pad0[0x308];

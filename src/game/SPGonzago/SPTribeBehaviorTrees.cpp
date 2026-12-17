@@ -48,6 +48,8 @@ using SP::cRelationshipManager;
 #include "SP/SpeciesTuningStandIns.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct DirtyStateKey;
 struct ListEntry;
 struct P;
@@ -3673,7 +3675,6 @@ __forceinline void cSPUIMinimapWin::ShowCommIcon(IWindow* pWin, IconMapIterator 
 // ---- items of slice s00da5900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned __int64   u64;
 struct Vec3_s00da_5900 { float x, y, z; Vec3_s00da_5900() {} Vec3_s00da_5900(float a, float b, float c) : x(a), y(b), z(c) {} };
-struct Quat_s00da_5900 { float x, y, z, w; };
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
 void  __cdecl FUN_00da6270(void* c, int order);                           // 0x00da6270 (this slice)
 u64   __cdecl FUN_00da6090_s00da_5900(u32 index);            // 0x00da6090 (this slice)
@@ -3726,7 +3727,7 @@ virtual void s10();
     virtual void s12();                            // +0x30
     virtual void s13();                            // +0x34
     virtual void SetFacing(Vec3_s00da_5900* v);               // +0x38
-    virtual void SetOrientation(Quat_s00da_5900* q);          // +0x3c
+    virtual void SetOrientation(RwQuaternion* q);          // +0x3c
 };
 struct SpatialPos {
 virtual void p00();
@@ -3889,9 +3890,6 @@ static double ClampRadius(double v)
     return v;
 }
 namespace SP {
-struct Vec3_s00da_dce0 {
-    float x, y, z;
-};
 }
 namespace SP {
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
@@ -3930,7 +3928,7 @@ struct RefA {
     virtual void AddRef();                                          // +0x00
     virtual void Release();                                         // +0x04
     PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual const Vec3_s00da_dce0* GetPosition();                              // +0x2c
+    virtual const Vector3* GetPosition();                              // +0x2c
 };
 }
 namespace SP {
@@ -4065,7 +4063,7 @@ public:
     bool     AnimationFinished(uint32_t handle);                    // 0x00c12400
     uint32_t PlayAnimationWithTargetObj(uint32_t id, void* target, int a, int b);    // 0x00c14940
     uint32_t InterruptAnimationWithTargetObj(uint32_t id, void* target, int a, int b); // 0x00c149c0
-    void     MoveToPointAtSpeed(int mode, const Vec3_s00da_dce0* pos, float a, float b);        // 0x00c1c1d0
+    void     MoveToPointAtSpeed(int mode, const Vector3* pos, float a, float b);        // 0x00c1c1d0
     void     ForceOrdersUpdate();                                   // 0x00c26450
     cTribe_s00da_dce0*  GetTribe();                                            // 0x00c22f50
     bool     IsLeader();                                            // 0x00c232d0
@@ -4271,7 +4269,7 @@ namespace SP {
 struct ChaseBlock {                                                 // pursuit of one target
     uint32_t mState;                                                // +0x00
     float    mfTimer;                                               // +0x04
-    Vec3_s00da_dce0     mPos;                                                  // +0x08
+    Vector3     mPos;                                                  // +0x08
     uint32_t mHandle;                                               // +0x14
 };
 }
@@ -9253,7 +9251,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
 {
     cSPCreatureBase_s00da_dce0* tgt = (cSPCreatureBase_s00da_dce0*)((Simulator_cCreatureBase*)c)->GetTargetAsCreature();
     if (tgt != 0 && !tgt->IsTargetable() && tgt->mb135 != 0) {
-        const Vec3_s00da_dce0* p = tgt->mLoco.GetPosition();
+        const Vector3* p = tgt->mLoco.GetPosition();
         float dx = p->x - st->mPos.x;
         float dy = p->y - st->mPos.y;
         float dz = p->z - st->mPos.z;
@@ -9316,7 +9314,7 @@ uint32_t TRIBE_VIGNETTE_Activate(cSPCreatureBase_s00da_dce0* c, int, int, int, i
         if (list != 0) {
             uint32_t count = (uint32_t)((char*)list->end - (char*)list->begin) / 0x7b4;
             if (index < count) {
-                Vec3_s00da_dce0 tmp;
+                Vector3 tmp;
                 void* a = tribe->mSub.Slot5c(&tmp);
                 void* b = tribe->mSub.Slot2c(a);
                 uint32_t elem = (uint32_t)((char*)list->begin + index * 0x7b4);

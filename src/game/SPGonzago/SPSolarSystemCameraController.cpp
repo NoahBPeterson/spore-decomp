@@ -26,6 +26,7 @@ extern "C" char g_13ec458[];
 #include "Spui/cUIHints.h"
 #include "EA/Variant.h"
 #include "SP/cGameTimeManager.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameTimeManager;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P8;
@@ -653,7 +654,6 @@ void FUN_00b6e3a0();
 // ---- items of slice s010180e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(sqrt)
 namespace SP {
-struct Vector3_s0101_80e0 { float x, y, z; };
 }
 namespace SP {
 class cInventoryCamera {
@@ -669,7 +669,7 @@ virtual void pv07();
 virtual void pv08();
 virtual void pv09();
 virtual void pv10();
-  virtual Vector3_s0101_80e0* GetPosition();   // +0x2c
+  virtual Vector3* GetPosition();   // +0x2c
 };
 }
 namespace SP {
@@ -680,7 +680,7 @@ class cPlayerInventory_s0101_80e0 {
   char pad38[0x74c - 0x38];
   bool mbCameraOverride;            // +0x74c
   char pad74d[0x750 - 0x74d];
-  Vector3_s0101_80e0 mCameraOverridePos;       // +0x750
+  Vector3 mCameraOverridePos;       // +0x750
 };
 }
 namespace SP {
@@ -1960,7 +1960,7 @@ namespace SP {
 float cSPSpacePlanetCameraController_s0101_80e0::GetCurrentZoom()
 {
   cPlayerInventory_s0101_80e0* pInventory = ((cPlayerInventory_s0101_80e0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s0101_80e0())->GetPlayerInventory());
-  const Vector3_s0101_80e0* pPos;
+  const Vector3* pPos;
   if (pInventory->mbCameraOverride && (GameTimeManager_s0101_80e0()->mnFlags & 1) == 0) {
     pPos = &pInventory->mCameraOverridePos;
   } else {

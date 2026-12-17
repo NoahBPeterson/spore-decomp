@@ -28,6 +28,7 @@ using EA::Swarm::cEffectParams;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cPropertyList.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int Count() const;  // 0x008d3ac0
 };
@@ -419,12 +420,11 @@ void      ResizeFloatVector(void* vec, int n);                                  
 int       Sub_79ac10(int a, int b, int c);                                          // 0x0079ac10
 void*     RandomLCG_Swarm();                                                        // returns &sRandom
 double    RandomDoubleUniform(void* rng);                                           // 0x009360d0
-struct cSPVector3_s007d_67e0 { float x, y, z; };
 struct cSPMatrix3_s007d_67e0 { float m[9]; };
 struct cSPTransform_s007d_67e0 {                    // size 0x38
     unsigned short mFlags;               // +0x00
     unsigned short mModificationCount;   // +0x02
-    cSPVector3_s007d_67e0     mTranslation;         // +0x04
+    Vector3     mTranslation;         // +0x04
     float          mScale;               // +0x10
     cSPMatrix3_s007d_67e0     mRotation;            // +0x14
 };
@@ -857,7 +857,6 @@ struct CommandRunner {
 // ---- items of slice s007db1b0 end
 
 // ---- items of slice s007df780 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPVector3_s007d_f780 { float x, y, z; };
 struct cError_s007d_f780 { cError_s007d_f780(const char*); };
 namespace EA {
 namespace Random {
@@ -890,28 +889,28 @@ struct cSafeDynamicKernelStorage {
     void* mKernelDataVariation; // +0x8
 
     void SetKernelType(int type);                              // 007e0340
-    void SetNormal(const cSPVector3_s007d_f780& a, const cSPVector3_s007d_f780& b);  // 007e0420
-    void SetOrigin(const cSPVector3_s007d_f780& a, const cSPVector3_s007d_f780& b);  // 007e0480
+    void SetNormal(const Vector3& a, const Vector3& b);  // 007e0420
+    void SetOrigin(const Vector3& a, const Vector3& b);  // 007e0480
     void SetRadius(float a, float b);                          // 007e04f0
-    void SetDirection(const cSPVector3_s007d_f780& a, const cSPVector3_s007d_f780& b);// 007e0570
+    void SetDirection(const Vector3& a, const Vector3& b);// 007e0570
     cSafeDynamicKernelStorage& operator=(const cSafeDynamicKernelStorage& o);  // 007e05e0
 
     void* CreateRandomKernel();                                // 007df780
     void  Serialize(void* stream);                             // 007dfac0
     cSafeDynamicKernelStorage* ConstructFrom(const cSafeDynamicKernelStorage& o);  // 007dfc20
 };
-void cSafeDynamicKernelStorage::SetNormal(const cSPVector3_s007d_f780& a, const cSPVector3_s007d_f780& b)
+void cSafeDynamicKernelStorage::SetNormal(const Vector3& a, const Vector3& b)
 {
     if (mKernelType != 0)
         throw cError_s007d_f780("Either type not specified or type does not support this parameter");
-    *(cSPVector3_s007d_f780*)mKernelData = a;
-    *(cSPVector3_s007d_f780*)mKernelDataVariation = b;
+    *(Vector3*)mKernelData = a;
+    *(Vector3*)mKernelDataVariation = b;
 }
-void cSafeDynamicKernelStorage::SetOrigin(const cSPVector3_s007d_f780& a, const cSPVector3_s007d_f780& b)
+void cSafeDynamicKernelStorage::SetOrigin(const Vector3& a, const Vector3& b)
 {
     if (mKernelType == 1 || mKernelType == 2) {
-        *(cSPVector3_s007d_f780*)mKernelData = a;
-        *(cSPVector3_s007d_f780*)mKernelDataVariation = b;
+        *(Vector3*)mKernelData = a;
+        *(Vector3*)mKernelDataVariation = b;
         return;
     }
     throw cError_s007d_f780("Either type not specified or type does not support this parameter");
@@ -930,12 +929,12 @@ inline void cSafeDynamicKernelStorage::SetRadius(float a, float b)
     }
     throw cError_s007d_f780("Either type not specified or type does not support this parameter");
 }
-void cSafeDynamicKernelStorage::SetDirection(const cSPVector3_s007d_f780& a, const cSPVector3_s007d_f780& b)
+void cSafeDynamicKernelStorage::SetDirection(const Vector3& a, const Vector3& b)
 {
     if (mKernelType != 2)
         throw cError_s007d_f780("Either type not specified or type does not support this parameter");
-    *(cSPVector3_s007d_f780*)((char*)mKernelData + 0xc) = a;
-    *(cSPVector3_s007d_f780*)((char*)mKernelDataVariation + 0xc) = b;
+    *(Vector3*)((char*)mKernelData + 0xc) = a;
+    *(Vector3*)((char*)mKernelDataVariation + 0xc) = b;
 }
 struct cDescCtx {
     char  mPad[0xc];

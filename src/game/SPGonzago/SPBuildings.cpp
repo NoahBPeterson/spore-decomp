@@ -51,6 +51,7 @@ typedef nSPSkinner::cPaintVarEvalList::Modifier Modifier;
 #include "eastl/deque.h"
 using eastl::DequeBase;
 #include "SP/EditorBaseHelpers.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct FieldVec;
 struct Any;
 struct IRef;
@@ -643,17 +644,16 @@ struct cTurret {
 // ---- items of slice s00bcf6f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
 typedef unsigned long long uint64;
-struct Vector3_s00bc_f6f0 { float x, y, z; };
 struct Matrix3 { float m[9]; };
-struct BBox { Vector3_s00bc_f6f0 lo, hi; };
+struct BBox { RwVector3 lo, hi; };
 struct XformMsg {                        // 0x38 bytes; ctor 0x00434040
     uint16_t flags;                      // |4 position, |2 matrix
     int16_t count;
-    Vector3_s00bc_f6f0 pos;
+    RwVector3 pos;
     float scale;
     Matrix3 rot;
     XformMsg();
-    void SetPos(const Vector3_s00bc_f6f0& v) { pos = v; flags |= 4; ++count; }
+    void SetPos(const RwVector3& v) { pos = v; flags |= 4; ++count; }
     void SetRot(const Matrix3& m) { rot = m; flags |= 2; ++count; }
     void SetScale(float s)        { scale = s; ++count; }
 };
@@ -794,10 +794,10 @@ namespace SP {
 NounMgr* __cdecl NounManager();                                // 0x00b3d300
 }
 namespace SP {
-Vector3_s00bc_f6f0 __cdecl normalized_safe(const Vector3_s00bc_f6f0& v);             // 0x00449c20
+RwVector3 __cdecl normalized_safe(const RwVector3& v);             // 0x00449c20
 }
 namespace SP {
-const Matrix3* __cdecl Matrix3FromFacingAndUp(Matrix3* out, const Vector3_s00bc_f6f0* facing, const Vector3_s00bc_f6f0* up);   // 0x0069b440
+const Matrix3* __cdecl Matrix3FromFacingAndUp(Matrix3* out, const RwVector3* facing, const RwVector3* up);   // 0x0069b440
 }
 ShipInfo* __cdecl F00ae3370(Combatant* c);                     // 0x00ae3370
 bool __cdecl F01029a10(int empire, PlanetRec* rec);            // 0x01029a10
@@ -853,7 +853,7 @@ struct Spatial {
     virtual void s20();
     virtual void s24();
     virtual void s28();
-    virtual const Vector3_s00bc_f6f0& GetPosition();         // 0x2c
+    virtual const RwVector3& GetPosition();         // 0x2c
     virtual void s30();
     virtual void s34();
     virtual void s38();
@@ -865,7 +865,7 @@ struct Spatial {
     virtual void s50();
     virtual void s54();
     virtual void s58();
-    virtual Vector3_s00bc_f6f0 GetDirection();               // 0x5c
+    virtual RwVector3 GetDirection();               // 0x5c
     virtual void s60();
     virtual void s64();
     virtual const BBox& GetLocalExtents();        // 0x68
@@ -878,10 +878,10 @@ virtual void s08();
 virtual void s0c();
 virtual void s10();
 virtual void s14();
-    virtual void TakeDamage(float damage, uint attackerID, int damageType, const Vector3_s00bc_f6f0& pos, Combatant* src);   // 0x18
+    virtual void TakeDamage(float damage, uint attackerID, int damageType, const RwVector3& pos, Combatant* src);   // 0x18
     char pad[0x238 - 0x20];
     Timer mAttackTimer;                  // +0x238
-    void TakeDamageBase(float damage, uint attackerID, int damageType, const Vector3_s00bc_f6f0& pos, Combatant* src);   // 0x00bcece0 (ret 0x14)
+    void TakeDamageBase(float damage, uint attackerID, int damageType, const RwVector3& pos, Combatant* src);   // 0x00bcece0 (ret 0x14)
     void SpawnTurretHitEffect();
 };
 // ---- items of slice s00bcf6f0 end
@@ -1047,18 +1047,18 @@ extern "C" void* __cdecl EA_ConvertToString16(void* out, const char* src, int le
 extern "C" void  __fastcall WStringRangeInitialize(void* self, void* a, void* b);    // 0x00579a90
 extern "C" void  __cdecl WStringConstruct(void* self, const void* src);           // 0x0056e2d0
 extern "C" char  __cdecl TypedValueToStringShort(void* self, const char* a, const void* b, const wchar_t* t);  // 0x00675990
-struct Vector3_s00bd_2840 { float x, y, z; };                       // plain copies go through integer registers
+                       // plain copies go through integer registers
 struct cSPTransform_s00bd_2840 {
     uint16_t mFlags;
     uint16_t mModificationCount;
-    Vector3_s00bd_2840 mOffset;
+    RwVector3 mOffset;
     float mScale;
     Matrix3 mRotation;
 
     cSPTransform_s00bd_2840() : mFlags(0), mModificationCount(0) {}
     cSPTransform_s00bd_2840& operator=(const cSPTransform_s00bd_2840& o);      // 0x00537dc0
     void Accumulate(const cSPTransform_s00bd_2840* other);          // 0x0040ccb0
-    void SetOffset(const Vector3_s00bd_2840& v) { mOffset = v; mFlags |= 4; mModificationCount++; }
+    void SetOffset(const RwVector3& v) { mOffset = v; mFlags |= 4; mModificationCount++; }
     void SetScale(float s) { mScale = s; mModificationCount++; }
     void SetRotation(const Matrix3& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
 };
@@ -1074,7 +1074,7 @@ template <class T> struct SpVector {                     // eastl::vector with s
     T& operator[](int i) { return mpBegin[i]; }
     void resize(int n);
 };
-template <> void SpVector<Vector3_s00bd_2840>::resize(int n);       // 0x00473810
+template <> void SpVector<RwVector3>::resize(int n);       // 0x00473810
 template <> void SpVector<cSPTransform_s00bd_2840>::resize(int n);  // 0x0041e3b0
 class cLocomotiveObject_s00bd_2840 {
 public:
@@ -1089,12 +1089,12 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-    /* 2ch */ virtual const Vector3_s00bd_2840& GetPosition();
+    /* 2ch */ virtual const RwVector3& GetPosition();
     /* 30h */ virtual const Quaternion& GetOrientation();
     /* 34h */ virtual float GetScale();
 };
 struct cPlanetModel_s00bd_2840 {
-    Vector3_s00bd_2840* DirectionToSurfacePosition(Vector3_s00bd_2840* out, Vector3_s00bd_2840* dir);   // 0x00b815a0
+    RwVector3* DirectionToSurfacePosition(RwVector3* out, RwVector3* dir);   // 0x00b815a0
 };
 namespace SP {
  cPlanetModel_s00bd_2840* __cdecl PlanetModel();   // 0x00b3d350
@@ -1144,10 +1144,10 @@ public:
     char _pad38[0x1f0 - 0x38];
     cHelperObject* mpHelper;                 // +0x1f0
     char _pad1f4[0x2a0 - 0x1f4];
-    SpVector<Vector3_s00bd_2840> mLocalPoints;          // +0x2a0
-    SpVector<Vector3_s00bd_2840> mLocalNormals;         // +0x2b4
-    SpVector<Vector3_s00bd_2840> mWorldPoints;          // +0x2c8
-    SpVector<Vector3_s00bd_2840> mWorldNormals;         // +0x2dc
+    SpVector<RwVector3> mLocalPoints;          // +0x2a0
+    SpVector<RwVector3> mLocalNormals;         // +0x2b4
+    SpVector<RwVector3> mWorldPoints;          // +0x2c8
+    SpVector<RwVector3> mWorldNormals;         // +0x2dc
     uint8_t mWorldDirty;                     // +0x2f0
     char _pad2f1[3];
     SpVector<cSPTransform_s00bd_2840> mLocalTransforms; // +0x2f4
@@ -1155,7 +1155,7 @@ public:
 
     void UpdateWorldGeometry();
 };
-static __forceinline Vector3_s00bd_2840 Rotate(const Quaternion& q, const Vector3_s00bd_2840& v)
+static __forceinline RwVector3 Rotate(const Quaternion& q, const RwVector3& v)
 {
     float yy = q.y * q.y;
     float xy = q.y * q.x;
@@ -1166,7 +1166,7 @@ static __forceinline Vector3_s00bd_2840 Rotate(const Quaternion& q, const Vector
     float xx = q.x * q.x;
     float wx = q.w * q.x;
     float wy = q.w * q.y;
-    Vector3_s00bd_2840 r;
+    RwVector3 r;
     r.x = ((xy - zw) * v.y + (wy + zx) * v.z) * 2.0f + (1.0f - (zz + yy) * 2.0f) * v.x;
     r.y = ((zw + xy) * v.x + (zy - wx) * v.z) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y;
     r.z = ((zx - wy) * v.x + (wx + zy) * v.y) * 2.0f + (1.0f - (yy + xx) * 2.0f) * v.z;
@@ -1227,13 +1227,13 @@ virtual void v7c();
 virtual void v80();
     virtual void* Slot84();                       // +0x84
 
-    Vector3_s00bd_2840    mPosition;                         // +0x04
+    RwVector3    mPosition;                         // +0x04
     Quaternion mOrientation;                      // +0x10
     char       _pad20[0x30c - 0x20];
     uint8_t    mDirty30c;                         // +0x30c
     char       _pad30d[3];
     void*      mpChild310;                        // +0x310
-    Vector3_s00bd_2840    mDir314;                           // +0x314
+    RwVector3    mDir314;                           // +0x314
     char       _pad320[4];
     void*      mpField324;                        // +0x324
 
@@ -2888,7 +2888,7 @@ Vector3* FUN_00bcec50()
 }
 
 // @ 0x00bcf6f0
-void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s00bc_f6f0& v, Combatant* src)
+void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3& v, Combatant* src)
 {
     Building* b = (Building*)((char*)this - 0x120);
     Spatial* sp = (Spatial*)((char*)this - 0xec);
@@ -2924,19 +2924,19 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         if (mgr->CreateEffect(0xa14e0379, 0, &eff)) {
             XformMsg msg;
             float h = sp->GetLocalExtents().hi.z + 0.2f;
-            Vector3_s00bc_f6f0 n = SP::normalized_safe(sp->GetPosition());
-            Vector3_s00bc_f6f0 off;
+            RwVector3 n = SP::normalized_safe(sp->GetPosition());
+            RwVector3 off;
             off.x = h * n.x;
             off.y = n.y * h;
             off.z = n.z * h;
-            const Vector3_s00bc_f6f0& p0 = sp->GetPosition();
-            Vector3_s00bc_f6f0 p;
+            const RwVector3& p0 = sp->GetPosition();
+            RwVector3 p;
             p.x = p0.x + off.x;
             p.y = p0.y + off.y;
             p.z = p0.z + off.z;
             msg.SetPos(p);
             Matrix3 m0;
-            Vector3_s00bc_f6f0 dir = sp->GetDirection();
+            RwVector3 dir = sp->GetDirection();
             msg.SetRot(*SP::Matrix3FromFacingAndUp(&m0, &dir, &sp->GetPosition()));
             msg.SetScale(4.0f);
             eff->SetTransform(&msg);
@@ -2957,8 +2957,10 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         if (si && si->mKind == 3)
             att = SP::GetPlayerEmpireID();
     }
-    if (!flag)
-        goto base;
+    if (!flag) {
+        TakeDamageBase(damage, att, type, v, src);
+        return;
+    }
 
     if (att == (uint)SP::GetPlayerEmpireID())
         b->GetOwnerCity()->F00bdbf10();
@@ -2976,23 +2978,20 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         if (SP::GetActivePlanet()->F00c70e00() != 4 || (int)att == SP::GetPlayerEmpireID()) {
             City* city = b->GetOwnerCity();
             int player = SP::GetPlayerEmpireID();
-            if (SP::GetCurrentGameMode() == 0x1654c05 && SP::GetActivePlanet()->F00c70e00() == 4 && (int)att == player)
-                goto base;
-            if (city->mField74c == (int)att && !(city->mField748 < 100.0f))
-                goto base;
-            if (!F01029a10(att, SP::GetActivePlanetRecord()))
-                goto base;
-            bool inRange;
-            if ((int)b->GetPoliticalID() == player) {
-                inRange = ((int)att == player);
-            } else {
-                if ((int)att != player)
-                    goto capture;
-                inRange = !F01021230()->mFlag;
+            bool ordinaryDamage =
+                (SP::GetCurrentGameMode() == 0x1654c05 && SP::GetActivePlanet()->F00c70e00() == 4 && (int)att == player)
+                || (city->mField74c == (int)att && !(city->mField748 < 100.0f))
+                || !F01029a10(att, SP::GetActivePlanetRecord());
+            if (!ordinaryDamage) {
+                if ((int)b->GetPoliticalID() == player)
+                    ordinaryDamage = ((int)att == player);
+                else if ((int)att == player)
+                    ordinaryDamage = !F01021230()->mFlag;
             }
-            if (inRange)
-                goto base;
-        capture:
+            if (ordinaryDamage) {
+                TakeDamageBase(damage, att, type, v, src);
+                return;
+            }
             float n = (float)city->F00bd9bb0() * 0.083333336f;
             float lo = SP::GetSpaceCombatTuning()->F0102a4f0();
             float hi = SP::GetSpaceCombatTuning()->F0102a540();
@@ -3021,19 +3020,19 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
                 if (EffectsManager()->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
                     XformMsg msg;
                     float h = sp->GetLocalExtents().hi.z + 2.0f;
-                    Vector3_s00bc_f6f0 n = SP::normalized_safe(sp->GetPosition());
-                    Vector3_s00bc_f6f0 off;
+                    RwVector3 n = SP::normalized_safe(sp->GetPosition());
+                    RwVector3 off;
                     off.x = n.x * h;
                     off.y = n.y * h;
                     off.z = n.z * h;
-                    const Vector3_s00bc_f6f0& p0 = sp->GetPosition();
-                    Vector3_s00bc_f6f0 p;
+                    const RwVector3& p0 = sp->GetPosition();
+                    RwVector3 p;
                     p.x = p0.x + off.x;
                     p.y = p0.y + off.y;
                     p.z = p0.z + off.z;
                     msg.SetPos(p);
                     Matrix3 m0;
-                    Vector3_s00bc_f6f0 dir = sp->GetDirection();
+                    RwVector3 dir = sp->GetDirection();
                     msg.SetRot(*SP::Matrix3FromFacingAndUp(&m0, &dir, &sp->GetPosition()));
                     msg.SetScale(4.0f);
                     ref.p->SetTransform(&msg);
@@ -3049,9 +3048,6 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
     b->F00bcd690(0, type);
     F00be9b20(SP::GetActivePlanetRecord(), b->GetOwnerCity(), b->GetOwnerCity()->F00bd81f0(),
               b->GetOwnerCity()->GetPoliticalID(), damage, att, type == 0xd);
-    return;
-base:
-    TakeDamageBase(damage, att, type, v, src);
 }
 
 // @ 0x00bd1820
@@ -3225,7 +3221,7 @@ void cPlacedModel::UpdateWorldGeometry()
 
     float scale = mLocomotive.GetScale();
     Quaternion q = mLocomotive.GetOrientation();
-    const Vector3_s00bd_2840* pPosition = &mLocomotive.GetPosition();
+    const RwVector3* pPosition = &mLocomotive.GetPosition();
 
     if (count > 0) {
         float yy = q.y * q.y;
@@ -3248,24 +3244,24 @@ void cPlacedModel::UpdateWorldGeometry()
         float m22 = 1.0f - (yy + xx) * 2.0f;
 
         for (int i = 0; i < count; ++i) {
-            Vector3_s00bd_2840 p = mLocalPoints[i];
-            Vector3_s00bd_2840 v;
+            RwVector3 p = mLocalPoints[i];
+            RwVector3 v;
             v.x = p.x * scale;
             v.y = p.y * scale;
             v.z = p.z * scale;
-            Vector3_s00bd_2840 r = Rotate(q, v);
-            Vector3_s00bd_2840 dir;
+            RwVector3 r = Rotate(q, v);
+            RwVector3 dir;
             dir.x = pPosition->x + r.x;
             dir.y = pPosition->y + r.y;
             dir.z = pPosition->z + r.z;
-            Vector3_s00bd_2840 tmp;
+            RwVector3 tmp;
             dir = *SP::PlanetModel()->DirectionToSurfacePosition(&tmp, &dir);
             mWorldPoints[i] = dir;
 
             float nx = mLocalNormals[i].x;
             float ny = mLocalNormals[i].y;
             float nz = mLocalNormals[i].z;
-            Vector3_s00bd_2840& out = mWorldNormals[i];
+            RwVector3& out = mWorldNormals[i];
             out.x = (a02 * nz + a01 * ny) * 2.0f + m00 * nx;
             out.y = (a10 * nx + a12 * nz) * 2.0f + m11 * ny;
             out.z = (a20 * nx + a21 * ny) * 2.0f + m22 * nz;
@@ -3352,9 +3348,9 @@ void cCommunity_s00bd_2840::SetDirection(float* dir)
         }
     }
 
-    self->mDir314 = *(Vector3_s00bd_2840*)dir;
+    self->mDir314 = *(RwVector3*)dir;
 
-    Vector3_s00bd_2840 d = *(Vector3_s00bd_2840*)dir;
+    RwVector3 d = *(RwVector3*)dir;
     float inv = 1.0f / sqrtf((d.x * d.x + d.y * d.y) + d.z * d.z + g_f13ec4b8);
     float t[3];
     t[0] = d.x + (d.x * inv) * offset;
