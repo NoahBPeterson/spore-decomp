@@ -17,3 +17,8 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?KeyLess@@YA_NPBI0@Z  006c26f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?MakeDescriptor@Container@@QAE?AUDescriptor@@XZ  006c32f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  _CopyRange_006c2b10  006c2b10  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?InsertionSort@@YAXPAUSortElem@@0@Z  006c27b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?InsertionSortSimple@@YAXPAUSortElem@@0@Z  006c28a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?Median@@YAABUKeyElem@@ABU1@00@Z  006c2970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?PromoteHeap@@YAXPAUSortElem@@HHU1@@Z  006c2a00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?AdjustHeap@@YAXPAUSortElem@@HHHU1@@Z  006c2bc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
