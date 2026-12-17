@@ -9,7 +9,6 @@
 # differently by our compiler run, and three rows measure larger than the original because the
 # region includes the following stub body.
 
-00ba6750 162 non-byte-exact; heap sift-down over IRefObj**, loop shape and index scaling differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read) on unresolved ctor callee)
 00ba6800 115 non-byte-exact; heap sift-up with a 4-arg predicate function pointer; call-shape and predicate-hoisting differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
 00ba68f0 214 non-byte-exact; star-scoring loop: float accumulate + city/population scaling; original uses an out-of-line float helper and a different accumulator order; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
 00ba6a40 77 non-byte-exact; bitset rank/set helper over unsigned*; the original's per-bit loop is partly unrolled by the compiler here; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))

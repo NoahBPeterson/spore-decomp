@@ -529,29 +529,46 @@ char* FUN_00ac4360(const char* first, const char* last, char* dest);        // 0
 cGoalRecord FUN_00b3f260(const char* first, const char* last, char* dest,
                          const char* extra);                            // 0x00b3f260
 
+struct Goal3c { char d[0x3c]; };
+struct GoalGI { Goal3c* mpCurrent; GoalGI() : mpCurrent(0) {} explicit GoalGI(Goal3c* p) : mpCurrent(p) {} };
+struct GoalNotTrivial {};
+GoalGI GoalUninitCopyImpl(GoalGI first, GoalGI last, GoalGI dest, GoalNotTrivial);   // 0x00b3f260
+Goal3c* GoalCopy(Goal3c* first, Goal3c* last, Goal3c* dest);                         // 0x00ac4360
+struct GoalVec {
+    Goal3c* mpBegin; Goal3c* mpEnd; Goal3c* mpCapacity;
+    Goal3c* DoRealloc(unsigned n, Goal3c* first, Goal3c* last);                     // 0x00c19cb0
+};
+static __forceinline Goal3c* GoalUninitCopy(Goal3c* first, Goal3c* last, Goal3c* dest)
+{
+    GoalNotTrivial tag;
+    const GoalGI i(GoalUninitCopyImpl(GoalGI(first), GoalGI(last), GoalGI(dest), tag));
+    return i.mpCurrent;
+}
+template <class V>
+static __forceinline void GoalAssign(V* self, const V& x)
+{
+    if (&x != self) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(self->mpCapacity - self->mpBegin)) {
+            Goal3c* const pNewData = self->DoRealloc(n, x.mpBegin, x.mpEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                operator_delete__(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpCapacity = self->mpBegin + n;
+        } else if (n > (unsigned)(self->mpEnd - self->mpBegin)) {
+            GoalCopy(x.mpBegin, x.mpBegin + (self->mpEnd - self->mpBegin), self->mpBegin);
+            GoalUninitCopy(x.mpBegin + (self->mpEnd - self->mpBegin), x.mpEnd, self->mpEnd);
+        } else {
+            GoalCopy(x.mpBegin, x.mpEnd, self->mpBegin);
+        }
+        self->mpEnd = self->mpBegin + n;
+    }
+}
+
 // @ 0x00c1b790
 cGoalVector& cGoalVector::Assign(const cGoalVector& other)
 {
-    if (&other != this) {
-        int n = (other.mpEnd - other.mpBegin) / 60;
-        if ((uint32_t)((mpCapacity - mpBegin) / 60) < (uint32_t)n) {
-            char* p = FUN_00c19cb0(n, other.mpBegin, other.mpEnd);
-            // EASTL allocation header: the element count lives 4 bytes before the block.
-            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                operator_delete__(mpBegin);
-            mpBegin = p;
-            mpCapacity = p + n * 60;
-        } else {
-            int m = (mpEnd - mpBegin) / 60;
-            if ((uint32_t)m >= (uint32_t)n) {
-                FUN_00ac4360(other.mpBegin, other.mpEnd, mpBegin);
-            } else {
-                FUN_00ac4360(other.mpBegin, other.mpBegin + m * 60, mpBegin);
-                FUN_00b3f260(other.mpBegin + m * 60, other.mpEnd, mpEnd, other.mpEnd);
-            }
-        }
-        mpEnd = mpBegin + n * 60;
-    }
+    GoalAssign((GoalVec*)this, *(const GoalVec*)&other);
     return *this;
 }
 

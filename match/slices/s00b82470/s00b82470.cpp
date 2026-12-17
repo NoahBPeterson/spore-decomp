@@ -4,6 +4,7 @@
 //   Project* entry points pick a kernel (or the radial terrain ray-cast) based on game mode and
 //   snap options. Members, helper names and layouts from the retail disassembly + the 2008 PDB.
 #include "types.h"
+#include "sse_helpers.h"
 #include <xmmintrin.h>
 
 #pragma warning(disable: 4100)
@@ -26,6 +27,7 @@ extern float kTiny;                                         // 0x013eb960 (0.01f
 extern float kTwo;                                          // 0x01470f1c (2.0f)
 extern float kFive;                                         // 0x01486110 (5.0f)
 extern float kOne;                                          // 0x01485720 (1.0f)
+extern const float kZero;                                         // 0x01485378 (0.0f)
 extern float kHalf;                                         // 0x01471064 (0.5f)
 extern float kHeightScale;                                  // 0x0140d4f8 (1/32768)
 
@@ -33,20 +35,6 @@ extern "C" double __cdecl sqrt(double);
 extern "C" double __cdecl fabs(double);
 
 struct cPlanetModel;
-
-// float -> int floor using the module's cvtss2si + cmovb inline helper.
-__forceinline int FloorToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        sub      ecx, 1
-        ucomiss  xmm0, xmm1
-        cmovb    eax, ecx
-    }
-}
 
 struct cTerrainMapBase {
     char       pad0[8];
@@ -445,46 +433,49 @@ int cPlanetModel::ClassifyPoint(const Vec3* dir)
     return 0;
 }
 
+template <class T> static inline const T& MinRef(const T& a, const T& b) { return (b < a) ? b : a; }
+
 // @ 0x00b830b0
 float cPlanetModel::SampleTerrainHeight(const Vec3* dir)
 {
-    if (mpISphere == 0)
-        return kDefaultHeight;
+    if (mpISphere != 0) {
+        cTerrainMapSet* m = mpISphere->GetMapSet();
+        int dim = (*(cTerrainMapBase**)((char*)m + 8))->mDim;
+        uint16_t* data = (*(cTerrainMapBase**)((char*)m + 8))->mpData;
 
-    cTerrainMapSet* m = mpISphere->GetMapSet();
-    int dim = (*(cTerrainMapBase**)((char*)m + 8))->mDim;
-    uint16_t* data = (*(cTerrainMapBase**)((char*)m + 8))->mpData;
+        float x = dir->x;
+        float y = dir->y;
+        float z = dir->z;
+        float ax = (float)fabs((double)x);
+        float ay = (float)fabs((double)y);
+        float az = (float)fabs((double)z);
 
-    float x = dir->x;
-    float y = dir->y;
-    float z = dir->z;
-    float ax = (float)fabs((double)x);
-    float ay = (float)fabs((double)y);
-    float az = (float)fabs((double)z);
+        float u, v;
+        int face;
+        if (az >= ax && az >= ay) {
+            u = (x / z + kOne) * kHalf;
+            v = (y / az + kOne) * kHalf;
+            face = (z >= kZero) ? 0 : 1;
+        } else if (ay >= ax) {
+            u = (z / y + kOne) * kHalf;
+            v = (x / ay + kOne) * kHalf;
+            face = (y >= kZero) ? 4 : 5;
+        } else {
+            u = (y / x + kOne) * kHalf;
+            v = (z / ax + kOne) * kHalf;
+            face = (x >= kZero) ? 2 : 3;
+        }
 
-    float u, v;
-    int face;
-    if (az >= ax && az >= ay) {
-        u = (x / z + kOne) * kHalf;
-        v = (y / az + kOne) * kHalf;
-        face = (z < 0.0f) ? 1 : 0;
-    } else if (ay >= ax) {
-        u = (z / y + kOne) * kHalf;
-        v = (x / ay + kOne) * kHalf;
-        face = (y < 0.0f) ? 5 : 4;
-    } else {
-        u = (y / x + kOne) * kHalf;
-        v = (z / ax + kOne) * kHalf;
-        face = (x < 0.0f) ? 3 : 2;
+        int lastU = dim - 1;
+        int fu = SseFloorToInt((float)dim * u);
+        int cu = MinRef(fu, lastU);
+        int lastV = dim - 1;
+        int fv = SseFloorToInt((float)dim * v);
+        int cv = MinRef(fv, lastV);
+
+        int raw = (int)data[(face * dim + cv) * dim + cu];
+        float h = (float)(raw - 0x8000) * kHeightScale;
+        return h * m->mMaxHeight + m->mRadius;
     }
-
-    int cu = FloorToInt((float)dim * u);
-    if (dim - 1 < cu)
-        cu = dim - 1;
-    int cv = FloorToInt((float)dim * v);
-    if (dim - 1 < cv)
-        cv = dim - 1;
-
-    int raw = (int)data[(face * dim + cv) * dim + cu];
-    return (float)(raw - 0x8000) * kHeightScale * m->mMaxHeight + m->mRadius;
+    return kDefaultHeight;
 }

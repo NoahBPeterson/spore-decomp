@@ -343,13 +343,17 @@ void cSPMission::OnAccept()
 
 // --------------------------------------------------------------------------- 0x00c47b10
 // Show or hide the mission's mesh markers (beacon, target, and each listed object).
+struct R_c47b10 { void** b; void** e; };   // range view: the count re-reads both words
+struct PV_c47b10 { void** b; void** e; void*& operator[](uint32_t k) { return b[k]; } };
 // @ 0x00c47b10
 void cSPMission::FUN_00c47b10(int32_t flag)
 {
     FUN_01046fc0()->FUN_01044db0((int)mField104, (int)flag);
     FUN_01046fc0()->FUN_01044db0((int)mField100, (int)flag);
-    for (uint32_t i = 0; i < (uint32_t)(mVec10C - mVec108); ++i) {
-        FUN_01046fc0()->FUN_01044db0((int)mVec108[i], (int)flag);
+    R_c47b10* r = (R_c47b10*)&mVec108;
+    PV_c47b10& v = *(PV_c47b10*)&mVec108;
+    for (uint32_t i = 0; i < (uint32_t)(r->e - r->b); ++i) {
+        FUN_01046fc0()->FUN_01044db0((int)v[i], (int)flag);
     }
     if ((int8_t)flag == 0) {
         return;
@@ -368,8 +372,8 @@ void cSPMission::FUN_00c47b10(int32_t flag)
     if (node != 0) {
         node->v16(5, rgb, 1);
     }
-    for (uint32_t j = 0; j < (uint32_t)(mVec10C - mVec108); ++j) {
-        node = FUN_01046fc0()->FUN_01045120(0, (int)mVec108[j]);
+    for (uint32_t j = 0; j < (uint32_t)(r->e - r->b); ++j) {
+        node = FUN_01046fc0()->FUN_01045120(0, (int)v[j]);
         if (node != 0) {
             node->v16(5, rgb, 1);
         }

@@ -33,7 +33,7 @@ struct Vector3 {
 };
 
 template <typename T> inline const T& MinRef(const T& a, const T& b) { return (a < b) ? a : b; }
-template <typename T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
+template <typename T> inline const T& Min(const T& a, const T& b) { return (b > a) ? a : b; }
 
 inline bool TestBit(u32 v, int n) { return (v >> n) & 1; }
 
@@ -606,6 +606,11 @@ void cHerd::Update(int ms)
         mCurrentFeedingGrounds = g_mathRandom.RandomUint32Uniform((u32)mFeedingGrounds.size());
 }
 
+static inline const float& HerdMinRef(const float& a, const float& b) { return (b > a) ? a : b; }
+
+static inline const int& HerdMaxI(const int& a, const int& b) { return (a < b) ? b : a; }
+static inline const int& HerdMinI(const int& a, const int& b) { return (b < a) ? b : a; }
+
 // @ 0x00c6e200
 void cHerd::UpdateFromArchetype(int pArchetype, char bForce)
 {
@@ -615,7 +620,7 @@ void cHerd::UpdateFromArchetype(int pArchetype, char bForce)
 
     if (bForce || mTargetHerdSize == 0) {
         float roll = RandomFloatRange(arch->mTargetSizeMin, arch->mTargetSizeMax);
-        mTargetHerdSize = FloatToIntSSE(roll);
+        mTargetHerdSize = SseRoundToInt(roll);
     }
     if (bForce || mHerdSizeScale == 0.0f)
         mHerdSizeScale = arch->mSizeScale;
@@ -627,8 +632,10 @@ void cHerd::UpdateFromArchetype(int pArchetype, char bForce)
     mMovementSpeed = RandomInRange(&arch->mSpeedRange);
 
     mRespawnSpecies = arch->mRespawnSpecies;
-    if (mRespawnSpecies == -1)
-        mRespawnSpecies = g_mathRandom.RandomUint32Uniform((u32)((g_speciesKeyEnd - g_speciesKeyBegin) / 0xc));
+    if (mRespawnSpecies == -1) {
+        u32 n = (u32)((g_speciesKeyEnd - g_speciesKeyBegin) / 0xc);
+        mRespawnSpecies = g_mathRandom.RandomUint32Uniform(n);
+    }
 
     mSizeTarget = arch->mSizeTarget;
     mMaxSize = arch->mMaxSize;
@@ -636,14 +643,8 @@ void cHerd::UpdateFromArchetype(int pArchetype, char bForce)
     mScaleMultiplierB = arch->mScaleB;
 
     if (bForce || mCallTimer > 0.0f) {
-        const float* pa = &mCallTimer;
-        if (mScaleMultiplierA <= mCallTimer)
-            pa = &mScaleMultiplierA;
-        mScaleMultiplierA = *pa;
-        const float* pb = &mCallTimer;
-        if (mScaleMultiplierB <= mCallTimer)
-            pb = &mScaleMultiplierB;
-        mScaleMultiplierB = *pb;
+        mScaleMultiplierA = HerdMinRef(mCallTimer, mScaleMultiplierA);
+        mScaleMultiplierB = HerdMinRef(mCallTimer, mScaleMultiplierB);
     }
 
     if (bForce || mCreaturePersonality == 0) {
@@ -651,35 +652,38 @@ void cHerd::UpdateFromArchetype(int pArchetype, char bForce)
         FUN_00c6ad60();
     }
 
-    mArchetypeVariance = (int)g_mathRandom.RandomUint32Uniform((arch->mMaxCount - arch->mMinCount) >> 2);
-    mEggStatus = (u32)(int)((float)mTargetHerdSize * arch->mBabyFrac);
+    {
+        u32 n = (arch->mMaxCount - arch->mMinCount) >> 2;
+        mArchetypeVariance = (int)g_mathRandom.RandomUint32Uniform(n);
+    }
+    mEggStatus = (u32)X87RoundToInt64((float)mTargetHerdSize * arch->mBabyFrac);
 
     float babyRoll = RandomFloatRange(arch->mBabyMin, arch->mBabyMax);
-    int lo = FloatToIntSSE(babyRoll);
-    int hi = mTargetHerdSize - 1;
-    mEggGoal = lo;
-    int floorVal = (hi < 0) ? 0 : hi;
-    if (floorVal < mEggGoal)
-        mEggGoal = floorVal;
-
-    float respawnRoll = arch->mRespawnValue * 0.5f;
-    mRespawnRate = (u32)FloatToIntSSE(respawnRoll);
-
+    int lo = SseRoundToInt(babyRoll);
     {
-        u32 count = (u32)mSizeTarget;
-        u8* begin = mGenderVector.mpBegin;
-        u8* end = mGenderVector.mpEnd;
-        if (count > (u32)(end - begin)) {
-            u8 zero = 0;
-            mGenderVector.Insert(end, (int)((end - begin) + count), &zero);
-        } else {
-            memcpy(begin + count, end, 0);
-            mGenderVector.mpEnd = begin + count;
-        }
+        mEggGoal = lo;
+        int zero = 0;
+        int hi = mTargetHerdSize - 1;
+        mEggGoal = HerdMinI(mEggGoal, HerdMaxI(hi, zero));
     }
 
-    int one = 1;
-    mEmotionVector.PushN(mSizeTarget, &one);
+    float respawnRoll = arch->mRespawnValue * 0.5f;
+    mRespawnRate = (u32)SseRoundToInt(respawnRoll);
+
+    {
+        cByteVector& v = mGenderVector;
+        u32 count = (u32)mSizeTarget;
+        u8 zero = 0;
+        if (count > (u32)(v.mpEnd - v.mpBegin))
+            v.Insert(v.mpEnd, (int)(count - (u32)(v.mpEnd - v.mpBegin)), &zero);
+        else
+            v.erase(v.mpBegin + count, v.mpEnd);
+    }
+
+    {
+        int one = 1;
+        mEmotionVector.PushN(mSizeTarget, &one);
+    }
 }
 
 // @ 0x00c6e4f0
@@ -700,8 +704,10 @@ void cHerd::FUN_00c6e4f0()
     if (mScaleMultiplierC == 0.0f)
         mScaleMultiplierC = 1.0f;
 
-    if (mRespawnSpecies == -1)
-        mRespawnSpecies = g_mathRandom.RandomUint32Uniform((u32)((g_speciesKeyEnd - g_speciesKeyBegin) / 0xc));
+    if (mRespawnSpecies == -1) {
+        u32 n = (u32)((g_speciesKeyEnd - g_speciesKeyBegin) / 0xc);
+        mRespawnSpecies = g_mathRandom.RandomUint32Uniform(n);
+    }
 
     if (mSizeTarget > 0 && mMaxSize == 0)
         mMaxSize = 1;

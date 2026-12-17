@@ -8,8 +8,6 @@
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
 #define PV8 PV PV PV PV PV PV PV PV
 
-#define VCALL0(o, off) (((void(__thiscall*)(void*))((void**)*(void***)(o))[(off) / 4])(o))
-
 // Reference-counted base of the objects in the set: AddRef at +0x60, Release at +0x64.
 struct RefCounted {
     PV8 PV8 PV8
@@ -38,16 +36,18 @@ void AdjustHeap(RefCounted** first, int topPosition, int heapSize, int position,
 {
     int child = 2 * position + 2;
     while (child < heapSize) {
-        if (cmp.IsCloser(first[child], first[child - 1]))
+        RefCounted* left = first[child - 1];
+        RefCounted* right = first[child];
+        if (cmp.IsCloser(right, left))
             --child;
         RefCounted* src = first[child];
         RefCounted* old = first[position];
         if (src != old) {
             if (src)
-                VCALL0(src, 0x60);
+                src->AddRef();
             first[position] = src;
             if (old)
-                VCALL0(old, 0x64);
+                old->Release();
         }
         position = child;
         child = 2 * child + 2;
@@ -57,10 +57,10 @@ void AdjustHeap(RefCounted** first, int topPosition, int heapSize, int position,
         RefCounted* old = first[position];
         if (src != old) {
             if (src)
-                VCALL0(src, 0x60);
+                src->AddRef();
             first[position] = src;
             if (old)
-                VCALL0(old, 0x64);
+                old->Release();
         }
         position = child - 1;
     }

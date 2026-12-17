@@ -23,11 +23,47 @@ struct tVectorMap {
     uint32_t* Index(const uint32_t& key);                // 0x00564a10
 };
 
-// map used for the pairwise relationship table (member of the manager at +0x60).
+// eastl::vector_set<unsigned int> used for the pairwise relationship table
+// (member of the manager at +0x60).
 struct tRelMap {
-    uint8_t pad000[0x18];                               // +0x00 .. +0x17
+    uint32_t* mpBegin;                                  // +0x00
+    uint32_t* mpEnd;                                    // +0x04
+    uint32_t* mpCapacity;                               // +0x08
+    uint8_t pad00c[0x18 - 0x0c];                        // +0x0c .. +0x17
 
-    __declspec(noinline) void FUN_00d03e00(uint32_t first, uint32_t second);
+    uint32_t* DoInsertValue(uint32_t* pPosition, const uint32_t& value);   // 0x005481d0
+    uint32_t* lower_bound(const uint32_t& value)
+    {
+        uint32_t* p = mpBegin;
+        int count = (int)(mpEnd - mpBegin);
+        while (count > 0) {
+            int half = count >> 1;
+            if (p[half] < value) {
+                p += half + 1;
+                count -= half + 1;
+            } else {
+                count = half;
+            }
+        }
+        return p;
+    }
+    void insert_at(uint32_t* pPosition, const uint32_t& value)
+    {
+        if (pPosition == mpEnd && mpEnd != mpCapacity) {
+            uint32_t* p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            DoInsertValue(pPosition, value);
+        }
+    }
+    void insert(const uint32_t& value)
+    {
+        uint32_t* p = lower_bound(value);
+        if (p == mpEnd || value < *p)
+            insert_at(p, value);
+    }
+    __declspec(noinline) void InsertRange(const uint32_t* first, const uint32_t* last);
 };
 
 // ---- relationship entries -------------------------------------------------
@@ -201,11 +237,11 @@ void __thiscall cRelationshipManager::CalculateRelationshipEvent(uint32_t a1, ui
 }
 
 // @ 0xd03e00 FUN_00d03e00
-__declspec(noinline) void __thiscall tRelMap::FUN_00d03e00(uint32_t first, uint32_t second)
+// vector_set<unsigned int>::insert(first, last)
+__declspec(noinline) void __thiscall tRelMap::InsertRange(const uint32_t* first, const uint32_t* last)
 {
-    // Body not reconstructed; the arguments are consumed so callers keep the call.
-    volatile uint32_t sink = first ^ second;
-    (void)sink;
+    for (; first != last; ++first)
+        insert(*first);
 }
 
 // @ 0xd03e90 FUN_00d03e90
@@ -248,7 +284,7 @@ void __fastcall FUN_00d03fd0(cRelationshipManager* this_, int unused)
 // @ 0xd04080 FUN_00d04080
 void __thiscall cRelationshipManager::FUN_00d04080(tRelEntry* pEntry)
 {
-    mRelations.FUN_00d03e00(pEntry->mId, pEntry->mSub.mSecond);
+    mRelations.InsertRange((const uint32_t*)pEntry->mId, (const uint32_t*)pEntry->mSub.mSecond);
 }
 
 // @ 0xd040a0 FUN_00d040a0

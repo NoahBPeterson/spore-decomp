@@ -236,20 +236,17 @@ struct PlanStim {
 };
 int __cdecl PlanFind(void* a1, int kind, int flag); // 0x00ce2f00
 
+#include "sse_helpers.h"  // MATCH_SSE_HELPERS_H
+extern "C" float g_158133c;   // 0x0158133c: the plan-limit float
 // @ 0x00ce33b0
-// regalloc: 129 bytes against 131. The limit float is the real global at 0x0158133c (was a made-up extern
-// resolved to address 0). Only codegen differs now: retail hoists cvttss2si eax + mov ebx, eax above
-// the +0xa4 virtual call; here the conversion lands after it (ecx), and *flag uses edx not eax.
-// Tried: the limit as an int declared before the calls, IsReady/Other into locals, the compare
-// through a second variable, the conversion inside the inner if (moves it to the prologue and drops
-// the frame). c2force derive asks for `scratch t157 ebx` (refused: ebx holds a live value) and an
-// order `7<4<9<8` (partly); the conversion itself is a different c2 choice, not a source shape.
+// The truncation is SseTruncToInt (retail's `cvttss2si eax, [spill]; mov ebx, eax` inside the first if;
+// a C cast lands after the +0xa4 call).
 double __cdecl FUN_00ce33b0(void* a1, int a2, int a3, int a4, PlanStim* stim, unsigned char* flag)
 {
     PlanTribe* obj = *(PlanTribe**)a1;
-    float limitf = (*(float*)0x0158133c);
-    int nLimit = (int)limitf;
+    float limitf = g_158133c;
     if (obj->IsReady() < obj->Other()) {
+        int nLimit = SseTruncToInt(limitf);
         if (obj->GetLimit() >= nLimit) {
             int plan = PlanFind(a1, 6, 1);
             if (plan != -1) {

@@ -23,6 +23,7 @@ extern "C" char g_1667bae[];
 extern "C" float g_1689ec8, g_1689ecc, g_1689ed0;
 
 #include "types.h"
+#include "sse_helpers.h"
 #include <stddef.h>
 #include <intrin.h>
 #include <wchar.h>
@@ -1056,36 +1057,37 @@ bool cStarRecord::HasVisitableObject()
 // ===========================================================================
 // @ 0x00bba990
 // ===========================================================================
+// Callees of GetStarSystemPurchaseValue.
+struct PlanetRecordBA990 { bool IsDestroyed(); };                              // 0xb8d970
+struct TerraformMgrBA990 { void* GetTerraformState(cPlanetRecord* pr); };      // 0xbbc670
+struct SpaceEconomyBA990 {
+    int   GetTerraformValue(void* state);                                       // 0x1030000
+    float GetBuildingValue();                                                   // 0x10300c0
+    float GetTurretValue();                                                     // 0x1030070
+};
+void CountColonyBuildings(cPlanetRecord* pr, int* pTurrets, int* pBuildings);   // 0xc70380
+
 int cStarRecord::GetStarSystemPurchaseValue()
 {
     Vec* v = (Vec*)GetPlanetRecords();
-    void* tf = SP_TerraformingManager();
+    SP_TerraformingManager();
     int total = 0;
     int turrets = 0;
     int buildings = 0;
-    int n = (int)((char*)v->mpEnd - (char*)v->mpBegin) >> 2;
+    const int n = (int)((char*)v->mpEnd - (char*)v->mpBegin) >> 2;
     for (int i = 0; i < n; ++i) {
         cPlanetRecord* pr = ((cPlanetRecord**)v->mpBegin)[i];
-        int t = pr->mFlags;
+        const int t = pr->mType;
         if (t == 1 || t == 0)
             continue;
-        if (((bool(__thiscall*)(void*))0xb8d970)(pr))
+        if (((PlanetRecordBA990*)pr)->IsDestroyed())
             continue;
-        void* tm = SP_TerraformingManager();
-        void* val = ((void*(__thiscall*)(void*, cPlanetRecord*))0xbbc670)(tm, pr);
-        void* econ = FUN_0102f810();
-        total += ((int(__thiscall*)(void*, void*))0x1030000)(econ, val);
-        ((void(__cdecl*)(cPlanetRecord*, int*, int*))0xc70380)(pr, &turrets, &buildings);
+        void* const state = ((TerraformMgrBA990*)SP_TerraformingManager())->GetTerraformState(pr);
+        total += ((SpaceEconomyBA990*)FUN_0102f810())->GetTerraformValue(state);
+        CountColonyBuildings(pr, &turrets, &buildings);
     }
-    void* et = FUN_0102f810();
-    (void)et;
-    void* et2 = FUN_0102f810();
-    float f1 = ((float(__thiscall*)(void*))0x10300c0)(et2);
-    float acc = (float)turrets * f1;
-    void* et3 = FUN_0102f810();
-    float f2 = ((float(__thiscall*)(void*))0x1030070)(et3);
-    acc = (float)total + (float)buildings * f2 + acc;
-    return (int)acc;
+    const float fBuildings = ((SpaceEconomyBA990*)FUN_0102f810())->GetBuildingValue() * buildings;
+    return SseRoundToInt(((SpaceEconomyBA990*)FUN_0102f810())->GetTurretValue() * turrets + total + fBuildings);
 }
 
 // ===========================================================================
