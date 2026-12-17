@@ -290,6 +290,182 @@ extern EditorManager* GetEditorMgr();                                      // 0x
 extern void           InitThreadedObject(ThreadedObject* o, uint32_t a, uint32_t b); // 0x00430450
 extern BakeQueue*     GetBakeQueue();                                      // 0x0068f4d0
 
+// ---- BakeRequest::Bake (0x004103c0) local types ----
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct BakeItemObj_s0041_03c0;
+struct BakeItem_s0041_03c0 {
+    BakeItemObj_s0041_03c0* mp;
+    __forceinline operator BakeItemObj_s0041_03c0*() const { return mp; }
+};
+struct BakeItemVec_s0041_03c0 {
+    BakeItem_s0041_03c0* mpBegin;
+    BakeItem_s0041_03c0* mpEnd;
+    BakeItem_s0041_03c0* mpCapacity;
+    void* mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    BakeItem_s0041_03c0& operator[](unsigned n) { return mpBegin[n]; }
+};
+void BakeItemSlot_s0041_03c0(BakeItemObj_s0041_03c0* item, uint32_t flag);   // 0x00756280
+struct BakeJobRef_s0041_03c0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct BakeModel_s0041_03c0 {
+    char pad[0x18];
+    int mbSubmitted;                                   // +0x18
+    void AddRef();                                     // 0x0068F950
+    void Release();                                    // 0x00690120
+    void Flush();                                      // 0x006909B0
+    void Submit(BakeJobRef_s0041_03c0* job);           // 0x004223F0
+    void Submit2(BakeJobRef_s0041_03c0* job);          // 0x0068F9B0
+    void Merge(BakeModel_s0041_03c0* other);           // 0x00691380
+};
+struct BakeModelPtr_s0041_03c0 {
+    BakeModel_s0041_03c0* mp;
+    BakeModelPtr_s0041_03c0() : mp(0) {}
+    ~BakeModelPtr_s0041_03c0() { if (mp) mp->Release(); }
+    BakeModel_s0041_03c0** operator&();                                 // 0x0041D940
+    BakeModelPtr_s0041_03c0& operator=(BakeModel_s0041_03c0* p);        // 0x0041CD10
+    void Set(BakeModel_s0041_03c0* p)
+    {
+        if (p != mp) {
+            BakeModel_s0041_03c0* old = mp;
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (old)
+                old->Release();
+        }
+    }
+    BakeModel_s0041_03c0** AsPPointer()
+    {
+        if (mp) {
+            BakeModel_s0041_03c0* const pTemp = mp;
+            mp = 0;
+            pTemp->Release();
+        }
+        return &mp;
+    }
+    __forceinline operator BakeModel_s0041_03c0*() const { return mp; }
+    __forceinline BakeModel_s0041_03c0* operator->() const { return mp; }
+};
+inline void MarkSubmitted_s0041_03c0(BakeModel_s0041_03c0* m) { m->mbSubmitted = 1; }
+static __forceinline BakeModel_s0041_03c0** OutModel_s0041_03c0(BakeModelPtr_s0041_03c0& r) { return &r; }
+inline void AtomicIncrement_s0041_03c0(volatile long& r) { _InterlockedIncrement(&r); }
+struct AtomicCount_s0041_03c0 {
+    volatile long n;
+};
+struct Threaded_s0041_03c0 {
+    void** vptr;
+    AtomicCount_s0041_03c0 mRefCount;
+    char pad[0x1c - 8];
+    Threaded_s0041_03c0();                             // 0x0077D1D0
+    void Release();                                    // 0x00404F90
+};
+struct ThreadedPtr_s0041_03c0 {
+    Threaded_s0041_03c0* mp;
+    ThreadedPtr_s0041_03c0() : mp(0) {}
+    ~ThreadedPtr_s0041_03c0() { if (mp) mp->Release(); }
+    ThreadedPtr_s0041_03c0& operator=(Threaded_s0041_03c0* p)
+    {
+        if (p != mp) {
+            Threaded_s0041_03c0* old = mp;
+            if (p)
+                AtomicIncrement_s0041_03c0(p->mRefCount.n);
+            mp = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    __forceinline operator Threaded_s0041_03c0*() const { return mp; }
+};
+struct JobPtr_s0041_03c0 {
+    BakeJobRef_s0041_03c0* mp;
+    JobPtr_s0041_03c0(BakeJobRef_s0041_03c0* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~JobPtr_s0041_03c0() { if (mp) mp->Release(); }
+    __forceinline operator BakeJobRef_s0041_03c0*() const { return mp; }
+};
+struct RefObj_s0041_03c0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RefObjPtr_s0041_03c0 {
+    RefObj_s0041_03c0* mp;
+    RefObjPtr_s0041_03c0() : mp(0) {}
+    ~RefObjPtr_s0041_03c0() { if (mp) mp->Release(); }
+    RefObjPtr_s0041_03c0* operator&();                                  // 0x0041D870
+    __forceinline operator RefObj_s0041_03c0*() const { return mp; }
+};
+static __forceinline RefObjPtr_s0041_03c0* OutRefObj_s0041_03c0(RefObjPtr_s0041_03c0& r) { return &r; }
+struct PropList_s0041_03c0 {
+    virtual void AddRef();
+    virtual void Release();
+    char pad[0x34];
+    PropList_s0041_03c0();                              // 0x006A1C40
+    void Attach(RefObj_s0041_03c0* src);                // 0x006A1710
+};
+struct PropListPtr_s0041_03c0 {
+    PropList_s0041_03c0* mp;
+    PropListPtr_s0041_03c0() : mp(0) {}
+    ~PropListPtr_s0041_03c0() { if (mp) mp->Release(); }
+    PropListPtr_s0041_03c0& operator=(PropList_s0041_03c0* p)
+    {
+        if (p != mp) {
+            PropList_s0041_03c0* old = mp;
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    __forceinline PropList_s0041_03c0* operator->() const { return mp; }
+};
+struct BakeQueue_s0041_03c0 {
+    virtual void q0(); virtual void q1(); virtual void q2(); virtual void q3();
+    virtual void PushRefSlot(BakeModel_s0041_03c0** slot);   // +0x10
+    virtual void q5(); virtual void q6(); virtual void q7();
+    virtual void BeginBatch();                               // +0x20
+    virtual void EndBatch();                                 // +0x24
+};
+struct BatchGuard_s0041_03c0 {
+    BakeQueue_s0041_03c0* mpQueue;
+    BatchGuard_s0041_03c0(BakeQueue_s0041_03c0* q) : mpQueue(q) { mpQueue->BeginBatch(); }
+    ~BatchGuard_s0041_03c0() { mpQueue->EndBatch(); }
+};
+struct EditorMgr_s0041_03c0 {
+    virtual void e0(); virtual void e1(); virtual void e2(); virtual void e3();
+    virtual void e4(); virtual void e5(); virtual void e6(); virtual void e7();
+    virtual void e8(); virtual void e9(); virtual void e10();
+    virtual void RegisterProperties(uint32_t id, uint32_t key, RefObjPtr_s0041_03c0* out);   // +0x2c
+    virtual void e12();
+    virtual void SetPropertyList(PropList_s0041_03c0* pl, uint32_t a, uint32_t b);           // +0x34
+};
+struct BakeKey_s0041_03c0 {
+    uint32_t instance, type, group;
+    BakeKey_s0041_03c0() : instance(0), type(0), group(0) {}
+};
+EditorMgr_s0041_03c0* GetEditorMgr_s0041_03c0();                        // 0x0067DE30
+BakeQueue_s0041_03c0* GetBakeQueue_s0041_03c0();                        // 0x0068F4D0
+void InitThreaded_s0041_03c0(Threaded_s0041_03c0* o, uint32_t a, uint32_t b);   // 0x00430450
+void PublishBake_s0041_03c0(BakeModel_s0041_03c0** out, BakeItemVec_s0041_03c0* list, uint32_t keyLow, uint32_t keyHigh,
+                            uint32_t flags, Threaded_s0041_03c0* threaded, BakeModel_s0041_03c0* result, uint32_t ctx);   // 0x00430900
+bool RunBake_s0041_03c0(BakeModel_s0041_03c0** out, BakeItemVec_s0041_03c0* list, uint32_t keyLow, uint32_t keyHigh,
+                        Threaded_s0041_03c0* threaded, uint32_t* editorOptions, int a, uint32_t* options, int b,
+                        uint32_t ctx, BakeKey_s0041_03c0* key, BakeModel_s0041_03c0* result);   // 0x007573A0
+struct KeyBits_s0041_03c0 {
+    uint32_t lo : 8;
+    uint32_t group : 8;
+    uint32_t hi : 16;
+};
+inline uint32_t WithGroupByte_s0041_03c0(uint32_t key, int b)
+{
+    ((KeyBits_s0041_03c0*)&key)->group = b;
+    return key;
+}
+
 struct BakeRequest {
     char mOpaque0[0x228];
     uint32_t mKeyLow;            // +0x228
@@ -298,8 +474,8 @@ struct BakeRequest {
     uint32_t mReserved2;
     uint16_t mFlags;             // +0x238
     char mOpaque3[0x338 - 0x23A];
-    PtrVector mMainList;         // +0x338
-    PtrVector mEditorList;       // +0x34c
+    BakeItemVec_s0041_03c0 mMainList;     // +0x338
+    BakeItemVec_s0041_03c0 mEditorList;   // +0x34c
     char mOpaque4[0x388 - 0x360];
     uint32_t mOptions;           // +0x388
     char mOpaque5[0x3dc - 0x38c];
@@ -308,7 +484,7 @@ struct BakeRequest {
     bool mbPrepared;             // +0x424
     bool mbPublishMain;          // +0x425
 
-    bool Bake();
+    bool Bake(int unused);
 };
 
 template <int N> inline void StackPadN() { uint32_t s[N]; }
@@ -1083,132 +1259,86 @@ struct MeshJobData {
 
 // ---- Functions ----
 
+// Local names were permuted by a search to reproduce the /Od stack-slot order (cl orders a scope's locals by name);
+// read them by their initialisers: ctx = has-editor flag, job/key = key low/high, out2 = the baked model,
+// nt = bake context, um = threaded object, threaded = bake queue, result = the bake job.
 // @ 0x004103c0
-bool BakeRequest::Bake()
+bool BakeRequest::Bake(int unused)
 {
     if (!mbPrepared)
         GetServiceHub()->Prepare();
-
-    bool hasEditor = (mFlags & 0x100) != 0;
-    uint32_t keyLow = mKeyLow;
-    uint32_t keyHigh = mKeyHigh;
-    void* result = 0;
-    uint32_t ctx = GetBakeContext(0x11ac1ac);
-
-    unsigned n = (unsigned)(mMainList.mpEnd - mMainList.mpBegin);
-    for (unsigned i = 0; i < n; ++i)
-        BakeModelSlot(mMainList.mpBegin[i], 0x9cff27c);
-
-    if (hasEditor) {
-        unsigned m = (unsigned)(mEditorList.mpEnd - mEditorList.mpBegin);
-        for (unsigned i = 0; i < m; ++i)
-            BakeModelSlot(mEditorList.mpBegin[i], 0x9cff27c);
+    bool ctx = (mFlags & 0x100) != 0;
+    uint32_t job = mKeyLow;
+    uint32_t key = mKeyHigh;
+    BakeModelPtr_s0041_03c0 out2;
+    uint32_t nt = GetBakeContext(0x11ac1ac);
+    for (unsigned i = 0, n = mMainList.size(); i < n; i++)
+        BakeItemSlot_s0041_03c0(mMainList[i], 0x9cff27c);
+    if (ctx) {
+        for (unsigned j = 0, m = mEditorList.size(); j < m; j++)
+            BakeItemSlot_s0041_03c0(mEditorList[j], 0x9cff27c);
     }
-
-    ThreadedObject* threaded = 0;
-    void* mem = operator new[](0x1c, "Graphics", 0, 0, 0, 0);
-    ThreadedObject* created = mem ? ((ThreadedObject*)mem)->Construct() : 0;
-    if (created != threaded) {
-        ThreadedObject* old = threaded;
-        if (created)
-            _InterlockedExchangeAdd(&created->mnRefCount, 1);
-        threaded = created;
-        if (old)
-            old->Release();
+    ThreadedPtr_s0041_03c0 um;
+    um = new("Graphics", 0, 0, 0, 0) Threaded_s0041_03c0();
+    StackPadN<2>();
+    InitThreaded_s0041_03c0(um.mp, job, key);
+    BakeQueue_s0041_03c0* threaded = GetBakeQueue_s0041_03c0();
+    JobPtr_s0041_03c0 result((BakeJobRef_s0041_03c0*)new("Graphics", 0, 0, 0, 0) BakeJob(job, key));
+    {
+        BatchGuard_s0041_03c0 guard(threaded);
+        threaded->PushRefSlot(OutModel_s0041_03c0(out2));
+        out2->Submit(result);
+        out2->Submit2(result);
+        MarkSubmitted_s0041_03c0(out2);
     }
-    InitThreadedObject(threaded, keyLow, keyHigh);
-
-    BakeQueue* queue = GetBakeQueue();
-    void* mem2 = operator new[](0x18, "Graphics", 0, 0, 0, 0);
-    BakeJob* job = mem2 ? new (mem2) BakeJob(keyLow, keyHigh) : 0;
-    if (job)
-        ((IRefCount*)job)->AddRef();
-    queue->BeginBatch();
-    queue->PushRefSlot((uint32_t)GetRefSlot(&result));
-    QueueSubmit(result, job);
-    QueueSubmit2(result, job);
-    *(uint32_t*)((char*)result + 0x18) = 1;
-    queue->EndBatch();
-
     if (mbPublishMain) {
-        void* tmp = 0;
-        uint32_t flags = (keyHigh & 0xffff00ff) | (0x7e << 8);
-        PublishBakeResult(RunModelBake ? GetRefSlot(&tmp) : 0);
-        if (tmp) {
-            FlushRef(result);
-            AssignRef(&result, tmp);
+        BakeModelPtr_s0041_03c0 flags;
+        uint32_t tmp = WithGroupByte_s0041_03c0(key, 0x7e);
+        PublishBake_s0041_03c0(&flags, &mMainList, job, key, tmp, um, out2, nt);
+        if (flags.mp) {
+            out2->Flush();
+            out2 = flags.mp;
         }
-        if (tmp)
-            ReleaseRef(tmp);
-        (void)flags;
     }
-
-    if (hasEditor) {
-        void* tmp = 0;
-        cPropertyList* props = 0;
-        uint32_t flags = (keyHigh & 0xffff00ff) | (0x71 << 8);
-        EditorManager* ed = GetEditorMgr();
-        ed->RegisterProperties(0x4529f96f, flags, GetRefSlot(&tmp));
-        void* pm = operator new[](0x38, "Editor", 0, 0, 0, 0);
-        cPropertyList* newProps = pm ? ((PropertyListCtor*)pm)->Construct() : 0;
-        if (newProps != props) {
-            cPropertyList* old = props;
-            if (newProps)
-                newProps->AddRef();
-            props = newProps;
-            if (old)
-                old->Release();
+    if (ctx) {
+        BakeModelPtr_s0041_03c0 out;
+        uint32_t zyc = WithGroupByte_s0041_03c0(key, 0x71);
+        RefObjPtr_s0041_03c0 source;
+        PropListPtr_s0041_03c0 eflags;
+        GetEditorMgr_s0041_03c0()->RegisterProperties(0x4529f96f, zyc, OutRefObj_s0041_03c0(source));
+        eflags = new("Editor", 0, 0, 0, 0) PropList_s0041_03c0();
+        eflags->Attach(source);
+        GetEditorMgr_s0041_03c0()->SetPropertyList(eflags.mp, job, zyc);
+        {
+            BatchGuard_s0041_03c0 guard2(threaded);
+            BakeModelPtr_s0041_03c0 part;
+            threaded->PushRefSlot(OutModel_s0041_03c0(part));
+            part->Submit(result);
+            part->Submit2(result);
+            MarkSubmitted_s0041_03c0(part);
+            out2->Merge(part);
+            out2->Flush();
+            out2 = part.mp;
         }
-        ed = GetEditorMgr();
-        ed->SetPropertyList(props, keyLow, flags);
-        queue->BeginBatch();
-        queue->PushRefSlot((uint32_t)GetRefSlot(&result));
-        QueueSubmit(result, job);
-        QueueSubmit2(result, job);
-        queue->EndBatch();
-        if (tmp)
-            ReleaseRef(tmp);
-        void* out = 0;
-        if (!RunModelBake(&out, &mEditorList, keyLow, flags, 0, &mEditorOptions, 0, &mOptions, 0, ctx, 0, result)) {
-            if (props) props->Release();
-            if (out) ReleaseRef(out);
-            if (job) ((IRefCount*)job)->Release();
-            if (threaded) threaded->Release();
-            if (result) ReleaseRef(result);
+        if (RunBake_s0041_03c0(out.AsPPointer(), &mEditorList, job, zyc, 0, &mEditorOptions, 0, &mOptions, 0, nt, 0, out2)) {
+            out2->Flush();
+            out2 = out.mp;
+        } else {
             return false;
         }
-        FlushRef(out);
-        AssignRef(&out, out);
-        if (props) props->Release();
-        if (out) ReleaseRef(out);
     }
-
-    uint32_t flags2 = (keyHigh & 0xffff00ff) | (0x71 << 8);
-    uint32_t unusedKey = keyLow;
-    void* out2 = 0;
-    (void)flags2;
-    bool ok = RunModelBake(&out2, &mMainList, keyLow, keyHigh, threaded, 0, 0, &mOptions, 0, ctx, &unusedKey, result);
-    if (!ok) {
-        if (out2) ReleaseRef(out2);
-        if (job) ((IRefCount*)job)->Release();
-        if (threaded) threaded->Release();
-        if (result) ReleaseRef(result);
+    BakeModelPtr_s0041_03c0 queue;
+    BakeKey_s0041_03c0 keyLow;
+    keyLow.instance = job;
+    keyLow.group = WithGroupByte_s0041_03c0(key, 0x71);
+    if (RunBake_s0041_03c0(queue.AsPPointer(), &mMainList, job, key, um, 0, 0, &mOptions, 0, nt, &keyLow, out2)) {
+        out2->Flush();
+        out2.Set(queue.mp);
+    } else {
         return false;
     }
-    FlushRef(out2);
-    if (out2 != result) {
-        void* old = result;
-        if (out2)
-            ReleaseRef(out2);
-        result = out2;
-        if (old)
-            ReleaseRef(old);
-    }
-    FlushRef(out2);
-    if (out2) ReleaseRef(out2);
-    if (job) ((IRefCount*)job)->Release();
-    if (threaded) threaded->Release();
-    if (result) ReleaseRef(result);
+    out2->Flush();
+    StackPadN<6>();
     return true;
 }
 
@@ -1258,45 +1388,102 @@ void Vec56::DoInsertValues(Rec56* position, uint32_t n, const Rec56& value)
     }
 }
 
+// eastl's DoInsertValues helpers for RefPtrEntry, as retail's /Od body inlines them
+namespace rv_429e00 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct RefB {   // the element as copy_backward assigns it: operator= forwards to operator=(ThreadedRef*) (0x0041d8b0)
+    ThreadedRef* p;
+    RefB& operator=(const RefB& o) { *(RefPtrEntry*)this = o.p; return *this; }
+};
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<RefPtrEntry*>
+    RefPtrEntry* mIterator;
+    explicit GenericIterator(RefPtrEntry* const& x) : mIterator(x) {}
+};
+GenericIterator __cdecl UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x0047c800
+void __cdecl UninitFillNImpl(GenericIterator first, unsigned n, const RefPtrEntry& value, false_type_);                  // 0x0042e7e0
+inline void uninitialized_copy(RefPtrEntry* first, RefPtrEntry* last, RefPtrEntry* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(RefPtrEntry* first, uint32_t n, const RefPtrEntry& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static RefB* do_copy(RefB* first, RefB* last, RefB* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(RefPtrEntry* first, RefPtrEntry* last, RefPtrEntry* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy((RefB*)first, (RefB*)last, (RefB*)dest);
+}
+inline RefPtrEntry* UninitCopyImpl(const RefPtrEntry* first, const RefPtrEntry* last, RefPtrEntry* dest)
+{
+    return (RefPtrEntry*)memcpy(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+inline RefPtrEntry* UninitCopyTrivial(RefPtrEntry* first, RefPtrEntry* last, RefPtrEntry* dest)
+{
+    RefPtrEntry* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+inline void DoFree(RefPtrEntry* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(RefPtrEntry));
+}
+}  // namespace rv_429e00
+
 // @ 0x00429e00
 void RefVector::DoInsertN(RefPtrEntry* position, uint32_t n, RefPtrEntry* value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const RefPtrEntry temp(*value);
+            const RefPtrEntry temp = *value;
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             RefPtrEntry* const pEnd = mpEnd;
             if (n < nExtra) {
-                UninitMoveRef(GRef(mpEnd - n), GRef(mpEnd), GRef(mpEnd), TagType());
+                rv_429e00::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
                 mpEnd += n;
-                RefPtrEntry* src = pEnd - n;
-                RefPtrEntry* dst = pEnd;
-                while (src != position) {
-                    --src;
-                    --dst;
-                    *dst = src->p;
-                }
+                rv_429e00::CopyBackward(position, pEnd - n, pEnd);
+                rv_429e00::ScratchSlots<3>();
                 FillRef(position, position + n, (RefPtrEntry*)&temp);
             } else {
-                FillNRef(GRef(mpEnd), n - nExtra, (RefPtrEntry*)&temp, TagType());
+                rv_429e00::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
                 mpEnd += n - nExtra;
                 UninitCopyRefs(position, pEnd, mpEnd);
                 mpEnd += nExtra;
+                rv_429e00::ScratchSlots<15>();
                 FillRef(position, pEnd, (RefPtrEntry*)&temp);
             }
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        RefPtrEntry* const pNewData = DoAllocate(nNewSize);
-        size_t headBytes = (size_t)((char*)position - (char*)mpBegin);
-        RefPtrEntry* pNewEnd = (RefPtrEntry*)memcpy(pNewData, mpBegin, headBytes) + (position - mpBegin);
-        FillNRef(GRef(pNewEnd), n, value, TagType());
-        pNewEnd += n;
-        size_t tailBytes = (size_t)((char*)mpEnd - (char*)position);
-        pNewEnd = (RefPtrEntry*)memcpy(pNewEnd, position, tailBytes) + (mpEnd - position);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        RefPtrEntry* const pNewData = nNewSize ? (RefPtrEntry*)AllocatorAllocate(&mAllocator, nNewSize * sizeof(RefPtrEntry), 4, 0) : 0;
+        rv_429e00::ScratchSlots<3>();
+        RefPtrEntry* pNewEnd = rv_429e00::UninitCopyTrivial(mpBegin, position, pNewData);
+        rv_429e00::uninitialized_fill_n_ptr(pNewEnd, n, *value);
+        pNewEnd = rv_429e00::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
+        rv_429e00::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Bake@BakeRequest@@QAE_NH@Z  004103c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0BakeJob@@QAE@II@Z  00410cc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?LowerBound@@YAPAUKeyPair@@PAU1@0ABU1@@Z  0042dd00  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?EASTL_Allocate@@YAPAXPAXIII@Z  0042dee0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -28,3 +29,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildAndRegisterGameModel@@YADHIIPAXHH@Z  00755810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UpdateProps@ModelPropUpdateJob@@QAE_NH@Z  00754ca0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Assign@GlyphVec@@QAEAAU1@ABU1@@Z  007552e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoInsertN@RefVector@@QAEXPAURefPtrEntry@@I0@Z  00429e00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
