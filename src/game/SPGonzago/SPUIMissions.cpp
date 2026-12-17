@@ -6751,10 +6751,34 @@ extern "C" void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, 
     return p;
 }
 
+static __forceinline void PlaceStripEdge(float fX, float fY, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag)
+{
+    float fHalfW = (pEdge->x1 - pEdge->x0) * 0.5f;
+    float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;
+    fHalfW = -fHalfW;
+    fHigh = -fHigh;
+    *pfX = fHalfW + fX;
+    *pfY = fHigh + fY;
+
+    tArea area;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+    if (area.x > *pfX)
+        *pfX = area.x;
+
+    float fExtent = pEdge->x1 - pEdge->x0;
+    if (*pfX + fExtent > area.z)
+    {
+        *pfX = area.z - fExtent;
+        *pFlag = 0;
+        return;
+    }
+    *pFlag = 0;
+}
+
 // @ 0x00e2e8d0
 extern "C" void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag) throw(...)
 {
-    float fHalfW = (pEdge->x1 - pEdge->x0) * g_kHalf;
+    float fHalfW = (pEdge->x1 - pEdge->x0) * 0.5f;
     float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;
     fHalfW = -fHalfW;
     fHigh = -fHigh;
@@ -6779,34 +6803,14 @@ extern "C" void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdg
 // @ 0x00e2e990
 void __cdecl FUN_00e2e990(tArea* pVec, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag)
 {
-    tArea vView;
-    ((tApp2*)SP::App())->v58()->CenterOverObject(&vView, pVec);
+    struct { float x, y, z; } vView;
+    ((tApp2*)SP::App())->v58()->CenterOverObject((tArea*)&vView, pVec);
 
     tArea area;
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    *pfX = (vView.x + DAT_01485720) * area.z * g_kHalf;
-    *pfY = (DAT_01485720 - vView.y) * area.w * g_kHalf;
-
-    float fHalfW = (pEdge->x1 - pEdge->x0) * g_kHalf;
-    float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;
-    fHalfW = -fHalfW;
-    fHigh = -fHigh;
-    *pfX = fHalfW + *pfX;
-    *pfY = fHigh + *pfY;
-
-    tArea area2;
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area2);
-    if (area2.x > *pfX)
-        *pfX = area2.x;
-
-    float fExtent = pEdge->x1 - pEdge->x0;
-    if (*pfX + fExtent > area2.z)
-    {
-        *pfX = area2.z - fExtent;
-        *pFlag = 0;
-        return;
-    }
-    *pFlag = 0;
+    *pfX = (vView.x + 1.0f) * area.z * 0.5f;
+    *pfY = (1.0f - vView.y) * area.w * 0.5f;
+    PlaceStripEdge(*pfX, *pfY, fOffset, pEdge, pfX, pfY, pFlag);
 }
 
 // @ 0x00e2eab0
