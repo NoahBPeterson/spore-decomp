@@ -83,7 +83,7 @@ void cFeedbackEvent::FUN_00dd7770()
     mpVtable2 = g_147ce24;
     if (g_15a2c40.mpEnd < g_15a2c40.mpCapacity)
     {
-        void** pSlot = g_15a2c40.mpEnd++;
+        void** __restrict pSlot = g_15a2c40.mpEnd++;
         if (pSlot)
             *pSlot = pLayout;
     }
@@ -98,8 +98,8 @@ void cFeedbackEvent::FUN_00dd7770()
         operator_delete_array(pBuf);
     if (mpRef)
         mpRef->Release();
-    mpVtable = g_13eb938;
     mpVtable2 = g_13ec458;
+    mpVtable = g_13eb938;
 }
 
 // @ 0x00dd78b0

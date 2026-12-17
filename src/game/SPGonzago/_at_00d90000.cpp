@@ -1388,8 +1388,7 @@ bool StepIndex(int32_t* pnValue, int32_t* pnStep, bool* pbBounced, int32_t nLimi
     *pbBounced = false;
     switch (nMode) {
     case 0: {
-        int32_t nNext = *pnValue + *pnStep;
-        if (nNext < 0 || nNext >= nLimit) {
+        if (*pnValue + *pnStep < 0 || *pnValue + *pnStep >= nLimit) {
             *pbBounced = true;
             *pnStep = -*pnStep;
         }
@@ -1402,11 +1401,10 @@ bool StepIndex(int32_t* pnValue, int32_t* pnStep, bool* pbBounced, int32_t nLimi
         (*pnValue)++;
         return true;
     case 2:
-        if (*pnValue == nLimit - 1) {
+        if (*pnValue == nLimit - 1)
             *pnValue = 0;
-            return true;
-        }
-        (*pnValue)++;
+        else
+            (*pnValue)++;
         return true;
     }
     return false;
