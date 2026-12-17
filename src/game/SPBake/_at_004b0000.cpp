@@ -563,132 +563,43 @@ Record1d8Vector& Record1d8Vector::Assign(const Record1d8Vector& other)
     return *this;
 }
 
-// eastl's DoInsertValues helpers for the 24-byte record, as retail's /Od body inlines them
-namespace s24_4b1800 {
-template <int N> inline void ScratchSlots() { int s[N]; }
-struct V3W : eastl::Vector3 {   // Vector3 whose copy ctor is an inline forwarder to the out-of-line one
-    V3W(const V3W& o) : eastl::Vector3(o) {}
-};
-struct S24X {
-    V3W a, b;
-    S24X(const S24X& x) : a(x.a), b(x.b) {}
-    S24X& operator=(const S24X& o) { b = o.b; a = o.a; return *this; }
-};
-struct false_type_ { false_type_() {} };
-struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
-struct GenericIterator {   // eastl::generic_iterator<S24*>
-    S24X* mIterator;
-    explicit GenericIterator(S24X* const& x) : mIterator(x) {}
-};
-GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x004b2400
-void UninitFillNImpl(GenericIterator first, uint32_t n, const S24X& value, false_type_);                       // 0x00511990
-S24X* UninitCopyA(S24X* first, S24X* last, S24X* result);     // 0x0050e7b0
-S24X* UninitCopyB(S24X* first, S24X* last, S24X* result);     // 0x00424340
-S24X* UninitMoveStart(S24X* first, S24X* last, S24X* result); // 0x00512000
-inline void uninitialized_copy(S24X* first, S24X* last, S24X* result)
-{
-    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
-}
-inline void uninitialized_fill_n_ptr(S24X* first, uint32_t n, const S24X& value)
-{
-    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
-}
-struct copy_backward_impl {
-    static S24X* do_copy(S24X* first, S24X* last, S24X* dest)
-    {
-        while (last != first)
-            *--dest = *--last;
-        return dest;
-    }
-};
-inline void CopyBackward(S24X* first, S24X* last, S24X* dest)
-{
-    const bool bHasTrivialAssign = false;
-    const bool bIsPointer = false;
-    const bool bIsTrivial = false;
-    copy_backward_impl::do_copy(first, last, dest);
-}
-inline void fill(S24X* first, S24X* last, const S24X& value)
-{
-    for (; first != last; ++first)
-        *first = value;
-}
-inline void WalkBack(S24X* first, S24X* last, S24X* dest)
-{
-    const bool bHasTrivialDestructor = false;
-    S24X* f;
-    S24X* d = dest;
-    for (f = first; f != last; ++f, ++d) {
-    }
-}
-inline S24X* UninitCopyBack(S24X* first, S24X* last, S24X* dest)
-{
-    const bool bHasTrivialCopy = false;
-    S24X* result = UninitMoveStart(first, last, dest);
-    ScratchSlots<1>();
-    WalkBack(first, last, dest);
-    return result;
-}
-inline void FreeBlock(void* p, uint32_t)
-{
-    void* pBlock = p;
-    EASTLFree(pBlock);
-}
-inline void DoFree(S24X* p, uint32_t n)
-{
-    if (p && ((uint32_t*)p)[-1])
-        FreeBlock(p, n * sizeof(S24X));
-}
-}  // namespace s24_4b1800
-
 // @ 0x004b1800
 namespace eastl {
-template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position_, uint32_t n, const S24& value_)
+template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t n, const S24& value)
 {
-#define position ((s24_4b1800::S24X*)position_)
-#define value (*(const s24_4b1800::S24X*)&value_)
-#define mpEnd_ (*(s24_4b1800::S24X**)&mpEnd)
-#define mpBegin_ (*(s24_4b1800::S24X**)&mpBegin)
-#define mpCapacity_ (*(s24_4b1800::S24X**)&mpCapacity)
-    typedef s24_4b1800::S24X T;
-    if (n <= (uint32_t)(mpCapacity_ - mpEnd_)) {
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const T temp = value;
-            const uint32_t nExtra = (uint32_t)(mpEnd_ - position);
-            T* const pEnd = mpEnd_;
+            const S24 temp(value);
+            ScratchSlots<1>();
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            S24* const pEnd = mpEnd;
             if (n < nExtra) {
-                s24_4b1800::uninitialized_copy(mpEnd_ - n, mpEnd_, mpEnd_);
-                mpEnd_ += n;
-                s24_4b1800::CopyBackward(position, pEnd - n, pEnd);
-                s24_4b1800::fill(position, position + n, temp);
+                uninitialized_copy_ptr(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                copy_backward_loop(position, pEnd - n, pEnd);
+                fill(position, position + n, temp);
             } else {
-                s24_4b1800::uninitialized_fill_n_ptr(mpEnd_, n - nExtra, temp);
-                mpEnd_ += n - nExtra;
-                s24_4b1800::UninitCopyA(position, pEnd, mpEnd_);
-                mpEnd_ += nExtra;
-                s24_4b1800::ScratchSlots<12>();
-                s24_4b1800::fill(position, pEnd, temp);
+                uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                uninitialized_copy_ool(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                fill(position, pEnd, temp);
             }
         }
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd_ - mpBegin_);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        T* const pNewData = nNewSize ? (T*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(T), 4, 0) : 0;
-        T* pNewEnd = s24_4b1800::UninitCopyB(mpBegin_, position, pNewData);
-        s24_4b1800::ScratchSlots<8>();
-        s24_4b1800::uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = s24_4b1800::UninitCopyBack(position, mpEnd_, pNewEnd + n);
-        s24_4b1800::DoFree(mpBegin_, (uint32_t)(mpCapacity_ - mpBegin_));
-        mpBegin_ = pNewData;
-        mpEnd_ = pNewEnd;
-        mpCapacity_ = pNewData + nNewSize;
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
+        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        S24* const pNewData = DoAllocate(nNewSize);
+        S24* pNewEnd = uninitialized_move(mpBegin, position, pNewData);
+        uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = uninitialized_move_start(position, mpEnd, pNewEnd + n);
+        destruct(position, mpEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-#undef position
-#undef value
-#undef mpEnd_
-#undef mpBegin_
-#undef mpCapacity_
 }
 }  // namespace eastl
 

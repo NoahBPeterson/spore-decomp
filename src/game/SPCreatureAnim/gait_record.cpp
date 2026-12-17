@@ -1163,15 +1163,14 @@ bool GaitChannel::ValidBlocks()
     return true;
 }
 
-// 0x009dd780 is GaitStaticTable::WriteGaitKeysBinary (thiscall, ret 4). At this call site retail
-// does not reload ecx: it relies on the preceding WriteStepLengthBinary call leaving ecx == t
-// (0x009dc760 never writes ecx; a link-time-codegen artifact). Declared here as a stack-only view so the call emits no
-// `mov ecx, t`; at run time ecx still holds t, exactly as in retail.
-void __stdcall GaitWriteKeys_9dd780(void* dst);
 // @ 0x009de6e0
 bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* serializer)
 {
-    uint32 size = t->ItemCount() + t->TotalItems() + 0x18 + t->count * 8 + t->arr.count * 0x7c;
+    int items = t->ItemCount();
+    int sub = t->TotalItems();
+    int rows = t->arr.count;
+    int blocks = (rows << 3) + rows * 0x7c;
+    uint32 size = 0x18 + items + sub + blocks;
 
     BinaryGaitHeader* hdr = (BinaryGaitHeader*)EAAllocate(size, "Anim/bingr", 0, 0, 0, 0);
     hdr->magic = 0x54494147;  // 'GAIT'
@@ -1180,11 +1179,13 @@ bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* ser
     hdr->flags = 1;
 
     t->WriteStepLengthBinary((char*)hdr);
-    GaitWriteKeys_9dd780(hdr);  // t->WriteGaitKeysBinary(hdr), see the declaration
+    t->WriteGaitKeysBinary(hdr);
 
-    bool ok = serializer->Write(hdr, hdr->size) == (int)hdr->size;
+    uint32 expect = hdr->size;
+    int got = serializer->Write(hdr, expect);
+
     operator delete[](hdr);
-    return ok;
+    return got == (int)expect;
 }
 
 // @ 0x009de770
@@ -2272,27 +2273,23 @@ GaitKeyEntry::GaitKeyEntry(const GaitKeyEntry& o)
 {
 }
 
-// inline copy-construction views of GaitKeyEntry/GaitKeyData (retail inlines the copy ctors here)
-struct GaitVecV0 { void* mpBegin; void* mpEnd; void* mpCapacity; int mAlloc[2];
-    GaitVecV0() : mpBegin(0), mpEnd(0), mpCapacity(0) {} };
-struct GaitKeyDataV0 {
-    int f0; float f4; int f8; GaitVecV0 items; GaitVecV0 gaits;
-    GaitKeyDataV0(const GaitKeyData& o) {
-        GaitKeyData* self = (GaitKeyData*)this;
-        self->Assign(&o);
-        self->AssignItems(&o);
-        if (g_useGaitPaths) self->AssignGaits(&o);
-    }
-};
-struct GaitKeyEntryV0 {
-    float key; GaitKeyDataV0 in;
-    GaitKeyEntryV0(const GaitKeyEntry& o) : key(o.key), in(o.in) {}
-};
 // @ 0x009e4170
 void EntryConstructN(GaitKeyEntry* dst, unsigned n, const GaitKeyEntry* src, int extra)
 {
-    for (GaitKeyEntry* p = dst; n > 0; --n, ++p)
-        ::new((void*)p) GaitKeyEntryV0(*src);
+    for (GaitKeyEntry* p = dst; n > 0; --n, ++p) {
+        if (p) {
+            p->key = src->key;
+            p->in.items.mpBegin = 0;
+            p->in.items.mpEnd = 0;
+            p->in.items.mpCapacity = 0;
+            p->in.gaits.mpBegin = 0;
+            p->in.gaits.mpEnd = 0;
+            p->in.gaits.mpCapacity = 0;
+            p->in.Assign(&src->in);
+            p->in.AssignItems(&src->in);
+            if (g_useGaitPaths) p->in.AssignGaits(&src->in);
+        }
+    }
     (void)extra;
 }
 

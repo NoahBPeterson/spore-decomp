@@ -1532,16 +1532,6 @@ CreatureEffect& CreatureEffect::operator=(const CreatureEffect& o)
 }
 }  // namespace nSPCreatureAnim
 
-namespace nSPCreatureAnim {
-static __forceinline EffectNode* FindNode_9cae00(EffectNode* pNode, unsigned long k)
-{
-    for (; pNode; pNode = pNode->next) {
-        if (k == pNode->key)
-            return pNode;
-    }
-    return 0;
-}
-}
 // @ 0x009cae00
 namespace nSPCreatureAnim {
 EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const EffectPair* v, bool)
@@ -1558,8 +1548,7 @@ EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const Effec
         node = mpFreeList;
         mpFreeList = *(EffectNode**)mpFreeList;
     } else {
-        const unsigned nSize = mnNodeSize;
-        node = (EffectNode*)operator new[](nSize, "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1);
+        node = (EffectNode*)operator new[](mnNodeSize, "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1);
     }
     if (node) {
         node->key = v->first;
@@ -1567,18 +1556,27 @@ EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const Effec
     }
     node->next = 0;
 
-    EffectNode* const pNodePrev = FindNode_9cae00(mpBucketArray[n], v->first);
-    if (pNodePrev == 0) {
-        node->next = mpBucketArray[n];
-        mpBucketArray[n] = node;
-    } else {
-        node->next = pNodePrev->next;
-        pNodePrev->next = node;
+    EffectNode* bucket = mpBucketArray[n];
+    bool linked = false;
+    if (bucket) {
+        EffectNode* p = bucket;
+        do {
+            if (v->first == p->key) {
+                node->next = p->next;
+                p->next = node;
+                linked = true;
+                break;
+            }
+            p = p->next;
+        } while (p);
     }
-    ++mnElementCount;
-    EffectHashIterator* __restrict const pOut = out;
-    pOut->mpNode = node;
-    pOut->mpBucket = mpBucketArray + n;
+    if (!linked) {
+        node->next = bucket;
+        mpBucketArray[n] = node;
+    }
+    mnElementCount++;
+    out->mpNode = node;
+    out->mpBucket = &mpBucketArray[n];
     return out;
 }
 }  // namespace nSPCreatureAnim

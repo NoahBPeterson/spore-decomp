@@ -735,7 +735,6 @@ struct cSphereSurface {                     // EA::Swarm::cSphereSurface
     void ParseExtraOptions(EA::ArgScript::cArguments* args);   // 0x007ed090
 };
 
-struct Vec2_7ed090 { float x, y; };
 // @ 0x007ed090
 void cSphereSurface::ParseExtraOptions(EA::ArgScript::cArguments* args)
 {
@@ -749,8 +748,9 @@ void cSphereSurface::ParseExtraOptions(EA::ArgScript::cArguments* args)
     const char* const* offset = args->OptionArguments("offset", 1);
     if (offset) {
         float tmp[2];
-        const Vec2_7ed090* v = (const Vec2_7ed090*)mParser->ToVector2(tmp, *offset);
-        *(Vec2_7ed090*)&mState->mOffsetX = *v;
+        const float* v = mParser->ToVector2(tmp, *offset);
+        mState->mOffsetX = v[0];
+        mState->mOffsetY = v[1];
     }
 }
 

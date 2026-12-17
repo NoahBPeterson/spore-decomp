@@ -4576,16 +4576,10 @@ void make_heap(unsigned int* first, unsigned int* last, EntryKeyGreater cmp)
 namespace SP { namespace Pollen {
 void sort_heap(unsigned int* first, unsigned int* last, EntryKeyGreater cmp)
 {
-  if ((last - first) > 1) {
-    AtomDocument* doc = cmp.mpDoc;
-    do {
-      unsigned int tempBottom = *(last - 1);
-      *(last - 1) = *first;
-      EntryKeyGreater c;
-      c.mpDoc = doc;
-      AdjustHeap(first, 0, (int)(last - first - 1), 0, tempBottom, c);
-      --last;
-    } while ((last - first) > 1);
+  for (; (last - first) > 1; --last) {
+    unsigned int tempBottom = *(last - 1);
+    *(last - 1) = *first;
+    AdjustHeap(first, 0, (int)(last - first - 1), 0, tempBottom, cmp);
   }
 }
 }}  // namespace SP::Pollen

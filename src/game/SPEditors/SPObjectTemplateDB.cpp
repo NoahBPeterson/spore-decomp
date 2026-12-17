@@ -6504,17 +6504,17 @@ bool cSPObjectTemplateDB_s0056_1970::IsKeyMatching(const ResourceKey_s0056_1970&
 namespace SP {
 namespace otdb_5609a0 {
 template <int N> inline void ScratchSlots() { unsigned int s[N]; }
-struct Elem12 { uint32_t d[3]; };
+struct TraitKey12 { uint32_t d[3]; };
 struct Alloc { Alloc() {} };
 struct KeyVec {
-    Elem12* mpBegin;
-    Elem12* mpEnd;
-    Elem12* mpCapacity;
+    TraitKey12* mpBegin;
+    TraitKey12* mpEnd;
+    TraitKey12* mpCapacity;
     uint32_t mAllocator[2];
     KeyVec(const Alloc& a = Alloc()) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVec()
     {
-        for (Elem12* p = mpBegin; p < mpEnd; ++p) {
+        for (TraitKey12* p = mpBegin; p < mpEnd; ++p) {
         }
         ScratchSlots<3>();
         ((VecBase54*)this)->destroy();
@@ -6679,40 +6679,40 @@ int EcxStub9a::FUN_00560c30(void* pKey)
 namespace SP {
 namespace otdb_560d60 {
 template <int N> inline void ScratchSlots() { unsigned int s[N]; }
-struct Elem12 {
+struct TraitKey12 {
     uint32_t d[3];
-    bool Matches(Elem12* other) { return ((EcxStub9a*)this)->FUN_00560d20(other); }
+    bool Matches(TraitKey12* other) { return ((EcxStub9a*)this)->FUN_00560d20(other); }
 };
 struct InputTag {};
 struct KeyVec {
-    Elem12* mpBegin;
-    Elem12* mpEnd;
-    Elem12* mpCapacity;
+    TraitKey12* mpBegin;
+    TraitKey12* mpEnd;
+    TraitKey12* mpCapacity;
     KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVec()
     {
-        for (Elem12* p = mpBegin; p < mpEnd; ++p) {
+        for (TraitKey12* p = mpBegin; p < mpEnd; ++p) {
         }
         ScratchSlots<3>();
         ((VecBase54*)this)->destroy();
     }
-    Elem12* end() { return mpEnd; }
-    void DoInsert(Elem12* pos, Elem12* first, Elem12* last, InputTag);     // 0x005688f0
-    void insert(Elem12* pos, Elem12* first, Elem12* last)
+    TraitKey12* end() { return mpEnd; }
+    void DoInsert(TraitKey12* pos, TraitKey12* first, TraitKey12* last, InputTag);     // 0x005688f0
+    void insert(TraitKey12* pos, TraitKey12* first, TraitKey12* last)
     {
         bool bA, bB, bC;
         InputTag t;
         DoInsert(pos, first, last, t);
     }
-    Elem12* erase(Elem12* pos);                                           // 0x005643e0
+    TraitKey12* erase(TraitKey12* pos);                                           // 0x005643e0
 };
 struct OwnerList {
-    Elem12* mpBegin;
-    Elem12* mpEnd;
-    Elem12* begin() { return mpBegin; }
-    Elem12* end() { return mpEnd; }
+    TraitKey12* mpBegin;
+    TraitKey12* mpEnd;
+    TraitKey12* begin() { return mpBegin; }
+    TraitKey12* end() { return mpEnd; }
 };
-inline Elem12* find(Elem12* first, Elem12* last, Elem12* value)
+inline TraitKey12* find(TraitKey12* first, TraitKey12* last, TraitKey12* value)
 {
     while (first != last && !first->Matches(value))
         ++first;
@@ -6743,7 +6743,7 @@ bool EcxStub9a::FUN_00560d60(void* job)
         if (*(unsigned char*)((char*)this + 0x2c) != 0) {
             keys.insert(keys.end(), ((OwnerList*)((char*)this + 0x18))->begin(), ((OwnerList*)((char*)this + 0x18))->end());
         } else {
-            for (Elem12* it = keys.mpBegin; it != keys.end(); ) {
+            for (TraitKey12* it = keys.mpBegin; it != keys.end(); ) {
                 if (find(((OwnerList*)((char*)this + 0x18))->begin(), ((OwnerList*)((char*)this + 0x18))->end(), it) !=
                     ((OwnerList*)((char*)this + 0x18))->end())
                     it = keys.erase(it);

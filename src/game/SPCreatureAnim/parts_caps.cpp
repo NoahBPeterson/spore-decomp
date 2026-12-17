@@ -583,52 +583,35 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
 }
 
 // @ 0x009fc8b0
-// eastl::uninitialized_copy over raw pointers: copy-constructs each (string, value) element in place.
 Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c)
 {
-    struct LocalStr {
-        char* b;
-        char* e;
-        char* c;
-        uint32 allocFlag;
-        static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
-        {
-            DoInsertValue(pDestination, (void*)pSource, (int)(pSourceEnd - pSource));
-            return pDestination + (pSourceEnd - pSource);
-        }
-        __forceinline char* DoAllocate(unsigned n)
-        {
-            return (char*)operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
-        }
-        __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
-        {
-            unsigned sz = (unsigned)(pEnd - pBegin) + 1;
+    if (a == b)
+        return c;
+    do {
+        if (c) {
+            c->b = 0;
+            c->e = 0;
+            c->c = 0;
+            unsigned len = (unsigned)((char*)a->e - (char*)a->b);
+            unsigned sz = len + 1;
             if (sz > 1) {
-                b = DoAllocate(sz);
-                e = b;
-                c = b + sz;
+                char* p = (char*)operator new[](sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
+                c->b = p;
+                c->e = p;
+                c->c = p + sz;
             } else {
-                b = g_emptyStr;
-                e = g_emptyStr;
-                c = g_emptyStr + 1;
+                c->b = (void*)0x1667bac;
+                c->e = (void*)0x1667bac;
+                c->c = (void*)0x1667bad;
             }
-            e = CharStringUninitializedCopy(pBegin, pEnd, b);
-            *e = 0;
+            DoInsertValue(c->b, a->b, len);
+            c->e = (char*)c->b + len;
+            *((char*)c->b + len) = 0;
+            c->val = a->val;
         }
-        __forceinline LocalStr(const LocalStr& o)
-            : b(0), e(0), c(0)
-        {
-            RangeInitialize(o.b, o.e);
-        }
-    };
-    struct LocalElem {
-        LocalStr name;
-        uint32 val;
-        static __forceinline void* operator new(unsigned int, void* p) { return p; }
-        __forceinline LocalElem(const LocalElem& o) : name(o.name), val(o.val) {}
-    };
-    for (; a != b; ++a, ++c)
-        new ((void*)c) LocalElem(*(const LocalElem*)a);
+        ++a;
+        ++c;
+    } while (a != b);
     return c;
 }
 
