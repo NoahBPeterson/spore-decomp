@@ -2310,21 +2310,26 @@ struct RefPtr {                 // refcounted payload holder (released by its dt
     RefPtr() : mp(0) {}
     ~RefPtr() { if (mp) ((FnThis0)(*(void***)mp)[1])(mp); }
 };
+extern Vector3 g_readVecSeed;                                                  // 0x0168b580
+// the record's position is seeded from g_readVecSeed in the ctor, member-wise as floats
+struct SeedVec {
+    float x, y, z;
+    SeedVec(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 struct ListRecord {             // 0x90 bytes
     int mIndex;                 // +0x00
     uint32_t m04;               // +0x04  (left untouched)
     cGonzagoTimer_s00bc_b0b0 mTimer;       // +0x08
     RefPtr mRef;                // +0x28
-    Vector3 mVec;              // +0x2c
+    SeedVec mVec;       // +0x2c
     uint8_t m38;                // +0x38
     Variant mV0;                // +0x39
     Variant mV1;                // +0x4d
     Variant mV2;                // +0x61
     Variant mV3;                // +0x75
     uint8_t mPad89[0x90 - 0x89];// +0x89
-    ListRecord() : mIndex(-1), m38(0) {}
+    ListRecord() : mIndex(-1), mVec(g_readVecSeed), m38(0) {}
 };
-extern Vector3 g_readVecSeed;                                                  // 0x0168b580
 struct Matrix3 { float m[9]; };
 struct PtrVec { void** mpBegin; void** mpEnd; void** mpCap; };
 struct EffectParams {           // 0x14 bytes
@@ -6933,6 +6938,17 @@ void __cdecl DestroyVarList()
     g_pVarListEditor = 0;
 }
 
+static inline void* Alloc_bcb730(FixedAllocatorBase* alloc)
+{
+    do {
+        if (alloc->mFields[4]) {
+            void* const p = (void*)alloc->mFields[4];
+            alloc->mFields[4] = *(uint32_t*)p;
+            return p;
+        }
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)alloc)->AddCore(0, 0));
+    return 0;
+}
 // @ 0x00bcb730
 void __cdecl ReadListProperty(SP::cIObjectDatabaseIStream* stream, RawList* list)
 {
@@ -6943,23 +6959,13 @@ void __cdecl ReadListProperty(SP::cIObjectDatabaseIStream* stream, RawList* list
     EA::ResourceMan::Record* a = stream->GetRecord();
     EA::IO::IStream* s = a->GetStream();
     EA::IO::ReadInt32(s, &count, 1, 0);
-    for (int32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < (uint32_t)count; i++) {
         ListRecord rec;
-        rec.mVec.x = g_readVecSeed.x;
-        rec.mVec.y = g_readVecSeed.y;
-        rec.mVec.z = g_readVecSeed.z;
         SP::cVarListSerializer ser(&rec, &s_serializerGenericList, 0x1a80d26);
         ser.Serialize(*stream);
 
-        ListNode* node = 0;
         FixedAllocatorBase* const alloc = &list->mAlloc;
-        do {
-            if (alloc->mFields[4]) {
-                node = (ListNode*)alloc->mFields[4];
-                alloc->mFields[4] = *(uint32_t*)node;
-                break;
-            }
-        } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)alloc)->AddCore(0, 0));
+        ListNode* const node = (ListNode*)Alloc_bcb730(alloc);
         ListEntry* entry = (ListEntry*)((char*)node + 8);
         if (entry)
             entry->Construct(&rec);
