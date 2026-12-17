@@ -188,7 +188,7 @@ bool __cdecl Tick_AnimEvent(CRef h, void* a2, void* a3, void* a4, void* a5, S2* 
             }
         }
         if (c->AnimationFinished(0x3a74a08))
-            st->state = (st->done == 0) + 2;
+            st->state = st->done ? 2 : 3;
         return true;
     }
     case 2:
