@@ -222,6 +222,7 @@ struct ChildCacheTable {
   ChildCacheInsertResult* DoInsertValue(ChildCacheInsertResult* out, const ChildCacheValue& val, ChildCacheTrueType) throw();  // 0x00961c80
   ChildCacheIter* EraseNode(ChildCacheIter* outIter, ChildCacheNode* node, ChildCacheNode** bucket); // 0x00962180
   ChildCacheIter* EraseNode(ChildCacheIter* outIter, ChildCacheIter iter);               // 0x00962180
+  ChildCacheIter DoErase(ChildCacheIter i);                                              // 0x00962180 (eastl erase(iterator))
   void FindBucketIter(ChildCacheIter* outIter, ChildCacheKey64* key);              // 0x00a7bf40
   IRetailWindow* GetChild(IRetailWindow* root, unsigned int id, bool recursive);         // 0x00962360
   IRetailWindow* GetWindowChild(IRetailWindow* root, unsigned int id, bool recursive);   // 0x0095fcc0
@@ -859,11 +860,43 @@ UserDataNode* __stdcall AllocUserDataNode(UserDataEntry* entry)
   return node;
 }
 
-// @ 0x009605a0
-void Rehash(void* self, unsigned int n)
+// eastl hashtable with a core allocator (key at +0, next at +0x10).
+struct WinHashNode_9605a0 {
+  unsigned int mKey;                // +0x00
+  unsigned int pad04[3];
+  WinHashNode_9605a0* mpNext;       // +0x10
+};
+struct WinHashtable_9605a0 {
+  unsigned int m00;                         // +0x00
+  WinHashNode_9605a0** mpBucketArray;       // +0x04
+  unsigned int mnBucketCount;               // +0x08
+  unsigned int mnElementCount;              // +0x0c
+  unsigned int mRehashPolicy[3];            // +0x10
+  EA::Allocator::ICoreAllocator* mpCoreAllocator;  // +0x1c
+  unsigned int mnAllocFlags;                // +0x20
+  void DoRehash(unsigned int nNewBucketCount);
+};
+extern "C" void* __cdecl memset_9605a0(void* p, int c, unsigned n);  // 0x011e073e (memset thunk)
+// @ 0x009605a0 ?DoRehash@WinHashtable_9605a0@@QAEXI@Z
+void WinHashtable_9605a0::DoRehash(unsigned int nNewBucketCount)
 {
-  (void)self;
-  (void)n;
+  WinHashNode_9605a0** const pNewBucketArray =
+      (WinHashNode_9605a0**)mpCoreAllocator->Alloc((nNewBucketCount + 1) * sizeof(void*), 0, mnAllocFlags);
+  memset_9605a0(pNewBucketArray, 0, nNewBucketCount * sizeof(void*));
+  pNewBucketArray[nNewBucketCount] = (WinHashNode_9605a0*)~0u;
+  for (unsigned int i = 0; i < mnBucketCount; ++i) {
+    WinHashNode_9605a0* pNode;
+    while ((pNode = mpBucketArray[i]) != 0) {
+      const unsigned int nNewBucketIndex = pNode->mKey % nNewBucketCount;
+      mpBucketArray[i] = pNode->mpNext;
+      pNode->mpNext = pNewBucketArray[nNewBucketIndex];
+      pNewBucketArray[nNewBucketIndex] = pNode;
+    }
+  }
+  if (mnBucketCount > 1)
+    mpCoreAllocator->Free(mpBucketArray, (mnBucketCount + 1) * sizeof(void*));
+  mnBucketCount = nNewBucketCount;
+  mpBucketArray = pNewBucketArray;
 }
 
 // @ 0x00960650
@@ -1652,34 +1685,33 @@ EA::COM::IUnknown32** UserDataMap::GetOrInsert(const unsigned int* key)
 }
 
 // @ 0x00962180
-ChildCacheIter* ChildCacheTable::EraseNode(ChildCacheIter* outIter, ChildCacheNode* node, ChildCacheNode** bucket)
+ChildCacheIter ChildCacheTable::DoErase(ChildCacheIter i)
 {
-  ChildCacheNode* next = node->mpNext;
-  outIter->mpBucket = bucket;
-  outIter->mpNode = next;
-  while (next == 0) {
-    outIter->mpBucket++;
-    next = *outIter->mpBucket;
-    outIter->mpNode = next;
-  }
-  ChildCacheNode* head = *bucket;
-  if (head == node) {
-    *bucket = head->mpNext;
+  ChildCacheIter iNext;
+  iNext.mpBucket = i.mpBucket;
+  iNext.mpNode = i.mpNode->mpNext;
+  while (iNext.mpNode == 0)
+    iNext.mpNode = *++iNext.mpBucket;
+
+  ChildCacheNode* pNode = i.mpNode;
+  ChildCacheNode* pNodeCurrent = *i.mpBucket;
+  if (pNodeCurrent == pNode) {
+    *i.mpBucket = pNodeCurrent->mpNext;
   } else {
-    ChildCacheNode* cur = head->mpNext;
-    while (cur != node) {
-      head = cur;
-      cur = cur->mpNext;
+    ChildCacheNode* pNodeNext = pNodeCurrent->mpNext;
+    while (pNodeNext != pNode) {
+      pNodeCurrent = pNodeNext;
+      pNodeNext = pNodeCurrent->mpNext;
     }
-    head->mpNext = cur->mpNext;
+    pNodeCurrent->mpNext = pNodeNext->mpNext;
   }
-  if (node->mpWindowParent != 0)
-    node->mpWindowParent->Release();
-  if (node->mpWindow != 0)
-    node->mpWindow->Release();
-  mpAllocator->Free(node, sizeof(ChildCacheNode));
-  mnElementCount--;
-  return outIter;
+  if (IRetailWindow* const p = pNode->mpWindowParent)
+    p->Release();
+  if (IRetailWindow* const p = pNode->mpWindow)
+    p->Release();
+  mpAllocator->Free(pNode, sizeof(ChildCacheNode));
+  --mnElementCount;
+  return iNext;
 }
 
 inline ChildCacheInfo::~ChildCacheInfo()

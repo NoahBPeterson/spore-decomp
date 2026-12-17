@@ -2330,9 +2330,10 @@ void GlyphRenderer::DrawText(float x, float y, const wchar_t* pText, int nLen, c
         pStyle = g_defaultTextStyle;
     if (pLayout == 0)
         pLayout = &g_defaultTextLayout;
+    int nGlyphs = nLen * 2;
     GlyphFixedVec glyphs;
-    glyphs.resize(nLen * 2);
-    int n = pLayout->LayoutTextLine(pText, nLen, x, y, pStyle, glyphs.mpBegin, nLen * 2, pExtra);
+    glyphs.resize(nGlyphs);
+    int n = pLayout->LayoutTextLine(pText, nLen, x, y, pStyle, glyphs.mpBegin, nGlyphs, pExtra);
     DrawGlyphs(glyphs.mpBegin, n, pStyle);
 }
 

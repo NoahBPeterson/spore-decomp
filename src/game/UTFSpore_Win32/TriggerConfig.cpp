@@ -115,7 +115,7 @@ void BigObj::push(int key, int* src, uint cnt)
 }
 
 // @ 0x008d4a10
-extern "C" char* FUN_008d4a10(const char* name)
+static __declspec(noinline) char* FUN_008d4a10(const char* name)
 {
     if (_stricmp(name, "XBox") == 0)     return "xb";
     if (_stricmp(name, "Xenon") == 0)    return "xe";
@@ -125,6 +125,13 @@ extern "C" char* FUN_008d4a10(const char* name)
     if (_stricmp(name, "Windows") == 0)  return "win32";
     return "";
 }
+
+// same-TU stand-in caller: gives cl a call site, so it picks the static-helper register convention
+char* FUN_008d4a10_caller(const char* name)
+{
+    return FUN_008d4a10(name);
+}
+
 
 // @ 0x008d4b90
 extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key)
