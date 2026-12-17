@@ -678,7 +678,7 @@ extern "C" void     FUN_00b54340(SP::cSpatialObject* pObject, const cSPVector3* 
 extern "C" void     FUN_00b544c0(SP::cSpatialObject* pObject, void* b);
 extern "C" void     FUN_00b544f0(SP::cSpatialObject* pObject, void* b);
 extern "C" void     FUN_00b3f260(void** outEnd, void* first, void* last, void* mem, void* src);
-extern "C" unsigned FUN_00b54520(void* a);
+extern "C" bool FUN_00b54520(void* a);
 extern void*         gHashOwner;      // 0x0167eb70
 extern unsigned char gFlag167eb75;    // 0x0167eb75
 struct V3f { float x, y, z; };
@@ -847,7 +847,7 @@ struct cObj452xx {
     char mPad00[0x20];        // 0x00 .. 0x1f
     int  mMode20;             // 0x20
 
-    unsigned GetFlag(void* p2);                        // 0x00b45480
+    bool GetFlag(void* p2);                            // 0x00b45480
 };
 struct cFOut {
     V3f  v0;                  // 0x000 .. 0x00b
@@ -2012,6 +2012,8 @@ extern void  __cdecl  FUN_00b47e00(void* a, void* b, void* c);
 extern void  __cdecl  FUN_00b56090(void* a, void* b, void* c, void* d);
 extern void  __cdecl  FUN_00b45b50(void* k, void** ref, int flag);
 extern float __cdecl  FUN_00b3dcd0(void* o);
+struct ContactBody_b4bc20 { float GetInvMass(); };   // 0x00b3dcd0 (thiscall view)
+template <class T> inline const T& Min_b4bc20(const T& a, const T& b) { return (b < a) ? b : a; }
 extern char  __cdecl  FUN_00b3dd40(void* o);
 extern char  __cdecl  FUN_00b3d5f0(void* o);
 extern void* __fastcall FUN_00b72160(void* ht);
@@ -3793,17 +3795,17 @@ void SP::cGonzagoPhysics::DisableCreatureCollisions(SP::cSpatialObject* pObject)
     }
 }
 
-// @ 0x00b45480
-unsigned cObj452xx::GetFlag(void* p2)
+static inline bool IsNonZeroSq(const float* v)
 {
-    int m = mMode20;
-    unsigned r;
-
-    switch (m)
+    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 1.52587890625e-05f;
+}
+// @ 0x00b45480
+bool cObj452xx::GetFlag(void* p2)
+{
+    switch (mMode20)
     {
     case 0:
         return FUN_00b54520(p2);
-
     case 1:
         {
             cHash16* ht = (cHash16*)((char*)gHashOwner + 0x58);
@@ -3811,26 +3813,11 @@ unsigned cObj452xx::GetFlag(void* p2)
             void* key = p2;
             ht->Find(node, &key);
             if (node[0] != ht->mBuckets[ht->mBucketCount])
-            {
-                float* pv = (float*)((char*)((cValNode*)node[0])->mValue + 0x1c);
-                float  s  = pv[0] * pv[0] + pv[1] * pv[1] + pv[2] * pv[2];
-                if (s > 1.52587890625e-05f)
-                    return 1;
-                r = 0;
-            }
-            else
-            {
-                r = (unsigned)(uintptr_t)node[0];
-            }
+                return IsNonZeroSq((float*)((char*)((cValNode*)node[0])->mValue + 0x1c));
         }
         break;
-
-    default:
-        r = (unsigned)(m - 1);
-        break;
     }
-
-    return r & 0xffffff00u;
+    return false;
 }
 
 // @ 0x00b45540
@@ -4055,6 +4042,10 @@ cIter cHash30::Insert(void* keyPtr, void* arg2)
     return out;
 }
 
+// eastl::generic_iterator / false_type views for the uninitialized_copy_impl call below
+struct It3c { void* p; It3c(void* q) : p(q) {} };
+struct FalseType3c {};
+It3c Uninit3c(It3c first, It3c last, It3c dest, FalseType3c);   // 0x00b3f260 (uninitialized_copy_impl)
 // @ 0x00b45c10
 void* cVec3c::InitCopy(const cVec3c* src)
 {
@@ -4067,9 +4058,9 @@ void* cVec3c::InitCopy(const cVec3c* src)
     mBegin = mem;
     mEnd   = mem;
 
-    void** out = (void**)&src;
-    FUN_00b3f260(out, src->mBegin, src->mEnd, mem, (void*)src);
-    mEnd = *out;
+    FalseType3c tag;
+    It3c r = Uninit3c(It3c(src->mBegin), It3c(src->mEnd), It3c(mBegin), tag);
+    mEnd = r.p;
 
     return this;
 }
@@ -5929,16 +5920,14 @@ void __cdecl FUN_00b4bc20(char* a, char* b, float* p3, float* p4, float f1, floa
     *(uint*)(rec + 0x1c) = *(uint*)((char*)p4 + 4);
     *(uint*)(rec + 0x20) = *(uint*)((char*)p4 + 8);
     *(uint*)(rec + 0x38) = g_167eb70_s00b4_b590->mTick;
-    float d1 = FUN_00b3dcd0(a);
-    float d2 = FUN_00b3dcd0(b);
+    float d1 = ((ContactBody_b4bc20*)a)->GetInvMass();
+    float d2 = ((ContactBody_b4bc20*)b)->GetInvMass();
     *(float*)(rec + 0x30) = 1.0f / (d2 + d1);
 
-    float cur = *(float*)(rec + 0x24);
-    float m = (cur > -f1) ? cur : -f1;
-    *(float*)(rec + 0x24) = m;
-    float acc = m + g_167eb70_s00b4_b590->ac;
-    float s = (acc >= 0.0f) ? acc : 0.0f;
-    float r = (s / f2) * -0.1f;
+    float ac = g_167eb70_s00b4_b590->ac;
+    float& cur = *(float*)(rec + 0x24);
+    cur = Min_b4bc20(cur, -f1);   // eastl::min shape: (b < a) ? b : a, by reference
+    float r = (Min_b4bc20(0.0f, cur + ac) / f2) * -0.1f;
     *(float*)(rec + 0x34) = r;
     *(float*)(rec + 0x34) = g_167eb70_s00b4_b590->a8 * r;
 }
