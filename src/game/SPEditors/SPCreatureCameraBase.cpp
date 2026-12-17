@@ -1173,50 +1173,43 @@ void cCreatureCameraBase::CalculateCameraToWorldMatrix()
 // @ 0x00626b50
 void cCreatureCameraBase::SetInitialCameraValues(uint32_t a, uint32_t b, uint32_t c, const float* v)
 {
-  // The original sets ecx = this and passes the first parameter with its sign bit flipped:
-  // SetCurrentPolarCoords(-a, b, c) -- a, b, c are float bit patterns.
-  union BitsToFloat { uint32_t u; float f; };
-  BitsToFloat negA, fb, fc;
-  negA.u = a ^ 0x80000000u;
-  fb.u = b;
-  fc.u = c;
-  SetCurrentPolarCoords(negA.f, fb.f, fc.f);
+  SetCurrentPolarCoords(-*(float*)&a, *(float*)&b, *(float*)&c);
+  cVec3 s, r;
+  if (0) { r.x = 0; r.y = 0; r.z = 0; }
   cTransform t;
+  t.mFlags = 0;
+  t.mModificationCount = 0;
   t.mTranslation.x = gT0;
   t.mTranslation.y = gT1;
-  t.mModificationCount = 0;
   t.mTranslation.z = gT2;
-  t.mFlags = 0;
   t.mScale = 1.0f;
   t.mRotation.Assign(&gMat3);
-  ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.x = gT0;
-  ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.y = gT1;
-  ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.z = gT2;
-  ((Depends*)((char*)this + 0x10))->mTargetCameraPositionOffset.x = gT0;
-  ((Depends*)((char*)this + 0x10))->mTargetCameraPositionOffset.y = gT1;
-  ((Depends*)((char*)this + 0x10))->mTargetCameraPositionOffset.z = gT2;
-  mCameraData.currentPreTranslate.x = v[0];
-  mCameraData.currentPreTranslate.y = v[1];
-  mCameraData.currentPreTranslate.z = v[2];
+  Depends* dep = (Depends*)((char*)this + 0x10);
+  dep->mActualCameraPositionOffset = *(const cVec3*)&kZeroVector;
+  dep->mTargetCameraPositionOffset = *(const cVec3*)&kZeroVector;
+  mCameraData.currentPreTranslate = *(const cSPVector3*)v;
   mCameraData.desiredPreTranslate.x = 0.0f;
   mCameraData.desiredPreTranslate.y = -mCameraData.desiredPlayerDistance;
+  _ReadWriteBarrier();
   mCameraData.desiredPreTranslate.z = mCameraData.desiredLookAt.z;
   t.RotateY(mCameraData.currentPlayerTheta);
   t.PreRotateX(-mCameraData.currentPlayerPitch);
-  float fz = v[2] * t.mScale;
-  float fy = v[1] * t.mScale;
-  float fx = v[0] * t.mScale;
-  t.mTranslation.x = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.x
-      + (t.mTranslation.x + ((t.mRotation.zAxis.x * fz + t.mRotation.xAxis.x * fx)
-                             + t.mRotation.yAxis.x * fy));
-  t.mTranslation.y = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.y
-      + (t.mTranslation.y + ((t.mRotation.zAxis.y * fz + t.mRotation.xAxis.y * fx)
-                             + t.mRotation.yAxis.y * fy));
-  t.mModificationCount += 2;
+  s.x = v[0] * t.mScale;
+  s.y = v[1] * t.mScale;
+  s.z = v[2] * t.mScale;
+  r.x = (t.mRotation.xAxis.x * s.x + t.mRotation.zAxis.x * s.z) + t.mRotation.yAxis.x * s.y;
+  r.y = (t.mRotation.zAxis.y * s.z + t.mRotation.xAxis.y * s.x) + t.mRotation.yAxis.y * s.y;
+  r.z = (t.mRotation.zAxis.z * s.z + t.mRotation.yAxis.z * s.y) + t.mRotation.xAxis.z * s.x;
+  t.mTranslation.x = t.mTranslation.x + r.x;
+  t.mTranslation.y = t.mTranslation.y + r.y;
+  t.mTranslation.z = t.mTranslation.z + r.z;
   t.mFlags |= 4;
-  t.mTranslation.z = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.z
-      + (t.mTranslation.z + ((t.mRotation.zAxis.z * fz + t.mRotation.yAxis.z * fy)
-                             + t.mRotation.xAxis.z * fx));
+  t.mModificationCount += 1;
+  t.mTranslation.x = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.x + t.mTranslation.x;
+  t.mTranslation.y = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.y + t.mTranslation.y;
+  t.mTranslation.z = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.z + t.mTranslation.z;
+  t.mFlags |= 4;
+  t.mModificationCount += 1;
   *(cTransform*)mCameraToWorld = t;
   *(uint8_t*)((char*)this + 0x1cc) = 0;
   mCameraData.bTransitioning = true;
