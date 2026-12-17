@@ -23,7 +23,6 @@
 
 
 
-0088e670 152 eastl::fixed_hash_map<string16,string16,4,5,1,...>::fixed_hash_map(const fixed_hash_map&) (FamilySubstitutionMap copy ctor): complete; cause (A) shifts the pooled bucket/node layout. difftest verdict UNSUPPORTED (our symbol not found: template-class-ctor name does not resolve).
 
 0088e740 91 eastl::list<FaceSource,...>::DoAssign<ListIterator<FaceSource,...> >(...): complete; cause (B) -- retail is out-of-line 187 B, our DoAssign is inlined-smaller (112 B). difftest verdict UNSUPPORTED (4 unresolved refs: ??_U, FaceData::AddRef, FaceData::Release, ??_V).
 
