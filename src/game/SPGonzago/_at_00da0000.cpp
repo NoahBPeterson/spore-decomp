@@ -865,9 +865,12 @@ void __cdecl FUN_00da62d0(cSPCreatureCitizen* c, cTribe* tribe, u32 lo, u32 hi)
     {
         c->mpBTree->mStimuli.ClearAll(lo, hi);
         int* p = c->mpBTree->FirstPending();
-        if (p != 0 && FUN_00da6090_s00da_5900((u32)*p) == (((u64)hi << 32) | lo)) {
+        if (p != 0) {
+          u64 k = FUN_00da6090_s00da_5900((u32)*p);
+          if (lo == (u32)k && hi == (u32)(k >> 32)) {
             c->mpBTree->PopFront();
             c->mpBTree->mStimuli.ClearAll(0x1d3fbffa, 0x8124080);
+          }
         }
     }
 }
