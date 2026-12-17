@@ -2957,8 +2957,10 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3&
         if (si && si->mKind == 3)
             att = SP::GetPlayerEmpireID();
     }
-    if (!flag)
-        goto base;
+    if (!flag) {
+        TakeDamageBase(damage, att, type, v, src);
+        return;
+    }
 
     if (att == (uint)SP::GetPlayerEmpireID())
         b->GetOwnerCity()->F00bdbf10();
@@ -2976,23 +2978,20 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3&
         if (SP::GetActivePlanet()->F00c70e00() != 4 || (int)att == SP::GetPlayerEmpireID()) {
             City* city = b->GetOwnerCity();
             int player = SP::GetPlayerEmpireID();
-            if (SP::GetCurrentGameMode() == 0x1654c05 && SP::GetActivePlanet()->F00c70e00() == 4 && (int)att == player)
-                goto base;
-            if (city->mField74c == (int)att && !(city->mField748 < 100.0f))
-                goto base;
-            if (!F01029a10(att, SP::GetActivePlanetRecord()))
-                goto base;
-            bool inRange;
-            if ((int)b->GetPoliticalID() == player) {
-                inRange = ((int)att == player);
-            } else {
-                if ((int)att != player)
-                    goto capture;
-                inRange = !F01021230()->mFlag;
+            bool ordinaryDamage =
+                (SP::GetCurrentGameMode() == 0x1654c05 && SP::GetActivePlanet()->F00c70e00() == 4 && (int)att == player)
+                || (city->mField74c == (int)att && !(city->mField748 < 100.0f))
+                || !F01029a10(att, SP::GetActivePlanetRecord());
+            if (!ordinaryDamage) {
+                if ((int)b->GetPoliticalID() == player)
+                    ordinaryDamage = ((int)att == player);
+                else if ((int)att == player)
+                    ordinaryDamage = !F01021230()->mFlag;
             }
-            if (inRange)
-                goto base;
-        capture:
+            if (ordinaryDamage) {
+                TakeDamageBase(damage, att, type, v, src);
+                return;
+            }
             float n = (float)city->F00bd9bb0() * 0.083333336f;
             float lo = SP::GetSpaceCombatTuning()->F0102a4f0();
             float hi = SP::GetSpaceCombatTuning()->F0102a540();
@@ -3049,9 +3048,6 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3&
     b->F00bcd690(0, type);
     F00be9b20(SP::GetActivePlanetRecord(), b->GetOwnerCity(), b->GetOwnerCity()->F00bd81f0(),
               b->GetOwnerCity()->GetPoliticalID(), damage, att, type == 0xd);
-    return;
-base:
-    TakeDamageBase(damage, att, type, v, src);
 }
 
 // @ 0x00bd1820

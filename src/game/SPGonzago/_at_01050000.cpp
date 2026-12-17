@@ -855,7 +855,7 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     local = rotated;
 
     RwQuaternion orientation;
-    QuaternionFromFacingAndUp(&orientation, &local, &desired);
+    ::QuaternionFromFacingAndUp(&orientation, &local, &desired);
     ufo->mSpatial.SetOrientation(&orientation);
 
     float speed = kNormalSpeed;

@@ -3536,17 +3536,10 @@ void cField::Reset(int arg)
 {
     char* info = *(char**)((char*)this + 0xc);
 
-    if (arg == 0)
-        goto reset;
-    if (*(int*)(info + 0x80) == 0)
-        goto reset;
-    if ((*(unsigned int*)(info + 8) >> 2) & 1)
-        goto reset;
-    if ((int)*(unsigned int*)(info + 8) < 0)
-        goto reset;
-    return;
+    const unsigned int flags = *(unsigned int*)(info + 8);
+    if (arg != 0 && *(int*)(info + 0x80) != 0 && !((flags >> 2) & 1) && (int)flags >= 0)
+        return;
 
-reset:
     if (*(int*)(info + 0x128) >= 0) {
         m_b0 = 0.0;
         m_21 = 0;
@@ -3918,62 +3911,61 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
     p->age = 0.0f;
     p->life = (float)(RandRange(desc->lifeMin, desc->lifeMax) * f144);
 
+    fromVolume = false;
     if (Bit(desc->flags[0], 0x1a)) {
         uint32_t* r = &p218;
         if (p218 == p21c) r = (uint32_t*)((char*)desc + 0x2a8);
-        if (FUN_00a79660(&p->age, r)) {
+        if (FUN_00a79660(&p->age, r))
             fromVolume = true;
-            goto after_pos;
-        }
     }
-    fromVolume = false;
-    {
-        Desc* d = desc;
-        Vector3* v;
-        if (d->f64 >= kZero) {
-            p->pos = *FUN_00a817c0(&tmp, &v1a4, d->f64);
-        } else {
-            if (Bit(d->flags[0], 4))
-                v = FUN_00a81580(&tmp, &v1a4);
-            else
-                v = FUN_007cdbe0_s00a9_ddd0(&tmp, &v1a4);
-            p->pos = *v;
+    if (!fromVolume) {
+        {
+            Desc* d = desc;
+            Vector3* v;
+            if (d->f64 >= kZero) {
+                p->pos = *FUN_00a817c0(&tmp, &v1a4, d->f64);
+            } else {
+                if (Bit(d->flags[0], 4))
+                    v = FUN_00a81580(&tmp, &v1a4);
+                else
+                    v = FUN_007cdbe0_s00a9_ddd0(&tmp, &v1a4);
+                p->pos = *v;
+            }
         }
-    }
 
-    if ((desc->flags[0] & g_Mask[0]) | (desc->flags[1] & g_Mask[1])) {
-        if (!CheckSpawn(p))
-            return false;
-    }
-
-    {
-        Vector3* v = FUN_007cdbe0_s00a9_ddd0(&tmp, desc->emitDir);
-        dir = *v;
-        spd = FUN_007cdb90(desc->emitSpeed) * f13c;
-        p->vel = dir;
-        float l2 = (p->vel.x * p->vel.x + p->vel.y * p->vel.y) + p->vel.z * p->vel.z;
-        if (l2 > 0.0f) {
-            float s = spd / sqrtf(l2);
-            p->vel.x = p->vel.x * s;
-            p->vel.y = p->vel.y * s;
-            p->vel.z = s * p->vel.z;
+        if ((desc->flags[0] & g_Mask[0]) | (desc->flags[1] & g_Mask[1])) {
+            if (!CheckSpawn(p))
+                return false;
         }
-        Desc* d = desc;
-        float k = d->attract;
-        if (k != 0.0f) {
-            float dy = p->pos.y - d->attractPos.y;
-            float dz = p->pos.z - d->attractPos.z;
-            float dx = p->pos.x - d->attractPos.x;
-            float m2 = (dz * dz + dy * dy) + dx * dx;
-            if (m2 > 1e-6f) {
-                float s = k / sqrtf(m2);
-                Vector3 a = V3Mul(dx, dy, dz, s);
-                V3AddTo(p->vel, a);
+
+        {
+            Vector3* v = FUN_007cdbe0_s00a9_ddd0(&tmp, desc->emitDir);
+            dir = *v;
+            spd = FUN_007cdb90(desc->emitSpeed) * f13c;
+            p->vel = dir;
+            float l2 = (p->vel.x * p->vel.x + p->vel.y * p->vel.y) + p->vel.z * p->vel.z;
+            if (l2 > 0.0f) {
+                float s = spd / sqrtf(l2);
+                p->vel.x = p->vel.x * s;
+                p->vel.y = p->vel.y * s;
+                p->vel.z = s * p->vel.z;
+            }
+            Desc* d = desc;
+            float k = d->attract;
+            if (k != 0.0f) {
+                float dy = p->pos.y - d->attractPos.y;
+                float dz = p->pos.z - d->attractPos.z;
+                float dx = p->pos.x - d->attractPos.x;
+                float m2 = (dz * dz + dy * dy) + dx * dx;
+                if (m2 > 1e-6f) {
+                    float s = k / sqrtf(m2);
+                    Vector3 a = V3Mul(dx, dy, dz, s);
+                    V3AddTo(p->vel, a);
+                }
             }
         }
     }
 
-after_pos:
     {
         float v;
         v = desc->sizeVary;
@@ -4103,17 +4095,17 @@ after_pos:
                     nz = ((qz * qx - wy) * vx + (qw * qx + zy) * p->vel.y) * 2.0f
                          + (1.0f - (qy * qy + qx * qx) * 2.0f) * p->vel.z;
                     hasQuat = true;
-                    goto store_vel;
                 }
             }
         }
     }
-    if (xf30.flags & 2) {
-        float y = p->vel.y, z = p->vel.z, x = p->vel.x;
-        nx = (xf30.m[3] * y + xf30.m[6] * z) + x * xf30.m[0];
-        ny = (xf30.m[1] * x + xf30.m[4] * y) + xf30.m[7] * z;
-        nz = (xf30.m[2] * x + xf30.m[5] * y) + xf30.m[8] * z;
-store_vel:
+    if (hasQuat || (xf30.flags & 2)) {
+        if (!hasQuat) {
+            float y = p->vel.y, z = p->vel.z, x = p->vel.x;
+            nx = (xf30.m[3] * y + xf30.m[6] * z) + x * xf30.m[0];
+            ny = (xf30.m[1] * x + xf30.m[4] * y) + xf30.m[7] * z;
+            nz = (xf30.m[2] * x + xf30.m[5] * y) + xf30.m[8] * z;
+        }
         p->vel.x = nx;
         p->vel.y = ny;
         p->vel.z = nz;
