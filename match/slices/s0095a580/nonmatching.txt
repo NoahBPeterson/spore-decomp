@@ -1,4 +1,3 @@
-0095a870 60 AssignFrom complete; erase/insert call sites construct Iter temporaries with the MSVC push-ecx aggregate idiom, loop is a do-while with a shared erase epilogue; regs/flow differ
 0095a9a0 195 PostMsg complete; original spills &mxC to a push-ecx stack slot and schedules the two rep-movsd copies differently; difftest PASS (equivalence)
 0095aa80 728 ProcessMessages complete; large register/scheduling differences across the merge, per-context and tickable loops
 0095afd0 85 Swap complete; mismatch path uses a tag local reusing the arg1 home slot and the push-ecx InsertRange idiom; regs differ
