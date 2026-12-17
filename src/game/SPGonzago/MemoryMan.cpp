@@ -751,6 +751,13 @@ void OnStartElement2(XmlTextReader* t, void* a2, void* a3, void* a4)
     }
 }
 
+// array new from the reader's stack allocator, rounded up to 8 bytes
+inline void* operator new[](unsigned int size, EA::Allocator::StackAllocator_s0090_0410* a)
+{
+    return a->Allocate((size + 7) & ~7u);
+}
+inline void operator delete[](void*, EA::Allocator::StackAllocator_s0090_0410*) {}
+
 // @ 0x00900e60
 void OnStartElement(XmlTextReader* t, void* a2, int* a3)
 {
@@ -761,8 +768,7 @@ void OnStartElement(XmlTextReader* t, void* a2, int* a3)
     p->mnEntryCount = n / 2;
     p->field8 = (int)t->FUN_00900970(a2);
     p->fieldc = 0;
-    p->mpEntries = (int*)((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))
-                       ->Allocate((uint32)(n * 4 + 7) & ~7u);
+    p->mpEntries = new ((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator)) int[n];
     for (int i = 0; i < n; i++)
         p->mpEntries[i] = (int)t->FUN_00900970((void*)a3[i]);
     p->mpNext = 0;

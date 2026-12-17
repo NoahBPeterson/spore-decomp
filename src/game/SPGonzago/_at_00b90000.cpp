@@ -36,6 +36,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/SPUILayoutHelpers.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct UintArray;
 class cCity_s00bf_4170;
 class cTool;
@@ -860,7 +861,6 @@ public:
 };
 cSPEditorSpeciesManager* GetSetting9();        // 0x00401090
 void __cdecl FUN_00ae2ed0(void* obj, Key* key);                          // 0x00ae2ed0
-struct Vector3_s00b9_81a0 { float x, y, z; };
 struct NounEmbedded {
 virtual void e00();
 virtual void e01();
@@ -873,7 +873,7 @@ virtual void e07();
 virtual void e08();
 virtual void e09();
 virtual void e10();
-    virtual Vector3_s00b9_81a0* GetPosition();            // +0x2c
+    virtual RwVector3* GetPosition();            // +0x2c
 };
 struct NounObject {
     char mPad00[0x34];
@@ -4592,7 +4592,7 @@ bool FUN_00b98c00(IOSource* source)
 }
 
 // @ 0x00b98f00
-bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
+bool FUN_00b98f00(RwVector3* outPos, NounObject** chosen)
 {
     PtrInlineVector objects;
 
@@ -4618,7 +4618,7 @@ bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
         FUN_00d1bef0(index);
 
         NounObject* noun = (NounObject*)objects.mpBegin[index];
-        Vector3_s00b9_81a0* pos = noun->mEmbedded.GetPosition();
+        RwVector3* pos = noun->mEmbedded.GetPosition();
         *outPos = *pos;
         if (chosen)
             *chosen = (NounObject*)objects.mpBegin[index];

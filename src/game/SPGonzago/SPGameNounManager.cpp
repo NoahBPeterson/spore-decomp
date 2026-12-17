@@ -45,6 +45,7 @@ extern "C" char g_145ef78[];
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
@@ -1837,9 +1838,6 @@ extern const uint32_t g_timelineEvents[];      // 0x0145f82c (three registered e
 uint32_t g_classRegistryGuard = 0;          // 0x0167c3c0 (one bit per lazily built registry)
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
-struct cSPVector3_s00b2_5c30 {
-    float x, y, z;
-};
 int   __cdecl FUN_011e07ef(void (__cdecl* pfn)(void));           // 0x011e07ef lib_crt::atexit
 void* __cdecl EA_Messaging_GetServer();                          // 0x00883860
 class cGameData_s00b2_5c30;
@@ -1866,7 +1864,7 @@ virtual void v07();
 virtual void v08();
 virtual void v09();
 virtual void v0a();
-    virtual const cSPVector3_s00b2_5c30* GetPosition();                     // +0x2c
+    virtual const Vector3* GetPosition();                     // +0x2c
 virtual void v0c();
 virtual void v0d();
 virtual void v0e();
@@ -2047,7 +2045,7 @@ public:
     void ClearPosseMembers();                                    // 0x00b234c0
     cGameData_s00b2_5c30* FindNounByEmpireID(uint32_t civID);               // 0x00b25f40
     class cCivilization* GetPlayerCivilization();                // 0x00b25fb0
-    class cCity* GetPlayerCityAtPosition(const cSPVector3_s00b2_5c30& position); // 0x00b262c0
+    class cCity* GetPlayerCityAtPosition(const Vector3& position); // 0x00b262c0
     cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30 (cGameNounManager::FUN_00b25c30)
     void FUN_00b25ee0();  // 0x00b25ee0 (cGameNounManager::FUN_00b25ee0)
     void FUN_00b25fe0();  // 0x00b25fe0 (cGameNounManager::FUN_00b25fe0)
@@ -2118,15 +2116,15 @@ class cCity;
 class cCivilizationBase {
 public:
     int    GetCityCount();                                       // 0x00bf01e0
-    cCity* GetCityNearestTo(const cSPVector3_s00b2_5c30& position, int a);  // 0x00befee0
+    cCity* GetCityNearestTo(const Vector3& position, int a);  // 0x00befee0
 };
 class cCivilization : public cCivilizationBase {
 public:
-    bool CanReach(const cSPVector3_s00b2_5c30& position);                   // 0x00bd9c00
+    bool CanReach(const Vector3& position);                   // 0x00bd9c00
 };
 class cCity {
 public:
-    bool CanReach(const cSPVector3_s00b2_5c30& position);                   // 0x00bd9c00
+    bool CanReach(const Vector3& position);                   // 0x00bd9c00
 };
 class cGroundEditor {
 public:
@@ -4018,7 +4016,7 @@ void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
 }
 
 // @ 0x00b262c0
-cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const cSPVector3_s00b2_5c30& position)
+cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const Vector3& position)
 {
     cCivilization* pCiv;
     cEmpire* pEmpire = GetPlayerEmpire();

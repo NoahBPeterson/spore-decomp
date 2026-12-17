@@ -187,18 +187,33 @@ int CellAccessor::Get(int* out)
     return f8;
 }
 
+// The real constructor: a ref-counted base (count +0x04 = 0, destructor: EH state 0 right away), the
+// element block from an array new of 0xa0-byte PODs (cl's seto overflow guard), zero-filled, then each
+// record copy-constructed in place.
+struct CellBase_s007003a0 {
+    void* vt;
+    int   f04;
+    CellBase_s007003a0() : f04(0) {}
+    ~CellBase_s007003a0();
+};
+struct CellPod_s007003a0 { char b[0xa0]; };
+void* operator new[](size_t size, size_t align, size_t alignOffset, const char* name, int flags,
+                     unsigned debugFlags, const char* file, int line);     // 0x00f473d0
+struct CellArrayT_s007003a0 : CellBase_s007003a0 {
+    SpCellRecord* data;    // +0x08
+    unsigned      count;   // +0x0c
+    CellArrayT_s007003a0(const SpCellRecord* src, unsigned n);
+};
+
 // @ 0x007003a0
-CellArray::CellArray(const SpCellRecord* src, unsigned n)
+CellArrayT_s007003a0::CellArrayT_s007003a0(const SpCellRecord* src, unsigned n)
 {
-    f04 = 0;
     vt = (void*)g_140c460;
-    unsigned __int64 sz = (unsigned __int64)n * 0xa0u;
-    unsigned size = (unsigned)sz | (unsigned)-(int)((sz >> 32) != 0);
-    data = (SpCellRecord*)operator_new(size, 0x10, 0, "Graphics", 0, 0, 0, 0);
+    data = (SpCellRecord*)new (0x10, 0, "Graphics", 0, 0, 0, 0) CellPod_s007003a0[n];
     count = n;
     FUN_011e073e(data, 0, n * 0xa0);
     for (int i = 0; i < (int)n; i++)
-        new (&data[i]) SpCellRecord(src[i]);
+        data[i].SpCellRecord::SpCellRecord(src[i]);
 }
 
 // @ 0x00700450

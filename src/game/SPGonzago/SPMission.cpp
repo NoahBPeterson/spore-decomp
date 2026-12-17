@@ -2660,17 +2660,27 @@ long double __stdcall Simulator_GetAdventurePressureFactor(cAdventurePlanet* pPl
     return fResult;
 }
 
+struct AdventureStars {
+    bool PickRandomAsset(void* out, int kind); // 0x00bb7940
+    void ApplyAsset(void* planetData, void* asset); // 0x00baf790
+};
+struct AdventureImpostors {
+    void UpdatePlanet(cPlanet_s00c4_a850* planet); // 0x00b7d580
+};
+AdventureStars* AdventureStarManager(); // 0x00b3d2a0
+AdventureImpostors* AdventureImpostorManager(); // 0x00b3d360
+
 // @ 0x00c4b2b0
 void cSPMissionAdventureBase::InitAdventure()
 {
     FUN_00c47a10(this);
-    StarManager(&mpData1f4, 1)->PickRandomAsset();
+    AdventureStarManager()->PickRandomAsset(&mpData1f4, 1);
     if (mpData1f4) {
         cPlanet_s00c4_a850* pPlanet = GetTargetPlanet();
         void* pPlanetData = pPlanet->mpData13C;
         void* pAssetRef = FUN_01021300(mpData1f4);
-        FUN_00baf790(StarManager(pPlanetData, pAssetRef));
-        FUN_00b7d580(FUN_00b3d360(pPlanet));
+        AdventureStarManager()->ApplyAsset(pPlanetData, pAssetRef);
+        AdventureImpostorManager()->UpdatePlanet(pPlanet);
     }
 }
 

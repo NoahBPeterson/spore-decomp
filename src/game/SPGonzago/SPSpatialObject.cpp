@@ -22,6 +22,7 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 
 #include <stddef.h>
 #include "EA/Variant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 struct Transform;
 struct EffectVecDtor_s00c8_95f0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
@@ -196,8 +197,7 @@ extern char g_empty13ec47c;   // 0x13ec47c  empty-string sentinel
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct cSPVector3_s00c8_9d60 { float x, y, z; };
-struct cSPBoundingBox_s00c8_9d60 { cSPVector3_s00c8_9d60 mMin; cSPVector3_s00c8_9d60 mMax; };
+struct cSPBoundingBox_s00c8_9d60 { Vector3 mMin; Vector3 mMax; };
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 Matrix33 g_16952d0;   // 0x016952d0 identity matrix
 struct SpatialXform {
@@ -256,8 +256,8 @@ struct Spatial {
     float* GetExtents() { return ((float* (__thiscall*)(Spatial*))vfn(this, 0x68))(this); }
 };
 static inline void* vfn(void* obj, unsigned off) { return ((void**)*(void***)obj)[off / 4]; }
-static inline cSPVector3_s00c8_9d60 Rotate(const Matrix33* m, const cSPVector3_s00c8_9d60& v) {
-    cSPVector3_s00c8_9d60 r;
+static inline Vector3 Rotate(const Matrix33* m, const Vector3& v) {
+    Vector3 r;
     r.x = m->xAxis.x * v.x + m->yAxis.x * v.y + m->zAxis.x * v.z;
     r.y = m->xAxis.y * v.x + m->yAxis.y * v.y + m->zAxis.y * v.z;
     r.z = m->xAxis.z * v.x + m->yAxis.z * v.y + m->zAxis.z * v.z;
@@ -817,11 +817,11 @@ extern "C" void __fastcall FUN_00c89d60(Spatial* s, int, const SpatialXform* par
         if (p->b08 == 0) continue;
 
         float t = p->f18 * scale;
-        cSPVector3_s00c8_9d60 v;
+        Vector3 v;
         v.x = p->f1c + DAT_016952a0 * t;
         v.y = p->f20 + DAT_016952a4 * t;
         v.z = p->f24 + DAT_016952a8 * t;
-        cSPVector3_s00c8_9d60 r = Rotate(&parent->mMatrix, v);
+        Vector3 r = Rotate(&parent->mMatrix, v);
         r.x += parent->mPos[0];
         r.y += parent->mPos[1];
         r.z += parent->mPos[2];
@@ -893,7 +893,7 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
     if (fx == 0) return;
 
     float scale = ((float (__thiscall*)(Spatial*))vfn(s, 0x78))(s) * p->f18;
-    cSPVector3_s00c8_9d60 v;
+    Vector3 v;
     v.x = p->f1c + DAT_016952a0 * scale;
     v.y = p->f20 + DAT_016952a4 * scale;
     v.z = p->f24 + DAT_016952a8 * scale;
@@ -902,7 +902,7 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
     InitXform(&xf);
     fx->BuildTransform(&xf);
 
-    cSPVector3_s00c8_9d60 r = Rotate(&xf.mMatrix, v);
+    Vector3 r = Rotate(&xf.mMatrix, v);
     float* pos = ((float* (__thiscall*)(Spatial*))vfn(s, 0x2c))(s);
     xf.mPos[0] = r.x + pos[0];
     xf.mPos[1] = r.y + pos[1];

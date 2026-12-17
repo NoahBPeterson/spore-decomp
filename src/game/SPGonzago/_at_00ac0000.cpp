@@ -35,6 +35,8 @@ extern "C" char g_15661a8[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cGameTimeManager.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
@@ -791,7 +793,6 @@ extern "C" char FUN_00acbc10(int* obj, int p2, int p3) throw(...);          // 0
 
 // ---- items of slice s00acc140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* DAT_01654c04;
-struct Vec3_s00ac_c140 { float x, y, z; };
 struct Vec3 { float x, y, z; };
 struct Key3 { int a, b, c; };
 struct KeyVec {                         // vector header passed to LoadSelector
@@ -803,13 +804,13 @@ struct KeyVec {                         // vector header passed to LoadSelector
 };
 struct RareEntry {                      // 0x2c record appended to planet+0x134
     uint          mUnk00;               // +0x00 (not written by sGetClosestRare)
-    Vec3_s00ac_c140          mPos;                 // +0x04
+    Vector3          mPos;                 // +0x04
     unsigned short mUnk10;              // +0x10 (not written)
     uchar         mUnk12;               // +0x12 (not written)
     uchar         mUnk13;               // +0x13
     uint          mUnk14;               // +0x14 (not written)
     int           mZero18;              // +0x18
-    Vec3_s00ac_c140          mOther;               // +0x1c
+    Vector3          mOther;               // +0x1c
     uchar         mKind28;              // +0x28
     uchar         mPad29[3];
 };
@@ -2891,8 +2892,8 @@ void VO_s00ac_c140::FUN_00acc390()
                 void* stage = *it;
                 if (!stage || !((CStage*)stage)->canDo()) continue;
 
-                Vec3_s00ac_c140* a = (Vec3_s00ac_c140*)vcall0p(&((CStage*)stage)->mSubC0, 0x2c);
-                Vec3_s00ac_c140* b = (Vec3_s00ac_c140*)((CStage*)stage)->getFrame();
+                Vector3* a = (Vector3*)vcall0p(&((CStage*)stage)->mSubC0, 0x2c);
+                Vector3* b = (Vector3*)((CStage*)stage)->getFrame();
 
                 RareEntry e;
                 e.mPos = *a;

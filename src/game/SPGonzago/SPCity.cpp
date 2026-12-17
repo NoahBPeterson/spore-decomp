@@ -75,6 +75,7 @@ using SP::cDirectPropertyList;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "cSPUIPropertyLayout.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void NoOp();  // 0x00c2e4e0
 struct AnalysisVec;
 struct IStreamProvider;
@@ -2788,7 +2789,6 @@ struct Object7b0 {
     char pad00[0x34];
     int mSub;                   // +0x34
 };
-struct Quaternion_s00bd_c350 { float x, y, z, w; };
 struct Matrix3 { float m[9]; };
 struct XformMsg_s00bd_c350 {                       // ctor 0x00434040, 0x38 bytes
     u16 mFlags;                         // +0x00
@@ -2863,7 +2863,7 @@ struct SelfB {
     void __thiscall FUN_00bdd120(float amount, int key);
 };
 EffectsMgr* __cdecl EffectsManager();                    // 0x0067ddd0
-Matrix3& __cdecl Matrix3FromQuaternion(Matrix3& out, const Quaternion_s00bd_c350& q); // 0x0059c190
+Matrix3& __cdecl Matrix3FromQuaternion(Matrix3& out, const Quaternion& q); // 0x0059c190
 extern "C" void __cdecl SP_DoCommunityReaction(void* self, float f, const Vector3& pos) throw(...); // 0x00ff5270
 struct RelationshipMgr {
     float __thiscall RecordEvent(int a, int b, u32 ev, float amount); // 0x00d06240
@@ -5858,9 +5858,7 @@ char __fastcall FUN_00bd8f60(cCity* ecx_this, void* edx)
             break;
         }
         cCombatCarrier* o = *it;
-        if (o->i290 > 0 || o->mSlot120.Test() != 0) {
-            r = true;
-        }
+        r = o->i290 > 0 || o->mSlot120.Test() != 0;
         ++it;
     }
     cCombatCarrier** it2 = ecx_this->mBeg354;
@@ -5870,9 +5868,7 @@ char __fastcall FUN_00bd8f60(cCity* ecx_this, void* edx)
             break;
         }
         cCombatCarrier* o = *it2;
-        if (o->i684 > 0 || o->mSlot588.Test() != 0) {
-            r = true;
-        }
+        r = o->i684 > 0 || o->mSlot588.Test() != 0;
         ++it2;
     }
     return r;
@@ -6977,20 +6973,17 @@ void CStub::FUN_00bdbaa0()
         return;
     if (m324 == 0)
         return;
-    void* pts = 0;
+    struct V3 { int x, y, z; };
+    struct Pt { V3 p; float w; int pad; };
+    struct { V3* b; V3* e; V3* c; const char* name; int flags; } pts;
+    pts.b = 0; pts.e = 0; pts.c = 0;
     m324->FillPoints(&pts);
-    int* src = (int*)pts;
-    int* dst = (int*)m70;
-    for (int g = 0; g < 4; ++g) {
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-        *(float*)(dst + 3) = 5.0f;
-        src += 3;
-        dst += 5;
-    }
-    if (pts != 0 && *((int*)pts - 1) != 0)
-        operator delete[](pts);
+    ((Pt*)m70)[0].p = pts.b[0]; ((Pt*)m70)[0].w = 5.0f;
+    ((Pt*)m70)[1].p = pts.b[1]; ((Pt*)m70)[1].w = 5.0f;
+    ((Pt*)m70)[2].p = pts.b[2]; ((Pt*)m70)[2].w = 5.0f;
+    ((Pt*)m70)[3].p = pts.b[3]; ((Pt*)m70)[3].w = 5.0f;
+    if (pts.b != 0 && *((int*)pts.b - 1) != 0)
+        operator delete[](pts.b);
 }
 
 // @ 0x00bdbbb0
@@ -7198,7 +7191,7 @@ void __fastcall FUN_00bdc350(SelfB* self)
                             (*(void***)&self->m120Vtbl)[0x2c / 4])
                            (&self->m120Vtbl);
             msg.SetPos(*pos);
-            Quaternion_s00bd_c350* q = ((Quaternion_s00bd_c350* (__thiscall*)(void*))
+            Quaternion* q = ((Quaternion* (__thiscall*)(void*))
                              (*(void***)((char*)self->m320 + 0x34))[0x30 / 4])
                             ((char*)self->m320 + 0x34);
             Matrix3 rot;
@@ -8873,15 +8866,25 @@ InfoRec* CopyInfoRecsBwd(InfoRec* first, InfoRec* last, InfoRec* dst)
     return dst;
 }
 
+// eastl::vector<int> as m1e0/m1e4 hold it; erase is EASTL's memmove-and-shrink
+struct IntVec {
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    int* erase(int* first, int* last) {
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+};
 // @ 0x00be0f20
 void SimData::RemoveOwner()
 {
-    memcpy(m1e0, m1e4, 0);
-    m1e4 += (m1e0 - m1e4);
-    mOwners1f4.erase(mOwners1f4.mpBegin, mOwners1f4.mpEnd);
+    IntVec* const v = (IntVec*)&m1e0;
+    v->erase(v->mpBegin, v->mpEnd);
+    OwnerVec* const owners = &mOwners1f4;
+    owners->erase(owners->mpBegin, owners->mpEnd);
     ((IObj_s00c3_f2d0*)m208)->DoF3d2(0);
-    cGameNounManager_s00bd_fd30* nm = NounManager_s00bd_fd30();            // 0x00b3d300
-    nm->RemoveNoun(m208);                            // 0x00b225d0
+    OwnerLink* const noun = m208;
+    NounManager_s00bd_fd30()->RemoveNoun(noun);
     if (m208) {
         OwnerLink* old = m208;
         m208 = 0;

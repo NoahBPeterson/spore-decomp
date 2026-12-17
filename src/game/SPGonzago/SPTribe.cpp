@@ -54,6 +54,8 @@ extern "C" char g_1695460[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "cSPTransform.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cVarListSerializer;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct IdVec;
@@ -1431,18 +1433,13 @@ struct cSpear {
 static const char FUN_00_ALLOC_FILE[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                                                   // EASTL allocator.h path string
 extern SP::cDataSerializerGeneric DAT_0157b7d0;                                              // type descriptor handed to the serializer
 #define VF(p, off) (*(void**)((char*)(*(void**)p) + (off)))
-struct Vec3_s00c9_2a90 {
-    float x; // @0x00
-    float y; // @0x04
-    float z; // @0x08
-};
 struct CmpPos {
     float x; // @0x00
     float y; // @0x04
     float z; // @0x08
 };
-extern "C" void __cdecl FUN_00c92e20(Vec3_s00c9_2a90* first, int top, int heapSize, int pos, Vec3_s00c9_2a90 value, CmpPos cmp);
-extern "C" void __cdecl FUN_00c90f50(Vec3_s00c9_2a90* first, int top, int pos, Vec3_s00c9_2a90 value, CmpPos cmp);
+extern "C" void __cdecl FUN_00c92e20(RwVector3* first, int top, int heapSize, int pos, RwVector3 value, CmpPos cmp);
+extern "C" void __cdecl FUN_00c90f50(RwVector3* first, int top, int pos, RwVector3 value, CmpPos cmp);
 struct Rec60 {
     uint32_t f00;      // @0x00  (comparison key)
     uint8_t  pad04[0x28];
@@ -1517,7 +1514,6 @@ extern "C" void* __cdecl FUN_00b3d300();                                 // 0x00
 extern "C" void* __cdecl FUN_01021300();                                 // 0x01021300
 extern "C" void  __cdecl FUN_00472fe0(void* out, const char* fmt, ...);  // 0x00472fe0
 extern "C" void  __cdecl FUN_005f9450(void* str, const char* fmt, ...);  // 0x005f9450
-struct Vec3_s00c9_3a40 { float x; float y; float z; };
 struct IRef {
   virtual void AddRef();
   virtual void Release();
@@ -1531,7 +1527,7 @@ struct cPointerVector_s00c9_3a40 {
   cPointerVector_s00c9_3a40* CopyFrom(const cPointerVector_s00c9_3a40* src);   // 0x00c93810
 };
 struct cFishingHotSpot {
-  Vec3_s00c9_3a40             mPos;            // 0x00
+  RwVector3             mPos;            // 0x00
   float            mFood;           // 0x0c
   float            mMaxFood;        // 0x10
   float            mResupply;       // 0x14
@@ -1561,14 +1557,14 @@ struct HotSpotRow {
   cFishingHotSpot mSpot;      // 0x08
 };
 cFishingHotSpot* findHotSpot(u32 key);
-extern "C" void __cdecl HeapMake(Vec3_s00c9_3a40* first, Vec3_s00c9_3a40* last, float x, float y, float z);          // 0x00c938f0
-extern "C" void __cdecl HeapAdjust(Vec3_s00c9_3a40* first, int top, int heapSize, int pos,
-                                   Vec3_s00c9_3a40 value, float x, float y, float z);                    // 0x00c92e20
-extern "C" void __cdecl HeapSort(Vec3_s00c9_3a40* first, Vec3_s00c9_3a40* last, float x, float y, float z);          // 0x00c93980
-void __cdecl PartitionPositions(Vec3_s00c9_3a40* first, Vec3_s00c9_3a40* last,
+extern "C" void __cdecl HeapMake(RwVector3* first, RwVector3* last, float x, float y, float z);          // 0x00c938f0
+extern "C" void __cdecl HeapAdjust(RwVector3* first, int top, int heapSize, int pos,
+                                   RwVector3 value, float x, float y, float z);                    // 0x00c92e20
+extern "C" void __cdecl HeapSort(RwVector3* first, RwVector3* last, float x, float y, float z);          // 0x00c93980
+void __cdecl PartitionPositions(RwVector3* first, RwVector3* last,
                                 float px, float py, float pz,
                                 float qx, float qy, float qz);
-void __cdecl PartialSortPositions(Vec3_s00c9_3a40* first, Vec3_s00c9_3a40* mid, Vec3_s00c9_3a40* last,
+void __cdecl PartialSortPositions(RwVector3* first, RwVector3* mid, RwVector3* last,
                                   float x, float y, float z);
 struct cSub34 { void** mpVtable; };                 // embedded at cTribe+0x34
 struct cSpatial120Base {
@@ -1641,11 +1637,11 @@ struct cStrategyResult {
 };
 struct cPos4ec {
   u8   mPad_000[0x4ec];
-  Vec3_s00c9_3a40 mPos;               // 0x4ec
+  RwVector3 mPos;               // 0x4ec
 };
 struct cTarget4c {
   u8   mPad_000[0x4c];
-  Vec3_s00c9_3a40 mPos;               // 0x4c
+  RwVector3 mPos;               // 0x4c
 };
 struct cTarget180 {
   u8            mPad_000[0x180];
@@ -1694,7 +1690,7 @@ struct cTribe_s00c9_3a40 {
   cSub34* sub() { return (cSub34*)((char*)this + 0x34); }
   cGameNounManager* nounManager() { return mNameMap230.mpNounManager; }
 };
-extern "C" Vec3_s00c9_3a40* __cdecl FUN_00b6f0c0(cGameNounManager* mgr);            // 0x00b6f0c0
+extern "C" RwVector3* __cdecl FUN_00b6f0c0(cGameNounManager* mgr);            // 0x00b6f0c0
 // ---- items of slice s00c93a40 end
 
 // ---- items of slice s00c947d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2966,9 +2962,8 @@ static inline bool GetPropOf(cPropertyList* pl, uint32_t id, Property*& out)
 {
     return pl->GetProperty(id, (EA::Variant const**)&out);
 }
-struct Vec2_s00c9_7220 { float x, y; };
 bool __cdecl GetPropertyAsUint32Array(cPropertyList* pl, uint32_t id, int* count, uint32_t** data);   // 0x006a0840
-void __cdecl GetPropertyAsVector2(cPropertyList* pl, uint32_t id, Vec2_s00c9_7220* out);                        // 0x006a10c0
+void __cdecl GetPropertyAsVector2(cPropertyList* pl, uint32_t id, Vector2* out);                        // 0x006a10c0
 void operator delete[](void* p);                                                 // 0x00f47380
 class cPropertyManager_s00c9_7220 {
 public:
@@ -3047,7 +3042,7 @@ struct TribeArchetype {
     uint32_t pad7c[4];            // +0x7c
     uint32_t f8c;                 // +0x8c
     float    f90, f94;            // +0x90
-    Vec2_s00c9_7220     v98;                 // +0x98
+    Vector2     v98;                 // +0x98
     SpVec    textures;            // +0xa0
     uint32_t padb0;
     cPropertyList* mpRef;         // +0xb4
@@ -3725,7 +3720,6 @@ extern const uint8_t kFaceAxes[3][4];                                           
 extern float g_DefaultFloat;                                                     // 0x015d9c6c
 extern uint8_t g_HotSpotsFlag;                                               // 0x0157b7c8
 extern uint64_t g_NextFishTime;                                              // 0x01695368
-struct Vector3_s00c9_afb0 { float x, y, z; };
 struct CubeIndex { int x, y, face; };
 struct CubeCoord { float u, v; int face; };
 CubeIndex* __cdecl CoordToIndex(CubeIndex* out, int res, const CubeCoord* in);   // 0x00684bf0
@@ -3755,7 +3749,7 @@ struct IRef_s00c9_afb0 {
     virtual void Release();
 };
 struct HotSpot {
-    Vector3_s00c9_afb0   mPos;          // +0x00
+    RwVector3   mPos;          // +0x00
     float     mFood;         // +0x0c
     float     mMaxFood;      // +0x10
     float     mResupply;     // +0x14
@@ -3786,7 +3780,7 @@ struct HotSpot {
         if (mpEffect) mpEffect->Release();
     }
     void Assign(const HotSpot& o);                       // 0x00c95010 (ret 4)
-    void SetupArea(const Vector3_s00c9_afb0& pos, float radius);    // 0x00c91030 (ret 8)
+    void SetupArea(const RwVector3& pos, float radius);    // 0x00c91030 (ret 8)
 };
 struct HotSpotElem { uint32_t key; uint32_t pad; HotSpot value; };   // stride 0x60
 struct HotSpotMap_s00c9_afb0 {
@@ -3800,10 +3794,10 @@ struct HotSpotMapRef {
     HotSpot* at(const uint32_t* key);                                        // 0x00c9aa10 (thiscall, ret 4)
 };
 struct PlanetModelT {
-    int     ClassifyPoint(const Vector3_s00c9_afb0* dir);                               // 0x00b82fc0 (ret 4)
-    Vector3_s00c9_afb0 SurfacePoint(const Vector3_s00c9_afb0& dir);                                // 0x00b81630 (ret 8, sret)
-    bool    IsWaterPoint(const Vector3_s00c9_afb0* pos);                                // 0x00b7e3e0 (ret 4)
-    Quaternion BuildSurfaceOrientation(const Vector3_s00c9_afb0& pos);                  // 0x00b7f190 (ret 4, sret)
+    int     ClassifyPoint(const RwVector3* dir);                               // 0x00b82fc0 (ret 4)
+    RwVector3 SurfacePoint(const RwVector3& dir);                                // 0x00b81630 (ret 8, sret)
+    bool    IsWaterPoint(const RwVector3* pos);                                // 0x00b7e3e0 (ret 4)
+    Quaternion BuildSurfaceOrientation(const RwVector3& pos);                  // 0x00b7f190 (ret 4, sret)
 };
 PlanetModelT* __cdecl PlanetModel_s00c9_afb0();                                         // 0x00b3d350
 struct GameTimeMgr { uint64_t GetTime(); };                                  // 0x00b316c0
@@ -3815,7 +3809,7 @@ struct cSPTimer_s00c9_afb0 {
     uint64_t GetElapsedTime();                                               // 0x00bc3190
 };
 extern cSPTimer_s00c9_afb0 g_FishTimer;                                                 // 0x016953f8
-extern Vector3_s00c9_afb0  g_FishTarget;                                                // 0x01695374 (last water test point)
+extern RwVector3  g_FishTarget;                                                // 0x01695374 (last water test point)
 inline float ReadFloatProperty(uint32_t id, float def)
 {
     Property_s00c9_afb0* p;
@@ -3897,8 +3891,8 @@ struct cSpatialObject_s00c9_afb0 {
 };
 namespace SP {
 class cTribe_s00c9_afb0 { public:
-    static uint32_t SetupHotSpot(const Vector3_s00c9_afb0& dir, int force = 0);  // 0x00c9afb0 (SP::cTribe::SetupHotSpot)
-    const Vector3_s00c9_afb0* GetClosestWater();                            // 0x00c8fe20
+    static uint32_t SetupHotSpot(const RwVector3& dir, int force = 0);  // 0x00c9afb0 (SP::cTribe::SetupHotSpot)
+    const RwVector3* GetClosestWater();                            // 0x00c8fe20
     void func54h(void* a);                                       // 0x00c88670
     bool IsPlayerTribe();                                        // 0x00c9bd30
     void HandleEvent(void* a);                                   // 0x00c9bd50
@@ -5880,7 +5874,7 @@ Rec60* __cdecl FUN_00c92d50(Rec60* first, Rec60* last, uint32_t* key)
 }
 
 // @ 0x00c92e20
-void __cdecl FUN_00c92e20(Vec3_s00c9_2a90* first, int top, int heapSize, int pos, Vec3_s00c9_2a90 value, CmpPos cmp)
+void __cdecl FUN_00c92e20(RwVector3* first, int top, int heapSize, int pos, RwVector3 value, CmpPos cmp)
 {
     int child = 2 * pos + 2;
     for (; child < heapSize; child = 2 * child + 2) {
@@ -6021,7 +6015,7 @@ Thing* __thiscall Thing::FUN_00c93810(int32_t* p2)
 }
 
 // @ 0x00c938f0
-void __cdecl FUN_00c938f0(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos cmp)
+void __cdecl FUN_00c938f0(RwVector3* first, RwVector3* last, CmpPos cmp)
 {
     int n = (int)((char*)last - (char*)first) / 0xc;
     for (int i = (n - 2) >> 1; i >= 0; --i)
@@ -6029,12 +6023,12 @@ void __cdecl FUN_00c938f0(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos 
 }
 
 // @ 0x00c93980
-void __cdecl FUN_00c93980(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos cmp)
+void __cdecl FUN_00c93980(RwVector3* first, RwVector3* last, CmpPos cmp)
 {
-    Vec3_s00c9_2a90* p = last;
+    RwVector3* p = last;
     while ((p - first) > 1) {
         --p;
-        Vec3_s00c9_2a90 t = *p;
+        RwVector3 t = *p;
         *p = *first;
         FUN_00c92e20(first, 0, (int)(p - first), 0, t, cmp);
     }
@@ -6053,8 +6047,8 @@ void __fastcall TribeUpdate(cTribe_s00c9_3a40* self)
     while (p != vec->mpEnd) {
       cCitizen* c = *p;
       if (c != 0 && c->mpB20 != 0) {
-        Vec3_s00c9_3a40* pos = FUN_00b6f0c0(self->nounManager());
-        ((void(__thiscall*)(cCitizen*, Vec3_s00c9_3a40*))VF(c, 0xe4))(c, pos);
+        RwVector3* pos = FUN_00b6f0c0(self->nounManager());
+        ((void(__thiscall*)(cCitizen*, RwVector3*))VF(c, 0xe4))(c, pos);
 
         if (c->mpB54 != 0 && c->mpB54->mpTarget != 0) {
           c->mpB54->mpTarget->mPos = c->mpB20->mPos;
@@ -6076,7 +6070,7 @@ void __fastcall TribeUpdate(cTribe_s00c9_3a40* self)
     cSub34* sub = (cSub34*)((char*)self->mpPlanner + 0x34);
     cTarget4c* target = (cTarget4c*)((void*(__thiscall*)(void*))VF(sub, 0xac))(sub);
     if (target != 0) {
-      Vec3_s00c9_3a40* pos = FUN_00b6f0c0(self->nounManager());
+      RwVector3* pos = FUN_00b6f0c0(self->nounManager());
       cSub34* sub2 = (cSub34*)((char*)self->mpPlanner + 0x34);
       cTarget4c* target2 = (cTarget4c*)((void*(__thiscall*)(void*))VF(sub2, 0xac))(sub2);
       target2->mPos = *pos;
@@ -6098,7 +6092,7 @@ void __fastcall TribeUpdate(cTribe_s00c9_3a40* self)
     cSub34* sub = c->sub();
     cTarget4c* target = (cTarget4c*)((void*(__thiscall*)(void*))VF(sub, 0xac))(sub);
     if (target != 0) {
-      Vec3_s00c9_3a40* pos = FUN_00b6f0c0(self->nounManager());
+      RwVector3* pos = FUN_00b6f0c0(self->nounManager());
       cSub34* sub2 = c->sub();
       cTarget4c* target2 = (cTarget4c*)((void*(__thiscall*)(void*))VF(sub2, 0xac))(sub2);
       target2->mPos = *pos;
@@ -6182,7 +6176,7 @@ cFishingHotSpot::cFishingHotSpot(const cFishingHotSpot& src)
 }
 
 // @ 0x00c940d0
-void __cdecl PartitionPositions(Vec3_s00c9_3a40* first, Vec3_s00c9_3a40* last, float px, float py, float pz, float qx, float qy, float qz)
+void __cdecl PartitionPositions(RwVector3* first, RwVector3* last, float px, float py, float pz, float qx, float qy, float qz)
 {
   float dx = qx - px;
   float dy = qy - py;
@@ -6221,11 +6215,11 @@ void __cdecl PartitionPositions(Vec3_s00c9_3a40* first, Vec3_s00c9_3a40* last, f
 }
 
 // @ 0x00c94270
-void __cdecl PartialSortPositions(Vec3_s00c9_3a40* first, Vec3_s00c9_3a40* mid, Vec3_s00c9_3a40* last, float x, float y, float z)
+void __cdecl PartialSortPositions(RwVector3* first, RwVector3* mid, RwVector3* last, float x, float y, float z)
 {
   HeapMake(first, mid, x, y, z);
 
-  for (Vec3_s00c9_3a40* p = mid; p < last; ++p) {
+  for (RwVector3* p = mid; p < last; ++p) {
     float ax = x - p->x;
     float ay = y - p->y;
     float az = z - p->z;
@@ -6237,7 +6231,7 @@ void __cdecl PartialSortPositions(Vec3_s00c9_3a40* first, Vec3_s00c9_3a40* mid, 
     float db = bx * bx + by * by + bz * bz;
 
     if (da < db) {
-      Vec3_s00c9_3a40 tmp = *p;
+      RwVector3 tmp = *p;
       *p = *first;
       HeapAdjust(first, 0, (int)(mid - first), 0, tmp, x, y, z);
     }
@@ -8008,7 +8002,7 @@ Vector3_s00c9_a080* GetHotSpotPosition(Vector3_s00c9_a080* out, const Vector3_s0
 
 // @ 0x00c9afb0
 namespace SP {
-uint32_t cTribe_s00c9_afb0::SetupHotSpot(const Vector3_s00c9_afb0& dir, int force)
+uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
 {
     (void)force;
     float x = dir.x, y = dir.y, z = dir.z;
@@ -8042,11 +8036,11 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const Vector3_s00c9_afb0& dir, int forc
     bool bFound = false;
     bool bWater = false;
     uint32_t result = 0xffffffff;
-    Vector3_s00c9_afb0 d;
+    RwVector3 d;
     uint64_t now = GameTimeManager()->GetTime();
 
     for (int i = xStart; i < xEnd; ++i) {
-        if (bFound) goto done;
+        if (bFound) break;
         for (int j = yStart; j < yEnd; ++j) {
             if (bFound) break;
             int face = idx.face, wx = i, wy = j;
@@ -8093,7 +8087,6 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const Vector3_s00c9_afb0& dir, int forc
         ((HotSpotMapRef*)&g_HotSpots)->at(&result)->Assign(spot);
         ((HotSpotMapRef*)&g_HotSpots)->at(&result)->SetupArea(spot.mPos, 10.0f);
     }
-done:
     if (!g_FishTimer.IsRunning()) {
         g_FishTimer.Start();
         g_NextFishTime = 240000;
@@ -8111,7 +8104,7 @@ void __cdecl FUN_00c9b6d0(SP::cTribe_s00c9_afb0* self)
         return;
     if (!g_FishTimer.IsRunning())
         return;
-    const Vector3_s00c9_afb0* p = self->GetClosestWater();
+    const RwVector3* p = self->GetClosestWater();
     if (p->x != g_FishTarget.x || p->y != g_FishTarget.y || p->z != g_FishTarget.z)
         SP::cTribe_s00c9_afb0::SetupHotSpot(*p, 1);
 }

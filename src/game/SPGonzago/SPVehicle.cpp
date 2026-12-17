@@ -68,6 +68,8 @@ extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cGameNounManager;
 struct Owner;
 struct Src;
@@ -207,8 +209,7 @@ bool IsPathAheadClear(Creature_s00cb_2480*, WaypointPath*, Vec3 const*, float*, 
 struct SimObjA;
 struct SimSpawnOut;
 struct SimSpawnSrc;
-struct Vec3_s00ca_cf40;
-bool SimTrySpawn(SimSpawnOut*, SimObjA*, Vec3_s00ca_cf40 const*, SimSpawnSrc*);  // 0x00cadc20
+bool SimTrySpawn(SimSpawnOut*, SimObjA*, RwVector3 const*, SimSpawnSrc*);  // 0x00cadc20
 struct SimPanel;
 void SimPanelReset(SimPanel*);  // 0x00cadb50
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -939,14 +940,11 @@ struct E16 { void* p; unsigned u0, u1; unsigned char b0; };
 float gVehicleTwoPi;     // runtime init
 extern const float kHalfPi;   // 0x0157c724
 extern const float kPi;       // 0x0157c728
-struct Vec3_s00ca_1310 {
-    float x, y, z;
-};
 struct PathRequest {
-    Vec3_s00ca_1310  startPos;      // +0x00
-    Vec3_s00ca_1310  endPos;        // +0x0c
-    Vec3_s00ca_1310  startHeading;  // +0x18
-    Vec3_s00ca_1310  endHeading;    // +0x24
+    RwVector3  startPos;      // +0x00
+    RwVector3  endPos;        // +0x0c
+    RwVector3  startHeading;  // +0x18
+    RwVector3  endHeading;    // +0x24
     bool  startCW;       // +0x30
     bool  endCW;         // +0x31
     char  pad32[2];
@@ -964,11 +962,11 @@ struct PathRequest {
     float ang1;          // +0x74 start angle on the end circle
     float lineAng;       // +0x78 heading of the straight segment
     float lineAng2;      // +0x7c
-    Vec3_s00ca_1310  side;          // +0x80 normal of the travel plane
-    Vec3_s00ca_1310  dir;           // +0x8c unit vector from start to end
-    Vec3_s00ca_1310  mid;           // +0x98 normalized bisector
+    RwVector3  side;          // +0x80 normal of the travel plane
+    RwVector3  dir;           // +0x8c unit vector from start to end
+    RwVector3  mid;           // +0x98 normalized bisector
 };
-float SignedAngle(const Vec3_s00ca_1310* a, const Vec3_s00ca_1310* b, const Vec3_s00ca_1310* axis);   // 0x006994a0 (cdecl)
+float SignedAngle(const RwVector3* a, const RwVector3* b, const RwVector3* axis);   // 0x006994a0 (cdecl)
 static inline void WrapInline(float& x)
 {
     while (gVehicleTwoPi < x) x -= gVehicleTwoPi;
@@ -976,24 +974,24 @@ static inline void WrapInline(float& x)
 }
 struct cPlanetModel_s00ca_1310 {
     void  FUN_00c9ff40(const void* pos, float* height, float* offset);
-    void* FUN_00b7f190(void* out, const Vec3_s00ca_1310* pos);
+    void* FUN_00b7f190(void* out, const RwVector3* pos);
 };
 struct SurfaceFrame {
     float m[4];
 };
 struct PathNode {
-    Vec3_s00ca_1310  mPos;                 // +0x00
+    RwVector3  mPos;                 // +0x00
     char  mPad[0x30];           // +0x0c
 };
 struct PathSplineData {
     PathNode* mpBegin;          // +0x00
     PathNode* mpEnd;            // +0x04
     char      mPad08[0x0c];     // +0x08
-    Vec3_s00ca_1310      mCenter;          // +0x14
+    RwVector3      mCenter;          // +0x14
     char      mPad20[0x24];     // +0x20
 };
 struct PathSegment {
-    Vec3_s00ca_1310  mStartPos;            // +0x00
+    RwVector3  mStartPos;            // +0x00
     char  mPad0c[0x24];         // +0x0c
     bool  mStartCW;             // +0x30
     bool  mEndCW;               // +0x31
@@ -1015,8 +1013,8 @@ struct PathSegment {
     char  mPad74[4];            // +0x74
     float mStraightAngle;       // +0x78
     float mMidPhase;            // +0x7c
-    Vec3_s00ca_1310  mBasisU;              // +0x80
-    Vec3_s00ca_1310  mBasisV;              // +0x8c
+    RwVector3  mBasisU;              // +0x80
+    RwVector3  mBasisV;              // +0x8c
 };
 struct PathSolver {
     char mPad[0x10];                   // +0x00
@@ -1024,12 +1022,12 @@ struct PathSolver {
     float WrapAngle(float a);          // 0x00ca11c0
     bool  Solve(PathRequest* p);       // 0x00ca1310
     void  FUN_00ca1c60(PathSplineData* p);                         // 0x00ca1c60
-    void  Evaluate(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_s00ca_1310* out); // 0x00ca1dc0
-    Vec3_s00ca_1310* FUN_00ca1210(Vec3_s00ca_1310* out, const PathSegment* seg, float angle); // 0x00ca1210
+    void  Evaluate(PathSegment* seg, float t, RwVector3* pos, RwVector3* out); // 0x00ca1dc0
+    RwVector3* FUN_00ca1210(RwVector3* out, const PathSegment* seg, float angle); // 0x00ca1210
 };
-Vec3_s00ca_1310* FUN_0059aed0(Vec3_s00ca_1310* out, const Vec3_s00ca_1310* v, const void* orient);              // 0x0059aed0
-bool FUN_0059ab70(const Vec3_s00ca_1310* v);                                              // 0x0059ab70
-extern Vec3_s00ca_1310 kDefaultDir;   // 0x0169a28c
+RwVector3* FUN_0059aed0(RwVector3* out, const RwVector3* v, const void* orient);              // 0x0059aed0
+bool FUN_0059ab70(const RwVector3* v);                                              // 0x0059ab70
+extern RwVector3 kDefaultDir;   // 0x0169a28c
 // ---- items of slice s00ca1310 end
 
 // ---- items of slice s00ca2210 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1653,14 +1651,13 @@ void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
 void* __cdecl FUN_00883860(void);                        // EA::Messaging::GetServer
 char __cdecl FUN_00c9e8e0(int a, void* b);
-struct Vec3_s00ca_6630 { float x, y, z; };
 struct cActionCircle {
     struct tSlot {
         bool mOccupied;              // +0x00
         char _pad0[3];
         void* mpReservingNoun;       // +0x04
         unsigned int mReservingId;   // +0x08
-        Vec3_s00ca_6630 mPos;                   // +0x0c
+        RwVector3 mPos;                   // +0x0c
     };
     struct SlotVector {
         tSlot* mpBegin;              // +0x00
@@ -1673,8 +1670,8 @@ struct cActionCircle {
     SlotVector mSlots;               // +0x50
 
     void __thiscall Construct();                                     // 0xafba10
-    void __thiscall SetAtCenter(const Vec3_s00ca_6630* center, float radius,
-                                const Vec3_s00ca_6630* facing, float altitude); // 0xaf9cf0
+    void __thiscall SetAtCenter(const RwVector3* center, float radius,
+                                const RwVector3* facing, float altitude); // 0xaf9cf0
     void __thiscall Destroy();                                       // 0xafbad0
 };
 struct NounManager_s00ca_6630 {
@@ -1687,16 +1684,16 @@ struct NounContainer {
 struct Noun {
 };
 struct cCity {
-    Vec3_s00ca_6630* __thiscall GetVehicleSpawnPoint(Vec3_s00ca_6630* out, int kind);      // 0xbdca30
+    RwVector3* __thiscall GetVehicleSpawnPoint(RwVector3* out, int kind);      // 0xbdca30
 };
 NounManager_s00ca_6630* __cdecl SP_NounManager();                               // 0xb3d300
-extern "C" void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag) throw(...);  // 0xac9310
+extern "C" void* __cdecl FUN_00ac9310(NounContainer* c, RwVector3* pos, bool flag) throw(...);  // 0xac9310
 struct Timer {
     unsigned __int64 __thiscall GetElapsedTime();        // 0x00bc3190
     void __thiscall Restart();                           // 0x00bc3130
 };
 struct PlanetModel_s00ca_6630 {
-    unsigned int __thiscall GetAverageRadius(Vec3_s00ca_6630* p);   // 0x00b7e840
+    unsigned int __thiscall GetAverageRadius(RwVector3* p);   // 0x00b7e840
 };
 #define G_GAME_DATA      (*(int*)0x016c7aa4)
 struct BlockList {
@@ -1802,8 +1799,6 @@ extern const wchar_t g_01565b2c[];  // 0x01565b2c
 extern const wchar_t g_01565b40[];  // 0x01565b40
 extern const wchar_t g_01565b54[];  // 0x01565b54
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
-struct cSPVector3_s00ca_75e0 { float x, y, z; };
-struct cSPVector4_s00ca_75e0 { float x, y, z, w; };
 struct eWstring {
     void* mpBegin;
     void* mpEnd;
@@ -1889,7 +1884,7 @@ public:
 struct cPlanetModel_s00ca_75e0 {
     uint8_t pad0[0x64];
     int32_t mI64;                            // +0x64
-    void* FUN_00b88590(cSPVector3_s00ca_75e0* pos);     // 0x00b88590 GetContinent
+    void* FUN_00b88590(RwVector3* pos);     // 0x00b88590 GetContinent
 };
 struct cCity_s00ca_75e0 {
     void*       GetContinent();  // 0x00bd8210 GetContinent
@@ -1962,8 +1957,8 @@ public:
     uint8_t mPad08C[0x7c];
     void** mpVtbl108;          // +0x108
     uint8_t mPad10C[0xd0];
-    cSPVector3_s00ca_75e0 mVec1DC;        // +0x1dc
-    cSPVector3_s00ca_75e0 mVec1E8;        // +0x1e8
+    RwVector3 mVec1DC;        // +0x1dc
+    RwVector3 mVec1E8;        // +0x1e8
     float mF1F4;               // +0x1f4
     float mF1F8;               // +0x1f8
     uint8_t mPad1FC[0x1c];
@@ -2053,10 +2048,10 @@ public:
     uint8_t mPadD28[4];
     float mFd2c;               // +0xd2c
     int32_t mId30;             // +0xd30
-    cSPVector3_s00ca_75e0 mVecD34;        // +0xd34
-    cSPVector3_s00ca_75e0 mVecD40;        // +0xd40
-    cSPVector3_s00ca_75e0 mVecD4C;        // +0xd4c
-    cSPVector3_s00ca_75e0 mVecD58;        // +0xd58
+    RwVector3 mVecD34;        // +0xd34
+    RwVector3 mVecD40;        // +0xd40
+    RwVector3 mVecD4C;        // +0xd4c
+    RwVector3 mVecD58;        // +0xd58
     uint32_t mUd64;            // +0xd64
     float mFd68;               // +0xd68
     uint32_t mUd6c;            // +0xd6c
@@ -2078,7 +2073,7 @@ public:
     void FUN_00ca80e0(uint32_t v);
     void ContinueAngryCrowdAttack(bool force);  // 0x00ca8120 (cVehicle::ContinueAngryCrowdAttack)
     void EndAngryCrowdAttack();  // 0x00ca8180 (cVehicle::EndAngryCrowdAttack)
-    void FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, int d);
+    void FUN_00ca81d0(RwVector3* a, float b, float c, int d);
     bool FUN_00ca8340(cCity_s00ca_75e0* city);
 };  // namespace Simulator
 }
@@ -2351,9 +2346,8 @@ extern const float kNormalizeEps;                                   // 0x013ec4b
 extern "C" const float DAT_013eb8a0;                                        // 0x013eb8a0
 extern "C" const float kPathTwo;                                        // 0x013eeda0
 extern const float g_13ec4d0;                                // 0x013ec4d0
-struct Vec3_s00ca_cf40 { float x, y, z; };
 #define VSLOT(o, off) ((*(void***)(o))[(off) / 4])
-static __forceinline Vec3_s00ca_cf40* PosOf(void* o) { return ((Vec3_s00ca_cf40*(__thiscall*)(void*))VSLOT(o, 0x2c))(o); }
+static __forceinline RwVector3* PosOf(void* o) { return ((RwVector3*(__thiscall*)(void*))VSLOT(o, 0x2c))(o); }
 static __forceinline void SpAddRef(void* o) { ((void(__thiscall*)(void*))VSLOT(o, 0xbc))(o); }
 static __forceinline void SpRelease(void* o) { ((void(__thiscall*)(void*))VSLOT(o, 0xc0))(o); }
 static __forceinline void* SpCast(void* o, uint32_t id) { return ((void*(__thiscall*)(void*, uint32_t))VSLOT(o, 0xb8))(o, id); }
@@ -2361,14 +2355,14 @@ static __forceinline void CrAddRef(void* o) { ((void(__thiscall*)(void*))VSLOT(o
 static __forceinline void CrRelease(void* o) { ((void(__thiscall*)(void*))VSLOT(o, 0x64))(o); }
 static __forceinline void TrAddRef(void* o) { ((void(__thiscall*)(void*))VSLOT(o, 0x0))(o); }
 static __forceinline void TrRelease(void* o) { ((void(__thiscall*)(void*))VSLOT(o, 0x4))(o); }
-static __forceinline float DistXYZ(const Vec3_s00ca_cf40* a, const Vec3_s00ca_cf40* b)
+static __forceinline float DistXYZ(const RwVector3* a, const RwVector3* b)
 {
     float dx = b->x - a->x;
     float dy = b->y - a->y;
     float dz = b->z - a->z;
     return sqrtf((dx * dx + dy * dy) + dz * dz);
 }
-static __forceinline float DistZYX(const Vec3_s00ca_cf40* a, const Vec3_s00ca_cf40* b)
+static __forceinline float DistZYX(const RwVector3* a, const RwVector3* b)
 {
     float dx = b->x - a->x;
     float dy = b->y - a->y;
@@ -2517,7 +2511,7 @@ struct SimPanel {
     void Shutdown();
 };
 struct NormCtx {
-    float GetScale(const Vec3_s00ca_cf40& v);                                  // 0x00c9ffd0
+    float GetScale(const RwVector3& v);                                  // 0x00c9ffd0
 };
 struct SimTarget {
 virtual void V00();
@@ -2585,7 +2579,7 @@ virtual void V07();
 virtual void V08();
 virtual void V09();
 virtual void V10();
-    virtual Vec3_s00ca_cf40* GetPos();                                         // +0x2c
+    virtual RwVector3* GetPos();                                         // +0x2c
 virtual void V12();
 virtual void V13();
 virtual void V14();
@@ -2631,7 +2625,7 @@ virtual void V53();
 virtual void V54();
 virtual void V55();
 virtual void V56();
-    virtual void SetDestination(const Vec3_s00ca_cf40& v, float radius);       // +0xe4
+    virtual void SetDestination(const RwVector3& v, float radius);       // +0xe4
 };
 struct SimObjA : NormCtx {
     uint8_t pad00[0x34];
@@ -2641,9 +2635,9 @@ struct SimObjA : NormCtx {
 };
 struct SimObjB {
     uint8_t pad00[0x14];
-    Vec3_s00ca_cf40    mDir;                                                   // +0x14
+    RwVector3    mDir;                                                   // +0x14
     uint8_t pad20[0x50 - 0x20];
-    Vec3_s00ca_cf40    mVel;                                                   // +0x50
+    RwVector3    mVel;                                                   // +0x50
     int32_t mMode;                                                  // +0x5c
     uint8_t pad60[0x68 - 0x60];
     float   mTimer;                                                 // +0x68
@@ -2653,11 +2647,11 @@ struct SimStepProvider {
     uint8_t pad00[0x10];
     float mStep;                                                    // +0x10
 };
-Vec3_s00ca_cf40 normalized_safe(const Vec3_s00ca_cf40& v);                                // 0x00449c20
+RwVector3 normalized_safe(const RwVector3& v);                                // 0x00449c20
 struct SimSpawnOut {
-    Vec3_s00ca_cf40    mPos;                                                   // +0x00
+    RwVector3    mPos;                                                   // +0x00
     uint8_t pad0c[0x50 - 0x0c];
-    Vec3_s00ca_cf40    mVel;                                                   // +0x50
+    RwVector3    mVel;                                                   // +0x50
     int32_t mKind;                                                  // +0x5c
     float   mScale;                                                 // +0x60
 };
@@ -2665,10 +2659,10 @@ struct SimSpawnSrc {
     void**  mpBegin;                                                // +0x00
     void**  mpEnd;                                                  // +0x04
     uint8_t pad08[0x14 - 0x08];
-    Vec3_s00ca_cf40    mVec;                                                   // +0x14
+    RwVector3    mVec;                                                   // +0x14
     float   mRadiusIn;                                              // +0x20
     uint8_t pad24[0x50 - 0x24];
-    Vec3_s00ca_cf40    mVel;                                                   // +0x50
+    RwVector3    mVel;                                                   // +0x50
     int32_t mKind;                                                  // +0x5c
     float   mScale;                                                 // +0x60
 };
@@ -4604,7 +4598,7 @@ bool PathSolver::Solve(PathRequest* p)
 
     float ibx = 1.0f / sqrtf(((p->endPos.x * p->endPos.x + p->endPos.y * p->endPos.y) + p->endPos.z * p->endPos.z) + 1e-8f);
     float iax = 1.0f / sqrtf((p->startPos.x * p->startPos.x + (p->startPos.y * p->startPos.y + p->startPos.z * p->startPos.z)) + 1e-8f);
-    Vec3_s00ca_1310 d;
+    RwVector3 d;
     d.x = p->startPos.x * iax + p->endPos.x * ibx;
     d.z = p->startPos.z * iax + p->endPos.z * ibx;
     d.y = p->startPos.y * iax + p->endPos.y * ibx;
@@ -4614,7 +4608,7 @@ bool PathSolver::Solve(PathRequest* p)
     d.z = d.z * id;
 
     float t = (p->startHeading.x * d.x + p->startHeading.z * d.z) + p->startHeading.y * d.y;
-    Vec3_s00ca_1310 u;
+    RwVector3 u;
     float ux = p->startHeading.x - t * d.x;
     u.y = p->startHeading.y - d.y * t;
     u.z = p->startHeading.z - d.z * t;
@@ -4627,7 +4621,7 @@ bool PathSolver::Solve(PathRequest* p)
                         (p->endPos.z - p->startPos.z) * (p->endPos.z - p->startPos.z)));
 
     float t2 = (p->endHeading.x * d.x + p->endHeading.z * d.z) + p->endHeading.y * d.y;
-    Vec3_s00ca_1310 v;
+    RwVector3 v;
     float vx = p->endHeading.x - t2 * d.x;
     v.y = p->endHeading.y - d.y * t2;
     v.z = p->endHeading.z - d.z * t2;
@@ -4636,12 +4630,12 @@ bool PathSolver::Solve(PathRequest* p)
     v.z = v.z * iv;
     v.x = iv * vx;
 
-    Vec3_s00ca_1310 dir;
+    RwVector3 dir;
     float idist = 1.0f / dist;
     dir.z = (p->endPos.z - p->startPos.z) * idist;
     dir.x = idist * (p->endPos.x - p->startPos.x);
     dir.y = (p->endPos.y - p->startPos.y) * idist;
-    Vec3_s00ca_1310 n;
+    RwVector3 n;
     n.x = dir.y * d.z - dir.z * d.y;
     n.y = dir.z * d.x - d.z * dir.x;
     n.z = d.y * dir.x - dir.y * d.x;
@@ -4738,7 +4732,7 @@ void PathSolver::FUN_00ca1c60(PathSplineData* p)
 {
     PathSolver* self = this;
     SP::PlanetModel();
-    Vec3_s00ca_1310* center = &p->mCenter;
+    RwVector3* center = &p->mCenter;
     float height;
     float offset;
     self->mPlanet->FUN_00c9ff40(center, &height, &offset);
@@ -4755,7 +4749,7 @@ void PathSolver::FUN_00ca1c60(PathSplineData* p)
 
     int n = p->mpEnd - p->mpBegin;
     for (int i = 0; i < n; i++) {
-        Vec3_s00ca_1310* node = (Vec3_s00ca_1310*)((char*)p->mpBegin + i * 0x3c);
+        RwVector3* node = (RwVector3*)((char*)p->mpBegin + i * 0x3c);
         self->mPlanet->FUN_00c9ff40(node, &height, &offset);
         float ninv = 1.0f / sqrtf(((node->x * node->x + node->y * node->y) +
                                    node->z * node->z) + 1e-8f);
@@ -4766,14 +4760,14 @@ void PathSolver::FUN_00ca1c60(PathSplineData* p)
 }
 
 // @ 0x00ca1dc0
-void PathSolver::Evaluate(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_s00ca_1310* out)
+void PathSolver::Evaluate(PathSegment* seg, float t, RwVector3* pos, RwVector3* out)
 {
     if (seg->mEndTime == 0.0f) {
         *pos = seg->mStartPos;
         SurfaceFrame frame;
         void* orient = ((cPlanetModel_s00ca_1310*)SP::PlanetModel())->FUN_00b7f190(&frame, pos);
-        Vec3_s00ca_1310 tmp;
-        Vec3_s00ca_1310* v = FUN_0059aed0(&tmp, &kDefaultDir, orient);
+        RwVector3 tmp;
+        RwVector3* v = FUN_0059aed0(&tmp, &kDefaultDir, orient);
         *out = *v;
         if (!FUN_0059ab70(out)) {
             *out = kDefaultDir;
@@ -4840,7 +4834,7 @@ void PathSolver::Evaluate(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_
         t = ang;
     }
 
-    Vec3_s00ca_1310 p;
+    RwVector3 p;
     p.x = seg->mStartPos.x + seg->mBasisU.x * cosv + seg->mBasisV.x * sinv;
     p.y = seg->mStartPos.y + seg->mBasisU.y * cosv + seg->mBasisV.y * sinv;
     p.z = seg->mStartPos.z + seg->mBasisU.z * cosv + seg->mBasisV.z * sinv;
@@ -4855,8 +4849,8 @@ void PathSolver::Evaluate(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_
     pos->y = (pos->y * inv) * height;
     pos->z = (pos->z * inv) * height;
 
-    Vec3_s00ca_1310 tmp;
-    Vec3_s00ca_1310* v = FUN_00ca1210(&tmp, seg, t);
+    RwVector3 tmp;
+    RwVector3* v = FUN_00ca1210(&tmp, seg, t);
     *out = *v;
 }
 
@@ -5391,7 +5385,7 @@ void cPathLocomotion_s00ca_5b10::Turn(Vector3_s00ca_5b10 dir, float dt)
     float turn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, facing, up));
 
     Vector3_s00ca_5b10 pathPos, pathDir;
-    ((PathSolver*)this)->Evaluate((PathSegment*)((PathSegment*)mPath), mT + 16.0f, (Vec3_s00ca_1310*)((Vec3_s00ca_1310*)&pathPos), (Vec3_s00ca_1310*)((Vec3_s00ca_1310*)&pathDir));
+    ((PathSolver*)this)->Evaluate((PathSegment*)((PathSegment*)mPath), mT + 16.0f, (RwVector3*)((RwVector3*)&pathPos), (RwVector3*)((RwVector3*)&pathDir));
     float targetTurn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, RejectFrom_s00ca_5b10(pathDir, up), up));
 
     pitch = WrapAngle_s00ca_5b10(AngleStepToward(pitch, 0.0f, gPitchRate * dt) - pitch);
@@ -5600,7 +5594,7 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
     ObjectAt508* sub = &self->mSub34;
     float* p = ((float* (__thiscall*)(ObjectAt508*))
                 self->mSub34.mpVtbl[0x2c / 4])(sub);
-    Vec3_s00ca_6630 here = { p[0], p[1], p[2] };
+    RwVector3 here = { p[0], p[1], p[2] };
 
     if (FUN_00c9e8e0(self->mB1c, &here))
         return;
@@ -5608,9 +5602,9 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
     cActionCircle circle;
     circle.Construct();
 
-    Vec3_s00ca_6630 scratch;
+    RwVector3 scratch;
     circle.SetAtCenter(&here, g_1400a58,
-        ((Vec3_s00ca_6630* (__thiscall*)(ObjectAt508*, Vec3_s00ca_6630*))
+        ((RwVector3* (__thiscall*)(ObjectAt508*, RwVector3*))
          sub->mpVtbl[0x5c / 4])(sub, &scratch),
         0.0f);
 
@@ -5620,7 +5614,7 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
 
     int count = (int)(circle.mSlots.mpEnd - circle.mSlots.mpBegin);
     for (int i = 0; i < count; ++i) {
-        Vec3_s00ca_6630& sp = circle.mSlots.mpBegin[i].mPos;
+        RwVector3& sp = circle.mSlots.mpBegin[i].mPos;
         scratch.x = sp.x;
         scratch.y = sp.y;
         scratch.z = sp.z;
@@ -5634,7 +5628,7 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
         default: break;
         }
         if (ok) {
-            ((void (__thiscall*)(ObjectAt508*, Vec3_s00ca_6630*))
+            ((void (__thiscall*)(ObjectAt508*, RwVector3*))
              sub->mpVtbl[0x38 / 4])(sub, &scratch);
             circle.Destroy();
             return;
@@ -5654,7 +5648,7 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
             if (here.x != gVehicleInvalidPosition.x ||
                 here.y != gVehicleInvalidPosition.y ||
                 here.z != gVehicleInvalidPosition.z)
-                ((void (__thiscall*)(ObjectAt508*, Vec3_s00ca_6630*))
+                ((void (__thiscall*)(ObjectAt508*, RwVector3*))
                  sub->mpVtbl[0x38 / 4])(sub, &here);
         }
     }
@@ -5763,12 +5757,12 @@ struct RefPtr_ca77 {
 };
 struct Vec4c_ca77 {
     float x, y, z, w;
-    __forceinline Vec4c_ca77(const cSPVector4_s00ca_75e0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    __forceinline Vec4c_ca77(const Vector4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 extern "C" void  __cdecl FUN_00ca44f0(void* begin, int i, int n, int i2, RefPtr_ca77 val, Vec4c_ca77 v);   // 0x00ca44f0 heap sift-down
 
 // @ 0x00ca77b0
-void __cdecl FUN_00ca77b0(char* begin, char* end, cSPVector4_s00ca_75e0 v)
+void __cdecl FUN_00ca77b0(char* begin, char* end, Vector4 v)
 {
     int n = (int)((end - begin) >> 2);
     if (n < 2)
@@ -5783,7 +5777,7 @@ void __cdecl FUN_00ca77b0(char* begin, char* end, cSPVector4_s00ca_75e0 v)
 extern "C" void  __cdecl FUN_00ca4600(void* begin, void* end, Vec4c_ca77 v);                           // 0x00ca4600 heap pop
 
 // @ 0x00ca7830
-extern "C" void __cdecl FUN_00ca7830(char* begin, char* end, cSPVector4_s00ca_75e0 v) throw(...)
+extern "C" void __cdecl FUN_00ca7830(char* begin, char* end, Vector4 v) throw(...)
 {
     void** first = (void**)begin;
     for (void** last = (void**)end; (last - first) > 1; --last)
@@ -6028,12 +6022,12 @@ void Simulator::cVehicle_s00ca_75e0::EndAngryCrowdAttack()
 }
 
 // @ 0x00ca81d0
-void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, int d)
+void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(RwVector3* a, float b, float c, int d)
 {
-    typedef cSPVector3_s00ca_75e0* (__thiscall *GetPosFn)(void*);
+    typedef RwVector3* (__thiscall *GetPosFn)(void*);
     FUN_00ca72a0();
 
-    cSPVector3_s00ca_75e0* pos = ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034);
+    RwVector3* pos = ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034);
     mVec1DC = *pos;
     mVec1E8 = *a;
     mF1F4 = b;
@@ -6057,7 +6051,7 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
     if (d)
         ((void(__thiscall*)(void*, float, int))VF(&mpVtbl034, 0xc4 / 4))(&mpVtbl034, 0.0f, 0);
 
-    typedef void* (__thiscall *Slot2CFn)(void*, const cSPVector3_s00ca_75e0*, float, float, void*, void*, int, uint32_t);
+    typedef void* (__thiscall *Slot2CFn)(void*, const RwVector3*, float, float, void*, void*, int, uint32_t);
     void* r = ((Slot2CFn)VF(&mpVtbl034, 0x2c / 4))(
         &mpVtbl034, a, b, c, &mU4EC, &mpVtbl108, (mUbc8 == 1) ? 1 : 0, mUd24);
 
@@ -6071,13 +6065,13 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
 // @ 0x00ca8340
 bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
 {
-    typedef cSPVector3_s00ca_75e0* (__thiscall *GetPosFn)(void*);
+    typedef RwVector3* (__thiscall *GetPosFn)(void*);
 
     cPlanetModel_s00ca_75e0* pm = (cPlanetModel_s00ca_75e0*)SP::PlanetModel();
     if (!pm)
         return false;
 
-    cSPVector3_s00ca_75e0* pos = ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034);
+    RwVector3* pos = ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034);
     uint8_t* cont = (uint8_t*)pm->FUN_00b88590(pos);
 
     int mode = mIb1c;
@@ -6095,11 +6089,11 @@ bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
             pos = ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034);
             cont = (uint8_t*)pm->FUN_00b88590(pos);
         }
-        cSPVector3_s00ca_75e0* cp = ((cSPVector3_s00ca_75e0*)((cCity_s00fa_0e00*)city)->GetLocation());
+        RwVector3* cp = ((RwVector3*)((cCity_s00fa_0e00*)city)->GetLocation());
         if (cp->x == gVehicleInvalidPosition.x && cp->y == gVehicleInvalidPosition.y && cp->z == gVehicleInvalidPosition.z)
             return false;
         if (SP::GetCurrentGameMode() != SP::kCivMode)
-            return cont == pm->FUN_00b88590(((cSPVector3_s00ca_75e0*)((cCity_s00fa_0e00*)city)->GetLocation()));
+            return cont == pm->FUN_00b88590(((RwVector3*)((cCity_s00fa_0e00*)city)->GetLocation()));
         return true;
     }
     if (mode == 2)
@@ -6277,13 +6271,13 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
         float end = mPathEnd;
         float nextT = params->mDeltaTime * mSpeed + mT;
         if (end > nextT) {
-            ((PathSolver*)this)->Evaluate((PathSegment*)mPath, nextT, (Vec3_s00ca_1310*)&pos, (Vec3_s00ca_1310*)&dir);
+            ((PathSolver*)this)->Evaluate((PathSegment*)mPath, nextT, (RwVector3*)&pos, (RwVector3*)&dir);
             mT = nextT;
             break;
         }
         remaining -= (end - mT) / mSpeedOnSpan;
         mT = end;
-        ((PathSolver*)this)->Evaluate((PathSegment*)mPath, end, (Vec3_s00ca_1310*)&pos, (Vec3_s00ca_1310*)&dir);
+        ((PathSolver*)this)->Evaluate((PathSegment*)mPath, end, (RwVector3*)&pos, (RwVector3*)&dir);
         if (goal->mpBegin == goal->mpEnd) {
             mpOwner->mLocomotion.OnPathFailed();
             break;
@@ -6380,7 +6374,7 @@ void cVehicle_s00ca_8710::UpdateCrowdTimers()
 bool ILocomotion_s00ca_8710::Forward(int a, float b, float c)
 {
     cVehicle_s00ca_8710* owner = (cVehicle_s00ca_8710*)((char*)this - 0x34);
-    ((Simulator::cVehicle_s00ca_75e0*)owner)->FUN_00ca81d0((cSPVector3_s00ca_75e0*)a, b, c, 1);
+    ((Simulator::cVehicle_s00ca_75e0*)owner)->FUN_00ca81d0((RwVector3*)a, b, c, 1);
     return true;
 }
 
@@ -6494,9 +6488,9 @@ void Agent34::Update()
         do {
             void* t = *it;
             if (t != (void*)R()) {
-                Vec3_s00ca_cf40* a = PosOf(this);
+                RwVector3* a = PosOf(this);
                 char* sp = (char*)t + 0x34;
-                Vec3_s00ca_cf40* b = PosOf(sp);
+                RwVector3* b = PosOf(sp);
                 if (DistXYZ(a, b) < range)
                     AddUnique(&mNear, sp);
             }
@@ -6512,9 +6506,9 @@ void Agent34::Update()
     end = sl->mEnd;
     if (it != end) {
         do {
-            Vec3_s00ca_cf40* a = PosOf(this);
+            RwVector3* a = PosOf(this);
             void* sp = *it;
-            Vec3_s00ca_cf40* b = PosOf(sp);
+            RwVector3* b = PosOf(sp);
             if (DistZYX(a, b) < range)
                 AddUnique(&mNear, sp);
             ++it;
@@ -6529,8 +6523,8 @@ void Agent34::Update()
         int n = (int)(gv2->mEnd - gv2->mBegin);
         for (int i = 0; i < n; ++i) {
             Tribe* t = (Tribe*)gv2->mBegin[i];
-            Vec3_s00ca_cf40* a = PosOf(this);
-            Vec3_s00ca_cf40* b = PosOf(&t->spatial);
+            RwVector3* a = PosOf(this);
+            RwVector3* b = PosOf(&t->spatial);
             float d = DistZYX(a, b);
             if (d < bestDist) {
                 bestDist = d;
@@ -6548,9 +6542,9 @@ void Agent34::Update()
                 void** me = mv->mEnd;
                 if (mp != me) {
                     do {
-                        Vec3_s00ca_cf40* a2 = PosOf(this);
+                        RwVector3* a2 = PosOf(this);
                         char* sp = (char*)*mp + 0x34;
-                        Vec3_s00ca_cf40* b2 = PosOf(sp);
+                        RwVector3* b2 = PosOf(sp);
                         if (DistZYX(a2, b2) < range)
                             AddUnique(&mNear, sp);
                         ++mp;
@@ -6560,9 +6554,9 @@ void Agent34::Update()
                 void** ae = t->mAgentsEnd;
                 if (ap != ae) {
                     do {
-                        Vec3_s00ca_cf40* a2 = PosOf(this);
+                        RwVector3* a2 = PosOf(this);
                         char* sp = (char*)*ap + 0x34;
-                        Vec3_s00ca_cf40* b2 = PosOf(sp);
+                        RwVector3* b2 = PosOf(sp);
                         if (DistZYX(a2, b2) < range)
                             AddUnique(&mNear, sp);
                         ++ap;
@@ -6691,11 +6685,11 @@ void SimPanelReset(SimPanel* panel)
 }
 
 // @ 0x00cadb90
-extern "C" void ScaleNormalizedVec(Vec3_s00ca_cf40* out, const Vec3_s00ca_cf40* v, NormCtx* ctx) throw(...)
+extern "C" void ScaleNormalizedVec(RwVector3* out, const RwVector3* v, NormCtx* ctx) throw(...)
 {
     float scale = ctx->GetScale(*v);
     float inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + kNormalizeEps);
-    Vec3_s00ca_cf40 dir;
+    RwVector3 dir;
     dir.x = v->x * inv;
     dir.y = v->y * inv;
     dir.z = v->z * inv;
@@ -6705,7 +6699,7 @@ extern "C" void ScaleNormalizedVec(Vec3_s00ca_cf40* out, const Vec3_s00ca_cf40* 
 }
 
 // @ 0x00cadc20
-bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const Vec3_s00ca_cf40* target, SimSpawnSrc* src)
+bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const RwVector3* target, SimSpawnSrc* src)
 {
     if (src->mpBegin != src->mpEnd)
         return true;
@@ -6745,7 +6739,7 @@ extern "C" void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, boo
     if (b->mTimer2 <= DAT_013eb8a0)
         return;
 
-    Vec3_s00ca_cf40 dir;
+    RwVector3 dir;
     ScaleNormalizedVec(&dir, &b->mDir, a);
     b->mDir = dir;
     if (b->mTimer2 <= kPathTwo)
@@ -6758,11 +6752,11 @@ extern "C" void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, boo
     }
 
     float k = a->mSub.GetPathScale();
-    Vec3_s00ca_cf40 tmp;
+    RwVector3 tmp;
     tmp.x = b->mVel.x * k + b->mDir.x;
     tmp.y = b->mVel.y * k + b->mDir.y;
     tmp.z = b->mVel.z * k + b->mDir.z;
-    const Vec3_s00ca_cf40* pos = a->mSub.GetPos();
+    const RwVector3* pos = a->mSub.GetPos();
     tmp.x -= pos->x;
     tmp.y -= pos->y;
     tmp.z -= pos->z;
@@ -6997,7 +6991,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
             void* u = FUN_00cb1210(world);
             SimPanelReset((SimPanel*)u);
             world->mFlags2a4 &= 0xfffffff4u;
-            if (!SimTrySpawn((SimSpawnOut*)obj, (SimObjA*)world, (Vec3_s00ca_cf40 const*)pos, (SimSpawnSrc*)p))
+            if (!SimTrySpawn((SimSpawnOut*)obj, (SimObjA*)world, (RwVector3 const*)pos, (SimSpawnSrc*)p))
                 return;
         }
 

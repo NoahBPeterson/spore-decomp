@@ -252,7 +252,7 @@ struct Vec8 {
     Vec8* Init(unsigned n, const float* value);
     void* Alloc(unsigned n, const void* x);   // 0x006a40a0 (external)
 };
-struct E208 { int32_t a; int32_t b; int16_t c; char rest[0x1fe]; };
+struct E208 { int32_t a; int32_t b; int16_t c; char rest[0x1fe]; E208() : a(-1), b(-1), c(0) {} };
 struct E12 { uint32_t x, y, z; };
 struct Vec10 {
     void* begin; void* end; void* cap;
@@ -944,6 +944,7 @@ struct HMap {
     uint32_t EraseKey(const unsigned __int64* key);     // 0x006a43b0
     HIter* Erase(HIter* ret, HIter pos);                // 0x006a4450 (hidden return slot pushed explicitly)
     void ClearBuckets(void** b, uint32_t n);       // 0x042a7b0 (thiscall)
+    HIter end() const { HIter it; it.node = mpBuckets[mnBucketCount]; it.bucket = &mpBuckets[mnBucketCount]; return it; }
 };
 struct HashMapKey8 {
     void* operator[](const void* key);                 // 0x0041cd60
@@ -1223,9 +1224,10 @@ void cPropertyListCommand::OnEndParse(bool bFailed)
         ++mPropList.mpObject->mModificationCount;
         EA::ResourceMan::Manager* pManager = GetManager();
         EA::AutoRefCount<SP::cPropertyList> existing;
-        if (pManager->GetLoadedResource(mPropList.mpObject->mKey, (EA::ResourceMan::Resource**)&existing.mpObject))
+        SP::cPropertyList* pList = mPropList.mpObject;
+        if (pManager->GetLoadedResource(pList->mKey, (EA::ResourceMan::Resource**)&existing.mpObject))
             FUN_006ad050((int*)existing.mpObject);
-        FUN_006ad010((int*)mPropList.mpObject);
+        FUN_006ad010((int*)mPropList.get());
     }
     mPropList.Reset();
 }
@@ -1371,9 +1373,9 @@ bool cPropertyManager::HasPropertyList(unsigned int instanceID, unsigned int gro
     if (iter.node != lists->mpBuckets[lists->mnBucketCount])
         return static_cast<HNode*>(iter.node)->mpValue != 0;
     Key key;
-    key.mInstance = instanceID;
     key.mType = 0xb1b104;
     key.mGroup = groupID;
+    key.mInstance = instanceID;
     return mResourceManager->GetResource(key, 0, 0, 0, 0, 0);
 }
 
@@ -1381,16 +1383,15 @@ bool cPropertyManager::HasPropertyList(unsigned int instanceID, unsigned int gro
 bool cPropertyManagerOps::AnyPropertyListInUse(int count, const Key* keys)
 {
     HMap* lists = (HMap*)&mPropertyLists;
-    void* endNode = lists->mpBuckets[lists->mnBucketCount];
+    const HIter endIt = lists->end();
     for (int i = 0; i < count; ++i, ++keys) {
         unsigned __int64 key64 = (unsigned __int64)keys->mInstance | ((unsigned __int64)keys->mGroup << 32);
         HIter iter;
         lists->Find2(&iter, &key64);
-        if (iter.node != endNode) {
+        if (iter.node != endIt.node) {
             PropertyListRefView* list = static_cast<PropertyListRefView*>(static_cast<HNode*>(iter.node)->mpValue);
             if (list) {
-                long refs = _InterlockedExchangeAdd(&list->mRefCount, 0);
-                if (((refs >> 1) - 1) > 1)
+                if (((_InterlockedExchangeAdd(&list->mRefCount, 0) >> 1) - 1) > 1)
                     return true;
             }
         }
@@ -1445,18 +1446,19 @@ uint32_t HMap::EraseKey(const unsigned __int64* key)
 // @ 0x006a4450
 HIter* HMap::Erase(HIter* ret, HIter pos)
 {
-    HNode* node = static_cast<HNode*>(pos.node);
+    HNode* next = static_cast<HNode*>(pos.node)->mpNext;
     ret->bucket = pos.bucket;
-    ret->node = node->mpNext;
+    ret->node = next;
     while (!ret->node) {
         ++ret->bucket;
         ret->node = *ret->bucket;
     }
     HNode** pBucket = (HNode**)pos.bucket;
-    if (*pBucket == node) {
-        *pBucket = node->mpNext;
+    HNode* prev = *pBucket;
+    HNode* node = static_cast<HNode*>(pos.node);
+    if (prev == node) {
+        *pBucket = prev->mpNext;
     } else {
-        HNode* prev = *pBucket;
         HNode* cur = prev->mpNext;
         while (cur != node) {
             prev = cur;
@@ -1464,26 +1466,17 @@ HIter* HMap::Erase(HIter* ret, HIter pos)
         }
         prev->mpNext = cur->mpNext;
     }
-    if (node->mpValue)
-        static_cast<IReleasable*>(node->mpValue)->Release();
+    IReleasable* value = static_cast<IReleasable*>(node->mpValue);
+    if (value)
+        value->Release();
     operator delete[](node);
     --mnElementCount;
     return ret;
 }
 
 // @ 0x006a44d0
-Vec208* Vec208::Init(unsigned n, const void* alloc)
+static inline void FillN208(char* p, unsigned cnt, const E208& v)
 {
-    (void)alloc;
-    char* p = n ? (char*)operator new[](n * 0x208, "App", 0, 0, kAllocPath, 0xd1) : 0;
-    cap = p + n * 0x208;
-    E208 v;
-    v.a = -1;
-    v.b = -1;
-    begin = p;
-    end = p;
-    v.c = 0;
-    unsigned cnt = n;
     if (cnt > 0) {
         do {
             if (p)
@@ -1492,6 +1485,15 @@ Vec208* Vec208::Init(unsigned n, const void* alloc)
             p += 0x208;
         } while (cnt > 0);
     }
+}
+Vec208* Vec208::Init(unsigned n, const void* alloc)
+{
+    (void)alloc;
+    char* p = n ? (char*)operator new[](n * 0x208, "App", 0, 0, kAllocPath, 0xd1) : 0;
+    begin = p;
+    end = p;
+    cap = p + n * 0x208;
+    FillN208(p, n, E208());
     end = (char*)begin + n * 0x208;
     return this;
 }
@@ -2447,7 +2449,7 @@ void SP::cPropertyManager::PreloadPropertyLists()
     }
 }
 
-// @ 0x006a8340
+// @ 0x006a8340 ??AMapNameToID@@QAEAAHABUString8Local@@@Z
 int& MapNameToID::operator[](const String8Local& key)
 {
     IDInsRes iter;

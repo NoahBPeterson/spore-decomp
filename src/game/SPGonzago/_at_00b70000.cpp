@@ -46,6 +46,7 @@ extern "C" char g_13ebb38[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainEditor.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cTerrainSphere;
 class PieWindow;
 class cListIterator;
@@ -316,8 +317,7 @@ int gPoolCounter = 119;             // 0x0156b380
 extern const char kPoolName[] = "Simulator/cObjectPool";       // 0x01464f9c "Simulator/cObjectPool"
 extern unsigned gMessageIds[8];                          // 0x01465004
 extern float gTune_0156b390, gTune_0156b394, gTune_0156b398;
-struct Vec3f_s00b7_1a60 { float x, y, z; };
-Vec3f_s00b7_1a60 gVec_016880d4;
+RwVector3 gVec_016880d4;
 extern float gTune_0156b39c, gTune_0156b3a0, gTune_0156b3a4, gTune_0156b3a8;
 extern float gEps13ec4b8;    // 0x013ec4b8  (1e-8f)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -506,7 +506,7 @@ struct cModeTuning {
     float  mField5480;               // +0x5480
     float  mField5484;               // +0x5484
     float  mField5488;               // +0x5488
-    Vec3f_s00b7_1a60 mField548c;     // +0x548c
+    RwVector3 mField548c;     // +0x548c
     float mField5498;                // +0x5498
     float mField549c;                // +0x549c
     float mField54a0;                // +0x54a0

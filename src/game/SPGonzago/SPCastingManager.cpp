@@ -858,22 +858,37 @@ void StrWriter::Free()
     }
 }
 
+// eastl::basic_string helpers, as retail's /Od AppendN inlines them
+namespace ws {
+template <typename T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+inline uint32_t NewCapacity(uint32_t cap) { return cap > 8 ? cap * 2 : 8; }
+inline void FillN(uint16_t* pFirst, const uint32_t& n, const uint16_t& c)
+{
+    uint16_t* pCur = pFirst;
+    uint16_t* pEnd = pFirst + n;
+    while (pCur < pEnd) {
+        *pCur = c;
+        ++pCur;
+    }
+}
+inline void FillNPtr(uint16_t* first, uint32_t n, const uint16_t& c)
+{
+    FillN(first, n, c);
+}
+}  // namespace ws
 // @ 0x004c1ff0
 namespace eastl {
 WideFixedStr_s004c_10e0* WideFixedStr_s004c_10e0::AppendN(uint32_t n, uint16_t c)
 {
     const uint32_t nSize = (uint32_t)(mpEnd - mpBegin);
     const uint32_t nCapacity = (uint32_t)(mpCapacity - mpBegin) - 1;
-    if (nCapacity < nSize + n) {
+    if ((nSize + n) > nCapacity) {
         const uint32_t nRequired = nSize + n;
-        const uint32_t nGrowSize = (nCapacity < 9) ? 8 : nCapacity * 2;
-        ((eastl::WideFixedStr*)this)->EnsureCapacity(nGrowSize < nRequired ? nRequired : nGrowSize);
+        const uint32_t nGrowSize = ws::NewCapacity(nCapacity);
+        ((eastl::WideFixedStr*)this)->EnsureCapacity(ws::Max(nGrowSize, nRequired));
     }
-    if (n != 0) {
-        uint16_t* p = mpEnd + 1;
-        uint16_t* const pEnd = p + n - 1;
-        for (; p < pEnd; ++p)
-            *p = c;
+    if (n > 0) {
+        ws::FillNPtr(mpEnd + 1, n - 1, c);
         *mpEnd = c;
         mpEnd += n;
         *mpEnd = 0;
@@ -923,44 +938,58 @@ struct FixedUIntVec {
 uint32_t* __cdecl FUN_00511f70(const uint32_t* first, const uint32_t* last, uint32_t* dest);  // 0x00511f70 (uninitialized copy)
 extern "C" void* __cdecl memcpy(void* pDest, const void* pSrc, size_t n);                   // 0x011e0744
 
+// eastl::vector<uint32_t> operator= helpers, as retail's /Od body inlines them
+namespace fv {
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+inline void copy(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memcpy(result, first, (size_t)((const char*)last - (const char*)first));
+}
+inline uint32_t* copy_ret(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    return (uint32_t*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+inline void destruct(uint32_t* first, uint32_t* last)
+{
+    for (; first < last; ++first) {
+    }
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+inline void DoFree(FixedUIntVec* v, uint32_t* p, uint32_t n)
+{
+    if (p && (p != v->mpInlineBuffer))
+        FreeBlock(p, n * sizeof(uint32_t));
+}
+}  // namespace fv
 // @ 0x004c2740
 FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
 {
     if (&other != this) {
-        uint32_t n = (uint32_t)(other.mpEnd - other.mpBegin);
+        const uint32_t n = (uint32_t)(other.mpEnd - other.mpBegin);
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            uint32_t* pNew = FUN_0042e5b0(n, other.mpBegin, other.mpEnd);
-            for (uint32_t* p = mpBegin; p < mpEnd; ++p) {
-            }
-            uint32_t oldCapacity = (uint32_t)(mpCapacity - mpBegin);
-            uint32_t* pOld = mpBegin;
-            if (pOld && pOld != mpInlineBuffer) {
-                uint32_t* pFree = pOld;
-                operator delete[](pFree);
-            }
-            (void)oldCapacity;
-            mpBegin = pNew;
+            uint32_t* const pNewData = FUN_0042e5b0(n, other.mpBegin, other.mpEnd);
+            fv::ScratchSlots<13>();
+            fv::destruct(mpBegin, mpEnd);
+            fv::DoFree(this, mpBegin, (uint32_t)(mpCapacity - mpBegin));
+            mpBegin = pNewData;
             mpCapacity = mpBegin + n;
         } else if (n > (uint32_t)(mpEnd - mpBegin)) {
-            // copy what fits over the live elements, construct the rest at the end
-            uint32_t* pDest = mpBegin;
-            uint32_t* pSplit = other.mpBegin + (mpEnd - mpBegin);
-            uint32_t* pFirst = other.mpBegin;
-            char bTrivialA = 0, bTrivialB = 0, bTrivialC = 1;
-            memcpy(pDest, pFirst, (char*)pSplit - (char*)pFirst);
+            fv::copy(other.mpBegin, other.mpBegin + (mpEnd - mpBegin), mpBegin);
             FUN_00511f70(other.mpBegin + (mpEnd - mpBegin), other.mpEnd, mpEnd);
-            (void)bTrivialA; (void)bTrivialB; (void)bTrivialC;
+            fv::ScratchSlots<17>();
         } else {
-            // everything fits: copy over the front, destroy the surplus
-            uint32_t* pDest = mpBegin;
-            uint32_t* pLast = other.mpEnd;
-            uint32_t* pFirst = other.mpBegin;
-            char bTrivialA = 0, bTrivialB = 0, bTrivialC = 1;
-            uint32_t count = (uint32_t)(pLast - pFirst);
-            uint32_t* pNewEnd = (uint32_t*)memcpy(pDest, pFirst, (char*)pLast - (char*)pFirst) + count;
-            for (uint32_t* p = pNewEnd; p < mpEnd; ++p) {
-            }
-            (void)bTrivialA; (void)bTrivialB; (void)bTrivialC;
+            uint32_t* const pNewEnd = fv::copy_ret(other.mpBegin, other.mpEnd, mpBegin);
+            fv::destruct(pNewEnd, mpEnd);
         }
         mpEnd = mpBegin + n;
     }

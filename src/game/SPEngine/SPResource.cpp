@@ -84,10 +84,13 @@ struct RegTable {                           // eastl hashtable at Registry+0xc
     uint32_t bucketCount;                   // +8
     int count;                              // +0xc
     char pad1[0x1c];
-    void* freelist;                         // +0x2c
+    struct Alloc {
+        void* freelist;                     // +0x2c
+        __forceinline void deallocate(void* p) { *(void**)p = freelist; freelist = p; }
+    } mAllocator;
     void find(RegIter* out, const uint32_t* key);                     // 0x00833840
     void insert(RegIter* out, RegPair* pr, bool b);                   // 0x006ac4f0
-    RegIter* erase(RegIter* out, RegIter it);                         // 0x006aca20
+    RegIter erase(RegIter it);                                        // 0x006aca20
 };
 struct RWSpinLock {                         // at Registry+0x48
     long state;                             // +0 (bit0 = writer, +2 per reader)
@@ -240,11 +243,49 @@ bool __fastcall FUN_006abee0(char* self)
     return true;
 }
 
+// A ticket reader/writer spin lock: mWord counts readers in steps of 2 with bit 0 as the
+// writer flag; mNextTicket/mServing order writers; mSpinCount pauses before yielding.
+struct cTicketSpinLockTime { int64_t mTime; };
+extern const cTicketSpinLockTime kTicketSpinYield;      // 0x014093b0
+void TicketSpinSleep(const cTicketSpinLockTime& t);     // 0x00921df0
+struct cTicketAtomic {                                  // EA::Thread::AtomicInt32
+    volatile long mValue;
+    long GetValue() const { return mValue; }
+    long Add(long n) { return _InterlockedExchangeAdd(&mValue, n) + n; }
+};
+struct cTicketSpinLock {
+    cTicketAtomic mWord;                                // +0x00
+    cTicketAtomic mNextTicket;                          // +0x04
+    cTicketAtomic mServing;                             // +0x08
+    int mSpinCount;                                     // +0x0c
+    void ReadLock();
+};
+
 // @ 0x006abf20
-void FUN_006abf20(void* self)
+// Waits until no writer is queued, registers as a reader, then waits out an active writer.
+void cTicketSpinLock::ReadLock()
 {
-    // TODO(partial): spin-wait / atomic retire queue.
-    (void)self;
+    int spin = mSpinCount;
+    while (mNextTicket.GetValue() != mServing.GetValue()) {
+        if (spin > 0) {
+            --spin;
+            _mm_pause();
+        } else {
+            spin = mSpinCount;
+            TicketSpinSleep(kTicketSpinYield);
+        }
+    }
+    mWord.Add(2);
+    spin = mSpinCount;
+    while ((mWord.GetValue() & 1) != 0) {
+        if (spin > 0) {
+            --spin;
+            _mm_pause();
+        } else {
+            spin = mSpinCount;
+            TicketSpinSleep(kTicketSpinYield);
+        }
+    }
 }
 
 // @ 0x006abfa0
@@ -308,19 +349,99 @@ void FUN_006ac140(void* self)
     (void)self;
 }
 
+// Resource hash table on a fixed-size node pool: hash_map<ResourceKey, intrusive_ptr<IResource>>.
+struct ResHashObj_6ac260 { virtual void AddRef(); };
+struct ResHashKey_6ac260 { uint32_t mInstance; uint32_t mType; uint32_t mGroup; };
+struct ResHashValue_6ac260 {
+    ResHashKey_6ac260 first;
+    ResHashObj_6ac260* second;
+    ResHashValue_6ac260(const ResHashValue_6ac260& o) : first(o.first), second(o.second) { if (second) second->AddRef(); }
+    static void* operator new(size_t, void* p) throw() { return p; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct ResHashNode_6ac260 {
+    ResHashValue_6ac260 mValue;                         // +0x00
+    ResHashNode_6ac260* mpNext;                         // +0x10
+};
+struct ResHashPool_6ac260 : public EA::Allocator::FixedAllocatorBase {
+    // EA::Allocator::FixedAllocatorBase::Malloc: take a free chunk, or grow by one core block and retry.
+    void* Allocate()
+    {
+        do {
+            if (mpHeadChunk) {
+                Chunk* const pChunk = mpHeadChunk;
+                mpHeadChunk = pChunk->mpNext;
+                return pChunk;
+            }
+        } while (AddCore(0, 0));
+        return 0;
+    }
+};
+// The table's allocator: a FixedAllocatorBase pool behind an EASTL allocator interface.
+struct ResHashAllocator_6ac260 {
+    ResHashPool_6ac260 mPool;
+    // A zero-size request gets no node; every other size is one pool object.
+    void* allocate(size_t n, int flags = 0) { (void)flags; return n ? mPool.Allocate() : 0; }
+    // The out-of-line allocate: up to the object size from the pool, larger from the heap.
+    void* AllocateAny(size_t n, int flags = 0);   // 0x006abe50
+    // Gives a block back: pool-sized blocks return to the pool's free list, larger ones to the heap.
+    void deallocate(void* p, size_t n)
+    {
+        if (n <= 0x14) {
+            ((EA::Allocator::FixedAllocatorBase::Chunk*)p)->mpNext = mPool.mpHeadChunk;
+            mPool.mpHeadChunk = (EA::Allocator::FixedAllocatorBase::Chunk*)p;
+        } else {
+            operator delete[](p);
+        }
+    }
+};
+struct ResHashTable_6ac260 {
+    uint8_t pad000[0x04];                               // +0x00 .. +0x03
+    ResHashNode_6ac260** mpBucketArray;                 // +0x04
+    uint32_t mnBucketCount;                             // +0x08
+    uint8_t pad00c[0x1c - 0x0c];                        // +0x0c .. +0x1b
+    ResHashAllocator_6ac260 mAllocator;                 // +0x1c
+    ResHashNode_6ac260* DoAllocateNode(const ResHashValue_6ac260& value);
+    void DoRehash(uint32_t nNewBucketCount);
+    ResHashNode_6ac260** DoAllocateBuckets(uint32_t n)
+    {
+        ResHashNode_6ac260** const pBucketArray = (ResHashNode_6ac260**)mAllocator.AllocateAny((n + 1) * sizeof(void*), 0);
+        memset(pBucketArray, 0, n * sizeof(void*));
+        pBucketArray[n] = (ResHashNode_6ac260*)(uintptr_t)~0;
+        return pBucketArray;
+    }
+    void DoFreeBuckets(ResHashNode_6ac260** pBucketArray, uint32_t n)
+    {
+        if (n > 1)
+            mAllocator.deallocate(pBucketArray, (n + 1) * sizeof(void*));
+    }
+};
+
 // @ 0x006ac260
-void* FUN_006ac260(void* self, void* value)
+ResHashNode_6ac260* ResHashTable_6ac260::DoAllocateNode(const ResHashValue_6ac260& value)
 {
-    // TODO(partial): fixed-allocator node allocation + value copy.
-    (void)self; (void)value;
-    return 0;
+    ResHashNode_6ac260* const pNode = (ResHashNode_6ac260*)mAllocator.allocate(sizeof(ResHashNode_6ac260));
+    new (&pNode->mValue) ResHashValue_6ac260(value);
+    pNode->mpNext = 0;
+    return pNode;
 }
 
 // @ 0x006ac2f0
-void FUN_006ac2f0(void* self, void* a2, void* a3)
+void ResHashTable_6ac260::DoRehash(uint32_t nNewBucketCount)
 {
-    // TODO(partial): fixed-allocator node init loop.
-    (void)self; (void)a2; (void)a3;
+    ResHashNode_6ac260** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        ResHashNode_6ac260* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = (pNode->mValue.first.mGroup ^ pNode->mValue.first.mInstance) % nNewBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
+        }
+    }
+    DoFreeBuckets(mpBucketArray, mnBucketCount);
+    mnBucketCount = nNewBucketCount;
+    mpBucketArray = pBucketArray;
 }
 
 // List node creation (0x006ac3c0): allocate a 0xc-byte node and copy the resource ref (AddRef'd) into its value.
@@ -490,34 +611,31 @@ int Registry::Enumerate(void* list, IFilter* f)
 }
 
 // @ 0x006aca20
-RegIter* RegTable::erase(RegIter* out, RegIter it)
+RegIter RegTable::erase(RegIter it)
 {
+    RegIter iNext;
+    iNext.bucket = it.bucket;
+    iNext.node = it.node->next;
+    while (!iNext.node)
+        iNext.node = *++iNext.bucket;
     RegNode* node = it.node;
-    RegNode** bucket = it.bucket;
-    // advance to the next element
-    out->bucket = bucket;
-    out->node = node->next;
-    while (!out->node) {
-        out->bucket++;
-        out->node = *out->bucket;
-    }
-    RegNode* cur = *bucket;
+    RegNode* cur = *it.bucket;
     if (cur == node) {
-        *bucket = cur->next;
+        *it.bucket = cur->next;
     } else {
         RegNode* nx = cur->next;
         while (nx != node) {
             cur = nx;
-            nx = nx->next;
+            nx = cur->next;
         }
         cur->next = nx->next;
     }
-    if (node->value)
-        node->value->Release();
-    *(void**)node = freelist;
-    freelist = node;
+    IObj*& value = node->value;
+    if (value)
+        value->Release();
+    mAllocator.deallocate(node);
     count--;
-    return out;
+    return iNext;
 }
 
 // EASTL vector<8-byte POD>::DoInsertValues (shared COMDAT body), as a view.
@@ -683,8 +801,7 @@ bool Registry::Unregister(void* vkey, void* vobj)
             } else if (!obj || it.node->value == obj) {
                 old = it.node->value;
                 it.node->value = 0;
-                RegIter out;
-                table.erase(&out, it);
+                table.erase(it);
                 r = true;
                 if (old) {
                     cResourceBase* p = (cResourceBase*)old->Cast(0x355d6f5);

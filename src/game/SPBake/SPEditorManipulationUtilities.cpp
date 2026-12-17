@@ -576,9 +576,6 @@ extern void* g_tls_slot;                      // 0x016e4174
 extern void* g_vtbl_13ef554;
 extern void* g_vtbl_13ef534;
 extern void* g_vtbl_13ef55c;
-struct Vector3_s0049_56b0 {
-    float x, y, z;
-};
 struct MemMgr {
     virtual void m0();
     virtual void m1();
@@ -825,16 +822,13 @@ __forceinline hkVector4_s0049_56b0 ToHkVector4(const cSPVector3_s0049_56b0& v)
 // ---- items of slice s004956b0 end
 
 // ---- items of slice s00496300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s0049_6300 {
-    float x, y, z;
-};
-Vector3_s0049_6300* Vector3_Sub_s0049_6300(Vector3_s0049_6300* out, const Vector3_s0049_6300* a, const Vector3_s0049_6300* b);   // 0x0041db10
-Vector3_s0049_6300* Vector3_Add(Vector3_s0049_6300* out, const Vector3_s0049_6300* a, const Vector3_s0049_6300* b);   // 0x0041dc10
-Vector3_s0049_6300* Vector3_Mul(Vector3_s0049_6300* out, const Vector3_s0049_6300* v, const float* s);     // 0x0041dca0
-Vector3_s0049_6300* Vector3_Normalize_s0049_6300(Vector3_s0049_6300* out, const Vector3_s0049_6300* v);               // 0x00436ce0
-float    VectorLength(const Vector3_s0049_6300* v);                                  // 0x0040ae50
+rw::math::fpu::Vector3Template<float, 0>* Vector3_Sub_s0049_6300(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* a, const rw::math::fpu::Vector3Template<float, 0>* b);   // 0x0041db10
+rw::math::fpu::Vector3Template<float, 0>* Vector3_Add(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* a, const rw::math::fpu::Vector3Template<float, 0>* b);   // 0x0041dc10
+rw::math::fpu::Vector3Template<float, 0>* Vector3_Mul(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v, const float* s);     // 0x0041dca0
+rw::math::fpu::Vector3Template<float, 0>* Vector3_Normalize_s0049_6300(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v);               // 0x00436ce0
+float    VectorLength(const rw::math::fpu::Vector3Template<float, 0>* v);                                  // 0x0040ae50
 void* GetBoneForHandle(void* h);                                          // 0x004aa030
-void     FUN_004a02b0(void* blk, Vector3_s0049_6300 a, Vector3_s0049_6300 b);                   // 0x004a02b0
+void     FUN_004a02b0(void* blk, rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b);                   // 0x004a02b0
 struct Bone {
     virtual void v0();
     virtual void v1();
@@ -857,23 +851,23 @@ struct HolderA {
     void* Get();                          // 0x0047e6c0
 };
 struct BBox_s0049_6300 {
-    Vector3_s0049_6300 mMin;                         // +0x00
-    Vector3_s0049_6300 mMax;                         // +0x0c
+    rw::math::fpu::Vector3Template<float, 0> mMin;                         // +0x00
+    rw::math::fpu::Vector3Template<float, 0> mMax;                         // +0x0c
 };
 struct Block_s0049_6300 {
     char pad00[0x48];
-    Vector3_s0049_6300 mPos48;                       // +0x48 (mPos48.z is +0x50)
+    rw::math::fpu::Vector3Template<float, 0> mPos48;                       // +0x48 (mPos48.z is +0x50)
     char pad54[0x1d8 - 0x54];
     float mF1d8;                          // +0x1d8
     char pad1dc[0x3f4 - 0x1dc];
-    Vector3_s0049_6300 mVec3f4;                      // +0x3f4
-    Vector3_s0049_6300 mVec400;                      // +0x400
+    rw::math::fpu::Vector3Template<float, 0> mVec3f4;                      // +0x3f4
+    rw::math::fpu::Vector3Template<float, 0> mVec400;                      // +0x400
     char pad40c[0xdc8 - 0x40c];
     uint32_t mBitsDc8;                    // +0xdc8
 
     BBox_s0049_6300* GetBBox(BBox_s0049_6300* out, int a, bool b, int* c);        // 0x0044ae00
-    void  SetPosition(const Vector3_s0049_6300& v, bool b);            // 0x00448e90
-    Vector3_s0049_6300* F3e080(Vector3_s0049_6300* out);                          // 0x0043e080
+    void  SetPosition(const rw::math::fpu::Vector3Template<float, 0>& v, bool b);            // 0x00448e90
+    rw::math::fpu::Vector3Template<float, 0>* F3e080(rw::math::fpu::Vector3Template<float, 0>* out);                          // 0x0043e080
     void* F_43c1a0();                                       // 0x0043c1a0
     bool  F_43c450(void* handle, float a, float* b, bool c); // 0x0043c450
     void  F_449ce0();                                       // 0x00449ce0
@@ -4198,7 +4192,7 @@ struct Vector3_s0043_7b00 {
     void Assign(const Vector3_s0043_7b00& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct Matrix3_s0043_7b00 { float m[3][3]; };
-struct V3_s0043_7b00 { float x, y, z; };   // POD triple
+   // POD triple
 Vector3_s0043_7b00 operator-(const Vector3_s0043_7b00& a, const Vector3_s0043_7b00& b);   // 0x0041db10
 Vector3_s0043_7b00 operator*(const Vector3_s0043_7b00& a, const float& s);     // 0x0041dca0
 Vector3_s0043_7b00 operator+(const Vector3_s0043_7b00& a, const Vector3_s0043_7b00& b);   // 0x0041dc10
@@ -4246,7 +4240,7 @@ struct Entity_s0043_7b00 {
     void Attach(struct Tracker_s0043_7b00* t);       // 0x00438700
 };
 struct Target;
-struct Vec3List { V3_s0043_7b00* b; V3_s0043_7b00* e; V3_s0043_7b00* c; bool IsEmpty(); };   // 0x00526430
+struct Vec3List { rw::math::fpu::Vector3Template<float, 0>* b; rw::math::fpu::Vector3Template<float, 0>* e; rw::math::fpu::Vector3Template<float, 0>* c; bool IsEmpty(); };   // 0x00526430
 struct Cont { Cont(const SocketAllocTag& a); int x, y; };    // 0x00429360
 struct QueryBase {
     int a, b, c;
@@ -8420,8 +8414,8 @@ int* D961::Find(int* out, int key)
 // @ 0x004961d0
 struct SavedTransformBlock {
     char pad0[0x48];
-    Vector3_s0049_56b0 mPosition;               // +0x48
-    Vector3_s0049_56b0 mSavedPosition;          // +0x54
+    rw::math::fpu::Vector3Template<float, 0> mPosition;               // +0x48
+    rw::math::fpu::Vector3Template<float, 0> mSavedPosition;          // +0x54
     float mMatrix60[9];                         // +0x60
     float mSavedMatrix84[9];                    // +0x84
     float mMatrixA8[9];                         // +0xa8
@@ -8454,9 +8448,9 @@ void FUN_004961d0(SavedTransformBlock* save, SavedBlockVec* vec)
 }
 
 // @ 0x00496300
-bool FUN_00496300(Block_s0049_6300* blk, BlockList_s0049_6300* list, uint32_t u10, uint32_t u14, uint32_t u18, Vector3_s0049_6300 posA, Vector3_s0049_6300 posB, bool flag)
+bool FUN_00496300(Block_s0049_6300* blk, BlockList_s0049_6300* list, uint32_t u10, uint32_t u14, uint32_t u18, rw::math::fpu::Vector3Template<float, 0> posA, rw::math::fpu::Vector3Template<float, 0> posB, bool flag)
 {
-    Vector3_s0049_6300 rel;
+    rw::math::fpu::Vector3Template<float, 0> rel;
     Vector3_Sub_s0049_6300(&rel, &blk->mPos48, &posB);
     bool placed = false;
     int count = (int)(list->mpEnd - list->mpBegin);
@@ -8477,23 +8471,23 @@ bool FUN_00496300(Block_s0049_6300* blk, BlockList_s0049_6300* list, uint32_t u1
         }
         if (bestY < -0.0001f) {
             float k = -1.0f;
-            Vector3_s0049_6300 t;
+            rw::math::fpu::Vector3Template<float, 0> t;
             Vector3_Mul(&t, &posA, &k);
             float scale = -bestY / t.z;
-            Vector3_s0049_6300 t2;
+            rw::math::fpu::Vector3Template<float, 0> t2;
             Vector3_Mul(&t2, &t, &scale);
-            Vector3_s0049_6300 r2;
+            rw::math::fpu::Vector3Template<float, 0> r2;
             Vector3_Add(&r2, &rel, &t2);
             rel = r2;
             placed = true;
         }
     }
-    Vector3_s0049_6300 p;
+    rw::math::fpu::Vector3Template<float, 0> p;
     Vector3_Add(&p, &posB, &rel);
     blk->SetPosition(p, true);
     for (int i = 0; i < count; i++) {
         Block_s0049_6300* b = list->mpBegin[i];
-        Vector3_s0049_6300 np;
+        rw::math::fpu::Vector3Template<float, 0> np;
         Vector3_Add(&np, &b->mPos48, &rel);
         b->SetPosition(np, true);
     }
@@ -8509,11 +8503,11 @@ float FUN_00496760(Block_s0049_6300* p, float target, char flag)
         return -1.0f;
 
     float f = p->mF1d8;
-    Vector3_s0049_6300 ta;
+    rw::math::fpu::Vector3Template<float, 0> ta;
     Vector3_Mul(&ta, &p->mVec3f4, &f);
     float lenA = VectorLength(&ta);
 
-    Vector3_s0049_6300 tb;
+    rw::math::fpu::Vector3Template<float, 0> tb;
     Vector3_Mul(&tb, &p->mVec400, &f);
     float lenB = VectorLength(&tb);
 
@@ -8522,18 +8516,18 @@ float FUN_00496760(Block_s0049_6300* p, float target, char flag)
         ratio = 0.0f;
     float len = (lenB - lenA) * ratio + lenA;
 
-    Vector3_s0049_6300 buf;
-    Vector3_s0049_6300* e = p->F3e080(&buf);
-    Vector3_s0049_6300 nrm;
+    rw::math::fpu::Vector3Template<float, 0> buf;
+    rw::math::fpu::Vector3Template<float, 0>* e = p->F3e080(&buf);
+    rw::math::fpu::Vector3Template<float, 0> nrm;
     Vector3_Normalize_s0049_6300(&nrm, e);
-    Vector3_s0049_6300 sc;
+    rw::math::fpu::Vector3Template<float, 0> sc;
     Vector3_Mul(&sc, &nrm, &len);
-    Vector3_s0049_6300 a1;
+    rw::math::fpu::Vector3Template<float, 0> a1;
     Vector3_Add(&a1, &sc, &p->mPos48);
 
-    Vector3_s0049_6300 buf2;
-    Vector3_s0049_6300* e2 = p->F3e080(&buf2);
-    Vector3_s0049_6300 a2;
+    rw::math::fpu::Vector3Template<float, 0> buf2;
+    rw::math::fpu::Vector3Template<float, 0>* e2 = p->F3e080(&buf2);
+    rw::math::fpu::Vector3Template<float, 0> a2;
     Vector3_Add(&a2, e2, &p->mPos48);
 
     void* handle = p->F_43c1a0();
@@ -8572,7 +8566,7 @@ int FUN_00496bb0(char* p, float f)
     struct H {
         static __forceinline int Get3e0(int c) { return *(int*)(c + 0x3e0); }
         static __forceinline void* Get3ec(int c) { return *(void**)(c + 0x3ec); }
-        static __forceinline void Assign(Vector3_s0049_6300& d, const Vector3_s0049_6300* s) {
+        static __forceinline void Assign(rw::math::fpu::Vector3Template<float, 0>& d, const rw::math::fpu::Vector3Template<float, 0>* s) {
             d.x = s->x; d.y = s->y; d.z = s->z;
         }
     };
@@ -8585,10 +8579,10 @@ int FUN_00496bb0(char* p, float f)
         if (t != 0 && p != 0) {
             float len;
             float val;
-            Vector3_s0049_6300 d;
+            rw::math::fpu::Vector3Template<float, 0> d;
             {
-                Vector3_s0049_6300 tmp;
-                H::Assign(d, Vector3_Sub_s0049_6300(&tmp, (Vector3_s0049_6300*)(t + 0xc), (Vector3_s0049_6300*)(p + 0xc)));
+                rw::math::fpu::Vector3Template<float, 0> tmp;
+                H::Assign(d, Vector3_Sub_s0049_6300(&tmp, (rw::math::fpu::Vector3Template<float, 0>*)(t + 0xc), (rw::math::fpu::Vector3Template<float, 0>*)(p + 0xc)));
                 len = VectorLength(&d);
             }
             if (len < 0.01f) {

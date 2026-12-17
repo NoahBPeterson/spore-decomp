@@ -66,7 +66,7 @@ struct RefObj {
     virtual void AddRef();
     virtual void Release();
     int mnRefCount;
-    RefObj() { _InterlockedExchange((volatile long*)&mnRefCount, 0); }
+    RefObj() { volatile long* p = (volatile long*)&mnRefCount; _InterlockedExchange(p, 0); }
 };
 }
 namespace SP {
@@ -273,19 +273,43 @@ extern "C" int __cdecl GetCharacterAsUTF16(wchar16* dst, uint32_t dstCap, const 
     void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s006b6920 end
 
+#ifndef __PLACEMENT_NEW_INLINE
+#define __PLACEMENT_NEW_INLINE
+inline void* operator new(size_t, void* p) { return p; }
+inline void operator delete(void*, void*) {}
+#endif
+namespace ucp {
+struct P8 { int a, b; };
+struct FalseT { FalseT() {} };
+inline P8* CopyImpl(P8* first, P8* last, P8* dest, const FalseT&)
+{
+    for (; first != last; ++first, ++dest)
+        new (&*dest) P8(*first);
+    return dest;
+}
+inline P8* UninitCopy(P8* first, P8* last, P8* dest)
+{
+    const bool bHasTrivialCopy = false;
+    return CopyImpl(first, last, dest, FalseT());
+}
+inline void WalkImpl(P8* first, P8* last, P8* dest, const FalseT&)
+{
+    for (; first != last; ++first, ++dest) {}
+}
+inline void Walk(P8* first, P8* last, P8* dest)
+{
+    const bool bHasTrivialCopy = false;
+    WalkImpl(first, last, dest, FalseT());
+}
+}
+
 // @ 0x004554f0
 void* DoFreeNodes(void* first, void* last, void* dest)
 {
-    char* d = (char*)dest;
-    for (char* f = (char*)first; f != (char*)last; f += 8, d += 8) {
-        if (dest != 0) {
-            *(int*)(d + 0) = *(int*)(f + 0);
-            *(int*)(d + 4) = *(int*)(f + 4);
-        }
-    }
-    for (char* f = (char*)first; f != (char*)last; f += 8) {
-    }
-    return d;
+    using namespace ucp;
+    P8* result = UninitCopy((P8*)first, (P8*)last, (P8*)dest);
+    Walk((P8*)first, (P8*)last, (P8*)dest);
+    return result;
 }
 
 // @ 0x006b6540

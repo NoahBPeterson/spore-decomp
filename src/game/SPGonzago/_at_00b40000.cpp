@@ -43,6 +43,7 @@ extern float g_f1569648;   // 0x01569648
 #include "SP/GameMode.h"
 #include "SP/cObstacleManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
@@ -2328,8 +2329,7 @@ virtual void s3();
     virtual void  deallocate(void* p, int nbytes, int tag);     // slot 5 (+0x14)
 };
 extern hkMemoryManager* gMemoryManager;         // 0x016e4178
-struct Vector3_s00b4_ed50 { float x, y, z; };
-extern Vector3_s00b4_ed50 gPerpBase;                       // 0x0167ecf4
+extern RwVector3 gPerpBase;                       // 0x0167ecf4
 class hkWorld_s00b4_ed50 {
 public:
     char pad00[0x84];
@@ -2446,7 +2446,7 @@ struct PropHolder_s00b4_ed50 {
 };
 float __cdecl SP_GetPropertyFloat(void* set, unsigned int key, float def);      // 0x004e1c70
 int   __cdecl SP_GetPropertyChar(void* set, unsigned int key, int def);         // 0x004e1c30
-bool  __cdecl SP_GetPropertyAsVector3(void* set, unsigned int key, Vector3_s00b4_ed50* out);  // 0x006a1110
+bool  __cdecl SP_GetPropertyAsVector3(void* set, unsigned int key, RwVector3* out);  // 0x006a1110
 // ---- items of slice s00b4ed50 end
 
 // ---- items of slice s00b4fd80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7202,7 +7202,7 @@ void __stdcall FUN_00b4f420(ListenerArg* arg)
 }
 
 // @ 0x00b4f470
-hkPerpVectors* __cdecl FUN_00b4f470(const Vector3_s00b4_ed50* v)
+hkPerpVectors* __cdecl FUN_00b4f470(const RwVector3* v)
 {
     float w;
     float sx = gPerpBase.x, sy = gPerpBase.y, sz = gPerpBase.z;
@@ -7443,7 +7443,7 @@ void TableB::rehash(unsigned int n)
 // keeps the vector itself at the offset the original frame uses
 struct __declspec(align(16)) AlignedVectorSlot {
     float mPad;
-    Vector3_s00b4_ed50 mVec;
+    RwVector3 mVec;
 };
 
 // @ 0x00b4fc80
@@ -7458,7 +7458,7 @@ void __cdecl FUN_00b4fc80(PropHolder_s00b4_ed50* self, void* unused, void* props
     self->mPropD = SP_GetPropertyFloat(props, 0xc09b2ebf, self->mPropD);
     self->mFlag = (signed char)SP_GetPropertyChar(props, 0x57a59e5f, self->mFlag);
     _ReadWriteBarrier();
-    Vector3_s00b4_ed50* pv = &slot.mVec;
+    RwVector3* pv = &slot.mVec;
     bool ok = SP_GetPropertyAsVector3(props, 0xfc485e65, pv);
     if (ok) {
         self->mVecX = slot.mVec.x;
