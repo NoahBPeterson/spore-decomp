@@ -1034,14 +1034,18 @@ uint8_t SP::cCivilization_s00be_eb70::GetFlag484(int index)
 // @ 0x00befab0
 int SP::cCivilization_s00be_eb70::CountFlags()
 {
-    int n0 = 0, n1 = 0, n2 = 0, n3 = 0;
-    for (int i = 0; i < 3; ++i) {
-        n0 += mFlags484[i * 4 + 0] != 0;
-        n1 += mFlags484[i * 4 + 1] != 0;
-        n2 += mFlags484[i * 4 + 2] != 0;
-        n3 += mFlags484[i * 4 + 3] != 0;
+    int n0 = 0, n3 = 0, n2 = 0, n1 = 0;
+    const uint8_t* flags = mFlags484 + 1;
+    for (int remaining = 3; remaining; flags += 4, --remaining) {
+        n0 += flags[-1] != 0;
+        n1 += flags[0] != 0;
+        n2 += flags[1] != 0;
+        n3 += flags[2] != 0;
     }
-    return n0 + (n3 + n2 + n1);
+    n3 += n2;
+    n3 += n1;
+    n0 += n3;
+    return n0;
 }
 
 // @ 0x00bf0be0
