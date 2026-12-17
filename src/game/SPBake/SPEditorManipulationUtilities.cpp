@@ -5865,7 +5865,6 @@ Vector3_s0043_64a0::Vector3_s0043_64a0(float ax, float ay, float az) throw()
     z = az;
 }
 
-inline cSPVector3::cSPVector3(cSPVector3 const& o) { x = o.x; y = o.y; z = o.z; }       // retail copies the vector inline, component by component
 
 inline void AssignVector3(cSPVector3& dst, const cSPVector3& src)
 {
