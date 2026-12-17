@@ -12445,25 +12445,17 @@ template<> evector<cSPEditorPart*>::evector(uint32_t n, const uint32_t& allocato
 }  // namespace SP
 
 
+#include "eastl/memory.h"
 // eastl's inlined copy_backward / uninitialized_copy wrappers as retail's /Od body keeps them
 namespace SP {
 namespace wp_aa3c0 {
-struct copy_backward_impl {
-    template <typename T>
-    static T* do_copy(T* first, T* last, T* dest)
-    {
-        while (last != first)
-            *--dest = *--last;
-        return dest;
-    }
-};
 template <typename T>
 inline void CopyBackward(T* first, T* last, T* dest)
 {
     const bool bHasTrivialAssign = false;
     const bool bIsPointer = false;
     const bool bIsTrivial = false;
-    copy_backward_impl::do_copy(first, last, dest);
+    ::eastl::copy_backward_impl::do_copy(first, last, dest);
 }
 template <typename T>
 inline void WalkBack(T* first, T* last, T* dest)
