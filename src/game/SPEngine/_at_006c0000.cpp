@@ -471,94 +471,86 @@ void KeyPack::Assign(const u32* a, const u32* b, const u32* c, const u32* d)
     ((u32*)&v[3])[2] = d[2]; ((u32*)&v[3])[3] = d[3];
 }
 
+u32* InsertionSort6(u32* first, u32* last); // 0x006c27b0, the old view for the callers
+// the 24-byte sort/heap element: two 64-bit keys compared in order, then two payload words
+struct SortElem {
+    unsigned __int64 mKey0;
+    unsigned __int64 mKey1;
+    u32 mData0, mData1;
+    bool operator<(const SortElem& x) const { return mKey0 < x.mKey0 || (mKey0 == x.mKey0 && mKey1 < x.mKey1); }
+};
 // @ 0x006c27b0
-u32* InsertionSort6(u32* first, u32* last)
+void InsertionSort(SortElem* first, SortElem* last)
 {
-    if (first == last)
-        return last;
-    u32* cur = first + 6;
-    if (cur == last)
-        return last;
-    u32* hole;
-    do {
-        u32 k0 = cur[0], k1 = cur[1], k2 = cur[2], k3 = cur[3], k4 = cur[4], k5 = cur[5];
-        hole = cur;
-        while (hole != first) {
-            u32* prev = hole - 6;
-            if (!LESS6(k0, k1, k2, k3, prev))
-                break;
-            hole[0] = prev[0]; hole[1] = prev[1]; hole[2] = prev[2];
-            hole[3] = prev[3]; hole[4] = prev[4]; hole[5] = prev[5];
-            hole = prev;
+    // eastl::insertion_sort (eastl::less)
+    if (first != last) {
+        SortElem* iCurrent;
+        SortElem* iNext;
+        SortElem* iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const SortElem temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && (temp < *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        hole[0] = k0; hole[1] = k1; hole[2] = k2;
-        hole[3] = k3; hole[4] = k4; hole[5] = k5;
-        cur += 6;
-    } while (cur != last);
-    return hole;
+    }
 }
+
 
 // @ 0x006c28a0
-void InsertionSortOne(u32* first, u32* last)
+void InsertionSortSimple(SortElem* first, SortElem* last)
 {
-    if (first == last)
-        return;
-    u32 k0 = first[0], k1 = first[1], k2 = first[2], k3 = first[3], k4 = first[4], k5 = first[5];
-    u32* hole = first;
-    u32* prev = first - 6;
-    while (true) {
-        if (!KeyLess(prev, first) && !(first[0] == prev[0] && first[1] == prev[1] &&
-            (first[3] > prev[3] || (first[3] == prev[3] && first[2] >= prev[2]))))
-            break;
-        hole[0] = prev[0]; hole[1] = prev[1]; hole[2] = prev[2];
-        hole[3] = prev[3]; hole[4] = prev[4]; hole[5] = prev[5];
-        hole = prev;
-        prev -= 6;
+    // eastl unguarded insertion sort (eastl::less)
+    for (SortElem* i = first; i != last; ++i) {
+        SortElem* cur = i;
+        SortElem* next = i;
+        const SortElem value(*i);
+        for (--next; value < *next; --cur, --next)
+            *cur = *next;
+        *cur = value;
     }
-    hole[0] = k0; hole[1] = k1; hole[2] = k2;
-    hole[3] = k3; hole[4] = k4; hole[5] = k5;
 }
 
+
+u32* Median3(u32* a, u32* b, u32* c); // 0x006c2970, the old view for the callers
+// the 24-byte sort element; its operator< is KeyLess (0x006c26f0)
+struct KeyElem { u32 mKey[4]; u32 mData0, mData1; };
+inline bool operator<(const KeyElem& a, const KeyElem& b) { return KeyLess(a.mKey, b.mKey); }
 // @ 0x006c2970
-u32* Median3(u32* a, u32* b, u32* c)
+const KeyElem& Median(const KeyElem& a, const KeyElem& b, const KeyElem& c)
 {
-    bool (*const volatile keyLess)(const u32*, const u32*) = KeyLess;
-    if (KEY_LESS(a, b)) {
-        if (keyLess(b, c))
+    // eastl::median
+    if (a < b) {
+        if (b < c)
             return b;
-        if (keyLess(a, c))
+        else if (a < c)
             return c;
-        return a;
+        else
+            return a;
     }
-    if (keyLess(a, c))
+    else if (a < c)
         return a;
-    if (keyLess(b, c))
+    else if (b < c)
         return c;
     return b;
 }
 
+
+u32* SiftUp(u32* base, int lower, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k4, u32 k5); // 0x006c2a00, the old view for the caller below
 // @ 0x006c2a00
-u32* SiftUp(u32* base, int lower, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k4, u32 k5)
+void PromoteHeap(SortElem* first, int topPosition, int position, SortElem value)
 {
-// The key is compared through the macro that holds its dwords in scalars (as InsertionSort6 does), so it
-    // stays in its four argument slots instead of a local copy.
-    int i = pos;
-    int parent = (i - 1) >> 1;
-    while (i > lower) {
-        u32* p = base + parent * 6;
-        if (!LESS6(k0, k1, k2, k3, p))
-            break;
-        u32* d = base + i * 6;
-        d[0] = p[0]; d[1] = p[1]; d[2] = p[2];
-        d[3] = p[3]; d[4] = p[4]; d[5] = p[5];
-        i = parent;
-        parent = (i - 1) >> 1;
+    // eastl::promote_heap (eastl::less)
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && (*(first + parentPosition) < value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    u32* d = base + i * 6;
-    d[0] = k0; d[1] = k1; d[2] = k2;
-    d[3] = k3; d[4] = k4; d[5] = k5;
-    return d;
+    *(first + position) = value;
 }
+
 
 // @ 0x006c2ad0
 Rec16* Rec16::CopyFrom(const Rec16* src)
@@ -582,28 +574,23 @@ extern "C" Rec16* CopyRange_006c2b10(Rec16* first, Rec16* last, Rec16* out) thro
 }
 
 // @ 0x006c2bc0
-u32* SiftDown(u32* base, int lower, int count, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k4, u32 k5)
+void AdjustHeap(SortElem* first, int topPosition, int heapSize, int position, SortElem value)
 {
-    int child = pos * 2 + 2;
-    while (child < count) {
-        u32* c = base + child * 6;
-        u32* p = base + (child - 1) * 6;
-        if (KEY_LESS(c, p))
-            --child;
-        u32* s = base + child * 6;
-        u32* d = base + pos * 6;
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4]; d[5] = s[5];
-        pos = child;
-        child = pos * 2 + 2;
+    // eastl::adjust_heap (eastl::less)
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (*(first + childPosition) < *(first + (childPosition - 1)))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == count) {
-        u32* s = base + (child - 1) * 6;
-        u32* d = base + pos * 6;
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4]; d[5] = s[5];
-        pos = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    return SiftUp(base, lower, pos, k0, k1, k2, k3, k4, k5);
+    PromoteHeap(first, topPosition, position, value);
 }
+
 
 // @ 0x006c2cd0
 float* ScaleMatrixReversed(float* out, const float* m, float s)

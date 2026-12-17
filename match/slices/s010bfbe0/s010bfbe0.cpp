@@ -235,16 +235,19 @@ void hkConvexTranslateShape::calcStatistics(hkStatisticsCollector* c) const
     c->endObject();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x010bfeb0
 hkConvexTranslateShape::hkConvexTranslateShape(const hkConvexShape* childShape, const hkVector4& translation)
     : hkConvexShape(childShape->m_radius), m_childShape(const_cast<hkConvexShape*>(childShape))
 {
     m_userData = 0;
-    m_translation.x = translation.x;
-    m_translation.y = translation.y;
-    m_translation.z = translation.z;
-    m_translation.w = translation.w;
-    m_translation.w = 0.0f;
+    hkUint32* d = (hkUint32*)&m_translation;
+    const hkUint32* s = (const hkUint32*)&translation;
+    d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
+    ((hkUint32*)&m_translation.w)[0] = 0;      // the w copy is overwritten with 0
+    _ReadWriteBarrier();
     m_childShape->addReference();
 }
 

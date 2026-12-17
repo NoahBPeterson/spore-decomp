@@ -1,1 +1,0 @@
-00478990 - complete source; vector<int>::insert(n,value), NOT byte-exact; equiv WEAK (now member IntVec::IntVectorInsert, ECX=this): 548 valid inputs, 6.4% coverage
