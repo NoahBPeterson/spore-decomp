@@ -262,6 +262,16 @@ bool Group::Subscribe(void* mp)
     return true;
 }
 
+// cNodeList::erase(iterator) seen with the iterator as a class (copy ctor): the by-value
+// argument is copy-constructed in place on the stack
+struct HashIterC_s00a13b40 {
+    PHNode* node; PHNode** bucket;
+    HashIterC_s00a13b40(const HashIter& o) : node(o.node), bucket(o.bucket) {}
+    HashIterC_s00a13b40(const HashIterC_s00a13b40& o) : node(o.node), bucket(o.bucket) {}
+};
+struct PHTableC_s00a13b40 {
+    HashIter* EraseC(HashIter* out, HashIterC_s00a13b40 it);   // 0x00d2c9f0
+};
 // @ 0x00a13b40
 bool Group::Unsubscribe(void* m)
 {
@@ -270,17 +280,17 @@ bool Group::Unsubscribe(void* m)
     HashIter it = t->find(id);
     if (it.node == t->mpBuckets[t->mnBucketCount])
         return false;
-    HashIter erased;
-    t->EraseAt(&erased, it.node, it.bucket);
+    ((PHTableC_s00a13b40*)t)->EraseC(&it, it);
 
     PHTable* at = &mAggregates;
-    PHNode** b = at->mpBuckets;
+    PHNode** b = mAggregates.mpBuckets;
     PHNode* n = b[0];
     if (!n) { ++b; while (!*b) ++b; n = *b; }
-    PHNode* end = at->mpBuckets[at->mnBucketCount];
-    while (n != end) {
+    it.node = at->mpBuckets[at->mnBucketCount];
+    while (n != it.node) {
         Agg* v = (Agg*)n->value;
-        ((Mixee*)m)->Unbind(v->GetKey(), v);
+        void** slot = &(*(void***)m)[7];
+        ((void (__thiscall*)(void*, u32, void*))*slot)(m, v->GetKey(), v);
         n = n->next;
         if (!n) { do { n = *++b; } while (!n); }
     }
