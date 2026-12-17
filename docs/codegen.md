@@ -1668,6 +1668,49 @@ instruction across a call, so this needs a source change.
   kept `xor al,al` (0x00a656b0), and a plain deref that reordered pushes (0x00826960). Check use counts, which argument is which and
   the callee's `ret N`, then look at the IL after each phase to find the first pass where the difference appears.
 
+## 21. Families of near-identical functions: write one template (2026-12-16)
+
+When a run of neighbouring functions looks the same except for a few spots, retail probably compiled one template many
+times. Write that template, not N copies. Worked example: `match/include/vertex_projection.h` by sute-tamas (#1584), one
+`Project<Mapping, BoneFormat, WeightFormat>` for 60 functions (53 byte-exact, 7 c2force-equivalent). It replaced 16
+slices of hand-written copies, each roughly 750 bytes off, with about 900 fewer lines.
+
+**How to do it**
+
+1. **Find the grid before writing code.** List the family's addresses in order with size and the spots that differ. If the
+   differences repeat in a fixed cycle, each kind of difference is a template parameter. There it was 4 mappings x 3 bone
+   formats x 5 weight formats = 60, with no gaps. A full grid is good evidence for a template; holes need an explanation.
+2. **One small type for each difference.** A struct with a static function (`ByteBones4::Read`, `Cylinder<AxisY>::Map`)
+   and, where needed, an `enum` constant. Avoid macros, a copied header per slice, and one `__forceinline` function with
+   mode flags.
+3. **Write plain typed C++.** Real structs with members, a real copy constructor and destructor for a reference-counted
+   handle, `sqrtf` / `acosf`, and `At<T>(index)` in place of byte offsets. The earlier copies used offsets and intrinsics.
+4. **Match one instance, then instantiate the rest.** Tune on the smallest one; a fix in the shared body reaches all of
+   them. Each slice file is then only the `#include` and one explicit instantiation per function, under its marker:
+
+   ```cpp
+   // @ 0x006c8d80 <decorated name>
+   template bool Project<Cylinder<AxisY>, ShortBones4, FloatWeights<2> >(Vector2*, unsigned, const Mesh*, ...);
+   ```
+5. **Say what is a guess.** The header states that its names are inferred, and that `Skin`'s body is not a match. Do not
+   add a manifest row for a helper whose bytes differ.
+
+**What the shared body had to get right.** Each choice was undone alone, and the 53 byte-exact functions rebuilt:
+
+| Undone | Still byte-exact |
+|---|---|
+| `Skin` only declared, no visible body | 0 |
+| bone indices read in order 0..3, not 3..0 into locals first | 0 |
+| `Vector3` without its user-written copy constructor | 0 |
+| `square = a * a + b * b;` in place of `square = a * a; square += b * b;` | 0 |
+| texture scale read twice, not held in a local | 0 |
+| weights stored directly, not through locals first | 22 |
+
+- **A called helper needs a visible body even if that body does not match.** `__declspec(noinline)` keeps the call, and cl
+  reads the body to learn that the arguments are only read (§20.16). The body must be true to what retail's helper does.
+- **A partial score is a clue.** When a change fixes some instances and not others, look at which template argument the
+  failures share: that is where the remaining difference is.
+
 ## Appendix: where to look
 
 | Need | Tool / doc |
