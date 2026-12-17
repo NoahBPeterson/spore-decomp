@@ -59,6 +59,7 @@ using SP::cPropertyList;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "EA/Variant.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Variant;
 namespace EA { namespace ResourceMan {
 Manager* GetManagerSingleton();                      // 0x0067dcd0 (symbols/ records ?GetManager@ResourceMan@EA@@ at 0x008de1a0, a different function)
@@ -4272,9 +4273,6 @@ struct TickStateRelease {    // FUN_00d8f170 state
 struct IEmpty_s00d9_bee0 {};
 template <int N, class B> struct VPad_s00d9_bee0 : VPad_s00d9_bee0<N - 1, B> { virtual void vpad(VPad_s00d9_bee0<N, B>*) {} };
 template <class B> struct VPad_s00d9_bee0<0, B> : B {};
-struct Vec3_s00d9_bee0 {
-    float x, y, z;
-};
 struct cAgentOrderManager;
 cAgentOrderManager* __cdecl FUN_00b3d4c0_s00d9_bee0();   // 0x00b3d4c0 (no arguments: mov eax,[g]; ret)
 struct cSPCreatureBase_s00d9_bee0;
@@ -4291,7 +4289,7 @@ struct ICreatureMisc : VPad_s00d9_bee0<7, ICreatureCombat> {        // slots 0xb
     virtual bool FUN_d4();                               // +0xd4 (slot 53)
 };
 struct ILocoPos : VPad_s00d9_bee0<11, IEmpty_s00d9_bee0> {
-    virtual const Vec3_s00d9_bee0* GetPosition();                   // +0x2c (slot 11)
+    virtual const Vector3* GetPosition();                   // +0x2c (slot 11)
 };
 struct ILocoRadius : VPad_s00d9_bee0<17, ILocoPos> {
     virtual float GetRadius();                           // +0x74 (slot 29)
@@ -4354,13 +4352,13 @@ struct cSPCreatureBase_s00d9_bee0 : ICreatureMisc {
     void*                  ApplyCombatTarget();          // 0x00c0ee90
     cSPCreatureBase_s00d9_bee0*       GetTargetAsCreature();        // 0x00c0ee70
     void*                  GetSocialGoal();              // 0x00c0e6a0
-    void                   MoveToPointAtSpeed(int mode, const Vec3_s00d9_bee0* p, float a, float b);       // 0x00c1c1d0
-    void                   MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d9_bee0* p, const Vec3_s00d9_bee0* dir,
+    void                   MoveToPointAtSpeed(int mode, const Vector3* p, float a, float b);       // 0x00c1c1d0
+    void                   MoveToPointAndFacingAtSpeed(int mode, const Vector3* p, const Vector3* dir,
                                                         float a, float b);                        // 0x00c1c5c0
     void*                  PlayAnimation(u32 id, int a, int b);                                  // 0x00c12190
     bool                   AnimationFinished(void* h);                                            // 0x00c12400
     void*                  PlayAnimationWithTarget(u32 id, void* target, int a, int b);           // 0x00c14940
-    void*                  PlayAnimationWithTargetPos(u32 id, const Vec3_s00d9_bee0* p, int a);              // 0x00c14910
+    void*                  PlayAnimationWithTargetPos(u32 id, const Vector3* p, int a);              // 0x00c14910
     void*                  FindSlotByCombatant(int slot, u32* out);                                // 0x00c0fa10
     void                   ApplyWave(float f);                                                    // 0x00c15dc0
 };
@@ -15754,8 +15752,8 @@ bool __cdecl EAT_BUNDLE_Tick(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, 
         break;
     case 2:
         if (c->AnimationFinished(s->mAnimHandle)) {
-            const Vec3_s00d9_bee0* pp = s->mpTarget->mLoco_34.GetPosition();
-            Vec3_s00d9_bee0 pos;
+            const Vector3* pp = s->mpTarget->mLoco_34.GetPosition();
+            Vector3 pos;
             pos.x = pp->x;
             pos.y = pp->y;
             pos.z = pp->z;

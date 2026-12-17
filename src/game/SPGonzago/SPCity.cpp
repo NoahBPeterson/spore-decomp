@@ -75,6 +75,7 @@ using SP::cDirectPropertyList;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "cSPUIPropertyLayout.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void NoOp();  // 0x00c2e4e0
 struct AnalysisVec;
 struct IStreamProvider;
@@ -2788,7 +2789,6 @@ struct Object7b0 {
     char pad00[0x34];
     int mSub;                   // +0x34
 };
-struct Quaternion_s00bd_c350 { float x, y, z, w; };
 struct Matrix3 { float m[9]; };
 struct XformMsg_s00bd_c350 {                       // ctor 0x00434040, 0x38 bytes
     u16 mFlags;                         // +0x00
@@ -2863,7 +2863,7 @@ struct SelfB {
     void __thiscall FUN_00bdd120(float amount, int key);
 };
 EffectsMgr* __cdecl EffectsManager();                    // 0x0067ddd0
-Matrix3& __cdecl Matrix3FromQuaternion(Matrix3& out, const Quaternion_s00bd_c350& q); // 0x0059c190
+Matrix3& __cdecl Matrix3FromQuaternion(Matrix3& out, const Quaternion& q); // 0x0059c190
 extern "C" void __cdecl SP_DoCommunityReaction(void* self, float f, const Vector3& pos) throw(...); // 0x00ff5270
 struct RelationshipMgr {
     float __thiscall RecordEvent(int a, int b, u32 ev, float amount); // 0x00d06240
@@ -7191,7 +7191,7 @@ void __fastcall FUN_00bdc350(SelfB* self)
                             (*(void***)&self->m120Vtbl)[0x2c / 4])
                            (&self->m120Vtbl);
             msg.SetPos(*pos);
-            Quaternion_s00bd_c350* q = ((Quaternion_s00bd_c350* (__thiscall*)(void*))
+            Quaternion* q = ((Quaternion* (__thiscall*)(void*))
                              (*(void***)((char*)self->m320 + 0x34))[0x30 / 4])
                             ((char*)self->m320 + 0x34);
             Matrix3 rot;

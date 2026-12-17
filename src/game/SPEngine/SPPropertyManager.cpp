@@ -1446,18 +1446,19 @@ uint32_t HMap::EraseKey(const unsigned __int64* key)
 // @ 0x006a4450
 HIter* HMap::Erase(HIter* ret, HIter pos)
 {
-    HNode* node = static_cast<HNode*>(pos.node);
+    HNode* next = static_cast<HNode*>(pos.node)->mpNext;
     ret->bucket = pos.bucket;
-    ret->node = node->mpNext;
+    ret->node = next;
     while (!ret->node) {
         ++ret->bucket;
         ret->node = *ret->bucket;
     }
     HNode** pBucket = (HNode**)pos.bucket;
-    if (*pBucket == node) {
-        *pBucket = node->mpNext;
+    HNode* prev = *pBucket;
+    HNode* node = static_cast<HNode*>(pos.node);
+    if (prev == node) {
+        *pBucket = prev->mpNext;
     } else {
-        HNode* prev = *pBucket;
         HNode* cur = prev->mpNext;
         while (cur != node) {
             prev = cur;
@@ -1465,8 +1466,9 @@ HIter* HMap::Erase(HIter* ret, HIter pos)
         }
         prev->mpNext = cur->mpNext;
     }
-    if (node->mpValue)
-        static_cast<IReleasable*>(node->mpValue)->Release();
+    IReleasable* value = static_cast<IReleasable*>(node->mpValue);
+    if (value)
+        value->Release();
     operator delete[](node);
     --mnElementCount;
     return ret;

@@ -59,6 +59,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 using SP::cStaticBuffer;
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/EastlStandIns.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using eastl::random_access_iterator_tag;
 class IMission;
 struct AutoRefCountEvent;
@@ -581,7 +582,6 @@ float gLastAvatarPosY;
 float gLastAvatarPosZ;
 #pragma pack(push, 4)
 #pragma pack(pop)
-struct Vector3_s00d2_dd20 { float x, y, z; };
 struct CreatureModeState {
     int           mSelectedIndex;   // +0x00
     float         mZoom;            // +0x04
@@ -652,7 +652,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual const Vector3_s00d2_dd20* GetPosition();            // +0x2c
+    virtual const RwVector3* GetPosition();            // +0x2c
 virtual void v30();
 virtual void v34();
 virtual void v38();
@@ -1917,11 +1917,10 @@ inline bool GetFloatOutOfLine(cPropertyList_s00d3_d870* pl, uint32_t id, float& 
     return false;
 }
 
-struct Vector3_s00d3_d870 { float x, y, z; };
 bool TryGetUIntProperty(cPropertyList_s00d3_d870* pl, uint32_t id, int& value);        // 0x00410370
 bool GetFloatProperty(cPropertyList_s00d3_d870* pl, uint32_t id, float& value);        // 0x0040cf10
 extern "C" bool GetPropertyAsVector2(cPropertyList_s00d3_d870* pl, uint32_t id, Vector2& value) throw(...);  // 0x006a10c0
-extern "C" bool GetPropertyAsVector3(cPropertyList_s00d3_d870* pl, uint32_t id, Vector3_s00d3_d870& value) throw(...);  // 0x006a1110
+extern "C" bool GetPropertyAsVector3(cPropertyList_s00d3_d870* pl, uint32_t id, RwVector3& value) throw(...);  // 0x006a1110
 bool GetPropertyAsFloatArray(cPropertyList_s00d3_d870* pl, uint32_t id, int& count, float*& values); // 0x006a08b0
 template <typename T> inline const T& min_(const T& a, const T& b) { return (b < a) ? b : a; }
 struct FloatVector {                  // eastl::vector<float>
@@ -1948,7 +1947,7 @@ namespace cCreatureModeTuning {
 }
 void ReloadModifierTuning();                                           // 0x00d8b320
 extern "C" Vector2 g_01583330;  // 0x01583330
-extern "C" Vector3_s00d3_d870 g_01583338;  // 0x01583338
+extern "C" RwVector3 g_01583338;  // 0x01583338
 extern FloatVector g_0169e35c;
 // ---- items of slice s00d3d870 end
 
@@ -3048,10 +3047,9 @@ unsigned int GetGameModeId();                           // 0x00b5b800
 // ---- items of slice s00d41a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 double g_MatecallTime = 0.0;        // 0x0169e2c0
 int g_MatecallState = 0;       // 0x0169e2c8
-struct Vector3_s00d4_1a70 { float x, y, z; };
-inline Vector3_s00d4_1a70 operator-(const Vector3_s00d4_1a70& a, const Vector3_s00d4_1a70& b)
+inline RwVector3 operator-(const RwVector3& a, const RwVector3& b)
 {
-    Vector3_s00d4_1a70 r;
+    RwVector3 r;
     r.x = a.x - b.x;
     r.y = a.y - b.y;
     r.z = a.z - b.z;
@@ -3103,7 +3101,7 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-    /* 2ch */ virtual const Vector3_s00d4_1a70& GetPosition();
+    /* 2ch */ virtual const RwVector3& GetPosition();
 };
 struct cIdleAnimInfo { uint32_t pad00[3]; uint32_t mID; };            // +0x0c
 struct cAnimState_s00d4_1a70    { uint32_t pad00[3]; int mState; };              // +0x0c
@@ -3190,7 +3188,7 @@ public:
     int  GetValue2c70();                                               // 0x00c02c70
     bool GetFlagB770();                                                // 0x00c0b770
     bool GetFlagC130();                                                // 0x00c0c130
-    void StartIndependentSound(const char* name, const Vector3_s00d4_1a70* pos, void* handles);  // 0x00c1db40
+    void StartIndependentSound(const char* name, const RwVector3* pos, void* handles);  // 0x00c1db40
 
     uint32_t padA[(0xb20 - 0xc4) / 4];
     cSpeciesData_s00d4_1a70* mpSpecies;                                           // +0xb20
@@ -3262,7 +3260,7 @@ class cCreatureModeStrategy_s00d4_1a70 {
 public:
     uint32_t pad00[0x24 / 4];
     uint32_t mCount24;                                                  // +0x24
-    Vector3_s00d4_1a70 CalcVisiblePosition(void* target, float distance);          // 0x00d3b0c0
+    RwVector3 CalcVisiblePosition(void* target, float distance);          // 0x00d3b0c0
     static cCreatureModeStrategy_s00d4_1a70* spInstance;                           // 0x0169e294
 };
 struct UIntVector {   // eastl::vector<uint32_t>
@@ -3292,9 +3290,9 @@ static __forceinline void SetGlobalParam(uint32_t name, float value)
 template <class A, class B>
 static __forceinline float DistanceSquared(A* from, B* to)
 {
-    const Vector3_s00d4_1a70& a = from->GetPosition();
-    const Vector3_s00d4_1a70& b = to->GetPosition();
-    Vector3_s00d4_1a70 d = b - a;
+    const RwVector3& a = from->GetPosition();
+    const RwVector3& b = to->GetPosition();
+    RwVector3 d = b - a;
     return d.z * d.z + d.y * d.y + d.x * d.x;
 }
 namespace SP {
@@ -3724,9 +3722,6 @@ public:
 
 // ---- items of slice s00d39670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vector3_s00d3_9670 {
-    float x, y, z;
-};
 }
 namespace SP {
 struct cStatMessage {
@@ -3742,7 +3737,7 @@ struct cStatData {
     float    mTimeA;       // +0x08  0x00d2e360
     float    mTimeB;       // +0x0c  0x00d2e350
     int32_t  mNounCount;   // +0x10  noun list end - begin, in dwords
-    Vector3_s00d3_9670  mPosition;    // +0x14
+    RwVector3  mPosition;    // +0x14
     uint32_t mMsg08;       // +0x20
     uint32_t mMsg00;       // +0x24
     uint32_t mColor;       // +0x28
@@ -3768,7 +3763,7 @@ virtual void v07();
 virtual void v08();
 virtual void v09();
 virtual void v10();
-    virtual const Vector3_s00d3_9670& GetPosition();                 // slot 0x2c
+    virtual const RwVector3& GetPosition();                 // slot 0x2c
 };
 }
 namespace SP {
@@ -4114,7 +4109,7 @@ void RefreshViewScale()
         || gCreatureModeState.mPrevZ != gLastAvatarPosZ) {
         if (!GetAchievements()->FUN_00675e80(0x4913ee1)
             && SP::GetCurrentGameMode() != 0x1654c10) {
-            const Vector3_s00d2_dd20* pos = avatar->mLocomotive.GetPosition();
+            const RwVector3* pos = avatar->mLocomotive.GetPosition();
             double dx = (double)gCreatureModeState.mPrevX - (double)pos->x;
             double dy = (double)gCreatureModeState.mPrevY - (double)pos->y;
             double dz = (double)gCreatureModeState.mPrevZ - (double)pos->z;
@@ -4891,7 +4886,7 @@ cTelemetryItem_s00d3_9670* cCreatureModeStrategy_s00d3_9670::AddStat(unsigned in
 {
     cGameNounManager_s00d3_9670* pNouns = NounManager_s00d3_9670();
     cCreatureBase_s00d3_9670* pAvatar = pNouns->GetAvatar();
-    const Vector3_s00d3_9670& position = pAvatar->mSpatial.GetPosition();
+    const RwVector3& position = pAvatar->mSpatial.GetPosition();
 
     cStatMessage msg;
     msg.m00 = 0;
@@ -6948,7 +6943,7 @@ void SetGlobalAudioProperties(cCreature* avatar)
             g_MatecallSounds.clear();
             switch (g_MatecallState) {
             case 1: {
-                Vector3_s00d4_1a70 pos = cCreatureModeStrategy_s00d4_1a70::spInstance->CalcVisiblePosition(leader, 30.0f);
+                RwVector3 pos = cCreatureModeStrategy_s00d4_1a70::spInstance->CalcVisiblePosition(leader, 30.0f);
                 avatar->StartIndependentSound("soc_matecall_2_stop", &pos, &g_MatecallSounds);
                 g_MatecallTime = GetTime();
                 g_MatecallState = 2;

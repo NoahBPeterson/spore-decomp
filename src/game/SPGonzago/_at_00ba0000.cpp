@@ -36,6 +36,8 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "SP/cSPCreatureBase.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
@@ -375,7 +377,6 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
 inline void* operator new(unsigned, void* p) throw() { return p; }
-struct Vector3_s00ba_0770 { float x, y, z; };
 struct Property {
     void*  mpData;      // +0x00 (value inline, or pointer when flags & 0x30)
     u32    pad04[3];
@@ -443,7 +444,7 @@ inline bool GetBool(PropertyList* pl, u32 id, bool& out) {
     return false;
 }
 struct ResourceKey { u32 instanceID, typeID, groupID; };
-struct cPlacedObject { u32 pad0; Vector3_s00ba_0770 mPosition; u32 pad10[10]; };   // size 0x38
+struct cPlacedObject { u32 pad0; RwVector3 mPosition; u32 pad10[10]; };   // size 0x38
 struct cPlanetObjects {
 virtual void v0();
 virtual void v1();
@@ -493,7 +494,7 @@ virtual void v43();
     virtual int GetObjects(const ResourceKey** keys, const cPlacedObject** objects);   // 0xb4
 };
 struct cSpot {                 // size 0x34
-    Vector3_s00ba_0770 mPosition;         // +0x00
+    RwVector3 mPosition;         // +0x00
     float   mRadius;           // +0x0c
     bool    mbClustered;       // +0x10
     u32     mContinent;        // +0x14
@@ -515,7 +516,7 @@ struct cTerrainSphereOwner {
     cSpotTerrainSphere* GetCurrentTerrainSphere();                                     // 0xf67d90
     NounVector* GetGameDataVector(u32, u32, u32, u32, u32);                 // 0xb21340
 };
-struct cRecordEntry { u32 pad0; Vector3_s00ba_0770 mPosition; u32 pad10[6]; u8 mFlags; u8 pad29[3]; };   // 0x2c
+struct cRecordEntry { u32 pad0; RwVector3 mPosition; u32 pad10[6]; u8 mFlags; u8 pad29[3]; };   // 0x2c
 template <class T> struct Vec {
     T* mpBegin;
     T* mpEnd;
@@ -528,7 +529,7 @@ struct cPlanetRecord_s00ba_0770 {
     u32 pad[0x134 / 4];
     Vec<cRecordEntry> mEntries;   // +0x134
 };
-struct Sphere { Vector3_s00ba_0770 mCenter; float mRadius; };
+struct Sphere { RwVector3 mCenter; float mRadius; };
 struct cSphereOwner { u32 pad[2]; Sphere mSphere; u32 rest[(0x19a8 - 0x18) / 4]; };   // 0x19a8
 struct cSphereManager {
     u32 pad[0x1e5f0 / 4];
@@ -633,8 +634,8 @@ struct cSpotGrid {
     cRegion* mpRegions;         // +0x54
 
     void Read(int seed, int count, float spacing);                        // 0xb9c630
-    void AddSpot(const Vector3_s00ba_0770* pos, float radius, int kind);              // 0xb91320
-    void AddRings(const Vector3_s00ba_0770* pos, float r0, float r1, float r2);       // 0xb90ea0
+    void AddSpot(const RwVector3* pos, float radius, int kind);              // 0xb91320
+    void AddRings(const RwVector3* pos, float r0, float r1, float r2);       // 0xb90ea0
     bool StartRegion(int index, int face, int x, int y);                   // 0xb907f0
     void FillRegion(GridCoord* coord, cRegion* region);                    // 0xb91810
     void FinishRegions();                                                  // 0xb983b0

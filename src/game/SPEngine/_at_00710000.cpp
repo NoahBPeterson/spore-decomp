@@ -17,6 +17,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
     void FUN_007a6ac0(P const&);  // 0x007a6ac0
@@ -256,7 +257,6 @@ struct Vec8 {
 // ---- items of slice s00716110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec2 { float x, y;     Vec2& operator=(const Vec2& o) { x = o.x; y = o.y; return *this; } };
 struct Vec3 { float x, y, z;  Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; } };
-struct Vec4_s0071_6110 { float x, y, z, w; };
 struct Vec8_s0071_6110 { int a, b; };
 template<class T> struct EAVec {
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -319,8 +319,8 @@ struct MeshBuilder {
     void pushV188_6(u32 v, int index);   // 0x716c30
     void addMasked(u8 mask, u32 value);         // 0x716c70
     void uniqueAdd(int key);                    // 0x716ad0
-    void pushColor(const Vec4_s0071_6110& c, int index);   // 0x7167c0
-    void addColors(int index, int n, const Vec4_s0071_6110* c); // 0x7169a0
+    void pushColor(const Vector4& c, int index);   // 0x7167c0
+    void addColors(int index, int n, const Vector4* c); // 0x7169a0
     void addDiff120(int elemIdx);               // (unused)
     void addDiff134_lo(int slot, int n, const Vec3* pts); // 0x716fc0
     void addDiff134_hi(int slot, int n, const Vec3* pts); // 0x7170e0
@@ -342,7 +342,7 @@ static __forceinline u8 PackComp(float f)
     float t = (float)d;
     return (u8)_mm_cvtss_si32(_mm_load_ss(&t));
 }
-static __forceinline u32 PackColor(const Vec4_s0071_6110& c)
+static __forceinline u32 PackColor(const Vector4& c)
 {
     BGRA col;
     col.b = PackComp(c.z);
@@ -1742,7 +1742,7 @@ void MeshBuilder::pushV30(const Vec2& v, int index)
 { v30[index].v.push_back(v); }
 
 // @ 0x007167c0
-void MeshBuilder::pushColor(const Vec4_s0071_6110& c, int index)
+void MeshBuilder::pushColor(const Vector4& c, int index)
 {
     u32 packed = PackColor(c);
     v80[index].v.push_back(packed);
@@ -1765,7 +1765,7 @@ void MeshBuilder::resizeV1c(int n, const Vec3& v)
 }
 
 // @ 0x007169a0
-void MeshBuilder::addColors(int index, int n, const Vec4_s0071_6110* c)
+void MeshBuilder::addColors(int index, int n, const Vector4* c)
 {
     EAVec<u32>& v = v80[index].v;
     v.reserve((int)(v.mpEnd - v.mpBegin) + n);

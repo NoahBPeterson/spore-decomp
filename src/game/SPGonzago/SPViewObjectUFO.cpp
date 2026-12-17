@@ -39,6 +39,7 @@ using SP::cSPMission;
 #include "SP/Accessor.h"
 #include "SP/EditorBaseHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanetModel;
 using SP::cViewer;
 struct Owner;
@@ -565,7 +566,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          i16;
 typedef int            i32;
-struct Vector3_s00e9_98d0 { float x, y, z; };
 struct Matrix3 {
     u32 m[9];
     void Set(const void* src);       // @0x41cb40 Matrix3::Assign
@@ -596,7 +596,7 @@ template <class T> void AutoRefCount<T>::Clear()
 struct XformMsg {                    // 0x38 bytes; ctor @0x434040
     u16 flags;                       // +0x00  |4 = has position, |2 = has matrix
     i16 count;                       // +0x02
-    Vector3_s00e9_98d0 pos;                     // +0x04
+    Vector3 pos;                     // +0x04
     u32 f10;                         // +0x10  (1.0f from the ctor)
     Matrix3 mat;                     // +0x14
     XformMsg();                      // defined out of slice @0x434040
@@ -627,7 +627,7 @@ virtual void t1c();
 virtual void t20();
 virtual void t24();
 virtual void t28();
-    virtual Vector3_s00e9_98d0* GetPosition();              // +0x2c
+    virtual Vector3* GetPosition();              // +0x2c
     virtual void*    GetOrientation();           // +0x30
 virtual void t34();
 virtual void t38();
@@ -639,7 +639,7 @@ virtual void t4c();
 virtual void t50();
 virtual void t54();
 virtual void t58();
-    virtual void     GetLocalPoint(Vector3_s00e9_98d0* out); // +0x5c
+    virtual void     GetLocalPoint(Vector3* out); // +0x5c
 };
 struct cContactState {               // embedded collision state, at target+0x508
     u8 opaque[0x20c];
@@ -661,10 +661,10 @@ struct cSpatialObj {                 // creature / flying-saucer spatial object
     u8   HasFlag(int id);            // @0xc38990
     void SetFlag(int id, int value); // @0xc389c0
 };
-extern Vector3_s00e9_98d0 g_camDefault;         // @0x16c6350
-extern Vector3_s00e9_98d0 g_spawnOffset;        // @0x16c6934
+extern Vector3 g_camDefault;         // @0x16c6350
+extern Vector3 g_spawnOffset;        // @0x16c6934
 extern Matrix3 g_baseRotation;       // @0x16c6910
-extern Vector3_s00e9_98d0 g_upAxis;             // @0x15a8b08
+extern Vector3 g_upAxis;             // @0x15a8b08
 int     SP_GetUniverseContext_s00e9_98d0();                                   // @0x1021080
 void*   SP_PlanetModel(void* in);                                  // @0xb3d350
 void*   SP_PlanetModel(void* out, void* in);                       // @0xb3d350
@@ -676,7 +676,7 @@ void*   SP_GetUFOSimulator();                                      // @0xffbe50
 float   SP_GetMaxTravelDistance(void* self);                       // @0xffbfc0
 float   SP_GetMaxZ(void* self);                                    // @0xffbfd0
 extern "C" void*   FUN_01021240() throw(...);                                           // @0x1021240
-Vector3_s00e9_98d0* SP_GetCities(void* self);                                 // @0x5c65e0
+Vector3* SP_GetCities(void* self);                                 // @0x5c65e0
 int     SP_FUN_1046fc0(int id);                                    // @0x1046fc0
 char    SP_FUN_10449e0(int value);                                 // @0x10449e0
 struct cSPUFOGfx_s00e9_98d0 {
@@ -852,7 +852,6 @@ extern "C" const char kEastlAllocFile[];                                 // 0x01
 #pragma warning(disable: 4100 4355)
 void operator delete[](void* p);                                         // 0x00f47380
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
-struct Vector3_s00e9_a7c0 { float x, y, z; };
 struct ResourceKey {
     uint32_t instanceID;
     uint32_t typeID;
@@ -1104,11 +1103,11 @@ public:
     uint32_t pad08[(0x40 - 0x08) / 4];
     int mRefCount;                           // +0x40
     uint32_t mMask[2];                       // +0x44, +0x48
-    Vector3_s00e9_a7c0 mColor;                          // +0x4c
+    Vector3 mColor;                          // +0x4c
     uint32_t pad58[(0x64 - 0x58) / 4];
     IRefObject* mpEffect;                    // +0x64
     uint32_t pad68[(0x70 - 0x68) / 4];
-    Vector3_s00e9_a7c0 mEffectPos;                      // +0x70
+    Vector3 mEffectPos;                      // +0x70
     uint32_t pad7c[(0x90 - 0x7c) / 4];
     cPropertyList* mpPropertyList;           // +0x90
 };
@@ -1180,7 +1179,7 @@ virtual void v20();
 virtual void v24();
     virtual uint32_t GetBitIndex(uint32_t hash, int arg);                // 0x28
 };
-class cEmpire { public: void GetColor(Vector3_s00e9_a7c0* out); };                  // 0x00c32cd0
+class cEmpire { public: void GetColor(Vector3* out); };                  // 0x00c32cd0
 class cStarManager { public: cEmpire* GetEmpireByID(int id); };          // 0x00ba9370 (ret 4)
 cStarManager* StarManager();                                             // 0x00b3d2a0
 int GetUniverseContext();                                                // 0x01021080
@@ -1211,7 +1210,7 @@ virtual void v54();
 virtual void v58();
 virtual void v5c();
     virtual void v60();
-    virtual void SetEffectPos(const Vector3_s00e9_a7c0* pos, float scale);          // 0x64
+    virtual void SetEffectPos(const Vector3* pos, float scale);          // 0x64
 virtual void v68();
 virtual void v6c();
 virtual void v70();
@@ -1265,7 +1264,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual const Vector3_s00e9_a7c0* GetPosition();                                // 0x2c
+    virtual const Vector3* GetPosition();                                // 0x2c
     virtual const Quaternion* GetOrientation();                          // 0x30
     virtual float GetScale();                                            // 0x34
 };
@@ -1384,7 +1383,7 @@ virtual void v28();
     uint32_t pad04[2];
     cSpatialObject_s00e9_a7c0* mpObject;                                            // +0x0c
     uint32_t pad10[2];
-    Vector3_s00e9_a7c0 mColor;                                                      // +0x18
+    Vector3 mColor;                                                      // +0x18
     uint32_t pad24[(0x30 - 0x24) / 4];
     bool mbModelVisible;                                                 // +0x30
     uint8_t pad31[0x3c - 0x31];
@@ -2797,20 +2796,20 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
     void* app2    = (*(void* (__thiscall**)(void*))(*(void***)app)[0x50 / 4])(app);
     cViewer* view = (cViewer*)(*(void* (__thiscall**)(void*))(*(void***)app2)[0x1c / 4])(app2);
 
-    Vector3_s00e9_98d0 camPos = g_camDefault;
-    Vector3_s00e9_98d0 camDir = g_camDefault;
+    Vector3 camPos = g_camDefault;
+    Vector3 camDir = g_camDefault;
     if (view != 0)
         ((SP::cViewer*)view)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
 
     cTransformSub* xf = &uni->m_transform;
-    Vector3_s00e9_98d0* p0 = xf->GetPosition();
+    Vector3* p0 = xf->GetPosition();
     float facing = p0->z * camPos.z + p0->y * camPos.y + p0->x * camPos.x;
     if (facing < 0.0f || m_flag78 == 0) {
         if (m_84.mpObject) m_84.mpObject->Stop(1);
         return;
     }
 
-    Vector3_s00e9_98d0 surface;
+    Vector3 surface;
     SP_PlanetModel(&surface, p0);
     SP_FUN_b81630(&surface, &surface, p0);
 
@@ -2824,21 +2823,21 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
                 if (!m_84.mpObject->IsActive())
                     m_84.mpObject->Start(0);
 
-                Vector3_s00e9_98d0 edge;
+                Vector3 edge;
                 xf->GetLocalPoint(&edge);
-                Vector3_s00e9_98d0* p1 = xf->GetPosition();
-                Vector3_s00e9_98d0 dir;
+                Vector3* p1 = xf->GetPosition();
+                Vector3 dir;
                 Vector3_Normalize((cSPVector3*)&dir, (cSPVector3 const*)p1);
 
-                Vector3_s00e9_98d0 normal;
+                Vector3 normal;
                 SP_PlanetModel(&normal, &dir);
                 SP_FUN_b81630(&normal, &normal, &dir);
 
-                Vector3_s00e9_98d0 tangent, up;
+                Vector3 tangent, up;
                 tangent.x = edge.y * dir.z - edge.z * dir.y;
                 tangent.y = edge.z * dir.x - edge.x * dir.z;
                 tangent.z = edge.x * dir.y - edge.y * dir.x;
-                Vector3_s00e9_98d0* nt = (Vector3_s00e9_98d0*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&tangent, (rw::math::fpu::Vector3Template<float, 0> const*)&tangent);
+                Vector3* nt = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&tangent, (rw::math::fpu::Vector3Template<float, 0> const*)&tangent);
                 up.x = nt->y * dir.z - nt->z * dir.y;
                 up.y = nt->z * dir.x - nt->x * dir.z;
                 up.z = nt->x * dir.y - nt->y * dir.x;
@@ -2888,12 +2887,12 @@ void cSPUFOGfx_s00e9_98d0::UpdateSpacePhase(void* /*unused*/)
                 msg.pos.y = uni->m_v71c;
                 msg.pos.z = uni->m_v720;
             } else {
-                Vector3_s00e9_98d0* city = SP_GetCities(FUN_01021240());
+                Vector3* city = SP_GetCities(FUN_01021240());
                 msg.pos = *city;
             }
             msg.flags |= 4; msg.count += 1;
 
-            Vector3_s00e9_98d0 fwd;
+            Vector3 fwd;
             float proj = (-uni->m_v71c) * g_upAxis.y +
                          (-uni->m_v720) * g_upAxis.z +
                          (-uni->m_v718) * g_upAxis.x;
@@ -2947,7 +2946,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateAOERepairEffect(cSpatialObj* obj)
     if (m_9c.mpObject) {
         if (m_9c.mpObject->IsActive()) {
             XformMsg msg;
-            Vector3_s00e9_98d0* p = obj->m_transform.GetPosition();
+            Vector3* p = obj->m_transform.GetPosition();
             msg.pos = *p;
             msg.flags |= 4; msg.count += 1;
             m_9c.mpObject->SetTransform(&msg);
@@ -2978,7 +2977,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateRallyCallEffect(cSpatialObj* obj)
     if (m_a0.mpObject) {
         if (m_a0.mpObject->IsActive()) {
             XformMsg msg;
-            Vector3_s00e9_98d0* p = obj->m_transform.GetPosition();
+            Vector3* p = obj->m_transform.GetPosition();
             msg.pos = *p;
             msg.flags |= 4; msg.count += 1;
             m_a0.mpObject->SetTransform(&msg);
@@ -3053,7 +3052,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShieldEffect(cSpatialObj* obj)
     if (m_a4.mpObject) {
         if (m_a4.mpObject->IsActive()) {
             XformMsg msg;
-            Vector3_s00e9_98d0* p = obj->m_transform.GetPosition();
+            Vector3* p = obj->m_transform.GetPosition();
             msg.pos = *p;
             msg.flags |= 4; msg.count += 1;
             m_a4.mpObject->SetTransform(&msg);
@@ -3083,7 +3082,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A470(cSpatialObj* obj)
     if (m_bc.mpObject) {
         if (m_bc.mpObject->IsActive()) {
             XformMsg msg;
-            Vector3_s00e9_98d0* p = obj->m_transform.GetPosition();
+            Vector3* p = obj->m_transform.GetPosition();
             msg.pos = *p;
             msg.flags |= 4; msg.count += 1;
 
@@ -3120,7 +3119,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateCloakEffect(cSpatialObj* obj)
     if (m_a8.mpObject) {
         if (m_a8.mpObject->IsActive()) {
             XformMsg msg;
-            Vector3_s00e9_98d0* p = obj->m_transform.GetPosition();
+            Vector3* p = obj->m_transform.GetPosition();
             msg.pos = *p;
             msg.flags |= 4; msg.count += 1;
             m_a8.mpObject->SetTransform(&msg);
@@ -3150,7 +3149,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A6A0(cSpatialObj* obj)
     if (m_b4.mpObject) {
         if (m_b4.mpObject->IsActive()) {
             XformMsg msg;
-            Vector3_s00e9_98d0* p = obj->m_transform.GetPosition();
+            Vector3* p = obj->m_transform.GetPosition();
             msg.pos = *p;
             msg.flags |= 4; msg.count += 1;
             m_b4.mpObject->SetTransform(&msg);
@@ -3278,7 +3277,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
         }
 
         if (StarManager()->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
-            Vector3_s00e9_a7c0 colour;
+            Vector3 colour;
             StarManager()->GetEmpireByID(ufo->GetEmpireID())->GetColor(&colour);
             mColor = colour;
             model->mFlags |= 4;
