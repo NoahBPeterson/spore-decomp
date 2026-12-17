@@ -25,6 +25,7 @@ struct Vec24 {
     void f_004fd940();                                                    // 0x004fd940 (ecx = this)
     void f_0050e690(void* begin, void* end);                              // 0x0050e690 (ecx = this)
     void insert(void* pos, const void* value);                            // 0x004fd6d0
+    void DoFree(char* p, uint32_t n);
 };
 
 struct Vec16 {
@@ -170,43 +171,68 @@ Pod24* Pod24::Copy(const void* src)
     return this;
 }
 
+// the 24-byte element as eastl's insert sees it: out-of-line copy ctor, implicit assignment
+struct E24_4fd6d0 {
+    float m[5];
+    int i;
+    E24_4fd6d0(const E24_4fd6d0& x);                                      // 0x004fd670
+};
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace v24_4fd6d0 {
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    FreeRawBlock(pBlock);
+}
+}  // namespace v24_4fd6d0
+inline void Vec24::DoFree(char* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        v24_4fd6d0::FreeBlock(p, n * sizeof(E24_4fd6d0));
+}
+
 // @ 0x004fd6d0
 void Vec24::insert(void* pos, const void* value)
 {
+    typedef E24_4fd6d0 T;
     if (mpEnd != mpCapacity) {
-        const char* v = (const char*)value;
-        if (v >= (const char*)pos && v < mpEnd)
-            v += 0x18;
-        if (mpEnd != 0)
-            ((Pod24*)mpEnd)->Copy(mpEnd - 0x18);
-        char* dst = mpEnd;
-        char* src = mpEnd - 0x18;
-        char* d = dst;
-        char* s = src;
-        while (s != (char*)pos) {
-            s -= 0x18;
-            d -= 0x18;
-            *(Elem24*)d = *(const Elem24*)s;
-        }
-        *(Elem24*)pos = *(const Elem24*)v;
-        mpEnd += 0x18;
+        const T* pValue = (const T*)value;
+        if ((pValue >= (T*)pos) && (pValue < (T*)mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) T(*((T*)mpEnd - 1));
+        v24_4fd6d0::CopyBackward((T*)pos, (T*)mpEnd - 1, (T*)mpEnd);
+        *(T*)pos = *pValue;
+        mpEnd += sizeof(T);
     } else {
-        int size = (int)(mpEnd - mpBegin) / 0x18;
-        int newCap = (uint32_t)size > 0 ? size * 2 : 1;
-        char* newBuf;
-        if (newCap == 0)
-            newBuf = 0;
-        else
-            newBuf = (char*)EASTL_Allocate((char*)this + 0xc, newCap * 0x18, 4, 0);
-        char* p = eastl_copy(mpBegin, (char*)pos, newBuf);
-        if (p != 0)
-            ((Pod24*)p)->Copy(value);
-        char* newEnd = eastl_copy((char*)pos, mpEnd, p + 0x18);
-        if (mpBegin != 0 && *(int*)(mpBegin - 4) != 0)
-            FreeRawBlock(mpBegin);
-        mpBegin = newBuf;
-        mpEnd = newEnd;
-        mpCapacity = newBuf + newCap * 0x18;
+        const uint32_t nPrevSize = (uint32_t)((T*)mpEnd - (T*)mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        T* const pNewData = nNewSize ? (T*)EASTL_Allocate((char*)this + 0xc, nNewSize * sizeof(T), 4, 0) : 0;
+        T* pNewEnd = (T*)eastl_copy(mpBegin, (char*)pos, (char*)pNewData);
+        ::new ((void*)pNewEnd) T(*(const T*)value);
+        ++pNewEnd;
+        pNewEnd = (T*)eastl_copy((char*)pos, mpEnd, (char*)pNewEnd);
+        ScratchSlots<16>();
+        DoFree(mpBegin, (uint32_t)((T*)mpCapacity - (T*)mpBegin));
+        mpBegin = (char*)pNewData;
+        mpEnd = (char*)pNewEnd;
+        mpCapacity = (char*)(pNewData + nNewSize);
     }
 }
 

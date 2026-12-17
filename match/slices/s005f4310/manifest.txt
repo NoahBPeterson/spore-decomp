@@ -3,3 +3,4 @@ slices/s005f4310/s005f4310.cpp  ?SetShowCost@cSPPaletteSwatch@SP@@QAEX_N@Z  005f
 slices/s005f4310/s005f4310.cpp  ?copy_refs@SP@@YAPAV?$AutoRefCount@UcMWModel@SP@@@EA@@PAV23@00@Z  005f4e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005f4310/s005f4310.cpp  ?Matrix3FromEulerXYZ@SP@@YAPAUMatrix33@1@PAU21@PBX@Z  005f4e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005f4310/s005f4310.cpp  ?RemoveModel@cSwatch3DView@SP@@QAEXPAUcMWModel@2@@Z  005f4eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s005f4310/s005f4310.cpp  ?copy_blob38@SP@@YAPAUBlob38@1@PAU21@00@Z  005f4d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast

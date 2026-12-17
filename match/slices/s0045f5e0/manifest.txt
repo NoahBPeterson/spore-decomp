@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s0045f5e0/s0045f5e0.cpp  ?UnpackColor@@YAXIPAM@Z  00460470  /Od /Ob1 /MD /Gy /TP /arch:SSE
+slices/s0045f5e0/s0045f5e0.cpp  ?FUN_0045f5e0@@YA_NPAUMeshDesc@@PAUMeshOut@@PAUXform@@@Z  0045f5e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-

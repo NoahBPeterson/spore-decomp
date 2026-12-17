@@ -99,6 +99,7 @@ struct ElemVector {
     Elem16* mpCapacity;     // +0x08
     uint32_t mAllocator;    // +0x0c
     void Insert(Elem16* position, const Elem16& value);
+    void DoFree(Elem16* p, uint32_t n);
 };
 
 void* __cdecl EASTL_Allocate(void* allocator, uint32_t size, uint32_t alignment, int flags); // 0x0042dee0
@@ -204,53 +205,62 @@ struct TransformDesc {
                       Vec3* outA, Vec3* outB, char applySecondary);
 };
 
+#include <new>
+namespace ev_4fd9a0 {
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    FreeRawBlock(pBlock);
+}
+}  // namespace ev_4fd9a0
+inline void ElemVector::DoFree(Elem16* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        ev_4fd9a0::FreeBlock(p, n * sizeof(Elem16));
+}
+
 // @ 0x004fd9a0
 void ElemVector::Insert(Elem16* position, const Elem16& value)
 {
-    if (mpEnd == mpCapacity) {
-        uint32_t count = (uint32_t)(mpEnd - mpBegin);
-        uint32_t newCapacity = count != 0 ? count * 2 : 1;
-        Elem16* newBegin = newCapacity != 0
-            ? (Elem16*)EASTL_Allocate(&mAllocator, newCapacity * 16, 4, 0)
-            : 0;
-        Elem16* inserted = FUN_004fdcb0(mpBegin, position, newBegin);
-        if (inserted != 0) {
-            inserted->mData[0] = value.mData[0];
-            inserted->mData[1] = value.mData[1];
-            inserted->mData[2] = value.mData[2];
-            inserted->mData[3] = value.mData[3];
-        }
-        Elem16* newEnd = FUN_004fdcb0(position, mpEnd, inserted + 1);
-        if (mpBegin != 0 && *(uint32_t*)((char*)mpBegin - 4) != 0)
-            FreeRawBlock(mpBegin);
-        mpBegin = newBegin;
-        mpEnd = newEnd;
-        mpCapacity = (Elem16*)((char*)newBegin + newCapacity * 16);
-    } else {
-        const Elem16* source = &value;
-        if (position <= source && source < mpEnd)
-            source = source + 1;
-        if (mpEnd != 0) {
-            mpEnd->mData[0] = (mpEnd - 1)->mData[0];
-            mpEnd->mData[1] = (mpEnd - 1)->mData[1];
-            mpEnd->mData[2] = (mpEnd - 1)->mData[2];
-            mpEnd->mData[3] = (mpEnd - 1)->mData[3];
-        }
-        Elem16* dst = mpEnd;
-        Elem16* src = mpEnd - 1;
-        while (src != position) {
-            --src;
-            --dst;
-            dst->mData[0] = src->mData[0];
-            dst->mData[1] = src->mData[1];
-            dst->mData[2] = src->mData[2];
-            dst->mData[3] = src->mData[3];
-        }
-        position->mData[0] = source->mData[0];
-        position->mData[1] = source->mData[1];
-        position->mData[2] = source->mData[2];
-        position->mData[3] = source->mData[3];
+    if (mpEnd != mpCapacity) {
+        const Elem16* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) Elem16(*(mpEnd - 1));
+        ev_4fd9a0::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
         ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Elem16* const pNewData = nNewSize ? (Elem16*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(Elem16), 4, 0) : 0;
+        Elem16* pNewEnd = FUN_004fdcb0(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Elem16(value);
+        ++pNewEnd;
+        pNewEnd = FUN_004fdcb0(position, mpEnd, pNewEnd);
+        ev_4fd9a0::ScratchSlots<16>();
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 

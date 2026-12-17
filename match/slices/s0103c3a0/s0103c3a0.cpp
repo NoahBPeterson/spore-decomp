@@ -2,6 +2,7 @@
 // Builds a wide name string (or "list" when there is none), opens it on the archive
 // (vtable slot 0), serializes each float through FUN_00acabe0, closes it (slot 1).
 #include "types.h"
+#include "write_container.h"
 
 // eastl::basic_string<wchar_t> layout as used here: {begin, end, capacity}, no allocator bytes.
 struct WStrObj {
@@ -13,13 +14,9 @@ struct WStrObj {
     void RangeInitialize(const wchar_t* p); // 0x00579a90 (thiscall, ret 4)
 };
 
-struct E4 { char d[4]; };
-struct FloatVec { E4* b; E4* e; };
 
 extern "C" {
 void __cdecl FUN_00f47380(void* p);                                     // 0x00f47380 operator delete
-WStrObj* __cdecl FUN_0093c5a0(WStrObj* out, const char* s, int n);      // 0x0093c5a0 EA::ConvertToString16
-bool __cdecl FUN_00acabe0(void* ar, int z, E4* e, const wchar_t* tn);   // 0x00acabe0 element serializer
 }
 
 typedef void (__thiscall *ArStrFn)(void* self, const wchar_t* s);
@@ -37,41 +34,10 @@ static inline void StrFree(const WStrObj& s)
     if (n > 2 && s.b) FUN_00f47380(s.b);
 }
 
-// @ 0x0103c3a0
-bool FUN_0103c3a0(void* ar, const char* name, FloatVec* v)
-{
-    bool ok = true;
-    if (v->b != v->e) {
-        WStrObj tmp;
-        WStrObj w;
-        WStrObj* piVar5;
-        if (name == 0) {
-            tmp.b = 0;
-            tmp.e = 0;
-            tmp.c = 0;
-            tmp.RangeInitialize(0);
-            piVar5 = &tmp;
-        } else {
-            piVar5 = FUN_0093c5a0(&w, name, -1);
-        }
-        WStrObj D(*piVar5);
-        if (name == 0)
-            StrFree(tmp);
-        else
-            StrFree(w);
-
-        wchar_t* pwVar2 = D.b;
-        ArCall(ar, 0, pwVar2 == D.e ? L"list" : pwVar2);
-
-        E4* end = v->e;
-        for (E4* p = v->b; p != end; p = p + 1)
-            ok = ok && FUN_00acabe0(ar, 0, p, L"float");
-
-        ArCall(ar, 1, pwVar2 == D.e ? L"list" : pwVar2);
-        StrFree(D);
-    }
-    return ok;
-}
+// @ 0x0103c3a0 ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBM@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<TypedValue<FloatType> > >(Writer*, const char*, const List<TypedValue<FloatType> >::Vector*);
+}  // namespace ContainerWriter
 
 // =====================================================================================
 // gold7 s0103c3a0: SP::cSPSpaceTrading food/spice commodity setup

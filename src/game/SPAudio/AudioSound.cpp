@@ -1,3 +1,4 @@
+#include "fixed_hash_map.h"
 #include "assign_trivial_vector.h"
 // src/game/SPAudio/AudioSound.cpp -- migrated from slice(s) s00a1f2b0, s00a1d400, s00a1b480, s00a1a590, s00a36d60, s00a20060, s00a1e320, s00a1c460 by tools/migrate/rewrite.py
 // Object file: SPAudio/AudioSound.obj.  Each function keeps its '// @ 0xVA' marker.
@@ -19,9 +20,6 @@
 #include <string.h>
 #include <xmmintrin.h>
 struct DecalCell;
-struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
-    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
-};
 struct PAggC_s00a1_6a90 {  // defined in SPAudio/SmallFunctions.cpp
     void SetMethod(int);  // 0x00a16a90
 };
@@ -45,7 +43,6 @@ struct HTable28 {  // defined in SPAudio/AudioSystem.cpp
 struct PHTable {  // defined in SPAudio/AudioSystem.cpp
     void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
 };
-int FUN_00921340(unsigned int);  // 0x00921340
 
 using EA::Audio::Envelope;
 using EA::Audio::Playlist;
@@ -329,9 +326,6 @@ struct SoundVec3 : AudioVec3 {
     }
 };
 
-struct AudioHashTag {
-    AudioHashTag() {}
-};
 
 struct SoundString {
     char* mpBegin;
@@ -409,32 +403,8 @@ struct PrimHashTableIter {
     PrimHashTableIter(const PrimHashTableIter& o) : node(o.node), bucket(o.bucket) {}
 };
 
-struct FixedPoolDesc {
-    void* mpBuffer;
-    void* mpHeader04;
-    void* mpBegin;
-    void* mpEnd;
-    uint32_t mnCount;
-    void* mpBuckets;
-    void* mpHeader18;
 
-};
-
-struct HashTableCtorSmall {
-    void* ctor(uint32_t buckets, const AudioHashTag& a, const AudioHashTag& b, const AudioHashTag& c, const AudioHashTag& d, const AudioHashTag& e, void* pool); // 0x00a1cdb0
-};
-
-struct HashTableCtorLarge {
-    void* ctor(uint32_t buckets, const AudioHashTag& a, const AudioHashTag& b, const AudioHashTag& c, const AudioHashTag& d, const AudioHashTag& e, void* pool); // 0x00a1ce60
-};
-
-struct RehashPolicy {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    uint32_t mnNextResize;
-
-    uint32_t calc(uint32_t n);                                                       // 0x009213c0
-};
+typedef FixedHash::PrimeRehashPolicy RehashPolicy;
 
 struct HashInsertTag { uint8_t v; };
 struct HashInsertResult { HashTableIter it; bool inserted; };
@@ -452,6 +422,8 @@ struct FixedHashHeader {
     void* mpAlloc;                     // +0x2c
     void* mpInlineBuckets;             // +0x30
 
+    FixedHashHeader() : mnBuckets(0), mnElements(0) {}
+    PropHashNode** DoAllocateBuckets(uint32_t bucketCount);                          // 0x00a221b0
 
     HashTableIter begin()
     {
@@ -519,26 +491,39 @@ static void TeardownFixedHash(FixedHashHeader* h, bool freeBuckets) throw()
     }
 }
 
-struct FixedHashSmall : FixedHashHeader {
-    uint8_t mStorage[0x1e0 - sizeof(FixedHashHeader)];
+extern PropHashNode* gEmptyBucketArray[2];                                     // 0x0154df28
 
-    __declspec(noinline) FixedHashSmall(const AudioHashTag& h = AudioHashTag(), const AudioHashTag& p = AudioHashTag()); // 0x00a1e320
-    ~FixedHashSmall() throw() { TeardownFixedHash(this, false); }
+// The hash table of a sound's maps. kCountedValues: the values are counted references, released when the table is destroyed.
+template <unsigned kNodeCount, bool kCountedValues>
+struct SoundHashTable : FixedHashHeader {
+    typedef FixedHash::Allocator<kNodeCount, 12> Nodes;
+    SoundHashTable(unsigned bucketCount, const FixedHash::KeyHash&, const FixedHash::ModRangeHash&, const FixedHash::RangedHash&,
+                   const FixedHash::KeyEqual&, const FixedHash::ExtractKey&, const Nodes& allocator)
+    {
+        ((Nodes*)&mpFreeList)->Nodes::Allocator(allocator);
+        if (bucketCount < 2) {
+            mnBuckets = 1;
+            mpBuckets = gEmptyBucketArray;
+            mnElements = 0;
+            mRehashPolicy.mnNextResize = 0;
+        } else {
+            mnBuckets = mRehashPolicy.GetNextBucketCount(bucketCount);
+            mpBuckets = DoAllocateBuckets(mnBuckets);
+        }
+    }
+    ~SoundHashTable() throw() { TeardownFixedHash(this, kCountedValues); }
+    void SetRehashPolicy(const RehashPolicy& policy)
+    {
+        mRehashPolicy = policy;
+        uint32_t bucketCount = policy.GetBucketCount(mnElements);
+        if (bucketCount > mnBuckets)
+            ((HTable28*)this)->Rehash(bucketCount);
+    }
 };
 
-struct FixedHashPrim : FixedHashHeader {
-    uint8_t mStorage[0x1e0 - sizeof(FixedHashHeader)];
-
-    __declspec(noinline) FixedHashPrim(const AudioHashTag& h = AudioHashTag(), const AudioHashTag& p = AudioHashTag()); // 0x00a1fab0
-    ~FixedHashPrim() { TeardownFixedHash(this, true); }
-};
-
-struct FixedHashLarge : FixedHashHeader {
-    uint8_t mStorage[0x370 - sizeof(FixedHashHeader)];
-
-    __declspec(noinline) FixedHashLarge(const AudioHashTag& h = AudioHashTag(), const AudioHashTag& p = AudioHashTag()); // 0x00a1e420
-    ~FixedHashLarge() throw() { TeardownFixedHash(this, false); }
-};
+typedef FixedHash::FixedHashMap<20, 12, 21, SoundHashTable<20, false> > FixedHashSmall;  // constructor 0x00a1e320
+typedef FixedHash::FixedHashMap<20, 12, 21, SoundHashTable<20, true> > FixedHashPrim;    // constructor 0x00a1fab0
+typedef FixedHash::FixedHashMap<40, 12, 41, SoundHashTable<40, false> > FixedHashLarge;  // constructor 0x00a1e420
 
 struct FixedVecU32 {
     uint32_t* mpBegin;
@@ -2037,41 +2022,11 @@ void RetailAudioSound::RouteImpl(uint32_t targetKey, uint32_t sourceKey, IRetail
     static_cast<IRetailAudioMixable*>(this)->MixConnectPrimitive(targetKey, slot);
 }
 
-// @ 0x00a1e320
-FixedHashSmall::FixedHashSmall(const AudioHashTag& h, const AudioHashTag& p)
-{
-    FixedPoolDesc pool;
-    ((::FixedPool*)&pool)->init((unsigned char*)(mStorage + 0x58), 0xf0, 0xc, 4, 0);
-    pool.mpBegin = mStorage + 0x58;
-    pool.mpEnd = mStorage + 0x148;
-    pool.mnCount = 0xc;
-    pool.mpBuckets = mStorage;
-    uint32_t buckets = FUN_00921340(0x15);
-    ((HashTableCtorSmall*)this)->ctor(buckets, h, AudioHashTag(), AudioHashTag(), p, AudioHashTag(), &pool);
-    RehashPolicy policy = { 10000.0f, 2.0f, 0 };
-    mRehashPolicy = policy;
-    uint32_t needed = policy.calc(mnElements);
-    if (needed > mnBuckets)
-        ((HTable28*)this)->Rehash(needed);
-}
+// @ 0x00a1e320 ??0?$FixedHashMap@$0BE@$0M@$0BF@U?$SoundHashTable@$0BE@$0A@@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHashSmall::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
-// @ 0x00a1e420
-FixedHashLarge::FixedHashLarge(const AudioHashTag& h, const AudioHashTag& p)
-{
-    FixedPoolDesc pool;
-    ((::FixedPool*)&pool)->init((unsigned char*)(mStorage + 0xa8), 0x1e0, 0xc, 4, 0);
-    pool.mpBegin = mStorage + 0xa8;
-    pool.mpEnd = mStorage + 0x288;
-    pool.mnCount = 0xc;
-    pool.mpBuckets = mStorage;
-    uint32_t buckets = FUN_00921340(0x29);
-    ((HashTableCtorLarge*)this)->ctor(buckets, h, AudioHashTag(), AudioHashTag(), p, AudioHashTag(), &pool);
-    RehashPolicy policy = { 10000.0f, 2.0f, 0 };
-    mRehashPolicy = policy;
-    uint32_t needed = policy.calc(mnElements);
-    if (needed > mnBuckets)
-        ((HTable28*)this)->Rehash(needed);
-}
+// @ 0x00a1e420 ??0?$FixedHashMap@$0CI@$0M@$0CJ@U?$SoundHashTable@$0CI@$0A@@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHashLarge::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a1e520
 SoundCellVec* SoundCellVec::Assign(const SoundCellVec& other)
@@ -2577,25 +2532,8 @@ void RetailAudioSound::CopyStateFromImpl(RetailAudioSound* src)
     mPauseGain = -1.0f;
 }
 
-// @ 0x00a1fab0
-FixedHashPrim::FixedHashPrim(const AudioHashTag& h, const AudioHashTag& p)
-{
-    FixedPoolDesc pool;
-    uint8_t* poolBuf = mStorage + 0x58;
-    ((::FixedPool*)&pool)->init((unsigned char*)poolBuf, 0xf0, 0xc, 4, 0);
-    pool.mpBegin = poolBuf;
-    poolBuf += 0xf0;
-    pool.mpEnd = poolBuf;
-    pool.mnCount = 0xc;
-    pool.mpBuckets = mStorage;
-    uint32_t buckets = FUN_00921340(0x15);
-    ((HashTableCtorSmall*)this)->ctor(buckets, h, AudioHashTag(), AudioHashTag(), p, AudioHashTag(), &pool);
-    RehashPolicy policy = { 10000.0f, 2.0f, 0 };
-    mRehashPolicy = policy;
-    uint32_t needed = policy.calc(mnElements);
-    if (needed > mnBuckets)
-        ((HTable28*)this)->Rehash(needed);
-}
+// @ 0x00a1fab0 ??0?$FixedHashMap@$0BE@$0M@$0BF@U?$SoundHashTable@$0BE@$00@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHashPrim::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a1fbb0
 RetailAudioSound::RetailAudioSound()
@@ -2842,61 +2780,10 @@ int EA::Audio::Sound::Release()
 // eastl::hashtable constructors of the fixed hash maps above (0x00a1cdb0, 0x00a1ce60). Defined in this file, as in
 // retail's translation unit: c2 then knows they never read the empty functor arguments, so the callers' functor
 // temporaries share one stack byte (0x00a1fbb0 pushes the same address twice).
-extern PropHashNode* gEmptyBucketArray[2];                                     // 0x0154df28
+// @ 0x00a1cdb0 ??0?$SoundHashTable@$0BE@$0A@@@QAE@IABUKeyHash@FixedHash@@ABUModRangeHash@2@ABURangedHash@2@ABUKeyEqual@2@ABUExtractKey@2@ABU?$Allocator@$0BE@$0M@$03@2@@Z
+template SoundHashTable<20, false>::SoundHashTable(unsigned, const FixedHash::KeyHash&, const FixedHash::ModRangeHash&, const FixedHash::RangedHash&,
+                                                   const FixedHash::KeyEqual&, const FixedHash::ExtractKey&, const FixedHash::Allocator<20, 12>&);
 
-struct HashRehashPolicyView {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    uint32_t mnNextResize;
-    uint32_t GetNextBucketCount(uint32_t n) const;                                     // 0x00921360
-};
-
-struct HashTableView {
-    uint32_t mFunctors;
-    PropHashNode** mpBucketArray;
-    uint32_t mnBucketCount;
-    uint32_t mnElementCount;
-    HashRehashPolicyView mRehashPolicy;
-    FixedPoolDesc mAllocator;
-    PropHashNode** DoAllocateBuckets(uint32_t n);                                       // 0x00a221b0
-};
-
-static __forceinline void* HashTableCtorInit(HashTableView* self, uint32_t buckets, const FixedPoolDesc& a, uint32_t poolSize)
-{
-    self->mnBucketCount = 0;
-    self->mnElementCount = 0;
-    HashRehashPolicyView* rp = &self->mRehashPolicy;
-    rp->mfMaxLoadFactor = 1.0f;
-    rp->mfGrowthFactor = 2.0f;
-    rp->mnNextResize = 0;
-    void* p = a.mpBuffer;
-    FixedPoolDesc* pool = &self->mAllocator;
-    pool->mpBuffer = 0;
-    ((::FixedPool*)pool)->init((unsigned char*)p, poolSize, 0xc, 4, 0);
-    pool->mpBegin = p;
-    pool->mpEnd = (uint8_t*)p + poolSize;
-    pool->mnCount = 0xc;
-    pool->mpBuckets = a.mpBuckets;
-    if (buckets < 2) {
-        self->mnElementCount = 0;
-        self->mRehashPolicy.mnNextResize = 0;
-        self->mnBucketCount = 1;
-        self->mpBucketArray = (PropHashNode**)&gEmptyBucketArray[0];
-    } else {
-        self->mnBucketCount = rp->GetNextBucketCount(buckets);
-        self->mpBucketArray = self->DoAllocateBuckets(self->mnBucketCount);
-    }
-    return self;
-}
-
-// @ 0x00a1cdb0
-void* HashTableCtorSmall::ctor(uint32_t buckets, const AudioHashTag&, const AudioHashTag&, const AudioHashTag&, const AudioHashTag&, const AudioHashTag&, void* pool)
-{
-    return HashTableCtorInit((HashTableView*)this, buckets, *(const FixedPoolDesc*)pool, 0xf0);
-}
-
-// @ 0x00a1ce60
-void* HashTableCtorLarge::ctor(uint32_t buckets, const AudioHashTag&, const AudioHashTag&, const AudioHashTag&, const AudioHashTag&, const AudioHashTag&, void* pool)
-{
-    return HashTableCtorInit((HashTableView*)this, buckets, *(const FixedPoolDesc*)pool, 0x1e0);
-}
+// @ 0x00a1ce60 ??0?$SoundHashTable@$0CI@$0A@@@QAE@IABUKeyHash@FixedHash@@ABUModRangeHash@2@ABURangedHash@2@ABUKeyEqual@2@ABUExtractKey@2@ABU?$Allocator@$0CI@$0M@$03@2@@Z
+template SoundHashTable<40, false>::SoundHashTable(unsigned, const FixedHash::KeyHash&, const FixedHash::ModRangeHash&, const FixedHash::RangedHash&,
+                                                   const FixedHash::KeyEqual&, const FixedHash::ExtractKey&, const FixedHash::Allocator<40, 12>&);

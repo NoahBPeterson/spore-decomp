@@ -1626,8 +1626,8 @@ int hkConstraintConstructionKit::setPivotA(const hkVector4_s0108_8960& pivot)
 {
     m_scheme->m_commands.pushBack(CMD_SET_PIVOT_A);
     int dataIndex = m_scheme->m_data.m_size;
-    hkVector4_s0108_8960 v; copyVec4(&v, &pivot);
-    m_scheme->m_data.pushBack(v);
+    hkVector4_s0108_8960* slot = expandVec4Slot_s0108(&m_scheme->m_data);
+    copyVec4(slot, &pivot);
     m_pivotSpecifiedA = 1;
     return dataIndex;
 }

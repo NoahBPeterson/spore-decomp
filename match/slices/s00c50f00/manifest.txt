@@ -16,3 +16,4 @@ slices/s00c50f00/s00c50f00.cpp  ?Init@cSPMissionExplore@SP@@QAE_NXZ  00c51010  /
 slices/s00c50f00/s00c50f00.cpp  ?FUN_00c51630@SP@@YAXPAUIArchiver2@1@PAUtCityVisitInfoVector@1@@Z  00c51630  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c50f00/s00c50f00.cpp  ?DestroyCityEffects@cSPMissionExplore@SP@@QAEXXZ  00c519a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c50f00/s00c50f00.cpp  ?OnAccept@cSPMissionExplore@SP@@QAEXXZ  00c51a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c50f00/s00c50f00.cpp  ??$WriteVector@U?$List@U?$Object@UtCityVisitInfo@SP@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUtCityVisitInfo@SP@@@0@@Z  00c51440  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef094[];
 
+#include "assign_vector_range.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
@@ -644,7 +645,8 @@ void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNorm
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
 Vertex3D* CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest);  // CopyVertex3D
 void __cdecl FUN_00cc8b50(Vertex3D* d, Vertex3D* f, Vertex3D* l); // CopyBackwardVertex3D
-void __cdecl FUN_00cca110(void** out, Vertex3D* first, Vertex3D* lastEq, Vertex3D* dst, Vertex3D* last); // FillVertex3D
+typedef VectorCopy::CopyIterator<Vertex3D> Vertex3DIter;
+Vertex3DIter FUN_00cca110(Vertex3DIter first, Vertex3DIter last, Vertex3DIter dest, VectorCopy::Tag); // 0x00cca110
 void* __cdecl FUN_00ccad80(void* a, void* b, void* c, void* d);   // tree insert (hint)
 struct RBNode {
     RBNode*  mpLeft;    // +0x00
@@ -671,10 +673,12 @@ struct Vec3D {
     Vertex3D* mpCapacity;   // +0x08
 
     Vertex3D* Grow(uint32_t n, Vertex3D* first, Vertex3D* last);   // 0x00ccb260
-    Vec3D*    Assign(Vec3D* other);                                // 0x00ccb810
+    Vec3D&    Assign(const Vec3D& other);                          // 0x00ccb810
     void      InsertAt(Vertex3D* pos, Vertex3D* val);              // 0x00ccba20
     Vertex3D* Insert(Vertex3D* pos, Vertex3D* val);                // 0x00ccbc90
 };
+// This vector has no fixed storage, so only a null buffer is not freed.
+__forceinline bool releasesStorage(const Vec3D& vector) { return vector.mpBegin != 0; }
 struct TreeIter { CitizenNode* mpNode; };
 struct EffectTree {
     void* mpNode00;      // +0x00
@@ -2708,35 +2712,9 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
 }
 
 // @ 0x00ccb810
-Vec3D* Vec3D::Assign(Vec3D* other)
+Vec3D& Vec3D::Assign(const Vec3D& other)
 {
-    if (other == this)
-        return this;
-    Vertex3D* ob = other->mpBegin;
-    uint32_t n = (uint32_t)((char*)other->mpEnd - (char*)ob) / 0x18u;
-    Vertex3D* tb = mpBegin;
-    if (n > (uint32_t)((char*)mpCapacity - (char*)tb) / 0x18u) {
-        Vertex3D* nb = Grow(n, ob, other->mpEnd);
-        if (mpBegin)
-            operator delete[](mpBegin);
-        mpCapacity = (Vertex3D*)((char*)nb + (n + n * 2) * 8);
-        mpBegin = nb;
-        mpEnd = (Vertex3D*)((char*)nb + (n + n * 2) * 8);
-        return this;
-    }
-    int have = (int)((char*)mpEnd - (char*)tb) / 0x18;
-    if ((uint32_t)have < (uint32_t)n) {
-        Vertex3D* mid = (Vertex3D*)((char*)ob + (have + have * 2) * 8);
-        CopyVertex3D(ob, mid, tb);
-        Vertex3D* e = other->mpEnd;
-        void* scratch;
-        FUN_00cca110(&scratch, mid, e, mpEnd, e);
-        mpEnd = (Vertex3D*)((char*)mpBegin + (n + n * 2) * 8);
-        return this;
-    }
-    CopyVertex3D(ob, other->mpEnd, tb);
-    mpEnd = (Vertex3D*)((char*)mpBegin + (n + n * 2) * 8);
-    return this;
+    return VectorCopy::assign(*this, other, &Vec3D::Grow, CopyVertex3D, FUN_00cca110, operator delete[]);
 }
 
 // @ 0x00ccba20

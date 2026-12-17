@@ -538,30 +538,56 @@ void ObjLoaderT::loadA(void* vec, IRd* r) {
 }
 
 // =====================================================================
+// operator[]'s view of the value: eastl::string16 (empty = gEmptyString16) and two eastl::vectors
+struct M2Str {
+    char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
+    M2Str() : mpBegin((char*)&g_empty1600), mpEnd((char*)&g_empty1600), mpCapacity((char*)(&g_empty1600 + 1)) {}
+    ~M2Str() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+};
+struct M2Vec {
+    char* mpBegin; char* mpEnd; char* mpCapacity; void* mAlloc[2];
+    M2Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~M2Vec() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_dealloc(mpBegin); }
+};
+struct M2Value {
+    M2Str mStr; M2Vec mF0; M2Vec mF1;
+    M2Value() {}
+    M2Value(const M2Value& x);   // 0x00681700
+};
+struct M2Pair {
+    int first; M2Value second;
+    M2Pair(const int& k, const M2Value& v) : first(k), second(v) {}
+};
+struct M2It { Node2v* mpNode; M2It(Node2v* p) : mpNode(p) {} M2It(const M2It& x) : mpNode(x.mpNode) {} };
+struct M2TrueType {};
+struct Map2Ops {
+    uint32_t pad0; Node2v* anchor; Node2v* begin; Node2v* root;
+    M2It DoInsertValueHint(M2It position, const M2Pair& value, M2TrueType);   // 0x00683390
+    M2It insert(M2It position, const M2Pair& value) { M2It r = DoInsertValueHint(position, value, M2TrueType()); return M2It(r); }
+    M2It lower_bound(const int& key)
+    {
+        Node2v* pCurrent = root;
+        Node2v* pRangeEnd = (Node2v*)&anchor;
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->l;
+            } else {
+                pCurrent = pCurrent->r;
+            }
+        }
+        return M2It(pRangeEnd);
+    }
+};
+
 // @ 0x00683d10  Map2 operator[] -> &value
 // =====================================================================
 Obj1700* Map2::operator[](const int* key) {
-    Node2v* hdr = (Node2v*)&anchor;
-    Node2v* pos = hdr;
-    Node2v* cur = root;
-    while (cur) {
-        if (cur->key < *key) { pos = cur; cur = cur->r; }
-        else cur = cur->l;
-    }
-    if (pos == hdr || pos->key < *key) {
-        Obj1700 tmpl;
-        tmpl.mStr.mpBegin = (char*)&g_empty1600;
-        tmpl.mStr.mpEnd = (char*)&g_empty1600;
-        tmpl.mStr.mpCap = (char*)(&g_empty1600 + 1);
-        tmpl.mF0.mpBegin = 0; tmpl.mF0.mpEnd = 0; tmpl.mF0.mpCap = 0;
-        tmpl.mF1.mpBegin = 0; tmpl.mF1.mpEnd = 0; tmpl.mF1.mpCap = 0;
-        Keyed1700 p(*key, tmpl);
-        Node2v* n = 0;
-        Node2v** out = &n;
-        InsertHint(out, pos, &p, 0);
-        return (Obj1700*)(*out)->val;
-    }
-    return (Obj1700*)pos->val;
+    Map2Ops* const self = (Map2Ops*)this;
+    M2It itLowerBound(self->lower_bound(*key));
+    if (itLowerBound.mpNode == (Node2v*)&anchor || *key < itLowerBound.mpNode->key)
+        itLowerBound = self->insert(itLowerBound, M2Pair(*key, M2Value()));
+    return (Obj1700*)itLowerBound.mpNode->val;
 }
 
 // =====================================================================

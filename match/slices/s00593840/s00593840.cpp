@@ -201,7 +201,7 @@ class hashtable {
 public:
     typedef hash_node<Value> node_type;
     typedef hashtable_iterator<Value, node_type> iterator;
-    struct insert_return_type { iterator first; bool second; insert_return_type() {} insert_return_type(const iterator& i, bool b) : first(i), second(b) {} };
+    struct insert_return_type { iterator first; bool second; insert_return_type() {} insert_return_type(const iterator& i, bool b) : first(i), second(b) {} insert_return_type(node_type* pNode, node_type** pBucket, bool b) : first(pNode, pBucket), second(b) {} };
 
     uint32_t            mHashCodeBase;     // +0x00 (empty functor bases)
     node_type**         mpBucketArray;     // +0x04
@@ -284,7 +284,6 @@ hashtable<Value, Allocator, HashCode>::DoInsertValue(const Value& value, true_ty
     const uint32_t c = hash_of(value);
     uint32_t n = c % mnBucketCount;
     node_type* const pNode = DoFindNode(mpBucketArray[n], value.first);
-    insert_return_type result;
     if (pNode == 0) {
         const prime_rehash_policy::RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
         node_type* const pNodeNew = DoAllocateNode(value);
@@ -295,13 +294,9 @@ hashtable<Value, Allocator, HashCode>::DoInsertValue(const Value& value, true_ty
         pNodeNew->mpNext = mpBucketArray[n];
         mpBucketArray[n] = pNodeNew;
         ++mnElementCount;
-        result.first = iterator(pNodeNew, mpBucketArray + n);
-        result.second = true;
-        return result;
+        return insert_return_type(pNodeNew, mpBucketArray + n, true);
     }
-    result.first = iterator(pNode, mpBucketArray + n);
-    result.second = false;
-    return result;
+    return insert_return_type(pNode, mpBucketArray + n, false);
 }
 
 // Iterator distance (0x005939D0)
@@ -702,20 +697,23 @@ bool cCollectableItems::FindBestItem(uint64_t* out)
 typedef eastl::hashtable<eastl::pair<uint64_t, bool>, eastl::fixed_hashtable_allocator> ItemFlagMap;
 
 // NM 0x00593a40: register allocation and iterator scheduling differ
+static inline void WriteU32_593a40(EA::IO::IStream* stream, uint32_t v) { EA::IO::WriteUint32(stream, &v, 1, 0); }
+static inline void WriteBool_593a40(EA::IO::IStream* stream, bool v) { EA::IO::WriteBool8(stream, &v, 1); }
 // @ 0x00593a40
 void WriteItemFlagMap(ISerializer* s, ItemFlagMap& map)
 {
     uint32_t count = map.mnElementCount;
-    EA::IO::IStream* stream = s->GetStreamHolder()->GetStream();
-    EA::IO::WriteUint32(stream, &count, 1, 0);
-    for (ItemFlagMap::iterator it = map.begin(); it != map.end(); ++it) {
+    ISerializerStream* __restrict holder = s->GetStreamHolder();
+    WriteU32_593a40(holder->GetStream(), count);
+    for (ItemFlagMap::iterator it = map.begin(), itEnd = map.end(); it != itEnd; ++it) {
+        holder = s->GetStreamHolder();
         uint64_t key = it->first;
-        stream = s->GetStreamHolder()->GetStream();
+        EA::IO::IStream* stream = holder->GetStream();
         EA::IO::WriteUint64(stream, &key, 1, 0);
         s->EndItem();
+        holder = s->GetStreamHolder();
         bool value = it->second;
-        stream = s->GetStreamHolder()->GetStream();
-        EA::IO::WriteBool8(stream, &value, 1);
+        WriteBool_593a40(holder->GetStream(), value);
         s->EndItem();
     }
     s->EndItem();

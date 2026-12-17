@@ -5,4 +5,3 @@
 007077f0 179 Vec4::operator=(DoAssignFromIterator): complete; register allocation of this/x/locals differs; equiv WEAK (462 valid, 41.8% cov)
 00707a50 259 Vec32::DoInsertValue: complete eastl DoInsertValue; 32-byte element copy/realloc schedule diverges
 00707b70 374 Vec4::InsertValuesAt: complete eastl DoInsertValues(position,n,value); fill/copy scheduling diverges
-00707fd0 290 VecSHO::operator=: complete eastl DoAssignFromIterator; 0x24-stride divide and helper args diverge; equiv WEAK (526 valid, 44.3% cov)

@@ -1,6 +1,7 @@
 // Slice s01012730 -- SP::cSimulatorUniverse grob-shock helpers (partial).
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
+#include "map_index.h"
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t size);
 
@@ -38,3 +39,6 @@ cArrayCopyDst* cArrayCopyDst::Assign(const cArrayCopySrc& src)
 }
 
 } // namespace eastl
+
+// @ 0x01012c20 ??A?$Map@I_K@MapIndex@@QAEAA_KABI@Z
+template unsigned __int64& MapIndex::Map<unsigned, unsigned __int64>::operator[](const unsigned&);

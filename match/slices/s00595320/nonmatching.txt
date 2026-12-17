@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
-00595320  338  same template as s0057bfb0 0x0057C770: short-circuit chain/stack slots differ; equiv UNSUPPORTED (unresolved basic_string copy ctor, operator delete[], sbWriteType)
-005954f0  338  same template as s0057bfb0 0x0057C770: short-circuit chain/stack slots differ; equiv UNSUPPORTED (unresolved basic_string copy ctor, operator delete[], sbWriteType)
 00595d40  101  value_type temporary construction order differs; equiv UNSUPPORTED (unresolved DoAllocateBuckets, operator new[]/delete[])
 00595a90  378  register allocation and AutoRefCount temporaries differ

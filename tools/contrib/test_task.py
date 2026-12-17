@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check  # noqa: E402
 import task  # noqa: E402
 import run_all  # noqa: E402
 
@@ -71,6 +72,14 @@ class GeneratedMatchTests(unittest.TestCase):
                 self.assertIn('byte-exact already', out)
                 self.assertIn(where, out)
                 self.assertNotIn('none yet', out)
+
+    def test_check_says_a_generated_row_already_counts(self):
+        for va, noted in (('0x11', True), ('0x12', True), ('0x13', False)):
+            out = io.StringIO()
+            with self.subTest(va=va), patch.object(sys, 'argv', ['check.py', va]), \
+                    patch.object(task, 'locate', return_value=(None, None)), contextlib.redirect_stdout(out):
+                self.assertEqual(check.main(), 2)
+                self.assertEqual('already counts as byte-exact' in out.getvalue(), noted)
 
     def test_unmatched_function_still_gets_a_new_file(self):
         self.assertIsNone(task.generated_match(0x13))

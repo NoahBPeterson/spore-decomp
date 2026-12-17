@@ -1,5 +1,6 @@
 // Functions near 0x0057bfb0 whose own source file is not known yet.
 #include "types.h"
+#include "write_typed_value.h"
 #include <string.h>
 #include <intrin.h>
 #include "EA/AutoRefCount.h"
@@ -544,51 +545,7 @@ public:
 
 } // namespace SP
 
-namespace EA {
-eastl::string16 ConvertToString16(const char* p, int length = -1);   // 0x0093C5A0
-eastl::string16 ConvertToString16(const eastl::string& s);           // 0x0093C6D0
-}
-
-namespace SP {
-
-class IXmlWriter {
-public:
-    virtual bool BeginElement(const wchar_t* name) = 0;
-    virtual bool EndElement(const wchar_t* name) = 0;
-    virtual bool WriteAttribute(const wchar_t* name, const wchar_t* value) = 0;
-    virtual bool WriteCharacters(const wchar_t* text) = 0;
-};
-
-template <typename T>
-struct cTypedValueToStringT {
-    static bool sbWriteType;
-    static void Write(eastl::string& out, const T& value);
-};
-
-template <typename T>
-bool WriteTypedValue(IXmlWriter* writer, const char* name, const T& value, const wchar_t* typeName)
-{
-    bool result = true;
-    eastl::string str;
-    cTypedValueToStringT<T>::Write(str, value);
-    if (!str.empty()) {
-        eastl::string16 name16(name ? EA::ConvertToString16(name) : eastl::string16());
-        eastl::string16 text(EA::ConvertToString16(str));
-        const wchar_t* element = name16.empty() ? typeName : name16.c_str();
-        if (writer->BeginElement(element) &&
-            (name16.empty() || !cTypedValueToStringT<T>::sbWriteType || writer->WriteAttribute(L"type", typeName)) &&
-            writer->WriteCharacters(text.c_str()) &&
-            writer->EndElement(element))
-            result = true;
-        else
-            result = false;
-    }
-    return result;
-}
-
-// @ 0x0057c770 ??$WriteTypedValue@_K@SP@@YA_NPAVIXmlWriter@0@PBDAB_KPB_W@Z
-template bool WriteTypedValue<unsigned __int64>(IXmlWriter*, const char*, const unsigned __int64&, const wchar_t*);
-// @ 0x0057c940 ??$WriteTypedValue@M
-template bool WriteTypedValue<float>(IXmlWriter*, const char*, const float&, const wchar_t*);
-
-} // namespace SP
+// @ 0x0057c770 ??$WriteTypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBHPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::Int32Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Int32Type::Value*, const wchar_t*);
+// @ 0x0057c940 ??$WriteTypedValue@U?$ValueType@_N@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPB_NPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::BoolType>(ContainerWriter::Writer*, const char*, const ContainerWriter::BoolType::Value*, const wchar_t*);

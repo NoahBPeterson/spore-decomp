@@ -6,6 +6,7 @@
 extern "C" char g_13ebb38[];
 
 #include "sort_heap_by_position.h"
+#include "write_container.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cObjectPool.h"
@@ -5051,48 +5052,10 @@ HT68b::iterator HT68b::erase(iterator i)
     return next;
 }
 
-// @ 0x00b76750
-bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
-{
-    bool result = true;
-    if (table->mnElementCount == 0) return result;
-    WStr s;
-    if (name != 0) {
-        WStr t;
-        FUN_0093c5a0(&t, name, -1);
-        ((C56e2d0*)&s)->Copy(&t);
-        if (t.begin != 0 && (((int)((char*)t.cap - (char*)t.begin)) & 0xfffffffe) > 2)
-            operator delete[](t.begin);
-    } else {
-        WStr t;
-        t.begin = 0; t.end = 0; t.cap = 0;
-        ((C579a90*)&t)->RangeInitialize(0);
-        ((C56e2d0*)&s)->Copy(&t);
-        if (t.begin != 0 && (((int)((char*)t.cap - (char*)t.begin)) & 0xfffffffe) > 2)
-            operator delete[](t.begin);
-    }
-    void** buckets = table->mpBuckets;
-    void** bucket = buckets;
-    ResTableNode* node = (ResTableNode*)*bucket;
-    if (node == 0) {
-        ++bucket;
-        while (*bucket == 0) ++bucket;
-        node = (ResTableNode*)*bucket;
-    }
-    const void* text = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
-    ((ResSink*)sink)->v00(text);
-    ResTableNode* end = (ResTableNode*)buckets[table->mnBucketCount];
-    while (node != end) {
-        result = result && (FUN_00ae5530(sink, 0, node->mKey, L"EA::ResourceMan::Key") != 0);
-        node = node->mpNext;
-        while (node == 0) { ++bucket; node = (ResTableNode*)*bucket; }
-    }
-    const void* text2 = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
-    ((ResSink*)sink)->v04(text2);
-    if (s.begin != 0 && (((int)((char*)s.cap - (char*)s.begin)) & 0xfffffffe) > 2)
-        operator delete[](s.begin);
-    return result;
-}
+// @ 0x00b76750 ??$WriteContents@U?$Map@$$BY02IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@$$BY02I$$BY02I@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@$$BY02I$$BY02I@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<ResourceKey, TypedValue<KeyType> >, HashTable<Map<ResourceKey, TypedValue<KeyType> >::Element> >(Writer*, const char*, const HashTable<Map<ResourceKey, TypedValue<KeyType> >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00b768d0
 void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4)

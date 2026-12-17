@@ -107,3 +107,5 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?InsertionSort_7459c0@@YAXPAUModelSortRec@@0P6A_NABU1@1@Z@Z  007459c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$insertion_sort_simple@PAUcDrawModelInfo@@UcAlphaSortLessComparator@@@eastl@@YAXPAUcDrawModelInfo@@0UcAlphaSortLessComparator@@@Z  00743d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Sort24@@YAXPAUModelSortRec@@0P6A_NABU1@1@Z@Z  00745ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ChunkFind@@YA?AUChunkIterator@@U1@0H@Z  00745560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Find@SlotList@@QAEXPAX@Z  0074bda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

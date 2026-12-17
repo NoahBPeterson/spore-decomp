@@ -15,3 +15,4 @@ slices/s005c0c00/s005c0c00.cpp  ?SendPaletteItemMessage@cSPEditorPaintLikeThis@ 
 slices/s005c0c00/s005c0c00.cpp  ??$find@PAPAVcSPPaletteItem@  005c1cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c0c00/s005c0c00.cpp  ?Init@cSPEditorPaintLikeThis@  005c1960  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c0c00/s005c0c00.cpp  ?HasItem@cSPPaletteCategory@SP@@QAE_NPAVcSPPaletteItem@2@@Z  005c1d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s005c0c00/s005c0c00.cpp  ?SetModel@cSPEditorPaintLikeThis@SP@@QAEXABVKey@ResourceMan@EA@@@Z  005c1570  /O2 /MD /Gy /TP /arch:SSE /fp:fast

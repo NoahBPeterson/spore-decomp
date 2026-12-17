@@ -227,8 +227,7 @@ struct KeyVec {
     KeyVec* CopyConstruct(const KeyVec& o);   // 0x006606a0 (uninitialized copy, used by FeedUninitCopy)
 };
 Key* CopyOverlap(Key* first, Key* last, Key* dest);  // 0x00b84c80
-VectorCopy::CopyCursor<Key>* UninitCopyPtr(VectorCopy::CopyCursor<Key>* out,
-    Key* first, Key* last, Key* dest, VectorCopy::Tag);  // 0x00512050
+VectorCopy::CopyIterator<Key> UninitCopyPtr(VectorCopy::CopyIterator<Key> first, VectorCopy::CopyIterator<Key> last, VectorCopy::CopyIterator<Key> dest, VectorCopy::Tag);  // 0x00512050
 struct FeedEntry {
     uint32_t m0;             // +0x00
     bool     m4;             // +0x04
@@ -1646,12 +1645,17 @@ void* MapRoot34::FUN_006612b0(void* key)
     return &found.mpNode->mVal;
 }
 
+// The output iterator of the tail copy below; retail keeps it in the slot that held the source end.
+struct E34Cursor {
+    E34* volatile current;
+};
+
 // @ 0x00661390
 __declspec(noinline) Vec34* Vec34::FUN_00661390(Vec34* o)
 {
     if (o != this) {
         typedef void (__thiscall *FRange2)(void*, void*, void*);
-        typedef VectorCopy::CopyCursor<E34>* (__cdecl *Construct5)(VectorCopy::CopyCursor<E34>*, E34*, E34*, E34*, VectorCopy::Tag);
+        typedef E34Cursor* (__cdecl *Construct5)(E34Cursor*, E34*, E34*, E34*, VectorCopy::Tag);
         E34* const& first = o->begin;
         E34* const& last = o->end;
         const unsigned n = (unsigned)(last - first);
@@ -1663,7 +1667,7 @@ __declspec(noinline) Vec34* Vec34::FUN_00661390(Vec34* o)
             cap = data + n;
         } else if (n > (unsigned)(end - begin)) {
             Fun0066_0d70(first, first + (end - begin), begin);
-            VectorCopy::CopyCursor<E34> cursor = { last };
+            E34Cursor cursor = { last };
             E34* dest = end;
             E34* tailFirst = first + (dest - begin);
             ((Construct5)&Fun0066_0ad0)(&cursor, tailFirst, cursor.current, dest, VectorCopy::Tag());

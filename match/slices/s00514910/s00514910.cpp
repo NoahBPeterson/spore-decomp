@@ -128,7 +128,7 @@ void** RangeInsertOut(void** out, void* first, int last, void* dst)
 // vector insert routines: 0x00514910 is the copy-insert of 0x1c-byte elements,
 // 0x005151b0 the byte-strided Insert(position, n, value).
 // ---------------------------------------------------------------------------
-extern "C" void* __cdecl memmove(void*, const void*, uint32_t);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, uint32_t);
 extern "C" void* __cdecl memset(void*, int, uint32_t);
 void FreeRawBlock(void* p);                                     // 0x00f47380
 
@@ -175,49 +175,113 @@ void DequeBase<T>::Construct(uint32_t n)
 }
 template void DequeBase<Elem48>::Construct(uint32_t);
 
+// eastl's DoInsertValues helpers for the trivial 0x1c-byte element, as retail's /Od body inlines them
+namespace v28_514910 {
+struct true_type_ { true_type_() {} };
+struct has_trivial_relocate_ : true_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<Elem28*>
+    Elem28* mIterator;
+    explicit GenericIterator(Elem28* const& x) : mIterator(x) {}
+};
+GenericIterator CopyGeneric(GenericIterator first, GenericIterator last, GenericIterator result);   // 0x00515650
+GenericIterator FillNGeneric(GenericIterator first, unsigned n, const Elem28& value);              // 0x005155f0
+inline GenericIterator copy(GenericIterator first, GenericIterator last, GenericIterator result)
+{
+    const bool bInputIsPointer = true;
+    const bool bCanBeMemmoved = true;
+    return CopyGeneric(first, last, result);
+}
+inline GenericIterator uninitialized_copy_impl(GenericIterator first, GenericIterator last, GenericIterator result, true_type_)
+{
+    return copy(first, last, result);
+}
+inline void uninitialized_copy(Elem28* first, Elem28* last, Elem28* result)
+{
+    const GenericIterator i(uninitialized_copy_impl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_impl(GenericIterator first, unsigned n, const Elem28& value, true_type_)
+{
+    FillNGeneric(first, n, value);
+}
+inline void uninitialized_fill_n_ptr(Elem28* first, unsigned n, const Elem28& value)
+{
+    uninitialized_fill_n_impl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+inline void CopyBackward(Elem28* first, Elem28* last, Elem28* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memmove(dest - (last - first), first, (uint32_t)((char*)last - (char*)first));
+}
+inline void fill(Elem28* first, Elem28* last, const Elem28& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline Elem28* UninitCopyImpl(const Elem28* first, const Elem28* last, Elem28* dest)
+{
+    return (Elem28*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+inline Elem28* UninitCopyTrivial(Elem28* first, Elem28* last, Elem28* dest)
+{
+    Elem28* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    FreeRawBlock(pBlock);
+}
+inline void DoFree(Elem28* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(Elem28));
+}
+}  // namespace v28_514910
+
+#pragma intrinsic(memcpy)
 // @ 0x00514910
 void Vec28::DoInsertValues(Elem28* position, uint32_t n, const Elem28& value)
 {
-    const uint32_t count = (uint32_t)((const char*)mpEnd - (const char*)mpBegin) / sizeof(Elem28);
-    if (n > count) {
-        const uint32_t newCap = count ? count * 2 : 1;
-        const uint32_t newCount = (count + n < newCap) ? newCap : (count + n);
-        Elem28* newBegin = newCount ? (Elem28*)EASTL_Allocate(&mAlloc, newCount * sizeof(Elem28), 4, 0) : 0;
-        Elem28* newPos = CopyRange(newBegin, mpBegin, position);
-        Elem28* out;
-        Fill7(&out, newPos, n, value);
-        Elem28* newEnd = CopyRange(newPos + n, position, mpEnd);
-        if (mpBegin && ((uint32_t*)mpBegin)[-1])
-            FreeRawBlock(mpBegin);
-        mpBegin = newBegin;
-        mpEnd = newEnd;
-        mpCap = (Elem28*)((char*)newBegin + newCount * sizeof(Elem28));
-        return;
-    }
-    if (n == 0)
-        return;
-
-    Elem28 valueSaved = value;
-    const uint32_t nAfter = (uint32_t)((const char*)mpEnd - (const char*)position) / sizeof(Elem28);
-    Elem28* pOldEnd = mpEnd;
-    if (n < nAfter) {
-        Elem28* p = pOldEnd - n;
-        CopyRange(pOldEnd, p, pOldEnd);
-        mpEnd = pOldEnd + n;
-        memmove(position + n, position, (uint32_t)((const char*)p - (const char*)position));
-        for (Elem28* q = position; q != position + n; ++q)
-            *q = valueSaved;
+    if (n <= (uint32_t)(mpCap - mpEnd)) {
+        if (n > 0) {
+            Elem28 temp;
+            memcpy(&temp, &value, sizeof(temp));
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            Elem28* const pEnd = mpEnd;
+            if (n < nExtra) {
+                v28_514910::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                v28_514910::CopyBackward(position, pEnd - n, pEnd);
+                v28_514910::fill(position, position + n, temp);
+            } else {
+                v28_514910::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                v28_514910::uninitialized_copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                v28_514910::fill(position, pEnd, temp);
+            }
+        }
     } else {
-        const uint32_t nExtra = n - nAfter;
-        Elem28* out;
-        Fill7(&out, mpEnd, nExtra, valueSaved);
-        mpEnd += nExtra;
-        CopyRange(mpEnd, position, pOldEnd);
-        mpEnd = pOldEnd + n;
-        for (Elem28* q = position; q != pOldEnd; ++q)
-            *q = valueSaved;
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        Elem28* const pNewData = nNewSize ? (Elem28*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(Elem28), 4, 0) : 0;
+        Elem28* pNewEnd = v28_514910::UninitCopyTrivial(mpBegin, position, pNewData);
+        v28_514910::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = v28_514910::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
+        v28_514910::DoFree(mpBegin, (uint32_t)(mpCap - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
     }
 }
+#pragma function(memcpy)
 
 // @ 0x005151b0
 void ByteVec::Insert(uint8_t* position, uint32_t n, const uint8_t& value)

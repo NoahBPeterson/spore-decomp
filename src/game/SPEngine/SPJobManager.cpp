@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPJobManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -1296,11 +1297,8 @@ void cJob::AddWeakDependency(cJob* other)
     static_cast<cJobData*>(this)->mpManager->AddJobDependency(*pThis, *pOther, true);
 }
 
-// @ 0x00691400
-void* FixedHashSet_Construct(void* self)
-{
-    return self;
-}
+// @ 0x00691400 ??0?$FixedHashMap@$0CA@$07$0CB@U?$HashTable@$0CA@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<32, 8>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00691500
 void InsertWaitingThread_stub(cJobThread* t, int priority)

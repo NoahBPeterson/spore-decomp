@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "write_container.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
@@ -896,48 +897,10 @@ extern "C" void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map) throw(.
     s->EndItem();
 }
 
-// @ 0x00b70410
-namespace Simulator {
-bool ToXml_00b70410(void* nameObj, const char* name, int depth)
-{
-    HashTripleARC* map = (HashTripleARC*)depth;
-    bool result = true;
-    if (map->mnElementCount != 0) {
-        WString16 ws;
-        ws.mpBegin = 0; ws.mpEnd = 0; ws.mpCapacity = 0;
-        if (name)
-            ConvertToString16(&ws, name, -1);
-        else
-            ((cWString*)&ws)->RangeInitialize(0);
-        WString16 copy;
-        copy.CopyCtor(ws);
-        if ((ws.mpCapacity - ws.mpBegin) > 1 && ws.mpBegin) operator delete[](ws.mpBegin);
-
-        ((NameObj*)nameObj)->SetName(copy.mpBegin ? copy.mpBegin : L"");
-
-        NodeTripleARC** bucket = map->mpBucket;
-        NodeTripleARC*  node = *bucket;
-        if (!node) {
-            if (bucket[1] != 0) { bucket += 1; }
-            else { do { ++bucket; } while (*bucket == 0); }
-            node = *bucket;
-        }
-        NodeTripleARC* end = map->mpBucket[map->mnBucketCount];
-        while (node != end) {
-            if (!result) {
-                result = false;
-            } else {
-                result = Simulator::ToXmlObjectPtr(nameObj, 0, (int)((char*)node + 0xc)) != 0;
-            }
-            node = node->next;
-            while (!node) { ++bucket; node = *bucket; }
-        }
-        ((NameObj*)nameObj)->GetName(copy.mpBegin ? copy.mpBegin : L"");
-        if ((copy.mpCapacity - copy.mpBegin) > 1 && copy.mpBegin) operator delete[](copy.mpBegin);
-    }
-    return result;
-}
-}
+// @ 0x00b70410 ??$WriteContents@U?$Map@$$BY02IU?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@$$BY02IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@$$BY02IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<ResourceKey, Object<Record<4> > >, HashTable<Map<ResourceKey, Object<Record<4> > >::Element> >(Writer*, const char*, const HashTable<Map<ResourceKey, Object<Record<4> > >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00b705a0
 void __thiscall MissionMgr::Dtor()

@@ -69,10 +69,11 @@ void EASTL_allocator_deallocate(void*); // 0x00f47380
 // 60-bit flag set stored as two words
 struct BitSet60 {
     uint32_t w[2];
+    uint32_t& Word(uint32_t n) { return w[n / 32]; }
     __forceinline void Set(uint32_t n, bool v) {
         if (n < 60) {
-            if (v) { uint32_t* p = &w[n / 32]; *p = (1u << (n % 32)) | *p; }
-            else   { uint32_t* p = &w[n / 32]; *p = ~(1u << (n % 32)) & *p; }
+            if (v) Word(n) |= (1u << (n % 32));
+            else   Word(n) &= ~(1u << (n % 32));
         }
     }
 };

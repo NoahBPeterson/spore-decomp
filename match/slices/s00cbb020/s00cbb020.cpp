@@ -24,6 +24,7 @@
 extern "C" char g_145dca8[];
 
 #include "types.h"
+#include "write_container.h"
 #include <math.h>
 
 typedef unsigned char  u8;
@@ -95,9 +96,6 @@ float __cdecl SP_VectorLength(Vec3* p);          // 0x0040ae50
 Obj*  __cdecl SP_InterfaceCast(void* p);         // 0x00cb45d0
 Vec3* __cdecl SP_NormalizedSafe(Vec3* pOut, Vec3* pV);   // 0x00449c20
 void  __cdecl EA_IO_ReadInt32(void* pStream, void* pOut, int n, int flag);  // 0x0093a780
-const wchar_t* __cdecl EA_ConvertToString16(void* pOut, const wchar_t* p, int len);  // 0x0093c5a0
-void* __cdecl eastl_RBTreeIncrement(void* node); // 0x00921580
-char  __cdecl FUN_00ac8050(void* pMap, int a, void* pSrc);   // 0x00ac8050
 void* __cdecl FUN_00ae3330(void* pField);        // 0x00ae3330
 void* __cdecl FUN_00ad2670(void* pField);        // 0x00ad2670
 int   __cdecl FUN_00cb6a50(Vec3* pStart, float r, Vec3* pDir, Vec3* pLast);   // 0x00cb6a50
@@ -536,37 +534,10 @@ void __cdecl FUN_00cbb4c0(Obj* pStream, RefList* pList)
     }
 }
 
-// ============================================================================
-// @ 0x00cbb590  FUN_00cbb590  (__cdecl) -- write a labelled RefMap to a stream
-// ============================================================================
-bool __cdecl FUN_00cbb590(Obj* pStream, const wchar_t* pName, RefMap* pMap)
-{
-    bool ok = true;
-    if (pMap->m14 == 0)
-        return ok;
-
-    {
-        WString16 label;
-        wchar_t conv[8];
-        if (pName == 0)
-            label.InitEmpty();
-        else
-            label.InitFrom(EA_ConvertToString16(conv, pName, -1));
-
-        const wchar_t* pText = label.Empty() ? (const wchar_t*)&DAT_014011d0 : label.Begin();
-        ((Fn_v_pp)VTSLOT(pStream, 0))(pStream, (void*)pText);
-
-        void* pEnd = &pMap->mSentinel;
-        for (void* node = pMap->mRoot; node != pEnd; node = eastl_RBTreeIncrement(node)) {
-            if (ok)
-                ok = FUN_00ac8050(pStream, 0, (char*)node + 0x10) != 0;
-        }
-
-        ((Fn_v_pp)VTSLOT(pStream, 4))(pStream, (void*)pText);
-        label.Destroy();
-    }
-    return ok;
-}
+// @ 0x00cbb590 ??$WriteTree@U?$Set@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Set<Object<Record<4> > > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
 // ============================================================================
 // @ 0x00cbb6f0  Simulator::cGameData::FUN_00cbb6f0  -- teardown

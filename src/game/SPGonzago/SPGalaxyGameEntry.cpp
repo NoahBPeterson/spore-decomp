@@ -15761,39 +15761,27 @@ void FUN_00df5f10()
 // @ 0x00df5f50
 extern "C" float* FUN_00df5f50(float* out, const float* r) throw(...)
 {
-    {
-        double lo = r[0];
-        double hi = r[3];
-        double v = RandRangeD(lo, hi);
-        if (v < hi) {
-            if (v < lo) v = lo;
-        } else {
-            v = hi;
+    struct ClampRange {
+        static double Run(double v, double lo, double hi) {
+            if (v >= hi) return hi;
+            if (v < lo) return lo;
+            return v;
         }
-        out[0] = (float)v;
-    }
-    {
-        double lo = r[1];
-        double hi = r[4];
-        double v = RandRangeD(lo, hi);
-        if (v < hi) {
-            if (v < lo) v = lo;
-        } else {
-            v = hi;
-        }
-        out[1] = (float)v;
-    }
-    {
-        double lo = r[2];
-        double hi = r[5];
-        double v = RandRangeD(lo, hi);
-        if (v < hi) {
-            if (v < lo) v = lo;
-        } else {
-            v = hi;
-        }
-        out[2] = (float)v;
-    }
+    };
+    double lo, hi, v;
+    lo = r[0]; hi = r[3];
+    v = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() * (hi - lo) + lo;
+    out[0] = (float)ClampRange::Run(v, lo, hi);
+
+    double hi2, lo2;
+    lo2 = r[1]; hi2 = r[4];
+    v = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() * (hi2 - lo2) + lo2;
+    out[1] = (float)ClampRange::Run(v, lo2, hi2);
+
+    double hi3, lo3;
+    lo3 = r[2]; hi3 = r[5];
+    v = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() * (hi3 - lo3) + lo3;
+    out[2] = (float)ClampRange::Run(v, lo3, hi3);
     return out;
 }
 

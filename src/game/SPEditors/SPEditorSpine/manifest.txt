@@ -31,3 +31,4 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  _CircleLineIntersection  005d5630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?IntersectWith@cPathShape@@QAEXPAV1@@Z  005d5be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CalcVertebraPhysicsBoundingBox@cSPEditorSpine_s005c_dd00@SP@@QAEXMPAEPAM@Z  005ce680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ??4E20Vector@SP@@QAEAAU01@ABU01@@Z  005d12c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

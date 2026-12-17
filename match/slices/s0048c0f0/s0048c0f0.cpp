@@ -2,6 +2,9 @@
 // Module flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
 #include <float.h>
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+#include <math.h>
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
@@ -43,6 +46,11 @@ template<int N> struct bitset {
     uint32_t mWord[(N + 31) / 32];
     bool test(uint32_t i) const {
         if (i < N) return (mWord[i >> 5] & (1u << (i % 32))) != 0;
+        return false;
+    }
+    uint32_t GetWord(uint32_t i) const { return mWord[i >> 5]; }
+    bool testw(uint32_t i) const {
+        if (i < N) return (GetWord(i) & (1u << (i % 32))) != 0;
         return false;
     }
 };
@@ -267,6 +275,9 @@ bool CollectPartsRec(cSPEditorBlock* block, vector<cSPEditorBlock*>& out)
 
 // @ 0x48ca10
 namespace EditorUtils {
+template<class T> struct ValBase_48ca10 { T mv; operator T() const { return mv; } };
+struct IdVal_48ca10 : ValBase_48ca10<int> {};
+inline float AbsF_48ca10(float x) { return fabsf(x); }
 float CalculateModelSize(cSPEditorModel* model)
 {
     float size = 0.0f;
@@ -275,27 +286,37 @@ float CalculateModelSize(cSPEditorModel* model)
         for (int i = 0; i < n; i++) {
             cSPEditorBlock* block = model->GetPart(i);
             bool match = false;
-            int id = model->mResourceId;
-            if (id < 0x47c10954) {
-                if (id == 0x47c10953 || id == (int)0x99e92f05 || id == (int)0xbdd15f3d) match = true;
-            } else {
-                if (id == 0x4e3f7777 || id == (int)0x72c49181) match = true;
+            switch (*(IdVal_48ca10*)&model->mResourceId) {
+            case 0x47c10953:
+            case (int)0x99e92f05:
+            case (int)0xbdd15f3d:
+            case 0x4e3f7777:
+            case (int)0x72c49181:
+                match = true;
             }
-            if (!match && !FUN_004a7e60(block)) continue;
-            if (!block->mFlags.test(9)) {
-                cSPBoundingBox box;
-                block->GetBBox(&box, 0, 0, 0);
-                size += Abs(box.mMax.x - box.mMin.x) * Abs(box.mMax.y - box.mMin.y)
-                      * Abs(box.mMax.z - box.mMin.z);
-            } else {
-                float r = FUN_004a5c40(block);
-                size += DAT_015d6290 * r * r;
+            if (match || FUN_004a7e60(block)) {
+                if (block->mFlags.testw(7)) {
+                    float r = FUN_004a5c40(block);
+                    size += DAT_015d6290 * r * r;
+                } else {
+                    cSPBoundingBox zs;
+                    float depth;
+                    float aabb;
+                    float c;
+                    block->GetBBox(&zs, 0, 0, 0);
+                    c = AbsF_48ca10(zs.mMax[0] - zs.mMin[0]);
+                    aabb = AbsF_48ca10(zs.mMax[1] - zs.mMin[1]);
+                    depth = AbsF_48ca10(zs.mMax[2] - zs.mMin[2]);
+                    size += c * aabb * depth;
+                }
             }
         }
     }
     return size;
 }
 
+template<class T> struct ValBase_48cc20 { T mv; operator T() const { return mv; } };
+struct IdVal_48cc20 : ValBase_48cc20<int> {};
 // @ 0x48cc20
 int CountModelParts(cSPEditorModel* model)
 {
@@ -305,11 +326,13 @@ int CountModelParts(cSPEditorModel* model)
         for (int i = 0; i < n; i++) {
             cSPEditorBlock* block = model->GetPart(i);
             bool match = false;
-            int id = model->mResourceId;
-            if (id < 0x47c10954) {
-                if (id == 0x47c10953 || id == (int)0x99e92f05 || id == (int)0xbdd15f3d) match = true;
-            } else {
-                if (id == 0x4e3f7777 || id == (int)0x72c49181) match = true;
+            switch (*(IdVal_48cc20*)&model->mResourceId) {
+            case 0x47c10953:
+            case (int)0x99e92f05:
+            case (int)0xbdd15f3d:
+            case 0x4e3f7777:
+            case (int)0x72c49181:
+                match = true;
             }
             if (match || FUN_004a7e60(block)) count++;
         }
