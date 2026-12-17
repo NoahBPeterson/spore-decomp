@@ -2311,13 +2311,14 @@ void SP::cSPPlayModeUI_s0063_7f80::ShowMovieSavedDialogCustom()
             float width2 = r2[2] - r2[0];
             float* r1 = w1->GetRealArea();
             float newX = r1[0] - width2;
-            w2->SetLayoutLocation(newX, r2[1]);
+            float* pNewX = &newX;   // retail keeps newX in memory and copies it with fld/fstp
+            w2->SetLayoutLocation(*pNewX, r2[1]);
             IWindow_s0063_7f80* w3 = FindPlayModeUIWindow(0x5b5ef53);
             if (w3) {
                 SPUIHelpers::AutoSizeWindowForText(w3, false, false);
                 Rect4Union u;
                 u.FUN_00634b60(w2->GetRealArea(), w3->GetRealArea());
-                extra = u.v[0] - width2;   // approximate (see partial.txt)
+                extra = u.v[2] - u.v[0];
             }
         }
     }

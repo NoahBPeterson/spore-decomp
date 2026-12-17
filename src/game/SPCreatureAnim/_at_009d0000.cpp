@@ -897,7 +897,17 @@ Step* __cdecl uninit_move_step(Step* first, Step* last, Step* dst);        // 0x
 extern "C" Step* __cdecl FUN_009d6aa0(Step* first, Step* last, Step* dst) throw(...);       // 0x009d6aa0
 extern "C" void  __stdcall FUN_009c15f0(Step* first, Step* last) throw(...);                       // 0x009c15f0
 Step* __cdecl copy_step(Step* first, Step* last, Step* dst);               // 0x009d6a70
-extern "C" void* __cdecl FUN_009d7ea0(void** slot, Step* first, Step* last, Step* dst, const void* extra) throw(...); // 0x009d7ea0
+struct StepTag_9d8fd0 { StepTag_9d8fd0() {} };
+template <class P> struct StepIt_9d8fd0 {
+    P mIterator;
+    explicit StepIt_9d8fd0(P p) : mIterator(p) {}
+};
+StepIt_9d8fd0<Step*> __cdecl FUN_009d7ea0(StepIt_9d8fd0<const Step*> first, StepIt_9d8fd0<const Step*> last, StepIt_9d8fd0<Step*> dest, StepTag_9d8fd0) throw(...); // 0x009d7ea0
+inline Step* StepUCP_9d8fd0(const Step* first, const Step* last, Step* result)
+{
+    const StepIt_9d8fd0<Step*> i(FUN_009d7ea0(StepIt_9d8fd0<const Step*>(first), StepIt_9d8fd0<const Step*>(last), StepIt_9d8fd0<Step*>(result), StepTag_9d8fd0()));
+    return i.mIterator;
+}
 struct Vec32 {
     u32*  begin;   // +0x00
     u32*  end;     // +0x04
@@ -2495,7 +2505,9 @@ Limb* Locomotion::FindLimbAboveThreshold(float threshold)
 void Locomotion::ComputeRatios()
 {
     float base = ((nSPCreatureAnimDynamics*)&mLimbsBegin[0])->getMinBoneValue();
-    int n = (int)(mLimbsEnd - mLimbsBegin);
+    struct LimbRange { Limb* b; Limb* e; };
+    LimbRange* r = (LimbRange*)&mLimbsBegin;
+    int n = (int)(r->e - r->b);
     for (int i = 1; i < n; ++i) {
         Limb* limb = &mLimbsBegin[i];
         limb->mRatio = base / ((nSPCreatureAnimDynamics*)limb)->getMinBoneValue();
@@ -3590,23 +3602,21 @@ void VectorStep::insert(Step* pos, const Step& value)
 // @ 0x009d8fd0
 VectorStep& VectorStep::operator=(const VectorStep& o)
 {
-    if (this != &o) {
-        u32 n = (u32)(o.end - o.begin);
+    if (&o != this) {
+        const u32 n = (u32)(o.end - o.begin);
         if (n > (u32)(cap - begin)) {
-            Step* p = alloc_n_copy(n, o.begin, o.end);
+            Step* const pNewData = alloc_n_copy(n, o.begin, o.end);
             destroy(begin, end);
-            if (begin != 0 && ((int*)begin)[-1] != 0)
-                ::operator delete(begin);
-            begin = p;
-            cap   = p + n;
+            if (begin && ((int*)begin)[-1] != 0)
+                ::operator delete[](begin);
+            begin = pNewData;
+            cap = begin + n;
         } else if (n > (u32)(end - begin)) {
-            Step* dst = end;
             uninit_copy_step(o.begin, o.begin + (end - begin), begin);
-            void* slot;
-            FUN_009d7ea0(&slot, o.begin + (end - begin), o.end, dst, &o);
+            StepUCP_9d8fd0(o.begin + (end - begin), o.end, end);
         } else {
-            Step* newend = uninit_copy_step(o.begin, o.end, begin);
-            FUN_009c15f0(newend, end);
+            Step* const pNewEnd = uninit_copy_step(o.begin, o.end, begin);
+            destroy(pNewEnd, end);
         }
         end = begin + n;
     }

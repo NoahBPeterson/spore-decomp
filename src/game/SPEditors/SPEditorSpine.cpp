@@ -579,6 +579,32 @@ struct VertebraMap {
 
   RBNode** find(RBNode** it, const unsigned int* key) const;    // 0x00e5c780
   cSPEditorVertebraInfo_s005d_1f30& At(const unsigned int& key);   // 0x00632e90 (map::operator[])
+  struct iterator {
+    RBNodeBase* mpNode;
+    iterator(RBNodeBase* p) : mpNode(p) {}
+    bool operator!=(const iterator& o) const { return mpNode != o.mpNode; }
+  };
+  iterator end() { return iterator(&mAnchor); }
+  iterator lower_bound(const unsigned int& key)
+  {
+    RBNodeBase* hit = &mAnchor;
+    for (RBNodeBase* n = mAnchor.mpNodeParent; n;) {
+      if (!(((RBNode*)n)->mKey < key)) {
+        hit = n;
+        n = n->mpNodeLeft;
+      } else
+        n = n->mpNodeRight;
+    }
+    return iterator(hit);
+  }
+  // map::find, inlined by retail (the out-of-line copy is find() above)
+  iterator find_inline(const unsigned int& key)
+  {
+    const iterator itLower(lower_bound(key));
+    if ((itLower.mpNode == &mAnchor) || (key < ((RBNode*)itLower.mpNode)->mKey))
+      return iterator(&mAnchor);
+    return itLower;
+  }
   // the vertebra record for key, or 0 when the map has none (the lookup retail inlines, then operator[])
   cSPEditorVertebraInfo_s005d_1f30* Find(unsigned int key)
   {
@@ -2675,30 +2701,16 @@ namespace SP {
 __declspec(noinline) void cSpine76::FUN_005d1e70()
 {
   if (mpChain) {
-    unsigned int key = (unsigned int)(size_t)mFirstVertebra;
-    while (key) {
-      VertebraMap* vm = &mVertebrae;
-      RBNodeBase* anchor = &vm->mAnchor;
-      RBNodeBase* hit = anchor;
-      for (RBNodeBase* n = vm->mAnchor.mpNodeParent; n;) {
-        if (((RBNode*)n)->mKey < key)
-          n = n->mpNodeRight;
-        else {
-          hit = n;
-          n = n->mpNodeLeft;
-        }
-      }
-      if (hit != anchor && key < ((RBNode*)hit)->mKey)
-        hit = anchor;
-      cSPEditorVertebraInfo_s005d_1f30* info = (hit != &vm->mAnchor) ? &vm->At(key) : 0;
+    char removed;
+    for (SP::cSPEditorBlock_s004a_5970* block = (SP::cSPEditorBlock_s004a_5970*)mFirstVertebra; block;
+         block = SP::EditorUtils::FindSymmetricSpine(block)) {
+      unsigned int key = (unsigned int)(size_t)block;
+      cSPEditorVertebraInfo_s005d_1f30* info = (mVertebrae.find_inline(key) != mVertebrae.end()) ? &mVertebrae.At(key) : 0;
       if (info->mpHingeConstraint) {
-        char removed;
         mpHavokWorld_14->removeConstraint(&removed, info->mpHingeConstraint);
         info->mpHingeConstraint = 0;
       }
-      key = (unsigned int)(size_t)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)((size_t)key));
     }
-    char removed;
     mpHavokWorld_14->removeConstraint(&removed, mpChain);
   }
   mpChain = 0;

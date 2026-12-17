@@ -2,3 +2,4 @@
 ../src/game/SPEngine/DebugConsoleW32.cpp  ?FUN_006bb670@@YIHPAX@Z  006bb670  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/DebugConsoleW32.cpp  ??1DebugMessage@@UAE@XZ  006bb690  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/DebugConsoleW32.cpp  ??_GDebugMessage@@UAEPAXI@Z  006bb760  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/DebugConsoleW32.cpp  ??0DebugMessage_s006b_b1c0@@QAE@PB_WH@Z  006bb6c0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include

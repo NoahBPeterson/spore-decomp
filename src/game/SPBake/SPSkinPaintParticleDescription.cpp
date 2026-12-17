@@ -441,6 +441,8 @@ void cSPSkinPaintParticlecurveCommand::Execute(EA::ArgScript::cArguments& args)
     (void)argv;
     if (args.HasFlag("random"))
         brush->mFlags |= 4;
+    else
+        do {} while (0);
 }
 
 // @ 0x005391c0
