@@ -9,6 +9,9 @@ unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x
 #include "map_index.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> RwVector4;
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 using SP::sMathRandom;
 #include "sse_helpers.h"
@@ -524,10 +527,6 @@ static float cSPUITimeline_GetScreenWidth()
 bool gbCardInitialised = false;                   // 0x016acc58
 bool gbBackgroundLayoutSeeded = false;            // 0x016acc5c
 #define nullptr 0
-struct Vector2_s00e3_7f90 {
-    float x;
-    float y;
-};
 struct Vec4 {
     float x;
     float y;
@@ -611,7 +610,7 @@ public:
 };
 class cTrackNode {
 public:
-    Vector2_s00e3_7f90* LookupKey(Vector2_s00e3_7f90* pKey);           // 0x00e470a0
+    Vector2* LookupKey(Vector2* pKey);           // 0x00e470a0
 
     uint8_t mPad000[0xf0];                       // +0x000
     uint32_t m_nKeyCount;                        // +0x0f0
@@ -630,7 +629,7 @@ public:
 float __cdecl SPUIHelpers_GetElapsedSeconds(float fTime, int32_t nMode,
                                             IWindow_s00e3_7f90* pWindow, int32_t nFlag);
 void* __stdcall SPUICreateWindowAnimationTargetPosition(
-    Vector2_s00e3_7f90* pOut, IWindow_s00e3_7f90* pWindow, const Vector2_s00e3_7f90* pOffset, float fTime,
+    Vector2* pOut, IWindow_s00e3_7f90* pWindow, const Vector2* pOffset, float fTime,
     float fDelay);                               // 0x007f80d0
 AnimRaw* __stdcall SPUICreateWindowAnimationRotation(
     AnimRaw* pOut, IWindow_s00e3_7f90* pWindow, float fA, float fB, float fC, float fD,
@@ -652,9 +651,9 @@ extern cPropertyList* gspAppProperties;          // 0x015fd918
 extern Key_s00e3_7f90 gKeyCardData;                         // 0x016acc4c
 class Timeline_s00e3_7f90 {
 public:
-    Vector2_s00e3_7f90 GetKeyPair(uint32_t nX, int32_t nOffset);           // 0x00e37f90
-    bool ClipTracks(Vector2_s00e3_7f90* pFirst, Vector2_s00e3_7f90* pSecond, Vector2_s00e3_7f90* pThird,
-                    Vector2_s00e3_7f90* pFourth, bool bFlip);              // 0x00e38020
+    Vector2 GetKeyPair(uint32_t nX, int32_t nOffset);           // 0x00e37f90
+    bool ClipTracks(Vector2* pFirst, Vector2* pSecond, Vector2* pThird,
+                    Vector2* pFourth, bool bFlip);              // 0x00e38020
     bool StepBack();                                            // 0x00e38bb0
     bool Step();                                                // 0x00e38c90
     void PlayIconAnimation();                                   // 0x00e389e0
@@ -734,7 +733,6 @@ AnimRaw_s00e3_8ce0*     __cdecl SPUICreateWindowAnimationTargetPosition(AnimRaw_
 void         __cdecl FUN_00571e80(void* stopwatch);            // 0x00571e80
 s32   __cdecl Time_Current();        // 0x00e5c520
 float __cdecl Time_SourceLevel();    // 0x00e5c530
-struct Vec4_s00e3_8ce0 { float x, y, z, w; };
 struct AnimRaw_s00e3_8ce0 { u32 w[0x1a]; };
 struct Wnd {
   void* GetRect();                       // 0x38
@@ -1180,7 +1178,6 @@ struct Object_s00e4_0700 {
     virtual void scalarDeletingDtor();     // +0x08
 };
 struct Rect_s00e4_0700  { float x, y, z, w; };
-struct Point_s00e4_0700 { float x, y; };
 struct IWindow_s00e4_0700 : Object_s00e4_0700 {
     virtual void pad0c();                              // +0x0c
     virtual IWindow_s00e4_0700* GetParent();                      // +0x10
@@ -1227,7 +1224,7 @@ struct IWindow_s00e4_0700 : Object_s00e4_0700 {
     virtual void padB4();                              // +0xb4
     virtual void padB8();                              // +0xb8
     virtual void padBc();                              // +0xbc
-    virtual Point_s00e4_0700 ToGlobalCoordinates(Point_s00e4_0700 p);         // +0xc0
+    virtual Vector2 ToGlobalCoordinates(Vector2 p);         // +0xc0
     virtual void padC4();                              // +0xc4
     virtual void padC8();                              // +0xc8
     virtual void padCc();                              // +0xcc
@@ -2432,7 +2429,6 @@ const uint32_t gCreaturePropertyIDs[7] = {
 // ---- items of slice s00e43270 end
 
 // ---- items of slice s00e44200 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector4_s00e4_4200 { float x, y, z, w; };
 struct Object_s00e4_4200 {
     virtual int  AddRef();                                 // +0x00 0x00432a50
     virtual int  Release();                                // +0x04
@@ -2446,7 +2442,7 @@ struct IWindow_s00e4_4200 : Object_s00e4_4200 {
     IOFF(28) IOFF(2c) IOFF(30) IOFF(34) IOFF(38) IOFF(3c) IOFF(40)
     IOFF(44) IOFF(48) IOFF(4c) IOFF(50) IOFF(54) IOFF(58)
     virtual void SetShadeColor(uint32_t color);            // +0x5c
-    virtual void SetLayoutData(const Vector4_s00e4_4200* data);       // +0x60
+    virtual void SetLayoutData(const RwVector4* data);       // +0x60
     IOFF(64) IOFF(68) IOFF(6c) IOFF(70) IOFF(74) IOFF(78)
     virtual void SetVisible(int visible, int recursive);   // +0x7c
     IOFF(80) IOFF(84) IOFF(88) IOFF(8c) IOFF(90) IOFF(94) IOFF(98) IOFF(9c)
@@ -2611,7 +2607,7 @@ static __forceinline void ClearWindowRect(cSPUILayout_s00e4_4200* layout, uint32
     IWindow_s00e4_4200* hidden = layout->FindWindowByID(id, 1);
     hidden->SetVisible(1, 0);
     IWindow_s00e4_4200* cleared = layout->FindWindowByID(id, 1);
-    Vector4_s00e4_4200 empty = { 0.0f, 0.0f, 0.0f, 0.0f };
+    RwVector4 empty = { 0.0f, 0.0f, 0.0f, 0.0f };
     cleared->SetLayoutData(&empty);
 }
 static __forceinline void TintWindow(cSPUILayout_s00e4_4200* layout, uint32_t id)
@@ -3598,17 +3594,17 @@ double SP::cSPUITimeline::FUN_00e37f30(int idx)
 }
 
 // @ 0x00e37f90
-Vector2_s00e3_7f90 Timeline_s00e3_7f90::GetKeyPair(uint32_t nX, int32_t nOffset)
+Vector2 Timeline_s00e3_7f90::GetKeyPair(uint32_t nX, int32_t nOffset)
 {
-    Vector2_s00e3_7f90 result;
+    Vector2 result;
     result.x = 0.0f;
     result.y = 0.0f;
 
     cTrackNode* pNode = FindNode(nX, nOffset);
     if (pNode != nullptr) {
-        Vector2_s00e3_7f90 key;
+        Vector2 key;
         if (pNode->m_nKeyCount != 0) {
-            Vector2_s00e3_7f90* pKey = pNode->LookupKey(&key);
+            Vector2* pKey = pNode->LookupKey(&key);
             result.x = pKey->x;
             result.y = FindNode(nX, nOffset - 1)->LookupKey(&key)->y;
             return result;
@@ -3619,7 +3615,7 @@ Vector2_s00e3_7f90 Timeline_s00e3_7f90::GetKeyPair(uint32_t nX, int32_t nOffset)
 }
 
 // @ 0x00e38020
-bool Timeline_s00e3_7f90::ClipTracks(Vector2_s00e3_7f90* pFirst, Vector2_s00e3_7f90* pSecond, Vector2_s00e3_7f90* pThird, Vector2_s00e3_7f90* pFourth, bool bFlip)
+bool Timeline_s00e3_7f90::ClipTracks(Vector2* pFirst, Vector2* pSecond, Vector2* pThird, Vector2* pFourth, bool bFlip)
 {
     if (m_pHolder == nullptr)
         return false;
@@ -3627,14 +3623,14 @@ bool Timeline_s00e3_7f90::ClipTracks(Vector2_s00e3_7f90* pFirst, Vector2_s00e3_7
     RectF* pHolderRect = m_pHolder->GetRect38();
     float fHeight = pHolderRect->y1 - pHolderRect->y0;
 
-    Vector2_s00e3_7f90 origin;
+    Vector2 origin;
     origin.x = 0.0f;
     origin.y = 0.0f;
     m_pHolder->SetPos64(origin.x, origin.y);
     const float* pBounds = (const float*)m_pHolder->GetRect34();
     float fTop = pBounds[1];
 
-    Vector2_s00e3_7f90 offset;
+    Vector2 offset;
     offset.x = 0.0f;
     offset.y = fHeight;
     m_pHolder->SetPos64(offset.x, offset.y);
@@ -3887,7 +3883,7 @@ void TimelineCards::AnimateIcon()
 
     float fTime = SPUIHelpers_GetElapsedSeconds(m_fDelay410, 2,
                                                 m_apTracks[m_nIndex], 0);
-    Vector2_s00e3_7f90 target;
+    Vector2 target;
     target.x = fDelay;
     target.y = fAreaH;
     void* pAnim = SPUICreateWindowAnimationTargetPosition(
@@ -3965,7 +3961,7 @@ void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
   ((WndVt*)w1)->SetText(str.GetText());
   if (w2 != 0) ((WndVt*)w2)->SetText(str.GetText());
 
-  Vec4_s00e3_8ce0 area;
+  RwVector4 area;
   SPUIHelpers_GetMainWindowArea(&area);
   float h = area.w - area.y;
 
@@ -4030,7 +4026,7 @@ void __fastcall FUN_00e390d0(Timeline_s00e3_8ce0* self, void* dummy)
 
   self->anim->RemoveAnimation(w, -1);
 
-  Vec4_s00e3_8ce0 area;
+  RwVector4 area;
   SPUIHelpers_GetMainWindowArea(&area);
   Wnd* ref = self->p348->FindWindowByID(0x064d0819u, 1);
   float* rr = (float*)((WndVt*)ref)->GetRect();
@@ -4057,7 +4053,7 @@ void __fastcall FUN_00e39200(Timeline_s00e3_8ce0* self, void* dummy)
 
   self->anim->RemoveAnimation(w, -1);
 
-  Vec4_s00e3_8ce0 area;
+  RwVector4 area;
   SPUIHelpers_GetMainWindowArea(&area);
   float* r = (float*)((WndVt*)w)->GetRect();
   float ry = r[1];
@@ -5778,8 +5774,8 @@ void TimelineView::Setup()
     Assign(mWin58, mLayout->FindWindowByID(0x06119986, true));
 
     if (mWin58) {
-        Point_s00e4_0700 org; org.x = 0.0f; org.y = 0.0f;
-        Point_s00e4_0700 p = mWin58->ToGlobalCoordinates(org);
+        Vector2 org; org.x = 0.0f; org.y = 0.0f;
+        Vector2 p = mWin58->ToGlobalCoordinates(org);
         mF70 = p.x;
         mF74 = p.y;
         const Rect_s00e4_0700* r = mWin58->GetRealArea();
@@ -5787,8 +5783,8 @@ void TimelineView::Setup()
         mF7c = r->y;
     }
     if (mWin54) {
-        Point_s00e4_0700 org; org.x = 0.0f; org.y = 0.0f;
-        Point_s00e4_0700 p = mWin54->ToGlobalCoordinates(org);
+        Vector2 org; org.x = 0.0f; org.y = 0.0f;
+        Vector2 p = mWin54->ToGlobalCoordinates(org);
         mF80 = p.x;
         mF84 = p.y;
     }

@@ -23,8 +23,8 @@
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/dynamics_phasegroup.h"
-typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 float* NormalizeVec3(float*, float const*, float*);  // 0x009a49d0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
@@ -1141,16 +1141,12 @@ struct creature_body_ref {
 typedef unsigned char uint8;
 typedef unsigned int  uint32;
 namespace checkerlib {
-struct vector_3_s009c_1f60 { float x, y, z; };
 }
 namespace checkerlib {
-struct vector_4_s009c_1f60 { float x, y, z, w; };
 }
 namespace checkerlib {
 struct matrix_3x3_s009c_1f60 { float m[3][3]; };
 }
-using checkerlib::vector_3_s009c_1f60;
-using checkerlib::vector_4_s009c_1f60;
 using checkerlib::matrix_3x3_s009c_1f60;
 void operator delete[](void* p);   // 0x00f47380
 namespace nSPCreatureAnim {
@@ -1166,8 +1162,8 @@ struct wiggle_static_data {              // body wiggle descriptor, size 0x3c
     int   cap_b;                         // +0x08
     int   channel;                       // +0x0c
     float vx, vy, vz;                    // +0x10
-    vector_3_s009c_1f60 v1c;                        // +0x1c
-    vector_3_s009c_1f60 v28;                        // +0x28
+    RwVector3 v1c;                        // +0x1c
+    RwVector3 v28;                        // +0x28
     float s34;                           // +0x34
     uint8 flag;                          // +0x38
     uint8 pad_39[3];
@@ -1217,7 +1213,7 @@ struct wiggle_vec : vec3p<wiggle_static_data> {
 namespace nSPCreatureAnim {
 struct bone_xform {                      // pair<matrix_3x3, vector_3>, size 0x30
     matrix_3x3_s009c_1f60 first;
-    vector_3_s009c_1f60   second;
+    RwVector3   second;
     bone_xform()
     {
         first.m[0][1] = 0.0f; first.m[0][2] = 0.0f;
@@ -1265,8 +1261,8 @@ struct cBuilding {
 namespace nSPCreatureAnim {
 struct creature_body_static_data_s009c_1f60 {       // retail size 0x468
     uint8      pad_000[0x10c];
-    vector_3_s009c_1f60   rest_center;              // +0x10c
-    vector_4_s009c_1f60   rest_orientation_q;       // +0x118
+    RwVector3   rest_center;              // +0x10c
+    Vector4   rest_orientation_q;       // +0x118
     uint8      pad_128[0x18];            // +0x128 .. 0x140
     float      unk_140;                  // +0x140
     uint8      pad_144[0xc];             // +0x144 .. 0x150
@@ -1286,11 +1282,11 @@ struct creature_body_instance_data_s009c_1f60 {     // retail size 0x2bc
 namespace nSPCreatureAnim {
 struct creature_static_data_s009c_1f60 {            // retail size >= 0x408
     uint8          pad_000[0x324];
-    vector_3_s009c_1f60       skin_colors[3];       // +0x324
+    RwVector3       skin_colors[3];       // +0x324
     int            RefCount;             // +0x348
     uint8          pad_34c[0xc];         // +0x34c .. 0x358
-    vector_3_s009c_1f60       local_aabb_origin;    // +0x358
-    vector_3_s009c_1f60       local_aabb_extent;    // +0x364
+    RwVector3       local_aabb_origin;    // +0x358
+    RwVector3       local_aabb_extent;    // +0x364
     uint8          pad_370[0x14];        // +0x370 .. 0x384
     vec3p<creature_body_static_data_s009c_1f60> Bodies;      // +0x384
     uint8          pad_394[4];           // +0x394 .. 0x398
@@ -1322,9 +1318,9 @@ struct wiggle_instance_data {            // element of instance mWiggles, size 0
     uint8   flag5;                       // +0x05
     uint8   pad_006a;
     uint8   pad_006b;
-    vector_3_s009c_1f60 zero;                       // +0x08
-    vector_3_s009c_1f60 pos;                        // +0x14
-    vector_3_s009c_1f60 pos_copy;                   // +0x20
+    RwVector3 zero;                       // +0x08
+    RwVector3 pos;                        // +0x14
+    RwVector3 pos_copy;                   // +0x20
     wiggle_instance_data()
     {
         zero.z = 0.0f; zero.y = 0.0f; zero.x = 0.0f;
@@ -1346,9 +1342,9 @@ namespace nSPCreatureAnim {
 struct creature_instance_data_s009c_1f60 {
     creature_static_data_s009c_1f60* static_data;   // +0x000
     uint8      pad_004[0x18 - 0x4];
-    vector_3_s009c_1f60   position;                 // +0x018
+    RwVector3   position;                 // +0x018
     uint8      pad_024[0x3c - 0x24];
-    vector_4_s009c_1f60   orientation;              // +0x03c
+    Vector4   orientation;              // +0x03c
     uint8      pad_04c[0x70 - 0x4c];
     float      requested_scale;          // +0x070
     uint8      pad_074[0x2e4 - 0x74];
@@ -1485,16 +1481,12 @@ extern "C" void* memcpy(void* dst, const void* src, unsigned int n);   // 0x011e
 #pragma intrinsic(sqrt)
 typedef unsigned int   uint32_s009c_32c0;
 namespace checkerlib {
-struct vector_3_s009c_32c0 { float x, y, z; };
 }
 namespace checkerlib {
-struct vector_4_s009c_32c0 { float x, y, z, w; };
 }
 namespace checkerlib {
 struct matrix_3x3_s009c_32c0 { float m[3][3]; };
 }
-using checkerlib::vector_3_s009c_32c0;
-using checkerlib::vector_4_s009c_32c0;
 using checkerlib::matrix_3x3_s009c_32c0;
 namespace eastl {
 template <typename T> inline const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -1592,11 +1584,11 @@ struct creature_body_static_data_s009c_32c0 {                // retail size 0x46
     char name[260];                                // 0x000
     uint32_s009c_32c0 instance_id;                            // 0x104
     uint32_s009c_32c0 group_id;                               // 0x108
-    vector_3_s009c_32c0 rest_center;                          // 0x10c
-    vector_4_s009c_32c0 rest_orientation_q;                   // 0x118
-    vector_4_s009c_32c0 rest_parent_rel_orientation_q;        // 0x128
+    RwVector3 rest_center;                          // 0x10c
+    Vector4 rest_orientation_q;                   // 0x118
+    Vector4 rest_parent_rel_orientation_q;        // 0x128
     uint32_s009c_32c0 pad138[3];
-    vector_3_s009c_32c0 rest_joint_offset;                    // 0x144
+    RwVector3 rest_joint_offset;                    // 0x144
     uint32_s009c_32c0 cap_flags;                              // 0x150  every cap present
     uint32_s009c_32c0 owned_cap_flags;                        // 0x154  caps with a non-zero value
     uint32_s009c_32c0 NameFOURCCs[32];                        // 0x158
@@ -1611,9 +1603,9 @@ struct creature_body_static_data_s009c_32c0 {                // retail size 0x46
     creature_body_static_data_s009c_32c0* first_child;        // 0x218
     uint32_s009c_32c0 bone_idx;                               // 0x21c
     uint32_s009c_32c0 pad220[73];
-    vector_3_s009c_32c0 local_joint_r;                        // 0x344
-    vector_3_s009c_32c0 parent_local_joint_r;                 // 0x350
-    vector_3_s009c_32c0 joint_r;                              // 0x35c
+    RwVector3 local_joint_r;                        // 0x344
+    RwVector3 parent_local_joint_r;                 // 0x350
+    RwVector3 joint_r;                              // 0x35c
     float joint_r_len;                             // 0x368
     float workspace_radius;                        // 0x36c
     uint32_s009c_32c0 pad370[61];
@@ -1644,7 +1636,7 @@ struct body_vector_s009c_32c0 {                               // eastl::vector<c
 namespace nSPCreatureAnim {
 struct bone_xform_s009c_32c0 {                                // eastl::pair<matrix_3x3, vector_3>
     matrix_3x3_s009c_32c0 first;
-    vector_3_s009c_32c0 second;
+    RwVector3 second;
 };
 }
 namespace nSPCreatureAnim {
@@ -1715,8 +1707,8 @@ inline uint32_s009c_32c0 CapFlagFromName(uint32_s009c_32c0 name)
 namespace nSPCreatureAnim {
 __forceinline void ComputeInverseRestXform(const creature_body_static_data_s009c_32c0& b, bone_xform_s009c_32c0& out)
 {
-    const vector_4_s009c_32c0& q = b.rest_orientation_q;
-    const vector_3_s009c_32c0& p = b.rest_center;
+    const Vector4& q = b.rest_orientation_q;
+    const RwVector3& p = b.rest_center;
 
     float nxw = -(q.x * q.w);
     float nzw = -(q.z * q.w);
@@ -1727,7 +1719,7 @@ __forceinline void ComputeInverseRestXform(const creature_body_static_data_s009c
     float nyw = -(q.y * q.w);
     float nyy = -(q.y * q.y);
     float nzz = -(q.z * q.z);
-    vector_3_s009c_32c0 t;
+    RwVector3 t;
     t.x = -((((nzz + nyy) * p.x + (zx + nyw) * p.z) + (yx - nzw) * p.y) * 2.0f + p.x);
     t.y = -((((yx + nzw) * p.x + (zy - nxw) * p.z) + (nzz + nxx) * p.y) * 2.0f + p.y);
     t.z = -((((zx - nyw) * p.x + (nyy + nxx) * p.z) + (zy + nxw) * p.y) * 2.0f + p.z);
@@ -2394,10 +2386,8 @@ class vector_3_s009b_b360 { public:
 };
 }
 namespace checkerlib {
-class vector_4_s009b_b360 { public: float x, y, z, w; };
 }
 using checkerlib::vector_3_s009b_b360;
-using checkerlib::vector_4_s009b_b360;
 namespace nSPCreatureAnim {
 struct creature_static_data_s009b_b360 {
     uint32_t pad000[0x3f4 / 4];
@@ -2442,7 +2432,7 @@ struct creature_instance_data_s009b_b360 {
     uint32_t pad004[(0x18 - 0x4) / 4];
     vector_3_s009b_b360 position;                    // +0x018
     uint32_t pad024[(0x3c - 0x24) / 4];
-    vector_4_s009b_b360 orientation;                 // +0x03c
+    Vector4 orientation;                 // +0x03c
     uint32_t pad04c[(0x2e4 - 0x4c) / 4];
     body_vector_s009b_b360 Bodies;                   // +0x2e4
     uint32_t pad2f4[(0x168c - 0x2f4) / 4];
@@ -7826,7 +7816,7 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
                 c->spine_end_bidx = eastl::max(c->spine_end_bidx, (uint32_s009c_32c0)i);
 
             if (b.symmetric_bidx == -2) {
-                vector_3_s009c_32c0 mirrored;
+                RwVector3 mirrored;
                 mirrored.x = -b.rest_center.x;
                 mirrored.y = b.rest_center.y;
                 mirrored.z = b.rest_center.z;
@@ -7866,7 +7856,7 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
         for (int i = 0; i < n; ++i) {
             creature_body_static_data_s009c_32c0& b = c->Bodies[i];
             if (b.owned_cap_flags & kCapSpine) {
-                const vector_3_s009c_32c0& p = b.rest_center;
+                const RwVector3& p = b.rest_center;
                 float d = (p.x * p.x + p.y * p.y) + p.z * p.z;
                 if (d < best) {
                     best = d;
@@ -7962,15 +7952,15 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
 
     // Re-root: reverse the parent chain from the new root, moving the joint vectors along.
     if ((uint32_s009c_32c0)root != target) {
-        vector_3_s009c_32c0 carriedLocal = rb.parent_local_joint_r;
-        vector_3_s009c_32c0 carriedParent = rb.local_joint_r;
+        RwVector3 carriedLocal = rb.parent_local_joint_r;
+        RwVector3 carriedParent = rb.local_joint_r;
         int prev = -1;
         for (int idx = root; idx != -1;) {
             creature_body_static_data_s009c_32c0& b = c->Bodies[idx];
             int next = b.parent_bidx;
             b.parent_bidx = prev;
-            vector_3_s009c_32c0 oldLocal = b.local_joint_r;
-            vector_3_s009c_32c0 oldParent = b.parent_local_joint_r;
+            RwVector3 oldLocal = b.local_joint_r;
+            RwVector3 oldParent = b.parent_local_joint_r;
             b.local_joint_r = carriedLocal;
             b.parent_local_joint_r = carriedParent;
             if (b.cap_flags & kCapSpine) {
@@ -8064,9 +8054,9 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
             old.parent_bidx = k;   // old index -> new index, used for the remaps below
             if (nb.parent_bidx != -1) {
                 nb.parent_bidx = c->Bodies[nb.parent_bidx].parent_bidx;
-                const vector_4_s009c_32c0& pq = sorted[nb.parent_bidx].rest_orientation_q;
-                const vector_4_s009c_32c0& q = nb.rest_orientation_q;
-                vector_4_s009c_32c0& r = nb.rest_parent_rel_orientation_q;
+                const Vector4& pq = sorted[nb.parent_bidx].rest_orientation_q;
+                const Vector4& q = nb.rest_orientation_q;
+                Vector4& r = nb.rest_parent_rel_orientation_q;
                 r.x = ((q.x * pq.w - q.w * pq.x) + q.y * pq.z) - q.z * pq.y;
                 r.y = ((q.y * pq.w - q.w * pq.y) - q.x * pq.z) + q.z * pq.x;
                 r.z = ((q.x * pq.y - q.w * pq.z) - q.y * pq.x) + q.z * pq.w;
@@ -8117,7 +8107,7 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
                 continue;
             }
             float base = (b.parent_bidx == 0) ? 0.0f : b.parent->workspace_radius;
-            const vector_3_s009c_32c0& pc = b.parent->rest_center;
+            const RwVector3& pc = b.parent->rest_center;
             double dx = (double)pc.x - b.rest_center.x;
             float dy = pc.y - b.rest_center.y;
             float dz = pc.z - b.rest_center.z;
