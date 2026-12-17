@@ -66,3 +66,6 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?CreateDownloadJob@@YAXPAUIAddRef@@PAUSubOwner_s0061_6360@@PBUResourceKey_s0061_6360@@@Z  00616d60  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?RemoveFeedByName@@YAXPBUstring8_s0061_7130@@@Z  006177b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?append_sprintf_va_list@?$basic_string_s0061_8150@DVallocator_s0061_8150@eastl@@@eastl@@QAEAAU12@PBDPAX@Z  006188f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?UnguardedPartition@Pollen@SP@@YAPAIPAI0IUEntryKeyGreater@12@@Z  006189e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?sort_heap@Pollen@SP@@YAXPAI0UEntryKeyGreater@12@@Z  00618aa0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cHandshakeTransaction_s0061_d240@Pollen@SP@@QAE_NHPAX0@Z  0061de00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
