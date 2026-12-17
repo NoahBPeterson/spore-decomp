@@ -1,4 +1,3 @@
 00705660  206  complete lighting-grid packer; (int)(x*16) is retail's rounding cvtss2si (EA ftol helper), cl truncates with cvttss2si
 00705740  615  complete cube-face projection + rect split; rebuilt: x87 length/radius, SSE blend, cvtss2si floor/ceil, call to FUN_006850b0 (codegen is not byte-identical)
-00705970  175  complete distance-range blend factor; x87 ratio (fld/fsub/fdiv) with SSE maxss/minss clamp reproduced by two asm helpers
 00705a20  175  complete SetAtmosphereModel; x87 length/sqrt/reciprocal from double intermediates, volatile reciprocal, V4 phase copies

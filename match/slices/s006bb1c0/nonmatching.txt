@@ -1,3 +1,2 @@
 006bb1c0 748 complete; EH frame + EASTL string replace loop differs in frame size/shape [equiv: UNSUPPORTED (0/400 valid: fault+strtoul import)]
 006bb4b0 280 complete; varargs arg-vector build + WideSpawn path, frame shape differs [equiv: UNSUPPORTED (0/400 valid: _wsearchenv import)]
-006bb9b0 - regalloc: c2force-equivalent (regalloc directives give retail's bytes); IDropTarget::DragOver, register allocation (x/pOut) swapped [equiv: WEAK] [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'ret'] vs ['ret']]

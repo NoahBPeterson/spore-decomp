@@ -507,9 +507,22 @@ struct VecIns {
     void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
     void DoInsertValues(void* position, uint32_t n, const void* value);
 };
+struct VecAsnRef { uint32_t mValue; };   // the 4-byte element (a reference handle)
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct VecAsnGenIter {
+    It mIterator;
+    VecAsnGenIter() : mIterator(It()) {}
+    explicit VecAsnGenIter(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+struct VecAsnTag {};
+VecAsnRef* __cdecl VecAsnCopy(const VecAsnRef* first, const VecAsnRef* last, VecAsnRef* result);            // 0x006f43e0
+VecAsnGenIter<VecAsnRef*> __cdecl VecAsnUninitCopy(VecAsnGenIter<const VecAsnRef*> first, VecAsnGenIter<const VecAsnRef*> last, VecAsnGenIter<VecAsnRef*> result, VecAsnTag tag);  // 0x0070ea70
 struct VecAsn {
-    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
-    void assign(const void* first, const void* last, const void* allocator);
+    VecAsnRef* mpBegin; VecAsnRef* mpEnd; VecAsnRef* mpCapacity; uint32_t mAllocator[2];
+    void assign(const VecAsnRef* first, const VecAsnRef* last, const void* allocator);
+    VecAsnRef* DoRealloc(uint32_t n, const VecAsnRef* first, const VecAsnRef* last);   // 0x00710190
+    void DoDestroyValues(VecAsnRef* first, VecAsnRef* last);                          // 0x0070f520
 };
 struct Tex4 { uint32_t mValue; ~Tex4(); };
 struct MapA {
@@ -655,14 +668,19 @@ struct MaterialManagerLookup {
     void GetMaterials(int32_t n, const uint32_t* keys, void** out);
     uint8_t* GetMaterialInstance(uint32_t key, void* param3);
 };
-struct TailVec {
+struct TailVecBase {                       // eastl::VectorBase with the fixed_vector allocator
     void* mpBegin; void* mpEnd; void* mpCapacity;
     uint8_t mAlloc[4];
     void* mpPoolBegin;
+    TailVecBase(void* pool) { mpPoolBegin = pool; }
+    ~TailVecBase();
+};
+struct TailVec : TailVecBase {
     uint8_t mAlign[4];
     char mBuffer[16];
     __declspec(noinline) TailVec(const TailVec& src);
-    void assign(void* first, void* last, const TailVec* src);
+    struct FalseType {};
+    void DoAssign(void* first, void* last, FalseType);   // 0x007106d0
 };
 struct State27D0 {
     uint32_t m0[9]; TailVec mVec;
@@ -1787,43 +1805,68 @@ void FVecA::Teardown()
         operator delete[](p);
 }
 
+struct G16 { uint32_t w[4]; };
+struct G16Vec { G16* mpBegin; G16* mpEnd; G16* mpCapacity; void* mpAllocName; G16* mpBuffer; };
+struct G16It { G16* mpCurrent; G16It() : mpCurrent(0) {} };
+struct G16NotTrivial {};
+G16It G16UninitCopyImpl(const G16* first, const G16* last, G16* dest, G16NotTrivial);  // 0x007f1890
+G16*  G16UninitCopyPtrImpl(G16* first, G16* last, G16* dest);                          // 0x00c7ea30
+void  G16UninitFillNImpl(G16* dest, unsigned n, const G16* value, G16NotTrivial);     // 0x0088f820
+G16*  G16CopyBackward(G16* first, G16* last, G16* dest);                               // 0x00edba80
+void  G16Fill(G16* first, G16* last, const G16* value);                                // 0x00898580
+static __forceinline G16* G16UninitCopy(G16* first, G16* last, G16* dest)
+{
+    G16NotTrivial tag;
+    const G16It i(G16UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void G16UninitFillN(G16* dest, unsigned n, const G16* value)
+{
+    G16NotTrivial tag;
+    G16UninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline G16* G16UninitCopyPtr(G16* first, G16* last, G16* dest) { return G16UninitCopyPtrImpl(first, last, dest); }
+template <class V, class T>
+static __forceinline void G16DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                G16UninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                G16CopyBackward(position, pEnd - n, pEnd);
+                G16Fill(position, position + n, &temp);
+            } else {
+                G16UninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                G16UninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                G16Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = G16UninitCopyPtr(self->mpBegin, position, pNewData);
+        G16UninitFillN(pNewEnd, n, &value);
+        pNewEnd = G16UninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpBuffer)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x0070f6f0
 void __fastcall Vec16_Insert(Vec16* self, int, char* pos, unsigned n, void* value)
 {
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 4);
-    if (cap < n)
-    {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 4);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        char* nd = (nw == 0) ? 0 : (char*)operator new[](nw << 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        char* p = nd;
-        p = (char*)MemCopyThunk(p, self->mpBegin, pos - self->mpBegin);
-        CopyBackwardIntrusive(value, value, p);
-        char* p2 = (char*)MemCopyThunk(nd + (prev << 4), pos, self->mpEnd - pos);
-        (void)p2;
-        if (self->mpBegin != 0 && self->mpBegin != *(char**)((char*)self + 0x10))
-            operator delete[](self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = nd + nw * 16;
-        self->mpCap = nd + (nw << 4);
-    }
-    else if (n != 0)
-    {
-        unsigned extra = (unsigned)((self->mpEnd - pos) >> 4);
-        if (n < extra)
-        {
-            char* tail = self->mpEnd - (n << 4);
-            CopyBackwardIntrusive(self->mpEnd - (n << 4), self->mpEnd, self->mpEnd);
-            self->mpEnd += n << 4;
-            CopyBackwardIntrusive(pos, tail, self->mpEnd);
-        }
-        else
-        {
-            self->mpEnd += (n - extra) << 4;
-        }
-    }
+    G16DoInsertValues((G16Vec*)self, (G16*)pos, n, *(const G16*)value);
 }
 
 // @ 0x0070f890
@@ -2130,29 +2173,28 @@ void VecIns::DoInsertValues(void* position, uint32_t n, const void* value)
 }
 
 // @ 0x007106d0
-void VecAsn::assign(const void* first, const void* last, const void* allocator)
+// eastl::vector::DoAssignFromIterator for a forward range.
+void VecAsn::assign(const VecAsnRef* first, const VecAsnRef* last, const void*)
 {
-    (void)allocator;
-    const uint32_t n = (uint32_t)((const char*)last - (const char*)first) >> 2;
-    if ((uint32_t)((char*)mpCapacity - (char*)mpBegin) >> 2 < n) {
-        void* pNewData = ReallocRef(this, 0, n, first, last);
-        DestroyRange0(this, 0, mpBegin, mpEnd);
-        if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    const uint32_t n = (uint32_t)(last - first);
+    if (n > (uint32_t)(mpCapacity - mpBegin)) {
+        VecAsnRef* const pNewData = DoRealloc(n, first, last);
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != (VecAsnRef*)mAllocator[1])
+            operator delete[](mpBegin);
         mpBegin = pNewData;
-        mpEnd = (char*)pNewData + n * 4;
+        mpEnd = pNewData + n;
         mpCapacity = mpEnd;
+    } else if (n <= (uint32_t)(mpEnd - mpBegin)) {
+        VecAsnRef* const pNewEnd = VecAsnCopy(first, last, mpBegin);
+        DoDestroyValues(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
     } else {
-        const uint32_t nSize = (uint32_t)((char*)mpEnd - (char*)mpBegin) >> 2;
-        if (n <= nSize) {
-            void* pNewEnd = AssignCopyRef((void*)first, (void*)last, mpBegin);
-            DestroyRange0(this, 0, pNewEnd, mpEnd);
-            mpEnd = pNewEnd;
-        } else {
-            const void* position = (const char*)first + nSize * 4;
-            AssignCopyRef((void*)first, (void*)position, mpBegin);
-            AssignMoveRef(0, (void*)position, (void*)last, mpEnd, (void*)last);
-            mpEnd = (void*)last;
-        }
+        const VecAsnRef* const position = first + (mpEnd - mpBegin);
+        VecAsnCopy(first, position, mpBegin);
+        VecAsnTag tag;
+        const VecAsnGenIter<VecAsnRef*> i(VecAsnUninitCopy(VecAsnGenIter<const VecAsnRef*>(position), VecAsnGenIter<const VecAsnRef*>(last), VecAsnGenIter<VecAsnRef*>(mpEnd), tag));
+        mpEnd = i.base();
     }
 }
 
@@ -2795,14 +2837,12 @@ bool MaterialManagerCore::Update2670()
 }
 
 // @ 0x00712760
-TailVec::TailVec(const TailVec& src)
+TailVec::TailVec(const TailVec& src) : TailVecBase(mBuffer)
 {
-    void* buf = mBuffer;
-    mpBegin = buf;
-    mpEnd = buf;
-    mpCapacity = (char*)buf + 16;
-    mpPoolBegin = buf;
-    assign(src.mpBegin, src.mpEnd, &src);
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = (char*)mpBegin + 16;
+    FalseType tag;
+    DoAssign(src.mpBegin, src.mpEnd, tag);
 }
 
 // 0x007127d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007127d0/s007127d0.cpp
