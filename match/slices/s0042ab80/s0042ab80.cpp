@@ -202,51 +202,103 @@ struct RefPtrVec
     void DoInsertValues(RefPtr* pos, uint32_t n, const RefPtr& value);
 };
 
-// @ 0x0042aeb0
-void RefPtrVec::DoInsertValues(RefPtr* pos, uint32_t n, const RefPtr& value)
+// eastl's DoInsertValues helpers for RefPtr, as retail's /Od body inlines them
+namespace rp_42aeb0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct RefB {   // the element as copy_backward assigns it: operator= forwards to operator=(RefObject*) (0x004535d0)
+    RefObject* mp;
+    RefB& operator=(RefObject* p);   // 0x004535d0
+    RefB& operator=(const RefB& o) { return operator=(o.mp); }
+};
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<RefPtr*>
+    RefPtr* mIterator;
+    explicit GenericIterator(RefPtr* const& x) : mIterator(x) {}
+};
+GenericIterator __cdecl UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x004e8ee0
+void __cdecl UninitFillNImpl(GenericIterator first, uint32_t n, const RefPtr& value, false_type_);                       // 0x0042ed50
+inline void uninitialized_copy(RefPtr* first, RefPtr* last, RefPtr* result)
 {
-    if (n <= (uint32_t)(mCapacity - mEnd))
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(RefPtr* first, uint32_t n, const RefPtr& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static RefB* do_copy(RefB* first, RefB* last, RefB* dest)
     {
-    if (n)
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(RefPtr* first, RefPtr* last, RefPtr* dest)
 {
-        const RefPtr temp(value);
-        const uint32_t nExtra = mEnd - pos;
-        RefPtr* const pOldEnd = mEnd;
-        if (n < nExtra)
-        {
-            UninitCopyPtrs(gi<const RefPtr>(mEnd - n), gi<const RefPtr>(mEnd), gi<RefPtr>(mEnd), Tag());
-            mEnd += n;
-            RefPtr* src = pOldEnd - n;
-            RefPtr* dst = pOldEnd;
-            while (src != pos)
-            {
-                --src; --dst;
-                new (dst) RefPtr(src->mp);
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy((RefB*)first, (RefB*)last, (RefB*)dest);
+}
+inline RefPtr* UninitCopyImpl(const RefPtr* first, const RefPtr* last, RefPtr* dest)
+{
+    return (RefPtr*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+inline RefPtr* UninitCopyTrivial(RefPtr* first, RefPtr* last, RefPtr* dest)
+{
+    RefPtr* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    AllocatorDeallocate(pBlock);
+}
+inline void DoFree(RefPtr* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(RefPtr));
+}
+}  // namespace rp_42aeb0
+
+// @ 0x0042aeb0
+void RefPtrVec::DoInsertValues(RefPtr* position, uint32_t n, const RefPtr& value)
+{
+    if (n <= (uint32_t)(mCapacity - mEnd)) {
+        if (n > 0) {
+            const RefPtr temp = value;
+            const uint32_t nExtra = (uint32_t)(mEnd - position);
+            RefPtr* const pEnd = mEnd;
+            if (n < nExtra) {
+                rp_42aeb0::uninitialized_copy(mEnd - n, mEnd, mEnd);
+                mEnd += n;
+                rp_42aeb0::CopyBackward(position, pEnd - n, pEnd);
+                rp_42aeb0::ScratchSlots<2>();
+                FillRange(position, position + n, &temp);
+            } else {
+                rp_42aeb0::uninitialized_fill_n_ptr(mEnd, n - nExtra, temp);
+                mEnd += n - nExtra;
+                CopyBackwardPtrs(position, pEnd, mEnd);
+                mEnd += nExtra;
+                rp_42aeb0::ScratchSlots<11>();
+                FillRange(position, pEnd, &temp);
             }
-            FillRange(pos, pos + n, &temp);
         }
-        else
-        {
-            UninitFillN(mEnd, n - nExtra, &temp, Tag());
-            mEnd += n - nExtra;
-            CopyBackwardPtrs(pos, pOldEnd, mEnd);
-            mEnd += nExtra;
-            FillRange(pos, pOldEnd, &temp);
-        }
-    }
-    }
-    else
-{
-        const uint32_t nPrevSize = mEnd - mBegin;
-        const uint32_t nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
-        const uint32_t nNewSize = (nGrowSize > nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
         RefPtr* const pNewData = nNewSize ? (RefPtr*)AllocatorAllocate(&mAllocator, nNewSize * sizeof(RefPtr), 4, 0) : 0;
-        RefPtr* pNewEnd = pNewData;
-        pNewEnd = (RefPtr*)memcpy(pNewData, mBegin, (char*)pos - (char*)mBegin) + (pos - mBegin);
-        UninitFillN(pNewEnd, n, &value, Tag());
-        pNewEnd = (RefPtr*)memcpy(pNewEnd + n, pos, (char*)mEnd - (char*)pos) + (mEnd - pos);
-        if (mBegin && ((uint32_t*)mBegin)[-1])
-            AllocatorDeallocate(mBegin);
+        rp_42aeb0::ScratchSlots<3>();
+        RefPtr* pNewEnd = rp_42aeb0::UninitCopyTrivial(mBegin, position, pNewData);
+        rp_42aeb0::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = rp_42aeb0::UninitCopyTrivial(position, mEnd, pNewEnd + n);
+        rp_42aeb0::DoFree(mBegin, (uint32_t)(mCapacity - mBegin));
         mBegin = pNewData;
         mEnd = pNewEnd;
         mCapacity = pNewData + nNewSize;

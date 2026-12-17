@@ -15,6 +15,7 @@
 // cMesh::mNeighborIndices_TE +0x94, and cPaintBrushDescription fields after mBrushHashes
 // sit 4 bytes later than in the PDB (mFlags +0x1c, mAttractTarget +0x48, ...).
 #include "types.h"
+#include "sse_helpers.h"
 
 #define FLT_MAX 3.402823466e+38F
 
@@ -22,6 +23,7 @@
 struct Vector2 {
     float x, y;
     Vector2& operator=(const Vector2& v) { x = v.x; y = v.y; return *this; }   // 0x0051fb60 when not inlined
+    void Set(float u, float v) { x = u; y = v; }
     float& operator[](int i) { return (&x)[i]; }
 };
 
@@ -29,11 +31,15 @@ struct Vector3 {
     float x, y, z;
     Vector3() {}
     Vector3(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
     float& operator[](int i) { return (&x)[i]; }
     float Dot(const Vector3& v) const { return x * v.x + y * v.y + z * v.z; }
+    void Assign(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
+    inline Vector3& operator*=(const struct Matrix3& m);
 };
 struct Matrix3 {
     Vector3 m[3];
+    Matrix3& operator=(const Matrix3& o);
 };
 
 Vector3 operator+(const Vector3& a, const Vector3& b);          // 0x0041dc10
@@ -41,23 +47,16 @@ Vector3 operator-(const Vector3& a, const Vector3& b);          // 0x0041db10
 Vector3 operator*(const Vector3& v, const float& f);            // 0x0041dca0
 Vector3 operator*(const float& f, const Vector3& v);            // 0x0041de40
 Vector3 operator*(const Vector3& v, const Matrix3& m);          // 0x0041daf0 (row vector * M)
+inline Vector3& Vector3::operator*=(const Matrix3& m)
+{
+    Assign(*this * m);
+    return *this;
+}
 Vector3 Normalize(const Vector3& v);                            // 0x00436ce0
 Matrix3 RotationBetween(const Vector3& from, const Vector3& to); // 0x0069b1c0
 
 inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
-// minss/maxss clamp to [0,1] (the /arch:SSE module's asm helper).
-inline float Clamp01(float value)
-{
-    float maxValue = 1.0f;
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, value
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
 
 // ---------------------------------------------------------------- Windows
 union LARGE_INTEGER_ {
@@ -74,8 +73,9 @@ struct cTickBudget {
     {
         LARGE_INTEGER_ now;
         QueryPerformanceCounter(&now);
-        int64_t left = mEndTime - now.QuadPart;
-        return left < 0 ? true : false;
+        int64_t cur = now.QuadPart;
+        int64_t left = mEndTime - cur;
+        return left < 0;
     }
 };
 
@@ -110,12 +110,13 @@ extern cVarAllocator gVarBlockAllocator;   // 0x015de2a0
 struct cVarBlock : cVarValues {
     int mRefCount;                  // +0x4c
     cVarBlock() { mRefCount = 0; }
-    void* operator new(unsigned int) { return gVarBlockAllocator.Allocate(); }
+    void* operator new(unsigned int) { void* p = gVarBlockAllocator.Allocate(); return p; }
 };
 struct cVarBlockPtr {               // AutoRefCount<cVarBlock>
     cVarBlock* mpObject;
     cVarBlockPtr& operator=(cVarBlock* p);   // 0x00525d90
     cVarBlock* operator->() const { return mpObject; }
+    operator cVarBlock*() const { return mpObject; }
 };
 
 struct cPaintBrushDescription {
@@ -228,12 +229,12 @@ void cPaintSystem::Tick(const cTickBudget& budget)
                     float u = p->mPos.mUV[0];
                     float v = p->mPos.mUV[1];
                     float w = 1.0f - u - v;
-                    Vector3 delta = p->mDirection * move;
+                    Vector3 delta = Vector3(p->mDirection * move);
                     Vector3* v0 = &verts[indices[triBase]];
                     Vector3* v1 = &verts[indices[triBase + 1]];
                     Vector3* v2 = &verts[indices[triBase + 2]];
-                    Vector3 e1 = *v1 - *v0;
-                    Vector3 e2 = *v2 - *v0;
+                    Vector3 e1 = Vector3(*v1 - *v0);
+                    Vector3 e2 = Vector3(*v2 - *v0);
 
                     // Barycentric velocity of delta in the triangle plane.
                     float d00 = Dot(e1, e1);
@@ -262,7 +263,7 @@ void cPaintSystem::Tick(const cTickBudget& budget)
                     }
 
                     float t;
-                    int edge;
+                    uint32_t edge;
                     if (tU < tV) {
                         if (tU == tW) {
                             if (du > dw)
@@ -303,20 +304,16 @@ void cPaintSystem::Tick(const cTickBudget& budget)
                         stuck = 0;
                     }
 
-                    float tc = Clamp01(t);
+                    float tc = SseClamp01(t);
                     Vector3 bary(w, u, v);
                     Vector3 baryDir(dw, du, dv);
-                    Vector3 newBary = bary + tc * baryDir;
+                    Vector3 newBary = Vector3(bary + tc * baryDir);
                     float travel = move * tc;
 
                     // Paint every mDistToHit along the way.
                     while (p->mKillSwitch == 0 && p->mDistToHit <= travel) {
                         float frac = p->mDistToHit / travel;
-                        Vector2& uv = p->mPos.mUV;
-                        float hu = frac * baryDir[1] + bary[1];
-                        float hv = frac * baryDir[2] + bary[2];
-                        uv.x = hu;
-                        uv.y = hv;
+                        p->mPos.mUV.Set(frac * baryDir[1] + bary[1], frac * baryDir[2] + bary[2]);
                         travel = travel - p->mDistToHit;
                         ProcessHit(*p, vars);
                     }
@@ -346,7 +343,7 @@ void cPaintSystem::Tick(const cTickBudget& budget)
 
                         Vector3 n0 = mpBakedMesh->GetTriNormal(tri);
                         Vector3 n1 = mpBakedMesh->GetTriNormal(newTri);
-                        p->mDirection = p->mDirection * RotationBetween(n0, n1);
+                        p->mDirection *= RotationBetween(n0, n1);
                         p->mDirection = Normalize(p->mDirection);
 
                         float nu = nb[1];
@@ -374,7 +371,7 @@ void cPaintSystem::Tick(const cTickBudget& budget)
                                       mpEditorSkinPart, mesh, dir);
                     if (desc->mFlags & 8) {
                         float d = p->mDirection.Dot(dir);
-                        Vector3 tangent = p->mDirection - dir * d;
+                        Vector3 tangent = Vector3(p->mDirection - dir * d);
                         dir = Normalize(tangent);
                     }
                     Vector3 side;
@@ -384,8 +381,8 @@ void cPaintSystem::Tick(const cTickBudget& budget)
                         p->mDirection.Dot(dir) < -0.7f) {
                         done = true;
                     } else {
-                        Vector3 blended = p->mDirection +
-                                          (dir - p->mDirection) * desc->mAttractStrength;
+                        Vector3 blended = Vector3(p->mDirection +
+                                          (dir - p->mDirection) * desc->mAttractStrength);
                         p->mDirection = Normalize(blended);
                     }
                 }
@@ -402,7 +399,7 @@ void cPaintSystem::Tick(const cTickBudget& budget)
                 SpawnParticle(*p, next, p->mPos, p->mSeed + 12345);
                 if (next->mInheritMask != 0) {
                     p->mpInheritance = new cVarBlock;
-                    *static_cast<cVarValues*>(p->mpInheritance.mpObject) = vars;
+                    *static_cast<cVarValues*>(p->mpInheritance) = vars;
                 }
                 p++;
             }

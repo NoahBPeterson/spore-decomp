@@ -1,1 +1,0 @@
-0042b9e0  1215  VecU32::InsertRange (vector<uint32_t> range insert): equivalent (WEAK, no mismatch); added the trailing by-value Empty tag so the callee pops 0x10 bytes like the original, but the original inlines dozens of /Od helper scopes (0x144-byte frame); mine compiles to 699 vs 1280 bytes

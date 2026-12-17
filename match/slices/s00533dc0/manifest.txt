@@ -1,1 +1,2 @@
 slices/s00533dc0/s00533dc0.cpp  ?push_back@VectorSample@@QAEXABUSample@@@Z  005349f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc
+slices/s00533dc0/s00533dc0.cpp  ?DoInsertValue@VectorSample@@QAEXPAUSample@@ABU2@@Z  00534a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc

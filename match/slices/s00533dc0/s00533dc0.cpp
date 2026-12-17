@@ -68,6 +68,7 @@ struct VectorSample {
     VectorSample() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void push_back(const Sample& value);                 // @ 0x005349f0
     void DoInsertValue(Sample* position, const Sample& value);   // @ 0x00534a70
+    void DoFree(Sample* p, uint32_t n);
 };
 
 #include <new>
@@ -86,39 +87,74 @@ void VectorSample::push_back(const Sample& value)
         DoInsertValue(mpEnd, value);
 }
 
+#include <new>
+// eastl's memmove/memcpy paths for the trivially copyable Sample, inlined as retail's /Od body keeps them
+namespace vs_534a70 {
+__declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, size_t n);   // the CRT import
+template <typename T>
+inline void CopyBackwardTrivial(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    ImportedMemmove(dest - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+// the element as eastl constructs it: an inline copy constructor that keeps its source in a slot
+#pragma intrinsic(memcpy)
+struct SampleCopy : Sample {
+    SampleCopy(const Sample& x) { memcpy(this, &x, sizeof(Sample)); }
+};
+inline void FreeBuffer(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}  // namespace vs_534a70
+inline void VectorSample::DoFree(Sample* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        vs_534a70::FreeBuffer(p, n * sizeof(Sample));
+}
+
 // @ 0x00534a70
 void VectorSample::DoInsertValue(Sample* position, const Sample& value)
 {
     if (mpEnd != mpCapacity) {
         const Sample* pValue = &value;
-        if ((const Sample*)position <= &value && &value < (const Sample*)mpEnd)
-            pValue = &value + 1;
-        if (mpEnd != 0)
-            *mpEnd = *(mpEnd - 1);
-        uint32_t sz = (uint32_t)((char*)(mpEnd - 1) - (char*)position);
-        memmove((char*)mpEnd - (sz / 0x1c) * 0x1c, position, sz);
-        *position = *pValue;
-        mpEnd = mpEnd + 1;
-        return;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) vs_534a70::SampleCopy(*(mpEnd - 1));
+        vs_534a70::CopyBackwardTrivial(position, mpEnd - 1, mpEnd);
+        memcpy(position, pValue, sizeof(Sample));
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Sample* const pNewData = nNewSize ? (Sample*)EASTL_Allocate(mAlloc, nNewSize * sizeof(Sample), 4, 0) : 0;
+        Sample* pNewEnd = vs_534a70::UninitCopyTrivial(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) vs_534a70::SampleCopy(value);
+        ++pNewEnd;
+        pNewEnd = vs_534a70::UninitCopyTrivial(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    uint32_t nOld = (uint32_t)((char*)mpEnd - (char*)mpBegin) / 0x1c;
-    uint32_t nNewCapacity = (nOld > 0) ? nOld * 2 : 1;
-    Sample* pNew = (nNewCapacity == 0)
-                       ? 0
-                       : (Sample*)EASTL_Allocate(mAlloc, nNewCapacity * 0x1c, 4, 0);
-    uint32_t nHead = (uint32_t)((char*)position - (char*)mpBegin);
-    memcpy(pNew, mpBegin, nHead);
-    Sample* pCur = (Sample*)((char*)pNew + (nHead / 0x1c) * 0x1c);
-    *pCur = value;
-    ++pCur;
-    uint32_t nTail = (uint32_t)((char*)mpEnd - (char*)position);
-    memcpy(pCur, position, nTail);
-    pCur = (Sample*)((char*)pCur + (nTail / 0x1c) * 0x1c);
-    if (mpBegin != 0 && ((uint32_t*)mpBegin)[-1] != 0)
-        EASTL_allocator_deallocate(mpBegin);
-    mpBegin = pNew;
-    mpEnd = pCur;
-    mpCapacity = pNew + nNewCapacity;
 }
 
 // ---------------------------------------------------------------- @ 0x00533dc0

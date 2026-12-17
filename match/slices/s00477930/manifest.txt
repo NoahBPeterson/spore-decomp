@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00477930/s00477930.cpp  ?DoInsertValue@VecP8Fixed@@QAEXPAUP8@@ABU2@@Z  004786e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-

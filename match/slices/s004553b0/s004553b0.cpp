@@ -97,6 +97,8 @@ struct HT {
     static bool less(const int& a, const int& b) { return a < b; }
     Iter* Find(Iter* out, int* key);
     int* Insert(int* pos, int* value);
+    int* BeginI() { return mpBegin; }
+    int* EndI() { return mpEnd; }
     int* FUN_00533740(int* node, int* value);   // 0x00533740, thiscall
 };
 
@@ -149,17 +151,19 @@ void* DoFreeNodes(void* first, void* last, void* dest) {
     return d;
 }
 
+inline bool LessU(const unsigned& a, const unsigned& b) { return a < b; }
+template<int N> inline void ScratchSlots_455590() { unsigned s[N]; }
 // @ 0x00455590
 int* HT::Insert(int* pos, int* value) {
-    HT* self = this;
-    int* node;
-    if (pos == self->mpEnd || !((unsigned)*value < (unsigned)*pos))
-        node = (int*)FUN_005701b0(pos, self->mpEnd, value, self->mField98);
+    int* it;
+    if (pos != EndI() && LessU(*(unsigned*)value, *(unsigned*)pos))
+        it = (int*)FUN_005701b0(BeginI(), pos, value, mField98);
     else
-        node = (int*)FUN_005701b0(self->mpBegin, pos, value, self->mField98);
-    if (node == self->mpEnd || (unsigned)*value < (unsigned)*node)
-        node = FUN_00533740(node, value);
-    return node;
+        it = (int*)FUN_005701b0(pos, EndI(), value, mField98);
+    if (it == EndI() || LessU(*(unsigned*)value, *(unsigned*)it))
+        it = FUN_00533740(it, value);
+    ScratchSlots_455590<3>();
+    return it;
 }
 
 // 0x00455ae0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00455ae0/s00455ae0.cpp -- move 0x14-stride elements down over [param2,param3)

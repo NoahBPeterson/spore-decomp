@@ -332,35 +332,70 @@ struct AllocHeader {
 struct VecP8Fixed {
     P8* mpBegin; P8* mpEnd; P8* mpCapacity;
     uint8_t mAllocator;
-    P8* InsertP8Fixed(P8* position, const P8& value);
+    void DoInsertValue(P8* position, const P8& value);
+    void DoFree(P8* p, uint n);
 };
 
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace p8_4786e0 {
+template <typename T>
+inline void CopyBackwardTrivial(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memmove(dest - (last - first), first, (uint)((char*)last - (char*)first));
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (uint)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}  // namespace p8_4786e0
+inline void VecP8Fixed::DoFree(P8* p, uint n)
+{
+    if (p && ((uint*)p)[-1])
+        p8_4786e0::FreeBlock(p, n * sizeof(P8));
+}
+
+typedef unsigned __int64 Q8_4786e0;   // the 8-byte element copied as one 64-bit value
 // @ 0x004786e0
-P8* VecP8Fixed::InsertP8Fixed(P8* position, const P8& value)
+void VecP8Fixed::DoInsertValue(P8* position, const P8& value)
 {
     if (mpEnd != mpCapacity) {
-        const P8* v = &value;
-        if (position <= v && v < mpEnd)
-            v = (P8*)((char*)v + 8);
-        P8* oldEnd = mpEnd;
-        if (mpEnd) *mpEnd = *(mpEnd - 1);
-        P8* last = mpEnd - 1;
-        memmove(oldEnd - (last - position), position, (uint)((char*)last - (char*)position));
-        *position = *v;
+        const P8* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) Q8_4786e0(*(Q8_4786e0*)(mpEnd - 1));
+        p8_4786e0::CopyBackwardTrivial(position, mpEnd - 1, mpEnd);
+        *(Q8_4786e0*)position = *(const Q8_4786e0*)pValue;
         ++mpEnd;
-        return mpEnd;
+    } else {
+        const uint nPrevSize = (uint)(mpEnd - mpBegin);
+        const uint nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        P8* const pNewData = nNewSize ? (P8*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(P8), 8, 0) : 0;
+        P8* pNewEnd = p8_4786e0::UninitCopyTrivial(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Q8_4786e0(*(const Q8_4786e0*)&value);
+        ++pNewEnd;
+        pNewEnd = p8_4786e0::UninitCopyTrivial(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (uint)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    uint oldSize = (uint)(mpEnd - mpBegin);
-    uint newSize = oldSize ? oldSize * 2 : 1;
-    P8* pNew = newSize ? (P8*)EASTL_Allocate(&mAllocator, newSize * 8, 8, 0) : 0;
-    P8* p = UninitCopyRange(mpBegin, position, pNew);
-    if (p) *p = value;
-    P8* pNewEnd = UninitCopyRange(position, mpEnd, p + 1);
-    if (mpBegin && ((AllocHeader*)mpBegin)[-1].mRefCount != 0)
-        EASTL_allocator_deallocate(mpBegin);
-    mpBegin = pNew;
-    mpEnd = pNewEnd;
-    mpCapacity = pNew + newSize;
-    return pNew;
 }
