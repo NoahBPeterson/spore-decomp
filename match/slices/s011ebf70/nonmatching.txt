@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-011ec8c0  30  other: setName with the retail filter -1 (EXCEPTION_CONTINUE_EXECUTION, was execute-handler); retail returns a stale eax (record pointer) on normal paths, ours returns 0; callers ignore the value
 011ec960  60  schedule: setIdealProcessor with the negative->0x20 early call; instruction order differs
 011ecb20  160  other: start routine; the exception filter is -1 and the handler falls through to run the start routine (was returning -1), start routine called as mStart(ctx, arg); retail splits it across 011ecb20 and the 011ecba9 continuation, so one C++ function cannot match its 133 bytes
 011ecba9  109  complete f_011ecba9 (SEH continuation: same start-routine dispatch, f_011ec750(0,0), mState=2 and refcount release) [equiv: UNSUPPORTED 0/400 -- the random record pointer never maps, every input faults]
@@ -12,4 +11,3 @@
 011ec4e0  169 complete ThreadObj::condSignal (mField4/mField8 bookkeeping, one/all paths, Mutex::Lock/Unlock, Semaphore::Wait/Post); branch layout and register scheduling differ [equiv: PASS]
 011ec650  169 complete ThreadObj::threadAdd (CritSect, first-empty slot, reap finished thread, remove path); cl unrolls both index scans where orig does not [equiv: WEAK]
 011ec750   39 complete TLS thread hook (lazy TlsAlloc, TlsSetValue/TlsGetValue, threadAdd/threadCleanup dispatch); `mov ecx,0` vs an absolute address and the TlsAlloc import thunk rendering differ [equiv: UNSUPPORTED]
-011ec840   87 complete ThreadObj::setPriority (null guard, -0xf..0xf clamp loop via SetThreadPriority, !=0 returns); loop back-edge test choice and the !=0 return idiom differ [equiv: WEAK] [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#2 eax]

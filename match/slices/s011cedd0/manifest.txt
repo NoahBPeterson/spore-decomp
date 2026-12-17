@@ -1,1 +1,5 @@
 slices/s011cedd0/s011cedd0.cpp  _FUN_011cedd0  011cedd0  /O2 /MD /Gy /EHsc /TP
+slices/s011cedd0/oss_conf_def.cpp  _str_copy  011cedf0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cedd0/oss_conf_def.cpp  _eat_ws  011cf160  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cedd0/oss_conf_def.cpp  _eat_alpha_numeric  011cf190  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011cedd0/oss_conf_def.cpp  _scan_quote  011cf1c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

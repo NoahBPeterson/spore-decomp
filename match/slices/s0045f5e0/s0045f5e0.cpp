@@ -1,6 +1,7 @@
 // Slice s0045f5e0: mesh merge/convert routines plus an RGBA unpack helper.
 // /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-.
 #include "types.h"
+#include "sse_helpers.h"
 
 // =====================================================================
 // @ 0x460470  unpack an RGBA colour word into four floats
@@ -27,11 +28,27 @@ void UnpackColor(unsigned int c, float* out)
 
 
 
-struct Vec3 { float x, y, z; };
-struct Vec2 { float x, y; };
-struct Mat33 {
-    float m[9];
-    void __thiscall Assign(const void* src);  // 0x0041cb40 Matrix3::Assign
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3& operator=(const Vector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Vec2 {
+    float v[2];
+    Vec2() {}
+    float& operator[](int i) { return v[i]; }
+};
+struct Matrix3 {
+    struct Data { float f[9]; } d;
+    Matrix3& operator=(const Matrix3& o) { d = o.d; return *this; }
+    Matrix3() {}
+    Matrix3(const Matrix3& o);   // 0x0041cb40 (out of line copy ctor)
 };
 
 struct StreamDesc {
@@ -39,6 +56,8 @@ struct StreamDesc {
     unsigned char* data;         // +4
     unsigned short fmt;          // +8
     unsigned short stride;       // +0xa
+    int GetCount() { return count; }
+    unsigned char* Elem(unsigned int i) { return data + stride * i; }
 };
 struct MeshEntry {
     char pad0[8];
@@ -57,39 +76,49 @@ struct Cluster {                 // 0x8c bytes
     unsigned char pad[0x14 - sizeof(StreamDesc)];
     unsigned char formats[0x44 - 0x14]; // +0x14 (format list)
     ModelType modelType;         // +0x44
+    bool Bad() { return !modelType.GetResourceTypeFromModelType(); }
 };
-struct VecU32 {
-    unsigned int* mpBegin; unsigned int* mpEnd; unsigned int* mpCap; int pad[2];
-    void __thiscall Resize(unsigned n);  // 0x004cd3c0
+template <class T> struct Vec {
+    T* mpBegin; T* mpEnd; T* mpCap; int pad[2];
+    unsigned int size() { return (unsigned int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int n) { return mpBegin[n]; }
+    T* begin() { return mpBegin; }
+    void DoInsertValues(T* position, unsigned int n, const T& value);  // 0x00479330 (Vector3)
+    T* erase(T* first, T* last);                                         // 0x0050f740 (Vector3)
+    void insert(T* position, unsigned int n, const T& value) { DoInsertValues(position, n, value); }
+    void resize(unsigned int n)   // 0x00473810 / 0x00473dc0 / 0x004cd3c0
+    {
+        if (n > size())
+            insert(mpEnd, n - size(), T());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
 };
-struct VecV3  {
-    Vec3* mpBegin; Vec3* mpEnd; Vec3* mpCap; int pad[2];
-    void __thiscall Resize(unsigned n);  // 0x00473810
+struct ClusterVec {
+    Cluster* mpBegin; Cluster* mpEnd;
+    unsigned int size() { return (unsigned int)(mpEnd - mpBegin); }
 };
-struct VecV2  {
-    Vec2* mpBegin; Vec2* mpEnd; Vec2* mpCap; int pad[2];
-    void __thiscall Resize(unsigned n);  // 0x00473dc0
-};
-struct ClusterVec { Cluster* mpBegin; Cluster* mpEnd; };
 struct MeshDesc {
     char pad0[8];
     MeshEntry* entries;          // +8
     char pad1[0x1c - 0xc];
     ClusterVec clusters;         // +0x1c
+    Cluster* GetCluster(unsigned int i) { return &clusters.mpBegin[i]; }
 };
 struct MeshOut {
     char pad0[0xc];
-    VecU32 indices;              // +0xc
-    VecV3 positions;             // +0x20
-    VecV3 normals;               // +0x34
-    VecV3 tangents;              // +0x48
-    VecV2 uvs;                   // +0x5c
+    Vec<unsigned int> indices;   // +0xc   resize 0x004cd3c0
+    Vec<Vector3> positions;      // +0x20  resize 0x00473810
+    Vec<Vector3> normals;        // +0x34
+    Vec<Vector3> tangents;       // +0x48
+    Vec<Vec2> uvs;               // +0x5c  resize 0x00473dc0
 };
 struct Xform {
-    float pad0;                  // +0
-    Vec3 translate;              // +4
+    unsigned short flags, count; // +0
+    Vector3 pos;                 // +4
     float scale;                 // +0x10
-    char matSrc[0x24];           // +0x14
+    Matrix3 rot;                 // +0x14
+    float GetScale() { return scale; }
 };
 
 void __cdecl FUN_00733ed0(MeshDesc*);
@@ -98,18 +127,22 @@ int  __cdecl FUN_0071ddc0(MeshDesc*, int, int, int, int);
 void __cdecl FUN_00736b00(MeshDesc*);
 bool __cdecl FUN_0071ded0(MeshDesc*, int, int*, int*, int, int*, int);
 bool __cdecl FUN_0071e230(void*, int, int*, int);
-Mat33* __cdecl FUN_00475550(Mat33*, const Mat33*, const float*);
-Vec3* __cdecl _Unchecked_idl0(Vec3*, const void*, const Mat33*);  // 0x0041daf0
-Vec3* __cdecl FUN_0041dc10(Vec3*, const Vec3*, const Vec3*);
-Vec3* __cdecl normalized_safe(Vec3*, const Vec3*);       // 0x00449c20 SP::normalized_safe
-extern unsigned int g_indexMask[];                         // 0x13eec84
-
-static inline float ClampUnit(float v) {
-    float r = v;
-    if (r < 0.0f) r = 0.0f;
-    if (r > 1.0f) r = 1.0f;
+Matrix3 operator*(const Matrix3& m, const float& s);    // 0x00475550
+Vector3 operator*(const Vector3& v, const Matrix3& m);  // 0x0041daf0
+Vector3 operator+(const Vector3& a, const Vector3& b);  // 0x0041dc10
+Vec3 operator/(const Vec3& v, const float& s);           // 0x00453880
+extern const float kNormEpsilon;                        // 0x013ec4b8
+float SqrtF(float x);
+// SP::normalized_safe, inline in its header: cl declines it here and calls its COMDAT (0x00449c20)
+inline Vec3 normalized_safe(const Vec3& v)
+{
+    float lenSq = v.x * v.x + v.y * v.y + v.z * v.z + kNormEpsilon;
+    float len = SqrtF(lenSq);
+    Vec3 r = v / len;
     return r;
 }
+extern unsigned int g_indexMask[];                      // 0x13eec84
+extern const float kOne;                                // 0x01485720 (1.0f)
 
 struct Half4 { unsigned short v[4]; };
 struct Float4 { float v[4]; };
@@ -174,103 +207,80 @@ bool FUN_004600f0(MeshDesc* mesh, Vec8T* positions, Vec16T* colors, int base)
 }
 
 // @ 0x45f5e0  (builds merged mesh vertex/index buffers from a mesh description)
+// Local names were picked by a search for /Od stack-slot order (tools/agent/odnames); comments give their roles.
 bool FUN_0045f5e0(MeshDesc* mesh, MeshOut* out, Xform* xf)
 {
     FUN_00733ed0(mesh);
     CreateClustersAndEdges(mesh, 1); // 0x00735470
-    unsigned nClusters0 = (unsigned)(mesh->clusters.mpEnd - mesh->clusters.mpBegin);
-    for (unsigned c = 0; c < nClusters0; c++) {
-        Cluster* cl = &mesh->clusters.mpBegin[c];
-        if (!cl->modelType.GetResourceTypeFromModelType()) return false;
+    for (unsigned int c = 0, n = mesh->clusters.size(); c < n; c++) {
+        if (mesh->clusters.mpBegin[c].Bad()) return false;
     }
     if (FUN_0071ddc0(mesh, 3, -1, 3, 0xe) < 0)
         FUN_00736b00(mesh);
 
-    int wantFmt[4] = { 1, 2, 3, 8 };
-    int wantCnt[4] = { 3, 3, 3, 2 };
-    int idx[4] = { -1, -1, -1, -1 };
-    if (!FUN_0071ded0(mesh, 4, idx, wantFmt, 0, wantCnt, 0))
+    int vp[4] = { 1, 2, 3, 8 };        // wanted formats
+    int vj[4] = { 3, 3, 3, 2 };        // wanted component counts
+    int vc[4] = { -1, -1, -1, -1 };    // found entry indices
+    if (!FUN_0071ded0(mesh, 4, vc, vp, 0, vj, 0))
         return false;
 
-    StreamDesc* sPos  = &mesh->entries[idx[0]].stream;
-    StreamDesc* sNrm  = &mesh->entries[idx[1]].stream;
-    StreamDesc* sTan  = &mesh->entries[idx[2]].stream;
-    StreamDesc* sUv   = &mesh->entries[idx[3]].stream;
-    if (sPos->count != sNrm->count || sPos->count != sTan->count || sPos->count != sUv->count)
+    StreamDesc* vh = &mesh->entries[vc[0]].stream;   // positions
+    StreamDesc* vq = &mesh->entries[vc[1]].stream;   // normals
+    StreamDesc* vl = &mesh->entries[vc[2]].stream;   // tangents
+    StreamDesc* vm  = &mesh->entries[vc[3]].stream;   // uvs
+    if (vh->GetCount() != vq->GetCount() || vh->GetCount() != vl->GetCount() || vh->GetCount() != vm->GetCount())
         return false;
 
-    int base = (int)(out->positions.mpEnd - out->positions.mpBegin);
-    int total = base + sPos->count;
-    if (xf == 0) {
-        out->positions.Resize(total);
-        Vec3* dp = out->positions.mpBegin + base;
-        for (unsigned i = 0, n = sPos->count; i < n; i++) {
-            const Vec3* s = (const Vec3*)(sPos->data + sPos->stride * i);
-            dp[i] = *s;
-        }
-        out->normals.Resize(total);
-        Vec3* dn = out->normals.mpBegin + base;
-        for (unsigned i = 0, n = sPos->count; i < n; i++) {
-            Vec3 tmp;
-            Vec3* r = normalized_safe(&tmp, (const Vec3*)(sNrm->data + sNrm->stride * i));
-            dn[i] = *r;
-        }
-        out->tangents.Resize(total);
-        Vec3* dt = out->tangents.mpBegin + base;
-        for (unsigned i = 0, n = sPos->count; i < n; i++) {
-            const Vec3* s = (const Vec3*)(sTan->data + sTan->stride * i);
-            dt[i] = *s;
-        }
+    unsigned int va = out->positions.size();     // first new vertex
+    unsigned int vn = va + vh->GetCount();       // vertex count after the merge
+    Vec2* u;
+    if (xf) {
+        Matrix3 vo(xf->rot);          // rotation
+        Matrix3 vs;                   // rotation * scale
+        vs = vo * xf->GetScale();
+        Vector3 vt(xf->pos);          // translation
+        out->positions.resize(vn);
+        Vector3* vf = (out->positions.begin() + va);
+        for (unsigned int i = 0, n = vh->GetCount(); i < n; i++)
+            vf[i] = *(Vector3*)vh->Elem(i) * vs + vt;
+        out->normals.resize(vn);
+        Vec3* vi = (Vec3*)(out->normals.begin() + va);
+        for (unsigned int i = 0, n = vh->GetCount(); i < n; i++)
+            vi[i] = normalized_safe(*(Vector3*)vq->Elem(i) * vo);
+        out->tangents.resize(vn);
+        Vector3* vr = (out->tangents.begin() + va);
+        for (unsigned int i = 0, n = vh->GetCount(); i < n; i++)
+            vr[i] = *(Vector3*)vl->Elem(i) * vo;
     } else {
-        Mat33 rot;
-        rot.Assign(xf->matSrc);
-        float scale = xf->scale;
-        Mat33 tmpM;
-        Mat33 full = *FUN_00475550(&tmpM, &rot, &scale);
-        Vec3 trans = xf->translate;
-        out->positions.Resize(total);
-        Vec3* dp = out->positions.mpBegin + base;
-        for (unsigned i = 0, n = sPos->count; i < n; i++) {
-            Vec3 a, b;
-            Vec3* r = FUN_0041dc10(&b, _Unchecked_idl0(&a, sPos->data + sPos->stride * i, &full), &trans);
-            dp[i] = *r;
-        }
-        out->normals.Resize(total);
-        Vec3* dn = out->normals.mpBegin + base;
-        for (unsigned i = 0, n = sPos->count; i < n; i++) {
-            Vec3 a, b;
-            Vec3* t = _Unchecked_idl0(&a, sNrm->data + sNrm->stride * i, &rot);
-            Vec3 v = *t;
-            Vec3* r = normalized_safe(&b, &v);
-            dn[i] = *r;
-        }
-        out->tangents.Resize(total);
-        Vec3* dt = out->tangents.mpBegin + base;
-        for (unsigned i = 0, n = sPos->count; i < n; i++) {
-            Vec3 a;
-            Vec3* t = _Unchecked_idl0(&a, sTan->data + sTan->stride * i, &rot);
-            dt[i] = *t;
-        }
+        out->positions.resize(vn);
+        Vec3* x = (Vec3*)(out->positions.begin() + va);
+        for (unsigned int i = 0, n = vh->GetCount(); i < n; i++)
+            x[i] = *(Vec3*)vh->Elem(i);
+        out->normals.resize(vn);
+        Vec3* ve = (Vec3*)(out->normals.begin() + va);
+        for (unsigned int i = 0, n = vh->GetCount(); i < n; i++)
+            ve[i] = normalized_safe(*(Vec3*)vq->Elem(i));
+        out->tangents.resize(vn);
+        Vec3* edt = (Vec3*)(out->tangents.begin() + va);
+        for (unsigned int i = 0, n = vh->GetCount(); i < n; i++)
+            edt[i] = *(Vec3*)vl->Elem(i);
     }
-    out->uvs.Resize(total);
-    Vec2* du = out->uvs.mpBegin + base;
-    for (unsigned i = 0, n = sPos->count; i < n; i++) {
-        const float* s = (const float*)(sUv->data + sUv->stride * i);
-        du[i].x = s[0];
-        du[i].y = ClampUnit(s[1] + 1.0f);
+    out->uvs.resize(vn);
+    u = (out->uvs.begin() + va);
+    for (unsigned int i = 0, n = vh->GetCount(); i < n; i++) {
+        u[i][0] = (*(Vec2*)vm->Elem(i))[0];
+        u[i][1] = SseClamp01((*(Vec2*)vm->Elem(i))[1] + 1.0f);
     }
 
-    unsigned nClusters = (unsigned)(mesh->clusters.mpEnd - mesh->clusters.mpBegin);
-    for (unsigned c = 0; c < nClusters; c++) {
-        Cluster* cl = &mesh->clusters.mpBegin[c];
-        if (FUN_0071e230(cl->formats, 4, idx, 0)) {
-            StreamDesc* ci = &cl->indices;
-            int ib = (int)(out->indices.mpEnd - out->indices.mpBegin);
-            out->indices.Resize(ib + ci->count);
-            unsigned int* di = out->indices.mpBegin + ib;
-            for (unsigned i = 0, n = ci->count; i < n; i++) {
-                di[i] = (*(unsigned int*)(ci->data + ci->stride * i) & g_indexMask[ci->fmt]) + base;
-            }
+    for (unsigned int c = 0, n = mesh->clusters.size(); c < n; c++) {
+        Cluster* cl = mesh->GetCluster(c);
+        if (FUN_0071e230(cl->formats, 4, vc, 0)) {
+            StreamDesc* nt = &cl->indices;   // index stream
+            unsigned int udf = out->indices.size();
+            out->indices.resize(udf + nt->GetCount());
+            unsigned int* di = (out->indices.begin() + udf);
+            for (unsigned int i = 0, n = nt->GetCount(); i < n; i++)
+                di[i] = (*(unsigned int*)nt->Elem(i) & g_indexMask[nt->fmt]) + va;
         }
     }
     return true;

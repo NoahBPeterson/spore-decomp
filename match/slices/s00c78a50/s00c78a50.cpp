@@ -3,6 +3,7 @@
 // Same template as 0x00c788d0 (see s00c784c0), different node value type and element writer.
 // Flags: /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (no /EHsc: the retail body has no SEH frame)
 #include "types.h"
+#include "write_container.h"
 
 #define nullptr 0
 
@@ -60,36 +61,12 @@ struct cSet {
     int mnElementCount;         // +0x0c
 };
 
-// @ 0x00c78a50
-bool __cdecl WriteSet_00c78a50(cSerializer* pSerializer, const char* pName, const cSet* pSet)
-{
-    bool bOk = true;
-    if (pSet->mnElementCount != 0) {
-        WString sName(pName != nullptr ? EAConvertToString16(pName, -1) : WString());
-        pSerializer->BeginContainer(sName.empty() ? g_13f6254 : sName.c_str());
+// @ 0x00c78a50 ??$WriteContents@U?$Map@IU?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@II@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@II@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<unsigned, TypedValue<Uint32Type> >, HashTable<Map<unsigned, TypedValue<Uint32Type> >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, TypedValue<Uint32Type> >::Element>*);
+}  // namespace ContainerWriter
 
-        cSetNode** pBucket = pSet->mpBuckets;
-        cSetNode* pNode = *pBucket;
-        if (pNode == nullptr) {
-            do {
-                ++pBucket;
-            } while (*pBucket == nullptr);
-            pNode = *pBucket;
-        }
-        cSetNode* pEnd = pSet->mpBuckets[pSet->mnBucketCount];
-        while (pNode != pEnd) {
-            if (bOk && !WriteTypedValue(pSerializer, 0, &pNode->mnValue, g_1401158))
-                bOk = false;
-            pNode = pNode->mpNext;
-            if (pNode == nullptr) {
-                do {
-                    ++pBucket;
-                } while (*pBucket == nullptr);
-                pNode = *pBucket;
-            }
-        }
-
-        pSerializer->EndContainer(sName.empty() ? g_13f6254 : sName.c_str());
-    }
-    return bOk;
-}
+// @ 0x00c78bd0 ??$WriteContents@U?$Set@U?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@$$BY02I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@$$BY02I@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Set<TypedValue<KeyType> >, HashTable<Set<TypedValue<KeyType> >::Element> >(Writer*, const char*, const HashTable<Set<TypedValue<KeyType> >::Element>*);
+}  // namespace ContainerWriter

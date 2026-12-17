@@ -969,17 +969,13 @@ void cAppModeEditorBaseT::SendButtonEventToBabies(int arg)
     unsigned id = st->mCreatureId;
     if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(id))
         ((Simulator::cAnimatedData*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(id))->FUN_0059aea0(arg);
-    st = mpState;
-    int n = (int)(st->mpVecEnd - st->mpVecBegin);
-    if (n != 0) {
-        int off = 0;
-        do {
-            unsigned eid = *(unsigned*)((char*)st->mpVecBegin + off);
-            if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(eid))
-                ((Simulator::cAnimatedData*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(*(unsigned*)((char*)st->mpVecBegin + off)))->FUN_0059aea0(arg);
-            off += 0x30;
-            --n;
-        } while (n != 0);
+    struct Baby { unsigned id; char pad[0x2c]; };
+    struct BabyVec { Baby* b; Baby* e; Baby& operator[](unsigned k) { return b[k]; } };
+    BabyVec& v = *(BabyVec*)&mpState->mpVecBegin;
+    unsigned n = (unsigned)(v.e - v.b);
+    for (unsigned i = 0; i < n; ++i) {
+        if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(v[i].id))
+            ((Simulator::cAnimatedData*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(v[i].id))->FUN_0059aea0(arg);
     }
 }
 }  // namespace SP
@@ -1694,7 +1690,7 @@ void __fastcall FUN_0062b000(void* self)
     fn(m0, (int)o, 0);
   }
   for (unsigned k = 0; k < (unsigned)n; ++k) {
-    *(char* volatile*)(s + 0x3670) -= 4;
+    *(char**)(s + 0x3670) -= 4;
     char* o = **(char***)(s + 0x3670);
     if (o != 0) {
       if (*(int*)(o + 0x40) > 1) {

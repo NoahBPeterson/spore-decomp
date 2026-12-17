@@ -1,1 +1,2 @@
 slices/s00866220/s00866220.cpp  ?FUN_008666e0@@YAXPAUObj@@@Z  008666e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00866220/oss_jquant2.cpp  _pass2_fs_dither  00866220  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

@@ -1,1 +1,2 @@
 slices/s00876eb0/s00876eb0.cpp  _FUN_00876eb0  00876eb0  /O2 /MD /Gy /EHsc /TP
+slices/s00876eb0/oss_pngtrans.cpp  _png_do_invert  00876ee0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

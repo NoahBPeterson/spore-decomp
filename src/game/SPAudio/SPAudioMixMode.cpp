@@ -631,28 +631,25 @@ bool IsMixModeInactive(void* self)
 // @ 0x00ea5440
 void* __cdecl FindNearestMixMode(void** range, const float* pos, bool (__cdecl* filter)(void*))
 {
-    void** it = (void**)*range;
-    void** end = (void**)range[1];
-    float bestDist = *(float*)&kMaxFloat;
-    void* best = 0;
-    if (it == end)
-        return best;
-    do {
-        void* p = *it;
-        if (filter(p)) {
-            float* v = vt::call0<float*>((char*)p + 0x34, 0x2c);
-            float dy = v[1] - pos[1];
-            float dx = v[0] - pos[0];
-            float dz = v[2] - pos[2];
-            float d = dx * dx + dy * dy + dz * dz;
-            if (bestDist > d) {
-                best = p;
-                bestDist = d;
+    void* pBest = 0;
+    float fBest = *(float*)&kMaxFloat;
+    void** pCur = (void**)range[0];
+    void** pEnd = (void**)range[1];
+    for (; pCur != pEnd; pCur++) {
+        void* pNoun = *pCur;
+        if (filter(pNoun)) {
+            float* v = vt::call0<float*>((char*)pNoun + 0x34, 0x2c);
+            float fY = v[1] - pos[1];
+            float fX = v[0] - pos[0];
+            float fZ = v[2] - pos[2];
+            float fDist = (fX * fX + fY * fY) + fZ * fZ;
+            if (fDist < fBest) {
+                pBest = pNoun;
+                fBest = fDist;
             }
         }
-        ++it;
-    } while (it != end);
-    return best;
+    }
+    return pBest;
 }
 
 // @ 0x00ea54f0

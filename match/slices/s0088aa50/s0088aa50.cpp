@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x0088aa50
 struct IAlloc {
     virtual void v0();
@@ -40,6 +42,7 @@ Iter* HashTable::Erase(Iter* result, Node* node, Node** bucket)
     Node* cur = *bucket;
     if (cur == node) {
         cur = cur->mpNext;
+        _ReadWriteBarrier();
         *bucket = cur;
     } else {
         Node* next = cur->mpNext;

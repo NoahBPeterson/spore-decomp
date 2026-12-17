@@ -1947,14 +1947,69 @@ struct ColorNode : rbtree_node_base {
   unsigned int key;  // +0x10
   cSPColorRGB val;   // +0x14
 };
-struct ColorIter { ColorNode* n; ColorIter(ColorNode* p) : n(p) {} };
+struct ColorIter { ColorNode* n; ColorIter(ColorNode* p) : n(p) {} ColorIter(const ColorIter& o) : n(o.n) {} };
+struct ColorMapValue {  // eastl::pair<const unsigned int, the colour as three floats>
+  unsigned int first;
+  Vec3F second;
+  ColorMapValue(const unsigned int& k, const Vec3F& v) : first(k), second(v) {}
+};
+rbtree_node_base* RBTreeIncrementNode(const rbtree_node_base* pNode);  // 0x00921580
+rbtree_node_base* RBTreeDecrementNode(const rbtree_node_base* pNode);  // 0x009215c0
+struct ColorMapTag {};  // eastl::true_type
 struct ColorMap {
   int mCompare;              // +0
   rbtree_node_base mAnchor;  // +4
   unsigned int mnSize;       // +0x14
   cSPColorRGB& Index(const unsigned int& key);   // original 0xb6ee40 map::operator[] (named so the checker can find it)
   ColorNode** DoInsertValueImpl(ColorNode** out, ColorNode* parent, const void* v, bool left);  // @ 0xb6eb30
-  void DoInsertValue(ColorNode** out, ColorIter parent, const void* v, bool left);       // @ 0xb6ed20
+  ColorIter InsertImpl(ColorNode* parent, const ColorMapValue& value, bool bForceToLeft) {
+    ColorNode* pNode;
+    DoInsertValueImpl(&pNode, parent, &value, bForceToLeft);
+    return ColorIter(pNode);
+  }
+  struct InsertResult { ColorIter first; bool second; InsertResult(const ColorIter& a, bool b) : first(a), second(b) {} };
+  // The two eastl::rbtree::DoInsertValue bodies are visible here because cl then schedules the value copy in operator[] as
+  // retail does.
+  __declspec(noinline) InsertResult DoInsertValue(const ColorMapValue& value, ColorMapTag)
+  {
+    ColorNode* pCurrent = (ColorNode*)mAnchor.mpNodeParent;
+    ColorNode* pLowerBound = (ColorNode*)&mAnchor;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+      bValueLessThanNode = value.first < pCurrent->key;
+      pLowerBound = pCurrent;
+      pCurrent = (ColorNode*)(bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
+    }
+    ColorNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+      if (pLowerBound == (ColorNode*)mAnchor.mpNodeLeft) {
+        const ColorIter itResult(InsertImpl(pLowerBound, value, false));
+        return InsertResult(itResult, true);
+      }
+      pLowerBound = (ColorNode*)RBTreeDecrementNode(pLowerBound);
+    }
+    if (pLowerBound->key < value.first) {
+      const ColorIter itResult(InsertImpl(pParent, value, false));
+      return InsertResult(itResult, true);
+    }
+    return InsertResult(ColorIter(pLowerBound), false);
+  }
+  __declspec(noinline) ColorIter DoInsertValue(ColorIter position, const ColorMapValue& value, ColorMapTag)  // @ 0xb6ed20
+  {
+    if (position.n != (ColorNode*)mAnchor.mpNodeRight && position.n != (ColorNode*)&mAnchor) {
+      ColorNode* const pNext = (ColorNode*)RBTreeIncrementNode(position.n);
+      if (position.n->key < value.first && value.first < pNext->key) {
+        if (position.n->mpNodeRight)
+          return InsertImpl(pNext, value, true);
+        return InsertImpl(position.n, value, false);
+      }
+      { InsertResult r = DoInsertValue(value, ColorMapTag()); return r.first; }
+    }
+    if (mnSize && ((ColorNode*)mAnchor.mpNodeRight)->key < value.first)
+      return InsertImpl((ColorNode*)mAnchor.mpNodeRight, value, false);
+    { InsertResult r = DoInsertValue(value, ColorMapTag()); return r.first; }
+  }
+  ColorIter insert(ColorIter position, const ColorMapValue& value) { return DoInsertValue(position, value, ColorMapTag()); }
   void reset() {
     mAnchor.mpNodeRight = &mAnchor;
     mAnchor.mpNodeLeft = &mAnchor;
@@ -6036,29 +6091,23 @@ cColorSet::~cColorSet()
 void cColorSet::clear()
 { mNames.clear(); }
 
-// @ 0x00b6ee40
+// @ 0x00b6ee40  eastl::map::operator[]
 cSPColorRGB& ColorMap::Index(const unsigned int& key)
 {
-  ColorNode* parent = (ColorNode*)&mAnchor;
-  ColorNode* n = (ColorNode*)mAnchor.mpNodeParent;
-  while (n) {
-    if (!(n->key < key)) {
-      parent = n;
-      n = (ColorNode*)n->mpNodeLeft;
+  ColorNode* pCurrent = (ColorNode*)mAnchor.mpNodeParent;
+  ColorNode* pRangeEnd = (ColorNode*)&mAnchor;
+  while (pCurrent) {
+    if (!(pCurrent->key < key)) {
+      pRangeEnd = pCurrent;
+      pCurrent = (ColorNode*)pCurrent->mpNodeLeft;
     } else {
-      n = (ColorNode*)n->mpNodeRight;
+      pCurrent = (ColorNode*)pCurrent->mpNodeRight;
     }
   }
-  if (parent == (ColorNode*)&mAnchor || key < parent->key) {
-    struct Pair {
-      unsigned int first; Vec3F second;
-      Pair(const unsigned int& k, const Vec3F& s) : first(k), second(s) {}
-    } v(key, Vec3F());   // eastl: value_type(key, T()); T() is an uninitialised temp, copied
-    ColorNode* r;
-    DoInsertValue(&r, ColorIter(parent), &v, false);
-    return r->val;
-  }
-  return parent->val;
+  ColorIter itLower(pRangeEnd);
+  if (itLower.n == (ColorNode*)&mAnchor || key < itLower.n->key)
+    itLower = insert(itLower, ColorMapValue(key, Vec3F()));
+  return itLower.n->val;
 }
 
 // @ 0x00b6eee0

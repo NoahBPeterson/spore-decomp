@@ -704,13 +704,12 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
 void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)
 {
     for (;;) {
-        uint32 nCount = (uint32)(last - first);
-        if (nCount < 0x1d || nDepth < 1) {
+        if ((last - first) <= 0x1c || nDepth <= 0) {
             if (nDepth == 0)
                 partial_sort_elem(first, last, last, compare);
             return;
         }
-        CapName* mid = first + (ptrdiff_t)(nCount / 2);
+        CapName* mid = first + (last - first) / 2;
         CapName* lastMinus = last - 1;
         CapName* pivot;
         if (compare(*first, *mid)) {
@@ -729,10 +728,53 @@ void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)
             else
                 pivot = mid;
         }
-        CapName* middle = (CapName*)get_partition_elem(first, last, CapName(*pivot), compare);
-        quick_sort_elem(middle, last, nDepth - 1, compare);
-        last = middle;
+        struct LocalStr {
+            char* b;
+            char* e;
+            char* c;
+            uint32 allocFlag;
+            static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+            {
+                DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+                return pDestination + (pSourceEnd - pSource);
+            }
+            __forceinline char* DoAllocate(unsigned n)
+            {
+                return (char*)operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+            }
+            __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+            {
+                unsigned sz = (unsigned)(pEnd - pBegin) + 1;
+                if (sz > 1) {
+                    b = DoAllocate(sz);
+                    e = b;
+                    c = b + sz;
+                } else {
+                    b = g_emptyStr;
+                    e = g_emptyStr;
+                    c = g_emptyStr + 1;
+                }
+                e = CharStringUninitializedCopy(pBegin, pEnd, b);
+                *e = 0;
+            }
+            __forceinline LocalStr(const LocalStr& o)
+                : b(0), e(0), c(0)
+            {
+                RangeInitialize(o.b, o.e);
+            }
+        };
+        struct LocalElem {
+            LocalStr name;
+            uint32 val;
+            __forceinline LocalElem(const LocalElem& o)
+                : name(o.name), val(o.val)
+            {}
+        };
+        typedef void* (*GpeFn)(void*, void*, LocalElem, CapCmp);
+        CapName* middle = (CapName*)((GpeFn)get_partition_elem)(first, last, LocalElem(*(const LocalElem*)pivot), compare);
         nDepth = nDepth - 1;
+        quick_sort_elem(middle, last, nDepth, compare);
+        last = middle;
     }
 }
 
@@ -785,23 +827,25 @@ void cDeformBlocksEnabledCommand::Execute(bool enable)
     target->blocks = 0;
 }
 
+template <typename Size>
+inline Size SortLog2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
 // @ 0x009fe010
 void sort_elem(CapName* first, CapName* last, CapCmp compare)
 {
     if (first != last) {
-        int nCount = (int)(last - first);
-        int i = nCount;
-        int nDepth = 0;
-        while (i != 0) {
-            i >>= 1;
-            ++nDepth;
-        }
-        quick_sort_elem(first, last, nDepth * 2 - 2, compare);
-        if (nCount > 0x1c) {
+
+        quick_sort_elem(first, last, 2 * SortLog2(last - first), compare);
+        if (last - first > 0x1c) {
             insertion_sort_elem(first, first + 0x1c, compare);
             insertion_sort_simple_elem(first + 0x1c, last, compare);
-        }
-        else {
+        } else {
             insertion_sort_elem(first, last, compare);
         }
     }

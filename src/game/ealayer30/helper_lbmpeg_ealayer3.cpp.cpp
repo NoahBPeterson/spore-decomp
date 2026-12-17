@@ -460,8 +460,8 @@ void HELPER_CMpegBase::LoadBitRegister()
 {
     while (mShiftRegBits < 0x18) {
         unsigned int b = *mBufPtr;
-        mBufPtr = mBufPtr + 1;
         mShiftReg = mShiftReg | (b << (0x18u - (unsigned int)mShiftRegBits));
+        mBufPtr = mBufPtr + 1;
         mShiftRegBits = mShiftRegBits + 8;
     }
 }
@@ -471,18 +471,16 @@ void HELPER_CMpegBase::LoadBitRegister()
 namespace rw { namespace audio { namespace core {
 uint16_t HELPER_CMpegBase::GetBits(int n)
 {
-    int bits = mShiftRegBits;
-    while (bits < n) {
+    while (mShiftRegBits < n) {
         unsigned int b = *mBufPtr;
-        bits = mShiftRegBits + 8;
-        mBufPtr = mBufPtr + 1;
+        uint8_t* p = mBufPtr + 1;
         mShiftReg = mShiftReg | (b << (0x18u - (unsigned int)mShiftRegBits));
-        mShiftRegBits = bits;
+        mBufPtr = p;
+        mShiftRegBits = mShiftRegBits + 8;
     }
-    uint32_t v = mShiftReg;
+    uint32_t result = mShiftReg >> (0x20u - (unsigned int)n);
     mShiftRegBits = mShiftRegBits - n;
-    uint32_t result = v >> (0x20u - (unsigned int)n);
-    mShiftReg = v << (unsigned int)n;
+    mShiftReg = mShiftReg << (unsigned int)n;
     return (uint16_t)result;
 }
 }}}  // namespace rw::audio::core

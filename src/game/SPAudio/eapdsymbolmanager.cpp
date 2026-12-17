@@ -310,6 +310,7 @@ public:
     __declspec(noinline) void ClearBucketsRaw(HashNode** arr, uint32_t n); // 0xa66bf0
     HashIter  find(const uint32_t& key);                              // 0x645ed0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
+    void*     DoAllocateBuckets(uint32_t n);                          // 0xa66ac0
     void      Rehash(uint32_t n);                                     // 0xa66b40
     bool      Init(uint32_t a, uint32_t b, uint32_t c);               // 0xa67440
     HashIter* DoInsertValue(HashIter* sret, const KeyValue* value, const uint32_t* key); // 0xa67370
@@ -1125,16 +1126,14 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
 // @ 0x00a66b40
 void Hashtable::Rehash(uint32_t n)
 {
-    HashNode** arr = reinterpret_cast<HashNode**>(FUN_00921340(n));
-    const uint32_t& ic = n;
+    HashNode** pBucketArray = reinterpret_cast<HashNode**>(DoAllocateBuckets(n));
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
-        HashNode* node = mpBucketArray[i];
-        while (node) {
-            uint32_t idx = node->mKey % ic;
-            mpBucketArray[i] = node->mpNext;
-            node->mpNext = arr[idx];
-            arr[idx] = node;
-            node = mpBucketArray[i];
+        HashNode* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = pNode->mKey % n;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
         }
     }
     void* old = mpBucketArray;
@@ -1145,10 +1144,11 @@ void Hashtable::Rehash(uint32_t n)
         } else {
             *static_cast<void**>(old) = mAlloc.mpHead;
             mAlloc.mpHead = old;
+            _ReadWriteBarrier();
         }
     }
-    mpBucketArray = arr;
-    mnBucketCount = ic;
+    mnBucketCount = n;
+    mpBucketArray = pBucketArray;
 }
 
 // @ 0x00a66bf0
@@ -1540,14 +1540,17 @@ HashIter* Hashtable::DoInsertValue(HashIter* sret, const KeyValue* value, const 
 }
 
 // @ 0x00a67440
+extern "C" extern float g_13f0620;
+extern "C" extern float DAT_01470f1c;
 bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
 {
-    bool r = mAlloc.InitTables(a, b, c);
+    FixedHashtableAllocator* am = &mAlloc;
+    bool r = am->InitTables(a, b, c);
     if (r) {
-        Rehash(mAlloc.mnBucketCount - 1);
+        Rehash(am->mnBucketCount - 1);
         RehashPolicy policy;
-        policy.mfMaxLoadFactor = 10000.0f;
-        policy.mfGrowthFactor = 2.0f;
+        policy.mfMaxLoadFactor = g_13f0620;
+        policy.mfGrowthFactor = DAT_01470f1c;
         policy.mnNextResize = 0;
         mRehashPolicy = policy;
         uint32_t n = policy.GetBucketCount(mnElementCount);
@@ -1556,6 +1559,7 @@ bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
     }
     return r;
 }
+
 
 // @ 0x00a674e0
 bool SymbolManager::InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eapd::t_symbol* out)

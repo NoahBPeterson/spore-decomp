@@ -1559,17 +1559,22 @@ void hkConstraintConstructionKit::begin(hkGenericConstraintData* data)
     m_angularBasisSpecifiedB = 0;
 }
 
+static inline hkVector4_s0108_8960* expandVec4Slot_s0108(hkArray_s0108_8960<hkVector4_s0108_8960>* a)
+{
+    if (a->m_size == (a->m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
+        hkArrayUtil::_reserveMore(a, 0x10);
+    hkVector4_s0108_8960* slot = &a->m_data[a->m_size];
+    a->m_size = a->m_size + 1;
+    return slot;
+}
+
 // @ 0x010892c0
 int hkConstraintConstructionKit::setLinearDofWorld(const hkVector4_s0108_8960& dof, int index)
 {
     m_scheme->m_commands.pushBack(CMD_SET_LINEAR_DOF_WORLD);
     m_scheme->m_commands.pushBack(index);
-    hkArray_s0108_8960<hkVector4_s0108_8960>& arr = m_scheme->m_data;
-    int dataIndex = arr.m_size;
-    if (arr.m_size == (arr.m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
-        hkArrayUtil::_reserveMore(&arr, 0x10);
-    hkVector4_s0108_8960* slot = &arr.m_data[arr.m_size];
-    arr.m_size = arr.m_size + 1;
+    int dataIndex = m_scheme->m_data.m_size;
+    hkVector4_s0108_8960* slot = expandVec4Slot_s0108(&m_scheme->m_data);
     copyVec4(slot, &dof);
     m_linearDofSpecifiedA[index] = 1;
     m_linearDofSpecifiedB[index] = 1;
@@ -1621,8 +1626,8 @@ int hkConstraintConstructionKit::setPivotA(const hkVector4_s0108_8960& pivot)
 {
     m_scheme->m_commands.pushBack(CMD_SET_PIVOT_A);
     int dataIndex = m_scheme->m_data.m_size;
-    hkVector4_s0108_8960 v; copyVec4(&v, &pivot);
-    m_scheme->m_data.pushBack(v);
+    hkVector4_s0108_8960* slot = expandVec4Slot_s0108(&m_scheme->m_data);
+    copyVec4(slot, &pivot);
     m_pivotSpecifiedA = 1;
     return dataIndex;
 }
@@ -1631,12 +1636,8 @@ int hkConstraintConstructionKit::setPivotA(const hkVector4_s0108_8960& pivot)
 int hkConstraintConstructionKit::setPivotB(const hkVector4_s0108_8960& pivot)
 {
     m_scheme->m_commands.pushBack(CMD_SET_PIVOT_B);
-    hkArray_s0108_8960<hkVector4_s0108_8960>& arr = m_scheme->m_data;
-    int dataIndex = arr.m_size;
-    if (arr.m_size == (arr.m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
-        hkArrayUtil::_reserveMore(&arr, 0x10);
-    hkVector4_s0108_8960* slot = &arr.m_data[arr.m_size];
-    arr.m_size = arr.m_size + 1;
+    int dataIndex = m_scheme->m_data.m_size;
+    hkVector4_s0108_8960* slot = expandVec4Slot_s0108(&m_scheme->m_data);
     copyVec4(slot, &pivot);
     m_pivotSpecifiedB = 1;
     return dataIndex;

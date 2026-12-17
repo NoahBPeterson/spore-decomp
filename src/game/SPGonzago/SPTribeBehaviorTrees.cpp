@@ -7553,38 +7553,41 @@ F10 __cdecl FUN_00da9c10(void* p, u32, u32, u8 param_4)
   return 0.0f;
 }
 
+struct Loc_da9ca0 {
+  virtual void l0(); virtual void l1(); virtual void l2(); virtual void l3(); virtual void l4(); virtual void l5(); virtual void l6(); virtual void l7(); virtual void l8(); virtual void l9(); virtual void l10();
+  virtual float* GetPosition();        // +0x2c
+  virtual void l12(); virtual void l13(); virtual void l14(); virtual void l15(); virtual void l16(); virtual void l17(); virtual void l18(); virtual void l19(); virtual void l20(); virtual void l21(); virtual void l22(); virtual void l23(); virtual void l24(); virtual void l25(); virtual void l26(); virtual void l27(); virtual void l28();
+  virtual float GetRadius();           // +0x74
+};
+struct Stim_da9ca0 { void* FUN_00bc96a0(u32 a, u32 b); };  // 0x00bc96a0 Play
+struct Tgt_da9ca0 {
+  char pad[0xc0];
+  Loc_da9ca0 loc;                      // +0xc0
+};
+struct Self_da9ca0 {
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+  virtual char Try(void* target, float a, float b);   // +0xc0
+  char pad04[0xbc];
+  Loc_da9ca0 loc;                      // +0xc0
+  char FUN_00c0d560(void* target, float a, float b);
+};
 // @ 0x00da9ca0
 F10 __cdecl FUN_00da9ca0(int* p)
 {
   if (*(int*)(p[0x2d3] + 0x1d8) == 0x5218bb3) return 0.0f;
 
-  void* pStimulusRaw = FUN_00bc96a0((void*)(p[0x2d3] + 8), 0, 0x80);
-  int pTarget = (int)FUN_00d999d0(pStimulusRaw);
-  if (pTarget != 0 && *(char*)(pTarget + 0xb5e) == 0) {
-    int i0 = *(int*)(pTarget + 0xc0);
-    float* pTargetPos = ((TFV)(*(void***)i0)[0x2c / 4])((void*)i0);
-    int p30 = p[0x30];
-    float* pSelfPos = ((TFV)(*(void***)p30)[0x2c / 4])((void*)p30);
-    float fSelfX = *pSelfPos;
-    float fTargetX = *pTargetPos;
-    float fSelfY = pSelfPos[1];
-    float fTargetY = pTargetPos[1];
-    float fSelfZ = pSelfPos[2];
-    float fTargetZ = pTargetPos[2];
-    F10 fTargetRadius = (F10)((TFF)(*(void***)i0)[0x74 / 4])((void*)i0);
-    F10 fSelfRadius = (F10)((TFF)(*(void***)p30)[0x74 / 4])((void*)p30);
-    float dist = (float)fTargetRadius;
-    F10 d = (F10)(
-        (float)sqrtf(
-            ((fSelfZ - fTargetZ) * (fSelfZ - fTargetZ) + (fSelfY - fTargetY) * (fSelfY - fTargetY)) +
-            (fSelfX - fTargetX) * (fSelfX - fTargetX)) -
-        (fSelfRadius + (float)dist));
-    char bResult = (char)FUN_00c0d560((void*)pTarget, 1.0f, (float)d);
-    if (bResult == 0) {
-      bResult = ((TFCI)(*(void***)p)[0xc0 / 4])(p, pTarget, 1.0f, (float)d);
-      if (bResult == 0) return 0.0f;
-    }
-    return 1.0f;
+  Tgt_da9ca0* pTarget = (Tgt_da9ca0*)FUN_00d999d0(((Stim_da9ca0*)(p[0x2d3] + 8))->FUN_00bc96a0(0, 0x80));
+  if (pTarget != 0 && *(char*)((char*)pTarget + 0xb5e) == 0) {
+    Self_da9ca0* self = (Self_da9ca0*)p;
+    float* t = pTarget->loc.GetPosition();
+    float* s = self->loc.GetPosition();
+    float dx = s[0] - t[0];
+    float dy = s[1] - t[1];
+    float dz = s[2] - t[2];
+    float dist = sqrtf(dz * dz + dy * dy + dx * dx);
+    float d = dist - (self->loc.GetRadius() + pTarget->loc.GetRadius());
+    if (self->FUN_00c0d560(pTarget, 1.0f, d) || self->Try(pTarget, 1.0f, d))
+      return 1.0f;
   }
   return 0.0f;
 }
@@ -9122,25 +9125,27 @@ bool AWARENESS_ATTACK_Tick(cSPCreatureBase_s00da_dce0* c, int, int, int, int, Aw
     if (anim != 0) {
         cSPCreatureBase_s00da_dce0* blk = (cSPCreatureBase_s00da_dce0*)WatchMemoryBlock((uint32_t)anim);
         if (blk != 0) {
-            if (c->mLoco.IsNearGoal()) {
-                uint32_t id = 0;
-                int count = 0;
-                c->mpB54->Query((int*)&id, 0, &count, 0);
-                if (id == 0x4cff8) {
-                    if (count >= 3) {
-                        void* ev = blk->GetAnimEvent(0xee3f516e);
-                        c->mpBehavior->mStimuli.SetStimulus(0, 0x80, g_1486110_s00da_dce0, ev);
-                        return false;
-                    }
-                }
-                else if (!c->FUN_00c0e0c0(0x4cff8)) {
+            if (!c->mLoco.IsNearGoal())
+                return true;
+            uint32_t id = 0;
+            int count = 0;
+            c->mpB54->Query((int*)&id, 0, &count, 0);
+            if (id == 0x4cff8) {
+                if (count < 3)
+                    return true;
+                void* ev = blk->GetAnimEvent(0xee3f516e);
+                c->mpBehavior->mStimuli.SetStimulus(0, 0x80, g_1486110_s00da_dce0, ev);
+            } else {
+                if (!c->FUN_00c0e0c0(0x4cff8)) {
                     ((SP::cSPTimer*)&c->mTimer)->Restart();
-                    c->PlayAnimationWithTargetObj(0x4cff8, &blk->mLoco, -1, -1);
+                    void* __restrict target = &blk->mLoco;
+                    c->PlayAnimationWithTargetObj(0x4cff8, target, -1, -1);
                 }
+                return true;
             }
         }
     }
-    return true;
+    return false;
 }
 }  // namespace SP
 
@@ -9665,19 +9670,19 @@ uint8_t __cdecl FUN_00daeca0(CC* self, int a1, int a2, int a3, int a4, Out* a5)
 }
 
 // @ 0x00daed20
+struct SlotNode_00daed20 { unsigned flags; char pad[0x250 - 4]; };   // one 0x250-byte record of the table
 int SlotTable::FUN_00daed20(int idx)
 {
-    int* base = mpBase;
-    uint32_t* p = (uint32_t*)((char*)base + idx * 0x250);
-    uint32_t u = *p;
-    do {
-        if (u >> 0x1e & 1)
+    for (;;)
+    {
+        bool stop = (((SlotNode_00daed20*)mpBase)[idx].flags >> 0x1e) & 1;
+        if (stop)
             return 0x3fffffff;
-        u = p[0x94];
-        p += 0x94;
         ++idx;
-    } while (u >> 0x1f & 1);
-    return idx;
+        bool empty = (((SlotNode_00daed20*)mpBase)[idx].flags >> 0x1f) & 1;
+        if (!empty)
+            return idx;
+    }
 }
 
 // @ 0x00daeea0

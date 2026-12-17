@@ -3799,49 +3799,61 @@ void cVecInt3Vector::DoInsertValue(cVecInt3* pos, const cVecInt3& value)
     mpCapacity = nd + newCap;
 }
 
+struct P8Tag { P8Tag() {} };
+template <class P> struct P8It {
+    P mIterator;
+    explicit P8It(P p) : mIterator(p) {}
+};
+P8It<cIntPair*> __cdecl P8UninitMove(P8It<cIntPair*> first, P8It<cIntPair*> last, P8It<cIntPair*> dest, P8Tag);   // 0x0076ffd0
+inline cIntPair* P8UMP(cIntPair* first, cIntPair* last, cIntPair* result)
+{
+    const P8It<cIntPair*> i(P8UninitMove(P8It<cIntPair*>(first), P8It<cIntPair*>(last), P8It<cIntPair*>(result), P8Tag()));
+    return i.mIterator;
+}
+void __cdecl P8Fill(cIntPair* first, cIntPair* last, const cIntPair& value);       // 0x00a52da0
+void __cdecl P8FillN(cIntPair* first, uint32_t n, const cIntPair& value);          // 0x006ac440
+cIntPair* __cdecl P8UninitCopy(cIntPair* first, cIntPair* last, cIntPair* dest);  // 0x0099efa0
+
+inline void P8FillNInline(P8It<cIntPair*> first, uint32_t n, const cIntPair& value, P8Tag)
+{
+    P8It<cIntPair*> currentDest(first);
+    for (; n > 0; --n, ++currentDest.mIterator)
+        ::new (currentDest.mIterator) cIntPair(value);
+}
+
 // @ 0x00740b00
-void cPair8Vector::DoInsertValues(cIntPair* pos, uint32_t n, const cIntPair& value)
+void cPair8Vector::DoInsertValues(cIntPair* position, uint32_t n, const cIntPair& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            cIntPair tmp = value;
-            cIntPair* oldEnd = mpEnd;
-            uint32_t after = (uint32_t)(oldEnd - pos);
-            if (n < after) {
-                cIntPair* mid = oldEnd - n;
-                cIntPair* t;
-                H_move8(&t, mid, oldEnd, oldEnd, mid);
+            const cIntPair temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            cIntPair* const pEnd = mpEnd;
+            if (n < nExtra) {
+                P8UMP(pEnd - n, pEnd, pEnd);
                 mpEnd += n;
-                copy_backward8(pos, mid, oldEnd);
-                H_fill8(pos, pos + n, &tmp);
+                copy_backward8(position, pEnd - n, pEnd);
+                P8Fill(position, position + n, temp);
             } else {
-                uint32_t extra = n - after;
-                cIntPair* t;
-                H_fill_n8(oldEnd, extra, &tmp);
-                mpEnd += extra;
-                H_move8(&t, pos, oldEnd, mpEnd, (void*)after);
-                mpEnd += after;
-                H_fill8(pos, oldEnd, &tmp);
+                P8FillN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                P8UMP(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                P8Fill(position, pEnd, temp);
             }
         }
     } else {
-        uint32_t prev = (uint32_t)(mpEnd - mpBegin);
-        uint32_t grow = prev > 0 ? prev * 2 : 1;
-        uint32_t newCap = prev + n;
-        if (!(newCap > grow)) newCap = grow;
-        cIntPair* nd = 0;
-        if (newCap) nd = (cIntPair*)operator new(newCap * 8, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1);
-        cIntPair* np = H_uninit_copy8(mpBegin, pos, nd);
-        cIntPair* q = np;
-        for (uint32_t i = n; i > 0; --i) {
-            if (q) { q->a = value.a; q->b = value.b; }
-            ++q;
-        }
-        cIntPair* ne = H_uninit_copy8(pos, mpEnd, np + n);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-        mpBegin = nd;
-        mpEnd = ne;
-        mpCapacity = nd + newCap;
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        cIntPair* const pNewData = nNewSize ? (cIntPair*)operator new(nNewSize * 8, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+        cIntPair* pNewEnd = P8UninitCopy(mpBegin, position, pNewData);
+        P8FillNInline(P8It<cIntPair*>(pNewEnd), n, value, P8Tag());
+        pNewEnd = P8UninitCopy(position, mpEnd, pNewEnd + n);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 

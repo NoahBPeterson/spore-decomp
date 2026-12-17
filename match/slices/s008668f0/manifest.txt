@@ -1,1 +1,4 @@
 slices/s008668f0/s008668f0.cpp  _FUN_008668f0  008668f0  /O2 /MD /Gy /EHsc /TP
+slices/s008668f0/oss_adler32.cpp  _adler32  00866910  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008668f0/oss_crc32.cpp  _crc32_little  00866b80  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008668f0/oss_crc32.cpp  _crc32  00866e60  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

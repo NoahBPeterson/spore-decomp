@@ -56,6 +56,11 @@ def main():
         print("0x%08x has no fingerprint: not a known function start" % va)
         return 2
     src, ident = T.locate(va)
+    gen = T.generated_match(va)
+    if gen:
+        # CI counts the generated row, so a pull request that adds only such functions fails (#1399)
+        print("NOTE  0x%08x already counts as byte-exact through a generated file, %s: matching it here is not a new "
+              "match.\n      For a new match pick another function (tools/contrib/task.py --list)." % (va, gen[0]))
     if not src:
         print("no source file has a `// @ 0x%08x` marker yet" % va)
         return 2

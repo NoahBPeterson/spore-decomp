@@ -662,6 +662,9 @@ struct SphereBlock {
     SphereBlock* Init();
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x00f9f950
 SphereBlock* SphereBlock::Init()
 {
@@ -679,6 +682,7 @@ SphereBlock* SphereBlock::Init()
     m60 = z;
     m58 = 0.0f;
     m5c = 0.0f;
+    _ReadWriteBarrier();
     m64 = z;
     return this;
 }

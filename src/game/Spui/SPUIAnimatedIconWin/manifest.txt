@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/Spui/SPUIAnimatedIconWin.cpp  ?InitDescTable@@YAXXZ  012f5e60  /Od /MD /Gy /TP /arch:SSE /Isrc/game/include

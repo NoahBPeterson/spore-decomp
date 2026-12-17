@@ -7,6 +7,7 @@
 //   cookie, yet 0xf29560 keeps a 0xa14-byte serializer object as a local, which /GS would
 //   instrument — so this module was built with the buffer check off)
 #include "types.h"
+#include "write_container.h"
 
 typedef unsigned int size_t;
 
@@ -53,7 +54,7 @@ bool __cdecl FUN_00f28780(ListUI* ui, int unused, void* value);                 
 bool __cdecl FUN_00f28680(ListUI* ui, int unused, void* value);                          // 0x00F28680
 bool __cdecl FUN_00f28580(ListUI* ui, int unused, void* value);                          // 0x00F28580
 bool __cdecl FUN_00f28480(ListUI* ui, int unused, void* value);                          // 0x00F28480
-bool __cdecl FUN_0057c770(ListUI* ui, int unused, void* value, const wchar_t* type);     // 0x0057C770
+bool __cdecl FUN_00f28480(ContainerWriter::Writer* writer, const char* name, const void* value);
 
 // The helpers only touch the first two pointers of the container they walk.
 template <class T> struct Vec2 { T* mpBegin; T* mpEnd; };
@@ -64,7 +65,6 @@ struct Rec4E0  { uint8_t mData[0x4E0]; };
 struct Rec34   { uint8_t mData[0x34]; };
 struct Rec188  { uint8_t mData[0x188]; };
 struct Rec38   { uint8_t mData[0x38]; };
-struct Rec27E8 { uint8_t mData[0x27E8]; };
 struct Rec534  { uint8_t mData[0x534]; };
 struct Rec27E0 { uint8_t mData[0x27E0]; };
 
@@ -205,15 +205,28 @@ bool __cdecl PopulateRec4E0List(ListUI* ui, const char* name, Vec2<Rec4E0>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"list");
+
+        Rec4E0* it = v->mpBegin;
         Rec4E0* const end = v->mpEnd;
-        for (Rec4E0* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00f28780(ui, 0, it);
+        for (; it != end; ++it)
+            ok = ok && FUN_00f28780(writer, 0, it);
 
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"list");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }
@@ -256,15 +269,28 @@ bool __cdecl PopulateRec188List(ListUI* ui, const char* name, Vec2<Rec188>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"list");
+
+        Rec188* it = v->mpBegin;
         Rec188* const end = v->mpEnd;
-        for (Rec188* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00f28680(ui, 0, it);
+        for (; it != end; ++it)
+            ok = ok && FUN_00f28680(writer, 0, it);
 
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"list");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }
@@ -301,24 +327,15 @@ bool __cdecl PopulateRec38List(ListUI* ui, const char* name, Vec2<Rec38>* v)
     return ok;
 }
 
+struct Rec27E0Item {
+    typedef ContainerWriter::AlignedRecord<0x27E0> Value;
+    static bool Write(ContainerWriter::Writer* writer, const Value* record) { return FUN_00f28480(writer, 0, record); }
+};
+
 // @ 0x00f29ce0
-bool __cdecl PopulateRec27E8Map(ListUI* ui, const char* name, Vec2<Rec27E8>* v)
-{
-    bool ok = true;
-    if (v->mpBegin != v->mpEnd)
-    {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"map" : pBegin);
-
-        Rec27E8* const end = v->mpEnd;
-        for (Rec27E8* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00f28480(ui, 0, it->mData + 8);
-
-        ui->EndList(pBegin == s.mpEnd ? L"map" : pBegin);
-    }
-    return ok;
-}
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, Rec27E0Item> >(Writer*, const char*, const Map<unsigned, Rec27E0Item>::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00f29e30
 bool __cdecl PopulateRec534List(ListUI* ui, const char* name, Vec2<Rec534>* v)
@@ -326,15 +343,28 @@ bool __cdecl PopulateRec534List(ListUI* ui, const char* name, Vec2<Rec534>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"list");
+
+        Rec534* it = v->mpBegin;
         Rec534* const end = v->mpEnd;
-        for (Rec534* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00f28580(ui, 0, it);
+        for (; it != end; ++it)
+            ok = ok && FUN_00f28580(writer, 0, it);
 
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"list");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }
@@ -373,24 +403,10 @@ bool __cdecl PopulateFragmentedList(ListUI* ui, const char* name, FragmentedVec*
     return ok;
 }
 
-// @ 0x00f2a100
-bool __cdecl PopulateIntList(ListUI* ui, const char* name, Vec2<int>* v)
-{
-    bool ok = true;
-    if (v->mpBegin != v->mpEnd)
-    {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"set" : pBegin);
-
-        int* const end = v->mpEnd;
-        for (int* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_0057c770(ui, 0, it, L"int32_t");
-
-        ui->EndList(pBegin == s.mpEnd ? L"set" : pBegin);
-    }
-    return ok;
-}
+// @ 0x00f2a100 ??$WriteVector@U?$Set@U?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBH@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Set<TypedValue<Int32Type> > >(Writer*, const char*, const Set<TypedValue<Int32Type> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00f2a250
 bool __cdecl PopulateRec27E0List(ListUI* ui, const char* name, Vec2<Rec27E0>* v)
@@ -398,15 +414,28 @@ bool __cdecl PopulateRec27E0List(ListUI* ui, const char* name, Vec2<Rec27E0>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"list");
+
+        Rec27E0* it = v->mpBegin;
         Rec27E0* const end = v->mpEnd;
-        for (Rec27E0* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00f28480(ui, 0, it);
+        for (; it != end; ++it)
+            ok = ok && FUN_00f28480(writer, 0, it);
 
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"list");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }

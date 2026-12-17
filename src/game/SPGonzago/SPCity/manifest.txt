@@ -104,3 +104,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdc7b0@@YA?AUObjectOutputIterator@@UObjectInputIterator@@0U1@I@Z  00bdc7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?sub_be9980@Sim@@QAEXH@Z  00be9980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?_E445@@YAXXZ  0132d6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?CopyBack@CityVec50@@QAEPAUCityBubble@@PAU2@0@Z  00bdeb10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

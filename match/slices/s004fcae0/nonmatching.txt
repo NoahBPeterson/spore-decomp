@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 004fcd00 527 complete Stepper::Run (9 stack args); flags /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast ; instruction stream identical modulo /Od frame slot order (frame 0x164 vs 0x168)
-004fd6d0   558  Vec24::insert (/Od /Ob1 /MD /Gy /TP /arch:SSE): complete C++; 492 vs 612 bytes. Grow branch (size->2x cap, EASTL_Allocate, two copy passes, FreeRawBlock, pointer rewrite) and shift branch (value-in-block adjustment, copy of last element, backward Elem24 shift, six-dword store, end bump) are all present; remaining diff is /Od slot numbering/frame (0x30 vs 0x90) and the original's extra call-result temps; equiv WEAK, 31 valid inputs, 50.0% coverage, no mismatch

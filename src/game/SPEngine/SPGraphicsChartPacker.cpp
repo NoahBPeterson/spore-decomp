@@ -156,7 +156,6 @@ extern "C" void  AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int pos,
 extern "C" void  AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, const SortKeyLess* cmp);          // 0x6de9f0
 extern "C" void  MakeHeapKeyGT(SortKeyObj** first, SortKeyObj** last, const SortKeyGreater* cmp);                                     // 0x6df050
 extern "C" void  MakeHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const SortKeyLess* cmp);                                        // 0x6df0e0
-extern "C" void  FUN_006df090(SortKeyObj** first, SortKeyObj** last, const SortKeyGreater* cmp) throw(...);                                     // 0x6df090
 extern "C" void  SortHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const SortKeyLess* cmp);                                        // 0x6df120
 extern "C" void  Elem16Fill(Elem16* first, Elem16* last, const Elem16* value);                                                        // 0x6de8f0
 extern "C" void  Elem16MoveBack(Elem16* first, Elem16* last, void* dest, void* destEnd, Elem16* p);                                   // 0x6de850
@@ -589,7 +588,7 @@ extern "C" void InsertionSortCR_Body(SP::cClusterRect_s006d_eee0* first, SP::cCl
         SP::cClusterRect_s006d_eee0 tmp = *cur;
         uint key = AreaKey(tmp);
         SP::cClusterRect_s006d_eee0* dst = cur;
-        while (dst != first && AreaKey(dst[-1]) < key)
+        while (dst != first && key > AreaKey(dst[-1]))
         {
             *dst = dst[-1];
             --dst;
@@ -659,7 +658,7 @@ Elem16* CopyBackwardElem16(Elem16* first, Elem16* last, Elem16* destEnd)
 }
 
 // @ 0x006df420
-SortKeyObj** GetPartitionKeyGT(SortKeyObj** first, SortKeyObj** last, SortKeyObj* pivotValue, const SortKeyGreater& compare)
+SortKeyObj** GetPartitionKeyGT(SortKeyObj** first, SortKeyObj** last, SortKeyObj* pivotValue, SortKeyGreater compare)
 {
     for (;; ++first) {
         while (compare(*first, pivotValue))
@@ -676,17 +675,20 @@ SortKeyObj** GetPartitionKeyGT(SortKeyObj** first, SortKeyObj** last, SortKeyObj
 }
 
 // @ 0x006df470
-void PartialSortKeyGT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, const SortKeyGreater& compare)
+void MakeHeapKeyGT(SortKeyObj** first, SortKeyObj** last, SortKeyGreater cmp);  // 0x6df050 eastl::make_heap
+void AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, SortKeyGreater cmp); // 0x6de980 eastl::adjust_heap
+void SortHeapKeyGT(SortKeyObj** first, SortKeyObj** last, SortKeyGreater cmp);  // 0x6df090 eastl::sort_heap
+void PartialSortKeyGT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, SortKeyGreater compare)
 {
-    MakeHeapKeyGT(first, middle, &compare);
+    MakeHeapKeyGT(first, middle, compare);
     for (SortKeyObj** i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
             SortKeyObj* temp = *i;
             *i = *first;
-            AdjustHeapKeyGT(first, 0, (int)(middle - first), 0, temp, &compare);
+            AdjustHeapKeyGT(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_006df090(first, middle, &compare);
+    SortHeapKeyGT(first, middle, compare);
 }
 
 // @ 0x006df4e0
@@ -753,7 +755,7 @@ extern "C" RefPtr* CopyRefPtr(RefPtr* first, RefPtr* last, RefPtr* dest) throw(.
 }
 
 // @ 0x006df770
-void QuickSortImplKeyGT(SortKeyObj** first, SortKeyObj** last, int kRecursionCount, const SortKeyGreater& compare)
+void QuickSortImplKeyGT(SortKeyObj** first, SortKeyObj** last, int kRecursionCount, SortKeyGreater compare)
 {
     while (((last - first) > 28) && (kRecursionCount > 0)) {
         SortKeyObj** lastm1 = last - 1;

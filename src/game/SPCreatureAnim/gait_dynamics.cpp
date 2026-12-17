@@ -598,8 +598,8 @@ float kDampRangeA = 2.5f;           // 0x0155151c (2.5)
 extern "C" float kExtentScale;          // 0x015514e0 (1.0)
 char gForceFullDamping = 0;     // 0x0166c6b0
 char gFreezeSpin = 0;           // 0x0166c6b1
-float kLargePos = 1e+06f;             // 0x014479b4 (1000000.0f)
-float kLargeNeg = -1e+06f;             // 0x013ef654 (-1000000.0f)
+const float kLargePos = 1e+06f;       // 0x014479b4 (1000000.0f)
+const float kLargeNeg = -1e+06f;       // 0x013ef654 (-1000000.0f)
 float kBlendFilterAlpha = 0.8f;     // 0x015514a0 (0.8f)
 float kHalfScale = 0.5f;            // 0x015514a4 (0.5f)
 float kTurnReduction = 0.9f;        // 0x015514a8 (0.9f)
@@ -634,19 +634,23 @@ static __declspec(noinline) float Sign(float x)  // 0x009cddc0
     return 0.0f;
 }
 
-static __declspec(noinline) float Bias(float a, float b)  // 0x009cdb20
+// @ 0x009cdb20
+static __declspec(noinline) float Bias(float a, float b)
 {
-    float r;
-    if (fabs(b) < 1.0f) {
-        r = (a * b - b + 1.0f) * a;
+    float res;
+    double p;
+    if (fabsf(b) < 1.0f) {
+        res = (a * b - b + 1.0f) * a;
     } else if (0.0f > b) {
-        r = static_cast<float>(1.0 - pow(static_cast<double>(1.0f - a), pow(2.0, static_cast<double>(-b))));
+        p = 1.0 - pow(static_cast<double>(1.0f - a), pow(2.0, static_cast<double>(-b)));
+        res = static_cast<float>(p);
     } else {
-        r = static_cast<float>(pow(static_cast<double>(a), pow(2.0, static_cast<double>(b))));
+        p = pow(static_cast<double>(a), pow(2.0, static_cast<double>(b)));
+        res = static_cast<float>(p);
     }
-    if (!(r > 0.0f)) return 0.0f;
-    if (r > 1.0f) return 1.0f;
-    return r;
+    if (!(res > 0.0f)) return 0.0f;
+    if (res > 1.0f) return 1.0f;
+    return res;
 }
 
 template <class T> static inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -1496,22 +1500,6 @@ float* __cdecl Matrix33ToEuler(float* out, const float* m)
     return out;
 }
 
-// @ 0x009cdb20
-static float EvalBiasCurve(float a, float b)
-{
-    float res;
-    if (fabsf(b) < 1.0f) {
-        res = (a * b - b + 1.0f) * a;
-    } else if (0.0f > b) {
-        res = static_cast<float>(1.0 - pow(static_cast<double>(1.0f - a), pow(2.0, static_cast<double>(-b))));
-    } else {
-        res = static_cast<float>(pow(static_cast<double>(a), pow(2.0, static_cast<double>(b))));
-    }
-    if (!(res > 0.0f)) return 0.0f;
-    if (res > 1.0f) return 1.0f;
-    return res;
-}
-
 static inline float ClampFloat(float x, float lo, float hi)
 {
     float v = (x > lo) ? x : lo;
@@ -2289,15 +2277,17 @@ void HostBC::ComputeFootBounds(float* w, float* h, float* minX, float* maxX, flo
     *maxX = kLargeNeg;
     *minY = kLargePos;
     *maxY = kLargeNeg;
+    struct F {
+        static __forceinline const float& MinRef(const float& a, const float& b) { return (b < a) ? b : a; }
+    };
+    HostBC* __restrict self = this;
     u32 n = static_cast<u32>(end - begin);
     for (u32 i = 0; i < n; i++) {
-        RetailDynamicsFoot* e = begin[i];
-        float x = e->rest_angle[0];
-        float y = e->rest_angle[1];
-        if (x > *maxX) *maxX = x;
-        if (x < *minX) *minX = x;
-        if (y > *maxY) *maxY = y;
-        if (y < *minY) *minY = y;
+        RetailDynamicsFoot* e = self->begin[i];
+        *maxX = MaxRef(*maxX, e->rest_angle[0]);
+        *minX = F::MinRef(*minX, e->rest_angle[0]);
+        *maxY = MaxRef(*maxY, e->rest_angle[1]);
+        *minY = F::MinRef(*minY, e->rest_angle[1]);
     }
     *w = *maxX - *minX;
     *h = *maxY - *minY;
@@ -3013,19 +3003,21 @@ void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
     *curOrient = *r;
 }
 
+template <typename Size>
+inline Size SortLog2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
 // @ 0x009d7b20
 void __cdecl SortElems(TElem* first, TElem* last, CmpObj cmp)
 {
     if (first != last) {
-        int n = last - first;
-        int m = n;
-        int lg = 0;
-        while (m != 0) {
-            m >>= 1;
-            ++lg;
-        }
-        IntroLoop(first, last, lg * 2 - 2, cmp);
-        if (n > 28) {
+        IntroLoop(first, last, 2 * SortLog2(last - first), cmp);
+        if ((last - first) > 28) {
             InsertionSort(first, first + 28, cmp);
             UnguardedInsertionSort(first + 28, last, cmp);
         } else {

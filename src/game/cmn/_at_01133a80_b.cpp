@@ -74,5 +74,30 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, System* param_4)
 
 // @ 0x011349a0  Pcm16Big decode block
 
-// @ 0x01134a60  
+struct BitReader {
+    uint8_t  pad0[0x20];
+    uint8_t* mRead;
+    uint8_t  pad24[8];
+    uint32_t mBits;
+    int      mCnt;
+    uint32_t ReadBits(int n);
+};
+
+// @ 0x01134a60
+uint32_t BitReader::ReadBits(int n)
+{
+    while (mCnt < n) {
+        uint8_t b = *mRead;
+        uint32_t term = (uint32_t)b << (0x18 - mCnt);
+        uint8_t* p = mRead + 1;
+        mBits |= term;
+        mRead = p;
+        mCnt = mCnt + 8;
+    }
+    mCnt -= n;
+    uint32_t result = mBits >> (0x20 - n);
+    mBits <<= n;
+    return result;
+}
+
 

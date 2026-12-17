@@ -3453,7 +3453,12 @@ public:
     void*   mpField14; // +0x14
 
     void init(void* pBegin, int size, int align, int count, int flag); // 0x00921260
-    uint FUN_009213c0(void* value);                                    // 0x009213c0
+};
+struct cRehashPolicy_00c1f580 {                                        // eastl::prime_rehash_policy
+    float   mMaxLoadFactor;    // +0x00
+    float   mGrowthFactor;     // +0x04
+    uint    mNextResize;       // +0x08
+    uint    GetBucketCount(uint elementCount);                         // 0x009213c0
 };
 struct cRange {
     float mMin;   // +0x00
@@ -3466,9 +3471,8 @@ class cCreatureDataBlock {
 public:
     int          mPad00[2];      // +0x00
     uint         mCount08;       // +0x08
-    void*        mpField0c;      // +0x0c
-    cRange       mRange10;       // +0x10
-    int          mField18;       // +0x18
+    uint         mElementCount;  // +0x0c
+    cRehashPolicy_00c1f580 mRehashPolicy; // +0x10
     char         mPad1c[0x18];   // +0x1c
     int          mpField34;      // +0x34
     char         mPad38[0x14];   // +0x38
@@ -14710,27 +14714,30 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
 // @ 0x00c1f580
 cCreatureDataBlock* cCreatureDataBlock::FUN_00c1f580(void* resourceArg, void* resourceRef)
 {
-    eastl_fixed_pool_base pool;
-
-    pool.mpHead = 0;
-    pool.init(mBuffer4c, 0x30, 0xc, 4, 0);
-
-    pool.mpField08 = mBuffer4c;
-    pool.mpField0c = mPad7c;
-    pool.mCount10  = 0xc;
-    pool.mpField14 = &mpField34;
-
-    void* resource = FUN_00921340(5);
-    FUN_00c142a0(resource, resourceArg, &resourceRef, &resourceRef, resourceRef, &resourceRef, &pool);
-
-    mRange10 = cRange(10000.0f, 2.0f);
-    mField18 = 0;
-
-    uint used = pool.FUN_009213c0(mpField0c);
-    if (mCount08 < used) {
-        FUN_00b5d220(used);
+    {
+        eastl_fixed_pool_base pool;
+        pool.mpHead = 0;
+        char* nodes = mBuffer4c;
+        pool.init(nodes, 0x30, 0xc, 4, 0);
+        pool.mpField08 = nodes;
+        nodes += 0x30;
+        pool.mpField0c = nodes;
+        pool.mCount10  = 0xc;
+        pool.mpField14 = &mpField34;
+        void* resource = (void*)FUN_00921340(5);
+        // &(&resourceArg)[1] is resourceRef's address again; spelled this way the compiler re-forms it as retail does
+        FUN_00c142a0(resource, resourceArg, &resourceRef, &(&resourceArg)[1], resourceRef, &resourceRef, &pool);
     }
-
+    {
+        cRehashPolicy_00c1f580 policy;
+        policy.mMaxLoadFactor = 10000.0f;
+        policy.mGrowthFactor = 2.0f;
+        policy.mNextResize = 0;
+        mRehashPolicy = policy;
+        uint used = policy.GetBucketCount(mElementCount);
+        if (used > mCount08)
+            FUN_00b5d220(used);
+    }
     return this;
 }
 

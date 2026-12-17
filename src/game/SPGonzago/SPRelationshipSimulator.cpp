@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "write_container.h"
 #include "game/types.h"
 #include "eastl/vector_map_search.h"
 #include "sse_helpers.h"
@@ -86,7 +87,6 @@ struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
 }; }
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-char FUN_00acabe0(void*, char const*, void*, void const*);  // 0x00acabe0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
@@ -333,19 +333,13 @@ struct cWString {
   void RangeInitialize(const wchar_t* p);        // 0x00579a90
   void CopyConstruct(const cWString& src);       // 0x0056e2d0
 };
-void __cdecl ConvertToString16(cWString* out, const char* src, int len);  // 0x0093c5a0
 static void FreeWString(cWString* s)
 {
   if (s->mpBegin != 0 &&
       ((u32)((const char*)s->mpEnd - (const char*)s->mpBegin) & 0xfffffffeu) > 2)
     operator delete[]((void*)s->mpBegin);
 }
-struct cCmdCtx {
-  virtual void v00(const wchar_t* s);            // 0x00
-  virtual void v04(const wchar_t* s);            // 0x04
-};
 struct cTree;
-u8    __cdecl FUN_00ac8050(void* ctx, u32 a, void* node);   // 0x00ac8050
 struct cTree {
   u32 pad000;                                    // 0x00
   void* head;                                    // 0x04
@@ -931,44 +925,10 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
   return r;
 }
 
-// @ 0x00d022e0
-extern "C" u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree) throw(...)
-{
-  u8 result = 1;
-  if (tree->f14 == 0)
-    return result;
-
-  cWString tmp;
-  if (key == 0) {
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
-    tmp.RangeInitialize(0);
-  } else {
-    ConvertToString16(&tmp, (const char*)key, -1);
-  }
-  cWString str;
-  str.CopyConstruct(tmp);
-  FreeWString(&tmp);
-
-  ctx->v00(str.mpBegin == str.mpEnd ? g_emptyW : str.mpBegin);
-
-  u8 flag = 1;
-  char* end = (char*)tree + 4;
-  for (char* n = (char*)tree->root; n != end; n = (char*)RBTreeIncrement((RBNode*)n)) {
-    if (flag != 0) {
-      flag = 1;
-      if (FUN_00ac8050(ctx, 0, n + 0x18) == 0)
-        flag = 0;
-    } else {
-      flag = 0;
-    }
-  }
-
-  ctx->v04(str.mpBegin == str.mpEnd ? g_emptyW : str.mpBegin);
-  FreeWString(&str);
-  return flag;
-}
+// @ 0x00d022e0 ??$WriteTree@U?$Map@IU?$Object@U?$AlignedRecord@$07@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Map<unsigned, Object<AlignedRecord<8> > > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
 // @ 0x00d02440
 void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
@@ -1008,43 +968,10 @@ void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
   stream->v1c();
 }
 
-// @ 0x00d02570
-extern "C" u8 __cdecl FUN_00d02570(cCmdCtx* ctx, u32 key, cTree* tree) throw(...)
-{
-  u8 result = 1;
-  if (tree->f14 == 0)
-    return result;
-
-  cWString tmp;
-  if (key == 0) {
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
-    tmp.RangeInitialize(0);
-  } else {
-    ConvertToString16(&tmp, (const char*)key, -1);
-  }
-  cWString str;
-  str.CopyConstruct(tmp);
-  FreeWString(&tmp);
-
-  ctx->v00(str.mpBegin == str.mpEnd ? g_emptyW : str.mpBegin);
-
-  u8 flag = 1;
-  char* end = (char*)tree + 4;
-  for (char* n = (char*)tree->root; n != end; n = (char*)RBTreeIncrement((RBNode*)n)) {
-    if (flag != 0) {
-      FUN_00acabe0(ctx, 0, n + 0x14, L"float");
-      flag = 1;
-    } else {
-      flag = 0;
-    }
-  }
-
-  ctx->v04(str.mpBegin == str.mpEnd ? g_emptyW : str.mpBegin);
-  FreeWString(&str);
-  return flag;
-}
+// @ 0x00d02570 ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Map<unsigned, TypedValue<FloatType> > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
 // @ 0x00d026d0
 IdVec* GetRelationshipEvents()

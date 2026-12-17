@@ -1,1 +1,2 @@
 slices/s00d83a60/s00d83a60.cpp  ?Tick_Stealth@@  00d84520  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00d83a60/s00d83a60.cpp  ?Tick_Look@@YA_NPAUCreature@@PAX111PAUS8@@1M@Z  00d84b30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

@@ -4,3 +4,8 @@ slices/s00864330/s00864330.cpp  _FUN_00864930  00864930  /O2 /MD /Gy /EHsc /TP /
 slices/s00864330/s00864330.cpp  _FUN_00864b90  00864b90  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00864330/s00864330.cpp  _FUN_00864db0  00864db0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00864330/s00864330.cpp  _FUN_00864e60  00864e60  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00864330/oss_jquant1.cpp  _create_colormap  00864a20  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00864330/oss_jquant1.cpp  _make_odither_array  00864ce0  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00864330/oss_jquant1.cpp  _create_odither_tables  00864d60  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00864330/oss_jquant1.cpp  _quantize_ord_dither  00864f10  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
+slices/s00864330/oss_jquant1.cpp  _quantize3_ord_dither  00865020  /O2 /arch:SSE /MD /Gy /TC /GS- /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc

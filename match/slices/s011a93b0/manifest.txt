@@ -2,3 +2,4 @@
 slices/s011a93b0/oss_m_md2.cpp  _init  011a93b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011a93b0/oss_m_md2.cpp  _update  011a93c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011a93b0/oss_m_md2.cpp  _final  011a93d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a93b0/oss_e_rc2.cpp  _rc2_cbc_cipher  011a9400  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

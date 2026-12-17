@@ -289,10 +289,10 @@ int* New_hashClass(int param_1, int param_2, int param_3, int param_4)
     h->stringsAreEqual = (void*)param_3;
     h->privPtr = (void*)param_4;
     size = ((param_2 * 2 + 3) / 3 + 2 + param_2) >> 1;
-    size = size * 2 + 3;
     h->mem = (tsiMemObject*)param_1;
     h->numItems = 0;
     h->enum_x = 0;
+    size = size * 2 + 3;
     h->UE_hash = 0;
     h->first_UE_code = 0x100;
     h->num_UE_codes = 0;

@@ -27,3 +27,5 @@
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe3d30@@YAPB_WI@Z  00fe3d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe45f0@cSPBadgeManager@SP@@QBEPB_WI_N@Z  00fe45f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?GetScoreRounded@EventMap@@QAEHI@Z  00fe66f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBadgeManager.cpp  ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00fe4be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBadgeManager.cpp  ??$WriteTree@U?$Map@IU?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00fe4aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

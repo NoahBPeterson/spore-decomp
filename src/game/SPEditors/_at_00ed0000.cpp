@@ -682,8 +682,12 @@ struct PaletteCtrl {
     void** vt;
     void* GetSubCategory(int i);              // 0x005cae30
 };
-struct FillEntry { int f0, f4, f8; };
-struct EditorRect { int a0, a4, a8, ac; };
+struct FillEntry {
+    int f0, f4, f8;
+    void push_back(void* p);  // 0x004e19a0
+    void destroy();           // 0x00540520
+};
+struct EditorRect { int a0, a4, a8, ac, b0; };
 struct Rect3 { int a, b, c; };
 void __cdecl FUN_00540520(void* p);                      // 0x00540520
 struct UIPlacement {
@@ -2161,6 +2165,7 @@ void ScnRecBody::ClearTwo(int key)
     map->Find(&key);
 
     int k = key;
+    _ReadWriteBarrier();
     PalEntry* e = (PalEntry*)FUN_00ed1f00(&palVecA, k);
     if (e) {
         void* obj = e->item;
@@ -2183,6 +2188,7 @@ void ScnRecBody::DeselectTwo(int key)
     map->Find(&key);
 
     int k = key;
+    _ReadWriteBarrier();
     PalEntry* e = (PalEntry*)FUN_00ed1f00(&palVecA, k);
     if (e) {
         void* obj = e->item;
@@ -2281,63 +2287,75 @@ void ScnRecBody::ChooseSubCategory(void* sub, int key)
 // @ 0x00ed4200
 bool ScnRec::ProcessMessage(unsigned id, Any* arg)
 {
-    ScnRecBody* body = (ScnRecBody*)((char*)this - 8);
-
-    if (id == 0x03150c27 || id == 0x044ef2b8) {
+    switch (id) {
+    case 0x03150c27:
+    case 0x044ef2b8: {
         PaletteCtrl* ui = (PaletteCtrl*)FUN_00ed1d20(mainWin);
         int catIndex = ((cSPPaletteUI*)ui)->FindCategoryIndex();
         if (id == 0x044ef2b8) {
             void* sub = ui->GetSubCategory(catIndex);
             void* w = *(void**)((char*)sub + 0x18);
             ((void(__thiscall*)(void*, unsigned, int))(*(void***)w)[0xf0 / 4])(w, 0x05d17546, 1);
-            if (catIndex <= 5) {
-                static const short kHint[6][2] = {
-                    { 0x1a, 0x1b }, { 0x2c, 0x2d }, { 0x32, 0x33 },
-                    { 0x40, 0x41 }, { 0x56, 0x57 }, { 0x5a, 0x43 },
-                };
-                ((CUI*)g_16c7aa4_s00ed_37c0->hints)->f_efbbe0(kHint[catIndex][0], kHint[catIndex][1]);
+            switch (catIndex) {
+            case 0:
+                ((CUI*)g_16c7aa4_s00ed_37c0->hints)->f_efbbe0(0x1a, 0x1b);
+                ((CUI*)g_16c7aa4_s00ed_37c0->hints)->f_efbbe0(0x40, 0x41);
+                break;
+            case 2:
+                ((CUI*)g_16c7aa4_s00ed_37c0->hints)->f_efbbe0(0x2c, 0x2d);
+                break;
+            case 5:
+                ((CUI*)g_16c7aa4_s00ed_37c0->hints)->f_efbbe0(0x32, 0x33);
+                break;
+            case 1:
+                ((CUI*)g_16c7aa4_s00ed_37c0->hints)->f_efbbe0(0x56, 0x57);
+                break;
+            default:
+                break;
             }
         }
-        // walk both entry vectors and drop the entries of the current category
-        for (int v = 0; v < 2; ++v) {
-            PalVec* vec = (v == 0) ? &palVec0 : &palVec1;
-            PalEntry* b = vec->mpBegin;
+        PalVec* vecs[2] = {
+            &((ScnRecBody*)((char*)this - 8))->palVecA,
+            &((ScnRecBody*)((char*)this - 8))->palVecB
+        };
+        for (unsigned v = 0; v < 2; ++v) {
+            PalVec* vec = vecs[v];
+            PalEntry* p = vec->mpBegin;
             PalEntry* e = vec->mpEnd;
-            for (PalEntry* p = b; p < e; ++p) {
+            for (; p < e; ++p) {
                 Any* data = p->item ? VCall1<3, Any*>((char*)p->item + 8, 0x0722de52) : 0;
                 if (p->cat == catIndex && data)
-                    FUN_00ece300(data);
+                    ((void(__thiscall*)(void*))FUN_00ece300)(data);
             }
         }
-        Any* sub0 = (Any*)ui->GetSubCategory(((cSPPaletteUI*)ui)->FindCategoryIndex());
-        ((SimPalette*)((char*)this - 8))->UpdateCategory((CategoryUI*)sub0, 0);
+        ((SimPalette*)((char*)this - 8))->UpdateCategory((CategoryUI*)ui->GetSubCategory(((cSPPaletteUI*)ui)->FindCategoryIndex()), 0);
         return false;
     }
-
-    switch (id) {
     case 0x030c11c7: {
-        if (!FUN_00ed21f0((char*)mainWin + 0x10) || *((char*)mainWin + 0x44))
+        if (!FUN_00ed21f0((char*)arg + 0x10) || *((char*)arg + 0x44))
             return false;
         FillEntry tmp;
-        tmp.f0 = tmp.f4 = tmp.f8 = 0;
-        FUN_00eef810(&tmp, (char*)mainWin + 0x18, 0, 0);
-        VCall<0>(&tmp);
-        FUN_00540520(&tmp);
+        tmp.f0 = 0;
+        tmp.f4 = 0;
+        tmp.f8 = 0;
+        tmp.push_back((char*)arg + 0x18);
+        void* self4 = (char*)this + 4;
+        ((void(__thiscall*)(void*, FillEntry*))(*(void***)self4)[0])(self4, &tmp);
+        tmp.destroy();
         return false;
     }
     case 0x072ab904: {
         if (!arg)
             return false;
         Any* x = (Any*)FUN_00ed21d0((char*)arg + 0x20);
-        ((SimPalette*)body)->Launch(x, 0);
+        ((SimPalette*)((char*)this - 8))->Launch(x, 0);
         return false;
     }
     case 0x072abb02: {
-        if (!arg)
-            return false;
-        Any* x = (Any*)FUN_00ed21d0((char*)arg + 0x20);
-        Any* y = (Any*)FUN_01137690(x);
-        y = y ? VCall1<3, Any*>(y, 0x0722de52) : 0;
+        void* c0 = *(void**)((char*)arg + 0x20);
+        Any* x = c0 ? VCall1<3, Any*>(c0, 0x72d44e3a) : 0;
+        void* c1 = ((void*(__thiscall*)(void*))FUN_01137690)(x);
+        Any* y = c1 ? VCall1<3, Any*>(c1, 0x0722de52) : 0;
         int alloc = ((C_007f54d0*)y)->Get();
         if (*(int*)((char*)arg + 0x14) == 0 || alloc == -1)
             return false;
@@ -2345,69 +2363,74 @@ bool ScnRec::ProcessMessage(unsigned id, Any* arg)
         return false;
     }
     case 0x072bdb11: {
-        body->Finish();
+        ((ScnRecBody*)((char*)this - 8))->Finish();
         return false;
     }
     case 0x07311fe9: {
-        body->FUN_00ed3350((int)arg);
+        ((ScnRecBody*)((char*)this - 8))->FUN_00ed3350((int)arg);
         return false;
     }
     case 0x07311ff7: {
-        body->FUN_00ed33a0((int)arg);
+        ((ScnRecBody*)((char*)this - 8))->FUN_00ed33a0((int)arg);
         return false;
     }
     case 0x07326686: {
         g_16c7aa4_s00ed_37c0->sub->FUN_00f45970();
-        body->ClearTwo((int)arg);
+        ((ScnRecBody*)((char*)this - 8))->ClearTwo((int)arg);
         g_16c7aa4_s00ed_37c0->sub->FUN_00f455e0((int)arg);
         g_16c7aa4_s00ed_37c0->sub->FUN_00f45a80();
+        _ReadWriteBarrier();
         return false;
     }
-    case 0x07395b639: {
-        body->DeselectTwo((int)arg);
+    case 0x0795b639: {
+        ((ScnRecBody*)((char*)this - 8))->DeselectTwo((int)arg);
         return false;
     }
     case 0x073e7b71: {
         if (!arg)
             return false;
-        Any* x = (Any*)FUN_00ed21d0((char*)arg + 0x20);
-        Any* editor = (Any*)FUN_00ecdbb0(x);
-        int srcAlloc = ((C_007f54d0*)x)->Get();
-        g_16c7aa4_s00ed_37c0->sub->FUN_00f45970();
-        Any* slot = (Any*)FUN_00ecdbb0((char*)arg + 0x24);
-        EditorRect r = VCall1<0, EditorRect>(slot, 0x0722de63);
-        (void)editor; (void)srcAlloc; (void)r;
+        void* x = FUN_00ed21d0((char*)arg + 0x20);
+        void* editor = ((void*(__thiscall*)(void*))FUN_00ecdbb0)(x);
+        Sub* sub = g_16c7aa4_s00ed_37c0->sub;
+        EditorRect r;
+        FUN_00eef810(&r, editor, ((C_007f54d0*)x)->Get(), (int)sub->FUN_00f3e8a0(((C_007f54d0*)x)->Get()));
+        if (r.a0) {
+            g_16c7aa4_s00ed_37c0->sub->FUN_00f45970();
+            ((ScnRecBody*)((char*)this - 8))->ChooseSubCategory(x, (int)&r);
+            g_16c7aa4_s00ed_37c0->sub->FUN_00f45a80();
+            _ReadWriteBarrier();
+        }
         return false;
     }
     case 0x07c7b9bb: {
         if (!arg)
             return false;
-        Any* x = (Any*)((char*)arg + 0x20);
-        x = x ? VCall1<3, Any*>(x, 0x0722de63) : 0;
+        void* c0 = *(void**)((char*)arg + 0x20);
+        Any* x = c0 ? VCall1<3, Any*>(c0, 0x0722de63) : 0;
         int alloc = ((C_007f54d0*)x)->Get();
         g_16c7aa4_s00ed_37c0->sub->FUN_00f45970();
-        Any* y = (Any*)((char*)arg + 0x24);
-        y = y ? VCall1<3, Any*>(y, 0x0722de63) : 0;
-        Rect3 rr = VCall1<0, Rect3>(y, 0);
+        void* c1 = *(void**)((char*)arg + 0x24);
+        Any* y = c1 ? VCall1<3, Any*>(c1, 0x0722de63) : 0;
+        Rect3 rr = *((Rect3*(__thiscall*)(void*))(*(void***)y)[0x2c / 4])(y);
         if (rr.a) {
-            body->ChooseSubCategory(x, (int)&rr);
+            ((ScnRecBody*)((char*)this - 8))->ChooseSubCategory(x, (int)&rr);
         }
         if (alloc == -1) {
             int z = ((C_007f54d0*)y)->Get();
             if (z != -2) {
-                Sub* gsub = g_16c7aa4_s00ed_37c0->sub;
-                Any* p = gsub->FUN_00f3e8a0(((C_007f54d0*)x)->Get());
-                Any* q = gsub->FUN_00f3e8a0(((C_007f54d0*)y)->Get());
+                Sub* s1 = g_16c7aa4_s00ed_37c0->sub;
+                Any* p = s1->FUN_00f3e8a0(((C_007f54d0*)x)->Get());
+                _ReadWriteBarrier();
+                Sub* s2 = g_16c7aa4_s00ed_37c0->sub;
+                Any* q = s2->FUN_00f3e8a0(((C_007f54d0*)y)->Get());
                 ((V4e0*)((char*)p + 0x70))->AssignWrap((V4e0*)((char*)q + 0x70));
             }
         }
         g_16c7aa4_s00ed_37c0->sub->FUN_00f45a80();
-        return false;
+        break;
     }
     case 0x08292e7f: {
-        if (!arg)
-            return false;
-        body->FUN_00ed2410(*(int*)((char*)arg + 8),
+        ((ScnRecBody*)((char*)this - 8))->FUN_00ed2410(*(int*)((char*)arg + 8),
                            *(int*)((char*)arg + 0x10), *(int*)((char*)arg + 0x18));
         return false;
     }
@@ -3554,18 +3577,39 @@ void InputStrategy::FUN_00edaca0()
     if (!mgr)
         return;
     uint32_t code = (uint32_t)((FnP)(*(void***)mgr)[8 / 4])(mgr);
-    int n = (int)(mpNamingItemsEnd - mpNamingItems);
-    if ((unsigned)n <= 0)
+    unsigned int i = 0;
+    unsigned int n = (unsigned int)(mpNamingItemsEnd - mpNamingItems);
+    if (n <= 0)
         return;
     _ReadWriteBarrier();
-    for (unsigned i = 0; i < (unsigned)n; ++i) {
-        if ((unsigned)(i * 0xc) >= 0x78)
-            return;
-        if (*(uint32_t*)((char*)g_menuTable + i * 0xc) == code) {
-            ((cSPUIPopupMenuWin*)mpMenu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)mpNamingItems[i]);
+    unsigned int limit = (unsigned int)(mpNamingItemsEnd - mpNamingItems);
+    unsigned int off = 0;
+    do {
+        if (off >= 0x78)
+            break;
+        if (*(uint32_t*)((char*)g_menuTable + off) == code) {
+            uint32_t* base = *(uint32_t* volatile*)((char*)this + 0x3c);
+            uint32_t item;
+            if (i & 0x200) {
+                item = base[i];
+            } else if (i & 0x400) {
+                item = base[i];
+            } else if (i & 0x800) {
+                item = base[i];
+            } else {
+                item = base[i];
+            }
+            ((cSPUIPopupMenuWin*)mpMenu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)item);
             return;
         }
-    }
+        if (code & 0x100) {
+            ++i;
+            off += 0xc;
+        } else {
+            ++i;
+            off += 0xc;
+        }
+    } while (i < limit);
 }
 
 // @ 0x00edad00

@@ -72,3 +72,5 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8760@cSpaceDefenseMissile@@QAEXPBUVector3@@PAVIVtblObject@@@Z  00cb8760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Update@cICBM@SP@@QAE_NXZ  00cbad00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cba560@@YAXPAXMMMHH00H@Z  00cba560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?f00cb5090@@YGXPIAUVector3@@@Z  00cb5090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8dd0@cCulturalProjectile_s00cb_7e50@@QAEPAXXZ  00cb8dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -129,10 +129,10 @@ void canvas_relocate(int flags, void* obj, const char* geom, int originY, const 
 // 0x00a4b750  canvas_setbounds: move/resize the canvas and re-displace its objects
 // ===========================================================================
 // @ 0x00a4b750
-void canvas_setbounds(t_glist* c, int x1, int y1, int x2, int y2)
+static __declspec(noinline) void canvas_setbounds(t_glist* c, int x1, int y1, int x2, int y2)
 {
     int heightwas = y2 - y1;
-    int heightchange = heightwas - (c->gl_screeny2 - c->gl_screeny1);
+    int heightchange = (y2 - y1) - (c->gl_screeny2 - c->gl_screeny1);
     if (c->gl_screenx1 == x1 && c->gl_screeny1 == y1 &&
         c->gl_screenx2 == x2 && c->gl_screeny2 == y2) {
         return;
@@ -143,7 +143,7 @@ void canvas_setbounds(t_glist* c, int x1, int y1, int x2, int y2)
     c->gl_screeny2 = y2;
     if (c->gl_isgraph)
         return;
-    if (c->gl_y1 > c->gl_y2) {
+    if (c->gl_y2 < c->gl_y1) {
         float span = c->gl_y1 - c->gl_y2;
         c->gl_y1 = (float)heightwas * span;
         c->gl_y2 = c->gl_y1 - span;
@@ -160,6 +160,13 @@ void canvas_setbounds(t_glist* c, int x1, int y1, int x2, int y2)
         }
     }
 }
+
+// Stand-in caller: keeps the file-local helper above and its register arguments.
+void move_canvas(t_glist* c, int x1, int y1, int x2, int y2)
+{
+    canvas_setbounds(c, x1, y1, x2, y2);
+}
+
 
 // ===========================================================================
 // 0x00a4b630  canvas_map: show or hide the canvas and its objects
@@ -405,16 +412,16 @@ bool g_canvas_setup()
 int openpanel_new(void)
 {
     int x = pd_new(gpOpenpanelClass);
-    if (x == 0)
-        return 0;
-    char name[52];
-    sprintf(name, "d%lx", (unsigned long)x);
-    t_symbol sym;
-    t_symbol* p = gensym(&sym, name);
-    *(uint32_t*)((char*)x + 0x28) = p->s_hash;
-    *(uint32_t*)((char*)x + 0x2c) = (uint32_t)(intptr_t)p->s_name;
-    pd_bind((void*)x, p->s_hash, p->s_name);
-    outlet_new((t_glist*)x, gSymbolSymbol, (void*)&gSymbolSymbolData);
+    if (x) {
+        char name[52];
+        sprintf(name, "d%lx", (unsigned long)x);
+        t_symbol sym;
+        t_symbol* p = gensym(&sym, name);
+        *(uint32_t*)((char*)x + 0x28) = p->s_hash;
+        *(uint32_t*)((char*)x + 0x2c) = (uint32_t)(intptr_t)p->s_name;
+        pd_bind((void*)x, p->s_hash, p->s_name);
+        outlet_new((t_glist*)x, gSymbolSymbol, gSymbolSymbolData);
+    }
     return x;
 }
 

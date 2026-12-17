@@ -1,5 +1,6 @@
 // src/game/SPAudio/SPAudioSystem.cpp -- Audio system implementation (SPAudio/SPAudioSystem.obj)
 
+#include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/System.h"
@@ -22,9 +23,6 @@
 using SP::Audio::cListener;
 struct Key12;
 namespace EA { namespace UTFWin { class IWindow; } }
-struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
-    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
-};
 struct Sys_s00a2_90b0 {  // defined in SPAudio/AudioSystem.cpp
     bool ReadTuningValues(Key12 const*);  // 0x00a29be0
 };
@@ -103,7 +101,6 @@ namespace rw { namespace audio { namespace core {
 struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
     rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
 }; } } }
-int FUN_00921340(unsigned int);  // 0x00921340
 int FUN_00a34e90();  // 0x00a34e90
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -162,6 +159,8 @@ void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned
 void* operator new(unsigned int, const char*, int, int, int, int);
 void* operator new(unsigned int);
 void  operator delete(void*);
+// matching placement delete (EASTL/EA new): lets a throwing constructor free the block
+void  operator delete(void*, const char*, int, int, int, int);
 void  operator delete[](void*);
 
 extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
@@ -411,7 +410,6 @@ struct FixedHashtable {
 
     void* ctor(int a, int b); // 0x00a44fc0
     void  erase(int n);       // 0x00a42e90
-    void  hashtableCtor(int bucketCount, int a, int* pb1, int* pb2, int b, int* pb3, FixedPoolBase* pool); // 0x00a43690
 };
 
 struct FixedStringBase {
@@ -1957,29 +1955,8 @@ void cAudioSystem::UnregisterCurve(int key)
     }
 }
 
-// @ 0x00a44fc0
-void* FixedHashtable::ctor(int a, int b)
-{
-    FixedPoolBase pool;
-    pool.mpHead = 0;
-    ((::FixedPool*)&pool)->init(mPool, 0x140, 0x10, 4, 0);
-    pool.mpBlock    = mPool;
-    pool.mpBlockEnd = (char*)mPool + 0x140;
-    pool.mNodeSize  = 0x10;
-    pool.mpOwner    = &mPoolOwner;
-    int bucketCount = FUN_00921340(0x15);
-    hashtableCtor(bucketCount, a, &b, &b, b, &b, &pool);
-    mMaxLoadFactorBits = 0x461c4000;   // 10000.0f
-    mGrowthFactorBits  = 0x40000000;   // 2.0f
-    mNextResize        = 0;
-    PrimeRehashPolicy policy;
-    policy.mfMaxLoadFactor = 10000.0f;
-    policy.mfGrowthFactor  = 2.0f;
-    policy.mnNextResize    = 0;
-    uint32_t n = policy.GetBucketCount((uint32_t)mElementCount);
-    if ((uint32_t)mBucketCount < n) erase((int)n);
-    return this;
-}
+// @ 0x00a44fc0 ??0?$FixedHashMap@$0BE@$0BA@$0BF@U?$HashTable@$0BE@$0BA@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<20, 16>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a450c0
 FixedString::FixedString(const char* p, int len) : FixedStringBase(mBuf)
@@ -2357,12 +2334,12 @@ cAudioSystem::~cAudioSystem()
 }
 
 // @ 0x00a45f30
-extern "C" void* __cdecl AudioSystem_Create()
+extern "C" void* __cdecl AudioSystem_Create() throw(...)
 {
     cAudioSystem* o = new("Audio", 0, 0, 0, 0) cAudioSystem;
-    if (!o)
-        return 0;
-    return &o->mSystem;
+    if (o)
+        return &o->mSystem;
+    return 0;
 }
 
 // globals this file uses, with the values the game starts with

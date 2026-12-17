@@ -13,13 +13,11 @@
                CRYPTO_lock/unlock). The original takes the impl record in EDI (custom
                register convention), modelled here as the first cdecl argument, so the
                prologue/register schedule differ. difftest: UNSUPPORTED. flags /O2 /MD /Gy /TP
-011847f0  131  BUF_MEM_grow: complete (realloc-vs-malloc selection, 4/3 growth rounding,
                operator_new__ zero-fill of the new region, *param_1 write-back). cl chose a
                different basic-block order (in-place grow block placed before the realloc
                path) than the original; conditions are identical. difftest: UNSUPPORTED
                (unresolved CRYPTO_malloc/CRYPTO_realloc/ERR_put_error/operator_new__).
                flags /O2 /MD /Gy /TP
-011848a0   62  BUF_MEM_grow_clean: complete (shrink zero-fill, in-place grow zero-fill,
                CRYPTO_realloc_clean realloc path, growth rounding, write-back). Same
                block-order / EDI-vs-ESI register difference as FUN_011847f0. difftest:
                UNSUPPORTED (unresolved CRYPTO_*/operator_new__). flags /O2 /MD /Gy /TP

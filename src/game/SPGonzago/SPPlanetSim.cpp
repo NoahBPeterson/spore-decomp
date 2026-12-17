@@ -1883,9 +1883,43 @@ void fn27d80(void* a)
 void fn27e00(void* a)
 { (void)a; }
 
+extern "C" char g_15ae888[];
+bool EA_IO_WriteUint32(void* stream, const void* p, int n, int m);
+struct Raw_f27ee0 {
+    virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
+    virtual void f10(); virtual void f14();
+    virtual void* GetRaw();            // +0x18
+};
+struct Out_f27ee0 {
+    virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
+    virtual void f10(); virtual void f14(); virtual void f18();
+    virtual void Done();                          // +0x1c
+    virtual Raw_f27ee0* GetStream();              // +0x20
+};
+static inline void WriteU32_f27ee0(void* raw, unsigned int v)
+{
+    EA_IO_WriteUint32(raw, &v, 1, 0);
+}
 // @ 0x00f27ee0
-extern "C" void fn27ee0(void* a, void* b) throw(...)
-{ (void)a; (void)b; }
+extern "C" void fn27ee0(void* p1, u8** p2) throw(...)
+{
+    Out_f27ee0* out = (Out_f27ee0*)p1;
+    int count = (int)((char*)p2[1] - (char*)p2[0]) / 0x27e8;
+    WriteU32_f27ee0(out->GetStream()->GetRaw(), count);
+    u8* f = p2[0];
+    u8* l = p2[1];
+    if (f != l) {
+        do {
+            WriteU32_f27ee0(out->GetStream()->GetRaw(), *(unsigned int*)f);
+            out->Done();
+            SP::cVarListSerializer ser(f + 8, (SP::cDataSerializerGeneric*)g_15ae888, 0x01a80d26);
+            ser.Serialize(*(SP::cIObjectDatabaseOStream*)p1);
+            out->Done();
+            f += 0x27e8;
+        } while (f != l);
+    }
+    out->Done();
+}
 
 // @ 0x00f27fc0
 int fn27fc0(int begin, int end, uint* key)

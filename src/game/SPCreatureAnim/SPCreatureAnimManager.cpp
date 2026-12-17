@@ -1887,10 +1887,11 @@ struct AnimHandler {
 // ---- items of slice s009feb30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_timer;               // 0x015509f0
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Vec2 { float x, y; Vec2() {} Vec2(float a, float b) : x(a), y(b) {} Vec2(const Vec2& o) : x(o.x), y(o.y) {} };
 struct CreatureStatic { char pad[0x3f5]; char field_3f5; };
 struct CreatureSub {
     int field_00;
-    void FUN_009e4600(Vec3 v, int a, int b, int c, int d);        // 0x009e4600
+    void FUN_009e4600(Vec2 xy, float z, int a, int b, int c, int d);    // 0x009e4600
 };
 struct CreatureInst {
     CreatureStatic* mStatic;       // +0x00
@@ -3677,28 +3678,43 @@ void __cdecl FUN_00a0d850(KF* first, KF* last, const KF* value);  // 0x00a0d850 
 // @ 0x009ff4b0
 void QueuedBlender::UpdateGoals(float dt, char param_3)
 {
-    FUN_009bc580(field_fbc, dt);
-    if (param_3 == 0)
-        ((nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc)->FUN_009b8760(dt);
+    CreatureInst* p0 = field_fbc;
+    struct M {
+        static inline CreatureSub* Sub2(CreatureInst* p) {
+            CreatureInst* c = p;
+            return &c->mSub;
+        }
+    };
+    FUN_009bc580(p0, dt);
+    if (param_3 == 0) {
+        nSPCreatureAnim::creature_instance_data_s009b_8720* d =
+            (nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc;
+        d->FUN_009b8760(dt);
+    }
 
     for (int i = 0; i < 16; ++i) {
         uint32_t v = mActive[i];
         if (v < 0x10) {
             AnimGoal* g = &mGoals[v];
             if (g->field_c0 != 0 && field_fac != 0 && param_3 == 0)
-                nSPCreatureAnim::EvaluateAnimationBodyState(g->field_94, (CreatureInstance*)field_fbc, (AnimSet*)g->field_00, field_fb0);
+            {
+                CreatureInstance* fc = (CreatureInstance*)field_fbc;
+                float w = g->field_94;
+                AnimSet* set = (AnimSet*)g->field_00;
+                nSPCreatureAnim::EvaluateAnimationBodyState(w, fc, set, field_fb0);
+            }
         }
     }
-
     if (param_3 == 0) {
-        if (field_fbc->field_260 != 0 && 1e-06f < field_fb4) {
-            if (field_fbc->mSub.field_00 == 0) {
+        CreatureInst* fc = field_fbc;
+        if (fc->field_260 != 0 && 1e-06f < field_fb4) {
+            if (fc->mSub.field_00 == 0) {
                 ((GaitTable*)&field_fbc->mSub)->Reset(6, 4);
                 field_fbc->FUN_009b7b10(0, 0);
             }
             CreatureInst* c = field_fbc;
             float inv = 1.0f / c->mScale;
-            field_fbc->mSub.FUN_009e4600(Vec3(c->field_264 * inv, c->field_268 * inv, c->field_26c), 0, 0, 0, 0);
+            M::Sub2(field_fbc)->FUN_009e4600(Vec2(c->field_264 * inv, c->field_268 * inv), c->field_26c, 0, 0, 0, 0);
             ((nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc)->FUN_009b8720(field_fb4);
             ((nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc)->FUN_009b8d50(dt);
             ((nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc)->FUN_009b8e40(field_fb4);
@@ -3793,19 +3809,9 @@ extern "C" bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s
     while ((uint32_t)g->mChildCount < 8) {
         int key = g->mChildren[g->mChildCount * 3];
         GoalObj* o = FUN_009a37a0_s009f_fa00(key);
-        if (o == 0) {
-            TmpObj* tmp = 0;
-            if (!FUN_009a38f0(*(void**)b->field_fbc, key, &tmp)) {
-                FUN_009a3680(0, key);
-                if (tmp)
-                    ((nSPCreatureAnim::RefBlock*)tmp)->Release();
-                return false;
-            }
-            ++g->mChildCount;
-            if (tmp)
-                ((nSPCreatureAnim::RefBlock*)tmp)->Release();
-        } else {
-            int r = FUN_009a4550(*(void**)b->field_fbc, o);
+        if (o != 0) {
+            void* ctx = *(void**)b->field_fbc;
+            int r = FUN_009a4550(ctx, o);
             if (r != 0) {
                 GoalObj* old;
                 if (g_goalPool->begin == g_goalPool->end) {
@@ -3821,8 +3827,9 @@ extern "C" bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s
                     }
                 } else {
                     g->FUN_009aa4c0(g_goalPool->end - 1);
-                    g_goalPool->end -= 1;
-                    old = *g_goalPool->end;
+                    GoalObj**& e = g_goalPool->end;
+                    e -= 1;
+                    old = *e;
                     if (old)
                         old->Release();
                 }
@@ -3830,6 +3837,18 @@ extern "C" bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s
                 return true;
             }
             ++g->mChildCount;
+        } else {
+            TmpObj* tmp = 0;
+            void* ctx0 = *(void**)b->field_fbc;
+            if (!FUN_009a38f0(ctx0, key, &tmp)) {
+                FUN_009a3680(0, key);
+                if (tmp)
+                    ((nSPCreatureAnim::RefBlock*)tmp)->Release();
+                return false;
+            }
+            ++g->mChildCount;
+            if (tmp)
+                ((nSPCreatureAnim::RefBlock*)tmp)->Release();
         }
     }
     return true;
@@ -4131,44 +4150,45 @@ void QueuedBlender_s00a0_0980::Activate(uint i, char force)
     uint v = mActive[i];
     if (v >= 0x10) return;
     AnimCommand* c = &mCommands[v];
-    if (c->mWeightD0 > 0.0f)
+    if (*(float*)((uint8_t*)c + 0xc8) > 0.0f)
         FUN_00a00c40(i);
     v = mActive[i];
     c = &mCommands[v];
-    if (c->mEnabled != 0) return;
+    if (c->mStatus != 0) return;
     void* anim = c->mAnim;
     if (c->mLinkedHandle == 0 && c->mCb1 != 0) {
         ((void (__cdecl*)(uint, uint, QueuedBlender_s00a0_0980*, uint))c->mCb1)
-            (c->mCb1a, c->mCb1b, this, c->mSeq * 0x100 + 1 + (v & 0xff));
+            (c->mCb1a, c->mCb1b, this, c->mSeqGen * 0x100 + 1 + (v & 0xff));
     }
-    if (!mFlagFcc) {
-        c->mStatus = 2;
-        c->mWeight98 = 0.0f;
-        mFlagFcc = true;
-    } else {
+    if (mFlagFcc) {
         c->mStatus = 1;
+    } else {
+        c->mStatus = 2;
+        c->mCursor = 0.0f;
+        mFlagFcc = true;
     }
     c->mTransition = c->mCursor;
-    FUN_009a2cc0((uint)anim, c->mAnimId);
-    *(double*)((char*)anim + 0xb0) = (double)c->mDurationOverride;
+    FUN_009a2cc0((uint)c->mAnim, c->mAnimId);
+    *(double*)((char*)c->mAnim + 0xb0) = (double)c->mDurationOverride;
     if (c->mFlag84) {
         uint d = mDefault;
         if (mActive[mPrimary] == d)
             mPrimary = i;
-        AnimCommand* dc = &mCommands[d];
-        if (dc->mEnabled == 0) {
+        if (*(uint32_t*)((uint8_t*)this + d * 0xf0 + 0xc8) == 0) {
             ((QueuedBlender*)this)->ClearPendingGoal();
         } else {
             uint v2 = mActive[i];
             if (v2 != d && v2 < 0x10 && d < 0x10)
-                ((AnimGoal_s009f_fa00*)dc)->Stop(1, 0);
+                ((AnimGoal_s009f_fa00*)((uint8_t*)this + d * 0xf0 + 8))->Stop(1, 0);
         }
         mDefault = mActive[i];
     }
     if (force) {
-        uint creature = *(uint*)mCreature;
-        ((XC*)mBakedMgr)->FUN_009abe90(creature, (uint)anim, c->mAnimId, 0);
-        uint r = ((XC*)mBakedMgr)->FUN_009aa8a0(creature, (uint)anim, c->mAnimId);
+        struct LocalH {
+            static inline uint Get(const void* p) { return *(const uint*)p; }
+        };
+        ((XC*)mBakedMgr)->FUN_009abe90(*(uint*)mCreature, *(uint*)anim, c->mAnimId, 0);
+        uint r = ((XC*)mBakedMgr)->FUN_009aa8a0(LocalH::Get(mCreature), LocalH::Get(anim), c->mAnimId);
         ((XC*)&c->mAnimBaked)->FUN_009a9b90(r);
     }
     mNewlyActivated[i] = true;
@@ -4197,7 +4217,7 @@ void QueuedBlender_s00a0_0980::FUN_00a00f90(AnimCommand* cmd, uint x)
 }
 
 // @ 0x00a01a00
-int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int refCount)
+int qb_add_query(anim_qb* __restrict qb, int param_2, AnimReference* refs, unsigned int refCount)
 {
     if (param_2 == 0) return 0;
     unsigned int slot = qb_free_slot(qb);
@@ -5771,14 +5791,16 @@ bool CallbackPair::SetCallbackPair(CallbackPair* self, void* newObj)
         oldArg = *(void**)((char*)self + 0x20);
         *(void**)((char*)self + 0x20) = newObj;
         *(void**)((char*)self + 0x24) = (void*)&FUN_00a02d80;
+        if (oldFn != 0) oldFn(oldArg);
+        return true;
     } else {
         oldFn = *(void(**)(void*))((char*)self + 0x24);
         oldArg = *(void**)((char*)self + 0x20);
         *(void**)((char*)self + 0x20) = 0;
         *(void**)((char*)self + 0x24) = 0;
+        if (oldFn != 0) oldFn(oldArg);
+        return true;
     }
-    if (oldFn != 0) oldFn(oldArg);
-    return true;
 }
 
 // @ 0x00a057f0
@@ -7199,39 +7221,31 @@ void __cdecl FUN_00a08ba0(void)
 {
     if (g_p166cc08_s00a0_8b00 == 0)
         return;
-    LayoutMgr* mgr = g_p166c06c;
-    if (mgr == 0)
+    if (g_p166c06c == 0)
         return;
-
-    void* child = mgr->child;
-    void** slot = &mgr->child;
-    ((WorldMapStorage*)mgr)->DoNukeSubtree((eastl::rbtree_node_base*)child);
+    void* child = g_p166c06c->child;
+    void** slot = &g_p166c06c->child;
+    LayoutMgr* mgr = g_p166c06c;
+    ((WorldMapStorage*)g_p166c06c)->DoNukeSubtree((eastl::rbtree_node_base*)child);
     mgr->f08 = (char*)mgr + 4;
     *slot = 0;
     mgr->f10 = 0;
     mgr->count = 0;
     mgr->f04 = (char*)mgr + 4;
 
-    uint nOuter = (uint)(g_p166cc08_s00a0_8b00->v6c - g_p166cc08_s00a0_8b00->v68);
-    for (uint i = 0; i < nOuter; ++i) {
+    for (uint i = 0, nOuter = (uint)(g_p166cc08_s00a0_8b00->v6c - g_p166cc08_s00a0_8b00->v68); i < nOuter; ++i) {
         ElemA* e = (ElemA*)g_p166cc08_s00a0_8b00->v68[i];
-        uint nMid = (uint)(e->v28 - e->v24);
-        for (uint j = 0; j < nMid; ++j) {
+        for (uint j = 0, nMid = (uint)(e->v28 - e->v24); j < nMid; ++j) {
             StateObj* o = (StateObj*)e->v24[j];
             if (o != 0) {
                 StateObj* q = (StateObj*)o->obj;
                 if (q != 0) {
-                    int* cnt = q->counts;
-                    uint8_t* vec = (uint8_t*)q + 0x314;
+                    uint8_t* q4 = (uint8_t*)q + 4;
                     for (int a = 0; a < q->nStates; ++a) {
-                        uint32_t* v = (uint32_t*)vec;
-                        for (int b = 0; b < *cnt; ++b) {
-                            *v = 0;
-                            ++v;
+                        for (int b = 0; b < ((int32_t*)(q4 + 0x2f8))[a]; ++b) {
+                            ((uint32_t (*)[4])(q4 + 0x310))[a][b] = 0;
                         }
-                        *cnt = 0;
-                        ++cnt;
-                        vec += 0x10;
+                        ((int32_t*)(q4 + 0x2f8))[a] = 0;
                     }
                     q->nStates = 0;
                 }

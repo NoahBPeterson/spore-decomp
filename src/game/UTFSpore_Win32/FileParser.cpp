@@ -35,7 +35,6 @@ void  __cdecl HashNodeAlloc(void* out, int nBuckets, int nElem, int flag); // 0x
 void* __cdecl MakeFileNotifyNode(int* key);                                // 0x0083fb40
 void  __cdecl HashDoRehash(void* bucketArray, int n);                      // 0x0083f9b0
 void  __cdecl HashFindFileNotify(void* self, void* out, void* key);        // 0x007e2ea0
-int   __cdecl HashFindNode(const void* key, void* node);                   // 0x00554fb0
 extern "C" int*  __cdecl FUN_009fc390(int* first, int* last) throw(...);                    // 0x009fc390
 void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val);  // 0x0083fa80
 void** __fastcall InputFileSpecCopy(void** self, int, void** src);         // 0x0083fae0
@@ -557,61 +556,73 @@ int* __cdecl CopyBackwardSpecsRev(int* first, int* last, int* dst)
     return dst;
 }
 
-struct FileNotifyHashTable_83fde0;
-struct FileNotifyRehashPolicy_83fde0 {
-    // thiscall, 4 stack args; writes {bool needRehash; unsigned newBucketCount;} to out
-    void GetRehashRequired(void* out, int nBuckets, int nElem, int nAdd);  // 0x00921440
+struct FileNotifyMapTag { bool b; FileNotifyMapTag() : b(false) {} };
+struct FileNotifyMapKey { const char* mpBegin; const char* mpEnd; const char* mpCapacity; unsigned mAllocator; };
+struct FileNotifyMapNode {
+    FileNotifyMapKey mFirst;  // +0x00
+    int mSecond;  // +0x10
+    FileNotifyMapNode* mpNext;  // +0x14
 };
-struct FileNotifyHashTable_83fde0 {
-    int mPad0;                                  // +0x00
-    char** mpBucketArray;                       // +0x04
-    unsigned mnBucketCount;                     // +0x08
-    int mnElementCount;                         // +0x0c
-    FileNotifyRehashPolicy_83fde0 mRehashPolicy; // +0x10
-    void* AllocateNode(int* key);               // 0x0083fb40 thiscall
-    void DoRehash(unsigned n);                  // 0x0083cf50 thiscall
+struct FileNotifyMapInsertResult {
+    FileNotifyMapNode* mpNode;
+    FileNotifyMapNode** mpBucket;
+    bool mbInserted;
+    FileNotifyMapInsertResult(FileNotifyMapNode* n, FileNotifyMapNode** b, bool r) { mpNode = n; mpBucket = b; mbInserted = r; }
 };
+struct FileNotifyMapRehashRequest { bool first; unsigned second; };
+struct FileNotifyMapRehashPolicy {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    FileNotifyMapRehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd);  // 0x00921440
+};
+struct FileNotifyMapTable {
+    unsigned mFunctors;  // +0x00
+    FileNotifyMapNode** mpBucketArray;  // +0x04
+    unsigned mnBucketCount;  // +0x08
+    unsigned mnElementCount;  // +0x0c
+    FileNotifyMapRehashPolicy mRehashPolicy;  // +0x10
+    FileNotifyMapNode* DoAllocateNode(const FileNotifyMapKey& value);  // 0x0083fb40
+    void DoRehash(unsigned nBucketCount);  // 0x0083cf50
+    FileNotifyMapInsertResult insert(const FileNotifyMapKey& value, FileNotifyMapTag);  // 0x0083fde0
+    static unsigned bucket_index(const FileNotifyMapKey& k, unsigned c, unsigned n) { (void)k; return c % n; }
+};
+bool __cdecl FileNotifyMapKeysEqual(const FileNotifyMapKey& a, const FileNotifyMapKey& b);  // 0x00554fb0
 
-// @ 0x0083fde0
-void __fastcall HashInsertFileNotify(int* selfPtr, int, int* outIt, int* key, int /*tag*/)
+// @ 0x0083fde0  eastl::hash_map insert
+FileNotifyMapInsertResult FileNotifyMapTable::insert(const FileNotifyMapKey& value, FileNotifyMapTag)
 {
-    FileNotifyHashTable_83fde0* self = (FileNotifyHashTable_83fde0*)selfPtr;
-    const unsigned char* p = (const unsigned char*)*key;
-    uint32 h = 0x811c9dc5;
-    unsigned c = *p;
-    while (c) { h = h * 0x1000193; ++p; h ^= c; c = *p; }
-    unsigned bc = self->mnBucketCount;
-    unsigned n = h % bc;
-    char** bk = self->mpBucketArray;
-    char** slot = bk + n;
-    char* node = *slot;
-    char** chain = slot;
-    for (;;) {
-        if (node == 0) {
-            struct { unsigned char need; unsigned char pad[3]; unsigned newCount; } res;
-            self->mRehashPolicy.GetRehashRequired(&res, self->mnBucketCount, self->mnElementCount, 1);
-            node = (char*)self->AllocateNode(key);
-            if (res.need) {
-                n = h % res.newCount;
-                self->DoRehash(res.newCount);
-            }
-            *(char**)(node + 0x14) = self->mpBucketArray[n];
-            self->mpBucketArray[n] = node;
-            ++self->mnElementCount;
-            *(char**)outIt = node;
-            *((char***)outIt + 1) = self->mpBucketArray + n;
-            *((unsigned char*)outIt + 8) = 1;
-            return;
-        }
-        if (HashFindNode(key, node)) {
-            *(char**)outIt = node;
-            *((char***)outIt + 1) = chain;
-            *((unsigned char*)outIt + 8) = 0;
-            return;
-        }
-        chain = (char**)(node + 0x14);
-        node = *chain;
+    const unsigned char* p = reinterpret_cast<const unsigned char*>(value.mpBegin);
+    unsigned c = 0x811c9dc5;
+    unsigned ch = *p;
+    while (ch != 0) {
+        ++p;
+        c = c * 0x1000193 ^ ch;
+        ch = *p;
     }
+    unsigned nBucketCount = mnBucketCount;
+    _ReadWriteBarrier();
+    unsigned n = bucket_index(value, c, nBucketCount);
+    FileNotifyMapNode*  pNode   = mpBucketArray[n];
+    FileNotifyMapNode** pBucket = mpBucketArray + n;
+    for (; pNode; pNode = pNode->mpNext) {
+        if (FileNotifyMapKeysEqual(value, pNode->mFirst))
+            break;
+    }
+    if (pNode == 0) {
+        unsigned elemCount = mnElementCount;
+        _ReadWriteBarrier();
+        FileNotifyMapRehashRequest bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, elemCount, 1);
+        FileNotifyMapNode* pNodeNew = DoAllocateNode(value);
+        if (bRehash.first) {
+            n = bucket_index(value, c, bRehash.second);
+            DoRehash(bRehash.second);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnElementCount;
+        return FileNotifyMapInsertResult(pNodeNew, mpBucketArray + n, true);
+    }
+    return FileNotifyMapInsertResult(pNode, pBucket, false);
 }
 
 // @ 0x0083fee0
@@ -746,10 +757,41 @@ struct FileWatcherMap_840340 {
     void FreeNodes(char** buckets, unsigned count);  // 0x0083fee0 thiscall, ret 8
 };
 
+// An input file spec (0x14 bytes): a path string (begin, end, capacity, allocator) and a flags word.
+struct FileSpec {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    int   mFlags;
+};
+
+static __forceinline void DestructSpecs(FileSpec* first, FileSpec* last)
+{
+    for (; first < last; ++first) {
+        if (first->mpCapacity - first->mpBegin > 1 && first->mpBegin)
+            operator delete[](first->mpBegin);
+    }
+}
+
+// The begin/end pair of the parser's spec vector, with eastl::vector's inline erase/clear.
+struct FileSpecVector {
+    FileSpec* mpBegin;
+    FileSpec* mpEnd;
+
+    __forceinline FileSpec* erase(FileSpec* first, FileSpec* last)
+    {
+        FileSpec* const newEnd = (FileSpec*)CopyBackwardSpecs((int*)last, (int*)mpEnd, (int*)first);
+        DestructSpecs(newEnd, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+
 struct FileParserLayout_840340 {
     char                         mPad0[0x14];
-    char*                        mpSpecBegin;  // +0x14
-    char*                        mpSpecEnd;    // +0x18
+    FileSpecVector            mSpecs;       // +0x14
     char                         mPad1c[0x2c - 0x1c];
     FileWatcherMap_840340        mWatchers;    // +0x2c
 };
@@ -763,18 +805,8 @@ void __fastcall FileParser_ClearFilePaths(int* self)
     FileWatcherMap_840340* map = &fp->mWatchers;
     map->FreeNodes(map->mpBuckets, map->mnBuckets);
     map->mnSize = 0;
-    // Destroy and drop the input file specs (0x14 bytes each).
-    int* first = (int*)fp->mpSpecBegin;
-    int* end = (int*)fp->mpSpecEnd;
-    int* p = CopyBackwardSpecs(end, end, first);
-    int* stop = (int*)fp->mpSpecEnd;
-    while (p < stop) {
-        char* b = (char*)p[0];
-        if (p[2] - (int)b > 1 && b)
-            operator delete[](b);
-        p += 5;
-    }
-    fp->mpSpecEnd += (((int)end - (int)first) / -0x14) * 0x14;
+    // Destroy and drop the input file specs.
+    fp->mSpecs.clear();
 }
 
 // Local string types with the retail inline constructor / destructor (eastl/string.h has none).

@@ -29,3 +29,11 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ??1cGraphicsSystemView@@QAE@XZ  007a62c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitBufferTexture@cGraphicsSystemView@@QAEXH@Z  007a66c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitSnapshotTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a5900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitSplatterTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a52f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitAOTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a54b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitBakeInfoTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a5530  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitNMapSpecTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a55b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitFinalBakedTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a5630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitSmallFinalBakedTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a56b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitShadowTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a57d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitLargeThumbnailTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a5990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

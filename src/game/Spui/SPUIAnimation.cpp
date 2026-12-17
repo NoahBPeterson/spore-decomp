@@ -1481,6 +1481,18 @@ extern "C" char g_13f6b3c[];                // 0x013f6b3c
 // @ 0x007f8350
 AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
 {
+    struct FalseType {};
+    struct HasTrivialCopy : public FalseType {};
+    struct IterMut {
+        AnimInfoStorage* mIterator;
+        explicit IterMut(AnimInfoStorage* x) : mIterator(x) {}
+    };
+    struct IterConst {
+        const AnimInfoStorage* mIterator;
+        explicit IterConst(const AnimInfoStorage* x) : mIterator(x) {}
+    };
+    typedef void (__cdecl *UninitCopyFn)(AnimInfoStorage**, IterConst, IterConst, IterMut, HasTrivialCopy);
+
     int count = static_cast<int>(src->mpEnd - src->mpBegin);
     AnimInfoStorage* mem = count != 0
         ? static_cast<AnimInfoStorage*>(operator new[](
@@ -1490,9 +1502,14 @@ AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
     mpBegin = mem;
     mpEnd = mem;
     mpCapacity = mem + count;
+    HasTrivialCopy tag;
     AnimInfoStorage* end;
-    AnimInfoCopyTag_007f8350 tag;
-    UninitializedCopyAnimInfo_007f8350(&end, src->mpBegin, src->mpEnd, mem, tag);
+    ((UninitCopyFn)&UninitializedCopyAnimInfo_007f8350)(
+        &end,
+        IterConst(src->mpBegin),
+        IterConst(src->mpEnd),
+        IterMut(mem),
+        tag);
     mpEnd = end;
     return this;
 }

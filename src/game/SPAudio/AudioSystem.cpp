@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // src/game/SPAudio/AudioSystem.cpp -- migrated from slice(s) s00e22860, s00a2f660, s00a2bfa0, s00a2af30, s00a290b0, s00a28120, s00a25c40, s00a17690, s00a26e10, s00a21130, s00a0f350, s00a32f20, s00a31f20, s00a31170, s00a30460, s00a2e650, s00a2d790, s00a2c6c0, s00a2a020, s00a24e10, s00a23360, s00a22220, s00a20060, s00432830 by tools/migrate/rewrite.py
 // Object file: SPAudio/AudioSystem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -5,6 +7,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1452970[];
 
+#include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -69,7 +72,6 @@ using EA::Audio::Submix;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
-int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 using EA::IO::IStream;
@@ -1390,8 +1392,6 @@ struct AudioSystem {
     void* FUN_00a2e1b0(void* out, void* node, void* parent);
     // 00a2e260
     void FUN_00a2e260(void* p);
-    // 00a2e2f0
-    AudioSystem* Ctor(void* p);
     // 00a2e420
     void* FUN_00a2e420(void* p);
     // 00a2e4c0
@@ -1679,18 +1679,6 @@ struct SysMap {
     u32       count;     // +8
     void insert(u32 key, float val);
 };
-struct FixedPoolBase {
-    void* mpHead;
-    void* pad[7];
-    void init(void* base, u32 size, u32 nodeSize, u32 align, u32 flags);
-};
-struct HashBaseCD {
-    void ctor(u32, void*, void*, void*, u32, void*, void*);   // 0x00a236d0
-    void rehash(u32);                                          // 0x00a21eb0
-};
-struct FixedMap30e10 {
-    int ctor(void* a2, void* a3);
-};
 struct NodeMap {
     void* f0;
     int*  mpBuckets;       // +4
@@ -1810,39 +1798,6 @@ struct ListB {
 };
 struct System_s00a3_1f20 {
     bool DoCommandMainThread(EA::Audio::Command_s00a3_1f20* cmd);  // 0x00a31f20 (System::DoCommandMainThread)
-};
-struct fixed_pool_base {
-    uint32_t mpHead;
-    uint32_t mpOwner;
-    uint32_t mpPoolBegin;
-    uint32_t mpPoolEnd;
-    uint32_t mnNodeSize;
-    uint32_t mpBuckets;
-    void init(void* mem, uint size, uint nodeSize, uint align, uint offset);   // 0x00921260
-};
-void* __cdecl FUN_00921340_s00a3_1f20(uint n);                                                   // 0x00921340
-struct FHMapBase {
-    uint32_t pad[4];
-    void Ctor(void* a, uint b, uint32_t* c, uint32_t* d, uint e, uint32_t* f, fixed_pool_base* g);   // FUN_00a23b60
-    void Rehash(uint n);                                                              // FUN_00a22110
-};
-extern const float g_13f0620;   // 0x013f0620 (10000.0f)
-struct PrimePolicy {
-    float mfMaxLoad;
-    float mfGrowth;
-    uint  mnNext;
-    uint GetBucketCount(uint n);   // 0x009213c0
-};
-struct FixedHashMap {
-    uint32_t pad0[2];
-    uint32_t mnBucketCount;     // +8
-    uint32_t mnElementCount;    // +0xc
-    float    mfMaxLoadFactor;   // +0x10
-    float    mfGrowthFactor;    // +0x14
-    uint32_t mnRehashCount;     // +0x18
-    char     pad1c[0x34 - 0x1c];
-    char     pad34[0x1cc - 0x34];
-    FixedHashMap(uint a, uint b);
 };
 struct HashTmp {
     void Ctor(void* src);                              // FUN_00a310b0
@@ -2354,52 +2309,6 @@ namespace rt {
 extern uint32_t  gDeferredStorage[];// 0x0166daa8
 }
 void DeferredListInit();            // 0x013c1810 (atexit target)
-namespace eastl {
-struct fixed_pool_base_s00a3_2f20
-{
-    void* mpHead;   // +0x00  first free node
-    void init(void* pMemory, uint32_t nSize, uint32_t nNodeSize, uint32_t nAlignment, uint32_t nOffset); // 0x00921260
-};
-}
-namespace eastl {
-struct node_pool_desc
-{
-    void*    mpMap;       // +0x00  map being constructed
-    uint8_t* mpNodes;     // +0x04  first node slot
-    uint8_t* mpNodesEnd;  // +0x08  one past the last node slot
-    uint32_t mnNodeSize;  // +0x0c  bytes per node
-};
-}
-namespace eastl {
-struct fixed_hash_map_u32_nested
-{
-    void*    mpBegin;                   // +0x000
-    void*    mpEnd;                     // +0x004
-    uint32_t mnBucketCount;             // +0x008  buckets currently allocated
-    void*    mpBucketArray;             // +0x00c
-    float    mLoadFactor;               // +0x010
-    float    mGrowthFactor;             // +0x014
-    uint32_t mnElementCount;            // +0x018
-    uint8_t  mPad1c[0x1cc - 0x1c];      // +0x01c  rest of the hashtable state
-    uint8_t  mNodeStorage[0xbea0];      // +0x1cc  100 slots * 0x1e8 bytes
-
-    fixed_hash_map_u32_nested(const struct hash_tag&, const struct equal_to_tag&); // 0x00a33500
-    void BaseInit(void* pAllocator, const node_pool_desc& desc);  // 0x00a23a40
-    void Rehash(uint32_t nBucketCount);                           // 0x00a22060
-};
-}
-namespace eastl {
-struct hash_tag {};
-}
-namespace eastl {
-struct equal_to_tag {};
-}
-namespace eastl {
-void* RequestPoolBookkeeping(uint32_t tag);
-}
-namespace eastl {
-uint32_t BucketCount(void* pBucketArray);
-}
 // ---- items of slice s00a32f20 end
 
 // ---- items of slice s00a31170 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5593,38 +5502,33 @@ void* RbTree_00a21dc0::Find(void** out, void* key)
 }
 
 // @ 0x00a21eb0
+// @ 0x00a21eb0
 void HashA_00a21eb0::Rehash(unsigned a)
 {
-    int count = (int)a;
-    HashNodeA** newTable = (HashNodeA**)Alloc(a);
-    int i = 0;
-    for (i = 0; (unsigned)i < mnBuckets; ++i) {
-        HashNodeA* node = mpBuckets[i];
-        if (node == 0) continue;
-        for (;;) {
-            unsigned bucket = (node->mKeyHi ^ node->mKeyLo) % a;
-            HashNodeA* next = node->mpNext;
-            mpBuckets[i] = next;
-            HashNodeA** head = &newTable[bucket];
-            node->mpNext = *head;
-            *head = node;
-            node = mpBuckets[i];
-            if (node == 0) break;
+    HashNodeA** pBucketArray = (HashNodeA**)Alloc(a);
+    for (unsigned i = 0; i < mnBuckets; ++i) {
+        HashNodeA* pNode;
+        while ((pNode = mpBuckets[i]) != 0) {
+            const unsigned nNewBucketIndex = (pNode->mKeyHi ^ pNode->mKeyLo) % a;
+            mpBuckets[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
         }
     }
+    void* p = mpBuckets;
     if (mnBuckets > 1) {
-        void* p = mpBuckets;
         if (p != mpInline) {
             if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
                 *(void**)p = mpFreeList;
                 mpFreeList = p;
+                _ReadWriteBarrier();
             } else {
                 operator delete[](p);
             }
         }
     }
-    mpBuckets = newTable;
-    mnBuckets = count;
+    mnBuckets = a;
+    mpBuckets = pBucketArray;
 }
 
 struct Node_00a21f60 {
@@ -5650,67 +5554,59 @@ void* __stdcall allocRef_00a21f60(void* src)
 // @ 0x00a22060
 void HashB_00a22060::Rehash(unsigned a)
 {
-    int count = (int)a;
-    HashNodeB** newTable = (HashNodeB**)Alloc(a);
-    int i = 0;
-    for (i = 0; (unsigned)i < mnBuckets; ++i) {
-        HashNodeB* node = mpBuckets[i];
-        if (node == 0) continue;
-        for (;;) {
-            unsigned bucket = (node->mKey) % a;
-            HashNodeB* next = node->mpNext;
-            mpBuckets[i] = next;
-            HashNodeB** head = &newTable[bucket];
-            node->mpNext = *head;
-            *head = node;
-            node = mpBuckets[i];
-            if (node == 0) break;
+    HashNodeB** const newTable = (HashNodeB**)Alloc(a);
+    for (unsigned i = 0; i < mnBuckets; ++i) {
+        HashNodeB* node;
+        while ((node = mpBuckets[i]) != 0) {
+            const unsigned bucket = node->mKey % a;
+            mpBuckets[i] = node->mpNext;
+            node->mpNext = newTable[bucket];
+            newTable[bucket] = node;
         }
     }
+    void* const p = mpBuckets;
     if (mnBuckets > 1) {
-        void* p = mpBuckets;
-        if (p != mpInline
-            && !((char*)p < mpPoolBegin || (char*)p >= mpPoolEnd)) {
-            operator delete[](p);
-        }
-    }
-    mpBuckets = newTable;
-    mnBuckets = count;
-}
-
-// @ 0x00a22110
-void HashC_00a22110::Rehash(unsigned a)
-{
-    int count = (int)a;
-    HashNodeC** newTable = (HashNodeC**)Alloc(a);
-    int i = 0;
-    for (i = 0; (unsigned)i < mnBuckets; ++i) {
-        HashNodeC* node = mpBuckets[i];
-        if (node == 0) continue;
-        for (;;) {
-            unsigned bucket = (node->mKey) % a;
-            HashNodeC* next = node->mpNext;
-            mpBuckets[i] = next;
-            HashNodeC** head = &newTable[bucket];
-            node->mpNext = *head;
-            *head = node;
-            node = mpBuckets[i];
-            if (node == 0) break;
-        }
-    }
-    if (mnBuckets > 1) {
-        void* p = mpBuckets;
         if (p != mpInline) {
             if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
                 *(void**)p = mpFreeList;
                 mpFreeList = p;
+                _ReadWriteBarrier();
             } else {
                 operator delete[](p);
             }
         }
     }
+    mnBuckets = a;
     mpBuckets = newTable;
-    mnBuckets = count;
+}
+
+// @ 0x00a22110
+void HashC_00a22110::Rehash(unsigned a)
+{
+    HashNodeC** const newTable = (HashNodeC**)Alloc(a);
+    for (unsigned i = 0; i < mnBuckets; ++i) {
+        HashNodeC* node;
+        while ((node = mpBuckets[i]) != 0) {
+            const unsigned bucket = node->mKey % a;
+            mpBuckets[i] = node->mpNext;
+            node->mpNext = newTable[bucket];
+            newTable[bucket] = node;
+        }
+    }
+    void* const p = mpBuckets;
+    if (mnBuckets > 1) {
+        if (p != mpInline) {
+            if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
+                *(void**)p = mpFreeList;
+                mpFreeList = p;
+                _ReadWriteBarrier();
+            } else {
+                operator delete[](p);
+            }
+        }
+    }
+    mnBuckets = a;
+    mpBuckets = newTable;
 }
 
 // @ 0x00a22220
@@ -5761,30 +5657,28 @@ void PoolList::FreeNodes()
 // @ 0x00a22370
 void HTable20::Rehash(u32 n)
 {
-    HNode20** nb = AllocBuckets(n);
+    HNode20** const nb = AllocBuckets(n);
     for (u32 i = 0; i < bucketCount; ++i) {
-        HNode20* p = buckets[i];
-        while (p != 0) {
-            u32 h = p->key % n;
+        HNode20* p;
+        while ((p = buckets[i]) != 0) {
+            const u32 h = p->key % n;
             buckets[i] = p->next;
             p->next = nb[h];
             nb[h] = p;
-            p = buckets[i];
         }
     }
-    HNode20** old = buckets;
+    HNode20** const old = buckets;
     if (bucketCount > 1 && old != (HNode20**)inlineBuckets) {
         if ((void*)old >= poolBegin && (void*)old < poolEnd) {
             *(void**)old = freeList;
             freeList = old;
-            buckets = nb;
-            bucketCount = n;
-            return;
+            _ReadWriteBarrier();
+        } else {
+            operator delete[](old);
         }
-        operator delete[](old);
     }
-    buckets = nb;
     bucketCount = n;
+    buckets = nb;
 }
 
 // @ 0x00a22410
@@ -7517,6 +7411,10 @@ void Rec24Vector::DoInsertValue(Rec24* pos, const Rec24* value)
 }
 
 // @ 0x00a27b90
+inline Zone* RelocateZoneInl(Zone* first, Zone* last, Zone* dest)
+{
+    return RelocateZone(first, last, dest);
+}
 void ZoneVector::DoInsertValue(Zone* pos, const Zone* value)
 {
     if (mpEnd != mpCap) {
@@ -7536,9 +7434,9 @@ void ZoneVector::DoInsertValue(Zone* pos, const Zone* value)
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
         Zone* pNew = nNew ? (Zone*)operator new[](nNew * sizeof(Zone), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
-        Zone* pNewEnd = RelocateZone(mpBegin, pos, pNew);
+        Zone* pNewEnd = RelocateZoneInl(mpBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
-        pNewEnd = RelocateZone(pos, mpEnd, pNewEnd + 1);
+        pNewEnd = RelocateZoneInl(pos, mpEnd, pNewEnd + 1);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin);
         mpEnd = pNewEnd;
         mpBegin = pNew;
@@ -10034,12 +9932,8 @@ void AudioSystem::FUN_00a2e260(void* p)
         ((XF*)this)->FUN_00a2af30(v->mpEnd, p);
 }
 
-// @ 0x00a2e2f0
-AudioSystem* AudioSystem::Ctor(void* p)
-{
-    (void)p;
-    return this;
-}
+// @ 0x00a2e2f0 ??0?$FixedHashMap@$0BE@$0M@$0BF@U?$HashTable@$0BE@$0M@$03@FixedHash@@@FixedHash@@QAE@ABU01@@Z
+template FixedHash::FixedHashMap<20, 12>::FixedHashMap(const FixedHash::FixedHashMap<20, 12>&);
 
 // @ 0x00a2e420
 void* AudioSystem::FUN_00a2e420(void* p)
@@ -10766,27 +10660,8 @@ void EA::Audio::System::PreloadConfigurations()
     // enumerator walk + per-record construction/Read/insert omitted (alloca frame)
 }
 
-// @ 0x00a30e10
-int FixedMap30e10::ctor(void* a2, void* a3)
-{
-    FixedPoolBase fb;
-    fb.mpHead = 0;
-    fb.init((char*)this + 0x2f1c, 600000, 0x14, 4, 0);
-    u32 v = FUN_00921340(0xbb9);
-    ((HashBaseCD*)this)->ctor(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,
-                              (void*)&a3, &fb);
-    PrimePolicy policy;
-    policy.mfMaxLoad = g_13f0620;
-    policy.mfGrowth = g_01470f1c;
-    policy.mnNext = 0;
-    *(float*)((char*)this + 0x10) = policy.mfMaxLoad;
-    *(float*)((char*)this + 0x14) = policy.mfGrowth;
-    *(u32*)((char*)this + 0x18) = policy.mnNext;
-    u32 u = policy.GetBucketCount(*(u32*)((char*)this + 0xc));
-    if (*(u32*)((char*)this + 8) < u)
-        ((HashA_00a21eb0*)this)->Rehash(u);
-    return (int)this;
-}
+// @ 0x00a30e10 ??0?$FixedHashMap@$0HFDA@$0BE@$0LLJ@U?$HashTable@$0HFDA@$0BE@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<30000, 20, 3001>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a30f10
 int NodeMap::eraseKey(u32* key)
@@ -11272,27 +11147,8 @@ bool System_s00a3_1f20::DoCommandMainThread(EA::Audio::Command_s00a3_1f20* cmd)
     return true;
 }
 
-// @ 0x00a32220
-FixedHashMap::FixedHashMap(uint a, uint b)
-{
-    fixed_pool_base pool;
-    pool.mpOwner = (uint32_t)this;
-    pool.mpHead = 0;
-    pool.init((char*)this + 0x1cc, 4000, 0x28, 4, 0);
-    pool.mpPoolBegin = (uint32_t)((char*)this + 0x1cc);
-    pool.mpPoolEnd = (uint32_t)((char*)this + 0x1cc + 4000);
-    pool.mnNodeSize = 0x28;
-    pool.mpBuckets = (uint32_t)((char*)this + 0x34);
-    void* r = FUN_00921340_s00a3_1f20(0x65);
-    ((FHMapBase*)this)->Ctor(r, a, &b, &b, b, &b, &pool);
-    mfMaxLoadFactor = 10000.0f;
-    mfGrowthFactor = 2.0f;
-    mnRehashCount = 0;
-    PrimePolicy pp;
-    uint n = pp.GetBucketCount(mnElementCount);
-    if (n > mnBucketCount)
-        ((HashC_00a22110*)this)->Rehash(n);
-}
+// @ 0x00a32220 ??0?$FixedHashMap@$0GE@$0CI@$0GF@U?$HashTable@$0GE@$0CI@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<100, 40>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 struct HashTmpObj {
     uint32_t t0, t1;
@@ -11609,30 +11465,8 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
     }
 }
 
-// @ 0x00a33500
-namespace eastl {
-fixed_hash_map_u32_nested::fixed_hash_map_u32_nested(const hash_tag&, const equal_to_tag&)
-{
-    fixed_pool_base_s00a3_2f20 pool;
-    pool.mpHead = 0;
-    pool.init(mNodeStorage, sizeof(mNodeStorage), 0x1e8, 4, 0);
-
-    node_pool_desc desc;
-    desc.mpMap      = this;
-    desc.mpNodes    = mNodeStorage;
-    desc.mpNodesEnd = mNodeStorage + sizeof(mNodeStorage);
-    desc.mnNodeSize = 0x1e8;
-    BaseInit(RequestPoolBookkeeping(0x65), desc);
-
-    mLoadFactor    = 10000.0f;
-    mGrowthFactor  = 2.0f;
-    mnElementCount = 0;
-
-    uint32_t nBucketCount = BucketCount(mpBucketArray);
-    if (mnBucketCount < nBucketCount)
-        Rehash(nBucketCount);
-}
-}  // namespace eastl
+// @ 0x00a33500 ??0?$FixedHashMap@$0GE@$0BOI@$0GF@U?$HashTable@$0GE@$0BOI@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<100, 488>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a33600
 System_s00a3_2f20::System_s00a3_2f20()

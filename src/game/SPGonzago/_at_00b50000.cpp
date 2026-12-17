@@ -11,6 +11,7 @@ extern "C" char g_146144c[];
 extern "C" char g_13ef534[];
 
 #include "game/types.h"
+#include "fixed_hash_map.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_vtblFB0;         // 0x01461390
@@ -854,24 +855,6 @@ virtual void* v13();
     virtual void   v14(float* v);                // +0x38
     char           _pad[0x77 - 4];
     char           mFlag77;                      // +0x77
-};
-struct C54640 {
-    char  _pad0[0x08];
-    uint  m08;                    // +0x08
-    void* m0c;                    // +0x0c
-    float m10;                    // +0x10
-    float m14;                    // +0x14
-    float m18;                    // +0x18
-    char  _pad1[0x34 - 0x1c];
-    char  m34[0x10];              // +0x34
-    char  m44[0x43c - 0x44];
-    char  m43c[0xc00];            // +0x43c  pool storage
-    char  m103c[0x04];            // +0x103c
-    int   FUN_00b54640(int a2);
-    void  FUN_00b516d0(void* a, void* b, void* c, void* d, void* e, void* f,
-                       void* g);                                 // 0x00b516d0
-    void  FUN_00b5d220(uint n);                                  // 0x00b5d220
-    void  FUN_00b53410(int a, int* b, int c, int* d);            // 0x00b53410
 };
 // ---- items of slice s00b537f0 end
 
@@ -2810,7 +2793,7 @@ void __cdecl FUN_00b520a0()
 {
     int** tbl = (int**)g_arr12;
     int* node = *tbl;
-    int** pi = tbl;
+    int** pi = (int**)g_arr12;
     if (node == 0) {
         ++pi;
         _ReadWriteBarrier();
@@ -3723,43 +3706,8 @@ extern "C" bool __stdcall FUN_00b545b0(S12* p)
     return true;
 }
 
-// @ 0x00b54640
-int C54640::FUN_00b54640(int a2)
-{
-    char pool[0x18];
-    FixedPool* fp = (FixedPool*)pool;
-    fp->mpHead = 0;
-    fp->FUN_00921260(m43c, 0xc00, 0xc, 4, 0);
-
-    char* hdr = pool + 0x08;                       // {begin, end, cap, tail} descriptor
-    *(void**)(hdr + 0x00) = m43c;
-    *(void**)(hdr + 0x04) = m43c + 0xc00;
-    *(int*)(hdr + 0x08) = 0x0c;
-    *(void**)(hdr + 0x0c) = m34;
-
-    void* v = FUN_00921340(0x101);
-    FUN_00b516d0(v, &a2, &a2, &a2, &a2, &a2, pool);
-
-    *(float*)(pool + 0) = g_13f0620;
-    *(float*)(pool + 4) = DAT_01470f1c;
-    m10 = g_13f0620;
-    m14 = DAT_01470f1c;
-    *(void**)(hdr + 0x00) = 0;
-    m18 = 0.0f;
-
-    uint n = fp->FUN_009213c0(m0c);
-    if (n > m08) FUN_00b5d220(n);
-
-    int* p5 = *(int**)(a2 + 4);
-    int* e = p5 + *(int*)(a2 + 8);
-    int v1 = *e;
-    int v6 = *p5;
-    if (v6 == 0) {
-        do { p5 = p5 + 1; v6 = *p5; } while (v6 == 0);
-    }
-    FUN_00b53410(v6, p5, v1, e);
-    return (int)this;
-}
+// @ 0x00b54640 ??0?$FixedHashMap@$0BAA@$0M@$0BAB@U?$HashTable@$0BAA@$0M@$03@FixedHash@@@FixedHash@@QAE@ABU01@@Z
+template FixedHash::FixedHashMap<256, 12>::FixedHashMap(const FixedHash::FixedHashMap<256, 12>&);
 
 // @ 0x00b547b0
 cPoolHolderA* cPoolHolderA::Init(int a2, int a3)

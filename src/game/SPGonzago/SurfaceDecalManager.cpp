@@ -149,10 +149,25 @@ public:
     int32_t* mpBegin;                   // +0x00
     int32_t* mpEnd;                     // +0x04
     void Resize(int32_t nCount);        // 0x004cd3c0
+    int32_t* begin() { return mpBegin; }
+    int32_t* end() { return mpEnd; }
 };
 class cSurfaceDecalManager;
 void SortDecalsImpl(cSurfaceDecal* pBegin, cSurfaceDecal* pEnd,
                     cVector3 vPosition, cSurfaceDecalManager* pManager); // 0x00afee20
+// eastl::sort of the decal index order with a by-value comparator holding the reference point.
+struct cDecalPoint {
+    float x, y, z;
+    cDecalPoint(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+    cDecalPoint(const cDecalPoint& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cDecalDistanceLess {
+    cDecalPoint mPosition;
+    cSurfaceDecalManager* mpManager;
+    cDecalDistanceLess(const cDecalPoint& position, cSurfaceDecalManager* pManager)
+        : mPosition(position), mpManager(pManager) {}
+};
+void SortDecalOrder(int32_t* pBegin, int32_t* pEnd, cDecalDistanceLess compare);   // 0x00afee20
 extern "C" void Vec3_Cross_00454b80(int32_t nCount) throw(...);                                    // 0x00454b80
 class cSurfaceDecalManager {
 public:
@@ -535,26 +550,35 @@ void __fastcall RemoveEntity(void* selfv, void* /*edx*/, void* key)
 	*(u32*)((char*)key + 0x1a4) = 0;
 }
 
-// @ 0x00afee20
-void FUN_00afee20(char* first, char* last, SortCtx ctx)
+void FUN_00afee20(char* first, char* last, SortCtx ctx); // 0x00afee20, the old view for the callers
+struct Slot_afee20;
+typedef int SlotIndex_afee20;
+void FUN_00afc500(int* first, int* last, int kRecursionCount, cDecalDistanceLess compare); // 0x00afc500 eastl::quick_sort_impl
+void FUN_00afb230(int* first, int* last, cDecalDistanceLess compare);   // 0x00afb230 eastl::insertion_sort
+void FUN_00afb340(int* first, int* last, cDecalDistanceLess compare);   // 0x00afb340 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_afee20(Size n)
 {
-	if (first == last)
-		return;
-
-	int n = (int)(last - first) >> 2;
-	int passes = 0;
-	for (int t = n; t != 0; t >>= 1)
-		++passes;
-
-	((SortFn)FUN_00afc500)(first, last, passes * 2 - 2, ctx);
-
-	if (n > 0x1c) {
-		((SortFn)SortSlotsByDistanceA)(first, first + 0x70, 0, ctx);
-		((SortFn)SortSlotsByDistanceB)(first + 0x70, last, 0, ctx);
-	} else {
-		((SortFn)SortSlotsByDistanceA)(first, last, 0, ctx);
-	}
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
 }
+// @ 0x00afee20
+void Sort_afee20(int* first, int* last, cDecalDistanceLess compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00afc500(first, last, 2 * Log2_afee20(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00afb230(first, first + 28, compare);
+            FUN_00afb340(first + 28, last, compare);
+        }
+        else
+            FUN_00afb230(first, last, compare);
+    }
+}
+
 
 // @ 0x00afef10
 void cSurfaceDecal::Emit(uint32_t nKind, float nSize)
@@ -591,7 +615,8 @@ void cSurfaceDecalManager::SortDecals(const cVector3* pPosition, cIntVector* pOr
     pOrder->Resize(nCount);
     for (int32_t i = 0; i < nCount; ++i)
         pOrder->mpBegin[i] = i;
-    SortDecalsImpl(mpDecalBegin, mpDecalEnd, *pPosition, this);
+    SortDecalOrder(pOrder->begin(), pOrder->end(), cDecalDistanceLess(cDecalPoint(pPosition->x, pPosition->y, pPosition->z), this));
+
 }
 
 // @ 0x00aff070

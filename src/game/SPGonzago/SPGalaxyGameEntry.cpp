@@ -15761,39 +15761,27 @@ void FUN_00df5f10()
 // @ 0x00df5f50
 extern "C" float* FUN_00df5f50(float* out, const float* r) throw(...)
 {
-    {
-        double lo = r[0];
-        double hi = r[3];
-        double v = RandRangeD(lo, hi);
-        if (v < hi) {
-            if (v < lo) v = lo;
-        } else {
-            v = hi;
+    struct ClampRange {
+        static double Run(double v, double lo, double hi) {
+            if (v >= hi) return hi;
+            if (v < lo) return lo;
+            return v;
         }
-        out[0] = (float)v;
-    }
-    {
-        double lo = r[1];
-        double hi = r[4];
-        double v = RandRangeD(lo, hi);
-        if (v < hi) {
-            if (v < lo) v = lo;
-        } else {
-            v = hi;
-        }
-        out[1] = (float)v;
-    }
-    {
-        double lo = r[2];
-        double hi = r[5];
-        double v = RandRangeD(lo, hi);
-        if (v < hi) {
-            if (v < lo) v = lo;
-        } else {
-            v = hi;
-        }
-        out[2] = (float)v;
-    }
+    };
+    double lo, hi, v;
+    lo = r[0]; hi = r[3];
+    v = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() * (hi - lo) + lo;
+    out[0] = (float)ClampRange::Run(v, lo, hi);
+
+    double hi2, lo2;
+    lo2 = r[1]; hi2 = r[4];
+    v = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() * (hi2 - lo2) + lo2;
+    out[1] = (float)ClampRange::Run(v, lo2, hi2);
+
+    double hi3, lo3;
+    lo3 = r[2]; hi3 = r[5];
+    v = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() * (hi3 - lo3) + lo3;
+    out[2] = (float)ClampRange::Run(v, lo3, hi3);
     return out;
 }
 
@@ -18463,38 +18451,61 @@ void BlobE90::dtor()
     if (v && *(int*)(v - 4) != 0) operator_delete((void*)v);
 }
 
+// eastl::vector<T>::operator=, written once for the element types below. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+struct Element_00dfcee0 { unsigned char mData[0x34]; };
+struct Calls_00dfcee0 {
+    static __forceinline Element_00dfcee0* Realloc(void* v, unsigned n, const Element_00dfcee0* first, const Element_00dfcee0* last) { return ((Element_00dfcee0*(__thiscall*)(void*, unsigned, const Element_00dfcee0*, const Element_00dfcee0*))FUN_00dfc690)(v, n, first, last); }
+    static __forceinline void DestroyValues(void* v, Element_00dfcee0* first, Element_00dfcee0* last) { ((void(__thiscall*)(void*, Element_00dfcee0*, Element_00dfcee0*))FUN_00dfb850)(v, first, last); }
+    static __forceinline void Free(Element_00dfcee0* p) { operator_delete(p); }
+    static __forceinline Element_00dfcee0* Copy(const Element_00dfcee0* first, const Element_00dfcee0* last, Element_00dfcee0* dest) { return (Element_00dfcee0*)FUN_00dfc170((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)vec34UninitCopy; }
+};
+
 // @ 0x00dfcee0
 Vec34& Vec34::assignFrom(const Vec34& o)
 {
-    if ((void*)&o == (void*)this)
-        return *this;
-    Vec34M* t = (Vec34M*)this;
-    Vec34M* s = (Vec34M*)&o;
-    unsigned n = (unsigned)((char*)s->mpEnd - (char*)s->mpBegin) / 0x34;
-    unsigned c = (unsigned)((char*)t->mpCap - (char*)t->mpBegin) / 0x34;
-    if (c < n) {
-        void* p = FUN_00dfc690(t, 0, n, s->mpBegin, s->mpEnd);
-        FUN_00dfb850(t, 0, t->mpBegin, t->mpEnd);
-        if (t->mpBegin && *(int*)((char*)t->mpBegin - 4) != 0)
-            operator_delete(t->mpBegin);
-        t->mpEnd   = (char*)p + n * 0x34;
-        t->mpBegin = p;
-        t->mpCap   = (char*)p + n * 0x34;
-        return *this;
-    }
-    unsigned sz = (unsigned)((char*)t->mpEnd - (char*)t->mpBegin) / 0x34;
-    if (sz < n) {
-        FUN_00dfc170(s->mpBegin, (char*)s->mpBegin + sz * 0x34, t->mpBegin);
-        void* srcEnd = s->mpEnd;
-        void* dstMid = (char*)t->mpBegin + sz * 0x34;
-        vec34UninitCopy(&t->mpEnd, (char*)s->mpBegin + sz * 0x34, srcEnd, dstMid,
-                        srcEnd);
-        t->mpEnd = (char*)t->mpBegin + n * 0x34;
-        return *this;
-    }
-    char* p2 = (char*)FUN_00dfc170(s->mpBegin, s->mpEnd, t->mpBegin);
-    FUN_00dfb850(t, 0, p2, t->mpEnd);
-    t->mpEnd = (char*)t->mpBegin + n * 0x34;
+    typedef EastlVectorAssign<Element_00dfcee0, Calls_00dfcee0> Vector;
+    *(Vector*)this = (const Vector&)o;
     return *this;
 }
 
@@ -19189,40 +19200,20 @@ extern "C" void** UninitCopy238(void** dstp, int* first, int* last, int val) thr
     }
     return dstp;
 }
+struct Element_00dfeb00 { unsigned char mData[0x188]; };
+struct Calls_00dfeb00 {
+    static __forceinline Element_00dfeb00* Realloc(void* v, unsigned n, const Element_00dfeb00* first, const Element_00dfeb00* last) { return (Element_00dfeb00*)((V188*)v)->Alloc(n, (void*)first, (void*)last); }
+    static __forceinline void DestroyValues(void* v, Element_00dfeb00* first, Element_00dfeb00* last) { ((V188*)v)->Destroy(first, last); }
+    static __forceinline void Free(Element_00dfeb00* p) { EA_Free(p); }
+    static __forceinline Element_00dfeb00* Copy(const Element_00dfeb00* first, const Element_00dfeb00* last, Element_00dfeb00* dest) { return (Element_00dfeb00*)FUN_00dfd250((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dfd4e0; }
+};
 
 // @ 0x00dfeb00
 V188* V188::Assign(V188* other)
 {
-    if (other == this) {
-        return this;
-    }
-    char* pOtherBegin = other->mpBegin;
-    unsigned nOtherCount = (other->mpEnd - pOtherBegin) / 0x188;
-    char* pSelfBegin = mpBegin;
-    if ((unsigned)(mpCapacity - pSelfBegin) / 0x188 < nOtherCount) {
-        pSelfBegin = Alloc(nOtherCount, pOtherBegin, other->mpEnd);
-        Destroy(mpBegin, mpEnd);
-        char* p = mpBegin;
-        if (p != 0 && *(int*)(p - 4) != 0) {
-            EA_Free(p);
-        }
-        mpEnd = pSelfBegin + nOtherCount * 0x188;
-        mpBegin = pSelfBegin;
-        mpCapacity = pSelfBegin + nOtherCount * 0x188;
-        return this;
-    }
-    unsigned nHaveCount = (unsigned)(mpEnd - pSelfBegin) / 0x188;
-    if (nHaveCount < nOtherCount) {
-        FUN_00dfd250(pOtherBegin, pOtherBegin + nHaveCount * 0x188, pSelfBegin);
-        int* pOtherIt = (int*)other->mpEnd;
-        FUN_00dfd4e0(&pOtherIt, (void*)((mpEnd - mpBegin) / 0x188 * 0x188 + *pOtherIt),
-                     pOtherIt, mpEnd, pOtherIt);
-        mpEnd = mpBegin + nOtherCount * 0x188;
-        return this;
-    }
-    void* pCopyEnd = FUN_00dfd250(pOtherBegin, other->mpEnd, pSelfBegin);
-    Destroy(pCopyEnd, mpEnd);
-    mpEnd = mpBegin + nOtherCount * 0x188;
+    typedef EastlVectorAssign<Element_00dfeb00, Calls_00dfeb00> Vector;
+    *(Vector*)this = *(const Vector*)other;
     return this;
 }
 
@@ -19477,34 +19468,20 @@ V534* V534::Assign(V534* other)
     mpEnd = (char*)mpBegin + nOther * 0x534;
     return this;
 }
+struct Element_00dff790 { unsigned char mData[0x27e0]; };
+struct Calls_00dff790 {
+    static __forceinline Element_00dff790* Realloc(void* v, unsigned n, const Element_00dff790* first, const Element_00dff790* last) { return (Element_00dff790*)((Vec27e0*)v)->sub_dff590(n, (void*)first, (void*)last); }
+    static __forceinline void DestroyValues(void* v, Element_00dff790* first, Element_00dff790* last) { ((Vec27e0*)v)->sub_dfdf70(first, last); }
+    static __forceinline void Free(Element_00dff790* p) { sub_f47380(p); }
+    static __forceinline Element_00dff790* Copy(const Element_00dff790* first, const Element_00dff790* last, Element_00dff790* dest) { return (Element_00dff790*)FUN_00dff2b0((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dff4a0; }
+};
 
 // @ 0x00dff790
 Vec27e0& Vec27e0::sub_dff790(const Vec27e0& x)
 {
-    if (&x != this) {
-        unsigned n = (unsigned)(((char*)x.end - (char*)x.begin) / 0x27e0);
-        if ((unsigned)(((char*)cap - (char*)begin) / 0x27e0) < n) {
-            void* p = sub_dff590(n, x.begin, x.end);
-            sub_dfdf70(begin, end);
-            if (begin != 0 && *(int*)((char*)begin - 4) != 0)
-                sub_f47380(begin);
-            begin = p;
-            end = (char*)p + n * 0x27e0;
-            cap = (char*)p + n * 0x27e0;
-            return *this;
-        }
-        unsigned cur = (unsigned)(((char*)end - (char*)begin) / 0x27e0);
-        if (cur < n) {
-            FUN_00dff2b0(x.begin, (char*)x.begin + cur * 0x27e0, begin);
-            void* slot = x.end;
-            FUN_00dff4a0(&slot, (char*)x.begin + cur * 0x27e0, x.end, end, x.end);
-            end = (char*)begin + n * 0x27e0;
-        } else {
-            void* dstEnd = FUN_00dff2b0(x.begin, x.end, begin);
-            sub_dfdf70(dstEnd, end);
-            end = (char*)begin + n * 0x27e0;
-        }
-    }
+    typedef EastlVectorAssign<Element_00dff790, Calls_00dff790> Vector;
+    *(Vector*)this = (const Vector&)x;
     return *this;
 }
 

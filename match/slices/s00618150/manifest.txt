@@ -6,3 +6,4 @@ slices/s00618150/s00618150.cpp  ??0string8N@Pollen@SP@@QAE@ABU012@@Z  00618af0  
 slices/s00618150/s00618150.cpp  ??_GcGetAssetFeedTransaction@Pollen@SP@@UAEPAXI@Z  00618e00  /O2 /MD /Gy /TP
 slices/s00618150/s00618150.cpp  ??_GcGetAssetFeedTransactionEx@Pollen@SP@@UAEPAXI@Z  00618e30  /O2 /MD /Gy /TP
 slices/s00618150/s00618150.cpp  ??1cEditFeedTransaction@Pollen@SP@@UAE@XZ  00618e70  /O2 /MD /Gy /TP
+slices/s00618150/s00618150.cpp  ?SetMessageString8@Pollen@SP@@YAXPAUMsgHolder@12@HPBD@Z  00618bd0  /O2 /MD /Gy /TP

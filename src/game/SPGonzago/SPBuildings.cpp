@@ -12,6 +12,7 @@ extern "C" char g_156dbe4[];
 extern "C" char gInteractableSpatialSerializerList[];  // 0x0157a1f8
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "write_container.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cCity.h"
@@ -606,7 +607,9 @@ struct cCommunityT {
 };
 struct cOwnerT {
     u8    pad_000[0x34];       // 0x00..0x34 cGameData
-    u8    pad_034[0xd4];       // 0x34..0x108
+    u8    pad_034[0x9c];       // 0x34..0xd0
+    void* mpCity_0d0;          // 0xd0
+    u8    pad_0d4[0x34];       // 0xd4..0x108
     void* mpVftbl_108;         // 0x108
     u8    pad_10c[0x14];       // 0x10c..0x120
     void* mpField_120;         // 0x120
@@ -2288,32 +2291,28 @@ void cOwnerT::UpdateCityFlags(void* pObj)
     void* value = (void*)0xffffffff;
     if (pObj == 0) return;
 
-    void* a = ((void* (__thiscall*)(void*, void*))vc(pObj, 0x5c))(pObj, (void*)0x137e8e0);
-    if (a != 0 && *(int*)((u8*)a + 0xb20) == 0) {
+    RType660* a = VC1(RType660*, pObj, 0x5c, u32, 0x137e8e0u);
+    if (a != 0 && a->mB20 == 0) {
         found = 1;
-        value = ((void* (__thiscall*)(void*))vc((u8*)a + 0x508, 0x10))((u8*)a + 0x508);
+        value = VC0(void*, &a->m508, 0x10);
     }
-    void* b = ((void* (__thiscall*)(void*, void*))vc(pObj, 0x5c))(pObj, (void*)0xb033b403);
+    void* b = VC1(void*, pObj, 0x5c, u32, 0xb033b403u);
     if (b != 0) {
         found = 1;
-        value = ((void* (__thiscall*)(void*))vc(b, 0x4c))(b);
+        value = VC0(void*, b, 0x4c);
     }
-    void* c = ((void* (__thiscall*)(void*, void*))vc(pObj, 0x5c))(pObj, (void*)0xd0036e08);
-    if (c == 0) {
-        if (!found) return;
-    } else {
-        value = ((void* (__thiscall*)(void*))vc(c, 0x4c))(c);
+    void* c = VC1(void*, pObj, 0x5c, u32, 0xd0036e08u);
+    if (c != 0) {
+        value = VC0(void*, c, 0x4c);
+    } else if (!found) {
+        return;
     }
-    if (*(int*)((u8*)this + 0xd0) == 0) return;
+    if (mpCity_0d0 == 0) return;
 
-    void* s = ((void* (__thiscall*)(void*))vc(pObj, 8))(pObj);
-    float* pos = (float*)((void* (__thiscall*)(void*))vc(s, 0x2c))(s);
-    Vec3 v;
-    v.x = pos[0]; v.y = pos[1]; v.z = pos[2]; v.w = pos[3];
-    void* city = *(void**)((u8*)this + 0xd0);
-    void* civ = ((void* (__thiscall*)(void*))FUN_00bd9bf0)(city);
-    ((void (__thiscall*)(void*, void*, float, float, float))FUN_00bf02b0)(civ, value, v.x, v.y, v.z);
-    ((void (__thiscall*)(void*, int, void*))FUN_00c00b00)(city, 0, value);
+    void* s = VC0(void*, pObj, 8);
+    float* pos = (float*)VC0(void*, s, 0x2c);
+    ((void (__thiscall*)(void*, void*, Vector3))FUN_00bf02b0)(((void* (__thiscall*)(void*))FUN_00bd9bf0)(mpCity_0d0), value, *(Vector3*)pos);
+    ((void (__thiscall*)(void*, int, void*))FUN_00c00b00)(mpCity_0d0, 0, value);
 }
 
 // @ 0x00bcd970
@@ -3174,63 +3173,10 @@ void __fastcall Fn_00bd27d0(cBuilding_s00bd_1820* pThis)
     dtor_cBuilding(pThis);
 }
 
-// @ 0x00bd2840
-uint8_t FUN_00bd2840(int* visitor, const char* name, PropBlock* block)
-{
-    uint8_t result = 1;
-    if (block->mpCur == block->mpEnd)
-        return result;
-
-    bool noName = (name == 0);
-    wchar_t* pName;
-    wchar_t  bufA[6];
-    wchar_t  bufB[6];
-
-    if (noName) {
-        int zeroed[3];
-        zeroed[0] = 0; zeroed[1] = 0; zeroed[2] = 0;
-        WStringRangeInitialize(zeroed, 0, 0);
-        ((void (__thiscall*)(void*, const void*))WStringConstruct)((void*)zeroed, 0);
-        pName = (wchar_t*)zeroed[1];
-        if (2 < (int)((char*)zeroed[2] - (char*)zeroed[1] & 0xfffffffe) && zeroed[1] != 0)
-            operator delete[]((void*)zeroed[1]);
-    }
-    else {
-        void* s = EA_ConvertToString16(bufA, name, -1);
-        ((void (__thiscall*)(void*, const void*))WStringConstruct)(bufB, s);
-        if (2 < (int)((char*)bufA[2] - (char*)bufA[0] & 0xfffffffe) && bufA[0] != 0)
-            operator delete[]((void*)bufA[0]);
-        pName = bufB;
-    }
-
-    const wchar_t* label = pName;
-    ((PropVisitor*)visitor)->SetName(label);
-
-    int* i = block->mpIter;                 // +0x10
-    int* chunkEnd = block->mpNextArray;     // +0x0c
-    int* chunkBase = block->mpChunkBase;    // +0x14
-    int* end = block->mpEnd;                // +0x18
-
-    while (i != end) {
-        if (result) {
-            if (!TypedValueToStringShort(visitor, 0, i, kWUint32))
-                result = 0;
-        }
-        ++i;
-        if (i == chunkEnd) {
-            i = (int*)chunkBase[1];
-            chunkBase += 1;
-            chunkEnd = (int*)((char*)i + 0x100);
-        }
-    }
-
-    const wchar_t* lbl = pName;
-    ((PropVisitor*)visitor)->SetValue(lbl);
-    if (2 < (int)((char*)block->mpCur - (char*)pName & 0xfffffffe) && pName != 0)
-        operator delete[](pName);
-
-    return result;
-}
+// @ 0x00bd2840 ??$WriteContents@U?$List@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@I@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<List<TypedValue<Uint32Type> >, Deque<List<TypedValue<Uint32Type> >::Element> >(Writer*, const char*, const Deque<List<TypedValue<Uint32Type> >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00bd2a10
 Record* FUN_00bd2a10(Record* begin, Record* end, Record* dst)

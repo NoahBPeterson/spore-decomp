@@ -3476,8 +3476,8 @@ void __cdecl FUN_00a9b120(const void* a1, const float* a2, const float* a3, floa
 {
     float vx = a2[0];
     float vy = a2[1];
-    float vz = a2[2];
     float num = a3[1] * vx - a3[0] * vy;
+    float vz = a2[2];
     double s = (double)vx * vx;
     s = s + (double)vz * vz;
     s = s + (double)vy * vy;

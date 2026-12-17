@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 slices/s011bd830/s011bd830.cpp  _FUN_011bd830  011bd830  /O2 /MD /Gy /EHsc /TP
+slices/s011bd830/oss_ecs_vrf.cpp  _ECDSA_verify  011bd9f0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

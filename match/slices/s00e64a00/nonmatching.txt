@@ -7,4 +7,3 @@
 00e65640  80   complete: SP::sGetCreatureKey returning a 12-byte Key3 by value; same Ref chain + 0x28-stride entry scan (kind 3/4/5), but the hidden return pointer and local-object loop are register-allocated differently (ours 236, original 234)
 00e65790  136  complete: SoundMap::operatorIndex; same lower_bound + insertAt and zeroed 6-pair temp, but the reload of the map end and the 0x16018 flag/spill schedule differ (ours 181 bytes)
 00e65970  119  complete: intrusive-ref push_back (refcount at +8, vector at this+0x14); same capacity check + DoInsertValue fallback + InterlockedExchangeAdd retain/release, but the tail compares the count against a different register (ours 134 bytes)
-00e65a00  145  complete: build a 0x74-byte gfx object (vcall +0x1c/+0x20, smart-pointer slot at +0x70) and append it to cCellGfx::mObjVec; same ctor/assign/insertGrow path, but the original stores the object pointer through the parameter slot twice (ours 201, original 199)

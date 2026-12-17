@@ -365,13 +365,28 @@ void hkSimpleShapePhantom::calcStatistics(hkStatisticsCollector* c) const
 // @ 0x0108c700
 // Havok "finish loaded object" hook: re-initialises a just-deserialized hkSimpleShapePhantom in place
 // (world object fix-up, empty listener/overlap arrays, vtable).
+struct hkWorldObjectFinishLoadedView { void FinishLoaded(hkFinishLoadedObjectFlag flag); };
+struct hkSimpleVtblView { void* m_vtbl; };
+extern "C" char g_149e3b8[];
 void hkSimpleShapePhantom::finishLoadedObject(void* p, int finishing)
 {
 	if (p != 0)
 	{
 		hkFinishLoadedObjectFlag f;
 		f.m_finishing = 1;
-		new (p) hkSimpleShapePhantom(f);
+		hkSimpleShapePhantom* self = (hkSimpleShapePhantom*)p;
+		((hkWorldObjectFinishLoadedView*)self)->FinishLoaded(f);
+		self->m_overlapListeners.m_data = 0;
+		self->m_overlapListeners.m_size = 0;
+		_ReadWriteBarrier();
+		self->m_overlapListeners.m_capacityAndFlags = (int)0x80000000;
+		self->m_phantomListeners.m_data = 0;
+		self->m_phantomListeners.m_size = 0;
+		self->m_phantomListeners.m_capacityAndFlags = (int)0x80000000;
+		((hkSimpleVtblView*)self)->m_vtbl = (void*)g_149e3b8;
+		self->m_collisionDetails.m_data = 0;
+		self->m_collisionDetails.m_size = 0;
+		self->m_collisionDetails.m_capacityAndFlags = (int)0x80000000;
 	}
 }
 

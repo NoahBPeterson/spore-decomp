@@ -2030,9 +2030,11 @@ void DequeBase::DoReallocPtrArray(unsigned int nAdditionalCapacity, Side allocat
     const unsigned int nNewPtrArraySize = mnPtrArraySize + max_alt(mnPtrArraySize, nAdditionalCapacity) + 2;
     StreamPtr** const pNewPtrArray =
         (StreamPtr**)operator new[](nNewPtrArraySize * sizeof(void*), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
-    pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) +
-                     ((allocationSide == kSideFront) ? nAdditionalCapacity : 0);
-    if (mpPtrArray) memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, USED_PTR_SPACE);
+    StreamPtr** pBegin = mItBegin.mpCurrentArrayPtr;
+    StreamPtr** pOld = mpPtrArray;
+    int nFront = ((char*)pBegin - (char*)pOld) >> 2;
+    pPtrArrayBegin = pNewPtrArray + (nFront + ((allocationSide == kSideFront) ? nAdditionalCapacity : 0));
+    if (pOld) memcpy(pPtrArrayBegin, pBegin, USED_PTR_SPACE);
     if (mpPtrArray) operator delete[](mpPtrArray);
     mpPtrArray = pNewPtrArray;
     mnPtrArraySize = nNewPtrArraySize;
@@ -2653,6 +2655,7 @@ struct TxnDeque_00610e90 {
     TxnIter_00610e90 mItBegin;
     TxnIter_00610e90 mItEnd;
     TxnIter_00610e90 erase(TxnIter_00610e90 first, TxnIter_00610e90 last);  // 0x0060f4a0
+    TxnIter_00610e90* eraseTo(TxnIter_00610e90* out, TxnIter_00610e90 first, TxnIter_00610e90 last);  // 0x0060f4a0
     void Clear();
 };
 extern "C" TxnIter_00610e90 FUN_0060e800(TxnIter_00610e90 first, TxnIter_00610e90 last, TxnCancelPred_00610e90 pred);
@@ -2661,7 +2664,7 @@ void TxnDeque_00610e90::Clear()
 {
     TxnCancelPred_00610e90 pred = { this };
     TxnIter_00610e90 it = FUN_0060e800(mItBegin, mItEnd, pred);
-    it = erase(it, mItEnd);
+    eraseTo(&it, it, mItEnd);
 }
 
 // @ 0x00610f30

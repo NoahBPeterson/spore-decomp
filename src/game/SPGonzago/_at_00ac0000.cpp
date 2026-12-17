@@ -15,6 +15,8 @@ extern "C" char g_1459bd0[] = "Interaction History:\n";   // ""
 extern "C" char g_15661a8[];
 
 #include "EA/IO/StreamAdapter.h"
+#include "map_index.h"
+#include "write_typed_value.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cInteraction.h"
@@ -58,8 +60,6 @@ struct CCitizen;
 void SeedCitizenTool(CCitizen*);  // 0x00d576d0
 struct Rec20;
 extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
-struct StrBuf;
-extern "C" void AssignVariantString8(StrBuf*, void*) throw(...);  // 0x00694c10
 char* FUN_00ac97f0(char*, char*, char*);  // 0x00ac97f0
 using SP::cInteractionAgent;
 using SP::cInteractionTarget;
@@ -332,9 +332,10 @@ struct tRBNode {
     tRBNode* mpNodeParent;  // +0x08
     uint32_t mColor;        // +0x0c
 };
-struct tPairNode : tRBNode {
-    uint32_t mKey;          // +0x10
-    uint32_t mValue;        // +0x14
+struct tVariable {                      // the mapped value: two words, zero for a new key
+    uint32_t mState;
+    uint32_t mUnk04;
+    tVariable() : mState(0), mUnk04(0) {}
 };
 class tVarMap {                         // eastl::map<unsigned, unsigned>: 0x1c bytes
 public:
@@ -354,8 +355,7 @@ public:
         mnSize = 0;
     }
     void DoNukeSubtree(tRBNode* pNode);                 // 0x009a9600
-    tPairNode* Lookup(const uint32_t* pKey);            // 0x00ac0010
-    tRBNode* InsertValue(const void* pValue, tRBNode* pPosition, void* pArg, bool bFlag); // 0x00abff10
+    tVariable& operator[](const uint32_t& key) { return (*(MapIndex::Map<uint32_t, tVariable>*)this)[key]; }
 };
 struct tIUnknown {
     virtual ~tIUnknown() {}                                     // 0x00 (vtable 0x013eb938)
@@ -684,8 +684,6 @@ struct cWideString {
     cWideString* FUN_0056e2d0(const cWideString* src); // 0x0056e2d0 copy-ctor (thiscall, ret 4)
 };
 cWideString* FUN_0093c5a0(cWideString* out, const char* src, int len); // 0x0093c5a0
-cWideString* FUN_0093c6d0(cWideString* out, const eastl::string8* src); // 0x0093c6d0
-extern char gEmptyString8[];                                           // 0x01667bac (EASTL's empty string, as char)
 #define WSTR_FREE(s) do { \
     if ((((unsigned)((char*)(s).mpCapacityEnd - (char*)(s).mpBegin) & ~1u) > 2) && (s).mpBegin) \
         operator delete[]((s).mpBegin); \
@@ -787,7 +785,6 @@ struct VO {
     void  FUN_00ac8930(void* a, void* b);
 };
 extern "C" char FUN_00acb1b0(int* obj, int p2, int p3) throw(...);          // 00acb1b0
-extern "C" char FUN_00acb340(int* obj, int p2, int* p3) throw(...);         // 00acb340
 void* FUN_00acbb20(uchar* p, uchar* end, uchar* out); // 00acbb20
 extern "C" char FUN_00acbc10(int* obj, int p2, int p3) throw(...);          // 00acbc10
 // ---- items of slice s00acb1b0 end
@@ -938,6 +935,7 @@ struct VO_s00ac_c140 {
     uint   mBucketEnd;             // +0xc8
     uchar  mPadCC[0x14];           // +0xcc
     CountMap mCountMap;            // +0xe0
+    uint size() const { return (uint)(mVecEnd - mVecBegin); }
 
     void  FUN_00acc140(uchar* pos, uchar* val);
     void  FUN_00acc610(void* p);  // 0x00acc610 (VO::FUN_00acc610)
@@ -957,31 +955,8 @@ int*  FUN_00acc2d0(int* p, int* end, int* out);
 int*  FUN_00acc330(int end, int begin, int* out);
 // ---- items of slice s00acc140 end
 
-// @ 0x00ac0010
-tPairNode* tVarMap::Lookup(const uint32_t* pKey)
-{
-    tPairNode* pNode = (tPairNode*)mAnchor.mpNodeParent;
-    tPairNode* pPosition = (tPairNode*)&mAnchor;
-    while (pNode != 0)
-    {
-        if (pNode->mKey >= *pKey)
-        {
-            pPosition = pNode;
-            pNode = (tPairNode*)pNode->mpNodeLeft;
-        }
-        else
-        {
-            pNode = (tPairNode*)pNode->mpNodeRight;
-        }
-    }
-    if (pPosition != (tPairNode*)&mAnchor && *pKey >= pPosition->mKey)
-        return (tPairNode*)pPosition;
-    uint32_t pair[3];
-    pair[0] = *pKey;
-    pair[1] = 0;
-    pair[2] = 0;
-    return (tPairNode*)InsertValue(pair, pPosition, 0, false);
-}
+// @ 0x00ac0010 ??A?$Map@IUtVariable@@@MapIndex@@QAEAAUtVariable@@ABI@Z
+template tVariable& MapIndex::Map<uint32_t, tVariable>::operator[](const uint32_t&);
 
 // @ 0x00ac00a0
 void cInteractionStack::Remove(cInteraction* pInteraction)
@@ -998,7 +973,7 @@ void cInteractionStack::Remove(cInteraction* pInteraction)
         if (pNext != 0)
             pNext->v04();
         uint32_t nKey = (uint32_t)this;
-        pNext->mVarMap.Lookup(&nKey)->mValue = 0;
+        pNext->mVarMap[nKey].mState = 0;
         pNext->v38();
         pNext->v04();
     }
@@ -1027,15 +1002,13 @@ bool InterObj::FUN_00ac0180(EntityArg* arg, int unused)
         if (item != 0)
             ((void(__fastcall*)(void*))(*(void***)item)[0])(item);
         int* slot = (int*)this;
-        int* dst = ((int*)((tVarMap*)((char*)item + 0x4c))->Lookup((unsigned int const*)&slot));
-        *dst = 1;
+        (*(tVarMap*)((char*)item + 0x4c))[(unsigned&)slot].mState = 1;
         if (item != 0)
             ((void(__fastcall*)(void*))(*(void***)item)[1])(item);
     }
 
     int* slot2 = (int*)this;
-    int* dst2 = ((int*)((tVarMap*)((char*)arg + 0x4c))->Lookup((unsigned int const*)&slot2));
-    *dst2 = 0;
+    (*(tVarMap*)((char*)arg + 0x4c))[(unsigned&)slot2].mState = 0;
 
     int* entity = (int*)arg;
     ((void(__fastcall*)(void*))(*(void***)entity)[0])(entity);
@@ -2413,146 +2386,14 @@ extern "C" int FUN_00acab70(int* p, int* end, int out) throw(...)
     return out;
 }
 
-// @ 0x00acabe0
-char FUN_00acabe0(void* pSave, const char* pFileName, void* pValue, const void* pArg)
-{
-    eastl::string8 cmdLine;
-    cmdLine.mpBegin = gEmptyString8;
-    cmdLine.mpEnd = gEmptyString8;
-    cmdLine.mpCapacity = gEmptyString8 + 1;
-    FormatFloat(cmdLine, pValue);
+// @ 0x00acabe0 ??$WriteTypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBMPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::FloatType>(ContainerWriter::Writer*, const char*, const ContainerWriter::FloatType::Value*, const wchar_t*);
 
-    char result = 1;
-    if (cmdLine.mpBegin != cmdLine.mpEnd) {
-        cWideString fileName;
-        if (pFileName) {
-            FUN_0093c5a0(&fileName, pFileName, -1);
-        } else {
-            fileName.mpBegin = DAT_01667bac;
-            fileName.mpEnd = DAT_01667bac;
-            fileName.mpCapacityEnd = DAT_01667bac + 1;
-        }
-        cWideString name;
-        name.FUN_0056e2d0(&fileName);
-        WSTR_FREE(fileName);
+// @ 0x00acadb0 ??$WriteTypedValue@U?$ValueType@$$BY02M@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPAY02$$CBMPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::Vector3Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Vector3Type::Value*, const wchar_t*);
 
-        cWideString typedName;
-        FUN_0093c6d0(&typedName, &cmdLine);
-
-        char ok;
-        if (name.mpBegin == name.mpEnd) {
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, pArg);
-        } else {
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, name.mpBegin);
-            if (DAT_015d8b54 && ok)
-                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, DAT_013f36bc, pArg);
-        }
-        if (ok)
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0xc))(pSave, typedName.mpBegin);
-        if (ok)
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 4))(pSave,
-                     name.mpBegin == name.mpEnd ? pArg : (const void*)name.mpBegin);
-        result = ok ? 1 : 0;
-        WSTR_FREE(typedName);
-        WSTR_FREE(name);
-    }
-    STR8_FREE(cmdLine);
-    return result;
-}
-
-// @ 0x00acadb0
-char FUN_00acadb0(void* pSave, const char* pFileName, void* pValue, const void* pArg)
-{
-    eastl::string8 cmdLine;
-    cmdLine.mpBegin = gEmptyString8;
-    cmdLine.mpEnd = gEmptyString8;
-    cmdLine.mpCapacity = gEmptyString8 + 1;
-    FormatVector3(cmdLine, pValue);
-
-    char result = 1;
-    if (cmdLine.mpBegin != cmdLine.mpEnd) {
-        cWideString fileName;
-        if (pFileName) {
-            FUN_0093c5a0(&fileName, pFileName, -1);
-        } else {
-            fileName.mpBegin = DAT_01667bac;
-            fileName.mpEnd = DAT_01667bac;
-            fileName.mpCapacityEnd = DAT_01667bac + 1;
-        }
-        cWideString name;
-        name.FUN_0056e2d0(&fileName);
-        WSTR_FREE(fileName);
-
-        cWideString typedName;
-        FUN_0093c6d0(&typedName, &cmdLine);
-
-        char ok;
-        if (name.mpBegin == name.mpEnd) {
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, pArg);
-        } else {
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, name.mpBegin);
-            if (DAT_015d8b56 && ok)
-                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, DAT_013f36bc, pArg);
-        }
-        if (ok)
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0xc))(pSave, typedName.mpBegin);
-        if (ok)
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 4))(pSave,
-                     name.mpBegin == name.mpEnd ? pArg : (const void*)name.mpBegin);
-        result = ok ? 1 : 0;
-        WSTR_FREE(typedName);
-        WSTR_FREE(name);
-    }
-    STR8_FREE(cmdLine);
-    return result;
-}
-
-// @ 0x00acaf80
-char FUN_00acaf80(void* pSave, const char* pFileName, void* pValue, const void* pArg)
-{
-    eastl::string8 cmdLine;
-    cmdLine.mpBegin = gEmptyString8;
-    cmdLine.mpEnd = gEmptyString8;
-    cmdLine.mpCapacity = gEmptyString8 + 1;
-    AssignVariantString8((StrBuf*)&cmdLine, pValue);
-
-    char result = 1;
-    if (cmdLine.mpBegin != cmdLine.mpEnd) {
-        cWideString fileName;
-        if (pFileName) {
-            FUN_0093c5a0(&fileName, pFileName, -1);
-        } else {
-            fileName.mpBegin = DAT_01667bac;
-            fileName.mpEnd = DAT_01667bac;
-            fileName.mpCapacityEnd = DAT_01667bac + 1;
-        }
-        cWideString name;
-        name.FUN_0056e2d0(&fileName);
-        WSTR_FREE(fileName);
-
-        cWideString typedName;
-        FUN_0093c6d0(&typedName, &cmdLine);
-
-        char ok;
-        if (name.mpBegin == name.mpEnd) {
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, pArg);
-        } else {
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, name.mpBegin);
-            if (DAT_015d8b59 && ok)
-                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, DAT_013f36bc, pArg);
-        }
-        if (ok)
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0xc))(pSave, typedName.mpBegin);
-        if (ok)
-            ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 4))(pSave,
-                     name.mpBegin == name.mpEnd ? pArg : (const void*)name.mpBegin);
-        result = ok ? 1 : 0;
-        WSTR_FREE(typedName);
-        WSTR_FREE(name);
-    }
-    STR8_FREE(cmdLine);
-    return result;
-}
+// @ 0x00acaf80 ??$WriteTypedValue@U?$ValueType@UString@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUString@0@PB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::String16Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::String16Type::Value*, const wchar_t*);
 
 // @ 0x00acb150
 void* FourVecDtorStub::FUN_00acb150(uchar flags)
@@ -2577,82 +2418,15 @@ void __fastcall FUN_00acb190(void* self)
     if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
 }
 
-// @ 0x00acb1b0
-extern "C" char FUN_00acb1b0(int* obj, int p2, int p3) throw(...)
-{
-    Archive* ar = (Archive*)obj;
-    int* ht = (int*)p3;
-    if (ht[3] == 0) return 1;
-    char ok = 1;
-    String16 s;
-    if (p2) {
-        s = FUN_0093c5a0((const char*)p2, -1);
-    } else {
-        s.mpBegin = 0;
-        s.mpEnd = 0;
-        s.mpCapacity = 0;
-        ((cWString*)&s)->RangeInitialize(0);
-    }
-    const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
-    ar->v0(nm);
-    int* buckets = (int*)ht[1];
-    int* p = buckets;
-    int* node = (int*)p[0];
-    if (!node) {
-        p = buckets + 1;
-        while (*p == 0) p++;
-        node = (int*)p[0];
-    }
-    int* endNode = (int*)buckets[ht[2]];
-    while (node != endNode) {
-        if (ok) {
-            ok = 1;
-            if (!FUN_00ac8050(ar, 0, node + 1)) ok = 0;
-        } else {
-            ok = 0;
-        }
-        node = (int*)node[0x68 / 4];
-        if (!node) {
-            p++;
-            while (*p == 0) p++;
-            node = (int*)p[0];
-        }
-    }
-    ar->v1(nm);
-    destroy16(s);
-    return ok;
-}
+// @ 0x00acb1b0 ??$WriteContents@U?$Map@IU?$Object@U?$Record@$0GE@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@IU?$Record@$0GE@@ContainerWriter@@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@IU?$Record@$0GE@@ContainerWriter@@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<unsigned, Object<Record<100> > >, HashTable<Map<unsigned, Object<Record<100> > >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, Object<Record<100> > >::Element>*);
+}  // namespace ContainerWriter
 
-// @ 0x00acb340
-extern "C" char FUN_00acb340(int* obj, int p2, int* p3) throw(...)
-{
-    Archive* ar = (Archive*)obj;
-    if (p3[0] == p3[1]) return 1;
-    char ok = 1;
-    String16 s;
-    if (p2) {
-        s = FUN_0093c5a0((const char*)p2, -1);
-    } else {
-        s.mpBegin = 0;
-        s.mpEnd = 0;
-        s.mpCapacity = 0;
-        ((cWString*)&s)->RangeInitialize(0);
-    }
-    const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
-    ar->v0(nm);
-    uchar* end = (uchar*)p3[1];
-    for (uchar* it = (uchar*)p3[0]; it != end; it += 0x20) {
-        if (ok) {
-            ok = 1;
-            if (!FUN_00ac8050(ar, 0, it + 4)) ok = 0;
-        } else {
-            ok = 0;
-        }
-    }
-    ar->v1(nm);
-    destroy16(s);
-    return ok;
-}
+// @ 0x00acb340 ??$WriteVector@U?$Map@IU?$Object@U?$Record@$0BM@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@IU?$Record@$0BM@@ContainerWriter@@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, Object<Record<28> > > >(Writer*, const char*, const Map<unsigned, Object<Record<28> > >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00acb490
 void* VO::FUN_00acb490(int* src)
@@ -2833,51 +2607,10 @@ void* FUN_00acbb20(uchar* p, uchar* end, uchar* out)
     return out;
 }
 
-// @ 0x00acbc10
-extern "C" char FUN_00acbc10(int* obj, int p2, int p3) throw(...)
-{
-    Archive* ar = (Archive*)obj;
-    int* ht = (int*)p3;
-    if (ht[3] == 0) return 1;
-    char ok = 1;
-    String16 s;
-    if (p2) {
-        s = FUN_0093c5a0((const char*)p2, -1);
-    } else {
-        s.mpBegin = 0;
-        s.mpEnd = 0;
-        s.mpCapacity = 0;
-        ((cWString*)&s)->RangeInitialize(0);
-    }
-    const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
-    ar->v0(nm);
-    int* buckets = (int*)ht[1];
-    int* p = buckets;
-    int* node = (int*)p[0];
-    if (!node) {
-        p = buckets + 1;
-        while (*p == 0) p++;
-        node = (int*)p[0];
-    }
-    int* endNode = (int*)buckets[ht[2]];
-    while (node != endNode) {
-        if (ok) {
-            ok = 1;
-            if (!FUN_0057c770(ar, 0, node + 1, DAT_013f5890)) ok = 0;
-        } else {
-            ok = 0;
-        }
-        node = (int*)node[8 / 4];
-        if (!node) {
-            p++;
-            while (*p == 0) p++;
-            node = (int*)p[0];
-        }
-    }
-    ar->v1(nm);
-    destroy16(s);
-    return ok;
-}
+// @ 0x00acbc10 ??$WriteContents@U?$Map@IU?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@IH@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@IH@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<unsigned, TypedValue<Int32Type> >, HashTable<Map<unsigned, TypedValue<Int32Type> >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, TypedValue<Int32Type> >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00acbd90
 int* VO::FUN_00acbd90(int* other)
@@ -3231,16 +2964,12 @@ void __stdcall FUN_00acc800(KeyVec* v)
 // @ 0x00acc9b0
 void VO_s00ac_c140::FUN_00acc9b0(uint n)
 {
-    int* v = (int*)this;
-    int* b = (int*)v[0];
-    int* e = (int*)v[1];
-    if ((uint)(e - b) < n) {
-        int add = n - (int)(e - b);
-        int z = 0;
-        ((XC_s00ac_c140*)v)->FUN_00acb930(e, add, &z);
-        return;
+    if (n > size()) {
+        int zero = 0;
+        ((XC_s00ac_c140*)this)->FUN_00acb930(mVecEnd, n - size(), &zero);
+    } else {
+        ((VO*)this)->FUN_00acb7c0(mVecBegin + n, mVecEnd);
     }
-    ((VO*)v)->FUN_00acb7c0(b + n, e);
 }
 
 // 0x00accd70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00accd70/s00accd70.cpp

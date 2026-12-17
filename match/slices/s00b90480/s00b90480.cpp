@@ -151,15 +151,16 @@ void FUN_00b90560(int param_1, int param_2, int param_3)
 }
 
 // @ 0x00b906a0
-float FUN_00b906a0(float param_1, float param_2)
+float FUN_00b906a0(float minValue, float maxValue)
 {
-    // The retail code keeps the whole lerp in x87 double precision and only
-    // narrows when the value is returned; the two clamps compare doubles.
-    double d = ((double)param_2 - (double)param_1) * ((cRandomGlobal*)&DAT_016888e8)->RandomDouble() + (double)param_1;
-    if ((double)param_2 <= d)
-        return param_2;
-    if ((double)param_1 > d)
-        return param_1;
+    const double lo = minValue;
+    const double hi = maxValue;
+    const double r = ((cRandomGlobal*)&DAT_016888e8)->RandomDouble();
+    const double d = lo + (hi - lo) * r;
+    if (d >= hi)
+        return (float)hi;
+    if (d < lo)
+        return (float)lo;
     return (float)d;
 }
 
@@ -353,35 +354,39 @@ struct DistanceCompare {
     char FUN_00ac0730(int a, const int* b);   // 0x00ac0730 (thiscall, ret 8)
 };
 
-// @ 0x00b90b10
-void FUN_00b90b10(int param_1, int param_2, int param_3, int* param_4, DistanceCompare center)
-{
-    int iVar3;
-    while (iVar3 = param_3, param_2 < iVar3) {
-        param_3 = (iVar3 + -1) >> 1;
-        char cVar4 = center.FUN_00ac0730(*(int*)(param_1 + param_3 * 4), param_4);
-        if (cVar4 == '\0')
-            break;
-        int* piVar1 = *(int**)(param_1 + iVar3 * 4);
-        int* piVar2 = *(int**)(param_1 + param_3 * 4);
-        if (piVar2 != piVar1) {
-            if (piVar2 != 0)
-                ((void (__thiscall*)(int*))(*(void***)piVar2)[0xbc / 4])(piVar2);
-            *(int**)(param_1 + iVar3 * 4) = piVar2;
-            if (piVar1 != 0)
-                ((void (__thiscall*)(int*))(*(void***)piVar1)[0xc0 / 4])(piVar1);
+typedef void (__thiscall* RefFn_b90b10)(void*);
+inline void RefAdd_b90b10(void* o) { ((RefFn_b90b10)(*(void***)o)[0xbc / 4])(o); }
+inline void RefRelease_b90b10(void* o) { ((RefFn_b90b10)(*(void***)o)[0xc0 / 4])(o); }
+struct P_b90b10 {
+    void* p;
+    P_b90b10() : p(0) {}
+    P_b90b10(const P_b90b10& o) : p(o.p) { if (p) RefAdd_b90b10(p); }
+    P_b90b10& operator=(const P_b90b10& o) {
+        void* q = o.p;
+        void* old = p;
+        if (q != old) {
+            if (q) RefAdd_b90b10(q);
+            p = q;
+            if (old) RefRelease_b90b10(old);
         }
+        return *this;
     }
-    int* piVar1 = *(int**)(param_1 + iVar3 * 4);
-    if (param_4 != piVar1) {
-        if (param_4 != 0)
-            ((void (__thiscall*)(int*))(*(void***)param_4)[0xbc / 4])(param_4);
-        *(int**)(param_1 + iVar3 * 4) = param_4;
-        if (piVar1 != 0)
-            ((void (__thiscall*)(int*))(*(void***)piVar1)[0xc0 / 4])(piVar1);
+    ~P_b90b10() { if (p) RefRelease_b90b10(p); }
+};
+// @ 0x00b90b10
+void FUN_00b90b10(P_b90b10* first, int top, int hole, P_b90b10 value, DistanceCompare center)
+{
+    int parent = (hole - 1) >> 1;
+    while (hole > top) {
+        int* vv = (int*)value.p;
+        int* pp = (int*)first[parent].p;
+        if (!center.FUN_00ac0730((int)pp, vv))
+            break;
+        first[hole] = first[parent];
+        hole = parent;
+        parent = (hole - 1) >> 1;
     }
-    if (param_4 != 0)
-        ((void (__thiscall*)(int*))(*(void***)param_4)[0xc0 / 4])(param_4);
+    first[hole] = value;
 }
 
 // @ 0x00b90bd0

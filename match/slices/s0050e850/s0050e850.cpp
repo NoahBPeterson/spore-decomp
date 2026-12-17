@@ -165,6 +165,7 @@ struct Base100 {
 struct Elem100 : Base100 {
     float f58, f5c, f60;
     Elem100() : f58(0), f5c(0), f60(0) {}
+    Elem100(const Elem100& x) : Base100(x), f58(x.f58), f5c(x.f5c), f60(x.f60) {}
     Elem100& operator=(const Elem100& x);   // 0x0050f210
 };
 
@@ -220,6 +221,7 @@ struct Vec100 : VecBase {
     Elem100* EraseRange(Elem100* first, Elem100* last);   // 0x0050eca0
     void DoInsertValue(Elem100* position, const Elem100& value);  // 0x0050ed90
     Elem100* DoAllocate(uint32_t n);
+    void DoFree(Elem100* p, uint32_t n);
 };
 
 // 0x0050eca0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050eca0/s0050eca0.cpp
@@ -239,6 +241,37 @@ Elem100* Vec100::EraseRange(Elem100* first, Elem100* last)
     return first;
 }
 
+namespace v100_50ed90 {
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    ScratchSlots<2>();
+    CopyBackward100(first, last, dest);
+}
+template <typename T>
+inline T* UninitCopyBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialCopy = false;
+    T* result = UninitRelocateMove100(first, last, dest);
+    ScratchSlots<8>();
+    UninitRelocateCommit100(first, last, dest);
+    return result;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}  // namespace v100_50ed90
+inline void Vec100::DoFree(Elem100* p, uint32_t n)
+{
+    if (p && (p != mFixed))
+        v100_50ed90::FreeBlock(p, n * sizeof(Elem100));
+}
+
 // @ 0x0050ed90
 void Vec100::DoInsertValue(Elem100* position, const Elem100& value)
 {
@@ -246,24 +279,20 @@ void Vec100::DoInsertValue(Elem100* position, const Elem100& value)
         const Elem100* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        ::new (mpEnd) Elem100(*(mpEnd - 1));
-        CopyBackward100(position, mpEnd - 1, mpEnd);
+        ::new ((void*)mpEnd) Elem100(*(mpEnd - 1));
+        v100_50ed90::CopyBackward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Elem100* const pNewData = (Elem100*)Alloc100(&mAlloc, nNewSize * sizeof(Elem100), 4, 0);
+        Elem100* const pNewData = nNewSize ? (Elem100*)Alloc100(&mAlloc, nNewSize * sizeof(Elem100), 4, 0) : 0;
         Elem100* pNewEnd = UninitRelocate100(mpBegin, position, pNewData);
-        ::new (pNewEnd) Elem100(value);
-        Elem100* pNext = pNewEnd + 1;
-        Elem100* pMoved = UninitRelocateMove100(position, mpEnd, pNext);
-        UninitRelocateCommit100(position, mpEnd, pNext);
-        pNewEnd = pMoved;
-        if (mpBegin && mpBegin != mFixed) {
-            void* q = mpBegin;
-            EASTL_allocator_deallocate(q);
-        }
+        ::new ((void*)pNewEnd) Elem100(value);
+        ++pNewEnd;
+        v100_50ed90::ScratchSlots<15>();
+        pNewEnd = v100_50ed90::UninitCopyBack(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

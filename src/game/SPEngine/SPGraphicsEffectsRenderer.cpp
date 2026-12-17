@@ -2559,8 +2559,8 @@ void ShaderHost::SetMode(int mode, int value)
 // @ 0x006e6b70
 void ShaderHost::SetParams(int a, int b, char c1, char c2, char c3)
 {
-    *(int*)((char*)this + 0x1f8) = a;
     *(char*)((char*)this + 0x1f4) = 1;
+    *(int*)((char*)this + 0x1f8) = a;
     *(int*)((char*)this + 0x1fc) = b;
     *(int*)((char*)this + 0x200) = 0;
     if (c1 != 0) {
@@ -3100,18 +3100,17 @@ void Host3::Method7dd0(int index, float* v, float w)
 // @ 0x006e7ed0
 void Host3::Method7ed0(int index, uint32_t* v, float w)
 {
-    if (index < 0)
-        return;
-    int count = (int)((char*)m178 - (char*)m174) / 0x70;
-    if (index >= count)
-        return;
-    _ReadWriteBarrier();
-    uint32_t v0 = v[0];
-    char* e = (char*)m174 + index * 0x70;
-    *(uint32_t*)(e + 0x4c) = v0;
-    *(uint32_t*)(e + 0x50) = v[1];
-    *(uint32_t*)(e + 0x54) = v[2];
-    *(float*)(e + 0x58) = w;
+    if (index >= 0) {
+        int n = ((char*)m178 - (char*)m174) / 0x70;
+        _ReadWriteBarrier();
+        if (index < n) {
+            char* e = (char*)m174 + index * 0x70;
+            *(uint32_t*)(e + 0x4c) = v[0];
+            *(uint32_t*)(e + 0x50) = v[1];
+            *(uint32_t*)(e + 0x54) = v[2];
+            *(float*)(e + 0x58) = w;
+        }
+    }
 }
 
 // @ 0x006e7f30

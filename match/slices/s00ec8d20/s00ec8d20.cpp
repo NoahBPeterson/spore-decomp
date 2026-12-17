@@ -542,8 +542,7 @@ void FUN_00ec98d0(void)
             int cur = *it;
             key = cur;
             int* a = ((TreeFind*)((char*)g_16c757c + 0x34))->FUN_00ec9530(&key);
-            int* b = ((TreeFind*)((char*)g_16c757c + 0x18))->FUN_00ec9530(&key);
-            FUN_00ec88e0(cur, b, a);
+            FUN_00ec88e0(cur, ((TreeFind*)((char*)g_16c757c + 0x18))->FUN_00ec9530(&key), a);
             int* c = ((TreeFind2*)((char*)g_16c757c + 0x50))->FUN_00ec9820(&key);
             FUN_00ec8970(cur, c);
             for (int* q = (int*)c[0]; q != (int*)c[1]; ++q) {

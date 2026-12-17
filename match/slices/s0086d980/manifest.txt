@@ -1,2 +1,5 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s0086d980/s0086d980.cpp  FUN_0086d980  0086d980  /O2 /MD /Gy /TP /EHsc
+slices/s0086d980/oss_pngrtran.cpp  _png_read_transform_info  0086d990  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086d980/oss_pngrtran.cpp  _png_do_unpack  0086db50  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0086d980/oss_pngrtran.cpp  _png_do_unshift  0086dc90  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

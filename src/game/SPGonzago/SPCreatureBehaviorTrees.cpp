@@ -2094,7 +2094,6 @@ CreatureModeStrategy* FUN_00d38840();                             // 0x00d38840
 // ---- items of slice s00da3b90 end
 
 // ---- items of slice s00d9fb20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void** FUN_00d9f660(void** first, void** last, void* pivot);
 extern "C" void  FUN_00e31160(int);               // 0x00e31160
 extern "C" char* gPoolBase;                       // [0x15935a8]
 extern "C" float gDAT_1485378;                    // 0.0f
@@ -2104,7 +2103,10 @@ extern "C" float gDAT_158131c = 0.0f;                                   // 0x015
 extern const char g_13ebb38[];                                     // 0x013ebb38 EASTL allocator.h path
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-struct Cmp3 { float a, b, c; };      // 12-byte by-value sort predicate
+struct Cmp3 {
+    float a, b, c;
+    Cmp3(const Cmp3& x) : a(x.a), b(x.b), c(x.c) {}
+};      // 12-byte by-value sort predicate
 extern "C" void  FUN_00d9d8d0(void** out, GlyphLayoutInfo* a, GlyphLayoutInfo* b, GlyphLayoutInfo* c,
                               GlyphLayoutInfo* d);
 extern "C" void  FUN_00d9d940(GlyphLayoutInfo* dst, unsigned n, const GlyphLayoutInfo* src,
@@ -2115,7 +2117,8 @@ extern "C" GlyphLayoutInfo* FUN_00898f90(GlyphLayoutInfo* first, GlyphLayoutInfo
                                          GlyphLayoutInfo* dst);
 extern "C" void  FUN_00898520(GlyphLayoutInfo* first, GlyphLayoutInfo* last,
                              const GlyphLayoutInfo* value);
-extern "C" void** FUN_00d9b840(void** first, void** mid, void** last, Cmp3 c1, Cmp3 c2);
+extern "C" void** FUN_00d9f660(void** first, void** last, void* pivot, Cmp3 cmp);
+extern "C" void** FUN_00d9b840(void** first, void** mid, void** last, Cmp3 cmp);
 extern "C" void  FUN_00d9f6f0(void** first, void** last, void** last2, Cmp3 cmp);
 struct GlyphVec {
     GlyphLayoutInfo* mpBegin;    // +0x00
@@ -2852,73 +2855,74 @@ void cSocialBandPool::ReleaseObject(uint32_t nIndex)
         mnTailIndex = ((::S*)this)->FUN_00d9d840(nIndex);
 }
 
+void Fd9ec20(int* first, int* last, CompareFn cmp); // 0x00d9ec20, the old view for the callers
+struct CreatureV3 {
+    float x, y, z;
+    CreatureV3(const CreatureV3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// a 32-byte record: a 4-byte key and seven floats (memberwise copy, block assignment)
+struct CreatureRec {
+    unsigned int mKey;
+    CreatureV3 mA;
+    CreatureV3 mB;
+    float mC;
+};
+typedef bool (*CreatureCmp)(const CreatureRec& a, const CreatureRec& b);
 // @ 0x00d9ec20
-void Fd9ec20(int* first, int* last, CompareFn cmp)
+void InsertionSort_d9ec20(CreatureRec* first, CreatureRec* last, CreatureCmp compare)
 {
-    if (first == last)
-        return;
-    int* cur = first + 8;
-    if (cur == last)
-        return;
-    do {
-        int tmp[8];
-        for (int i = 0; i < 8; ++i)
-            tmp[i] = cur[i];
-        int* p = cur;
-        while (p != first) {
-            int* prev = p - 8;
-            if (!cmp(tmp, prev))
-                break;
-            for (int i = 0; i < 8; ++i)
-                p[i] = prev[i];
-            p = prev;
+    // eastl::insertion_sort
+    if (first != last) {
+        CreatureRec *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const CreatureRec temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        for (int i = 0; i < 8; ++i)
-            p[i] = tmp[i];
-        cur += 8;
-    } while (cur != last);
+    }
 }
 
+void Fd9ed10(int* first, int* last, CompareFn cmp); // 0x00d9ed10, the old view for the callers
 // @ 0x00d9ed10
-void Fd9ed10(int* first, int* last, CompareFn cmp)
+void InsertionSortSimple_d9ed10(CreatureRec* first, CreatureRec* last, CreatureCmp compare)
 {
-    if (first == last)
-        return;
-    int* cur = first;
-    do {
-        int tmp[8];
-        for (int i = 0; i < 8; ++i)
-            tmp[i] = cur[i];
-        int* p = cur;
-        int* prev = p - 8;
-        bool more = cmp(tmp, prev);
-        while (more) {
-            for (int i = 0; i < 8; ++i)
-                p[i] = prev[i];
-            p = prev;
-            prev = p - 8;
-            more = cmp(tmp, prev);
-        }
-        for (int i = 0; i < 8; ++i)
-            p[i] = tmp[i];
-        cur += 8;
-    } while (cur + 5 != last);
+    // eastl::insertion_sort_simple (unguarded)
+    for (CreatureRec* current = first; current != last; ++current) {
+        CreatureRec* end = current;
+        CreatureRec* prev = current;
+        const CreatureRec temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
 }
+
+struct CreatureHeapEntry {
+    int id;
+    Vector3 position;
+    Vector3 direction;
+    float weight;
+    CreatureHeapEntry(const CreatureHeapEntry& other)
+        : id(other.id), position(other.position), direction(other.direction), weight(other.weight) {}
+};
+
+void FUN_00d9d9a0(CreatureHeapEntry* first, int top, int count, int hole,
+                  CreatureHeapEntry value, CompareFn compare);
 
 // @ 0x00d9edf0
 void Fd9edf0(int* first, int* last, CompareFn cmp)
 {
-    int n = (last - first) >> 5;
-    if (n < 2)
-        return;
-    int hole = ((n - 2) >> 1) + 1;
-    int* e = (int*)((char*)first + (hole - 1) * 0x20 + 0x20);
-    do {
-        --hole;
-        Fd9d9a0(first, hole, n, hole, e[-0xb], e[-0xa], e[-9], e[-8],
-                 e[-7], e[-6], e[-5], e[-4], cmp);
-        e -= 8;
-    } while (hole != 0);
+    CreatureHeapEntry* entries = reinterpret_cast<CreatureHeapEntry*>(first);
+    int count = reinterpret_cast<CreatureHeapEntry*>(last) - entries;
+    if (count >= 2) {
+        int parent = ((count - 2) >> 1) + 1;
+        do {
+            --parent;
+            FUN_00d9d9a0(entries, parent, count, parent, entries[parent], cmp);
+        } while (parent != 0);
+    }
 }
 
 // @ 0x00d9ee70
@@ -3299,12 +3303,9 @@ void GlyphVec::insert(GlyphLayoutInfo* position, unsigned n, const GlyphLayoutIn
 // @ 0x00d9fd00
 void __cdecl FUN_00d9fd00(void** first, void** last, int depth, Cmp3 cmp)
 {
-    while (((int)((char*)last - (char*)first) & ~3) > 0x70 && depth > 0) {
-        void* pivot = *FUN_00d9b840(
-            first, first + ((((char*)last - (char*)first) >> 2) / 2), last - 1, cmp, cmp);
-        void** cut = (void**)FUN_00d9f660(first, last, pivot);
-        --depth;
-        FUN_00d9fd00(cut, last, depth, cmp);
+    while (last - first > 28 && depth > 0) {
+        void** cut = FUN_00d9f660(first, last, *FUN_00d9b840(first, first + (last - first) / 2, last - 1, cmp), cmp);
+        FUN_00d9fd00(cut, last, --depth, cmp);
         last = cut;
     }
     if (depth == 0)

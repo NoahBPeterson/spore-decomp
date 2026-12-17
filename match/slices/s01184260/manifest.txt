@@ -1,2 +1,7 @@
 # source  symbol  va  flags
 slices/s01184260/s01184260.cpp  _FUN_01184260  01184260  /O2 /MD /Gy /EHsc /TP
+slices/s01184260/oss_buffer.cpp  _BUF_MEM_grow  011847f0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01184260/oss_buffer.cpp  _BUF_MEM_grow_clean  011848a0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01184260/oss_ex_data.cpp  _int_new_ex_data  011843b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01184260/oss_ex_data.cpp  _int_dup_ex_data  011844e0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01184260/oss_ex_data.cpp  _int_free_ex_data  01184640  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

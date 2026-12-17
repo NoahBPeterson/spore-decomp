@@ -1071,15 +1071,11 @@ EA::UTFWinControls::Paragraph* __cdecl EA::UTFWinControls::ParagraphCopyBackward
     return destEnd;
 }
 
+static inline void SetRectLTRB(EA::RectT<float>& dst, float l, float t, float r, float b);
 // @ 0x00989870
 void EA::UTFWinControls::WinTextEdit::CalculateVisibleArea()
 {
-    float w = mArea.mRight - mArea.mLeft;
-    float h = mArea.mBottom - mArea.mTop;
-    mVisibleArea.mRight = w;
-    mVisibleArea.mLeft = 0.0f;
-    mVisibleArea.mBottom = h;
-    mVisibleArea.mTop = 0.0f;
+    SetRectLTRB(mVisibleArea, 0.0f, 0.0f, mArea.mRight - mArea.mLeft, mArea.mBottom - mArea.mTop);
     mVisibleArea.mLeft += mBorders.mLeft;
     mVisibleArea.mTop += mBorders.mTop;
     mVisibleArea.mRight -= mBorders.mRight;
@@ -1088,11 +1084,20 @@ void EA::UTFWinControls::WinTextEdit::CalculateVisibleArea()
         mVisibleArea.mRight -= mScroll.mScrollbars[1].prefWidth;
     if (IsScrollbarVisible(kScrollbarHorizontal))
         mVisibleArea.mBottom -= mScroll.mScrollbars[0].prefHeight;
-    if (mVisibleArea.mRight < mVisibleArea.mLeft || mVisibleArea.mBottom < mVisibleArea.mTop) {
-        mVisibleArea.mRight = mVisibleArea.mLeft;
-        mVisibleArea.mBottom = mVisibleArea.mTop;
-    }
+    if (mVisibleArea.mRight >= mVisibleArea.mLeft && mVisibleArea.mBottom >= mVisibleArea.mTop)
+        return;
+    _ReadWriteBarrier();
+    mVisibleArea.mRight = mVisibleArea.mLeft;
+    mVisibleArea.mBottom = mVisibleArea.mTop;
 }
+static inline void SetRectLTRB(EA::RectT<float>& dst, float l, float t, float r, float b)
+{
+    dst.mLeft = l;
+    dst.mTop = t;
+    dst.mRight = r;
+    dst.mBottom = b;
+}
+
 
 // @ 0x009899b0
 void EA::UTFWinControls::WinTextEdit::NotifyTextChanged()
@@ -1951,29 +1956,30 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
 void eastl::DequePtrBase::DoReallocPtrArray(unsigned nAdditionalCapacity, Side allocationSide)
 {
     const unsigned nUsedPtrCount = static_cast<unsigned>(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
-    const unsigned nUsedPtrSpace = nUsedPtrCount * sizeof(void*);
+    const unsigned nNeed = nUsedPtrCount + nAdditionalCapacity;
     void*** pPtrArrayBegin;
-
-    if (!(mnPtrArraySize > (nUsedPtrCount + nAdditionalCapacity) * 2)) {
+    if (mnPtrArraySize <= nNeed * 2) {
         const unsigned nNewPtrArraySize = mnPtrArraySize + max_alt(mnPtrArraySize, nAdditionalCapacity) + 2;
         void*** const pNewPtrArray = static_cast<void***>(operator new[](
             nNewPtrArraySize * sizeof(void*), "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
-        pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) +
-                         ((allocationSide == kSideFront) ? nAdditionalCapacity : 0);
-        if (mpPtrArray)
-            memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, nUsedPtrSpace);
+        void*** pBegin = mItBegin.mpCurrentArrayPtr;
+        void*** pOld = mpPtrArray;
+        int nFront = ((char*)pBegin - (char*)pOld) >> 2;
+        pPtrArrayBegin = pNewPtrArray + (nFront + ((allocationSide == kSideFront) ? nAdditionalCapacity : 0));
+        if (pOld)
+            memcpy(pPtrArrayBegin, pBegin, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)pBegin) + sizeof(void*));
         if (mpPtrArray)
             operator delete[](mpPtrArray);
         mpPtrArray = pNewPtrArray;
         mnPtrArraySize = nNewPtrArraySize;
     } else {
-        pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - (nUsedPtrCount + nAdditionalCapacity)) / 2) +
-                         ((allocationSide == kSideFront) ? nAdditionalCapacity : 0);
+        pPtrArrayBegin = mpPtrArray + (((mnPtrArraySize - nNeed) >> 1) + ((allocationSide == kSideFront) ? nAdditionalCapacity : 0));
         if (pPtrArrayBegin < mItBegin.mpCurrentArrayPtr)
-            memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, nUsedPtrSpace);
+            memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*));
         else
-            memmove(pPtrArrayBegin + nUsedPtrCount - (nUsedPtrSpace >> 2), mItBegin.mpCurrentArrayPtr, nUsedPtrSpace);
+            memmove(pPtrArrayBegin + (nUsedPtrCount - ((((int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr)) + (int)sizeof(void*)) >> 2)),
+                    mItBegin.mpCurrentArrayPtr, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*));
     }
     static_cast<DequePtrIter&>(mItBegin).SetSubarray(pPtrArrayBegin);
     static_cast<DequePtrIter&>(mItEnd).SetSubarray(pPtrArrayBegin + nUsedPtrCount - 1);

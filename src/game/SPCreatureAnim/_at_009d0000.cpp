@@ -1465,19 +1465,19 @@ float nSPCreatureAnimDynamics::getMaxBoneValue() const
 // @ 0x009d0db0
 float nSPCreatureAnimDynamics::getMinBoneValue() const
 {
-    int n = (int)(m_activeBonesEnd - m_activeBones);
     float best = g_animSentinel_014479b4;
+    // The original reloads the active-bone range for the loop; keeping two separate
+    // range expressions reproduces its loads of +0xbc / +0xc0 (see getMaxBoneValue).
+    int count = (int)(m_activeBonesEnd - m_activeBones);
+    int n = (int)(m_activeBonesEnd - m_activeBones);
+    (void)count;
     for (int i = 0; i < n; i++)
     {
         const AnimBone* bone = &m_skeleton->m_bones[m_activeBones[i]];
-        float v = bone->m_fieldAC;
-        if (v < best)
-            best = v;
+        if (bone->m_fieldAC < best)
+            best = bone->m_fieldAC;
     }
-    const float* p = &best;
-    if (g_animEpsilon_014479b0 > best)
-        p = &g_animEpsilon_014479b0;
-    return *p;
+    return hkMax2(g_animEpsilon_014479b0, best);
 }
 
 // @ 0x009d0ee0
@@ -2046,24 +2046,24 @@ float Layout::MinThickness(Vec3 v)
     if (len != 0.0f)
     {
         float inv = 1.0f / len;
-        dy = inv * dy;
         dx = inv * dx;
+        dy = inv * dy;
     }
 
     int n = (int)(ie - ib);
+    _ReadWriteBarrier();
     if (n > 0)
     {
         Atlas*   a    = f48;
+        uint8_t* base = a->base;
         int32_t* p    = ib;
+        float    lens = (dy * 1.0f) * (dy * 1.0f) + dx * dx;
         int      cnt  = n;
-        float    lens = dy * dy + dx * dx;
         do
         {
-            uint8_t* e = EntryOf(a, *p);
-            float    r;
-            if (lens <= g_tiny)
-                r = g_eps;
-            else
+            uint8_t* e = base + *p * 0x108;
+            float    r = g_eps;
+            if (lens > g_tiny)
             {
                 float ac = *(float*)(e + 0xac);
                 float u  = ac * dx;
@@ -2071,12 +2071,14 @@ float Layout::MinThickness(Vec3 v)
                 float w  = a8 * dy;
                 r = (a8 / sqrtf(w * w + u * u)) * ac;
             }
+            else
+                r = g_eps;
             if (r < best)
                 best = r;
             ++p;
         } while (--cnt != 0);
     }
-    return (g_eps > best) ? g_eps : best;
+    return *((n > 0 && g_eps > best) ? &g_eps : &best);
 }
 
 // @ 0x009d2700
@@ -3389,10 +3391,16 @@ Item* __stdcall AllocCopyItems(u32 n, Item* first, Item* last)
 // @ 0x009d86c0
 ItemVec* ItemVec::CopyInit(ItemVec* src)
 {
-    ((Vec38*)this)->DoAllocate(src->e - src->b, &src->alloc);
-    UninitCopyOut((Item**)&src, src->b, src->e, b, (u32)src);
-    e = (Item*)src;
-    return this;
+    ItemVec* self = this;
+    ((Vec38*)self)->DoAllocate(src->e - src->b, &src->alloc);
+    void* out;
+    struct Tag { Tag() {} };
+    struct Iter { void* p; Iter(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))UninitCopyOut;
+    fn(&out, Iter(src->b), Iter(src->e), Iter(self->b), Tag());
+    self->e = (Item*)out;
+    return self;
 }
 
 // @ 0x009d8720
@@ -3416,15 +3424,39 @@ Gait::Gait(const Gait& o)
 // @ 0x009d8980
 void merge_by_subcount(Step* f1, Step* l1, Step* f2, Step* l2, Step* out, GaitCmp1 cmp)
 {
+    struct Sz { static inline u32 size(const StepSub& s) { return (u32)(s.end - s.begin); } };
+    struct TailV {
+        float        a, b, c;
+        unsigned char d;
+        unsigned char pad[3];
+        float        e0, e1, e2, e3;
+        TailV& operator=(const TailV& o)
+        {
+            a = o.a; b = o.b; c = o.c; d = o.d;
+            e0 = o.e0; e1 = o.e1; e2 = o.e2; e3 = o.e3;
+            return *this;
+        }
+    };
+    struct StepV {
+        void*   obj;
+        StepSub sub;
+        unsigned u;
+        TailV   t;
+        StepV& operator=(const StepV& o)
+        {
+            obj = o.obj;
+            sub = o.sub;
+            t = o.t;
+            return *this;
+        }
+    };
     while (f1 != l1 && f2 != l2) {
-        u32 c1 = (u32)(f1->sub.end - f1->sub.begin);
-        u32 c2 = (u32)(f2->sub.end - f2->sub.begin);
-        if (c2 <= c1) {
-            *out = *f1;
-            ++f1;
-        } else {
-            *out = *f2;
+        if (Sz::size(f2->sub) > Sz::size(f1->sub)) {
+            *(StepV*)out = *(StepV*)f2;
             ++f2;
+        } else {
+            *(StepV*)out = *(StepV*)f1;
+            ++f1;
         }
         ++out;
     }
@@ -3435,15 +3467,40 @@ void merge_by_subcount(Step* f1, Step* l1, Step* f2, Step* l2, Step* out, GaitCm
 // @ 0x009d8ab0
 void merge_by_key(Step* f1, Step* l1, Step* f2, Step* l2, Step* out, GaitCmp2 cmp)
 {
+    struct TailV {
+        float        a, b, c;
+        unsigned char d;
+        unsigned char pad[3];
+        float        e0, e1, e2, e3;
+        TailV& operator=(const TailV& o)
+        {
+            a = o.a; b = o.b; c = o.c; d = o.d;
+            e0 = o.e0; e1 = o.e1; e2 = o.e2; e3 = o.e3;
+            return *this;
+        }
+    };
+    struct StepV {
+        void*   obj;
+        StepSub sub;
+        unsigned u;
+        TailV   t;
+        StepV& operator=(const StepV& o)
+        {
+            obj = o.obj;
+            sub = o.sub;
+            t = o.t;
+            return *this;
+        }
+    };
     while (f1 != l1 && f2 != l2) {
-        float k2 = *(float*)((char*)f2->obj + 0x110);
-        float k1 = *(float*)((char*)f1->obj + 0x110);
-        if (k2 <= k1) {
-            *out = *f1;
-            ++f1;
-        } else {
-            *out = *f2;
+        float k2 = *(float*)((char*)*(void* const*)f2->obj + 0x110);
+        float k1 = *(float*)((char*)*(void* const*)f1->obj + 0x110);
+        if (k2 > k1) {
+            *(StepV*)out = *(StepV*)f2;
             ++f2;
+        } else {
+            *(StepV*)out = *(StepV*)f1;
+            ++f1;
         }
         ++out;
     }
@@ -4044,12 +4101,40 @@ Elem_009da860* FUN_009da860(Elem_009da860* first, Elem_009da860* last, Elem_009d
 // @ 0x009da980
 void FUN_009da980(Elem* first, Elem* middle, Elem* last, Compare cmp)
 {
+    // Elem's layout as the inlined element destructor sees it: a record vector at +0x4c whose 0x38-byte
+    // records each hold a counted buffer at +4, and a counted float vector at +0xbc.
+    struct T {
+        u32 w0[4];
+        float wf[14];
+        void* owner;
+        ItemVec_s009d_9620 items;
+        u32 itemsPad;
+        float w1[22];
+        u32 hw;
+        FloatVec_s009d_9620 idx;
+        float w2[13];
+        T(const Elem& o) { ::new ((void*)this) Elem(o); }
+        __forceinline ~T()
+        {
+            FreeArr(idx.b);
+            Item_s009d_9620* b = items.b;
+            Item_s009d_9620* e = items.e;
+            _ReadWriteBarrier();
+            if (b < e) {
+                u32** p = &b->v.b;
+                Item_s009d_9620* f = b;
+                for (; f < e; ++f, p += sizeof(Item_s009d_9620) / sizeof(u32*))
+                    FreeArr(*p);
+            }
+            FreeArr(b);
+        }
+    };
     FUN_009da6c0(first, middle, cmp);
     for (Elem* i = middle; i < last; ++i) {
         if (cmp.CmpA(*i, *first)) {
-            Elem temp(*i);
+            T temp(*i);
             *i = *first;
-            FUN_009da170(first, 0, (int)((char*)middle - (char*)first) / 0x104, 0, temp, cmp);
+            FUN_009da170(first, 0, (int)((char*)middle - (char*)first) / 0x104, 0, *(Elem*)&temp, cmp);
         }
     }
     FUN_009da730(first, middle, cmp);
@@ -4074,12 +4159,40 @@ Elem_009da860* FUN_009dab00(Elem_009da860* first, Elem_009da860* last, Elem_009d
 // @ 0x009dac20
 void FUN_009dac20(Elem* first, Elem* middle, Elem* last, Compare cmp)
 {
+    // Elem's layout as the inlined element destructor sees it: a record vector at +0x4c whose 0x38-byte
+    // records each hold a counted buffer at +4, and a counted float vector at +0xbc.
+    struct T {
+        u32 w0[4];
+        float wf[14];
+        void* owner;
+        ItemVec_s009d_9620 items;
+        u32 itemsPad;
+        float w1[22];
+        u32 hw;
+        FloatVec_s009d_9620 idx;
+        float w2[13];
+        T(const Elem& o) { ::new ((void*)this) Elem(o); }
+        __forceinline ~T()
+        {
+            FreeArr(idx.b);
+            Item_s009d_9620* b = items.b;
+            Item_s009d_9620* e = items.e;
+            _ReadWriteBarrier();
+            if (b < e) {
+                u32** p = &b->v.b;
+                Item_s009d_9620* f = b;
+                for (; f < e; ++f, p += sizeof(Item_s009d_9620) / sizeof(u32*))
+                    FreeArr(*p);
+            }
+            FreeArr(b);
+        }
+    };
     FUN_009da790(first, middle, cmp);
     for (Elem* i = middle; i < last; ++i) {
         if (cmp.CmpB(*i, *first)) {
-            Elem temp(*i);
+            T temp(*i);
             *i = *first;
-            FUN_009da2d0(first, 0, (int)((char*)middle - (char*)first) / 0x104, 0, temp, cmp);
+            FUN_009da2d0(first, 0, (int)((char*)middle - (char*)first) / 0x104, 0, *(Elem*)&temp, cmp);
         }
     }
     FUN_009da800(first, middle, cmp);
@@ -4111,19 +4224,22 @@ void FUN_009dafd0(Elem* first, Elem* last, int depth, Compare cmp)
         FUN_009dac20(first, last, last, cmp);
 }
 
+template <typename Size>
+inline Size SortLog2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
 // @ 0x009db0b0
 extern "C" void FUN_009db0b0(Elem* first, Elem* last, Compare cmp) throw(...)
 {
     if (first != last) {
-        int n = (int)((char*)last - (char*)first) / 0x104;
-        int i = n;
-        int depth = 0;
-        while (i != 0) {
-            i >>= 1;
-            ++depth;
-        }
-        FUN_009daef0(first, last, depth * 2 - 2, cmp);
-        if (n > 0x1c) {
+
+        FUN_009daef0(first, last, 2 * SortLog2(last - first), cmp);
+        if (last - first > 0x1c) {
             FUN_009d9840(first, (Elem*)((char*)first + 0x1c70), cmp);
             FUN_009d9970((Elem*)((char*)first + 0x1c70), last, cmp);
         } else {
@@ -4136,15 +4252,8 @@ extern "C" void FUN_009db0b0(Elem* first, Elem* last, Compare cmp) throw(...)
 extern "C" void FUN_009db140(Elem* first, Elem* last, Compare cmp) throw(...)
 {
     if (first != last) {
-        int n = (int)((char*)last - (char*)first) / 0x104;
-        int i = n;
-        int depth = 0;
-        while (i != 0) {
-            i >>= 1;
-            ++depth;
-        }
-        FUN_009dafd0(first, last, depth * 2 - 2, cmp);
-        if (n > 0x1c) {
+        FUN_009dafd0(first, last, 2 * SortLog2(last - first), cmp);
+        if ((last - first) > 0x1c) {
             FUN_009d9a90(first, (Elem*)((char*)first + 0x1c70), cmp);
             FUN_009d9bc0((Elem*)((char*)first + 0x1c70), last, cmp);
         } else {
@@ -4389,18 +4498,24 @@ nSPCreatureAnim::gait_record_static_data* nSPCreatureAnim::gait_record::Set(gait
 void Blend9::All(const Blend9* a, float t, const Blend9* b)
 {
     float inv = 1.0f - t;
-    v[0] = a->v[0] * inv + b->v[0] * t;
-    v[1] = a->v[1] * inv + b->v[1] * t;
-    v[2] = a->v[2] * inv + b->v[2] * t;
-    float* d = &r[0][0];
-    const float* pa = &a->r[0][0];
-    const float* pb = &b->r[0][0];
-    for (int i = 3; i != 0; --i) {
-        d[0] = pa[0] * inv + pb[0] * t;
-        d[1] = pa[1] * inv + pb[1] * t;
-        d += 4;
-        pa += 4;
-        pb += 4;
+    struct Blend {
+        struct V2 { float x, y; };
+        struct V3 { V2 xy; float z; };
+        static inline V2 Scale(const V2& a, float s) { V2 r; r.x = a.x * s; r.y = a.y * s; return r; }
+        static inline V2 Add(const V2& p, const V2& q) { V2 r; r.x = p.x + q.x; r.y = p.y + q.y; return r; }
+        static inline V3 Scale(const V3& a, float s) { V3 r; r.xy.x = a.xy.x * s; r.xy.y = a.xy.y * s; r.z = a.z * s; return r; }
+    };
+    Blend::V3 pb = Blend::Scale((const Blend::V3&)b->v[0], t);
+    Blend::V2 pa = Blend::Scale(((const Blend::V3&)a->v[0]).xy, inv);
+    Blend::V2 rr = Blend::Add(pa, pb.xy);
+    float z = ((const Blend::V3&)a->v[0]).z * inv;
+    z += pb.z;
+    v[0] = rr.x;
+    v[1] = rr.y;
+    v[2] = z;
+    for (int i = 0; i != 3; ++i) {
+        r[i][0] = a->r[i][0] * (1.0f - t) + b->r[i][0] * t;
+        r[i][1] = a->r[i][1] * (1.0f - t) + b->r[i][1] * t;
     }
 }
 

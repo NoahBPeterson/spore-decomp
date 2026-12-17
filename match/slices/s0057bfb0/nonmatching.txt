@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 0057c590  233  skin->mpMesh is reloaded instead of kept in eax; model pointer lands in ecx instead of edi
-0057c770  231  element/attribute short-circuit chain and stack slots of the string temporaries differ; equiv: UNSUPPORTED (unresolved refs: operator delete[], sbWriteType, AllocateSelf)
-0057c940  231  element/attribute short-circuit chain and stack slots of the string temporaries differ; equiv: UNSUPPORTED (unresolved refs: operator delete[], sbWriteType, AllocateSelf)

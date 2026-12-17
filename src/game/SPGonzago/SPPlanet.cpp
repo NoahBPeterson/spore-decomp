@@ -1,4 +1,5 @@
 #include "sort_heap_by_position.h"
+#include "write_container.h"
 #include "vector_copy.h"
 // src/game/SPGonzago/SPPlanet.cpp -- migrated from slice(s) s00c6f6e0, s00b0b3d0, s00b0a590, s00b08670, s00b07980, s00b06e10, s00b05980, s00b03820, s0134f690, s01315a50, s00c73cb0, s00c72c60, s00b0c190, s00b09570, s00b047b0, s00b02830, s00b01690, s00b00520, s00afef10, s00ac0180 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPPlanet.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -2332,7 +2333,6 @@ struct BigElem80 {
 };
 void  __cdecl FUN_00b02930(void*, int, int, int, void*, HeapPos);
 void  __cdecl FUN_00b02a40(void*, int, int, int, void*, HeapPos);
-void  __cdecl FUN_00ac8050_ish(void* a, const char* b, int c);      // per-node visitor
 void  __cdecl FUN_00921880(void* node, void* head);                 // eastl::RBTreeErase
 struct VecRangeAssign {
     void Assign(int n, void* src);  // 0x00ac20d0: vector range assign, this in ecx, ret 8
@@ -6060,29 +6060,15 @@ void* RedBlackTree::Find(uint32* key)
     return r;
 }
 
-// @ 0x00b03fd0
-void __cdecl walk_tree_dump(void* tree, const char* label)
-{
-    void* first = *(void**)tree;
-    int   ok    = 1;
-    void* guard = 0;
-    (void)guard;
-    if (first != *(void**)((char*)tree + 4)) {
-        FUN_00ac8050_ish(tree, label, 0);
-    }
-    (void)ok;
-}
+// @ 0x00b03fd0 ??$WriteVector@U?$List@U?$Object@U?$Record@$0IA@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$0IA@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<Object<Record<128> > > >(Writer*, const char*, const List<Object<Record<128> > >::Vector*);
+}  // namespace ContainerWriter
 
-// @ 0x00b04120
-void __cdecl walk_tree_dump2(void* tree, const char* label)
-{
-    void* first = *(void**)tree;
-    int   ok    = 1;
-    if (first != *(void**)((char*)tree + 4)) {
-        FUN_00ac8050_ish(tree, label, 0);
-    }
-    (void)ok;
-}
+// @ 0x00b04120 ??$WriteVector@U?$Map@IU?$Object@U?$AlignedRecord@$0BJKA@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@IU?$AlignedRecord@$0BJKA@@ContainerWriter@@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, Object<AlignedRecord<6560> > > >(Writer*, const char*, const Map<unsigned, Object<AlignedRecord<6560> > >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00b04270
 template <int N>

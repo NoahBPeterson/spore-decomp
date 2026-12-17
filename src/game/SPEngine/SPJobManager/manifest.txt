@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPJobManager.cpp  ?GetHighestBitPowerOf2@EA@@YAII@Z  0068f450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?RunJob@cJobManagerExt@@QAEXPAUMutexScopedLock@@PAVcJobThread@SP@@PAVcJobData@4@@Z  00691d30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Reset@ClsF4A0@@QAEXXZ  0068f4a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Acquire@ClsF540@@QAEXXZ  0068f540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Release@ClsF540@@QAEXXZ  0068f560  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -27,3 +28,5 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?DestroyJobThread@cJobManager@SP@@UAEXPAVcJobThread@2@@Z  00692430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FailJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?RunUnderLock@cJobManagerExt@@QAE_NPAUMutexScopedLock@@PAVcJobThread@SP@@PAUTimeBudget@@_N@Z  00691f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?DoRehash@ProfHashTable@@QAEXI@Z  0068fad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ??0?$FixedHashMap@$0CA@$07$0CB@U?$HashTable@$0CA@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00691400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

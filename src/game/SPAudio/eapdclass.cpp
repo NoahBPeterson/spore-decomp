@@ -593,7 +593,7 @@ namespace EA { namespace Audio { namespace Eapd {
 extern "C" void class_addfloat(void* x, float f) throw(...)
 {
     t_pd* px = (t_pd*)x;
-    t_class* c = *px;
+    t_class* __restrict c = *px;
     t_atom at;
     if (c->c_listmethod != pd_defaultlist) {
         at.a_type = A_FLOAT;

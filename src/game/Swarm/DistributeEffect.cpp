@@ -994,8 +994,8 @@ void cDistributeSimulator::UpdateDecal(float dt, float blend, cComponentStats* s
 // @ 0x00a88220
 __int64 cDistributeEffect::GetResourceID()
 {
-    uint32_t a = mOverrideIDLo;
     uint32_t b = mOverrideIDHi;
+    uint32_t a = mOverrideIDLo;
     if ((a & b) == ~0u) {
         cDistributeDescription* d = mDesc;
         a = d->mDrawInfo.mResourceIDLo;
@@ -2114,10 +2114,19 @@ void cSurfaceRecVector::Destroy()
 
 // @ 0x00a8c480
 namespace EA { namespace Swarm {
-void cDistributeSampleVector::CopyInit(const cDistributeSampleVector& src)
+typedef void* (__thiscall *VecDoAllocateFn_a8c480)(void*, unsigned, const void*);
+cDistributeSampleVector* cDistributeSampleVector::CopyInit(const cDistributeSampleVector& src)
 {
-    VectorDoAllocate(this, src.size(), &src.mAllocatorSlot);
-    UninitCopySamplesToOut(&mpEnd, src.mpBegin, src.mpEnd, mpBegin, &src.mAllocatorSlot);
+    cDistributeSampleVector* self = this;
+    ((VecDoAllocateFn_a8c480)VectorDoAllocate)(self, src.size(), &src.mAllocatorSlot);
+    struct Tag { Tag() {} };
+    struct It { cDistributeSample* p; It(cDistributeSample* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))UninitCopySamplesToOut;
+    void* out;
+    fn(&out, It(src.mpBegin), It(src.mpEnd), It(self->mpBegin), Tag());
+    self->mpEnd = (cDistributeSample*)out;
+    return self;
 }
 }}  // namespace EA::Swarm
 

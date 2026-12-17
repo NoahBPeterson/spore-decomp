@@ -9,3 +9,4 @@ slices/s00a61f50/s00a61f50.cpp  ?fx_base_addop@@YAXPAUFXTableBase@@IIII@Z  00a62
 slices/s00a61f50/s00a61f50.cpp  ?fx_dump@@YAXPAUFXTableBase@@@Z  00a62690  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a61f50/s00a61f50.cpp  ?fx_sound_notify@@YAXPAUFXTableBase@@M@Z  00a62ad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a61f50/s00a61f50.cpp  ?fx_meta_particles_cb@@YAXPAXIPBDIIM@Z  00a62c50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a61f50/s00a61f50.cpp  ?fx_register_sound@@YA_NXZ  00a62ba0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

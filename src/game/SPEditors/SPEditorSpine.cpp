@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorSpine.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "assign_vector_range.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
@@ -24,8 +25,6 @@
 #include "cSPVector3.h"
 typedef cSPVector3 Vector3;
 void operator delete[](void*);  // 0x00f47380
-struct Rec20;
-extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
 struct hkTransform_s005c_cc90;
 void FUN_005cd670(hkTransform_s005c_cc90*, int);  // 0x005cd670
 namespace SP { namespace EditorUtils { float GetExactSkinRadius(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5bd0
@@ -518,13 +517,19 @@ struct U32Vector_s005d_12c0 {
   unsigned* mpCapacity;  // +0x08
   void DoInsertValueI(unsigned* pos, const unsigned& value);  // 0x004558a0
 };
-struct E20TagType { E20TagType() {} };
-E20Iter CopyE20Tagged(E20Iter first, E20Iter last, E20Iter dest, E20TagType);  // 0x005cf7a0 (same function as CopyE20: retail's caller also pushes the empty tag)
+E20* CopyE20Range(E20* first, E20* last, E20* dest);  // 0x00951bf0
+typedef VectorCopy::CopyIterator<E20> E20CopyIter;
+E20CopyIter ConstructE20Range(E20CopyIter first, E20CopyIter last, E20CopyIter dest, VectorCopy::Tag);  // 0x005cf7a0
+struct E20Vector {
+  E20* mpBegin;     // +0x00
+  E20* mpEnd;       // +0x04
+  E20* mpCapacity;  // +0x08
+  E20Vector& operator=(const E20Vector& other);           // 0x005d12c0
+  E20* AllocCopy(unsigned n, E20* first, E20* last);      // 0x005d0e40
+};
 class cSpine75 {
  public:
-  E20* mpCoordsBegin;            // +0x00
-  E20* mpCoordsEnd;              // +0x04
-  E20* mpCoordsCap;              // +0x08
+  E20Vector mCoords;             // +0x00
   char pad0c[0xc5 - 0x0c];
   bool mFieldC5;  // +0xc5
   char padc6[0xe8 - 0xc6];
@@ -536,8 +541,6 @@ class cSpine75 {
   void SetFlag(bool enable, int unused);  // 0x005d1600
   void EnableBody();                      // 0x005d1530
   void DisableBody();                     // 0x005d14a0
-  cSpine75* RecordBlockCoordinates(const cSpine75& other);   // 0x005d12c0
-  E20* AllocCopy(unsigned n, const E20* first, const E20* last);   // 0x005d0e40
   void RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys);   // 0x005d1780
   void RepinArea(float lo, float hi, int a4);   // 0x005d19e0
   void Extrude(cSPEditorBlock_s005d_12c0* block, float t, float s, int a4);   // 0x005cf4f0
@@ -2362,36 +2365,11 @@ cSpine76* cSpine76::Construct()
 }  // namespace SP
 
 
-// @ 0x005d12c0
+// @ 0x005d12c0 ??4E20Vector@SP@@QAEAAU01@ABU01@@Z
 namespace SP {
-cSpine75* cSpine75::RecordBlockCoordinates(const cSpine75& other)
+E20Vector& E20Vector::operator=(const E20Vector& other)
 {
-  if (&other != this) {
-    unsigned n = (unsigned)(other.mpCoordsEnd - other.mpCoordsBegin);
-    if (n > (unsigned)(mpCoordsCap - mpCoordsBegin)) {
-      E20* buf = AllocCopy(n, other.mpCoordsBegin, other.mpCoordsEnd);
-      if (mpCoordsBegin && ((int*)mpCoordsBegin)[-1]) {
-        operator delete[](mpCoordsBegin);
-      }
-      mpCoordsCap = buf + n;
-      mpCoordsBegin = buf;
-      mpCoordsEnd = buf + n;
-    } else {
-      unsigned sz = (unsigned)(mpCoordsEnd - mpCoordsBegin);
-      if (n > sz) {
-        copy_Rec20((Rec20 const*)other.mpCoordsBegin, (Rec20 const*)(other.mpCoordsBegin + sz), (Rec20*)mpCoordsBegin);
-        E20Iter res = CopyE20Tagged(E20Iter(other.mpCoordsBegin + sz),
-                                E20Iter(other.mpCoordsEnd),
-                                E20Iter(mpCoordsEnd), E20TagType());
-        (void)res;
-        mpCoordsEnd = mpCoordsBegin + n;
-      } else {
-        copy_Rec20((Rec20 const*)other.mpCoordsBegin, (Rec20 const*)other.mpCoordsEnd, (Rec20*)mpCoordsBegin);
-        mpCoordsEnd = mpCoordsBegin + n;
-      }
-    }
-  }
-  return this;
+  return VectorCopy::assign(*this, other, &E20Vector::AllocCopy, CopyE20Range, ConstructE20Range, ::operator delete[]);
 }
 
 }  // namespace SP

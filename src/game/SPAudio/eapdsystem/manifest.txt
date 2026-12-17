@@ -41,3 +41,6 @@
 ../src/game/SPAudio/eapdsystem.cpp  ?Resize@PairVec@@QAEXI@Z  00a52fa0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??0SymbolManager@@QAE@XZ  00a67810  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?Insert@PairVec@@QAEXPAUPair8@@I0@Z  00a52dd0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?InitBuckets@FixedHashtableAllocator@Eapd@Audio@EA@@QAE_NIPAUInitAllocator@234@0@Z  00a53360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?Initialize@FixedHashtableAllocator@Eapd@Audio@EA@@QAE_NIHH@Z  00a67d90  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?RehashTo@SymbolHashtable@@QAEXI@Z  00a67f60  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include

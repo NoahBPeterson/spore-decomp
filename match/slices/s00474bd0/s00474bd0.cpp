@@ -444,11 +444,45 @@ void basic_string::RangeInitialize(uint n)
 }
 }
 
-// @ 0x00475bd0
-int InsertBits(void* first, int last, void* vec)
+// eastl::uninitialized_copy_ptr<char*, char*, char*> as EASTL 1.x writes it: generic_iterator
+// wrappers -> uninitialized_copy_impl(true_type) -> copy -> copy_generic_iterator<true, true>
+// -> copy_chooser -> copy_impl<random_access, true>::do_copy (memmove).
+template <typename T> struct GenericIterator {
+    T mIterator;
+    GenericIterator(const T& x) : mIterator(x) {}
+    const T& base() const { return mIterator; }
+};
+typedef GenericIterator<char*> GIc;
+struct TrueTag { TrueTag() {} };
+template <typename T> struct CopyImplTrivial {
+    static T* do_copy(const T* first, const T* last, T* result)
+    { return (T*)DoInsertValue(result, (void*)first, (int)((uint)last - (uint)first)) + (last - first); }
+};
+template <typename I, typename O> inline O copy_chooser(I first, I last, O result)
 {
-    void* r = DoInsertValue(vec, first, last - (int)first);
-    return (int)r + (last - (int)first);
+    const bool bHasTrivialCopy = true;
+    return CopyImplTrivial<char>::do_copy(first, last, result);
+}
+template <bool bIn, bool bOut> struct CopyGenericIterator {
+    template <typename I, typename O> static O do_copy(I first, I last, O result)
+    { return O(copy_chooser(first.base(), last.base(), result.base())); }
+};
+template <typename I, typename O> inline O copy(I first, I last, O result)
+{
+    const bool bInputIsGenericIterator = true;
+    const bool bOutputIsGenericIterator = true;
+    return CopyGenericIterator<bInputIsGenericIterator, bOutputIsGenericIterator>::do_copy(first, last, result);
+}
+template <typename I, typename O> inline O uninitialized_copy_impl(I first, I last, O dest)
+{
+    return copy(first, last, dest);
+}
+// @ 0x00475bd0
+char* UninitCopyChar(char* first, char* last, char* result)
+{
+    const GIc i(uninitialized_copy_impl(GIc(first), GIc(last), GIc(result)));
+    TrueTag z;   // the trait object; its name only fixes the /Od slot order (z sits above i)
+    return i.base();
 }
 // --- equivalence checker address annotations
     void DoInsertValue(...); // 0x011e0744

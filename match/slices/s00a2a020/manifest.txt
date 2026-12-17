@@ -2,3 +2,11 @@
 slices/s00a2a020/s00a2a020.cpp  ?Dtor@SmallStubs@@QAEXXZ  00a2aa70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a2a020/s00a2a020.cpp  ?pushEmpty@Vec18@@QAEXXZ  00a2ab80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a2a020/s00a2a020.cpp  ?push_back@ZoneVec@@QAEXPBUZone@@@Z  00a2abe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0MI@$0M@$0MJ@U?$HashTable@$0MI@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0JMEA@$0M@$0PKB@U?$HashTable@$0JMEA@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$09$0M@$0L@U?$HashTable@$09$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0DOI@$07$0DOJ@U?$HashTable@$0DOI@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0GE@$07$0GF@U?$HashTable@$0GE@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a670  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0CHBA@$0M@$0DOJ@U?$HashTable@$0CHBA@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0GE@$0M@$0GF@U?$HashTable@$0GE@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0DC@$07$0DD@U?$HashTable@$0DC@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

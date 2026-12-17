@@ -577,11 +577,17 @@ void ResourceCache::StartJob()
     }
 }
 
-// @ 0x006afe40
-void ResourceCache::Touch(AreaListNode* node)
+struct AreaIterator {
+    AreaListNode* mpNode;
+    AreaIterator(AreaListNode* node) : mpNode(node) {}
+    AreaIterator(const AreaIterator& other) : mpNode(other.mpNode) {}
+};
+
+static inline void SpliceArea(AreaIterator position, AreaIterator item)
 {
+    AreaListNode* node = item.mpNode;
     AreaListNode* first = node->mpNext;
-    AreaListNode* head = &list;
+    AreaListNode* head = position.mpNode;
     if (head != node && head != first) {
         first->mpPrev->mpNext = head;
         node->mpPrev->mpNext = first;
@@ -591,6 +597,12 @@ void ResourceCache::Touch(AreaListNode* node)
         first->mpPrev = node->mpPrev;
         node->mpPrev = t;
     }
+}
+
+// @ 0x006afe40
+void ResourceCache::Touch(AreaListNode* node)
+{
+    SpliceArea(&list, node);
     mb15 = 1;
 }
 

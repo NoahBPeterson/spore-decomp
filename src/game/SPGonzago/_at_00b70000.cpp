@@ -6,6 +6,7 @@
 extern "C" char g_13ebb38[];
 
 #include "sort_heap_by_position.h"
+#include "write_container.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cObjectPool.h"
@@ -780,8 +781,8 @@ void  __cdecl FUN_00b74d60(void* base, int a, int b, int c, void* o, Vec3_s00b7_
 void  __cdecl FUN_00b75c60(void* first, void* last, void* buf, void* a4);     // 0xb75c60
 void  __cdecl FUN_00b74c20(void* buf, void* end, void* uninit); // 0xb74c20
 void  __cdecl FUN_00b754d0(void* first, void* last, void* last2, void* comp); // 0xb754d0
-void* __cdecl FUN_00b75620(void* first, void* last, void* pivot);             // 0xb75620
-void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, Vec3_s00b7_5f70 a, Vec3_s00b7_5f70 b); // 0xb734e0
+void* __cdecl FUN_00b75620(void* first, void* last, void* pivot, Vec3_s00b7_5f70 p);  // 0xb75620
+void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, Vec3_s00b7_5f70 p);    // 0xb734e0
 void* __cdecl FUN_00b749c0(void* begin, void* end, float x, float y, float z); // 0xb749c0
 void* __cdecl EAAllocate(unsigned int sz, const char* name, int a, int b, int c, int d); // 0xf473a0
 void  __cdecl FUN_0102c7f0(void* a, int b);                     // 0x102c7f0
@@ -1260,9 +1261,7 @@ struct SpawnTable {                     // eastl::hashtable<u32, pair<u32 const,
                                         //   AutoRefCount<EA::Swarm::cIVisualEffect> >,
                                         //   fixed_hashtable_allocator<6,12,4,4,0,1> >
     HashTable mHeader;                  // +0x000
-    float     mMaxLoadFactor;           // +0x010
-    float     mGrowthFactor;            // +0x014
-    u32       mNextResize;              // +0x018
+    PrimeRehashPolicy mRehashPolicy;    // +0x010
     u8        pad01c[0x034 - 0x01c];
     HtNode*   mBuckets[6];              // +0x034 inline bucket array
     u8        pad04c[0x13c - 0x04c];
@@ -1455,8 +1454,10 @@ void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b,
                          const char* file, int line);                     // 0xf473a0
 void __cdecl operator delete(void*);                                      // 0xf47380
 void* __cdecl FUN_00921340(int n);                                        // 0x921340
-void __stdcall FUN_00b745f0(int h, void* a, void** pb, void** pb2, void* bv,
-                            void** pb3, void* desc);                      // 0xb745f0
+struct ObstacleTableBase {                // eastl hashtable the multimap derives from
+    void FUN_00b745f0(int h, void* a, void** pb, void** pb2, void* bv,
+                            void** pb3, void* desc);
+};                      // 0xb745f0
 void __cdecl RemoveHandler(int h, int a, int b, int c, int d);             // 0x571db0
 void __cdecl FUN_00b779c0(int* begin, int* end, float x, float y, float z); // 0xb779c0
 void* __cdecl PlanetModelGet();                                           // 0xb3d350
@@ -5051,48 +5052,10 @@ HT68b::iterator HT68b::erase(iterator i)
     return next;
 }
 
-// @ 0x00b76750
-bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
-{
-    bool result = true;
-    if (table->mnElementCount == 0) return result;
-    WStr s;
-    if (name != 0) {
-        WStr t;
-        FUN_0093c5a0(&t, name, -1);
-        ((C56e2d0*)&s)->Copy(&t);
-        if (t.begin != 0 && (((int)((char*)t.cap - (char*)t.begin)) & 0xfffffffe) > 2)
-            operator delete[](t.begin);
-    } else {
-        WStr t;
-        t.begin = 0; t.end = 0; t.cap = 0;
-        ((C579a90*)&t)->RangeInitialize(0);
-        ((C56e2d0*)&s)->Copy(&t);
-        if (t.begin != 0 && (((int)((char*)t.cap - (char*)t.begin)) & 0xfffffffe) > 2)
-            operator delete[](t.begin);
-    }
-    void** buckets = table->mpBuckets;
-    void** bucket = buckets;
-    ResTableNode* node = (ResTableNode*)*bucket;
-    if (node == 0) {
-        ++bucket;
-        while (*bucket == 0) ++bucket;
-        node = (ResTableNode*)*bucket;
-    }
-    const void* text = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
-    ((ResSink*)sink)->v00(text);
-    ResTableNode* end = (ResTableNode*)buckets[table->mnBucketCount];
-    while (node != end) {
-        result = result && (FUN_00ae5530(sink, 0, node->mKey, L"EA::ResourceMan::Key") != 0);
-        node = node->mpNext;
-        while (node == 0) { ++bucket; node = (ResTableNode*)*bucket; }
-    }
-    const void* text2 = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
-    ((ResSink*)sink)->v04(text2);
-    if (s.begin != 0 && (((int)((char*)s.cap - (char*)s.begin)) & 0xfffffffe) > 2)
-        operator delete[](s.begin);
-    return result;
-}
+// @ 0x00b76750 ??$WriteContents@U?$Map@$$BY02IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@$$BY02I$$BY02I@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@$$BY02I$$BY02I@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<ResourceKey, TypedValue<KeyType> >, HashTable<Map<ResourceKey, TypedValue<KeyType> >::Element> >(Writer*, const char*, const HashTable<Map<ResourceKey, TypedValue<KeyType> >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00b768d0
 void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4)
@@ -5139,20 +5102,13 @@ void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int dep
 // @ 0x00b76a60
 void __cdecl FUN_00b76a60(void** first, void** last, int depth, Vec3_s00b7_5f70 p)
 {
-    int n = (int)((char*)last - (char*)first);
-    if ((n & ~3) > 0x70) {
-        do {
-            if (depth <= 0) break;
-            void** mid = first + n / 8;
-            void** pv = (void**)FUN_00b734e0(first, mid, last - 1, p, p);
-            void** cut = (void**)FUN_00b75620(first, last, *pv);
-            --depth;
-            FUN_00b76a60(cut, last, depth, p);
-            last = cut;
-            n = (int)((char*)last - (char*)first);
-        } while ((n & ~3) > 0x70);
+    while (last - first > 28 && depth > 0) {
+        void** cut = (void**)FUN_00b75620(first, last, *(void**)FUN_00b734e0(first, first + (last - first) / 2, last - 1, p), p);
+        FUN_00b76a60(cut, last, --depth, p);
+        last = cut;
     }
-    if (depth == 0) FUN_00b76020(first, last, last, p);
+    if (depth == 0)
+        FUN_00b76020(first, last, last, p);
 }
 
 // @ 0x00b76b80
@@ -5431,30 +5387,32 @@ SpawnTable::SpawnTable(const void* pHasher, const void* pEqual)
     {   // the allocator temporary only lives until the base constructor has read it
         FixedHashtableAllocator alloc;
         alloc.mpHead = 0;
-        alloc.init(mNodePool, sizeof(mNodePool), 0xc, 4, 0);
-        alloc.mpNodeBegin   = mNodePool;
-        alloc.mpNodeEnd     = mNodePool + sizeof(mNodePool);
+        u8* nodes = mNodePool;
+        alloc.init(nodes, sizeof(mNodePool), 0xc, 4, 0);
+        alloc.mpNodeBegin   = nodes;
+        nodes += sizeof(mNodePool);
+        alloc.mpNodeEnd     = nodes;
         alloc.mnNodeSize    = 0xc;
         alloc.mpBucketArray = mBuckets;
 
-        // eastl hashtable base constructor: (pool block, hasher, equal, equal, equal, equal,
-        // allocator). The empty policy objects travel both by value and by address; the order
-        // below is the one the compiler produced for this instantiation.
-        mHeader.CtorBase(AllocPoolBlock(0x41), pHasher,
-                         (const void*)&pEqual, (const void*)&pEqual, pEqual,
+        // eastl hashtable base constructor. &(&pHasher)[1] is pEqual's address again; spelled
+        // this way the compiler re-forms it as retail does.
+        void* prime = AllocPoolBlock(0x41);
+        mHeader.CtorBase(prime, pHasher,
+                         (const void*)&pEqual, (const void*)&(&pHasher)[1], pEqual,
                          (const void*)&pEqual, &alloc);
     }
 
-    PrimeRehashPolicy policy;
-    policy.mMaxLoadFactor = g_TableMaxLoadFactor;
-    policy.mGrowthFactor  = g_TableGrowthFactor;
-    policy.mNextResize    = 0;
-    mMaxLoadFactor = policy.mMaxLoadFactor;
-    mGrowthFactor  = policy.mGrowthFactor;
-    mNextResize    = policy.mNextResize;
+    {
+        PrimeRehashPolicy policy;
+        policy.mMaxLoadFactor = g_TableMaxLoadFactor;
+        policy.mGrowthFactor  = g_TableGrowthFactor;
+        policy.mNextResize    = 0;
+        mRehashPolicy = policy;
 
-    u32 bucketCount = policy.get_next_bucket_count(mHeader.mElementCount);
-    if (mHeader.mBucketCount < bucketCount) mHeader.Rehash(bucketCount);
+        u32 bucketCount = policy.get_next_bucket_count(mHeader.mElementCount);
+        if (bucketCount > mHeader.mBucketCount) mHeader.Rehash(bucketCount);
+    }
 }
 
 // @ 0x00b77850
@@ -6109,26 +6067,29 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
 // @ 0x00b794e0
 void* ObstacleMultimap::Init(int* a, int* b)
 {
-    ObstaclePoolDesc d;
-    char* base = mNodeBuffer;
-
-    d.mpHead = 0;
-    ((ObstaclePoolBase*)&d)->Init(base, 0x1800, 0x18, 8, 0);
-    d.mpBegin = base;
-    d.mpEnd = base + 0x1800;
-    d.mnNodeSize = 0x18;
-    d.mField14 = mBucketBuffer;
-
-    int h = (int)FUN_00921340(0x101);
-    FUN_00b745f0(h, a, (void**)&b, (void**)&b, b, (void**)&b, &d);
-
-    mRehashPolicy.mfMaxLoadFactor = 10000.0f;
-    mRehashPolicy.mfGrowthFactor = 2.0f;
-    mRehashPolicy.mnNextResize = 0;
-
-    unsigned n = (unsigned)((PoolBase*)&d)->SizeFor(mnElementCount);
-    if (n > mnBucketCount)
-        DoFreeNodes((int)n);
+    {
+        ObstaclePoolDesc pool;
+        pool.mpHead = 0;
+        char* nodes = mNodeBuffer;
+        ((ObstaclePoolBase*)&pool)->Init(nodes, 0x1800, 0x18, 8, 0);
+        pool.mpBegin = nodes;
+        nodes += 0x1800;
+        pool.mpEnd = nodes;
+        pool.mnNodeSize = 0x18;
+        pool.mField14 = mBucketBuffer;
+        int bucketCount = (int)FUN_00921340(0x101);
+        ((ObstacleTableBase*)this)->FUN_00b745f0(bucketCount, a, (void**)&b, (void**)&(&a)[1], b, (void**)&b, &pool);
+    }
+    {
+        ObstacleRehashPolicy policy;
+        policy.mfMaxLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mRehashPolicy = policy;
+        unsigned n = (unsigned)((PoolBase*)&policy)->SizeFor(mnElementCount);
+        if (n > mnBucketCount)
+            DoFreeNodes((int)n);
+    }
     return this;
 }
 

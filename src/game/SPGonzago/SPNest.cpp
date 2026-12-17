@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/ResourceMan/Key.h"
+#include "write_typed_value.h"
 #include "game/types.h"
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1471ba0[];
@@ -492,13 +493,10 @@ extern const u8 kAxisPermutations[24] = {0,1,2,0, 1,2,0,0, 2,0,1,0, 0,1,2,0, 2,0
 
 // ---- items of slice s00c6b660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __fastcall FUN_00c6b5b0(void* ecxHerd);            // 0x00c6b5b0 SP::cHerd::FindWateringHole
-extern "C" float __cdecl FUN_00694fe0(void* out, const void* vec2); // 0x00694fe0 cTypedValueToStringT<Vector2>::Write
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int name, int n);  // 0x0093c5a0 EA::ConvertToString16
-extern "C" void* __cdecl FUN_0093c6d0(void* out, const void* in);   // 0x0093c6d0 EA::ConvertToString16
 extern "C" void  __cdecl FUN_0056e2d0(void* dst, const void* src);  // 0x0056e2d0 eastl::wstring copy ctor
 extern "C" void  __cdecl FUN_00579a90(void* self, int n);           // 0x00579a90 eastl::wstring::range_initialize
 extern "C" char  __cdecl FUN_00ac8050(void* ser, int nameChar, void* elem);   // 0x00ac8050 write list<ref>
-extern "C" char  __cdecl FUN_00ae5530(void* ser, int nameChar, void* elem, const wchar_t* cls); // 0x00ae5530 write list<Key>
 extern u8    gUnknownFlag;  // 0x015d8b55
 namespace SP {
 class RefObj_s00c6_b660
@@ -1965,181 +1963,79 @@ SP::Vec3* SP::cHerd_s00c6_b660::GetWateringHolePosition()
     return &mWateringHolePosition;
 }
 
-// @ 0x00c6bf20
-u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
-{
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
-    WStr A;
-    A.begin = (wchar_t*)0x1667bac;
-    A.end   = (wchar_t*)0x1667bac;
-    A.cap   = (wchar_t*)0x1667bad;
-    FUN_00694fe0(&A, vec2);
-    if (A.begin != A.end) {
-        WStr B;
-        bool noName = (name == 0);
-        if (noName) {
-            B.begin = (wchar_t*)0x1667bac;
-            B.end   = (wchar_t*)0x1667bac;
-            B.cap   = (wchar_t*)0x1667bae;
-        } else {
-            FUN_0093c5a0(&B, name, -1);
-        }
-        WStr C;
-        FUN_0056e2d0(&C, &B);
-        if (noName && ((char*)B.cap - (char*)B.begin & ~1) > 2 && B.begin)
-            operator delete[](B.begin);
-        if (!noName && ((char*)B.cap - (char*)B.begin & ~1) > 2 && B.begin)
-            operator delete[](B.begin);
+// @ 0x00c6bf20 ??$WriteTypedValue@U?$ValueType@$$BY01M@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPAY01$$CBMPB_W@Z
+template bool ContainerWriter::WriteTypedValue<ContainerWriter::Vector2Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Vector2Type::Value*, const wchar_t*);
 
-        WStr D;
-        FUN_0093c6d0(&D, &A);
-        bool ok;
-        if (D.begin == D.end) {
-            ok = (*(char(__thiscall**)(void**, int))(*(char**)serializer))(serializer, elem) != 0;
-        } else {
-            ok = (*(char(__thiscall**)(void**, wchar_t*))(*(char**)serializer))(serializer, D.begin) != 0;
-            if (ok && gUnknownFlag != 0)
-                ok = (*(char(__thiscall**)(void**, const wchar_t*, int))
-                       (*(char**)serializer + 8))(serializer, L"type", elem) != 0;
-        }
-        if (ok) {
-            if (D.begin == D.end)
-                ok = (*(char(__thiscall**)(void**, int))(*(char**)serializer + 0xc))(serializer, elem) != 0;
-            if (ok) {
-                if (D.begin == D.end)
-                    ok = (*(char(__thiscall**)(void**, int))(*(char**)serializer + 4))(serializer, elem) != 0;
-                else
-                    ok = (*(char(__thiscall**)(void**, wchar_t*))(*(char**)serializer + 4))
-                         (serializer, D.begin) != 0;
-            }
-        }
-        if (((char*)D.cap - (char*)D.begin & ~1) > 2 && D.begin)
-            operator delete[](D.begin);
-        if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-            operator delete[](C.begin);
-        u8 r = ok ? 1 : 0;
-        if (((char*)A.cap - (char*)A.begin) > 1 && A.begin)
-            operator delete[](A.begin);
-        return r;
+extern "C" unsigned char g_013f58ac[];
+
+// 16-byte game string, built as in 0x00c19b60: ctor = empty range, dtor frees a heap block longer than one char.
+struct WStrTmp {
+    wchar_t* begin;
+    wchar_t* end;
+    wchar_t* cap;
+    void*    alloc;
+    __forceinline WStrTmp()
+    {
+        begin = 0;
+        end = 0;
+        cap = 0;
+        ((void (__thiscall*)(void*, int))FUN_00579a90)(this, 0);
     }
-    if (((char*)A.cap - (char*)A.begin) > 1 && A.begin)
-        operator delete[](A.begin);
-    return 1;
-}
+    __forceinline ~WStrTmp()
+    {
+        if (((char*)cap - (char*)begin & ~1) > 2 && begin)
+            operator delete[](begin);
+    }
+};
+
+// Function-scope copy of that string: copy construction only.
+struct WStrKey {
+    wchar_t* begin;
+    wchar_t* end;
+    wchar_t* cap;
+    void*    alloc;
+    __forceinline WStrKey(const WStrTmp& other)
+    {
+        ((void (__thiscall*)(void*, const void*))FUN_0056e2d0)(this, &other);
+    }
+};
 
 // @ 0x00c6c390
 extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list) throw(...)
 {
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
-    if (list[0] == list[1])
-        return 1;
-
-    bool noName = (name == 0);
-    WStr N;
-    if (noName) {
-        N.begin = 0; N.end = 0; N.cap = 0;
-        FUN_00579a90(&N, 0);
-    } else {
-        FUN_0093c5a0(&N, name, -1);
-    }
-    WStr C;
-    FUN_0056e2d0(&C, &N);
-    if (noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        operator delete[](N.begin);
-    if (!noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        operator delete[](N.begin);
-
-    (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer))
-        (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
-
-    u8 ok = 1;
-    char* end = (char*)list[1];
-    for (char* it = (char*)list[0]; it != end; it += 4) {
-        if (ok)
-            ok = FUN_00ac8050(serializer, 0, it) != 0;
-    }
-    (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer + 4))
-        (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
-    if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-        operator delete[](C.begin);
-    return ok;
-}
-
-// @ 0x00c6c4e0
-extern "C" u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list) throw(...)
-{
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
-    if (list[0] == list[1])
-        return 1;
-
-    bool noName = (name == 0);
-    WStr N;
-    if (noName) {
-        N.begin = 0; N.end = 0; N.cap = 0;
-        FUN_00579a90(&N, 0);
-    } else {
-        FUN_0093c5a0(&N, name, -1);
-    }
-    WStr C;
-    FUN_0056e2d0(&C, &N);
-    if (noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        operator delete[](N.begin);
-    if (!noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        operator delete[](N.begin);
-
-    (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer))
-        (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
-
-    u8 ok = 1;
-    char* end = (char*)list[1];
-    for (char* it = (char*)list[0]; it != end; it += 0xc) {
-        if (ok)
-            ok = FUN_00ae5530(serializer, 0, it, L"EA::ResourceMan::Key") != 0;
-    }
-    (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer + 4))
-        (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
-    if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-        operator delete[](C.begin);
-    return ok;
-}
-
-// @ 0x00c6c630
-extern "C" u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list) throw(...)
-{
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
-    u8 ok = 1;
-    WStr N;
+    bool ok = true;
     if (list[0] != list[1]) {
-        int flags;
-        if (name != 0) {
-            FUN_0093c5a0(&N, name, -1);
-            flags = 1;
-        } else {
-            N.begin = 0; N.end = 0; N.cap = 0;
-            ((void(__thiscall*)(void*, int))FUN_00579a90)(&N, 0);
-            flags = 2;
-        }
-        WStr C;
-        ((void(__thiscall*)(void*, const void*))FUN_0056e2d0)(&C, &N);
-        if ((flags & 2) && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-            operator delete[](N.begin);
-        if ((flags & 1) && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-            operator delete[](N.begin);
-
-        (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer))
-            (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
-
+        WStrKey key = name != 0 ? ((WStrTmp (__cdecl*)(int, int))FUN_0093c5a0)(name, -1) : WStrTmp();
+        void** writer = *(void** volatile*)&serializer;
+        const wchar_t* nm = key.begin;
+        _ReadWriteBarrier();
+        if (nm != key.end)
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer))(writer, nm);
+        else
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer))(writer, (const wchar_t*)g_013f58ac);
+        char* it = (char*)list[0];
         char* end = (char*)list[1];
-        for (char* it = (char*)list[0]; it != end; it += 4) {
-            ok = (ok != 0);
-        }
-        (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer + 4))
-            (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
-        if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-            operator delete[](C.begin);
+        for (; it != end; it += 4)
+            ok = ok && FUN_00ac8050(writer, 0, it) != 0;
+        if (nm != key.end)
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer + 4))(writer, nm);
+        else
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer + 4))(writer, (const wchar_t*)g_013f58ac);
+        if (((char*)key.cap - (char*)nm & ~1) > 2 && nm)
+            operator delete[]((void*)nm);
     }
     return ok;
 }
+
+// @ 0x00c6c4e0 ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$BY02$$CBI@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<TypedValue<KeyType> > >(Writer*, const char*, const List<TypedValue<KeyType> >::Vector*);
+}  // namespace ContainerWriter
+
+// @ 0x00c6c630 ??$WriteVector@U?$List@U?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$03@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<Unwritten<Record<4> > > >(Writer*, const char*, const List<Unwritten<Record<4> > >::Vector*);
+}  // namespace ContainerWriter
 
 extern "C" void** __cdecl FUN_00c6bd10(void** first, void** last, int (*keep)(void*));  // 0x00c6bd10 remove_if
 extern "C" SP::cDataSerializerGeneric gHerdSerializerList;  // 0x01577bc8

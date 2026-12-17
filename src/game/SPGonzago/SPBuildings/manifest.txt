@@ -63,3 +63,5 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_0132b1f0@@YAXXZ  0132b1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?SetModelKey2@cOwnerT@@QAEXPAX@Z  00bcd4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ??0cTurret@@QAE@XZ  00bcded0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?UpdateCityFlags@cOwnerT@@QAEXPAX@Z  00bcd890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ??$WriteContents@U?$List@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@I@0@@Z  00bd2840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -10,3 +10,4 @@ slices/s00879520/s00879520.cpp  _png_write_oFFs  0087a040  /O2 /arch:SSE /MD /Gy
 slices/s00879520/s00879520.cpp  _png_write_sCAL  0087a130  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
 slices/s00879520/s00879520.cpp  _png_write_pHYs  0087a1e0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
 slices/s00879520/s00879520.cpp  _png_write_tIME  0087a2d0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s00879520/oss_pngwutil.cpp  _png_write_finish_row  0087a380  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

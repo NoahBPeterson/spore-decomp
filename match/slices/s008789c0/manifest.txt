@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 slices/s008789c0/s008789c0.cpp  _FUN_008789c0  008789c0  /O2 /MD /Gy /EHsc /TP
+slices/s008789c0/oss_pngwutil.cpp  _png_do_write_interlace  00878b50  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s008789c0/oss_pngwutil.cpp  _png_write_chunk  00878e00  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

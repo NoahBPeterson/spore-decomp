@@ -9,6 +9,8 @@ Cases:
   init       Raster::Initialize 0x011efeb0 (/LTCG stub build via func.our_func): L2 proved
   neg_mask, neg_store, neg_swap   mutants of init (0x40 -> 0x41, a dropped store, two swapped stores): refuted
   rename     loop-free, non-LTCG functions the renaming checker rejected (work/scratch/equiv_rename/reg300_re.jsonl)
+  hw_*       hand-assembled rdtsc / cpuid functions: equal timestamps prove, a dropped, extra, swapped or moved read is
+             refuted, and cpuid is never decided (angr models one fixed CPU)
 --hinted reruns each proved case with the hints of its first run and reports both times.
 Results go to work/scratch/equiv_angr2/results.jsonl (game bytes never leave work/).
 """
@@ -56,8 +58,29 @@ def init_ours():
         return _init["f"]
 
 
+HW = [  # name, retail, ours, want
+    ("hw_order", "0f31 894120 895124 33c0 33d2 c3", "0f31 895124 894120 33d2 33c0 c3", "proved"),
+    ("hw_half", "0f31 894120 895124 33c0 33d2 c3", "0f31 894120 894124 33c0 33d2 c3", "refuted"),
+    ("hw_extra", "0f31 894120 33c0 33d2 c3", "0f31 0f31 894120 33c0 33d2 c3", "refuted"),
+    ("hw_second", "0f31 894120 0f31 33c0 33d2 c3", "0f31 0f31 894120 33c0 33d2 c3", "refuted"),
+    ("hw_moved", "56 8bf1 0f31 894620 8b06 8bce ff10 33c0 33d2 5e c3",
+     "56 8bf1 8b06 8bce ff10 0f31 894620 33c0 33d2 5e c3", "refuted"),
+    # mov eax, ebx after cpuid(0) against the constant angr's CPU answers with
+    ("hw_cpuid", "53 33c0 0fa2 8bc3 33c9 33d2 5b c3", "53 b8416e6772 33c9 33d2 5b c3", "unknown"),
+]
+
+
+def hw_func(code, side):
+    base = 0x500000
+    code = bytes.fromhex(code)
+    return FN.Func(base, code, FN.tokens_abs(code, base, set()), side, side, {})
+
+
 def cases(names):
     out = []
+    for name, a, b, want in HW:
+        if "hw" in names or name in names:
+            out.append((name, "L1", lambda a=a, b=b: (hw_func(a, "retail"), hw_func(b, "ours")), want))
     pitch_sym = "?D3D9GetStreamedMipLevelPitch@Raster@graphics@rw@@QAEIE@Z"
     if "pitch" in names:
         mk = lambda: (FN.retail_func(0x011efe30),
@@ -96,7 +119,7 @@ def cases(names):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("case", nargs="*", default=["pitch", "init", "neg_mask", "neg_store", "neg_swap", "rename"])
+    ap.add_argument("case", nargs="*", default=["hw", "pitch", "init", "neg_mask", "neg_store", "neg_swap", "rename"])
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--timeout", type=float, default=900)
     ap.add_argument("--hinted", action="store_true")

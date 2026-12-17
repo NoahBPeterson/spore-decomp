@@ -29,3 +29,5 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d051e0@Vec20@@QAEHPAX0@Z  00d051e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FindRel@RelBook@@QAEPAURelData@@PAURelTree@@II@Z  00d01410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?ClassifyIsHigh@cRelationshipManager_s00be_eb70@@QAE_NPAX0@Z  00bef620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ??$WriteTree@U?$Map@IU?$Object@U?$AlignedRecord@$07@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00d022e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00d02570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

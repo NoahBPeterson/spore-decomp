@@ -1,1 +1,9 @@
 slices/s0087c290/s0087c290.cpp  ?FUN_0087c290@@YAXH@Z  0087c290  /O2 /MD /Gy /EHsc /TP
+slices/s0087c290/oss_trees.cpp  _bi_windup  0087c310  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087c290/oss_trees.cpp  _copy_block  0087c370  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087c290/oss_trees.cpp  __tr_init  0087c400  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087c290/oss_trees.cpp  _gen_codes  0087c470  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087c290/oss_trees.cpp  _build_tree  0087c4f0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087c290/oss_trees.cpp  _build_bl_tree  0087c6f0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087c290/oss_trees.cpp  __tr_stored_block  0087c7c0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3
+slices/s0087c290/oss_trees.cpp  __tr_align  0087c860  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/libpng-1.2.25 /Iwork/third_party/src/zlib-1.2.3

@@ -17,6 +17,7 @@ extern "C" char g_1590b30[];
 extern "C" char g_15aa9e8[];
 
 #include "game/types.h"
+#include "write_container.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
 #include "SP/cIObjectDatabaseIStream.h"
@@ -3634,36 +3635,60 @@ void Reg_s00bc_4730::resetByKey(uint32_t key)
     }
 }
 
+// eastl::vector<T>::operator=, written once for the element types below. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+struct Calls_00bc5070 {
+    static __forceinline Elem98_s00bc_4730* Realloc(void* v, unsigned n, const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last) { return ((Elem98_s00bc_4730*(__thiscall*)(void*, unsigned, const Elem98_s00bc_4730*, const Elem98_s00bc_4730*))ElemVecAllocN)(v, n, first, last); }
+    static __forceinline void DestroyValues(void* v, Elem98_s00bc_4730* first, Elem98_s00bc_4730* last) { ((ElemVecOps*)v)->destroyRange(first, last); }
+    static __forceinline void Free(Elem98_s00bc_4730* p) { operator delete[](p); }
+    static __forceinline Elem98_s00bc_4730* Copy(const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last, Elem98_s00bc_4730* dest) { return FUN_00bc42d0((Elem98_s00bc_4730*)first, (Elem98_s00bc_4730*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)ElemVecInsertCopy; }
+};
+
 // @ 0x00bc5070
 ElemVec* ElemVec::assign(const ElemVec& src)
 {
-    if (this == &src)
-        return this;
-    Elem98_s00bc_4730* sfirst = src.mpBegin;
-    unsigned n = (unsigned)(src.mpEnd - sfirst);
-    if (n > capacity()) {
-        Elem98_s00bc_4730* newBuf = ElemVecAllocN(n, sfirst, src.mpEnd);
-        ElemVecOps* self = (ElemVecOps*)this;
-        self->destroyRange(mpBegin, mpEnd);
-        freeBuf(mpBegin);
-        mpBegin = newBuf;
-        mpEnd = newBuf + n;
-        mpCapacity = newBuf + n;
-        return this;
-    }
-    unsigned cur = size();
-    if (cur < n) {
-        // assign the overlapping prefix, then copy-construct the tail into the spare slots
-        FUN_00bc42d0(sfirst, sfirst + cur, mpBegin);
-        void* sret;
-        ElemVecInsertCopy(&sret, sfirst + cur, src.mpEnd, mpEnd);
-        mpEnd = mpBegin + n;
-    } else {
-        ElemVec* r = (ElemVec*)FUN_00bc42d0(sfirst, sfirst + n, mpBegin);
-        ElemVecOps* self = (ElemVecOps*)this;
-        self->destroyRange((Elem98_s00bc_4730*)r, mpEnd);
-        mpEnd = mpBegin + n;
-    }
+    typedef EastlVectorAssign<Elem98_s00bc_4730, Calls_00bc5070> Vector;
+    *(Vector*)this = (const Vector&)src;
     return this;
 }
 
@@ -4222,17 +4247,23 @@ void __thiscall Reg_s00bc_6360::Update(int, int)
     }
 }
 
+extern "C" const char g_13ebb38[];  // the EASTL allocator.h path
+
 // @ 0x00bc6e20
 SubVec::SubVec(const SubVec& src)
 {
-    int n = (int)(((char*)src.e - (char*)src.b) / 0x7b4);
-    Sub* p = n ? (Sub*)operator new[]((uint32_t)n * 0x7b4, "Simulator", 0, 0, (char const*)0x13ebb38, 0xd1) : 0;
+    struct Iter { const Sub* p; Iter(const Sub* ptr) : p(ptr) {} };
+    struct Tag {};
+    typedef void (__cdecl* UninitializedCopyFn)(Sub**, Iter, Iter, Iter, Tag);
+    const int n = src.e - src.b;
+    Sub* p = n ? (Sub*)operator new[](n * sizeof(Sub), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
     b = p;
     e = p;
     c = p + n;
-    Sub* outEnd = p;
-    FUN_00bc56b0(&outEnd, src.b, src.e, p, (SubVec*)&src);
-    e = outEnd;
+    Tag tag;
+    Sub* end;
+    ((UninitializedCopyFn)FUN_00bc56b0)(&end, Iter(src.b), Iter(src.e), Iter(p), tag);
+    e = end;
 }
 
 // @ 0x00bc6eb0
@@ -6745,20 +6776,10 @@ ListEntry* RawList::Insert(const char* name, unsigned typeId, int value, int fla
     return e;
 }
 
-// @ 0x00bcb160
-bool __cdecl WriteListProperty(void* writer, const char* name, RawList* list)
-{
-    bool ok = true;
-    if (list->mpNext != (ListNode*)list) {
-        string16_s00bc_b0b0 s = name ? ConvertToString16(name, -1) : string16_s00bc_b0b0();
-        const char16* label = s.empty() ? (const char16*)L"list" : s.mpBegin;
-        ((void (__thiscall*)(void*, const char16*))(*(void***)writer)[0])(writer, label);
-        for (ListNode* n = list->mpNext; n != (ListNode*)list; n = n->mpNext)
-            ok = ok && WriteListElement(writer, 0, &n->mEntry);
-        ((void (__thiscall*)(void*, const char16*))(*(void***)writer)[1])(writer, label);
-    }
-    return ok;
-}
+// @ 0x00bcb160 ??$WriteContents@U?$List@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$LinkedList@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$LinkedList@U?$Record@$03@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<List<Object<Record<4> > >, LinkedList<List<Object<Record<4> > >::Element> >(Writer*, const char*, const LinkedList<List<Object<Record<4> > >::Element>*);
+}  // namespace ContainerWriter
 
 // @ 0x00bcb2a0
 cVarListEditor* cVarListEditor::Construct()

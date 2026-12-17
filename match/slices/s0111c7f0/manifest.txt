@@ -1,6 +1,7 @@
 slices/s0111c7f0/s0111c7f0.cpp  ?addFourBytes@MoppAssembler@@QAEXPBX@Z  0111cfe0  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?addJump@MoppAssembler@@QAEXH@Z  0111d260  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ??0hkDefaultToiResourceMgr@@QAE@XZ  0111ccf0  /vc71 /O2 /MD /Gy /TP
+slices/s0111c7f0/s0111c7f0.cpp  ??0MoppInplaceArrayHolder@@QAE@XZ  0111cc90  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?endToiAndFreeResources@hkDefaultToiResourceMgr@@UAEXABUhkToiEvent@@ABV?$hkArray@UhkToiEvent@@@@ABUhkToiResources@@@Z  0111cd80  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?releaseBuffers@MoppContextOwner@@QAEXPAX@Z  0111ce50  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?markChainVisited@@YGXPAX@Z  0111cea0  /vc71 /O2 /MD /Gy /TP
@@ -9,3 +10,7 @@ slices/s0111c7f0/s0111c7f0.cpp  ?addTerminalReoffset@MoppAssembler@@QAEXI@Z  011
 slices/s0111c7f0/s0111c7f0.cpp  ?needsExtraProperty@MoppAssembler@@QBE?AVhkBool@@PBXPBH@Z  0111ced0  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?hasSpareLevels@@YG?AVhkBool@@PBX00@Z  0111d410  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?chooseLevelForProperty@@YGXPBX0PAX@Z  0111cf00  /vc71 /O2 /MD /Gy /TP
+slices/s0111c7f0/s0111c7f0.cpp  ?beginToiAndSetupResources@hkDefaultToiResourceMgr@@UAE?AW4hkResult@@ABUhkToiEvent@@ABV?$hkArray@UhkToiEvent@@@@AAUhkToiResources@@@Z  0111cd10  /vc71 /O2 /MD /Gy /TP
+slices/s0111c7f0/s0111c7f0.cpp  ?copyFrom@MoppChunk@@QAEXPBX@Z  0111cdb0  /vc71 /O2 /MD /Gy /TP
+slices/s0111c7f0/s0111c7f0.cpp  ?computeShift@MoppChunk@@QAEXXZ  0111d340  /vc71 /O2 /MD /Gy /TP
+slices/s0111c7f0/s0111c7f0.cpp  ?addTerminal@MoppAssembler@@QAEHPBX00@Z  0111d190  /vc71 /O2 /MD /Gy /TP

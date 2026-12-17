@@ -1,3 +1,7 @@
+extern "C" char g_13eb938[];
+extern "C" char g_13ef094[];
+extern "C" char g_13fc748[];
+extern "C" char g_13fc744[];
 // SP::Pollen transactions (YouTube + feed editing) and EASTL helpers. Flags: /O2 /MD /Gy /TP
 #include "s00618150.h"
 
@@ -458,21 +462,21 @@ void SetMessageString8(MsgHolder* holder, int idx, const char* str) {
     s->mpEnd = 0;
     s->mpCapacity = 0;
     s->RangeInit(str);
-    *(void**)msg = (void*)0x13EB938;        // IMsgBaseA vftable
-    *((void**)msg + 1) = (void*)0x13EF094;  // IMsgBaseB vftable
+    *(void**)msg = (void*)g_13eb938;        // IMsgBaseA vftable
+    *((void**)msg + 1) = (void*)g_13ef094;  // IMsgBaseB vftable
     _InterlockedExchange(&msg->mRefCount, 0);
-    *(void**)msg = (void*)0x13FC748;        // cMsgString8 vftable, IMsgBaseA subobject
-    *((void**)msg + 1) = (void*)0x13FC744;  // cMsgString8 vftable, IMsgBaseB subobject
+    *(void**)msg = (void*)g_13fc748;        // cMsgString8 vftable, IMsgBaseA subobject
+    *((void**)msg + 1) = (void*)g_13fc744;  // cMsgString8 vftable, IMsgBaseB subobject
   } else {
     msg = 0;
   }
-  uint32_t bit = 1u << idx;
-  if (holder->mMask & bit) {
+  
+  if (holder->mMask & (1u << idx)) {
     if (holder->mSlots[idx].mpObject) holder->mSlots[idx].mpObject->Release();
   }
   holder->mSlots[idx].mpObject = (IRef2*)msg;
   if (msg) ((IRef2*)msg)->AddRef();
-  holder->mMask |= bit;
+  holder->mMask |= (1u << idx);
 }
 }  // namespace Pollen
 }  // namespace SP

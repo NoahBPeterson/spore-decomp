@@ -79,19 +79,17 @@ void HK_CALL hkPredGskCylinderAgent3_register(hkCollisionDispatcher* dispatcher)
 void HK_CALL hkPredGskAgent3_removePoint(hkAgentEntry* entry, void* agentData, hkContactPointId id)
 {
 	(void)entry;
-	hkGskManifold* manifold = (hkGskManifold*)agentData;
-	unsigned char* base = (unsigned char*)manifold;
-	unsigned short* p = (unsigned short*)base + 4;
-	int n = manifold->m_numManifoldPoints;
-	int i = 0;
-	for (; i < n; ++i)
+	// the manifold proper starts 0xc bytes into the agent data: its point count is byte +2 and its 8-byte
+	// points carry their contact-point id at +6
+	unsigned char* manifold = (unsigned char*)agentData + 0xc;
+	int n = manifold[2];
+	for (int i = 0; i < n; ++i)
 	{
-		if (*p == id)
+		if (*(unsigned short*)(manifold + 6 + i * 8) == id)
 		{
-			hkGskManifold::removePoint(manifold, i);
+			hkGskManifold::removePoint((hkGskManifold*)manifold, i);
 			return;
 		}
-		p += 4;
 	}
 }
 

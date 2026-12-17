@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s011ea070/s011ea070_g7.cpp  ?Sum16@ArrayOwner@@QAEHXZ  011eab10  /vc71 /O2 /MD /Gy /EHsc /TP /GS-

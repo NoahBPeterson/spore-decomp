@@ -404,6 +404,7 @@ class AutoRefCount_s00af_9aa0 {
   AutoRefCount_s00af_9aa0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
   AutoRefCount_s00af_9aa0(const AutoRefCount_s00af_9aa0& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
   ~AutoRefCount_s00af_9aa0() { if (mpObject) mpObject->Release(); }
+  AutoRefCount_s00af_9aa0& operator=(const AutoRefCount_s00af_9aa0& o) { return operator=(o.mpObject); }
   AutoRefCount_s00af_9aa0& operator=(T* p) {
     if (p != mpObject) {
       T* const old = mpObject;
@@ -427,7 +428,58 @@ namespace SP {
 class cGameData_s00af_9aa0 : public EA::IRefCounted {};
 }
 namespace SP {
-class cInteractionAgent_s00af_9aa0 : public EA::IRefCounted {};
+class cInteractionAgent_s00af_9aa0 {
+public:
+  virtual void vs0();
+  virtual void vs1();
+  virtual void vs2();
+  virtual void vs3();
+  virtual void vs4();
+  virtual void vs5();
+  virtual void vs6();
+  virtual void vs7();
+  virtual void vs8();
+  virtual void vs9();
+  virtual void vs10();
+  virtual void vs11();
+  virtual void vs12();
+  virtual void vs13();
+  virtual void vs14();
+  virtual void vs15();
+  virtual void vs16();
+  virtual void vs17();
+  virtual void vs18();
+  virtual void vs19();
+  virtual void vs20();
+  virtual void vs21();
+  virtual void vs22();
+  virtual void vs23();
+  virtual void vs24();
+  virtual void vs25();
+  virtual void vs26();
+  virtual void vs27();
+  virtual void vs28();
+  virtual void vs29();
+  virtual void vs30();
+  virtual void vs31();
+  virtual void vs32();
+  virtual void vs33();
+  virtual void vs34();
+  virtual void vs35();
+  virtual void vs36();
+  virtual void vs37();
+  virtual void vs38();
+  virtual void vs39();
+  virtual void vs40();
+  virtual void vs41();
+  virtual void vs42();
+  virtual void vs43();
+  virtual void vs44();
+  virtual void vs45();
+  virtual void vs46();
+  virtual int AddRef();
+  virtual int Release();
+};
 }
 namespace SP {
 class cActionCircle_s00af_9aa0 {
@@ -828,18 +880,16 @@ SP::cActionCircle_s00af_9aa0::tSlot* SP::cActionCircle_s00af_9aa0::tSlot::Assign
 // @ 0x00afa290
 void FUN_00afa290(EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* first, EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* last, eastl::AgentDistanceCompare cmp)
 {
-  for (; first != last; ++first) {
-    SP::cInteractionAgent_s00af_9aa0* cur = first->mpObject;
-    if (cur) cur->AddRef();
-    EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* hole = first;
-    while (cmp(cur, (hole - 1)->mpObject)) {
-      EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* prev = hole - 1;
-      hole->mpObject = prev->mpObject;
-      prev->mpObject = 0;
-      hole = prev;
-    }
-    hole->mpObject = cur;
-    if (cur) cur->Release();
+  typedef EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0> Ref;
+  for (Ref* current = first; current != last; ++current) {
+    Ref* end = current;
+    Ref* prev = current;
+    const Ref value(*current);
+
+    for (--prev; cmp(value, *prev); --end, --prev)
+      *end = *prev;
+
+    *end = value;
   }
 }
 

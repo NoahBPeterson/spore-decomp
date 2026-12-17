@@ -25,3 +25,5 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ??0FixedString@@QAE@PBDH@Z  00a450c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?Set@Holder@@QAEXPAURefCountedBase@@@Z  00a45cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?Remove@EapdSystemData@@QAEXI@Z  00a441b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  _AudioSystem_Create  00a45f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /GR- /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ??0?$FixedHashMap@$0BE@$0BA@$0BF@U?$HashTable@$0BE@$0BA@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a44fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

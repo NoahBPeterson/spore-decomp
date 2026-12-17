@@ -9,26 +9,17 @@
 # reconstructed bodies use cdecl and match the original instruction-for-
 # instruction except for the prologue/epilogue; they are recorded here.
 
-00903400  XmlBufferGrow   size 323 vs 331, 309 diff. Equivalence WEAK (282 valid, 40% coverage). The mode check lowers differently: the original does `sub eax,2; je; sub eax,1; je` (a two-case switch on mode-2) where MSVC emits our `test/jne/cmp`. Remaining body matches structurally.
-
-
-
-
-009038f0  handleUnknownEncoding size 246 vs 281, 248 diff. Equivalence UNSUPPORTED (all inputs fault(read) -- the state arrives in esi). Body follows the Ghidra control flow (handler call, decoder alloc, init dispatch) but the register-passed state and the 0x414 stack buffer prologue differ.
-
-
-00903b50  normalizeLines  size 98 vs 83, 109 diff. Equivalence UNSUPPORTED ("original reads eax at entry" -- custom register ABI). The pointer arrives in eax; the body matches the original after the missing prologue.
-
-
-
-00903d30  regalloc: collapseWhitespace size 100 vs 104, 97 diff. The original is a *static* helper entered directly with the string pointer in edi and the destination in esi; our cdecl form always gets the argument in esi, so the prologue cannot be reproduced (no source shape moves it to edi: ~20 static-helper/caller shapes tried in work/scratch/collapse[2-8].cpp). The body also differs inside: retail reads movzx edx,[esi];movzx ecx,dx twice, stores dx, and orders the tails (empty-input path shared with the dst==s path), ours folds the two loads and swaps branch targets. Equivalence UNSUPPORTED (all inputs fault(read)).
 
 
 
 
 
-00903a10  0x30  other: expat processInternalEntity, complete; parser in esi in retail (register ABI), here the first stack argument
-00903bb0  0x40  other: expat reportDefault, complete; parser in esi, encoding in ebx, end in eax in retail (register ABI)
-00903c60  0x40  other: expat defineAttribute, complete; type in esi, isId in dl, parser in ebx in retail (register ABI)
-00903dd0  0x60  inline: expat lookup(), complete; table in edi in retail (register ABI); retail does not inline XmlHash on the first-allocation path
-00904170  0x10  other: expat poolGrow, complete and byte-equal apart from the pool arriving in esi (register ABI) in retail
+
+
+
+
+
+
+
+
+

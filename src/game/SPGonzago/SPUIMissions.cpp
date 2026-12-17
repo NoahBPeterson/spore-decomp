@@ -3657,6 +3657,48 @@ void cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
     ((void (__thiscall*)(void*, PanelAreaKey))FUN_00e4a790)(mUnlockPanel.mpObject, key);
 }
 
+// The eastl heap and sort helpers below (0x00e14fb0 .. 0x00e1b240) all work on one element type: an intrusive
+// pointer whose object keeps its reference count in vtable slots 0x0/0x4.
+struct SortObj {
+    virtual void AddRef();
+    virtual void Release();
+};
+// eastl-style intrusive pointer (assignment through the pTemp form)
+struct SortRef {
+    SortObj* mpObject;
+    SortRef(const SortRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SortRef() { if (mpObject) mpObject->Release(); }
+    SortRef& operator=(const SortRef& x) { return operator=(x.mpObject); }
+    SortRef& operator=(SortObj* pObject) {
+        if (pObject != mpObject) {
+            SortObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator SortObj*() const { return mpObject; }
+};
+struct SortNoCmp { };   // an empty comparator (pushed as a 4-byte slot)
+// the comparators, one per sorted list
+struct SortCmp_e13160 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e13160
+struct SortCmp_e19d30 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e19d30
+struct SortCmp_e19dd0 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e19dd0
+struct SortCmp_e19f60 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e19f60
+struct SortCmp_e1a040 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e1a040
+
+// @ 0x00e14fb0
+void PromoteHeap_e14fb0(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e13160 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
 // @ 0x00e15060
 bool cUICard::Init(bool bVisible)
 {
@@ -4032,13 +4074,15 @@ void cUIMissionCardPanel::ShowAllCards()
 // @ 0x00e15b90
 void cUIMissionCardPanel::ExpandMissionCard(int missionId)
 {
-    int count = (int)(mpCardsEnd - mpCardsBegin);
-    for (int i = 0; i < count; ++i) {
-        cUICard* pCard = mpCardsBegin[i].mpObject;
-        if (pCard == nullptr)
+    int n = (int)(mpCardsEnd - mpCardsBegin);
+    for (int i = 0; i < n; ++i) {
+        CardRef& slot = mpCardsBegin[i];
+        if (!slot.mpObject)
             continue;
-        cUICardMissionCard* pTarget = (cUICardMissionCard*)pCard->FindChild(0x334c6eec);
-        if (pTarget != nullptr && pTarget->mMissionId == missionId) {
+        cUICardMissionCard* pTarget = (cUICardMissionCard*)slot.mpObject->FindChild(0x334c6eec);
+        if (!pTarget)
+            continue;
+        if (pTarget->mMissionId == missionId) {
             pTarget->ExpandCard(true);
             return;
         }
@@ -4462,6 +4506,29 @@ void cMissionPanel::FUN_00e17570(void* mission)
 {
 }
 
+void MakeHeap_e17b30(SortRef* first, SortRef* last, SortCmp_e13160 compare);   // 0x00e174d0 eastl::make_heap
+void AdjustHeap_e17b30(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortCmp_e13160 compare); // 0x00e15f20 eastl::adjust_heap
+void PopHeap_e17b30(SortRef* first, SortRef* last, SortCmp_e13160 compare);    // 0x00e17520 eastl::pop_heap
+inline void SortHeap_e17b30(SortRef* first, SortRef* last, SortCmp_e13160 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_e17b30(first, last, compare);
+}
+// @ 0x00e17b30
+void PartialSort_e17b30(SortRef* first, SortRef* middle, SortRef* last, SortCmp_e13160 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e17b30(first, middle, compare);
+    for (SortRef* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const SortRef temp(*i);
+            *i = *first;
+            AdjustHeap_e17b30(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e17b30(first, middle, compare);
+}
+
 // @ 0x00e17c10
 void cUIMissionCard::UpdateDetails(char flag)
 {    if (m_mission == 0) {
@@ -4634,6 +4701,46 @@ void cUIMissionCardPanel_s00e1_7c10::UpdateCardDetails(void *mission)
         }
         ((cUIMissionCard *)sub)->UpdateDetails(0);
     }
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e17ea0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e17ea0 {
+    Obj_e17ea0* mpObject;
+    Ref_e17ea0(const Ref_e17ea0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e17ea0() { if (mpObject) mpObject->Release(); }
+    Ref_e17ea0& operator=(const Ref_e17ea0& x) { return operator=(x.mpObject); }
+    Ref_e17ea0& operator=(Obj_e17ea0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e17ea0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e17ea0*() const { return mpObject; }
+};
+struct Cmp_e17ea0 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e17ea0& Median_e17ea0(const Ref_e17ea0& a, const Ref_e17ea0& b, const Ref_e17ea0& c, Cmp_e17ea0 compare);     // 0x00e14f30 eastl::median
+Ref_e17ea0* GetPartition_e17ea0(Ref_e17ea0* first, Ref_e17ea0* last, Ref_e17ea0 pivotValue, Cmp_e17ea0 compare);       // 0x00e17aa0 eastl::get_partition
+void PartialSort_e17ea0(Ref_e17ea0* first, Ref_e17ea0* middle, Ref_e17ea0* last, Cmp_e17ea0 compare);              // 0x00e17b30 eastl::partial_sort
+// @ 0x00e17ea0
+void QuickSortImpl_e17ea0(Ref_e17ea0* first, Ref_e17ea0* last, int kRecursionCount, Cmp_e17ea0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e17ea0* const position(GetPartition_e17ea0(first, last,
+            Median_e17ea0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e17ea0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e17ea0(first, last, last, compare);
 }
 
 // @ 0x00e17f40
@@ -5057,6 +5164,212 @@ uint32_t __fastcall FUN_00e1a1a0(CIndexedArray* pThis)
     return 0;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1a850 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1a850 {
+    Obj_e1a850* mpObject;
+    Ref_e1a850(const Ref_e1a850& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1a850() { if (mpObject) mpObject->Release(); }
+    Ref_e1a850& operator=(const Ref_e1a850& x) { return operator=(x.mpObject); }
+    Ref_e1a850& operator=(Obj_e1a850* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1a850* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1a850*() const { return mpObject; }
+};
+struct Cmp_e1a850 {
+    bool operator()(Obj_e1a850* a, Obj_e1a850* b) const;   // 0x00e19dd0
+};
+// @ 0x00e1a850
+const Ref_e1a850& Median_e1a850(const Ref_e1a850& a, const Ref_e1a850& b, const Ref_e1a850& c, Cmp_e1a850 compare)
+{
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1a8d0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1a8d0 {
+    Obj_e1a8d0* mpObject;
+    Ref_e1a8d0(const Ref_e1a8d0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1a8d0() { if (mpObject) mpObject->Release(); }
+    Ref_e1a8d0& operator=(const Ref_e1a8d0& x) { return operator=(x.mpObject); }
+    Ref_e1a8d0& operator=(Obj_e1a8d0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1a8d0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1a8d0*() const { return mpObject; }
+};
+struct Cmp_e1a8d0 {
+    bool operator()(Obj_e1a8d0* a, Obj_e1a8d0* b) const;   // 0x00e19d30
+};
+// @ 0x00e1a8d0
+const Ref_e1a8d0& Median_e1a8d0(const Ref_e1a8d0& a, const Ref_e1a8d0& b, const Ref_e1a8d0& c, Cmp_e1a8d0 compare)
+{
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1a950 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1a950 {
+    Obj_e1a950* mpObject;
+    Ref_e1a950(const Ref_e1a950& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1a950() { if (mpObject) mpObject->Release(); }
+    Ref_e1a950& operator=(const Ref_e1a950& x) { return operator=(x.mpObject); }
+    Ref_e1a950& operator=(Obj_e1a950* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1a950* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1a950*() const { return mpObject; }
+};
+struct Cmp_e1a950 {
+    bool operator()(Obj_e1a950* a, Obj_e1a950* b) const;   // 0x00e19f60
+};
+// @ 0x00e1a950
+const Ref_e1a950& Median_e1a950(const Ref_e1a950& a, const Ref_e1a950& b, const Ref_e1a950& c, Cmp_e1a950 compare)
+{
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
+// @ 0x00e1aa50
+void PromoteHeap_e1aa50(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e19dd0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x00e1ab00
+void PromoteHeap_e1ab00(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e19d30 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x00e1abb0
+void PromoteHeap_e1abb0(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e19f60 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x00e1ac60
+void PromoteHeap_e1ac60(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e1a040 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+void AdjustHeap_e1b120(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortNoCmp compare); // 0x00e1adf0 eastl::adjust_heap
+// @ 0x00e1b120
+void PopHeap_e1b120(SortRef* first, SortRef* last, SortNoCmp compare)
+{
+    // eastl::pop_heap
+    const SortRef tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e1b120(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
+void AdjustHeap_e1b1b0(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortNoCmp compare); // 0x00e1aed0 eastl::adjust_heap
+// @ 0x00e1b1b0
+void PopHeap_e1b1b0(SortRef* first, SortRef* last, SortNoCmp compare)
+{
+    // eastl::pop_heap
+    const SortRef tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e1b1b0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
+void AdjustHeap_e1b240(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortNoCmp compare); // 0x00e1afb0 eastl::adjust_heap
+// @ 0x00e1b240
+void PopHeap_e1b240(SortRef* first, SortRef* last, SortNoCmp compare)
+{
+    // eastl::pop_heap
+    const SortRef tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e1b240(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
 // @ 0x00e1b2d0
 cMissionPanelDerived* cMissionPanelDerived::Construct()
 {
@@ -5097,6 +5410,240 @@ cMissionPanelDerived* cMissionPanelDerived::Construct()
     m90 = -1;
 
     return this;
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1b600 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1b600 {
+    Obj_e1b600* mpObject;
+    Ref_e1b600(const Ref_e1b600& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1b600() { if (mpObject) mpObject->Release(); }
+    Ref_e1b600& operator=(const Ref_e1b600& x) { return operator=(x.mpObject); }
+    Ref_e1b600& operator=(Obj_e1b600* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1b600* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1b600*() const { return mpObject; }
+};
+struct Cmp_e1b600 {
+    bool operator()(Obj_e1b600* a, Obj_e1b600* b) const;   // 0x00e19dd0
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x00e1b600
+Ref_e1b600* GetPartition_e1b600(Ref_e1b600* first, Ref_e1b600* last, Ref_e1b600 pivotValue, Cmp_e1b600 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1b690 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1b690 {
+    Obj_e1b690* mpObject;
+    Ref_e1b690(const Ref_e1b690& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1b690() { if (mpObject) mpObject->Release(); }
+    Ref_e1b690& operator=(const Ref_e1b690& x) { return operator=(x.mpObject); }
+    Ref_e1b690& operator=(Obj_e1b690* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1b690* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1b690*() const { return mpObject; }
+};
+struct Cmp_e1b690 {
+    bool operator()(Obj_e1b690* a, Obj_e1b690* b) const;   // 0x00e19dd0
+};
+void MakeHeap_e1b690(Ref_e1b690* first, Ref_e1b690* last, Cmp_e1b690 compare);   // 0x00e1b380 eastl::make_heap
+void AdjustHeap_e1b690(Ref_e1b690* first, int topPosition, int heapSize, int position, Ref_e1b690 value, Cmp_e1b690 compare); // 0x00e1ad10 eastl::adjust_heap
+void PopHeap_e1b690(Ref_e1b690* first, Ref_e1b690* last, Cmp_e1b690 compare);    // 0x00e1b3d0 eastl::pop_heap
+inline void SortHeap_e1b690(Ref_e1b690* first, Ref_e1b690* last, Cmp_e1b690 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_e1b690(first, last, compare);
+}
+// @ 0x00e1b690
+void PartialSort_e1b690(Ref_e1b690* first, Ref_e1b690* middle, Ref_e1b690* last, Cmp_e1b690 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e1b690(first, middle, compare);
+    for (Ref_e1b690* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_e1b690 temp(*i);
+            *i = *first;
+            AdjustHeap_e1b690(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e1b690(first, middle, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1b800 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1b800 {
+    Obj_e1b800* mpObject;
+    Ref_e1b800(const Ref_e1b800& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1b800() { if (mpObject) mpObject->Release(); }
+    Ref_e1b800& operator=(const Ref_e1b800& x) { return operator=(x.mpObject); }
+    Ref_e1b800& operator=(Obj_e1b800* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1b800* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1b800*() const { return mpObject; }
+};
+struct Cmp_e1b800 {
+    bool operator()(Obj_e1b800* a, Obj_e1b800* b) const;   // 0x00e19d30
+};
+void MakeHeap_e1b800(Ref_e1b800* first, Ref_e1b800* last, Cmp_e1b800 compare);   // 0x00e1b420 eastl::make_heap
+void AdjustHeap_e1b800(Ref_e1b800* first, int topPosition, int heapSize, int position, Ref_e1b800 value, Cmp_e1b800 compare); // 0x00e1adf0 eastl::adjust_heap
+void PopHeap_e1b800(Ref_e1b800* first, Ref_e1b800* last, Cmp_e1b800 compare);    // 0x00e1b470 eastl::pop_heap
+inline void SortHeap_e1b800(Ref_e1b800* first, Ref_e1b800* last, Cmp_e1b800 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_e1b800(first, last, compare);
+}
+// @ 0x00e1b800
+void PartialSort_e1b800(Ref_e1b800* first, Ref_e1b800* middle, Ref_e1b800* last, Cmp_e1b800 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e1b800(first, middle, compare);
+    for (Ref_e1b800* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_e1b800 temp(*i);
+            *i = *first;
+            AdjustHeap_e1b800(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e1b800(first, middle, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1b970 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1b970 {
+    Obj_e1b970* mpObject;
+    Ref_e1b970(const Ref_e1b970& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1b970() { if (mpObject) mpObject->Release(); }
+    Ref_e1b970& operator=(const Ref_e1b970& x) { return operator=(x.mpObject); }
+    Ref_e1b970& operator=(Obj_e1b970* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1b970* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1b970*() const { return mpObject; }
+};
+struct Cmp_e1b970 {
+    bool operator()(Obj_e1b970* a, Obj_e1b970* b) const;   // 0x00e19f60
+};
+void MakeHeap_e1b970(Ref_e1b970* first, Ref_e1b970* last, Cmp_e1b970 compare);   // 0x00e1b4c0 eastl::make_heap
+void AdjustHeap_e1b970(Ref_e1b970* first, int topPosition, int heapSize, int position, Ref_e1b970 value, Cmp_e1b970 compare); // 0x00e1aed0 eastl::adjust_heap
+void PopHeap_e1b970(Ref_e1b970* first, Ref_e1b970* last, Cmp_e1b970 compare);    // 0x00e1b510 eastl::pop_heap
+inline void SortHeap_e1b970(Ref_e1b970* first, Ref_e1b970* last, Cmp_e1b970 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_e1b970(first, last, compare);
+}
+// @ 0x00e1b970
+void PartialSort_e1b970(Ref_e1b970* first, Ref_e1b970* middle, Ref_e1b970* last, Cmp_e1b970 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e1b970(first, middle, compare);
+    for (Ref_e1b970* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_e1b970 temp(*i);
+            *i = *first;
+            AdjustHeap_e1b970(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e1b970(first, middle, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1bae0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1bae0 {
+    Obj_e1bae0* mpObject;
+    Ref_e1bae0(const Ref_e1bae0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1bae0() { if (mpObject) mpObject->Release(); }
+    Ref_e1bae0& operator=(const Ref_e1bae0& x) { return operator=(x.mpObject); }
+    Ref_e1bae0& operator=(Obj_e1bae0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1bae0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1bae0*() const { return mpObject; }
+};
+struct Cmp_e1bae0 {
+    bool operator()(Obj_e1bae0* a, Obj_e1bae0* b) const;   // 0x00e1a040
+};
+void MakeHeap_e1bae0(Ref_e1bae0* first, Ref_e1bae0* last, Cmp_e1bae0 compare);   // 0x00e1b560 eastl::make_heap
+void AdjustHeap_e1bae0(Ref_e1bae0* first, int topPosition, int heapSize, int position, Ref_e1bae0 value, Cmp_e1bae0 compare); // 0x00e1afb0 eastl::adjust_heap
+void PopHeap_e1bae0(Ref_e1bae0* first, Ref_e1bae0* last, Cmp_e1bae0 compare);    // 0x00e1b5b0 eastl::pop_heap
+inline void SortHeap_e1bae0(Ref_e1bae0* first, Ref_e1bae0* last, Cmp_e1bae0 compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_e1bae0(first, last, compare);
+}
+// @ 0x00e1bae0
+void PartialSort_e1bae0(Ref_e1bae0* first, Ref_e1bae0* middle, Ref_e1bae0* last, Cmp_e1bae0 compare)
+{
+    // eastl::partial_sort
+    MakeHeap_e1bae0(first, middle, compare);
+    for (Ref_e1bae0* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_e1bae0 temp(*i);
+            *i = *first;
+            AdjustHeap_e1bae0(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    SortHeap_e1bae0(first, middle, compare);
 }
 
 // @ 0x00e1bbc0
@@ -5479,6 +6026,166 @@ void cUIMissionButton::SetTracked()
         ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x5c));
 }
 }  // namespace SP
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c570 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c570 {
+    Obj_e1c570* mpObject;
+    Ref_e1c570(const Ref_e1c570& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c570() { if (mpObject) mpObject->Release(); }
+    Ref_e1c570& operator=(const Ref_e1c570& x) { return operator=(x.mpObject); }
+    Ref_e1c570& operator=(Obj_e1c570* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c570* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c570*() const { return mpObject; }
+};
+struct Cmp_e1c570 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c570& Median_e1c570(const Ref_e1c570& a, const Ref_e1c570& b, const Ref_e1c570& c, Cmp_e1c570 compare);     // 0x00e1a850 eastl::median
+Ref_e1c570* GetPartition_e1c570(Ref_e1c570* first, Ref_e1c570* last, Ref_e1c570 pivotValue, Cmp_e1c570 compare);       // 0x00e1b600 eastl::get_partition
+void PartialSort_e1c570(Ref_e1c570* first, Ref_e1c570* middle, Ref_e1c570* last, Cmp_e1c570 compare);              // 0x00e1b690 eastl::partial_sort
+// @ 0x00e1c570
+void QuickSortImpl_e1c570(Ref_e1c570* first, Ref_e1c570* last, int kRecursionCount, Cmp_e1c570 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c570* const position(GetPartition_e1c570(first, last,
+            Median_e1c570(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c570(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c570(first, last, last, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c610 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c610 {
+    Obj_e1c610* mpObject;
+    Ref_e1c610(const Ref_e1c610& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c610() { if (mpObject) mpObject->Release(); }
+    Ref_e1c610& operator=(const Ref_e1c610& x) { return operator=(x.mpObject); }
+    Ref_e1c610& operator=(Obj_e1c610* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c610* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c610*() const { return mpObject; }
+};
+struct Cmp_e1c610 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c610& Median_e1c610(const Ref_e1c610& a, const Ref_e1c610& b, const Ref_e1c610& c, Cmp_e1c610 compare);     // 0x00e1a8d0 eastl::median
+Ref_e1c610* GetPartition_e1c610(Ref_e1c610* first, Ref_e1c610* last, Ref_e1c610 pivotValue, Cmp_e1c610 compare);       // 0x00e1b770 eastl::get_partition
+void PartialSort_e1c610(Ref_e1c610* first, Ref_e1c610* middle, Ref_e1c610* last, Cmp_e1c610 compare);              // 0x00e1b800 eastl::partial_sort
+// @ 0x00e1c610
+void QuickSortImpl_e1c610(Ref_e1c610* first, Ref_e1c610* last, int kRecursionCount, Cmp_e1c610 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c610* const position(GetPartition_e1c610(first, last,
+            Median_e1c610(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c610(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c610(first, last, last, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c6b0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c6b0 {
+    Obj_e1c6b0* mpObject;
+    Ref_e1c6b0(const Ref_e1c6b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c6b0() { if (mpObject) mpObject->Release(); }
+    Ref_e1c6b0& operator=(const Ref_e1c6b0& x) { return operator=(x.mpObject); }
+    Ref_e1c6b0& operator=(Obj_e1c6b0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c6b0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c6b0*() const { return mpObject; }
+};
+struct Cmp_e1c6b0 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c6b0& Median_e1c6b0(const Ref_e1c6b0& a, const Ref_e1c6b0& b, const Ref_e1c6b0& c, Cmp_e1c6b0 compare);     // 0x00e1a950 eastl::median
+Ref_e1c6b0* GetPartition_e1c6b0(Ref_e1c6b0* first, Ref_e1c6b0* last, Ref_e1c6b0 pivotValue, Cmp_e1c6b0 compare);       // 0x00e1b8e0 eastl::get_partition
+void PartialSort_e1c6b0(Ref_e1c6b0* first, Ref_e1c6b0* middle, Ref_e1c6b0* last, Cmp_e1c6b0 compare);              // 0x00e1b970 eastl::partial_sort
+// @ 0x00e1c6b0
+void QuickSortImpl_e1c6b0(Ref_e1c6b0* first, Ref_e1c6b0* last, int kRecursionCount, Cmp_e1c6b0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c6b0* const position(GetPartition_e1c6b0(first, last,
+            Median_e1c6b0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c6b0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c6b0(first, last, last, compare);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1c750 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1c750 {
+    Obj_e1c750* mpObject;
+    Ref_e1c750(const Ref_e1c750& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1c750() { if (mpObject) mpObject->Release(); }
+    Ref_e1c750& operator=(const Ref_e1c750& x) { return operator=(x.mpObject); }
+    Ref_e1c750& operator=(Obj_e1c750* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1c750* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1c750*() const { return mpObject; }
+};
+struct Cmp_e1c750 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_e1c750& Median_e1c750(const Ref_e1c750& a, const Ref_e1c750& b, const Ref_e1c750& c, Cmp_e1c750 compare);     // 0x00e1a9d0 eastl::median
+Ref_e1c750* GetPartition_e1c750(Ref_e1c750* first, Ref_e1c750* last, Ref_e1c750 pivotValue, Cmp_e1c750 compare);       // 0x00e1ba50 eastl::get_partition
+void PartialSort_e1c750(Ref_e1c750* first, Ref_e1c750* middle, Ref_e1c750* last, Cmp_e1c750 compare);              // 0x00e1bae0 eastl::partial_sort
+// @ 0x00e1c750
+void QuickSortImpl_e1c750(Ref_e1c750* first, Ref_e1c750* last, int kRecursionCount, Cmp_e1c750 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_e1c750* const position(GetPartition_e1c750(first, last,
+            Median_e1c750(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_e1c750(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_e1c750(first, last, last, compare);
+}
 
 // @ 0x00e1ca30
 namespace SP {

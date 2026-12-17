@@ -10,6 +10,7 @@ extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
 #include "EA/ResourceMan/Key.h"
+#include "write_container.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cIObjectDatabaseIStream.h"
@@ -964,10 +965,22 @@ namespace SP {
 bool __cdecl GetPropertyAsUint32Array(uint32_t group, uint32_t id, uint32_t* count, uint32_t* list); // 0x00401100
 }
 namespace SP {
-struct FixedPoolDesc {                                  // fixed_pool_base scratch descriptor
-    uint32_t m00[7];
-    void Init(void* begin, int blockSize, int count, int align, int pad);   // 0x00921260
+struct FixedPoolDesc {                                  // eastl::fixed_hashtable_allocator
+    void* mpHead;                                       // +0x00
+    void* mpNext;                                       // +0x04
+    void* mpPoolBegin;                                  // +0x08
+    void* mpPoolEnd;                                    // +0x0c
+    uint32_t mnNodeSize;                                // +0x10
+    void* mpBuckets;                                    // +0x14
+    void Init(void* begin, int size, int nodeSize, int align, int offset);  // 0x00921260
 };
+struct TribeRehashPolicy {                              // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    uint32_t GetBucketCount(uint32_t elementCount);     // 0x009213c0
+};
+uint32_t __cdecl FUN_00921340(uint32_t n);              // 0x00921340
 }
 namespace SP {
 void __fastcall cGonzagoSubsystem_ctor(void* p);        // 0x00b5b960
@@ -1026,9 +1039,7 @@ struct TribeSub {                                       // lives at strategy + 0
     uint32_t m04;                                       // +0x04
     uint32_t m08;                                       // +0x08
     uint32_t m0c;                                       // +0x0c
-    float    m10;                                       // +0x10
-    float    m14;                                       // +0x14
-    uint32_t m18;                                       // +0x18
+    TribeRehashPolicy mRehashPolicy;                    // +0x10
     uint32_t mPad1c[6];                                 // +0x1c .. +0x33
     uint32_t m34;                                       // +0x34
     uint32_t mPad38[9];                                 // +0x38 .. +0x5b
@@ -1037,8 +1048,8 @@ struct TribeSub {                                       // lives at strategy + 0
     uint32_t mPoolEnd;                                  // +0xbc
 
     TribeSub* Init(int arg1, int arg2);                 // 0x00cd91e0
-    void Configure(int a1, int a2, int a3, int a4, int a5, void* pool);  // 0x00cd6560
-    uint32_t PoolSize(uint32_t n);                      // 0x009213c0
+    void Configure(uint32_t bucketCount, int hash, int* modRange, int* rangedHash, int equal,
+                   int* useFirst, FixedPoolDesc* pool);  // 0x00cd6560
     void GrowTo(uint32_t n);                            // 0x00b5d220
 };
 }
@@ -5614,29 +5625,26 @@ int cTribeModeStrategy::F_cd5750()
 // @ 0x00cd5810
 void* SP_FindClosest(const TribeVec* v, const cSPVector3_s00cd_5550* pos, TribePred pred)
 {
-    unsigned char* it = v->mpBegin;
-    unsigned char* end = v->mpEnd;
-    void* best = 0;
-    float bestDist = g_fltmax;
-    if (it == end)
-        return best;
-    do {
-        void* elem = *(void**)it;
-        if (pred(elem)) {
-            void* sub = (unsigned char*)elem + 0x120;
-            cSPVector3_s00cd_5550* p = ((cSPVector3_s00cd_5550* (__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
-            float dx = p->x - pos->x;
-            float dy = p->y - pos->y;
-            float dz = p->z - pos->z;
-            float d = dx * dx + dy * dy + dz * dz;
-            if (bestDist > d) {
-                best = elem;
-                bestDist = d;
+    void* pBest = 0;
+    float fBest = 3.402823466e38f;
+    unsigned char* pCur = v->mpBegin;
+    unsigned char* pEnd = v->mpEnd;
+    for (; pCur != pEnd; pCur += 4) {
+        void* pNoun = *(void**)pCur;
+        if (pred(pNoun)) {
+            void* sub = (unsigned char*)pNoun + 0x120;
+            cSPVector3_s00cd_5550* pNounPos = ((cSPVector3_s00cd_5550* (__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
+            float fY = pNounPos->y - pos->y;
+            float fX = pNounPos->x - pos->x;
+            float fZ = pNounPos->z - pos->z;
+            float fDist = (fX * fX + fY * fY) + fZ * fZ;
+            if (fDist < fBest) {
+                pBest = pNoun;
+                fBest = fDist;
             }
         }
-        it += 4;
-    } while (it != end);
-    return best;
+    }
+    return pBest;
 }
 
 // @ 0x00cd58d0
@@ -6728,15 +6736,30 @@ uint32_t cTribeModeStrategy_s00cd_8e70::GetSelectedCreatureCount()
 namespace SP {
 TribeSub* TribeSub::Init(int arg1, int arg2)
 {
-    FixedPoolDesc desc;
-    desc.m00[0] = 0;
-    desc.Init(&mPoolBegin, 0x60, 0xc, 4, 0);
-    Configure(arg1, arg2, arg2, arg2, arg2, this);
-    m10 = 10000.0f;
-    m14 = 2.0f;
-    m18 = 0;
-    uint32_t n = PoolSize(m0c);
-    if (m08 < n) GrowTo(n);
+    {
+        FixedPoolDesc pool;
+        pool.mpHead = 0;
+        char* nodes = (char*)&mPoolBegin;
+        pool.Init(nodes, 0x60, 0xc, 4, 0);
+        pool.mpPoolBegin = nodes;
+        nodes += 0x60;
+        pool.mpPoolEnd = nodes;
+        pool.mnNodeSize = 0xc;
+        pool.mpBuckets = &m34;
+        uint32_t bucketCount = FUN_00921340(9);
+        // &(&arg1)[1] is arg2's address again; spelled this way the compiler re-forms it as retail does
+        Configure(bucketCount, arg1, &arg2, &(&arg1)[1], arg2, &arg2, &pool);
+    }
+    {
+        TribeRehashPolicy policy;
+        policy.mfMaxLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mRehashPolicy = policy;
+        uint32_t n = policy.GetBucketCount(m0c);
+        if (n > m08)
+            GrowTo(n);
+    }
     return this;
 }
 }  // namespace SP
@@ -6755,29 +6778,10 @@ void Vec12::push_back(const Elem12& v)
 }
 }  // namespace SP
 
-// @ 0x00cd92f0
-namespace SP {
-uint8_t __fastcall FUN_00cd92f0(void** self, void* range, const uint32_t* str)
-{
-    uint8_t ok = 1;
-    if (str[0] != str[1]) {
-        uint32_t tmp[3];
-        if (range == 0) {
-            tmp[0] = tmp[1] = tmp[2] = 0;
-        } else {
-            FUN_005ecf80(tmp, (uint32_t)range);
-        }
-        void* text = (tmp[0] != 0) ? (void*)tmp[0] : (void*)0x013f6254;
-        ((void (__thiscall*)(void*, void*))(*(void***)self)[0])(self, text);
-        for (uint8_t* it = (uint8_t*)str[0]; it != (uint8_t*)str[1]; it += 8) {
-            ok = 0;
-        }
-        ((void (__thiscall*)(void*, void*))(*(void***)self)[1])(self, text);
-        if (tmp[0] != 0) operator delete[]((void*)tmp[0]);
-    }
-    return ok;
-}
-}  // namespace SP
+// @ 0x00cd92f0 ??$WriteVector@U?$Map@IU?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@II@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, TypedValue<Uint32Type> > >(Writer*, const char*, const Map<unsigned, TypedValue<Uint32Type> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00cd9440
 namespace SP {

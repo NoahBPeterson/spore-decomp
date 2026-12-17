@@ -1610,17 +1610,14 @@ void SP::Pollen::PollinatorAssetMetadata::UpdateMetadata(
     const wchar_t* summary,
     const wchar_t* tags)
 {
-    uint32_t nameLen = PollenString16::CharStrlen(name);
-    if (nameLen > 0xff)
-        nameLen = 0x100;
-    mNameStr.assign(name, nameLen);
+    uint32_t len = wcslen(name);
+    mNameStr.assign(name, len < 0x100 ? len : 0x100);
 
-    uint32_t summaryLen = PollenString16::CharStrlen(summary);
-    if (summaryLen > 0xfff)
-        summaryLen = 0x1000;
-    mSummaryStr.assign(summary, summaryLen);
+    len = wcslen(summary);
+    mSummaryStr.assign(summary, len < 0x1000 ? len : 0x1000);
 
     if (tags != 0) {
+        ScratchSlots<5>();
         mTagList.clear();
         ParseTagString(tags);
     }

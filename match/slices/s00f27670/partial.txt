@@ -1,3 +1,2 @@
 # va        diff-bytes  reason
 00f27990  n/a      incomplete: large scenario update function not reconstructed
-00f27ee0  n/a      incomplete: cVarListSerializer over 0x27e8 array + tail jmp not reconstructed

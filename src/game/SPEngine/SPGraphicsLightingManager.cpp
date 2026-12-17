@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsLightingManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "assign_vector_range.h"
 #include "game/types.h"
 #include "SP/cLightingManager.h"
 #include "SP/cShaderDataLightingInfo.h"
@@ -48,7 +49,8 @@ void CalcConeZH(float, float*);  // 0x007831d0
 void CalcHemisphereZH(float*);  // 0x00783380
 void CalcConeZH(float, float*);  // 0x007831d0
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
-extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // 0x011e0744
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, size_t n);   // through the import table
+extern "C" void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);              // 0x011e0744, the direct call
 using SP::cLocalLightInfo;
 using SP::cLightingConfig;
 #pragma intrinsic(_InterlockedExchange)
@@ -351,17 +353,23 @@ struct CfgRec {
     float f0c, f10, f14, f18, f1c;   // +0x0c
     int   i20, i24, i28;             // +0x20
 };
+struct ConfigDequeIterator {      // the deque iterator (same layout as eastl deque iterator, subarray of one 0xb0 record)
+    CfgRec*  mpCurrent;
+    CfgRec*  mpBegin;
+    CfgRec*  mpEnd;
+    CfgRec** mpCurrentArrayPtr;
+    void SetSubarray(CfgRec** p) {
+        mpCurrentArrayPtr = p;
+        mpBegin = *p;
+        mpEnd = (CfgRec*)((char*)mpBegin + 0xb0);
+    }
+};
 struct CfgPool {
-    CfgRec** begin;                  // +0x00
-    int      cap;                    // +0x04
-    CfgRec*  frontCur;               // +0x08
-    CfgRec*  frontBegin;             // +0x0c
-    CfgRec*  frontEnd;               // +0x10
-    CfgRec** frontNode;              // +0x14
-    CfgRec*  last;                   // +0x18
-    CfgRec*  cur;                    // +0x1c
-    CfgRec*  curEnd;                 // +0x20
-    CfgRec** end;                    // +0x24
+    CfgRec** begin;                  // +0x00 mpPtrArray
+    unsigned cap;                    // +0x04 mnPtrArraySize
+    ConfigDequeIterator mItBegin;       // +0x08
+    ConfigDequeIterator mItEnd;         // +0x18
+    CfgRec** DoAllocatePtrArray(unsigned n) { unsigned bytes = n * 4; return (CfgRec**)operator new[](bytes, s_013eb8a4, 0, 0, (char const*)((int)s_013ebb38), 0xd1); }
     void push(const CfgRec* src);
     void ReallocPtrArray(unsigned nAdded, int side);   // 0x00705c80
     void Init(unsigned nElements);                     // 0x00705db0
@@ -523,8 +531,9 @@ struct cLightingWorld {
 void FillVec4(Vector4* first, Vector4* last, const Vector4* value);        // 0x705e90
 void UninitFillVec4(Vector4* first, uint32_t n, const Vector4* value);     // 0x705ec0
 struct SHObject { char pad[0x24]; };
-void CopySHO(SHObject* first, SHObject* last, SHObject* result);                 // 0x707630
-void UninitCopySHO5(SHObject** out, SHObject* src, SHObject* dst, SHObject* dstEnd, SHObject* srcEnd); // 0x706c80
+SHObject* CopySHO(SHObject* first, SHObject* last, SHObject* result);                 // 0x707630
+typedef VectorCopy::CopyIterator<SHObject> SHObjectIter;
+SHObjectIter UninitCopySHO(SHObjectIter first, SHObjectIter last, SHObjectIter dest, VectorCopy::Tag);  // 0x706c80
 struct VecSHO {
     SHObject* mpBegin;      // +0x00
     SHObject* mpEnd;        // +0x04
@@ -1395,9 +1404,9 @@ struct LWLocalLights : SlotDequeCore<0xc4> {
 struct LWLightingInfoEntries : CfgPool {
     unsigned mAlloc;   // +0x28
     void InitEmpty() {
-        begin = 0; cap = 0; frontCur = 0; frontBegin = 0; frontEnd = 0; frontNode = 0;
+        begin = 0; cap = 0; mItBegin.mpCurrent = 0; mItBegin.mpBegin = 0; mItBegin.mpEnd = 0; mItBegin.mpCurrentArrayPtr = 0;
         Init(0);
-        last = 0; cur = 0; curEnd = 0; end = 0;
+        mItEnd.mpCurrent = 0; mItEnd.mpBegin = 0; mItEnd.mpEnd = 0; mItEnd.mpCurrentArrayPtr = 0;
     }
     ~LWLightingInfoEntries() { ((H44c*)this)->Free(); }
 };
@@ -2149,36 +2158,39 @@ void copy_705c40(V32** endp, V32* first, V32* last, V32* dst)
     __asm mov eax, endp
 }
 
+static inline const unsigned& MaxCount(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
 // @ 0x00705c80
-void CfgPool::ReallocPtrArray(unsigned nAdded, int side)
+void CfgPool::ReallocPtrArray(unsigned nAdditionalCapacity, int allocationSide)
 {
-    const unsigned nOld = (unsigned)(end - frontNode) + 1;
-    const unsigned nNew = nOld + nAdded;
-    CfgRec** pNewBegin;
-    if (cap > nNew * 2) {
-        pNewBegin = begin + ((cap - nNew) >> 1) + (side == 0 ? nAdded : 0);
-        const unsigned nCopy = (unsigned)((end + 1) - frontNode);
-        if (pNewBegin < frontNode)
-            memcpy(pNewBegin, frontNode, nCopy * sizeof(CfgRec*));
-        else
-            memmove(pNewBegin + nOld - nCopy, frontNode, nCopy * sizeof(CfgRec*));
-    } else {
-        const unsigned nNewCap = (cap > nAdded ? cap : nAdded) + cap + 2;
-        CfgRec** pNewArray = (CfgRec**)operator new[](nNewCap * sizeof(CfgRec*), s_013eb8a4, 0, 0, (char const*)((int)s_013ebb38), 0xd1);
-        pNewBegin = pNewArray + (frontNode - begin) + (side == 0 ? nAdded : 0);
-        if (begin)
-            memcpy(pNewBegin, frontNode, (unsigned)((end + 1) - frontNode) * sizeof(CfgRec*));
+    const unsigned nUsedPtrCount = (unsigned)(((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) >> 2) + 1;
+    const unsigned nNeed = nUsedPtrCount + nAdditionalCapacity;
+    CfgRec** pPtrArrayBegin;
+    if (cap <= nNeed * 2)
+    {
+        const unsigned nNewPtrArraySize = cap + MaxCount(cap, nAdditionalCapacity) + 2;
+        CfgRec** pNewPtrArray = DoAllocatePtrArray(nNewPtrArraySize);
+        CfgRec** pBegin = mItBegin.mpCurrentArrayPtr;
+        CfgRec** pOld = begin;
+        int nFront = ((char*)pBegin - (char*)pOld) >> 2;
+        pPtrArrayBegin = pNewPtrArray + (nFront + (allocationSide == 0 ? nAdditionalCapacity : 0));
+        if (pOld)
+            memcpy(pPtrArrayBegin, pBegin, ((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + 4);
         if (begin)
             operator delete[](begin);
-        begin = pNewArray;
-        cap = nNewCap;
+        begin = pNewPtrArray;
+        cap = nNewPtrArraySize;
     }
-    frontNode = pNewBegin;
-    frontBegin = *pNewBegin;
-    frontEnd = (CfgRec*)((char*)frontBegin + 0xb0);
-    end = pNewBegin + (nOld - 1);
-    cur = *end;
-    curEnd = (CfgRec*)((char*)cur + 0xb0);
+    else
+    {
+        pPtrArrayBegin = begin + ((cap - nNeed) >> 1) + (allocationSide == 0 ? nAdditionalCapacity : 0);
+        if ((char*)pPtrArrayBegin < (char*)mItBegin.mpCurrentArrayPtr)
+            memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, ((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + 4);
+        else
+            memmove(pPtrArrayBegin + (nUsedPtrCount - (((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + 4 >> 2)),
+                    mItBegin.mpCurrentArrayPtr, ((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + 4);
+    }
+    mItBegin.SetSubarray(pPtrArrayBegin);
+    mItEnd.SetSubarray(pPtrArrayBegin + (nUsedPtrCount - 1));
 }
 
 // @ 0x00705db0
@@ -2192,14 +2204,14 @@ void CfgPool::Init(unsigned nElements)
     CfgRec** pEnd = pFirst + nNodes;
     for (CfgRec** p = pFirst; p < pEnd; ++p)
         *p = (CfgRec*)operator new[](0xb0, s_013eb8a4, 0, 0, (char const*)((int)s_013ebb38), 0xd1);
-    frontNode = pFirst;
-    frontBegin = *pFirst;
-    frontEnd = (CfgRec*)((char*)frontBegin + 0xb0);
-    frontCur = frontBegin;
-    end = pEnd - 1;
-    cur = *end;
-    curEnd = (CfgRec*)((char*)cur + 0xb0);
-    last = (CfgRec*)((char*)cur + (nElements & 3) * 0x2c);
+    mItBegin.mpCurrentArrayPtr = pFirst;
+    mItBegin.mpBegin = *pFirst;
+    mItBegin.mpEnd = (CfgRec*)((char*)mItBegin.mpBegin + 0xb0);
+    mItBegin.mpCurrent = mItBegin.mpBegin;
+    mItEnd.mpCurrentArrayPtr = pEnd - 1;
+    mItEnd.mpBegin = *mItEnd.mpCurrentArrayPtr;
+    mItEnd.mpEnd = (CfgRec*)((char*)mItEnd.mpBegin + 0xb0);
+    mItEnd.mpCurrent = (CfgRec*)((char*)mItEnd.mpBegin + (nElements & 3) * 0x2c);
 }
 
 // @ 0x00705e90
@@ -2461,13 +2473,13 @@ void CfgPool::push(const CfgRec* src)
     tmp.i24 = src->i24;
     tmp.i28 = src->i28;
 
-    if ((int)(end - begin) + 1 >= cap)
+    if ((int)(mItEnd.mpCurrentArrayPtr - begin) + 1 >= (int)cap)
         ReallocPtrArray(1, 1);
 
     CfgRec* node = (CfgRec*)operator new[](0xb0, s_013eb8a4, 0, 0, (char const*)((int)s_013ebb38), 0xd1);
-    end[1] = node;
+    mItEnd.mpCurrentArrayPtr[1] = node;
 
-    CfgRec* dst = last;
+    CfgRec* dst = mItEnd.mpCurrent;
     if (dst != 0) {
         volatile CfgRec* vdst = dst;
         vdst->i00 = tmp.i00;
@@ -2483,12 +2495,12 @@ void CfgPool::push(const CfgRec* src)
         dst->i28 = tmp.i28;
     }
 
-    CfgRec** p = end + 1;
-    end = p;
-    cur = *p;
-    curEnd = (CfgRec*)((char*)cur + 0xb0);
+    CfgRec** p = mItEnd.mpCurrentArrayPtr + 1;
+    mItEnd.mpCurrentArrayPtr = p;
+    mItEnd.mpBegin = *p;
+    mItEnd.mpEnd = (CfgRec*)((char*)mItEnd.mpBegin + 0xb0);
     _ReadWriteBarrier();
-    last = cur;
+    mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 
 // @ 0x00706c80
@@ -2985,44 +2997,79 @@ void Vec4::InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value)
     }
 }
 
+// EASTL vector<8-byte POD>::DoInsertValues (shared COMDAT body), as a view.
+struct InsBE { unsigned int a, b; };
+struct InsBTag { InsBTag() {} };
+template <class P> struct InsBIt {
+    P mIterator;
+    explicit InsBIt(P p) : mIterator(p) {}
+};
+InsBIt<InsBE*> __cdecl InsBUninitMove(InsBIt<InsBE*> first, InsBIt<InsBE*> last, InsBIt<InsBE*> dest, InsBTag);   // 0x0076ffd0
+inline InsBE* InsBUMP(InsBE* first, InsBE* last, InsBE* result)
+{
+    const InsBIt<InsBE*> i(InsBUninitMove(InsBIt<InsBE*>(first), InsBIt<InsBE*>(last), InsBIt<InsBE*>(result), InsBTag()));
+    return i.mIterator;
+}
+InsBE* __cdecl InsBCopyBackward(InsBE* first, InsBE* last, InsBE* resultEnd);      // 0x0073fe50
+void __cdecl InsBFill(InsBE* first, InsBE* last, const InsBE& value);           // 0x00a52da0
+void __cdecl InsBFillN(InsBE* first, unsigned int n, const InsBE& value);    // 0x006ac440
+InsBE* __cdecl InsBUninitCopy(InsBE* first, InsBE* last, InsBE* dest);             // 0x0099efa0
+void* __cdecl InsBAlloc(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
+inline void InsBFillNInline(InsBIt<InsBE*> first, unsigned int n, const InsBE& value, InsBTag)
+{
+    InsBIt<InsBE*> currentDest(first);
+    for (; n > 0; --n, ++currentDest.mIterator) {
+        InsBE* const p = currentDest.mIterator;
+        if (p) *p = value;
+    }
+}
+struct InsBVec {
+    InsBE* mpBegin;
+    InsBE* mpEnd;
+    InsBE* mpCapacity;
+    int mAllocName;
+    InsBE* mpPoolBegin;
+    __forceinline void DoInsertValues(InsBE* position, unsigned int n, const InsBE& value)
+    {
+        if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const InsBE temp = value;
+                const unsigned int nExtra = (unsigned int)(mpEnd - position);
+                InsBE* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    InsBUMP(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    InsBCopyBackward(position, pEnd - n, pEnd);
+                    InsBFill(position, position + n, temp);
+                } else {
+                    InsBFillN(pEnd, n - nExtra, temp);
+                    mpEnd += n - nExtra;
+                    InsBUMP(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    InsBFill(position, pEnd, temp);
+                }
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+            const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+            const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+            InsBE* const pNewData = nNewSize ? (InsBE*)InsBAlloc(nNewSize * 8, "Graphics", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+            InsBE* pNewEnd = InsBUninitCopy(mpBegin, position, pNewData);
+            InsBFillNInline(InsBIt<InsBE*>(pNewEnd), n, value, InsBTag());
+            pNewEnd = InsBUninitCopy(position, mpEnd, pNewEnd + n);
+            if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
 // @ 0x00707d10
 void Vec8::DoInsertValues(char* position, uint32_t n, const void* value)
 {
-    if (n <= (uint32_t)((mpCapacity - mpEnd) >> 3)) {
-        if (n != 0) {
-            char* pEnd = mpEnd;
-            const char* v = (const char*)value;
-            const uint32_t nExtra = (uint32_t)((pEnd - position) >> 3);
-            if (n < nExtra) {
-                copy8(pEnd, pEnd - n * 8, n * 8);
-                CopyElems8(position, pEnd - n * 8, pEnd);
-                fill_pair8(position, n, v);
-            } else {
-                fill_pair8(pEnd, n - nExtra, v);
-                UninitCopy8(position, pEnd, pEnd + (n - nExtra) * 8);
-                FUN_0099efa0(position, pEnd, (char*)v);
-            }
-            mpEnd += n * 8;
-        }
-    } else {
-        const uint32_t nPrevSize = (uint32_t)((mpEnd - mpBegin) >> 3);
-        uint32_t nGrowSize = nPrevSize * 2;
-        if (nPrevSize == 0) nGrowSize = 1;
-        uint32_t nNewSize = nPrevSize + n;
-        if (nNewSize < nGrowSize) nNewSize = nGrowSize;
-        char* pNewData = nNewSize
-            ? (char*)EastlAlloc6(nNewSize * 8, "Graphics", 0, 0,
-                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-            : 0;
-        char* pNewEnd = (char*)UninitCopy8(mpBegin, position, pNewData);
-        fill_pair8(pNewEnd, n, value);
-        pNewEnd = (char*)UninitCopy8(position, mpEnd, pNewEnd + n * 8);
-        if (mpBegin && mpBegin != mpInline)
-            EastlFree(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize * 8;
-    }
+    ((InsBVec*)this)->DoInsertValues((InsBE*)position, n, *(const InsBE*)value);
 }
 
 // @ 0x00707ed0
@@ -3065,29 +3112,7 @@ void Deque38::PopDestroy()
 // @ 0x00707fd0
 VecSHO& VecSHO::operator=(const VecSHO& x)
 {
-    if (this != &x) {
-        const uint32_t n = (uint32_t)((x.mpEnd - x.mpBegin) / 0x24);
-        if (n > (uint32_t)((mpCapacity - mpBegin) / 0x24)) {
-            SHObject* pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                EastlFree(mpBegin);
-            mpBegin = pNewData;
-            mpEnd = pNewData + n;
-            mpCapacity = mpEnd;
-        } else {
-            const uint32_t nSize = (uint32_t)((mpEnd - mpBegin) / 0x24);
-            if (n <= nSize) {
-                CopySHO(x.mpBegin, x.mpEnd, mpBegin);
-                mpEnd = mpBegin + n;
-            } else {
-                CopySHO(x.mpBegin, x.mpBegin + nSize, mpBegin);
-                SHObject* out = x.mpEnd;
-                UninitCopySHO5(&out, x.mpBegin + nSize, mpEnd, mpEnd, x.mpEnd);
-                mpEnd = mpBegin + n;
-            }
-        }
-    }
-    return *this;
+    return VectorCopy::assign(*this, x, &VecSHO::DoRealloc, CopySHO, UninitCopySHO, EastlFree);
 }
 
 // Retail layout of the lighting configuration (0x144 bytes); the generated header's offsets are not verified.
@@ -3336,20 +3361,31 @@ void Vec8b::resize(uint32_t n)
 }
 
 // A vector that starts in a 0x400-byte buffer in the object itself (eastl::fixed_vector), filled from a range.
-struct FixedVec400 {
-    char* mpBegin; char* mpEnd; char* mpCap;
-    int mAlloc;               // +0x0c
-    char* mpPool;             // +0x10
-    int pad14[3];
-    char mBuffer[0x400];      // +0x20
-    FixedVec400(int first, int last);
+struct InputIteratorTag {};
+struct FixedVecBase400 {
+    char* mpBegin;             // +0x00
+    char* mpEnd;               // +0x04
+    char* mpCapacity;          // +0x08
+    void* mUnkC;               // +0x0c
+    char* mpFixed;             // +0x10
+    int   mUnk14[3];           // +0x14
+    FixedVecBase400(char* fixedBuf) : mpFixed(fixedBuf) {}
+    ~FixedVecBase400();
 };
-void __fastcall FUN_0077d800(void* self, int, int first, int last, int tag);   // 0x0077d800 assigns the range
+struct FixedVec400 : FixedVecBase400 {
+    char mBuffer[0x400];       // +0x20
+    FixedVec400(int first, int last);
+    void DoAssignFromIterator(int first, int last, InputIteratorTag);   // 0x0077d800
+};
 
 // @ 0x00708df0
 __declspec(noinline) FixedVec400::FixedVec400(int first, int last)
+    : FixedVecBase400(mBuffer)
 {
-    (void)first; (void)last;
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mpBegin + 0x400;
+    InputIteratorTag tag;
+    DoAssignFromIterator(first, last, tag);
 }
 
 // @ 0x00708e60
@@ -3598,7 +3634,7 @@ static void GridResize(vp_e770::VectorPtr* v, unsigned n, void* value)
         v->DoInsertValues(last, n - size, value);
     } else {
         void** const first = v->mpBegin + n;
-        memmove(first, last, (size_t)((char*)v->mpEnd - (char*)last));
+        EASTL_memmove(first, last, (size_t)((char*)v->mpEnd - (char*)last));
         v->mpEnd -= (last - first);
     }
 }
@@ -4589,8 +4625,7 @@ static __forceinline void LConfigGrow8(LConfigVec_s0070_de90* self, unsigned n, 
 // @ 0x0070e060
 void LConfigVec_s0070_de90::Resize(unsigned n)
 {
-    unsigned sz = (unsigned)(mpEnd - mpBegin);
-    if (n > sz)
+    if (n > (unsigned)(mpEnd - mpBegin))
     {
         LConfigGrow8(this, n, LConfig());
     }

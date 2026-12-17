@@ -5,7 +5,7 @@
 // 0109aca0  hkDiscreteSimulation::recoverFromStepFailure  (ret 8,   this = simulation)
 // 0109ae00  recursive add-reference walker over a small step-info pair
 // 0109ae60  hkWorldObject::removeReference
-// 0109ae80  broadphase-handle "less than" predicate (returns byte* out)
+// 0109ae80  broadphase-handle "less than" predicate (returns hkBool)
 // 0109aed0  hkArray::insert (0x14-byte elements)
 // 0109afe0  hkWorldOperationQueue::enqueue (ret 4)
 // 0109b3e0  hkWorldOperationQueue::hkWorldOperationQueue (this = queue, arg = ctx)
@@ -314,27 +314,24 @@ struct StepObj {
     virtual void v20(void* other);                              // +0x20
 };
 
-void __stdcall FUN_0109ae00(StepRec** param_1)
+static inline void* stepArg(StepRec* r) { return (hkUint8*)r + r->m_off5; }
+static inline StepObj* stepObj(StepRec* r)
 {
-    StepRec* a = param_1[0];
-    hkUint8 kind = a->m_kind;
-    if (kind == 3) {
-        StepRec* b = param_1[1];
-        if (b->m_kind == kind)
-            return;
-        if (a->m_kind == kind) {
-            hkUint8* ap = (hkUint8*)a + a->m_off5;
-            StepObj* ao = (StepObj*)(*(hkUint32*)(ap + 0x10) + (hkUint32)ap);
-            ao->v20((hkUint8*)b + b->m_off5);
-        }
+    hkUint8* p = (hkUint8*)r + r->m_off5;
+    return (StepObj*)(*(hkUint32*)(p + 0x10) + (hkUint32)p);
+}
+void __stdcall FUN_0109ae00(StepRec** p)
+{
+    if (p[0]->m_kind == 3 && p[1]->m_kind == p[0]->m_kind)
+        return;
+    if (p[0]->m_kind == 3)
+    {
+        void* arg = stepArg(p[1]);
+        stepObj(p[0])->v20(arg);
     }
-    StepRec* b2 = param_1[1];
-    if (b2->m_kind == 3) {
-        hkUint8* bp = (hkUint8*)b2 + b2->m_off5;
-        StepObj* bo = (StepObj*)(*(hkUint32*)(bp + 0x10) + (hkUint32)bp);
-        StepRec* a2 = param_1[0];
-        return bo->v20((hkUint8*)a2 + a2->m_off5);
-    }
+    if (p[1]->m_kind != 3)
+        return;
+    return stepObj(p[1])->v20(stepArg(p[0]));
 }
 
 // @ 0x0109ae60
@@ -346,23 +343,35 @@ void hkRefBase::removeReference()
     }
 }
 
-// @ 0x0109ae80
-// Less-than predicate on the broadphase handles reached through two step records.
-// Out byte is 1 when param_2 < param_3.
-void FUN_0109ae80(hkUint8* out, hkUint8* param_2, hkUint8* param_3)
+// Havok's hkBool (a char with a bool constructor): returned by value through a hidden pointer
+class hkBool
 {
-    hkUint32 a0 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(param_2 + 4) + 0x5c) + 0x20);
-    hkUint32 a1 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(param_3 + 4) + 0x5c) + 0x20);
+public:
+    hkBool() {}
+    hkBool(bool b) : m_bool(b ? 1 : 0) {}
+private:
+    char m_bool;
+};
 
-    if (a0 < a1) { *out = 1; return; }
-    if (a0 == a1) {
-        hkUint32 v2 = *(hkUint32*)(*(hkUint32*)(param_2 + 8) + 0x5c);
-        hkUint32 v3 = *(hkUint32*)(*(hkUint32*)(param_3 + 8) + 0x5c);
-        hkUint16 b0 = *(hkUint16*)(v2 + 0x20);
-        hkUint16 b1 = *(hkUint16*)(v3 + 0x20);
-        if (b0 < b1) { *out = 1; return; }
-    }
-    *out = 0;
+// The 16-bit broadphase key of the handle a step record reaches through its slot at `slot` (+4 or +8).
+static inline hkUint16 HandleKey(const hkUint8* record, int slot)
+{
+    return *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(record + slot) + 0x5c) + 0x20);
+}
+
+// @ 0x0109ae80
+// Less-than predicate on the broadphase handles reached through two step records: true when a sorts before b
+// (first by the keys behind slot +4, then by those behind slot +8).
+hkBool FUN_0109ae80(hkUint8* a, hkUint8* b)
+{
+    hkUint32 a0 = HandleKey(a, 4);
+    hkUint32 b0 = HandleKey(b, 4);
+    hkBool less;
+    if (a0 >= b0 && (a0 != b0 || HandleKey(a, 8) >= HandleKey(b, 8)))
+        less = false;
+    else
+        less = true;
+    return less;
 }
 
 // @ 0x0109aed0

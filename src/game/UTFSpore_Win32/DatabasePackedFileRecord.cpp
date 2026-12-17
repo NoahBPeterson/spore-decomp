@@ -173,43 +173,57 @@ bool PFRecordReadImpl::IStreamRelease()
     return true;
 }
 
+// view of the PFRecordReadIstream subobject (the istream is at +0x20 of PFRecordReadImpl)
+struct PFIStreamView_008dcab0 {
+    char pad0[0xc];
+    MemoryStreamOps mStreamMemory;      // +0x0c
+    char pad1[0x10];
+    uint32_t mnPosition;                // +0x40
+    uint32_t mnSize;                    // +0x44
+    uint8_t  mStreamFlags;              // +0x48
+};
 // @ 0x008dcab0
 bool PFRecordReadIstream::SetPosition(int delta, int mode)
 {
-    PFRecordReadImpl* outer = OuterFromIStream(this);
-    if (outer->mnAccessFlags == 0)
-        return false;
-    ((PFRecordRead*)outer)->EnsureLoaded();
-    if (outer->mStreamFlags != 0)
-        return outer->mStreamMemory.SetPosition(delta, static_cast<EA::IO::PositionType>(mode));
-    switch (mode) {
-    case 0:
-        if (delta < 0)
-            outer->mnPosition = 0;
-        else if (static_cast<uint32_t>(delta) > outer->mnSize)
-            outer->mnPosition = outer->mnSize;
-        else
-            outer->mnPosition = static_cast<uint32_t>(delta);
-        return true;
-    case 1:
-        if (delta < 0 && static_cast<uint32_t>(-delta) > outer->mnPosition)
-            outer->mnPosition = 0;
-        else if (delta > 0 && outer->mnPosition + static_cast<uint32_t>(delta) > outer->mnSize)
-            outer->mnPosition = outer->mnSize;
-        else
-            outer->mnPosition += delta;
-        return true;
-    case 2:
-        if (delta >= 0)
-            outer->mnPosition = outer->mnSize;
-        else if (static_cast<uint32_t>(-delta) > outer->mnSize)
-            outer->mnPosition = 0;
-        else
-            outer->mnPosition = outer->mnSize + delta;
-        return true;
-    default:
-        return true;
+    PFIStreamView_008dcab0* s = (PFIStreamView_008dcab0*)this;
+    if (((int*)this)[-1] != 0) {
+        ((PFRecordRead*)OuterFromIStream(this))->EnsureLoaded();
+        if (!*(volatile uint8_t*)&s->mStreamFlags) {
+            switch (mode) {
+            case 0:
+                if (delta < 0)
+                    s->mnPosition = 0;
+                else if (static_cast<uint32_t>(delta) > s->mnSize)
+                    s->mnPosition = s->mnSize;
+                else
+                    s->mnPosition = static_cast<uint32_t>(delta);
+                break;
+            case 1:
+                if (delta < 0 && static_cast<uint32_t>(-delta) > s->mnPosition)
+                    s->mnPosition = 0;
+                else if (delta > 0 && s->mnPosition + static_cast<uint32_t>(delta) > s->mnSize)
+                    s->mnPosition = s->mnSize;
+                else
+                    s->mnPosition += delta;
+                break;
+            case 2: {
+                uint32_t n = s->mnSize;
+                if (delta < 0) {
+                    if (static_cast<uint32_t>(-delta) > n) {
+                        s->mnPosition = 0;
+                        break;
+                    }
+                    n += delta;
+                }
+                s->mnPosition = n;
+                break;
+            }
+            }
+            return true;
+        }
+        return s->mStreamMemory.SetPosition(delta, static_cast<EA::IO::PositionType>(mode));
     }
+    return false;
 }
 
 // @ 0x008dcb70

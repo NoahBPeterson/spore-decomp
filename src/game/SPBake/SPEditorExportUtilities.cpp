@@ -1764,18 +1764,24 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
 // @ 0x00460a80
 int PartitionBoneChildren(const short* parents, int target, int* ids, int count)
 {
+    struct BonePair {
+        short a;
+        short b;
+    };
+    struct H {
+        static __forceinline const int& Max(const int& a, const int& b) {
+            return a < b ? b : a;
+        }
+    };
     int out = 0;
-    int i = 0;
-    while (i < count) {
-        if (target == parents[ids[i] * 2]) {
+    for (int i = 0; i < count; i = H::Max(i + 1, out)) {
+        if (target == ((const BonePair*)parents)[ids[i]].a) {
             int id = ids[i];
             ids[i] = ids[out];
             ids[out] = id;
             out++;
             out += PartitionBoneChildren(parents, id, ids + out, count - out);
         }
-        int nxt = i + 1;
-        i = (nxt < out) ? out : nxt;
     }
     return out;
 }
@@ -2312,49 +2318,62 @@ struct OutOfLineWString {
 // @ 0x004647b0
 void ExportModelToDir(SP::cSPEditorModel* model, cRetailSkinPart* skin, const wchar_t* dir)
 {
-    wchar_t name[260];
-    EA::IO::SplitPath(model->GetCleanFileName(), 0, 0, name, 0, 4);
-    OutOfLineWString path(CtorSprintf(), L"%ls/%ls", dir, name);
+    struct MyRect : public EA::RectT<float> {
+        __forceinline MyRect(const float& l, const float& t, const float& r, const float& b) {
+            mLeft = l;
+            mTop = t;
+            mRight = r;
+            mBottom = b;
+        }
+    };
+    struct H {
+        static __forceinline nSPSkinner::cVertexWeights* GetWeights(cRetailSkinPart* s) {
+            return s->mSkinWeights.mpBegin;
+        }
+    };
+    wchar_t str[260];
+    EA::IO::SplitPath(model->GetCleanFileName(), 0, 0, str, 0, 4);
+    OutOfLineWString filePath(CtorSprintf(), L"%ls/%ls", dir, str);
 
-    nSPSkinner::cExportHelper helper;
-    cBlockGeomExporter accum;
+    nSPSkinner::cExportHelper exportHelper;
+    cBlockGeomExporter blockExporter;
 
     if (skin == 0) {
-        helper.InitStaticMesh(path.c_str());
-        helper.ExportDummyStaticSkeleton();
+        exportHelper.InitStaticMesh(filePath.c_str());
+        exportHelper.ExportDummyStaticSkeleton();
         unsigned int count = model->GetBlockCount();
-        helper.ExportMeshBegin(count, false);
+        exportHelper.ExportMeshBegin(count, false);
         for (int i = 0; i < (int)count; i++) {
-            EA::RectT<float> rect;
-            rect.mLeft = kFloatZero;
-            rect.mTop = kFloatZero;
-            rect.mRight = kFloatOne;
-            rect.mBottom = kFloatOne;
-            accum.Export(helper, (cRetailEditorBlock*)model->GetBlock(i), rect, 0, false);
+            blockExporter.Export(exportHelper, (cRetailEditorBlock*)model->GetBlock(i),
+                (EA::RectT<float>&)MyRect(0.0f, 0.0f, 1.0f, 1.0f), 0, false);
         }
-        helper.ExportMeshEnd();
+        ScratchSlots<4>();
+        exportHelper.ExportMeshEnd();
     } else {
         cSkinBoneEntry* bones = skin->GetSkinData()->mBones.mpBegin;
-        int numBones = (int)skin->GetSkinData()->mBones.size();
-        int meshCount = 1;
-        for (int i = 0; i < numBones; i++) {
+        int c7 = (int)skin->GetSkinData()->mBones.size();
+        int c0 = 1;
+        for (int i = 0; i < c7; i++) {
             if (bones[i].mPartIndex > 0)
-                meshCount++;
+                c0++;
         }
-        helper.Init(path.c_str(), skin->mBoneNodes, skin->mBoneLinks, skin->mBindPose, numBones, false);
-        helper.ExportMeshBegin(meshCount, false);
-        helper.ExportMeshAdd(skin->GetSkinMesh(), skin->mSkinWeights.mpBegin);
-        for (int i = 0; i < numBones; i++) {
-            if (bones[i].mPartIndex > 0)
-                accum.Export(helper, skin->mpBlocks[i], skin->mUVRects[i], bones[i].mNodeIndex, false);
+        exportHelper.Init(filePath.c_str(), skin->mBoneNodes, skin->mBoneLinks, skin->mBindPose, c7, false);
+        exportHelper.ExportMeshBegin(c0, false);
+        exportHelper.ExportMeshAdd(skin->GetSkinMesh(), H::GetWeights(skin));
+        for (int i = 0; i < c7; i++) {
+            if (bones[i].mPartIndex > 0) {
+                cRetailEditorBlock* block = skin->mpBlocks[i];
+                blockExporter.Export(exportHelper, block, skin->mUVRects[i], bones[i].mNodeIndex, false);
+            }
         }
-        helper.ExportMeshEnd();
-        helper.ExportSkeleton();
+        exportHelper.ExportMeshEnd();
+        exportHelper.ExportSkeleton();
         cExportModelLayout holder;
         holder.Init();
-        SP::EditorUtils::CreateExportCreatureModel(skin, path.c_str(), (cRetailExportCreatureModel*)&holder, &helper, true);
-        SP::EditorUtils::ExportCreatureBlocksFile(path.c_str(), (cRetailExportCreatureModel*)&holder);
+        SP::EditorUtils::CreateExportCreatureModel(skin, filePath.c_str(), (cRetailExportCreatureModel*)&holder, &exportHelper, true);
+        SP::EditorUtils::ExportCreatureBlocksFile(filePath.c_str(), (cRetailExportCreatureModel*)&holder);
         holder.Destroy();
+        ScratchSlots<16>();
     }
 }
 
@@ -4728,21 +4747,27 @@ void __cdecl ShiftEditorModel(cEditorModelObj* model, Vec3Copy offset, unsigned 
 // @ 0x0046d840
 bool BuildCreatureSkinBlocks(cEditorModelRes* in, cEditorThumbRes* out)
 {
-    cEditorModelPtr model(new (EAAllocate(sizeof(cEditorModelObj), "Editor", 0, 0, 0, 0)) cEditorModelObj());
+    struct H {
+        static __forceinline cEditorModelObj* Get(const cEditorModelPtr& m) {
+            return m.mp;
+        }
+    };
+    cEditorModelPtr model(new ("Editor", 0, 0, 0, 0) cEditorModelObj());
     if (!model->LoadFromBinary(in) || !model->Init(GetCreatorRetail()->GetHost(), 0, 0, false))
         return false;
 
     Vec3Copy offset;
     GetModelTranslationOffset(&offset, model.mp);
-    ShiftEditorModel(model.mp, offset, 0);
+    ShiftEditorModel(H::Get(model), offset, 0);
 
-    cEditorSkinPtr skin(new (EAAllocate(sizeof(cEditorSkinObj), "Editor", 0, 0, 0, 0)) cEditorSkinObj());
+    cEditorSkinPtr skin(new ("Editor", 0, 0, 0, 0) cEditorSkinObj());
     AssignCreatureRef(skin->mpCreature, (IObject*)out);
     bool ok = skin->UpdateBlocks(model->GetBlocks(), model->GetBlockCount(), 0);
     skin = 0;
     model->Clear();
     ((RcHolderRef*)&model)->Assign(0);
     out->mSerialized = in->mSerialized;
+    ScratchSlots<14>();
     return ok;
 }
 

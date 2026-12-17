@@ -629,15 +629,11 @@ void FUN_011f5940(void* param_1)
 // ===================================================================================
 void FUN_011f5950(void)
 {
-  u32 c = g_vtxCurSlot + 1;
-  u32 z = 0;
-  g_vtxSlots[2] = z;
-  g_vtxSlots[5] = z;
-  g_vtxSlots[8] = z;
-  g_vtxSlots[11] = z;
-  g_vtxCurSlot = c;
-  if (c >= 4)
-    g_vtxCurSlot = z;
+  // empty every slot (its "used" count, the third word of {vb, cap, used}), then move to the next slot
+  for (int i = 0; i < 4; ++i)
+    g_vtxSlots[i * 3 + 2] = 0;
+  if (++g_vtxCurSlot >= 4)
+    g_vtxCurSlot = 0;
 }
 
 
@@ -698,16 +694,18 @@ u32 FUN_011f5a40(void)
   g_vtxFreeHead = 0;
   if (g_vtxPoolSize == 0)
     return 1;
+  u32 ok = 1;
   g_vtxCurSlot = 0;
-  u32 off = 0;
-  do {
+  for (u32 off = 0; off < 0x30; off += 0xc) {
     if (FUN_011f56b0(g_vtxPoolSize, (void**)((u8*)g_vtxSlots + off), 0) < 0)
-      return 0;
+    {
+      ok = 0;
+      break;
+    }
     *(u32*)((u8*)g_vtxSlots + off + 4) = g_vtxPoolSize;
     *(u32*)((u8*)g_vtxSlots + off + 8) = 0;
-    off += 0xc;
-  } while (off < 0x30);
-  return 1;
+  }
+  return ok;
 }
 
 

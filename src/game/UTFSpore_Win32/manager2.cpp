@@ -1523,12 +1523,12 @@ bool RetailWindowMgr::ProcessSystemMsg(WindowMsg* ev, char allowCoalesce)
         mInvHalfViewportH = 2.0f / h;
         RetailWindow* mainWin = mpMainWindow.p;
         if (mainWin != 0) {
+            IWindowIface* mainIface = &static_cast<IWindowIface&>(*mainWin);
             EA::RectT<float> area;
             area.mLeft = 0.0f;
             area.mTop = 0.0f;
             area.mRight = w;
             area.mBottom = h;
-            IWindowIface* mainIface = &static_cast<IWindowIface&>(*mainWin);
             _ReadWriteBarrier();
             mainIface->SetArea(area);
         }

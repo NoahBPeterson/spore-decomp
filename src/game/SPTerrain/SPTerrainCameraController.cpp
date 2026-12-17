@@ -227,15 +227,19 @@ void SP::cTerrainCameraController::ClampSpread()
 }
 
 // @ 0x00b0f880
+#include "sse_helpers.h"
+struct Pad6c_s00b0f880 { unsigned char pad[0x6c]; };
+struct Base6c_s00b0f880 { float x, y, z; };
+struct Deriv6c_s00b0f880 : Pad6c_s00b0f880, Base6c_s00b0f880 {};
 float SP::cTerrainCameraController::InterpByAngle()
 {
-  float dot = m54 * m6c + m58 * m70 + m5c * m74;
-  if (dot < g_zero) dot = g_zero;
-  if (dot > g_one) dot = g_one;
-  float ang = acosf(dot) / g_pi;
-  if (ang < g_zero) ang = g_zero;
-  if (ang > g_one) ang = g_one;
-  return (m378 - m374) * ang + m374;
+  __assume(this != 0);
+  const Base6c_s00b0f880* v2 = (const Deriv6c_s00b0f880*)this;
+  double dt = (double)m5c * (double)v2->z + (double)m58 * (double)v2->y + (double)m54 * (double)v2->x;
+  float t = SseClamp((float)dt, -1.0f, 1.0f);
+  float x = (float)(acos((double)t) / g_pi);
+  x = SseClamp(x, 0.0f, 1.0f);
+  return m374 + (m378 - m374) * x;
 }
 
 // @ 0x00b0f930
@@ -413,6 +417,7 @@ void cTerrainCameraController_s00b1_0200::FUN_00b104c0(float v)
     m110 = x;
     m10c = x;
     m108 = x;
+    _ReadWriteBarrier();
     m118 = x * g_zero_s00b1_0200;
     m11c = m118;
     mfc = false;

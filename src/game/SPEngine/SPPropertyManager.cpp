@@ -841,7 +841,11 @@ struct PrimeRehashPolicy {
     unsigned int mnNextResize;
     RehashResult GetRehashRequired(unsigned int nBucketCount, unsigned int nElementCount, unsigned int nElementAdd); // 0x00921440
 };
-struct IDInsRes { void* node; void** bucket; bool inserted; };
+struct IDInsRes {
+    void* node; void** bucket; bool inserted;
+    IDInsRes() {}
+    IDInsRes(void* n, void** b, bool i) { node = n; bucket = b; inserted = i; }
+};
 struct FalseTag { uint8_t v; FalseTag() : v(0) {} };
 struct NameIDPair { String8Local first; int second; };
 struct NameIDNode {
@@ -859,7 +863,7 @@ struct MapNameToID {
     uint32_t mAlloc;           // +0x1c
     void  find(IDInsRes* out, const String8Local* key);                        // 0x007e2ea0
     void* makeDefault(const String8Local* key, String8Local* out, int flag);   // 0x006a3f40
-    void  insertDefault(IDInsRes* out, const NameIDPair& value, FalseTag flag); // 0x006a5c50
+    IDInsRes insertDefault(const NameIDPair& value, FalseTag flag); // 0x006a5c50
     NameIDNode* DoAllocateNode(const NameIDPair& value);                       // 0x006a4850
     void  DoRehash(unsigned int nBucketCount);                                 // 0x006a3fd0
     int& operator[](const String8Local& key);                                  // 0x006a8340
@@ -1780,39 +1784,41 @@ void cPropertyManagerOps::FUN_006a5b80(int count, int* p)
     }
 }
 
-// @ 0x006a5c50
-void MapNameToID::insertDefault(IDInsRes* out, const NameIDPair& value, FalseTag)
+// @ 0x006a5c50  eastl::hash_map insert
+IDInsRes MapNameToID::insertDefault(const NameIDPair& value, FalseTag)
 {
+    const unsigned char* pChar = (const unsigned char*)value.first.mpBegin;
     unsigned int hash = 0x811c9dc5u;
-    const char* pChar = value.first.mpBegin;
-    unsigned int c = (unsigned char)*pChar;
-    while (c) {
-        hash = (hash * 0x1000193u) ^ c;
+    unsigned int c = *pChar;
+    while (c != 0) {
         ++pChar;
-        c = (unsigned char)*pChar;
+        hash = hash * 0x1000193u ^ c;
+        c = *pChar;
     }
-    unsigned int index = hash % mnBucketCount;
-    void** pBucket = &mpBucketArray[index];
-    for (NameIDNode* node = static_cast<NameIDNode*>(*pBucket); node; node = node->mpNext) {
-        if (StringEqual(value.first, node->first)) {
-            out->node = node;
-            out->bucket = pBucket;
-            out->inserted = false;
-            return;
+    unsigned int nBucketCount = mnBucketCount;
+    _ReadWriteBarrier();
+    unsigned int index = hash % nBucketCount;
+    NameIDNode* node = static_cast<NameIDNode*>(mpBucketArray[index]);
+    void** pBucket = mpBucketArray + index;
+    for (; node; node = node->mpNext) {
+        if (StringEqual(value.first, node->first))
+            break;
+    }
+    if (node == 0) {
+        unsigned int nElementCount = mnElementCount;
+        _ReadWriteBarrier();
+        RehashResult rehash = mPolicy.GetRehashRequired(mnBucketCount, nElementCount, 1);
+        NameIDNode* newNode = DoAllocateNode(value);
+        if (rehash.first) {
+            index = hash % rehash.second;
+            DoRehash(rehash.second);
         }
+        newNode->mpNext = static_cast<NameIDNode*>(mpBucketArray[index]);
+        mpBucketArray[index] = newNode;
+        ++mnElementCount;
+        return IDInsRes(newNode, mpBucketArray + index, true);
     }
-    RehashResult rehash = mPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    NameIDNode* node = DoAllocateNode(value);
-    if (rehash.first) {
-        index = hash % rehash.second;
-        DoRehash(rehash.second);
-    }
-    node->mpNext = static_cast<NameIDNode*>(mpBucketArray[index]);
-    mpBucketArray[index] = node;
-    ++mnElementCount;
-    out->node = node;
-    out->bucket = &mpBucketArray[index];
-    out->inserted = true;
+    return IDInsRes(node, pBucket, false);
 }
 
 // @ 0x006a5e10
@@ -2451,7 +2457,7 @@ int& MapNameToID::operator[](const String8Local& key)
 
     String8Local temp;
     const NameIDPair* v = static_cast<const NameIDPair*>(makeDefault(&key, &temp, 0));
-    insertDefault(&iter, *v, FalseTag());
+    iter = insertDefault(*v, FalseTag());
     return static_cast<NameIDNode*>(iter.node)->second;
 }
 

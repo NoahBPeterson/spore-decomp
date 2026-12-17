@@ -7,6 +7,7 @@ extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "write_container.h"
 #include "SP/GameMode.h"
 #include "SP/cSPTimer.h"
 #include "game/types.h"
@@ -331,12 +332,14 @@ struct StarNode
     StarNode* mpParent;                    // +0x04
     StarNode* mpRight;                     // +0x08
     int       mField0c;                    // +0x0c
+    StarNode() : mpParent(0), mpRight(0), mField0c(0) { mpLeft = this; }
 };
 struct StarTree
 {
     int  mParent;                          // +0x00
     StarNode mAnchor;                      // +0x04
     uint mSize;                            // +0x14
+    StarTree();
     StarNode** find(StarNode** out, const int& key); // 0x00e39fb0
     bool ContainsMap(int key);             // 0x00bf2c80
 };
@@ -559,8 +562,6 @@ extern "C" float DAT_0168c514;      // 0x0168c514
 extern "C" float DAT_0168c518 = 0.0f;      // 0x0168c518
 extern "C" float DAT_0168c51c = 0.0f;      // 0x0168c51c
 extern "C" int   DAT_018ea2cc;      // 0x018ea2cc
-extern "C" short DAT_0145ba48[];    // 0x0145ba48  L"EA::ResourceMan::Key"
-extern "C" char  DAT_013f6254;      // 0x013f6254  empty wchar buffer
 extern "C" void* vtbl_014693b8[];   // 0x014693b8
 extern "C" void* vtbl_014693a4[];   // 0x014693a4
 extern "C" void* vtbl_0146938c[];   // 0x0146938c
@@ -590,8 +591,6 @@ void  __fastcall cGonzagoTimer_dtor(void* self);                               /
 void  __fastcall FUN_00b6edf0(void* self);                                     // 0x00b6edf0
 void  __fastcall cGameData_dtor(void* self);                                   // 0x00b184c0
 void  __fastcall SetSerializer_or_release(void* self);                         // 0x00c2e4e0
-void* __cdecl    ConvertToString16(void* dst, int str, int len);              // 0x0093c5a0
-int   __cdecl    FUN_00ae5530(void* a, int b, void* c, void* d);              // 0x00ae5530
 typedef int (__thiscall *T0)(void*);          // virtual call, no stack args
 typedef int (__thiscall *T1)(void*, int);     // virtual call, one stack arg
 struct Tri { int a, b, c; };
@@ -2650,19 +2649,13 @@ float cSPSimulatorSpaceGame::FUN_00bf2ae0()
 }
 
 // @ 0x00bf2c60
-StarTree* __fastcall StarMapInit(StarTree* map)
+StarTree::StarTree()
 {
-    StarNode* nil = &map->mAnchor;
-    int zero = 0;
-    nil->mpParent = (StarNode*)zero;
-    nil->mpRight = (StarNode*)zero;
-    nil->mField0c = zero;
-    nil->mpLeft = nil;
-    *(volatile int*)((char*)map + 8) = (int)nil;
-    *(volatile int*)((char*)map + 0xc) = zero;
-    *(volatile byte*)((char*)map + 0x10) = (byte)zero;
-    *(volatile int*)((char*)map + 0x14) = zero;
-    return map;
+    mAnchor.mpLeft = &mAnchor;
+    mAnchor.mpParent = &mAnchor;
+    mAnchor.mpRight = 0;
+    *(byte*)&mAnchor.mField0c = 0;
+    mSize = 0;
 }
 
 // @ 0x00bf2c80
@@ -3164,58 +3157,10 @@ void* __fastcall FUN_00bf3cb0(int* map, int dummy, int* key)
 	return (char*)inserted + 0x14;
 }
 
-// @ 0x00bf3d40
-byte __cdecl FUN_00bf3d40(int* stream, int id, int* map)
-{
-	byte ok = 1;
-	if (map[5] != 0)
-	{
-		int* src;
-		int tmp[3];
-
-		if (id != 0)
-		{
-			src = (int*)ConvertToString16(tmp + 1, id, -1);
-		}
-		else
-		{
-			tmp[0] = 0;
-			tmp[1] = 0;
-			tmp[2] = 0;
-			((Eng*)tmp)->RangeInit(0);
-			src = tmp;
-		}
-
-		int str[3];
-		((Eng*)str)->WstringCtor(src);
-		if (id == 0 && ((tmp[1] - tmp[0]) & 0xfffffffe) > 2 && tmp[0] != 0)
-			operator_delete((void*)tmp[0]);
-		if (id != 0 && ((tmp[2] - tmp[1]) & 0xfffffffe) > 2 && tmp[1] != 0)
-			operator_delete((void*)tmp[1]);
-
-		void* text = str[0] != str[1] ? (void*)str[0] : (void*)&DAT_013f6254;
-		(*(void (__thiscall*)(void*, void*))(*(int*)stream))((void*)stream, text);
-
-		for (int node = map[2]; node != (int)map + 4; node = (int)RBTreeIncrement((void*)node))
-		{
-			if (ok != 0)
-			{
-				int r = FUN_00ae5530((void*)stream, 0, (void*)(node + 0x14), (void*)DAT_0145ba48);
-				ok = (byte)(r != 0);
-			}
-			else
-			{
-				ok = 0;
-			}
-		}
-
-		void* text2 = str[0] != str[1] ? (void*)str[0] : (void*)&DAT_013f6254;
-		(*(void (__thiscall*)(void*, void*))(*(int*)stream + 4))((void*)stream, text2);
-		if (((str[1] - str[0]) & 0xfffffffe) > 2 && str[0] != 0)
-			operator_delete((void*)str[0]);
-	}
-	return ok;
-}
+// @ 0x00bf3d40 ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Map<unsigned, TypedValue<KeyType> > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
 
 // @ 0x00bf3f80
 void __cdecl FUN_00bf3f80(SP::cIObjectDatabaseIStream* stream, int* map)

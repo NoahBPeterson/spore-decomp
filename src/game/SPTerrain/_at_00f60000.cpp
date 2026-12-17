@@ -426,7 +426,7 @@ bool SP::cDistCellMesh::LockItems(int* pOut, void* unused, int count, int param)
     if (!num)
         num = buffer->mCapacity;
     unsigned char stride = buffer->mpFormat->mIndexStride;
-    void* p = buffer->Lock(type, (buffer->mBaseIndex + offset) * stride, stride * num);
+    void* p = buffer->Lock(type, (buffer->mBaseIndex + offset) * buffer->mpFormat->mIndexStride, stride * num);
     if (!p)
         return false;
 

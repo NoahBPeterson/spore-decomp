@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // Slice s00a42cb0 -- SP::Audio::cSystem::ReadTuningValues (00a43a50): reads the tuning values for a resource key,
 // then pushes the two float tuning values into the EAPD singleton.
 // Module flags (guess, verify): /O2 /MD /Gy /TP /arch:SSE /fp:fast
@@ -351,35 +353,28 @@ void cSystemTuning::ReadPolyphonyCounters() {
 // ===========================================================================
 // @ 0x00a42e90
 void EastlHashTable::Erase(uint32_t n) {
-    void** newBuckets = AllocBuckets(n);
-    uint32_t i = 0;
-    if (mBucketCount != 0) {
-        do {
-            void** node = (void**)mpBuckets[i];
-            while (node != 0) {
-                uint32_t bucket = *(uint32_t*)node % n;
-                void** next = (void**)node[3];
-                mpBuckets[i] = next;
-                node[3] = newBuckets[bucket];
-                newBuckets[bucket] = node;
-                node = (void**)mpBuckets[i];
-            }
-            ++i;
-        } while (i < mBucketCount);
+    void** const newBuckets = AllocBuckets(n);
+    for (uint32_t i = 0; i < mBucketCount; ++i) {
+        void** node;
+        while ((node = (void**)mpBuckets[i]) != 0) {
+            const uint32_t bucket = *(uint32_t*)node % n;
+            mpBuckets[i] = node[3];
+            node[3] = newBuckets[bucket];
+            newBuckets[bucket] = node;
+        }
     }
-    void** old = mpBuckets;
+    void** const old = mpBuckets;
     if (mBucketCount > 1 && old != mpBucketEnd) {
         if (old >= mpPoolBegin && old < mpPoolEnd) {
             *old = mpFreeList;
             mpFreeList = old;
-            mpBuckets = newBuckets;
-            mBucketCount = n;
-            return;
+            _ReadWriteBarrier();
+        } else {
+            EAOperatorDelete(old);
         }
-        EAOperatorDelete(old);
     }
-    mpBuckets = newBuckets;
     mBucketCount = n;
+    mpBuckets = newBuckets;
 }
 
 // ===========================================================================

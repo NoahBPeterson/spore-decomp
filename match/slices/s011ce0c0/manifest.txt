@@ -1,1 +1,6 @@
 slices/s011ce0c0/s011ce0c0.cpp  _FUN_011ce0c0  011ce0c0  /O2 /MD /Gy /EHsc /TP
+slices/s011ce0c0/oss_a_utf8.cpp  _UTF8_getc  011ce6c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011ce0c0/oss_err_prn.cpp  _ERR_print_errors_cb  011cebe0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011ce0c0/oss_pem_info.cpp  _PEM_X509_INFO_read_bio  011ce130  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011ce0c0/oss_a_utf8.cpp  _UTF8_putc  011ce970  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011ce0c0/oss_conf_mod.cpp  _CONF_parse_list  011ceb10  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

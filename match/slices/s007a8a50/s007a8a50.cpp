@@ -231,26 +231,39 @@ struct RefPtrSlot {
     void Clear();              // 007a9880
 };
 
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
+struct AtomicRefCnt {   // EA::Thread::AtomicInt
+    volatile long mValue;
+    long GetValue() const { return _InterlockedExchangeAdd((long*)&mValue, 0); }
+    long Increment() { return _InterlockedIncrement((long*)&mValue); }
+    long Decrement() { return _InterlockedDecrement((long*)&mValue); }
+};
+struct AtomicRefObj {   // cAtomicRefObject; the count sits at +0x10 here
+    char pad0[0x10];
+    AtomicRefCnt mRefCount;
+    void AddRef() { mRefCount.Increment(); }
+    void Release()
+    {
+        mRefCount.Decrement();
+        if (mRefCount.GetValue() < 1)
+            mRefCount.Increment();
+        else
+            mRefCount.GetValue();
+    }
+};
+
 // @ 0x007a97e0  refptr assignment
 RefPtrSlot* RefPtrSlot::Assign(int* value)
 {
-    RefPtrSlot* self = this;
-    int* old = self->mPtr;
+    int* old = mPtr;
     if (value != old) {
         if (value)
-            _InterlockedExchangeAdd((volatile long*)((char*)value + 0x10), 1);
-        self->mPtr = value;
-        if (old) {
-            volatile long* rc = (volatile long*)((char*)old + 0x10);
-            _InterlockedExchangeAdd(rc, -1);
-            long cur = _InterlockedExchangeAdd(rc, 0);
-            if (cur < 1)
-                _InterlockedExchangeAdd(rc, 1);
-            else
-                _InterlockedExchangeAdd(rc, 0);
-        }
+            ((AtomicRefObj*)value)->AddRef();
+        mPtr = value;
+        if (old)
+            ((AtomicRefObj*)old)->Release();
     }
-    return self;
+    return this;
 }
 
 // @ 0x007a9880  refptr clear

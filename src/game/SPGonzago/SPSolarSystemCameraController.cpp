@@ -2827,7 +2827,7 @@ char UFO::bb10(int a, int b, int c, int d)
     smp.t = fElapsed * sw->mfSecondsPerTick;
     smp.keep = (a > 0);
     UFO_SampleVec* vec = (UFO_SampleVec*)(s + 0x48);
-    UFO_Sample* end = vec->end;
+    UFO_Sample* __restrict end = vec->end;
     if (end < vec->cap) {
         vec->end = end + 1;
         int n = 0;

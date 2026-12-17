@@ -105,7 +105,7 @@ int  Reader_Pull_116bba0(Reader* r, int n, int* buf);
 int  Reader_Pull_116be60(Reader* r, int n, int* buf);
 int  Reader_Pull_116bf40(Reader* r, int n, int* buf);
 int  Reader_Pull_116c060(Reader* r, int n, int* buf);
-int  Reader_Pull_116c0f0(Reader* r, int n, int* buf);
+int  Reader_Pull_116c0f0(Reader* r, int n, int* unused, int* buf);
 
 // ---------------------------------------------------------------------------
 // 0x01169f50  Dct32 -- 32-point DCT, defined in another part of this object.
@@ -697,7 +697,9 @@ void Reader_Init_116c0c0(Reader* r, Patch* p)
 // 0x0116c0f0  reader pull (windowed variant)
 // ===========================================================================
 // @ 0x0116c0f0
-int Reader_Pull_116c0f0(Reader* r, int n, int* buf)
+// The original reads its output buffer from a fourth stack argument that the reader entry-point type does not have
+// (callers pass three), so the third argument is never used: kept as declared so the code reads the same slot.
+int Reader_Pull_116c0f0(Reader* r, int n, int* unused, int* buf)
 {
     unsigned start = (unsigned)r->f20;
     unsigned end   = (unsigned)r->f24;
@@ -705,13 +707,11 @@ int Reader_Pull_116c0f0(Reader* r, int n, int* buf)
         return -1;
     r->f20 = start + n;
     if ((unsigned)r->f20 < end) {
-        ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(
-            n, (void*)(r->f1c + start * 2), buf);
+        ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(n, (short*)r->f1c + start, buf);
         return 1;
     }
     int cnt = end - start;
-    ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(
-        cnt, (void*)(r->f1c + start * 2), buf);
-    SNDMEMI_alloc((int*)((char*)buf + cnt * 4), (n - cnt) * 4);
+    ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(cnt, (short*)r->f1c + start, buf);
+    SNDMEMI_alloc(buf + cnt, (n - cnt) * 4);
     return 1;
 }

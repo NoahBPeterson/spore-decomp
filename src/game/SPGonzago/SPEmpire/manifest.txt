@@ -50,3 +50,8 @@
 ../src/game/SPGonzago/SPEmpire.cpp  @FUN_00c322c0@12  00c322c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?AddAdventure_33cc0@cEmpire_s00c3_3ab0@SP@@QAEHPAXH@Z  00c33cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?InitEmpireAttributes@Simulator@@YAXXZ  01336df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?QuickSortImpl_c33f30@@YAXPAUEmpireRef@@0HUEmpireCmp@@@Z  00c33f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?InsertionSortSimple_c31ed0@@YAXPAUEmpireRef@@0UEmpireCmp@@@Z  00c31ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?InsertionSort_c31d50@@YAXPAUEmpireRef@@0UEmpireCmp@@@Z  00c31d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?Median_c32030@@YAABUEmpireRef@@ABU1@00UEmpireCmp@@@Z  00c32030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?PartialSort_c33ab0@@YAXPAUEmpireRef@@00UEmpireCmp@@@Z  00c33ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

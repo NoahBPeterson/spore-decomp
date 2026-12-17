@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 slices/s01178530/s01178530.cpp  _FUN_01178530  01178530  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01178530/oss_aes_core.cpp  _AES_set_encrypt_key  01178710  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

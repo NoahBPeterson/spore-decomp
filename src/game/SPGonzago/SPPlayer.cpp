@@ -14,6 +14,8 @@ extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c76300();
 
 #include "game/types.h"
+#include "write_container.h"
+#include "map_index.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cStarManager.h"
@@ -43,9 +45,6 @@ extern "C" void FUN_00c76300();
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
     int* Emplace(char*, char*);  // 0x00ba4de0
 };
@@ -159,30 +158,38 @@ public:
 };
 struct FixedHashtableAlloc {
     void* mpPoolHead;           // +0x00
-    float mfLoadFactor;         // +0x04
+    void* mpPoolNext;           // +0x04
     void* mpPoolBegin;          // +0x08
     void* mpPoolEnd;            // +0x0c
     int32_t mnNodeSize;         // +0x10
     void* mpBuckets;            // +0x14
+    void Init(void* pPoolBegin, int32_t nPoolSize, int32_t nNodeSize,
+              int32_t nNodeAlignment, int32_t nAlignmentOffset);     // 0x00921260
 };
 uint32_t __cdecl GetBucketCountFor(uint32_t nRequested);        // 0x00921340
-uint32_t __cdecl GetRehashBucketCount(uint32_t nElementCount);  // 0x009213c0
+struct PrimeRehashPolicy_00c785e0 {     // eastl::prime_rehash_policy
+    float mfLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+    uint32_t GetBucketCount(uint32_t nElementCount);            // 0x009213c0
+};
 class cFixedHashtableBase {
 public:
-    void Construct(uint32_t nBucketCount, uint32_t nArg1, const FixedHashtableAlloc& rAlloc);   // 0x00c76a80
-    void ConstructKeyed(uint32_t nBucketCount, uint32_t nArg1, const FixedHashtableAlloc& rAlloc);  // 0x00c76b30
-    void ConstructMap(uint32_t nBucketCount, uint32_t nArg1, const FixedHashtableAlloc& rAlloc);    // 0x00c76e60
+    void Construct(uint32_t nBucketCount, uint32_t nHash, uint32_t* pModRange, uint32_t* pRangedHash,
+        uint32_t nEqual, uint32_t* pUseFirst, const FixedHashtableAlloc& rAlloc);   // 0x00c76a80
+    void ConstructKeyed(uint32_t nBucketCount, uint32_t nHash, uint32_t* pModRange, uint32_t* pRangedHash,
+        uint32_t nEqual, uint32_t* pUseFirst, const FixedHashtableAlloc& rAlloc);   // 0x00c76b30
+    void ConstructMap(uint32_t nBucketCount, uint32_t nHash, uint32_t* pModRange, uint32_t* pRangedHash,
+        uint32_t nEqual, uint32_t* pUseFirst, const FixedHashtableAlloc& rAlloc);   // 0x00c76e60
 
     void DoFreeNodes(uint32_t nBucketCount);        // 0x00c76440
     void DoFreeNodesKeyed(uint32_t nBucketCount);   // 0x00b5d220
     void DoFreeNodesMap(uint32_t nBucketCount);     // 0x00c76610
 
     uint8_t mPad00[0x08];       // +0x00
-    uint32_t mnBucketCapacity;  // +0x08
-    uint32_t mnBucketCount;     // +0x0c
-    float mfLoadFactor;         // +0x10
-    float mfGrowthFactor;       // +0x14
-    uint32_t mnElementCount;    // +0x18
+    uint32_t mnBucketCount;     // +0x08
+    uint32_t mnElementCount;    // +0x0c
+    PrimeRehashPolicy_00c785e0 mRehashPolicy;   // +0x10
     uint8_t mPad1c[0x34 - 0x1c];        // +0x1c
     void* mpBuckets;            // +0x34
 };
@@ -239,38 +246,6 @@ bool __cdecl WriteTypedValueBool(cSerializer* pSerializer, int32_t nFlags,
                                  const void* pValue, const wchar_t* pszType);   // 0x0057c940
 bool __cdecl WriteTypedValuePair(cSerializer* pSerializer, int32_t nFlags,
                                  const void* pValue);                           // 0x00ac8050
-struct Int32List {
-    int32_t* mpBegin;           // +0x00
-    int32_t* mpEnd;             // +0x04
-    int32_t* mpCapacity;        // +0x08
-};
-struct KeyPair8 {
-    int32_t mnKey;              // +0x00
-    int32_t mnValue;            // +0x04
-};
-struct KeyPair16 {
-    uint8_t mPad00[0x0c];       // +0x00
-    int32_t mnValue;            // +0x0c
-};
-struct PairList8 {
-    KeyPair8* mpBegin;          // +0x00
-    KeyPair8* mpEnd;            // +0x04
-    KeyPair8* mpCapacity;       // +0x08
-};
-struct PairList16 {
-    KeyPair16* mpBegin;         // +0x00
-    KeyPair16* mpEnd;           // +0x04
-    KeyPair16* mpCapacity;      // +0x08
-};
-struct WidePair {
-    uint8_t mPad00[0x08];       // +0x00
-    uint8_t mValue[0xb0 - 0x08];    // +0x08
-};
-struct WidePairList {
-    WidePair* mpBegin;          // +0x00
-    WidePair* mpEnd;            // +0x04
-    WidePair* mpCapacity;       // +0x08
-};
 class cInt32SetNode {
 public:
     int32_t mnValue;            // +0x00
@@ -302,8 +277,6 @@ void   __cdecl FUN_00ba5bc0(void* pEmpire, uint32_t nArg);                     /
 void*  __cdecl SP_SpaceGameGet();                                               // 0x01002bd0
 uint32_t __cdecl SP_GetPlayerEmpireOrMinus1();                                  // 0x00b1f9d0
 uint32_t __cdecl SP_GetPlayerEmpireID();                                        // 0x01021090
-void*  __cdecl EA_ConvertToString16(void* pOut, const char* pStr, int32_t nLen);  // 0x0093c5a0
-bool   __cdecl WriteTypedValue(void* pStream, int32_t nA, void* pElem, const wchar_t* pType);  // 0x0057c940
 class tPairVec {
 public:
     tPair28* mpBegin;                           // +0x00
@@ -358,23 +331,6 @@ public:
 class cBanModeEntry {
 public:
     void FUN_00db5b30(void* pVec);              // 0x00db5b30
-};
-class cSerialStream {
-public:
-    virtual void v00(const wchar_t* pName);     // +0x00
-    virtual void v04(const wchar_t* pName);     // +0x04
-};
-class tWString {
-public:
-    wchar_t* mpBegin;                           // +0x00
-    wchar_t* mpEnd;                             // +0x04
-    wchar_t* mpCap;                             // +0x08
-    tWString() : mpBegin(0), mpEnd(0), mpCap(0) {}              // inlined by cl
-    tWString(const tWString& rOther);                           // 0x0056e2d0
-    ~tWString() {
-        if (mpCap - mpBegin > 1 && mpBegin != 0)
-            operator_delete_array(mpBegin);
-    }
 };
 // ---- items of slice s00c793e0 end
 
@@ -1560,17 +1516,17 @@ struct cMapNode {
     uint32_t   mKey;       // +0x10
     uint32_t   mValue;     // +0x14
 };
+struct cAvatarEntry {
+    uint32_t mAvatar;
+    uint32_t mUnk04;
+};
 struct cTree {
     uint8_t    mPad00[0x04]; // +0x00
     cMapNode*  mEnd;       // +0x04
     uint8_t    mPad08[0x04]; // +0x08
     cMapNode*  mRoot;      // +0x0c
 
-    // 0x00c7a8f0
-    uint32_t* MapEntry(const uint32_t& key);
-    // 0x00abff10  the insert-or-assign helper is a __thiscall method of the tree itself
-    // (`ret 0x10`: it pops its four arguments), so it is a member and not a free function.
-    uint32_t* InsertOrAssign(uint32_t* hintOut, cMapNode* hint, uint32_t* query, uint32_t flag);
+    cAvatarEntry& operator[](const uint32_t& key) { return (*(MapIndex::Map<uint32_t, cAvatarEntry>*)this)[key]; }
     // 0x00e5c780
     cMapNode** Find(cMapNode** out, const uint32_t* key);
 };
@@ -2630,15 +2586,14 @@ void __cdecl WriteElem8Vector(ISerializer* pWriter, cVector<CElem8>& items)
 // @ 0x00c76440
 void __thiscall cHashTableA::Rehash(U32 nBuckets)
 {
-    cHashNodeA** pNewBuckets = AllocBucketArray(nBuckets);
+    cHashNodeA** pBucketArray = AllocBucketArray(nBuckets);
     for (U32 i = 0; i < mnBuckets; ++i) {
-        cHashNodeA* pNode = mpBuckets[i];
-        while (pNode != 0) {
-            U32 nIndex = (pNode->mInt08 ^ pNode->mKey) % nBuckets;
+        cHashNodeA* pNode;
+        while ((pNode = mpBuckets[i]) != 0) {
+            const U32 nNewBucketIndex = (pNode->mInt08 ^ pNode->mKey) % nBuckets;
             mpBuckets[i] = (cHashNodeA*)pNode->mpNext0c;
-            pNode->mpNext0c = (U32)pNewBuckets[nIndex];
-            pNewBuckets[nIndex] = pNode;
-            pNode = mpBuckets[i];
+            pNode->mpNext0c = (U32)pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
         }
     }
     cHashNodeA** pOldBuckets = mpBuckets;
@@ -2646,14 +2601,13 @@ void __thiscall cHashTableA::Rehash(U32 nBuckets)
         if ((U32)pOldBuckets >= mpAllocBegin && (U32)pOldBuckets < mpAllocEnd) {
             *pOldBuckets = (cHashNodeA*)mpFreeList;
             mpFreeList = (U32)pOldBuckets;
-            mpBuckets = pNewBuckets;
-            mnBuckets = nBuckets;
-            return;
+            _ReadWriteBarrier();
+        } else {
+            operator_delete(pOldBuckets);
         }
-        operator_delete(pOldBuckets);
     }
-    mpBuckets = pNewBuckets;
     mnBuckets = nBuckets;
+    mpBuckets = pBucketArray;
 }
 
 // @ 0x00c76790
@@ -3165,22 +3119,24 @@ void** cHashtableHeader::Insert3(void** ppOut, const uint32_t* pKey, bool bFlag)
 // @ 0x00c777e0
 void __cdecl Read_00c777e0(ISerializerStream_s00c7_7380* pStream, cHashtableHeader* pData)
 {
+    struct cBoolTag { volatile uint8_t b; };
+    typedef void (cHashtableHeader::*InsertU32Fn)(void*, const uint32_t*, cBoolTag);
+    InsertU32Fn fn = reinterpret_cast<InsertU32Fn>(&cHashtableHeader::InsertU32);
     pData->DoFreeNodes(pData->mpBuckets, pData->mnBucketCount);
-    uint32_t nZero = 0;
-    pData->mnElementCount = nZero;
+    pData->mnElementCount = 0;
 
-    uint32_t nCount = nZero;
+    uint32_t nCount = 0;
     void* io = GetIOStream(pStream);
     ReadInt32(io, &nCount, 1, 0);
-    uint32_t nKey;
-    int i = 0;
-    for (; i < (int)nCount; ++i) {
-        void* io = GetIOStream(pStream);
-        ReadInt32(io, &nKey, 1, 0);
+    for (uint32_t i = 0; i < nCount; ++i) {
+        uint32_t nKey;
+        void* io2 = GetIOStream(pStream);
+        ReadInt32(io2, &nKey, 1, 0);
         pStream->v1c();
+        cBoolTag bFlag;
+        bFlag.b = 0;
         cInsertResult res;
-        bool bFlag = false;
-        pData->InsertU32(&res, &nKey, bFlag);
+        (pData->*fn)(&res, &nKey, bFlag);
     }
     pStream->v1c();
 }
@@ -3585,221 +3541,125 @@ bool SP::cPlayer_s00c7_84c0::TestPlayerWarVictory(int32_t nEmpireId)
 // @ 0x00c785e0
 cResourceKeySet* cResourceKeySet::Construct(uint32_t nArg1, uint32_t nArg2)
 {
-    FixedPoolBase pool;
-    pool.mpHead = nullptr;
-    pool.Init(mPool, 0x400, 0x10, 4, 0);
-
-    FixedHashtableAlloc alloc;
-    alloc.mpPoolHead = mPool;
-    alloc.mpPoolBegin = mPool;
-    alloc.mpPoolEnd = mPool + 0x400;
-    alloc.mnNodeSize = 0x10;
-    alloc.mpBuckets = &mHashtable.mpBuckets;
-
-    uint32_t nBucketCount = GetBucketCountFor(0x41);
-    mHashtable.Construct(nBucketCount, nArg1, alloc);
-
-    mHashtable.mfLoadFactor = 12390.0f;
-    mHashtable.mfGrowthFactor = 2.0f;
-    mHashtable.mnElementCount = 0;
-
-    uint32_t nWanted = GetRehashBucketCount(mHashtable.mnBucketCount);
-    if (mHashtable.mnBucketCapacity < nWanted)
-        mHashtable.DoFreeNodes(nWanted);
-    (void)nArg2;
+    {
+        FixedHashtableAlloc alloc;
+        alloc.mpPoolHead = nullptr;
+        uint8_t* pNodes = mPool;
+        alloc.Init(pNodes, 0x400, 0x10, 4, 0);
+        alloc.mpPoolBegin = pNodes;
+        pNodes += 0x400;
+        alloc.mpPoolEnd = pNodes;
+        alloc.mnNodeSize = 0x10;
+        alloc.mpBuckets = &mHashtable.mpBuckets;
+        uint32_t nBucketCount = GetBucketCountFor(0x41);
+        // &(&nArg1)[1] is nArg2's address again; spelled this way the compiler re-forms it as retail does
+        mHashtable.Construct(nBucketCount, nArg1, &nArg2, &(&nArg1)[1], nArg2, &nArg2, alloc);
+    }
+    {
+        PrimeRehashPolicy_00c785e0 policy;
+        policy.mfLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mHashtable.mRehashPolicy = policy;
+        uint32_t nWanted = policy.GetBucketCount(mHashtable.mnElementCount);
+        if (nWanted > mHashtable.mnBucketCount)
+            mHashtable.DoFreeNodes(nWanted);
+    }
     return this;
 }
 
 // @ 0x00c786b0
 cResourceKeyTable* cResourceKeyTable::Construct(uint32_t nArg1, uint32_t nArg2)
 {
-    FixedPoolBase pool;
-    pool.mpHead = nullptr;
-    pool.Init(mPool, 0x600, 0xc, 4, 0);
-
-    FixedHashtableAlloc alloc;
-    alloc.mpPoolHead = mPool;
-    alloc.mpPoolBegin = mPool;
-    alloc.mpPoolEnd = mPool + 0x600;
-    alloc.mnNodeSize = 0xc;
-    alloc.mpBuckets = &mHashtable.mpBuckets;
-
-    uint32_t nBucketCount = GetBucketCountFor(0x81);
-    mHashtable.ConstructKeyed(nBucketCount, nArg1, alloc);
-
-    mHashtable.mfLoadFactor = 12390.0f;
-    mHashtable.mfGrowthFactor = 2.0f;
-    mHashtable.mnElementCount = 0;
-
-    uint32_t nWanted = GetRehashBucketCount(mHashtable.mnBucketCount);
-    if (mHashtable.mnBucketCapacity < nWanted)
-        mHashtable.DoFreeNodesKeyed(nWanted);
-    (void)nArg2;
+    {
+        FixedHashtableAlloc alloc;
+        alloc.mpPoolHead = nullptr;
+        uint8_t* pNodes = mPool;
+        alloc.Init(pNodes, 0x600, 0xc, 4, 0);
+        alloc.mpPoolBegin = pNodes;
+        pNodes += 0x600;
+        alloc.mpPoolEnd = pNodes;
+        alloc.mnNodeSize = 0xc;
+        alloc.mpBuckets = &mHashtable.mpBuckets;
+        uint32_t nBucketCount = GetBucketCountFor(0x81);
+        // &(&nArg1)[1] is nArg2's address again; spelled this way the compiler re-forms it as retail does
+        mHashtable.ConstructKeyed(nBucketCount, nArg1, &nArg2, &(&nArg1)[1], nArg2, &nArg2, alloc);
+    }
+    {
+        PrimeRehashPolicy_00c785e0 policy;
+        policy.mfLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mHashtable.mRehashPolicy = policy;
+        uint32_t nWanted = policy.GetBucketCount(mHashtable.mnElementCount);
+        if (nWanted > mHashtable.mnBucketCount)
+            mHashtable.DoFreeNodesKeyed(nWanted);
+    }
     return this;
 }
 
 // @ 0x00c78790
 cUInt32Map* cUInt32Map::Construct(uint32_t nArg1, uint32_t nArg2)
 {
-    FixedPoolBase pool;
-    pool.mpHead = nullptr;
-    pool.Init(mPool, 0x300, 0x18, 8, 0);
-
-    FixedHashtableAlloc alloc;
-    alloc.mpPoolHead = mPool;
-    alloc.mpPoolBegin = mPool;
-    alloc.mpPoolEnd = mPool + 0x300;
-    alloc.mnNodeSize = 0x18;
-    alloc.mpBuckets = &mHashtable.mpBuckets;
-
-    uint32_t nBucketCount = GetBucketCountFor(0x21);
-    mHashtable.ConstructMap(nBucketCount, nArg1, alloc);
-
-    mHashtable.mfLoadFactor = 12390.0f;
-    mHashtable.mfGrowthFactor = 2.0f;
-    mHashtable.mnElementCount = 0;
-
-    uint32_t nWanted = GetRehashBucketCount(mHashtable.mnBucketCount);
-    if (mHashtable.mnBucketCapacity < nWanted)
-        mHashtable.DoFreeNodesMap(nWanted);
-    (void)nArg2;
+    {
+        FixedHashtableAlloc alloc;
+        alloc.mpPoolHead = nullptr;
+        uint8_t* pNodes = mPool;
+        alloc.Init(pNodes, 0x300, 0x18, 8, 0);
+        alloc.mpPoolBegin = pNodes;
+        pNodes += 0x300;
+        alloc.mpPoolEnd = pNodes;
+        alloc.mnNodeSize = 0x18;
+        alloc.mpBuckets = &mHashtable.mpBuckets;
+        uint32_t nBucketCount = GetBucketCountFor(0x21);
+        // &(&nArg1)[1] is nArg2's address again; spelled this way the compiler re-forms it as retail does
+        mHashtable.ConstructMap(nBucketCount, nArg1, &nArg2, &(&nArg1)[1], nArg2, &nArg2, alloc);
+    }
+    {
+        PrimeRehashPolicy_00c785e0 policy;
+        policy.mfLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mHashtable.mRehashPolicy = policy;
+        uint32_t nWanted = policy.GetBucketCount(mHashtable.mnElementCount);
+        if (nWanted > mHashtable.mnBucketCount)
+            mHashtable.DoFreeNodesMap(nWanted);
+    }
     return this;
 }
 
-// @ 0x00c788d0
-bool __cdecl FUN_00c788d0(cSerializer* pSerializer, const char* pName, const cInt32Set* pSet)
-{
-    bool bOk = true;
-    if (pSet->mnElementCount == 0)
-        return bOk;
+// @ 0x00c788d0 ??$WriteContents@U?$Set@U?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@H@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@H@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Set<TypedValue<Int32Type> >, HashTable<Set<TypedValue<Int32Type> >::Element> >(Writer*, const char*, const HashTable<Set<TypedValue<Int32Type> >::Element>*);
+}  // namespace ContainerWriter
 
-    WString sName(pName != nullptr ? EAConvertToString16(pName, -1) : WString());
-    const wchar_t* pszName = sName.empty() ? L"set" : sName.c_str();
-    pSerializer->BeginContainer(pszName);
+// @ 0x00c78ea0 ??$WriteVector@U?$Map@IU?$Object@U?$AlignedRecord@$0KI@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@IU?$AlignedRecord@$0KI@@ContainerWriter@@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, Object<AlignedRecord<168> > > >(Writer*, const char*, const Map<unsigned, Object<AlignedRecord<168> > >::Vector*);
+}  // namespace ContainerWriter
 
-    cInt32SetNode** pBucket = pSet->mpBuckets;
-    cInt32SetNode* pNode = *pBucket;
-    if (pNode == nullptr) {
-        do {
-            ++pBucket;
-        } while (*pBucket == nullptr);
-        pNode = *pBucket;
-    }
-    cInt32SetNode* pEnd = pSet->mpBuckets[pSet->mnBucketCount];
-    while (pNode != pEnd) {
-        if (bOk && !WriteTypedValue32(pSerializer, 0, &pNode->mnValue, L"int32_t"))
-            bOk = false;
-        pNode = pNode->mpNext;
-        if (pNode == nullptr) {
-            do {
-                ++pBucket;
-            } while (*pBucket == nullptr);
-            pNode = *pBucket;
-        }
-    }
+// @ 0x00c78ff0 ??$WriteVector@U?$Map@IU?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, Object<Record<4> > > >(Writer*, const char*, const Map<unsigned, Object<Record<4> > >::Vector*);
+}  // namespace ContainerWriter
 
-    pSerializer->EndContainer(pszName);
-    return bOk;
-}
+// @ 0x00c79140 ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBH@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<TypedValue<Int32Type> > >(Writer*, const char*, const List<TypedValue<Int32Type> >::Vector*);
+}  // namespace ContainerWriter
 
-// @ 0x00c78ea0
-bool __cdecl FUN_00c78ea0(cSerializer* pSerializer, const char* pName, const WidePairList* pList)
-{
-    bool bOk = true;
-    if (pList->mpBegin == pList->mpEnd)
-        return bOk;
+// @ 0x00c79290 ??$WriteVector@U?$Map@$$BY02IU?$TypedValue@U?$ValueType@_N@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@$$BY02I_N@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Map<ResourceKey, TypedValue<BoolType> > >(Writer*, const char*, const Map<ResourceKey, TypedValue<BoolType> >::Vector*);
+}  // namespace ContainerWriter
 
-    WString sName(pName != nullptr ? EAConvertToString16(pName, -1) : WString());
-    const wchar_t* pszName = sName.empty() ? L"map" : sName.c_str();
-    pSerializer->BeginContainer(pszName);
-    for (const WidePair* p = pList->mpBegin; p != pList->mpEnd; ++p) {
-        if (bOk && !WriteTypedValuePair(pSerializer, 0, p->mValue))
-            bOk = false;
-    }
-    pSerializer->EndContainer(pszName);
-    return bOk;
-}
+// the instance of WriteVector below, as the table of attributes refers to it
+bool __cdecl FUN_00c793e0(ContainerWriter::Writer* writer, const char* name, const void* range);  // 0x00c793e0
 
-// @ 0x00c78ff0
-bool __cdecl FUN_00c78ff0(cSerializer* pSerializer, const char* pName, const PairList8* pList)
-{
-    bool bOk = true;
-    if (pList->mpBegin == pList->mpEnd)
-        return bOk;
-
-    WString sName(pName != nullptr ? EAConvertToString16(pName, -1) : WString());
-    const wchar_t* pszName = sName.empty() ? L"map" : sName.c_str();
-    pSerializer->BeginContainer(pszName);
-    for (const KeyPair8* p = pList->mpBegin; p != pList->mpEnd; ++p) {
-        if (bOk && !WriteTypedValuePair(pSerializer, 0, &p->mnValue))
-            bOk = false;
-    }
-    pSerializer->EndContainer(pszName);
-    return bOk;
-}
-
-// @ 0x00c79140
-bool __cdecl FUN_00c79140(cSerializer* pSerializer, const char* pName, const Int32List* pList)
-{
-    bool bOk = true;
-    if (pList->mpBegin == pList->mpEnd)
-        return bOk;
-
-    WString sName(pName != nullptr ? EAConvertToString16(pName, -1) : WString());
-    const wchar_t* pszName = sName.empty() ? L"list" : sName.c_str();
-    pSerializer->BeginContainer(pszName);
-    for (const int32_t* p = pList->mpBegin; p != pList->mpEnd; ++p) {
-        if (bOk && !WriteTypedValue32(pSerializer, 0, p, L"int32_t"))
-            bOk = false;
-    }
-    pSerializer->EndContainer(pszName);
-    return bOk;
-}
-
-// @ 0x00c79290
-bool __cdecl FUN_00c79290(cSerializer* pSerializer, const char* pName, const PairList16* pList)
-{
-    bool bOk = true;
-    if (pList->mpBegin == pList->mpEnd)
-        return bOk;
-
-    WString sName(pName != nullptr ? EAConvertToString16(pName, -1) : WString());
-    const wchar_t* pszName = sName.empty() ? L"map" : sName.c_str();
-    pSerializer->BeginContainer(pszName);
-    for (const KeyPair16* p = pList->mpBegin; p != pList->mpEnd; ++p) {
-        if (bOk && !WriteTypedValueBool(pSerializer, 0, &p->mnValue, L"bool"))
-            bOk = false;
-    }
-    pSerializer->EndContainer(pszName);
-    return bOk;
-}
-
-// @ 0x00c793e0
-uint8_t FUN_00c793e0(cSerialStream* pStream, const char* pName, tUintVec* pVec)
-{
-    uint8_t nOk = 1;
-    if (pVec->mpBegin == pVec->mpEnd)
-        return nOk;
-
-    tWString wTemp;
-    if (pName == 0)
-        ((cWString*)&wTemp)->RangeInitialize(0);
-    else
-        EA_ConvertToString16(&wTemp, pName, -1);
-
-    tWString wName(wTemp);
-
-    const wchar_t* pszOpen = (wName.mpBegin == wName.mpEnd) ? g_wstrEmpty : wName.mpBegin;
-    pStream->v00(pszOpen);
-
-    for (uint32_t* p = pVec->mpBegin; p != pVec->mpEnd; p += 2)
-        nOk = nOk && (WriteTypedValue(pStream, 0, p + 1, g_wstrBool) != 0);
-
-    const wchar_t* pszClose = (wName.mpBegin == wName.mpEnd) ? g_wstrEmpty : wName.mpBegin;
-    pStream->v04(pszClose);
-
-    return nOk;
-}
+// @ 0x00c793e0 ??$WriteVector@U?$Map@IU?$TypedValue@U?$ValueType@_N@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@I_N@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, TypedValue<BoolType> > >(Writer*, const char*, const Map<unsigned, TypedValue<BoolType> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00c795f0
 void tRefVec::insert(tAutoRef* pPos, uint32_t n, tAutoRef* pValue)
@@ -4172,32 +4032,8 @@ void cPlayer::FUN_00c7a160(cPlayerInner* pObj)
     pObj->FUN_00bb9b00(0x10000, 1);
 }
 
-// @ 0x00c7a8f0
-uint32_t* cTree::MapEntry(const uint32_t& key)
-{
-    cMapNode* node  = mRoot;
-    cMapNode* end   = (cMapNode*)&mEnd;   // the end iterator is the anchor node's address
-    cMapNode* found = end;
-    while (node != 0) {
-        if (node->mKey < key) {
-            node = node->mLeft;
-        } else {
-            found = node;
-            node = node->mRight;
-        }
-    }
-    if (found != end) {
-        if (found->mKey == key)
-            return &found->mValue;
-    }
-    uint32_t query[3];
-    query[0] = key;
-    query[1] = 0;
-    query[2] = 0;
-    uint32_t flag = 0;
-    InsertOrAssign((uint32_t*)&found, found, query, flag);
-    return (uint32_t*)((char*)found + 0x14);
-}
+// @ 0x00c7a8f0 ??A?$Map@IUcAvatarEntry@@@MapIndex@@QAEAAUcAvatarEntry@@ABI@Z
+template cAvatarEntry& MapIndex::Map<uint32_t, cAvatarEntry>::operator[](const uint32_t&);
 
 // @ 0x00c7a970
 void FUN_00c7a970(IStreamNode* stream, U32Vector* vec)
@@ -4300,9 +4136,9 @@ void cPlayer_s00c7_a1f0::FUN_00c7ae80(cStarRecordRefView* star)
     cMapNode** iter = mCMap.Find(&probe, &ctx);
     if ((char*)*iter == (char*)&mCMap.mEnd) {
         ctx = (uint32_t)p->GetCommContext();
-        uint32_t* entry = mCMap.MapEntry(ctx);
-        entry[1] = 0;
-        *entry = (uint32_t)((cAvatarHost*)p->SortBanners())->GetAvatar();
+        cAvatarEntry& entry = mCMap[ctx];
+        entry.mUnk04 = 0;
+        entry.mAvatar = (uint32_t)((cAvatarHost*)p->SortBanners())->GetAvatar();
     }
 }
 }  // namespace SP

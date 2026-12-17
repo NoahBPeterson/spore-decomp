@@ -32,3 +32,5 @@ slices/s0119dd40/oss_v3_skey.cpp  _i2s_ASN1_OCTET_STRING  0119e9e0  /O2 /arch:SS
 slices/s0119dd40/oss_v3_skey.cpp  _s2i_skey_id  0119ea60  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s0119dd40/oss_s3_lib.cpp  _ssl3_pending  0119f670  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s0119dd40/oss_s3_lib.cpp  _ssl3_free  0119f720  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s0119dd40/oss_v3_alt.cpp  _GENERAL_NAME_print  0119dd40  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s0119dd40/oss_v3_conf.cpp  _X509V3_section_free  0119ecc0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

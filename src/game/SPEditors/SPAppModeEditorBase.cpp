@@ -2,6 +2,8 @@
 // Object file: SPEditors/SPAppModeEditorBase.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "assign_vector_range.h"
+#include "map_index.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -3739,6 +3741,7 @@ template <class T> struct vector_s0057_e480 {
         }
     }
     T* DoRealloc(uint32_t n, const T* first, const T* last);
+    T* ReallocAndCopy(uint32_t n, T* first, T* last);
     void DoInsertValue(T* position, const T& value);
     void DoInsertValues(T* position, uint32_t n, const T& value);
     vector_s0057_e480& operator=(const vector_s0057_e480& x);
@@ -3756,7 +3759,10 @@ namespace eastl {
 template <class T> T* uninitialized_copy_ool(T* first, T* last, T* dest);      // out of line (0x00576A10)
 }
 namespace eastl {
-template <> Rec18* vector_s0057_e480<Rec18>::DoRealloc(uint32_t n, const Rec18* first, const Rec18* last);   // 0x0050E750
+template <> Rec18* vector_s0057_e480<Rec18>::ReallocAndCopy(uint32_t n, Rec18* first, Rec18* last);   // 0x0050E750
+Rec18* CopyRec18(Rec18* first, Rec18* last, Rec18* dest);   // 0x005729B0
+typedef VectorCopy::CopyIterator<Rec18> Rec18Iter;
+Rec18Iter ConstructRec18(Rec18Iter first, Rec18Iter last, Rec18Iter dest, VectorCopy::Tag);   // 0x004B2400
 }
 struct RefElem {                                 // intrusive pointer, AddRef at vtbl+4, Release at vtbl+8
     RC1* p;
@@ -4688,6 +4694,7 @@ struct cIntVec {
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void Resize(uint32_t n);
     int* Insert(int* at, uint32_t count, const int* value);   // @ 0x0057f220
     int* Erase(int* first, int* last);                       // @ 0x005c2170
@@ -6497,12 +6504,7 @@ struct TutorialShownMap {
     uint32_t mCompare;                      // +0x00 (+0x454 in the editor)
     eastl::rbtree_node_base mAnchor;        // +0x04 (+0x458)
     iterator find(const uint32_t& key);                               // @ 0xe5c780
-    bool& operator[](const uint32_t& key);                            // @ 0x5841b0
-    struct Node : eastl::rbtree_node_base { eastl::pair<const uint32_t, bool> mValue; };
-    struct Iterator { Node* mpNode; };
-    struct InsertResult { Iterator first; bool second; };
-    struct TrueType {};
-    InsertResult DoInsertValue(Iterator position, const eastl::pair<const uint32_t, bool>& value, TrueType tag);   // @ 0x006432d0
+    bool& operator[](const uint32_t& key) { return (*(MapIndex::Map<uint32_t, bool>*)this)[key]; }
     bool IsEnd(const iterator& it) { return it.mpNode == (void*)&mAnchor; }
 };
 }
@@ -11594,29 +11596,11 @@ void* cVec16::EraseAfter(void* pos)
     return pos;
 }
 
-// @ 0x0057ee20
+// @ 0x0057ee20 ??4?$vector_s0057_e480@URec18@@@eastl@@QAEAAU01@ABU01@@Z
 namespace eastl {
 template <> vector_s0057_e480<Rec18>& vector_s0057_e480<Rec18>::operator=(const vector_s0057_e480<Rec18>& x)
 {
-    if (&x != this) {
-        const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
-        if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            Rec18* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
-            DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-            mpCapacity = pNewData + n;
-            mpBegin = pNewData;
-            mpEnd = mpBegin + n;
-        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
-            const uint32_t nSize = (uint32_t)(mpEnd - mpBegin);
-            copy_ool(x.mpBegin, x.mpBegin + nSize, mpBegin);
-            uninitialized_copy_ptr((const Rec18*)(x.mpBegin + (uint32_t)(mpEnd - mpBegin)), (const Rec18*)x.mpEnd, mpEnd);
-            mpEnd = mpBegin + n;
-        } else {
-            copy_ool(x.mpBegin, x.mpEnd, mpBegin);
-            mpEnd = mpBegin + n;
-        }
-    }
-    return *this;
+    return VectorCopy::assign(*this, x, &vector_s0057_e480<Rec18>::ReallocAndCopy, CopyRec18, ConstructRec18, ::operator delete[]);
 }
 }  // namespace eastl
 
@@ -12813,38 +12797,16 @@ void cAppModeEditorBase_s0058_4070::FUN_00584070()
 // @ 0x00584160
 void cIntVec::Resize(uint32_t n)
 {
-    int* begin = mpBegin;
-    int* end = mpEnd;
-    uint32_t cur = (uint32_t)(end - begin);
-    if (n > cur) {
+    if (n > size()) {
         int zero = 0;
-        Insert(end, n - cur, &zero);
-        return;
+        Insert(mpEnd, n - size(), &zero);
+    } else {
+        Erase(mpBegin + n, mpEnd);
     }
-    Erase(begin + n, end);
 }
 
-// @ 0x005841b0 ??ATutorialShownMap@SP@@QAEAA_NABI@Z
-bool& SP::TutorialShownMap::operator[](const uint32_t& key)
-{
-    Node* hint = (Node*)&mAnchor;
-    Node* node = (Node*)mAnchor.mpNodeParent;
-    while (node) {
-        if (node->mValue.first < key) {
-            node = (Node*)node->mpNodeRight;
-        } else {
-            hint = node;
-            node = (Node*)node->mpNodeLeft;
-        }
-    }
-    if (hint == (Node*)&mAnchor || key < hint->mValue.first) {
-        eastl::pair<const uint32_t, bool> value = { key, false };
-        Iterator position = { hint };
-        InsertResult result = DoInsertValue(position, value, TrueType());
-        return result.first.mpNode->mValue.second;
-    }
-    return hint->mValue.second;
-}
+// @ 0x005841b0 ??A?$Map@I_N@MapIndex@@QAEAA_NABI@Z
+template bool& MapIndex::Map<uint32_t, bool>::operator[](const uint32_t&);
 
 // @ 0x00584230
 void FUN_00584230()

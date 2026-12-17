@@ -163,9 +163,9 @@ hkResult hkDefaultToiResourceMgr::beginToiAndSetupResources(const hkToiEvent& ev
 	resources.m_stackBytes = size;
 	// hkThreadMemory::allocateStack(size): round (size + 16) to 16, bump the stack top or fall back to a new chunk.
 	hkThreadMemory* tm = hkThreadMemory_getInstance();
-	char* top = tm->m_stackTop;
 	unsigned rounded = ((unsigned)size + 0x10u) & 0xfffffff0u;
 	char* result;
+	char* top = tm->m_stackTop;
 	if (top + rounded <= tm->m_stackEnd)
 	{
 		tm->m_stackTop = top + rounded;
@@ -228,28 +228,47 @@ struct MoppAssembler
 	hkBool needsExtraProperty(const void* a, const int* b) const;   // 0x0111CED0
 };
 
+struct MoppInplaceEntry
+{
+	int m_w[2];                                   // 8 bytes (the reserve call passes sizeof == 8)
+};
+
+// hkArray over its own inline storage of N elements.
+template <class T, unsigned N>
+class hkInplaceArray : public hkArray<T>
+{ public:
+	hkInplaceArray(int size = 0) : hkArray<T>(m_storage, size, N) {}
+	T m_storage[N];
+};
+
 // @ 0x0111cc90
-// Constructor of an object holding an inline array of 128 entries (storage at +0x10): data = this+0x10, size 0,
-// capacity 128 with the "don't deallocate" flag. The compiled code also contains a dead _reserveExactly branch.
+// Constructor of an object holding an inline array of 128 entries (storage at +0x10): data = storage, size 0,
+// capacity 128 with the "don't deallocate" flag, then setSize(0), whose reserve branch can never run.
 struct MoppInplaceArrayHolder
 {
-	int m_unk0;                                   // +0
-	hkArray<int> m_array;                     // +4: data, size, capacityAndFlags
-	// inline storage starts at +0x10
+	int m_unk0;                                           // +0
+	hkInplaceArray<MoppInplaceEntry, 128> m_array;        // +4: data, size, capacityAndFlags, then the storage
 	MoppInplaceArrayHolder();
 };
 MoppInplaceArrayHolder::MoppInplaceArrayHolder()
+	: m_unk0(0)
 {
-	m_unk0 = 0;
-	m_array.m_data = (int*)((char*)this + 0x10);   // 32-bit layout assumption: storage directly after the array header
-	m_array.m_size = 0;
-	m_array.m_capacityAndFlags = (int)0x80000080;   // 128 | DONT_DEALLOCATE
-	m_array.m_size = 0;
+	m_array.setSize(0);
 }
 
 // @ 0x0111cdb0
 // Copies a "chunk" description: this[0x38] = p[0x28] - p[0x24], this[0x3c] = p[0x2c], then for each of the
 // p[0x2c] entries p[0x30+4i]: this[0x40+4i] = p[0x30+4i], this[0x44+4i] = p[0x34+4i] - p[0x30+4i].
+// The split list copyFrom reads: a range [m_lo, m_hi] and m_numSplits split positions.
+struct MoppSplitList
+{
+	int m_unknown[9];  // +0x00
+	int m_lo;          // +0x24
+	int m_hi;          // +0x28
+	int m_numSplits;   // +0x2c
+	int m_splits[1];   // +0x30, m_numSplits + 1 entries
+};
+
 struct MoppChunk
 {
 	int m_w[0x20];     // raw words; the layout is not recovered (0x80 bytes covers every access here)
@@ -263,12 +282,13 @@ struct MoppChunk
 
 void MoppChunk::copyFrom(const void* p)
 {
-	CW(0x38) = at<int>(p, 0x28) - at<int>(p, 0x24);
-	CW(0x3c) = at<int>(p, 0x2c);
-	for (int i = 0; i < at<int>(p, 0x2c); ++i)
+	const MoppSplitList* src = (const MoppSplitList*)p;
+	CW(0x38) = src->m_hi - src->m_lo;
+	CW(0x3c) = src->m_numSplits;
+	for (int i = 0; i < src->m_numSplits; ++i)
 	{
-		CW(0x40 + 4 * i) = at<int>(p, 0x30 + 4 * i);
-		CW(0x44 + 4 * i) = at<int>(p, 0x34 + 4 * i) - at<int>(p, 0x30 + 4 * i);
+		m_w[0x10 + i] = src->m_splits[i];
+		m_w[0x11 + i] = src->m_splits[i + 1] - src->m_splits[i];
 	}
 }
 
@@ -445,9 +465,8 @@ int MoppAssembler::addTerminal(const void* a1, const void* a2, const void* a3)
 		m_buffer->addOp32(0x53, (int)u);             // HK_MOPP_TERM32
 	for (int i = 0; i < at<int>(a1, 0x2c); ++i)
 	{
-		int v = at<int>(a1, 0x30 + 4 * i);
-		if (v != 0 && at<int>(a2, 0x44 + 4 * i) != 0)
-			addProperty(i, v);
+				if ((at<int>(a1, 0x30 + 4 * i)) != 0 && at<int>(a2, 0x44 + 4 * i) != 0)
+			addProperty(i, (at<int>(a1, 0x30 + 4 * i)));
 	}
 	return m_buffer->m_count - before;
 }
@@ -505,9 +524,9 @@ void MoppChunk::computeShift()
 	for (int axis = 3; axis != 0; --axis)
 	{
 		int n = 0;
-		for (unsigned t = (1u << ((bits - 4) & 31)) + extent; t != 0; t >>= 1)
+		for (unsigned t = (1u << (bits - 4)) + extent; t != 0; t >>= 1)
 			++n;
-		if (best < n)
+		if (n > best)
 			best = n;
 	}
 	CW(8) = (best > 0x18) ? 0x18 : best;
