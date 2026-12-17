@@ -7,3 +7,4 @@ slices/s008a1a10/s008a1a10.cpp  ?UninitializedCopyLookups@Text@EA@@YAPAULookupIt
 slices/s008a1a10/s008a1a10.cpp  ?UninitializedFillLookups@Text@EA@@YAXPAUFeatureLookup@12@IPBU312@@Z  008a2600  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s008a1a10/s008a1a10.cpp  ?CopyFeatureLookupsBackward@Text@EA@@YAPAUFeatureLookup@12@PBU312@0PAU312@@Z  008a2420  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s008a1a10/s008a1a10.cpp  ?UninitializedMoveLookups@Text@EA@@YAPAUFeatureLookup@12@PBU312@0PAU312@@Z  008a2660  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s008a1a10/s008a1a10.cpp  ?resize@FeatureLookupVector@Text@EA@@QAEXI@Z  008a2950  /O2 /MD /Gy /TP /arch:SSE /fp:fast
