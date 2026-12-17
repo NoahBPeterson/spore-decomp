@@ -157,8 +157,8 @@ struct TeString {
     TeString() {}
     __forceinline TeString(const TeString& s) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
-        const char* const pBegin = s.mpBegin;
         const char* const pEnd = s.mpEnd;
+        const char* const pBegin = s.mpBegin;
         const unsigned n = (unsigned)(pEnd - pBegin);
         RangeInit(n + 1);
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
