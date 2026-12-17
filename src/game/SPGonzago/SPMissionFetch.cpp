@@ -18,6 +18,7 @@
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct MissionWideString;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -259,9 +260,6 @@ public:
     uint32_t mType;       // +0x04
     uint32_t mGroup;      // +0x08
 };
-struct cSPVector3_s00c5_3180 {
-    float x, y, z;
-};
 struct cFetchSample {
     bool mIsAnimal;       // +0x00
     Key mSpeciesKey;      // +0x04
@@ -403,7 +401,7 @@ public:
     int32_t mFetchMissionState;          // +0x1f0
     uint32_t mTypeOfFetch;               // +0x1f4
     Key mFetchArtifactCargoItemID;       // +0x1f8
-    cSPVector3_s00c5_3180 mFetchArtifactPos;        // +0x204
+    Vector3 mFetchArtifactPos;        // +0x204
     Key mFetchPlantSpeciesKey;           // +0x210
     Key mFetchAnimalSpeciesKey;          // +0x21c
     Key mFetchCommodityKey;              // +0x228
@@ -740,16 +738,13 @@ void AssignRefCount(void* pDst, void* pValue);
 // ---- items of slice s00c54f90 end
 
 // ---- items of slice s00c52fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00c5_2fa0 {
-    float x, y, z;
-};
 struct ColorRGB_s00c5_2fa0 {
     float r, g, b;
 
     ColorRGB_s00c5_2fa0(const ColorRGB_s00c5_2fa0& o) : r(o.r), g(o.g), b(o.b) {}
 };
 extern const ColorRGB_s00c5_2fa0 g_DefaultColor_s00c5_2fa0;      // 0x016907c8
-extern const Vector3_s00c5_2fa0 g_DefaultPosition_s00c5_2fa0;    // 0x016907d4
+extern const Vector3 g_DefaultPosition_s00c5_2fa0;    // 0x016907d4
 struct Vector_s00c5_2fa0 {
     void* mpBegin;
     void* mpEnd;
@@ -767,11 +762,11 @@ struct Base_s00c5_2fa0 : Base0_s00c5_2fa0, Base4_s00c5_2fa0, Base34_s00c5_2fa0 {
 struct Object_s00c5_2fa0 : Base_s00c5_2fa0 {
     int mIndex;                               // +0x1f0
     int mId;                                  // +0x1f4
-    Vector3_s00c5_2fa0 mPosition;             // +0x1f8
+    Vector3 mPosition;             // +0x1f8
     ColorRGB_s00c5_2fa0 mColor;               // +0x204
-    Vector3_s00c5_2fa0 mTarget;               // +0x210
-    Vector3_s00c5_2fa0 mStart;                // +0x21c
-    Vector3_s00c5_2fa0 mEnd;                  // +0x228
+    Vector3 mTarget;               // +0x210
+    Vector3 mStart;                // +0x21c
+    Vector3 mEnd;                  // +0x228
     Vector_s00c5_2fa0 mItems;                 // +0x234
     bool mbDirty;                             // +0x248
     char pad249[0x250 - 0x249];

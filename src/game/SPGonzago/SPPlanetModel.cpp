@@ -34,6 +34,8 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include "eastl/allocator.h"
 #include "SP/EastlStandIns.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::random_access_iterator_tag;
 void operator delete[](void*);  // 0x00f47380
@@ -1695,9 +1697,6 @@ class cTerrainSphere_s00b8_7dc0 { public:
 };
 }
 namespace SP {
-struct Vector3_s00b8_7dc0 {
-  float x, y, z;
-};
 }
 namespace SP {
 struct Element20 {
@@ -1726,7 +1725,7 @@ class cPlanetModel_s00b8_7dc0 {
  public:
   void ComputeContinents();
   void Refresh();                                       // 0x00b88420
-  uint32_t GetCellValue(const Vector3_s00b8_7dc0* dir);            // 0x00b88590
+  uint32_t GetCellValue(const RwVector3* dir);            // 0x00b88590
 
   char pad00[0x24];
   cTerrainSphere_s00b8_7dc0* mpISphere;              // +0x24
@@ -2020,15 +2019,12 @@ public:
 // ---- items of slice s00b8bb70 end
 
 // ---- items of slice s00b84270_g8 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00b8_4270__g8 {
-    float x, y, z;
-};
 struct cTerrainMapSet_s00b8_4270__g8 {
     char  pad00[0x34];
     float mRadius;          // +0x34
     float mMaxHeight;       // +0x38
     float mWaterHeight;     // +0x3c
-    float GetHeightAt(const Vector3_s00b8_4270__g8& p);                    // 0x00f927c0
+    float GetHeightAt(const RwVector3& p);                    // 0x00f927c0
 };
 struct ISphere_s00b8_4270__g8 {
     virtual void v00();
@@ -2040,26 +2036,23 @@ struct cPlanetModel_s00b8_4270__g8 {
     char      pad00[0x20];
     void*     mpSphere;     // +0x20
     ISphere_s00b8_4270__g8*  mpISphere;    // +0x24
-    float GetRadiusAt(const Vector3_s00b8_4270__g8& p);                    // 0x00b7ef70
-    void  FindSurfacePosition(Vector3_s00b8_4270__g8* out);                // 0x00b84730
+    float GetRadiusAt(const RwVector3& p);                    // 0x00b7ef70
+    void  FindSurfacePosition(RwVector3* out);                // 0x00b84730
 };
-void RandomDirection3(Vector3_s00b8_4270__g8* out);                       // 0x00b7e560
-Vector3_s00b8_4270__g8 gNoSurfacePosition;                                 // position returned when there is no surface hit
+void RandomDirection3(RwVector3* out);                       // 0x00b7e560
+RwVector3 gNoSurfacePosition;                                 // position returned when there is no surface hit
 // ---- items of slice s00b84270_g8 end
 
 // ---- items of slice s00b815a0_match begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kVectorEpsilon;
 namespace SP {
-struct Quat_s00b8_15a0__match {
-  float x, y, z, w;
-};
 }
 namespace SP {
 struct cTerrainSphere_s00b8_15a0__match {
   // retail returns cSPQuaternion by value; the hidden return pointer is spelled
   // out here so the call site keeps that shape.
-  void BuildSurfaceOrientation(Quat_s00b8_15a0__match * out, cSPVector3 const & dir,
-                               Quat_s00b8_15a0__match const & ref) const;  // 0x00f9c960
+  void BuildSurfaceOrientation(Quaternion * out, cSPVector3 const & dir,
+                               Quaternion const & ref) const;  // 0x00f9c960
 };
 }
 namespace SP {
@@ -3228,10 +3221,10 @@ void ColorVector::DoInsertValue(uint index, uint value, int param4)
 }
 
 // @ 0x00b84730
-void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(Vector3_s00b8_4270__g8* out)
+void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(RwVector3* out)
 {
-    Vector3_s00b8_4270__g8 pos;
-    Vector3_s00b8_4270__g8 dir;
+    RwVector3 pos;
+    RwVector3 dir;
     RandomDirection3(&dir);
     volatile float radius = GetRadiusAt(dir);
     pos.x = dir.x * radius;
@@ -3250,7 +3243,7 @@ void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(Vector3_s00b8_4270__g8* ou
         if (water <= height)
             break;
 
-        Vector3_s00b8_4270__g8 ndir;
+        RwVector3 ndir;
         RandomDirection3(&ndir);
         float r;
         if (mpSphere != 0) {
@@ -4048,7 +4041,7 @@ void Vector20::insert(Element20* pos, const Element20* value)
 
 // @ 0x00b88590
 namespace SP {
-uint32_t cPlanetModel_s00b8_7dc0::GetCellValue(const Vector3_s00b8_7dc0* dir)
+uint32_t cPlanetModel_s00b8_7dc0::GetCellValue(const RwVector3* dir)
 {
   if (mContinentMapDirty) {
     mContinentMapDirty = false;

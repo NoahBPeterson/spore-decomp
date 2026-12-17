@@ -75,6 +75,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj;
@@ -521,14 +522,11 @@ struct F_b316c0 { long long __thiscall f(); };            // 0x00b316c0
 struct F_a05270 { };          // 0x00a05270
 struct F_a048a0 { float* __thiscall f(); };                // 0x00a048a0
 struct F_c0c080 { };              // 0x00c0c080
-struct F_b1daf0 { void* __thiscall f(); };                 // 0x00b1daf0
 struct F_41ea70 { float* __thiscall f(); };                // 0x0041ea70
 struct F_c88670 { };           // 0x00c88670
-struct F_terrain { char __thiscall q(int, void*); };        // 0x00b1daf0 result
 struct F_d9030 {
     int* __thiscall f(void*);                              // 0x004d9030
 };
-void* __cdecl FUN_00b3d320(SP::eGameMode);                         // 0x00b3d320
 float* __cdecl FUN_0099c1a0(void*, void*, void*);          // 0x0099c1a0
 #define G32(a)  (*(uint32_t*)(a))
 #define GF(a)   (*(float*)(a))
@@ -5166,9 +5164,6 @@ public:
 // ---- items of slice s00c12310 end
 
 // ---- items of slice s00c12640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Quaternion_s00c1_2640 {
-    float x, y, z, w;
-};
 struct BoundingBox {
     Vector3Ops mMin;
     Vector3Ops mMax;
@@ -5193,7 +5188,7 @@ Vector3Ops normalized_safe(const Vector3Ops& v);                                
 Vector3Ops Vector3_Normalize(const Vector3Ops& v);                                       // 0x00436ce0
 Matrix3 Matrix3FromFacingAndUp(const Vector3Ops& facing, const Vector3Ops& up);          // 0x0069b440
 extern "C" Matrix3 FUN_00afa0c0(const Vector3Ops& x, const Vector3Ops& y, const Vector3Ops& z) throw(...);     // 0x00afa0c0
-Vector3Ops RotateVector_s00c1_2640(const Vector3Ops& v, const Quaternion_s00c1_2640& q);                       // 0x0059aed0
+Vector3Ops RotateVector_s00c1_2640(const Vector3Ops& v, const RwQuaternion& q);                       // 0x0059aed0
 extern const Vector3Ops kUpAxis;                // 0x0168db54
 static const uint32_t kGameDataUFO = 0x18ebadc;
 namespace EA {
@@ -5238,7 +5233,7 @@ struct cCreatureAbility_s00c1_2640 {
 struct cSpatialObject_s00c1_2640 {
     PV8 PV2 PV
     virtual const Vector3Ops& GetPosition();            // +0x2c
-    virtual const Quaternion_s00c1_2640& GetOrientation();      // +0x30
+    virtual const RwQuaternion& GetOrientation();      // +0x30
     virtual float GetScale();                        // +0x34
     PV8 PV
     virtual Vector3Ops GetDirection();                  // +0x5c
@@ -5321,9 +5316,6 @@ struct cCreatureBase_s00c1_2640 {
 // ---- items of slice s00c14350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gF_13eb1bc;         // 0x13eb1bc  duration for animation-mode 2
 uint32_t gSingleton168d900 = 0;  // 0x168d900
-struct Quaternion_s00c1_4350 {
-    float x, y, z, w;
-};
 struct cGameData_s00c1_4350 {
     PV8 PV8 PV8 PV8 PV8 PV2 PV
     virtual void* GetStream();                       // +0x20  (returns object whose +0x18 is the reader)
@@ -5345,7 +5337,7 @@ struct IRefCounted_s00c1_4350 {
 struct BodyPart_s00c1_4350 {
     uint32_t pad00[4];
     Vec3f mPosition;          // +0x10
-    Quaternion_s00c1_4350 mOrientation;    // +0x1c
+    RwQuaternion mOrientation;    // +0x1c
     uint32_t pad2C[0x38];
     float mRestDim0;            // +0x10c
     uint32_t pad110[0x0a];
@@ -5356,7 +5348,7 @@ struct BodyPart_s00c1_4350 {
 struct cCreatureInstanceData_s00c1_4350 {
     uint32_t pad00[6];
     Vec3f mPosition;          // +0x18
-    Quaternion_s00c1_4350 mOrientation;    // +0x1c
+    RwQuaternion mOrientation;    // +0x1c
     uint32_t pad2C[0xae];
     BodyPart_s00c1_4350* mBodyParts;       // +0x2e4
 };
@@ -5380,7 +5372,7 @@ struct cAnimatedCreature_s00c1_4350 {
 struct cSpatialObject_s00c1_4350 {
     PV8 PV2 PV
     virtual const Vec3f& GetPosition();            // +0x2c
-    virtual const Quaternion_s00c1_4350& GetOrientation();      // +0x30
+    virtual const RwQuaternion& GetOrientation();      // +0x30
     virtual float GetScale();                        // +0x34
     PV8 PV
     virtual Vec3f* GetSampleDir(Vec3f* out);     // +0x5c
@@ -5474,7 +5466,7 @@ struct CreatureBase_s00c1_4350 {
     void FUN_00c0cff0(int a);                                   // 0x00c0cff0
 };
 int    FUN_009ff6f0_s00c1_4350(void* a, void* b);                                                        // 0x009ff6f0
-void   Matrix3FromQuaternion(Matrix3* out, const Quaternion_s00c1_4350* q);                              // 0x0059c190
+void   Matrix3FromQuaternion(Matrix3* out, const RwQuaternion* q);                              // 0x0059c190
 void   VtFind(void* self, void* out, uint32_t* key);                                          // 0x00645ed0
 void   ExitHandler(void);                                                                     // 0x013c3590
 void   AddSetAnimationTargetModifier3(CreatureBase_s00c1_4350* self, int handle, void* target);          // 0x00c0b570
@@ -8552,24 +8544,43 @@ void __thiscall CCB_s00c0_ce80::d970(float* color)
     t->alpha = 1.0f;
 }
 
+struct V3_c0d9b0 {
+    float x, y, z;
+    V3_c0d9b0() {}
+    V3_c0d9b0(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3_c0d9b0 operator*(const float& s) const { return V3_c0d9b0(x * s, y * s, z * s); }
+    V3_c0d9b0 operator-() const { return V3_c0d9b0(-x, -y, -z); }
+};
+struct Box_c0d9b0;
+struct Bounds_c0d9b0 {
+    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
+    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
+    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
+    virtual void _v30(); virtual float GetRadius(); virtual void _v38(); virtual void _v3c();
+    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
+    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
+    virtual void _v60(); virtual void SetBox(Box_c0d9b0* b, float w);
+};
+struct Box_c0d9b0 {
+    V3_c0d9b0 mn, mx;
+    Box_c0d9b0() {}
+};
 // @ 0x00c0d9b0
 void __thiscall CCB_s00c0_ce80::d9b0()
 {
     void* c = (void*)mAnimCreature.get();
+    const float& f = GF((char*)c + 0x3c);
     void* b = mProfile;
-    float f = GF((char*)c + 0x3c);
-    float x = GF((char*)b + 0x554) * f;
-    float y = GF((char*)b + 0x558) * f;
-    float z = GF((char*)b + 0x55c);
-    float minX = x * -0.5f;
-    float minY = y * -0.5f;
-    float maxZ = z * f;
-    void* self = (char*)this + 0xc0;
-    float r = (*(float(__thiscall*)(void*))((*(void***)self)[0x34 / 4]))(self);
-    float vec[6];
-    vec[0] = minX; vec[1] = minY; vec[2] = 0.0f;
-    vec[3] = -minX; vec[4] = -minY; vec[5] = maxZ;
-    (*(void(__thiscall*)(void*, float*, float))((*(void***)self)[0x64 / 4]))(self, vec, 1.0f);
+    const V3_c0d9b0& dim = *(const V3_c0d9b0*)((char*)b + 0x554);
+    V3_c0d9b0 size = dim * f;
+    V3_c0d9b0 half = size * -0.5f;
+    V3_c0d9b0 neg = -half;
+    Bounds_c0d9b0* self = (Bounds_c0d9b0*)((char*)this + 0xc0);
+    float r = self->GetRadius();
+    Box_c0d9b0 box;
+    box.mn.x = half.x; box.mn.y = half.y; box.mn.z = 0.0f;
+    box.mx.x = neg.x; box.mx.y = neg.y; box.mx.z = size.z;
+    self->SetBox(&box, 1.0f);
     G32((char*)self + 0x50) |= 0x20;
     GF((char*)this + 0x124) = r;
     GF((char*)this + 0x13c) = r;
@@ -8605,34 +8616,51 @@ int __thiscall CCB_s00c0_ce80::db60()
     return *(int*)((char*)this + 0x9c);
 }
 
+// 0x00b3d320 takes no arguments (`mov eax,[g]; ret`): the game mode and the flag
+// pushed around it are the arguments of GetPropertyList (0x00b1daf0).
+struct cPropValue_s00c0_db80 {
+    char  mPad00[0x12];
+    short mType;                                                 // +0x12
+    float* GetFloat();                                           // 0x0041ea70
+};
+struct cPropList_s00c0_db80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(uint32_t id, cPropValue_s00c0_db80** out);   // +0x24
+};
+struct cGameModeMgr_s00c0_db80 {
+    cPropList_s00c0_db80* GetPropertyList(int mode, int flag);   // 0x00b1daf0 (thiscall, ret 8)
+};
+cGameModeMgr_s00c0_db80* FUN_00b3d320_s00c0_db80();              // 0x00b3d320
+extern const float g_1486114_s00c0_db80;                         // 0x01486114
+
+static inline void GetFloatProp_s00c0_db80(cPropList_s00c0_db80* list, uint32_t id, float* out)
+{
+    cPropValue_s00c0_db80* value;
+    if (list->GetProperty(id, &value) && value->mType == 0xd)
+        *out = *value->GetFloat();
+}
+
 // @ 0x00c0db80
 float __cdecl FUN_00c0db80(float amount, int creature)
 {
-    void* a = FUN_00b3d320(SP::GetCurrentGameMode());
-    void* t = ((F_b1daf0*)a)->f();
-    float factorA = GF(0x13ec4d0);
-    float factorB = GF(0x1486114);
-    float factorC = GF(0x1488874);
-    float reserveFraction = factorB;
-    if (t != 0) {
-        void* h = 0;
-        if (((F_terrain*)t)->q(0x7422b3b, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            factorA = *((F_41ea70*)h)->f();
-        h = 0;
-        if (((F_terrain*)t)->q(0x760c17c, &h) && *(short*)((char*)h + 0x12) == 0xd) {
-            factorB = *((F_41ea70*)h)->f();
-            reserveFraction = factorB;
-        }
-        h = 0;
-        if (((F_terrain*)t)->q(0x760c181, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            factorC = *((F_41ea70*)h)->f();
+    cPropList_s00c0_db80* list =
+        FUN_00b3d320_s00c0_db80()->GetPropertyList(SP::GetCurrentGameMode(), 1);
+    float factorA = _Tolerance;
+    float factorC = kPlenEpsilon;
+    float factorB = g_1486114_s00c0_db80;
+    if (list != 0) {
+        GetFloatProp_s00c0_db80(list, 0x7422b3b, &factorA);
+        GetFloatProp_s00c0_db80(list, 0x760c17c, &factorB);
+        GetFloatProp_s00c0_db80(list, 0x760c181, &factorC);
     }
-    float newReserve = factorC * amount * reserveFraction * factorA + GF(creature + 0xe58);
-    float* pf5 = (float*)(creature + 0xe58);
-    float* pf6 = (float*)(creature + 0xe5c);
-    *pf5 = newReserve;
-    if (newReserve > *pf6) *pf5 = *pf6;
-    return amount - reserveFraction * amount;
+    float kept = factorC * amount;
+    float* pReserve = (float*)(creature + 0xe58);
+    float* pMax = (float*)(creature + 0xe5c);
+    *pReserve = kept * factorB * factorA + *pReserve;
+    *pReserve = *(*pReserve > *pMax ? pMax : pReserve);
+    return amount - kept;
 }
 
 struct CreatureModePropertyManager {
@@ -11471,7 +11499,7 @@ void* CreatureBase_s00c1_4350::CreateBodyEffectByIndex(int partIdx, uint32_t vis
         msg.mOffset = *p;
         msg.mFlags |= 4;
         msg.mVersion++;
-        const Quaternion_s00c1_4350* q = &sp->GetOrientation();
+        const RwQuaternion* q = &sp->GetOrientation();
         Matrix3FromQuaternion(&msg.mRot, q);
         msg.mFlags |= 2;
         msg.mVersion++;

@@ -54,6 +54,7 @@ extern "C" char g_1579e2c[];
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cVarListSerializer;
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 float StarSpanRadius(int);  // 0x00c84420
@@ -391,17 +392,16 @@ struct ResourceKey {
     uint32_t typeID;
     uint32_t groupID;
 };
-struct cSPVector3_s00c8_30f0 { float x, y, z; };
 struct cHitSphere {
     virtual int AddRef();
     virtual int Release();
-    void SetTransform(cSPVector3_s00c8_30f0* position, float size);  // 0x00c3f160
+    void SetTransform(Vector3* position, float size);  // 0x00c3f160
     void SetRange(float minValue, float maxValue);        // 0x00c3f1b0
     void SetOwner(void* owner);                           // 0x00c3f2d0
 };
 struct cCelestialBody : cGameData {
     uint8_t    pad004[0xa0 - 4];
-    cSPVector3_s00c8_30f0 mPosition;                                 // +0xa0
+    Vector3 mPosition;                                 // +0xa0
     uint8_t    pad0ac[0xc0 - 0xac];
     void*      mEffect;                                   // +0xc0
     intrusive_ptr<cHitSphere> mHitSphere;                 // +0xc4
@@ -734,7 +734,6 @@ struct cStar_s00c8_5a30
 class cPlanet_s00c8_5a30;
 struct cBodyVisual;
 struct cBodyEffect;
-struct cSPVector3_s00c8_5a30 { float x, y, z; };
 struct cCelestialBody_s00c8_5a30;
 template <typename T> struct AutoRefCount {
     T* mpObject;
@@ -767,7 +766,7 @@ struct cCelestialBody_s00c8_5a30 {
     char             pad0[0x34 - 4];
     int              mType;                                      // +0x34
     cEllipticalOrbit_s00c8_5a30 mOrbit;                                     // +0x38 (0x68)
-    cSPVector3_s00c8_5a30       mPosition;                                  // +0xa0
+    Vector3       mPosition;                                  // +0xa0
     float            mRotationRate;                              // +0xac
     WString_s00c8_5a30          mName;                                      // +0xb0
     cBodyVisual*     mpVisual;                                   // +0xc0
@@ -948,7 +947,7 @@ virtual void v10();
 virtual void v14();
 virtual void v18();
 virtual void v1c();
-    void GetCameraLocationInfo(cSPVector3_s00c8_5a30* pos, void*, void*, void*);   // 0x007c3d30
+    void GetCameraLocationInfo(Vector3* pos, void*, void*, void*);   // 0x007c3d30
 };
 void* __cdecl SP_App();                                            // 0x0067dd10
 void* __cdecl SP_App_GetViewer(void* pApp);                        // SP::App vtable +0x50
@@ -968,12 +967,12 @@ virtual void v0c();
 };
 struct cBodyEffect
 {
-    void SetEffect(float size, const cSPVector3_s00c8_5a30* pPosition);       // 0x00c3f160
+    void SetEffect(float size, const Vector3* pPosition);       // 0x00c3f160
 };
 extern cSPMatrix3_s00c8_5a30 gBodyOrientation;                                // 0x01694c70
 float __cdecl GetStarRadius(int type);                             // 0x00c84120
 void  __cdecl InitStarBodyHelper(void* pSystem);                   // 0x00c85540
-extern cSPVector3_s00c8_5a30 gSunPosition;                                    // 0x01694c10/14/18
+extern Vector3 gSunPosition;                                    // 0x01694c10/14/18
 extern StarPropertyVector gStarPropertySlots;    // 0x01694c54 (same block as gStarProperties)
 extern RefPtrProperty     gDefaultStarProperty;  // 0x01694c68
 // ---- items of slice s00c85a30 end
@@ -2084,13 +2083,13 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
 
             float bright = kOne;
             if (pBody->mType == 0) {
-                cSPVector3_s00c8_5a30 cameraPos;
+                Vector3 cameraPos;
                 if (SP_LivingUniverse_Context() == (void*)1) {
                     void* pApp = SP_App();
                     cViewer_s00c8_5a30* pViewer = (cViewer_s00c8_5a30*)SP_App_GetViewer(pApp);
                     pViewer->GetCameraLocationInfo(&cameraPos, 0, 0, 0);
                 } else {
-                    cSPVector3_s00c8_5a30* pPos = (cSPVector3_s00c8_5a30*)FUN_01021260();
+                    Vector3* pPos = (Vector3*)FUN_01021260();
                     cameraPos = *pPos;
                 }
                 float dx = cameraPos.x - pBody->mPosition.x;

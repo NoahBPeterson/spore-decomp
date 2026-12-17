@@ -52,6 +52,8 @@ using nSPCreatureAnim::queued_blender;
 #include <new>
 #include "eastl/memory.h"
 #include "SP/cPropertyList.h"
+typedef rw::math::fpu::Vector4Template<float, 0> RwVector4;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct VT3_00a02d80;
 void FUN_00a02d80(VT3_00a02d80*);  // 0x00a02d80
 struct creature_mesh_instance_data;
@@ -2656,10 +2658,8 @@ cViewer_s00a0_5c20* __cdecl GetViewer();           // 0x0067dd50
 
 // ---- items of slice s00a06600 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace checkerlib {
-class vector_3_s00a0_6600 { public: float x, y, z; };
 }
 namespace checkerlib {
-class vector_4_s00a0_6600 { public: float x, y, z, w; };
 }
 namespace nSPCreatureAnim {
 struct creature_instance_data_s00a0_6600;
@@ -2667,10 +2667,10 @@ struct creature_instance_data_s00a0_6600;
 namespace nSPCreatureAnim {
 struct pose_bone {
     uint32_t pad_000;                    // +0x000
-    checkerlib::vector_3_s00a0_6600 position;                   // +0x004
-    checkerlib::vector_4_s00a0_6600 orientation;                // +0x010 (x, y, z, w)
-    checkerlib::vector_3_s00a0_6600 cached_axis;                // +0x020 (creature +0x160)
-    checkerlib::vector_4_s00a0_6600 cached_orientation;         // +0x02c (creature +0x170)
+    Vector3 position;                   // +0x004
+    RwVector4 orientation;                // +0x010 (x, y, z, w)
+    Vector3 cached_axis;                // +0x020 (creature +0x160)
+    RwVector4 cached_orientation;         // +0x02c (creature +0x170)
     uint8_t  pad_03c[0x64 - 0x3c];       // +0x03c
     uint8_t  enabled;                    // +0x064
     uint8_t  pad_065[0x17c - 0x065];     // +0x065
@@ -2682,28 +2682,28 @@ struct creature_instance_data_s00a0_6600 {
     uint32_t pad_000[0x10 / 4];          // +0x000
     uint8_t  flags_010;                  // +0x010 (low 5 bits: orientation already unit)
     uint8_t  pad_011[0x18 - 0x11];       // +0x011
-    checkerlib::vector_3_s00a0_6600 position;                   // +0x018
+    Vector3 position;                   // +0x018
     uint32_t pad_024[(0x030 - 0x24) / 4];// +0x024
     float    f_030;                      // +0x030
     float    f_034;                      // +0x034
     float    f_038;                      // +0x038
-    checkerlib::vector_4_s00a0_6600 orientation;                // +0x03c (x, y, z, w)
+    RwVector4 orientation;                // +0x03c (x, y, z, w)
     uint32_t pad_04c[(0x05c - 0x4c) / 4];// +0x04c
-    checkerlib::vector_4_s00a0_6600 q_05c;                      // +0x05c (x, y, z, w)
+    RwVector4 q_05c;                      // +0x05c (x, y, z, w)
     uint32_t pad_06c[(0x118 - 0x6c) / 4];// +0x06c
-    checkerlib::vector_3_s00a0_6600 v_118;                      // +0x118 (rotation axis * angle, unscaled)
+    Vector3 v_118;                      // +0x118 (rotation axis * angle, unscaled)
     uint32_t pad_124;                    // +0x124
     float    f_128;                      // +0x128
     float    f_12c;                      // +0x12c
     float    f_130;                      // +0x130
     float    f_134;                      // +0x134
     uint32_t pad_138[(0x160 - 0x138) / 4];// +0x138 (extent lives here, see s009bfc20)
-    checkerlib::vector_3_s00a0_6600 v_160;                      // +0x160 (rotation axis * angle, scaled)
+    Vector3 v_160;                      // +0x160 (rotation axis * angle, scaled)
     uint32_t pad_16c;                    // +0x16c
-    checkerlib::vector_4_s00a0_6600 q_170;                      // +0x170 (x, y, z, w)
+    RwVector4 q_170;                      // +0x170 (x, y, z, w)
 
-    float GetGroundHeight(const checkerlib::vector_3_s00a0_6600* pos, checkerlib::vector_3_s00a0_6600* normal);   // 0x009b6220
-    checkerlib::vector_3_s00a0_6600* GetGroundUp(checkerlib::vector_3_s00a0_6600* out, const checkerlib::vector_3_s00a0_6600* pos);      // 0x009b62c0
+    float GetGroundHeight(const Vector3* pos, Vector3* normal);   // 0x009b6220
+    Vector3* GetGroundUp(Vector3* out, const Vector3* pos);      // 0x009b62c0
 };
 }
 namespace nSPCreatureAnim {
@@ -2719,10 +2719,10 @@ struct pose_bone_set {
 namespace nSPCreatureAnim {
 typedef void (__thiscall* pose_set_notify)(pose_bone_set* set, float elapsed, int mode);
 }
-static __forceinline checkerlib::vector_3_s00a0_6600 InvRotate(const checkerlib::vector_4_s00a0_6600& q, const checkerlib::vector_3_s00a0_6600& v,
-                                        const checkerlib::vector_3_s00a0_6600& add)
+static __forceinline Vector3 InvRotate(const RwVector4& q, const Vector3& v,
+                                        const Vector3& add)
 {
-    checkerlib::vector_3_s00a0_6600 r;
+    Vector3 r;
     r.x = ((-(q.z * q.z) + -(q.y * q.y)) * v.x + (q.z * q.x + q.y * q.w) * v.z +
            (q.y * q.x - q.z * q.w) * v.y) * 2.0f + v.x + add.x;
     r.y = ((-(q.z * q.z) + -(q.x * q.x)) * v.y + (q.z * q.y - q.x * q.w) * v.z +
@@ -6362,7 +6362,7 @@ void nSPCreatureAnim::pose_bone_set::Refresh(float elapsed, int mode)
         bone->cached_orientation.z = c->q_170.z;
         bone->cached_orientation.w = c->q_170.w;
 
-        checkerlib::vector_3_s00a0_6600 offset = InvRotate(bone->orientation, c->v_160, bone->position);
+        Vector3 offset = InvRotate(bone->orientation, c->v_160, bone->position);
         bone->position.x = offset.x;
         bone->position.y = offset.y;
         bone->position.z = offset.z;
@@ -6399,7 +6399,7 @@ void nSPCreatureAnim::pose_bone_set::Refresh(float elapsed, int mode)
         c->q_05c.z = bone->orientation.z;
         c->q_05c.w = bone->orientation.w;
 
-        checkerlib::vector_3_s00a0_6600 spin = InvRotate(bone->orientation, c->v_118, bone->position);
+        Vector3 spin = InvRotate(bone->orientation, c->v_118, bone->position);
         c->position.x = spin.x;
         c->position.y = spin.y;
         c->position.z = spin.z;
@@ -6419,7 +6419,7 @@ void nSPCreatureAnim::pose_bone_set::Refresh(float elapsed, int mode)
 
         float height = ((CA::Creature*)c)->set_workspace_dir((CA::Vec3 const*)&c->position, 0);
         float lift = height - base_height;
-        checkerlib::vector_3_s00a0_6600 up;
+        Vector3 up;
         ((CA::Creature*)c)->workspace_origin_for((CA::Vec3*)&up, (CA::Vec3 const*)&c->position);
         c->position.x = up.x * lift + c->position.x;
         c->position.y = c->position.y + up.y * lift;
