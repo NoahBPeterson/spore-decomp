@@ -144,62 +144,66 @@ struct Vec12 {
   E12* erase(E12* first, E12* last);
 };
 
-// Placement new without a matching placement delete: the construct needs no EH state.
-inline void* operator new(unsigned int, void* p) { return p; }
-// The 0xc-byte element as EASTL sees it: two plain words and an intrusive reference.
-struct E12Ref {
-  void* mp;
-  E12Ref(const E12Ref& o) : mp(o.mp) { addref(mp); }
-  E12Ref& operator=(const E12Ref& o) {
-    void* const pNew = o.mp;
-    void* const pOld = mp;
-    if (pNew != pOld) {
-      addref(pNew);
-      mp = pNew;
-      relref(pOld);
-    }
-    return *this;
-  }
-};
-struct E12R { u32 a; u32 b; E12Ref p; };
-struct Vec12R { E12R* mpBegin; E12R* mpEnd; E12R* mpCapacity; };
-void  E12CopyBackward(E12R* first, E12R* last, E12R* dest);   // 0xae98d0
-E12R* E12UninitMove(E12R* first, E12R* last, E12R* dest);     // 0xae97e0
-void  E12DestroyMoved(E12R* first, E12R* last, E12R* dest);   // 0xae9830
-template <class V, class T>
-static __forceinline void E12DoInsertValue(V* self, T* position, const T& value) {
-  if (self->mpEnd != self->mpCapacity) {
-    const T* pValue = &value;
-    if (pValue >= position && pValue < self->mpEnd)
-      ++pValue;
-    ::new ((void*)self->mpEnd) T(*(self->mpEnd - 1));
-    E12CopyBackward(position, self->mpEnd - 1, self->mpEnd);
-    *position = *pValue;
-    ++self->mpEnd;
-  } else {
-    const int nPrevSize = (int)(self->mpEnd - self->mpBegin);
-    const int nNewSize = nPrevSize ? 2 * nPrevSize : 1;
-    T* const pNewData = nNewSize ? (T*)op_new(nNewSize * sizeof(T), "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    T* const pBegin = self->mpBegin;
-    T* pNewEnd = E12UninitMove(pBegin, position, pNewData);
-    E12DestroyMoved(pBegin, position, pNewData);
-    T* const pMid = pNewEnd;
-    ::new ((void*)pMid) T(value);
-    T* const pEnd = self->mpEnd;
-    pNewEnd = E12UninitMove(position, pEnd, pMid + 1);
-    E12DestroyMoved(position, pEnd, pMid + 1);
-    if (self->mpBegin && *((int*)self->mpBegin - 1) != 0)
-      op_del(self->mpBegin);
-    self->mpBegin = pNewData;
-    self->mpEnd = pNewEnd;
-    self->mpCapacity = pNewData + nNewSize;
-  }
-}
-
 // @ 0x00aeae90
 void Vec12::DoInsertValue(E12* position, const E12& value) {
-  E12DoInsertValue((Vec12R*)this, (E12R*)position, *(const E12R*)&value);
+  E12* pEnd = mpEnd;
+  if (pEnd != mpCapacity) {
+    const E12* pValue = &value;
+    if (pValue >= position && pValue < pEnd)
+      ++pValue;
+    if (pEnd) {
+      pEnd->a = pEnd[-1].a;
+      pEnd->b = pEnd[-1].b;
+      pEnd->p = pEnd[-1].p;
+      addref(pEnd->p);
+    }
+    vec12_move2(position, mpEnd - 1, mpEnd);
+    E12* v = (E12*)pValue;
+    u32 a = v->a, b = v->b;
+    void* pnew = v->p;
+    position->a = a;
+    position->b = b;
+    void* old = position->p;
+    if (pnew != old) {
+      addref(pnew);
+      position->p = pnew;
+      relref(old);
+    }
+    mpEnd = pEnd + 1;
+    return;
+  }
+  int nSize = (int)((char*)pEnd - (char*)mpBegin) / 0xc;
+  int nNew;
+  E12* oldBegin = mpBegin;
+  E12* oldEnd = pEnd;
+  E12* pNewData;
+  if (nSize == 0)
+    nNew = 1;
+  else {
+    nNew = nSize * 2;
+    if (nNew == 0) { pNewData = 0; goto have; }
+  }
+  pNewData = (E12*)op_new(nNew * 0xc, "Simulator", 0, 0,
+      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+have:;
+  {
+    E12* pos = (E12*)vec12_ucopy(oldBegin, position, pNewData);
+    vec12_destroy(oldBegin, position, pNewData);
+    if (pos) {
+      void* p = position->p;
+      pos->a = position->a;
+      pos->b = position->b;
+      pos->p = p;
+      addref(p);
+    }
+    E12* end = (E12*)vec12_ucopy(position, oldEnd, pos + 1);
+    vec12_destroy(position, oldEnd, pos + 1);
+    if (oldBegin && *((int*)oldBegin - 1) != 0)
+      op_del(oldBegin);
+    mpBegin = pNewData;
+    mpEnd = end;
+    mpCapacity = (E12*)((char*)pNewData + nNew * 0xc);
+  }
 }
 
 // @ 0x00aeae10
