@@ -470,15 +470,20 @@ template <class T> struct SmartP {
     T* operator->() const { return p; }
 };
 #define FLT_BIG 3.402823466e+38f
+struct Vector3_s007b_55f0 {
+    float x, y, z;
+    Vector3_s007b_55f0() {}
+    Vector3_s007b_55f0(float a, float b, float c) { x = a; y = b; z = c; }
+};
 struct Bounds6_s007b_55f0 {
-    cSPVector3 mn;
-    cSPVector3 mx;
-    Bounds6_s007b_55f0() { mn = cSPVector3(FLT_BIG, FLT_BIG, FLT_BIG); mx = cSPVector3(-FLT_BIG, -FLT_BIG, -FLT_BIG); }
-    void Expand(const cSPVector3* p, int n, int stride);       // 007b4c10 0x007b4c10
+    Vector3_s007b_55f0 mn;
+    Vector3_s007b_55f0 mx;
+    Bounds6_s007b_55f0() { mn = Vector3_s007b_55f0(FLT_BIG, FLT_BIG, FLT_BIG); mx = Vector3_s007b_55f0(-FLT_BIG, -FLT_BIG, -FLT_BIG); }
+    void Expand(const Vector3_s007b_55f0* p, int n, int stride);       // 007b4c10 0x007b4c10
 };
 struct MeshGeom {
     int count;                      // +0x10
-    const cSPVector3* verts;           // +0x14
+    const Vector3_s007b_55f0* verts;           // +0x14
 };
 struct MeshEntry {                  // 0x20 bytes
     char pad0[0x10];
@@ -531,13 +536,13 @@ struct FrameJob {
     void FitAspect();
 };
 struct Matrix3 {
-    cSPVector3 row0, row1, row2;
+    Vector3_s007b_55f0 row0, row1, row2;
     Matrix3& Assign(const Matrix3& m);          // 0041cb40
 };
 struct XForm {                      // transform block: flags, change counter, position, scale, basis
     unsigned short flags;           // +0
     unsigned short rev;             // +2
-    cSPVector3 pos;                    // +4
+    Vector3_s007b_55f0 pos;                    // +4
     float scale;                    // +0x10
     Matrix3 m;                      // +0x14
     void PreRotateY(float a);       // 006baa70
@@ -2306,6 +2311,7 @@ extern float g_fNegFltMax;   // [0x13f51ac]
 float g_fVecX = 0.0f;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);
+struct Vec3_s007b_de20 { float x, y, z; Vec3_s007b_de20(const float& a, const float& b, const float& c) { x = a; y = b; z = c; } Vec3_s007b_de20() {} };
 struct cViewer_s007b_de20
 {
     uint32_t pad[0x5d];
@@ -2453,7 +2459,7 @@ public:
 
     bool Shutdown();                                                       // 0x7bde20
     void SetupThumbnailRTTs(unsigned a, int b);                            // 0x7b26a0
-    void InitPostProcessEffect(unsigned a, cThumbEffect* e, int one, bool noAA, cSPVector3 v);  // 0x7ba350
+    void InitPostProcessEffect(unsigned a, cThumbEffect* e, int one, bool noAA, Vec3_s007b_de20 v);  // 0x7ba350
     void CapturePaletteThumbnail(cCaptureCtx* ctx, cPaletteRequest* req);  // 0x7be430
     void CapturePaletteImageThumbnail(cCaptureCtx* ctx, cPaletteImageRequest* req);  // 0x7bea00
     void FUN_007b9e80();                                                   // 0x7b9e80
@@ -2630,7 +2636,7 @@ struct cThumbBase2 { virtual void sb0(); int m08; cThumbBase2() : m08(0) {} };  
 struct cThumbEffect : cThumbRef, cThumbBase2
 {
     virtual void e2(); virtual void e3(); virtual void e4();
-    virtual void CaptureBox(cSPVector3* box, cViewer_s007b_de20* world, int p, float z, int q, float w);  // slot 5 (0x14)
+    virtual void CaptureBox(Vec3_s007b_de20* box, cViewer_s007b_de20* world, int p, float z, int q, float w);  // slot 5 (0x14)
     virtual void e6(); virtual void e7(); virtual void e8(); virtual void e9(); virtual void e10();
     virtual void e11(); virtual void e12(); virtual void e13(); virtual void e14(); virtual void e15();
     virtual void e16(); virtual void e17(); virtual void e18(); virtual void e19();
@@ -2723,7 +2729,7 @@ struct cThumbDoneMsg
     cThumbDoneMsg();
 };
 cThumbDoneMsg::cThumbDoneMsg() : m20(0) { _InterlockedExchange(&mRef, 0); }
-struct BBox3 { cSPVector3 mn, mx; };
+struct BBox3 { Vec3_s007b_de20 mn, mx; };
 struct cPaletteRequest
 {
     uint32_t pad00[2];
@@ -4604,12 +4610,12 @@ void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float
     xf.m.Assign(g_identityBasis);
     v->SetXForm(&xf);
     xf.PreRotateY(yaw);
-    cSPVector3 np = xf.pos;
+    Vector3_s007b_55f0 np = xf.pos;
     Matrix3 m2;
     m2.Assign(xf.m);
     float len = sqrtf(m2.row1.z * m2.row1.z + m2.row1.y * m2.row1.y + m2.row1.x * m2.row1.x + 1e-8f);
     float inv = 1.0f / len;
-    cSPVector3 dir(m2.row1.x * inv, m2.row1.y * inv, m2.row1.z * inv);
+    Vector3_s007b_55f0 dir(m2.row1.x * inv, m2.row1.y * inv, m2.row1.z * inv);
     v->SetFov(1.0f);
     v->SetViewAngleY(50.0f);
     v->SetNear(0.01f);
@@ -4710,7 +4716,7 @@ void __stdcall PostRenderJob(IRefObj* owner, int arg14, int arg18, int tagv, int
 }
 
 // @ 0x007b5c80
-void __stdcall MeshBoundingSphere(MeshVec* v, cSPVector3* outCenter, float* outRadius)
+void __stdcall MeshBoundingSphere(MeshVec* v, Vector3_s007b_55f0* outCenter, float* outRadius)
 {
     Bounds6_s007b_55f0 b;
     int n = (int)(v->end - v->begin);
@@ -4727,7 +4733,7 @@ void __stdcall MeshBoundingSphere(MeshVec* v, cSPVector3* outCenter, float* outR
     float dx = b.mx.x - b.mn.x;
     float dy = b.mx.y - b.mn.y;
     float dz = b.mx.z - b.mn.z;
-    *outCenter = cSPVector3((b.mx.x + b.mn.x) * 0.5f, (b.mx.y + b.mn.y) * 0.5f, (b.mx.z + b.mn.z) * 0.5f);
+    *outCenter = Vector3_s007b_55f0((b.mx.x + b.mn.x) * 0.5f, (b.mx.y + b.mn.y) * 0.5f, (b.mx.z + b.mn.z) * 0.5f);
     *outRadius = sqrtf(dx * dx + dy * dy + dz * dz) * 0.5f + 1.0f;
 }
 
@@ -6759,7 +6765,7 @@ void cThumbnailManager_s007b_de20::CapturePaletteThumbnail(cCaptureCtx* ctx, cPa
         effect->mFlag = true;
         effect->m28 = 0;
     }
-    InitPostProcessEffect(req->m40, effect, 1, !hasDesc, cSPVector3(g_fVecX, g_fVecY, 0.0f));
+    InitPostProcessEffect(req->m40, effect, 1, !hasDesc, Vec3_s007b_de20(g_fVecX, g_fVecY, 0.0f));
 
     RefPtrL<cThumbJobA> job(new ("Graphics", 0, 0, 0, 0) cThumbJobA);
     cThumbTarget* tgtRaw = new ("Graphics", 0, 0, 0, 0) cThumbTarget;
@@ -6852,7 +6858,7 @@ void cThumbnailManager_s007b_de20::CapturePaletteImageThumbnail(cCaptureCtx* ctx
         effect->mFlag = true;
         effect->m28 = 0;
     }
-    InitPostProcessEffect(req->m3c, effect, 1, false, cSPVector3(req->m40, req->m44, req->m48));
+    InitPostProcessEffect(req->m3c, effect, 1, false, Vec3_s007b_de20(req->m40, req->m44, req->m48));
 
     RefPtrL<cThumbJobB> job(new ("Graphics", 0, 0, 0, 0) cThumbJobB);
     RefPtrL<cThumbTargetB> tgt(new ("Graphics", 0, 0, 0, 0) cThumbTargetB);
