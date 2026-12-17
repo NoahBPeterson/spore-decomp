@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+#include <math.h>
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPVector3.h"
 #include "SP/cMWModel.h"
@@ -409,6 +412,7 @@ struct Vector3T_s0048_6910 {                               // rw::math::fpu::Vec
     Vector3T_s0048_6910(const Vector3T_s0048_6910& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
+    float Get(int i) const { return (&x)[i]; }
 };
 struct cSPVector3_s0048_6910 : Vector3T_s0048_6910 {
     cSPVector3_s0048_6910() {}
@@ -420,6 +424,7 @@ Vector3T_s0048_6910 operator+(const Vector3T_s0048_6910& a, const Vector3T_s0048
 Vector3T_s0048_6910 operator*(const Vector3T_s0048_6910& v, const float& s);       // @ 0x41dca0
 bool operator!=(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);       // @ 0x41dd30
 inline float Abs(float x) { float r = (float)fabs(x); return r; }
+inline float AbsF(float x) { float r = fabsf(x); return r; }
 inline float SignOf(float v)
 {
     float s;
@@ -1412,14 +1417,12 @@ void cSPEditorLimbJoint_s0048_6910::F_487290(cSPEditorLimbJoint_s0048_6910* chil
 namespace SP {
 float cSPEditorLimbJoint_s0048_6910::GetLength()
 {
-    cSPEditorLimbJoint_s0048_6910* p = mUpperJoint;
-    if (!p) p = this;
-    float a = (float)p->Sign(false);
-    float av = p->mTargetPosition[0];
-    if (Abs(av) < 0.001f) a = 0.0f;
+    cSPEditorLimbJoint_s0048_6910* q = mUpperJoint;
+    if (!q) q = this;
+    float a = (float)q->Sign(false);
+    if (AbsF(q->mTargetPosition.Get(0)) < 0.001f) a = 0.0f;
     float b = (float)this->Sign(false);
-    float bv = mTargetPosition[0];
-    if (Abs(bv) < 0.001f) b = 0.0f;
+    if (AbsF(mTargetPosition.Get(0)) < 0.001f) b = 0.0f;
     if (a != b && a != 0.0f) b = a;
     return b;
 }

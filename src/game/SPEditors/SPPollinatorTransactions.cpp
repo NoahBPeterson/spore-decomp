@@ -3392,12 +3392,13 @@ struct FDIter_s0061_d240 {
   FDIter_s0061_d240(FeedDescription_s0061_c350* p) : mp(p) {}
   FDIter_s0061_d240(const FDIter_s0061_d240& x) : mp(x.mp) {}
 };
+struct FDTag_s0061_d240 { FDTag_s0061_d240() {} };  // empty eastl tag passed by value (its slot is a dead parameter slot)
 struct FDVecIter_s0061_d240 {
   FeedDescription_s0061_c350* mpBegin;
   FeedDescription_s0061_c350* mpEnd;
   FeedDescription_s0061_c350* mpCapacity;
-  void AssignBackward(FDIter_s0061_d240 last, FDIter_s0061_d240 first, int tag);  // 0x0061c610
-  void Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, int tag);  // 0x0061c760
+  void AssignBackward(FDIter_s0061_d240 last, FDIter_s0061_d240 first, FDTag_s0061_d240 tag);  // 0x0061c610
+  void Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, FDTag_s0061_d240 tag);  // 0x0061c760
 };
 class cHandshakeTransaction_s0061_d240 : public cITransaction_s0061_d240 {
  public:
@@ -4529,21 +4530,30 @@ template <> string8_s0061_8150& string8_s0061_8150::append_sprintf_va_list(const
 }
 }  // namespace eastl
 
+template <typename T>
+inline void IterSwap_6189e0(T* a, T* b)
+{
+  T temp(*a);
+  *a = *b;
+  *b = temp;
+}
 // @ 0x006189e0
 namespace SP { namespace Pollen {
-unsigned int* UnguardedPartition(unsigned int* first, unsigned int* last, unsigned int pivot, EntryKeyGreater cmp)
+unsigned int* UnguardedPartition(unsigned int* first, unsigned int* last, unsigned int pivotValue, EntryKeyGreater compare)
 {
-  for (;;) {
-    while (cmp(*first, pivot)) ++first;
+  // eastl::get_partition
+  for (; ; ++first) {
+    while (compare(*first, pivotValue))
+      ++first;
     --last;
-    while (cmp(pivot, *last)) --last;
-    if (!(first < last)) return first;
-    unsigned int t = *first;
-    *first = *last;
-    *last = t;
-    ++first;
+    while (compare(pivotValue, *last))
+      --last;
+    if (first >= last)
+      return first;
+    IterSwap_6189e0(first, last);
   }
 }
+
 }}  // namespace SP::Pollen
 
 // @ 0x00618a60
@@ -5670,9 +5680,12 @@ bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void
   Pollinator_0067cb30();
   const bool ok = (code == 0);
   if (ok) {
-    mpFeedsA->AssignBackward(mpA18, mpA14, (int)result);
-    mpFeedsB->Assign(mpB28, mpB2c, (int)result);
-    mpFeedsC->Assign(mpC3c, mpC40, (int)result);
+    FDVecIter_s0061_d240* a = mpFeedsA;
+    FeedDescription_s0061_c350* first = mpA14;
+    FeedDescription_s0061_c350* last = mpA18;
+    a->AssignBackward(last, first, FDTag_s0061_d240());
+    mpFeedsB->Assign(mpB28, mpB2c, FDTag_s0061_d240());
+    mpFeedsC->Assign(mpC3c, mpC40, FDTag_s0061_d240());
     GetMessageServer_s0061_c350()->Post(0x4bf2fc9, (char*)this + 0x50, 0);
   }
   return ok;

@@ -10155,17 +10155,28 @@ bool SP::cAppModeEditorBase_s0057_94b0::HasSameMask()
     return true;
 }
 
+// eastl basic_string<wchar_t>::RangeInitialize(const T* p) = RangeInitialize(p, p + CharStrlen(p)): AllocateSelf(n + 1),
+// CharStringUninitializedCopy (memmove thunk, returns dst + n), terminator.
+static __forceinline unsigned CharStrlen_579a90(const wchar_t* p)
+{
+    const wchar_t* pCurrent = p;
+    while (*pCurrent)
+        ++pCurrent;
+    return (unsigned)(pCurrent - p);
+}
+static __forceinline wchar_t* CharStringUninitializedCopy_579a90(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
 // @ 0x00579a90
 void cWString::RangeInitialize(const wchar_t* s)
 {
-    const wchar_t* e = s;
-    while (*e != 0)
-        ++e;
-    uint32_t len = (uint32_t)(e - s);
-    uint32_t nSize = len * 2;
-    AllocateSelf(len + 1);
-    memcpy(mpBegin, s, nSize);
-    mpEnd = (wchar_t*)((char*)mpBegin + nSize);
+    const wchar_t* const pBegin = s;
+    const wchar_t* const pEnd = s + CharStrlen_579a90(s);
+    const unsigned n = (unsigned)(pEnd - pBegin);
+    AllocateSelf(n + 1);
+    mpEnd = CharStringUninitializedCopy_579a90(pBegin, pEnd, mpBegin);
     *mpEnd = 0;
 }
 
@@ -12226,12 +12237,13 @@ void cAppModeEditorBase_5820a0::FUN_005820a0()
     vec.clear();
     if (mpBlock) {
         v = (uint)mpBlock;
-        vec.push_back(v);
+        mBlocks.push_back(v);
         mAnchor = (mFlags & 2) ? -1 : mSavedAnchor;
         if (mpModel->UsingSymmetry()) {
-            v = mpBlock->mPaired;
-            if (v)
-                vec.push_back(v);
+            if (mpBlock->mPaired) {
+                v = mpBlock->mPaired;
+                mBlocks.push_back(v);
+            }
         }
         unsigned f = mFlags;
         if (!(f & 0x10)) {
@@ -12241,7 +12253,7 @@ void cAppModeEditorBase_5820a0::FUN_005820a0()
                 vec.clear();
                 for (int i = 0, cnt = mpModel->GetBlockCount(); i < cnt; i++) {
                     v = (uint)mpModel->GetBlock(i);
-                    vec.push_back(v);
+                    mBlocks.push_back(v);
                 }
             }
         }

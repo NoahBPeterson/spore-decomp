@@ -15,6 +15,12 @@ template <typename T> struct hkArrayRaw
         if ((m_capacityAndFlags & 0x80000000) == 0)
             hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
     }
+    T& expandOne()
+    {
+        if (m_size == (m_capacityAndFlags & 0x3fffffff))
+            hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+        return m_data[m_size++];
+    }
     // Copy-assign of a pointer array as the binary does it (reserve exactly when too small, then copy dwords).
     __forceinline void copyFrom(const hkArrayRaw& src)
     {
@@ -104,7 +110,7 @@ struct hkAgentFuncs { hkAgentCreateFunc m_createFunc; uint32_t m_other[4]; };   
 class hkCollisionDispatcher                                                                         // 32-bit offsets
 {
 public:
-    uint32_t m_pad[0x190 / 4 - 1];                                                // +0x04..+0x18f
+    uint32_t m_pad[0x190 / 4];                                                    // +0x00..+0x18f (no vtable here)
     uint8_t m_agent2Types[32][32];                                                // +0x190
     uint8_t m_agent2TypesPred[32][32];                                            // +0x590
     hkAgentFuncs m_agent2Func[64];                                                // +0x990
@@ -536,6 +542,18 @@ void hkCachingShapePhantom::updateShapeCollectionFilter()
         m_collisionDetails.m_data[i].m_agent->updateShapeCollectionFilter(m_collidable, *m_collisionDetails.m_data[i].m_collidable, input);
 }
 
+// hkCollisionDispatcher::getNewCollisionAgent (inline in the binary; the dispatcher stays in a register)
+static __forceinline hkCollisionAgent* NewAgent_10978f0(hkCollisionDispatcher* d, const hkCdBody& a, const hkCdBody& b,
+                                                 const hkCollisionInput& in, hkContactMgr* mgr)
+{
+    int typeA = a.m_shape->getType();
+    int typeB = b.m_shape->getType();
+    const uint8_t (*table)[32] = in.m_createPredictiveAgents ? d->m_agent2TypesPred : d->m_agent2Types;
+    int agentIndex = table[typeA][typeB];
+    hkAgentCreateFunc create = d->m_agent2Func[agentIndex].m_createFunc;
+    return create(a, b, in, mgr);
+}
+
 // @ 0x010978f0
 void hkCachingShapePhantom::addOverlappingCollidable(hkCollidable* c)
 {
@@ -543,22 +561,13 @@ void hkCachingShapePhantom::addOverlappingCollidable(hkCollidable* c)
     {
         if (fireCollidableAdded(c) == 0)
         {
-            if (m_collisionDetails.m_size == (m_collisionDetails.m_capacityAndFlags & 0x3fffffff))
-                hkArrayUtil::_reserveMore(&m_collisionDetails, (int)sizeof(hkCollisionDetail));
-            hkCollisionDetail* slot = &m_collisionDetails.m_data[m_collisionDetails.m_size];
-            m_collisionDetails.m_size = m_collisionDetails.m_size + 1;
+            hkCollisionDetail* slot = &m_collisionDetails.expandOne();
 
             hkProcessCollisionInput input = *m_world->m_collisionInput;    // 0x2c bytes (rep movsd)
             input.m_collisionQualityInfo = &input.m_dispatcher->m_collisionQualityInfo[1];   // dispatcher + 0x1a50
             input.m_createPredictiveAgents = false;
 
-            int typeA = m_collidable.m_shape->getType();
-            int typeB = c->m_shape->getType();
-            const uint8_t (*table)[32] = input.m_createPredictiveAgents ? input.m_dispatcher->m_agent2TypesPred
-                                                                         : input.m_dispatcher->m_agent2Types;
-            int agentIndex = table[typeA][typeB];
-            hkAgentCreateFunc create = input.m_dispatcher->m_agent2Func[agentIndex].m_createFunc;
-            hkCollisionAgent* agent = create(m_collidable, *c, input, 0);
+            hkCollisionAgent* agent = NewAgent_10978f0(input.m_dispatcher, m_collidable, *c, input, 0);
             slot->m_agent = agent;
             slot->m_collidable = c;
         }

@@ -1079,6 +1079,25 @@ static __forceinline void saCopyClip(saClip* pDest, const saClip* pSrc)
 struct saKeyVector;
 void        __cdecl saInsertKeys(void** pOut, saTrackKey* pFirst, saTrackKey* pLast,
                                  saTrackKey* pPos, const saKeyVector* pOther);                       // 0x00a09560
+// 0x00a09560 as eastl declares it: uninitialized_copy returning the iterator by value through a hidden slot,
+// with an empty tag struct passed by value.
+struct saKeyTag_a0b110 {};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct saGenIter_a0b110 {
+    It mIterator;
+    saGenIter_a0b110() : mIterator(It()) {}
+    explicit saGenIter_a0b110(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+saGenIter_a0b110<saTrackKey*> __cdecl saUninitCopy_a0b110(saGenIter_a0b110<const saTrackKey*> first, saGenIter_a0b110<const saTrackKey*> last,
+                                                       saGenIter_a0b110<saTrackKey*> dest, saKeyTag_a0b110 tag);
+__forceinline saTrackKey* saUninitCopyNoTag_a0b110(const saTrackKey* first, const saTrackKey* last, saTrackKey* result)
+{
+    saKeyTag_a0b110 tag;
+    const saGenIter_a0b110<saTrackKey*> i(saUninitCopy_a0b110(saGenIter_a0b110<const saTrackKey*>(first), saGenIter_a0b110<const saTrackKey*>(last),
+                                                              saGenIter_a0b110<saTrackKey*>(result), tag));
+    return i.base();
+}
 struct saKeyVector {
     saTrackKey* mpBegin;                // +0x00
     saTrackKey* mpEnd;                  // +0x04
@@ -8351,32 +8370,32 @@ extern "C" saClip* __cdecl saCopyClipRange(saClip* pFirst, saClip* pLast, saClip
 }
 
 // @ 0x00a0b110
-saKeyVector& saKeyVector::operator=(const saKeyVector& other)
+// eastl::vector<saTrackKey>::operator=.
+saKeyVector& saKeyVector::operator=(const saKeyVector& x)
 {
-    if (this != &other)
+    if (&x != this)
     {
-        uint32_t count = other.size();
-        if (count > capacity())
+        const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
+        if (n > (uint32_t)(mpCapacityEnd - mpBegin))
         {
-            saTrackKey* pNew = AllocateCopy(count, other.mpBegin, other.mpEnd);
+            saTrackKey* const pNewData = AllocateCopy(n, x.mpBegin, x.mpEnd);
             DestroyRange(mpBegin, mpEnd);
             if (mpBegin && ((saAllocHeader*)mpBegin)[-1].mOwnerCount != 0)
                 operator delete[](mpBegin);
-            mpBegin = pNew;
-            mpCapacityEnd = pNew + count;
+            mpBegin = pNewData;
+            mpCapacityEnd = mpBegin + n;
         }
-        else if (count > size())
+        else if (n > (uint32_t)(mpEnd - mpBegin))
         {
-            FUN_00a09680((Rec*)other.mpBegin, (Rec*)(other.mpBegin + size()), (Rec*)mpBegin);
-            void* pOut;
-            saInsertKeys(&pOut, other.mpBegin + size(), other.mpEnd, mpEnd, &other);
+            FUN_00a09680((Rec*)x.mpBegin, (Rec*)(x.mpBegin + (mpEnd - mpBegin)), (Rec*)mpBegin);
+            saUninitCopyNoTag_a0b110(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         }
         else
         {
-            saTrackKey* pNewEnd = (saTrackKey*)FUN_00a09680((Rec*)other.mpBegin, (Rec*)other.mpEnd, (Rec*)mpBegin);
-            DestroyRange(pNewEnd, mpEnd);
+            saTrackKey* const position = (saTrackKey*)FUN_00a09680((Rec*)x.mpBegin, (Rec*)x.mpEnd, (Rec*)mpBegin);
+            DestroyRange(position, mpEnd);
         }
-        mpEnd = mpBegin + count;
+        mpEnd = mpBegin + n;
     }
     return *this;
 }
