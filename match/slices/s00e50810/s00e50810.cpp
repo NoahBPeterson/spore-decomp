@@ -264,9 +264,10 @@ float FUN_00e50c50(float a) {
 // @ 0x00e50cb0
 float FUN_00e50cb0(float a, float b, float* out) {
   float d = b - a;
+  float period = gPeriod_16b3dd0;
   float half = gHalf_15a7c24;
-  for (; d <= -half; d = gPeriod_16b3dd0 + d) {}
-  for (; half < d; d = d - gPeriod_16b3dd0) {}
+  for (; d <= -half; d = period + d) {}
+  for (; half < d; d = d - period) {}
   *out = fabsf(d);
   return d < 0.0f ? -1.0f : 1.0f;
 }

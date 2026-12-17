@@ -109,3 +109,10 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Sort24@@YAXPAUModelSortRec@@0P6A_NABU1@1@Z@Z  00745ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ChunkFind@@YA?AUChunkIterator@@U1@0H@Z  00745560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Find@SlotList@@QAEXPAX@Z  0074bda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PromoteOccluder@@YAXPAUcOccluder6@@HHHU1@P6A_NABU1@2@Z@Z  00745cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DoPushBack@LQDeque@@QAEXABULQEntry@@@Z  00747980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00747b70  00747b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00747c90  00747c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00748170  00748170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00748280@@YA?AUDequeIterV_748280@@U1@00@Z  00748280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00748380@@YA?AUDequeIterV_748280@@U1@00@Z  00748380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

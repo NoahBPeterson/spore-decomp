@@ -1043,29 +1043,27 @@ void FUN_00799640(int mode, float weight, const Vector4* srcA, const Vector4* sr
     }
 }
 
+static inline uint16_t* CopyU16_79b360(const uint16_t* first, const uint16_t* last, uint16_t* dest)
+{
+    return (uint16_t*)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
 // @ 0x0079b360
 UShortVec& UShortVec::CopyFrom(const UShortVec& other)
 {
     if (&other != this) {
-        const uint16_t* const first = other.mpBegin;
-        const uint16_t* const last = other.mpEnd;
-        const unsigned n = (unsigned)(last - first);
+        const unsigned n = (unsigned)(other.mpEnd - other.mpBegin);
         if (n > (unsigned)(mpCapacity - mpBegin)) {
-            uint16_t* const newData = DoRealloc(n, first, last);
+            uint16_t* const pNewData = DoRealloc(n, other.mpBegin, other.mpEnd);
             DoFree(mpBegin);
-            mpBegin = newData;
-            mpCapacity = newData + n;
-            mpEnd = newData + n;
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
         } else if (n > (unsigned)(mpEnd - mpBegin)) {
-            const unsigned sz = (unsigned)(mpEnd - mpBegin);
-            memcpy(mpBegin, first, sz * 2);
-            const uint16_t* mid = other.mpBegin + (mpEnd - mpBegin);
-            memcpy(mpEnd, mid, (const char*)other.mpEnd - (const char*)mid);
-            mpEnd = mpBegin + n;
+            CopyU16_79b360(other.mpBegin, other.mpBegin + (mpEnd - mpBegin), mpBegin);
+            CopyU16_79b360(other.mpBegin + (mpEnd - mpBegin), other.mpEnd, mpEnd);
         } else {
-            memcpy(mpBegin, first, (const char*)last - (const char*)first);
-            mpEnd = mpBegin + n;
+            CopyU16_79b360(other.mpBegin, other.mpEnd, mpBegin);
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }

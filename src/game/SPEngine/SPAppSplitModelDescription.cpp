@@ -48,6 +48,7 @@ int gSplitControllerFlagA = 0;                   // 0x016763e8
 int gSplitControllerFlagB = 0;                   // 0x016763ec
 
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 namespace EA {
 namespace ArgScript {
@@ -172,8 +173,11 @@ union KernelDataPtr {
 }  // namespace
 
 // the block command base members, as free thiscall-shaped functions in the global namespace so their retail addresses are named
-void __fastcall BaseOnRegister_0083c780(void* self, int dummy, EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);   // 0x0083c780
-void __fastcall SetUserData_00fd9450(void* self, int dummy, void* data);   // 0x00fd9450
+struct BlockReg_007dfed0 {
+  void BaseOnRegister_0083c780(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
+  void SetUserData_00fd9450(void* data);
+};   // 0x0083c780
+   // 0x00fd9450
 
 struct cSafeDynamicKernelStorage {
     int mKernelType;                    // +0x0
@@ -203,10 +207,8 @@ struct __declspec(novtable) cMapDescription {
     virtual ~cMapDescription();
     int mRefCount;                      // +0x4
 
-    cMapDescription()
+    cMapDescription() : mRefCount(0)
     {
-        mRefCount = 0;
-        _ReadWriteBarrier();
         *(const uint32_t**)this = (const uint32_t*)kMapDescriptionVtable;
     }
 };
@@ -300,21 +302,21 @@ void SplitControllerSysGui();                                       // 0x00c2e4e
 void cSplitModelKernelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
     mpEffectsParser = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
-    BaseOnRegister_0083c780(this, 0, parser, state);
-    SetUserData_00fd9450(this, 0, &mUnused34);
+    ((BlockReg_007dfed0*)this)->BaseOnRegister_0083c780(parser, state);
+    ((BlockReg_007dfed0*)this)->SetUserData_00fd9450(&mUnused34);
     EA::ArgScript::cIBlockCommand* block = (EA::ArgScript::cIBlockCommand*)this;
     block->RegisterCommand(gCmdKeySplitKernelType,
-        new (operator new[](sizeof(cSplitModelKernelTypeCommand), "ArgScript/SplitModelKernelType", 0, 0, 0, 0)) cSplitModelKernelTypeCommand());
+        new ("ArgScript/SplitModelKernelType", 0, 0, 0, 0) cSplitModelKernelTypeCommand());
     block->RegisterCommand(gCmdKeySplitKernelOffset,
-        new (operator new[](sizeof(cSplitModelKernelOffsetCommand), "ArgScript/SplitModelKernelOffset", 0, 0, 0, 0)) cSplitModelKernelOffsetCommand());
+        new ("ArgScript/SplitModelKernelOffset", 0, 0, 0, 0) cSplitModelKernelOffsetCommand());
     block->RegisterCommand(gCmdKeySplitKernelRadius,
-        new (operator new[](sizeof(cSplitModelKernelRadiusCommand), "ArgScript/SplitModelKernelRadius", 0, 0, 0, 0)) cSplitModelKernelRadiusCommand());
+        new ("ArgScript/SplitModelKernelRadius", 0, 0, 0, 0) cSplitModelKernelRadiusCommand());
     block->RegisterCommand(gCmdKeySplitKernelNormal,
-        new (operator new[](sizeof(cSplitModelKernelNormalCommand), "ArgScript/SplitModelKernelNormal", 0, 0, 0, 0)) cSplitModelKernelNormalCommand());
+        new ("ArgScript/SplitModelKernelNormal", 0, 0, 0, 0) cSplitModelKernelNormalCommand());
     block->RegisterCommand(gCmdKeySplitKernelDirection,
-        new (operator new[](sizeof(cSplitModelKernelDirectionCommand), "ArgScript/SplitModelKernelDirection", 0, 0, 0, 0)) cSplitModelKernelDirectionCommand());
+        new ("ArgScript/SplitModelKernelDirection", 0, 0, 0, 0) cSplitModelKernelDirectionCommand());
     block->RegisterCommand(gCmdKeySplitKernelOrigin,
-        new (operator new[](sizeof(cSplitModelKernelOriginCommand), "ArgScript/SplitModelKernelOrigin", 0, 0, 0, 0)) cSplitModelKernelOriginCommand());
+        new ("ArgScript/SplitModelKernelOrigin", 0, 0, 0, 0) cSplitModelKernelOriginCommand());
 }
 
 // @ 0x007e0110
@@ -335,7 +337,7 @@ void SplitModelKernelDestroy()
 void cSplitControllerEffectCommand::OnEndBlock(bool atEnd)
 {
     if (!atEnd) {
-        cMapDescription* desc = new (operator new[](sizeof(cMapDescription), "Swarm", 0, 0, 0, 0)) cMapDescription();
+        cMapDescription* desc = new ("Swarm", 0, 0, 0, 0) cMapDescription();
         ((::DescInstaller*)mpEffectsParser)->InstallA(mName.mpBegin, 0x29, (int)(desc));
     }
 }

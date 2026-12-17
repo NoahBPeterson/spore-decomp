@@ -472,19 +472,22 @@ extern "C" void __fastcall FUN_00695dc0(SP::LocaleListHead* self)
     }
 }
 
-// @ 0x00695e00
-extern "C" SP::LocaleListNode* __fastcall AllocLocaleListNode(SP::LocaleListHead* self)
-{
-    EA::Allocator::ICoreAllocator* alloc = self->mpAlloc;
-    void* arg = self->mpTag;
-    SP::LocaleListNode* node = static_cast<SP::LocaleListNode*>(alloc->Alloc(0xc, 0, reinterpret_cast<unsigned>(arg)));
-    SP::LocaleDBObject** slot = &node->mpObject;
-    if (slot != 0) {
-        SP::LocaleDBObject* val = *static_cast<SP::LocaleDBObject**>(arg);
-        *slot = val;
-        if (val != 0)
-            reinterpret_cast<SP::IUnknownObj*>(&val->vtbl1)->AddRef();
+// eastl intrusive_ptr<LocaleDBObject>: AddRef/Release go through the IUnknown32 subobject at +4.
+struct LocaleDBObjectPtr {
+    SP::LocaleDBObject* mpObject;
+    LocaleDBObjectPtr(const LocaleDBObjectPtr& x) : mpObject(x.mpObject)
+    {
+        if (mpObject)
+            reinterpret_cast<SP::IUnknownObj*>(&mpObject->vtbl1)->AddRef();
     }
+};
+
+// @ 0x00695e00
+// eastl list DoCreateNode(const value_type&): allocate a node and copy-construct the intrusive_ptr into it.
+SP::LocaleListNode* SP::LocaleListHead::NewNode(void** value)
+{
+    SP::LocaleListNode* node = static_cast<SP::LocaleListNode*>(mpAlloc->Alloc(0xc, 0, reinterpret_cast<unsigned>(mpTag)));
+    ::new(&node->mpObject) LocaleDBObjectPtr(*reinterpret_cast<const LocaleDBObjectPtr*>(value));
     return node;
 }
 
