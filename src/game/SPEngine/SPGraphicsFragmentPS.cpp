@@ -754,31 +754,35 @@ void PixelFragRecordVec::CopyTail(const void* first, const void* last)
   end = stop + added;
 }
 
+static inline void* Alloc_006faea0(unsigned n)
+{
+  return n ? operator new(n * sizeof(PixelFragmentRecord), "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
+}
 // @ 0x006faea0
 void PixelFragRecordVec::InsertGrow(const void* first, const void* last)
 {
   PixelFragmentRecord* e = end;
   if (e != cap) {
-    const char* ins = (const char*)first;
-    if (ins >= (const char*)last && (const char*)last < (const char*)e)
+    const char* ins = (const char*)last;
+    if (ins >= (const char*)first && ins < (const char*)e)
       ins += sizeof(PixelFragmentRecord);
     if (e != 0)
       memcpy(e, e - 1, sizeof(PixelFragmentRecord));
-    RangeCopyBack(end - 1, end, (void*)last);
-    memcpy((void*)last, ins, sizeof(PixelFragmentRecord));
+    RangeCopyBack((void*)first, end - 1, end);
+    memcpy((void*)first, ins, sizeof(PixelFragmentRecord));
     ++end;
     return;
   }
 
-  unsigned n = (unsigned)(e - begin);
-  n = (n == 0) ? 1 : (n * 2);
-  void* newBase = 0;
-  if (n != 0)
-    newBase = operator new(n * sizeof(PixelFragmentRecord), "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
-  char* mid = (char*)RangeCopyCtor(begin, first, newBase);
+  unsigned prev = (unsigned)(e - begin);
+  unsigned n = prev ? prev * 2 : 1;
+  void* newBase = Alloc_006faea0(n);
+  PixelFragmentRecord* b0 = begin;
+  char* mid = (char*)RangeCopyCtor(b0, first, newBase);
   if (mid != 0)
     memcpy(mid, last, sizeof(PixelFragmentRecord));
-  char* newEnd = (char*)RangeCopyCtor((void*)last, end, mid + sizeof(PixelFragmentRecord));
+  PixelFragmentRecord* oldEnd = end;
+  char* newEnd = (char*)RangeCopyCtor((void*)first, oldEnd, mid + sizeof(PixelFragmentRecord));
   FreeEastlBlock(begin);
   end = (PixelFragmentRecord*)newEnd;
   begin = (PixelFragmentRecord*)newBase;
@@ -967,27 +971,43 @@ extern "C" void ClearFragments()
   g_stackAlloc.Reset();
 }
 
+// 0x006fa8d0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct FragTag_6fb9e0 {};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct FragGenIter_6fb9e0 {
+  It mIterator;
+  FragGenIter_6fb9e0() : mIterator(It()) {}
+  explicit FragGenIter_6fb9e0(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+FragGenIter_6fb9e0<FragDecl*> __cdecl FragUninitCopy_6fb9e0(FragGenIter_6fb9e0<const FragDecl*> first, FragGenIter_6fb9e0<const FragDecl*> last,
+                                                           FragGenIter_6fb9e0<FragDecl*> result, FragTag_6fb9e0 tag);
+static __forceinline FragDecl* FragUninitCopyNoTag_6fb9e0(const FragDecl* first, const FragDecl* last, FragDecl* result)
+{
+  FragTag_6fb9e0 tag;
+  const FragGenIter_6fb9e0<FragDecl*> i(FragUninitCopy_6fb9e0(FragGenIter_6fb9e0<const FragDecl*>(first), FragGenIter_6fb9e0<const FragDecl*>(last),
+                                                             FragGenIter_6fb9e0<FragDecl*>(result), tag));
+  return i.base();
+}
 // @ 0x006fb9e0
+// eastl::vector<cFragmentDecl>::operator=.
 FragDeclVector& FragDeclVector::Assign(const FragDeclVector& x)
 {
   if (&x != this) {
-    FragDecl* xb = x.mpBegin;
-    FragDecl* xe = x.mpEnd;
-    unsigned n = (unsigned)(xe - xb);
-    FragDecl* mb = mpBegin;
-    if (n > (unsigned)(mpCap - mb)) {
-      FragDecl* pNew = DoAllocateAndCopy(n, xb, xe);
+    const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+    if (n > (unsigned)(mpCap - mpBegin)) {
+      FragDecl* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
       DoDestroy(mpBegin, mpEnd);
       FreeEastlBlock(mpBegin);
-      mpBegin = pNew;
-      mpCap = pNew + n;
-    } else if (n > (unsigned)(mpEnd - mb)) {
-      do_copy28(xb, xb + (mpEnd - mb), mb);
-      FragDecl* out;
-      UninitCopyOut(&out, x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd, &x);
+      mpBegin = pNewData;
+      mpCap = mpBegin + n;
+    } else if (n > (unsigned)(mpEnd - mpBegin)) {
+      do_copy28(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+      FragUninitCopyNoTag_6fb9e0(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
     } else {
-      FragDecl* p = do_copy28(xb, xe, mb);
-      DoDestroy(p, mpEnd);
+      FragDecl* const position = do_copy28(x.mpBegin, x.mpEnd, mpBegin);
+      DoDestroy(position, mpEnd);
     }
     mpEnd = mpBegin + n;
   }
