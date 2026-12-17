@@ -2447,7 +2447,7 @@ void SP::cPropertyManager::PreloadPropertyLists()
     }
 }
 
-// @ 0x006a8340
+// @ 0x006a8340 ??AMapNameToID@@QAEAAHABUString8Local@@@Z
 int& MapNameToID::operator[](const String8Local& key)
 {
     IDInsRes iter;
