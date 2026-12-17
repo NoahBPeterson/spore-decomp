@@ -389,6 +389,12 @@ public:
     cRefCounted* mpValue;                       // 0x004
     cListNode* mpNext;                          // 0x008
 };
+struct EraseIter_d2c9f0 { cListNode* mpNode; cListNode** mpBucket; };
+struct PoolLink_d2c9f0 { PoolLink_d2c9f0* mpNext; };
+struct Pool_d2c9f0 {
+    PoolLink_d2c9f0* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_d2c9f0*)p)->mpNext = mpHead; mpHead = (PoolLink_d2c9f0*)p; }
+};
 class cListIterator {
 public:
     cListNode* mpNode;                          // 0x000
@@ -397,6 +403,7 @@ public:
 class cNodeList {
 public:
     cListIterator* Erase(cListIterator* pOut, cListNode* pNode, cListNode** ppHead);
+    EraseIter_d2c9f0 DoErase(EraseIter_d2c9f0 i);   // 0x00d2c9f0 (eastl erase(iterator))
 
     uint8_t mPad000[0x0c];                      // 0x000
     int32_t mnCount;                            // 0x00c
@@ -1318,45 +1325,36 @@ void cPool::Advance()
 }
 
 // @ 0x00d2c9f0
-cListIterator* cNodeList::Erase(cListIterator* pOut, cListNode* pNode, cListNode** ppHead)
+EraseIter_d2c9f0 cNodeList::DoErase(EraseIter_d2c9f0 i)
 {
-    cListNode* pNext = pNode->mpNext;
-    pOut->mpNode = pNext;
-    pOut->mpSlot = (void**)ppHead;
+    EraseIter_d2c9f0 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
 
-    while (pOut->mpNode == nullptr) {
-        pOut->mpSlot = (void**)((uint8_t*)pOut->mpSlot + 4);
-        pOut->mpNode = (cListNode*)*pOut->mpSlot;
-    }
-
-    cListNode* pCur = *ppHead;
-    if (pCur == pNode) {
-        *ppHead = pCur->mpNext;
-    }
-    else {
-        cListNode* pScan = pCur->mpNext;
-        while (pScan != pNode) {
-            pCur = pScan;
-            pScan = pScan->mpNext;
+    cListNode* pNode = i.mpNode;
+    cListNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
+    } else {
+        cListNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        pCur->mpNext = pScan->mpNext;
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-
-    if (pNode->mpValue != nullptr)
-        pNode->mpValue->Release();
-
+    if (cRefCounted* const p = pNode->mpValue)
+        p->Release();
     if (pNode != mpSentinel) {
-        if ((void*)pNode >= mpPoolLo && (void*)pNode < mpPoolHi) {
-            *(void**)pNode = mpFreeHead;
-            mpFreeHead = pNode;
-            mnCount--;
-            return pOut;
-        }
-        operator delete[](pNode);
+        if ((void*)pNode >= mpPoolLo && (void*)pNode < mpPoolHi)
+            reinterpret_cast<Pool_d2c9f0*>(&mpFreeHead)->deallocate(pNode);
+        else
+            operator delete[](pNode);
     }
-
-    mnCount--;
-    return pOut;
+    --mnCount;
+    return iNext;
 }
 
 // @ 0x00d2ca90
