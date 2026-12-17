@@ -2385,7 +2385,8 @@ void cSPUIMinimapWin::FUN_00e0c1f0(float* v)
     n.x = t[0];
     n.y = t[1];
     n.z = t[2];
-    *(Vector3_s00e1_0e30*)mVec338 = n;
+    Vector3_s00e1_0e30* __restrict dst = (Vector3_s00e1_0e30*)mVec338;
+    *dst = n;
     VT_90((char*)this + 4);
     VT_8C(this);
     mFlags35C |= 3;
