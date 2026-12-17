@@ -818,7 +818,7 @@ void __fastcall queuerequest(void* self, void* request)
 // pending list and push it onto the free list.
 // ===========================================================================
 // @ 0x011e6730
-void __fastcall freerequest(void* self, void* request)
+static __declspec(noinline) void freerequest(void* self, void* request)
 {
     if (request == (void*)ld32(self, 0x8c)) {
         st32(self, 0x8c, ld32(request, 0xc));
@@ -845,28 +845,48 @@ void __fastcall freerequest(void* self, void* request)
 // 0x011e67a0 -- open-completion callback: install the AsyncOp size and either
 // restart the stream or free the request and schedule the next one.
 // ===========================================================================
+// the stream fields opencallback touches
+struct OpenCbImpl {
+    char pad0[4];
+    EAMutex mutex;                          // +0x04
+    char pad8[0x68 - 0x04 - sizeof(EAMutex)];
+    u32  state68;                           // +0x68
+    u32  next6c;                            // +0x6c
+    u32  cur70;                             // +0x70
+    char pad74[4];
+    u8   restart78;                         // +0x78
+    char pad79[0x90 - 0x79];
+    void* req90;                            // +0x90
+    char pad94[0xa4 - 0x94];
+    u8   name0a4;                           // +0xa4
+    char pada5[0x1a4 - 0xa5];
+    u32  op1a4;                             // +0x1a4
+    char pad1a8[0x208 - 0x1a8];
+    u32  sizeLo;                            // +0x208
+    u32  sizeHi;                            // +0x20c
+};
 // @ 0x011e67a0
 void opencallback(void* ctx)
 {
-    void* impl = (void*)ld32((char*)ctx, 0x14);
+    OpenCbImpl* impl = (OpenCbImpl*)ld32((char*)ctx, 0x14);
     u32 op = (u32)FUN_011e8770(ctx);
-    st32(impl, 0x1a4, op);
+    impl->op1a4 = op;
     if (op == 0) {
-        ((EAMutex*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
-        st8(impl, 0xa4, 0);
-        if (ld32(impl, 0x68) == 1)
-            st32(impl, 0x68, 0);
-        freerequest(impl, (void*)ld32(impl, 0x90));
-        ((EAMutex*)((char*)impl + 4))->Unlock();
-        if (ld8(impl, 0x78))
-            startnextrequest(impl, ld32(impl, 0x70));
+        impl->mutex.Lock(&g_timeout_14f6558);
+        impl->name0a4 = 0;
+        if (impl->state68 == 1)
+            impl->state68 = 0;
+        freerequest(impl, impl->req90);
+        impl->mutex.Unlock();
+        if (impl->restart78)
+            startnextrequest(impl, impl->cur70);
         else
-            startnextrequest(impl, ld32(impl, 0x6c));
+            startnextrequest(impl, impl->next6c);
     } else {
         u64 sz = AsyncOp_GetSize((void*)op);
-        st32(impl, 0x20c, (u32)(sz >> 32));
-        st32(impl, 0x208, (u32)sz);
-        restartstream(impl, ld32(impl, 0x70));
+        impl->sizeHi = (u32)(sz >> 32);
+        impl->sizeLo = (u32)sz;
+        restartstream(impl, impl->cur70);
     }
 }
 

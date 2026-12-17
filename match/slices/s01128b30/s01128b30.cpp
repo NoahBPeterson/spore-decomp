@@ -39,9 +39,17 @@ public:
     void removeEntityListener(void* listener);       // 0x01088a20 (this = the entity)
     char pad00[0x58];
     hkMotion* m_motion;                              // +0x58
-    char     pad5c[0x5c];
+    char     pad5c[0x58];
     void**   m_listenerData;                         // +0xb4
     int      m_listenerSize;                         // +0xb8
+    int indexOfListener(void* l) const
+    {
+        for (int i = 0; i < m_listenerSize; ++i)
+        {
+            if (m_listenerData[i] == l) return i;
+        }
+        return -1;
+    }
 };
 
 class hkMotion {
@@ -99,20 +107,20 @@ struct hkPair { uint32_t first; uint32_t second; };
 // The four filter interfaces; hkCollisionFilter derives from hkReferencedObject and all four
 // (non-virtually), so their vtable pointers land at +0/+8/+0xc/+0x10/+0x14 (as in s01129d50).
 class hkCollidableCollidableFilter { public:
-    virtual void v00();
+    virtual ~hkCollidableCollidableFilter() {}
     virtual hkBool isCollisionEnabled(const hkCollidable& a, const hkCollidable& b) const;
 };
 class hkShapeCollectionFilter { public:
     virtual hkBool isCollisionEnabled(const void* input, const void* a, const void* b,
                                       const void* collection, uint32_t key) const;
-    virtual void v01();
+    virtual ~hkShapeCollectionFilter() {}
 };
 class hkRayShapeCollectionFilter { public:
     virtual hkBool isCollisionEnabled(const void* input, const void* collection, uint32_t key) const;
-    virtual void v01();
+    virtual ~hkRayShapeCollectionFilter() {}
 };
 class hkRayCollidableFilter { public:
-    virtual void v00();
+    virtual ~hkRayCollidableFilter() {}
     virtual hkBool isCollisionEnabled(const void* input, const hkCollidable& c) const;
 };
 
@@ -122,7 +130,7 @@ class hkCollisionFilter : public hkReferencedObject, public hkCollidableCollidab
                           public hkRayCollidableFilter
 {
 public:
-    virtual ~hkCollisionFilter() {}     // 0x005efd40 restores the base vtables
+    // (implicit destructor; 0x005efd40 restores the base vtables)
 protected:
     hkCollisionFilter() {}
 };
@@ -130,7 +138,7 @@ protected:
 // hkEntityListener: vptr only; the derived filter places it at +0x18.
 class hkEntityListener {
 public:
-    virtual void el00();                                        // 0 (dtor slot)
+    virtual ~hkEntityListener() {}                              // 0
     virtual void entityAddedCallback(hkEntity* e);              // 1
     virtual void entityRemovedCallback(hkEntity* e);            // 2
     virtual void entityShapeSetCallback(hkEntity* e);           // 3
@@ -476,42 +484,20 @@ hkGroupCollisionFilter* hkGroupCollisionFilter_create(unsigned int a)
 // @ 0x01129500
 hkGroupCollisionFilter::~hkGroupCollisionFilter()
 {
-    // The most-derived vtable is (re)installed first by the compiler-generated prologue.
-    *(void**)((char*)this + 0x00) = Vtbl_014a6f8c;
-    *(void**)((char*)this + 0x08) = Vtbl_014a6f84;
-    *(void**)((char*)this + 0x0c) = Vtbl_014a6f7c;
-    *(void**)((char*)this + 0x10) = Vtbl_014a6f74;
-    *(void**)((char*)this + 0x14) = Vtbl_014a6f6c;
-    *(void**)((char*)this + 0x18) = Vtbl_014a6f58;
-
     // Deregister this object's listener subobject from every tracked entity (both pair sides).
     for (int i = 0; i < m_pairSize; ++i) {
-        for (int side = 0; side < 2; ++side) {
-            hkEntity* e = (hkEntity*)(side == 0 ? m_pairs[i].first : m_pairs[i].second);
-            if (e == 0)
-                continue;
-            void* listener = (void*)((char*)this + 0x18);
-            int n = e->m_listenerSize, j = 0;
-            for (; j < n; ++j) {
-                if (e->m_listenerData[j] == listener)
-                    break;
-            }
-            if (j < n)
-                e->removeEntityListener(listener);
-        }
+        void* listener = (void*)((char*)this + 0x18);
+        hkEntity* a = (hkEntity*)m_pairs[i].first;
+        if (a->indexOfListener(listener) >= 0)
+            a->removeEntityListener(listener);
+        hkEntity* b = (hkEntity*)m_pairs[i].second;
+        if (b->indexOfListener(listener) >= 0)
+            b->removeEntityListener(listener);
     }
 
-    if (m_pairCapacityAndFlags >= 0) {
-        hkThreadMemory::getInstance().deallocateChunk(m_pairs, (m_pairCapacityAndFlags & 0x3fffffff) << 3, 0x14);
+    if ((m_pairCapacityAndFlags & 0x80000000) == 0) {
+        hkThreadMemory::getInstance().deallocateChunk(m_pairs, (m_pairCapacityAndFlags & 0x3fffffff) * (int)sizeof(hkPair), 0x14);
     }
-
-    // Base destructors restore the base subobject vtables.
-    *(void**)((char*)this + 0x00) = Vtbl_013ef094;
-    *(void**)((char*)this + 0x08) = Vtbl_013ef82c;
-    *(void**)((char*)this + 0x0c) = Vtbl_013ef824;
-    *(void**)((char*)this + 0x10) = Vtbl_013ef824;
-    *(void**)((char*)this + 0x14) = Vtbl_013ef82c;
-    *(void**)((char*)this + 0x18) = Vtbl_0145c414;
 }
 
 // ---------------------------------------------------------------- 01129640 / 01129720 / 011297f0

@@ -4,6 +4,7 @@
 // Flags: /vc71 /O2 /MD /Gy /TP /arch:SSE
 #include "types.h"
 #include <string.h>
+#include "sse_helpers.h"
 
 // ---------------------------------------------------------------------------
 // Globals
@@ -284,14 +285,8 @@ extern "C" void FUN_01143210(int index)
     if (p != 0)
         *(float*)(v + 0x48) = (float)(int)*(int8_t*)(*(uint8_t*)(v + 0x50) + p) * f
                             * 0.0078740157f;
-    p = *(int*)(v + 0x70);
-    if (p != 0) {
-        float t = *(float*)(v + 0x48) * 127.0f;
-        int idx;
-        __asm { cvtss2si eax, t }
-        __asm { mov idx, eax }
-        *(float*)(v + 0x48) = (float)(int)*(int8_t*)(p + idx);
-    }
+    if (*(int*)(v + 0x70) != 0)
+        *(float*)(v + 0x48) = (float)(int)*(int8_t*)(*(int*)(v + 0x70) + SseRoundToInt(*(float*)(v + 0x48) * 127.0f));
 }
 
 // ===========================================================================

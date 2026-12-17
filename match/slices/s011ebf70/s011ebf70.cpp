@@ -16,6 +16,7 @@ extern "C" char g_16f5b40[];   // 0x016f5b40, 0x20 lock words
 #define __thiscall
 #endif
 #include <intrin.h>
+#include <string.h>
 
 #define EXCEPTION_EXECUTE_HANDLER 1
 #define EXCEPTION_CONTINUE_EXECUTION (-1)
@@ -418,14 +419,7 @@ Mutex* Mutex::ctor0(int a, char b)
     this->mnLockCount = 0;
     this->mField28 = 0;
     this->mbIntraProcess = 1;
-    this->mData0 = 0;
-    this->mField04 = 0;
-    this->mField08 = 0;
-    this->mField0C = 0;
-    this->mField10 = 0;
-    this->mField14 = 0;
-    this->mField18 = 0;
-    this->mField1C = 0;
+    memset(&this->mData0, 0, 0x20);   // the 32-byte OS mutex block (inlined memset -> edi stores)
     if (a == 0 && b != 0)
     {
         RwwString nm;

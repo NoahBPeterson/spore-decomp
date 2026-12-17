@@ -554,12 +554,10 @@ void ConvertDtoA(double value, int* exp10, double* mantissa)
 // recursive digit emitter used by ConvertfToA
 static int EmitInt(char*& out, double value, unsigned int roundDigit, int decimals, int* exp10)
 {
-    int pos = *exp10;
     --decimals;
-    *exp10 = pos + 1;
-    if (pos + 1 > 0x2d)
+    if (++*exp10 > 0x2d)
         return (int)(size_t)out;
-    int digit;
+    __int64 digit;
     if (value > 9.223372036854776e18 || value < -9.223372036854776e18)
         digit = 0;
     else
@@ -567,22 +565,20 @@ static int EmitInt(char*& out, double value, unsigned int roundDigit, int decima
         __int64 v = (__int64)value;
         if (v < 0)
             v = 0;
-        digit = (int)(v % 10);
+        digit = v % 10;
     }
     if (roundDigit != 0)
     {
-        digit += roundDigit;
-        if (digit == 10)
-            digit = 0;
-        else
+        digit += (int)roundDigit;
+        if (digit != 10)
             roundDigit = 0;
+        else
+            digit = 0;
     }
     if (value >= 10.0 || decimals >= 0)
         EmitInt(out, value * 0.1, roundDigit, decimals, exp10);
     else if (digit == 0 && roundDigit == 1)
-    {
         *out++ = '1';
-    }
     if (decimals == 0)
         *out++ = '.';
     *out++ = (char)(digit + '0');

@@ -60,6 +60,28 @@ class hkPointerMapBase { public:
     ~hkPointerMapBase();   // 0x0107de50 (equiv t2)
     hkUlong32 getWithDefault(hkUlong32 key, hkUlong32 def) const;   // 0x0107e540 (equiv t2)
     void insert(hkUlong32 key, hkUlong32 value);   // 0x0107de70 (equiv t2)
+    // Havok's inline iterator API (keys m_elem[0..hashMod], values after them)
+    int getIterator() const
+    {
+        int i;
+        for (i = 0; i <= m_hashMod; ++i)
+        {
+            if (m_elem[i] != 0) break;
+        }
+        return i;
+    }
+    int getNext(int it) const
+    {
+        int i;
+        for (i = it + 1; i <= m_hashMod; ++i)
+        {
+            if (m_elem[i] != 0) break;
+        }
+        return i;
+    }
+    bool isValid(int it) const { return it <= m_hashMod; }
+    hkUlong32 getKey(int it) const { return m_elem[it]; }
+    hkUlong32 getValue(int it) const { return m_elem[m_hashMod + 1 + it]; }
 };
 class hkStringMapBase { public:
     void* m_elem; int m_numElems; int m_hashMod;   // same three words as hkPointerMapBase (0xc bytes)
@@ -282,26 +304,25 @@ hkResult hkBinaryPackfileReader::loadSectionNoSeek(hkStreamReader* reader, int s
         base = (char*)g_hkMemory->allocateChunk(size, 5);
         m_packfileData->m_memory.pushBack(base);
     }
-    if (reader->read(base, size) != size)
-        return HK_FAILURE;
+    if (reader->read(base, size) == size) {
 
-    // local fixups: pairs (srcOffset, dstOffset); PTR32 slot
-    const int* fix = (const int*)(base + sh->m_localFixupsOffset);
-    int i = 0;
-    while (i < (sh->m_globalFixupsOffset - sh->m_localFixupsOffset) / 4) {
-        if (fix[i] != -1)
-            *(char**)(base + fix[i]) = base + fix[i + 1];     // PTR32
-        i += 2;
-    }
+        // local fixups: pairs (srcOffset, dstOffset); PTR32 slot
+        const int* fix = (const int*)(base + sh->m_localFixupsOffset);
+        for (int i = 0; i < (sh->m_globalFixupsOffset - sh->m_localFixupsOffset) / 4; i += 2) {
+            if (fix[i] != -1)
+                *(char**)(base + fix[i]) = base + fix[i + 1];     // PTR32
+        }
 
-    m_sectionDataArr.m_data[sectionIndex] = base;
-    hkPackfileHeader* h = m_header;
-    if (sectionIndex == h->m_contentsClassNameSectionIndex && h->m_contentsClassNameSectionOffset >= 0
-        && h->m_fileVersion < 3) {
-        const hkClass* c = (const hkClass*)getSectionDataByIndex(sectionIndex, h->m_contentsClassNameSectionOffset);
-        h->m_contentsClassNameSectionOffset = (int)(uintptr_t)(c->getName() - base);
+        m_sectionDataArr.m_data[sectionIndex] = base;
+        int classNameSection = m_header->m_contentsClassNameSectionIndex;
+        int classNameOffset = m_header->m_contentsClassNameSectionOffset;
+        if (sectionIndex == classNameSection && classNameOffset >= 0 && m_header->m_fileVersion < 3) {
+            const hkClass* c = (const hkClass*)getSectionDataByIndex(classNameSection, classNameOffset);
+            m_header->m_contentsClassNameSectionOffset = (int)(uintptr_t)(c->getName() - base);
+        }
+        return HK_SUCCESS;
     }
-    return HK_SUCCESS;
+    return HK_FAILURE;
 }
 
 // @ 0x0112af00
@@ -314,37 +335,20 @@ hkResult hkBinaryPackfileReader::finishLoadedObjects(const hkFinishLoadedObjectR
                 hkPackfileSectionHeader* sh = &m_sections[s];
                 const int* vf = (const int*)(data + sh->m_virtualFixupsOffset);
                 for (int j = 0; j < (sh->m_endOffset - sh->m_virtualFixupsOffset) / 4; j += 3) {
-                    if (vf[j] != -1) {
-                        const char* name = (const char*)getSectionDataByIndex(vf[j + 1], vf[j + 2]);
-                        finish.finishLoadedObject(data + vf[j], name);
-                    }
+                    int srcOff = vf[j];
+                    if (srcOff == -1) continue;
+                    int dstSec = vf[j + 1];
+                    int dstOff = vf[j + 2];
+                    const char* name = (const char*)getSectionDataByIndex(dstSec, dstOff);
+                    finish.finishLoadedObject(data + srcOff, name);
                 }
             }
         }
     } else {
         // walk the tracker's object->className map (hkPointerMapBase: keys[0..hashMod], values after)
         hkPointerMapBase& m = m_tracker->m_finish;
-        int hashMod = m.m_hashMod;
-        int i = 0;
-        if (hashMod >= 0) {
-            const hkUlong32* k = m.m_elem;
-            do {
-                if (*k != 0) break;
-                ++i; ++k;
-            } while (i <= hashMod);
-        }
-        while (i <= hashMod) {
-            finish.finishLoadedObject((void*)m.m_elem[i], (const char*)m.m_elem[hashMod + i + 1]);
-            hashMod = m.m_hashMod;
-            ++i;
-            if (i <= hashMod) {
-                const hkUlong32* k = m.m_elem + i;
-                do {
-                    if (*k != 0) break;
-                    ++i; ++k;
-                } while (i <= hashMod);
-            }
-        }
+        for (int it = m.getIterator(); m.isValid(it); it = m.getNext(it))
+            finish.finishLoadedObject((void*)m.getKey(it), (const char*)m.getValue(it));
     }
     return HK_SUCCESS;
 }
@@ -557,35 +561,42 @@ hkObjectUpdateTracker& hkBinaryPackfileReader::getUpdateTracker()
         for (int s = 0; s < m_header->m_numSections; ++s) {
             char* data = (char*)m_sectionDataArr.m_data[s];
             if (data != 0) {
-                hkPackfileSectionHeader* sh = &m_sections[s];
-                const int* gf = (const int*)(data + sh->m_globalFixupsOffset);
-                for (int j = 0; j < (sh->m_virtualFixupsOffset - sh->m_globalFixupsOffset) / 4; j += 3) {
-                    if (gf[j] != -1) {
-                        void* target = getSectionDataByIndex(gf[j + 1], gf[j + 2]);
-                        m_tracker->objectPointedBy(target, data + gf[j]);
+                hkPackfileSectionHeader& section = m_sections[s];
+                {
+                    const int* globalFixups = (const int*)(data + section.m_globalFixupsOffset);
+                    for (int i = 0; i < (section.m_virtualFixupsOffset - section.m_globalFixupsOffset) / (int)sizeof(int); i += 3) {
+                        int srcOff = globalFixups[i];
+                        if (srcOff == -1)
+                            continue;
+                        int dstSec = globalFixups[i + 1];
+                        int dstOff = globalFixups[i + 2];
+                        void* dstPtr = getSectionDataByIndex(dstSec, dstOff);
+                        m_tracker->objectPointedBy(dstPtr, data + srcOff);
                     }
                 }
-                const int* vf = (const int*)(data + sh->m_virtualFixupsOffset);
-                for (int j = 0; j < (sh->m_endOffset - sh->m_virtualFixupsOffset) / 4; j += 3) {
-                    if (vf[j] != -1) {
-                        void* obj = getSectionDataByIndex(s, vf[j]);
-                        const char* name = (const char*)getSectionDataByIndex(vf[j + 1], vf[j + 2]);
+                {
+                    const int* virtualFixups = (const int*)(data + section.m_virtualFixupsOffset);
+                    for (int i = 0; i < (section.m_endOffset - section.m_virtualFixupsOffset) / (int)sizeof(int); i += 3) {
+                        int srcOff = virtualFixups[i];
+                        if (srcOff == -1)
+                            continue;
+                        int nameSec = virtualFixups[i + 1];
+                        int nameOff = virtualFixups[i + 2];
+                        void* obj = getSectionDataByIndex(s, srcOff);
+                        const char* name = (const char*)getSectionDataByIndex(nameSec, nameOff);
                         m_tracker->addFinish(obj, name);
                     }
                 }
             }
         }
         int s = m_header->m_contentsSectionIndex, o = m_header->m_contentsSectionOffset;
-        if (s < 0 || o < 0)
-            m_tracker->m_topLevelObject = getSectionDataByIndex(getSectionIndex("__data__"), 0);
-        else
-            m_tracker->m_topLevelObject = getSectionDataByIndex(s, o);
+        m_tracker->m_topLevelObject = (s >= 0 && o >= 0)
+            ? getSectionDataByIndex(s, o)
+            : getSectionDataByIndex(getSectionIndex("__data__"), 0);
         int cs = m_header->m_contentsClassNameSectionIndex, co = m_header->m_contentsClassNameSectionOffset;
-        if (cs >= 0 && co >= 0) {
-            m_tracker->m_topLevelClassName = (const char*)getSectionDataByIndex(cs, co);
-            return *m_tracker;
-        }
-        m_tracker->m_topLevelClassName = 0;
+        m_tracker->m_topLevelClassName = (cs >= 0 && co >= 0)
+            ? (const char*)getSectionDataByIndex(cs, co)
+            : 0;
     }
     return *m_tracker;
 }

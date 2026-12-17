@@ -147,31 +147,30 @@ void HELPER_CMpegLayer3Base_s0116c170::Dequantize(int gr, int ch, float* out)
             ScaleSamples_1148da0(out + sfbTable[i], value, width);
     }
 
-    int sfb = 0;
     if (n == 0x16)
-        sfb = 0xd;
+        n = 0xd;
     else if (n != 0)
-        sfb = 3;
-    const u8* sb = (const u8*)sfbTable + 0x2e + sfb;
-    for (; sfb < 0xd; sfb++, sb++) {
+        n = 3;
+    int sfb = n;
+    for (; sfb < 0xd; sfb++) {
+        const u8* sb = (const u8*)sfbTable + 0x2e + sfb;
         int start = sb[0];
-        int width = sb[1] - start;
         int off = start * 3;
+        int width = sb[1] - start;
+        float v;
 
-        int gain0 = (scf->s[0][sfb] << gi->scaleFacScale) + gi->subBlockGain[0] * 4;
-        float v0 = g_pScaleValueTable_15c4620[gain0 * 2];
-        if (v0 != g_float_1485720)
-            ScaleSamples_1148da0(out + off, v0, width);
+        v = g_pScaleValueTable_15c4620[((scf->s[0][sfb] << gi->scaleFacScale) + gi->subBlockGain[0] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples_1148da0(out + off, v, width);
+        off += width;
 
-        int gain1 = (scf->s[1][sfb] << gi->scaleFacScale) + gi->subBlockGain[1] * 4;
-        float v1 = g_pScaleValueTable_15c4620[gain1 * 2];
-        if (v1 != g_float_1485720)
-            ScaleSamples_1148da0(out + off + width, v1, width);
+        v = g_pScaleValueTable_15c4620[((scf->s[1][sfb] << gi->scaleFacScale) + gi->subBlockGain[1] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples_1148da0(out + off, v, width);
 
-        int gain2 = (scf->s[2][sfb] << gi->scaleFacScale) + gi->subBlockGain[2] * 4;
-        float v2 = g_pScaleValueTable_15c4620[gain2 * 2];
-        if (v2 != g_float_1485720)
-            ScaleSamples_1148da0(out + off + 2 * width, v2, width);
+        v = g_pScaleValueTable_15c4620[((scf->s[2][sfb] << gi->scaleFacScale) + gi->subBlockGain[2] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples_1148da0(out + (width + off), v, width);
     }
 }
 

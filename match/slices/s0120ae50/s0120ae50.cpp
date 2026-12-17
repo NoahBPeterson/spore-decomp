@@ -235,49 +235,28 @@ extern "C" void _hkMatrix6Sub(float *param_1, const float *param_2)
 }
 
 // @ 0x0120b0a0
+struct __declspec(align(16)) hkVector4_b0a0 {
+    float x, y, z, w;
+    void add4(const hkVector4_b0a0& o) { x = o.x + x; y = o.y + y; z = o.z + z; w = o.w + w; }
+};
+struct __declspec(align(16)) hkMatrix3_b0a0 {
+    hkVector4_b0a0 c0, c1, c2;
+    void add(const hkMatrix3_b0a0& o) { c0.add4(o.c0); c1.add4(o.c1); c2.add4(o.c2); }
+};
 extern "C" void _hkMatrix6SetMul(int param_1, int param_2, int param_3)
 {
-    int iVar1;
-    float *pfVar2;
-    float *pfVar3;
-    int local_4c;
-    int local_48;
-    int local_44;
-    __declspec(align(16)) float local_40[12];
-
-    local_4c = param_2;
-    pfVar2 = (float *)(param_1 + 0x18);
-    local_44 = 2;
-    do
-    {
-        local_48 = 2;
-        iVar1 = param_3;
-        pfVar3 = pfVar2;
-        do
-        {
-            FUN_01081c30(local_40, local_4c, iVar1);
-            pfVar2 = pfVar3 - 6;
-            FUN_01081c30(pfVar2, local_4c + 0x30, iVar1 + 0x60);
-            iVar1 = iVar1 + 0x30;
-            pfVar2[0] = local_40[0] + pfVar2[0];
-            pfVar2 = pfVar3 + 0xc;
-            local_48 = local_48 + -1;
-            pfVar3[-5] = local_40[1] + pfVar3[-5];
-            pfVar3[-4] = local_40[2] + pfVar3[-4];
-            pfVar3[-3] = local_40[3] + pfVar3[-3];
-            pfVar3[-2] = local_40[4] + pfVar3[-2];
-            pfVar3[-1] = local_40[5] + pfVar3[-1];
-            pfVar3[0] = local_40[6] + pfVar3[0];
-            pfVar3[1] = local_40[7] + pfVar3[1];
-            pfVar3[2] = local_40[8] + pfVar3[2];
-            pfVar3[3] = local_40[9] + pfVar3[3];
-            pfVar3[4] = local_40[10] + pfVar3[4];
-            pfVar3[5] = local_40[11] + pfVar3[5];
-            pfVar3 = pfVar2;
-        } while (local_48 != 0);
-        local_4c = local_4c + 0x60;
-        local_44 = local_44 + -1;
-    } while (local_44 != 0);
+    hkMatrix3_b0a0* const out = (hkMatrix3_b0a0*)param_1;
+    const hkMatrix3_b0a0* const a = (const hkMatrix3_b0a0*)param_2;
+    const hkMatrix3_b0a0* const b = (const hkMatrix3_b0a0*)param_3;
+    for (int i = 0; i < 2; ++i) {
+        for (int j = 0; j < 2; ++j) {
+            hkMatrix3_b0a0 tmp;
+            FUN_01081c30(&tmp.c0.x, (int)&a[i * 2 + 0], (int)&b[0 * 2 + j]);
+            hkMatrix3_b0a0& m = out[i * 2 + j];
+            FUN_01081c30(&m.c0.x, (int)&a[i * 2 + 1], (int)&b[1 * 2 + j]);
+            m.add(tmp);
+        }
+    }
 }
 
 // @ 0x0120b1b0

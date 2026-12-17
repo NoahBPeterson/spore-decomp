@@ -420,19 +420,13 @@ struct FormatCallbacks {
 // @ 0x011ffa90
 void DecodeRun(void* base, u32 sel, FormatCallbacks* d)
 {
-    u32 n = sel & 0xff;
-    if (n != 0) {
-        do {
-            d->mpDecode0_28(base);
-            base = (char*)base + d->mStride2_8;
-        } while (--n);
+    for (u32 i = (u8)sel; i != 0; --i) {
+        d->mpDecode0_28(base);
+        base = (char*)base + d->mStride2_8;
     }
-    n = (sel >> 8) & 0xff;
-    if (n != 0) {
-        do {
-            d->mpDecode1_2c(base);
-            base = (char*)base + d->mStride1_4;
-        } while (--n);
+    for (u32 j = ((sel & 0xff00) >> 8); j != 0; --j) {
+        d->mpDecode1_2c(base);
+        base = (char*)base + d->mStride1_4;
     }
 }
 

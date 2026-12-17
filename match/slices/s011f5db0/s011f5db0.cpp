@@ -435,19 +435,11 @@ char* FUN_011f63b0(char* dest, unsigned mask, unsigned numTex, unsigned texMask)
         dest = D3D9TextCopy(dest, "float4 color :COLOR0;\n");
     if (mask & 0x140)
         dest = D3D9TextCopy(dest, "float4 specularAndFog :COLOR1;\n");
-    byte i = 0;
-    if (numTex != 0) {
-        unsigned n = 0;
-        do {
-            if (texMask & (1u << ((n + 6) & 0x1f))) {
-                int wrote = sprintf(dest, "float4 texcoord%d :TEXCOORD%d;\n", n, n);
-                dest += wrote;
-            }
-            i = (byte)(i + 1);
-            n = i;
-        } while (n < numTex);
+    for (byte i = 0; i < numTex; ++i) {
+        if (texMask & (1 << (i + 6)))
+            dest += sprintf(dest, "float4 texcoord%d :TEXCOORD%d;\n", i, i);
     }
-    if ((char)mask < 0)
+    if ((byte)mask & 0x80)
         dest = D3D9TextCopy(dest, "int4 indices :BLENDINDICES0;\n");
     dest = D3D9TextCopy(dest, "};\n\n");
     return dest;

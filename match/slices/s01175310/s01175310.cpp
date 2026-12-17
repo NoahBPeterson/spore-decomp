@@ -365,7 +365,7 @@ int SampleFeeder::Read(float** ppDst, int nSamples)
     mpDst = *ppDst;
     if (mAvailable == 0)
         return 0;
-    if (nSamples > mAvailable)
+    if (nSamples >= mAvailable)
         nSamples = mAvailable;
     if (mPending != 0) {
         int n = mPending;
@@ -380,8 +380,8 @@ int SampleFeeder::Read(float** ppDst, int nSamples)
         done = n;
     }
     int whole = nSamples / 28 * 28;
-    int rest = nSamples - whole;
     mFillCount = whole;
+    int rest = nSamples - whole;
     if (whole > 0) {
         mpfnFill(&mFillCount);
         mAvailable -= whole;
@@ -389,8 +389,8 @@ int SampleFeeder::Read(float** ppDst, int nSamples)
     }
     if (rest > 0) {
         float* pOld = mpDst;
-        mFillCount = rest;
         mpDst = mGranule;
+        mFillCount = rest;
         mpfnFill(&mFillCount);
         mAvailable -= rest;
         mpSrc = mpDst + mFillCount;
