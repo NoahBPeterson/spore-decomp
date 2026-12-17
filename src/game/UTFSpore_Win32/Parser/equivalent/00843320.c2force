@@ -2,5 +2,5 @@
 # c2force-format 1
 reg ?Variable@cParser@ArgScript@EA@@UBEPBDPBD@Z t741 eax
 reg ?Variable@cParser@ArgScript@EA@@UBEPBDPBD@Z t693 eax
-csplit ?Variable@cParser@ArgScript@EA@@UBEPBDPBD@Z $T21748
-cjoin ?Variable@cParser@ArgScript@EA@@UBEPBDPBD@Z $T21752 tv594
+csplit ?Variable@cParser@ArgScript@EA@@UBEPBDPBD@Z $T21752
+cjoin ?Variable@cParser@ArgScript@EA@@UBEPBDPBD@Z $T21756 tv594
