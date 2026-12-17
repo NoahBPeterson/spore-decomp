@@ -55,3 +55,6 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?InsertionSort_c31d50@@YAXPAUEmpireRef@@0UEmpireCmp@@@Z  00c31d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?Median_c32030@@YAABUEmpireRef@@ABU1@00UEmpireCmp@@@Z  00c32030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?PartialSort_c33ab0@@YAXPAUEmpireRef@@00UEmpireCmp@@@Z  00c33ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?PromoteHeap@@YAXPAUEmpireRef@@HHU1@UEmpireCmp@@@Z  00c32160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?AdjustHeap@@YAXPAUEmpireRef@@HHHU1@UEmpireCmp@@@Z  00c32a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?GetPartition@@YAPAUEmpireRef@@PAU1@0U1@UEmpireCmp@@@Z  00c338f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -9,3 +9,4 @@
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Rebuild@cBucketTable@@QAEXI@Z  00d2bf60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Construct@cFixedTable@SP@@QAEPAU12@PBX0@Z  00d2d300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Construct@cRectTable@SP@@QAEPAU12@PBX0@Z  00d2d5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?DoErase@cNodeList@@QAE?AUEraseIter_d2c9f0@@U2@@Z  00d2c9f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

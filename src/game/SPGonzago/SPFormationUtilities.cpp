@@ -1215,24 +1215,16 @@ extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, flo
 // @ 0x00afb430
 extern "C" int* MedianOfThree_00afb430(int* a, int* b, int* c, DistCtx ctx) throw(...)
 {
-  const cActionCircle_s00af_ab70::tSlot* sa = &ctx.mCircle->mSlots.mpBegin[*a];
-  float dza = ctx.mP.mZ - sa->mPos.mZ;
-  float dya = ctx.mP.mY - sa->mPos.mY;
-  float dxa = ctx.mP.mX - sa->mPos.mX;
-  float da = (dza * dza + dya * dya) + dxa * dxa;
-  const cActionCircle_s00af_ab70::tSlot* sb = &ctx.mCircle->mSlots.mpBegin[*b];
-  float dzb = ctx.mP.mZ - sb->mPos.mZ;
-  float dyb = ctx.mP.mY - sb->mPos.mY;
-  float dxb = ctx.mP.mX - sb->mPos.mX;
-  float db = (dzb * dzb + dyb * dyb) + dxb * dxb;
-  if (db <= da) {
-    if (ctx.IsCloser(*a, *c)) return a;
-    if (ctx.IsCloser(*b, *c)) return c;
-    return b;
+  const float da = SlotDist2(ctx.mP, ctx.mCircle->mSlots.mpBegin[*a].mPos);
+  const float db = SlotDist2(ctx.mP, ctx.mCircle->mSlots.mpBegin[*b].mPos);
+  if (da < db) {
+    if (ctx.IsCloser(*b, *c)) return b;
+    if (ctx.IsCloser(*a, *c)) return c;
+    return a;
   }
-  if (ctx.IsCloser(*b, *c)) return b;
-  if (ctx.IsCloser(*a, *c)) return c;
-  return a;
+  if (ctx.IsCloser(*a, *c)) return a;
+  if (ctx.IsCloser(*b, *c)) return c;
+  return b;
 }
 
 // @ 0x00afb540
@@ -1274,39 +1266,34 @@ extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx
   }
 }
 
+// heap of slot indices ordered by the squared distance of each slot's position from a Vector3
+// (memberwise copy ctor) held by the comparator with the action circle
+struct V3_afb6a0 {
+    float x, y, z;
+    V3_afb6a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_afb6a0(const V3_afb6a0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_afb6a0 operator-(const cSPVector3_s00af_ab70& v) const { return V3_afb6a0(x - v.mX, y - v.mY, z - v.mZ); }
+    float SquaredLength() const { return x * x + (y * y + z * z); } // this grouping fixes the add order
+};
+struct DistCmp {
+    V3_afb6a0 mP;
+    cActionCircle_s00af_ab70* mCircle;
+    bool operator()(int a, int b) const
+        { return (mP - mCircle->mSlots.mpBegin[a].mPos).SquaredLength() < (mP - mCircle->mSlots.mpBegin[b].mPos).SquaredLength(); }
+};
 // @ 0x00afb6a0
-void HeapSiftUp(int* heap, int start, int pos, int value, DistCtx ctx)
+void FUN_00afb6a0(int* first, int topPosition, int position, int value, DistCmp compare)
 {
-  int parent = (pos - 1) >> 1;
-  if (pos <= start) {
-    heap[pos] = value;
-    return;
-  }
-  float z = ctx.mP.mZ;
-  float y = ctx.mP.mY;
-  float x = ctx.mP.mX;
-  do {
-    int parentValue = heap[parent];
-    const cSPVector3_s00af_ab70& pp = ctx.mCircle->mSlots.mpBegin[parentValue].mPos;
-    float pz = z - pp.mZ;
-    float py = y - pp.mY;
-    float px = x - pp.mX;
-    float dp = (pz * pz + py * py) + px * px;
-    const cSPVector3_s00af_ab70& vp = ctx.mCircle->mSlots.mpBegin[value].mPos;
-    float vy = y - vp.mY;
-    float vx = x - vp.mX;
-    float vz = z - vp.mZ;
-    float dv = (vz * vz + vy * vy) + vx * vx;
-    if (dv <= dp) {
-      heap[pos] = value;
-      return;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    heap[pos] = parentValue;
-    pos = parent;
-    parent = (pos - 1) >> 1;
-  } while (start < pos);
-  heap[pos] = value;
+    *(first + position) = value;
 }
+
 
 // @ 0x00afb8a0
 void ShuffleSlots(int* begin, int* end, void* rng)
@@ -1476,21 +1463,32 @@ void __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v)
     }
 }
 
-// @ 0x00afbfb0
-void __cdecl FUN_00afbfb0(int32_t* pBase, int32_t* pLast, tFloat4 v)
+void __cdecl FUN_00afbfb0(int32_t* pBase, int32_t* pLast, tFloat4 v); // 0x00afbfb0, the old view for the callers
+// slot indices ordered by distance: the comparator holds a Vector3 (memberwise copy ctor) and the action circle
+struct V3 {
+    float x, y, z;
+    V3(const V3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct DistCmp_afbfb0 {
+    V3 mP;
+    cActionCircle_s00af_ab70* mCircle;
+};
+void FUN_00afb8f0(int* first, int topPosition, int heapSize, int position, int value, DistCmp_afbfb0 compare); // 0x00afb8f0 eastl::adjust_heap
+inline void PopHeap(int* first, int* last, DistCmp_afbfb0 compare)
 {
-    int32_t nCount = (int32_t)((char*)pLast - (char*)pBase) >> 2;
-    if (nCount > 1) {
-        int32_t* p = pLast - 1;
-        do {
-            int32_t nKey = *p;
-            *p = *pBase;
-            FUN_00afb8f0(pBase, 0, nCount - 1, 0, nKey, v);
-            p = p - 1;
-            nCount = (int32_t)(p + 1 - pBase);
-        } while (nCount > 1);
-    }
+    // eastl::pop_heap
+    const int tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_00afb8f0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+// @ 0x00afbfb0
+void FUN_00afbfb0(int* first, int* last, DistCmp_afbfb0 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap(first, last, compare);
+}
+
 
 // @ 0x00afc030
 int32_t* cSearchHost::FindAndInsert(const void* pKey)
@@ -1685,26 +1683,32 @@ extern "C" bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey) throw(...)
     return true;
 }
 
+// slot indices ordered by distance: the comparator holds a Vector3 (memberwise copy ctor) and the action circle
+struct V3_afc500 {
+    float x, y, z;
+    V3_afc500(const V3_afc500& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct DistCmp_afc500 {
+    V3_afc500 mP;
+    cActionCircle_s00af_ab70* mCircle;
+};
+const int& FUN_00afb430(const int& a, const int& b, const int& c, DistCmp_afc500 compare); // 0x00afb430 eastl::median
+int* FUN_00afb540(int* first, int* last, int pivotValue, DistCmp_afc500 compare);         // 0x00afb540 eastl::get_partition
+void FUN_00afc2a0(int* first, int* middle, int* last, DistCmp_afc500 compare);             // 0x00afc2a0 eastl::partial_sort
 // @ 0x00afc500
-extern "C" void __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v) throw(...)
+void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 compare)
 {
-    uint32_t nBytes = (uint32_t)((char*)pLast - (char*)pFirst) & 0xFFFFFFFC;
-    while ((int32_t)nBytes > 0x70 && nLimit > 0) {
-        int32_t nMid = (int32_t)(pLast - pFirst);
-        int32_t* pPivot = (int32_t*)FUN_00afb430(
-            pFirst,
-            pFirst + ((nMid >> 2) - (((nMid >> 2) >> 31))) / 2,
-            pLast - 1, v, v);
-        int32_t* pMid = (int32_t*)FUN_00afb540(pFirst, pLast, *pPivot);
-        nLimit = nLimit - 1;
-        FUN_00afc500(pMid, pLast, nLimit, v);
-        nBytes = (uint32_t)((char*)pMid - (char*)pFirst) & 0xFFFFFFFC;
-        pLast = pMid;
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        int* const position(FUN_00afb540(first, last,
+            FUN_00afb430(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        FUN_00afc500(position, last, --kRecursionCount, compare);
+        last = position;
     }
-    if (nLimit == 0) {
-        FUN_00afc2a0((void**)pFirst, (void**)pLast, (void**)pLast, v);
-    }
+    if (kRecursionCount == 0)
+        FUN_00afc2a0(first, last, last, compare);
 }
+
 
 // @ 0x00afd1c0
 void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
