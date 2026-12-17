@@ -282,17 +282,45 @@ struct Chart68 {
 struct FChartNode { float kx, ky, kz; int f0c; FChartNode* next; };
 struct IChartNode { int k0, k1, k2; int f0c; IChartNode* next; };
 struct HashFind { void* pNode; void* pSlot; };
+struct ChartRehashPair { bool first; uint32_t second; };
+struct ChartRehashPolicy {
+    float mfMaxLoadFactor; float mfGrowthFactor; uint32_t mnNextResize;
+    ChartRehashPair GetRehashRequired(uint32_t nBuckets, uint32_t nCount, uint32_t nInsert) const; // 0x00921440
+};
+struct ChartVecHash { uint32_t operator()(const float* v) const; };   // operator(): 0x00720590 (HashVec)
+struct ChartInsertResult {
+    FChartNode* node; FChartNode** slot; bool inserted;
+    ChartInsertResult(FChartNode* n, FChartNode** s, bool b) : node(n), slot(s), inserted(b) {}
+};
+struct ChartTrueTag {};
+struct ChartIterF {
+    FChartNode* mpNode; FChartNode** mpBucket;
+    ChartIterF(FChartNode* n, FChartNode** b) : mpNode(n), mpBucket(b) {}
+    explicit ChartIterF(FChartNode** b) : mpNode(*b), mpBucket(b) {}
+};
+struct ChartIntHash { uint32_t operator()(const int* v) const { return (uint32_t)(v[0] ^ v[1] ^ v[2]); } };
+struct ChartIterI {
+    IChartNode* mpNode; IChartNode** mpBucket;
+    ChartIterI(IChartNode* n, IChartNode** b) : mpNode(n), mpBucket(b) {}
+    explicit ChartIterI(IChartNode** b) : mpNode(*b), mpBucket(b) {}
+};
+struct ChartInsertResultI {
+    IChartNode* node; IChartNode** slot; bool inserted;
+    ChartInsertResultI(IChartNode* n, IChartNode** s, bool b) : node(n), slot(s), inserted(b) {}
+};
 struct ChartHash {
     void* mFunctors;
     void** mBuckets;
     uint32_t mCapacity;
     uint32_t mCount;
-    char state[0x30];
+    ChartRehashPolicy mRehashPolicy;
+    char state[0x24];
+    ChartInsertResult InsertF(const float* key, ChartTrueTag);
     void GrowF(uint32_t newSize);
-    void FindF(int* out, float* key);
-    void InsertF(int* out, float* key);
-    void FindI(int* out, int* key);
-    void InsertI(int* out, int* key);
+    ChartIterF FindF(const float* key);
+    ChartIterI FindI(const int* key);
+    ChartInsertResultI InsertI(const int* key, ChartTrueTag);
+    void GrowI(uint32_t newSize);   // 0x00720b60
 };
 
 struct TwoVtbl { void* vt0; void* vt1; int mRefCount; void* p0c; };
@@ -1225,26 +1253,38 @@ Element68* __cdecl DestroyRange68(Element68* first, Element68* last, Element68* 
     return dst;
 }
 
+// cFaceCluster as the copy loop sees it: two float triples with user copy ctors, the area, three dwords.
+struct V3 {
+    float x, y, z;
+    V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Face28V {
+    V3 mSumAreaPoint;
+    V3 mSumAreaNormal;
+    float mArea;
+    int mFirstEdge;
+    int mParentCluster;
+    void* mPreviousDE;
+};
+inline void* operator new(unsigned int, Face28V* p) { return p; }
+// eastl::generic_iterator<cFaceCluster*> (by value; returned through a hidden pointer)
+struct Face28Iter {
+    Face28V* mIterator;
+    explicit Face28Iter(Face28V* p) : mIterator(p) {}
+    Face28Iter(const Face28Iter& x) : mIterator(x.mIterator) {}
+    Face28V& operator*() const { return *mIterator; }
+    Face28Iter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const Face28Iter& a, const Face28Iter& b) { return a.mIterator != b.mIterator; }
+struct Face28NotTrivialTag {};
+
 // @ 0x00720c90
-void __cdecl UninitCopyFace28(cFaceCluster** out, const cFaceCluster* first, const cFaceCluster* last, cFaceCluster* dst)
+Face28Iter __cdecl UninitCopyFace28(Face28Iter first, Face28Iter last, Face28Iter dest, Face28NotTrivialTag)
 {
-    *out = dst;
-    while (first != last) {
-        if (dst != 0) {
-            dst->mSumAreaPoint.x = first->mSumAreaPoint.x;
-            dst->mSumAreaPoint.y = first->mSumAreaPoint.y;
-            dst->mSumAreaPoint.z = first->mSumAreaPoint.z;
-            dst->mSumAreaNormal.x = first->mSumAreaNormal.x;
-            dst->mSumAreaNormal.y = first->mSumAreaNormal.y;
-            dst->mSumAreaNormal.z = first->mSumAreaNormal.z;
-            dst->mFirstEdge = first->mFirstEdge;
-            dst->mParentCluster = first->mParentCluster;
-            dst->mPreviousDE = first->mPreviousDE;
-        }
-        first++;
-        dst++;
-    }
-    *out = dst;
+    Face28Iter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) Face28V(*first);
+    return currentDest;
 }
 
 // @ 0x00720d10
@@ -1560,32 +1600,29 @@ SP::cEltArrayRefT<T> SP::cEltArrayT<T>::AsRef()
         false);
 }
 
+struct ChartHashFn { uint32_t operator()(const float* v) const; };  // hash functor member at +2, thiscall (HashVec)
 // @ 0x00721850
 void ChartHash::GrowF(uint32_t newSize)
 {
-    uint32_t size = newSize * 4;
-    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
+    // eastl hashtable::DoRehash: DoAllocateBuckets (n + 1 slots, cleared, ~0 end sentinel), relink, free the old array.
+    FChartNode** const pNewBucketArray = (FChartNode**)EASTL_allocator_allocate((newSize + 1) * sizeof(void*), "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    op_new_array(dst, 0, size);
-    *(int*)(size + (int)dst) = -1;
-    uint32_t i = 0;
-    if (mCapacity != 0) {
-        do {
-            FChartNode* n = (FChartNode*)mBuckets[i];
-            while (n != 0) {
-                uint32_t h = HashVec(&n->kx) % newSize;
-                mBuckets[i] = n->next;
-                n->next = *(FChartNode**)(dst + h * 4);
-                *(FChartNode**)(dst + h * 4) = n;
-                n = (FChartNode*)mBuckets[i];
-            }
-            i++;
-        } while (i < mCapacity);
+    op_new_array(pNewBucketArray, 0, newSize * sizeof(void*));
+    pNewBucketArray[newSize] = (FChartNode*)~0u;
+    for (uint32_t i = 0; i < mCapacity; ++i) {
+        FChartNode* n;
+        while ((n = (FChartNode*)mBuckets[i]) != 0) {
+            const uint32_t h =
+                (*reinterpret_cast<const ChartHashFn*>(reinterpret_cast<const char*>(this) + 2))(&n->kx) % newSize;
+            mBuckets[i] = n->next;
+            n->next = pNewBucketArray[h];
+            pNewBucketArray[h] = n;
+        }
     }
     if (mCapacity > 1)
         EASTL_allocator_deallocate(mBuckets);
-    mBuckets = (void**)dst;
     mCapacity = newSize;
+    mBuckets = (void**)pNewBucketArray;
 }
 
 // @ 0x00721910
@@ -1612,112 +1649,93 @@ void* __cdecl DeleteTwoVtbl(TwoVtbl* this_, uint32_t flags)
 }
 
 // @ 0x007219f0
-void ChartHash::FindF(int* out, float* key)
+ChartIterF ChartHash::FindF(const float* key)
 {
-    uint32_t h = HashVec(key) % mCapacity;
-    FChartNode** slot = (FChartNode**)&mBuckets[h];
-    FChartNode* n = *slot;
-    while (n != 0) {
-        if (key[0] == n->kx && key[1] == n->ky && key[2] == n->kz)
+    const uint32_t nBuckets = mCapacity;
+    const uint32_t c = (*(const ChartVecHash*)((const char*)this + 2))(key);
+    const uint32_t n = c % nBuckets;
+    FChartNode* pNode = (FChartNode*)mBuckets[n];
+    for (; pNode; pNode = pNode->next) {
+        if (key[0] == pNode->kx && key[1] == pNode->ky && key[2] == pNode->kz)
             break;
-        n = n->next;
     }
-    if (n == 0) {
-        slot = (FChartNode**)&mBuckets[mCapacity];
-        n = *slot;
-    }
-    HashFind r;
-    r.pNode = n;
-    r.pSlot = slot;
-    *(HashFind*)out = r;
+    return pNode ? ChartIterF(pNode, (FChartNode**)mBuckets + n) : ChartIterF((FChartNode**)mBuckets + nBuckets);
 }
 
 // @ 0x00721a80
-void ChartHash::InsertF(int* out, float* key)
+ChartInsertResult ChartHash::InsertF(const float* key, ChartTrueTag)
 {
-    uint32_t h = HashVec(key);
-    uint32_t cap = mCapacity;
-    uint32_t b = h % cap;
-    FChartNode** slot = (FChartNode**)&mBuckets[b];
-    FChartNode* n = *slot;
-    while (n != 0) {
-        if (key[0] == n->kx && key[1] == n->ky && key[2] == n->kz) {
-            out[0] = (int)n;
-            *((unsigned char*)out + 8) = 0;
-            out[1] = (int)slot;
-            return;
+    const uint32_t c = (*(const ChartVecHash*)((const char*)this + 2))(key);
+    uint32_t n = c % mCapacity;
+    FChartNode* pNode = (FChartNode*)mBuckets[n];
+    for (; pNode; pNode = pNode->next) {
+        if (key[0] == pNode->kx && key[1] == pNode->ky && key[2] == pNode->kz)
+            break;
+    }
+    if (pNode == 0) {
+        const ChartRehashPair bRehash = mRehashPolicy.GetRehashRequired(mCapacity, mCount, 1);
+        FChartNode* pNodeNew = (FChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        if (pNodeNew != 0) {
+            pNodeNew->kx = key[0]; pNodeNew->ky = key[1]; pNodeNew->kz = key[2];
+            pNodeNew->f0c = *(const int*)((const char*)key + 0xc);
         }
-        n = n->next;
+        pNodeNew->next = 0;
+        if (bRehash.first) {
+            n = c % bRehash.second;
+            GrowF(bRehash.second);
+        }
+        pNodeNew->next = (FChartNode*)mBuckets[n];
+        mBuckets[n] = pNodeNew;
+        ++mCount;
+        return ChartInsertResult(pNodeNew, (FChartNode**)mBuckets + n, true);
     }
-    FChartNode* nn = (FChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    if (nn != 0) {
-        nn->kx = key[0]; nn->ky = key[1]; nn->kz = key[2]; nn->f0c = *(int*)((char*)key + 0xc);
-    }
-    nn->next = 0;
-    b = h % mCapacity;
-    slot = (FChartNode**)&mBuckets[b];
-    nn->next = *slot;
-    *slot = nn;
-    mCount++;
-    out[0] = (int)nn;
-    *((unsigned char*)out + 8) = 1;
-    out[1] = (int)slot;
+    return ChartInsertResult(pNode, (FChartNode**)mBuckets + n, false);
 }
 
 // @ 0x00721bb0
-void ChartHash::FindI(int* out, int* key)
+ChartIterI ChartHash::FindI(const int* key)
 {
-    uint32_t h = (uint32_t)(key[0] ^ key[1] ^ key[2]) % mCapacity;
-    IChartNode** slot = (IChartNode**)&mBuckets[h];
-    IChartNode* n = *slot;
-    while (n != 0) {
-        if (n->k0 == key[0] && n->k1 == key[1] && n->k2 == key[2])
+    const uint32_t nBuckets = mCapacity;
+    const uint32_t c = (*(const ChartIntHash*)((const char*)this + 2))(key);
+    const uint32_t n = c % nBuckets;
+    IChartNode* pNode = (IChartNode*)mBuckets[n];
+    for (; pNode; pNode = pNode->next) {
+        if (key[0] == pNode->k0 && key[1] == pNode->k1 && key[2] == pNode->k2)
             break;
-        n = n->next;
     }
-    if (n == 0) {
-        slot = (IChartNode**)&mBuckets[mCapacity];
-        n = *slot;
-    }
-    HashFind r;
-    r.pNode = n;
-    r.pSlot = slot;
-    void* volatile keep = memcpy(out, &r, sizeof(r));   // pair copy; keeps memcpy's destination (out) in eax
-    (void)keep;
+    return pNode ? ChartIterI(pNode, (IChartNode**)mBuckets + n) : ChartIterI((IChartNode**)mBuckets + nBuckets);
 }
 
 // @ 0x00721c30
-void ChartHash::InsertI(int* out, int* key)
+ChartInsertResultI ChartHash::InsertI(const int* key, ChartTrueTag)
 {
-    uint32_t h = (uint32_t)(key[0] ^ key[1] ^ key[2]);
-    uint32_t cap = mCapacity;
-    uint32_t b = h % cap;
-    IChartNode** slot = (IChartNode**)&mBuckets[b];
-    IChartNode* n = *slot;
-    while (n != 0) {
-        if (n->k0 == key[0] && n->k1 == key[1] && n->k2 == key[2]) {
-            out[0] = (int)n;
-            *((unsigned char*)out + 8) = 0;
-            out[1] = (int)slot;
-            return;
+    const uint32_t c = (*(const ChartIntHash*)((const char*)this + 2))(key);
+    uint32_t n = c % mCapacity;
+    IChartNode* pNode = (IChartNode*)mBuckets[n];
+    for (; pNode; pNode = pNode->next) {
+        if (key[0] == pNode->k0 && key[1] == pNode->k1 && key[2] == pNode->k2)
+            break;
+    }
+    if (pNode == 0) {
+        const ChartRehashPair bRehash = mRehashPolicy.GetRehashRequired(mCapacity, mCount, 1);
+        IChartNode* pNodeNew = (IChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        if (pNodeNew != 0) {
+            pNodeNew->k0 = key[0]; pNodeNew->k1 = key[1]; pNodeNew->k2 = key[2];
+            pNodeNew->f0c = key[3];
         }
-        n = n->next;
+        pNodeNew->next = 0;
+        if (bRehash.first) {
+            n = c % bRehash.second;
+            GrowI(bRehash.second);
+        }
+        pNodeNew->next = (IChartNode*)mBuckets[n];
+        mBuckets[n] = pNodeNew;
+        ++mCount;
+        return ChartInsertResultI(pNodeNew, (IChartNode**)mBuckets + n, true);
     }
-    IChartNode* nn = (IChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    if (nn != 0) {
-        nn->k0 = key[0]; nn->k1 = key[1]; nn->k2 = key[2]; nn->f0c = key[3];
-    }
-    nn->next = 0;
-    b = h % mCapacity;
-    slot = (IChartNode**)&mBuckets[b];
-    nn->next = *slot;
-    *slot = nn;
-    mCount++;
-    out[0] = (int)nn;
-    *((unsigned char*)out + 8) = 1;
-    out[1] = (int)slot;
+    return ChartInsertResultI(pNode, (IChartNode**)mBuckets + n, false);
 }
 
 struct CopyTag68 {};

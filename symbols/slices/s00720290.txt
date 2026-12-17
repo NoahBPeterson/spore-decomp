@@ -7,7 +7,7 @@
 00720b10 ?Dtor@Element68@@QAEXXZ  # Element68::Dtor migrated from s00720290 (verbatim, slice spelling)
 00720b60 ?Grow@HashTable@@QAEXI@Z  # HashTable::Grow migrated from s00720290 (verbatim, slice spelling)
 00720c20 ?DestroyRange68@@YAPAUElement68@@PAU1@00@Z  # DestroyRange68 migrated from s00720290 (verbatim, slice spelling)
-00720c90 ?UninitCopyFace28@@YAXPAPAUcFaceCluster@@PBU1@1PAU1@@Z  # UninitCopyFace28 migrated from s00720290 (verbatim, slice spelling)
+00720c90 ?UninitCopyFace28@@YA?AUFace28Iter@@U1@00UFace28NotTrivialTag@@@Z  # UninitCopyFace28 migrated from s00720290 (verbatim, slice spelling)
 00720d10 ?FillFace28@@YAXPAUcFaceCluster@@IPBU1@@Z  # FillFace28 migrated from s00720290 (verbatim, slice spelling)
 00720d70 ?UninitCopyDual18@@YAXPAPAUcDualEdge@@PBU1@1PAU1@@Z  # UninitCopyDual18 migrated from s00720290 (verbatim, slice spelling)
 00720dd0 ?MoveCopy34@@YAPAXPAX00@Z  # MoveCopy34 migrated from s00720290 (verbatim, slice spelling)
