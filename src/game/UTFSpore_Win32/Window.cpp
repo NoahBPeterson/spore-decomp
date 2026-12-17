@@ -259,7 +259,13 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
                       public EA::UTFWin::WindowNode {     // +0x08..+0x27
   volatile long mRefCount;                                // +0x28
   unsigned int mFlags;                                    // +0x2c
-  unsigned char mStateBits0;                              // +0x30
+  union {
+    unsigned char mStateBits0;                            // +0x30
+    struct {
+      unsigned char : 1;
+      bool mbAncestorFlag : 1;
+    };
+  };
   union {
     unsigned char mStateBits1;                            // +0x31
     struct {
@@ -883,6 +889,15 @@ void EA::UTFWin::Window::InvalidateLayout()
 // @ 0x00960ae0
 void WindowLayout::UpdateAncestorFlags()
 {
+  bool inherited = (mFlags & 0x400) != 0 || mbAncestorFlag;
+  eastl::intrusive_list_node* head = &mChildList.mAnchor;
+  for (eastl::intrusive_list_node* node = head->mpNext; node != head; node = node->mpNext) {
+    WindowLayout* child = FromChildNode(node);
+    if (inherited != child->mbAncestorFlag) {
+      child->mbAncestorFlag = inherited;
+      child->UpdateAncestorFlags();
+    }
+  }
 }
 
 // @ 0x00960b40
