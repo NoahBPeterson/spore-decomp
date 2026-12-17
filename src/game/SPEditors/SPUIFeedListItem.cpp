@@ -2007,7 +2007,8 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
 // @ 0x0066a5e0
 FillBuf* FillBuf::Set(unsigned char b, int p)
 {
-  memset(this, b, 0x18);
+  unsigned char* q = (unsigned char*)this;
+  for (int i = 0; i < 0x18; ++i) q[i] = b;
   m18 = p;
   m1c = false;
   return this;
