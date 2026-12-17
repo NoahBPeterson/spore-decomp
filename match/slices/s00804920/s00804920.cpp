@@ -54,7 +54,8 @@ struct IWnd {
 // ---------------------------------------------------------------------------
 struct cSPUIFrameSequencer;
 struct Sec {
-    void** vtable;          // +0x00
+    virtual void Sec00();   // +0x00 vptr
+    Sec() {}
     float mTime;            // +0x04
     float mFrameTime;       // +0x08
     float mDuration;        // +0x0c
@@ -82,10 +83,13 @@ struct Sec {
     bool Advance(int, char);                // 0x00804b30
     bool Set(int, Variant*);                // 0x00804e00
 };
-struct cSPUIFrameSequencer {
-    void** vtable;  // +0x00
-    int mRefCount;  // +0x04
-    Sec sec;        // +0x08
+struct __declspec(novtable) RefBase {
+    virtual void Ref00();   // +0x00 vptr
+    int mRefCount;          // +0x04
+    RefBase() : mRefCount(0) {}
+};
+struct cSPUIFrameSequencer : RefBase, Sec {   // Sec at +0x08
+    virtual void Ref00();
     cSPUIFrameSequencer();
     void SetFrameRange(int a, int b, int c);   // 0x00804730
     void* DeletingDtor(char flags);
@@ -267,31 +271,27 @@ bool Sec::Set(int a, Variant* v) {
 
 // @ 0x00804e20
 cSPUIFrameSequencer::cSPUIFrameSequencer() {
-    mRefCount = 0;
-    sec.vtable = (void**)g_1417718;
-    _ReadWriteBarrier();
-    vtable = (void**)g_1417804;
-    sec.vtable = (void**)g_1417790;
-    sec.mFrameCount = 0;   // abs +0x30
-    sec.mCurrentFrame = 0; // abs +0x34
-    sec.mLoopCount = 0;    // abs +0x38
-    sec.mCurrentLoop = 0;  // abs +0x3c
-    sec.mpFS = 0;          // abs +0x44
-    sec.mpVisitor = 0;     // abs +0x48
-    sec.mFlags2Lo = 0;     // abs +0x5c
-    sec.mFlags2Hi = 0;     // abs +0x5e
-    sec.SetSequence(0);
+    mFrameCount = 0;   // abs +0x30
+    mCurrentFrame = 0; // abs +0x34
+    mLoopCount = 0;    // abs +0x38
+    mCurrentLoop = 0;  // abs +0x3c
+    mpFS = 0;          // abs +0x44
+    mpVisitor = 0;     // abs +0x48
+    mFlags2Lo = 0;     // abs +0x5c
+    mFlags2Hi = 0;     // abs +0x5e
+    SetSequence(0);
 }
 
 // 0x00804e70
 void* cSPUIFrameSequencer::DeletingDtor(char flags) {
-    vtable = (void**)0x1417804;
-    sec.vtable = (void**)0x1417790;
+    Sec* sec = this;
+    *(void***)this = (void**)0x1417804;
+    *(void***)sec = (void**)0x1417790;
     _ReadWriteBarrier();
-    (*(void(__thiscall**)(void*, int))VSlot(&sec, 0x10))(&sec, 0);
-    if ((sec.mFlags2 & 4) != 0) sec.mContext.Destruct(0);
-    sec.vtable = (void**)0x13eb938;
-    vtable = (void**)0x13ec458;
+    (*(void(__thiscall**)(void*, int))VSlot(sec, 0x10))(sec, 0);
+    if ((mFlags2 & 4) != 0) mContext.Destruct(0);
+    *(void***)sec = (void**)0x13eb938;
+    *(void***)this = (void**)0x13ec458;
     if (flags & 1) {
         extern void MultiHeapDelete(void*);
         MultiHeapDelete(this);
