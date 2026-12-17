@@ -753,17 +753,13 @@ void __cdecl SP_ReadLevel(void* reader, int count, SP::cLevelInfo* level)
     EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)&n, 1, 0);
     level->mEffectInfo.resize(n);
     int total = (int)level->mEffectInfo.size();
-    if (total > 0) {
-        SP::cCellEffectInfo* entry = level->mEffectInfo.mpBegin;
-        do {
-            EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)&entry->mEffectIndex, 1, 0);
-            EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)&entry->mMinHeight, 1, 0);
-            EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)&entry->mMaxHeight, 1, 0);
-            EA::IO::ReadBytes((EA::IO::IStream*)reader, &entry->mDistributeType, 1);
-            EA::IO::ReadBytes((EA::IO::IStream*)reader, &entry->mResourceType, 1);
-            EA::IO::ReadBytes((EA::IO::IStream*)reader, &entry->mOverrideSet, 1);
-            ++entry;
-        } while (--total);
+    for (int i = 0; i < total; ++i) {
+        EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)&level->mEffectInfo.mpBegin[i].mEffectIndex, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)&level->mEffectInfo.mpBegin[i].mMinHeight, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)&level->mEffectInfo.mpBegin[i].mMaxHeight, 1, 0);
+        EA::IO::ReadBytes((EA::IO::IStream*)reader, &level->mEffectInfo.mpBegin[i].mDistributeType, 1);
+        EA::IO::ReadBytes((EA::IO::IStream*)reader, &level->mEffectInfo.mpBegin[i].mResourceType, 1);
+        EA::IO::ReadBytes((EA::IO::IStream*)reader, &level->mEffectInfo.mpBegin[i].mOverrideSet, 1);
     }
 }
 
