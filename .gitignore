@@ -5,6 +5,7 @@ work/
 *.gpr
 *.rep/
 .venv/
+.venv-box/
 __pycache__/
 build/
 .DS_Store
