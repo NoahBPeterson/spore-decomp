@@ -576,9 +576,18 @@ struct TerrainGrid {
     float m_cellScale;    // +0x4c
 
     float SampleFaceUV(int* cell);                                        // 0xb917b0
-    int   RingSearch(unsigned int mask, int* cell, float rmin, float rmax,
-                     int f2, int f3, int f4, int f5, int lim, float* dir); // 0xb95630
-    int   MarkSphere(unsigned int mask, int face, int x, int y, float* dir); // 0xb920b0
+    bool  RingSearch(unsigned int mask, int face, int x0, int x1, int y0, int y1,
+                     int maxR, int lim, float* dir); // 0xb95630
+    bool  MarkSphere(unsigned int mask, int face, int x, int y, float* dir); // 0xb920b0
+    __forceinline unsigned int CellFlags(unsigned int mask, int f, int x, int y) {
+        int n = m_res;
+        int c = y;
+        int b = x;
+        int a = f;
+        do {
+        } while (SP_WrapCubeFace(n, (unsigned int*)&a, (unsigned int*)&b, &c, 0, 0));
+        return ((unsigned int*)((char*)m_faces + 4))[((a * m_res + c) * m_res + b) * 3] & mask;
+    }
     int   CheckAngle(float* dir, int limit);                              // 0xb92280
     int   FaceDistance(int* cell, float rmin, float rmax, float f2, float f3,
                        float f4, int lim, unsigned int mask, int a, int b);// 0xb95900
@@ -3565,57 +3574,37 @@ void cTerrainResourceManager_GetPlanetInfo(void* self)
 }
 
 // @ 0x00b95630
-int TerrainGrid::RingSearch(unsigned int mask, int* cell, float rmin, float rmax, int f2, int f3, int f4, int f5, int lim, float* dir)
+bool TerrainGrid::RingSearch(unsigned int mask, int face, int x0, int x1, int y0, int y1, int maxR, int lim, float* dir)
 {
-    int  res = m_res;
-    bool ok  = true;
-    int  radius = 0;
-    int  lo = f3;
-    int  hi = f5;
-    int  row = f2;
-    int  col = f4;
-    int  r2  = lim;
-
-    for (;;) {
-        ++lo;
-        --r2;
-        int inner = r2;
-        while (r2 <= hi) {
-            int face = res;
-            int a = row, b = r2, c = inner;
-            while (SP_WrapCubeFace(face, (unsigned int*)&a, &b, &c, 0, 0)) { /* remap */ }
-            int idx = (res * a + c) * res + b;
-            unsigned int* rec = (unsigned int*)((char*)m_faces + 4 + idx * 0xc);
-            if (*rec & mask)
-                return MarkSphere(mask, row, r2, inner, dir);
-            ++inner;
-        }
-
-        --r2;
+    bool ok = true;
+    int lo = x0;
+    int hi = x1;
+    int bot = y0;
+    int top = y1;
+    int r = 0;
+    int i;
+    while (ok) {
+        i = bot;
         ++hi;
-        int outer = r2;
-        if (r2 <= lo) {
-            do {
-                int face = res;
-                int a = row, b = inner, c = lo;
-                while (SP_WrapCubeFace(face, (unsigned int*)&a, &c, &b, 0, 0)) { /* remap */ }
-                int idx = (res * a + b) * res + c;
-                unsigned int* rec = (unsigned int*)((char*)m_faces + 4 + idx * 0xc);
-                if (*rec & mask)
-                    return MarkSphere(mask, row, inner, lo, dir);
-                ++inner;
-            } while (inner <= lo);
+        --lo;
+        for (; i <= top; ++i) {
+            if (CellFlags(mask, face, lo, i)) return MarkSphere(mask, face, lo, i, dir);
+            if (CellFlags(mask, face, hi, i)) return MarkSphere(mask, face, hi, i, dir);
         }
-
-        ++radius;
-        if (col < 1) {
-            if (r2 <= radius) return 1;
+        --bot;
+        ++top;
+        for (i = lo; i <= hi; ++i) {
+            if (CellFlags(mask, face, i, bot)) return MarkSphere(mask, face, i, bot, dir);
+            if (CellFlags(mask, face, i, top)) return MarkSphere(mask, face, i, top, dir);
+        }
+        ++r;
+        if (lim <= 0) {
+            if (r >= maxR) return true;
         } else {
-            ok = (radius <= col);
+            ok = r <= lim;
         }
-        if (!ok) return 0;
-        (void)rmin; (void)rmax; (void)r2; (void)outer; (void)cell;
     }
+    return false;
 }
 
 // @ 0x00b95900
@@ -3630,8 +3619,7 @@ int TerrainGrid::FaceDistance(int* cell, float rmin, float rmax, float f2, float
             float scale = (float)m_res / m_cellScale;
             int cx = (int)((float)cell[0] * 1.0f);
             int cy = (int)((float)cell[1] * 1.0f);
-            int hit = RingSearch(mask, cell, (float)cell[2], (float)cell[0],
-                                 (float)cell[1], cell[1], cx, cy, lim, dir);
+            int hit = RingSearch(mask, cell[2], cell[0], cell[0], cell[1], cell[1], cx, cy, dir);
             if (rmax > 0.0f && hit) {
                 float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
                 float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
@@ -5305,8 +5293,7 @@ void FUN_00b9d6d0(void* target, cSpawnPropertyList* list)
         GetSpawnFloat(list, 0xcbb8d102, offsetY);
         GetSpawnFloat(list, 0x561c98ac, offsetZ);
     }
-    Vector3 pos(offsetX, offsetY, offsetZ);
-    g_PlanetGrid.FUN_00b90ea0(target, pos);
+    g_PlanetGrid.FUN_00b90ea0((const Vector3*)target, offsetX, offsetY, offsetZ);
 
     if (list->HasProperty(0xbb64b481)) {
         Property* p = list->GetPropertyObject(0xbb64b481);
