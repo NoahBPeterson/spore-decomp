@@ -1176,12 +1176,13 @@ template <class T> struct basic_string_s00d1_78a0 {
     }
     ~basic_string_s00d1_78a0() { DeallocateSelf(); }
 
+    static T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination) {
+        memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(T));
+        return pDestination + (pSourceEnd - pSource);
+    }
     void RangeInitialize(const T* pBegin, const T* pEnd) {
-        const int n = (int)(pEnd - pBegin);
-        AllocateSelf(n + 1);
-        T* p = mpBegin;
-        memcpy(p, pBegin, n * sizeof(T));
-        mpEnd = p + n;
+        AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     void DeallocateSelf() {

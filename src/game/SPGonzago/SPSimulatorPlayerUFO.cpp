@@ -2619,31 +2619,56 @@ void* cSPSimulatorPlayerUFO_GetStarRecordUnderMouse(void* self)
     return gStarRecordUnderMouse;
 }
 
+void FUN_00fffc90(int* param_1, int* param_2, int* param_3, float f1, float f2, float f3); // 0x00fffc90, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_fffc90 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_fffc90 {
+    Obj_fffc90* mpObject;
+    Ref_fffc90(const Ref_fffc90& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_fffc90() { if (mpObject) mpObject->Release(); }
+    Ref_fffc90& operator=(const Ref_fffc90& x) { return operator=(x.mpObject); }
+    Ref_fffc90& operator=(Obj_fffc90* pObject) {
+        if (pObject != mpObject) {
+            Obj_fffc90* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_fffc90*() const { return mpObject; }
+};
+struct V3_fffc90 {
+    float x, y, z;
+    V3_fffc90(const V3_fffc90& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_fffc90 {
+    V3_fffc90 mP;
+    bool operator()(Obj_fffc90* a, Obj_fffc90* b) const;   // 0x00ac0810
+};
+void MakeHeap_fffc90(Ref_fffc90* first, Ref_fffc90* last, Cmp_fffc90 compare);   // 0x00fff800 eastl::make_heap
+void AdjustHeap_fffc90(Ref_fffc90* first, int topPosition, int heapSize, int position, Ref_fffc90 value, Cmp_fffc90 compare); // 0x00fff440 eastl::adjust_heap
+void SortHeap_fffc90(Ref_fffc90* first, Ref_fffc90* last, Cmp_fffc90 compare);   // 0x00fff870 eastl::sort_heap
 // @ 0x00fffc90
-void FUN_00fffc90(int* param_1, int* param_2, int* param_3, float f1, float f2, float f3)
+void PartialSort_fffc90(Ref_fffc90* first, Ref_fffc90* middle, Ref_fffc90* last, Cmp_fffc90 compare)
 {
-    FUN_00fff800(param_1, param_2, f1, f2, f3);
-    cCompareFn cmp;
-    for (int* it = param_2; it < param_3; ++it) {
-        if (cmp.FUN_00ac0810(*it, *param_1)) {
-            int* old = (int*)*it;
-            if (old != 0)
-                ((void(__thiscall*)(void*))VFN_s00ff_f8e0(old, 0))(old);
-            int* src = (int*)*param_1;
-            if (src != old) {
-                if (src != 0)
-                    ((void(__thiscall*)(void*))VFN_s00ff_f8e0(src, 0))(src);
-                *it = (int)src;
-                if (old != 0)
-                    ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(old, 4))(old, 1);
-            }
-            FUN_00fff440(param_1, 0, (int)param_2 - (int)param_1 >> 2, 0);
-            if (old != 0)
-                ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(old, 4))(old, 1);
+    // eastl::partial_sort
+    MakeHeap_fffc90(first, middle, compare);
+    for (Ref_fffc90* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_fffc90 temp(*i);
+            *i = *first;
+            AdjustHeap_fffc90(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00fff870(param_1, param_2, f1, f2, f3);
+    SortHeap_fffc90(first, middle, compare);
 }
+
 
 // @ 0x00fffdd0
 void FUN_00fffdd0(void* self, int p1, int p2)

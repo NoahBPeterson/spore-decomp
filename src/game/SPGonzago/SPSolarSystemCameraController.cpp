@@ -1152,6 +1152,10 @@ bool  IsCivOutsideRange(int civ);                // 0x00c8b520 (true when the ci
 }
 namespace SP {
 Vector3* ComputeUFOOffsetPos(Vector3* out, int unused, float scale);  // 0x0105c5d0
+struct OffsetV3_0101bf40 { float x, y, z; OffsetV3_0101bf40() {} OffsetV3_0101bf40(const OffsetV3_0101bf40& o) : x(o.x), y(o.y), z(o.z) {} };
+OffsetV3_0101bf40 ComputeUFOOffsetPosV(int unused, float scale);  // 0x0105c5d0 (by-value view)
+struct SumV3_0101bf40 { float x, y, z; SumV3_0101bf40(float a, float b, float c) : x(a), y(b), z(c) {} };
+inline SumV3_0101bf40 operator+(const Vector3& a, const OffsetV3_0101bf40& b) { return SumV3_0101bf40(a.x + b.x, a.y + b.y, a.z + b.z); }
 }
 namespace SP {
 void ResetEffectStates();                        // 0x006f3290
@@ -1756,6 +1760,8 @@ void* cSPSpacePlanetCameraController::FUN_01017b70()
     return ((void* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
 }
 
+template <class T> inline const T& Min_01017bb0(const T& a, const T& b) { return (b < a) ? b : a; }
+template <class T> inline const T& Max_01017bb0(const T& a, const T& b) { return (a < b) ? b : a; }
 // @ 0x01017bb0
 f32 cSPSpacePlanetCameraController::FUN_01017bb0()
 {
@@ -1774,21 +1780,13 @@ f32 cSPSpacePlanetCameraController::FUN_01017bb0()
     f32 dist = sqrtf(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) - l1c;
     f32 gap = ((::cSpaceShip_s00c3_7120*)MOPS(invA))->GetReach() - l1c;
 
-    f32* minPtr = &gap;
-    if (dist <= gap)
-        minPtr = &dist;
-    f32* maxPtr = &gap;
-    if (gap <= dist)
-        maxPtr = &dist;
+    f32 v = Min_01017bb0(dist, gap);
+    const f32& mx = Max_01017bb0(dist, gap);
 
     f32 base = g15b6d88 * l18;
-    f32 v = *minPtr;
-    if (v < base)
-        v = base;
-    if (v > l18)
-        v = l18;
+    v = SseClamp(v, base, l18);
     f32 t = (v - base) / (l18 - base);
-    return (*maxPtr - dist) * (((2.7f - (t + t)) * t) * t) + dist;
+    return (mx - dist) * (((2.7f - (t + t)) * t) * t) + dist;
 }
 
 // @ 0x01017ce0
@@ -2839,17 +2837,26 @@ char UFO::bb10(int a, int b, int c, int d)
     return 0;
 }
 
+struct PlanetVt_0101bb90 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void* v30();
+};
+struct V3_0101bb90 { float x, y, z; };
+struct Sum_0101bb90 { float x, y, z; Sum_0101bb90(float a, float b, float c) : x(a), y(b), z(c) {} };
+inline Sum_0101bb90 operator+(const V3_0101bb90& a, const V3_0101bb90& b) { return Sum_0101bb90(a.x + b.x, a.y + b.y, a.z + b.z); }
 // @ 0x0101bb90
 void UFO::bb90(int param2, char param3)
 {
     char* s = (char*)raw;
     void* planet = FUN_01021260();
-    void* inv = ((SP::cSPSimulatorSpaceGame*)E_s0101_aea0(FUN_00ffbe50()))->GetPlayerInventory();
-    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)E_s0101_aea0(FUN_00ffbe50()))->FUN_00ffe3d0(0.0f, 1);
+    void* inv = ((SP::cSPSimulatorSpaceGame*)(Ext_s0101_aea0*)FUN_00ffbe50())->GetPlayerInventory();
+    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)(Ext_s0101_aea0*)FUN_00ffbe50())->FUN_00ffe3d0(0.0f, 1);
 
     float buf[3];
     float* a = FUN_0059aed0(buf, (void*)param2,
-                            ((void*(__thiscall*)(void*))VTP(planet)[0x30 / 4])(planet));
+                            ((PlanetVt_0101bb90*)planet)->v30());
     float v[3];
     v[0] = a[0];
     v[1] = a[1];
@@ -2860,9 +2867,11 @@ void UFO::bb90(int param2, char param3)
     b4c0(gCameraResetDistance);
 
     float* p = FUN_0105c3d0(buf, planet, E_s0101_aea0(inv)->FUN_00c3ae70());
-    *(float*)(s + 0x98) = *(float*)((char*)inv + 0x718) + p[0];
-    *(float*)(s + 0x9c) = *(float*)((char*)inv + 0x71c) + p[1];
-    *(float*)(s + 0xa0) = *(float*)((char*)inv + 0x720) + p[2];
+    const Sum_0101bb90& sum = *(V3_0101bb90*)((char*)inv + 0x718) + *(V3_0101bb90*)p;
+    float* focus = (float*)(s + 0x98);
+    focus[0] = sum.x;
+    focus[1] = sum.y;
+    focus[2] = sum.z;
 
     *(int*)(s + 0x88) = 1;
     *(float*)(s + 0xb4) = gCameraFocusDistance;
@@ -2945,12 +2954,11 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::snapToSystem()
 void SP::cSPCameraControllerSolarSystem_s0101_bd10::restoreSavedView()
 {
     SP::cSPGameDataUFO_s0101_bd10* ufo = ((cSPGameDataUFO_s0101_bd10*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator_s0101_bd10())->GetPlayerInventory());
-    Vector3 offset;
-    Vector3* pos = SP::ComputeUFOOffsetPos(&offset, (int)SP::GetPlayerCiv(), ufo->GetScale());
 
-    mFocus.x = ufo->mSavedPos.x + pos->x;
-    mFocus.y = ufo->mSavedPos.y + pos->y;
-    mFocus.z = ufo->mSavedPos.z + pos->z;
+    const SP::SumV3_0101bf40& sum = ufo->mSavedPos + SP::ComputeUFOOffsetPosV((int)SP::GetPlayerCiv(), ufo->GetScale());
+    mFocus.x = sum.x;
+    mFocus.y = sum.y;
+    mFocus.z = sum.z;
     mFocusVel = SP::kCamOrigin;
 
     // The view offset is one Vector3 in the original (mZoom/mF6c/mF70 are its lanes).

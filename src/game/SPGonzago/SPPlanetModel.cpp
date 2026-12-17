@@ -2120,15 +2120,15 @@ float cPlanetModel_s00b7_ea80::FUN_ecc0(const Vec3* v)
     if (a3 >= a1 && a3 >= a2) {
         uv.u = (f1 / f3 + 1.0f) * 0.5f;
         uv.v = (f2 / a3 + 1.0f) * 0.5f;
-        uv.face = (f3 < 0.0f) ? 1 : 0;
+        uv.face = (f3 >= 0.0f) ? 0 : 1;
     } else if (a2 >= a1) {
         uv.u = (f3 / f2 + 1.0f) * 0.5f;
         uv.v = (f1 / a2 + 1.0f) * 0.5f;
-        uv.face = (f2 < 0.0f) ? 5 : 4;
+        uv.face = (f2 >= 0.0f) ? 4 : 5;
     } else {
         uv.u = (f2 / f1 + 1.0f) * 0.5f;
         uv.v = (f3 / a1 + 1.0f) * 0.5f;
-        uv.face = (f1 < 0.0f) ? 3 : 2;
+        uv.face = (f1 >= 0.0f) ? 2 : 3;
     }
     int m1 = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
     float h = *(float*)(m1 + 0x38);

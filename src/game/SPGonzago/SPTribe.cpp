@@ -472,8 +472,7 @@ virtual void vac();
     void FUN_00c8f3d0(int32_t nA1, void* pA2, float fA3, void* pA4,
                       cSPVector3_s00c8_ec60* pA5, uint32_t nA6);
     void SetStimuli(int32_t nA1, int32_t nA2, float fA3, void* pA4);
-    void FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB,
-                      void* pC, void* pD);
+    void FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, float fC, void* pD);
     void FUN_00c8f660(int32_t nValue);
     bool FUN_00c8f730(int32_t nId);
     void ResetDefaultToolPlacement(int32_t nType);
@@ -1433,13 +1432,21 @@ struct cSpear {
 static const char FUN_00_ALLOC_FILE[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                                                   // EASTL allocator.h path string
 extern SP::cDataSerializerGeneric DAT_0157b7d0;                                              // type descriptor handed to the serializer
 #define VF(p, off) (*(void**)((char*)(*(void**)p) + (off)))
+struct Vec3_s00c9_2a90 {
+    float x; // @0x00
+    float y; // @0x04
+    float z; // @0x08
+    Vec3_s00c9_2a90() {}
+    Vec3_s00c9_2a90(const Vec3_s00c9_2a90& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct CmpPos {
     float x; // @0x00
     float y; // @0x04
     float z; // @0x08
+    CmpPos(const CmpPos& o) : x(o.x), y(o.y), z(o.z) {}
 };
-extern "C" void __cdecl FUN_00c92e20(RwVector3* first, int top, int heapSize, int pos, RwVector3 value, CmpPos cmp);
-extern "C" void __cdecl FUN_00c90f50(RwVector3* first, int top, int pos, RwVector3 value, CmpPos cmp);
+extern "C" void __cdecl FUN_00c92e20(Vec3_s00c9_2a90* first, int top, int heapSize, int pos, Vec3_s00c9_2a90 value, CmpPos cmp);
+extern "C" void __cdecl FUN_00c90f50(Vec3_s00c9_2a90* first, int top, int pos, Vec3_s00c9_2a90 value, CmpPos cmp);
 struct Rec60 {
     uint32_t f00;      // @0x00  (comparison key)
     uint8_t  pad04[0x28];
@@ -4706,8 +4713,15 @@ void cTribe::SetStimuli(int32_t nA1, int32_t nA2, float fA3, void* pA4)
     }
 }
 
+// the stimulus entry as an area stimulus: centre at +0xc, radius at +0x18 (SetStimuli's entries use +0xc/+0x10 as ints)
+struct cAreaStimulusEntry_c8f540 {
+    uint8_t mPad000[0x0c];                                  // 0x000
+    cSPVector3_s00c8_ec60 mPosition;                        // 0x00c
+    float mfRadius;                                         // 0x018
+};
+
 // @ 0x00c8f540
-void cTribe::FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, void* pC, void* pD)
+void cTribe::FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, float fC, void* pD)
 {
     uint32_t* pList = (uint32_t*)GetAgents();
 
@@ -4716,21 +4730,22 @@ void cTribe::FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32
         cTransformNode* pNode = &pCreature->mNode;
 
         cSPVector3_s00c8_ec60* pMemberPosition = pNode->GetPosition();
-        float fDx = pMemberPosition->mx - pPosition->mx;
-        float fDy = pMemberPosition->my - pPosition->my;
-        float fDz = pMemberPosition->mz - pPosition->mz;
+        float d[3];
+        d[0] = pMemberPosition->mx - pPosition->mx;
+        d[1] = pMemberPosition->my - pPosition->my;
+        d[2] = pMemberPosition->mz - pPosition->mz;
 
         float fMemberRadius = pNode->GetRadius();
         float fLimit = fMemberRadius + fRadius;
 
-        float fDistSq = fDz * fDz + fDy * fDy + fDx * fDx;
-        if (!(fLimit * fLimit > fDistSq))
+        float fDistSq = d[2] * d[2] + d[1] * d[1] + d[0] * d[0];
+        if (!(fDistSq < fLimit * fLimit))
             continue;
 
-        cStimulusEntry* pEntry =
-            (cStimulusEntry*)pCreature->mpBehaviorTree->mStimuli.Play(nA, pB, (float)(int32_t)pC, pD);
+        cAreaStimulusEntry_c8f540* pEntry =
+            (cAreaStimulusEntry_c8f540*)pCreature->mpBehaviorTree->mStimuli.Play(nA, pB, fC, pD);
         pEntry->mPosition = *pPosition;
-        pEntry->mnField0C = (int32_t)fRadius;
+        pEntry->mfRadius = fRadius;
         (void)fMemberRadius;
     }
 }
@@ -5228,38 +5243,38 @@ Elem14* __cdecl CopyElems14Range(Elem14* first, const Elem14* last, Elem14* dst)
   return dst;
 }
 
-// @ 0x00c90e80
-void __cdecl AssignRefRange(SegIter* out, SegIter src, SegIter dst, RefCnt*** dstPageSlot)
+// intrusive_ptr<RefCnt>::operator=
+static inline void AssignRef(RefCnt*& rDst, RefCnt* value)
 {
-  while (src.mpCur != dst.mpEnd) {
-    RefCnt* value = *src.mpCur;
-    RefCnt* old   = *dst.mpCur;
-    if (value != old) {
-      if (value != 0)
-        value->AddRef();
-      *dst.mpCur = value;
-      if (old != 0)
-        old->Release();
-    }
-    dst.mpCur++;
-    if (dst.mpCur == dst.mpEnd) {
-      dst.mpBegin = (RefCnt**)*dstPageSlot;
-      dst.mpEnd   = dst.mpBegin + 0x40;
-      dst.mpCur   = dst.mpBegin;
-      dstPageSlot++;
-    }
-    src.mpCur++;
-    if (src.mpCur == src.mpEnd) {
-      src.mppPage++;
-      src.mpBegin = (RefCnt**)*src.mppPage;
-      src.mpEnd   = src.mpBegin + 0x40;
-      src.mpCur   = src.mpBegin;
-    }
+  RefCnt* old = rDst;
+  if (value != old) {
+    if (value != 0)
+      value->AddRef();
+    rDst = value;
+    if (old != 0)
+      old->Release();
   }
-  out->mpCur   = dst.mpCur;
-  out->mpBegin = dst.mpBegin;
-  out->mpEnd   = dst.mpEnd;
-  out->mppPage = dst.mppPage;
+}
+static inline void AdvanceSeg(SegIter& it)
+{
+  if (++it.mpCur == it.mpEnd) {
+    it.mpBegin = *++it.mppPage;
+    it.mpEnd   = it.mpBegin + 0x40;
+    it.mpCur   = it.mpBegin;
+  }
+}
+
+// @ 0x00c90e80
+// eastl::copy over a deque of intrusive_ptr<RefCnt>, 64 elements per page: assigns
+// [first, last) onto dest and returns the advanced dest iterator.
+SegIter __cdecl AssignRefRange(SegIter first, SegIter last, SegIter dest)
+{
+  while (first.mpCur != last.mpCur) {
+    AssignRef(*dest.mpCur, *first.mpCur);
+    AdvanceSeg(dest);
+    AdvanceSeg(first);
+  }
+  return dest;
 }
 
 // @ 0x00c90f50
@@ -5873,30 +5888,38 @@ Rec60* __cdecl FUN_00c92d50(Rec60* first, Rec60* last, uint32_t* key)
     return first;
 }
 
+// the elements are Vector3s (memberwise copy ctor) ordered by squared distance from a Vector3 held by the comparator
+struct V3_c92e20 {
+    float x, y, z;
+    V3_c92e20(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c92e20(const V3_c92e20& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c92e20 operator-(const V3_c92e20& v) const { return V3_c92e20(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct DistCmp_c92e20 {
+    V3_c92e20 mPos;
+    bool operator()(const V3_c92e20& a, const V3_c92e20& b) const
+        { V3_c92e20 da(mPos - a); V3_c92e20 db(mPos - b); return da.SquaredLength() < db.SquaredLength(); }
+};
+void __cdecl PromoteHeap_c92e20(V3_c92e20* first, int topPosition, int position, V3_c92e20 value, DistCmp_c92e20 compare); // 0x00c90f50
 // @ 0x00c92e20
-void __cdecl FUN_00c92e20(RwVector3* first, int top, int heapSize, int pos, RwVector3 value, CmpPos cmp)
+void __cdecl FUN_00c92e20(V3_c92e20* first, int topPosition, int heapSize, int position, V3_c92e20 value, DistCmp_c92e20 compare)
 {
-    int child = 2 * pos + 2;
-    for (; child < heapSize; child = 2 * child + 2) {
-        float ax = cmp.x - first[child].x;
-        float ay = cmp.y - first[child].y;
-        float az = cmp.z - first[child].z;
-        float da = ax * ax + ay * ay + az * az;
-        float bx = cmp.x - first[child - 1].x;
-        float by = cmp.y - first[child - 1].y;
-        float bz = cmp.z - first[child - 1].z;
-        float db = bx * bx + by * by + bz * bz;
-        if (db > da)
-            --child;
-        first[pos] = first[child];
-        pos = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == heapSize) {
-        first[pos] = first[child - 1];
-        pos = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00c90f50(first, top, pos, value, cmp);
+    PromoteHeap_c92e20(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00c92f80
 char* __cdecl FUN_00c92f80(char* first, char* last, char* out)
@@ -6015,24 +6038,44 @@ Thing* __thiscall Thing::FUN_00c93810(int32_t* p2)
 }
 
 // @ 0x00c938f0
-void __cdecl FUN_00c938f0(RwVector3* first, RwVector3* last, CmpPos cmp)
+void __cdecl FUN_00c938f0(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos cmp)
 {
-    int n = (int)((char*)last - (char*)first) / 0xc;
-    for (int i = (n - 2) >> 1; i >= 0; --i)
-        FUN_00c92e20(first, i, n, i, first[i], cmp);
-}
-
-// @ 0x00c93980
-void __cdecl FUN_00c93980(RwVector3* first, RwVector3* last, CmpPos cmp)
-{
-    RwVector3* p = last;
-    while ((p - first) > 1) {
-        --p;
-        RwVector3 t = *p;
-        *p = *first;
-        FUN_00c92e20(first, 0, (int)(p - first), 0, t, cmp);
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            FUN_00c92e20(first, parentPosition, heapSize, parentPosition, first[parentPosition], cmp);
+        } while (parentPosition != 0);
     }
 }
+
+void __cdecl FUN_00c93980(Vec3_s00c9_2a90* first, Vec3_s00c9_2a90* last, CmpPos cmp); // 0x00c93980, the old view for the callers
+// Vector3 positions with memberwise copy ctors (value copies are movss); the comparator holds the reference point
+struct V3_c93980 {
+    float x, y, z;
+    V3_c93980(const V3_c93980& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct CmpPos_c93980 {
+    float x, y, z;
+    CmpPos_c93980(const CmpPos_c93980& v) : x(v.x), y(v.y), z(v.z) {}
+};
+void __cdecl FUN_00c92e20(V3_c93980* first, int topPosition, int heapSize, int position, V3_c93980 value, CmpPos_c93980 compare); // 0x00c92e20 eastl::adjust_heap
+inline void PopHeap_c93980(V3_c93980* first, V3_c93980* last, CmpPos_c93980 compare)
+{
+    // eastl::pop_heap
+    const V3_c93980 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_00c92e20(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+// @ 0x00c93980
+void __cdecl FUN_00c93980(V3_c93980* first, V3_c93980* last, CmpPos_c93980 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_c93980(first, last, compare);
+}
+
 
 // @ 0x00c93a40
 void __fastcall TribeUpdate(cTribe_s00c9_3a40* self)
@@ -7026,26 +7069,18 @@ void* CHash::FUN_00c96950(void* pArg)
 u32 CHash::FUN_00c96a00(void* pKey)
 {
     u32 before = mW0c;
-    u32 key = *(u32*)pKey;
-    u32 b = key % mW08;
-    HashNode** buckets = (HashNode**)mpBuckets;
-    HashNode** link = &buckets[b];
-    if (*link == 0)
-        return before - mW0c;
-
-    while ((u32)(size_t)*link != 0 && (*link)->mKey != key)
-        link = &(*link)->pNext;
-    if (*link == 0)
-        return before - mW0c;
-
-    while ((u32)(size_t)*link != 0) {
-        HashNode* cur = *link;
-        if (cur->mKey != key)
-            break;
-        *link = cur->pNext;
-        SELF(&cur->mGap04[0x00])->FUN_00abf900();
-        operator delete[](cur);
-        --mW0c;
+    const u32& key = *(u32*)pKey;
+    HashNode** link = &((HashNode**)mpBuckets)[key % mW08];
+    if (*link != 0) {
+        while (*link != 0 && key != (*link)->mKey)
+            link = &(*link)->pNext;
+        while (*link != 0 && key == (*link)->mKey) {
+            HashNode* cur = *link;
+            *link = cur->pNext;
+            SELF(&cur->mGap04[0x00])->FUN_00abf900();
+            operator delete[](cur);
+            --mW0c;
+        }
     }
     return before - mW0c;
 }

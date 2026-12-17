@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ?FUN_01044bf0@cStarMap_s0104_4360@SP@@QAEHPAUcCivData_s0104_4360@2@@Z  01044bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?RemoveVisual@cStarMap@@QAEXPAVVEffect@@_N@Z  01045a60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ??$WriteContents@U?$List@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@U?$Record@$03@ContainerWriter@@@0@@Z  010455e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?BuildVisual@cStarMap@@QAEXPAUVisualCtx@@PAX@Z  01045200  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

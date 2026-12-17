@@ -1,8 +1,6 @@
 # va  diff-bytes  reason
 010104c0  386  SP::PirateRaidEvent::TryCreateMission: stub only; 1 vs 386 B - mission-selection logic (SpaceGameGet, rbtree probes, RandomDoubleUniform / RandomUint32Uniform, timer construction) not reconstructed
-010107b0  181  rbtree probe + reward-tier classify: stub only; 1 vs 181 B - rbtree find (this+0x17c, sentinel +0x180) and getter calls not reconstructed [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'ret'] vs ['ret']]
 010108c0  298  eastl::insertion_sort: stub only; 1 vs 298 B - 0x28-byte element move/construct loop with comparator callback not reconstructed
 010109f0  305  eastl::insertion_sort_simple: stub only; 1 vs 305 B - element timer construct/destruct loop with comparator callback not reconstructed
 01011030  237  reward-timer tick: stub only; 1 vs 237 B - timer update / reward-tier path not reconstructed
 01011120  346  SP::ArtifactEvent::TryCreateMission: stub only; 1 vs 346 B - artifact mission creation path not reconstructed
-01011350  468  city-distance partition: stub only; 1 vs 468 B - n^2 city-distance float loop / partition not reconstructed

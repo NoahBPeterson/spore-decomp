@@ -110,6 +110,7 @@ struct CountedPtrVector
     Allocator mAllocator;
 
     void DoInsertValue(CountedPtr* pos, CountedPtr* value);
+    void DoFree(CountedPtr* p, uint32_t n);
 };
 struct Record56
 {
@@ -1371,55 +1372,86 @@ ByteBuffer::ByteBuffer(uint32_t n, const Allocator*)
     mCapacity = mBegin + n;
 }
 
+// eastl::intrusive_ptr<Counted> as the vector's element (add_ref is the inline +0x40 bump)
+inline void CountedAddRef_423c40(Counted* p) { ++p->mnRefCount; }
+struct CPtr_423c40 {
+    Counted* mpObject;
+    CPtr_423c40(const CPtr_423c40& ip) : mpObject(ip.mpObject) { if (mpObject) CountedAddRef_423c40(mpObject); }
+    CPtr_423c40& operator=(const CPtr_423c40& ip) { return operator=(ip.mpObject); }
+    CPtr_423c40& operator=(Counted* pObject)
+    {
+        if (pObject != mpObject) {
+            Counted* const pTemp = mpObject;
+            if (pObject)
+                CountedAddRef_423c40(pObject);
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+namespace cp_423c40 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    ScratchSlots<4>();
+    CopyBackwardCounted((CountedPtr*)first, (CountedPtr*)last, (CountedPtr*)dest);
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+}  // namespace cp_423c40
+inline void CountedPtrVector::DoFree(CountedPtr* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        cp_423c40::FreeBlock(p, n * sizeof(CountedPtr));
+}
+
 // @ 0x00423c40
 void CountedPtrVector::DoInsertValue(CountedPtr* pos, CountedPtr* value)
 {
-    if (mEnd != mCapacity)
-    {
-        CountedPtr* v = value;
-        if (v >= pos && v < mEnd)
-            ++v;
-
-        CountedPtr* slot = mEnd;
-        if (slot)
-        {
-            *slot = mEnd[-1];
-            if (*slot) ++(*slot)->mnRefCount;
-        }
-
-        CopyBackwardCounted(pos, mEnd - 1, mEnd);
-
-        CountedPtr incoming = *v;
-        if (incoming != *pos)
-        {
-            CountedPtr old = *pos;
-            if (incoming) ++incoming->mnRefCount;
-            *pos = incoming;
-            if (old) old->Release();
-        }
+    typedef CPtr_423c40 T;
+    if (mEnd != mCapacity) {
+        const T* pValue = (const T*)value;
+        if ((pValue >= (T*)pos) && (pValue < (T*)mEnd))
+            ++pValue;
+        ::new ((void*)mEnd) T(*((T*)mEnd - 1));
+        cp_423c40::CopyBackward((T*)pos, (T*)mEnd - 1, (T*)mEnd);
+        *(T*)pos = *pValue;
         ++mEnd;
-    }
-    else
-    {
-        int count = (int)(mEnd - mBegin);
-        uint32_t newCount = count ? count * 2 : 1;
-        CountedPtr* newBuf = newCount ? (CountedPtr*)EASTL_Allocate(&mAllocator, newCount * 4, 4, 0) : 0;
-
-        CountedPtr* head = (CountedPtr*)memcpy(newBuf, mBegin, (char*)pos - (char*)mBegin);
-        CountedPtr* ins = head + (pos - mBegin);
-        if (ins)
-        {
-            *ins = *value;
-            if (*ins) ++(*ins)->mnRefCount;
-        }
-        CountedPtr* tail = (CountedPtr*)memcpy(ins + 1, pos, (char*)mEnd - (char*)pos);
-        CountedPtr* newEnd = tail + (mEnd - pos);
-
-        if (mBegin && ((uint32_t*)mBegin)[-1])
-            operator delete[](mBegin);
-        mBegin = newBuf;
-        mEnd = newEnd;
-        mCapacity = newBuf + newCount;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        T* const pNewData = nNewSize ? (T*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(T), 4, 0) : 0;
+        T* pNewEnd = cp_423c40::UninitCopyTrivial((T*)mBegin, (T*)pos, pNewData);
+        ::new ((void*)pNewEnd) T(*(const T*)value);
+        ++pNewEnd;
+        pNewEnd = cp_423c40::UninitCopyTrivial((T*)pos, (T*)mEnd, pNewEnd);
+        DoFree(mBegin, (uint32_t)(mCapacity - mBegin));
+        mBegin = (CountedPtr*)pNewData;
+        mEnd = (CountedPtr*)pNewEnd;
+        mCapacity = (CountedPtr*)(pNewData + nNewSize);
     }
 }
 
