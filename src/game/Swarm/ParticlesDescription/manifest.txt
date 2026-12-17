@@ -26,3 +26,5 @@
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleLifeCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa43c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?reserveFill@RecVec@@QAEPAU1@PBU1@@Z  00a9a310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?reserveFill2@RecVec@@QAEPAU1@PBU1@@Z  00a9a370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?assignMove@RecVec@@QAEPAU1@ABU1@@Z  00a9a500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?assign@RecVec@@QAEPAU1@ABU1@@Z  00a9a3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
