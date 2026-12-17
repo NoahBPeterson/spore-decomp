@@ -2400,17 +2400,20 @@ void __cdecl FUN_00d9d940(void* dst, unsigned n, void* src)
   }
 }
 
+// the 32-byte heap element: an id, two vectors whose copy ctor is memberwise (retail copies the by-value
+// argument field by field with movss, but assigns elements with rep movsd), and a float; promote_heap is 0x00d9b950
+struct Vec3_d9d9a0 { float x, y, z; Vec3_d9d9a0(const Vec3_d9d9a0& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapVal_d9d9a0 { int a; Vec3_d9d9a0 p; Vec3_d9d9a0 q; float w; };
+typedef bool (__cdecl* HeapCmp_d9d9a0)(const HeapVal_d9d9a0*, const HeapVal_d9d9a0*);
+void __cdecl PromoteHeap_d9d9a0(HeapVal_d9d9a0* first, int topPosition, int position, HeapVal_d9d9a0 value, HeapCmp_d9d9a0 compare); // 0x00d9b950
 // @ 0x00d9d9a0
-void __cdecl FUN_00d9d9a0(void* arr, int a, int n, int i, int v, float f1, float f2, float f3, float f4, float f5, float f6, float f7, void* cmp)
+void __cdecl FUN_00d9d9a0(HeapVal_d9d9a0* arr, int a, int n, int i, HeapVal_d9d9a0 v, HeapCmp_d9d9a0 cmp)
 {
   char* base = (char*)arr;
-  (void)a; (void)v;
   int child = i * 2 + 2;
   if (child < n) {
     do {
-      char* c = base + child * 0x20;
-      char ok = ((char (*)(void*, void*))cmp)(c, c - 0x20);
-      if (ok != 0) --child;
+      if (cmp(arr + child, arr + (child - 1))) --child;
       *(Elem20*)(base + i * 0x20) = *(Elem20*)(base + child * 0x20);
       i = child;
       child = i * 2 + 2;
@@ -2420,7 +2423,7 @@ void __cdecl FUN_00d9d9a0(void* arr, int a, int n, int i, int v, float f1, float
     *(Elem20*)(base + i * 0x20) = *(Elem20*)(base + (child - 1) * 0x20);
     i = child - 1;
   }
-  FUN_00d9b950(arr, (void*)a, i, *(float*)&v, f1, f2, f3, f4, f5, f6, f7, cmp);
+  PromoteHeap_d9d9a0(arr, a, i, v, cmp);
 }
 
 // @ 0x00d9da80

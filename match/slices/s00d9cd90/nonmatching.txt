@@ -5,4 +5,3 @@
 00d9d420 363 idle-animation proximity check: PlayIdleAnimation(0x1000), WatchMemoryBlock->0x00d994c0, the +0x600 array guard and the squared-distance scan over the +0x20/+0xc slots; 371 vs 335 bytes flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00d9d5b0 592 SP::TRIBE_RESET_TOOL_Tick: PlayIdleAnimation(0x1000) + resolve, notify 0x5a8, clear the other members' agent orders and behavior stimuli, then either PlayAnimation(0x2c39200)/PlayAnimation(0x4ffb325) or the targeted move at the summed facing speed; 633 vs 588 bytes flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d9d8d0 104 uninitialized_copy_n of 0x20-byte elements writing the advanced dst back through the out-param; 91 vs 109 bytes
-00d9d9a0 346 SiftDown over a 0x20-stride array with a comparator callback, taking the 7 float keys and the callback through the stack; 286 vs 216 bytes (our parameter marshalling through the 0x00d9b950 tail differs)

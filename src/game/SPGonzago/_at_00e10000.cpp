@@ -289,6 +289,10 @@ void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
 void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)
 void  EA_Messaging_RemoveHandler(void* s, void* a, void* b, void* c, void* d); // 0x00571db0
 extern "C" void  RBTreeInsert_009216a0(void* node, void* pos, void* header, int flag) throw(...); // 0x009216a0
+struct KeyList {   // eastl::list<uint32_t> at cPanel+0x74
+    void* mpNext; void* mpPrev;
+    void push_back(const unsigned& v);   // 0x00c58360
+};
 void  FUN_00c58360(void* key);                          // 0x00c58360
 void* FUN_00e1f390();   // ctor of badges layout (0xe1f390)
 void* FUN_00e1b2d0();   // ctor (0xe1b2d0)
@@ -1146,16 +1150,33 @@ bool cPanel::FUN_00e192a0(int, void* msg)
     return bl != 0;
 }
 
+static inline void* FindKey(void* tree, unsigned key)
+{
+    void* it;
+    ((void (__thiscall*)(void*, void**, unsigned*))FUN_00e5c780)(tree, &it, &key);
+    return it;
+}
+struct KeyListIterator {   // eastl::ListIterator<uint32_t>
+    void* mpNode;
+    KeyListIterator(void* p) : mpNode(p) {}
+    KeyListIterator(const KeyListIterator& x) : mpNode(x.mpNode) {}
+    bool operator!=(const KeyListIterator& x) const { return mpNode != x.mpNode; }
+    bool operator==(const KeyListIterator& x) const { return x.mpNode == mpNode; }
+    unsigned& operator*() const { return *(unsigned*)((char*)mpNode + 8); }
+    KeyListIterator& operator++() { mpNode = *(void**)mpNode; return *this; }
+};
+// eastl::find
+static inline KeyListIterator FindInKeyList(KeyListIterator first, KeyListIterator last, const unsigned& v)
+{
+    while ((first != last) && !(*first == v))
+        ++first;
+    return first;
+}
+static inline void PushKey(KeyList* lst, unsigned key) { lst->push_back(key); }
 // @ 0x00e19350
 void cPanel::FUN_00e19350(unsigned key, int arg)
 {
-    unsigned k = key;
-    unsigned local4;
-    local4 = 0;
-    void* it = 0;
-    unsigned* out = &local4;
-    mTree.FUN_00e5c780(out, &k);
-    it = (void*)local4;
+    void* const it = FindKey(&mTree, key);
     char* end = (char*)this + 0x40;
     if (it == end) return;
 
@@ -1166,15 +1187,10 @@ void cPanel::FUN_00e19350(unsigned key, int arg)
     }
     void* ev = *(void**)((char*)it + 0x14);
     (*(void(__thiscall**)(void*, int))((char*)Vt(ev) + 0x28))(ev, arg);
-    {
-        void* n = *(void**)((char*)this + 0x74);
-        char* sent = (char*)this + 0x74;
-        while (n != sent && *(unsigned*)((char*)n + 8) != key)
-            n = *(void**)n;
-        if (n != sent) return;
+    KeyList* const lst = (KeyList*)((char*)this + 0x74);
+    if (FindInKeyList(KeyListIterator(lst->mpNext), KeyListIterator(lst), key) == KeyListIterator(lst)) {
+        PushKey(lst, key);
     }
-    unsigned kk = key;
-    FUN_00c58360(&kk);
 }
 
 // @ 0x00e193f0
@@ -1516,10 +1532,12 @@ void FUN_00e1dc70()
     gTradeUI.Activate();
 }
 
+struct CaptionText { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mPad[1]; };
 // @ 0x00e1dc80
 void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
 {
-    ((SP::cGameTimeManager*)SP::GameTimeManager())->DecPauseGate(0x4bf38a7);
+    SP::cGameTimeManager* pTime = (SP::cGameTimeManager*)SP::GameTimeManager();
+    pTime->DecPauseGate(0x4bf38a7);
 
     if (nReason == 1) {
         IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7d4c4be, 1));
@@ -1535,31 +1553,38 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                 void* pList = nullptr;
                 FUN_005bf3a0(&key, g_15a51d8, &pList, nullptr);
 
-                cCaption_e1dc80 caption;
-                caption.mpBegin = nullptr;
-                caption.mpEnd = nullptr;
-                caption.mpCapacity = nullptr;
-                ((cWString*)&caption)->RangeInitialize(pCard->GetCaption());
-                FUN_00eebf90(pList, &caption);
-                if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
-                    operator delete[](caption.mpBegin);
+                {
+                    const wchar_t* pText = (const wchar_t*)pCard->GetCaption();
+                    CaptionText caption;
+                    caption.mpBegin = nullptr;
+                    caption.mpEnd = nullptr;
+                    caption.mpCapacity = nullptr;
+                    ((cWString*)&caption)->RangeInitialize(pText);
+                    FUN_00eebf90(pList, &caption);
+                    if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
+                        operator delete[](caption.mpBegin);
+                }
 
                 ((cMessageServer_e1dc80*)SP::MessageServer())->Post(0x73e46f6, &key, 0);
                 ((void (__thiscall*)(void*, void*))FUN_00c30fa0)(SP::GetPlayerEmpire(), &key);
                 FUN_00ba5650(&key, 8);
 
-                Range3_e1dc80 rangeA = { 0, 0, 0 };
-                Range3_e1dc80 rangeB = { 0, 0, 0 };
-                Range3_e1dc80 rangeC = { 0, 0, 0 };
-                FUN_00e39ab0(0xbbc2a4ef, 0, &rangeC, &rangeB, 0, 0, &rangeA, &key);
+                {
+                    Range3_e1dc80 rangeA = { 0, 0, 0 };
+                    Range3_e1dc80 rangeB = { 0, 0, 0 };
+                    Range3_e1dc80 rangeC = { 0, 0, 0 };
+                    FUN_00e39ab0(0xbbc2a4ef, 0, &rangeC, &rangeB, 0, 0, &rangeA, &key);
+                }
                 if (pList != nullptr)
                     ((cRefCountedList_e1dc80*)pList)->Release();
             }
         }
     }
 
-    for (int i = 0; i < 3; ++i) {
-        IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(gaTradingWindowIds[i], 1));
+    cSPUILayout_s00e1_d020* pLayout = &mLayout;
+    for (uint32_t nOffset = 0; nOffset < 3 * sizeof(uint32_t); nOffset += sizeof(uint32_t)) {
+        IWindow* pWindow = ((IWindow*)((cSPUILayout*)pLayout)->FindWindowByID(
+            *(const uint32_t*)((size_t)(const void*)gaTradingWindowIds + nOffset), 1));
         if (pWindow != nullptr)
             pWindow->OnActivate(Owner());
     }
@@ -1715,23 +1740,44 @@ Pair* __cdecl pairCopyConstruct(Pair* first, Pair* last, Pair* out) // 0x00e1e24
     return out;
 }
 
-// @ 0x00e1e2d0
-void __cdecl pairSiftUp(Pair* base, int top, int hole, uint32_t key, uint8_t flag, RefObj* obj) // 0x00e1e2d0
-{
-    int parent = (hole - 1) >> 1;
-    while (hole > top && base[parent].mKey < key) {
-        base[hole].mKey = base[parent].mKey;
-        base[hole].mFlag = base[parent].mFlag;
-        assignObjLazy(base[hole].mpObj, base[parent].mpObj);
-        hole = parent;
-        parent = (parent - 1) >> 1;
+void __cdecl pairSiftUp(Pair* base, int top, int hole, uint32_t key, uint8_t flag, RefObj* obj); // 0x00e1e2d0, the old view for the callers
+// heap element: a 32-bit key, a flag byte and an intrusive pointer; ordered by key through a stateless functor
+struct HeapRef {
+    RefObj* mpObject;
+    HeapRef(const HeapRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef() { if (mpObject) mpObject->Release(); }
+    HeapRef& operator=(const HeapRef& x) { return operator=(x.mpObject); }
+    HeapRef& operator=(RefObj* pObject) {
+        if (pObject != mpObject) {
+            RefObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    base[hole].mKey = key;
-    base[hole].mFlag = flag;
-    assignObjLazy(base[hole].mpObj, obj);
-    if (obj)
-        obj->Release();
+};
+struct HeapElem {
+    uint32_t mKey;
+    bool mFlag;
+    HeapRef mpObj;
+};
+struct HeapKeyLess {
+    bool operator()(const HeapElem& a, const HeapElem& b) const { return a.mKey < b.mKey; }
+};
+// @ 0x00e1e2d0
+void __cdecl FUN_00e1e2d0(HeapElem* first, int topPosition, int position, HeapElem value, HeapKeyLess compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00e1e390
 Pair* __cdecl pairAssign(Pair* first, Pair* last, Pair* out) // 0x00e1e390
@@ -1935,48 +1981,35 @@ extern "C" void __cdecl pairMakeHeap(Pair* first, Pair* last) throw(...) // 0x00
     }
 }
 
+void __cdecl pairSiftDown(Pair* base, int, int len, int hole, uint32_t key, uint8_t flag, RefObj* obj, int); // 0x00e1e8c0, the old view for the callers
 // @ 0x00e1e8c0
-void __cdecl pairSiftDown(Pair* base, int, int len, int hole, uint32_t key, uint8_t flag, RefObj* obj, int) // 0x00e1e8c0
+void __cdecl FUN_00e1e8c0(HeapElem* first, int topPosition, int heapSize, int position, HeapElem value, HeapKeyLess compare)
 {
-    int child;
-    for (;;) {
-        child = hole * 2 + 2;
-        if (len <= child)
-            break;
-        if (base[child].mKey < base[child - 1].mKey)
-            child -= 1;
-        base[hole].mKey = base[child].mKey;
-        base[hole].mFlag = base[child].mFlag;
-        assignObj(base[hole].mpObj, base[child].mpObj);
-        hole = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == len) {
-        base[hole].mKey = base[child - 1].mKey;
-        base[hole].mFlag = base[child - 1].mFlag;
-        assignObj(base[hole].mpObj, base[child - 1].mpObj);
-        hole = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    pairSiftUp(base, 0, hole, key, flag, obj);
+    FUN_00e1e2d0(first, topPosition, position, value, compare);
 }
 
+void __cdecl pairPopHeap(Pair* first, Pair* last, int); // 0x00e1e9e0, the old view for the callers
 // @ 0x00e1e9e0
-void __cdecl pairPopHeap(Pair* first, Pair* last, int) // 0x00e1e9e0
+void __cdecl FUN_00e1e9e0(HeapElem* first, HeapElem* last, HeapKeyLess compare)
 {
-    uint32_t key = last[-1].mKey;
-    uint8_t flag = last[-1].mFlag;
-    RefObj* obj = last[-1].mpObj;
-    if (obj)
-        obj->AddRef();
-
-    last[-1].mKey = first->mKey;
-    last[-1].mFlag = first->mFlag;
-    assignObj(last[-1].mpObj, first->mpObj);
-
-    int hole = (int)(last - first) - 1;
-    pairSiftUp(first, 0, hole, key, flag, obj);
-    if (obj)
-        obj->Release();
+    // eastl::pop_heap
+    const HeapElem tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_00e1e8c0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+
 
 // @ 0x00e1eab0
 void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int arg3, int arg4)
@@ -2203,27 +2236,21 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
         (*(void (__thiscall**)(void*))(*(char**)veh + 8))(veh);
 }
 
+int __cdecl FUN_00e1f2c0(Pair* first, Pair* last, int cmp); // 0x00e1f2c0, the old view for the callers
 // @ 0x00e1f2c0
-int __cdecl FUN_00e1f2c0(Pair* first, Pair* last, int cmp)
+void __cdecl FUN_00e1f2c0(HeapElem* first, HeapElem* last, HeapKeyLess compare)
 {
-    int n = (int)(((char*)last - (char*)first) / 0xc);
-    int r = (int)(u32)(0x2aaaaaabu * (u32)((char*)last - (char*)first));
-    if (n > 1) {
-        int i = ((n - 2) >> 1) + 1;
-        Pair* p = first + i;
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
-            u32 key = p[-1].mKey;
-            u8 flag = p[-1].mFlag;
-            RefObj* ref = p[-1].mpObj;
-            --i;
-            if (ref)
-                (*(void (__thiscall**)(RefObj*))(*(char**)ref + 4))(ref);
-            pairSiftDown(first, i, n, i, key, flag, ref, cmp);
-            --p;
-        } while (i != 0);
+            --parentPosition;
+            FUN_00e1e8c0(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
     }
-    return r;
 }
+
 
 extern "C" char g_vtbl_14803ac[];  // 0x014803ac panel vtable
 extern "C" char g_vtbl_1480390[];  // 0x01480390 its vtable at +8

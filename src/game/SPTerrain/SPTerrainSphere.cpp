@@ -4204,6 +4204,8 @@ struct ResponseCurve {
     Rec20_s00fa_86c0* mpCapacity;      // +0x08
     Allocator_s00fa_86c0 mAlloc;       // +0x0c
     void DoAssign(const Rec20_s00fa_86c0* first, const Rec20_s00fa_86c0* last, const void* owner);  // 0x00fa26e0
+    struct AssignTag {};
+    void DoAssignTagged(const Rec20_s00fa_86c0* first, const Rec20_s00fa_86c0* last, AssignTag tag);  // 0x00fa26e0 (eastl's tag form)
     ResponseCurve& Assign(const ResponseCurve& other);                        // 0x00fa90e0
 };
 // ---- items of slice s00fa86c0 end
@@ -5698,27 +5700,25 @@ void FUN_00f9aee0(float* p, unsigned int n, const float* src)
         ::new ((void*)d) S(*s);
 }
 
+void __cdecl FUN_00f96eb0(SortRec16* first, int topPosition, int position, SortRec16 value, SortLess16 compare); // 0x00f96eb0 eastl::promote_heap
 // @ 0x00f9af30
-void __cdecl FUN_00f9af30(int base, int a, int n, int i, void* p5, void* p6, void* p7, void* p8, void* p9)
+void __cdecl FUN_00f9af30(SortRec16* first, int topPosition, int heapSize, int position, SortRec16 value, SortLess16 compare)
 {
-    SortRec16* recs = (SortRec16*)base;
-    int child;
-    for (;;) {
-        int l = i * 2;
-        child = l + 2;
-        if (n <= child)
-            break;
-        if (recs[child].key < recs[child - 1].key)
-            child = l + 1;
-        recs[i] = recs[child];
-        i = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == n) {
-        recs[i] = recs[child - 1];
-        i = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00f96eb0(base, a, i, p5, p6, p7, p8, p9);
+    FUN_00f96eb0(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00f9aff0
 RefPair* FUN_00f9aff0(RefPair* first, RefPair* last, RefPair* dst)
@@ -9928,23 +9928,24 @@ void cTerrainSphere_s00fa_86c0::CollectFootprintTextures(TextureVec& vec)
 {
     TextureVec& out = vec;
     PropertyManager_s00fa_86c0* pm = SP::PropertyManager_s00fa_86c0();
+    PropRef prop;
     int numRelevel = (int)(mpRelevelEnd - mpRelevelBegin);
     unsigned count = (unsigned)(numRelevel + mExtraCount) * 3;
     out.clear();
     out.reserve(count);
-    PropRef prop;
 
     for (int i = 0; i < mExtraCount; ++i) {
         prop.reset();
-        cFootprintEntry* entry = mpExtra + i;
-        if (pm->GetProperty(entry->mKey, entry->mKey2, &prop.mpProperty))
+        if (pm->GetProperty(mpExtra[i].mKey, mpExtra[i].mKey2, &prop.mpProperty))
             RequestModelFootprint(prop.mpProperty, out);
     }
 
-    for (int i = 0; i < numRelevel; ++i) {
+    struct R { cRelevelEntry* b; cRelevelEntry* e; };
+    R* r = (R*)&mpRelevelBegin;
+    int n2 = (int)(r->e - r->b);
+    for (int i = 0; i < n2; ++i) {
         prop.reset();
-        cRelevelEntry* record = mpRelevelBegin + i;
-        if (pm->GetProperty(record->mPropertyKeyA, record->mPropertyKeyB, &prop.mpProperty))
+        if (pm->GetProperty(r->b[i].mPropertyKeyA, r->b[i].mPropertyKeyB, &prop.mpProperty))
             RequestModelFootprint(prop.mpProperty, out);
     }
 
@@ -9984,7 +9985,8 @@ ResponseCurve& ResponseCurve::Assign(const ResponseCurve& other)
         Rec20_s00fa_86c0* last = mpEnd;
         FUN_00951bf0_s00fa_86c0(last, mpEnd, first);
         mpEnd -= (last - first);
-        DoAssign(other.mpBegin, other.mpEnd, &other);
+        AssignTag tag;
+        DoAssignTagged(other.mpBegin, other.mpEnd, tag);
     }
     return *this;
 }

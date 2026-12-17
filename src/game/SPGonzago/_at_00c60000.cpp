@@ -638,9 +638,12 @@ virtual void a48();
 virtual void a4c();
 virtual void a50();
 virtual void a54();
-    virtual void* v58(void* a, void* b);
+    virtual struct ViewCtx* GetViewer();   // +0x58
 };
-struct ViewCtx { void Update(); };
+struct ViewCtx {
+    void Update();
+    bool GetWorldLineFromCursor(void* start, void* end) const;   // 0x007c46f0
+};
 struct PlanetModelObj {
     void* BuildSurfaceOrientation(void* dst, void* src);            // 0x00b7f190
     void* BuildSurfaceOrientation_2(void* dst, void* a, void* b);   // 0x00b7f1f0
@@ -717,13 +720,23 @@ virtual void s104();
 virtual void s108();
     virtual void s10c(void* a, void* b);
 };
+struct V3c63 {
+    float x, y, z;
+    V3c63() {}
+    V3c63(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3c63(const V3c63& o) : x(o.x), y(o.y), z(o.z) {}
+    V3c63& operator=(const V3c63& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    V3c63& operator+=(const V3c63& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    V3c63& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+static inline V3c63 operator-(const V3c63& a, const V3c63& b) { return V3c63(a.x - b.x, a.y - b.y, a.z - b.z); }
 struct Out63cb0 {
-    float     a;
-    float     b;
-    float     c;
-    float     d;
-    float     e;
-    uint16_t  f;
+    V3c63     pos;
+    uint32_t  d;
+    uint32_t  e;
+    bool      b0;
+    bool      b1;
+    Out63cb0() {}
 };
 struct Kin {
     char data[0x200];
@@ -2480,21 +2493,17 @@ void FlagHolder::SetFlag(int v)
 void Kin::Fn63cb0()
 {
     char* self = (char*)this;
+    struct { V3c63 end; V3c63 start; } line;   // end below start in the frame
+    ((AppObj2*)SP_App())->GetViewer()->GetWorldLineFromCursor(&line.start, &line.end);
     Out63cb0 out;
-    float v2[3];
-    float v1[3];
+    memset(&out, 0, 20); out.b0 = false; out.b1 = false;
     float f;
-    ((ViewCtx*)((AppObj2*)SP_App())->v58(v1, v2))->Update();
-    memset(&out, 0, 22);
     int t = *(int*)(self + 0xd0);
-    if (((CtxD4*)*(void**)(self + 0xd4))->s44(v1, v2, (void*)t, &f, &out)) {
-        out.a = v1[0] + (v2[0] - v1[0]) * f;
-        out.b = v1[1] + (v2[1] - v1[1]) * f;
-        out.c = v1[2] + (v2[2] - v1[2]) * f;
-        float* p = (float*)((VObj*)(self + 0x34))->v2c();
-        *(float*)(self + 0x108) = p[0] - out.a;
-        *(float*)(self + 0x10c) = p[1] - out.b;
-        *(float*)(self + 0x110) = p[2] - out.c;
+    if (((CtxD4*)*(void**)(self + 0xd4))->s44(&line.start, &line.end, (void*)t, &f, &out)) {
+        out.pos = line.end - line.start;
+        out.pos *= f;
+        out.pos += line.start;
+        *(V3c63*)(self + 0x108) = *(V3c63*)((VObj*)(self + 0x34))->v2c() - out.pos;
     }
 }
 

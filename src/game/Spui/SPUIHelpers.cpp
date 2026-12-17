@@ -102,7 +102,6 @@ extern "C" cPropManager* SP_PropertyManager();                      // 0x0067de3
 extern "C" void* FUN_009512b0(cUIAllocatorObject*) throw(...);              // 0x009512b0
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                  // 0x009512c0
 extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
-extern "C" int   AddCore(FixedAllocBin*, int, int);                 // FixedAllocationBin::AddCore
 extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
 extern "C" void* FUN_008055a0(void*) throw(...);                   // 0x008055a0
@@ -529,6 +528,18 @@ struct FixedAllocBin {
     uint32_t mHeader[4];                                            // +0x00..+0x0f
     void* mpFreeHead;                                               // +0x10
     void* ctor(int, int, int, int, int, void*, void*, int);
+    bool AddCore(void* pCore, unsigned int size);                   // 0x00926650 FixedAllocationBin::AddCore
+    __forceinline void* Allocate()                                  // inline: pop the free list, growing the bin as needed
+    {
+        do {
+            if (mpFreeHead != 0) {
+                void* const p = mpFreeHead;
+                mpFreeHead = *(void**)p;
+                return p;
+            }
+        } while (AddCore(0, 0));
+        return 0;
+    }
 };
 
 union ChunkHeader {
@@ -540,6 +551,7 @@ struct FixedAlloc {
     void* mpVtbl;                                                   // +0x00
     FixedAllocBin* mBins[0x9e];                                     // +0x04
     void FixedFree(ChunkHeader* p, int flags);
+    void* Alloc(unsigned int size, const char* name, unsigned int flags);
 };
 
 struct cUIAllocatorObject {
@@ -1007,28 +1019,19 @@ void FreeCoreBlock(void* p)
 { operator delete[](p); _ReadWriteBarrier(); }
 
 // @ 0x00805410
-void* FixedAllocBlock(FixedAlloc* self, int size, const char* name, unsigned flags)
+// Size-class allocation: each chunk carries its bin index in a 4-byte header. Sizes past the last bin
+// go to the fallback allocator; a bin that cannot grow returns the header slot at address 0.
+void* FixedAlloc::Alloc(unsigned int size, const char* name, unsigned int flags)
 {
-    unsigned idx = (((size + 0x13) & 0xfffffff0) >> 4) - 1;
-    ChunkHeader* chunk;
-    if (static_cast<int>(idx) < 0x9e) {
-        FixedAllocBin* block = self->mBins[idx];
-        while (block->mpFreeHead == 0) {
-            if (!AddCore(block, 0, 0)) {
-                ChunkHeader* nullPtr = 0;
-                nullPtr->idx = idx;
-                return nullPtr + 1;
-            }
-        }
-        chunk = static_cast<ChunkHeader*>(block->mpFreeHead);
-        block->mpFreeHead = chunk->next;
-        chunk->idx = idx;
-        return chunk + 1;
-    }
-    unsigned aligned = (size + 0x13) & 0xfffffff0;
-    ChunkHeader* out = static_cast<ChunkHeader*>(sFallbackAllocator->Alloc(aligned, name, flags));
-    out->idx = idx;
-    return out + 1;
+    const unsigned int nAllocSize = (size + 0x13) & ~0xfu;
+    const int idx = (int)(nAllocSize >> 4) - 1;
+    ChunkHeader* pChunk;
+    if (idx < 0x9e)
+        pChunk = static_cast<ChunkHeader*>(mBins[idx]->Allocate());
+    else
+        pChunk = static_cast<ChunkHeader*>(sFallbackAllocator->Alloc(nAllocSize, name, flags));
+    pChunk->idx = idx;
+    return pChunk + 1;
 }
 
 // @ 0x00805490

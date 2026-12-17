@@ -94,3 +94,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?assign@ElemVec@@QAEPAU1@ABU1@@Z  00bc5070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ??0SubVec@@QAE@ABU0@@Z  00bc6e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ??$WriteContents@U?$List@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$LinkedList@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$LinkedList@U?$Record@$03@ContainerWriter@@@0@@Z  00bcb160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?ReadListProperty@@YAXPAVcIObjectDatabaseIStream@SP@@PAURawList@@@Z  00bcb730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -5,7 +5,6 @@
 00fcf230 244 flags: /O2 /MD /Gy /TP
 00fcf330 650 regalloc: behaviour rewritten from the card 2026-12-10: the zero-run token read 2 bits (was 1), the coefficient loop advanced the context k instead of the scan index i and never reset k; callees still use retail's eax/ecx/edx register convention (ours is cdecl, so calls differ in bytes only). flags: /O2 /MD /Gy /TP
 00fcf660 197 flags: /O2 /MD /Gy /TP
-00fcf770 459 regalloc: behaviour checked against the card (emulator PASS); the seven magnitude bits are now read in retail's order (b2, b9, b8, b7, b6) in separate statements. flags: /O2 /MD /Gy /TP
 00fcf9a0 223 regalloc: stores the first loop's index (not the second loop's) in +0x48/+0x50/+0x54/+0x5c as retail does; emulator difference is only the saved-ecx stack slot. flags: /O2 /MD /Gy /TP
 00fcfab0 228 flags: /O2 /MD /Gy /TP
 00fcfc70 307 regalloc: retail takes four stack arguments (p, unused, unused, gr), the granule index is the fourth; ours took it as the second. Body matches the card; the symbols/ row (?FUN_00fcfc70@@YAXHHH@Z) is stale. flags: /O2 /MD /Gy /TP

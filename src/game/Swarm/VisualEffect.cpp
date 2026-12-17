@@ -191,11 +191,23 @@ struct ComponentRecVector {
     void* mAllocExtra;
 
     void DestroyRange(ComponentRecLayout* first, ComponentRecLayout* last);   // 0x00a70980
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    inline ComponentRecLayout* erase(ComponentRecLayout* first, ComponentRecLayout* last);
+    void clear() { erase(mpBegin, mpEnd); }
 };
 
 ComponentRecLayout* CopyComponentRecRange(ComponentRecLayout* first,
                                           ComponentRecLayout* last,
                                           ComponentRecLayout* dst);           // 0x00a71260
+
+// eastl::vector::erase(first, last), inlined.
+inline ComponentRecLayout* ComponentRecVector::erase(ComponentRecLayout* first, ComponentRecLayout* last)
+{
+    ComponentRecLayout* const pNewEnd = CopyComponentRecRange(last, mpEnd, first);
+    DestroyRange(pNewEnd, mpEnd);
+    mpEnd -= (last - first);
+    return first;
+}
 
 // Primary cIVisualEffect vtable mirror (26 slots) typed with retail cSPTransform / IBoneMethods.
 class IVisualEffectMethods {
@@ -1151,7 +1163,8 @@ bool VisualEffectRetail::SetIntParams(uint32_t type, const int* data, int count)
 // @ 0x00a84330
 void VisualEffectRetail::Shutdown()
 {
-    if ((mFlags >> 9) & 1)
+    const bool bPlaying = (mFlags >> 9) & 1;
+    if (bPlaying)
         Stop(EA::Swarm::cIVisualEffect::kHardTransition);
     EffectParamsRetail* params = mParams;
     mWorld = 0;
@@ -1162,6 +1175,7 @@ void VisualEffectRetail::Shutdown()
         mParams = 0;
     }
     mDesc = 0;
+    _ReadWriteBarrier();
     IBoneMethods* rigidBone = mRigidBone;
     if (rigidBone != 0) {
         mRigidBone = 0;
@@ -1174,15 +1188,13 @@ void VisualEffectRetail::Shutdown()
     }
     mEffectID = 0xffffffffffffffffui64;
     mDescID = -1;
+    _ReadWriteBarrier();
     mFlags &= ~0x800u;
-    for (int i = 0; i < (int)(mComponentRecs.mpEnd - mComponentRecs.mpBegin); ++i) {
-        IComponentMethods* cmpt = mComponentRecs.mpBegin[i].mComponent;
+    ComponentRecVector& recs = mComponentRecs;
+    for (unsigned int i = 0; i < recs.size(); ++i) {
+        IComponentMethods* cmpt = recs.mpBegin[i].mComponent;
         if (cmpt != 0)
             cmpt->Shutdown();
     }
-    ComponentRecLayout* begin = mComponentRecs.mpBegin;
-    ComponentRecLayout* end = mComponentRecs.mpEnd;
-    ComponentRecLayout* tail = CopyComponentRecRange(end, end, begin);
-    mComponentRecs.DestroyRange(tail, mComponentRecs.mpEnd);
-    mComponentRecs.mpEnd = mComponentRecs.mpEnd - (end - begin);
+    recs.clear();
 }

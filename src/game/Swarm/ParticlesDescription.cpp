@@ -796,6 +796,29 @@ extern "C" Rec7* __cdecl MoveRec7(Rec7* first, Rec7* last, Rec7* out); // 0x00a7
 extern "C" Rec7 __cdecl RotateCopy(const Rec7* first, const Rec7* last, Rec7* dst,
                                    const Rec7* dstEnd);                // 0x00a99350
 extern "C" Rec7 __cdecl RotateCopy2(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
+// The same two helpers as eastl::uninitialized_copy_impl / uninitialized_move_impl see them from vector::operator=:
+// generic_iterator by value, hidden return, a has_trivial_relocate tag.
+struct R7Tag_Rec7V { R7Tag_Rec7V() {} };
+template <class P> struct R7It_Rec7V {
+    P mIterator;
+    explicit R7It_Rec7V(P p) : mIterator(p) {}
+};
+R7It_Rec7V<Rec7*> __cdecl R7UninitCopy_Rec7V(R7It_Rec7V<const Rec7*> first, R7It_Rec7V<const Rec7*> last,
+                                               R7It_Rec7V<Rec7*> dest, R7Tag_Rec7V);   // 0x00a99350
+R7It_Rec7V<Rec7*> __cdecl R7UninitMove_Rec7V(R7It_Rec7V<const Rec7*> first, R7It_Rec7V<const Rec7*> last,
+                                               R7It_Rec7V<Rec7*> dest, R7Tag_Rec7V);   // 0x00a993b0
+inline Rec7* R7UCP_Rec7V(const Rec7* first, const Rec7* last, Rec7* result)
+{
+    const R7It_Rec7V<Rec7*> i(R7UninitCopy_Rec7V(R7It_Rec7V<const Rec7*>(first), R7It_Rec7V<const Rec7*>(last),
+                                                   R7It_Rec7V<Rec7*>(result), R7Tag_Rec7V()));
+    return i.mIterator;
+}
+inline Rec7* R7UMP_Rec7V(const Rec7* first, const Rec7* last, Rec7* result)
+{
+    const R7It_Rec7V<Rec7*> i(R7UninitMove_Rec7V(R7It_Rec7V<const Rec7*>(first), R7It_Rec7V<const Rec7*>(last),
+                                                   R7It_Rec7V<Rec7*>(result), R7Tag_Rec7V()));
+    return i.mIterator;
+}
 
 struct RecVec {
     Rec7* mpBegin;                                  // 0x00
@@ -969,16 +992,15 @@ RecVec* RecVec::reserveFill2(const RecVec* src)
 RecVec* RecVec::assign(const RecVec& src)
 {
     if (&src != this) {
-        uint32_t n = src.size();
-        if (capacity() < n) {
-            Rec7* nw = AllocCopyN(n, src.mpBegin, src.mpEnd);
+        const uint32_t n = (uint32_t)(src.mpEnd - src.mpBegin);
+        if (n > (uint32_t)(mpCap - mpBegin)) {
+            Rec7* const pNewData = AllocCopyN(n, src.mpBegin, src.mpEnd);
             FreeCounted(mpBegin);
-            mpBegin = nw;
-            mpCap = nw + n;
-        } else if (size() < n) {
-            uint32_t have = size();
-            MoveRec7(src.mpBegin, src.mpBegin + have, mpBegin);
-            RotateCopy(src.mpBegin + have, src.mpEnd, mpEnd, 0);
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            MoveRec7(src.mpBegin, src.mpBegin + (mpEnd - mpBegin), mpBegin);
+            R7UCP_Rec7V(src.mpBegin + (mpEnd - mpBegin), src.mpEnd, mpEnd);
         } else {
             MoveRec7(src.mpBegin, src.mpEnd, mpBegin);
         }
@@ -991,16 +1013,15 @@ RecVec* RecVec::assign(const RecVec& src)
 RecVec* RecVec::assignMove(const RecVec& src)
 {
     if (&src != this) {
-        uint32_t n = src.size();
-        if (capacity() < n) {
-            Rec7* nw = AllocMoveN(n, src.mpBegin, src.mpEnd);
+        const uint32_t n = (uint32_t)(src.mpEnd - src.mpBegin);
+        if (n > (uint32_t)(mpCap - mpBegin)) {
+            Rec7* const pNewData = AllocMoveN(n, src.mpBegin, src.mpEnd);
             FreeCounted(mpBegin);
-            mpBegin = nw;
-            mpCap = nw + n;
-        } else if (size() < n) {
-            uint32_t have = size();
-            MoveRec7(src.mpBegin, src.mpBegin + have, mpBegin);
-            RotateCopy2(src.mpBegin + have, src.mpEnd, mpEnd);
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            MoveRec7(src.mpBegin, src.mpBegin + (mpEnd - mpBegin), mpBegin);
+            R7UMP_Rec7V(src.mpBegin + (mpEnd - mpBegin), src.mpEnd, mpEnd);
         } else {
             MoveRec7(src.mpBegin, src.mpEnd, mpBegin);
         }

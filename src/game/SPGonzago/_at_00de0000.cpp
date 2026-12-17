@@ -692,7 +692,8 @@ struct WorldMap {
     uint32_t mPad00;                                // +0x00
     RbNode   mAnchor;                               // +0x04
     uint32_t mPad14;                                // +0x14
-    void Insert(WorldInsertResult* pResult, const Key* pKey, char bFlag);   // 0x00de5f60
+    struct UniqueKeysTag { char c; };               // eastl true_type, passed by value
+    void Insert(WorldInsertResult* pResult, const Key* pKey, UniqueKeysTag tag);   // 0x00de5f60
 };
 struct ReaderHost {
 virtual void s00();
@@ -1538,7 +1539,7 @@ void ReadWorldMap(Reader* pReader, WorldMap* pMap)
         entry.mA = value.a;
         entry.mB = value.b;
         entry.mC = value.c;
-        pMap->Insert(&result, &entry.mKey, 0);
+        pMap->Insert(&result, &entry.mKey, WorldMap::UniqueKeysTag());
         if (!result.mbExisting) {
             WorldNode* pNode = result.mpNode;
             pNode->mValueA = value.a;
