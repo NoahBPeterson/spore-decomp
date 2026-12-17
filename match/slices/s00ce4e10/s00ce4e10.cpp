@@ -173,6 +173,8 @@ struct PlannerGroupVector {                         // eastl::vector<PlannerGrou
     void                FUN_00ce5e90(PlannerGroup* pPos, PlannerGroup* pValue);
     void                FUN_00ce5ff0();
     PlannerGroup*       FUN_00ce6040(PlannerGroup* pPos, PlannerGroup* pValue);
+    void                erase(PlannerGroup* pFirst, PlannerGroup* pLast);           // 0x00ce5bf0
+    void                resize(uint32_t nCount);                                    // 0x00ce60c0
 };
 
 struct PlannerStepVector {                          // eastl::vector<cTribePlanData>
@@ -184,6 +186,7 @@ struct PlannerStepVector {                          // eastl::vector<cTribePlanD
     void FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, const PlannerStepData* pValue);
     void FUN_00ce5a80();
     void FUN_00ce5b30(uint32_t nCount);
+    void DoDestroyValues(PlannerStepData* pFirst, PlannerStepData* pLast);   // 0x00ce0e00
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -836,4 +839,27 @@ void FUN_00ce58a0(void* pVector)
     PlannerStepVector* pVec = (PlannerStepVector*)pVector;
     if (pVec->mpBegin)
         operator_delete_array(pVec->mpBegin);
+}
+
+// ---------------------------------------------------------------------------------------------
+// 0x00ce60c0 -- eastl::vector<PlannerGroup>::resize(n)
+// ---------------------------------------------------------------------------------------------
+// @ 0x00ce60c0
+void PlannerGroupVector::resize(uint32_t nCount)
+{
+    if (nCount > (uint32_t)(mpEnd - mpBegin)) {
+        PlannerGroup value;
+        value.mPlanType = 0;
+        value.mpStepsBegin = 0;
+        value.mpStepsEnd = 0;
+        value.mpStepsCapacity = 0;
+        FUN_00ce5c40(mpEnd, nCount - (uint32_t)(mpEnd - mpBegin), &value);
+        PlannerStepVector* pSteps = (PlannerStepVector*)&value.mpStepsBegin;
+        PlannerStepData* pStepsBegin = pSteps->mpBegin;
+        pSteps->DoDestroyValues(pStepsBegin, pSteps->mpEnd);
+        if (pStepsBegin && ((int32_t*)pStepsBegin)[-1] != 0)
+            operator_delete_array(pStepsBegin);
+    } else {
+        erase(mpBegin + nCount, mpEnd);
+    }
 }
