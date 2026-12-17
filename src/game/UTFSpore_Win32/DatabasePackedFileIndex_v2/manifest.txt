@@ -12,3 +12,5 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?FUN_006be690@@YAXPAPAUHashNode@@0@Z  006be690  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?GetAllocatedBytes@PFIndexModifiable@ResourceMan@EA@@UBE_KXZ  006beb00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?FUN_006be6e0@@YAXPAI0@Z  006be6e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?rehash@HT@@QAEXI@Z  006be8d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?QuickSortImpl_6bf5d0@@YAXPAI0HUCmp_6bf5d0@@@Z  006bf5d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
