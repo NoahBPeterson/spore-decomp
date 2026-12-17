@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a0d7a0 122 S::S(const S&): copy ctor — id, wide-string assign, the float/byte/uint fields, then the KVec copy.  Field-for-field correct; the wide-string assign and the KVec copy are scheduled differently.  difftest WEAK (73 valid, 100.0% cov). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
