@@ -2,6 +2,8 @@
 // read_dht after a DHT marker), from tools/ci/oss/jpeg-6a-retail.patch, which tools/ci/setup_oss.sh applies.
 // Never copy upstream source here (THIRD_PARTY.md).
 //
+// @ 0x0085b760
+// 0085b760 get_app0
 // @ 0x0085bb90
 // 0085bb90 get_dac
 // @ 0x0085bd10

@@ -4,7 +4,8 @@ struct EqualTo2 { int pad; };
 struct HashIter { HashNode* mpNode; HashNode** mpBucket;
   HashIter() {}
   HashIter(HashNode* n, HashNode** b) : mpNode(n), mpBucket(b) {}
-  HashIter(HashNode** b) : mpNode(*b), mpBucket(b) {} };
+  HashIter(HashNode** b) : mpNode(*b), mpBucket(b) {}
+  HashIter(const HashIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
 
 extern "C" HashNode* __stdcall FUN_0088c010(HashNode* node, const wchar_t* const* key, EqualTo2 pred);
 
@@ -15,6 +16,7 @@ struct FaceHashtable {
     HashNode** mpBucketArray;
     unsigned mnBucketCount;
     HashIter find_as(const wchar_t* const& key, int hashFn, EqualTo2 pred);
+    HashNode* DoFindNode(HashNode* pNode, const wchar_t* const& key, EqualTo2 pred) const;  // 0x0088c010 (this unused)
 };
 
 // @ 0x0088c600
@@ -35,14 +37,6 @@ HashIter FaceHashtable::find_as(const wchar_t* const& key, int, EqualTo2 pred)
     unsigned n = h % cnt;
     HashNode** arr = mpBucketArray;
     HashNode** bucket = arr + n;
-    HashNode* node = FUN_0088c010(*bucket, &key, pred);
-    HashIter it;
-    if (node) {
-        it.mpNode = node;
-        it.mpBucket = bucket;
-    } else {
-        it.mpNode = arr[cnt];
-        it.mpBucket = arr + cnt;
-    }
-    return CopyIter(it);
+    HashNode* node = DoFindNode(*bucket, key, pred);
+    return node ? HashIter(node, bucket) : HashIter(arr + cnt);
 }

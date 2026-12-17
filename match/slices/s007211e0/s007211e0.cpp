@@ -4,14 +4,19 @@
 extern "C" float g_162aeec[2]; // reference point (x, y)
 
 struct Vec2f { float x, y; };
+struct Vec2v {
+    float x, y;
+    Vec2v(float ax, float ay) : x(ax), y(ay) {}
+};
+inline Vec2v operator-(const Vec2f& a, const Vec2f& b) { return Vec2v(a.x - b.x, a.y - b.y); }
 
 // @ 0x007211e0
 int __cdecl FUN_007211e0(const Vec2f* a, const Vec2f* b)
 {
-    float ax = a->x;
-    float ay = a->y;
-    float bx = b->x;
-    float r = (bx - g_162aeec[0]) * (ay - g_162aeec[1]) - (b->y - g_162aeec[1]) * (ax - g_162aeec[0]);
+    const Vec2f& o = *(const Vec2f*)g_162aeec;
+    Vec2v da = *a - o;
+    Vec2v db = *b - o;
+    float r = da.y * db.x - da.x * db.y;
     if (r < 0.0f)
         return -1;
     if (r > 0.0f)

@@ -19,6 +19,8 @@ struct HashIter {
 
     HashIter() : mpNode(0), mpBucket(0) {}
     HashIter(void* node, void** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit HashIter(void** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    HashIter(const HashIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
 
 struct StringKeyMap {
@@ -27,6 +29,7 @@ struct StringKeyMap {
     unsigned  mnBucketCount;      // +0x08
 
     HashIter find_as(const Str16& key) const;
+    void* DoFindNode(void* bucketHead, const Str16& keyRef, unsigned hash) const;  // 0x0088c720 (this unused)
 };
 
 // @ 0x0088cef0
@@ -46,9 +49,6 @@ HashIter StringKeyMap::find_as(const Str16& key) const
     void** array = mpBucketArray;
     unsigned bucket = hash % count;
     void** slot = &array[bucket];
-    void* node = FUN_0088c720(array[bucket], key, hash);
-
-    if (node)
-        return HashIter(node, slot);
-    return HashIter(array[count], &array[count]);
+    void* node = DoFindNode(array[bucket], key, hash);
+    return node ? HashIter(node, slot) : HashIter(array + count);
 }

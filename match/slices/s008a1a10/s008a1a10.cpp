@@ -580,29 +580,44 @@ void UninitializedFillLookups(FeatureLookup* pDest, uint32_t nCount,
   }
 }
 
+// FeatureLookup as uninitialized_move copy-constructs it: tag, flags, then the fixed_vector copy
+// constructor (point at the inline pool, then DoAssignFromIterator 0x008a1db0).
+struct LookupFalseTag_8a2660 { LookupFalseTag_8a2660() {} };
+struct LookupFixedVecV_8a2660 {
+  OTFLookup** mpBegin;
+  OTFLookup** mpEnd;
+  OTFLookup** mpCapacity;
+  struct Alloc {             // fixed_vector_allocator: constructed on the inline pool
+    void*       mpAllocName;
+    OTFLookup** mpPoolBegin;
+    int         mnPad14;
+    explicit Alloc(OTFLookup** pool) : mpPoolBegin(pool) {}
+  } mAllocator;
+  OTFLookup*  mpBuffer[16];
+  void DoAssignFromIterator(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, LookupFalseTag_8a2660);  // 0x008a1db0
+  LookupFixedVecV_8a2660(const LookupFixedVecV_8a2660& x) : mAllocator(mpBuffer)
+  {
+    mpEnd = mpBuffer;
+    mpBegin = mpBuffer;
+    mpCapacity = mpBuffer + 16;
+    DoAssignFromIterator(x.mpBegin, x.mpEnd, LookupFalseTag_8a2660());
+  }
+};
+struct FeatureLookupMoveV_8a2660 {
+  uint32_t mFeatureTag;
+  uint32_t mGlyphFlags;
+  LookupFixedVecV_8a2660 mLookupPtrArray;
+};
+inline void* operator new(size_t, FeatureLookupMoveV_8a2660* p) { return p; }
+
 // @ 0x008a2660
 // uninitialized_move of [pFirst, pLast) onto pDest; returns the advanced destination.
 FeatureLookup* UninitializedMoveLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast,
                                         FeatureLookup* pDest)
 {
-  FeatureLookup* pOut = pDest;
-
-  while (pFirst != pLast) {
-    if (pOut != 0) {
-      pOut->mFeatureTag = pFirst->mFeatureTag;
-      pOut->mGlyphFlags = pFirst->mGlyphFlags;
-      pOut->mLookupPtrArray.mpPoolBegin = pOut->mLookupPtrArray.mpBuffer;
-      pOut->mLookupPtrArray.mpEnd = pOut->mLookupPtrArray.mpBuffer;
-      pOut->mLookupPtrArray.mpBegin = pOut->mLookupPtrArray.mpBuffer;
-      pOut->mLookupPtrArray.mpCapacity = pOut->mLookupPtrArray.mpBuffer + 16;
-      pOut->mLookupPtrArray.AssignRange(pFirst->mLookupPtrArray.mpBegin,
-                                        pFirst->mLookupPtrArray.mpEnd, (uint32_t)pDest);
-    }
-    ++pFirst;
-    ++pOut;
-  }
-
-  return pOut;
+  for (; pFirst != pLast; ++pFirst, ++pDest)
+    ::new ((FeatureLookupMoveV_8a2660*)pDest) FeatureLookupMoveV_8a2660(*(const FeatureLookupMoveV_8a2660*)pFirst);
+  return pDest;
 }
 
 // @ 0x008a26d0
