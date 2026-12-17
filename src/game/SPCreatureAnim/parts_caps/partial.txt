@@ -1,2 +1,1 @@
 # partial: source exists and compiles, but is not verified complete / not behaviourally
-009fc8b0 159/184 /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED ElemCopyRange: copy-construct [a,b) into c. difftest: 0/400 valid inputs (raw-buffer objects fault in both binaries; the original inlines the Elements copy with SSO and string pooling). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
