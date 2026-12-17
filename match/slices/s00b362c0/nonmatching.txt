@@ -4,4 +4,3 @@
 00b36bb0 122 Effects-manager drive; node kept in a register (edi) vs spilled, store scheduling differs (mine 141 vs 143).
 00b36c40 720 Push orientation (matrix from two points); RegisterAlloc + rw::math inline expansions not reproducible from source (mine 131 vs 741).
 00b36f30 428 Push orientation (planet normal); rw::math inline expansions + register allocation not reproducible (mine 131 vs 447).
-00b370f0 103 Sort helper; no-prologue custom convention and x87 compare scheduling differ (mine 124 vs 129).

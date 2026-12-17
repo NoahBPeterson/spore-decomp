@@ -1,2 +1,1 @@
-00bfed50 183 destructor: complete; 110 diff, callee-saved register assignment and intrusive-refcount decrement path differ; difftest WEAK (155 valid inputs, 63.8% coverage, no mismatch)
 00bff010 300 constructor: complete; 202 diff, vtable store order, container zeroing (absolute offsets vs lea ecx) and timer ctor schedule differ; difftest UNSUPPORTED (unresolved external ctor symbols)

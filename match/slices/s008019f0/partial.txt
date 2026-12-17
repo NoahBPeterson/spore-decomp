@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00802050 -  AddCursor: map insert tail approximated, node fields not written
-00802950 -  cSPUIDebugConsole::Output empty stub (string concat + event dispatch omitted)

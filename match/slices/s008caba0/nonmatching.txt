@@ -19,4 +19,3 @@
 008cb450 197 diff; complete; 0xf0-prefixed variable-length unsigned-number reader; the stream arrives in ESI in the retail build, so the standalone cdecl form shifts the frame and the byte-reader macro expands differently (size 207 vs 196); equiv UNSUPPORTED (0/400 inputs valid, all fault(read))
 
 
-008cb5e0 170 diff; complete; open a sub-stream over one glyph's 'glyf' data; the font arrives in ESI in the retail build, so the standalone cdecl form shifts the frame and re-materialises the font/in/sloc fields (size 195 vs 193); equiv UNSUPPORTED (0/400 inputs valid, all fault(read))

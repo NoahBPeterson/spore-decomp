@@ -14,7 +14,6 @@
                  key locals before the range computation (gives retail's setne/or
                  anyFlag but not the spills), acc&=or before the zero test.  Inner
                  body, masks and the FUN_0099c600 tail are identical.
-0099d1f0   179   indexing scale differs: the original keeps a base register at self+0x21c
                  and addresses records as [base+eax*8]; cl re-materialises the record
                  pointer and reorders the count==0 test.  Same recursion and updates.
 0099d2e0   358   loop scheduling and register choice across the table copy, the
