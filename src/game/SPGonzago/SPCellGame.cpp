@@ -37,6 +37,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/IWindow.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWindow;
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -872,12 +873,11 @@ extern "C" void* __cdecl FUN_00e5c860(void*, void*, void*);
 extern "C" void* __cdecl operator_new(uint32_t, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void  __cdecl operator_delete(void*);                                    // 0xf47380
 extern void* g_CellGfx;               // cCellGfx*  stored at 0x16b3c08
-struct cSPVector3_s00e6_3ac0 { float x, y, z; };
 struct cSPMatrix3_s00e6_3ac0 { float m[9]; };
 struct cSPTransform_s00e6_3ac0 {                 // size 0x38
     uint16_t mFlags;
     uint16_t mModificationCount;
-    cSPVector3_s00e6_3ac0 mTranslation;          // +0x4
+    Vector3 mTranslation;          // +0x4
     float mScale;                     // +0x10
     cSPMatrix3_s00e6_3ac0 mRotation;             // +0x14
     cSPTransform_s00e6_3ac0* AssignTransform(const cSPTransform_s00e6_3ac0* src);   // 0x00537dc0 (thiscall, ret 4)
@@ -4807,15 +4807,14 @@ int FUN_00e59d90(int id)
     char* r = (char*)FUN_00e823a0_s00e5_9640(*(int*)(c + 0x108), obj);
     int v = *(int*)(r + 0xc0);
     if (v != 0) {
-      ((ObjHolder*)obj)->Cleanup();
-      return v;
-    }
-    int mode = *(int*)(r + 0xb4);
-    switch (mode) {
-      case 1: result = 3; break;
-      case 2: result = 1; break;
-      case 3: result = 2; break;
-      case 4: result = 4; break;
+      result = v;
+    } else {
+      switch (*(int*)(r + 0xb4)) {
+        case 1: result = 3; break;
+        case 2: result = 1; break;
+        case 3: result = 2; break;
+        case 4: result = 4; break;
+      }
     }
     ((ObjHolder*)obj)->Cleanup();
   }

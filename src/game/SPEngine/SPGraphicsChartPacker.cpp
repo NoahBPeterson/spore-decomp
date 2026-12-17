@@ -285,7 +285,9 @@ struct ImagePacker
 };
 
 // callees this slice defines outside this object
-extern "C" void FUN_006de580(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value) throw(...); // 0x006de580
+// the heap comparator, an empty struct passed by value after the record
+struct ClusterAreaLess {};
+extern "C" void FUN_006de580(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value, ClusterAreaLess compare) throw(...); // 0x006de580
 
 // @ 0x006de3a0
 void InsertionSortKeyGT(int* first, int* last)
@@ -528,17 +530,13 @@ extern "C" void AdjustHeapKeyLT_Body(int arr, int top, int size, int hole, int v
 }
 
 // @ 0x006dea60
-extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, int size, int hole, SP::cClusterRect_s006d_eee0 value) throw(...)
+extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, int size, int hole, SP::cClusterRect_s006d_eee0 value, ClusterAreaLess compare) throw(...)
 {
-    int child;
-    while (true)
+    int child = hole * 2 + 2;
+    for (; child < size; child = child * 2 + 2)
     {
-        int left = hole * 2;
-        child = left + 2;
-        if (size <= child)
-            break;
-        if (AreaKey(first[child - 1]) < AreaKey(first[child]))
-            child = left + 1;
+        if (AreaKey(first[child]) > AreaKey(first[child - 1]))
+            --child;
         first[hole] = first[child];
         hole = child;
     }
@@ -547,7 +545,7 @@ extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, i
         first[hole] = first[child - 1];
         hole = child - 1;
     }
-    FUN_006de580(first, top, hole, value);
+    FUN_006de580(first, top, hole, value, compare);
 }
 
 // @ 0x006dec60

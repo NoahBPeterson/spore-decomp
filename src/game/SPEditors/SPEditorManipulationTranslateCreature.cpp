@@ -16,6 +16,8 @@
 #include <new>
 #include <float.h>
 #include "SP/SPUILayoutHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace eastl { struct rbtree_node_base; }
 namespace SP {
@@ -588,8 +590,7 @@ struct cSPEditorManipulationTranslateCreature_s005b_dca0 {
                               float* boxB, void* vec);      // 0x005bdf70
   uint  fn5e500(float a, float b);                          // 0x005be500
 };
-struct cSPVector3_s005b_dca0 { float x, y, z; };
-struct cSPBoundingBox_s005b_dca0 { cSPVector3_s005b_dca0 mMin; cSPVector3_s005b_dca0 mMax; };
+struct cSPBoundingBox_s005b_dca0 { Vector3 mMin; Vector3 mMax; };
 // ---- items of slice s005bdca0 end
 namespace SP {
 struct s005b_df70_Vec {

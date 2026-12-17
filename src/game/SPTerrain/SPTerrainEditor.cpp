@@ -32,6 +32,7 @@ extern "C" char g_148f598[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -1002,7 +1003,6 @@ struct Viewer_s00f6_6f80 {
 struct DepthCtx { float Read(); };                                  // 0x00fd9400
 void  __fastcall FUN_00fa3b30(void* self);                            // 0x00fa3b30
 int*  __cdecl SP_CoordToIndex(int* out, int n, float* v);           // 0x00684bf0
-struct Vec4_s00f6_6f80 { float x, y, z, w; };
 struct TerrainFace {
     char raw[0x300];
     void SetDepth(float d);        // 0x00f67540
@@ -1871,9 +1871,9 @@ float TerrainFace::GetDepth()
 // @ 0x00f67900
 void TerrainFace::MergeRectA(int slot, float* r)
 {
-    Vec4_s00f6_6f80* v = (Vec4_s00f6_6f80*)((char*)this + ((slot + 8) << 4));
+    Vector4* v = (Vector4*)((char*)this + ((slot + 8) << 4));
     if (v->x == v->z || v->y == v->w) {
-        *v = *(Vec4_s00f6_6f80*)r;
+        *v = *(Vector4*)r;
         return;
     }
     if (r[0] < v->x) v->x = r[0];
@@ -1885,9 +1885,9 @@ void TerrainFace::MergeRectA(int slot, float* r)
 // @ 0x00f679b0
 void TerrainFace::MergeRectB(int slot, float* r)
 {
-    Vec4_s00f6_6f80* v = (Vec4_s00f6_6f80*)((char*)this + ((slot + 0xe) << 4));
+    Vector4* v = (Vector4*)((char*)this + ((slot + 0xe) << 4));
     if (v->x == v->z || v->y == v->w) {
-        *v = *(Vec4_s00f6_6f80*)r;
+        *v = *(Vector4*)r;
         return;
     }
     if (r[0] < v->x) v->x = r[0];

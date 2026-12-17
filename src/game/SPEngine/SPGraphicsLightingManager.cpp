@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "assign_vector_range.h"
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cLightingManager.h"
 #include "SP/cShaderDataLightingInfo.h"
@@ -34,6 +35,7 @@
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void CalcAtmosphereZH(int, float const*, int, void*);  // 0x00796420
@@ -383,7 +385,6 @@ void* __cdecl EastlAlloc8(uint32_t n, uint32_t align, int a, const char* name, i
 void* __cdecl EastlAlloc6(uint32_t n, const char* name, int a, int b, const char* file, int line);
 void  __cdecl EastlFree(void* p); // 0x00f47380
 struct Vector4 { float f[4]; };
-struct cSPVector3_s0070_70d0 { float x, y, z; };
 Vector4* CopyVec4(Vector4* first, Vector4* last, Vector4* result);
 Vector4* CopyBackVec4(Vector4* first, Vector4* last, Vector4* resultEnd);
 Vector4* UninitCopyVec4(Vector4* first, Vector4* last, Vector4* result);
@@ -1259,7 +1260,6 @@ inline cSPVector3 Normalize(const cSPVector3& v)
 
 // ---- items of slice s0070c040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CellInfo { int x, y; };
-struct cSPVector3_s0070_c040 { float x, y, z; };
 struct FixedCellVector {
     CellInfo* mpBegin;      // +0x00
     CellInfo* mpEnd;        // +0x04
@@ -1273,7 +1273,7 @@ struct cLocalLightCellInit {
     bool mGlobal;            // +0x00
     bool mInUse;             // +0x01
     short mType;             // +0x02
-    cSPVector3_s0070_c040 mColour; // +0x04
+    Vector3 mColour; // +0x04
     float mSize;             // +0x10
     uint8_t mPad14[0x0c];    // +0x14 (alignment padding before the 16-byte member)
     uint32_t mExtra[4];      // +0x20
@@ -2035,30 +2035,7 @@ int* W5920::get()
     return p ? *p : 0;
 }
 
-// EA fast-math helpers: the ratio stays in x87 (the original kept its extended
-// intermediates) and the clamp is SSE maxss/minss (a NaN ratio becomes 1.0f).
-__forceinline float Ratio_705970(float hi, float t, float d)
-{
-    float r;
-    __asm {
-        fld   hi
-        fsub  t
-        fdiv  d
-        fstp  r
-    }
-    return r;
-}
-__forceinline float Clamp01_705970(float v)
-{
-    float one = 1.0f;
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, v
-        minss xmm0, one
-        movss v, xmm0
-    }
-    return v;
-}
+// the ratio is computed in double (x87 under /arch:SSE) and clamped with sse_helpers SseClamp01.
 
 // @ 0x00705970
 float W5970::f(int a2, float p3)
@@ -2068,11 +2045,14 @@ float W5970::f(int a2, float p3)
     if (d < 0.0f)
         return 1.0f;
     if (d == 0.0f) {
-        if (p3 < m10[0x4b])
-            return 1.0f;
-        return 0.0f;
+        float r;
+        if (m10[0x4b] > p3)
+            r = 1.0f;
+        else
+            r = 0.0f;
+        return r;
     }
-    return Clamp01_705970(Ratio_705970(m10[0x4c], p3, d));
+    return SseClamp01((float)(((double)m10[0x4c] - p3) / d));
 }
 
 // @ 0x00705a20
@@ -2882,28 +2862,24 @@ void cLightingWorld_s0070_8100::ReleaseLocalCache(void* e)
 }
 
 // @ 0x007077f0
+// eastl::vector<Vector4>::operator=.
 Vec4& Vec4::operator=(const Vec4& x)
 {
-    if (this != &x) {
-        const Vector4* first = x.mpBegin;
-        const Vector4* last = x.mpEnd;
-        const uint32_t n = (uint32_t)(last - first);
+    if (&x != this) {
+        const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            Vector4* pNewData = DoRealloc(n, first, last);
+            Vector4* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
                 EastlFree(mpBegin);
             mpBegin = pNewData;
-            mpEnd = pNewData + n;
-            mpCapacity = mpEnd;
-        } else if (n <= (uint32_t)(mpEnd - mpBegin)) {
-            CopyVec4((Vector4*)first, (Vector4*)last, mpBegin);
-            mpEnd = mpBegin + n;
+            mpCapacity = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            CopyVec4((Vector4*)x.mpBegin, (Vector4*)(x.mpBegin + (mpEnd - mpBegin)), mpBegin);
+            UninitCopyVec4((Vector4*)(x.mpBegin + (mpEnd - mpBegin)), (Vector4*)x.mpEnd, mpEnd);
         } else {
-            const Vector4* position = first + (mpEnd - mpBegin);
-            CopyVec4((Vector4*)first, (Vector4*)position, mpBegin);
-            UninitCopyVec4((Vector4*)position, (Vector4*)last, mpEnd);
-            mpEnd = mpBegin + n;
+            CopyVec4((Vector4*)x.mpBegin, (Vector4*)x.mpEnd, mpBegin);
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }
@@ -3146,32 +3122,50 @@ void* ConstructRange(void* self, void* src)
     return self;
 }
 
+// 0x0076ffd0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct CellTag_708340 {};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct CellGenIter_708340 {
+    It mIterator;
+    CellGenIter_708340() : mIterator(It()) {}
+    explicit CellGenIter_708340(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+CellGenIter_708340<CellInfo_s0070_8100*> __cdecl CellUninitCopy_708340(CellGenIter_708340<const CellInfo_s0070_8100*> first,
+                                                                     CellGenIter_708340<const CellInfo_s0070_8100*> last,
+                                                                     CellGenIter_708340<CellInfo_s0070_8100*> result, CellTag_708340 tag);
+// eastl::copy for a non-trivial forward range: element-wise assignment.
+static __forceinline CellInfo_s0070_8100* CellCopy_708340(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100* last,
+                                                          CellInfo_s0070_8100* result)
+{
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
 // @ 0x00708340
+// eastl::vector::DoAssignFromIterator for a forward range (fixed_vector storage at +0x10).
 void VecCell::assign(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100* last, int)
 {
     const uint32_t n = (uint32_t)(last - first);
-    CellInfo_s0070_8100* p = mpBegin;
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        CellInfo_s0070_8100* pNew = DoRealloc(n, first, last);
+        CellInfo_s0070_8100* const pNewData = DoRealloc(n, first, last);
         if (mpBegin && mpBegin != mpInline)
             EastlFree(mpBegin);
-        mpBegin = pNew;
-        mpCapacity = pNew + n;
-        mpEnd = pNew + n;
-        return;
+        mpBegin = pNewData;
+        mpEnd = mpCapacity = mpBegin + n;
+    } else if (n <= (uint32_t)(mpEnd - mpBegin)) {
+        CellInfo_s0070_8100* const pNewEnd = CellCopy_708340(first, last, mpBegin);
+        mpEnd = pNewEnd;
+    } else {
+        const CellInfo_s0070_8100* const position = first + (mpEnd - mpBegin);
+        CellCopy_708340(first, position, mpBegin);
+        CellTag_708340 tag;
+        const CellGenIter_708340<CellInfo_s0070_8100*> i(CellUninitCopy_708340(CellGenIter_708340<const CellInfo_s0070_8100*>(position),
+                                                                                CellGenIter_708340<const CellInfo_s0070_8100*>(last),
+                                                                                CellGenIter_708340<CellInfo_s0070_8100*>(mpEnd), tag));
+        mpEnd = i.base();
     }
-    if (n <= (uint32_t)(mpEnd - p)) {
-        for (; first != last; ++first, ++p)
-            *p = *first;
-        mpEnd = p;
-        return;
-    }
-    const CellInfo_s0070_8100* mid = first + (mpEnd - mpBegin);
-    for (; first != mid; ++first, ++p)
-        *p = *first;
-    CellInfo_s0070_8100* newEnd;
-    MoveRange5((void**)&newEnd, mid, last, mpEnd, last);
-    mpEnd = newEnd;
 }
 
 // @ 0x00708500

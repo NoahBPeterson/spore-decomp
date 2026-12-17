@@ -1732,59 +1732,151 @@ void EvChain::Notify(int a0, int a1, int a2, int a3)
   m224 = 0;
 }
 
-// @ 0x006f9520
-void FilterDesc::AssignDescA(const FilterDesc* src)
+// The +0x00 vector's copy constructor as eastl writes it: VectorBase(n, allocator) inline, then
+// mpEnd = uninitialized_copy_ptr(...) through 0x006f8710, which is uninitialized_copy_impl(generic_iterator first,
+// last, result, tag) returning a generic_iterator in a hidden slot.
+struct Tag_6f9520 {};
+template <typename It> struct GenIter {
+  It mIterator;
+  GenIter() : mIterator(It()) {}
+  explicit GenIter(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+GenIter<FilterElem28*> __cdecl UninitCopy(GenIter<const FilterElem28*> first, GenIter<const FilterElem28*> last,
+                                                       GenIter<FilterElem28*> result, Tag_6f9520 tag);
+static __forceinline FilterElem28* UninitCopyNoTag(const FilterElem28* first, const FilterElem28* last, FilterElem28* result)
 {
-  int n = src->v00.end - src->v00.begin;
-  FilterElem28* newBuf = 0;
-  if (n != 0) {
-    newBuf = (FilterElem28*)EASTL_allocate_((unsigned)(n * 0x28), "Graphics", 0, 0,
-                                            (const char*)0x013ebb38, 0xd1);
+  Tag_6f9520 tag;
+  const GenIter<FilterElem28*> i(UninitCopy(GenIter<const FilterElem28*>(first), GenIter<const FilterElem28*>(last),
+                                                         GenIter<FilterElem28*>(result), tag));
+  return i.base();
+}
+void* EASTL_allocate_aligned(unsigned n, unsigned alignment, unsigned offset, int flags);
+struct GfxAlloc {
+  void* allocate(unsigned n, int flags = 0)
+  {
+    return EASTL_allocate_(n, "Graphics", flags, 0,
+                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
-  v00.begin = newBuf;
-  v00.end = newBuf;
-  v00.cap = newBuf + n;
-  void* endSlot = v00.end;
-  CopyFilterRange_s006f_9250(&endSlot, src->v00.begin, src->v00.end, newBuf, (void*)src);
-  v00.end = static_cast<FilterElem28*>(endSlot);
+  void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0) { return EASTL_allocate_aligned(n, alignment, offset, flags); }
+};
+static __forceinline void* allocate_memory(GfxAlloc& a, unsigned n, unsigned alignment, unsigned alignmentOffset)
+{
+  if (alignment <= 8)
+    return a.allocate(n);
+  return a.allocate(n, alignment, alignmentOffset);
+}
+struct VecBase_6f9520 {
+  FilterElem28* mpBegin;
+  FilterElem28* mpEnd;
+  FilterElem28* mpCapacity;
+  VecBase_6f9520(unsigned n)
+  {
+    GfxAlloc a;
+    mpBegin = n ? (FilterElem28*)allocate_memory(a, n * sizeof(FilterElem28), 4, 0) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+  }
+  ~VecBase_6f9520()
+  {
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
+};
+struct Vec : VecBase_6f9520 {
+  Vec(const Vec& x);
+};
+// @ 0x006f9520
+Vec::Vec(const Vec& x)
+  : VecBase_6f9520((unsigned)(x.mpEnd - x.mpBegin))
+{
+  mpEnd = UninitCopyNoTag(x.mpBegin, x.mpEnd, mpBegin);
 }
 
-// @ 0x006f95e0
-void FilterDesc::AssignDescB(const FilterDesc* src)
+// The 0x78-byte filter descriptor's copy constructor as the compiler generated it: member-wise copy of six eastl
+// vectors. Each vector's copy constructor runs VectorBase(n, allocator) (out of line; the 8-byte ones are one folded
+// function at 0x00799d00, the 4-byte one 0x004aa350), then mpEnd = uninitialized_copy_ptr(...): through a
+// generic_iterator-typed uninitialized_copy_impl for the non-trivial elements, memmove for the trivial ones.
+// Retail sets no EH state between a member vector's base and its element copy, so the two out-of-line copies are
+// declared throw() here.
+struct FDAlloc { uint32_t mWords[2]; };
+struct FDTag {};
+template <typename It> struct FDGenIter {
+  It mIterator;
+  FDGenIter() : mIterator(It()) {}
+  explicit FDGenIter(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+struct FDElemA { uint32_t a, b; FDElemA(const FDElemA&); };   // copied by 0x0076ffd0
+struct FDElemB { uint32_t a, b; FDElemB(const FDElemB&); };   // copied by 0x00714bc0
+struct FDElem4 { uint32_t a; };
+struct FDElem8 { uint32_t a, b; };
+FDGenIter<FDElemA*> __cdecl FDUninitCopyA(FDGenIter<const FDElemA*> first, FDGenIter<const FDElemA*> last,
+                                                             FDGenIter<FDElemA*> result, FDTag tag) throw();
+FDGenIter<FDElemB*> __cdecl FDUninitCopyB(FDGenIter<const FDElemB*> first, FDGenIter<const FDElemB*> last,
+                                                             FDGenIter<FDElemB*> result, FDTag tag) throw();
+static __forceinline FDElemA* FDUninitCopyPtr(const FDElemA* first, const FDElemA* last, FDElemA* result)
 {
-  AssignDescA(src);                                     // +0x00 vector<FilterElem28>
-
-  {                                                     // +0x14 vector<8-byte>
-    int n = (int)((char*)src->v14.end - (char*)src->v14.begin) >> 3;
-    v14.Init(n, src->v14.alloc);
-    void* endSlot = 0;
-    copy8(&endSlot, src->v14.begin, src->v14.end, v14.begin, endSlot);
-    v14.end = endSlot;
+  FDTag tag;
+  const FDGenIter<FDElemA*> i(FDUninitCopyA(FDGenIter<const FDElemA*>(first), FDGenIter<const FDElemA*>(last),
+                                                                 FDGenIter<FDElemA*>(result), tag));
+  return i.base();
+}
+static __forceinline FDElemB* FDUninitCopyPtr(const FDElemB* first, const FDElemB* last, FDElemB* result)
+{
+  FDTag tag;
+  const FDGenIter<FDElemB*> i(FDUninitCopyB(FDGenIter<const FDElemB*>(first), FDGenIter<const FDElemB*>(last),
+                                                                 FDGenIter<FDElemB*>(result), tag));
+  return i.base();
+}
+extern "C" void* __cdecl FDMemmove(void* dest, const void* src, size_t n);   // 0x011e0744 (memmove thunk)
+template <typename T> static __forceinline T* FDCopyTrivial(const T* first, const T* last, T* result)
+{
+  return (T*)FDMemmove(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+}
+template <typename T> static __forceinline FDGenIter<T*> FDUninitCopyTriv(FDGenIter<const T*> first, FDGenIter<const T*> last, FDGenIter<T*> result)
+{
+  return FDGenIter<T*>(FDCopyTrivial(first.base(), last.base(), result.base()));
+}
+template <typename T> static __forceinline T* FDUninitCopyPtr(const T* first, const T* last, T* result)   // trivial: memmove
+{
+  const FDGenIter<T*> i(FDUninitCopyTriv(FDGenIter<const T*>(first), FDGenIter<const T*>(last), FDGenIter<T*>(result)));
+  return i.base();
+}
+template <typename T> struct FDVecBase {
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  FDAlloc mAllocator;
+  FDVecBase(unsigned n, const FDAlloc& allocator);
+  ~FDVecBase();
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+template <typename T> struct FDVec : FDVecBase<T> {
+  __forceinline FDVec(const FDVec& x)
+    : FDVecBase<T>(x.size(), x.mAllocator)
+  {
+    this->mpEnd = FDUninitCopyPtr(x.mpBegin, x.mpEnd, this->mpBegin);
   }
-  {                                                     // +0x28 vector<4-byte>
-    int n = (int)((char*)src->v28.end - (char*)src->v28.begin) >> 2;
-    v28.Init(n, src->v28.alloc);
-    int bytes = (int)((char*)src->v28.end - (char*)src->v28.begin);
-    memmove(v28.begin, src->v28.begin, bytes);
-    v28.end = (char*)v28.begin + bytes;
-  }
-  {                                                     // +0x3c vector<12-byte>
-    v3c.Assign(src->v3c);
-  }
-  {                                                     // +0x50 vector<8-byte>
-    int n = (int)((char*)src->v50.end - (char*)src->v50.begin) >> 3;
-    v50.Init(n, src->v50.alloc);
-    void* endSlot = 0;
-    CopyElems8f(&endSlot, src->v50.begin, src->v50.end, v50.begin, endSlot);
-    v50.end = endSlot;
-  }
-  {                                                     // +0x64 vector<8-byte>
-    int n = (int)((char*)src->v64.end - (char*)src->v64.begin) >> 3;
-    v64.Init(n, src->v64.alloc);
-    int bytes = (int)((char*)src->v64.end - (char*)src->v64.begin);
-    memmove(v64.begin, src->v64.begin, bytes);
-    v64.end = (char*)v64.begin + bytes;
-  }
+  ~FDVec();
+};
+struct FDVec28 { FilterElem28* mpBegin; FilterElem28* mpEnd; FilterElem28* mpCapacity; FDAlloc mAllocator;
+                        FDVec28(const FDVec28& x); ~FDVec28(); };   // 0x006f9520
+struct FDVec12 { void* mpBegin; void* mpEnd; void* mpCapacity; FDAlloc mAllocator;
+                        FDVec12(const FDVec12& x); ~FDVec12(); };   // 0x006f50f0
+struct FilterDescCopy {
+  FDVec28 v00;                  // +0x00
+  FDVec<FDElemA> v14;    // +0x14
+  FDVec<FDElem4> v28;    // +0x28
+  FDVec12 v3c;                  // +0x3c
+  FDVec<FDElemB> v50;    // +0x50
+  FDVec<FDElem8> v64;    // +0x64
+  FilterDescCopy(const FilterDescCopy& o);
+};
+// @ 0x006f95e0
+FilterDescCopy::FilterDescCopy(const FilterDescCopy& o)
+  : v00(o.v00), v14(o.v14), v28(o.v28), v3c(o.v3c), v50(o.v50), v64(o.v64)
+{
 }
 
 // @ 0x006f9730

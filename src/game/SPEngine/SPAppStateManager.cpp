@@ -654,32 +654,28 @@ void cStateFlag2Command::Execute(cArguments& args)
     ((cAppStateManager*)mpState)->mOnExit = true;
 }
 
+struct Key_7e1950 { uint32_t a; uint32_t b; };
+static __forceinline unsigned Hash_7e1950(Key_7e1950 k) { return k.a ^ k.b; }
 // @ 0x007e1950
 void HashTable::rehash(int n)
 {
-    unsigned size = n * 4;
-    char* p = (char*)EAlloc6((int)(size + 4), "App", 0, 0, kEaStlAllocH, 0xd1);
-    EAllocAndZero(p, 0, size);
-    *(uint32_t*)(p + size) = 0xffffffff;
-    unsigned i = 0;
-    if (mnBucketCount != 0) {
-        do {
-            char* link = (char*)mpBuckets + i * 4;
-            char* node = *(char**)link;
-            while (node) {
-                unsigned h = (*(uint32_t*)(node + 4) ^ *(uint32_t*)node) % n;
-                *(char**)link = *(char**)(node + 0xc);
-                *(char**)(node + 0xc) = *(char**)(p + h * 4);
-                *(char**)(p + h * 4) = node;
-                node = *(char**)link;
-            }
-            ++i;
-        } while (i < (unsigned)mnBucketCount);
+    // eastl hashtable::DoRehash: DoAllocateBuckets (n + 1 slots, cleared, ~0 end sentinel), relink, free the old array.
+    char** const pNewBucketArray = (char**)EAlloc6((int)((n + 1) * sizeof(void*)), "App", 0, 0, kEaStlAllocH, 0xd1);
+    EAllocAndZero(pNewBucketArray, 0, n * sizeof(void*));
+    pNewBucketArray[n] = (char*)~0u;
+    for (unsigned i = 0; i < (unsigned)mnBucketCount; ++i) {
+        char* node;
+        while ((node = ((char**)mpBuckets)[i]) != 0) {
+            const unsigned h = Hash_7e1950(*(const Key_7e1950*)node) % (unsigned)n;
+            ((char**)mpBuckets)[i] = *(char**)(node + 0xc);
+            *(char**)(node + 0xc) = pNewBucketArray[h];
+            pNewBucketArray[h] = node;
+        }
     }
-    if (mnBucketCount > 1)
+    if ((unsigned)mnBucketCount > 1)
         EASTL_allocator_deallocate(mpBuckets);
-    mpBuckets = (int*)p;
     mnBucketCount = n;
+    mpBuckets = (int*)pNewBucketArray;
 }
 
 // @ 0x007e1a10
@@ -1389,8 +1385,7 @@ void __fastcall FUN_007e44c0(cAppStateCmd* self, void* dummy, cArguments* args)
     (void)dummy;
     const char* const* av = args->MainArguments(1);
     BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
-    m->field30 = 0xcef220dd;
-    m->field30 += args->HasFlag("noStop") ? 1 : 0;
+    m->field30 = args->HasFlag("noStop") ? 0xcef220deu : 0xcef220ddu;
     SetMessageString8(m, 0, av[0]);
     ((cAppStateManagerOps*)self->mpState)->AddActionView(args, (RefObj*)m);
 }

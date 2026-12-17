@@ -113,11 +113,9 @@ long __stdcall FUN_006bb9b0(void* pThis, unsigned arg1, unsigned x, unsigned y, 
 {
     char* self = (char*)pThis;
     if (self[0xc] != 0) {
-        Win32Point pt;
-        pt.x = (long)x;
         *pOut = 1;
+        Win32Point pt = { (long)x, (long)y };
         void* h = *(void**)(self + 8);
-        pt.y = (long)y;
         ScreenToClient(h, &pt);
         unsigned short r = (unsigned short)SendMessageA(h, 0xd7, 0,
             (long)(((unsigned)(unsigned short)pt.y << 16) | (unsigned short)pt.x));

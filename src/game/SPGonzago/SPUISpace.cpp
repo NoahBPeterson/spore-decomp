@@ -58,6 +58,7 @@ using SP::cGameTimeManager;
 #include "SP/GonzagoSystems.h"
 using SP::cViewer;
 #include "SP/cObstacleManager.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef ObstacleMultimap::InsertResult InsertResult;
 void operator delete[](void*);  // 0x00f47380
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
@@ -2055,13 +2056,21 @@ struct ToolSet_s0107_a510 {
     ToolIter_s0107_a510   end() { return ToolIter_s0107_a510(mpBucketArray + mnBucketCount); }
 };
 
-class cToolWidget {
-public:
+struct ToolWidgetBase {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
     virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
     virtual bool IsToolShown(cToolItem_s0107_a510* item);   // 0x38
 
+    uint8_t pad04[8];
+};
+struct ToolMessageHandler {
+    virtual bool HandleMessage(uint32_t id, void* message); // 0x0107a6b0
+};
+
+class cToolWidget : public ToolWidgetBase, public ToolMessageHandler {
+public:
+    virtual bool HandleMessage(uint32_t id, void* message);
     void FUN_0107a510();
     __declspec(noinline) void FUN_0107a5b0();
     void FUN_0107a6b0();
@@ -2070,7 +2079,7 @@ public:
     void FUN_0107a070(cToolItem_s0107_a510* item);       // add the tool's button
     void FUN_01077ce0(cToolItem_s0107_a510* item);       // remove the tool's button
 
-    uint8_t  pad004[0x90 - 4];                           // +0x004 .. +0x08f
+    uint8_t  pad010[0x90 - 0x10];                        // +0x010 .. +0x08f
     int32_t  mField90;                                   // +0x090
     uint8_t  pad094[0xe8 - 0x94];                        // +0x094 .. +0x0e7
     bool     mFlagE8;                                    // +0x0e8
@@ -3391,7 +3400,6 @@ struct Key_s0107_0290 {
     uint32_t a, b, c;
 };
 Key_s0107_0290 gNullKey;                                    // 0x016e224c
-struct Vec3_s0107_0290 { float x, y, z; };
 struct Matrix3_s0107_0290 {
     float m[9];
     Matrix3_s0107_0290() {}
@@ -3403,17 +3411,17 @@ struct Matrix3_s0107_0290 {
         m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
     }
 };
-extern const Vec3_s0107_0290 kSavedGamePos;                        // 0x016e2824
+extern const RwVector3 kSavedGamePos;                        // 0x016e2824
 extern const Matrix3_s0107_0290 kSavedGameRot;                     // 0x016e2800
 struct cSavedGameRec {
     uint16_t mFlags;                                    // +0x00
     uint16_t mCount;                                    // +0x02
-    Vec3_s0107_0290 mPos;                                          // +0x04
+    RwVector3 mPos;                                          // +0x04
     float mW;                                           // +0x10
     Matrix3_s0107_0290 mRot;                                       // +0x14
     // The matrix arrives by reference; retail copies it into a local temporary first (the class has
     // a user copy constructor) and then bit-copies that temporary into the record.
-    cSavedGameRec(const Vec3_s0107_0290& pos, const Matrix3_s0107_0290& rot)
+    cSavedGameRec(const RwVector3& pos, const Matrix3_s0107_0290& rot)
         : mFlags(0), mCount(0), mPos(pos), mW(kOne) { mRot = rot; }
 };
 struct cProperty {
@@ -3483,7 +3491,7 @@ struct cPlanet_s0107_0290 {
 };
 cPlanet_s0107_0290* GetPlayerHomePlanet();                         // 0x01021370
 struct cCivData_s0107_0290 {
-    Vec3_s0107_0290* GetCities();                                  // 0x005c65e0
+    RwVector3* GetCities();                                  // 0x005c65e0
 };
 struct cSPUISpace_s0107_0290 {
     char pad0[0x308];
@@ -12788,8 +12796,24 @@ void UISpace::SetSelection(uint value)
 }
 
 // @ 0x0107ab40
-void __cdecl FUN_0107ab40()
+bool SP::cToolWidget::HandleMessage(uint32_t id, void* message)
 {
+    bool handled = true;
+    cToolItem_s0107_a510* item = static_cast<cToolItem_s0107_a510*>(message);
+    switch (id) {
+    case 0x61dae5c:
+        if (IsToolShown(item))
+            FUN_0107a070(item);
+        break;
+    case 0x61dae65:
+        if (IsToolShown(item))
+            FUN_01077ce0(item);
+        break;
+    default:
+        handled = ToolMessageHandler::HandleMessage(id, message);
+        break;
+    }
+    return handled;
 }
 
 // @ 0x0107abb0

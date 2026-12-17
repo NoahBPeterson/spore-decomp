@@ -476,7 +476,7 @@ public:
     void RecycleEffectsBuffers();
     void* GetLazyBuffer();
     void GetBakeBuffer(unsigned int* out, int index);
-    void UpdateManagers(unsigned int param1, float param2);
+    void UpdateManagers(float param1, float param2);   // SP::cGraphicsSystem::UpdateManagers(float, float)
     void RecycleBakingRTTs(unsigned int param1, unsigned int param2);
     void ReleaseRTT(void*& texture, const RectID& rect);
     void InitBufferTexture(int index);
@@ -916,8 +916,16 @@ void cGraphicsSystemView::RecycleEffectsBuffers()
     }
 }
 
+struct ILightMgr_7a4d90 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void Update(int ms); };
+struct IMgr5_7a4d90 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void Update(); };
+struct IModelMgr_7a4d90 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void Update(float a, float b); };
 // @ 0x007a4d90
-void cGraphicsSystemView::UpdateManagers(unsigned int param1, float param2)
+void cGraphicsSystemView::UpdateManagers(float param1, float param2)
 {
     bool flag = *(int*)(*(int*)((char*)sAppProperties + 0x3c) + 0x130) != 0;
     if (mDebugFlushState != (unsigned char)flag) {
@@ -927,26 +935,14 @@ void cGraphicsSystemView::UpdateManagers(unsigned int param1, float param2)
         SP::FlushCache(9);
         SP::FlushCache(10);
     }
-    char* const light = (char*)mLightingManager;
-    if (light != 0) {
-        void** const vt = *(void***)light;
-        ((void(__thiscall*)(char*, int))vt[5])(light, SseRoundToInt(param2 * 1000.0f));   // retail rounds (cvtss2si), not truncates
-    }
-    char* const tex = (char*)mTextureManager;
-    if (tex != 0) {
-        void** const vt = *(void***)tex;
-        ((void(__thiscall*)(char*))vt[5])(tex);
-    }
-    char* const mat = (char*)mMaterialManager;
-    if (mat != 0) {
-        void** const vt = *(void***)mat;
-        ((void(__thiscall*)(char*))vt[5])(mat);
-    }
-    char* const mod = (char*)mModelManager;
-    if (mod != 0) {
-        void** const vt = *(void***)mod;
-        ((void(__thiscall*)(char*, unsigned int, float))vt[14])(mod, param1, param2);
-    }
+    if (mLightingManager)
+        ((ILightMgr_7a4d90*)mLightingManager)->Update(SseRoundToInt(param2 * 1000.0f));   // retail rounds (cvtss2si), not truncates
+    if (mTextureManager)
+        ((IMgr5_7a4d90*)mTextureManager)->Update();
+    if (mMaterialManager)
+        ((IMgr5_7a4d90*)mMaterialManager)->Update();
+    if (mModelManager)
+        ((IModelMgr_7a4d90*)mModelManager)->Update(param1, param2);
 }
 
 // @ 0x007a4e40

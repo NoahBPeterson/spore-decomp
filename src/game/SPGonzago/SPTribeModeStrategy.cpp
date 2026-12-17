@@ -55,6 +55,7 @@ using SP::cPropertyList;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cVec3;
 struct DirtyStateKey;
 struct Node00eb6280;
@@ -513,10 +514,9 @@ virtual void v6();
     virtual void SendMsg_20();      // 0x20
     uint32_t pad[0x25];             // +0x24..+0x97  (vptr 4 + 0x94 = 0x98)
 };
-struct cSPVector3_s00cd_5550 { float x, y, z; };
 extern unsigned char g_vt14774c4_s00cd_5550;      // 0x014774c4 element vtable
-extern "C" const cSPVector3_s00cd_5550 g_v3_169b360;  // 0x0169b360
-extern "C" const cSPVector3_s00cd_5550 g_v3_169b36c;  // 0x0169b36c
+extern "C" const RwVector3 g_v3_169b360;  // 0x0169b360
+extern "C" const RwVector3 g_v3_169b36c;  // 0x0169b36c
 void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d);  // 0x00571db0
 void* PropertyManager();                             // 0x0067de30
 void* GonzagoModelWorld();                           // 0x00b3d520
@@ -550,7 +550,7 @@ public:
     bool Serialize(Stream* s);                          // 0x00692900
 };
 void* FUN_00ac79d0(void* self);                      // 0x00ac79d0
-void  SP_NormalizedSafe(cSPVector3_s00cd_5550* out, const cSPVector3_s00cd_5550* in); // 0x00449c20
+void  SP_NormalizedSafe(RwVector3* out, const RwVector3* in); // 0x00449c20
 void* SP_QuaternionToMatrix(void* out, const void* q); // 0x004a9b40
 void* SP_EffectsManager();                           // 0x0067ddd0
 struct cHintMgr;
@@ -678,7 +678,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual cSPVector3_s00cd_5550* GetPos();            // +0x2c
+    virtual RwVector3* GetPos();            // +0x2c
     virtual float*      GetQuat();           // +0x30
 };
 struct LeaderObj { unsigned char mPad00[0xc0]; LeaderSub mSub; };   // sub-object at +0xc0
@@ -700,7 +700,7 @@ virtual void v28();
 virtual void v2c();
 virtual void v30();
 virtual void v34();
-    virtual void Apply(cSPVector3_s00cd_5550* v);       // +0x38
+    virtual void Apply(RwVector3* v);       // +0x38
 };
 struct FxObj {
     unsigned char mPad00[0x34];
@@ -5624,7 +5624,7 @@ int cTribeModeStrategy::F_cd5750()
 }
 
 // @ 0x00cd5810
-void* SP_FindClosest(const TribeVec* v, const cSPVector3_s00cd_5550* pos, TribePred pred)
+void* SP_FindClosest(const TribeVec* v, const RwVector3* pos, TribePred pred)
 {
     void* pBest = 0;
     float fBest = 3.402823466e38f;
@@ -5634,7 +5634,7 @@ void* SP_FindClosest(const TribeVec* v, const cSPVector3_s00cd_5550* pos, TribeP
         void* pNoun = *(void**)pCur;
         if (pred(pNoun)) {
             void* sub = (unsigned char*)pNoun + 0x120;
-            cSPVector3_s00cd_5550* pNounPos = ((cSPVector3_s00cd_5550* (__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
+            RwVector3* pNounPos = ((RwVector3* (__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
             float fY = pNounPos->y - pos->y;
             float fX = pNounPos->x - pos->x;
             float fZ = pNounPos->z - pos->z;
@@ -5754,7 +5754,7 @@ void FUN_00cd5b80()
     if (!leader)
         return;
     LeaderSub* leaderSub = &((LeaderObj*)leader)->mSub;
-    cSPVector3_s00cd_5550 pos = *leaderSub->GetPos();
+    RwVector3 pos = *leaderSub->GetPos();
     float* qp = leaderSub->GetQuat();
     float q[4];
     q[0] = qp[0]; q[1] = qp[1]; q[2] = qp[2]; q[3] = qp[3];
@@ -5777,7 +5777,7 @@ void FUN_00cd5b80()
             if (obj) {
                 float ox = tbl[-1];
                 float oy = tbl[0];
-                cSPVector3_s00cd_5550 v;
+                RwVector3 v;
                 v.x = oy * (v2[0] * scale) + (ox * (v1[0] * scale) + pos.x);
                 v.y = oy * (v2[1] * scale) + (ox * (v1[1] * scale) + pos.y);
                 v.z = oy * (v2[2] * scale) + (ox * (v1[2] * scale) + pos.z);
@@ -6046,7 +6046,7 @@ void cTribeModeStrategy::F_cd6390(unsigned char enable)
     float qw = q[0x14 / 4];
     unsigned char* tmp = (unsigned char*)base;   // keep base live
     (void)tmp;
-    cSPVector3_s00cd_5550 in, out;
+    RwVector3 in, out;
     in.x = px; in.y = py; in.z = pz;
     in.z = qw;
     SP_NormalizedSafe(&out, &in);

@@ -27,6 +27,7 @@
 #include "SPEngine/RefPtr.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::AutoRefCount;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct CtrlObj;
@@ -132,12 +133,11 @@ struct cModelInstance {
     void SetWeight(int a, int b, float c);
 };
 bool __cdecl LineClip(const void*, const void*, int, int);  // 0x006989d0
-struct cSPVector3_s0074_3b20 { float x, y, z; };
 struct cSPMatrix3_s0074_3b20 { float m[9]; };
 struct cSPTransform_s0074_3b20 {
     uint16_t   mFlags;         // +0x00
     uint16_t   mModCount;      // +0x02
-    cSPVector3_s0074_3b20 mTranslation;   // +0x04
+    Vector3 mTranslation;   // +0x04
     float      mScale;         // +0x10
     cSPMatrix3_s0074_3b20 mRotation;      // +0x14
     float      mMatrix30;      // +0x38
@@ -224,7 +224,11 @@ Elem28::Elem28(const Elem28& o) {
     m18 = o.m18;
 }
 struct Pair8 { uint32_t val; float key; };
-struct cOccluder6 { float a, b, c, d, e, f; };
+struct cOccluder6 {
+    float a, b, c, d, e, f;
+    cOccluder6() {}
+    cOccluder6(const cOccluder6& x) : a(x.a), b(x.b), c(x.c), d(x.d), e(x.e), f(x.f) {}
+};
 struct ResInfo { char pad[8]; uint32_t field8; uint32_t fieldC; uint32_t field10; };
 struct ResHolder { ResInfo* Get(); };
 // ---- items of slice s00743b20 end
@@ -2232,7 +2236,6 @@ struct MW6 {
 
 // ---- items of slice s007507e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vec3_s0075_07e0 { float x, y, z; };
 }
 namespace SP {
 struct Matrix3 {
@@ -2244,7 +2247,7 @@ namespace SP {
 struct cSPTransform {                                   // 0x38 bytes
     uint16_t mFlags;                                    // +0x00
     uint16_t mFlags2;                                   // +0x02
-    Vec3_s0075_07e0     mOffset;                                   // +0x04
+    Vector3     mOffset;                                   // +0x04
     float    mScale;                                    // +0x10
     Matrix3  mRotation;                                 // +0x14
     cSPTransform& operator=(const cSPTransform& o);     // 0x00537dc0
@@ -2351,13 +2354,13 @@ struct ModelPtrVector {                                 // eastl::vector<cMWMode
 namespace SP {
 struct cOccluderSlot {                                  // spstl::slot_vector entry (0x14 bytes)
     uint32_t mFlags;                                    // bit 31: free
-    Vec3_s0075_07e0 mCenter;
+    Vector3 mCenter;
     float mRadius;
 };
 }
 namespace SP {
 struct cOccluder {
-    Vec3_s0075_07e0 mDir;
+    Vector3 mDir;
     float mDistance;    // distance from the camera times cos(half angle)
     float mSinAngle;
     float mCosAngle;
@@ -2407,7 +2410,7 @@ int __cdecl FUN_00745660(cOccluderSlot* first, cOccluderSlot* last, uint32_t fra
 namespace SP {
 struct cFrustumCull_s0075_07e0 {
     void FUN_006ffa80(float f);                         // 0x006ffa80
-    uint8_t TestSphere(const Vec3_s0075_07e0* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
+    uint8_t TestSphere(const Vector3* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
 };
 }
 namespace SP {
@@ -2462,7 +2465,7 @@ namespace SP {
 extern "C" uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
 }
 namespace SP {
-extern Vec3_s0075_07e0 g_ZeroVector;                               // 0x0162eb0c
+extern Vector3 g_ZeroVector;                               // 0x0162eb0c
 }
 namespace SP {
 extern Matrix3 g_IdentityMatrix;                        // 0x0162ec4c
@@ -3333,12 +3336,12 @@ uint32_t BoxDistSq(const float* p, float radius, const float* box)
 }
 
 // @ 0x00744050
-void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* p2, const cSPTransform_s0074_3b20* t, int a, int b)
+void TransformTwo(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, int a, int b)
 {
-    cSPVector3_s0074_3b20 r1, r2;
+    Vector3 r1, r2;
     {
-        const cSPVector3_s0074_3b20* p = p1;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p1;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3356,8 +3359,8 @@ void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* 
         }
     }
     {
-        const cSPVector3_s0074_3b20* p = p2;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p2;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3378,12 +3381,12 @@ void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* 
 }
 
 // @ 0x007442c0
-bool TransformTwoOffset(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* p2, const cSPTransform_s0074_3b20* t, cSPVector3_s0074_3b20 a, cSPVector3_s0074_3b20 b, int flag, float pad)
+bool TransformTwoOffset(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, Vector3 a, Vector3 b, int flag, float pad)
 {
-    cSPVector3_s0074_3b20 r2, r1;
+    Vector3 r2, r1;
     {
-        const cSPVector3_s0074_3b20* p = p1;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p1;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3401,8 +3404,8 @@ bool TransformTwoOffset(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_
         }
     }
     {
-        const cSPVector3_s0074_3b20* p = p2;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p2;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -5298,35 +5301,54 @@ void Stub00747920::F()
     }
 }
 
-// @ 0x00747980
-void FUN_00747980(int* d, int* entry)
-{
-    RCObj* o = (RCObj*)entry[1];
-    if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
-    if (d[1] <= (int)((unsigned)(d[9] - *d) >> 2) + 1)
-        DequeInsert(d, 0, 1, 1);
-    void* blk = operator_new(0xe0, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    *(void**)(d[9] + 4) = blk;
-    int* slot = (int*)d[6];
-    if (slot) {
-        RCObj* o2 = (RCObj*)entry[1];
-        slot[0] = entry[0];
-        slot[1] = (int)o2;
-        if (o2) (*(void(__thiscall**)(RCObj*))(*(void**)o2))(o2);
-        slot[2] = entry[2];
-        slot[3] = entry[3];
-        slot[4] = entry[4];
-        slot[5] = entry[5];
-        slot[6] = entry[6];
+// eastl::deque<LoadQueueEntry, 8>: the entry holds an intrusive reference at +4 (AddRef slot 0, Release slot 1)
+struct LQRef {
+    RCObj* mp;
+    LQRef(const LQRef& x) : mp(x.mp) { if (mp) mp->s0(); }
+    ~LQRef() { if (mp) mp->s1(); }
+};
+struct LQEntry {
+    int   mKey;
+    LQRef mObj;
+    int   m08, m0C, m10, m14, m18;
+};
+struct LQDeque {
+    LQEntry** mpPtrArray;
+    unsigned  mnPtrArraySize;
+    struct Iterator {
+        LQEntry*  mpCurrent;
+        LQEntry*  mpBegin;
+        LQEntry*  mpEnd;
+        LQEntry** mpCurrentArrayPtr;
+        void SetSubarray(LQEntry** pCurrentArrayPtr)
+        {
+            mpCurrentArrayPtr = pCurrentArrayPtr;
+            mpBegin = *pCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+        }
+    };
+    Iterator mItBegin;
+    Iterator mItEnd;
+    void DoReallocPtrArray(unsigned nAdditionalCapacity, int allocationSide);   // 0x007457a0
+    LQEntry* DoAllocateSubarray()
+    {
+        return (LQEntry*)operator_new(8 * sizeof(LQEntry), "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
-    int m = d[9];
-    d[9] = m + 4;
-    int nb = *(int*)(m + 4);
-    d[7] = nb;
-    d[8] = nb + 0xe0;
-    d[6] = d[7];
-    RelObj(o);
+    void DoFreeSubarray(LQEntry* p);
+    void DoPushBack(const LQEntry& value);
+};
+
+// @ 0x00747980 ?DoPushBack@LQDeque@@QAEXABULQEntry@@@Z
+void LQDeque::DoPushBack(const LQEntry& value)
+{
+    LQEntry valueSaved(value);
+    if ((int)((mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1) >= (int)mnPtrArraySize)
+        DoReallocPtrArray(1, 1);
+    mItEnd.mpCurrentArrayPtr[1] = DoAllocateSubarray();
+    ::new ((void*)mItEnd.mpCurrent) LQEntry(valueSaved);
+    mItEnd.SetSubarray(mItEnd.mpCurrentArrayPtr + 1);
+    mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 
 // 0x00747ac0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00747ac0/s00747ac0.cpp
@@ -5344,55 +5366,78 @@ Rec38* Rec38Stub::F(Rec38* src)
     return dst;
 }
 
+// ModelInfo as the copy loop sees it: id, two words, a 4-float sub-object, then a 3x3 matrix whose rows
+// are assigned from by-value temporaries.
+struct ModelInfoRow3 {
+    float x, y, z;
+    ModelInfoRow3() {}
+    ModelInfoRow3(float a, float b, float c) : x(a), y(b), z(c) {}
+    ModelInfoRow3 Get() const { return ModelInfoRow3(x, y, z); }
+};
+struct ModelInfoMat3 {
+    ModelInfoRow3 r0, r1, r2;
+    ModelInfoMat3(const ModelInfoMat3& o) { r0 = o.r0.Get(); r1 = o.r1.Get(); r2 = o.r2.Get(); }
+};
+struct ModelInfoElem {
+    uint32_t id;
+    unsigned short a, b;
+    struct Q4 { float x, y, z, w; Q4(const Q4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} } q;
+    ModelInfoMat3 rot;
+};
+inline void* operator new(unsigned int, ModelInfoElem* p) { return p; }
+
+// eastl::generic_iterator<ModelInfoElem*> (by value; returned through a hidden pointer)
+struct ModelInfoIter {
+    ModelInfoElem* mIterator;
+    explicit ModelInfoIter(ModelInfoElem* p) : mIterator(p) {}
+    ModelInfoIter(const ModelInfoIter& x) : mIterator(x.mIterator) {}
+    ModelInfoElem& operator*() const { return *mIterator; }
+    ModelInfoIter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const ModelInfoIter& a, const ModelInfoIter& b) { return a.mIterator != b.mIterator; }
+struct ModelInfoNotTrivialTag {};
+
 // @ 0x00747b70
-extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst) throw(...)
+extern "C" ModelInfoIter FUN_00747b70(ModelInfoIter first, ModelInfoIter last, ModelInfoIter dest, ModelInfoNotTrivialTag) throw(...)
 {
-    res->cur = (int)dst;
-    if (first != last) {
-        for (; first != last; first += 1, dst += 1) {
-            if (dst) {
-                dst->key = first->key;
-                RCObj* o = first->obj;
-                if (o != dst->obj) {
-                    if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
-                    dst->obj = o;
-                    if (dst->obj) RelObj(dst->obj);
-                }
-                dst->a = first->a;
-                dst->b = first->b;
-                dst->d = first->d;
-                dst->e = first->e;
-                dst->f = first->f;
-                dst->g = first->g;
-                dst->h = first->h;
-                dst->i = first->i;
-                dst->j = first->j;
-                dst->k = first->k;
-                dst->l = first->l;
-                dst->m = first->m;
-            }
-        }
-        res->cur = (int)dst;
-    }
+    ModelInfoIter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) ModelInfoElem(*first);
+    return currentDest;
 }
 
-// @ 0x00747c90
-extern "C" void* FUN_00747c90(E3C* dst, int n, E3C* value) throw(...)
-{
-    // the original only computes eax after the n>0 test, so an n==0 call returns
-    // the caller's incoming eax unchanged
-    uint32_t entryEax;
-    __asm { mov entryEax, eax }
-    if ((uint32_t)n == 0)
-        return (void*)entryEax;
-    Plain3C74* d = (Plain3C74*)dst;
-    Plain3C74* v = (Plain3C74*)value;
-    for (uint32_t i = (uint32_t)n; i != 0; --i, ++d) {
-        if (d == 0) break;
-        *d = *v;
+// eastl::uninitialized_fill_n_impl for a 0x3c-byte element: the copy ctor copies a Vec4 member
+// field by field (fld/fstp) and rebuilds three Vec3 members through temporaries (movss into a
+// stack temp, then dword moves), which also sets cl's +0x10 cursor bias.
+struct Vec3_747c90 {
+    float x, y, z;
+    Vec3_747c90() {}
+    Vec3_747c90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct Vec4_747c90 {
+    float x, y, z, w;
+    Vec4_747c90(const Vec4_747c90& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct Elem3C_747c90 {
+    uint32_t key;
+    unsigned short a, b;
+    Vec4_747c90 q;
+    Vec3_747c90 v0, v1, v2;
+    __forceinline Elem3C_747c90(const Elem3C_747c90& o)
+        : key(o.key), a(o.a), b(o.b), q(o.q)
+    {
+        v0 = Vec3_747c90(o.v0.x, o.v0.y, o.v0.z);
+        v1 = Vec3_747c90(o.v1.x, o.v1.y, o.v1.z);
+        v2 = Vec3_747c90(o.v2.x, o.v2.y, o.v2.z);
     }
-    // the original keeps the cursor pre-biased by +0x10 and hands it back in eax
-    return (char*)d + 0x10;
+};
+
+// @ 0x00747c90
+extern "C" void FUN_00747c90(Elem3C_747c90* dst, unsigned n, const Elem3C_747c90* value)
+{
+    Elem3C_747c90* currentDest = dst;
+    for (; n > 0; --n, ++currentDest)
+        ::new(&*currentDest) Elem3C_747c90(*value);
 }
 
 // @ 0x00747eb0
@@ -5481,133 +5526,89 @@ void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x00748170
-extern "C" void FUN_00748170(int* first, int* last, int* dst) throw(...)
+extern "C" ModelInfoElem* FUN_00748170(ModelInfoElem* first, ModelInfoElem* last, ModelInfoElem* dst) throw(...)
 {
-    for (; first != last; first += 0xf, dst += 0xf) {
-        if (dst) {
-            dst[0] = first[0];
-            *(short*)(dst + 1) = *(short*)(first + 1);
-            *(short*)((char*)dst + 6) = *(short*)((char*)first + 6);
-            dst[2] = first[2];
-            dst[3] = first[3];
-            dst[4] = first[4];
-            dst[5] = first[5];
-            dst[6] = first[6];
-            dst[7] = first[7];
-            dst[8] = first[8];
-            dst[9] = first[9];
-            dst[10] = first[10];
-            dst[11] = first[11];
-            dst[12] = first[12];
-            dst[13] = first[13];
-            dst[14] = first[14];
-        }
-    }
+    for (; first != last; ++first, ++dst)
+        ::new (dst) ModelInfoElem(*first);
+    return dst;
 }
 
-// @ 0x00748280
-// three iterators are passed by value: {current, block begin, block end, map slot}
-void* FUN_00748280(void* out,
-                   char* fcur, char* fbeg, char* fend, char** fmap,
-                   char* lcur, char* lbeg, char* lend, char** lmap,
-                   char* rcur, char* rbeg, char* rend, char** rmap)
-{
-    DequeBlockIter74 first = { fcur, fbeg, fend, fmap };
-    DequeBlockIter74 last = { lcur, lbeg, lend, lmap };
-    DequeBlockIter74 result = { rcur, rbeg, rend, rmap };
-    while (first.cur != last.cur) {
-        CopyElem3C74((RCElem3C74*)result.cur, (const RCElem3C74*)first.cur);
-        result.cur += 0x1c;
-        if (result.cur == result.end) {
-            result.map += 1;
-            char* nb = *result.map;
-            result.cur = nb;
-            result.begin = nb;
-            result.end = nb + 0xe0;
+// The 0x1c refcounted element as eastl::copy_backward assigns it (implicit operator= with an AutoRefCount member: new
+// pointer read first, AddRef new, store, Release old).
+struct IRef_748470 { virtual int AddRef(); virtual int Release(); };
+struct AutoRefV_748470 {
+    IRef_748470* mpObject;
+    AutoRefV_748470& operator=(const AutoRefV_748470& x)
+    {
+        IRef_748470* const pNew = x.mpObject;
+        IRef_748470* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
         }
-        first.cur += 0x1c;
-        if (first.cur == first.end) {
-            first.map += 1;
-            char* nb = *first.map;
-            first.cur = nb;
-            first.begin = nb;
-            first.end = nb + 0xe0;
-        }
+        return *this;
     }
-    DequeBlockIter74* o = (DequeBlockIter74*)out;
-    o->cur = result.cur;
-    o->begin = result.begin;
-    o->end = result.end;
-    o->map = result.map;
-    return out;
+};
+struct RCElemV_748470 {
+    uint32_t key;
+    AutoRefV_748470 obj;
+    uint32_t f0, f1, f2, f3, f4;
+};
+
+// eastl::DequeIterator<RCElemV_748470, 8 per block> taken and returned by value.
+struct DequeIterV_748280 {
+    RCElemV_748470*  mpCurrent;
+    RCElemV_748470*  mpBegin;
+    RCElemV_748470*  mpEnd;
+    RCElemV_748470** mpCurrentArrayPtr;
+    DequeIterV_748280(const DequeIterV_748280& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    RCElemV_748470& operator*() const { return *mpCurrent; }
+    DequeIterV_748280& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    DequeIterV_748280& operator--()
+    {
+        if (mpCurrent == mpBegin) {
+            mpBegin = *--mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
+};
+inline bool operator!=(const DequeIterV_748280& a, const DequeIterV_748280& b) { return a.mpCurrent != b.mpCurrent; }
+
+// @ 0x00748280
+DequeIterV_748280 FUN_00748280(DequeIterV_748280 first, DequeIterV_748280 last, DequeIterV_748280 result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
 }
 
 // @ 0x00748380
-void* FUN_00748380(void* out,
-                   char* fcur, char* fbeg, char* fend, char** fmap,
-                   char* lcur, char* lbeg, char* lend, char** lmap,
-                   char* rcur, char* rbeg, char* rend, char** rmap)
+DequeIterV_748280 FUN_00748380(DequeIterV_748280 first, DequeIterV_748280 last, DequeIterV_748280 resultEnd)
 {
-    DequeBlockIter74 first = { fcur, fbeg, fend, fmap };
-    DequeBlockIter74 src = { lcur, lbeg, lend, lmap };
-    DequeBlockIter74 dst = { rcur, rbeg, rend, rmap };
-    if (src.cur != first.cur) {
-        for (;;) {
-            if (src.cur == src.begin) {
-                src.map -= 1;
-                char* nb = *src.map;
-                src.begin = nb;
-                src.end = nb + 0xe0;
-                src.cur = src.end;
-            }
-            src.cur -= 0x1c;
-            if (dst.cur == dst.begin) {
-                dst.map -= 1;
-                char* nb = *dst.map;
-                dst.begin = nb;
-                dst.end = nb + 0xe0;
-                dst.cur = dst.end;
-            }
-            dst.cur -= 0x1c;
-            CopyElem3C74((RCElem3C74*)dst.cur, (const RCElem3C74*)src.cur);
-            if (src.cur == first.cur) break;
-        }
-    }
-    DequeBlockIter74* o = (DequeBlockIter74*)out;
-    o->cur = dst.cur;
-    o->begin = dst.begin;
-    o->end = dst.end;
-    o->map = dst.map;
-    return out;
+    while (last != first)
+        *--resultEnd = *--last;
+    return resultEnd;
 }
 
 // @ 0x00748470
-extern "C" int* FUN_00748470(int first, int last, int* dst) throw(...)
+extern "C" RCElemV_748470* FUN_00748470(RCElemV_748470* first, RCElemV_748470* last, RCElemV_748470* dst) throw(...)
 {
-    if (last == first) return dst;
-    int* result = dst;
-    int src = last - 0x1c;
-    do {
-        int* d = dst - 7;
-        d[0] = *(int*)(src);
-        RCObj* so = *(RCObj**)(src + 4);
-        RCObj* old = (RCObj*)dst[-6];
-        if (so != old) {
-            if (so) (*(void(__thiscall**)(RCObj*))(*(void**)so))(so);
-            dst[-6] = (int)so;
-            if (old) RelObj(old);
-        }
-        d[1] = *(int*)(src + 8);
-        d[2] = *(int*)(src + 0xc);
-        d[3] = *(int*)(src + 0x10);
-        d[4] = *(int*)(src + 0x14);
-        d[5] = *(int*)(src + 0x18);
-        result = d;
-        dst = d;
-        last = src;
-        src = last - 0x1c;
-    } while (last != first);
-    return result;
+    while (last != first)
+        *--dst = *--last;
+    return dst;
 }
 
 // @ 0x00748530
@@ -7718,7 +7719,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
     bool updateLOD = (flags >> 9) & 1;
     bool useOccluders = (flags >> 10) & 1;
     bool forceOpaque = (flags >> 16) & 1;
-    Vec3_s0075_07e0 camPos = camXf.mOffset;
+    Vector3 camPos = camXf.mOffset;
     int cullLevel = props->mpTuning->mCullLevel;
     float lodScale = mLODScale * props->mpTuning->mLODScale;
     uint32_t frame = g_FrameCounter;
@@ -7803,7 +7804,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
                 visible = true;
         }
 
-        Vec3_s0075_07e0 pos = model->mTransform.mOffset;
+        Vector3 pos = model->mTransform.mOffset;
         float radius = model->mTransform.mScale * model->mBoundingRadius;
         if (cullLevel > 0) {
             if (visible && !(cull->TestSphere(&pos, radius) & 0x40))

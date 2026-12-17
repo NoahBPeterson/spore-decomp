@@ -26,6 +26,8 @@ extern "C" char g_148ff18[];
 using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
     void TransformVectorByMatrix(float*);  // 0x007cdee0
 };
@@ -477,9 +479,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 namespace EA {
 namespace Swarm {
-struct Vector3_s00f7_7940 {
-    float x, y, z;
-};
 }
 }
 namespace EA {
@@ -514,8 +513,8 @@ namespace EA {
 namespace Swarm {
 struct cWiggle {                              // 0x1c
     float   mTimeRate;
-    Vector3_s00f7_7940 mRateDir;
-    Vector3_s00f7_7940 mWiggleDir;
+    RwVector3 mRateDir;
+    RwVector3 mWiggleDir;
 };
 }
 }
@@ -526,13 +525,13 @@ struct cParticle_s00f7_7940 {                            // 0x48
     cParticle_s00f7_7940* mpPrev;                        // +0x04
     float      mAge;                          // +0x08 cParticleBase
     float      mLife;                         // +0x0c
-    Vector3_s00f7_7940    mPosition;                     // +0x10
-    Vector3_s00f7_7940    mVelocity;                     // +0x1c
+    RwVector3    mPosition;                     // +0x10
+    RwVector3    mVelocity;                     // +0x1c
     float      mOverallSize;                  // +0x28 cParticleProperties
     float      mOverallAspect;                // +0x2c
     float      mOverallRotation;              // +0x30
     float      mOverallAlpha;                 // +0x34
-    Vector3_s00f7_7940    mOverallColor;                 // +0x38
+    RwVector3    mOverallColor;                 // +0x38
     u8         mFrame;                        // +0x44
     u8         mUnused[3];
 };
@@ -543,7 +542,7 @@ namespace Swarm {
 struct cTransform_s00f7_7940 {                           // 0x38
     u16      mFlags;                          // +0x00
     u16      mModificationCount;              // +0x02
-    Vector3_s00f7_7940  mTranslation;                    // +0x04
+    RwVector3  mTranslation;                    // +0x04
     float    mScale;                          // +0x10
     Matrix33 mRotation;                       // +0x14
 };
@@ -579,8 +578,8 @@ struct cParticlesDescription_s00f7_7940 {
     SPVector<float>       mRotationCurve;     // +0x0b8
     float                 mRotationVary;      // +0x0cc
     float                 mRotationOffset;    // +0x0d0
-    SPVector<Vector3_s00f7_7940>     mColorCurve;        // +0x0d4
-    Vector3_s00f7_7940               mColorVary;         // +0x0e8
+    SPVector<RwVector3>     mColorCurve;        // +0x0d4
+    RwVector3               mColorVary;         // +0x0e8
     SPVector<float>       mAlphaCurve;        // +0x0f4
     u32                   pad108[(0x164 - 0x108) / 4];
     float                 mVelocityStretch;   // +0x164
@@ -590,7 +589,7 @@ struct cParticlesDescription_s00f7_7940 {
     u8                    mScreenBloomAlphaBase;  // +0x181
     u8                    mScreenBloomSizeRate;   // +0x182
     u8                    mScreenBloomSizeBase;   // +0x183
-    SPVector<Vector3_s00f7_7940>     mLoopBoxColorCurve; // +0x184
+    SPVector<RwVector3>     mLoopBoxColorCurve; // +0x184
     SPVector<float>       mLoopBoxAlphaCurve; // +0x198
 
     enum { kFlagScrewCylindrical = 29, kFlagLoopBox = 30 };
@@ -627,7 +626,7 @@ class cParticlesEffect { public:
     float                  mCurrentSizeScale;     // +0x17c
     float                  mCurrentAlphaScale;    // +0x180
     float                  mCurrentMapForceScale; // +0x184
-    Vector3_s00f7_7940                mCurrentColorScale;    // +0x188
+    RwVector3                mCurrentColorScale;    // +0x188
 };
 }
 }
@@ -658,8 +657,8 @@ float gDegToRad = 0.0f;                 // 0x016c9b9c
 }
 namespace EA {
 namespace Swarm {
-void WigglePoint(float time, const SPVector<cWiggle>& wiggles, const Vector3_s00f7_7940& origin,
-                 Vector3_s00f7_7940& point);             // 0x00a9aff0
+void WigglePoint(float time, const SPVector<cWiggle>& wiggles, const RwVector3& origin,
+                 RwVector3& point);             // 0x00a9aff0
 }
 }
 // ---- math helpers -------------------------------------------------------------------
@@ -729,18 +728,18 @@ static __forceinline float SampleCurve(const float* curve, unsigned int last, fl
     return curve[i];
 }
 
-static __forceinline EA::Swarm::Vector3_s00f7_7940 SampleCurve(const EA::Swarm::Vector3_s00f7_7940* curve, unsigned int last, float t)
+static __forceinline RwVector3 SampleCurve(const RwVector3* curve, unsigned int last, float t)
 {
-    EA::Swarm::Vector3_s00f7_7940 v;
+    RwVector3 v;
     if (last == 0) {
         v = curve[0];
     } else {
         float f = (float)last * t;
         int i = (int)f;
         float frac = f - (float)i;
-        const EA::Swarm::Vector3_s00f7_7940& a = curve[i];
+        const RwVector3& a = curve[i];
         if (frac > 0.0f) {
-            const EA::Swarm::Vector3_s00f7_7940& b = curve[i + 1];
+            const RwVector3& b = curve[i + 1];
             v.x = a.x + (b.x - a.x) * frac;
             v.y = a.y + (b.y - a.y) * frac;
             v.z = a.z + (b.z - a.z) * frac;
@@ -752,9 +751,9 @@ static __forceinline EA::Swarm::Vector3_s00f7_7940 SampleCurve(const EA::Swarm::
 }
 
 // Row-vector times a 3x3 rotation.
-static __forceinline EA::Swarm::Vector3_s00f7_7940 Rotate(const EA::Swarm::Vector3_s00f7_7940& v, const EA::Swarm::Matrix33& m)
+static __forceinline RwVector3 Rotate(const RwVector3& v, const EA::Swarm::Matrix33& m)
 {
-    EA::Swarm::Vector3_s00f7_7940 r;
+    RwVector3 r;
     r.x = m.m[2][0] * v.z + m.m[1][0] * v.y + m.m[0][0] * v.x;
     r.y = m.m[2][1] * v.z + m.m[1][1] * v.y + m.m[0][1] * v.x;
     r.z = m.m[2][2] * v.z + m.m[1][2] * v.y + m.m[0][2] * v.x;
@@ -770,8 +769,8 @@ namespace {
 
 // Output of StreamerSetup: the camera-facing quad axes and the screen-bloom factors.
 struct StreamerInfo {                         // 0x28 (+ pad)
-    EA::Swarm::Vector3_s00f7_7940 mAxis0;                           // +0x00
-    EA::Swarm::Vector3_s00f7_7940 mAxis1;                           // +0x0c
+    RwVector3 mAxis0;                           // +0x00
+    RwVector3 mAxis1;                           // +0x0c
     float   mBloomAlphaBase;                  // +0x18
     float   mBloomAlphaRate;                  // +0x1c
     float   mBloomSizeBase;                   // +0x20
@@ -779,8 +778,8 @@ struct StreamerInfo {                         // 0x28 (+ pad)
 };
 
 void StreamerSetup(EA::Swarm::cParticlesEffect* effect, EA::Swarm::cParticlesDescription_s00f7_7940* desc, StreamerInfo* info);  // 0x00f76000
-void ApplyLoopBox(EA::Swarm::cParticlesEffect* effect, EA::Swarm::cParticlesDescription_s00f7_7940* desc, EA::Swarm::Vector3_s00f7_7940* pos,
-                  EA::Swarm::Vector3_s00f7_7940* color, float* alpha);  // 0x00f74b40
+void ApplyLoopBox(EA::Swarm::cParticlesEffect* effect, EA::Swarm::cParticlesDescription_s00f7_7940* desc, RwVector3* pos,
+                  RwVector3* color, float* alpha);  // 0x00f74b40
 
 // Curve key counts (minus one) of the description, hoisted out of the particle loop.
 struct CurveLimits {
@@ -793,9 +792,9 @@ struct CurveLimits {
 
 // Everything a quad needs: centre + age fraction, the oriented half-axis, size and colour.
 struct QuadParticle {
-    EA::Swarm::Vector3_s00f7_7940 pos;
+    RwVector3 pos;
     float   t;
-    EA::Swarm::Vector3_s00f7_7940 axis;
+    RwVector3 axis;
     float   size;
     u32     color;
 };
@@ -814,8 +813,8 @@ static __forceinline void ComputeQuadParticle(EA::Swarm::cParticlesEffect* effec
     float rotation = particle->mOverallRotation * SampleCurve(desc->mRotationCurve.mpBegin, lim.rotation, t)
                    + desc->mRotationOffset;
 
-    EA::Swarm::Vector3_s00f7_7940 c = SampleCurve(desc->mColorCurve.mpBegin, lim.color, t);
-    EA::Swarm::Vector3_s00f7_7940 color;
+    RwVector3 c = SampleCurve(desc->mColorCurve.mpBegin, lim.color, t);
+    RwVector3 color;
     color.x = effect->mCurrentColorScale.x * (c.x * particle->mOverallColor.x);
     color.y = effect->mCurrentColorScale.y * (particle->mOverallColor.y * c.y);
     color.z = effect->mCurrentColorScale.z * (particle->mOverallColor.z * c.z);
@@ -823,12 +822,12 @@ static __forceinline void ComputeQuadParticle(EA::Swarm::cParticlesEffect* effec
     float alpha = particle->mOverallAlpha * SampleCurve(desc->mAlphaCurve.mpBegin, lim.alpha, t)
                 * effect->mCurrentAlphaScale;
 
-    EA::Swarm::Vector3_s00f7_7940 pos = particle->mPosition;
+    RwVector3 pos = particle->mPosition;
 
     // Screw: spin the particle about the effect's vertical axis.
     const float screwRate = desc->mScrewRate;
     if (screwRate != 0.0f) {
-        const EA::Swarm::Vector3_s00f7_7940& origin = effect->mSourceTransform.mTranslation;
+        const RwVector3& origin = effect->mSourceTransform.mTranslation;
         float dx = pos.x - origin.x;
         float dy = pos.y - origin.y;
         float dz = pos.z - origin.z;
@@ -892,10 +891,10 @@ static __forceinline void ComputeQuadParticle(EA::Swarm::cParticlesEffect* effec
     q.color = ((((u32)a << 8 | r) << 8 | g) << 8) | b;
 
     // Quad axes: camera-facing by default, aligned with the velocity when stretched.
-    EA::Swarm::Vector3_s00f7_7940 axis0 = info.mAxis0;
-    EA::Swarm::Vector3_s00f7_7940 axis1 = info.mAxis1;
+    RwVector3 axis0 = info.mAxis0;
+    RwVector3 axis1 = info.mAxis1;
     if (desc->mVelocityStretch != 0.0f) {
-        EA::Swarm::Vector3_s00f7_7940 vel = particle->mVelocity;
+        RwVector3 vel = particle->mVelocity;
         if (rigid.mFlags & 2)
             vel = Rotate(vel, rigid.mRotation);
         float v1 = vel.x * info.mAxis1.x + vel.z * info.mAxis1.z + vel.y * info.mAxis1.y;
@@ -2369,17 +2368,14 @@ __forceinline bool UpdatePhysicsSimple(cParticle_s00f7_caf0* p, float dt, cParti
 // ---- items of slice s00f78a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Swarm {
-struct Vector3_s00f7_8a60 {
-    float x, y, z;
-};
 }
 }
 namespace EA {
 namespace Swarm {
 struct cWiggle_s00f7_8a60 {                              // 0x1c
     float   mTimeRate;
-    Vector3_s00f7_8a60 mRateDir;
-    Vector3_s00f7_8a60 mWiggleDir;
+    RwVector3 mRateDir;
+    RwVector3 mWiggleDir;
 };
 }
 }
@@ -2390,13 +2386,13 @@ struct cParticle_s00f7_8a60 {                            // 0x48
     cParticle_s00f7_8a60* mpPrev;                        // +0x04
     float      mAge;                          // +0x08 cParticleBase
     float      mLife;                         // +0x0c
-    Vector3_s00f7_8a60    mPosition;                     // +0x10
-    Vector3_s00f7_8a60    mVelocity;                     // +0x1c
+    RwVector3    mPosition;                     // +0x10
+    RwVector3    mVelocity;                     // +0x1c
     float      mOverallSize;                  // +0x28 cParticleProperties
     float      mOverallAspect;                // +0x2c
     float      mOverallRotation;              // +0x30
     float      mOverallAlpha;                 // +0x34
-    Vector3_s00f7_8a60    mOverallColor;                 // +0x38
+    RwVector3    mOverallColor;                 // +0x38
     u8         mFrame;                        // +0x44
     u8         mUnused[3];
 };
@@ -2407,7 +2403,7 @@ namespace Swarm {
 struct cTransform_s00f7_8a60 {                           // 0x38
     u16      mFlags;                          // +0x00
     u16      mModificationCount;              // +0x02
-    Vector3_s00f7_8a60  mTranslation;                    // +0x04
+    RwVector3  mTranslation;                    // +0x04
     float    mScale;                          // +0x10
     Matrix33 mRotation;                       // +0x14
 };
@@ -2443,8 +2439,8 @@ struct cParticlesDescription_s00f7_8a60 {
     SPVector<float>       mRotationCurve;     // +0x0b8
     float                 mRotationVary;      // +0x0cc
     float                 mRotationOffset;    // +0x0d0
-    SPVector<Vector3_s00f7_8a60>     mColorCurve;        // +0x0d4
-    Vector3_s00f7_8a60               mColorVary;         // +0x0e8
+    SPVector<RwVector3>     mColorCurve;        // +0x0d4
+    RwVector3               mColorVary;         // +0x0e8
     SPVector<float>       mAlphaCurve;        // +0x0f4
     u32                   pad108[(0x164 - 0x108) / 4];
     float                 mVelocityStretch;   // +0x164
@@ -2454,7 +2450,7 @@ struct cParticlesDescription_s00f7_8a60 {
     u8                    mScreenBloomAlphaBase;  // +0x181
     u8                    mScreenBloomSizeRate;   // +0x182
     u8                    mScreenBloomSizeBase;   // +0x183
-    SPVector<Vector3_s00f7_8a60>     mLoopBoxColorCurve; // +0x184
+    SPVector<RwVector3>     mLoopBoxColorCurve; // +0x184
     SPVector<float>       mLoopBoxAlphaCurve; // +0x198
 
     enum { kFlagScrewCylindrical = 29, kFlagLoopBox = 30 };
@@ -2491,22 +2487,22 @@ class cParticlesEffect_s00f7_8a60 { public:
     float                  mCurrentSizeScale;     // +0x17c
     float                  mCurrentAlphaScale;    // +0x180
     float                  mCurrentMapForceScale; // +0x184
-    Vector3_s00f7_8a60                mCurrentColorScale;    // +0x188
+    RwVector3                mCurrentColorScale;    // +0x188
 };
 }
 }
 namespace EA {
 namespace Swarm {
-void WigglePoint(float time, const SPVector<cWiggle_s00f7_8a60>& wiggles, const Vector3_s00f7_8a60& origin,
-                 Vector3_s00f7_8a60& point);             // 0x00a9aff0
+void WigglePoint(float time, const SPVector<cWiggle_s00f7_8a60>& wiggles, const RwVector3& origin,
+                 RwVector3& point);             // 0x00a9aff0
 }
 }
 namespace {
 
 // Output of StreamerSetup: the camera-facing quad axes and the screen-bloom factors.
 struct StreamerInfo_s00f7_8a60 {                         // 0x28 (+ pad)
-    EA::Swarm::Vector3_s00f7_8a60 mAxis0;                           // +0x00
-    EA::Swarm::Vector3_s00f7_8a60 mAxis1;                           // +0x0c
+    RwVector3 mAxis0;                           // +0x00
+    RwVector3 mAxis1;                           // +0x0c
     float   mBloomAlphaBase;                  // +0x18
     float   mBloomAlphaRate;                  // +0x1c
     float   mBloomSizeBase;                   // +0x20
@@ -2514,8 +2510,8 @@ struct StreamerInfo_s00f7_8a60 {                         // 0x28 (+ pad)
 };
 
 void StreamerSetup(EA::Swarm::cParticlesEffect_s00f7_8a60* effect, EA::Swarm::cParticlesDescription_s00f7_8a60* desc, StreamerInfo_s00f7_8a60* info);  // 0x00f76000
-void ApplyLoopBox(EA::Swarm::cParticlesEffect_s00f7_8a60* effect, EA::Swarm::cParticlesDescription_s00f7_8a60* desc, EA::Swarm::Vector3_s00f7_8a60* pos,
-                  EA::Swarm::Vector3_s00f7_8a60* color, float* alpha);  // 0x00f74b40
+void ApplyLoopBox(EA::Swarm::cParticlesEffect_s00f7_8a60* effect, EA::Swarm::cParticlesDescription_s00f7_8a60* desc, RwVector3* pos,
+                  RwVector3* color, float* alpha);  // 0x00f74b40
 
 // ---- math helpers -------------------------------------------------------------------
 
@@ -2584,18 +2580,18 @@ static __forceinline float SampleCurve(const float* curve, unsigned int last, fl
     return curve[i];
 }
 
-static __forceinline EA::Swarm::Vector3_s00f7_8a60 SampleCurve(const EA::Swarm::Vector3_s00f7_8a60* curve, unsigned int last, float t)
+static __forceinline RwVector3 SampleCurve(const RwVector3* curve, unsigned int last, float t)
 {
-    EA::Swarm::Vector3_s00f7_8a60 v;
+    RwVector3 v;
     if (last == 0) {
         v = curve[0];
     } else {
         float f = (float)last * t;
         int i = (int)f;
         float frac = f - (float)i;
-        const EA::Swarm::Vector3_s00f7_8a60& a = curve[i];
+        const RwVector3& a = curve[i];
         if (frac > 0.0f) {
-            const EA::Swarm::Vector3_s00f7_8a60& b = curve[i + 1];
+            const RwVector3& b = curve[i + 1];
             v.x = a.x + (b.x - a.x) * frac;
             v.y = a.y + (b.y - a.y) * frac;
             v.z = a.z + (b.z - a.z) * frac;
@@ -2607,9 +2603,9 @@ static __forceinline EA::Swarm::Vector3_s00f7_8a60 SampleCurve(const EA::Swarm::
 }
 
 // Row-vector times a 3x3 rotation.
-static __forceinline EA::Swarm::Vector3_s00f7_8a60 Rotate(const EA::Swarm::Vector3_s00f7_8a60& v, const EA::Swarm::Matrix33& m)
+static __forceinline RwVector3 Rotate(const RwVector3& v, const EA::Swarm::Matrix33& m)
 {
-    EA::Swarm::Vector3_s00f7_8a60 r;
+    RwVector3 r;
     r.x = m.m[2][0] * v.z + m.m[1][0] * v.y + m.m[0][0] * v.x;
     r.y = m.m[2][1] * v.z + m.m[1][1] * v.y + m.m[0][1] * v.x;
     r.z = m.m[2][2] * v.z + m.m[1][2] * v.y + m.m[0][2] * v.x;
@@ -2632,9 +2628,9 @@ struct CurveLimits_s00f7_8a60 {
 
 // Everything a quad needs: centre + age fraction, the oriented half-axis, size and colour.
 struct QuadParticle_s00f7_8a60 {
-    EA::Swarm::Vector3_s00f7_8a60 pos;
+    RwVector3 pos;
     float   t;
-    EA::Swarm::Vector3_s00f7_8a60 axis;
+    RwVector3 axis;
     float   size;
     u32     color;
 };
@@ -2653,8 +2649,8 @@ static __forceinline void ComputeQuadParticle(EA::Swarm::cParticlesEffect_s00f7_
     float rotation = particle->mOverallRotation * SampleCurve(desc->mRotationCurve.mpBegin, lim.rotation, t)
                    + desc->mRotationOffset;
 
-    EA::Swarm::Vector3_s00f7_8a60 c = SampleCurve(desc->mColorCurve.mpBegin, lim.color, t);
-    EA::Swarm::Vector3_s00f7_8a60 color;
+    RwVector3 c = SampleCurve(desc->mColorCurve.mpBegin, lim.color, t);
+    RwVector3 color;
     color.x = effect->mCurrentColorScale.x * (c.x * particle->mOverallColor.x);
     color.y = effect->mCurrentColorScale.y * (particle->mOverallColor.y * c.y);
     color.z = effect->mCurrentColorScale.z * (particle->mOverallColor.z * c.z);
@@ -2662,12 +2658,12 @@ static __forceinline void ComputeQuadParticle(EA::Swarm::cParticlesEffect_s00f7_
     float alpha = particle->mOverallAlpha * SampleCurve(desc->mAlphaCurve.mpBegin, lim.alpha, t)
                 * effect->mCurrentAlphaScale;
 
-    EA::Swarm::Vector3_s00f7_8a60 pos = particle->mPosition;
+    RwVector3 pos = particle->mPosition;
 
     // Screw: spin the particle about the effect's vertical axis.
     const float screwRate = desc->mScrewRate;
     if (screwRate != 0.0f) {
-        const EA::Swarm::Vector3_s00f7_8a60& origin = effect->mSourceTransform.mTranslation;
+        const RwVector3& origin = effect->mSourceTransform.mTranslation;
         float dx = pos.x - origin.x;
         float dy = pos.y - origin.y;
         float dz = pos.z - origin.z;
@@ -2731,10 +2727,10 @@ static __forceinline void ComputeQuadParticle(EA::Swarm::cParticlesEffect_s00f7_
     q.color = ((((u32)a << 8 | r) << 8 | g) << 8) | b;
 
     // Quad axes: camera-facing by default, aligned with the velocity when stretched.
-    EA::Swarm::Vector3_s00f7_8a60 axis0 = info.mAxis0;
-    EA::Swarm::Vector3_s00f7_8a60 axis1 = info.mAxis1;
+    RwVector3 axis0 = info.mAxis0;
+    RwVector3 axis1 = info.mAxis1;
     if (desc->mVelocityStretch != 0.0f) {
-        EA::Swarm::Vector3_s00f7_8a60 vel = particle->mVelocity;
+        RwVector3 vel = particle->mVelocity;
         if (rigid.mFlags & 2)
             vel = Rotate(vel, rigid.mRotation);
         float v1 = vel.x * info.mAxis1.x + vel.z * info.mAxis1.z + vel.y * info.mAxis1.y;
@@ -2783,7 +2779,6 @@ static __forceinline void InitCurveLimits(const EA::Swarm::cParticlesDescription
     lim.rotation = desc->mRotationCurve.size() - 1;
 }
 
-struct V4F_s00f7_8a60 { float x, y, z, w; };
 
 } // anonymous namespace
 // ---- items of slice s00f78a60 end
@@ -3439,14 +3434,14 @@ void Stream_Quad_V4F_N4F_C4B_T4B_Old(EA::Swarm::cParticlesEffect_s00f7_8a60* eff
             u8* pColor = buffer + offsets[2];
             u8* pTex   = buffer + offsets[3];
             for (int i = 0; i < 4; i++) {
-                V4F_s00f7_8a60& v = *(V4F_s00f7_8a60*)pPos;
+                Vector4& v = *(Vector4*)pPos;
                 v.x = q.pos.x;
                 v.y = q.pos.y;
                 v.z = q.pos.z;
                 v.w = q.t;
                 pPos += stride;
 
-                V4F_s00f7_8a60& n = *(V4F_s00f7_8a60*)pAxis;
+                Vector4& n = *(Vector4*)pAxis;
                 n.x = q.axis.x * q.size;
                 n.y = q.axis.y * q.size;
                 n.z = q.axis.z * q.size;

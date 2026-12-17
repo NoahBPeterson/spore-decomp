@@ -1024,6 +1024,7 @@ struct NodeBase {
 struct Payload {
     void*    mpTarget_00;            // +0x00
     uint32_t mRest_04[0x50 / 4 - 1]; // +0x04 .. +0x67
+    void Reset();                      // 0x00b00150
     void CopyFrom(const Payload* src); // 0x00b01cb0 (thiscall copy-ctor)
 };
 struct PoolElem {
@@ -2373,8 +2374,14 @@ struct PoolNode {                       // carved in 0x20-byte units
     float     f18;                      // +0x18
     uint32    pad1c;                    // +0x1c
 };
+struct PoolIterator {
+    PoolElem* mpNode;
+    PoolIterator(PoolElem* node) : mpNode(node) {}
+};
 struct PoolOwner {
-    uint32    pad00[6];
+    PoolElem* begin;
+    NodeBase  anchor;
+    uint32    size;
     PoolNode* freeList;                 // +0x18
     uint32    pad1c;
     void*     mPoolBegin;               // +0x20
@@ -2385,7 +2392,8 @@ struct PoolOwner {
     PoolNode* AllocNodeTiny(const uint32* src); // 0x00b03880
 
     void release_node_chain(void* node);        // 0x00b04350
-    void erase_tree_node(void** out, void* node);// 0x00b043b0
+    PoolIterator Erase(PoolIterator position); // 0x00b043b0
+    __forceinline void erase_tree_node(void** out, void* node) { *out = Erase(static_cast<PoolElem*>(node)).mpNode; }
     void* rbcontainer_copy(void* src);          // 0x00b04520
 };
 struct RedBlackTree {
@@ -6157,20 +6165,21 @@ void PoolOwner::release_node_chain(void* node)
     }
 }
 
-// @ 0x00b043b0
-void PoolOwner::erase_tree_node(void** out, void* node)
+// @ 0x00b043b0 ?Erase@PoolOwner@@QAE?AUPoolIterator@@U2@@Z
+PoolIterator PoolOwner::Erase(PoolIterator position)
 {
-    --*(int*)((char*)this + 0x14);
-    void* next = FUN_00921580(node);
-    FUN_00921880(node, (char*)this + 4);
-    if (node >= *(void**)((char*)this + 0x20) && node < *(void**)((char*)this + 0x24)) {
-        *(void**)node = *(void**)((char*)this + 0x18);
-        *(void**)((char*)this + 0x18) = node;
-        *out = next;
-        return;
+    --size;
+    PoolElem* node = position.mpNode;
+    position.mpNode = static_cast<PoolElem*>(FUN_00921580(node));
+    FUN_00921880(node, &anchor);
+    node->mPayload_18.Reset();
+    if (node >= mPoolBegin && node < mPoolEnd) {
+        node->mpLink0_00 = reinterpret_cast<PoolElem*>(freeList);
+        freeList = reinterpret_cast<PoolNode*>(node);
+    } else {
+        operator delete[](node);
     }
-    operator delete[](node);
-    *out = next;
+    return position;
 }
 
 // 0x00b04420: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b04420/s00b04420.cpp

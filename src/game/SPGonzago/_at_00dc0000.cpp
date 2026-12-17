@@ -47,6 +47,8 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct CmdObj_s00c9_ee70 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void SetParam(float);  // 0x00c9ee70
 };
@@ -274,7 +276,6 @@ extern const float kRingField6b4;                             // 0x0159d618 3.5
 extern const float kRingField6b8;                             // 0x0159d61c 2.5
 #pragma warning(disable: 4100)
 namespace SP {
-struct Vec3_s00dc_2720 { float x, y, z; };
 }
 namespace SP {
 class cSpatialObject_s00dc_2720;
@@ -316,7 +317,7 @@ virtual void v07();
 virtual void v08();
 virtual void v09();
 virtual void v0a();
-    virtual const Vec3_s00dc_2720* GetPosition();                        // +0x2c  0x00c0d6b0
+    virtual const RwVector3* GetPosition();                        // +0x2c  0x00c0d6b0
 virtual void v0c();
 virtual void v0d();
 virtual void v0e();
@@ -328,7 +329,7 @@ virtual void v13();
 virtual void v14();
 virtual void v15();
 virtual void v16();
-    virtual const Vec3_s00dc_2720* GetFacing(Vec3_s00dc_2720* out);                 // +0x5c
+    virtual const RwVector3* GetFacing(RwVector3* out);                 // +0x5c
 virtual void v18();
 virtual void v19();
 virtual void v1a();
@@ -382,7 +383,7 @@ virtual void v07();
 virtual void v08();
 virtual void v09();
 virtual void v0a();
-    virtual const Vec3_s00dc_2720* GetPosition();                        // +0x2c
+    virtual const RwVector3* GetPosition();                        // +0x2c
 };
 }
 namespace SP {
@@ -435,7 +436,7 @@ virtual void v17();
     int      mFamily68c;                                      // +0x68c family / house id
     bool     mbFlag690;                                       // +0x690
     uint8_t  pad691[0x694 - 0x691];
-    Vec3_s00dc_2720     mBasis694;                                       // +0x694 ring direction
+    RwVector3     mBasis694;                                       // +0x694 ring direction
     uint8_t  pad6a0[0x6b0 - 0x6a0];
     int      mRingIndex6b0;                                   // +0x6b0 index within the ring
     float    mField6b4;                                       // +0x6b4
@@ -461,7 +462,7 @@ virtual void v17();
     cCombatant_s00dc_2720*   GetCombatantTarget();                       // 0x00c0ee60
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
     void SetTargetDistance(float distance);                   // 0x00c3daa0
-    void SetTargetPosition(const Vec3_s00dc_2720& position);             // 0x00c3be70
+    void SetTargetPosition(const RwVector3& position);             // 0x00c3be70
 };
 }
 namespace EA {
@@ -551,14 +552,13 @@ virtual void v23();
     cSpatialObject_s00dc_2720* GetLeader();                              // 0x00c00650
 };  // namespace SP
 }
-using SP::Vec3_s00dc_2720;
 using SP::cSpatialObject_s00dc_2720;
 using SP::cSpatialSub;
 using SP::cLocomotion;
 using SP::cCombatant_s00dc_2720;
 using SP::cGroup;
 using SP::cCommunity_s00dc_2720;
-extern const Vec3_s00dc_2720  g_originThread;                            // 0x0169f444 (x/y/z)
+extern const RwVector3  g_originThread;                            // 0x0169f444 (x/y/z)
 class cGameNounManager_s00dc_2720 {
 public:
     cSpatialObject_s00dc_2720* GetAvatar();                              // 0x00b1fdb0
@@ -577,7 +577,7 @@ struct RingStateOut {
     float mSpacing;                                           // +0x08
     int   mField0C;                                           // +0x0c
     bool  mbFlag10;                                           // +0x10
-    Vec3_s00dc_2720  mOrigin;                                            // +0x14
+    RwVector3  mOrigin;                                            // +0x14
 };
 struct GameDataVector {
     uint32_t mPad;                                            // +0x00

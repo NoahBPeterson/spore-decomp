@@ -15,3 +15,5 @@
 ../src/game/SPGonzago/SPCastingManager.cpp  ?GetPropertyAsFloatArray@SP@@YA_NPBVcPropertyList@1@IPAHPAPAM@Z  006a08b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  _GetPropertyAsVector3Array_006a0990  006a0990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?GetPropertyAsInt32Array@SP@@YA_NPBVcPropertyList@1@IPAHPAPAH@Z  006a07d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?AppendN@WideFixedStr_s004c_10e0@eastl@@QAEPAU12@IG@Z  004c1ff0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?Assign@FixedUIntVec@@QAEAAU1@ABU1@@Z  004c2740  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

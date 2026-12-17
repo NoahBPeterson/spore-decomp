@@ -201,7 +201,6 @@ struct AutoRefVecView {
     AutoRef* mpEnd;
     AutoRef* mpCap;
     AutoRef mInline[4];
-    void DoAssignFromIterator(AutoRef* first, AutoRef* last);   // @ 0x007c9fa0
     void InsertOne(AutoRef* pos, AutoRef* value);               // @ 0x007c9dc0
 };
 
@@ -713,6 +712,27 @@ typedef EastlVector<PropPair, EastlAllocator> PropVec;
 typedef EastlVectorMap<uint64_t, RefPtr<PropList>, eastl::less<uint64_t>, EastlAllocator, PropVec> PropMap;
 typedef EastlFixedVector<RefPtr<PropList>, 4, true> PropFixVec;
 typedef EastlFixedVector<PropMap, 4, true> MapFixVec;
+// eastl::uninitialized_copy_ptr for PropMap: the out-of-line uninitialized_copy_impl over generic_iterators.
+struct PropMapIter {
+    PropMap* mIterator;
+    PropMapIter() {}
+    explicit PropMapIter(PropMap* p) : mIterator(p) {}
+    PropMap* base() const { return mIterator; }
+};
+struct PropMapNotTrivialTag { PropMapNotTrivialTag() {} };
+PropMapIter PropMapUninitCopyImpl(PropMapIter first, PropMapIter last, PropMapIter dest,
+                                  PropMapNotTrivialTag);   // 0x007c97a0 eastl::uninitialized_copy_impl (shared by 0x18-byte elements)
+template <>
+inline PropMap* EastlUninitCopyPtr<PropMap>(const PropMap* first, const PropMap* last, PropMap* result)
+{
+    const PropMapIter i(PropMapUninitCopyImpl(PropMapIter((PropMap*)first), PropMapIter((PropMap*)last),
+                                              PropMapIter(result), PropMapNotTrivialTag()));
+    return i.base();
+}
+
+// MapFixVec frees through its fixed allocator (skip the inline pool), as retail does at 0x007cc000.
+template <>
+inline void MapFixVec::base_type::DoFree(PropMap* p, size_type n) { this->mAllocator.deallocate(p, n); }
 
 // Retail cConfigScriptState view (SP/cConfigScriptState.h has exact +0x04..+0x88 offsets, but EA::ArgScript::cState lacks vptr)
 struct ConfigStateView {
@@ -1418,24 +1438,27 @@ static inline void ReadResolutionProperty(PropList* prop, unsigned id, int* out)
         *out = (int)v->GetUInt32();
 }
 
+struct OptViewRange { cOptionView* mpBegin; cOptionView* mpEnd; };
+
 // @ 0x007c7ec0
 void cSetResolutionCommand::Execute(cArguments* pArgs)
 {
-    void* const requestedArg = (void*)*pArgs->MainArguments(1);
-    const int requested = mpParser->GetInt(requestedArg);
-    cOptionView* opt = mpState->mOptionsBegin;
-    cOptionView* optEnd = mpState->mOptionsEnd;
-    for (; opt != optEnd; opt++) {
+    void** const args = (void**)pArgs->MainArguments(1);
+    const int requested = mpParser->GetInt(args[0]);
+    OptViewRange& opts = *(OptViewRange*)&mpState->mOptionsBegin;
+    cOptionView* opt = opts.mpBegin;
+    cOptionView* const optEnd = opts.mpEnd;
+    for (;; opt++) {
+        if (opt == optEnd)
+            return;
         if (opt->mID == 0x46170a1u)
             break;
     }
-    if (opt == optEnd)
-        return;
 
     float bestScore = 3.4028234663852886e38f;
     int bestIndex = 0;
     DispMode desktop;
-    DesktopDisplayMode(&desktop);
+    desktop = D3D9GetDesktopDisplayMode();
     const float desktopAspect = (float)desktop.width / (float)desktop.height;
     const int count = (int)(opt->mResEnd - opt->mResBegin);
     for (int i = 0; i < count; i++) {
@@ -1448,9 +1471,7 @@ void cSetResolutionCommand::Execute(cArguments* pArgs)
             ReadResolutionProperty(prop, 0x38d0a07u, &height);
             ReadResolutionProperty(prop, 0xd77e98u, &refresh);
         }
-        const int areaDiff = abs(width * height - requested);
-        const int refreshDiff = abs(refresh - 60);
-        const float score = fabsf(desktopAspect - (float)width / (float)height) * 300000.0f + areaDiff + refreshDiff;
+        const float score = fabsf(desktopAspect - (float)width / (float)height) * 300000.0f + abs(width * height - requested) + abs(refresh - 60);
         if (score < bestScore) {
             bestScore = score;
             bestIndex = i;
@@ -2002,92 +2023,167 @@ void Vec4::InsertN(uint32_t* pos, int n, uint32_t* value)
     (void)pos; (void)value;
 }
 
+// AutoRef element with its EASTL copy/assign (AddRef/Release through the RC vtable), used to
+// express vector<AutoRef>::DoInsertValue.
+struct ARERef {
+    RC* mp;
+    ARERef(const ARERef& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ARERef& operator=(const ARERef& o)
+    {
+        RC* const pNew = o.mp;
+        RC* const pOld = mp;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mp = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+struct AREElem {
+    uint32_t m0;
+    uint32_t m4;
+    ARERef mRC;
+    uint32_t mPad;
+    AREElem(const AREElem& o) : m0(o.m0), m4(o.m4), mRC(o.mRC) {}
+    AREElem& operator=(const AREElem& o)
+    {
+        m0 = o.m0;
+        m4 = o.m4;
+        mRC = o.mRC;
+        return *this;
+    }
+};
+struct AREVec { AREElem* mpBegin; AREElem* mpEnd; AREElem* mpCapacity; };
+AREElem* AREUninitMove(AREElem* first, AREElem* last, AREElem* dest);    // 0x007cd9d0
+void AREDestroyMoved(AREElem* first, AREElem* last, AREElem* dest);          // 0x007cddf0
+void ARECopyBackward(AREElem* first, AREElem* last, AREElem* dest);          // 0x007cde80
+template <class V, class T>
+static __forceinline void AREDoInsertValue(V* self, T* position, const T& value)
+{
+    if (self->mpEnd != self->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < self->mpEnd)
+            ++pValue;
+        ::new ((void*)self->mpEnd) T(*(self->mpEnd - 1));
+        ARECopyBackward(position, self->mpEnd - 1, self->mpEnd);
+        *position = *pValue;
+        ++self->mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "App", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* const pBegin = self->mpBegin;
+        T* pNewEnd = AREUninitMove(pBegin, position, pNewData);
+        AREDestroyMoved(pBegin, position, pNewData);
+        T* const pMid = pNewEnd;
+        ::new ((void*)pMid) T(value);
+        pNewEnd = pMid + 1;
+        T* const pEnd = self->mpEnd;
+        T* const pEnd2 = AREUninitMove(position, pEnd, pNewEnd);
+        AREDestroyMoved(position, pEnd, pNewEnd);
+        if (self->mpBegin)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pEnd2;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x007c9dc0
 void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
 {
-    AutoRef* end = mpEnd;
-    if (end != mpCap) {
-        if (pos <= value && value < end)
-            value++;
-        if (end) {
-            end->m0 = end[-1].m0;
-            end->m4 = end[-1].m4;
-            end->mRC = end[-1].mRC;
-            if (end->mRC)
-                end->mRC->AddRef();
-        }
-        VecCopyRange(pos, end - 1, end);
-        pos->m0 = value->m0;
-        pos->m4 = value->m4;
-        RC* s = value->mRC;
-        RC* d = pos->mRC;
-        if (s != d) {
-            if (s) s->AddRef();
-            pos->mRC = s;
-            if (d) d->Release();
-        }
-        mpEnd = end + 1;
-        return;
-    }
-    int count = (int)(end - mpBegin);
-    unsigned cap = count ? (unsigned)count * 2 : 1;
-    AutoRef* buf = cap ? (AutoRef*)operator new[](cap * 0x10, "App", 0, 0, 0, 0xd1) : 0;
-    (void)VecDoInsertValue();
-    (void)value;
-    mpBegin = buf;
+    AREDoInsertValue((AREVec*)this, (AREElem*)pos, *(const AREElem*)value);
 }
 
+
+// eastl::vector<T*, fixed_vector_allocator>::DoAssignFromIterator<T* const*>(first, last, random_access_iterator_tag):
+// 4-byte elements, the fixed pool begins at +0x10.
+struct RATag_7c9fa0 { RATag_7c9fa0() {} };
+void** __cdecl PtrCopy_7c9fa0(void** first, void** last, void** dest);                                    // 0x006782c0
+struct TrivialTag_7c9fa0 { TrivialTag_7c9fa0() {} };
+struct GenIt_7c9fa0 {
+    void** mIterator;
+    explicit GenIt_7c9fa0(void** p) : mIterator(p) {}
+};
+GenIt_7c9fa0 __cdecl PtrUninitCopy_7c9fa0(GenIt_7c9fa0 first, GenIt_7c9fa0 last, GenIt_7c9fa0 dest, TrivialTag_7c9fa0);  // 0x007b0040
+struct PtrFixVec_7c9fa0 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mAllocName;
+    void** mpPoolBegin;
+    void** DoRealloc(unsigned n, void** first, void** last);   // 0x007c98b0
+    void DoDestroyValues(void** first, void** last);           // 0x00b007f0
+    void DoFree(void** p, unsigned)
+    {
+        if (p && p != mpPoolBegin) operator delete[](p);
+    }
+    void DoAssignFromIterator(void** first, void** last, RATag_7c9fa0 tag);
+};
 
 // @ 0x007c9fa0
-void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
+void PtrFixVec_7c9fa0::DoAssignFromIterator(void** first, void** last, RATag_7c9fa0 tag)
 {
-    AutoRef* b = mpBegin;
-    int n = (int)(last - first);
-    if (n > (int)(mpCap - b)) {
-        AutoRef* nb = (AutoRef*)VecAllocGrow(n, first, last);
-        VecDestroyRange16(b, mpEnd);
-        if (b != 0 && b != mInline)
-            operator delete[](b);
-        mpBegin = nb;
-        mpEnd = nb + n;
-        mpCap = nb + n;
-        return;
+    const unsigned n = (unsigned)(last - first);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        void** const pNewData = DoRealloc(n, first, last);
+        DoDestroyValues(mpBegin, mpEnd);
+        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        void** const pNewEnd = PtrCopy_7c9fa0(first, last, mpBegin);
+        DoDestroyValues(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+    } else {
+        void** const position = first + (mpEnd - mpBegin);
+        PtrCopy_7c9fa0(first, position, mpBegin);
+        const GenIt_7c9fa0 i(PtrUninitCopy_7c9fa0(GenIt_7c9fa0(position), GenIt_7c9fa0(last), GenIt_7c9fa0(mpEnd), TrivialTag_7c9fa0()));
+        mpEnd = i.mIterator;
     }
-    if (n <= (int)(mpEnd - b)) {
-        AutoRef* e = (AutoRef*)VecCopyImpl(first, last, b);
-        VecDestroyRange16(e, mpEnd);
-        mpEnd = e;
-        return;
-    }
-    AutoRef* mid = first + (mpEnd - b);
-    VecCopyImpl(first, mid, b);
-    VecUninitCopy(0, mid, last, mpEnd, 0);
-    mpEnd = mpBegin + n;
 }
 
+// 0x007c7d70 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct PairTag_7ca060 {};
+template <typename It> struct PairGenIter_7ca060 {
+    It mIterator;
+    PairGenIter_7ca060() : mIterator(It()) {}
+    explicit PairGenIter_7ca060(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+PairGenIter_7ca060<Pair16*> __cdecl PairUninitCopy_7ca060(PairGenIter_7ca060<const Pair16*> first, PairGenIter_7ca060<const Pair16*> last,
+                                                         PairGenIter_7ca060<Pair16*> result, PairTag_7ca060 tag);
+static __forceinline Pair16* PairUninitCopyNoTag_7ca060(const Pair16* first, const Pair16* last, Pair16* result)
+{
+    PairTag_7ca060 tag;
+    const PairGenIter_7ca060<Pair16*> i(PairUninitCopy_7ca060(PairGenIter_7ca060<const Pair16*>(first), PairGenIter_7ca060<const Pair16*>(last),
+                                                             PairGenIter_7ca060<Pair16*>(result), tag));
+    return i.base();
+}
 // @ 0x007ca060
+// eastl::vector<Pair16>::operator=.
 PairVec& PairVec::operator=(const PairVec& x)
 {
     if (&x != this) {
-        unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
         if (n > (unsigned)(mpCap - mpBegin)) {
-            Pair16* nb = (Pair16*)Reserve(n, x.mpBegin, x.mpEnd);
+            Pair16* const pNewData = (Pair16*)Reserve(n, x.mpBegin, x.mpEnd);
             DestroyRange(mpBegin, mpEnd);
-            if (mpBegin) operator delete[](mpBegin);
-            mpBegin = nb;
-            mpEnd = nb + n;
-            mpCap = nb + n;
-            return *this;
+            if (mpBegin)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            VecCopyRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            PairUninitCopyNoTag_7ca060(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            Pair16* const position = (Pair16*)VecCopyRange(x.mpBegin, x.mpEnd, mpBegin);
+            DestroyRange(position, mpEnd);
         }
-        if (n <= (unsigned)(mpEnd - mpBegin)) {
-            Pair16* e = (Pair16*)VecCopyRange(x.mpBegin, x.mpEnd, mpBegin);
-            DestroyRange(e, mpEnd);
-            mpEnd = mpBegin + n;
-            return *this;
-        }
-        Pair16* it = mpEnd;
-        VecCopyRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-        VecUninitCopy(&it, x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd, (void*)&x);
         mpEnd = mpBegin + n;
     }
     return *this;

@@ -1,3 +1,5 @@
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 // src/game/SPGonzago/SPStarmap.cpp -- migrated from slice(s) s01048c10, s01047300, s01044360, s010488e0, s01047850, s01046160, s01045200, s00995b20 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPStarmap.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -59,7 +61,6 @@ float gVisualPosY = 0.0f;           // 0x016e06b8
 float gVisualPosZ = 0.0f;           // 0x016e06bc
 extern const float kRealOne;        // 0x01485720
 typedef unsigned char byte;
-struct Vector3_s0104_5200 { float x, y, z; };
 class VEffect {
  public:
   virtual void v00();
@@ -1467,7 +1468,7 @@ uint32_t cStarMap_s0104_4360::FindEntryByLongId(uint32_t key, uint32_t lo, uint3
 // 0x00b3d2a0 SP::StarManager() takes no arguments: the star record pushed before it belongs to
 // the star-manager method called on its result.
 struct PosHolder_1045200 {
-  const Vector3_s0104_5200* GetPosition();          // 0x005c65e0
+  const RwVector3* GetPosition();          // 0x005c65e0
 };
 struct Civ_1045200 {
   PosHolder_1045200* GetHome();                     // 0x00b8de30
@@ -1485,7 +1486,7 @@ class PlanetVis_1045200 {
   virtual void v20();
   virtual void v24();
   virtual void v28();
-  virtual const Vector3_s0104_5200* GetPosition();   // +0x2c
+  virtual const RwVector3* GetPosition();   // +0x2c
   virtual void v30();
   virtual void v34();
   virtual void v38();
@@ -1539,7 +1540,7 @@ struct Matrix3_1045200 {
 void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
 {
   cStarRecord* rec = (cStarRecord*)object;
-  Vector3_s0104_5200 pos = { 0.0f, 0.0f, 0.0f };
+  RwVector3 pos = { 0.0f, 0.0f, 0.0f };
 
   switch (ctx->mKind) {
   case 0: {
@@ -1563,7 +1564,7 @@ void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
   struct RenderBlock {
     uint16_t mFlags;
     int16_t  mCount;
-    Vector3_s0104_5200 mPos;
+    RwVector3 mPos;
     float    mScale;
     Matrix3_1045200 mMatrix;
   } block;

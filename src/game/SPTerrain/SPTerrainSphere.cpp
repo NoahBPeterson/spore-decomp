@@ -46,6 +46,8 @@ using SP::cDirectPropertyList;
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 using EA::Audio::Allocator;
 using EA::Variant;
@@ -2637,16 +2639,14 @@ struct cTS143 {
 
 // ---- items of slice s00f9d080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vector2_s00f9_d080 { float x, y; };
 }
 namespace SP {
-struct Vector3_s00f9_d080 { float x, y, z; };
 }
 namespace SP {
 struct Quaternion { float x, y, z, w; };
 }
 namespace SP {
-struct Matrix33_s00f9_d080 { Vector3_s00f9_d080 xAxis, yAxis, zAxis; };   // 9 floats
+struct Matrix33_s00f9_d080 { Vector3 xAxis, yAxis, zAxis; };   // 9 floats
 }
 namespace SP {
 Matrix33_s00f9_d080&   Matrix3FromQuaternion(Matrix33_s00f9_d080& out, const Quaternion& q);                // 0x0059c190
@@ -2688,7 +2688,7 @@ namespace SP {
 class cTerrainEditor {
  public:
   float GetRandom01();                                                                 // 0x00f678d0
-  void  BuildDecal(const Vector3_s00f9_d080* pos, const Quaternion* orient, float size, void* decal,
+  void  BuildDecal(const Vector3* pos, const Quaternion* orient, float size, void* decal,
                    void* target, void* arg6, uint32_t arg7, uint32_t arg8, void* rects,
                    uint32_t arg10);                                                    // 0x00f6c940
 };
@@ -2698,7 +2698,7 @@ cTerrainEditor* TerrainEditor();                                                
 }
 namespace SP {
 class cTerrainMapSet_s00f9_d080 { public:
-  float GetHeightAt(const Vector3_s00f9_d080& v) const;                                           // 0x00f927c0
+  float GetHeightAt(const Vector3& v) const;                                           // 0x00f927c0
 };
 }
 namespace SP {
@@ -2772,11 +2772,11 @@ virtual void v60();
   char  pad30[0x928 - 0x30];
   void* mpScatterRaster;                                                               // +0x928
 
-  Quaternion BuildSurfaceNormalOrientation(const Vector3_s00f9_d080& pos, const Quaternion& baseQuat,
+  Quaternion BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat,
                                            float pitch) const;
-  void DrawFootprint(void* xform, float z, void* img, const Vector2_s00f9_d080* off, bool flag,
+  void DrawFootprint(void* xform, float z, void* img, const RwVector2* off, bool flag,
                      void* faceBoxes, void* a3);
-  void UpdateScatterTexture(int face, void* raster, const Vector3_s00f9_d080& dir, void* stats);  // 0x00f9d9b0 (SP::cTerrainSphere::UpdateScatterTexture)
+  void UpdateScatterTexture(int face, void* raster, const Vector3& dir, void* stats);  // 0x00f9d9b0 (SP::cTerrainSphere::UpdateScatterTexture)
 };
 }
 // ---- items of slice s00f9d080 end
@@ -3150,7 +3150,6 @@ struct cTerrainSphere7 {
     void UpdateScatterTexture(int face, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg);   // 0x00f9d9b0
     void UpdateScatter(cScatterViewer* pViewer, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg);
 };
-struct cSPVector3_s00f9_df20 { float x, y, z; };
 struct cTerrainEditorObj {
     void FUN_00f67560();                                            // 0x00f67560
 };
@@ -3172,7 +3171,7 @@ virtual void V1c();
     virtual void V20();
     virtual bool V24(uint32_t id, cProperty** ppOut);               // +0x24
 };
-bool __cdecl GetPropertyAsVector3(const cPropertyList_s00f9_df20* pList, uint32_t id, cSPVector3_s00f9_df20* pOut);   // 0x006a1110
+bool __cdecl GetPropertyAsVector3(const cPropertyList_s00f9_df20* pList, uint32_t id, Vector3* pOut);   // 0x006a1110
 struct cTerraformParams {
     uint8_t pad00[0x50];
     float   mValues[2];                                             // +0x50
@@ -6456,7 +6455,7 @@ Quat cTS143::BuildPitchedSurfaceOrientation(const Vec3* pos, const Quat* q, floa
 
 // @ 0x00f9d080
 namespace SP {
-Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector3_s00f9_d080& pos, const Quaternion& baseQuat, float pitch) const
+Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat, float pitch) const
 {
     Matrix33_s00f9_d080 mat;
     Matrix3FromQuaternion(mat, baseQuat);
@@ -6469,11 +6468,11 @@ Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector
     float py = h0 * (pos.y * invLen);
     float pz = (pos.z * invLen) * h0;
 
-    Vector3_s00f9_d080 A;
+    Vector3 A;
     A.x = mat.yAxis.x * pitch + px;
     A.y = mat.yAxis.y * pitch + py;
     A.z = mat.yAxis.z * pitch + pz;
-    Vector3_s00f9_d080 B;
+    Vector3 B;
     B.x = mat.xAxis.x * pitch + px;
     B.y = mat.xAxis.y * pitch + py;
     B.z = mat.xAxis.z * pitch + pz;
@@ -6530,7 +6529,7 @@ Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector
 
 // @ 0x00f9d5c0
 namespace SP {
-void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, const Vector2_s00f9_d080* off, bool flag, void* faceBoxes, void* a3)
+void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, const RwVector2* off, bool flag, void* faceBoxes, void* a3)
 {
     cSPTransform* xf = (cSPTransform*)xform;
     // image resource holder (0x78 bytes): [0]=refcount/type, [4]=no-image flag, [8]=1.0f
@@ -6614,7 +6613,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
     QuaternionFromMatrix33(&q, *(Matrix33_s00f9_d080*)&xf->mRotation, 0.0f);
 
     cTerrainEditor* ed = TerrainEditor();
-    ed->BuildDecal((const Vector3_s00f9_d080*)&xf->mTranslation, &q, size, imageRes, target, a3, 0, 0,
+    ed->BuildDecal((const Vector3*)&xf->mTranslation, &q, size, imageRes, target, a3, 0, 0,
                    faceBoxes, 0);
     (void)z;
     (void)height;
@@ -6623,7 +6622,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
 
 // @ 0x00f9d9b0
 namespace SP {
-void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, const Vector3_s00f9_d080& dir, void* stats)
+void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, const Vector3& dir, void* stats)
 {
     *(char*)((char*)raster + 0x12) = (char)face;
 
@@ -7033,7 +7032,7 @@ void cTerrainSphere8::RefreshTerraform()
     TerrainEditor_s00f9_df20()->FUN_00f67560();
     mpPlanet->BuildHeightHistogram();
 
-    cSPVector3_s00f9_df20 v;
+    Vector3 v;
     v.x = g_1471064;
     v.y = g_1471064;
     v.z = g_1471064;

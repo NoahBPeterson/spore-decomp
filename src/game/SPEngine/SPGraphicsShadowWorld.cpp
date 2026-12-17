@@ -1613,38 +1613,39 @@ Vec12* Vec12::ConstructRange(const Vec12& src)
     return this;
 }
 
+struct SWE12Tag { SWE12Tag() {} };
+template <class P> struct SWE12It {
+    P mIterator;
+    explicit SWE12It(P p) : mIterator(p) {}
+};
+SWE12It<E12*> __cdecl SWE12UninitCopy(SWE12It<const E12*> first, SWE12It<const E12*> last, SWE12It<E12*> dest, SWE12Tag);   // 0x0077fa70
+inline E12* SWE12UCP(const E12* first, const E12* last, E12* result)
+{
+    const SWE12It<E12*> i(SWE12UninitCopy(SWE12It<const E12*>(first), SWE12It<const E12*>(last), SWE12It<E12*>(result), SWE12Tag()));
+    return i.mIterator;
+}
+
 // @ 0x00782270
 Vec12* Vec12::Assign(const Vec12& src)
 {
-    if (&src == this)
-        return this;
-
-    unsigned newCount = (unsigned)(src.end - src.begin);
-    E12* oldBegin = begin;
-
-    if ((unsigned)(cap - begin) < newCount) {
-        E12* fresh = Allocate(newCount, src.begin, src.end);
-        DestroyRange(begin, end);
-        if (begin && ((int*)begin)[-1] != 0)
-            operator delete[](begin);
-        cap = fresh + newCount;
-        begin = fresh;
-        end = fresh + newCount;
-        return this;
+    if (&src != this) {
+        const unsigned n = (unsigned)(src.end - src.begin);
+        if (n > (unsigned)(cap - begin)) {
+            E12* const pNewData = Allocate(n, src.begin, src.end);
+            DestroyRange(begin, end);
+            if (begin && ((int*)begin)[-1] != 0)
+                operator delete[](begin);
+            begin = pNewData;
+            cap = begin + n;
+        } else if (n > (unsigned)(end - begin)) {
+            FUN_00760ba0(src.begin, src.begin + (end - begin), begin);
+            SWE12UCP(src.begin + (end - begin), src.end, end);
+        } else {
+            E12* const pNewEnd = (E12*)FUN_00760ba0(src.begin, src.end, begin);
+            DestroyRange(pNewEnd, end);
+        }
+        end = begin + n;
     }
-
-    unsigned oldCount = (unsigned)(end - oldBegin);
-    if (oldCount < newCount) {
-        FUN_00760ba0(src.begin, src.begin + oldCount, oldBegin);
-        E12* tmp = 0;
-        FUN_0077fa70(&tmp, src.begin + (end - begin), src.end, end, src.end);
-        end = begin + newCount;
-        return this;
-    }
-
-    E12* fresh = (E12*)FUN_00760ba0(src.begin, src.end, oldBegin);
-    DestroyRange(fresh, end);
-    end = begin + newCount;
     return this;
 }
 

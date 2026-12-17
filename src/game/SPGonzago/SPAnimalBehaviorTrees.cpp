@@ -59,6 +59,7 @@ using SP::cPropertyList;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "EA/Variant.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Variant;
 namespace EA { namespace ResourceMan {
 Manager* GetManagerSingleton();                      // 0x0067dcd0 (symbols/ records ?GetManager@ResourceMan@EA@@ at 0x008de1a0, a different function)
@@ -1311,9 +1312,9 @@ void*    __cdecl FUN_00d99470(void* pInterface);
 }
 namespace SP {
 struct cHoldingState_s00d7_d370 {
-    int FUN_00ba3f90();                                  // 0x00ba3f90
+    int FUN_00ba3f90(void* pBlock, void* pSelf, void* pOther);   // 0x00ba3f90 (thiscall, ret 0xc)
 };
-cHoldingState_s00d7_d370* __stdcall FUN_00b3d4c0(void* pBlock, void* pSelf, void* pOther);   // 0x00b3d4c0
+cHoldingState_s00d7_d370* FUN_00b3d4c0();                // 0x00b3d4c0 (no arguments: mov eax,[g]; ret)
 }
 namespace SP {
 struct cPlanetModel_s00d7_d540 {
@@ -4272,10 +4273,8 @@ struct TickStateRelease {    // FUN_00d8f170 state
 struct IEmpty_s00d9_bee0 {};
 template <int N, class B> struct VPad_s00d9_bee0 : VPad_s00d9_bee0<N - 1, B> { virtual void vpad(VPad_s00d9_bee0<N, B>*) {} };
 template <class B> struct VPad_s00d9_bee0<0, B> : B {};
-struct Vec3_s00d9_bee0 {
-    float x, y, z;
-};
-extern "C" void* __cdecl FUN_00b3d4c0_s00d9_bee0(int a, void* b, void* c);
+struct cAgentOrderManager;
+cAgentOrderManager* __cdecl FUN_00b3d4c0_s00d9_bee0();   // 0x00b3d4c0 (no arguments: mov eax,[g]; ret)
 struct cSPCreatureBase_s00d9_bee0;
 struct ICreatureNoun : VPad_s00d9_bee0<6, IRefCount> {              // slots 0x08..0x1c
     virtual u32 GetNounID();                             // +0x20 (slot 8)
@@ -4290,7 +4289,7 @@ struct ICreatureMisc : VPad_s00d9_bee0<7, ICreatureCombat> {        // slots 0xb
     virtual bool FUN_d4();                               // +0xd4 (slot 53)
 };
 struct ILocoPos : VPad_s00d9_bee0<11, IEmpty_s00d9_bee0> {
-    virtual const Vec3_s00d9_bee0* GetPosition();                   // +0x2c (slot 11)
+    virtual const Vector3* GetPosition();                   // +0x2c (slot 11)
 };
 struct ILocoRadius : VPad_s00d9_bee0<17, ILocoPos> {
     virtual float GetRadius();                           // +0x74 (slot 29)
@@ -4353,19 +4352,19 @@ struct cSPCreatureBase_s00d9_bee0 : ICreatureMisc {
     void*                  ApplyCombatTarget();          // 0x00c0ee90
     cSPCreatureBase_s00d9_bee0*       GetTargetAsCreature();        // 0x00c0ee70
     void*                  GetSocialGoal();              // 0x00c0e6a0
-    void                   MoveToPointAtSpeed(int mode, const Vec3_s00d9_bee0* p, float a, float b);       // 0x00c1c1d0
-    void                   MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d9_bee0* p, const Vec3_s00d9_bee0* dir,
+    void                   MoveToPointAtSpeed(int mode, const Vector3* p, float a, float b);       // 0x00c1c1d0
+    void                   MoveToPointAndFacingAtSpeed(int mode, const Vector3* p, const Vector3* dir,
                                                         float a, float b);                        // 0x00c1c5c0
     void*                  PlayAnimation(u32 id, int a, int b);                                  // 0x00c12190
     bool                   AnimationFinished(void* h);                                            // 0x00c12400
     void*                  PlayAnimationWithTarget(u32 id, void* target, int a, int b);           // 0x00c14940
-    void*                  PlayAnimationWithTargetPos(u32 id, const Vec3_s00d9_bee0* p, int a);              // 0x00c14910
+    void*                  PlayAnimationWithTargetPos(u32 id, const Vector3* p, int a);              // 0x00c14910
     void*                  FindSlotByCombatant(int slot, u32* out);                                // 0x00c0fa10
     void                   ApplyWave(float f);                                                    // 0x00c15dc0
 };
 struct cAgentOrderManager {
     void FUN_00ac79e0(void* pTarget, u32 nField128);     // 0x00ac79e0  (result of FUN_00b3d2b0)
-    void FUN_00ba48b0();                                 // 0x00ba48b0  (result of FUN_00b3d4c0)
+    void FUN_00ba48b0(int a, void* b, void* c);          // 0x00ba48b0  (result of FUN_00b3d4c0, ret 0xc)
 };
 cAgentOrderManager* __cdecl FUN_00b3d2b0_s00d9_bee0();   // 0x00b3d2b0
 struct EAT_BUNDLE_state {
@@ -9323,27 +9322,31 @@ float __cdecl FUN_00d7d910(int* pCreature)
 namespace SP {
 float HOLDING_CREATURE_Decide(void * pCreature, double a2, unsigned int a3, nSPBehaviorTree::behavior_memory_block * a4, bool & a5, nSPBehaviorTree::decider * a6, nSPBehaviorTree::decider_state * a7)
 {
-    int* pBlock = (int*)FUN_00d99420((char*)*(int**)((char*)pCreature + 0xb4c) + 0x1d0, 0);
-    void* pInterface = 0;
+    int* pBlock = (int*)FUN_00d99420((char*)*(int**)((char*)pCreature + 0xb4c) + 0x1d0,
+                                     *(uint32_t*)((char*)a7 + 0x2d));
+    void* pInterface;
     if (pBlock && *pBlock)
-        pInterface = *(void**)*pBlock;
+        pInterface = ((cVtV5c*)*pBlock)->v5c(TAG_CREATURE_TARGET);
+    else
+        pInterface = 0;
 
-    cCreatureBase_s00d7_d370* pTarget = (cCreatureBase_s00d7_d370*)FUN_00d99500(pInterface);
-    if (!pTarget)
-        return 0.0f;
-
-    void* pPlayerProfile = FUN_00401090()->GetAvatarProfile();
-    if ((void*)pTarget->mId != pPlayerProfile)
-        return 0.0f;
-    if (!((cCreatureBase_s00d7_d370*)pCreature)->FUN_00c0b770())
-        return 0.0f;
-
-    void* pHolding = (char*)pCreature + 0xb28;
-    int result = FUN_00b3d4c0(pHolding, pCreature, pTarget)->FUN_00ba3f90();
-    if (result != 2 && result != 5)
-        return 0.0f;
-
-    return 1.0f;
+    cGameObj* pTarget = (cGameObj*)FUN_00d99500(pInterface);
+    if (pTarget != 0
+        && pTarget->mIdB20 == (uint32_t)FUN_00401090()->GetAvatarProfile()
+        && ((cCreatureBase_s00d7_d370*)pCreature)->FUN_00c0b770()) {
+        int result = FUN_00b3d4c0()->FUN_00ba3f90((char*)pCreature + 0xb28, pCreature, pTarget);
+        if (result == 2 || result == 5) {
+            cOutRec* out = (cOutRec*)a4;
+            if (out != 0)
+                ((behavior_stimuli*)out)->GetAny();
+            a5 = true;
+            cBody5a8* const& pNew = &pTarget->m5a8;   // via a reference: lea eax,[esi+0x5a8], not add esi
+            out->mpNew = pNew;
+            out->m18 = 1;
+            return 1.0f;
+        }
+    }
+    return 0.0f;
 }
 }  // namespace SP
 
@@ -11252,6 +11255,8 @@ bool __cdecl FUN_00d84dc0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint3
     return bResult;
 }
 
+// the target delta is built in a stack Vector3 by its 3-float ctor; the x87 length sums z*z + (y*y + x*x)
+struct Delta3_d84ec0 { float x, y, z; Delta3_d84ec0(float a, float b, float c) : x(a), y(b), z(c) {} };
 // @ 0x00d84ec0
 bool __cdecl FUN_00d84ec0(cSPCreatureBase_s00d8_4c50* pCreature)
 {
@@ -11264,17 +11269,15 @@ bool __cdecl FUN_00d84ec0(cSPCreatureBase_s00d8_4c50* pCreature)
     Vector3* pA = pCreature->mLoco.v2c();
     Vector3* pB = ((cSpatialHolder*)pOther)->v2c();
 
-    float fDx = pB->x - pA->x;
-    float fDy = pB->y - pA->y;
-    float fDz = pB->z - pA->z;
+    const Delta3_d84ec0 d(pB->x - pA->x, pB->y - pA->y, pB->z - pA->z);
 
-    float fLen = sqrtf(fDx * fDx + fDy * fDy + fDz * fDz + g_kEps);
+    float fLen = sqrtf(d.z * d.z + (d.y * d.y + d.x * d.x) + g_kEps);
     float fInv = 1.0f / fLen;
 
     Vector3 vDir;
-    vDir.x = fInv * fDx;
-    vDir.y = fInv * fDy;
-    vDir.z = fInv * fDz;
+    vDir.x = fInv * d.x;
+    vDir.y = fInv * d.y;
+    vDir.z = fInv * d.z;
 
     pCreature->MoveToPointAndFacingAtSpeed(2, pCreature->mLoco.v2c(), &vDir, 1.0f, g_kTwo);
 
@@ -13943,7 +13946,7 @@ float FUN_00d8b790(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void*
 float FUN_00d8b910(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, cBehaviorStimuli_s00d8_b220* pStimuli, u8* pOut)
 {
     cSettingsFlags* pSettings = CreatureSettings();
-    if (pSettings != 0 && pSettings->mbFlag3) {
+    if (pSettings != 0 && (char)(*(u32*)((char*)pSettings + 0x6c) >> 3) & 1) {
         void* pFound = 0;
         cNearbyIterator it;
         it.mpCur = self->mpNearbyBegin;
@@ -13963,19 +13966,15 @@ float FUN_00d8b910(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, cBeha
             }
         }
 
-        if (pFound == 0) {
-            if (self->m101c != 1)
-                return 0.0f;
+        if (pFound == 0 && self->m101c == 1)
             pFound = NounManager_s00d8_b220()->GetAvatar();
-            if (pFound == 0)
-                return 0.0f;
+        if (pFound != 0) {
+            if (pStimuli != 0)
+                pStimuli->GetAny();
+            *pOut = 1;
+            *(void**)(pStimuli + 4) = pFound ? (u8*)pFound + 0x5a8 : 0;
+            return 1.0f;
         }
-
-        if (pStimuli != 0)
-            pStimuli->GetAny();
-        *pOut = 1;
-        *(void**)(pStimuli + 4) = pFound ? (u8*)pFound + 0x5a8 : 0;
-        return 1.0f;
     }
     return 0.0f;
 }
@@ -15753,14 +15752,18 @@ bool __cdecl EAT_BUNDLE_Tick(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, 
         break;
     case 2:
         if (c->AnimationFinished(s->mAnimHandle)) {
-            Vec3_s00d9_bee0 pos = *s->mpTarget->mLoco_34.GetPosition();
+            const Vector3* pp = s->mpTarget->mLoco_34.GetPosition();
+            Vector3 pos;
+            pos.x = pp->x;
+            pos.y = pp->y;
+            pos.z = pp->z;
             FUN_00b3d2b0_s00d9_bee0()->FUN_00ac79e0(s->mpTarget, s->mpTarget->mField_128);
             if (s->mpTarget != 0) {
                 cEatTarget* old = s->mpTarget;
                 s->mpTarget = 0;
                 old->Release();
             }
-            ((cAgentOrderManager*)FUN_00b3d4c0_s00d9_bee0(3, (u8*)c + 0xb28, c))->FUN_00ba48b0();
+            FUN_00b3d4c0_s00d9_bee0()->FUN_00ba48b0(3, (u8*)c + 0xb28, c);
             s->mAnimHandle = c->PlayAnimationWithTargetPos(0xd20446b0, &pos, -1);
             s->mState = 3;
             return true;
