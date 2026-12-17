@@ -23,3 +23,4 @@
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?UpdateCamera@cCreatureCameraBase_s0062_7d50@SP@@QAEXM@Z  00627d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?InitCreatureData@cCreatureCameraBase@SP@@QAEXPAUcAnimatingCreature@2@@Z  00627060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?UpdateDesiredLookAt@cCreatureCameraBase@SP@@QAEXXZ  00625a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?GetCurrentCameraPosition@cCreatureCameraBase_s0062_6db0@@QAEXPAM@Z  00626db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

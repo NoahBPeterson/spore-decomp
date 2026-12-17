@@ -3,6 +3,7 @@
 #include "types.h"
 #include <string.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 #define V4(a) virtual void a##0(); virtual void a##1(); virtual void a##2(); virtual void a##3();
 
@@ -452,19 +453,12 @@ void C2X::FUN_00be2110()
 
     if (m_idB != -1)
     {
-        int key = m_590->GetId19();
-        int* p1 = m_map.F_get(&m_idB);
-        float base = (float)(*p1 * 200);
-        int* p2 = m_map.F_get(&m_idB);
-        int* p3 = m_map.F_get(&key);
-        float s = base / (float)(*p2 + *p3);
-        m_score = s;
-        float lo = 0.0f;
-        float hi = 100.0f;
-        s = s > lo ? s : lo;
-        s = s < hi ? s : hi;
-        m_score = s;
-        if (s <= 0.0f)
+        {
+            int key = m_590->GetId19();
+            m_score = (float)(*m_map.F_get(&m_idB) * 200) / (float)(*m_map.F_get(&key) + *m_map.F_get(&m_idB));
+        }
+        m_score = SseClamp(m_score, 0.0f, 100.0f);
+        if (m_score <= 0.0f)
         {
             m_idB = -1;
             m_score = 0.0f;
@@ -473,7 +467,7 @@ void C2X::FUN_00be2110()
 
     if (m_idA != -1)
     {
-        if (NounManagerX()->FindNoun(m_idA) == 0 || F_GetId() == m_idA)
+        if (NounManagerX()->FindNoun(m_idA) == 0 || m_idA == F_GetId())
         {
             m_idA = -1;
             m_timerA = 0.0f;
@@ -481,7 +475,7 @@ void C2X::FUN_00be2110()
     }
     if (m_idB != -1)
     {
-        if (NounManagerX()->FindNoun(m_idB) == 0 || F_GetId() == m_idB)
+        if (NounManagerX()->FindNoun(m_idB) == 0 || m_idB == F_GetId())
         {
             m_idB = -1;
             m_timerA = 0.0f;
@@ -489,7 +483,7 @@ void C2X::FUN_00be2110()
     }
     if (m_idC != -1)
     {
-        if (NounManagerX()->FindNoun(m_idC) == 0 || F_GetId() == m_idC)
+        if (NounManagerX()->FindNoun(m_idC) == 0 || m_idC == F_GetId())
         {
             m_idC = -1;
             m_timerC = 0.0f;

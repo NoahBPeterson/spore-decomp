@@ -56,6 +56,8 @@ struct UnsignedVoidMap {
     uint32_t mnSize;        // +0x14
     char mAllocator;        // +0x18
     TreeIterator find(const uint32_t& key) const;       // out-of-line
+    TreeIterator DoFind(const uint32_t& key) const;     // the same find (0x00e5c780), body visible below
+    void erase(const TreeIterator& position);                // inline, defined below
     TreeIterator end() const { return TreeIterator((RBNode*)&mAnchor); }
 };
 
@@ -116,26 +118,52 @@ struct EventSource {
     uint32_t mEventID;      // +0x70
 };
 
+// eastl::rbtree<uint32_t, ...>::find (0x00e5c780, matched source in match/slices/s00e5c250). The body is
+// visible here so cl knows find keeps neither &key nor the result: RemoveEvent then loads the found node
+// straight into esi (retail's register choice).
+__declspec(noinline) TreeIterator UnsignedVoidMap::DoFind(const uint32_t& key) const
+{
+    RBNode* anchor = (RBNode*)&mAnchor;
+    RBNode* n = (RBNode*)mAnchor.mpNodeParent;
+    RBNode* lower = anchor;
+    while (n) {
+        if (n->first >= key) {
+            lower = n;
+            n = n->mpNodeRight;
+        } else {
+            n = n->mpNodeLeft;
+        }
+    }
+    if (lower != anchor && *(const volatile uint32_t*)&key >= lower->first)
+        return TreeIterator(lower);
+    return TreeIterator(anchor);
+}
+
+inline void UnsignedVoidMap::erase(const TreeIterator& position)
+{
+    mnSize--;
+    RBTreeIncrement(position.mpNode);
+    RBTreeErase(position.mpNode, &mAnchor);
+    operator_delete(position.mpNode);
+}
+
 // ---------------------------------------------------------------------------
 // @ 0x00ba92e0  FeedbackMgr::RemoveEvent(EventSource*) : __thiscall, ret 4
 // ---------------------------------------------------------------------------
 void FeedbackMgr::RemoveEvent(EventSource* src)
 {
     uint32_t key = src->mEventID;
-    TreeIterator it = mMap.find(key);
+    TreeIterator it = mMap.DoFind(key);
     if (it.mpNode != mMap.end().mpNode) {
         void* val = it.mpNode->second;
-        mMap.mnSize--;
-        RBTreeIncrement(it.mpNode);
-        RBTreeErase(it.mpNode, &mMap.mAnchor);
-        operator_delete(it.mpNode);
+        mMap.erase(it);
         (*(void (__thiscall**)(void*))((char*)*(void**)val + 0x44))(val);
         void** p = mVec.mpBegin;
         void** e = mVec.mpEnd;
         while (p != e) {
             if (*p == val) {
                 *p = e[-1];
-                mVec.mpEnd = e - 1;
+                --mVec.mpEnd;
                 break;
             }
             ++p;

@@ -417,7 +417,8 @@ float cWeatherManager_s00fc_3e30::GetTerrainMagnitude(const Vec3& dir)
 {
     MapUV_s00fc_3e30 uv = DirToMapUV(dir, GetTerrainMap<Vec3>());
     const Vec3& texel = GetTerrainMap<Vec3>()->GetCubeValue(uv);
-    return sqrtf(texel.y * texel.y + (texel.z * texel.z + texel.x * texel.x));
+    float x = texel.x, y = texel.y, z = texel.z;
+    return sqrtf(y * y + (z * z + x * x));
 }
 
 // @ 0x00fc4900

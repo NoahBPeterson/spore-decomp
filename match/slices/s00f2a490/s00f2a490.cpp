@@ -417,8 +417,7 @@ struct Vec38 {
 // @ 0x00f2ada0
 void Vec38::resize(uint32_t n)
 {
-    uint32_t have = (uint32_t)(mpEnd - mpBegin);
-    if (have < n) {
+    if (n > (uint32_t)(mpEnd - mpBegin)) {
         BuildData tmp;
         tmp.f00 = 0;  tmp.f04 = 0;  tmp.f08 = 0;  tmp.f0c = 0;
         tmp.f10 = -1; tmp.f14 = -1; tmp.f18 = -1;
@@ -426,7 +425,7 @@ void Vec38::resize(uint32_t n)
         tmp.f20 = 0;
         tmp.f24 = 0;  tmp.f28 = 0;  tmp.f2c = 0;
         tmp.f30 = -1; tmp.f34 = -1;
-        insert(mpEnd, n - have, &tmp);
+        insert(mpEnd, n - (uint32_t)(mpEnd - mpBegin), &tmp);
     } else {
         erase(mpBegin + n, mpEnd);
     }

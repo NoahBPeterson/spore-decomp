@@ -125,11 +125,14 @@ bool __cdecl PositionsChanged(cObjectList2& objs, cPosList2& saved)
     int n = (int)(saved.mpEnd - saved.mpBegin);
     if (n != (int)(objs.mpEnd - objs.mpBegin))
         return true;
-    for (int i = 0; i < (int)(saved.mpEnd - saved.mpBegin); ++i) {
-        const Vec3_* p = objs.mpBegin[i]->mSub.GetPosition();
-        const Vec3_& s = saved.mpBegin[i];
-        if (s.x != p->x || s.y != p->y || s.z != p->z)
-            return true;
+    int i = 0;
+    if (n > 0) {
+        do {
+            const Vec3_& s = saved.mpBegin[i];
+            const Vec3_* p = objs.mpBegin[i]->mSub.GetPosition();
+            if (s.x != p->x || s.y != p->y || s.z != p->z)
+                return true;
+        } while (++i < (int)(saved.mpEnd - saved.mpBegin));
     }
     return false;
 }

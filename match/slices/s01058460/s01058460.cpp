@@ -1,4 +1,3 @@
-// @ 0x01058460
 #include "game/types.h"
 typedef unsigned __int64 u64;
 
@@ -17,54 +16,71 @@ extern u64 __cdecl FUN_00593980(unsigned int group, unsigned int inst);   // 0x0
 struct Ref_s0105_8460 { virtual void AddRef(); virtual void Release(); };
 struct Entry_s0105_8460 { char pad[0x84]; unsigned int group; unsigned int inst; };   // size 0x8c
 struct Resolved_s0105_8460 : Ref_s0105_8460 {
-    char pad[0x90];
+    char pad[0x94];
     char* mpBegin;     // 0x98
     char* mpEnd;       // 0x9c
 };
 extern char __cdecl FUN_004bafc0(void* key, Resolved_s0105_8460** out);   // 0x004bafc0
 
-struct Sphere_s0105_8460 { char pad[0x10e8]; Items_s0105_8460* mpItems; };
-
 struct RandomLCG_s0105_8460 { unsigned int RandomUint32Uniform(unsigned int n); };   // 0x00a68fb0
 extern RandomLCG_s0105_8460 sMathRandom;                                            // 0x01601760
-extern "C" void __cdecl FUN_00f47380(void*);
+void __cdecl operator delete[](void* p);                                            // 0x00f47380
 
-struct U64Array_s0105_8460 {
-    u64* mpBegin; u64* mpEnd; u64* mpCap;
-    u64 mBuf[128];
+struct ItemsPtr_s0105_8460 {
+    Items_s0105_8460* mp;
+    ItemsPtr_s0105_8460() : mp(0) {}
+    ~ItemsPtr_s0105_8460() { if (mp) ((Ref_s0105_8460*)mp)->Release(); }
+};
+struct ResPtr_s0105_8460 {
+    Resolved_s0105_8460* mp;
+    ResPtr_s0105_8460() : mp(0) {}
+    ~ResPtr_s0105_8460() { if (mp) mp->Release(); }
+};
+struct Sphere_s0105_8460 { char pad[0x10e8]; ItemsPtr_s0105_8460 mItems; };
+
+struct U64Vec_s0105_8460 {
+    u64* mpBegin; u64* mpEnd; u64* mpCapacity;
+    unsigned int mAllocName; unsigned int mAllocFlags;
+    U64Vec_s0105_8460() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~U64Vec_s0105_8460() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct U64FixedVec_s0105_8460 {
+    u64* mpBegin; u64* mpEnd; u64* mpCapacity;
+    unsigned int mAllocName; unsigned int mAllocFlags; unsigned int mCookie;
+    __declspec(align(8)) u64 mBuffer[128];
+    U64FixedVec_s0105_8460() : mCookie(0) { mpEnd = mpBegin = mBuffer; mpCapacity = mBuffer + 128; }
+    ~U64FixedVec_s0105_8460() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    void reserve(unsigned int n);                                   // 0x004756f0
 };
 
+// @ 0x01058460
 void __cdecl FUN_01058460(void* key)
 {
     Sphere_s0105_8460* sphere = (Sphere_s0105_8460*)FUN_00b3d300()->GetCurrentTerrainSphere();
-    Items_s0105_8460* items = sphere ? sphere->mpItems : 0;
+    Items_s0105_8460* items = (sphere ? sphere->mItems : ItemsPtr_s0105_8460()).mp;
     if (!items)
         return;
-    Resolved_s0105_8460* res = 0;
-    if (FUN_004bafc0(key, &res)) {
-        int count = (int)(res->mpEnd - res->mpBegin) / 0x8c;
-        unsigned int defGroup = sphere->mpItems->GetDefaultGroup();
-        U64Array_s0105_8460 tmp;
-        tmp.mpBegin = tmp.mBuf; tmp.mpEnd = tmp.mBuf; tmp.mpCap = tmp.mBuf + 128;
+    ResPtr_s0105_8460 res;
+    if (FUN_004bafc0(key, &res.mp)) {
+        int count = (int)(res.mp->mpEnd - res.mp->mpBegin) / 0x8c;
+        unsigned int defGroup = sphere->mItems.mp->GetDefaultGroup();
+        U64FixedVec_s0105_8460 tmp;
+        tmp.reserve(count);
         for (int i = 0; i < count; ++i) {
-            Entry_s0105_8460* e = (Entry_s0105_8460*)(res->mpBegin + i * 0x8c);
+            Entry_s0105_8460* e = (Entry_s0105_8460*)(res.mp->mpBegin + i * 0x8c);
+            unsigned int inst = e->inst;
             unsigned int group = e->group;
             if (group == (unsigned int)-1 || group == 0)
                 group = defGroup;
-            u64 k = FUN_00593980(group, e->inst);
-            if (sphere->mpItems->IsKnownItem(k) && !sphere->mpItems->IsItemUnlocked(k))
+            u64 k = FUN_00593980(group, inst);
+            if (sphere->mItems.mp->IsKnownItem(k) && !sphere->mItems.mp->IsItemUnlocked(k))
                 items->Unlock(k, 0);
         }
-        u64* list[3] = {0, 0, 0};
-        items->GetUnlockable(list, 0xa0325a4f);
-        if (list[0] != list[1]) {
-            unsigned int n = (unsigned int)(list[1] - list[0]);
-            unsigned int r = sMathRandom.RandomUint32Uniform(n);
-            items->Unlock(list[0][r], 0);
+        U64Vec_s0105_8460 list;
+        items->GetUnlockable(&list, 0xa0325a4f);
+        if (list.mpBegin != list.mpEnd) {
+            unsigned int r = sMathRandom.RandomUint32Uniform(list.mpEnd - list.mpBegin);
+            items->Unlock(list.mpBegin[r], 0);
         }
-        if (list[0])
-            FUN_00f47380(list[0]);
     }
-    if (res)
-        res->Release();
 }

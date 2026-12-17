@@ -474,37 +474,27 @@ struct CloudAdvance {
     float f1c, f20, f24;            // +0x1c .. +0x24
 };
 
+struct V3_f58120 {
+    float x, y, z;
+    V3_f58120() {}
+    V3_f58120(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3_f58120(const V3_f58120& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_f58120 operator*(float s) const { return V3_f58120(x * s, y * s, z * s); }
+    V3_f58120 operator+(const V3_f58120& v) const { return V3_f58120(x + v.x, y + v.y, z + v.z); }
+    V3_f58120& operator+=(V3_f58120 v) { x += v.x; y += v.y; z += v.z; return *this; }
+    V3_f58120& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
 bool __cdecl AdvanceCloud(CloudAdvance* o, float dt, char* p3, char* p4)
 {
-    float nv = dt + o->f08;
-    o->f08 = nv;
-    if (o->f0c <= nv)
+    o->f08 += dt;
+    if (o->f08 >= o->f0c)
         return 0;
-
-    float f4 = o->f20;
-    float f1 = o->f24;
-    float f2 = o->f1c;
-
-    float f6 = *(float*)(p4 + 0x70) * dt + f4;
-    float f7 = f1 + *(float*)(p4 + 0x74) * dt;
-    float f5 = f2 + *(float*)(p4 + 0x6c) * dt;
-    o->f20 = f6;
-    o->f24 = f7;
-    o->f1c = f5;
-
-    float half = dt * 0.5f;
-    float damp = 1.0f - *(float*)(p3 + 0x158) * dt;
-
-    f5 = f5 * damp;
-    o->f1c = f5;
-    f6 = f6 * damp;
-    o->f20 = f6;
-    f7 = f7 * damp;
-    o->f24 = f7;
-
-    o->f10 = o->f10 + (f5 + f2) * half;
-    o->f14 = o->f14 + (f6 + f4) * half;
-    o->f18 = o->f18 + (f7 + f1) * half;
+    V3_f58120& pos = *(V3_f58120*)&o->f10;
+    V3_f58120& vel = *(V3_f58120*)&o->f1c;
+    V3_f58120 old = vel;
+    vel += *(V3_f58120*)(p4 + 0x6c) * dt;
+    vel *= 1.0f - *(float*)(p3 + 0x158) * dt;
+    pos += (vel + old) * (dt * 0.5f);
     return 1;
 }
 

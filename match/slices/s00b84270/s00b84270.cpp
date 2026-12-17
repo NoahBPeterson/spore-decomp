@@ -145,3 +145,153 @@ void ScalarList::Dtor()
         mp08->s2();
     mpVtbl = &kEventModifierVtbl;
 }
+
+// ---------------------------------------------------------------------------
+// eastl::vector<Elem18>::insert(position, n, value) -- the EASTL
+// DoInsertValues shape with out-of-line helpers.
+// ---------------------------------------------------------------------------
+struct Elem18 {
+    uint32_t mA;    // +0x00
+    float    mB;    // +0x04
+    float    mC;    // +0x08
+    float    mD;    // +0x0c
+    uint8_t  mE;    // +0x10
+    uint8_t  mF;    // +0x11
+    uint32_t mG;    // +0x14
+    Elem18(const Elem18& o) : mA(o.mA), mB(o.mB), mC(o.mC), mD(o.mD), mE(o.mE), mF(o.mF), mG(o.mG) {}
+};
+struct Vec18Vec {
+    Elem18* mpBegin;
+    Elem18* mpEnd;
+    Elem18* mpCapacity;
+    void insert(Elem18* position, unsigned int n, const Elem18& value);
+};
+struct E18It { Elem18* mpCurrent; E18It() : mpCurrent(0) {} };
+struct E18NotTrivial {};
+E18It   E18UninitCopyImpl(const Elem18* first, const Elem18* last, Elem18* dest, E18NotTrivial);  // 0x00b7f5c0
+Elem18* E18UninitCopyPtrImpl(Elem18* first, Elem18* last, Elem18* dest);                          // 0x00b7f630
+void    E18UninitFillNImpl(Elem18* dest, unsigned int n, const Elem18* value, E18NotTrivial);     // 0x00b7f860
+Elem18* E18CopyBackward(Elem18* first, Elem18* last, Elem18* dest);                               // 0x00cc8b50
+void    E18Fill(Elem18* first, Elem18* last, const Elem18* value);                                // 0x007144b0
+static __forceinline Elem18* E18UninitCopy(Elem18* first, Elem18* last, Elem18* dest)
+{
+    E18NotTrivial tag;
+    const E18It i(E18UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void E18UninitFillN(Elem18* dest, unsigned int n, const Elem18* value)
+{
+    E18NotTrivial tag;
+    E18UninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline Elem18* E18UninitCopyPtr(Elem18* first, Elem18* last, Elem18* dest) { return E18UninitCopyPtrImpl(first, last, dest); }
+template <class V, class T>
+static __forceinline void E18DoInsertValues(V* self, T* position, unsigned int n, const T& value)
+{
+    if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                E18UninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                E18CopyBackward(position, pEnd - n, pEnd);
+                E18Fill(position, position + n, &temp);
+            } else {
+                E18UninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                E18UninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                E18Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+        const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator_new_eastl(nNewSize * sizeof(T), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = E18UninitCopyPtr(self->mpBegin, position, pNewData);
+        E18UninitFillN(pNewEnd, n, &value);
+        pNewEnd = E18UninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+            operator_delete_eastl(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00b84e90  Vec18Vec::insert
+void Vec18Vec::insert(Elem18* position, unsigned int n, const Elem18& value)
+{
+    E18DoInsertValues(this, position, n, value);
+}
+
+// ---------------------------------------------------------------------------
+// eastl::vector<Elem0C>::insert(position, first, last) -- DoInsertFromIterator
+// (forward iterators) with out-of-line helpers.
+// ---------------------------------------------------------------------------
+struct Elem0C { uint32_t w[3]; };
+struct Vec0CVec {
+    Elem0C* mpBegin;
+    Elem0C* mpEnd;
+    Elem0C* mpCapacity;
+    void insert(Elem0C* position, Elem0C* first, Elem0C* last, int);
+};
+struct E0CIt { Elem0C* mpCurrent; E0CIt() : mpCurrent(0) {} };
+struct E0CNotTrivial {};
+E0CIt   E0CUninitCopyImpl(const Elem0C* first, const Elem0C* last, Elem0C* dest, E0CNotTrivial);  // 0x00898b80
+Elem0C* E0CUninitCopyPtrImpl(Elem0C* first, Elem0C* last, Elem0C* dest);                          // 0x00a11310
+Elem0C* E0CCopyBackward(Elem0C* first, Elem0C* last, Elem0C* dest);                               // 0x00abced0
+Elem0C* E0CCopy(Elem0C* first, Elem0C* last, Elem0C* dest);                                       // 0x00b84c80
+static __forceinline Elem0C* E0CUninitCopy(Elem0C* first, Elem0C* last, Elem0C* dest)
+{
+    E0CNotTrivial tag;
+    const E0CIt i(E0CUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline Elem0C* E0CUninitCopyPtr(Elem0C* first, Elem0C* last, Elem0C* dest) { return E0CUninitCopyPtrImpl(first, last, dest); }
+template <class V, class T>
+static __forceinline void E0CDoInsertFromIterator(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned int n = (unsigned int)(last - first);
+        if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                E0CUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                E0CCopyBackward(position, pEnd - n, pEnd);
+                E0CCopy(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                E0CUninitCopy(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                E0CUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                E0CCopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+            const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)operator_new_eastl(nNewSize * sizeof(T), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+            T* pNewEnd = E0CUninitCopyPtr(self->mpBegin, position, pNewData);
+            pNewEnd = E0CUninitCopy(first, last, pNewEnd);
+            pNewEnd = E0CUninitCopyPtr(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                operator_delete_eastl(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
+// @ 0x00b84cb0  Vec0CVec::insert
+void Vec0CVec::insert(Elem0C* position, Elem0C* first, Elem0C* last, int)
+{
+    E0CDoInsertFromIterator(this, position, first, last);
+}

@@ -164,7 +164,7 @@ struct TutorialsUI {
 void*  EAAllocate(uint32_t size, const char* pTag, int a, int b, int c, int d); // 0xf473a0
 uint32_t ColorRGBToU32(const float* pColor); // 0x458a40
 Vec4*  FUN_00805fe0(Vec4* pOut, IWindow* pWin); // 0x805fe0
-void   FUN_00804ed0(Vec4* a, Vec4* b);       // 0x804ed0
+void   FUN_00804ed0(float* x, float* y);     // 0x804ed0 (cursor position)
 IWinButton* InterfaceCast_IWinButton(IWindow* p); // 0x5ca960
 void*  GetSpeciesManager();                  // 0x401090
 
@@ -285,7 +285,7 @@ struct Entry {
     float    mGrabX;      // +0x44
     float    mGrabY;      // +0x48
     float    mAnchorX;    // +0x4c
-    uint8_t  mDragging;   // +0x50
+    bool     mDragging;   // +0x50
 
     void  Ctor();                                        // 0xee9be0
     void  Dtor();                                        // 0xee9c70
@@ -294,6 +294,7 @@ struct Entry {
     void  Shutdown();                                    // 0xee9e50
     void  SetRect(int a, RectF* pRect, uint8_t flag);    // 0xee9e90
     void  TrackPoint(void* pWin, RectF* pPoint);         // 0xee9f10
+    float SliderHeight() { float* b = mWinSlider->GetBox(); return b[3] - b[1]; }
     void  SetColor(ColorRGB color);                     // 0xeea190
     void  NotifyChanged();                               // 0xeea260
     void  OnClick(int a, int b);                         // 0xeea2f0
@@ -547,26 +548,46 @@ void Entry::SetRect(int a, RectF* pRect, uint8_t flag)
     }
 }
 
+// the points vector (eastl::vector<T*> begin/end at +0x3c/+0x40)
+struct PtrVec {
+    void** mpBegin;
+    void** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+struct Vec2f { float x, y; };
+
+// a window box read field by field (float copies, so unused fields drop out)
+struct Box4 {
+    float x, y, z, w;
+    Box4(const float* b) : x(b[0]), y(b[1]), z(b[2]), w(b[3]) {}
+};
+
+static inline int RectContains(const Vec4& r, float x, float y)
+{
+    if (!(x >= r.x && y >= r.y && x < r.z && y < r.w))
+        return 0;
+    return 1;
+}
+
 // @ 0x00ee9f10
 void Entry::TrackPoint(void* pWin, RectF* pPoint)
 {
     (void)pWin;
     if (this->mOwner == 0) return;
 
-    float* boxOwner = this->mOwner->GetBox();
-    float fTop = boxOwner[1];
-    float fBottom = boxOwner[3];
+    Box4 ownerBox(this->mOwner->GetBox());
+    float& fTop = ownerBox.y;
+    float& fBottom = ownerBox.w;
+    Vec2f pt;
     float fLeft = this->mWinSlider->GetBox()[0];
     float fTop2 = this->mWinSlider->GetBox()[1];
 
     float y = pPoint->mY - this->mGrabY + fTop2;
-    if (0.0f > y) {
+    if (0.0f > y)
         y = 0.0f;
-    } else {
-        float* sb = this->mWinSlider->GetBox();
-        float span = (fBottom - fTop) - (sb[3] - sb[1]);
-        if (y > span) y = span;
-    }
+    else if (y > (fBottom - fTop) - SliderHeight())
+        y = (fBottom - fTop) - SliderHeight();
 
     Vec4 r;
     FUN_00805fe0(&r, this->mOwner);
@@ -574,30 +595,28 @@ void Entry::TrackPoint(void* pWin, RectF* pPoint)
     r.y = r.y - 30.0f;
     r.z = r.z + 10.0f;
     r.w = r.w + 30.0f;
-    Vec4 pt;
-    FUN_00804ed0(&pt, &r);
+    FUN_00804ed0(&pt.x, &pt.y);
 
     bool outside = false;
-    if (((int)((uint8_t*)((IRefObj*)this->mPoints)->mEnd -
-               (uint8_t*)((IRefObj*)this->mPoints)->mBegin) & ~3) > 4) {
-        bool inside = !(pt.x < r.x || pt.y < r.y || r.z <= pt.x || r.w <= pt.y);
+    const PtrVec& points = *(const PtrVec*)&((IRefObj*)this->mPoints)->mBegin;
+    if (points.size() > 1) {
+        const char inside = (char)RectContains(r, pt.x, pt.y);   // int result kept as a byte flag
         outside = !inside;
     }
-    if (outside != (this->mDragging != 0)) {
+    if (outside != this->mDragging) {
         IAudioSystem* at = GetSystemAT();
         uint32_t v = at ? at->GetCounter() : 0;
         KillSetiEffects(0x9a810c9c, (void*)v);
-        this->mDragging = outside ? 1 : 0;
+        this->mDragging = outside;
     }
-    if (this->mDragging != 0) {
+    if (this->mDragging) {
         float x = pPoint->mX - this->mGrabX + fLeft;
         float yy = pPoint->mY - this->mGrabY + fTop2;
         this->mWinSlider->SetPos2(x, yy);
     } else {
         this->mWinSlider->SetPos2(this->mAnchorX, y);
     }
-    float* sb2 = this->mWinSlider->GetBox();
-    float newPos = y / ((fBottom - fTop) - (sb2[3] - sb2[1]));
+    float newPos = y / ((fBottom - fTop) - SliderHeight());
     if (newPos != this->mPos) {
         this->mPos = newPos;
         SetGlobalProperty(0x272d708, pPoint->mY);

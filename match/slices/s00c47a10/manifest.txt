@@ -8,3 +8,4 @@ slices/s00c47a10/s00c47a10.cpp  ?FUN_00c48740@cSPMission@@QAEXPAUWString@@@Z  00
 slices/s00c47a10/s00c47a10.cpp  ?FUN_00c48790@cSPMission@@QAEXPAUWString@@@Z  00c48790  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00c47a10/s00c47a10.cpp  ?FUN_00c48900@cSPMission@@QAEXPAUWString@@@Z  00c48900  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00c47a10/s00c47a10.cpp  ?FUN_00c48940@cSPMission@@QAEXPAUWString@@@Z  00c48940  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00c47a10/s00c47a10.cpp  ?FUN_00c47b10@cSPMission@@QAEXH@Z  00c47b10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

@@ -657,7 +657,7 @@ struct U16Map {
 // ---- items of slice s005ec030 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_EmptyWStr[2];                                                   // @ 0x01667bac
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);               // @ 0x00f473a0
-void* memcpy_thunk(void* d, const void* s, unsigned n);                          // @ 0x011e0744
+__declspec(noalias) void* memcpy_thunk(void* d, const void* s, unsigned n);                          // @ 0x011e0744
 static inline void SpFree(void* p) {
   if (p && ((int*)p)[-1] != 0) operator delete[](p);
 }
@@ -667,7 +667,7 @@ struct WStr_s005e_c030 {  // eastl::basic_string<wchar_t>: begin, end, capacity,
   wchar_t* c;
   uint32_t alloc;
   void Init(const WStr_s005e_c030& s);             // @ 0x0056e2d0 (copy constructor)
-  void AllocateSelf(unsigned n);        // @ 0x00429760
+  __declspec(noalias) void AllocateSelf(unsigned n);        // @ 0x00429760
   void push_back(wchar_t ch);           // @ 0x004f6510
   void make_lower();                    // @ 0x005e8e80
   void assign(const wchar_t*, const wchar_t*);  // @ 0x00423650
@@ -802,7 +802,7 @@ struct TreeIter { NodeBase* node; TreeIter() {} TreeIter(const TreeIter& o) : no
 struct PairIterBool { NodeBase* node; bool second; PairIterBool() {} PairIterBool(const PairIterBool& o) : node(o.node), second(o.second) {} };
 struct U16Set_s005e_c030 {
   uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
-  TreeIter find(const uint32_t& k);          // @ 0x005e90a0
+  __declspec(noalias) TreeIter find(const uint32_t& k);          // @ 0x005e90a0
   PairIterBool DoInsertValue(const uint16_t& value, bool tag);   // @ 0x005e9890
   void DoNukeSubtree(void* n);               // @ 0x009a9600
 };
@@ -1725,7 +1725,7 @@ extern "C" const char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
 // @ 0x005ec370
 WStr_s005e_c030* cSPNameGenerator_s005e_c030::FUN_005ec370(WStr_s005e_c030* out, NameGenData* data, StrSet* excluded, StrVec* subs, StrVec* fallback, bool allowDup)
 {
-  if (data->maxLen < 1) {
+  if (data->maxLen <= 0) {
     out->Init(g_EmptyWStrObj);
     return out;
   }
@@ -1737,74 +1737,66 @@ WStr_s005e_c030* cSPNameGenerator_s005e_c030::FUN_005ec370(WStr_s005e_c030* out,
   int tries = 0;
   do {
     tries++;
-    if (tries > 5000) {
-      if (!accepted) {
-        uint32_t idx = g_MathRandomLCG.Uniform(fallback->e - fallback->b);
-        WStr_s005e_c030* f = &fallback->b[idx];
-        if (f != &str) str.assign(f->b, f->e);
-      }
-      break;
-    }
-    if (str.e != str.b) {
+    if (tries > 5000) break;
+    wchar_t a = '^';
+    wchar_t b = '^';
+    if (str.b != str.e) {
       *str.b = 0;
       str.e = str.b;
     }
     int exactCount = 0;
     int len = 0;
-    if (data->maxLen >= 0) {
-      wchar_t a = '^';
-      wchar_t b = '^';
-      do {
-        Key2 k;
-        k.a = a;
-        k.b = b;
-        ChainRow* row = data->chains.FUN_005ec030(&k);
-        uint32_t idx = RandomWeightedChoice(&g_MathRandom, row->weights.e - row->weights.b, row->weights.b);
-        wchar_t c = row->chars.b[idx];
-        uint32_t c32 = c;
-        if (c == '$') break;
-        if (FLD(uint32_t, 0x3f0) != 0) {
-          U16Set_s005e_c030* ex = (U16Set_s005e_c030*)((char*)this + 0x3dc);
-          if (ex->find(c32).node != &ex->anchor) {
-            exactCount++;
-            if (exactCount > 1) break;
-          }
+    while (len <= data->maxLen) {
+      Key2 k;
+      k.a = a;
+      k.b = b;
+      ChainRow* row = data->chains.FUN_005ec030(&k);
+      uint32_t wcnt = row->weights.e - row->weights.b;
+      uint32_t idx = RandomWeightedChoice(&g_MathRandom, wcnt, row->weights.b);
+      uint32_t c = row->chars.b[idx];
+      uint32_t c32 = c;
+      if ((wchar_t)c == '$') break;
+      if (FLD(uint32_t, 0x3f0) != 0) {
+        if (((U16Set_s005e_c030*)((char*)this + 0x3dc))->find(c32).node != &((U16Set_s005e_c030*)((char*)this + 0x3dc))->anchor) {
+          exactCount++;
+          if (exactCount > 1) break;
         }
-        str.push_back(c);
-        len++;
-        a = b;
-        b = c;
-      } while (len <= data->maxLen);
+      }
+      str.push_back((wchar_t)c);
+      len++;
+      a = b;
+      b = (wchar_t)c;
     }
     if (FLD(uint32_t, 0x3f0) == 0 || exactCount == 1) {
       int slen = str.e - str.b;
       if (slen >= data->minLen && slen <= data->maxLen) {
-        bool rejected = false;
-        bool check = true;
+        bool rejected;
+        if ((unsigned char)(uintptr_t)str.b & 0x40)
+          rejected = false;
+        else if ((unsigned char)(uintptr_t)str.b & 0x80)
+          rejected = false;
+        else
+          rejected = false;
         if (!allowDup) {
-          WStrMapT* used = (WStrMapT*)((char*)this + 0x3c0);
-          rejected = used->find(str).node != &used->anchor;
-          if (rejected) check = false;
+          rejected = (void*)((WStringTree*)((char*)this + 0x3c0))->find(*(const eastl::wstring*)&str).mpNode != (void*)&((WStringTree*)((char*)this + 0x3c0))->mAnchor;
         }
-        if (check) {
+        if (!rejected) {
           WStr_s005e_c030 lower;
-          lower.b = 0; lower.e = 0; lower.c = 0;
+          for (int _z = 0; _z < 3; _z++) ((void**)&lower)[_z] = 0;
+          const wchar_t* sb0 = str.b;
+          const wchar_t* se0 = str.e;
           lower.AllocateSelf(slen + 1);
-          memcpy_thunk(lower.b, str.b, slen * 2);
-          lower.e = lower.b + slen;
+          unsigned ncopy = (unsigned)(se0 - sb0);
+          memcpy_thunk(lower.b, sb0, ncopy * 2);
+          lower.e = lower.b + ncopy;
           *lower.e = 0;
-          lower.make_lower();
-          WStrSetT* exs = (WStrSetT*)excluded;
-          if (exs->find(lower).node == &exs->anchor) {
-            for (WStr_s005e_c030* sb = subs->b; sb != subs->e; sb++) {
-              unsigned sl = sb->e - sb->b;
-              unsigned ll = lower.e - lower.b;
-              if (sl <= ll) {
-                const wchar_t* pos = Search(lower.b, lower.e, sb->b, sb->b + sl);
-                if ((pos != lower.e || sl == 0) && (pos - lower.b) != -1) {
-                  rejected = true;
-                  break;
-                }
+          ((eastl::wstring_s005e_8470*)&lower)->make_lower();
+          WStringTree* exs = (WStringTree*)excluded;
+          if ((void*)exs->find(*(const eastl::wstring*)&lower).mpNode == (void*)&exs->mAnchor) {
+            for (WStr_s005e_c030* sb = subs->b; sb != subs->e; ++sb) {
+              if (((eastl::wstring_s005e_8470*)&lower)->find_s005e_8470(sb->b, 0, sb->e - sb->b) != (size_t)-1) {
+                rejected = true;
+                break;
               }
             }
           } else {
@@ -1816,42 +1808,57 @@ WStr_s005e_c030* cSPNameGenerator_s005e_c030::FUN_005ec370(WStr_s005e_c030* out,
       }
     }
   } while (!accepted);
+  if (!accepted) {
+    uint32_t fcnt = fallback->e - fallback->b;
+    uint32_t idx = g_MathRandomLCG.Uniform(fcnt);
+    WStr_s005e_c030* f = &fallback->b[idx];
+    if (f != &str) str.assign(f->b, f->e);
+  }
   Normalize(&str);
   WStrMapT* used = (WStrMapT*)((char*)this + 0x3c0);
-  TreeIter res = used->find(str);
-  if (res.node == &used->anchor) {
+  NodeBase* resNode;
+  {
+    WStringTree::iterator res = ((WStringTree*)used)->find(*(const eastl::wstring*)&str);
+    resNode = (NodeBase*)res.mpNode;
+  }
+  if ((void*)resNode == (void*)&((WStringTree*)((char*)this + 0x3c0))->mAnchor) {
     *used->subscript(str) = 1;
   } else if (allowDup) {
-    NameNode* nn = (NameNode*)res.node;
+    NameNode* nn = (NameNode*)resNode;
     int cnt = nn->count;
-    if (cnt - 1 < (FLD(int, 0x3fc) - FLD(int, 0x3f8)) / 16) {
+    if (cnt - 1 < (*(WStr_s005e_c030**)((char*)this + 0x3fc) - *(WStr_s005e_c030**)((char*)this + 0x3f8))) {
+      int sufIdx = nn->count - 1;
       nn->count = cnt + 1;
-      WStr_s005e_c030* suf = (WStr_s005e_c030*)((char*)FLD(WStr_s005e_c030*, 0x3f8) + (cnt - 1) * 16);
+      WStr_s005e_c030* suf = &(*(WStr_s005e_c030**)((char*)this + 0x3f8))[(unsigned int)sufIdx];
       str.append(suf->b, suf->e);
     } else {
-      nn->count = cnt + 1;
-      sprintfW(&str, L"%c%d", '-', cnt + 1);
+      int ncnt = cnt + 1;
+      nn->count = ncnt;
+      sprintfW(&str, L"%c%d", '-', ncnt);
     }
   }
   out->b = 0; out->e = 0; out->c = 0;
   const wchar_t* sb = str.b;
   const wchar_t* sp = sb;
   while (*sp) sp++;
-  int n = sp - sb;
-  unsigned cap = n + 1;
-  if (cap < 2) {
-    out->b = g_EmptyWStr; out->e = g_EmptyWStr; out->c = g_EmptyWStr + 1;
-  } else {
-    wchar_t* p = (wchar_t*)operator new(cap * 2, "Editor", 0, 0, g_13ebb38, 0xd1);
-    out->b = p; out->e = p; out->c = p + cap;
-  }
-  wchar_t* ob = out->b;
-  memcpy_thunk(ob, sb, n * 2);
-  out->e = ob + n;
-  *out->e = 0;
+  const wchar_t* se = sb + (sp - sb);
+  struct LocalWStrInit {
+    static __forceinline void Init(WStr_s005e_c030* dst, const wchar_t* b, const wchar_t* e) {
+      unsigned n = (unsigned)(e - b);
+      unsigned cap = n + 1;
+      if (cap > 1) {
+        wchar_t* p = (wchar_t*)operator new(cap * 2, "Editor", 0, 0, g_13ebb38, 0xd1);
+        dst->b = p; dst->e = p; dst->c = p + cap;
+      } else {
+        dst->b = g_EmptyWStr; dst->e = g_EmptyWStr; dst->c = g_EmptyWStr + 1;
+      }
+      dst->e = eastl::wstring::CharStringUninitializedCopy(b, e, dst->b);
+      *dst->e = 0;
+    }
+  };
+  LocalWStrInit::Init(out, sb, se);
   str.Free();
-  return out;
-}
+  return out;}
 
 // @ 0x005ec7c0
 void cSPNameGenerator_s005e_c030::Init()

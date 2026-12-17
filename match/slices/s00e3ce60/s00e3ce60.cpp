@@ -31,8 +31,8 @@ struct RefHolder {
       p->Release();
   }
   IRefObject** Reset() {
-    IRefObject* old = p;
-    if (old) {
+    if (p) {
+      IRefObject* old = p;
       p = 0;
       old->Release();
     }
@@ -60,15 +60,15 @@ void cSPUITradeItemInfo::SetKeyString(ResourceKey* key, string16* str, int index
   if (key->instanceID == 0)
     return;
   ResourceKey k = *key;
+  k.typeID = 0x30bdee3;  // look it up as a text resource
   RefHolder ref;
-  uint32_t id = 0x30bdee3;
   ResourceKey* slot = &mKeys[index];
   slot->instanceID = 0;
   slot->groupID = 0;
   slot->typeID = 0;
   IResourceManager* mgr = GetManager();
   if (mgr->GetResource(&k, ref.Reset(), 0, 0, 0, 0)) {
-    TextObject* obj = ref.p ? (TextObject*)ref.p->AsInterface(id) : 0;
+    TextObject* obj = ref.p ? (TextObject*)ref.p->AsInterface(0x30bdee3) : 0;
     const wchar_t* s = obj->GetText();
     const wchar_t* e = s;
     while (*e)

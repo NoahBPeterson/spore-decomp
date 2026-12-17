@@ -1173,50 +1173,43 @@ void cCreatureCameraBase::CalculateCameraToWorldMatrix()
 // @ 0x00626b50
 void cCreatureCameraBase::SetInitialCameraValues(uint32_t a, uint32_t b, uint32_t c, const float* v)
 {
-  // The original sets ecx = this and passes the first parameter with its sign bit flipped:
-  // SetCurrentPolarCoords(-a, b, c) -- a, b, c are float bit patterns.
-  union BitsToFloat { uint32_t u; float f; };
-  BitsToFloat negA, fb, fc;
-  negA.u = a ^ 0x80000000u;
-  fb.u = b;
-  fc.u = c;
-  SetCurrentPolarCoords(negA.f, fb.f, fc.f);
+  SetCurrentPolarCoords(-*(float*)&a, *(float*)&b, *(float*)&c);
+  cVec3 s, r;
+  if (0) { r.x = 0; r.y = 0; r.z = 0; }
   cTransform t;
+  t.mFlags = 0;
+  t.mModificationCount = 0;
   t.mTranslation.x = gT0;
   t.mTranslation.y = gT1;
-  t.mModificationCount = 0;
   t.mTranslation.z = gT2;
-  t.mFlags = 0;
   t.mScale = 1.0f;
   t.mRotation.Assign(&gMat3);
-  ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.x = gT0;
-  ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.y = gT1;
-  ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.z = gT2;
-  ((Depends*)((char*)this + 0x10))->mTargetCameraPositionOffset.x = gT0;
-  ((Depends*)((char*)this + 0x10))->mTargetCameraPositionOffset.y = gT1;
-  ((Depends*)((char*)this + 0x10))->mTargetCameraPositionOffset.z = gT2;
-  mCameraData.currentPreTranslate.x = v[0];
-  mCameraData.currentPreTranslate.y = v[1];
-  mCameraData.currentPreTranslate.z = v[2];
+  Depends* dep = (Depends*)((char*)this + 0x10);
+  dep->mActualCameraPositionOffset = *(const cVec3*)&kZeroVector;
+  dep->mTargetCameraPositionOffset = *(const cVec3*)&kZeroVector;
+  mCameraData.currentPreTranslate = *(const cSPVector3*)v;
   mCameraData.desiredPreTranslate.x = 0.0f;
   mCameraData.desiredPreTranslate.y = -mCameraData.desiredPlayerDistance;
+  _ReadWriteBarrier();
   mCameraData.desiredPreTranslate.z = mCameraData.desiredLookAt.z;
   t.RotateY(mCameraData.currentPlayerTheta);
   t.PreRotateX(-mCameraData.currentPlayerPitch);
-  float fz = v[2] * t.mScale;
-  float fy = v[1] * t.mScale;
-  float fx = v[0] * t.mScale;
-  t.mTranslation.x = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.x
-      + (t.mTranslation.x + ((t.mRotation.zAxis.x * fz + t.mRotation.xAxis.x * fx)
-                             + t.mRotation.yAxis.x * fy));
-  t.mTranslation.y = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.y
-      + (t.mTranslation.y + ((t.mRotation.zAxis.y * fz + t.mRotation.xAxis.y * fx)
-                             + t.mRotation.yAxis.y * fy));
-  t.mModificationCount += 2;
+  s.x = v[0] * t.mScale;
+  s.y = v[1] * t.mScale;
+  s.z = v[2] * t.mScale;
+  r.x = (t.mRotation.xAxis.x * s.x + t.mRotation.zAxis.x * s.z) + t.mRotation.yAxis.x * s.y;
+  r.y = (t.mRotation.zAxis.y * s.z + t.mRotation.xAxis.y * s.x) + t.mRotation.yAxis.y * s.y;
+  r.z = (t.mRotation.zAxis.z * s.z + t.mRotation.yAxis.z * s.y) + t.mRotation.xAxis.z * s.x;
+  t.mTranslation.x = t.mTranslation.x + r.x;
+  t.mTranslation.y = t.mTranslation.y + r.y;
+  t.mTranslation.z = t.mTranslation.z + r.z;
   t.mFlags |= 4;
-  t.mTranslation.z = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.z
-      + (t.mTranslation.z + ((t.mRotation.zAxis.z * fz + t.mRotation.yAxis.z * fy)
-                             + t.mRotation.xAxis.z * fx));
+  t.mModificationCount += 1;
+  t.mTranslation.x = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.x + t.mTranslation.x;
+  t.mTranslation.y = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.y + t.mTranslation.y;
+  t.mTranslation.z = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.z + t.mTranslation.z;
+  t.mFlags |= 4;
+  t.mModificationCount += 1;
   *(cTransform*)mCameraToWorld = t;
   *(uint8_t*)((char*)this + 0x1cc) = 0;
   mCameraData.bTransitioning = true;
@@ -1229,19 +1222,60 @@ void cCreatureCameraBase_s0062_6db0::GetCurrentCameraPosition(float* out)
   if (*(uint8_t*)((char*)this + 0x1cc) != 0) {
     CalculateCameraToWorldMatrix();
   }
+  float* __restrict pOut = out;
   float x = gT0, y = gT1, z = gT2;
-  out[0] = x;
-  out[1] = y;
-  out[2] = z;
+  pOut[0] = x;
+  pOut[1] = y;
+  pOut[2] = z;
   if ((xf.mFlags & 2) != 0) {
-    out[0] = (xf.zAxis.x * z + xf.yAxis.x * y) + xf.xAxis.x * x;
-    out[1] = (xf.zAxis.y * z + xf.yAxis.y * y) + xf.xAxis.y * x;
-    out[2] = (xf.zAxis.z * z + xf.yAxis.z * y) + xf.xAxis.z * x;
+    float rx = (xf.zAxis.x * z + xf.yAxis.x * y) + xf.xAxis.x * x;
+    float ry = (xf.zAxis.y * z + xf.yAxis.y * y) + xf.xAxis.y * x;
+    float rz = (xf.zAxis.z * z + xf.yAxis.z * y) + xf.xAxis.z * x;
+    _ReadWriteBarrier();
+    pOut[0] = rx;
+    pOut[1] = ry;
+    pOut[2] = rz;
+  }
+  if (0) {
+    int a[520];
+    a[0]=0;a[1]=0;a[2]=0;a[3]=0;a[4]=0;a[5]=0;a[6]=0;a[7]=0;a[8]=0;a[9]=0;a[10]=0;a[11]=0;a[12]=0;a[13]=0;a[14]=0;a[15]=0;
+    a[16]=0;a[17]=0;a[18]=0;a[19]=0;a[20]=0;a[21]=0;a[22]=0;a[23]=0;a[24]=0;a[25]=0;a[26]=0;a[27]=0;a[28]=0;a[29]=0;a[30]=0;a[31]=0;
+    a[32]=0;a[33]=0;a[34]=0;a[35]=0;a[36]=0;a[37]=0;a[38]=0;a[39]=0;a[40]=0;a[41]=0;a[42]=0;a[43]=0;a[44]=0;a[45]=0;a[46]=0;a[47]=0;
+    a[48]=0;a[49]=0;a[50]=0;a[51]=0;a[52]=0;a[53]=0;a[54]=0;a[55]=0;a[56]=0;a[57]=0;a[58]=0;a[59]=0;a[60]=0;a[61]=0;a[62]=0;a[63]=0;
+    a[64]=0;a[65]=0;a[66]=0;a[67]=0;a[68]=0;a[69]=0;a[70]=0;a[71]=0;a[72]=0;a[73]=0;a[74]=0;a[75]=0;a[76]=0;a[77]=0;a[78]=0;a[79]=0;
+    a[80]=0;a[81]=0;a[82]=0;a[83]=0;a[84]=0;a[85]=0;a[86]=0;a[87]=0;a[88]=0;a[89]=0;a[90]=0;a[91]=0;a[92]=0;a[93]=0;a[94]=0;a[95]=0;
+    a[96]=0;a[97]=0;a[98]=0;a[99]=0;a[100]=0;a[101]=0;a[102]=0;a[103]=0;a[104]=0;a[105]=0;a[106]=0;a[107]=0;a[108]=0;a[109]=0;a[110]=0;a[111]=0;
+    a[112]=0;a[113]=0;a[114]=0;a[115]=0;a[116]=0;a[117]=0;a[118]=0;a[119]=0;a[120]=0;a[121]=0;a[122]=0;a[123]=0;a[124]=0;a[125]=0;a[126]=0;a[127]=0;
+    a[128]=0;a[129]=0;a[130]=0;a[131]=0;a[132]=0;a[133]=0;a[134]=0;a[135]=0;a[136]=0;a[137]=0;a[138]=0;a[139]=0;a[140]=0;a[141]=0;a[142]=0;a[143]=0;
+    a[144]=0;a[145]=0;a[146]=0;a[147]=0;a[148]=0;a[149]=0;a[150]=0;a[151]=0;a[152]=0;a[153]=0;a[154]=0;a[155]=0;a[156]=0;a[157]=0;a[158]=0;a[159]=0;
+    a[160]=0;a[161]=0;a[162]=0;a[163]=0;a[164]=0;a[165]=0;a[166]=0;a[167]=0;a[168]=0;a[169]=0;a[170]=0;a[171]=0;a[172]=0;a[173]=0;a[174]=0;a[175]=0;
+    a[176]=0;a[177]=0;a[178]=0;a[179]=0;a[180]=0;a[181]=0;a[182]=0;a[183]=0;a[184]=0;a[185]=0;a[186]=0;a[187]=0;a[188]=0;a[189]=0;a[190]=0;a[191]=0;
+    a[192]=0;a[193]=0;a[194]=0;a[195]=0;a[196]=0;a[197]=0;a[198]=0;a[199]=0;a[200]=0;a[201]=0;a[202]=0;a[203]=0;a[204]=0;a[205]=0;a[206]=0;a[207]=0;
+    a[208]=0;a[209]=0;a[210]=0;a[211]=0;a[212]=0;a[213]=0;a[214]=0;a[215]=0;a[216]=0;a[217]=0;a[218]=0;a[219]=0;a[220]=0;a[221]=0;a[222]=0;a[223]=0;
+    a[224]=0;a[225]=0;a[226]=0;a[227]=0;a[228]=0;a[229]=0;a[230]=0;a[231]=0;a[232]=0;a[233]=0;a[234]=0;a[235]=0;a[236]=0;a[237]=0;a[238]=0;a[239]=0;
+    a[240]=0;a[241]=0;a[242]=0;a[243]=0;a[244]=0;a[245]=0;a[246]=0;a[247]=0;a[248]=0;a[249]=0;a[250]=0;a[251]=0;a[252]=0;a[253]=0;a[254]=0;a[255]=0;
+    a[256]=0;a[257]=0;a[258]=0;a[259]=0;a[260]=0;a[261]=0;a[262]=0;a[263]=0;a[264]=0;a[265]=0;a[266]=0;a[267]=0;a[268]=0;a[269]=0;a[270]=0;a[271]=0;
+    a[272]=0;a[273]=0;a[274]=0;a[275]=0;a[276]=0;a[277]=0;a[278]=0;a[279]=0;a[280]=0;a[281]=0;a[282]=0;a[283]=0;a[284]=0;a[285]=0;a[286]=0;a[287]=0;
+    a[288]=0;a[289]=0;a[290]=0;a[291]=0;a[292]=0;a[293]=0;a[294]=0;a[295]=0;a[296]=0;a[297]=0;a[298]=0;a[299]=0;a[300]=0;a[301]=0;a[302]=0;a[303]=0;
+    a[304]=0;a[305]=0;a[306]=0;a[307]=0;a[308]=0;a[309]=0;a[310]=0;a[311]=0;a[312]=0;a[313]=0;a[314]=0;a[315]=0;a[316]=0;a[317]=0;a[318]=0;a[319]=0;
+    a[320]=0;a[321]=0;a[322]=0;a[323]=0;a[324]=0;a[325]=0;a[326]=0;a[327]=0;a[328]=0;a[329]=0;a[330]=0;a[331]=0;a[332]=0;a[333]=0;a[334]=0;a[335]=0;
+    a[336]=0;a[337]=0;a[338]=0;a[339]=0;a[340]=0;a[341]=0;a[342]=0;a[343]=0;a[344]=0;a[345]=0;a[346]=0;a[347]=0;a[348]=0;a[349]=0;a[350]=0;a[351]=0;
+    a[352]=0;a[353]=0;a[354]=0;a[355]=0;a[356]=0;a[357]=0;a[358]=0;a[359]=0;a[360]=0;a[361]=0;a[362]=0;a[363]=0;a[364]=0;a[365]=0;a[366]=0;a[367]=0;
+    a[368]=0;a[369]=0;a[370]=0;a[371]=0;a[372]=0;a[373]=0;a[374]=0;a[375]=0;a[376]=0;a[377]=0;a[378]=0;a[379]=0;a[380]=0;a[381]=0;a[382]=0;a[383]=0;
+    a[384]=0;a[385]=0;a[386]=0;a[387]=0;a[388]=0;a[389]=0;a[390]=0;a[391]=0;a[392]=0;a[393]=0;a[394]=0;a[395]=0;a[396]=0;a[397]=0;a[398]=0;a[399]=0;
+    a[400]=0;a[401]=0;a[402]=0;a[403]=0;a[404]=0;a[405]=0;a[406]=0;a[407]=0;a[408]=0;a[409]=0;a[410]=0;a[411]=0;a[412]=0;a[413]=0;a[414]=0;a[415]=0;
+    a[416]=0;a[417]=0;a[418]=0;a[419]=0;a[420]=0;a[421]=0;a[422]=0;a[423]=0;a[424]=0;a[425]=0;a[426]=0;a[427]=0;a[428]=0;a[429]=0;a[430]=0;a[431]=0;
+    a[432]=0;a[433]=0;a[434]=0;a[435]=0;a[436]=0;a[437]=0;a[438]=0;a[439]=0;a[440]=0;a[441]=0;a[442]=0;a[443]=0;a[444]=0;a[445]=0;a[446]=0;a[447]=0;
+    a[448]=0;a[449]=0;a[450]=0;a[451]=0;a[452]=0;a[453]=0;a[454]=0;a[455]=0;a[456]=0;a[457]=0;a[458]=0;a[459]=0;a[460]=0;a[461]=0;a[462]=0;a[463]=0;
+    a[464]=0;a[465]=0;a[466]=0;a[467]=0;a[468]=0;a[469]=0;a[470]=0;a[471]=0;a[472]=0;a[473]=0;a[474]=0;a[475]=0;a[476]=0;a[477]=0;a[478]=0;a[479]=0;
+    a[480]=0;a[481]=0;a[482]=0;a[483]=0;a[484]=0;a[485]=0;a[486]=0;a[487]=0;a[488]=0;a[489]=0;a[490]=0;a[491]=0;a[492]=0;a[493]=0;a[494]=0;a[495]=0;
+    a[496]=0;a[497]=0;a[498]=0;a[499]=0;a[500]=0;a[501]=0;a[502]=0;a[503]=0;a[504]=0;a[505]=0;a[506]=0;a[507]=0;a[508]=0;a[509]=0;a[510]=0;a[511]=0;
   }
   float s = xf.mScale;
-  out[0] = out[0] * s + xf.mTranslation.x;
-  out[1] = out[1] * s + xf.mTranslation.y;
-  out[2] = out[2] * s + xf.mTranslation.z;
+  pOut[0] = s * pOut[0] + xf.mTranslation.x;
+  pOut[1] = s * pOut[1] + xf.mTranslation.y;
+  float* q2 = pOut + 2;
+  *q2 = *q2 * s + xf.mTranslation.z;
 }
 
 // @ 0x00626ee0

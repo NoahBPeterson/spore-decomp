@@ -642,56 +642,39 @@ int* FUN_00ec9b30(int* param_1, int* param_2)
 }
 
 // ------------------------------------------------------------------ 0x00ec9c70
-// @ 0x00ec9c70
-void FUN_00ec9c70(int* param_1, int* param_2)
+struct IdPair_ec9c70 { int a; int b; };
+extern IdPair_ec9c70 g_1489284;  // 0x01489284 invalid pair {-1,-1}
+static inline int* FindKey_ec9c70(int off, int key) { return ((TreeFind*)((char*)g_16c757c + off))->FUN_00ec9530(&key); }
+static inline int* FindKey2_ec9c70(int off, int key) { return ((TreeFind2*)((char*)g_16c757c + off))->FUN_00ec9820(&key); }
+static inline int IdOf_ec9c70(int i) { return *(int*)(*(int*)((char*)g_16c757c + 4) + i * 4); }
+static inline IdPair_ec9c70 PairOf_ec9c70(int id, int idx, int sub)
 {
-    int* a = param_1;
-    int* b = param_2;
+    if (sub == -1)
+        return g_1489284;
+    int* q = FUN_00ec9a80(id, idx);
+    if (*q == q[1])
+        return g_1489284;
+    return ((IdPair_ec9c70*)*q)[sub];
+}
+static inline int PutAt_ec9c70(int id, int idx, const IdPair_ec9c70& v) { return FUN_00ec6ea0_i((int)FUN_00ec9a80(id, idx), (void*)&v); }
+// @ 0x00ec9c70
+void FUN_00ec9c70(int* a, int* b)
+{
     if (*a != *b) {
-        long long d10 = FUN_00ec95f0(*a, a[1]);
-        long long d8 = FUN_00ec9640(*a, a[2]);
-        int x = *(int*)(*(int*)((char*)g_16c757c + 4) + *b * 4);
-        int* p = ((TreeFind*)((char*)g_16c757c + 0x18))->FUN_00ec9530(&x);
-        b[1] = FUN_00ec6ea0_i((int)p, &d10);
-        x = *(int*)(*(int*)((char*)g_16c757c + 4) + *b * 4);
-        p = ((TreeFind*)((char*)g_16c757c + 0x34))->FUN_00ec9530(&x);
-        b[2] = FUN_00ec6ea0_i((int)p, &d8);
-        int u3;
-        if (*a == -1 || a[3] == -1) u3 = -1;
-        else {
-            x = *(int*)(*(int*)((char*)g_16c757c + 4) + *a * 4);
-            int* q = ((TreeFind2*)((char*)g_16c757c + 0x50))->FUN_00ec9820(&x);
-            u3 = *(int*)(*q + a[3] * 4);
+        {
+            long long d10 = FUN_00ec95f0(*a, a[1]);
+            long long d8 = FUN_00ec9640(*a, a[2]);
+            b[1] = FUN_00ec6ea0_i((int)FindKey_ec9c70(0x18, IdOf_ec9c70(*b)), &d10);
+            b[2] = FUN_00ec6ea0_i((int)FindKey_ec9c70(0x34, IdOf_ec9c70(*b)), &d8);
         }
-        int pair[2];
-        if (a[4] == -1) {
-            pair[0] = -1; pair[1] = -1;
-        } else {
-            int* q = FUN_00ec9a80(a[0], a[3]);
-            int base = *q;
-            if (base == q[1]) { pair[0] = -1; pair[1] = -1; }
-            else {
-                pair[0] = *(int*)(base + a[4] * 8);
-                pair[1] = *(int*)(base + 4 + a[4] * 8);
-            }
-        }
-        b[3] = FUN_00ec9ae0(*b, u3);
-        b[4] = FUN_00ec6ea0_i((int)FUN_00ec9a80(*b, b[3]), pair);
+        int id = *a;
+        int u3 = a[3];
+        if (id == -1 || u3 == -1) u3 = -1;
+        else u3 = *(int*)(*FindKey2_ec9c70(0x50, IdOf_ec9c70(id)) + u3 * 4);
+        b[4] = PutAt_ec9c70(*b, b[3] = FUN_00ec9ae0(*b, u3), PairOf_ec9c70(a[0], a[3], a[4]));
         return;
     }
     if (a[3] == b[3])
         return;
-    int pair[2];
-    if (a[4] == -1) {
-        pair[0] = -1; pair[1] = -1;
-    } else {
-        int* q = FUN_00ec9a80(a[0], a[3]);
-        int base = *q;
-        if (base == q[1]) { pair[0] = -1; pair[1] = -1; }
-        else {
-            pair[0] = *(int*)(base + a[4] * 8);
-            pair[1] = *(int*)(base + 4 + a[4] * 8);
-        }
-    }
-    b[4] = FUN_00ec6ea0_i((int)FUN_00ec9a80(*b, b[3]), pair);
+    b[4] = PutAt_ec9c70(*b, b[3], PairOf_ec9c70(a[0], a[3], a[4]));
 }

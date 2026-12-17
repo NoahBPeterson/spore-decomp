@@ -29,6 +29,7 @@ extern uint8_t  g_149c008[];    // 0x0149c008  badge id table (10 dwords)
 extern float    g_16e2114[3];   // 0x016e2114  zero velocity vector
 extern char     g_1654c10;      // 0x01654c10  space game mode singleton
 extern uint16_t g_1667bac[];    // 0x01667bac  eastl::gEmptyString16
+extern char g_15b8f88[];        // 0x015b8f88
 
 // ---------------------------------------------------------------- callees
 extern "C" void* __cdecl GetCurrentGameMode();                  // 0x00b5b800
@@ -126,6 +127,7 @@ struct UF {
 
 // ---------------------------------------------------------------- badge UI
 struct Str16 { uint16_t* begin; uint16_t* end; uint16_t* cap; };
+struct Str16A : Str16 { void* alloc; };
 
 struct FeedItem {
     void  f010666630(int* a, void** b);                         // 0x00666630
@@ -593,8 +595,8 @@ void UB::f01063740(int id)
     Key key;
     SetWindowImage(wImg, tribe->f010fe5520(&key, id), -1);
 
-    Str16 s;
-    s.begin = s.end = g_1667bac;
+    Str16A s;
+    s.end = s.begin = g_1667bac;
     s.cap = g_1667bac + 1;
     tribe->f010fe4710(id, &s);
     void* wName = ((Layout*)layout)->FindWindowByID(0x51a37b8, true);
@@ -623,9 +625,8 @@ void UB::f01063740(int id)
 
     void* u = tribe->f010fe3e50(id);
     unsigned cnt = tribe->f010fe3f50(u);
-    if (fB4.f010e0a780((void*)0x15b8f88, cnt) && cnt > 0) {
-        unsigned i = 0;
-        do {
+    if (fB4.f010e0a780(g_15b8f88, cnt)) {
+        for (unsigned i = 0; i < cnt; i++) {
             void* data = tribe->f010fe3f80(u, i);
             Layout* lay = (Layout*)fB4.f010e09c90(i);
             void* w = lay->FindWindowByID(0x5ee04c0, true);
@@ -633,8 +634,7 @@ void UB::f01063740(int id)
             (*(void (__thiscall**)(void*, int))((char*)*(void**)w + 0x54))(w, 0x5fce2d8);
             Fun_00807cb0(w, tribe->f010fe5520(&key, (int)data), 0);
             this->f010634b0(lay->FindWindowByID(0x5fca1f0, true), (int)data, 0);
-            i++;
-        } while (i < cnt);
+        }
     }
 
     int d = ((int)s.cap - (int)s.begin) & ~1;

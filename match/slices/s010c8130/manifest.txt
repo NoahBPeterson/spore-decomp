@@ -8,3 +8,5 @@ slices/s010c8130/s010c8130.cpp  ??0hkMoppBvTreeShape@@QAE@PBUhkShapeCollection@@
 slices/s010c8130/s010c8130.cpp  ??1hkMoppBvTreeShape@@UAE@XZ  010c8180  /vc71 /O2 /MD /Gy /TP
 slices/s010c8130/s010c8130.cpp  ?addSubpart@hkMeshShape@@UAEXABUhkMeshShapeSubpart@@@Z  010c8b00  /vc71 /O2 /MD /Gy /TP
 slices/s010c8130/s010c8130.cpp  ?hkFastMeshShape_constructFinishLoaded@@YAXPAVhkFastMeshShape@@@Z  010c8fe0  /vc71 /O2 /MD /Gy /TP
+slices/s010c8130/s010c8130.cpp  ?getFirstKey@hkMeshShape@@UBEIXZ  010c8560  /vc71 /O2 /MD /Gy /TP
+slices/s010c8130/s010c8130.cpp  ?getMeshMaterial@hkMeshShape@@QBEPBUhkMeshMaterial@@I@Z  010c85c0  /vc71 /O2 /MD /Gy /TP

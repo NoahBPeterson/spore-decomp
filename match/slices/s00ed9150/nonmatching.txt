@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00ed9150 905  cursor-path polyline builder reconstructed (count/step/endpoint logic and cursor transition present) but MSVC register/SSE scheduling differs; equiv: UNSUPPORTED (fault(read) inputs, 0 valid)
 00ed9990 423  StateSync::Set reconstructed (effect slots, paired path slots, -2 tutorial list branch) but codegen differs; equiv: WEAK (136 valid, 51.9% coverage)
-00ed9e60 116  UI/banning predicate reconstructed (gate, ban keys 1000/1002/1001, app/viewer/key path) but codegen differs; equiv: WEAK (200 valid, 6.8% coverage)

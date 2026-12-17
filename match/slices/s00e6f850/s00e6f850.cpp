@@ -230,6 +230,27 @@ void FUN_00e6f990(cEntity* cell, float dt)
 }
 
 // ---------------------------------------------------------------- 0x00e6fbb0
+// The same-file body of 0x00e52910: cl then knows it leaves EDX alone, as retail's LTCG build did.
+CellRecord* GetCellRecord(CellRecordBase* base)
+{
+    CellRecord* view;
+    switch (gspCellGame->mpLevelInfo->mMode) {
+    case 0:
+        view = &base->mode0;
+        break;
+    case 1:
+        return &base->def;
+    case 2:
+        view = &base->mode2;
+        break;
+    default:
+        return &base->def;
+    }
+    if (view->id == -1)
+        return &base->def;
+    return view;
+}
+
 // @ 0x00e6fbb0
 void FUN_00e6fbb0(cEntity* cell, float dt)
 {

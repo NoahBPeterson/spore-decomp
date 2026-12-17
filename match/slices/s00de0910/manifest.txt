@@ -3,3 +3,5 @@ slices/s00de0910/s00de0910.cpp  ?FUN_00de11a0@cGalaxyGameEntryImpl@@QAEXXZ  00de
 slices/s00de0910/s00de0910.cpp  ?FUN_00de1320@cGalaxyGameEntryImpl@@QAEXXZ  00de1320  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00de0910/s00de0910.cpp  ?FUN_00de1330@cGalaxyGameEntryImpl@@QAEXI@Z  00de1330  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00de0910/s00de0910.cpp  ?FUN_00de0a90@cContentValidationSummarizer@@QAEPAXPAXE@Z  00de0a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00de0910/s00de0910.cpp  ?FUN_00de0e90@cGalaxyGameEntryImpl@@QAEXIPAIH@Z  00de0e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00de0910/s00de0910.cpp  ?FUN_00de13d0@cGalaxyGameEntryImpl@@QAEXII@Z  00de13d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

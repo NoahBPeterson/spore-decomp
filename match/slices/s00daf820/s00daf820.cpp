@@ -117,6 +117,7 @@ class cTribe : public IWin {                   // beast / tribe node object
     uint8_t  pad38[0xe8];                      // +0x38..+0x120
     cM120    m120;                             // +0x120
     void  FUN_00c9d010();                      // 0x00c9d010
+    void* FUN_00c9d9e0();                      // 0x00c9d9e0
     void  FUN_00c9d020();                      // 0x00c9d020
     void* GetToolOfType(int t);                // 0x00c8f6e0
     void  FindSpot(void* a, int b);            // 0x00c98750
@@ -324,40 +325,36 @@ char SP_TRIBE_DESTROY_TOOL_Activate(cCreature* a1, void* a2, void* a3, void* a4,
     void* r = FUN_00d998d0(play, 0x4f396a66);
     if (a6->m08.mpRef == 0 && a6->m04.mpRef == 0 && r != 0)
         a6->m04 = (IWin*)((cTribe*)r)->pv43();
-    cTribe* s;
+    cSpat34* s;
     if (a6->m08.mpRef != 0)
     {
-        RefAssign((void**)&a6->m0c.mpRef, FUN_00c9d9e0());
-        s = (cTribe*)a6->m08.mpRef;
-        a1->pv33(&s->m120, 1, 1);
+        RefAssign((void**)&a6->m0c.mpRef, ((cTribe*)a6->m08.mpRef)->FUN_00c9d9e0());
+        a1->pv33(a6->m08.mpRef != 0 ? (void*)&((cTribe*)a6->m08.mpRef)->m120 : 0, 1, 1);
+        s = &((cTribe*)a6->m08.mpRef)->m34;
     }
     else
     {
         if (a6->m04.mpRef == 0)
             return 0;
-        s = (cTribe*)a6->m04.mpRef;
-        RefAssign((void**)&a6->m0c.mpRef, s->pv22());
-        a1->pv33(&s->m120, 1, 1);
+        RefAssign((void**)&a6->m0c.mpRef, ((cTribe*)a6->m04.mpRef)->pv22());
+        a1->pv33(a6->m04.mpRef != 0 ? (void*)&((cTribe*)a6->m04.mpRef)->m120 : 0, 1, 1);
+        s = &((cTribe*)a6->m04.mpRef)->m34;
     }
-    Vector3* p = s->m34.pv11();
-    a6->m10.x = p->x;
-    a6->m10.y = p->y;
-    a6->m10.z = p->z;
+    a6->m10 = *s->pv11();
     a6->m1c = -1;
     a6->m2c = 0.0f;
     a6->m30 = 1;
     RaidNode* node = ((cRaidMgr*)FUN_00bc9b00())->FUN_00bca620(0x567cb98, (void*)FUN_00da75e0, a1);
     if (node == 0)
     {
-        cRaidMgr* mgr = (cRaidMgr*)FUN_00bc9b00();
-        node = mgr->FUN_00bcb0b0(0x567cb98, 0xf, 0x18eb4b7, kTribeRaid);
+        node = ((cRaidMgr*)FUN_00bc9b00())->FUN_00bcb0b0(0x567cb98, 0xf, 0x18eb4b7, kTribeRaid);
         RaidSub* e = &node->mSub;
         if (e != 0)
         {
             e->m2c = 0;
             e->m30 = 0;
         }
-        e->m20 = 0;
+        e->m20b = 0;
         e->m18 = 0;
         e->m1c = kF1581370;
         e->m28 = 0;

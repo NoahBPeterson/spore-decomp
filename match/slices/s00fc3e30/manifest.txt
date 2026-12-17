@@ -6,3 +6,4 @@ slices/s00fc3e30/s00fc3e30.cpp  ?GetTerrainFloat@cWeatherManager_s00fc_3e30@@QAE
 slices/s00fc3e30/s00fc3e30.cpp  ?GetTerrainColor@cWeatherManager_s00fc_3e30@@QAEXAAUVector4@@ABUVec3@@@Z  00fc4540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fc3e30/s00fc3e30.cpp  ?GetTerrainVectorDead@cWeatherManager_s00fc_3e30@@QAEXAAUVec3@@ABU2@@Z  00fc4ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fc3e30/s00fc3e30.cpp  ?GetTerrainVector@cWeatherManager_s00fc_3e30@@QAEXAAUVec3@@ABU2@@Z  00fc4900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00fc3e30/s00fc3e30.cpp  ?GetTerrainMagnitude@cWeatherManager_s00fc_3e30@@QAEMABUVec3@@@Z  00fc4730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

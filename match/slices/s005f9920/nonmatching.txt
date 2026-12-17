@@ -1,2 +1,1 @@
-005f9920  1403  WriteAssetDataToImage: complete; callee-saved register assignment (edi/esi/ebp order) and frame size differ
 005fa290  1369  RestoreImportTable: complete; stream/local init scheduling and frame size (0x4f0 vs 0x4e8) differ; difftest WEAK (400 valid, no mismatch, 3.6% coverage: random inputs leave early)
