@@ -175,6 +175,19 @@ public:
     cRouteNode** DoInsertValue(cRouteNode** ppOut, const cTradeRoutePair* pValue,
                                int nUnused);                    // 0x01038180
 
+    cRBNodeBase* begin() { return mAnchor.mpNodeLeft; }
+    cRBNodeBase* end() { return &mAnchor; }
+    // eastl rbtree::erase(iterator): unlink, destroy the value, free the node, return the next node.
+    cRBNodeBase* erase_node(cRBNodeBase* pNode)
+    {
+        --mnSize;
+        cRBNodeBase* pNext = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
+        RBTreeEraseNode(pNode, &mAnchor);
+        ((cRouteNode*)pNode)->mData.mpVtable = (void*)g_1499a30;
+        operator delete[](pNode);
+        return pNext;
+    }
+
     uint8_t mPad000[0x04];              // 0x00
     cRBNodeBase mAnchor;                // 0x04
     uint32_t mnSize;                    // 0x14
@@ -658,17 +671,11 @@ int cSpaceTradeRouteManager::RemoveTradeRoute(void* pSystem)
     uint32_t nPlayer = SP::GetPlayerEmpireID();
     uint32_t nSystem = *(uint32_t*)((char*)pSystem + 0x70);
     int nRemoved = 0;
-    cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
-    while (pNode != &mRoutes.mAnchor) {
+    for (cRBNodeBase* pNode = mRoutes.begin(); pNode != mRoutes.end(); ) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if ((pRoute->mData.mnSystemA == nSystem && pRoute->mData.mnEmpireB == nPlayer)
             || (pRoute->mData.mnSystemB == nSystem && pRoute->mData.mnEmpireA == nPlayer)) {
-            --mRoutes.mnSize;
-            cRBNodeBase* pNext = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
-            RBTreeEraseNode(pNode, &mRoutes.mAnchor);
-            pRoute->mData.mpVtable = (void*)0x1499a30;
-            operator delete[](pNode);
-            pNode = pNext;
+            pNode = mRoutes.erase_node(pNode);
             ++nRemoved;
         } else {
             pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
@@ -682,16 +689,10 @@ bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(void* pSystem)
 {
     uint32_t nSystem = *(uint32_t*)((char*)pSystem + 0x70);
     bool bRemoved = false;
-    cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
-    while (pNode != &mRoutes.mAnchor) {
+    for (cRBNodeBase* pNode = mRoutes.begin(); pNode != mRoutes.end(); ) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem) {
-            --mRoutes.mnSize;
-            cRBNodeBase* pNext = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
-            RBTreeEraseNode(pNode, &mRoutes.mAnchor);
-            pRoute->mData.mpVtable = (void*)0x1499a30;
-            operator delete[](pNode);
-            pNode = pNext;
+            pNode = mRoutes.erase_node(pNode);
             bRemoved = true;
         } else {
             pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
