@@ -5,8 +5,6 @@
 460d40 379 complete; /Od local slot order (named locals/temp holes) differs flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
 461400 20 string sub-object ctor; one extra reserved local slot differs flags: /Od /Ob1 /MD /Gy /TP /arch:SSE. Tried: named unused int reserved (frame 0x1c, slot order rotates so s1 lands -0x14 instead of -8), char+int pair, char& int, char reservedRef = *(char*)&reserved (least-used-slot rule moves it to -4). The retail has 4 slots used (refs s1 at -8, s2 at -0xc, p3 at -0x10, p4 at -0x14) plus one never-read hole at -4 and 2 padding bytes at -6/-5; we get 5 slots (-4..-0x14) with this at -0x14. Also retail wipes `sub1` twice (dwords and then the b/e/c copy) before storing g_sentinel2, ours does that in a different order.
 4647b0 232 frame: complete (static-mesh and skinned export paths); /Od frame layout differs (name buffer and temporaries) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-4655e0 1000 frame: complete (bbox corners, transform, 24 UVs, 6 unrolled faces; 5 inline and 7 out-of-line Vector3 copies like retail); /Od slot layout differs flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-467a20 100 frame: complete (BuildModelResource port); same shape, /Od slot order and inline dtor choices differ flags: /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast
 46a8a0 100 frame: complete; same shape, /Od slot layout differs flags: /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast
 46d840 100 frame: complete (BuildCreatureSkinBlocks); same shape, /Od slot layout differs flags: /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast
 46dad0 100 frame: complete (BuildEditorMaterials); same shape, /Od slot layout differs flags: /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast

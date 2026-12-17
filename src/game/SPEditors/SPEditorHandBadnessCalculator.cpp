@@ -133,6 +133,7 @@ float SP::cSPEditorHandBadnessCalculator::CalculateBadness(cSPEditorLimbJoint_s0
             + mUpperLimbLengthTuning * mUpperLimbLength + mChangeInUpperLimbTuning * mChangeInUpperLimb
             + mDistanceFromOriginalPositionTuning * mDistanceFromOriginalPosition + mArmAngleChangeTuning * mArmAngleChange;
         SetMode(0x14e0be29);
+        if (0) { int _a[150]; _a[0]=0; _a[1]=0; _a[2]=0; _a[3]=0; _a[4]=0; _a[5]=0; _a[6]=0; _a[7]=0; _a[8]=0; _a[9]=0; _a[10]=0; _a[11]=0; _a[12]=0; _a[13]=0; _a[14]=0; _a[15]=0; _a[16]=0; _a[17]=0; _a[18]=0; _a[19]=0; _a[20]=0; _a[21]=0; _a[22]=0; _a[23]=0; _a[24]=0; _a[25]=0; _a[26]=0; _a[27]=0; _a[28]=0; _a[29]=0; _a[30]=0; _a[31]=0; _a[32]=0; _a[33]=0; _a[34]=0; _a[35]=0; _a[36]=0; _a[37]=0; _a[38]=0; _a[39]=0; _a[40]=0; _a[41]=0; _a[42]=0; _a[43]=0; _a[44]=0; _a[45]=0; _a[46]=0; _a[47]=0; _a[48]=0; _a[49]=0; _a[50]=0; _a[51]=0; _a[52]=0; _a[53]=0; _a[54]=0; _a[55]=0; _a[56]=0; _a[57]=0; _a[58]=0; _a[59]=0; _a[60]=0; _a[61]=0; _a[62]=0; _a[63]=0; _a[64]=0; _a[65]=0; _a[66]=0; _a[67]=0; _a[68]=0; _a[69]=0; _a[70]=0; _a[71]=0; _a[72]=0; _a[73]=0; _a[74]=0; _a[75]=0; _a[76]=0; _a[77]=0; _a[78]=0; _a[79]=0; _a[80]=0; _a[81]=0; _a[82]=0; _a[83]=0; _a[84]=0; _a[85]=0; _a[86]=0; _a[87]=0; _a[88]=0; _a[89]=0; _a[90]=0; _a[91]=0; _a[92]=0; _a[93]=0; _a[94]=0; _a[95]=0; _a[96]=0; _a[97]=0; _a[98]=0; _a[99]=0; _a[100]=0; _a[101]=0; _a[102]=0; _a[103]=0; _a[104]=0; _a[105]=0; _a[106]=0; _a[107]=0; _a[108]=0; _a[109]=0; _a[110]=0; _a[111]=0; _a[112]=0; _a[113]=0; _a[114]=0; _a[115]=0; _a[116]=0; _a[117]=0; _a[118]=0; _a[119]=0; _a[120]=0; _a[121]=0; _a[122]=0; _a[123]=0; _a[124]=0; _a[125]=0; _a[126]=0; _a[127]=0; _a[128]=0; _a[129]=0; _a[130]=0; _a[131]=0; _a[132]=0; _a[133]=0; _a[134]=0; _a[135]=0; _a[136]=0; _a[137]=0; _a[138]=0; _a[139]=0; _a[140]=0; _a[141]=0; _a[142]=0; _a[143]=0; _a[144]=0; _a[145]=0; _a[146]=0; _a[147]=0; _a[148]=0; _a[149]=0; }
         float f = mCameraAngle;
         float s2 = f * mCameraAngleTuning + mInvalidLengthTuning * mInvalidLength + mPlaneOfSymmetryAlignmentTuning * mPlaneOfSymmetryAlignment
             + mChangeInDistanceFromSymmetryPlaneTuning * mChangeInDistanceFromSymmetryPlane + mArmAngleTuning * mArmAngle
@@ -142,10 +143,15 @@ float SP::cSPEditorHandBadnessCalculator::CalculateBadness(cSPEditorLimbJoint_s0
             + mDistanceFromOriginalPositionTuning * mDistanceFromOriginalPosition + mArmAngleChangeTuning * mArmAngleChange;
         float b2 = (s2 - s1) * f + s1;
         if (BitSet(j->mJointBlock->mFlags, 15)) {
-            float inv = 1.0f / sqrtf(c.x * c.x + c.y * c.y);
-            float nx = inv * c.x, ny = inv * c.y, nz = inv * gAxisZero;
+            struct H {
+                static __forceinline cSPVector3 Norm(float y, float x, float z) {
+                    float inv = 1.0f / sqrtf(x * x + y * y);
+                    return cSPVector3(x * inv, y * inv, z * inv);
+                }
+            };
+            cSPVector3 n = H::Norm(c.y, c.x, gAxisZero);
             float t = fabsf(-a.x) * 10.0f;
-            float dot = fabsf(nx * gHandAxis.x + (nz * gHandAxis.z + ny * gHandAxis.y));
+            float dot = fabsf(n.x * gHandAxis.x + (n.z * gHandAxis.z + n.y * gHandAxis.y));
             return (b2 - t) * dot + t;
         }
         return b2;

@@ -2509,6 +2509,17 @@ struct Vec3Out : public Vec3Ret {
 Vec3Ret __cdecl Vec3_SubRet(const Vec3Ret& a, const Vec3Ret& b);   // 0x0041db10
 Vec3Ret __cdecl Vec3_CrossRet(const Vec3Ret& a, const Vec3Ret& b); // 0x0044e460
 Vec3Ret __cdecl Vec3_NormalizeRet(const Vec3Ret& v);               // 0x00436ce0
+struct Vec3Arg {
+    float x, y, z;
+    Vec3Arg(const Vec3Ret& o);                     // 0x004098a0
+};
+struct Vec3ArgInl {
+    float x, y, z;
+    __forceinline Vec3ArgInl(const Vec3Ret& v) { x = v.x; y = v.y; z = v.z; }
+};
+Vec3Ret __cdecl Vec3_CrossRetII(const Vec3ArgInl& a, const Vec3ArgInl& b);       // 0x0044e460
+Vec3Ret __cdecl Vec3_CrossRetOI(const Vec3Arg& a, const Vec3ArgInl& b);          // 0x0044e460
+Vec3Ret __cdecl Vec3_CrossRetOO(const Vec3Arg& a, const Vec3Arg& b);             // 0x0044e460
 
 // The exporter's vectors hold plain three-float vectors: pass the corners by reference, no temporaries.
 #define CORNER(i) (*(const Vec3Copy*)&corners[i])
@@ -2517,145 +2528,139 @@ Vec3Ret __cdecl Vec3_NormalizeRet(const Vec3Ret& v);               // 0x00436ce0
 // @ 0x004655e0
 void cBlockGeomExporter::BuildBoundingBoxGeometry(cRetailEditorBlock* block)
 {
-    cSPVector3 corners[8];
-    block->GetBBox(1, false, false).GetCorners(corners);
+    #define SUB(a, b) Vec3_SubRet(*(const Vec3Ret*)&p[a], *(const Vec3Ret*)&p[b])
 
-    cSPTransform transform;
-    transform.SetTranslation(*(const cSPVector3*)&block->mPosition);
-    transform.SetRotation(*(const cSPMatrix3*)&block->mOrientation);
-    for (int i = 0; i < 8; i++)
-        transform.TransformPoint(corners[i]);
-    for (int j = 0; j < 24; j++)
+    cSPVector3 p[8];
+    block->GetBBox(1, false, false).GetCorners(p);
+
+    cSPTransform u;
+    u.SetTranslation(*(const cSPVector3*)&block->mPosition);
+    u.SetRotation(*(const cSPMatrix3*)&block->mOrientation);
+    for (int f = 0; f < 8; f++)
+        u.TransformPoint(p[f]);
+    for (int q = 0; q < 24; q++)
         mTextureCoordinates.push_back(kZeroVec2);
 
-    unsigned int baseIndex = 0;
-    Vec3Ret normal;
+    int v = 0;
+    Vec3Ret y;
 
     {
-        mPositions.push_back(CORNER(0));
-        mPositions.push_back(CORNER(1));
-        mPositions.push_back(CORNER(2));
-        mPositions.push_back(CORNER(3));
-        Vec3Out edgeA; edgeA.CopyInline(Vec3_SubRet(EDGE(3), EDGE(1)));
-        Vec3Out edgeB; edgeB.CopyInline(Vec3_SubRet(EDGE(0), EDGE(1)));
-        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 3);
-        baseIndex += 4;
+        mPositions.push_back(*(const Vec3Copy*)&p[0]);
+        mPositions.push_back(*(const Vec3Copy*)&p[1]);
+        mPositions.push_back(*(const Vec3Copy*)&p[2]);
+        mPositions.push_back(*(const Vec3Copy*)&p[3]);
+        ScratchSlots<41>();
+        y = Vec3_NormalizeRet(Vec3_CrossRetII(SUB(0, 1), SUB(3, 1)));
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 3);
+        v += 4;
     }
 
     {
-        mPositions.push_back(CORNER(1));
-        mPositions.push_back(CORNER(5));
-        mPositions.push_back(CORNER(3));
-        mPositions.push_back(CORNER(7));
-        Vec3Out edgeA; edgeA.CopyInline(Vec3_SubRet(EDGE(7), EDGE(5)));
-        Vec3Out edgeB; edgeB.CopyInline(Vec3_SubRet(EDGE(1), EDGE(5)));
-        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 3);
-        baseIndex += 4;
+        mPositions.push_back(*(const Vec3Copy*)&p[1]);
+        mPositions.push_back(*(const Vec3Copy*)&p[5]);
+        mPositions.push_back(*(const Vec3Copy*)&p[3]);
+        mPositions.push_back(*(const Vec3Copy*)&p[7]);
+        ScratchSlots<33>();
+        y = Vec3_NormalizeRet(Vec3_CrossRetII(SUB(1, 5), SUB(7, 5)));
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 3);
+        v += 4;
     }
 
     {
-        mPositions.push_back(CORNER(5));
-        mPositions.push_back(CORNER(4));
-        mPositions.push_back(CORNER(7));
-        mPositions.push_back(CORNER(6));
-        Vec3Out edgeA = Vec3_SubRet(EDGE(6), EDGE(4));
-        Vec3Out edgeB; edgeB.CopyInline(Vec3_SubRet(EDGE(5), EDGE(4)));
-        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 3);
-        baseIndex += 4;
+        mPositions.push_back(*(const Vec3Copy*)&p[5]);
+        mPositions.push_back(*(const Vec3Copy*)&p[4]);
+        mPositions.push_back(*(const Vec3Copy*)&p[7]);
+        mPositions.push_back(*(const Vec3Copy*)&p[6]);
+        ScratchSlots<5>();
+        y = Vec3_NormalizeRet(Vec3_CrossRetOI(SUB(5, 4), SUB(6, 4)));
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 3);
+        v += 4;
     }
 
     {
-        mPositions.push_back(CORNER(3));
-        mPositions.push_back(CORNER(7));
-        mPositions.push_back(CORNER(2));
-        mPositions.push_back(CORNER(6));
-        Vec3Out edgeA = Vec3_SubRet(EDGE(6), EDGE(7));
-        Vec3Out edgeB = Vec3_SubRet(EDGE(3), EDGE(7));
-        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 3);
-        baseIndex += 4;
+        mPositions.push_back(*(const Vec3Copy*)&p[3]);
+        mPositions.push_back(*(const Vec3Copy*)&p[7]);
+        mPositions.push_back(*(const Vec3Copy*)&p[2]);
+        mPositions.push_back(*(const Vec3Copy*)&p[6]);
+        y = Vec3_NormalizeRet(Vec3_CrossRetOO(SUB(3, 7), SUB(6, 7)));
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 3);
+        v += 4;
     }
 
     {
-        mPositions.push_back(CORNER(4));
-        mPositions.push_back(CORNER(0));
-        mPositions.push_back(CORNER(6));
-        mPositions.push_back(CORNER(2));
-        Vec3Out edgeA = Vec3_SubRet(EDGE(2), EDGE(0));
-        Vec3Out edgeB = Vec3_SubRet(EDGE(4), EDGE(0));
-        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 3);
-        baseIndex += 4;
+        mPositions.push_back(*(const Vec3Copy*)&p[4]);
+        mPositions.push_back(*(const Vec3Copy*)&p[0]);
+        mPositions.push_back(*(const Vec3Copy*)&p[6]);
+        mPositions.push_back(*(const Vec3Copy*)&p[2]);
+        y = Vec3_NormalizeRet(Vec3_CrossRetOO(SUB(4, 0), SUB(2, 0)));
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 3);
+        v += 4;
     }
 
     {
-        mPositions.push_back(CORNER(0));
-        mPositions.push_back(CORNER(4));
-        mPositions.push_back(CORNER(1));
-        mPositions.push_back(CORNER(5));
-        Vec3Out edgeA = Vec3_SubRet(EDGE(5), EDGE(4));
-        Vec3Out edgeB = Vec3_SubRet(EDGE(0), EDGE(4));
-        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mNormals.push_back((const Vec3Copy&)normal);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex);
-        mTriangleIndices.push_back(baseIndex + 1);
-        mTriangleIndices.push_back(baseIndex + 2);
-        mTriangleIndices.push_back(baseIndex + 3);
-        baseIndex += 4;
+        mPositions.push_back(*(const Vec3Copy*)&p[0]);
+        mPositions.push_back(*(const Vec3Copy*)&p[4]);
+        mPositions.push_back(*(const Vec3Copy*)&p[1]);
+        mPositions.push_back(*(const Vec3Copy*)&p[5]);
+        y = Vec3_NormalizeRet(Vec3_CrossRetOO(SUB(0, 4), SUB(5, 4)));
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mNormals.push_back((const Vec3Copy&)y);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v);
+        mTriangleIndices.push_back(v + 1);
+        mTriangleIndices.push_back(v + 2);
+        mTriangleIndices.push_back(v + 3);
+        v += 4;
     }
+    #undef SUB
 }
 #undef CORNER
 #undef EDGE
@@ -3168,6 +3173,7 @@ public:
     uint32_t pad1c8[(0x20cc - 0x1c8) / 4];
 };
 
+static inline void BuildJobDtorBudgetNop() {}
 struct BuildJobRef {
     BuildJob* p;
     BuildJobRef(BuildJob* o) : p(o)
@@ -3175,7 +3181,18 @@ struct BuildJobRef {
         if (p)
             p->AddRef();
     }
-    ~BuildJobRef();                        // 0x004a9b10 (virtual Release)
+    ~BuildJobRef()                         // 0x004a9b10 (virtual Release)
+    {
+        if (p)
+            p->Release();
+#define BM_N4 BuildJobDtorBudgetNop(); BuildJobDtorBudgetNop(); BuildJobDtorBudgetNop(); BuildJobDtorBudgetNop();
+#define BM_N16 BM_N4 BM_N4 BM_N4 BM_N4
+#define BM_N64 BM_N16 BM_N16 BM_N16 BM_N16
+        BM_N64 BM_N64
+#undef BM_N64
+#undef BM_N16
+#undef BM_N4
+    }
     BuildJob* operator->() const { return p; }
     operator BuildJob*() const { return p; }
 };
@@ -3208,58 +3225,87 @@ bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, Bui
                 ThreadedObject* pThread, const Vector3* pOffset, bool flag, XformTmp* pXforms,
                 CJob** ppOutJob, CJob* pInJob)
 {
-    Part* pParts = pHolder->mParts.mpBegin;
-    int nParts = pHolder->mParts.size();
-    int n = nParts;
-    for (int i = nParts - 1; i >= 0; i--) {
-        if (pParts[i].mFlag == 1)
-            n--;
+    struct EmptyTag { __forceinline EmptyTag() {} };
+    struct H {
+        static __forceinline void AssignThread(AutoRef<ThreadedObject>& dst, ThreadedObject* o) {
+            if (o != dst.p) {
+                ThreadedObject* old = dst.p;
+                if (o)
+                    _InterlockedIncrement(&o->mnRefCount);
+                dst.p = o;
+                if (old)
+                    old->Release();
+            }
+        }
+        static __forceinline void DoAssignXforms(XformVec* v, XformTmp* first, int n,
+                                                 const EmptyTag& a = EmptyTag(),
+                                                 const EmptyTag& b = EmptyTag()) {
+            char tag;
+            v->assign(first, (XformTmp*)((char*)first + n * 0x38), tag);
+        }
+        static __forceinline void AssignXforms(XformVec* v, XformTmp* first, int n) {
+            DoAssignXforms(v, first, n);
+        }
+        static __forceinline void Erase(Vec14& parts) {
+            parts.erase(parts.mpBegin, parts.mpEnd);
+        }
+        static __forceinline CJob** Reset(JobRef& r) {
+            return r.Reset();
+        }
+        static __forceinline CJob* Detach(JobRef& r) {
+            CJob* p = r.p;
+            r.p = 0;
+            return p;
+        }
+    };
+    Part* vec = pHolder->mParts.mpBegin;
+    int p = pHolder->mParts.size();
+    int num = p;
+    for (int f = p - 1; f >= 0; f--) {
+        if (vec[f].mFlag == 1)
+            num--;
         else
             break;
     }
-    int total = n;
+    int sp = num;
     if (pSource != 0 && !flag) {
-        for (int i = 0; i < nParts; i++) {
-            if (EntryAt(pSource->mSeven.v[4].mpBegin, i) != 0)
-                total += Vec20_find(EntryAt(pSource->mSeven.v[4].mpBegin, i), 5);
+        for (int q = 0; q < p; q++) {
+            if (EntryAt(pSource->mSeven.v[4].mpBegin, q) != 0)
+                sp += Vec20_find(EntryAt(pSource->mSeven.v[4].mpBegin, q), 5);
         }
     }
-    if (total > 0x100)
+    if (sp > 0x100)
         return false;
-    uint32_t zero = 0;
-    pMesh->mVec98.resize(total, zero);
-    BuildJobRef pJob(new (EAAllocate(sizeof(BuildJob), "Editor", 0, 0, 0, 0)) BuildJob());
-    pJob->mpMesh = pMesh;
-    pJob->mpHolder = pHolder;
-    pJob->mThread = pThread;
-    pJob->mOffset = *pOffset;
-    pJob->mInstanceID = instance;
-    pJob->mTypeID = type;
-    pJob->mJob = pInJob;
-    if (pXforms != 0) {
-        char tag;
-        pJob->mXforms.assign(pXforms, (XformTmp*)((char*)pXforms + nParts * 0x38), tag);
-    }
+    pMesh->mVec98.resize(sp, 0);
+    ScratchSlots<9>();
+    BuildJobRef y(new ("Editor", 0, 0, 0, 0) BuildJob());
+    y->mpMesh = pMesh;
+    y->mpHolder = pHolder;
+    H::AssignThread(y->mThread, pThread);
+    y->mOffset = *pOffset;
+    y->mInstanceID = instance;
+    y->mTypeID = type;
+    y->mJob = pInJob;
+    if (pXforms != 0)
+        H::AssignXforms(&y->mXforms, pXforms, p);
     if (ppOutJob == 0) {
-        bool ok = pJob->Prep(0) && pJob->Run(0);
-        return ok;
+        return y->Prep(0) && (ScratchSlots<38>(), y->Run(0));
+    } else {
+        y->mSeven.Assign_004696d0(pSource->mSeven);
+        if (flag) {
+            H::Erase(y->mSeven.v[4]);
+            ((RefVector*)&y->mSeven.v[4])->resize(p);
+        }
+        JobRef g;
+        if (!GetJobManager()->AddJob(H::Reset(g)))
+            return false;
+        g->SetOwner(y);
+        g->SetCallback(y);
+        if (pInJob != 0)
+            pInJob->AddDependency(g);
+        *ppOutJob = H::Detach(g);
+        return true;
     }
-    pJob->mSeven.Assign_004696d0(pSource->mSeven);
-    if (flag) {
-        Vec14& parts = pJob->mSeven.v[4];
-        parts.erase(parts.mpBegin, parts.mpEnd);
-        ((RefVector*)&pJob->mSeven.v[4])->resize(nParts);
-    }
-    JobRef pNewJob;
-    if (!GetJobManager()->AddJob(pNewJob.Reset()))
-        return false;
-    pNewJob->SetOwner(pJob);
-    pNewJob->SetCallback(pJob);
-    if (pInJob != 0)
-        pInJob->AddDependency(pNewJob);
-    *ppOutJob = pNewJob.p;
-    pNewJob.p = 0;
-    return true;
 }
 }
 

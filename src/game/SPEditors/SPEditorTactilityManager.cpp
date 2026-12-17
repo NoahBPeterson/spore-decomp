@@ -60,9 +60,9 @@ cSPQuaternion_s005d_87a0 QuaternionFromMatrix33(const cSPMatrix3_s005d_87a0& m, 
 }
 }
 }
-extern "C" cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t) throw(...);    // 0x005B2500
+extern "C" __declspec(noalias) cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t) throw(...);    // 0x005B2500
 namespace SP {
-cSPMatrix3_s005d_87a0 Matrix3FromQuaternion(const cSPQuaternion_s005d_87a0& q);                        // 0x0059C190
+__declspec(noalias) cSPMatrix3_s005d_87a0 Matrix3FromQuaternion(const cSPQuaternion_s005d_87a0& q);                        // 0x0059C190
 }
 struct cSPTransform_s005d_87a0 {
     uint16_t mFlags;               // +0x0
@@ -1113,15 +1113,19 @@ bool __stdcall SP::cSPEditorTactilityManager::UpdateComponent(SP::cSPEditorTacti
         t = 1.0f;
         bDone = true;
     }
-    cSPQuaternion_s005d_87a0 q, qTo;
+    cSPQuaternion_s005d_87a0 q;
     q = rw::math::fpu::QuaternionFromMatrix33(pComponent->mHistoryValue.mRotation, 0.0f);
-    qTo = rw::math::fpu::QuaternionFromMatrix33(pComponent->mFinalValue.mRotation, 0.0f);
-    cSPVector3_s005d_87a0 pos = pComponent->mHistoryValue.mTranslation;
-    const cSPVector3_s005d_87a0 to = pComponent->mFinalValue.mTranslation;
-    q = Slerp_005b2500(q, qTo, t);
-    pos = (to - pos) * t + pos;
-    pValue->SetRotation(SP::Matrix3FromQuaternion(q));
-    pValue->SetTranslation(pos);
+    {
+        cSPQuaternion_s005d_87a0 qTo;
+        qTo = rw::math::fpu::QuaternionFromMatrix33(pComponent->mFinalValue.mRotation, 0.0f);
+        cSPVector3_s005d_87a0 pos = pComponent->mHistoryValue.mTranslation;
+        const cSPVector3_s005d_87a0 to = pComponent->mFinalValue.mTranslation;
+        cSPQuaternion_s005d_87a0 qOut;
+        qOut = Slerp_005b2500(q, qTo, t);
+        pos = (to - pos) * t + pos;
+        pValue->SetRotation(SP::Matrix3FromQuaternion(qOut));
+        pValue->SetTranslation(pos);
+    }
     return bDone;
 }
 
