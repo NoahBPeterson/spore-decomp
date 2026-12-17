@@ -82,6 +82,7 @@ struct TransformF {
     const Matrix3F& GetRotation() const { return mRotation; }
     void SetRotation(const Matrix3F& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetScale(float s) { mScale = s; mModificationCount++; }
+    void SetScaleR(const float& s) { mScale = s; mModificationCount++; }
     void SetTranslation(const Vector3F& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
     float GetScale() const { return mScale; }
 };
@@ -132,7 +133,8 @@ struct BitSet {
     }
     bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
     uint32_t& Word(uint32_t n) { return mWord[n >> 5]; }
-    void setw(uint32_t n, bool value)
+    uint32_t Word(uint32_t n) const { return mWord[n >> 5]; }
+    __forceinline void setw(uint32_t n, bool value)
     {
         if (n < N) {
             if (value)
@@ -141,8 +143,15 @@ struct BitSet {
                 Word(n) &= ~(1u << (n % 32));
         }
     }
+    bool testw(uint32_t n) const
+    {
+        if (n < N)
+            return (Word(n) & (1u << (n % 32))) != 0;
+        return false;
+    }
 };
 template <> inline uint32_t& BitSet<32>::Word(uint32_t) { return mWord[0]; }
+template <> inline uint32_t BitSet<32>::Word(uint32_t) const { return mWord[0]; }
 
 // Retail cMWModel has 64-bit mGroups (+0x44..+0x4b), shifting mColor..mBoundingBox by +4B.
 struct RetailMWModel {
@@ -160,6 +169,7 @@ struct RetailMWModel {
     void AddRef() { mRefCount = mRefCount + 1; }
     void Release();
     TransformF& GetTransform() { return mTransform; }
+    void SetScale(float s) { GetTransform().SetScaleR(s); }
 };
 
 template <class T>
@@ -443,14 +453,13 @@ void RetailEditorHandle::SetState(int state, bool animate)
 namespace SP {
 bool RetailEditorHandle::IsFlagSet()
 {
-    if (mModel == 0)
-        return false;
-    if (mOverdrawModel == 0)
-        return mModel->mFlags.test(0);
-    bool visible = mModel->mFlags.test(0);
-    if (!visible && !mOverdrawModel->mFlags.test(0))
-        return false;
-    return true;
+    if (mModel != 0) {
+        if (mOverdrawModel != 0)
+            return mModel->mFlags.testw(0) || mOverdrawModel->mFlags.testw(0);
+        else
+            return mModel->mFlags.testw(0);
+    }
+    return false;
 }
 }  // namespace SP
 
@@ -648,19 +657,19 @@ void RetailRotationRing::Resume(IModelManager* modelMgr, RetailEditorBlock* bloc
     if (mIsHiddenHandle)
         CalculateBallOffset();
     if (mModel) {
-        mModel->mGroups.set(modelMgr->GetGroupFlag(0x31390732, 0), true);
-        mModel->GetTransform().SetScale(0.5f);
+        mModel->mGroups.setw(modelMgr->GetGroupFlag(0x31390732, 0), true);
+        mModel->SetScale(0.5f);
         mModel->mColor = kModelColor;
-        RetailModelWorld* world = mBlock->mModelWorld;
+        RetailModelWorld* world = mBlock->GetModelWorld();
         if (world->GetAnimCount(mModel, 0) == 1)
             world->GetAnimIDs(mModel, &mAnimID, 0);
         else
             mActLikeBall = false;
-        float startTime = 0.0f;
-        float endTime = 0.0f;
-        world->GetAnimRange(mModel, mAnimID, &startTime, &endTime, 0);
-        float initTime = (endTime - startTime) * 0.1f + startTime;
-        world->SetAnimTime(mModel, mAnimID, initTime, 0);
+        float begin = 0.0f;
+        float end = 0.0f;
+        world->GetAnimRange(mModel, mAnimID, &begin, &end, 0);
+        float mid = (end - begin) * 0.1f + begin;
+        world->SetAnimTime(mModel, mAnimID, mid, 0);
     } else {
         mActLikeBall = false;
     }
