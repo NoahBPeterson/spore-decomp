@@ -19,23 +19,55 @@ namespace SP { void  CellLog(const char* fmt, ...) throw(...); } // 0x00e84e40
 int   FUN_00e823e0();                     // 0x00e823e0
 // ---- items of slice s00e819b0 end
 
+// Local views of the resource-manager interfaces used by the cell-resource loader.
+struct cCellResourceKey {
+    uint32_t mInstanceID;
+    uint32_t mGroupID;
+    uint32_t mTypeID;
+};
+struct cCellResourceObject {
+    uint8_t mPad00[0x14];
+    uint32_t mValue;                    // +0x14
+};
+struct cCellResource {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual cCellResourceObject* Cast(uint32_t typeID);   // +0x0c
+};
+struct cCellResourceManager {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual bool LoadResource(const cCellResourceKey* pKey, cCellResource** ppOut,
+                              int a, int b, int c, int d);  // +0x0c
+    virtual void Slot10();
+    virtual bool FindCachedResource(const cCellResourceKey* pKey, cCellResource** ppOut);   // +0x14
+    virtual void Slot18();
+    virtual bool GetResource(const cCellResourceKey* pKey, cCellResource** ppOut,
+                             int a, int b, int c, int d);   // +0x1c
+};
+struct cCellLoadRequest {
+    uint8_t mPad00[0x08];
+    uint32_t mGroupID;                  // +0x08
+    uint8_t mPad0c[0x14];
+    void (*mpCallback)(uint32_t);       // +0x20
+};
+
 // @ 0x00e82140
 bool SP_sCellResourceLoadFailure(int param_1, int* param_2)
 {
-    struct { int a; int b; int c; } k;
-    k.b = *(int*)(param_1 + 8);
-    k.a = 0x7a638526;
-    k.c = 0;
-    int* mgr = (int*)SP::ResourceManager();
-    if (((bool(*)(void*,int*,int,int,int,int))mgr[7])(&k, param_2, 0, 0, 0, 0) == 0)
+    cCellLoadRequest* pRequest = (cCellLoadRequest*)param_1;
+    cCellResource** ppResource = (cCellResource**)param_2;
+    cCellResourceKey key;
+    key.mInstanceID = 0x7a638526;
+    key.mGroupID = pRequest->mGroupID;
+    key.mTypeID = 0;
+    if (!((cCellResourceManager*)SP::ResourceManager())->GetResource(&key, ppResource, 0, 0, 0, 0))
         return false;
-    if (*(int*)(param_1 + 0x20) != 0) {
-        if (*param_2 != 0) {
-            int* o = (int*)(*(int(**)(int))(*(int*)*param_2 + 0xc))(0x2269ed1);
-            ((void(*)(int))*(int*)(param_1 + 0x20))(*(int*)((char*)o + 0x14));
-            return true;
-        }
-        ((void(*)(int))*(int*)(param_1 + 0x20))(*(int*)0x14);
+    if (pRequest->mpCallback != 0) {
+        cCellResourceObject* pObject = *ppResource ? (*ppResource)->Cast(0x2269ed1) : 0;
+        pRequest->mpCallback(pObject->mValue);
     }
     return true;
 }
@@ -45,20 +77,18 @@ bool FUN_00e821d0(unsigned id, int param_2, int* param_3)
 {
     if (id == 0 || id == 0xffffffff)
         return false;
-    struct { unsigned a; int b; int c; } k;
-    k.a = id;
-    k.b = *(int*)(param_2 + 8);
-    k.c = 0;
-    int* mgr = (int*)SP::ResourceManager();
-    if (!((bool(*)(void*,int*))mgr[5])(&k, param_3)) {
-        int* mgr2 = (int*)SP::ResourceManager();
-        if (!((bool(*)(void*,int*,int,int,int,int))mgr2[3])(&k, param_3, 0, 0, 0, 0))
+    cCellLoadRequest* pRequest = (cCellLoadRequest*)param_2;
+    cCellResource** ppResource = (cCellResource**)param_3;
+    cCellResourceKey key;
+    key.mInstanceID = id;
+    key.mGroupID = pRequest->mGroupID;
+    key.mTypeID = 0;
+    if (!((cCellResourceManager*)SP::ResourceManager())->FindCachedResource(&key, ppResource)) {
+        if (!((cCellResourceManager*)SP::ResourceManager())->LoadResource(&key, ppResource, 0, 0, 0, 0))
             return false;
-        int iVar3 = 0;
-        if (*param_3 != 0)
-            iVar3 = (*(int(**)(int))(*(int*)*param_3 + 0xc))(0x2269ed1);
-        if (*(void(**)(int))(param_2 + 0x20) != 0)
-            (*(void(**)(int))(param_2 + 0x20))(*(int*)(iVar3 + 0x14));
+        cCellResourceObject* pObject = *ppResource ? (*ppResource)->Cast(0x2269ed1) : 0;
+        if (pRequest->mpCallback != 0)
+            pRequest->mpCallback(pObject->mValue);
     }
     return true;
 }
