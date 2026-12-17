@@ -14,7 +14,6 @@
 #       EnumerateFonts copies the whole FaceSource by value each iteration (our build does not).
 # Neither is fixable without rewriting the vendored EASTL headers (out of scope).
 
-0088e210 n/a eastl::fixed_list<EA::Text::Font*,4,true>::fixed_list(const fixed_list&) (FontList copy ctor): complete; our build inlines it (no standalone COMDAT), retail emits 139 B. Cause (A) shifts the pool/buffer copies. difftest verdict UNSUPPORTED (our symbol not found: no object symbol for the inlined copy ctor).
 
 0088e2a0 85 eastl::list<EA::Text::FontServer::FaceSource, eastl::fixed_node_allocator<224,4,4,0,1,eastl::allocator> >::erase(const_iterator,const_iterator): complete; cause (A) moves the node pool/bounds and the FaceSource destructor body. difftest verdict UNSUPPORTED (2 unresolved refs: ??_V operator delete, EA::Text::FaceData::Release).
 

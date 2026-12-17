@@ -45,3 +45,25 @@ FaceSourceList::FaceSourceList(const FaceSourceList& x)
 {
     assign(x.mNode.mpNext, &x.mNode);
 }
+
+// eastl::fixed_list<EA::Text::Font*,4,true> copy constructor (FontList): the same form over
+// 0xc-byte nodes {next, prev, Font*}; its DoAssign is 0x0088d230.
+struct FontPtrListBase {
+    ListNodeBase mNode;
+    fixed_node_allocator<0x30, 0xc, 4> mAllocator;
+    FontPtrListBase(const fixed_node_allocator<0x30, 0xc, 4>& a) : mNode(), mAllocator(a) { DoInit(); }
+    void DoInit() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+    void DoAssign(const ListNodeBase* first, const ListNodeBase* last, false_type);   // 0x0088d230
+    void assign(const ListNodeBase* first, const ListNodeBase* last) { DoAssign(first, last, false_type()); }
+};
+struct FontPtrList : FontPtrListBase {
+    char mBuffer[0x30];
+    FontPtrList(const FontPtrList& x);
+};
+
+// @ 0x0088e210
+FontPtrList::FontPtrList(const FontPtrList& x)
+    : FontPtrListBase(fixed_node_allocator<0x30, 0xc, 4>(mBuffer))
+{
+    assign(x.mNode.mpNext, &x.mNode);
+}
