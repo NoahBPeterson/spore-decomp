@@ -3,6 +3,11 @@
 // same object: the state-machine driver FUN_00ec5e80 and its message helpers).
 #include "types.h"
 
+extern "C" char g_13eb844[];
+extern "C" char g_13eb90c[];
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+
 typedef unsigned int  uint;
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -123,7 +128,9 @@ struct cTestScript {
 
     void Dispatch();          // 0x00ec5e80
     u8   HandleMessage(int msg, void* args); // 0x00ec6250
-    u8   KillMessage(int msg, int p);        // 0x00ec64b0
+    void KillMessage(int msg, int p);        // 0x00ec64b0
+    void M_00ec5100();                       // 0x00ec5100
+    cTestScript* Outer() { return (cTestScript*)((char*)this - 0x10); }
     u8   OnAuth(RefObj* auth);               // 0x00ec66a0
     u8   OnMsg(int msg, void* args);         // 0x00ec67d0
     u8   OnCard(int id);                     // 0x00ec6820
@@ -137,13 +144,15 @@ struct cTestScript {
 
 // Helper shared by every KillMessage() arm: stop the audio system's current
 // effect and tear down the SETI effects for the id 0xe76c9b4f.
-inline void cTestScript::KillSeti()
+__forceinline void cTestScript::KillSeti()
 {
     void* at = FUN_00a206f0();
-    if (at != 0) {
-        ((void(__thiscall*)(void*))((void**)((RefObj*)at)->mpVtbl)[0x20 / 4])(at);
-    }
-    FUN_00435ed0(0, (void*)0xe76c9b4f);
+    void* r;
+    if (at != 0)
+        r = ((void*(__thiscall*)(void*))((void**)((RefObj*)at)->mpVtbl)[0x20 / 4])(at);
+    else
+        r = 0;
+    FUN_00435ed0((void*)0xe76c9b4f, r);
 }
 
 int  __cdecl FUN_00ec6a00(int state);           // 0x00ec6a00
@@ -685,59 +694,88 @@ u8 cTestScript::HandleMessage(int msg, void* args)
 // =======================================================================
 // 0x00ec64b0 - 488 bytes: modal-window / card callback
 // =======================================================================
-// @ 0x00ec64b0
-u8 cTestScript::KillMessage(int msg, int p)
+// MessageBasicRC/SlotMessage posted through the message server (0x40 bytes, as in s00ed57e0).
+struct KillSlotMsg
 {
-    int which = mPerfFlag0;
-    mPerfFlag0 = 0;
-    cTestScript* p2 = (cTestScript*)((char*)this - 0x10);
-    u8 r = 0;
+    void*         mVtbl;        // +0x00
+    volatile long mRefCount;    // +0x04
+    u32           mD0;          // +0x08
+    u32           mD0h;         // +0x0c
+    u32           mD1;          // +0x10
+    u32           mD1h;         // +0x14
+    u32           mD2;          // +0x18
+    u32           mD2h;         // +0x1c
+    u32           mD3;          // +0x20
+    u32           mD3h;         // +0x24
+    u32           mD4;          // +0x28
+    u32           mD4h;         // +0x2c
+    u32           mId;          // +0x30
+    u32           mField34;     // +0x34
+    u32           mRCFlags;     // +0x38
+    u32           mField3c;     // +0x3c
+
+    KillSlotMsg(u32 id) : mId(id)
+    {
+        mVtbl = (void*)g_13eb90c;
+        _InterlockedExchange(&mRefCount, 0);
+        mVtbl = (void*)g_13eb844;
+        mRCFlags = 0;
+    }
+    void Destruct();            // 0x00421cf0  SlotMessage::Destruct
+};
+
+// @ 0x00ec64b0
+void cTestScript::KillMessage(int msg, int p)
+{
+    int which = *(int*)((char*)this + 0x80);
+    *(int*)((char*)this + 0x80) = 0;
     switch (which) {
     case 1: case 2: case 3: case 4:
         KillSeti();
         if (p == 0x5107b1a) {
-            p2->mMode++;
-            p2->StepMessage(0);
-            break;
+            ++*(int*)((char*)this + 0x1c);
+            Outer()->StepMessage(0);
+        } else {
+            Outer()->FUN_00ec4f70(1, 0);
         }
-        FUN_00ec4f70(1, 0);
         break;
     case 5: case 6:
         KillSeti();
         if (p == 0x5107b1a) {
-            p2->mState++;
-            Dispatch();
-            break;
+            ++*(int*)((char*)this + 0x38);
+            Outer()->Dispatch();
+        } else {
+            Outer()->FUN_00ec4f70(1, 0);
         }
-        FUN_00ec4f70(1, 0);
         break;
     case 7:
         KillSeti();
         if (p == 0x5107b1a) {
-            FUN_00ec5100();
-            break;
+            Outer()->M_00ec5100();
+        } else {
+            Outer()->FUN_00ec4f70(1, 3);
         }
-        FUN_00ec4f70(1, 3);
         break;
     case 8:
         KillSeti();
-        FUN_00ec4f70(1, 3);
+        Outer()->FUN_00ec4f70(1, 3);
         break;
     case 9:
         KillSeti();
         if (p == 0x5107b1a) {
             void* mgr = FUN_00607a60();
             ((void(__thiscall*)(void*))((void**)((RefObj*)mgr)->mpVtbl)[0x44 / 4])(mgr);
-            break;
+        } else if (p == 0x5107b19) {
+            Outer()->M_00ec5100();
+        } else {
+            Outer()->FUN_00ec4f70(1, 0);
         }
-        if (p == 0x5107b19) {
-            FUN_00ec5100();
-            break;
-        }
-        FUN_00ec4f70(1, 0);
-        break;
-    default:
         break;
     }
-    return r;
+    KillSlotMsg m(0);
+    m.mD0 = which;
+    m.mD1 = p;
+    void* srv = FUN_0067dcc0();
+    ((void(__thiscall*)(void*, u32, void*, int))((void**)((RefObj*)srv)->mpVtbl)[0x14 / 4])(srv, 0xcc0bf724, &m, 0);
+    m.Destruct();
 }

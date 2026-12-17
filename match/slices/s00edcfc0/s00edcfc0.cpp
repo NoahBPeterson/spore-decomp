@@ -202,39 +202,31 @@ void __cdecl f00edd130(int* param_1, cString* param_2)
 {
     void* srv = SRV();
     int iVar2 = param_1[1];
-    int iVar1;
-    int h;
     if (srv != 0)
         *(int**)((char*)srv + 0x10) = param_1;
-    iVar1 = MGR()->F3e8a0(iVar2);
-    if (iVar2 == -2 || iVar1 == 0) {
-lab_b0:
+    int iVar1 = MGR()->F3e8a0(iVar2);
+    int h = (int)0xe34e8a60;
+    if (iVar2 != -2 && iVar1 != 0)
+        h = FUN_00eece20(iVar1);
+    switch (h) {
+    case (int)0xb10e526f:
+    case (int)0xd37c1045:
+    case 0x5b3d1d0d:
+        param_2->Load(0x21851ebe, DAT_0148a634[*param_1], 0);
+        break;
+    case (int)0xe34e8a60:
         param_2->Load(0x21851ebe, DAT_0148a604[*param_1], 0);
         if (*param_1 == 2 && iVar1 != 0) {
             int r = FUN_00efc520() * 0x4e0 + *(int*)(iVar1 + 0x70);
-            if (r != 0 && *(char*)(r + 2) != 0) {
+            if (r != 0 && *(char*)(r + 2) != 0)
                 param_2->Load(0x21851ebe, DAT_0148a634[*param_1], 0);
-                return;
-            }
         }
-        return;
-    }
-    h = FUN_00eece20(iVar1);
-    switch (h) {
-    case (int)0xe34e8a60: goto lab_b0;
-    case (int)0xb10e526f:
-    case (int)0xd37c1045:
-    case 0x5b3d1d0d:      goto lab192;
+        break;
     case (int)0xcf56099a:
-    case 0x6031c03a:      goto lab215;
-    default: return;
+    case 0x6031c03a:
+        param_2->Load(0x21851ebe, DAT_0148a664[*param_1], 0);
+        break;
     }
-lab192:
-    param_2->Load(0x21851ebe, DAT_0148a634[*param_1], 0);
-    return;
-lab215:
-    param_2->Load(0x21851ebe, DAT_0148a664[*param_1], 0);
-    return;
 }
 
 // ============================================================ 0x00edd240

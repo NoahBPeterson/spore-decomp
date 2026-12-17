@@ -575,25 +575,47 @@ void EventVector::swap(EventVector& other)
 
 // ---------------------------------------------------------------------------
 // FUN_00ebf530 -- merge one badge rectangle into another
-// @ 0x00ebf530
-void FUN_00ebf530(int* dst, int* src)
+// The badge rectangle FUN_00ebf530 merges: its bounds and the eastl::vector<int> of resources it covers.
+struct BadgeBox_ebf530 {
+	float x0, y0, x1, y1;
+	BadgeBox_ebf530() {}
+	void operator=(const BadgeBox_ebf530& o) { x0 = o.x0; y0 = o.y0; x1 = o.x1; y1 = o.y1; }
+};
+struct InsertTag_ebf530 {};
+void* __cdecl memcpy_thunk_ebf530(void* dst, const void* src, uint size);   // 0x011e0744 (the memcpy thunk)
+struct BadgeVec_ebf530
 {
-	Vec14* v = (Vec14*)(dst + 5);
-	v->FUN_00ebefa0((int*)dst[6], (const int*)src[5], (const int*)src[6], src);
+	int* mpBegin;
+	int* mpEnd;
+	int* mpCapacity;
+	int  mAllocator[2];
+	void DoInsertRange(int* pos, int* first, int* last, InsertTag_ebf530 tag);   // 0x00ebefa0
+	void insert(int* pos, int* first, int* last) { InsertTag_ebf530 tag; DoInsertRange(pos, first, last, tag); }
+	int* erase(int* first, int* last)
+	{
+		memcpy_thunk_ebf530(first, last, (uint)((char*)mpEnd - (char*)last));
+		mpEnd -= (last - first);
+		return first;
+	}
+	void clear() { erase(mpBegin, mpEnd); }
+};
+BadgeBox_ebf530 GetBadgeBounds_ebf530(const BadgeVec_ebf530& list);            // 0x00ebee10
+struct Badge_ebf530
+{
+	int             mField00;
+	BadgeBox_ebf530 mBounds;     // +0x04
+	BadgeVec_ebf530 mResources;  // +0x14
+	int             mField28;
+	byte            mbDirty;     // +0x2c
+};
 
-	float box[4];
-	float* r = FUN_00ebee10(box, dst + 5);
-	float* f = (float*)dst;
-	f[1] = r[0];
-	f[2] = r[1];
-	f[3] = r[2];
-	f[4] = r[3];
-	*(byte*)(dst + 0xb) = 1;
-
-	byte* s = (byte*)src[6];
-	byte* d = (byte*)src[5];
-	eastl_vector_insert(d, s, (int)((byte*)src[6] - s));
-	src[6] += (int)((s - d) >> 2) * -4;
+// @ 0x00ebf530
+void FUN_00ebf530(Badge_ebf530* dst, Badge_ebf530* src)
+{
+	dst->mResources.insert(dst->mResources.mpEnd, src->mResources.mpBegin, src->mResources.mpEnd);
+	dst->mBounds = GetBadgeBounds_ebf530(dst->mResources);
+	dst->mbDirty = 1;
+	src->mResources.clear();
 }
 
 // ---------------------------------------------------------------------------
@@ -666,7 +688,7 @@ void FUN_00ebf5b0()
 					    (float)b[1] <= (float)a[4] && (float)a[4] != (float)b[1] &&
 					    (float)a[1] <= (float)b[4] && (float)b[4] != (float)a[1])
 					{
-						FUN_00ebf530(a, b);
+						FUN_00ebf530((Badge_ebf530*)a, (Badge_ebf530*)b);
 						moved = true;
 						break;
 					}

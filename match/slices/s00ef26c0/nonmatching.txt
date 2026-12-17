@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ef2c70  415  FUN_00ef2c70 (creature velocity/posse tick): SSE min-clamp and the RCMsg send block are reordered and the posse-simulator call is modelled as a 3-arg thiscall (ours 512 vs 530); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (2 unresolved refs)
 00ef2e90  207  FUN_00ef2e90 (pending-noun tick): the eastl PtrVec construction (0xb93c60/0x829110) is modelled abstractly so the local-vector range computation differs (ours 243 vs 223); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (227 valid inputs, 7.1% coverage)

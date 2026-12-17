@@ -387,50 +387,71 @@ void FUN_00f2c950(VObj* p, uint* v)
     p->s1c();
 }
 
-// @ 0x00f2cb50
-struct E34 { uint w[12]; int f30; };
-void __fastcall FUN_00f2cb50(uint* v, int edx, void* pos, uint n, void* val)
+struct E34 {
+    uint w[7];
+    uint* mpVec;     // +0x1c (vector begin, freed through the count cookie)
+    uint w2[5];
+    E34(const E34& x) throw();                                       // 0x00dfb890
+    ~E34() { if (mpVec && ((int*)mpVec)[-1]) operator_delete__(mpVec); }
+};
+struct E34Tag {};
+struct E34It { E34* p; E34It() {} };
+extern "C" E34It E34UninitCopy(E34* first, E34* last, E34* dest, E34Tag);      // 0x00dfbc80
+extern "C" void E34UninitFillN(E34* dest, uint n, const E34& v, E34Tag);       // 0x00f292c0
+extern "C" E34* E34CopyBackward(E34* first, E34* last, E34* dest);             // 0x00f2a490
+extern "C" void E34Fill(E34* first, E34* last, const E34& v);                  // 0x00f2a430
+extern "C" E34* E34RelocateStart(E34* first, E34* last, E34* dest);            // 0x00f29330
+extern "C" void E34RelocateCommit(E34* first, E34* last, E34* dest);           // 0x00f28070
+static inline E34* E34Relocate(E34* first, E34* last, E34* dest)
 {
-    if ((uint)((v[2] - v[1]) / 0x34) < n) {
-        uint size = (uint)((v[1] - v[0]) / 0x34);
-        uint cap = size * 2;
-        if (size == 0) cap = 1;
-        uint newn = size + n;
-        if (newn < cap) newn = cap;
-        void* mem = 0;
-        if (newn) mem = operator_new(newn * 0x34, "Simulator", 0, 0, kEastlFile, 0xd1);
-        void* p2 = FUN_00f29330((void*)v[0], pos, mem);
-        FUN_00f28070((void*)v[0], pos, mem);
-        FUN_00f292c0(p2, n, val, p2);
-        void* mid = (char*)p2 + n * 0x34;
-        void* end = (void*)v[1];
-        void* p3 = FUN_00f29330(pos, end, mid);
-        FUN_00f28070(pos, end, mid);
-        if (v[0] && *(int*)(v[0] - 4)) operator_delete__((void*)v[0]);
-        v[1] = (uint)p3;
-        v[0] = (uint)mem;
-        v[2] = (uint)mem + newn * 0x34;
-    } else if (n != 0) {
-        E34 tmp;
-        ((TC1)FUN_00dfb890)(&tmp, val);
-        void* end = (void*)v[1];
-        uint have = (uint)((v[1] - (uint)pos) / 0x34);
-        if (n < have) {
-            char* back = (char*)end - n * 0x34;
-            FUN_00dfbc80(&val, back, end, end);
-            void* p = pos;
-            v[1] = (uint)((char*)v[1] + n * 0x34);
-            FUN_00f2a490(pos, back, end);
-            FUN_00f2a430(p, (char*)p + n * 0x34, &tmp);
-        } else {
-            FUN_00f292c0(end, n - have, &tmp, pos);
-            void* p = pos;
-            v[1] = (uint)((char*)v[1] + (n - have) * 0x34);
-            FUN_00dfbc80(&pos, pos, end, (void*)v[1]);
-            v[1] = (uint)((char*)v[1] + have * 0x34);
-            FUN_00f2a430(p, end, &tmp);
+    E34* r = E34RelocateStart(first, last, dest);
+    E34RelocateCommit(first, last, dest);
+    return r;
+}
+struct Vec34 {
+    E34* mBegin;      // +0x00
+    E34* mEnd;        // +0x04
+    E34* mCapacity;   // +0x08
+    uint size() const { return (uint)(mEnd - mBegin); }   // element count (0x34 stride)
+    void DoInsertValues(E34* position, uint n, const E34& value);   // 0x00f2cb50
+    void DoErase(E34* first, E34* last);                  // 0x00f2cb00
+    void resize(uint n, const E34& value);                // 0x00f2d3d0
+};
+// @ 0x00f2cb50
+void Vec34::DoInsertValues(E34* position, uint n, const E34& value)
+{
+    if (n <= (uint)(mCapacity - mEnd)) {
+        if (n > 0) {
+            const E34 temp = value;
+            E34Tag tag;
+            const uint nExtra = (uint)(mEnd - position);
+            E34* const pEnd = mEnd;
+            if (n < nExtra) {
+                E34UninitCopy(pEnd - n, pEnd, pEnd, tag);
+                mEnd += n;
+                E34CopyBackward(position, pEnd - n, pEnd);
+                E34Fill(position, position + n, temp);
+            } else {
+                E34UninitFillN(pEnd, n - nExtra, temp, tag);
+                mEnd += n - nExtra;
+                E34UninitCopy(position, pEnd, mEnd, tag);
+                mEnd += nExtra;
+                E34Fill(position, pEnd, temp);
+            }
         }
-        if (tmp.f30 && *(int*)(tmp.f30 - 4)) operator_delete__((void*)tmp.f30);
+    } else {
+        const uint nPrevSize = (uint)(mEnd - mBegin);
+        E34Tag tag;
+        const uint nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
+        const uint nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        E34* const pNewData = nNewSize ? (E34*)operator_new(nNewSize * 0x34, "Simulator", 0, 0, kEastlFile, 0xd1) : 0;
+        E34* pNewEnd = E34Relocate(mBegin, position, pNewData);
+        E34UninitFillN(pNewEnd, n, value, tag);
+        pNewEnd = E34Relocate(position, mEnd, pNewEnd + n);
+        if (mBegin && ((int*)mBegin)[-1]) operator_delete__(mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCapacity = pNewData + nNewSize;
     }
 }
 
@@ -612,19 +633,7 @@ SmallObj* __fastcall FUN_00f2d330(SmallObj* p)
 }
 
 // ---------------------------------------------------------------------------
-// eastl::vector<E34>: begin/end/capacity at +0x00/+0x04/+0x08, 0x34-byte elements.
-// DoInsertValues is FUN_00f2cb50; its recorded free-function spelling carries the vector in
-// ecx (plus an unused register arg), so the member ABI is used through this cast.
-typedef void (__thiscall *TCins34)(void* self, E34* pos, uint n, const E34& value);
-
-struct Vec34 {
-    E34* mBegin;      // +0x00
-    E34* mEnd;        // +0x04
-    E34* mCapacity;   // +0x08
-    uint size() const { return (uint)(mEnd - mBegin); }   // element count (0x34 stride)
-    void DoErase(E34* first, E34* last);                  // 0x00f2cb00
-    void resize(uint n, const E34& value);                // 0x00f2d3d0
-};
+// eastl::vector<E34> (Vec34 is declared above DoInsertValues).
 
 // @ 0x00f2d3d0
 // resize(n, value): shrink by erasing the tail (n <= size) or grow by inserting
@@ -632,7 +641,7 @@ struct Vec34 {
 void Vec34::resize(uint n, const E34& value)
 {
     if (n > size()) {
-        ((TCins34)FUN_00f2cb50)(this, mEnd, n - size(), value);
+        DoInsertValues(mEnd, n - size(), value);
     } else {
         DoErase(mBegin + n, mEnd);
     }

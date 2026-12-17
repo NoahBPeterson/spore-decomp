@@ -89,12 +89,6 @@ struct Node {
 // ---------------------------------------------------------------------------------------------
 // the object itself
 // ---------------------------------------------------------------------------------------------
-struct CtxFlags {          // the flags word at ctx24 + 8
-    uint32_t : 27;
-    uint32_t f27 : 1;
-    uint32_t : 4;
-};
-
 struct Swarm {
     void*   vtbl0;      // 0x000
     void*   vtbl1;      // 0x004
@@ -297,7 +291,7 @@ void __thiscall Swarm::FUN_00f60630(float dt)
             if (fb0 > z) fb0 = z;
             if (z > fbc) fbc = z;
         } else if (p230 != 0 &&
-                   (node->a >= node->b || ((CtxFlags*)((uint8_t*)ctx24 + 8))->f27)) {
+                   (node->a >= node->b || ((char)(*(uint32_t*)((uint8_t*)ctx24 + 8) >> 27) & 1))) {
             ((ParticleCtx*)this)->Kill(node);
             if (p230 != 0 && count == 0 && b15 != 0) {
                 void* obj = (uint8_t*)p230 + 8;
@@ -316,6 +310,7 @@ void __fastcall Swarm::FUN_00f60810()
     Node* sentinel = (Node*)((uint8_t*)this + 0x18);
     Node* node = head;
     while (node != sentinel) {
+        Node* cur = node;
         Node* prev = node->prev;
         Node* next = node->next;
         prev->next = next;
@@ -324,10 +319,9 @@ void __fastcall Swarm::FUN_00f60810()
         node->prev = 0;
         --count;
 
-        Node* cur = node;
         node = next;
         if (p230 != 0
-            && (cur->a >= cur->b || ((CtxFlags*)((uint8_t*)ctx24 + 8))->f27)) {
+            && (cur->a >= cur->b || ((char)(*(uint32_t*)((uint8_t*)ctx24 + 8) >> 27) & 1))) {
             ((ParticleCtx*)this)->Kill(cur);
             if (p230 != 0 && count == 0 && b15 != 0) {
                 void* obj = (uint8_t*)p230 + 8;

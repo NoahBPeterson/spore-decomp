@@ -2,3 +2,4 @@
 slices/s00f57590/s00f57590.cpp  ?SetCloudGlobal@@YAXHH@Z  00f58230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f57590/s00f57590.cpp  ?SetEnabled@cCloudCmdState@@QAEXD@Z  00f58520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f57590/s00f57590_lifted.cpp  @FUN_00f57590@12  00f57590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f57590/s00f57590.cpp  ?AdvanceCloud@@YA_NPAUCloudAdvance@@MPAD1@Z  00f58120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

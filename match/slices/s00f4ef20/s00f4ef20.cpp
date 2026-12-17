@@ -118,6 +118,7 @@ struct cChannel {
     float mArg1;                // +0x20
 
     void Advance(float dt);     // 0x00f4f530
+    void SetTween(const float& v) { if (v != mTween) { mPrev = mParamA; mTween = v; mFlag = 1; } }
 };
 
 // ===================== the brush / ribbon tool =====================
@@ -521,54 +522,32 @@ void cTerrainTool::UpdateBrushSize()
     }
 }
 
+static inline bool TestBit_f4fb80(uint32_t f, int i) { return ((f >> i) & 1) != 0; }
+
 // @ 0x00f4fb80
 void cTerrainTool::DragUpdate(float dt)
 {
     if (mMode33c == 1) {
-        if (mButtons320 & 0x40) {
-            float v = mChanA.mTween - mParam29c * dt;
-            v = v < mParam2ac ? mParam2ac : (v > mParam2b0 ? mParam2b0 : v);
-            mTween290 = v;
-            if (v != mChanA.mTween) {
-                mChanA.mPrev = mChanA.mParamA;
-                mChanA.mFlag = 1;
-                mChanA.mTween = mTween290;
-            }
+        if (TestBit_f4fb80(mButtons320, 6)) {
+            mTween290 = SseClamp(mChanA.mTween - mParam29c * dt, mParam2ac, mParam2b0);
+            mChanA.SetTween(mTween290);
         }
-        if (mButtons320 & 0x100) {
-            float v = mParam29c * dt + mChanA.mTween;
-            v = v < mParam2ac ? mParam2ac : (v > mParam2b0 ? mParam2b0 : v);
-            mTween290 = v;
-            if (v != mChanA.mTween) {
-                mChanA.mPrev = mChanA.mParamA;
-                mChanA.mFlag = 1;
-                mChanA.mTween = mTween290;
-            }
+        if (TestBit_f4fb80(mButtons320, 8)) {
+            mTween290 = SseClamp(mParam29c * dt + mChanA.mTween, mParam2ac, mParam2b0);
+            mChanA.SetTween(mTween290);
         }
     } else if (mMode33c == 0) {
-        if ((mButtons320 & 2) || (mButtons328 & 0x200)) {
-            float v = mChanA.mTween - mParam29c * dt * 5.0f;
-            v = v < mParam2ac ? mParam2ac : (v > mParam2b0 ? mParam2b0 : v);
-            mTween290 = v;
-            if (v != mChanA.mTween) {
-                mChanA.mPrev = mChanA.mParamA;
-                mChanA.mFlag = 1;
-                mChanA.mTween = mTween290;
-            }
+        if (TestBit_f4fb80(mButtons320, 1) || TestBit_f4fb80(mButtons328, 9)) {
+            mTween290 = SseClamp(mChanA.mTween - mParam29c * dt * 5.0f, mParam2ac, mParam2b0);
+            mChanA.SetTween(mTween290);
         }
-        if ((mButtons320 & 4) || (mButtons328 & 8)) {
-            float v = mParam29c * dt * 5.0f + mChanA.mTween;
-            v = v < mParam2ac ? mParam2ac : (v > mParam2b0 ? mParam2b0 : v);
-            mTween290 = v;
-            if (v != mChanA.mTween) {
-                mChanA.mPrev = mChanA.mParamA;
-                mChanA.mFlag = 1;
-                mChanA.mTween = mTween290;
-            }
+        if (TestBit_f4fb80(mButtons320, 2) || TestBit_f4fb80(mButtons328, 3)) {
+            mTween290 = SseClamp(mParam29c * dt * 5.0f + mChanA.mTween, mParam2ac, mParam2b0);
+            mChanA.SetTween(mTween290);
         }
     }
 
     if (mDragFlag318 == 0)
-        OnPointer(mBrushX348, mBrushY34c, 0);
+        ((char (__thiscall*)(void*, float, float, int))(*(void***)this)[0x38 / 4])(this, mBrushX348, mBrushY34c, 0);   // virtual OnPointer
     mDragFlag318 = 0;
 }

@@ -32,11 +32,12 @@ CellGrid* CellGrid::ResetBounds() {
   float small = g_13f51ac;
   mBounds.mMin = Vec3(big, big, big);
   mBounds.mMax = Vec3(small, small, small);
-  LayerBounds* p = mLayers;
+  int j = 0;
   for (int i = 127; i >= 0; --i) {
-    p->mBounds.mMin = Vec3(big, big, big);
-    p->mBounds.mMax = Vec3(small, small, small);
-    ++p;
+    Bounds& b = mLayers[j].mBounds;
+    b.mMin = Vec3(big, big, big);
+    b.mMax = Vec3(small, small, small);
+    ++j;
   }
   return this;
 }
