@@ -145,32 +145,36 @@ void __fastcall FUN_004b9d40(int* p)
     *p = (int)&g_vtblD;
 }
 
+// Editor resource: the shared base at +0, a block of plain settings, then seven vectors.
+struct EdAllocTag { EdAllocTag() {} };
+struct EdAllocator { int a, b; EdAllocator* Copy(const EdAllocTag& tag); };      // 0x00429360
+struct EdVector {                                                              // 0x14 bytes
+    void *mpBegin, *mpEnd, *mpCapacity; EdAllocator mAllocator;
+    EdVector(const EdAllocTag& tag = EdAllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0) { mAllocator.Copy(tag); }
+};
+struct EdPlainVector {                                                         // allocator with nothing to copy
+    void *mpBegin, *mpEnd, *mpCapacity; int mAllocator[2];
+    EdPlainVector(const EdAllocTag& tag = EdAllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0) { }
+};
+struct EdVec3 { float x, y, z; EdVec3() {} };
+struct EdSettings { int mWords[8]; EdVec3 mVectors[3]; EdSettings() {} };
+struct EdResourceRoot { virtual void Slot0(); int mRefCount; int mKey[3]; EdResourceRoot(); };   // 0x004329e0
+struct EdResourceMid : EdResourceRoot { int mField14; EdResourceMid() : mField14(0) {} virtual void Slot0(); };
+struct EdResource : EdResourceMid {
+    EdSettings mSettings;              // +0x18
+    char pad5c[0x98 - 0x5c];
+    EdVector v98, vac, vc0, vd4;       // +0x98, +0xac, +0xc0, +0xd4
+    EdPlainVector ve8, vfc;            // +0xe8, +0xfc
+    int mField110;
+    EdPlainVector v114;                // +0x114
+    EdResource();
+    virtual void Slot0();
+};
+
 // @ 0x4b9da0
-int* __fastcall FUN_004b9da0(int* p)
+EdResource::EdResource()
 {
-    char tag1, tag2, tag3, tag4;
-    ScratchSlots<10>();     // the inlined member constructors' temporaries (frame size 0x34)
-    ((EditorResBase*)p)->FUN_004329e0();
-    *p = (int)&g_vtblA;
-    p[5] = 0;
-    *p = (int)&g_vtblE;
-    for (int i = 3; i >= 0; i--) {
-    }
-    p[0x26] = 0;
-    p[0x27] = 0;
-    p[0x28] = 0;
-    ((EditorTagged*)((char*)p + 0xa4))->FUN_00429360(&tag1);
-    p[0x2b] = 0; p[0x2c] = 0; p[0x2d] = 0;
-    ((EditorTagged*)((char*)p + 0xb8))->FUN_00429360(&tag2);
-    p[0x30] = 0; p[0x31] = 0; p[0x32] = 0;
-    ((EditorTagged*)((char*)p + 0xcc))->FUN_00429360(&tag3);
-    p[0x35] = 0; p[0x36] = 0; p[0x37] = 0;
-    ((EditorTagged*)((char*)p + 0xe0))->FUN_00429360(&tag4);
-    p[0x3a] = 0; p[0x3b] = 0; p[0x3c] = 0;
-    p[0x3f] = 0; p[0x40] = 0; p[0x41] = 0;
-    p[0x45] = 0; p[0x46] = 0; p[0x47] = 0;
-    Memset32(p + 6, 0, 0x20);
-    return p;
+    Memset32(mSettings.mWords, 0, 0x20);
 }
 
 // 0x004b9f70: not byte-exact; the byte-exact version is the lifted one in match/slices/s004b9f70/s004b9f70.cpp
