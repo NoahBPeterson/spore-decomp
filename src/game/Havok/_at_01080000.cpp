@@ -2157,7 +2157,7 @@ void hkGenericConstraintData_s0108_a3f0::buildJacobianInternal( const hkGenericC
 // @ 0x0108aa40
 hkGenericConstraintData_s0108_a3f0::hkGenericConstraintData_s0108_a3f0()
 {
-    m_scheme.m_info.m_sizeOfSchemas = 24;
+    int& n = m_scheme.m_info.m_sizeOfSchemas; n += 24;
 }
 
 // @ 0x0108aaa0
