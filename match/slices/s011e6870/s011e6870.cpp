@@ -144,15 +144,14 @@ void startnextrequest(void* s, u32 arg)
 // 0x011e69d0 -- Stream::QueueFile
 // ===========================================================================
 // @ 0x011e69d0
-u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u32 a, u32 b, u32 c, u32 d)
+u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u64 offset, u32 c, u32 d)
 {
     void* impl = (void*)ld32(self, 4);
     u32* r = getfreerequest(impl);
     if (!r) return 0;
     st32(r, 0x10, 0);
     StringnCopy((char*)r + 0x14, name, 0xff);
-    st32(r, 0x11c, b);
-    st32(r, 0x118, a);
+    *(u64*)((char*)r + 0x118) = offset;
     st32(r, 0x128, c ? c : ld32(impl, 0x9c));
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
     queuerequest(impl, r);
