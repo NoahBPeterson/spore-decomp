@@ -561,25 +561,32 @@ GenericIter_9dd530<CurveKey44> FUN_009dd530(GenericIter_9dd530<CurveKey44> first
 
 // ================================================================ 0x009dd5b0
 // Copy 0x58-byte records into a destination range.
+template <typename T> struct GenericIter_9dd5b0 {
+    T* mIterator;
+    explicit GenericIter_9dd5b0(T* p) : mIterator(p) {}
+    GenericIter_9dd5b0& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
+};
+struct FalseType_9dd5b0 {};
+struct CurveKeyType_9dd5b0 { int mnType; };
+struct KeyVec_9dd5b0 {
+    float x, y, z, w;
+    KeyVec_9dd5b0(const KeyVec_9dd5b0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct CurveKey58 : CurveKeyType_9dd5b0 {        // vtable at +0, mnType at +4
+    virtual void Evaluate();
+    KeyVec_9dd5b0 mValue;
+    int mData[16];
+};
+inline void* operator new(unsigned, CurveKey58* p) { return p; }
 // @ 0x009dd5b0
-void __cdecl FUN_009dd5b0(void** dstEnd, char* first, char* last, char* dst) {
-    *dstEnd = dst;
-    if (first == last) return;
-    do {
-        if (dst != 0) {
-            int* s = first != 0 ? (int*)(first + 4) : 0;
-            *(int*)(dst + 4) = *s;
-            *(void**)dst = &g_vtbl_c4;
-            *(float*)(dst + 8) = *(const float*)(first + 8);
-            *(float*)(dst + 0xc) = *(const float*)(first + 0xc);
-            *(float*)(dst + 0x10) = *(const float*)(first + 0x10);
-            *(float*)(dst + 0x14) = *(const float*)(first + 0x14);
-            memcpy(dst + 0x18, first + 0x18, 0x40);
-        }
-        first += 0x58;
-        dst += 0x58;
-    } while (first != last);
-    *dstEnd = dst;
+GenericIter_9dd5b0<CurveKey58> FUN_009dd5b0(GenericIter_9dd5b0<CurveKey58> first, GenericIter_9dd5b0<CurveKey58> last,
+    GenericIter_9dd5b0<CurveKey58> dest, FalseType_9dd5b0)
+{
+    GenericIter_9dd5b0<CurveKey58> currentDest(dest);
+    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
+        ::new (&*currentDest) CurveKey58(*first);
+    return currentDest;
 }
 
 // ================================================================ 0x009dd630

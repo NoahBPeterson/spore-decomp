@@ -4,3 +4,4 @@ slices/s009dc760/s009dc760.cpp  ?Sample@Curve1c1c@@QAEPAXPAXM@Z  009dd440  /O2 /
 # flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s009dc760/s009dc760.cpp  ?CopyInto@Curve760@@QAEXPAD@Z  009dc760  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s009dc760/s009dc760.cpp  ?FUN_009dd530@@YA?AU?$GenericIter_9dd530@UCurveKey44@@@@U1@00UFalseType_9dd530@@@Z  009dd530  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s009dc760/s009dc760.cpp  ?FUN_009dd5b0@@YA?AU?$GenericIter_9dd5b0@UCurveKey58@@@@U1@00UFalseType_9dd5b0@@@Z  009dd5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE
