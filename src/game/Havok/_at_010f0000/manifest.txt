@@ -9,3 +9,4 @@
 ../src/game/Havok/_at_010f0000.cpp  _hkBoxBoxAgent3_commitPotential  010fdb20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  _hkPredGskCylinderAgent3_create  010fdf30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  _hkBoxBoxAgent3_destroy  010fdb70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?destroy@ContinuousSim@@QAEXXZ  010f1a10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

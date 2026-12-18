@@ -1997,9 +1997,9 @@ void ContinuousSim::destroy()
     mVtable = (void*)g_ContinuousSimVtable;
     if (mResourceMgr)
         ((hkVirtualSlots*)mResourceMgr)->slot0(1);
-    if (mCapacityAndFlags >= 0) {
+    if ((mCapacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        int bytes = (mCapacityAndFlags & 0x3fffffff) << 6;
+        int bytes = (mCapacityAndFlags & 0x3fffffff) * 0x40;
         ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, bytes, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
