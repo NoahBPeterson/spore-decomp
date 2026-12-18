@@ -135,15 +135,13 @@ unsigned int Raster::D3D9GetStreamedMipLevelPitch(unsigned char level)
 	unsigned int width = m_width >> level;
 	if (width == 0)
 		width = 1;
-	Format f = m_format;
+	const Format f = m_format;
 	if (!IsDXT(f))
-		return (FormatGetDepth(f) >> 3) * width;
-	unsigned int blocks = width >> 2;
-	if (blocks == 0)
-		blocks = 1;
-	if (f == FORMAT_DXT1)
-		return blocks * 8;
-	return blocks << 4;
+		return width * (FormatGetDepth(f) / 8);
+	width >>= 2;
+	if (width == 0)
+		width = 1;
+	return f == FORMAT_DXT1 ? width * 8 : width * 16;
 }
 
 // @ 0x011f0000
