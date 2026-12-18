@@ -96,6 +96,12 @@ void WriteVec3Array(int out, const char* name, const float* data, unsigned int c
     return;
 }
 
+// One texture coordinate, indexed by component.
+struct Vec2Elem {
+    float v[2];
+    inline const float& operator[](int i) const { return v[i]; }
+};
+
 // =====================================================================
 // @ 0x45cf40  write a Vector2 float array source block
 // =====================================================================
@@ -104,7 +110,7 @@ void WriteVec2Array(int out, const char* name, const float* data, unsigned int c
     WriterFmt(out, "      <source id=\"%s\">\n        <float_array id=\"%s-array\" count=\"%d\">\n          ",
               name, name, count << 1);
     for (unsigned int i = 0; i < count; i = i + 1) {
-        WriterFmt(out, "%f %f ", data[i * 2], data[i * 2 + 1]);
+        WriterFmt(out, "%f %f ", ((const Vec2Elem*)data)[i][0], ((const Vec2Elem*)data)[i][1]);
     }
     WriterFmt(out,
         "\n        </float_array>\n        <technique_common>\n          <accessor source=\"#%s-array\" count=\"%d\" stride=\"2\">\n            <param name=\"S\" type=\"float\"/>\n            <param name=\"T\" type=\"float\"/>\n          </accessor>\n        </technique_common>\n      </source>\n",
