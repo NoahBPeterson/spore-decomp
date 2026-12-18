@@ -13,3 +13,4 @@ slices/s01153b20/s01153b20.cpp  ?FUN_01154800@ThreadObj@@QAEXXZ  01154800  /O2 /
 slices/s01153b20/s01153b20.cpp  ?FUN_01153dc0@Pan3D@@QAEXM@Z  01153dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01153b20/s01153b20.cpp  ?FUN_011540f0@@YAIHH@Z  011540f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01153b20/s01153b20.cpp  ?FUN_01154580@@YAIHH@Z  01154580  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01153b20/s01153b20.cpp  ?FUN_01153e60@@YAIHH@Z  01153e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast

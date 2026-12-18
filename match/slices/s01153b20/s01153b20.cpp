@@ -217,37 +217,34 @@ void Pan3D::FUN_01153dc0(float ang)
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_01153e60(int self, int ctx)
 {
-    float sr = *(float*)(*(int*)(ctx + 0x30018) + 0xc);
-    float phase = (*(float*)(self + 0x28) / sr) * 6.2831855f;
+    float phase = *(float*)(self + 0x28) / *(float*)(*(int*)(ctx + 0x30018) + 0xc) * 6.2831855f;
 
-    if (!(0.003141593f >= phase))
+    if (0.003141593f >= phase)
     {
-        if (phase > 3.138451f)
-            phase = 3.138451f;
-        if (phase != *(float*)(self + 0xa4))
+        if (*(float*)(self + 0xa4) > 0.003141593f)
         {
-            ((Pan3D*)self)->FUN_01153dc0(phase);
-            *(float*)(self + 0xa4) = phase;
+            for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
+                ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f4f0();
         }
-        int node0c = *(int*)(ctx + 0x3000c);
-        int node10 = *(int*)(ctx + 0x30010);
-        for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
-            ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f100(
-                (void*)(*(int*)(node10 + 4) + *(uint16_t*)(node10 + 0xe) * ch * 4),
-                (void*)(*(int*)(node0c + 4) + *(uint16_t*)(node0c + 0xe) * ch * 4),
-                (void*)(self + 0x90));
-        int tmp = *(int*)(ctx + 0x3000c);
-        *(int*)(ctx + 0x3000c) = *(int*)(ctx + 0x30010);
-        *(int*)(ctx + 0x30010) = tmp;
+        *(float*)(self + 0xa4) = phase;
         return 1;
     }
 
-    if (*(float*)(self + 0xa4) > 0.003141593f)
+    if (phase > 3.138451f)
+        phase = 3.138451f;
+    if (phase != *(float*)(self + 0xa4))
     {
-        for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
-            ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f4f0();
+        ((Pan3D*)self)->FUN_01153dc0(phase);
+        *(float*)(self + 0xa4) = phase;
     }
-    *(float*)(self + 0xa4) = phase;
+    const int input = *(int*)(ctx + 0x3000c);
+    const int output = *(int*)(ctx + 0x30010);
+    for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
+        ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f100(
+            (float*)*(int*)(output + 4) + *(uint16_t*)(output + 0xe) * ch, (float*)*(int*)(input + 4) + *(uint16_t*)(input + 0xe) * ch, (void*)(self + 0x90));
+    const int swapped = *(int*)(ctx + 0x30010);
+    *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
+    *(int*)(ctx + 0x3000c) = swapped;
     return 1;
 }
 
