@@ -25,3 +25,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbec60@SimHashOwner@@QAE_NH@Z  00bbec60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?Sort_bbf6c0@@YAXPAUElem_bbf6c0@@0P6A_NABU1@1@Z@Z  00bbf6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?RecordMedian3@@YAPAPAXPAPAX00P6A_NPAX1@Z@Z  00bbc7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbd1f0@@YAXPAUHeapRef_00bbd1f0@@HHU1@P6A_NPAX2@Z@Z  00bbd1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe740@SimSelf@@QAEHPAUPlanetRecord@@@Z  00bbe740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbea40@@YAXPAUHeapRef_00bbea40@@HHHU1@P6A_NPAX2@Z@Z  00bbea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?insertion_sort_simple@@YAXPAUElem12@@0UKeyIntern@@PAUAllocNode@@@Z  00bbfb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

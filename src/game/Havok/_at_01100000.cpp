@@ -423,9 +423,8 @@ struct hkAgent1nMachineKeyedEntry : hkAgent1nMachineEntry { uint32_t m_shapeKeyA
 // ---- items of slice s01102fc0 end
 
 // ---- items of slice s01106490 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned FUN_01105940(const float* segA, const float* dA,
-                                 const float* segB, const float* dB,
-                                 float* out9);
+// FUN_01105940 is defined in hkCollideTriangleUtil.cpp as the hkVector4 overload of
+// hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg (declared with the class below).
 struct __declspec(align(16)) hkVector4_s0110_6490 {
     float x, y, z, w;
 };
@@ -516,7 +515,8 @@ struct hkSignBytes {
     uint8_t m_lo;
     uint8_t m_hi;
 };
-struct hkFeatureContactPoint {
+class hkFeatureContactPoint {
+public:
     uint8_t  m_id;        // +0x00
     uint8_t  m_feature;   // +0x01
     uint16_t m_axis;      // +0x02
@@ -536,12 +536,22 @@ struct hkProcessCdPoint {
     uint16_t  m_d20;        // +0x20
     uint16_t  m_pad22;
 };
-struct hkBoxBoxManifold {
+class hkCdBody;   // canonical Havok body type (defines hkBoxBoxManifold::addPoint in _at_010ec0a0.cpp)
+
+class hkBoxBoxManifold {
+public:
     uint8_t  m_rec[1];
     uint8_t  pad20;
     uint8_t  m_count;     // +0x21
     uint8_t  m_d22;
+
+    hkBoxBoxManifold* init();                                                   // 0x010ec500
+    int addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
+                 hkFeatureContactPoint& fcp);                                    // 0x010ec540
 };
+class hkBool_s010d_9470 { public: char m_bool; hkBool_s010d_9470() {} hkBool_s010d_9470(bool b) : m_bool(b ? 1 : 0) {} operator bool() const { return m_bool != 0; } };
+class hkContactPoint_s010d_9470 { public: float m_data[8]; };
+
 class hkBoxBoxCollisionDetection {
 public:
     uint8_t            pad00[0x14];
@@ -570,6 +580,7 @@ public:
                                                    const hkFeaturePointCache& cache);      // 0x01108c30
     void tryToAddPointFaceA(hkBoxBoxManifold& manifold, hkFeatureContactPoint cp,
                             unsigned short a, hkReal tol);                                    // 0x01108d00
+    hkBool_s010d_9470 calculateClosestPoint(hkContactPoint_s010d_9470& point) const;            // 0x0110b260
 };
 // ---- items of slice s01108460 end
 
@@ -1307,6 +1318,9 @@ public:
 	                                              const hkVector4_s0110_5630& P, hkReal* barycentric);              // 0x01105630
 	static int HK_CALL closestLineSegLineSeg(const hkVector4_s0110_5630& p1, const hkVector4_s0110_5630& q1, const hkVector4_s0110_5630& p2,
 	                                         const hkVector4_s0110_5630& q2, ClosestLineSegLineSegResult& result);      // 0x01105940
+	// Canonical overload defined in hkCollideTriangleUtil.cpp (uses hkVector4, not the local stand-in).
+	static int HK_CALL closestLineSegLineSeg(const hkVector4& p1, const hkVector4& q1, const hkVector4& p2,
+	                                         const hkVector4& q2, ClosestLineSegLineSegResult& result);
 	static int HK_CALL closestPointLineSeg(const hkVector4_s0110_5630& point, const hkVector4_s0110_5630& lineStart, const hkVector4_s0110_5630& lineEnd,
 	                                       ClosestPointLineSegResult& result);                               // 0x01105c30
 	static void HK_CALL setupClosestPointTriangleCache(const hkVector4_s0110_5630* triangle, ClosestPointTriangleCache& cache); // 0x01105d80
@@ -1985,7 +1999,10 @@ extern "C" int hkCollideCapsuleManifoldCapsVsCapsTol(const hkVector4_s0110_6490*
         float dist2;
     };
     Closest cl;
-    unsigned flags = FUN_01105940(&capsA[0].x, &dA.x, &capsB[0].x, &dB.x, (float*)&cl);
+    unsigned flags = hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(
+        *(const hkVector4*)&capsA[0], *(const hkVector4*)&dA,
+        *(const hkVector4*)&capsB[0], *(const hkVector4*)&dB,
+        *(hkCollideTriangleUtil_s0110_5630::ClosestLineSegLineSegResult*)&cl);
 
     float radiusSum = tolerance + (capsARadius + capsBRadius);
     if (radiusSum * radiusSum < cl.dist2)
@@ -3041,16 +3058,20 @@ void hkBoxBoxCollisionDetection_s0110_a0d0::addAdditionalEdgeHelper(hkBoxBoxMani
     if (manifold.mCount21 >= 8)
         return;
 
-    int idx = ((TC_manifold*)&manifold)->FUN_010ec540(m00, m04, &cache);
+    int idx = ((hkBoxBoxManifold*)&manifold)->addPoint(
+        *(const hkCdBody*)m00, *(const hkCdBody*)m04,
+        *(hkFeatureContactPoint*)&cache);
     if (idx < 0)
         return;
 
     hkProcessCdPoint_s0110_a0d0* cur = mRing->mCursor;
 
     if (feat.mA <= 2)
-        ((TC_contactPoint*)this)->FUN_01108a10(*cur, feat, cache);
+        ((hkBoxBoxCollisionDetection*)this)->faceAVertexBContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)cur, *(const hkFeatureContactPoint*)&feat, *(const hkFeaturePointCache*)&cache);
     else if (feat.mA <= 6)
-        ((TC_contactPoint*)this)->FUN_01108b80(*cur, feat, cache);
+        ((hkBoxBoxCollisionDetection*)this)->faceBVertexAContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)cur, *(const hkFeatureContactPoint*)&feat, *(const hkFeaturePointCache*)&cache);
     else
         ((TC_contactPoint*)this)->FUN_01108c30(*cur, feat, cache);
 
@@ -3148,7 +3169,8 @@ int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, 
       id = 18;
       d->mIndex = (id - 8) >> 2;
       d->mSubIndex = (id - 8) & 3;
-      FUN_0110a4b0(d);
+      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->edgeEdgeValidationDataFromFeatureIndex(
+          *(hkFeaturePointCache_s0110_a0d0*)d);
       unsigned short packed = PackSigns2(d->mFeatures, d->mFeatures + 4,
                                          d->mIndex, d->mSubIndex);
       *out = (unsigned char)packed;
@@ -3160,12 +3182,14 @@ int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, 
           return 1;
       }
       char res[4];
-      FUN_0110a600(res, d);
+      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(
+          res, *(hkFeaturePointCache_s0110_a0d0*)d);
       if (res[0] != 0)
         return 2;
     } else if (id <= 2) {
       *out = (unsigned char)id;
-      FUN_0110a0d0(d, id);
+      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->faceAVertexBValidationDataFromFeatureIndex(
+          *(hkFeaturePointCache_s0110_a0d0*)d, (float)id);
       unsigned char signs = PackSigns1(d->mFeatures + 4, d->mScale);
       out[1] = signs;
       for (int i = list->mCount - 1; i >= 0; --i) {
@@ -3186,7 +3210,8 @@ int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, 
       }
     } else if (id <= 6) {
       *out = (unsigned char)id;
-      FUN_0110a2b0(d, id - 4);
+      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->faceBVertexAValidationDataFromFeatureIndex(
+          *(hkFeaturePointCache_s0110_a0d0*)d, id - 4);
       unsigned char signs = PackSigns1(d->mFeatures, d->mScale);
       out[1] = signs;
       for (int i = list->mCount - 1; i >= 0; --i) {
@@ -3208,7 +3233,8 @@ int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, 
       }    } else {
       d->mIndex = (id - 8) >> 2;
       d->mSubIndex = (id - 8) & 3;
-      FUN_0110a4b0(d);
+      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->edgeEdgeValidationDataFromFeatureIndex(
+          *(hkFeaturePointCache_s0110_a0d0*)d);
       unsigned short packed = PackSigns2(d->mFeatures, d->mFeatures + 4,
                                          d->mIndex, d->mSubIndex);
       *out = (unsigned char)packed;
@@ -3220,7 +3246,8 @@ int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, 
           return 1;
       }
       char res[4];
-      FUN_0110a600(res, d);
+      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(
+          res, *(hkFeaturePointCache_s0110_a0d0*)d);
       if (res[0] != 0)
         return 2;
     }
@@ -3231,31 +3258,37 @@ int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, 
 }
 
 // @ 0x0110b260
-void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
+hkBool_s010d_9470 hkBoxBoxCollisionDetection::calculateClosestPoint(hkContactPoint_s010d_9470& point) const
 {
+  BoxBoxDetector* const self = (BoxBoxDetector*)this;
+  unsigned char ok = 0;
+  unsigned char* const out = &ok;
+  CdPoint* const result = (CdPoint*)&point;
+
   FeaturePairList    list;
   FeaturePointCache  data;
   ProcessCdPoint     cp;
   FeaturePair        pair;
-  unsigned char      ok = 0;
 
-  list.FUN_010ec500();
+  ((hkBoxBoxManifold*)&list)->init();
   pair.mPad = 0;
   ((hkBoxBoxOriginCache*)this)->update();
 
-  if (FUN_01109460(&mInput) == 0) {
-    if (findClosestPoint(&list, pair.mFeature, &data) != 2) {
+  if (self->FUN_01109460(&self->mInput) == 0) {
+    if (self->findClosestPoint(&list, pair.mFeature, &data) != 2) {
       *out = 0;
-      return;
+      return hkBool_s010d_9470(false);
     }
     ok = 1;
     int id = data.mIndex;
     if (id <= 2)
-      FUN_01108a10(&cp, &pair, &data);
+      ((hkBoxBoxCollisionDetection*)this)->faceAVertexBContactPointFromFeaturePointCache(
+          *(hkProcessCdPoint*)&cp, *(const hkFeatureContactPoint*)&pair, *(const hkFeaturePointCache*)&data);
     else if (id <= 6)
-      FUN_01108b80(&cp, &pair, &data);
+      ((hkBoxBoxCollisionDetection*)this)->faceBVertexAContactPointFromFeaturePointCache(
+          *(hkProcessCdPoint*)&cp, *(const hkFeatureContactPoint*)&pair, *(const hkFeaturePointCache*)&data);
     else
-      FUN_01108c30(&cp, &pair, &data);
+      self->FUN_01108c30(&cp, &pair, &data);
 
     float dist;
     if (pair.mFeature[0] > 2) {
@@ -3279,6 +3312,7 @@ void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
     result->mPlane[3] = cp.mPlane[3];
   }
   *out = ok;
+  return hkBool_s010d_9470(ok != 0);
 }
 
 // @ 0x0110b3a0
@@ -3324,7 +3358,12 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_
                     hkFeaturePointCache fpp;
                     fpp.m_featureIndexA = featureA;
                     fpp.m_featureIndexB = fcp->m_featureIdB;
-                    keep = edgeEdgeValidationDataFromFeatureId(fpp);
+                    {
+                        char edgeFlag;
+                        ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(
+                            &edgeFlag, *(hkFeaturePointCache_s0110_a0d0*)&fpp);
+                        keep = *(hkBool_s0110_b3a0*)&edgeFlag;
+                    }
                     if (keep) {
                         hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
                         m_result->m_firstFreeContactPoint = cp + 1;

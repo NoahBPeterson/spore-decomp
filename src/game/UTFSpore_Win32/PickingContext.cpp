@@ -326,54 +326,60 @@ EA::XHTML::Layout::TranslationEntry* EA::XHTML::Layout::PickingContext::lower_bo
     return first;
 }
 
+struct TVecView { EA::XHTML::Layout::TranslationEntry* mpBegin; EA::XHTML::Layout::TranslationEntry* mpEnd;
+    EA::XHTML::Layout::TranslationEntry* begin() { return mpBegin; } EA::XHTML::Layout::TranslationEntry* end() { return mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); } };
+inline void* NodeOf(EA::XHTML::Layout::TranslationEntry* p) { return (void*)p->mValue; }
+struct Pt2 { float x, y; Pt2(float a, float b) : x(a), y(b) {} };
+struct PickResultView8e69b0 { void Set(void* node, unsigned a2, unsigned a3, Pt2* pos); };  // 0x008e69b0
+__declspec(dllimport) double __cdecl ceil(double);
+double __cdecl floor(double);
 // @ 0x008ee010
 char EA::XHTML::Layout::PickingContext::Flush(void* arg)
 {
-    EA::XHTML::Layout::ScrollGlobalList(this);
-    EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
-    if (EA::XHTML::Layout::Scroll_GetState(this, 0) != 1)
-        return 0;
-    for (;;) {
-        EA::XHTML::Layout::Scroll_Begin(this, 0);
-        float a = EA::XHTML::Layout::DblToFlt(*(double*)((char*)arg + 0xa0));
-        float b = iat_floor(*(double*)((char*)arg + 0xa4));
-        float newExtra = mExtra55c + (a - b);
-        if (mY53c < 0.0f || newExtra > mY53c) {
-            mExtra55c = newExtra;
-            mCount560 += (*(int*)((char*)arg + 8) - *(int*)((char*)arg + 4)) >> 1;
-            EA::XHTML::Layout::FloatEntry** head = &mpFloatHeadB7c;
-            char changed = 0;
-            while (*head) {
-                EA::XHTML::Layout::FloatEntry* e = *head;
-                if (mY548 + mExtra55c >= e->mMaxY) {
-                    *head = e->mpNext;
-                    changed = 1;
-                } else {
-                    head = &e->mpNext;
-                }
-            }
-            if (changed)
-                RefreshMargins();
-            EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
-            EA::XHTML::Layout::Scroll_Stop(this, 0, 0);
-            if (EA::XHTML::Layout::Scroll_GetState(this, 0) == 1)
-                continue;
-            return 0;
-        }
-        {
-            float local = mExtra55c;
-            int r = *(int*)EA::XHTML::Layout::Page_Rect(arg, 0, mX530, mY53c, 0, 1, 0, 0, &local);
-            int n = (mVecEnd568 - mVecBegin564) / 3;
-            if (n == 0)
+    EA::Text::Typesetter* ts = (EA::Text::Typesetter*)this;
+    char* ll = (char*)&ts->GetLineLayout();
+    ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
+    while (ts->ProcessLine() == 1) {
+        ts->FinalizeLine();
+        float a = (float)ceil(*(float*)(ll + 0xa0));
+        float y = mExtra55c + (a - (float)floor(*(float*)(ll + 0xa4)));
+        mExtra55c = y;
+        if (mY53c >= 0.0f && y > mY53c) {
+            EA::Text::GlyphSide side;
+            unsigned pos = ((EA::Text::LineLayout*)ll)->GetTextPositionFromDisplayPosition(
+                mX530, mY53c, true, (EA::Text::PickType)0, side, (EA::Text::Direction)0);
+            TVecView* v = (TVecView*)&mVecBegin564;
+            if (v->size() == 0)
                 return 0;
-            int key = mCount560 + r + 1;
-            EA::XHTML::Layout::TranslationEntry* it = lower_bound(mVecBegin564, mVecEnd568, &key);
+            _ReadWriteBarrier();
             int base = mCount560;
-            int v = it[-1].mIndex - it[-1].mExtra;
-            EA::XHTML::Layout::RectHitTest(*(void**)((char*)arg), 0, (float)(base + v + r), 0.0f, 0, 0, 0);
+            int key = base + pos + 1;
+            EA::XHTML::Layout::TranslationEntry* first = v->begin();
+            EA::XHTML::Layout::TranslationEntry* it = lower_bound(first, v->end(), &key);
+            if (it == first)
+                return 0;
+            ((PickResultView8e69b0*)arg)->Set(NodeOf(--it), 0, it->mIndex - it->mExtra + base + pos, &Pt2(0.0f, 0.0f));
             return 1;
         }
+        mCount560 += (*(int*)(ll + 8) - *(int*)(ll + 4)) >> 1;
+        EA::XHTML::Layout::FloatEntry** head = &mpFloatHeadB7c;
+        char changed = 0;
+        while (*head) {
+            EA::XHTML::Layout::FloatEntry* e = *head;
+            if (mY548 + mExtra55c >= e->mMaxY) {
+                *head = e->mpNext;
+                changed = 1;
+            } else {
+                head = &e->mpNext;
+            }
+        }
+        if (changed)
+            RefreshMargins();
+        ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
+        ts->NextLine(false);
     }
+    return 0;
 }
 
 // @ 0x008ee240

@@ -282,14 +282,9 @@ struct Vec3 {
     float y;    // +0x04
     float z;    // +0x08
 };
-extern void FUN_00bc97f0(int iA, uint32_t uFlags, float fRange, int iB);         // 0x00bc97f0
 extern void AssignVariantUInt(EA::Variant* pVariant, uint32_t uValue);               // Variant::operator=
-extern void GetOrderPosition(void* pOrder, Vec3* pPosition);                     // +0x120 vtable +0x2c
 extern bool GetPropertyAsUint32Array(cPropertyList* pList, uint32_t uPropertyId,
                                      uint32_t** ppArray, int* piCount);          // property helper
-extern void* EventLog(uint32_t uId, uint32_t uSubId, void* pPos, int iA, int iB, int iC);
-extern void PostFeedbackEvent(void* pLog, uint32_t uId, uint32_t uSubId, void* pPos,
-                              int iA, int iB, int iC);
 extern void Start3dSoundByName(uint32_t uName, int iHandle, float x, float y, float z);
 struct PlanConfigTable;                                                                  // eastl::hash_map of tribe plan configurations
 struct PlanConfigPair;
@@ -524,7 +519,7 @@ struct cRelationshipManager {
     int Classify(float);                          // 0x00d00780 (ret 4)
 };
 struct cEventLog {
-    int PostFeedbackEvent(unsigned a, unsigned b, int c, int d, int e, int f);   // 0x00dd8640
+    int PostFeedbackEvent(unsigned a, unsigned b, const void* pos, int d, int e, int f);   // 0x00dd8640
 };
 cEventLog* EventLog();                              // 0x00b3d3e0
 extern RandomLinearCongruential g_random;           // 0x01601760
@@ -1590,58 +1585,68 @@ bool FUN_00ce1130(cTribePlannerContext* pContext, int iUnused1, int iUnused2, in
     return true;
 }
 
+struct RaidState_00ce1190 { int mOrderType; int mOrderId; float mTimer; int mSound; };
+struct RaidPosSrc_00ce1190 {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
+    virtual const Vector3* GetPosition();                          // +0x2c
+};
+struct RaidOrders_00ce1190 {
+    void Notify(int a, uint32_t flags, float range, IInterface* target);   // 0x00bc97f0
+};
+struct RaidAudio_00ce1190 {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    virtual int GetHandle();                                       // +0x20
+};
+extern const float kf1477fc0;                                      // 0x01477fc0 (300.0f, GlobalConstants.cpp)
 // @ 0x00ce1190
-bool PLANNER_RAIDING_Activate(cTribePlanner* pPlanner, int iUnused1, int iUnused2, int iUnused3, uint32_t* pOut)
+bool PLANNER_RAIDING_Activate(cTribePlannerContext* ctx, int, int, int, int, RaidState_00ce1190* st)
 {
-    pOut[0] = 0xffffffffu;
-    pOut[1] = 0xffffffffu;
-
-    cOrderObject* pOrder = (cOrderObject*)FUN_00bca2c0();
-    if (!pOrder)
-        return false;
-
-    uint32_t uPlanId = *(uint32_t*)pOrder;
-    pOut[0] = uPlanId;
-    uint32_t uTargetId = (uint32_t)VariantInt(&pOrder->mTargetVariant);
-    pOut[1] = uTargetId;
-
-    PlanTable* pTable = (PlanTable*)pPlanner->mpAuxObject;
-    cTribePlanData* pData = (cTribePlanData*)GetPlanData(pTable, 0, uPlanId, uTargetId);
-    if (!pData)
-        return false;
-
-    if (pData->mState != 4) {
-        int** ppIter = (int**)&pData->mWorkers.mpBegin;
-        int** ppEnd = (int**)&pData->mWorkers.mpEnd;
-        if (ppIter != ppEnd) {
-            if (!FUN_00cdfea0((cCitizen*)*ppIter))
-                FUN_00cdff70((int***)&pData->mWorkers.mpBegin);
-            while (pData->mWorkers.mpBegin != pData->mWorkers.mpEnd) {
-                FUN_00bc97f0(0, 0x1000000, 0x43960000, ((int*)pOrder)[10]);
-                FUN_00cdff70((int***)&pData->mWorkers.mpBegin);
+    cTribe* tribe = ctx->mpTribe;
+    st->mOrderType = -1;
+    st->mOrderId = -1;
+    cAgentOrder* order = ctx->mpTribePlanner->mpOrderManager->FirstPending();
+    if (order) {
+        st->mOrderType = order->mType;
+        unsigned key = *order->mParam.GetUInt();
+        st->mOrderId = key;
+        cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, key);
+        if (plan) {
+            if (plan->mState != 4) {
+                WorkerIter it;
+                cCreature** cur = plan->mWorkers.mpBegin;
+                cCreature** end = plan->mWorkers.mpEnd;
+                it.mCur = cur;
+                it.mEnd = end;
+                if (cur != end) {
+                    cCreature* first = *cur;
+                    if (!it.mFilter.Pass(first)) {
+                        it.Advance();
+                        cur = it.mCur;
+                    }
+                    while (cur != it.mEnd) {
+                        ((RaidOrders_00ce1190*)((char*)(*cur)->mpOrderManager + 8))
+                            ->Notify(0, 0x1000000, kf1477fc0, order->mpTarget);
+                        it.Advance();
+                        cur = it.mCur;
+                    }
+                }
             }
+            plan->mState = 4;
+            unsigned four = 4;
+            *(EA::Variant*)&order->mOption = four;
+            st->mTimer = 0.0f;
+            Vector3 pos = *((RaidPosSrc_00ce1190*)((char*)tribe + 0x120))->GetPosition();
+            EventLog()->PostFeedbackEvent(0x166b09f6, 0x182cd6ce, &pos, 0, 1, 0);
+            RaidAudio_00ce1190* audio = (RaidAudio_00ce1190*)GetSystemAT();
+            Start3dSoundByName(0x3fb22e3b, audio ? audio->GetHandle() : 0, pos.x, pos.y, pos.z);
+            audio = (RaidAudio_00ce1190*)GetSystemAT();
+            int h = audio ? audio->GetHandle() : 0;
+            st->mSound = h;
+            Start3dSoundByName(0x0ad1a17d, h, pos.x, pos.y, pos.z);
+            return true;
         }
     }
-
-    pData->mState = 4;
-    AssignVariantUInt(&pOrder->mTargetVariant, 4);
-    pOut[2] = 0;
-
-    Vec3 position;
-    GetOrderPosition(pPlanner->mpAuxObject, &position);
-
-    void* pLog = EventLog(0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
-    PostFeedbackEvent(pLog, 0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
-
-    void* pSystem = GetSystemAT();
-    int iHandle = pSystem ? (*(int (__thiscall**)(void*))(*(int*)pSystem + 0x20)) (pSystem) : 0;
-    Start3dSoundByName(0x3fb22e3b, iHandle, position.x, position.y, position.z);
-
-    pSystem = GetSystemAT();
-    iHandle = pSystem ? (*(int (__thiscall**)(void*))(*(int*)pSystem + 0x20)) (pSystem) : 0;
-    pOut[3] = (uint32_t)iHandle;
-    Start3dSoundByName(0x0ad1a17u, iHandle, position.x, position.y, position.z);
-    return true;
+    return false;
 }
 
 // @ 0x00ce1390
@@ -1982,29 +1987,48 @@ wchar_t const * SP::cTribePlanner::GetStatString(SP::cGonzagoSimulator::eStatStr
     return g_statString.mpBegin;
 }
 
+// The float vector 0x00ce27a0 fills, with eastl's clear() and push_back() inlined; reserve (0x004e0880)
+// and the grow-at-end insert (0x00455660) are its out-of-line members.
+extern "C" void* __cdecl memcpy_thunk_ce27a0(void*, const void*, unsigned int);  // 0x011e0744
+struct cFloatVecRd_ce27a0 {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    void reserve(uint32_t n);                                   // 0x004e0880
+    void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00455660
+    __forceinline float* erase(float* first, float* last)
+    {
+        memcpy_thunk_ce27a0(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValueEnd(mpEnd, &value);
+        }
+    }
+};
+
 // @ 0x00ce27a0
 extern "C" void FUN_00ce27a0(int* pSerializer, PtrVector* pVector) throw(...)
 {
-    ISerializer* pSer = (ISerializer*)pSerializer;
-    memmove(pVector->mpBegin, pVector->mpEnd, 0);
-    pVector->mpEnd = pVector->mpBegin;
-
+    ISerializer* const pSer = (ISerializer*)pSerializer;
+    cFloatVecRd_ce27a0* const v = (cFloatVecRd_ce27a0*)pVector;
+    v->clear();
     uint32_t uCount = 0;
-    EA::IO::ReadInt32((EA::IO::IStream*)(pSer->GetIO()->GetStream()), (int*)&uCount, 1, 0);
-    pVector->reserve(uCount);
-
-    uint32_t uIndex = 0;
-    uint32_t uValue;
-    while (uIndex < uCount) {
-        EA::IO::ReadInt32((EA::IO::IStream*)(pSer->GetIO()->GetStream()), (int*)&uValue, 1, 0);
-        uint32_t* pEnd = pVector->mpEnd;
-        if (pEnd < pVector->mpCapacity) {
-            pVector->mpEnd = pEnd + 1;
-            *pEnd = uValue;
-        } else {
-            pVector->push_back(uValue);
-        }
-        ++uIndex;
+    EA::IO::IStream* const s = (EA::IO::IStream*)(pSer->GetIO()->GetStream());
+    EA::IO::ReadInt32(s, (int*)&uCount, 1, 0);
+    v->reserve(uCount);
+    for (uint32_t i = 0; i < uCount; ++i) {
+        EA::IO::IStream* const s2 = (EA::IO::IStream*)(pSer->GetIO()->GetStream());
+        float val;
+        EA::IO::ReadInt32(s2, (int*)&val, 1, 0);
+        v->push_back(val);
     }
     pSer->EndRecord();
 }

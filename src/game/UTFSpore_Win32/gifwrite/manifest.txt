@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/gifwrite.cpp  ?_InitHashTable@@YAPAXXZ  0084cfd0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/gifwrite.cpp  ?EGifOpenFileHandle@@YAPAXPAX@Z  0084d060  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/gifwrite.cpp  ?GIF_wopen@@YGHPAPAUGIFWriteInfo@@PAXHH@Z  0084d430  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/gifwrite.cpp  ?EGifSetupCompress@@YAHPAUGifFileType@@@Z  0084d4c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

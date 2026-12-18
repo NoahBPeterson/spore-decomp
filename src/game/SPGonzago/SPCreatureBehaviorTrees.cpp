@@ -38,6 +38,7 @@ using SP::cRelationshipManager;
 #include "Spui/cUIHints.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+#include "cSPVector3.h"
 using EA::AutoRefCount;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cGameNounManager;
@@ -1272,7 +1273,6 @@ struct SocialProposeState {
 // ---- items of slice s00da49f0 end
 
 // ---- items of slice s00da5900 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s00da_5900 { float x, y, z; Vec3_s00da_5900() {} Vec3_s00da_5900(float a, float b, float c) : x(a), y(b), z(c) {} };
 void* __cdecl FUN_00d994c0(void* block);           // 0x00d994c0
 struct cTribe;
 struct cSPCreatureCitizen;
@@ -1288,8 +1288,8 @@ virtual void h07();
 virtual void h08();
 virtual void h09();
 virtual void h10();
-    virtual Vec3_s00da_5900* GetPos();                        // slot +0x2c
-    virtual Vec3_s00da_5900* GetDir();                        // slot +0x30
+    virtual cSPVector3* GetPos();                        // slot +0x2c
+    virtual cSPVector3* GetDir();                        // slot +0x30
     char  mPad[0x38 - 4];                          // vfptr + pad
     float mf38;                                    // +0x38
 };
@@ -1319,10 +1319,10 @@ virtual void s07();
 virtual void s08();
 virtual void s09();
 virtual void s10();
-    virtual Vec3_s00da_5900* GetPos();                        // +0x2c
+    virtual cSPVector3* GetPos();                        // +0x2c
     virtual void s12();                            // +0x30
     virtual void s13();                            // +0x34
-    virtual void SetFacing(Vec3_s00da_5900* v);               // +0x38
+    virtual void SetFacing(cSPVector3* v);               // +0x38
     virtual void SetOrientation(Quaternion* q);          // +0x3c
 };
 struct SpatialPos {
@@ -1337,7 +1337,7 @@ virtual void p07();
 virtual void p08();
 virtual void p09();
 virtual void p10();
-    virtual Vec3_s00da_5900* GetPos();                        // +0x2c
+    virtual cSPVector3* GetPos();                        // +0x2c
 };
 struct CombatSub {
 virtual void c00();
@@ -1458,7 +1458,7 @@ struct AgentNode {
 struct NodeArgs {
     cTribe* a;
     cTribe* b;
-    Vec3_s00da_5900    pos;
+    cSPVector3    pos;
 };
 struct cAgentOrderManager {
     AgentNode* FindNode(u32 id, void* fn, NodeArgs* args);              // 0x00bca620 (ret 0xc)
@@ -1828,21 +1828,14 @@ unsigned int gSocialTimeB = 1;             // 0x01582f10
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct Vec3_s00da_3b90 {
-    float x, y, z;
-    Vec3_s00da_3b90() {}
-    Vec3_s00da_3b90(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vec3_s00da_3b90(const Vec3_s00da_3b90& v) : x(v.x), y(v.y), z(v.z) {}
-    Vec3_s00da_3b90& operator=(const Vec3_s00da_3b90& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
 struct Quat_s00da_3b90 {
     float x, y, z, w;
     Quat_s00da_3b90() {}
     Quat_s00da_3b90(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
     Quat_s00da_3b90(const Quat_s00da_3b90& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
 };
-Vec3_s00da_3b90 QuatRotate(const Vec3_s00da_3b90& v, const Quat_s00da_3b90& q);   // 0x0059aed0
-inline Quat_s00da_3b90 AxisAngle(const Vec3_s00da_3b90& axis, float angle)
+cSPVector3 QuatRotate(const cSPVector3& v, const Quat_s00da_3b90& q);   // 0x0059aed0
+inline Quat_s00da_3b90 AxisAngle(const cSPVector3& axis, float angle)
 {
     float h = angle * 0.5f;
     float s = sinf(h);
@@ -1851,7 +1844,7 @@ inline Quat_s00da_3b90 AxisAngle(const Vec3_s00da_3b90& axis, float angle)
 }
 struct Loco_s00da_3b90 {
     PV8 PV2 PV                       // slots 0..10
-    virtual const Vec3_s00da_3b90* GetPosition();   // slot 11 (+0x2c)
+    virtual const cSPVector3* GetPosition();   // slot 11 (+0x2c)
     PV8 PV8 PV                       // slots 12..28
     virtual float GetRadius();           // slot 29 (+0x74)
     PV8 PV8 PV8 PV4 PV               // slots 30..58
@@ -1863,17 +1856,17 @@ struct Obj {
 };
 struct Creature_s00da_3b90;
 struct Planet {
-    Vec3_s00da_3b90* DirectionToSurfacePosition(Vec3_s00da_3b90* out, const Vec3_s00da_3b90* p);   // 0x00b815a0
+    cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* p);   // 0x00b815a0
 };
 struct Creature_s00da_3b90 {
     char pad00[0xc0];
     Loco_s00da_3b90 loco;                                                     // +0xc0
-    void MoveToPointAtSpeed(int mode, const Vec3_s00da_3b90* p, float speed, float f);   // 0x00c1c1d0
+    void MoveToPointAtSpeed(int mode, const cSPVector3* p, float speed, float f);   // 0x00c1c1d0
 };
 struct Cand {
     int kind;
-    Vec3_s00da_3b90 dir;
-    Vec3_s00da_3b90 pos;
+    cSPVector3 dir;
+    cSPVector3 pos;
     float dist2;
 };
 struct CandVec {
@@ -1888,9 +1881,9 @@ void __cdecl SortCands(Cand* first, Cand* last, bool (__cdecl* less)(const Cand*
 bool __cdecl CandLess(const Cand* a, const Cand* b) { return a->dist2 < b->dist2; }
 struct SocialRespond;
 int __cdecl MoveToTarget(Creature_s00da_3b90* c, unsigned pick, CandVec* cands, Obj*** targets);   // 0x00d9bee0
-inline Vec3_s00da_3b90 Target(const Vec3_s00da_3b90& origin, const Vec3_s00da_3b90& dir, float scale)
+inline cSPVector3 Target(const cSPVector3& origin, const cSPVector3& dir, float scale)
 {
-    return Vec3_s00da_3b90(dir.x * scale + origin.x, origin.y + dir.y * scale, origin.z + dir.z * scale);
+    return cSPVector3(dir.x * scale + origin.x, origin.y + dir.y * scale, origin.z + dir.z * scale);
 }
 struct SocialGoalRuntime;
 // A counted reference to a creature; assigning it is an out-of-line call.
@@ -2041,7 +2034,7 @@ struct CreatureEx {
     void* mCaster;                            // +0x5a8
     char pad5ac[0xb20 - 0x5ac];
     AnimState* mAnimState;                    // +0xb20
-    Vec3_s00da_3b90 mPosition;                           // +0xb28
+    cSPVector3 mPosition;                           // +0xb28
     char padB34[0xb4c - 0xb34];
     OrderState* mOrders;                      // +0xb4c
     char padB50[0xb58 - 0xb50];
@@ -4077,12 +4070,12 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
 // @ 0x00da3b90
 int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
 {
-    Vec3_s00da_3b90 p0 = *mOwner->loco.GetPosition();
+    cSPVector3 p0 = *mOwner->loco.GetPosition();
     float rr = c->loco.GetRadius() + 1.0f;
     float t = rr + rr;
     float r5 = t + 5.0f;
     float sq = r5 * r5;
-    Vec3_s00da_3b90 b = *c->loco.GetPosition();
+    cSPVector3 b = *c->loco.GetPosition();
     Planet* planet = (Planet*)SP::PlanetModel();
 
     if (mFlags & 0x20) {
@@ -4090,8 +4083,8 @@ int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
         float d2 = (dz * dz + dy * dy) + dx * dx;
         if (sq > d2) {
             float inv = 1.0f / sqrtf(d2 + 1e-8f);
-            Vec3_s00da_3b90 tgt(dx * inv * sq + p0.x, p0.y + dy * inv * sq, p0.z + dz * inv * sq);
-            Vec3_s00da_3b90 out;
+            cSPVector3 tgt(dx * inv * sq + p0.x, p0.y + dy * inv * sq, p0.z + dz * inv * sq);
+            cSPVector3 out;
             planet->DirectionToSurfacePosition(&out, &tgt);
             c->MoveToPointAtSpeed(2, &out, 1.0f, 2.0f);
             if (slot != -1) {
@@ -4121,25 +4114,25 @@ int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
     cands.Resize(3);
 
     Creature_s00da_3b90* partner = mPartner;
-    const Vec3_s00da_3b90* po = mOwner->loco.GetPosition();
-    const Vec3_s00da_3b90* pp = partner->loco.GetPosition();
+    const cSPVector3* po = mOwner->loco.GetPosition();
+    const cSPVector3* pp = partner->loco.GetPosition();
     float fx = pp->x - po->x;
     float fz = pp->z - po->z;
     float fy = pp->y - po->y;
     float inv1 = 1.0f / sqrtf((fy * fy + (fz * fz + fx * fx)) + 1e-8f);
-    Vec3_s00da_3b90 fwd(inv1 * fx, inv1 * fy, inv1 * fz);
+    cSPVector3 fwd(inv1 * fx, inv1 * fy, inv1 * fz);
 
-    const Vec3_s00da_3b90* up = mOwner->loco.GetPosition();
+    const cSPVector3* up = mOwner->loco.GetPosition();
     float inv2 = 1.0f / sqrtf(((up->x * up->x + up->y * up->y) + up->z * up->z) + 1e-8f);
-    Vec3_s00da_3b90 axis(inv2 * up->x, inv2 * up->y, inv2 * up->z);
+    cSPVector3 axis(inv2 * up->x, inv2 * up->y, inv2 * up->z);
     Quat_s00da_3b90 q1 = AxisAngle(axis, kAngleB + kAngleA);
     Quat_s00da_3b90 q2 = AxisAngle(axis, kAngleC + kAngleA);
 
     Cand* cd = cands.mpBegin;
     cd[0].kind = 0;
     cd[0].dir = QuatRotate(fwd, q1);
-    Vec3_s00da_3b90 tg0 = Target(p0, cd[0].dir, t);
-    Vec3_s00da_3b90 s0;
+    cSPVector3 tg0 = Target(p0, cd[0].dir, t);
+    cSPVector3 s0;
     cd[0].pos = *planet->DirectionToSurfacePosition(&s0, &tg0);
     {
         float ex = b.x - cd[0].pos.x, ez = b.z - cd[0].pos.z, ey = b.y - cd[0].pos.y;
@@ -4148,8 +4141,8 @@ int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
 
     cd[1].kind = 1;
     cd[1].dir = QuatRotate(fwd, q2);
-    Vec3_s00da_3b90 tg1 = Target(p0, cd[1].dir, t);
-    Vec3_s00da_3b90 s1;
+    cSPVector3 tg1 = Target(p0, cd[1].dir, t);
+    cSPVector3 s1;
     cd[1].pos = *planet->DirectionToSurfacePosition(&s1, &tg1);
     {
         float ex = b.x - cd[1].pos.x, ez = b.z - cd[1].pos.z, ey = b.y - cd[1].pos.y;
@@ -4163,8 +4156,8 @@ int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
         cd[2].dir.x = -(inv3 * fwd.x);
         cd[2].dir.z = -(inv3 * fwd.z);
     }
-    Vec3_s00da_3b90 tg2 = Target(p0, cd[2].dir, t);
-    Vec3_s00da_3b90 s2;
+    cSPVector3 tg2 = Target(p0, cd[2].dir, t);
+    cSPVector3 s2;
     cd[2].pos = *planet->DirectionToSurfacePosition(&s2, &tg2);
     {
         float ex = b.x - cd[2].pos.x, ez = b.z - cd[2].pos.z, ey = b.y - cd[2].pos.y;
@@ -4186,8 +4179,8 @@ int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
         float d2 = (dx * dx + dz * dz) + dy * dy;
         if (d2 < sq) {
             float inv = 1.0f / sqrtf(d2 + 1e-8f);
-            Vec3_s00da_3b90 tgt(inv * dx * sq + p0.x, p0.y + inv * dy * sq, p0.z + inv * dz * sq);
-            Vec3_s00da_3b90 out;
+            cSPVector3 tgt(inv * dx * sq + p0.x, p0.y + inv * dy * sq, p0.z + inv * dz * sq);
+            cSPVector3 out;
             planet->DirectionToSurfacePosition(&out, &tgt);
             c->MoveToPointAtSpeed(2, &out, 1.0f, 2.0f);
         }

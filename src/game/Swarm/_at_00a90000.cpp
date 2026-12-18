@@ -38,6 +38,8 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -1017,9 +1019,6 @@ extern "C" float gSinCosTable[];    // wiggle table (interleaved pairs) 0x016778
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
 typedef unsigned char byte;
-struct Vec3_s00a9_a630 {
-    float x, y, z;
-};
 struct cElem {
     float w;        // +0x00
     float m[3];     // +0x04
@@ -1044,7 +1043,7 @@ struct cRWState {
     void Update(void* p);       // 0xa790a0
 };
 extern "C" void __cdecl FUN_00a79430(void* state, const void* key,
-                                     const Vec3_s00a9_a630* v, bool flag);              // 0xa79430
+                                     const Vector3* v, bool flag);              // 0xa79430
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s00a9_a630 {
@@ -1095,11 +1094,6 @@ struct cField {
 // ---- items of slice s00a9a630 end
 
 // ---- items of slice s00a9bf20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s00a9_bf20 {
-    float x, y, z;
-    Vec3_s00a9_bf20() {}
-    Vec3_s00a9_bf20(const Vec3_s00a9_bf20& v) : x(v.x), y(v.y), z(v.z) {}
-};
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 namespace EA {
 namespace Random {
@@ -1109,13 +1103,13 @@ struct RandomLinearCongruential_s00a9_bf20 { double RandomDoubleUniform(); };   
 extern EA::Random::RandomLinearCongruential_s00a9_bf20 g_Random_s00a9_bf20;                // 0x016778dc (sRandom_Swarm)
 struct Xform {
     uint32_t flags;      // +0x00
-    Vec3_s00a9_bf20 t;              // +0x04
+    cSPVector3 t;              // +0x04
     float scale;         // +0x10
     float m[9];          // +0x14
-    void Transform(Vec3_s00a9_bf20* v);       // 0x007cdee0
-    void InvTransform(Vec3_s00a9_bf20* v);    // 0x007cda70
-    void InvDir(Vec3_s00a9_bf20* v);          // 0x00a78e90
-    void Dir(Vec3_s00a9_bf20* v);             // 0x00a7ca50
+    void Transform(cSPVector3* v);       // 0x007cdee0
+    void InvTransform(cSPVector3* v);    // 0x007cda70
+    void InvDir(cSPVector3* v);          // 0x00a78e90
+    void Dir(cSPVector3* v);             // 0x00a7ca50
 };
 struct Sampler {
 virtual void s0();
@@ -1124,18 +1118,18 @@ virtual void s2();
 virtual void s3();
 virtual void s4();
 virtual void s5();
-    virtual bool Contains(Vec3_s00a9_bf20* p);               // 0x18
+    virtual bool Contains(cSPVector3* p);               // 0x18
     virtual void s7();
-    virtual float Height(Vec3_s00a9_bf20* p);                // 0x20
-    virtual void Normal(Vec3_s00a9_bf20* out, Vec3_s00a9_bf20* p);      // 0x24
-    virtual void Field(Vec3_s00a9_bf20* out, Vec3_s00a9_bf20* p);       // 0x28
+    virtual float Height(cSPVector3* p);                // 0x20
+    virtual void Normal(cSPVector3* out, cSPVector3* p);      // 0x24
+    virtual void Field(cSPVector3* out, cSPVector3* p);       // 0x28
 };
 struct Particle_s00a9_bf20 {
     uint32_t node[2];
     float age;               // +0x08
     float life;              // +0x0c
-    Vec3_s00a9_bf20 pos;                // +0x10
-    Vec3_s00a9_bf20 vel;                // +0x1c
+    cSPVector3 pos;                // +0x10
+    cSPVector3 vel;                // +0x1c
     uint32_t pad28[(0x50 - 0x28) / 4];
     float spinA;             // +0x50
     float spinB;             // +0x54
@@ -1172,10 +1166,10 @@ struct SwarmParamArray {
     uint32_t m_end;                          // +0x04
     uint32_t m_capacityAndFlags;             // +0x08
 };
-static inline void TransformPoint(const Xform& xf, Vec3_s00a9_bf20& v)
+static inline void TransformPoint(const Xform& xf, cSPVector3& v)
 {
     if (xf.flags & 2) {
-        Vec3_s00a9_bf20 r;
+        cSPVector3 r;
         r.x = (xf.m[3] * v.y + xf.m[6] * v.z) + xf.m[0] * v.x;
         r.y = (xf.m[4] * v.y + xf.m[7] * v.z) + xf.m[1] * v.x;
         r.z = (xf.m[5] * v.y + xf.m[8] * v.z) + xf.m[2] * v.x;
@@ -1195,16 +1189,16 @@ public:
     Xform m_xfA;                             // +0x30
     Xform m_xfB;                             // +0x68
     uint32_t m_padA0[(0x114 - 0xa0) / 4];    // +0xa0 .. +0x113
-    Vec3_s00a9_bf20 m_surfacePoint;                     // +0x114
+    cSPVector3 m_surfacePoint;                     // +0x114
     float m_surfaceSign;                     // +0x120
     uint32_t m_pad124[(0x130 - 0x124) / 4];  // +0x124 .. +0x12f
-    Vec3_s00a9_bf20 m_planePoint;                       // +0x130
+    cSPVector3 m_planePoint;                       // +0x130
     float m_param13c;                        // +0x13c
     float m_param140;                        // +0x140
     float m_param144;                        // +0x144
     float m_param148;                        // +0x148
     float m_param14c;                        // +0x14c
-    Vec3_s00a9_bf20 m_param150;                         // +0x150
+    cSPVector3 m_param150;                         // +0x150
     float m_minHeight;                       // +0x15c
     float m_maxHeight;                       // +0x160
     float m_basis0;                          // +0x164
@@ -1219,8 +1213,8 @@ public:
     bool m_localA;                           // +0x1a0
     bool m_local;                            // +0x1a1
     uint8_t m_pad1a2[2];                     // +0x1a2 .. +0x1a3
-    Vec3_s00a9_bf20 m_bboxMin;                          // +0x1a4
-    Vec3_s00a9_bf20 m_bboxMax;                          // +0x1b0
+    cSPVector3 m_bboxMin;                          // +0x1a4
+    cSPVector3 m_bboxMax;                          // +0x1b0
     uint32_t m_pad1bc[(0x218 - 0x1bc) / 4];  // +0x1bc .. +0x217
     SwarmParamArray m_params;                // +0x218
 
@@ -1367,7 +1361,6 @@ extern "C" uint32_t g_Mask5430;    // 0x01565430
 extern float g_HalfPi;         // 0x01565424
 float g_Inv = 0.0f;            // 0x01678ffc
 extern float g_Mat9[9];        // 0x01679010
-struct Vec3_s00a9_ddd0 { float x, y, z; };
 extern RandomLinearCongruential g_Random_s00a9_ddd0;   // 0x016778dc (sRandom_Swarm)
 static inline double RandRange(double lo, double hi)
 {
@@ -1381,10 +1374,10 @@ static inline double RandRange(double lo, double hi)
 }
 struct Xform_s00a9_ddd0 {
     uint32_t flags;      // +0x00 (this+0x30)
-    Vec3_s00a9_ddd0 t;              // +0x04
+    Vector3 t;              // +0x04
     float scale;         // +0x10
     float m[9];          // +0x14 (this+0x44)
-    void Transform(Vec3_s00a9_ddd0* v);   // FUN_007cdee0 (thiscall)
+    void Transform(Vector3* v);   // FUN_007cdee0 (thiscall)
 };
 struct FxObj {
     virtual void v0();
@@ -1408,7 +1401,7 @@ struct FxFactory {
 };
 struct FxSub_s00a9_ddd0 { uint32_t w[13]; };                // 0x34 bytes (desc+0x200 array)
 struct FxState_s00a9_ddd0 { uint32_t w[6]; };               // 0x18 bytes (particle+0x4c array)
-void FxStateInit(FxState_s00a9_ddd0* st, FxSub_s00a9_ddd0* sub, Vec3_s00a9_ddd0* dir, int flag);   // FUN_00a79430 (thiscall, see below)
+void FxStateInit(FxState_s00a9_ddd0* st, FxSub_s00a9_ddd0* sub, Vector3* dir, int flag);   // FUN_00a79430 (thiscall, see below)
 struct Desc {
     uint32_t pad0[2];
     uint32_t flags[2];       // +0x08 (64-bit bitset: low word, high word)
@@ -1435,7 +1428,7 @@ struct Desc {
     uint8_t pad135[3];
     uint32_t pad138[8];
     float attract;           // +0x158
-    Vec3_s00a9_ddd0 attractPos;         // +0x15c
+    Vector3 attractPos;         // +0x15c
     uint32_t pad168[38];
     FxSub_s00a9_ddd0 subs[2];           // +0x200
     uint32_t pad268[16];
@@ -1445,13 +1438,13 @@ struct Particle_s00a9_ddd0 {
     uint32_t node[2];
     float age;               // +0x08
     float life;              // +0x0c
-    Vec3_s00a9_ddd0 pos;                // +0x10
-    Vec3_s00a9_ddd0 vel;                // +0x1c
+    Vector3 pos;                // +0x10
+    Vector3 vel;                // +0x1c
     float size;              // +0x28
     float aspect;            // +0x2c
     float rotation;          // +0x30
     float alpha;             // +0x34
-    Vec3_s00a9_ddd0 color;              // +0x38
+    Vector3 color;              // +0x38
     uint32_t pad44;
     float f48;               // +0x48
     FxState_s00a9_ddd0 st[2];           // +0x4c
@@ -1467,19 +1460,19 @@ virtual void s2();
 virtual void s3();
 virtual void s4();
 virtual void s5();
-    virtual bool Contains(Vec3_s00a9_ddd0* p);                 // +0x18
+    virtual bool Contains(Vector3* p);                 // +0x18
 virtual void s7();
 virtual void s8();
 virtual void s9();
 virtual void s10();
-    virtual Vec4* Sample(Vec4* out, Vec3_s00a9_ddd0* p);       // +0x2c
+    virtual Vec4* Sample(Vec4* out, Vector3* p);       // +0x2c
 };
 struct HitObj {              // SpawnRec::a
 virtual void h0();
 virtual void h1();
 virtual void h2();
 virtual void h3();
-    virtual bool Collide(Vec3_s00a9_ddd0* a, Vec3_s00a9_ddd0* b, Vec3_s00a9_ddd0* out, float* quat, int pa, int pb);   // +0x10
+    virtual bool Collide(Vector3* a, Vector3* b, Vector3* out, float* quat, int pa, int pb);   // +0x10
 virtual void h5();
 virtual void h6();
 virtual void h7();
@@ -1497,14 +1490,14 @@ struct SpawnRec {
     int c14;                 // +0x14
 };
 bool FUN_00a79660(void* base, void* v);                   // cdecl
-Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f);         // cdecl
-extern "C" Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in) throw(...);                  // cdecl
-Vec3_s00a9_ddd0* FUN_007cdbe0_s00a9_ddd0(Vec3_s00a9_ddd0* out, void* in);                  // cdecl
+Vector3* FUN_00a817c0(Vector3* out, Vector3* in, float f);         // cdecl
+extern "C" Vector3* FUN_00a81580(Vector3* out, Vector3* in) throw(...);                  // cdecl
+Vector3* FUN_007cdbe0_s00a9_ddd0(Vector3* out, void* in);                  // cdecl
 float FUN_00a78f80(float f);                              // cdecl
 float* QuatFromMatrix33(float* out, float* m, float z);   // 0x472b80 cdecl
 struct SpawnArgs {
     short kind, one;
-    Vec3_s00a9_ddd0 pos;
+    Vector3 pos;
     float s;
     float m[9];
 };
@@ -1529,7 +1522,7 @@ struct ParticleEmitter_s00a9_ddd0 {
     uint8_t pad1a0[2];
     uint8_t b1a2;                // +0x1a2
     uint8_t pad1a3;
-    Vec3_s00a9_ddd0 v1a4;                   // +0x1a4
+    Vector3 v1a4;                   // +0x1a4
     uint32_t pad1b0[3];
     SpawnRec* recBegin;          // +0x1bc
     SpawnRec* recEnd;            // +0x1c0
@@ -1554,8 +1547,8 @@ struct ParticleEmitter_s00a9_ddd0 {
     bool CheckSpawn(Particle_s00a9_ddd0* p);          // FUN_00a9c710
     bool InitParticle(Particle_s00a9_ddd0* p);        // @ 0x00a9ddd0
 };
-static inline Vec3_s00a9_ddd0 V3Mul(float x, float y, float z, float s) { Vec3_s00a9_ddd0 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
-static inline void V3AddTo(Vec3_s00a9_ddd0& v, const Vec3_s00a9_ddd0& a) { v.x += a.x; v.y += a.y; v.z += a.z; }
+static inline Vector3 V3Mul(float x, float y, float z, float s) { Vector3 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
+static inline void V3AddTo(Vector3& v, const Vector3& a) { v.x += a.x; v.y += a.y; v.z += a.z; }
 static inline float AtanApprox(float y, float x)
 {
     float ay = fabsf(y) + 1e-10f;
@@ -1570,7 +1563,6 @@ static inline float AtanApprox(float y, float x)
 // ---- items of slice s00a9ddd0 end
 
 // ---- items of slice s00a9ef80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s00a9_ef80 { float x, y, z; };
 extern RandomLinearCongruential g_Random_s00a9_ef80;                 // 0x016778dc (sRandom_Swarm)
 static inline double RandRange_s00a9_ef80(double lo, double hi)
 {
@@ -1584,7 +1576,7 @@ struct Matrix3 { float m[9]; Matrix3(); };
 struct XformMsg {
     uint16_t flags;
     uint16_t count;
-    Vec3_s00a9_ef80     pos;
+    Vector3     pos;
     float    scale;
     Matrix3  rot;
     XformMsg();
@@ -3540,17 +3532,10 @@ void cField::Reset(int arg)
 {
     char* info = *(char**)((char*)this + 0xc);
 
-    if (arg == 0)
-        goto reset;
-    if (*(int*)(info + 0x80) == 0)
-        goto reset;
-    if ((*(unsigned int*)(info + 8) >> 2) & 1)
-        goto reset;
-    if ((int)*(unsigned int*)(info + 8) < 0)
-        goto reset;
-    return;
+    const unsigned int flags = *(unsigned int*)(info + 8);
+    if (arg != 0 && *(int*)(info + 0x80) != 0 && !((flags >> 2) & 1) && (int)flags >= 0)
+        return;
 
-reset:
     if (*(int*)(info + 0x128) >= 0) {
         m_b0 = 0.0;
         m_21 = 0;
@@ -3563,14 +3548,14 @@ reset:
         m_d4 = *(int*)(info + 0x140);
 
         if ((*(unsigned int*)(info + 8) >> 0x13) & 1) {
-            Vec3_s00a9_a630 v;
+            Vector3 v;
             bool flag = (bool)((*(unsigned int*)(info + 8) >> 0x15) & 1);
             FUN_007cdbe0(&v, info + 0x2c);
             int i = 0;
             char* st = m_d8;
             do {
                 char* base = *(char**)((char*)this + 0xc);
-                FUN_00a79430(base + 0x200 + i, &v, (const Vec3_s00a9_a630*)st, flag);
+                FUN_00a79430(base + 0x200 + i, &v, (const Vector3*)st, flag);
                 i += 0x34;
                 st += 0x18;
             } while (i < 0x68);
@@ -3625,7 +3610,7 @@ void cField::SetObject(cField* n)
 // @ 0x00a9c710
 bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
 {
-    Vec3_s00a9_bf20 pos = p->pos;
+    cSPVector3 pos = p->pos;
     if (m_local) {
         TransformPoint(m_xfA, pos);
         TransformPoint(m_xfB, pos);
@@ -3912,72 +3897,71 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
 {
     bool fromVolume;
     bool hasQuat;
-    Vec3_s00a9_ddd0 tmp;
-    Vec3_s00a9_ddd0 dir;
+    Vector3 tmp;
+    Vector3 dir;
     float spd;
     float nx, ny, nz;
     Vec4 col;
-    Vec3_s00a9_ddd0 hit;
+    Vector3 hit;
 
     p->age = 0.0f;
     p->life = (float)(RandRange(desc->lifeMin, desc->lifeMax) * f144);
 
+    fromVolume = false;
     if (Bit(desc->flags[0], 0x1a)) {
         uint32_t* r = &p218;
         if (p218 == p21c) r = (uint32_t*)((char*)desc + 0x2a8);
-        if (FUN_00a79660(&p->age, r)) {
+        if (FUN_00a79660(&p->age, r))
             fromVolume = true;
-            goto after_pos;
-        }
     }
-    fromVolume = false;
-    {
-        Desc* d = desc;
-        Vec3_s00a9_ddd0* v;
-        if (d->f64 >= kZero) {
-            p->pos = *FUN_00a817c0(&tmp, &v1a4, d->f64);
-        } else {
-            if (Bit(d->flags[0], 4))
-                v = FUN_00a81580(&tmp, &v1a4);
-            else
-                v = FUN_007cdbe0_s00a9_ddd0(&tmp, &v1a4);
-            p->pos = *v;
+    if (!fromVolume) {
+        {
+            Desc* d = desc;
+            Vector3* v;
+            if (d->f64 >= kZero) {
+                p->pos = *FUN_00a817c0(&tmp, &v1a4, d->f64);
+            } else {
+                if (Bit(d->flags[0], 4))
+                    v = FUN_00a81580(&tmp, &v1a4);
+                else
+                    v = FUN_007cdbe0_s00a9_ddd0(&tmp, &v1a4);
+                p->pos = *v;
+            }
         }
-    }
 
-    if ((desc->flags[0] & g_Mask[0]) | (desc->flags[1] & g_Mask[1])) {
-        if (!CheckSpawn(p))
-            return false;
-    }
-
-    {
-        Vec3_s00a9_ddd0* v = FUN_007cdbe0_s00a9_ddd0(&tmp, desc->emitDir);
-        dir = *v;
-        spd = FUN_007cdb90(desc->emitSpeed) * f13c;
-        p->vel = dir;
-        float l2 = (p->vel.x * p->vel.x + p->vel.y * p->vel.y) + p->vel.z * p->vel.z;
-        if (l2 > 0.0f) {
-            float s = spd / sqrtf(l2);
-            p->vel.x = p->vel.x * s;
-            p->vel.y = p->vel.y * s;
-            p->vel.z = s * p->vel.z;
+        if ((desc->flags[0] & g_Mask[0]) | (desc->flags[1] & g_Mask[1])) {
+            if (!CheckSpawn(p))
+                return false;
         }
-        Desc* d = desc;
-        float k = d->attract;
-        if (k != 0.0f) {
-            float dy = p->pos.y - d->attractPos.y;
-            float dz = p->pos.z - d->attractPos.z;
-            float dx = p->pos.x - d->attractPos.x;
-            float m2 = (dz * dz + dy * dy) + dx * dx;
-            if (m2 > 1e-6f) {
-                float s = k / sqrtf(m2);
-                Vec3_s00a9_ddd0 a = V3Mul(dx, dy, dz, s);
-                V3AddTo(p->vel, a);
+
+        {
+            Vector3* v = FUN_007cdbe0_s00a9_ddd0(&tmp, desc->emitDir);
+            dir = *v;
+            spd = FUN_007cdb90(desc->emitSpeed) * f13c;
+            p->vel = dir;
+            float l2 = (p->vel.x * p->vel.x + p->vel.y * p->vel.y) + p->vel.z * p->vel.z;
+            if (l2 > 0.0f) {
+                float s = spd / sqrtf(l2);
+                p->vel.x = p->vel.x * s;
+                p->vel.y = p->vel.y * s;
+                p->vel.z = s * p->vel.z;
+            }
+            Desc* d = desc;
+            float k = d->attract;
+            if (k != 0.0f) {
+                float dy = p->pos.y - d->attractPos.y;
+                float dz = p->pos.z - d->attractPos.z;
+                float dx = p->pos.x - d->attractPos.x;
+                float m2 = (dz * dz + dy * dy) + dx * dx;
+                if (m2 > 1e-6f) {
+                    float s = k / sqrtf(m2);
+                    Vector3 a = V3Mul(dx, dy, dz, s);
+                    V3AddTo(p->vel, a);
+                }
             }
         }
     }
 
-after_pos:
     {
         float v;
         v = desc->sizeVary;
@@ -4019,7 +4003,7 @@ after_pos:
     if (Bit(desc->flags[0], 0xb))
         p->size = xf30.scale * p->size;
 
-    Vec3_s00a9_ddd0* pv = &p->pos;
+    Vector3* pv = &p->pos;
     if (xf30.flags & 2) {
         float y = pv->y, z = pv->z, x = pv->x;
         nx = (xf30.m[3] * y + xf30.m[6] * z) + xf30.m[0] * x;
@@ -4107,17 +4091,17 @@ after_pos:
                     nz = ((qz * qx - wy) * vx + (qw * qx + zy) * p->vel.y) * 2.0f
                          + (1.0f - (qy * qy + qx * qx) * 2.0f) * p->vel.z;
                     hasQuat = true;
-                    goto store_vel;
                 }
             }
         }
     }
-    if (xf30.flags & 2) {
-        float y = p->vel.y, z = p->vel.z, x = p->vel.x;
-        nx = (xf30.m[3] * y + xf30.m[6] * z) + x * xf30.m[0];
-        ny = (xf30.m[1] * x + xf30.m[4] * y) + xf30.m[7] * z;
-        nz = (xf30.m[2] * x + xf30.m[5] * y) + xf30.m[8] * z;
-store_vel:
+    if (hasQuat || (xf30.flags & 2)) {
+        if (!hasQuat) {
+            float y = p->vel.y, z = p->vel.z, x = p->vel.x;
+            nx = (xf30.m[3] * y + xf30.m[6] * z) + x * xf30.m[0];
+            ny = (xf30.m[1] * x + xf30.m[4] * y) + xf30.m[7] * z;
+            nz = (xf30.m[2] * x + xf30.m[5] * y) + xf30.m[8] * z;
+        }
         p->vel.x = nx;
         p->vel.y = ny;
         p->vel.z = nz;

@@ -19,3 +19,5 @@
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?FindRequest@ResourceProvider@@QAEPAXI@Z  008ff320  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?erase@UMap@@QAEIPAI@Z  008ff9b0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?CopyCtor@VObj@@QAEPAU1@PAU1@@Z  008ff0b0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?DoErase@SMap@@QAE?AUSIter@@U2@@Z  008ff3c0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?MakePair_8ff450@@YA?AUPair_8ff450@@PBGUVObj_8ff450@@@Z  008ff450  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

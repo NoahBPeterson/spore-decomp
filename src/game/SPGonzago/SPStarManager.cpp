@@ -7,6 +7,7 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
+#include "cSPVector3.h"
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj3;
@@ -280,8 +281,7 @@ void Fill24(T24* first, T24* last, const T24& value)
 // ---- items of slice s0050e850 end
 
 // ---- items of slice s005107d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s0051_07d0 { float x, y, z; Vector3_s0051_07d0() {} Vector3_s0051_07d0(const Vector3_s0051_07d0& o) { x = o.x; y = o.y; z = o.z; } };
-struct T24_s0051_07d0 { Vector3_s0051_07d0 a, b; T24_s0051_07d0() {} T24_s0051_07d0(const T24_s0051_07d0& o); };
+struct T24_s0051_07d0 { cSPVector3 a, b; T24_s0051_07d0() {} T24_s0051_07d0(const T24_s0051_07d0& o); };
 inline bool Le(Keyed* a, Keyed* b, uint8_t desc)
 {
     const float x = KeyOf(a);
@@ -356,21 +356,16 @@ inline void promote_heap(RandomAccessIterator first, Distance topPosition, Dista
     *(first + position) = value;
 }
 }
-struct Vector3_s0051_1670 {
-    float x, y, z;
-    Vector3_s0051_1670() {}
-    Vector3_s0051_1670(const Vector3_s0051_1670& v) : x(v.x), y(v.y), z(v.z) {}
-};
-struct Vector3Diff : Vector3_s0051_1670 {};
-Vector3Diff operator-(const Vector3_s0051_1670& a, const Vector3_s0051_1670& b);   // 0x0041db10
-Vector3_s0051_1670 Cross(const Vector3_s0051_1670& a, const Vector3_s0051_1670& b);           // 0x0044e460
-Vector3_s0051_1670 Normalize(const Vector3_s0051_1670& v);                         // 0x00436ce0
+struct Vector3Diff : cSPVector3 {};
+Vector3Diff operator-(const cSPVector3& a, const cSPVector3& b);   // 0x0041db10
+cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b);           // 0x0044e460
+cSPVector3 Normalize(const cSPVector3& v);                         // 0x00436ce0
 struct TriMesh {
     char pad0[8];
-    Vector3_s0051_1670* mpVertices;       // +0x08
+    cSPVector3* mpVertices;       // +0x08
     char pad1[0x58 - 0x0c];
     int* mpTriangles;          // +0x58 (3 vertex indices per triangle)
-    Vector3_s0051_1670 GetTriangleNormal(int i);
+    cSPVector3 GetTriangleNormal(int i);
 };
 struct Elem1C { uint32_t d[7]; };
 struct Elem18 { uint32_t d[6]; };
@@ -1463,13 +1458,13 @@ template <typename RandomAccessIterator, typename Distance, typename T, typename
 }  // namespace eastl
 
 // @ 0x005121c0
-Vector3_s0051_1670 TriMesh::GetTriangleNormal(int i)
-{    Vector3_s0051_1670* tris = mpVertices;
+cSPVector3 TriMesh::GetTriangleNormal(int i)
+{    cSPVector3* tris = mpVertices;
     int* verts = mpTriangles;
     {
-        Vector3_s0051_1670 edge2 = tris[verts[i * 3 + 2]] - tris[verts[i * 3]];
-        struct V3Wrap : Vector3_s0051_1670 {
-            __forceinline V3Wrap(const Vector3_s0051_1670& v) {
+        cSPVector3 edge2 = tris[verts[i * 3 + 2]] - tris[verts[i * 3]];
+        struct V3Wrap : cSPVector3 {
+            __forceinline V3Wrap(const cSPVector3& v) {
                 x = v.x; y = v.y; z = v.z;
             }
             __forceinline ~V3Wrap() {

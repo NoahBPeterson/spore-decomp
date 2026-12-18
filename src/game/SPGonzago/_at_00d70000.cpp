@@ -216,8 +216,10 @@ struct SlotDCArg {
     uint32_t pad28[(0x4c - 0x28) / 4];
     int8_t   m4c;
     uint8_t  pad4d[3];
-    uint32_t m50, m54, m58, m5c;
-    float    m60, m64, m68, m6c, m70;
+    float    m50, m54, m58;
+    uint32_t m5c;
+    float    m60, m64, m68, m6c;
+    uint32_t m70;
 };
 }
 namespace SP {
@@ -582,23 +584,23 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
 
             SP::SlotDCArg arg;
             arg.m00 = 0;
+            arg.m04 = 0;
+            arg.m08 = 0;
             arg.m14 = SP::kA_169edd0;
             arg.m18 = SP::kA_169edd4;
             arg.m1c = SP::kA_169edd8;
             arg.m20 = SP::kOne;
+            arg.m24 = 0;
+            arg.m4c = 0;
+            arg.m50 = 0.0f;
+            arg.m54 = 0.0f;
+            arg.m58 = 0.0f;
+            arg.m5c = 0;
             arg.m60 = SP::kTwo;
             arg.m64 = SP::kA_13ec4b4;
             arg.m68 = SP::kA_147bcd8;
-            arg.m04 = 0;
-            arg.m08 = 0;
-            arg.m24 = 0;
-            arg.m4c = 0;
-            arg.m50 = 0;
-            arg.m54 = 0;
-            arg.m58 = 0;
-            arg.m5c = 0;
             arg.m6c = 0.0f;
-            arg.m70 = 0.0f;
+            arg.m70 = 0;
             self->mLoco.SlotDC(&arg);
 
             if (arg.m00 && *(int*)((char*)arg.m00 - 4) != 0)
@@ -678,13 +680,16 @@ float FUN_00d77400(Creature* self)
         if (!self->Func_c0ba30()) {
             Tribe* tribe = (Tribe*)((SP::cSPCreatureCitizen*)self)->GetTribe();
             if (tribe->IsAvailableInCurrentPlanet()) {
-                float* a = ((float* (__thiscall*)(VtblObj*))tribe->mPos120.mVtbl[0x2c / 4])(&tribe->mPos120);
+                Tribe* t2 = (Tribe*)((SP::cSPCreatureCitizen*)self)->GetTribe();
+                float* a = ((float* (__thiscall*)(VtblObj*))t2->mPos120.mVtbl[0x2c / 4])(&t2->mPos120);
                 float* b = ((float* (__thiscall*)(VtblObj*))self->mVec.mVtbl[0x2c / 4])(&self->mVec);
-                float dx = b[0] - a[0];
-                float dy = b[1] - a[1];
-                float dz = b[2] - a[2];
-                float radius = ((float (__thiscall*)(Tribe*))tribe->mVtbl[0x60 / 4])(tribe);
-                if ((dz * dz + dx * dx) + dy * dy < radius * radius) {
+                struct { float x, y, z; } d;
+                d.x = b[0] - a[0];
+                d.y = b[1] - a[1];
+                d.z = b[2] - a[2];
+                Tribe* t3 = (Tribe*)((SP::cSPCreatureCitizen*)self)->GetTribe();
+                float radius = ((float (__thiscall*)(Tribe*))t3->mVtbl[0x60 / 4])(t3);
+                if ((d.z * d.z + d.x * d.x) + d.y * d.y < radius * radius) {
                     self->mFlags |= 0x10u;
                     ((::Tribe_s00c8_e6b0*)tribe)->Func_c8e6b0();
                     return 1.0f;

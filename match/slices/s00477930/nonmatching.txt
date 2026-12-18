@@ -1,2 +1,1 @@
-00477930 - complete source; /Od frame layout and inline residue differ, NOT byte-exact; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
 00478300  128  complete source; EA::Variant ctor/dtor; 16-bit flags live at +0x10 and destruct/construct use ECX=this; fresh WEAK 429 valid, 48.1% coverage, no mismatches

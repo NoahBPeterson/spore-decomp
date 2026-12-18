@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00804920/s00804920.cpp  ??0cSPUIFrameSequencer@@QAE@XZ  00804e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

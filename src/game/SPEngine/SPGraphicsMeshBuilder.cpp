@@ -20,6 +20,9 @@ using SP::cMDBoneTransform;
 #include "SP/cMDFormatEntry.h"
 using SP::cMDFormatEntry;
 #include "SP/cMDPrimitive.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Bone;
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -143,8 +146,6 @@ void SpFree(void* p);                                       // 0x00f47380
 // ---- items of slice s00719620 end
 
 // ---- items of slice s00719e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPVector2_s0071_9e10 { float x, y; };
-struct cSPVector3_s0071_9e10 { float x, y, z; };
 template <typename T>
 struct spvec {
     T* mpBegin;
@@ -200,9 +201,9 @@ struct Mat34Vec {
     uint32_t mAfter;       // +0x10
 };
 struct Vec3Erase {
-    cSPVector3_s0071_9e10* mpBegin;   // +0x00
-    cSPVector3_s0071_9e10* mpEnd;     // +0x04
-    cSPVector3_s0071_9e10* mpCapacity; // +0x08
+    Vector3* mpBegin;   // +0x00
+    Vector3* mpEnd;     // +0x04
+    Vector3* mpCapacity; // +0x08
     uint32_t    mAlloc[1]; // +0x0c
 };
 struct UVec {
@@ -259,9 +260,9 @@ struct RefCounted {
 };
 struct cMeshBuilder_s0071_9e10 {
     char pad_00[0x8];
-    spvec1<cSPVector3_s0071_9e10> mPositions;                   // +0x08
-    spvec1<cSPVector3_s0071_9e10> mNormals;                     // +0x1c
-    spvec1<cSPVector2_s0071_9e10> mTexCoords[4];                // +0x30
+    spvec1<Vector3> mPositions;                   // +0x08
+    spvec1<Vector3> mNormals;                     // +0x1c
+    spvec1<Vector2> mTexCoords[4];                // +0x30
     spvec1<tMDUByte4>  mColors[2];                   // +0x80
     spvec1<int>        mV0;                          // +0xa8
     spvec1<int>        mV1;                          // +0xbc
@@ -408,8 +409,6 @@ struct bitset11 {
         return false;
     }
 };
-struct cSPVector2_s0071_ac50 { float x, y; };
-struct cSPVector3_s0071_ac50 { float x, y, z; };
 struct tMDUByte4_s0071_ac50 { unsigned char c[4]; };
 struct cEltArrayRef {
     int mNumElts;                     // +0x0
@@ -532,9 +531,9 @@ struct cBoneWeights {
 };
 struct cMorphTarget {
     sp_vector<int> mPositionIndices;          // +0x00
-    sp_vector<cSPVector3_s0071_ac50> mPositionDeltas;    // +0x14
+    sp_vector<Vector3> mPositionDeltas;    // +0x14
     sp_vector<int> mNormalIndices;            // +0x28
-    sp_vector<cSPVector3_s0071_ac50> mNormalDeltas;      // +0x3c
+    sp_vector<Vector3> mNormalDeltas;      // +0x3c
 };
 class cMeshBuilder_s0071_ac50 {
 public:
@@ -542,12 +541,12 @@ public:
 
     void* mpVtbl;                                      // +0x000
     int mRefCount;                                     // +0x004
-    sp_vector<cSPVector3_s0071_ac50> mPositions;                  // +0x008
-    sp_vector<cSPVector3_s0071_ac50> mNormals;                    // +0x01c
-    sp_vector<cSPVector2_s0071_ac50> mTexCoords[4];               // +0x030
+    sp_vector<Vector3> mPositions;                  // +0x008
+    sp_vector<Vector3> mNormals;                    // +0x01c
+    sp_vector<Vector2> mTexCoords[4];               // +0x030
     sp_vector<tMDUByte4_s0071_ac50> mColors[2];                   // +0x080
-    sp_vector<cSPVector3_s0071_ac50> mTangents;                   // +0x0a8
-    sp_vector<cSPVector3_s0071_ac50> mBinormals;                  // +0x0bc
+    sp_vector<Vector3> mTangents;                   // +0x0a8
+    sp_vector<Vector3> mBinormals;                  // +0x0bc
     sp_vector<cBuilderSection> mSections;              // +0x0d0
     sp_vector<cMDPrimitive> mPrimitives;               // +0x0e4
     sp_vector<cSubset> mSubsets;                       // +0x0f8
@@ -904,7 +903,7 @@ void cMeshBuilder_s0071_9e10::ClearMeshInfo()
     ((::Vec12*)p3)->erase((T12*)p3->mpBegin, (T12*)p3->mpEnd);
 
     for (int i = 0; i < 4; ++i) {
-        EraseView_mb<cSPVector2_s0071_9e10>* v = (EraseView_mb<cSPVector2_s0071_9e10>*)&mTexCoords[i].v;
+        EraseView_mb<Vector2>* v = (EraseView_mb<Vector2>*)&mTexCoords[i].v;
         v->clear();
     }
     for (int i = 0; i < 2; ++i) {

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00942050 108 regalloc: HTTPClientFindHeader: complete; our build hoists the signed-division fixup (`shr esi,0x1f; add`) above the pushes and keeps `found` in eax where retail uses edx, and the loop pre-test comes out as a separate compare; the shift/`jb`/`je` instructions themselves agree. c2force derives only scratch/order choices and the forced build is still 139 vs 130 B; equiv WEAK (44.6% coverage, 776 valid inputs) flags: /O2 /MD /Gy /EHsc /TP /GS-
 00942290 334 regalloc: HTTPClient::ReadRawBody: complete; register/loop schedule differs (c2force derives no directives: the code shape itself differs); difftest FAIL (3/363 valid inputs, 70.4% coverage)
 009423d0 358 HTTPClient::ReadResponseLine: complete; line-scan register schedule differs; difftest PASS (237 valid inputs, 60.3% coverage)
 00942530 212 schedule: HTTPClient::DoJobUpdate: complete; timeout/notify branch layout differs (c2force derives no directives: the code shape itself differs); difftest FAIL (5/22 valid inputs, 20.9% coverage)

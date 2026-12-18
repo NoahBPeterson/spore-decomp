@@ -8,6 +8,8 @@
 #include "SP/cPropertyManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 namespace SP { class cTerrainSphere; }
 namespace eastl { struct rbtree_node_base; }
 namespace SP {
@@ -170,8 +172,7 @@ inline float GetFloatOr(cPropertyList_s00ce_6af0* pl, uint32_t id, float default
         return *p->GetValueFloat();
     return defaultValue;
 }
-struct cSPVector2_s00ce_6af0 { float x, y; };
-extern "C" bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, cSPVector2_s00ce_6af0& value) throw(...);           // 0x006a10c0
+extern "C" bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, Vector2& value) throw(...);           // 0x006a10c0
 bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count, int*& values);  // 0x006a07d0
 class cTerrainEditor { };   // 0x00f67d90
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
@@ -223,7 +224,7 @@ extern const int kMaxMatingTimers;     // 0x01477a78 (= 15)
 namespace SP {
 class cTribeTuningData
 { public:
-    cSPVector2_s00ce_6af0 kSizeLimits;                          // +0x000 sizeLimits
+    Vector2 kSizeLimits;                          // +0x000 sizeLimits
     float    kTribeCreatureScaleMultiplier;          // +0x008 tribeCreatureScaleMultiplier
     float    kChieftainScaleMultiplier;              // +0x00c chieftainScale
     float    kChieftainDamageScaleMultiplier;        // +0x010 chieftainDamageScale
@@ -233,11 +234,11 @@ class cTribeTuningData
     float    kChieftainRespawnTime;                  // +0x020
     float    kJumpMaxDistance;                       // +0x024
     float    kGlideTime;                             // +0x028
-    cSPVector2_s00ce_6af0 kHoverInterval;                       // +0x02c
-    cSPVector2_s00ce_6af0 kJumpInterval;                        // +0x034
-    cSPVector2_s00ce_6af0 kTimeBetweenAttacks;                  // +0x03c
-    cSPVector2_s00ce_6af0 kTimeBetweenCombatMovement;           // +0x044
-    cSPVector2_s00ce_6af0 kTimeBetweenTargetCheck;              // +0x04c
+    Vector2 kHoverInterval;                       // +0x02c
+    Vector2 kJumpInterval;                        // +0x034
+    Vector2 kTimeBetweenAttacks;                  // +0x03c
+    Vector2 kTimeBetweenCombatMovement;           // +0x044
+    Vector2 kTimeBetweenTargetCheck;              // +0x04c
     float    kMaxFishingDistance;                    // +0x054
     float    kMaxForagingDistance;                   // +0x058
     float    kMaxDistanceSprintCatchUp;              // +0x05c

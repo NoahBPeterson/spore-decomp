@@ -323,15 +323,9 @@ unsigned __cdecl Fn0094ef10(BIO94* p, char* buf, unsigned len)
 // static line reader (register-arg helper, called from Fn0094efb0 / file_ctrl)
 // ===========================================================================
 // @ 0x0094EF50
-// Custom register ABI: maxLen arrives in eax, the stream in ebx, buf on the stack (caller pops it).
-char* __cdecl ReadLine94(char* buf)
+// Reached only from /GL code: link /LTCG passes maxLen in eax and the stream in ebx, buf on the stack (caller pops it).
+char* __cdecl ReadLine94(int maxLen, SLInner* s, char* buf)
 {
-    int maxLen;
-    SLInner* s;
-    __asm {
-        mov maxLen, eax
-        mov s, ebx
-    }
     char* out = buf;
     int left = maxLen - 1;
     char c;
@@ -360,19 +354,8 @@ char* __cdecl ReadLine94(char* buf)
 // @ 0x0094EFB0
 int __cdecl Fn0094efb0(BIO94* p, char* buf, int maxLen)
 {
-    __asm {
-        mov eax, p
-        mov ebx, dword ptr [eax + 0x20]
-        mov eax, maxLen
-        push buf
-        call ReadLine94
-        add esp, 4
-    }
-    char* q = buf + 1;
-    char c;
-    char* e = buf;
-    do { c = *e; e++; } while (c != 0);
-    return (int)e - (int)q;
+    ReadLine94(maxLen, p->obj, buf);
+    return (int)strlen(buf);
 }
 
 // @ 0x0094EFE0

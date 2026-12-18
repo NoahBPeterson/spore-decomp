@@ -29,6 +29,8 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cEditorResource;
 struct T12;
 struct Triple_004e19a0;
@@ -1485,14 +1487,13 @@ inline bool operator==(const PriorityEntry& e, const GroupTypeKey& k) { return (
 extern float    g_015da588; // 0x015da588
 extern float    g_015da58c; // 0x015da58c
 extern float    g_015da590; // 0x015da590
-struct Vector3_s004e_88a0 { float x, y, z; };
 struct Matrix33 {
     float m[9];
     void Assign(const void* src); // 0x0041cb40
 };
-inline Vector3_s004e_88a0 Row3(const Matrix33& m, int row)
+inline RwVector3 Row3(const Matrix33& m, int row)
 {
-    Vector3_s004e_88a0 v;
+    RwVector3 v;
     v.x = m.m[row * 3 + 0];
     v.y = m.m[row * 3 + 1];
     v.z = m.m[row * 3 + 2];
@@ -1518,7 +1519,7 @@ struct RenderObj {
     uint32_t   mPad14;     // +0x14
     void*      mp18;       // +0x18
     uint32_t   mPad1c[11]; // +0x1c
-    Vector3_s004e_88a0    mVec48;     // +0x48
+    RwVector3    mVec48;     // +0x48
     uint32_t   mPad54[97]; // +0x54
     float      mf1d8;      // +0x1d8
 };
@@ -1528,15 +1529,15 @@ extern "C" float*    Unchecked_idl0(float* out, const float* v, const float* m) 
 Matrix33* MulMatrixMatrix(Matrix33* out, const Matrix33* a, const Matrix33* b); // 0x0041de20
 float*    FUN_00453880(float* out, float* a, float* b);                         // 0x00453880
 void      __fastcall Vector3_CopyCtor(void* self, int, const void* src);        // 0x004098a0
-Vector3_s004e_88a0   FUN_00499b40(Vector3_s004e_88a0 a, Vector3_s004e_88a0 b, Vector3_s004e_88a0 c, Vector3_s004e_88a0 p);             // 0x00499b40
-Matrix33* FUN_00499f10(Matrix33* out, Vector3_s004e_88a0 a, Vector3_s004e_88a0 b, Vector3_s004e_88a0 c);         // 0x00499f10
+RwVector3   FUN_00499b40(RwVector3 a, RwVector3 b, RwVector3 c, RwVector3 p);             // 0x00499b40
+Matrix33* FUN_00499f10(Matrix33* out, RwVector3 a, RwVector3 b, RwVector3 c);         // 0x00499f10
 void*     __fastcall FUN_004363d0(void* self, int, void* arg);                  // 0x004363d0
 float*    MulVectorScalar(float* out, const float* v, const float* s);          // 0x0041dca0
 float*    AddVectors(float* out, const float* a, const float* b);               // 0x0041dc10
 struct RWXform {
     RenderObj* mp00;   // +0x00  (render object)
     void*      mp04;   // +0x04  (refcounted object)
-    Vector3_s004e_88a0    mVec08; // +0x08
+    RwVector3    mVec08; // +0x08
     float                 mVec14[3]; // +0x14
     Matrix33   mMat20; // +0x20
     int        mInt44; // +0x44
@@ -1546,7 +1547,7 @@ struct RWXform {
     RWXform();                                                                              // @ 0x004e8f70
     void Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void* a5, void* a6);  // @ 0x004e9050
     char Attach(RenderObj* a0, int a1, char a2);                                            // @ 0x004e9500
-    void GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat);                        // @ 0x004e95e0
+    void GetPlacement(RwVector3* outPos, Matrix33* outMat);                        // @ 0x004e95e0
 };
 // ---- items of slice s004e88a0 end
 
@@ -1557,9 +1558,9 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
     Matrix33 local_b0, local_cc, local_54;
     Matrix33 local_fc, local_120, local_148, local_154, local_160, local_16c, local_178;
     float    local_124;
-    Vector3_s004e_88a0  local_30;
+    RwVector3  local_30;
     Matrix33            local_24;
-    Vector3_s004e_88a0  vf;
+    RwVector3  vf;
 
     mp00 = a0;
     if (a1 != mp04) {
@@ -1589,15 +1590,15 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
     vf.x = fx;
     vf.y = fy;
     vf.z = fz;
-    Vector3_s004e_88a0 r0 = Row3(local_78, 0);
-    Vector3_s004e_88a0 r1 = Row3(local_78, 1);
-    Vector3_s004e_88a0 r2 = Row3(local_78, 2);
-    Vector3_s004e_88a0 basis = FUN_00499b40(r0, r1, r2, vf);
+    RwVector3 r0 = Row3(local_78, 0);
+    RwVector3 r1 = Row3(local_78, 1);
+    RwVector3 r2 = Row3(local_78, 2);
+    RwVector3 basis = FUN_00499b40(r0, r1, r2, vf);
     mVec14[0] = basis.x;
     mVec14[1] = basis.y;
     mVec14[2] = basis.z;
 
-    Vector3_s004e_88a0 copy78;
+    RwVector3 copy78;
     Vector3_CopyCtor(&copy78, 0, &local_78);
     FUN_00499f10(&local_54, copy78, r1, r2);
 
@@ -1738,7 +1739,7 @@ char RWXform::Attach(RenderObj* a0, int a1, char a2)
 }
 
 // @ 0x004e95e0
-void RWXform::GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat)
+void RWXform::GetPlacement(RwVector3* outPos, Matrix33* outMat)
 {
     if (mp00 == 0 || mp04 == 0)
         return;

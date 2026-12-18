@@ -38,3 +38,5 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b939f0@BucketArray@@QAEXH@Z  00b939f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b90010@S@@QAEPAXPAX@Z  00b90010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?AdjustSpatialHeap@@YAXPAUSpatialRef@@HHHU1@USpatialDistanceLess@@@Z  00b93a90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?RingSearch@TerrainGrid@@QAE_NIHHHHHHHPAM@Z  00b95630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9d6d0@@YAXPAXPAVcSpawnPropertyList@@@Z  00b9d6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

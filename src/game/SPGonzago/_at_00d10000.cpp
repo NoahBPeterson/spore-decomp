@@ -879,12 +879,12 @@ extern "C" unsigned char F_d1fa20(int* p) throw(...)
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)SP::NounManager())->GetPlayerTribe();
         switch (p[2]) {
-        case 5:  return tribe->GetToolOfType(4) != 0;
-        case 6:  return tribe->GetToolOfType(5) != 0;
-        case 7:  return tribe->GetToolOfType(6) != 0;
-        case 0x2b: return tribe->GetToolOfType(3) != 0;
-        case 0x3a: return tribe->GetToolOfType(1) != 0;
-        case 0x3b: return tribe->GetToolOfType(2) != 0;
+        case 5:  return tribe->GetToolOfType(4) ? 1 : 0;
+        case 6:  return tribe->GetToolOfType(5) ? 1 : 0;
+        case 7:  return tribe->GetToolOfType(6) ? 1 : 0;
+        case 0x3a: return tribe->GetToolOfType(1) ? 1 : 0;
+        case 0x3b: return tribe->GetToolOfType(2) ? 1 : 0;
+        case 0x2b: return tribe->GetToolOfType(3) ? 1 : 0;
         default: return 0;
         }
     }

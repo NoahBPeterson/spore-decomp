@@ -43,6 +43,7 @@ extern char vtbl_5a2300_b;
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Transform;
 struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
@@ -332,13 +333,6 @@ public:
 
 // ---- items of slice s005a8d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchange)
-struct Vector3_s005a_8d20 {
-    float x, y, z;
-    Vector3_s005a_8d20() {}
-    Vector3_s005a_8d20(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-    Vector3_s005a_8d20 operator-(const Vector3_s005a_8d20& b) const { return Vector3_s005a_8d20(x - b.x, y - b.y, z - b.z); }
-    float Dot(const Vector3_s005a_8d20& b) const { return x * b.x + y * b.y + z * b.z; }
-};
 struct Matrix3 {
     float m[9];
 };
@@ -346,10 +340,10 @@ Matrix3 operator*(const Matrix3& a, const Matrix3& b);   // 0x0041DE20
 struct Transform {
     uint16_t mnFlags;            // +0x0
     uint16_t mnTransformCount;   // +0x2
-    Vector3_s005a_8d20  mOffset;            // +0x4
+    RwVector3  mOffset;            // +0x4
     float    mfScale;            // +0x10
     Matrix3  mRotation;          // +0x14
-    void SetOffset(const Vector3_s005a_8d20& offset)
+    void SetOffset(const RwVector3& offset)
     {
         mOffset = offset;
         mnFlags |= 4;
@@ -380,7 +374,7 @@ virtual void Unk5();
 virtual void Unk6();
 virtual void Unk7();
     virtual void Unk8();
-    virtual Vector3_s005a_8d20 GetPosition();   // slot 9
+    virtual RwVector3 GetPosition();   // slot 9
     void UpdateModelTransforms();
 
     char pad_4[0x10 - 0x4];
@@ -599,7 +593,7 @@ SP::cSPVector3* SP::cSPEditorHandleSpine_s005a_7d00::GetAttachPoint(cSPVector3* 
 void SP::cSPEditorRigblockModel::UpdateModelTransforms()
 {
     if (mpModel && mpModelLOD) {
-        Vector3_s005a_8d20 position = GetPosition();
+        RwVector3 position = GetPosition();
         mpModel->mTransform.SetOffset(position);
         mpModelLOD->mTransform.SetOffset(position);
         Matrix3 rotation;

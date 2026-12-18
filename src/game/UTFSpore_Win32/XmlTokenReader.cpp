@@ -796,20 +796,24 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
 // @ 0x00902fc0
 bool EA::XML::WriteTokenList(EA::IO::IStream* pStream, TokenNode* p, unsigned flags, TokenIOContext* ctx)
 {
+    TokenNode* node = p;
     unsigned zero = 0;
-    unsigned marker = (flags & 2) ? 0x5450 : 0x5444;
+    unsigned& marker = *(unsigned*)&p;
+    marker = 0x5444;
+    if (flags & 2)
+        marker = 0x5450;
     io_WriteUint16(pStream, &zero, 1, 0);
     io_WriteUint16(pStream, &marker, 1, 0);
     io_WriteUint16(pStream, &g_tokenListVersion, 1, 0);
 
     if ((unsigned short)marker == 0x5444) {
-        while (p) {
-            if (!((flags & 4) && p->mToken == 4 && IsWhiteSpace(p->msName) && IsWhiteSpace(p->msValue)))
-                WriteToken(pStream, p, ctx);
-            p = p->mpNext;
+        while (node) {
+            if (!((flags & 4) && node->mToken == 4 && IsWhiteSpace(node->msName) && IsWhiteSpace(node->msValue)))
+                WriteToken(pStream, node, ctx);
+            node = node->mpNext;
         }
     } else if ((unsigned short)marker == 0x5450) {
-        unsigned long long v = (unsigned long long)(size_t)p;
+        unsigned long long v = (unsigned long long)(size_t)node;
         EA::IO::WriteUint64(pStream, &v, 1, 0);
     }
     return pStream->GetState() == 0;

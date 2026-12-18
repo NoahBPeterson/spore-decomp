@@ -1,4 +1,3 @@
 # bare-8hex-VA  diff-bytes  reason (one line each)
 00c774b0  472  cPlayer::UpdateEmbassyEffects (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (0 valid inputs); instruction stream semantically complete
 00c77d30  570  cPlayerCommand::ProcessCommand (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (unresolved global g_nCheatFlagKey); large command switch
-00c78020  166  Read_00c78020 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (0 valid inputs); bool-store/reload codegen not reproducible

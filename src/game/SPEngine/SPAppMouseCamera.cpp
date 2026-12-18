@@ -11,6 +11,7 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
+#include "cSPVector3.h"
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
@@ -130,9 +131,6 @@ extern "C" long _InterlockedExchange(volatile long* Target, long Value);  // 0x0
 namespace rw {
 namespace math {
 namespace fpu {
-class Vector3Template_s007d_a2d0 { public:
-    float x, y, z;
-};
 }
 }
 }
@@ -145,7 +143,7 @@ class Matrix33Template_s007d_a2d0 { public:
 }
 }
 }
-typedef rw::math::fpu::Vector3Template_s007d_a2d0 cSPVector3_s007d_a2d0;
+typedef cSPVector3 cSPVector3_s007d_a2d0;
 namespace SP {
 struct tLerpAngle_s007d_a2d0 {
     float mCurrent;     // +0x0

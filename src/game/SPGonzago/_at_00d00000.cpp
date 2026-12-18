@@ -87,6 +87,7 @@ struct Ext {
     void* FindLocalV(unsigned);                    // vtable +0xc lookup
 
     void* Civ();                                   // 0x00bd9bf0
+    float GetFloat98() { return *(float*)((char*)this + 0x98); }
     int   V_bd9bb0();                              // 0x00bd9bb0
     int   V_bd9b70();                              // 0x00bd9b70
     int   V_bd8a00();                              // 0x00bd8a00
@@ -386,8 +387,8 @@ int C103::GetValue(int which)
     char* p = (char*)this;
     switch (which) {
     case 0: {
-        void* civ = ((Ext*)*(void**)(p + 8))->Civ();
-        return (int)*(float*)((char*)civ + 0x98);
+        Ext* civ = (Ext*)((Ext*)*(void**)(p + 8))->Civ();
+        return SseTruncToInt(civ->GetFloat98());
     }
     case 1: {
         int a = ((Ext*)*(void**)(p + 8))->V_bd9bb0();
@@ -400,18 +401,15 @@ int C103::GetValue(int which)
         return b - a;
     }
     case 4: {
-        ((Ext*)*(void**)(p + 8))->Civ();
-        int spec = ((Ext*)*(void**)(p + 8))->VehicleSpecialty();
         Ext* civ = (Ext*)((Ext*)*(void**)(p + 8))->Civ();
+        int spec = ((Ext*)*(void**)(p + 8))->VehicleSpecialty();
         int a = civ->V_bf1fd0(spec);
         int b = (int)civ->DictGet(spec, -1, -1, 0);
         return a - b;
     }
     case 5: {
-        void* civ = ((Ext*)*(void**)(p + 8))->Civ();
-        int a = ((Ext*)civ)->V_113ab90();
-        int b = ((Ext*)civ)->V_bf0c50();
-        return a - b;
+        Ext* civ = (Ext*)((Ext*)*(void**)(p + 8))->Civ();
+        return civ->V_113ab90() - civ->V_bf0c50();
     }
     default:
         return 0;

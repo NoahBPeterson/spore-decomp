@@ -80,3 +80,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ??$WriteVector@U?$Map@IU?$TypedValue@U?$ValueType@_N@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@I_N@ContainerWriter@@@0@@Z  00c793e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ??A?$Map@IUcAvatarEntry@@@MapIndex@@QAEAAUcAvatarEntry@@ABI@Z  00c7a8f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ??$WriteContents@U?$Set@U?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@H@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@H@0@@Z  00c788d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c78020@@YA_NPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c78020  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

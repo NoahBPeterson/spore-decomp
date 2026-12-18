@@ -26,6 +26,7 @@ using SP::cSPUIEventLog;
 #include "EA/Variant.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "cSPVector3.h"
 using SP::cVarListSerializer;
 struct MissionWideString;
 struct P;
@@ -612,10 +613,6 @@ struct WStr {
 
 // ---- items of slice s00c5c860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vec3_s00c5_c860 {
-    float x, y, z;
-    Vec3_s00c5_c860(const Vec3_s00c5_c860& o) : x(o.x), y(o.y), z(o.z) {}
-};
 }
 namespace SP {
 struct PropertyList {
@@ -662,7 +659,7 @@ template <class T> struct AutoRefCount {
 }
 namespace SP {
 class cSPSpaceCombatTuning { public:
-    int   GetWeaponLevel(Vec3_s00c5_c860 pos);                       // 0x102a360 (ret 0xc)
+    int   GetWeaponLevel(cSPVector3 pos);                       // 0x102a360 (ret 0xc)
     float GetBackgroundUberTurretDPS();                   // 0x1029e70
     float GetCityCaptureFactor();                         // 0x1029be0 (takes no stack arguments)
 };
@@ -688,7 +685,7 @@ cStarManager_s00c5_c860* StarManager_s00c5_c860();                              
 }
 namespace SP {
 class cCivData_s00c5_c860 { public:
-    const Vec3_s00c5_c860& GetCities();                              // 0x5c65e0
+    const cSPVector3& GetCities();                              // 0x5c65e0
 };
 }
 namespace SP {
@@ -804,11 +801,6 @@ struct cGameDataStub {
 
 // ---- items of slice s00c5d640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vec3_s00c5_d640 {
-    float x, y, z;
-    Vec3_s00c5_d640() {}
-    Vec3_s00c5_d640(const Vec3_s00c5_d640& o) : x(o.x), y(o.y), z(o.z) {}
-};
 }
 namespace SP {
 extern wchar_t gEmptyWString[];   // 0x01667bac
@@ -827,7 +819,7 @@ struct WStr_s00c5_d640 {
 };
 }
 namespace SP {
-extern Vec3_s00c5_d640  gDefaultVec3;        // 0x01691fc8
+extern cSPVector3  gDefaultVec3;        // 0x01691fc8
 }
 namespace SP {
 float gFloat_01473c70 = 10.0f;     // 0x01473c70  (10.0f)
@@ -870,7 +862,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-void  __cdecl FUN_00c5d140(void* m, void* vec, int a, void* b, Vec3_s00c5_d640 v, int c, int d);  // 0x00c5d140
+void  __cdecl FUN_00c5d140(void* m, void* vec, int a, void* b, cSPVector3 v, int c, int d);  // 0x00c5d140
 }
 namespace SP {
 void  __cdecl FUN_00c5c310(void* a0, void* a1, void* a2, void* a3, int a4, int a5);   // 0x00c5c310

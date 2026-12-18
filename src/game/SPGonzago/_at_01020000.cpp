@@ -13,6 +13,8 @@ using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPSimulatorSpaceGame;
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
@@ -161,7 +163,6 @@ struct cEmpire {
     bool CanContact(cEmpire* other);        // 0x00c31bc0
 };
 int  GetActivePlanetRecord();               // 0x010212a0
-struct Vec3_s0102_f0d0 { float x, y, z; };
 struct Triple { uint a, b, c; };                        // 12-byte value, the cached "layout"
 struct VtableProto {
 virtual void p00();

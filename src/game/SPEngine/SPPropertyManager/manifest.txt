@@ -48,6 +48,7 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  ?ParseAndAddProperty@cPropertyManager@SP@@QAEXPBDPAVcIParser@ArgScript@EA@@PAVcPropertyList@2@@Z  006aaa10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?ReadResource@cPropertyManager@SP@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@45@PAXI@Z  006ab120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?insertDefault@MapNameToID@@QAE?AUIDInsRes@@ABUNameIDPair@@UFalseTag@@@Z  006a5c50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Erase@HMap@@QAEPAUHIter@@PAU2@U2@@Z  006a4450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?OnEndParse@cPropertyListCommand@@QAEX_N@Z  006a3c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?HasPropertyList@cPropertyManager@SP@@UAE_NII@Z  006a4240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?AnyPropertyListInUse@cPropertyManagerOps@@QAE_NHPBVKey@ResourceMan@EA@@@Z  006a42d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

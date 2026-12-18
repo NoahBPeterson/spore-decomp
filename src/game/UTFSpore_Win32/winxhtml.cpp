@@ -626,16 +626,18 @@ bool EA::UTFWinExtras::WinXHTML::DoMessage(EA::UTFWin::Message const& msg)
     if (msg.mType != 0x8ef0c8dd) {
         return EA::UTFWin::CustomWindow::DoMessage(msg);
     }
-    float horizVal = state->mScrollbars[0].mScrollbar
+    struct { float x, y; } pos;
+    pos.x = state->mScrollbars[0].mScrollbar
         ? static_cast<float>(state->mScrollbars[0].mScrollbar->GetValue())
         : 0.0f;
-    float vertVal = state->mScrollbars[1].mScrollbar
+    pos.y = state->mScrollbars[1].mScrollbar
         ? static_cast<float>(state->mScrollbars[1].mScrollbar->GetValue())
         : 0.0f;
-    if (horizVal != state->mScrollPosX || vertVal != state->mScrollPosY) {
-        state->mScrollPosX = horizVal;
-        state->mScrollPosY = vertVal;
-        state->mContentWindow->SetPosition(-horizVal, -vertVal);
+    if (pos.x != state->mScrollPosX || pos.y != state->mScrollPosY) {
+        WindowIface* __restrict cw = state->mContentWindow;
+        state->mScrollPosX = pos.x;
+        state->mScrollPosY = pos.y;
+        cw->SetPosition(-pos.x, -pos.y);
         state->AsWindowIface()->Invalidate();
     }
     return true;

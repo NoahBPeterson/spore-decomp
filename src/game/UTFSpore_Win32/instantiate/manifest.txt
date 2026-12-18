@@ -18,3 +18,8 @@
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?AppendMesh@SkinnerMesh@@QAEXABU1@@Z  0050c6c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?PackAndRescaleCharts@SkinnerMesh@@QAEXM@Z  0050aac0  /Od /Ob1 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?SortCmp@@YAXPAH0E@Z  0050ebe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$AlignedPairVector2@UU8Pair@@$01@@QAEXPAUU8Pair@@ABU2@@Z  00476440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$AlignedQuadVector@UF16Quad@@$03@@QAEXPAUF16Quad@@ABU2@@Z  00476680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$AlignedBlockVector@UQ64Block@@$03@@QAEXPAUQ64Block@@ABU2@@Z  00476ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?Update@EditorHandles@@QAEXPAUHandleState@@@Z  00477930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ??4FloatVec@@QAEAAU0@ABU0@@Z  0050d4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

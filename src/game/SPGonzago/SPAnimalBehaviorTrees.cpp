@@ -59,6 +59,7 @@ using SP::cPropertyList;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "EA/Variant.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Variant;
 namespace EA { namespace ResourceMan {
 Manager* GetManagerSingleton();                      // 0x0067dcd0 (symbols/ records ?GetManager@ResourceMan@EA@@ at 0x008de1a0, a different function)
@@ -4272,9 +4273,6 @@ struct TickStateRelease {    // FUN_00d8f170 state
 struct IEmpty_s00d9_bee0 {};
 template <int N, class B> struct VPad_s00d9_bee0 : VPad_s00d9_bee0<N - 1, B> { virtual void vpad(VPad_s00d9_bee0<N, B>*) {} };
 template <class B> struct VPad_s00d9_bee0<0, B> : B {};
-struct Vec3_s00d9_bee0 {
-    float x, y, z;
-};
 struct cAgentOrderManager;
 cAgentOrderManager* __cdecl FUN_00b3d4c0_s00d9_bee0();   // 0x00b3d4c0 (no arguments: mov eax,[g]; ret)
 struct cSPCreatureBase_s00d9_bee0;
@@ -4291,7 +4289,7 @@ struct ICreatureMisc : VPad_s00d9_bee0<7, ICreatureCombat> {        // slots 0xb
     virtual bool FUN_d4();                               // +0xd4 (slot 53)
 };
 struct ILocoPos : VPad_s00d9_bee0<11, IEmpty_s00d9_bee0> {
-    virtual const Vec3_s00d9_bee0* GetPosition();                   // +0x2c (slot 11)
+    virtual const Vector3* GetPosition();                   // +0x2c (slot 11)
 };
 struct ILocoRadius : VPad_s00d9_bee0<17, ILocoPos> {
     virtual float GetRadius();                           // +0x74 (slot 29)
@@ -4354,13 +4352,13 @@ struct cSPCreatureBase_s00d9_bee0 : ICreatureMisc {
     void*                  ApplyCombatTarget();          // 0x00c0ee90
     cSPCreatureBase_s00d9_bee0*       GetTargetAsCreature();        // 0x00c0ee70
     void*                  GetSocialGoal();              // 0x00c0e6a0
-    void                   MoveToPointAtSpeed(int mode, const Vec3_s00d9_bee0* p, float a, float b);       // 0x00c1c1d0
-    void                   MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d9_bee0* p, const Vec3_s00d9_bee0* dir,
+    void                   MoveToPointAtSpeed(int mode, const Vector3* p, float a, float b);       // 0x00c1c1d0
+    void                   MoveToPointAndFacingAtSpeed(int mode, const Vector3* p, const Vector3* dir,
                                                         float a, float b);                        // 0x00c1c5c0
     void*                  PlayAnimation(u32 id, int a, int b);                                  // 0x00c12190
     bool                   AnimationFinished(void* h);                                            // 0x00c12400
     void*                  PlayAnimationWithTarget(u32 id, void* target, int a, int b);           // 0x00c14940
-    void*                  PlayAnimationWithTargetPos(u32 id, const Vec3_s00d9_bee0* p, int a);              // 0x00c14910
+    void*                  PlayAnimationWithTargetPos(u32 id, const Vector3* p, int a);              // 0x00c14910
     void*                  FindSlotByCombatant(int slot, u32* out);                                // 0x00c0fa10
     void                   ApplyWave(float f);                                                    // 0x00c15dc0
 };
@@ -5298,11 +5296,6 @@ struct cSPCreatureBase_s00d8_9430 {
     void Hover(bool b);                 // 0x00c13a30 (thiscall, ret 4)
 };
 namespace SP {
-struct Vec3_s00d8_9430 {
-    float x, y, z;
-    Vec3_s00d8_9430() {}
-    Vec3_s00d8_9430(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
 }
 namespace SP {
 typedef void* AnimHandle_T;             // nSPCreatureAnim::anim_handle_t*
@@ -5357,12 +5350,12 @@ struct RefA {
     virtual void AddRef();                                  // +0x00
     virtual void Release();                                 // +0x04
     PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual const Vec3_s00d8_9430* GetPosition();                      // +0x2c
+    virtual const cSPVector3* GetPosition();                      // +0x2c
 };
 }
 namespace SP {
 struct RefB : VPad_s00d8_9430<11, RefA> {
-    virtual const Vec3_s00d8_9430* GetForward(Vec3_s00d8_9430* tmp);              // +0x5c
+    virtual const cSPVector3* GetForward(cSPVector3* tmp);              // +0x5c
 };
 }
 namespace SP {
@@ -5433,7 +5426,7 @@ struct LocoRequest {
     void*    mpCap;                                         // +0x08
     uint32_t m0c;                                           // +0x0c
     uint32_t m10;                                           // +0x10
-    Vec3_s00d8_9430     mDirection;                                    // +0x14
+    cSPVector3     mDirection;                                    // +0x14
     float    mf20;                                          // +0x20
     uint32_t m24;                                           // +0x24
     uint32_t m28, m2c, m30, m34, m38, m3c, m40, m44, m48;   // +0x28..+0x4b
@@ -5479,8 +5472,8 @@ public:
     char  FUN_00c0e070(AnimHandle_T handle);                // 0x00c0e070
     void  Hover(int b);                                     // 0x00c13a30
     void* PlayAnimation(uint32_t id, int a, int b);         // 0x00c12190
-    void  MoveToPointAtSpeed(int mode, const Vec3_s00d8_9430* pos, float speed, float arg);  // 0x00c1c1d0
-    void  MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d8_9430* pos, const Vec3_s00d8_9430* facing,
+    void  MoveToPointAtSpeed(int mode, const cSPVector3* pos, float speed, float arg);  // 0x00c1c1d0
+    void  MoveToPointAndFacingAtSpeed(int mode, const cSPVector3* pos, const cSPVector3* facing,
                                       float speed, float arg);                  // 0x00c1c5c0
     RefObj* GetAt(uint32_t idx);                            // 0x00c0f8a0
     uint32_t FindFirstValid();                              // 0x00c0f780
@@ -5503,7 +5496,7 @@ public:
     int         mMoveMode;                                  // +0x15c
     cNearNoun_s00d8_9430*  mpNoun;                                     // +0x160
 
-    const Vec3_s00d8_9430* GetNounPosition();                          // 0x00c6acc0
+    const cSPVector3* GetNounPosition();                          // 0x00c6acc0
 };
 }
 namespace SP {
@@ -5535,7 +5528,7 @@ namespace SP {
 class cOrderNodeDesc {
 public:
     uint8_t pad00[0x1a4];                                   // +0x000
-    Vec3_s00d8_9430    mSpawnPos;                                      // +0x1a4
+    cSPVector3    mSpawnPos;                                      // +0x1a4
 };
 }
 namespace SP {
@@ -5560,7 +5553,7 @@ namespace SP {
 struct DecorateNestBlock {                                  // SP::DECORATE_NEST_memory_block
     uint32_t mState;                                        // +0x00
     bool     mbDroppedItem;                                 // +0x04
-    Vec3_s00d8_9430     mDesiredPos;                                   // +0x08
+    cSPVector3     mDesiredPos;                                   // +0x08
     AutoRefCount_s00d8_9430<RefObj> mpObject;                          // +0x14
     bool     mbUseMouthAnim;                                // +0x18
 };
@@ -5583,7 +5576,7 @@ struct OfferItemBlock {
     uint32_t mState;                                        // +0x00
     float    mOverallOfferTime;                             // +0x04
     float    mHeldOutItemTime;                              // +0x08
-    Vec3_s00d8_9430     mDesiredPos;                                   // +0x0c
+    cSPVector3     mDesiredPos;                                   // +0x0c
     AutoRefCount_s00d8_9430<cSPCreatureBase_s00d8_9430> mpRecipient;              // +0x18
     AutoRefCount_s00d8_9430<RefObj> mpObject;                          // +0x1c
     bool     mbUseMouth;                                    // +0x20
@@ -5596,7 +5589,7 @@ struct ReceiveItemBlock {
     uint32_t mState;                                        // +0x00
     float    mOverallReceiveTime;                           // +0x04
     float    mHeldOutItemTime;                              // +0x08
-    Vec3_s00d8_9430     mDesiredPos;                                   // +0x0c
+    cSPVector3     mDesiredPos;                                   // +0x0c
     AutoRefCount_s00d8_9430<cSPCreatureBase_s00d8_9430> mpGiver;                  // +0x18
     AutoRefCount_s00d8_9430<RefObj> mpObject;                          // +0x1c
     bool     mbUseMouth;                                    // +0x20
@@ -5625,7 +5618,7 @@ namespace SP {
 RefObj* FUN_00d998d0_s00d8_9430(const cAnimNode_s00d8_9430* node, uint32_t id);   // 0x00d998d0
 }
 namespace SP {
-Vec3_s00d8_9430*   normalized_safe(Vec3_s00d8_9430* out, const Vec3_s00d8_9430* in);         // 0x00449c20  cdecl
+cSPVector3*   normalized_safe(cSPVector3* out, const cSPVector3* in);         // 0x00449c20  cdecl
 }
 namespace SP {
 void*   FUN_00bd8440(void* holder);                         // 0x00bd8440  Query(0x137e8e0)
@@ -5640,11 +5633,11 @@ public:
 namespace SP {
 class cPlanetModel_s00d8_9430 {
 public:
-    const Vec3_s00d8_9430* DirectionToSurfacePosition(Vec3_s00d8_9430* out, const Vec3_s00d8_9430* p);   // 0x00b815a0
+    const cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* p);   // 0x00b815a0
 };
 }
 namespace SP {
-cPlanetModel_s00d8_9430* PlanetModel(Vec3_s00d8_9430* out, const Vec3_s00d8_9430* p);        // 0x00b3d350
+cPlanetModel_s00d8_9430* PlanetModel(cSPVector3* out, const cSPVector3* p);        // 0x00b3d350
 }
 namespace SP {
 inline void FreeOwnedBuffer_s00d8_9430(void* p)
@@ -13188,10 +13181,10 @@ bool DECORATE_NEST_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, D
     st->mbUseMouthAnim = (c->mpSettings->mf590 == g_1485378);
     st->mpObject.Assign(combatant);
 
-    const Vec3_s00d8_9430* np = aux->GetNounPosition();
-    const Vec3_s00d8_9430* cp = c->mLoco.GetPosition();
-    Vec3_s00d8_9430 d(cp->x - np->x, cp->y - np->y, cp->z - np->z);
-    Vec3_s00d8_9430 n;
+    const cSPVector3* np = aux->GetNounPosition();
+    const cSPVector3* cp = c->mLoco.GetPosition();
+    cSPVector3 d(cp->x - np->x, cp->y - np->y, cp->z - np->z);
+    cSPVector3 n;
     normalized_safe(&n, &d);
 
     RefObj* spatial = &aux->mpNoun->mSpatial;
@@ -13199,12 +13192,12 @@ bool DECORATE_NEST_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, D
     float h2 = spatial->GetHeight();
     float len2 = d.z * d.z + d.y * d.y + d.x * d.x;
     if (len2 > h1 * h2)
-        n = Vec3_s00d8_9430(-n.x, -n.y, -n.z);
+        n = cSPVector3(-n.x, -n.y, -n.z);
 
     float reach = c->mLoco.GetHeightSource()->mfOffset + spatial->GetHeight();
-    Vec3_s00d8_9430 off(n.x * reach, n.y * reach, n.z * reach);
-    const Vec3_s00d8_9430* np2 = aux->GetNounPosition();
-    st->mDesiredPos = Vec3_s00d8_9430(np2->x + off.x, np2->y + off.y, np2->z + off.z);
+    cSPVector3 off(n.x * reach, n.y * reach, n.z * reach);
+    const cSPVector3* np2 = aux->GetNounPosition();
+    st->mDesiredPos = cSPVector3(np2->x + off.x, np2->y + off.y, np2->z + off.z);
 
     c->MoveToPointAtSpeed(2, &st->mDesiredPos, c->mLoco.GetHeight(), g_1470f1c);
     if (aux->mMoveMode == 3)
@@ -13320,10 +13313,10 @@ bool OFFER_ITEM_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, Offe
 
     Loco_s00d8_9430* rl = &st->mpRecipient.mpObject->mLoco;
     Loco_s00d8_9430* ll = &c->mLoco;
-    const Vec3_s00d8_9430* cp = ll->GetPosition();
-    const Vec3_s00d8_9430* rp = rl->GetPosition();
-    Vec3_s00d8_9430 d(rp->x - cp->x, rp->y - cp->y, rp->z - cp->z);
-    Vec3_s00d8_9430 n;
+    const cSPVector3* cp = ll->GetPosition();
+    const cSPVector3* rp = rl->GetPosition();
+    cSPVector3 d(rp->x - cp->x, rp->y - cp->y, rp->z - cp->z);
+    cSPVector3 n;
     normalized_safe(&n, &d);
 
     float h1 = ll->GetHeight();
@@ -13331,8 +13324,8 @@ bool OFFER_ITEM_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, Offe
     float len2 = d.z * d.z + d.y * d.y + d.x * d.x;
     if (len2 > h1 * h2 * g_14853e0) {
         float len = sqrtf(len2);
-        const Vec3_s00d8_9430* lp = ll->GetPosition();
-        st->mDesiredPos = Vec3_s00d8_9430(lp->x + (n.x * len) * g_13eb8c8,
+        const cSPVector3* lp = ll->GetPosition();
+        st->mDesiredPos = cSPVector3(lp->x + (n.x * len) * g_13eb8c8,
                                lp->y + (n.y * len) * g_13eb8c8,
                                lp->z + (n.z * len) * g_13eb8c8);
     }
@@ -13391,17 +13384,17 @@ bool FUN_00d89fb0(cSPCreatureBase_s00d8_9430* c, int, int, int, int, ReceiveItem
     cSPCreatureBase_s00d8_9430* giver = st->mpGiver.mpObject;
     float speed = ll->GetHeight() + giver->GetHeight();
 
-    Vec3_s00d8_9430 forward;
-    const Vec3_s00d8_9430* fwd = giver->GetForward(&forward);
-    Vec3_s00d8_9430 off(fwd->x * speed, fwd->y * speed, fwd->z * speed);
-    const Vec3_s00d8_9430* gp = giver->GetPosition();
-    Vec3_s00d8_9430 spot(gp->x + off.x, gp->y + off.y, gp->z + off.z);
+    cSPVector3 forward;
+    const cSPVector3* fwd = giver->GetForward(&forward);
+    cSPVector3 off(fwd->x * speed, fwd->y * speed, fwd->z * speed);
+    const cSPVector3* gp = giver->GetPosition();
+    cSPVector3 spot(gp->x + off.x, gp->y + off.y, gp->z + off.z);
 
-    Vec3_s00d8_9430 surf;
+    cSPVector3 surf;
     cPlanetModel_s00d8_9430* planet = PlanetModel(&surf, &spot);
     st->mDesiredPos = *planet->DirectionToSurfacePosition(&surf, &spot);
 
-    Vec3_s00d8_9430 facing(-fwd->x, -fwd->y, -fwd->z);
+    cSPVector3 facing(-fwd->x, -fwd->y, -fwd->z);
     c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &facing, speed, g_1470f1c);
 
     st->mOverallReceiveTime = 0.0f;
@@ -15754,8 +15747,8 @@ bool __cdecl EAT_BUNDLE_Tick(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, 
         break;
     case 2:
         if (c->AnimationFinished(s->mAnimHandle)) {
-            const Vec3_s00d9_bee0* pp = s->mpTarget->mLoco_34.GetPosition();
-            Vec3_s00d9_bee0 pos;
+            const Vector3* pp = s->mpTarget->mLoco_34.GetPosition();
+            Vector3 pos;
             pos.x = pp->x;
             pos.y = pp->y;
             pos.z = pp->z;

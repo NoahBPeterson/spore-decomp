@@ -18,3 +18,4 @@ slices/s0094ea80/s0094ea80.cpp  ?OpenFile@FileSystemDefault@@QAEPAUIFileStream94
 slices/s0094ea80/s0094ea80.cpp  ?RemoveSession@SSLManager@@QAEHXZ  0094f990  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0094ea80/s0094ea80.cpp  ?insert@SSLTree94@@QAEPAPAXPIAPAXPAXPAID@Z  0094fa60  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0094ea80/s0094ea80.cpp  ?Destroy@ResObj94@@QAEPAXH@Z  0094eae0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0094ea80/s0094ea80.cpp  ?Fn0094efb0@@YAHPAUBIO94@@PADH@Z  0094efb0  /O2 /MD /Gy /EHsc /TP /GS-

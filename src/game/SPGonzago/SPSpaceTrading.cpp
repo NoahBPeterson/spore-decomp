@@ -475,6 +475,24 @@ template <class T> struct vector_s0103_b3e0 {
     void DoInsertValue(T* pos, const T* value);                              // 0x00cc4160
     void Destroy(T* begin, T* end);                                          // 0x00733030 (FUN_00733030)
     void DestroyAll();                                                       // 0x005c7f10 (vector<AutoRefCount>::~vector)
+    // eastl::vector::erase(first, last), inlined; clear() is erase(begin, end).
+    T* erase(T* first, T* last)
+    {
+        memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity) {
+            T* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            DoInsertValue(mpEnd, &value);
+        }
+    }
 };
 template <class T> struct uvector_s0103_b3e0 {   // size() as size_type
     T* mpBegin;                                                              // +0x00
@@ -1006,13 +1024,16 @@ extern "C" void* __cdecl FUN_01021260(void);                       // 0x01021260
 extern "C" void  __cdecl FUN_0103fc10(void* a, void* b);           // 0x0103fc10 AddCommodityToInventory
 extern "C" void* __cdecl FUN_0103c8a0(void* a, void* b, void* c);  // 0x0103c8a0
 extern "C" void* __cdecl FUN_00b3d300(void);                       // 0x00b3d300 SP::NounManager
-extern "C" void* __cdecl FUN_00ac9310(void* a, void* b, int c);    // 0x00ac9310
+struct SpiceFlag_0103fe90 { bool b; };
+struct PileKey_0103fe90 : ResourceKey {
+    PileKey_0103fe90(uint32_t i, uint32_t t, uint32_t g) { instance = i; type = t; group = g; }
+};
+extern "C" void* __cdecl FUN_00ac9310(void* a, void* b, SpiceFlag_0103fe90 c);    // 0x00ac9310
 void* __cdecl SP_RelationshipManager();                    // 0x00b3d2c0
-extern "C" void* __cdecl FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 SP::EventLog
+extern "C" void* __cdecl FUN_00b3d3e0();                           // 0x00b3d3e0 SP::EventLog (no arguments)
 extern "C" void* __cdecl FUN_00b8dad0(void);                       // 0x00b8dad0
-namespace SP { namespace Achievements { void* __cdecl GetController(int a, int b); } }               // 0x00675250 Achievements::Controller
-extern "C" void* __cdecl FUN_00bd81f0(float f);                    // 0x00bd81f0
-extern "C" void* __cdecl FUN_00ffbe50(int a, int b);               // 0x00ffbe50 SP::GetUFOSimulator
+namespace SP { namespace Achievements { void* __cdecl GetController(); } }               // 0x00675250 Achievements::Controller
+extern "C" void* __cdecl FUN_00ffbe50();                           // 0x00ffbe50 SP::GetUFOSimulator (no arguments)
 extern "C" void  __cdecl FUN_00ff5270(void* a, float b, void* c);  // 0x00ff5270 SP::DoCommunityReaction
 extern "C" void  __cdecl FUN_013caa00(void);                       // 0x013caa00 static dtor
 extern "C" void  __cdecl FUN_00cd7d10(void);                       // 0x00cd7d10
@@ -1035,7 +1056,9 @@ public:
     void* __thiscall FUN_00f67d90();                         // 0x00f67d90 GetCurrentTerrainSphere
     char  __thiscall FUN_00c75650();                         // 0x00c75650 cTerrainSphere::Check
     void  __thiscall FUN_00fffdd0(int a, int b);             // 0x00fffdd0
-    void* __thiscall FUN_00d06240(void* a);                  // 0x00d06240 cRelationshipManager::RecordEvent
+    void* __thiscall FUN_00bd81f0();                         // 0x00bd81f0 (mov eax,[ecx+0x2f0])
+    float __thiscall FUN_00d06240(void* a, int b, int c, float d); // 0x00d06240 cRelationshipManager::RecordEvent
+    void* __thiscall FUN_00b8dad0();                         // 0x00b8dad0 (lea eax,[ecx+0x198])
     void  __thiscall FUN_00dd8640(int a, int b, int c, int d, int e, int f); // 0x00dd8640 PostFeedbackEvent
     void  __thiscall FUN_00676e90(int a, int b);             // 0x00676e90 Achievements::AutoTest
     void* __thiscall FUN_00b21340(void* a, void* b, void* c, void* d, void* e); // 0x00b21340 GetGameDataVector
@@ -1076,7 +1099,7 @@ public:
     void __thiscall FUN_01040220();
     void __thiscall FUN_01040610();
     void __thiscall FUN_010406d0();  // 0x010406d0 (cSPSpaceTrading::FUN_010406d0)
-    static void __cdecl CollectSpicePile(void* param_1, void* param_2);  // 0x0103fe90 (cSPSpaceTrading::CollectSpicePile)
+    void CollectSpicePile(void* param_1, cSPSpaceTrading_s0103_fe90* self);  // 0x0103fe90 (cSPSpaceTrading::CollectSpicePile)
 };
 // ---- items of slice s0103fe90 end
 
@@ -2226,6 +2249,10 @@ public:
 };
 }
 using SP::cSPSpaceTrading_s0103_eff0;
+static inline void AddCommodity_0103fe90(cSPSpaceTrading_s0103_eff0* t, const ResourceKey& id, int n)
+{
+    t->AddCommodityToInventory(&id, n);
+}
 template <> struct intrusive_ptr_s0103_eff0<cNPCStore_s0103_eff0> {
     cNPCStore_s0103_eff0* mpObject;
     cNPCStore_s0103_eff0* operator->() const { return mpObject; }
@@ -2542,15 +2569,16 @@ void eastl_unguarded_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInvent
 }
 
 // @ 0x0103a280
-void eastl_adjust_heap(cSpaceInventoryItemPtr* pFirst, int topIndex, int holeIndex, cSpaceInventoryItemPtr value, ItemPtrCompare pCompare)
+void eastl_adjust_heap(cSpaceInventoryItemPtr* first, int topPosition, int position, cSpaceInventoryItemPtr value, ItemPtrCompare compare)
 {
-    int parent = (holeIndex - 1) / 2;
-    while (holeIndex > topIndex && pCompare(pFirst[parent].get(), value.get())) {
-        pFirst[holeIndex] = pFirst[parent];
-        holeIndex = parent;
-        parent = (holeIndex - 1) / 2;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare((first + parentPosition)->get(), value.get());
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    pFirst[holeIndex] = value;
+    *(first + position) = value;
 }
 
 // @ 0x0103a330
@@ -3495,32 +3523,21 @@ void FUN_0103c1f0(int* self, vector_s0103_b3e0<ResourceKey>* list)
 }
 
 // @ 0x0103c2c0
-void FUN_0103c2c0(vector_s0103_b3e0<float>* list, int streamObj)
+// Reads a float list: a count, then that many floats (read with the 4-byte int reader).
+void FUN_0103c2c0(ObjV20* stream, vector_s0103_b3e0<float>* list)
 {
-    float* begin = list->mpBegin;
-    float* end = list->mpEnd;
-    memcpy(begin, end, 0);
-    list->mpEnd = list->mpBegin;
-    int count = 0;
-    void* reader = (*(ObjV20**)*(void**)streamObj)->v8();
-    void* base = ((ObjV20*)reader)->v6();
-    ReadInt32(base, &count, 1, 0);
+    list->clear();
+    uint32_t count = 0;
+    void* const pCountStream = ((ObjV20*)stream->v8())->v6();
+    ReadInt32(pCountStream, &count, 1, 0);
     list->reserve(count);
-    for (int i = 0; i < count; ++i) {
-        int value = 0;
-        void* reader2 = (*(ObjV20**)*(void**)streamObj)->v8();
-        void* base2 = ((ObjV20*)reader2)->v6();
-        ReadInt32(base2, &value, 1, 0);
-        float f = (float)value;
-        if (list->mpEnd < list->mpCapacity) {
-            float* slot = list->mpEnd;
-            list->mpEnd = slot + 1;
-            *slot = f;
-        } else {
-            list->DoInsertValue(list->mpEnd, &f);
-        }
+    for (uint32_t i = 0; i < count; ++i) {
+        float value;
+        void* const pValueStream = ((ObjV20*)stream->v8())->v6();
+        ReadInt32(pValueStream, &value, 1, 0);
+        list->push_back(value);
     }
-    (*(ObjV20**)*(void**)streamObj)->v7();
+    stream->v7();
 }
 
 // @ 0x0103c4f0
@@ -4616,67 +4633,42 @@ void SP::cSPSpaceTrading_s0103_eff0::AddCommodityToInventory(const ResourceKey* 
 }
 
 // @ 0x0103fe90
-void __cdecl cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, void* param_2)
+void cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, cSPSpaceTrading_s0103_fe90* self)
 {
     (void)param_1;
-    cSPSpaceTrading_s0103_fe90* self = (cSPSpaceTrading_s0103_fe90*)param_2;
-
-    int local_c = self->m64c;
-    int local_8 = self->m650;
-    int local_4 = self->m654;
-    void* piVar1 = (void*)&self->m638;
-
-    FUN_0103fc10((void*)&local_c, self->m638);
-    void* ebx = FUN_01021260();
-    void* pcVar4 = FUN_00b3d300();
-    void* iVar5 = (void*)((tHost*)pcVar4)->FUN_00b21340((void*)FUN_00cd7d10,
+    AddCommodity_0103fe90((SP::cSPSpaceTrading_s0103_eff0*)this, PileKey_0103fe90(self->m64c, self->m650, self->m654),
+                          (int)self->m638);
+    void* planet = FUN_01021260();
+    void* nouns = FUN_00b3d300();
+    void* iVar5 = (void*)((tHost*)nouns)->FUN_00b21340((void*)FUN_00cd7d10,
                        (void*)FUN_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
     void* uVar6 = ((void*(__thiscall*)(void*))VFN((void*)&self->mVec34, 0x2c))((void*)&self->mVec34);
-    void* piVar7 = FUN_00ac9310((char*)iVar5 + 4, uVar6, (int)((uint32_t)param_2 & 0xffffff00u));
+    SpiceFlag_0103fe90 flag;
+    flag.b = false;
+    void* piVar7 = FUN_00ac9310((char*)iVar5 + 4, uVar6, flag);
 
-    if (piVar7 != 0) {
-        void* iVar5b = ((tHost*)ebx)->FUN_00c71e30();
-        void* iVar8 = FUN_01021300_s0103_fe90();
-        if (iVar5b != iVar8) {
-            void* pcVar9 = FUN_00b3d300();
-            void* sphere = ((tHost*)pcVar9)->FUN_00f67d90();
-            char cVar3 = ((tHost*)sphere)->FUN_00c75650();
-            if (cVar3 == 0) {
-                void* uVar10 = ((void*(__thiscall*)(void*, int))VFN(piVar7, 0x4c))(piVar7, 0x526e5d8);
-                void* rel = SP_RelationshipManager();
-                float fVar13 = *(float*)&uVar10;
-                fVar13 = *(float*)&uVar10;
-                (void)rel;
-                ((tHost*)rel)->FUN_00d06240((void*)0x3f800000);
-                ((CStub*)piVar7)->FUN_00bdbf10();
-                void* uVar6c = ((void*(__thiscall*)(void*))VFN(((char*)piVar7 + 0x120), 0x2c))((char*)piVar7 + 0x120);
-                FUN_00ff5270(piVar7, fVar13, uVar6c);
-            }
-            void* pcVar11 = FUN_00b3d3e0(0x70983f0e, 0x131a9f54, 0, 0, 1, 0);
-            ((tHost*)pcVar11)->FUN_00dd8640(0x70983f0e, 0x131a9f54, 0, 0, 1, 0);
-            local_c = 0; local_8 = 0; local_4 = 0;
-            FUN_006a1250(self->m63c, 0x34f1a4f, &local_c);
-            if (local_c == 0x82af541) {
-                void* pCVar12 = SP::Achievements::GetController(0x7c1a0684, 1);
-                ((tHost*)pCVar12)->FUN_00676e90(0x7c1a0684, 1);
-            }
+    if (piVar7 == 0)
+        return;
+    if (((tHost*)planet)->FUN_00c71e30() != FUN_01021300_s0103_fe90()) {
+        if (((tHost*)((tHost*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c75650() == 0) {
+            float f = ((tHost*)SP_RelationshipManager())->FUN_00d06240(
+                ((void*(__thiscall*)(void*))VFN(piVar7, 0x4c))(piVar7), SP_GetPlayerEmpireID(), 0x526e5d8, 1.0f);
+            ((CStub*)piVar7)->FUN_00bdbf10();
+            void* uVar6c = ((void*(__thiscall*)(void*))VFN(((char*)piVar7 + 0x120), 0x2c))((char*)piVar7 + 0x120);
+            FUN_00ff5270(piVar7, f, uVar6c);
         }
-        local_8 = self->m650;
-        int iVar5c = self->m64c;
-        int iVar8c = self->m654;
-        void* piVar7b = FUN_00b8dad0();
-        if (((int*)piVar7b)[0] == iVar5c && ((int*)piVar7b)[1] == local_8 && ((int*)piVar7b)[2] == iVar8c) {
-            float fVar18 = (float)*(int*)piVar1;
-            if (*(int*)piVar1 < 0) {
-                fVar18 = fVar18 + 4294967296.0f;
-            }
-            fVar18 = -fVar18;
-            void* r1 = FUN_00bd81f0(fVar18);
-            ((SP::cCityData_s00fe_ff80*)r1)->AddValue(fVar18);
-            int iVar5d = *(int*)piVar1;
-            void* r2 = FUN_00ffbe50(1, iVar5d);
-            ((tHost*)r2)->FUN_00fffdd0(1, iVar5d);
+        ((tHost*)FUN_00b3d3e0())->FUN_00dd8640(0x70983f0e, 0x131a9f54, 0, 0, 1, 0);
+        ResourceKey key;
+        key.instance = 0; key.type = 0; key.group = 0;
+        FUN_006a1250(self->m63c, 0x34f1a4f, &key);
+        if (key.instance == 0x82af541) {
+            ((tHost*)SP::Achievements::GetController())->FUN_00676e90(0x7c1a0684, 1);
         }
+    }
+    if (*(ResourceKey*)((tHost*)(*(void**)((char*)planet + 0x13c)))->FUN_00b8dad0()
+        == PileKey_0103fe90(self->m64c, self->m650, self->m654)) {
+        ((SP::cCityData_s00fe_ff80*)((tHost*)piVar7)->FUN_00bd81f0())->AddValue(-(float)(uint32_t)self->m638);
+        ((tHost*)FUN_00ffbe50())->FUN_00fffdd0(1, (int)self->m638);
     }
 }
 

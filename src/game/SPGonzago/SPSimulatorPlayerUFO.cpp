@@ -28,6 +28,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "EA/Variant.h"
+#include "cSPVector3.h"
 struct cCivData;
 struct cEmpire;
 struct cSPMission_s00fe_e3d0;
@@ -1014,11 +1015,6 @@ float DAT_013fec70 = 1500.0f;                          // 1460.0f
 extern float DAT_01477fc0;                          // 300.0f
 extern float DAT_013ef54c;                          // 1.1f
 extern "C" void KillSetiEffects(uint32_t sound, void* at);   // 0x00435ed0
-struct Vector3_s0100_21a0 {
-    float x, y, z;
-    Vector3_s0100_21a0() {}
-    Vector3_s0100_21a0(const Vector3_s0100_21a0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct IVisualEffect {
     virtual void v0();
     virtual void Release();            // +4
@@ -1049,7 +1045,7 @@ virtual void e9();
 struct XformMsg {
     uint32_t d[14];
     XformMsg();   // 0x00434040
-    void SetPos(Vector3_s0100_21a0* p);           // 0x00571d40
+    void SetPos(cSPVector3* p);           // 0x00571d40
 };
 struct Star {
     char pad[0x28];
@@ -1062,7 +1058,7 @@ struct StarVec {
     int size() const { return end - begin; }
 };
 struct Civ {
-    Vector3_s0100_21a0* GetPos();                 // 0x005c65e0
+    cSPVector3* GetPos();                 // 0x005c65e0
     int GetAvatar();                   // 0x00b1fdb0
     int FUN_00bb9ae0();                // 0x00bb9ae0
     StarVec* FUN_00bba790();           // 0x00bba790
@@ -1159,13 +1155,13 @@ struct IObj3 { virtual void s0(); virtual void s1(); virtual void s2(); virtual 
 struct B3d470 {
     char pad[0x34];
     IObj3* f34;
-    void FUN_01036940(Vector3_s0100_21a0 v);               // 0x01036940
+    void FUN_01036940(cSPVector3 v);               // 0x01036940
 };
 struct B3d360 {
     void FUN_00b7dec0();                        // 0x00b7dec0
     void FUN_00b7daf0(IRel* p);                 // 0x00b7daf0
 };
-struct Rec1021230 { char pad[0x44]; char f44; Vector3_s0100_21a0* FUN_00c8b360(); };   // 0x00c8b360
+struct Rec1021230 { char pad[0x44]; char f44; cSPVector3* FUN_00c8b360(); };   // 0x00c8b360
 struct Owner {
     char pad0[0x508];
     struct Sub508 {
@@ -1321,7 +1317,7 @@ struct Cls {
 
     int FUN_00ffc4e0(Civ* a, Civ* b);       // 0x00ffc4e0
     bool FUN_00ffdbb0();                    // 0x00ffdbb0
-    void FUN_01001360(Vector3_s0100_21a0* p);          // 0x01001360
+    void FUN_01001360(cSPVector3* p);          // 0x01001360
     void Run(Civ* target);
 };
 struct TerrainSphereFull { char pad[0x124c]; int mMaxMembers; };   // +0x124c
@@ -1378,13 +1374,13 @@ virtual void u18();
     virtual int GetEmpireId();                      // vtable +0x4c
     char pad2[0x34 - 0x04];
     GUFOInner inner34;                              // +0x34
-    void SetDestination(Vector3_s0100_21a0* p);                // 0x00c3bfe0
+    void SetDestination(cSPVector3* p);                // 0x00c3bfe0
     void PopToDestination();                        // 0x00c37e60
-    void FUN_00c3aa40(Vector3_s0100_21a0* dir, void* orient);  // 0x00c3aa40
+    void FUN_00c3aa40(cSPVector3* dir, void* orient);  // 0x00c3aa40
 };
 struct PlanetModelT {                               // SP::cPlanetModel
-    void MakeRandomWorldPosition(Vector3_s0100_21a0* out, void* a, float b, float c);   // 0x00b81780
-    void* BuildSurfaceOrientation(void* out, Vector3_s0100_21a0* p);  // 0x00b7f190
+    void MakeRandomWorldPosition(cSPVector3* out, void* a, float b, float c);   // 0x00b81780
+    void* BuildSurfaceOrientation(void* out, cSPVector3* p);  // 0x00b7f190
 };
 struct PlanetObj {                                  // SP::cSPLivingUniverse active planet
 virtual void p0();
@@ -1398,7 +1394,7 @@ virtual void p7();
 virtual void p8();
 virtual void p9();
     virtual void p10();
-    virtual Vector3_s0100_21a0* GetPos();                      // vtable +0x2c
+    virtual cSPVector3* GetPos();                      // vtable +0x2c
 };
 extern "C" PlanetObj* FUN_01021260_s0100_21a0();               // SP::cSPLivingUniverse::GetActivePlanet
 struct Viewer {                                     // SP::cViewer
@@ -1406,7 +1402,7 @@ virtual void v0();
 virtual void v1();
 virtual void v2();
 virtual void v3();
-    void GetCameraLocationInfo(int a, Vector3_s0100_21a0* out, int b, int c);   // 0x007c3d30
+    void GetCameraLocationInfo(int a, cSPVector3* out, int b, int c);   // 0x007c3d30
 };
 struct AT {                                         // EA::Audio::SystemAT
 virtual void a0();
@@ -2619,31 +2615,56 @@ void* cSPSimulatorPlayerUFO_GetStarRecordUnderMouse(void* self)
     return gStarRecordUnderMouse;
 }
 
+void FUN_00fffc90(int* param_1, int* param_2, int* param_3, float f1, float f2, float f3); // 0x00fffc90, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_fffc90 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_fffc90 {
+    Obj_fffc90* mpObject;
+    Ref_fffc90(const Ref_fffc90& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_fffc90() { if (mpObject) mpObject->Release(); }
+    Ref_fffc90& operator=(const Ref_fffc90& x) { return operator=(x.mpObject); }
+    Ref_fffc90& operator=(Obj_fffc90* pObject) {
+        if (pObject != mpObject) {
+            Obj_fffc90* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_fffc90*() const { return mpObject; }
+};
+struct V3_fffc90 {
+    float x, y, z;
+    V3_fffc90(const V3_fffc90& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_fffc90 {
+    V3_fffc90 mP;
+    bool operator()(Obj_fffc90* a, Obj_fffc90* b) const;   // 0x00ac0810
+};
+void MakeHeap_fffc90(Ref_fffc90* first, Ref_fffc90* last, Cmp_fffc90 compare);   // 0x00fff800 eastl::make_heap
+void AdjustHeap_fffc90(Ref_fffc90* first, int topPosition, int heapSize, int position, Ref_fffc90 value, Cmp_fffc90 compare); // 0x00fff440 eastl::adjust_heap
+void SortHeap_fffc90(Ref_fffc90* first, Ref_fffc90* last, Cmp_fffc90 compare);   // 0x00fff870 eastl::sort_heap
 // @ 0x00fffc90
-void FUN_00fffc90(int* param_1, int* param_2, int* param_3, float f1, float f2, float f3)
+void PartialSort_fffc90(Ref_fffc90* first, Ref_fffc90* middle, Ref_fffc90* last, Cmp_fffc90 compare)
 {
-    FUN_00fff800(param_1, param_2, f1, f2, f3);
-    cCompareFn cmp;
-    for (int* it = param_2; it < param_3; ++it) {
-        if (cmp.FUN_00ac0810(*it, *param_1)) {
-            int* old = (int*)*it;
-            if (old != 0)
-                ((void(__thiscall*)(void*))VFN_s00ff_f8e0(old, 0))(old);
-            int* src = (int*)*param_1;
-            if (src != old) {
-                if (src != 0)
-                    ((void(__thiscall*)(void*))VFN_s00ff_f8e0(src, 0))(src);
-                *it = (int)src;
-                if (old != 0)
-                    ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(old, 4))(old, 1);
-            }
-            FUN_00fff440(param_1, 0, (int)param_2 - (int)param_1 >> 2, 0);
-            if (old != 0)
-                ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(old, 4))(old, 1);
+    // eastl::partial_sort
+    MakeHeap_fffc90(first, middle, compare);
+    for (Ref_fffc90* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Ref_fffc90 temp(*i);
+            *i = *first;
+            AdjustHeap_fffc90(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00fff870(param_1, param_2, f1, f2, f3);
+    SortHeap_fffc90(first, middle, compare);
 }
+
 
 // @ 0x00fffdd0
 void FUN_00fffdd0(void* self, int p1, int p2)
@@ -2786,7 +2807,7 @@ void Cls::Run(Civ* target)
         eff.p->v6(&msg);
         eff.p->v2(0);
     }
-    Vector3_s0100_21a0 pos(*target->GetPos());
+    cSPVector3 pos(*target->GetPos());
     FUN_00b3d470()->FUN_01036940(pos);
     if (flag && FUN_00ffdbb0())
         FUN_01041c50("SPG_TravelNearCore", 0x5f776d6, 0);
@@ -2921,9 +2942,9 @@ void* PlayerUFO::AddPosseMember(int param_2, char param_3)
         if (ctx == 0) {
             PlanetModelT* model = (PlanetModelT*)SP::PlanetModel();
             void* r = ufo->inner34.Slot2c();
-            Vector3_s0100_21a0 p0;
+            cSPVector3 p0;
             model->MakeRandomWorldPosition(&p0, r, DAT_01477fc0, DAT_013fec70);
-            Vector3_s0100_21a0 scr;
+            cSPVector3 scr;
             scr.x = p0.x * DAT_013ef54c;
             scr.y = p0.y * DAT_013ef54c;
             scr.z = p0.z * DAT_013ef54c;
@@ -2932,15 +2953,15 @@ void* PlayerUFO::AddPosseMember(int param_2, char param_3)
             ufo->FUN_00c3aa40(&scr, o);
         } else if (ctx == 1) {
             Viewer* viewer = ((AppObj*)SP::App())->GetL2()->GetViewer();
-            Vector3_s0100_21a0 cam;
+            cSPVector3 cam;
             viewer->GetCameraLocationInfo(0, &cam, 0, 0);
             PlanetObj* act = FUN_01021260_s0100_21a0();
-            Vector3_s0100_21a0 scr;
+            cSPVector3 scr;
             scr.x = cam.x * gCameraDistanceScale;
             scr.y = cam.y * gCameraDistanceScale;
             scr.z = cam.z * gCameraDistanceScale;
-            Vector3_s0100_21a0* base = act->GetPos();
-            Vector3_s0100_21a0 dst;
+            cSPVector3* base = act->GetPos();
+            cSPVector3 dst;
             dst.x = base->x + scr.x;
             dst.y = base->y + scr.y;
             dst.z = base->z + scr.z;

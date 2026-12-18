@@ -1,10 +1,14 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
+
 #include <new>
+#include "EA/Variant.h"
+#include "eastl/memory.h"
 namespace SP { namespace Pollen { struct FileArg; } }
 namespace SP {
 namespace Pollen {
 struct PaintSystem {  // defined in SPEditors/_at_00610000.cpp
     bool ProcessFile(SP::Pollen::FileArg*);  // 0x0061eac0
+    bool Helper886(SP::Pollen::FileArg*);    // 0x0061e740
 }; } }
 struct cFeedManager {  // defined in SPEditors/_at_00610000.cpp
     bool Pump(void*);  // 0x0061f530
@@ -27,6 +31,13 @@ struct S_0059ede0 { char d[0x18]; S_0059ede0& operator=(const S_0059ede0&); };
 S_0059ede0* FUN_0059ede0(S_0059ede0* first, S_0059ede0* last, S_0059ede0* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
+}
+// 0x0059ede0 caller spelling (SPEditors/SPEditorBlockAbilities.cpp):
+// eastl::copy_impl::do_copy<SP::cSPUILayout> -- copy_impl is declared in eastl/memory.h
+namespace SP { class cSPUILayout; }
+template <>
+SP::cSPUILayout* eastl::copy_impl::do_copy<SP::cSPUILayout>(SP::cSPUILayout* first, SP::cSPUILayout* last, SP::cSPUILayout* dest) {
+    return (SP::cSPUILayout*)FUN_0059ede0((S_0059ede0*)first, (S_0059ede0*)last, (S_0059ede0*)dest);
 }
 
 // @ 0x0059ee20
@@ -93,19 +104,45 @@ extern "C" void __fastcall FUN_005f0380(S_005f0380* p, int a) throw(...) { p->o-
 
 // @ 0x005f2320
 struct S005f2320 { void* p; int pad[3]; unsigned char fl; char pad2; unsigned short type; };
-void* __fastcall ext_005f2320(S005f2320*);
+extern "C" void* FUN_006bb630();  // defined in SPGonzago/MoreSmallFunctions.cpp (0x006bb630)
 void* __fastcall FUN_005f2320(S005f2320* s) {
     unsigned short t = s->type;
-    if (t != 0x39 && t != 0x10) return ext_005f2320(s);
+    if (t != 0x39 && t != 0x10) return FUN_006bb630();
     if (s->fl & 0x30) return s->p;
     return t ? s : 0;
 }
+// 0x005f2320 caller spellings:
+//   SPGraphicsModelManager.cpp: Property::GetBBox -> BBoxf*
+//   SPPropertyManager.cpp:      Property::GetValueBBox -> cSPBoundingBox*
+struct BBoxf;
+struct cSPBoundingBox;
+struct String8Local;
+struct S0060ebf0;
+void* __fastcall FUN_0060ebf0(S0060ebf0* s);
+struct Property {
+    BBoxf* GetBBox();
+    cSPBoundingBox* GetValueBBox();
+    String8Local* GetValueString8();  // 0x0060ebf0
+};
+BBoxf* Property::GetBBox() { return (BBoxf*)FUN_005f2320((S005f2320*)this); }
+cSPBoundingBox* Property::GetValueBBox() { return (cSPBoundingBox*)FUN_005f2320((S005f2320*)this); }
+String8Local* Property::GetValueString8() { return (String8Local*)FUN_0060ebf0((S0060ebf0*)this); }
 
 // @ 0x0060e910
 struct S_0060e910 { char d[0x70]; void f(); };
 void __stdcall FUN_0060e910(S_0060e910* first, S_0060e910* last) {
     for (; first < last; ++first) first->f();
 }
+// 0x0060e910 caller spelling (SPPollinatorTransactions.cpp): SP::Pollen::FDVec::DestructRange
+namespace SP { namespace Pollen {
+struct FeedDescription_s0061_c350;
+struct FDVec {
+    void DestructRange(FeedDescription_s0061_c350* newEnd, FeedDescription_s0061_c350* oldEnd);
+};
+void FDVec::DestructRange(FeedDescription_s0061_c350* newEnd, FeedDescription_s0061_c350* oldEnd) {
+    FUN_0060e910((S_0060e910*)newEnd, (S_0060e910*)oldEnd);
+}
+}}
 
 // @ 0x0060ebf0
 struct S0060ebf0 { void* p; int pad[3]; unsigned char fl; char pad2; unsigned short type; };
@@ -115,6 +152,11 @@ void* __fastcall FUN_0060ebf0(S0060ebf0* s) {
     if (t != 0x12 && t != 0x10) return ext_0060ebf0(s);
     if (s->fl & 0x30) return s->p;
     return t ? s : 0;
+}
+// 0x0060ebf0 caller spelling (SPPropertyHelpers.cpp, Spui/SPUIPropertyEditor.cpp):
+// EA::Variant::GetString8() const -- declared in EA/Variant.h
+eastl::basic_string<char, eastl::allocator>* EA::Variant::GetString8() const {
+    return (eastl::basic_string<char, eastl::allocator>*)FUN_0060ebf0((S0060ebf0*)this);
 }
 
 // @ 0x0060ee50
@@ -140,16 +182,17 @@ extern "C" R00619610* FUN_00619610(R00619610* r, I00619610 first, I00619610 last
 }
 
 // @ 0x0061eca0
-struct C_0061eca0_0061eac0 { void FUN_0061eac0(int); };
-extern "C" void FUN_0061eca0(int a, C_0061eca0_0061eac0* p) throw(...) { p->FUN_0061eac0(a); }
+extern "C" void FUN_0061eca0(int a, SP::Pollen::PaintSystem* p) throw(...) {
+    p->ProcessFile((SP::Pollen::FileArg*)a);
+}
 
 // @ 0x0061ecb0
-struct C_0061ecb0_0061e740 { void FUN_0061e740(int); };
-extern "C" void FUN_0061ecb0(int a, C_0061ecb0_0061e740* p) throw(...) { p->FUN_0061e740(a); }
+extern "C" void FUN_0061ecb0(int a, SP::Pollen::PaintSystem* p) throw(...) {
+    p->Helper886((SP::Pollen::FileArg*)a);
+}
 
 // @ 0x0061fae0
-struct C_0061fae0_0061f530 { void FUN_0061f530(int); };
-extern "C" void FUN_0061fae0(int a, C_0061fae0_0061f530* p) throw(...) { p->FUN_0061f530(a); }
+extern "C" void FUN_0061fae0(int a, cFeedManager* p) throw(...) { p->Pump((void*)a); }
 
 // @ 0x00621d10
 struct I_00621d10 { virtual void v0(); virtual void v1(); };
@@ -171,10 +214,20 @@ extern "C" S_0062ffd0** FUN_0062ffd0(S_0062ffd0** first, S_0062ffd0** last, S_00
     }
     return dest;
 }
+// C spelling used by SPGonzago/_at_00f10000.cpp (0x0062ffd0)
+extern "C" void* do_copy(void* first, void* last, void* result) {
+    return FUN_0062ffd0((S_0062ffd0**)first, (S_0062ffd0**)last, (S_0062ffd0**)result);
+}
 
 // @ 0x00633890
-struct C_00633890_00633560 { void FUN_00633560(int); };
-void FUN_00633890(int a, C_00633890_00633560* p) { p->FUN_00633560(a); }
+struct PhotoSavedArg;  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
+struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
+    bool FUN_00633560(PhotoSavedArg*);  // 0x00633560
+};
+struct C_00633890_00633560 {};
+void FUN_00633890(int a, C_00633890_00633560* p) {
+    ((cSPPlayModePhotoBrowser_s0063_2780*)p)->FUN_00633560((PhotoSavedArg*)a);
+}
 
 // @ 0x0064f890
 struct S_0064f890 { char d[0x20]; S_0064f890& operator=(const S_0064f890&); };
@@ -182,12 +235,28 @@ S_0064f890* FUN_0064f890(S_0064f890* first, S_0064f890* last, S_0064f890* dest) 
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
+// 0x0064f890 caller spellings (SPEditors/SPUIAssetGrid.cpp): CopyRange
+struct GridEntry_s0065_25d0;
+struct GridEntry_s0065_35b0;
+GridEntry_s0065_25d0* CopyRange(GridEntry_s0065_25d0* first, GridEntry_s0065_25d0* last, GridEntry_s0065_25d0* dest) {
+    return (GridEntry_s0065_25d0*)FUN_0064f890((S_0064f890*)first, (S_0064f890*)last, (S_0064f890*)dest);
+}
+GridEntry_s0065_35b0* CopyRange(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* dest) {
+    return (GridEntry_s0065_35b0*)FUN_0064f890((S_0064f890*)first, (S_0064f890*)last, (S_0064f890*)dest);
+}
 
 // @ 0x0064f950
 struct S_0064f950 { char d[0x20]; S_0064f950& operator=(const S_0064f950&); };
 S_0064f950* FUN_0064f950(S_0064f950* first, S_0064f950* last, S_0064f950* dest) {
     while (last != first) *--dest = *--last;
     return dest;
+}
+// 0x0064f950 caller spellings (SPEditors/SPUIAssetGrid.cpp): CopyBackward
+void CopyBackward(GridEntry_s0065_25d0* first, GridEntry_s0065_25d0* last, GridEntry_s0065_25d0* destEnd) {
+    FUN_0064f950((S_0064f950*)first, (S_0064f950*)last, (S_0064f950*)destEnd);
+}
+void CopyBackward(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* destEnd) {
+    FUN_0064f950((S_0064f950*)first, (S_0064f950*)last, (S_0064f950*)destEnd);
 }
 
 // @ 0x00651670
@@ -211,6 +280,10 @@ struct S_0065c750 { char pad[12]; I_0065c750* p; };
 extern "C" S_0065c750* FUN_0065c750(S_0065c750* first, S_0065c750* last, S_0065c750* dest) throw(...) {
   for (; first != last; ++first, ++dest) { I_0065c750* q = first->p; if (q) q->v1(); }
   return dest;
+}
+// C spelling used by SPEditors/SPUIFeedEdit.cpp (0x0065c750)
+extern "C" void AssignRange(S_0065c750* first, S_0065c750* last, S_0065c750* dest) {
+    FUN_0065c750(first, last, dest);
 }
 
 // @ 0x00660720

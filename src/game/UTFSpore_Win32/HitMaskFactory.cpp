@@ -141,27 +141,30 @@ const unsigned short* __cdecl FUN_00957080(const unsigned short* first, const un
     return first;
 }
 
+static inline unsigned short* CopyU16(const unsigned short* first, const unsigned short* last, unsigned short* dest)
+{
+    _DoInsertValue_(dest, (void*)first, (int)((const char*)last - (const char*)first));
+    return dest + (last - first);
+}
+
 // @ 0x00957160
 UShortVec& UShortVec::Assign(const UShortVec& x)
 {
     if (&x != this) {
         const unsigned int n = (unsigned int)(x.mpEnd - x.mpBegin);
         if (n > (unsigned int)(mpCapacity - mpBegin)) {
-            unsigned short* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            unsigned short* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
                 operator delete[](mpBegin);
-            mpBegin = pNew;
-            mpCapacity = pNew + n;
-            mpEnd = pNew + n;
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
         } else if (n > (unsigned int)(mpEnd - mpBegin)) {
-            _DoInsertValue_(mpBegin, x.mpBegin, (int)(mpEnd - mpBegin) * 2);
-            _DoInsertValue_(mpEnd, (void*)(x.mpBegin + (mpEnd - mpBegin)),
-                            (int)((char*)x.mpEnd - (char*)(x.mpBegin + (mpEnd - mpBegin))));
-            mpEnd = mpBegin + n;
+            CopyU16(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            CopyU16(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            _DoInsertValue_(mpBegin, x.mpBegin, (int)((char*)x.mpEnd - (char*)x.mpBegin));
-            mpEnd = mpBegin + n;
+            CopyU16(x.mpBegin, x.mpEnd, mpBegin);
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }

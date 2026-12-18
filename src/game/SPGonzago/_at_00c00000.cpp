@@ -550,38 +550,35 @@ void* __fastcall FUN_00c048c0(void* dst, int, const void* src)
   return dst;
 }
 
-// @ 0x00c04960
-void __cdecl FUN_00c04960(void** heap, int root, int i, void* value)
+// the float-key less-than functor the creature sorts pass by value
+struct Cmp_c04960 { void* mpCtx; bool operator()(void* a, void* b) const { return *(float*)a < *(float*)b; } };
+// eastl::promote_heap
+static inline void PromoteHeap_c04960(void** first, int topPosition, int position, void* value, Cmp_c04960 compare)
 {
-  int child = 2 * i + 2;
-  while (child < root) {
-    void* a = heap[child];
-    void* b = heap[child - 1];
-    if (*(float*)a <= *(float*)b)
-      --child;
-    heap[i] = heap[child];
-    i = child;
-    child = 2 * child + 2;
-  }
-  if (child == root) {
-    heap[i] = heap[child - 1];
-    i = child - 1;
-  }
-  if (i <= 0) {
-    heap[i] = value;
-    return;
-  }
-  float v = *(float*)value;
-  int parent = (i - 1) >> 1;
-  while (i > parent) {
-    void* p = heap[parent];
-    if (v < *(float*)p) break;
-    heap[i] = p;
-    i = parent;
-    parent = (i - 1) >> 1;
-  }
-  heap[i] = value;
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+// @ 0x00c04960
+void __cdecl FUN_00c04960(void** first, int topPosition, int heapSize, int position, void* value, Cmp_c04960 compare)
+{
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    PromoteHeap_c04960(first, topPosition, position, value, compare);
+}
+
 
 // @ 0x00c049f0
 float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float param_3)

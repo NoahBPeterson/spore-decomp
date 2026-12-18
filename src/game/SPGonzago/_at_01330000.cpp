@@ -3,23 +3,22 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "Simulator/Serialization.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/LoadSaveHelp.h"
 
 // unnamed retail callees and globals (address in the comment)
 #include <stdlib.h>
 #include <float.h>
-void NoOp();  // 0x00c2e4e0
-namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+void NoOp();  // 0x00c2e4e0  (SPCreatureMissions.cpp)
 namespace SP { class cIObjectDatabaseIStream; }
-void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
+void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00  (SPPlanet.cpp: real name not recovered)
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
-namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
-namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
-struct ISerializer;
-bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
-namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
-
+// C++ declarations of the single-use callbacks, spelling them as their definers do (SPPlayer.cpp's ISerializer is the
+// header's stand-in; its cVector is a local stand-in that only appears in this signature).
+template <typename T> struct cVector;
+void __cdecl WriteU32Vector(ISerializer*, cVector<unsigned int>&);  // 0x00c761c0
 // ---- items of slice s01335f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00c22e30(void) throw(...);                       // 0x00c22e30
 void  __cdecl FUN_013c35b0(void);                       // 0x013c35b0  atexit callback
@@ -32,6 +31,7 @@ char gMildGiftImmunityAttribute[0x44];
 
 // ---- items of slice s01339640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void cStringCtor();                               // 0x006b5060
+// SP::cString::cString() is a __thiscall constructor; a placement-new call names it without an address-taking stub.
 extern "C" void StaticStringDtor();                          // 0x013c3a20
 extern "C" int atexit(void (__cdecl*)());                    // 0x011e07ef
 namespace SP {
@@ -46,40 +46,43 @@ extern cString_s0133_9640 gStringTable[10];                             // 0x016
 
 // ---- items of slice s0133ed00 begin
 typedef unsigned int u32;
-typedef void (*AttrFn)();
-// every callback of the table, by the address retail uses; each use is its own name (one per record), as the
-// original keeps one constant live only for the default-offset accessor
+typedef void (*AttrFn)() throw(...);
+// The table stores one relocated address per record.  Each callback below is spelled as its definer spells it; the cast
+// takes the address of the real function, keeping the relocation the placeholder used to carry.
 extern "C" void FUN_00692ca0() throw(...);   // 0x00692ca0  default offset accessor
+// Callbacks used by several records keep their distinct placeholder names: retail keeps one address constant per record,
+// and naming them separately stops the optimizer from sharing a load.  Each is declared with the real function's signature
+// through the CB casts below where it is used only once.
 extern "C" void FUN_00572810_0() throw(...);   // 0x00572810
+extern "C" void FUN_00572810_1() throw(...);   // 0x00572810
+extern "C" void FUN_00572810_2() throw(...);   // 0x00572810
+extern "C" void FUN_00572810_3() throw(...);   // 0x00572810
 extern "C" void FUN_00572840_0() throw(...);   // 0x00572840
+extern "C" void FUN_00572840_1() throw(...);   // 0x00572840
+extern "C" void FUN_00572840_2() throw(...);   // 0x00572840
+extern "C" void FUN_00572840_3() throw(...);   // 0x00572840
+extern "C" void FUN_00b1fbf0_0() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00b1fbf0_1() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00b1fbf0_2() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00b1fbf0_3() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00b1fbf0_4() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00675ca0_1() throw(...);   // 0x00675ca0
+extern "C" void FUN_00675ca0_2() throw(...);   // 0x00675ca0
+extern "C" void FUN_00675ca0_3() throw(...);   // 0x00675ca0
+extern "C" void FUN_00693090_1();   // 0x00693090
+extern "C" void FUN_00693090_2();   // 0x00693090
+extern "C" void FUN_00693090_3();   // 0x00693090
+extern "C" void FUN_00694f00_1();   // 0x00694f00
+extern "C" void FUN_00694f00_2();   // 0x00694f00
+extern "C" void FUN_00694f00_3();   // 0x00694f00
 extern "C" void FUN_00692ff0_0();   // 0x00692ff0
 extern "C" void FUN_00694ee0_0();   // 0x00694ee0
-extern "C" void FUN_00b1fbf0_0() throw(...);   // 0x00b1fbf0
 extern "C" void FUN_0057cde0_0() throw(...);   // 0x0057cde0
-extern "C" void FUN_00572810_1() throw(...);   // 0x00572810
-extern "C" void FUN_00572840_1() throw(...);   // 0x00572840
-extern "C" void FUN_00693090_1();   // 0x00693090
-extern "C" void FUN_00694f00_1();   // 0x00694f00
-extern "C" void FUN_00b1fbf0_1() throw(...);   // 0x00b1fbf0
-extern "C" void FUN_00675ca0_1() throw(...);   // 0x00675ca0
-extern "C" void FUN_00572810_2() throw(...);   // 0x00572810
-extern "C" void FUN_00572840_2() throw(...);   // 0x00572840
-extern "C" void FUN_00693090_2();   // 0x00693090
-extern "C" void FUN_00694f00_2();   // 0x00694f00
-extern "C" void FUN_00b1fbf0_2() throw(...);   // 0x00b1fbf0
-extern "C" void FUN_00675ca0_2() throw(...);   // 0x00675ca0
-extern "C" void FUN_00572810_3() throw(...);   // 0x00572810
-extern "C" void FUN_00572840_3() throw(...);   // 0x00572840
-extern "C" void FUN_00693090_3();   // 0x00693090
-extern "C" void FUN_00694f00_3();   // 0x00694f00
-extern "C" void FUN_00b1fbf0_3() throw(...);   // 0x00b1fbf0
-extern "C" void FUN_00675ca0_3() throw(...);   // 0x00675ca0
 extern "C" void FUN_00b04e00_4() throw(...);   // 0x00b04e00
-extern "C" void WriteU32Vector() throw(...);   // 0x00c761c0
 extern "C" void FUN_00c2e4e0_4() throw(...);   // 0x00c2e4e0
 extern "C" void FUN_00692fb0_4();   // 0x00692fb0
-extern "C" void FUN_00b1fbf0_4() throw(...);   // 0x00b1fbf0
 extern "C" void PlayerMusic_FromString() throw(...);   // 0x00eafe40
+#define CB(fn) (reinterpret_cast<AttrFn>(fn))
 struct Attribute {
     Attribute(const char* name, u32 key, u32 offset, AttrFn read, AttrFn write, AttrFn readText, AttrFn writeText,
               AttrFn validate, AttrFn toXml)
@@ -142,7 +145,7 @@ void FUN_0133ed00()
 {
     {
         Attribute a("mChangeArchetypeState", 0x3385389d, 0x1f0,
-                    FUN_00572810_0, FUN_00572840_0, FUN_00692ff0_0, FUN_00694ee0_0, FUN_00b1fbf0_0, FUN_0057cde0_0);
+                    FUN_00572810_0, FUN_00572840_0, CB(&ParseLong), CB(&FormatUInt32), FUN_00b1fbf0_0, CB(&Simulator::ToXmlInt32));
         g_01575468[0] = a;
     }
     {
@@ -162,7 +165,7 @@ void FUN_0133ed00()
     }
     {
         Attribute a("mKeyHistory", 0x338538a1, 0x200,
-                    FUN_00b04e00_4, WriteU32Vector, FUN_00c2e4e0_4, FUN_00692fb0_4, FUN_00b1fbf0_4, PlayerMusic_FromString);
+                    CB(&FUN_00b04e00), CB(&WriteU32Vector), CB(&NoOp), CB(&ClearBuffer), FUN_00b1fbf0_4, PlayerMusic_FromString);
         g_01575468[4] = a;
     }
 }

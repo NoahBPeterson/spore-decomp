@@ -17,6 +17,8 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
     void FUN_007a6ac0(P const&);  // 0x007a6ac0
@@ -215,7 +217,7 @@ static inline void* ea_new(unsigned size)
 }
 struct Elem40 { void* p0; void* pad0[4]; void* p14; void* pad1[4]; };
 struct Elem20 { int m[5]; };
-Elem20* copy20(Elem20* first, Elem20* last, Elem20* dst);  // 0x00951bf0
+extern "C" Elem20* copy_Rec20(Elem20* first, Elem20* last, Elem20* dst) throw(...);  // 0x00951bf0
 typedef VectorCopy::CopyIterator<Elem20> Elem20Iter;
 Elem20Iter uninit20(Elem20Iter first, Elem20Iter last, Elem20Iter dst, VectorCopy::Tag);  // 0x008f05f0
 struct Vec20 {
@@ -256,7 +258,6 @@ struct Vec8 {
 // ---- items of slice s00716110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec2 { float x, y;     Vec2& operator=(const Vec2& o) { x = o.x; y = o.y; return *this; } };
 struct Vec3 { float x, y, z;  Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; } };
-struct Vec4_s0071_6110 { float x, y, z, w; };
 struct Vec8_s0071_6110 { int a, b; };
 template<class T> struct EAVec {
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -319,8 +320,8 @@ struct MeshBuilder {
     void pushV188_6(u32 v, int index);   // 0x716c30
     void addMasked(u8 mask, u32 value);         // 0x716c70
     void uniqueAdd(int key);                    // 0x716ad0
-    void pushColor(const Vec4_s0071_6110& c, int index);   // 0x7167c0
-    void addColors(int index, int n, const Vec4_s0071_6110* c); // 0x7169a0
+    void pushColor(const Vector4& c, int index);   // 0x7167c0
+    void addColors(int index, int n, const Vector4* c); // 0x7169a0
     void addDiff120(int elemIdx);               // (unused)
     void addDiff134_lo(int slot, int n, const Vec3* pts); // 0x716fc0
     void addDiff134_hi(int slot, int n, const Vec3* pts); // 0x7170e0
@@ -342,7 +343,7 @@ static __forceinline u8 PackComp(float f)
     float t = (float)d;
     return (u8)_mm_cvtss_si32(_mm_load_ss(&t));
 }
-static __forceinline u32 PackColor(const Vec4_s0071_6110& c)
+static __forceinline u32 PackColor(const Vector4& c)
 {
     BGRA col;
     col.b = PackComp(c.z);
@@ -504,20 +505,28 @@ struct Span5Vec {
     Span5* begin; Span5* end; Span5* cap;
     void DoInsertValue(Span5* pos, const Span5& value);     // 0x00428900
 };
-void __fastcall FUN_00715120(void* self, int unused, IntVec* other); // 0x00715120 vector<0x14-record> copy-assign (this in ecx)
-void __fastcall FUN_004aa350(void* self, int unused, unsigned count, void** allocator); // 0x004aa350 eastl reserve (this in ecx)
+// 0x004aa350: SP::evector<SP::cSPEditorPart*>::evector(unsigned, unsigned const&) — declared here
+// with the definition's exact spelling so the decorated name resolves to the SPBake definition.
+namespace SP {
+struct cSPEditorPart;
+template<class T> struct evector {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    uint32_t mAllocator[2];
+    evector(uint32_t n, const uint32_t& allocator);  // 0x004aa350
+};
+}
 // ---- items of slice s007173e0 end
 
 // ---- items of slice s00718640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_0042cd50(void);                 // FixedIdVector6::DoAssign
-extern "C" void* FUN_00717a90(void*, void*, void*);       // relocate 0xd0 elements
-extern "C" void  FUN_00714b40(void);                      // tail teardown (thiscall, 2 args)
-extern "C" void  FUN_007146c0(void);                      // AdapterTeardown::Destroy
+// 0x00717a90: eastl::copy<AppEditor> resolves to do_copy<AppEditor> (definition at file end)
+extern "C" void __stdcall DestroyRes50Range(void* first, void* last) throw(...);  // tail teardown (0x00714b40)
+// AdapterTeardown::~AdapterTeardown is declared by the struct above (0x007146c0)
 extern "C" void  FUN_007191d0(void*, void*, void*);        // construct a range
 extern "C" void  FUN_007163c0(void*, void*, void*, void*, void*); // range relocation
 extern "C" void* FUN_007165c0(void*, void*, void*);       // copy-construct a range
 extern "C" void  FUN_00714960(void*, void*, void*);       // destroy a range
-extern "C" void  FUN_00717b30(void*, void*, void*);       // move an element range
+// 0x00717b30: eastl::copy_backward<AppEditor> resolves to copy_backward_impl::do_copy<AppEditor> (definition at file end)
 struct VecN_s0071_8640 {
     void* mpBegin; void* mpEnd; void* mpCapacity;
     VecN_s0071_8640& operator=(const VecN_s0071_8640& o);                                // masked
@@ -542,10 +551,6 @@ struct MeshBuilder8 {
     void addIndicesSlot(int count, const int* values, int index, int delta);
     void addIndicesSlot6(int count, const int* values, int index, int delta);
     void finish();
-    // callees (other slices / TUs), masked
-    void FUN_00717ce0();
-    void FUN_007173e0();
-    void FUN_00718050();
 };
 struct FwdTag_719170 { FwdTag_719170() {} };
 static inline u32* copy_impl_719170(u32* first, u32* last, u32* result) {
@@ -824,13 +829,11 @@ struct Obj8C {
 T28*  UninitMove28(T28* first, T28* last, T28* dest);        // 0x00718570
 T28*  FillN28(T28* dest, uint32_t n, const T28* value, T28* extra); // 0x007184a0
 T28*  MoveUninit28(T28* dest, T28* first, T28* last, T28* extra);   // 0x00718420
-void  FillRange28(T28* first, T28* last, const T28* value);  // 0x00719200
-void  CopyBackward28(T28* first, T28* last, T28* dest);      // 0x00718640
+// 0x00719200 (FillRange28) / 0x00718640 (CopyBackward28): definitions appear below; callers use their C names.
 T50*  UninitMove50(T50* first, T50* last, T50* dest);        // 0x00716650
 T50*  FillN50(T50* dest, uint32_t n, const T50* value, T50* extra); // 0x00716540
 T50*  MoveUninit50(T50* dest, T50* first, T50* last, T50* extra);   // 0x007164c0
-void  FillRange50(T50* first, T50* last, const T50* value);  // 0x00718520
-void  CopyBackward50(T50* first, T50* last, T50* dest);      // 0x00717b70
+// 0x00718520 (FillRange50) / 0x00717b70 (CopyBackward50): definitions appear below; callers use their C names.
 void  Obj8C_Assign(Obj8C* dst, const Obj8C* src);
 struct Vec28 {
     T28* mpBegin; T28* mpEnd; T28* mpCapacity; uint32_t mAlloc[1];
@@ -885,12 +888,8 @@ struct IVt {
 typedef void (__thiscall* Fn0)(IVt*);
 typedef void (__thiscall* Fn1)(IVt*, int);
 typedef void (__thiscall* Fn2)(IVt*, int, int);
-struct Vec3_s0071_c900 {
-    float x, y, z;
-    Vec3_s0071_c900(float a, float b, float c) : x(a), y(b), z(c) {}
-};
-typedef void (__thiscall* FnP)(IVt*, const Vec3_s0071_c900&);
-typedef void (__thiscall* FnPi)(IVt*, const Vec3_s0071_c900&, int);
+typedef void (__thiscall* FnP)(IVt*, const cSPVector3&);
+typedef void (__thiscall* FnPi)(IVt*, const cSPVector3&, int);
 typedef void (__thiscall* FnPv)(IVt*, const void*);
 extern "C" const Vector3 g_axisX;      // 0x01536700
 extern "C" const Vector3 g_axisY;      // 0x0153670c
@@ -1480,7 +1479,7 @@ void __cdecl f7150d0(int* first, int* last, Cmp4 cmp)
 // @ 0x00715120
 Vec20& Vec20::assign(const Vec20& x)
 {
-    return VectorCopy::assign(*this, x, &Vec20::AllocateAndCopy, copy20, uninit20, operator delete[]);
+    return VectorCopy::assign(*this, x, &Vec20::AllocateAndCopy, copy_Rec20, uninit20, operator delete[]);
 }
 
 // @ 0x00715250
@@ -1742,7 +1741,7 @@ void MeshBuilder::pushV30(const Vec2& v, int index)
 { v30[index].v.push_back(v); }
 
 // @ 0x007167c0
-void MeshBuilder::pushColor(const Vec4_s0071_6110& c, int index)
+void MeshBuilder::pushColor(const Vector4& c, int index)
 {
     u32 packed = PackColor(c);
     v80[index].v.push_back(packed);
@@ -1765,7 +1764,7 @@ void MeshBuilder::resizeV1c(int n, const Vec3& v)
 }
 
 // @ 0x007169a0
-void MeshBuilder::addColors(int index, int n, const Vec4_s0071_6110* c)
+void MeshBuilder::addColors(int index, int n, const Vector4* c)
 {
     EAVec<u32>& v = v80[index].v;
     v.reserve((int)(v.mpEnd - v.mpBegin) + n);
@@ -2194,7 +2193,7 @@ void __fastcall FUN_00718050(SelEditor* self)
             operator delete[](accum.begin);
     }
     Span5* first = spans.begin;
-    FUN_00715120((void*)&self->entBegin, 0, (IntVec*)&spans);
+    ((Vec20*)&self->entBegin)->assign(*(const Vec20*)&spans);
     if (first != 0 && ((int*)first)[-1] != 0)
         operator delete[](first);
 }
@@ -2203,11 +2202,11 @@ void __fastcall FUN_00718050(SelEditor* self)
 void* __fastcall FUN_00718370(int* self, int unused, int* src)
 {
     int n0 = src[1] - src[0];
-    FUN_004aa350((void*)self, 0, (unsigned)(n0 >> 2), (void**)(src + 3));
+    ::new ((void*)self) SP::evector<SP::cSPEditorPart*>((unsigned)(n0 >> 2), *(const uint32_t*)(src + 3));
     int* end0 = (int*)memcpy((void*)self[0], (const void*)src[0], (unsigned)n0);
     self[1] = (int)end0 + (n0 >> 2) * 4;
     int n1 = src[6] - src[5];
-    FUN_004aa350((void*)(self + 5), 0, (unsigned)(n1 >> 2), (void**)(src + 8));
+    ::new ((void*)(self + 5)) SP::evector<SP::cSPEditorPart*>((unsigned)(n1 >> 2), *(const uint32_t*)(src + 8));
     int* end1 = (int*)memcpy((void*)self[5], (const void*)src[5], (unsigned)n1);
     self[6] = (int)end1 + (n1 >> 2) * 4;
     return self;
@@ -2444,9 +2443,9 @@ void MeshBuilder8::finish()
         *(int*)((char*)pE8 - 8) = v.size();
     }
     ((MeshBuilderUV*)this)->CompactAttributeVertices();
-    FUN_00717ce0();
-    FUN_007173e0();
-    FUN_00718050();
+    FUN_00717ce0((SelEditor*)this);
+    FUN_007173e0((SelEditor*)this);
+    FUN_00718050((SelEditor*)this);
     b150 = 0;
 }
 
@@ -2454,10 +2453,10 @@ void MeshBuilder8::finish()
 u8* MeshVecD0::relocateRange(u8* first, u8* last)
 {
     u8* end    = mpEnd;
-    u8* newEnd = (u8*)FUN_00717a90(last, end, first);
+    u8* newEnd = (u8*)eastl::copy((AppEditor*)last, (AppEditor*)end, (AppEditor*)first);
     u8* oldEnd = mpEnd;
     for (u8* r = newEnd; r < oldEnd; r += ELEM_D0)
-        ((DestroyFn)(void*)FUN_007146c0)(r);
+        ((AdapterTeardown*)r)->~AdapterTeardown();
     mpEnd -= ((ptrdiff_t)(last - first) / ELEM_D0) * ELEM_D0;
     return first;
 }
@@ -2466,7 +2465,7 @@ u8* MeshVecD0::relocateRange(u8* first, u8* last)
 u8* MeshVec50::copyEraseRange(u8* first, u8* last)
 {
     u8* r = (u8*)copyFwd50((Elem50*)last, (Elem50*)mpEnd, (Elem50*)first);
-    ((TailFn)(void*)FUN_00714b40)(this, r, mpEnd);
+    ((TailFn)(void*)DestroyRes50Range)(this, r, mpEnd);
     mpEnd -= ((ptrdiff_t)(last - first) / ELEM_50) * ELEM_50;
     return first;
 }
@@ -2504,7 +2503,7 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
             u8* split = mpEnd - n * ELEM_D0;
             FUN_007163c0(&temp.mpAux, split, mpEnd, mpEnd, temp.mpAux);
             mpEnd = mpEnd + n * ELEM_D0;
-            FUN_00717b30(position, split, mpEnd);
+            eastl::copy_backward((AppEditor*)position, (AppEditor*)split, (AppEditor*)mpEnd);
             FUN_007191d0(position, position + n * ELEM_D0, &temp);
         }
         else {
@@ -2516,7 +2515,7 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
             mpEnd = mpEnd + tail * ELEM_D0;
             FUN_007191d0(position, oldEnd, &temp);
         }
-        ((DestroyFn)(void*)FUN_007146c0)(&temp);
+        ((AdapterTeardown*)&temp)->~AdapterTeardown();
     }
 }
 
@@ -2532,15 +2531,15 @@ void Vec50::insert(T50* position, uint32_t n, const T50& value)
                 T50* r;
                 MoveUninit50(r, oldEnd - n, oldEnd, oldEnd);
                 mpEnd += n;
-                CopyBackward50(position, oldEnd - n, oldEnd);
-                FillRange50(position, position + n, &temp);
+                copyBack50((Elem50*)position, (Elem50*)(oldEnd - n), (Elem50*)oldEnd);
+                assignFwd50((Elem50*)position, (Elem50*)(position + n), (Elem50*)&temp);
             } else {
                 FillN50(oldEnd, n - nExtra, &temp, position);
                 mpEnd += n - nExtra;
                 T50* r;
                 MoveUninit50(r, position, oldEnd, mpEnd);
                 mpEnd += nExtra;
-                FillRange50(position, oldEnd, &temp);
+                assignFwd50((Elem50*)position, (Elem50*)oldEnd, (Elem50*)&temp);
             }
         }
     } else {
@@ -2583,15 +2582,15 @@ void Vec28::insert(T28* position, uint32_t n, const T28& value)
                 T28* r;
                 MoveUninit28(r, oldEnd - n, oldEnd, oldEnd);
                 mpEnd += n;
-                CopyBackward28(position, oldEnd - n, oldEnd);
-                FillRange28(position, position + n, &temp);
+                copyBack28((Elem28_s0071_8640*)position, (Elem28_s0071_8640*)(oldEnd - n), (Elem28_s0071_8640*)oldEnd);
+                fill28((Elem28_s0071_8640*)position, (Elem28_s0071_8640*)(position + n), (const Elem28_s0071_8640*)&temp);
             } else {
                 FillN28(oldEnd, n - nExtra, &temp, position);
                 mpEnd += n - nExtra;
                 T28* r;
                 MoveUninit28(r, position, oldEnd, mpEnd);
                 mpEnd += nExtra;
-                FillRange28(position, oldEnd, &temp);
+                fill28((Elem28_s0071_8640*)position, (Elem28_s0071_8640*)oldEnd, (const Elem28_s0071_8640*)&temp);
             }
         }
     } else {
@@ -2651,9 +2650,9 @@ extern "C" void SimCmd_exec_c900(IVt* self) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);                          // +0xc
     ((Fn1)self->mpVtbl[0x13])(self, 0);                    // +0x4c(0)
-    ((FnP)self->mpVtbl[6])(self, Vec3_s0071_c900(0.0f, 0.0f, 0.0f));  // +0x18
-    ((FnP)self->mpVtbl[7])(self, Vec3_s0071_c900(0.0f, 0.0f, 1.0f));  // +0x1c
-    ((FnPi)self->mpVtbl[8])(self, Vec3_s0071_c900(0.0f, 0.0f, 0.0f), 0); // +0x20
+    ((FnP)self->mpVtbl[6])(self, cSPVector3(0.0f, 0.0f, 0.0f));  // +0x18
+    ((FnP)self->mpVtbl[7])(self, cSPVector3(0.0f, 0.0f, 1.0f));  // +0x1c
+    ((FnPi)self->mpVtbl[8])(self, cSPVector3(0.0f, 0.0f, 0.0f), 0); // +0x20
     ((Fn1)self->mpVtbl[0x14])(self, 4);                    // +0x50(4)
     ((Fn2)self->mpVtbl[0x19])(self, 7, 0);                 // +0x64(7,0)
     ((Fn2)self->mpVtbl[0x19])(self, 7, 0);

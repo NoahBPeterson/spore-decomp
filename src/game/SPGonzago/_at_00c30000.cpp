@@ -203,7 +203,6 @@ uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
 namespace SP { uint32_t __cdecl HasColony(void* obj, void* emp, uint32_t c); } // 0x00c70150
 uint32_t __stdcall FUN_00b3d350(uint32_t a, uint32_t b); // 0x00b3d350 (PlanetModel)
-void     __cdecl FUN_00c36300(void* self);            // 0x00c36300
 class cEmpire {
 public:
     uint8_t  pad00[0x70];
@@ -1182,49 +1181,95 @@ void FF360F0::Push()
     ((FnSet)(*(void***)this)[14])(this, out);
 }
 
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+struct FxQuat_00c36300 {
+    float x, y, z, w;
+    FxQuat_00c36300() {}
+    FxQuat_00c36300(const FxQuat_00c36300& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct FxVec3_00c36300 {
+    float x, y, z;
+    FxVec3_00c36300() {}
+    FxVec3_00c36300(float a, float b, float c) : x(a), y(b), z(c) {}
+    FxVec3_00c36300(const FxVec3_00c36300& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct FxMat3_00c36300 {
+    float m[9];
+    FxMat3_00c36300() {}
+    FxMat3_00c36300(const FxMat3_00c36300& o);  // 0x0041cb40
+};
+extern "C" char g_168df04[];                    // 0x0168df04  identity matrix
+FxMat3_00c36300 QuatToMatrix_00c36300(const FxQuat_00c36300& q);  // 0x0059c190
+struct FxOrientSrc_00c36300 {
+    FxQuat_00c36300 BuildSurfaceOrientation(const FxVec3_00c36300& pos, const FxQuat_00c36300& dir);  // 0x00b7f1f0
+};
+struct FxParams_00c36300 {
+    uint16_t mFlags;            // +0x00
+    uint16_t mCount;            // +0x02
+    FxVec3_00c36300 mPos;       // +0x04
+    float mScale;               // +0x10
+    FxMat3_00c36300 mRot;       // +0x14
+    FxParams_00c36300()
+        : mFlags(0), mCount(0), mPos(g_f168df28, g_f168df2c, g_f168df30), mScale(g_kOne),
+          mRot(*(const FxMat3_00c36300*)g_168df04)
+    {
+    }
+    void SetRotation(const FxMat3_00c36300& m) { mRot = m; mFlags |= 2; mCount++; }
+    void SetPosition(const FxVec3_00c36300& p) { mPos = p; mFlags |= 4; mCount++; }
+    void SetScale(float f) { mScale = f; mCount++; }
+};
+struct FxSpatial_00c36300 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual FxVec3_00c36300* GetPosition();     // +0x2c
+    virtual FxQuat_00c36300* GetOrientation();  // +0x30
+    virtual float GetScale();                   // +0x34
+};
+struct FxEffect_00c36300 {
+    virtual void v0();
+    virtual void Release();                     // +0x04
+    virtual void Start(int a);                  // +0x08
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void SetParams(const FxParams_00c36300* p);  // +0x18
+};
+struct FxManager_00c36300 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual bool CreateEffect(uint32_t id, uint32_t flags, FxEffect_00c36300** out);  // +0x2c
+};
+struct FxOwner_00c36300 {
+    char mPad00[0x34];
+    FxSpatial_00c36300 mSpatial;                // +0x34
+    void FUN_00c36300();
+};
 // @ 0x00c36300
-void FUN_00c36300(void* self)
+void FxOwner_00c36300::FUN_00c36300()
 {
-    void* held = 0;
-    EffMgr* em = (EffMgr*)SP::EffectsManager();
+    FxEffect_00c36300* held = 0;
+    FxManager_00c36300* em = (FxManager_00c36300*)SP::EffectsManager();
     if (held)
     {
-        void* p = held;
+        FxEffect_00c36300* p = held;
         held = 0;
-        ((VObj*)p)->v1();
+        p->Release();
     }
-    if (em->Acquire(0xd6276f0c, &held, 0) == 0)
+    if (em->CreateEffect(0xd6276f0c, 0, &held))
     {
-        if (held)
-            ((VObj*)held)->v2();
-        return;
+        FxQuat_00c36300 dir = *mSpatial.GetOrientation();
+        FxVec3_00c36300 pos = *mSpatial.GetPosition();
+        dir = ((FxOrientSrc_00c36300*)SP::PlanetModel())->BuildSurfaceOrientation(pos, dir);
+        FxParams_00c36300 params;
+        params.SetRotation(QuatToMatrix_00c36300(dir));
+        params.SetPosition(pos);
+        params.SetScale(mSpatial.GetScale());
+        held->SetParams(&params);
+        held->Start(0);
     }
-
-    Spatial34* base = (Spatial34*)((char*)self + 0x34);
-    float* q = base->GetDir();
-    float quat[4];
-    quat[0] = q[0]; quat[1] = q[1]; quat[2] = q[2]; quat[3] = q[3];
-    float* pf = base->GetPos();
-    float pos[3];
-    pos[0] = pf[0]; pos[1] = pf[1]; pos[2] = pf[2];
-
-    void* pm = (void*)FUN_00b3d350((uint32_t)pos, (uint32_t)quat);
-    void* orient = ((C0B7F1F0*)pm)->Build();
-    (void)orient;
-    float scalar = base->GetScalar();
-    (void)scalar;
-
-    // build the surface vector record and hand it to the acquired sink
-    float rec[6];
-    rec[0] = g_f168df28;
-    rec[1] = g_f168df2c;
-    rec[2] = g_f168df30;
-    rec[3] = g_kOne;
-    rec[4] = scalar;
-    rec[5] = 0.0f;
-    ((Acquired*)held)->Push(rec);
     if (held)
-        ((VObj*)held)->v2();
+        held->Release();
 }
 
 // @ 0x00c364e0

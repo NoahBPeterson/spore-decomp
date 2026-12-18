@@ -59,7 +59,7 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Eae0@COrn@@QAEXPAM@Z  00c68ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Eb40@COrn@@QAEXH@Z  00c68b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Ebd0@COrn@@QAEXM@Z  00c68bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?Ed70@COrn@@QAEXPAUVector3_s00c6_8280@@PAUVector3Vec@@@Z  00c68d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Ed70@COrn@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAUVector3Vec@@@Z  00c68d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?F030@COrn@@QAEXXZ  00c69030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cNanoDrone@@QAE@XZ  00c69150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?F1e0@COrn@@QAEHH@Z  00c691e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -87,3 +87,4 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?F090@COrn@@QAEXXZ  00c69090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cSimpleRotationBall@@QAE@XZ  00c65f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cSimpleRotationRing@@QAE@XZ  00c65c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Fn63cb0@Kin@@QAEXXZ  00c63cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

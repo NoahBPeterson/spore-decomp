@@ -618,14 +618,17 @@ void __fastcall FUN_00c4bc00(cSPMissionBase_s00c4_bc00* this_, int unused, void*
 }
 }  // namespace SP
 
+struct MissionThing;
+float __stdcall GetFactor_c44d00(MissionThing* target, const bool* mode);
+bool __cdecl IsEradicationTarget(MissionThing* target); // 0x00c4bc00
+
 // @ 0x00c4bca0
-namespace SP {
-float __fastcall FUN_00c4bca0(cSPMissionBase_s00c4_bc00* this_, int unused, void* pParam)
+float __stdcall GetEradicationFactor(MissionThing* target, const bool* mode)
 {
-    (void)this_;
-    (void)pParam;
-    return 0.0f;
-}
+    float factor = GetFactor_c44d00(target, mode);
+    if (factor <= 0.0f)
+        return factor;
+    return IsEradicationTarget(target) ? 1.0f : -1.0f;
 }  // namespace SP
 
 // @ 0x00c4bd00

@@ -45,7 +45,7 @@ using EA::ArgScript::cArgumentSpec;
 using EA::ArgScript::cArguments;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void operator_delete(void* p);                    // 0x00f47380
+void operator delete[](void* p);                             // 0x00f47380
 
 // ---- items of slice s00cd16a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace Simulator {
@@ -74,7 +74,7 @@ struct cScenarioEditModeInputStrategy {
     void* Destroy(uint8_t flags);
 };
 }
-extern "C" void operator_delete(void* p);                    // 0x00f47380
+void operator delete[](void* p);                             // 0x00f47380
 // ---- items of slice s00cd16a0 end
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -274,12 +274,12 @@ struct cTerraformingManager {
     void SetMode(int32_t nMode);                            // 0x00bc08d0
 };
 cCameraCtl* __cdecl GetCameraCtl();                         // 0x00b3d280
-void* __cdecl SP_GetGameTerrainCursor_s00d1_4460();                    // 0x00b30d70
+extern "C" void* __cdecl SP_GetGameTerrainCursor();                    // 0x00b30d70 (s00d1_4460 alias)
 void* __cdecl SP_TerraformingManager();                     // 0x00b3d430
 void* __cdecl SP_CheatManager();                            // 0x0067de20
 void* __cdecl SP_ResourceManager();                         // 0x0067dcd0
-int32_t __cdecl SP_OpenRecordAsStream(const void* pKey, int32_t* pOut);   // 0x00686490
-void  __cdecl SP_EraseEntry(int32_t nRecord);               // 0x006861d0
+extern "C" int __cdecl OpenRecordAsStream(int arg, int* pOut);   // 0x00686490
+extern "C" void __cdecl EraseEntry(void* key);              // 0x006861d0
 void* __cdecl ArgScript_CreateParser();                     // 0x008408d0
 int32_t __cdecl FUN_00b99530(int32_t nA, int32_t nB, int32_t nC);   // 0x00b99530
 void   __cdecl FUN_00ba1280();                              // 0x00ba1280
@@ -369,12 +369,13 @@ struct cGameNounManager_s00d1_5440 {
 };
 Obj*  __cdecl SP_PlanetModel();                       // 0x00b3d350
 Obj*  __cdecl SP_PropertyManager();                   // 0x0067de30
-Obj*  __cdecl SP_GetGameTerrainCursor();              // 0x00b30d70
+extern "C" void* __cdecl SP_GetGameTerrainCursor();   // 0x00b30d70 (see declaration above)
 cGameNounManager_s00d1_5440* __cdecl SP_NounManager();            // 0x00b3d300
 void* __cdecl FUN_00d1bf00();                         // 0x00d1bf00  GetEditSelection
 void  __cdecl EA_Messaging_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
-void* __cdecl FUN_009512c0();                         // 0x009512c0
-void* __cdecl FUN_009512d0(int size, int align, const char* name, void* pPool); // 0x009512d0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0(); // 0x009512c0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* __cdecl AllocAligned(unsigned int size, unsigned int align, const char* name, EA::Allocator::ICoreAllocator* allocator); // 0x009512d0
 Obj*  __cdecl WinText_CreateDefault(int a, u32 b);    // 0x00989130  WinText::CreateDefault
 Obj*  __cdecl ComboBoxDrawable_ctor(Obj* pThis);      // 0x00969000  UI::ComboBoxDrawable::c
 Obj*  __cdecl ScrollbarDrawable_ctor(Obj* pThis);     // 0x009838a0  UI::ScrollbarDrawable::c
@@ -658,7 +659,7 @@ public:
     uint32_t mMarkerValue;                                    // +0x114
     char     mPad118[4];
     int      mMarkerValues[32];                               // +0x11c
-    static void LoadScenario(cGameEditModeStrategy* self, int a, int b);   // 0x00b931c0
+
 };
 class cGameEditInputStrategy_s00d1_6f40 {
 public:
@@ -691,9 +692,9 @@ public:
     void SetPlanet(uint32_t key);                             // 0x00d16b90
     void FUN_00d15780(int type, void* a3, void* a4);          // 0x00d15780
 };
-extern void     FUN_00d15350(cGameEditModeStrategy* scenario, uint32_t index, int value,
+extern void     FUN_00d15350(cNoun* scenario, int32_t index, int32_t value,
                              const wchar_t* text);            // 0x00d15350
-extern void*    FUN_007dcb00(void* out, const void* frame, const Quaternion* q);  // 0x007dcb00
+extern "C" void FUN_007dcb00(float* out, const float* a, const float* b);  // 0x007dcb00
 const float kMarkerAxisX  = 1.0f;
 const float kMarkerAxisY  = 0.0f;
 const float kMarkerAxisZ  = 0.0f;
@@ -1132,7 +1133,7 @@ class cGameEditInputStrategy_s00d1_a2b0 {
 public:
     void ShowGameplayMarkerProperties(cCommandGameplayMarker* pMarker, bool bReadOnly, bool bSetDefaults);  // 0x00d1a2b0 (SP::cGameEditInputStrategy::ShowGameplayMarkerProperties)
     void AddLabel(const wchar_t* text, float& x, float& y);                                      // 0x00d15630
-    void AddComboBox(uint32_t controlID, float& x, float& y);                                    // 0x00d15780
+    float AddComboBox(uint32_t controlID, float& x, float& y);                                   // 0x00d15780
     void AddTextEdit(uint32_t controlID, int type, uint32_t* pValue, float& x, float& y);       // 0x00d17550
 
     IWinComboBox_s00d1_a2b0* FindComboBox(uint32_t controlID) {
@@ -1176,12 +1177,13 @@ template <class T> struct basic_string_s00d1_78a0 {
     }
     ~basic_string_s00d1_78a0() { DeallocateSelf(); }
 
+    static T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination) {
+        memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(T));
+        return pDestination + (pSourceEnd - pSource);
+    }
     void RangeInitialize(const T* pBegin, const T* pEnd) {
-        const int n = (int)(pEnd - pBegin);
-        AllocateSelf(n + 1);
-        T* p = mpBegin;
-        memcpy(p, pBegin, n * sizeof(T));
-        mpEnd = p + n;
+        AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     void DeallocateSelf() {
@@ -1366,8 +1368,10 @@ struct AutoRefCount_s00d1_78a0 {
     cUiObject_s00d1_78a0* mpObject;
     void Assign(cUiObject_s00d1_78a0* value);                 // 0x00c70110
 };
+class cPlanetModel_s00b8_d190 { public: bool FUN_00b8d8a0(uint32_t a, bool refresh, uint32_t c); };  // 0x00b8d8a0
 class cPlanetModel {
 public:
+    void        Shutdown();                                                          // 0x00b8c0f0
     Vector3*    DirectionToSurfacePosition(Vector3* out, const Vector3* direction);   // 0xb815a0
     Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* position);   // 0xb7f190
     Quaternion* BuildSurfaceOrientation2(Quaternion* out, const Vector3* position,
@@ -1427,17 +1431,17 @@ extern Vector3    g_v169dc28;                      // 0x0169dc28  reference poin
 extern Vector3    g_v169dc88;                      // 0x0169dc88  world up
 extern Vector3    g_v1582668;                      // 0x01582668  spin axis
 extern Vector3    g_v1582674;                      // 0x01582674  spin axis
-extern IReferencePoint* FUN_00b3d240();            // 0x00b3d240
+namespace SP { class cGameViewManager; cGameViewManager* GameViewManager(); }  // 0x00b3d240
 extern cPlanetModel*    PlanetModel_s00d1_78a0();             // 0x00b3d350
 extern cGameNounManager* NounManager_s00d1_78a0();            // 0x00b3d300
 extern cGameEditModeStrategy_s00d1_78a0* GetEditSelection();  // 0x00d1bf00
 extern cUiObject_s00d1_78a0* RotateObject(AutoRefCount_s00d1_78a0* object);                  // 0x00d15330
-extern cUiObject_s00d1_78a0* FUN_00ad7360(cUiObject_s00d1_78a0** slot);                      // 0x00ad7360
-extern void*      FUN_00ac80d0(cUiObject_s00d1_78a0* object, uint32_t classId);   // 0x00ac80d0
+extern "C" void* FUN_00ad7360(void** slot);                                                // 0x00ad7360
+extern "C" void*  FUN_00ac80d0_00ac80d0(void* object, int classId);               // 0x00ac80d0
 extern Vector3*   Vector3_Normalize(Vector3* out, const Vector3* in);  // 0x00436ce0
 extern Vector3*   FUN_0059aed0(Vector3* out, const Vector3* v, const Quaternion* q);  // 0x0059aed0
 extern Quaternion* FUN_0059b060(Quaternion* out, const Vector3* axis, float angle);   // 0x0059b060
-extern void*      FUN_007dcb00(void* out, const Quaternion* a, const Quaternion* b);  // 0x007dcb00
+extern "C" void   FUN_007dcb00(float* out, const float* a, const float* b);          // 0x007dcb00
 extern void       OrthogonalVector(Vector3* out, const Vector3* in);                  // 0x006985b0
 extern Quaternion* QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing,
                                              const Vector3* up);                      // 0x0069b600
@@ -1882,6 +1886,7 @@ public:
 struct SelectedRef {
     IReleasable* mpObject;
 };
+class cGameNounManager_s00b2_5c30 { public: void FUN_00b25fe0(); };  // 0x00b25fe0
 class cNounManager_s00d1_97a0 {
 public:
     void FUN_00b25fe0();                              // 0x00b25fe0
@@ -1904,13 +1909,13 @@ cPlanetModel_s00d1_97a0* PlanetModel_s00d1_97a0();                          // 0
 IGameInput* GameInputManager();                       // 0x00b3d250
 IMessageServer* MessageServer_s00d1_97a0();                      // 0x0067dcc0
 cEditMode* GetEditMode();                             // 0x00d1bf00
-uint32_t GetPlanetThing();                            // 0x0067dd50
+extern "C" void* Renderer_0067dd50();                 // 0x0067dd50
 void PrepareDialog();                                 // 0x00b908c0
-int GetCurrentGameModeAlt();                          // 0x00b5b820
+extern "C" int FUN_00b5b820();                        // 0x00b5b820
 void EnterGameMode(int mode);                         // 0x00ba1c60
-void LoadScenario(cCommandGameplayMarker_s00d1_97a0* p, uint32_t classId, uint32_t x);   // 0x00b931c0
+extern "C" char FUN_00b931c0(void* self, int type, int id);   // 0x00b931c0
 void SaveScenario(const wchar_t* pName);              // 0x00d1cb00
-void InterfaceCast(uint32_t id, int b);               // 0x00d1c610
+extern "C" unsigned char FUN_00d1c610(int id, int b); // 0x00d1c610
 uint32_t GetGameplayMarkerClassId(uint32_t type);     // 0x00d15b30
 struct UIMessage {
     IWindow* mpSource;                  // +0x00
@@ -2019,12 +2024,7 @@ typedef basic_string_s00d1_97a0<wchar_t> string16_s00d1_97a0;
 // ---- items of slice s00d197a0 end
 
 // ---- items of slice s00d1afe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00d1_afe0 {
-    float x, y, z;
-    Vector3_s00d1_afe0() {}
-    Vector3_s00d1_afe0(const Vector3_s00d1_afe0& v) : x(v.x), y(v.y), z(v.z) {}
-};
-bool operator!=(const Vector3_s00d1_afe0& a, const Vector3_s00d1_afe0& b); // 0x0041dd30 (out of line)
+bool operator!=(const cSPVector3& a, const cSPVector3& b); // 0x0041dd30 (out of line)
 class IObject {
 public:
     virtual int AddRef();               // +0x00
@@ -2069,7 +2069,7 @@ public:
     VS4(c)
     VS1(d0)
     VS1(d1)
-    virtual void SetPosition(const Vector3_s00d1_afe0* pPos);       // +0x38
+    virtual void SetPosition(const cSPVector3* pPos);       // +0x38
     virtual void SetOrientation(const Quaternion* pQuat); // +0x3c
 };
 class cCommandGameplayMarker_s00d1_afe0;
@@ -2189,13 +2189,13 @@ public:
     void HotloadLevelEditorProp();                                                      // 0x00d160c0
     void CommitChangesToGameplayMarker(IObject* pMarker, bool b);                       // 0x00d172d0
     void ShowGameplayMarkerProperties(IObject* pMarker, bool bReadOnly, bool bDefaults); // 0x00d1a2b0
-    void StartSelection(void* pObject, int value, Vector3_s00d1_afe0* pPos);                       // 0x00d15ab0
-    void SelectionDrag(void* pObject, int value, Vector3_s00d1_afe0* pPos);                        // 0x00d15af0
-    void SelectionEnd(void* pObject, int value, Vector3_s00d1_afe0* pPos);                         // 0x00d15280
+    void StartSelection(void* pObject, int value, cSPVector3* pPos);                       // 0x00d15ab0
+    void SelectionDrag(void* pObject, int value, cSPVector3* pPos);                        // 0x00d15af0
+    void SelectionEnd(void* pObject, int value, cSPVector3* pPos);                         // 0x00d15280
     void DoObjectManipulation(uint32_t messageID, void* pMessage);                      // 0x00d178a0
     void HandleRotateMessage(uint32_t messageID, void* pMessage);                       // 0x00d15980
     void DeleteSelected();                                                              // 0x00d164d0
-    void SaveLevel(Vector3_s00d1_afe0* pPos, uint32_t name);                                       // 0x00d15160
+    void SaveLevel(cSPVector3* pPos, uint32_t name);                                       // 0x00d15160
     void LoadLevel(bool b);                                                             // 0x00d15c00
     void Copy();                                                                        // 0x00d19460
     void SetButtonHighlight(HighlightArg arg);                                          // 0x00d18860
@@ -2381,7 +2381,7 @@ void* Simulator::cScenarioEditModeInputStrategy::Destroy(uint8_t flags)
     nested.Release(nested.mpValue0c);
     sub.Release(sub.mpValue0c);
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2420,7 +2420,7 @@ void __stdcall FUN_00d15160(const Vector3* pAlpha, int32_t nUnused)
     request.mpSeed = pAlpha;
     request.mGroupID = 0xf2b924b3;
     request.mTypeID = 0x72b924b5;
-    int32_t nRecord = SP_OpenRecordAsStream(&request, &nHandle);
+    int32_t nRecord = OpenRecordAsStream((int)&request, &nHandle);
 
     if (nRecord != -1) {
         cParser* pParser = (cParser*)ArgScript_CreateParser();
@@ -2437,7 +2437,7 @@ void __stdcall FUN_00d15160(const Vector3* pAlpha, int32_t nUnused)
         cParser* pWindow = (cParser*)pCheat->v038();
         pParser->v0bc((const wchar_t*)pWindow->v0c4());
         pParser->v03c(&nHandle);
-        SP_EraseEntry(nRecord);
+        EraseEntry((void*)nRecord);
     }
 
     FUN_00b99530(1, 0, 0);
@@ -2449,19 +2449,19 @@ bool __stdcall FUN_00d15280(int32_t nA, int32_t nFlags, int32_t nC)
 {
     (void)nA;
     (void)nC;
-    ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t0b8(0);
-    ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t0a4();
-    ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t0ac(1.0f);
-    ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t0b0(1.0f);
+    ((cTerrainCursor*)SP_GetGameTerrainCursor())->t0b8(0);
+    ((cTerrainCursor*)SP_GetGameTerrainCursor())->t0a4();
+    ((cTerrainCursor*)SP_GetGameTerrainCursor())->t0ac(1.0f);
+    ((cTerrainCursor*)SP_GetGameTerrainCursor())->t0b0(1.0f);
 
     cCurMgr* pManager = (cCurMgr*)FUN_0067cab0();
     pManager->FindLocal(0x1002);
 
     if (nFlags & 1)
-        ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t064();
-    ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t074();
+        ((cTerrainCursor*)SP_GetGameTerrainCursor())->t064();
+    ((cTerrainCursor*)SP_GetGameTerrainCursor())->t074();
     int32_t nZero = 0;
-    return ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t070() == nZero;
+    return ((cTerrainCursor*)SP_GetGameTerrainCursor())->t070() == nZero;
 }
 
 // @ 0x00d15350
@@ -2548,7 +2548,7 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15600()
 }
 
 // @ 0x00d15630
-void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15630(void* a1, float* pX, float* pY)
+void SP::cGameEditInputStrategy_s00d1_a2b0::AddLabel(const wchar_t* text, float& x, float& y)
 {    Obj* label = WinText_CreateDefault(-1, 0xacbf4564);
     if (label != 0)
         ((Fn_v_p)VTSLOT(label, 0))(label);
@@ -2564,21 +2564,21 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15630(void* a1, float* pX, fl
     c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pp)VTSLOT(c, 0x60))(c, area);
     c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pi)VTSLOT(c, 0xac))(c, (int)0xffbac1b3);
     c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pi)VTSLOT(c, 0x5c))(c, -1);
-    c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pi)VTSLOT(c, 0x80))(c, (int)a1);
+    c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pi)VTSLOT(c, 0x80))(c, (int)text);
     c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_p)VTSLOT(c, 0x90))(c);
     ((Fn_v_pi)VTSLOT(label, 0x14))(label, 1);
-    c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pff)VTSLOT(c, 0x64))(c, *pX, *pY);
+    c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pff)VTSLOT(c, 0x64))(c, x, y);
 
-    *pX += kLabelAdvanceX;
+    x += kLabelAdvanceX;
 
-    void* owner = mpFieldA8;
+    void* owner = mGameplayMarkerArea;
     void** pSlot = &(*(void***)owner)[0xd8 / 4];
     ((Fn_v_pp)(*pSlot))(owner, ((Fn_p_p)VTSLOT(label, 0x10))(label));
 
     ((Fn_v_p)VTSLOT(label, 4))(label);}
 
 // @ 0x00d15780
-float SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15780(void* a1, float* pX, float* pY)
+float SP::cGameEditInputStrategy_s00d1_a2b0::AddComboBox(uint32_t controlID, float& x, float& y)
 {
     Obj* comboDrawable = 0;
     Obj* scrollbar = 0;
@@ -2588,7 +2588,7 @@ float SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15780(void* a1, float* pX, f
     // pool handle) and then placement-constructed; a +0xc / +0x20c offset yields the
     // window sub-object, which is add-ref'd immediately.
     {
-        Obj* p = (Obj*)FUN_009512d0(0x1c, 4, "UI/ComboBoxDrawable", FUN_009512c0());
+        Obj* p = (Obj*)AllocAligned(0x1c, 4, "UI/ComboBoxDrawable", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
         if (p != 0) {
             p = ComboBoxDrawable_ctor(p);
             if (p != 0) {
@@ -2599,7 +2599,7 @@ float SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15780(void* a1, float* pX, f
         }
     }
     {
-        Obj* p = (Obj*)FUN_009512d0(0x2c, 4, "UI/ScrollbarDrawable", FUN_009512c0());
+        Obj* p = (Obj*)AllocAligned(0x2c, 4, "UI/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
         if (p != 0) {
             p = ScrollbarDrawable_ctor(p);
             if (p != 0) {
@@ -2610,7 +2610,7 @@ float SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15780(void* a1, float* pX, f
         }
     }
     {
-        Obj* p = (Obj*)FUN_009512d0(0x2b8, 4, "UI/WinComboBox", FUN_009512c0());
+        Obj* p = (Obj*)AllocAligned(0x2b8, 4, "UI/WinComboBox", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
         if (p != 0) {
             p = WinComboBox_ctor(p);
             if (p != 0) {
@@ -2627,22 +2627,22 @@ float SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15780(void* a1, float* pX, f
     ((Fn_v_pi)VTSLOT(combo, 0x50))(combo, 0xf);
 
     Obj* c;
-    c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x54))(c, a1);
-    c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x50))(c, a1);
+    c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x54))(c, (void*)controlID);
+    c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x50))(c, (void*)controlID);
     c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pii)VTSLOT(c, 0x7c))(c, 1, 1);
 
     float rect[4];
-    rect[0] = *pX;
-    rect[1] = *pY;
-    rect[2] = *pX + kComboBoxWidth;
-    rect[3] = *pY + DAT_013eecd8;
+    rect[0] = x;
+    rect[1] = y;
+    rect[2] = x + kComboBoxWidth;
+    rect[3] = y + DAT_013eecd8;
 
     c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x60))(c, rect);
 
-    *pX += kComboBoxAdvanceY;
+    x += kComboBoxAdvanceY;
 
     Obj* t = ((Fn_p_p)VTSLOT(combo, 0x10))(combo);
-    ((Fn_v_pp)VTSLOT(mpFieldA8, 0xd8))(mpFieldA8, t);
+    ((Fn_v_pp)VTSLOT(mGameplayMarkerArea, 0xd8))(mGameplayMarkerArea, t);
 
     ((Fn_v_p)VTSLOT(combo, 4))(combo);
     if (scrollbar != 0)
@@ -2720,7 +2720,7 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15a10(void* p)
 int SP::cGameEditInputStrategy::StartSelection(SP::cGameData * p, int flag, cSPVector3 const & a3)
 {
     (void)a3;
-    Obj* cursor = SP_GetGameTerrainCursor();
+    Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
     void* key;
     if (p != 0)
         key = (void*)((Fn_p_pi)VTSLOT(p, 0xc))(p, (int)0x01186577);
@@ -2734,7 +2734,7 @@ int SP::cGameEditInputStrategy::StartSelection(SP::cGameData * p, int flag, cSPV
 u32 SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15af0(void* p, u8 flag, u32 a3)
 {
     (void)a3;
-    Obj* cursor = SP_GetGameTerrainCursor();
+    Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
     void* key;
     if (p != 0)
         key = (void*)((Fn_p_pi)VTSLOT(p, 0xc))(p, (int)0x01186577);
@@ -3090,7 +3090,8 @@ void cGameEditInputStrategy_s00d1_6f40::FUN_00d16f40(Vector3* target)
 
         cUiObject* marker = mpSelectedObjectManipulator->v58();
         float frame[4];
-        marker->v3c(FUN_007dcb00(frame, &mFrameD0, &orient));
+        FUN_007dcb00(frame, (const float*)&mFrameD0, (const float*)&orient);
+        marker->v3c(frame);
 
         cUiObject* info = marker->vb8(0x36be278);
         if (info == 0)
@@ -3176,7 +3177,7 @@ void cGameEditInputStrategy_s00d1_6f40::CommitChangesToGameplayMarker(cGameEditM
                         valueText.Assign(elem->v0c(0xcf428691));
                         selectedText.Assign(elem->v0c(0x2f5528d9));
                         if (valueText.mpObject != 0) {
-                            FUN_00d15350(scenario, index, types[index], valueText.mpObject->v54());
+                            FUN_00d15350((cNoun*)scenario, index, types[index], valueText.mpObject->v54());
                         } else if (selectedText.mpObject != 0) {
                             scenario->mMarkerValues[index] = (int)selectedText.mpObject->v40();
                         }
@@ -3188,7 +3189,7 @@ void cGameEditInputStrategy_s00d1_6f40::CommitChangesToGameplayMarker(cGameEditM
     }
 
     if (apply != 0 && scenario != 0) {
-        cGameEditModeStrategy::LoadScenario(scenario, -1, -1);
+        FUN_00b931c0(scenario, -1, -1);
         mpUIA4->v7c(1, 0);
         mpScrollBarA8->ve4();
     }
@@ -3221,7 +3222,7 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
         if (mpSelectedObject.mpObject == 0)
             return;
 
-        Vector3 refPos = FUN_00b3d240()->GetPos(0, g_v169dc28);
+        Vector3 refPos = ((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28);
         cUiObject_s00d1_78a0* marker = RotateObject(&mpSelectedObject);
         if (marker == 0)
             return;
@@ -3262,11 +3263,11 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
             if (mode != 0x29b || info->mpField1a4 == 0)
                 continue;
 
-            cSpatial_s00d1_78a0* handler = (cSpatial_s00d1_78a0*)FUN_00ad7360(&info->mpField1a4);
+            cSpatial_s00d1_78a0* handler = (cSpatial_s00d1_78a0*)FUN_00ad7360((void**)&info->mpField1a4);
             if (handler == 0) {
                 if (info->mpField1a4->v20() != 0x1be418e)
                     continue;
-                cHerd* herd = (cHerd*)FUN_00ac80d0(info->mpField1a4, 0x1be418e);
+                cHerd* herd = (cHerd*)FUN_00ac80d0_00ac80d0(info->mpField1a4, 0x1be418e);
                 if (herd == 0)
                     continue;
 
@@ -3281,7 +3282,7 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
                 FUN_0059b060(&spinA, &g_v1582668, g_f1582664);
                 FUN_0059b060(&spinB, &g_v1582674, g_f1582664);
                 Quaternion matrix;
-                FUN_007dcb00(&matrix, &spinA, &spinB);
+                FUN_007dcb00((float*)&matrix, (const float*)&spinA, (const float*)&spinB);
                 Vector3 facing;
                 FUN_0059aed0(&facing, &placed, &matrix);
                 Quaternion frame;
@@ -3356,14 +3357,14 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
     }
 
     case 0x127e78c: {
-        Vector3 pos = FUN_00b3d240()->GetPos(0, g_v169dc28);
-        FUN_00d16f40(&pos);
+        Vector3 pos = ((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28);
+        ((cGameEditInputStrategy_s00d1_6f40*)this)->FUN_00d16f40(&pos);
         return;
     }
 
     case 0x127ec9d: {
-        Vector3 pos = FUN_00b3d240()->GetPos(0, g_v169dc28);
-        FUN_00d15440(&pos);
+        Vector3 pos = ((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28);
+        ((SP::cGameEditInputStrategy_s00d1_5440*)this)->FUN_00d15440(&pos);
         return;
     }
     }
@@ -3600,7 +3601,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
                 uint32_t classId = GetGameplayMarkerClassId(GetGameplayMarkerTypeFromUI());
                 uint32_t x = FUN_00d16820();
                 cCommandGameplayMarker_s00d1_97a0* pMarker = RotateObject(&mpSelectedObject);
-                LoadScenario(pMarker, classId, x);
+                FUN_00b931c0(pMarker, classId, x);
             }
             break;
         case 0x3e0691c:
@@ -3643,7 +3644,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         return true;
     }
     case 0x13e778c: {
-        NounManager_s00d1_97a0()->FUN_00b25fe0();
+        ((cGameNounManager_s00b2_5c30*)NounManager_s00d1_97a0())->FUN_00b25fe0();
         if (mpSelectedObjectManipulator) {
             NounManager_s00d1_97a0()->RemoveNoun(mpSelectedObjectManipulator);
             mpSelectedObjectManipulator = 0;
@@ -3666,13 +3667,13 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         if (gEditorFlag21) {
             if (key == 0)
                 return true;
-            FUN_00d15a10(key);
+            ((SP::cGameEditInputStrategy_s00d1_5440*)this)->FUN_00d15a10((void*)key);
             return true;
         }
         wchar_t name[256];
         EA::IO::SplitPath(pPath, 0, 0, name, 0, 4);
         NounManager_s00d1_97a0()->RemoveNounsOfType(0x36be27e);
-        InterfaceCast(IDFromName16(name), 1);
+        FUN_00d1c610(IDFromName16(name), 1);
         mLevelNameTextEdit->SetText(name, 0);
         return true;
     }
@@ -3689,16 +3690,16 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         return true;
     case 0x147ccf2: {
         mLoadPlanetDialogWindow->SetFlag(1, 0);
-        NounManager_s00d1_97a0()->FUN_00b25fe0();
+        ((cGameNounManager_s00b2_5c30*)NounManager_s00d1_97a0())->FUN_00b25fe0();
         void* pItem;
         int index;
         if (!mPlanetGridFileList->GetSelected(&pItem, &index))
             return true;
         PlanetKey key = mPlanetKeysBegin[index];
         SetPlanet(&key);
-        PlanetModel_s00d1_97a0()->FUN_00b8c0f0();
-        PlanetModel_s00d1_97a0()->FUN_00b8d8a0(&key, 0, 1);
-        PlanetModel_s00d1_97a0()->mpTerrain->SetSomething(GetPlanetThing());
+        ((cPlanetModel*)PlanetModel_s00d1_97a0())->Shutdown();
+        ((cPlanetModel_s00b8_d190*)PlanetModel_s00d1_97a0())->FUN_00b8d8a0((uint32_t)&key, 0, 1);
+        PlanetModel_s00d1_97a0()->mpTerrain->SetSomething((uint32_t)(uintptr_t)Renderer_0067dd50());
         GetEditMode()->MarkDirty();
         return true;
     }
@@ -3709,17 +3710,17 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         return true;
     case 0x29fe4ed:
         PrepareDialog();
-        EnterGameMode(GetCurrentGameModeAlt());
+        EnterGameMode(FUN_00b5b820());
         return true;
     case 0x36c46d4:
         CommitChangesToGameplayMarker(RotateObject(&mpSelectedObject), true);
         return false;
     case 0x36c4718: {
-        FUN_00d15600();
+        ((SP::cGameEditInputStrategy_s00d1_5440*)this)->FUN_00d15600();
         cCommandGameplayMarker_s00d1_97a0* p = RotateObject(&mpSelectedObject);
         if (!p)
             return false;
-        LoadScenario(p, 0xffffffff, 0xffffffff);
+        FUN_00b931c0(p, 0xffffffff, 0xffffffff);
         return false;
     }
     case 0x3a869e8:

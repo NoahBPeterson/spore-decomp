@@ -597,21 +597,42 @@ Elem* ElemMoveStart(Elem* first, Elem* last, Elem* dst)
   return dst;
 }
 
+// The element as eastl::pair<const uint, Value> for the copy loop: the value part assigns as one sub-object.
+struct ElemValueV {
+  void* mpObject;          // +0x04 (AutoRefCount)
+  Variant mVariant;        // +0x08
+  int mLast;               // +0x1c
+  ElemValueV& operator=(const ElemValueV& o) {
+    void* nw = o.mpObject;
+    void* old = mpObject;
+    if (nw != old) {
+      if (nw) ((IRefThing*)nw)->AddRef();
+      mpObject = nw;
+      if (old) ((IRefThing*)old)->Release();
+    }
+    mVariant = o.mVariant;
+    mLast = o.mLast;
+    return *this;
+  }
+};
+struct ElemPairV {
+  unsigned int first;
+  ElemValueV second;
+  ElemPairV& operator=(const ElemPairV& o) { first = o.first; second = o.second; return *this; }
+};
+
 // @ 0x00828560
 Elem* ElemCopy(Elem* first, Elem* last, Elem* dst)
 {
-  for (; first != last; ++first, ++dst) *dst = *first;
+  for (; first != last; ++dst, ++first) *(ElemPairV*)dst = *(const ElemPairV*)first;
   return dst;
 }
 
 // @ 0x008285e0
 Elem* ElemCopyBackward(Elem* first, Elem* last, Elem* dst)
 {
-  while (last != first) {
-    --last;
-    --dst;
-    *dst = *last;
-  }
+  while (last != first)
+    *(ElemPairV*)--dst = *(const ElemPairV*)--last;
   return dst;
 }
 

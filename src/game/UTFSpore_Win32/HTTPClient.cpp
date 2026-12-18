@@ -768,10 +768,12 @@ bool __stdcall HTTPClientCheckTimeout(RetailJob* job, int* timeout)
 // @ 0x00942050
 bool HeaderVector::FindHeader(const char* name, void* out, int index)
 {
-    int count = static_cast<int>(mpEnd - mpBegin);
     int found = 0;
-    for (int i = 0; i < count; i++) {
-        if (_stricmp(name, mpBegin[i].first.mpBegin) == 0) {
+    unsigned i = 0;
+    unsigned count = static_cast<unsigned>(mpEnd - mpBegin);
+    for (; i < count; i++) {
+        const char* s = mpBegin[i].first.mpBegin;
+        if (_stricmp(name, s) == 0) {
             if (found == index) {
                 if (out != 0)
                     *static_cast<char**>(out) = mpBegin[i].second.mpBegin;

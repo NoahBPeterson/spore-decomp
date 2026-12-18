@@ -80,16 +80,19 @@ FV_004b62a0::FV_004b62a0(const FV_004b62a0& o) : VB_004b62a0(Al_004b62a0(buf)) {
   assign(o.begin(), o.end()); }
 
 // @ 0x0067cb90
+struct FactoryRegistry;
 extern unsigned int g_015fcc48;
-void FUN_0067cb90(unsigned int p0) { g_015fcc48 = p0; }
+void __cdecl SetFactoryRegistry2(FactoryRegistry* p0) { g_015fcc48 = (unsigned int)p0; }
 
 // @ 0x0067cc00
+struct IAudioSystem;
 extern unsigned int g_015fcc64;
-void FUN_0067cc00(unsigned int p0) { g_015fcc64 = p0; }
+void __cdecl SetAudioGlobal(IAudioSystem* p0) { g_015fcc64 = (unsigned int)p0; }
 
 // @ 0x0067cc10
+struct IMovie;
 extern unsigned int g_015fcc68;
-void FUN_0067cc10(unsigned int p0) { g_015fcc68 = p0; }
+void __cdecl SetMovieGlobal(IMovie* p0) { g_015fcc68 = (unsigned int)p0; }
 
 // @ 0x0067cc60
 extern unsigned int g_015fcc80;
@@ -97,23 +100,23 @@ extern "C" void FUN_0067cc60(unsigned int p0) throw(...) { g_015fcc80 = p0; }
 
 // @ 0x0067dce0
 extern unsigned int g_015fd898;
-extern "C" unsigned int FUN_0067dce0() throw(...) { return g_015fd898; }
+extern "C" unsigned int SP_InputManager() throw(...) { return g_015fd898; }
 
 // @ 0x0067de10
 extern unsigned int g_015fd8e0;
-extern "C" unsigned int FUN_0067de10() throw(...) { return g_015fd8e0; }
+extern "C" unsigned int SP_MovieSystem() throw(...) { return g_015fd8e0; }
 
 // @ 0x0067de70
 extern unsigned int g_015fd908;
-extern "C" unsigned int FUN_0067de70() throw(...) { return g_015fd908; }
+extern "C" unsigned int GetAsyncMgrRaw() throw(...) { return g_015fd908; }
 
 // @ 0x0067df00
 extern unsigned int g_015fd8b0;
-void FUN_0067df00(unsigned int p0) { g_015fd8b0 = p0; }
+void __cdecl RegisterAppObj(int p0) { g_015fd8b0 = (unsigned int)p0; }
 
 // @ 0x0067df30
 extern unsigned int g_015fd8b4;
-void FUN_0067df30(unsigned int p0) { g_015fd8b4 = p0; }
+void __cdecl RegisterAppStateMgr(int p0) { g_015fd8b4 = (unsigned int)p0; }
 
 // @ 0x0067e090
 extern unsigned int g_015fd908;
@@ -121,11 +124,12 @@ extern "C" void FUN_0067e090(unsigned int p0) throw(...) { g_015fd908 = p0; }
 
 // @ 0x0068fb70
 struct node_0068fb70 { unsigned int pad[1]; node_0068fb70* mpNext; };
-struct pool_0068fb70 {
+struct EaTable {
     unsigned int p0[7]; void* mpHead; unsigned int p1[1]; char* mpBegin; char* mpEnd; unsigned int p2; void* mpSkip;
-    void FUN_0068fb70(node_0068fb70** p, size_t n);
+    void FreeProfBuckets(void* first, size_t n);
 };
-void pool_0068fb70::FUN_0068fb70(node_0068fb70** p, size_t n) {
+void EaTable::FreeProfBuckets(void* first, size_t n) {
+    node_0068fb70** p = (node_0068fb70**)first;
     for (size_t i = 0; i < n; ++i) {
         node_0068fb70* pNode = p[i];
         while (pNode) {
@@ -214,8 +218,9 @@ extern unsigned int g_01603118;
 extern "C" unsigned int FUN_006abf00() throw(...) { return g_01603118; }
 
 // @ 0x006b42c0
-struct C_006b42c0 { char pad[12]; V3_ m; void FUN_006b42c0(const V3_& v); };
-void C_006b42c0::FUN_006b42c0(const V3_& v) { m = v; }
+struct BG6_s006b42c0 { virtual ~BG6_s006b42c0(); };
+struct BGInterface6 : BG6_s006b42c0 { char pad[8]; V3_ m; virtual void SetKey(void* v); };
+void BGInterface6::SetKey(void* v) { m = *(V3_*)v; }
 
 // @ 0x006b4310
 struct C_006b4310 { void* Cast(unsigned int type) const; };
@@ -291,12 +296,13 @@ struct Rec18Dtor_s0074_55d0 { char pad[4]; V_007455d0* p; void FUN_007455d0(); }
 void Rec18Dtor_s0074_55d0::FUN_007455d0() { V_007455d0* q = p; if (q) q->FUN_007455d0(); }
 
 // @ 0x00758ee0
-struct V_00758ee0 { unsigned* b; unsigned* e; unsigned* c;
- void fill(unsigned* pos, unsigned n, const unsigned& v); void FUN_00758ee0(unsigned n); };
-void V_00758ee0::FUN_00758ee0(unsigned n) {
+struct V_00758ee0 { void fill(unsigned* pos, unsigned n, const unsigned& v); };
+namespace SP { struct ModelPtrVector { unsigned* b; unsigned* e; unsigned* c; void resize(int n); }; }
+void SP::ModelPtrVector::resize(int n) {
+  unsigned un = (unsigned)n;
   unsigned sz = (unsigned)(e - b);
-  if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }
-  else { unsigned* f = b + n; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
+  if (un > sz) { unsigned v = 0; ((V_00758ee0*)this)->fill(e, un - sz, v); }
+  else { unsigned* f = b + un; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
 }
 
 // @ 0x0075f3f0
@@ -317,10 +323,11 @@ struct C_00768530 { char pad[8]; long rc; int AddRef(); };
 int C_00768530::AddRef() { return _InterlockedIncrement(&rc); }
 
 // @ 0x00776440
-void __fastcall FUN_00776440(char* p) { p[314] = 0; }
+struct Ext { void r776440(); void r7764a0(); };
+void Ext::r776440() { ((char*)this)[314] = 0; }
 
 // @ 0x007764a0
-void __fastcall FUN_007764a0(char* p) { p[316] = 0; }
+void Ext::r7764a0() { ((char*)this)[316] = 0; }
 
 // @ 0x007764b0
 struct PassB_s0077_64b0 { char pad[0x174]; bool field; bool Ready(); };
@@ -343,11 +350,16 @@ struct ColorStore_s007a_4c80 { char pad[0x16a]; bool field; void FUN_007a4c80(bo
 void ColorStore_s007a_4c80::FUN_007a4c80(bool a0) { field = a0; }
 
 // @ 0x007a6ac0
+struct IRC2_s007a6ac0 { virtual void AddRef(); };
+struct ARC { IRC2_s007a6ac0* p; ARC(const ARC& o) : p(o.p) { if (p) p->AddRef(); } };
 struct W007a6ac0 { int pad; P* b; P* e;
   void Ins(P* pos, const P& v);
-  void FUN_007a6ac0(const P& v);
 };
-void W007a6ac0::FUN_007a6ac0(const P& v) { if (b < e) { new (b++) P(v); } else Ins(b, v); }
+struct FilterVec { int pad; ARC* b; ARC* e; void push_back(const ARC& v); };
+void FilterVec::push_back(const ARC& v) {
+  if (b < e) { new (b++) ARC(v); }
+  else ((W007a6ac0*)this)->Ins((P*)b, *(const P*)&v);
+}
 
 // @ 0x007a9610
 struct V_007a9610 { virtual void s0(); virtual void Rel();};
@@ -376,8 +388,8 @@ struct Viewer_s007c_3d00 { char pad[348]; V4_ m; void SetColor1(const V4_& v); }
 void Viewer_s007c_3d00::SetColor1(const V4_& v) { m = v; }
 
 // @ 0x007c79e0
-void FUN_0067de20();
-void FUN_007c79e0() { FUN_0067de20(); }
+namespace SP { class cICheatManager; cICheatManager* CheatManager(); }
+void InitCheatManager() { SP::CheatManager(); }
 
 // @ 0x007d4590
 struct O_007d4590 { void** vt; };

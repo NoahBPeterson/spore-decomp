@@ -267,9 +267,10 @@ class fixed_vector<uint64_t, 64, true, allocator> {
 }  // namespace eastl
 
 inline cSPVector2::cSPVector2() {}
-inline cSPVector3::cSPVector3(rw::math::fpu::Vector3Template<float, 0> const & v) { x = v.x; y = v.y; z = v.z; }
-inline cSPBoundingBox::cSPBoundingBox(cSPBoundingBox const & o) : mMin(o.mMin), mMax(o.mMax) {}
-inline cSPBoundingBox::cSPBoundingBox(cSPVector3 const & a, cSPVector3 const & b) : mMin(a), mMax(b) {}
+// the corners are copied by a call (0x00408ca0), so through the out-of-line operator=
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+inline cSPBoundingBox::cSPBoundingBox(cSPBoundingBox const & o) { mMin = (RwVector3 const &)o.mMin; mMax = (RwVector3 const &)o.mMax; }
+inline cSPBoundingBox::cSPBoundingBox(cSPVector3 const & a, cSPVector3 const & b) { mMin = (RwVector3 const &)a; mMax = (RwVector3 const &)b; }
 
 using eastl::sp_vector_allocator;
 using nSPSkinner::cMesh;
@@ -388,7 +389,7 @@ Vec3Copy* __cdecl Vec3_Scale(Vec3Copy* out, const Vec3Copy* a, const float* s); 
 Vec3Copy* __cdecl Vec3_Div(Vec3Copy* out, const Vec3Copy* a, const float* s);    // 0x00453880
 Vec3Copy* __cdecl Vec3_Negate(Vec3Copy* out, const Vec3Copy* a);                 // 0x00422020
 Vec3Copy* __cdecl Vec3_MaxVec(Vec3Copy* out, const Vec3Copy* a, const Vec3Copy* b); // 0x0041bfb0
-float     __cdecl Vec3_Length(const Vec3Copy* v);                                // 0x0040ae50
+extern "C" float __cdecl VectorLength(const Vec3Copy* v);                         // 0x0040ae50
 Vec3CopyCall* __cdecl Vec3_AddAssignCall(Vec3CopyCall* a, const Vec3CopyCall* b); // 0x0041ddb0
 Vec3Expr  operator+(const Vec3Copy& a, const Vec3Copy& b);                       // 0x0041dc10
 Vec3Expr  operator*(const float& s, const Vec3Expr& v);                          // 0x0041de40
@@ -398,6 +399,50 @@ Vec3F     Vec3_Normalize(const Vec3F& v);                                       
 void      Mat3_Orthonormalize(Mat3F* m);                                         // 0x00698650
 Mat3F*    __cdecl Mat3_Multiply(Mat3F* out, const Mat3F* a, const Mat3F* b);     // 0x0041de20
 extern "C" float* QuaternionFromMatrix33(float* out, const float* m, float tol); // 0x00472b80
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned>
+QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out,
+                                                       const Matrix33Template<T, Aligned>* mat, T epsilon)
+{
+    const T trace = mat->xAxis.x + mat->yAxis.y + mat->zAxis.z;
+    T s0, inv0, s1, inv1, s2, inv2, s3, inv3;
+    if (trace > epsilon) {
+        T q[3];
+        s0 = sqrtf(trace + (T)1);
+        inv0 = (T)0.5 / s0;
+        q[0] = (mat->yAxis.z - mat->zAxis.y) * inv0;
+        q[1] = (mat->zAxis.x - mat->xAxis.z) * inv0;
+        q[2] = (mat->xAxis.y - mat->yAxis.x) * inv0;
+        out->x = q[0]; out->y = q[1]; out->z = q[2]; out->w = (T)0.5 * s0;
+    } else if (mat->xAxis.x > mat->yAxis.y && mat->xAxis.x > mat->zAxis.z) {
+        T q[3];
+        s1 = sqrtf((mat->xAxis.x - (mat->yAxis.y + mat->zAxis.z)) + (T)1);
+        inv1 = (T)0.5 / s1;
+        q[0] = (mat->yAxis.x + mat->xAxis.y) * inv1;
+        q[1] = (mat->xAxis.z + mat->zAxis.x) * inv1;
+        q[2] = (mat->yAxis.z + mat->xAxis.y) * inv1;
+        out->x = (T)0.5 * s1; out->y = q[0]; out->z = q[1]; out->w = q[2];
+    } else if (mat->yAxis.y > mat->zAxis.z) {
+        T q[3];
+        s2 = sqrtf((mat->yAxis.y - (mat->zAxis.z + mat->xAxis.x)) + (T)1);
+        inv2 = (T)0.5 / s2;
+        q[0] = (mat->yAxis.x + mat->xAxis.y) * inv2;
+        q[1] = (mat->zAxis.y + mat->yAxis.z) * inv2;
+        q[2] = (mat->zAxis.x - mat->xAxis.y) * inv2;
+        out->x = q[0]; out->y = (T)0.5 * s2; out->z = q[1]; out->w = q[2];
+    } else {
+        T q[3];
+        s3 = sqrtf((mat->zAxis.z - (mat->xAxis.x + mat->yAxis.y)) + (T)1);
+        inv3 = (T)0.5 / s3;
+        q[0] = (mat->xAxis.z + mat->xAxis.y) * inv3;
+        q[1] = (mat->zAxis.y + mat->yAxis.z) * inv3;
+        q[2] = (mat->zAxis.x - mat->yAxis.x) * inv3;
+        out->x = q[0]; out->y = q[1]; out->z = (T)0.5 * s3; out->w = q[2];
+    }
+    return out;
+}
+template QuaternionTemplate<float, 0>* QuaternionFromMatrix33<float, 0>(QuaternionTemplate<float, 0>*, const Matrix33Template<float, 0>*, float);
+} } }  // 0x00472b80
 QuatF&    QuaternionFromMat3(QuatF& out, const Mat3F& m, float tol);             // 0x00472b80
 
 inline QuatResult GetBlockRotation(const Mat3F& m)
@@ -1071,9 +1116,11 @@ struct CapabilityEntry {
 extern CapabilityEntry gCapabilityNameTable[];     // 0x0150c050
 int gCapabilityNameCount = 91;                   // 0x013ec430
 static const char kUnknownCapabilityName[] = "unknown";        // 0x013eecec
+struct KeyRec { uint32_t key, a, b; };
+KeyRec* LowerBound(KeyRec* first, KeyRec* last, const KeyRec& value); // 0x00422430
 extern "C" CapabilityEntry* LowerBound12(CapabilityEntry* start, CapabilityEntry* end, const void* key, unsigned char flag); // 0x00422430
-extern "C" void FeedbackLookupName(void* p);       // 0x009fc0f0
-extern "C" void CreatePlaceholderTextures(int a, unsigned int b, unsigned int c, int d, int e, int f); // 0x0052a400
+int FeedbackLookupName(const char* name); // 0x009fc0f0
+bool CreatePlaceholderTextures(int a, int b, int c, int* out1, int* out2, float* color); // 0x0052a400
 
 union KeyByteBits {
     unsigned int raw;
@@ -1466,7 +1513,7 @@ struct cPropListInit : public SP::cPropertyList {
     cPropListInit();                               // 0x006a1c40
     void SetParentList(SP::cPropertyList* parent); // 0x006a1710
 };
-void BuildKeyHelper(KeyTriple* key, SP::cPropertyList* holder); // 0x006acfe0
+extern "C" void FUN_006acfe0(KeyTriple* key, SP::cPropertyList* holder); // 0x006acfe0
 
 // ---- DumpEditorModelZPR & ZPR export helpers ----
 struct cMeshRef {
@@ -1635,9 +1682,9 @@ struct cBakedModel : public SP::cMeshData {
     void Release();                                // 0x00404f90
 };
 void ApplyModelTransform(const cSPTransform* xf, cBakedModel* m); // 0x00734d00
-void PrepareModel(SP::cMeshData* m);               // 0x00733ed0
+extern "C" void FUN_00733ed0(SP::cMeshData* m);     // 0x00733ed0
 void CreateClustersAndEdges(SP::cMeshData* m, int flag); // 0x00735470
-SP::cEltArrayRef* FindStream(SP::cMeshData* m, int a, int b, int c, int d); // 0x0071de40
+extern "C" SP::cEltArrayRef* __cdecl FindStream_0071de40(SP::cMeshData* m, int a, int b, int c, int d); // 0x0071de40
 bool FindMeshStreams(SP::cMeshData* model, int meshIndex, int count, int* semantics, int* usageIndex,
                      int* formats, int* outIdx);   // 0x0071e110
 void FindPrimitives(SP::cMeshData* m, eastl::vector<int, sp_vector_allocator>* out, int section, int type, int aux); // 0x0071ee10
@@ -1916,11 +1963,16 @@ const char* LookupCapabilityName(int key)
         return mid->name;
     return kUnknownCapabilityName;
 }
+extern "C" CapabilityEntry* LowerBound12(CapabilityEntry* start, CapabilityEntry* end, const void* key, unsigned char flag)
+{
+    (void)flag;
+    return (CapabilityEntry*)LowerBound((KeyRec*)start, (KeyRec*)end, *(const KeyRec*)key);
+}
 
 // @ 0x004615b0
 void LogCapabilityName(int key)
 {
-    void* name = (void*)LookupCapabilityName(key);
+    const char* name = LookupCapabilityName(key);
     FeedbackLookupName(name);
 }
 
@@ -1940,7 +1992,7 @@ void RegisterCreatureModels(int a, unsigned int flags, int c, int d, int e)
     y.raw = flags;
     y.raw = SetMidByte(y.raw, ShiftMidByte(0x29));
     y.raw = SetLowByte(y.raw, MaskLowByte(0));
-    CreatePlaceholderTextures(a, y.raw, x.raw, c, d, e);
+    CreatePlaceholderTextures(a, (int)y.raw, (int)x.raw, (int*)c, (int*)d, (float*)e);
 }
 
 struct cUVPair {
@@ -2125,7 +2177,7 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
                 ScratchSlots<1>();
                 cBakedModelRef bones(new ("Editor", 0, 0, 0, 0) cBakedModel(unusedM5));
                 ApplyModelTransform(&xf, bones.get());
-                PrepareModel(bones.get());
+                FUN_00733ed0(bones.get());
 
                 baked = 0;
                 c0 = 0;
@@ -2694,15 +2746,17 @@ struct cResourceRef {
     cResourceRef& Reset();                         // 0x0041d870
     operator void**() { return (void**)&mp; }
 };
-EA::ResourceMan::Key* DefaultModelKey();           // 0x006bb640
+extern "C" EA::ResourceMan::Key* DefaultKey();      // 0x006bb640
+extern "C" EA::ResourceMan::Key* __fastcall Sub_446ff0(EA::ResourceMan::Key* p); // @Sub_446ff0@4  0x00446ff0
 struct cVariantKeyAs : public EA::Variant {
     EA::ResourceMan::Key* AsKey();                 // 0x00446ff0
 };
+EA::ResourceMan::Key* cVariantKeyAs::AsKey() { return Sub_446ff0((EA::ResourceMan::Key*)this); }
 inline EA::ResourceMan::Key* ModelKeyOf(const EA::Variant* p)
 {
     if (p->mTypeId == 0x20 || p->mTypeId == 0x10)
         return ((cVariantKeyAs*)p)->AsKey();
-    return DefaultModelKey();
+    return DefaultKey();
 }
 struct cBakedModelInst {                           // 0xa0 bytes
     void* vt;
@@ -2725,7 +2779,7 @@ struct cBakedModelRoot {                           // 0x100 bytes
     void SetInstance(cBakedModelInst* inst);       // 0x0073ab40
     void Collect(cSPTransform* xf, cMeshGroupRefVec* out); // 0x00743270
 };
-inline void PrepareBakedMesh(cMeshGroupObj* m) { PrepareModel((SP::cMeshData*)m); }
+inline void PrepareBakedMesh(cMeshGroupObj* m) { FUN_00733ed0((SP::cMeshData*)m); }
 template <class T>
 struct cModelIntrusivePtr {
     T* mpObject;
@@ -2753,7 +2807,7 @@ struct cTexLookupRetail {
     virtual void v6();
     virtual SP::cTextureInstance* GetTexture(int lo, int hi); // +0x1c
 };
-cTexLookupRetail* GetTexLookupRetail();            // 0x0067dda0
+extern "C" cTexLookupRetail* GraphicsSystem_0067dda0(); // 0x0067dda0
 void SaveTga7b2380(const char* name, rw::graphics::Raster* data); // 0x007b2380
 inline rw::graphics::Raster* GetTexRaster(SP::cTextureInstance* t)
 {
@@ -2804,11 +2858,11 @@ void ExportBakedModelToXMF(SP::cSPEditorModel* model, const wchar_t* dir, EA::Re
                 cTexIdPair normalId2;  normalId2.lo = -1;  normalId2.hi = -1;
                 cTexIdPair bakeNew;    bakeNew.lo = -1;    bakeNew.hi = -1;
                 GetTexIdMgrRetail()->GetDiffuseId(&diffuseIdCur);
-                SP::cTextureInstance* tex = GetTexLookupRetail()->GetTexture(diffuseIdCur.lo, diffuseIdCur.hi);
+                SP::cTextureInstance* tex = GraphicsSystem_0067dda0()->GetTexture(diffuseIdCur.lo, diffuseIdCur.hi);
                 GetTexIdMgrRetail()->GetNormalId(&normalId2);
-                SP::cTextureInstance* imgTmp = GetTexLookupRetail()->GetTexture(normalId2.lo, normalId2.hi);
+                SP::cTextureInstance* imgTmp = GraphicsSystem_0067dda0()->GetTexture(normalId2.lo, normalId2.hi);
                 GetTexIdMgrRetail()->GetBakeInfoId(&bakeNew);
-                SP::cTextureInstance* bakeTmp = GetTexLookupRetail()->GetTexture(bakeNew.lo, bakeNew.hi);
+                SP::cTextureInstance* bakeTmp = GraphicsSystem_0067dda0()->GetTexture(bakeNew.lo, bakeNew.hi);
 
                 EasyString8 diffuseNameD(CtorSprintf(), "%ls/%ls_Diffuse.tga", dir, nameTmp);
                 SaveTga7b2380(diffuseNameD.c_str(), GetTexRaster(tex));
@@ -3677,17 +3731,17 @@ struct cTransformVec {
     void Free();                                   // 0x0041e090
     cSPTransform* data() const { return mpBegin; }
 };
-Vec3Copy __cdecl Vec3_MulMat3(const Vec3Copy& v, const cSPMatrix3& m); // 0x0041daf0
-Vec3Copy* __cdecl Vec3_MulFloat(Vec3Copy* v, float s); // 0x0041dba0
-cSPMatrix3* __cdecl Mat3_Inverse(cSPMatrix3* out, const cSPMatrix3* m); // 0x0041ded0
+extern "C" Vec3Copy __cdecl Unchecked_idl0(const Vec3Copy& v, const cSPMatrix3& m); // 0x0041daf0
+extern "C" Vec3Copy* ScaleInPlace(Vec3Copy* v, float s); // 0x0041dba0
+extern "C" cSPMatrix3* __cdecl Matrix3_Transposed(cSPMatrix3* out, const cSPMatrix3* src); // 0x0041ded0
 struct cEditorTransform : public cSPTransform {
     cEditorTransform();                            // 0x00409930
     inline void Invert() {
         mScale = kFloatOne / mScale;
         cSPMatrix3 tmp;
-        mRotation = *Mat3_Inverse(&tmp, &mRotation);
-        Vec3_MulFloat((Vec3Copy*)&mTranslation, -mScale);
-        *(Vec3Copy*)&mTranslation = Vec3_MulMat3(*(const Vec3Copy*)&mTranslation, mRotation);
+        mRotation = *Matrix3_Transposed(&tmp, &mRotation);
+        ScaleInPlace((Vec3Copy*)&mTranslation, -mScale);
+        *(Vec3Copy*)&mTranslation = Unchecked_idl0(*(const Vec3Copy*)&mTranslation, mRotation);
     }
     void PreScaleBy(float s);                      // 0x00409b30
     void PreRotateBy(const cSPMatrix3& m);         // 0x006ba870
@@ -3926,6 +3980,8 @@ struct cBBoxItem : public cSPBoundingBox {
         }
     }
 };
+Vec3Copy __cdecl Vec3_MulMat3_B(const Vec3Copy& v, const cSPMatrix3& m) { return Unchecked_idl0(v, m); }
+Vec3Copy& __cdecl Vec3_MulFloat_B(Vec3Copy& v, const float& s) { ScaleInPlace(&v, s); return v; }
 struct cBBoxVec {
     uint32_t mWords[0x618 / 4];
     inline cBBoxVec() { AllocTag t; Construct(t); }
@@ -3966,6 +4022,9 @@ struct cThreadedJobInit {                          // 0x1c bytes
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
     void Release();                                // 0x00404f90
 };
+extern "C" void* __fastcall FUN_0077d1d0(void* p); // @FUN_0077d1d0@4  0x0077d1d0
+cThreadedJobInit::cThreadedJobInit() { FUN_0077d1d0(this); }
+cThreadedJobObj::cThreadedJobObj() { FUN_0077d1d0(this); }
 struct cRuntimeJobRef {
     cThreadedJobInit* p;
     cRuntimeJobRef() : p(0) {}
@@ -4111,10 +4170,10 @@ struct cIIdGeneratorRetail {
     virtual void i0();
     virtual void Generate(EA::ResourceMan::Key* key, uint32_t type, int a, int b, int c, int d); // +0x04
 };
-cIIdGeneratorRetail* GetIDGeneratorRetail();       // 0x0067de60
+extern "C" void* IDGenerator_0067de60();           // 0x0067de60
 
 Vec3Copy __cdecl GetTranslationOffsetCall(cBBoxVec* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature); // 0x0046c000
-unsigned int __cdecl InitVerbCollectionCall(void* assetView); // 0x004bb860
+extern "C" unsigned int __cdecl FUN_004bb860(void* assetView); // 0x004bb860
 bool __cdecl PrepareBuildRuntimeCall(cRetailSkinPart* ed, cBuildObjRuntime* obj); // 0x0046de70
 void __cdecl LoadKeyDefaultCall(uint32_t a, uint32_t c, int z); // 0x00469920
 void __cdecl BuildRuntimeModelResourceCall(uint32_t a, uint32_t c, void* ctx, cBuildObjRuntime* obj, int z0,
@@ -4152,7 +4211,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
     Vec3Copy q = GetTranslationOffsetCall(&f, 0, ((cRuntimeMakeOutput*)out)->mCreature); // offset (-0x640)
 
     EA::ResourceMan::Key n; // key (-0x10)
-    GetIDGeneratorRetail()->Generate(&n, 0xb1b104, 0x62, 0, 0x72, 0);
+    ((cIIdGeneratorRetail*)IDGenerator_0067de60())->Generate(&n, 0xb1b104, 0x62, 0, 0x72, 0);
 
     cRuntimeJobRef s; // job (-0x14)
     if (pJob)
@@ -4185,7 +4244,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
             ((cRuntimeMakeOutput*)out)->mModels[k] = BlockSlotAt(ed, k)->GetModel();
         }
     }
-    bool j = InitVerbCollectionCall((void*)((uint32_t*)ed->GetSkinData())[0x18 / 4]) == 0x3d97a8e4; // isVerb (-0x645)
+    bool j = FUN_004bb860((void*)((uint32_t*)ed->GetSkinData())[0x18 / 4]) == 0x3d97a8e4; // isVerb (-0x645)
     ((cRuntimeMakeOutput*)out)->mbIsVerbCollection = j;
     m1.ReleaseInline();
     m3.Destroy();
@@ -4213,7 +4272,7 @@ void ReplaceModelsWithCopies(cModelListObj* self)
                 t38.mType = 0xe6bce5;
                 t38.mGroup = 0x5ef992e;
                 count++;
-                BuildKeyHelper(&t38, len.mp);
+                FUN_006acfe0(&t38, len.mp);
                 cPropListRef n21(new ("Editor", 0, 0, 0, 0) cPropListInit());
                 ((cPropListInit*)n21.mp)->SetParentList(pModel->GetPropList());
                 n21->SetProperty(0xf9efbb, cKeyVariant(t38));
@@ -4266,7 +4325,8 @@ Vec3Expr operator-(const Vec3Copy& a);                   // 0x00422020
 cSPVector3* ComputeEditorModelOffset(cSPVector3* out, SP::cSPEditorModel* model, int flags)
 {
     float vSum = kFloatZero;
-    cSPVector3 sumC(*(const cSPVector3*)&kZeroVec3);
+    cSPVector3 sumC;
+    sumC = *(RwVector3 const*)&kZeroVec3;
     float best = kFloatMax;
     float lowZ = kFloatMax;
     bool useAlt = false;
@@ -4363,10 +4423,11 @@ inline bool GetUIntProp46c(const SP::cPropertyList* p, uint32_t id, uint32_t& ou
 }
 
 // @ 0x0046c000
-cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocator>* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature)
+Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocator>* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature)
 {
     float v = kFloatZero;
-    cSPVector3 q(*(const cSPVector3*)&kZeroVec3);
+    cSPVector3 q;
+    q = *(RwVector3 const*)&kZeroVec3;
     float i = kFloatMax;
     float f = kFloatMax;
     bool ak = false;
@@ -4374,7 +4435,7 @@ cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocato
     SP::eModelType r = model ? model->GetModelType() : (SP::eModelType)((cSerializedModelRetail*)&creature->mModel)->mModelType;
     uint32_t u = SP::Editor::GetConfigFromModelType((uint32_t)r);
     if (u == 0xffffffff)
-        return *(const cSPVector3*)&kZeroVec3;
+        return *(const Vec3CopyCall*)&kZeroVec3;
 
     cPropListRef x2;
     GetPropertyManagerRetail()->GetPropertyList(u, kModePropGroup, x2.Reset());
@@ -4383,7 +4444,8 @@ cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocato
 
     int g = model ? (int)RetailEditorBlocks(model).size() : creature->mBlocks.size();
     for (int p = 0; p < g; p++) {
-        cSPVector3 s(*(const cSPVector3*)&kZeroVec3);
+        cSPVector3 s;
+        s = *(RwVector3 const*)&kZeroVec3;
         uint32_t ba;
         uint32_t ah;
         if (model) {
@@ -4636,12 +4698,12 @@ void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
 // @ 0x0046d660
 float* Matrix33ToQuaternion(float* out, const float* m)
 {
-    float tmp[4];
-    float* q = QuaternionFromMatrix33(tmp, m, 0.0f);
-    out[0] = q[0];
-    out[1] = q[1];
-    out[2] = q[2];
-    out[3] = q[3];
+    QuatF tmp;
+    QuatF* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const Mat3F*)m, 0.0f);
+    out[0] = q->x;
+    out[1] = q->y;
+    out[2] = q->z;
+    out[3] = q->w;
     return out;
 }
 
@@ -5189,11 +5251,11 @@ void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
     int numVerts = 0;
     for (int i = 0, numMeshes = meshesIn.size(); i < numMeshes; i++) {
         SP::cMeshData* mesh = meshesIn.RefAt(i);
-        PrepareModel(mesh);
+        FUN_00733ed0(mesh);
         CreateClustersAndEdges(mesh, 1);
         vertOffsets.push_back(numVerts);
         ScratchSlots<2>();
-        numVerts += FindStream(mesh, 1, 0, 3, 0xe)->size();
+        numVerts += FindStream_0071de40(mesh, 1, 0, 3, 0xe)->size();
         primOffsets.push_back(numPrimTris);
         ScratchSlots<2>();
         for (int s = 0, ns = (int)mesh->mSections.size(); s < ns; s++) {
@@ -5219,7 +5281,7 @@ void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
     for (int i = 0, numMeshes = meshesIn.size(); i < numMeshes; i++) {
         SP::cMeshData* mesh = meshesIn.RefAt(i);
         ScratchSlots<8>();
-        SP::cEltArrayRef* positions = FindStream(mesh, 1, 0, 3, 0xe);
+        SP::cEltArrayRef* positions = FindStream_0071de40(mesh, 1, 0, 3, 0xe);
         for (int j = 0, n = positions->size(); j < n; j++) {
             fwrite(positions->mData + positions->mEltStride * j, 1, 0xc, f);
             fwrite(&kZPRNullColor, 1, 1, f);
@@ -5458,7 +5520,7 @@ void AddInitialBoundInfo(uint64_t* ids, cSPBoundingBox* boxes, int count, int mo
 
     pl->SetProperty(0xf9efba, EA::Variant(a));
 
-    float n = Vec3_Length(Vec3_MaxVec(&(Vec3Copy()), &(Vec3Copy(-*(const Vec3Copy*)&a.mMin)), (const Vec3Copy*)&a.mMax));
+    float n = VectorLength(Vec3_MaxVec(&(Vec3Copy()), &(Vec3Copy(-*(const Vec3Copy*)&a.mMin)), (const Vec3Copy*)&a.mMax));
 
     pl->SetProperty(0xf9efb9, EA::Variant(n));
     pl->SetProperty(0x254cf97, EA::Variant(V3At(a.mMax, 2)));

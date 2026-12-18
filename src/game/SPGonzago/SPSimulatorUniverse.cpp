@@ -1308,43 +1308,53 @@ void InsertionSortSimple_100ebb0(UniverseRef* first, UniverseRef* last, Universe
 }
 
 
-// @ 0x0100efc0
-void PromoteHeap(cGameNounOwner** pArray, int topIndex, int nHole, cGameNounOwner* pValue, float x, float y, float z)
-{
-    while (nHole > topIndex) {
-        int nParent = (nHole - 1) / 2;
-        float* pP = pArray[nParent]->GetNounManager()->GetCities();
-        float px = pP[0] - x;
-        float py = pP[1] - y;
-        float pz = pP[2] - z;
-        float* pC = pValue->GetNounManager()->GetCities();
-        float dx = pC[0] - x;
-        float dy = pC[1] - y;
-        float dz = pC[2] - z;
-        if (pz * pz + py * py + px * px <= dz * dz + dx * dx + dy * dy)
-            break;
-        cGameNounOwner* pParent = pArray[nParent];
-        if (pParent != pArray[nHole]) {
-            if (pParent)
-                pParent->AddRef();
-            cGameNounOwner* pOld = pArray[nHole];
-            pArray[nHole] = pParent;
-            if (pOld)
-                pOld->Release();
+void PromoteHeap(cGameNounOwner** pArray, int topIndex, int nHole, cGameNounOwner* pValue, float x, float y, float z); // 0x0100efc0, the old view for the callers
+// heap of intrusive pointers ordered by squared distance from a point the comparator holds
+struct Vec3_100efc0 {
+    float x, y, z;
+    Vec3_100efc0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_100efc0(const Vec3_100efc0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_100efc0 operator-(const Vec3_100efc0& v) const { return Vec3_100efc0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct Ref_100efc0 {
+    cGameNounOwner* mpObject;
+    Ref_100efc0(const Ref_100efc0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_100efc0() { if (mpObject) mpObject->Release(); }
+    operator cGameNounOwner*() const { return mpObject; }
+    Ref_100efc0& operator=(const Ref_100efc0& x) { return operator=(x.mpObject); }
+    Ref_100efc0& operator=(cGameNounOwner* pObject) {
+        if (pObject != mpObject) {
+            cGameNounOwner* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-        nHole = nParent;
+        return *this;
     }
-    if (pValue != pArray[nHole]) {
-        if (pValue)
-            pValue->AddRef();
-        cGameNounOwner* pOld = pArray[nHole];
-        pArray[nHole] = pValue;
-        if (pOld)
-            pOld->Release();
+};
+struct DistLess_100efc0 {
+    Vec3_100efc0 mPos;
+    static const Vec3_100efc0& Pos(cGameNounOwner* p) { return *(const Vec3_100efc0*)p->GetNounManager()->GetCities(); }
+    bool operator()(cGameNounOwner* a, cGameNounOwner* b) {
+        Vec3_100efc0 da(Pos(a) - mPos);
+        Vec3_100efc0 db(Pos(b) - mPos);
+        return da.SquaredLength() < db.SquaredLength();
     }
-    if (pValue)
-        pValue->Release();
+};
+// @ 0x0100efc0
+void FUN_0100efc0(Ref_100efc0* first, int topPosition, int position, Ref_100efc0 value, DistLess_100efc0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x0100f1e0
 float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
@@ -1423,9 +1433,61 @@ void UniverseEventClock::UpdateEvent(u64 elapsed)
     }
 }
 
+// Local views for the reward-tier classifier at 0x010107b0.
+struct cRewardTierNode {                                   // eastl rbtree node, map<uint32_t, float>
+    cRewardTierNode* mpRight;                              // +0x00
+    cRewardTierNode* mpLeft;                               // +0x04
+    cRewardTierNode* mpParent;                             // +0x08
+    char mColor;                                           // +0x0c
+    uint32_t mKey;                                         // +0x10
+    float mValue;                                          // +0x14
+};
+struct cRewardTierMap {
+    cRewardTierNode** find(cRewardTierNode** pIt, const uint32_t* pKey);   // 0x00e5c780
+};
+struct cRewardTierStarManager {
+    uint32_t GetActivePoliticalID();                       // 0x00885c90
+};
+cRewardTierStarManager* RewardTierStarManager();           // 0x00b3d2a0
+struct cRewardTierOwner {
+    char pad000[0x140];
+    float mOwnTier1, mOwnTier2, mOwnTier3;                 // +0x140
+    char pad14c[0x164 - 0x14c];
+    float mOtherTier1, mOtherTier2, mOtherTier3;           // +0x164
+    char pad170[0x17c - 0x170];
+    cRewardTierMap mProgress;                              // +0x17c
+    cRewardTierNode mAnchor;                               // +0x180
+    int GetRewardTier(uint32_t politicalID);
+    float GetProgress(const uint32_t& politicalID)
+    {
+        cRewardTierNode* it;
+        cRewardTierNode* pNode = *mProgress.find(&it, &politicalID);
+        return (pNode != &mAnchor) ? pNode->mValue : 0.0f;
+    }
+    static bool IsActiveEmpire(const uint32_t& politicalID)
+    {
+        return politicalID == RewardTierStarManager()->GetActivePoliticalID();
+    }
+};
+
 // @ 0x010107b0
-void FUN_010107b0(void)
-{}
+// Classifies a civilization's progress into reward tiers 0..3, with separate thresholds
+// for the player's own empire.
+int cRewardTierOwner::GetRewardTier(uint32_t politicalID)
+{
+    float value = GetProgress(politicalID);
+    bool bOwn = IsActiveEmpire(politicalID);
+    float t1 = bOwn ? mOwnTier1 : mOtherTier1;
+    float t2 = bOwn ? mOwnTier2 : mOtherTier2;
+    float t3 = bOwn ? mOwnTier3 : mOtherTier3;
+    if (value >= t3)
+        return 3;
+    if (value >= t2)
+        return 2;
+    if (value >= t1)
+        return 1;
+    return 0;
+}
 
 // @ 0x01010870
 tGrobShockData* tGrobShockData::FUN_01010870(const tGrobShockData& o)
@@ -1531,9 +1593,66 @@ void FUN_01011030(void)
 void FUN_01011120(void)
 {}
 
+void FUN_01011350(void); // 0x01011350, the old view for the callers
+struct V3_1011350 {
+    float x, y, z;
+    V3_1011350(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_1011350(const V3_1011350& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_1011350 operator-(const V3_1011350& v) const { return V3_1011350(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1011350 {
+    virtual void AddRef();
+    virtual void Release();
+    struct Pos_1011350* GetOwner() const;   // 0x00b8de30
+};
+struct Pos_1011350 {
+    const V3_1011350& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1011350 {
+    Obj_1011350* mpObject;
+    Ref_1011350(const Ref_1011350& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1011350() { if (mpObject) mpObject->Release(); }
+    Ref_1011350& operator=(const Ref_1011350& x) { return operator=(x.mpObject); }
+    Ref_1011350& operator=(Obj_1011350* pObject) {
+        if (pObject != mpObject) {
+            Obj_1011350* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1011350*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_1011350 {
+    V3_1011350 mP;
+    bool operator()(Obj_1011350* a, Obj_1011350* b) const
+    {
+        const V3_1011350 da(a->GetOwner()->GetPosition() - mP);
+        const V3_1011350 db(b->GetOwner()->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
 // @ 0x01011350
-void FUN_01011350(void)
-{}
+Ref_1011350* GetPartition_1011350(Ref_1011350* first, Ref_1011350* last, Ref_1011350 pivotValue, Cmp_1011350 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
+}
 
 // @ 0x01012f30  (source in match/slices/s01012f30/s01012f30.cpp)
 namespace eastl {

@@ -36,6 +36,8 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "SP/cSPCreatureBase.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
@@ -375,7 +377,6 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
 inline void* operator new(unsigned, void* p) throw() { return p; }
-struct Vector3_s00ba_0770 { float x, y, z; };
 struct Property {
     void*  mpData;      // +0x00 (value inline, or pointer when flags & 0x30)
     u32    pad04[3];
@@ -443,7 +444,7 @@ inline bool GetBool(PropertyList* pl, u32 id, bool& out) {
     return false;
 }
 struct ResourceKey { u32 instanceID, typeID, groupID; };
-struct cPlacedObject { u32 pad0; Vector3_s00ba_0770 mPosition; u32 pad10[10]; };   // size 0x38
+struct cPlacedObject { u32 pad0; RwVector3 mPosition; u32 pad10[10]; };   // size 0x38
 struct cPlanetObjects {
 virtual void v0();
 virtual void v1();
@@ -493,7 +494,7 @@ virtual void v43();
     virtual int GetObjects(const ResourceKey** keys, const cPlacedObject** objects);   // 0xb4
 };
 struct cSpot {                 // size 0x34
-    Vector3_s00ba_0770 mPosition;         // +0x00
+    RwVector3 mPosition;         // +0x00
     float   mRadius;           // +0x0c
     bool    mbClustered;       // +0x10
     u32     mContinent;        // +0x14
@@ -515,7 +516,7 @@ struct cTerrainSphereOwner {
     cSpotTerrainSphere* GetCurrentTerrainSphere();                                     // 0xf67d90
     NounVector* GetGameDataVector(u32, u32, u32, u32, u32);                 // 0xb21340
 };
-struct cRecordEntry { u32 pad0; Vector3_s00ba_0770 mPosition; u32 pad10[6]; u8 mFlags; u8 pad29[3]; };   // 0x2c
+struct cRecordEntry { u32 pad0; RwVector3 mPosition; u32 pad10[6]; u8 mFlags; u8 pad29[3]; };   // 0x2c
 template <class T> struct Vec {
     T* mpBegin;
     T* mpEnd;
@@ -528,7 +529,7 @@ struct cPlanetRecord_s00ba_0770 {
     u32 pad[0x134 / 4];
     Vec<cRecordEntry> mEntries;   // +0x134
 };
-struct Sphere { Vector3_s00ba_0770 mCenter; float mRadius; };
+struct Sphere { RwVector3 mCenter; float mRadius; };
 struct cSphereOwner { u32 pad[2]; Sphere mSphere; u32 rest[(0x19a8 - 0x18) / 4]; };   // 0x19a8
 struct cSphereManager {
     u32 pad[0x1e5f0 / 4];
@@ -633,8 +634,8 @@ struct cSpotGrid {
     cRegion* mpRegions;         // +0x54
 
     void Read(int seed, int count, float spacing);                        // 0xb9c630
-    void AddSpot(const Vector3_s00ba_0770* pos, float radius, int kind);              // 0xb91320
-    void AddRings(const Vector3_s00ba_0770* pos, float r0, float r1, float r2);       // 0xb90ea0
+    void AddSpot(const RwVector3* pos, float radius, int kind);              // 0xb91320
+    void AddRings(const RwVector3* pos, float r0, float r1, float r2);       // 0xb90ea0
     bool StartRegion(int index, int face, int x, int y);                   // 0xb907f0
     void FillRegion(GridCoord* coord, cRegion* region);                    // 0xb91810
     void FinishRegions();                                                  // 0xb983b0
@@ -3537,46 +3538,42 @@ void FUN_00ba7590(SP::cIObjectDatabaseOStream* writer, char* node)
   writer->IsGood();
 }
 
+void RefPushHeap(RefObj** param_1, RefObj** param_2); // 0x00ba7720, the old view for the callers
+// an intrusive pointer to a RefObj, ordered by the key at +0x28
+struct Ref_ba7720 {
+    RefObj* mpObject;
+    Ref_ba7720(const Ref_ba7720& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_ba7720() { if (mpObject) mpObject->Release(); }
+    Ref_ba7720& operator=(const Ref_ba7720& x) { return operator=(x.mpObject); }
+    Ref_ba7720& operator=(RefObj* pObject) {
+        if (pObject != mpObject) {
+            RefObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    RefObj* operator->() const { return mpObject; }
+};
+struct KeyLess_ba7720 {
+    bool operator()(const Ref_ba7720& a, const Ref_ba7720& b) const { return a->m28 < b->m28; }
+};
 // @ 0x00ba7720
-void RefPushHeap(RefObj** param_1, RefObj** param_2)
+void FUN_00ba7720(Ref_ba7720* first, Ref_ba7720* last)
 {
-    for (RefObj** piVar5 = param_1; piVar5 != param_2; piVar5 = piVar5 + 1) {
-        RefObj* piVar1 = *piVar5;
-        if (piVar1 != 0) {
-            piVar1->AddRef();
-        }
-        RefObj** piVar4 = piVar5;
-        param_1 = piVar5;
-        RefObj** piVar2 = piVar5 - 1;
-        if (piVar1->m28 < (*(piVar5 - 1))->m28) {
-            do {
-                param_1 = piVar2;
-                RefObj* newObj = *param_1;
-                RefObj* oldObj = *piVar4;
-                if (newObj != oldObj) {
-                    if (newObj != 0) {
-                        newObj->AddRef();
-                    }
-                    *piVar4 = newObj;
-                    if (oldObj != 0) {
-                        oldObj->Release();
-                    }
-                }
-                piVar4 = param_1;
-                piVar2 = param_1 - 1;
-            } while (piVar1->m28 < (*(param_1 - 1))->m28);
-        }
-        RefObj* piVar4b = *param_1;
-        if (piVar1 != piVar4b) {
-            piVar1->AddRef();
-            *param_1 = piVar1;
-            if (piVar4b != 0) {
-                piVar4b->Release();
-            }
-        }
-        piVar1->Release();
+    // eastl::insertion_sort_simple (unguarded)
+    KeyLess_ba7720 compare;
+    for (Ref_ba7720* current = first; current != last; ++current) {
+        Ref_ba7720* end = current;
+        Ref_ba7720* prev = current;
+        const Ref_ba7720 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
 
 // @ 0x00ba77e0
 void InsertionSortC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, const ElemC*))
@@ -4277,22 +4274,33 @@ int* FUN_00ba95f0(int* begin, int* end, int* value)
     return begin;
 }
 
+int* FUN_00ba96e0(RefObj** first, RefObj** last, RefObj* value); // 0x00ba96e0, the old view for the callers
+// an intrusive pointer to a RefObj ordered by the key at +0x28
+struct Ref_ba96e0 {
+    RefObj* mpObject;
+    ~Ref_ba96e0() { mpObject->Release(); }
+    operator RefObj*() const { return mpObject; }
+};
+struct KeyLess_ba96e0 {
+    void* mpArg;
+    bool operator()(const RefObj* a, const RefObj* b) const { return a->m28 < b->m28; }
+};
 // @ 0x00ba96e0
-int* FUN_00ba96e0(RefObj** first, RefObj** last, RefObj* value)
+Ref_ba96e0* FUN_00ba96e0(Ref_ba96e0* first, Ref_ba96e0* last, Ref_ba96e0 pivotValue, KeyLess_ba96e0 compare)
 {
-    for (;;) {
-        int pivot = value->m28;
-        while (RecKey((int*)*first) < pivot) first += 1;
-        do {
-            last -= 1;
-        } while (pivot < RecKey((int*)*last));
-        if (first >= last) break;
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
         FUN_00b2af00((int*)first, (int*)last);
-        first += 1;
     }
-    StarBody_Release(value);
-    return (int*)first;
 }
+
 
 // @ 0x00ba9740
 void FUN_00ba9740(int* a, int* b, int* c, void* d)

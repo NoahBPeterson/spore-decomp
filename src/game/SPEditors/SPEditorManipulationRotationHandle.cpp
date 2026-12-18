@@ -19,6 +19,7 @@
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/AutoRefCount.h"
+#include "cSPVector3.h"
 using EA::AutoRefCount;
 using SP::cViewer;
 struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -73,13 +74,6 @@ class Matrix33Template_s005b_4170 {
 }
 }
 }
-struct cSPVector3_s005b_4170 : public rw::math::fpu::Vector3Template_s005b_4170<float, 0> {
-  typedef rw::math::fpu::Vector3Template_s005b_4170<float, 0> base;
-  cSPVector3_s005b_4170() {}
-  cSPVector3_s005b_4170(float ax, float ay, float az) : base(ax, ay, az) {}
-  cSPVector3_s005b_4170(const base& v) { x = v.x; y = v.y; z = v.z; }
-  cSPVector3_s005b_4170& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
 struct cSPMatrix3_s005b_4170 : public rw::math::fpu::Matrix33Template_s005b_4170<float, 0> {
   cSPMatrix3_s005b_4170() {}
   cSPMatrix3_s005b_4170(const cSPMatrix3_s005b_4170& o);   // 0x0041cb40
@@ -225,7 +219,7 @@ struct Blk {
   void SetPosition(const V3& p, bool notify);     // 0x00448e90
   void SetOrientation(const M3& m, bool notify);  // 0x00449420
   void SetSymmetrySign(int sign);                 // 0x0044e980
-  void AddToEffectsMask(cSPVector3_s005b_4170 pos, bool flag);   // 0x00448690
+  void AddToEffectsMask(cSPVector3 pos, bool flag);   // 0x00448690
   void F3cad0();                                  // 0x0043cad0
 };
 }

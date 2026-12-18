@@ -36,6 +36,7 @@
 #include "cSPVector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void CalcAtmosphereZH(int, float const*, int, void*);  // 0x00796420
 struct Node00d0c930;
@@ -384,7 +385,6 @@ void* __cdecl EastlAlloc8(uint32_t n, uint32_t align, int a, const char* name, i
 void* __cdecl EastlAlloc6(uint32_t n, const char* name, int a, int b, const char* file, int line);
 void  __cdecl EastlFree(void* p); // 0x00f47380
 struct Vector4 { float f[4]; };
-struct cSPVector3_s0070_70d0 { float x, y, z; };
 Vector4* CopyVec4(Vector4* first, Vector4* last, Vector4* result);
 Vector4* CopyBackVec4(Vector4* first, Vector4* last, Vector4* resultEnd);
 Vector4* UninitCopyVec4(Vector4* first, Vector4* last, Vector4* result);
@@ -1260,7 +1260,6 @@ inline cSPVector3 Normalize(const cSPVector3& v)
 
 // ---- items of slice s0070c040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CellInfo { int x, y; };
-struct cSPVector3_s0070_c040 { float x, y, z; };
 struct FixedCellVector {
     CellInfo* mpBegin;      // +0x00
     CellInfo* mpEnd;        // +0x04
@@ -1274,7 +1273,7 @@ struct cLocalLightCellInit {
     bool mGlobal;            // +0x00
     bool mInUse;             // +0x01
     short mType;             // +0x02
-    cSPVector3_s0070_c040 mColour; // +0x04
+    Vector3 mColour; // +0x04
     float mSize;             // +0x10
     uint8_t mPad14[0x0c];    // +0x14 (alignment padding before the 16-byte member)
     uint32_t mExtra[4];      // +0x20

@@ -63,7 +63,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?SetItem@PaletteEditor@@QAE_NPAUItemBase@@@Z  004145c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?AddEntry@PaletteEditor@@QAE_NPAUDefRef@@PAUExtraInfo@@PAUIRefCounted_s0041_45c0@@@Z  004147b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?GetField78@EditorObject@@QAEHXZ  00414e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?CellBounds@BoundsSampler@@QAEXIAAUVector3_s0041_4e30@@0@Z  004154b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?CellBounds@BoundsSampler@@QAEXIAAUcSPVector3@@0@Z  004154b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Get@PropertyListCache@@QAEPAUPropertyList_s0041_4e30@@II@Z  00415660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?FindModelKey@ConfigManager_s0041_4e30@@QAE_NIIPAUResourceKey_s0041_4e30@@@Z  00415730  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?HasHandler@EditorPanel@@QAE_NPAUResourceKey_s0041_6180@@H@Z  00416180  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -110,8 +110,8 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ??0BakeSpritesResource@@QAE@XZ  004301e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??_GBakeSpritesResource@@UAEPAXI@Z  004302f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?f@CEditorResourceThunk@SP@@UAEHPAX@Z  00561150  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?Query@BoundsLibrary@@QAE_NIIPAMHPAUVector3_s0041_4e30@@1@Z  00414e30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?Collect@BoundsSampler@@QAEXIHPAUVector3_s0041_4e30@@0@Z  00415310  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Query@BoundsLibrary@@QAE_NIIPAMHPAUcSPVector3@@1@Z  00414e30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Collect@BoundsSampler@@QAEXIHPAUcSPVector3@@0@Z  00415310  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Shutdown@Baker_s0040_5000@@QAEXXZ  004055b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?CellRange@BoundsSampler@@QAEPAUIntPair@@PAU2@HHMPAM@Z  00415230  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Initialize@cBaker@@UAE_NXZ  00403af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -134,7 +134,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?Copy@KeyCopier@@QAE_NPBUResourceKey_s0040_a9c0@@0@Z  0040a9c0  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?OnFrame@EditorHost2@@QAE_NH@Z  00410f90  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Rebuild@Owner@@QAEXXZ  004124b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?Init@BoundsSampler@@QAEXPAUBoundsHeader@@PAMHPAUVector3_s0041_4e30@@2@Z  00415030  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Init@BoundsSampler@@QAEXPAUBoundsHeader@@PAMHPAUcSPVector3@@2@Z  00415030  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?ExportResources@@YAXPAUKeyVec_s0041_7210@@PB_W1PAUHandler@@2_N@Z  00417210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?UpdateModels@Updater@@QAE_NPAURequestState@@@Z  00419780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Bake@Part_s0041_a0c0@@QAE_NH@Z  0041a0c0  /Od /Ob1 /MD /Gy /TP /GS- /Isrc/game/include

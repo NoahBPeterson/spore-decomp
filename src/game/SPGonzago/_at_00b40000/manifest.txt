@@ -36,7 +36,7 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?scalarDtor@hkRefObject@@QAEPAXH@Z  00b4f7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4f7f0@@YAXXZ  00b4f7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ??0Outer@@QAE@ABUKey3@@ABUInner@@@Z  00b4f830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4fae0@@YGPAULinkNode@@PAU1@PBUKey3@@H@Z  00b4fae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?DoFindNode@TblA@@QAEPAUNodeA@@PAU2@PBXI@Z  00b4fae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4d540@@YIPAXPAD@Z  00b4d540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4f660@@YAHPAXMHH@Z  00b4f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4c730@@YAXPAX@Z  00b4c730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -51,3 +51,6 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FindOrInsert@PairVec@@QAEAAHABH@Z  00b4b7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FindOrInsert@PairFloatVec@@QAEAAMABH@Z  00b4b880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?init@B4B1D0@@QAEHPAX0@Z  00b4b1d0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?GetFlag@cObj452xx@@QAE_NPAX@Z  00b45480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?InitCopy@cVec3c@@QAEPAXPBU1@@Z  00b45c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4bc20@@YAXPAD0PAM1MM@Z  00b4bc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

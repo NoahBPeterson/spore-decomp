@@ -68,3 +68,7 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Assign@cIntVector@@QAEPAU1@PAU1@@Z  00d3c970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d47020@@YIPAUTrigVec@@PAU1@PAX0@Z  00d47020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?fixed_hash_map@@YIPAXPAUHashMapC@@PAX11@Z  00d46610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d38c00@@YAXPAUPair_d38c00@@0@Z  00d38c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?QuickSort@@YAXPAUSortEntry@@00USortCompare@@@Z  00d3b620  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3bea0@@YAXXZ  00d3bea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3c3b0@@YAXXZ  00d3c3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -43,8 +43,15 @@ struct Self {
     bool Get(void** out);
 };
 struct RBNode { RBNode* left; RBNode* right; char pad[0x1c - 8]; Releasable* mgr; };
+struct RBIterator {
+    RBNode* mpNode;
+    RBIterator(RBNode* node) : mpNode(node) {}
+};
 struct RBTree {
-    char pad[0x18];
+    RBNode* begin;
+    RBNode* anchor[4];
+    unsigned int size;
+    RBIterator Erase(RBIterator position);
     RBNode* freeList;    // 0x18
     char pad2[4];        // 0x1c
     RBNode* poolBegin;   // 0x20
@@ -343,9 +350,25 @@ AsyncReqView_6ae510::AsyncReqView_6ae510(const AsyncJobRef_6ae510& job)
 {
 }
 
+void RBTreeErase(RBNode* node, RBNode** anchor); // 0x00921880
+
 // @ 0x006ae590
-void FUN_006ae590()
-{}
+RBIterator RBTree::Erase(RBIterator position)
+{
+    --size;
+    RBNode* node = position.mpNode;
+    position.mpNode = static_cast<RBNode*>(F_921580(node));
+    RBTreeErase(node, anchor);
+    if (node->mgr)
+        node->mgr->Release();
+    if (node >= poolBegin && node < poolEnd) {
+        node->left = freeList;
+        freeList = node;
+    } else {
+        operator delete[](node);
+    }
+    return position;
+}
 
 // @ 0x006ae600
 void RBTree::DoNukeSubtree(RBNode* n)

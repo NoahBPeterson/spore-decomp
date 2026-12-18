@@ -18,6 +18,7 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 namespace rw { namespace graphics { class Raster; } }
 namespace SP {
@@ -565,11 +566,10 @@ public:
 }
 using rw::graphics::CompiledState_s00fa_f4e0;
 using rw::graphics::RasterState;
-struct cSPVector2_s00fa_f4e0 { float x, y; };
 struct cRibbonFaceVertex           // 0x14
 {
-    cSPVector2_s00fa_f4e0 mPos;               // +0x00
-    cSPVector2_s00fa_f4e0 mTC;                // +0x08
+    Vector2 mPos;               // +0x00
+    Vector2 mTC;                // +0x08
     float      mAlpha;             // +0x10
 };
 struct cRibbonFacePoly
@@ -630,7 +630,7 @@ public:
 unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);
 extern "C" int* CubemapState() throw(...);                                                    // 0x00f48a60
 cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly,
-                                        const cSPVector2_s00fa_f4e0& facePos);      // 0x00fafb50
+                                        const Vector2& facePos);      // 0x00fafb50
 char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2,
                   float v);                                             // 0x00faf920
 // ---- items of slice s00faf4e0 end
@@ -1383,7 +1383,7 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
 }
 
 // @ 0x00fafb50
-cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly, const cSPVector2_s00fa_f4e0& facePos)
+cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly, const Vector2& facePos)
 {
     float f13 = (facePos.x - poly.mPatch[0].mPos.x) /
                 (poly.mPatch[1].mPos.x - poly.mPatch[0].mPos.x);

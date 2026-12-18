@@ -584,19 +584,39 @@ struct RBTreeIterator {
 };
 RBNode* __cdecl RBTreeIncrement(RBNode* node);                         // 0x921580
 struct RBTree;
-RBTreeIterator __cdecl RBTreeFind(RBTree* tree, const uint32_t* key);  // 0xe5c780
-struct RBTree {
-    void*   mHeader;                                                   // +0x78
-    RBNode* mEndNode;                                                  // +0x7c
-    RBNode* mRoot;                                                     // +0x80
-    void  find(RBNode** out, const uint32_t* key);            // 0xe5c780
+struct RBAnchor {
+    RBNode*  mpRight;                                                  // +0x00
+    RBNode*  mpLeft;                                                   // +0x04
+    RBNode*  mpParent;                                                 // +0x08
+    uint32_t mColor;                                                   // +0x0c
 };
-
-inline RBTreeIterator __cdecl RBTreeFind(RBTree* tree, const uint32_t* key)
+struct RBTree {                                                        // eastl::map<uint32_t, ...> at +0x78
+    uint32_t mCompare;                                                 // +0x78
+    RBAnchor mAnchor;                                                  // +0x7c
+    uint32_t mnSize;                                                   // +0x8c
+    uint32_t mAllocator;                                               // +0x90
+    void find(RBNode** out, const uint32_t& key);                      // 0xe5c780, body below
+    RBNode* end() { return (RBNode*)&mAnchor; }
+};
+// eastl rbtree find (0x00e5c780, matched source in match/slices/s00e5c250): its body is visible so cl knows
+// it touches only *out, and SetPrimaryPopulationGroupId reuses the dead id home for the result.
+__declspec(noinline) void RBTree::find(RBNode** out, const uint32_t& key)
 {
-    RBTreeIterator it;
-    tree->find(&it.mNode, key);
-    return it;
+    RBAnchor* anchor = &mAnchor;
+    RBAnchor* n = (RBAnchor*)mAnchor.mpParent;
+    RBAnchor* lower = anchor;
+    while (n) {
+        if (((uint32_t*)n)[4] >= key) {
+            lower = n;
+            n = (RBAnchor*)n->mpLeft;
+        } else {
+            n = (RBAnchor*)n->mpRight;
+        }
+    }
+    if (lower != anchor && *(const volatile uint32_t*)&key >= ((uint32_t*)lower)[4])
+        *out = (RBNode*)lower;
+    else
+        *out = (RBNode*)anchor;
 }
 class cSPUIPropertyLayout_s00e2_9c80 {
 public:
@@ -622,7 +642,6 @@ public:
     bool mFlag44;                                                      // +0x44
     uint8_t mPad45[0x33];                                              // +0x45
     RBTree mTree;                                                      // +0x78
-    uint8_t mPad84[0x10];                                              // +0x84
     uint32_t mCounter94;                                               // +0x94
     uint32_t mValue98;                                                 // +0x98
     uint32_t mKey9c;                                                   // +0x9c
@@ -865,6 +884,7 @@ struct WStr_s00e2_b9d0
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
+    int      mAllocator;   // +0x0c (empty eastl::allocator slot)
 };
 }
 namespace civroll {
@@ -1066,12 +1086,12 @@ void cSPUIRolloverCivCityHall::calculate_layout()
 bool cSPUIRolloverCivCityHall::SetPrimaryPopulationGroupId(uint32_t id)
 {
     mKey9c = id;
-    RBTreeIterator found = RBTreeFind(&mTree, &mKey9c);
-    if (found != mTree.mEndNode) {
-        RBTreeIterator node = found;
-        node->mField1c = 0;
-        mValue98 = node->mField20;
-        for (node.mNode = mTree.mRoot; node != mTree.mEndNode; node.mNode = RBTreeIncrement(node.mNode)) {
+    RBNode* found;
+    mTree.find(&found, mKey9c);
+    if (found != mTree.end()) {
+        found->mField1c = 0;
+        mValue98 = found->mField20;
+        for (RBNode* node = mTree.mAnchor.mpLeft; node != mTree.end(); node = RBTreeIncrement(node)) {
             if (node != found) {
                 node->mField1c = ++mCounter94;
                 break;
@@ -1219,7 +1239,6 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
 
     SetNumberString((long long)fabs((double)(value * 100.0f)), number, 0x40);
 
-    Variant_s00e2_b9d0 var;
     WStr_s00e2_b9d0 text;
     text.mpBegin = 0;
     text.mpEnd = 0;
@@ -1249,12 +1268,15 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
         child->SetColor(0xffff0000);
     }
 
-    var.mFlags = 0;
-    var.mTypeId = 0;
-    var.Set(0x13, 9, &text, 0x10, 1);
-    layout->SetProp(id, &var, 1, 0);
-    if (var.mFlags & 4)
-        ((EA::Variant*)&var)->Destruct(0);
+    {
+        Variant_s00e2_b9d0 var;
+        var.mFlags = 0;
+        var.mTypeId = 0;
+        var.Set(0x13, 9, &text, 0x10, 1);
+        layout->SetProp(id, &var, 1, 0);
+        if (var.mFlags & 4)
+            ((EA::Variant*)&var)->Destruct(0);
+    }
     WStr_Free(text);
 }
 }  // namespace civroll

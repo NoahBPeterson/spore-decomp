@@ -8,7 +8,7 @@
 #define GAME_RW_MATH_FPU_VECTORTEMPLATES_H
 namespace rw { namespace math { namespace fpu {
 template <class T, int Aligned> class Vector2Template { public: T x, y; };
-template <class T, int Aligned> class Vector3Template { public: T x, y, z; };
+template <class T, int Aligned> class Vector3Template { public: T x, y, z; T& operator[](int i) { return (&x)[i]; } const T& operator[](int i) const { return (&x)[i]; } };
 template <class T, int Aligned> class Vector4Template { public: T x, y, z, w; };
 template <class T, int Aligned> class Matrix33Template {
 public:

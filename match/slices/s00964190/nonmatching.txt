@@ -1,2 +1,1 @@
 00964c90 504 complete; painter pointer is CSE'd into edi across calls in ours (original reloads it), locals/frame differ
-00964f10 344 complete; remaining diffs are float constant load order, temp-slot layout of the max() reference temporaries, and x87 spill schedule; difftest WEAK (391 valid, no mismatch, 32% cov; inputs reaching the CRT _decode_pointer import are discarded)

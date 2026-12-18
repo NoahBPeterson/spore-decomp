@@ -47,6 +47,7 @@ using SP::cSPPlayModeAnimLoadInfo;
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 #include "SP/Audio/cCityMusicNoteEditor.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct ResourceKey;
 struct cSPPlayModeAnimation_s0062_e7e0 {  // defined in SPEditors/SPPlayModeAnimation.cpp
@@ -745,9 +746,8 @@ Quaternion* __stdcall w_624e40(Quaternion* out, const Vector3* a, const Vector3*
 }
 
 // @ 0x0062ca80
-struct Vec3_s0062_ca80 { float x, y, z; };
 struct PtrVec_s0062_ca80 { char** mpBegin; char** mpEnd; };
-struct Placed_s0062_ca80 { char pad[0xc]; Vec3_s0062_ca80 mPos; };
+struct Placed_s0062_ca80 { char pad[0xc]; RwVector3 mPos; };
 void __fastcall FUN_0062ca80(void* self)
 {
   char* s = (char*)self;
@@ -758,7 +758,7 @@ void __fastcall FUN_0062ca80(void* self)
     char* c = (*(PtrVec_s0062_ca80*)(*(char**)(s + 0x14) + 0x7c)).mpBegin[i];
     if (c == s) continue;
     Placed_s0062_ca80* e = *(Placed_s0062_ca80**)(*(char**)(c + 8) + 0x180);
-    Vec3_s0062_ca80 pos = e->mPos;
+    RwVector3 pos = e->mPos;
     float r = *(float*)(c + 0x20) + *(float*)(s + 0x20);
     ((cSPCasual_Path*)*(void**)(s + 0x18))->BlockCircle(pos.x, pos.y, r, 1);
   }

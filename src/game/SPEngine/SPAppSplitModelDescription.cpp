@@ -605,12 +605,6 @@ void cSplitModelKernelRadiusCommand::Execute(EA::ArgScript::cArguments& args)
     mState->mDesc.mData.SetRadius(value, variation);
 }
 
-inline cSPVector3::cSPVector3(rw::math::fpu::Vector3Template<float, 0> const& v)
-{
-    x = v.x;
-    y = v.y;
-    z = v.z;
-}
 
 // @ 0x007e0bc0
 void cSplitModelKernelNormalCommand::Execute(EA::ArgScript::cArguments& args)

@@ -296,6 +296,12 @@ void ExceptionHandler::SetReportDirectory(wchar_t* dir)
     EnsureTrailingPathSeparator((unsigned short*)mDir, -1);
 }
 
+// GetComputerNameHelper (0x0091ed40) cleans 8 bytes like a thiscall; the call
+// site loads the report writer into ecx first, so it is called as a member here.
+struct ReportWriterView_91e080 {
+    int GetComputerName(char* buf, unsigned int n);  // 0x0091ed40
+};
+
 // @ 0x0091e080
 int ExceptionHandlerWin32::GetReportFilePath(char* buf, unsigned n, int type)
 {
@@ -305,13 +311,13 @@ int ExceptionHandlerWin32::GetReportFilePath(char* buf, unsigned n, int type)
     char datebuf[64];
     char ext[16];
     EA::Text::StrncpyUTF8ToUTF16(dir, 0x100, mpOwner->mDir, -1);
-    GetComputerNameHelper(names, 0x80);
+    dir[sizeof(dir) - 1] = 0;
+    ((ReportWriterView_91e080*)mpReportWriter)->GetComputerName(names, 0x80);
     ((EA::Debug::ReportWriter*)mpReportWriter)->GetTimeString(timebuf, 0x40, (tm const*)mTime);
     ((EA::Debug::ReportWriter*)mpReportWriter)->GetDateString(datebuf, 0x40, (tm const*)mTime);
     const char* fmt;
     if (type == 1) {
-        *(unsigned*)ext = 0x6d646d2e;      // ".mdm"
-        *(unsigned short*)(ext + 4) = 0x70; // "p"
+        memcpy(ext, ".mdmp", 6);
         fmt = "%s%s %s %s %s minidump%s";
     } else {
         mpReportWriter->r01(ext, 0x10);
@@ -319,9 +325,7 @@ int ExceptionHandlerWin32::GetReportFilePath(char* buf, unsigned n, int type)
     }
     _snprintf(buf, n, fmt, dir, mBaseReportName, names, datebuf, timebuf, ext);
     buf[n - 1] = 0;
-    char* p = buf + 1;
-    while (*buf++) ;
-    return (int)(buf - p);
+    return (int)strlen(buf);
 }
 
 // @ 0x0091e190

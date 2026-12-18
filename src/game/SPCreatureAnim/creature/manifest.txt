@@ -60,3 +60,5 @@
 ../src/game/SPCreatureAnim/creature.cpp  ??0creature_instance_data@@QAE@XZ  009c56c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??0creature_static_data_s009c_1f60@nSPCreatureAnim@@QAE@XZ  009c1f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??0FixedHashMap_009c1630@@QAE@II@Z  009c1630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?Walk@WiggleAnim@@QAEXXZ  009bfa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?Recompute@WiggleAnim@@QAEXXZ  009bf860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

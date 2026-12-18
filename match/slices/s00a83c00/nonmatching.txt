@@ -1,2 +1,1 @@
-00a84330  274  complete; cVisualEffect::Shutdown, size 242 vs 301 (reference expands the rec loop's element-count divides inline, mine hoists them); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv FAIL (5/151 valid, memory pool differs, downstream of the unresolved vector destroy helper)
 00a84a80  486  complete; cVisualEffectDescription::ResizeDescRecs, size 486 vs 539; reference inlines the 0x84 element move/construct helpers differently; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (original reads ecx at entry; custom register ABI)

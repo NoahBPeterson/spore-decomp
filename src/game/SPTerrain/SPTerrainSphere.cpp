@@ -46,6 +46,8 @@ using SP::cDirectPropertyList;
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 using EA::Audio::Allocator;
 using EA::Variant;
@@ -1250,12 +1252,7 @@ namespace ResourceMan {
 }
 }
 typedef EA::ResourceMan::Key_s00fa_9d20 Key_s00fa_9d20;
-struct Vector3_s00fa_9d20 {
-    float x, y, z;
-    Vector3_s00fa_9d20() {}
-    Vector3_s00fa_9d20(const Vector3_s00fa_9d20& v) { x = v.x; y = v.y; z = v.z; }
-};
-struct Matrix3I { Vector3_s00fa_9d20 row0, row1, row2; };
+struct Matrix3I { cSPVector3 row0, row1, row2; };
 struct cSPTransform_s00fa_9d20 {
     uint16_t mFlags, mModCount;
     float mTx, mTy, mTz, mScale;
@@ -1289,7 +1286,7 @@ struct PropListRef {                        // intrusive ref holder
     PropList** AsPP() { if (p) { PropList* o = p; p = 0; o->Release(); } return &p; }
 };
 PropMgr* PropertyManager();                                                 // 0x0067de30
-bool GetPropertyAsVector3(PropList* l, uint32_t id, Vector3_s00fa_9d20& out);          // 0x006a1110
+bool GetPropertyAsVector3(PropList* l, uint32_t id, cSPVector3& out);          // 0x006a1110
 bool GetPropertyAsVector2(PropList* l, uint32_t id, Vector2& out);          // 0x006a10c0
 struct AppProperties { bool GetDescription(uint32_t id); };                  // 0x006a25a0
 extern AppProperties* sAppProperties_s00fa_9d20;                                        // 0x015fd918
@@ -1305,9 +1302,9 @@ struct cRelevel {
     {
         mTransform.mFlags = t.mFlags; mTransform.mModCount = t.mModCount;
         mTransform.mTx = t.mTx; mTransform.mTy = t.mTy; mTransform.mTz = t.mTz; mTransform.mScale = t.mScale;
-        mTransform.mRot.row0 = Vector3_s00fa_9d20(t.mRot.row0);
-        mTransform.mRot.row1 = Vector3_s00fa_9d20(t.mRot.row1);
-        mTransform.mRot.row2 = Vector3_s00fa_9d20(t.mRot.row2);
+        mTransform.mRot.row0 = cSPVector3(t.mRot.row0);
+        mTransform.mRot.row1 = cSPVector3(t.mRot.row1);
+        mTransform.mRot.row2 = cSPVector3(t.mRot.row2);
         mKey = k;
         mFlagsAndBits = 0;
         mExtra = MakeRelevelExtra(&t, &k);
@@ -1394,17 +1391,12 @@ namespace ResourceMan {
 }
 typedef EA::ResourceMan::Key_s00fa_a5c0 Key_s00fa_a5c0;
 struct Allocator_s00fa_a5c0 { const char* mpName; };
-struct Vector3_s00fa_a5c0 {
-    float x, y, z;
-    Vector3_s00fa_a5c0() {}
-    Vector3_s00fa_a5c0(const Vector3_s00fa_a5c0& v) { x = v.x; y = v.y; z = v.z; }
-};
 struct Matrix3 {
-    Vector3_s00fa_a5c0 row0, row1, row2;
+    cSPVector3 row0, row1, row2;
     Matrix3() {}
     Matrix3& Assign(const Matrix3& m);          // 0x0041cb40
 };
-struct Matrix3I_s00fa_a5c0 { Vector3_s00fa_a5c0 row0, row1, row2; };
+struct Matrix3I_s00fa_a5c0 { cSPVector3 row0, row1, row2; };
 struct cSPTransformI {                              // transform as copied by the +0x770/+0x784 loops
     uint16_t mFlags, mModCount;
     float mTx, mTy, mTz, mScale;
@@ -1423,9 +1415,9 @@ struct cSPTransform_s00fa_a5c0 {
     __forceinline cSPTransform_s00fa_a5c0(const cSPTransformI& o) {
         mFlags = o.mFlags; mModCount = o.mModCount;
         mTx = o.mTx; mTy = o.mTy; mTz = o.mTz; mScale = o.mScale;
-        mRot.row0 = Vector3_s00fa_a5c0(o.mRot.row0);
-        mRot.row1 = Vector3_s00fa_a5c0(o.mRot.row1);
-        mRot.row2 = Vector3_s00fa_a5c0(o.mRot.row2);
+        mRot.row0 = cSPVector3(o.mRot.row0);
+        mRot.row1 = cSPVector3(o.mRot.row1);
+        mRot.row2 = cSPVector3(o.mRot.row2);
     }
 };
 struct cRelevelI {                                  // same record as cRelevel, other transform flavour
@@ -1806,17 +1798,11 @@ struct cSPVector2_s00fa_b2b0
     cSPVector2_s00fa_b2b0& operator=(const cSPVector2_s00fa_b2b0& v) { x = v.x; y = v.y; return *this; }
 };
 struct cSPTexCoord { float u, v; };
-struct cSPVector3_s00fa_b2b0
-{
-    float x, y, z;
-    cSPVector3_s00fa_b2b0() {}
-    cSPVector3_s00fa_b2b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
 struct cCubeMapCoord_s00fa_b2b0 { cSPVector2_s00fa_b2b0 uv; int face; };
 namespace SP {
 struct cBrushVertex             // 0x1c (dev PDB)
 {
-    cSPVector3_s00fa_b2b0 mPosition;
+    cSPVector3 mPosition;
     cSPTexCoord mUV;
     float      mIntensity;
     float      mSize;
@@ -1872,16 +1858,16 @@ struct cRibbonPolyList
 };
 }
 namespace SP {
-void ClipBrushPoly(cBrushVertex* verts, int* numVerts, const cSPVector3_s00fa_b2b0* plane);
+void ClipBrushPoly(cBrushVertex* verts, int* numVerts, const cSPVector3* plane);
 }
 namespace SP {
-extern cSPVector3_s00fa_b2b0 gCubeFacePlanes[6][4];   // 0x016d6fa8: 4 edge planes per cube face
+extern cSPVector3 gCubeFacePlanes[6][4];   // 0x016d6fa8: 4 edge planes per cube face
 }
 namespace SP {
 extern uint8_t    gCubeFaceAxes[3][4];     // 0x01490418: {0,1,2}, {2,0,1}, {1,2,0}
 }
 namespace SP {
-static __forceinline cCubeMapCoord_s00fa_b2b0 ToCubeMapCoord(const cSPVector3_s00fa_b2b0& p)
+static __forceinline cCubeMapCoord_s00fa_b2b0 ToCubeMapCoord(const cSPVector3& p)
 {
     cCubeMapCoord_s00fa_b2b0 c;
     float x = p.x;
@@ -1912,11 +1898,11 @@ static __forceinline cCubeMapCoord_s00fa_b2b0 ToCubeMapCoord(const cSPVector3_s0
 }
 }
 namespace SP {
-static __forceinline cSPVector3_s00fa_b2b0 Normalized(const cSPVector3_s00fa_b2b0& v)
+static __forceinline cSPVector3 Normalized(const cSPVector3& v)
 {
     float x = v.x;
     float inv = 1.0f / sqrtf(x * x + v.y * v.y + v.z * v.z);
-    return cSPVector3_s00fa_b2b0(inv * x, v.y * inv, inv * v.z);
+    return cSPVector3(inv * x, v.y * inv, inv * v.z);
 }
 }
 // ---- items of slice s00fab2b0 end
@@ -2637,16 +2623,14 @@ struct cTS143 {
 
 // ---- items of slice s00f9d080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vector2_s00f9_d080 { float x, y; };
 }
 namespace SP {
-struct Vector3_s00f9_d080 { float x, y, z; };
 }
 namespace SP {
 struct Quaternion { float x, y, z, w; };
 }
 namespace SP {
-struct Matrix33_s00f9_d080 { Vector3_s00f9_d080 xAxis, yAxis, zAxis; };   // 9 floats
+struct Matrix33_s00f9_d080 { Vector3 xAxis, yAxis, zAxis; };   // 9 floats
 }
 namespace SP {
 Matrix33_s00f9_d080&   Matrix3FromQuaternion(Matrix33_s00f9_d080& out, const Quaternion& q);                // 0x0059c190
@@ -2688,7 +2672,7 @@ namespace SP {
 class cTerrainEditor {
  public:
   float GetRandom01();                                                                 // 0x00f678d0
-  void  BuildDecal(const Vector3_s00f9_d080* pos, const Quaternion* orient, float size, void* decal,
+  void  BuildDecal(const Vector3* pos, const Quaternion* orient, float size, void* decal,
                    void* target, void* arg6, uint32_t arg7, uint32_t arg8, void* rects,
                    uint32_t arg10);                                                    // 0x00f6c940
 };
@@ -2698,7 +2682,7 @@ cTerrainEditor* TerrainEditor();                                                
 }
 namespace SP {
 class cTerrainMapSet_s00f9_d080 { public:
-  float GetHeightAt(const Vector3_s00f9_d080& v) const;                                           // 0x00f927c0
+  float GetHeightAt(const Vector3& v) const;                                           // 0x00f927c0
 };
 }
 namespace SP {
@@ -2772,11 +2756,11 @@ virtual void v60();
   char  pad30[0x928 - 0x30];
   void* mpScatterRaster;                                                               // +0x928
 
-  Quaternion BuildSurfaceNormalOrientation(const Vector3_s00f9_d080& pos, const Quaternion& baseQuat,
+  Quaternion BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat,
                                            float pitch) const;
-  void DrawFootprint(void* xform, float z, void* img, const Vector2_s00f9_d080* off, bool flag,
+  void DrawFootprint(void* xform, float z, void* img, const RwVector2* off, bool flag,
                      void* faceBoxes, void* a3);
-  void UpdateScatterTexture(int face, void* raster, const Vector3_s00f9_d080& dir, void* stats);  // 0x00f9d9b0 (SP::cTerrainSphere::UpdateScatterTexture)
+  void UpdateScatterTexture(int face, void* raster, const Vector3& dir, void* stats);  // 0x00f9d9b0 (SP::cTerrainSphere::UpdateScatterTexture)
 };
 }
 // ---- items of slice s00f9d080 end
@@ -3150,7 +3134,6 @@ struct cTerrainSphere7 {
     void UpdateScatterTexture(int face, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg);   // 0x00f9d9b0
     void UpdateScatter(cScatterViewer* pViewer, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg);
 };
-struct cSPVector3_s00f9_df20 { float x, y, z; };
 struct cTerrainEditorObj {
     void FUN_00f67560();                                            // 0x00f67560
 };
@@ -3172,7 +3155,7 @@ virtual void V1c();
     virtual void V20();
     virtual bool V24(uint32_t id, cProperty** ppOut);               // +0x24
 };
-bool __cdecl GetPropertyAsVector3(const cPropertyList_s00f9_df20* pList, uint32_t id, cSPVector3_s00f9_df20* pOut);   // 0x006a1110
+bool __cdecl GetPropertyAsVector3(const cPropertyList_s00f9_df20* pList, uint32_t id, Vector3* pOut);   // 0x006a1110
 struct cTerraformParams {
     uint8_t pad00[0x50];
     float   mValues[2];                                             // +0x50
@@ -4205,6 +4188,8 @@ struct ResponseCurve {
     Rec20_s00fa_86c0* mpCapacity;      // +0x08
     Allocator_s00fa_86c0 mAlloc;       // +0x0c
     void DoAssign(const Rec20_s00fa_86c0* first, const Rec20_s00fa_86c0* last, const void* owner);  // 0x00fa26e0
+    struct AssignTag {};
+    void DoAssignTagged(const Rec20_s00fa_86c0* first, const Rec20_s00fa_86c0* last, AssignTag tag);  // 0x00fa26e0 (eastl's tag form)
     ResponseCurve& Assign(const ResponseCurve& other);                        // 0x00fa90e0
 };
 // ---- items of slice s00fa86c0 end
@@ -4412,17 +4397,11 @@ struct cSPVector2_s00fa_bd60
     float x, y;
     cSPVector2_s00fa_bd60& operator=(const cSPVector2_s00fa_bd60& v) { x = v.x; y = v.y; return *this; }
 };
-struct cSPVector3_s00fa_bd60
-{
-    float x, y, z;
-    cSPVector3_s00fa_bd60() {}
-    cSPVector3_s00fa_bd60(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
 struct cCubeMapCoord_s00fa_bd60 { cSPVector2_s00fa_bd60 uv; int face; };
 namespace SP {
 struct cBrushVertex_s00fa_bd60             // 0x1c (dev PDB)
 {
-    cSPVector3_s00fa_bd60 mPosition;
+    cSPVector3 mPosition;
     cSPTexCoord mUV;
     float      mIntensity;
     float      mSize;
@@ -4470,12 +4449,12 @@ struct cRibbonPolyList_s00fa_bd60
 };
 }
 namespace SP {
-void ClipBrushPoly(cBrushVertex_s00fa_bd60* verts, int* numVerts, const cSPVector3_s00fa_bd60* plane);   // 0x00fc2c70
+void ClipBrushPoly(cBrushVertex_s00fa_bd60* verts, int* numVerts, const cSPVector3* plane);   // 0x00fc2c70
 }
 namespace SP {
 }
 namespace SP {
-static __forceinline cCubeMapCoord_s00fa_bd60 ToCubeMapCoord_s00fa_bd60(const cSPVector3_s00fa_bd60& p)
+static __forceinline cCubeMapCoord_s00fa_bd60 ToCubeMapCoord_s00fa_bd60(const cSPVector3& p)
 {
     cCubeMapCoord_s00fa_bd60 c;
     float x = p.x;
@@ -4506,11 +4485,11 @@ static __forceinline cCubeMapCoord_s00fa_bd60 ToCubeMapCoord_s00fa_bd60(const cS
 }
 }
 namespace SP {
-static __forceinline cSPVector3_s00fa_bd60 Normalized_s00fa_bd60(const cSPVector3_s00fa_bd60& v)
+static __forceinline cSPVector3 Normalized_s00fa_bd60(const cSPVector3& v)
 {
     float x = v.x;
     float inv = 1.0f / sqrtf(x * x + v.y * v.y + v.z * v.z);
-    return cSPVector3_s00fa_bd60(inv * x, v.y * inv, inv * v.z);
+    return cSPVector3(inv * x, v.y * inv, inv * v.z);
 }
 }
 namespace SP {
@@ -5699,27 +5678,25 @@ void FUN_00f9aee0(float* p, unsigned int n, const float* src)
         ::new ((void*)d) S(*s);
 }
 
+void __cdecl FUN_00f96eb0(SortRec16* first, int topPosition, int position, SortRec16 value, SortLess16 compare); // 0x00f96eb0 eastl::promote_heap
 // @ 0x00f9af30
-void __cdecl FUN_00f9af30(int base, int a, int n, int i, void* p5, void* p6, void* p7, void* p8, void* p9)
+void __cdecl FUN_00f9af30(SortRec16* first, int topPosition, int heapSize, int position, SortRec16 value, SortLess16 compare)
 {
-    SortRec16* recs = (SortRec16*)base;
-    int child;
-    for (;;) {
-        int l = i * 2;
-        child = l + 2;
-        if (n <= child)
-            break;
-        if (recs[child].key < recs[child - 1].key)
-            child = l + 1;
-        recs[i] = recs[child];
-        i = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == n) {
-        recs[i] = recs[child - 1];
-        i = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00f96eb0(base, a, i, p5, p6, p7, p8, p9);
+    FUN_00f96eb0(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00f9aff0
 RefPair* FUN_00f9aff0(RefPair* first, RefPair* last, RefPair* dst)
@@ -6456,7 +6433,7 @@ Quat cTS143::BuildPitchedSurfaceOrientation(const Vec3* pos, const Quat* q, floa
 
 // @ 0x00f9d080
 namespace SP {
-Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector3_s00f9_d080& pos, const Quaternion& baseQuat, float pitch) const
+Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat, float pitch) const
 {
     Matrix33_s00f9_d080 mat;
     Matrix3FromQuaternion(mat, baseQuat);
@@ -6469,11 +6446,11 @@ Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector
     float py = h0 * (pos.y * invLen);
     float pz = (pos.z * invLen) * h0;
 
-    Vector3_s00f9_d080 A;
+    Vector3 A;
     A.x = mat.yAxis.x * pitch + px;
     A.y = mat.yAxis.y * pitch + py;
     A.z = mat.yAxis.z * pitch + pz;
-    Vector3_s00f9_d080 B;
+    Vector3 B;
     B.x = mat.xAxis.x * pitch + px;
     B.y = mat.xAxis.y * pitch + py;
     B.z = mat.xAxis.z * pitch + pz;
@@ -6530,7 +6507,7 @@ Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector
 
 // @ 0x00f9d5c0
 namespace SP {
-void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, const Vector2_s00f9_d080* off, bool flag, void* faceBoxes, void* a3)
+void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, const RwVector2* off, bool flag, void* faceBoxes, void* a3)
 {
     cSPTransform* xf = (cSPTransform*)xform;
     // image resource holder (0x78 bytes): [0]=refcount/type, [4]=no-image flag, [8]=1.0f
@@ -6614,7 +6591,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
     QuaternionFromMatrix33(&q, *(Matrix33_s00f9_d080*)&xf->mRotation, 0.0f);
 
     cTerrainEditor* ed = TerrainEditor();
-    ed->BuildDecal((const Vector3_s00f9_d080*)&xf->mTranslation, &q, size, imageRes, target, a3, 0, 0,
+    ed->BuildDecal((const Vector3*)&xf->mTranslation, &q, size, imageRes, target, a3, 0, 0,
                    faceBoxes, 0);
     (void)z;
     (void)height;
@@ -6623,7 +6600,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
 
 // @ 0x00f9d9b0
 namespace SP {
-void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, const Vector3_s00f9_d080& dir, void* stats)
+void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, const Vector3& dir, void* stats)
 {
     *(char*)((char*)raster + 0x12) = (char)face;
 
@@ -7033,7 +7010,7 @@ void cTerrainSphere8::RefreshTerraform()
     TerrainEditor_s00f9_df20()->FUN_00f67560();
     mpPlanet->BuildHeightHistogram();
 
-    cSPVector3_s00f9_df20 v;
+    Vector3 v;
     v.x = g_1471064;
     v.y = g_1471064;
     v.z = g_1471064;
@@ -9929,23 +9906,24 @@ void cTerrainSphere_s00fa_86c0::CollectFootprintTextures(TextureVec& vec)
 {
     TextureVec& out = vec;
     PropertyManager_s00fa_86c0* pm = SP::PropertyManager_s00fa_86c0();
+    PropRef prop;
     int numRelevel = (int)(mpRelevelEnd - mpRelevelBegin);
     unsigned count = (unsigned)(numRelevel + mExtraCount) * 3;
     out.clear();
     out.reserve(count);
-    PropRef prop;
 
     for (int i = 0; i < mExtraCount; ++i) {
         prop.reset();
-        cFootprintEntry* entry = mpExtra + i;
-        if (pm->GetProperty(entry->mKey, entry->mKey2, &prop.mpProperty))
+        if (pm->GetProperty(mpExtra[i].mKey, mpExtra[i].mKey2, &prop.mpProperty))
             RequestModelFootprint(prop.mpProperty, out);
     }
 
-    for (int i = 0; i < numRelevel; ++i) {
+    struct R { cRelevelEntry* b; cRelevelEntry* e; };
+    R* r = (R*)&mpRelevelBegin;
+    int n2 = (int)(r->e - r->b);
+    for (int i = 0; i < n2; ++i) {
         prop.reset();
-        cRelevelEntry* record = mpRelevelBegin + i;
-        if (pm->GetProperty(record->mPropertyKeyA, record->mPropertyKeyB, &prop.mpProperty))
+        if (pm->GetProperty(r->b[i].mPropertyKeyA, r->b[i].mPropertyKeyB, &prop.mpProperty))
             RequestModelFootprint(prop.mpProperty, out);
     }
 
@@ -9985,7 +9963,8 @@ ResponseCurve& ResponseCurve::Assign(const ResponseCurve& other)
         Rec20_s00fa_86c0* last = mpEnd;
         FUN_00951bf0_s00fa_86c0(last, mpEnd, first);
         mpEnd -= (last - first);
-        DoAssign(other.mpBegin, other.mpEnd, &other);
+        AssignTag tag;
+        DoAssignTagged(other.mpBegin, other.mpEnd, tag);
     }
     return *this;
 }
@@ -10334,7 +10313,7 @@ void cTerrainSphere_s00fa_9d20::SetDefinition(PropList* def)
         if (GetTyped(mpDefinition, 0x3ad556a, 10, prop))
             mCamOffsetY = *(const uint32_t*)prop->GetData();
 
-        Vector3_s00fa_9d20 v;
+        cSPVector3 v;
         if (GetPropertyAsVector3(mpDefinition, 0x3a23f98, v)) {
             if (!mpStateMgr->HasWaterSettings())
                 mpStateMgr->SetWaterSettings(v.z, v.y, 0);
@@ -10519,7 +10498,7 @@ void cQuadVec::Append()
 
 // @ 0x00fab2b0
 namespace SP {
-static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSPVector3_s00fa_b2b0* pos, const cSPTexCoord* tc, const float* alpha, const cRibbonPolyInfo* info)
+static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSPVector3* pos, const cSPTexCoord* tc, const float* alpha, const cRibbonPolyInfo* info)
 {
     cCubeMapCoord_s00fa_b2b0 c0 = ToCubeMapCoord(pos[0]);
     cCubeMapCoord_s00fa_b2b0 c1 = ToCubeMapCoord(pos[1]);
@@ -10709,7 +10688,7 @@ void cRibbonBuilder::BuildRibbon(int ribbonID, cRibbonPath* path)
             info.mTopV = runLen;
             info.mLengthV = sqrtf((dz * dz + dy * dy) + dx * dx);
             info.mRibbonID = ribbonID;
-            AddRibbonQuad((cRibbonPolyList*)lists, (const cSPVector3_s00fa_b2b0*)corners, tc, alpha, &info);
+            AddRibbonQuad((cRibbonPolyList*)lists, (const cSPVector3*)corners, tc, alpha, &info);
         }
         prevCx = cx; prevCy = cy; prevCz = cz;
         prevOx = ox; prevOy = oy; prevOz = oz;

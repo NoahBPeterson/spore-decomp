@@ -303,20 +303,13 @@ class cSPEditorModel_s004a_b690 : public cISPEditorNameProvider_s004a_b690, publ
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-struct Vector3T_s004a_c610 {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T_s004a_c610() {}
-    Vector3T_s004a_c610(const Vector3T_s004a_c610& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
 struct Matrix33T {                              // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T_s004a_c610 xAxis, yAxis, zAxis;
+    cSPVector3 xAxis, yAxis, zAxis;
 };
-Vector3T_s004a_c610 operator*(const Vector3T_s004a_c610& v, const Matrix33T& m);   // @ 0x41daf0
-Vector3T_s004a_c610 operator-(const Vector3T_s004a_c610& v);                       // @ 0x422020
-Vector3T_s004a_c610 operator+(const Vector3T_s004a_c610& a, const Vector3T_s004a_c610& b);    // @ 0x41dc10
-Vector3T_s004a_c610& operator+=(Vector3T_s004a_c610& a, const Vector3T_s004a_c610& b);        // @ 0x41ddb0
+cSPVector3 operator*(const cSPVector3& v, const Matrix33T& m);   // @ 0x41daf0
+cSPVector3 operator-(const cSPVector3& v);                       // @ 0x422020
+cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b);    // @ 0x41dc10
+cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b);        // @ 0x41ddb0
 template<class T> struct AutoRefCount {
     T* mpObject;
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
@@ -469,35 +462,24 @@ class cSPEditorModel_s004a_c610 { public:
 // ---- items of slice s004ac610 end
 
 // ---- items of slice s004ad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s004a_d550 {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T_s004a_d550() {}
-    Vector3T_s004a_d550(const Vector3T_s004a_d550& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
 struct Matrix33T_s004a_d550 {                              // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T_s004a_d550 xAxis, yAxis, zAxis;
+    cSPVector3 xAxis, yAxis, zAxis;
 };
 struct cSPMatrix3_s004a_d550 : Matrix33T_s004a_d550 {};
-struct cSPVector3_s004a_d550 : Vector3T_s004a_d550 {
-    cSPVector3_s004a_d550() {}
-    cSPVector3_s004a_d550(const Vector3T_s004a_d550& v) : Vector3T_s004a_d550(v) {}
-};
-Vector3T_s004a_d550& operator*=(Vector3T_s004a_d550& v, const float& s);           // 0x41dba0
+cSPVector3& operator*=(cSPVector3& v, const float& s);           // 0x41dba0
 struct cSPTransform_s004a_d550 {
     uint16_t mFlags;
     uint16_t mModificationCount;
-    cSPVector3_s004a_d550 mTranslation;
+    cSPVector3 mTranslation;
     float mScale;
     cSPMatrix3_s004a_d550 mRotation;
     cSPTransform_s004a_d550();                                          // 0x409930
-    void SetTranslation(const cSPVector3_s004a_d550& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
+    void SetTranslation(const cSPVector3& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
     void SetRotation(const cSPMatrix3_s004a_d550& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetScale(float s) { mScale = s; mModificationCount++; }
 };
 struct cSPBoundingBox_s004a_d550 {
-    cSPVector3_s004a_d550 mMin, mMax;
+    cSPVector3 mMin, mMax;
     cSPBoundingBox_s004a_d550& operator=(const cSPBoundingBox_s004a_d550& b) { mMax = b.mMax; mMin = b.mMin; return *this; }
     cSPBoundingBox_s004a_d550();                                        // 0x409c00 (folded with Reset)
     cSPBoundingBox_s004a_d550(const cSPBoundingBox_s004a_d550& b);                 // 0x511140
@@ -567,7 +549,7 @@ class cSPEditorBlock_s004a_d550 { public:
     virtual void _v0();
     virtual int Release();
     char pad0[0x48 - 4];
-    cSPVector3_s004a_d550 mPosition;                       // +0x48
+    cSPVector3 mPosition;                       // +0x48
     char pad1[0x60 - 0x54];
     cSPMatrix3_s004a_d550 mOrientation;                    // +0x60
     char pad2[0x1d8 - 0x84];
@@ -582,9 +564,9 @@ class cSPEditorBlock_s004a_d550 { public:
     bool IsSelectable();                                     // 0x435d40
     void ClearHighlight();                                   // 0x437890
     void SetHighlight(int state, int flags);                 // 0x437a60
-    Vector3T_s004a_d550 GetSnapNormal(bool world);                      // 0x4381e0
-    Vector3T_s004a_d550 GetSnapPosition(bool world);                    // 0x438120
-    bool Snap(Vector3T_s004a_d550 position, Vector3T_s004a_d550 normal);           // 0x437b00
+    cSPVector3 GetSnapNormal(bool world);                      // 0x4381e0
+    cSPVector3 GetSnapPosition(bool world);                    // 0x438120
+    bool Snap(cSPVector3 position, cSPVector3 normal);           // 0x437b00
     bool Load(void* source, int group, float bounds, bool a, bool b);   // 0x450f70
 };
 }

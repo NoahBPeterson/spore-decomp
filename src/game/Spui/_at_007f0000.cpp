@@ -254,24 +254,19 @@ void* SPUICreateAnimationSequence(void** p, void** out)
     return p;
 }
 
+struct Elem_7fcf40 { unsigned first, second; };   // the 8-byte element (Pair8)
+
 // @ 0x007fcf40
 void* Vec8::Emplace(void* pos, void* value)
 {
-    void** self = (void**)this;
-    void* begin = *self;
-    int idx = ((char*)pos - (char*)begin) >> 3;
-    if (pos == self[1] && self[1] != self[2]) {
-        void* slot = self[1];
-        self[1] = (char*)self[1] + 8;
-        void* m = FUN_008ac360(8, slot);
-        if (m) {
-            *(void**)m = *(void**)value;
-            *((void**)m + 1) = *((void**)value + 1);
-        }
-    } else {
+    int n = (Elem_7fcf40*)pos - (Elem_7fcf40*)b;
+    if (pos != e || e == c) {
         ((Pair8Vector*)this)->Insert((Pair8*)pos, (Pair8*)value);
+    } else {
+        void* mem = FUN_008ac360(8, (*(Elem_7fcf40**)&e)++);
+        mem ? (*(Elem_7fcf40*)mem = *(Elem_7fcf40*)value, (Elem_7fcf40*)mem) : 0;
     }
-    return (char*)*self + idx * 8;
+    return (Elem_7fcf40*)b + n;
 }
 
 // @ 0x007fcff0

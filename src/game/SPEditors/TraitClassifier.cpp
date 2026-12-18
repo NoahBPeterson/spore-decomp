@@ -15,6 +15,8 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "SP/Traits/cClassifierFactory.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -1198,12 +1200,11 @@ virtual void v5();
 // ---- items of slice s0056d2b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cFeatureVector_s0056_d2b0 { float add(const cID& id, float weight); };   // @ 0x00571790
 struct Alloc_s0056_d2b0 { char pad[1]; Alloc_s0056_d2b0() {} };
-struct Vec3_s0056_d2b0 { float x, y, z; };
 struct Block_s0056_d2b0 {                       // creature part, 0x1d8 bytes
     char pad0[0xd4];
     uint32_t mnKeys;                 // +0xd4
     uint32_t mKeys[16];              // +0xd8
-    Vec3_s0056_d2b0 mColors[1];                 // +0x118
+    Vector3 mColors[1];                 // +0x118
     char pad2[0x1d8 - 0x124];
 };
 struct Creature_s0056_d2b0 {
@@ -1212,15 +1213,15 @@ struct Creature_s0056_d2b0 {
     char pad1[0x20 - 0x10];
     uint32_t mKey0, mKey1, mKey2;    // +0x20
     char pad2[0x38 - 0x2c];
-    Vec3_s0056_d2b0 mColor0;                    // +0x38
-    Vec3_s0056_d2b0 mColor1;                    // +0x44
-    Vec3_s0056_d2b0 mColor2;                    // +0x50
+    Vector3 mColor0;                    // +0x38
+    Vector3 mColor1;                    // +0x44
+    Vector3 mColor2;                    // +0x50
     char pad3[0x98 - 0x5c];
     Block_s0056_d2b0* mpBegin;                  // +0x98
     Block_s0056_d2b0* mpEnd;                    // +0x9c
 };
 struct SwatchVecBase {
-    Vec3_s0056_d2b0* mpBegin; Vec3_s0056_d2b0* mpEnd; Vec3_s0056_d2b0* mpCapacity; uint32_t mAlloc[2];
+    Vector3* mpBegin; Vector3* mpEnd; Vector3* mpCapacity; uint32_t mAlloc[2];
     SwatchVecBase() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     SwatchVecBase(const Alloc_s0056_d2b0& a);   // 0x00540470
 };
@@ -2159,7 +2160,7 @@ bool cRegionColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weig
                 Block_s0056_d2b0* t14 = n35;
                 unsigned tmp = t14->mnKeys;
                 for (unsigned i = 0; i < tmp; i++) {
-                    Vec3_s0056_d2b0* j = &t14->mColors[i];
+                    Vector3* j = &t14->mColors[i];
                     v18.type = (t14->mKeys[i] << 16) | gSwatchColors_s0056_d2b0->GetAllocated(j);
                     Annot_s0056_d2b0 desc;
                     WStr_Format(&desc.str, L"(%ls) %d: swatch %d", GetName(), t14->mKeys[i], gSwatchColors_s0056_d2b0->GetAllocated(j));
@@ -2187,7 +2188,7 @@ bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
         }
         result = true;
         if (c->mType == 0x2b978c46) {
-            Vec3_s0056_d2b0* col = &c->mColor0;
+            Vector3* col = &c->mColor0;
             cID id;
             id.cls = 0x52c812a;
             id.type = gSwatchColors_s0056_d2b0->GetAllocated(col);
@@ -2202,7 +2203,7 @@ bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
                 Block_s0056_d2b0* t14 = n35;
                 unsigned tmp = t14->mnKeys;
                 for (unsigned i = 0; i < tmp; i++) {
-                    Vec3_s0056_d2b0* col = &t14->mColors[i];
+                    Vector3* col = &t14->mColors[i];
                     v18.type = gSwatchColors_s0056_d2b0->GetAllocated(col);
                     fv->add(v18, (*weights)[n35 - p15]);
                 }
@@ -2228,7 +2229,7 @@ bool cBaseColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weight
         if (c->mType == 0x2b978c46) {
             cID v18;
             v18.cls = 0x52c812a;
-            Vec3_s0056_d2b0* j = &c->mColor0;
+            Vector3* j = &c->mColor0;
             v18.type = gSwatchColors_s0056_d2b0->GetAllocated(j);
             DescSrc item;
             ScratchSlots<42>();
@@ -2245,7 +2246,7 @@ bool cBaseColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weight
                 Block_s0056_d2b0* t14 = n35;
                 unsigned tmp = t14->mnKeys;
                 for (unsigned i = 0; i < tmp; i++) {
-                    Vec3_s0056_d2b0* j = &t14->mColors[i];
+                    Vector3* j = &t14->mColors[i];
                     v18.type = gSwatchColors_s0056_d2b0->GetAllocated(j);
                     Annot_s0056_d2b0 desc;
                     WStr_Format(&desc.str, L"(%ls) swatch %d", GetName(), v18.type);

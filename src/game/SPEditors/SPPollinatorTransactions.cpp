@@ -68,6 +68,9 @@ namespace SP {
 namespace Pollen {
 struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     bool GetServerId(EA::ResourceMan::Key const&, unsigned __int64*, bool) const;  // 0x0054e530
+    void SetPending(unsigned __int64 id, bool pending);         // 0x54e7b0
+    bool IsPending(unsigned __int64 id) const;                  // 0x54e740
+    void SetAuthorB(unsigned id, unsigned __int64 value);       // 0x54e970
 }; } }
 struct cBufferedStream {  // defined in SPEditors/SPEditorResourceStream.cpp
     bool Open(EA::COM::IUnknown32_s005c_b060*);  // 0x005cbd30
@@ -429,9 +432,8 @@ struct cAssetDirectory_s0061_4f20 {
     void AddMapping(uint32_t lo, uint32_t hi, ResourceKey* key);   // 0x0054e250
 };
 struct cImportExport { }; // 0x005fb430
-cImportExport* __cdecl GetImportExport();                          // 0x005f7930
-void* __cdecl Fn6ac0a0(int a, void* b);                            // 0x006ac0a0
-void* __cdecl Fn6ad010(void* a);                                   // 0x006ad010
+extern "C" void* GetImportExport();                                // 0x005f7930
+// FUN_006ac0a0 / FUN_006ad010 declared above with extern "C" linkage
 extern "C" u64 FUN_0092d710(const wchar_t* s, wchar_t** end, int base) throw(...);           // 0x0092d710
 struct cTransactionBase {
     virtual ~cTransactionBase() {}
@@ -958,8 +960,8 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
         if (meta->RemoveFeedURI(uri)) {
             *(ResourceKey_s0061_7130*)((char*)p.mp + 8) = k;
             void* area = SP_GetSaveArea(0x11ac19d);
-            Fn6ac0a0(10, p.mp);
-            Fn6ad010(p.mp);
+            FUN_006ac0a0(10, (CacheHolder*)p.mp);
+            FUN_006ad010((char*)p.mp);
             CreateDownloadJob((IObj*)p.mp, area, 0);
             msg->key = orig;
             GetMessageServer2()->PostMessage(0x64e331c, msg, 0);
@@ -1361,7 +1363,7 @@ bool CreateHTTPPostRequest(const char* url, HttpRequestBody* body, AsyncRequest*
 }
 namespace SP {
 namespace Pollen {
-void GetServiceURL(void* key, string8_s0061_8150* out);  // 0x00621460
+// 0x00621460 is SPURL.cpp's extern "C" MapLookup; call sites use that spelling.
 }
 }
 namespace SP {
@@ -2217,7 +2219,7 @@ class cImportExport_s0061_96c0 {
 }
 namespace SP {
 namespace Thumbnail {
-cImportExport_s0061_96c0* GetImportExport();  // 0x005f7930
+extern "C" void* GetImportExport();  // 0x005f7930
 }
 }
 namespace SP {
@@ -3447,8 +3449,8 @@ void cModelUploadTransaction_s0061_4f20::OnFailure()
     cAssetMetadata_s0061_4f20* x = m ? (cAssetMetadata_s0061_4f20*)m->Cast(0x2269ed1) : 0;
     void* db = GetManager2()->FindDatabase((ResourceKey*)((char*)x + 8));
     GetManager2()->WriteResource(x, 0, db, 0, 0);
-    Fn6ac0a0(10, x);
-    Fn6ad010(x);
+    FUN_006ac0a0(10, (CacheHolder*)x);
+    FUN_006ad010((char*)x);
     ((cImportExportView*)GetImportExport())->UpdateExportThumb(((ResourceKey*)((S_005507c0*)mpAssetMetadata)->f()));
 }
 
@@ -3522,8 +3524,8 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
         cAssetMetadata_s0061_4f20* x = mpAssetMetadata ? (cAssetMetadata_s0061_4f20*)mpAssetMetadata->Cast(0x2269ed1) : 0;
         void* db = GetManager2()->FindDatabase((ResourceKey*)((char*)x + 8));
         GetManager2()->WriteResource(x, 0, db, 0, 0);
-        Fn6ac0a0(10, x);
-        Fn6ad010(x);
+        FUN_006ac0a0(10, (CacheHolder*)x);
+        FUN_006ad010((char*)x);
         ((cImportExportView*)GetImportExport())->UpdateExportThumb(((ResourceKey*)((S_005507c0*)mpAssetMetadata)->f()));
         sUploadMsg m;
         m.ok = false;
@@ -3744,7 +3746,7 @@ bool cTxG::HandleResult(int err, cHttpResult_s0061_6360* r, void* unused)
     }
     bool b = (err == 0);
     if (b)
-        GetPollinatorLite()->Notify(0x3cf0359, mp8);
+        ((cPollinatorLite*)SP::Pollen::Pollinator_0067cb30())->Notify(0x3cf0359, mp8);
     return b;
 }
 
@@ -4043,7 +4045,7 @@ bool cTxDownload::HandleResult(int err, void* a, void* b)
     if (closed && err == 0) {
         SetCachingType(10, mpMetadata);
         void* x = mpMetadata ? mpMetadata->Cast(0x2269ed1) : 0;
-        Fn6ad010(x);
+        FUN_006ad010((char*)x);
         scratch.instanceID = mKey.instanceID;
         scratch.typeID = 0x1a99b06b;
         scratch.groupID = mKey.groupID;
@@ -4051,7 +4053,7 @@ bool cTxDownload::HandleResult(int err, void* a, void* b)
         CreateDownloadJob(meta, (SubOwner_s0061_6360*)SP_GetSaveArea(0x11ac19d), &scratch);
         return true;
     }
-    cAssetDirectory* dir = GetPollinatorDir()->mpAssetDirectory;
+    cAssetDirectory* dir = ((cPollinatorDir*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
     uint32_t* id = (uint32_t*)&scratch;
     if (((SP::Pollen::PollinatorAssetDirectory*)dir)->GetServerId((*(EA::ResourceMan::Key const*)(&mKey)), (unsigned __int64*)(id), false)) {
         if (err != 0xb)
@@ -4147,7 +4149,7 @@ void adjust_heap(unsigned* first, int topPosition, int heapSize, int position, u
 // @ 0x006175c0
 void __cdecl RemoveFeedFromAll(cPendingAssetSet* self, const string8_s0061_7130* uri)
 {
-    cAssetDirectory_s0061_7130* dir = GetPollinatorDir_s0061_7130()->mpAssetDirectory;
+    cAssetDirectory_s0061_7130* dir = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
     if (dir) {
         sFeedMsg msg;
         msg.key.instanceID = 0;
@@ -4290,7 +4292,7 @@ bool cFeedUnsubscribeTransaction::HandleResult(int err, cHttpResult_s0061_7130* 
     } else {
         v = 0;
     }
-    GetPollinatorNotify()->Notify(0x3ffd8c9, v);
+    ((cPollinatorNotify*)SP::Pollen::Pollinator_0067cb30())->Notify(0x3ffd8c9, v);
     if (ok)
         v = mUri.mpBegin;
     else
@@ -4389,7 +4391,7 @@ bool cYouTubeAuthenticationTransaction_s0061_8150::ConstructRequest(void** ppReq
         body->AddField("service", "youtube") &&
         body->AddField("source", mSource.mpBegin)) {
       string8_s0061_8150 url;
-      GetServiceURL(&gYouTubeAuthURL, &url);
+      MapLookup((unsigned)&gYouTubeAuthURL, (String8*)&url);
       ReqPtr req;
       if (CreateHTTPPostRequest(url.mpBegin, body.mpObject, async, &req)) {
         _InterlockedExchangeAdd(&req.mpObject->mRefCount, 1);
@@ -4428,7 +4430,7 @@ bool cYouTubeVideoURLTransaction_s0061_8150::ConstructRequest(void** ppRequest)
         body->AddField("destEmail", mDestinationEmailAddress.mpBegin) &&
         body->AddField("msgTxt", mMessageText.mpBegin)) {
       string8_s0061_8150 url;
-      GetServiceURL(&gYouTubeEmailURL, &url);
+      MapLookup((unsigned)&gYouTubeEmailURL, (String8*)&url);
       ReqPtr req;
       if (CreateHTTPPostRequest(url.mpBegin, body.mpObject, async, &req)) {
         _InterlockedExchangeAdd(&req.mpObject->mRefCount, 1);
@@ -4448,7 +4450,7 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
 {
   if (mpStream) {
     string8_s0061_8150 url;
-    GetServiceURL(&gMsgUploadFailed, &url);
+    MapLookup((unsigned)&gMsgUploadFailed, (String8*)&url);
     Ref<UploadRequest> req(new ("Pollinator", 0, 0, 0, 0) UploadRequest());
     req->SetMethod(4);
     req->SetURL(url.mpBegin);
@@ -4951,7 +4953,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
             ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->SetParentAssetID(parentId);
             ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->SetOriginalParentAssetID(origParentId);
             EA::ResourceMan::GetManager_s0061_96c0()->SaveResource(mpAssetMetadata, 0, 0, 0, 0);
-            SP::Thumbnail::cImportExport_s0061_96c0* ie = SP::Thumbnail::GetImportExport();
+            SP::Thumbnail::cImportExport_s0061_96c0* ie = (SP::Thumbnail::cImportExport_s0061_96c0*)SP::Thumbnail::GetImportExport();
             if (ie) ((cImportExportView*)ie)->UpdateExportThumb(&mKey);
           }
         }
@@ -4974,7 +4976,8 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
 }}  // namespace SP::Pollen
 
 // @ 0x0061a650
-extern "C" void* __cdecl FUN_005f9450(void* str, const char* fmt, ...);   // 0x005f9450 (eastl::string::append_sprintf)
+namespace eastl { template <typename T> class basic_string_s005f_8fe0 { public: basic_string_s005f_8fe0<T>* append_sprintf(const char* fmt, ...); }; }  // 0x005f9450
+#define FUN_005f9450(q, ...) ((eastl::basic_string_s005f_8fe0<char>*)(q))->append_sprintf(__VA_ARGS__)
 namespace SP { namespace Pollen {
 // the in-memory stream a GET request writes its response body into
 struct MemoryStream_s0061_a650 {
@@ -5478,7 +5481,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
               unsigned* kp = ((unsigned*)((S_005507a0*)md)->f());
               dir->AddMapping(kp[0], kp[1], &local);
               kp = ((unsigned*)((S_005507a0*)md)->f());
-              dir->FUN_0054e7b0(kp[0], kp[1], 1);
+              ((PollinatorAssetDirectory*)dir)->SetPending(*(unsigned __int64*)kp, true);
               if (ok) {
                 TxA* t = (TxA*)AllocTx28(0x28);
                 Deque* q = queue;
@@ -5514,7 +5517,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
               FUN_006ad010((char*)obj);
               CreateDownloadJob((IAddRef*)obj, (SubOwner_s0061_6360*)sa, 0);
               unsigned* kp = ((unsigned*)((S_005507a0*)md2)->f());
-              if (!dir->FUN_0054e740(kp[0], kp[1]) && before != md2->FUN_005508e0()) {
+              if (!((PollinatorAssetDirectory*)dir)->IsPending(*(unsigned __int64*)kp) && before != md2->FUN_005508e0()) {
                 struct { unsigned hash; int one; Key3 key; } msg;
                 msg.hash = EA::Hash::FNV1_String8(*(const char**)((char*)feed + 8), 0x811c9dc5, 0);
                 msg.one = 1;
@@ -5588,7 +5591,7 @@ bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int code, void* result, D
     if (mFeedType == 0) want = mnCount;
     unsigned got = RequestAssetsFromFeed((void*)mpFeed, want, queue, mFlag);
     ((DateTimeLike*)&desc)->Set(1);
-    Pollinator_0067cb30()->mpDirectory->FUN_0054e970(desc.tail, desc.lo, desc.hi);
+    ((PollinatorAssetDirectory*)Pollinator_0067cb30()->mpDirectory)->SetAuthorB((unsigned)desc.tail, *(unsigned __int64*)&desc.lo);
     if (mFeedType == 0 && got < mnCount && PI((void*)mpFeed, 0x60) != PI((void*)mpFeed, 0x64)) {
       TxC* t = (TxC*)FUN_006158b0(0xf0);
       void* r = t ? t->Init(0, mnIntParam, mnCount - got, (void*)(mUnk18 + 1)) : 0;

@@ -70,6 +70,7 @@ using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110
@@ -3362,7 +3363,6 @@ static void* vc_s00a2_5c40(void* obj, int off) {
 // ---- items of slice s00a28120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_voiceVT[];                                                // 0x01452bac
 struct Key4_s00a2_8120 { unsigned a, b, c, d; };
-struct Vec3_s00a2_8120 { float x, y, z; };
 struct SndA {
     virtual void AddRef();                                    // slot 0
     virtual void Release();                                   // slot 1
@@ -3573,7 +3573,7 @@ virtual void vs32();
 void vs33();
 void vs34();
 void vs35();
-    virtual bool     StartSound(unsigned key, unsigned a2, void* data, Vec3_s00a2_8120* pos, Snd_s00a2_8120** out); // slot 36 (+0x94)
+    virtual bool     StartSound(unsigned key, unsigned a2, void* data, Vector3* pos, Snd_s00a2_8120** out); // slot 36 (+0x94)
     virtual bool     StopSound2(unsigned id, int a2);                           // slot 37 (+0x98)
 virtual void vs38();
 void vs39();
@@ -3687,7 +3687,7 @@ void vs120();
 
     bool StartSoundFromCommand(Command& cmd, unsigned id);          // 00a28120
     bool TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg,
-                       Vec3_s00a2_8120* pos, unsigned a5);                     // 00a28450
+                       Vector3* pos, unsigned a5);                     // 00a28450
     void MaintainLRU();                                             // 00a28810
     void AddTextureRef(Key4_s00a2_8120* key);                                  // 00a28a20
     bool GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, void* layers); // 00a28aa0
@@ -7608,7 +7608,7 @@ bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
         if (snd)
             snd->Release();
         snd = 0;
-        Vec3_s00a2_8120 pos;
+        Vector3 pos;
         if (!StartSound(key, id, data, flag ? &pos : 0, &snd)) {
             ((AudioSystem_s00a2_5c40*)&mSoundMap)->Insert_26be0(&it2, &key, 0);
             StopSound2(id, 1);
@@ -7666,7 +7666,7 @@ struct SoundStartRecord {
     unsigned mField3c;            // +0x3c
 };
 // @ 0x00a28450
-bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg, Vec3_s00a2_8120* pos, unsigned a5)
+bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg, Vector3* pos, unsigned a5)
 {
     SoundStartRecord* p = out;
     p->mId = id;
@@ -7684,7 +7684,7 @@ bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* 
             return false;
         unsigned surf = 0;
         cfg->GetUint32(0xed1f36d5, &surf);
-        Vec3_s00a2_8120* listener = (Vec3_s00a2_8120*)g_audioSys->GetListenerTransform(surf);
+        Vector3* listener = (Vector3*)g_audioSys->GetListenerTransform(surf);
         float dx = pos->x - listener->x;
         float dy = pos->y - listener->y;
         float dz = pos->z - listener->z;

@@ -344,10 +344,10 @@ extern char    g_015ad328;                                  // 0x015ad328 tutori
 // Out-of-slice callees.  The originals behind FUN_00b10200/FUN_00b0f210/FUN_00b10340/
 // FUN_00b16270/FUN_00efe930/FUN_00f45970/FUN_00f445c0/FUN_00f3c0b0/FUN_00f3e2b0/
 // FUN_00f3ec90/FUN_00f42a00/FUN_00f414b0/FUN_00f45a80/FUN_00efeae0 are thiscall members
-// (ecx = self, callee pops its stack args); the __fastcall self slot reproduces that.  The three
-// helpers whose original reads a register at entry (a same-TU MSVC register convention with no C
-// signature) are reached from inline asm only: FUN_00efccd0 takes its argument in eax,
-// FUN_00efcb40 in esi and returns a float in xmm0, FUN_00efc930 writes three floats through esi.
+// (ecx = self, callee pops its stack args); the __fastcall self slot reproduces that.  Two
+// helpers whose original reads a register at entry (a link /LTCG register convention) are still
+// reached from inline asm here: FUN_00efccd0 takes its argument in eax, FUN_00efcb40 in esi and
+// returns a float in xmm0 (FUN_00efc930, the out pointer in esi, is declared with cTutorialQuery).
 void* __cdecl FUN_00eec0d0(void* p);                                    // 0x00eec0d0
 void* __cdecl FUN_00eec0b0(void* p);                                    // 0x00eec0b0
 void* __cdecl FUN_0067dd10();                                           // 0x0067dd10 SP::App
@@ -368,7 +368,6 @@ void __fastcall FUN_00f45a80(void* self, int dummy);                    // 0x00f
 bool __fastcall FUN_00efeae0(void* self, int dummy, void* p);           // 0x00efeae0
 float __cdecl FUN_00efcb40();                                           // 0x00efcb40 argument in esi
 void  __cdecl FUN_00efccd0();                                           // 0x00efccd0 argument in eax
-bool  __cdecl FUN_00efc930();                                           // 0x00efc930 out pointer in esi
 
 // slot of an interface pointer's vtable, by byte offset
 inline void* VSlot(void* p, int byteOffset)
@@ -536,65 +535,71 @@ void __stdcall FUN_00f00380(int key)
 }
 
 // receiver of 0x00f004f0: ecx = this
+struct TutPos { float v[3]; };
+
+// The editor world behind cTutorialQuery::mpWorld (thiscall members, outside this slice).
+struct cTutorialWorld {
+    bool      HasObject(int id);                        // 0x00f3ec90
+    void      BeginChange();                            // 0x00f45970
+    uint32_t* FindNode(void* selected);                 // 0x00f445c0
+    void      KillThing();                              // 0x00f3c0b0
+    void      PlaceNode(uint32_t* node, int a, int b);  // 0x00f3e2b0
+    void      AttachNode(uint32_t* node);               // 0x00f42a00
+    void      Commit();                                 // 0x00f414b0
+    void      EndChange();                              // 0x00f45a80
+};
+// FUN_00efc930: the picked position.  Reached only from /GL code, so link /LTCG passes the out pointer in esi
+// (ltcg/00f004f0.cpp).
+bool FUN_00efc930(float* out);
+
 struct cTutorialQuery {
-    uint32_t mPad0;                                     // +0x00
-    uint32_t mPad4;                                     // +0x04
-    void*    mpWorld;                                   // +0x08 used as `this` for the world helpers
-    void*    mpSelected;                                // +0x0c pointer whose first dword is the selected id
+    void*           mpVtable;                           // +0x00 (slot 0x20: attach the selection)
+    uint32_t        mPad4;                              // +0x04
+    cTutorialWorld* mpWorld;                            // +0x08
+    int*            mpSelected;                         // +0x0c the selected id
+    bool IsAttached(void* sel);                         // 0x00efeae0
     void Query();                                       // 0x00f004f0
 };
 
 // @ 0x00f004f0  object query: refresh the selected tutorial object
 void cTutorialQuery::Query()
 {
-    cTutorialQuery* const self = this;
-    int id = *(int*)self->mpSelected;
+    int id = *mpSelected;
     if (id == -1)
         return;
-    void* world = self->mpWorld;
-    if (!FUN_00f3ec90(world, 0, id)) {
+    if (!mpWorld->HasObject(id)) {
         void* ms = FUN_0067dcc0();
         ((void (__thiscall*)(void*, int, int, int))VSlot(ms, 0x14))(ms, 0x78c406b, 0, 0);
         return;
     }
 
-    float buf[3];
-    bool ok;
-    __asm {
-        push    esi
-        lea     esi, buf
-        call    FUN_00efc930
-        mov     ok, al
-        pop     esi
-    }
-    if (!ok)
+    TutPos pos;
+    if (!FUN_00efc930(pos.v))
         return;
 
-    FUN_00f45970(world, 0);
-    uint32_t* node = (uint32_t*)FUN_00f445c0(world, 0, self->mpSelected);
+    mpWorld->BeginChange();
+    uint32_t* node = mpWorld->FindNode(mpSelected);
     if (node == 0) {
-        FUN_00f3c0b0(world, 0);
+        mpWorld->KillThing();
         return;
     }
 
     void* sel = FUN_00eec0d0(node);
-    *(float*)((char*)node + 4) = buf[0];
-    *(float*)((char*)node + 8) = buf[1];
-    *(float*)((char*)node + 0xc) = buf[2];
-    FUN_00f3e2b0(world, 0, node, 0, 0);
-    if (FUN_00efeae0(self, 0, sel)) {
-        FUN_00f42a00(world, 0, node);
-        FUN_00f414b0(world, 0);
-        FUN_00f3c0b0(world, 0);
+    *(TutPos*)(node + 1) = pos;
+    mpWorld->PlaceNode(node, 0, 0);
+    if (IsAttached(sel)) {
+        mpWorld->AttachNode(node);
+        mpWorld->Commit();
+        mpWorld->KillThing();
         return;
     }
-    ((void (__thiscall*)(void*, void*))VSlot(self, 0x20))(self, sel);
-    FUN_00f45a80(world, 0);
+    ((void (__thiscall*)(void*, void*))VSlot(this, 0x20))(this, sel);
+    mpWorld->EndChange();
     void* props = FUN_00eec0b0(sel);
     if (props != 0) {
+        void** vt = *(void***)((char*)props + 0x34);
         *(uint8_t*)((char*)props + 0x12b) = 1;
         *(uint8_t*)((char*)props + 0x128) = 0;
-        void* vp = (char*)props + 0x34;
-        ((void (__thiscall*)(void*, void*))VSlot(vp, 0x3c))(vp, (char*)props + 0x44);
+        ((void (__thiscall*)(void*, void*))vt[0x3c / 4])((char*)props + 0x34, (char*)props + 0x44);
     }
 }

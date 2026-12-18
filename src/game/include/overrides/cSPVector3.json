@@ -10,6 +10,16 @@
         "decl": "cSPVector3()",
         "replace": "cSPVector3() {}",
         "evidence": "retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing"
+      },
+      {
+        "decl": "cSPVector3(rw::math::fpu::Vector3Template<float, 0> const &)",
+        "replace": "cSPVector3(rw::math::fpu::Vector3Template<float, 0> const & v) { x = v.x; y = v.y; z = v.z; }",
+        "evidence": "retail inlines it as three float copies: 0x007e0bc0 (SPAppSplitModelDescription) builds a cSPVector3 from a Vector3Template with no constructor call; with the body in the header that function and 0x006a6340 (SPPropertyManager) stay byte-exact without private bodies"
+      },
+      {
+        "decl": "cSPVector3(cSPVector3 const &)",
+        "replace": "cSPVector3(cSPVector3 const & v) { x = v.x; y = v.y; z = v.z; }",
+        "evidence": "retail inlines it as three float copies: 0x00453880 (SPEditorManipulationUtilities) and 0x006a8610 (SPPropertyManager) copy a cSPVector3 component by component with no constructor call"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"

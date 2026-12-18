@@ -1777,9 +1777,10 @@ struct WString_s00b6_d3c0 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     int      pad;
-    wchar_t  mBuffer[36];
-    ~WString_s00b6_d3c0() {
-        if ((int)(((unsigned)mpCapacity - (unsigned)mpBegin) & 0xfffffffe) > 2 && mpBegin && mpBegin != mBuffer)
+    wchar_t* mpPoolBegin;
+    wchar_t  mBuffer[34];
+    __forceinline ~WString_s00b6_d3c0() {
+        if ((int)(((unsigned)mpCapacity - (unsigned)mpBegin) & 0xfffffffe) > 2 && mpBegin && mpBegin != mpPoolBegin)
             operator delete[](mpBegin);
     }
 };
@@ -1810,9 +1811,10 @@ struct Event {
 };
 struct Mgr_s00b6_d3c0 {
     char pad00[0x38];
-    int f38, f3c;
+    __int64 f38;
     char pad40[0x50 - 0x40];
     int f50;                                                    // +0x50
+    int GetPriority();                                          // 0x00e31100 (thiscall)
 };
 extern Mgr_s00b6_d3c0* g_pMgr_s00b6_d3c0;                                             // 0x01687348
 extern const Vec3 kLabelColor;                                  // 0x0156b008
@@ -1826,19 +1828,23 @@ int   FUN_00b682a0(Obj_s00b6_d3c0* o);                                     // 0x
 float FUN_00b685e0(Obj_s00b6_d3c0* o);                                     // 0x00b685e0 (cdecl)
 Vec3  FUN_00b677e0(Obj_s00b6_d3c0* o);                                     // 0x00b677e0 (cdecl, sret)
 WString_s00b6_d3c0 FUN_00b6baf0(Obj_s00b6_d3c0* o);                                   // 0x00b6baf0 (cdecl, sret)
-bool FUN_00b6a970(Event* e, int flag, const Vec2* pos, float x, const wchar_t* name, Vec3 col, int a, int b, float dt);   // 0x00b6a970
-void FUN_00b6a9d0(Event* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, float dt);   // 0x00b6a9d0
-void FUN_00b6adf0(Event* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, int d, float dt);   // 0x00b6adf0
-void FUN_00b6b0a0(Event* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, float dt);   // 0x00b6b0a0
-void FUN_00b6aae0(Event* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, int d, float dt);   // 0x00b6aae0
-void FUN_00b6abc0(Event* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, float f1, float f2, int c, int d, float dt);   // 0x00b6abc0
-void FUN_00b6cc50(Event* e, int flag, const Vec2* pos, float dt);   // 0x00b6cc50
-void FUN_00b6c870(Event* e, int flag, const Vec2* pos, bool b, float dt);   // 0x00b6c870
-void FUN_00b6cde0(Event* e, int flag, const Vec2* pos, float dt);   // 0x00b6cde0
-void FUN_00b6cf70(Event* e, int flag, const Vec2* pos, float dt);   // 0x00b6cf70
-void FUN_00b6d060(Event* e, int flag, const Vec2* pos, float dt);   // 0x00b6d060
-void FUN_00b6ca10(Event* e, int flag, const Vec2* pos, float dt);   // 0x00b6ca10
-void FUN_00b6cba0(Event* e, int flag, const Vec2* pos, float dt);   // 0x00b6cba0
+// a label colour: its member-wise copy ctor makes cl build sret results straight into by-value argument slots
+struct LColor { float x, y, z; LColor() {} LColor(const LColor& o) : x(o.x), y(o.y), z(o.z) {} };
+struct cEmpireL { LColor GetColor(); };  // 0x00c32cd0
+LColor FUN_00b677e0_c(Obj_s00b6_d3c0* o);  // 0x00b677e0 (FUN_00b677e0 seen as returning LColor: built in the argument slot)
+bool FUN_00b6a970(Event* e, char flag, const Vec2* pos, float x, const wchar_t* name, LColor col, int a, int b, float dt);   // 0x00b6a970
+void FUN_00b6a9d0(Event* e, char flag, const Vec2* pos, float x, const wchar_t* name, const LColor& v, int a, int b, int c, float dt);   // 0x00b6a9d0
+void FUN_00b6adf0(Event* e, char flag, const Vec2* pos, float x, const wchar_t* name, const LColor& v, int a, int b, int c, int d, float dt);   // 0x00b6adf0
+void FUN_00b6b0a0(Event* e, char flag, const Vec2* pos, float x, const wchar_t* name, const LColor& v, int a, int b, int c, float dt);   // 0x00b6b0a0
+void FUN_00b6aae0(Event* e, char flag, const Vec2* pos, float x, const wchar_t* name, const LColor& v, int a, int b, int c, bool d, float dt);   // 0x00b6aae0
+void FUN_00b6abc0(Event* e, char flag, const Vec2* pos, float x, const wchar_t* name, const LColor& v, int a, int b, float f1, float f2, int c, int d, float dt);   // 0x00b6abc0
+void FUN_00b6cc50(Event* e, char flag, const Vec2* pos, float dt);   // 0x00b6cc50
+void FUN_00b6c870(Event* e, char flag, const Vec2* pos, bool b, float dt);   // 0x00b6c870
+void FUN_00b6cde0(Event* e, char flag, const Vec2* pos, float dt);   // 0x00b6cde0
+void FUN_00b6cf70(Event* e, char flag, const Vec2* pos, float dt);   // 0x00b6cf70
+void FUN_00b6d060(Event* e, char flag, const Vec2* pos, float dt);   // 0x00b6d060
+void FUN_00b6ca10(Event* e, char flag, const Vec2* pos, float dt);   // 0x00b6ca10
+void FUN_00b6cba0(Event* e, char flag, const Vec2* pos, float dt);   // 0x00b6cba0
 #define PVCAT(a, b) a##b
 #define PVCAT2(a, b) PVCAT(a, b)
 #define PVQ virtual void PVCAT2(pvq_, __COUNTER__)();
@@ -5608,101 +5614,165 @@ void FUN_00b6d160(int key, int index)
     pCtx->mTimer = one;
 }
 
+static __forceinline int LabelAValue(Obj_s00b6_d3c0* o)
+{
+    if (o) {
+        ObjA* r = (ObjA*)o->Cast(0x116d858);
+        if (r) return r->V22();
+    }
+    return 0;
+}
+static __forceinline bool LabelCreatureFlag(Obj_s00b6_d3c0* o)
+{
+    if (o) {
+        ObjC* r = (ObjC*)o->Cast(0xce9f6639);
+        if (r) return r->V53();
+    }
+    return false;
+}
+static __forceinline int LabelBValue(Obj_s00b6_d3c0* o)
+{
+    if (o) {
+        ObjB* r = (ObjB*)o->Cast(0x4f176642);
+        if (r) return r->FUN_00c22dc0();
+    }
+    return 0;
+}
+static __forceinline float LabelCivX1(Obj_s00b6_d3c0* o)
+{
+    if (o) {
+        ObjD* d = (ObjD*)o->Cast(0x137e8e0);
+        if (d) return d->mSub.V51();
+    }
+    return 0.0f;
+}
+static __forceinline float LabelCivX2(Obj_s00b6_d3c0* o)
+{
+    if (o) {
+        ObjD* d = (ObjD*)o->Cast(0x137e8e0);
+        if (d) return ((CStub_s00c9_ef20*)d)->FUN_00c9f330();
+    }
+    return 0.0f;
+}
+static __forceinline int LabelCivY1(Obj_s00b6_d3c0* o)
+{
+    if (o) {
+        ObjD* d = (ObjD*)o->Cast(0x137e8e0);
+        if (d) return d->mY1;
+    }
+    return 0;
+}
+static __forceinline int LabelCivY2(Obj_s00b6_d3c0* o)
+{
+    if (o) {
+        ObjD* d = (ObjD*)o->Cast(0x137e8e0);
+        if (d) return d->mY2;
+    }
+    return -1;
+}
+static __forceinline void Label10(Event* e, char flag, Vec2* pos, const WString_s00b6_d3c0& s, Obj_s00b6_d3c0* o, float dt)
+{
+    const wchar_t* name = s.mpBegin;
+    Obj_s00b6_d3c0* p = e->mpObj;
+    FUN_00b6a970(e, flag, pos, FUN_00b685e0(p), name, ((cEmpireL*)SP::GetPlayerEmpire())->GetColor(), 0, FUN_00b67b90(o), dt);
+}
+static __forceinline void Label2(Event* e, char flag, Vec2* pos, const WString_s00b6_d3c0& s, Obj_s00b6_d3c0* o, Obj_s00b6_d3c0* o2, int a, float dt)
+{
+    const wchar_t* name = s.mpBegin;
+    Obj_s00b6_d3c0* p = e->mpObj;
+    FUN_00b6a9d0(e, flag, pos, FUN_00b685e0(p), name, FUN_00b677e0_c(o2), a, FUN_00b682a0(o), FUN_00b67b90(o), dt);
+}
+static __forceinline void Label4(Event* e, char flag, Vec2* pos, const WString_s00b6_d3c0& s, Obj_s00b6_d3c0* o, float dt)
+{
+    const wchar_t* name = s.mpBegin;
+    Obj_s00b6_d3c0* p = e->mpObj;
+    FUN_00b6adf0(e, flag, pos, FUN_00b685e0(p), name, FUN_00b677e0_c(o), FUN_00b682a0(o), FUN_00b68250(o), FUN_00b681d0(o), FUN_00b67b90(o), dt);
+}
+static __forceinline void Label5(Event* e, char flag, Vec2* pos, const WString_s00b6_d3c0& s, Obj_s00b6_d3c0* o, float dt)
+{
+    const wchar_t* name = s.mpBegin;
+    Obj_s00b6_d3c0* p = e->mpObj;
+    FUN_00b6b0a0(e, flag, pos, FUN_00b685e0(p), name, FUN_00b677e0_c(o), FUN_00b682a0(o), FUN_00b68250(o), FUN_00b681d0(o), dt);
+}
+static __forceinline void Label3(Event* e, char flag, Vec2* pos, const WString_s00b6_d3c0& s, Obj_s00b6_d3c0* o, Obj_s00b6_d3c0* o2, int b, bool bv, float dt)
+{
+    const wchar_t* name = s.mpBegin;
+    Obj_s00b6_d3c0* p = e->mpObj;
+    FUN_00b6aae0(e, flag, pos, FUN_00b685e0(p), name, FUN_00b677e0_c(o2), b, FUN_00b682a0(o), FUN_00b67b90(o), bv, dt);
+}
+static __forceinline void Label6(Event* e, char flag, Vec2* pos, const WString_s00b6_d3c0& s, Obj_s00b6_d3c0* o, Obj_s00b6_d3c0* oe,
+                                 int y2, int y1, float x2, float x1, float dt)
+{
+    const wchar_t* name = s.mpBegin;
+    Obj_s00b6_d3c0* p = e->mpObj;
+    FUN_00b6abc0(e, flag, pos, FUN_00b685e0(p), name, FUN_00b677e0_c(oe), y2, y1, x2, x1, FUN_00b682a0(o), FUN_00b67b90(o), dt);
+}
 // @ 0x00b6d3c0
 void ProcessLabelEvents(float dt)
 {
-    if (g_pMgr_s00b6_d3c0->f38 || g_pMgr_s00b6_d3c0->f3c) FUN_00b6d1d0(g_pMgr_s00b6_d3c0->f50);
-    int cookie = FUN_00e31100();
+    if (g_pMgr_s00b6_d3c0->f38 != 0) FUN_00b6d1d0(g_pMgr_s00b6_d3c0->f50);
+    int cookie = g_pMgr_s00b6_d3c0->GetPriority();
     for (Event* e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie)); e; e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) {
         if (!e->mArmed) continue;
         char flag = e->mFlag;
         Vec2 pos;
         pos.x = e->mX;
+        Obj_s00b6_d3c0* obj = e->mpObj;
         pos.y = e->mY;
-        switch (FUN_00b67c70(e->mpObj)) {
+        switch (FUN_00b67c70(obj)) {
         case 13: {
             Obj_s00b6_d3c0* o = e->mpObj;
-            FUN_00b6a970(e, flag, &pos, 0.0f, L"Food Pile", FUN_00b677e0(o), FUN_00b682a0(o), 0, dt);
+            FUN_00b6a970(e, flag, &pos, 0.0f, L"Food Pile", FUN_00b677e0_c(o), FUN_00b682a0(o), 0, dt);
             break;
         }
         case 0:
-            FUN_00b6a970(e, flag, &pos, 0.0f, kEmptyStr, kLabelColor, 0, 0, dt);
+            FUN_00b6a970(e, flag, &pos, 0.0f, kEmptyStr, *(const LColor*)&kLabelColor, 0, 0, dt);
             break;
         case 10: {
             Obj_s00b6_d3c0* o = e->mpObj;
-            WString_s00b6_d3c0 name = FUN_00b6baf0(o);
-            FUN_00b6a970(e, flag, &pos, FUN_00b685e0(e->mpObj), name.mpBegin, ((cEmpire*)SP::GetPlayerEmpire())->GetColor(),
-                         FUN_00b67b90(o), 0, dt);
+            Label10(e, flag, &pos, FUN_00b6baf0(o), o, dt);
             break;
         }
         case 2: {
             Obj_s00b6_d3c0* o = e->mpObj;
-            int a = 0;
-            if (o) {
-                ObjA* r = (ObjA*)o->Cast(0x116d858);
-                a = r ? r->V22() : 0;
-            }
-            WString_s00b6_d3c0 name = FUN_00b6baf0(e->mpObj);
-            FUN_00b6a9d0(e, flag, &pos, FUN_00b685e0(e->mpObj), name.mpBegin, FUN_00b677e0(e->mpObj), a,
-                         FUN_00b682a0(o), FUN_00b67b90(o), dt);
+            int a = LabelAValue(o);
+            Obj_s00b6_d3c0* o2 = e->mpObj;
+            Label2(e, flag, &pos, FUN_00b6baf0(o2), o, o2, a, dt);
             break;
         }
         case 4: {
             Obj_s00b6_d3c0* o = e->mpObj;
-            WString_s00b6_d3c0 name = FUN_00b6baf0(o);
-            FUN_00b6adf0(e, flag, &pos, FUN_00b685e0(e->mpObj), name.mpBegin, FUN_00b677e0(o), FUN_00b682a0(o),
-                         FUN_00b68250(o), FUN_00b681d0(o), FUN_00b67b90(o), dt);
+            Label4(e, flag, &pos, FUN_00b6baf0(o), o, dt);
             break;
         }
         case 5: {
             Obj_s00b6_d3c0* o = e->mpObj;
-            WString_s00b6_d3c0 name = FUN_00b6baf0(o);
-            FUN_00b6b0a0(e, flag, &pos, FUN_00b685e0(e->mpObj), name.mpBegin, FUN_00b677e0(o), FUN_00b682a0(o),
-                         FUN_00b68250(o), FUN_00b681d0(o), dt);
+            Label5(e, flag, &pos, FUN_00b6baf0(o), o, dt);
             break;
         }
         case 3: {
-            bool bv = false;
-            if (e->mpObj) {
-                ObjC* r = (ObjC*)e->mpObj->Cast(0xce9f6639);
-                bv = r ? r->V53() : false;
-            }
+            bool bv = LabelCreatureFlag(e->mpObj);
             Obj_s00b6_d3c0* o = e->mpObj;
-            int b = 0;
-            if (o) {
-                ObjB* r = (ObjB*)o->Cast(0x4f176642);
-                b = r ? r->FUN_00c22dc0() : 0;
-            }
-            WString_s00b6_d3c0 name = FUN_00b6baf0(e->mpObj);
-            FUN_00b6aae0(e, flag, &pos, FUN_00b685e0(e->mpObj), name.mpBegin, FUN_00b677e0(e->mpObj), b,
-                         FUN_00b682a0(o), FUN_00b67b90(o), bv, dt);
+            int b = LabelBValue(o);
+            Obj_s00b6_d3c0* o2 = e->mpObj;
+            Label3(e, flag, &pos, FUN_00b6baf0(o2), o, o2, b, bv, dt);
             break;
         }
         case 6: {
             Obj_s00b6_d3c0* o = e->mpObj;
-            ObjD* d1 = o ? (ObjD*)o->Cast(0x137e8e0) : 0;
-            float x1 = d1 ? d1->mSub.V51() : 0.0f;
-            ObjD* d2 = e->mpObj ? (ObjD*)e->mpObj->Cast(0x137e8e0) : 0;
-            float x2 = d2 ? ((CStub_s00c9_ef20*)d2)->FUN_00c9f330() : 0.0f;
-            ObjD* d3 = e->mpObj ? (ObjD*)e->mpObj->Cast(0x137e8e0) : 0;
-            int y1 = d3 ? d3->mY1 : 0;
-            ObjD* d4 = e->mpObj ? (ObjD*)e->mpObj->Cast(0x137e8e0) : 0;
-            int y2 = d4 ? d4->mY2 : -1;
+            float x1 = LabelCivX1(o);
+            float x2 = LabelCivX2(e->mpObj);
+            int y1 = LabelCivY1(e->mpObj);
+            int y2 = LabelCivY2(e->mpObj);
             Obj_s00b6_d3c0* oe = e->mpObj;
-            WString_s00b6_d3c0 name = FUN_00b6baf0(oe);
-            FUN_00b6abc0(e, flag, &pos, FUN_00b685e0(e->mpObj), name.mpBegin, FUN_00b677e0(oe), y2, y1, x2, x1,
-                         FUN_00b682a0(o), FUN_00b67b90(o), dt);
+            Label6(e, flag, &pos, FUN_00b6baf0(oe), o, oe, y2, y1, x2, x1, dt);
             break;
         }
         case 11:
             FUN_00b6cc50(e, flag, &pos, dt);
             break;
         case 12: {
-            bool bv = false;
-            if (e->mpObj) {
-                ObjC* r = (ObjC*)e->mpObj->Cast(0xce9f6639);
-                bv = r ? r->V53() : false;
-            }
+            bool bv = LabelCreatureFlag(e->mpObj);
             FUN_00b6c870(e, flag, &pos, bv, dt);
             break;
         }

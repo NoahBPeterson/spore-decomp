@@ -31,6 +31,7 @@ extern "C" char g_16925c8[];
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "cSPVector3.h"
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -597,10 +598,6 @@ extern "C" extern float g_elemPosY;      // 0x01691fcc
 extern "C" extern float g_elemPosZ;      // 0x01691fd0
 typedef unsigned short     u16;
 typedef unsigned char      u8;
-struct Vec3_s00c5_b9c0 {
-  float x, y, z;
-  Vec3_s00c5_b9c0& operator=(const Vec3_s00c5_b9c0& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
 struct cMsgServerVt {
 virtual void v00();
 virtual void v01();
@@ -657,7 +654,7 @@ struct cRaidEvent : cSPMission_s00c5_b9c0 {
   u32   f218;
   u8    b21c, b21d, b21e; u8 pad21f;
   u32   f220;
-  Vec3_s00c5_b9c0  v224;
+  cSPVector3  v224;
   u32   f230;
   u8    b234; u8 pad235[3];
   u32   f238, f23c, f240;

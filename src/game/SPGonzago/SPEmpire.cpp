@@ -1891,33 +1891,18 @@ const EmpireRef& Median_c32030(const EmpireRef& a, const EmpireRef& b, const Emp
 
 
 // @ 0x00c32160
-extern "C" void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, float px, float py, float pz) throw(...)
+void PromoteHeap(EmpireRef* first, int topPosition, int position, EmpireRef value, EmpireCmp compare)
 {
-  s32 parent = (holeIndex - 1) >> 1;
-  while (holeIndex > length) {
-    float* cA = (float*)FUN_005c65e0(base[parent]);
-    float f1 = cA[0], f2 = cA[1], f3 = cA[2];
-    float* cB = (float*)FUN_005c65e0((void*)cmp);
-    if (((cB[2] - pz) * (cB[2] - pz) + (cB[1] - py) * (cB[1] - py)) + (cB[0] - px) * (cB[0] - px) <=
-        ((f3 - pz) * (f3 - pz) + (f1 - px) * (f1 - px)) + (f2 - py) * (f2 - py)) break;
-    void* t = base[holeIndex];
-    void* v = base[parent];
-    if (v != t) {
-      if (v != 0) (*(void(__thiscall**)(void*))VT(v, 0))(v);
-      base[holeIndex] = v;
-      if (t != 0) (*(void(__thiscall**)(void*))VT(t, 4))(t);
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    holeIndex = parent;
-    parent = (holeIndex - 1) >> 1;
-  }
-  void* cur = base[holeIndex];
-  if ((void*)cmp != cur) {
-    if (cmp != 0) (*(void(__thiscall**)(void*))VT(cmp, 0))((void*)cmp);
-    base[holeIndex] = (void*)cmp;
-    if (cur != 0) (*(void(__thiscall**)(void*))VT(cur, 4))(cur);
-  }
-  if (cmp != 0) (*(void(__thiscall**)(void*))VT(cmp, 4))((void*)cmp);
+    *(first + position) = value;
 }
+
 
 struct Bitset32_00c322c0 {
   u32 mWord[1];
@@ -2172,25 +2157,23 @@ void SP::cEmpire_s00c3_2980::RebindPropertyKey()
 }
 
 // @ 0x00c32a60
-void __cdecl FUN_00c32a60(P* first, int top, int heap, int position, P value, DistanceToHome home)
+void AdjustHeap(EmpireRef* first, int topPosition, int heapSize, int position, EmpireRef value, EmpireCmp compare)
 {
-    int child = 2 * position + 2;
-    while (child < heap) {
-        float* a = (float*)((MC_s00c3_2980*)first[child].p)->f_005c65e0();
-        float ax = a[0] - home.x, ay = a[1] - home.y, az = a[2] - home.z;
-        float* b = (float*)((MC_s00c3_2980*)first[child - 1].p)->f_005c65e0();
-        float bx = b[0] - home.x, by = b[1] - home.y, bz = b[2] - home.z;
-        if (ax * ax + ay * ay + az * az < bx * bx + by * by + bz * bz) --child;
-        first[position] = first[child];
-        position = child;
-        child = 2 * child + 2;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == heap) {
-        first[position] = first[child - 1];
-        position = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    promote_heap_stars(first, top, position, value, home);
+    PromoteHeap(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00c32cd0
 cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
@@ -2485,36 +2468,22 @@ extern "C" void __cdecl FUN_00c33820(void* stream, ListAnchor* list) throw(...)
     ((EmpStream_c33820*)stream)->Done();
 }
 
+void** __cdecl FUN_00c338f0(void** first_, void** last_, void* pivotp, float px, float py, float pz); // 0x00c338f0, the old view for the callers
+void IterSwap(EmpireRef* a, EmpireRef* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
 // @ 0x00c338f0
-void** __cdecl FUN_00c338f0(void** first_, void** last_, void* pivotp, float px, float py, float pz)
+EmpireRef* GetPartition(EmpireRef* first, EmpireRef* last, EmpireRef pivotValue, EmpireCmp compare)
 {
-    void** first = first_;
-    void** last = last_;
-    for (;;) {
-        for (;;) {
-            float* a = (float*)((MC_s00c3_2980*)*first)->f_005c65e0();
-            float ax = a[0] - px, ay = a[1] - py, az = a[2] - pz;
-            float* b = (float*)((MC_s00c3_2980*)pivotp)->f_005c65e0();
-            float bx = b[0] - px, by = b[1] - py, bz = b[2] - pz;
-            if (bx * bx + by * by + bz * bz <= ax * ax + ay * ay + az * az) break;
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
             ++first;
-        }
-        void* p;
-        do {
-            p = *(last - 1);
+        --last;
+        while (compare(pivotValue, *last))
             --last;
-            float* c = (float*)((MC_s00c3_2980*)pivotp)->f_005c65e0();
-            float cx = c[0] - px, cy = c[1] - py, cz = c[2] - pz;
-            float* d = (float*)((MC_s00c3_2980*)p)->f_005c65e0();
-            float dx = d[0] - px, dy = d[1] - py, dz = d[2] - pz;
-            if (!(cx * cx + cy * cy + cz * cz < dx * dx + dy * dy + dz * dz)) break;
-        } while (true);
-        if (last <= first) break;
-        FUN_00b2af00(first, last);
-        ++first;
+        if (first >= last)
+            return first;
+        IterSwap(first, last);
     }
-    if (pivotp) RELEASE(pivotp);
-    return first;
 }
 
 void eastl_partial_sort_stars(void** first, void** middle, void** last, DistanceToHome home); // 0x00c33ab0, the old view for the callers

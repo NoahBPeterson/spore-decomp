@@ -1131,42 +1131,58 @@ public:
 };
 // ---- items of slice s00e06220 end
 
-// @ 0x00baa730
-void SortKeyChain(ISortKey** pBegin, ISortKey** pEnd, int nDepth, void* pArg)
+void SortKeyChain(ISortKey** pBegin, ISortKey** pEnd, int nDepth, void* pArg); // 0x00baa730, the old view for the callers
+// an intrusive pointer to an ISortKey (slot 0 adds a reference, slot 1 drops one), ordered by the key at +0x28
+struct ISortKeyRef_baa730 {
+    virtual void AddRef();
+    virtual void Release();
+    uint8_t mPad04[0x24];
+    int mnKey;                                                          // +0x28
+};
+struct Ref_baa730 {
+    ISortKeyRef_baa730* mpObject;
+    Ref_baa730(const Ref_baa730& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_baa730() { if (mpObject) mpObject->Release(); }
+    ISortKeyRef_baa730* operator->() const { return mpObject; }
+    operator ISortKeyRef_baa730*() const { return mpObject; }
+};
+struct KeyLess_baa730 {
+    void* mpArg;
+    bool operator()(const ISortKeyRef_baa730* a, const ISortKeyRef_baa730* b) const { return a->mnKey < b->mnKey; }
+};
+template <typename T, typename Compare>
+inline const T& Median_baa730(const T& a, const T& b, const T& c, Compare compare)
 {
-    for (;;) {
-        if ((int)(((uint32_t)pEnd - (uint32_t)pBegin) & ~3u) <= 0x70 || nDepth < 1) {
-            if (nDepth == 0) FUN_00ba9740(pBegin, pEnd, pEnd, pArg);
-            return;
-        }
-        ISortKey** pMid = pBegin + ((pEnd - pBegin) >> 1);
-        ISortKey* pFirst = *pBegin;
-        ISortKey* pMiddle = *pMid;
-        ISortKey* pLast = *(pEnd - 1);
-        ISortKey** pPivot;
-        if (pFirst->mnKey < pMiddle->mnKey) {
-            if (pLast->mnKey <= pMiddle->mnKey) {
-                if (pFirst->mnKey < pLast->mnKey) pPivot = pEnd - 1;
-                else pPivot = pBegin;
-            } else {
-                pPivot = pMid;
-            }
-        } else {
-            if (pLast->mnKey <= pFirst->mnKey) {
-                if (pMiddle->mnKey < pLast->mnKey) pPivot = pEnd - 1;
-                else pPivot = pMid;
-            } else {
-                pPivot = pBegin;
-            }
-        }
-        ISortKey* pItem = *pPivot;
-        if (pItem) pItem->v00(pArg);
-        ISortKey** pSplit = (ISortKey**)FUN_00ba96e0(pBegin, pEnd);
-        nDepth--;
-        SortKeyChain(pSplit, pEnd, nDepth, pArg);
-        pEnd = pSplit;
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
     }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
 }
+Ref_baa730* FUN_00ba96e0(Ref_baa730* first, Ref_baa730* last, Ref_baa730 pivotValue, KeyLess_baa730 compare); // 0x00ba96e0 eastl::get_partition
+void FUN_00ba9740(Ref_baa730* first, Ref_baa730* middle, Ref_baa730* last, KeyLess_baa730 compare);             // 0x00ba9740 eastl::partial_sort
+// @ 0x00baa730
+void FUN_00baa730(Ref_baa730* first, Ref_baa730* last, int kRecursionCount, KeyLess_baa730 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_baa730* const position(FUN_00ba96e0(first, last,
+            Median_baa730(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        FUN_00baa730(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        FUN_00ba9740(first, last, last, compare);
+}
+
 
 // @ 0x00baa810
 cSortTriple* PartitionTriples(cSortTriple* pFirst, cSortTriple* pLast, cSortTriple value, char (*pPredicate)(const cSortTriple*, const cSortTriple*))

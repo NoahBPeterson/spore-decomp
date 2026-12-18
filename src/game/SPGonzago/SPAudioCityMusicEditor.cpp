@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "cSPUILayout.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const float  DAT_01485720;         // 0x01485720 (_HK_REAL_ONE)
@@ -20,15 +21,6 @@ using EA::COM::IRefCount;
 #include "SP/GonzagoSystems.h"
 struct VObj;
 extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
-namespace SP {
-namespace Audio {
-struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
-    void LoopMelody();  // 0x00ea3120
-    void RedrawMelody(int);  // 0x00ea3420
-    void Shutdown();  // 0x00ea3ed0
-    void ReloadConfig();  // 0x00ea3f10
-    void Update();  // 0x00ea3b50
-}; } }
 namespace SP {
 namespace Audio {
 struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
@@ -168,12 +160,9 @@ struct Thiscall {
     void  FUN_00e9faa0(void* s);                 // 0x00e9faa0
     void  FUN_00e9fbc0();                        // 0x00e9fbc0
     void  FUN_00e9fca0();                        // 0x00e9fca0 (SetupLayers)
-    void  SetWindow(IWnd* w);                    // 0x00e9fe90 (cWindowPulse::SetWindow)
     void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
     void  SetMusicLoad(void* m);                 // 0x00ea23a0 (cCityMusicLoadSave::SetMusic)
     void  ResetUndoBuffer();                     // 0x00eb10d0
-    unsigned char FUN_00ead820();                // 0x00ead820 (returns char)
-    unsigned char FUN_00ead840();                // 0x00ead840 (returns char)
     void  FUN_00ea3b50();                        // 0x00ea3b50 (cCityMusicNoteEditor::Update)
     void  FUN_00ea3420(int b);                   // 0x00ea3420 (RedrawMelody)
     void  FUN_00ea3120();                        // 0x00ea3120 (LoopMelody)
@@ -181,6 +170,8 @@ struct Thiscall {
     void  InitFromConfiguration(void* cfg, uint id);   // 0x00a1a9d0
     void  FUN_0095ea30(void* vec);               // 0x0095ea30
 };
+struct Thiscall_s00ea_d820 { bool FUN_00ead820(); };            // 0x00ead820 (SmallFunctions.cpp)
+struct cQuery840 { bool FUN_00ead840(); };                      // 0x00ead840 (SPAudioPlayerCityMusic.cpp)
 void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music);
 extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...);
 #define VU_BLOCK(WINID, COMP)                                                    \
@@ -204,9 +195,11 @@ extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...
 // ---- items of slice s00e9fca0 end
 
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x00571db0
+namespace EA { namespace Messaging { class Server; class IHandler; bool RemoveHandler(Server*, IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+extern "C" void __fastcall FUN_00e9fe90(char* self, int edx, void* wnd);   // 0x00e9fe90 (SP::Audio::cWindowPulse::SetWindow)
+void __fastcall FUN_00eb0120(void* self);                                   // 0x00eb0120 (SPAudioPlayerCityMusic.cpp)
+void __fastcall FUN_00eb0460(void* self);                                   // 0x00eb0460 (SPAudioPlayerCityMusic.cpp)
 extern "C" char  FUN_00806230(void* a, void** b, char c, int d, int e) throw(...); // 0x00806230
-extern "C" float FUN_00e9ff20(int a, int b);                                  // 0x00e9ff20
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
 extern char vtbl_CityMusicEditor_04[];   // 0x014871f0
 extern char vtbl_CityMusicEditor_08[];   // 0x014871e0
@@ -343,7 +336,6 @@ struct cSPUILayout_s00ea_0910 {
     cSPUILayout_s00ea_0910* ctor();                                            // 0x00810000
 };
 struct cWindowPulse_s00ea_0910 : IRef4 {
-    void SetWindow(void* pWindow);                                  // 0x00e9fe90
 };
 struct PulseVec {
     void* mpBegin;   // +0x00
@@ -388,8 +380,6 @@ struct cPlayerCityMusic_s00ea_0910 {
     char SelectRhythm(int index);                                   // 0x00eacdb0 (ret 4)
     void SelectAmbience(int id, int* outIndex);                     // 0x00eadd60 (ret 8)
     void DeselectAmbience(int id, int* outIndex, int* outFlag);     // 0x00eae0f0 (ret 0xc)
-    void FUN_00eb0120();                                            // 0x00eb0120
-    void FUN_00eb0460();                                            // 0x00eb0460
     void FUN_00ead090(int mode, float value);                       // 0x00ead090 (ret 8)
 };
 struct cCityMusicNoteEditor_s00ea_0910 {
@@ -397,7 +387,6 @@ struct cCityMusicNoteEditor_s00ea_0910 {
     void RedrawMelody(bool selected);                               // 0x00ea3?? 0x00ea3420
     void FUN_00ea3ed0();                                            // 0x00ea3ed0
     void FUN_00ea3f10();                                            // 0x00ea3f10
-    bool FUN_00ea4250(cSPUILayout_s00ea_0910* layout, int b);                  // 0x00ea4250 (ret 8)
     cCityMusicNoteEditor_s00ea_0910* ctor(cPlayerCityMusicConfig* cfg);        // 0x00ea3c20 (ret 4)
 };
 struct cCityMusicLoadSave_s00ea_0910 {
@@ -445,7 +434,6 @@ struct cCityMusicEditor_s00ea_0910 {
     void     SetVisibility(int b);                                   // 0x00ea0010
     void     Update();                                               // 0x00ea0200
     void     Redraw();                                               // 0x00ea0460
-    void     FUN_00e9ffb0(void* p);                                  // 0x00e9ffb0 (ret 4)
     void     Shutdown();                                             // 0x00ea13e0
     char     Init();                                                 // 0x00ea17b0
 };
@@ -467,7 +455,7 @@ struct cPlayerCivilization {
     char      mPad[0x274];
     IObject*  mpMusic;   // +0x274
 };
-extern "C" void* operator_new(u32 n, const char* tag, int a, int b, const char* file, int line);
+void* operator new[](unsigned int n, const char* tag, int a, unsigned int b, const char* file, int line);  // 0x00f473a0
 extern "C" void* memcpy(void* d, const void* s, u32 n);
 extern "C" void* memmove(void* d, const void* s, u32 n);
 extern "C" void  PlayEditorSound(u32 id, u32 a, float vol, int b);             // 0x00?? (EditorUtils)
@@ -558,9 +546,10 @@ void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music)
 }
 
 // @ 0x00ea0010
-void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
+void cCityMusicEditor_s00ea_0910::SetVisibility(int b)
 {
-    (void)edx;
+    cCityMusicEditor* self = (cCityMusicEditor*)this;
+    uint param_2 = (uint)b;
     if (self->mpLayout->IsVisible() == (char)param_2)
         return;
     ((Thiscall*)(void*)self->mpNoteEditor)->SetSoundProperty(param_2);
@@ -613,15 +602,22 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
     self->mpLayout->SetVisibility(param_2);
 }
 
+// Alias used by SPCommunityEditor.cpp for the same editor method.
+struct Any { void CityMusicSetVisibility(int b); };
+void Any::CityMusicSetVisibility(int b)
+{
+    ((cCityMusicEditor_s00ea_0910*)this)->SetVisibility(b);
+}
+
 // @ 0x00ea0200
 void __fastcall FUN_00ea0200(cCityMusicEditor* self, void* edx)
 {
     (void)edx;
     IWnd* w1 = (IWnd*)self->mpLayout->FindWindowByID(0x4f8c2b2, 1);
-    int v1 = ((Thiscall*)(void*)self->mpMusic)->FUN_00ead820();
+    int v1 = ((Thiscall_s00ea_d820*)(void*)self->mpMusic)->FUN_00ead820();
     w1->Slot7c(2, v1);
     IWnd* w2 = (IWnd*)self->mpLayout->FindWindowByID(0x4f8c2bd, 1);
-    int v2 = ((Thiscall*)(void*)self->mpMusic)->FUN_00ead840();
+    int v2 = ((cQuery840*)(void*)self->mpMusic)->FUN_00ead840();
     w2->Slot7c(2, v2);
     ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->Update();
     int n = (int)(self->mpPulsesEnd - self->mpPulsesBegin);
@@ -684,9 +680,9 @@ extern "C" void __cdecl RecursiveButtonSelect(void* wnd, void* ctx) throw(...)
 }
 
 // @ 0x00ea0460
-void __fastcall FUN_00ea0460(cCityMusicEditor* self, void* edx)
+void cCityMusicEditor_s00ea_0910::Redraw()
 {
-    (void)edx;
+    cCityMusicEditor* self = (cCityMusicEditor*)this;
     cWindowPulse** p = self->mpPulsesBegin;
     cWindowPulse** pend = self->mpPulsesEnd;
     uint n = (uint)(pend - p);
@@ -729,7 +725,7 @@ void __fastcall FUN_00ea0460(cCityMusicEditor* self, void* edx)
                 IWnd* c = (IWnd*)wE9->SlotF0(id, 0);
                 IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
                 child->Slot28(4, 1);
-                ((Thiscall*)self->mpPulsesBegin[i + 2])->SetWindow(c);
+                FUN_00e9fe90((char*)self->mpPulsesBegin[i + 2], 0, c);
             }
             ++i;
         } while (i < cnt);
@@ -740,7 +736,7 @@ void __fastcall FUN_00ea0460(cCityMusicEditor* self, void* edx)
         IWnd* c = (IWnd*)wF0->SlotF0((uint)music->mSel1c4, 0);
         IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
         child->Slot28(4, 1);
-        ((Thiscall*)self->mpPulsesBegin[0])->SetWindow(c);
+        FUN_00e9fe90((char*)self->mpPulsesBegin[0], 0, c);
     }
 
     IWnd* wF3 = (IWnd*)self->mpLayout->FindWindowByID(0x41914f3, 1);
@@ -748,7 +744,7 @@ void __fastcall FUN_00ea0460(cCityMusicEditor* self, void* edx)
         IWnd* c = (IWnd*)wF3->SlotF0((uint)music->mFlag1c8, 0);
         IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
         child->Slot28(4, 1);
-        ((Thiscall*)self->mpPulsesBegin[1])->SetWindow(c);
+        FUN_00e9fe90((char*)self->mpPulsesBegin[1], 0, c);
     }
 
     ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->RedrawMelody(music->mFlag1c8 != 0);
@@ -781,7 +777,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
         unsigned id = (unsigned)msg->mId;
         if (id < 0x4ed09b9) {
             if (id == 0x4ed09b8) {
-                mpPlayer->FUN_00eb0120();
+                FUN_00eb0120((void*)mpPlayer);
                 ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
                 ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
                 ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
@@ -807,7 +803,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                     return 1;
                 }
             } else if (id == 0x456ff90) {
-                mpPlayer->FUN_00eb0460();
+                FUN_00eb0460((void*)mpPlayer);
                 Redraw();
                 ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
                 ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
@@ -843,12 +839,12 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
             if (id == 0x419151c) {
                 bool ok = mpPlayer->SelectInstrument(which) != 0;
                 if (!ok) {
-                    PulseAt(1)->SetWindow(0);
+                    FUN_00e9fe90((char*)PulseAt(1), 0, 0);
                     IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)msg->mpObject);
                     button->b28(4, 0);
                 } else {
                     ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
-                    PulseAt(1)->SetWindow(msg->mpObject);
+                    FUN_00e9fe90((char*)PulseAt(1), 0, msg->mpObject);
                 }
                 ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->RedrawMelody(selected);
                 ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
@@ -859,7 +855,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                     int idx = 0;
                     int flag = 0;
                     mpPlayer->DeselectAmbience(which, &idx, &flag);
-                    PulseAt(idx + 2)->SetWindow(msg->mpObject);
+                    FUN_00e9fe90((char*)PulseAt(idx + 2), 0, msg->mpObject);
                     if (flag != 0) {
                         IWinNode* w = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x41914e9, 1));
                         IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)(w->vf0(flag, 0)));
@@ -870,18 +866,18 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                 } else {
                     int idx = 0;
                     mpPlayer->SelectAmbience(which, &idx);
-                    PulseAt(idx + 2)->SetWindow(0);
+                    FUN_00e9fe90((char*)PulseAt(idx + 2), 0, 0);
                 }
                 ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                 return 1;
             }
             if (id == 0x4191515) {
                 if (mpPlayer->SelectRhythm(which) != 0) {
-                    PulseAt(0)->SetWindow(msg->mpObject);
+                    FUN_00e9fe90((char*)PulseAt(0), 0, msg->mpObject);
                     ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                     return 1;
                 }
-                PulseAt(0)->SetWindow(0);
+                FUN_00e9fe90((char*)PulseAt(0), 0, 0);
                 IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)msg->mpObject);
                 button->b28(4, 0);
                 ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
@@ -901,7 +897,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
             obj = (IObject*)msg->mpObject->o0c(0xf00a8a0);
         int a = obj->o30();
         int b = obj->o28(a, 0);
-        float f = FUN_00e9ff20(msg->mSelected, b);
+        float f = FUN_00e9ff20(msg->mSelected, b, a);
         if (id == 0x4d83000) {
             ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(1, f);
             return 1;
@@ -964,7 +960,7 @@ cCityMusicEditor_s00ea_0910* __fastcall FUN_00ea0ea0(cCityMusicEditor_s00ea_0910
     self->mHandler.mpField10 = 0;
 
     {
-        void* mem = operator_new(0x18, "Audio", 0, 0, 0, 0);
+        void* mem = operator new[](0x18, "Audio", 0, 0, 0, 0);
         cSPUILayout_s00ea_0910* layout = mem ? ((cSPUILayout_s00ea_0910*)mem)->ctor() : 0;
         cSPUILayout_s00ea_0910* old = self->mpLayout;
         if (layout != old) {
@@ -976,7 +972,7 @@ cCityMusicEditor_s00ea_0910* __fastcall FUN_00ea0ea0(cCityMusicEditor_s00ea_0910
         }
     }
     {
-        void* mem = operator_new(0x34, "Audio", 0, 0, 0, 0);
+        void* mem = operator new[](0x34, "Audio", 0, 0, 0, 0);
         cCityMusicLoadSave_s00ea_0910* ls = mem ? ((cCityMusicLoadSave_s00ea_0910*)mem)->ctor() : 0;
         cCityMusicLoadSave_s00ea_0910* old = self->mpLoadSave;
         if (ls != old) {
@@ -988,7 +984,7 @@ cCityMusicEditor_s00ea_0910* __fastcall FUN_00ea0ea0(cCityMusicEditor_s00ea_0910
         }
     }
     {
-        void* mem = operator_new(0xc8, "Audio", 0, 0, 0, 0);
+        void* mem = operator new[](0xc8, "Audio", 0, 0, 0, 0);
         cCityMusicNoteEditor_s00ea_0910* ne = mem ? ((cCityMusicNoteEditor_s00ea_0910*)mem)->ctor(&self->mConfig) : 0;
         cCityMusicNoteEditor_s00ea_0910* old = self->mpNoteEditor;
         if (ne != old) {
@@ -1058,7 +1054,7 @@ void PulseVec::insert(void* pos, u32 n, void* value)
         if (want > newCap)
             newCap = want;
         void* dst = newCap
-            ? operator_new(newCap * 4, "Simulator", 0, 0,
+            ? operator new[](newCap * 4, "Simulator", 0, 0,
                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                            0xd1)
             : 0;
@@ -1107,8 +1103,10 @@ void cCityMusicEditor_s00ea_0910::Shutdown()
     if (mHandler.mpField00) {
         void* pServer = mHandler.mpField00;
         mHandler.mpField00 = 0;
-        RemoveHandler(pServer, mHandler.mpField04, mHandler.mpField08,
-                      mHandler.mpField0c, mHandler.mpField10);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer,
+                      (EA::Messaging::IHandler*)mHandler.mpField04,
+                      (unsigned int const*)mHandler.mpField08,
+                      (unsigned int)mHandler.mpField0c, (int)mHandler.mpField10);
     }
     mPulses.erase(mPulses.mpBegin, mPulses.mpEnd);
     ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Shutdown();
@@ -1127,9 +1125,11 @@ void __fastcall FUN_00ea1470(cCityMusicEditor_s00ea_0910* self)
     if (self->mHandler.mpField00) {
         void* pServer = self->mHandler.mpField00;
         self->mHandler.mpField00 = 0;
-        RemoveHandler(pServer, self->mHandler.mpField04,
-                      self->mHandler.mpField08, self->mHandler.mpField0c,
-                      self->mHandler.mpField10);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer,
+                      (EA::Messaging::IHandler*)self->mHandler.mpField04,
+                      (unsigned int const*)self->mHandler.mpField08,
+                      (unsigned int)self->mHandler.mpField0c,
+                      (int)self->mHandler.mpField10);
     }
     if (self->mpLoadSave) {
         ((IRef8*)self->mpLoadSave)->Release();
@@ -1188,7 +1188,7 @@ void __fastcall FUN_00ea1570(cCityMusicEditor_s00ea_0910* self)
     }
 
     for (u32 i = 0; i < want; ++i) {
-        void* mem = operator_new(0x14, "Audio", 0, 0, 0, 0);
+        void* mem = operator new[](0x14, "Audio", 0, 0, 0, 0);
         cWindowPulse_s00ea_0910* created;
         if (!mem) {
             created = 0;
@@ -1249,11 +1249,11 @@ char cCityMusicEditor_s00ea_0910::Init()
         return 0;
     if (!mpLayout->Init(&DAT_015a8ba8, 1, 0x5b598fa))
         return 0;
-    if (!mpNoteEditor->FUN_00ea4250(mpLayout, 1))
+    if (!((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Init((SP::Audio::cCityMusicNoteEditor::cUILayout*)mpLayout, true))
         return 0;
     if (!((RetailCityMusic::cCityMusicLoadSave*)mpLoadSave)->Init())
         return 0;
-    FUN_00e9ffb0(music);
+    FUN_00e9ffb0((cCityMusicEditor*)this, 0, music);
     ((cSPUILayout*)mpLayout)->SetVisibility(0);
     mHandler.Init(SP::MessageServer(), (void*)((char*)this + 4), &DAT_0148730c, 2);
     mpLayout->SetReloadCallback(FUN_00ea1200, this);

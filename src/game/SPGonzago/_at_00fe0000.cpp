@@ -10,6 +10,7 @@ extern "C" char g_14943d0[];
 extern "C" char g_14948a4[];
 char gBrushVarListTable[0xec];
 
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cISerializableObject.h"
 #include "SP/cIObjectDatabaseOStream.h"
@@ -158,7 +159,8 @@ void tBadgeVec::push_back(const tBadgeRef& r)
 typedef unsigned int uintptr_t;
 void*  __cdecl FUN_01021300(void);                               // 0x01021300
 void*  __cdecl FUN_010666a0(void);                               // 0x010666a0
-void*  __cdecl FUN_0067dcc0(void);                               // 0x0067dcc0
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { EA::Messaging::Server* __cdecl MessageServer(); }  // 0x0067dcc0
 void*  __cdecl FUN_00b3d380(void);                               // 0x00b3d380
 void*  __cdecl FUN_00fd9c60(void);                               // 0x00fd9c60
 void*  __stdcall FUN_00401090(void* key);                        // 0x00401090
@@ -293,7 +295,7 @@ void* FUN_010212a0(void);                                              // 0x1021
 void* FUN_00aed4d0(void);                                              // 0xaed4d0
 namespace SP { void* GameModeManager(); }                                                 // 0xb3d320 (0-arg getter)
 void* FUN_00b3d300(void);                                              // 0xb3d300 SP_NounManager
-void* SP_MessageServer(void);                                          // 0x67dcc0
+
 void* SP_App(void);                                                    // 0x67dd10
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
 void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
@@ -901,7 +903,7 @@ bool cHelper7210::HandleEvent(uint32_t msg, int* arg)
             handler = (uint32_t)(uintptr_t)this;
         else
             handler = 0;
-        ((MsgSrv_7210*)FUN_0067dcc0())->RemoveListener(handler, 0xcc0bf723u, 0xffffd8f1u);
+        ((MsgSrv_7210*)SP::MessageServer())->RemoveListener(handler, 0xcc0bf723u, 0xffffd8f1u);
     }
     return false;
 }
@@ -921,19 +923,17 @@ void __cdecl RefreshNumbers_72b0()
     void* layout = *(void**)((char*)FUN_010666a0() + 0x258);
 
     float sum = FUN_004d12a0(FUN_00c028b0(prof, 1)) + *(float*)((char*)prof + 0x56c);
-    int n = (int)sum;
-    if ((float)n < sum)
-        n += 1;
+    int n = SseCeilToInt(sum);
 
     {
         void* w = ((MC*)layout)->f_008105b0(0x797ec68u, 1);
-        char buf[0x40];
+        wchar_t buf[0x40];
         FUN_00881ea0((double)n, buf, 0x40, 0);
         ((void(__thiscall*)(void*, void*))VF(w, 0x80))(w, buf);
     }
     {
         void* w = ((MC*)layout)->f_008105b0(0x7fdbb88u, 1);
-        char buf[0x40];
+        wchar_t buf[0x40];
         FUN_00881ea0((double)*(float*)((char*)prof + 0x66c), buf, 0x40, 0);
         ((void(__thiscall*)(void*, void*))VF(w, 0x80))(w, buf);
     }
@@ -1339,13 +1339,13 @@ char CBr::f7e60(unsigned p2, void** msg)
             ctx[1] = 0x366a930du;
             ctx[2] = DAT_015b444c;
             fbc = 1;
-            ((MsgSrv*)SP_MessageServer())->v20((char*)this + 4, 0xcc0bf723);
+            ((MsgSrv*)SP::MessageServer())->v20((char*)this + 4, 0xcc0bf723);
             void* ec = *(void**)((char*)DAT_016c7aa4 + 0x1c);
             char r = ((Fns*)ec)->ec5a60(ctx, 0, 0);
             if (r != 0)
                 break;
             fbc = 0;
-            ((MsgSrv*)SP_MessageServer())->v2c((char*)this + 4, 0xcc0bf723, 0xffffd8f1);
+            ((MsgSrv*)SP::MessageServer())->v2c((char*)this + 4, 0xcc0bf723, 0xffffd8f1);
             ((Fns*)FUN_00b3d380())->b32250(0x7e9e4b7);
             break;
         }
@@ -1512,17 +1512,15 @@ static NOINLINE float* Brush_f86d0(Brush_s00fe_8630* self, float angle, float* o
     float t = sqrtf((1.0f - self->f3c) /
                     (1.0f - (self->f3c * ca) * ca)) * self->f24;
     float sa = sinf(angle);
-    float a = t * ca;
     float b = t * sa;
-    float x = self->f44 * a;
-    float y = self->f48 * a;
-    float z = self->f4c * a;
-    float u = self->f50 * b;
-    float v = self->f54 * b;
-    float w = self->f58 * b;
-    out[0] = u + x - self->f5c;
-    out[1] = v + y - self->f60;
-    out[2] = w + z - self->f64;
+    float a = t * ca;
+    struct V3 { float x, y, z; };
+    V3 p = { self->f44 * a, self->f48 * a, self->f4c * a };
+    V3 q = { self->f50 * b, self->f54 * b, self->f58 * b };
+    V3 r = { q.x + p.x - self->f5c, q.y + p.y - self->f60, q.z + p.z - self->f64 };
+    out[0] = r.x;
+    out[1] = r.y;
+    out[2] = r.z;
     return out;
 }
 

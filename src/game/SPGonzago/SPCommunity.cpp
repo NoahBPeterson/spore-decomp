@@ -31,6 +31,11 @@ char gLanePayloadVarList[0xb8];
 #include "SP/EditorBaseHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Variant.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/cGameTimeManager.h"
+#include "SP/cPlayerViews.h"
+#include "SP/cTerrainEditor.h"
+#include "EA/IO/StreamAdapter.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -68,7 +73,7 @@ struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct InfoRec;
-extern "C" InfoRec* CopyInfoRecsFwd(InfoRec*, InfoRec*, InfoRec*) throw(...);  // 0x00be0e80
+InfoRec* CopyInfoRecsFwd(InfoRec*, InfoRec*, InfoRec*) throw(...);  // 0x00be0e80
 struct Rec20;
 extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
 namespace SP { class cGameNounManager; }
@@ -88,7 +93,7 @@ extern "C" void _ReadWriteBarrier();
 
 // unnamed retail callees and globals (address in the comment)
 uint32_t gTierThresholds[8];            // lazily loaded from the property file; seven entries used
-extern "C" void EA_IO_WriteUint32(void* stream, const uint32_t& value, int count, int flags); // 0x0093aa70
+// EA::IO::WriteUint32 (0x0093aa70) is declared in "EA/IO/StreamAdapter.h" above.
 
 // ---- items of slice s00bffad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VT(obj, off) ((*(void***)(obj))[(off) / 4])
@@ -233,7 +238,7 @@ virtual void s3();
 virtual void s4();
 virtual void s5();
 virtual void s6();
-    virtual void Close();                                      // slot 7 (+0x1c)
+    virtual bool Close();                                      // slot 7 (+0x1c)
     virtual IStreamHolder* Open();                             // slot 8 (+0x20)
 };
 struct cVarListSerializer_s00c0_15e0 {
@@ -392,7 +397,7 @@ void* SP_GetServer();                                // 0x00883860 EA::Messaging
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
 extern "C" void* GetSpaceCombatTuning() throw(...);                     // 0x01029940
 extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
-void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
+// 0x0040cf10 SP::GetFloatProperty is declared in "SP/PropertyHelpers.h".
 struct Vec4 {
     float x, y, z, w;
     Vec4(float fx, float fy, float fz, float fw) { x = fx; y = fy; z = fz; w = fw; }
@@ -400,16 +405,16 @@ struct Vec4 {
 extern "C" void* CivModeStrategy() throw(...);                                // 0x00cf74c0 cCivModeStrategy::Get()
 void  FUN_00cf9040();                                // 0x00cf9040, thiscall warning on the strategy
 void  FUN_00ae09b0();                                // 0x00ae09b0, thiscall send
-void  FUN_00ae0930();                                // 0x00ae0930, thiscall send
-void  FUN_00ad7a30();                                // 0x00ad7a30, thiscall ctor
-void  FUN_00ad7ad0();                                // 0x00ad7ad0, thiscall dtor
-void FUN_00b316c0();   // GameTimeManager::Ticks -> u64
+// Real spellings of the callees below (each defined in its own file):
+struct CamInfo { CamInfo* initDefault(void*); };                              // 0x00ad7a30, _at_00ad79d0.cpp
+struct CActTarget_s00ad_7ad0 { void Dtor(); };                                // 0x00ad7ad0, SmallFunctions.cpp
+struct cTriggerMgr { int PostTrigger(int, int, int, unsigned int*, int, int); }; // 0x00ae0930, SPSimulatorSerialization.cpp
+struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };                   // 0x00b8dab0, SmallFunctions.cpp
+struct cCity_s00bd_9b40 { cCityHall* GetCityHall(); };                        // 0x00bd9b40, SmallFunctions.cpp
+// SP::cGameTimeManager::GetTimeAtStartOfFrame (0x00b316c0), cHashTableD::Contains (0x00c772c0),
+// SP::cPlayer_s00c7_7380::HasFlagOrInsert (0x00c77bf0) and SP::cTerrainEditor::GetCurrentTerrainSphere
+// (0x00f67d90) are declared in the headers included above.
 int GetPlayerEmpireOrMinus1();  // noun manager -> player civilization
-void FUN_00b8dab0();   // active planet record -> type
-void FUN_00f67d90();   // noun manager -> terrain object
-void FUN_00bd9b40();   // cCity::GetCityHall
-void FUN_00c772c0();   // bool (terrain object, id)
-void FUN_00c77bf0();   // void (terrain object, id)
 #define VTABLE(obj)         (*(void***)(obj))
 #define VSLOT(obj, off)     (VTABLE(obj)[(off) / 4])
 struct SlotMessage {
@@ -670,8 +675,9 @@ namespace Simulator {
 }
 namespace Simulator {
 }
+struct IRefLite;  // defined in SPMissionManagerBase.cpp
 namespace Simulator {
-extern "C" bool FUN_00b6f550() throw(...);
+bool Valid_00b6f550(unsigned a, IRefLite** p);  // 0x00b6f550
 }
 namespace Simulator {
 }
@@ -741,7 +747,7 @@ void __fastcall FUN_00c005b0(void* ecx_this, void* edx, void* stream)
         static_cast<CommunityOutputStream*>(stream)->GetStreamHolder();
     uint32_t tag = 0x17f243b;
     void* io = holder->GetStream();
-    EA_IO_WriteUint32(io, tag, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)io, &tag, 1, 0);
 
     void* p = *(void**)((char*)ecx_this + 0x11c);
     if (p != 0 && ((FnBool)VT(p, 0x2c))(p)) {
@@ -896,7 +902,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
         scratch.msg.Destruct();
     }
 
-    mLastAttack[type] = ((u64 (__thiscall*)(void*))FUN_00b316c0)(SP::GameTimeManager());
+    mLastAttack[type] = SP::GameTimeManager()->GetTimeAtStartOfFrame();
 
     if (type != kDiplomaticAttack && isSpaceMode) {
         int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP::NounManager());
@@ -930,28 +936,23 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
                 void* cfg = SP::ConfigManager();
                 if (((int (__thiscall*)(void*, u32))VSLOT(cfg, 0x30))(cfg, 0x4ea96cbu) != 0) {
-                    void* terrain = ((void* (__thiscall*)(void*))FUN_00f67d90)
-                        (SP::NounManager());
-                    if (!((bool (__thiscall*)(void*, u32))FUN_00c772c0)
-                            (terrain, 0x5b86eb6u)) {
-                        ((void (__thiscall*)(void*, u32))FUN_00c77bf0)(terrain, 0x5b86eb6u);
+                    void* terrain = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+                    if (!((cHashTableD*)terrain)->Contains(0x5b86eb6u)) {
+                        ((SP::cPlayer_s00c7_7380*)terrain)->HasFlagOrInsert(0x5b86eb6u);
 
-                        void* cityHall = ((void* (__thiscall*)(void*))FUN_00bd9b40)
-                            (FUN_00ac86d0((VObj*)self));
+                        void* cityHall = ((cCity_s00bd_9b40*)FUN_00ac86d0((VObj*)self))->GetCityHall();
                         unsigned char* markerPos = cityHall
                             ? (unsigned char*)cityHall + 0x34 : 0;
 
-                        ((void (__thiscall*)(void*, void*))FUN_00ad7a30)
-                            (&scratch.marker, markerPos);
+                        ((CamInfo*)&scratch.marker)->initDefault(markerPos);
 
                         ((void (__thiscall*)(void*, u32, void*, int))FUN_00ae09b0)
                             (SP::TribeRelationshipManager(), 0x48ecbb8au, &scratch.marker, 0);
 
-                        ((void (__thiscall*)(void*, u32, int, int, int, int, int))
-                         FUN_00ae0930)
-                            (SP::TribeRelationshipManager(), (u32)g_1469ca8, 1, 0, 0, 0, 0);
+                        ((cTriggerMgr*)SP::TribeRelationshipManager())
+                            ->PostTrigger((int)(u32)g_1469ca8, 1, 0, 0, 0, 0);
 
-                        ((void (__thiscall*)(void*))FUN_00ad7ad0)(&scratch.marker);
+                        ((CActTarget_s00ad_7ad0*)&scratch.marker)->Dtor();
                     }
                 }
             }
@@ -961,9 +962,8 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         void* record = SP_GetActivePlanetRecord();
-        if (((int (__thiscall*)(void*))FUN_00b8dab0)(record) == 5) {
-            float now = (float)(((u64 (__thiscall*)(void*))FUN_00b316c0)
-                               (SP::GameTimeManager())) * g_Milli;
+        if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() == 5) {
+            float now = (float)SP::GameTimeManager()->GetTimeAtStartOfFrame() * g_Milli;
             float* field = (float*)((unsigned char*)record + 0x12c);
 
             if (*field == 0.0f) {
@@ -976,7 +976,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                 float limit = g_Sixty;
                 void* tuning = GetSpaceCombatTuning();
                 void** sub = (void**)((unsigned char*)tuning + 8);
-                FUN_0040cf10(*sub, 0x5c2cbea, &limit);
+                SP::GetFloatProperty((const SP::cPropertyList*)*sub, 0x5c2cbea, limit);
                 if (*field + now > limit) {
                     *field = now;
                     RecordEvent2(0xe00c599au, GetRecorderState());
@@ -1124,8 +1124,10 @@ void Vec20::FUN_00c01310()
 }
 
 // @ 0x00c01ce0
-extern "C" void FUN_00c01ce0(ISerializableObject* object, EmptyBubbleVec* vec) throw(...)
+bool Simulator::Read_00c01ce0(Simulator::ISerializerReadStream* pStream, void* pData)
 {
+    ISerializableObject* object = (ISerializableObject*)pStream;
+    EmptyBubbleVec* vec = (EmptyBubbleVec*)pData;
     cEmptyBubble* begin = vec->mpBegin;
     cEmptyBubble* end = vec->mpEnd;
     // Inlined vector bookkeeping: the tail copy is an empty range, the end
@@ -1161,7 +1163,7 @@ extern "C" void FUN_00c01ce0(ISerializableObject* object, EmptyBubbleVec* vec) t
             vec->DoInsertValue(vec->mpEnd, &value);
         }
     }
-    object->Close();
+    return object->Close();
 }
 
 // @ 0x00c01e20
@@ -1352,8 +1354,10 @@ void cCommunity::UpdateLanes()
 }
 
 // @ 0x00c024f0
-extern "C" void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec) throw(...)
+bool Simulator::Read_00c024f0(Simulator::ISerializerReadStream* pStream, void* pData)
 {
+    ISerializableObject* object = (ISerializableObject*)pStream;
+    LaneRecVec* vec = (LaneRecVec*)pData;
     LaneRec* begin = vec->mpBegin;
     LaneRec* end = vec->mpEnd;
     // Inlined eastl::vector::erase(begin, end): copy the (empty) tail range,
@@ -1388,7 +1392,7 @@ extern "C" void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec) throw
         if (value.mpData != 0 && ((AllocBlockHeader*)value.mpData)[-1].mRefCount != 0)
             operator delete[](value.mpData);
     }
-    object->Close();
+    return object->Close();
 }
 
 // @ 0x013342f0
@@ -1413,6 +1417,6 @@ void InitCommunityAttributes()
            Validate_00b1fbf0_s, Simulator::ToXmlInt32x4)
     ADD_TO(cCommunity_sAttributes, 5, "mpLeader", 0x04bd34fb, 0x11c,
            Simulator::ReadObjectPtr_ce9f6639, FUN_00bca960, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-           FUN_00b6f550, Simulator::ToXmlObjectPtr)
+           (ValidateFunction_t)Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)
 }
 }  // namespace Simulator

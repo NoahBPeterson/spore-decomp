@@ -13,6 +13,7 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+#include "cSPVector3.h"
 struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
     V_0066aec0* init(unsigned int, int);  // 0x0066aec0
 };
@@ -479,24 +480,15 @@ struct CtorAf : CtorAfBase {
 // ---- items of slice s005dae60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char kEditorAllocName[] = "Editor";             // 0x013EB430
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-struct cSPVector3_s005d_ae60 {
-    float x, y, z;
-    cSPVector3_s005d_ae60() {}
-    cSPVector3_s005d_ae60(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
-    cSPVector3_s005d_ae60(const cSPVector3_s005d_ae60& v) : x(v.x), y(v.y), z(v.z) {}
-    cSPVector3_s005d_ae60 operator-(const cSPVector3_s005d_ae60& v) const { return cSPVector3_s005d_ae60(x - v.x, y - v.y, z - v.z); }
-    cSPVector3_s005d_ae60 operator+(const cSPVector3_s005d_ae60& v) const { return cSPVector3_s005d_ae60(x + v.x, y + v.y, z + v.z); }
-    cSPVector3_s005d_ae60 operator*(float f) const { return cSPVector3_s005d_ae60(x * f, y * f, z * f); }
-};
 struct cSPMatrix3_s005d_ae60 {
     float m[9];
     static const cSPMatrix3_s005d_ae60 IDENTITY;              // 0x015EF16C
 };
-extern const cSPVector3_s005d_ae60 kZeroVector3_s005d_ae60;              // 0x015EF03C
+extern const cSPVector3 kZeroVector3_s005d_ae60;              // 0x015EF03C
 struct cSPTransform_s005d_ae60 {
     uint16_t mFlags;               // +0x0
     uint16_t mModificationCount;   // +0x2
-    cSPVector3_s005d_ae60 mTranslation;       // +0x4
+    cSPVector3 mTranslation;       // +0x4
     float mScale;                  // +0x10
     cSPMatrix3_s005d_ae60 mRotation;          // +0x14
     cSPTransform_s005d_ae60() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_s005d_ae60), mScale(1.0f) {
@@ -504,7 +496,7 @@ struct cSPTransform_s005d_ae60 {
     }
     cSPTransform_s005d_ae60& operator=(const cSPTransform_s005d_ae60& x);   // 0x00537DC0
     void SetRotation(const cSPMatrix3_s005d_ae60& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
-    void SetTranslation(const cSPVector3_s005d_ae60& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
+    void SetTranslation(const cSPVector3& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
 namespace EA {
 namespace UTFWin {
@@ -576,7 +568,7 @@ class cSPEditorBlock_s005d_ae60 { public:
     char pad08[0x10 - 8];               // +0x8
     EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60> mModel;  // +0x10
     char pad14[0x48 - 0x14];            // +0x14
-    cSPVector3_s005d_ae60 mPosition;               // +0x48
+    cSPVector3 mPosition;               // +0x48
     char pad54[0x60 - 0x54];            // +0x54
     cSPMatrix3_s005d_ae60 mOrientation;            // +0x60
     char pad84[0x1d8 - 0x84];           // +0x84

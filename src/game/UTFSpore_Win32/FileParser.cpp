@@ -497,32 +497,56 @@ FileNotifyHashNode::~FileNotifyHashNode()
 {
 }
 
+// cInputFileSpec: an eastl::string (begin, end, capacity, allocator) and a 16-bit tag at +0x10
+struct SpecString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            char* const p = (char*)operator new[](n, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mpBegin = p;
+            mpEnd = p;
+            mpCapacity = p + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpEnd = gEmptyString;
+            mpCapacity = gEmptyString + 1;
+        }
+    }
+    static char* UninitCopy(const char* pSource, const char* pSourceEnd, char* pDest)
+    {
+        memcpy(pDest, pSource, (unsigned)(pSourceEnd - pSource));
+        return pDest + (pSourceEnd - pSource);
+    }
+    void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = UninitCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline SpecString(const SpecString& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    ~SpecString();
+};
+struct InputSpec {
+    SpecString mName;   // +0x00
+    uint16 mTag;               // +0x10
+    __forceinline InputSpec(const InputSpec& x) : mName(x.mName), mTag(x.mTag) {}
+};
+inline void* operator new(unsigned int, InputSpec* p) { return p; }
+inline void operator delete(void*, InputSpec*) {}
+
 // @ 0x0083fbc0
 int* __cdecl UninitCopySpecs(int* first, int* last, int* dst)
 {
-    if (first == last)
-        return dst;
-    do {
-        if (dst) {
-            dst[0] = 0; dst[1] = 0; dst[2] = 0;
-            void* s = (void*)first[0];
-            unsigned n = (unsigned)(first[1] - (int)s) + 1;
-            if (n < 2) {
-                dst[0] = (int)gEmptyString;
-                dst[1] = (int)gEmptyString;
-                dst[2] = (int)(gEmptyString + 1);
-            } else {
-                int p = (int)operator new[](n, g_allocName, 0, 0, g_allocFile, 0xd1);
-                dst[0] = p; dst[1] = p; dst[2] = p + n;
-            }
-            memcpy((void*)dst[0], s, n - 1);
-            ((char*)dst[0])[n - 1] = 0;
-            dst[1] = dst[0] + (n - 1);
-            *(uint16*)(dst + 4) = *(uint16*)(first + 4);
-        }
-        first += 5;
-        dst += 5;
-    } while (first != last);
+    for (; first != last; first += 5, dst += 5)
+        ::new ((InputSpec*)dst) InputSpec(*(const InputSpec*)first);
     return dst;
 }
 

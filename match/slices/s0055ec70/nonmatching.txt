@@ -1,2 +1,1 @@
-0055fa20  225  FIXED FindAssetIndex returns the index (was discarded into a dummy local); vector_set at +0x64 insert/equal_range/eraseOne are thiscall members, and DateTime::Set fills the 8-byte timestamp at +0x48; equiv WEAK (216 valid, 16.9% coverage, no mismatch). flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0055ec70  2185  complete index-rebuild driver (/Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast) (all 55 calls in order); /Od frame slots differ, 2 out-of-line key_vector ctor/dtor instances inlined

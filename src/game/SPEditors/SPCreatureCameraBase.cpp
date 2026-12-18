@@ -32,6 +32,9 @@
 #include "SP/cTexturePreload.h"
 #include <float.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef cSPVector3 Vector3;
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -94,21 +97,18 @@ static inline Vector3Copy NegateVecC(const Vector3Copy& v)
     r.z = -r.z;
     return r;
 }
-struct cSPQuaternion_s0062_4fb0 {
-    float x, y, z, w;
-};
 struct cSPBoundingBox_s0062_4fb0 {
     cSPVector3_s0062_4fb0 mMin;
     cSPVector3_s0062_4fb0 mMax;
 };
 extern const cSPVector3_s0062_4fb0 kZeroVector;           // 0x15f65fc
-extern const cSPQuaternion_s0062_4fb0 kIdentityQuat;      // 0x1521a70
+extern const Quaternion kIdentityQuat;      // 0x1521a70
 extern const cSPVector3_s0062_4fb0 kAvatarCameraOffset;   // 0x15f6774
 extern const cSPVector3_s0062_4fb0 kAvatarUp;             // 0x15f66f8
 namespace SP {
 struct tAvatarData_s0062_4fb0 {
     cSPVector3_s0062_4fb0 mPosition;       // +0x00
-    cSPQuaternion_s0062_4fb0 mOrientaion;  // +0x0c
+    Quaternion mOrientaion;  // +0x0c
     cSPBoundingBox_s0062_4fb0 mLocalExtents;   // +0x1c
     cSPVector3_s0062_4fb0 mVelocity;       // +0x34
     Vector3Copy mDestination;   // +0x40
@@ -156,7 +156,7 @@ struct tCameraData_s0062_4fb0 {
     float dt;                                   // +0x00
     cSPVector3_s0062_4fb0 platformPosition;                // +0x04
     cSPVector3_s0062_4fb0 platformVelocity;                // +0x10
-    cSPQuaternion_s0062_4fb0 platformOrientation;          // +0x1c
+    Quaternion platformOrientation;          // +0x1c
     cSPVector3_s0062_4fb0 avatarPosition;                  // +0x2c
     float currentPlayerTheta;                   // +0x38
     float currentPlayerPitch;                   // +0x3c
@@ -167,7 +167,7 @@ struct tCameraData_s0062_4fb0 {
     float mDesiredLookAtYOffset;                // +0x60
     cSPVector3_s0062_4fb0 newPlatformPosition;             // +0x64
     cSPVector3_s0062_4fb0 newPlatformVelocity;             // +0x70
-    cSPQuaternion_s0062_4fb0 newPlatformOrientation;       // +0x7c
+    Quaternion newPlatformOrientation;       // +0x7c
     float desiredPlayerTheta;                   // +0x8c
     float desiredPlayerPitch;                   // +0x90
     float desiredPlayerDistance;                // +0x94
@@ -521,24 +521,18 @@ extern float sRotateRateCache;          // 0x15f65cc
 extern unsigned int sRotateRateGuard;   // 0x15f65d0
 static const float kZoomRate = 30.30303f;   // 0x13fdfb4 = 30.30303
 static const float kZoomScale = 0.015f;  // 0x13f9324 = 0.015
-struct cSPVector3_s0062_7d50 {
-    float x, y, z;
-};
-struct cSPQuaternion_s0062_7d50 {
-    float x, y, z, w;
-};
 struct cSPBoundingBox_s0062_7d50 {
-    cSPVector3_s0062_7d50 mMin;
-    cSPVector3_s0062_7d50 mMax;
+    RwVector3 mMin;
+    RwVector3 mMax;
 };
 namespace SP {
 struct tAvatarData_s0062_7d50 {
     Vector3Copy mPosition;      // +0x00
-    cSPQuaternion_s0062_7d50 mOrientaion;  // +0x0c
+    Quaternion mOrientaion;  // +0x0c
     cSPBoundingBox_s0062_7d50 mLocalExtents;   // +0x1c
-    cSPVector3_s0062_7d50 mVelocity;       // +0x34
+    RwVector3 mVelocity;       // +0x34
     Vector3Copy mDestination;   // +0x40
-    cSPVector3_s0062_7d50 mWASDDirection;  // +0x4c
+    RwVector3 mWASDDirection;  // +0x4c
     bool mbWASD;
     bool mbWASDTurning;
 };
@@ -557,8 +551,8 @@ namespace SP {
 class cCreatureCameraDepends_s0062_7d50 {
 public:
     tAvatarData_s0062_7d50 mAvatar;                       // +0x00
-    cSPVector3_s0062_7d50 mTargetCameraPositionOffset;    // +0x5c
-    cSPVector3_s0062_7d50 mActualCameraPositionOffset;    // +0x68
+    RwVector3 mTargetCameraPositionOffset;    // +0x5c
+    RwVector3 mActualCameraPositionOffset;    // +0x68
     cAnimatingCreature_s0062_7d50* mAnimCreature;         // +0x74
     cCreatureCameraDepends_s0062_7d50();                  // 0x6281c0
     void SetTargetOffset(Vector3Copy v, bool snap);   // 0x6280d0
@@ -574,27 +568,27 @@ class cICameraController_s0062_7d50 { public: virtual void c0(); virtual void c1
 namespace SP {
 struct tCameraData_s0062_7d50 {
     float dt;                                   // +0x00
-    cSPVector3_s0062_7d50 platformPosition;                // +0x04
-    cSPVector3_s0062_7d50 platformVelocity;                // +0x10
-    cSPQuaternion_s0062_7d50 platformOrientation;          // +0x1c
-    cSPVector3_s0062_7d50 avatarPosition;                  // +0x2c
+    RwVector3 platformPosition;                // +0x04
+    RwVector3 platformVelocity;                // +0x10
+    Quaternion platformOrientation;          // +0x1c
+    RwVector3 avatarPosition;                  // +0x2c
     float currentPlayerTheta;                   // +0x38
     float currentPlayerPitch;                   // +0x3c
     float currentPlayerDistance;                // +0x40
-    cSPVector3_s0062_7d50 desiredPosition;                 // +0x44
-    cSPVector3_s0062_7d50 desiredLookAt;                   // +0x50
+    RwVector3 desiredPosition;                 // +0x44
+    RwVector3 desiredLookAt;                   // +0x50
     float mDesiredLookAtXOffset;                // +0x5c
     float mDesiredLookAtYOffset;                // +0x60
-    cSPVector3_s0062_7d50 newPlatformPosition;             // +0x64
-    cSPVector3_s0062_7d50 newPlatformVelocity;             // +0x70
-    cSPQuaternion_s0062_7d50 newPlatformOrientation;       // +0x7c
+    RwVector3 newPlatformPosition;             // +0x64
+    RwVector3 newPlatformVelocity;             // +0x70
+    Quaternion newPlatformOrientation;       // +0x7c
     float desiredPlayerTheta;                   // +0x8c
     float desiredPlayerPitch;                   // +0x90
     float desiredPlayerDistance;                // +0x94
     float nonPenetratingPhi;                    // +0x98
     bool bPenetrating;                          // +0x9c
-    cSPVector3_s0062_7d50 currentPreTranslate;             // +0xa0
-    cSPVector3_s0062_7d50 desiredPreTranslate;             // +0xac
+    RwVector3 currentPreTranslate;             // +0xa0
+    RwVector3 desiredPreTranslate;             // +0xac
     bool bTransitioning;                        // +0xb8
 };
 }
@@ -862,8 +856,8 @@ void cCreatureCameraDepends_s0062_4fb0::InitAvatarData()
     mAvatar.mPosition.y = 0.0f;
     mAvatar.mPosition.z = 0.0f;
     Vector3Copy facing = NegateVecC(*(const Vector3Copy*)&kAvatarCameraOffset);
-    cSPQuaternion_s0062_4fb0 q;
-    extern cSPQuaternion_s0062_4fb0* __cdecl QuaternionFromFacingAndUp(cSPQuaternion_s0062_4fb0* out, const Vector3Copy* facing, const cSPVector3_s0062_4fb0* up);
+    Quaternion q;
+    extern Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3Copy* facing, const cSPVector3_s0062_4fb0* up);
     mAvatar.mOrientaion = *QuaternionFromFacingAndUp(&q, &facing, &kAvatarUp);
     mAvatar.mDestination = Vector3Copy(0.0f, 0.0f, 0.0f);
 }
@@ -1559,7 +1553,7 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
         pDep->mAvatar.mPosition = pDep->mAnimCreature->mPos;
     if (mCameraData.bTransitioning) {
         float t = SseClamp(dt, 0.01f, 0.1f);
-        cSPVector3_s0062_7d50 delta;
+        RwVector3 delta;
         delta.x = mCameraData.desiredPreTranslate.x - mCameraData.currentPreTranslate.x;
         delta.y = mCameraData.desiredPreTranslate.y - mCameraData.currentPreTranslate.y;
         delta.z = mCameraData.desiredPreTranslate.z - mCameraData.currentPreTranslate.z;
@@ -1587,8 +1581,8 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
 namespace SP {
 void cCreatureCameraDepends_s0062_7d50::SetTargetOffset(Vector3Copy v, bool snap)
 {
-    mTargetCameraPositionOffset = (const cSPVector3_s0062_7d50&)v;
+    mTargetCameraPositionOffset = (const RwVector3&)v;
     if (snap)
-        mActualCameraPositionOffset = (const cSPVector3_s0062_7d50&)v;
+        mActualCameraPositionOffset = (const RwVector3&)v;
 }
 }  // namespace SP

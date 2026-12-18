@@ -102,7 +102,8 @@ struct VT64 { G24 virtual void f64(); };
 struct VT78 { G29 virtual void f78(); };
 struct VT7C { G30 virtual void f7C(bool, int); };
 struct VTCC { G50 virtual void fCC(int); };
-void* __cdecl FUN_00b3d300(void* key);                // 0x00b3d300  SP::NounManager
+struct NounMgr_s00b3_0d70 { void* FUN_00b20c60(void* key); };   // 0x00b20c60 (thiscall)
+NounMgr_s00b3_0d70* __cdecl FUN_00b3d300();            // 0x00b3d300  SP::NounManager (no arguments)
 extern void* g_167e898;        // 0x0167e898  cCursorMessageHandler singleton
 extern void* g_167e7a4;        // 0x0167e7a4  cursor object singleton
 struct PtrVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
@@ -338,16 +339,23 @@ namespace Simulator {
 }
 // ---- items of slice s0131c960 end
 
+extern "C" char vtbl_13ef094[];   // 0x013ef094
+extern "C" char vtbl_1460104[];   // 0x01460104
+extern "C" char vtbl_1460100[];   // 0x01460100
 // @ 0x00b30d70
 extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...)
 {
     if (g_167e898 == 0) {
-        void* p = operator new[](0xc, "Simulator/cCursorMessageHandler", 0, 0, 0, 0);
-        if (p) {
-            *(void**)((char*)p + 4) = (void*)0x013ef094;
-            *(void**)((char*)p + 8) = 0;
-            *(void**)p = (void*)0x01460104;
-            *(void**)((char*)p + 4) = (void*)0x01460100;
+        void* mem = operator new[](0xc, "Simulator/cCursorMessageHandler", 0, 0, 0, 0);
+        void* p;
+        if (mem) {
+            *(void* volatile*)((char*)mem + 4) = vtbl_13ef094;   // base-class vptr, overwritten below
+            *(void**)((char*)mem + 8) = 0;
+            *(void**)mem = vtbl_1460104;                          // cCursorMessageHandler
+            *(void**)((char*)mem + 4) = vtbl_1460100;             // its IMessageListener part
+            p = mem;
+        } else {
+            p = 0;
         }
         void* old = g_167e898;
         if (p != g_167e898) {
@@ -359,18 +367,15 @@ extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...)
         ((VT20A*)ms)->f20A((unsigned)g_167e898, 0x01a0219e);
     }
     if (g_167e7a4 == 0) {
-        void* mgr = FUN_00b3d300((void*)0x018c40bc);
-        void* res = 0;
-        if (mgr)
-            res = ((VT0Cp*)mgr)->f0C((void*)0x014a4edc);
-        void* old = g_167e7a4;
+        void* mgr = FUN_00b3d300()->FUN_00b20c60((void*)0x018c40bc);
+        void* res = mgr ? ((VT0Cp*)mgr)->f0C((void*)0x014a4edc) : 0;
         if (res != g_167e7a4) {
+            void* old = g_167e7a4;
             if (res) ((VT00*)res)->f00();
             g_167e7a4 = res;
             if (old) ((VT01*)old)->f01();
         }
-        if (g_167e7a4)
-            ((VTCC*)g_167e7a4)->fCC(0);
+        ((VTCC*)g_167e7a4)->fCC(0);
     }
     return g_167e7a4;
 }

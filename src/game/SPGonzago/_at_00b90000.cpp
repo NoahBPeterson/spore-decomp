@@ -36,6 +36,8 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct UintArray;
 class cCity_s00bf_4170;
 class cTool;
@@ -576,9 +578,18 @@ struct TerrainGrid {
     float m_cellScale;    // +0x4c
 
     float SampleFaceUV(int* cell);                                        // 0xb917b0
-    int   RingSearch(unsigned int mask, int* cell, float rmin, float rmax,
-                     int f2, int f3, int f4, int f5, int lim, float* dir); // 0xb95630
-    int   MarkSphere(unsigned int mask, int face, int x, int y, float* dir); // 0xb920b0
+    bool  RingSearch(unsigned int mask, int face, int x0, int x1, int y0, int y1,
+                     int maxR, int lim, float* dir); // 0xb95630
+    bool  MarkSphere(unsigned int mask, int face, int x, int y, float* dir); // 0xb920b0
+    __forceinline unsigned int CellFlags(unsigned int mask, int f, int x, int y) {
+        int n = m_res;
+        int c = y;
+        int b = x;
+        int a = f;
+        do {
+        } while (SP_WrapCubeFace(n, (unsigned int*)&a, (unsigned int*)&b, &c, 0, 0));
+        return ((unsigned int*)((char*)m_faces + 4))[((a * m_res + c) * m_res + b) * 3] & mask;
+    }
     int   CheckAngle(float* dir, int limit);                              // 0xb92280
     int   FaceDistance(int* cell, float rmin, float rmax, float f2, float f3,
                        float f4, int lim, unsigned int mask, int a, int b);// 0xb95900
@@ -851,7 +862,6 @@ public:
 };
 cSPEditorSpeciesManager* GetSetting9();        // 0x00401090
 void __cdecl FUN_00ae2ed0(void* obj, Key* key);                          // 0x00ae2ed0
-struct Vector3_s00b9_81a0 { float x, y, z; };
 struct NounEmbedded {
 virtual void e00();
 virtual void e01();
@@ -864,7 +874,7 @@ virtual void e07();
 virtual void e08();
 virtual void e09();
 virtual void e10();
-    virtual Vector3_s00b9_81a0* GetPosition();            // +0x2c
+    virtual RwVector3* GetPosition();            // +0x2c
 };
 struct NounObject {
     char mPad00[0x34];
@@ -1530,11 +1540,6 @@ extern "C" int FUN_00b993c0(int v);
 extern int g_168890c;
 extern int g_1688910;
 unsigned char g_1688920 = 0;
-struct Vector3_s00b9_9ed0 {
-    float x, y, z;
-    Vector3_s00b9_9ed0() {}
-    Vector3_s00b9_9ed0(const Vector3_s00b9_9ed0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Quat {
     float x, y, z, w;
     Quat() {}
@@ -1690,7 +1695,7 @@ struct Iface {                                   // embedded interface object (v
     virtual void i9();
     virtual void i10();
 
-    virtual Vector3_s00b9_9ed0* v11();                      // +0x2c
+    virtual cSPVector3* v11();                      // +0x2c
     virtual void j12();
     virtual void j13();
     virtual void j14();
@@ -1801,7 +1806,7 @@ struct CityExtra {
     char pad0[0x108];
     char b108;
     char pad1[0x110 - 0x109];
-    Vector3_s00b9_9ed0* f110;
+    cSPVector3* f110;
     char pad2[0x254 - 0x114];
     int f254;
 };
@@ -1839,11 +1844,11 @@ virtual void c17();
     CityExtra* f324;
     CityHall* GetCityHall();                      // 0x00bd9b40
     void F73d0(unsigned int, unsigned char);              // 0x00be73d0
-    void FUN_00be8680(Vector3_s00b9_9ed0* p, float f, int pick, int a, int b, int c, int d, int mode, Quat* q, int e);   // 0x00be8680
+    void FUN_00be8680(cSPVector3* p, float f, int pick, int a, int b, int c, int d, int mode, Quat* q, int e);   // 0x00be8680
 };
 struct Req {
     int id;
-    Vector3_s00b9_9ed0 pos;
+    cSPVector3 pos;
     Quat rot;
     char pad0[0x25 - 0x20];
     char b25;
@@ -1852,7 +1857,7 @@ struct Req {
     char pad2[0x34 - 0x2c];
     int mode;
     char pad3[0x48 - 0x38];
-    Vector3_s00b9_9ed0 out;
+    cSPVector3 out;
     int FUN_00a1ad10();                           // 0x00a1ad10
     void FUN_00ae38f0(int z);                     // 0x00ae38f0
 };
@@ -1922,7 +1927,7 @@ struct FixedSlotVector
     FixedSlotVector* Init(void* arg);  // 0x00b9a5b0 (ret 4)
 };
 struct PlanetMgr {
-    int  GetContinent(Vector3_s00b9_9ed0* pos);                              // 0x00b88590
+    int  GetContinent(cSPVector3* pos);                              // 0x00b88590
 };
 PlanetMgr* PlanetModel_s00b9_9ed0();                                          // 0x00b3d350
 struct StarMgr {
@@ -3565,57 +3570,37 @@ void cTerrainResourceManager_GetPlanetInfo(void* self)
 }
 
 // @ 0x00b95630
-int TerrainGrid::RingSearch(unsigned int mask, int* cell, float rmin, float rmax, int f2, int f3, int f4, int f5, int lim, float* dir)
+bool TerrainGrid::RingSearch(unsigned int mask, int face, int x0, int x1, int y0, int y1, int maxR, int lim, float* dir)
 {
-    int  res = m_res;
-    bool ok  = true;
-    int  radius = 0;
-    int  lo = f3;
-    int  hi = f5;
-    int  row = f2;
-    int  col = f4;
-    int  r2  = lim;
-
-    for (;;) {
-        ++lo;
-        --r2;
-        int inner = r2;
-        while (r2 <= hi) {
-            int face = res;
-            int a = row, b = r2, c = inner;
-            while (SP_WrapCubeFace(face, (unsigned int*)&a, &b, &c, 0, 0)) { /* remap */ }
-            int idx = (res * a + c) * res + b;
-            unsigned int* rec = (unsigned int*)((char*)m_faces + 4 + idx * 0xc);
-            if (*rec & mask)
-                return MarkSphere(mask, row, r2, inner, dir);
-            ++inner;
-        }
-
-        --r2;
+    bool ok = true;
+    int lo = x0;
+    int hi = x1;
+    int bot = y0;
+    int top = y1;
+    int r = 0;
+    int i;
+    while (ok) {
+        i = bot;
         ++hi;
-        int outer = r2;
-        if (r2 <= lo) {
-            do {
-                int face = res;
-                int a = row, b = inner, c = lo;
-                while (SP_WrapCubeFace(face, (unsigned int*)&a, &c, &b, 0, 0)) { /* remap */ }
-                int idx = (res * a + b) * res + c;
-                unsigned int* rec = (unsigned int*)((char*)m_faces + 4 + idx * 0xc);
-                if (*rec & mask)
-                    return MarkSphere(mask, row, inner, lo, dir);
-                ++inner;
-            } while (inner <= lo);
+        --lo;
+        for (; i <= top; ++i) {
+            if (CellFlags(mask, face, lo, i)) return MarkSphere(mask, face, lo, i, dir);
+            if (CellFlags(mask, face, hi, i)) return MarkSphere(mask, face, hi, i, dir);
         }
-
-        ++radius;
-        if (col < 1) {
-            if (r2 <= radius) return 1;
+        --bot;
+        ++top;
+        for (i = lo; i <= hi; ++i) {
+            if (CellFlags(mask, face, i, bot)) return MarkSphere(mask, face, i, bot, dir);
+            if (CellFlags(mask, face, i, top)) return MarkSphere(mask, face, i, top, dir);
+        }
+        ++r;
+        if (lim <= 0) {
+            if (r >= maxR) return true;
         } else {
-            ok = (radius <= col);
+            ok = r <= lim;
         }
-        if (!ok) return 0;
-        (void)rmin; (void)rmax; (void)r2; (void)outer; (void)cell;
     }
+    return false;
 }
 
 // @ 0x00b95900
@@ -3630,8 +3615,7 @@ int TerrainGrid::FaceDistance(int* cell, float rmin, float rmax, float f2, float
             float scale = (float)m_res / m_cellScale;
             int cx = (int)((float)cell[0] * 1.0f);
             int cy = (int)((float)cell[1] * 1.0f);
-            int hit = RingSearch(mask, cell, (float)cell[2], (float)cell[0],
-                                 (float)cell[1], cell[1], cx, cy, lim, dir);
+            int hit = RingSearch(mask, cell[2], cell[0], cell[0], cell[1], cell[1], cx, cy, dir);
             if (rmax > 0.0f && hit) {
                 float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
                 float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
@@ -4604,7 +4588,7 @@ bool FUN_00b98c00(IOSource* source)
 }
 
 // @ 0x00b98f00
-bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
+bool FUN_00b98f00(RwVector3* outPos, NounObject** chosen)
 {
     PtrInlineVector objects;
 
@@ -4630,7 +4614,7 @@ bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
         FUN_00d1bef0(index);
 
         NounObject* noun = (NounObject*)objects.mpBegin[index];
-        Vector3_s00b9_81a0* pos = noun->mEmbedded.GetPosition();
+        RwVector3* pos = noun->mEmbedded.GetPosition();
         *outPos = *pos;
         if (chosen)
             *chosen = (NounObject*)objects.mpBegin[index];
@@ -4646,7 +4630,7 @@ bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
 }
 
 // @ 0x00b99ed0
-City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
+City* CreateCivCity(Req* req, cSPVector3* pos, Quat* rot)
 {
     NounMgr* nm = FUN_00b3d300();
     City* city = 0;
@@ -4678,7 +4662,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         }
         Tribe* tribe = nm->GetPlayerTribe();
         if (tribe) {
-            Vector3_s00b9_9ed0 p(*pos);
+            cSPVector3 p(*pos);
             int type = tribe->GetType();
             city = (City*)SP::CreateCityObject((rw::math::fpu::Vector3Template<float, 0> const*)&p, 0);
             city->SetType(type);
@@ -4704,7 +4688,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
             CityHall* hall = city->GetCityHall();
             Iface* hf = &hall->f34;
             hf->v37(&FUN_00b3d300()->GetCurrentTerrainSphere()->at1150);
-            Vector3_s00b9_9ed0* tv = city->f120.v11();
+            cSPVector3* tv = city->f120.v11();
             TerrainSphere* ts = FUN_00b3d300()->GetCurrentTerrainSphere();
             ts->v1178 = ((int*)tv)[0];
             ts->v117c = ((int*)tv)[1];
@@ -4735,7 +4719,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
     ((cCommunityEditor*)FUN_00b3d300()->GetPlayerCivilization())->CreateVehicleFromTerrainSphere();
     city->f324->b108 = 1;
     req->out = city->f324->f110[city->f324->f254];
-    req->pos = Vector3_s00b9_9ed0(*pos);
+    req->pos = cSPVector3(*pos);
     req->rot = Quat(*rot);
     if (!g_SimSingleton) {
         void* mem = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
@@ -4919,7 +4903,7 @@ void FUN_00b9a8d0(City* city, bool npc)
     info->pad24 = 0;
     info->mField0 = city->mField24;
 
-    Vector3_s00b9_9ed0 water;
+    cSPVector3 water;
     unsigned char found = (unsigned char)((cPlanetModel_s00b8_bb70*)PlanetModel_s00b9_9ed0())->FindClosestWater(
         (SVector3 const*)(city->f34.v11()), 70.0f, (SVector3*)&water);
     info->mFlag31 = found;
@@ -5305,8 +5289,7 @@ void FUN_00b9d6d0(void* target, cSpawnPropertyList* list)
         GetSpawnFloat(list, 0xcbb8d102, offsetY);
         GetSpawnFloat(list, 0x561c98ac, offsetZ);
     }
-    Vector3 pos(offsetX, offsetY, offsetZ);
-    g_PlanetGrid.FUN_00b90ea0(target, pos);
+    g_PlanetGrid.FUN_00b90ea0((const Vector3*)target, offsetX, offsetY, offsetZ);
 
     if (list->HasProperty(0xbb64b481)) {
         Property* p = list->GetPropertyObject(0xbb64b481);

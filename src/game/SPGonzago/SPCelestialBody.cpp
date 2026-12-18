@@ -45,6 +45,7 @@ extern "C" char g_14683d0[];
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 namespace Simulator { class ISerializerWriteStream; }
@@ -212,7 +213,6 @@ struct IRef {
   virtual int AddRef();
   virtual int Release();
 };
-struct cSPVector3_s00bd_5ea0 { float x, y, z; };
 namespace SP {
 class cGameData_s00bd_5ea0 : public IRef {
  public:
@@ -247,9 +247,9 @@ namespace SP {
 struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cCelestialBody
   bool  mNullOrbit;          // +0x00
   char  pad01[3];
-  cSPVector3_s00bd_5ea0 mPlaneNormal;   // +0x04
+  Vector3 mPlaneNormal;   // +0x04
   float mEccentricity;       // +0x10
-  cSPVector3_s00bd_5ea0 mPerihelion;    // +0x14
+  Vector3 mPerihelion;    // +0x14
   float mPeriod;             // +0x20
   float a;                   // +0x24
   float a2;                  // +0x28
@@ -259,9 +259,9 @@ struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cC
   float c2;                  // +0x38
   float e2;                  // +0x3c
   float area;                // +0x40
-  cSPVector3_s00bd_5ea0 planeRelativeXAxis;  // +0x44
-  cSPVector3_s00bd_5ea0 planeRelativeYAxis;  // +0x50
-  cSPVector3_s00bd_5ea0 centerToFocus;       // +0x5c
+  Vector3 planeRelativeXAxis;  // +0x44
+  Vector3 planeRelativeYAxis;  // +0x50
+  Vector3 centerToFocus;       // +0x5c
 };
 }
 namespace SP {
@@ -277,7 +277,7 @@ class cCelestialBody_s00bd_5ea0 : public cGameData_s00bd_5ea0 {
 
   eType            mType;         // +0x34
   cEllipticalOrbit_s00bd_5ea0 mOrbit;        // +0x38
-  cSPVector3_s00bd_5ea0       mPosition;     // +0xa0
+  Vector3       mPosition;     // +0xa0
   float            mRotationRate;  // +0xac
   wchar_t*         mNameBegin;    // +0xb0
   wchar_t*         mNameEnd;      // +0xb4
@@ -373,7 +373,7 @@ struct Matrix3f {
 struct OrbitFrame {
   unsigned short mFlags;    // +0x00
   unsigned short mSerial;   // +0x02
-  cSPVector3_s00bd_5ea0 mOrigin;       // +0x04
+  Vector3 mOrigin;       // +0x04
   Matrix3f mBasis;          // +0x10
 };
 namespace SP {
@@ -425,7 +425,7 @@ SP::cCelestialBody_s00bd_5ea0::cCelestialBody_s00bd_5ea0(cCelestialBody_s00bd_5e
   *(IRef* volatile*)&mHitSphere = 0;
   *(float volatile*)&mHitSphereSize = 1.0f;
   if (type == kStar) {
-    mPosition = *(const cSPVector3_s00bd_5ea0*)gPos_168bc90;
+    mPosition = *(const Vector3*)gPos_168bc90;
     mOrbit.mNullOrbit = true;
   }
 }
@@ -434,8 +434,8 @@ SP::cCelestialBody_s00bd_5ea0::cCelestialBody_s00bd_5ea0(cCelestialBody_s00bd_5e
 void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
 {
   {
-    cSPVector3_s00bd_5ea0 tmp;
-    cSPVector3_s00bd_5ea0* p = (cSPVector3_s00bd_5ea0*)FUN_00fe8780(&tmp, &mPosition, gPos_168bc90, &mOrbit, dt);
+    Vector3 tmp;
+    Vector3* p = (Vector3*)FUN_00fe8780(&tmp, &mPosition, gPos_168bc90, &mOrbit, dt);
     mPosition = *p;
   }
 
@@ -447,7 +447,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
   struct TransformFrame {
     unsigned short mFlags;
     unsigned short mSerial;
-    cSPVector3_s00bd_5ea0 mOrigin;
+    Vector3 mOrigin;
     float mScale;
     Matrix3f mBasis;
   };
@@ -463,7 +463,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
   ((void(__thiscall*)(IRef*, TransformFrame*))VT(mEffect, 0x20))(mEffect, &frame);
 
   if (mType == kComet) {
-    cSPVector3_s00bd_5ea0 up;
+    Vector3 up;
     void* n = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&up, (rw::math::fpu::Vector3Template<float, 0> const*)&mPosition);
     Matrix3f tmp2;
     MatrixFromTwoVectors(&tmp2, gOrbitUp_156defc, n);
@@ -473,7 +473,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
   } else if (mRotationRate != 0.0f) {
     frame.mFlags |= 4;
     frame.mSerial++;
-    frame.mOrigin = *(cSPVector3_s00bd_5ea0*)gPos_168bc90;
+    frame.mOrigin = *(Vector3*)gPos_168bc90;
     ((SP::cTransform*)&frame)->RotateZ(mRotationRate * dt);
   }
 

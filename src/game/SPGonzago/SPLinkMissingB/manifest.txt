@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b1e500  00b1e500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPLinkMissingB.cpp  _g_00b1e500  00b1e500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetItemID@cNounManager@@QAEPAXXZ  00b1f9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b25ca0  00b25ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b26930  00b26930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -9,7 +9,7 @@
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetMode@cNoun@@QAEHXZ  00b8dab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetCommodityKey@cPlanetEco@@QAEPAUKey@@XZ  00b8dad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?init@V_00b93c60@@QAEPAU1@IH@Z  00b93c60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00bc30b0  00bc30b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPLinkMissingB.cpp  _Instance  00bc30b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetCommunity@cCreatureLike@@QAEPAUcCommunity_s00fe_2ec0@@XZ  00bce5c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?FUN_00bd81d0@cCityVehicles@@QAEHXZ  00bd81d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetCityHall@cCity@@QAEPAUcCityHall@@XZ  00bd9b40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

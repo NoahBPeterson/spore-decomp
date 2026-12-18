@@ -135,30 +135,41 @@ int __fastcall SP_sGetSourceLevel(int, int n)
 // =====================================================================
 // @ 0x00e4eea0
 // =====================================================================
-float __fastcall FUN_00e4eea0(int, int n)
+// Link /LTCG gives it a register argument (edx) and an xmm0 return (/fp:fast); see ltcg/00e4eea0.cpp.
+__declspec(noinline) float FUN_00e4eea0(int n)
 {
-    if (n == 1000) return *(float*)((char*)&g_1483e60 + 0x10) * g_1471064;
-    int i = 0;
-    if (n >= 0) {
-        int* p = g_1483c34;
-        do { p += 7; ++i; } while (n >= *p);
+    const int* rec;
+    if (n == 1000) {
+        rec = &g_1483e60;
+    } else {
+        int i = 0;
+        if (n >= 0) {
+            int* p = g_1483c34;
+            do { p += 7; ++i; } while (n >= *p);
+        }
+        rec = &g_1483c14[i * 7];
     }
-    return g_1483c24[i * 7] * g_1471064;
+    return *(const float*)(rec + 4) * g_1471064;
 }
 
 // =====================================================================
 // @ 0x00e4eef0
 // =====================================================================
-float __fastcall FUN_00e4eef0(int, int n)
+// Same link /LTCG convention as FUN_00e4eea0 (edx argument, xmm0 return); see ltcg/00e4eef0.cpp.
+__declspec(noinline) float FUN_00e4eef0(int n)
 {
-    if (n == 1000)
-        return (*(float*)((char*)&g_1483e60 + 0xc) / *(float*)((char*)&g_1483e60 + 0x10)) * g_14851f0;
-    int i = 0;
-    if (n >= 0) {
-        int* p = g_1483c34;
-        do { p += 7; ++i; } while (n >= *p);
+    const int* rec;
+    if (n == 1000) {
+        rec = &g_1483e60;
+    } else {
+        int i = 0;
+        if (n >= 0) {
+            int* p = g_1483c34;
+            do { p += 7; ++i; } while (n >= *p);
+        }
+        rec = &g_1483c14[i * 7];
     }
-    return (g_1483c20[i * 7] / g_1483c24[i * 7]) * g_14851f0;
+    return (*(const float*)(rec + 3) / *(const float*)(rec + 4)) * g_14851f0;
 }
 
 // =====================================================================

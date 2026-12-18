@@ -1895,55 +1895,54 @@ void SortPlanetArray(cAutoRef* pBegin, cAutoRef* pEnd, cPointerCompare pCompare)
             pValue->Release();
     }}
 
+void InsertPlanetSorted(cAutoRef* pBegin, cAutoRef* pEnd, cPointerCompare pCompare); // 0x01022d80, the old view for the callers
+// intrusive pointers (AddRef/Release in vtable slots 0/1) that convert to the compare function's argument type
+struct PlanetObj { virtual void AddRef(); virtual void Release(); };
+struct PlanetRef {
+    PlanetObj* mpObject;
+    PlanetRef(const PlanetRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~PlanetRef() { if (mpObject) mpObject->Release(); }
+    operator void*() const { return mpObject; }
+    PlanetRef& operator=(const PlanetRef& x) { return operator=(x.mpObject); }
+    PlanetRef& operator=(PlanetObj* pObject) {
+        if (pObject != mpObject) {
+            PlanetObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
 // @ 0x01022d80
 // the unguarded insertion pass: the caller guarantees a sentinel before pBegin, so the scan needs no bounds check
-void InsertPlanetSorted(cAutoRef* pBegin, cAutoRef* pEnd, cPointerCompare pCompare)
-{    struct LocalHelper {
-        static __forceinline bool Less(cPointerCompare fn, cRefCounted* a, cRefCounted* b) {
-            bool res = fn(a, b) != 0;
-            return res;
-        }
-    };
-    for (cAutoRef* pSlot = pBegin; pSlot != pEnd; ++pSlot) {
-        cRefCounted* pValue = pSlot->mpObject;
-        if (pValue != nullptr)
-            pValue->AddRef();
-        cAutoRef* pScan = pSlot;
-        cAutoRef* pPrev = pScan - 1;
-        while (LocalHelper::Less(pCompare, pValue, pPrev->mpObject)) {
-            cRefCounted* pOld = pPrev->mpObject;
-            cRefCounted* pMoved = pScan->mpObject;
-            if (pOld != pMoved) {
-                if (pOld != nullptr)
-                    pOld->AddRef();
-                pScan->mpObject = pOld;
-                if (pMoved != nullptr)
-                    pMoved->Release();
-            }
-            pScan = pPrev;
-            pPrev = pScan - 1;
-        }
-        pScan->Assign(pValue);
-        if (pValue != nullptr)
-            pValue->Release();
+void InsertionSortSimple(PlanetRef* first, PlanetRef* last, int (__cdecl *compare)(void*, void*))
+{
+    // eastl::insertion_sort_simple
+    for (PlanetRef* current = first; current != last; ++current) {
+        PlanetRef* end = current;
+        PlanetRef* prev = current;
+        const PlanetRef temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
 
+void SiftPlanetHeap(cAutoRef* pBegin, cAutoRef* pEnd, int32_t nLowBound, int32_t nIndex, cRefCounted* pValue, cPointerCompare pCompare); // 0x01022e50, the old view for the callers
 // @ 0x01022e50
-void SiftPlanetHeap(cAutoRef* pBegin, cAutoRef* pEnd, int32_t nLowBound, int32_t nIndex, cRefCounted* pValue, cPointerCompare pCompare)
+void PromoteHeap(PlanetRef* first, int topPosition, int position, PlanetRef value, int (__cdecl *compare)(void*, void*))
 {
-    int32_t nParent = (nIndex - 1) >> 1;
-    while (nIndex > nLowBound) {
-        if (pCompare(pValue, pBegin[nParent].mpObject) == 0)
-            break;
-        pBegin[nIndex].Assign(pBegin[nParent].mpObject);
-        nIndex = nParent;
-        nParent = (nIndex - 1) >> 1;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    pBegin[nIndex].Assign(pValue);
-    if (pValue != nullptr)
-        pValue->Release();
+    *(first + position) = value;
 }
+
 
 // @ 0x01022f00
 int32_t CompareCityDistance(cCivData* pLhs, cCivData* pRhs)

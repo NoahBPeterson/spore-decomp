@@ -1246,20 +1246,23 @@ bool __declspec(noinline) ForEach(cTimerFactory* pFactory, cTimerMap* pMap)
 // @ 0x00cc5070
 int64_t __declspec(noinline) cFeedbackTimerMap::GetRemainingTime(cFeedbackEvent* pEvent)
 {
+    int64_t result = 0;
+    cFeedbackEvent* pKey = pEvent;
     if (pEvent)
         pEvent->AddRef();
 
     cTimerNode* pNode;
-    mTimers.find(&pNode, &pEvent);
+    mTimers.find(&pNode, &pKey);
 
     if (pEvent)
         pEvent->Release();
 
-    if (pNode == mTimers.end())
-        return 0;
-
-    int nRemaining = (int)gTimeLimit - (int)pNode->mValue.mTimer.GetElapsedTime();
-    return (int64_t)((nRemaining > 0) ? nRemaining : 0);
+    if (pNode != mTimers.end()) {
+        int nRemaining = (int)gTimeLimit - (int)pNode->mValue.mTimer.GetElapsedTime();
+        int nZero = 0;
+        result = *((nRemaining > 0) ? &nRemaining : &nZero);
+    }
+    return result;
 }
 
 // @ 0x00cc5100

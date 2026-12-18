@@ -2540,11 +2540,26 @@ void FUN_00cfab90(void)
 void FUN_00cfadf0(void)
 {}
 
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned int nBytes);
 struct cCursorByteVec {
     uint8_t* mpBegin;                                   // +0x00
     uint8_t* mpEnd;                                     // +0x04
     uint8_t* mpCapacity;                                // +0x08
     void Insert(uint8_t* pPosition, uint32_t count, const uint8_t& value);   // 0x005151b0
+    uint8_t& operator[](unsigned int n) { return mpBegin[n]; }
+    uint8_t* erase(uint8_t* first, uint8_t* last)
+    {
+        memmove(first, last, (unsigned int)(mpEnd - last));
+        mpEnd += first - last;
+        return first;
+    }
+    void resize(unsigned int n)
+    {
+        if ((unsigned int)(mpEnd - mpBegin) < n)
+            Insert(mpEnd, n - (unsigned int)(mpEnd - mpBegin), uint8_t());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
 };
 struct cCursorStateManager {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
@@ -2560,6 +2575,7 @@ struct cCursorTable {
 };
 struct cCursorSaveStrategy {
     void RestoreCursors();
+    void SaveCursors();
     uint8_t         pad00[0x2b];
     uint8_t         mbCursorsSaved;                     // +0x2b
     cCursorByteVec  mSavedCursors;                      // +0x2c
@@ -2586,8 +2602,15 @@ void cCursorSaveStrategy::RestoreCursors()
 }
 
 // @ 0x00cfb0b0
-void FUN_00cfb0b0(void)
-{}
+// Records the state of the 28 cursors and switches to cursor 0x1003.
+void cCursorSaveStrategy::SaveCursors()
+{
+    mSavedCursors.resize(0x1c);
+    for (int cursor = 0; cursor <= 0x1b; cursor++)
+        mSavedCursors[cursor] = (FUN_0067dd50()->GetCursorState(cursor, 1) & 1) != 0;
+    GetCursorTable()->FindLocal(0x1003);
+    mbCursorsSaved = 1;
+}
 
 // @ 0x00cfb140
 void FUN_00cfb140(void)

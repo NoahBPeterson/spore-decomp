@@ -18,6 +18,7 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 class cSPMission;
@@ -407,11 +408,6 @@ extern uint32_t g_15da7c4; extern "C" uint32_t g_15da7c8; extern uint32_t g_15da
 extern int    g_targetPlanetIndex;             // 0x015b751c
 extern "C" void* vtbl_UI_BehaviorMessage[];   // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];       // 0x013eb844
-struct Vec3_s0102_cd90 {
-    float x, y, z;
-    Vec3_s0102_cd90() {}
-    Vec3_s0102_cd90(const Vec3_s0102_cd90& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Quat_s0102_cd90 {
     float x, y, z, w;
     Quat_s0102_cd90() {}
@@ -529,7 +525,7 @@ struct EvtData_s0102_cd90 {
     char pad[0x1c];
     float f1c;
     float f20;
-    EvtData_s0102_cd90(const Vec3_s0102_cd90* p, const Quat_s0102_cd90* q);   // 0x00ad79d0
+    EvtData_s0102_cd90(const cSPVector3* p, const Quat_s0102_cd90* q);   // 0x00ad79d0
     ~EvtData_s0102_cd90();                              // 0x00ad7ad0 cActionTarget::~cActionTarget
 };
 struct Z3_s0102_cd90 { int a, b, c, d; Z3_s0102_cd90() : a(0), b(0), c(0) {} };
@@ -1046,20 +1042,20 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
             PtrVec_s0102_cd90* list = (PtrVec_s0102_cd90*)((char*)sys + 0x10);
             Obj_s0102_cd90* best = 0;
             Obj_s0102_cd90* inv = ((Obj_s0102_cd90*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s0102_cd90())->GetPlayerInventory());
-            Vec3_s0102_cd90* pp = vc0<Vec3_s0102_cd90*>((char*)inv + 0x34, 0x2c);
-            Vec3_s0102_cd90 P = *pp;
+            cSPVector3* pp = vc0<cSPVector3*>((char*)inv + 0x34, 0x2c);
+            cSPVector3 P = *pp;
             int n = list->e - list->b;
             for (int i = 0; i < n; i++) {
                 Obj_s0102_cd90* it = list->b[i];
                 if (((::VPlanet*)it)->FUN_00c70e00() == 5) {
-                    Vec3_s0102_cd90* q = vc0<Vec3_s0102_cd90*>(list->b[i], 0x2c);
+                    cSPVector3* q = vc0<cSPVector3*>(list->b[i], 0x2c);
                     float dx = P.x - q->x, dy = P.y - q->y, dz = P.z - q->z;
                     if (dx * dx + dz * dz + dy * dy < 3.40282346e+38f) best = list->b[i];
                 }
             }
             if (best) {
-                Vec3_s0102_cd90* q = vc0<Vec3_s0102_cd90*>(best, 0x2c);
-                Vec3_s0102_cd90 pos = *q;
+                cSPVector3* q = vc0<cSPVector3*>(best, 0x2c);
+                cSPVector3 pos = *q;
                 Quat_s0102_cd90* o = vc0<Quat_s0102_cd90*>(best, 0x30);
                 Quat_s0102_cd90 Q = *o;
                 EvtData_s0102_cd90 ev(&pos, &Q);
@@ -1111,7 +1107,7 @@ void Shutdown(void)
         if (obj) vc0<void>(obj, 4);
     }
     Obj_s0102_cd90* a = Fn_00401090();
-    Vec3_s0102_cd90* p = ((Vec3_s0102_cd90*)((S_004df400*)a)->f());
+    cSPVector3* p = ((cSPVector3*)((S_004df400*)a)->f());
     obj->f010 = *(uint32_t*)&p->x;
     obj->f014 = *(uint32_t*)&p->y;
     obj->f018 = *(uint32_t*)&p->z;

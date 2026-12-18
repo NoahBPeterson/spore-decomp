@@ -280,7 +280,7 @@ struct BakeJob {
     VecView<int>*   mpFlags;    // +0x0c push/pop flags per bone
     VecView<Mat4>*  mpBinds;    // +0x10 bind matrices per bone
 };
-extern "C" void MatrixToQuat(__m128* out, const Mat4* m, const __m128* eps);   // @ 0x0075ad80
+void __cdecl QuaternionFromMatrix33(float* out, const float* m, const float* threshold);   // @ 0x0075ad80
 struct Unk770320 {
     int          pad00;
     int          mCount;        // +0x04 bones
@@ -735,7 +735,7 @@ virtual void m9();
 virtual void m10();
     virtual void Register(int id, const void* desc, void* data);                    // +0x2c
 };
-extern "C" IMaterialManager* __cdecl GetMaterialManager();    // 0x67dd70
+// 0x67dd70 declared in SP/Accessor.h as SP::MaterialManager()
 extern "C" IResSource*       __cdecl GraphicsSystem_0067dda0() throw(...);         // 0x67dda0
 extern "C" IResSource*       __cdecl GetResSourceB();         // 0x67dd40
 extern Matrix3_s0077_6730 g_identityB;              // 0x1630f38
@@ -1214,7 +1214,7 @@ extern void* g_vtbl_13ef094;  // 0x13ef094
 extern void* g_vtbl_140e878;  // 0x140e878
 extern const char kAllocName[] = "Graphics"; // 0x013eb8a4  "Graphics"
 extern const char kAllocFile[]; // 0x013ebb38  ".../EASTL/allocator.h"
-extern "C" void* __cdecl UninitCopyVec4(const void* first, const void* last, void* dst);      // 0x00706ab0
+__m128* __cdecl UninitCopyVec4(__m128* first, __m128* last, __m128* dst);      // 0x00706ab0
 extern "C" void* __cdecl FUN_0047c1c0(const void* first, const void* last, void* dest);     // 0x0047c1c0
 extern "C" void  __cdecl FUN_0047cae0(void* dst, unsigned n, const void* value, void* pos);  // 0x0047cae0
 extern "C" void  __cdecl FUN_0047a500(void** out, const void* first, const void* last,
@@ -1471,7 +1471,7 @@ int Unk770320::Method(int unused, BakeJob* job)
             // Attachment: rotation and offset relative to M, recorded in slot `parent`.
             __m128 q;
             __m128 eps = zeroSplat;
-            MatrixToQuat(&q, &M, &eps);
+            QuaternionFromMatrix33((float*)&q, (const float*)&M, (const float*)&eps);
 
             BoneXform& att = mpAttach[parent];
             att.rot = QuatMul(QuatConjugate(q), local.rot);
@@ -2102,7 +2102,7 @@ void cShaderPreviewB::Draw(int unused, int unused2, cViewer** ppViewer, uint32_t
 // @ 0x00776f40
 bool cShaderPreviewA::Init()
 {
-    BaseInit();
+    Renderer_0067dd50();
     struct Dw4 { uint32_t v[4]; };
     *(Dw4*)&g.a.vec[0] = *(const Dw4*)&g_vec4[0];
     g.a.has = 0;
@@ -2114,7 +2114,7 @@ bool cShaderPreviewA::Init()
     g.a.viewer = v;
     ((SP::cViewer*)v)->Init(0);
     ((V_00758ee0*)&slots)->FUN_00758ee0(10);
-    GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
+    ((IMaterialManager*)SP::MaterialManager())->Register(10, g_matDesc, slots.mpBegin);
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
@@ -2150,7 +2150,7 @@ bool cShaderPreviewB::Init()
     res178 = GraphicsSystem_0067dda0();
     res17c = GetResSourceB();
     ((V_00758ee0*)&slots)->FUN_00758ee0(10);
-    GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
+    ((IMaterialManager*)SP::MaterialManager())->Register(10, g_matDesc, slots.mpBegin);
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
@@ -3308,7 +3308,7 @@ void Vec4Vector::DoInsertValues(Vector4* pos, unsigned n, const Vector4* value)
 void* __stdcall FUN_0077d6c0(unsigned n, const void* first, const void* last)
 {
     void* p = n ? operator new[](n << 4, 0x10, 0, kAllocName, 0, 0, kAllocFile, 0xe5) : 0;
-    UninitCopyVec4(first, last, p);
+    UninitCopyVec4((__m128*)first, (__m128*)last, (__m128*)p);
     return p;
 }
 

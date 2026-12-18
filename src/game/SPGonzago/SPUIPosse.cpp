@@ -2788,50 +2788,40 @@ void* __cdecl FUN_00e24370(void* first, void* last, void* out)
   return out;
 }
 
+// heap element: a pair of intrusive pointers, compared through a function pointer taking element pointers
+struct Ref_e243f0 {
+    void* mpObject;
+    Ref_e243f0(const Ref_e243f0& x) : mpObject(x.mpObject) { if (mpObject) ((TFv)(*(void***)mpObject)[0])(mpObject); }
+    ~Ref_e243f0() { if (mpObject) ((TFv)(*(void***)mpObject)[1])(mpObject); }
+    Ref_e243f0& operator=(const Ref_e243f0& x) { return operator=(x.mpObject); }
+    Ref_e243f0& operator=(void* pObject) {
+        if (pObject != mpObject) {
+            void* const pTemp = mpObject;
+            if (pObject) ((TFv)(*(void***)pObject)[0])(pObject);
+            mpObject = pObject;
+            if (pTemp) ((TFv)(*(void***)pTemp)[1])(pTemp);
+        }
+        return *this;
+    }
+};
+struct Pair_e243f0 {
+    Ref_e243f0 first;
+    Ref_e243f0 second;
+};
+typedef u8 (__cdecl *Cmp_e243f0)(const Pair_e243f0*, const Pair_e243f0*);
 // @ 0x00e243f0
-void __cdecl FUN_00e243f0(void* base, s32 start, s32 pos, void* v0, void* v1, u8(__cdecl* pred)(void*, void*))
+void __cdecl FUN_00e243f0(Pair_e243f0* first, int topPosition, int position, Pair_e243f0 value, Cmp_e243f0 compare)
 {
-  s32 child;
-  while (start < pos) {
-    child = (pos - 1) >> 1;
-    if (!pred((char*)base + child * 8, &v0)) break;
-    {
-      void* dst = (char*)base + pos * 8;
-      Ref ns0 = *(Ref*)((char*)base + child * 8);
-      Ref os0 = *(Ref*)dst;
-      if (ns0 != os0) {
-        if (ns0) ((TFv)(*(void***)ns0)[0])(ns0);
-        *(Ref*)dst = ns0;
-        if (os0) ((TFv)(*(void***)os0)[1])(os0);
-      }
-      Ref ns1 = *(Ref*)((char*)base + child * 8 + 4);
-      Ref os1 = *(Ref*)((char*)dst + 4);
-      if (ns1 != os1) {
-        if (ns1) ((TFv)(*(void***)ns1)[0])(ns1);
-        *(Ref*)((char*)dst + 4) = ns1;
-        if (os1) ((TFv)(*(void***)os1)[1])(os1);
-      }
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(first + parentPosition, &value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    pos = child;
-  }
-  {
-    void* dst = (char*)base + pos * 8;
-    Ref os0 = *(Ref*)dst;
-    if (v0 != os0) {
-      if (v0) ((TFv)(*(void***)v0)[0])(v0);
-      *(Ref*)dst = v0;
-      if (os0) ((TFv)(*(void***)os0)[1])(os0);
-    }
-    Ref os1 = *(Ref*)((char*)dst + 4);
-    if (v1 != os1) {
-      if (v1) ((TFv)(*(void***)v1)[0])(v1);
-      *(Ref*)((char*)dst + 4) = v1;
-      if (os1) ((TFv)(*(void***)os1)[1])(os1);
-    }
-  }
-  if (v1) ((TFv)(*(void***)v1)[1])(v1);
-  if (v0) ((TFv)(*(void***)v0)[1])(v0);
+    *(first + position) = value;
 }
+
 
 // @ 0x00e245c0
 void __cdecl FUN_00e245c0(void* a, void* b)

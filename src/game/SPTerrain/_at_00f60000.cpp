@@ -16,6 +16,7 @@ extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 #include <new>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 struct BoundsVec3;
 struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
     void Extend(BoundsVec3 const&);  // 0x0041bd50
@@ -373,16 +374,10 @@ public:
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(memcpy, memset)
 #pragma intrinsic(fabs)
-struct cSPVector3_s00f6_df40 {
-    float x, y, z;
-    cSPVector3_s00f6_df40() {}
-    cSPVector3_s00f6_df40(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    cSPVector3_s00f6_df40(const cSPVector3_s00f6_df40& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct AABox {   // min/max box, empty while min.x > max.x
-    cSPVector3_s00f6_df40 mMin;
-    cSPVector3_s00f6_df40 mMax;
-    void Extend(const cSPVector3_s00f6_df40& p) {
+    cSPVector3 mMin;
+    cSPVector3 mMax;
+    void Extend(const cSPVector3& p) {
         if (mMin.x > mMax.x) {
             mMin = p;
             mMax = p;
@@ -793,8 +788,8 @@ void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, fl
 // @ 0x00f6eb40
 void __stdcall FUN_00f6eb40(AABox* box)
 {
-    AABox tmp = {cSPVector3_s00f6_df40(-1000.0f, -1000.0f, -1000.0f),
-                 cSPVector3_s00f6_df40(1000.0f, 1000.0f, 1000.0f)};
+    AABox tmp = {cSPVector3(-1000.0f, -1000.0f, -1000.0f),
+                 cSPVector3(1000.0f, 1000.0f, 1000.0f)};
     const AABox& r = tmp;
     box->mMax = r.mMax;
     box->mMin = r.mMin;

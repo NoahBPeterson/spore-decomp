@@ -1,4 +1,3 @@
 00902c20  203  sWriteToken: complete; switch tail / dup-call schedule differs (int vs bool return)
-00902fc0  129  sWriteTokenList: complete; frame slot reuse for the marker differs; difftest PASS after fixing int-0 return (original returns !stream->v05()), version word written from the 0x143a2bc constant (1, not 0) and the missing IsBlank(name)/IsBlank(value) skip test
 009027b0  155  sReadString: complete; register roles (stream/out) and in-place widen loop schedule differ
 00902950  508  ReadToken: complete; register roles and local slot layout differ (alloc failure faithfully not checked)

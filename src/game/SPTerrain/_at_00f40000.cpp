@@ -18,6 +18,8 @@ static const float k9999 = 9999.0f;                            // 0x0148e61c (99
 #include <intrin.h>
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Vector2;
 using EA::Swarm::cTransform;
@@ -261,12 +263,6 @@ extern "C" void BrushVertexCopyCtor(void* dst, const void* src);           // 0x
 static const char gSimulatorName[] = "Simulator";   // 0x013f09b4
 static const char gAllocatorPath[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
-struct cSPVector3_s00f4_baa0 {                   // 0x0c
-    float x, y, z;
-};
-struct cSPVector2_s00f4_baa0 {                   // 0x08
-    float x, y;
-};
 struct cTextureInstance_s00f4_baa0 {
     void*          vftable;           // +0x00
     unsigned int   mField04;          // +0x04
@@ -293,8 +289,8 @@ struct TexRef {                       // EA::AutoRefCount<cTextureInstance>
 };
 namespace SP {
 struct cBrushVertex_s00f4_baa0 {                 // 0x1c
-    cSPVector3_s00f4_baa0 mPosition;             // +0x00
-    cSPVector2_s00f4_baa0 mUV;                   // +0x0c
+    Vector3 mPosition;             // +0x00
+    RwVector2 mUV;                   // +0x0c
     float      mIntensity;            // +0x14
     float      mSize;                 // +0x18
 

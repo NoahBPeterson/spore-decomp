@@ -2635,7 +2635,6 @@ int SP::cModelInstanceRetail::GetArenaResource()
 
 inline cSPMatrix3::cSPMatrix3() {}
 inline cSPVector3& cSPMatrix3::operator[](int i) { return ((cSPVector3*)&xAxis)[i]; }
-inline cSPVector3::cSPVector3(const cSPVector3& o) : rw::math::fpu::Vector3Template<float, 0>(o) {}
 
 static __forceinline float Vec3LenSq(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 static __forceinline cSPVector3 Vec3Normalize(const cSPVector3& v)

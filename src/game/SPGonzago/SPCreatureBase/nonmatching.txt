@@ -24,8 +24,6 @@
 00c0d560 194 WEAK         proximity check (distance vs threshold); complete; WEAK (394 valid, 41.5% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d660 364 WEAK         target position (between/offset); complete; WEAK (175 valid, 38.5% cov); double-deref of variant id flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d860 160 WEAK         forward-offset position; complete; WEAK (191 valid, 100% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c0d9b0 190 UNSUPPORTED  legs/stride vector apply; complete; replay matches but harness discards all inputs (fake-arity) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c0db80 266 UNSUPPORTED  size/scale from terrain properties; complete; unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e0c0 74 PASS         current animation guid compare; complete; QueryA(param_2) + vtable cast fixed flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e170 232 UNSUPPORTED  motion-state gate; complete; 5 unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e2c0 111 UNSUPPORTED  motion-state gate (by guid); complete; 4 unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

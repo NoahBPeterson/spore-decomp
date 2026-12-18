@@ -44,6 +44,7 @@ using SP::cSPEditorBudget;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "Spui/cUIHints.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 void operator delete[](void*);  // 0x00f47380
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
@@ -664,7 +665,6 @@ extern "C" void* __cdecl GetPlayerEmpire();                          // 0x102130
 extern "C" void  __cdecl SporeFreeArray(void* p);                    // 0xf47380
 typedef unsigned short u16;
 typedef unsigned int   SIZE_T;
-struct Vec3_s00d0_a160 { float x, y, z; };
 struct IWindow {
   virtual void  AddRef();               // 0x00
   virtual void  Release();              // 0x04
@@ -918,9 +918,9 @@ struct cCommunityEditor_s00d0_a160 {
   void*      mpPreviewObject_c0;         // 0xc0
   void*      mpRingDefinition_c4;        // 0xc4
   u8  padC8[0x108 - 0xc8];
-  Vec3_s00d0_a160       mPreviewPos_108;            // 0x108
+  Vector3       mPreviewPos_108;            // 0x108
   u8  pad114[0x1e4 - 0x114];
-  Vec3_s00d0_a160       mWavePos_1e4;               // 0x1e4
+  Vector3       mWavePos_1e4;               // 0x1e4
   s32*       mpSelectedIds_1f0;          // 0x1f0 (vector begin)
   s32*       mpSelectedEnd_1f4;          // 0x1f4 (vector end)
   u8  pad1f8[0x208 - 0x1f8];
@@ -2537,7 +2537,7 @@ struct BaseView {
 };
 #define BASEB(o) ((BaseView*)((u8*)(o) - 8))
 struct SelObj { u8 mGap00[0x6e]; u8 mB6e; };          // selection object, flag at +0x6e
-struct Vec3_s00d1_24e0   { float x, y, z; };                        // 3-float vector
+                        // 3-float vector
 struct MgrC   { u8 mGap00[0x390]; u8 mB390; };          // global manager C, flag at +0x390
 struct PropVal { u8 mGap00[0x10]; u8 mFlags; u8 mGap11; u16 mW12; };  // property value blob
 struct VtblObj {
@@ -5379,11 +5379,11 @@ u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
   FUN_007c4900(a, b);
   void* pm = FUN_00b3d240();
   ((IWindow*)pm)->Slot3c(b, 1);
-  Vec3_s00d0_a160 pos = mPreviewPos_108;
+  Vector3 pos = mPreviewPos_108;
   float t[4];
   FUN_00698e00(t, &pos, a, b);
   void* v = ((IWindow*)mpPreviewObject_c0)->Slot30();
-  Vec3_s00d0_a160 out;
+  Vector3 out;
   PlanetModel(&out, t, v);
   FUN_00b7f1f0(&out, t, v);
   float dx = t[0] - mPreviewPos_108.x;
@@ -7350,7 +7350,7 @@ void Class12::FUN_00d124e0(void* pArg)
     }
     if (mB208 == 0) {
         if (GlobalManagerC()) {
-            Vec3_s00d1_24e0* w = (Vec3_s00d1_24e0*)SELF(GlobalManagerC())->FUN_00b10260();
+            Vector3* w = (Vector3*)SELF(GlobalManagerC())->FUN_00b10260();
             float v[3];
             v[0] = w->x;
             v[1] = w->y;
@@ -7426,7 +7426,7 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
         if (edi == (void*)2) {
             SELF(this)->FUN_00d099c0(edi);
             if (GlobalManagerC()) {
-                Vec3_s00d1_24e0* w = (Vec3_s00d1_24e0*)SELF(GlobalManagerC())->FUN_00b10260();
+                Vector3* w = (Vector3*)SELF(GlobalManagerC())->FUN_00b10260();
                 float v[3];
                 v[0] = w->x;
                 v[1] = w->y;

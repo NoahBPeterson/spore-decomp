@@ -51,6 +51,7 @@ typedef SP::Audio::cCityMusicNoteEditor::ResKey ResKey;
 #include "SP/cSPSimulatorSpaceGame.h"
 using SP::cSPSimulatorSpaceGame;
 #include "SP/cGameTimeManager.h"
+#include "cSPVector3.h"
 using SP::cSPUIEventLog;
 struct tGameDataVectorT;
 tGameDataVectorT* FUN_00b21080();  // 0x00b21080
@@ -1561,26 +1562,25 @@ typedef uint8_t uint8;
 typedef uint16_t uint16;
 typedef uint32_t uint32;
 typedef uint64_t uint64;
-struct Vector3_s00fe_2ec0 { float x, y, z; Vector3_s00fe_2ec0() {} };
 struct Matrix3 { float m[9]; Matrix3() {} };
 struct Transform {
     uint16 mnFlags;
     uint16 mnTransformCount;
-    Vector3_s00fe_2ec0 mOffset;
+    cSPVector3 mOffset;
     float mfScale;
     Matrix3 mRotation;
     Transform();                            // 0x00434040
-    void SetOffset(const Vector3_s00fe_2ec0& v) { mnFlags |= 4; mnTransformCount++; mOffset = v; }
+    void SetOffset(const cSPVector3& v) { mnFlags |= 4; mnTransformCount++; mOffset = v; }
     void SetRotation(const Matrix3& m) { mRotation = m; mnFlags |= 2; mnTransformCount++; }
 };
 namespace SP {
-Vector3_s00fe_2ec0 normalized_safe(const Vector3_s00fe_2ec0& v);
+cSPVector3 normalized_safe(const cSPVector3& v);
 }
 namespace SP {
-Vector3_s00fe_2ec0 OrthogonalVector(const Vector3_s00fe_2ec0& v);
+cSPVector3 OrthogonalVector(const cSPVector3& v);
 }
 namespace SP {
-Matrix3 Matrix3FromFacingAndUp(const Vector3_s00fe_2ec0& facing, const Vector3_s00fe_2ec0& up);
+Matrix3 Matrix3FromFacingAndUp(const cSPVector3& facing, const cSPVector3& up);
 }
 struct SpaceMsg {
     uint32 pad0[2];
@@ -1717,7 +1717,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual Vector3_s00fe_2ec0* GetDestination();      // +0x2c
+    virtual cSPVector3* GetDestination();      // +0x2c
 };
 struct cInvBase0 {
     virtual void v00();
@@ -1727,7 +1727,7 @@ struct cInvBase0 {
 };
 struct cPlayerInventory_s00fe_2ec0 : cInvBase0, cCombatantLike {};
 struct cSpaceSim_s00fe_2ec0 {
-    void SetPlanetDestination(Vector3_s00fe_2ec0* pos, int a, int b, int c, int d); // 0xffc350
+    void SetPlanetDestination(cSPVector3* pos, int a, int b, int c, int d); // 0xffc350
 };
 struct cEmpire_s00fe_2ec0 {
     char pad[0x84];
@@ -1815,7 +1815,7 @@ virtual void v30();
 virtual void v34();
 virtual void v38();
 virtual void v3c();
-    virtual void GetPosition(Vector3_s00fe_2ec0& out, int a, cCombatantLike* who); // +0x40
+    virtual void GetPosition(cSPVector3& out, int a, cCombatantLike* who); // +0x40
 };
 struct IVisualEffect {
     virtual void v00();
@@ -7098,7 +7098,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         if (GetUniverseContext())
             return false;
         ((EA::Stopwatch*)&mWarpTimer)->Restart();
-        Vector3_s00fe_2ec0 pos;
+        cSPVector3 pos;
         PosSource()->GetPosition(pos, 1, ((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()));
         GetUFOSimulator()->SetPlanetDestination(&pos, 0, 1, 0, 0);
         ((cSPSimPlanetHighLOD*)GetUFOSimulator())->FUN_00ffc030();
@@ -7106,8 +7106,8 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         if (EffectsManager_s00fe_2ec0()->CreateVisualEffect(0x384e54a4, 0, effect.AsPPTypeParam())) {
             Transform xf;
             xf.SetOffset(pos);
-            const Vector3_s00fe_2ec0& up = normalized_safe(pos);
-            const Vector3_s00fe_2ec0& facing = normalized_safe(OrthogonalVector(up));
+            const cSPVector3& up = normalized_safe(pos);
+            const cSPVector3& facing = normalized_safe(OrthogonalVector(up));
             xf.SetRotation(Matrix3FromFacingAndUp(facing, up));
             effect->SetTransform(xf);
             effect->Start(0);

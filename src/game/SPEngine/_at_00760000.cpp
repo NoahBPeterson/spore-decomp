@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/graphics/Raster.h"
@@ -23,8 +24,59 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+#include "SP/Accessor.h"
+#include "SP/MathHelpers.h"
+#include "SP/cJob.h"
+#include "SP/cIApp.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+
+// The only <float, 0> instantiation of this helper lives in a nonmatching object
+// (SPGonzago/SPCastingManager.cpp); provide its COMDAT here too so the reference resolves.
+// Identical body: folded with the definers copy, no existing function's bytes change.
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned>
+QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out,
+                                                        const Matrix33Template<T, Aligned>* mat, T epsilon)
+{
+    const T trace = mat->xAxis.x + mat->yAxis.y + mat->zAxis.z;
+    T s0, inv0, s1, inv1, s2, inv2, s3, inv3;
+    if (trace > epsilon) {
+        T q[3];
+        s0 = sqrt(trace + 1.0f);
+        inv0 = 0.5f / s0;
+        q[0] = (mat->yAxis.z - mat->zAxis.y) * inv0;
+        q[1] = (mat->zAxis.x - mat->xAxis.z) * inv0;
+        q[2] = (mat->xAxis.y - mat->yAxis.x) * inv0;
+        out->x = q[0]; out->y = q[1]; out->z = q[2]; out->w = 0.5f * s0;
+    } else if (mat->xAxis.x > mat->yAxis.y && mat->xAxis.x > mat->zAxis.z) {
+        T q[3];
+        s1 = sqrt((mat->xAxis.x - (mat->yAxis.y + mat->zAxis.z)) + 1.0f);
+        inv1 = 0.5f / s1;
+        q[0] = (mat->yAxis.x + mat->xAxis.y) * inv1;
+        q[1] = (mat->xAxis.z + mat->zAxis.x) * inv1;
+        q[2] = (mat->yAxis.z - mat->zAxis.y) * inv1;
+        out->x = 0.5f * s1; out->y = q[0]; out->z = q[1]; out->w = q[2];
+    } else if (mat->yAxis.y > mat->zAxis.z) {
+        T q[3];
+        s2 = sqrt((mat->yAxis.y - (mat->zAxis.z + mat->xAxis.x)) + 1.0f);
+        inv2 = 0.5f / s2;
+        q[0] = (mat->yAxis.x + mat->xAxis.y) * inv2;
+        q[1] = (mat->zAxis.y + mat->yAxis.z) * inv2;
+        q[2] = (mat->zAxis.x - mat->xAxis.z) * inv2;
+        out->x = q[0]; out->y = 0.5f * s2; out->z = q[1]; out->w = q[2];
+    } else {
+        T q[3];
+        s3 = sqrt((mat->zAxis.z - (mat->xAxis.x + mat->yAxis.y)) + 1.0f);
+        inv3 = 0.5f / s3;
+        q[0] = (mat->xAxis.z + mat->zAxis.x) * inv3;
+        q[1] = (mat->zAxis.y + mat->yAxis.z) * inv3;
+        q[2] = (mat->xAxis.y - mat->yAxis.x) * inv3;
+        out->x = q[0]; out->y = q[1]; out->z = 0.5f * s3; out->w = q[2];
+    }
+    return out;
+}
+} } }
 struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
 };
@@ -34,11 +86,6 @@ struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 struct V4 {  // defined in SPEngine/SPGraphicsResourceFactory.cpp
     void insert(unsigned int*, unsigned int, unsigned int const&);  // 0x00766950
 };
-namespace SP {
-struct cJob {  // defined in SPEngine/SPJobManager.cpp
-    void Resume();  // 0x006909b0
-    int Release();  // 0x00690120
-}; }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };
@@ -204,9 +251,10 @@ struct Obj762f30 { int a4, a8; };
 // ---- items of slice s00762d70 end
 
 // ---- items of slice s00767ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl Dealloc(void* p);                                             // 0xf47380
+// 0xf47380 is the global operator delete[] declared in EA/Allocator/GlobalOperators.h
 void __cdecl UnionDestroy(void* p, int type);          // 0x7668c0
-void __fastcall FUN_007642c0(void* self);              // 0x7642c0
+// 0x7642c0 is ArenaLoadState::~ArenaLoadState() (class declared in SPGraphicsResourceFactory.cpp)
+struct ArenaLoadState { ~ArenaLoadState(); };
 struct AtomicInt {
     volatile long mValue;
     AtomicInt(long n = 0) { _InterlockedExchange(&mValue, n); }
@@ -263,7 +311,7 @@ struct UnionState {
 UnionState::~UnionState()
 {
     if (mType) {
-        if (mType == 5) FUN_007642c0(mBytes);
+        if (mType == 5) ((ArenaLoadState*)mBytes)->~ArenaLoadState();
         else            UnionDestroy(mBytes, mType);
         mType = 0;
     }
@@ -301,7 +349,7 @@ struct VecB {
     ~VecB()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            Dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 class C68370 : public BakeLayer, public BakeRef {
@@ -438,13 +486,12 @@ struct KeyVec {
     uint hdr;                       // 0 header before the local buffer: never freed
     Key buf[32];
     KeyVec() { hdr = 0; b = buf; e = b; cap = buf + 32; }
-    ~KeyVec() { if (b && ((uint*)b)[-1] != 0) Dealloc(b); }
+    ~KeyVec() { if (b && ((uint*)b)[-1] != 0) operator delete[](b); }
     void GrowAndAppend(Key* pos, const Key& v);                 // 0x004e3e10
     void push_back(const Key& v) {
         if (e < cap) { Key* p = e++; if (p) *p = v; }
         else GrowAndAppend(e, v);
     }
-    static void Dealloc(void* p);                               // 0x00f47380
 };
 struct BitVec {
     struct FixedAlloc {
@@ -455,7 +502,7 @@ struct BitVec {
     FixedAlloc a;
     uint buf[32];
     BitVec() : a(buf) { e = a.pool; b = e; cap = buf + 32; }
-    ~BitVec() { if (b && b != a.pool) KeyVec::Dealloc(b); }
+    ~BitVec() { if (b && b != a.pool) operator delete[](b); }
     void Erase(uint* first, uint* last) {
         Memmove(first, last, (uint)(e - last) * 4);
         e -= (last - first);
@@ -495,18 +542,15 @@ typedef SP::cGraphicsResourceFactory_s0076_89a0 Factory;
 // ---- items of slice s007689a0 end
 
 // ---- items of slice s0076acd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl MessageServer();                                             // 0x67dcc0
+// 0x67dcc0 is SP::MessageServer() (declared in SP/Accessor.h)
 extern "C" void* __cdecl Renderer_0067dd50() throw(...);                                                   // 0x67dd50
 extern "C" void* __cdecl App6740();                                                   // 0x67dd40
 extern "C" void* __cdecl GraphicsSystem_0067dda0() throw(...);                                                 // 0x67dda0
-extern "C" void  __fastcall InitPhysics(void* self, int unused, int v);               // 0x7c4dd0
-extern "C" void* __fastcall NewPhys(void* self, int unused);                          // 0x7c3f70
-extern "C" void  __fastcall PhysFini(void* self, int unused);                         // 0x7c3ba0
-extern "C" void  __fastcall PhysDel(void* self, int unused);                          // 0x7c4000
+// 0x7c4dd0/0x7c3f70/0x7c3ba0/0x7c4000 are SP::cViewer::Init/ctor/Shutdown/dtor (declared in SP/cViewer.h)
 extern "C" void  __cdecl FUN_00761110(void* p);                                       // 0x761110
 extern "C" void  __cdecl SP_SHFromCubeMap(void* a, void* b, int c, int d, int e) throw(...);          // 0x6e51b0
-extern "C" void  __cdecl FUN_7c4be0(void* p, void* a, int b);                         // 0x7c4be0
-extern "C" void  __cdecl QuatFromMatrix(void* out, void* m, float f);          // 0x472b80
+// 0x7c4be0 is SP::cViewer::SetRenderTarget (declared in SP/cViewer.h)
+// 0x472b80 is rw::math::fpu::QuaternionFromMatrix33<float,0> (declared in SP/MathHelpers.h)
 extern "C" void  __cdecl CaptureCubeMap(void* worlds, float* w, void* center, int size, float nearDist,
 float farDist, void* dir, int flags);          // 0x6e4210
 extern "C" extern char vtbl_13ec458[];
@@ -587,7 +631,7 @@ struct Daf : B1af, B2af {
     Daf();
     virtual ~Daf();
 };
-Daf::~Daf() { if (m11c) Dealloc((void*)m11c); }
+Daf::~Daf() { if (m11c) operator delete[]((void*)m11c); }
 struct E28 {
     int a0, a4;
     float f8, fc, f10, f14;
@@ -690,7 +734,7 @@ virtual void v2();
 
 // ---- items of slice s0076bc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gEmptySpVec;   // 0x01667bac shared empty buffer
-extern "C" void* __cdecl App(void);                                               // 0x67dd10
+// 0x67dd10 is SP::App() (declared in SP/Accessor.h)
 static inline void Deallocate(void* p) { operator delete[](p); }
 struct RefCountV { virtual ~RefCountV(); int mRefCount; };
 struct SpVec {
@@ -848,11 +892,9 @@ struct E28_s0076_cc00 {
     int32_t       i20;                // +0x20
     int32_t       i24;                // +0x24
 };
-struct AssignThunk { void FUN_0076b1f0(const E28_s0076_cc00* src); };
+struct AssignThunk { };
 struct EraseThunk { void FUN_0076cbb0(E28_s0076_cc00* position); };
-struct ResetThunk { void FUN_0076b5d0(); };
 struct AppObj;
-AppObj* __cdecl FUN_0067dd10();
 struct RecordThunk { };
 struct E28Vec {
     E28_s0076_cc00* mBegin;   // +0
@@ -866,7 +908,7 @@ struct E28Vec {
             E28_s0076_cc00* p = mEnd;
             mEnd = p + 1;
             if (p)
-                ((AssignThunk*)p)->FUN_0076b1f0(&v);
+                ((E28*)p)->operator=(*(const E28*)&v);
         } else {
             insert(mEnd, &v);
         }
@@ -890,7 +932,6 @@ struct AppObj {
     virtual AppCtx50* GetCtx50();        // +0x50
 };
 struct MsgServer { PV4 PV virtual void Post(uint32_t id, void* msg, int flag); };
-MsgServer* __cdecl MessageServer_s0076_cc00();                     // 0x0067dcc0
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  operator delete[](void* p);                                           // 0x00f47380
 void  operator delete(void* p);                                             // 0x00f47380
@@ -918,7 +959,7 @@ struct PrepOut {
     float    m88;      // +0x88
     float    m8c;      // +0x8c
 };
-struct ContinueThunk { int FUN_0068f970(); };
+struct ContinueThunk { };
 struct CaptureHost {
     char             pad00[0x13c];
     ContinueThunk*   mJob;    // +0x13c
@@ -1013,7 +1054,7 @@ struct RasterMgr {
     PV4 PV
     virtual void SetName(uint32_t lo, uint32_t hi, const char* name);                   // +0x48
 };
-RasterMgr* __cdecl GetRasterMgr();                                                      // 0x0067dda0
+// 0x0067dda0 is the C-linkage GraphicsSystem_0067dda0() declared above
 struct ReadMgr {
     PV8 PV8 PV4 PV2
     virtual void Fill(uint32_t* a, uint32_t* b, uint32_t c, float d);                  // +0x58
@@ -1075,7 +1116,7 @@ struct ViewState { CapViewer* viewer; int z0, z1, z2; };
         vs.viewer = mViewer; vs.z0 = 0; vs.z1 = 0; vs.z2 = 0;                         \
         EffectsManager()->SetXY(0.0f, 0.0f);                                          \
         mTarget0->Process(a1, a2, &vs, a4);                                           \
-        MessageServer_s0076_cc00()->Post(0x12d74a2, rawMsg, 0);                                  \
+        ((MsgServer*)SP::MessageServer())->Post(0x12d74a2, rawMsg, 0);                           \
         mTarget1->Process(a1, a2, &vs, a4);                                           \
         EffectsManager()->SetXY(0.0f, 0.0f);                                          \
         mTarget2->Process(a1, a2, &vs, a4);                                           \
@@ -1125,7 +1166,7 @@ void __cdecl FUN_00761cf0(int n)
 }
 
 // @ 0x00761dc0
-void __cdecl FUN_00761dc0()
+void __cdecl BeginThumbRenderPass()
 {
     if (*(int*)(*(int*)(g_15fd918 + 0x3c) + 0x110) != 0 && g_16fa5b8 != 0 &&
         *(int*)(g_16fa5b8 + 0x40) != 0) {
@@ -1416,8 +1457,8 @@ bool Factory::WriteResourceGameModel(Model* m, Stream* s)
         // The material manager adds each material's dependencies.
         uint nm = (uint)(m->mats.e - m->mats.b);
         for (uint i = 0; i < nm; ++i) {
-            uint id = MaterialManager()->GetMaterialID(m->mats[i]);
-            MaterialManager()->CollectKeys(1, &id, &keys, 0);
+            uint id = ::MaterialManager()->GetMaterialID(m->mats[i]);
+            ::MaterialManager()->CollectKeys(1, &id, &keys, 0);
         }
 
         uint nk = (uint)(keys.e - keys.b);
@@ -1508,9 +1549,9 @@ bool Factory::WriteResourceGameModel(Model* m, Stream* s)
 
     BitVec flags;
     flags.ResizeFalse(nmesh);
-    MaterialManager()->FlagMaterials(nmesh, m->mats.b, flags.b);
+    ::MaterialManager()->FlagMaterials(nmesh, m->mats.b, flags.b);
     s->Write(flags.b, nmesh * 4);
-    MaterialManager()->WriteMaterials(nmesh, flags.b, s, m->ctx);
+    ::MaterialManager()->WriteMaterials(nmesh, flags.b, s, m->ctx);
 
     uint nbvh = (uint)(m->bvhs.e - m->bvhs.b);
     if (nbvh > nmesh) nbvh = nmesh;
@@ -1545,7 +1586,7 @@ bool Factory::WriteResourceGameModel(Model* m, Stream* s)
 bool __fastcall RegisterListener(RTTCapture* self, int unused)
 {
     (void)unused;
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     if (ms) {
         static const int tags[9] = {0x1c91267, 0x3ea7e1b, 0x1c7f3db, 0x1c7f90a, 0x1c7fd85,
                                     0x202ce02, 0x1fb2458, 0x1c91276, 0x1c9127b};
@@ -1554,21 +1595,21 @@ bool __fastcall RegisterListener(RTTCapture* self, int unused)
             ((void(__thiscall**)(void*, void*, int))*(void***)ms)[8](ms, base, tags[i]);
     }
     void* a = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-    void* obj = a ? NewPhys(a, 0) : 0;
+    void* obj = a ? (void*)new (a) SP::cViewer() : 0;
     self->mPhysMain = obj;
-    InitPhysics(obj, 0, 0);
+    ((SP::cViewer*)obj)->Init(false);
     for (int i = 0; i < 6; i++) {
         void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-        void* o = q ? NewPhys(q, 0) : 0;
+        void* o = q ? (void*)new (q) SP::cViewer() : 0;
         self->mPhysA[i] = o;
-        InitPhysics(o, 0, 0);
+        ((SP::cViewer*)o)->Init(false);
         ((PhysViewer76*)o)->SetViewAngleY(90.0f);
     }
     for (int i = 0; i < 6; i++) {
         void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-        void* o = q ? NewPhys(q, 0) : 0;
+        void* o = q ? (void*)new (q) SP::cViewer() : 0;
         self->mPhysB[i] = o;
-        InitPhysics(o, 0, 1);
+        ((SP::cViewer*)o)->Init(true);
         ((PhysViewer76*)o)->SetViewAngleY(90.0f);
         ((SP::cViewer*)o)->SetNearClip(2.0f);
     }
@@ -1592,11 +1633,11 @@ static void FreePhysWorld(void*& slot)
 {
     if (slot == 0)
         return;
-    PhysFini(slot, 0);
+    ((SP::cViewer*)slot)->Shutdown();
     void* p = slot;
     if (p) {
-        PhysDel(p, 0);
-        Dealloc(p);
+        ((SP::cViewer*)p)->~cViewer();
+        operator delete[](p);
     }
 }
 
@@ -1635,8 +1676,8 @@ bool __fastcall RefreshCubeMap(void* self, int, int unused)
     ((void(__thiscall**)(void*, char*, char*))*(void***)m3)[5](m3, s + 0xc, s + 0x10);
     if (*(char*)(s + 0x5d))
         SP_SHFromCubeMap(raster, *(void**)(s + 0x50), *(unsigned char*)(s + 0x5c), *(int*)(s + 0x58), 0);
-    if (*(void**)(s + 0x60) && MessageServer()) {
-        void* ms = MessageServer();
+    if (*(void**)(s + 0x60) && SP::MessageServer()) {
+        void* ms = SP::MessageServer();
         ((void(__thiscall**)(void*, void*, int, int, int))*(void***)ms)[6](ms, *(void**)(s + 0x60), 0, 0, 0);
     }
     void* m4 = *(void**)(s + 0x70);
@@ -1666,9 +1707,9 @@ void __fastcall Ctor76b460(Viewer76* self, int unused, int* block, void* res0c, 
 {
     (void)unused;
     void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-    void* o = q ? NewPhys(q, 0) : 0;
+    void* o = q ? (void*)new (q) SP::cViewer() : 0;
     self->mPhys18 = o;
-    InitPhysics(o, 0, 0);
+    ((SP::cViewer*)o)->Init(false);
     self->m1c = block[0];
     self->m20 = block[1];
     SwapRefOwner(&self->mRes0c, res0c);
@@ -1697,9 +1738,9 @@ void __fastcall ResetRefs76bs(void* self)
         if (p) { *(void**)(s + 0x13c) = 0; ((SP::cJob*)p)->Release(); }
     }
     if (*(void**)(s + 0x18)) {
-        ((void(__thiscall*)(void*))PhysFini)(*(void**)(s + 0x18));
+        ((SP::cViewer*)*(void**)(s + 0x18))->Shutdown();
         void* p = *(void**)(s + 0x18);
-        if (p) { ((void(__thiscall*)(void*))PhysDel)(p); Dealloc(p); }
+        if (p) { ((SP::cViewer*)p)->~cViewer(); operator delete[](p); }
     }
     if (*(void**)(s + 0xc)) { void* p = *(void**)(s + 0xc); *(void**)(s + 0xc) = 0; ((void(__thiscall**)(void*))*(void***)p)[1](p); }
     if (*(void**)(s + 0x10)) { void* p = *(void**)(s + 0x10); *(void**)(s + 0x10) = 0; ((void(__thiscall**)(void*))*(void***)p)[1](p); }
@@ -1729,9 +1770,9 @@ void __fastcall Ctor76b720(void* self, int, int a2, int a3, int* a4, void* a5, c
     volatile int pad[4];
     pad[0] = 0;
     void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-    void* o = q ? ((void*(__thiscall*)(void*))NewPhys)(q) : 0;
+    void* o = q ? (void*)new (q) SP::cViewer() : 0;
     *(void**)(s + 0x10) = o;
-    ((void(__thiscall*)(void*, int))InitPhysics)(o, 0);
+    ((SP::cViewer*)o)->Init(false);
     ((SP::cViewer*)o)->Copy((SP::cViewer const*)((const PhysViewer76*)a3), false, false);
     *(int*)(s + 0x14) = a4[0];
     *(int*)(s + 0x18) = a4[1];
@@ -1751,9 +1792,9 @@ void __fastcall ReleaseViewer76b8(void* self)
     char* s = (char*)self;
     void* p = *(void**)(s + 0x10);
     if (p) {
-        ((void(__thiscall*)(void*))PhysFini)(p);
+        ((SP::cViewer*)p)->Shutdown();
         void* q = *(void**)(s + 0x10);
-        if (q) { ((void(__thiscall*)(void*))PhysDel)(q); Dealloc(q); }
+        if (q) { ((SP::cViewer*)q)->~cViewer(); operator delete[](q); }
     }
     ViewerResourceRef& resource = *reinterpret_cast<ViewerResourceRef*>(s + 0xc);
     if (resource.object)
@@ -1766,7 +1807,7 @@ void __fastcall RenderViewer76b8(void* self, int, void* a2, void* a3, void* a4, 
     char* s = (char*)self;
     if (!*(void**)(s + 0xc))
         return;
-    ((void(__thiscall*)(void*, void*, int))FUN_7c4be0)(*(void**)(s + 0x10), s + 0x14, 1);
+    ((SP::cViewer*)*(void**)(s + 0x10))->SetRenderTarget(*(const SP::cRenderTargetRectID*)(s + 0x14), true);
     void* m = App6740();
     ((void(__thiscall**)(void*, int))*(void***)m)[0x44 / 4](m, 1);
     void* m2 = App6740();
@@ -1792,7 +1833,9 @@ void* __cdecl QuatFromBasis(void* out, void* src, float w)
     m9[6] = s9[8];
     m9[7] = s9[9];
     m9[8] = s9[10];
-    QuatFromMatrix(out, m, w);
+    rw::math::fpu::QuaternionFromMatrix33<float, 0>(
+        (rw::math::fpu::QuaternionTemplate<float, 0>*)out,
+        (const rw::math::fpu::Matrix33Template<float, 0>*)m, w);
     return out;
 }
 
@@ -1948,7 +1991,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
         ((FnP0)(*(void***)o3)[0])(o3);
 
     {
-        void* app = App();
+        void* app = SP::App();
         void* src = ((FnP0)(*(void***)app)[0x50 / 4])(app);
         src = ((FnP0)(*(void***)src)[0x1c / 4])(src);
         CopyFrom76b8(mSnapshotViewer, 0, src);
@@ -2025,7 +2068,7 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
 {
     void* appCheck = App6740();
     if ((unsigned char)((FnI0)(*(void***)appCheck)[0x3c / 4])(appCheck)) {
-        void* ms = MessageServer();
+        void* ms = SP::MessageServer();
         ((FnI3)(*(void***)ms)[0x14 / 4])(ms, (int)payload, 0, 0);
         return false;
     }
@@ -2085,7 +2128,7 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
         ((FnP0)(*(void***)oC)[0])(oC);
 
     {
-        void* app = App();
+        void* app = SP::App();
         void* src = ((FnP0)(*(void***)app)[0x50 / 4])(app);
         src = ((FnP0)(*(void***)src)[0x1c / 4])(src);
         CopyFrom76b8(mSnapshotViewer, 0, src);
@@ -2144,7 +2187,7 @@ void E28Vec::insert(E28_s0076_cc00* position, const E28_s0076_cc00* value)
         if (value >= position && value < mEnd)
             value = value + 1;
         if (last)
-            ((AssignThunk*)last)->FUN_0076b1f0(last - 1);
+            ((E28*)last)->operator=(*(const E28*)(last - 1));
         while (last != position) {
             --last;
             *last = last[-1];
@@ -2165,7 +2208,7 @@ void E28Vec::insert(E28_s0076_cc00* position, const E28_s0076_cc00* value)
                                                  kAllocatorFile, 0xd1);
     E28_s0076_cc00* newEnd = (E28_s0076_cc00*)CopyRange28((E28*)mBegin, (E28*)position, (E28*)newData);
     if (newEnd)
-        ((AssignThunk*)newEnd)->FUN_0076b1f0(value);
+        ((E28*)newEnd)->operator=(*(const E28*)value);
     E28_s0076_cc00* after = (E28_s0076_cc00*)CopyRange28((E28*)position, (E28*)mEnd, (E28*)(newEnd + 1));
     if (mBegin && *(int*)((char*)mBegin - 4) != 0)
         operator delete[](mBegin);
@@ -2181,16 +2224,16 @@ void SnapshotWrap::Update(int unused)
     if (mField80) {
         ContinueThunk* jobMgr = ((CaptureHost*)mField80)->mJob;
         if (jobMgr) {
-            int state = jobMgr->FUN_0068f970();
+            int state = (int)((SP::cJob*)jobMgr)->GetStatus();
             if ((unsigned)(state - 7) <= 1) {
                 ((Slot48Obj*)mField70)->Slot48(0);
-                ((ResetThunk*)mField80)->FUN_0076b5d0();
+                ResetRefs76bs(mField80);
                 if (mField80) {
                     ReleaseObj* old = (ReleaseObj*)mField80;
                     mField80 = 0;
                     old->Release();
                 }
-                MsgServer* ms = MessageServer_s0076_cc00();
+                MsgServer* ms = (MsgServer*)SP::MessageServer();
                 if (mField84 && ms)
                     ms->Post((uint32_t)(size_t)mField84, 0, 0);
                 mField84 = 0;
@@ -2199,7 +2242,7 @@ void SnapshotWrap::Update(int unused)
     }
     if (mJobs.mBegin != mJobs.mEnd && mField68 == 0) {
         E28_s0076_cc00 job;
-        ((AssignThunk*)&job)->FUN_0076b1f0(mJobs.mBegin);
+        ((E28*)&job)->operator=(*(const E28*)mJobs.mBegin);
         mField68 = 1;
         CaptureSceneViews(job.a0, (cFaceCamera**)((char*)this + 0x2c),
                           job.f8, job.fc, job.f10, job.f14,
@@ -2223,8 +2266,8 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
         uint32_t q[2] = { 0xffffffff, 0xffffffff };
         GetDevInfo()->GetPair(q);
         int u0, v0, wid, hei;
-        GetRasterMgr()->GetInfo(q[0], q[1], &u0, &v0, &wid, &hei);
-        PixFormat* fmt = GetRasterMgr()->GetFormat(q[0], q[1]);
+        ((RasterMgr*)GraphicsSystem_0067dda0())->GetInfo(q[0], q[1], &u0, &v0, &wid, &hei);
+        PixFormat* fmt = ((RasterMgr*)GraphicsSystem_0067dda0())->GetFormat(q[0], q[1]);
         uint32_t total = (fmt->mBits >> 3) * wid * hei;
         mH = mTiles * hei;
         mW = mTiles * wid;
@@ -2236,7 +2279,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 q[1] = 0xffffffff;
                 GetDevInfo()->GetPair(q);
                 int u1, v1, wid1, hei1;
-                GetRasterMgr()->GetInfo(q[0], q[1], &u1, &v1, &wid1, &hei1);
+                ((RasterMgr*)GraphicsSystem_0067dda0())->GetInfo(q[0], q[1], &u1, &v1, &wid1, &hei1);
                 mViewer->SetRaster(q, 1);
                 float fw, fh;
                 ((SP::cViewer*)mViewer)->GetViewWindow(&fw, &fh);
@@ -2248,7 +2291,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 RENDER_PASS()
                 if (mDirect) {
                     uint32_t pr[2] = { 0xffffffff, 0xffffffff };
-                    RasterMgr* rm = GetRasterMgr();
+                    RasterMgr* rm = (RasterMgr*)GraphicsSystem_0067dda0();
                     uint32_t tmp[2];
                     uint32_t* r = rm->Create(tmp, 0x80, 0x80, 0x15, 0, -1, 0);
                     pr[0] = r[0];
@@ -2261,7 +2304,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                     rm->Read(pr[0], pr[1], tile);
                     rm->Release(pr[0], pr[1]);
                 } else {
-                    GetRasterMgr()->Read(q[0], q[1], tile);
+                    ((RasterMgr*)GraphicsSystem_0067dda0())->Read(q[0], q[1], tile);
                 }
                 int dst = (mW * i + j) * 4;
                 int src = 0;
@@ -2332,7 +2375,7 @@ void SnapshotWrap::push_back(int a0, int a1, float a2, float a3, float a4, float
         xf.mTranslation.z = gCaptureTranslation.z;
         xf.mScale = 1.0f;
         xf.mRotation.Assign(gCaptureRotation);
-        AppCtx50* ctx = FUN_0067dd10()->GetCtx50();
+        AppCtx50* ctx = ((AppObj*)SP::App())->GetCtx50();
         ((SP::cViewer*)ctx->GetTransform())->GetTransform((cSPTransform*)((unsigned short*)&xf));
     }
     E28_s0076_cc00& e = *(E28_s0076_cc00*)&xf;

@@ -39,6 +39,7 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPBehaviorTree/Stimuli.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Vec3f;
 struct cSPCreatureBase_s00c0_b750 {  // defined in SPGonzago/SmallFunctions.cpp
     int FUN_00c0b750();  // 0x00c0b750
@@ -970,15 +971,14 @@ struct cNest {
 // ---- items of slice s00c2c7b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
-struct Vec3_s00c2_c7b0 { float x, y, z; };
 struct Waypoint {
-    Vec3_s00c2_c7b0  pos;        // 0x00
+    Vector3  pos;        // 0x00
     float weight;     // 0x0c
     int   kind;       // 0x10
-    Vec3_s00c2_c7b0  v14, v20, v2c;
+    Vector3  v14, v20, v2c;
     unsigned char flags;   // 0x38 (bit 0 = "tracked" waypoint)
     char  pad39[3];
-    Waypoint(const Vec3_s00c2_c7b0& p) : weight(1.0f), kind(0) { pos.x = p.x; pos.y = p.y; pos.z = p.z; flags = 0; }
+    Waypoint(const Vector3& p) : weight(1.0f), kind(0) { pos.x = p.x; pos.y = p.y; pos.z = p.z; flags = 0; }
     Waypoint(const Waypoint& o);                        // 0x00ac1ff0
 };
 bool __cdecl IsFlaggedWaypoint(const Waypoint& w);      // 0x00c27ff0
@@ -1025,42 +1025,42 @@ struct Hit_s00c2_c7b0 {
     char  p10[0x20 - 0x10];
     unsigned id;                     // +0x20
     char  p24[4];
-    Vec3_s00c2_c7b0  srcPos;                    // +0x28 (object position when the hit was cached)
-    Vec3_s00c2_c7b0  normal;                    // +0x34
+    Vector3  srcPos;                    // +0x28 (object position when the hit was cached)
+    Vector3  normal;                    // +0x34
     bool  flag;                      // +0x40
     char  p41[3];
     float dist;                      // +0x44
     char  p48[0xf0 - 0x48];
     float w;                         // +0xf0
-    Vec3_s00c2_c7b0  pos;                       // +0xf4
+    Vector3  pos;                       // +0xf4
 
     Hit_s00c2_c7b0();                           // 0x00af4da0
     ~Hit_s00c2_c7b0();                          // 0x00c2e4e0 (just `ret`)
 };
 struct CreatureSweepCtx {            // context handed to CreatureObstacleSweep (s00c2b170)
     void* self;
-    Vec3_s00c2_c7b0  pos;
-    Vec3_s00c2_c7b0  goal;
+    Vector3  pos;
+    Vector3  goal;
     float radius;
     bool  ignoreObjects;             // +0x20
 };
-float __cdecl CreatureObstacleSweep(CreatureSweepCtx* ctx, const Vec3_s00c2_c7b0* origin, const Vec3_s00c2_c7b0* dir, float t,
+float __cdecl CreatureObstacleSweep(CreatureSweepCtx* ctx, const Vector3* origin, const Vector3* dir, float t,
                                     Hit_s00c2_c7b0* out);   // 0x00c2b170
-typedef float (__cdecl* CastFn)(CreatureSweepCtx*, const Vec3_s00c2_c7b0*, const Vec3_s00c2_c7b0*, float, Hit_s00c2_c7b0*);
-int __cdecl TracePlanetPath(CreatureSweepCtx* ctx, const Vec3_s00c2_c7b0* initDir, float p3, CastFn cast,
-                            const Vec3_s00c2_c7b0* start, const Vec3_s00c2_c7b0* end, Hit_s00c2_c7b0* out, int maxHits, unsigned* state,
+typedef float (__cdecl* CastFn)(CreatureSweepCtx*, const Vector3*, const Vector3*, float, Hit_s00c2_c7b0*);
+int __cdecl TracePlanetPath(CreatureSweepCtx* ctx, const Vector3* initDir, float p3, CastFn cast,
+                            const Vector3* start, const Vector3* end, Hit_s00c2_c7b0* out, int maxHits, unsigned* state,
                             float* outLen, const Hit_s00c2_c7b0* prev, int extra);                 // 0x00af6bf0
 struct Creature_s00c2_c7b0;
 struct TraceCache_s00c2_c7b0;
 TraceCache_s00c2_c7b0* __cdecl GetTraceCache(Creature_s00c2_c7b0* creature);                   // 0x00c2b110
 void __cdecl SaveHits(const Hit_s00c2_c7b0* src, Hit_s00c2_c7b0* dst);                         // 0x00cb01e0
-float __cdecl Dot3(const Vec3_s00c2_c7b0* a, const Vec3_s00c2_c7b0* b);                        // 0x00455cc0
-struct PlanetModelT { Vec3_s00c2_c7b0* Project(Vec3_s00c2_c7b0* out, const Vec3_s00c2_c7b0* in); };       // 0x00b816f0 (ret 8)
-extern const Vec3_s00c2_c7b0 kZeroVector;                                           // 0x0168dd78
+float __cdecl Dot3(const Vector3* a, const Vector3* b);                        // 0x00455cc0
+struct PlanetModelT { Vector3* Project(Vector3* out, const Vector3* in); };       // 0x00b816f0 (ret 8)
+extern const Vector3 kZeroVector;                                           // 0x0168dd78
 #define PAD(n) virtual void pad##n();
 struct LocoPart {                    // SP::cLocomotiveObject, sub-object at creature + 0xc0
     PAD(0) PAD(1) PAD(2) PAD(3) PAD(4) PAD(5) PAD(6) PAD(7) PAD(8) PAD(9) PAD(10)
-    virtual const Vec3_s00c2_c7b0* GetPosition();            // +0x2c
+    virtual const Vector3* GetPosition();            // +0x2c
     PAD(12) PAD(13) PAD(14) PAD(15) PAD(16) PAD(17) PAD(18) PAD(19) PAD(20) PAD(21)
     virtual bool IsFlagSet();                     // +0x58
     PAD(23) PAD(24) PAD(25) PAD(26) PAD(27) PAD(28)
@@ -1076,7 +1076,7 @@ struct ICastable {
 };
 struct IPosition {
     PAD(0) PAD(1) PAD(2) PAD(3) PAD(4) PAD(5) PAD(6) PAD(7) PAD(8) PAD(9) PAD(10)
-    virtual const Vec3_s00c2_c7b0* GetPosition();            // +0x2c
+    virtual const Vector3* GetPosition();            // +0x2c
 };
 struct TraceCache_s00c2_c7b0 {
     Hit_s00c2_c7b0        hits[8];                           // +0x000
@@ -2640,7 +2640,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
 }
 
 // @ 0x00c2c7b0
-extern "C" bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* path, const Vec3_s00c2_c7b0* fallbackDir, float* pLimit, int* pKind) throw(...)
+extern "C" bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* path, const Vector3* fallbackDir, float* pLimit, int* pKind) throw(...)
 {
     TraceCache_s00c2_c7b0* traceCache = GetTraceCache(self);
 
@@ -2658,7 +2658,7 @@ extern "C" bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* pa
         if (!hit.flag)
             continue;
         IPosition* comp = (IPosition*)obj->Cast(0x1186577);
-        const Vec3_s00c2_c7b0* p = comp->GetPosition();
+        const Vector3* p = comp->GetPosition();
         float dz = p->z - hit.srcPos.z;
         float dy = p->y - hit.srcPos.y;
         float dx = p->x - hit.srcPos.x;
@@ -2671,13 +2671,13 @@ extern "C" bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* pa
     Hit_s00c2_c7b0 hits[8];
 
     LocoPart* loco = (LocoPart*)((char*)self + 0xc0);
-    const Vec3_s00c2_c7b0* pos = loco->GetPosition();
+    const Vector3* pos = loco->GetPosition();
 
     // trace direction
-    const Vec3_s00c2_c7b0* vel = ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity());
-    Vec3_s00c2_c7b0 velDir;
+    const Vector3* vel = ((const Vector3*)((Loco_s00d2_0610*)loco)->GetVelocity());
+    Vector3 velDir;
     if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vec3_s00c2_c7b0* v = ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity());
+        const Vector3* v = ((const Vector3*)((Loco_s00d2_0610*)loco)->GetVelocity());
         float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
         velDir.x = v->x * k;
         velDir.y = v->y * k;
@@ -2685,7 +2685,7 @@ extern "C" bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* pa
         fallbackDir = &velDir;
     }
 
-    Vec3_s00c2_c7b0 initDir;
+    Vector3 initDir;
     initDir.x = fallbackDir->x;
     initDir.y = fallbackDir->y;
     initDir.z = fallbackDir->z;
@@ -2715,7 +2715,7 @@ extern "C" bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* pa
 }
 
 // @ 0x00c2cac0
-extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec3_s00c2_c7b0* fallbackDir, WaypointPath* path, char* pBlocked, float* pDist, float* pScale, int* pKind) throw(...)
+extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vector3* fallbackDir, WaypointPath* path, char* pBlocked, float* pDist, float* pScale, int* pKind) throw(...)
 {
     unsigned state = 0;
     float outLen = 0.0f;
@@ -2725,7 +2725,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
     Hit_s00c2_c7b0* cache = traceCache->hits;
     Waypoint cur(path->cur);
     LocoPart* loco = (LocoPart*)((char*)self + 0xc0);
-    const Vec3_s00c2_c7b0* pos = loco->GetPosition();
+    const Vector3* pos = loco->GetPosition();
 
     // drop flagged waypoints
     Waypoint* first = path->mpBegin;
@@ -2750,10 +2750,10 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
     }
 
     // trace direction
-    const Vec3_s00c2_c7b0* vel = ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity());
-    Vec3_s00c2_c7b0 velDir;
+    const Vector3* vel = ((const Vector3*)((Loco_s00d2_0610*)loco)->GetVelocity());
+    Vector3 velDir;
     if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vec3_s00c2_c7b0* v = ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity());
+        const Vector3* v = ((const Vector3*)((Loco_s00d2_0610*)loco)->GetVelocity());
         float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
         velDir.x = v->x * k;
         velDir.y = k * v->y;
@@ -2761,7 +2761,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
         fallbackDir = &velDir;
     }
 
-    Vec3_s00c2_c7b0 initDir;
+    Vector3 initDir;
     initDir.x = fallbackDir->x;
     initDir.y = fallbackDir->y;
     initDir.z = fallbackDir->z;
@@ -2792,7 +2792,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
          hits[0].normal.z != kZeroVector.z)) {
         bool lower = true;
         if (hits[0].id >= (unsigned)self)
-            lower = Dot3(&hits[0].normal, ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity())) > 0.0f;
+            lower = Dot3(&hits[0].normal, ((const Vector3*)((Loco_s00d2_0610*)loco)->GetVelocity())) > 0.0f;
         if (lower && *pScale > 0.5f) {
             *pScale = 0.5f;
             *pKind = 2;
@@ -2816,7 +2816,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
     PlanetModelT* planet = (PlanetModelT*)SP::PlanetModel();
     uint32_t continent;
     for (int i = 0; i < n; i++) {
-        Vec3_s00c2_c7b0 p;
+        Vector3 p;
         p.x = hits[i].pos.x;
         p.y = hits[i].pos.y;
         p.z = hits[i].pos.z;
@@ -2826,8 +2826,8 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
         float dx = p.x - cur.pos.x;
         if ((dz * dz + dy * dy) + dx * dx < 0.1f)
             break;
-        Vec3_s00c2_c7b0 scratch;
-        const Vec3_s00c2_c7b0* proj = planet->Project(&scratch, &p);
+        Vector3 scratch;
+        const Vector3* proj = planet->Project(&scratch, &p);
         Waypoint w(*proj);
         vec.push_back(w);
         vec.mpEnd[-1].flags |= 1;

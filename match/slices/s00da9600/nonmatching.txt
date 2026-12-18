@@ -8,4 +8,3 @@
 00da9db0 UNSUPPORTED 0/400 valid inputs (fault(read) 359, fake-arity 39, import:_fcvt 1); SP::TRIBE_STEAL_BABY_Activate; double-timebase/0xac-stride and PlayIdleAnimation/WatchMemoryBlock reconstruction (366 vs 388 bytes)
 00daa170 FAIL 5/5 valid inputs mismatched (execution); idle-animation target stimulus fill; stim layout offsets and FUN_00d00a70/FUN_00bc98f0 ABI (372 vs 381 bytes)
 00daa2f0 WEAK 400 valid inputs but only 8.4% coverage; UFO abduction range check; GetSpaceRelationshipTuning/GetUFOSimulator/GetPlayerInventory chain + stim fill (324 vs 291 bytes)
-00daa420 UNSUPPORTED 0/400 valid inputs (fault(read) 394, fault(write) 6); SP::cUFOAbductionEvent::ShouldDeactivate; x87 u32->float via fild/fadd 2^32/fmul, stim Pointers[3] offset and FUN_00d99420/FUN_00d996e0 ABI (277 vs 268 bytes)

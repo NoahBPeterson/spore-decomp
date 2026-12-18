@@ -8,3 +8,4 @@
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?GetElapsedRatio@cFeedbackTimerMap@@QAEOPAVcFeedbackEvent@@@Z  00cc5100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?Erase@cTimerMap@@QAE?AUTimerIterator@@U2@@Z  00cc5340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?RunEvent@cFeedbackTimerMap@@QAEXPAVcFeedbackEvent@@@Z  00cc5170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?GetRemainingTime@cFeedbackTimerMap@@QAE_JPAVcFeedbackEvent@@@Z  00cc5070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

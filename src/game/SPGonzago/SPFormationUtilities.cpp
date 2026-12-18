@@ -16,6 +16,9 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "hkThreadMemory.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct IP_00bab900;
 struct AgentVector_s00af_b7a0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Destroy();  // 0x00afb7a0
@@ -422,7 +425,6 @@ namespace SP {
 struct cSPVector3_s00af_9aa0 { float mX, mY, mZ; };
 }
 namespace SP {
-struct cSPQuaternion_s00af_9aa0 { float x, y, z, w; };
 }
 namespace SP {
 class cGameData_s00af_9aa0 : public EA::IRefCounted {};
@@ -506,7 +508,7 @@ class cActionCircle_s00af_9aa0 {
   int mPacking;                                     // +0x24
   bool mbRelative;                                  // +0x28
   char _pad28[3];
-  cSPQuaternion_s00af_9aa0 mOrientation;                       // +0x2c
+  Quaternion mOrientation;                       // +0x2c
   struct SlotVec {                                  // eastl::sp_vector<Agent> at +0x3c
     EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpBegin;
     EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpEnd;
@@ -521,7 +523,7 @@ class cActionCircle_s00af_9aa0 {
   } mSlots;
 
   void SetAtCenter(const cSPVector3_s00af_9aa0* center, float radius, const cSPVector3_s00af_9aa0* facing, float altitude);  // 0xaf9cf0
-  void SetRelative(const cSPVector3_s00af_9aa0* center, const cSPQuaternion_s00af_9aa0* orient, float radius);              // 0xaf9d60
+  void SetRelative(const cSPVector3_s00af_9aa0* center, const Quaternion* orient, float radius);              // 0xaf9d60
   int IsNonDefault() const;                          // 0xaf9ee0
   tSlot* FindFreeSlot();                             // 0xaf9f30
   int CountFreeSlots();                              // 0xaf9f60
@@ -599,7 +601,6 @@ class cListenerHolder {
 };
 }
 using SP::cSPVector3_s00af_9aa0;
-using SP::cSPQuaternion_s00af_9aa0;
 using SP::cEntityListener;
 using SP::cActionCircle_s00af_9aa0;
 using SP::cGameData_s00af_9aa0;
@@ -617,10 +618,8 @@ struct cPlanetModel_s00af_9aa0 {
 // ---- items of slice s00afd1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_PI = 0.0f;                  // 0x0167af14
 namespace SP {
-struct cSPVector3_s00af_d1c0 { float x, y, z; };
 }
 namespace SP {
-struct cSPQuaternion_s00af_d1c0 { float x, y, z, w; };
 }
 namespace SP {
 class cGameData_s00af_d1c0 : public EA::IRefCounted {};   // AddRef +0, Release +4
@@ -641,7 +640,7 @@ class cActionCircle_s00af_d1c0 {
 		char _pad0[3];
 		cGameDataRef mReservingNoun;        // +0x4
 		unsigned int mReservingId;          // +0x8
-		cSPVector3_s00af_d1c0 mPos;                    // +0xc
+		Vector3 mPos;                    // +0xc
 	};
 
 	struct SlotVector {
@@ -670,10 +669,10 @@ class cActionCircle_s00af_d1c0 {
 		}
 	};
 
-	cSPVector3_s00af_d1c0 mFacing;                     // +0x00
+	Vector3 mFacing;                     // +0x00
 	float mRadius;                          // +0x0c
 	float mSlotRadius;                      // +0x10
-	cSPVector3_s00af_d1c0 mCenter;                     // +0x14
+	Vector3 mCenter;                     // +0x14
 	float mAltitude;                        // +0x20
 	int mPacking;                           // +0x24
 	bool mbRelative;                        // +0x28
@@ -685,7 +684,7 @@ class cActionCircle_s00af_d1c0 {
 	void SetFanSlots(float radius, float spread, int count);         // 0x00afdc00
 
 	// Appends one slot holding pos (the vector's push_back plus the temporary's release).
-	__forceinline void AddSlot(const cSPVector3_s00af_d1c0& pos) {
+	__forceinline void AddSlot(const Vector3& pos) {
 		tSlot slot;
 		slot.mOccupied = false;
 		slot.mReservingNoun.mpObject = 0;
@@ -699,29 +698,27 @@ class cActionCircle_s00af_d1c0 {
 namespace SP {
 class cPlanetModel_s00af_d1c0 {
  public:
-	cSPVector3_s00af_d1c0 DirectionToSurfacePosition(const cSPVector3_s00af_d1c0& dir);    // 0x00b815a0
+	Vector3 DirectionToSurfacePosition(const Vector3& dir);    // 0x00b815a0
 };
 }
 namespace SP {
 }
-using SP::cSPVector3_s00af_d1c0;
-using SP::cSPQuaternion_s00af_d1c0;
 using SP::cActionCircle_s00af_d1c0;
-extern cSPVector3_s00af_d1c0 g_defaultCenter;  // 0x0167aec4
-extern cSPVector3_s00af_d1c0 g_defaultAxis;    // 0x0167af18
-extern cSPVector3_s00af_d1c0 g_defaultAxisAlt; // 0x0167af24
+extern Vector3 g_defaultCenter;  // 0x0167aec4
+extern Vector3 g_defaultAxis;    // 0x0167af18
+extern Vector3 g_defaultAxisAlt; // 0x0167af24
 static const float kNormEps = 1.0e-08f;   // 0x013ec4b8
 static const float kTwo = 2.0f;           // 0x01470f1c
 static const float kHalf = 0.5f;          // 0x01471064
 static const float kSpiralStep = 0.41666666f;  // 0x0145c464 = 5/12
 static const float kDenseLimit = 0.95f;   // 0x013f7344
-static cSPVector3_s00af_d1c0 RotateByQuat(const cSPQuaternion_s00af_d1c0& q, const cSPVector3_s00af_d1c0& v)
+static Vector3 RotateByQuat(const Quaternion& q, const Vector3& v)
 {
 	const float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
 	const float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
 	const float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
 
-	cSPVector3_s00af_d1c0 r;
+	Vector3 r;
 	r.x = ((1.0f - (yy + zz) * kTwo) * v.x + (xy - wz) * kTwo * v.y) + (xz + wy) * kTwo * v.z;
 	r.y = ((xy + wz) * kTwo * v.x + (1.0f - (xx + zz) * kTwo) * v.y) + (yz - wx) * kTwo * v.z;
 	r.z = ((xz - wy) * kTwo * v.x + (yz + wx) * kTwo * v.y) + (1.0f - (xx + yy) * kTwo) * v.z;
@@ -745,7 +742,7 @@ void SP::cActionCircle_s00af_9aa0::SetAtCenter(const cSPVector3_s00af_9aa0* cent
 }
 
 // @ 0x00af9d60
-void SP::cActionCircle_s00af_9aa0::SetRelative(const cSPVector3_s00af_9aa0* center, const cSPQuaternion_s00af_9aa0* orient, float radius)
+void SP::cActionCircle_s00af_9aa0::SetRelative(const cSPVector3_s00af_9aa0* center, const Quaternion* orient, float radius)
 {
   mbRelative = true;
   mOrientation = *orient;
@@ -1218,24 +1215,16 @@ extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, flo
 // @ 0x00afb430
 extern "C" int* MedianOfThree_00afb430(int* a, int* b, int* c, DistCtx ctx) throw(...)
 {
-  const cActionCircle_s00af_ab70::tSlot* sa = &ctx.mCircle->mSlots.mpBegin[*a];
-  float dza = ctx.mP.mZ - sa->mPos.mZ;
-  float dya = ctx.mP.mY - sa->mPos.mY;
-  float dxa = ctx.mP.mX - sa->mPos.mX;
-  float da = (dza * dza + dya * dya) + dxa * dxa;
-  const cActionCircle_s00af_ab70::tSlot* sb = &ctx.mCircle->mSlots.mpBegin[*b];
-  float dzb = ctx.mP.mZ - sb->mPos.mZ;
-  float dyb = ctx.mP.mY - sb->mPos.mY;
-  float dxb = ctx.mP.mX - sb->mPos.mX;
-  float db = (dzb * dzb + dyb * dyb) + dxb * dxb;
-  if (db <= da) {
-    if (ctx.IsCloser(*a, *c)) return a;
-    if (ctx.IsCloser(*b, *c)) return c;
-    return b;
+  const float da = SlotDist2(ctx.mP, ctx.mCircle->mSlots.mpBegin[*a].mPos);
+  const float db = SlotDist2(ctx.mP, ctx.mCircle->mSlots.mpBegin[*b].mPos);
+  if (da < db) {
+    if (ctx.IsCloser(*b, *c)) return b;
+    if (ctx.IsCloser(*a, *c)) return c;
+    return a;
   }
-  if (ctx.IsCloser(*b, *c)) return b;
-  if (ctx.IsCloser(*a, *c)) return c;
-  return a;
+  if (ctx.IsCloser(*a, *c)) return a;
+  if (ctx.IsCloser(*b, *c)) return c;
+  return b;
 }
 
 // @ 0x00afb540
@@ -1277,39 +1266,34 @@ extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx
   }
 }
 
+// heap of slot indices ordered by the squared distance of each slot's position from a Vector3
+// (memberwise copy ctor) held by the comparator with the action circle
+struct V3_afb6a0 {
+    float x, y, z;
+    V3_afb6a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_afb6a0(const V3_afb6a0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_afb6a0 operator-(const cSPVector3_s00af_ab70& v) const { return V3_afb6a0(x - v.mX, y - v.mY, z - v.mZ); }
+    float SquaredLength() const { return x * x + (y * y + z * z); } // this grouping fixes the add order
+};
+struct DistCmp {
+    V3_afb6a0 mP;
+    cActionCircle_s00af_ab70* mCircle;
+    bool operator()(int a, int b) const
+        { return (mP - mCircle->mSlots.mpBegin[a].mPos).SquaredLength() < (mP - mCircle->mSlots.mpBegin[b].mPos).SquaredLength(); }
+};
 // @ 0x00afb6a0
-void HeapSiftUp(int* heap, int start, int pos, int value, DistCtx ctx)
+void FUN_00afb6a0(int* first, int topPosition, int position, int value, DistCmp compare)
 {
-  int parent = (pos - 1) >> 1;
-  if (pos <= start) {
-    heap[pos] = value;
-    return;
-  }
-  float z = ctx.mP.mZ;
-  float y = ctx.mP.mY;
-  float x = ctx.mP.mX;
-  do {
-    int parentValue = heap[parent];
-    const cSPVector3_s00af_ab70& pp = ctx.mCircle->mSlots.mpBegin[parentValue].mPos;
-    float pz = z - pp.mZ;
-    float py = y - pp.mY;
-    float px = x - pp.mX;
-    float dp = (pz * pz + py * py) + px * px;
-    const cSPVector3_s00af_ab70& vp = ctx.mCircle->mSlots.mpBegin[value].mPos;
-    float vy = y - vp.mY;
-    float vx = x - vp.mX;
-    float vz = z - vp.mZ;
-    float dv = (vz * vz + vy * vy) + vx * vx;
-    if (dv <= dp) {
-      heap[pos] = value;
-      return;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    heap[pos] = parentValue;
-    pos = parent;
-    parent = (pos - 1) >> 1;
-  } while (start < pos);
-  heap[pos] = value;
+    *(first + position) = value;
 }
+
 
 // @ 0x00afb8a0
 void ShuffleSlots(int* begin, int* end, void* rng)
@@ -1479,21 +1463,32 @@ void __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v)
     }
 }
 
-// @ 0x00afbfb0
-void __cdecl FUN_00afbfb0(int32_t* pBase, int32_t* pLast, tFloat4 v)
+void __cdecl FUN_00afbfb0(int32_t* pBase, int32_t* pLast, tFloat4 v); // 0x00afbfb0, the old view for the callers
+// slot indices ordered by distance: the comparator holds a Vector3 (memberwise copy ctor) and the action circle
+struct V3 {
+    float x, y, z;
+    V3(const V3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct DistCmp_afbfb0 {
+    V3 mP;
+    cActionCircle_s00af_ab70* mCircle;
+};
+void FUN_00afb8f0(int* first, int topPosition, int heapSize, int position, int value, DistCmp_afbfb0 compare); // 0x00afb8f0 eastl::adjust_heap
+inline void PopHeap(int* first, int* last, DistCmp_afbfb0 compare)
 {
-    int32_t nCount = (int32_t)((char*)pLast - (char*)pBase) >> 2;
-    if (nCount > 1) {
-        int32_t* p = pLast - 1;
-        do {
-            int32_t nKey = *p;
-            *p = *pBase;
-            FUN_00afb8f0(pBase, 0, nCount - 1, 0, nKey, v);
-            p = p - 1;
-            nCount = (int32_t)(p + 1 - pBase);
-        } while (nCount > 1);
-    }
+    // eastl::pop_heap
+    const int tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_00afb8f0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+// @ 0x00afbfb0
+void FUN_00afbfb0(int* first, int* last, DistCmp_afbfb0 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap(first, last, compare);
+}
+
 
 // @ 0x00afc030
 int32_t* cSearchHost::FindAndInsert(const void* pKey)
@@ -1688,26 +1683,32 @@ extern "C" bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey) throw(...)
     return true;
 }
 
+// slot indices ordered by distance: the comparator holds a Vector3 (memberwise copy ctor) and the action circle
+struct V3_afc500 {
+    float x, y, z;
+    V3_afc500(const V3_afc500& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct DistCmp_afc500 {
+    V3_afc500 mP;
+    cActionCircle_s00af_ab70* mCircle;
+};
+const int& FUN_00afb430(const int& a, const int& b, const int& c, DistCmp_afc500 compare); // 0x00afb430 eastl::median
+int* FUN_00afb540(int* first, int* last, int pivotValue, DistCmp_afc500 compare);         // 0x00afb540 eastl::get_partition
+void FUN_00afc2a0(int* first, int* middle, int* last, DistCmp_afc500 compare);             // 0x00afc2a0 eastl::partial_sort
 // @ 0x00afc500
-extern "C" void __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v) throw(...)
+void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 compare)
 {
-    uint32_t nBytes = (uint32_t)((char*)pLast - (char*)pFirst) & 0xFFFFFFFC;
-    while ((int32_t)nBytes > 0x70 && nLimit > 0) {
-        int32_t nMid = (int32_t)(pLast - pFirst);
-        int32_t* pPivot = (int32_t*)FUN_00afb430(
-            pFirst,
-            pFirst + ((nMid >> 2) - (((nMid >> 2) >> 31))) / 2,
-            pLast - 1, v, v);
-        int32_t* pMid = (int32_t*)FUN_00afb540(pFirst, pLast, *pPivot);
-        nLimit = nLimit - 1;
-        FUN_00afc500(pMid, pLast, nLimit, v);
-        nBytes = (uint32_t)((char*)pMid - (char*)pFirst) & 0xFFFFFFFC;
-        pLast = pMid;
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        int* const position(FUN_00afb540(first, last,
+            FUN_00afb430(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        FUN_00afc500(position, last, --kRecursionCount, compare);
+        last = position;
     }
-    if (nLimit == 0) {
-        FUN_00afc2a0((void**)pFirst, (void**)pLast, (void**)pLast, v);
-    }
+    if (kRecursionCount == 0)
+        FUN_00afc2a0(first, last, last, compare);
 }
+
 
 // @ 0x00afd1c0
 void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
@@ -1719,8 +1720,8 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 	const float twoRadius = radius * kTwo;
 
 	// Axis the facing vector is turned about, and the cross product used for the row step.
-	cSPVector3_s00af_d1c0 computedAxis;
-	const cSPVector3_s00af_d1c0* axis = &g_defaultAxis;
+	Vector3 computedAxis;
+	const Vector3* axis = &g_defaultAxis;
 	if (!mbRelative) {
 		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
 		                                mCenter.x * mCenter.x) + kNormEps);
@@ -1734,13 +1735,13 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 	const float crossY = axis->z * mFacing.x - axis->x * mFacing.z;
 	const float crossZ = axis->x * mFacing.y - axis->y * mFacing.x;
 
-	cSPVector3_s00af_d1c0 first = mbRelative ? g_defaultCenter : mCenter;
-	const cSPVector3_s00af_d1c0 origin = first;
+	Vector3 first = mbRelative ? g_defaultCenter : mCenter;
+	const Vector3 origin = first;
 
 	const float sinStep = sinf(g_PI * kSpiralStep);
 	const float cosStep = cosf(g_PI * kSpiralStep);
 
-	cSPVector3_s00af_d1c0 step, tangent;
+	Vector3 step, tangent;
 	step.x = (mFacing.x * cosStep + crossX * sinStep) * twoRadius;
 	step.y = (mFacing.y * cosStep + crossY * sinStep) * twoRadius;
 	step.z = (mFacing.z * cosStep + crossZ * sinStep) * twoRadius;
@@ -1753,26 +1754,26 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 	int remaining = count - 1;
 	int rowLength = 2;
 	while (remaining > 0) {
-		cSPVector3_s00af_d1c0 rowStart;
+		Vector3 rowStart;
 		rowStart.x = first.x + step.x;
 		rowStart.y = first.y + step.y;
 		rowStart.z = first.z + step.z;
 		first = rowStart;
 
-		cSPVector3_s00af_d1c0 p = rowStart;
+		Vector3 p = rowStart;
 		int left = rowLength;
 		if (left > 0) {
 			do {
-				cSPVector3_s00af_d1c0 pos;
+				Vector3 pos;
 				if (!mbRelative) {
 					const float altitude = mAltitude;
 					const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) +
 					                                p.x * p.x) + kNormEps);
-					cSPVector3_s00af_d1c0 dir;
+					Vector3 dir;
 					dir.x = p.x * inv * altitude;
 					dir.y = p.y * inv * altitude;
 					dir.z = p.z * inv * altitude;
-					const cSPVector3_s00af_d1c0 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
+					const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
 					pos.x = surf.x + dir.x;
 					pos.y = surf.y + dir.y;
 					pos.z = surf.z + dir.z;
@@ -1793,7 +1794,7 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 		++rowLength;
 	}
 
-	const cSPVector3_s00af_d1c0& last = (mSlots.mpEnd - 1)->mPos;
+	const Vector3& last = (mSlots.mpEnd - 1)->mPos;
 	const float dx = last.x - origin.x;
 	const float dy = last.y - origin.y;
 	const float dz = last.z - origin.z;
@@ -1820,10 +1821,10 @@ void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int
 		}
 	}
 
-	const cSPVector3_s00af_d1c0 center = mbRelative ? g_defaultCenter : mCenter;
+	const Vector3 center = mbRelative ? g_defaultCenter : mCenter;
 
-	cSPVector3_s00af_d1c0 computedAxis;
-	const cSPVector3_s00af_d1c0* axis = &g_defaultAxis;
+	Vector3 computedAxis;
+	const Vector3* axis = &g_defaultAxis;
 	if (!mbRelative) {
 		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
 		                                mCenter.x * mCenter.x) + kNormEps);
@@ -1839,32 +1840,32 @@ void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int
 		const float s = sinf(angle);
 		const float c = cosf(angle);
 
-		cSPVector3_s00af_d1c0 negFacing;
+		Vector3 negFacing;
 		negFacing.x = -mFacing.x;
 		negFacing.y = -mFacing.y;
 		negFacing.z = -mFacing.z;
 
-		cSPQuaternion_s00af_d1c0 q;
+		Quaternion q;
 		q.x = axis->x * s;
 		q.y = axis->y * s;
 		q.z = axis->z * s;
 		q.w = c;
 
-		const cSPVector3_s00af_d1c0 rotated = RotateByQuat(q, negFacing);
-		cSPVector3_s00af_d1c0 p;
+		const Vector3 rotated = RotateByQuat(q, negFacing);
+		Vector3 p;
 		p.x = rotated.x * mRadius + center.x;
 		p.y = rotated.y * mRadius + center.y;
 		p.z = rotated.z * mRadius + center.z;
 
-		cSPVector3_s00af_d1c0 pos;
+		Vector3 pos;
 		if (!mbRelative) {
 			const float altitude = mAltitude;
 			const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) + p.x * p.x) + kNormEps);
-			cSPVector3_s00af_d1c0 dir;
+			Vector3 dir;
 			dir.x = p.x * inv * altitude;
 			dir.y = p.y * inv * altitude;
 			dir.z = p.z * inv * altitude;
-			const cSPVector3_s00af_d1c0 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
+			const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
 			pos.x = surf.x + dir.x;
 			pos.y = surf.y + dir.y;
 			pos.z = surf.z + dir.z;
@@ -1898,8 +1899,8 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 
 	const float step = g_PI / (float)numSides;
 
-	cSPVector3_s00af_d1c0 computedAxis;
-	const cSPVector3_s00af_d1c0* axis = &g_defaultAxisAlt;
+	Vector3 computedAxis;
+	const Vector3* axis = &g_defaultAxisAlt;
 	if (!mbRelative) {
 		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
 		                                mCenter.x * mCenter.x) + kNormEps);
@@ -1920,24 +1921,24 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 		const float s = sinf(angle);
 		const float c = cosf(angle);
 
-		cSPVector3_s00af_d1c0 p;
+		Vector3 p;
 		p.x = (mFacing.x * c + axis->x * s) * total;
 		p.y = (mFacing.y * c + axis->y * s) * total;
 		p.z = (mFacing.z * c + axis->z * s) * total;
 
-		cSPVector3_s00af_d1c0 pos;
+		Vector3 pos;
 		if (!mbRelative) {
-			cSPVector3_s00af_d1c0 q;
+			Vector3 q;
 			q.x = mCenter.x + p.x;
 			q.y = mCenter.y + p.y;
 			q.z = mCenter.z + p.z;
 			const float altitude = mAltitude;
 			const float inv = 1.0f / sqrtf(((q.y * q.y + q.z * q.z) + q.x * q.x) + kNormEps);
-			cSPVector3_s00af_d1c0 dir;
+			Vector3 dir;
 			dir.x = q.x * inv * altitude;
 			dir.y = q.y * inv * altitude;
 			dir.z = q.z * inv * altitude;
-			const cSPVector3_s00af_d1c0 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(q);
+			const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(q);
 			pos.x = surf.x + dir.x;
 			pos.y = surf.y + dir.y;
 			pos.z = surf.z + dir.z;
@@ -1955,5 +1956,5 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 float g_quatIdent[4] = { 0.0f, 0.0f, 0.0f, 1.0f };  // 0x0156737c
 float g_defCenter[3];  // 0x0167aec4
 float g_defFacing[4];  // 0x0167af08
-cSPVector3_s00af_d1c0 g_defaultAxis;  // 0x0167af18
-cSPVector3_s00af_d1c0 g_defaultAxisAlt;  // 0x0167af24
+Vector3 g_defaultAxis;  // 0x0167af18
+Vector3 g_defaultAxisAlt;  // 0x0167af24

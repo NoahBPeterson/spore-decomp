@@ -1,2 +1,1 @@
-00b95630 667 TerrainGrid::RingSearch: expanding cube-face ring search with WrapCubeFace remap loops; original inlines two symmetric quad-search blocks that MSVC will not reproduce from a plain loop (373 vs 705). equiv: FAIL (5/5 mismatched, execution)
 00b95900 1004 TerrainGrid::FaceDistance: x87/SIMD sphere-projection math with face-orientation table lookups and cached-distance updates; deeply FP-ordered, not reproducible (734 vs 1099). equiv: FAIL (5/5 mismatched, execution)

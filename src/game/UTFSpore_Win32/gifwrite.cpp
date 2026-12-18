@@ -387,32 +387,31 @@ int __stdcall GIF_wopen(GIFWriteInfo** ppInfo, void* f, int p3, int p4)
 }
 
 // @ 0x0084d4c0
-bool EGifSetupCompress(GifFileType* g)
+int EGifSetupCompress(GifFileType* g)
 {
     EGifPrivate* p = (EGifPrivate*)g->Private;
     int bpp;
-    if (g->SavedImageColorMap == 0) {
-        if (g->ImageColorMap == 0)
-            return false;
-        bpp = g->SBackGroundColor;
-    } else {
+    if (g->SavedImageColorMap)
         bpp = g->ImageColorRes;
-    }
+    else if (g->ImageColorMap)
+        bpp = g->SBackGroundColor;
+    else
+        return 0;
     if (bpp < 2)
         bpp = 2;
     unsigned char c = (unsigned char)bpp;
     gwrite(p->fd, &c, 1);
-    p->ClearCode = 1 << bpp;
-    p->EOFCode = p->ClearCode + 1;
-    p->RunningCode = p->ClearCode + 2;
-    memset(p->HashTable, 0xff, 0x8000);
     p->Buf[0] = 0;
     p->BitsPerPixel = bpp;
+    p->ClearCode = 1 << bpp;
+    p->EOFCode = p->ClearCode + 1;
+    p->RunningCode = p->EOFCode + 1;
     p->RunningBits = bpp + 1;
-    p->MaxCode1 = 1 << (bpp + 1);
+    p->MaxCode1 = 1 << p->RunningBits;
     p->CrntCode = 0x1001;
     p->CrntShiftState = 0;
     p->CrntShiftDWord = 0;
+    memset(p->HashTable, 0xff, 0x8000);
     return EGifCompressOutput(p, p->ClearCode) != 0;
 }
 

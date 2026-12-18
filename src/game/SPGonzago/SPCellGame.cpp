@@ -37,6 +37,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/IWindow.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWindow;
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -872,12 +873,11 @@ extern "C" void* __cdecl FUN_00e5c860(void*, void*, void*);
 extern "C" void* __cdecl operator_new(uint32_t, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void  __cdecl operator_delete(void*);                                    // 0xf47380
 extern void* g_CellGfx;               // cCellGfx*  stored at 0x16b3c08
-struct cSPVector3_s00e6_3ac0 { float x, y, z; };
 struct cSPMatrix3_s00e6_3ac0 { float m[9]; };
 struct cSPTransform_s00e6_3ac0 {                 // size 0x38
     uint16_t mFlags;
     uint16_t mModificationCount;
-    cSPVector3_s00e6_3ac0 mTranslation;          // +0x4
+    Vector3 mTranslation;          // +0x4
     float mScale;                     // +0x10
     cSPMatrix3_s00e6_3ac0 mRotation;             // +0x14
     cSPTransform_s00e6_3ac0* AssignTransform(const cSPTransform_s00e6_3ac0* src);   // 0x00537dc0 (thiscall, ret 4)
@@ -2419,7 +2419,6 @@ extern "C" void     QuaternionFromFacingAndUp_0069b600(float* out, const float* 
 void FUN_00e76880(void* cell, float dt);  // 0x00e76880 (stays in the slice: not this object's)
 
 // ---- items of slice s00e777a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00e7_77a0 { float x, y, z; Vector3_s00e7_77a0() {} Vector3_s00e7_77a0(float a,float b,float c):x(a),y(b),z(c){} };
 struct CellInfo_s00e7_77a0 {
     char pad[0xcc];
     int mFieldCC;   // 0xcc
@@ -2466,7 +2465,7 @@ struct cSpawnCell {
     int mField40;         // 0x40
     int mField44;         // 0x44
     char mField48[4];     // 0x48
-    Vector3_s00e7_77a0 mPos;         // 0x4c
+    cSPVector3 mPos;         // 0x4c
     float mRadius;        // 0x58
     char pad05c[0xfc - 0x5c];
     CellKey mKey;         // 0x0fc
@@ -2487,8 +2486,8 @@ struct cSpawnCell {
 };
 extern cCellGame_s00e7_77a0* gspCellGame_s00e7_77a0;    // 0x016b3c04
 extern CellState* gspCellState_s00e7_77a0;   // 0x016b3c0c
-extern Vector3_s00e7_77a0 gCellWorldCenter_s00e7_77a0;  // 0x016b3c28
-extern Vector3_s00e7_77a0 gCellDefaultTransform; // 0x015a7c4c
+extern cSPVector3 gCellWorldCenter_s00e7_77a0;  // 0x016b3c28
+extern cSPVector3 gCellDefaultTransform; // 0x015a7c4c
 int  sGetSourceLevel();                          // 0x00e4ee60
 void FUN_00e86980(int a, int b);                 // 0x00e86980
 void FUN_00bbbde0(int grid, int obstacle);       // 0x00bbbde0 (thunk to 0x00bbb210)
@@ -9262,14 +9261,14 @@ int FUN_00e78230(int a1, int a2, int a3, int count)
         return cell;
     {
         for (int i = 0; i < 10; i++) {
-            Vector3_s00e7_77a0 attachPos;
+            cSPVector3 attachPos;
             FUN_00e61370(&attachPos, (void*)((char*)cp + 0x48), (float)i * 0.1f);
             int att = sCreateCellAttachment(cp, 1, &attachPos, count - 1, uv3, cell);
             cSpawnCell* ap;
             { ObjectPool_s00e7_77a0& cells = gspCellGame_s00e7_77a0->mCells; ap = (cSpawnCell*)cells.Get(att); }
             if (count > lvl0) {
                 for (int j = 3; j < 8; j++) {
-                    Vector3_s00e7_77a0 subPos;
+                    cSPVector3 subPos;
                     FUN_00e61370(&subPos, (void*)((char*)ap + 0x48), (float)j * 0.1f);
                     sCreateCellAttachment(ap, 1, &subPos, count - 2, uv4, cell);
                 }
@@ -9292,14 +9291,14 @@ int sCreatePlant_Type1(int a1, int a2, int a3, int count)
     { ObjectPool_s00e7_77a0& cells = gspCellGame_s00e7_77a0->mCells; cp = (cSpawnCell*)cells.Get(cell); }
     if (count >= lvl0) {
         for (int i = 0; i < 7; i++) {
-            Vector3_s00e7_77a0 local_18;
+            cSPVector3 local_18;
             FUN_00e61370(&local_18, (void*)((char*)cp + 0x48), (float)i * 0.14285715f);
             int att = sCreateCellAttachment(cp, 1, &local_18, count - 1, uv3, cell);
             cSpawnCell* ap;
             { ObjectPool_s00e7_77a0& cells = gspCellGame_s00e7_77a0->mCells; ap = (cSpawnCell*)cells.Get(att); }
             if (count > lvl0) {
                 for (int j = 4; j < 7; j++) {
-                    Vector3_s00e7_77a0 local_c;
+                    cSPVector3 local_c;
                     FUN_00e61370(&local_c, (void*)((char*)ap + 0x48), (float)j * 0.1f);
                     sCreateCellAttachment(ap, 1, &local_c, count - 2, uv4, cell);
                 }
@@ -9327,7 +9326,7 @@ int sCreatePlant_Type2(int a1, int a2, int a3, int count)
             float f = (float)((rnd + rnd) - 1.0);
             if (f > 1.0f) f = 1.0f;
             if (f < -1.0f) f = -1.0f;
-            Vector3_s00e7_77a0 attachPos;
+            cSPVector3 attachPos;
             FUN_00e61370(&attachPos, (void*)((char*)cp + 0x48), (float)(f * 0.1 + 0.75));
             int att = sCreateCellAttachment(cp, 1, &attachPos, n, uv3, cur);
             gspCellGame_s00e7_77a0->mCells.Get(att);

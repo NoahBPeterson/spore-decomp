@@ -21,6 +21,7 @@ extern "C" char g_1475ff8[];
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "cSPVector3.h"
 namespace SP {
 extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
 }
@@ -1957,23 +1958,17 @@ unsigned int __fastcall RandomUint32Uniform(void* self, int dummy, int range); /
 extern const float kPiOver4;                                            // 0x0157d35c
 extern float g_flightArcPiOver8;                                        // 0x0169aa6c
 extern unsigned int g_flightArcPiOver8Guard;                            // 0x0169aa70
-struct Vector3_s00cb_cde0 {
-    float x, y, z;
-    Vector3_s00cb_cde0() {}
-    Vector3_s00cb_cde0(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3_s00cb_cde0(const Vector3_s00cb_cde0& o) : x(o.x), y(o.y), z(o.z) {}
-};
-static inline Vector3_s00cb_cde0 operator-(const Vector3_s00cb_cde0& a, const Vector3_s00cb_cde0& b) { return Vector3_s00cb_cde0(a.x - b.x, a.y - b.y, a.z - b.z); }
-static inline Vector3_s00cb_cde0 operator+(const Vector3_s00cb_cde0& a, const Vector3_s00cb_cde0& b) { return Vector3_s00cb_cde0(a.x + b.x, a.y + b.y, a.z + b.z); }
-static inline Vector3_s00cb_cde0 operator*(const Vector3_s00cb_cde0& a, float s) { return Vector3_s00cb_cde0(a.x * s, a.y * s, a.z * s); }
-static inline Vector3_s00cb_cde0 operator*(float s, const Vector3_s00cb_cde0& a) { return Vector3_s00cb_cde0(s * a.x, s * a.y, s * a.z); }
-static inline float Dot(const Vector3_s00cb_cde0& a, const Vector3_s00cb_cde0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-static inline float Length(const Vector3_s00cb_cde0& a) { return sqrtf(a.x * a.x + a.z * a.z + a.y * a.y); }
-static inline Vector3_s00cb_cde0 NormalizedSafe(const Vector3_s00cb_cde0& a) {
+static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static inline cSPVector3 operator*(float s, const cSPVector3& a) { return cSPVector3(s * a.x, s * a.y, s * a.z); }
+static inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline float Length(const cSPVector3& a) { return sqrtf(a.x * a.x + a.z * a.z + a.y * a.y); }
+static inline cSPVector3 NormalizedSafe(const cSPVector3& a) {
     float inv = 1.0f / sqrtf(a.x * a.x + a.y * a.y + a.z * a.z + 1e-8f);
     return inv * a;
 }
-static inline Vector3_s00cb_cde0 NormalizedSafeArc(const Vector3_s00cb_cde0& a) {
+static inline cSPVector3 NormalizedSafeArc(const cSPVector3& a) {
     float zz = a.z * a.z;
     float yy = a.y * a.y;
     float rr = zz + yy;
@@ -1982,28 +1977,28 @@ static inline Vector3_s00cb_cde0 NormalizedSafeArc(const Vector3_s00cb_cde0& a) 
 }
 static const float kPi = 3.1415927f;                                    // 0x0157d364
 static const float kTwoPi_s00cb_cde0 = 6.2831855f;                                 // 0x0169aa28
-static inline float LengthXZY(const Vector3_s00cb_cde0& a) {
+static inline float LengthXZY(const cSPVector3& a) {
     return sqrtf(a.x * a.x + a.z * a.z + a.y * a.y);
 }
-static inline Vector3_s00cb_cde0 NormalizedXZY(const Vector3_s00cb_cde0& a) {
+static inline cSPVector3 NormalizedXZY(const cSPVector3& a) {
     float inv = 1.0f / sqrtf(a.x * a.x + a.z * a.z + a.y * a.y + 1e-8f);
     return inv * a;
 }
 struct sp_alloc { unsigned int d[2]; };
 struct SpVectorV3 {                    // eastl::vector<Vector3, sp_vector_allocator>
-    Vector3_s00cb_cde0* mpBegin;
-    Vector3_s00cb_cde0* mpEnd;
-    Vector3_s00cb_cde0* mpCapacity;
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
     sp_alloc mAllocator;
-    void DoInsertValue(Vector3_s00cb_cde0* pos, const Vector3_s00cb_cde0& v);                 // 0x004b5ad0
-    void push_back(const Vector3_s00cb_cde0& v) {
-        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) Vector3_s00cb_cde0(v);
+    void DoInsertValue(cSPVector3* pos, const cSPVector3& v);                 // 0x004b5ad0
+    void push_back(const cSPVector3& v) {
+        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) cSPVector3(v);
         else DoInsertValue(mpEnd, v);
     }
 };
 struct PlanetModel_s00cb_cde0 {
     float GetRadius();                                                  // 0x00b7e4d0 (thiscall, float in st0)
-    float DistanceBetweenPoints(const Vector3_s00cb_cde0* pA, const Vector3_s00cb_cde0* pB);  // 0x00b81470
+    float DistanceBetweenPoints(const cSPVector3* pA, const cSPVector3* pB);  // 0x00b81470
 };
 PlanetModel_s00cb_cde0* __cdecl GetPlanetModel();                                  // 0x00b3d350 (SP::PlanetModel)
 struct IPositioned {
@@ -2018,18 +2013,12 @@ virtual void p1c();
 virtual void p20();
 virtual void p24();
 virtual void p28();
-    virtual Vector3_s00cb_cde0* GetPosition();                                     // +0x2c
+    virtual cSPVector3* GetPosition();                                     // +0x2c
 };
 // ---- items of slice s00cbcde0 end
 
 // ---- items of slice s00cbe640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const int kTypeA;                              // 0x013f94d4
-struct Vector3_s00cb_e640 {
-    float x, y, z;
-    Vector3_s00cb_e640() {}
-    Vector3_s00cb_e640(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s00cb_e640(const Vector3_s00cb_e640& v) : x(v.x), y(v.y), z(v.z) {}
-};
 class Obj_s00cb_e640 {
 public:
 virtual void v00();
@@ -2043,10 +2032,10 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual const Vector3_s00cb_e640* GetPosition();            // 0x2c
-    virtual const Vector3_s00cb_e640* GetRotation();            // 0x30
+    virtual const cSPVector3* GetPosition();            // 0x2c
+    virtual const cSPVector3* GetRotation();            // 0x30
     virtual void v34();
-    virtual void SetPosition(const Vector3_s00cb_e640* p);      // 0x38 (on the projectile's embedded interface)
+    virtual void SetPosition(const cSPVector3* p);      // 0x38 (on the projectile's embedded interface)
 virtual void v3c();
 virtual void v40();
 virtual void v44();
@@ -2096,8 +2085,8 @@ virtual void v28();
 virtual void v2c();
 virtual void v30();
 virtual void v34();
-    virtual void SetPosition(const Vector3_s00cb_e640* p);      // 0x38
-    virtual void SetRotation(const Vector3_s00cb_e640* r);      // 0x3c
+    virtual void SetPosition(const cSPVector3* p);      // 0x38
+    virtual void SetRotation(const cSPVector3* r);      // 0x3c
 };
 struct Ref { Obj_s00cb_e640* p; };   // intrusive smart pointer (just the raw pointer)
 class TribeIface {
@@ -2258,7 +2247,7 @@ virtual void v44();
     virtual void SetOwnerId(void* id);                // 0x48
     uint32_t pad04[(0x34 - 4) / 4];
     Obj_s00cb_e640 sub34;                                        // 0x34
-    void Launch(void* owner, void* vehicle, void* tool, void* target, const Vector3_s00cb_e640* targetPos,
+    void Launch(void* owner, void* vehicle, void* tool, void* target, const cSPVector3* targetPos,
                 float speed, bool bFlag538, bool spin);  // 0x00cbda10 (thiscall, ret 0x20)
 };
 class NounManager_s00cb_e640 {
@@ -6369,7 +6358,7 @@ void __cdecl FUN_00cbcc40(float p1, float p2, float p3, float p4, float p5, floa
 }
 
 // @ 0x00cbcde0
-bool BuildFlightArcPath(Vector3_s00cb_cde0 a, Vector3_s00cb_cde0 b, SpVectorV3* out)
+bool BuildFlightArcPath(cSPVector3 a, cSPVector3 b, SpVectorV3* out)
 {
     if (Length(a - b) < 300.0f)
         return false;
@@ -6377,43 +6366,43 @@ bool BuildFlightArcPath(Vector3_s00cb_cde0 a, Vector3_s00cb_cde0 b, SpVectorV3* 
     float R = GetPlanetModel()->GetRadius() + 80.0f;
 
     // ---- arc leaving A toward B
-    Vector3_s00cb_cde0 u = NormalizedSafe(b - a);
+    cSPVector3 u = NormalizedSafe(b - a);
     float la = Length(a);
     float k = (R - la) * -4.4444445e-05f;
-    Vector3_s00cb_cde0 n = NormalizedSafe(a);
-    Vector3_s00cb_cde0 t = NormalizedSafe(u - Dot(n, u) * n);
+    cSPVector3 n = NormalizedSafe(a);
+    cSPVector3 t = NormalizedSafe(u - Dot(n, u) * n);
     for (int i = 0; i < 12; ++i) {
         float s = (float)i * 12.5f;
-        Vector3_s00cb_cde0 p = a + t * s;
+        cSPVector3 p = a + t * s;
         float h = ((s - 150.0f) * (s - 150.0f)) * k + R;
         out->push_back(NormalizedSafe(p) * h);
     }
 
     // ---- arc leaving B toward A, kept in a local array
-    Vector3_s00cb_cde0 arr[12];
+    cSPVector3 arr[12];
     {
-        Vector3_s00cb_cde0 e = NormalizedSafe(a - b);
+        cSPVector3 e = NormalizedSafe(a - b);
         float lb = Length(b);
         float kb = (R - lb) * -4.4444445e-05f;
-        Vector3_s00cb_cde0 nb = NormalizedSafe(b);
-        Vector3_s00cb_cde0 tb = NormalizedSafe(e - Dot(nb, e) * nb);
+        cSPVector3 nb = NormalizedSafe(b);
+        cSPVector3 tb = NormalizedSafe(e - Dot(nb, e) * nb);
         for (int i = 0; i < 12; ++i) {
             float s = (float)i * 12.5f;
-            Vector3_s00cb_cde0 p = s * tb + b;
+            cSPVector3 p = s * tb + b;
             float h = ((s - 150.0f) * (s - 150.0f)) * kb + R;
             arr[i] = NormalizedSafeArc(p) * h;
         }
     }
 
     // ---- walk from the end of the first arc to the start of the second
-    Vector3_s00cb_cde0 cur = out->mpEnd[-1];
+    cSPVector3 cur = out->mpEnd[-1];
     float len;
     do {
-        Vector3_s00cb_cde0 w = arr[11] - cur;
+        cSPVector3 w = arr[11] - cur;
         len = Length(w);
-        Vector3_s00cb_cde0 wn = w * (1.0f / len);
-        Vector3_s00cb_cde0 cn = NormalizedSafe(cur);
-        Vector3_s00cb_cde0 st = NormalizedSafe(wn - Dot(cn, wn) * cn);
+        cSPVector3 wn = w * (1.0f / len);
+        cSPVector3 cn = NormalizedSafe(cur);
+        cSPVector3 st = NormalizedSafe(wn - Dot(cn, wn) * cn);
         cur = cur + st * 16.0f;
         cur = NormalizedSafe(cur) * R;
         out->push_back(cur);
@@ -6433,21 +6422,21 @@ bool BuildFlightArcPathFromObjects(IPositioned* pA, IPositioned* pB, SpVectorV3*
     }
     float s_piOver8 = g_flightArcPiOver8;    // 0x0169aa6c
 
-    Vector3_s00cb_cde0 start = *pA->GetPosition();
-    Vector3_s00cb_cde0 end = pB ? *pB->GetPosition() + Vector3_s00cb_cde0(ox, oy, oz)
-                     : Vector3_s00cb_cde0(ox, oy, oz);
+    cSPVector3 start = *pA->GetPosition();
+    cSPVector3 end = pB ? *pB->GetPosition() + cSPVector3(ox, oy, oz)
+                     : cSPVector3(ox, oy, oz);
 
     if (GetPlanetModel()->DistanceBetweenPoints(&start, &end) < 200.0f)
         return false;
 
-    Vector3_s00cb_cde0 d = end - start;
-    Vector3_s00cb_cde0 mid = start + d * 0.5f;
-    Vector3_s00cb_cde0 dir = NormalizedXZY(d);
-    Vector3_s00cb_cde0 normal = NormalizedXZY(mid);
+    cSPVector3 d = end - start;
+    cSPVector3 mid = start + d * 0.5f;
+    cSPVector3 dir = NormalizedXZY(d);
+    cSPVector3 normal = NormalizedXZY(mid);
     float halfDist = LengthXZY(mid - start);
 
     float arcLen = atan2f(s_piOver8, 1.0f) * halfDist;
-    Vector3_s00cb_cde0 center = mid + normal * arcLen;
+    cSPVector3 center = mid + normal * arcLen;
     float angle = kPi + s_piOver8;
     float step = (kPi + s_piOver8 * 2.0f) * 0.015625f;
     float cosScale = halfDist / cosf(s_piOver8);
@@ -6456,7 +6445,7 @@ bool BuildFlightArcPathFromObjects(IPositioned* pA, IPositioned* pB, SpVectorV3*
     for (int i = 0; i < 64; ++i) {
         float f1 = cosf(angle) * cosScale;
         float f2 = sinf(angle) * sinScale;
-        Vector3_s00cb_cde0 p = dir * f1 + center + normal * f2;
+        cSPVector3 p = dir * f1 + center + normal * f2;
         out->push_back(p);
         angle -= step;
         if (angle < 0.0f)
@@ -6595,12 +6584,12 @@ bool cAttackTick::Update()
                         TribeIface* iface = &tribe->iface508;
                         float tmp[6];
                         const float* b = iface->v08()->GetBounds(tmp);
-                        Vector3_s00cb_e640 mid;
+                        cSPVector3 mid;
                         mid.x = (b[0] + b[3]) * 0.5f;
                         mid.y = (b[4] + b[1]) * 0.5f;
                         mid.z = (b[5] + b[2]) * 0.5f;
-                        Vector3_s00cb_e640 start = *mpCtx->r118.p->GetPosition();
-                        Vector3_s00cb_e640 end = *mpCtx->r118.p->GetPosition();
+                        cSPVector3 start = *mpCtx->r118.p->GetPosition();
+                        cSPVector3 end = *mpCtx->r118.p->GetPosition();
                         bool bFlag538 = false;
                         bool spin;
                         if (!CastTribe(&mpCtx->r118) && !CastCommodityNode(&mpCtx->r118))
@@ -6623,19 +6612,19 @@ bool cAttackTick::Update()
                                     } else {
                                         float k = city->scale + 105.0f;
                                         Obj_s00cb_e640* sub2 = (Obj_s00cb_e640*)((char*)tribe2 + 0x34);
-                                        const Vector3_s00cb_e640* a = sub2->GetPosition();
-                                        const Vector3_s00cb_e640* h = hallSub->GetPosition();
-                                        Vector3_s00cb_e640 d((h->x - a->x) * k * 0.004f, (h->y - a->y) * k * 0.004f,
+                                        const cSPVector3* a = sub2->GetPosition();
+                                        const cSPVector3* h = hallSub->GetPosition();
+                                        cSPVector3 d((h->x - a->x) * k * 0.004f, (h->y - a->y) * k * 0.004f,
                                                   (h->z - a->z) * k * 0.004f);
-                                        const Vector3_s00cb_e640* a2 = sub2->GetPosition();
-                                        start = Vector3_s00cb_e640(d.x + a2->x, a2->y + d.y, a2->z + d.z);
+                                        const cSPVector3* a2 = sub2->GetPosition();
+                                        start = cSPVector3(d.x + a2->x, a2->y + d.y, a2->z + d.z);
                                         k = city->scale + 95.0f;
                                         a = sub2->GetPosition();
                                         h = hallSub->GetPosition();
-                                        d = Vector3_s00cb_e640((h->x - a->x) * k * 0.004f, (h->y - a->y) * k * 0.004f,
+                                        d = cSPVector3((h->x - a->x) * k * 0.004f, (h->y - a->y) * k * 0.004f,
                                                     (h->z - a->z) * k * 0.004f);
                                         a2 = sub2->GetPosition();
-                                        end = Vector3_s00cb_e640(a2->x + d.x, a2->y + d.y, a2->z + d.z);
+                                        end = cSPVector3(a2->x + d.x, a2->y + d.y, a2->z + d.z);
                                         if (tribe2 == tribe) {
                                             bFlag538 = true;
                                             MemberVec* members = city->GetMembers();

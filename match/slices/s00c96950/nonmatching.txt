@@ -3,4 +3,3 @@
 # One VA per row: va  diff-bytes  reason (difftest verdict; flags
 # /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-).
 #
-00c96a00  106  CHash keyed erase from a bucket chain (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): saves mW0c, hashes the key by mW08 into mpBuckets, walks the +0x30 next chain, and for every node whose +0x00 key matches unlinks it, dtors the +0x04 sub-object through 0xabf900, frees the node with 0xf47380 and decrements mW0c, returning the removal count.  Not byte-exact: the original spills the saved count to the incoming stack slot and re-reads it in the epilogue, while we keep it in a register, so our frame is 3 bytes shorter; size 123 vs 120.  equiv PASS (255 valid inputs, 100.0% coverage) -- behaviourally confirmed.

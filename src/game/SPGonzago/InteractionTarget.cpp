@@ -93,33 +93,25 @@ SP::cInteractionTarget::cInteractionTarget()
     mRunningInteractions.mpCapacity = 0;
 }
 
-struct SlotRecord {
-    int value;
-    int key;
-};
 struct SlotIter {
-    SlotRecord*** mpOwner;
-    u32 position() const { return mIndex + (u32)mpOwner; }
+    int* mpOwner;
     u32  mIndex;
     SlotIter& increment();   // 0x00abe9b0
 };
 
-extern "C" void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target) throw(...); // 0x00ac03f0
-
 // @ 0x00ac03f0
-SlotIter* FindSlot(SlotIter* result, SlotIter first, SlotIter last, const int& target)
+extern "C" void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target) throw(...)
 {
-    const u32 finish = last.position();
-    if (finish != first.position()) {
-        int key = target;
-        do {
-            if ((*first.mpOwner)[first.mIndex >> 7][first.mIndex & 127].key == key)
-                break;
-            first.increment();
-        } while (finish != first.position());
+    SlotIter it;
+    it.mpOwner = begin;
+    it.mIndex  = slot;
+    while (endB + endA != (int)it.mIndex + (int)it.mpOwner) {
+        if (*(int*)(*(int*)(*it.mpOwner + (it.mIndex >> 7) * 4) + 4 + (it.mIndex & 0x7f) * 8) == *target)
+            break;
+        it.increment();
     }
-    *result = first;
-    return result;
+    *out = (int)it.mpOwner;
+    out[1] = (int)it.mIndex;
 }
 
 // @ 0x00ac0450

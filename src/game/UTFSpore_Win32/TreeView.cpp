@@ -427,6 +427,9 @@ class __declspec(novtable) TreeNode : public TreeNodeBase, public eastl::intrusi
     void SetFlagRecursive(unsigned int flag, bool on);       // 0x00991520
     struct ChildIter {
         TreeNode* mpNode;
+        ChildIter() {}
+        explicit ChildIter(eastl::intrusive_list_node* p) : mpNode(static_cast<TreeNode*>(p)) {}
+        ChildIter(const ChildIter& o) : mpNode(o.mpNode) {}
         TreeNode& operator*() const { return *mpNode; }
     };
     void ChildInsert(ChildIter pos, TreeNode* child);        // 0x00991580
@@ -1949,19 +1952,20 @@ bool EA::UTFWinControls::TreeNodeListMarshaller::Read(EA::UTFWin::SerItem* out, 
     TreeNodeBase** items = static_cast<TreeNodeBase**>(item->mpBase);
     const unsigned int count = item->mCount;
     for (unsigned int i = 0; i < count; ++i) {
-        if (items[i] != 0) {
-            TreeNodeBase* node = static_cast<TreeNodeBase*>(items[i]->AsInterface(static_cast<EA::COM::InterfaceId>(0xd02afc2bu)));
+        TreeNodeBase* item = items[i];
+        if (item != 0) {
+            TreeNodeBase* node = static_cast<TreeNodeBase*>(item->AsInterface(static_cast<EA::COM::InterfaceId>(0xd02afc2bu)));
             if (node != 0)
                 node->AddRef();
         }
     }
     owner->ChildRemoveAll();
     for (unsigned int i = 0; i < count; ++i) {
-        if (items[i] != 0) {
-            TreeNode* node = static_cast<TreeNode*>(items[i]->AsInterface(static_cast<EA::COM::InterfaceId>(0xd02afc2bu)));
+        TreeNodeBase* item = items[i];
+        if (item != 0) {
+            TreeNode* node = static_cast<TreeNode*>(item->AsInterface(static_cast<EA::COM::InterfaceId>(0xd02afc2bu)));
             if (node != 0) {
-                TreeNode::ChildIter end = { static_cast<TreeNode*>(&owner->mChildren.mAnchor) };
-                owner->ChildInsert(end, node);
+                owner->ChildInsert(TreeNode::ChildIter(&owner->mChildren.mAnchor), node);
             }
         }
     }

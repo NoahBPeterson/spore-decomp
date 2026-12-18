@@ -111,17 +111,20 @@ extern "C" int  FUN_0113f940(void);                            // 0x0113f940
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern u8 g_sndCfg00, g_sndCfg01, g_sndCfg02;      // 0x016e7c00,0x016e7bff,0x016e7bfa
 
+#include "sse_helpers.h"
+extern "C" void SNDVOICEI_free();                              // 0x01141020
+
 // @ 0x01138d40
 namespace rw { namespace audio { namespace core {
 void __stdcall FUN_01138d40(float rate)
 {
-    struct Desc { int value; u8 f4; u8 f5; u8 pad6[2]; void* cb; int f0c; } d;
+    struct Desc { int value; void* cb; u8 f8; u8 f9; u8 fa; } d;
     FUN_01142690();
-    d.value = _mm_cvtss_si32(_mm_load_ss(&rate));
-    d.f4 = g_sndCfg02;
-    d.f5 = (u8)(g_sndCfg00 + g_sndCfg01);
-    d.cb = (void*)&FUN_01142690;   /* 0x01142690: original takes the address of the first call */
-    d.f0c = 0;
+    d.f8 = g_sndCfg02;
+    d.f9 = (u8)(g_sndCfg00 + g_sndCfg01);
+    d.value = SseRoundToInt(rate);
+    d.cb = (void*)&SNDVOICEI_free;
+    d.fa = 0;
     MIX_create(&d);
 }
 }}}  // namespace rw::audio::core

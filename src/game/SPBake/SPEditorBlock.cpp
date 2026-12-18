@@ -36,6 +36,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPEditorBlockSnap.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
@@ -738,6 +739,7 @@ struct cSPEditorBlockStub {
 }
 namespace SP {
 extern "C" void* Unchecked_idl0(void* out, void* v, void* matrix) throw(...);   // 0x0041DAF0: v * m, out by value return
+extern "C" void* ScaleInPlace(void* v, const float* s) throw(...);              // 0x0041DBA0 (_ScaleInPlace)
 }
 namespace SP {
 template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
@@ -1101,7 +1103,7 @@ struct cSPVector3_s0043_e3f0 {
 };
 cSPVector3_s0043_e3f0 operator-(const cSPVector3_s0043_e3f0& a, const cSPVector3_s0043_e3f0& b);   // 0x41db10
 cSPVector3_s0043_e3f0 FUN_0041db10(const cSPVector3_s0043_e3f0& a, const cSPVector3_s0043_e3f0& b);   // 0x0041db10 (operator-)
-float Length(const cSPVector3_s0043_e3f0& v);                                // VectorLength 0x40ae50
+extern "C" float VectorLength(const cSPVector3_s0043_e3f0& v) throw(...);    // VectorLength 0x40ae50 (_VectorLength)
 struct cSPMatrix3_s0043_e3f0 {                      // rw::math::fpu::Matrix33Template<float,0>
     cSPVector3_s0043_e3f0 r[3];
     cSPMatrix3_s0043_e3f0() {}
@@ -1331,7 +1333,6 @@ struct Extent_s0043_f3a0 {
     float x, y, z;
     Extent_s0043_f3a0(const cSPVector3_s0043_e3f0& v) : x(v.x), y(v.y), z(v.z) {}
 };
-float Length(const Extent_s0043_f3a0& v);        // VectorLength 0x0040ae50
 struct SkinMgr_s0043_f3a0 {
     void SetDefaultMaterialToDetachedLimb(uint32_t id, const void* block);   // 0x004c5030
 };
@@ -1742,7 +1743,6 @@ Vector3_s0044_1440 operator*(const Vector3_s0044_1440& v, const float& s);      
 Vector3_s0044_1440 operator*(const float& s, const Vector3_s0044_1440& v);           // 0x0041de40
 Vector3_s0044_1440 operator-(const Vector3_s0044_1440& a, const Vector3_s0044_1440& b);         // 0x0041db10
 Vector3_s0044_1440 operator+(const Vector3_s0044_1440& a, const Vector3_s0044_1440& b);         // 0x0041dc10
-extern "C" float VectorLength(const Vector3_s0044_1440& v) throw(...);                          // 0x0040ae50
 Matrix33 Matrix33FromEulerXYZ(const Vector3_s0044_1440& eulerRadians);    // 0x00453920
 extern const Vector3_s0044_1440 kVector3Zero;      // 0x015d255c
 extern const Matrix3_s0044_1440 kMatrix3Identity;  // 0x015d2428
@@ -3698,9 +3698,6 @@ struct cSPEditorBlock_s0044_f7c0 {
 
 // ---- items of slice s00450f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots_s0045_0f70() { uint32_t s[N]; }
-struct Vec3_s0045_0f70 {
-    float x, y, z;
-};
 struct RCObj {
     virtual void AddRef();
     virtual void Release();
@@ -3717,7 +3714,7 @@ struct Tracker {
     char   pad0[4];
     RCObj* field4;      // +4
     char   pad8[0x14 - 8];
-    Vec3_s0045_0f70   vec14;       // +0x14
+    Vector3   vec14;       // +0x14
     char   pad20[0x44 - 0x20];
     int    field44;     // +0x44
 
@@ -3731,12 +3728,12 @@ struct Block2 {
     char     pad24[0x28 - 0x24];
     int      mField28;    // +0x28
     char     pad2c[0x48 - 0x2c];
-    Vec3_s0045_0f70     mVec48;      // +0x48
+    Vector3     mVec48;      // +0x48
     char     pad54[0x188 - 0x54];
     void*    mPtr188;     // +0x188
     Sub*     mSub18c;     // +0x18c
     char     pad190[0x194 - 0x190];
-    Vec3_s0045_0f70     mPreviousPosition;     // +0x194
+    Vector3     mPreviousPosition;     // +0x194
     bool     mHasPreviousPosition;    // +0x1a0
     char     pad1a1[0x1a4 - 0x1a1];
     int      mField1a4;   // +0x1a4
@@ -3754,10 +3751,10 @@ struct Block2 {
     int    GetB();                        // 0x00451210
     void   SetF(void* a, unsigned char b);// 0x00451240
     void   SetRef(RCObj* p);              // 0x00451280
-    Vec3_s0045_0f70*  GetVec14(Vec3_s0045_0f70* out);           // 0x004512e0
-    void SetPreviousPosition(Vec3_s0045_0f70 position); // 0x00451330
+    Vector3*  GetVec14(Vector3* out);           // 0x004512e0
+    void SetPreviousPosition(Vector3 position); // 0x00451330
     void   ResetVec194();                 // 0x00451360
-    Vec3_s0045_0f70*  GetVec194(Vec3_s0045_0f70* out);          // 0x004513a0
+    Vector3*  GetVec194(Vector3* out);          // 0x004513a0
     void   SetPtr188(void* p);            // 0x00451e20
     void   SetSub38(void* p);             // 0x00451e50
     void*  GetSub38();                    // 0x00451e90
@@ -4827,7 +4824,7 @@ Vector3_s0043_7b00 Tracker_s0043_7b00::GetOffsetA(bool abs)
     } else {
         Matrix3_s0043_7b00 rot;
         Vector3_s0043_7b00 result;
-        return *Transform(&result, &mOffsetA, GetEntity()->GetRotation(&rot));
+        return *(Vector3_s0043_7b00*)SP::Unchecked_idl0(&result, &mOffsetA, GetEntity()->GetRotation(&rot));
     }
 }
 
@@ -6109,7 +6106,7 @@ void SP::cSPEditorBlock_s0043_e3f0::F_43e3f0(float dt, uint32_t index)
             SP::cSPEditorHandleDeform_s0043_e3f0* handle = mDeformationHandles[index];
             cSPVector3_s0043_e3f0 d;
             H::CopyV3(&d, handle->mEndPt - handle->mStartPt);
-            float len = Length(d);
+            float len = VectorLength(d);
             if (b > len) len = b;
             float amp = a / len;
             float off = 0.0f;
@@ -6296,7 +6293,7 @@ float SP::cSPEditorBlock_s0043_e3f0::F_43f250()
 {
     cSPBoundingBox_s0043_e3f0 box = F_43eef0();
     ReserveEditorBlockInlineFrame<4>();
-    return Length(box.GetCorner(0)) / 2.0f;
+    return VectorLength(box.GetCorner(0)) / 2.0f;
 }
 
 // @ 0x0043f290
@@ -6389,7 +6386,7 @@ void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
                 cSPBoundingBox_s0043_e3f0 box = GetBBox(0, false, false);
                 Extent_s0043_f3a0 extent = FUN_0041db10(box.mMax, box.mMin);
                 float size;
-                size = Length(extent);
+                size = VectorLength(reinterpret_cast<const cSPVector3_s0043_e3f0&>(extent));
                 XformMsg_s0043_f3a0 msg;
                 msg.SetRotation(mMatrix);
                 cSPVector3_s0043_e3f0 center;
@@ -6412,7 +6409,7 @@ void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
             cSPBoundingBox_s0043_e3f0 box = GetBBox(0, false, false);
             Extent_s0043_f3a0 extent = FUN_0041db10(box.mMax, box.mMin);
             float size;
-                size = Length(extent);
+                size = VectorLength(reinterpret_cast<const cSPVector3_s0043_e3f0&>(extent));
             XformMsg_s0043_f3a0 msg;
             cSPVector3_s0043_e3f0 center;
             box.GetCenter(center);
@@ -7290,7 +7287,7 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
 
     if (bInteractive && mpParent && !GetBooleanAttribute(kAttrIsVertebra) &&
         !GetBooleanAttribute(kAttrHasBallConnector)) {
-        if (0.5f > VectorLength(mTriangleDirection))
+        if (0.5f > VectorLength(reinterpret_cast<const cSPVector3_s0043_e3f0&>(mTriangleDirection)))
             mTriangleDirection = Sub_4364a0();
     } else {
         mTriangleDirection = mTotalOrientation.m[1];
@@ -8072,7 +8069,7 @@ void Blk_s0044_9ed0::A4a0e0(M3 orient, bool updatePhysics)
         xf->flags |= 2;
         xf->version++;
         Vector3 t0, t1, t2, t3;
-        H::V3C p(*VecAdd(&t3, &mPosition, VecMulMat(&t2, VecScale(&t1, &mOffsetVec, &mUniformScale), &mOrientation)));
+        H::V3C p(*VecAdd(&t3, &mPosition, (Vector3*)SP::Unchecked_idl0(&t2, VecScale(&t1, &mOffsetVec, &mUniformScale), &mOrientation)));
         Xform* xf2 = &((H::MRef&)mChildModelB)->xf;
         xf2->pos = *(Vector3*)&p;
         xf2->flags |= 4;
@@ -8588,7 +8585,7 @@ void cSPTransform::TransformPoint(cSPVector3& v) const
 {
     if (mFlags & kHasRotation)
         CopyVector(v, v * mRotation);
-    v *= mScale;
+    SP::ScaleInPlace(&v, (const float*)&mScale);
     v += mTranslation;
 }
 
@@ -9325,9 +9322,9 @@ void Block2::SetRef(RCObj* p)
 }
 
 // @ 0x004512e0
-Vec3_s0045_0f70* Block2::GetVec14(Vec3_s0045_0f70* out)
+Vector3* Block2::GetVec14(Vector3* out)
 {
-    Vec3_s0045_0f70* p = &mTracker->vec14;
+    Vector3* p = &mTracker->vec14;
     out->x = p->x;
     out->y = p->y;
     out->z = p->z;
@@ -9335,7 +9332,7 @@ Vec3_s0045_0f70* Block2::GetVec14(Vec3_s0045_0f70* out)
 }
 
 // @ 0x00451330
-void Block2::SetPreviousPosition(Vec3_s0045_0f70 position)
+void Block2::SetPreviousPosition(Vector3 position)
 {
     mPreviousPosition = position;
     mHasPreviousPosition = true;
@@ -9349,9 +9346,9 @@ void Block2::ResetVec194()
 }
 
 // @ 0x004513a0
-Vec3_s0045_0f70* Block2::GetVec194(Vec3_s0045_0f70* out)
+Vector3* Block2::GetVec194(Vector3* out)
 {
-    Vec3_s0045_0f70* p = &mPreviousPosition;
+    Vector3* p = &mPreviousPosition;
     out->x = p->x;
     out->y = p->y;
     out->z = p->z;

@@ -61,7 +61,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca6f20@@YIPAHPAD@Z  00ca6f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7250@StringOwner@@QAEXPAD@Z  00ca7250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7520@SpatialObject@@QAEXPAUModelKey@@@Z  00ca7520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca77b0@@YAXPAD0UcSPVector4_s00ca_75e0@@@Z  00ca77b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca77b0@@YAXPAD0V?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00ca77b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  _FUN_00ca7830  00ca7830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca80e0@cVehicle_s00ca_75e0@Simulator@@QAEXI@Z  00ca80e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?ContinueAngryCrowdAttack@cVehicle_s00ca_75e0@Simulator@@QAEX_N@Z  00ca8120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -94,3 +94,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ??$WriteVector@U?$List@U?$Object@U?$Record@$0BI@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$0BI@@ContainerWriter@@@0@@Z  00ca85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ??$WriteVector@U?$List@U?$Object@UDebugItem@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUDebugItem@@@0@@Z  00ca8710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ??$WriteContents@U?$List@U?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@U?$Record@$03@ContainerWriter@@@0@@Z  00ca8470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?SortClosest@@YAXPAPAURefCounted@@0UClosestCompare@@@Z  00caa0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

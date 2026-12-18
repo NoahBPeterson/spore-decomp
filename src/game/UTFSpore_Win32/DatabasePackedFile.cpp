@@ -831,8 +831,19 @@ PFRecordReadV2* DatabasePackedFileV2::CreateRecordReadFromInfo(int unused, const
 }
 
 // @ 0x006bc0a0
-void __cdecl FUN_006bc0a0(void* self)
-{ (void)self; }
+bool EA::ResourceMan::DatabasePackedFile::TryAutoOpen()
+{
+    if (!mnAccessFlags) {
+        bool opened = false;
+        if (mnAutoOpenAccessFlags) {
+            opened = Open(mnAutoOpenAccessFlags, 0, false);
+            if (!opened && (mnAccessFlags & 3) == 3)
+                opened = Open(1, 0, false);
+        }
+        return opened;
+    }
+    return true;
+}
 
 // @ 0x006bc0f0
 void __cdecl FUN_006bc0f0(void* self)
@@ -3028,6 +3039,15 @@ void HoleSet_s008d_aff0::MergeFrom(HoleSet_s008d_aff0* other)
     *(void**)p = p;
 }
 
+// The hole tree as Insert uses it: erase and insert return an iterator (a class, so by hidden pointer) and the
+// inserted hole is a (position, size) pair built in place.
+struct HoleIter_c1a0 { void* mpNode; HoleIter_c1a0() {} };
+struct HoleRange_c1a0 { int mPos; int mSize; HoleRange_c1a0(int p, int n) : mPos(p), mSize(n) {} };
+struct HoleTreeView_c1a0 {
+    HoleIter_c1a0 Erase(void* node);                                   // 0x8dae70
+    HoleIter_c1a0 DoInsert(void* after, const HoleRange_c1a0& range);  // 0x8dbef0
+};
+
 // @ 0x008dc1a0
 bool HoleSet_s008d_c1a0::Insert(int pos, int size)
 {
@@ -3044,8 +3064,9 @@ bool HoleSet_s008d_c1a0::Insert(int pos, int size)
         return true;
     }
     // Find the first hole positioned strictly after `pos` (rbtree lower_bound).
-    char* root = *(char**)((char*)&mTree + 0xc);
-    char* at = (char*)&mTree + 4;
+    char* tree = (char*)&mTree;
+    char* root = *(char**)(tree + 0xc);
+    char* at = tree + 4;
     while (root != 0) {
         if (pos < *(int*)(root + 0x10)) {
             at = root;
@@ -3057,22 +3078,14 @@ bool HoleSet_s008d_c1a0::Insert(int pos, int size)
     if (at == *(char**)((char*)&mTree + 8))
         return false;
     char* prev = (char*)RBTreeDecrement(at);
-    int prevPos = *(int*)(prev + 0x10);
-    int prevSize = *(int*)(prev + 0x14);
-    void* out;
-    ((HoleSet_s008d_a140*)&mTree)->Erase(&out, prev);
-    int holeEnd = prevPos + prevSize;
-    int range[2];
-    if (prevPos < pos) {
-        range[0] = prevPos;
-        range[1] = pos - prevPos;
-        ((HoleTreeDoInsertThunk*)&mTree)->DoInsert(&out, at, range);
-    }
-    if (end < holeEnd) {
-        range[0] = end;
-        range[1] = holeEnd - end;
-        ((HoleTreeDoInsertThunk*)&mTree)->DoInsert(&out, at, range);
-    }
+    HoleRange_c1a0 hole(*(int*)(prev + 0x10), *(int*)(prev + 0x14));
+    ((HoleTreeView_c1a0*)tree)->Erase(prev);
+    int prevPos = hole.mPos;
+    int holeEnd = prevPos + hole.mSize;
+    if (prevPos < pos)
+        ((HoleTreeView_c1a0*)tree)->DoInsert(at, HoleRange_c1a0(prevPos, pos - prevPos));
+    if (end < holeEnd)
+        ((HoleTreeView_c1a0*)tree)->DoInsert(at, HoleRange_c1a0(end, holeEnd - end));
     return true;
 }
 

@@ -50,6 +50,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSPEditorBlock.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -591,7 +592,6 @@ extern uint32_t sTuning_150c8d8;            // 0x32ca0de1 (seconds -> ms)
 float sTuning_150c8dc = 1.0f;               // 0x3e7cf53b
 uint32_t sTuning_150c8e0 = 0x11170;            // 0x0435d996 (seconds -> ms)
 extern float sTuning_150c904;               // 0x5c74d18b
-struct Vector2_s004d_2450 { float x, y; };
 enum PropertyType {
     kPropBool = 1,
     kPropUInt32 = 10,
@@ -654,7 +654,7 @@ namespace SP {
 bool GetPropertyAsUint32(PropertyList_s004d_2450* p, uint32_t id, uint32_t* pOut);                 // 0x004AF210
 }
 namespace SP {
-bool GetPropertyAsVector2(PropertyList_s004d_2450* p, uint32_t id, Vector2_s004d_2450* pOut);                 // 0x006A10C0
+bool GetPropertyAsVector2(PropertyList_s004d_2450* p, uint32_t id, RwVector2* pOut);                 // 0x006A10C0
 }
 namespace SP {
 bool GetPropertyAsFloatArray(PropertyList_s004d_2450* p, uint32_t id, int* pCount, float** ppData);      // 0x006A08B0
@@ -676,10 +676,10 @@ struct Vector3Vector {
     uint32_t mAllocator;
     void resize(uint32_t n);                                        // 0x004548D0
 };
-extern Vector2_s004d_2450 sTuning_15d9834;             // 0xb237e271
-extern Vector2_s004d_2450 sTuning_15d9764;             // 0xf237e2d7
-extern Vector2_s004d_2450 sTuning_15d9a68;             // 0x5237e2d8
-extern Vector2_s004d_2450 sTuning_15d992c;             // 0x036ad587
+extern RwVector2 sTuning_15d9834;             // 0xb237e271
+extern RwVector2 sTuning_15d9764;             // 0xf237e2d7
+extern RwVector2 sTuning_15d9a68;             // 0x5237e2d8
+extern RwVector2 sTuning_15d992c;             // 0x036ad587
 extern FloatVector sTuning_15d976c;         // 0x0610d73b
 extern Vector3Vector sTuning_15d96fc;       // 0x53d75041
 extern Vector3Vector sTuning_15d99fc;       // 0xf3d75063

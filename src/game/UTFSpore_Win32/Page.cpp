@@ -387,6 +387,10 @@ public:
         TextStyleHashNode* pNode, const EA::Text::TextStyle* pStyle,
         unsigned int hash);                                                      // 0x008ec130
     void Find(TextStyleHashIter* pOut, const EA::Text::TextStyle* pStyle);       // 0x008ec200
+    struct IterV;                                                                // eastl hashtable iterator by value
+    IterV find(const EA::Text::TextStyle* pStyle);                               // 0x008ec200 (by-value view)
+    TextStyleHashNode* DoFindNode(TextStyleHashNode* pNode, const EA::Text::TextStyle* pStyle,
+                                  unsigned int hash) const;                      // 0x008ec130 (thiscall view)
     struct UniqueTag {};                   // eastl true_type: unique-key insert, passed by value (4 bytes)
     void DoInsertValue(TextStyleHashInsertResult* pOut,
                        const EA::Text::TextStyle* pStyle, UniqueTag tag);        // 0x008ec280
@@ -967,7 +971,29 @@ void* EA::XHTML::Layout::TableRow::ScalarDeletingDestructor(unsigned char flags)
     return this;
 }
 
+struct EA::XHTML::Layout::TextStyleHashtable::IterV {
+    TextStyleHashNode* mpNode;
+    TextStyleHashNode** mpBucket;
+    IterV(TextStyleHashNode* n, TextStyleHashNode** b) : mpNode(n), mpBucket(b) {}
+    explicit IterV(TextStyleHashNode** b) : mpNode(*b), mpBucket(b) {}
+    IterV(const IterV& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+// eastl::hash<TextStyle> functor (thiscall on the empty member at +2)
+struct StyleHashFn_8ec200 {
+    unsigned int operator()(const EA::Text::TextStyle* pStyle) const;  // 0x00894440
+};
+
 // @ 0x008ec200
+EA::XHTML::Layout::TextStyleHashtable::IterV
+EA::XHTML::Layout::TextStyleHashtable::find(const EA::Text::TextStyle* pStyle)
+{
+    const unsigned int h = (*(const StyleHashFn_8ec200*)((char*)this + 2))(pStyle);
+    const unsigned int n = h % mnBucketCount;
+    TextStyleHashNode* const pNode = DoFindNode(mpBuckets[n], pStyle, h);
+    return pNode ? IterV(pNode, mpBuckets + n) : IterV(mpBuckets + mnBucketCount);
+}
+
+// Out-pointer form used by Page::GetTextStyle (the same function as find above).
 void EA::XHTML::Layout::TextStyleHashtable::Find(TextStyleHashIter* pOut,
                                                  const EA::Text::TextStyle* pStyle)
 {

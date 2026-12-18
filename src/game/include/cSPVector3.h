@@ -11,11 +11,13 @@
 // evidence: override applied: declaration overrides only; layout is the PDB layout
 // evidence: declaration cSPVector3(float, float, float) -> cSPVector3(float px, float py, float pz) { x = px; y = py; z = pz; }: retail inlines it as three float stores: 0x00f68650 (SPTerrainEditor DrawUnitQuad) builds cSPVector3(0,0,0), (1,0,0), (0,1,0), (1,1,0) in a stack temporary with movss x, y, z stores and copies it, with no constructor call
 // evidence: declaration cSPVector3() -> cSPVector3() {}: retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing
+// evidence: declaration cSPVector3(rw::math::fpu::Vector3Template<float, 0> const &) -> cSPVector3(rw::math::fpu::Vector3Template<float, 0> const & v) { x = v.x; y = v.y; z = v.z; }: retail inlines it as three float copies: 0x007e0bc0 (SPAppSplitModelDescription) builds a cSPVector3 from a Vector3Template with no constructor call; with the body in the header that function and 0x006a6340 (SPPropertyManager) stay byte-exact without private bodies
+// evidence: declaration cSPVector3(cSPVector3 const &) -> cSPVector3(cSPVector3 const & v) { x = v.x; y = v.y; z = v.z; }: retail inlines it as three float copies: 0x00453880 (SPEditorManipulationUtilities) and 0x006a8610 (SPPropertyManager) copy a cSPVector3 component by component with no constructor call
 #pragma pack(push, 4)
 struct cSPVector3 : public rw::math::fpu::Vector3Template<float,0> /* +0x0 */ {
  public:
-  cSPVector3(rw::math::fpu::Vector3Template<float, 0> const &);          // dev only
-  cSPVector3(cSPVector3 const &);                                        // dev only
+  cSPVector3(rw::math::fpu::Vector3Template<float, 0> const & v) { x = v.x; y = v.y; z = v.z; }          // dev only
+  cSPVector3(cSPVector3 const & v) { x = v.x; y = v.y; z = v.z; }                                        // dev only
   cSPVector3(float px, float py, float pz) { x = px; y = py; z = pz; }   // dev only
   cSPVector3 & operator=(rw::math::fpu::Vector3Template<float, 0> const &); // dev only
   cSPVector3() {}                                                        // dev only

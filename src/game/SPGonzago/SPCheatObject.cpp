@@ -46,6 +46,8 @@ extern "C" char g_14683d0[];
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include "Simulator/cSpatialObject.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct FieldVec;
 struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
     void* F(unsigned int);  // 0x00ac0320
@@ -145,7 +147,6 @@ struct IRef {
   virtual int AddRef();
   virtual int Release();
 };
-struct cSPVector3_s00bd_5ea0 { float x, y, z; };
 namespace SP {
 class cGameData_s00bd_5ea0 : public IRef {
  public:
@@ -177,9 +178,9 @@ namespace SP {
 struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cCelestialBody
   bool  mNullOrbit;          // +0x00
   char  pad01[3];
-  cSPVector3_s00bd_5ea0 mPlaneNormal;   // +0x04
+  Vector3 mPlaneNormal;   // +0x04
   float mEccentricity;       // +0x10
-  cSPVector3_s00bd_5ea0 mPerihelion;    // +0x14
+  Vector3 mPerihelion;    // +0x14
   float mPeriod;             // +0x20
   float a;                   // +0x24
   float a2;                  // +0x28
@@ -189,9 +190,9 @@ struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cC
   float c2;                  // +0x38
   float e2;                  // +0x3c
   float area;                // +0x40
-  cSPVector3_s00bd_5ea0 planeRelativeXAxis;  // +0x44
-  cSPVector3_s00bd_5ea0 planeRelativeYAxis;  // +0x50
-  cSPVector3_s00bd_5ea0 centerToFocus;       // +0x5c
+  Vector3 planeRelativeXAxis;  // +0x44
+  Vector3 planeRelativeYAxis;  // +0x50
+  Vector3 centerToFocus;       // +0x5c
 };
 }
 namespace SP {
@@ -207,7 +208,7 @@ class cCelestialBody_s00bd_5ea0 : public cGameData_s00bd_5ea0 {
 
   eType            mType;         // +0x34
   cEllipticalOrbit_s00bd_5ea0 mOrbit;        // +0x38
-  cSPVector3_s00bd_5ea0       mPosition;     // +0xa0
+  Vector3       mPosition;     // +0xa0
   float            mRotationRate;  // +0xac
   wchar_t*         mNameBegin;    // +0xb0
   wchar_t*         mNameEnd;      // +0xb4

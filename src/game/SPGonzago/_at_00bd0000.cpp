@@ -48,6 +48,8 @@ extern "C" char g_14683d0[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct PairVec;
 namespace SP {
@@ -547,7 +549,6 @@ struct IRef {
   virtual int AddRef();
   virtual int Release();
 };
-struct cSPVector3_s00bd_5ea0 { float x, y, z; };
 struct GameDataVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
 struct cGameNounManager_s00bd_5ea0 {
   GameDataVec* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint tag);  // 0x00b21340
@@ -556,9 +557,9 @@ namespace SP {
 struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cCelestialBody
   bool  mNullOrbit;          // +0x00
   char  pad01[3];
-  cSPVector3_s00bd_5ea0 mPlaneNormal;   // +0x04
+  Vector3 mPlaneNormal;   // +0x04
   float mEccentricity;       // +0x10
-  cSPVector3_s00bd_5ea0 mPerihelion;    // +0x14
+  Vector3 mPerihelion;    // +0x14
   float mPeriod;             // +0x20
   float a;                   // +0x24
   float a2;                  // +0x28
@@ -568,9 +569,9 @@ struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cC
   float c2;                  // +0x38
   float e2;                  // +0x3c
   float area;                // +0x40
-  cSPVector3_s00bd_5ea0 planeRelativeXAxis;  // +0x44
-  cSPVector3_s00bd_5ea0 planeRelativeYAxis;  // +0x50
-  cSPVector3_s00bd_5ea0 centerToFocus;       // +0x5c
+  Vector3 planeRelativeXAxis;  // +0x44
+  Vector3 planeRelativeYAxis;  // +0x50
+  Vector3 centerToFocus;       // +0x5c
 };
 }
 namespace SP {
@@ -587,7 +588,7 @@ class cCelestialBody_s00bd_5ea0 : public cGameData {
 
   eType            mType;         // +0x34
   cEllipticalOrbit_s00bd_5ea0 mOrbit;        // +0x38
-  cSPVector3_s00bd_5ea0       mPosition;     // +0xa0
+  Vector3       mPosition;     // +0xa0
   float            mRotationRate;  // +0xac
   wchar_t*         mNameBegin;    // +0xb0
   wchar_t*         mNameEnd;      // +0xb4

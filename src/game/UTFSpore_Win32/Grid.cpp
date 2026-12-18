@@ -8755,23 +8755,22 @@ bool WinGridIface_s0097_b110::GetCellRect(int col, int row, RectT<float>* out)
     out->left  = ((float(__thiscall*)(void*, int, int))GVT(this, 0xfc / 4))(this, 0, col);
     out->right = out->left + Base(this)->GetColumnWidthInternal(col);
 
-    float xoff;
+    RectT<float> off;   // only left/top are used (offset of the first visible cell)
     if (mnFirstVisibleCol != 0)
-        xoff = ((float(__thiscall*)(void*, int, int))GVT(this, 0xfc / 4))(this, 0, mnFirstVisibleCol);
+        off.left = ((float(__thiscall*)(void*, int, int))GVT(this, 0xfc / 4))(this, 0, mnFirstVisibleCol);
     else
-        xoff = 0.0f;
+        off.left = 0.0f;
 
     out->top    = ((float(__thiscall*)(void*, int, int))GVT(this, 0x100 / 4))(this, 0, row);
     out->bottom = out->top + Base(this)->GetRowHeightInternal(row);
 
-    float yoff;
     if (mnFirstVisibleRow != 0)
-        yoff = ((float(__thiscall*)(void*, int, int))GVT(this, 0x100 / 4))(this, 0, mnFirstVisibleRow);
+        off.top = ((float(__thiscall*)(void*, int, int))GVT(this, 0x100 / 4))(this, 0, mnFirstVisibleRow);
     else
-        yoff = 0.0f;
+        off.top = 0.0f;
 
-    float nx = -xoff;              // original negates with xorps + addss
-    float ny = -yoff;
+    float nx = -off.left;              // original negates with xorps + addss
+    float ny = -off.top;
 
     out->left   += nx;
     out->top    += ny;

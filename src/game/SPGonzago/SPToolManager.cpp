@@ -47,6 +47,8 @@ using SP::cInteraction;
 using SP::cSPGameDataUFO;
 #include "SP/DirtyState.h"
 #include "SP/cTerrainEditor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cTerrainEditor;
 struct DirtyStateKey;
 struct V3_;
@@ -1101,7 +1103,6 @@ extern "C" void  __cdecl FUN_01051320(uint32_t n);                              
 extern "C" void  __cdecl FUN_006a12a0(uint32_t a, uint32_t b, void* out);            // 0x006a12a0  GetPropertyAsKeyInstance
 extern "C" void  __cdecl FUN_004e19a0(void* vec, void* v);                           // 0x004e19a0  SpVector::push_back
 extern EA::Random::RandomLinearCongruential g_RandomLCG;                                  // 0x01601760
-struct Vec3_s0105_0bb0 { float x, y, z; };
 struct Key3 { uint32_t a, b, c; };
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
 extern "C" void* __cdecl SpaceGameGet(void) throw(...);                 // 0x01002bd0  SpaceGameGet
@@ -1116,8 +1117,8 @@ public:
     void     __thiscall FUN_0083f660();                            // 0x0083f660  byte[ecx+0x28] = 1
     void*    __thiscall FUN_00f67d90();                            // 0x00f67d90  cTerrainEditor::GetCurrentTerrainSphere
     void     __thiscall FUN_00c7e2f0(uint8_t b);                   // 0x00c7e2f0
-    void*    __thiscall FUN_01050070(void* pTool, void* pSub, Vec3_s0105_0bb0* pPos, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x01050070 UseToolStart
-    uint32_t __thiscall FUN_010504a0(void* pTool, Vec3_s0105_0bb0* pPos, int flag, uint32_t d);   // 0x010504a0 UseToolUpdate
+    void*    __thiscall FUN_01050070(void* pTool, void* pSub, RwVector3* pPos, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x01050070 UseToolStart
+    uint32_t __thiscall FUN_010504a0(void* pTool, RwVector3* pPos, int flag, uint32_t d);   // 0x010504a0 UseToolUpdate
     void     __thiscall FUN_0104fa90(void* pTool);                 // 0x0104fa90 UseToolStop
     void*    __thiscall FUN_01051c30();                            // 0x01051c30  RandDoubleUniform thunk
 };
@@ -3444,7 +3445,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     uint32_t cost = ((uint32_t(__thiscall*)(void*, uint32_t))VFN(pr, 0x44))(pr, pTool->m1a4);
     uint32_t have = ((tHost*)pEmpire)->FUN_00c30cb0();
     if (have >= cost && pInv->m7f4 >= pTool->m1a8) {
-    Vec3_s0105_0bb0 pos;
+    RwVector3 pos;
     pos.x = pPos[0];
     pos.y = pPos[1];
     pos.z = pPos[2];
@@ -3463,7 +3464,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     } else {
         if (FUN_01021080() == 0) {
             void* v = ((void*(__thiscall*)(void*))VFN(pObj, 8))(pObj);
-            float* pf = (float*)((void*(__thiscall*)(void*, Vec3_s0105_0bb0*))VFN(v, 0x6c))(v, &pos);
+            float* pf = (float*)((void*(__thiscall*)(void*, RwVector3*))VFN(v, 0x6c))(v, &pos);
             float x = (pf[0] + pf[3]) * 0.5f;
             float y = (pf[4] + pf[1]) * 0.5f;
             float z = (pf[5] + pf[2]) * 0.5f;
@@ -3576,7 +3577,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
             if (pTool->m1a8 <= pInv->m7f4) {
                 cSpaceGame* pInv2 = (cSpaceGame*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
                 if (((SpaceGame_s00c3_7170*)pInv2)->testA() != 0) {
-                    Vec3_s0105_0bb0 pos;
+                    RwVector3 pos;
                     pos.x = pPos[0]; pos.y = pPos[1]; pos.z = pPos[2];
 
                     void* pObj;
@@ -3588,7 +3589,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
 
                     if (pObj != 0) {
                         void* v = ((void*(__thiscall*)(void*))VFN(pObj, 8))(pObj);
-                        float* pf = (float*)((void*(__thiscall*)(void*, Vec3_s0105_0bb0*))VFN(v, 0x6c))(v, &pos);
+                        float* pf = (float*)((void*(__thiscall*)(void*, RwVector3*))VFN(v, 0x6c))(v, &pos);
                         pos.z = (pf[0] + pf[3]) * 0.5f;
                         pos.x = (pf[4] + pf[1]) * 0.5f;
                         pos.y = (pf[5] + pf[2]) * 0.5f;

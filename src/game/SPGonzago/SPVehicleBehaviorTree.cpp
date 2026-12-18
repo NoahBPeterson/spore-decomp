@@ -63,6 +63,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "SP/GonzagoSystems.h"
 using SP::cCommunity;
 #include "nSPBehaviorTree/Stimuli.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 class cNounEntity;
 struct IP_00bab900;
 struct cGameObject;
@@ -862,12 +863,6 @@ public:
 // ---- items of slice s00dce4d0 end
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPVector3_s00dd_0230 {
-    float x, y, z;
-    cSPVector3_s00dd_0230() {}
-    cSPVector3_s00dd_0230(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    cSPVector3_s00dd_0230(const cSPVector3_s00dd_0230& v) { x = v.x; y = v.y; z = v.z; }
-};
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 class cSpatialObject_s00dd_0230 : public IRefCounted {
 public:
@@ -880,7 +875,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
     virtual void v28();
-    virtual const cSPVector3_s00dd_0230& GetPosition();            // +0x2c (slot 11)
+    virtual const cSPVector3& GetPosition();            // +0x2c (slot 11)
 virtual void v30();
 virtual void v34();
 virtual void v38();
@@ -925,9 +920,9 @@ public:
 virtual void vbc();
 virtual void vc0();
 virtual void vc4();
-    virtual void MoveTo(const cSPVector3_s00dd_0230& dst, float a, float b, bool rel);   // +0xe0
-    virtual void MoveAround(const cSPVector3_s00dd_0230& c, float r);                    // +0xe4
-    virtual void MoveTowards(const cSPVector3_s00dd_0230& dst);                          // +0xe8
+    virtual void MoveTo(const cSPVector3& dst, float a, float b, bool rel);   // +0xe0
+    virtual void MoveAround(const cSPVector3& c, float r);                    // +0xe4
+    virtual void MoveTowards(const cSPVector3& dst);                          // +0xe8
 };
 class cCity_s00dd_0230 : public IRefCounted {
 public:
@@ -1555,17 +1550,12 @@ struct DecalManager {
 // ---- items of slice s00dc7eb0 end
 
 // ---- items of slice s00dca100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00dc_a100 {
-    float x, y, z;
-    Vector3_s00dc_a100() {}
-    Vector3_s00dc_a100(const Vector3_s00dc_a100& v) : x(v.x), y(v.y), z(v.z) {}
-};
 struct cSpatialObject_s00dc_a100 {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
-    virtual const Vector3_s00dc_a100& GetPosition();                          // +0x2c
+    virtual const RwVector3& GetPosition();                          // +0x2c
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
     virtual bool IsPlayerControlled();                             // +0x58
-    virtual Vector3_s00dc_a100 GetVelocity();                                 // +0x5c
+    virtual RwVector3 GetVelocity();                                 // +0x5c
 
     bool IsNearGoal();                                             // 0x00c42e20
     bool Fc42210(float f);                                         // 0x00c42210
@@ -1574,7 +1564,7 @@ struct cSPTimer_s00dc_a100 {
 };
 struct cCivilization_s00dc_a100 {
     char    pad[0xc4];
-    Vector3_s00dc_a100 mPos;                                                  // +0xc4
+    RwVector3 mPos;                                                  // +0xc4
 };
 struct cCity_s00dc_a100;
 struct cCivNoun {
@@ -1590,13 +1580,13 @@ struct cCivNoun {
     int      mField438;                                            // +0x438
     cCivilization_s00dc_a100* GetPosHolder();                                 // placeholder
     void Fbf0330(cCity_s00dc_a100* city);                                     // 0x00bf0330
-    Vector3_s00dc_a100 mPosC4();                                              // placeholder
+    RwVector3 mPosC4();                                              // placeholder
     float Fbf0640();                                               // 0x00bf0640
     float Fbf06d0();                                               // 0x00bf06d0
 };
 struct cCivNounPos {            // the +0xc4 position of a noun
     char    pad[0xc4];
-    Vector3_s00dc_a100 mPos;
+    RwVector3 mPos;
 };
 struct cCity_s00dc_a100 {
 virtual void pad0();
@@ -1644,9 +1634,9 @@ struct cVehicle_s00dc_a100 {
 void __cdecl AttemptRepark(cVehicle_s00dc_a100* v);                            // 0x00dc9430
 struct cCommunitySpatial {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
-    virtual Vector3_s00dc_a100* GetPoint(float f, int n);                     // +0x2c
+    virtual RwVector3* GetPoint(float f, int n);                     // +0x2c
     PV(0c) PV(0d)
-    virtual void SetPosition(const Vector3_s00dc_a100& pos);                  // +0x38
+    virtual void SetPosition(const RwVector3& pos);                  // +0x38
     PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
     virtual bool IsPlayerControlled();                             // +0x58
 };
@@ -1665,7 +1655,7 @@ struct cPathArcBuilder {
     virtual void SetCiv(int civ);                                  // +0x48
     char pad4[0x30];
     cCommunitySpatial mSpatial;                                    // +0x34
-    void Start(cCivNoun* civ, cCommunity_s00dc_a100* city, const Vector3_s00dc_a100* pos, float speed, int flag);  // 0x00cbe640
+    void Start(cCivNoun* civ, cCommunity_s00dc_a100* city, const RwVector3* pos, float speed, int flag);  // 0x00cbe640
 };
 struct cGameNounManager_s00dc_a100 {
     cPathArcBuilder* Fbfe7a0();                                    // 0x00bfe7a0
@@ -1678,7 +1668,7 @@ struct cScoreTable {
     float Fceee30(cCity_s00dc_a100* city, cCivNoun* noun);                    // 0x00ceee30
 };
 struct cStrategy {
-    void Fcf9040(cCity_s00dc_a100* city, uint32_t a, uint32_t b, const Vector3_s00dc_a100& pos, const Vector4* v, int c, int d);   // 0x00cf9040
+    void Fcf9040(cCity_s00dc_a100* city, uint32_t a, uint32_t b, const RwVector3& pos, const Vector4* v, int c, int d);   // 0x00cf9040
 };
 struct cStarRecord_s00dc_a100 {
     char pad[0x184];
@@ -1695,12 +1685,12 @@ struct cCommManager {
     void ShowCommEvent(cCivNoun* noun, int a, int ctx);                                  // 0x00aeb760
 };
 struct cSomething {
-    void Fae37c0(int n, Vector3_s00dc_a100 pos);                              // 0x00ae37c0
+    void Fae37c0(int n, RwVector3 pos);                              // 0x00ae37c0
 };
 struct cAudioSystem {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b)
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17)
-    virtual void PlaySoundAt(uint32_t id, const Vector3_s00dc_a100& pos, const Vector3_s00dc_a100& vel);   // +0x60
+    virtual void PlaySoundAt(uint32_t id, const RwVector3& pos, const RwVector3& vel);   // +0x60
 };
 namespace EA {
 namespace Random {
@@ -1716,7 +1706,7 @@ extern cCommManager*      __cdecl CommManager();                   // 0x00b3d4a0
 extern "C" cStrategy*         __cdecl CivModeStrategy() throw(...);               // 0x00cf74c0
 extern "C" cSomething*        __cdecl FUN_00b26930() throw(...);                       // 0x00b26930
 extern cPlanet_s00dc_a100*           __cdecl GetActivePlanet();               // 0x01021260
-extern void __cdecl PlayEffectAt(uint32_t id, Vector3_s00dc_a100 pos);        // 0x00dc4560
+extern void __cdecl PlayEffectAt(uint32_t id, RwVector3 pos);        // 0x00dc4560
 extern bool __cdecl StandardVehicleMoveTick(cVehicle_s00dc_a100* v);          // 0x00dc95b0
 struct TradeMem {
     int     mState;        // 0 heading to city, 1 at city
@@ -3857,7 +3847,7 @@ bool OfferToBuyCityOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int, Tra
                         cPathArcBuilder* builder = ((cGameNounManager_s00dc_a100*)SP::NounManager())->Fbfe7a0();
                         builder->SetCiv(civNoun->Vf4c());
                         builder->mSpatial.SetPosition(self->mLoco.GetPosition());
-                        Vector3_s00dc_a100* p = comm->mSpatial.GetPoint(20.0f, 1);
+                        RwVector3* p = comm->mSpatial.GetPoint(20.0f, 1);
                         builder->Start(civNoun, comm, p, 20.0f, 1);
                         return Fail(self, "(40a) BC: normal completion");
                     } else {
@@ -3870,7 +3860,7 @@ bool OfferToBuyCityOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int, Tra
                         cPathArcBuilder* builder = ((cGameNounManager_s00dc_a100*)SP::NounManager())->Fbfe7a0();
                         builder->SetCiv(civNoun->Vf4c());
                         builder->mSpatial.SetPosition(self->mLoco.GetPosition());
-                        Vector3_s00dc_a100* p = comm->mSpatial.GetPoint(20.0f, 1);
+                        RwVector3* p = comm->mSpatial.GetPoint(20.0f, 1);
                         builder->Start(civNoun, comm, p, 20.0f, 1);
                         return Fail(self, "(40b) BC: normal completion");
                     }

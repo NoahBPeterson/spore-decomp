@@ -16,6 +16,7 @@ extern "C" char g_1667bae[];
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCommunity.h"
 #include "SP/cGameNounManager.h"
@@ -54,6 +55,8 @@ using SP::cPropertyList;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cVec3;
 struct DirtyStateKey;
 struct Node00eb6280;
@@ -512,10 +515,9 @@ virtual void v6();
     virtual void SendMsg_20();      // 0x20
     uint32_t pad[0x25];             // +0x24..+0x97  (vptr 4 + 0x94 = 0x98)
 };
-struct cSPVector3_s00cd_5550 { float x, y, z; };
 extern unsigned char g_vt14774c4_s00cd_5550;      // 0x014774c4 element vtable
-extern "C" const cSPVector3_s00cd_5550 g_v3_169b360;  // 0x0169b360
-extern "C" const cSPVector3_s00cd_5550 g_v3_169b36c;  // 0x0169b36c
+extern "C" const RwVector3 g_v3_169b360;  // 0x0169b360
+extern "C" const RwVector3 g_v3_169b36c;  // 0x0169b36c
 void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d);  // 0x00571db0
 void* PropertyManager();                             // 0x0067de30
 void* GonzagoModelWorld();                           // 0x00b3d520
@@ -549,7 +551,7 @@ public:
     bool Serialize(Stream* s);                          // 0x00692900
 };
 void* FUN_00ac79d0(void* self);                      // 0x00ac79d0
-void  SP_NormalizedSafe(cSPVector3_s00cd_5550* out, const cSPVector3_s00cd_5550* in); // 0x00449c20
+void  SP_NormalizedSafe(RwVector3* out, const RwVector3* in); // 0x00449c20
 void* SP_QuaternionToMatrix(void* out, const void* q); // 0x004a9b40
 void* SP_EffectsManager();                           // 0x0067ddd0
 struct cHintMgr;
@@ -677,7 +679,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual cSPVector3_s00cd_5550* GetPos();            // +0x2c
+    virtual RwVector3* GetPos();            // +0x2c
     virtual float*      GetQuat();           // +0x30
 };
 struct LeaderObj { unsigned char mPad00[0xc0]; LeaderSub mSub; };   // sub-object at +0xc0
@@ -699,7 +701,7 @@ virtual void v28();
 virtual void v2c();
 virtual void v30();
 virtual void v34();
-    virtual void Apply(cSPVector3_s00cd_5550* v);       // +0x38
+    virtual void Apply(RwVector3* v);       // +0x38
 };
 struct FxObj {
     unsigned char mPad00[0x34];
@@ -855,11 +857,6 @@ struct cTribeModeStrategy_s00cd75f0 {
 
 // ---- items of slice s00cd8e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vector3_s00cd_8e70 {
-    float x, y, z;
-    Vector3_s00cd_8e70() {}
-    Vector3_s00cd_8e70(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
 }
 namespace SP {
 struct cSPCreatureBase_s00cd_8e70;
@@ -1238,7 +1235,7 @@ struct COps {
     void* FUN_00b21340(void*, void*, void*, void*, void*); // 0x00b21340 GetGameDataVector
     void  FUN_00676e90(u32, u32);                  // 0x00676e90 AutoTest
     void  FUN_00b48770(u32);                       // 0x00b48770
-    f32   FUN_00e3f7a0();                          // 0x00e3f7a0
+    f32   FUN_00e3f7a0(u32 key);                   // 0x00e3f7a0 (ret 4)
     f32   FUN_00d05a20(void*, void*, void*);       // 0x00d05a20 CalculateRelationshipAbsolute
     void  FUN_00ad7a30(void*, void*);              // 0x00ad7a30 cActionTarget ctor
     void  FUN_00ad7ad0();                          // 0x00ad7ad0 cActionTarget dtor
@@ -1261,6 +1258,7 @@ void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
 void  __cdecl FUN_00cd9660(void*);                  // 0x00cd9660
 void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0 RelationshipManager
 s32   __cdecl FUN_00ac8fa0(u32, u32, u32);          // 0x00ac8fa0
+extern u32 DAT_01581288;   // 0x01581288
 void  __cdecl FUN_00567e70(u32*, void*);            // 0x00567e70
 void* __cdecl FUN_011e0744(void*, const void*, u32); // 0x011e0744 memcpy
 void  __cdecl FUN_00cd7010(void*);                  // 0x00cd7010
@@ -1270,7 +1268,6 @@ void  __cdecl FUN_00cd6710(void*, void*, void*);    // 0x00cd6710
 void  __cdecl FUN_00cd6030(void*, void*);           // 0x00cd6030 eastl::wstring::assign
 void  __cdecl FUN_00cd7d60(void*, u32, void*);      // 0x00cd7d60 uninitialized_fill_n
 f32   __cdecl FUN_00cdb8b0();                       // 0x00cdb8b0
-void* __cdecl FUN_00b3d410(u32);                    // 0x00b3d410
 extern f32 g_k13f26dc;   // 0x013f26dc  ( 1/3)
 extern f32 gF_0140d0cc;   // 0x0140d0cc  (-1/3)
 extern f32 gF_013eb1bc;   // 0x013eb1bc  (-1.0)
@@ -3389,24 +3386,18 @@ static void* VC1R(void* p, int slot, int a)               { return ((void* (__th
 extern float g_DropFoodAmount_0158133c;
 extern const float kFoodEpsilon_01477434;
 extern const float kAnimBlend_01486110;
-struct Vector3_s00cd_bb10 {
-    float x, y, z;
-    Vector3_s00cd_bb10() {}
-    Vector3_s00cd_bb10(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3_s00cd_bb10(const Vector3_s00cd_bb10& o) : x(o.x), y(o.y), z(o.z) {}
-};
-inline Vector3_s00cd_bb10 operator-(const Vector3_s00cd_bb10& a, const Vector3_s00cd_bb10& b) { return Vector3_s00cd_bb10(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 struct Matrix3_s00cd_bb10 { float m[9]; };
-Vector3_s00cd_bb10* normalized_safe(Vector3_s00cd_bb10* out, const Vector3_s00cd_bb10& v);
-Matrix3_s00cd_bb10 Matrix3FromFacingAndUp(const Vector3_s00cd_bb10& facing, const Vector3_s00cd_bb10& up);
+cSPVector3* normalized_safe(cSPVector3* out, const cSPVector3& v);
+Matrix3_s00cd_bb10 Matrix3FromFacingAndUp(const cSPVector3& facing, const cSPVector3& up);
 struct XformMsg_s00cd_bb10 {
     uint16_t flags;
     uint16_t count;
-    Vector3_s00cd_bb10  pos;
+    cSPVector3  pos;
     float    scale;
     Matrix3_s00cd_bb10  rot;
     XformMsg_s00cd_bb10();
-    void SetPosition_00571d40(const Vector3_s00cd_bb10& v);
+    void SetPosition_00571d40(const cSPVector3& v);
     void SetRotation(const Matrix3_s00cd_bb10& m) { rot = m; flags |= 2; ++count; }
     void SetScale(float s)             { scale = s; ++count; }
 };
@@ -3423,7 +3414,7 @@ struct Variant {
 struct ResourceKey { uint32_t instance, type, group; };
 struct cGameObject {
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
-    virtual const Vector3_s00cd_bb10& GetPosition();                                   // +0x2c
+    virtual const cSPVector3& GetPosition();                                   // +0x2c
     virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20(); virtual void _v21();
     virtual void _v22(); virtual void _v23(); virtual void _v24(); virtual void _v25(); virtual void _v26(); virtual void _v27(); virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31();
     virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35(); virtual void _v36(); virtual void _v37(); virtual void _v38(); virtual void _v39(); virtual void _v40(); virtual void _v41();
@@ -3506,7 +3497,7 @@ struct cTribe_s00cd_bb10 {
     virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
     virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20();
     virtual void _v21(); virtual void _v22(); virtual void _v23(); virtual void _v24();
-    virtual const Vector3_s00cd_bb10& GetPosition();                                    // +0x64
+    virtual const cSPVector3& GetPosition();                                    // +0x64
     virtual void _v26(); virtual void _v27(); virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31(); virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35();
     virtual void _v36();
     virtual uint32_t GetSelectedThing();                                     // +0x94
@@ -3681,9 +3672,9 @@ struct cAchievementsController {
     void AutoTest(uint32_t id, uint32_t value);                              // 0x00676e90
 };
 cAchievementsController* AchievementsController_s00cd_bb10();                           // 0x00675250
-struct cTribeCamera { void PlayIntro_00cd52e0(int kind, Vector3_s00cd_bb10 pos); };
+struct cTribeCamera { void PlayIntro_00cd52e0(int kind, cSPVector3 pos); };
 extern cTribeCamera* g_TribeCamera_0169b2c8;
-extern Vector3_s00cd_bb10 g_TribeCameraPos_0169b2cc;
+extern cSPVector3 g_TribeCameraPos_0169b2cc;
 struct cTribePlanner_s00cd_bb10 {
     void f_00cc8aa0(int);
     void f_00cc93b0(int);
@@ -5623,7 +5614,7 @@ int cTribeModeStrategy::F_cd5750()
 }
 
 // @ 0x00cd5810
-void* SP_FindClosest(const TribeVec* v, const cSPVector3_s00cd_5550* pos, TribePred pred)
+void* SP_FindClosest(const TribeVec* v, const RwVector3* pos, TribePred pred)
 {
     void* pBest = 0;
     float fBest = 3.402823466e38f;
@@ -5633,7 +5624,7 @@ void* SP_FindClosest(const TribeVec* v, const cSPVector3_s00cd_5550* pos, TribeP
         void* pNoun = *(void**)pCur;
         if (pred(pNoun)) {
             void* sub = (unsigned char*)pNoun + 0x120;
-            cSPVector3_s00cd_5550* pNounPos = ((cSPVector3_s00cd_5550* (__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
+            RwVector3* pNounPos = ((RwVector3* (__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
             float fY = pNounPos->y - pos->y;
             float fX = pNounPos->x - pos->x;
             float fZ = pNounPos->z - pos->z;
@@ -5753,7 +5744,7 @@ void FUN_00cd5b80()
     if (!leader)
         return;
     LeaderSub* leaderSub = &((LeaderObj*)leader)->mSub;
-    cSPVector3_s00cd_5550 pos = *leaderSub->GetPos();
+    RwVector3 pos = *leaderSub->GetPos();
     float* qp = leaderSub->GetQuat();
     float q[4];
     q[0] = qp[0]; q[1] = qp[1]; q[2] = qp[2]; q[3] = qp[3];
@@ -5776,7 +5767,7 @@ void FUN_00cd5b80()
             if (obj) {
                 float ox = tbl[-1];
                 float oy = tbl[0];
-                cSPVector3_s00cd_5550 v;
+                RwVector3 v;
                 v.x = oy * (v2[0] * scale) + (ox * (v1[0] * scale) + pos.x);
                 v.y = oy * (v2[1] * scale) + (ox * (v1[1] * scale) + pos.y);
                 v.z = oy * (v2[2] * scale) + (ox * (v1[2] * scale) + pos.z);
@@ -6045,7 +6036,7 @@ void cTribeModeStrategy::F_cd6390(unsigned char enable)
     float qw = q[0x14 / 4];
     unsigned char* tmp = (unsigned char*)base;   // keep base live
     (void)tmp;
-    cSPVector3_s00cd_5550 in, out;
+    RwVector3 in, out;
     in.x = px; in.y = py; in.z = pz;
     in.z = qw;
     SP_NormalizedSafe(&out, &in);
@@ -6704,7 +6695,7 @@ void __fastcall FUN_00cd8e70(cTribeModeStrategy_s00cd_8e70* self)
     {
         void* pos = ((void* (__thiscall*)(cTribe_s00cd_8e70*))
             ((void**)tribe->mpVtable)[0x4c / 4])(tribe);
-        Vector3_s00cd_8e70* v = ((Vector3_s00cd_8e70* (__thiscall*)(void*))
+        cSPVector3* v = ((cSPVector3* (__thiscall*)(void*))
             (*(void***)*(void**)pos)[0]) (pos);
         (void)v;
     }
@@ -6842,16 +6833,75 @@ void Vec16::InsertOne(Elem16_s00cd_8e70* pos, Elem16_s00cd_8e70* v)
 }
 }  // namespace SP
 
-// @ 0x00cd9660
 namespace SP {
-void __fastcall FUN_00cd9660(int arg1)
+// Views for 0x00cd9660: the strategy keeps a set of member kinds it has announced (a uint32 -> int
+// hash_map at +0xa8), and the tribe hands out its members through slot 0xbc.
+struct SeenMember {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual int GetKind();                                                    // +0x58
+};
+struct SeenMemberList { SeenMember** mpBegin; SeenMember** mpEnd; };
+struct SeenOwner {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual void vb4(); virtual void vb8();
+    virtual SeenMemberList* GetMembers();                              // +0xbc
+};
+struct SeenTribe { unsigned char IsHerbivore(); };                     // 0x00c8e850
+struct SeenNode { uint32_t mKey; int mValue; SeenNode* mpNext; };
+struct SeenIter {
+    SeenNode* mpNode;
+    SeenNode** mpBucket;
+    SeenIter(SeenNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    bool operator==(const SeenIter& x) const { return mpNode == x.mpNode; }
+};
+struct SeenMap {
+    void* mpPolicy;
+    SeenNode** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    SeenIter find(const uint32_t& key);                               // 0x00645ed0
+    int& operator_index(const uint32_t& key);                                 // 0x00b54750
+    SeenIter end() { return SeenIter(mpBucketArray + mnBucketCount); }
+};
+struct SeenStrategy { char mPad[0xa8]; SeenMap mSeen; };
+struct SeenFeedback { void Post(unsigned int key, int arg); };        // 0x00e19350
+SeenFeedback* __cdecl SeenFeedback_cd9660_Get();                     // 0x00b3d3f0
+void FUN_00cd7100(int relationship);
+
+// @ 0x00cd9660
+// Announces each kind of tribe member the first time it is seen (herbivores only once the tribe is
+// herbivorous) and remembers it.
+void FUN_00cd9660(SeenOwner* owner)
 {
-    cTribe_s00cd_8e70* tribe = NounManager_s00cd_8e70()->GetPlayerTribe();
-    cTribeModeStrategy_s00cd_8e70* self = gpTribeModeStrategy;
-    TribeSub* sub = &self->mSub;
-    (void)sub;
-    if (arg1 == 0) return;
-    if (!FUN_0064f350(0x01581288, 0x1ccfdbe6, 0)) return;
+    SeenTribe* tribe = (SeenTribe*)NounManager_s00cd_8e70()->GetPlayerTribe();
+    SeenMap& seen = ((SeenStrategy*)gpTribeModeStrategy)->mSeen;
+    if (owner && GetTribeProperty(gPropertyList, 0x1ccfdbe6, 0)) {
+        SeenMemberList* members = owner->GetMembers();
+        const unsigned int count = members->mpEnd - members->mpBegin;
+        for (unsigned int i = 0; i < count; ++i) {
+            const int kind = members->mpBegin[i]->GetKind();
+            const SeenIter itEnd = seen.end();
+            if (seen.find(kind) == itEnd) {
+                if (kind != 7 || tribe->IsHerbivore()) {
+                    FUN_00cd7100(kind);
+                    SeenFeedback_cd9660_Get()->Post(0x6722bd6, kind);
+                    seen.operator_index(kind) = 1;
+                }
+            }
+        }
+    }
 }
 }  // namespace SP
 
@@ -7156,26 +7206,43 @@ void cVec16::FUN_00cdafb0(Rec16* src)
 }
 
 // @ 0x00cdb000
+static inline void PushBack_cdb000(cVec16* v, const Rec16& src)
+{
+    Rec16* end = v->mpEnd;
+    if (end < v->mpCap) {
+        v->mpEnd = end + 1;
+        if (end != 0) {
+            end->mpVtbl = (void*)g_14774c4;
+            end->mU_04 = src.mU_04;
+            end->mpObj = src.mpObj;
+            if (src.mpObj != 0)
+                ((void (__thiscall*)(void*))VT(src.mpObj)[0])(src.mpObj);
+            end->mB_0c = src.mB_0c;
+        }
+    } else {
+        v->FUN_00cd9490(end, (Rec16*)&src);
+    }
+}
 void __cdecl FUN_00cdb000(SP::cIObjectDatabaseIStream* a1, void* a2)
 {
     cVec16* v = (cVec16*)a2;
     v->FUN_00cd9440(v->mpBegin, v->mpEnd);
 
-    int32_t count = 0;
+    uint32_t count = 0;
     EA::ResourceMan::Record* reader = a1->GetRecord();
     EA::IO::IStream* stream = reader->GetStream();
-    EA::IO::ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32(stream, (int32_t*)&count, 1, 0);
     v->FUN_00cd7c70(count);
 
-    for (s32 i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < count; i++) {
         Rec16 tmp;
-        tmp.mpVtbl = (void*)0x14774c4;
-        tmp.mU_04 = 0;
+        tmp.mpVtbl = (void*)g_14774c4;
         tmp.mpObj = 0;
+        tmp.mU_04 = 0;
         tmp.mB_0c = 0;
-        (*(void (__thiscall**)(void*))0x14774cc)(&tmp);
-        v->FUN_00cdafb0(&tmp);
-        tmp.mpVtbl = (void*)0x14774c4;
+        (*(void (__thiscall**)(void*, SP::cIObjectDatabaseIStream*))(g_14774c4 + 8))(&tmp, a1);
+        PushBack_cdb000(v, tmp);
+        tmp.mpVtbl = (void*)g_14774c4;
         if (tmp.mpObj != 0)
             ((void (__thiscall*)(void*))VT(tmp.mpObj)[1])(tmp.mpObj);
     }
@@ -7355,60 +7422,49 @@ void cVec14::FUN_00cdb6a0(cSPVector3_s00cd_ab10* pos, u32 count, cSPVector3_s00c
     }
 }
 
+// the id is a by-value parameter: retail builds it in its own slot and passes its address
+static inline bool CheckId_00cdb8b0(void* planet, u32 id) { return MOPS(planet)->FUN_00c744e0(&id) != 0; }
+
 // @ 0x00cdb8b0
 f32 __cdecl FUN_00cdb8b0()
 {
-    void* rm = SP_RelationshipManager();
-    f32 lo = *(f32*)((u8*)rm + 0x10);
-    rm = SP_RelationshipManager();
-    f32 hi = *(f32*)((u8*)rm + 0x1c);
+    f32 lo = *(f32*)((u8*)SP_RelationshipManager() + 0x10);
+    f32 hi = *(f32*)((u8*)SP_RelationshipManager() + 0x1c);
 
     void* planet = FUN_01021260();
     f32 sum = 0.0f;
     if (planet != 0) {
-        s32 total = FUN_00ac8fa0(0x01581288, 0xc9ce093a, 5);
-        void* noun = SP::NounManager();
-        void* tribe = MOPS(noun)->FUN_00bfc5f0();
-        noun = SP::NounManager();
-        PtrVec* vec = (PtrVec*)MOPS(noun)->FUN_00b21340((void*)0x00cd7d10,
-                                                         (void*)0x00d3d420,
-                                                         (void*)0x00accbb0,
-                                                         (void*)0x00b1e500,
-                                                         (void*)0x018c6d19);
-        void** end = vec->mpEnd;
-        for (void** p = vec->mpBegin; p != end; p++) {
+        u32 total = FUN_00ac8fa0(DAT_01581288, 0xc9ce093a, 5);
+        sum = 0.0f;
+        void* tribe = MOPS(SP::NounManager())->FUN_00bfc5f0();
+        void* nouns = SP::NounManager();
+        PtrVec* vec = (PtrVec*)MOPS(nouns)->FUN_00b21340((void*)FUN_00cd7d10,
+                                                         (void*)FUN_00d3d420,
+                                                         (void*)FUN_00accbb0,
+                                                         (void*)FUN_00b1e500,
+                                                         (void*)DAT_018c6d19);
+        PtrVec2* v = (PtrVec2*)&vec->mpBegin;
+        for (void** p = v->mBegin, **end = v->mEnd; p != end; p++) {
             void* other = (void*)*p;
             if (other != tribe) {
-                u32 id = 0;
-                if (MOPS(other)->FUN_00c744e0(&id)) {
-                    void* a = ((void* (__thiscall*)(void*))VT(tribe)[0x4c / 4])(tribe);
-                    void* b = ((void* (__thiscall*)(void*))VT(other)[0x4c / 4])(other);
-                    f32 rel = MOPS(SP_RelationshipManager())->FUN_00d05a20(a, b, 0);
-                    if (rel < lo)
-                        rel = lo;
-                    if (rel > hi)
-                        rel = hi;
-                    sum += rel;
+                if (CheckId_00cdb8b0(planet, (u32)((void* (__thiscall*)(void*))VT(other)[0x4c / 4])(other))) {
+                    f32 rel = MOPS(SP_RelationshipManager())->FUN_00d05a20(
+                        ((void* (__thiscall*)(void*))VT(other)[0x4c / 4])(other),
+                        ((void* (__thiscall*)(void*))VT(tribe)[0x4c / 4])(tribe), 0);
+                    sum += SseClamp(rel, lo, hi);
                 }
             }
         }
-        f32 denom = (f32)(u32)total;
-        if (total < 0)
-            denom += 4294967296.0f;
-        sum = -sum / (denom * hi);
+        f32 neg = -sum;
+        sum = neg / ((f32)total * hi);
     }
 
-    void* g = FUN_00b3d410(0);
-    if (g != 0) {
-        void* gm = FUN_00b3d410(0xad56080c);
-        sum += MOPS(gm)->FUN_00e3f7a0();
-    }
+    if (FUN_00b3d410() != 0)
+        sum += MOPS(FUN_00b3d410())->FUN_00e3f7a0(0xad56080c);
 
-    if (sum < gF_013eb1bc)
-        sum = gF_013eb1bc;
-    if (sum > DAT_01485720)
-        sum = DAT_01485720;
-    return sum;
+    f32 mn = gF_013eb1bc;
+    f32 mx = DAT_01485720;
+    return SseClamp(sum, mn, mx);
 }
 
 // @ 0x00cdba50
@@ -7640,11 +7696,11 @@ bool SP::cTribeModeStrategy_s00cd_bb10::HandleUIMessage(void* window, const UTFW
         if (effects->CreateVisualEffect(0xdb6f2233, 0, effect.AsPPTypeParam())) {
             XformMsg_s00cd_bb10 xf;
             xf.SetPosition_00571d40(hut->GetPosition());
-            Vector3_s00cd_bb10 up;
+            cSPVector3 up;
             normalized_safe(&up, hut->GetPosition());
-            const Vector3_s00cd_bb10& hutPos = hut->GetPosition();
-            const Vector3_s00cd_bb10& tribePos = tribe->GetPosition();
-            Vector3_s00cd_bb10 facing;
+            const cSPVector3& hutPos = hut->GetPosition();
+            const cSPVector3& tribePos = tribe->GetPosition();
+            cSPVector3 facing;
             normalized_safe(&facing, tribePos - hutPos);
             xf.SetRotation(Matrix3FromFacingAndUp(facing, up));
             xf.SetScale(1.0f);

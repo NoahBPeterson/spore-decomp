@@ -88,10 +88,10 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?GetB@Block2@@QAEHXZ  00451210  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetF@Block2@@QAEXPAXE@Z  00451240  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetRef@Block2@@QAEXPAURCObj@@@Z  00451280  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
-../src/game/SPBake/SPEditorBlock.cpp  ?GetVec14@Block2@@QAEPAUVec3_s0045_0f70@@PAU2@@Z  004512e0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
-../src/game/SPBake/SPEditorBlock.cpp  ?SetPreviousPosition@Block2@@QAEXUVec3_s0045_0f70@@@Z  00451330  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetVec14@Block2@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@@Z  004512e0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?SetPreviousPosition@Block2@@QAEXV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00451330  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?ResetVec194@Block2@@QAEXXZ  00451360  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
-../src/game/SPBake/SPEditorBlock.cpp  ?GetVec194@Block2@@QAEPAUVec3_s0045_0f70@@PAU2@@Z  004513a0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetVec194@Block2@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@@Z  004513a0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetPtr188@Block2@@QAEXPAX@Z  00451e20  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetSub38@Block2@@QAEXPAX@Z  00451e50  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?GetSub38@Block2@@QAEPAXXZ  00451e90  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

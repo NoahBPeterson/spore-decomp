@@ -173,6 +173,8 @@ struct PlannerGroupVector {                         // eastl::vector<PlannerGrou
     void                FUN_00ce5e90(PlannerGroup* pPos, PlannerGroup* pValue);
     void                FUN_00ce5ff0();
     PlannerGroup*       FUN_00ce6040(PlannerGroup* pPos, PlannerGroup* pValue);
+    void                erase(PlannerGroup* pFirst, PlannerGroup* pLast);           // 0x00ce5bf0
+    void                resize(uint32_t nCount);                                    // 0x00ce60c0
 };
 
 struct PlannerStepVector {                          // eastl::vector<cTribePlanData>
@@ -184,6 +186,8 @@ struct PlannerStepVector {                          // eastl::vector<cTribePlanD
     void FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, const PlannerStepData* pValue);
     void FUN_00ce5a80();
     void FUN_00ce5b30(uint32_t nCount);
+    void DoDestroyValues(PlannerStepData* pFirst, PlannerStepData* pLast);   // 0x00ce0e00
+    void CopyConstruct(const PlannerStepVector* pSource);                     // 0x00ce4c40
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -836,4 +840,87 @@ void FUN_00ce58a0(void* pVector)
     PlannerStepVector* pVec = (PlannerStepVector*)pVector;
     if (pVec->mpBegin)
         operator_delete_array(pVec->mpBegin);
+}
+
+// ---------------------------------------------------------------------------------------------
+// 0x00ce60c0 -- eastl::vector<PlannerGroup>::resize(n)
+// ---------------------------------------------------------------------------------------------
+// @ 0x00ce60c0
+void PlannerGroupVector::resize(uint32_t nCount)
+{
+    if (nCount > (uint32_t)(mpEnd - mpBegin)) {
+        PlannerGroup value;
+        value.mPlanType = 0;
+        value.mpStepsBegin = 0;
+        value.mpStepsEnd = 0;
+        value.mpStepsCapacity = 0;
+        FUN_00ce5c40(mpEnd, nCount - (uint32_t)(mpEnd - mpBegin), &value);
+        PlannerStepVector* pSteps = (PlannerStepVector*)&value.mpStepsBegin;
+        PlannerStepData* pStepsBegin = pSteps->mpBegin;
+        pSteps->DoDestroyValues(pStepsBegin, pSteps->mpEnd);
+        if (pStepsBegin && ((int32_t*)pStepsBegin)[-1] != 0)
+            operator_delete_array(pStepsBegin);
+    } else {
+        erase(mpBegin + nCount, mpEnd);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// 0x00ce6170 -- eastl::vector_map<uint32_t, eastl::vector<cTribePlanData> >::operator[](key)
+// ---------------------------------------------------------------------------------------------
+struct PlannerGroupLess { uint8_t mDummy; };
+PlannerGroup* LowerBoundGroup(PlannerGroup* pFirst, PlannerGroup* pLast, const uint32_t& key,
+                              PlannerGroupLess compare);                                  // 0x00612db0
+
+struct PlannerStepVectorValue : PlannerStepVector {
+    uint32_t mAllocator[2];                         // +0x0c
+};
+struct PlannerGroupMap : PlannerGroupVector {       // eastl::vector_map: the sorted group vector
+    uint32_t         mAllocator[2];                 // +0x0c
+    PlannerGroupLess mCompare;                      // +0x14
+
+    PlannerStepVector& operator[](const uint32_t& key);
+    inline PlannerGroup* insert(PlannerGroup* it, const struct PlannerGroupPair& value);
+};
+struct PlannerGroupPair {                           // value_type(key, mapped_type())
+    uint32_t               first;
+    PlannerStepVectorValue second;
+};
+
+// insert(hint, value): the hint picks the side of the sorted vector the slot is searched on
+inline PlannerGroup* PlannerGroupMap::insert(PlannerGroup* it, const PlannerGroupPair& value)
+{
+    PlannerGroup* pEnd = mpEnd;
+    const uint32_t k = value.first;
+    if (it != pEnd && k < it->mPlanType)
+        it = LowerBoundGroup(mpBegin, it, value.first, mCompare);
+    else
+        it = LowerBoundGroup(it, pEnd, value.first, mCompare);
+    if (it == pEnd || k < it->mPlanType)
+        it = FUN_00ce6040(it, (PlannerGroup*)&value);
+    return it;
+}
+
+// @ 0x00ce6170 ??APlannerGroupMap@@QAEAAUPlannerStepVector@@ABI@Z
+PlannerStepVector& PlannerGroupMap::operator[](const uint32_t& key)
+{
+    PlannerGroup* pEnd = mpEnd;
+    PlannerGroup* it = LowerBoundGroup(mpBegin, pEnd, key, mCompare);
+    if (it == pEnd || key < it->mPlanType) {
+        PlannerStepVectorValue empty;
+        empty.mpBegin = 0;
+        empty.mpEnd = 0;
+        empty.mpCapacity = 0;
+        PlannerGroupPair value;
+        value.first = key;
+        value.second.CopyConstruct(&empty);
+        it = insert(it, value);
+        PlannerStepData* pSteps = value.second.mpBegin;
+        value.second.DoDestroyValues(pSteps, value.second.mpEnd);
+        if (pSteps && ((int32_t*)pSteps)[-1] != 0)
+            operator_delete_array(pSteps);
+        // the mapped_type() temporary is still empty: its destroy range is [0, 0) and nothing is freed
+        empty.DoDestroyValues(0, 0);
+    }
+    return *(PlannerStepVector*)&it->mpStepsBegin;
 }

@@ -41,6 +41,7 @@ using SP::cSPUIEventLog;
 #include "SP/cTerrainEditor.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cGameTimeManager.h"
+#include "cSPVector3.h"
 using SP::cCivilization;
 struct cTribeList;
 namespace SP { class cIObjectDatabaseOStream; }
@@ -1332,11 +1333,6 @@ extern "C" void EA_IO_WriteUint32(void* dst, const void* src, int n, int flag); 
 extern "C" void FUN_00ff9390();                                                   // 0x00ff9390
 extern "C" void EA_IO_ReadInt32(void* dst, void* src, int n, int flag);           // 0x0093a780
 extern "C" void FUN_00f924e0(float v);              // 0x00f924e0
-struct Vector3_s0100_21a0 {
-    float x, y, z;
-    Vector3_s0100_21a0() {}
-    Vector3_s0100_21a0(const Vector3_s0100_21a0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Star {
     char pad[0x28];
     int kind;
@@ -1348,7 +1344,7 @@ struct StarVec {
     int size() const { return end - begin; }
 };
 struct Civ {
-    Vector3_s0100_21a0* GetPos();                 // 0x005c65e0
+    cSPVector3* GetPos();                 // 0x005c65e0
     int GetAvatar();                   // 0x00b1fdb0
     int FUN_00bb9ae0();                // 0x00bb9ae0
     StarVec* FUN_00bba790();           // 0x00bba790
@@ -1365,7 +1361,7 @@ struct IObj3 { virtual void s0(); virtual void s1(); virtual void s2(); virtual 
 struct B3d470 {
     char pad[0x34];
     IObj3* f34;
-    void FUN_01036940(Vector3_s0100_21a0 v);               // 0x01036940
+    void FUN_01036940(cSPVector3 v);               // 0x01036940
 };
 extern "C" NounMgr_s0100_21a0* FUN_00b3d300_s0100_21a0();
 extern "C" B3d470* FUN_00b3d470_s0100_21a0();
@@ -4342,24 +4338,33 @@ extern "C" UFOElem* TCopyForward(UFOElem* first, UFOElem* last, UFOElem* dst) th
     }
     return d;}
 
+static inline void UFOAssign_1008850(UFOElem* d, const UFOElem* s)
+{
+    d->mpLink0c = s->mpLink0c;
+    d->mpLink10 = s->mpLink10;
+}
+// eastl::copy
+static inline UFOElem* UFOCopy_1008850(const UFOElem* first, const UFOElem* last, UFOElem* result)
+{
+    for (; first != last; ++result, ++first)
+        UFOAssign_1008850(result, first);
+    return result;
+}
+// eastl::destruct
+static inline void UFODestruct_1008850(UFOElem* first, UFOElem* last)
+{
+    for (; first < last; ++first)
+        first->Destroy(0);
+}
 // @ 0x01008850
 UFOElem* UFOArray::erase(UFOElem* first, UFOElem* last)
 {
-    UFOElem* dst = first;
-    if (last != this->mpEnd) {
-        UFOElem* src = last;
-        do {
-            dst->mpLink0c = src->mpLink0c;
-            dst->mpLink10 = src->mpLink10;
-            ++src;
-            ++dst;
-        } while (src != this->mpEnd);
-    }
-    for (UFOElem* p = dst; p < this->mpEnd; ++p)
-        p->Destroy(0);
-    this->mpEnd += last - first;
+    UFOElem* const position = UFOCopy_1008850(last, mpEnd, first);
+    UFODestruct_1008850(position, mpEnd);
+    mpEnd -= (last - first);
     return first;
 }
+
 
 // @ 0x010088e0
 UFOElem* TCopyBackward(UFOElem* first, UFOElem* last, UFOElem* dst)

@@ -36,4 +36,5 @@
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?CalculateVisibleArea@WinTreeView@UTFWinControls@EA@@QAEXXZ  0098fbe0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?OnRebuild@WinTreeView@UTFWinControls@EA@@QAE_NPAVRenderContext@UTFWin@3@@Z  00990a90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?CreateRenderables@TreeExpanderDrawable@UTFWinControls@EA@@QAEXPAVRenderContext@UTFWin@3@PBV?$RectT@M@3@PBI@Z  009900b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?Read@TreeNodeListMarshaller@UTFWinControls@EA@@SA_NPAUSerItem@UTFWin@3@PBU453@PBUSerPropertyInfo@53@PAVISerializer@53@@Z  00991710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?GetSelection@IWinTreeView@UTFWinControls@EA@@QAEHPAPAVTreeNode@23@I@Z  009913d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

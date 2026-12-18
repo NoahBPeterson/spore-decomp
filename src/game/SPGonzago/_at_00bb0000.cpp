@@ -609,42 +609,39 @@ void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int pa
     FUN_00d52cb0(first, param_2, hole, param_5, (void*)cmp);
 }
 
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4) that convert to the
+// compare function's argument type, so the elements convert at the call
+struct HeapObj_00bbd1f0 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00bbd1f0 {
+    HeapObj_00bbd1f0* mpObject;
+    HeapRef_00bbd1f0(const HeapRef_00bbd1f0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00bbd1f0() { if (mpObject) mpObject->Release(); }
+    operator void*() const { return (void*)mpObject; }
+    HeapRef_00bbd1f0& operator=(const HeapRef_00bbd1f0& x) { return operator=(x.mpObject); }
+    HeapRef_00bbd1f0& operator=(HeapObj_00bbd1f0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00bbd1f0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+typedef bool (*HeapCmp_00bbd1f0)(void*, void*);
 // @ 0x00bbd1f0
-void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, CmpFn cmp)
+void __cdecl FUN_00bbd1f0(HeapRef_00bbd1f0* first, int topPosition, int position, HeapRef_00bbd1f0 value, HeapCmp_00bbd1f0 compare)
 {
-    int iVar3;
-    while ((iVar3 = param_3, param_2 < iVar3)) {
-        param_3 = (iVar3 - 1) >> 1;
-        if (!((bool(__cdecl*)(int, void*))cmp)(arr[param_3], param_4)) {
-            break;
-        }
-        int* piVar1 = (int*)arr[iVar3];
-        int* piVar2 = (int*)arr[param_3];
-        if (piVar2 != piVar1) {
-            if (piVar2 != 0) {
-                ((void(__thiscall*)(void*))VF(piVar2, 0))(piVar2);
-            }
-            arr[iVar3] = (int)piVar2;
-            if (piVar1 != 0) {
-                ((void(__thiscall*)(void*))VF(piVar1, 4))(piVar1);
-            }
-        }
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    int* piVar1b = (int*)arr[iVar3];
-    void* p4 = param_4;
-    if (p4 != piVar1b) {
-        if (p4 != 0) {
-            ((void(__thiscall*)(void*))VF(p4, 0))(p4);
-        }
-        arr[iVar3] = (int)p4;
-        if (piVar1b != 0) {
-            ((void(__thiscall*)(void*))VF(piVar1b, 4))(piVar1b);
-        }
-    }
-    if (p4 != 0) {
-        ((void(__thiscall*)(void*))VF(p4, 4))(p4);
-    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00bbd6c0
 void __stdcall FUN_00bbd6c0(int* param_1)
@@ -1123,38 +1120,41 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
 }
 
 // @ 0x00bbe740
+struct CityVec_bbe740 {                       // eastl::vector<cCityData*>
+    void** mpBegin; void** mpEnd; void** mpCapacity; const char* mpName; int mFlags;
+    ~CityVec_bbe740() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct PlanetRec_bbe740 {
+    int  FUN_00c70e00();                         // 0x00c70e00 (thiscall)
+    void GetCities(CityVec_bbe740* out);         // 0x00c73520 (thiscall)
+};
+struct Empire_bbe740 { void FUN_00c308e0(uint32_t a); };   // 0x00c308e0 (thiscall)
+#define P13C_bbe740(r) (*(uint32_t*)((char*)(r) + 0x13c))
 int SimSelf::FUN_00bbe740(PlanetRecord* record)
 {
     int total = 0;
     if (record == 0)
         record = GetActivePlanet();
-
-    if (FUN_00c70e00(record) == 5 && SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        void* emp = GetPlayerEmpire();
-        FUN_00c308e0(emp, (void*)record->p_13c);
-        PlanetRecord* active = GetActivePlanet();
-        if (record != active || GetUniverseContext() != 0) {
-            void* begin = 0; void* end = 0;
-            FUN_00c73520(record, &begin);
-            for (void** it = (void**)begin; it != (void**)end; ++it) {
-                void* city = *it;
-                int n = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
-                int t = ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
-                void* arg = (void*)record->p_13c;
-                TerraformingManager();
-                int mx = ((SimSelf*)arg)->FUN_00bbe5f0(arg ? record : record);
-                (void)mx;
-                if (mx < n + t) {
-                    ((ViewCity*)city)->ClampBuildings(mx, (void*)record->p_13c);
-                    total += (n + t) - mx;
-                }
+    if (((PlanetRec_bbe740*)record)->FUN_00c70e00() != 5 || SP::GetCurrentGameMode() != 0x1654c05)
+        return 0;
+    Empire_bbe740* emp = (Empire_bbe740*)GetPlayerEmpire();
+    emp->FUN_00c308e0(P13C_bbe740(record));
+    if (record != GetActivePlanet() || GetUniverseContext() != 0) {
+        CityVec_bbe740 cities;
+        ((PlanetRec_bbe740*)record)->GetCities(&cities);
+        for (void** it = cities.mpBegin; it != cities.mpEnd; ++it) {
+            void* city = *it;
+            int have = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings() +
+                       ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
+            uint32_t key = P13C_bbe740(record);
+            int mx = ((SimSelf*)TerraformingManager())->FUN_00bbe5f0((PlanetRecord*)key);
+            if (mx < have) {
+                ((ViewCity*)city)->ClampBuildings(mx, (void*)P13C_bbe740(record));
+                total += have - mx;
             }
-            if (begin != 0 && ((int*)begin)[-1] != 0)
-                operator delete[](begin);
         }
-        return total;
     }
-    return 0;
+    return total;
 }
 
 // @ 0x00bbe850
@@ -1230,40 +1230,46 @@ void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*))
     }
 }
 
+void FUN_00bbea40(RefObj2** a, int lo, int hi, int hole, RefObj2* value, bool (*cmp)(void*, void*)); // 0x00bbea40, the old view for the caller
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4) that convert to the
+// compare function's argument type, so the elements convert at the call
+struct HeapObj_00bbea40 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00bbea40 {
+    HeapObj_00bbea40* mpObject;
+    HeapRef_00bbea40(const HeapRef_00bbea40& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00bbea40() { if (mpObject) mpObject->Release(); }
+    operator void*() const { return (void*)mpObject; }
+    HeapRef_00bbea40& operator=(const HeapRef_00bbea40& x) { return operator=(x.mpObject); }
+    HeapRef_00bbea40& operator=(HeapObj_00bbea40* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00bbea40* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+typedef bool (*HeapCmp_00bbea40)(void*, void*);
+void PromoteHeap_00bbea40(HeapRef_00bbea40* first, int topPosition, int position, HeapRef_00bbea40 value, HeapCmp_00bbea40 compare); // 0x00bbd1f0
 // @ 0x00bbea40
-void FUN_00bbea40(RefObj2** a, int lo, int hi, int hole, RefObj2* value, bool (*cmp)(void*, void*))
+void FUN_00bbea40(HeapRef_00bbea40* first, int topPosition, int heapSize, int position, HeapRef_00bbea40 value, HeapCmp_00bbea40 compare)
 {
-    int i = hole;
-    for (;;) {
-        int child = i * 2 + 2;
-        if (hi <= child) break;
-        if (cmp(a[child], a[child - 1]))
-            --child;
-        RefObj2* cur = a[i];
-        RefObj2* nxt = a[child];
-        if (nxt != cur) {
-            if (nxt != 0) nxt->addRef();
-            a[i] = nxt;
-            if (cur != 0) cur->release();
-        }
-        i = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (i == hi) {
-        RefObj2* cur = a[i];
-        RefObj2* nxt = a[i - 1];
-        if (nxt != cur) {
-            if (nxt != 0) nxt->addRef();
-            a[i] = nxt;
-            if (cur != 0) cur->release();
-        }
-        ++i;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    if (value != 0)
-        value->addRef();
-    FUN_00bbd1f0(a, lo, i, value, cmp, value);
-    if (value != 0)
-        value->release();
+    PromoteHeap_00bbea40(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00bbeb20
 void FUN_00bbeb20(RefObj** a, RefObj** end, bool (*cmp)(void*, void*))
@@ -1488,7 +1494,7 @@ void FUN_00bbf1a0(RefObj2** a, RefObj2** end, bool (*cmp)(void*, void*))
         int i = ((n - 2) >> 1) + 1;
         do {
             --i;
-            ((AdjustHeapFn)FUN_00bbea40)(a, i, n, i, ((Arc*)a)[i], cmp);
+            ((AdjustHeapFn)(void (*)(RefObj2**, int, int, int, RefObj2*, bool (*)(void*, void*)))FUN_00bbea40)(a, i, n, i, ((Arc*)a)[i], cmp);
         } while (i != 0);
     }}
 
@@ -1740,22 +1746,14 @@ void insertion_sort(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cl
 // @ 0x00bbfb10
 void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
 {
-    for (; first != last; ++first) {
-        Elem12 value = *first;
-        Elem12* prev = first - 1;
-        Elem12* at   = first;
-        int* kp = ((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)prev));
-        int* kv = ((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)&value));
-        if (*kv > *kp) {
-            do {
-                *at = *prev;
-                --prev;
-                --at;
-                kp = ((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)prev));
-                kv = ((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)&value));
-            } while (*kv > *kp);
-        }
-        *at = value;
+    // eastl::insertion_sort_simple (unguarded)
+    for (Elem12* current = first; current != last; ++current) {
+        Elem12* prev = current;
+        Elem12* end = current;
+        const Elem12 temp(*current);
+        for (--prev; *(int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)&temp) > *(int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 
     while (cleanup) {

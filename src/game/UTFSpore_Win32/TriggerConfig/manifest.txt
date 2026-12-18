@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?FUN_008d4a10@@YAPADPBD@Z  008d4a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -7,6 +7,7 @@
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cModelInstance;
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
@@ -104,7 +105,6 @@ virtual void v9();
     void AddModelGroupImpostors();      // 0x00e97350
     void UpdateSelectionEffect();       // 0x00e978e0
 };
-struct cSPVector3_s00e9_72b0 { float x, y, z; };
 struct cCreatureInfo
 {
     char  mPad00[0xb0];
@@ -160,7 +160,7 @@ virtual void v10();
     virtual bool GetPropertyList(unsigned id, unsigned key, cPropertyList** out);  // +0x2c
 };
 cPropertyManager* PropertyManager();                               // 0x0067de30
-extern "C" bool GetPropertyAsVector3(const cPropertyList*, unsigned, cSPVector3_s00e9_72b0*) throw(...);  // 0x006a1110
+extern "C" bool GetPropertyAsVector3(const cPropertyList*, unsigned, Vector3*) throw(...);  // 0x006a1110
 struct cEffectFactory
 {
     virtual void v00();
@@ -191,7 +191,7 @@ virtual void v30(int);
 virtual void v34(int);
 virtual void v38(int);
     virtual void v3c(int);
-    virtual void Configure(int, const cSPVector3_s00e9_72b0*, int);           // +0x40
+    virtual void Configure(int, const Vector3*, int);           // +0x40
 };
 struct cImpostor
 {
@@ -574,10 +574,10 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
             FUN_00b7daf0(FUN_00b3d360(mpCreature));
     }
 
-    cSPVector3_s00e9_72b0 vecA = { 0.0f, 0.0f, 0.0f };
-    cSPVector3_s00e9_72b0 vecB = { 0.0f, 0.0f, 0.0f };
+    Vector3 vecA = { 0.0f, 0.0f, 0.0f };
+    Vector3 vecB = { 0.0f, 0.0f, 0.0f };
     float*     pPos = FUN_00c713e0(mpCreature);
-    cSPVector3_s00e9_72b0 pos  = { pPos[0], pPos[1], pPos[2] };
+    Vector3 pos  = { pPos[0], pPos[1], pPos[2] };
     void*      pSetup = FUN_00b3d360(pos, 0, 0, 0, 0, &vecB, &vecA);
     FUN_00b7d440(pSetup);
 
@@ -714,7 +714,7 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
 {
     cCreatureInfo* pInfo = mpCreature->mpInfo;
 
-    cSPVector3_s00e9_72b0 v0, v1, v2, v3, v4;
+    Vector3 v0, v1, v2, v3, v4;
     float c1 = *(float*)0x13f7344;
     v0.x = v0.y = v0.z = c1;
     v1.x = v1.y = v1.z = c1;
@@ -748,7 +748,7 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
     else
         id = 0x6b306eea;
 
-    cSPVector3_s00e9_72b0 sel = v0;
+    Vector3 sel = v0;
     float      g   = pInfo->m_fb4;
     if (g <= 0.2f)
         sel = v1;

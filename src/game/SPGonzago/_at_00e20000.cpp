@@ -20,6 +20,8 @@ using SP::cSPAssetData;
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
 struct cUIMissionCardPanel_s00e1_8890 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTitle(int);  // 0x00e18890
 };
@@ -967,10 +969,22 @@ public:
     virtual void v00();
     virtual void v04();
 };
+// The text window a card frame drives: 0x0082f9a0 parses its wide ArgScript description (SPUIShader.cpp has the body).
+struct CardText_e2fcb0 {
+    bool SetFromArgScript(const wchar_t* args);   // 0x0082f9a0
+};
+namespace SP { bool GetPropertyAsChar16Ptr(cPropertyList const* list, unsigned int key, wchar_t const** out); } // 0x006a1490
+// One card frame (callers: 0x00e2feb0's hash node at +4, 0x00e30f20 builds one): asset id, text, flag, property list.
+struct CardFrame_e2fcb0 {
+    uint32_t mAssetId;                  // +0x00 (property 0x689fa1b, uint32)
+    CardText_e2fcb0* mpText;            // +0x04 (AutoRefCount, assigned through 0x00b5f950)
+    bool mbFlag;                        // +0x08 (property 0x689fa1d, bool)
+    SP::cPropertyList* mpProperties;    // +0x0c (ref-counted, assigned through 0x00ac9480)
+};
 class cSPUIAssetDiscoveryCard : public IRefCounted {
 public:
     void Init();
-    void ApplyFrame(int* pData);
+    void ApplyFrame(CardFrame_e2fcb0* pFrame);
 
     cSPUILayout* mpLayout;              // 0x00
     IWindow_s00e2_f6e0* mpParentWin;               // 0x04
@@ -1585,24 +1599,16 @@ extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow) throw(
 }
 
 // @ 0x00e2fcb0
-void cSPUIAssetDiscoveryCard::ApplyFrame(int* pData)
+void cSPUIAssetDiscoveryCard::ApplyFrame(CardFrame_e2fcb0* pFrame)
 {
-    if (pData == nullptr)
-        return;
-
-    void* pValue = nullptr;
-    if (QueryProperty(pData, 0x689fa1bu, &pValue)) {
-        if (*(int16_t*)((uint8_t*)pValue + 0x12) == 10)
-            mpAssetData = (cSPAssetData*)GetPropertyAsFloat();
-    }
-    if (QueryProperty(pData, 0x689fa1du, &pValue)) {
-        if (*(int16_t*)((uint8_t*)pValue + 0x12) == 1)
-            mpTextWindow = (IWindow_s00e2_f6e0*)GetPropertyAsKeyArray();
-    }
-
-    void* pVariant = nullptr;
-    GetPropertyAsVariant(&pVariant, 0x689fa1cu);
-    ReleaseCardResource(0);
+    const EA::Variant* pValue;
+    if (pFrame->mpProperties && pFrame->mpProperties->GetProperty(0x689fa1bu, &pValue) && pValue->mTypeId == 10)
+        pFrame->mAssetId = *pValue->GetUint32();
+    if (pFrame->mpProperties && pFrame->mpProperties->GetProperty(0x689fa1du, &pValue) && pValue->mTypeId == 1)
+        pFrame->mbFlag = *pValue->GetBool();
+    const wchar_t* pText;
+    SP::GetPropertyAsChar16Ptr(pFrame->mpProperties, 0x689fa1cu, &pText);
+    pFrame->mpText->SetFromArgScript(pText);
 }
 
 // This is eastl::deque<AutoRefCount<cITransaction>, 64>::pop_front, not a manager method: retail's `this`
@@ -1711,7 +1717,7 @@ void cSPUIAssetDiscoveryManager::Init()
 // @ 0x00e2feb0
 struct AssetCardNode_e2feb0 {
     int mAssetId;                    // +0x00
-    int mFrame[4];                   // +0x04
+    CardFrame_e2fcb0 mFrame;         // +0x04
     AssetCardNode_e2feb0* mpNext;    // +0x14
 };
 struct AssetCardIter_e2feb0 { AssetCardNode_e2feb0* mpNode; AssetCardNode_e2feb0** mpBucket; };
@@ -1736,7 +1742,7 @@ bool cSPUIAssetDiscoveryManager::HandleAssetMessage(uint32_t nMessage, const voi
             AssetCardNode_e2feb0** ppBucket = it.mpBucket;
             do {
                 if (pNode->mAssetId == nAssetId)
-                    ((cSPUIAssetDiscoveryCard*)((char*)this - 8))->ApplyFrame(pNode->mFrame);
+                    ((cSPUIAssetDiscoveryCard*)((char*)this - 8))->ApplyFrame(&pNode->mFrame);
                 pNode = pNode->mpNext;
                 while (pNode == 0)
                     pNode = *++ppBucket;

@@ -12,6 +12,7 @@
 #include "SP/cViewer.h"
 #include <math.h>
 #include <new>
+#include "cSPVector3.h"
 struct Block2 {  // defined in SPBake/SPEditorBlock.cpp
     int GetA();  // 0x004511f0
 };
@@ -36,13 +37,7 @@ class Vector3Template_s005b_1e30 {
 }  // namespace rw::math::fpu
 }
 }
-struct cSPVector3_s005b_1e30 : public rw::math::fpu::Vector3Template_s005b_1e30<float, 0> {
-  typedef rw::math::fpu::Vector3Template_s005b_1e30<float, 0> base;
-  cSPVector3_s005b_1e30() {}
-  cSPVector3_s005b_1e30(float ax, float ay, float az) : base(ax, ay, az) {}
-  cSPVector3_s005b_1e30(const cSPVector3_s005b_1e30& v) { x = v.x; y = v.y; z = v.z; }
-};
-inline cSPVector3_s005b_1e30 operator+(const cSPVector3_s005b_1e30& a, const cSPVector3_s005b_1e30& b) { return cSPVector3_s005b_1e30(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 struct QuaternionBase {
   float x, y, z, w;
 };
@@ -100,7 +95,7 @@ class cSPEditorBlock_s005b_1e30 {
   char pad04[0x28 - 4];
   cSPEditorModel_s005b_1e30* mEditorModel;   // +0x28
   char pad2c[0x48 - 0x2c];
-  cSPVector3_s005b_1e30 mPosition;           // +0x48
+  cSPVector3 mPosition;           // +0x48
   char pad54[0x60 - 0x54];
   float mRot[9];                  // +0x60 (3x3, row-major)
   char pad84[0xa8 - 0x84];
@@ -108,7 +103,7 @@ class cSPEditorBlock_s005b_1e30 {
   char padCC[0x33c - 0xcc];
   cSPEditorBlock_s005b_1e30* mParent;        // +0x33c
   void SetHighlight(int color, int a, int b, int c);   // FUN_0043a5e0
-  void SetVecC(cSPVector3_s005b_1e30 v);                           // Tracker::SetVecC 0x00438270
+  void SetVecC(cSPVector3 v);                           // Tracker::SetVecC 0x00438270
 };
 }
 namespace SP {
@@ -159,7 +154,7 @@ cInputObj* GetInputObj();   // FUN_0067cab0
 }
 namespace SP {
 namespace EditorUtils {
-void RepinBlockToTorso(cSPEditorBlock_s005b_1e30* block, cSPVector3_s005b_1e30 pos, cSPMatrix3_s005b_1e30 orient, int flag);   // 0x0049fbd0
+void RepinBlockToTorso(cSPEditorBlock_s005b_1e30* block, cSPVector3 pos, cSPMatrix3_s005b_1e30 orient, int flag);   // 0x0049fbd0
 }
 }
 namespace SP {
@@ -225,14 +220,14 @@ T* remove(T* first, T* last, const T& value) {
   return first;
 }
 }
-cSPVector3_s005b_1e30 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
-void WorldToScreen(const cSPVector3_s005b_1e30* world, float* outX, float* outY);                      // FUN_004a3760
+cSPVector3 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
+void WorldToScreen(const cSPVector3* world, float* outX, float* outY);                      // FUN_004a3760
 extern "C" cSPMatrix3_s005b_1e30* Matrix3_Transposed(cSPMatrix3_s005b_1e30* out, const float* rot) throw(...);                                   // FUN_0041ded0
-cSPVector3_s005b_1e30 GetBlockVecC(SP::cSPEditorBlock_s005b_1e30* block);                                         // FUN_0049a0c0
+cSPVector3 GetBlockVecC(SP::cSPEditorBlock_s005b_1e30* block);                                         // FUN_0049a0c0
 void RemoveSymmetricPartners(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                    // FUN_004961d0
 void ClearSymmetry(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                              // FUN_004a8860
-void GetMissPlane(SP::cSPEditorBlock_s005b_1e30* block, cSPVector3_s005b_1e30 dir, cSPVector3_s005b_1e30* outPos, cSPVector3_s005b_1e30* outNormal);   // FUN_0049b8b0
-float GetAlignmentPosition(SP::cSPEditorBlock_s005b_1e30* block, void* pileList, cSPVector3_s005b_1e30 pos, cSPMatrix3_s005b_1e30 m2,
+void GetMissPlane(SP::cSPEditorBlock_s005b_1e30* block, cSPVector3 dir, cSPVector3* outPos, cSPVector3* outNormal);   // FUN_0049b8b0
+float GetAlignmentPosition(SP::cSPEditorBlock_s005b_1e30* block, void* pileList, cSPVector3 pos, cSPMatrix3_s005b_1e30 m2,
                            float* a, float* b, bool* c, int d, cSPMatrix3_s005b_1e30 m1);               // SP::EditorUtils::GetAlignmentPosition 0x00490a70
 cSPQuaternion_s005b_1e30 Lerp(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t);               // FUN_005b1cd0
 namespace SP {
@@ -255,11 +250,11 @@ class cSPEditorManipulationPinning : public cSPEditorManipulationObject_s005b_1e
   EA::AutoRefCount<cSPEditorBlock_s005b_1e30> mBumpedBlock;            // +0x20
   cSPEditorBlock_s005b_1e30* mOriginalParent;                          // +0x24
   eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock_s005b_1e30> > mPileList;   // +0x28
-  cSPVector3_s005b_1e30 mMouseOffset;                                  // +0x3c
+  cSPVector3 mMouseOffset;                                  // +0x3c
   EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> mSkin;             // +0x48
   bool mUseOffset;                                          // +0x4c
-  cSPVector3_s005b_1e30 mMouseOffset2D;                                // +0x50
-  cSPVector3_s005b_1e30 mMouseOffset3D;                                // +0x5c
+  cSPVector3 mMouseOffset2D;                                // +0x50
+  cSPVector3 mMouseOffset3D;                                // +0x5c
   float mDistanceAlongOffset;                               // +0x68
   float mTotalElapsedTime;                                  // +0x6c
   int mX;                                                   // +0x70
@@ -272,11 +267,11 @@ class cSPEditorManipulationPinning : public cSPEditorManipulationObject_s005b_1e
   cSPQuaternion_s005b_1e30 mStartOrientation;                          // +0x88
   cSPQuaternion_s005b_1e30 mGoalOrientation;                           // +0x98
   cSPQuaternion_s005b_1e30 mTargetOrientation;                         // +0xa8
-  cSPVector3_s005b_1e30 mTargetPosition;                               // +0xb8
+  cSPVector3 mTargetPosition;                               // +0xb8
   float mTotalOrientationTime;                              // +0xc4
   float mElapsedOrientationTime;                            // +0xc8
-  cSPVector3_s005b_1e30 mMissPlanePosition;                            // +0xcc
-  cSPVector3_s005b_1e30 mMissPlaneNormal;                              // +0xd8
+  cSPVector3 mMissPlanePosition;                            // +0xcc
+  cSPVector3 mMissPlaneNormal;                              // +0xd8
   bool mIsAnimatingOrientation;                             // +0xe4
   bool mDidNotStack;                                        // +0xe5
   bool mManipulateCursor;                                   // +0xe6
@@ -286,7 +281,7 @@ class cSPEditorManipulationPinning : public cSPEditorManipulationObject_s005b_1e
   cSPEditorManipulationPinning();
   ~cSPEditorManipulationPinning();
   bool OnMouseUp(int button, float x, float y, int modifiers);
-  void Init(const EA::AutoRefCount<cSPEditorBlock_s005b_1e30>& block, cSPVector3_s005b_1e30 mouseOffset,
+  void Init(const EA::AutoRefCount<cSPEditorBlock_s005b_1e30>& block, cSPVector3 mouseOffset,
             EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor);
   bool DoOnMouseDown(int button, float x, float y, int modifiers);
   void Update(float dt);
@@ -763,7 +758,7 @@ namespace SP {
 bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int modifiers)
 {
   if (mManipulateCursor && mBlock.mpObject) {
-    cSPVector3_s005b_1e30 world(
+    cSPVector3 world(
         mBlock->mPosition.x + ((mBlock->mRot[3] * mMouseOffset3D.y + mBlock->mRot[6] * mMouseOffset3D.z) +
                                mMouseOffset3D.x * mBlock->mRot[0]),
         mBlock->mPosition.y + ((mBlock->mRot[1] * mMouseOffset3D.x + mBlock->mRot[4] * mMouseOffset3D.y) +
@@ -807,7 +802,7 @@ bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int m
     cSPEditorBlock_s005b_1e30* parent = mBlock.mpObject->mParent;
     parent->SetHighlight(mParentPreviousState, 1, 0, 1);
     cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
-    b->SetVecC(*(cSPVector3_s005b_1e30*)&b->mRot[3]);
+    b->SetVecC(*(cSPVector3*)&b->mRot[3]);
   }
   EditorUtils::DeleteInvalidBlocks(mBlock.mpObject, &mPileList);
   return true;
@@ -816,7 +811,7 @@ bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int m
 
 // @ 0x005b2180
 namespace SP {
-void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<cSPEditorBlock_s005b_1e30>& block, cSPVector3_s005b_1e30 mouseOffset, EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor)
+void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<cSPEditorBlock_s005b_1e30>& block, cSPVector3 mouseOffset, EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor)
 {
   mManipulateCursor = manipulateCursor;
   mBlock = block.mpObject;
@@ -898,12 +893,12 @@ extern "C" cSPQuaternionW SlerpWrap(const cSPQuaternion_s005b_1e30& a, const cSP
 namespace SP {
 void cSPEditorManipulationPinning::Update(float dt)
 {
-  cSPVector3_s005b_1e30 origin, dir;
+  cSPVector3 origin, dir;
   ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
   cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
-  cSPVector3_s005b_1e30 pos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
-  cSPVector3_s005b_1e30 newPos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
+  cSPVector3 pos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
+  cSPVector3 newPos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
   cSPMatrix3_s005b_1e30 m(b->mTransform);
   cSPQuaternion_s005b_1e30 q = rw::math::fpu::QuaternionFromMatrix33(m, 0.0f);
   float dts = dt * 0.001f;
@@ -914,7 +909,7 @@ void cSPEditorManipulationPinning::Update(float dt)
     float dx = ((mTargetPosition.x - pos.x) * dts) * 12.0f;
     float dy = ((mTargetPosition.y - pos.y) * dts) * 12.0f;
     float dz = ((mTargetPosition.z - pos.z) * dts) * 12.0f;
-    newPos = cSPVector3_s005b_1e30(pos.x + dx, pos.y + dy, pos.z + dz);
+    newPos = cSPVector3(pos.x + dx, pos.y + dy, pos.z + dz);
   }
   if (q.x != mTargetOrientation.x || q.y != mTargetOrientation.y || q.z != mTargetOrientation.z ||
       q.w != mTargetOrientation.w) {
@@ -966,14 +961,14 @@ bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, i
     mTotalElapsedTime = 0.0f;
   }
 
-  cSPVector3_s005b_1e30 origin, dir;
+  cSPVector3 origin, dir;
   ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords((float)mX, (float)mY, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
   GetMissPlane(mBlock.mpObject, dir, &mMissPlanePosition, &mMissPlaneNormal);
   mTargetPosition = mBlock->mPosition;
   mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mTransform, 0.0f);
   mBumpedBlock = 0;
 
-  cSPVector3_s005b_1e30 pos(mBlock->mPosition);
+  cSPVector3 pos(mBlock->mPosition);
   cSPMatrix3_s005b_1e30 orientCopy(mBlock->mTransform);
   bool flag = false;
   float a, b;

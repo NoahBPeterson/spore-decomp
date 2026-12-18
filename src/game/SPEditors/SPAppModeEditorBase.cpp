@@ -449,8 +449,10 @@ namespace Audio {
 extern "C" SystemAT* __cdecl GetSystemAT() throw(...);
 }
 }
-int __cdecl ClassifyRects(eastl::bitset<128> a, eastl::bitset<128> b);    // 0x4f3b40
+extern "C" int __cdecl FUN_004f3b40(eastl::bitset<128> a, eastl::bitset<128> b);    // 0x4f3b40
+#define ClassifyRects FUN_004f3b40
 extern "C" uint32_t __cdecl FUN_004f3c40(int r) throw(...);           // 0x4f3c40
+#define GetValidityHintID FUN_004f3c40
 struct cUIManager {
     void Show(uint32_t id);                       // 0x67c830
     void SetMode(int a, int b);                   // 0x67c420
@@ -1516,7 +1518,7 @@ public:
 }
 namespace EA {
 namespace Audio {
-IAudioSystem* GetSystemAT_s0057_44b0();                                                 // 0x00a206f0
+inline IAudioSystem* GetSystemAT_s0057_44b0() { return (IAudioSystem*)GetSystemAT(); }                                                 // 0x00a206f0
 }
 }
 extern "C" void Start3dSoundByName_00571f80(uint32_t soundId, uint32_t instanceId, float x, float y, float z) throw(...);   // 0x00571f80
@@ -1957,7 +1959,7 @@ public:
 }
 namespace EA {
 namespace Audio {
-IAudioSystem_s0057_6140* GetSystemAT_s0057_6140();                                                 // 0x00a206f0
+inline IAudioSystem_s0057_6140* GetSystemAT_s0057_6140() { return (IAudioSystem_s0057_6140*)GetSystemAT(); }                                                 // 0x00a206f0
 }
 }
 struct BoolVector { uint8_t* mpBegin; uint8_t* mpEnd; };
@@ -2062,7 +2064,8 @@ virtual void v28();
 };
 cPropMgr* PropertyManager_s0057_7130();                      // 0x0067de30
 bool GetPropertyAsKeyInstance(IRC* list, uint32_t id, uint32_t* out);   // 0x006a12a0 (cdecl)
-bool GetPropertyAsKey(IRC* list, uint32_t id, ResKey3* out);            // 0x006a1250 (cdecl)
+extern "C" bool __cdecl GetPropertyAsKey_006a1250(void* props, unsigned int id, void* out); // 0x006a1250
+inline bool GetPropertyAsKey(IRC* list, uint32_t id, ResKey3* out) { return GetPropertyAsKey_006a1250((void*)list, id, (void*)out); }            // 0x006a1250 (cdecl)
 struct cSPEditorBlock_s0057_7130 {
     ResKey3 GetMirroredKey(int type, int sub);    // 0x00438f20 (thiscall, hidden return, ret 0xc)
 };
@@ -2469,6 +2472,7 @@ struct ModelMgr { virtual void s0(); virtual void s1(); virtual void s2(); virtu
                   virtual unsigned GetIndex(unsigned id, int v); };  // vtbl+0x28
 ModelMgr* ModelManager_s0057_9e20();                          // 0x0067dd80 (cdecl)
 extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...);           // 0x004f3d60 (cdecl, by-value masks)
+#define Fn4f3d60 FUN_004f3d60
 struct TorsoHolder { void* p;
     void Set(void* x);                                        // 0x00478db0
 };
@@ -2532,10 +2536,10 @@ struct PartObj { void FUN_004bac30(Bits128* out, Bits128 mask, int v); };    // 
 struct CritList { int FUN_004accf0(); };         // 0x004accf0, 0x004accb0
 struct CritItem { int FUN_00435b60(unsigned key); };                         // 0x00435b60
 struct Key3 { unsigned a, b, c; };
-bool GetPropertyAsKey(void* props, unsigned id, Key3* out);                  // 0x006a1250 (cdecl)
+inline bool GetPropertyAsKey(void* props, unsigned id, Key3* out) { return GetPropertyAsKey_006a1250(props, id, (void*)out); }                  // 0x006a1250 (cdecl)
 extern "C" bool CheckRequiredParts(void* p3, unsigned k, void* m48) throw(...);                          // 0x004efb20 (cdecl)
 extern "C" bool CheckBlockParts(void* p3, unsigned k, void* m48) throw(...);                          // 0x004ef880 (cdecl)
-void FUN_004edf40(void* p4, Bits128* mask);                                  // 0x004edf40 (cdecl)
+extern "C" bool __cdecl FUN_004edf40(int p4, int mask);                                  // 0x004edf40 (cdecl)
 extern void* g_015e4ef0;                         // 0x015e4ef0
 extern char vtbl_cAppModeEditorBase[], vtbl_13f57e4[], vtbl_13f57e0[], vtbl_13f57c8[], vtbl_13f57b8[], vtbl_13f57a8[], vtbl_13f57a4[];
 extern char vtbl_cEditorResource[];             // 0x013eb938
@@ -2662,7 +2666,8 @@ namespace EditorUtils {
 bool IsBlockLocked(cSPEditorBlock_s0057_af00* block);                                   // 0x004a6120
 }
 }
-cSPEditorBlock_s0057_af00* interface_cast_block(const AutoRefCount_s0057_af00<IUnknown32>& p);     // 0x004aa2a0 (interface_cast<cSPEditorBlock*>)
+extern "C" cSPEditorBlock_s0057_af00* __cdecl FUN_004aa2a0(const AutoRefCount_s0057_af00<IUnknown32>& p);     // 0x004aa2a0 (interface_cast<cSPEditorBlock*>)
+#define interface_cast_block FUN_004aa2a0
 enum {
     kAttrIsVertebra = 7,
     kAttrIsPlantRoot = 8,
@@ -3134,7 +3139,7 @@ namespace SP {
 struct cPaintThemeSource { void GetPath(uint32_t id, eastl::string16_s0057_bfb0* out); };   // 0x005F9230
 }
 namespace SP {
-cPaintThemeSource* GetPaintThemeSource();                                        // 0x005F7930
+inline cPaintThemeSource* GetPaintThemeSource() { return (cPaintThemeSource*)::GetImportExport(); }                                        // 0x005F7930
 }
 namespace SP {
 namespace EditorUtils {
@@ -3473,7 +3478,7 @@ struct cPropManager {
     virtual cPropertyList_s0057_d710* GetPropertyList(uint32_t instance, uint32_t group);  // slot 22 (+0x58)
 };
 cPropManager* PropManager_s0057_d710();                                      // 0x00401010
-bool GetPropertyAsKey(cPropertyList_s0057_d710* list, uint32_t id, ResourceKey& out);  // 0x006a1250
+inline bool GetPropertyAsKey(cPropertyList_s0057_d710* list, uint32_t id, ResourceKey& out) { return GetPropertyAsKey_006a1250((void*)list, id, (void*)&out); }  // 0x006a1250
 struct cViewer {
     void GetCameraLocationInfo(Vector3* pos, Vector3* dir, void* a, void* b);   // 0x007c3d30
     void GetWorldRayFromScreenCoords(float x, float y, Vector3& origin, Vector3& dir);  // 0x007c4730
@@ -3775,6 +3780,10 @@ template <class T> void fill_ool(T* first, T* last, const T& v);               /
 }
 namespace eastl {
 template <class T> void copy_backward_ool(T* first, T* last, T* resultEnd);    // 0x005C1DC0
+extern "C" void __cdecl FUN_005c1dc0(RefElem* first, RefElem* last, RefElem* resultEnd); // 0x005C1DC0
+extern "C" void __cdecl FUN_00657f20(RefElem* first, RefElem* last, const RefElem& v);   // 0x00657F20
+#define copy_backward_ool FUN_005c1dc0
+#define fill_ool FUN_00657f20
 }
 struct Block;
 struct EditorUI {
@@ -3853,7 +3862,7 @@ int __cdecl GetSaveArea(int);                                       // 0x006B1F9
 struct Thumb {
     void UpdateExportThumb(void* key);                              // 0x005FB430
 };
-Thumb* __cdecl GetThumb();                                          // 0x005F7930
+inline Thumb* __cdecl GetThumb() { return (Thumb*)GetImportExport(); }                                          // 0x005F7930
 struct TokTrans {
 };
 extern TokTrans* gTokTrans;                                         // 0x015EEBEC
@@ -4161,7 +4170,8 @@ public:
     uint32_t m38;            // +0x38
     uint32_t pad3c;
 };
-void SetMessageString(UI::BehaviorMessage_s0057_f6c0* pMsg, int index, const wchar_t* text);   // 0x0057cd40
+extern "C" void __cdecl SetResourceName(UI::BehaviorMessage_s0057_f6c0* pMsg, int index, const wchar_t* text);   // 0x0057cd40
+#define SetMessageString SetResourceName
 struct cEditorRequest {
     uint32_t mID;
     uint16_t mA;
@@ -4492,7 +4502,8 @@ namespace SP {
 void ApplyBlockScale(cSPEditorBlock_s0058_2250* block, float scale, int a, int b); // 0x0049e6a0
 }
 namespace SP {
-void SnapBlock(cSPEditorBlock_s0058_2250* b, int, int, int, int, int, int, int); // 0x004a6d20
+extern "C" void __cdecl FUN_004a6d20(cSPEditorBlock_s0058_2250* b, int, int, int, int, int, int, int); // 0x004a6d20
+#define SnapBlock FUN_004a6d20
 }
 namespace SP {
 cSPEditorBlock_s0058_2250* FindClosestSymmetry(Vector3 point, cSPEditorBlock_s0058_2250* block);  // 0x0049c570
@@ -5527,7 +5538,7 @@ namespace SP {
 cHintManager* HintManager();          // 0x0067cac0
 }
 namespace SP {
-cPropertyUI* PropertyUI();            // 0x0067caf0
+inline cPropertyUI* PropertyUI() { return (cPropertyUI*)CursorManager_0067caf0(); }            // 0x0067caf0
 }
 namespace SP {
 extern "C" cRenderManager* Canvas_0067cad0() throw(...);      // 0x0067cad0
@@ -5570,7 +5581,7 @@ extern uint32_t g_RenderTargetValue;            // 0x015eebec
 }
 namespace EA {
 namespace Audio {
- IAudioSystem_s0058_7a20* GetSystemAT_s0058_7a20();   // 0x00a206f0
+ inline IAudioSystem_s0058_7a20* GetSystemAT_s0058_7a20() { return (IAudioSystem_s0058_7a20*)GetSystemAT(); }   // 0x00a206f0
 }
 }
 namespace EA {
@@ -5843,12 +5854,12 @@ int  __cdecl CompareI16(const wchar_t* a, const wchar_t* b, uint32_t n);        
 const wchar_t* __cdecl FindFirstOfRev(const wchar_t* pEnd, const wchar_t* pBegin,
                                       const wchar_t* dBegin, const wchar_t* dEnd);         // 0x005728F0
 bool __cdecl ReadResourceFromStream(FileStream* fs, RawResource* res, int flags);          // 0x004BC6D0
-bool __cdecl KeyEquals(Key16 a, Key16 b);                                                  // 0x004F3D60
+inline bool __cdecl KeyEquals(Key16 a, Key16 b) { return FUN_004f3d60(*(Bits128*)&a, *(Bits128*)&b); }                                                  // 0x004F3D60
 int  __cdecl RemapTypeId(int typeId);                                                      // 0x00432F10
 uint64_t __cdecl MapModeToId(uint v);                                                      // 0x00572110
 extern "C" IDGen* __cdecl IDGenerator_0067de60() throw(...);                                                           // 0x0067DE60
 void* __cdecl RBTreeIncrement(void* node);                                                 // 0x00921580
-bool __cdecl FUN_004edf40(int a, int b);
+// FUN_004edf40(int,int) caller folded into the single C symbol FUN_004edf40 above
 struct AnimCreatureMgr { };   // 0x0059D300
 struct UIHints_s0058_9ce0 { void SetEnabled(); };               // 0x0067C420
 struct AuthMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -5859,7 +5870,9 @@ virtual void v7();
                  virtual void v8(); virtual bool IsX(); };   // +0x24
 AuthMgr* __cdecl GetAuthManager();                   // 0x00607A60
 UIHints_s0058_9ce0* __stdcall GetUIHints(int a, int b);         // 0x0067CAC0
-int  __cdecl FUN_00552300(void* key);
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { namespace Pollen { int __cdecl GetAssetState(const EA::ResourceMan::Key& key); } }
+inline int __cdecl FUN_00552300(void* key) { return SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)key); }
 bool __cdecl GetCreatorType(void* key);              // 0x00641900
 struct CamController { void SetCenterCameraOffset(); };   // 0x005A2370
 struct IFace3 { virtual void v0(); virtual void v1(); virtual void v2(); virtual CamController* Cast(uint id); };
@@ -6887,15 +6900,17 @@ uint32_t GetConfigFromModelType(uint32_t modelType);             // 0x00432f10
 string16 ConvertToString16_s0058_d430(const char* text, int length);        // 0x0093c5a0
 uint32_t CreationIDFromModel(uint32_t id);                       // 0x00572c50
 void* GetSaveArea_s0058_d430(uint32_t id);                                  // 0x006b1f90
-bool SavePropertyList(cPropertyList* props, void* saveArea, int flags);   // 0x006b1d50
+extern "C" bool __cdecl SP_SaveResource(cPropertyList* props, void* saveArea, int flags);   // 0x006b1d50
+#define SavePropertyList SP_SaveResource
 void InitializeValidityData();                                   // 0x004ebe20
 void DumpPalettes();                                             // 0x004eb980
 void GetResourceDisplayName(const ResourceKey* key, string16* name, int flags);   // 0x00b1e4d0
 ValidityBits CalculateValidity(cEditorModelResource* model, ValidityBits mask, int flags);   // 0x004f3de0
-bool IsValid(ValidityBits result, ValidityBits mask);            // 0x004f3d60
-uint32_t GetValidityHintID(uint32_t bit);                        // 0x004f3c40
-bool GetPropertyAsKey(cPropertyList* props, uint32_t id, ResourceKey* key);   // 0x006a1250
-void ReadGeometry(void* model, VertexVector* out);               // 0x0072fff0
+inline bool IsValid(ValidityBits result, ValidityBits mask) { return FUN_004f3d60(*(Bits128*)&result, *(Bits128*)&mask); }            // 0x004f3d60
+// uint32_t GetValidityHintID(uint32_t bit);                        // 0x004f3c40 (covered by FUN_004f3c40 above)
+inline bool GetPropertyAsKey(cPropertyList* props, uint32_t id, ResourceKey* key) { return GetPropertyAsKey_006a1250((void*)props, id, (void*)key); }   // 0x006a1250
+extern "C" void __cdecl FUN_0072fff0(void* model, VertexVector* out);               // 0x0072fff0
+#define ReadGeometry FUN_0072fff0
 float ComputeGeometryMetric(VertexVector* geom);                 // 0x00572b30
 void SetPropertyKeys(cPropertyList* props, uint32_t id, int count, const ResourceKey* keys);   // 0x006a0ee0
 void SetPropertyFloats(cPropertyList* props, uint32_t id, int count, const float* values);    // 0x006a0dc0
@@ -6964,7 +6979,6 @@ __forceinline void cEditorCheat::ReportFailures(const ValidityBits& mask, const 
 // ---- items of slice s0058d430 end
 
 // ---- items of slice s005b94b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPVector3_s005b_94b0 { float x, y, z; cSPVector3_s005b_94b0() {} cSPVector3_s005b_94b0(float a, float b, float c) : x(a), y(b), z(c) {} };
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s005b_94b0 {
@@ -7011,14 +7025,14 @@ class cSPEditorManipulation56 : public cSPEditorManipulationObject_s005b_94b0, p
   char pad20[0x24 - 0x20];
   cSPEditorBlock_s005b_94b0* mBlock;                     // +0x24
   eastl::sp_vector_s005b_94b0<cSPEditorBlock_s005b_94b0*> mVec;     // +0x28
-  cSPVector3_s005b_94b0 mV3c;                            // +0x3c
-  cSPVector3_s005b_94b0 mV48;                            // +0x48
+  cSPVector3 mV3c;                            // +0x3c
+  cSPVector3 mV48;                            // +0x48
   float m54;                                  // +0x54
   float m58;                                  // +0x58
   char pad5c[0x60 - 0x5c];
-  cSPVector3_s005b_94b0 mV60;                            // +0x60
-  cSPVector3_s005b_94b0 mV6c;                            // +0x6c
-  cSPVector3_s005b_94b0 mV78;                            // +0x78
+  cSPVector3 mV60;                            // +0x60
+  cSPVector3 mV6c;                            // +0x6c
+  cSPVector3 mV78;                            // +0x78
   cSPEditorBlock_s005b_94b0* m84;                        // +0x84
   char pad88[0x89 - 0x88];
   bool m89;                                   // +0x89
@@ -7284,7 +7298,7 @@ namespace SP {
 uint32_t RemapTypeId(uint32_t typeID);                      // 0x00432f10
 }
 namespace SP {
-bool IsValiditySatisfied(Flags128 required, Flags128 available);           // 0x004f3d60
+inline bool IsValiditySatisfied(Flags128 required, Flags128 available) { return FUN_004f3d60(*(Bits128*)&required, *(Bits128*)&available); }           // 0x004f3d60
 }
 namespace SP {
 class cSPEditorModel_s0059_1fa0 {
@@ -7542,7 +7556,7 @@ namespace SP {
 extern "C" bool FUN_004eb930(const ResourceKey* a, const ResourceKey* b) throw(...);  // 0x004eb930
 }
 namespace SP {
-void UpdateModelValidity(uint32_t value, Flags128* validity);   // 0x004edf40
+inline void UpdateModelValidity(uint32_t value, Flags128* validity) { FUN_004edf40((int)value, (int)validity); }   // 0x004edf40
 }
 namespace SP {
 class cBakeManager_s0059_1fa0 { };   // 0x005d60c0
@@ -10014,7 +10028,7 @@ void SP::cAppModeEditorBase_s0057_7130::SaveSomething()
     }
     bool pollen = false;
     if (((Ref<int>(this, 0x388) == 2 && Ref<char>(this, 0x4b5) != 0 && Field<cMWModel_s0057_7130>(this, 0x9c)->mKey.b != 0x3d97a8e4) || Ref<int>(this, 0x388) == 1) &&
-        Fn4f3d60(Ref<Bits128_s0057_7130>(this, 0x58), g_validBits))
+        Fn4f3d60(*(Bits128*)&Ref<Bits128_s0057_7130>(this, 0x58), *(Bits128*)&g_validBits))
         pollen = true;
     ResRef mr(new ("Pollinator", 0, 0, 0, 0) MetaObj_s0057_7130());
     cMWModel_s0057_7130* ped = Field<cMWModel_s0057_7130>(this, 0x9c);
@@ -10524,7 +10538,7 @@ void SP::cAppModeEditorBase_s0057_9e20::BuildPartMask(Bits128* out, void* p3, vo
         res.w[0] |= 0x800;
     else
         res.w[0] &= 0xfffff7ff;
-    FUN_004edf40(p4, &res);
+    FUN_004edf40((int)p4, (int)&res);
     *out = res;
 }
 

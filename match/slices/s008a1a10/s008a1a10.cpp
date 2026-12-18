@@ -180,7 +180,7 @@ struct FeatureLookup {
   uint32_t mGlyphFlags;              // +0x04
   LookupPtrVector mLookupPtrArray;   // +0x08
 
-  FeatureLookup();                                   // 0x008a2944 (inline, resize default)
+  FeatureLookup();                                   // inline into resize (0x008a2950)
   FeatureLookup(const FeatureLookup& other);         // 0x008a24c0
 };
 
@@ -432,15 +432,15 @@ FeatureLookup::FeatureLookup(const FeatureLookup& other)
   mLookupPtrArray.AssignRange(other.mLookupPtrArray.mpBegin, other.mLookupPtrArray.mpEnd, nContext);
 }
 
-// Default constructor used by vector::resize: zero feature tag, empty inline array.
+// Default constructor used by vector::resize: zero feature tag (the glyph flags stay unset), empty
+// inline array with its capacity at the end of the 16-entry pool.
 FeatureLookup::FeatureLookup()
 {
   mFeatureTag = 0;
-  mGlyphFlags = 0;
   mLookupPtrArray.mpPoolBegin = mLookupPtrArray.mpBuffer;
   mLookupPtrArray.mpEnd = mLookupPtrArray.mpBuffer;
   mLookupPtrArray.mpBegin = mLookupPtrArray.mpBuffer;
-  mLookupPtrArray.mpCapacity = mLookupPtrArray.mpBuffer;
+  mLookupPtrArray.mpCapacity = mLookupPtrArray.mpBegin + 16;
 }
 
 // @ 0x008a2380
@@ -711,7 +711,10 @@ void FeatureLookupVector::resize(uint32_t nSize)
 
   if (nSize > nCurrent) {
     FeatureLookup empty;
-    insert(mpEnd, nSize - nCurrent, empty);
+    insert(mpEnd, nSize - (uint32_t)(mpEnd - mpBegin), empty);
+    if (empty.mLookupPtrArray.mpBegin != 0 &&
+        empty.mLookupPtrArray.mpBegin != empty.mLookupPtrArray.mpPoolBegin)
+      SP::FreeRawBlock(empty.mLookupPtrArray.mpBegin);
   } else {
     erase(mpBegin + nSize, mpEnd);
   }

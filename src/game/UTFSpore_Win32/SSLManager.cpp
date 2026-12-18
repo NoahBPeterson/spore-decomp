@@ -645,28 +645,25 @@ bool EA::SSL::SSLManager::RemoveSession(const char* name)
 namespace {
 int THREAD_cleanup()
 {
-    EA::SSL::SSLManager* mgr = g_spSSLManager;
-    EA::Allocator::ICoreAllocator* alloc = mgr->mpCoreAllocator;
+    EA::Allocator::ICoreAllocator* const alloc = g_spSSLManager->mpCoreAllocator;
     CRYPTO_set_id_callback(0);
     CRYPTO_set_locking_callback(0);
     CRYPTO_set_dynlock_create_callback(0);
     CRYPTO_set_dynlock_lock_callback(0);
     CRYPTO_set_dynlock_destroy_callback(0);
-    mgr = g_spSSLManager;
-    int count = (int)(mgr->mMutexPtrArray.mpEnd - mgr->mMutexPtrArray.mpBegin);
-    for (int i = 0; i < count; ++i) {
-        EA::Thread::Mutex* m = mgr->mMutexPtrArray.mpBegin[i];
+    const unsigned int count = (unsigned int)(g_spSSLManager->mMutexPtrArray.mpEnd - g_spSSLManager->mMutexPtrArray.mpBegin);
+    for (unsigned int i = 0; i < count; ++i) {
+        EA::Thread::Mutex* const m = g_spSSLManager->mMutexPtrArray.mpBegin[i];
         if (m != 0) {
             m->~Mutex();
             alloc->Free(m, 0);
-            mgr = g_spSSLManager;
         }
     }
-    EA::Thread::Mutex** begin = mgr->mMutexPtrArray.mpBegin;
-    EA::Thread::Mutex** end = mgr->mMutexPtrArray.mpEnd;
-    memcpy_impl(begin, end, 0);
-    int sz = (int)(end - begin);
-    mgr->mMutexPtrArray.mpEnd += -sz;
+    EA::SSL::SSLManager* const mgr = g_spSSLManager;
+    EA::Thread::Mutex** const first = mgr->mMutexPtrArray.mpBegin;
+    EA::Thread::Mutex** const last = mgr->mMutexPtrArray.mpEnd;
+    memcpy_impl(first, last, (unsigned)((char*)mgr->mMutexPtrArray.mpEnd - (char*)last));
+    mgr->mMutexPtrArray.mpEnd -= (last - first);
     return 1;
 }
 }  // namespace

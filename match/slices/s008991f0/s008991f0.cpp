@@ -36,13 +36,14 @@ struct cRecordVector {
 };
 
 void __cdecl FUN_00c06600(cRecord20* pFirst, cRecord20* pLast, cRecord20* pDst);     // 0x00c06600
-void __cdecl FUN_00c04920(void* pRet, cRecord20* pFirst, cRecord20* pLast, cRecord20* pDst, const void* tag);  // 0x00c04920
+struct CopyTag {};   // empty tag passed by value (EASTL false_type)
+void __cdecl FUN_00c04920(void* pRet, cRecord20* pFirst, cRecord20* pLast, cRecord20* pDst, CopyTag tag);  // 0x00c04920
 
 // @ 0x008991f0
 cRecordVector* __fastcall FUN_008991f0(cRecordVector* pThis, void* edxUnused, const cRecordVector* pOther)
 {
     (void)edxUnused;
-    if (pThis == pOther)
+    if (pOther == pThis)
         return pThis;
 
     u32 nOther = (u32)(pOther->mEnd - pOther->mBegin);
@@ -56,18 +57,14 @@ cRecordVector* __fastcall FUN_008991f0(cRecordVector* pThis, void* edxUnused, co
             ((void (__thiscall*)(cRecordAllocator*, cRecord20*, u32))vtbl[0x0c / 4])(
                 pThis->mpAllocator, pThis->mBegin, nOld * 0x20);
         }
-        pThis->mEnd = pNew + nOther;
         pThis->mBegin = pNew;
         pThis->mCapacity = pNew + nOther;
-        return pThis;
-    }
-
-    u32 nSize = (u32)(pThis->mEnd - pThis->mBegin);
-    if (nOther > nSize) {
+    } else if (nOther > (u32)(pThis->mEnd - pThis->mBegin)) {
         // copy over the live part, construct the rest at the end
-        FUN_00c06600(pOther->mBegin, pOther->mBegin + nSize, pThis->mBegin);
+        FUN_00c06600(pOther->mBegin, pOther->mBegin + (u32)(pThis->mEnd - pThis->mBegin), pThis->mBegin);
         int tmp;
-        FUN_00c04920(&tmp, pOther->mBegin + (u32)(pThis->mEnd - pThis->mBegin), pOther->mEnd, pThis->mEnd, pOther);
+        CopyTag tag;
+        FUN_00c04920(&tmp, pOther->mBegin + (u32)(pThis->mEnd - pThis->mBegin), pOther->mEnd, pThis->mEnd, tag);
     } else {
         FUN_00c06600(pOther->mBegin, pOther->mEnd, pThis->mBegin);
     }
