@@ -568,42 +568,6 @@ struct TblS {
     IterS* erase(IterS* out, NodeS* node, NodeS** bucket);      // 0xb51640
 };
 
-// @ 0x00b51640
-IterS* TblS::erase(IterS* out, NodeS* node, NodeS** bucket)
-{
-    NodeS* nx = node->next;
-    out->bucket = bucket;
-    out->node = nx;
-    while (!nx) {
-        out->bucket += 1;
-        nx = *out->bucket;
-        out->node = nx;
-    }
-    NodeS* cur = *bucket;
-    if (cur == node) {
-        *bucket = cur->next;
-    } else {
-        NodeS* prev = cur;
-        cur = cur->next;
-        while (cur != node) {
-            prev = cur;
-            cur = cur->next;
-        }
-        prev->next = cur->next;
-    }
-    if (node != inlineNode) {
-        if (node >= poolBegin && node < poolEnd) {
-            *(NodeS**)node = freeList;
-            freeList = node;
-            --count;
-            return out;
-        }
-        ::operator delete(node);
-    }
-    --count;
-    return out;
-}
-
 struct RangeOut { NodeA* first; NodeA** firstBucket; NodeA* last; NodeA** lastBucket; };
 struct RehashResult { bool need; u32 newCount; };
 struct RehashPolicy { void GetRehashRequired(RehashResult* out, u32 buckets, u32 count, u32 add); };   // 0x921440
@@ -751,3 +715,84 @@ struct TerrainMapV {
     void GetVector4(void*, void*); // 0x00f89e50
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b51640: the same code as 0x00b51cc0, for the type used here.
+// ---------------------------------------------------------------------------
+void operator delete[](void*);  // 0x00f47380
+namespace port_00b51640 {
+namespace SP {
+struct RehashPolicy {
+    float    mfMaxLoadFactor;   // +0x10 of the table
+    float    mfGrowthFactor;    // +0x14
+    unsigned mnNextResize;      // +0x18
+};
+// eastl::fixed_hashtable pieces shared by every fixed-pool hash table in this file (BodyMap, the pair-timer table).
+struct FixedPool {
+    void*    mpHead;            // +0x1c free list
+    void*    mpNext;            // +0x20
+    void*    mpBegin;           // +0x24
+    void*    mpEnd;             // +0x28
+    unsigned mnNodeSize;        // +0x2c
+};
+template<class Node>
+struct FixedHashTable {
+    u32          mAllocatorSlot;    // +0x00 empty allocator word, never read
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    FixedPool    mPool;             // +0x1c
+    Node**       mpBucketBuffer;    // +0x30 the one-bucket array inside the fixed buffer
+};
+// Node of the table keyed by an ordered pair of ids (cPairMap): two key words, a countdown, the chain link.
+struct PairTimerNode { int mKey; int mValue; PairTimerNode* mpNext; };
+struct PairTimerIter {
+    PairTimerNode* mpNode; PairTimerNode** mpBucket;
+    __forceinline void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+};
+struct PairTimerTable : FixedHashTable<PairTimerNode> {
+    PairTimerIter M_b51640(PairTimerIter i);
+};
+struct PoolLink_b51640 { PoolLink_b51640* mpNext; };
+struct Pool_b51640 {
+    PoolLink_b51640* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_b51640*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_b51640*)p;
+    }
+};
+
+// @ 0x00b51640
+PairTimerIter PairTimerTable::M_b51640(PairTimerIter i)
+{
+    PairTimerIter iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    PairTimerNode* pNode = i.mpNode;
+    PairTimerNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
+    } else {
+        PairTimerNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    if (pNode != (PairTimerNode*)mpBucketBuffer) {
+        if (pNode >= mPool.mpBegin && pNode < mPool.mpEnd) {
+            reinterpret_cast<Pool_b51640*>(&mPool.mpHead)->deallocate(pNode);
+        } else
+            operator delete[](pNode);
+    }
+    --mnElementCount;
+    return iNext;
+}
+}
+}  // namespace port_00b51640
