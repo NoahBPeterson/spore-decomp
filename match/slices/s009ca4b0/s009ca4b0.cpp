@@ -611,47 +611,102 @@ struct EffectItemVec {
     void insert(EffectItem* position, unsigned long n, const EffectItem& value);    // 0x009cb0d0
 };
 
-// @ 0x009cb0d0  vector<EffectItem>::insert(position, n, value)
-void EffectItemVec::insert(EffectItem* position, unsigned long n, const EffectItem& value)
-{
-    if ((unsigned long)(mpCapacity - mpEnd) / 0x28 < n) {
-        unsigned long size = (unsigned long)(mpEnd - mpBegin) / 0x28;
-        unsigned long newCap = size * 2;
-        if (size == 0) newCap = 1;
-        unsigned long want = size + n;
-        if (want > newCap) newCap = want;
-        EffectItem* newBegin = newCap
-            ? (EffectItem*)EAAllocate(newCap * 0x28, "EASTL", 0, 0, (int)kAllocator, 0xd1) : 0;
-        EffectItem* mid = (EffectItem*)FUN_009c8510(mpBegin, position, newBegin);
-        FUN_009c89d0(mid, n, &value, position);
-        EffectItem* newEnd = (EffectItem*)FUN_009c8510(position, mpEnd, mid + n);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator delete(mpBegin);
-        mpBegin = newBegin;
-        mpEnd = newEnd;
-        mpCapacity = newBegin + newCap;
-        return;
-    }
-    if (n == 0)
-        return;
-    EffectItem tmp;
-    FUN_009be750(&tmp, (EffectItem*)&value, (EffectItem*)&value + 1);
-    EffectItem* oldEnd = mpEnd;
-    unsigned long roomAtEnd = (unsigned long)(mpEnd - position) / 0x28;
-    if (n < roomAtEnd) {
-        EffectItem* split = oldEnd - n;
-        FUN_009be750(split, split, oldEnd);
-        mpEnd += n;
-        FUN_009c85c0(position, split);
-        FUN_009c8970(position, split, &tmp);
-        return;
-    }
-    FUN_009c89d0(oldEnd, n - roomAtEnd, &tmp, position);
-    mpEnd += (n - roomAtEnd);
-    FUN_009be750(position, oldEnd - n, oldEnd);
-    mpEnd += roomAtEnd;
-    FUN_009c8970(position, oldEnd, &tmp);
-}
-
 }  // namespace eastl
 }  // namespace nSPCreatureAnim
+
+// ---------------------------------------------------------------------------
+// 0x009cb0d0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009cb0d0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    int   m00;
+    int   m04;
+    float m08;
+    float m0c;
+    float m10;
+    float m14;
+    float m18;
+    float m1c;
+    float m20;
+    float m24;
+    Element(const Element& x) : m00(x.m00), m04(x.m04), m08(x.m08), m0c(x.m0c), m10(x.m10), m14(x.m14), m18(x.m18), m1c(x.m1c), m20(x.m20), m24(x.m24) {}
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x009cb0d0
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_009cb0d0
