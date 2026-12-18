@@ -4,3 +4,4 @@ slices/s0108e080/s0108e080.cpp  ?firePhantomAdded@hkPhantom@@QAEXXZ  0108e370  /
 slices/s0108e080/s0108e080.cpp  ?firePhantomShapeSet@hkPhantom@@QAEXXZ  0108e3e0  /vc71 /O2 /MD /Gy /TP
 slices/s0108e080/s0108e080.cpp  ?overlapPushBack@hkPhantom@@QAEXPAX@Z  0108e4a0  /vc71 /O2 /MD /Gy /TP
 slices/s0108e080/s0108e080.cpp  ?getRuntimeInfo@hkWheelConstraintData@@UBEXEPAUhkConstraintRuntimeInfo@@@Z  0108e940  /vc71 /O2 /MD /Gy /TP
+slices/s0108e080/s0108e080.cpp  ?isValid@hkWheelConstraintData@@UBE?AVhkBool@@XZ  0108e970  /vc71 /O2 /MD /Gy /TP

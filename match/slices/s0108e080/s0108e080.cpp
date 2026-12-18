@@ -6,6 +6,7 @@
 // (match/slices/s0108d0b0) so that hkArray, hkReferencedObject, hkMemory and
 // hkThreadMemory are shared verbatim.
 #include "types.h"
+#include <math.h>
 
 #define VFN(p, slot) (((void**)*(void**)p)[(slot)/4])
 
@@ -373,7 +374,8 @@ typedef unsigned char chkHkBool;
 class hkBool { public: unsigned char m_bool; };
 
 struct hkWheelConstraintData {
-    float m_ref[8];     // +0x00 .. +0x20 (m_ref[0..7] at +0x00, second vec at +0x20)
+    float m_pad04[7];   // +0x04
+    float m_ref[8];     // +0x20
     float m_axisA[4];   // +0x40
     float m_axisB[4];   // +0x50
     float m_axisC[4];   // +0x60
@@ -465,25 +467,60 @@ extern hkBool hkMath_equal(float a, float b, float eps);
 static float hkAbsF(float v) { return v < 0.0f ? -v : v; }
 static float hkLen3sq(const float* v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
 
+struct WheelBool { unsigned char m_bool; WheelBool() {} };   // hkBool: returned through a hidden pointer
+WheelBool __cdecl WheelEqual(float a, float b, float eps);   // 0x01080e40 hkMath::equal
+struct WheelAxis { float x, y, z, w; };
+static float WheelAbs(float v) { return (float)fabs(v); }
+static __forceinline float WheelLengthSquared(const WheelAxis& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+static __forceinline float WheelDot(const WheelAxis& a, const WheelAxis& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
 // @ 0x0108e970
 hkBool hkWheelConstraintData::isValid() const
 {
-    if (hkAbsF(m_axisD[0] * m_axisC[0] + m_axisD[1] * m_axisC[1] + m_axisD[2] * m_axisC[2]) < 1e-05f &&
-        hkAbsF(m_axisA[0] * m_axisB[0] + m_axisA[1] * m_axisB[1] + m_axisA[2] * m_axisB[2]) < 1e-05f &&
-        hkAbsF(hkLen3sq(m_axisC) - 1.0f) < 1e-05f &&
-        hkAbsF(hkLen3sq(m_axisA) - 1.0f) < 1e-05f &&
-        hkAbsF(hkLen3sq(m_axisB) - 1.0f) < 1e-05f) {
-        hkBool b1 = hkMath_equal(m_ref[0] * m_ref[0] + m_ref[1] * m_ref[1] + m_ref[2] * m_ref[2],
-                                 1.0f, 1e-05f);
-        if (b1.m_bool) {
-            hkBool b2 = hkMath_equal(m_vecE[0] * m_vecE[0] + m_vecE[1] * m_vecE[1] +
-                                     m_vecE[2] * m_vecE[2], 1.0f, 1e-05f);
-            if (b2.m_bool && m_min <= m_max) {
-                hkBool r; r.m_bool = 1; return r;
-            }
-        }
+    hkBool result;
+    if (!(WheelAbs(WheelDot(*(const WheelAxis*)m_axisD, *(const WheelAxis*)m_axisC)) < 1e-05f))
+    {
+        result.m_bool = 0;
+        return result;
     }
-    hkBool r; r.m_bool = 0; return r;
+    if (!(WheelAbs(WheelDot(*(const WheelAxis*)m_axisA, *(const WheelAxis*)m_axisB)) < 1e-05f))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (!(WheelAbs(WheelLengthSquared(*(const WheelAxis*)m_axisD) - 1.0f) < 1e-05f))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (!(WheelAbs(WheelLengthSquared(*(const WheelAxis*)m_axisA) - 1.0f) < 1e-05f))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (!(WheelAbs(WheelLengthSquared(*(const WheelAxis*)m_axisC) - 1.0f) < 1e-05f))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (!(WheelEqual(WheelLengthSquared(*(const WheelAxis*)m_ref), 1.0f, 1e-05f).m_bool))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (!(WheelEqual(WheelLengthSquared(*(const WheelAxis*)m_vecE), 1.0f, 1e-05f).m_bool))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (m_min > m_max)
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    result.m_bool = 1;
+    return result;
 }
 
 // ---------------------------------------------------------------------------
