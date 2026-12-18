@@ -1144,7 +1144,7 @@ Rect* cPropLayout::GetRectLocal(Rect* out)
     Pt o1;
     m28.p->GetParent()->ToScreen(&o1, TL(r));
     Pt o2;
-    IWin* w30 = m30.p;
+    IWin* const& w30 = m30.p;
     w30->ToLocal(&o2, o1);
     out->l = o2.x;
     out->t = o2.y;
