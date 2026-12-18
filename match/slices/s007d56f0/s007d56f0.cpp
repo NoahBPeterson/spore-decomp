@@ -151,29 +151,6 @@ CtrlVec::~CtrlVec() {
     CtrlDestroyValues(mpBegin, mpEnd);
 }
 
-// @ 0x007d6620  eastl::vector<cSplitController>::DoInsertValue(position, value)
-void CtrlVec::DoInsertValue(cSplitController* position, const cSplitController& value) {
-    if (mpEnd != mpCapacity) {
-        const cSplitController* pValue = &value;
-        if (position <= pValue && pValue < mpEnd) ++pValue;
-        new (mpEnd) cSplitController(*(mpEnd - 1));
-        CtrlCopyBackward(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        unsigned nPrev = (unsigned)(mpEnd - mpBegin);
-        unsigned nNew = nPrev ? nPrev * 2 : 1;
-        cSplitController* pNew = nNew ? (cSplitController*)operator new(nNew * sizeof(cSplitController), "App", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
-        cSplitController* pNewPos = CtrlRelocate(mpBegin, position, pNew);
-        if (pNewPos) new (pNewPos) cSplitController(value);
-        cSplitController* pNewEnd = CtrlRelocate(position, mpEnd, pNewPos + 1);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCapacity = pNew + nNew;
-    }
-}
-
 // ------------------------------------------------------------------ cAnimationInfo vector
 struct cAnimationInfo { float mAge, mInvLength, mCurveMultiplier; };   // size 0xc
 struct AnimIter {                                     // eastl::generic_iterator<cAnimationInfo*> (non-POD: returned via hidden pointer)
@@ -592,3 +569,104 @@ void V12::insert_n(V3* position, unsigned n, const V3& value)
     InsertVectors((InsertVec3Vector*)this, (InsertVec3*)position, n, *(const InsertVec3*)&value);
 }
 }  // namespace port_007d6030
+
+// ---------------------------------------------------------------------------
+// 0x007d6620: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void operator delete(void*, void*) {}
+namespace port_007d6620 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void Method0();
+    virtual void Method1();
+    virtual void Method2();
+    virtual void Method3();
+    virtual void Method4();
+    virtual void Method5();
+    virtual void Method6();
+    virtual void Method7();
+    virtual void Method8();
+    virtual void Method9();
+    virtual void Method10();
+    virtual void Method11();
+    virtual void Method12();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Base {
+    int mData[14];
+    Base(const Base& x);
+    Base& operator=(const Base& x);
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x);
+    ~ObjectPtr();
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Element {
+    Base      mBase;        // +0x00
+    int       m38;          // +0x38
+    ObjectPtr mObject;      // +0x3c
+    Element(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x007d6620
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_007d6620
