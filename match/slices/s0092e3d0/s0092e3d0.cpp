@@ -396,34 +396,6 @@ __declspec(noinline) Entry& Deque::back() {
 
 static inline const unsigned& max_alt(const unsigned& a, const unsigned& b) { return a < b ? b : a; }
 
-// @ 0x0092ec60  Deque::DoReallocPtrArray = eastl::deque::DoReallocPtrArray(nAdditional, side)  (side 0 = front)
-__declspec(noinline) void Deque::DoReallocPtrArray(unsigned nAdditional, int side) {
-    int nUsedBytes = (int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr);
-    int nUsed = (nUsedBytes >> 2) + 1;
-    int nTotal = nUsed + nAdditional;
-    Entry** pNewBegin;
-    if ((unsigned)(nTotal * 2) >= mnPtrArraySize) {
-        unsigned nNewSize = mnPtrArraySize + max_alt(mnPtrArraySize, nAdditional) + 2;
-        Entry** pNewArray = (Entry**)mpAllocator->Alloc(nNewSize * 4, 0, mpName);
-        Entry** src = mItBegin.mpCurrentArrayPtr;
-        pNewBegin = pNewArray + ((src - mpPtrArray) + (side == 0 ? nAdditional : 0));
-        if (mpPtrArray)
-            memcpy(pNewBegin, src, (int)((char*)mItEnd.mpCurrentArrayPtr - (char*)src) + 4);
-        if (mpPtrArray)
-            mpAllocator->Free(mpPtrArray, mnPtrArraySize * 4);
-        mpPtrArray = pNewArray;
-        mnPtrArraySize = nNewSize;
-    } else {
-        pNewBegin = mpPtrArray + ((mnPtrArraySize - nTotal) / 2 + (side == 0 ? nAdditional : 0));
-        if (pNewBegin < mItBegin.mpCurrentArrayPtr)
-            memcpy(pNewBegin, mItBegin.mpCurrentArrayPtr, nUsedBytes + 4);
-        else
-            memmove(pNewBegin + (nUsed - ((nUsedBytes + 4) >> 2)), mItBegin.mpCurrentArrayPtr, nUsedBytes + 4);
-    }
-    mItBegin.SetSubarray(pNewBegin);
-    mItEnd.SetSubarray(pNewBegin + nUsed - 1);
-}
-
 // @ 0x0092ee20  eastl::deque<Entry>::DoPushBack
 __declspec(noinline) void Deque::DoPushBack(const Entry& value) {
     Entry valueSaved(value);
@@ -514,3 +486,70 @@ struct DateTime {
     void SetDate(int, int, int, int, int, int); // 0x0092e200
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x0092ec60: the same code as 0x00ac4060, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0092ec60 {
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dest, const void* src, unsigned size);
+void* __cdecl MoveBytes(void* dest, const void* src, unsigned size);     // 0x011e0744
+struct IAllocator {
+    virtual void  Method0();
+    virtual void  Method1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);        // +0x08
+    virtual void  Deallocate(void* p, unsigned size);                     // +0x0c
+};
+enum Side { kSideFront, kSideBack };
+struct Element { char mData[0xc0]; };
+struct DequeIterator {
+    Element*  mpCurrent;            // +0x00
+    Element*  mpBegin;              // +0x04
+    Element*  mpEnd;                // +0x08
+    Element** mpCurrentArrayPtr;    // +0x0c
+    void SetSubarray(Element** pCurrentArrayPtr)
+    {
+        mpCurrentArrayPtr = pCurrentArrayPtr;
+        mpBegin = *pCurrentArrayPtr;
+        mpEnd = mpBegin + 1;
+    }
+};
+// eastl::deque<Element> with one element per subarray
+struct Deque {
+    Element**     mpPtrArray;       // +0x00
+    unsigned      mnPtrArraySize;   // +0x04
+    DequeIterator mItBegin;         // +0x08
+    DequeIterator mItEnd;           // +0x18
+    IAllocator*   mpAllocator;      // +0x28
+    void*         mpArena;          // +0x2c
+    void DoReallocPtrArray(unsigned nAdditionalCapacity, Side allocationSide);
+};
+static inline const unsigned& Max(const unsigned& a, const unsigned& b) { return a < b ? b : a; }
+
+// @ 0x0092ec60
+void Deque::DoReallocPtrArray(unsigned nAdditionalCapacity, Side allocationSide)
+{
+    const unsigned nUsedPtrCount = (unsigned)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned nNeeded = nUsedPtrCount + nAdditionalCapacity;
+    Element** pPtrArrayBegin;
+    if (mnPtrArraySize <= 2 * nNeeded) {
+        const unsigned nNewPtrArraySize = mnPtrArraySize + Max(mnPtrArraySize, nAdditionalCapacity) + 2;
+        Element** const pNewPtrArray = (Element**)mpAllocator->Allocate(nNewPtrArraySize * sizeof(Element*), 0, mpArena);
+        Element** const pOldPtrArray = mpPtrArray;
+        pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - pOldPtrArray) + (allocationSide == kSideFront ? nAdditionalCapacity : 0);
+        if (pOldPtrArray)
+            MoveBytes(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*));
+        if (mpPtrArray)
+            mpAllocator->Deallocate(mpPtrArray, mnPtrArraySize * sizeof(Element*));
+        mpPtrArray = pNewPtrArray;
+        mnPtrArraySize = nNewPtrArraySize;
+    } else {
+        pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - nNeeded) / 2) + (allocationSide == kSideFront ? nAdditionalCapacity : 0);
+        if (pPtrArrayBegin < mItBegin.mpCurrentArrayPtr)
+            MoveBytes(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*));
+        else
+            memmove(pPtrArrayBegin + (nUsedPtrCount - ((int)((unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*)) >> 2)), mItBegin.mpCurrentArrayPtr, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*));
+    }
+    mItBegin.SetSubarray(pPtrArrayBegin);
+    mItEnd.SetSubarray(pPtrArrayBegin + (nUsedPtrCount - 1));
+}
+}  // namespace port_0092ec60
