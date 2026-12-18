@@ -8685,7 +8685,8 @@ void cAppModeEditorBase_s0057_3520::ShowBlockAbilities(cEditorBlock* block)
             cEditorBlock* active = mActiveBlock.mpObject;
             BoundingBox tmp;
             const BoundingBox& bbox = active->GetBBox(&tmp, 0, 0, 0);
-            Vector3 center = (bbox.mMax + bbox.mMin) * 0.5f;
+            const Vector3& hi = bbox.mMax;
+            Vector3 center = (hi + bbox.mMin) * 0.5f;
             float screenX, screenY;
             ProjectToScreen(center, screenX, screenY);
             layout->SetPositionAndOffset(screenX, screenY, (area.mRight - area.mLeft) * 0.025f, (area.mBottom - area.mTop) * 0.0f);
