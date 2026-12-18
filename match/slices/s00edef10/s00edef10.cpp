@@ -767,8 +767,9 @@ void Ed::F510()
 }
 
 // ============================================================ 0x00edf830
+#define VC2B(p,off,a,b)  (((int (__thiscall*)(void*,int,bool))VTP(p)[(off)/4])((void*)(p),(int)(a),(b)))
 // @ 0x00edf830
-void __cdecl f00edf830(void* wnd, float value, char a, char b, int propId, void* text)
+void __cdecl f00edf830(void* wnd, float value, bool a, bool b, int propId, void* text)
 {
     if (wnd == 0)
         return;
@@ -782,8 +783,7 @@ void __cdecl f00edf830(void* wnd, float value, char a, char b, int propId, void*
             FUN_00881ae0((long long)value, buf, 0x20);
             VC1(caption, 0x80, (int)buf);
         }
-        bool flag = (a == 0 && b == 0);
-        VC2(caption, 0x7c, 1, flag);
+        VC2B(caption, 0x7c, 1, !a && !b);
     }
 
     int idx = 0;
@@ -805,16 +805,16 @@ void __cdecl f00edf830(void* wnd, float value, char a, char b, int propId, void*
 
     void* v = VCP2(wnd, 0xf0, 0x769d5a63, 1);
     if (v != 0)
-        VC2(v, 0x7c, 1, a);
+        VC2B(v, 0x7c, 1, a);
     v = VCP2(wnd, 0xf0, 0x769d5a64, 1);
     if (v != 0)
-        VC2(v, 0x7c, 1, b);
+        VC2B(v, 0x7c, 1, b);
     v = VCP2(wnd, 0xf0, 0xb698347b, 1);
     if (v != 0)
-        VC2(v, 0x7c, 1, a);
+        VC2B(v, 0x7c, 1, a);
     v = VCP2(wnd, 0xf0, 0xb698347a, 1);
     if (v != 0)
-        VC2(v, 0x7c, 1, b);
+        VC2B(v, 0x7c, 1, b);
 }
 // --- equivalence checker address annotations
 
