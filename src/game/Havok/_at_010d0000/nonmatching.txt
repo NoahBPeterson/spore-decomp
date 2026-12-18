@@ -36,7 +36,6 @@
 010dd7b0 405 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010dda70 225 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010ddc30 247 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
-010df160 234 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010df6b0 192 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010df7a0 390 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010df9e0 138 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP
