@@ -532,22 +532,48 @@ void cSplitControllerEffectCommand::Execute(EA::ArgScript::cArguments& args)
     RetailParser(mParser)->StartBlock(this);
 }
 
+// "ArgScript/GroupSplitController" (virtual table 0x01412d4c)
+struct cGroupSplitControllerCommand_007e0850 : public EA::ArgScript::cCommandBase {
+    void* mpEffectsParser;                      // +0xc
+    void Execute(EA::ArgScript::cArguments& args);
+};
+
+// the block command's own constructor (the file's cBlockCommandBase has none)
+struct cBlockCommand_007e0850 : public EA::ArgScript::cCommandBase {
+    char pad0c[0x30 - 0xc];
+    cBlockCommand_007e0850();                   // 0x0083cdd0
+};
+// the pieces of the command as its inline constructor builds them here
+struct cRefCounted_007e0850 {
+    virtual void v0();
+    int mRefCount;
+    __forceinline cRefCounted_007e0850() : mRefCount(0) {}
+};
+struct cSplitDescription_007e0850 : public cRefCounted_007e0850 {   // virtual table 0x01453948
+    __forceinline cSplitDescription_007e0850() {}
+    virtual void v0();
+};
+extern "C" char gEmptyString_007e0850[];        // 0x01667bac
+struct cSplitName_007e0850 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    __forceinline cSplitName_007e0850() { mpBegin = gEmptyString_007e0850; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+};
+struct cSplitControllerEffectNew_007e0850 : public cBlockCommand_007e0850 {   // virtual table 0x01412eec
+    EA::Swarm::cEffectsParser* mpEffectsParser; // +0x30
+    int mControllerId;                          // +0x34
+    cSplitDescription_007e0850 mDesc;           // +0x38
+    cSplitName_007e0850 mName;                  // +0x40
+    __forceinline cSplitControllerEffectNew_007e0850() : mControllerId(0x30aa211) {}
+    void Execute(EA::ArgScript::cArguments& args);
+};
+
 // @ 0x007e0850
 void SplitControllerAddCommands(void* self, void* server)
 {
-    CommandServer* cmdServer = static_cast<CommandServer*>(server);
-    cSplitControllerEffectCommand* effect = 0;
-    if (cmdServer) {
-        effect = new ("ArgScript/SplitControllerEffect", 0, 0, 0, 0) cSplitControllerEffectCommand();
-        effect->mControllerId = 0x30aa211;
-        effect->mDesc.mRefCount = 0;
-    }
-    cmdServer->RegisterEffectCommand(gCmdKeySplitSlider, effect);
-    cSplitControllerEffectCommand* group = 0;
-    if (cmdServer) {
-        group = new ("ArgScript/GroupSplitController", 0, 0, 0, 0) cSplitControllerEffectCommand();
-    }
-    cmdServer->RegisterGroupCommand(gCmdKeySplitSlider, group);
+    cSplitControllerEffectNew_007e0850* const effect = new ("ArgScript/SplitControllerEffect", 0, 0, 0, 0) cSplitControllerEffectNew_007e0850();
+    static_cast<CommandServer*>(server)->RegisterEffectCommand(gCmdKeySplitSlider, effect);
+    cGroupSplitControllerCommand_007e0850* const group = new ("ArgScript/GroupSplitController", 0, 0, 0, 0) cGroupSplitControllerCommand_007e0850();
+    static_cast<CommandServer*>(self)->RegisterGroupCommand(gCmdKeySplitSlider, group);
 }
 
 // @ 0x007e0950
