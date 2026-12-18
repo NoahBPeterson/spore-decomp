@@ -144,7 +144,8 @@ struct VecMapTrueType {};
 
 struct TreeFind  {
     int* __thiscall FUN_00ec9530(int* key);                       // 0x00ec9530 (this = map+0x18)
-    void* __thiscall FUN_00ec8ff0(void* out, int* hint, void* value, int extra); // 0x00ec8ff0
+    VecMapIter<VecElem8> DoInsertValue(VecMapIter<VecElem8> position, const VecMapPair<VecElem8>& value, VecMapTrueType);   // 0x00ec8ff0
+    VecMapIter<VecElem8> insert(VecMapIter<VecElem8> position, const VecMapPair<VecElem8>& value) { return DoInsertValue(position, value, VecMapTrueType()); }
 };
 struct TreeFind2 {
     int* __thiscall FUN_00ec9820(int* key);                       // 0x00ec9820 (this = map+0x50)
@@ -403,31 +404,23 @@ void FUN_00ec94d0(void)
 
 // ------------------------------------------------------------------ 0x00ec9530
 // @ 0x00ec9530
-int* TreeFind::FUN_00ec9530(int* param_2)
+int* TreeFind::FUN_00ec9530(int* key)
 {
-    int param_1 = (int)this;
-    int* head = (int*)(param_1 + 4);
-    int* parent = head;
-    if (*(int**)(param_1 + 0xc)) {
-        int* n = *(int**)(param_1 + 0xc);
-        do {
-            if (n[4] < *param_2)
-                n = (int*)*n;
-            else {
-                parent = n;
-                n = (int*)n[1];
-            }
-        } while (n);
+    // eastl::map::operator[]: inline lower_bound, then insert(it, value_type(key, T()))
+    VecMapNode<VecElem8>* const pAnchor = (VecMapNode<VecElem8>*)((char*)this + 4);
+    VecMapNode<VecElem8>* pLower = pAnchor;
+    VecMapNode<VecElem8>* pNode = pAnchor->mpParent;
+    while (pNode) {
+        if (!(pNode->mKey < *key)) {
+            pLower = pNode;
+            pNode = pNode->mpLeft;
+        } else
+            pNode = pNode->mpRight;
     }
-    if (parent == head || *param_2 < parent[4]) {
-        struct Value { int key; void* b; void* e; void* c; } value;
-        value.key = *param_2;
-        value.b = 0; value.e = 0; value.c = 0;
-        void* out;
-        this->FUN_00ec8ff0(&out, parent, &value, 0);
-        parent = (int*)out;
-    }
-    return parent + 5;
+    VecMapIter<VecElem8> it(pLower);
+    if (it.mpNode == pAnchor || *key < it.mpNode->mKey)
+        it = insert(it, VecMapPair<VecElem8>(*key, Vec<VecElem8>()));
+    return (int*)&it.mpNode->mValue;
 }
 
 // ------------------------------------------------------------------ 0x00ec95f0 / 0x00ec9640

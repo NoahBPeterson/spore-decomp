@@ -11,3 +11,4 @@ slices/s00ec8d20/s00ec8d20.cpp  ?FUN_00ec9640@@YA_JHH@Z  00ec9640  /O2 /MD /Gy /
 slices/s00ec8d20/s00ec8d20.cpp  ?FUN_00ec98d0@@YAXXZ  00ec98d0  /O2 /MD /Gy /EHsc /TP
 slices/s00ec8d20/s00ec8d20.cpp  ?FUN_00ec9c70@@YAXPAH0@Z  00ec9c70  /O2 /MD /Gy /EHsc /TP
 slices/s00ec8d20/s00ec8d20.cpp  ?FUN_00ec9820@TreeFind2@@QAEPAHPAH@Z  00ec9820  /O2 /MD /Gy /TP
+slices/s00ec8d20/s00ec8d20.cpp  ?FUN_00ec9530@TreeFind@@QAEPAHPAH@Z  00ec9530  /O2 /MD /Gy /TP
