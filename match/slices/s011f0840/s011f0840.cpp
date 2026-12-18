@@ -321,23 +321,18 @@ void ActiveState::FindLights(void) {
 // @ 0x011f1210
 // ===================================================================================
 void ActiveState::CheckUVMapping(void) {
-  u8 maxUV = 0;
-  u32 mask = 0;
   u32 old = m_UVUsed;
-  m_numUsedUV = maxUV;
-  m_UVUsed = mask;
+  m_numUsedUV = 0;
+  m_UVUsed = 0;
   for (u32 i = 0; i < 0x11; ++i) {
-    u8 v = m_UVMapping[i];
-    if (v != 0) {
-      if (maxUV < v)
-        maxUV = v;
-      mask |= 1u << (v + 5);
+    if (m_UVMapping[i] > 0) {
+      if (m_numUsedUV < m_UVMapping[i])
+        m_numUsedUV = m_UVMapping[i];
+      m_UVUsed |= 1u << (m_UVMapping[i] + 5);
     }
   }
-  if (old != mask)
+  if (old != m_UVUsed)
     m_softStateUpdated |= 0x100000;
-  m_UVUsed = mask;
-  m_numUsedUV = maxUV;
 }
 
 // ===================================================================================
