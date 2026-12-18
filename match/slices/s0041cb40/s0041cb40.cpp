@@ -195,6 +195,8 @@ struct MapValue<K, M, false> {
 
 template <class K, class M> struct MapValuePadded { enum { value = 1 }; };
 template <> struct MapValuePadded<uint32_t, float> { enum { value = 0 }; };
+struct ThreadedPtr;
+template <> struct MapValuePadded<ThreadedPtr, int> { enum { value = 0 }; };
 
 template <class K, class M>
 struct HashMap {
@@ -253,11 +255,13 @@ template struct HashMap<Key8, int>;
 // ---- intrusive pointer with an atomic reference count --------------------------------------
 extern "C" long _InterlockedExchangeAdd(long volatile* p, long v);
 #pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" long _InterlockedIncrement(long volatile* p);
+#pragma intrinsic(_InterlockedIncrement)
 
 struct ThreadedObject {
     void* mVtbl;
     long  mnRefCount;
-    void AddRef() { _InterlockedExchangeAdd(&mnRefCount, 1); }
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
     void Release();   // Resource::ThreadedObject::Release (external)
 };
 
@@ -265,7 +269,7 @@ struct ThreadedPtr {
     ThreadedObject* mp;
     ThreadedPtr() : mp(0) {}
     ThreadedPtr(const ThreadedPtr& o) { mp = o.mp; if (mp) mp->AddRef(); }
-    ~ThreadedPtr() { if (mp) mp->Release(); }
+    ~ThreadedPtr() { InlineScratch<3>(); if (mp) mp->Release(); }
 };
 
 // @ 0x0041D1F0 ??A?$HashMap@UThreadedPtr@@H@@QAEAAHABUThreadedPtr@@@Z

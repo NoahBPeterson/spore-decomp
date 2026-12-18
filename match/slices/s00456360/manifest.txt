@@ -11,3 +11,4 @@ slices/s00456360/s00456360.cpp  ?copy_ref_forward@@YAPAPAURefObj@@PAPAU1@00@Z  0
 slices/s00456360/s00456360.cpp  ?copy_ref_backward@@YAPAPAURefObj@@PAPAU1@00@Z  004574c0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE
 slices/s00456360/s00456360.cpp  ?insert@U32Vector@@QAEXPAIIPBI@Z  004566e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE
 slices/s00456360/s00456360.cpp  ?DoInsertValue@ElemVector@@QAEXPAUElem32@@PBU2@@Z  00456d60  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE
+slices/s00456360/s00456360.cpp  ?DoInsertValue@HintTree@@QAE?AUHintIterator@@U2@ABUHintValue@@UHintTag@@@Z  00456490  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE

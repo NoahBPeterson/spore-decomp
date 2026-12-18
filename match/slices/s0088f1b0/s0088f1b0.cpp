@@ -928,55 +928,59 @@ void EA::Text::FontSelection::DoNukeSubtree(Node* pNode)
 // ---------------------------------------------------------------------------------------------
 // eastl::vector<RunInfo>::DoInsertValues
 // ---------------------------------------------------------------------------------------------
-// @ 0x0088fe00
-void EA::Text::RunInfoVector::DoInsertValues(RunInfo* pos, uint32_t n, const RunInfo& value)
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter16 { EA::Text::RunInfo* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+struct InsertTag16 {};
+InsertIter16 InsertUninitCopy(const EA::Text::RunInfo* first, const EA::Text::RunInfo* last, EA::Text::RunInfo* dest, InsertTag16);   // 0x007f1890
+void InsertUninitFillN(EA::Text::RunInfo* dest, unsigned n, const EA::Text::RunInfo* value, InsertTag16);                 // 0x0088f820
+static __forceinline EA::Text::RunInfo* UninitCopyTail(EA::Text::RunInfo* first, EA::Text::RunInfo* last, EA::Text::RunInfo* dest)
 {
-    if (n > (uint32_t)(mpCapacity - mpEnd))
-    {
-        const uint32_t nOldSize = (uint32_t)(mpEnd - mpBegin);
-        uint32_t nNewCapacity = nOldSize ? nOldSize * 2 : 1;
+    InsertTag16 tag;
+    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline EA::Text::RunInfo* CopyTail(EA::Text::RunInfo* first, EA::Text::RunInfo* last, EA::Text::RunInfo* dest) { return (EA::Text::RunInfo*)CopyRunInfo(first, last, dest); }
+static __forceinline void UninitFillTail(EA::Text::RunInfo* dest, unsigned n, const EA::Text::RunInfo* value)
+{
+    InsertTag16 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
 
-        if (nNewCapacity < nOldSize + n)
-            nNewCapacity = nOldSize + n;
-
-        RunInfo* const pNewBegin = nNewCapacity ?
-            (RunInfo*)operator new[](nNewCapacity * sizeof(RunInfo), "EASTL", 0, 0,
-                                      g_13ebb38, 0xd1) : 0;
-
-        RunInfo* pNewEnd = CopyRunInfo(mpBegin, pos, pNewBegin);
-        UninitFillNRunInfo(pNewEnd, n, &value, pos);
-        pNewEnd = CopyRunInfo(pos, mpEnd, pNewEnd + n);
-
-        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+// @ 0x0088fe00
+void EA::Text::RunInfoVector::DoInsertValues(RunInfo* position, uint32_t n, const RunInfo& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const RunInfo temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            RunInfo* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackwardRunInfo(position, pEnd - n, pEnd);
+                FillRunInfo(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillRunInfo(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        RunInfo* const pNewData = nNewSize ? (RunInfo*)operator new[](nNewSize * sizeof(RunInfo), "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
+        RunInfo* pNewEnd = CopyTail(mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
+        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
             FreeRawBlock(mpBegin);
-
-        mpBegin    = pNewBegin;
-        mpEnd      = pNewEnd;
-        mpCapacity = pNewBegin + nNewCapacity;
-    }
-    else if (n)
-    {
-        const RunInfo valueCopy = value;
-        RunInfo* const pOldEnd = mpEnd;
-        const uint32_t nAfterPos = (uint32_t)(mpEnd - pos);
-
-        if (n < nAfterPos)
-        {
-            UninitCopy16((RunInfo**)&value, pOldEnd - n, pOldEnd, pOldEnd, pos);
-            mpEnd += n;
-            CopyBackwardRunInfo(pos, pOldEnd - n, pOldEnd);
-            FillRunInfo(pos, pos + n, &valueCopy);
-        }
-        else
-        {
-            UninitFillNRunInfo(pOldEnd, n - nAfterPos, &valueCopy, pos);
-            mpEnd += n - nAfterPos;
-
-            RunInfo* const pPos = pos;
-            UninitCopy16((RunInfo**)&pos, pPos, pOldEnd, mpEnd, pPos);
-            mpEnd += nAfterPos;
-            FillRunInfo(pPos, pOldEnd, &valueCopy);
-        }
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 

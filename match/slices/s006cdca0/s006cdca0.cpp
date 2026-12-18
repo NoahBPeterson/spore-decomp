@@ -10,14 +10,23 @@ template bool Project<Cylinder<AxisZ>, ShortBones4, FloatWeights<4> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisZ>*, const TextureInfo*, int, int,
     const Stream*);
 
+// @ 0x006ce000 ??$Project@U?$Planar@UPlaneXY@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneXY>, ByteBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006ce2e0 ??$Project@U?$Planar@UPlaneXY@VertexProjection@@@VertexProjection@@UShortBones2@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneXY>, ShortBones2, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006ce580 ??$Project@U?$Planar@UPlaneXY@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneXY>, ShortBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
+    const Stream*);
+
 }  // namespace VertexProjection
 
-// uv4u8  / const     / dot
-DEFINE_BAKE(Bake_6ce000, 2, 4, 0, 3, 1)   // @ 0x006ce000
-// uv2u16 / const     / dot
-DEFINE_BAKE(Bake_6ce2e0, 2, 2, 1, 3, 1)   // @ 0x006ce2e0
-// uv4u16 / const     / dot
-DEFINE_BAKE(Bake_6ce580, 2, 4, 1, 3, 1)   // @ 0x006ce580
 // uv4u8  / colour2f  / dot
 // The dot tail must do every multiply/add/subtract in SSE singles like the retail
 // (mulss/addss/subss); the shared macro's plain C++ arithmetic keeps x87 excess

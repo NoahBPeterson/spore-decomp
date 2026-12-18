@@ -380,36 +380,44 @@ void __stdcall FreeRecs58Std(unsigned p, unsigned end)
 
 // ===========================================================================
 // 0x00a6aa00
-// @ 0x00a6aa00
-void __cdecl FillSlots20N(Slot20* dest, unsigned n, const Slot20* src, Slot20* unused)
-{
-    if (n == 0)
-        return;
-    do {
-        if (dest != 0) {
-            int cnt = (int)(src->e - src->b);
-            int* buf = 0;
-            if (cnt != 0)
-                buf = (int*)operator_new(cnt * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
-            dest->b = buf;
-            dest->e = buf;
-            dest->cap = buf + cnt;
-            int* s = src->b;
-            int* se = src->e;
-            for (; s != se; ++s) {
-                if (buf != 0) {
-                    int v = *s;
-                    *buf = v;
-                    if (v != 0)
-                        ++*(int*)(v + 4);
-                }
-                ++buf;
+template <typename T> struct GenericIter_a6aa00 {
+    T* mIterator;
+    explicit GenericIter_a6aa00(T* p) : mIterator(p) {}
+    GenericIter_a6aa00& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
+};
+struct FalseType_a6aa00 {};
+struct SlotCopy20 {                              // 0x14: a vector of counted pointers
+    int* b; int* e; int* cap;
+    unsigned d10; unsigned d14;
+    __forceinline SlotCopy20(const SlotCopy20& x)
+    {
+        int n = (int)(x.e - x.b);
+        int* buf = n != 0 ? (int*)operator_new(n * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        b = buf;
+        e = buf;
+        cap = buf + n;
+        int* se = x.e;
+        int* s = x.b;
+        for (; s != se; ++s) {
+            if (buf != 0) {
+                int v = *s;
+                *buf = v;
+                if (v != 0)
+                    ++*(int*)(v + 4);
             }
-            dest->e = buf;
+            ++buf;
         }
-        --n;
-        dest = (Slot20*)((char*)dest + 0x14);
-    } while (n != 0);
+        e = buf;
+    }
+};
+inline void* operator new(unsigned int, SlotCopy20* p) { return p; }
+// @ 0x00a6aa00
+void __cdecl FillSlots20N(GenericIter_a6aa00<SlotCopy20> first, unsigned n, const SlotCopy20& value, FalseType_a6aa00)
+{
+    GenericIter_a6aa00<SlotCopy20> currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new (&*currentDest) SlotCopy20(value);
 }
 
 // ===========================================================================
@@ -623,7 +631,7 @@ SlotVec* SlotVec::init(unsigned n, unsigned unused)
     local.vec.b = 0;
     local.vec.e = 0;
     local.vec.cap = 0;
-    FillSlots20N((Slot20*)buf, n, (const Slot20*)&local, *(Slot20* volatile*)&n);
+    ((void (__cdecl*)(Slot20*, unsigned, const Slot20*, Slot20*))FillSlots20N)((Slot20*)buf, n, (const Slot20*)&local, *(Slot20* volatile*)&n);
     local.vec.DestroyRange((RefObject**)0, (RefObject**)0);
     e = b + n * 0x14;
     return this;
@@ -684,7 +692,7 @@ void SlotVec::insert_n(Slot20* pos, unsigned count, const Slot20* value)
         char* buf = newCap != 0 ? (char*)operator_new(newCap * 0x14, kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
         Slot20* p1 = FillSlots20((Slot20*)b, pos, (Slot20*)buf);
         DestroySlotRange3(b, pos, buf);
-        FillSlots20N(p1, count, value, p1);
+        ((void (__cdecl*)(Slot20*, unsigned, const Slot20*, Slot20*))FillSlots20N)(p1, count, value, p1);
         Slot20* mid = (Slot20*)((char*)p1 + count * 0x14);
         Slot20* p2 = FillSlots20(pos, (Slot20*)e, mid);
         DestroySlotRange3(pos, e, mid);
@@ -706,7 +714,7 @@ void SlotVec::insert_n(Slot20* pos, unsigned count, const Slot20* value)
             MoveSlotRange84(pos, mid, e);
             FillSlotTail(pos, (char*)pos + count * 0x14, &local);
         } else {
-            FillSlots20N((Slot20*)oldEnd, count - after, &local, pos);
+            ((void (__cdecl*)(Slot20*, unsigned, const Slot20*, Slot20*))FillSlots20N)((Slot20*)oldEnd, count - after, &local, pos);
             Slot20* mid = (Slot20*)((char*)oldEnd + (count - after) * 0x14);
             Slot20* dest = pos;
             CopySlots20(&dest, pos, (Slot20*)oldEnd, mid, pos);

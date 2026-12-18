@@ -243,6 +243,46 @@ struct Disc {
     }
 };
 
+inline Vector2 operator*(const Vector2& v, float scale) { return Vector2(v.x * scale, v.y * scale); }
+inline Vector2 operator*(const Vector2& a, const Vector2& b) { return Vector2(a.x * b.x, a.y * b.y); }
+
+struct PlaneXY {
+    static float U(const Vector3& p) { return p.x; }
+    static float V(const Vector3& p) { return p.y; }
+};
+struct PlaneXZ {
+    static float U(const Vector3& p) { return p.x; }
+    static float V(const Vector3& p) { return p.z; }
+};
+struct PlaneYZ {
+    static float U(const Vector3& p) { return p.y; }
+    static float V(const Vector3& p) { return p.z; }
+};
+
+// Projects the texture straight onto a plane of two axes.
+template <class Axes>
+struct Planar {
+    float mScaleU;
+    float mScaleV;
+    float mOffsetU;
+    float mOffsetV;
+
+    static Vector2 Map(const Vector3& point, const Planar& plane, const TextureInfo& texture)
+    {
+        const Vector2 position(Axes::U(point), Axes::V(point));
+        const Vector2 planeScale(plane.mScaleU, plane.mScaleV);
+        Vector2 uv(position * planeScale);
+        const float offsetU = plane.mOffsetU;
+        const float offsetV = plane.mOffsetV;
+        uv.x += offsetU;
+        uv.y += offsetV;
+        uv.y = 1.0f - uv.y;
+        const float scale = texture.mScale;
+        uv = uv * scale;
+        return uv;
+    }
+};
+
 template <class Mapping, class BoneFormat, class WeightFormat>
 bool Project(Vector2* out, unsigned count, const Mesh* mesh, const VertexIndices* indices, const Stream* positions,
              const Mapping* mapping, const TextureInfo* texture, int boneElement, int weightElement, const Stream* matrices)

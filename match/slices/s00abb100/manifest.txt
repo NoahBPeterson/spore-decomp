@@ -10,3 +10,4 @@ slices/s00abb100/s00abb100.cpp  ?FUN_00abbe20@@YAPAUFilterElem@@PAU1@00@Z  00abb
 slices/s00abb100/s00abb100.cpp  ?FUN_00abbe70@@YAPAUIStream@@PAU1@PAUByteVec@@@Z  00abbe70
 slices/s00abb100/s00abb100.cpp  ?FUN_00abbec0@@YAPAUIStream@@PAU1@PAUU64Vec@@@Z  00abbec0
 slices/s00abb100/s00abb100.cpp  ?InsertN_A@VecP8@@QAEXPAUP8@@IABU2@@Z  00abb660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00abb100/s00abb100.cpp  ?FUN_00abbd80@@YAXU?$GenericIter_abbd80@UFilterElemCopy@@@@IABUFilterElemCopy@@UFalseType_abbd80@@@Z  00abbd80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
