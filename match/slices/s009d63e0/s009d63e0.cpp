@@ -407,25 +407,7 @@ void VecSA::DoInsertValue(SA* pos, const SA& v)
         c = nb + n;
     }
 }
-
-// =============================================================================================
-// 0x009d7480 -- eastl::introsort_loop over [first,last): median-of-three, partition, recurse on
-//               the right part and iterate on the left; final partial_sort when depth runs out.
-// =============================================================================================
-// @ 0x009d7480
-void __cdecl FUN_009d7480(SA* first, SA* last, int depth, LessFac cmp)
-{
-    while ((int)(last - first) > 0x1c && depth > 0) {
-        SA* mid = first + (last - first) / 2;
-        SA* med = FUN_009ceb50(first, mid, last - 1, cmp, cmp);
-        SA* cut = FUN_009d6d30(first, last, *med, cmp);
-        --depth;
-        FUN_009d7480(cut, last, depth, cmp);
-        last = cut;
-    }
-    if (depth == 0)
-        FUN_009d6e00(first, last, last, cmp);
-}
+void __cdecl FUN_009d7480(SA* first, SA* last, int depth, LessFac cmp);
 
 // =============================================================================================
 // 0x009d63e0 -- step the two indexed phase records into the output vectors (reconstruction).
@@ -555,3 +537,32 @@ void Anim::m6700(float dt)
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x009d7480: the same code as 0x009dafd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009d7480 {
+struct Element {
+    char mData[0x108];
+    Element(const Element& x);    // 0x009ce790
+    ~Element();
+};
+struct Compare { bool operator()(const Element& a, const Element& b) const; };
+const Element& Median(const Element& a, const Element& b, const Element& c, Compare compare);     // 0x009ceb50
+Element* GetPartition(Element* first, Element* last, Element pivotValue, Compare compare);        // 0x009d6d30
+void PartialSort(Element* first, Element* middle, Element* last, Compare compare);                // 0x009d6e00
+
+// eastl::quick_sort_impl
+// @ 0x009d7480
+void QuickSortImpl(Element* first, Element* last, int kRecursionCount, Compare compare)
+{
+    while (last - first > 28 && kRecursionCount > 0) {
+        Element* const position = GetPartition(first, last, Median(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
+        --kRecursionCount;
+        QuickSortImpl(position, last, kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort(first, last, last, compare);
+}
+}  // namespace port_009d7480
