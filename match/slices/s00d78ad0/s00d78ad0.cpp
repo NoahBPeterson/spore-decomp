@@ -500,36 +500,6 @@ void cTribeGameBehaviorParty::RemoveAgent(void** ppBlocks, U32 idx, U32 a3, U32 
 }
 
 // ---------------------------------------------------------------------------
-// 00d79350 -- look the key up in the tree; when the key is present return the
-// address of its stored value, otherwise insert a zero value for it and return
-// the address of the new value.
-// ---------------------------------------------------------------------------
-// @ 0x00d79350
-U32* RBTree::InsertOrFind(const U32* pKey)
-{
-    RBNodeBase* pNode = mAnchor.mpParent;
-    RBNodeBase* pParent = &mAnchor;
-    if (pNode != 0) {
-        do {
-            if (((RBNode16*)pNode)->mPair.mKey < *pKey) {
-                pNode = pNode->mpLeft;
-            } else {
-                pParent = pNode;
-                pNode = pNode->mpRight;
-            }
-        } while (pNode != 0);
-    }
-    if (pParent != &mAnchor && *pKey >= ((RBNode16*)pParent)->mPair.mKey) {
-        return &((RBNode16*)pParent)->mPair.mKey + 1;
-    }
-    U32 key = *pKey;
-    U64 value = 0;
-    RBNodeBase* pResult = 0;
-    DoInsertValue(&pResult, pParent, &value, pKey);
-    return (U32*)((char*)pResult + 0x14);
-}
-
-// ---------------------------------------------------------------------------
 // 00d793e0 -- admit an agent to the party: the base behaviour must accept it
 // and the agent must expose a valid citizen; the citizen is then registered in
 // the party's agent tree and its spatial object is refreshed.
@@ -638,3 +608,149 @@ char FUN_00d78ad0(Creature* pCreature, U32 a2, U32 a3, U32 a4, U32 a5, U32* pSta
     }
     return 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d79350: the same code as 0x00dd85c0, for the type used here.
+// ---------------------------------------------------------------------------
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+#include <new>
+namespace port_00d79350 {
+struct SlotFlag { bool mbSet; SlotFlag() : mbSet(false) {} };
+struct EventSlot {
+    int mA;
+    int mB;
+    SlotFlag mFlag;
+    EventSlot() : mA(0), mB(0) {}
+};
+struct rbtree_node_base {
+    rbtree_node_base* mpNodeRight;
+    rbtree_node_base* mpNodeLeft;
+    rbtree_node_base* mpNodeParent;
+    char mColor;
+};
+struct EventNode : rbtree_node_base {
+    unsigned mKey;          // +0x10
+    EventSlot mValue;       // +0x14
+};
+rbtree_node_base* RBTreeIncrement_00921580(const rbtree_node_base* pNode);
+rbtree_node_base* RBTreeDecrement_009215c0(const rbtree_node_base* pNode);
+void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side);
+struct EventPair {                // pair<const unsigned, EventSlot>
+    unsigned first;
+    EventSlot second;
+    EventPair() {}
+    EventPair(const unsigned& k, const EventSlot& v) : first(k), second(v) {}
+};
+// eastl::rbtree pieces for EventMap's insert path (map<unsigned, EventSlot>)
+struct EventPairNode : rbtree_node_base {
+    EventPair mValue;       // +0x10
+};
+struct EventIter {                // rbtree_iterator, passed and returned by value
+    EventPairNode* mpNode;
+    explicit EventIter(EventPairNode* p) : mpNode(p) {}
+    EventIter(const EventIter& x) : mpNode(x.mpNode) {}
+    bool operator==(const EventIter& x) const { return mpNode == x.mpNode; }
+};
+struct EventTag {};               // eastl::true_type
+struct EventMap {
+    unsigned mCompare;
+    rbtree_node_base mAnchor;   // +0x04
+    unsigned mnSize;
+    unsigned mAllocator;
+    EventSlot& GetOrInsert(const unsigned& key);                  // 0x00d79350 (map operator[])
+    // here: GetOrInsert is only byte-exact when compiled with the whole insert path visible.
+    struct InsertResult {
+        EventIter first;
+        bool second;
+        InsertResult(const EventIter& a, bool b) : first(a), second(b) {}
+    };
+    EventPairNode* DoCreateNode(const EventPair& value)
+    {
+        EventPairNode* const pNode = static_cast<EventPairNode*>(operator new(sizeof(EventPairNode), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1));
+        ::new (&pNode->mValue) EventPair(value);
+        return pNode;
+    }
+    __declspec(noinline) EventIter DoInsertValueImpl(rbtree_node_base* pNodeParent, const EventPair& value, bool bForceToLeft)
+    {
+        int side;
+        if (bForceToLeft || pNodeParent == &mAnchor || value.first < static_cast<EventPairNode*>(pNodeParent)->mValue.first)
+            side = 0;
+        else
+            side = 1;
+        EventPairNode* const pNodeNew = DoCreateNode(value);
+        RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
+        ++mnSize;
+        return EventIter(pNodeNew);
+    }
+    __declspec(noinline) InsertResult DoInsertValue(const EventPair& value, EventTag)
+    {
+        EventPairNode* pCurrent = (EventPairNode*)mAnchor.mpNodeParent;
+        EventPairNode* pLowerBound = (EventPairNode*)&mAnchor;
+        EventPairNode* pParent;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.first < pCurrent->mValue.first;
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode)
+                pCurrent = (EventPairNode*)pCurrent->mpNodeLeft;
+            else
+                pCurrent = (EventPairNode*)pCurrent->mpNodeRight;
+        }
+        pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound != (EventPairNode*)mAnchor.mpNodeLeft)
+                pLowerBound = (EventPairNode*)RBTreeDecrement_009215c0(pLowerBound);
+            else
+                return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
+        }
+        if (pLowerBound->mValue.first < value.first)
+            return InsertResult(DoInsertValueImpl(pParent, value, false), true);
+        return InsertResult(EventIter(pLowerBound), false);
+    }
+    __declspec(noinline) EventIter DoInsertValue(EventIter position, const EventPair& value, EventTag)
+    {
+        if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+            EventIter itNext(position);
+            itNext.mpNode = (EventPairNode*)RBTreeIncrement_00921580(itNext.mpNode);
+            if (position.mpNode->mValue.first < value.first && value.first < itNext.mpNode->mValue.first) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
+            return DoInsertValue(value, EventTag()).first;
+        }
+        if (mnSize && ((EventPairNode*)mAnchor.mpNodeRight)->mValue.first < value.first)
+            return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+        return DoInsertValue(value, EventTag()).first;
+    }
+    EventIter insert(EventIter position, const EventPair& value)
+    {
+        return DoInsertValue(position, value, EventTag());
+    }
+    EventIter end() { return EventIter((EventPairNode*)&mAnchor); }
+    EventIter lower_bound(const unsigned& key)
+    {
+        EventPairNode* pCurrent = (EventPairNode*)mAnchor.mpNodeParent;
+        rbtree_node_base* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mValue.first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (EventPairNode*)pCurrent->mpNodeLeft;
+            } else
+                pCurrent = (EventPairNode*)pCurrent->mpNodeRight;
+        }
+        return EventIter((EventPairNode*)pRangeEnd);
+    }
+};
+
+// @ 0x00d79350
+EventSlot& EventMap::GetOrInsert(const unsigned& key)
+{
+    EventIter itLower(lower_bound(key));
+    if ((itLower == end()) || key < itLower.mpNode->mValue.first)
+        itLower = insert(itLower, EventPair(key, EventSlot()));
+    return itLower.mpNode->mValue.second;
+}
+}  // namespace port_00d79350
