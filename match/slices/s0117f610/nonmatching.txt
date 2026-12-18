@@ -1,4 +1,3 @@
-0117f610 99 /O2 /MD /Gy /TP PASS - complete/replay-equal; only the shared `return 0` block sits after the body instead of between the checks and the body (je +0x22 / jne +0x27)
 01181810 275 /O2 /MD /Gy /TP WEAK - complete/replay-equal on 155 valid inputs; error-path labelling of the reused block differs (size 277 vs 275)
 01181a10 462 /O2 /MD /Gy /TP UNSUPPORTED - harness cannot resolve the original's `import:_time64` thunk (reached only via 01181660); no valid comparison, source is complete and matches the asm's field use
 01181f50 750 /O2 /MD /Gy /TP FAIL - behaviour fixed (the conflation of the "check_error" / "not_resumable" flags was corrected) and replays agree; the residual is only the local-frame/dead-stack layout at __security_check_cookie (frame 760 vs 750 bytes)
