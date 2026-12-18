@@ -335,10 +335,11 @@ void AsyncOp::Write(IoStream* stream, void* data, unsigned __int64 pos, unsigned
     mDevice->InsertOp(this);
 }
 
+static __forceinline void SetStatus_s011e89e0(volatile int* status, int value) { *status = value; }
 // @ 0x011e89e0
 void AsyncOp::Close(IoStream* stream, CompletionCallback cb, void* context, int prio)
 {
-    mStatus = 0;
+    SetStatus_s011e89e0(&mStatus, 0);
     mPriority = prio;
     mContext = context;
     mCancelled = false;
