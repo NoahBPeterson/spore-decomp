@@ -11,6 +11,7 @@ namespace Simulator { int sTreeFruitCount; }  // live fruit count, shown as the 
 #include <string.h>
 #include <intrin.h>
 #include <new>
+#include "write_container.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
@@ -64,6 +65,14 @@ struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 void operator delete[](void*);  // 0x00f47380
+struct IRefLite;                                        // defined in SP/MissionMgr.h
+struct ISerializer;                                     // defined in SPGonzago/SPPlayer.cpp
+template <class T> struct cVector;                      // defined in SPGonzago/SPPlayer.cpp
+void __cdecl WriteU32Vector(ISerializer*, cVector<unsigned int>&);  // 0x00c761c0
+// Explicit-instantiation reference to the container writer defined in SPAudioPlayerCityMusic.cpp.
+namespace ContainerWriter {
+extern template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const char*, const List<TypedValue<Uint32Type> >::Vector*);  // 0x00eafe40
+}
 
 // ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 {
@@ -572,7 +581,6 @@ inline void InitRef(ResourceRef* r, uint64_t inst, uint32_t type, const IdFlags&
     r->flags = group;
 }
 IEditorRegistry* GetEditorRegistry();   // 0x0067dd40
-IKeyResolver* GetKeyResolver();         // 0x0067dda0
 IActionSink* GetActionSink();           // 0x0067dd60
 INotifier* GetNotifier();               // 0x0067dcc0
 extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out) throw(...);    // 0x007aff00
@@ -1012,10 +1020,7 @@ extern "C" bool FUN_00bca960(ISerializerWriteStream*, void*) throw(...);
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool WriteU32Vector(ISerializerWriteStream*, void*) throw(...);
-}
-namespace Simulator {
-extern "C" bool FUN_00b6f550() throw(...);
+bool Valid_00b6f550(unsigned int a, struct IRefLite** p);
 }
 namespace Simulator {
 }
@@ -1023,7 +1028,6 @@ namespace Simulator {
 bool ToXml_00f29b90(void*, const char*, int);
 }
 namespace Simulator {
-extern "C" bool PlayerMusic_FromString(void*, const char*, int) throw(...);
 }
 namespace Simulator {
 void SetDefault_00b02610(Attribute*);
@@ -1282,11 +1286,11 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
     ResourceKeyPair toolKey = { 0xffffffff, 0xffffffff };
     ResourceKeyPair categoryKey = { 0xffffffff, 0xffffffff };
     GetEditorRegistry()->GetModelKey(&keyOne);
-    uint32_t paintResult = GetKeyResolver()->Resolve(keyOne.a, keyOne.b);
+    uint32_t paintResult = ((IKeyResolver*)GraphicsSystem_0067dda0())->Resolve(keyOne.a, keyOne.b);
     GetEditorRegistry()->GetPaintKey(&toolKey);
-    uint32_t uiAction = GetKeyResolver()->Resolve(toolKey.a, toolKey.b);
+    uint32_t uiAction = ((IKeyResolver*)GraphicsSystem_0067dda0())->Resolve(toolKey.a, toolKey.b);
     GetEditorRegistry()->GetPartKey(&categoryKey);
-    uint32_t value = GetKeyResolver()->Resolve(categoryKey.a, categoryKey.b);
+    uint32_t value = ((IKeyResolver*)GraphicsSystem_0067dda0())->Resolve(categoryKey.a, categoryKey.b);
 
     ObjectHolder editHolder = { 0, 0, 0 };
     ObjectHolder paintHolder = { 0, 0, 0 };
@@ -1448,9 +1452,9 @@ void InitFruitAttributes()
     ADD_FR(3, "mTransform", 0x4bda4ab, 0x58, (bool (__cdecl*)(ISerializerReadStream*, void*))&LoadRotation, Write_00aff810, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mTransform>, Simulator::ToXmlObjectPtr, SetDefault_00b02610, StoreTransform(defaultTransform))
     ADD_FR(4, "mFlags", 0x4bda4ac, 0x90, Read_00b00430, Write_00b02570, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFlags2>, Simulator::ToXmlObjectPtr)
     ADD_FR(5, "mSpeciesKey", 0x4bda4ad, 0x94, ReadKey_00ae3430, Simulator::WriteKey, (void (__cdecl*)(const string8_s0131_7d30&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB, AlwaysValid<Tag_mSpeciesKey>, Simulator::ToXmlResourceKey)
-    ADD_FR(6, "mpInteractingWith", 0x410d913, 0xa0, Simulator::ReadObjectPtr_ce9f6639, FUN_00bca960, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD_FR(6, "mpInteractingWith", 0x410d913, 0xa0, Simulator::ReadObjectPtr_ce9f6639, FUN_00bca960, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
     ADD_FR(7, "mFruitTransforms", 0x62073d2, 0xa4, Read_00b06e10, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteRotationList, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFruitTransforms>, ToXml_00f29b90)
-    ADD_FR(8, "mFruitDistEffectIdxs", 0x62073d8, 0x19c, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b04e00, WriteU32Vector, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFruitDistEffectIdxs>, PlayerMusic_FromString)
+    ADD_FR(8, "mFruitDistEffectIdxs", 0x62073d8, 0x19c, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b04e00, (WriteFunction_t)&::WriteU32Vector, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFruitDistEffectIdxs>, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >)
     // "field_name" sentinel: a static record (id -1, no callbacks) built in place at table slot 9.
     new (&cFruit_sAttributes[9]) Attribute("field_name", 0xffffffff, (void*)0, 0, 0, 0, 0, 0);
 }

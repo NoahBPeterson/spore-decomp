@@ -23,6 +23,7 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 struct IP_005c8480;
@@ -35,7 +36,7 @@ struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
 struct T540 {  // defined in SPGonzago/SPSpaceTrading.cpp
     unsigned int scan(void*);  // 0x0103a540
 };
-void* FUN_00dd1ca0();  // 0x00dd1ca0
+extern "C" void* FUN_00dd1ca0() throw(...);  // 0x00dd1ca0
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
@@ -77,7 +78,6 @@ int GetRecorderState();  // 0x00435e90
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
 extern "C" void SetNumberString(__int64 v, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
@@ -256,9 +256,7 @@ PAD(5);
     virtual void Slot18(unsigned a, int b, int c, int d);   // +0x18
 };
 struct Global16E0D08 { char pad[0x38]; int mField38; };
-extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
-extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
-extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
+extern "C" void* GetSystemAT() throw(...);                     // 0x00a206f0
 extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
 extern "C" void SetNumberString(__int64 v, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
@@ -315,8 +313,6 @@ struct cSPUISpaceTrading {
 // ---- items of slice s010759c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
-extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
 extern "C" Global16E0D08* g_16e0d08;                               // 0x016e0d08
 
 // ---- items of slice s01074bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -577,7 +573,6 @@ PAD(20);
 PAD(21);
     virtual void Slot58();                                    // +0x58
 };
-AudioSystem_s0107_6540* GetSystemAT_s0107_6540();                                   // 0x00a206f0 EA::Audio::GetSystemAT
 struct TradeItem_s0107_6540 {
 PAD(0);
 PAD(1);
@@ -675,7 +670,7 @@ struct cSPUISpaceTrading_s0107_6540 {
     void AddNPCItems();                                       // 0x01076a00
     void AddUserItems();                                      // 0x01076a60
 };
-char FUN_00807690(void* p, int v);                                  // 0x00807690
+extern "C" bool __cdecl FUN_00807690(void* p, int v);              // 0x00807690
 struct LayoutVec_s0107_6540 {                                      // eastl::vector<cSPUILayout*> (begin, end, cap)
     cSPUILayout_s0107_6540** mpBegin;
     cSPUILayout_s0107_6540** mpEnd;
@@ -781,10 +776,15 @@ struct TradeCtl {
 };
 struct TradeId  { u32 a, b, c; };
 struct TradePos { float x, y, z; };
-extern "C" void* __cdecl FUN_00807600(const wchar_t* name, void* pOut, int flag) throw(...); // 0x00807600
-bool  __cdecl FUN_00807690_s0107_7470(void* p, int flag);                         // 0x00807690
+void* __cdecl FUN_00807600(void* p1, void* p2, void* p3);          // 0x00807600
+
 Obj*  __cdecl SP_GetActivePlanet();                                    // 0x01021260
 extern "C" void* __stdcall CursorManager_0067caf0(TradeId ids, int a, int b, float x, float y, float z, int c, int d) throw(...); // 0x0067caf0
+namespace SP {
+struct cSPUISpaceTrade {
+    void ToggleTradeScreen();                            // 0x01077630 (real name of FUN_01077630)
+};
+}
 namespace SP {
 struct cSPUISpaceTrading_s0107_7470 {
     u8    mPad00[0x0c];
@@ -1128,11 +1128,11 @@ void cSPUISpaceTrading::Fn10759C0(IWindow* w, TradeItem* item, unsigned isUser)
     }
 
     unsigned st = 0;
-    AudioSystem* at = GetSystemAT();
+    AudioSystem* at = (AudioSystem*)GetSystemAT();
     if (at != 0) {
         st = at->Slot20();
     }
-    AudioSystem* at2 = GetSystemAT();
+    AudioSystem* at2 = (AudioSystem*)GetSystemAT();
     if (at2 != 0) {
         at2->Slot38(0x3475365);
         at2->Slot40(0x3475381, 0x8821b509);
@@ -1153,7 +1153,8 @@ void cSPUISpaceTrading::Fn1075DB0()
     if (mHandler != 0) {
         void* h = mHandler;
         mHandler = 0;
-        RemoveHandler(h, mH10C, mH110, mH114, mH118);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH10C,
+                                     (const unsigned int*)mH110, (unsigned int)(size_t)mH114, (int)(size_t)mH118);
     }
     if (mLayout != 0) {
         ((RefObj*)mLayout)->v2();
@@ -1191,7 +1192,8 @@ void cSPUISpaceTrading::Deactivate()
     if (mHandler != 0) {
         void* h = mHandler;
         mHandler = 0;
-        RemoveHandler(h, mH10C, mH110, mH114, mH118);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH10C,
+                                     (const unsigned int*)mH110, (unsigned int)(size_t)mH114, (int)(size_t)mH118);
     }
 
     ((cPaletteHost*)SP::SpaceTrading())->FUN_0103dbd0(1);
@@ -1217,7 +1219,7 @@ void cSPUISpaceTrading::Deactivate()
     ((cTrading*)this)->F1075760();
     mTooltip.Shutdown();
 
-    MessageServer()->Slot18(0x4c70ce5, 0, 0, 0);
+    ((MessageServerT*)SP::MessageServer())->Slot18(0x4c70ce5, 0, 0, 0);
 }
 
 // @ 0x01075ff0
@@ -1655,12 +1657,12 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         return false;
     case 0x5db90d0: {
         {
-            AudioSystem_s0107_6540* a0 = GetSystemAT_s0107_6540();
+            AudioSystem_s0107_6540* a0 = (AudioSystem_s0107_6540*)GetSystemAT();
             RecordEvent2(0xc16d25b1, a0 ? a0->Slot20() : 0);
         }
         ItemLoop(this, 1);
         ((cSPUISpaceTrading*)this)->UpdateMidPanel();
-        AudioSystem_s0107_6540* at = GetSystemAT_s0107_6540();
+        AudioSystem_s0107_6540* at = (AudioSystem_s0107_6540*)GetSystemAT();
         if (at) {
             at->Slot38(0x3cdd1a9);
             at->Slot40(0x34753a7, 0xa84a842c);
@@ -1671,12 +1673,12 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     }
     case 0x5db90d1: {
         {
-            AudioSystem_s0107_6540* a0 = GetSystemAT_s0107_6540();
+            AudioSystem_s0107_6540* a0 = (AudioSystem_s0107_6540*)GetSystemAT();
             RecordEvent2(0xc16d25b1, a0 ? a0->Slot20() : 0);
         }
         ItemLoop(this, 0);
         ((cSPUISpaceTrading*)this)->UpdateMidPanel();
-        AudioSystem_s0107_6540* at = GetSystemAT_s0107_6540();
+        AudioSystem_s0107_6540* at = (AudioSystem_s0107_6540*)GetSystemAT();
         if (at) {
             at->Slot38(0x3cdd1a9);
             at->Slot40(0x34753a7, 0xa63b066b);
@@ -1747,7 +1749,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077470()
         mpOwner18 = 0;
         ((Fn_v_p)VTSLOT(old, 4))(old);
     }
-    Obj* nw = (Obj*)FUN_00807600(L"ScrollFrameVerticalGeneric", &mpOwner18, 1);
+    Obj* nw = (Obj*)FUN_00807600((void*)L"ScrollFrameVerticalGeneric", (void*)&mpOwner18, (void*)1);
     Obj* prev = (Obj*)mpScroll14;
     if (nw != prev) {
         if (nw != 0)
@@ -1765,7 +1767,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077470()
     ((Fn_v_pp)VTSLOT(mpScroll14, 0x60))(mpScroll14, child);
     ((Fn_v_pff)VTSLOT(mpScroll14, 0x64))(mpScroll14, 0.0f, 0.0f);
     ((cSPUISpaceTrading_s0107_6540*)this)->AddNPCItems();
-    FUN_00807690_s0107_7470(mpScroll14, 0);
+    FUN_00807690(mpScroll14, 0);
 }
 
 // @ 0x01077550
@@ -1776,7 +1778,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077550()
         mpField24 = 0;
         ((Fn_v_p)VTSLOT(old, 4))(old);
     }
-    Obj* nw = (Obj*)FUN_00807600(L"ScrollFrameVerticalGeneric", &mpField24, 1);
+    Obj* nw = (Obj*)FUN_00807600((void*)L"ScrollFrameVerticalGeneric", (void*)&mpField24, (void*)1);
     Obj* prev = (Obj*)mpField20;
     if (nw != prev) {
         if (nw != 0)
@@ -1796,7 +1798,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077550()
     (((ObjSlot60*)cur)->*(*(Slot60Fn*)slot))(child);
     ((Fn_v_pff)VTSLOT(mpField20, 0x64))(mpField20, 0.0f, 0.0f);
     ((cSPUISpaceTrading_s0107_6540*)this)->AddUserItems();
-    FUN_00807690_s0107_7470(mpField20, 0);
+    FUN_00807690(mpField20, 0);
 }
 
 // @ 0x01077630
@@ -1846,4 +1848,10 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
         }
     }
     local.Destroy();
+}
+
+// Real-name alias of FUN_01077630; SP::cSPUISpaceTrade::ToggleTradeScreen is the name callers use.
+void SP::cSPUISpaceTrade::ToggleTradeScreen()
+{
+    ((SP::cSPUISpaceTrading_s0107_7470*)this)->FUN_01077630();
 }

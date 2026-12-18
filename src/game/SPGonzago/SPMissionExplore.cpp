@@ -12,6 +12,7 @@
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Variant.h"
+#include "EA/UTFWin/CustomWinProc.h"
 struct H_00c4c2b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     unsigned int f();  // 0x00c4c2b0
 };
@@ -20,7 +21,6 @@ void* FUN_010666a0();  // 0x010666a0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* a, int key, void* out) throw(...);           // 0x006a1250 SP::GetPropertyAsKey
-extern "C" int   __cdecl FUN_00e31100d();                       // 0x00e31100 UTFWin::IWinProc::GetPriority
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -179,7 +179,7 @@ int __fastcall FUN_00c50a80(void* ecx_this, void* edx)
     (void)edx;
     if (ldb(ecx_this, 0x1f4) != 0)
         return ld32(ecx_this, 0x208);
-    return FUN_00e31100d();
+    return ((EA::UTFWin::CustomWinProc*)ecx_this)->EA::UTFWin::CustomWinProc::GetPriority();
 }
 
 // @ 0x00c50aa0
@@ -188,7 +188,7 @@ int __fastcall FUN_00c50aa0(void* ecx_this, void* edx)
     (void)edx;
     if (ldb(ecx_this, 0x1f4) != 0)
         return ld32(ecx_this, 0x204);
-    return FUN_00e31100d();
+    return ((EA::UTFWin::CustomWinProc*)ecx_this)->EA::UTFWin::CustomWinProc::GetPriority();
 }
 
 // @ 0x00c50ac0

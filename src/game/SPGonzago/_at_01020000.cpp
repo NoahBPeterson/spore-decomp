@@ -162,6 +162,9 @@ struct cEmpire {
     int GetHomePlanet();                    // 0x00c31730
     bool CanContact(cEmpire* other);        // 0x00c31bc0
 };
+extern "C" void* __fastcall cEmpireGetHomePlanet(cEmpire* self) throw(...);                    // 0x00c31730
+extern "C" bool  __fastcall FUN_00c31bc0(void* self, void* dummy, void* target) throw(...);    // 0x00c31bc0
+__declspec(noinline) bool cEmpire::CanContact(cEmpire* other) { return FUN_00c31bc0(this, 0, other); }  // 0x00c31bc0
 int  GetActivePlanetRecord();               // 0x010212a0
 struct Triple { uint a, b, c; };                        // 12-byte value, the cached "layout"
 struct VtableProto {
@@ -266,7 +269,8 @@ void*          ConfigManager();                        // 0x00401010
 struct cAppPropertyList {
 };
 extern cAppPropertyList* gAppProperties;               // 0x015fd918
-extern "C" void           SetModelTypeKey(int key, Triple* out) throw(...);     // 0x00bf4a60
+struct Vec3_s00bf_4170 { float mX, mY, mZ; };                                  // from _at_00bf0000.cpp
+void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue);  // 0x00bf4a60
 struct cSPSpaceEconomyTuning {
     char pad0[8];
     cPropertyList* mPropList;                             // +8
@@ -517,7 +521,7 @@ bool cSlotPool_s0102_f0d0::f0102f5a0(int arg)
     }
     Triple* e = &mEntries[slot * 7];
     for (int j = 0; j < 0x1c; j += 4) {
-        SetModelTypeKey(g_ProtoKeys[j / 4], e);
+        SetModelTypeKey(nullptr, 0, (int*)&g_ProtoKeys[j / 4], (const Vec3_s00bf_4170*)e);
         ++e;
     }
     mSlotMask &= ~(1 << slot);
@@ -650,7 +654,7 @@ extern "C" int f0102f820(cEmpire* e) throw(...)
 {
     cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
     if (e == player) {
-        int home = player->GetHomePlanet();
+        int home = (int)cEmpireGetHomePlanet(player);
         return GetActivePlanetRecord() != home ? 1 : 0;
     }
     if (e->CanContact(player))

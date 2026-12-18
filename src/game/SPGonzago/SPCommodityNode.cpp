@@ -143,6 +143,11 @@ DECL_FAMILY(r5) DECL_FAMILY(r6) DECL_FAMILY(r7) DECL_FAMILY(r8) DECL_FAMILY(r9)
 namespace Simulator {
 DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
+// 0x00ac88f0 is defined with C linkage as FUN_00ac88f0 in _at_00ac0000.cpp; the r11
+// write callback in the table below is that same function, so spell its call site with
+// the definition's name/linkage (token-paste rescan maps Write_00ac88f0_r11 -> FUN_00ac88f0).
+extern "C" bool FUN_00ac88f0(Simulator::ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac88f0
+#define Write_00ac88f0_r11 FUN_00ac88f0
 namespace Simulator {
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
@@ -177,8 +182,9 @@ void WriteText_00694fa0(char* pBuffer, void* pData);
 namespace Simulator {
 extern "C" bool FUN_00ae3310_00ae3310() throw(...);
 }
+struct IRefLite;  // global, as declared in SP/MissionMgr.h (0x00b6f550's signature)
 namespace Simulator {
-extern "C" bool FUN_00b6f550() throw(...);
+bool Valid_00b6f550(unsigned a, ::IRefLite** p);  // 0x00b6f550, defined in SPMissionManagerBase.cpp
 }
 namespace Simulator {
 }
@@ -188,9 +194,7 @@ bool ToXml_0057ce00(void* pData, const char* pName, int depth);
 namespace Simulator {
 bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
-namespace Simulator {
-extern "C" void FUN_00bfe310(Attribute*) throw(...);
-}
+void FUN_00bfe310(char*);  // 0x00bfe310, defined at global scope in _at_00bf0000.cpp
 namespace Simulator {
 void SetDefault_00bfe330(Attribute*);
 }
@@ -284,8 +288,8 @@ void InitCommodityNodeAttributes()
 #undef DECL_FAMILY  // the declarations above are all the table below needs
     ADD(0,  "mResourcePoints", 0x0403e5f1, 0x1d0, FLOAT_ATTR(r0, s, s, r0, r0, r0))
     ADD(1,  "mMaxResourcePoints", 0x0403e5f2, 0x1d4, FLOAT_ATTR(r1, s, s, r1, r1, r1))
-    ADD(2,  "mpHitSphere", 0x0403e5f3, 0x1d8, PTR_ATTR(Read_00bd0cb0, FUN_00bca960, FUN_00b6f550))
-    ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ATTR(r3), FUN_00bfe310)
+    ADD(2,  "mpHitSphere", 0x0403e5f3, 0x1d8, PTR_ATTR(Read_00bd0cb0, FUN_00bca960, (ValidateFunction_t)&Simulator::Valid_00b6f550))
+    ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ATTR(r3), (SetDefaultFunction_t)&FUN_00bfe310)
     cCommodityNode_sDefault_0168d181 = 0;
     ADD(4,  "mMineState", 0x0521d43f, 0x1ec, INT_ATTR(r4), SetDefault_00bfe330)
     ADD(5,  "mMineStateTimer", 0x0521d440, 0x1f0, PTR_ATTR(Simulator::ReadTimer, Simulator::WriteTimer, FUN_00ae3310_00ae3310))
@@ -305,7 +309,7 @@ void InitCommodityNodeAttributes()
     cCommodityNode_sDefault_0168d19c = 0.0f;
     cCommodityNode_sDefault_0168d1a0 = 0.0f;
     ADD(13, "mBuyPercent", 0x0521d448, 0x22c, FLOAT_ATTR(s, r13, r13, s, r13, r13), SetDefault_00bfe430)
-    ADD(14, "mConstructingVehicle", 0x05776f58, 0x1e0, PTR_ATTR(Read_00bfeca0, FUN_00bca960, FUN_00b6f550))
+    ADD(14, "mConstructingVehicle", 0x05776f58, 0x1e0, PTR_ATTR(Read_00bfeca0, FUN_00bca960, (ValidateFunction_t)&Simulator::Valid_00b6f550))
     cCommodityNode_sDefault_0168d1a4 = 0.0f;
 }
 }  // namespace Simulator

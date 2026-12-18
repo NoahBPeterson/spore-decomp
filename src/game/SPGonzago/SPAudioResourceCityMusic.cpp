@@ -93,12 +93,9 @@ virtual void f1c();
 // ---- items of slice s00eb0ea0 end
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __fastcall FUN_00eb0230(void* self, int dummy, int n);             // 0x00eb0230
-extern "C" void  __fastcall FUN_00478930(void* self, int dummy, int n);             // 0x00478930 string grow
 extern "C" void  __fastcall FUN_00530670(void* self, int dummy);                    // 0x00530670 ~string
 extern "C" __declspec(dllimport) void* __cdecl memmove(void* d, const void* s, unsigned n);
 extern "C" void* __cdecl memcpy(void* d, const void* s, unsigned n);
-int  FUN_0093a780(void* s, void* d, int n, int z);   // 0x0093a780 EA::IO::ReadInt32 (destination is a raw offset)
 namespace SP {
 class cGameCinematicsAppMode { public:
     char pad[0x100];
@@ -129,7 +126,8 @@ struct VectorI {
         return first;
     }
 };
-struct String8 { char* mpBegin; char* mpEnd; char* mpCap; };
+struct Str8 { char* mpBegin; char* mpEnd; char* mpCap; void resize(unsigned n); };  // resize 0x00478930
+struct V_00eb0230 { unsigned* b; unsigned* e; unsigned* c; void FUN_00eb0230(unsigned n); };  // 0x00eb0230
 typedef void*  (__thiscall *FP0)(void*);
 typedef void*  (__thiscall *FP1)(void*, int);
 #define VT(o)         (*(void***)(o))
@@ -299,39 +297,39 @@ bool cGameCinematicsAppMode::ReadResource(void* a1, void* a2, int a3, int a4)
     ok = ok && EA::IO::ReadInt32(stream, &chunk[6], 1, 0);
     ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
     if (ok) {
-        FUN_00eb0230((char*)chunk + 0x1c, 0, cnt);
-        ok = ok && FUN_0093a780(stream, *(void**)((char*)chunk + 0x1c), cnt, 0);
+        ((V_00eb0230*)((char*)chunk + 0x1c))->FUN_00eb0230(cnt);
+        ok = ok && EA::IO::ReadInt32(stream, (int32_t*)*(void**)((char*)chunk + 0x1c), cnt, 0);
         ((VectorI*)((char*)chunk + 0x30))->resize((unsigned)cnt);
-        ok = ok && FUN_0093a780(stream, *(void**)((char*)chunk + 0x30), cnt, 0);
+        ok = ok && EA::IO::ReadInt32(stream, (int32_t*)*(void**)((char*)chunk + 0x30), cnt, 0);
     }
     ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
     if (ok) {
-        FUN_00eb0230((char*)chunk + 0x44, 0, cnt);
-        ok = ok && FUN_0093a780(stream, *(void**)((char*)chunk + 0x44), cnt, 0);
+        ((V_00eb0230*)((char*)chunk + 0x44))->FUN_00eb0230(cnt);
+        ok = ok && EA::IO::ReadInt32(stream, (int32_t*)*(void**)((char*)chunk + 0x44), cnt, 0);
     }
     ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
     if (ok) {
         ((VectorI*)((char*)chunk + 0x58))->resize((unsigned)cnt);
-        ok = ok && FUN_0093a780(stream, *(void**)((char*)chunk + 0x58), cnt, 0);
+        ok = ok && EA::IO::ReadInt32(stream, (int32_t*)*(void**)((char*)chunk + 0x58), cnt, 0);
     }
     if (ok && ver == 0) {
-        String8 str;
+        Str8 str;
         str.mpBegin = (char*)0x1667bac;
         str.mpEnd   = (char*)0x1667bac;
         str.mpCap   = (char*)0x1667bad;
         ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
         if (ok) {
-            FUN_00478930(&str, 0, cnt);
+            str.resize(cnt);
             ok = ok && EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
         }
         ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
         if (ok) {
-            FUN_00478930(&str, 0, cnt);
+            str.resize(cnt);
             ok = ok && EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
         }
         ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
         if (ok) {
-            FUN_00478930(&str, 0, cnt);
+            str.resize(cnt);
             EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
         }
         uint64_t tmp = 0;

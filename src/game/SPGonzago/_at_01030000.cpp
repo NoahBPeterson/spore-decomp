@@ -16,6 +16,7 @@ float gLastAnimationPosition[3] = {0.0f, 0.0f, 0.0f};
 extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include <math.h>
 #include "SP/cSPCreatureBase.h"
+#include "SP/cViewer.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPTimer.h"
 #include "EA/Variant.h"
@@ -141,7 +142,8 @@ struct NounVector {
     SpaceObject** mpBegin;                                  // +0x04
     SpaceObject** mpEnd;                                    // +0x08
 };
-extern "C" bool CreateGameDataVector(PropertyObject* object) throw(...);
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector(void);
 extern "C" bool Fn_00d3d420(PropertyObject* object) throw(...);
 extern "C" bool FUN_00b1e500(PropertyObject* object) throw(...);
 typedef bool (*NounFilter)(PropertyObject*);
@@ -220,7 +222,6 @@ struct Queryable {                              // object returned by the behavi
 };
 struct Viewer {                                 // cViewer helper sub-object (0x007c4000)
     uint32_t mVt;
-    void FUN_007c4000();
 };
 struct BigThing {                               // object removed by FUN_010347a0 (vtbl 0x013eb938)
     uint32_t mVt;                               // +0x000
@@ -290,8 +291,8 @@ struct cSolarSystem {                           // SP::cSolarSystem (partial vie
 
     void FUN_c86390(float value);               // 0x00c86390
 };
-struct cStarS {
-    char FUN_00c8b800();                        // 0x00c8b800
+struct Obj48 {                                  // defined in SPGonzago/SPStar.cpp
+    bool CanHavePlanets() const;                // 0x00c8b800
 };
 #define G_PARTICLE_RADIUS ((*(float*)0x015b7730))
 #define G_PARTICLE_COUNT  ((*(int32_t*)0x015b7734))
@@ -333,7 +334,9 @@ struct Behavior {                               // large behaviour/editor subjec
     void   FUN_010347e0();
     void   FUN_01034810();
     void   FUN_01034840();
-    void   FUN_01034880();
+};
+struct TObj : Behavior {                        // caller spelling in SPGonzago/SPUISpace.cpp
+    void   F_01034880();                        // 0x01034880
 };
 // ---- items of slice s01033de0 end
 
@@ -367,7 +370,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     amount = inventory->mSub.GetValue() - amount;
     GameNounManager* manager = (GameNounManager*)SP::NounManager();
     NounVector* nouns = manager->GetGameDataVector(
-        CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(PropertyObject*))&FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
+        (NounFilter)&CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(PropertyObject*))&FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
     for (SpaceObject** object = nouns->mpBegin; object != nouns->mpEnd; ++object) {
         SpaceObject* noun = *object;
         if (noun->mType714 == 3) {
@@ -426,9 +429,9 @@ void __stdcall FUN_010346b0(float x, float y, float z)
 // @ 0x010347a0
 void* BigThing::FUN_010347a0(uint8_t del)
 {
-    mSub2EC.FUN_007c4000();
-    mSub178.FUN_007c4000();
-    mSub004.FUN_007c4000();
+    ((SP::cViewer*)&mSub2EC)->~cViewer();
+    ((SP::cViewer*)&mSub178)->~cViewer();
+    ((SP::cViewer*)&mSub004)->~cViewer();
     mVt = G_VT_ITRACERBASE;
     if ((del & 1) != 0) {
         operator delete[](this);
@@ -472,7 +475,7 @@ void Behavior::FUN_01034840()
 }
 
 // @ 0x01034880
-void Behavior::FUN_01034880()
+void TObj::F_01034880()
 {
     if (FUN_01021260() == 0) {
         return;
@@ -518,7 +521,7 @@ void Behavior::FUN_01034b90(void* star)
         // partial: planet-list present path (see note above).
         return;
     }
-    if (((cStarS*)star)->FUN_00c8b800()) {
+    if (((Obj48*)star)->CanHavePlanets()) {
         return;
     }
     ((cSolarSystem_s00c8_6aa0*)sys)->ActivateGraphics(1);

@@ -214,7 +214,7 @@ struct cCreatureAbility
     unsigned* mpVecEnd;            // +0x0c
     unsigned* mpVecCap;            // +0x10
 };
-extern "C" void* FUN_0077d1d0(void*) throw(...);                                // 0x0077d1d0
+extern "C" void* __fastcall FUN_0077d1d0(void*) throw(...);                     // 0x0077d1d0 (extern "C" @FUN_0077d1d0@4)
 struct cMapDescription
 {
     void**         mpVtbl;         // +0x00
@@ -223,14 +223,14 @@ struct cMapDescription
     float*         mpFloats;       // +0x08
     float          m_f00c[16];     // +0x0c
 };
-struct cAbilityFactory;
-cAbilityFactory* FUN_00b3d240();                                   // 0x00b3d240
-void* FUN_00b3d360(...);                                           // 0x00b3d360
-extern "C" bool  FUN_00b7d4f0(void*) throw(...);                                         // 0x00b7d4f0
+// 0x00b3d240 and 0x00b3d360 are SP:: accessors declared in SP/GonzagoSystems.h (GameViewManager / PlanetImpostorManager).
 void  FUN_00b7daf0(void*);                                         // 0x00b7daf0
-extern "C" void  FUN_00b7d440(void*) throw(...);                                         // 0x00b7d440
 void  FUN_00c72450(void*, void*);                                  // 0x00c72450
-float* FUN_00c713e0(cCreature*);                                   // 0x00c713e0
+// 0x00b7d4f0 / 0x00b7d440: defined in SPGonzago/_at_00b70000.cpp (C++ linkage, __stdcall).
+int   __stdcall FUN_00b7d4f0(int*);                                // 0x00b7d4f0
+void  __stdcall FUN_00b7d440(int, int, unsigned int, int*, int*, int*, int, int*, int*);  // 0x00b7d440
+// 0x00c713e0: defined in SPGonzago/SmallFunctions.cpp as a __thiscall member.
+struct cPlanet_s00c7_13e0 { char pad[316]; void* p; void FUN_00c713e0(); };
 void* GetUniverseContext();                                        // 0x01021080
 void  VectorInsertU32(unsigned* end, const unsigned* value);       // 0x004558a0
 void  v0a360(void* end, void** value);                             // 0x00a0a360
@@ -564,22 +564,22 @@ void cCreatureCameraEffects::ClearEffects(EffectList* list)
 // @ 0x00e97350
 void cCreatureCameraEffects::AddModelGroupImpostors()
 {
-    cModelManager*   pModels  = ModelManager();                              // 0x0067dd80
-    cAbilityFactory* pFactory = FUN_00b3d240();                              // 0x00b3d240
+    cModelManager*          pModels  = ModelManager();                              // 0x0067dd80
+    SP::cGameViewManager*   pFactory = SP::GameViewManager();                       // 0x00b3d240
     void*            pMgr     = VTSLOT(pFactory, 0x70, PF_this_v)(pFactory); // vtbl + 0x70
 
     if (GetUniverseContext() != 0)                                           // 0x01021080
     {
-        if (!FUN_00b7d4f0(FUN_00b3d360(FUN_00c713e0(mpCreature))))
-            FUN_00b7daf0(FUN_00b3d360(mpCreature));
+        ((cPlanet_s00c7_13e0*)mpCreature)->FUN_00c713e0();
+        if (!FUN_00b7d4f0((int*)SP::PlanetImpostorManager()))
+            FUN_00b7daf0(SP::PlanetImpostorManager());
     }
 
     Vector3 vecA = { 0.0f, 0.0f, 0.0f };
     Vector3 vecB = { 0.0f, 0.0f, 0.0f };
-    float*     pPos = FUN_00c713e0(mpCreature);
-    Vector3 pos  = { pPos[0], pPos[1], pPos[2] };
-    void*      pSetup = FUN_00b3d360(pos, 0, 0, 0, 0, &vecB, &vecA);
-    FUN_00b7d440(pSetup);
+    ((cPlanet_s00c7_13e0*)mpCreature)->FUN_00c713e0();
+    void*      pSetup = SP::PlanetImpostorManager();
+    FUN_00b7d440((int)pSetup, 0, 0, (int*)&vecA, (int*)&vecB, 0, 0, (int*)&vecA, (int*)&vecB);
 
     cImpostor* pAtmo    = (cImpostor*)VTSLOT(pMgr, 0x0c, PF_this_iii)(pMgr, *(int*)&vecA.x, *(int*)&vecA.z, 0);
     if (pAtmo)

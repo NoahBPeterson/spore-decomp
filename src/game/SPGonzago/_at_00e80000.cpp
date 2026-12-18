@@ -17,6 +17,7 @@ using SP::cSpatialObject;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+#include "EA/UTFWin/CustomWinProc.h"
 struct cUIElement_s0081_2d90 {  // defined in Spui/SmallFunctions.cpp
     bool FUN_00812d90();  // 0x00812d90
 };
@@ -30,7 +31,6 @@ extern int* gField_15fd918;               // 0x015fd918
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int* gListSentinel;        // 0x016b44f0
-int   FUN_00f473a0(int sz, const char* name, int a, int b, int c, int d);  // operator new
 struct C006a17e0 { void FUN_006a17e0(int a, int b); };
 extern int* gField_15fd918;               // 0x015fd918
 // ---- items of slice s00e819b0 end
@@ -139,9 +139,6 @@ struct SimEntry {
   int field08;                // +0x08
   int field0c;                // +0x0c
 };
-struct SimulatorGlobal {
-  int FUN_00e31100();
-};
 static __forceinline void FreeSphereNode(SphereTree* tree, Node* node)
 {
   SpherePool* pool = tree->pool;
@@ -178,9 +175,9 @@ struct EffTree {
     EffRec*   mpPending;     // +0x08  list of records to insert (linked through +0x10)
     EffRec*   mpToRemove;    // +0x0c  list of records to remove (linked through +0x14)
 };
-void  FUN_00e86930(EffTree* t, EffRec* n);                                      // 0x00e86930
-void  FUN_00e86bb0(const float* a, float aR, const float* b, float bR,
-                   float* out, float* outR);                                    // 0x00e86bb0
+void  FUN_00e86930(SphereTree* t, Node* n);                                     // 0x00e86930
+void  FUN_00e86bb0(const Vector3_s00e8_5dc0* a, float aR, const Vector3_s00e8_5dc0* b, float bR,
+                   Vector3_s00e8_5dc0* out, float* outR);                       // 0x00e86bb0
 bool  IntersectRaySphere(const float* a, const float* b, const float* c,
                          float r, float* out);                                  // 0x005a9c40
 struct cEffectWindow {
@@ -236,7 +233,7 @@ public:
 // @ 0x00e82340
 int __stdcall FUN_00e82340(int* param_1)
 {
-    int iVar2 = FUN_00f473a0(0x18,
+    int iVar2 = (int)operator new[](0x18,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0, 0, 0, 0xd1);
     if ((int*)(iVar2 + 8) != 0) {
@@ -566,7 +563,7 @@ void FUN_00e86ad0()
 // @ 0x00e86ae0
 void FUN_00e86ae0()
 {
-  int priority = ((SimulatorGlobal*)&g_16c45b4)->FUN_00e31100();
+  int priority = ((EA::UTFWin::CustomWinProc*)&g_16c45b4)->EA::UTFWin::CustomWinProc::GetPriority();
   SimEntry* e = (SimEntry*)g_16c45b4.Next(&priority);
   while (e != 0) {
     SpherePool* pool = (SpherePool*)e->value;
@@ -583,7 +580,7 @@ void FUN_00e86ae0()
 // @ 0x00e86b60
 extern "C" void FUN_00e86b60() throw(...)
 {
-  int priority = ((SimulatorGlobal*)&g_16c45b4)->FUN_00e31100();
+  int priority = ((EA::UTFWin::CustomWinProc*)&g_16c45b4)->EA::UTFWin::CustomWinProc::GetPriority();
   SimEntry* e = (SimEntry*)g_16c45b4.Next(&priority);
   while (e != 0) {
     Node* node = (Node*)e->value;
@@ -661,7 +658,7 @@ EffRec* treePush(EffTree* t, EffRec* a, EffRec* b)
         }
     }
 
-    FUN_00e86bb0(a->mCenter, a->mRadius, b->mCenter, b->mRadius, n->mCenter, &n->mRadius);
+    FUN_00e86bb0((const Vector3_s00e8_5dc0*)a->mCenter, a->mRadius, (const Vector3_s00e8_5dc0*)b->mCenter, b->mRadius, (Vector3_s00e8_5dc0*)n->mCenter, &n->mRadius);
     n->mChildA = a;
     n->mRadius *= 1.1f;
     a->mParent = n;
@@ -711,9 +708,9 @@ void treeRefit(EffRec* n)
             if (sqrtf((ez * ez + ey * ey) + ex * ex) + b->mRadius <= n->mRadius)
                 break;
         }
-        FUN_00e86bb0(n->mChildA->mCenter, n->mChildA->mRadius,
-                     n->mChildB->mCenter, n->mChildB->mRadius,
-                     n->mCenter, &n->mRadius);
+        FUN_00e86bb0((const Vector3_s00e8_5dc0*)n->mChildA->mCenter, n->mChildA->mRadius,
+                     (const Vector3_s00e8_5dc0*)n->mChildB->mCenter, n->mChildB->mRadius,
+                     (Vector3_s00e8_5dc0*)n->mCenter, &n->mRadius);
         n = n->mParent;
         if (n == 0)
             return;
@@ -789,7 +786,7 @@ void treeRemove(EffTree* t, EffRec* n, const float* pos, float radius)
         t->mpToRemove = n;
         return;
     }
-    FUN_00e86930(t, n);
+    FUN_00e86930((SphereTree*)t, (Node*)n);
     n->mParent = 0;
     n->mChildA = t->mpToRemove;
     t->mpToRemove = n;

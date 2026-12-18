@@ -11,7 +11,7 @@ struct Fr0_004797a0 {
 __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
 
 // @ 0x004797a0
-extern "C" int __cdecl FUN_004797a0(int a4, int a8, int a12, int a16)
+extern "C" int __cdecl F4797a0(int a4, int a8, int a12, int a16)
 {
     Fr0_004797a0 fb;
     fb.v_l8 = a16;

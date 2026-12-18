@@ -359,6 +359,14 @@ struct SimVector58 {
             operator delete[](mpBegin);
     }
 };
+// Swarm/SmallFunctions3.cpp defines this address as an extern "C" __stdcall helper.
+// Provide the C++ member spelling our callers use as a thin forwarder so the reference resolves.
+struct S_00a87300 { char d[0x58]; };
+extern "C" void __stdcall FUN_00a87300(S_00a87300* first, S_00a87300* last) throw(...);  // 0x00a87300
+__declspec(noinline) void __thiscall SimVector58::FreeRange(SwarmElem* first, SwarmElem* last)
+{
+    FUN_00a87300((S_00a87300*)first, (S_00a87300*)last);
+}
 struct Sim_s00a8_6b30 {
     char pad00[0x8];        // vptr + refcount
     char pad08[0x58];
@@ -418,8 +426,6 @@ extern void  __cdecl DestroyRange3(SwarmElem* first, SwarmElem* last, SwarmElem*
 extern SwarmElem* __cdecl FillElems(SwarmElem* dst, unsigned count, const SwarmElem* v);   // 0x00a87440
 extern SwarmElem* __cdecl CopyCtorElem(SwarmElem* dst, const SwarmElem* src);              // 0x00a87280
 extern "C" SwarmElem* __cdecl FUN_00a87470(SwarmElem* first, SwarmElem* last, SwarmElem* dst) throw(...);        // 0x00a87470
-extern void  __cdecl CopyBack3(SwarmElem* first, SwarmElem* last, SwarmElem* dst);         // 0x00a874b0
-extern void  __cdecl DestroyLocal3(SwarmElem* first, SwarmElem* last, const SwarmElem* v); // 0x00a87810
 extern SwarmElem* __cdecl AllocCopyRange(unsigned count, SwarmElem* first, SwarmElem* last); // 0x00a878c0
 // ---- items of slice s00a86b30 end
 
@@ -746,9 +752,13 @@ extern "C" void FUN_00a817c0(float* out, float* box, float radius) throw(...)
     out[2] = ((box[5] - box[2]) * (z * radius) + (box[2] + box[5])) * 0.5f;
 }
 
+// real caller (SPTerrain/_at_00f70000.cpp) spells this BuildBasisMode3(const cSPVector3*, Matrix3*)
+struct cSPVector3;  // 0x0c direction vector (already defined by cSPTransform.h)
 // @ 0x00a818f0
-void FUN_00a818f0(float* in, float* out)
+void BuildBasisMode3(const cSPVector3* inV, Matrix3* outV)
 {
+    float* in = (float*)inV;
+    float* out = (float*)outV;
     out[3] = in[0]; out[4] = in[1]; out[5] = in[2];
     float y  = in[1];
     float nx = -in[0];
@@ -771,8 +781,10 @@ void FUN_00a818f0(float* in, float* out)
 }
 
 // @ 0x00a81a20
-void FUN_00a81a20(float* in, float* out)
+void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV)
 {
+    float* in = (float*)inV;
+    float* out = (float*)outV;
     out[0] = in[0]; out[1] = in[1]; out[2] = in[2];
     float a = in[0];
     float b = -in[1];
@@ -795,8 +807,10 @@ void FUN_00a81a20(float* in, float* out)
 }
 
 // @ 0x00a81b80
-void FUN_00a81b80(float* in, float* out)
+void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV)
 {
+    float* in = (float*)inV;
+    float* out = (float*)outV;
     out[6] = in[0]; out[7] = in[1]; out[8] = in[2];
     float ax = in[0], ay = in[1], az = in[2];
     if (fabsf(ay) < fabsf(ax)) {
@@ -1443,7 +1457,7 @@ void ReadDesc(EA::IO::IStream* stream, int /*version*/, cDescIO* d)
     d->mMask = tmp & 7;
     EA::IO::ReadBytes(stream, &d->mParam0c, 1);
     EA::IO::ReadBytes(stream, &d->mParam0d, 1);
-    FUN_00a85b00_s00a8_5c00(stream, &d->mCurve10);
+    FUN_00a85b00(stream, (cCurveKeyIO*)&d->mCurve10);
     EA::IO::ReadInt32(stream, &d->mParam30, 1, 0);
     ReadIntVector(stream, &d->mCurve34);
     ReadIntVector(stream, &d->mCurve48);
@@ -1914,12 +1928,18 @@ VecAssigner* __thiscall VecAssigner::Assign(ElemVec* src)
 }
 
 // @ 0x00a87980
-extern "C" SwarmElem* __cdecl FUN_00a87380(SwarmElem* first, SwarmElem* last, SwarmElem* dst);                        // 0x00a87380 uninitialized copy
-extern "C" SwarmElem* __cdecl FUN_00a87240(SwarmElem* first, SwarmElem* last, SwarmElem* dst);                        // 0x00a87240 destroy range
+namespace eastl { template <class T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }  // 0x00a87380
+struct S_00a87240 { char d[0x58]; };  // Swarm/SmallFunctions3.cpp stand-in; name must match for the mangled link symbol
+S_00a87240* __cdecl FUN_00a87240(S_00a87240* first, S_00a87240* last, S_00a87240* dst);  // 0x00a87240 destroy range
 extern "C" SwarmElem* __cdecl FUN_00a87440(SwarmElem* dst, unsigned count, const SwarmElem* v);                  // 0x00a87440 uninitialized fill
-extern "C" SwarmElem** __cdecl FUN_00a87340(SwarmElem** out, SwarmElem* first, SwarmElem* last, SwarmElem* dst, SwarmElem* unused); // 0x00a87340 uninitialized copy via out
-extern "C" SwarmElem* __cdecl FUN_00a874b0(SwarmElem* first, SwarmElem* last, SwarmElem* dstEnd);                     // 0x00a874b0 copy backward
-extern "C" void __cdecl FUN_00a87810(SwarmElem* first, SwarmElem* last, const SwarmElem* v);                     // 0x00a87810 fill (assign)
+struct S00a87340 { char d[0x58]; };
+struct R00a87340 { S00a87340* p; };
+struct I00a87340 { S00a87340* p; };
+R00a87340* __cdecl FUN_00a87340(R00a87340* r, I00a87340 first, I00a87340 last, S00a87340* init); // 0x00a87340
+struct S_00a874b0 { char d[0x58]; };
+S_00a874b0* __cdecl FUN_00a874b0(S_00a874b0* first, S_00a874b0* last, S_00a874b0* dest); // 0x00a874b0
+struct S_00a87810 { char d[0x58]; };
+void __cdecl FUN_00a87810(S_00a87810* first, S_00a87810* last, int arg); // 0x00a87810
 void __thiscall SimVector58::Insert(SwarmElem* pos, unsigned count, const SwarmElem* value)
 {
     if (count <= (unsigned)(mpCapacity - mpEnd)) {
@@ -1929,16 +1949,16 @@ void __thiscall SimVector58::Insert(SwarmElem* pos, unsigned count, const SwarmE
         unsigned after = (unsigned)(oldEnd - pos);
         if (count < after) {
             SwarmElem* cut = oldEnd - count;
-            FUN_00a87340((SwarmElem**)&pos, cut, oldEnd, oldEnd, pos);
+            FUN_00a87340((R00a87340*)&pos, *(I00a87340*)&cut, *(I00a87340*)&oldEnd, (S00a87340*)oldEnd);
             mpEnd += count;
-            FUN_00a874b0(pos, cut, oldEnd);
-            FUN_00a87810(pos, pos + count, &tmp);
+            FUN_00a874b0((S_00a874b0*)pos, (S_00a874b0*)cut, (S_00a874b0*)oldEnd);
+            FUN_00a87810((S_00a87810*)pos, (S_00a87810*)(pos + count), *(int*)&tmp);
         } else {
             FUN_00a87440(oldEnd, count - after, &tmp);
             mpEnd += count - after;
-            FUN_00a87340((SwarmElem**)&pos, pos, oldEnd, mpEnd, pos);
+            FUN_00a87340((R00a87340*)&pos, *(I00a87340*)&pos, *(I00a87340*)&oldEnd, (S00a87340*)mpEnd);
             mpEnd += after;
-            FUN_00a87810(pos, oldEnd, &tmp);
+            FUN_00a87810((S_00a87810*)pos, (S_00a87810*)oldEnd, *(int*)&tmp);
         }
         void* tb = (void*)tmp.tail.a;
         if (tb && ((int*)tb)[-1] != 0)
@@ -1956,13 +1976,13 @@ void __thiscall SimVector58::Insert(SwarmElem* pos, unsigned count, const SwarmE
         if (newCap != 0)
             newMem = (SwarmElem*)operator new[](newCap * 0x58, "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        SwarmElem* newPos = FUN_00a87380(mpBegin, pos, newMem);
-        FUN_00a87240(mpBegin, pos, newMem);
+        SwarmElem* newPos = eastl::uninitialized_copy_ptr(mpBegin, pos, newMem);
+        FUN_00a87240((S_00a87240*)mpBegin, (S_00a87240*)pos, (S_00a87240*)newMem);
         FUN_00a87440(newPos, count, value);
         SwarmElem* fillEnd = newPos + count;
         SwarmElem* oldEnd = mpEnd;
-        SwarmElem* newEnd = FUN_00a87380(pos, oldEnd, fillEnd);
-        FUN_00a87240(pos, oldEnd, fillEnd);
+        SwarmElem* newEnd = eastl::uninitialized_copy_ptr(pos, oldEnd, fillEnd);
+        FUN_00a87240((S_00a87240*)pos, (S_00a87240*)oldEnd, (S_00a87240*)fillEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
         mpBegin = newMem;

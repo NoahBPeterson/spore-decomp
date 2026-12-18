@@ -1,5 +1,6 @@
 // Functions near 0x00bd70b0 whose own source file is not known yet.
 #include "types.h"
+#include "SP/GonzagoSystems.h"
 #include <intrin.h>
 #include <stddef.h>
 
@@ -30,7 +31,6 @@ struct Obj {
 extern "C" void* __cdecl FUN_00bd7400();
 
 void FUN_00bd7640(int, int);
-extern "C" void* __stdcall FUN_00b3d480(int);
 
 // @ 0x00bd7110 — dispatch a cheat message to the "factory" subsystem.
 
@@ -51,7 +51,7 @@ struct Sim {
     char  FUN_00bd7ad0(int* p2);
     char  FUN_00bd7b90(int* p2);
     int   FUN_00bd7ca0(int p2);
-    void  FUN_00bd7d10(int p2, float p3);
+    void  FUN00bd7d10(int p2, float p3);
     void  FUN_00bd7f70(int* p2, float* p3);
     bool  FUN_00bd7fc0(int p2);
     bool  FUN_00bd7c60(int p1);
@@ -82,7 +82,7 @@ extern "C" void* __cdecl FUN_00b3d300();
 // @ 0x00bd7c80 — advance a small counter (0 -> 0+1, else +5).
 
 // @ 0x00bd7d10 — set the two "hover/target" values and forward to the gadget.
-void Sim::FUN_00bd7d10(int param_2, float param_3)
+void Sim::FUN00bd7d10(int param_2, float param_3)
 {
     struct Layout {
         char pad0[0x2f0];
@@ -114,7 +114,7 @@ int __fastcall FUN_00bd7d60(char* this_);
 // @ 0x00bd7f30 — forward (this) into trigger/audio.
 extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int param_1) throw(...)
 {
-    void* r = FUN_00b3d480(param_1);
+    void* r = ((void* (__stdcall*)(int))SP::CastingManager)(param_1);
     ((Obj*)r)->m00ac8d40();
     _ReadWriteBarrier();        // the original ends with `call 0xac8d40; ret`, not a tail jmp
 }
@@ -137,10 +137,11 @@ bool Sim::FUN_00bd7fc0(int param_2)
 extern "C" void* __cdecl FUN_00bd7dcc0();
 
 // @ 0x00bd8110 — reset the terraforming manager.
-extern "C" void* __stdcall FUN_00b3d430(int);      // SP::TerraformingManager()
-void __cdecl FUN_00bd8110(void)
+struct Ext { int __thiscall V_bd8110(); };
+int __thiscall Ext::V_bd8110(void)
 {
-    void* r = FUN_00b3d430(0);
+    void* r = ((void* (__stdcall*)(int))SP::TerraformingManager)(0);
     ((Obj*)r)->m00bbe5f0();
     _ReadWriteBarrier();        // the original ends with `call 0xbbe5f0; ret`, not a tail jmp
+    if (0) return 0;
 }

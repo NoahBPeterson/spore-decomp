@@ -25,7 +25,17 @@ struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
     bool Flag388();  // 0x00c0c0e0
 };
 struct TraceCache;
-TraceCache* FUN_00cb1210(unsigned int);  // 0x00cb1210
+TraceCache* FUN_00cb1210(unsigned int);  // 0x00cb1210 (defined in SPVehicle.cpp)
+
+// Types owned by SweepQueries.cpp (opaque here; only used as pointer parameters).
+struct World;
+struct Block;
+struct cSweepResult_s00af_7c60;
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned> class Vector3Template;
+bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);  // 0x0041dd30
+} } }
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct Vec3_s00c289b0;
 float f_00c297d0(Vec3_s00c289b0 const*, Vec3_s00c289b0 const*, Vec3_s00c289b0 const*, Vec3_s00c289b0 const*);  // 0x00c297d0
 namespace SP { class cIModelWorld; }
@@ -181,20 +191,23 @@ struct SweepOut {
 Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
 float __cdecl Dot3(const Vec3* a, const Vec3* b);
 extern "C" float __cdecl f_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r) throw(...);
-bool __cdecl FUN_0041dd30(void* sub, const Vec3* origin);
 extern "C" void* __cdecl FUN_00ae6760(void* o) throw(...);
-void* __cdecl FUN_00cb1210(void* o);
 extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* o, unsigned id) throw(...);
 extern "C" void* __cdecl FUN_00f19200(void* o) throw(...);
 extern "C" bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
                           const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2) throw(...);
-bool __cdecl FUN_00af17f0(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* dir,
-                          float* t, float one, float rr, int flag, SweepOut* out2);
-void __cdecl FUN_00af7c60(const Vec3* origin, const Vec3* dir, float radius, float one, int a, int b,
-                          SweepOut* out, float* t);
-void __cdecl FUN_00af3e50(const Vec3* origin, const Vec3* dir, float radius, float a, float b, float c,
-                          SweepOut* out, float* t, int zero);
+// Defined in SweepQueries.cpp with RenderWare vector types and real names.
+bool __cdecl SweepWorld(World* dst, unsigned id, const RwVector3* origin, const RwVector3* center,
+                        const RwVector3* dir, RwVector3* tvec, float scale, float radius, unsigned char flag,
+                        const Block* blk);  // 0x00af17f0
+bool __cdecl SweepSphereVsTerrain(const RwVector3* pos, const RwVector3* dir, float radius, float scale,
+                                  unsigned mask, bool refine, cSweepResult_s00af_7c60* result,
+                                  float* dist);  // 0x00af7c60
+bool __cdecl FUN_00af3e50(const RwVector3* origin, const RwVector3* dir, float t0, float unused,
+                          float minHeight, float waterBias, void* ctx, float* tMax, bool noWaterHit);  // 0x00af3e50
+bool __cdecl FUN_00af4870(const RwVector3* origin, const RwVector3* dir, float t0, float step,
+                          void* ctx, float* tMax);  // 0x00af4870
 typedef void* (__thiscall* FnPtr1)(void*, unsigned);
 typedef Vec3* (__thiscall* FnVec0)(void*);
 typedef float (__thiscall* FnF0)(void*);
@@ -441,7 +454,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             case 0x18c6de8: {
                 void* other2 = FUN_00ae6760(other);
                 if (self == other2) continue;
-                if (FUN_0041dd30(ctx->sub, origin)) {
+                if (rw::math::fpu::operator!=(*(const RwVector3*)ctx->sub, *(const RwVector3*)origin)) {
                     if (((Goal*)((Spatial*)((char*)other2 + 0x34))->GetContext())->mActive != 0) continue;
                 }
                 if (!(0.0f < (pos->z - origin->z) * dir->z + (pos->y - origin->y) * dir->y +
@@ -470,7 +483,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     r1d = f_00c297d0((Vec3_s00c289b0 const*)origin, (Vec3_s00c289b0 const*)&vel, (Vec3_s00c289b0 const*)pos, (Vec3_s00c289b0 const*)&velV);
                     if (1.5258789e-05f >= r1d || r1d > 10.0f) continue;
                     if (f_00c29880(origin, &vel, pos, &velV, r1d) > rr) continue;
-                    if (AT(void*, FUN_00cb1210(other2), 4) == self) continue;
+                    if (AT(void*, FUN_00cb1210((unsigned)other2), 4) == self) continue;
                     moving = (velV.z * velV.z + velV.y * velV.y) + velV.x * velV.x > 1.5258789e-05f;
                     flagB = false;
                     bool sweepNeeded = false;
@@ -624,7 +637,9 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     ok = FUN_00af5400(out, other, origin, pos, &end0, dir, &t, 1.0f, &xf, mesh->data40,
                                       rad, mesh->mpBegin, (unsigned)(mesh->mpEnd - mesh->mpBegin), R, 0, out);
                 } else {
-                    ok = FUN_00af17f0(out, other, origin, pos, dir, &t, 1.0f, rr2, noB71, out);
+                    ok = SweepWorld((World*)out, (unsigned)other, (const RwVector3*)origin,
+                                    (const RwVector3*)pos, (const RwVector3*)dir, (RwVector3*)&t,
+                                    1.0f, rr2, (unsigned char)noB71, (const Block*)out);
                 }
                 if (!ok) continue;
             }
@@ -643,16 +658,18 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
     int mode = AT(int, self, 0xb1c);
     if (mode == 0) {
         if (t > 0.25f)
-            FUN_00af7c60(origin, dir, R, 1.0f, 1, 1, out, &t);
+            SweepSphereVsTerrain((const RwVector3*)origin, (const RwVector3*)dir, R, 1.0f,
+                                 1, true, (cSweepResult_s00af_7c60*)out, &t);
         if (AT(char, self, 0xab) != 0) {
             float* v = (float*)((FnP0)VT(loco)[26])(loco);
             if (t > 0.25f) {
-                FUN_00af3e50(origin, dir, R, 2.0f, 45.0f, (v[5] - v[2]) + 10.0f, out, &t, 0);
+                FUN_00af3e50((const RwVector3*)origin, (const RwVector3*)dir, R, 2.0f, 45.0f,
+                             (v[5] - v[2]) + 10.0f, (void*)out, &t, false);
                 return t;
             }
         }
     } else if (mode == 1) {
-        FUN_00af4870(origin, dir, R, 2.0f, out, &t);
+        FUN_00af4870((const RwVector3*)origin, (const RwVector3*)dir, R, 2.0f, (void*)out, &t);
     }
     return t;
 }
@@ -661,7 +678,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
 bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, const Vec3* fallbackDir, float* pScale,
                               int* pKind)
 {
-    TraceCache_s00cb_2480* cache = (TraceCache_s00cb_2480*)FUN_00cb1210((void*)self);
+    TraceCache_s00cb_2480* cache = (TraceCache_s00cb_2480*)FUN_00cb1210((unsigned)self);
     if (cache->hits[0].f04 != 0)
         return true;
 

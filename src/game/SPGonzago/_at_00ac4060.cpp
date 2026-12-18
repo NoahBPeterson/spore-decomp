@@ -14,8 +14,8 @@ template<class T> inline const T& mx_4060(const T& a, const T& b) { return (a < 
 struct E14 { uint d[5]; };
 
 
-struct GVec { GlyphInfo* b; GlyphInfo* e; GlyphInfo* c; void erase(GlyphInfo* first, GlyphInfo* last); // 0x00d018d0
-};
+// @ 0x00d018d0 (defined in SPGonzago/SPLinkMissingB.cpp)
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);
 struct CAStar {
     char pad_[0x70];
     bool release(void* handle);   // thiscall: this in ecx, handle on the stack
@@ -29,7 +29,7 @@ bool CAStar::release(void* handle)
     if (node == 0)
         return false;
     if ((void*)node == *(void**)(s + 0x40))
-        ((GVec*)(s + 0x28))->erase(*(GlyphInfo**)(s + 0x28), *(GlyphInfo**)(s + 0x2c));
+        ((void (__thiscall*)(void*, void*, void*))&Fd018d0)((void*)(s + 0x28), *(void**)(s + 0x28), *(void**)(s + 0x2c));
     *(uint*)((char*)handle + 4) = 0;
     int* prev = *(int**)(node + 4);
     int next = *(int*)node;

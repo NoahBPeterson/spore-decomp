@@ -2,6 +2,7 @@
 // Small Simulator::Attribute callbacks (read, write, text-to-XML) that the serializer attribute tables point at.
 // Each one forwards to a typed stream helper; the declarations are in Simulator/Serialization.h.
 #include "Simulator/Serialization.h"
+#include "write_container.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
 #include "SP/cGonzagoTimer.h"
@@ -22,16 +23,10 @@ extern "C" wchar_t g_145ba48[];
 extern "C" wchar_t g_1401158[];   // L"uint32_t"
 
 // Typed XML value writers and raw key helpers (no recovered names).
-extern "C" bool FUN_0057c770(void* data, const char* name, int flags, const wchar_t* type);
-extern "C" bool FUN_0057c940(void* data, const char* name, int flags, const wchar_t* type);
 extern "C" bool FUN_00595320(void* data, const char* name, int flags, const wchar_t* type);
 extern "C" bool FUN_005954f0(void* data, const char* name, int flags, const wchar_t* type);
-extern "C" bool FUN_00acabe0(void* data, const char* name, int flags, const wchar_t* type);
-extern "C" bool FUN_00acadb0(void* data, const char* name, int flags, const wchar_t* type);
-extern "C" bool FUN_00acaf80(void* data, const char* name, int flags, const wchar_t* type);
 extern "C" bool FUN_00ae5360(void* data, const char* name, int flags, const wchar_t* type);
 extern "C" bool FUN_00ae5530(void* data, const char* name, int flags, const wchar_t* type);
-extern "C" bool FUN_00675990(void* data, const char* name, int flags, const wchar_t* type);
 extern "C" void FUN_00ae2ed0(Simulator::ISerializerReadStream* stream, void* data);
 extern "C" void FUN_00ae2e40(Simulator::ISerializerWriteStream* stream, void* data);
 extern "C" void FUN_00b31780(Simulator::ISerializerReadStream* stream, void* data);
@@ -505,19 +500,19 @@ bool ToXmlObjectPtr(void* out, const char* name, int)
 // @ 0x00675ca0
 bool ToXmlUint32(void* out, const char* name, int flags)
 {
-    return FUN_00675990(out, name, flags, g_1401158);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::Uint32Type>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const unsigned int*>(flags), g_1401158);
 }
 
 // @ 0x0057cde0
 bool ToXmlInt32(void* out, const char* name, int flags)
 {
-    return FUN_0057c770(out, name, flags, g_13f5890);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::Int32Type>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const int*>(flags), g_13f5890);
 }
 
 // @ 0x0057ce00
 bool ToXmlBool(void* out, const char* name, int flags)
 {
-    return FUN_0057c940(out, name, flags, g_13f58a0);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::BoolType>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const bool*>(flags), g_13f58a0);
 }
 
 // @ 0x00595a50
@@ -535,19 +530,19 @@ bool ToXmlInt64(void* out, const char* name, int flags)
 // @ 0x00acbb80
 bool ToXmlFloat(void* out, const char* name, int flags)
 {
-    return FUN_00acabe0(out, name, flags, g_13f3ab0);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::FloatType>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const float*>(flags), g_13f3ab0);
 }
 
 // @ 0x00acbba0
 bool ToXmlInt32x3(void* out, const char* name, int flags)
 {
-    return FUN_00acadb0(out, name, flags, g_145a188);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::Vector3Type>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const float (*)[3]>(flags), g_145a188);
 }
 
 // @ 0x00acbbc0
 bool ToXmlInt32x4(void* out, const char* name, int flags)
 {
-    return FUN_00acaf80(out, name, flags, g_145a1a0);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::String16Type>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const ContainerWriter::String*>(flags), g_145a1a0);
 }
 
 // @ 0x00ae5700

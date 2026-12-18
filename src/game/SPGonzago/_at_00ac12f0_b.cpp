@@ -105,6 +105,19 @@ void __fastcall FUN_00ac14e0(char* self);
 // @ 0x00ac15e0
 int __fastcall FUN_00ac15e0(char* self) { return (*(int*)(self + 0x48))++; }
 
+// Stand-in call sites name this same retail function through member spellings in their
+// own files; forward each decorated name to the one definition above so the link resolves.
+struct IdSource { int NextId(); };
+int IdSource::NextId() { return FUN_00ac15e0((char*)this); }
+struct PathMgr { void NextStamp(); };
+void PathMgr::NextStamp() { FUN_00ac15e0((char*)this); }
+struct Sub508 { float Get(); };
+float Sub508::Get() { return (float)FUN_00ac15e0((char*)this); }
+struct cMgr5 { unsigned int Get(); };
+unsigned int cMgr5::Get() { return (unsigned int)FUN_00ac15e0((char*)this); }
+struct Seed { int GetValue(); };
+int Seed::GetValue() { return FUN_00ac15e0((char*)this); }
+
 // @ 0x00ac1610   true if two directions are in the same terrain cell (or farther than 7.04)
 #pragma optimize("", off)
 bool __cdecl FUN_00ac1610(const float* a, const float* b, int unused, float dist);

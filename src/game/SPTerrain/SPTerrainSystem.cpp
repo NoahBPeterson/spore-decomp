@@ -9,11 +9,12 @@
 
 // ---- items of slice s00fc10d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char  __cdecl FUN_0075e620_dummy();
+bool  __cdecl RenderStageReady(int);          // 0x0075e620
 void  __cdecl FUN_00f7be60();
 void  __cdecl FUN_00f580f0();
 void  __cdecl FUN_00f61a70();
 void  __cdecl FUN_00f52b70(int, const char*);
-void  __cdecl FUN_00f58230(int, void*);
+void  __cdecl SetCloudGlobal(int, int);
 extern "C" void  __cdecl FUN_00aa7fa0(int, void*) throw(...);
 void __cdecl FUN_00fc5480();
 void __cdecl FUN_00f4b690();
@@ -89,7 +90,7 @@ struct cTerrainObject_s00fc1d0 {
     ITerrainModel_s00fc1d0* mImpl;        // +0x04 the object's interface implementation
     int    mField08;                      // +0x08
     int    mField0c;                      // +0x0c
-    char FUN_0075e620();                  // 0x0075e620 enable test (thiscall)
+    __declspec(noinline) char FUN_0075e620();   // enables the terrain model
 };
 // SP::cTerrainSystem: offsets from its constructor 0x00fc1c00.
 struct cTerrainSystem_s00fc1d0 {
@@ -186,7 +187,7 @@ bool __stdcall FUN_00fc19a0(int unused)
     FUN_00f580f0();
     FUN_00f61a70();
     FUN_00f52b70(3, "coriolis");
-    FUN_00f58230(3, (void*)FUN_00fc5480);
+    SetCloudGlobal(3, (int)(void*)FUN_00fc5480);
     FUN_00aa7fa0(6, (void*)FUN_00fc4eb0);
     return true;
 }
@@ -218,4 +219,12 @@ int __fastcall FUN_00fc1e40(int self)
 {
     (void)self;
     return 1;
+}
+
+// 0x0075e620 is spelled as the free function RenderStageReady by the renderer. Keep the
+// original thiscall call site (ecx = the object) and forward to that real definition.
+// Defined after every call site so the compiler cannot inline it into a matched function.
+char cTerrainObject_s00fc1d0::FUN_0075e620()
+{
+    return (char)RenderStageReady((int)this);
 }

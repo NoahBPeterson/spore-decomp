@@ -14,10 +14,12 @@
 namespace SP {
 struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void ShutdownCard();  // 0x00e18810
+    void OnNotify(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00e186d0
 }; }
 struct cUIMissionCardPanel {  // defined in SPGonzago/_at_00e10000.cpp
     void DestroyMembers();  // 0x00e18980
     void* Construct();  // 0x00e18bb0
+    void ShutdownA();  // 0x00e18a30
 };
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_006628d0();  // 0x006628d0
@@ -79,9 +81,9 @@ class CSfv
 {
 public:
     CSfv* Construct();                 // 0x0082a040 (SFV::SFV)
-    void Shutdown_0082a450();
     void Update_0082a500(int a);
 };
+extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);  // 0x0082a450
 class CFeedItem
 {
 public:
@@ -120,8 +122,6 @@ public:
 class cEmpire;
 struct Sub48
 {
-    bool  FUN_00e0a4c0(void* pWindow, float* pVec);   // 0x00e0a4c0
-    void  FUN_00e0a5c0();
     bool  FUN_00e0a780(int a, void* b);
     void* FUN_00e09c90(int a, int b, int c);
     char  mBody[0x70];
@@ -157,7 +157,6 @@ public:
     CFeedList*  mpFeedList;     // +0xd0
     CFeedItem*  mpSelected;     // +0xd4
 
-    void FUN_00e186d0(void* a, void* b, void* c, void* d);   // 0x00e186d0 (cUIMissionCardPanel::OnNotify)
     void OnWinProcAdd_010829f0(int arg);
     void Show_00e18860(int arg);
     void SetText_00e18890(void* text);
@@ -194,9 +193,12 @@ struct CEvent
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-extern "C" void  __cdecl FUN_00e0a640(void* self) throw(...);                // 0x00e0a640
-void  __cdecl FUN_00e18a30(void* self);                // 0x00e18a30
-void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
+struct cPaletteGrid;
+struct IWin;
+namespace EA { namespace ResourceMan { class Key; } }
+bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const EA::ResourceMan::Key* key);  // 0x00e0a4c0
+extern "C" void __fastcall FUN_00e0a5c0(cPaletteGrid* ecx_this, void* edx) throw(...);  // 0x00e0a5c0
+extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx) throw(...);  // 0x00e0a640
 // ---- items of slice s01063a10 end
 
 // @ 0x010646f0
@@ -211,24 +213,24 @@ void __fastcall FUN_010646f0(void* self, void* /*edx*/)
     EA::Messaging::RemoveHandler(handler, *(EA::Messaging::IHandler**)(p + 0xc0), *(unsigned const**)(p + 0xc4),
                                  *(unsigned*)(p + 0xc8), *(int*)(p + 0xcc));
   }
-  ((void(__thiscall*)(void*, int))FUN_00662920)(*(void**)(p + 0xd0), 0);
+  ((FeedList*)*(void**)(p + 0xd0))->FUN_00662920(0);
   ((void(__thiscall*)(void*))FUN_00e0a640)(p + 0x48);
   *(u8*)(p + 0x40) = 0;
-  ((void(__thiscall*)(void*))FUN_00e18a30)(p);
+  ((cUIMissionCardPanel*)p)->ShutdownA();
 }
 
 // @ 0x01064760
 void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void* a4, void* a5)
 {
   char* p = (char*)self;
-  ((cEmpire*)p)->FUN_00e186d0(a2, a3, a4, a5);
+  ((SP::cUIMissionCardPanel*)p)->OnNotify((unsigned int)a2, (unsigned int)a3, (unsigned int)a4, (unsigned int)a5);
   *(u8*)(p + 0x40) = 0;
   *(u32*)(p + 0x44) = 0;
 
   float rect[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
   void* w = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00928, true);
-  ((Sub48*)(p + 0x48))->FUN_00e0a4c0(w, rect);
+  ((bool(__fastcall*)(void*, void*, void*, const EA::ResourceMan::Key*))FUN_00e0a4c0)((cPaletteGrid*)(p + 0x48), 0, w, (const EA::ResourceMan::Key*)rect);
 
   char* sfv = (char*)operator new[](0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
   sfv = sfv ? (char*)((CSfv*)sfv)->Construct() : 0;
@@ -295,10 +297,10 @@ void cEmpire::Destroy_01064990()
             ((RefObj*)p)->Release();
         }
     }
-    m48.FUN_00e0a5c0();
+    ((void(__thiscall*)(void*))FUN_00e0a5c0)((cPaletteGrid*)&m48);
     if (mpSFV != 0)
     {
-        ((CSfv*)mpSFV)->Shutdown_0082a450();
+        ((void(__thiscall*)(void*))FUN_0082a450)((char*)mpSFV);
         if (mpSFV != 0)
         {
             void* p = mpSFV;

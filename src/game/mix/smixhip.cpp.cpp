@@ -9,9 +9,11 @@ using rw::audio::core::System;
 // ---- items of slice s01156960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef unsigned int   u32;
-void  FUN_01168580(void* p);                                    // 0x1168580
-void  FUN_011685b0(void* p, void* params);                      // 0x11685b0
-void  FUN_011596d0(void* dst, void* src);                       // 0x11596d0
+namespace Snd { struct Resampler; }
+namespace Snd { int  FUN_01168580(Resampler* self); }             // 0x01168580
+namespace Snd { void FUN_011685b0(Resampler* self, int* values); } // 0x011685b0
+namespace rw { namespace audio { namespace core { struct MpegListNode; } } }
+namespace rw { namespace audio { namespace core { void MpegList_Insert(void**, rw::audio::core::MpegListNode*); } } }  // 0x011596d0
 void  FUN_01159710(void* dst, void* src);                       // 0x1159710
 // ---- items of slice s01156960 end
 
@@ -32,13 +34,13 @@ void MIX_sethighpass(int voice, int cutoff)
             *(u32*)(st + 4) = 0;
             *(u16*)(st + 0x18) = 0x50;
             st[0x1a] = 0;
-            FUN_01168580(st);
-            FUN_011596d0(v + 0x40, *(void**)(v + 0x58));
+            Snd::FUN_01168580((Snd::Resampler*)st);
+            rw::audio::core::MpegList_Insert((void**)(v + 0x40), (rw::audio::core::MpegListNode*)*(void**)(v + 0x58));
         }
         int params[2];
         params[0] = cutoff << 8;
         params[1] = (int)(*(float*)((char*)g_system + 0xc0)) << 8;
-        FUN_011685b0(*(void**)(v + 0x58), params);
+        Snd::FUN_011685b0((Snd::Resampler*)*(void**)(v + 0x58), params);
         return;
     }
     if (*(void**)(v + 0x58) != 0) {

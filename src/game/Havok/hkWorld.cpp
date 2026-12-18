@@ -13,6 +13,7 @@ extern "C" char g_14a181c[];
 #include <new>
 #include <intrin.h>
 #include "hkThreadMemory.h"
+#include "hkWorldAgentUtil.h"
 struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
     void firePhantomRemoved();  // 0x0108e300
     void firePhantomAdded();  // 0x0108e370
@@ -222,10 +223,14 @@ struct hkWorldOperationUtil {
     static void removeEntitySI(hkWorld_s0108_2350*, hkEntity_s0108_2350*);                    // 0x10a03c0 (FUN_)
     static void addPhantomBP(hkWorld_s0108_2350*, hkPhantom_s0108_2350*);                     // 0x10a0d10
 };
+class hkWorld_s0109_e8e0; class hkEntity_s0109_e8e0;   // real classes defined in Havok/hkWorldCallbackUtil.cpp
 struct hkWorldCallbackUtil {
     static void fireEntityAdded(hkWorld_s0108_2350*, hkEntity_s0108_2350*);                   // 0x109ebc0
     static void fireEntityRemoved(hkWorld_s0108_2350*, hkEntity_s0108_2350*);                 // 0x109ec50
     static void firePhantomAdded(hkWorld_s0108_2350*, hkPhantom_s0108_2350*);                 // 0x109ed70
+    // real spellings used by Havok/hkWorldCallbackUtil.cpp: same decorated names as its definitions
+    static void fireEntityAdded(hkWorld_s0109_e8e0*, hkEntity_s0109_e8e0*);                   // 0x109ebc0
+    static void fireWorldDeleted(hkWorld_s0109_e8e0*);                                         // 0x109f280
 };
 struct hkEntityCallbackUtil {
     static void fireEntityAdded(hkEntity_s0108_2350*);                             // 0x109e730
@@ -507,7 +512,6 @@ void hkWorldCallbackUtil_firePhantomRemoved(hkWorld_s0108_3400* pWorld, hkPhanto
 void hkWorldOperationUtil_removePhantomBP(hkWorld_s0108_3400* pWorld, hkPhantom_s0108_3400* pPhantom);     // 0x010a0f20
 void hkWorldOperationUtil_removeIslandFromDirtyList(hkWorld_s0108_3400* pWorld,
                                                     hkSimulationIsland_s0108_3400* pIsland);    // 0x0109fb40
-void hkWorldFUN_0109f280(hkWorld_s0108_3400* pWorld);                                           // 0x0109f280
 struct hkTypedBroadPhaseDispatcher_s0108_3400 {
     void destructBpDispatcher(); // 0x010cc3f0 ~hkTypedBroadPhaseDispatcher
 };
@@ -616,9 +620,7 @@ public:
 };
 void FUN_010cc560(void* a, void* b);                 // 0x010cc560
 void FUN_01209b70(int a, int b, void* c);            // 0x01209b70
-void FUN_010a39f0(void* entity);                     // 0x010a39f0
 extern "C" void hkAgentNnMachine_UpdateShapeCollectionFilter(void* entity, void* input) throw(...);        // 0x010fb9c0
-void FUN_0109ebc0(void* world, void* entity);        // 0x0109ebc0
 void FUN_0109e730(void* entity);                     // 0x0109e730
 void* hkMemoryAllocate(u32 size, int align);         // hkMemory::allocate
 class hkBroadPhaseHandle_s0108_4cf0 {
@@ -1110,7 +1112,7 @@ hkWorld_s0108_3400::~hkWorld_s0108_3400()
     if (mpFixedIsland != 0)
         mpFixedIsland->vfDestroy(1);
     mpFixedIsland = 0;
-    hkWorldFUN_0109f280(this);
+    hkWorldCallbackUtil::fireWorldDeleted((hkWorld_s0109_e8e0*)this);
     ((hkReferencedObject_s0108_3400*)mpBroadPhase)->removeReference();
     mpBroadPhase = 0;
     mpDispatcher->removeReference();
@@ -1311,7 +1313,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
         if (*ok == 0 ||
             *(char*)((u32)*(u16*)((char*)entries[i].m_objectB + 0x1a) + handleType16 * 8 + 0x19d4 +
                      *(int*)((char*)this + 0x80)) == 0) {
-            FUN_010a39f0(entries[i].m_objectA);
+            hkWorldAgentUtil::removeAgent((hkAgentNnEntry*)entries[i].m_objectA);
             i -= 1;
             *(u8*)(*(int*)((char*)entity + 0x5c) + 0x26) = 1;
         } else if (collectionMode == 1) {
@@ -1454,7 +1456,7 @@ void hkWorld_s0108_4cf0::addEntityBatch(hkEntity_s0108_4cf0 const* const* entiti
     hkTimerEnd("StAddedCb");
     for (int i = 0; i < outHandles.m_size; i++) {
         void* h = outHandles.m_data[i];
-        FUN_0109ebc0(this, h);
+        hkWorldCallbackUtil::fireEntityAdded((hkWorld_s0109_e8e0*)this, (hkEntity_s0109_e8e0*)h);
         FUN_0109e730(h);
     }
 

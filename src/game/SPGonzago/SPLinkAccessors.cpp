@@ -63,7 +63,14 @@ void * EA::UTFWin::GetDefaultAllocator_009512c0()
 class cSPDramaManagerObject;
 extern "C" cSPDramaManagerObject * g_169e43c;
 extern "C" char g_147b6d4[];   // allocation name string
-extern "C" cSPDramaManagerObject * __fastcall FUN_00d4ea90(void * self);   // the constructor (cDramaManagerCtor in SPDramaManager.cpp)
+void * __fastcall cDramaManagerCtor(void * self, int unused);   // the constructor (SPDramaManager.cpp, 0x00d4ea90)
+
+// Retail calls the constructor with one argument; its second (dummy) parameter is
+// ignored by the definition, so keep this thin one-argument spelling at the call site.
+__declspec(noinline) void * __fastcall cDramaManagerCtor(void * self)
+{
+    return cDramaManagerCtor(self, 0);
+}
 
 namespace SP { extern "C" cSPDramaManagerObject * DramaManagerInstance() throw(...); }
 
@@ -73,7 +80,7 @@ cSPDramaManagerObject * SP::DramaManagerInstance()
     cSPDramaManagerObject * instance = g_169e43c;
     if (!instance) {
         void * mem = operator new[](0x70, g_147b6d4, (int)instance, (unsigned)instance, (const char *)instance, (int)instance);
-        g_169e43c = mem ? FUN_00d4ea90(mem) : 0;
+        g_169e43c = mem ? (cSPDramaManagerObject *)cDramaManagerCtor(mem) : 0;
     }
     return g_169e43c;
 }

@@ -45,11 +45,18 @@ struct NeighborVector {
     uint32_t mUnknown00[0x218 / 4];
 };
 
+extern "C" void __fastcall FUN_00c8a420(void* self);        // 0x00c8a420 (defined in SPSpatialObject.cpp, C linkage)
+
 struct cSpatialObject {
-    virtual ~cSpatialObject();                               // 0x00c8a420
+    virtual ~cSpatialObject();
 
     uint32_t mUnknown04[0xd0 / 4];
 };
+
+__declspec(noinline) SP::cSpatialObject::~cSpatialObject()
+{
+    FUN_00c8a420(this);
+}
 
 struct cAStarClient {
     virtual ~cAStarClient();                                 // 0x00ac5430

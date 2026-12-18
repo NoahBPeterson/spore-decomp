@@ -187,6 +187,7 @@ class cTribe_s00c9_82a0
 
 // ---- items of slice s00c9afb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* g_TribeFoodProps;                                   // 0x0157c320
+extern "C" void __fastcall FUN_00c8a420(void* self);                 // 0x00c8a420 (retail dtor, C linkage)
 struct RefCounted {
     virtual int   AddRef();                 // +0x00
     virtual void  Release();                // +0x04
@@ -266,6 +267,10 @@ struct cSpatialObject_s00c9_afb0 {
     char      mPad0a8[0x10];                            // +0x0a8
     CompactObj mSub;                                    // +0x0b8 (abs +0x0ec)
 };
+__declspec(noinline) cSpatialObject_s00c9_afb0::~cSpatialObject_s00c9_afb0()
+{
+    FUN_00c8a420(this);
+}
 struct cInteractionTarget_s00c9_afb0 {
     virtual void i00();
     cInteractionTarget_s00c9_afb0();                               // 0x00ac03d0
@@ -479,4 +484,21 @@ uint32_t FUN_00c9cec0(int i)
         return (uint32_t)gTribeTools[i];
     return (uint32_t)gTribeTools[0];
 }
+
+// Other call sites name the same 0x00c9cec0 function differently; keep those
+// spellings linking to the one implementation above.
+struct TableRow { char pad[0x68]; };
+void* __cdecl sub_c9cec0(void* p)
+{
+    return (void*)FUN_00c9cec0((int)(uintptr_t)p);
+}
+TableRow* __cdecl LookupRow(int idx)
+{
+    return (TableRow*)FUN_00c9cec0(idx);
+}
+const uint32_t* __cdecl LookupKeyTriple(uint32_t i)
+{
+    return (const uint32_t*)FUN_00c9cec0((int)i);
+}
+
 extern "C" void* g_TribeFoodProps = 0;  // 0x0157c320

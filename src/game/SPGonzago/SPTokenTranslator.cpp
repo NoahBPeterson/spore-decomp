@@ -118,7 +118,6 @@ int      AnimalCargoHerbivore(void* cargo);
 int      AnimalCargoType(void* cargo);
 int      GetPlayerTribeIndex();
 int      cSPSpaceEconomyTuning_GetTradeCaptureOfferPrice(cSPSpaceEconomyTuning* t, int idx);
-void     FUN_01049f90(cString* out);
 extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 struct cGameTokenTranslator {
@@ -800,7 +799,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         return true;
     }
     case 0xff5da022u:
-        FUN_01049f90(out);
+        ((cSpaceTokenTranslator_s0104_9040*)this)->FUN_01049f90((WString*)out);
         return true;
 
     default:

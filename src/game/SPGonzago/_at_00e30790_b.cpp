@@ -27,17 +27,33 @@ struct TC {
     void  f_e63d60(void*, void*);      // 0x00e63d60
 };
 
-void __fastcall FUN_00e31130(void* self)
+struct SvcE31130 {
+    void Call();  // 0x00e31130
+};
+
+struct ModeStrategy {
+    unsigned char GetFlag();  // 0x00e31170
+};
+
+void SvcE31130::Call()
 {
-    char* p = *(char**)((char*)self + 0x0c);
+    char* p = *(char**)((char*)this + 0x0c);
     if (p) {
         ((TC*)p)->f_811ad0(1);
-        p = *(char**)((char*)self + 0x0c);
+        p = *(char**)((char*)this + 0x0c);
         if (p) {
-            *(uint32_t*)((char*)self + 0x0c) = 0;
+            *(uint32_t*)((char*)this + 0x0c) = 0;
             ((void(__thiscall*)(void*))(*(void***)p)[2])(p);
         }
     }
+}
+
+unsigned char ModeStrategy::GetFlag()
+{
+    char* p = *(char**)((char*)this + 0x0c);
+    if (p && ((TC*)p)->f_810070())
+        return 1;
+    return 0;
 }
 
 int __fastcall FUN_00e31170(void* self)

@@ -2,12 +2,11 @@
 #include <intrin.h>
 #include <string.h>
 #include <math.h>
+#include "EA/IO/StreamAdapter.h"
 
 typedef unsigned int   uint;
 typedef unsigned char  uint8;
 
-extern "C" bool __cdecl WriteTriple_WriteUint32(void* io, const void* p, int n, int endian); // 0x0093aa70
-extern "C" bool __cdecl ReadTriple_ReadInt32(void* io, void* p, int n, int endian);          // 0x0093a780
 struct ObjFactory;
 
 struct ObjFactory { void* Make(int a, int b); };         // 0x007ec160 (thiscall)
@@ -72,7 +71,7 @@ struct ISer_ae2e40 {
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual IHolder_ae2e40* GetHolder();   // +0x20
 };
-static __forceinline void WriteU32_ae2e40(void* s, uint v) { WriteTriple_WriteUint32(s, &v, 1, 0); }
+static __forceinline void WriteU32_ae2e40(void* s, uint v) { EA::IO::WriteUint32((EA::IO::IStream*)s, &v, 1, 0); }
 // @ 0x00ae2e40
 extern "C" void* FUN_00ae2e40(void* self, uint* triple) throw(...)
 {
@@ -87,15 +86,15 @@ extern "C" void* FUN_00ae2ed0(void* self, char* triple) throw(...)
 {
     void* w = (*(void*(__thiscall**)(void*))(*(uint*)self + 0x20))(self);
     void* io = (*(void*(__thiscall**)(void*))(*(uint*)w + 0x18))(w);
-    ReadTriple_ReadInt32(io, triple + 8, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)(triple + 8), 1, 0);
 
     w = (*(void*(__thiscall**)(void*))(*(uint*)self + 0x20))(self);
     io = (*(void*(__thiscall**)(void*))(*(uint*)w + 0x18))(w);
-    ReadTriple_ReadInt32(io, triple + 4, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)(triple + 4), 1, 0);
 
     w = (*(void*(__thiscall**)(void*))(*(uint*)self + 0x20))(self);
     io = (*(void*(__thiscall**)(void*))(*(uint*)w + 0x18))(w);
-    ReadTriple_ReadInt32(io, triple, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)triple, 1, 0);
     return self;
 }
 

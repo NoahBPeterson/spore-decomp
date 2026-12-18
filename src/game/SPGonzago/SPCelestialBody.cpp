@@ -204,7 +204,8 @@ float gOrbitEye_168bce8[3];      // 0x0168bce8
 #pragma warning(disable: 4100)
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
-void* __cdecl FUN_00fe8780(void* out, void* a, void* b, void* c, float f); // 0x00fe8780
+struct Brush_s00fe_8630;  // defined in SPGonzago/_at_00fe0000.cpp
+float* __cdecl Brush_f8780(float* out, const float* src, const float* add, Brush_s00fe_8630* self, float angle); // 0x00fe8780
 void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
 struct cXform { };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
@@ -435,7 +436,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
 {
   {
     Vector3 tmp;
-    Vector3* p = (Vector3*)FUN_00fe8780(&tmp, &mPosition, gPos_168bc90, &mOrbit, dt);
+    Vector3* p = (Vector3*)Brush_f8780((float*)&tmp, (const float*)&mPosition, gPos_168bc90, (Brush_s00fe_8630*)&mOrbit, dt);
     mPosition = *p;
   }
 

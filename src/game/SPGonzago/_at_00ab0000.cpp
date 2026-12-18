@@ -24,7 +24,15 @@ char g_szStackHeader[] = "Interaction Stack:\n";      // 0x01459b54 "Interaction
 extern char g_szEmptyText[];        // 0x01459b67 ""
 char g_szPtrLine[] = "%s (ptr 0x%08x)\n";          // 0x01459b40 "%s (ptr 0x%08x)\n"
 char g_szDots[] = "... \n";             // 0x01459b38 "... \n"
-void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f9450 append_sprintf
+// 0x005f9450 append_sprintf -- defined in SPEditors/SPThumbnailImportExport.cpp as a __thiscall member
+namespace eastl {
+template <typename T>
+class basic_string_s005f_8fe0 {
+  public:
+    basic_string_s005f_8fe0<T>* append_sprintf(const char* pFormat, ...);
+};
+template class basic_string_s005f_8fe0<char>;
+}
 
 // eastl::basic_string<char>::assign(first, last) as retail's out-of-line copy
 struct tStringAssign {
@@ -269,10 +277,10 @@ void cInteractionAgent::GetInteractionStackDebugString(eastl::basic_string<char,
         if (pCur == pLastBlock)
             pCur = ppLastSlot[-1] + 64;
         const char* pszName = pCur[-1]->GetDebugDescription();
-        FUN_005f9450(pString, g_szPtrLine, pszName);
+        ((eastl::basic_string_s005f_8fe0<char>*)pString)->append_sprintf(g_szPtrLine, pszName);
         if (++nShown >= 3)
         {
-            FUN_005f9450(pString, g_szDots);
+            ((eastl::basic_string_s005f_8fe0<char>*)pString)->append_sprintf(g_szDots);
             return;
         }
         if (pSlot == pLastBlock)

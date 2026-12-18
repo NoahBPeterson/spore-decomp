@@ -76,7 +76,7 @@ struct il2c_vc5 {
     virtual void s15(int, int);
 };
 
-struct C_0067cb20 { int FUN_0067cb20(); };
+namespace SP { extern "C" void* ShadowWorld() throw(...); }
 
 // @ 0x00ca03a0
 extern "C" int __fastcall FUN_00ca03a0(char* self, int edx_unused, int a4)
@@ -97,7 +97,7 @@ extern "C" int __fastcall FUN_00ca03a0(char* self, int edx_unused, int a4)
     t1004 = (int)((int)(self));
     t1005 = (int)((int)0);
     if ((int)*(int*)((char*)(t1004) + 3328) != t1005) {
-        t1007 = (int)((C_0067cb20*)((int)(self)))->FUN_0067cb20();
+        t1007 = (int)((void*)SP::ShadowWorld());
         t1010 = (int)((int)(a4));
         t1011 = (int)(t1007);
         t1014 = (int)((il2c_vc0*)(t1011))->s16((int)(t1010));

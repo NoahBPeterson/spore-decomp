@@ -102,7 +102,6 @@ typedef int32_t  hkInt32;
 
 // ---- items of slice s01098e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char hkMonitorTimerEndTag[] = "Et";             // 0x0149cc34 (end-of-timer marker)
-extern "C" void FUN_01099670(void* pair, void* input, void* output);
 class hkTransform_s0109_8e50;
 class hkTransform_s0109_8e50
 { public:
@@ -263,14 +262,17 @@ virtual void v2c();
     virtual void stepIntegrate(hkWorld_s0109_8e50* world, const hkStepInfo_s0109_8e50& stepInfo);        // 0x01099690
     virtual void processAgentCollideDiscrete(void* entry, const void* input,
                                              void* output);                        // 0x010995d0
-    virtual void processAgentResetCollisionInformation(void* entry, const void* input,
-                                                       void* output);              // 0x01099670
+    void processAgentResetCollisionInformation(void* entry, const void* input,
+                                               void* output);                      // 0x01099670
     void FUN_01099be0(void* entities, int numEntities, void* collideInput,
                       void (*collideFunc)(void* pair, void* input, void* output));  // 0x01099be0
     void FUN_01099cb0(void* entities, int numEntities, void* world);              // 0x01099cb0
 };
 extern "C" void hkAgentNnMachine_InvalidateTimInAgent(void* entry, const void* sibling) throw(...);   // 0x010fba10
 typedef void (*hkCollideFunc)(void* pair, void* input, void* output);   // 0x01099670 as passed by the caller
+// A non-virtual member's pointer-to-member is {function address, 0}; take its first word to get the
+// retail address as a plain function pointer (the same trick used in SPCreatureMate.cpp).
+template <typename T> inline void* PmfAddr(T pmf) { return *(void**)&pmf; }
 // ---- items of slice s01098e50 end
 
 // ---- items of slice s0109c3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -417,5 +419,5 @@ void hkDiscreteSimulation::FUN_01099cb0(void* entities, int numEntities, void* w
     // A member forwarding `this` (ecx) to the agent-pair walk: the original loads world->m_o78 and pushes
     // the address of processAgentResetCollisionInformation (0x01099670) as a plain function pointer.
     void* collideInput = *(void**)((char*)world + 0x78);
-    FUN_01099be0(entities, numEntities, collideInput, (hkCollideFunc)FUN_01099670);
+    FUN_01099be0(entities, numEntities, collideInput, (hkCollideFunc)PmfAddr(&hkDiscreteSimulation::processAgentResetCollisionInformation));
 }

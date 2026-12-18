@@ -6,9 +6,9 @@
 #include "SP/eGameMode.h"
 #include "SP/GameMode.h"
 #include "SP/cGonzagoSubsystem.h"
+#include "SP/cSPPaletteItem.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int  FUN_00b5b820();
 extern char g_vt0dummy, g_vt1dummy;
 extern "C" char g_13ef094[], g_1461580[], g_1461578[];
 extern "C" void _ReadWriteBarrier(void);
@@ -24,9 +24,8 @@ namespace SP { class cGameModeManager; }
 namespace SP { ::SP::cGameModeManager* GameModeManager(); }  // 0x00b3d320
 struct GameModeObj
 {
-    int FUN_00ff35d0();         // 0x00ff35d0
+    TrayData* GetData();         // 0x00a42730 (used by GetCurrentGameMode below)
 };
-extern "C" int  FUN_00b5b820();
 extern char g_vt0dummy, g_vt1dummy;
 // ---- items of slice s00b5b540 end
 
@@ -41,10 +40,10 @@ eGameMode GetCurrentGameMode()
 }  // namespace SP
 
 // @ 0x00b5b820
-int FUN_00b5b820()
+extern "C" int GetCurrentGameModeAlt()
 {
-    GameModeObj* p = (GameModeObj*)SP::GameModeManager();
-    if (p) return p->FUN_00ff35d0();
+    SP::cSPPaletteItem* p = (SP::cSPPaletteItem*)SP::GameModeManager();
+    if (p) return p->GetItemType();
     return -1;
 }
 

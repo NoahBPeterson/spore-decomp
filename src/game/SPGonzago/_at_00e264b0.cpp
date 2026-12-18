@@ -8,7 +8,7 @@ struct il2c_vc1 {
     virtual void s1();
 };
 
-extern "C" void __cdecl FUN_00e245c0(...);
+void __cdecl FUN_00e245c0(void *, void *);
 
 // @ 0x00e264b0
 extern "C" int __cdecl FUN_00e264b0(int a4, int a8, int a12, int a16, int a20)
@@ -47,7 +47,7 @@ extern "C" int __cdecl FUN_00e264b0(int a4, int a8, int a12, int a16, int a20)
             if ((unsigned int)(t1005) >= (unsigned int)(t1003)) {
                 break;
             }
-            FUN_00e245c0((unsigned int)(t1005), (unsigned int)(t1003));
+            FUN_00e245c0((void *)(t1005), (void *)(t1003));
             t1005 = (int)(t1005 + (int)8);
         }
     }

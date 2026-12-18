@@ -4,8 +4,11 @@
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
 #include "SP/GameMode.h"
 #include "cSPUILayout.h"
+#include "Spui/SPUIHelpers.h"
+#include "Spui/cUIHints.h"
 using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
 struct Strategy {  // defined in SPEditors/_at_00ef0000.cpp
@@ -28,7 +31,6 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 extern "C" int   IsHUDHidden(void) throw(...);                        // 0x00d2e490
 extern "C" int   F_d1f650(void* p, int a) throw(...);              // 0x00d1f650
 extern "C" void* GetImageFromLayout(void* img);             // 0x00458de0
-extern "C" char sGetButtonCategoryFromButtonID(int button, int* pCat, int* pIdx); // 0x00d48bc0
 extern "C" void FUN_00d2e4a0(int a, int b);                 // 0x00d2e4a0 SetCreatureDisplayMode
 extern "C" char F_d1fa20(void* ability) throw(...);                // 0x00d1fa20 IsAbilityAvailable
 extern "C" void* SpeciesArchetypes(void) throw(...);                        // 0x00d1e660
@@ -53,9 +55,8 @@ struct GUIWidget {
     virtual int  SlotB0();                             // +0xb0
     virtual void* SlotB4(int a);                       // +0xb4
 };
-extern "C" GUIWidget* GetCreatureGUIWindow(const char* name) throw(...);        // 0x00d48b50
+void* GetCreatureGUIWindow(unsigned int windowID);        // 0x00d48b50
 struct Avatar;
-extern "C" cGameNounManager* SP_NounManager(void);          // 0x00b3d300
 struct Avatar {
     PV8 PV8 PV8 PV4 PV4 PV8 PV4
     virtual int   SlotB0();                                 // +0xb0
@@ -64,9 +65,6 @@ struct Avatar {
     int  mE70;                                              // +0xe70
     int  mE74;                                              // +0xe74
 };
-extern "C" void  FUN_00806aa0(GUIWidget* w, void* img, int a);   // 0x00806aa0
-extern "C" void  SetTooltipText(GUIWidget* w, const wchar_t* t,
-                                int a, int b);              // 0x00806de0
 struct cTextObj {
     char pad[0x14];
     const wchar_t* GetText();                               // 0x006b55c0
@@ -93,19 +91,38 @@ struct AbilitySlot {
     char pad1[3];
 };
 AbilitySlot* g_169e3ec = 0;                              // 0x0169e3ec
-struct HashThing;
-struct HashThing {
-    void FUN_0067c830();                                    // 0x0067c830
-};
 struct CombatHolder {
     char pad0[0x78];
     void* mField78;
 };
 extern CombatHolder* g_16c7aa4;                             // 0x016c7aa4
-struct AttackTargeter {
-    bool FUN_00f1b360(void* target);                        // 0x00f1b360
-};
-extern "C" HashThing* FUN_0067cac0(unsigned hash);          // 0x0067cac0
+struct AttackTargeter {};  // placeholder for the targeter object at 0x016c7aa4+0x78
+// The real function at 0x00f1b360 is PB::SetKind(int), defined in
+// _at_00f10000.cpp.  Reinterpret the member pointer so the call keeps the
+// slice's original shape (bool result, void* argument) and its exact bytes.
+class PB { public: void SetKind(int); };
+inline bool CallSetKind(void* self, void* target) {
+    union {
+        void (__thiscall PB::*pm)(int);
+        bool (__thiscall *pf)(void*, void*);
+    } u;
+    u.pm = &PB::SetKind;
+    return u.pf(self, target);
+}
+extern "C" cUIHints* FUN_0067cac0(unsigned hash);           // 0x0067cac0
+
+// The slice models the hint id as an argument of FUN_0067cac0 and calls a
+// zero-argument method on the result.  Retail passes that id to TriggerHint;
+// call the real method through a pointer with the slice's call shape so the
+// compiled bytes are unchanged.
+inline void TriggerHintNoArg(cUIHints* p) {
+    union {
+        void (__thiscall cUIHints::*pm)(unsigned int);
+        void (__thiscall *pf)(cUIHints*);
+    } u;
+    u.pm = &cUIHints::TriggerHint;
+    u.pf(p);
+}
 // ---- items of slice s00d48f20 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -166,7 +183,6 @@ class cSPUILayout_s00d49b60 {
   virtual void AddWinProc(unsigned int proc);              // +0x104
   char mData[0x14];
 
-  cSPUILayout_s00d49b60* FUN_00810000();  // 0x00810000 (constructor, returns this)
 };
 
 struct cUIWindowFamily_s00d49b60 {
@@ -180,9 +196,9 @@ struct cGlobalUI_s00d49b60 {
 };
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+inline void* operator new(unsigned int, void* p) { return p; }  // placement new, used for the cSPUILayout ctor
 extern "C" cSPUILayout_s00d49b60* FUN_00d39000() throw(...);                                            // 0x00d39000
 extern "C" cSPUILayout_s00d49b60* FUN_00cc8990() throw(...);                                            // 0x00cc8990
-cSPUILayout_s00d49b60* FUN_00d48b50(const void* key);                             // 0x00d48b50
 void FUN_00d49950(cSPUILayout_s00d49b60* layout, cSPUILayout_s00d49b60* window);  // 0x00d49950
 extern cUIWindowFamily_s00d49b60* g_pUIWindowFamily;  // 0x0169e3ec
 extern cGlobalUI_s00d49b60* g_pGlobalUI;              // 0x016c7aa4
@@ -215,9 +231,8 @@ extern ButtonTable* gButtonTable;         // 0x0169e3ec
 // ---- items of slice s00d48010 end
 
 // ---- items of slice s00d4a4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* TribeModeStrategy(void) throw(...); // 0x00cd40b0
+namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
 extern "C" int   FUN_00d4a370(int slot, int key, int which); // 0x00d4a370 verb lookup
-extern "C" void* SP_NounManager_s00d4_a4a0(void);             // 0x00b3d300
 struct VerbIcon {
     char pad00[0x0c];
     int  mKind;                                    // +0x0c
@@ -379,7 +394,7 @@ bool FUN_00d49110(int a)
 // @ 0x00d49190
 void FUN_00d49190(void)
 {
-    GUIWidget* w = GetCreatureGUIWindow((const char*)0x7e495e0);
+    GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e495e0);
     if (w != 0) {
         w->Slot7C(1, 0);
     }
@@ -388,7 +403,7 @@ void FUN_00d49190(void)
 // @ 0x00d491b0
 void FUN_00d491b0(char param)
 {
-    cGameNounManager* mgr = SP_NounManager();
+    cGameNounManager* mgr = SP::NounManager();
     Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
     int mode = IsHUDHidden();
     int id;
@@ -405,22 +420,25 @@ void FUN_00d491b0(char param)
     if (id == -1) {
         return;
     }
-    GUIWidget* w = GetCreatureGUIWindow((const char*)0x7e45040);
+    GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e45040);
     if (w == 0) {
         return;
     }
     if (param != 0) {
-        GUIWidget* w2 = GetCreatureGUIWindow((const char*)0x7e495e0);
+        GUIWidget* w2 = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e495e0);
         if (w2 != 0) {
             w2->Slot7C(1, 1);
         }
     }
-    cGameNounManager* mgr2 = SP_NounManager();
+    cGameNounManager* mgr2 = SP::NounManager();
     Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)mgr2)->GetAvatar());
     AbilityUI* x = (AbilityUI*)av2->SlotB4(id);
     void* img = GetImageFromLayout(x->mImage);
-    FUN_00806aa0(w, img, 0);
-    SetTooltipText(w, x->mText.GetText(), -1, 1);
+    // Call through the original slice's argument order while naming the real functions.
+    typedef char (__cdecl *tSetWindowIconImage)(UIWindowInterface*, void*, int);
+    ((tSetWindowIconImage)&SetWindowIconImage)((UIWindowInterface*)w, img, 0);
+    typedef void (__cdecl *tSetTooltipText)(UIWindowInterface*, void*, int, int);
+    ((tSetTooltipText)&SetTooltipText)((UIWindowInterface*)w, (void*)x->mText.GetText(), -1, 1);
 }
 
 // @ 0x00d49270
@@ -429,10 +447,10 @@ int FUN_00d49270(int param_1)
     if (p != 0) {
         if (SP::GetCurrentGameMode() == 0x1654c10) {
             AttackTargeter* f = (AttackTargeter*)g_16c7aa4->mField78;
-            cGameNounManager* mgr = SP_NounManager();
+            cGameNounManager* mgr = SP::NounManager();
             Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
             void* t = ((Simulator_cCreatureBase*)av)->ApplyCombatTarget();
-            if (f->FUN_00f1b360(t)) {
+            if (CallSetKind(f, t)) {
                 return 1;
             }
         }
@@ -457,12 +475,12 @@ int FUN_00d49270(int param_1)
 namespace  {
 void sActivatePanel(int param_1)
 {
-    GUIWidget* w = GetCreatureGUIWindow((const char*)0x4c61b50);
+    GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61b50);
     int mode;
     if (param_1 == 1) {
         GUIWidget* a = (w == 0) ? (GUIWidget*)0 : w->Slot0C(0x8ed27e7a);
         a->Slot28(4, 0);
-        GUIWidget* b = GetCreatureGUIWindow((const char*)0x4c61dd9);
+        GUIWidget* b = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61dd9);
         if (b == 0) {
             ((GUIWidget*)0)->Slot28(4, 1);
         }
@@ -474,7 +492,7 @@ void sActivatePanel(int param_1)
     else {
         GUIWidget* a = (w == 0) ? (GUIWidget*)0 : w->Slot0C(0x8ed27e7a);
         a->Slot28(4, 1);
-        GUIWidget* b = GetCreatureGUIWindow((const char*)0x4c61dd9);
+        GUIWidget* b = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61dd9);
         if (b == 0) {
             ((GUIWidget*)0)->Slot28(4, 0);
         }
@@ -483,7 +501,7 @@ void sActivatePanel(int param_1)
         }
         mode = 1;
     }
-    GUIWidget* g = GetCreatureGUIWindow(mode == 0 ? (const char*)0x53efdc8 : (const char*)0x53efdc0);
+    GUIWidget* g = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(mode == 0 ? (const char*)0x53efdc8 : (const char*)0x53efdc0));
     if (g != 0) {
         g->Slot7C(1, 0);
     }
@@ -497,7 +515,7 @@ void sActivatePanel(int param_1)
     else {
         name = 0;
     }
-    GUIWidget* h = GetCreatureGUIWindow(name);
+    GUIWidget* h = (GUIWidget*)GetCreatureGUIWindow((unsigned int)name);
     if (h != 0) {
         h->Slot7C(1, 4);
     }
@@ -566,10 +584,10 @@ namespace  {
 void sPlayerUseAbility(int param)
 {
     int r = FUN_00d49270((int)param);
-    cGameNounManager* mgr = SP_NounManager();
+    cGameNounManager* mgr = SP::NounManager();
     Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
     if (av != 0) {
-        Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)SP_NounManager())->GetAvatar());
+        Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
         int m = IsHUDHidden();
         int verb1;
         if (m == 0) {
@@ -593,7 +611,7 @@ void sPlayerUseAbility(int param)
                 }
             }
         }
-        Avatar* av3 = ((Avatar*)((SP::cGameNounManager*)SP_NounManager())->GetAvatar());
+        Avatar* av3 = ((Avatar*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
         int m2 = IsHUDHidden();
         int verb2;
         if (m2 == 0) {
@@ -606,7 +624,7 @@ void sPlayerUseAbility(int param)
             verb2 = -1;
         }
         if (verb1 != verb2) {
-            GUIWidget* w = GetCreatureGUIWindow((const char*)0x7e495e0);
+            GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e495e0);
             if (w != 0) {
                 w->Slot7C(1, 0);
             }
@@ -621,42 +639,42 @@ void sPlayerUseAbility(int param)
         SelectAbility((int)param);
         return;
     case 2:
-        FUN_0067cac0(0xc30cd054)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0xc30cd054));
         return;
     case 3:
     case 4:
         if (SP::GetCurrentGameMode() != 0x1654c10) {
-            FUN_0067cac0(0xcf540d88)->FUN_0067c830();
+            TriggerHintNoArg(FUN_0067cac0(0xcf540d88));
             return;
         }
         break;
     case 6:
-        FUN_0067cac0(0x893133b0)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0x893133b0));
         return;
     case 8:
-        FUN_0067cac0(0x5b8e12c)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0x5b8e12c));
         return;
     case 10:
         if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-            FUN_0067cac0(0x55e2f180)->FUN_0067c830();
+            TriggerHintNoArg(FUN_0067cac0(0x55e2f180));
             return;
         }
-        FUN_0067cac0(0x423b4b69)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0x423b4b69));
         return;
     case 0xb:
-        FUN_0067cac0(0xf9ff317c)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0xf9ff317c));
         return;
     case 0xc:
-        FUN_0067cac0(0x3b052a35)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0x3b052a35));
         return;
     case 0xd:
-        FUN_0067cac0(0xa551b66a)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0xa551b66a));
         return;
     case 0xe:
-        FUN_0067cac0(0xe3177a43)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0xe3177a43));
         return;
     case 0xf:
-        FUN_0067cac0(0xa0dfbc77)->FUN_0067c830();
+        TriggerHintNoArg(FUN_0067cac0(0xa0dfbc77));
         break;
     }
 }
@@ -665,7 +683,7 @@ void sPlayerUseAbility(int param)
 // @ 0x00d49920
 bool FUN_00d49920(unsigned param)
 {
-    cGameNounManager* mgr = SP_NounManager();
+    cGameNounManager* mgr = SP::NounManager();
     if (((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar()) != 0) {
         sPlayerUseAbility(param);
         return true;
@@ -698,7 +716,7 @@ void FUN_00d49b60(unsigned int nWinProc) {
   if (cSPUILayout_s00d49b60* w = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(0x04c61b50u, true))) {
     w->AddWinProc(nWinProc);
   }
-  if (cSPUILayout_s00d49b60* w = FUN_00d48b50((const void*)0x07e495e0)) {
+  if (cSPUILayout_s00d49b60* w = (cSPUILayout_s00d49b60*)GetCreatureGUIWindow((unsigned int)(const void*)0x07e495e0)) {
     w->AddWinProc(nWinProc);
   }
 
@@ -708,21 +726,21 @@ void FUN_00d49b60(unsigned int nWinProc) {
 
   void* pMem0 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout0 =
-      pMem0 ? ((cSPUILayout_s00d49b60*)pMem0)->FUN_00810000() : 0;
+      pMem0 ? (cSPUILayout_s00d49b60*)new (pMem0) cSPUILayout() : 0;
   if (layout0) layout0->AddRef();
   ((::cSPUILayout*)layout0)->Init((*(EA::ResourceMan::Key const*)&(cLayoutInitData_s00d49b60(0xa5c3f949u, 0x0510a95bu, 0x40464100u))), true,
                 0x05b598fau);
 
   void* pMem1 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout1 =
-      pMem1 ? ((cSPUILayout_s00d49b60*)pMem1)->FUN_00810000() : 0;
+      pMem1 ? (cSPUILayout_s00d49b60*)new (pMem1) cSPUILayout() : 0;
   if (layout1) layout1->AddRef();
   ((::cSPUILayout*)layout1)->Init((*(EA::ResourceMan::Key const*)&(cLayoutInitData_s00d49b60(0xae2cbb58u, 0x0510a95bu, 0x40464100u))), true,
                 0x05b598fau);
 
   void* pMem2 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout2 =
-      pMem2 ? ((cSPUILayout_s00d49b60*)pMem2)->FUN_00810000() : 0;
+      pMem2 ? (cSPUILayout_s00d49b60*)new (pMem2) cSPUILayout() : 0;
   if (layout2) layout2->AddRef();
   ((::cSPUILayout*)layout2)->Init((*(EA::ResourceMan::Key const*)&(cLayoutInitData_s00d49b60(0xe7405caau, 0x0510a95bu, 0x40464100u))), true,
                 0x05b598fau);
@@ -787,7 +805,7 @@ extern "C" bool VerbTray_HandleKeyPress(int key) throw(...)
     switch ((int)SP::GetCurrentGameMode()) {
     case 0x1654c10: {
         int verb = FUN_00d4a370(IsHUDHidden(), key, 0);
-        VerbIcon* icon = ((Avatar_s00d4_a4a0*)((SP::cGameNounManager*)SP_NounManager_s00d4_a4a0())->GetAvatar())->SlotB4(verb);
+        VerbIcon* icon = ((Avatar_s00d4_a4a0*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar())->SlotB4(verb);
         if (icon != 0 && icon->mKind == 2)
             verb = FUN_00d4a370(IsHUDHidden(), key, 1);
         if (verb == -1)
@@ -798,7 +816,7 @@ extern "C" bool VerbTray_HandleKeyPress(int key) throw(...)
     case 0x1654c02: {
         // The strategy instance's verb-table slot; read before the other arguments
         // so the instance call is evaluated first, as in the original.
-        int slot = ((cTribeModeStrategy*)TribeModeStrategy())->mSlot390;
+        int slot = ((cTribeModeStrategy*)SP::TribeModeStrategy())->mSlot390;
         int verb = FUN_00d4a370(slot, key, 1);
         if (verb == -1)
             break;
@@ -823,7 +841,7 @@ extern "C" bool VerbTray_HandleRebuild(void* button, void* context) throw(...)
     int category;
     unsigned int buttonID = ((unsigned int (__thiscall*)(void*))
         (*(void***)button)[7])(button);
-    if (!sGetButtonCategoryFromButtonID(buttonID, &index, &category))
+    if (!sGetButtonCategoryFromButtonID(buttonID, index, category))
         return false;
     int ability = g_169e3ec_s00d4_a570[index + category * 5].mAbility;
     if (ability == -1)

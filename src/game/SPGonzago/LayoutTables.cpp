@@ -49,6 +49,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/list.h"
 #include "SPGonzago/LayoutTables.h"
+#include "SP/EditorAccessors.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -216,7 +217,6 @@ struct XHashIns
 };
 extern "C" void __cdecl RBTreeInsert_009216a0(Node* node, void* parent, void* base, int side) throw(...);       // 0x9216a0
 extern "C" void* __cdecl Instance() throw(...);                                                        // 0xbc30b0
-extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
 extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* rec, u32 key, int* count, int* data) throw(...);            // 0x6a0990
 extern "C" extern XStopwatch g_stopwatch;       // 0x0167adf0
 extern "C" extern u32 g_default34;              // 0x0167ae24
@@ -281,7 +281,8 @@ bool __thiscall LayoutTableManager::LookupA(SP::cSPCreatureBase* entity, int key
         f = secs * 1.1574074e-05f;
     int ms = (int)((f * 86400.0f) * 1000.0f);
     u32 comp = ((XComp*)entity)->Get();
-    void* arch = ((XSpeciesMgr*)GetSetting9(*(u32*)(comp + 0x88), *(u32*)(comp + 0xf0)))->GetArchetype();
+    typedef SP::cSPEditorSpeciesManager* (__stdcall* GetSpeciesManagerInstance2_t)(u32, u32);
+    void* arch = ((XSpeciesMgr*)((GetSpeciesManagerInstance2_t)SP::GetSpeciesManagerInstance)(*(u32*)(comp + 0x88), *(u32*)(comp + 0xf0)))->GetArchetype();
     u32 hash = 0x50a2c197;
     if (arch != 0)
     {

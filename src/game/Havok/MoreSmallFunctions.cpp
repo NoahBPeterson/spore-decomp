@@ -13,4 +13,4 @@ void S_01088330::m(void* a) { CALLEE_01088330(a, &sub); }
 
 // @ 0x0112c53c
 extern void (*g_013cc748)();
-extern "C" void FUN_0112c53c() throw(...) { g_013cc748(); }
+extern "C" int __stdcall FUN_0112c53c(unsigned s, void* set) throw(...) { return reinterpret_cast<int (__stdcall *)(unsigned, void*)>(g_013cc748)(s, set); }

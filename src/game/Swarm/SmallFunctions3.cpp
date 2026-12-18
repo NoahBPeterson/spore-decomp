@@ -45,6 +45,12 @@ struct S_00a87300 { char d[0x58]; };
 extern "C" void __stdcall FUN_00a87300(S_00a87300* first, S_00a87300* last) throw(...) {
     for (; first < last; ++first) { int* p = *(int**)(first->d + 0x40); if (p && p[-1]) EASTL_allocator_deallocate(p); }
 }
+// Callers in _at_00a90000.cpp spell this helper ClearElements with C linkage and __cdecl.
+extern "C" void __cdecl ClearElements(void* first, void* last) throw(...) {
+    S_00a87300* f = (S_00a87300*)first;
+    S_00a87300* l = (S_00a87300*)last;
+    for (; f < l; ++f) { int* p = *(int**)(f->d + 0x40); if (p && p[-1]) EASTL_allocator_deallocate(p); }
+}
 
 // @ 0x00a87340
 struct S00a87340 { char d[0x58]; S00a87340(const S00a87340&) throw(); };
@@ -55,6 +61,20 @@ R00a87340* FUN_00a87340(R00a87340* r, I00a87340 first, I00a87340 last, S00a87340
     r->p = init;
     for (; first != last; ++first, ++r->p) new (r->p) S00a87340(*first);
     return r;
+}
+// Callers in _at_00a80000.cpp spell this helper VecDoAssign (C++ linkage, __cdecl),
+// with a void* or an empty tag as the trailing argument. Forward to the definition above.
+struct SwarmElem { char d[0x58]; };
+struct VecEmptyTag_a87920 {};
+void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, void* a, void* b) {
+    I00a87340 first = { (S00a87340*)begin };
+    I00a87340 last = { (S00a87340*)end };
+    return FUN_00a87340((R00a87340*)out, first, last, (S00a87340*)a);
+}
+void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, void* a, VecEmptyTag_a87920 b) {
+    I00a87340 first = { (S00a87340*)begin };
+    I00a87340 last = { (S00a87340*)end };
+    return FUN_00a87340((R00a87340*)out, first, last, (S00a87340*)a);
 }
 
 // @ 0x00a87470

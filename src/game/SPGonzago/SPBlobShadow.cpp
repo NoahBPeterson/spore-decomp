@@ -159,6 +159,20 @@ FixedVector<Bytes>::FixedVector(uint32_t n) : VectorBase(FixedAllocator(mBuffer)
     InlineScratch();
     Reserve(n);
 }
+// @ 0x00454b80  (vector<ptr> resize) -- retail spelling: FixedVector<256>::Reserve
+void FixedVector<256>::Reserve(uint32_t n)
+{
+    uint32_t size = (uint32_t)((mpEnd - mpBegin) / 4);
+    if (n > size) {
+        uint32_t extra = n - size;
+        uint32_t* p = (uint32_t*)mpEnd;
+        for (uint32_t i = 0; i < extra; ++i)
+            p[i] = 0;
+        mpEnd += extra * 4;
+    } else {
+        mpEnd = mpBegin + n * 4;
+    }
+}
 template FixedVector<0x180>::FixedVector();
 struct InsertTag {};
 template <class K, class M>

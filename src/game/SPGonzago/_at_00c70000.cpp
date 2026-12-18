@@ -361,7 +361,7 @@ struct AutoVec {
 };
 bool __cdecl  PredC0C130(void* c);                                            // 0x00c0c130
 bool __cdecl  PredBFC480(void* c);                                            // 0x00bfc480
-extern "C" void* __cdecl FUN_00af9e60(void** a, void** b, void** c, Vec3_s00c7_d120 v) throw(...);              // 0x00af9e60
+
 void** __cdecl Partition(void** a, void** b, void* pivot, Vec3_s00c7_d120 v);            // 0x00c7d8a0
 extern "C" void __cdecl  HeapOps(void** a, void** b, void** c, Vec3_s00c7_d120 v) throw(...);                // 0x00b95fe0
 void __cdecl  SortVecImpl(void** a, void** b, Vec3_s00c7_d120 v);                        // 0x00c7dac0
@@ -590,8 +590,9 @@ void PlanetCls::FUN_00c74470(void* key)
     *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
 }
 
+struct Planet_s00cf_4660 : PlanetCls { bool Known(unsigned* key); };
 // @ 0x00c744e0
-char PlanetCls::FUN_00c744e0(unsigned* key)
+bool Planet_s00cf_4660::Known(unsigned* key)
 {    void* k;
     k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
@@ -613,7 +614,7 @@ char PlanetCls::FUN_00c744e0(unsigned* key)
     Pair pairIts = Helper::equal_range(m, key);
     char* cur = (pairIts.first != pairIts.second) ? pairIts.first : (char*)m->end;
     if (cur != (char*)m->end)
-        return *(char*)(cur + 4);
+        return *(bool*)(cur + 4);
     return 0;}
 
 // @ 0x00c74650
@@ -1027,7 +1028,7 @@ struct Ref_c7d940 {
     operator Obj_c7d940*() const { return mpObject; }
 };
 struct Cmp_c7d940 { float x, y, z; Cmp_c7d940(const Cmp_c7d940& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
-const Ref_c7d940& Median_c7d940(const Ref_c7d940& a, const Ref_c7d940& b, const Ref_c7d940& c, Cmp_c7d940 compare);     // 0x00af9e60 eastl::median
+extern "C" const Ref_c7d940& __cdecl FUN_00af9e60(const Ref_c7d940& a, const Ref_c7d940& b, const Ref_c7d940& c, Cmp_c7d940 compare) throw(...);     // 0x00af9e60 eastl::median
 Ref_c7d940* GetPartition_c7d940(Ref_c7d940* first, Ref_c7d940* last, Ref_c7d940 pivotValue, Cmp_c7d940 compare);       // 0x00c7d8a0 eastl::get_partition
 void PartialSort_c7d940(Ref_c7d940* first, Ref_c7d940* middle, Ref_c7d940* last, Cmp_c7d940 compare);              // 0x00b95fe0 eastl::partial_sort
 // @ 0x00c7d940
@@ -1036,7 +1037,7 @@ void QuickSortImpl_c7d940(Ref_c7d940* first, Ref_c7d940* last, int kRecursionCou
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
         Ref_c7d940* const position(GetPartition_c7d940(first, last,
-            Median_c7d940(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+            FUN_00af9e60(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
         QuickSortImpl_c7d940(position, last, --kRecursionCount, compare);
         last = position;
     }
@@ -1199,8 +1200,8 @@ void* cTargetList::Get(int* idx)
 void CS::FUN_00c7e280(void* a)
 {
     h.mp4C = a;
-    FUN_00bc3170_00(h.timer1FF0);
-    FUN_00bc3170_00(h.timer2010);
+    ((SP::cSPTimer*)h.timer1FF0)->Reset();
+    ((SP::cSPTimer*)h.timer2010)->Reset();
     cSPTimer_Start_00bc30f0(h.timer2010);
     void* hTarget = (void*)&h.mp34;
     void* ms = SP::MessageServer();

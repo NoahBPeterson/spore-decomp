@@ -2,8 +2,10 @@
 #include "types.h"
 #include <intrin.h>
 
+namespace SP {
+
 // @ 0x00e52a40
-int FUN_00e52a40(int a, int b)
+int sLevelAdd(int a, int b, int c, float f, int d, int e)
 {
     int sum = a + b;
     int upper = 0x13;
@@ -18,3 +20,5 @@ int FUN_00e52a40(int a, int b)
         p = &upper;
     return *p;
 }
+
+}  // namespace SP

@@ -7,6 +7,7 @@
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cDirectPropertyList.h"
+#include "SP/GonzagoSystems.h"
 struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
     void goStop();  // 0x00ad7dc0
     void goExit();  // 0x00ad7df0
@@ -26,7 +27,7 @@ namespace SP { class cGamePersistenceManager; }
 namespace SP { ::SP::cGamePersistenceManager* GamePersistenceManager(); }  // 0x00b3d340
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
+float __fastcall QuadOneMinusSplit(int self, int dummy);                    // 0x00fb7b30 QuadSetSplit
 extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
 extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
@@ -36,17 +37,11 @@ extern void* g_015fd918;                      // 0x015fd918 app-properties list 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  Renderer_0067dd50() throw(...);                          // 0x0067dd50
 extern "C" int  EffectsRenderer() throw(...);                          // 0x0067de00
-int  FUN_0067dd80();                          // 0x0067dd80 ModelManager
-int  FUN_0067ddd0();                          // 0x0067ddd0 EffectsManagerPtr
-int  FUN_0067dcc0();                          // 0x0067dcc0 MessageServer
-int  FUN_00b3d4d0();                          // 0x00b3d4d0 GetTriggerMgr
-int  FUN_00b26710();                          // 0x00b26710
 void FUN_00ad7df0();                          // 0x00ad7df0
 void FUN_00ad7dc0();                          // 0x00ad7dc0
-int  FUN_00b3d350(int a, int b, int c);       // 0x00b3d350 (PlanetModel; 3-arg form kept for HandleSimulationUpdate)
 void FUN_00b8c0f0();                          // 0x00b8c0f0
 extern "C" void FUN_00eb7010() throw(...);                          // 0x00eb7010
-extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
+float __fastcall QuadOneMinusSplit(int self, int dummy);                    // 0x00fb7b30 QuadSetSplit
 extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
 extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
@@ -83,7 +78,7 @@ struct CTriggerImpl {                                       // object embedded a
     virtual void Update(int a, int b);                      // +0x38
 };
 struct B0    { };
-struct B1    { int FUN_00b26710(); };
+struct cTimelineModeStarter { int FUN_00b26710(); };
 struct BStop { };
 struct B8    { };
 namespace SP {
@@ -114,7 +109,7 @@ typedef void   (__thiscall *FV1)(void*, int);
 typedef void   (__thiscall *FV2)(void*, int, int);
 typedef void   (__thiscall *FV3)(void*, int, int, int);
 #define VT(o)         (*(void***)(o))
-#define PLANETMODEL() ((int(*)())FUN_00b3d350)()
+#define PLANETMODEL() ((int)SP::PlanetModel())
 // ---- items of slice s00eb1e80 end
 
 // @ 0x00eb2370
@@ -128,8 +123,8 @@ bool cGameCinematicsAppMode::OnKeyDown(int k, int v)
             return true;
         }
     } else if (k == 0x1b && v == 0) {
-        ((Sim*)FUN_00b3d4d0())->goExit();
-        ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
+        ((Sim*)SP::TribeRelationshipManager())->goExit();
+        ((cTimelineModeStarter*)SP::GamePersistenceManager())->FUN_00b26710();
         return true;
     }
     return false;
@@ -142,7 +137,7 @@ void cGameCinematicsAppMode::HandleSimulationUpdate(float a, float b)
 {
     int iVar1 = SseRoundToInt(b * 1000.0f);
     int iVar2 = SseRoundToInt(a * 1000.0f);
-    int trigger = FUN_00b3d4d0();
+    int trigger = (int)SP::TribeRelationshipManager();
     ((CTriggerImpl*)(trigger + 4))->Update(iVar1, iVar2);
     ((cPlanetModel_s00b8_c330*)PLANETMODEL())->UpdateMinimap(iVar1, 0, 0);
 }
@@ -203,7 +198,7 @@ bool cGameCinematicsAppMode::Init(int* p)
     if (q)
         ((FV2)VT(q)[0x20 / 4])(q, 0x40546d5, (int)FUN_00eb7010);
 
-    int* mm = (int*)FUN_0067dd80();
+    int* mm = (int*)SP::ModelManager();
     void* newM = (void*)((FP3)VT(mm)[0x14 / 4])(mm, 0x487b104, 0, 0);
     void* oldM = *(void**)((char*)this + 0x1c);
     if (newM != oldM) {
@@ -259,12 +254,12 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int u = Renderer_0067dd50();
         void* fp = *(void**)((char*)(*obj) + 0x90);
         ((FV1)fp)(obj, u);
-        ((Sim*)FUN_00b3d4d0())->goStop();
-        int ur = ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
+        ((Sim*)SP::TribeRelationshipManager())->goStop();
+        int ur = ((cTimelineModeStarter*)SP::GamePersistenceManager())->FUN_00b26710();
         return (unsigned)ur & 0xffffff00u;
     }
     if (msg == 0x44f1189) {
-        int uv = ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
+        int uv = ((cTimelineModeStarter*)SP::GamePersistenceManager())->FUN_00b26710();
         return (unsigned)uv & 0xffffff00u;
     }
     if (msg == 0x48a74e4) {
@@ -383,7 +378,7 @@ bool cGameCinematicsAppMode::Activate()
         *slot = 0;
         ((FV0)VT(old)[1])(old);
     }
-    int em = FUN_0067ddd0();
+    int em = (int)SP::EffectsManager();
     int hr = ((FI3)VT(em)[0x2c / 4])((void*)em, (int)0xa1b0293d, 0, (void*)slot);
     if ((unsigned char)hr) {
         void* nw = *slot;
@@ -393,7 +388,7 @@ bool cGameCinematicsAppMode::Activate()
     int* pm = (int*)PLANETMODEL();
     int* terr = *(int**)((char*)pm + 0x24);
     void* q = (void*)((FPf)VT(terr)[0x10 / 4])(terr, 0.5f);
-    FUN_00fb7b30(q, 0);
+    QuadOneMinusSplit((int)q, 0);
 
     pm = (int*)PLANETMODEL();
     terr = *(int**)((char*)pm + 0x24);
@@ -412,7 +407,7 @@ bool cGameCinematicsAppMode::Activate()
     int u = Renderer_0067dd50();
     ((FV1)fp)(ebx, u);
 
-    int mmgr = FUN_0067dd80();
+    int mmgr = (int)SP::ModelManager();
     void* p1 = (void*)((FP1)VT(mmgr)[0x1c / 4])((void*)mmgr, 0x3fbae24);
     ((FV1)VT(p1)[0xbc / 4])(p1, *(float*)0x1488874);
 
@@ -434,7 +429,7 @@ bool cGameCinematicsAppMode::Activate()
     void* mw3 = *(void**)(s + 0x1c);
     ((FV1)VT(mw3)[0x134 / 4])(mw3, 1);
 
-    int em2 = FUN_0067ddd0();
+    int em2 = (int)SP::EffectsManager();
     int ef = (int)((FP0)VT(em2)[0xa0 / 4])((void*)em2);
     *(unsigned*)(ef + 0xd8) = *(unsigned*)0x16c725c;
     *(unsigned*)(ef + 0xdc) = *(unsigned*)0x16c7260;
@@ -450,7 +445,7 @@ bool cGameCinematicsAppMode::Activate()
         0x4ebaca5, 0x5272ace, 0x44f1189, 0x48a74e4
     };
     for (int i = 0; i < 9; ++i) {
-        int ms = FUN_0067dcc0();
+        int ms = (int)SP::MessageServer();
         ((FV2)VT(ms)[0x20 / 4])((void*)ms, (int)rc, (int)kMsg[i]);
     }
     return true;
@@ -472,7 +467,7 @@ void cGameCinematicsAppMode::Deactivate()
         }
     }
 
-    int mmgr = FUN_0067dd80();
+    int mmgr = (int)SP::ModelManager();
     void* p1 = (void*)((FP1)VT(mmgr)[0x1c / 4])((void*)mmgr, 0x3fbae24);
     ((FV1)VT(p1)[0xbc / 4])(p1, 1.0f);
 
@@ -482,23 +477,23 @@ void cGameCinematicsAppMode::Deactivate()
         0x4ebaca5, 0x5272ace, 0x44f1189, 0x48a74e4
     };
     for (int i = 0; i < 9; ++i) {
-        int ms = FUN_0067dcc0();
+        int ms = (int)SP::MessageServer();
         ((FV3)VT(ms)[0x2c / 4])((void*)ms, (int)rc, (int)kMsg[i], 0xffffd8f1);
     }
 
     int d = EffectsRenderer();
     ((FV1)VT(d)[0x88 / 4])((void*)d, 0);
 
-    ((cPlanetModel*)PLANETMODEL())->Shutdown();
+    ((::cPlanetModel*)PLANETMODEL())->Shutdown();
 
-    int em = FUN_0067ddd0();
+    int em = (int)SP::EffectsManager();
     int e1 = (int)((FP0)VT(em)[0x5c / 4])((void*)em);
     ((FV0)VT(e1)[0x34 / 4])((void*)e1);
 
     int p50 = Renderer_0067dd50();
     ((FV1)VT(p50)[0x50 / 4])((void*)p50, 0xd);
 
-    int em2 = FUN_0067ddd0();
+    int em2 = (int)SP::EffectsManager();
     int ef = (int)((FP0)VT(em2)[0xa0 / 4])((void*)em2);
     *(unsigned*)(ef + 0xd8) = *(unsigned*)0x16c7268 ^ 0x80000000u;
     *(unsigned*)(ef + 0xdc) = *(unsigned*)0x16c726c ^ 0x80000000u;

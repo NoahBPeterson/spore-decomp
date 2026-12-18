@@ -1,5 +1,5 @@
 // Functions near 0x00bd9d20 whose own source file is not known yet.
-struct C_008e7f80 { int FUN_008e7f80(); };
+#include "SP/cCombatant.h"
 
 extern "C" bool __fastcall FUN_00bd9d20(char* self, int edx_unused)
 {
@@ -17,7 +17,7 @@ extern "C" bool __fastcall FUN_00bd9d20(char* self, int edx_unused)
     if (t1005 != t1006) {
         do {
             t1007 = (int)(*(int*)((char*)(t1005)));
-            t1009 = (int)((C_008e7f80*)(((int)(t1007 + (int)288))))->FUN_008e7f80();
+            t1009 = (int)((SP::cCombatant*)(((int)(t1007 + (int)288))))->GetDamageState();
             if (t1009 != (int)2 && (t1012 = (int)(*(int*)((char*)(t1005))), t1012 != (int)*(int*)((char*)(t1004) + 800))) {
                 t1019 = false;
                 return (bool)(t1019);

@@ -10,6 +10,8 @@ extern "C" char g_1486ca4[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cSPTimer.h"
 #include "SP/cTribe.h"
+#include "cSPColorRGB.h"
+#include "SP/cSPIdentity.h"
 
 // unnamed retail callees and globals (address in the comment)
 static const float kZeroPoint1 = 0.1f;                           // 0x01488874  (0.1f)
@@ -67,7 +69,6 @@ uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 extern const Vector3     kDefaultOffset;                        // 0x016c5c70
 float* Matrix3FromQuaternion(float* out, const Quaternion* q);     // 0x0059c190
 void*  GonzagoModelWorld(void* model, const Vector3* color);    // 0x00b3d520
-Vector3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
 namespace SP {
 class cSpatialObjectView;
 }
@@ -382,7 +383,7 @@ cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
     cTribe_s00e9_3c60* tribe = t ? (cTribe_s00e9_3c60*)t->GetTribe() : 0;
     if (tribe)
     {
-        mColor = *FUN_00b6f0c0(tribe->mpObj_234);
+        mColor = SP::cSPIdentity::GetIDColor((unsigned int)tribe->mpObj_234);
     }
     Vector3* sp = t->mSpatial.GetVec3();
     if (sp->x == 0.0f && sp->y == 0.0f && sp->z == 0.0f)
@@ -411,7 +412,7 @@ void cSpatialObjectView::SetupTribeView(void* a, void* b, void* c, void* d)
     {
         if (e != 0)
         {
-            mColor = *FUN_00b6f0c0(tribe->mpObj_234);
+            mColor = SP::cSPIdentity::GetIDColor((unsigned int)tribe->mpObj_234);
             e->mFlags_4 |= 4;
         }
         return;

@@ -50,7 +50,7 @@ struct il2c_vc0 {
 };
 
 extern "C" void __cdecl SP_AddSetAnimationTargetModifierA(...) throw(...);
-struct C_00c12190 { int FUN_00c12190(unsigned int, unsigned int, unsigned int); };
+struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };
 
 // @ 0x00c14940
 extern "C" int __fastcall FUN_00c14940(char* self, int edx_unused, int a4, int a8, int a12, int a16)
@@ -68,7 +68,7 @@ extern "C" int __fastcall FUN_00c14940(char* self, int edx_unused, int a4, int a
     t1004 = (int)((int)(self));
     t1005 = (int)((int)(a4));
     t1006 = (int)(t1004);
-    t1009 = (int)((C_00c12190*)(t1006))->FUN_00c12190((unsigned int)(t1005), (unsigned int)((int)1), (unsigned int)(t1000));
+    t1009 = (int)((CreatureBase*)(t1006))->PlayAnimation((unsigned int)(t1005), (unsigned int)((int)1), (unsigned int)(t1000));
     t1010 = (int)((int)(a8));
     t1011 = (int)(t1009);
     if (t1010 != (int)0) {

@@ -77,8 +77,7 @@ struct cDramaManager {
     char mPad00[0x6c];
     u32  mMode6c;                             // +0x6c  bit 4 = "idle actives allowed"
 };
-void*             __cdecl FUN_00d51660();                 // 0x00d51660
-cSPCreatureBase*  __cdecl FUN_00d99500(void* owner);      // 0x00d99500 (ret 4 -> cdecl, 1 arg)
+extern "C" void*  BuildingTarget(void* pCreature) throw(...);  // 0x00d99500 (defined in _at_00d990a0.cpp)
 cPlanetModel*     __cdecl PlanetModel();                  // 0x00b3d350 (0 args)
 struct AnimPlayRes {
     char mPad00[0xc];
@@ -126,7 +125,6 @@ public:
     char  mPadb5c[0xf90 - 0xb5c];             // +0xb5c
     u8    mFlagF90;                           // +0xf90
 
-    void*   FUN_00c0b370(s32 id);             // 0x00c0b370 (ret 4)
     HomeInfo* FUN_00c04590();                 // 0x00c04590
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
 };
@@ -173,11 +171,10 @@ struct Pool {
   void* Alloc(IRef** object);
 };
 typedef int (__thiscall* FnI)(void*);
-void   FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0
+class cSpatialObject;
+float  ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, unsigned int nFlag);  // 0x00d99ac0
 struct CreatureLocoT {
 };
-void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
-void*  FUN_00b3d2a0(void* x);                          // 0xb3d2a0
 struct AimResult {
   uint8_t mValid;             // +0x00
   uint8_t mPad01[3];
@@ -328,7 +325,7 @@ bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
 {
     cGameNounManager* nouns = SP::NounManager();
     nouns->GetAvatar();
-    cDramaManager* dm = (cDramaManager*)FUN_00d51660();
+    cDramaManager* dm = (cDramaManager*)DramaManagerInstance();
     if (((u8)(dm->mMode6c >> 4) & 1) == 0)
         return false;
     switch (*st) {
@@ -352,7 +349,7 @@ bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
 // @ 0x00d61cb0
 void __cdecl FUN_00d61cb0(cSPCreatureBase* c)
 {
-    c->FUN_00c0b370(-1);
+    ((SP::cSPCreatureBase*)c)->SetForcedIdleAnimation(-1);
     c->mpBTree->mStimuli.ClearAll(0, 0x10);
 }
 
@@ -362,7 +359,7 @@ f32 __cdecl FUN_00d61d90(cSPCreatureBase* c)
     HomeInfo* h = c->FUN_00c04590();
     void** ownerSlot = &h->mOwner;
     void* owner = *ownerSlot;
-    if (FUN_00d99500(owner) == 0)
+    if (BuildingTarget(owner) == 0)
         return 0.0f;
     return 1.0f;
 }
@@ -488,9 +485,9 @@ void FUN_00d652f0(IRef* object)
 // @ 0x00d65330
 uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_t arg5, AimResult* out)
 {
-  void* ctx = FUN_00b3d2a0(0);
+  void* ctx = SP::StarManager();
   int* world = (int*)((uint8_t*)ctx + 0x164);
-  void* handle = FUN_00d99500((uint32_t)world);
+  void* handle = BuildingTarget(world);
   if (handle == 0)
     return 0;
 
@@ -507,7 +504,7 @@ uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_
   if (ok == 0)
     ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
 
-  FUN_00d99ac0(anchor, spatial, 1);
+  ComputeBodyDistance((cSpatialObject*)anchor, (cSpatialObject*)spatial, 1);
 
   float* a = (float*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
   int* list = (int*)((uint8_t*)ctx + 0x168);

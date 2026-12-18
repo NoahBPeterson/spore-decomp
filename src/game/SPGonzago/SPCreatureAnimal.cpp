@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cGameBundleContainer.h"
+#include "SP/MissionMgr.h"
 #include <float.h>
 #include <stdlib.h>
 namespace Simulator { class ISerializerWriteStream; }
@@ -132,7 +133,6 @@ namespace Simulator {
     bool Write_00572840_##S(ISerializerWriteStream* pStream, void* pData);   /* 0x00572840 */ \
     void ReadText_006930b0_##S(const string8_s0133_29c0& text, void* pData);            /* 0x006930b0 */ \
     void ReadText_00693090_##S(const string8_s0133_29c0& text, void* pData);            /* 0x00693090 */ \
-    bool Write_00ac88f0_##S(ISerializerWriteStream* pStream, void* pData);   /* 0x00ac88f0 */ \
     void ReadText_00692ff0_##S(const string8_s0133_29c0& text, void* pData);            /* 0x00692ff0 */ \
     bool Read_00572810_##S(ISerializerReadStream* pStream, void* pData);     /* 0x00572810 */ \
     void WriteText_00694f00_##S(char* pBuffer, void* pData);                 /* 0x00694f00 */ \
@@ -152,8 +152,8 @@ DECL_FAMILY(r5) DECL_FAMILY(r6) DECL_FAMILY(r7) DECL_FAMILY(r8) DECL_FAMILY(r9)
 namespace Simulator {
 DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
-namespace Simulator {
-}
+// 0x00ac88f0: defined as an extern "C" function in SPGonzago/_at_00ac0000.cpp
+extern "C" bool FUN_00ac88f0(struct SerObj* p, float* pValue) throw(...);
 namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);
 }
@@ -170,7 +170,7 @@ namespace Simulator {
 extern "C" bool FUN_00ae3310_00ae3310() throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550() throw(...);
+bool Valid_00b6f550(unsigned a, IRefLite** p);   // 0x00b6f550
 }
 namespace Simulator {
 }
@@ -202,9 +202,8 @@ bool Read_00bd0d50(ISerializerReadStream* pStream, void* pData);      // 0x00bd0
 namespace Simulator {
 bool Write_00bd17b0(ISerializerWriteStream* pStream, void* pData);    // 0x00bd17b0
 }
-namespace Simulator {
-extern "C" bool FUN_00bcd450() throw(...);                                             // 0x00bcd450
-}
+// 0x00bcd450: defined as a global __cdecl function in SPGonzago/SPBuildings.cpp
+bool __cdecl FUN_00bcd450(unsigned int param_1, unsigned int* param_2);
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
@@ -234,7 +233,7 @@ void InitSPCreatureAnimalAttributes()
            Validate_00b1fbf0_r1, Simulator::ToXmlResourceKey)
     ADD_TO(cSPCreatureAnimal_sAttributes, 2, "mHerd", 0x72ae9fe0, 0x1674,
            Read_00b20540, FUN_00bca960, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-           FUN_00b6f550, Simulator::ToXmlObjectPtr)
+           (ValidateFunction_t)Valid_00b6f550, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 3, "mNoDamageTimer", 0x05c02449, 0xfc0,
            Simulator::ReadTimer, Write_00ae3490, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
            FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
@@ -245,7 +244,7 @@ void InitSPCreatureAnimalAttributes()
            Read_00572810_r5, Write_00572840_r5, ReadText_00692ff0_r5, (void (__cdecl*)(char*, void*))&FormatUInt32,
            Validate_00b1fbf0_r5, Simulator::ToXmlInt32)
     ADD_TO(cSPCreatureAnimal_sAttributes, 6, "mUntargetDistanceTime", 0x021d2388, 0x167c,
-           Read_00572810_r6, Write_00ac88f0_r6, ReadText_006930b0_r6, WriteText_00694fc0_r6,
+           Read_00572810_r6, (WriteFunction_t)&FUN_00ac88f0, ReadText_006930b0_r6, WriteText_00694fc0_r6,
            Validate_00b1fbf0_r6, ToXml_00acbb80_r6)
     ADD_TO(cSPCreatureAnimal_sAttributes, 7, "mOwnerMissionID", 0x92709161, 0x1680,
            Read_00572810_r7, Write_00572840_r7, ReadText_00693090_r7, WriteText_00694f00_r7,
@@ -257,14 +256,14 @@ void InitSPCreatureAnimalAttributes()
            Read_00b6e3a0, Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
            Validate_00b1fbf0_r9, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 10, "mCharmDamage", 0x0666441b, 0x1694,
-           Read_00572810_r10, Write_00ac88f0_r10, ReadText_006930b0_r10, WriteText_00694fc0_r10,
+           Read_00572810_r10, (WriteFunction_t)&FUN_00ac88f0, ReadText_006930b0_r10, WriteText_00694fc0_r10,
            Validate_00b1fbf0_r10, ToXml_00acbb80_r10)
     ADD_TO(cSPCreatureAnimal_sAttributes, 11, "mCharmTime", 0x06664451, 0x169c,
-           Read_00572810_r11, Write_00ac88f0_r11, ReadText_006930b0_r11, WriteText_00694fc0_r11,
+           Read_00572810_r11, (WriteFunction_t)&FUN_00ac88f0, ReadText_006930b0_r11, WriteText_00694fc0_r11,
            Validate_00b1fbf0_r11, ToXml_00acbb80_r11)
     ADD_TO(cSPCreatureAnimal_sAttributes, 12, "mpCharmer", 0x06664454, 0x1698,
            Read_00bd0d50, Write_00bd17b0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-           FUN_00bcd450, Simulator::ToXmlObjectPtr)
+           (ValidateFunction_t)&FUN_00bcd450, Simulator::ToXmlObjectPtr)
 }
 }  // namespace Simulator
 

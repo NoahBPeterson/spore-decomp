@@ -38,7 +38,6 @@ struct hkCollisionDispatcherOps
     static void reg010cef70(hkCollisionDispatcherOps* d);                         // 0x010cef70
     static void reg010dcfc0(hkCollisionDispatcherOps* d);                         // 0x010dcfc0
     static void reg010d9f10(hkCollisionDispatcherOps* d);                         // 0x010d9f10
-    static int FUN_01100cf0(hkCollisionDispatcherOps* d, int a, int b);          // 0x01100cf0
     static void reg010ff6d0(hkCollisionDispatcherOps* d);                         // 0x010ff6d0
     static void reg010d9e50(hkCollisionDispatcherOps* d);                         // 0x010d9e50
     static void reg010fdec0(hkCollisionDispatcherOps* d);                         // 0x010fdec0
@@ -53,6 +52,9 @@ struct hkCollisionDispatcherOps
     static void reg010cff70(hkCollisionDispatcherOps* d);                         // 0x010cff70
     static void reg010cf000(hkCollisionDispatcherOps* d);                         // 0x010cf000
 };
+// defined in _at_01100000.cpp; declared here exactly as that definition spells it
+class hkCollisionDispatcher_s0110_0cf0;
+int __cdecl FUN_01100cf0(hkCollisionDispatcher_s0110_0cf0* dispatcher, int typeA, int typeB);   // 0x01100cf0
 // ---- items of slice s010c19a0 end
 
 // ---- items of slice s010c2890 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -631,6 +633,9 @@ struct MRayAgent {
     int          mgr;         // +0x08
     HkArray      mapArray;    // +0x0c  (inline buffer at +0x18)
 };
+struct MRayAgentInit {
+    MRayAgent* construct(int* a, int b, int c, int d); // 0x010cf850
+};
 #define MRAY_MAP(p) ((unsigned short*)((p)->mapArray.begin))
 struct BvStreamAgent {
     void*        vtbl;       // +0x00
@@ -750,15 +755,15 @@ void FUN_010c25a0(void* mgr_)
     hkCollisionDispatcherOps::reg010cef70(mgr);
     hkCollisionDispatcherOps::reg010dcfc0(mgr);
     hkCollisionDispatcherOps::reg010d9f10(mgr);
-    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 1, 1);
+    FUN_01100cf0((hkCollisionDispatcher_s0110_0cf0*)mgr, 1, 1);
     hkCollisionDispatcherOps::reg010ff6d0(mgr);
     hkCollisionDispatcherOps::reg010d9e50(mgr);
     hkCollisionDispatcherOps::reg010fdec0(mgr);
     hkCollisionDispatcherOps::reg010d92a0(mgr);
     hkCollisionDispatcherOps::reg010d8940(mgr);
     hkCollisionDispatcherOps::reg010d75f0(mgr);
-    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 6, 4);
-    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 4, 6);
+    FUN_01100cf0((hkCollisionDispatcher_s0110_0cf0*)mgr, 6, 4);
+    FUN_01100cf0((hkCollisionDispatcher_s0110_0cf0*)mgr, 4, 6);
     hkCollisionDispatcherOps::reg010d64a0(mgr);
     hkCollisionDispatcherOps::reg010d5320(mgr);
     hkCollisionDispatcherOps::reg010d41f0(mgr);
@@ -1752,19 +1757,52 @@ void __stdcall FUN_010cec10(int a, int b, int c, int d)
     FUN_010e4d50(b, a, c, local);
 }
 
-// @ 0x010cecf0
-void __fastcall FUN_010cecf0(ContactPoint* self, int, const ContactPoint* o)
+// The retail hkContactPoint::setFlipped is referenced through several stand-in
+// hkContactPoint_s010d_* classes (all 0x20 bytes: two hkVector4s).  Define the
+// member under each spelling the callers use so every call resolves to the one
+// retail function at 0x010cecf0.  All bodies share the same layout-based core.
+struct __declspec(align(16)) hkVector4_s010d_6420 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4_s010d_18c0__b { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4_s010d_7570 { float x, y, z, w; };
+class hkVector4_s010d_cd40 { public: float x, y, z, w; };
+class hkContactPoint_s010d_6420 { public: hkVector4_s010d_6420 m_position; hkVector4_s010d_6420 m_separatingNormal; void setFlipped(const hkContactPoint_s010d_6420& other); };
+class hkContactPoint_s010d_18c0__b { public: hkVector4_s010d_18c0__b m_position; hkVector4_s010d_18c0__b m_separatingNormal; void setFlipped(const hkContactPoint_s010d_18c0__b& other); };
+class hkContactPoint_s010d_7570 { public: hkVector4_s010d_7570 m_position; hkVector4_s010d_7570 m_separatingNormal; void setFlipped(const hkContactPoint_s010d_7570& other); };
+class hkContactPoint_s010d_cd40 { public: hkVector4_s010d_cd40 m_position; hkVector4_s010d_cd40 m_separatingNormal; void setFlipped(const hkContactPoint_s010d_cd40& other); };
+
+static void hkContactPoint_setFlipped_impl(float* self, const float* o)
 {
-    float d = o->n.v[3];
-    self->p = o->p;
-    self->p.v[0] = d * o->n.v[0] + self->p.v[0];
-    self->p.v[1] = d * o->n.v[1] + self->p.v[1];
-    self->p.v[2] = d * o->n.v[2] + self->p.v[2];
-    self->p.v[3] = d * o->n.v[3] + self->p.v[3];
-    self->n.v[0] = -o->n.v[0];
-    self->n.v[1] = -o->n.v[1];
-    self->n.v[2] = -o->n.v[2];
-    *(int*)&self->n.v[3] = *(int*)&o->n.v[3];
+    float d = o[7];                 // other.m_separatingNormal.w (distance)
+    self[0] = o[0]; self[1] = o[1]; self[2] = o[2]; self[3] = o[3];
+    self[0] = d * o[4] + self[0];
+    self[1] = d * o[5] + self[1];
+    self[2] = d * o[6] + self[2];
+    self[3] = d * o[7] + self[3];
+    self[4] = -o[4];
+    self[5] = -o[5];
+    self[6] = -o[6];
+    *(int*)&self[7] = *(const int*)&o[7];
+}
+
+// @ 0x010cecf0
+void hkContactPoint_s010d_6420::setFlipped(const hkContactPoint_s010d_6420& other)
+{
+    hkContactPoint_setFlipped_impl((float*)this, (const float*)&other);
+}
+// @ 0x010cecf0
+void hkContactPoint_s010d_18c0__b::setFlipped(const hkContactPoint_s010d_18c0__b& other)
+{
+    hkContactPoint_setFlipped_impl((float*)this, (const float*)&other);
+}
+// @ 0x010cecf0
+void hkContactPoint_s010d_7570::setFlipped(const hkContactPoint_s010d_7570& other)
+{
+    hkContactPoint_setFlipped_impl((float*)this, (const float*)&other);
+}
+// @ 0x010cecf0
+void hkContactPoint_s010d_cd40::setFlipped(const hkContactPoint_s010d_cd40& other)
+{
+    hkContactPoint_setFlipped_impl((float*)this, (const float*)&other);
 }
 
 // @ 0x010ced60
@@ -1853,11 +1891,12 @@ void __cdecl FUN_010cf470(int* bodyA, int* bodyB, int* input, int* collector)
 }
 
 // @ 0x010cf850
-MRayAgent* __fastcall FUN_010cf850(MRayAgent* self, int, int* a, int b, int c, int d)
+MRayAgent* MRayAgentInit::construct(int* a, int b, int c, int d)
 {
     int n;
     int i;
 
+    MRayAgent* self = (MRayAgent*)this;
     HkArray* map = &self->mapArray;
     self->mgr = d;
     self->flags = 1;
@@ -1945,10 +1984,6 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
     }
     monMark(hkMonitorTimerEndTag);
 }
-
-struct MRayAgentInit {
-    MRayAgent* construct(int* a, int b, int c, int d); // 0x010cf850
-};
 
 // @ 0x010cfc70
 void* createMultiRayConvexAgent(int a, int b, int c, int d)

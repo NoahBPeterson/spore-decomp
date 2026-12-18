@@ -139,8 +139,8 @@ virtual void r48();
     virtual int  GetEmpireID();               // +0x4c
 };
 struct Empire {
-    bool IsAtWarWithPlayer();                 // 0x00c31640
 };
+extern "C" bool __fastcall cEmpireFUN_00c31640(Empire* self) throw(...);  // 0x00c31640 SP::cEmpire::ShouldInterceptPlayer
 struct RelMgr {
     bool IsAllied(int a, int b);              // 0x00d01fb0 (ret 8)
 };
@@ -443,7 +443,7 @@ float __cdecl FUN_00dbee70(EmpireRef* obj)
     Empire* b = ((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
     if (a && a != b) return 1.0f;
     float r;
-    if (b && !b->IsAtWarWithPlayer()) r = kOne;
+    if (b && !cEmpireFUN_00c31640(b)) r = kOne;
     else r = 0.0f;
     return r;
 }

@@ -45,9 +45,10 @@ extern "C" char g_14943f8[] = "mPerihelion";
 extern "C" char g_1494404[] = "mEccentricity";
 extern "C" char g_1494414[] = "mPlaneNormal";
 extern "C" char g_1494424[] = "mNullOrbit";
-extern "C" void FUN_00ac8750();   // 0x00ac8750
-extern "C" void FUN_00ac8780();   // 0x00ac8780
-extern "C" void FUN_00ac88f0();   // 0x00ac88f0
+struct SerObj;  // defined in SPGonzago/_at_00ac0000.cpp
+extern "C" bool FUN_00ac8750(SerObj* p, int value) throw(...);      // 0x00ac8750
+extern "C" bool FUN_00ac8780(SerObj* p, char* pValue) throw(...);   // 0x00ac8780
+extern "C" bool FUN_00ac88f0(SerObj* p, float* pValue) throw(...);  // 0x00ac88f0
 extern "C" void FUN_00b6e3a0();   // 0x00b6e3a0
 extern PropertyDesc g_15b4568[5];   // 0x015b4568
 
@@ -55,8 +56,6 @@ extern PropertyDesc g_15b4568[5];   // 0x015b4568
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Shared0_00692ca0();
-void Row0_00ac8750();
-void Row0_00ac8780();
 void Row0_00693090();
 void Row0_00694fa0();
 void Row0_00b1fbf0();
@@ -68,7 +67,6 @@ void Row1_00695010();
 void Row1_00b1fbf0();
 void Row1_00acbba0();
 void Row2_00572810();
-void Row2_00ac88f0();
 void Row2_006930b0();
 void Row2_00694fc0();
 void Row2_00b1fbf0();
@@ -80,7 +78,6 @@ void Row3_00695010();
 void Row3_00b1fbf0();
 void Row3_00acbba0();
 void Row4_00572810();
-void Row4_00ac88f0();
 void Row4_006930b0();
 void Row4_00694fc0();
 void Row4_00b1fbf0();
@@ -95,8 +92,8 @@ void init_15b4568()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row0_00ac8750;
-    d.fn4 = (const void*)Row0_00ac8780;
+    d.fn3 = (const void*)FUN_00ac8750;
+    d.fn4 = (const void*)FUN_00ac8780;
     d.fn5 = (const void*)Row0_00693090;
     d.fn6 = (const void*)Row0_00694fa0;
     d.fn7 = (const void*)Row0_00b1fbf0;
@@ -122,7 +119,7 @@ void init_15b4568()
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)Row2_00572810;
-    d.fn4 = (const void*)Row2_00ac88f0;
+    d.fn4 = (const void*)FUN_00ac88f0;
     d.fn5 = (const void*)Row2_006930b0;
     d.fn6 = (const void*)Row2_00694fc0;
     d.fn7 = (const void*)Row2_00b1fbf0;
@@ -148,7 +145,7 @@ void init_15b4568()
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)Row4_00572810;
-    d.fn4 = (const void*)Row4_00ac88f0;
+    d.fn4 = (const void*)FUN_00ac88f0;
     d.fn5 = (const void*)Row4_006930b0;
     d.fn6 = (const void*)Row4_00694fc0;
     d.fn7 = (const void*)Row4_00b1fbf0;

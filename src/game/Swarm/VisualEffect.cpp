@@ -79,7 +79,7 @@ extern void* g_componentBaseVtable;                  // 0x013f21d4
 extern void* g_componentBaseRefCountVtable;          // 0x013f2194
 
 extern EA::Random::RandomLinearCongruential g_swarmRng; // 0x016778dc
-extern "C" EA::Messaging::Server* EA_Messaging_GetServer(); // 0x00883860
+namespace EA { namespace Messaging { Server* GetServer(); } } // 0x00883860
 
 // Interface mirror of EA::Swarm::cIBone (src/game/include/EA/Swarm/cIBone.h has unnamed slots).
 class IBoneMethods {
@@ -685,7 +685,7 @@ bool VisualEffectRetail::CheckIfStopped()
         }
         Stop(EA::Swarm::cIVisualEffect::kHardTransition);
         if (mNotifyMessageID) {
-            EA::Messaging::Server* srv = EA_Messaging_GetServer();
+            EA::Messaging::Server* srv = EA::Messaging::GetServer();
             if (srv) {
                 EffectStopNotifyMsg msg;
                 msg.mUserData = mNotifyMessageUserData;
@@ -794,7 +794,7 @@ void VisualEffectRetail::Start(int param)
     for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec)
         rec->mComponent->Start(param);
     if (mNotifyMessageID) {
-        EA::Messaging::Server* srv = EA_Messaging_GetServer();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         if (srv) {
             EffectStartNotifyMsg msg;
             msg.mUserData = mNotifyMessageUserData;

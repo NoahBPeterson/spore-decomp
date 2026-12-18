@@ -12,6 +12,8 @@ extern "C" char g_14582ec[];
 #include <math.h>
 #include <intrin.h>
 #include "EA/Swarm/cTransform.h"
+#include "EA/IO/IStream.h"
+#include "eastl/vector.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
@@ -94,9 +96,12 @@ struct Xform {                                                    // 0x38
 // ---- items of slice s00a78ce0 end
 
 // ---- items of slice s00a798d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_007d0250(void* stream, void* obj);                       // 0x7d0250
-extern "C" void EA_WriteUint32(void* stream, const void* data, int count, int flags); // 0x93aa70
-extern "C" void EA_StreamWrite(void* stream, const void* data, int count);   // 0x93a9a0
+// real spellings from the files that define these functions
+void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec);                      // 0x007d0250
+namespace EA { namespace IO {
+bool StreamWrite(IStream* pStream, const void* pData, uint32_t nSize);                   // 0x0093a9a0
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);   // 0x0093aa70
+}}
 extern const unsigned vtbl_ArgScript_Path[];   // (0x1457914) ArgScript::Path vtable
 struct V3 { float x, y, z; V3() {} V3(float a, float b, float c) { x = a; y = b; z = c; } };
 struct HKey {              // 0x1c bytes
@@ -681,39 +686,39 @@ void FUN_00a7a3b0(void* stream, PathCmdStream* obj)
     ((StreamWriteFn)(*(void***)stream)[0x38 / 4])(stream, obj, 8);
     ((StreamWriteFn)(*(void***)stream)[0x38 / 4])(stream, &obj->mField08, 8);
     float v = obj->mField10;
-    EA_WriteUint32(stream, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)&v, 1, 0);
     v = obj->mField14;
-    EA_WriteUint32(stream, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)&v, 1, 0);
     v = obj->mField18;
-    EA_WriteUint32(stream, &v, 1, 0);
-    FUN_007d0250(stream, &obj->mField1c);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)&v, 1, 0);
+    Ser250((EA::IO::IStream*)stream, (const eastl::vector<float>*)&obj->mField1c);
     *(unsigned char*)&v = obj->mField30;
-    EA_StreamWrite(stream, &v, 1);
+    EA::IO::StreamWrite((EA::IO::IStream*)stream, &v, 1);
 }
 
 // @ 0x00a7a450
 void FUN_00a7a450(void* stream, PathCmdTail* obj)
 {
-    FUN_007d0250(stream, obj);
+    Ser250((EA::IO::IStream*)stream, (const eastl::vector<float>*)obj);
     float v = obj->mField14;
-    EA_WriteUint32(stream, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)&v, 1, 0);
     v = obj->mField18;
-    EA_WriteUint32(stream, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)&v, 1, 0);
 }
 
 // @ 0x00a7a4a0
-void __fastcall FUN_00a7a4a0(PathCommandObj* self, void* dummy)
+SwarmImpl::cPathState::~cPathState()
 {
-    void* p = self->mField40;
+    void* p = mTimes.mpBegin;
     if (p != 0 && RefCountOf(p) != 0)
         operator delete[](p);
-    p = self->mField2c;
+    p = mDeltaPositions.mpBegin;
     if (p != 0 && RefCountOf(p) != 0)
         operator delete[](p);
-    p = self->mField18;
+    p = mSpeeds.mpBegin;
     if (p != 0 && RefCountOf(p) != 0)
         operator delete[](p);
-    p = self->mField04;
+    p = mPositions.mpBegin;
     if (p != 0 && RefCountOf(p) != 0)
         operator delete[](p);
 }

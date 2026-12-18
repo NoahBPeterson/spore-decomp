@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <intrin.h>
 struct cSPVector3;
@@ -99,7 +100,6 @@ struct Spring1f {
   void Reset(float v);                    // 0x00b0fbe0
 };
 }
-using SP::cTerrainCameraController;
 using SP::Spring1f;
 struct Spring3f {
   u8  mb0, mb1;
@@ -122,9 +122,13 @@ ScaledDirection gCurrentOffset;     // current direction (m54..m5c) scaled by m2
 ScaledDirection gTargetOffset;      // target direction (m6c..m74) scaled by m30
 static const float g_kMinInterpTime = 0.1f;   // +0x1488874 = 0.1
 extern "C" void* DebugDrawGrid_00f48aa0(void*);          // SP::cDistGrid::DebugDrawGrid
-struct TerrainSphereS {
-    float FUN_00f987f0();                                   // 0x00f987f0
+struct TerrainSphere;                                        // 0x00f987f0 definer lives in SPTerrain/SPTerrainSphere.cpp
+extern float __fastcall FUN_00f987f0(TerrainSphere*, void*); // 0x00f987f0 (dummy in edx, unused)
+struct cCameraCtl { float* GetTargetPosition(); };           // 0x00b10200 (caller in SPCommunityEditor.cpp)
+struct cTerrainCameraController {                             // 0x00b10200 (caller in SPCityVisualizer.cpp)
+  rw::math::fpu::Vector3Template<float,0>* GetAnchorDirection0();
 };
+namespace SP { struct cCommunityCamera { const unsigned int* GetAnchorDirection(); }; } // 0x00b10260
 struct MapSetS {
 };
 struct CameraVarMapS {
@@ -394,7 +398,7 @@ void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
 {
     void* grid = DebugDrawGrid_00f48aa0(this);
     if (!grid) return;
-    float a = ((TerrainSphereS*)grid)->FUN_00f987f0();
+    float a = FUN_00f987f0((TerrainSphere*)grid, 0);
     void* set = vcall0<void*>(grid, 0xc);
     float b = ((SP::cTerrainMapSet*)set)->GetHeightAt((*(cSPVector3 const*)(&m6c)));
     float v = a;
@@ -504,6 +508,24 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     m298 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
     m2a0 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
     m2a4 = ((VarMap*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
+}
+
+// @ 0x00b10200 - alias spellings of FUN_00b10200 used by other translation units
+float* cCameraCtl::GetTargetPosition()
+{
+    return ((cTerrainCameraController_s00b1_0200*)this)->FUN_00b10200();
+}
+
+// @ 0x00b10200
+rw::math::fpu::Vector3Template<float,0>* cTerrainCameraController::GetAnchorDirection0()
+{
+    return (rw::math::fpu::Vector3Template<float,0>*)((cTerrainCameraController_s00b1_0200*)this)->FUN_00b10200();
+}
+
+// @ 0x00b10260 - alias spelling of FUN_00b10260 used by SPCommunityEditor.cpp
+const unsigned int* SP::cCommunityCamera::GetAnchorDirection()
+{
+    return (const unsigned int*)((cTerrainCameraController_s00b1_0200*)this)->FUN_00b10260();
 }
 
 // globals this file uses, with the values the game starts with
