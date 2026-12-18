@@ -1098,13 +1098,37 @@ void* CopyElemRange(void* dst, void* first, void* last)
     (void)first; (void)last; return dst; // partial placeholder
 }
 
-// @ 0x0075ef80
-__declspec(noinline) void ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n)
+// uninitialized_copy over 20-byte elements that start with a counted reference
+struct RefElement_0075ef80 {
+    void* mObj; int mA; int mB; int mC; float mD;
+    __forceinline RefElement_0075ef80(const RefElement_0075ef80& o)
+    {
+        mObj = o.mObj;
+        if (mObj != 0)
+            (**(void(__thiscall***)(void*))mObj)(mObj);
+        mA = o.mA;
+        mB = o.mB;
+        mC = o.mC;
+        mD = o.mD;
+    }
+    static void* operator new(unsigned, void* p) { return p; }
+    static void operator delete(void*, void*) {}
+};
+template <class T> struct RefElementIter_0075ef80 {
+    T* mIterator;
+    __forceinline RefElementIter_0075ef80(const RefElementIter_0075ef80& x) : mIterator(x.mIterator) {}
+    __forceinline RefElementIter_0075ef80& operator++() { ++mIterator; return *this; }
+    __forceinline bool operator!=(const RefElementIter_0075ef80& x) const { return mIterator != x.mIterator; }
+    __forceinline T& operator*() const { return *mIterator; }
+};
+
+// @ 0x0075ef80 ?UninitCopyRefs_0075ef80@@YA?AU?$RefElementIter_0075ef80@URefElement_0075ef80@@@@U?$RefElementIter_0075ef80@$$CBURefElement_0075ef80@@@@0U1@@Z
+RefElementIter_0075ef80<RefElement_0075ef80> __cdecl UninitCopyRefs_0075ef80(RefElementIter_0075ef80<const RefElement_0075ef80> first, RefElementIter_0075ef80<const RefElement_0075ef80> last, RefElementIter_0075ef80<RefElement_0075ef80> dest)
 {
-    volatile unsigned sink0 = (unsigned)(unsigned long)a + (unsigned)(unsigned long)b;
-    volatile unsigned sink1 = (unsigned)(unsigned long)c + (unsigned)(unsigned long)d;
-    volatile unsigned sink2 = n + sink0 + sink1;
-    (void)sink0; (void)sink1; (void)sink2; // placeholder: forces the caller to pass every argument
+    RefElementIter_0075ef80<RefElement_0075ef80> current(dest);
+    for (; first != last; ++first, ++current)
+        new ((void*)&*current) RefElement_0075ef80(*first);
+    return current;
 }
 
 // @ 0x0075f030
