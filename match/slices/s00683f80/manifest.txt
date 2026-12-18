@@ -3,3 +3,4 @@ slices/s00683f80/s00683f80.cpp  ?ReadMapA@Factory@@QAEXPAUMapA@@PAUIRd@@@Z  0068
 slices/s00683f80/s00683f80.cpp  ?TruncFloat_684be0@@YAHM@Z  00684be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00683f80/s00683f80.cpp  ?ReadMapC@Factory@@QAEXPAUMapC@@PAUIRd@@@Z  00684a90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00683f80/s00683f80.cpp  ?DoInsertValue@HintTree@hint_00684330@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  00684330  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00683f80/s00683f80.cpp  ?DoInsertValue@HintTree@hint_00684890@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  00684890  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

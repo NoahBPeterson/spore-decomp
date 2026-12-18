@@ -486,48 +486,64 @@ void Factory::ReadMapB(MapB* map, IRd* r)
 }
 
 // ===========================================================================
-// @ 0x00684890  MapC insert with hint (thiscall, ret 0x10)
-// ===========================================================================
-void MapC::InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag)
-{
-    (void)flag;
-    NodeC* anchor = (NodeC*)&mpAnchor;
-    int* key = (int*)pair;
-    if (hint == mpAnchor || hint == anchor) {
-        if (mnSize == 0 || *key <= mpAnchor->mKey)
-            goto UNIQUE;
-        {
-            int bIns = (mpAnchor == anchor || *key < mpAnchor->mKey) ? 0 : 1;
-            NodeC* n = CreateNode(pair);
-            RBTreeInsert(n, mpAnchor, anchor, bIns);
-            ++mnSize;
-            *out = n;
-            return;
-        }
-    } else {
-        NodeC* next = (NodeC*)RBTreeIncrement(hint);
-        if (*key <= hint->mKey || next->mKey <= *key)
-            goto UNIQUE;
-        if (hint->mpRight == 0) {
-            ((Map844*)this)->insert((void**)out, hint, key, 0);
-            return;
-        }
-        {
-            NodeC* n = CreateNode(pair);
-            RBTreeInsert(n, next, anchor, 0);
-            ++mnSize;
-            *out = n;
-            return;
-        }
-    }
-UNIQUE:
+namespace hint_00684890 {
+// eastl::rbtree::DoInsertValue(position, value, true_type): the insert with a position hint.
+struct HintNode { HintNode *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+typedef int HintKey;
+static inline bool HintLess(const HintKey& a, const HintKey& b) { return a < b; }
+struct HintValue { HintKey first; };                  // the mapped value follows
+struct HintValueNode : HintNode { HintValue mValue; };
+struct HintTag {};
+HintNode* __cdecl TreeIncrement(const HintNode* pNode);                                            // 0x00921580
+void __cdecl TreeInsert(HintNode* pNode, HintNode* pParent, HintNode* pAnchor, int nSide);         // 0x009216a0
+inline const HintKey& KeyOf(const HintNode* pNode) { return ((const HintValueNode*)pNode)->mValue.first; }
+struct HintIter {
+    HintNode* mpNode;
+    explicit HintIter(HintNode* p) : mpNode(p) {}
+    HintIter(const HintIter& x) : mpNode(x.mpNode) {}
+    HintIter& operator++() { mpNode = TreeIncrement(mpNode); return *this; }
+};
+struct HintResult { HintIter first; bool second; };
+struct HintTree {
+    unsigned mCompare; HintNode mAnchor; unsigned mnSize;
+    HintNode* DoCreateNode(const HintValue& value);                                         // 0x00684420
+    HintIter DoInsertNode(HintNode* pParent, const HintValue& value, bool bForceToLeft);    // 0x006844a0
+    HintResult DoInsertUnique(const HintValue& value, HintTag);                             // 0x00684500
+    HintIter DoInsertValue(HintIter position, const HintValue& value, HintTag);             // 0x00684890
+    __forceinline HintIter InsertHere(HintNode* pParent, const HintValue& value, bool bForceToLeft)
     {
-        void* p[2];
-        p[0] = 0;
-        InsertUnique(p, pair, 0);
-        *out = (NodeC*)p[0];
+        int nSide;
+        if (bForceToLeft || pParent == &mAnchor || HintLess(value.first, KeyOf(pParent)))
+            nSide = 0;
+        else
+            nSide = 1;
+        HintNode* const pNodeNew = DoCreateNode(value);
+        TreeInsert(pNodeNew, pParent, &mAnchor, nSide);
+        ++mnSize;
+        return HintIter(pNodeNew);
+    }
+};
+// @ 0x00684890
+HintIter HintTree::DoInsertValue(HintIter position, const HintValue& value, HintTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        HintIter itNext(position);
+        ++itNext;
+        if (HintLess(KeyOf(position.mpNode), value.first) && HintLess(value.first, KeyOf(itNext.mpNode))) {
+            if (position.mpNode->mpNodeRight)
+                return InsertHere(itNext.mpNode, value, true);
+            return DoInsertNode(position.mpNode, value, false);
+        }
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    } else {
+        if (mnSize && HintLess(KeyOf(mAnchor.mpNodeRight), value.first))
+            return InsertHere(mAnchor.mpNodeRight, value, false);
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
     }
 }
+}   // namespace hint_00684890
 
 // ===========================================================================
 // @ 0x00684980  MapC operator[] -> &value (thiscall, ret 4, EH)
