@@ -654,74 +654,88 @@ void FUN_00be2c00X(C2cObj* self, TrioVecX* vec)
     self->F_1c();
 }
 
+// The 0x80-byte element with the members its inlined destructor shows: two counted pointers and two sub-objects.
+struct InsertRef80 {
+    struct Object { virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f(); virtual void Release(); };   // Release at +0xc0
+    Object* mpObject;
+    ~InsertRef80() { if (mpObject) mpObject->Release(); }
+};
+struct InsertSub80 { char m[0x20]; ~InsertSub80(); };   // 0x00b638b0
+struct InsertElem80 {
+    char m00[0x30];
+    InsertSub80 m30, m50;
+    InsertRef80 m70;
+    int m74;
+    InsertRef80 m78;
+    int m7c;
+    InsertElem80(const InsertElem80& o);   // 0x00bdd380
+};
+struct InsertVec80 { InsertElem80 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter80 { InsertElem80* mpCurrent; InsertIter80() : mpCurrent(0) {} };
+struct InsertTag80 {};
+InsertIter80 InsertUninitCopy(const InsertElem80* first, const InsertElem80* last, InsertElem80* dest, InsertTag80);   // 0x00bdd580
+void InsertUninitFillN(InsertElem80* dest, unsigned n, const InsertElem80* value);   // 0x00bdf1a0
+void InsertCopyBackward(InsertElem80* first, InsertElem80* last, InsertElem80* destEnd);   // 0x00bdd640
+void InsertFill(InsertElem80* first, InsertElem80* last, const InsertElem80* value);   // 0x00bdf170
+InsertElem80* InsertUninitMove(InsertElem80* first, InsertElem80* last, InsertElem80* dest);   // 0x00bdd5c0
+void InsertDestroyMoved(InsertElem80* first, InsertElem80* last, InsertElem80* dest);   // 0x00bd8480
+static __forceinline InsertElem80* UninitCopyTail(InsertElem80* first, InsertElem80* last, InsertElem80* dest)
+{
+    InsertTag80 tag;
+    const InsertIter80 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem80* dest, unsigned n, const InsertElem80* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+static __forceinline InsertElem80* UninitMoveTail(InsertElem80* first, InsertElem80* last, InsertElem80* dest)
+{
+    InsertElem80* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
+static __forceinline void InsertValues80(InsertVec80* v, InsertElem80* position, unsigned n, const InsertElem80& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem80 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem80* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem80* const pNewData = nNewSize ? (InsertElem80*)FUN_00f473a0(nNewSize * sizeof(InsertElem80), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertElem80* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00be2ee0
 void Vec80X::F2ee0(Elem80X* pos, unsigned n, Elem80X* value)
 {
-    if (n <= (unsigned)(cap - end))
-    {
-        if (n == 0)
-            return;
-
-        Elem80X temp;
-        temp.F_copy(value);
-
-        Elem80X* oldEnd = end;
-        unsigned tailCount = (unsigned)(oldEnd - pos);
-        Elem80X* fillEnd;
-        Elem80X* cursor = 0;
-
-        if (n < tailCount)
-        {
-            Elem80X* src = oldEnd - n;
-            F_bdd580X(&cursor, src, oldEnd, oldEnd, cursor);
-            end = end + n;
-            F_bdd640X(pos, src, oldEnd);
-            fillEnd = pos + n;
-        }
-        else
-        {
-            F_bdf1a0X(oldEnd, n - tailCount, &temp);
-            end = end + (n - tailCount);
-            F_bdd580X(&cursor, pos, oldEnd, end, cursor);
-            end = end + tailCount;
-            fillEnd = oldEnd;
-        }
-
-        F_bdf170X(pos, fillEnd, &temp);
-
-        if (temp.p78)
-            temp.p78->F_c0();
-        if (temp.p70)
-            temp.p70->F_c0();
-        temp.t50.F_dtor();
-        temp.t30.F_dtor();
-    }
-    else
-    {
-        unsigned oldCount = (unsigned)(end - begin);
-        unsigned newCap = oldCount * 2;
-        if (oldCount == 0)
-            newCap = 1;
-        unsigned want = oldCount + n;
-        if (want > newCap)
-            newCap = want;
-
-        Elem80X* buffer = 0;
-        if (newCap != 0)
-            buffer = (Elem80X*)FUN_00f473a0(newCap * 0x80, (const char*)0x13f09b4, 0, 0,
-                                            (const char*)0x13ebb38, 0xd1);
-
-        Elem80X* kept = F_bdd5c0X(begin, pos, buffer);
-        F_bd8480X(begin, pos, buffer);
-        F_bdf1a0X(kept, n, value);
-        Elem80X* newEnd = F_bdd5c0X(pos, end, kept + n);
-        F_bd8480X(pos, end, kept + n);
-
-        if (begin && ((AllocHdrX*)begin)[-1].mRef != 0)
-            FUN_00f47380(begin);
-
-        begin = buffer;
-        end = newEnd;
-        cap = buffer + newCap;
-    }
+    InsertValues80((InsertVec80*)this, (InsertElem80*)pos, n, *(const InsertElem80*)value);
 }
