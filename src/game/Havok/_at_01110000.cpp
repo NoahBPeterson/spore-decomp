@@ -200,6 +200,7 @@ extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern unsigned long g_hkThreadMemoryTls;           // 0x016e4174
+extern "C" char g_14a60e8[];   // vtable of the mopp assembler
 extern const char g_hkTimerEndTag0[];               // 0x0143cd94
 typedef unsigned char  hkUchar;
 typedef signed char    hkInt8;
@@ -3867,15 +3868,17 @@ void __stdcall FUN_0111de80(int param_1, int* param_2)
 void* MoppBuilder::FUN_0111df20(float* params, int param_3, int param_4)
 {
     this->flags  = 1;
-    this->vtable = (void*)0x014a60e8u;
+    this->vtable = (void*)g_14a60e8;
     this->f40 = 0.5f;
     this->f48 = 1.0f;
     this->i60 = 4;
     this->f44 = 0.2f;
     this->f50 = 0.2f;
     this->f54 = 0.2f;
-    this->f58 = 0.05f;
-    this->f5c = 0.0f;
+    float& f58Ref = this->f58;
+    float& f5cRef = this->f5c;
+    f58Ref = 0.05f;
+    f5cRef = 0.0f;
 
     g_moppBasis[0].v[0] = 1.0f;
     g_moppBasis[0].v[1] = 0.0f;
@@ -3946,18 +3949,19 @@ void* MoppBuilder::FUN_0111df20(float* params, int param_3, int param_4)
     for (int i = 0; i < 13; i++)
     {
         MoppBasis* e = &g_moppBasis[i];
-        float dot = e->v[1] * e->v[1] + (e->v[0] * e->v[0] + e->v[2] * e->v[2]);
+        float dot = e->v[0] * e->v[0] + e->v[1] * e->v[1] + e->v[2] * e->v[2];
         float scale;
-        if (dot == 0.0f)
-            scale = 0.0f;
-        else
+        if (dot != 0.0f)
             scale = 1.0f / sqrtf(dot);
+        else
+            scale = 0.0f;
 
         e->v[0] *= scale;
         e->v[1] *= scale;
         e->v[2] *= scale;
         e->w    *= scale;
-        e->index = i;
+        int& index = (int&)e->index;
+        index = i;
     }
 
     this->f40 = params[0];
@@ -3968,8 +3972,8 @@ void* MoppBuilder::FUN_0111df20(float* params, int param_3, int param_4)
     this->f58 = params[6];
     this->f5c = params[7];
     this->i60 = *(int*)&params[8];
-    this->field08 = param_4;
     this->field10 = param_3;
+    this->field08 = param_4;
     this->field0c = 0;
     return this;
 }

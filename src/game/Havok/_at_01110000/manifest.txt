@@ -5,3 +5,4 @@
 ../src/game/Havok/_at_01110000.cpp  ?FUN_0111d8e0@MoppCompiler@@QAEXHHHHH@Z  0111d8e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?FUN_0111de80@@YGXHPAH@Z  0111de80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?vectorLessAndMergeCoordinates@hkGeomConvexHullBuilder@@SA?AUhkBool_s0111_5400@@AAUhkVector4_s0111_5400@@0@Z  01115950  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?FUN_0111df20@MoppBuilder@@QAEPAXPAMHH@Z  0111df20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
