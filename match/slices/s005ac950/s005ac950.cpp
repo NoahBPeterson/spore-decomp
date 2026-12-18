@@ -412,23 +412,43 @@ void PinRot::Update(int) {
   }
 }
 
+static __forceinline void PostEditorEvent(PinRot* self, uint32_t id) {
+  AnimInfo* info = new ("Editor", 0, 0, 0, 0) AnimInfo();
+  if (info)
+    info->AddRef();
+  Block* block = self->mBlock;
+  Model* model = block == 0 ? 0 : block->mModel;
+  info->MessagePost(id, block, model, 0, 0, 0.0f, 0, -1, 1.0f);
+  if (info)
+    info->Release();
+}
+
+// The anchor point passes by value with a member-wise copy.
+struct SnapPoint {
+  float x, y, z;
+  SnapPoint(const SnapPoint& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct SnapBlock {
+  void*     GetAnchor();                               // 0x004511f0
+  SnapPoint GetAnchorPoint();                          // 0x004512e0
+  void      SnapToAnchor(void* anchor, SnapPoint p);   // 0x00436d80
+};
+
 // @ 0x005ad430
 bool PinRot::DoOnMouseUp2(int, float, float, int) {
   if (mChanged) {
-    if (mHandle == 0) {
-      if (mBlock->m33c != 0)
-        PostBlockEvent(mBlock, 0x8e04ce1a);
-    } else if (mBlock->m33c == 0) {
-      PostBlockEvent(mBlock, 0x428e920);
-    } else {
-      PostBlockEvent(mBlock, 0xda95baa5);
+    if (mHandle) {
+      if (mBlock->m33c)
+        PostEditorEvent(this, 0xda95baa5);
+      else
+        PostEditorEvent(this, 0x428e920);
+    } else if (mBlock->m33c) {
+      PostEditorEvent(this, 0x8e04ce1a);
     }
   }
-  if (mBlock->m33c != 0) {
-    if (mBlock->GetA()) {
-      Block* b = mBlock;
-      b->SnapToAnchor(b->GetA(), b->GetVec14());
-    }
+  if (mBlock->m33c && mBlock->GetA()) {
+    SnapBlock* b = (SnapBlock*)mBlock;
+    b->SnapToAnchor(b->GetAnchor(), b->GetAnchorPoint());
   }
   DeleteInvalidBlocks(mBlock, 0);
   return true;
