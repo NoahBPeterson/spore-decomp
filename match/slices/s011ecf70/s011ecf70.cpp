@@ -381,28 +381,18 @@ void __fastcall rw::core::thread::CloseHandleIfSet(HANDLE* h)
 // @ 0x011ed400
 byte rw::core::thread::Semaphore::Init(const void* p)
 {
+    if (p == 0 || mSemaphoreData.mhSemaphore != 0)
+        return false;
     const char* pp = (const char*)p;
-    byte result = 0;
-    if (p != 0) {
-        if (mSemaphoreData.mhSemaphore == 0) {
-            int c = *(const int*)pp;
-            mSemaphoreData.mnCount = c;
-            if (c < 0)
-                mSemaphoreData.mnCount = 0;
-            byte intra = *(const byte*)(pp + 4);
-            mSemaphoreData.mbIntraProcess = intra;
-            if (intra != 0) {
-                mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, 0, 0x3fffffff, 0);
-            } else {
-                const char* nm = pp + 5;
-                const char* name = (*nm != 0) ? nm : 0;
-                mSemaphoreData.mhSemaphore =
-                    CreateSemaphoreA(0, mSemaphoreData.mnCount, 0x3fffffff, name);
-            }
-            result = mSemaphoreData.mhSemaphore != 0;
-        }
-    }
-    return result;
+    mSemaphoreData.mnCount = *(const int*)pp;
+    if (mSemaphoreData.mnCount < 0)
+        mSemaphoreData.mnCount = 0;
+    mSemaphoreData.mbIntraProcess = *(const byte*)(pp + 4);
+    if (mSemaphoreData.mbIntraProcess != 0)
+        mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, 0, 0x3fffffff, 0);
+    else
+        mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, mSemaphoreData.mnCount, 0x3fffffff, pp[5] != 0 ? pp + 5 : 0);
+    return (byte)(mSemaphoreData.mhSemaphore ? 1 : 0);
 }
 
 // ---------------------------------------------------------------------------

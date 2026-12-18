@@ -11,3 +11,4 @@ slices/s011ecf70/s011ecf70.cpp  ?SetMaterialColor@EmbeddedState@graphics@rw@@QAE
 slices/s011ecf70/s011ecf70.cpp  ?Post@Semaphore@thread@core@rw@@QAEIH@Z  011ed520  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011ecf70/s011ecf70.cpp  ?UpdateCancelCount@Semaphore@thread@core@rw@@QAEXH@Z  011ed350  /vc71 /O2 /MD /Gy /TP
 slices/s011ecf70/s011ecf70.cpp  ?CopyAtoW@stdc@core@rw@@YAPAGPAGPBD@Z  011ed270  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011ecf70/s011ecf70.cpp  ?Init@Semaphore@thread@core@rw@@QAEEPBX@Z  011ed400  /vc71 /O2 /MD /Gy /EHsc /TP
