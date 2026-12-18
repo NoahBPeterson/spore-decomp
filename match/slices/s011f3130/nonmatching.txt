@@ -2,7 +2,6 @@
 # RenderWare 4 vertex-buffer / vertex-descriptor subsystem, built with /vc71 + /GL /LTCG in the
 # retail object, so a single-object /vc71 compile cannot reproduce the cross-call register
 # allocation and scheduling.  difftest = tools/difftest/equiv.py verdict (default inputs).
-011f3160  120  VertexDescriptor::CopyFrom (ECX): complete; difftest PASS (315 valid, 98.4% cov). The descriptor copy loop is byte- rather than unrolled-dword.
 011f3220  277  VertexDescriptor::ComputeFlags/RecordSetup (ECX): complete; difftest WEAK (354 valid, 34% cov). Table lookups and hash writes match; register schedule differs.
 011f3540  33  other: proven equivalent (prove.py angr, L1, /GL + link /LTCG with ltcg/011f3540.cpp, 2026-12-16). Built the RW4 way, the flags arrive in eax as in retail, and computing "cannot use" then returning its negation gives retail's duplicated `xor ecx,ecx; test eax,eax; sete cl` tails. One residual: the DevCaps2 bit test is `test byte ptr [eax+0xd4],1` here, `test dword ptr` in retail; unchanged by a DevCaps2 struct field, a volatile read, a local, signed, `== 1`, a bitfield, /G5 /G6 /G7 /GB, /Ox (/O1 worse).
 011f3580   93  VertexBuffer::Release (ECX): complete; difftest PASS (395, 100%).
