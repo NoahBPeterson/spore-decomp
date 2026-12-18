@@ -258,49 +258,6 @@ bool cShaderBase::Write(EAIOStream* io) {
     return 1;
 }
 
-// @ 0x00777840
-bool cShaderBase::Read(EAIOStream* io, void* key, unsigned int reserved) {
-    (void)reserved;
-    unsigned int geom;
-    unsigned int flags;
-    unsigned int elem;
-    unsigned int vs;
-    unsigned int ps;
-    EA::IO::ReadInt32(io, &geom, 1, 0);
-    EA::IO::ReadInt32(io, &flags, 1, 0);
-    EA::IO::ReadInt32(io, &elem, 1, 0);
-    EA::IO::ReadInt32(io, &vs, 1, 0);
-    EA::IO::ReadInt32(io, &ps, 1, 0);
-    EA::IO::ReadInt32(io, &m_nameFlags, 1, 0);
-
-    cShaderBase* found = (cShaderBase*)BuildStateLookupShader(key);
-    if (found) {
-        if (found != this)
-            found->m_refCount++;
-        RemoveShader(key);
-    }
-    int savedRefCount = m_refCount;
-    bool ok = ShaderConstruct(this, key, flags, geom, elem, vs, vs, ps, ps) != 0;
-    if (savedRefCount > 0)
-        m_refCount += savedRefCount;
-    if ((m_nameFlags & 0x10) != 0) {
-        int len;
-        EA::IO::ReadInt32(io, &len, 1, 0);
-        unsigned int cap = (unsigned int)len + 1;
-        char* buf;
-        if (cap <= 1)
-            buf = g_emptyString16;
-        else
-            buf = (char*)gfxAlloc(cap, "Graphics", 0, 0, g_graphicsAllocator, 0xd1);
-        memset(buf, 0x20, (unsigned int)len);
-        buf[len] = 0;
-        gfxRead(io, buf, len);
-        if (cap > 1 && buf)
-            gfxFree(buf);
-    }
-    return ok;
-}
-
 // ---------------------------------------------------------------------------
 // Vertex-format size queries.
 // ---------------------------------------------------------------------------
@@ -499,3 +456,112 @@ void FUN_00777f80(int a, int b, int hard) {
     else
         g_d3dDevice->m_vtbl->m_call1b4(g_d3dDevice, a, (int)data, 2);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00777840: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00777840 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" void* __cdecl memset(void* p, int c, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+static __forceinline char* CharStringUninitializedFillN(char* p, unsigned n, char c)
+{
+    memset(p, c, n);
+    return p + n;
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(unsigned n, char c) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedFillN(mpBegin, n, c);
+        *mpEnd = 0;
+    }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct Stream;
+bool __cdecl ReadInt32(Stream* pStream, int* pValues, unsigned nCount, int nEndian);       // 0x0093a780
+bool __cdecl ReadBytes(Stream* pStream, char* pData, unsigned nCount);                     // 0x0093a6c0
+struct Shader {
+    int      mData[15];
+    int      mnRefCount;        // +0x3c
+    int      mData40;
+    int      mnNameFlags;       // +0x44
+    bool Read(Stream* pStream, void* pKey, int nReserved);
+};
+Shader* __cdecl FindShader(void* pKey);             // 0x011fa000
+void __cdecl RemoveShader(void* pKey);              // 0x011fa050
+int __cdecl ConstructShader(Shader* pShader, void* pKey, int flags, int geometry, int elements,
+                            int vertexState, int vertexState2, int pixelState, int pixelState2);    // 0x011f4440
+
+// @ 0x00777840
+bool Shader::Read(Stream* pStream, void* pKey, int)
+{
+    int geometry, flags, elements, vertexState, pixelState;
+    ReadInt32(pStream, &geometry, 1, 0);
+    ReadInt32(pStream, &flags, 1, 0);
+    ReadInt32(pStream, &elements, 1, 0);
+    ReadInt32(pStream, &vertexState, 1, 0);
+    ReadInt32(pStream, &pixelState, 1, 0);
+    ReadInt32(pStream, &mnNameFlags, 1, 0);
+    Shader* const pOld = FindShader(pKey);
+    if (pOld) {
+        if (pOld != this)
+            ++pOld->mnRefCount;
+        RemoveShader(pKey);
+    }
+    const int nRefCount = mnRefCount;
+    const bool bResult = ConstructShader(this, pKey, flags, geometry, elements, vertexState, vertexState, pixelState, pixelState) != 0;
+    for (int i = 0; i < nRefCount; ++i)
+        ++mnRefCount;
+    if (mnNameFlags & 0x10) {
+        int nRead;
+        ReadInt32(pStream, &nRead, 1, 0);
+        const unsigned nLength = (unsigned)nRead;
+        String name(nLength, ' ');
+        ReadBytes(pStream, name.mpBegin, (unsigned)(name.mpEnd - name.mpBegin));
+    }
+    return bResult;
+}
+}  // namespace port_00777840
