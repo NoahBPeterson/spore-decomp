@@ -11,3 +11,4 @@ slices/s0116b1c0/s0116b1c0.cpp  ?Reader_Init_116b6c0@@YAXPAUReader@@PAUPatch@@@Z
 slices/s0116b1c0/s0116b1c0.cpp  ?Reader_Pull_116bf40@@YAHPAUReader@@HHPAH@Z  0116bf40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0116b1c0/s0116b1c0.cpp  ?Reader_Pull_116b4b0@@YAHPAUReader@@HHPAH@Z  0116b4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0116b1c0/s0116b1c0.cpp  ?Reader_Pull_116b9d0@@YAHPAUReader@@HHPAH@Z  0116b9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0116b1c0/s0116b1c0.cpp  ?Reader_Pull_116c060@@YAHPAUReader@@HHPAH@Z  0116c060  /O2 /MD /Gy /TP /arch:SSE /fp:fast

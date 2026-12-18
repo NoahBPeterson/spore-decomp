@@ -695,16 +695,19 @@ void Reader_Init_116c010(Reader* r, Patch* p)
 // @ 0x0116c060
 int Reader_Pull_116c060(Reader* r, int n, int format, int* buf)
 {
-    while (n > 0) {
-        int cnt = (r->f28 - r->f20) + 1;
-        if (n < cnt)
-            cnt = n;
+    int* out = buf;
+    while (n > 0)
+    {
+        const int position = r->f20;
+        int count = r->f28 - position + 1;
+        if (n < count)
+            count = n;
         ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(
-            cnt, (void*)(r->f1c + r->f20 * 2), buf);
-        r->f20 += cnt;
-        n   -= cnt;
-        buf  = (int*)((char*)buf + cnt * 4);
-        if (r->f20 > r->f28)
+            count, (short*)r->f1c + position, out);
+        r->f20 += count;
+        n -= count;
+        out += count;
+        if ((unsigned)r->f20 > (unsigned)r->f28)
             r->f20 = r->f24;
     }
     return 1;
