@@ -374,7 +374,7 @@ void canvas_coords(t_glist* g, int a2, int a3, int argc, t_atom* argv)
 void* canvas_makebindsym(t_symbol* out, void* a2, const char* name)
 {
     char buf[1000];
-    buf[0] = 'p'; buf[1] = 'd'; buf[2] = '-'; buf[3] = 0;
+    strcpy(buf, "pd-");
     strcat(buf, name);
     gensym(out, buf);
     return out;
