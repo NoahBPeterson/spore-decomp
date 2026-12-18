@@ -68,55 +68,49 @@ char* Fn8e5410(char* begin, char* end, const void* key)
     return (char*)first;
 }
 
-// @ 0x008e5480
-__declspec(noinline) void* Fn8e5480(void* result, const void* first, const void* last, const void* value) // __cdecl
-{
-    // std::equal_range over the 8-byte {name, value} entity table, ordered by the name's wide characters
-    int count = (int)((const char*)last - (const char*)first) >> 3;
-    if (count > 0) {
-        const wchar16* key = *(const wchar16* const*)value;
-        do {
-            int half = count >> 1;
-            const char* mid = (const char*)first + half * 8;
-            const wchar16* name = *(const wchar16* const*)mid;
-            // entry < key
-            const wchar16* n = name;
-            const wchar16* k = key;
-            wchar16 a = *n;
-            while (a != 0 && a == *k) {
-                ++n;
-                ++k;
-                a = *n;
-            }
-            if (*n < *k) {
-                first = mid + 8;
-                count -= half + 1;
-                continue;
-            }
-            // key < entry
-            k = key;
-            n = name;
-            a = *k;
-            while (a != 0 && a == *n) {
-                ++k;
-                ++n;
-                a = *k;
-            }
-            if (*k < *n) {
-                count = half;
-                last = mid;
-                continue;
-            }
-            const char* upper = Fn8e5410((char*)mid + 8, (char*)last, value);
-            const char* lower = Fn8e53a0((char*)first, (char*)mid, value);
-            ((const char**)result)[0] = lower;
-            ((const char**)result)[1] = upper;
-            return result;
-        } while (count > 0);
+// The entity table's ordering: by name, wide character by wide character.
+struct EntityNameLess_8e5480 {
+    static bool Less(const wchar16* a, const wchar16* b)
+    {
+        while (*a != 0 && *a == *b) {
+            ++a;
+            ++b;
+        }
+        return *a < *b;
     }
-    ((const void**)result)[0] = first;
-    ((const void**)result)[1] = first;
-    return result;
+    bool operator()(const Ent8e5410& entity, const wchar16* name) const { return Less(entity.name, name); }
+    bool operator()(const wchar16* name, const Ent8e5410& entity) const { return Less(name, entity.name); }
+};
+struct EntityRange_8e5480 {
+    const Ent8e5410* first;
+    const Ent8e5410* second;
+    EntityRange_8e5480(const Ent8e5410* a, const Ent8e5410* b) : first(a), second(b) {}
+    EntityRange_8e5480(const EntityRange_8e5480& o) : first(o.first), second(o.second) {}
+};
+
+// @ 0x008e5480
+// eastl::equal_range over the entity table
+__declspec(noinline) EntityRange_8e5480 Fn8e5480(const Ent8e5410* first, const Ent8e5410* last, const wchar16* const& value) // __cdecl
+{
+    EntityNameLess_8e5480 compare;
+    int d = (int)(last - first);
+    while (d > 0) {
+        const Ent8e5410* i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (compare(*i, value)) {
+            first = ++i;
+            d -= d2 + 1;
+        } else if (compare(value, *i)) {
+            d = d2;
+            last = i;
+        } else {
+            const Ent8e5410* j = i;
+            return EntityRange_8e5480((const Ent8e5410*)Fn8e53a0((char*)first, (char*)i, &value),
+                                                   (const Ent8e5410*)Fn8e5410((char*)++j, (char*)last, &value));
+        }
+    }
+    return EntityRange_8e5480(first, first);
 }
 
 struct EntityDef_8e5580 { const wchar_t* mpName; wchar_t mValue; };
