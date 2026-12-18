@@ -172,8 +172,6 @@ void cTextureManager::CleanupJob()
         _ReadWriteBarrier();
     }
 }
-
-// @ 0x007a9680  deque range copy
 struct DequeIter { int* cur; int* first; int* last; int** map; };
 void FUN_007a9680(int** out, int* begin, int* end, int** map, int** mapFirst, int** mapLast)
 {
@@ -830,3 +828,40 @@ unsigned int SP::cTextRenderer::CreateGlyphCacheTexture(void* p)
 
     return *(unsigned int*)tex;
 }
+
+// ---------------------------------------------------------------------------
+// 0x007a9680: the same code as 0x009962a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007a9680 {
+// eastl::deque<unsigned, allocator, 64>::iterator
+struct DequeIterator {
+    unsigned*  mpCurrent;            // +0x00
+    unsigned*  mpBegin;              // +0x04
+    unsigned*  mpEnd;                // +0x08
+    unsigned** mpCurrentArrayPtr;    // +0x0c
+    enum { kSubarraySize = 64 };
+};
+
+// @ 0x007a9680
+DequeIterator CopyDequeRange(DequeIterator first, DequeIterator last, DequeIterator result)
+{
+    while (first.mpCurrent != last.mpCurrent) {
+        *result.mpCurrent = *first.mpCurrent;
+        result.mpCurrent += 1;
+        if (result.mpCurrent == result.mpEnd) {
+            result.mpCurrentArrayPtr += 1;
+            result.mpBegin = *result.mpCurrentArrayPtr;
+            result.mpEnd = result.mpBegin + DequeIterator::kSubarraySize;
+            result.mpCurrent = result.mpBegin;
+        }
+        first.mpCurrent += 1;
+        if (first.mpCurrent == first.mpEnd) {
+            first.mpCurrentArrayPtr += 1;
+            first.mpBegin = *first.mpCurrentArrayPtr;
+            first.mpEnd = first.mpBegin + DequeIterator::kSubarraySize;
+            first.mpCurrent = first.mpBegin;
+        }
+    }
+    return result;
+}
+}  // namespace port_007a9680
