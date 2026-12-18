@@ -844,56 +844,65 @@ char* EmitStr(char* dst, const void* src, unsigned int* limit, int* width, char 
     return dst;
 }
 
-// @ 0x011e9400
-char* EmitStrPadded(char* dst, const char* src, int pad, unsigned int* count, int* width, char wide)
+static __forceinline int WideLength_s011e9400(const unsigned short* text)
 {
-    static const char kNull[] = "(null)";
-    unsigned short buf[10];
-    int len = 0;
-
+    int length = 0;
+    while (*text != 0)
+    {
+        ++text;
+        ++length;
+    }
+    return length;
+}
+// @ 0x011e9400
+char* EmitStrPadded(char* dst, const void* src, int pad, unsigned int* limit, int* width, char wide)
+{
+    int length = 0;
     if (wide)
     {
-        const unsigned short* ws;
-        BuildWideString(buf, kNull);
-        ws = src ? (const unsigned short*)src : buf;
-        while (*ws != 0)
+        char nullText[] = "(null)";
+        unsigned short wideNull[7];
+        const void* const converted = BuildWideString(wideNull, nullText);
+        if (src == 0)
+            src = converted;
+        length = WideLength_s011e9400((const unsigned short*)src);
+        const unsigned short* text = (const unsigned short*)src;
+        while (*text != 0)
         {
-            if (*count != 0)
+            if (*limit > 0)
             {
-                *dst = *(const char*)ws;
-                ++dst;
-                --*count;
+                *dst++ = *(const char*)text;
+                --*limit;
             }
-            ++ws;
+            ++text;
             ++*width;
-            ++len;
         }
     }
     else
     {
-        const char* s = src ? src : kNull;
-        char c = *s;
+        char nullText[] = "(null)";
+        if (src == 0)
+            src = nullText;
+        char c = *(const char*)src;
         while (c != 0)
         {
-            if (*count != 0)
+            if (*limit > 0)
             {
-                *dst = c;
-                ++dst;
-                --*count;
+                *dst++ = c;
+                --*limit;
             }
-            ++s;
             ++*width;
-            ++len;
-            c = *s;
+            src = (const char*)src + 1;
+            ++length;
+            c = *(const char*)src;
         }
     }
-    for (pad -= len; pad > 0; --pad)
+    for (int fill = pad - length; fill > 0; --fill)
     {
-        if (*count != 0)
+        if (*limit > 0)
         {
-            *dst = ' ';
-            ++dst;
-            --*count;
+            *dst++ = ' ';
+            --*limit;
         }
         ++*width;
     }
