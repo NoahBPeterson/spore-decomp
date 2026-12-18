@@ -386,7 +386,8 @@ void Host::FB30(int p2, int p3, char p4, int p5)
     *(char*)(t + 0x14) = p4;
     *(int*)(t + 0xc) = p3;
     *(int*)(t + 8) = p2;
-    int edi = MGR()->F3e8a0(p2);
+    Mgrs* mgr = MGR();
+    int edi = mgr->F3e8a0(p2);
 
     LaunchBlock L;
     ((void(__thiscall*)(void*))FUN_00644b10)(&L);
@@ -400,8 +401,9 @@ void Host::FB30(int p2, int p3, char p4, int p5)
     L.b24 = 0;
     L.b11 = 1;
 
+    int handler = this ? (int)(t + 4) : 0;
     void* ms = SP_MessageServer();
-    VC2(ms, 0x24, (int)(t + 4), 0x30c11c7);
+    VC2(ms, 0x24, handler, 0x30c11c7);
     SP_cSPUIAssetBrowser_AdvancedLaunch(&L);
     ((void(__thiscall*)(void*))FUN_00644b60)(&L);
 }
