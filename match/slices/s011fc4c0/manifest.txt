@@ -1,3 +1,4 @@
 slices/s011fc4c0/s011fc4c0.cpp  ?FUN_011fcde0@@YAXPAXI@Z  011fcde0  /vc71 /O2 /MD /Gy /TP
 slices/s011fc4c0/s011fc4c0.cpp  ?FUN_011fcee0@@YAXPAEI@Z  011fcee0  /vc71 /O2 /MD /Gy /TP
 slices/s011fc4c0/s011fc4c0.cpp  ?FUN_011fcbc0@@YAXIIH@Z  011fcbc0  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011fc4c0/s011fc4c0.cpp  ?FUN_011fcc70@@YAXIIH@Z  011fcc70  /vc71 /O2 /MD /Gy /TP /arch:SSE

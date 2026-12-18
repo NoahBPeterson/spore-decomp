@@ -227,27 +227,20 @@ void __cdecl FUN_011fcbc0(u32 a, u32 b, int flag)
 }
 
 // @ 0x011fcc70 -- FUN_011fcc70
-// Copies the 4x4 matrix at &DAT_016fa5b8 to the stack, transforms its third row
-// through FUN_011fca60, forces w = 1 and pushes the result to the device.
-void __cdecl FUN_011fcc70(void* param_1, void* param_2, int param_3) {
-    float m[16];
-    float out70[4];
-    float arg[4];
-    for (int i = 0; i < 16; i++) {
-        m[i] = ((float*)0x16fa5b8)[i];
-    }
-    FUN_011fca60(out70, m + 8);
-    arg[0] = out70[0];
-    arg[1] = out70[1];
-    arg[2] = out70[2];
-    arg[3] = 1.0f;
-    if (param_3 != 0) {
-        (*(void(__cdecl**)(void*, void*, void*, int))(*(int*)0x16f89d0 + 0x178))(
-            *(void**)0x16f89d0, param_1, arg, 1);
-        return;
-    }
-    (*(void(__cdecl**)(void*, void*, void*, int))(*(int*)0x16f89d0 + 0x1b4))(
-        *(void**)0x16f89d0, param_1, arg, 1);
+// Copies the matrix at 0x016fa5b8, transforms its third row (+0x20) through
+// FUN_011fca60, forces w = 1 and uploads the result. 0x011fc3d0 (s011fba40) is the same for the fourth row.
+extern "C" void* g_16fa5b8;      // 0x016fa5b8 source matrix
+struct __declspec(align(16)) ShaderVec4w : ShaderVec4 {
+    ShaderVec4w(const ShaderVec4& s, float d) { m = s.m; w = d; }
+};
+void __cdecl FUN_011fcc70(u32 a, u32 b, int flag)
+{
+    ShaderMat4 mat;
+    mat.CopyRows(*(const ShaderMat4*)g_16fa5b8);
+    ShaderVec4 v;
+    FUN_011fca60((float*)&v, (const float*)&mat.r[2]);
+    v.m = ShaderVec4w(v, 1.0f).m;
+    SetShaderConstant(a, &v, 1, flag);
 }
 
 // ===================== D3D9 soft-state cache: bitmap-gated flush walks =====================
