@@ -238,16 +238,41 @@ void FUN_00ec6ee0(int* param_1, int* param_2, char param_3)
 }
 
 // ---------------------------------------------------------------- 0x00ec6fc0
+// Float rectangle and the window interfaces used below.
+struct UIRect_s00ec_6fc0 {
+    float x1, y1, x2, y2;
+    float Width() const { return x2 - x1; }
+    __forceinline UIRect_s00ec_6fc0(const UIRect_s00ec_6fc0& r) : x1(r.x1), y1(r.y1), x2(r.x2), y2(r.y2) {}
+};
+struct UITextInfo_s00ec_6fc0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void GetMargins(float* left, float* top, float* right, float* bottom);   // slot 0x34
+};
+struct UIWindow_s00ec_6fc0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(unsigned int id);      // slot 0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual const UIRect_s00ec_6fc0* GetArea();      // slot 0x38
+};
+extern float g_16c7580;                              // 0x016c7580
+static __forceinline const float& MaxOf(const float& a, const float& b) { return a > b ? a : b; }
 // @ 0x00ec6fc0
 void FUN_00ec6fc0(int param_1, int param_2, int* param_3)
 {
-    char* piVar3 = param_3 ? (char*)((FV_i)(*(void***)param_3)[0xc / 4])(param_3, 0xf15f4bd) : 0;
-    char buf[16];
-    float f0, f2;
-    ((void(__thiscall*)(void*, void*, void*, void*))(*(void***)piVar3)[0x34 / 4])(piVar3, &buf, &f0, &f2);
-    (void)f0; (void)f2;
+    UIWindow_s00ec_6fc0* const text = (UIWindow_s00ec_6fc0*)param_3;
+    UITextInfo_s00ec_6fc0* info = text ? (UITextInfo_s00ec_6fc0*)text->AsInterface(0xf15f4bd) : 0;
+    float left, top, right, bottom;
+    info->GetMargins(&left, &top, &right, &bottom);
     SPUIHelpers_AutoSizeWindowForText(param_3, 0, 0);
-    (void)param_1; (void)param_2;
+    const UIRect_s00ec_6fc0 icon = *((UIWindow_s00ec_6fc0*)param_2)->GetArea();
+    const UIRect_s00ec_6fc0 area = *text->GetArea();
+    const float width = icon.Width() + area.Width() + g_16c7580 + left + right;
+    char* const self = (char*)param_1;
+    const float old = *(float*)(self + 0x8bc);
+    *(float*)(self + 0x8bc) = MaxOf(width, old);
+    self[0x8c4] = 1;
 }
 
 // ---------------------------------------------------------------- 0x00ec70a0
