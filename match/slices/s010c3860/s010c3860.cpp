@@ -275,13 +275,15 @@ extern char hkGroupFilter_vtbl2[];             // 0x014a2960
 extern char hkGroupFilter_vtbl3[];             // 0x014a2958
 extern char hkGroupFilter_vtbl4[];             // 0x014a2950
 
+extern char g_013ef82c[];
+extern char g_013ef824[];
 hkGroupFilter::hkGroupFilter()
 {
-    m_lockCount = 1;
-    *(const void**)((char*)this + 8) = hkGroupFilter_vtbl_filters;
-    *(const void**)((char*)this + 0xc) = hkGroupFilter_vtbl_addref;
-    *(const void**)((char*)this + 0x10) = hkGroupFilter_vtbl_addref;
-    *(const void**)((char*)this + 0x14) = hkGroupFilter_vtbl_filters;
+    *(volatile uint16_t*)&m_lockCount = 1;
+    *(const void* volatile*)((char*)this + 8) = hkGroupFilter_vtbl_filters;
+    *(const void* volatile*)((char*)this + 0xc) = hkGroupFilter_vtbl_addref;
+    *(const void* volatile*)((char*)this + 0x10) = g_013ef824;
+    *(const void* volatile*)((char*)this + 0x14) = g_013ef82c;
     *(const void**)((char*)this + 0x00) = hkGroupFilter_vtbl0;
     *(const void**)((char*)this + 0x08) = hkGroupFilter_vtbl1;
     *(const void**)((char*)this + 0x0c) = hkGroupFilter_vtbl2;

@@ -396,25 +396,43 @@ int ArrayOwner::Sum32() {
 // ---------------------------------------------------------------------------
 // 0x011eab70 -- release every element and the array through the allocator
 // ---------------------------------------------------------------------------
+struct FreeRecord_s011eab70 {
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	FreeRecord_s011eab70() { unsigned int* const words = (unsigned int*)this; for (int i = 0; i < 4; ++i) words[i] = 0; }
+};
+struct FreeInterface_s011eab70 {
+	virtual void Slot0();
+	virtual void Slot1();
+	virtual void Free(const FreeRecord_s011eab70& record);
+};
+static __forceinline void Release_s011eab70(void* allocator, void* ptr)
+{
+	FreeInterface_s011eab70* const target = (FreeInterface_s011eab70*)allocator;
+	FreeRecord_s011eab70 record;
+	record.mPtr = ptr;
+	target->Free(record);
+}
+struct ArrayRecord_s011eab70 {
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	ArrayRecord_s011eab70(void* p) { unsigned int* const words = &mZero0; for (int i = 0; i < 3; ++i) words[i] = 0; mPtr = p; }
+};
+struct ArrayInterface_s011eab70 {
+	virtual void Slot0();
+	virtual void Slot1();
+	virtual void Free(const ArrayRecord_s011eab70& record);
+};
 // @ 0x011eab70
 void ArrayOwner::Clear() {
   if (mCount == 0)
     return;
 
-  FreeDesc desc;
-  for (uint32_t i = 0; i < mCount; ++i) {
-    desc.mPtr = mArray[i];
-    desc.mZero0 = 0;
-    desc.mZero1 = 0;
-    desc.mZero2 = 0;
-    AllocatorFree(mAlloc, &desc);
-  }
+  for (uint32_t i = 0; i < mCount; ++i)
+    Release_s011eab70(mAlloc, mArray[i]);
 
-  desc.mPtr = mArray;
-  desc.mZero0 = 0;
-  desc.mZero1 = 0;
-  desc.mZero2 = 0;
-  AllocatorFree(mAlloc, &desc);
+  ArrayInterface_s011eab70* const target = (ArrayInterface_s011eab70*)mAlloc;
+  target->Free(ArrayRecord_s011eab70(mArray));
   mCount = 0;
 }
 

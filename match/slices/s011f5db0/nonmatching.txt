@@ -4,7 +4,6 @@
 011f5db0  214  indexed-triangle tree/range merge (RangeItem alloc via pool): complete;
                cl13 schedules the find/merge linked-list walk differently. difftest WEAK
                (400/400 valid, no mismatch, 5.3% coverage - most paths need the pool).
-011f5fa0  119  DynamicIndexBufferManager::Acquire (best-fit over the IB node lists,
                CreateIndexBuffer at device vtbl+0x6c): complete; register schedule differs.
                difftest UNSUPPORTED (image allocator calls VirtualAlloc, 0/400 valid).
                records): complete; register schedule differs. difftest UNSUPPORTED

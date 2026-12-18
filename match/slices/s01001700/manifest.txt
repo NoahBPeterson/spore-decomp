@@ -2,3 +2,4 @@
 # flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 # (no /EHsc: the region has no EH prologues, matching the sibling slices)
 # (no byte-exact functions in this slice)
+slices/s01001700/s01001700.cpp  ?FUN_01001b60@CReg@@QAEPAXXZ  01001b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

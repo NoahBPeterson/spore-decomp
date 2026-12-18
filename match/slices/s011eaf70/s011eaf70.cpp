@@ -521,30 +521,29 @@ int ArenaAccumulateNextResource(int index, int base, int end, unsigned int* out,
 // ---------------------------------------------------------------------------------------------------------
 // 011eb5a0: the backward twin of the above, filling a 4-slot accumulator.
 // ---------------------------------------------------------------------------------------------------------
+struct Section_s011eb5a0 { unsigned int value, m4, size, align, m10, type; };
+struct Entry_s011eb5a0 { unsigned int value; };
+struct Totals_s011eb5a0 {
+	Entry_s011eb5a0 entry[4];
+	Totals_s011eb5a0() { entry[1].value = 0; entry[2].value = 0; entry[3].value = 0; entry[0].value = 0; }
+};
+static __forceinline bool InRange_s011eb5a0(unsigned int type) { return type >= 0x10030 && type <= 0x1003f; }
+static __forceinline unsigned int SlotOf_s011eb5a0(unsigned int type) { return InRange_s011eb5a0(type) ? type - 0x1002f : 0; }
 // @ 0x11eb5a0
-void FUN_011eb5a0(unsigned int* out, int* cur, int* end)
+Totals_s011eb5a0 FUN_011eb5a0(const Section_s011eb5a0* cur, const Section_s011eb5a0* end)
 {
-	unsigned int acc[4];
-	acc[0] = 0; acc[1] = 0; acc[2] = 0; acc[3] = 0;
-
-	for (;;)
-	{
-		unsigned int type = *(unsigned int*)((char*)cur + 0x14);
-		int slot = (type < 0x10030 || type > 0x1003f) ? 0 : (int)(type - 0x1002f);
-		acc[slot] = (unsigned int)*cur;
-
-		if (cur == end)
+	Totals_s011eb5a0 acc;
+	const Section_s011eb5a0* section;
+	do {
+		section = cur;
+		cur = section - 1;
+		const unsigned int type = section->type;
+		const unsigned int slot = !InRange_s011eb5a0(type) ? 0 : type - 0x1002f;
+		acc.entry[slot].value = section->value;
+		if (section == end)
 			break;
-		unsigned int prev = *(unsigned int*)((char*)cur - 4);
-		if (prev <= 0x1002f || prev >= 0x10040)
-			break;
-		cur = (int*)((char*)cur - 0x18);
-	}
-
-	out[0] = acc[0];
-	out[1] = acc[1];
-	out[2] = acc[2];
-	out[3] = acc[2];   // retail copies the third dword twice
+	} while (InRange_s011eb5a0(cur->type));
+	return acc;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -637,33 +636,35 @@ void FUN_011eb710(int* param_1, int* obj, int index)
 // ---------------------------------------------------------------------------------------------------------
 // 011eb790: backward pass filling a 4-slot field accumulator.
 // ---------------------------------------------------------------------------------------------------------
+struct Entry_s011eb790 {
+	unsigned int size, align;
+	Entry_s011eb790() {}
+	Entry_s011eb790(unsigned int s, unsigned int a) : size(s), align(a) {}
+	__forceinline void Init() { size = 0; align = 1; }
+};
+struct Section_s011eb790 { unsigned int value, m4; unsigned int size, align; unsigned int m10, type; };
+struct Totals_s011eb790 {
+	Entry_s011eb790 entry[4];
+	Totals_s011eb790() { const Entry_s011eb790 empty(0, 1); entry[1] = empty; entry[2] = empty; entry[3] = empty; entry[0] = empty; }
+};
+static __forceinline bool InRange_s011eb790(unsigned int type) { return type >= 0x10030 && type <= 0x1003f; }
+static __forceinline unsigned int SlotOf_s011eb790(unsigned int type) { if (!InRange_s011eb790(type)) return 0; return type - 0x1002f; }
 // @ 0x11eb790
-void FUN_011eb790(unsigned int* out, int param_2, int param_3)
+Totals_s011eb790 FUN_011eb790(const Section_s011eb790* cur, const Section_s011eb790* end)
 {
-	unsigned int local[8];
-	local[0] = 0; local[1] = 1;
-	local[2] = 0; local[3] = 1;
-	local[4] = 0; local[5] = 1;
-	local[6] = 0; local[7] = 1;
-
-	int cur = param_2;
-	for (;;)
-	{
-		unsigned int type = *(unsigned int*)(cur + 0x14);
-		int slot = (type < 0x10030 || type > 0x1003f) ? 0 : (int)(type - 0x1002f);
-		local[slot * 2]     = *(unsigned int*)(cur + 8);
-		local[slot * 2 + 1] = *(unsigned int*)(cur + 0x0c);
-
-		if (cur == param_3)
+	Totals_s011eb790 acc;
+	const Section_s011eb790* section;
+	do {
+		section = cur;
+		cur = section - 1;
+		const unsigned int type = section->type;
+		const unsigned int slot = SlotOf_s011eb790(type);
+		const Entry_s011eb790 entry(section->size, section->align);
+		acc.entry[slot] = entry;
+		if (section == end)
 			break;
-		unsigned int prev = *(unsigned int*)(cur - 4);
-		if (prev <= 0x1002f || prev >= 0x10040)
-			break;
-		cur -= 0x18;
-	}
-
-	for (int i = 0; i < 8; ++i)
-		out[i] = local[i];
+	} while (InRange_s011eb790(cur->type));
+	return acc;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -998,14 +999,23 @@ void __stdcall FUN_011ebd80(void** handle)
 	alloc->Free(RwFsFreeRequest(handle));
 }
 
+struct FreeRecord_s011ebdc0 {
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	FreeRecord_s011ebdc0(void* p) { mPtr = p; mZero0 = 0; mZero1 = 0; mZero2 = 0; }
+};
+struct FreeInterface_s011ebdc0 {
+	virtual void Slot0();
+	virtual void Slot1();
+	virtual void Free(const FreeRecord_s011ebdc0& record);
+};
 // @ 0x11ebdc0
 char __stdcall FUN_011ebdc0(void** findHandle)
 {
-	// the original normalizes (FindClose(...) == 1) as 0 : -1 then + 1
-	char ok = (char)(FindClose(*findHandle) == 1 ? 0 : -1);
-	ok = (char)(ok + 1);
-
-	((RwFsAllocatorFree*)g_rwFsAllocator)->Free(RwFsFreeRequest(findHandle));
+	void* const handle = *findHandle;
+	const bool ok = FindClose(handle) == 1;
+	FreeInterface_s011ebdc0* const allocator = (FreeInterface_s011ebdc0*)g_rwFsAllocator;
+	((FreeInterface_s011ebdc0*)allocator)->Free(FreeRecord_s011ebdc0(findHandle));
 	return ok;
 }
 

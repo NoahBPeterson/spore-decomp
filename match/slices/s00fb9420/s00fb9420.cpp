@@ -144,23 +144,39 @@ double __fastcall FUN_00fb9e70(int param_1, float param_2) {
     return result;
 }
 
+extern "C" float g_015b15d4[2];
+struct Anchor_s00fb_9420 {
+    float x, y;
+    Anchor_s00fb_9420() {}
+    Anchor_s00fb_9420(float ax, float ay) : x(ax), y(ay) {}
+    Anchor_s00fb_9420& operator=(const Anchor_s00fb_9420& other) { x = other.x; y = other.y; return *this; }
+};
+static __forceinline Anchor_s00fb_9420 operator+(const Anchor_s00fb_9420& a, const Anchor_s00fb_9420& b) { return Anchor_s00fb_9420(a.x + b.x, a.y + b.y); }
+static __forceinline Anchor_s00fb_9420 operator*(const Anchor_s00fb_9420& a, float s) { return Anchor_s00fb_9420(a.x * s, a.y * s); }
+struct Cache_s00fb_9420 {
+    void** mpSphere;
+    void* mpScale;
+    char mPad08[0x10];
+    float mValue;
+    char mPad1c[0x600 - 0x1c];
+    float mTime;
+    float mCachedValue;
+    Anchor_s00fb_9420 mAnchor;
+};
 // @ 0x00fb9420 -- FUN_00fb9420
 // Caches (time, value) and the normalized screen-space anchor, then re-scales the
 // terrain sphere when the time delta is significant.
 void __fastcall FUN_00fb9420(int param_1, int junk, float param_2, float param_3, float* param_4) {
-    if (*(float*)(param_1 + 0x604) != param_2 || *(float*)(param_1 + 0x600) == *(float*)0x13eb1bc) {
-        *(float*)(param_1 + 0x600) = param_3;
-        *(float*)(param_1 + 0x604) = param_2;
-        float fx = (param_4[0] + *(float*)0x15b15d4) * *(float*)0x1471064;
-        float fy = (param_4[1] + *(float*)0x15b15d8) * *(float*)0x1471064;
-        *(float*)(param_1 + 0x608) = fx;
-        *(float*)(param_1 + 0x60c) = fy;
-        if (*(float*)0x14911bc <= fabsf(*(float*)(param_1 + 0x18) - param_2)) {
-            *(float*)(param_1 + 0x18) = param_2;
-            ((CScaleObj*)*(int*)(param_1 + 4))->SetScale(param_2 * *(float*)0x1470f1c - *(float*)0x1485720);
-            int* obj = *(int**)param_1;
-            (*(void(__thiscall**)(int*, int))(*(int*)obj + 0x48))(obj, 10);
-            ((CTerrainSphere*)obj)->Relevel(0, 1);
+    Cache_s00fb_9420* const cache = (Cache_s00fb_9420*)param_1;
+    if (cache->mCachedValue != param_2 || cache->mTime == -1.0f) {
+        cache->mTime = param_3;
+        cache->mCachedValue = param_2;
+        cache->mAnchor = (*(const Anchor_s00fb_9420*)param_4 + *(const Anchor_s00fb_9420*)g_015b15d4) * 0.5f;
+        if (fabsf(cache->mValue - param_2) >= 0.001f) {
+            cache->mValue = param_2;
+            ((CScaleObj*)cache->mpScale)->SetScale(param_2 * 2.0f - 1.0f);
+            (*(void(__thiscall**)(void*, int))((char*)*cache->mpSphere + 0x48))(cache->mpSphere, 10);
+            ((CTerrainSphere*)cache->mpSphere)->Relevel(0, 1);
         }
     }
 }

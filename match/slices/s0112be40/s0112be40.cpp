@@ -502,45 +502,45 @@ u32 hkStructureLayout_getMemberSize(hkClassMember* m, const u8* data, u32 type)
 // =====================================================================================
 // 0112c150  hkStructureLayout::getMemberAlignment(member, type, align)
 // =====================================================================================
+extern "C" int __cdecl FUN_0112c150(hkClassMember* m, u32 type, int align);   // this function
 // @ 0x112c150
 int hkStructureLayout_getMemberAlignment(hkClassMember* m, u32 type, int align)
 {
-    for (;;)
+    int result = -1;
+    switch (type)
     {
-        switch (type)
+    case 0: case 1: case 2: case 3: case 4: case 5:
+    case 6: case 7: case 8: case 9: case 10: case 11:
+    case 12: case 13: case 14: case 15: case 16: case 17:
+    case 18: case 24:
+        result = (int)m->getAlignment();
+        break;
+
+    case 20: case 21: case 22:
+    case 26: case 27: case 28:
+        result = align;
+        break;
+
+    case 19:
+        result = FUN_0112c150(m, m->m_subtype, align);
+        break;
+
+    case 25:
         {
-        case 0: case 1: case 2: case 3: case 4: case 5:
-        case 6: case 7: case 8: case 9: case 10: case 11:
-        case 12: case 13: case 14: case 15: case 16: case 17:
-        case 18: case 24:
-            return (int)m->getAlignment();
-
-        case 19:
-            type = m->m_subtype;
-            continue;
-
-        case 20: case 21: case 22:
-        case 26: case 27: case 28:
-            return align;
-
-        case 25:
+            int best = 1;
+            hkClass* const cls = m->getClass();
+            for (int i = 0; i < cls->getNumMembers(); ++i)
             {
-                int best = 1;
-                hkClass* cls = m->getClass();
-                for (int i = 0; i < cls->getNumMembers(); ++i)
-                {
-                    hkClassMember* mm = cls->getMember(i);
-                    int v = hkStructureLayout_getMemberAlignment(mm, mm->m_type, align);
-                    if (v > best)
-                        best = v;
-                }
-                return best;
+                hkClassMember* const member = cls->getMember(i);
+                const int alignment = FUN_0112c150(member, member->m_type, align);
+                if (alignment > best)
+                    best = alignment;
             }
-
-        default:
-            return -1;
+            result = best;
+            break;
         }
     }
+    return result;
 }
 
 // =====================================================================================

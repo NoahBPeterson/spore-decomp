@@ -341,43 +341,51 @@ void StreamSync::WaitForOp(void* slot, u32* deadline)
 // ===========================================================================
 // 0x011e5e00 -- unlink a request record from an intrusive singly-linked list.
 // ===========================================================================
+struct Request_s011e5e00 { Request_s011e5e00* next; };
+struct Queue_s011e5e00 {
+	Request_s011e5e00* head;
+	Request_s011e5e00* tail;
+	int count;
+};
 // @ 0x011e5e00
 u8 RequestList::unlink(void* node, void* hint)
 {
-    void* head = (void*)ld32(this, 0);
-    u8 r = 0;
-    if (node == head) {
-        st32(this, 8, ld32(this, 8) - 1);
-        if (node == (void*)ld32(this, 4)) {
-            st32(this, 4, 0);
-            st32(this, 0, 0);
-            st32(node, 0, 0);
-            return 1;
-        }
-        st32(this, 0, ld32(node, 0));
-        st32(node, 0, 0);
-        return 1;
-    }
-    if (head != 0) {
-        void* prev = hint ? hint : head;
-        if (ld32(prev, 0) != 0) {
-            void* cur;
-            do {
-                cur = (void*)ld32(prev, 0);
-                if (cur == node) break;
-                prev = cur;
-            } while (ld32(cur, 0) != 0);
-            if ((void*)ld32(prev, 0) != 0 && (void*)ld32(prev, 0) == node) {
-                st32(this, 8, ld32(this, 8) - 1);
-                st32(prev, 0, ld32(node, 0));
-                r = 1;
-                if (node == (void*)ld32(this, 4))
-                    st32(this, 4, (u32)prev);
-                st32(node, 0, 0);
-            }
-        }
-    }
-    return r;
+	Queue_s011e5e00* const queue = (Queue_s011e5e00*)this;
+	Request_s011e5e00* const request = (Request_s011e5e00*)node;
+	bool removed = false;
+	if (request == queue->head)
+	{
+		removed = true;
+		--queue->count;
+		if (request == queue->tail)
+		{
+			queue->tail = 0;
+			queue->head = 0;
+		}
+		else
+		{
+			queue->head = request->next;
+		}
+		request->next = 0;
+	}
+	else if (queue->head != 0)
+	{
+		Request_s011e5e00* previous = (Request_s011e5e00*)hint;
+		if (previous == 0)
+			previous = queue->head;
+		while (previous->next != 0 && previous->next != request)
+			previous = previous->next;
+		if (previous->next != 0 && previous->next == request)
+		{
+			removed = true;
+			--queue->count;
+			previous->next = request->next;
+			if (request == queue->tail)
+				queue->tail = previous;
+			request->next = 0;
+		}
+	}
+	return removed;
 }
 
 // ===========================================================================

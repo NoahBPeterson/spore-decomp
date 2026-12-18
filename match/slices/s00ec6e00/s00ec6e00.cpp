@@ -574,23 +574,33 @@ int* FUN_00ec79f0(int param_2, int key)
 }
 
 // ---------------------------------------------------------------- 0x00ec7a80
+struct Rect_s00ec_7a80 {
+    float left, top, right, bottom;
+    Rect_s00ec_7a80() {}
+    Rect_s00ec_7a80(const Rect_s00ec_7a80& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
+    float Width() const { return right - left; }
+};
+struct ObjectRef_s00ec_7a80 {
+    UIObject* mpObject;
+    ObjectRef_s00ec_7a80() : mpObject(0) {}
+    ~ObjectRef_s00ec_7a80() { if (mpObject) Release(mpObject); }
+    static __forceinline void Release(UIObject* object) { ((void(__thiscall*)(void*))(*(void***)object)[1])(object); }
+    void Reset() { if (mpObject) { UIObject* const old = mpObject; mpObject = 0; Release(old); } }
+};
 // @ 0x00ec7a80
 void FUN_00ec7a80(void)
 {
-    void* holder = 0;
-    FUN_00805310(&g_16c7590, 0, &holder);
-    UnlockedCard* card = holder ? (UnlockedCard*)((UIObject*)holder)->Cast(0x4c058cf) : 0;
-    UIObject* inner = (UIObject*)((char*)card + 4);
-    float* selfR = inner->GetRect2();
-    float  selfL = selfR[0], selfRr = selfR[2];
-    UIObject* win = (UIObject*)inner->FindChild(0xcdfb1002u, 1);
-    UIObject* sub = (UIObject*)inner->FindChild(0xcdfb1003u, 1);
-    float* wr = win->GetRect2();
-    float  wl = wr[0], wrr = wr[2];
-    float* sr = sub->GetRect2();
-    g_16c7580 = (selfRr - selfL) - ((sr[2] - sr[0]) + (wrr - wl));
-    if (holder)
-        ((void(__thiscall*)(void*))(*(void***)holder)[0x4 / 4])(holder);
+    ObjectRef_s00ec_7a80 holder;
+    FUN_00805310(&g_16c7590, 0, (void**)&holder.mpObject);
+    UnlockedCard* const card = holder.mpObject ? (UnlockedCard*)holder.mpObject->Cast(0x4c058cf) : 0;
+    UIObject* const panel = (UIObject*)((char*)card + 4);
+    UIObject* const win = (UIObject*)panel->FindChild(0xcdfb1002u, 1);
+    UIObject* const sub = (UIObject*)panel->FindChild(0xcdfb1003u, 1);
+    const Rect_s00ec_7a80 self = *(const Rect_s00ec_7a80*)panel->GetRect2();
+    const Rect_s00ec_7a80 second = *(const Rect_s00ec_7a80*)win->GetRect2();
+    const Rect_s00ec_7a80 third = *(const Rect_s00ec_7a80*)sub->GetRect2();
+    g_16c7580 = self.Width() - (third.Width() + second.Width());
+    holder.Reset();
 }
 
 // ---------------------------------------------------------------- 0x00ec7b90

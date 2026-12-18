@@ -274,43 +274,53 @@ struct FindData
 // A find-handle: {HANDLE, ?, ?, ?} allocated 0x10 bytes.
 struct FindHandle { void* mHandle; void* f4; void* f8; void* fc; };
 
+struct FileTime_s011ebf70 { unsigned int low, high; };
+struct Win32FindData_s011ebf70 {
+    unsigned int attributes;
+    FileTime_s011ebf70 created, accessed, written;
+    unsigned int sizeHigh, sizeLow, reserved0, reserved1;
+    char name[260];
+    char shortName[14];
+};
+struct FileInfo_s011ebf70 {
+    unsigned int flags, pad04;
+    FileTime_s011ebf70 created, accessed, written;
+    unsigned __int64 size;
+    char name[0x100];
+};
+struct FindHandleNode_s011ebf70 {
+    void* find;
+    int pad04;
+    int state8, stateC;
+    FindHandleNode_s011ebf70(void* f) { state8 = 0; stateC = 0; find = f; }
+    static void* operator new(unsigned int size) { return FUN_011e6d20(size); }
+    static void operator delete(void*) {}
+};
 // @ 0x011ebf70
 FindHandle* __stdcall f_011ebf70(const char* path, unsigned int* out)
 {
-    FindData fd;
-    FindHandle* h = (FindHandle*)0;
-    void* find = FindFirstFileA(path, &fd);
+    Win32FindData_s011ebf70 data;
+    FindHandleNode_s011ebf70* node = 0;
+    void* const find = FindFirstFileA(path, &data);
     if (find != (void*)-1)
     {
-        FindHandle* p = (FindHandle*)FUN_011e6d20(0x10);
-        if (!p)
+        node = new FindHandleNode_s011ebf70(find);
+        FileInfo_s011ebf70* const info = (FileInfo_s011ebf70*)out;
+        if (info != 0)
         {
-            h = 0;
-        }
-        else
-        {
-            p->f8 = 0;
-            p->fc = 0;
-            p->mHandle = find;
-            h = p;
-        }
-        if (out)
-        {
-            out[2] = fd.ftCreationTimeLo;
-            out[3] = fd.ftCreationTimeHi;
-            out[4] = fd.ftLastAccessLo;
-            out[5] = fd.ftLastAccessHi;
-            out[6] = fd.ftLastWriteLo;
-            out[7] = fd.ftLastWriteHi;
-            out[8] = fd.nFileSizeHigh | 0;
-            out[9] = fd.nFileSizeLow;
-            FUN_011eba20((char*)(out + 10), fd.cFileName, 0x100);
-            out[0] = 0;
-            if ((fd.dwFileAttributes & 1) != 0) out[0] = 1;
-            if ((fd.dwFileAttributes & 0x10) != 0) out[0] |= 2;
+            info->created = data.created;
+            info->accessed = data.accessed;
+            info->written = data.written;
+            info->size = ((unsigned __int64)data.sizeHigh << 32) | data.sizeLow;
+            FUN_011eba20(info->name, data.name, 0x100);
+            info->flags = 0;
+            if (data.attributes & 1)
+                info->flags = 1;
+            if (data.attributes & 0x10)
+                info->flags |= 2;
         }
     }
-    return h;
+    return (FindHandle*)node;
 }
 
 // @ 0x011ec070
@@ -648,27 +658,25 @@ __declspec(noinline) void f_011ec750(void* p, char c)
     if (g_015d0690 == 0xffffffff)
     {
         g_015d0690 = TlsAlloc();
-        if (g_015d0690 == 0xffffffff) return;
+        if (g_015d0690 == 0xffffffff)
+            return;
     }
-    if (c == 0)
+    if (c)
     {
-        g_016f4e18.threadCleanup(0);
-    }
-    else if (p != 0)
-    {
-        g_016f4e18.threadAdd(p, 1);
-        TlsSetValue(g_015d0690, p);
-        return;
+        if (p != 0)
+        {
+            g_016f4e18.threadAdd(p, 1);
+        }
+        else
+        {
+            void* const current = TlsGetValue(g_015d0690);
+            if (current != 0)
+                g_016f4e18.threadAdd(current, 0);
+        }
     }
     else
     {
-        void* v = TlsGetValue(g_015d0690);
-        if (v != 0)
-        {
-            g_016f4e18.threadAdd(v, 0);
-            TlsSetValue(g_015d0690, 0);
-            return;
-        }
+        g_016f4e18.threadCleanup(0);
     }
     TlsSetValue(g_015d0690, p);
 }

@@ -706,44 +706,58 @@ void __stdcall FUN_00f40bb0(int* a, void* b)
 }
 
 // ---------------------------------------------------------------------------
+struct SlotHeader_s00f4_0c20 { uint32_t mIndex : 30; uint32_t mLast : 1; uint32_t mFree : 1; bool IsLast() const { return mLast; } bool IsFree() const { return mFree; } };
+struct Slot_s00f4_0c20 { SlotHeader_s00f4_0c20 mHeader; int mNounId; uint32_t mNode[0x8c]; };
+struct SlotIterator_s00f4_0c20 {
+    Slot_s00f4_0c20* mpSlot;
+    SlotIterator_s00f4_0c20(Slot_s00f4_0c20* slot) : mpSlot(slot) {}
+    int* operator*() const { return &mpSlot->mNounId; }
+    bool operator!=(const SlotIterator_s00f4_0c20& other) const { return mpSlot != other.mpSlot; }
+    __forceinline SlotIterator_s00f4_0c20& operator++()
+    {
+        do {
+            if ((mpSlot++)->mHeader.IsLast())
+                break;
+        } while (mpSlot->mHeader.IsFree());
+        return *this;
+    }
+};
+struct SlotTable_s00f4_0c20 {
+    char mPad00[0x2c10];
+    Slot_s00f4_0c20* mpBegin;
+    Slot_s00f4_0c20* mpEnd;
+    char mPad2c18[0x2c24 - 0x2c18];
+    uint32_t mFirstUsed;
+    SlotIterator_s00f4_0c20 begin() { return mFirstUsed < 0x3fffffff ? mpBegin + mFirstUsed : mpEnd; }
+    SlotIterator_s00f4_0c20 end() { return mpEnd; }
+};
+struct KeyVector_s00f4_0c20 : UIntVec {
+    __forceinline void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCap) {
+            uint32_t* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else
+            DoInsertKey4(mpEnd, &value);
+    }
+};
 // @ 0x00f40c20
 // ---------------------------------------------------------------------------
 void C::FUN_00f40c20(uint32_t key, UIntVec* out)
 {
     if (key == 0xfffffffeu) {
-        uint32_t* p = out->mpEnd;
-        if (p >= out->mpCap) {
-            out->DoInsertKey4(p, (const uint32_t*)((char*)this + 0x8c));
-            return;
-        }
-        out->mpEnd = p + 1;
-        if (p)
-            *p = *(uint32_t*)((char*)this + 0x8c);
+        ((KeyVector_s00f4_0c20*)out)->push_back((const uint32_t&)m8c);
         return;
     }
-    World* w = world;
-    Entry* e = (w->n2c24 < 0x3fffffff)
-             ? (Entry*)(w->n2c24 * 0x238 + (int)w->v238.begin)
-             : (Entry*)w->v238.end;
-    Entry* end = (Entry*)w->v238.end;
-    while (e != end) {
-        if (e->node.nounId == (int)key) {
-            uint32_t* p = out->mpEnd;
-            uint32_t value = (uint32_t)&e->node;
-            if (p < out->mpCap) {
-                out->mpEnd = p + 1;
-                if (p)
-                    *p = value;
-            } else {
-                out->DoInsertKey4(p, &value);
-            }
-        }
-        for (;;) {
-            uint32_t f = e->hdr.b30;
-            e = (Entry*)((char*)e + 0x238);
-            if (f) break;
-            if (!e->hdr.b31) break;
-        }
+    SlotTable_s00f4_0c20* const table = (SlotTable_s00f4_0c20*)world;
+    SlotIterator_s00f4_0c20 it = table->begin();
+    const SlotIterator_s00f4_0c20 end = table->end();
+    while (end != it) {
+        const Noun& node = *(const Noun*)*it;
+        if (node.nounId == (int)key)
+            ((KeyVector_s00f4_0c20*)out)->push_back((uint32_t)&node);
+        ++it;
     }
 }
 

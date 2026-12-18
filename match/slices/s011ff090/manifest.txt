@@ -9,3 +9,4 @@ slices/s011ff090/s011ff090.cpp  ?SelectMaxStride@@YAIIIPBUFormatDesc@@@Z  011ffa
 slices/s011ff090/s011ff090.cpp  ?DecodeRun3@@YAXPAXIPAUFormatCallbacks@@@Z  011fff30  /vc71 /O2 /MD /Gy /TP
 slices/s011ff090/s011ff090.cpp  ?SelectMaxStride16@@YAIIIPBUFormatDesc@@@Z  011fff80  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011ff090/s011ff090.cpp  ?DecodeRun@@YAXPAXIPAUFormatCallbacks@@@Z  011ffa90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011ff090/s011ff090.cpp  ?FormatSizeAligned3@@YAIIIPBUFormatDesc@@@Z  011fffb0  /vc71 /O2 /MD /Gy /TP

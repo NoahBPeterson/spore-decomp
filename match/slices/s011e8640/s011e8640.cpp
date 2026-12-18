@@ -169,13 +169,13 @@ int  StringCompare(const char* a, const char* b);    // 0x011e8b90
 int  StringCompareNoCase(const char* a, const char* b);   // 0x011e8bd0
 __declspec(noinline) int  StringLength(const char* s);                    // 0x011e8c40
 char* StringFindChar(const char* s, char c);         // 0x011e8c60
-void ConvertDtoA(double value, int* exp10, double* mantissa);          // 0x011e8c90
+void ConvertDtoA(double value, double* mantissa, int* exp10);          // 0x011e8c90
 int  ConvertfToA(char* out, double value, unsigned int decimals);      // 0x011e8f10
-char* ConvertfToALow(char* out, double value, unsigned int decimals, char e);  // 0x011e9090
-char* ConvertfToAHigh(char* out, double value, unsigned int decimals, char e); // 0x011e9100
+void ConvertfToALow(char* out, double value, unsigned int decimals);  // 0x011e9090
+void ConvertfToAHigh(char* out, double value, unsigned int decimals); // 0x011e9100
 void ConvertIToA(int value, char* out, int base);    // 0x011ed0f0
-char* ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e91a0
-void __cdecl BuildWideString(unsigned short* out, const char* src);   // 0x011ed270
+void ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e91a0
+unsigned short* __cdecl BuildWideString(unsigned short* out, const char* src);   // 0x011ed270
 
 
 // ---------------------------------------------------------------------------
@@ -198,31 +198,40 @@ int __cdecl AsyncOpDoWrite(AsyncOp* op)
     return 1;
 }
 
+struct FreeRecord_s011e8920 {
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	FreeRecord_s011e8920() { unsigned int* const words = (unsigned int*)this; for (int i = 0; i < 4; ++i) words[i] = 0; }
+};
+struct FreeInterface_s011e8920 {
+	virtual void Slot0();
+	virtual void Slot1();
+	virtual void Free(const FreeRecord_s011e8920& record);
+};
+static __forceinline void Release_s011e8920(void* allocator, void* ptr)
+{
+	FreeInterface_s011e8920* const target = (FreeInterface_s011e8920*)allocator;
+	FreeRecord_s011e8920 record;
+	record.mPtr = ptr;
+	target->Free(record);
+}
+struct OpenHandle_s011e8920 : Handle {
+	~OpenHandle_s011e8920() { Close(); }
+	static void operator delete(void* ptr) { Release_s011e8920(g_rwFsAllocator, ptr); }
+	static __forceinline void Destroy(Handle* handle) { if (handle) { handle->Close(); Release_s011e8920(g_rwFsAllocator, handle); } }
+};
 // @ 0x011e8920
 int __cdecl AsyncOpDoOpen(AsyncOp* op)
 {
-    AllocMem list;
-    Handle* handle = new Handle((const char*)op->mData, (unsigned int)op->mValue, op->mDevice);
-    op->mFileHandle = (IoStream*)handle;
-    list.mReserved[0] = 0;
-    list.mReserved[1] = 0;
-    list.mReserved[2] = 0;
-    list.mpNode = op->mData;
-    ((Allocator*)g_rwFsAllocator)->Free(&list);
-    IoStream* stream = op->mFileHandle;
-    if (((Handle*)stream)->mbIsOpen)
-        return 1;
-    if (stream)
-    {
-        ((Handle*)stream)->Close();
-        list.mReserved[0] = 0;
-        list.mReserved[1] = 0;
-        list.mReserved[2] = 0;
-        list.mpNode = stream;
-        ((Allocator*)g_rwFsAllocator)->Free(&list);
-    }
-    op->mFileHandle = 0;
-    return -2;
+	op->mFileHandle = (IoStream*)new Handle((const char*)op->mData, (unsigned int)op->mValue, op->mDevice);
+	Release_s011e8920(g_rwFsAllocator, op->mData);
+
+	if (((Handle*)op->mFileHandle)->mbIsOpen)
+		return 1;
+
+	delete (OpenHandle_s011e8920*)op->mFileHandle;
+	op->mFileHandle = 0;
+	return -2;
 }
 
 // @ 0x011e8710
@@ -296,14 +305,14 @@ void AsyncOp::Read(IoStream* stream, void* data, unsigned __int64 pos, unsigned 
     mStatus = 0;
     mCancelled = false;
     mIsRead = true;
+    mDevice = stream->mpDevice;
+    mPriority = prio;
     mFileHandle = stream;
     mValue = pos;
-    mAmount = amount;
     mData = data;
+    mAmount = amount;
     mContext = context;
-    mPriority = prio;
     mTotalBytes = 0;
-    mDevice = stream->mpDevice;
     CompletionCallback fn = cb;
     if (fn == 0)
         fn = NoOpCallback;
@@ -319,14 +328,14 @@ void AsyncOp::Write(IoStream* stream, void* data, unsigned __int64 pos, unsigned
     mStatus = 0;
     mCancelled = false;
     mIsRead = false;
+    mDevice = stream->mpDevice;
+    mPriority = prio;
     mFileHandle = stream;
     mValue = pos;
-    mAmount = amount;
     mData = data;
+    mAmount = amount;
     mContext = context;
-    mPriority = prio;
     mTotalBytes = 0;
-    mDevice = stream->mpDevice;
     CompletionCallback fn = cb;
     if (fn == 0)
         fn = NoOpCallback;
@@ -335,10 +344,11 @@ void AsyncOp::Write(IoStream* stream, void* data, unsigned __int64 pos, unsigned
     mDevice->InsertOp(this);
 }
 
+static __forceinline void SetStatus_s011e89e0(volatile int* status, int value) { *status = value; }
 // @ 0x011e89e0
 void AsyncOp::Close(IoStream* stream, CompletionCallback cb, void* context, int prio)
 {
-    mStatus = 0;
+    SetStatus_s011e89e0(&mStatus, 0);
     mPriority = prio;
     mContext = context;
     mCancelled = false;
@@ -495,63 +505,65 @@ char* StringFindChar(const char* s, char c)
 // ---------------------------------------------------------------------------
 // double / float to ASCII
 // ---------------------------------------------------------------------------
-// @ 0x011e8c90
-void ConvertDtoA(double value, int* exp10, double* mantissa)
+// True for infinities and NaNs (both exponent patterns the library tests for).
+static __forceinline bool IsNotFinite(double value)
 {
-    double x = value;
+    const unsigned __int64 bits = *(const unsigned __int64*)&value;
+    return (bits & 0xffe0000000000000ui64) == 0xffe0000000000000ui64 || (bits & 0x7fe0000000000000ui64) == 0x7fe0000000000000ui64;
+}
+// @ 0x011e8c90
+void ConvertDtoA(double value, double* mantissa, int* exp10)
+{
     *exp10 = 0;
-    if (x == 0.0)
+    if (value == 0.0)
     {
         *mantissa = 0.0;
         return;
     }
-    bool neg = x < 0.0;
-    x = x < 0.0 ? -x : x;
-    if (x < 1.0 && x <= 1e-10)
+    bool negative = false;
+    if (value < 0.0)
     {
-        int n = 0;
-        do
-        {
-            x *= 10000000000.0;
-            n -= 10;
-        } while (x <= 1e-10);
-        *exp10 = n;
+        value *= -1.0;
+        negative = true;
     }
-    if (x < 1.0)
+    if (!IsNotFinite(value))
     {
-        while (x < 1.0)
+        if (value >= 1.0)
         {
-            x *= 10.0;
-            (*exp10)--;
-        }
-    }
-    else
-    {
-        if (x >= 10000000000.0)
-        {
-            int n = 0;
-            do
+            while (value >= 10000000000.0)
             {
-                x *= 1e-10;
-                n += 10;
-            } while (x >= 10000000000.0);
-            *exp10 = n;
+                value *= 1e-10;
+                *exp10 += 10;
+            }
+            while (value >= 10.0)
+            {
+                value *= 0.1;
+                ++*exp10;
+            }
         }
-        while (x >= 10.0)
+        else
         {
-            x *= 0.1;
-            (*exp10)++;
+            while (value <= 1e-10)
+            {
+                value *= 10000000000.0;
+                *exp10 -= 10;
+            }
+            while (value < 1.0)
+            {
+                value *= 10.0;
+                --*exp10;
+            }
+        }
+        if (*exp10 != -312)
+        {
+            if (negative)
+                value *= -1.0;
+            *mantissa = value;
+            return;
         }
     }
-    if (*exp10 == -312)
-    {
-        *mantissa = 0.0;
-        *exp10 = 999;
-        return;
-    }
-    if (neg)
-        x = -x;
-    *mantissa = x;
+    *mantissa = 0.0;
+    *exp10 = 999;
 }
 
 // @ 0x011e8e00
@@ -644,47 +656,47 @@ int ConvertfToA(char* out, double value, unsigned int decimals)
 }
 
 // @ 0x011e9090
-char* ConvertfToALow(char* out, double value, unsigned int decimals)
+void ConvertfToALow(char* out, double value, unsigned int decimals)
 {
-    int ex;
+    int exp10;
     double mantissa;
-    ConvertDtoA(value, &ex, &mantissa);
+    ConvertDtoA(value, &mantissa, &exp10);
     char* p = (char*)(size_t)ConvertfToA(out, mantissa, decimals);
     *p = 'e';
     ++p;
-    if (ex == 999)
+    if (exp10 == 999)
     {
-        p[0] = '?';
-        p[1] = '?';
-        p[2] = 0;
-        return p;
+        *p = '?';
+        ++p;
+        *p = '?';
+        p[1] = 0;
+        return;
     }
-    ConvertIToA(ex, p, 10);
-    return p;
+    ConvertIToA(exp10, p, 10);
 }
 
 // @ 0x011e9100
-char* ConvertfToAHigh(char* out, double value, unsigned int decimals)
+void ConvertfToAHigh(char* out, double value, unsigned int decimals)
 {
-    int ex;
+    int exp10;
     double mantissa;
-    ConvertDtoA(value, &ex, &mantissa);
+    ConvertDtoA(value, &mantissa, &exp10);
     char* p = (char*)(size_t)ConvertfToA(out, mantissa, decimals);
     *p = 'E';
     ++p;
-    if (ex == 999)
+    if (exp10 == 999)
     {
-        p[0] = '?';
-        p[1] = '?';
-        p[2] = 0;
-        return p;
+        *p = '?';
+        ++p;
+        *p = '?';
+        p[1] = 0;
+        return;
     }
-    ConvertIToA(ex, p, 10);
-    return p;
+    ConvertIToA(exp10, p, 10);
 }
 
 // @ 0x011e9170
-static char* TrimZeros(char* p)
+static __declspec(noinline) char* TrimZeros(char* p)
 {
     while (p[-1] == '0')
     {
@@ -699,37 +711,53 @@ static char* TrimZeros(char* p)
     return p;
 }
 
-// @ 0x011e91a0
-char* ConvertGtoA(char* out, double value, int width, char upper)
+// The same trimming as TrimZeros; the original expands this call inline and keeps the other one.
+static __forceinline char* TrimZerosInline(char* p)
 {
-    int ex;
-    double mantissa;
-    ConvertDtoA(value, &ex, &mantissa);
-    if (ex >= -4 && ex < width)
+    while (p[-1] == '0')
     {
-        ConvertfToA(out, value, width);
-        TrimZeros(out + StringLength(out));
-        return out;
+        --p;
+        *p = 0;
     }
-    char* p = out + StringLength(out);
-    TrimZeros(p);
-    *p++ = upper ? 'E' : 'e';
-    if (ex == 999)
+    if (p[-1] == '.')
     {
-        p[0] = '?';
-        p[1] = '?';
-        p[2] = 0;
-        return p;
+        --p;
+        *p = 0;
     }
-    ConvertIToA(ex, p, 10);
     return p;
+}
+// @ 0x011e91a0
+void ConvertGtoA(char* out, double value, int width, char upper)
+{
+    int exp10;
+    double mantissa;
+    ConvertDtoA(value, &mantissa, &exp10);
+    if (exp10 >= -4 && exp10 < width)
+    {
+        TrimZeros((char*)(size_t)ConvertfToA(out, value, width));
+        return;
+    }
+    char* p = TrimZerosInline((char*)(size_t)ConvertfToA(out, mantissa, width));
+    if (upper)
+        *p++ = 'E';
+    else
+        *p++ = 'e';
+    if (exp10 == 999)
+    {
+        *p = '?';
+        ++p;
+        *p = '?';
+        p[1] = 0;
+        return;
+    }
+    ConvertIToA(exp10, p, 10);
 }
 
 // ---------------------------------------------------------------------------
 // scanf-style conversion helpers and the printf %s / %ls emitters
 // ---------------------------------------------------------------------------
 // @ 0x011e9270
-char* __fastcall SkipSign(char* s, char* negFlag, char* zeroFlag)
+char* SkipSign(char* s, char* zeroFlag, char* negFlag)
 {
     *negFlag = 0;
     *zeroFlag = 1;
@@ -740,12 +768,11 @@ char* __fastcall SkipSign(char* s, char* negFlag, char* zeroFlag)
         return s + 1;
     case '0':
         *negFlag = 1;
-        // fall through
+        return s + 1;
     case ' ':
     case '#':
     case '+':
-        ++s;
-        // fall through
+        return s + 1;
     default:
         return s;
     }
@@ -793,96 +820,107 @@ char* ParseWidthAndPrecision(char* s, int* width, int* prec)
 }
 
 // @ 0x011e9350
-char* EmitStr(char* dst, const char* src, unsigned int* count, int* width, char wide)
+char* EmitStr(char* dst, const void* src, unsigned int* limit, int* width, char wide)
 {
-    static const char kNull[] = "(null)";
-
     if (wide)
     {
-        unsigned short buf[10];
-        const unsigned short* ws;
-        BuildWideString(buf, kNull);
-        ws = src ? (const unsigned short*)src : buf;
-        while (*ws != 0)
+        char nullText[] = "(null)";
+        unsigned short wideNull[7];
+        const void* const converted = BuildWideString(wideNull, nullText);
+        if (src == 0)
+            src = converted;
+        const unsigned short* text = (const unsigned short*)src;
+        while (*text != 0)
         {
-            if (*count != 0)
+            if (*limit > 0)
             {
-                *dst = *(const char*)ws;
-                ++dst;
-                --*count;
+                *dst++ = *(const char*)text;
+                --*limit;
             }
-            ++ws;
+            ++text;
             ++*width;
-        }
-        return dst;
-    }
-    const char* s = src ? src : kNull;
-    char c = *s;
-    while (c != 0)
-    {
-        if (*count != 0)
-        {
-            *dst = c;
-            ++dst;
-            --*count;
-        }
-        ++s;
-        ++*width;
-        c = *s;
-    }
-    return dst;
-}
-
-// @ 0x011e9400
-char* EmitStrPadded(char* dst, const char* src, int pad, unsigned int* count, int* width, char wide)
-{
-    static const char kNull[] = "(null)";
-    unsigned short buf[10];
-    int len = 0;
-
-    if (wide)
-    {
-        const unsigned short* ws;
-        BuildWideString(buf, kNull);
-        ws = src ? (const unsigned short*)src : buf;
-        while (*ws != 0)
-        {
-            if (*count != 0)
-            {
-                *dst = *(const char*)ws;
-                ++dst;
-                --*count;
-            }
-            ++ws;
-            ++*width;
-            ++len;
         }
     }
     else
     {
-        const char* s = src ? src : kNull;
-        char c = *s;
+        char nullText[] = "(null)";
+        if (src == 0)
+            src = nullText;
+        char c = *(const char*)src;
         while (c != 0)
         {
-            if (*count != 0)
+            if (*limit > 0)
             {
-                *dst = c;
-                ++dst;
-                --*count;
+                *dst++ = c;
+                --*limit;
             }
-            ++s;
             ++*width;
-            ++len;
-            c = *s;
+            src = (const char*)src + 1;
+            c = *(const char*)src;
         }
     }
-    for (pad -= len; pad > 0; --pad)
+    return dst;
+}
+
+static __forceinline int WideLength_s011e9400(const unsigned short* text)
+{
+    int length = 0;
+    while (*text != 0)
     {
-        if (*count != 0)
+        ++text;
+        ++length;
+    }
+    return length;
+}
+// @ 0x011e9400
+char* EmitStrPadded(char* dst, const void* src, int pad, unsigned int* limit, int* width, char wide)
+{
+    int length = 0;
+    if (wide)
+    {
+        char nullText[] = "(null)";
+        unsigned short wideNull[7];
+        const void* const converted = BuildWideString(wideNull, nullText);
+        if (src == 0)
+            src = converted;
+        length = WideLength_s011e9400((const unsigned short*)src);
+        const unsigned short* text = (const unsigned short*)src;
+        while (*text != 0)
         {
-            *dst = ' ';
-            ++dst;
-            --*count;
+            if (*limit > 0)
+            {
+                *dst++ = *(const char*)text;
+                --*limit;
+            }
+            ++text;
+            ++*width;
+        }
+    }
+    else
+    {
+        char nullText[] = "(null)";
+        if (src == 0)
+            src = nullText;
+        char c = *(const char*)src;
+        while (c != 0)
+        {
+            if (*limit > 0)
+            {
+                *dst++ = c;
+                --*limit;
+            }
+            ++*width;
+            src = (const char*)src + 1;
+            ++length;
+            c = *(const char*)src;
+        }
+    }
+    for (int fill = pad - length; fill > 0; --fill)
+    {
+        if (*limit > 0)
+        {
+            *dst++ = ' ';
+            --*limit;
         }
         ++*width;
     }

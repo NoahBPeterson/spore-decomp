@@ -4,3 +4,5 @@ slices/s00fb6630/s00fb6630.cpp  ?DispatchA@cTerrainSphereQuad@@QAEHHPAUDispatchS
 slices/s00fb6630/s00fb6630.cpp  ?DispatchC@cTerrainSphereQuad@@QAEHHPAUDispatchStats@@H@Z  00fb6cd0  /O2 /MD /Gy /TP /arch:SSE
 slices/s00fb6630/s00fb6630.cpp  ?DispatchD@cTerrainSphereQuad@@QAEHHPAUDispatchStats@@H@Z  00fb6e00  /O2 /MD /Gy /TP /arch:SSE
 slices/s00fb6630/s00fb6630.cpp  ??4PolyVector@@QAEAAU0@ABU0@@Z  00fb71c0  /O2 /MD /Gy /TP /arch:SSE
+slices/s00fb6630/s00fb6630.cpp  ?AddRibbonGeometryToChildren@cTerrainSphereQuad@@QAEXABUPolyVector@@@Z  00fb7640  /O2 /MD /Gy /TP
+slices/s00fb6630/s00fb6630.cpp  ?AddPolysInRect@@YAXABUPolyVector@@MMMMAAU1@@Z  00fb73d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -5,4 +5,4 @@
 00fb8060 142 ReplicateRows: nested stride-0x400 copy loop; equiv memory identical, only leftover eax differs (void fn)
 00fb8100 715 BuildQuadTiles: hand-unrolled 4-way lerp loop; unroll/constant layout differ; equiv PASS (memory identical)
 00fb8410 195 CopySubBuffer: stride-4 row copy/expansion; loop tail and extent differ; equiv memory identical, only leftover eax differs
-00fb77b0  -  schedule: complete body (subdivide into four children); same shape (74% alike), retail builds the two rectangle corners with 2-vector helpers so the scalar scheduling differs
+00fb77b0  -  schedule: complete body (subdivide into four children); same shape (74% alike), retail builds the two rectangle corners with 2-vector helpers so the scalar scheduling differs 12-18: closest form differs in 40 lines: retail keeps the sum step+low in a register and loads the corner values in another order.

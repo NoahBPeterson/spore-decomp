@@ -13,3 +13,14 @@ slices/s011e8640/s011e8640.cpp  ?ParseWidth@@YAPADPADPAH@Z  011e92c0  /vc71 /O2 
 slices/s011e8640/s011e8640.cpp  ?ParsePrecision@@YAPADPADPAH@Z  011e9300  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e8640/s011e8640.cpp  ?EmitInt@@YAHAAPADNIHPAH@Z  011e8e00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e8640/s011e8640.cpp  ?AsyncOpDoClose@@YAHPAUAsyncOp@@@Z  011e87d0  /O2 /MD /Gy /EHsc /TP /vc71
+slices/s011e8640/s011e8640.cpp  ?Close@AsyncOp@@QAEXPAUIoStream@@P6AXPAU1@@ZPAXH@Z  011e89e0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e8640/s011e8640.cpp  ?Write@AsyncOp@@QAEXPAUIoStream@@PAX_K2P6AXPAU1@@Z1H@Z  011e88a0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e8640/s011e8640.cpp  ?Read@AsyncOp@@QAEXPAUIoStream@@PAX_K2P6AXPAU1@@Z1H@Z  011e8820  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e8640/s011e8640.cpp  ?AsyncOpDoOpen@@YAHPAUAsyncOp@@@Z  011e8920  /vc71 /O2 /MD /Gy /TP
+slices/s011e8640/s011e8640.cpp  ?SkipSign@@YAPADPAD00@Z  011e9270  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e8640/s011e8640.cpp  ?EmitStr@@YAPADPADPBXPAIPAHD@Z  011e9350  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011e8640/s011e8640.cpp  ?EmitStrPadded@@YAPADPADPBXHPAIPAHD@Z  011e9400  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011e8640/s011e8640.cpp  ?ConvertDtoA@@YAXNPANPAH@Z  011e8c90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011e8640/s011e8640.cpp  ?ConvertfToALow@@YAXPADNI@Z  011e9090  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011e8640/s011e8640.cpp  ?ConvertfToAHigh@@YAXPADNI@Z  011e9100  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011e8640/s011e8640.cpp  ?ConvertGtoA@@YAXPADNHD@Z  011e91a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

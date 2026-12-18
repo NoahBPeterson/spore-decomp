@@ -9,7 +9,6 @@
                original tail-merges the 19 scalar cases into one getSizeInBytes block, ours
                duplicates the call per case (correct, much larger).
                flags /O2 /MD /Gy /EHsc /TP
-0112c150 119  getMemberAlignment: same 29-way dispatch; the 25-case max-alignment loop uses
                a different register assignment.  flags /O2 /MD /Gy /EHsc /TP
 0112c220 454  computeMemberOffsets: the per-member offset/alignment walk is complete and
                passes difftest, but the original folds several helper calls (/GL) that a

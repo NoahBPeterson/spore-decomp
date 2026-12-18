@@ -144,6 +144,29 @@ void cTerrainSphereQuad::SamplePosition(float* out, float px, float py)
     }
 }
 
+struct Point_s00fb_2290 {
+    float v[3];
+    Point_s00fb_2290() {}
+    Point_s00fb_2290(float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
+    Point_s00fb_2290(const Point_s00fb_2290& o) { v[0] = o.v[0]; v[1] = o.v[1]; v[2] = o.v[2]; }
+};
+static __forceinline Point_s00fb_2290 operator*(const Point_s00fb_2290& a, float s) { return Point_s00fb_2290(a.v[0] * s, a.v[1] * s, a.v[2] * s); }
+__forceinline void CubeToSphere_s00fb_2290(float* out, int face, float qu, float qv, float h)
+{
+    const float a = qu * 2.0f - 1.0f;
+    const float b = qv * 2.0f - 1.0f;
+    const float scale = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const unsigned char* const axes = g_cubeAxes[face >> 1];
+    const float side = (face & 1) ? -scale : scale;
+    Point_s00fb_2290 d;
+    d.v[axes[0]] = side * a;
+    d.v[axes[1]] = scale * b;
+    d.v[axes[2]] = side;
+    const Point_s00fb_2290 r = d * h;
+    out[0] = r.v[0];
+    out[1] = r.v[1];
+    out[2] = r.v[2];
+}
 // @ 0x00fb2290  one grid corner of the quad, projected onto the sphere at the terrain height
 void cTerrainSphereQuad::QuadPos(float* out, int ix, int iy)
 {
@@ -161,7 +184,7 @@ void cTerrainSphereQuad::QuadPos(float* out, int ix, int iy)
     q.v = (qv * mFaceScale) / (float)mChunkRes + mOriginY;
 
     float h = (radius + 0.05f) + map->GetFloat(&q) * range;
-    CubeToSphere(out, q.face, q.u, q.v, h);
+    CubeToSphere_s00fb_2290(out, q.face, q.u, q.v, h);
 }
 
 // @ 0x00fb2400  the two morphed corners of a grid cell (odd/even split of the morph target)

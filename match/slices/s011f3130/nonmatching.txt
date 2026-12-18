@@ -4,7 +4,7 @@
 # allocation and scheduling.  difftest = tools/difftest/equiv.py verdict (default inputs).
 011f3220  277  VertexDescriptor::ComputeFlags/RecordSetup (ECX): complete; difftest WEAK (354 valid, 34% cov). Table lookups and hash writes match; register schedule differs.
 011f3540  33  other: proven equivalent (prove.py angr, L1, /GL + link /LTCG with ltcg/011f3540.cpp, 2026-12-16). Built the RW4 way, the flags arrive in eax as in retail, and computing "cannot use" then returning its negation gives retail's duplicated `xor ecx,ecx; test eax,eax; sete cl` tails. One residual: the DevCaps2 bit test is `test byte ptr [eax+0xd4],1` here, `test dword ptr` in retail; unchanged by a DevCaps2 struct field, a volatile read, a local, signed, `== 1`, a bitfield, /G5 /G6 /G7 /GB, /Ox (/O1 worse).
-011f3620  100  VertexBuffer::Lock (ECX, returns locked pointer): complete; difftest PASS (390, 89.4%).
+011f3620  100  other: VertexBuffer::Lock (ECX, returns locked pointer): complete; difftest PASS (390, 89.4%). 12-18: retail tests the flag words at full width (test dword [mem],8); every spelling tried is narrowed to a byte test.
 011f36d0  203  VertexBuffer::Create/Alloc (ECX): complete; difftest WEAK (244, 16.7%).
 011f37e0  195  VertexBuffer::Fixup (Arena read callback): complete; difftest WEAK (238, 33.3%).
 011f3ab0  139  VertexDescriptor element transform (dst EAX, src ECX): complete; difftest UNSUPPORTED (the /LTCG custom register ABI passes both operands in registers).

@@ -202,26 +202,35 @@ __declspec(noinline) void ObjEB3C70::FUN_00eb3c70(int mode)
     U4(p, 0x14) = (unsigned)mode;
 }
 
+struct Offset_s00eb_4040 {
+    float x, y, z;
+    Offset_s00eb_4040() {}
+    Offset_s00eb_4040(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Offset_s00eb_4040(const Offset_s00eb_4040& o) : x(o.x), y(o.y), z(o.z) {}
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+static __forceinline Offset_s00eb_4040 operator-(const Offset_s00eb_4040& a, const Offset_s00eb_4040& b) { return Offset_s00eb_4040(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float DistanceSquared_s00eb_4040(Offset_s00eb_4040 a, Offset_s00eb_4040 b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dz * dz + dy * dy + dx * dx;
+}
 // @ 0x00eb4040  FUN_00eb4040
 // Tolerance test: 1 if any of the three orientation deltas exceeds 0.15f, or the
 // position delta or the 54/58/5c vector difference exceeds 0.0225f (0.15^2).
-__declspec(noinline) unsigned char __fastcall FUN_00eb4040(void* obj)
+__declspec(noinline) bool __fastcall FUN_00eb4040(void* obj)
 {
-    char* p = (char*)obj;
-
-    // The original subtracts in x87 (exact in extended precision) and compares there; doing the
-    // subtraction in double keeps it exact too, where a float subtraction would round first.
-    if (fabs((double)F4(p, 0x30) - (double)F4(p, 0x34)) > (double)0.15f) return 1;
-    if (fabs((double)F4(p, 0x1C) - (double)F4(p, 0x20)) > (double)0.15f) return 1;
-    if (fabs((double)F4(p, 0x44) - (double)F4(p, 0x48)) > (double)0.15f) return 1;
-    if (fabs((double)F4(p, 0xF0) - (double)F4(p, 0xF4)) > (double)0.0225f) return 1;
-    {
-        float dx = F4(p, 0x54) - F4(p, 0x60);
-        float dz = F4(p, 0x5C) - F4(p, 0x68);
-        float dy = F4(p, 0x58) - F4(p, 0x64);
-        if ((dz * dz + dy * dy) + dx * dx > 0.0225f) return 1;
-    }
-    return 0;
+    char* const p = (char*)obj;
+    const bool first = (float)fabs(F4(p, 0x30) - F4(p, 0x34)) > 0.15f;
+    const bool second = (float)fabs(F4(p, 0x1C) - F4(p, 0x20)) > 0.15f;
+    const bool third = (float)fabs(F4(p, 0x44) - F4(p, 0x48)) > 0.15f;
+    const bool distance = (float)fabs(F4(p, 0xF0) - F4(p, 0xF4)) > 0.0225f;
+    const bool position = DistanceSquared_s00eb_4040(*(const Offset_s00eb_4040*)(p + 0x54), *(const Offset_s00eb_4040*)(p + 0x60)) > 0.0225f;
+    if (first || second || third || distance || position)
+        return true;
+    return false;
 }
 
 // @ 0x00eb4130  FUN_00eb4130

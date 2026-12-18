@@ -223,6 +223,36 @@ void FUN_011f5ee0(void)
 }
 
 // ===========================================================================
+struct IDirect3DDevice9_s011f5fa0 {
+    virtual long __stdcall Slot00() = 0;
+    virtual long __stdcall Slot01() = 0;
+    virtual long __stdcall Slot02() = 0;
+    virtual long __stdcall Slot03() = 0;
+    virtual long __stdcall Slot04() = 0;
+    virtual long __stdcall Slot05() = 0;
+    virtual long __stdcall Slot06() = 0;
+    virtual long __stdcall Slot07() = 0;
+    virtual long __stdcall Slot08() = 0;
+    virtual long __stdcall Slot09() = 0;
+    virtual long __stdcall Slot10() = 0;
+    virtual long __stdcall Slot11() = 0;
+    virtual long __stdcall Slot12() = 0;
+    virtual long __stdcall Slot13() = 0;
+    virtual long __stdcall Slot14() = 0;
+    virtual long __stdcall Slot15() = 0;
+    virtual long __stdcall Slot16() = 0;
+    virtual long __stdcall Slot17() = 0;
+    virtual long __stdcall Slot18() = 0;
+    virtual long __stdcall Slot19() = 0;
+    virtual long __stdcall Slot20() = 0;
+    virtual long __stdcall Slot21() = 0;
+    virtual long __stdcall Slot22() = 0;
+    virtual long __stdcall Slot23() = 0;
+    virtual long __stdcall Slot24() = 0;
+    virtual long __stdcall Slot25() = 0;
+    virtual long __stdcall Slot26() = 0;
+    virtual long __stdcall CreateIndexBuffer(unsigned length, unsigned usage, unsigned format, int pool, void** buffer, void* shared) = 0;
+};
 // @ 0x011f5fa0
 // ===========================================================================
 int FUN_011f5fa0(unsigned length, int format, void** ppResource, unsigned f4)
@@ -238,27 +268,27 @@ int FUN_011f5fa0(unsigned length, int format, void** ppResource, unsigned f4)
                 best = n;
         }
     }
+    long hr = 0;
     if (n != 0) {
         n->mValid = 1;
         *ppResource = n->pResource;
-        return 0;
-    }
-    if (best == 0) {
+    } else {
+    if (best != 0) {
+        (*(PFN_Release)VSlot(best->pResource, 8))(best->pResource);
+    } else {
         best = (IBNode*)g_pool[idx].Alloc();
         if (best == 0)
             return (int)0x8007000e;
         best->pNext = g_head[idx];
         g_head[idx] = best;
-    } else {
-        (*(PFN_Release)VSlot(best->pResource, 8))(best->pResource);
     }
-    long hr = (*(PFN_CreateIndexBuffer)VSlot(g_d3d9Device, 0x6c))(
-        g_d3d9Device, length, 0x208, (unsigned)format, 0, (void**)best, 0);
+    hr = ((IDirect3DDevice9_s011f5fa0*)g_d3d9Device)->CreateIndexBuffer(length, 0x208, (unsigned)format, 0, &best->pResource, 0);
     if (hr >= 0) {
         best->mFieldC = f4;
         best->mValid  = 1;
         best->mSize   = length;
         *ppResource = best->pResource;
+    }
     }
     return (int)hr;
 }
