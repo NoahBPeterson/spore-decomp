@@ -290,47 +290,72 @@ void __thiscall VecP8::InsertN_A(P8* position, unsigned int n, const P8& value)
     }
 }
 
-// @ 0x00abb820
-void __thiscall VecP8::InsertN_B(P8* pos, unsigned int n, const P8* val) {
-  if (n <= (unsigned int)(mCap - mEnd)) {
-    if (n != 0) {
-      P8 tmp = *val;
-      P8* oldEnd = mEnd;
-      unsigned int after = mEnd - pos;
-      if (n < after) {
-        P8* mid = oldEnd - n;
-        CopyFwdB(&val, mid, oldEnd, oldEnd, (unsigned int)mid);
-        mEnd += n;
-        CopyBackward(pos, mid, oldEnd);
-        FillRange(pos, pos + n, &tmp);
-        return;
-      }
-      FUN_00abb5f0(oldEnd, n - after, &tmp);
-      mEnd += n - after;
-      CopyFwdB(&val, pos, oldEnd, mEnd, after);  // the copy's result goes to val's slot; pos stays intact
-      mEnd += after;
-      FillRange(pos, oldEnd, &tmp);
+// eastl::vector<pair of floats>::insert(position, n, value); the element is copied float by float.
+struct FloatPair {
+    float a, b;
+    FloatPair(const FloatPair& o) : a(o.a), b(o.b) {}
+    FloatPair& operator=(const FloatPair& o) { a = o.a; b = o.b; return *this; }
+};
+inline void* operator new(unsigned, FloatPair* p) { return p; }
+struct FloatPairIter { FloatPair* mpCurrent;
+    FloatPairIter() : mpCurrent(0) {} };
+struct FloatPairTag {};
+FloatPairIter __cdecl FloatPairUninitMove(FloatPair* first, FloatPair* last, FloatPair* dest, FloatPairTag);   // 0x00714bc0
+FloatPair* __cdecl FloatPairCopyBackward(FloatPair* first, FloatPair* last, FloatPair* destEnd);   // 0x0073fe50
+void __cdecl FloatPairFill(FloatPair* first, FloatPair* last, const FloatPair& value);   // 0x00a52da0
+void __cdecl FloatPairFillN(FloatPair* first, unsigned n, const FloatPair& value);   // 0x00abb5f0
+FloatPair* __cdecl FloatPairUninitCopy(FloatPair* first, FloatPair* last, FloatPair* dest);   // 0x00838b90
+struct FloatPairVec { FloatPair *mpBegin, *mpEnd, *mpCapacity; };
+static __forceinline FloatPair* FloatPairMoveTail(FloatPair* first, FloatPair* last, FloatPair* dest)
+{
+    FloatPairTag tag;
+    const FloatPairIter i(FloatPairUninitMove(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static inline void FloatPairFillInline(FloatPair* dest, unsigned n, const FloatPair& value)
+{
+    for (; n > 0; --n, ++dest)
+        new (dest) FloatPair(value);
+}
+static __forceinline void FloatPairInsert(FloatPairVec* v, FloatPair* position, unsigned n, const FloatPair& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const FloatPair temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            FloatPair* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                FloatPairMoveTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                FloatPairCopyBackward(position, pEnd - n, pEnd);
+                FloatPairFill(position, position + n, temp);
+            } else {
+                FloatPairFillN(pEnd, n - nExtra, temp);
+                v->mpEnd += n - nExtra;
+                FloatPairMoveTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                FloatPairFill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        FloatPair* const pNewData = (FloatPair*)(nNewSize ? operator new(nNewSize * sizeof(FloatPair), "EASTL", 0, 0, EASTL_ALLOC_H, 0xd1) : 0);
+        FloatPair* pNewEnd = FloatPairUninitCopy(v->mpBegin, position, pNewData);
+        FloatPairFillInline(pNewEnd, n, value);
+        pNewEnd = FloatPairUninitCopy(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
     }
-  } else {
-    int size = mEnd - mBegin;
-    unsigned int grow = size * 2;
-    if (size == 0) grow = 1;
-    unsigned int newCap = size + n;
-    if (newCap < grow) newCap = grow;
-    P8* mem = (P8*)EALLOC(newCap * 8);
-    P8* p = CopyB(mBegin, pos, mem);
-    P8* q = p;
-    for (unsigned int i = n; i != 0; --i, ++q)
-      if (q) {
-        q->a = val->a;
-        q->b = val->b;
-      }
-    P8* nend = CopyB(pos, mEnd, p + n);
-    EFREE(mBegin);
-    mBegin = mem;
-    mEnd = nend;
-    mCap = mem + newCap;
-  }
+}
+// @ 0x00abb820
+void __thiscall VecP8::InsertN_B(P8* pos, unsigned int n, const P8* val)
+{
+    FloatPairInsert((FloatPairVec*)this, (FloatPair*)pos, n, *(const FloatPair*)val);
 }
 
 // @ 0x00abb9e0   destructor (derived dtor body: frees three arrays, resets vtable)
