@@ -251,45 +251,64 @@ char* EmitStrPadRight(char* dst, const void* src, int pad, int* width, char wide
 //   zeroPad and the padding honours *pWidth.  (Signature mirrors EmitStrPadded; the
 //   difference is only in which register carries each value on entry.)
 // ---------------------------------------------------------------------------
-// @ 0x011e97a0
-char* __cdecl EmitStrZeroPad(char* dst, const void* src, int width, int* pWidth,
-                             int* pCount, char bWide, char zeroPad)
+static __forceinline int WideLength_s011e97a0(const unsigned short* text)
 {
-    const char* narrow = (const char*)src;
-    const u16*  wide   = (const u16*)src;
-    int len;
-
-    if (bWide) {
-        u16 tmp[512];
-        if (wide == 0)
-            wide = (const u16*)AnsiToWide(tmp, kNullStr);
-        len = 0;
-        while (wide[len] != 0)
-            len++;
-    } else {
-        if (narrow == 0)
-            narrow = kNullStr;
-        len = StringLength(narrow);
+    int length = 0;
+    while (*text != 0)
+    {
+        ++text;
+        ++length;
     }
-
-    int pad = width - len;
-    while (pad > 0) {
-        *dst++ = zeroPad ? '0' : ' ';
-        (*pCount)++;
-        pad--;
+    return length;
+}
+int StringLength(const char* text);   // 0x011e8c40
+// @ 0x011e97a0
+char* EmitStrZeroPad(char* dst, const void* src, int pad, int* width, char wide, char zeroPad)
+{
+    int length;
+    if (wide)
+    {
+        char nullText[] = "(null)";
+        unsigned short wideNull[7];
+        const void* const converted = AnsiToWide(wideNull, nullText);
+        if (src == 0)
+            src = converted;
+        length = WideLength_s011e97a0((const unsigned short*)src);
     }
-
-    if (bWide) {
-        while (*wide != 0) {
-            *dst++ = (char)*wide;
-            wide++;
-            (*pCount)++;
+    else
+    {
+        char nullText[] = "(null)";
+        if (src == 0)
+            src = nullText;
+        length = StringLength((const char*)src);
+    }
+    for (int fill = pad - length; fill > 0; --fill)
+    {
+        if (zeroPad)
+            *dst++ = '0';
+        else
+            *dst++ = ' ';
+        ++*width;
+    }
+    if (wide)
+    {
+        const unsigned short* text = (const unsigned short*)src;
+        while (*text != 0)
+        {
+            *dst++ = *(const char*)text;
+            ++text;
+            ++*width;
         }
-    } else {
-        while (*narrow != 0) {
-            *dst++ = *narrow;
-            narrow++;
-            (*pCount)++;
+    }
+    else
+    {
+        char c = *(const char*)src;
+        while (c != 0)
+        {
+            *dst++ = c;
+            src = (const char*)src + 1;
+            ++*width;
+            c = *(const char*)src;
         }
     }
     return dst;
@@ -636,8 +655,7 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
                 else
                     dst = EmitStr(dst, (const void*)(*(u32*)(cslot - 4)), &count, 0);
             } else if (leftAdj) {
-                dst = EmitStrZeroPad(dst, (const void*)(*(u32*)(cslot - 4)), padWidth, &padWidth,
-                                     &count, isWide, zeroPad);
+                dst = EmitStrZeroPad(dst, (const void*)(*(u32*)(cslot - 4)), padWidth, &count, isWide, zeroPad);
             } else {
                 dst = EmitStrPadRight(dst, (const void*)(*(u32*)(cslot - 4)), padWidth, &count, isWide);
             }

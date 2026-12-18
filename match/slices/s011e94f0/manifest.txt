@@ -10,3 +10,4 @@ slices/s011e94f0/s011e94f0.cpp  ?UInt64ToA@@YAPADPAD_K@Z  011e9900  /vc71 /O2 /M
 slices/s011e94f0/s011e94f0.cpp  ?EmitStr@@YAPADPADPBXPAHD@Z  011e9630  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e94f0/s011e94f0.cpp  ?EmitStrPadRight@@YAPADPADPBXHPAHD@Z  011e96d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e94f0/s011e94f0.cpp  ?EmitStrPadded@@YAPADPADPBXHPAIPAHDD@Z  011e94f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011e94f0/s011e94f0.cpp  ?EmitStrZeroPad@@YAPADPADPBXHPAHDD@Z  011e97a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
