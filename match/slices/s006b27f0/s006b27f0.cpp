@@ -266,31 +266,6 @@ bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out
     return CreateDirectorySave(id, name, out, extra);
 }
 
-// @ 0x6b3680
-// eastl::map<unsigned, cSPSaveArea>::operator[]
-RefPair5& SaveMap5::Index(const uint32_t& key) {
-  RBNode5* end = (RBNode5*)&head;
-  RBNode5* pRangeEnd = end;
-  RBNode5* pCurrent = (RBNode5*)nukep;
-  while (pCurrent) {
-    if (!(pCurrent->m10 < key)) {
-      pRangeEnd = pCurrent;
-      pCurrent = pCurrent->right;
-    } else {
-      pCurrent = pCurrent->left;
-    }
-  }
-  RBNode5* it = pRangeEnd;
-  if (it == end || key < it->m10) {
-    RefPair5 tmp;
-    SavePair p(key, tmp);
-    SavePairResult r;
-    DoInsertValue(&r, it, p, TrueTag5());
-    it = r.node;
-  }
-  return it->val;
-}
-
 // @ 0x6b3760
 // SP::RegisterSaveArea: g_m5[key] = RefPair(a, b)
 void __cdecl SP_RegisterSaveArea(uint32_t key, void* a, void* b) {
@@ -302,3 +277,151 @@ void __cdecl SP_RegisterSaveArea(uint32_t key, void* a, void* b) {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x006b3680: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_006b3680 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Object {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Named { virtual void Method0(); };
+struct NamedObject : Named, Object {};
+struct NamedPtr {
+    NamedObject* mpObject;
+    NamedPtr(NamedObject* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    NamedPtr(const NamedPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~NamedPtr() { if (mpObject) mpObject->Release(); }
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(Object* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Value {
+    NamedPtr  mpFirst;
+    ObjectPtr mpSecond;
+    Value() {}
+    Value(const Value& x);          // 0x006b1e90
+    ~Value();                       // 0x006b1e20
+};
+struct Pair {
+    unsigned first;
+    Value second;
+    Pair(const unsigned& a, const Value& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;            // +0x10
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+// eastl::map<unsigned, Value>
+struct Map {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static bool IsLess(const unsigned& a, const unsigned& b) { return a < b; }
+    static const unsigned& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const unsigned& key);
+    Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x006b3520
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    Value& operator[](const unsigned& key);
+};
+__forceinline Iterator Map::lower_bound(const unsigned& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+// The bodies of the insert functions are here, as in the original template: cl then knows what they do with the new value.
+__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+{
+    const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
+    ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    if (&pNodeNew->mValue)
+        new (&pNodeNew->mValue) Pair(value);
+    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return pNodeNew;
+}
+__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = IsLess(value.first, Key(pCurrent));
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return DoInsertValueImpl(pLowerBound, value, false);
+        pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (IsLess(Key(pLowerBound), value.first))
+        return DoInsertValueImpl(pParent, value, false);
+    return pLowerBound;
+}
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Node* const pNext = RBTreeIncrement(position.mpNode);
+        if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
+            if (position.mpNode->mpNodeRight)
+                return Iterator(DoInsertValueImpl(pNext, value, true));
+            return Iterator(DoInsertValueImpl(position.mpNode, value, false));
+        }
+        return Iterator(DoInsertValue(value));
+    }
+    if (mnSize && IsLess(Key(mAnchor.mpNodeRight), value.first))
+        return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
+    return Iterator(DoInsertValue(value));
+}
+
+// @ 0x006b3680
+Value& Map::operator[](const unsigned& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair(key, Value()));
+    return it->second;
+}
+}  // namespace port_006b3680

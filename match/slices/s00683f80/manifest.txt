@@ -4,3 +4,5 @@ slices/s00683f80/s00683f80.cpp  ?TruncFloat_684be0@@YAHM@Z  00684be0  /O2 /MD /G
 slices/s00683f80/s00683f80.cpp  ?ReadMapC@Factory@@QAEXPAUMapC@@PAUIRd@@@Z  00684a90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00683f80/s00683f80.cpp  ?DoInsertValue@HintTree@hint_00684330@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  00684330  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00683f80/s00683f80.cpp  ?DoInsertValue@HintTree@hint_00684890@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  00684890  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00683f80/s00683f80.cpp  ??AMap@port_00684980@@QAEAAUValue@1@ABH@Z  00684980  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00683f80/s00683f80.cpp  ??AMap@port_00684610@@QAEAAUValue@1@ABH@Z  00684610  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

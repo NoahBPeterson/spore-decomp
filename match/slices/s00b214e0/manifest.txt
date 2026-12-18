@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00b214e0/s00b214e0.cpp  ?FindIndex@port_00b214e0@@YAHPBD@Z  00b214e0  /O2 /MD /Gy /TP

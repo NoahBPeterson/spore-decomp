@@ -440,32 +440,6 @@ void cAddressRepCache::DoFreeNodes(cHashNode** ppBuckets, uint32_t nBucketCount)
     }
 }
 
-// @ 0x0091af40 : hash_map::operator[]
-cAddressRepEntry* cAddressRepCache::operator[](const void* const& pKey)
-{
-    void* aIter[3];
-    FUN_00ce0bf0(aIter, pKey);
-    if (aIter[0] != (void*)mpBucketArray[mnBucketCount]) {
-        cAddressRepEntry value;
-        for (int i = 0; i < 4; i++) {
-            value.mBlocks[i].mpBegin = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpCapacityEnd = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpEnd = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpSSOBuffer = (uint16_t*)((const char*)gEmptyString16 + 1);
-        }
-        value.mFlags.mKind = 0;
-        value.mFlags.mInfo = 0;
-        value.mFlags.mExtra = 0;
-
-        cHashNode node(pKey, value);
-        *((uint8_t*)aIter + 8) = 0;
-        DoInsert(aIter, &node, *((uint8_t*)aIter + 8));
-        FUN_0091a4f0(&node.mValue);
-        FUN_0091a4f0(&value);
-    }
-    return (cAddressRepEntry*)((uint8_t*)aIter[0] + 4);
-}
-
 // @ 0x0091b000 : store one representation field of one address
 void cAddressRepCache::SetAddressRep(int nIndex, const void* const& pKey, const char* pText,
                                      int nLen, int nValue)
@@ -664,3 +638,145 @@ uint32_t GetCallstack(void** pOut, uint32_t nMaxFrames, const void** pContext)
     pOut[nFrames] = 0;
     return nFrames;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0091af40: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_0091af40 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    String(const String& x);
+    ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+};
+struct Entry {
+    String       mTexts[4];             // +0x00
+    int          mnKind : 4;            // +0x40
+    int          mnInfo : 12;
+    int          mnExtra : 16;
+    Entry() : mnKind(0), mnInfo(0), mnExtra(0) {}
+    ~Entry();                           // 0x0091a4f0
+};
+struct Pair {
+    const void* mKey;                   // +0x00
+    Entry       mValue;                 // +0x04
+    Pair(const void* const& key, const Entry& value);       // 0x0091a6d0
+};
+struct Node {
+    Pair  mPair;                        // +0x00
+    Node* mpNext;                       // +0x48
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+};
+struct InsertTag { bool mbUnique; };
+struct InsertResult {
+    Node*  mpNode;
+    Node** mpBucket;
+    bool   mbInserted;
+};
+// eastl::hash_map<const void*, Entry>
+struct EntryMap {
+    int      mHash;
+    Node**   mpBucketArray;             // +0x04
+    unsigned mnBucketCount;             // +0x08
+    unsigned mnElementCount;            // +0x0c
+    struct RehashResult {
+        bool     mbRehash;
+        unsigned mnBucketCount;
+    };
+    struct RehashPolicy {
+        float mData[3];
+        RehashResult GetRehashRequired(unsigned nBuckets, unsigned nElements, unsigned nAdded) const;   // 0x00921440
+    };
+    RehashPolicy mRehashPolicy;         // +0x10
+    __forceinline Node* DoAllocateNode(const Pair& value)
+    {
+        Node* const pNode = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (pNode)
+            new (&pNode->mPair) Pair(value);
+        pNode->mpNext = 0;
+        return pNode;
+    }
+    void DoRehash(unsigned nBuckets);   // 0x0091a380
+    Iterator end() const { return Iterator(mpBucketArray + mnBucketCount); }
+    Iterator find(const void* const& key) const;            // 0x00ce0bf0
+    InsertResult insert(const Pair& value, InsertTag tag);  // 0x0091ad30
+    __forceinline InsertResult insert(const Pair& value)
+    {
+        InsertTag tag;
+        tag.mbUnique = false;
+        return insert(value, tag);
+    }
+    Entry& operator[](const void* const& key);
+};
+
+__declspec(noinline) Iterator EntryMap::find(const void* const& key) const
+{
+    Node** const pBucket = mpBucketArray + (unsigned)key % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mPair.mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+__declspec(noinline) InsertResult EntryMap::insert(const Pair& value, InsertTag)
+{
+    InsertResult result;
+    const unsigned nHash = (unsigned)value.mKey;
+    unsigned n = nHash % mnBucketCount;
+    Node** const pBucket = mpBucketArray + n;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (value.mKey == pNode->mPair.mKey) {
+            result.mpNode = pNode;
+            result.mpBucket = pBucket;
+            result.mbInserted = false;
+            return result;
+        }
+    }
+    const EntryMap::RehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+    Node* const pNew = DoAllocateNode(value);
+    if (rehash.mbRehash) {
+        n = nHash % rehash.mnBucketCount;
+        DoRehash(rehash.mnBucketCount);
+    }
+    pNew->mpNext = mpBucketArray[n];
+    mpBucketArray[n] = pNew;
+    ++mnElementCount;
+    result.mpNode = pNew;
+    result.mpBucket = mpBucketArray + n;
+    result.mbInserted = true;
+    return result;
+}
+
+// @ 0x0091af40
+Entry& EntryMap::operator[](const void* const& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it.mpNode->mPair.mValue;
+    return insert(Pair(key, Entry())).mpNode->mPair.mValue;
+}
+}  // namespace port_0091af40

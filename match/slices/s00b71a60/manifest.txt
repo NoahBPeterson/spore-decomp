@@ -20,3 +20,4 @@ slices/s00b71a60/s00b71a60.cpp  ?SetActive@cGridEntryOwner@@QAEX_N@Z  00b725e0  
 slices/s00b71a60/s00b71a60.cpp  ?Advance@cObjectPool@@SIXPAHPAU1@@Z  00b72120  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b71a60/s00b71a60.cpp  ?Fn_00b72430@@YAPADPAD0P6AD00@Z@Z  00b72430  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b71a60/s00b71a60.cpp  ??_GcOwner@@QAEPAXI@Z  00b71e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b71a60/s00b71a60.cpp  ??AMap@port_00b71e40@@QAEAAHABUObjectPtr@1@@Z  00b71e40  /O2 /MD /Gy /TP

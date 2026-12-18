@@ -6,3 +6,4 @@ slices/s00b230b0/s00b230b0.cpp  ?FUN_00b23610@cGameNounManager@@QAEXXZ  00b23610
 slices/s00b230b0/s00b230b0.cpp  ?FUN_00b23640@cGNMThunk@@QAEXII@Z  00b23640  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b230b0/s00b230b0.cpp  ?FUN_00b23650@cGameNounManager@@QAEPAVcNoun@@PAX0000@Z  00b23650  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b230b0/s00b230b0.cpp  ?FUN_00b23690@cGameNounManager@@QAEPAXI@Z  00b23690  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b230b0/s00b230b0.cpp  ?RegisterName@port_00b23c60@@YAXHPBD@Z  00b23c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast

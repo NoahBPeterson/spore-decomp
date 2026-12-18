@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00b71b90  394  Fn_00b71b90 (stream->feedback map fill) - complete behaviour port; not byte-exact (277 vs 419: inline EASTL purge/reset + hint-insert expanded differently). equiv FAIL 5/85 inputs (hint-insert TreeHintInsert annotation resolves to 00b71e40 but original inlines 00b717f0)
-00b71e40  136  Fn_00b71e40 (rbtree insert-unique with hint) - complete behaviour port; not byte-exact (130 vs 155: inlined 00b71900 sret insert differs). equiv UNSUPPORTED: original reads ecx at entry (register ABI not declared)
 00b71ee0  166  Fn_00b71ee0 (per-frame feedback time step) - complete behaviour port; not byte-exact (118 vs 200: float/global constant folding + loop expansion differ). equiv UNSUPPORTED: 0/400 inputs valid (fault(read)=400)
 00b72890  613  Fn_00b72890 (float/tuning curve evaluation, D=double + PAM out) - complete behaviour port; not byte-exact (574 vs 705: SSE constant materialisation and branch layout differ). equiv FAIL 5/5 (first mismatch memory pool 40040000)

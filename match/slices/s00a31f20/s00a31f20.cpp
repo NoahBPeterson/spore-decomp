@@ -254,38 +254,6 @@ struct OMFree {
     void DoFreeNodes(uint32_t nodes, uint32_t count);      // 0x00a1b6c0
 };
 
-// @ 0x00a323e0
-// return find(k) != end() ? it->second : insert(value_type(k, mapped_type())).first->second
-uint32_t* OuterMap::operator_index(uint32_t* key)
-{
-    uint32_t it[2];
-    ((OMFind*)this)->Find(it, key);
-    if (it[0] != mpBuckets[mnBucketCount])
-        return (uint32_t*)(it[0] + 4);
-    char cmp;                                   // empty hash/equal_to temporaries
-    uint32_t t[0x1e0 / 4];                      // mapped_type() (fixed_hash_map<uint,float,20,21>)
-    void* pt = ((OMTmp*)t)->Make(&cmp, &cmp);
-    struct { uint32_t key; char val[0x1dc - 4]; } node;     // value_type(k, t)
-    node.key = *key;
-    ((OMNodeCtor*)&node.val)->Ctor(pt);
-    ((OMInsert*)this)->Insert(it, &node, it[0] & 0xffffff00);   // by-value true_type: low byte 0
-    uint32_t* r = (uint32_t*)(it[0] + 4);
-    ((OMNodeDtor*)&node)->Dtor();
-    // ~t: DoFreeNodes, then release the bucket array (pool slot or heap)
-    ((OMFree*)t)->DoFreeNodes(t[1], t[2]);
-    uint32_t* b = (uint32_t*)t[1];
-    t[3] = 0;
-    if (t[2] > 1 && b != (uint32_t*)t[0xc]) {
-        if (b < (uint32_t*)t[9] || (uint32_t*)t[10] <= b)
-            operator_delete__(b);
-        else {
-            *b = t[7];
-            t[7] = (uint32_t)b;
-        }
-    }
-    return r;
-}
-
 // ---------------------------------------------------------------------------
 // ---- 0x00a32550  EA::Audio::System destructor body (tears down ~40 fixed EASTL containers)
 struct HT {
@@ -514,3 +482,147 @@ struct OMTmp {
     void Make(char*, char*); // 0x00a1e320
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a323e0: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00a323e0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Hash {};
+struct EqualTo {};
+struct FreeLink { FreeLink* mpNext; };
+// eastl::fixed_hash_map<unsigned, float, 20>
+struct Value {
+    int       mHash;
+    void**    mpBucketArray;        // +0x04
+    unsigned  mnBucketCount;        // +0x08
+    unsigned  mnElementCount;       // +0x0c
+    int       mRehashPolicy[3];     // +0x10
+    FreeLink* mpHead;               // +0x1c
+    char*     mpNext;               // +0x20
+    char*     mpPoolBegin;          // +0x24
+    char*     mpPoolEnd;            // +0x28
+    int       mnNodeSize;           // +0x2c
+    void*     mpBucketBuffer;       // +0x30
+    int       mBuffer[107];
+    __declspec(noinline) Value(const Hash& = Hash(), const EqualTo& = EqualTo()) { Initialize(); }
+    void Initialize();       // 0x00a1e320
+    Value(const Value& x);          // 0x00a2e2f0
+    ~Value() throw()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    void DoFreeNodes(void** pBucketArray, unsigned nCount) throw();                 // 0x00a1b6c0
+    void DoFreeBuckets(void** pBucketArray, unsigned nCount)
+    {
+        if (nCount > 1 && pBucketArray != mpBucketBuffer) {
+            if ((char*)pBucketArray >= mpPoolBegin && (char*)pBucketArray < mpPoolEnd) {
+                ((FreeLink*)pBucketArray)->mpNext = mpHead;
+                mpHead = (FreeLink*)pBucketArray;
+            } else {
+                Deallocate(pBucketArray);
+            }
+        }
+    }
+};
+static __forceinline unsigned GetHash(unsigned n) { return n; }
+static __forceinline bool IsEqual(unsigned a, unsigned b) { return a == b; }
+struct Pair {
+    unsigned first;
+    Value second;
+    Pair(const unsigned& a, const Value& b) : first(a), second(b) {}
+};
+struct Node {
+    Pair  mValue;
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag { bool mbValue; InsertTag(bool b) : mbValue(b) {} };
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& it, bool b) : first(it), second(b) {}
+};
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    bool GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd, unsigned* pNewCount) const;
+};
+// eastl::hash_map<unsigned, Value>
+struct Map {
+    int          mHash;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Node* DoFindNode(Node* pNode, const unsigned& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (IsEqual(pNode->mValue.first, key))
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const unsigned& key);                                           // 0x00a23b00
+    InsertResult DoInsertValue(const Pair& value, InsertTag tag);            // 0x00a30f80
+    __forceinline InsertResult insert(const Pair& value)
+    {
+        return DoInsertValue(value, InsertTag(false));
+    }
+    void DoRehash(unsigned nNewCount);
+    Value& operator[](const unsigned& key);
+};
+__declspec(noinline) Iterator Map::find(const unsigned& key)
+{
+    Node** const pBucket = mpBucketArray + GetHash(key) % mnBucketCount;
+    Node* const  pNode = DoFindNode(*pBucket, key);
+    return pNode ? Iterator(pNode, pBucket) : Iterator(mpBucketArray + mnBucketCount);
+}
+// The body of the insert is here, as in the original template: cl then knows what it does with the new value.
+__declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, InsertTag)
+{
+    const unsigned nHash = GetHash(value.first);
+    unsigned       nBucket = nHash % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[nBucket], value.first);
+    if (!pNode) {
+        unsigned   nNewCount;
+        const bool bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1, &nNewCount);
+        Node* const pNodeNew = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (&pNodeNew->mValue)
+            new (&pNodeNew->mValue) Pair(value);
+        pNodeNew->mpNext = 0;
+        if (bRehash) {
+            nBucket = nHash % nNewCount;
+            DoRehash(nNewCount);
+        }
+        pNodeNew->mpNext = mpBucketArray[nBucket];
+        mpBucketArray[nBucket] = pNodeNew;
+        ++mnElementCount;
+        return InsertResult(Iterator(pNodeNew, mpBucketArray + nBucket), true);
+    }
+    return InsertResult(Iterator(pNode, mpBucketArray + nBucket), false);
+}
+
+// @ 0x00a323e0
+Value& Map::operator[](const unsigned& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it->second;
+    return insert(Pair(key, Value())).first->second;
+}
+}  // namespace port_00a323e0

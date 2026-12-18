@@ -388,18 +388,6 @@ u32 Submix::LoadFromResman(const char* resName, u32 flags, u32 extra)
 }
 
 // =================================================================================================
-// (0x00a2f960) Submix constructor
-// =================================================================================================
-// @ 0x00a2f960
-Submix::Submix()
-	: mId(0), mSendId(0), mbAddedToTick(0)
-	, mPrimitives(AllocTag(), AllocTag())
-	, mRegisters(AllocTag(), AllocTag())
-	, mSendPlugins(AllocTag(), AllocTag())
-{
-}
-
-// =================================================================================================
 // (0x00a2fac0) Submix::Tick
 // =================================================================================================
 // @ 0x00a2fac0
@@ -664,3 +652,71 @@ void Submix::DisconnectPrimitive(u32 id, IPrimitive* p)
 Submix::~Submix()
 {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a2f960: the same code as 0x0083a9f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a2f960 {
+extern char gEmptyString[2];
+void __cdecl Deallocate(void* p) throw();       // 0x00f47380
+struct InterfaceA { virtual void MethodA(); };
+struct InterfaceB { virtual void MethodB(); };
+struct InterfaceC { virtual void MethodC(); };
+struct RefCountedB : InterfaceC {
+    int mnRefCount;
+    RefCountedB() : mnRefCount(0) {}
+    ~RefCountedB();
+};
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    ~String() { if (mpCapacity - mpBegin > 1 && mpBegin) Deallocate(mpBegin); }
+};
+struct Mutex {
+    int mData[600];
+    Mutex();                            // 0x00a34760
+    ~Mutex();
+};
+struct Hash {};
+struct EqualTo {};
+template <int N, int nKind>
+struct FixedHashMap {
+    int mData[N / 4];
+    __declspec(noinline) FixedHashMap(const Hash& = Hash(), const EqualTo& = EqualTo()) { Initialize(); }
+    void Initialize();
+    ~FixedHashMap();
+};
+struct Parameters {
+    int   mnData0;
+    int   mnData4;
+    bool  mbData8;
+    bool  mbData9;
+    int   mnDataC;
+    bool  mbData10;
+    int   mnData14;
+    Parameters() : mnData0(0), mnData4(0), mbData8(true), mbData9(false), mnDataC(0), mbData10(false), mnData14(0) {}
+};
+struct Submix : InterfaceA, InterfaceB, RefCountedB {
+    Mutex    mMutex;                    // +0x10
+    int      mnId;                      // +0x970
+    int      mnSendId;                  // +0x974
+    String   mName;                     // +0x978
+    String   mText;                     // +0x988
+    bool     mbAdded;                   // +0x998
+    FixedHashMap<0x438, 0> mPrimitives; // +0x99c
+    FixedHashMap<0x820, 1> mRegisters;  // +0xdd4
+    Parameters mParameters;             // +0x15f4
+    FixedHashMap<0x820, 1> mPlugins;    // +0x160c
+    Submix();
+};
+
+// @ 0x00a2f960
+Submix::Submix()
+    : mnId(0), mnSendId(0), mbAdded(false)
+{
+}
+}  // namespace port_00a2f960

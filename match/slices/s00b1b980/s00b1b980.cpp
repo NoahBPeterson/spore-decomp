@@ -839,8 +839,6 @@ bool cScriptHost::UpdateEditedScript(EditRecordVector* recs, int type, int val, 
   g_0167be90 = 0;
   return true;
 }
-
-// @ 0x00b1c580
 extern StrIntMap gStringIntMap;  // 0x015680cc
 void __stdcall FUN_00b1c580(int value, const char* name) {
   const char* p = name;
@@ -866,3 +864,130 @@ void __stdcall FUN_00b1c580(int value, const char* name) {
   // `s`'s destructor releases `buf` (only when the capacity was allocated, not the shared empty
   // string), which is exactly where the original frees it -- a manual free would double-free.
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b1c580: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b1c580 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct Pair {
+    String mKey;            // +0x00
+    int    mValue;          // +0x10
+    Pair(const String& key, const int& value) : mKey(key), mValue(value) {}
+};
+struct ValueNode : Node {
+    Pair   mPair;           // +0x10
+};
+struct InsertTag { bool mbUnique; };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    ValueNode* operator->() const { return (ValueNode*)mpNode; }
+};
+// eastl::map<string, ...>
+struct NameMap {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    Iterator end() const { return Iterator(&mAnchor); }
+    Iterator lower_bound(const String& key) const;                             // 0x00b19cb0
+    Iterator insert(Iterator position, const Pair& value, InsertTag tag);      // 0x00b1b980
+    int& operator[](const String& key);                                        // 0x00b1c220
+};
+// These bodies are here, as in the original template: cl then knows that operator[] does not change the key.
+extern "C" int __cdecl CompareChars(const char* a, const char* b, unsigned n);      // 0x005f7870
+template <class T>
+static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+static __forceinline int Compare(const String& a, const String& b)
+{
+    const int nLengthA = a.mpEnd - a.mpBegin;
+    const int nLengthB = b.mpEnd - b.mpBegin;
+    const int nResult = CompareChars(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
+    return nResult ? nResult : nLengthA < nLengthB ? -1 : nLengthA > nLengthB;
+}
+__declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return Compare(a, b) < 0; }
+__declspec(noinline) Iterator NameMap::lower_bound(const String& key) const
+{
+    const Node* pCurrent = mAnchor.mpNodeParent;
+    const Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!(((const ValueNode*)pCurrent)->mPair.mKey < key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+__declspec(noinline) int& NameMap::operator[](const String& key)
+{
+    Iterator it = lower_bound(key);
+    if (it.mpNode == end().mpNode || key < it->mPair.mKey) {
+        InsertTag tag;
+        tag.mbUnique = false;
+        it = insert(it, Pair(key, 0), tag);
+    }
+    return it->mPair.mValue;
+}
+extern NameMap gNames;      // 0x015680cc
+
+// @ 0x00b1c580
+void __stdcall SetValue(int value, const char* pName)
+{
+    gNames[String(pName)] = value;
+}
+}  // namespace port_00b1c580

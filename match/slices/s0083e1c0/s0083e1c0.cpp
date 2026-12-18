@@ -381,32 +381,6 @@ int cExpression::EvalIntExpression(const char** p) {
 }
 
 // ===========================================================================
-// 0x0083eb70  EA::ArgScript::cExpression::EvalBool
-// ===========================================================================
-// @ 0x0083eb70
-unsigned char cExpression::EvalBool(const char** p) {
-    if (**p == '(')
-        return EvalChar(p);
-    if (isalpha((unsigned char)**p)) {
-        const char* start = *p;
-        ++*p;
-        while (isalnum((unsigned char)**p) || **p == '_')
-            ++*p;
-        eastl::string8 name(start, *p);
-        if (name == "true" || name == "on")
-            return 1;
-        if (name == "false" || name == "off")
-            return 0;
-        ExprIter it = find(name);
-        if (it.mpNode != mpBucketArray[mnBucketCount]) {
-            cExprFunction* f = ((cExprNode*)it.mpNode)->value;
-            return f->EvalBool(p, this);
-        }
-    }
-    return (unsigned char)EvalIntExpression(p);
-}
-
-// ===========================================================================
 // 0x0083edc0  EA::ArgScript::cExpression::ParseInt
 // ===========================================================================
 // @ 0x0083edc0
@@ -495,3 +469,144 @@ struct string8 {
     ~string8(); // 0x00530670
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x0083eb70: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0083eb70 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* pBegin, const char* pEnd) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(pBegin, pEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// The bodies of these are here, as in the original templates: cl then knows that the lookup does not change the key.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b)
+{
+    const unsigned nLength = (unsigned)(a.mpEnd - a.mpBegin);
+    return nLength == (unsigned)(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, nLength) == 0;
+}
+__declspec(noinline) bool __cdecl operator==(const String& a, const char* p)
+{
+    const unsigned nLength = strlen(p);
+    return nLength == (unsigned)(a.mpEnd - a.mpBegin) && memcmp(a.mpBegin, p, nLength) == 0;
+}
+struct Expression;
+struct Function {
+    virtual void Method0();
+    virtual void Method1();
+    virtual bool EvaluateBool(const char*& pText, Expression* pExpression);
+};
+struct Node {
+    String mKey;            // +0x00
+    Function* mpFunction;   // +0x10
+    Node*  mpNext;          // +0x14
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+};
+// eastl::hash_map<string, void*>
+struct NameMap {
+    int      mHash;
+    Node**   mpBucketArray;     // +0x04
+    unsigned mnBucketCount;     // +0x08
+    Iterator end() const { return Iterator(mpBucketArray + mnBucketCount); }
+    Iterator find(const String& key) const;
+};
+__declspec(noinline) Iterator NameMap::find(const String& key) const
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = (const unsigned char*)key.mpBegin; *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    Node** const pBucket = mpBucketArray + nHash % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+extern "C" __declspec(dllimport) int __cdecl isalpha(int c);
+extern "C" __declspec(dllimport) int __cdecl isalnum(int c);
+struct Expression {
+    NameMap mFunctions;     // +0x00
+    int EvaluateBool(const char*& pText);
+    int EvaluateBoolParentheses(const char*& pText);        // 0x0083f480
+    int EvaluateIntExpression(const char*& pText);          // 0x0083eb00
+};
+
+// @ 0x0083eb70
+int Expression::EvaluateBool(const char*& pText)
+{
+    if (*pText == '(')
+        return EvaluateBoolParentheses(pText);
+    if (isalpha((unsigned char)*pText)) {
+        const char* const pStart = pText;
+        const char* pEnd = pStart + 1;
+        for (;; ++pEnd) {
+            const char c = *pEnd;
+            if (!isalnum((unsigned char)c) && c != '_')
+                break;
+        }
+        const String name(pStart, pEnd);
+        if (name == "true" || name == "on") {
+            pText = pEnd;
+            return 1;
+        }
+        if (name == "false" || name == "off") {
+            pText = pEnd;
+            return 0;
+        }
+        const Node* const pNode = mFunctions.find(name).mpNode;
+        if (pNode != mFunctions.end().mpNode) {
+            pText = pEnd;
+            return pNode->mpFunction->EvaluateBool(pText, this);
+        }
+    }
+    return EvaluateIntExpression(pText);
+}
+}  // namespace port_0083eb70

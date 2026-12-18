@@ -191,18 +191,6 @@ struct CmdExprTable {
     HashCmdMap  mFunctions;                 // +0x10
     void* FindExprValue(const char* key);   // 0x0083ca00 (thiscall)
 };
-// @ 0x0083ca00
-void* CmdExprTable::FindExprValue(const char* key) {
-    KeyStr s(key);
-    ExprFindIt it;
-    ((ExprHashTable*)&mFunctions)->find(&it, &s);
-    if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin)
-        EASTL_allocator_deallocate(s.mpBegin);
-    CmdNode* node = (CmdNode*)it.mpNode;
-    if (node != mFunctions.mpBucketArray[mFunctions.mnBucketCount])
-        return node->mpValue;
-    return 0;
-}
 
 // ===========================================================================
 // 0x0083cad0  hashtable<...cICommand...>::DoFreeNodes
@@ -592,3 +580,106 @@ void ExprStub::EvalRealParentheses4(const char** p, float* a, float* b) {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x0083ca00: the same code as 0x006a5fd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0083ca00 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// The bodies of these two are here, as in the original templates: cl then knows that the lookup does not change the key.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b)
+{
+    const unsigned nLength = (unsigned)(a.mpEnd - a.mpBegin);
+    return nLength == (unsigned)(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, nLength) == 0;
+}
+struct Node {
+    String mKey;            // +0x00
+    void*  mpValue;         // +0x10
+    Node*  mpNext;          // +0x14
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+// eastl::hash_map<string, void*>
+struct NameMap {
+    int      mHash;
+    Node**   mpBucketArray;     // +0x04
+    unsigned mnBucketCount;     // +0x08
+    Iterator end() const { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Iterator find(const String& key) const;
+};
+__declspec(noinline) Iterator NameMap::find(const String& key) const
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = (const unsigned char*)key.mpBegin; *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    Node** const pBucket = mpBucketArray + nHash % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+struct Owner {
+    int     mData[4];
+    NameMap mNames;         // +0x10
+    void* FindValue(const char* pName);
+};
+
+// @ 0x0083ca00
+void* Owner::FindValue(const char* pName)
+{
+    const Iterator it = mNames.find(String(pName));
+    if (it.mpNode != mNames.end().mpNode)
+        return it.mpNode->mpValue;
+    return 0;
+}
+}  // namespace port_0083ca00

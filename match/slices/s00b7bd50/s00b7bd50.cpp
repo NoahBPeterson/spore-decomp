@@ -294,31 +294,6 @@ static inline void FreeValueBuffer(MenuItemValue* v) {
 }
 
 // ===========================================================================
-//  0x00b7c1b0  HashTable::find-or-insert (one-dword key)
-// ===========================================================================
-// @ 0x00b7c1b0
-void* HashTable::sub_b7c1b0(const void* key) {
-    HashIter it;
-    sub_b74800(&it, key);
-    if (it.node != End()) {
-        return (char*)it.node + 4;
-    }
-    MenuItemValue tmp;
-    tmp.sub_b75820();
-    ScreenValue value;
-    value.mKey = *(const u32*)key;
-    value.mValue.sub_b778b0(&tmp);
-    HashIter ins;
-    // EASTL insert(&out, &value, bool): the original materialises the bool into a byte slot
-    // and the compiler passes that dword slot including its stale upper bytes, so equiv sees
-    // the stack residue there; the source-level flag is simply false.
-    sub_b79680(&ins, &value, 0);
-    FreeValueBuffer(&value.mValue);
-    FreeValueBuffer(&tmp);
-    return (char*)ins.node + 4;
-}
-
-// ===========================================================================
 //  SP::cSPPieMenu
 // ===========================================================================
 struct PieItem;
@@ -842,3 +817,127 @@ cPieMenuScreenPosition::cPieMenuScreenPosition(cSpatialObject* pObject) {
         mBaseDistance = (float)_mm_cvtsd_f64(sv);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b7c1b0: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00b7c1b0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Vector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vector()
+    {
+        if (mpBegin && mpBegin[-1])
+            Deallocate(mpBegin);
+    }
+};
+struct Value {
+    int    mData0[19];
+    Vector mEntries;                // +0x4c
+    int    mData60[769];
+    Value();                        // 0x00b75820
+    Value(const Value& x);          // 0x00b778b0
+};
+static __forceinline unsigned GetHash(unsigned n) { return n; }
+static __forceinline bool IsEqual(unsigned a, unsigned b) { return a == b; }
+struct Pair {
+    unsigned first;
+    Value second;
+    Pair(const unsigned& a, const Value& b) : first(a), second(b) {}
+};
+struct Node {
+    Pair  mValue;
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag { bool mbValue; InsertTag(bool b) : mbValue(b) {} };
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& it, bool b) : first(it), second(b) {}
+};
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    bool GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd, unsigned* pNewCount) const;
+};
+// eastl::hash_map<unsigned, Value>
+struct Map {
+    int          mHash;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Node* DoFindNode(Node* pNode, const unsigned& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (IsEqual(pNode->mValue.first, key))
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const unsigned& key);                                           // 0x00b74800
+    InsertResult DoInsertValue(const Pair& value, InsertTag tag);            // 0x00b79680
+    __forceinline InsertResult insert(const Pair& value)
+    {
+        return DoInsertValue(value, InsertTag(false));
+    }
+    void DoRehash(unsigned nNewCount);
+    Value& operator[](const unsigned& key);
+};
+__declspec(noinline) Iterator Map::find(const unsigned& key)
+{
+    Node** const pBucket = mpBucketArray + GetHash(key) % mnBucketCount;
+    Node* const  pNode = DoFindNode(*pBucket, key);
+    return pNode ? Iterator(pNode, pBucket) : Iterator(mpBucketArray + mnBucketCount);
+}
+// The body of the insert is here, as in the original template: cl then knows what it does with the new value.
+__declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, InsertTag)
+{
+    const unsigned nHash = GetHash(value.first);
+    unsigned       nBucket = nHash % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[nBucket], value.first);
+    if (!pNode) {
+        unsigned   nNewCount;
+        const bool bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1, &nNewCount);
+        Node* const pNodeNew = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (&pNodeNew->mValue)
+            new (&pNodeNew->mValue) Pair(value);
+        pNodeNew->mpNext = 0;
+        if (bRehash) {
+            nBucket = nHash % nNewCount;
+            DoRehash(nNewCount);
+        }
+        pNodeNew->mpNext = mpBucketArray[nBucket];
+        mpBucketArray[nBucket] = pNodeNew;
+        ++mnElementCount;
+        return InsertResult(Iterator(pNodeNew, mpBucketArray + nBucket), true);
+    }
+    return InsertResult(Iterator(pNode, mpBucketArray + nBucket), false);
+}
+
+// @ 0x00b7c1b0
+Value& Map::operator[](const unsigned& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it->second;
+    return insert(Pair(key, Value())).first->second;
+}
+}  // namespace port_00b7c1b0

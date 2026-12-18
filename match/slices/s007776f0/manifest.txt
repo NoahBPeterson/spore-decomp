@@ -20,3 +20,4 @@ slices/s007776f0/s007776f0.cpp  ?FUN_00777e90@@YAXHHH@Z  00777e90  /O2 /MD /Gy /
 slices/s007776f0/s007776f0.cpp  ?FUN_00777ed0@@YAXHHH@Z  00777ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007776f0/s007776f0.cpp  ?FUN_00777f80@@YAXHHH@Z  00777f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007776f0/s007776f0.cpp  ?tableLookup@@YAHG@Z  00778050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s007776f0/s007776f0.cpp  ?Read@Shader@port_00777840@@QAE_NPAUStream@2@PAXH@Z  00777840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

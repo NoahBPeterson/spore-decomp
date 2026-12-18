@@ -536,80 +536,6 @@ bool INetFileCache::CommitNewCachedDataStream(IStream* pStream, const char* pURL
     return bResult;
 }
 
-// @ 0x009498c0  INetFileCache::GetCachedDataStream
-bool INetFileCache::GetCachedDataStream(const char* pURL, IStream** ppStream, const char** ppMIMEType) {
-    bool bResult = false;
-    Node* pNode;
-    {
-        // the key string is built in place and freed by hand right after the find (the original
-        // has no EH frame, so no String object with a destructor is live across the calls)
-        struct { char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc; } sKey;
-        uint n = (uint)strlen(pURL);
-        const char* pEnd = pURL + n;
-        uint nCap = n + 1;
-        char* p;
-        char* pCapEnd;
-        if (nCap > 1) {
-            p = (char*)operator_new(nCap, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-            pCapEnd = p + nCap;
-        } else {
-            p = gEmptyString;
-            pCapEnd = gEmptyString + 1;
-        }
-        sKey.mpBegin = p;
-        sKey.mpCapacity = pCapEnd;
-        memcpy_thunk(p, pURL, n);
-        sKey.mpEnd = p + (pEnd - pURL);
-        *sKey.mpEnd = 0;
-        pNode = mDataMap.find(*(const String*)&sKey).mpNode;
-        if (sKey.mpCapacity - sKey.mpBegin > 1 && sKey.mpBegin)
-            operator_delete__(sKey.mpBegin);
-    }
-    if (pNode != mDataMap.end().mpNode) {
-        pNode->mValue.second.mnTimeLastUsed = GetTime64();
-        if ((pNode->mValue.second.mnLocation & 1) && pNode->mValue.second.mpMemoryStream) {
-            void* pMem = operator_new(0x24, "UTFInternet/INetFileCache/MemoryStream", 0, 0, 0, 0);
-            if (pMem) {
-                MemBuf* pSrc = (MemBuf*)pNode->mValue.second.mpMemoryStream;
-                void* pData = pSrc->mpData;
-                IStream* pNew = ((RawMem*)pMem)->MemoryStream_Ctor(pData, pSrc->Slot7("UTFInternet/INetFileCache/MemoryStream"));
-                if (pNew) {
-                    pNew->AddRef();
-                    pNew->AddRef();
-                    pNew->Close(0, 0);
-                    *ppStream = pNew;
-                    pNew->Release();
-                    bResult = true;
-                }
-            }
-        } else if (pNode->mValue.second.mnLocation & 2) {
-            if (pNode->mValue.second.msCachedFileName.mpBegin != pNode->mValue.second.msCachedFileName.mpEnd) {
-                wchar_t path[260];
-                EA::IO::ConcatenatePathComponents(path, msCacheDirectory.mpBegin, pNode->mValue.second.msCachedFileName.mpBegin);
-                void* pMem = operator_new(0x22c, "UTFInternet/INetFileCache/FileStream", 0, 0, 0, 0);
-                if (pMem) {
-                    IStream* pFile = ((RawMem*)pMem)->FileStream_Ctor(path);
-                    if (pFile) {
-                        pFile->AddRef();
-                        if (pFile->Open(1, 6, 1, 0)) {
-                            pFile->AddRef();
-                            *ppStream = pFile;
-                            bResult = true;
-                        }
-                        pFile->Release();
-                    }
-                }
-            }
-        }
-        if (bResult && ppMIMEType)
-            *ppMIMEType = pNode->mValue.second.msMIMEContentType.mpBegin;
-    }
-    if (++mnCacheAccessCountSinceLastMaintenance > 0x28)
-        DoPeriodicCacheMaintenance();
-    return bResult;
-}
-
 // @ 0x00949b00  INetFileCache::ReadCacheIniFile
 bool INetFileCache::ReadCacheIniFile() {
     if (mnEnabledLocations & 2) {
@@ -646,3 +572,183 @@ INetFileCache::~INetFileCache() {
         mbInitialized = false;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x009498c0: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_009498c0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// The bodies of these two are here, as in the original templates: cl then knows that the lookup does not change the key.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b)
+{
+    const unsigned nLength = (unsigned)(a.mpEnd - a.mpBegin);
+    return nLength == (unsigned)(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, nLength) == 0;
+}
+unsigned __cdecl GetTime();        // 0x00941bb0
+struct MemoryData {
+    virtual void Method0(); virtual void Method1(); virtual void Method2(); virtual void Method3(); virtual void Method4();
+    virtual void Method5(); virtual void Method6();
+    virtual unsigned GetSize();
+    void* mpData;           // +0x04
+    void* GetData() const { return mpData; }
+};
+struct Node {
+    String mKey;            // +0x00
+    char*        mpContentType;     // +0x10
+    int          mData14[3];
+    wchar_t*     mpFileName;        // +0x20
+    wchar_t*     mpFileNameEnd;     // +0x24
+    int          mData28[2];
+    MemoryData*  mpMemoryData;      // +0x30
+    int          mData34;
+    unsigned     mnLocation;        // +0x38
+    int          mData3c[2];
+    unsigned     mnTimeLastUsed;    // +0x44
+    int          mData48;
+    Node*        mpNext;            // +0x4c
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+// eastl::hash_map<string, void*>
+struct NameMap {
+    int      mHash;
+    Node**   mpBucketArray;     // +0x04
+    unsigned mnBucketCount;     // +0x08
+    Iterator end() const { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Iterator find(const String& key) const;
+};
+__declspec(noinline) Iterator NameMap::find(const String& key) const
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = (const unsigned char*)key.mpBegin; *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    Node** const pBucket = mpBucketArray + nHash % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+struct Stream {
+    static void* operator new(unsigned size, const char* pName) { return Allocate(size, pName, 0, 0, 0, 0); }
+    virtual void Method0();
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Method3(); virtual void Method4(); virtual void Method5(); virtual void Method6(); virtual void Method7();
+    virtual void Method8(); virtual void Method9();
+    virtual bool SetPosition(int position, int positionType);
+};
+struct MemoryStream : Stream {
+    int mData[8];
+    MemoryStream(void* pData, unsigned nSize, const char* pName);       // 0x0093c270
+};
+struct FileStream : Stream {
+    virtual void Method11(); virtual void Method12(); virtual void Method13(); virtual void Method14(); virtual void Method15();
+    virtual void Method16(); virtual void Method17(); virtual void Method18();
+    virtual bool Open(int nAccess, int nCreation, int nSharing, int nUsage);
+    int mData[138];
+    FileStream(const wchar_t* pPath);                                   // 0x00931e10
+};
+void __cdecl ConcatenatePath(wchar_t* pResult, const wchar_t* pDirectory, const wchar_t* pName);     // 0x0092fe60
+struct FileCache {
+    int      mData[2];
+    wchar_t* mpDirectory;           // +0x08
+    int      mData0c[10];
+    NameMap  mEntries;              // +0x34
+    int      mData40[11];
+    unsigned mnAccessCount;         // +0x6c
+    void DoMaintenance();                                               // 0x009492e0
+    bool GetCachedDataStream(const char* pURL, Stream** ppStream, const char** ppContentType);
+};
+
+// @ 0x009498c0
+bool FileCache::GetCachedDataStream(const char* pURL, Stream** ppStream, const char** ppContentType)
+{
+    bool bResult = false;
+    const Iterator it = mEntries.find(String(pURL));
+    if (it.mpNode != mEntries.end().mpNode) {
+        it.mpNode->mnTimeLastUsed = GetTime();
+        if ((it.mpNode->mnLocation & 1) && it.mpNode->mpMemoryData) {
+            MemoryStream* const pStream = new ("UTFInternet/INetFileCache/MemoryStream") MemoryStream(it.mpNode->mpMemoryData->GetData(), it.mpNode->mpMemoryData->GetSize(), "UTFInternet/INetFileCache/MemoryStream");
+            if (pStream) {
+                pStream->AddRef();
+                pStream->AddRef();
+                pStream->SetPosition(0, 0);
+                *ppStream = pStream;
+                bResult = true;
+                pStream->Release();
+            }
+        } else if (it.mpNode->mnLocation & 2) {
+            if (it.mpNode->mpFileName != it.mpNode->mpFileNameEnd) {
+                wchar_t path[260];
+                ConcatenatePath(path, mpDirectory, it.mpNode->mpFileName);
+                FileStream* const pStream = new ("UTFInternet/INetFileCache/FileStream") FileStream(path);
+                if (pStream) {
+                    pStream->AddRef();
+                    if (pStream->Open(1, 6, 1, 0)) {
+                        pStream->AddRef();
+                        *ppStream = pStream;
+                        bResult = true;
+                    }
+                    pStream->Release();
+                }
+            }
+        }
+        if (bResult && ppContentType)
+            *ppContentType = it.mpNode->mpContentType;
+    }
+    if (++mnAccessCount > 40)
+        DoMaintenance();
+    return bResult;
+}
+}  // namespace port_009498c0

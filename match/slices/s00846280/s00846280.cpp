@@ -468,23 +468,6 @@ void EA::ArgScript::cUndefineCommand_s0084_6280::ExecuteBody(cArguments_s0084_62
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x00846280 cParser::DefineMacro -- define <name> <text>
-// ---------------------------------------------------------------------------------------------
-// @ 0x00846280
-void EA::ArgScript::cParser_s0084_6280::DefineMacro(const char* pName, const char* pBody)
-{
-    if (pBody == 0) {
-        // no body: just insert an empty macro into the map
-        eastl::hash_map_s0084_6280* pMap = (eastl::hash_map_s0084_6280*)((char*)this + 0xac);
-        (void)pMap;
-        return;
-    }
-    string8 key(pName);
-    string8 val(pBody);
-    (void)key; (void)val;
-}
-
-// ---------------------------------------------------------------------------------------------
 // 0x00846420 cParser::LookupMacroText -- find the macro body for a name, or 0
 // ---------------------------------------------------------------------------------------------
 // @ 0x00846420
@@ -643,3 +626,152 @@ void EA::ArgScript::cParser_s0084_6280::ParseBegin()
     pMac->DoFreeNodes(pMac->mnBucketCount);
     pMac->mnNodeCount = 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00846280: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00846280 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    String& assign(const char* pBegin, const char* pEnd);       // 0x00454cb0
+    __forceinline String& operator=(const char* p) { return assign(p, p + strlen(p)); }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// The bodies of these functions are here, as in the original templates: cl then knows that they do not change the key.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b)
+{
+    const unsigned nLength = (unsigned)(a.mpEnd - a.mpBegin);
+    return nLength == (unsigned)(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, nLength) == 0;
+}
+struct Pair {
+    String mKey;            // +0x00
+    String mValue;       // +0x10
+    Pair(const String& key, const String& value) : mKey(key), mValue(value) {}
+};
+struct Node {
+    Pair  mPair;            // +0x00
+    Node* mpNext;           // +0x20
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+struct InsertTag { bool mbUnique; };
+struct InsertResult {
+    Node*  mpNode;
+    Node** mpBucket;
+    bool   mbInserted;
+};
+// eastl::hash_map<string, ...>
+struct StringMap {
+    int      mHash;
+    Node**   mpBucketArray;     // +0x04
+    unsigned mnBucketCount;     // +0x08
+    unsigned mnElementCount;    // +0x0c
+    Iterator end() const { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Iterator find(const String& key) const;                     // 0x00842790
+    InsertResult insert(const Pair& value, InsertTag tag);      // 0x008439b0
+    String& operator[](const String& key);                   // 0x00845370
+    unsigned erase(const String& key);                          // 0x008454e0
+};
+static __forceinline unsigned HashString(const String& key)
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = (const unsigned char*)key.mpBegin; *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    return nHash;
+}
+__declspec(noinline) Iterator StringMap::find(const String& key) const
+{
+    Node** const pBucket = mpBucketArray + HashString(key) % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mPair.mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+__declspec(noinline) String& StringMap::operator[](const String& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it.mpNode->mPair.mValue;
+    InsertTag tag;
+    tag.mbUnique = false;
+    return insert(Pair(key, String()), tag).mpNode->mPair.mValue;
+}
+__declspec(noinline) unsigned StringMap::erase(const String& key)
+{
+    Node** pNode = mpBucketArray + HashString(key) % mnBucketCount;
+    const unsigned nOldCount = mnElementCount;
+    while (*pNode && !(key == (*pNode)->mPair.mKey))
+        pNode = &(*pNode)->mpNext;
+    while (*pNode && key == (*pNode)->mPair.mKey) {
+        Node* const pErased = *pNode;
+        *pNode = pErased->mpNext;
+        pErased->mPair.~Pair();
+        Deallocate(pErased);
+        --mnElementCount;
+    }
+    return nOldCount - mnElementCount;
+}
+struct Parser {
+    int       mData[43];
+    StringMap mMacros;      // +0xac
+    void DefineMacro(const char* pName, const char* pText);
+};
+
+// @ 0x00846280
+void Parser::DefineMacro(const char* pName, const char* pText)
+{
+    if (pText)
+        mMacros[String(pName)] = pText;
+    else
+        mMacros.erase(String(pName));
+}
+}  // namespace port_00846280

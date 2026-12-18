@@ -513,34 +513,6 @@ InsertResult* U16Map::DoInsertValue(InsertResult* ret, const MapValueType* v, Un
     ret->inserted = false;
     return ret;
 }
-
-// @ 0x005ebf10 : hinted insert
-MapNode** U16Map::insert(MapNode** ret, MapIter position, const MapValueType* v, UniqueKeysTag)
-{
-    if (position.node != anchorRight && position.node != anchor()) {
-        MapIter itNext(position);
-        itNext.node = RBTreeIncrement(itNext.node);
-        const bool bPositionLessThanValue = KeyLess(position.node->value.key, v->key);
-        if (bPositionLessThanValue) {
-            const bool bValueLessThanNext = KeyLessOOL(v->key, itNext.node->value.key);
-            if (bValueLessThanNext) {
-                if (position.node->right)
-                    return DoInsertValueImpl(ret, itNext.node, v, true);
-                return DoInsertValueImpl(ret, position.node, v, false);
-            }
-        }
-        InsertResult r;
-        DoInsertValue(&r, v, UniqueKeysTag());
-        *ret = r.node;
-        return ret;
-    }
-    if (mnSize && KeyLess(anchorRight->value.key, v->key))
-        return DoInsertValueImpl(ret, anchorRight, v, false);
-    InsertResult r;
-    DoInsertValue(&r, v, UniqueKeysTag());
-    *ret = r.node;
-    return ret;
-}
 // --- equivalence checker address annotations
     void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
     void operator delete[](void*); // 0x00f47380
@@ -551,3 +523,78 @@ struct RandomLCG {
     void Uniform(unsigned int); // 0x00a68fb0
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x005ebf10: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005ebf10 {
+struct EmptyTag {};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                           // 0x00921580
+struct MapKey {
+    unsigned short mFirst;
+    unsigned short mSecond;
+};
+struct Less {
+    bool operator()(const MapKey& a, const MapKey& b) const { return a.mFirst < b.mFirst || (!(b.mFirst < a.mFirst) && a.mSecond < b.mSecond); }
+};
+struct ValueNode : Node {
+    MapKey mKey;            // +0x10
+};
+struct Iterator {
+    ValueNode* mpNode;
+    Iterator(ValueNode* pNode) : mpNode(pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (ValueNode*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+// eastl::rbtree
+struct Tree {
+    Less     mCompare;
+    Node     mAnchor;       // +0x04
+    unsigned mnSize;        // +0x14
+    Iterator DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft);      // 0x005ebd10
+    InsertResult DoInsertValue(const MapKey& value, EmptyTag);                                  // 0x005ebdb0
+    Iterator DoInsertValue(Iterator position, const MapKey& value, EmptyTag);
+};
+
+// @ 0x005ebf10
+Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Iterator itNext(position.mpNode);
+        ++itNext;
+        const bool bPositionLessThanValue = mCompare(position.mpNode->mKey, value);
+        if (bPositionLessThanValue) {
+            const bool bValueLessThanNext = mCompare(value, itNext.mpNode->mKey);
+            if (bValueLessThanNext) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
+        }
+        {
+            const InsertResult result = DoInsertValue(value, EmptyTag());
+            return result.first;
+        }
+    }
+    if (mnSize && mCompare(((const ValueNode*)mAnchor.mpNodeRight)->mKey, value))
+        return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+    {
+        const InsertResult result = DoInsertValue(value, EmptyTag());
+        return result.first;
+    }
+}
+}  // namespace port_005ebf10

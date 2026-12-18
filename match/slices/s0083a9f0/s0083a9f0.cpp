@@ -154,16 +154,6 @@ __forceinline void*  PColor3(ArgParser* p, void* out, const char* s) { return ((
 __forceinline void*  PColor4(ArgParser* p, void* out, const char* s) { return ((void*(__thiscall*)(ArgParser*, void*, const char*))((void**)p->vtbl)[0xb4 / 4])(p, out, s); }
 
 // ===========================================================================
-// 0x0083a9f0  EA::ArgScript::cArgumentSpec::cArgumentSpec
-// ===========================================================================
-// @ 0x0083a9f0
-cArgumentSpec::cArgumentSpec(bool respectHelp)
-    : mCommandName(), mBriefDescription(), mFullDescription(),
-      mDefaultArguments(), mOptions(), mEnumSpecs(),
-      mRespectHelp(respectHelp), mFlags(0), mVectorArgs(), mErrorString() {
-}
-
-// ===========================================================================
 // 0x0083aaa0  cArgumentSpec::ParseVectorArgument (no parser)
 // ===========================================================================
 // @ 0x0083aaa0
@@ -513,3 +503,99 @@ int cArgumentSpec::ParseOption(int** ppArgs, const char** ppEnd, ArgParser* p) {
     Sprintf(&mErrorString, "Unknown option '%s'", name);
     return 5;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0083a9f0: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0083a9f0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String() { AllocateSelf(); }
+    __forceinline void AllocateSelf()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+template <class T>
+struct Vector {
+    T*  mpBegin;
+    T*  mpEnd;
+    T*  mpCapacity;
+    int mAllocator;
+    Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vector() { if (mpBegin) Deallocate(mpBegin); }
+};
+struct ArgumentTable {
+    int mData[17];
+    ArgumentTable();            // 0x00837ff0
+    ~ArgumentTable();
+};
+struct ArgumentSpecification {
+    String            mName;            // +0x00
+    String            mText10;          // +0x10
+    String            mText20;          // +0x20
+    Vector<int>       mItems30;         // +0x30
+    int               mData40;
+    Vector<int>       mItems44;         // +0x44
+    int               mData54;
+    Vector<int>       mItems58;         // +0x58
+    int               mData68;
+    bool              mbFlag;           // +0x6c
+    int               mnCount;          // +0x70
+    ArgumentTable     mTable;           // +0x74
+    String            mTextB8;          // +0xb8
+    ArgumentSpecification(bool bFlag);
+};
+
+// @ 0x0083a9f0
+ArgumentSpecification::ArgumentSpecification(bool bFlag)
+    : mbFlag(bFlag), mnCount(0)
+{
+}
+}  // namespace port_0083a9f0

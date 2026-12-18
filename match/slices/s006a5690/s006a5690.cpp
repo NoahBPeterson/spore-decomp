@@ -469,41 +469,6 @@ bool ArgMgr::FUN_006a5f70(const char* name, uint32_t* out)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006a5fd0
-// ---------------------------------------------------------------------------
-bool ArgMgr::FUN_006a5fd0(const char* name, uint32_t* out)
-{
-    unsigned n = (unsigned)(strlen(name) + 1);
-    char*    p;
-    char*    end;
-    if (n < 2) {
-        p   = (char*)0x01667bac;
-        end = (char*)0x01667bad;
-    } else {
-        p   = (char*)EA_Alloc(n, "App", 0, 0, kAllocPath, 0xd1);
-        end = p + n;
-    }
-    NameString key;
-    key.mpBegin    = p;
-    key.mpEnd      = p + strlen(name);
-    key.mpCapacity = end;
-
-    DoInsertValue(p, name, (int)strlen(name));
-    p[strlen(name)] = 0;
-
-    MapIter iter;
-    mPropMap.find(&iter, &key);
-    if (1 < (int)(end - p) && p != 0)
-        EA_Dealloc(p);
-
-    if (iter.mpNode != mPropMap.end()) {
-        *out = ((NameNode*)iter.mpNode)->mId;
-        return true;
-    }
-    return false;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x006a60b0
 // ---------------------------------------------------------------------------
 bool ArgMgr::FUN_006a60b0(int a, int b, void** out)
@@ -780,3 +745,108 @@ WStrVec::WStrVec(u32 n, const EmptyAlloc& a)
     mpEnd = (WStr*)((char*)mpBegin + n * 0x10);
 }
 }  // namespace port_006a5e10
+
+// ---------------------------------------------------------------------------
+// 0x006a5fd0: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006a5fd0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// The bodies of these two are here, as in the original templates: cl then knows that the lookup does not change the key.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b)
+{
+    const unsigned nLength = (unsigned)(a.mpEnd - a.mpBegin);
+    return nLength == (unsigned)(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, nLength) == 0;
+}
+struct Node {
+    String mKey;            // +0x00
+    void*  mpValue;         // +0x10
+    Node*  mpNext;          // +0x14
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+// eastl::hash_map<string, void*>
+struct NameMap {
+    int      mHash;
+    Node**   mpBucketArray;     // +0x04
+    unsigned mnBucketCount;     // +0x08
+    Iterator end() const { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Iterator find(const String& key) const;
+};
+__declspec(noinline) Iterator NameMap::find(const String& key) const
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = (const unsigned char*)key.mpBegin; *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    Node** const pBucket = mpBucketArray + nHash % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+struct Owner {
+    int     mData[53];
+    NameMap mNames;         // +0xd4
+    bool FindValue(const char* pName, void** ppValue);
+};
+
+// @ 0x006a5fd0
+bool Owner::FindValue(const char* pName, void** ppValue)
+{
+    const Iterator it = mNames.find(String(pName));
+    if (it.mpNode != mNames.end().mpNode) {
+        *ppValue = it.mpNode->mpValue;
+        return true;
+    }
+    return false;
+}
+}  // namespace port_006a5fd0

@@ -388,24 +388,6 @@ IterBool TreeP::InsertUnique(const Pair* v, TagT)
     return r;
 }
 
-// @ 0x009AB2C0
-Iter TreeP::InsertHint(Iter position, const Pair* v, TagT)
-{
-    Node* pRightmost = anchor_.right;
-    if (position.n != pRightmost && position.n != &anchor_) {
-        Node* itNext = eastl::RBTreeIncrement(position.n);
-        if (KeyLess(((NodeP*)position.n)->v.first, v->first) && Less(&v->first, &((NodeP*)itNext)->v.first)) {
-            if (position.n->right)
-                return InsertNode(itNext, v, true);
-            return InsertNode(position.n, v, false);
-        }
-        return InsertUnique(v, TagT()).it;
-    }
-    if (size && KeyLess(((NodeP*)pRightmost)->v.first, v->first))
-        return InsertNode(pRightmost, v, false);
-    return InsertUnique(v, TagT()).it;
-}
-
 // @ 0x009AADB0
 Iter TreeP::Erase(Iter position)
 {
@@ -666,3 +648,91 @@ int Mgr::RemoveAll(int key, int max)
     }
     return n;
 }
+
+// ---------------------------------------------------------------------------
+// 0x009ab2c0: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009ab2c0 {
+struct EmptyTag {};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                           // 0x00921580
+struct MapKey {
+    unsigned mnData0;
+    unsigned mnData4;
+    unsigned mnData8;
+    unsigned mnDataC;
+};
+struct Less {
+    bool operator()(const MapKey& a, const MapKey& b) const
+    {
+        if (a.mnData0 < b.mnData0)
+            return true;
+        if (a.mnData0 != b.mnData0)
+            return false;
+        if (a.mnData4 < b.mnData4)
+            return true;
+        if (a.mnData4 != b.mnData4)
+            return false;
+        return a.mnDataC < b.mnDataC;
+    }
+};
+struct ValueNode : Node {
+    MapKey mKey;            // +0x10
+};
+struct Iterator {
+    ValueNode* mpNode;
+    Iterator(ValueNode* pNode) : mpNode(pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (ValueNode*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+// eastl::rbtree
+struct Tree {
+    Less     mCompare;
+    Node     mAnchor;       // +0x04
+    unsigned mnSize;        // +0x14
+    Iterator DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft);      // 0x009aac20
+    InsertResult DoInsertValue(const MapKey& value, EmptyTag);                                  // 0x009aacc0
+    Iterator DoInsertValue(Iterator position, const MapKey& value, EmptyTag);
+};
+
+// @ 0x009ab2c0
+Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Iterator itNext(position);
+        ++itNext;
+        const bool bPositionLessThanValue = mCompare(position.mpNode->mKey, value);
+        if (bPositionLessThanValue) {
+            const bool bValueLessThanNext = mCompare(value, itNext.mpNode->mKey);
+            if (bValueLessThanNext) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
+        }
+        {
+            const InsertResult result = DoInsertValue(value, EmptyTag());
+            return result.first;
+        }
+    }
+    if (mnSize && mCompare(((const ValueNode*)mAnchor.mpNodeRight)->mKey, value))
+        return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+    {
+        const InsertResult result = DoInsertValue(value, EmptyTag());
+        return result.first;
+    }
+}
+}  // namespace port_009ab2c0

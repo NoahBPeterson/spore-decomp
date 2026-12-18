@@ -2,8 +2,4 @@
 0067eae0  286  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)
 0067ed00  183  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)  ; difftest WEAK (no mismatch; 341 valid, 14% coverage)
 0067efc0  117  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)  ; difftest WEAK (no mismatch; 275 valid, 34% coverage)
-0067f0c0  150  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)
 0067f260  150  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)
-0067f470  182  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)  ; difftest PASS
-0067f790  248  regalloc: 2026-12-18: the key compare is _stricmp(a, b) < 0. With the hinted-insert shape that matched 0x00683390 (insert inlined for the left and last cases) the calls and blocks agree, but retail keeps the anchor in ebp and reloads the position from its parameter, cl keeps the position in ebp and spills the incremented node. Earlier: complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)
-0067f9b0  190  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences); difftest PASS

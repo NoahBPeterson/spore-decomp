@@ -1,2 +1,1 @@
 0083dc00  241  complete: EvalString; thiscall ABI and string assign scheduling differ; difftest WEAK (450 valid, 44.4% coverage) after ECX member fix
-0083df90  307  complete: cIfCommand register-or-erase (table[name]=ref else erase(name)); inline string8 range ctor scheduling, this kept in memory in original [equiv: WEAK 171 valid, 73.9% coverage]
