@@ -120,16 +120,22 @@ hkSphere* hkSphereShape::getCollisionSpheres(hkSphere* spheres) const
     return spheres;
 }
 // ---------------------------------------------------------------------------
+static __forceinline void SetSphere(hkSphere& s, const hkVector4& c, const float& r)
+{
+    s.x = c.x;
+    s.y = c.y;
+    s.z = c.z;
+    s.w = c.w;
+    s.w = r;
+}
 // @ 0x010c4390
 // ---------------------------------------------------------------------------
 hkSphere* hkTriangleShape::getCollisionSpheres(hkSphere* spheres) const
 {
-    spheres[0].x = m_vertexA.x; spheres[0].y = m_vertexA.y; spheres[0].z = m_vertexA.z; spheres[0].w = m_vertexA.w;
-    spheres[0].w = m_radius;
-    spheres[1].x = m_vertexB.x; spheres[1].y = m_vertexB.y; spheres[1].z = m_vertexB.z; spheres[1].w = m_vertexB.w;
-    spheres[1].w = m_radius;
-    spheres[2].x = m_vertexC.x; spheres[2].y = m_vertexC.y; spheres[2].z = m_vertexC.z; spheres[2].w = m_vertexC.w;
-    spheres[2].w = m_radius;
+    hkSphere* s = spheres;
+    SetSphere(*s++, m_vertexA, m_radius);
+    SetSphere(*s++, m_vertexB, m_radius);
+    SetSphere(*s, m_vertexC, m_radius);
     return spheres;
 }
 
