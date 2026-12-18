@@ -505,52 +505,61 @@ void vbvec::resize(unsigned int n)
     mpEnd = cur - removed;
 }
 
-// ==========================================================================
-// 0x006eeb60 -- eastl vector<cTextureParticleSet>::insert (stride 0x70)
-// ==========================================================================
+// ---------------------------------------------------------------------------
+// 0x006eeb60: the same code as 0x0083baa0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_006eeb60 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    char mData[0x70];
+    Element(const Element& x);
+    Element& operator=(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
 // @ 0x006eeb60
-void Vector70::insert(Elem70* pos, const Elem70* val)
+void ElementVector::DoInsertValue(Element* position, const Element& value)
 {
     if (mpEnd != mpCapacity) {
-        Elem70* slot = pos;
-        if (pos < val || pos >= mpEnd)
-            slot = pos + 1;                    // encoded as +0x70 bytes
-
-        Elem70* last = mpEnd;
-        // copy-construct the tail element, then move the range up by one.
-        if (last != 0)
-            FUN_006e9230(last - 1, (const Elem70*)(last - 1));   // ctor last from last
-        FUN_006ebf10((Elem70*)val, last - 1, last);
-        FUN_006ebb80(slot, val);
-        mpEnd = (Elem70*)((char*)mpEnd + 0x70);
-        return;
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    // --- reallocate: new capacity = 2 * size (or 1) ---
-    unsigned int count = (unsigned int)((char*)mpEnd - (char*)mpBegin) / 0x70;
-    unsigned int cap = count ? count * 2 : 1;
-
-    Elem70* raw;
-    if (cap != 0)
-        raw = (Elem70*)operator_new_graphics(cap * 0x70, "Graphics", 0, 0,
-                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                 0xd1);
-    else
-        raw = 0;
-
-    Elem70* first = FUN_006e93d0(mpBegin, pos, raw);
-    FUN_006eba30(mpBegin, pos, raw);
-    Elem70* mid = first;
-    if (mid != 0)
-        FUN_006e9230(mid, val);
-
-    Elem70* tail = (Elem70*)FUN_006e93d0(pos, mpEnd, mid + 1);
-    FUN_006eba30(pos, mpEnd, mid + 1);
-
-    if (mpBegin && *(uint32_t*)((char*)mpBegin - 4) != 0)
-        operator_delete(mpBegin);
-
-    mpCapacity = (Elem70*)((char*)raw + cap * 0x70);
-    mpBegin = raw;
-    mpEnd = tail;
 }
+}  // namespace port_006eeb60
