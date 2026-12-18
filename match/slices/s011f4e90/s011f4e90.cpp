@@ -174,18 +174,16 @@ u32* FUN_011f5010(u32* param_1, int* param_2, u32 param_3, int param_4, u32 para
   puVar1[5] = param_6;
   puVar1[6] = 0;
 
-  u32 iVar2 = (u32)(*param_2 != 0x65) * 2 + 2;
-  u32 iVar3 = iVar2 * (u32)param_4;
-
-  int hr;
-  if ((param_5 & 0x208) == 0x208) {
-    hr = FUN_011f5fa0(iVar3, puVar1[4], (void**)&param_1, puVar1);
+  const u32 stride = (*param_2 != 0x65) ? 4 : 2;
+  const u32 size = stride * (u32)param_4;
+  if ((param_5 & 0x208) != 0x208) {
+    if (FUN_011f5bd0(stride, param_5 & 0xff3fffff, size, (int)(~(param_5 >> 0x17) & 1), (u32*)&param_1,
+                     puVar1 + 1) < 0)
+      return 0;
   } else {
-    hr = FUN_011f5bd0(iVar2, param_5 & 0xff3fffff, iVar3,
-                      (int)(~(param_5 >> 0x17) & 1), (u32*)&param_1, puVar1 + 1);
+    if (FUN_011f5fa0(size, puVar1[4], (void**)&param_1, puVar1) < 0)
+      return 0;
   }
-  if (hr < 0)
-    return 0;
   puVar1[0] = (u32)param_1;
   return puVar1;
 }
