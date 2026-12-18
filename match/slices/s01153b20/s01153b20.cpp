@@ -201,17 +201,15 @@ uint32_t __cdecl FUN_01153c20(int self, int ctx)
 // ---------------------------------------------------------------------------
 void Pan3D::FUN_01153dc0(float ang)
 {
-    float c = X87Cos(ang);
-    float s = X87Sin(ang) * 0.5f;
-    float d = s + 1.0f;
-    float inv = 1.0f / d;
-    float e = c + 1.0f;
-    *(float*)((char*)this + 0x90) = (c * -2.0f) * inv;
-    float f = e / (d * 2.0f);
+    const float c = cosf(ang);
+    const float s = sinf(ang) * 0.5f;
+    const float inv = 1.0f / (1.0f + s);
+    *(float*)((char*)this + 0x90) = (-2.0f * c) * inv;
     *(float*)((char*)this + 0x94) = (1.0f - s) * inv;
-    *(float*)((char*)this + 0x98) = f;
-    *(float*)((char*)this + 0x9c) = -(e * inv);
-    *(float*)((char*)this + 0xa0) = f;
+    const float side = (1.0f + c) / (2.0f * (1.0f + s));
+    *(float*)((char*)this + 0x98) = side;
+    *(float*)((char*)this + 0x9c) = -(1.0f + c) * inv;
+    *(float*)((char*)this + 0xa0) = side;
 }
 
 // ---------------------------------------------------------------------------
