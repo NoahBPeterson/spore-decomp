@@ -514,40 +514,53 @@ void VertexDescriptor::Destroy(VertexDescriptor* pDesc)
 // @ 0x011f3070
 int rwg_D3D9FindBestDeclType(u32 type)
 {
-    switch (type) {
-    case 0:  case 0x11:
-        return 2;
-    case 1:
-        return 3;
-    case 2:  case 0x12: case 0x13: case 0x14:
-        break;
-    case 3:  case 4:  case 5:
-        return 4;
-    case 6:  case 7:  case 8:  case 9:  case 10:
-    case 0xb: case 0xc: case 0xd:
-        return 1;
-    case 0xe: case 0x16:
-        return 7;
-    case 0xf: case 0x17:
+    switch (type)
     {
-        const D3DCaps9* pCaps = DevCapsManager_GetD3DCAPS9();
-        if ((pCaps->mPS20Caps & 0x20) == 0)
-            return 3;
-        if (pCaps->mPixelShaderVersion > 0xfffe0200)
+    case 0:
+    case 0x11:
+        return 2;
+    case 2:
+    case 0x12:
+    case 0x13:
+    case 0x14:
+    {
+        const D3DCaps9* const pCaps = DevCapsManager_GetD3DCAPS9();
+        if ((pCaps->mPS20Caps & 0x80) && pCaps->mPixelShaderVersion >= 0xfffe0200)
+            return 0xe;
+        return 2;
+    }
+    case 3:
+    case 4:
+    case 5:
+        return 4;
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 0xa:
+    case 0xb:
+    case 0xc:
+    case 0xd:
+        return 1;
+    case 0xe:
+    case 0x16:
+        return 7;
+    case 0xf:
+    case 0x17:
+    {
+        const D3DCaps9* const pCaps = DevCapsManager_GetD3DCAPS9();
+        if ((pCaps->mPS20Caps & 0x20) && pCaps->mPixelShaderVersion >= 0xfffe0200)
             return 0xc;
         return 3;
     }
-    case 0x10: case 0x15:
+    case 1:
+        return 3;
+    case 0x10:
+    case 0x15:
         return 0;
     default:
-        return 0xffffffff;
+        return -1;
     }
-    const D3DCaps9* pCaps = DevCapsManager_GetD3DCAPS9();
-    if ((pCaps->mPS20Caps & 0x80) == 0)
-        return 2;
-    if (pCaps->mPixelShaderVersion < 0xfffe0200)
-        return 2;
-    return 0xe;
 }
 
 // ===========================================================================

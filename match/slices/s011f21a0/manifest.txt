@@ -4,3 +4,4 @@ slices/s011f21a0/s011f21a0.cpp  ?VertexDescriptor_CreateWrapper@@YA_NPAUVertexDe
 slices/s011f21a0/s011f21a0.cpp  ?ElementHashFunction@VertexDescriptor@@SAIEE@Z  011f2fd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s011f21a0/s011f21a0.cpp  ?GlobalState_D3D9SetActiveVertexDescriptor@@YIXPAUVertexDescriptor@@@Z  011f2bc0  /vc71 /O2 /MD /Gy /TP
 slices/s011f21a0/s011f21a0.cpp  ?AreEqual@VertexDescriptor@@SAHABU1@0@Z  011f2e70  /vc71 /O2 /MD /Gy /TP
+slices/s011f21a0/s011f21a0.cpp  ?rwg_D3D9FindBestDeclType@@YAHI@Z  011f3070  /vc71 /O2 /MD /Gy /EHsc /TP
