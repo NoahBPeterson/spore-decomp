@@ -3439,11 +3439,14 @@ struct cSPPlanetCameraMode {            // the planet camera controller's mode s
 };
 template <class T> static __forceinline const T& MinRef(T& a, const T& b) { return a < b ? a : b; }
 
+// A wheel step in percent, at most 100.
+static inline int ClampPercent(int percent) { return MinRef(percent, 100); }
+
 // @ 0x01020eb0
 void cSPPlanetCameraMode::FUN_01020eb0(int percent, int arg)
 {
-    FUN_0101aea0((float)MinRef(percent, 100) * DAT_013f9428);
-    int clamped = MinRef(percent, 100);
+    FUN_0101aea0((float)ClampPercent(percent) * DAT_013f9428);
+    int clamped = ClampPercent(percent);
     u8 timeFlag = ((cGameTimeManager*)FUN_00b3d380())->mCachedPauseState & 1;
     if (timeFlag) {
         if (mMode == 0 || mMode == 3 || mMode == 4) {
@@ -3451,7 +3454,8 @@ void cSPPlanetCameraMode::FUN_01020eb0(int percent, int arg)
             mMode = 2;
             mTargetHeight = mFarZoomHeight;
         }
-    } else if (mMode == 2) {
+    }
+    if (!timeFlag && mMode == 2) {
         f32 height = FUN_01017bb0();
         mMode = 0;
         mTargetHeight = height;
