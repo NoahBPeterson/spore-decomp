@@ -861,30 +861,6 @@ void** nSPCreatureAnim::AnimTree::FUN_009a4310(unsigned* key)
 }
 
 // ---------------------------------------------------------------------------
-// AnimTree::FUN_009a4390 - find-or-insert in the (owner,id)-keyed cache (tree B).
-// Returns the address of the node's bind-record payload slot.
-// @ 0x009a4390
-void** nSPCreatureAnim::AnimTree::FUN_009a4390(AnimKeyB* key)
-{
-    AnimNodeB* const head = (AnimNodeB*)&mAnchor;
-    AnimNodeB* lowerBound;
-    ((TreeBLowerBound*)this)->LowerBound(&lowerBound, key);
-    if ((lowerBound != head) && !KeyLessKeyNode(*key, lowerBound))
-        return &lowerBound->mpValue;
-
-    AnimValueB value;
-    value.mpOwner = key->mpOwner;
-    if (value.mpOwner != 0)
-        ((creature_static_data*)value.mpOwner)->AddRef();
-    value.mId = key->mId;
-    value.mpValue = 0;
-    InsertRetB result = FUN_009a3da0(lowerBound, &value, UniqueKeys());
-    if (value.mpOwner != 0)
-        ((creature_static_data*)value.mpOwner)->Release();
-    return &result.mpNode->mpValue;
-}
-
-// ---------------------------------------------------------------------------
 // nSPCreatureAnim::LoadAndCacheAnimationStaticData - resolve an animation by
 // file name / hash, create it on demand, stamp its serial and add it to the
 // hash-keyed cache; then run the cache-size trimmer.
@@ -996,3 +972,139 @@ int nSPCreatureAnim::FUN_009a4550(creature_static_data* data, animation_record* 
         result->Release();
     return (int)result;
 }
+
+// ---------------------------------------------------------------------------
+// 0x009a4390: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009a4390 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Object {
+    void AddRef();                  // 0x009b3450
+    void Release();                 // 0x009c26a0
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    operator Object*() const { return mpObject; }
+};
+struct MapKey {
+    ObjectPtr mFirst;
+    unsigned  mSecond;
+};
+struct Pair {
+    MapKey first;
+    int second;
+    Pair(const MapKey& a, const int& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;            // +0x10
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+// eastl::map<MapKey, int>
+struct Map {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static bool IsLess(const MapKey& a, const MapKey& b) { return a.mFirst < b.mFirst || (!(b.mFirst < a.mFirst) && a.mSecond < b.mSecond); }
+    static const MapKey& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const MapKey& key);
+    Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x009a3da0
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    int& operator[](const MapKey& key);
+};
+__declspec(noinline) Iterator Map::lower_bound(const MapKey& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+// The bodies of the insert functions are here, as in the original template: cl then knows what they do with the new value.
+__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+{
+    const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
+    ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    if (&pNodeNew->mValue)
+        new (&pNodeNew->mValue) Pair(value);
+    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return pNodeNew;
+}
+__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = IsLess(value.first, Key(pCurrent));
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return DoInsertValueImpl(pLowerBound, value, false);
+        pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (IsLess(Key(pLowerBound), value.first))
+        return DoInsertValueImpl(pParent, value, false);
+    return pLowerBound;
+}
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Node* const pNext = RBTreeIncrement(position.mpNode);
+        if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
+            if (position.mpNode->mpNodeRight)
+                return Iterator(DoInsertValueImpl(pNext, value, true));
+            return Iterator(DoInsertValueImpl(position.mpNode, value, false));
+        }
+        return Iterator(DoInsertValue(value));
+    }
+    if (mnSize && IsLess(Key(mAnchor.mpNodeRight), value.first))
+        return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
+    return Iterator(DoInsertValue(value));
+}
+
+// @ 0x009a4390
+int& Map::operator[](const MapKey& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair(key, int()));
+    return it->second;
+}
+}  // namespace port_009a4390
