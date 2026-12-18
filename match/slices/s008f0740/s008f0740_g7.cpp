@@ -246,71 +246,6 @@ void* Table_Layout_XHTML_EA::Table_Layout_XHTML_EA_dtor(unsigned char flags)
 	return self;
 }
 
-// @ 0x008f1210  Table_Layout_XHTML_EA::ResizeRows  (EASTL vector-like grow/compact of row slots)
-void* Table_Layout_XHTML_EA::ResizeRows(char* pos, u32 n, TableColumn* value)
-{
-	char* self = (char*)this;
-	u32 cap = (u32)((*(char**)(self + 8) - *(char**)(self + 4)) / 0x14);
-
-	if (n > cap)
-	{
-		u32 have = (u32)((*(char**)(self + 4) - *(char**)(self + 0)) / 0x14);
-		u32 grow = have * 2;
-		if (have == 0)
-			grow = 1;
-		u32 want = have + n;
-		if (want < grow)
-			want = grow;
-
-		char* mem;
-		if (want != 0)
-			mem = (char*)operator_new(want * 0x14, "EASTL", 0, 0,
-			                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-			                          0xd1);
-		else
-			mem = 0;
-
-		char* mid = FUN_00951bb0(*(char**)(self + 0), pos, mem);
-		FUN_008f0640(mid, n, pos, 0);
-		char* tail = FUN_00951bb0(pos, *(char**)(self + 4), mid + n * 0x14);
-
-		char* old = *(char**)(self + 0x00);
-		if (old != 0 && *(int*)(old - 4) != 0)
-			operator_delete(old);
-
-		*(char**)(self + 0x00) = mem;
-		*(char**)(self + 4) = tail;
-		*(char**)(self + 8) = mem + want * 0x14;
-	}
-	else if (n != 0)
-	{
-		TableColumn val = *value;
-
-		char* end = *(char**)(self + 4);
-		u32 have2 = (u32)((end - pos) / 0x14);
-
-		if (n < have2)
-		{
-			char* last = end - n * 0x14;
-			FUN_008f05f0(&val, last, end, end);
-			end = end + n * 0x14;
-			*(char**)(self + 4) = end;
-			FUN_00c50ad0(pos, last, end);
-			FUN_00f96e70(pos, pos + n * 0x14, &val);
-			return 0;
-		}
-
-		u32 extra = n - have2;
-		FUN_008f0640(end, extra, &val, pos);
-		*(char**)(self + 4) = *(char**)(self + 4) + extra * 0x14;
-		FUN_008f05f0(pos, pos, end, *(char**)(self + 4));
-		*(char**)(self + 4) = *(char**)(self + 4) + have2 * 0x14;
-		FUN_00f96e70(pos, end, &val);
-		return 0;
-	}
-	return 0;
-}
-
 // @ 0x008f13f0  Table_Layout_XHTML_EA::Sizing  (the Block::Layout box/sizing override)
 void Table_Layout_XHTML_EA::Sizing(StackingContext* ctx, StyleState* style)
 {
@@ -353,3 +288,88 @@ void Table_Layout_XHTML_EA::Sizing(StackingContext* ctx, StyleState* style)
 	}
 	StyleState_dtor(&local);
 }
+
+// ---------------------------------------------------------------------------
+// 0x008f1210: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_008f1210 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element { int mData[5]; };
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x008f1210
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_008f1210
