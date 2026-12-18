@@ -52,3 +52,4 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Vec16_Insert@@YIXPAUVec16@@HPADIPAX@Z  0070f6f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?assign@VecAsn@@QAEXPBUVecAsnRef@@0PBX@Z  007106d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ??0TailVec@@QAE@ABU0@@Z  00712760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?UnregisterArenaContents@MaterialManagerBig@@QAEXPAX@Z  00711b80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
