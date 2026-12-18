@@ -203,20 +203,21 @@ char* rw::core::stdc::ConvertIToA(uint value, char* buf, int base)
     }
     if (v == 0) {
         *buf = '0';
-        buf[1] = 0;
+        ++buf;
+        *buf = 0;
         return start;
     }
     if (base == 10) {
         if (v > 0) {
-            char* q = ConvertU32ToA(buf, v / base);
-            *q = (char)(v % base) + '0';
-            buf = q + 1;
+            buf = ConvertU32ToA(buf, v / base);
+            *buf = (char)(v % base) + '0';
+            ++buf;
         }
     } else {
         if ((uint)v > 0) {
-            char* q = ConvertU32ToBase(buf, (uint)v / base, base);
-            *q = (char)((uint)v % base) + '0';
-            buf = q + 1;
+            buf = ConvertU32ToBase(buf, (uint)v / base, base);
+            *buf = (char)((uint)v % base) + '0';
+            ++buf;
         }
     }
     *buf = 0;
