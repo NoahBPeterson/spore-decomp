@@ -367,7 +367,7 @@ static void ScaleBlock(float* p, int n, float s)
 {
     if ((int)p & 0xf) {
         p[0] *= s;
-        p[1] *= s;
+        const float s1 = p[1]; p[1] = s1 * s;
         n -= 2;
         p += 2;
     }
@@ -375,10 +375,22 @@ static void ScaleBlock(float* p, int n, float s)
         unsigned blocks = (unsigned)n >> 4;
         n -= blocks * 16;
         do {
-            p[0] *= s; p[1] *= s; p[2] *= s; p[3] *= s;
-            p[4] *= s; p[5] *= s; p[6] *= s; p[7] *= s;
-            p[8] *= s; p[9] *= s; p[10] *= s; p[11] *= s;
-            p[12] *= s; p[13] *= s; p[14] *= s; p[15] *= s;
+            p[0] *= s;
+            p[1] *= s;
+            p[2] *= s;
+            p[3] *= s;
+            p[4] *= s;
+            p[5] *= s;
+            p[6] *= s;
+            p[7] *= s;
+            p[8] *= s;
+            p[9] *= s;
+            p[10] *= s;
+            p[11] *= s;
+            p[12] *= s;
+            p[13] *= s;
+            p[14] *= s;
+            p[15] *= s;
             p += 16;
         } while (--blocks);
     }
