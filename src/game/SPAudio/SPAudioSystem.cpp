@@ -94,11 +94,11 @@ struct cListener_s00a3_af80 {  // defined in SPAudio/_at_00a30000.cpp
     bool Shutdown();  // 0x00a3bb60
 };
 namespace rw { namespace audio { namespace core {
-struct PlugInRegistry_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+struct PlugInRegistry_s0112_ce20 {  // defined in plugins/sndplayer1.cpp
     void RegisterBuiltInPlugIns();  // 0x0112dbd0
 }; } } }
 namespace rw { namespace audio { namespace core {
-struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp
     rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
 }; } } }
 int FUN_00a34e90();  // 0x00a34e90

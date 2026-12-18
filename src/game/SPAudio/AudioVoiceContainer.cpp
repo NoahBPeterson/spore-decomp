@@ -26,11 +26,11 @@ struct PHTable {  // defined in SPAudio/AudioSystem.cpp
 struct AudioSystem_s00a2_5c40 {  // defined in SPAudio/AudioSystem.cpp
     void Insert_26be0(void*, unsigned int const*, unsigned int);  // 0x00a26be0
 };
-struct AudioObject {  // defined in cmn/system.cpp.cpp
+struct AudioObject {  // defined in cmn/system.cpp
     void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
 };
 namespace rw { namespace audio { namespace core {
-struct Voice {  // defined in cmn/voice.cpp.cpp
+struct Voice {  // defined in cmn/voice.cpp
     void Release();  // 0x0112e950
 }; } } }
 

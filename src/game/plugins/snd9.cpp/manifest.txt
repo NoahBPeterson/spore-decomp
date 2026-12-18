@@ -1,2 +1,0 @@
-# source  symbol  va  flags
-../src/game/plugins/snd9.cpp.cpp  ?FUN_01138d40@core@audio@rw@@YGXM@Z  01138d40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

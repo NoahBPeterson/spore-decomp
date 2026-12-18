@@ -5,7 +5,7 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw {
 namespace audio {
 namespace core {
-struct System {  // defined in cmn/system.cpp.cpp
+struct System {  // defined in cmn/system.cpp
     void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
 }; } } }
 

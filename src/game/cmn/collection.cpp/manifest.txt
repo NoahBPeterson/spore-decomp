@@ -1,2 +1,0 @@
-# source  symbol  va  flags
-../src/game/cmn/collection.cpp.cpp  ?FUN_01133bd0@Collection@@QAE_NPAX@Z  01133bd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

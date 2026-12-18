@@ -29,7 +29,7 @@ extern "C" int strcmp(const char*, const char*);
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp.cpp
+struct System {  // defined in cmn/system.cpp
     void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
 }; } } }
 void NoOp();  // 0x00c2e4e0
