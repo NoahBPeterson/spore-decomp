@@ -780,27 +780,31 @@ void AsyncOp::Reset()
 // ---------------------------------------------------------------------------
 // AsyncOp read exec callback
 // ---------------------------------------------------------------------------
+struct FsManager
+{
+    char pad00[0xc];
+    u32 mMaxReadSize;   // +0x0c
+    __forceinline u32 GetMaxReadSize() const { return mMaxReadSize; }
+};
 // @ 0x011e8550
 int AsyncOpDoRead(AsyncOp* op)
 {
-    IoStream* stream = (IoStream*)op->mFileHandle;
-    stream->mpContext->mLeadPos = stream->mpIo->s1c(stream->mDriverKey, op->mValue, 0,
-                                                    stream->mpContext->mpDevice->mDriver,
-                                                    stream->mpContext->mDriverKey);
-    u32 want = stream->mpIo->s2c();
-    char* fs = (char*)GetFsManager();
-    if ((u32)op->mAmount < want)
-        want = (u32)op->mAmount;
-    if (*(u32*)(fs + 0xc) <= want)
-        want = *(u32*)(fs + 0xc);
-    u32 got = (u32)stream->mpIo->s14(stream->mDriverKey, op->mData, want,
-                                     stream->mpContext->mpDevice->mDriver,
-                                     stream->mpContext->mDriverKey);
+    void* const seekDriver = ((IoStream*)op->mFileHandle)->mpContext->mpDevice->mDriver;
+    ((IoStream*)op->mFileHandle)->mpContext->mLeadPos = ((IoStream*)op->mFileHandle)->mpIo->s1c(((IoStream*)op->mFileHandle)->mDriverKey, op->mValue, 0, seekDriver, ((IoStream*)op->mFileHandle)->mpContext->mDriverKey);
+    u32 size = ((IoStream*)op->mFileHandle)->mpIo->s2c();
+    const u32 limit = ((FsManager*)GetFsManager())->GetMaxReadSize();
+    const u32 amount = *(const u32*)&op->mAmount;
+    if (amount < size)
+        size = amount;
+    if (size >= limit)
+        size = limit;
+    void* const readDriver = ((IoStream*)op->mFileHandle)->mpContext->mpDevice->mDriver;
+    const u32 got = (u32)((IoStream*)op->mFileHandle)->mpIo->s14(((IoStream*)op->mFileHandle)->mDriverKey, op->mData, size, readDriver, ((IoStream*)op->mFileHandle)->mpContext->mDriverKey);
     op->mAmount -= got;
     op->mValue += got;
     op->mTotalBytes += got;
     op->mData = (char*)op->mData + got;
-    if (op->mAmount != 0 && got == want)
+    if (op->mAmount > 0 && got == size)
     {
         ((Device*)op->mDevice)->InsertOp(op);
         return 0;
