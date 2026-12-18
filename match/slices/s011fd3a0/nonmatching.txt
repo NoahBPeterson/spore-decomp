@@ -11,7 +11,6 @@
                 left in ecx at the generated-pointer call differs (see verdict note below)
                 helpers (jmp), cl 13.10 emits call+ret because FUN_011fd0c0/FUN_011fcf20 are
                 __fastcall here and the dirty branch is a full if/else
-011fd530  109  MemBlock::Init: complete; the two-result bool (`return true/return false`) folds
                 to setne al under /O2, and the tail-then-branch layout of the second
                 VirtualAlloc differs; see scratch_s011fd3a0_papercut.md
                 re-init of the free-list tail) keeps the original's arithmetic but cl hoists
