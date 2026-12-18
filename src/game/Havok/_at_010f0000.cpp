@@ -2617,6 +2617,7 @@ template <> void hkArray_s010f_add0<hkClass*>::insertAt(int index, const hkArray
 {
 	const int numToInsert = src.m_size;
 	const int newSize = m_size + numToInsert;
+	const int numToMove = m_size - index;
 	int capacity = m_capacityAndFlags & CAPACITY_MASK;
 	if (capacity < newSize)
 	{
@@ -2625,11 +2626,14 @@ template <> void hkArray_s010f_add0<hkClass*>::insertAt(int index, const hkArray
 			newCapacity = newSize;
 		hkArrayReserveExactly(this, newCapacity, (int)sizeof(hkClass*));
 	}
-	const int numToMove = m_size - index;
+	hkClass** from = m_data + index;
+	hkClass** to = m_data + index + numToInsert;
 	for (int i = numToMove - 1; i >= 0; i--)
-		m_data[index + numToInsert + i] = m_data[index + i];
+		to[i] = from[i];
+	hkClass* const* added = src.m_data;
+	hkClass** gap = m_data + index;
 	for (int i = numToInsert - 1; i >= 0; i--)
-		m_data[index + i] = src.m_data[i];
+		gap[i] = added[i];
 	m_size = newSize;
 }
 
