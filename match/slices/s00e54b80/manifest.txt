@@ -1,2 +1,3 @@
 # source  symbol  va  [cl flags]
 # (no byte-exact matches this slice)
+slices/s00e54b80/s00e54b80.cpp  ?UpdateShaderPosition@port_00e55080@@YAXXZ  00e55080  /O2 /MD /Gy /TP /arch:SSE /fp:fast
