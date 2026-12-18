@@ -1489,19 +1489,32 @@ hkEntity_s0108_8960* hkEntity_delete(hkEntity_s0108_8960* e)
     return (hkEntity_s0108_8960*)1;
 }
 
+template <typename A>
+static __forceinline void hkInitArray_01088d20(A& array)
+{
+    array.m_data = 0;
+    array.m_size = 0;
+    array.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
+}
+static __forceinline void hkInitMaterial_01088d20(hkMaterial_s0108_8960& material)
+{
+    material.m_friction = 0.5f;
+    material.m_restitution = 0.4f;
+}
+
 // @ 0x01088d20
 hkEntity_s0108_8960::hkEntity_s0108_8960(const hkShape_s0108_8960* shape)
 : hkWorldObject_s0108_8960(shape, 1 /* BROAD_PHASE_ENTITY */)
 {
-    m_material.m_friction = 0.5f;                 // 0x3f000000
-    m_material.m_restitution = 0.4f;              // 0x3ecccccd
-    m_constraintsMaster.m_data = 0; m_constraintsMaster.m_size = 0; m_constraintsMaster.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_constraintsSlave.m_data = 0;  m_constraintsSlave.m_size = 0;  m_constraintsSlave.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_constraintRuntime.m_data = 0; m_constraintRuntime.m_size = 0; m_constraintRuntime.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_collisionListeners.m_data = 0; m_collisionListeners.m_size = 0; m_collisionListeners.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_activationListeners.m_data = 0; m_activationListeners.m_size = 0; m_activationListeners.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_entityListeners.m_data = 0; m_entityListeners.m_size = 0; m_entityListeners.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_actions.m_data = 0; m_actions.m_size = 0; m_actions.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
+    m_material.m_friction = 0.5f;
+    m_material.m_restitution = 0.4f;
+    hkInitArray_01088d20(m_constraintsMaster);
+    hkInitArray_01088d20(m_constraintsSlave);
+    hkInitArray_01088d20(m_constraintRuntime);
+    hkInitArray_01088d20(m_collisionListeners);
+    hkInitArray_01088d20(m_activationListeners);
+    hkInitArray_01088d20(m_entityListeners);
+    hkInitArray_01088d20(m_actions);
     m_simulationIsland = 0;
     m_deactivator = 0;
     m_storageIndex = 0xffff;
