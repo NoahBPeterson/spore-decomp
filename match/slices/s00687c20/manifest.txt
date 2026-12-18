@@ -12,3 +12,4 @@ slices/s00687c20/s00687c20.cpp  ?PostNewMessage6bbc90@@YAXPAX@Z  00688d50  /O2 /
 slices/s00687c20/s00687c20.cpp  ?CloneBigPair@@YGPAUBigPair@@ABUPairUW@@@Z  006887c0  /O2 /MD /Gy /TP /EHsc /GS-
 slices/s00687c20/s00687c20.cpp  ??0PairUW@@QAE@ABU0@@Z  00688700  /O2 /MD /Gy /TP /EHsc /GS-
 slices/s00687c20/s00687c20.cpp  ?PairDestroy@@YIXPAUPairUW@@@Z  006886e0  /O2 /MD /Gy /TP /EHsc /GS-
+slices/s00687c20/s00687c20.cpp  ??AMap@port_00688ad0@@QAEAAUWideString@1@ABI@Z  00688ad0  /O2 /MD /Gy /EHsc /TP /GS-
