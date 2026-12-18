@@ -174,7 +174,7 @@ int  ConvertfToA(char* out, double value, unsigned int decimals);      // 0x011e
 void ConvertfToALow(char* out, double value, unsigned int decimals);  // 0x011e9090
 void ConvertfToAHigh(char* out, double value, unsigned int decimals); // 0x011e9100
 void ConvertIToA(int value, char* out, int base);    // 0x011ed0f0
-char* ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e91a0
+void ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e91a0
 unsigned short* __cdecl BuildWideString(unsigned short* out, const char* src);   // 0x011ed270
 
 
@@ -696,7 +696,7 @@ void ConvertfToAHigh(char* out, double value, unsigned int decimals)
 }
 
 // @ 0x011e9170
-static char* TrimZeros(char* p)
+static __declspec(noinline) char* TrimZeros(char* p)
 {
     while (p[-1] == '0')
     {
@@ -711,30 +711,46 @@ static char* TrimZeros(char* p)
     return p;
 }
 
-// @ 0x011e91a0
-char* ConvertGtoA(char* out, double value, int width, char upper)
+// The same trimming as TrimZeros; the original expands this call inline and keeps the other one.
+static __forceinline char* TrimZerosInline(char* p)
 {
-    int ex;
-    double mantissa;
-    ConvertDtoA(value, &mantissa, &ex);
-    if (ex >= -4 && ex < width)
+    while (p[-1] == '0')
     {
-        ConvertfToA(out, value, width);
-        TrimZeros(out + StringLength(out));
-        return out;
+        --p;
+        *p = 0;
     }
-    char* p = out + StringLength(out);
-    TrimZeros(p);
-    *p++ = upper ? 'E' : 'e';
-    if (ex == 999)
+    if (p[-1] == '.')
     {
-        p[0] = '?';
-        p[1] = '?';
-        p[2] = 0;
-        return p;
+        --p;
+        *p = 0;
     }
-    ConvertIToA(ex, p, 10);
     return p;
+}
+// @ 0x011e91a0
+void ConvertGtoA(char* out, double value, int width, char upper)
+{
+    int exp10;
+    double mantissa;
+    ConvertDtoA(value, &mantissa, &exp10);
+    if (exp10 >= -4 && exp10 < width)
+    {
+        TrimZeros((char*)(size_t)ConvertfToA(out, value, width));
+        return;
+    }
+    char* p = TrimZerosInline((char*)(size_t)ConvertfToA(out, mantissa, width));
+    if (upper)
+        *p++ = 'E';
+    else
+        *p++ = 'e';
+    if (exp10 == 999)
+    {
+        *p = '?';
+        ++p;
+        *p = '?';
+        p[1] = 0;
+        return;
+    }
+    ConvertIToA(exp10, p, 10);
 }
 
 // ---------------------------------------------------------------------------

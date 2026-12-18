@@ -23,3 +23,4 @@ slices/s011e8640/s011e8640.cpp  ?EmitStrPadded@@YAPADPADPBXHPAIPAHD@Z  011e9400 
 slices/s011e8640/s011e8640.cpp  ?ConvertDtoA@@YAXNPANPAH@Z  011e8c90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e8640/s011e8640.cpp  ?ConvertfToALow@@YAXPADNI@Z  011e9090  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e8640/s011e8640.cpp  ?ConvertfToAHigh@@YAXPADNI@Z  011e9100  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011e8640/s011e8640.cpp  ?ConvertGtoA@@YAXPADNHD@Z  011e91a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
