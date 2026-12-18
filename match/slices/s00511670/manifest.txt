@@ -17,3 +17,4 @@ slices/s00511670/s00511670.cpp  ??$promote_heap@PAPBUObj@@HPBU1@UExtentCompare@@
 slices/s00511670/s00511670.cpp  ??0Owner@@QAE@XZ  005122c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00511670/s00511670.cpp  ??1Owner@@QAE@XZ  00512330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00511670/s00511670.cpp  ?Clear@Owner@@QAEXXZ  005123b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00511670/s00511670.cpp  ??$uninitialized_copy_ptr@PAIPAIPAI@eastl@@YAPAIPAI00@Z  00511f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

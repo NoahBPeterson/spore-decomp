@@ -2692,22 +2692,16 @@ namespace SP {
 void SettingCommand::Execute(cArguments* pArgs)
 {
     const char* const* mainArgs = pArgs->MainArguments(1);
-    unsigned int setting = mpParser->GetUInt((void*)mainArgs[0]);
-    ConfigStateView* st = mpState;
-    st->mCurrentOptionSetting = setting;
-    cOption* pOption = (cOption*)st->mOptionsBegin + st->mCurrentOptionID;
+    mpState->mCurrentOptionSetting = mpParser->GetUInt((void*)mainArgs[0]);
+    cOption* pOption = (cOption*)mpState->mOptionsBegin + mpState->mCurrentOptionID;
     PropFixVec& propSettings = *(PropFixVec*)&pOption->mPropertySettings;
-    MapFixVec& extSettings = *(MapFixVec*)&pOption->mExternalSettings;
-    unsigned int size = propSettings.size();
-    if (size <= st->mCurrentOptionSetting) {
-        propSettings.resize((size_t)st->mCurrentOptionSetting + 1);
-        extSettings.resize((size_t)st->mCurrentOptionSetting + 1);
+    if (propSettings.size() <= mpState->mCurrentOptionSetting) {
+        propSettings.resize((size_t)mpState->mCurrentOptionSetting + 1);
+        ((MapFixVec*)&pOption->mExternalSettings)->resize((size_t)mpState->mCurrentOptionSetting + 1);
     }
-    RefPtr<PropList>* pSlot = propSettings.mpBegin + st->mCurrentOptionSetting;
-    if (pSlot->mpObject == 0) {
-        PropList* pList = new ("App", 0, 0, 0, 0) PropList();
-        *pSlot = pList;
-    }
+    PropList* pList = propSettings.mpBegin[mpState->mCurrentOptionSetting].mpObject;
+    if (pList == 0)
+        propSettings.mpBegin[mpState->mCurrentOptionSetting] = new ("App", 0, 0, 0, 0) PropList();
 }
 }  // namespace SP
 

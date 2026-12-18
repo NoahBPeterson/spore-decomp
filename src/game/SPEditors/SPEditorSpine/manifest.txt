@@ -33,3 +33,5 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CalcVertebraPhysicsBoundingBox@cSPEditorSpine_s005c_dd00@SP@@QAEXMPAEPAM@Z  005ce680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ??4E20Vector@SP@@QAEAAU01@ABU01@@Z  005d12c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1e70@cSpine76@SP@@QAEXXZ  005d1e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1ba0@cSpine76@SP@@QAEXXZ  005d1ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1d40@cSpine76@SP@@QAEXXZ  005d1d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

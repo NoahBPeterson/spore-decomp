@@ -447,13 +447,11 @@ bool __stdcall FUN_00663b80(int a, int b)
     if (!a || !b) return false;
     int x = *(int*)(a + 0xc4);
     int y = *(int*)(b + 0xc4);
-    if (x != y) return x < y;
-    const wchar_t* sa = *(const wchar_t**)(a + 0x18);
-    const wchar_t* sb = *(const wchar_t**)(b + 0x18);
-    if (sa && sb) {
-        if (_wcsicmp(sa, sb) < 0) return true;
+    if (x == y) {
+        return (*(const wchar_t**)(a + 0x18) && *(const wchar_t**)(b + 0x18) &&
+                _wcsicmp(*(const wchar_t**)(a + 0x18), *(const wchar_t**)(b + 0x18)) < 0) ? 1 : 0;
     }
-    return false;
+    return x < y;
 }
 
 

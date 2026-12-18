@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00663b80 48 category comparator - complete, only branch encoding differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 eax]
 00664960  32   eastl::promote_heap<AutoRefCount,AlphabeticalFeedSort>; comparator inlining/register order differs; equiv: FAIL (5/5 valid inputs mismatched)

@@ -1,11 +1,9 @@
 # va  diff-bytes  reason
 00572cf0 416 EditorGroundSampler: normalize done fully in x87 (orig x87 sqrt + SSE scale), creature-path layout differs
 00573520 16 ShowBlockAbilities: one bbox-center add has swapped operands (max.x+min.x)
-00573a10 11 GetSelectableBlock: rollover-handle null path laid out inverted
 00573a60 212 IsMousedOverModel: xmm register assignment in dir normalize and shared return-true block differ (frame/stack layout matches)
 00574110 8 CreateEffects: begin-pointer load for mbActive store scheduled after (orig before) the size store
 00574b40 202 ScoreCreatureForZCorp: frame 0x30 vs 0x2c (inlined property-float helper locals not packed like original); bbox max-extent scheduling differs
-00574f30 30 UpdateModelSounds: original loads vptr before pushing args for GetPropertyList/GetProperty vcalls (scheduling only)
 00576c50 905 Shutdown: register allocation differs (ours keeps constant 1 in ebp; original spills ebx around owner-free calls); same calls/order
 00579a20 55 complete mask compare; cl schedules the 4 loads/stores differently (no esi temp)
 00579e20 1769 complete member release cascade; macro-expanded helpers differ in reg alloc/ordering from original  ; difftest WEAK (--repairs 64: 904 valid of 2000, no mismatch, coverage 55.8%; mapped the cEditorResource/PaintSystem/cContentValidationSummarizer vtables) AutoRefCount (#995): this source was written against the old trivial EA::AutoRefCount (a bare pointer); with the retail class (AddRef in its constructors, Release in its destructor) it now emits Release calls and unwind states retail does not have here, so rewrite it with the real class's lifetimes.
@@ -22,5 +20,4 @@
 0058a5a0 465 complete; extra spill of undo entry (frame 0x50 vs 0x4c), ebx/edi allocation; difftest WEAK (5% coverage: random editor state rarely gets past FUN_00576140 and the undo-list callees)
 0058d430 46 complete (all 9 subcommands); not exact: frame 0x94 vs 0xc4, self-Release tail merging, timing Output tail duplication
 00591fa0 4918 complete (all 35 message cases); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; frame 0x37c vs 0x360 shifts every stack offset, float op order in bbox/plane math
-00585c10 8 other: complete; same calls and stores, one reference-count release differs: retail emits dec eax / cmp eax,ebx and stores the 1 before the virtual call, ours sub eax,1 with flags reused and the store after
 00583900 150 schedule: complete; 21 bytes smaller: the box shrink and midpoint float expressions are scheduled differently (same arithmetic), the box copy lands 4 bytes lower in the frame

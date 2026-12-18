@@ -1,0 +1,1 @@
+slices/s00804921/s00804921.cpp  ?SetSequence@cSPUIFrameSequencer@@QAE_NPAUIFrameSet@@@Z  00804920  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast
