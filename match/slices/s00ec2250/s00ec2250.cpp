@@ -352,6 +352,22 @@ void FUN_00ec2f10(void* c, int a2, int a3, int a4, int a5, PickupTimer* t)
 }
 
 // ---------------------------------------------------------------- 0x00ec2f30
+// eastl::vector of objects, filled by 0x00f40d00.
+struct ObjectVector_s00ec_2f30 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int mAllocator[2];                                   // not initialised
+    ObjectVector_s00ec_2f30() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ObjectVector_s00ec_2f30() { VectorDtor(this); }
+};
+static __forceinline float DistanceSquared_s00ec_2f30(const Vec3& a, const Vec3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
 // @ 0x00ec2f30
 void* FUN_00ec2f30(void* c)
 {
@@ -375,41 +391,31 @@ void* FUN_00ec2f30(void* c)
         return 0;
     }
 
-    void* vec[3];
-    vec[0] = 0;
-    vec[1] = 0;
-    vec[2] = 0;
-    FUN_00f40d00(*(void**)(g_16c7aa4 + 0x74), id, (int*)vec);
-    if (vec[0] == vec[1]) {
-        VectorDtor(vec);
+    ObjectVector_s00ec_2f30 objects;
+    FUN_00f40d00(*(void**)(g_16c7aa4 + 0x74), id, (int*)&objects);
+    if (objects.mpBegin == objects.mpEnd)
         return 0;
-    }
-    const Vec3* cp = LocoPosition((char*)c + 0xc0);
-    Vec3 p;
-    p.x = cp->x;
-    p.y = cp->y;
-    p.z = cp->z;
-    int count = (int)((int*)vec[1] - (int*)vec[0]);
+    const Vec3& source = *LocoPosition((char*)c + 0xc0);
+    Vec3 position;
+    position.x = source.x;
+    position.y = source.y;
+    position.z = source.z;
     void* best = 0;
-    float bestD = kFLTMax;
-    for (int i = 0; i < count; i++) {
-        void* obj = ((void**)vec[0])[i];
-        if (obj == 0)
+    float bestDistance = kFLTMax;
+    const int count = (int)(objects.mpEnd - objects.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        void* object = objects.mpBegin[i];
+        if (object == 0)
             continue;
-        void* q = (void*)((int(__thiscall*)(void*, int))VFN(obj, 0xc))(obj, 0x1186577);
-        if (q == 0)
+        void* candidate = (void*)((int(__thiscall*)(void*, int))VFN(object, 0xc))(object, 0x1186577);
+        if (candidate == 0)
             continue;
-        const Vec3* wp = LocoPosition(q);
-        float dx = wp->x - p.x;
-        float dy = wp->y - p.y;
-        float dz = wp->z - p.z;
-        float d = dz * dz + dy * dy + dx * dx;
-        if (d < bestD) {
-            best = q;
-            bestD = d;
+        const float distance = DistanceSquared_s00ec_2f30(*LocoPosition(candidate), position);
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = candidate;
         }
     }
-    VectorDtor(vec);
     return best;
 }
 
