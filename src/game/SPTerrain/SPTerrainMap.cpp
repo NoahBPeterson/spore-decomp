@@ -2332,34 +2332,30 @@ void VecAI::Insert(Elem12* pos, unsigned int n, const Elem12* pvalue)
     InsertElems_00f8f6d0((InsertVec_00f8f6d0*)this, (InsertElem_00f8f6d0*)pos, n, *(const InsertElem_00f8f6d0*)pvalue);
 }
 
+static __forceinline float* CopyFloats_00f8f8a0(const float* first, const float* last, float* dest)
+{
+    return (float*)eastl_fill(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+
 // @ 0x00f8f8a0
 VecFAssign* VecFAssign::Assign(VecFAssign* other)
 {
-    if (other == this)
-        return this;
-    float* srcBeg = other->mpBegin;
-    float* dstBeg = mpBegin;
-    float* srcEnd = other->mpEnd;
-    unsigned int n = static_cast<unsigned int>(srcEnd - srcBeg);
-    if (static_cast<unsigned int>(mpCap - dstBeg) < n) {
-        float* p = static_cast<float*>(Grow(static_cast<int>(n), srcBeg, srcEnd));
-        if (mpBegin != 0)
-            operator delete[](mpBegin);
-        mpBegin = p;
-        mpCap = p + n;
-        mpEnd = p + n;
-        return this;
-    }
-    unsigned int used = static_cast<unsigned int>(mpEnd - dstBeg);
-    if (used < n) {
-        eastl_fill(dstBeg, srcBeg, static_cast<int>(used * sizeof(float)));
-        float* extra = other->mpBegin + used;
-        eastl_fill(mpEnd, extra, static_cast<int>((other->mpEnd - extra) * sizeof(float)));
+    if (other != this) {
+        const unsigned int n = static_cast<unsigned int>(other->mpEnd - other->mpBegin);
+        if (n > static_cast<unsigned int>(mpCap - mpBegin)) {
+            float* const pNew = static_cast<float*>(Grow(static_cast<int>(n), other->mpBegin, other->mpEnd));
+            if (mpBegin)
+                operator delete[](mpBegin);
+            mpBegin = pNew;
+            mpCap = mpBegin + n;
+        } else if (n > static_cast<unsigned int>(mpEnd - mpBegin)) {
+            CopyFloats_00f8f8a0(other->mpBegin, other->mpBegin + (mpEnd - mpBegin), mpBegin);
+            CopyFloats_00f8f8a0(other->mpBegin + (mpEnd - mpBegin), other->mpEnd, mpEnd);
+        } else {
+            CopyFloats_00f8f8a0(other->mpBegin, other->mpEnd, mpBegin);
+        }
         mpEnd = mpBegin + n;
-        return this;
     }
-    eastl_fill(dstBeg, srcBeg, static_cast<int>(n * sizeof(float)));
-    mpEnd = mpBegin + n;
     return this;
 }
 
