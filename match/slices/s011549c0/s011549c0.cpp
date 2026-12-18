@@ -717,13 +717,14 @@ void ResonanceCore::Setup(f32 param)
 // 0x011557a0 -- resonance-filter activation / retune (the function between the two
 // slice callers).
 // ---------------------------------------------------------------------------------------
+struct RampState { void FUN_011633e0(); };   // 0x011633e0 cMixRamp::ResetState (this in ecx)
 // @ 0x011557a0
 int FUN_011557a0(void* self_, Mixer* mixer)
 {
     u8* self = (u8*)self_;
     if (*(f32*)(self + 0x28) >= kTwenty || kOne >= *(f32*)(self + 0x30)) {
         if (*(u32*)(self + 0xB8) == 1) {
-            FUN_011633e0(self + 0x50);
+            ((RampState*)(self + 0x50))->FUN_011633e0();
             *(u32*)(self + 0xB8) = 0;
         }
         *(f32*)(self + 0xA0) = *(f32*)(self + 0x28);
