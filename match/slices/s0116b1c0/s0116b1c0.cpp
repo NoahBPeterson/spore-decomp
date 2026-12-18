@@ -408,51 +408,60 @@ void Reader_Init_116b920(Reader* r, Patch* p)
 // ===========================================================================
 // 0x0116b9d0  reader pull (short-block variant)
 // ===========================================================================
+// A pair of history samples, copied by value.
+struct SamplePair
+{
+    float first;
+    float second;
+};
+struct SamplePairSource { SamplePair Get(); };           // 0x11761d0  ret 4
 // @ 0x0116b9d0
 int Reader_Pull_116b9d0(Reader* r, int n, int format, int* buf)
 {
     int total = 0;
-    int flag  = 0;
-    if (r->f34 != 0) {
+    int* out = buf;
+    int isPair = 0;
+    if (r->f34 != 0)
+    {
         F_0113f8f0(r->f30, r->f38, r->f34);
         r->f34 = 0;
     }
-    if (n < 1)
-        return total;
-    for (;;) {
-        int scratch[4];
-        int got = ((Bus*)r->f1c)->ReadB(scratch, n);
+    while (n > 0)
+    {
+        const int got = ((Bus*)r->f1c)->ReadB(&out, n);
         r->f28 += got;
         r->f34 += got;
-        buf   += got;
+        out += got;
         total += got;
-        if (got >= n) {
-            n -= got;
-        } else {
+        if (got < n)
+        {
             n -= got;
             int avail;
-            short* s = (short*)F_0113f780(r->f30, r->f38, &r->f24, &avail);
-            r->f20 = (int)s;
-            if (s == 0) {
+            r->f20 = F_0113f780(r->f30, r->f38, &r->f24, &avail);
+            if (r->f20 == 0)
+            {
                 if (n > 0 && r->f34 != 0)
-                    SNDMEMI_alloc(buf, n * 4);
-                return total;
+                    SNDMEMI_alloc(out, n * 4);
+                break;
             }
             if (r->f2c <= 1)
-                flag = 1;
-            if (flag != 0) {
-                float f[2];
-                f[0] = (float)(int)s[0];
-                f[1] = (float)(int)s[1];
-                ((Bus*)r->f1c)->PutF(f);
+                isPair = 1;
+            if (isPair != 0)
+            {
+                const short* const source = (const short*)r->f20;
+                SamplePair pair;
+                pair.first = (float)source[0];
+                pair.second = (float)source[1];
+                ((Bus*)r->f1c)->PutF(&pair);
                 r->f20 += 4;
             }
             r->f28 = 0;
             ((Bus*)r->f1c)->Write(r->f20, r->f24 * 4, r->f24);
         }
-        if (n < 1)
-            return total;
+        else
+            n -= got;
     }
+    return total;
 }
 
 // ===========================================================================
