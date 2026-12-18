@@ -143,8 +143,10 @@ void hkThreadMemory::setStackArea(void* p, int n)
 // @ 0x0107d7e0
 hkThreadMemory::hkThreadMemory(hkMemory* memory, int stackSize)
 {
-    mpVtbl = (void*)g_149c848;
-    mnRefCount = 1;
+    void*& vtbl = *(void**)&mpVtbl;
+    vtbl = (void*)g_149c848;
+    int& refCount = *(int*)&mnRefCount;
+    refCount = 1;
     mStackBase = 0;
     mStackAlloc = 0;
     mStackCurrent = -1;
@@ -163,8 +165,9 @@ hkThreadMemory::hkThreadMemory(hkMemory* memory, int stackSize)
         mClassForSize[s] = (signed char)cls;
         mClassMax[cls] = s;
     }
+    int s = 0x400;
     int* extra = mExtra;
-    for (int s = 0x400; s < 0x2400; s += 0x400) {
+    for (; s < 0x2400; s += 0x400) {
         int cls = hkSizeToClass(s);
         *extra++ = cls;
         mClassMax[cls] = s;
