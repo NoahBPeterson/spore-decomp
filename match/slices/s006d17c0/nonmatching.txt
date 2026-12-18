@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
-006d1d80 680  bake evaluator (uv4x8/colour3f/pos3f, core FUN_006c3b90, dot tail res[0]/res[2]); flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast; /O2 frame + scheduling differ; equiv PASS (166 valid inputs, 100% coverage, seed 3)
+006d1d80 4  schedule: after the loop, retail loads weightStream's buffer before boneStream's and cl loads them the other way round; everything else is the same. The same template is byte-exact for the other bone and weight formats, and so are Cylinder and Disc for this one. The order does not follow the source of Planar::Map, the other functions in the file or /arch:SSE2. c2force-equivalent with one order. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 006d2080 626  bake evaluator (uv2x16/colour3f/pos3f, core FUN_006c3b90, dot tail res[0]/res[2]); flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast; /O2 frame + scheduling differ; equiv PASS (198 valid inputs, 100% coverage, seed 3)
 006d2350 680  bake evaluator (uv4x16/colour3f/pos3f, core FUN_006c3b90, dot tail res[0]/res[2]); flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast; /O2 frame + scheduling differ; equiv PASS (164 valid inputs, 100% coverage, seed 3)
