@@ -513,14 +513,28 @@ void hkBoxMotion::setMassInv(float mInv)
     m_inertiaAndMassInv.w = mInv;
 }
 
+static __forceinline void hkScaleZW(hkVector4_s0109_8200& v, float s, const hkVector4_s0109_8200& a)
+{
+    v.z = s * a.z;
+    v.w = s * a.w;
+}
+
+static __forceinline void hkAddScaled4(hkVector4_s0109_8200& v, float s, const hkVector4_s0109_8200& a)
+{
+    v.x = s * a.x + v.x;
+    v.y = s * a.y + v.y;
+    v.z = s * a.z + v.z;
+    v.w = s * a.w + v.w;
+}
+
 // @ 0x01098430
 void hkBoxMotion::applyForce(float deltaTime, const hkVector4_s0109_8200& force)
 {
-    float mInv = m_massInv;
-    m_linearVelocity.x = mInv * (deltaTime * force.x) + m_linearVelocity.x;
-    m_linearVelocity.y = mInv * (deltaTime * force.y) + m_linearVelocity.y;
-    m_linearVelocity.z = (deltaTime * force.z) * mInv + m_linearVelocity.z;
-    m_linearVelocity.w = (deltaTime * force.w) * mInv + m_linearVelocity.w;
+    __declspec(align(16)) hkVector4_s0109_8200 d;
+    d.x = deltaTime * force.x;
+    d.y = deltaTime * force.y;
+    hkScaleZW(d, deltaTime, force);
+    hkAddScaled4(m_linearVelocity, m_massInv, d);
 }
 
 // @ 0x010984c0
