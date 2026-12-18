@@ -1825,9 +1825,12 @@ void SP::cSPCreatureCitizen::SetGraspedEffectOffsets(nSPCreatureAnim::creature_b
     }
     float f1 = GF((char*)this + 0x124);
     nSPCreatureAnim::creature_effect* pEffect = param_3;
-    pEffect->local_pos.x = GF((char*)param_2 + 0x330) * f1;
-    pEffect->local_pos.y = GF((char*)param_2 + 0x334) * f1;
-    pEffect->local_pos.z = GF((char*)param_2 + 0x338) * f1;
+    float x = f1 * GF((char*)param_2 + 0x330);
+    float y = f1 * GF((char*)param_2 + 0x334);
+    float z = f1 * GF((char*)param_2 + 0x338);
+    pEffect->local_pos.x = x;
+    pEffect->local_pos.y = y;
+    pEffect->local_pos.z = z;
 }
 
 // @ 0x00c22530

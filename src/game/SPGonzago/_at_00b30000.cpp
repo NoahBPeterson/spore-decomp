@@ -2612,16 +2612,26 @@ void cSpatialProxy::ApplyLinearImpulse(float* v)
 {
     float s = GetInverseMass();
     if (s > 1.5258789e-05f) {
-        if (mState == 0) {
-            mVelocity.x = mVelocity.x + v[0] * s;
-            mVelocity.y = v[1] * s + mVelocity.y;
-            mVelocity.z = v[2] * s + mVelocity.z;
+        switch (mState) {
+        case 0: {
+            float x = v[0] * s, y = v[1] * s, z = v[2] * s;
+            float vx = mVelocity.x + x;
+            y += mVelocity.y;
+            z += mVelocity.z;
+            mVelocity.x = vx;
+            mVelocity.y = y;
+            mVelocity.z = z;
             mVelocityChanged = true;
-        } else if (mState == 1) {
-            mVelocity.x = v[0] * s + mVelocity.x;
-            mVelocity.y = mVelocity.y + v[1] * s;
-            mVelocity.z = mVelocity.z + v[2] * s;
+            break;
+        }
+        case 1: {
+            float x = v[0] * s, y = v[1] * s, z = v[2] * s;
+            mVelocity.x = x + mVelocity.x;
+            mVelocity.y = mVelocity.y + y;
+            mVelocity.z = mVelocity.z + z;
             mVelocityChanged = true;
+            break;
+        }
         }
     }
 }

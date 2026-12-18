@@ -13699,10 +13699,15 @@ cHealOther* cHealOther::Assign(const cHealOther* other)
             return this;
         }
     }
-    if (TagIsNegative(mTag))
-        mData.Copy(&other->mData);
-    else
-        mData = other->mData;
+    if (!argNeg) {
+        if (TagIsNegative(mTag)) {
+            cHealOtherData_s00db_a2f0* data = &mData;
+            if (data)
+                data->Copy(&other->mData);
+        } else {
+            mData = other->mData;
+        }
+    }
     mTag = other->mTag;
     return this;
 }

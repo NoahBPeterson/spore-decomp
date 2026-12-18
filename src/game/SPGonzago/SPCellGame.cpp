@@ -6294,8 +6294,10 @@ int FUN_00e679e0(CellKey key)
 {
   char* base = (char*)gspCellGame;
   char out[4];
-  int local = key.a;
+  int id = key.a;
+  int local = id;
   void* it = ((MapTree*)(base + 0x70))->Find(out, &local);
+  local = id;
   if (*(int*)it != (int)(base + 0x74)) {
     return ((RbTree_s00e6_7890*)(base + 0x70))->Insert(&local);
   }
