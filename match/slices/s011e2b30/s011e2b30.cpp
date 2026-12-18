@@ -521,14 +521,10 @@ ArenaIterator::ArenaIterator()
 // @ 0x011e3300  rw::core::arena::Arena::AddObject
 unsigned int Arena::AddObject(unsigned int nType, unsigned int nSize, unsigned int nAlign)
 {
-    unsigned int* pNumUsed = &mnNumUsed;
-    ArenaDictEntry* pFreeEntry = &mpDict[mnNumUsed];
-    ArenaDictEntry* pUsedEntry = &mpDict[mnUsed];
-
     ArenaDictState state;
-    state.mpNumUsed = pNumUsed;
-    state.mpFreeEntry = pFreeEntry;
-    state.mpUsedEntry = pUsedEntry;
+    state.mpFreeEntry = &mpDict[mnNumUsed];
+    state.mpNumUsed = &mnNumUsed;
+    state.mpUsedEntry = &mpDict[mnUsed];
     AddResourceToArena<Adder>(nType, nAlign, nSize, &state);
     return state.mnResult;
 }
