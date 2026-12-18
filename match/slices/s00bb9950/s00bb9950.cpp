@@ -545,9 +545,6 @@ String16* cStarRecord::EnsureName()
     return &mName;
 }
 
-// ===========================================================================
-// @ 0x00bb9e00
-// ===========================================================================
 struct TsPropValue {
     uint8_t  pad00[0x12];
     uint16_t mType;                     // +0x12
@@ -560,33 +557,45 @@ struct TsProp {                         // property object: AddRef/Release in sl
     virtual void pad18();  virtual void pad1c();  virtual void pad20();
     virtual bool GetValue(uint32_t hash, TsPropValue** outPtr);
 };
+struct TsPropRef {                      // the reference-counted list pointer
+    TsProp* mpObject;
+    TsPropRef() : mpObject(0) {}
+    ~TsPropRef() { if (mpObject) mpObject->Release(); }
+    TsProp** AsOutput()
+    {
+        if (mpObject) {
+            TsProp* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    void Reset() { AsOutput(); }
+};
+inline bool GetScriptProperty(const TsPropRef& list, uint32_t hash, uint32_t& value)
+{
+    TsPropValue* prop;
+    if (list.mpObject && list.mpObject->GetValue(hash, &prop) && prop->mType == 0xa) {
+        value = *prop->GetUInt();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00bb9e00
 uint32_t StarRecord_GetTerrainScript(uint32_t key)
 {
-    TsProp* holder = 0;
-    TsPropValue* prop;                  // retail returns it as is when the read or the type check fails
-    IPropertyManager* pm = (IPropertyManager*)SP_PropertyManager();
-    if (holder != 0) {
-        TsProp* old = holder;
-        holder = 0;
-        old->Release();
+    uint32_t script;                    // left unset when the property is missing, as in retail
+    TsPropRef list;
+    IPropertyManager* const pm = (IPropertyManager*)SP_PropertyManager();
+    list.Reset();
+    if (pm->GetProperty(key, 0xe38475d9, &list.mpObject)) {
+        const uint32_t hash = FNV1_String16(L"terrainScript", 0x811c9dc5, 1);
+        TsPropValue* prop;
+        if (list.mpObject && list.mpObject->GetValue(hash, &prop) && prop->mType == 0xa)
+            script = *prop->GetUInt();
     }
-    uint32_t result;
-    if (pm->GetProperty(key, 0xe38475d9, &holder)) {
-        uint32_t hash = FNV1_String16(L"terrainScript", 0x811c9dc5, 1);
-        if (holder != 0) {
-            if (holder->GetValue(hash, &prop) && prop->mType == 0xa)
-                result = *prop->GetUInt();
-            else
-                result = (uint32_t)prop;
-        } else {
-            result = (uint32_t)prop;
-        }
-    } else {
-        result = (uint32_t)prop;
-    }
-    if (holder != 0)
-        holder->Release();
-    return result;
+    return script;
 }
 
 // ===========================================================================
