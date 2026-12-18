@@ -1,1 +1,2 @@
 slices/s00769f20/s00769f20.cpp  ?Func76a300@@YIDPAXHH@Z  0076a300
+slices/s00769f20/s00769f20.cpp  ?FUN_0076a400@X_7565a0@port_0076a400@@QAE_NPAUcJobRef@2@@Z  0076a400  /O2 /MD /Gy /EHsc /TP /GS-
