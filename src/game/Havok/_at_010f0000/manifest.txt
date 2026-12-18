@@ -12,3 +12,4 @@
 ../src/game/Havok/_at_010f0000.cpp  ?destroy@ContinuousSim@@QAEXXZ  010f1a10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?hkConvexPieceStreamDataDestructor@@YIXPAUhkConvexPieceStreamData@@@Z  010f01d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?scalarDelete@ContinuousSim@@QAEPAXI@Z  010f1d80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?processAgentCollide@ContinuousSim@@QAEXPAUAgentEntry@@PAUProcessCollisionInput@@PAUAgentOutput@@@Z  010f1cc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -2063,9 +2063,12 @@ void ContinuousSim::processAgentCollide(AgentEntry* agent, ProcessCollisionInput
     FUN_010fc180(agent, input, output);
     HkMemory* mem = (HkMemory*)g_hkMemory;
     int used = mem->mUsedA + mem->mUsedB;
-    if (mem->mTotal <= used)
+    int available = 0;
+    if (mem->mTotal > used)
+        available = mem->mTotal - used;
+    if (available == 0)
         mem->mStopped = 1;
-    if (mem->mStopped != 1) {
+    if (((HkMemory*)g_hkMemory)->mStopped != 1) {
         if (output->mData != output->mInline) {
             ((hkVirtualSlots*)agent->mpOwner)->slot5(agent->mOwnerArg0, agent->mOwnerArg1, input, output);
         }
