@@ -3930,6 +3930,10 @@ char FUN_00e57dc0(unsigned int id)
   return 1;
 }
 
+// The larger / smaller of two values, by reference (as the standard templates return it).
+template <class T> inline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+template <class T> inline const T& SmallerOf(const T& a, const T& b) { return b < a ? b : a; }
+
 // @ 0x00e57e10
 namespace SP {
 void sDropsWhichParts(unsigned int cellId, bool *const outParts)
@@ -3937,18 +3941,11 @@ void sDropsWhichParts(unsigned int cellId, bool *const outParts)
   CellPool* pool = &gspCellGame->mCells;
   char* p = pool->Get(cellId);
   if (p == 0) return;
-  void* mode = *(void**)((char*)gspCellGame + 0x5190);
-  int lvl = FUN_00e4ee60(gspCellGame, *(void**)((char*)mode + 0x1c));
-  int local[3];
-  local[0] = 0;
-  local[2] = 0x13;
-  int cut = 0x13;
-  lvl--; (void)lvl;
-  local[1] = lvl;
-  int* pi = local;
-  if (lvl >= 0) pi = local + 1;
-  if (*pi > cut) pi = local + 2;
-  if (*(int*)(p + 0x358) != *pi) {
+  int range[3];
+  range[1] = FUN_00e4ee60(gspCellGame, *(void**)((char*)*(void**)((char*)gspCellGame + 0x5190) + 0x1c)) - 1;
+  range[2] = 0x13;
+  range[0] = 0;
+  if (*(int*)(p + 0x358) != SmallerOf(LargerOf(range[1], range[0]), range[2])) {
     char holder2[4];
     ((ObjHolder*)holder2)->Init();
     char* q = (char*)FUN_00e823a0_s00e5_9640(*(int*)(p + 0x108), holder2);
