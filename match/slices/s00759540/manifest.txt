@@ -2,3 +2,4 @@
 slices/s00759540/s00759540.cpp  ?Sum@C59e80@@QAEHXZ  00759e80
 slices/s00759540/s00759540.cpp  ?CopyTo@C59e80@@QAE_NPAURCArray@@@Z  0075a4e0
 slices/s00759540/s00759540.cpp  ?Resize@Elem14Vector@@QAEXI@Z  007597d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00759540/s00759540.cpp  ?InsertN@Elem14Vec@@QAEXPAXI0@Z  00759540  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
