@@ -613,25 +613,47 @@ void cSphere::OnPlanetEvent(cPlanetInfo* info)
 }
 
 // 0x00f337a0: copy-construct a run of 0x38-byte elements, storing the running output iterator.
-// @ 0x00f337a0
-void __cdecl CopyElems38(Elem38** pOut, const Elem38* first, const Elem38* last, Elem38* dst)
-{
-    *pOut = dst;
-    if (first != last) {
-        do {
-            if (dst) {
-                dst->mA = first->mA;
-                dst->mB = first->mB;
-                dst->mC = first->mC;
-                dst->mD = first->mD;
-                dst->mE = first->mE;
-                dst->mF = first->mF;
-                for (int i = 0; i < 9; i++)
-                    dst->mG[i] = first->mG[i];
-            }
-            first++;
-            dst++;
-        } while (first != last);
-        *pOut = dst;
+// The 0x38-byte transform with the member types its inlined copy constructor shows: the translation member by member,
+// the rotation row by row through temporaries.
+struct TransformRow {
+    float x, y, z;
+    TransformRow() {}
+    TransformRow(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct TransformVec3 {
+    float x, y, z;
+    TransformVec3(const TransformVec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct TransformElem {
+    unsigned short mFlags, mModCount;
+    TransformVec3 mTranslation;
+    float mScale;
+    TransformRow r0, r1, r2;
+    __forceinline TransformElem(const TransformElem& o)
+        : mFlags(o.mFlags), mModCount(o.mModCount), mTranslation(o.mTranslation), mScale(o.mScale)
+    {
+        r0 = TransformRow(o.r0.x, o.r0.y, o.r0.z);
+        r1 = TransformRow(o.r1.x, o.r1.y, o.r1.z);
+        r2 = TransformRow(o.r2.x, o.r2.y, o.r2.z);
     }
+};
+inline void* operator new(unsigned int, TransformElem* p) { return p; }
+
+struct TransformIter {
+    TransformElem* mIterator;
+    explicit TransformIter(TransformElem* p) : mIterator(p) {}
+    TransformIter(const TransformIter& x) : mIterator(x.mIterator) {}
+    TransformElem& operator*() const { return *mIterator; }
+    TransformIter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const TransformIter& a, const TransformIter& b) { return a.mIterator != b.mIterator; }
+struct TransformNotTrivialTag {};
+
+// @ 0x00f337a0
+TransformIter CopyElems38(TransformIter first, TransformIter last, TransformIter dest, TransformNotTrivialTag)
+{
+    TransformIter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) TransformElem(*first);
+    return currentDest;
 }
