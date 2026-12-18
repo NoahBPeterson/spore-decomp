@@ -48,7 +48,6 @@ bool NAME(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDes
     return true;                                                                                      \
 }
 
-DEFINE_BAKE(Bake_6cf120, 1, 4, 0, 2, 1)     // @ 0x006cf120  uv4u8  / colour2f / dot
 DEFINE_BAKE_DOT(Bake_6cf420, 1, 2)          // @ 0x006cf420  uv2u16 / colour2f / dot
 DEFINE_BAKE_DOT(Bake_6cf6f0, 1, 4)          // @ 0x006cf6f0  uv4u16 / colour2f / dot
 
@@ -61,6 +60,11 @@ template bool Project<Planar<PlaneXY>, ShortBones2, FloatWeights<2> >(
 
 // @ 0x006cee20 ??$Project@U?$Planar@UPlaneXY@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Planar<PlaneXY>, ShortBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006cf120 ??$Project@U?$Planar@UPlaneXY@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneXY>, ByteBones4, FloatWeights<3> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
     const Stream*);
 
