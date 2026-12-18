@@ -158,61 +158,70 @@ struct IntVector {
     void insert(int* position, unsigned int count, const int* value);
 };
 
-// @ 0x00b97280
-void IntVector::insert(int* position, unsigned int count, const int* value)
+extern const char g_13ebb38[];   // "...EASTL/allocator.h"
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" __declspec(dllimport) void* __cdecl MoveWordsImpl(void* dest, const void* src, unsigned n);   // memmove
+static __forceinline int* CopyWords(const int* first, const int* last, int* dest)
 {
-    if (count <= (unsigned int)(mpCapacity - mpEnd)) {
-        if (count == 0)
-            return;
-        const int copy = *value;
-        int* const oldEnd = mpEnd;
-        const unsigned int tail = (unsigned int)(oldEnd - position);
-        if (count < tail) {
-            CopyBytes(oldEnd, oldEnd - count, count * sizeof(int));
-            mpEnd += count;
-            const unsigned int bytes = (unsigned int)((oldEnd - count) - position) * sizeof(int);
-            __imp_memmove(position + count, position, bytes);
-            for (int* p = position; p != position + count; ++p)
-                *p = copy;
-        } else {
-            const unsigned int extra = count - tail;
-            int* p = oldEnd;
-            for (unsigned int i = 0; i != extra; ++i)
-                *p++ = copy;
-            mpEnd += extra;
-            CopyBytes(mpEnd, position, (unsigned int)(oldEnd - position) * sizeof(int));
-            mpEnd += tail;
-            for (p = position; p != oldEnd; ++p)
-                *p = copy;
+    return (int*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline int* UninitCopyWords(const int* first, const int* last, int* dest)
+{
+    int* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline int* CopyWordsBackward(const int* first, const int* last, int* destEnd)
+{
+    return (int*)MoveWordsImpl(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(int* first, int* last, const int& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(int* first, unsigned n, const int& value)
+{
+    const int temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+// @ 0x00b97280
+void IntVector::insert(int* position, unsigned int n, const int* pValue)
+{
+    const int& value = *pValue;
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const int temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            int* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
         }
     } else {
-        const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
-        unsigned int grow = oldSize * 2;
-        if (oldSize == 0)
-            grow = 1;
-        const unsigned int newSize = grow > oldSize + count ? grow : oldSize + count;
-        int* const newData = newSize
-            ? (int*)EastlAllocate(newSize * sizeof(int), (const char*)0x013f09b4, 0, 0,
-                                  (const char*)0x013ebb38, 0xd1)
-            : 0;
-        /* the head copied is everything before `position`, not the whole vector */
-        const unsigned int headBytes = (unsigned int)(position - mpBegin) * sizeof(int);
-        CopyBytes(newData, mpBegin, headBytes);
-        const int copy = *value;
-        int* p = newData + (headBytes / sizeof(int));
-        int* const fillEnd = p + count;
-        while (p != fillEnd) {
-            *p = copy;
-            ++p;
-        }
-        CopyBytes(newData + (headBytes / sizeof(int)) + count, position,
-                  (unsigned int)(mpEnd - position) * sizeof(int));
-        int* const newEnd = newData + (headBytes / sizeof(int)) + count + (mpEnd - position);
-        if (mpBegin != 0 && *((unsigned int*)mpBegin - 1) != 0)
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        int* const pNewData = nNewSize ? (int*)EastlAllocate(nNewSize * sizeof(int), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        int* pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mpEnd, pNewEnd);
+        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
             EastlFree(mpBegin);
-        mpBegin = newData;
-        mpEnd = newEnd;
-        mpCapacity = newData + newSize;
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
