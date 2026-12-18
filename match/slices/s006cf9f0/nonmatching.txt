@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006d0660 656  bake evaluator (uv2x16/colour4f/pos3f, core FUN_006c4200, dot tail); row flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast (the tail is SSE in retail); equiv: PASS 327/800 valid, 100% cov; chk 695 vs 722 bytes, no MATCH
