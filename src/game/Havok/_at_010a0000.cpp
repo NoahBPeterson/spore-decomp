@@ -2359,15 +2359,29 @@ hkAgentNnEntry* hkWorldAgentUtil::addAgent(hkLinkedCollidable* collA, hkLinkedCo
     return _hkAgentNnMachine_CreateAgent(&island->m_agentTrack, collA, collB, agentType, &input, mgr);
 }
 
+static __forceinline hkBool_s010a_32c0 hkIsFixed_010a39f0(const hkEntity_s010a_32c0* e)
+{
+    return *(const hkBool_s010a_32c0*)((const char*)e + 0x99);
+}
+class hkContactMgr_010a39f0
+{
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void destroy();                    // +0x18
+};
+
 // @ 0x010a39f0
 void hkWorldAgentUtil::removeAgent(hkAgentNnEntry* entry)
 {
-    hkLinkedCollidable* collA = entry->m_collidable[0];
-    hkLinkedCollidable* collB = entry->m_collidable[1];
-    // A collidable's m_ownerOffset is the byte distance to the entity that owns it.
-    hkEntity_s010a_32c0* entityA = (hkEntity_s010a_32c0*)((char*)collA + collA->m_ownerOffset);
-    hkEntity_s010a_32c0* entityB = (hkEntity_s010a_32c0*)((char*)collB + collB->m_ownerOffset);
-
+    char* const collidableA = (char*)entry->m_collidable[0];
+    hkEntity_s010a_32c0* const entityA = (hkEntity_s010a_32c0*)(collidableA + *(int*)(collidableA + 0x10));
+    char* const collidableB = (char*)entry->m_collidable[1];
+    hkEntity_s010a_32c0* const entityB = (hkEntity_s010a_32c0*)(collidableB + *(int*)(collidableB + 0x10));
     hkSimulationIsland_s010a_32c0* islandA = entityA->m_simulationIsland;
     hkSimulationIsland_s010a_32c0* islandB = entityB->m_simulationIsland;
     hkSimulationIsland_s010a_32c0* island;
@@ -2376,11 +2390,11 @@ void hkWorldAgentUtil::removeAgent(hkAgentNnEntry* entry)
         island = islandA;
         island->m_splitCheckRequested.m_bool = 1;
     }
-    else if (entityA->m_fixed)
+    else if (hkIsFixed_010a39f0(entityA))
     {
         island = islandB;
     }
-    else if (entityB->m_fixed)
+    else if (hkIsFixed_010a39f0(entityB))
     {
         island = islandA;
     }
@@ -2388,11 +2402,12 @@ void hkWorldAgentUtil::removeAgent(hkAgentNnEntry* entry)
     {
         island = hkWorldAgentUtil_getIslandFromAgentEntry(entry, islandA, islandB);
         islandA->m_splitCheckRequested.m_bool = 1;
-        islandB->m_splitCheckRequested.m_bool = 1;
+        entityB->m_simulationIsland->m_splitCheckRequested.m_bool = 1;
     }
 
+    hkContactMgr_010a39f0* const contactMgr = *(hkContactMgr_010a39f0**)((char*)entry + 0x10);
     _hkAgentNnMachine_DestroyAgent(&island->m_agentTrack, entry, island->m_world->m_collisionDispatcher);
-    entry->m_contactMgr->destroy();
+    contactMgr->destroy();
 }
 
 // @ 0x010a3a90
