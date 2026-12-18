@@ -365,20 +365,21 @@ void __fastcall FUN_011e6cd0(void* self, int, i32 pri)
 // ===========================================================================
 // 0x011e6d20 -- StreamImpl allocator shim
 // ===========================================================================
+struct MemDesc {
+    u32 size, alignment;
+    MemDesc() : size(0), alignment(1) {}
+    MemDesc(const u32& s, const u32& a) : size(s), alignment(a) {}
+};
+struct MemDescSet {
+    MemDesc base[4];
+    MemDescSet(const u32& size, const u32& alignment) { base[0] = MemDesc(size, alignment); }
+};
 // @ 0x011e6d20
 void* FUN_011e6d20(u32 sz)
 {
-    AllocReq req;
-    req.size = sz;
-    req.align = 4;
-    req.a = 0;
-    req.b = 1;
-    req.c = 0;
-    req.d = 1;
-    req.e = 0;
-    req.f = 1;
+    MemDescSet req(sz, 4);
     struct { u32 p, q, r, t; } out;
-    FSALLOC->Alloc(&out, &req, 0);
+    FSALLOC->Alloc(&out, (AllocReq*)&req, 0);
     return (void*)out.p;
 }
 
