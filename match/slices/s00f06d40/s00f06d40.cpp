@@ -159,18 +159,14 @@ void FUN_00f079e0(Node** first, Node** last)
 // @ 0x00f07a60
 void FUN_00f07a60(Node** first, Node** last)
 {
-    for (; first != last; ++first) {
-        Node* v = *first;
-        Node** p = first;
-        Node** q = first;
-        for (;;) {
-            --q;
-            if (Rank(v) > Rank(*q))
-                break;
-            *p = *q;
-            --p;
-        }
-        *p = v;
+    RankLess compare;
+    for (Node** i = first; i != last; ++i) {
+        Node* const temp = *i;
+        Node** next = i;
+        Node** cur = i;
+        for (--cur; compare(temp, *cur); --next, --cur)
+            *next = *cur;
+        *next = temp;
     }
 }
 
