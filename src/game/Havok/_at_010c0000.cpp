@@ -1026,19 +1026,30 @@ void hkTriangleShape::getAabb(const hkTransform_s010c_3860& t, float tolerance, 
     aabb.m_max.x += tol; aabb.m_max.y += tol; aabb.m_max.z += tol; aabb.m_max.w += tol;
 }
 
+static __forceinline void hkDots(hkVector4_s010c_3860& dots, const hkVector4_s010c_3860& d, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, const hkVector4_s010c_3860& c)
+{
+    const float x = d.x, y = d.y, z = d.z;
+    dots.x = x * a.x + (y * a.y + z * a.z);
+    dots.y = x * b.x + (y * b.y + z * b.z);
+    dots.z = x * c.x + (y * c.y + z * c.z);
+}
+
 // @ 0x010c4400
 void hkTriangleShape::getSupportingVertex(const hkVector4_s010c_3860& dir, void* v) const
 {
-    const float dx = dir.x, dy = dir.y, dz = dir.z;
-    float dA = dx * m_vertexA.x + (dy * m_vertexA.y + dz * m_vertexA.z);
-    float dB = dx * m_vertexB.x + (dy * m_vertexB.y + dz * m_vertexB.z);
-    float dC = dx * m_vertexC.x + (dy * m_vertexC.y + dz * m_vertexC.z);
-
+    __declspec(align(16)) hkVector4_s010c_3860 dots;
+    hkDots(dots, dir, m_vertexA, m_vertexB, m_vertexC);
     unsigned int sel;
     float best;
-    if (dC <= dB) { sel = 0x10; best = dB; }
-    else          { sel = 0x20; best = dC; }
-    if (best < dA) sel = 0;
+    if (dots.z > dots.y) {
+        sel  = 0x20;
+        best = dots.z;
+    } else {
+        sel  = 0x10;
+        best = dots.y;
+    }
+    if (dots.x > best)
+        sel = 0;
 
     const hkVector4_s010c_3860* src = (const hkVector4_s010c_3860*)((const char*)this + sel + 0x10);
     float* out = (float*)v;
