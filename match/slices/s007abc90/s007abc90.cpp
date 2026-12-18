@@ -208,16 +208,6 @@ public:
     char            mTail[0x14];
 };
 
-// ---------------------------------------------------------------------------
-// @ 0x007ac080
-void*& TextureInstanceMap::operator[](const ResourceKey& key)
-{
-    HashIterator it = find(key);
-    if (it.mpNode == mpBucketArray[mnBucketCount])
-        it = DoInsertValue(TextureValue(key, 0), true_type()).it;
-    return ((TextureNode*)it.mpNode)->second;
-}
-
 // ---- eastl::deque over 4-byte elements, 0x40 per block (0x100-byte blocks) ----
 struct DqIterB {                        // 16-byte deque iterator
     int*  cur;
@@ -773,3 +763,66 @@ void* cTextureManager::CreateGameTextureRaw(void* arg0, void* arg1, uint32_t key
 
     return RegisterBuiltInGameTexture(p, flags);
 }
+
+// ---------------------------------------------------------------------------
+// 0x007ac080: the same code as 0x00c80110, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007ac080 {
+struct tSpeciesKey {
+    uint32_t mField0;                                    // +0x00
+    uint32_t mField4;                                    // +0x04
+    uint32_t mField8;                                    // +0x08
+
+    tSpeciesKey& operator=(const tSpeciesKey& other)
+    {
+        mField0 = other.mField0;
+        mField4 = other.mField4;
+        mField8 = other.mField8;
+        return *this;
+    }
+};
+struct SpeciesKeyNode {
+    tSpeciesKey key;
+    int32_t value;
+    SpeciesKeyNode* next;
+};
+struct SpeciesKeyInsertResult {
+    SpeciesKeyNode* node;
+    SpeciesKeyNode** bucket;
+    bool inserted;
+};
+struct SpeciesKeyPair {
+    tSpeciesKey key;
+    int32_t value;
+};
+struct SpeciesKeyInsertTag {
+    bool value;
+};
+namespace SP {
+class cSpeciesKeyTable {
+public:
+    uint32_t pad0;
+    SpeciesKeyNode** mpBuckets;
+    uint32_t mnBuckets;
+
+    SpeciesKeyInsertResult* Find(SpeciesKeyInsertResult* out, const tSpeciesKey* pKey); // 0x00833840
+    SpeciesKeyInsertResult* Insert(SpeciesKeyInsertResult* out, const SpeciesKeyPair* pPair, SpeciesKeyInsertTag tag); // 0x007ab0d0
+    __declspec(noinline) int32_t* FUN_007ac080(tSpeciesKey* pKey); // 0x007ac080
+};
+}
+
+// @ 0x007ac080
+__declspec(noinline) int32_t* __thiscall SP::cSpeciesKeyTable::FUN_007ac080(tSpeciesKey* pKey)
+{
+    SpeciesKeyInsertResult result;
+    Find(&result, pKey);
+    if (result.node == mpBuckets[mnBuckets]) {
+        SpeciesKeyPair pair;
+        pair.key = *pKey;
+        pair.value = 0;
+        SpeciesKeyInsertTag tag = {};
+        Insert(&result, &pair, tag);
+    }
+    return &result.node->value;
+}
+}  // namespace port_007ac080
