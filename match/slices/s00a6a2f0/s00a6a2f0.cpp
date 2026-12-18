@@ -697,51 +697,84 @@ BigRec::BigRec(const BigRec& o)
 
 // ===========================================================================
 // 0x00a6b400
+struct SlotRecord {                        // a vector of counted pointers
+    RefObject **mpBegin, **mpEnd, **mpCapacity;
+    unsigned mAllocator[2];
+    SlotRecord(const SlotRecord& o);       // 0x00a6a3b0
+    ~SlotRecord()
+    {
+        RefObject** const pBegin = mpBegin;
+        ((RefVec*)this)->DestroyRange(pBegin, mpEnd);
+        if (pBegin && ((int*)pBegin)[-1] != 0)
+            operator_delete__(pBegin);
+    }
+};
+inline void* operator new(unsigned, SlotRecord* p) { return p; }
+struct SlotIter { SlotRecord* mpCurrent; SlotIter() : mpCurrent(0) {} };
+struct SlotTag {};
+SlotIter SlotUninitCopy(const SlotRecord* first, const SlotRecord* last, SlotRecord* dest, SlotTag);   // 0x00a6a400
+void SlotFillN(SlotRecord* dest, unsigned n, const SlotRecord* value, SlotTag);   // 0x00a6aa00
+void SlotCopyBackward(SlotRecord* first, SlotRecord* last, SlotRecord* destEnd);   // 0x00a6a7d0
+void SlotFill(SlotRecord* first, SlotRecord* last, const SlotRecord* value);   // 0x00a6aee0
+SlotRecord* SlotMoveStart(SlotRecord* first, SlotRecord* last, SlotRecord* dest);   // 0x00a6a530
+SlotRecord* SlotMoveCommit(SlotRecord* first, SlotRecord* last, SlotRecord* dest);   // 0x00a69d60
+struct SlotRecVec { SlotRecord *mpBegin, *mpEnd, *mpCapacity; };
+static __forceinline SlotRecord* SlotCopyTail(SlotRecord* first, SlotRecord* last, SlotRecord* dest)
+{
+    SlotTag tag;
+    const SlotIter i(SlotUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void SlotFillTail(SlotRecord* dest, unsigned n, const SlotRecord* value)
+{
+    SlotTag tag;
+    SlotFillN(dest, n, value, tag);
+}
+static __forceinline SlotRecord* SlotMove(SlotRecord* first, SlotRecord* last, SlotRecord* dest)
+{
+    SlotRecord* const result = SlotMoveStart(first, last, dest);
+    SlotMoveCommit(first, last, dest);
+    return result;
+}
+static __forceinline void SlotInsert(SlotRecVec* v, SlotRecord* position, unsigned n, const SlotRecord& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const SlotRecord temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            SlotRecord* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                SlotCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                SlotCopyBackward(position, pEnd - n, pEnd);
+                SlotFill(position, position + n, &temp);
+            } else {
+                SlotFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                SlotCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                SlotFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        SlotRecord* const pNewData = nNewSize ? (SlotRecord*)operator_new(nNewSize * sizeof(SlotRecord), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        SlotRecord* pNewEnd = SlotMove(v->mpBegin, position, pNewData);
+        SlotFillTail(pNewEnd, n, &value);
+        pNewEnd = SlotMove(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
 // @ 0x00a6b400
 void SlotVec::insert_n(Slot20* pos, unsigned count, const Slot20* value)
 {
-    unsigned oldCnt = (unsigned)(((char*)e - (char*)b) / 0x14);
-    unsigned avail = (unsigned)(((char*)cap - (char*)e) / 0x14);
-    if (count > avail) {
-        unsigned newCap = oldCnt != 0 ? oldCnt * 2 : 1;
-        if (newCap < oldCnt + count)
-            newCap = oldCnt + count;
-        char* buf = newCap != 0 ? (char*)operator_new(newCap * 0x14, kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
-        Slot20* p1 = FillSlots20((Slot20*)b, pos, (Slot20*)buf);
-        DestroySlotRange3(b, pos, buf);
-        ((void (__cdecl*)(Slot20*, unsigned, const Slot20*, Slot20*))FillSlots20N)(p1, count, value, p1);
-        Slot20* mid = (Slot20*)((char*)p1 + count * 0x14);
-        Slot20* p2 = FillSlots20(pos, (Slot20*)e, mid);
-        DestroySlotRange3(pos, e, mid);
-        if (b != 0 && *(int*)(b - 4) != 0)
-            operator_delete__(b);
-        b = buf;
-        e = (char*)p2;
-        cap = buf + newCap * 0x14;
-    }
-    else if (count != 0) {
-        Slot20 local(*value);
-        char* oldEnd = e;
-        unsigned after = (unsigned)(((char*)oldEnd - (char*)pos) / 0x14);
-        if (count < after) {
-            Slot20* mid = (Slot20*)((char*)oldEnd - count * 0x14);
-            Slot20* dest = mid;
-            CopySlots20(&dest, mid, (Slot20*)oldEnd, (Slot20*)oldEnd, pos);
-            e = oldEnd + count * 0x14;
-            MoveSlotRange84(pos, mid, e);
-            FillSlotTail(pos, (char*)pos + count * 0x14, &local);
-        } else {
-            ((void (__cdecl*)(Slot20*, unsigned, const Slot20*, Slot20*))FillSlots20N)((Slot20*)oldEnd, count - after, &local, pos);
-            Slot20* mid = (Slot20*)((char*)oldEnd + (count - after) * 0x14);
-            Slot20* dest = pos;
-            CopySlots20(&dest, pos, (Slot20*)oldEnd, mid, pos);
-            e = (char*)mid + after * 0x14;
-            FillSlotTail(pos, oldEnd, &local);
-        }
-        ((RefVec*)&local)->DestroyRange((RefObject**)local.b, (RefObject**)local.e);
-        if (local.b != 0 && local.b[-1] != 0)
-            operator_delete__(local.b);
-    }
+    SlotInsert((SlotRecVec*)this, (SlotRecord*)pos, count, *(const SlotRecord*)value);
 }
 
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
