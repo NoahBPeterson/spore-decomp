@@ -120,8 +120,12 @@ struct DEVINFO {
 #define VTD(p) (*(void***)(p))
 
 // thiscall members live on a stub Device class
+// The 15-dword presentation parameter block that Reset copies whole.
+struct DeviceParams {
+    int v[15];
+};
 struct Device {
-    void Reset(int* p);
+    static int Reset(int* p);
     void* GetDefaultParameters(int which);   // returns `this` (the D3DPRESENT_PARAMETERS block) in eax
     int  StartInternal(int* p);
 };
@@ -323,26 +327,29 @@ void __cdecl FUN_011f7f10(void)
 }
 
 // ---------------------------------------------------------------------------
+static inline void SetRasterSize_11f7fd0(void* raster, u16 width, u16 height)
+{
+    *(u16*)((char*)raster + 0xc) = width;
+    *(u16*)((char*)raster + 0xe) = height;
+}
+
 // @ 0x011f7fd0  (Device::Reset)
 // ---------------------------------------------------------------------------
-void Device::Reset(int* p)
+int Device::Reset(int* p)
 {
     int changed = 0;
     if ((g_presentW != p[2]) || (g_presentH != p[3]))
         changed = 1;
-    int local[15];
-    for (int i = 0; i < 15; ++i)
-        g_params[i] = p[i];
-    for (int i = 0; i < 15; ++i)
-        local[i] = p[i];
-    FUN_011f7d00(local);
+    DeviceParams local;
+    *(DeviceParams*)g_params = *(DeviceParams*)p;
+    local = *(DeviceParams*)p;
+    FUN_011f7d00(local.v);
     rwg_D3D9ResetAndRestoreDevice();
     if (changed) {
-        *(u16*)((char*)g_rasterA + 0xc) = (u16)p[2];
-        *(u16*)((char*)g_rasterA + 0xe) = (u16)p[3];
-        *(u16*)((char*)g_rasterB + 0xc) = (u16)p[2];
-        *(u16*)((char*)g_rasterB + 0xe) = (u16)p[3];
+        SetRasterSize_11f7fd0(g_rasterA, (u16)p[2], (u16)p[3]);
+        SetRasterSize_11f7fd0(g_rasterB, (u16)p[2], (u16)p[3]);
     }
+    return 1;
 }
 
 // ---------------------------------------------------------------------------
