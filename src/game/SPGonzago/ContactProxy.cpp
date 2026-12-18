@@ -49,6 +49,8 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 using rw::math::vpu::Vector3;
 #include "EA/UTFWin/Transform.h"
 #include "hkThreadMemory.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 struct hkEntityListener;
 struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
     void removeEntityListener(hkEntityListener*);  // 0x01088a20
@@ -296,7 +298,6 @@ namespace SP {
 struct cSPVector3_s00af_9aa0 { float mX, mY, mZ; };
 }
 namespace SP {
-struct cSPQuaternion_s00af_9aa0 { float x, y, z, w; };
 }
 namespace SP {
 class cGameData_s00af_9aa0 : public EA::IRefCounted {};
@@ -329,7 +330,7 @@ class cActionCircle_s00af_9aa0 {
   int mPacking;                                     // +0x24
   bool mbRelative;                                  // +0x28
   char _pad28[3];
-  cSPQuaternion_s00af_9aa0 mOrientation;                       // +0x2c
+  Quaternion mOrientation;                       // +0x2c
   struct SlotVec {                                  // eastl::sp_vector<Agent> at +0x3c
     EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpBegin;
     EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpEnd;
@@ -344,7 +345,7 @@ class cActionCircle_s00af_9aa0 {
   } mSlots;
 
   void SetAtCenter(const cSPVector3_s00af_9aa0* center, float radius, const cSPVector3_s00af_9aa0* facing, float altitude);  // 0xaf9cf0
-  void SetRelative(const cSPVector3_s00af_9aa0* center, const cSPQuaternion_s00af_9aa0* orient, float radius);              // 0xaf9d60
+  void SetRelative(const cSPVector3_s00af_9aa0* center, const Quaternion* orient, float radius);              // 0xaf9d60
   int IsNonDefault() const;                          // 0xaf9ee0
   tSlot* FindFreeSlot();                             // 0xaf9f30
   int CountFreeSlots();                              // 0xaf9f60
@@ -421,7 +422,6 @@ class cListenerHolder {
 };
 }
 using SP::cSPVector3_s00af_9aa0;
-using SP::cSPQuaternion_s00af_9aa0;
 using SP::cEntityListener;
 using SP::cActionCircle_s00af_9aa0;
 using SP::cGameData_s00af_9aa0;

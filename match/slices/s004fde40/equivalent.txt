@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s004fde40/s004fde40.cpp  ?Malloc@FixedAllocatorBase@@QAEPAXXZ  004fde40  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

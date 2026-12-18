@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 007c5a90  -  WriteScan; takes data base in a register (EBX), not reproduced
 007c5b90  757  WriteImage; large write path, helper/register layout differs
-007c5f50  305  IsVistaKB940105Required; Windows version-check path differs

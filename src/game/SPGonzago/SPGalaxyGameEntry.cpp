@@ -580,31 +580,26 @@ struct CString20 {
 extern const wchar_t* g_pNameA = 0;     // 0x016a0d44  alternate galaxy layout name
 extern const wchar_t* g_pNameB = 0;     // 0x016a0d34  default galaxy layout name
 extern const wchar_t* g_pUIKeyName = 0; // 0x016a0d24
-struct Vec3_s00de_5040 {
-    float x, y, z;
-    Vec3_s00de_5040() {}
-    Vec3_s00de_5040(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
-};
 struct Matrix3_s00de_5040 { float m[9]; };
 struct XformMsg_s00de_5040 {
     uint16_t flags;         // +0x00
     uint16_t count;         // +0x02
-    Vec3_s00de_5040     pos;           // +0x04
+    cSPVector3     pos;           // +0x04
     float    scale;         // +0x10
     Matrix3_s00de_5040  rot;           // +0x14
 
     XformMsg_s00de_5040();                                     // 0x00434040
     void Init();                                    // 0x00832dc0 identity transform
-    void SetPos(const Vec3_s00de_5040& v) { pos = v; flags |= 4; ++count; }
+    void SetPos(const cSPVector3& v) { pos = v; flags |= 4; ++count; }
     void SetScale(float s)     { scale = s; ++count; }
 };
-inline Vec3_s00de_5040 operator*(const Vec3_s00de_5040& v, const Matrix3_s00de_5040& m)
+inline cSPVector3 operator*(const cSPVector3& v, const Matrix3_s00de_5040& m)
 {
-    return Vec3_s00de_5040(v.x * m.m[0] + v.y * m.m[3] + v.z * m.m[6],
+    return cSPVector3(v.x * m.m[0] + v.y * m.m[3] + v.z * m.m[6],
                 v.x * m.m[1] + v.y * m.m[4] + v.z * m.m[7],
                 v.x * m.m[2] + v.y * m.m[5] + v.z * m.m[8]);
 }
-inline Vec3_s00de_5040& operator+=(Vec3_s00de_5040& a, const Vec3_s00de_5040& b)
+inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b)
 {
     a.x += b.x;
     a.y += b.y;
@@ -3199,9 +3194,9 @@ public:
 cSomething* FUN_00b3d360_s00df_1e70();                                     // 0x00b3d360
 class cCommHost {
 public:
-    void Update();                                              // 0x00ae8510
+    void Update(int32_t nElapsedMs);                            // 0x00ae8510
 };
-cCommHost* FUN_00b3d490(int32_t nID);                           // 0x00b3d490
+cCommHost* FUN_00b3d490();                                      // 0x00b3d490 (no arguments)
 void FUN_00804ed0(float* pA, float* pB);                        // 0x00804ed0
 void __stdcall FUN_00dee9a0(float fA, float fB);                // 0x00dee9a0
 void FUN_00de3d40(Key* pOut, KeyVec* pKeys, Key* pBaseKey);     // 0x00de3d40
@@ -3580,7 +3575,7 @@ struct cDownloadDialog {
     bool   FUN_00df5d90(void* a, void* b); // 0x00df5d90 (ret 8)
     void   FUN_00df6040();              // 0x00df6040
     bool   FUN_00df6140(Obj* a, float x, float y); // 0x00df6140 (ret 0xc)
-    void   FUN_00df6330(uint id, void* p, uint b); // 0x00df6330 (ret 8)
+    void   FUN_00df6330(uint id, void* p);         // 0x00df6330 (ret 8)
     int    FUN_00df64c0(float a, float b, float c); // 0x00df64c0 (ret 0xc)
     void   FUN_00df65e0(void* a, void* b, float c); // 0x00df65e0 (ret 0xc)
 };
@@ -4527,7 +4522,7 @@ struct SG {
     void  FUN_00de5330(int);                                // 0x00de5330
     void  ShowSaveDialog();                                   // 0x00de5260
     void  FUN_00de5300();                                   // 0x00de5300
-    void  FUN_00dda090();                                   // 0x00dda090
+    void  FUN_00dda090(int a, int b);                                 // 0x00dda090
     void  FUN_00de1a90(int);
     bool  FUN_00de1ae0(int, void*);
     void  FUN_00de1e50(float, float, int);
@@ -4547,18 +4542,13 @@ extern "C" uint32_t gCalloutMessageSpec;  // 0x015a3328
 extern uint32_t gGalaxyMessageSpec;   // 0x015a331c
 extern const wchar_t gEmptyString16[];   // 0x01667bac
 #define VSLOT(n) virtual void _v##n();
-struct Vector3_s00de_23a0 {
-    float x, y, z;
-    Vector3_s00de_23a0() {}
-    Vector3_s00de_23a0(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
-};
 struct Matrix3 {
     float m[3][3];
 };
 struct XformMsg {
     uint16_t mnFlags;       // +0x00
     uint16_t mnVersion;     // +0x02
-    Vector3_s00de_23a0 mPos;           // +0x04
+    cSPVector3 mPos;           // +0x04
     float mfScale;          // +0x10
     Matrix3 mMatrix;        // +0x14
 };
@@ -4794,7 +4784,7 @@ public:
 };
 extern cSPUIGlobalUI_s00de_23a0* gUI;                   // 0x016a1344
 Matrix3 gCalloutMatrix;               // 0x016a1184
-Vector3_s00de_23a0 gCalloutTranslation;          // 0x016a11a8
+cSPVector3 gCalloutTranslation;          // 0x016a11a8
 struct cAppSettings {
     uint8_t mnPad00[0x1c];      // +0x00
     uint8_t mbFreeCam;          // +0x1c
@@ -6312,7 +6302,7 @@ struct WString_s00df_b5b0 {                    // eastl::basic_string<wchar_t,ea
 struct CString {                    // SP::cString (0x14 bytes)
   uint32_t a0, a4, a8, ac, b0;
   void CStrCtor(const CString* src);   // 0x6b56f0
-  CString* Assign(const CString* src); // 0x6b5430
+  __declspec(noinline) CString* Assign(const CString* src); // 0x6b5430 (out of line in retail)
 };
 struct TypeC {                      // 0x38 bytes
   CString  cs;       // +0x00
@@ -7149,8 +7139,28 @@ static __forceinline uint32_t AudioEventValue() {   // audio system event tag
     AudioSys_s00df_e460* p = (AudioSys_s00df_e460*)FUN_00a206f0();
     return p ? p->EventId() : 0;
 }
-struct Elem27e8 { char pad[0x78]; void* mp; };   // vector member at +0x78
-Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last);  // 0x00dfe910 (defined below; used by a stub's inline body)
+struct Obj4e0_dfe910 { char raw[0x4e0]; void Destroy(); };          // dtor 0x00dfbba0
+struct Obj58_dfe910 { char raw[0x58]; void Destroy(); };             // dtor 0x00f280f0
+struct Vec4e0_dfe910 {                               // eastl::vector<0x4e0-byte element>
+    Obj4e0_dfe910* mpBegin;
+    Obj4e0_dfe910* mpEnd;
+    void Destruct()
+    {
+        Obj4e0_dfe910* const e = mpEnd;
+        for (Obj4e0_dfe910* p = mpBegin; p < e; ++p)
+            p->Destroy();
+        if (mpBegin != 0 && *((int*)mpBegin - 1) != 0)
+            EA_Free(mpBegin);
+    }
+};
+struct Elem27e8 {
+    char pad[0x78];
+    Vec4e0_dfe910 mVec;                              // +0x78
+    char pad80[0x2790 - 0x80];
+    Obj58_dfe910 mTail;                              // +0x2790
+    void Destruct() { mTail.Destroy(); mVec.Destruct(); }
+};
+void __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last);  // 0x00dfe910 (defined below)
 struct VecAny {
     void* mpBegin;                                   // +0x00
     void* mpEnd;                                     // +0x04
@@ -9261,6 +9271,15 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     FUN_00de5d00(nModeKey, kGUI_PanelIDs, 0, nContext, nUserData, pCVS4, pEd2);
 }
 
+struct Stopwatch_s00de_1710 {   // EA::StdC::Stopwatch at +8 of the entry
+    unsigned mStartLo;    // +0x00
+    int      mStartHi;    // +0x04
+    int      mElapsedLo;  // +0x08
+    int      mElapsedHi;  // +0x0c
+    int      mMode;       // +0x10 (1 = cpu cycles)
+    void SetUnits(int units);   // 0x0093a1a0 (thiscall)
+};
+
 // @ 0x00de1710
 extern "C" void __fastcall FUN_00de1710(int param_1)
 {
@@ -9288,25 +9307,26 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
     }
     ((GlobalUI*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->SetVisibility(1);
     *(int*)(param_1 + 0x38) = 0;
-    EA_Stopwatch_SetUnits((void*)(param_1 + 8), 4);
+    Stopwatch_s00de_1710* sw = (Stopwatch_s00de_1710*)(param_1 + 8);
+    sw->SetUnits(4);
     unsigned uLow;
-    if (*(int*)(param_1 + 0x18) == 1) {
+    if (sw->mMode == 1) {
         unsigned long long uVar2 = __rdtsc();
-        *(int*)(param_1 + 0xc) = (int)(uVar2 >> 0x20);
+        sw->mStartHi = (int)(uVar2 >> 0x20);
         uLow = (unsigned)uVar2;
     } else {
         QueryPerformanceCounter(&LStack_8);
-        *(int*)(param_1 + 0xc) = LStack_8.HighPart;
         uLow = LStack_8.LowPart;
+        sw->mStartHi = LStack_8.HighPart;
     }
-    *(unsigned*)(param_1 + 8) = uLow;
-    *(int*)(param_1 + 0x10) = 0;
-    *(int*)(param_1 + 0x14) = 0;
+    sw->mStartLo = uLow;
+    sw->mElapsedLo = 0;
+    sw->mElapsedHi = 0;
     piVar4 = EA_Audio_GetSystemAT();
-    if (piVar4 == 0) {
-        uVar5 = 0;
-    } else {
+    if (piVar4 != 0) {
         uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar4))[0x20 / 4])(piVar4);
+    } else {
+        uVar5 = 0;
     }
     piVar4 = EA_Audio_GetSystemAT();
     if (piVar4 != 0) {
@@ -9349,31 +9369,19 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
     if (cVar3 != 0) {
         piVar4 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->FindWindowByID(0x7a7ec60);
         if (piVar4 != 0) {
-            if (*(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) == 0) {
-                piVar6 = SP_AppSystem();
-                uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar6))[0x54 / 4])(piVar6);
-                if ((char)uVar5 != 0) uVar5 = 1;
-            } else {
-                uVar5 = 1;
-            }
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2,
-                                                                                        (int)uVar5);
+            ((void(__thiscall*)(void*, int, bool))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2,
+                *(unsigned*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) > 0
+                || ((bool(__thiscall*)(void*))((void**)(*(int**)(piVar6 = SP_AppSystem())))[0x54 / 4])(piVar6));
         }
         piVar4 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->FindWindowByID(0x7291fb7);
         if (piVar4 != 0) {
-            if (*(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) == 0) {
-                piVar6 = SP_AppSystem();
-                uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar6))[0x54 / 4])(piVar6);
-                if ((char)uVar5 != 0) uVar5 = 1;
-            } else {
-                uVar5 = 1;
-            }
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2, (int)uVar5);
+            ((void(__thiscall*)(void*, int, bool))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2,
+                *(unsigned*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) > 0
+                || ((bool(__thiscall*)(void*))((void**)(*(int**)(piVar6 = SP_AppSystem())))[0x54 / 4])(piVar6));
         }
     }
     ((SG*)param_1)->FUN_00de11a0();
-    int* pTmp = FUN_00dd9190(2, 0);
-    ((SG*)pTmp)->FUN_00dda090();
+    ((SG*)FUN_00dd9190_0())->FUN_00dda090(2, 0);
 }
 
 // @ 0x00de1a90
@@ -9850,7 +9858,7 @@ void cUICalloutSequencer::Update(float fDeltaTime)
     mbPreviousFreeCam = bFreeCam;
     if (pEffect) {
         XformMsg msg;
-        Vector3_s00de_23a0 vZero(0.0f, 0.0f, 0.0f);
+        cSPVector3 vZero(0.0f, 0.0f, 0.0f);
         msg.mnVersion = 1;
         msg.mnFlags = 4;
         msg.mMatrix = gCalloutMatrix;
@@ -11190,7 +11198,7 @@ void cGalaxyGameEntryImpl::ShowGalaxy(char bShow)
                 XformMsg_s00de_5040 msg;
                 msg.Init();
                 msg.SetScale(0.4f);
-                msg.pos += Vec3_s00de_5040(0.0f, 0.0f, -60.0f) * msg.rot;
+                msg.pos += cSPVector3(0.0f, 0.0f, -60.0f) * msg.rot;
                 msg.flags |= 4;
                 ++msg.count;
                 mHandle1a0.mpHandle->h18(&msg);
@@ -13441,42 +13449,53 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
     return true;
 }
 
+// 0x00b3d360 SP::PlanetImpostorManager() takes no arguments; the values pushed before it are the arguments of
+// the impostor-manager method called on its result.
+struct PlanetSeed_ded7d0 { float mX, mY, mZ; };
+struct cPlanetImpostorManager_ded7d0 {
+    bool HasPlanetModel(const PlanetSeed_ded7d0* pSeed);                       // 0x00b7d4f0
+    void GetPlanetModelKeys(PlanetSeed_ded7d0 seed, ResourceKey* p4, ResourceKey* p5, ResourceKey* p6,
+                            int a7, ResourceKey* pKey, ResourceKey* pKey2);     // 0x00b7d440
+};
+cPlanetImpostorManager_ded7d0* PlanetImpostorManager_ded7d0();                // 0x00b3d360
+struct Planet_ded7d0 {
+    const PlanetSeed_ded7d0* GetPosition();                                     // 0x00b8d8e0 (this + 0x1a4)
+};
+struct StarRecord_ded7d0 {
+    uint8_t mPad00[0xac];
+    bool mIsActive;                                                             // +0xac
+    Planet_ded7d0* GetPlanet(int nIndex);                                       // 0x00bbaa60
+};
+struct EditorFlow_ded7d0 {
+    StarRecord_ded7d0* GetStarRecord();                                         // 0x00de4610 (no arguments)
+};
+
 // @ 0x00ded7d0
 void cGalaxyGameEntryUIStateMachine_s00de_d5a0::ShowPlanetModel()
 {
-    if (!mpEditorFlow->GetStarRecord(0)->mIsActive)
+    if (!((EditorFlow_ded7d0*)mpEditorFlow)->GetStarRecord()->mIsActive)
         return;
 
     StarManager_s00de_d5a0();
 
-    cGalaxyEditorState* pEditor = mpEditorFlow->GetStarRecord(0);
-    void* pSelection = FUN_00bbaa60(pEditor);
-    float* pPosition = (float*)FUN_00b8d8e0(pSelection);
+    PlanetSeed_ded7d0 vSeed = *((EditorFlow_ded7d0*)mpEditorFlow)->GetStarRecord()->GetPlanet(0)->GetPosition();
+    ResourceKey key = { 0, 0, 0 };
+    ResourceKey key2 = { 0, 0, 0 };
 
-    struct { float mX, mY, mZ; } vSeed = { pPosition[0], pPosition[1], pPosition[2] };
-    MenuTextIds ids = { 0, 0, 0, 0 };
-    MenuTextIds ids2 = { 0, 0, 0, 0 };
-
-    void* pKey = FUN_00b3d360(&vSeed);
-    if (!FUN_00b7d4f0(pKey)) {
-        mPlanetView.FUN_00e20e00();
-        mPlanetView.FUN_00e20d60(&gEditorMenuSource);
-        return;
-    }
-
-    void* pHandle = FUN_00b3d360(&vSeed);
-    FUN_00b7d440(pHandle, &ids2, &ids);
-
-    if (ids.mId0 != 0) {
-        ((cSPUILayeredObject*)mpLayeredObject)->RemoveAllModels();
-        if (gPlanetPreviewEnabled) {
-            ids.mId0 = 0xcf571b4e;
-            ids.mId1 = 0xd94352ed;
-            ids.mId2 = 0xcf571b4e;
-            ids.mId3 = 0xd94352ed;
+    if (PlanetImpostorManager_ded7d0()->HasPlanetModel(&vSeed)) {
+        PlanetImpostorManager_ded7d0()->GetPlanetModelKeys(vSeed, 0, 0, 0, 0, &key, &key2);
+        if (key.mnInstanceID != 0) {
+            ((cSPUILayeredObject*)mpLayeredObject)->RemoveAllModels();
+            if (gPlanetPreviewEnabled) {
+                key.mnInstanceID = 0xcf571b4e;
+                key.mnGroupID = 0xd94352ed;
+                key2 = key;
+            }
+            mPlanetView.FUN_00e21260(&key, &key2, mpLayeredObject);
+            mPlanetView.FUN_00e20d30(gPlanetPreviewBlend);
         }
-        mPlanetView.FUN_00e21260(&ids, &ids.mId2, mpLayeredObject);
-        mPlanetView.FUN_00e20d30(gPlanetPreviewBlend);
+    } else {
+        mPlanetView.FUN_00e20e00();
     }
     mPlanetView.FUN_00e20d60(&gEditorMenuSource);
 }
@@ -14720,20 +14739,19 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::DoStartNewGame(int32_t nElap
     }
 
     float afPair[2];
-    FUN_00804ed0(&afPair[0], &afPair[1]);
-    FUN_00dee9a0(afPair[1], afPair[0]);
+    FUN_00804ed0(&afPair[1], &afPair[0]);
+    ((SP::GalaxyUI*)this)->FUN_00dee9a0(afPair[1], afPair[0]);
 
     mStateList.Remove(nElapsedMs);
-    FUN_00b3d490(nElapsedMs)->Update();
+    FUN_00b3d490()->Update(nElapsedMs);
 
     if (mnCurrentState != 0xc)
         return;
 
-    if (mTimer.mnTimeLow == 0 && mTimer.mnTimeHigh == 0)
+    if (*(uint64_t*)&mTimer.mnTimeLow == 0)
         ((EA::Stopwatch*)&mTimer)->Restart();
 
-    long long nElapsed = mTimer.GetElapsedTime();
-    if ((float)(uint64_t)nElapsed * g_fElapsedTimeScale > 1.0f) {
+    if ((float)(uint64_t)mTimer.GetElapsedTime() * g_fElapsedTimeScale > 1.0f) {
         ((EA::Stopwatch*)&mTimer)->Stop();
         if (maModePanels[6].mnField10 == 0) {
             SetCurrentState(1);
@@ -15840,32 +15858,38 @@ bool cDownloadDialog::FUN_00df6140(Obj* a, float x, float y)
     return w != 0;
 }
 
+struct DD_df6330 {
+    void FUN_00e00670(uint a, void* b);                  // 0x00e00670
+    void FUN_00e00650(uint a, void* b);                  // 0x00e00650
+};
+struct GUI_df6330 { void ShowDialog(int a, int b); };     // 0x00de86d0
+struct Audio_df6330 {
+    virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual int  a20();
+};
+struct Posse_df6330 { void FUN_00dde570(); };            // 0x00dde570
 // @ 0x00df6330
-void cDownloadDialog::FUN_00df6330(uint id, void* p, uint b)
+void cDownloadDialog::FUN_00df6330(uint id, void* p)
 {
     if (((DAT_016a1848[id >> 5] >> (id & 0x1f)) & 1) != 0)
         return;
-    FUN_00e00670(id, p);
+    ((DD_df6330*)this)->FUN_00e00670(id, p);
     if (id == 0x1b) {
         if (*(char*)(kGUI + 0x1f0) == 0) {
             if (*(int*)(kGUI + 0xfc) != 0) {
-                AudioSys* au = (AudioSys*)EA_Audio_GetSystemAT();
-                if (au)
-                    au->a20();
-                SP_cSPUISpace_KillSetiEffects(0, 0xb7a63c50);
+                Audio_df6330* au = (Audio_df6330*)EA_Audio_GetSystemAT();
+                SP_cSPUISpace_KillSetiEffects((int)0xb7a63c50, au ? au->a20() : 0);
                 if (*(char*)(*(int*)(kGUI + 0xfc) + 0xac) != 0)
-                    FUN_00dde570(*(void**)(kGUI + 0x198));
-                ((IWinNode*)this)->v5c(0);
-                FUN_00e00650(id, p);
-                return;
+                    ((Posse_df6330*)*(void**)(kGUI + 0x198))->FUN_00dde570();
+                ((void (__thiscall*)(void*, int, int))(*(void***)this)[0x60 / 4])(this, 0, 1);
+            } else {
+                ((GUI_df6330*)kGUI)->ShowDialog(6, 1);
+                Audio_df6330* au = (Audio_df6330*)EA_Audio_GetSystemAT();
+                SP_cSPUISpace_KillSetiEffects((int)0x5da7b944, au ? au->a20() : 0);
+                MsgObj* s = (MsgObj*)SP_MessageServer();
+                s->m14(0x64a5044, 0, 0);
             }
-            ShowDialog(6, 1);
-            AudioSys* au = (AudioSys*)EA_Audio_GetSystemAT();
-            if (au)
-                au->a20();
-            SP_cSPUISpace_KillSetiEffects(0, 0x5da7b944);
-            MsgObj* s = (MsgObj*)SP_MessageServer();
-            s->m14(0x64a5044, 0, 0);
         } else {
             IWinNode* w1 = *(IWinNode**)(kGUI + 0x160);
             if (w1) {
@@ -15889,7 +15913,7 @@ void cDownloadDialog::FUN_00df6330(uint id, void* p, uint b)
             s->m14(0x4360e14, 0, 0);
         }
     }
-    FUN_00e00650(id, p);
+    ((DD_df6330*)this)->FUN_00e00650(id, p);
 }
 
 // @ 0x00df64c0
@@ -17371,13 +17395,12 @@ void UI_s00df_a5c0::FUN_a930()
             *(short*)(prop + 0x12) == 1)
             value = *(char*)((Obj_s00df_a5c0*)prop)->M_41e920();
     }
-    bool saved = false;
-    if (g_panels->mMode1f8 == 1 && value != 0) {
-        saved = true;
+    bool saved = g_panels->mMode1f8 == 1 && value != 0;
+    if (saved) {
+        bool b = false;
         VariantX v;
         v.mFlags = 0;
         v.mTypeId = 0;
-        bool b = false;
         v.SetBool(&b);
         ((void(__thiscall*)(void*, int, void*))(*(void***)prefs)[0x14 / 4])(prefs, 0x806dbba, &v);
         if (v.mFlags & 4)
@@ -17386,10 +17409,10 @@ void UI_s00df_a5c0::FUN_a930()
     }
         void* w = mLayout.FindWindowByID(0x806e700, 1);
     if (w != 0)
-        ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, saved);
+        ((void(__thiscall*)(void*, int, bool))(*(void***)w)[0x7c / 4])(w, 1, saved);
     w = mLayout.FindWindowByID(0x806e720, 1);
     if (w != 0)
-        ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, saved);
+        ((void(__thiscall*)(void*, int, bool))(*(void***)w)[0x7c / 4])(w, 1, saved);
 }
 
 // @ 0x00dfaa40
@@ -17644,17 +17667,34 @@ void UI_s00df_a5c0::FUN_b0d0(char unused)
     FUN_ab20(true);
 }
 
+// eastl string16 copy through the member's address: RangeInitialize = AllocateSelf(n + 1),
+// CharStringUninitializedCopy (memmove thunk, returns dst + n), terminator.
+struct S16_dfb130 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    static __forceinline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+    {
+        MemThunk(pDestination, pSource, (uint32_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void CopyFrom(const S16_dfb130& x)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        const wchar_t* const pEnd = x.mpEnd;
+        const wchar_t* const pBegin = x.mpBegin;
+        ((WStr_s0042_92a0*)this)->AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
 // @ 0x00dfb130
 TypeA_s00df_a5c0* TypeA_s00df_a5c0::CopyCtor(const TypeA_s00df_a5c0* o)
 {
     f0 = o->f0; f4 = o->f4; f8 = o->f8; fC = o->fC;
-    s.mpBegin = s.mpEnd = s.mpCapacity = 0;
-    int n = (int)((char*)o->s.mpEnd - (char*)o->s.mpBegin) >> 1;
-    ((WStr_s0042_92a0*)&s)->AllocateSelf(n + 1);
-    wchar_t* d = s.mpBegin;
-    MemThunk(d, o->s.mpBegin, (unsigned int)(n * 2));
-    s.mpEnd = (wchar_t*)((char*)d + n * 2);
-    *s.mpEnd = 0;
+    ((S16_dfb130*)&s)->CopyFrom(*(const S16_dfb130*)&o->s);
     f20 = o->f20;
     return this;
 }
@@ -17683,26 +17723,37 @@ void __stdcall F_dfb240(unsigned int a, unsigned int b)
     }
 }
 
+// eastl string16 copy through the member's address: RangeInitialize = AllocateSelf(n + 1),
+// CharStringUninitializedCopy (memmove thunk, returns dst + n), terminator.
+struct S16_dfb280 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    static __forceinline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+    {
+        MemThunk(pDestination, pSource, (uint32_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void CopyFrom(const S16_dfb280& x)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        const wchar_t* const pEnd = x.mpEnd;
+        const wchar_t* const pBegin = x.mpBegin;
+        ((WStr_s0042_92a0*)this)->AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
 // @ 0x00dfb280
 TypeC_s00df_a5c0* TypeC_s00df_a5c0::CopyCtor(const TypeC_s00df_a5c0* o)
 {
     cs.CStrCtor(o);
-    s1.mpBegin = s1.mpEnd = s1.mpCapacity = 0;
-    int n1 = (int)((char*)o->s1.mpEnd - (char*)o->s1.mpBegin) >> 1;
-    ((WStr_s0042_92a0*)&s1)->AllocateSelf(n1 + 1);
-    wchar_t* d1 = s1.mpBegin;
-    MemThunk(d1, o->s1.mpBegin, (unsigned int)(n1 * 2));
-    s1.mpEnd = (wchar_t*)((char*)d1 + n1 * 2);
-    *s1.mpEnd = 0;
+    ((S16_dfb280*)&s1)->CopyFrom(*(const S16_dfb280*)&o->s1);
     f24 = o->f24;
     f28 = o->f28;
-    s2.mpBegin = s2.mpEnd = s2.mpCapacity = 0;
-    int n2 = (int)((char*)o->s2.mpEnd - (char*)o->s2.mpBegin) >> 1;
-    ((WStr_s0042_92a0*)&s2)->AllocateSelf(n2 + 1);
-    wchar_t* d2 = s2.mpBegin;
-    MemThunk(d2, o->s2.mpBegin, (unsigned int)(n2 * 2));
-    s2.mpEnd = (wchar_t*)((char*)d2 + n2 * 2);
-    *s2.mpEnd = 0;
+    ((S16_dfb280*)&s2)->CopyFrom(*(const S16_dfb280*)&o->s2);
     return this;
 }
 
@@ -17826,28 +17877,68 @@ void* __fastcall FUN_00dfb5b0(int state_obj)
   return &result;
 }
 
+// eastl::vector<T>::operator=, written once for the element types that use it. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+// eastl::vector<0x38-byte element> operator= (EastlVectorAssign above).
+struct Vec38Elem { char b[0x38]; };
+Vec38Elem* __cdecl Vec38Copy(const Vec38Elem* first, const Vec38Elem* last, Vec38Elem* dest);   // 0x00dfb210
+EastlIter<Vec38Elem*> __cdecl Vec38UninitCopy(EastlIter<const Vec38Elem*> first, EastlIter<const Vec38Elem*> last, EastlIter<Vec38Elem*> dest, EastlEmptyTag);   // 0x00dfa3c0
+struct Vec38Alloc {
+    Vec38Elem* DoRealloc(unsigned n, const Vec38Elem* first, const Vec38Elem* last);   // 0x00dfb1b0
+};
+struct Vec38Calls {
+    static __forceinline Vec38Elem* Realloc(void* v, unsigned n, const Vec38Elem* first, const Vec38Elem* last) { return ((Vec38Alloc*)v)->DoRealloc(n, first, last); }
+    static __forceinline void DestroyValues(void* v, Vec38Elem* first, Vec38Elem* last) { (void)v; (void)first; (void)last; }
+    static __forceinline void Free(Vec38Elem* p) { operator delete[](p); }
+    static __forceinline Vec38Elem* Copy(const Vec38Elem* first, const Vec38Elem* last, Vec38Elem* dest) { return Vec38Copy(first, last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)Vec38UninitCopy; }
+};
+typedef EastlVectorAssign<Vec38Elem, Vec38Calls> Vec38Assign;
+
 // @ 0x00dfb720
 Vec38* Vec38::Assign(const Vec38& x)
 {
-  if (this != &x) {
-    uint32_t n = (uint32_t)((x.e - x.b) / 0x38);
-    if ((uint32_t)((c - b) / 0x38) < n) {
-      void* nb = Vec38_AllocCopy(this, (int)n, (void*)x.b, (void*)x.e);
-      if (b && *(int*)(b - 4) != 0) EA_Free((void*)b);
-      b = (uint32_t)nb;
-      c = (uint32_t)((char*)nb + n * 0x38);
-    } else {
-      uint32_t cur = (uint32_t)((e - b) / 0x38);
-      if (cur < n) {
-        Vec38_Copy((void*)x.b, (void*)(x.b + cur * 0x38), (void*)b);
-        VecInsertKey(this, (void*)(b + cur * 0x38), 0);
-      } else {
-        Vec38_Copy((void*)x.b, (void*)x.e, (void*)b);
-      }
-    }
-    e = b + n * 0x38;
-  }
-  return this;
+    *(Vec38Assign*)this = *(const Vec38Assign*)&x;
+    return this;
 }
 
 // @ 0x00dfb890
@@ -17866,18 +17957,18 @@ TypeB* TypeB::CopyCtorA(const TypeB* o)
 }
 
 // @ 0x00dfb8e0
-void* UninitCopyD_5(void* outP, const void* firstP, const void* lastP, void* dest, int n)
+// first/last are by-value iterator structs (they stay in their stack homes, as in retail)
+struct ItD { const TypeD* p; };
+void* UninitCopyD_5(void* outP, ItD first, ItD last, void* dest, int n)
 {
   (void)n;  // the element count is passed but never read by the original
   TypeD** out = (TypeD**)outP;
-  const TypeD* first = (const TypeD*)firstP;
-  const TypeD* last = (const TypeD*)lastP;
   *out = (TypeD*)dest;
-  while (first != last) {
+  while (first.p != last.p) {
     TypeD* d = *out;
-    if (d) { d->f0 = first->f0; d->c.CopyCtor(&first->c); d->f40 = first->f40; }
+    if (d) { const TypeD* f = first.p; d->f0 = f->f0; d->c.CopyCtor(&f->c); d->f40 = f->f40; }
     *out = (TypeD*)((char*)*out + 0x44);
-    first = (const TypeD*)((const char*)first + 0x44);
+    first.p = (const TypeD*)((const char*)first.p + 0x44);
   }
   return outP;
 }
@@ -17891,15 +17982,15 @@ TypeD* CopyAssignD(TypeD* first, TypeD* last, TypeD* dest)
     do {
       dest->f0 = first->f0;
       dest->c.cs.Assign(&first->c.cs);
-      if (&dest->c.s1 != &first->c.s1)
+      if (&first->c.s1 != &dest->c.s1)
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&dest->c.s1)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)first->c.s1.begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)first->c.s1.end)));
       dest->c.f24 = first->c.f24;
       dest->c.f28 = first->c.f28;
-      if (&dest->c.s2 != &first->c.s2)
+      if (&first->c.s2 != &dest->c.s2)
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&dest->c.s2)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)first->c.s2.begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)first->c.s2.end)));
       dest->f40 = first->f40;
-      first = (TypeD*)((char*)first + 0x44);
       dest  = (TypeD*)((char*)dest + 0x44);
+      first = (TypeD*)((char*)first + 0x44);
     } while (first != last);
   }
   return dest;
@@ -18159,7 +18250,8 @@ void* __stdcall AllocCopyD(int n, void* first, void* last)
   // the pool request keeps the element count in eax and derives the byte size from it
   void* buf = n ? AllocSizeD((uint32_t)n) : 0;
   // retail pushes the element count as a fourth (never read) argument slot
-  UninitCopyD_5((void**)&n, first, last, buf, n);
+  ItD f = { (const TypeD*)first }, l = { (const TypeD*)last };
+  UninitCopyD_5((void**)&n, f, l, buf, n);
   return buf;
 }
 
@@ -18349,33 +18441,55 @@ void BlobAC0::dtor()
     if (v && *(int*)(v - 4) != 0) operator_delete((void*)v);
 }
 
-// @ 0x00dfcb00
-Vec44& Vec44::assignFrom(const Vec44& o)
+// Vec44's operator= as eastl writes it, over a typed 0x44-byte element. 0x00dfb8e0 is uninitialized_copy_impl(
+// generic_iterator first, last, result, tag), returning a generic_iterator through a hidden slot.
+struct Elem44_dfcb00 { char mData[0x44]; };
+struct Tag_dfcb00 {};
+template <typename It> struct GenIter_dfcb00 {
+    It mIterator;
+    GenIter_dfcb00() : mIterator(It()) {}
+    explicit GenIter_dfcb00(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_dfcb00<Elem44_dfcb00*> __cdecl UninitCopy_dfcb00(GenIter_dfcb00<const Elem44_dfcb00*> first, GenIter_dfcb00<const Elem44_dfcb00*> last,
+                                                        GenIter_dfcb00<Elem44_dfcb00*> result, Tag_dfcb00 tag);
+static __forceinline Elem44_dfcb00* UninitCopyNoTag_dfcb00(const Elem44_dfcb00* first, const Elem44_dfcb00* last, Elem44_dfcb00* result)
 {
-    if ((void*)&o == (void*)this)
-        return *this;
-    unsigned n = (unsigned)((char*)o.mpEnd - (char*)o.mpBegin) / 0x44;
-    unsigned c = (unsigned)((char*)mpCap - (char*)mpBegin) / 0x44;
-    if (c < n) {
-        void* p = FUN_00dfc1e0(this, 0, n, o.mpBegin, o.mpEnd);
-        FUN_00dfaaf0(this, 0, mpBegin, mpEnd);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator_delete(mpBegin);
-        mpBegin = p;
-        mpCap   = (char*)p + n * 0x44;
-    } else {
-        unsigned sz = (unsigned)((char*)mpEnd - (char*)mpBegin) / 0x44;
-        if (sz < n) {
-            CopyAssignD(o.mpBegin, (char*)o.mpBegin + sz * 0x44, mpBegin);
-            void* srcEnd = o.mpEnd;
-            UninitCopyD(&srcEnd, (char*)o.mpBegin + sz * 0x44, o.mpEnd, mpEnd,
-                        o.mpEnd);
+    Tag_dfcb00 tag;
+    const GenIter_dfcb00<Elem44_dfcb00*> i(UninitCopy_dfcb00(GenIter_dfcb00<const Elem44_dfcb00*>(first), GenIter_dfcb00<const Elem44_dfcb00*>(last),
+                                                            GenIter_dfcb00<Elem44_dfcb00*>(result), tag));
+    return i.base();
+}
+Elem44_dfcb00* __cdecl Copy_dfcb00(const Elem44_dfcb00* first, const Elem44_dfcb00* last, Elem44_dfcb00* result);   // 0x00dfb930
+struct Vec44_dfcb00 {
+    Elem44_dfcb00* mpBegin;
+    Elem44_dfcb00* mpEnd;
+    Elem44_dfcb00* mpCapacity;
+    Elem44_dfcb00* DoRealloc(unsigned n, const Elem44_dfcb00* first, const Elem44_dfcb00* last);   // 0x00dfc1e0
+    void DoDestroyValues(Elem44_dfcb00* first, Elem44_dfcb00* last);                               // 0x00dfaaf0
+    Vec44_dfcb00& operator=(const Vec44_dfcb00& x);
+};
+// @ 0x00dfcb00 ??4Vec44_dfcb00@@QAEAAU0@ABU0@@Z
+Vec44_dfcb00& Vec44_dfcb00::operator=(const Vec44_dfcb00& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            Elem44_dfcb00* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+            DoDestroyValues(mpBegin, mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            Copy_dfcb00(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UninitCopyNoTag_dfcb00(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            void* dst = CopyAssignD(o.mpBegin, o.mpEnd, mpBegin);
-            FUN_00dfaaf0(this, 0, dst, mpEnd);
+            Elem44_dfcb00* const position = Copy_dfcb00(x.mpBegin, x.mpEnd, mpBegin);
+            DoDestroyValues(position, mpEnd);
         }
+        mpEnd = mpBegin + n;
     }
-    mpEnd = (char*)mpBegin + n * 0x44;
     return *this;
 }
 
@@ -18451,47 +18565,6 @@ void BlobE90::dtor()
     if (v && *(int*)(v - 4) != 0) operator_delete((void*)v);
 }
 
-// eastl::vector<T>::operator=, written once for the element types below. CALLS names each type's out-of-line parts.
-struct EastlEmptyTag { EastlEmptyTag() {} };
-template <class P> struct EastlIter {      // eastl::generic_iterator
-    P mIterator;
-    explicit EastlIter(P p) : mIterator(p) {}
-};
-template <class T, class CALLS> struct EastlVectorAssign {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
-
-    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
-    {
-        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
-            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
-        return i.mIterator;
-    }
-    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
-    {
-        if (&x != this) {
-            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-            if (n > (unsigned)(mpCapacity - mpBegin)) {
-                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
-                CALLS::DestroyValues(this, mpBegin, mpEnd);
-                if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                    CALLS::Free(mpBegin);
-                mpBegin = pNewData;
-                mpCapacity = mpBegin + n;
-            } else if (n > (unsigned)(mpEnd - mpBegin)) {
-                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
-            } else {
-                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
-                CALLS::DestroyValues(this, pNewEnd, mpEnd);
-            }
-            mpEnd = mpBegin + n;
-        }
-        return *this;
-    }
-};
 struct Element_00dfcee0 { unsigned char mData[0x34]; };
 struct Calls_00dfcee0 {
     static __forceinline Element_00dfcee0* Realloc(void* v, unsigned n, const Element_00dfcee0* first, const Element_00dfcee0* last) { return ((Element_00dfcee0*(__thiscall*)(void*, unsigned, const Element_00dfcee0*, const Element_00dfcee0*))FUN_00dfc690)(v, n, first, last); }
@@ -18529,37 +18602,87 @@ Entry188& Entry188::ctorr(const Entry188& o)
     return *this;
 }
 
-// @ 0x00dfd080
-Huge_s00df_c5b0& Huge_s00df_c5b0::copyCtor(const Huge_s00df_c5b0& o)
+// Huge's copy constructor as the compiler generated it (no member has a destructor, so no EH frame): three
+// eastl::fixed_vector<0x44-byte, 5> copies (point at the inline buffer, then operator= 0x00dfcb00), the 0x3c-byte
+// sub-object's copy ctor (0x00dfb280), the scalars, and an eastl::vector<0x20-byte> copy (VectorBase(n, allocator)
+// out of line at 0x00dfa400, then uninitialized_copy_ptr through the generic_iterator-typed 0x00c04920).
+struct E44_dfd080 { char mData[0x44]; };
+struct FVec44_dfd080 {
+    E44_dfd080* mpBegin;      // +0x00
+    E44_dfd080* mpEnd;        // +0x04
+    E44_dfd080* mpCapacity;   // +0x08
+    u32 mAlloc0c;             // +0x0c
+    u32 mAlloc10;             // +0x10
+    u32 mOverflow;            // +0x14
+    E44_dfd080 mBuffer[5];    // +0x18
+    FVec44_dfd080(const FVec44_dfd080& x)
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mOverflow = 0;
+        mpCapacity = mpBegin + 5;
+        operator=(x);
+    }
+    FVec44_dfd080& operator=(const FVec44_dfd080& x);   // 0x00dfcb00
+};
+struct Sub448_dfd080 {
+    char mData[0x3c];
+    Sub448_dfd080(const Sub448_dfd080& x);              // 0x00dfb280
+};
+struct E20_dfd080 { char mData[0x20]; };
+struct Tag_dfd080 {};
+template <typename It> struct GenIter_dfd080 {
+    It mIterator;
+    GenIter_dfd080() : mIterator(It()) {}
+    explicit GenIter_dfd080(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_dfd080<E20_dfd080*> __cdecl UninitCopy_dfd080(GenIter_dfd080<const E20_dfd080*> first, GenIter_dfd080<const E20_dfd080*> last,
+                                                     GenIter_dfd080<E20_dfd080*> result, Tag_dfd080 tag);
+static __forceinline E20_dfd080* UninitCopyNoTag_dfd080(const E20_dfd080* first, const E20_dfd080* last, E20_dfd080* result)
 {
-    m00 = o.m00;
-    m01 = o.m01;
-    m02 = o.m02;
-    struct Init { static void Run(Vec44* v) {
-        char* beg = (char*)v + 0x18;
-        v->mpBegin = beg;
-        v->mpEnd   = beg;
-        v->mpCap   = beg + 0x154;
-        v->mOwner  = 0;
-    } };
-    Init::Run(&mVec04);
-    mVec04.assignFrom(o.mVec04);
-    Init::Run(&mVec170);
-    mVec170.assignFrom(o.mVec170);
-    Init::Run(&mVec2dc);
-    mVec2dc.assignFrom(o.mVec2dc);
-    FUN_00dfb280((char*)this + 0x448, 0, (const char*)&o + 0x448);
-    f484 = o.f484; f488 = o.f488; f48c = o.f48c; f490 = o.f490;
-    f494 = o.f494; f498 = o.f498; f49c = o.f49c; f4a0 = o.f4a0;
-    m4a4 = o.m4a4; m4a8 = o.m4a8; m4ac = o.m4ac; m4b0 = o.m4b0;
-    m4b4 = o.m4b4; m4b8 = o.m4b8; m4bc = o.m4bc; m4c0 = o.m4c0; m4c4 = o.m4c4;
-    m4c8 = o.m4c8;
-    unsigned n = (unsigned)((char*)o.mp4ccEnd - (char*)o.mp4ccBegin) / 0x20;
-    FUN_00dfa400(&mp4ccBegin, 0, n, (char*)&o + 0x4d8);
-    void* cur = mp4ccBegin;
-    placeCopy20(&cur, o.mp4ccBegin, o.mp4ccEnd, mp4ccBegin, &o);
-    mp4ccEnd = cur;
-    return *this;
+    Tag_dfd080 tag;
+    const GenIter_dfd080<E20_dfd080*> i(UninitCopy_dfd080(GenIter_dfd080<const E20_dfd080*>(first), GenIter_dfd080<const E20_dfd080*>(last),
+                                                         GenIter_dfd080<E20_dfd080*>(result), tag));
+    return i.base();
+}
+struct Alloc_dfd080 { u32 mWord; };
+struct VecBase20_dfd080 {
+    E20_dfd080* mpBegin;
+    E20_dfd080* mpEnd;
+    E20_dfd080* mpCapacity;
+    Alloc_dfd080 mAllocator;
+    VecBase20_dfd080(unsigned n, const Alloc_dfd080& allocator);   // 0x00dfa400
+};
+struct Vec20_dfd080 : VecBase20_dfd080 {
+    Vec20_dfd080(const Vec20_dfd080& x)
+        : VecBase20_dfd080((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
+    {
+        mpEnd = UninitCopyNoTag_dfd080(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct HugeCopy_dfd080 {
+    u8 m00, m01, m02;                     // +0x000
+    u8 pad03;
+    FVec44_dfd080 mVec04;                 // +0x004
+    FVec44_dfd080 mVec170;                // +0x170
+    FVec44_dfd080 mVec2dc;                // +0x2dc
+    Sub448_dfd080 mSub448;                // +0x448
+    float f484, f488, f48c, f490, f494, f498, f49c, f4a0;
+    u32 m4a4, m4a8, m4ac, m4b0, m4b4, m4b8, m4bc, m4c0, m4c4;
+    u8 m4c8;                              // +0x4c8
+    Vec20_dfd080 mVec4cc;                 // +0x4cc
+    HugeCopy_dfd080(const HugeCopy_dfd080& o);
+};
+typedef char HugeCopy_dfd080_check[(sizeof(HugeCopy_dfd080) == 0x4dc) ? 1 : -1];
+// @ 0x00dfd080
+HugeCopy_dfd080::HugeCopy_dfd080(const HugeCopy_dfd080& o)
+    : m00(o.m00), m01(o.m01), m02(o.m02),
+      mVec04(o.mVec04), mVec170(o.mVec170), mVec2dc(o.mVec2dc), mSub448(o.mSub448),
+      f484(o.f484), f488(o.f488), f48c(o.f48c), f490(o.f490), f494(o.f494), f498(o.f498), f49c(o.f49c), f4a0(o.f4a0),
+      m4a4(o.m4a4), m4a8(o.m4a8), m4ac(o.m4ac), m4b0(o.m4b0), m4b4(o.m4b4), m4b8(o.m4b8), m4bc(o.m4bc), m4c0(o.m4c0), m4c4(o.m4c4),
+      m4c8(o.m4c8), mVec4cc(o.mVec4cc)
+{
 }
 
 // @ 0x00dfd250
@@ -19161,42 +19284,33 @@ char cSPUISpace::DoMessage(int nUnused, GGUIMsg* msg)
 }
 
 // @ 0x00dfe910
-Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
+// eastl destruct-range: each element's destructor runs its members' destructors in reverse order.
+void __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
 {
-    Elem27e8* result = first;
-    while (first < last) {
-        FUN_00f280f0((char*)first + 0x78 + 0x2718, 0);
-        void** begin = *(void***)((char*)first + 0x78);
-        void** end = *(void***)((char*)first + 0x7c);
-        while (begin < end) {
-            FUN_00dfbba0(begin, 0);
-            begin = (void**)((char*)begin + 0x4e0);
-        }
-        void* p = *(void**)((char*)first + 0x78);
-        result = (Elem27e8*)p;
-        if (p != 0 && *((int*)p - 1) != 0) {
-            EA_Free(p);
-        }
-        first = (Elem27e8*)((char*)first + 0x27e8);
-    }
-    return result;
+    for (Elem27e8* p = first; p < last; ++p)
+        p->Destruct();
 }
 
 // @ 0x00dfeaa0
-extern "C" void** UninitCopy238(void** dstp, int* first, int* last, int val) throw(...)
+// first/last are by-value iterator structs (they stay in their stack homes); each element is a tag word whose
+// top bit marks "no payload" followed by a payload copy-constructed by 0x00dfdfe0 (thiscall).
+struct It238 { int* p; };
+struct Tag238 { unsigned n : 31; unsigned bEmpty : 1; };
+struct Payload238 { void CopyFrom(const void* src); };   // 0x00dfdfe0
+extern "C" void** UninitCopy238(void** dstp, It238 first, It238 last, int val) throw(...)
 {
-    char* cur = (char*)*dstp;
     *dstp = (void*)val;
-    while (first != last) {
-        if (cur != 0) {
-            int nTag = *first;
-            *(int*)cur = nTag;
-            if (((uint32_t)nTag & 0x80000000u) == 0 && cur + 4 != 0)
-                FUN_00dfdfe0(first + 1);
+    while (first.p != last.p) {
+        char* d = (char*)*dstp;
+        if (d != 0) {
+            int* f = first.p;
+            *(int*)d = *f;
+            bool bEmpty = ((Tag238*)f)->bEmpty;
+            if (!bEmpty && (Payload238*)(d + 4) != 0)
+                ((Payload238*)(d + 4))->CopyFrom(f + 1);
         }
-        cur += 0x238;
-        first = (int*)((char*)first + 0x238);
-        *dstp = cur;
+        *dstp = (char*)*dstp + 0x238;
+        first.p = (int*)((char*)first.p + 0x238);
     }
     return dstp;
 }
@@ -19217,36 +19331,27 @@ V188* V188::Assign(V188* other)
     return this;
 }
 
+// eastl::vector<0x4e0-byte element> operator= (EastlVectorAssign above).
+struct V4e0Elem { char b[0x4e0]; };
+V4e0Elem* __cdecl V4e0Copy(const V4e0Elem* first, const V4e0Elem* last, V4e0Elem* dest);   // 0x00dfd2c0
+EastlIter<V4e0Elem*> __cdecl V4e0UninitCopy(EastlIter<const V4e0Elem*> first, EastlIter<const V4e0Elem*> last, EastlIter<V4e0Elem*> dest, EastlEmptyTag);   // 0x00dfd570
+struct V4e0Alloc {
+    V4e0Elem* DoRealloc(unsigned n, const V4e0Elem* first, const V4e0Elem* last);   // 0x00dfea40
+    void DoDestroyValues(V4e0Elem* first, V4e0Elem* last);   // 0x00dfc660
+};
+struct V4e0Calls {
+    static __forceinline V4e0Elem* Realloc(void* v, unsigned n, const V4e0Elem* first, const V4e0Elem* last) { return ((V4e0Alloc*)v)->DoRealloc(n, first, last); }
+    static __forceinline void DestroyValues(void* v, V4e0Elem* first, V4e0Elem* last) { ((V4e0Alloc*)v)->DoDestroyValues(first, last); }
+    static __forceinline void Free(V4e0Elem* p) { operator delete[](p); }
+    static __forceinline V4e0Elem* Copy(const V4e0Elem* first, const V4e0Elem* last, V4e0Elem* dest) { return V4e0Copy(first, last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)V4e0UninitCopy; }
+};
+typedef EastlVectorAssign<V4e0Elem, V4e0Calls> V4e0Assign;
+
 // @ 0x00dfec50
 V4e0* V4e0::Assign(V4e0* other)
 {
-    if (other == this)
-        return this;
-    char* pOtherEnd = other->mpEnd;
-    char* pOtherBegin = other->mpBegin;
-    unsigned nOther = (pOtherEnd - pOtherBegin) / 0x4e0;
-    unsigned nCapacity = (mpCapacity - mpBegin) / 0x4e0;
-    if (nOther > nCapacity) {
-        char* pNew = Alloc(nOther, pOtherBegin, pOtherEnd);
-        Destroy(mpBegin, mpEnd);
-        char* p = mpBegin;
-        if (p != 0 && *(int*)(p - 4) != 0)
-            EA_Free(p);
-        mpBegin = pNew;
-        mpCapacity = pNew + nOther * 0x4e0;
-    } else {
-        unsigned nHave = (mpEnd - mpBegin) / 0x4e0;
-        if (nOther > nHave) {
-            FUN_00dfd2c0(pOtherBegin, pOtherBegin + nHave * 0x4e0, mpBegin);
-            V4e0* pOther = other;
-            unsigned nSelf = (mpEnd - mpBegin) / 0x4e0;
-            FUN_00dfd570(&pOther, pOtherBegin + nSelf * 0x4e0, pOtherEnd, mpEnd, other);
-        } else {
-            void* pCopyEnd = FUN_00dfd2c0(pOtherBegin, pOtherEnd, mpBegin);
-            Destroy(pCopyEnd, mpEnd);
-        }
-    }
-    mpEnd = mpBegin + nOther * 0x4e0;
+    *(V4e0Assign*)this = *(const V4e0Assign*)other;
     return this;
 }
 
@@ -19387,6 +19492,15 @@ void* ElemA::CopyCtor(void* o)
     return s;
 }
 
+// eastl::generic_iterator view of 0x00dfeaa0: returned through a hidden pointer, tag by value.
+struct Iter238_dff330 {
+    char* mIterator;
+    Iter238_dff330() {}
+    explicit Iter238_dff330(char* p) : mIterator(p) {}
+};
+struct Tag238_dff330 { Tag238_dff330() {} };
+Iter238_dff330 __cdecl UninitCopy238_dff330(Iter238_dff330 first, Iter238_dff330 last, Iter238_dff330 dest,
+                                            Tag238_dff330);  // 0x00dfeaa0
 // @ 0x00dff330
 V238* V238::Assign(V238* other)
 {
@@ -19407,10 +19521,10 @@ V238* V238::Assign(V238* other)
         uint32_t nHave = (uint32_t)(((char*)mpEnd - sBeg) / 0x238);
         if (nOther > nHave) {
             FUN_00dfe9a0(oBeg, oBeg + nHave * 0x238, sBeg);
-            FUN_00dfeaa0((void**)&other,
-                         (char*)other->mpBegin +
-                             (((char*)mpEnd - (char*)mpBegin) / 0x238) * 0x238,
-                         other->mpEnd, mpEnd, other);
+            UninitCopy238_dff330(Iter238_dff330((char*)other->mpBegin +
+                                                (((char*)mpEnd - (char*)mpBegin) / 0x238) * 0x238),
+                                 Iter238_dff330((char*)other->mpEnd), Iter238_dff330((char*)mpEnd),
+                                 Tag238_dff330());
         } else {
             void* e = FUN_00dfe9a0(oBeg, oEnd, sBeg);
             DestroyRange(e, mpEnd);
@@ -19421,21 +19535,26 @@ V238* V238::Assign(V238* other)
 }
 
 // @ 0x00dff4e0
-extern "C" void** UninitCopy27e8(void** dstp, int* first, int* last, int val) throw(...)
+// first/last are eastl iterators passed by value (struct params stay in their stack homes)
+struct It27e8 { int* p; };
+extern "C" void** UninitCopy27e8(void** dstp, It27e8 first, It27e8 last, int val) throw(...)
 {
     *dstp = (void*)val;
-    while (first != last) {
+    while (first.p != last.p) {
         char* d = (char*)*dstp;
         if (d != 0) {
-            *(int*)d = *first;
-            ((ElemA*)(d + 8))->CopyCtor(first + 2);
+            int* f = first.p;
+            *(int*)d = *f;
+            ((ElemA*)(d + 8))->CopyCtor(f + 2);
         }
         *dstp = (char*)*dstp + 0x27e8;
-        first = (int*)((char*)first + 0x27e8);
+        first.p = (int*)((char*)first.p + 0x27e8);
     }
     return dstp;
 }
 
+Iter238_dff330 __cdecl UninitCopy534_dff650(Iter238_dff330 first, Iter238_dff330 last, Iter238_dff330 dest,
+                                            Tag238_dff330);  // 0x00dff460 (generic_iterator view)
 // @ 0x00dff650
 V534* V534::Assign(V534* other)
 {
@@ -19456,10 +19575,10 @@ V534* V534::Assign(V534* other)
         uint32_t nHave = (uint32_t)(((char*)mpEnd - sBeg) / 0x534);
         if (nOther > nHave) {
             FUN_00dff270(oBeg, oBeg + nHave * 0x534, sBeg);
-            FUN_00dff460((void**)&other,
-                         (char*)other->mpBegin +
-                             (((char*)mpEnd - (char*)mpBegin) / 0x534) * 0x534,
-                         other->mpEnd, mpEnd, other);
+            UninitCopy534_dff650(Iter238_dff330((char*)other->mpBegin +
+                                                (((char*)mpEnd - (char*)mpBegin) / 0x534) * 0x534),
+                                 Iter238_dff330((char*)other->mpEnd), Iter238_dff330((char*)mpEnd),
+                                 Tag238_dff330());
         } else {
             void* e = FUN_00dff270(oBeg, oEnd, sBeg);
             DestroyRange(e, mpEnd);

@@ -43,8 +43,15 @@ struct Self {
     bool Get(void** out);
 };
 struct RBNode { RBNode* left; RBNode* right; char pad[0x1c - 8]; Releasable* mgr; };
+struct RBIterator {
+    RBNode* mpNode;
+    RBIterator(RBNode* node) : mpNode(node) {}
+};
 struct RBTree {
-    char pad[0x18];
+    RBNode* begin;
+    RBNode* anchor[4];
+    unsigned int size;
+    RBIterator Erase(RBIterator position);
     RBNode* freeList;    // 0x18
     char pad2[4];        // 0x1c
     RBNode* poolBegin;   // 0x20
@@ -343,9 +350,25 @@ AsyncReqView_6ae510::AsyncReqView_6ae510(const AsyncJobRef_6ae510& job)
 {
 }
 
+void RBTreeErase(RBNode* node, RBNode** anchor); // 0x00921880
+
 // @ 0x006ae590
-void FUN_006ae590()
-{}
+RBIterator RBTree::Erase(RBIterator position)
+{
+    --size;
+    RBNode* node = position.mpNode;
+    position.mpNode = static_cast<RBNode*>(F_921580(node));
+    RBTreeErase(node, anchor);
+    if (node->mgr)
+        node->mgr->Release();
+    if (node >= poolBegin && node < poolEnd) {
+        node->left = freeList;
+        freeList = node;
+    } else {
+        operator delete[](node);
+    }
+    return position;
+}
 
 // @ 0x006ae600
 void RBTree::DoNukeSubtree(RBNode* n)
@@ -580,33 +603,50 @@ void** __fastcall FUN_006af080(void* self, int, AsyncKey* key)
 }
 
 // 006af150  cAsyncResourceManager::AllocateRequest
+// The request as this function sees it: built by its constructor (0x006ae510) from the job reference, refcounted
+// through vtable slots 0/1. The lock and the temporary reference are scoped helpers (each an unwind state).
+struct AsyncRequest_6af150 {
+    AsyncRequest_6af150(void* jobRef);       // 0x006ae510
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0x10 - 4];
+};
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47380
+struct AsyncMap_6af150 {
+    void** FindOrEmplace(AsyncKey* key);     // 0x006af080 (thiscall view of FUN_006af080)
+};
+extern char g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
+struct AsyncLock_6af150 {
+    Mutex2* mpMutex;
+    __forceinline AsyncLock_6af150(Mutex2* m) : mpMutex(m) { mpMutex->Lock(&g_MutexLockArg_01409448); }
+    __forceinline ~AsyncLock_6af150() { mpMutex->Unlock(); }
+};
+struct AsyncRequestPtr_6af150 {
+    AsyncRequest_6af150* mpObj;
+    __forceinline AsyncRequestPtr_6af150(AsyncRequest_6af150* p) : mpObj(p) { if (mpObj) mpObj->AddRef(); }
+    __forceinline ~AsyncRequestPtr_6af150() { if (mpObj) mpObj->Release(); }
+};
+
 // @ 0x006af150
 char __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* ctorArg)
 {
-    Mutex2* mutex = (Mutex2*)((char*)self + 0x10);
-    mutex->Lock((void*)0x1409448);
-    void* obj = 0;
-    void* mem = operator new[](0x10, "Resource/Async", 0, 0, 0, 0);
-    if (mem) obj = F_6ae510(mem, 0, ctorArg);
-    if (obj)
-        ((void(__fastcall*)(void*, int))(*(void***)obj)[0])(obj, 0);      // AddRef
-    void* temp = obj;
-    void** slot = (void**)FUN_006af080((char*)self + 0x40, 0, key);
-    void* old = *slot;
-    if (obj != old) {
-        if (obj)
-            ((void(__fastcall*)(void*, int))(*(void***)obj)[0])(obj, 0);
-        *slot = obj;
+    AsyncLock_6af150 lock((Mutex2*)((char*)self + 0x10));
+    AsyncRequestPtr_6af150 request(new("Resource/Async", 0, 0, 0, 0) AsyncRequest_6af150(ctorArg));
+    AsyncRequest_6af150*& slot = *(AsyncRequest_6af150**)((AsyncMap_6af150*)((char*)self + 0x40))->FindOrEmplace(key);
+    AsyncRequest_6af150* p = request.mpObj;
+    AsyncRequest_6af150* old = slot;
+    if (p != old) {
+        if (p)
+            p->AddRef();
+        slot = p;
         if (old)
-            ((void(__fastcall*)(void*, int))(*(void***)old)[1])(old, 0);
+            old->Release();
     }
     if (out) {
-        temp = 0;
-        *out = obj;
+        request.mpObj = 0;
+        *out = p;
     }
-    if (temp)
-        ((void(__fastcall*)(void*, int))(*(void***)temp)[1])(temp, 0);
-    mutex->Unlock();
     return 1;
 }
 

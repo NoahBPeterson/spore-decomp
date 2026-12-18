@@ -36,6 +36,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPEditorBlockSnap.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
@@ -3698,9 +3699,6 @@ struct cSPEditorBlock_s0044_f7c0 {
 
 // ---- items of slice s00450f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots_s0045_0f70() { uint32_t s[N]; }
-struct Vec3_s0045_0f70 {
-    float x, y, z;
-};
 struct RCObj {
     virtual void AddRef();
     virtual void Release();
@@ -3717,7 +3715,7 @@ struct Tracker {
     char   pad0[4];
     RCObj* field4;      // +4
     char   pad8[0x14 - 8];
-    Vec3_s0045_0f70   vec14;       // +0x14
+    Vector3   vec14;       // +0x14
     char   pad20[0x44 - 0x20];
     int    field44;     // +0x44
 
@@ -3731,12 +3729,12 @@ struct Block2 {
     char     pad24[0x28 - 0x24];
     int      mField28;    // +0x28
     char     pad2c[0x48 - 0x2c];
-    Vec3_s0045_0f70     mVec48;      // +0x48
+    Vector3     mVec48;      // +0x48
     char     pad54[0x188 - 0x54];
     void*    mPtr188;     // +0x188
     Sub*     mSub18c;     // +0x18c
     char     pad190[0x194 - 0x190];
-    Vec3_s0045_0f70     mPreviousPosition;     // +0x194
+    Vector3     mPreviousPosition;     // +0x194
     bool     mHasPreviousPosition;    // +0x1a0
     char     pad1a1[0x1a4 - 0x1a1];
     int      mField1a4;   // +0x1a4
@@ -3754,10 +3752,10 @@ struct Block2 {
     int    GetB();                        // 0x00451210
     void   SetF(void* a, unsigned char b);// 0x00451240
     void   SetRef(RCObj* p);              // 0x00451280
-    Vec3_s0045_0f70*  GetVec14(Vec3_s0045_0f70* out);           // 0x004512e0
-    void SetPreviousPosition(Vec3_s0045_0f70 position); // 0x00451330
+    Vector3*  GetVec14(Vector3* out);           // 0x004512e0
+    void SetPreviousPosition(Vector3 position); // 0x00451330
     void   ResetVec194();                 // 0x00451360
-    Vec3_s0045_0f70*  GetVec194(Vec3_s0045_0f70* out);          // 0x004513a0
+    Vector3*  GetVec194(Vector3* out);          // 0x004513a0
     void   SetPtr188(void* p);            // 0x00451e20
     void   SetSub38(void* p);             // 0x00451e50
     void*  GetSub38();                    // 0x00451e90
@@ -9325,9 +9323,9 @@ void Block2::SetRef(RCObj* p)
 }
 
 // @ 0x004512e0
-Vec3_s0045_0f70* Block2::GetVec14(Vec3_s0045_0f70* out)
+Vector3* Block2::GetVec14(Vector3* out)
 {
-    Vec3_s0045_0f70* p = &mTracker->vec14;
+    Vector3* p = &mTracker->vec14;
     out->x = p->x;
     out->y = p->y;
     out->z = p->z;
@@ -9335,7 +9333,7 @@ Vec3_s0045_0f70* Block2::GetVec14(Vec3_s0045_0f70* out)
 }
 
 // @ 0x00451330
-void Block2::SetPreviousPosition(Vec3_s0045_0f70 position)
+void Block2::SetPreviousPosition(Vector3 position)
 {
     mPreviousPosition = position;
     mHasPreviousPosition = true;
@@ -9349,9 +9347,9 @@ void Block2::ResetVec194()
 }
 
 // @ 0x004513a0
-Vec3_s0045_0f70* Block2::GetVec194(Vec3_s0045_0f70* out)
+Vector3* Block2::GetVec194(Vector3* out)
 {
-    Vec3_s0045_0f70* p = &mPreviousPosition;
+    Vector3* p = &mPreviousPosition;
     out->x = p->x;
     out->y = p->y;
     out->z = p->z;

@@ -1,3 +1,5 @@
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 // src/game/SPGonzago/SPStarmap.cpp -- migrated from slice(s) s01048c10, s01047300, s01044360, s010488e0, s01047850, s01046160, s01045200, s00995b20 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPStarmap.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -59,7 +61,6 @@ float gVisualPosY = 0.0f;           // 0x016e06b8
 float gVisualPosZ = 0.0f;           // 0x016e06bc
 extern const float kRealOne;        // 0x01485720
 typedef unsigned char byte;
-struct Vector3_s0104_5200 { float x, y, z; };
 class VEffect {
  public:
   virtual void v00();
@@ -1464,61 +1465,123 @@ uint32_t cStarMap_s0104_4360::FindEntryByLongId(uint32_t key, uint32_t lo, uint3
 }
 }  // namespace SP
 
+// 0x00b3d2a0 SP::StarManager() takes no arguments: the star record pushed before it belongs to
+// the star-manager method called on its result.
+struct PosHolder_1045200 {
+  const RwVector3* GetPosition();          // 0x005c65e0
+};
+struct Civ_1045200 {
+  PosHolder_1045200* GetHome();                     // 0x00b8de30
+};
+class PlanetVis_1045200 {
+ public:
+  virtual void v00();
+  virtual void v04();
+  virtual void v08();
+  virtual void v0c();
+  virtual void v10();
+  virtual void v14();
+  virtual void v18();
+  virtual void v1c();
+  virtual void v20();
+  virtual void v24();
+  virtual void v28();
+  virtual const RwVector3* GetPosition();   // +0x2c
+  virtual void v30();
+  virtual void v34();
+  virtual void v38();
+  virtual void v3c();
+  virtual void v40();
+  virtual void v44();
+  virtual void v48();
+  virtual void v4c();
+  virtual void v50();
+  virtual void v54();
+  virtual void v58();
+  virtual void v5c();
+  virtual void v60();
+  virtual void v64();
+  virtual void v68();
+  virtual void v6c();
+  virtual void v70();
+  virtual void v74();
+  virtual void v78();
+  virtual void v7c();
+  virtual void v80();
+  virtual void v84();
+  virtual void v88();
+  virtual void v8c();
+  virtual void v90();
+  virtual void v94();
+  virtual void v98();
+  virtual void v9c();
+  virtual void va0();
+  virtual void va4();
+  virtual void va8();
+  virtual void vac();
+  virtual void vb0();
+  virtual void vb4();
+  virtual void vb8();
+  virtual void vbc();
+  virtual void Release();                          // +0xc0
+};
+struct StarMgr_1045200 {
+  PosHolder_1045200* GetStarData(cStarRecord* rec);                         // 0x00ba6d80
+  Civ_1045200* GetCiv(cStarRecord* rec);                                    // 0x00ba6dc0
+  void GetOrActivatePlanet(Civ_1045200* civ, PlanetVis_1045200** ppOut);    // 0x00bb59b0
+};
+StarMgr_1045200* StarManager_1045200();                                       // 0x00b3d2a0
+struct Matrix3_1045200 {
+  float m[9];
+  Matrix3_1045200& Assign(const void* src);                                  // 0x0041cb40 (thiscall)
+};
+
 // @ 0x01045200
 void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
 {
   cStarRecord* rec = (cStarRecord*)object;
-  float x, y, z;
+  RwVector3 pos = { 0.0f, 0.0f, 0.0f };
 
-  if (ctx->mKind == 0) {
-    void* mgr = StarManager(rec);
-    void* civ = FUN_00ba6dc0(mgr, rec);
-    if (FUN_00fe3b30(civ) != 0 &&
-        cSPLivingUniverse_GetUniverseContext() == 1) {
-      void* planet = cStarManager_GetOrActivatePlanet(FUN_00ba6dc0(mgr, rec), rec);
-      VEffect* vis = (VEffect*)planet;
-      const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)vis;
-      x = p->x; y = p->y; z = p->z;
-      if (vis != 0)
-        vis->Detach();
+  switch (ctx->mKind) {
+  case 0: {
+    Civ_1045200* civ = StarManager_1045200()->GetCiv(rec);
+    if (FUN_00fe3b30(civ) != 0 && cSPLivingUniverse_GetUniverseContext() == 1) {
+      PlanetVis_1045200* planet = 0;
+      StarManager_1045200()->GetOrActivatePlanet(civ, &planet);
+      pos = *planet->GetPosition();
+      if (planet != 0)
+        planet->Release();
     } else {
-      void* civ2 = BioProtectorSort_op(civ);
-      const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)cCivData_GetCities(civ2);
-      x = p->x; y = p->y; z = p->z;
+      pos = *civ->GetHome()->GetPosition();
     }
-  } else if (ctx->mKind == 1) {
-    void* mgr = StarManager(rec);
-    void* civ = FUN_00ba6d80(mgr, rec);
-    const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)cCivData_GetCities(civ);
-    x = p->x; y = p->y; z = p->z;
-  } else {
-    x = y = z = 0.0f;
+    break;
+  }
+  case 1:
+    pos = *StarManager_1045200()->GetStarData(rec)->GetPosition();
+    break;
   }
 
   struct RenderBlock {
     uint16_t mFlags;
     int16_t  mCount;
-    float    mPosX, mPosY, mPosZ;
+    RwVector3 mPos;
     float    mScale;
-    float    mMatrix[9];
+    Matrix3_1045200 mMatrix;
   } block;
 
-  block.mPosX = gVisualPosX;
-  block.mPosY = gVisualPosY;
-  block.mPosZ = gVisualPosZ;
-  block.mCount = 0;
   block.mFlags = 0;
+  block.mCount = 0;
+  block.mPos.x = gVisualPosX;
+  block.mPos.y = gVisualPosY;
+  block.mPos.z = gVisualPosZ;
   block.mScale = kRealOne;
-  Matrix3_Assign(&block.mMatrix[0], &gMatrixDefault);
+  block.mMatrix.Assign(&gMatrixDefault);
   block.mFlags |= 4;
   block.mCount = (int16_t)(block.mCount + 1);
 
-  if (ctx->mpEffect != 0) {
-    block.mPosX = x;
-    block.mPosY = y;
-    block.mPosZ = z;
+  block.mPos = pos;
+  if (ctx->mpEffect != 0)
     ctx->mpEffect->SetTransform(&block);
-  }
 }
 
 // @ 0x01045370

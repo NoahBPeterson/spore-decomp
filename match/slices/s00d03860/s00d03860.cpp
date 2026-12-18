@@ -5,6 +5,8 @@
 
 #pragma warning(disable : 4100)
 
+inline void* operator new(unsigned int, void* p) { return p; }
+
 namespace SP {
 
 // ---- eastl-ish containers kept as opaque sub-objects -----------------------
@@ -110,6 +112,47 @@ struct tRelNode {
     tRelChild*    mpChildList;                          // +0x2c
 };
 
+// ---- serialisation of the id vectors -------------------------------------
+
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);
+
+struct IStream;
+bool ReadInt32(IStream* pStream, uint32_t* pData, uint32_t count, int endian);   // 0x0093a780
+
+struct IStreamHolder {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c();
+    virtual void V10(); virtual void V14();
+    virtual IStream* GetStream();                       // vt+0x18
+};
+struct ISerializer {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c();
+    virtual void V10(); virtual void V14(); virtual void V18();
+    virtual bool Finish();                              // vt+0x1c
+    virtual IStreamHolder* GetHolder();                 // vt+0x20
+};
+
+// eastl::vector<uint32_t>
+struct tIdVector {
+    uint32_t* mpBegin;                                  // +0x00
+    uint32_t* mpEnd;                                    // +0x04
+    uint32_t* mpCapacity;                               // +0x08
+
+    void reserve(uint32_t n);                           // 0x00565f50
+    void DoInsertValue(uint32_t* position, const uint32_t& value);   // 0x005481d0
+
+    uint32_t* erase(uint32_t* first, uint32_t* last) {
+        memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void push_back(const uint32_t& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) uint32_t(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
 // ---- relationship manager -------------------------------------------------
 
 class cRelationshipManager {
@@ -135,7 +178,6 @@ public:
     unsigned char FUN_00d038a0(uint32_t a1, uint32_t a2);
     void StartPeace(uint32_t civilizationA, uint32_t civilizationB);
     void FUN_00d039a0(uint32_t a1);
-    void FUN_00d03a40(uint32_t a1);
     void FUN_00d03c40();
     void CalculateRelationshipEvent(uint32_t a1, uint32_t a2);
     void FUN_00d03f60();
@@ -191,11 +233,22 @@ void __fastcall FUN_00d039a0(cRelationshipManager* this_, int unused, uint32_t a
     (void)a1;
 }
 
-// @ 0xd03a40 FUN_00d03a40
-void __fastcall FUN_00d03a40(cRelationshipManager* this_, int unused, uint32_t a1)
+// @ 0x00d03a40
+// Reads a counted uint32 list into the vector, replacing its contents.
+bool ReadIdVector(ISerializer* pSerializer, tIdVector& ids)
 {
-    (void)this_;
-    (void)a1;
+    ids.erase(ids.mpBegin, ids.mpEnd);
+    uint32_t count = 0;
+    IStream* pStream = pSerializer->GetHolder()->GetStream();
+    ReadInt32(pStream, &count, 1, 0);
+    ids.reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        uint32_t id;
+        pStream = pSerializer->GetHolder()->GetStream();
+        ReadInt32(pStream, &id, 1, 0);
+        ids.push_back(id);
+    }
+    return pSerializer->Finish();
 }
 
 // @ 0xd03b10 FUN_00d03b10

@@ -2974,15 +2974,14 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee930(int id)
             return 1;
         }
     }
-    char ok;
     switch (id) {
-    case -0x1c0a6b1f: {                       // 0xe3f594e1
+    case -0x69513889: {                       // 0x96aec777
         cSPMission_s00fe_e3d0* m = GetMissionByID(id);
         if (m != 0 && m->IsActive()) {
             return 0;
         }
-        TerrainSphere* ts = (TerrainSphere*)((cGameNounManager_s00fe_e3d0*)NounManager())->GetCurrentTerrainSphere();
-        ok = ts->FUN_00c772c0(0x4ac8010);
+        if (((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(0x3ae13c93))
+            return 1;
         break;
     }
     case -0x6951388c: {                       // 0x96aec774
@@ -2990,15 +2989,18 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee930(int id)
         if (m != 0 && m->IsActive()) {
             return 0;
         }
-        ok = ((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(0x3ae13c90);
+        if (((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(0x3ae13c90))
+            return 1;
         break;
     }
-    case -0x69513889: {                       // 0x96aec777
+    case -0x1c0a6b1f: {                       // 0xe3f594e1
         cSPMission_s00fe_e3d0* m = GetMissionByID(id);
         if (m != 0 && m->IsActive()) {
             return 0;
         }
-        ok = ((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(0x3ae13c93);
+        TerrainSphere* ts = (TerrainSphere*)((cGameNounManager_s00fe_e3d0*)NounManager())->GetCurrentTerrainSphere();
+        if (ts->FUN_00c772c0(0x4ac8010))
+            return 1;
         break;
     }
     case 0x62613a1d: {
@@ -3006,13 +3008,14 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee930(int id)
         if (m != 0 && m->IsActive()) {
             return 0;
         }
-        ok = ((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(0x372e73ee);
+        if (((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(0x372e73ee))
+            return 1;
         break;
     }
     default:
         return 0;
     }
-    return ok;
+    return 0;
 }
 
 // @ 0x00feea60

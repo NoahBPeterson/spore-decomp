@@ -40,6 +40,8 @@ using SP::cVarListSerializer;
 #include "eastl/vector_map_search.h"
 using EA::AutoRefCount;
 #include "SP/cGameTimeManager.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cSPUIEventLog;
 using SP::cGameNounManager;
 class cNoun_s00b2_30b0;
@@ -321,7 +323,6 @@ extern "C" double __cdecl sqrt(double);
 extern const float kF_13ec4d0;                    // 0x013ec4d0
 extern const float kF_147b4bc;                    // 0x0147b4bc
 extern const float kF_13ebc5c;                    // 0x013ebc5c
-struct cSPVector2_s00d4_bc60 { float x, y; };
 struct IInterface {
 virtual void v00();
 virtual void v04();
@@ -378,7 +379,7 @@ struct cDramaEventInstanceData_s00d4_bc60 {
     i32    mEventType14;          // +0x14  index into sDramaEventToBitArray
     u32    mCountdown18;          // +0x18
     i32    mField1c;              // +0x1c
-    cSPVector2_s00d4_bc60 mVec20;            // +0x20
+    Vector2 mVec20;            // +0x20
     float  mFreq28;               // +0x28
     float  mActivationType2c;     // +0x2c
     u8     mFlag30;               // +0x30
@@ -865,7 +866,7 @@ struct cPlanetCls_s00d5_0380 {
 struct cDramaEventHandle_s00d5_0380 {
 };
 extern "C" void  FUN_00d502f0(void* self);                                  // 0x00d502f0
-struct cSPVector2_s00d5_0380 { float x, y; };      // SP::cSPVector2 (struct, 8 bytes)
+      // SP::cSPVector2 (struct, 8 bytes)
 struct VecMapU32_s00d5_0380 {
     u32* mpBegin;   // +0x00
     u32* mpEnd;     // +0x04
@@ -987,13 +988,13 @@ namespace SP {
 union F2U { float f[2]; u32 u[2]; };
 }
 namespace SP {
-union R2U { cSPVector2_s00d5_0380 v[2]; u32 u[4]; };
+union R2U { Vector2 v[2]; u32 u[4]; };
 }
 namespace SP {
 struct cMeteorStrikeEvent_s00d5_0380 {
     // ---- base cDramaEventInstanceData (retail offsets observed here) ----
     u8             m_pad00[0x20];
-    cSPVector2_s00d5_0380     m_thresh20;          // +0x20
+    Vector2     m_thresh20;          // +0x20
     float          m_f28;               // +0x28
     float          m_f2c;               // +0x2c
     u8             m_pad30[0x10];       // +0x30 .. +0x40
@@ -1090,15 +1091,10 @@ extern "C" cBigList_s00d4_f2e0* __cdecl FUN_00b3d440();       // 0x00b3d440
 extern "C" void* __cdecl SP_Matrix3FromQuaternion(void* out, void* q);  // 0x0059c190
 extern "C" bool  FUN_00d4da10();
 typedef unsigned long long u64;
-struct cSPVector2_s00d4_f2e0 { float x, y; };      // SP::cSPVector2 (struct, 8 bytes)
-struct Vec3_s00d4_f2e0 {
-    float x, y, z;
-    Vec3_s00d4_f2e0() {}
-    Vec3_s00d4_f2e0(const Vec3_s00d4_f2e0& o) { x = o.x; y = o.y; z = o.z; }
-};
-inline Vec3_s00d4_f2e0 operator*(const Vec3_s00d4_f2e0& v, float s)
+      // SP::cSPVector2 (struct, 8 bytes)
+inline cSPVector3 operator*(const cSPVector3& v, float s)
 {
-    Vec3_s00d4_f2e0 r;
+    cSPVector3 r;
     r.x = v.x * s;
     r.y = v.y * s;
     r.z = v.z * s;
@@ -1172,10 +1168,10 @@ struct Meteors_s00d4_f2e0 {
     u8     m_pad0c[0x20c];              // +0x0c .. +0x218
 };
 union F2U_s00d4_f2e0 { float f[2]; u32 u[2]; };
-union R2U_s00d4_f2e0 { cSPVector2_s00d4_f2e0 v[2]; u32 u[4]; };
+union R2U_s00d4_f2e0 { Vector2 v[2]; u32 u[4]; };
 struct cDramaEventInstanceData_s00d4_f2e0 {
     u8             m_pad00[0x20];
-    cSPVector2_s00d4_f2e0     m_thresh20;          // +0x20
+    Vector2     m_thresh20;          // +0x20
     float          m_f28;               // +0x28
     float          m_f2c;               // +0x2c
     u8             m_pad30[4];          // +0x30 (bool flag + padding)
@@ -1274,12 +1270,12 @@ struct Matrix3 {
     Matrix3(const Matrix3& src);            // 0x0041cb40 copy ctor
 };
 struct EffectHolder;
-extern const Vec3_s00d4_f2e0    gZeroVec;              // 0x0169e494 default translation
+extern const cSPVector3    gZeroVec;              // 0x0169e494 default translation
 extern const Matrix3 gIdentityMat;          // 0x0169e4d4 default basis
 struct Transform {
     u16     mFlags;      // +0x00
     u16     mRevision;   // +0x02
-    Vec3_s00d4_f2e0    mPos;        // +0x04
+    cSPVector3    mPos;        // +0x04
     float   mW;          // +0x10
     Matrix3 mBasis;      // +0x14
     Transform()
@@ -1321,8 +1317,8 @@ virtual void v28();
 };
 namespace SP {
 struct cPlanetModel_s00d4_f2e0 {
-    Vec3_s00d4_f2e0       MakeRandomWorldPosition(const Vec3_s00d4_f2e0& pos, float minD, float maxD);  // 0x00b81780
-    Quaternion BuildSurfaceOrientation(const Vec3_s00d4_f2e0& pos);                          // 0x00b7f190
+    cSPVector3       MakeRandomWorldPosition(const cSPVector3& pos, float minD, float maxD);  // 0x00b81780
+    Quaternion BuildSurfaceOrientation(const cSPVector3& pos);                          // 0x00b7f190
 };
 }
 // ---- items of slice s00d4f2e0 end
@@ -1330,12 +1326,6 @@ struct cPlanetModel_s00d4_f2e0 {
 // ---- items of slice s00d512f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace RT
 {
-    struct Vec3_s00d5_12f0
-    {
-        float x, y, z;
-        Vec3_s00d5_12f0() {}
-        Vec3_s00d5_12f0(const Vec3_s00d5_12f0& v) : x(v.x), y(v.y), z(v.z) {}
-    };
 
     // Sub-object with a vtable: slot 3 = GetValue (+0xc), slot 11 = GetPosition (+0x2c).
     struct Holder
@@ -1351,7 +1341,7 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
 virtual void s10();
-        virtual const Vec3_s00d5_12f0* GetPosition();                  // +0x2c
+        virtual const cSPVector3* GetPosition();                  // +0x2c
     };
 
     struct PtrList { char** mpBegin; char** mpEnd; };
@@ -1370,11 +1360,11 @@ virtual void s10();
     {
         char  pad[0x2c];
         float mScale;                                                           // +0x2c
-        int  Place(const Vec3_s00d5_12f0* p, float a, float b);                            // 0x00acc700 (ret 0xc)
+        int  Place(const cSPVector3* p, float a, float b);                            // 0x00acc700 (ret 0xc)
     };
     struct PlanetModel
     {
-        void MakeRandomWorldPosition(Vec3_s00d5_12f0* out, const Vec3_s00d5_12f0* center, float a, float b); // 0x00b81780 (ret 0x10)
+        void MakeRandomWorldPosition(cSPVector3* out, const cSPVector3* center, float a, float b); // 0x00b81780 (ret 0x10)
         void SnapB(void* out, const void* in, void* tag);                       // 0x00b82970 (ret 0xc)
         void BuildSurfaceOrientation2(void* out, const void* in, const void* dir); // 0x00b7f250 (ret 0xc)
     };
@@ -1467,7 +1457,7 @@ virtual void s46();
         Vec3List* GetPoints();                              // 0x00c97020
     };
 
-    struct Vec3List { Vec3_s00d5_12f0* mpBegin; Vec3_s00d5_12f0* mpEnd; };
+    struct Vec3List { cSPVector3* mpBegin; cSPVector3* mpEnd; };
 
     inline Holder* HolderOf(Species* s) { return (Holder*)((char*)s + 0x120); }
 
@@ -1510,8 +1500,8 @@ virtual void s18();
         int           mActivateBrainLevel;                  // +0x124
 
         char IsFlagged();                                   // 0x00c6a020
-        const Vec3_s00d5_12f0* GetPosition();                          // 0x00c6acc0
-        int SetPosition(const Vec3_s00d5_12f0* p);                    // 0x00c6ba20
+        const cSPVector3* GetPosition();                          // 0x00c6acc0
+        int SetPosition(const cSPVector3* p);                    // 0x00c6ba20
     };
 
     // Scenario object (type 0x36be27e): vtable slot 11 (+0x2c) = bool; holder at +0x34.
@@ -1621,7 +1611,7 @@ extern "C"
     RT::Router* __cdecl GetRouter();                        // 0x00401010
     extern "C" int __cdecl FUN_00ac8fa0(void* owner, unsigned id, unsigned defaultValue) throw(...);     // 0x00ac8fa0
     extern "C" char __cdecl FUN_00b931c0(RT::Scenario* s, int a, int b) throw(...);                        // 0x00b931c0
-    void __cdecl PlaceNewCreature(RT::Vec3_s00d5_12f0* pos, int infoId, int one, RT::Herd* h, int zero, int one2);  // 0x00c099e0
+    void __cdecl PlaceNewCreature(cSPVector3* pos, int infoId, int one, RT::Herd* h, int zero, int one2);  // 0x00c099e0
     extern "C" void CreateGameDataVector() throw(...); // 0x00cd7d10
     extern "C" void Fn_00d3d420() throw(...); // 0x00d3d420
     void F_accbb0(); // 0x00accbb0
@@ -3107,37 +3097,38 @@ bool SP::cMeteorStrikeEvent_s00d4_f2e0::ShouldActivate()
 {
     cGameNounManager_s00d4_f2e0* mgr = (cGameNounManager_s00d4_f2e0*)SP::NounManager();
     void* avatar = ((SP::cGameNounManager*)mgr)->GetAvatar();
-    if (avatar == 0) return 0;
-
-    float fValue = 0.0f;
-    if (m_pPropList40 != 0) {
-        Property_s00d4_f2e0* p = 0;
-        if (m_pPropList40->FindProperty(0xb753f503, &p) && p->m_type12 == 0xd) {
-            fValue = *((EA::Variant*)p)->GetFloat();
+    if (avatar != 0) {
+        struct PathVec { u8* mpBegin; u8* mpEnd; u8* mpCapacity; u32 m0c; u32 m10; u32 m14; u8 mBuffer[0x80]; } path;
+        path.m14 = 0;
+        path.mpBegin = path.mBuffer;
+        path.mpEnd = path.mBuffer;
+        path.mpCapacity = path.mBuffer + 0x80;
+        float fValue = 0.0f;
+        if (cPropertyList_s00d4_f2e0* pl = m_pPropList40) {
+            Property_s00d4_f2e0* p;
+            if (pl->FindProperty(0xb753f503, &p) && p->m_type12 == 0xd) {
+                fValue = *((EA::Variant*)p)->GetFloat();
+            }
         }
+        FUN_00b3d440()->FUN_00b09340(((AnchorPath*)((u8*)avatar + 0xc0))->v2c(), fValue, (u8**)&path, false, false);
+        bool bEmpty = (path.mpBegin == path.mpEnd);
+        if (path.mpBegin != 0 && *(u32*)(path.mpBegin - 4) != 0) {
+            operator delete[](path.mpBegin);
+        }
+        return bEmpty;
     }
-
-    u8 head[0x80];
-    u8* outPtr = head;
-    u8* outInit = outPtr;
-    void* pos = ((AnchorPath*)((u8*)avatar + 0xc0))->v2c();
-    FUN_00b3d440()->FUN_00b09340(pos, fValue, &outPtr, false, false);
-    bool bEmpty = (outPtr == outInit);
-    if (outPtr != 0 && *(u32*)(outPtr - 4) != 0) {
-        operator delete[](outPtr);
-    }
-    return bEmpty;
+    return 0;
 }
 
 // @ 0x00d50040
-void* __stdcall FUN_00d50040(u32 effectKey, const Vec3_s00d4_f2e0& pos, float radius, float maxDist)
+void* __stdcall FUN_00d50040(u32 effectKey, const cSPVector3& pos, float radius, float maxDist)
 {
     AutoRefCount<EffectHolder> holder;
 
     EffectsManager* mgr = (EffectsManager*)SP_EffectsManager();
     bool ok = mgr->CreateEffect(effectKey, 0, AsPPVoidParam(holder));
     if (ok) {
-        Vec3_s00d4_f2e0 p = pos;
+        cSPVector3 p = pos;
         p = ((SP::cPlanetModel_s00d4_f2e0*)SP::PlanetModel())->MakeRandomWorldPosition(p, 0.0f, maxDist);
 
         Quaternion quat = ((SP::cPlanetModel_s00d4_f2e0*)SP::PlanetModel())->BuildSurfaceOrientation(p);
@@ -3603,7 +3594,7 @@ void RT::Task::Method1540()
 int RT::Task::Activate()
 {
     using namespace RT;
-    Vec3_s00d5_12f0 tmpVec;
+    cSPVector3 tmpVec;
     unsigned tmpKey;
     PairUR* it = mSlots.find(0x5f11333);
     PairUR* const end = mSlots.mpEnd;
@@ -3623,7 +3614,7 @@ int RT::Task::Activate()
     }
 
     int id = FUN_00ac8fa0(mpOwner, 0x64aaf64e, 0xd00f20e4);
-    const Vec3_s00d5_12f0* pos = HolderOf(species)->GetPosition();
+    const cSPVector3* pos = HolderOf(species)->GetPosition();
 
     Herd* best = 0;
     float bestDist = 90000.0f;
@@ -3640,7 +3631,7 @@ int RT::Task::Activate()
                 char* rec = ((char*)((SP::cSPCreatureBase*)(*h->mpCreaturesBegin))->GetArchetype());
                 if (rec && *(int*)(rec + 0x10) == id)
                 {
-                    const Vec3_s00d5_12f0* hp = h->GetPosition();
+                    const cSPVector3* hp = h->GetPosition();
                     float dx = pos->x - hp->x;
                     float dy = pos->y - hp->y;
                     float dz = pos->z - hp->z;
@@ -3667,7 +3658,7 @@ int RT::Task::Activate()
             Scenario* s = *p;
             if (!s->IsFlagged() && s->mTypeId == 0x1be418e && (int)s->mId == id)
             {
-                const Vec3_s00d5_12f0* sp = HolderOf(s)->GetPosition();
+                const cSPVector3* sp = HolderOf(s)->GetPosition();
                 float dx = pos->x - sp->x;
                 float dy = pos->y - sp->y;
                 float dz = pos->z - sp->z;
@@ -3703,7 +3694,7 @@ int RT::Task::Activate()
         tmpKey = 0x613614c;
         mCounters[tmpKey] = 1;
 
-        Vec3_s00d5_12f0& spot = tmpVec;
+        cSPVector3& spot = tmpVec;
         spot = *pos;
         Vec3List* pts = species->GetPoints();
         if (pts->mpBegin != pts->mpEnd)
@@ -3711,7 +3702,7 @@ int RT::Task::Activate()
         int n = (int)(pts->mpEnd - pts->mpBegin);
         for (int i = 0; i < n; i++)
         {
-            const Vec3_s00d5_12f0& q = pts->mpBegin[i];
+            const cSPVector3& q = pts->mpBegin[i];
             float dx = pos->x - q.x;
             float dy = pos->y - q.y;
             float dz = pos->z - q.z;
@@ -3748,7 +3739,7 @@ int RT::Task::Activate()
         int info = (int)best->mpInfo;
         for (unsigned i = 0; i < best->mGeneration; i++)
         {
-            Vec3_s00d5_12f0& out = tmpVec;
+            cSPVector3& out = tmpVec;
             GetPlanetModel()->MakeRandomWorldPosition(&out, best->GetPosition(), 3.0f, 6.0f);
             PlaceNewCreature(&out, info, 1, best, 0, 1);
         }

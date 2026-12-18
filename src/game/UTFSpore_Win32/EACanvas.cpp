@@ -828,24 +828,23 @@ void Canvas_s0084_8210::OnPaint(HWND hwnd)
             RECT rc;
             GetClientRect(hwnd, &rc);
             FillRect(hdc, &rc, mhBackgroundBrush);
-            EndPaint(hwnd, &ps);
-            return;
-        }
-        mbEnablePaint = false;
-        if (((unsigned char)~(mnOptionFlags >> 6) & 1) && !mbFullscreen) {
-            int r = v39();
-            if (r) {
-                struct { int a; HBRUSH b; } info;
-                info.a = r;
-                info.b = mhBackgroundBrush;
-                EnumDisplayMonitors(hdc, 0, (void*)(int (__stdcall*)(int, HDC, RECT*, int*))FUN_00847f60, (LPARAM)&info);
+        } else {
+            mbEnablePaint = false;
+            if (((unsigned char)~(mnOptionFlags >> 6) & 1) && !mbFullscreen) {
+                int r = v39();
+                if (r) {
+                    struct { int a; HBRUSH b; } info;
+                    info.a = r;
+                    info.b = mhBackgroundBrush;
+                    EnumDisplayMonitors(hdc, 0, (void*)(int (__stdcall*)(int, HDC, RECT*, int*))FUN_00847f60, (LPARAM)&info);
+                }
             }
+            CanvasEvent_s0084_8210 ev;
+            ev.mType = 0x1ee100a;
+            ev.mpSender = this;
+            ev.mpData = 0;
+            ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
         }
-        CanvasEvent_s0084_8210 ev;
-        ev.mType = 0x1ee100a;
-        ev.mpSender = this;
-        ev.mpData = 0;
-        ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
     }
     EndPaint(hwnd, &ps);
 }

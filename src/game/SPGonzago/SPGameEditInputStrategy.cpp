@@ -1176,12 +1176,13 @@ template <class T> struct basic_string_s00d1_78a0 {
     }
     ~basic_string_s00d1_78a0() { DeallocateSelf(); }
 
+    static T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination) {
+        memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(T));
+        return pDestination + (pSourceEnd - pSource);
+    }
     void RangeInitialize(const T* pBegin, const T* pEnd) {
-        const int n = (int)(pEnd - pBegin);
-        AllocateSelf(n + 1);
-        T* p = mpBegin;
-        memcpy(p, pBegin, n * sizeof(T));
-        mpEnd = p + n;
+        AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     void DeallocateSelf() {
@@ -2019,12 +2020,7 @@ typedef basic_string_s00d1_97a0<wchar_t> string16_s00d1_97a0;
 // ---- items of slice s00d197a0 end
 
 // ---- items of slice s00d1afe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00d1_afe0 {
-    float x, y, z;
-    Vector3_s00d1_afe0() {}
-    Vector3_s00d1_afe0(const Vector3_s00d1_afe0& v) : x(v.x), y(v.y), z(v.z) {}
-};
-bool operator!=(const Vector3_s00d1_afe0& a, const Vector3_s00d1_afe0& b); // 0x0041dd30 (out of line)
+bool operator!=(const cSPVector3& a, const cSPVector3& b); // 0x0041dd30 (out of line)
 class IObject {
 public:
     virtual int AddRef();               // +0x00
@@ -2069,7 +2065,7 @@ public:
     VS4(c)
     VS1(d0)
     VS1(d1)
-    virtual void SetPosition(const Vector3_s00d1_afe0* pPos);       // +0x38
+    virtual void SetPosition(const cSPVector3* pPos);       // +0x38
     virtual void SetOrientation(const Quaternion* pQuat); // +0x3c
 };
 class cCommandGameplayMarker_s00d1_afe0;
@@ -2189,13 +2185,13 @@ public:
     void HotloadLevelEditorProp();                                                      // 0x00d160c0
     void CommitChangesToGameplayMarker(IObject* pMarker, bool b);                       // 0x00d172d0
     void ShowGameplayMarkerProperties(IObject* pMarker, bool bReadOnly, bool bDefaults); // 0x00d1a2b0
-    void StartSelection(void* pObject, int value, Vector3_s00d1_afe0* pPos);                       // 0x00d15ab0
-    void SelectionDrag(void* pObject, int value, Vector3_s00d1_afe0* pPos);                        // 0x00d15af0
-    void SelectionEnd(void* pObject, int value, Vector3_s00d1_afe0* pPos);                         // 0x00d15280
+    void StartSelection(void* pObject, int value, cSPVector3* pPos);                       // 0x00d15ab0
+    void SelectionDrag(void* pObject, int value, cSPVector3* pPos);                        // 0x00d15af0
+    void SelectionEnd(void* pObject, int value, cSPVector3* pPos);                         // 0x00d15280
     void DoObjectManipulation(uint32_t messageID, void* pMessage);                      // 0x00d178a0
     void HandleRotateMessage(uint32_t messageID, void* pMessage);                       // 0x00d15980
     void DeleteSelected();                                                              // 0x00d164d0
-    void SaveLevel(Vector3_s00d1_afe0* pPos, uint32_t name);                                       // 0x00d15160
+    void SaveLevel(cSPVector3* pPos, uint32_t name);                                       // 0x00d15160
     void LoadLevel(bool b);                                                             // 0x00d15c00
     void Copy();                                                                        // 0x00d19460
     void SetButtonHighlight(HighlightArg arg);                                          // 0x00d18860

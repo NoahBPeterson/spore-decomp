@@ -252,24 +252,26 @@ JobDequeIter __cdecl CopyJobEntries(JobDequeIter first, JobDequeIter last, JobDe
     return result;
 }
 
+static inline JobDequeIter& JobIterDec_996360(JobDequeIter& it)
+{
+    if (it.mpCurrent == it.mpBegin) {
+        it.mpCurrentArrayPtr--;
+        it.mpBegin = *it.mpCurrentArrayPtr;
+        it.mpEnd = it.mpBegin + 16;
+        it.mpCurrent = it.mpEnd;
+    }
+    --it.mpCurrent;
+    return it;
+}
 // @ 0x00996360
 JobDequeIter __cdecl CopyBackwardJobEntries(JobDequeIter first, JobDequeIter last, JobDequeIter result)
 {
-    while (first.mpCurrent != last.mpCurrent) {
-        if (first.mpCurrent == first.mpBegin) {
-            first.mpCurrentArrayPtr--;
-            first.mpBegin = *first.mpCurrentArrayPtr;
-            first.mpCurrent = first.mpBegin + 16;
-        }
-        if (result.mpCurrent == result.mpBegin) {
-            result.mpCurrentArrayPtr--;
-            result.mpBegin = *result.mpCurrentArrayPtr;
-            result.mpEnd = result.mpBegin + 16;
-            result.mpCurrent = result.mpBegin + 16;
-        }
-        first.mpCurrent--;
-        result.mpCurrent--;
-        *result.mpCurrent = *first.mpCurrent;
+    while (last.mpCurrent != first.mpCurrent) {
+        const RawJobEntry* src = (const RawJobEntry*)JobIterDec_996360(last).mpCurrent;
+        JobDequeIter& d = JobIterDec_996360(result);
+        ((RawJobEntry*)d.mpCurrent)->w0 = src->w0;
+        ((RawJobEntry*)d.mpCurrent)->w1 = src->w1;
+        ((RawJobEntry*)d.mpCurrent)->w2 = src->w2;
     }
     return result;
 }

@@ -35,6 +35,9 @@ extern "C" char g_15661a8[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cGameTimeManager.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
@@ -791,7 +794,6 @@ extern "C" char FUN_00acbc10(int* obj, int p2, int p3) throw(...);          // 0
 
 // ---- items of slice s00acc140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* DAT_01654c04;
-struct Vec3_s00ac_c140 { float x, y, z; };
 struct Vec3 { float x, y, z; };
 struct Key3 { int a, b, c; };
 struct KeyVec {                         // vector header passed to LoadSelector
@@ -803,13 +805,13 @@ struct KeyVec {                         // vector header passed to LoadSelector
 };
 struct RareEntry {                      // 0x2c record appended to planet+0x134
     uint          mUnk00;               // +0x00 (not written by sGetClosestRare)
-    Vec3_s00ac_c140          mPos;                 // +0x04
+    Vector3          mPos;                 // +0x04
     unsigned short mUnk10;              // +0x10 (not written)
     uchar         mUnk12;               // +0x12 (not written)
     uchar         mUnk13;               // +0x13
     uint          mUnk14;               // +0x14 (not written)
     int           mZero18;              // +0x18
-    Vec3_s00ac_c140          mOther;               // +0x1c
+    Vector3          mOther;               // +0x1c
     uchar         mKind28;              // +0x28
     uchar         mPad29[3];
 };
@@ -1117,28 +1119,24 @@ public:
     virtual int Release();
     int mRefCount;
 };
-struct Vec3Copy_s00ac_06c0 {
-    float x, y, z;
-    Vec3Copy_s00ac_06c0(const Vec3Copy_s00ac_06c0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 class cInteractionTargetPt_s00ac_06c0 : public cInteractionTarget_s00ac_06c0,
                                         public cILayer_s00ac_06c0,
                                         public RefCountVT_s00ac_06c0 {
 public:
-    cInteractionTargetPt_s00ac_06c0(const Vec3Copy_s00ac_06c0* pos, float a, float b)
+    cInteractionTargetPt_s00ac_06c0(const cSPVector3* pos, float a, float b)
         : mPos(*pos), mA(a), mB(b) {}
-    cInteractionTargetPt_s00ac_06c0* FUN_00ac06c0(const Vec3Copy_s00ac_06c0* pos, float a, float b);
+    cInteractionTargetPt_s00ac_06c0* FUN_00ac06c0(const cSPVector3* pos, float a, float b);
     virtual void it0();
     virtual void l0();
     virtual void r0();
-    Vec3Copy_s00ac_06c0 mPos;                                  // +0x24
+    cSPVector3 mPos;                                  // +0x24
     float mA;                                                  // +0x30
     float mB;                                                  // +0x34
 };
 
 // @ 0x00ac06c0
 cInteractionTargetPt_s00ac_06c0*
-cInteractionTargetPt_s00ac_06c0::FUN_00ac06c0(const Vec3Copy_s00ac_06c0* pos, float a, float b)
+cInteractionTargetPt_s00ac_06c0::FUN_00ac06c0(const cSPVector3* pos, float a, float b)
 {
     this->cInteractionTargetPt_s00ac_06c0::cInteractionTargetPt_s00ac_06c0(pos, a, b);
     return this;
@@ -1572,37 +1570,44 @@ void* S28::FUN_00ac9200(S28* s)
     return this;
 }
 
-// @ 0x00ac93c0
-void FUN_00ac93c0(int base, int start, int idx, int* value, SortValue cmp)
-{
-    int i = idx;
-    while (start < i) {
-        int parent = (i - 1) >> 1;
-        void* b;
-        if (value == 0) b = 0;
-        else b = (char*)value + 0x120;
-        int e = *(int*)(base + parent * 4);
-        void* a;
-        if (e == 0) a = 0;
-        else a = (char*)e + 0x120;
-        if (!cmp.FUN_00ac0730(a, b)) break;
-        RCObj* pv = *(RCObj**)(base + parent * 4);
-        RCObj* pi = *(RCObj**)(base + i * 4);
-        if (pv != pi) {
-            if (pv) pv->AddRef();
-            *(RCObj**)(base + i * 4) = pv;
-            if (pi) pi->Release();
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4); the comparator is the
+// distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_00ac93c0 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00ac93c0 {
+    HeapObj_00ac93c0* mpObject;
+    HeapRef_00ac93c0(const HeapRef_00ac93c0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00ac93c0() { if (mpObject) mpObject->Release(); }
+    HeapRef_00ac93c0& operator=(const HeapRef_00ac93c0& x) { return operator=(x.mpObject); }
+    HeapRef_00ac93c0& operator=(HeapObj_00ac93c0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00ac93c0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-        i = parent;
+        return *this;
     }
-    RCObj* pv = *(RCObj**)(base + i * 4);
-    if (value != (int*)pv) {
-        if (value) ((RCObj*)value)->AddRef();
-        *(int**)(base + i * 4) = value;
-        if (pv) pv->Release();
+};
+struct HeapPos_00ac93c0 { float x, y, z; HeapPos_00ac93c0(const HeapPos_00ac93c0& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_00ac93c0 {
+    HeapPos_00ac93c0 mPos;
+    bool operator()(const HeapRef_00ac93c0& a, const HeapRef_00ac93c0& b) {
+        return ((SortValue*)this)->FUN_00ac0730(a.mpObject ? (char*)a.mpObject + 0x120 : 0, b.mpObject ? (char*)b.mpObject + 0x120 : 0) != 0;
     }
-    if (value) ((RCObj*)value)->Release();
+};
+// @ 0x00ac93c0
+void FUN_00ac93c0(HeapRef_00ac93c0* first, int topPosition, int position, HeapRef_00ac93c0 value, HeapCmp_00ac93c0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00ac9480
 RefPtr_s00ac_8d00* RefPtr_s00ac_8d00::assign(RefPtr_s00ac_8d00* src)
@@ -2023,40 +2028,51 @@ extern "C" void FUN_00ac9f70(void* obj, int param) throw(...)
     ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
 }
 
-// @ 0x00aca0c0
-extern "C" void __cdecl FUN_00aca0c0(void** arr, void* arg2, int n, int holeIndex, void* arg5, SortValue value) throw(...)
-{
-    int child = 2 * holeIndex + 2;
-    if (child < n) {
-        do {
-            void* left  = arr[child - 1] ? (void*)((char*)arr[child - 1] + 0x120) : 0;
-            void* right = arr[child]     ? (void*)((char*)arr[child]     + 0x120) : 0;
-            if (value.FUN_00ac0730(right, left)) --child;
-            void* moved = arr[child];
-            void* old   = arr[holeIndex];
-            if (moved != old) {
-                if (moved) ((void (__thiscall*)(void*))vc(moved, 0))(moved);
-                arr[holeIndex] = moved;
-                if (old) ((void (__thiscall*)(void*))vc(old, 4))(old);
-            }
-            holeIndex = child;
-            child = 2 * child + 2;
-        } while (child < n);
-        if (child == n) {                       // lone left child
-            void* moved = arr[child - 1];
-            void* old   = arr[holeIndex];
-            if (moved != old) {
-                if (moved) ((void (__thiscall*)(void*))vc(moved, 0))(moved);
-                arr[holeIndex] = moved;
-                if (old) ((void (__thiscall*)(void*))vc(old, 4))(old);
-            }
-            holeIndex = child - 1;
+// heap elements are intrusive pointers to objects with AddRef/Release in vtable slots 0/1;
+// the comparator is the distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_aca0c0 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_aca0c0 {
+    HeapObj_aca0c0* mpObject;
+    HeapRef_aca0c0(const HeapRef_aca0c0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_aca0c0() { if (mpObject) mpObject->Release(); }
+    HeapRef_aca0c0& operator=(const HeapRef_aca0c0& x) { return operator=(x.mpObject); }
+    HeapRef_aca0c0& operator=(HeapObj_aca0c0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_aca0c0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
+        return *this;
     }
-    if (arg5) ((void (__thiscall*)(void*))vc(arg5, 0))(arg5);
-    FUN_00ac93c0(arr, arg2, holeIndex, arg5, value);
-    if (arg5) ((void (__thiscall*)(void*))vc(arg5, 4))(arg5);
+};
+struct HeapPos_aca0c0 { float x, y, z; HeapPos_aca0c0(const HeapPos_aca0c0& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_aca0c0 {
+    HeapPos_aca0c0 mPos;
+    bool operator()(const HeapRef_aca0c0& a, const HeapRef_aca0c0& b) {
+        return ((SortValue*)this)->FUN_00ac0730(a.mpObject ? (char*)a.mpObject + 0x120 : 0,
+                                                b.mpObject ? (char*)b.mpObject + 0x120 : 0) != 0;
+    }
+};
+void PromoteHeap_aca0c0(HeapRef_aca0c0* first, int topPosition, int position, HeapRef_aca0c0 value, HeapCmp_aca0c0 compare); // 0x00ac93c0
+// @ 0x00aca0c0
+extern "C" void __cdecl FUN_00aca0c0(HeapRef_aca0c0* first, int topPosition, int heapSize, int position, HeapRef_aca0c0 value, HeapCmp_aca0c0 compare)
+{
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    PromoteHeap_aca0c0(first, topPosition, position, value, compare);
 }
+
 
 // 0x00aca1f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aca1f0/s00aca1f0.cpp
 int* FUN_00aca1f0(int* begin, int* end, int* key)
@@ -2428,29 +2444,49 @@ namespace ContainerWriter {
 template bool WriteVector<Map<unsigned, Object<Record<28> > > >(Writer*, const char*, const Map<unsigned, Object<Record<28> > >::Vector*);
 }  // namespace ContainerWriter
 
+// The object 0x00acb490 copy-constructs: vptr, four floats, four eastl::vector<T*> (0x14 bytes each:
+// begin/end/capacity + allocator), each copied as base_type(x.size(), x.mAllocator) + uninitialized_copy_ptr.
+struct PtrVAlloc { const char* mpName; int mFlags; };
+struct PtrVTag { PtrVTag() {} };
+template <class P> struct PtrVIt {
+    P mIterator;
+    explicit PtrVIt(P p) : mIterator(p) {}
+};
+PtrVIt<void**> __cdecl PtrVUninitCopy(PtrVIt<void**> first, PtrVIt<void**> last, PtrVIt<void**> dest, PtrVTag);   // 0x00829110
+inline void** PtrVUCP(void** first, void** last, void** result)
+{
+    const PtrVIt<void**> i(PtrVUninitCopy(PtrVIt<void**>(first), PtrVIt<void**>(last), PtrVIt<void**>(result), PtrVTag()));
+    return i.mIterator;
+}
+struct PtrVBase {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    PtrVAlloc mAllocator;
+    PtrVBase(unsigned n, const PtrVAlloc& allocator);   // 0x00b93c60
+};
+struct PtrV : PtrVBase {
+    __forceinline PtrV(const PtrV& x) : PtrVBase((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
+    {
+        mpEnd = PtrVUCP(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct PtrVOwner {
+    virtual void v0();
+    float mA, mB, mC, mD;
+    PtrV mV0;
+    PtrV mV1;
+    PtrV mV2;
+    PtrV mV3;
+    __forceinline PtrVOwner(const PtrVOwner& o) : mA(o.mA), mB(o.mB), mC(o.mC), mD(o.mD), mV0(o.mV0), mV1(o.mV1), mV2(o.mV2), mV3(o.mV3) {}
+};
+
+
 // @ 0x00acb490
 void* VO::FUN_00acb490(int* src)
 {
-    int* p = (int*)this;
-    int tmp = (int)src;
-    p[0] = 0x145a184;
-    p[1] = src[1];
-    p[2] = src[2];
-    p[3] = src[3];
-    p[4] = src[4];
-    ((::V_00b93c60*)((uchar*)p + 0x14))->init((src[6] - src[5]) >> 2, (int)((uchar*)src + 0x20));
-    FUN_00829110(&tmp, (void*)src[5], (void*)src[6], (void*)p[5], (void*)tmp);
-    p[6] = tmp;
-    ((::V_00b93c60*)((uchar*)p + 0x28))->init((src[11] - src[10]) >> 2, (int)((uchar*)src + 0x34));
-    FUN_00829110(&tmp, (void*)src[10], (void*)src[11], (void*)p[10], (void*)tmp);
-    p[0xb] = tmp;
-    ((::V_00b93c60*)((uchar*)p + 0x3c))->init((src[0x10] - src[0xf]) >> 2, (int)((uchar*)src + 0x48));
-    FUN_00829110(&tmp, (void*)src[0xf], (void*)src[0x10], (void*)p[0xf], (void*)tmp);
-    p[0x10] = tmp;
-    ((::V_00b93c60*)((uchar*)p + 0x50))->init((src[0x15] - src[0x14]) >> 2, (int)((uchar*)src + 0x5c));
-    FUN_00829110(&tmp, (void*)src[0x14], (void*)src[0x15], (void*)p[0x14], (void*)tmp);
-    p[0x15] = tmp;
-    return p;
+    ((PtrVOwner*)this)->PtrVOwner::PtrVOwner(*(const PtrVOwner*)src);
+    return this;
 }
 
 // @ 0x00acb680
@@ -2612,38 +2648,54 @@ namespace ContainerWriter {
 template bool WriteContents<Map<unsigned, TypedValue<Int32Type> >, HashTable<Map<unsigned, TypedValue<Int32Type> >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, TypedValue<Int32Type> >::Element>*);
 }  // namespace ContainerWriter
 
+// eastl::vector<E12V> view of the object (0xc-byte elements) for its operator=.
+struct E12V { int a, b, c; };
+E12V* __cdecl E12VCopy(const E12V* first, const E12V* last, E12V* dest);   // 0x00ac9740
+struct E12VTag { E12VTag() {} };
+template <class P> struct E12VIt {
+    P mIterator;
+    explicit E12VIt(P p) : mIterator(p) {}
+};
+E12VIt<E12V*> __cdecl E12VUninitCopy(E12VIt<const E12V*> first, E12VIt<const E12V*> last, E12VIt<E12V*> dest, E12VTag);   // 0x00ac94c0
+inline E12V* E12VUCP(const E12V* first, const E12V* last, E12V* result)
+{
+    const E12VIt<E12V*> i(E12VUninitCopy(E12VIt<const E12V*>(first), E12VIt<const E12V*>(last), E12VIt<E12V*>(result), E12VTag()));
+    return i.mIterator;
+}
+struct E12VVec {
+    E12V* mpBegin;
+    E12V* mpEnd;
+    E12V* mpCapacity;
+    E12V* DoRealloc(unsigned n, const E12V* first, const E12V* last);   // 0x00acaa50
+    void DoDestroyValues(E12V* first, E12V* last);                     // 0x00ac8930
+    __forceinline E12VVec& operator=(const E12VVec& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                E12V* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoDestroyValues(mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                E12VCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                E12VUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                E12V* const pNewEnd = E12VCopy(x.mpBegin, x.mpEnd, mpBegin);
+                DoDestroyValues(pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00acbd90
 int* VO::FUN_00acbd90(int* other)
 {
-    int* v = (int*)this;
-    if (other != v) {
-        int src0 = *other;
-        uint n2 = (other[1] - src0) / 0xc;
-        int dst0 = *v;
-        if ((uint)((v[2] - dst0) / 0xc) < n2) {
-            int mem = (int)FUN_00acaa50(n2, (void*)src0, (void*)other[1]);
-            FUN_00ac8930((void*)*v, (void*)v[1]);
-            int old = *v;
-            if (old && *(int*)(old - 4) != 0) operator delete[]((void*)old);
-            v[2] = mem + n2 * 0xc;
-            *v = mem;
-            v[1] = mem + n2 * 0xc;
-            return v;
-        }
-        uint u3 = (v[1] - dst0) / 0xc;
-        if (u3 < n2) {
-            FUN_00ac9740((void*)src0, (void*)(src0 + u3 * 0xc), (void*)dst0);
-            int p = other[1];
-            int tmp = p;
-            FUN_00ac94c0(&tmp, (void*)(*other + ((v[1] - *v) / 0xc) * 0xc), (void*)p, (void*)v[1], (void*)p);
-            v[1] = *v + n2 * 0xc;
-            return v;
-        }
-        int r = (int)FUN_00ac9740((void*)src0, (void*)other[1], (void*)dst0);
-        FUN_00ac8930((void*)r, (void*)v[1]);
-        v[1] = *v + n2 * 0xc;
-    }
-    return v;
+    *(E12VVec*)this = *(const E12VVec*)other;
+    return (int*)this;
 }
 
 // @ 0x00acbed0
@@ -2837,8 +2889,8 @@ void VO_s00ac_c140::FUN_00acc390()
                 void* stage = *it;
                 if (!stage || !((CStage*)stage)->canDo()) continue;
 
-                Vec3_s00ac_c140* a = (Vec3_s00ac_c140*)vcall0p(&((CStage*)stage)->mSubC0, 0x2c);
-                Vec3_s00ac_c140* b = (Vec3_s00ac_c140*)((CStage*)stage)->getFrame();
+                Vector3* a = (Vector3*)vcall0p(&((CStage*)stage)->mSubC0, 0x2c);
+                Vector3* b = (Vector3*)((CStage*)stage)->getFrame();
 
                 RareEntry e;
                 e.mPos = *a;

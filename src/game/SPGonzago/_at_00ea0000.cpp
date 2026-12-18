@@ -20,6 +20,7 @@
 #include "EA/Variant.h"
 #include "Simulator/cSpatialObject.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP {
 struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
     unsigned int GetColorID() const;  // 0x006c0200
@@ -547,11 +548,10 @@ struct cPlayerCityMusic {
 };  // namespace Audio
 }
 }
-struct cSPVector3_s00ea_c530 { float x, y, z; };
 struct cSPTransform_s00ea_c530 {
     float m[12];                                     // opaque 0x30-byte transform
     cSPTransform_s00ea_c530();                                  // 0x00409930
-    void SetA(const cSPVector3_s00ea_c530* v);                  // 0x006ba800
+    void SetA(const Vector3* v);                  // 0x006ba800
 };
 float*     FUN_0059aed0(float* out, const void* key, uint32_t value);  // 0x0059aed0
 struct g16c7aa4_t { int32_t pad[0xcc / 4]; int32_t mCC; };
@@ -569,7 +569,7 @@ struct CityMusicVoice {
     virtual void         V20();
     virtual void         V24();
     virtual void         V28();
-    virtual cSPVector3_s00ea_c530*  V2c(float t);               // +0x2c
+    virtual Vector3*  V2c(float t);               // +0x2c
     virtual void         V30();
     virtual void         V34();
     virtual void         V38();
@@ -581,7 +581,7 @@ struct CityMusicVoice {
     virtual void         V50();
     virtual void         V54();
     virtual void         V58();
-    virtual cSPVector3_s00ea_c530*  V5c(cSPVector3_s00ea_c530* out);       // +0x5c
+    virtual Vector3*  V5c(Vector3* out);       // +0x5c
 
     // --- data -------------------------------------------------------------
     void        FUN_00eaca50(uint32_t id);           // 0x00eaca50
@@ -601,7 +601,7 @@ struct CityMusicVoice {
     float       m118;                                // +0x118
     float       m11c;                                // +0x11c
     float       m120;                                // +0x120
-    cSPVector3_s00ea_c530  mV124;                               // +0x124
+    Vector3  mV124;                               // +0x124
 };
 // ---- items of slice s00eac530 end
 
@@ -815,10 +815,10 @@ void cPlaceableSound::Update()
 
     int model = (int)mD0;
     int tmp[3];
-    f00eedba0((float*)tmp, (int)this);
-    *(int*)(model + 0x4c) = tmp[0];
-    *(int*)(model + 0x50) = tmp[1];
-    *(int*)(model + 0x54) = tmp[2];
+    int* r = FUN_00eedba0(tmp, this);
+    *(int*)(model + 0x4c) = r[0];
+    *(int*)(model + 0x50) = r[1];
+    *(int*)(model + 0x54) = r[2];
 
     if (m98 != *(float*)((char*)obj + 0x20))
         ((VObj*)((char*)this + 0x34))->v40(*(float*)((char*)obj + 0x20));
@@ -832,12 +832,8 @@ void cPlaceableSound::Update()
         m122 = 0;
     m125 = selected;
 
-    uint8_t isTutorial = 0;
-    uint8_t isScenario = 0;
-    if (state == 1) {
-        isTutorial = (uint8_t)(FUN_00efc910() == obj);
-        isScenario = (uint8_t)(FUN_00efc8f0() == obj);
-    }
+    bool isTutorial = state == 1 && FUN_00efc910() == obj;
+    bool isScenario = state == 1 && FUN_00efc8f0() == obj;
     uint8_t wasSelected = m125;
 
     if (m129 != isTutorial) {
@@ -866,8 +862,8 @@ void cPlaceableSound::Update()
                 float dy = pos->y - mSpatY;
                 float dz = pos->z - mSpatZ;
                 float dist = sqrtf(dz * dz + (dy * dy + dx * dx));
-                if (m12c * m98 > dist) {
-                    if (m125 != 0 && m122 == 0) {
+                if (dist < m12c * m98 && m125 != 0) {
+                    if (m122 == 0) {
                         m122 = 1;
                         CommitAllProperties();
                     }
@@ -899,7 +895,7 @@ void cPlaceableSound::Update()
         }
     }
 
-    ((SP::Audio::cNPCCityMusic*)this)->SetGonzagoEnabled((isScenario || isTutorial) ? 1 : 0);
+    ((SP::Audio::cNPCCityMusic*)this)->SetGonzagoEnabled(isScenario || isTutorial);
     if (m114 != 0 && wasSelected == 0) {
         PostSoundMessage((uint32_t)m114, 0);
         m114 = 0;
@@ -1049,7 +1045,7 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         return;
 
     // the vector this voice samples its position into (reused by both halves)
-    cSPVector3_s00ea_c530 v;
+    Vector3 v;
 
     if (mF4 == 0) {
         float* p = FUN_0059aed0(&v.x, g_16c71e8, id);
@@ -1070,14 +1066,14 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
             lo = m11c;
             hi = m120;
         }
-        cSPVector3_s00ea_c530* n = (cSPVector3_s00ea_c530*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
+        Vector3* n = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
             (rw::math::fpu::Vector3Template<float, 0> const*)(V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo))));   // 0x00449c20
         xf.SetA(n);                                  // 0x006ba800
         ((cSPTransform_s0049_cfd0*)&xf)->TransformVector((cSPVector3_s0049_cfd0*)&mV124);                  // 0x0049d640
         mF4 = 1;
     }
 
-    cSPVector3_s00ea_c530* q = V5c(&v);                         // vtable +0x5c
+    Vector3* q = V5c(&v);                         // vtable +0x5c
     long double dot = mV124.x * (long double)q->x
                     + mV124.y * (long double)q->y
                     + mV124.z * (long double)q->z;

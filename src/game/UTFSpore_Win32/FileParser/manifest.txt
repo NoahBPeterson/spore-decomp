@@ -22,3 +22,4 @@
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?HashmapFileNotifyLookup@@YIHPAHHH@Z  0083ff30  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?FileParser_ClearFilePaths@@YIXPAH@Z  00840340  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?insert@FileNotifyMapTable@@QAE?AUFileNotifyMapInsertResult@@ABUFileNotifyMapKey@@UFileNotifyMapTag@@@Z  0083fde0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/FileParser.cpp  ?UninitCopySpecs@@YAPAHPAH00@Z  0083fbc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

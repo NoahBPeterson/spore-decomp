@@ -37,6 +37,9 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cTerrainEditor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct BannerList {  // defined in SPGonzago/_at_00ba6750_b.cpp
     int FUN_00ba6dc0(unsigned int);  // 0x00ba6dc0
 };
@@ -99,12 +102,6 @@ using eastl::sp_vector_allocator;
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct cSPVector3_s00dd_0230 {
-    float x, y, z;
-    cSPVector3_s00dd_0230() {}
-    cSPVector3_s00dd_0230(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    cSPVector3_s00dd_0230(const cSPVector3_s00dd_0230& v) { x = v.x; y = v.y; z = v.z; }
-};
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete[](void* p);                                                   // 0x00f47380
 struct IRefCounted {
@@ -122,7 +119,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
     virtual void v28();
-    virtual const cSPVector3_s00dd_0230& GetPosition();            // +0x2c (slot 11)
+    virtual const cSPVector3& GetPosition();            // +0x2c (slot 11)
 virtual void v30();
 virtual void v34();
 virtual void v38();
@@ -167,9 +164,9 @@ public:
 virtual void vbc();
 virtual void vc0();
 virtual void vc4();
-    virtual void MoveTo(const cSPVector3_s00dd_0230& dst, float a, float b, bool rel);   // +0xe0
-    virtual void MoveAround(const cSPVector3_s00dd_0230& c, float r);                    // +0xe4
-    virtual void MoveTowards(const cSPVector3_s00dd_0230& dst);                          // +0xe8
+    virtual void MoveTo(const cSPVector3& dst, float a, float b, bool rel);   // +0xe0
+    virtual void MoveAround(const cSPVector3& c, float r);                    // +0xe4
+    virtual void MoveTowards(const cSPVector3& dst);                          // +0xe8
 };
 class cCombatant : public IRefCounted {
 public:
@@ -703,7 +700,6 @@ struct KeyVec
     Key* mpBegin; Key* mpEnd; Key* mpCapacity;
     ~KeyVec() { if (mpBegin && ((uint*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
-struct Vec3_s00dd_be40 { float x, y, z; };
 static __forceinline Vec4 MakeV4(float x, float y, float z, float w)
 {
     Vec4 v; v.x = x; v.y = y; v.z = z; v.w = w; return v;
@@ -870,11 +866,11 @@ struct Boid_s00dd_be40                                                          
     Resource* mResA;            // +0x00
     Resource* mResB;            // +0x04
     IEff*     mEffect;          // +0x08
-    Vec3_s00dd_be40      mPos;             // +0x0c
-    Vec3_s00dd_be40      mV18;
-    Vec3_s00dd_be40      mV24;
-    Vec3_s00dd_be40      mV30;             // +0x30
-    Vec3_s00dd_be40      mStartPos;        // +0x3c
+    Vector3      mPos;             // +0x0c
+    Vector3      mV18;
+    Vector3      mV24;
+    Vector3      mV30;             // +0x30
+    Vector3      mStartPos;        // +0x3c
     Quat      mRot;             // +0x48
     uint32_t  pad58[8];         // +0x58
     Quat      mV78;             // +0x78
@@ -895,16 +891,16 @@ struct Boid_s00dd_be40                                                          
     float     mDC;              // +0xdc
     float     mE0;              // +0xe0
     uint32_t  pade4;            // +0xe4
-    Vec3_s00dd_be40      mAxis;            // +0xe8
+    Vector3      mAxis;            // +0xe8
     uint32_t  padf4;            // +0xf4
     void*     mpF8;             // +0xf8
     int       mFC;              // +0xfc
     Boid_s00dd_be40();                                                            // 0x00dd9510 (fastcall ctor)
 };
-extern Vec3_s00dd_be40 g_v0b0c;                                                   // 0x016a0b0c
-extern Vec3_s00dd_be40 g_v0ba4;                                                   // 0x016a0ba4
-Vec3_s00dd_be40 g_axis;                                                    // 0x016a0c3c
-static __declspec(noinline) Vec3_s00dd_be40* RandomOffset(Vec3_s00dd_be40* out)
+extern Vector3 g_v0b0c;                                                   // 0x016a0b0c
+extern Vector3 g_v0ba4;                                                   // 0x016a0ba4
+Vector3 g_axis;                                                    // 0x016a0c3c
+static __declspec(noinline) Vector3* RandomOffset(Vector3* out)
 {
     static float range = k_range50;
     static float minLen = k_min35;
@@ -928,15 +924,15 @@ struct Swarm_s00dd_be40 : PtrVec<Boid_s00dd_be40*>
     MapMgr*  mpMgr2;                                                   // +0x18 (second resource manager; slot 0x0c = Create)
     uint32_t pad1c[(0x70 - 0x1c) / 4];
     ITimer*  mpTimer;                                                  // +0x70 (slot 0x24 takes the step + a flag)
-    float    FindNearest(const Vec3_s00dd_be40* p, int group);                    // 0x00dda160 (ret 8)
+    float    FindNearest(const Vector3* p, int group);                    // 0x00dda160 (ret 8)
     void     SpawnOne();                                               // 0x00ddbe40
     void     FUN_00ddb600(Boid_s00dd_be40* b);                                    // 0x00ddb600 (ret 4)
     bool     FUN_00ddb0d0(Boid_s00dd_be40* b, uint32_t ticks);                    // 0x00ddb0d0 (ret 8)
     Boid_s00dd_be40*    FUN_00ddc4a0();                                           // 0x00ddc4a0 (ret 0)
     void     FUN_00ddc820(uint32_t key);                               // 0x00ddc820 (ret 4)
     void     FUN_00ddc6d0(uint32_t ticks);                             // 0x00ddc6d0 (ret 4)
-    void     FUN_00ddc910(const Vec3_s00dd_be40* pos, const Vec3_s00dd_be40* dir, unsigned char a, unsigned char b);  // 0x00ddc910 (ret 0x10)
-    void     FUN_00ddcad0(const Vec3_s00dd_be40* pos, const Vec3_s00dd_be40* dir);           // 0x00ddcad0 (ret 8)
+    void     FUN_00ddc910(const Vector3* pos, const Vector3* dir, unsigned char a, unsigned char b);  // 0x00ddc910 (ret 0x10)
+    void     FUN_00ddcad0(const Vector3* pos, const Vector3* dir);           // 0x00ddcad0 (ret 8)
 };
 #define VS1(p)  virtual void p##_a();
 #define VS2(p)  VS1(p##0) VS1(p##1)
@@ -1350,8 +1346,8 @@ bool cMilitaryAttackCityOrder::OnTick(float)
         if (pTarget != 0) {
             ((cVehicle_s00dc_4d00*)pVehicle)->SetTarget((RefObj4*)(pTarget->v08()));
             if (pVehicle->mLocomotion != 2) {
-                const cSPVector3_s00dd_0230& a = ((cSpatialObject*)pTarget->v08())->GetPosition();
-                const cSPVector3_s00dd_0230& b = pVehicle->mLoco.GetPosition();
+                const cSPVector3& a = ((cSpatialObject*)pTarget->v08())->GetPosition();
+                const cSPVector3& b = pVehicle->mLoco.GetPosition();
                 float d = (float)sqrt(((double)a.z - b.z) * ((double)a.z - b.z)
                                     + ((double)a.y - b.y) * ((double)a.y - b.y)
                                     + ((double)a.x - b.x) * ((double)a.x - b.x));
@@ -2500,7 +2496,7 @@ void Swarm_s00dd_be40::SpawnOne()
             boid->mRot.Assign(FUN_007dcb00(&tmp, &boid->mRot, &q2));
 
             int cnt = 0;
-            Vec3_s00dd_be40 off;
+            Vector3 off;
             float len;
             do
             {

@@ -47,6 +47,9 @@ using EA::Messaging::IHandlerRC;
 using SP::cRelationshipManager;
 #include "SP/SpeciesTuningStandIns.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct DirtyStateKey;
 struct ListEntry;
@@ -1663,7 +1666,6 @@ struct Cb3d310Res
 
 // ---- items of slice s00dacd40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vec3_s00da_cd40 { float x, y, z; Vec3_s00da_cd40() {} Vec3_s00da_cd40(float a, float b, float c) : x(a), y(b), z(c) {} };
 }
 namespace SP {
 struct Quat { float x, y, z, w; };
@@ -1680,9 +1682,9 @@ class cTribe_s00da_cd40;
 namespace SP {
 struct Loco {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
-    virtual const Vec3_s00da_cd40* GetPosition();                       // +0x2c
+    virtual const cSPVector3* GetPosition();                       // +0x2c
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
-    virtual const Vec3_s00da_cd40* GetFacing();                         // +0x5c
+    virtual const cSPVector3* GetFacing();                         // +0x5c
     PV(18) PV(19) PV(1a) PV(1b) PV(1c)
     virtual float GetRadius();                               // +0x74
     PV(1e) PV(1f) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
@@ -1706,12 +1708,12 @@ namespace SP {
 struct AnimState { char pad00[0x80]; float mWeight; };       // +0x80
 }
 namespace SP {
-struct TribeSlot { Vec3_s00da_cd40 mPos; int mUnk0c; bool mbOccupied; };
+struct TribeSlot { cSPVector3 mPos; int mUnk0c; bool mbOccupied; };
 }
 namespace SP {
 struct ToolObj {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
-    virtual const Vec3_s00da_cd40* GetPosition();                       // +0x2c
+    virtual const cSPVector3* GetPosition();                       // +0x2c
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
     PV(17) PV(18) PV(19) PV(1a) PV(1b) PV(1c)
     virtual float GetRadius();                               // +0x74
@@ -1742,7 +1744,7 @@ struct VignetteMgr {
     bool  FUN_00bc3df0(int id);                              // 0xbc3df0 (ret 4)
     bool  FUN_00bc4900(int id, cSPCreatureCitizen_s00da_cd40* c, int a);// 0xbc4900 (ret 0xc)
     void  FUN_00bc52a0(int id, cSPCreatureCitizen_s00da_cd40* c);       // 0xbc52a0 (ret 8)
-    int   FUN_00bc65f0(const void* a, const Vec3_s00da_cd40* b, const Vec3_s00da_cd40* c);   // 0xbc65f0 (ret 0xc)
+    int   FUN_00bc65f0(const void* a, const cSPVector3* b, const cSPVector3* c);   // 0xbc65f0 (ret 0xc)
 };
 }
 namespace SP {
@@ -1779,9 +1781,9 @@ struct BehaviorEnv {
 namespace SP {
 struct CorralVector {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
-    virtual const Vec3_s00da_cd40* GetPosition();                       // +0x2c
+    virtual const cSPVector3* GetPosition();                       // +0x2c
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
-    virtual const Vec3_s00da_cd40* GetFacing(Vec3_s00da_cd40* out);                // +0x5c
+    virtual const cSPVector3* GetFacing(cSPVector3* out);                // +0x5c
     PV(18) PV(19) PV(1a) PV(1b) PV(1c)
     virtual float GetRadius();                               // +0x74
 };
@@ -1809,9 +1811,9 @@ class cTribe_s00da_cd40 { public:
 }
 namespace SP {
 class cPlanetModel_s00da_cd40 { public:
-    void  DirectionToSurfacePosition(Vec3_s00da_cd40* out, const Vec3_s00da_cd40* in);      // 0xb815a0 (ret 8)
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3_s00da_cd40* pos);        // 0xb7f190 (ret 8)
-    void  MakeRandomWorldPosition(Vec3_s00da_cd40* out, float a, float b);       // 0xb81780
+    void  DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* in);      // 0xb815a0 (ret 8)
+    Quat* BuildSurfaceOrientation(Quat* out, const cSPVector3* pos);        // 0xb7f190 (ret 8)
+    void  MakeRandomWorldPosition(cSPVector3* out, float a, float b);       // 0xb81780
 };
 }
 namespace SP {
@@ -1824,7 +1826,7 @@ struct ToolState {                                           // behavior memory 
     int  mState;                                             // +0x04 (0 walk, 1 inspect, 2 wait)
     int  mAnim;                                              // +0x08 (animation handle written by the helper)
     int  mToolType;                                          // +0x0c
-    Vec3_s00da_cd40 mToolPos;                                           // +0x10
+    cSPVector3 mToolPos;                                           // +0x10
     int  mPad1c;                                             // +0x1c
 };
 }
@@ -1877,13 +1879,13 @@ class cSPCreatureCitizen_s00da_cd40 { public:
     void     FUN_00c14750(int a);                            // 0xc14750
     void     SetCurrentToolEffect(int effect, int a);        // 0xc24f40
     bool     AnimationFinished(unsigned id);                 // 0xc12400
-    unsigned PlayAnimationWithTarget2(unsigned id, const Vec3_s00da_cd40* target, int a, int b);       // 0xc14940
-    unsigned InterruptAnimationWithTarget(unsigned id, const Vec3_s00da_cd40* target, int a, int b);   // 0xc149c0
+    unsigned PlayAnimationWithTarget2(unsigned id, const cSPVector3* target, int a, int b);       // 0xc14940
+    unsigned InterruptAnimationWithTarget(unsigned id, const cSPVector3* target, int a, int b);   // 0xc149c0
     bool     WaitForAnimEventOrEnd(unsigned ev, int* out, int a, int b, int c);             // 0xc14ef0
-    void     MoveToPointAtSpeed(int mode, const Vec3_s00da_cd40* p, float s0, float s1);                // 0xc1c1d0
-    void     MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00da_cd40* p, const Vec3_s00da_cd40* facing, float s0, float s1); // 0xc1c5c0
+    void     MoveToPointAtSpeed(int mode, const cSPVector3* p, float s0, float s1);                // 0xc1c1d0
+    void     MoveToPointAndFacingAtSpeed(int mode, const cSPVector3* p, const cSPVector3* facing, float s0, float s1); // 0xc1c5c0
     bool     FUN_00c25480(int a, int b);                     // 0xc25480
-    void     TryJumpToTarget(int a, const Vec3_s00da_cd40* p, void* b, float c, int d);                // 0xc190e0
+    void     TryJumpToTarget(int a, const cSPVector3* p, void* b, float c, int d);                // 0xc190e0
     void     d0c0(unsigned a, char b);                       // 0xc0d0c0 (CCB highlight)
 };
 }
@@ -1900,10 +1902,10 @@ namespace SP {
 PlanetObj*      FUN_00b3d310();                              // 0xb3d310 -> 0x0167eae8
 }
 namespace SP {
-Vec3_s00da_cd40*           normalized_safe(Vec3_s00da_cd40* out, const Vec3_s00da_cd40* in);  // 0x449c20
+cSPVector3*           normalized_safe(cSPVector3* out, const cSPVector3* in);  // 0x449c20
 }
 namespace SP {
-Vec3_s00da_cd40*           FUN_0059aed0(Vec3_s00da_cd40* out, const Quat* a, const Quat* b);   // 0x59aed0
+cSPVector3*           FUN_0059aed0(cSPVector3* out, const Quat* a, const Quat* b);   // 0x59aed0
 }
 namespace SP {
 void*           FUN_00d99500(int noun);                      // 0xd99500
@@ -1918,7 +1920,7 @@ namespace SP {
 float*          FUN_00c986d0(cTribe_s00da_cd40* tribe, int toolType, int* out, cSPCreatureCitizen_s00da_cd40* c);  // 0xc986d0
 }
 namespace SP {
-void            FUN_00d9a4a0(Vec3_s00da_cd40* out, cSPCreatureCitizen_s00da_cd40* c, ToolObj* tool);                // 0xd9a4a0
+void            FUN_00d9a4a0(cSPVector3* out, cSPCreatureCitizen_s00da_cd40* c, ToolObj* tool);                // 0xd9a4a0
 }
 namespace SP {
 void*           FUN_00c41ec0(Loco* loco);                    // 0xc41ec0 -> loco+0x1f4
@@ -2732,7 +2734,6 @@ extern cGroupMovementPool gGroupMovementPool;
 
 // ---- items of slice s00db9380 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vec3_s00db_9380 { float x, y, z; Vec3_s00db_9380() {} Vec3_s00db_9380(float a, float b, float c) : x(a), y(b), z(c) {} };
 }
 namespace SP {
 struct Vec2 { float x, y; Vec2() {} Vec2(float a, float b) : x(a), y(b) {} };
@@ -2740,10 +2741,10 @@ struct Vec2 { float x, y; Vec2() {} Vec2(float a, float b) : x(a), y(b) {} };
 namespace SP {
 struct Loco_s00db_9380 {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
-    virtual const Vec3_s00db_9380* GetPosition();                       // +0x2c
+    virtual const cSPVector3* GetPosition();                       // +0x2c
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
     virtual bool IsAlive();                                  // +0x58
-    virtual const Vec3_s00db_9380* GetFacing(Vec3_s00db_9380* out);                // +0x5c
+    virtual const cSPVector3* GetFacing(cSPVector3* out);                // +0x5c
     PV(18) PV(19) PV(1a) PV(1b) PV(1c)
     virtual float GetRadius();                               // +0x74
     PV(1e) PV(1f) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
@@ -2849,7 +2850,7 @@ class cSPCreatureCitizen_s00db_9380 {
     void     SetCurrentToolEffect(int nEffect, int nArg);    // 0xc24f40
     void     SetToolState(int nArg);                         // 0xc26310
     void     CancelTool(int nToolId, bool bA, bool bB);      // 0xc196a0
-    void     MoveToPointAtSpeed(int nMode, const Vec3_s00db_9380* pPoint);   // 0xc1c1d0
+    void     MoveToPointAtSpeed(int nMode, const cSPVector3* pPoint);   // 0xc1c1d0
     void     SetFlag(int nId, void* pArg);                   // 0xc0b370
 
     char     pad00[0x24 - 0x04];
@@ -3005,7 +3006,7 @@ extern char   gNounQueryOptions;                              // 0x018ebadc
 namespace SP {
 class cPlanetModel_s00db_9380 {
   public:
-    const Vec3_s00db_9380* DirectionToSurfacePosition(Vec3_s00db_9380* pOut, const Vec3_s00db_9380* pIn, float fA, float fB); // 0xb815a0
+    const cSPVector3* DirectionToSurfacePosition(cSPVector3* pOut, const cSPVector3* pIn, float fA, float fB); // 0xb815a0
 };
 }
 namespace SP {
@@ -3058,7 +3059,7 @@ class cActionSystem {
   public:
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d)
     PV(0e) PV(0f) PV(10) PV(11)
-    virtual bool v48(const Vec3_s00db_9380* pPos, float fRadius, void* pOut, int nFlags,
+    virtual bool v48(const cSPVector3* pPos, float fRadius, void* pOut, int nFlags,
                      float (*pfnSeparation)(Loco_s00db_9380*, Loco_s00db_9380*, int), void* pCreature);   // +0x48
 };
 }
@@ -3127,7 +3128,7 @@ namespace SP {
 float GetSeparation(Loco_s00db_9380* pA, Loco_s00db_9380* pB, int nFlags);          // 0xd99ac0
 }
 namespace SP {
-const Vec3_s00db_9380* NormalizeSafe(Vec3_s00db_9380* pOut, const Vec3_s00db_9380* pIn);       // 0x449c20
+const cSPVector3* NormalizeSafe(cSPVector3* pOut, const cSPVector3* pIn);       // 0x449c20
 }
 namespace SP {
 int   CreatureStateCode(void* pCreature);                     // 0xc0ee60
@@ -3158,13 +3159,13 @@ namespace SP {
 void  FUN_00dae730(cHealActionState* pState);                 // 0xdae730
 }
 namespace SP {
-void  FUN_00db9f60(cHealActionState* pState, const Vec3_s00db_9380* pPos); // 0xdb9f60
+void  FUN_00db9f60(cHealActionState* pState, const cSPVector3* pPos); // 0xdb9f60
 }
 namespace SP {
 int   FUN_00bcb660(cCreatureEnv* pEnv, unsigned nEvent);      // 0xbcb660
 }
 namespace SP {
-extern "C" void  SortVec(void** pBegin, void** pEnd, Vec3_s00db_9380 vPos) throw(...);    // 0xc7dc70
+extern "C" void  SortVec(void** pBegin, void** pEnd, cSPVector3 vPos) throw(...);    // 0xc7dc70
 }
 namespace SP {
 void  FUN_00ad92d0(void* pVector);                            // 0xad92d0
@@ -3672,8 +3673,6 @@ __forceinline void cSPUIMinimapWin::ShowCommIcon(IWindow* pWin, IconMapIterator 
 
 // ---- items of slice s00da5900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned __int64   u64;
-struct Vec3_s00da_5900 { float x, y, z; Vec3_s00da_5900() {} Vec3_s00da_5900(float a, float b, float c) : x(a), y(b), z(c) {} };
-struct Quat_s00da_5900 { float x, y, z, w; };
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
 void  __cdecl FUN_00da6270(void* c, int order);                           // 0x00da6270 (this slice)
 u64   __cdecl FUN_00da6090_s00da_5900(u32 index);            // 0x00da6090 (this slice)
@@ -3691,8 +3690,8 @@ virtual void h07();
 virtual void h08();
 virtual void h09();
 virtual void h10();
-    virtual Vec3_s00da_5900* GetPos();                        // slot +0x2c
-    virtual Vec3_s00da_5900* GetDir();                        // slot +0x30
+    virtual cSPVector3* GetPos();                        // slot +0x2c
+    virtual cSPVector3* GetDir();                        // slot +0x30
     char  mPad[0x38 - 4];                          // vfptr + pad
     float mf38;                                    // +0x38
 };
@@ -3722,11 +3721,11 @@ virtual void s07();
 virtual void s08();
 virtual void s09();
 virtual void s10();
-    virtual Vec3_s00da_5900* GetPos();                        // +0x2c
+    virtual cSPVector3* GetPos();                        // +0x2c
     virtual void s12();                            // +0x30
     virtual void s13();                            // +0x34
-    virtual void SetFacing(Vec3_s00da_5900* v);               // +0x38
-    virtual void SetOrientation(Quat_s00da_5900* q);          // +0x3c
+    virtual void SetFacing(cSPVector3* v);               // +0x38
+    virtual void SetOrientation(RwQuaternion* q);          // +0x3c
 };
 struct SpatialPos {
 virtual void p00();
@@ -3740,7 +3739,7 @@ virtual void p07();
 virtual void p08();
 virtual void p09();
 virtual void p10();
-    virtual Vec3_s00da_5900* GetPos();                        // +0x2c
+    virtual cSPVector3* GetPos();                        // +0x2c
 };
 struct CombatSub {
 virtual void c00();
@@ -3889,9 +3888,6 @@ static double ClampRadius(double v)
     return v;
 }
 namespace SP {
-struct Vec3_s00da_dce0 {
-    float x, y, z;
-};
 }
 namespace SP {
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
@@ -3930,7 +3926,7 @@ struct RefA {
     virtual void AddRef();                                          // +0x00
     virtual void Release();                                         // +0x04
     PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual const Vec3_s00da_dce0* GetPosition();                              // +0x2c
+    virtual const Vector3* GetPosition();                              // +0x2c
 };
 }
 namespace SP {
@@ -4065,7 +4061,7 @@ public:
     bool     AnimationFinished(uint32_t handle);                    // 0x00c12400
     uint32_t PlayAnimationWithTargetObj(uint32_t id, void* target, int a, int b);    // 0x00c14940
     uint32_t InterruptAnimationWithTargetObj(uint32_t id, void* target, int a, int b); // 0x00c149c0
-    void     MoveToPointAtSpeed(int mode, const Vec3_s00da_dce0* pos, float a, float b);        // 0x00c1c1d0
+    void     MoveToPointAtSpeed(int mode, const Vector3* pos, float a, float b);        // 0x00c1c1d0
     void     ForceOrdersUpdate();                                   // 0x00c26450
     cTribe_s00da_dce0*  GetTribe();                                            // 0x00c22f50
     bool     IsLeader();                                            // 0x00c232d0
@@ -4271,7 +4267,7 @@ namespace SP {
 struct ChaseBlock {                                                 // pursuit of one target
     uint32_t mState;                                                // +0x00
     float    mfTimer;                                               // +0x04
-    Vec3_s00da_dce0     mPos;                                                  // +0x08
+    Vector3     mPos;                                                  // +0x08
     uint32_t mHandle;                                               // +0x14
 };
 }
@@ -4320,15 +4316,14 @@ struct OrderValueBlock {
 extern "C" void* gPropertyList;                          // 0x1581288
 extern const float kDefaultFeedbackTimerLimit;                          // 0x013ebc5c
 extern const float kF147c218;                          // 0x0147c218
-struct Vec3_s00db_0130 { float x, y, z; Vec3_s00db_0130() {} Vec3_s00db_0130(float a, float b, float c) : x(a), y(b), z(c) {} };
 #define PV_s00db_0130(n) virtual void pv##n();
 struct IRef { virtual void AddRef(); virtual void Release(); };
 struct Spatial_s00db_0130 {
     PV_s00db_0130(0) PV_s00db_0130(1) PV_s00db_0130(2) PV_s00db_0130(3) PV_s00db_0130(4) PV_s00db_0130(5) PV_s00db_0130(6) PV_s00db_0130(7) PV_s00db_0130(8) PV_s00db_0130(9) PV_s00db_0130(10)
-    virtual const Vec3_s00db_0130* GetPosition();                 // +0x2c
+    virtual const cSPVector3* GetPosition();                 // +0x2c
     PV_s00db_0130(12) PV_s00db_0130(13) PV_s00db_0130(14) PV_s00db_0130(15) PV_s00db_0130(16) PV_s00db_0130(17) PV_s00db_0130(18) PV_s00db_0130(19) PV_s00db_0130(20) PV_s00db_0130(21)
     virtual bool vf58();                               // +0x58
-    virtual const Vec3_s00db_0130* GetOffset(Vec3_s00db_0130* out);          // +0x5c
+    virtual const cSPVector3* GetOffset(cSPVector3* out);          // +0x5c
     PV_s00db_0130(24) PV_s00db_0130(25) PV_s00db_0130(26) PV_s00db_0130(27) PV_s00db_0130(28)
     virtual float GetRadius();                         // +0x74
     char* __thiscall FUN_00cee330();                   // bundle query: returns the first bundle entry or 0
@@ -4351,7 +4346,7 @@ struct Tribe_s00db_0130 {
     struct Obj260* mpObj;                              // +0x260
     uint32_t pad264[1];
     float    mfRadius;                                 // +0x268
-    Vec3_s00db_0130* __thiscall FUN_00c91190(Vec3_s00db_0130* out, int a);   // ret 8
+    cSPVector3* __thiscall FUN_00c91190(cSPVector3* out, int a);   // ret 8
 };
 struct Obj260 {
     uint32_t pad[0x34 / 4];
@@ -4406,7 +4401,7 @@ struct ParamObj {
 struct EffectCircle {                                  // 100 bytes, "Simulator/GiftActionCircle"
     uint32_t data[25];
     EffectCircle();                                    // 0x00afba10
-    void __thiscall FUN_00af9cf0(const Vec3_s00db_0130* p, float r, const Vec3_s00db_0130* dir, float z);   // ret 0x10
+    void __thiscall FUN_00af9cf0(const cSPVector3* p, float r, const cSPVector3* dir, float z);   // ret 0x10
     void __thiscall FUN_00afef10(int a, float s);      // ret 8
 };
 void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
@@ -4417,8 +4412,8 @@ struct TaskBase0 {
     void __thiscall FUN_00bc9b20(Citizen_s00db_0130* c);          // ret 4
 };
 struct GiftBase {                                      // sub-object at +0x1a4
-    Vec3_s00db_0130  pos;                                         // +0
-    Vec3_s00db_0130  dir;                                         // +0xc
+    cSPVector3  pos;                                         // +0
+    cSPVector3  dir;                                         // +0xc
     int   mi18;
     float f1c;
     bool  mbFlag;                                      // +0x20
@@ -4441,7 +4436,7 @@ struct Mgr1 {
 };
 Mgr1* __cdecl FUN_00b3d2b0_s00db_0130();
 struct cPlanetModel_s00db_0130 {
-    Vec3_s00db_0130* __thiscall DirectionToSurfacePosition(Vec3_s00db_0130* out, const Vec3_s00db_0130* dir);   // 0xB815A0
+    cSPVector3* __thiscall DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir);   // 0xB815A0
 };
 struct GiftState {                                     // behaviour state block
     int            mDone;                              // +0
@@ -4450,7 +4445,7 @@ struct GiftState {                                     // behaviour state block
     Citizen_s00db_0130*       mpCitizen;                          // +0xc
     Target*        mpTarget;                           // +0x10
     TargetHolder   mHolder14;                          // +0x14
-    Vec3_s00db_0130           mTargetPos;                         // +0x18
+    cSPVector3           mTargetPos;                         // +0x18
     int            mi24;
     uint32_t       pad28[(0x34 - 0x28) / 4];
     float          mf34;
@@ -4459,16 +4454,16 @@ namespace SP {
 cPlanetModel_s00db_0130* __cdecl PlanetModel_s00db_0130();                   // 0xB3D350
 }
 namespace SP {
-Vec3_s00db_0130* __cdecl normalized_safe_s00db_0130(Vec3_s00db_0130* out, const Vec3_s00db_0130* in);   // 0x449C20
+cSPVector3* __cdecl normalized_safe_s00db_0130(cSPVector3* out, const cSPVector3* in);   // 0x449C20
 }
 namespace SP {
 bool __cdecl TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int p2, int p3, int p4, int p5, GiftState* st, ParamObj* prm);
 }
-Vec3_s00db_0130* __cdecl Vector3_Normalize(Vec3_s00db_0130* out, const Vec3_s00db_0130* in);   // 0x436CE0
+cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* in);   // 0x436CE0
 IRef* __cdecl FUN_00d998d0_s00db_0130(void* obj, uint32_t id);
 float __cdecl GetPropertyFloat(void* props, unsigned id, float def);   // 0x004e1c70
-static inline Vec3_s00db_0130 operator-(const Vec3_s00db_0130& a, const Vec3_s00db_0130& b) { return Vec3_s00db_0130(a.x - b.x, a.y - b.y, a.z - b.z); }
-static inline Vec3_s00db_0130 operator*(const Vec3_s00db_0130& a, float k) { return Vec3_s00db_0130(a.x * k, a.y * k, a.z * k); }
+static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 operator*(const cSPVector3& a, float k) { return cSPVector3(a.x * k, a.y * k, a.z * k); }
 static inline void AssignRef(IRef*& slot, IRef* p)
 {
     IRef* old = slot;
@@ -4492,7 +4487,6 @@ extern void*       g_p1e1c;                            // 0x0158128c
 extern const char kDomesticate[] = "Domesticate";                     // 0x0147c260
 extern float       k1485720;                           // 0x01485720
 #define PV_s00db_10d0(n) virtual void pv##n();
-struct Vec3_s00db_10d0 { float x, y, z; Vec3_s00db_10d0() {} Vec3_s00db_10d0(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct VAny {
     virtual IRef* AddRef0();                           // 0x00
     virtual void  Rel4();                              // 0x04
@@ -4520,10 +4514,10 @@ struct VAny {
 };
 struct VSpatial {
     PV_s00db_10d0(0) PV_s00db_10d0(1) PV_s00db_10d0(2) PV_s00db_10d0(3) PV_s00db_10d0(4) PV_s00db_10d0(5) PV_s00db_10d0(6) PV_s00db_10d0(7) PV_s00db_10d0(8) PV_s00db_10d0(9) PV_s00db_10d0(10)
-    virtual const Vec3_s00db_10d0* GetPosition();                 // +0x2c
+    virtual const cSPVector3* GetPosition();                 // +0x2c
     PV_s00db_10d0(12) PV_s00db_10d0(13) PV_s00db_10d0(14) PV_s00db_10d0(15) PV_s00db_10d0(16) PV_s00db_10d0(17) PV_s00db_10d0(18) PV_s00db_10d0(19) PV_s00db_10d0(20) PV_s00db_10d0(21)
     virtual bool vf58();                               // +0x58
-    virtual const Vec3_s00db_10d0* GetOffset(Vec3_s00db_10d0* out);          // +0x5c
+    virtual const cSPVector3* GetOffset(cSPVector3* out);          // +0x5c
     PV_s00db_10d0(24) PV_s00db_10d0(25) PV_s00db_10d0(26) PV_s00db_10d0(27) PV_s00db_10d0(28)
     virtual float GetRadius();                         // +0x74
     PV_s00db_10d0(30) PV_s00db_10d0(31) PV_s00db_10d0(32) PV_s00db_10d0(33) PV_s00db_10d0(34) PV_s00db_10d0(35) PV_s00db_10d0(36) PV_s00db_10d0(37) PV_s00db_10d0(38) PV_s00db_10d0(39)    PV_s00db_10d0(40) PV_s00db_10d0(41) PV_s00db_10d0(42) PV_s00db_10d0(43) PV_s00db_10d0(44) PV_s00db_10d0(45) PV_s00db_10d0(46) PV_s00db_10d0(47) PV_s00db_10d0(48) PV_s00db_10d0(49)
@@ -4588,7 +4582,7 @@ struct Citizen_s00db_10d0 {
     uint32_t padfcc[(0x1002 - 0xfcc) / 4];
     uint8_t  mb1002;                                   // +0x1002
     uint32_t pad1003[(0x1004 - 0x1003)];
-    Vec3_s00db_10d0     m1004;                                    // +0x1004
+    cSPVector3     m1004;                                    // +0x1004
     uint32_t pad1010[(0x1014 - 0x1010) / 4];
     int      m1014;                                    // +0x1014
 
@@ -4631,7 +4625,7 @@ struct StEat {
     float    mf1c;     // +0x1c
     uint8_t  mb20;     // +0x20
     uint8_t  pad21[3];
-    Vec3_s00db_10d0     vec24;    // +0x24
+    cSPVector3     vec24;    // +0x24
     int      m30;      // +0x30
     float    mf34;     // +0x34
 };
@@ -4645,7 +4639,7 @@ struct StEatD {
     IRef*    mp18;     // +0x18
     float    mf1c;     // +0x1c
     int      m20;      // +0x20
-    Vec3_s00db_10d0     vec24;    // +0x24
+    cSPVector3     vec24;    // +0x24
     int      m30;      // +0x30
     float    mf34;     // +0x34
 };
@@ -4655,14 +4649,14 @@ struct StOrders {
     float    mf08;     // +0x08
     IRef*    mp0c;     // +0x0c
     IRef*    mp10;     // +0x10
-    Vec3_s00db_10d0     vec14;    // +0x14
+    cSPVector3     vec14;    // +0x14
 };
 struct StTool {
     int      m00;      // +0x00
     void*    mp04;     // +0x04
     int      m08;      // +0x08
     int      m0cTool;  // +0x0c
-    Vec3_s00db_10d0     vec10;    // +0x10
+    cSPVector3     vec10;    // +0x10
 };
 struct StDom {
     int      m00;      // +0x00
@@ -4687,7 +4681,7 @@ void  __cdecl Variant_SetInt(void* v, void* p);        // 0x00427fd0
 float __cdecl GetPropertyF(int holder, uint32_t id, float def);  // 0x004e1c70
 void* __stdcall GetSetting9(int a, int b);             // 0x00401090
 void* __fastcall GetSpeciesArchetype(void* p);         // 0x004e0050
-void* __cdecl normalized_safe(Vec3_s00db_10d0* out, Vec3_s00db_10d0 d, float a, float b);  // 0x00449c20
+void* __cdecl normalized_safe(cSPVector3* out, cSPVector3 d, float a, float b);  // 0x00449c20
 void* __cdecl TribeModeInstance();                     // 0x00cd40b0
 OrderMgr* __cdecl OrderManager();                      // 0x00bc9b00
 struct StEatSub {
@@ -4709,12 +4703,11 @@ struct Loc74 {
 static void InitLoc74(Loc74* loc)
 {
     loc->m00 = 0; loc->m04 = 0; loc->m08 = 0;
-    loc->pad0c = 0;
-    loc->f10 = k169f3b8; loc->f18 = k169f3bc; loc->f1c = k169f3c0;
+    loc->f14 = k169f3b8; loc->f18 = k169f3bc; loc->f1c = k169f3c0;
     loc->f20 = k1485720;
     loc->pad24 = 0;
     loc->b4c = 0;
-    loc->f50 = 0.0f; loc->f54 = 0.0f; loc->f58 = 0.0f; loc->f5c = 0.0f;
+    loc->f50 = 0.0f; loc->f54 = 0.0f; loc->f58 = 0.0f; *(uint32_t*)&loc->f5c = 0;
     loc->f60 = k1470f1c; loc->f64 = k13ec4b4; loc->f68 = k147c218; loc->f6c = 0.0f; loc->i70 = 0;
 }
 // ---- items of slice s00db10d0 end
@@ -5559,17 +5552,12 @@ extern const float kF13eedb8;   // 0x013eedb8
 char kMoveName[] = "Move";        // "Move" 0x0147c2d8
 extern char kStrA[];            // 0x01581234
 extern char kStrB[];            // 0x0158123c
-struct Vec3_s00db_e140 {
-    float x, y, z;
-    Vec3_s00db_e140() {}
-    Vec3_s00db_e140(const Vec3_s00db_e140& v) : x(v.x), y(v.y), z(v.z) {}
-};
 #define SLOT(n) virtual void s##n();
 struct SpatialObj {
     SLOT(0) SLOT(1) SLOT(2)
     virtual void* Cast(uint32_t typeId);                       // +0xc
     SLOT(4) SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10)
-    virtual const Vec3_s00db_e140* GetPosition();                         // +0x2c
+    virtual const cSPVector3* GetPosition();                         // +0x2c
     SLOT(12) SLOT(13) SLOT(14) SLOT(15) SLOT(16) SLOT(17) SLOT(18) SLOT(19) SLOT(20) SLOT(21)
     SLOT(22) SLOT(23) SLOT(24) SLOT(25) SLOT(26) SLOT(27) SLOT(28)
     virtual float GetRadius();                                 // +0x74
@@ -5689,7 +5677,7 @@ virtual void s7();
 struct MoveParams {
     char pad0[8];
     SpatialObj* mpTarget;       // +8
-    Vec3_s00db_e140 mDest;                 // +0xc
+    cSPVector3 mDest;                 // +0xc
     uint32_t mA;                // +0x18
     int mB;                     // +0x1c
     uint32_t mC;                // +0x20
@@ -5708,16 +5696,16 @@ struct MoveResult {
 struct MoveBlock {
     Creature_s00db_e140* mpCreature;
     SpatialObj* mpTarget;
-    Vec3_s00db_e140 mDest;
+    cSPVector3 mDest;
 };
-extern const Vec3_s00db_e140 kNoDest;      // 0x0169f3b8
+extern const cSPVector3 kNoDest;      // 0x0169f3b8
 MoveFinder* __cdecl FUN_00bc9b00_s00db_e140();                             // behaviour manager (global)
 BoundsHelper* __cdecl FUN_00b3d2b0_s00db_e140();
 BoundsHelper* __cdecl FUN_00b3d480_s00db_e140();
 NounMgr* __cdecl NounManager_s00db_e140();                                 // 0x00b3d300
 float __cdecl FUN_004df2d0(const char* v);
 bool __cdecl FUN_00da6270(Citizen* c, int state);
-struct Vec3Holder { const Vec3_s00db_e140* FUN_00cce910(); };              // thiscall on rec+0x39
+struct Vec3Holder { const cSPVector3* FUN_00cce910(); };              // thiscall on rec+0x39
 static const uint32_t kNounCitizen = 0x18eb4b7;
 const char kAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -6616,8 +6604,9 @@ u8 __cdecl FUN_00da6b10(cSPCreatureCitizen* a, cSPCreatureCitizen* b)
             set = true;
         u32 v = ((RelMgr*)FUN_00b3d2c0(id1, id2, 1))->FUN_d00a70();
         if (set || v > 1)
-            return 0;
-        return 1;
+            set = 0;
+        else
+            set = 1;
     }
     return set;
 }
@@ -7797,34 +7786,29 @@ F10 __cdecl FUN_00daa2f0(int pSelf, u32, u32, u32, void* stim, u8* outflag)
 }
 
 // @ 0x00daa420
-F10 __cdecl FUN_00daa420(int pSelf, u32, u32, u32, void* stim, u8* outflag, int in20)
+struct Vec3_daa420 { float x, y, z; };
+struct Stim_daa420 {
+  void FUN_00d997e0();                       // 0x00d997e0 (thiscall)
+};
+F10 __cdecl FUN_00daa420(int pSelf, u32, u32, u32, void* stim, u8* outflag, u32, int in20)
 {
   if (stim != 0) {
-    FUN_00d997e0(stim);
+    ((Stim_daa420*)stim)->FUN_00d997e0();
   }
   *outflag = 1;
   void* pEntry = FUN_00d99420((void*)(*(int*)(pSelf + 0xb4c) + 0x1d0), *(u32*)(in20 + 0x2d));
   FUN_00d996e0(pEntry, stim);
-  float fRange = (float)(int)*(void**)((char*)stim + 0xc);
-  if ((int)*(void**)((char*)stim + 0xc) < 0) {
-    fRange = fRange + 4.2949673e+09f;
-  }
+  float fRadius = (float)*(unsigned*)((char*)stim + 0x18) * 0.5f;
   int* pTargetObj = *(int**)((char*)stim + 0x4);
-  int pTargetLoc;
-  if (pTargetObj == 0) {
-    pTargetLoc = 0;
-  } else {
-    pTargetLoc = (*(int(__thiscall**)(void*, u32))(*(void***)pTargetObj + 0x5c / 4))(pTargetObj, 0xb033b403);
-  }
-  int q0 = *(int*)(pTargetLoc + 0x34);
-  float* pPos = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(pTargetLoc + 0x34));
-  float fTargetX = *pPos;
-  float fTargetY = pPos[1];
-  float fTargetZ = pPos[2];
-  int p0 = *(int*)(pSelf + 0xc0);
-  pPos = ((TFV)(*(void***)p0)[0x2c / 4])((void*)(pSelf + 0xc0));
-  if (((pPos[2] - fTargetZ) * (pPos[2] - fTargetZ) + (pPos[1] - fTargetY) * (pPos[1] - fTargetY)) +
-      (*pPos - fTargetX) * (*pPos - fTargetX) < (fRange * 0.5f) * (fRange * 0.5f)) {
+  int pTargetLoc = pTargetObj ? (*(int(__thiscall**)(void*, u32))(*(void***)pTargetObj + 0x5c / 4))(pTargetObj, 0xb033b403) : 0;
+  float* pT = ((TFV)(*(void***)(pTargetLoc + 0x34))[0x2c / 4])((void*)(pTargetLoc + 0x34));
+  Vec3_daa420 t;
+  t.x = pT[0]; t.y = pT[1]; t.z = pT[2];
+  float* pPos = ((TFV)(*(void***)(pSelf + 0xc0))[0x2c / 4])((void*)(pSelf + 0xc0));
+  float dx = pPos[0] - t.x;
+  float dy = pPos[1] - t.y;
+  float dz = pPos[2] - t.z;
+  if (dz * dz + dy * dy + dx * dx < fRadius * fRadius) {
     return 1.0f;
   }
   return 0.0f;
@@ -8843,7 +8827,7 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int
     if (((Citizen_s00bf_3a90*)tool)->FUN_00bf3a90() > 0)
         return false;
 
-    const Vec3_s00da_cd40* p = tool->mTool.GetPosition();
+    const cSPVector3* p = tool->mTool.GetPosition();
     float dx = p->x - mem->mToolPos.x;
     float dy = p->y - mem->mToolPos.y;
     float dz = p->z - mem->mToolPos.z;
@@ -8857,25 +8841,25 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int
         float* target = ((float*)((SP::cTribe_s00c9_82a0*)tribe)->ReserveToolSlot(mem->mToolType, &mem->mAnim, (SP::cGameData_s00c9_82a0*)c));
         if (mem->mAnim < 0)
             return false;
-        const Vec3_s00da_cd40* tpos = tool->mTool.GetPosition();
-        Vec3_s00da_cd40 diff;
+        const cSPVector3* tpos = tool->mTool.GetPosition();
+        cSPVector3 diff;
         diff.x = target[0] - tpos->x;
         diff.y = target[1] - tpos->y;
         diff.z = target[2] - tpos->z;
-        Vec3_s00da_cd40 dir;
+        cSPVector3 dir;
         normalized_safe(&dir, &diff);
         float dist = radius + 0.1f;
-        Vec3_s00da_cd40 goal(dir.x * dist, dir.y * dist, dir.z * dist);
-        const Vec3_s00da_cd40* base = tool->mTool.GetPosition();
-        Vec3_s00da_cd40 dest(base->x + goal.x, base->y + goal.y, base->z + goal.z);
-        Vec3_s00da_cd40 facing(-dir.x, -dir.y, -dir.z);
+        cSPVector3 goal(dir.x * dist, dir.y * dist, dir.z * dist);
+        const cSPVector3* base = tool->mTool.GetPosition();
+        cSPVector3 dest(base->x + goal.x, base->y + goal.y, base->z + goal.z);
+        cSPVector3 facing(-dir.x, -dir.y, -dir.z);
         c->MoveToPointAndFacingAtSpeed(2, &dest, &facing, gMinSpeed, gMaxSpeed);
         break;
     }
     case 1:
         if (c->mLoco.IsNearGoal()) {
             unsigned anim = 0x4c70750 + sMathRandom.RandomUint32Uniform(3);
-            Vec3_s00da_cd40 out;
+            cSPVector3 out;
             FUN_00d9a4a0(&out, c, &tool->mTool);
             mem->mAnimId = ((CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(anim, &out, -1);
             mem->mState = 2;
@@ -8905,7 +8889,7 @@ bool IDLE_VIGNETTE_Activate(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int
         TribeSlot* s = &tribe->mpSlotsBegin[slot];
         s->mbOccupied = true;
 
-        Vec3_s00da_cd40 surf;
+        cSPVector3 surf;
         PlanetModel()->DirectionToSurfacePosition(&surf, &s->mPos);
 
         VignetteRange* range = FUN_00b3d4e0_s00da_cd40()->Find(mem->mTableKey, 0);
@@ -8920,7 +8904,7 @@ bool IDLE_VIGNETTE_Activate(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int
 
         Quat q;
         PlanetModel()->BuildSurfaceOrientation(&q, &surf);
-        Vec3_s00da_cd40 dir;
+        cSPVector3 dir;
         FUN_0059aed0(&dir, (const Quat*)0x169f408, &q);
         node->mHandle = ((SimClass*)SP::CinematicManager())->CreateEntryCopy((Sub const*)def, (V3_s00bc_6360 const*)&dir, (V3_s00bc_6360 const*)&surf);
         node->mTimer = 20.0f;
@@ -8986,7 +8970,7 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
         c->FUN_00c14750(1);
         animal->mLoco.vfec();
         float radius = animal->mLoco.GetRadius() + c->mLoco.GetRadius();
-        const Vec3_s00da_cd40* p = animal->mLoco.GetPosition();
+        const cSPVector3* p = animal->mLoco.GetPosition();
         c->MoveToPointAtSpeed(2, p, radius + gMinSpeed, radius + gMaxSpeed);
         mem->mState = 1;
         return 1;
@@ -8994,12 +8978,12 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
     case 1: {
         if (!c->mLoco.IsNearGoal())
             return 1;
-        const Vec3_s00da_cd40* here = c->mLoco.GetPosition();
-        const Vec3_s00da_cd40* there = animal->mLoco.GetPosition();
-        Vec3_s00da_cd40 diff(there->x - here->x, there->y - here->y, there->z - here->z);
-        Vec3_s00da_cd40 dir;
+        const cSPVector3* here = c->mLoco.GetPosition();
+        const cSPVector3* there = animal->mLoco.GetPosition();
+        cSPVector3 diff(there->x - here->x, there->y - here->y, there->z - here->z);
+        cSPVector3 dir;
         normalized_safe(&dir, &diff);
-        Vec3_s00da_cd40 neg(-dir.x, -dir.y, -dir.z);
+        cSPVector3 neg(-dir.x, -dir.y, -dir.z);
         c->MoveToPointAndFacingAtSpeed(2, c->mLoco.GetPosition(), &dir, 1.0f, 2.0f);
         animal->MoveToPointAndFacingAtSpeed(2, animal->mLoco.GetPosition(), &neg, 1.0f, 2.0f);
         c->FUN_00c14750(1);
@@ -9039,14 +9023,14 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
         c->GetTribe();
         Corral* corral = c->GetTribe()->GetCorral();
         CorralVector* vec = &corral->mVec;
-        const Vec3_s00da_cd40* apos = animal->mLoco.GetPosition();
+        const cSPVector3* apos = animal->mLoco.GetPosition();
         float radius = animal->mLoco.GetRadius() + vec->GetRadius() + 1.5f;
-        Vec3_s00da_cd40 fbuf;
-        const Vec3_s00da_cd40* facing = vec->GetFacing(&fbuf);
-        Vec3_s00da_cd40 scaled(facing->x * radius, facing->y * radius, facing->z * radius);
-        const Vec3_s00da_cd40* vpos = vec->GetPosition();
-        Vec3_s00da_cd40 target(vpos->x - scaled.x, vpos->y - scaled.y, vpos->z - scaled.z);
-        Vec3_s00da_cd40 surf;
+        cSPVector3 fbuf;
+        const cSPVector3* facing = vec->GetFacing(&fbuf);
+        cSPVector3 scaled(facing->x * radius, facing->y * radius, facing->z * radius);
+        const cSPVector3* vpos = vec->GetPosition();
+        cSPVector3 target(vpos->x - scaled.x, vpos->y - scaled.y, vpos->z - scaled.z);
+        cSPVector3 surf;
         PlanetModel()->DirectionToSurfacePosition(&surf, &target);
         animal->MoveToPointAndFacingAtSpeed(2, &surf, vec->GetFacing(&fbuf), 1.0f, 2.0f);
         if (((unsigned*)c->mpSpecies)[0x544 / 4] < ((unsigned*)animal->mpSpecies)[0x544 / 4])
@@ -9057,13 +9041,13 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
         return 1;
     }
     case 6: {
-        const Vec3_s00da_cd40* self = c->mLoco.GetPosition();
+        const cSPVector3* self = c->mLoco.GetPosition();
         float radius = animal->mLoco.GetRadius() + c->mLoco.GetRadius();
         void* goal = FUN_00c41ec0(&c->mLoco);
         bool bGoalFar = false;
         if (*(int*)((char*)goal + 0x5c)) {
-            const Vec3_s00da_cd40* mine = c->mLoco.GetPosition();
-            const Vec3_s00da_cd40* theirs = (const Vec3_s00da_cd40*)FUN_00c423c0(goal);
+            const cSPVector3* mine = c->mLoco.GetPosition();
+            const cSPVector3* theirs = (const cSPVector3*)FUN_00c423c0(goal);
             float dx = theirs->x - mine->x;
             float dy = theirs->y - mine->y;
             float dz = theirs->z - mine->z;
@@ -9072,11 +9056,11 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
         }
         if (!bGoalFar) {
             float r = -(RandomRange(0.0f, 1.0f) + radius);
-            const Vec3_s00da_cd40* facing = c->mLoco.GetFacing();
-            Vec3_s00da_cd40 off(facing->x * r, facing->y * r, facing->z * r);
-            const Vec3_s00da_cd40* p = c->mLoco.GetPosition();
-            Vec3_s00da_cd40 target(p->x + off.x, p->y + off.y, p->z + off.z);
-            Vec3_s00da_cd40 surf;
+            const cSPVector3* facing = c->mLoco.GetFacing();
+            cSPVector3 off(facing->x * r, facing->y * r, facing->z * r);
+            const cSPVector3* p = c->mLoco.GetPosition();
+            cSPVector3 target(p->x + off.x, p->y + off.y, p->z + off.z);
+            cSPVector3 surf;
             PlanetModel()->DirectionToSurfacePosition(&surf, &target);
             c->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         }
@@ -9087,7 +9071,7 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
         CorralVector* vec = &c->GetTribe()->GetCorral()->mVec;
         float d2 = vec->GetRadius() - c->mLoco.GetRadius() * 2.0f;
         float keep = d2 > 0.0f ? d2 : 0.0f;
-        Vec3_s00da_cd40 rnd;
+        cSPVector3 rnd;
         PlanetModel()->MakeRandomWorldPosition(&rnd, keep, 0.0f);
         animal->TryJumpToTarget(0, &rnd, (void*)0x169f3b8, 0.0f, 1);
         animal->MoveToPointAtSpeed(2, &rnd, 1.0f, 2.0f);
@@ -9253,7 +9237,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
 {
     cSPCreatureBase_s00da_dce0* tgt = (cSPCreatureBase_s00da_dce0*)((Simulator_cCreatureBase*)c)->GetTargetAsCreature();
     if (tgt != 0 && !tgt->IsTargetable() && tgt->mb135 != 0) {
-        const Vec3_s00da_dce0* p = tgt->mLoco.GetPosition();
+        const Vector3* p = tgt->mLoco.GetPosition();
         float dx = p->x - st->mPos.x;
         float dy = p->y - st->mPos.y;
         float dz = p->z - st->mPos.z;
@@ -9316,7 +9300,7 @@ uint32_t TRIBE_VIGNETTE_Activate(cSPCreatureBase_s00da_dce0* c, int, int, int, i
         if (list != 0) {
             uint32_t count = (uint32_t)((char*)list->end - (char*)list->begin) / 0x7b4;
             if (index < count) {
-                Vec3_s00da_dce0 tmp;
+                Vector3 tmp;
                 void* a = tribe->mSub.Slot5c(&tmp);
                 void* b = tribe->mSub.Slot2c(a);
                 uint32_t elem = (uint32_t)((char*)list->begin + index * 0x7b4);
@@ -10097,7 +10081,7 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
         AssignRef((IRef*&)st->mpTarget, o);
     }
 
-    Vec3_s00db_0130 vA, vB, vC;
+    cSPVector3 vA, vB, vC;
     struct { Tribe_s00db_0130* t; Citizen_s00db_0130* c; } key = { st->mpTribe, st->mpCitizen };
     GiftTask* task = FUN_00bc9b00_s00db_0130()->Find(0x567cb99, (void*)0xdabbe0, &key);
     if (!task) {
@@ -10122,8 +10106,8 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
             if (g->mpOther) {
                 st->mi24 = -1;
                 Spatial_s00db_0130* other = &g->mpOther->mLoco;
-                const Vec3_s00db_0130* p1 = loco->GetPosition();
-                const Vec3_s00db_0130* p2v = other->GetPosition();
+                const cSPVector3* p1 = loco->GetPosition();
+                const cSPVector3* p2v = other->GetPosition();
                 vB.x = p2v->x - p1->x;
                 vB.y = p2v->y - p1->y;
                 vB.z = p2v->z - p1->z;
@@ -10148,16 +10132,16 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
             vB = *st->mpTribe->FUN_00c91190(&vC, 1);
             vA = vB;
             float k = (loco->GetRadius() + 1.0f) * 4.0f;
-            const Vec3_s00db_0130* tp = st->mpTribe->mPos.GetPosition();
+            const cSPVector3* tp = st->mpTribe->mPos.GetPosition();
             vB.x = vB.x - tp->x;
             vB.y = vB.y - tp->y;
             vB.z = vB.z - tp->z;
-            const Vec3_s00db_0130* rv = SP::normalized_safe_s00db_0130(&vC, &vB);
+            const cSPVector3* rv = SP::normalized_safe_s00db_0130(&vC, &vB);
             vA.x = rv->x * k + vA.x;
             vA.y = rv->y * k + vA.y;
             vA.z = rv->z * k + vA.z;
             g->pos = *SP::PlanetModel_s00db_0130()->DirectionToSurfacePosition(&vC, &vA);
-            const Vec3_s00db_0130* tp2 = st->mpTribe->mPos.GetPosition();
+            const cSPVector3* tp2 = st->mpTribe->mPos.GetPosition();
             vB.x = tp2->x - vA.x;
             vB.y = tp2->y - vA.y;
             vB.z = tp2->z - vA.z;
@@ -10170,7 +10154,7 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
             st->mHolder14.Assign(st->mpTarget->mp128);
         }
 
-        Vec3_s00db_0130* q;
+        cSPVector3* q;
         if (g->mpOther) {
             float a = ((Tribe_s00db_0130*)((SP::cSPCreatureCitizen*)c)->GetTribe())->mfRadius * 0.5f;
             a = a + a;
@@ -10181,7 +10165,7 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
             vB.x = g->dir.x * h;
             vB.y = g->dir.y * h;
             vB.z = g->dir.z * h;
-            const Vec3_s00db_0130* op = g->mpOther->mLoco.GetPosition();
+            const cSPVector3* op = g->mpOther->mLoco.GetPosition();
             vA.x = op->x - vB.x;
             vA.y = op->y - vB.y;
             vA.z = op->z - vB.z;
@@ -10348,7 +10332,7 @@ int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st
         }
         if (!bRejected) {
             bTargetAdopted = true;
-            const Vec3_s00db_10d0* p = ((VSpatial*)((char*)st->mp14 + 0x34))->GetPosition();
+            const cSPVector3* p = ((VSpatial*)((char*)st->mp14 + 0x34))->GetPosition();
             st->vec24 = *p;
 
             IRef* o = *(IRef**)((char*)st->mp14 + 0x128);
@@ -10384,7 +10368,7 @@ int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st
     if (aa & 2) {
         c->SetStealthed(1, 0);
         if (c->FUN_00c23750() != 0) {
-            const Vec3_s00db_10d0* p = c->mLoco.GetPosition();
+            const cSPVector3* p = c->mLoco.GetPosition();
             if (st->mf34 == 0.0f)
                 st->mf34 = FUN_00bc2240(*(void**)((char*)SP::TribeModeStrategy() + 0x1c8), p->x, p->y, p->z);
         }
@@ -10486,11 +10470,11 @@ int __cdecl FUN_00db1520(Citizen_s00db_10d0* c, int, int, int, int, StOrders* st
     st->m00 = 0;
     void* f84;
     if (st->mp10 != 0) {
-        const Vec3_s00db_10d0* p = ((VSpatial*)((char*)st->mp10 + 0x34))->GetPosition();
+        const cSPVector3* p = ((VSpatial*)((char*)st->mp10 + 0x34))->GetPosition();
         st->vec14 = *p;
         f84 = st->mp10 != 0 ? (char*)st->mp10 + 0x120 : 0;
     } else {
-        const Vec3_s00db_10d0* p = ((VLoco*)((char*)st->mp0c + 0xc0))->GetPosition();
+        const cSPVector3* p = ((VLoco*)((char*)st->mp0c + 0xc0))->GetPosition();
         st->vec14 = *p;
         f84 = st->mp0c != 0 ? (char*)st->mp0c + 0x5a8 : 0;
     }
@@ -10571,7 +10555,7 @@ int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat*
             c->FUN_00c25480(0, 0);
         VAny* r1 = (VAny*)((char*)o + 0x70);
         float v0 = r1->GetRadius() + c->mLoco.GetRadius();
-        const Vec3_s00db_10d0* p = ((VSpatial*)((char*)o + 0x70))->GetPosition();
+        const cSPVector3* p = ((VSpatial*)((char*)o + 0x70))->GetPosition();
         c->MoveToPointAtSpeed(2, (void*)p, v0 + k1572070, v0 + k157206c);
         st->m00 = 1;
         return 1;
@@ -10581,11 +10565,11 @@ int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat*
             c->FUN_00c25480(0, 0);
         if (!c->mLoco.IsNearGoal())
             break;
-        const Vec3_s00db_10d0* pa = c->mLoco.GetPosition();
-        const Vec3_s00db_10d0* pb = ((VSpatial*)((char*)o + 0x70))->GetPosition();
-        Vec3_s00db_10d0 d(pb->x - pa->x, pb->y - pa->y, pb->z - pa->z);
-        Vec3_s00db_10d0 out;
-        Vec3_s00db_10d0* r = (Vec3_s00db_10d0*)normalized_safe(&out, d, 1.0f, 2.0f);
+        const cSPVector3* pa = c->mLoco.GetPosition();
+        const cSPVector3* pb = ((VSpatial*)((char*)o + 0x70))->GetPosition();
+        cSPVector3 d(pb->x - pa->x, pb->y - pa->y, pb->z - pa->z);
+        cSPVector3 out;
+        cSPVector3* r = (cSPVector3*)normalized_safe(&out, d, 1.0f, 2.0f);
         c->MoveToPointAndFacingAtSpeed(2, (void*)c->mLoco.GetPosition(), r, 0x3f800000, 0x40000000);
         st->m00 = 2;
         return 1;
@@ -10599,7 +10583,7 @@ int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat*
         if (!c->mLoco.IsNearGoal())
             break;
         int arg = (int)c->mpFC8;
-        const Vec3_s00db_10d0* p = ((VSpatial*)((char*)o + 0x70))->GetPosition();
+        const cSPVector3* p = ((VSpatial*)((char*)o + 0x70))->GetPosition();
         c->FUN_00c14990(0x2796b30, (void*)p, arg);
         st->m00 = 4;
         return 1;
@@ -10622,7 +10606,7 @@ int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat*
 }
 
 // @ 0x00db1c10
-int __cdecl FUN_00db1c10(Citizen_s00db_10d0* c, int, int, int, int, StEat* st)
+char __cdecl FUN_00db1c10(Citizen_s00db_10d0* c, int, int, int, int, StEat* st)
 {
     ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x48601c0, -1, 0);
     Loc74 loc;
@@ -10658,7 +10642,7 @@ char __cdecl FUN_00db1d20(Citizen_s00db_10d0* c, int, int, int, int, StTool* st,
     void* tool = c->GetTribe()->GetToolOfType(st->m0cTool);
     if (tool == 0)
         return 0;
-    const Vec3_s00db_10d0* v = ((VSpatial*)((char*)tool + 0x34))->GetPosition();
+    const cSPVector3* v = ((VSpatial*)((char*)tool + 0x34))->GetPosition();
     st->vec10 = *v;
     return 1;
 }
@@ -13290,7 +13274,7 @@ bool FUN_00db9380(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
 
         cHealTuningRecord* pTuning = c->GetToolTuning(st->mToolId);
         Loco_s00db_9380* pSelf = &c->mLoco;
-        const Vec3_s00db_9380* pSelfPos = pSelf->GetPosition();
+        const cSPVector3* pSelfPos = pSelf->GetPosition();
 
         cSpatialObjectList candidates;
         candidates.mpBegin = candidates.mInline;
@@ -13441,7 +13425,7 @@ float __cdecl FUN_00db9a00(void* pSource, void*, void*, unsigned nFlags, behavio
 
     PlanetModel_s00db_9380();
 
-    const Vec3_s00db_9380* pSourcePos = ((cSPCreatureCitizen_s00db_9380*)pSource)->mLoco.GetPosition();
+    const cSPVector3* pSourcePos = ((cSPCreatureCitizen_s00db_9380*)pSource)->mLoco.GetPosition();
     cNoun* pBest = 0;
     float fBestDistance = (float)kDist;
 
@@ -13457,7 +13441,7 @@ float __cdecl FUN_00db9a00(void* pSource, void*, void*, unsigned nFlags, behavio
             pNoun = *pIt;
             if (pNoun->IsHealBlocked(1)) continue;
             {
-            const Vec3_s00db_9380* pNounPos = pNoun->mSpatial.GetPosition();
+            const cSPVector3* pNounPos = pNoun->mSpatial.GetPosition();
             float fDx = pNounPos->x - pSourcePos->x;
             float fDy = pNounPos->y - pSourcePos->y;
             float fDz = pNounPos->z - pSourcePos->z;
@@ -13508,10 +13492,10 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
     float fFullReach = (fMaxRange - fSeparation) * 0.5f + fSeparation + fStartFraction;
 
     bool bInReach = fMaxRange > fSeparation;
-    Vec3_s00db_9380 facing;
+    cSPVector3 facing;
     pSubj->GetFacing(&facing);
 
-    Vec3_s00db_9380 approach(pSubj->GetPosition()->x - facing.x * fSeparation,
+    cSPVector3 approach(pSubj->GetPosition()->x - facing.x * fSeparation,
                   pSubj->GetPosition()->y - facing.y * fSeparation,
                   pSubj->GetPosition()->z - facing.z * fSeparation);
 
@@ -13540,13 +13524,13 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
         bool bMisaligned = false;
         if (CreatureStateCode(pSubject)) {
             float fCosLimit = cosf(GetPropertyT(gpTribeProperties, 0x362cc818, 45.0f) * kHalfDegree);
-            const Vec3_s00db_9380* pSubjPos = pSubj->GetPosition();
-            const Vec3_s00db_9380* pSelfPos = pSelf->GetPosition();
-            Vec3_s00db_9380 toSelf(pSelfPos->x - pSubjPos->x, pSelfPos->y - pSubjPos->y,
+            const cSPVector3* pSubjPos = pSubj->GetPosition();
+            const cSPVector3* pSelfPos = pSelf->GetPosition();
+            cSPVector3 toSelf(pSelfPos->x - pSubjPos->x, pSelfPos->y - pSubjPos->y,
                         pSelfPos->z - pSubjPos->z);
-            Vec3_s00db_9380 toSelfDir;
+            cSPVector3 toSelfDir;
             NormalizeSafe(&toSelfDir, &toSelf);
-            Vec3_s00db_9380 subjFacing;
+            cSPVector3 subjFacing;
             pSubj->GetFacing(&subjFacing);
             float fDot = toSelfDir.z * -subjFacing.z + toSelfDir.y * -subjFacing.y
                        + toSelfDir.x * -subjFacing.x;
@@ -13558,7 +13542,7 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
     }
 
     {
-        Vec3_s00db_9380 surf;
+        cSPVector3 surf;
         PlanetModel_s00db_9380()->DirectionToSurfacePosition(&surf, &approach, 1.0f, 2.0f);
         c->MoveToPointAtSpeed(2, &surf);
     }
@@ -13950,7 +13934,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
     } else {
         citizen = 0;
     }
-    Vec3_s00db_e140 dest(kNoDest);
+    cSPVector3 dest(kNoDest);
     float f18 = 0.0f;
     float f10 = kF1572070;
     float f14 = kF1572070;
@@ -14007,7 +13991,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             if (o2) ((VO*)SP::CastingManager())->FUN_00acd2d0(o2);
         }
     } else if (rec && rec->mType == (uint32_t)res->mState && *(uint16_t*)((char*)rec + 0x4b) == 0x31) {
-        Vec3_s00db_e140 tmp(*((Vec3Holder*)((char*)rec + 0x39))->FUN_00cce910());
+        cSPVector3 tmp(*((Vec3Holder*)((char*)rec + 0x39))->FUN_00cce910());
         dest = tmp;
     } else {
         if (dest.x == kNoDest.x && dest.y == kNoDest.y && dest.z == kNoDest.z) {

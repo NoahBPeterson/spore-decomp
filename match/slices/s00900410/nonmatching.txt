@@ -1,3 +1,2 @@
 00900990  76   XmlReader ctor: complete; cl interleaves member construction / adds an EH frame vs the original
 00900db0  112  expat start-element callback (flags&8): complete; cdecl free fn with explicit reader; register/frame schedule differs; difftest PASS
-00900e60  227  other: expat start-element callback: retail computes the entry-array size with the checked-multiply idiom cl emits for new T[n] (mov edx,4; mul edx; seto cl; neg; or; +7; &~7) and feeds it to Allocate, while ours passes (n*4+7)&~7 (lea); every plain multiply spelling (unsigned/size_t/64-bit/casts) compiles to lea - only a real array-new produces mul+seto. The routine also swaps ebx/ebp (this vs the entry counter). Tried allocation-size spellings and loop shapes. difftest PASS

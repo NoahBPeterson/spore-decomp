@@ -23,6 +23,7 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cSPTimer.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 struct cSPCreatureCitizen_s00da_5900;
 bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
@@ -738,7 +739,6 @@ TriggerMgr* FUN_00b3d4d0();
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_half;         // 0x01471064  0.5
 typedef long double    float10;
-struct Vec3_s00da_8630 { float x, y, z; };
 void* __fastcall GetTribe(void* c);                   // 0x00c22f50 (thiscall, ecx = creature)
 void* __fastcall GetChieftain(void* tribe);           // 0x00c8fd30 (thiscall, ecx = tribe)
 double RandomDoubleUniform(void* rng);                // 0x009360d0
@@ -865,9 +865,12 @@ void __cdecl FUN_00da62d0(cSPCreatureCitizen* c, cTribe* tribe, u32 lo, u32 hi)
     {
         c->mpBTree->mStimuli.ClearAll(lo, hi);
         int* p = c->mpBTree->FirstPending();
-        if (p != 0 && FUN_00da6090_s00da_5900((u32)*p) == (((u64)hi << 32) | lo)) {
+        if (p != 0) {
+          u64 k = FUN_00da6090_s00da_5900((u32)*p);
+          if (lo == (u32)k && hi == (u32)(k >> 32)) {
             c->mpBTree->PopFront();
             c->mpBTree->mStimuli.ClearAll(0x1d3fbffa, 0x8124080);
+          }
         }
     }
 }
@@ -1259,8 +1262,8 @@ float10 f00da8f20(int creature)
     void* chief = GetChieftain(GetTribe((void*)creature));
     if (!chief)
         return (float10)-1;
-    Vec3_s00da_8630* a = (Vec3_s00da_8630*)(*(void*(**)(int))(*(int*)(creature + 0xc0) + 0x2c))(creature + 0xc0);
-    Vec3_s00da_8630* b = (Vec3_s00da_8630*)(*(void*(**)(int))(*(int*)((char*)chief + 0xc0) + 0x2c))((int)chief + 0xc0);
+    Vector3* a = (Vector3*)(*(void*(**)(int))(*(int*)(creature + 0xc0) + 0x2c))(creature + 0xc0);
+    Vector3* b = (Vector3*)(*(void*(**)(int))(*(int*)((char*)chief + 0xc0) + 0x2c))((int)chief + 0xc0);
     float dx = b->x - a->x;
     float dy = b->y - a->y;
     float dz = b->z - a->z;

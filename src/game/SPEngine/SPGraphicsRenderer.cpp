@@ -996,10 +996,33 @@ void* CopyRenderNode(void* dst, void* src)
     (void)src; return dst; // partial placeholder
 }
 
+struct RenderNode {
+    SP::RefObj* mpObject;
+    int mData[3];
+    float mWeight;
+    ~RenderNode() { if (mpObject) mpObject->Release(); }
+};
+struct RenderNodeStorage {
+    RenderNode* mpBegin;
+    RenderNode* mpEnd;
+    RenderNode* mpCapacity;
+    unsigned int mAllocator;
+    RenderNode* mpBuffer;
+    ~RenderNodeStorage() {
+        if (mpBegin && mpBegin != mpBuffer)
+            operator delete[](mpBegin);
+    }
+};
+struct RenderNodeArray : RenderNodeStorage {
+    ~RenderNodeArray();
+};
+
 // @ 0x0075eda0
-void FreeRenderNodeArray(void* p)
+RenderNodeArray::~RenderNodeArray()
 {
-    (void)p; // partial placeholder
+    RenderNode* end = mpEnd;
+    for (RenderNode* node = mpBegin; node < end; ++node)
+        node->~RenderNode();
 }
 
 // cPropertyInfo<float>: a float value watched on a property list (held by intrusive_ptr).

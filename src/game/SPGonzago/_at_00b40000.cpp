@@ -43,6 +43,8 @@ extern float g_f1569648;   // 0x01569648
 #include "SP/GameMode.h"
 #include "SP/cObstacleManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
@@ -677,7 +679,7 @@ extern "C" void     FUN_00b54340(SP::cSpatialObject* pObject, const cSPVector3* 
 extern "C" void     FUN_00b544c0(SP::cSpatialObject* pObject, void* b);
 extern "C" void     FUN_00b544f0(SP::cSpatialObject* pObject, void* b);
 extern "C" void     FUN_00b3f260(void** outEnd, void* first, void* last, void* mem, void* src);
-extern "C" unsigned FUN_00b54520(void* a);
+extern "C" bool FUN_00b54520(void* a);
 extern void*         gHashOwner;      // 0x0167eb70
 extern unsigned char gFlag167eb75;    // 0x0167eb75
 struct V3f { float x, y, z; };
@@ -846,7 +848,7 @@ struct cObj452xx {
     char mPad00[0x20];        // 0x00 .. 0x1f
     int  mMode20;             // 0x20
 
-    unsigned GetFlag(void* p2);                        // 0x00b45480
+    bool GetFlag(void* p2);                            // 0x00b45480
 };
 struct cFOut {
     V3f  v0;                  // 0x000 .. 0x00b
@@ -1752,19 +1754,13 @@ extern "C" char __cdecl FUN_00b3fc80(void* node); // 0xb3fc80
 extern float g_13f51ac;             // -FLT_MAX
 extern float g_167eb8c, g_167eb90, g_167eb94;
 extern float g_1485720;             // 1.0f
-struct Vec3_s00b4_a720 {
-    float x, y, z;
-    Vec3_s00b4_a720() {}
-    Vec3_s00b4_a720(float a, float b, float c) { x = a; y = b; z = c; }
-    Vec3_s00b4_a720(const Vec3_s00b4_a720& o) { x = o.x; y = o.y; z = o.z; }
-};
 struct Impulse { float x, y, z; int mode; };
 struct Planet {
     bool IsLoaded();                    // 0xb7ec40
-    float GetRadiusAt(const Vec3_s00b4_a720* p);   // 0xb7ef70
+    float GetRadiusAt(const cSPVector3* p);   // 0xb7ef70
     float GetWaterHeight();             // 0xb7e390
     float FUN_00b7e490();               // 0xb7e490
-    Vec3_s00b4_a720* FUN_00b7e3b0(Vec3_s00b4_a720* out, const Vec3_s00b4_a720* p);  // 0xb7e3b0
+    cSPVector3* FUN_00b7e3b0(cSPVector3* out, const cSPVector3* p);  // 0xb7e3b0
 };
 struct Bounds { float pad0[2]; float lo; float pad1[2]; float hi; };
 struct Sim_s00b4_a720 { char pad[0x31]; bool b31; };
@@ -1792,7 +1788,7 @@ virtual void v07();
 virtual void v08();
 virtual void v09();
 virtual void v10();
-    virtual const Vec3_s00b4_a720* GetPosition();                 // +0x2c
+    virtual const cSPVector3* GetPosition();                 // +0x2c
 virtual void v12();
 virtual void v13();
 virtual void v14();
@@ -1855,8 +1851,8 @@ virtual void v60();
     Impulse* mImpBegin;                                // +0xf0
     Impulse* mImpEnd;                                  // +0xf4
     char padf8[0x1c8 - 0xf8];
-    Vec3_s00b4_a720 mVelocity;                                    // +0x1c8
-    Vec3_s00b4_a720 mAngVelocity;                                 // +0x1d4
+    cSPVector3 mVelocity;                                    // +0x1c8
+    cSPVector3 mAngVelocity;                                 // +0x1d4
     char pad1e0[0x1f0 - 0x1e0];
     int mPlanetCorrection;                             // +0x1f0
     char pad1f4[0x268 - 0x1f4];
@@ -1864,20 +1860,20 @@ virtual void v60();
     char pad269[0x4cc - 0x269];
     int mStrategy;                                     // +0x4cc
 
-    const Vec3_s00b4_a720* GetVelocity();                         // 0xd20610
-    void SetVelocity(const Vec3_s00b4_a720* v);                   // 0xc41d60
-    void SetAngularVelocity(const Vec3_s00b4_a720* v);            // 0xc41d90
+    const cSPVector3* GetVelocity();                         // 0xd20610
+    void SetVelocity(const cSPVector3* v);                   // 0xc41d60
+    void SetAngularVelocity(const cSPVector3* v);            // 0xc41d90
     void FUN_00c431a0(uint32_t dt);                    // 0xc431a0
 };
-extern Vec3_s00b4_a720 kZero_s00b4_a720;            // 0x167eb8c
+extern cSPVector3 kZero_s00b4_a720;            // 0x167eb8c
 Planet* GetPlanetModel();     // 0xb3d350
 Sim_s00b4_a720* GetSim_s00b4_a720();                // 0xb3d310
 void* GetUniverseContext();   // 0x1021080
-bool FUN_0059ab70(const Vec3_s00b4_a720* v);  // 0x59ab70
-void FUN_00b444c0(const Vec3_s00b4_a720* v, Loco* self);  // 0xb444c0
+bool FUN_0059ab70(const cSPVector3* v);  // 0x59ab70
+void FUN_00b444c0(const cSPVector3* v, Loco* self);  // 0xb444c0
 static const void* const kTypeA = (const void*)0x18eb45e;
 static const void* const kTypeB = (const void*)0x18eb4b7;
-static inline float VelDot(const Vec3_s00b4_a720* v, const Vec3_s00b4_a720& acc, const Vec3_s00b4_a720* pos)
+static inline float VelDot(const cSPVector3* v, const cSPVector3& acc, const cSPVector3* pos)
 {
     return ((v->x + acc.x) * pos->x + (v->z + acc.z) * pos->z) + (v->y + acc.y) * pos->y;
 }
@@ -1962,7 +1958,7 @@ struct PairFloatVec {
     float& FindOrInsert(const int& key);  // 0x00b4b880
 };
 struct Matrix33 { float m[9]; void Assign(const void* src); }; // 0x41cb40
-struct Box26 { Vec3_s00b4_a720 lo; Vec3_s00b4_a720 hi; };
+struct Box26 { cSPVector3 lo; cSPVector3 hi; };
 struct SphLocal { short s0, s1; float x, y, z, r; };
 struct ContactLocals {
     float local5c[3];   // +0x00
@@ -2011,6 +2007,8 @@ extern void  __cdecl  FUN_00b47e00(void* a, void* b, void* c);
 extern void  __cdecl  FUN_00b56090(void* a, void* b, void* c, void* d);
 extern void  __cdecl  FUN_00b45b50(void* k, void** ref, int flag);
 extern float __cdecl  FUN_00b3dcd0(void* o);
+struct ContactBody_b4bc20 { float GetInvMass(); };   // 0x00b3dcd0 (thiscall view)
+template <class T> inline const T& Min_b4bc20(const T& a, const T& b) { return (b < a) ? b : a; }
 extern char  __cdecl  FUN_00b3dd40(void* o);
 extern char  __cdecl  FUN_00b3d5f0(void* o);
 extern void* __fastcall FUN_00b72160(void* ht);
@@ -2326,8 +2324,7 @@ virtual void s3();
     virtual void  deallocate(void* p, int nbytes, int tag);     // slot 5 (+0x14)
 };
 extern hkMemoryManager* gMemoryManager;         // 0x016e4178
-struct Vector3_s00b4_ed50 { float x, y, z; };
-extern Vector3_s00b4_ed50 gPerpBase;                       // 0x0167ecf4
+extern RwVector3 gPerpBase;                       // 0x0167ecf4
 class hkWorld_s00b4_ed50 {
 public:
     char pad00[0x84];
@@ -2444,7 +2441,7 @@ struct PropHolder_s00b4_ed50 {
 };
 float __cdecl SP_GetPropertyFloat(void* set, unsigned int key, float def);      // 0x004e1c70
 int   __cdecl SP_GetPropertyChar(void* set, unsigned int key, int def);         // 0x004e1c30
-bool  __cdecl SP_GetPropertyAsVector3(void* set, unsigned int key, Vector3_s00b4_ed50* out);  // 0x006a1110
+bool  __cdecl SP_GetPropertyAsVector3(void* set, unsigned int key, RwVector3* out);  // 0x006a1110
 // ---- items of slice s00b4ed50 end
 
 // ---- items of slice s00b4fd80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3793,17 +3790,17 @@ void SP::cGonzagoPhysics::DisableCreatureCollisions(SP::cSpatialObject* pObject)
     }
 }
 
-// @ 0x00b45480
-unsigned cObj452xx::GetFlag(void* p2)
+static inline bool IsNonZeroSq(const float* v)
 {
-    int m = mMode20;
-    unsigned r;
-
-    switch (m)
+    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 1.52587890625e-05f;
+}
+// @ 0x00b45480
+bool cObj452xx::GetFlag(void* p2)
+{
+    switch (mMode20)
     {
     case 0:
         return FUN_00b54520(p2);
-
     case 1:
         {
             cHash16* ht = (cHash16*)((char*)gHashOwner + 0x58);
@@ -3811,26 +3808,11 @@ unsigned cObj452xx::GetFlag(void* p2)
             void* key = p2;
             ht->Find(node, &key);
             if (node[0] != ht->mBuckets[ht->mBucketCount])
-            {
-                float* pv = (float*)((char*)((cValNode*)node[0])->mValue + 0x1c);
-                float  s  = pv[0] * pv[0] + pv[1] * pv[1] + pv[2] * pv[2];
-                if (s > 1.52587890625e-05f)
-                    return 1;
-                r = 0;
-            }
-            else
-            {
-                r = (unsigned)(uintptr_t)node[0];
-            }
+                return IsNonZeroSq((float*)((char*)((cValNode*)node[0])->mValue + 0x1c));
         }
         break;
-
-    default:
-        r = (unsigned)(m - 1);
-        break;
     }
-
-    return r & 0xffffff00u;
+    return false;
 }
 
 // @ 0x00b45540
@@ -4055,6 +4037,10 @@ cIter cHash30::Insert(void* keyPtr, void* arg2)
     return out;
 }
 
+// eastl::generic_iterator / false_type views for the uninitialized_copy_impl call below
+struct It3c { void* p; It3c(void* q) : p(q) {} };
+struct FalseType3c {};
+It3c Uninit3c(It3c first, It3c last, It3c dest, FalseType3c);   // 0x00b3f260 (uninitialized_copy_impl)
 // @ 0x00b45c10
 void* cVec3c::InitCopy(const cVec3c* src)
 {
@@ -4067,9 +4053,9 @@ void* cVec3c::InitCopy(const cVec3c* src)
     mBegin = mem;
     mEnd   = mem;
 
-    void** out = (void**)&src;
-    FUN_00b3f260(out, src->mBegin, src->mEnd, mem, (void*)src);
-    mEnd = *out;
+    FalseType3c tag;
+    It3c r = Uninit3c(It3c(src->mBegin), It3c(src->mEnd), It3c(mBegin), tag);
+    mEnd = r.p;
 
     return this;
 }
@@ -5372,9 +5358,9 @@ void FUN_00b498d0(ActionCtx* param_1)
 void FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrection)
 {
     float dt = (float)dtMs * 0.001f;
-    const Vec3_s00b4_a720* pv = self->GetVelocity();
-    Vec3_s00b4_a720 vel0 = *pv;
-    Vec3_s00b4_a720 acc = kZero_s00b4_a720;
+    const cSPVector3* pv = self->GetVelocity();
+    cSPVector3 vel0 = *pv;
+    cSPVector3 acc = kZero_s00b4_a720;
     bool replace = false;
 
     for (Impulse* p = self->mImpBegin; p != self->mImpEnd; ++p) {
@@ -5424,7 +5410,7 @@ void FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrection)
         break;
     case 2:
     case 3: {
-        const Vec3_s00b4_a720* pos = self->GetPosition();
+        const cSPVector3* pos = self->GetPosition();
         if (pm) {
             float r = pm->GetRadiusAt(pos);
             if (gFlag74) {
@@ -5473,12 +5459,12 @@ void FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrection)
         self->SetAngularVelocity(&kZero_s00b4_a720);
     }
 
-    Vec3_s00b4_a720 newVel;
+    cSPVector3 newVel;
     if (replace) {
         vel0.x = 0.0f; vel0.y = 0.0f; vel0.z = 0.0f;
         newVel.x = 0.0f; newVel.y = 0.0f; newVel.z = 0.0f;
     } else {
-        const Vec3_s00b4_a720* v = self->GetVelocity();
+        const cSPVector3* v = self->GetVelocity();
         newVel = *v;
     }
 
@@ -5514,12 +5500,12 @@ void FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrection)
     if (pm && !(self->mFlags & 0x100) && !self->mFlag71) {
         float F = pm->FUN_00b7e490();
         if ((!self->mSelfPowered || self->mStrategy == 0) && self->mGrounded) {
-            const Vec3_s00b4_a720* pos = self->GetPosition();
-            const Vec3_s00b4_a720* n0 = pm->FUN_00b7e3b0(&vel0, pos);
+            const cSPVector3* pos = self->GetPosition();
+            const cSPVector3* n0 = pm->FUN_00b7e3b0(&vel0, pos);
             float ni = 1.0f / sqrtf(n0->z * n0->z + n0->y * n0->y + n0->x * n0->x);
-            Vec3_s00b4_a720 n;
+            cSPVector3 n;
             n.x = ni * n0->x; n.y = ni * n0->y; n.z = ni * n0->z;
-            const Vec3_s00b4_a720* q = self->GetPosition();
+            const cSPVector3* q = self->GetPosition();
             float qi = 1.0f / sqrtf(q->z * q->z + q->y * q->y + q->x * q->x);
             float h = ((-n.z * ((q->z * qi) * F) + -n.y * ((q->y * qi) * F)) +
                        -n.x * ((qi * q->x) * F)) * dt;
@@ -5533,10 +5519,10 @@ void FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrection)
                 newVel.z = -(newVel.z * k) * h + newVel.z;
             }
         } else if (flag && !self->mGrounded) {
-            const Vec3_s00b4_a720* p = self->GetPosition();
+            const cSPVector3* p = self->GetPosition();
             float len = sqrtf(p->z * p->z + p->y * p->y + p->x * p->x);
             if (1.52587890625e-05f < len) {
-                const Vec3_s00b4_a720* p2 = self->GetPosition();
+                const cSPVector3* p2 = self->GetPosition();
                 float k = 1.0f / len;
                 newVel.x = ((k * p2->x) * F) * dt + newVel.x;
                 newVel.y = ((p2->y * k) * F) * dt + newVel.y;
@@ -5546,8 +5532,8 @@ void FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrection)
     }
     self->SetVelocity(&newVel);
     if (applyCorrection) {
-        const Vec3_s00b4_a720* p = self->GetPosition();
-        Vec3_s00b4_a720 out;
+        const cSPVector3* p = self->GetPosition();
+        cSPVector3 out;
         out.x = newVel.x * dt + p->x;
         out.y = newVel.y * dt + p->y;
         out.z = newVel.z * dt + p->z;
@@ -5561,7 +5547,7 @@ bool B4B060::run(void* a1, void* a2, float* a3, float* a4, float f5, float f6, v
     if (!a1 || !a2)
         return false;
 
-    Vec3_s00b4_a720 delta;
+    cSPVector3 delta;
     delta.x = a4[0];
     delta.y = a4[1];
     delta.z = a4[2];
@@ -5672,8 +5658,8 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
         return;
     }
 
-    L.box.lo = Vec3_s00b4_a720(kBoxLowerCornerStart, kBoxLowerCornerStart, kBoxLowerCornerStart);
-    L.box.hi = Vec3_s00b4_a720(g_13f51ac, g_13f51ac, g_13f51ac);
+    L.box.lo = cSPVector3(kBoxLowerCornerStart, kBoxLowerCornerStart, kBoxLowerCornerStart);
+    L.box.hi = cSPVector3(g_13f51ac, g_13f51ac, g_13f51ac);
     ((ContactObj*)b)->FUN_00b3f420(&L.box);
 
     L.sph.s0 = 0;
@@ -5929,16 +5915,14 @@ void __cdecl FUN_00b4bc20(char* a, char* b, float* p3, float* p4, float f1, floa
     *(uint*)(rec + 0x1c) = *(uint*)((char*)p4 + 4);
     *(uint*)(rec + 0x20) = *(uint*)((char*)p4 + 8);
     *(uint*)(rec + 0x38) = g_167eb70_s00b4_b590->mTick;
-    float d1 = FUN_00b3dcd0(a);
-    float d2 = FUN_00b3dcd0(b);
+    float d1 = ((ContactBody_b4bc20*)a)->GetInvMass();
+    float d2 = ((ContactBody_b4bc20*)b)->GetInvMass();
     *(float*)(rec + 0x30) = 1.0f / (d2 + d1);
 
-    float cur = *(float*)(rec + 0x24);
-    float m = (cur > -f1) ? cur : -f1;
-    *(float*)(rec + 0x24) = m;
-    float acc = m + g_167eb70_s00b4_b590->ac;
-    float s = (acc >= 0.0f) ? acc : 0.0f;
-    float r = (s / f2) * -0.1f;
+    float ac = g_167eb70_s00b4_b590->ac;
+    float& cur = *(float*)(rec + 0x24);
+    cur = Min_b4bc20(cur, -f1);   // eastl::min shape: (b < a) ? b : a, by reference
+    float r = (Min_b4bc20(0.0f, cur + ac) / f2) * -0.1f;
     *(float*)(rec + 0x34) = r;
     *(float*)(rec + 0x34) = g_167eb70_s00b4_b590->a8 * r;
 }
@@ -7213,7 +7197,7 @@ void __stdcall FUN_00b4f420(ListenerArg* arg)
 }
 
 // @ 0x00b4f470
-hkPerpVectors* __cdecl FUN_00b4f470(const Vector3_s00b4_ed50* v)
+hkPerpVectors* __cdecl FUN_00b4f470(const RwVector3* v)
 {
     float w;
     float sx = gPerpBase.x, sy = gPerpBase.y, sz = gPerpBase.z;
@@ -7454,7 +7438,7 @@ void TableB::rehash(unsigned int n)
 // keeps the vector itself at the offset the original frame uses
 struct __declspec(align(16)) AlignedVectorSlot {
     float mPad;
-    Vector3_s00b4_ed50 mVec;
+    RwVector3 mVec;
 };
 
 // @ 0x00b4fc80
@@ -7469,7 +7453,7 @@ void __cdecl FUN_00b4fc80(PropHolder_s00b4_ed50* self, void* unused, void* props
     self->mPropD = SP_GetPropertyFloat(props, 0xc09b2ebf, self->mPropD);
     self->mFlag = (signed char)SP_GetPropertyChar(props, 0x57a59e5f, self->mFlag);
     _ReadWriteBarrier();
-    Vector3_s00b4_ed50* pv = &slot.mVec;
+    RwVector3* pv = &slot.mVec;
     bool ok = SP_GetPropertyAsVector3(props, 0xfc485e65, pv);
     if (ok) {
         self->mVecX = slot.mVec.x;

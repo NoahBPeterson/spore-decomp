@@ -27,6 +27,7 @@
 #include "SPEngine/RefPtr.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::AutoRefCount;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct CtrlObj;
@@ -132,12 +133,11 @@ struct cModelInstance {
     void SetWeight(int a, int b, float c);
 };
 bool __cdecl LineClip(const void*, const void*, int, int);  // 0x006989d0
-struct cSPVector3_s0074_3b20 { float x, y, z; };
 struct cSPMatrix3_s0074_3b20 { float m[9]; };
 struct cSPTransform_s0074_3b20 {
     uint16_t   mFlags;         // +0x00
     uint16_t   mModCount;      // +0x02
-    cSPVector3_s0074_3b20 mTranslation;   // +0x04
+    Vector3 mTranslation;   // +0x04
     float      mScale;         // +0x10
     cSPMatrix3_s0074_3b20 mRotation;      // +0x14
     float      mMatrix30;      // +0x38
@@ -1671,7 +1671,7 @@ struct cModelWorld_s0074_e2b0 {
     bool FindModelsInSphere(const void* sphere, ModelVec* out, void* ctx);                    // 0x0074ed00
     bool FindModelsInBox(const void* frustum, ModelVec* out, void* ctx);                      // 0x0074ee80
     bool FindModelsInShape(const void* p, float f, ModelVec* out, void* ctx);                 // 0x0074eb70
-    bool RayCastModels(const struct Vec3_s0074_e2b0* start, const struct Vec3_s0074_e2b0* end, struct HitVec* out, const struct ModelFilter* filter, float radius);  // 0x0074e2b0
+    bool RayCastModels(const cSPVector3* start, const cSPVector3* end, struct HitVec* out, const struct ModelFilter* filter, float radius);  // 0x0074e2b0
 };
 void __cdecl EASTL_allocator_deallocate(void* p);                   // 0x00f47380
 struct RBNodeBase { RBNodeBase* mpNodeRight; RBNodeBase* mpNodeLeft; RBNodeBase* mpNodeParent; char mColor; };
@@ -1850,12 +1850,6 @@ struct ListenerResource : ResBase0, ResBase1 {
     bool Shutdown();               // 0x0074f0c0
     void RemoveListener(unsigned key);   // 0x0074f130
 };
-struct Vec3_s0074_e2b0 {
-    float x, y, z;
-    Vec3_s0074_e2b0() {}
-    Vec3_s0074_e2b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vec3_s0074_e2b0(const Vec3_s0074_e2b0& v) : x(v.x), y(v.y), z(v.z) {}
-};
 struct Matrix33_s0074_e2b0 {
     float m[9];
     Matrix33_s0074_e2b0() {}
@@ -1864,19 +1858,19 @@ struct Matrix33_s0074_e2b0 {
 struct cSPTransform_s0074_e2b0 {
     unsigned short mFlags;                // +0x00
     unsigned short mModificationCount;    // +0x02
-    Vec3_s0074_e2b0 mTranslation;                    // +0x04
+    cSPVector3 mTranslation;                    // +0x04
     float mScale;                         // +0x10
     unsigned int pad14;                   // +0x14
     Matrix33_s0074_e2b0 mRotation;                   // +0x18
     cSPTransform_s0074_e2b0& operator=(const cSPTransform_s0074_e2b0& x);   // 0x00537dc0
-    cSPTransform_s0074_e2b0(const Vec3_s0074_e2b0& t, const Matrix33_s0074_e2b0& r) : mTranslation(t), mRotation(r)
+    cSPTransform_s0074_e2b0(const cSPVector3& t, const Matrix33_s0074_e2b0& r) : mTranslation(t), mRotation(r)
     {
         mModificationCount = 0;
         mFlags = 0;
         mScale = 1.0f;
     }
 };
-extern const Vec3_s0074_e2b0 gVec3Zero;          // 0x0162eb0c
+extern const cSPVector3 gVec3Zero;          // 0x0162eb0c
 extern const Matrix33_s0074_e2b0 gMatrix33Identity;  // 0x0162ec4c
 struct HitPair { void* mpModel; float mDistance; };
 struct HitVec {                       // eastl::vector<pair<cMWModel*, float>, sp_vector_allocator>
@@ -1907,12 +1901,12 @@ struct ModelItem : Node {             // cMWModelInternal (intrusive list node f
     char pad5[0xac - 0xa0];
     LODData* mpLOD2;                  // +0xac
 };
-bool __cdecl RaySphereHit(const Vec3_s0074_e2b0* start, const Vec3_s0074_e2b0* end, const Vec3_s0074_e2b0* center, float radius, float* pDist);  // 0x00700c80
-bool __cdecl RayModelLOD(const Vec3_s0074_e2b0* start, const Vec3_s0074_e2b0* end, const cSPTransform_s0074_e2b0* xf, const float* bounds, const Matrix33_s0074_e2b0* basis,
+bool __cdecl RaySphereHit(const cSPVector3* start, const cSPVector3* end, const cSPVector3* center, float radius, float* pDist);  // 0x00700c80
+bool __cdecl RayModelLOD(const cSPVector3* start, const cSPVector3* end, const cSPTransform_s0074_e2b0* xf, const float* bounds, const Matrix33_s0074_e2b0* basis,
                          ModelItem* item, int variant, float* pDist, float radius);   // 0x00748ad0
-bool __cdecl RayBox(const Vec3_s0074_e2b0* start, const Vec3_s0074_e2b0* end, const cSPTransform_s0074_e2b0* xf, float x0, float y0, float z0, float x1, float y1, float z1,
+bool __cdecl RayBox(const cSPVector3* start, const cSPVector3* end, const cSPTransform_s0074_e2b0* xf, float x0, float y0, float z0, float x1, float y1, float z1,
                     float* pDist, float radius);                                      // 0x007442c0
-Matrix33_s0074_e2b0* __cdecl BuildBasis(Matrix33_s0074_e2b0* out, const Vec3_s0074_e2b0* dir, const Vec3_s0074_e2b0* up);         // 0x0069b1c0
+Matrix33_s0074_e2b0* __cdecl BuildBasis(Matrix33_s0074_e2b0* out, const cSPVector3* dir, const cSPVector3* up);         // 0x0069b1c0
 // ---- items of slice s0074e2b0 end
 
 // ---- items of slice s0074f200 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2236,7 +2230,6 @@ struct MW6 {
 
 // ---- items of slice s007507e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vec3_s0075_07e0 { float x, y, z; };
 }
 namespace SP {
 struct Matrix3 {
@@ -2248,7 +2241,7 @@ namespace SP {
 struct cSPTransform {                                   // 0x38 bytes
     uint16_t mFlags;                                    // +0x00
     uint16_t mFlags2;                                   // +0x02
-    Vec3_s0075_07e0     mOffset;                                   // +0x04
+    Vector3     mOffset;                                   // +0x04
     float    mScale;                                    // +0x10
     Matrix3  mRotation;                                 // +0x14
     cSPTransform& operator=(const cSPTransform& o);     // 0x00537dc0
@@ -2355,13 +2348,13 @@ struct ModelPtrVector {                                 // eastl::vector<cMWMode
 namespace SP {
 struct cOccluderSlot {                                  // spstl::slot_vector entry (0x14 bytes)
     uint32_t mFlags;                                    // bit 31: free
-    Vec3_s0075_07e0 mCenter;
+    Vector3 mCenter;
     float mRadius;
 };
 }
 namespace SP {
 struct cOccluder {
-    Vec3_s0075_07e0 mDir;
+    Vector3 mDir;
     float mDistance;    // distance from the camera times cos(half angle)
     float mSinAngle;
     float mCosAngle;
@@ -2411,7 +2404,7 @@ int __cdecl FUN_00745660(cOccluderSlot* first, cOccluderSlot* last, uint32_t fra
 namespace SP {
 struct cFrustumCull_s0075_07e0 {
     void FUN_006ffa80(float f);                         // 0x006ffa80
-    uint8_t TestSphere(const Vec3_s0075_07e0* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
+    uint8_t TestSphere(const Vector3* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
 };
 }
 namespace SP {
@@ -2466,7 +2459,7 @@ namespace SP {
 extern "C" uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
 }
 namespace SP {
-extern Vec3_s0075_07e0 g_ZeroVector;                               // 0x0162eb0c
+extern Vector3 g_ZeroVector;                               // 0x0162eb0c
 }
 namespace SP {
 extern Matrix3 g_IdentityMatrix;                        // 0x0162ec4c
@@ -3337,12 +3330,12 @@ uint32_t BoxDistSq(const float* p, float radius, const float* box)
 }
 
 // @ 0x00744050
-void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* p2, const cSPTransform_s0074_3b20* t, int a, int b)
+void TransformTwo(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, int a, int b)
 {
-    cSPVector3_s0074_3b20 r1, r2;
+    Vector3 r1, r2;
     {
-        const cSPVector3_s0074_3b20* p = p1;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p1;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3360,8 +3353,8 @@ void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* 
         }
     }
     {
-        const cSPVector3_s0074_3b20* p = p2;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p2;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3382,12 +3375,12 @@ void TransformTwo(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* 
 }
 
 // @ 0x007442c0
-bool TransformTwoOffset(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_3b20* p2, const cSPTransform_s0074_3b20* t, cSPVector3_s0074_3b20 a, cSPVector3_s0074_3b20 b, int flag, float pad)
+bool TransformTwoOffset(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, Vector3 a, Vector3 b, int flag, float pad)
 {
-    cSPVector3_s0074_3b20 r2, r1;
+    Vector3 r2, r1;
     {
-        const cSPVector3_s0074_3b20* p = p1;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p1;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -3405,8 +3398,8 @@ bool TransformTwoOffset(const cSPVector3_s0074_3b20* p1, const cSPVector3_s0074_
         }
     }
     {
-        const cSPVector3_s0074_3b20* p = p2;
-        cSPVector3_s0074_3b20 v;
+        const Vector3* p = p2;
+        Vector3 v;
         v.x = p->x - t->mTranslation.x;
         v.y = p->y - t->mTranslation.y;
         v.z = p->z - t->mTranslation.z;
@@ -7120,23 +7113,23 @@ bool cModelWorld_s0074_d4b0::CollectModels(PtrVec* out, const cModelFilter* f)
 }
 
 // @ 0x0074e2b0
-bool cModelWorld_s0074_e2b0::RayCastModels(const Vec3_s0074_e2b0* start, const Vec3_s0074_e2b0* end, HitVec* out, const ModelFilter* filter, float radius)
+bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* start, const cSPVector3* end, HitVec* out, const ModelFilter* filter, float radius)
 {
     out->erase(out->mpBegin, out->mpEnd);
     cSPTransform_s0074_e2b0 xform(gVec3Zero, gMatrix33Identity);
     int count = 0;
     float bounds[6];
     Matrix33_s0074_e2b0 basis;
-    Vec3_s0074_e2b0 bmin(gFltMax, gFltMax, gFltMax);
-    Vec3_s0074_e2b0 bmax(gNegFltMax, gNegFltMax, gNegFltMax);
+    cSPVector3 bmin(gFltMax, gFltMax, gFltMax);
+    cSPVector3 bmax(gNegFltMax, gNegFltMax, gNegFltMax);
     bounds[0] = bmin.x; bounds[1] = bmin.y; bounds[2] = bmin.z;
     bounds[3] = bmax.x; bounds[4] = bmax.y; bounds[5] = bmax.z;
     if (0.0f < radius) {
-        Vec3_s0074_e2b0 d(end->x - start->x, end->y - start->y, end->z - start->z);
+        cSPVector3 d(end->x - start->x, end->y - start->y, end->z - start->z);
         float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-        Vec3_s0074_e2b0 up(0.0f, 0.0f, 1.0f);
+        cSPVector3 up(0.0f, 0.0f, 1.0f);
         float inv = 1.0f / (len + 1e-10f);
-        Vec3_s0074_e2b0 dir(inv * d.x, inv * d.y, inv * d.z);
+        cSPVector3 dir(inv * d.x, inv * d.y, inv * d.z);
         Matrix33_s0074_e2b0 tmp;
         basis = *BuildBasis(&tmp, &dir, &up);
         bounds[0] = -radius; bounds[1] = -radius; bounds[2] = -radius;
@@ -7160,7 +7153,7 @@ bool cModelWorld_s0074_e2b0::RayCastModels(const Vec3_s0074_e2b0* start, const V
                 ++xform.mModificationCount;
                 xform.mScale = 1.0f;
             }
-            Vec3_s0074_e2b0 center(xform.mTranslation.x, xform.mTranslation.y, xform.mTranslation.z);
+            cSPVector3 center(xform.mTranslation.x, xform.mTranslation.y, xform.mTranslation.z);
             if (!RaySphereHit(start, end, &center, item->mBoundRadius * xform.mScale + radius, &dist)) continue;
             if (lod >= 3 && item->mpLOD3 && item->mpLOD3->mValid) {
                 if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 0, &dist, radius)) continue;
@@ -7190,7 +7183,7 @@ bool cModelWorld_s0074_e2b0::RayCastModels(const Vec3_s0074_e2b0* start, const V
                 ++xform.mModificationCount;
                 xform.mScale = 1.0f;
             }
-            Vec3_s0074_e2b0 center(xform.mTranslation.x, xform.mTranslation.y, xform.mTranslation.z);
+            cSPVector3 center(xform.mTranslation.x, xform.mTranslation.y, xform.mTranslation.z);
             if (!RaySphereHit(start, end, &center, item->mBoundRadius * xform.mScale + radius, &dist)) continue;
             if (lod >= 3 && item->mpLOD3 && item->mpLOD3->mValid) {
                 if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 0, &dist, radius)) continue;
@@ -7720,7 +7713,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
     bool updateLOD = (flags >> 9) & 1;
     bool useOccluders = (flags >> 10) & 1;
     bool forceOpaque = (flags >> 16) & 1;
-    Vec3_s0075_07e0 camPos = camXf.mOffset;
+    Vector3 camPos = camXf.mOffset;
     int cullLevel = props->mpTuning->mCullLevel;
     float lodScale = mLODScale * props->mpTuning->mLODScale;
     uint32_t frame = g_FrameCounter;
@@ -7805,7 +7798,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
                 visible = true;
         }
 
-        Vec3_s0075_07e0 pos = model->mTransform.mOffset;
+        Vector3 pos = model->mTransform.mOffset;
         float radius = model->mTransform.mScale * model->mBoundingRadius;
         if (cullLevel > 0) {
             if (visible && !(cull->TestSphere(&pos, radius) & 0x40))

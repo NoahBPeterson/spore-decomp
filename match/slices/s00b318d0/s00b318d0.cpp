@@ -172,6 +172,7 @@ struct PauseGateVec {
 };
 
 // ---- SP::cGameTimeManager ----------------------------------------------------------------
+struct tPauseBits { unsigned v; };
 struct cGameTimeManager : cGonzagoSubsystem {
     float             mTimeFlowRates[4];                    // +0x1c
     unsigned __int64  mBaseTimeElapsed;                     // +0x30
@@ -190,7 +191,7 @@ struct cGameTimeManager : cGonzagoSubsystem {
     void   UpdatePauseState();
     int    GetPauseGateCount(unsigned id);
     void   ClearPauseGates();
-    void   RegisterPauseGate(unsigned id, unsigned bits, const char* name);
+    void   RegisterPauseGate(unsigned id, tPauseBits bits, const char* name);
     int    IncPauseGate(unsigned id);
     int    DecPauseGate(unsigned id);
     bool   TogglePauseGate(unsigned id);
@@ -312,7 +313,7 @@ void cGameTimeManager::ClearPauseGates()
 void ForceGTMDtor(cGameTimeManager* p) { delete p; }
 
 // @ 0x00b32190
-void cGameTimeManager::RegisterPauseGate(unsigned id, unsigned bits, const char* name)
+void cGameTimeManager::RegisterPauseGate(unsigned id, tPauseBits bits, const char* name)
 {
     (void)name;
     if (mPauseGateIndexMap.find(id).mpNode == mPauseGateIndexMap.anchor()) {
@@ -320,7 +321,7 @@ void cGameTimeManager::RegisterPauseGate(unsigned id, unsigned bits, const char*
         mPauseGates.push_back_zero();
         tPauseGate* g = mPauseGates.mpEnd - 1;
         g->count = 0;
-        g->bits = bits;
+        g->bits = bits.v;
         mPauseGateIndexMap[id] = idx;
     }
 }
@@ -384,10 +385,12 @@ extern "C" char g_1460404[];
 // @ 0x00b323f0
 void cGameTimeManager::RegisterDefaultPauseGates()
 {
-    RegisterPauseGate(0x04bf38a8, 7, g_146042c);   // "user toggle"
-    RegisterPauseGate(0x04bf38a7, 3, g_1460420);   // "gameplay"
-    RegisterPauseGate(0x04bf38a4, 3, g_1460414);   // "ui toggle"
-    RegisterPauseGate(0x04bf38a9, 3, g_1460404);   // "modal dialog"
+    tPauseBits all = { 7 };
+    RegisterPauseGate(0x04bf38a8, all, g_146042c);   // "user toggle"
+    tPauseBits some = { 3 };
+    RegisterPauseGate(0x04bf38a7, some, g_1460420);  // "gameplay"
+    RegisterPauseGate(0x04bf38a4, some, g_1460414);  // "ui toggle"
+    RegisterPauseGate(0x04bf38a9, some, g_1460404);  // "modal dialog"
 }
 
 // @ 0x00b32450

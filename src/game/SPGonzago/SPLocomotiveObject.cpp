@@ -26,6 +26,8 @@ using SP::cSpatialObject;
 #include "SP/cCity.h"
 #include "SP/GonzagoSystems.h"
 #include "cSPVector3.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef cSPVector3 Vector3;
 struct Elem44;
 struct cGameObject;
@@ -577,22 +579,17 @@ struct LocoCopy : Base14 {
 
 // ---- items of slice s00c43e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    FUN_01021080();                       // 0x01021080
-struct Vector3_s00c4_3e40 {
-    float x;
-    float y;
-    float z;
-};
-inline bool operator==(const Vector3_s00c4_3e40& a, const Vector3_s00c4_3e40& b)
+inline bool operator==(const RwVector3& a, const RwVector3& b)
 {
     return a.x == b.x && a.y == b.y && a.z == b.z;
 }
-inline bool operator!=(const Vector3_s00c4_3e40& a, const Vector3_s00c4_3e40& b)
+inline bool operator!=(const RwVector3& a, const RwVector3& b)
 {
     return !(a == b);
 }
 struct cGoalData {
     uint32_t m00[5];                 // +0x00 .. +0x13
-    Vector3_s00c4_3e40  mPos;                   // +0x14
+    RwVector3  mPos;                   // +0x14
     uint32_t m20[15];                // +0x20 .. +0x5b
     int32_t  m5c;                    // +0x5c
     uint32_t m60[5];                 // +0x60 .. +0x73
@@ -605,8 +602,8 @@ struct cGoalCache {
     cGoalCache(const cGoalData& goal); // 0x00b46d90
     ~cGoalCache();
 };
-extern "C" bool   FUN_0059ab70(const Vector3_s00c4_3e40* pPos);    // 0x0059ab70
-extern Vector3_s00c4_3e40    kNoGoalPosition;                      // 0x0168e7e4
+extern "C" bool   FUN_0059ab70(const RwVector3* pPos);    // 0x0059ab70
+extern RwVector3    kNoGoalPosition;                      // 0x0168e7e4
 struct cLocomotiveObject {
     uint8_t  m00[0xd4];              // +0x000 .. +0x0d3
     uint32_t mPath;                  // +0x0d4
@@ -677,18 +674,13 @@ struct cMarkerOwner {
 
     void AddMarker(const float* pos, bool front);
 };
-struct Vector3_s00c4_4080 {
-    float x;
-    float y;
-    float z;
-};
 struct tNavigationWaypointStub {
-    Vector3_s00c4_4080 position;        // +0x00
+    RwVector3 position;        // +0x00
     float   radius;          // +0x0c
     int     flags;           // +0x10
-    Vector3_s00c4_4080 avoid0;          // +0x14
-    Vector3_s00c4_4080 avoid1;          // +0x20
-    Vector3_s00c4_4080 avoid2;          // +0x2c
+    RwVector3 avoid0;          // +0x14
+    RwVector3 avoid1;          // +0x20
+    RwVector3 avoid2;          // +0x2c
     int     m38;             // +0x38
 };
 struct tNavigationGoalStub {
@@ -697,7 +689,7 @@ struct tNavigationGoalStub {
     void*   mpPathCap;               // +0x08
     u8      mPad0c[0x14 - 0x0c];
     tNavigationWaypointStub nextWaypoint;  // +0x14
-    Vector3_s00c4_4080 facing;                  // +0x50
+    RwVector3 facing;                  // +0x50
     int     movementMode;            // +0x5c
     float   acceptableStopDistance;  // +0x60
     float   stopFacing;              // +0x64
@@ -709,7 +701,7 @@ struct tNavigationGoalStub {
 struct tForceDataStub {
     int     forceType;       // +0x00  tForceData::eForceType
     int     forcePriority;   // +0x04  tForceData::eForcePriority
-    Vector3_s00c4_4080 dir;             // +0x08
+    RwVector3 dir;             // +0x08
     float   magnitude;       // +0x14
     u8      mPad18[0x2c - 0x18];
 };
@@ -720,16 +712,16 @@ struct ForceVectorStub {
 
 };
 struct tSteeringDataStub {
-    Vector3_s00c4_4080            curPosition;  // +0x00
+    RwVector3            curPosition;  // +0x00
     tNavigationGoalStub goal;        // +0x0c
     void*              pEntity;      // +0x80
     ForceVectorStub    forces;       // +0x84
     tSteeringDataStub() throw();     // 0x00c433f0
     ~tSteeringDataStub() throw();    // 0x013c3900
 };
-void ChoosePair(const Vector3_s00c4_4080* v, Vector3_s00c4_4080 p, Vector3_s00c4_4080* out0, Vector3_s00c4_4080* out1);
-bool SegmentsNear(const Vector3_s00c4_4080* a1, const Vector3_s00c4_4080* a2, const Vector3_s00c4_4080* b1,
-                  const Vector3_s00c4_4080* b2, Vector3_s00c4_4080* out);
+void ChoosePair(const RwVector3* v, RwVector3 p, RwVector3* out0, RwVector3* out1);
+bool SegmentsNear(const RwVector3* a1, const RwVector3* a2, const RwVector3* b1,
+                  const RwVector3* b2, RwVector3* out);
 void* GetGameManager();
 struct cRoadStub {
     void* mpVtable;                  // +0x00
@@ -739,21 +731,21 @@ struct cRoadStub {
     void** mpFnBegin;                // +0x490  sp_fixed_vector<void (*)(tSteeringData&), 4>
     void** mpFnEnd;                  // +0x494
 
-    Vector3_s00c4_4080 const& GetPosition();                    // vtable slot 11, 0x00c41e00-ish
-    Vector3_s00c4_4080 GetSteeringDirection();                  // vtable slot 23 (returns by value)
-    Vector3_s00c4_4080* GetGoalPosition();                      // 0x00c42de0
+    RwVector3 const& GetPosition();                    // vtable slot 11, 0x00c41e00-ish
+    RwVector3 GetSteeringDirection();                  // vtable slot 23 (returns by value)
+    RwVector3* GetGoalPosition();                      // 0x00c42de0
     bool IsWithinGoalRadius(float radius);           // 0x00c42210
-    Vector3_s00c4_4080 EvaluateForces(tSteeringDataStub& sd);   // 0x00c42710
-    Vector3_s00c4_4080 ExecuteSteeringFunctions();
+    RwVector3 EvaluateForces(tSteeringDataStub& sd);   // 0x00c42710
+    RwVector3 ExecuteSteeringFunctions();
 };
-static inline Vector3_s00c4_4080 const& RoadGetPosition(cRoadStub* self)
+static inline RwVector3 const& RoadGetPosition(cRoadStub* self)
 {
-    return ((Vector3_s00c4_4080 const& (__thiscall*)(cRoadStub*))(*(void***)self)[11])(self);
+    return ((RwVector3 const& (__thiscall*)(cRoadStub*))(*(void***)self)[11])(self);
 }
-static inline Vector3_s00c4_4080 RoadGetSteeringDirection(cRoadStub* self)
+static inline RwVector3 RoadGetSteeringDirection(cRoadStub* self)
 {
-    Vector3_s00c4_4080 out;
-    ((Vector3_s00c4_4080* (__thiscall*)(cRoadStub*, Vector3_s00c4_4080*))(*(void***)self)[23])(self, &out);
+    RwVector3 out;
+    ((RwVector3* (__thiscall*)(cRoadStub*, RwVector3*))(*(void***)self)[23])(self, &out);
     return out;
 }
 // ---- items of slice s00c44080 end
@@ -1204,7 +1196,7 @@ void Vec::FUN_00c44040()
 }
 
 // @ 0x00c44080
-Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
+RwVector3 cRoadStub::ExecuteSteeringFunctions()
 {
     static tSteeringDataStub sd;
 
@@ -1237,21 +1229,21 @@ Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
         f->forcePriority = 1;
 
         if (wp.flags != 0 && distSq <= kGoalPointRadiusSq) {
-            Vector3_s00c4_4080 goalPos = *GetGoalPosition();
-            Vector3_s00c4_4080 avoid[3];
+            RwVector3 goalPos = *GetGoalPosition();
+            RwVector3 avoid[3];
             avoid[0] = wp.avoid0;
             avoid[1] = wp.avoid1;
             avoid[2] = wp.avoid2;
-            Vector3_s00c4_4080 out0;
-            Vector3_s00c4_4080 out1;
+            RwVector3 out0;
+            RwVector3 out1;
             ChoosePair(avoid, sd.curPosition, &out0, &out1);
 
             // The next waypoint on the goal path wins over the goal destination itself.
-            Vector3_s00c4_4080 dest;
+            RwVector3 dest;
             if (mGoal.mpPathBegin == mGoal.mpPathEnd)
                 dest = goalPos;
             else
-                dest = *(Vector3_s00c4_4080*)((char*)mGoal.mpPathEnd - 0x3c);
+                dest = *(RwVector3*)((char*)mGoal.mpPathEnd - 0x3c);
 
             f->forceType = 4;
             f->magnitude = kUnitMagnitude;
@@ -1293,7 +1285,7 @@ Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
 
     int retried = 0;
     for (;;) {
-        Vector3_s00c4_4080 result = EvaluateForces(sd);
+        RwVector3 result = EvaluateForces(sd);
         if (*(int*)((char*)GetGameManager() + 0x20) == 0)
             return result;
         float length = sqrtf(result.x * result.x + result.z * result.z + result.y * result.y);
@@ -1302,8 +1294,8 @@ Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
 
         // Nothing left to prune: coast along the current heading at the minimum speed.
         if (sd.forces.mpBegin == sd.forces.mpEnd) {
-            Vector3_s00c4_4080 dir = RoadGetSteeringDirection(this);
-            Vector3_s00c4_4080 scaled;
+            RwVector3 dir = RoadGetSteeringDirection(this);
+            RwVector3 scaled;
             scaled.x = dir.x * kMinForceLength;
             scaled.y = dir.y * kMinForceLength;
             scaled.z = dir.z * kMinForceLength;

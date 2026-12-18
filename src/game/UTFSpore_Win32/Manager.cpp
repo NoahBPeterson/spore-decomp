@@ -187,7 +187,15 @@ struct HashTable {
     EA::ResourceMan::WString* KeyNameOperatorIndex(EA::ResourceMan::Key* pKey); // 0x008e0eb0
     void* eraseNode1c(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0f50
     void* eraseNode20(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0fe0
+    struct EraseIter1c DoErase1c(struct EraseIter1c i);             // 0x008e0f50 (eastl erase(iterator))
+    struct EraseIter20 DoErase20(struct EraseIter20 i);             // 0x008e0fe0 (eastl erase(iterator))
 };
+
+// node layouts of the two string-keyed tables erased at 0x008e0f50 / 0x008e0fe0
+struct EraseNode1c { uint32 mKey; void* mpBegin; void* mpEnd; void* mpCapacity; uint32 mValue; EraseNode1c* mpNext; };
+struct EraseIter1c { EraseNode1c* mpNode; EraseNode1c** mpBucket; };
+struct EraseNode20 { uint32 mKey0; uint32 mKey1; uint32 mKey2; void* mpBegin; void* mpEnd; void* mpCapacity; uint32 mValue; EraseNode20* mpNext; };
+struct EraseIter20 { EraseNode20* mpNode; EraseNode20** mpBucket; };
 
 namespace eastl_shim {
 struct RbNode {
@@ -1274,79 +1282,57 @@ EA::ResourceMan::WString* HashTable::KeyNameOperatorIndex(EA::ResourceMan::Key* 
 }
 
 // @ 0x008e0f50
-void* HashTable::eraseNode1c(void* pOut, uint8* pNode, uint8** pBucket)
+EraseIter1c HashTable::DoErase1c(EraseIter1c i)
 {
-    uint8* pNext = *reinterpret_cast<uint8**>(pNode + 0x14);
+    EraseIter1c iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
 
-    *static_cast<void**>(pOut) = pNext;
-    *reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4) = pBucket;
-
-    if (pNext == 0) {
-        uint8*** pSlot = reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4);
-        do {
-            *pSlot = *pSlot + 1;
-            pNext = **pSlot;
-        } while (pNext == 0);
-        *static_cast<void**>(pOut) = pNext;
-    }
-
-    uint8* pHead = *pBucket;
-    if (pHead == pNode) {
-        *pBucket = *reinterpret_cast<uint8**>(pNode + 0x14);
+    EraseNode1c* pNode = i.mpNode;
+    EraseNode1c* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        uint8* pPrev = pHead;
-        uint8* pCur = *reinterpret_cast<uint8**>(pPrev + 0x14);
-        while (pCur != pNode) {
-            pPrev = pCur;
-            pCur = *reinterpret_cast<uint8**>(pPrev + 0x14);
+        EraseNode1c* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        *reinterpret_cast<uint8**>(pPrev + 0x14) = *reinterpret_cast<uint8**>(pCur + 0x14);
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-
-    void* pStrBegin = *reinterpret_cast<void**>(pNode + 4);
-    void* pStrEnd   = *reinterpret_cast<void**>(pNode + 0xc);
-    FreeWStringBuffer(pStrBegin, pStrEnd);
+    FreeWStringBuffer(pNode->mpBegin, pNode->mpCapacity);
     CoreFreeRaw(mpAllocator, pNode, 0x18);
     --mnElementCount;
-    return pOut;
+    return iNext;
 }
 
 // @ 0x008e0fe0
-void* HashTable::eraseNode20(void* pOut, uint8* pNode, uint8** pBucket)
+EraseIter20 HashTable::DoErase20(EraseIter20 i)
 {
-    uint8* pNext = *reinterpret_cast<uint8**>(pNode + 0x18);
+    EraseIter20 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
 
-    *static_cast<void**>(pOut) = pNext;
-    *reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4) = pBucket;
-
-    if (pNext == 0) {
-        uint8*** pSlot = reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4);
-        do {
-            *pSlot = *pSlot + 1;
-            pNext = **pSlot;
-        } while (pNext == 0);
-        *static_cast<void**>(pOut) = pNext;
-    }
-
-    uint8* pHead = *pBucket;
-    if (pHead == pNode) {
-        *pBucket = *reinterpret_cast<uint8**>(pNode + 0x18);
+    EraseNode20* pNode = i.mpNode;
+    EraseNode20* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        uint8* pPrev = pHead;
-        uint8* pCur = *reinterpret_cast<uint8**>(pPrev + 0x18);
-        while (pCur != pNode) {
-            pPrev = pCur;
-            pCur = *reinterpret_cast<uint8**>(pPrev + 0x18);
+        EraseNode20* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        *reinterpret_cast<uint8**>(pPrev + 0x18) = *reinterpret_cast<uint8**>(pCur + 0x18);
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-
-    void* pStrBegin = *reinterpret_cast<void**>(pNode + 8);
-    void* pStrEnd   = *reinterpret_cast<void**>(pNode + 0x10);
-    FreeWStringBuffer(pStrBegin, pStrEnd);
+    FreeWStringBuffer(pNode->mpBegin, pNode->mpCapacity);
     CoreFreeRaw(mpAllocator, pNode, 0x20);
     --mnElementCount;
-    return pOut;
+    return iNext;
 }
 
 // @ 0x008e1200

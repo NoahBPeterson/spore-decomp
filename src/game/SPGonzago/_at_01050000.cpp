@@ -16,6 +16,8 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
 struct DirtyStateKey;
 struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
     void SetKey(DirtyStateKey const&);  // 0x00571d40
@@ -309,23 +311,10 @@ extern "C" double __cdecl sin(double);
 extern "C" double __cdecl cos(double);
 #pragma pack(push, 8)
 #pragma intrinsic(sqrt, fabs, sin, cos)
-struct Vector3_s0105_d790 {
-    float x, y, z;
-    Vector3_s0105_d790() {}
-    Vector3_s0105_d790(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s0105_d790(const Vector3_s0105_d790& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3_s0105_d790& operator=(const Vector3_s0105_d790& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    Vector3_s0105_d790 operator+(const Vector3_s0105_d790& b) const { return Vector3_s0105_d790(x + b.x, y + b.y, z + b.z); }
-    Vector3_s0105_d790 operator-(const Vector3_s0105_d790& b) const { return Vector3_s0105_d790(x - b.x, y - b.y, z - b.z); }
-    Vector3_s0105_d790 operator*(float f) const { return Vector3_s0105_d790(x * f, y * f, z * f); }
-    float Dot(const Vector3_s0105_d790& b) const { return x * b.x + y * b.y + z * b.z; }
-    float Length() const { return sqrtf(x * x + y * y + z * z); }
-    Vector3_s0105_d790 Normalized() const { float inv = 1.0f / sqrtf(x * x + y * y + z * z); return Vector3_s0105_d790(x * inv, y * inv, z * inv); }
-};
 namespace SP {
 struct cBoundingBox {
-    Vector3_s0105_d790 mMin;
-    Vector3_s0105_d790 mMax;
+    cSPVector3 mMin;
+    cSPVector3 mMax;
 };
 }
 namespace SP {
@@ -337,7 +326,7 @@ struct Matrix3 {
 namespace SP {
 struct cSPTransform {
     uint32_t mFlags;                    // +0x00
-    Vector3_s0105_d790  mTranslation;              // +0x04
+    cSPVector3  mTranslation;              // +0x04
     float    mScale;                    // +0x10
     Matrix3  mMatrix;                   // +0x14
     void Invert();                      // 0x0040efa0
@@ -357,7 +346,7 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-    virtual const Vector3_s0105_d790* GetAnchor();                              // +0x2c
+    virtual const cSPVector3* GetAnchor();                              // +0x2c
 virtual void _v30();
 virtual void _v34();
 virtual void _v38();
@@ -381,25 +370,25 @@ struct cSteered {
     uint32_t   pad00[0x34 / 4];
     cSpatialObject_s0105_d790 mSpatial;                // +0x34
     uint32_t   pad38[(0x718 - 0x38) / 4];
-    Vector3_s0105_d790    mPos;                        // +0x718
-    Vector3_s0105_d790    mVel;                        // +0x724
+    cSPVector3    mPos;                        // +0x718
+    cSPVector3    mVel;                        // +0x724
     float      mQuat[4];                    // +0x730
-    Vector3_s0105_d790    mUp;                         // +0x740
+    cSPVector3    mUp;                         // +0x740
     uint8_t    pad74c[3];
     uint8_t    mbAimValid;                  // +0x74c
     float GetRadius();                      // 0x00c3be10
-    void SetUp(const Vector3_s0105_d790* pUp);         // 0x00c381e0
+    void SetUp(const cSPVector3* pUp);         // 0x00c381e0
 };
 }
 namespace SP {
 struct Quaternion { float x, y, z, w; };
 }
 namespace SP {
-Quaternion* QuaternionFromFacingAndUp(Quaternion* pOut, const Vector3_s0105_d790* pFacing,
-                                      const Vector3_s0105_d790* pUp);                     // 0x0069b600
+Quaternion* QuaternionFromFacingAndUp(Quaternion* pOut, const cSPVector3* pFacing,
+                                      const cSPVector3* pUp);                     // 0x0069b600
 }
 namespace SP {
-Vector3_s0105_d790* FUN_0059aed0(const Vector3_s0105_d790* pAxis, const Vector3_s0105_d790* pPos, Vector3_s0105_d790* pOut); // 0x0059aed0
+cSPVector3* FUN_0059aed0(const cSPVector3* pAxis, const cSPVector3* pPos, cSPVector3* pOut); // 0x0059aed0
 }
 namespace SP {
 void* FUN_01021230();                                                          // 0x01021230
@@ -477,10 +466,10 @@ struct cBodyRef {
 };
 }
 namespace SP {
-extern const Vector3_s0105_d790 kAxis;              // 0x015b8da8  (fallback position)
+extern const cSPVector3 kAxis;              // 0x015b8da8  (fallback position)
 }
 namespace SP {
-extern "C" const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
+extern "C" const cSPVector3 kUnit;              // 0x015b8db4  (reference unit vector)
 }
 namespace SP {
 extern const float kSpinMin;             // 0x015b8dfc
@@ -523,25 +512,14 @@ extern "C" const float DAT_01485720;                   // 0x01485720: 1.0f
 extern const float kNormalSpeed;           // 0x015b8d8c
 extern const float kBoostSpeed;            // 0x015b8d90
 typedef unsigned char uchar;
-struct Vector3_s0105_e6d0 {
-    float x;
-    float y;
-    float z;
-};
-struct Quaternion_s0105_e6d0 {
-    float x;
-    float y;
-    float z;
-    float w;
-};
-extern Vector3_s0105_e6d0* __cdecl TransformVector(Vector3_s0105_e6d0* out, const Vector3_s0105_e6d0* v, const Quaternion_s0105_e6d0* q);
-extern Vector3_s0105_e6d0* __cdecl OrthogonalVector(Vector3_s0105_e6d0* out, const Vector3_s0105_e6d0* v);
-extern Vector3_s0105_e6d0* __cdecl RotateTowards(Vector3_s0105_e6d0* out, const Vector3_s0105_e6d0* from, const Vector3_s0105_e6d0* to,
+extern RwVector3* __cdecl TransformVector(RwVector3* out, const RwVector3* v, const RwQuaternion* q);
+extern RwVector3* __cdecl OrthogonalVector(RwVector3* out, const RwVector3* v);
+extern RwVector3* __cdecl RotateTowards(RwVector3* out, const RwVector3* from, const RwVector3* to,
                                       float maxAngle);
-extern Quaternion_s0105_e6d0* __cdecl QuaternionFromFacingAndUp(Quaternion_s0105_e6d0* out, const Vector3_s0105_e6d0* facing,
-                                                    const Vector3_s0105_e6d0* up);
-extern const Vector3_s0105_e6d0 kOrigin;              // 0x016e2114: (0,0,0)
-extern "C" const Vector3_s0105_e6d0 kLocalForward;        // 0x015b8da8: local forward axis
+extern RwQuaternion* __cdecl QuaternionFromFacingAndUp(RwQuaternion* out, const RwVector3* facing,
+                                                    const RwVector3* up);
+extern const RwVector3 kOrigin;              // 0x016e2114: (0,0,0)
+extern "C" const RwVector3 kLocalForward;        // 0x015b8da8: local forward axis
 struct SpatialObject {
     virtual void vf00();
     virtual void vf01();
@@ -554,15 +532,15 @@ struct SpatialObject {
     virtual void vf08();
     virtual void vf09();
     virtual void vf10();
-    virtual Vector3_s0105_e6d0* GetPosition();                 // +0x2c
+    virtual RwVector3* GetPosition();                 // +0x2c
     virtual void vf12();
     virtual void vf13();
     virtual void vf14();
-    virtual void SetOrientation(const Quaternion_s0105_e6d0* q); // +0x3c
+    virtual void SetOrientation(const RwQuaternion* q); // +0x3c
 };
 struct BodyRecord {
     char mPad00[0xa0];
-    Vector3_s0105_e6d0 mPosition;                              // +0xa0
+    RwVector3 mPosition;                              // +0xa0
 };
 struct ObstacleKindData {
     char mPad00[0x28];
@@ -610,9 +588,9 @@ struct UFOState {
     char mPad18[0x1c];
     SpatialObject mSpatial;                         // +0x34
     char mPad38[0x718 - 0x38];
-    Vector3_s0105_e6d0 mDesiredVelocity;                       // +0x718
+    RwVector3 mDesiredVelocity;                       // +0x718
     char mPad724[0x730 - 0x724];
-    Quaternion_s0105_e6d0 mOrientation;                        // +0x730
+    RwQuaternion mOrientation;                        // +0x730
     char mPad740[0x74c - 0x740];
     uchar mIgnoreAvoidance;                         // +0x74c
     char mPad74d[0x13];
@@ -631,7 +609,7 @@ struct cStarManager_s0105_e6d0 {
 };
 extern cStarManager_s0105_e6d0* __cdecl GetStarManager();
 struct MotionOutput {
-    Vector3_s0105_e6d0 mVelocity;                              // +0x00
+    RwVector3 mVelocity;                              // +0x00
     float mPad0c;
     float mTurnAmount;                              // +0x10
     SpatialObject* mpSpatial;                       // +0x14
@@ -644,10 +622,10 @@ public:
     virtual void vf02();
     virtual void vf03();
     char mPad04[0xc];
-    Vector3_s0105_e6d0 mFacing;                                // +0x10
+    RwVector3 mFacing;                                // +0x10
 
     void FUN_0105eb90(MotionOutput* out);
-    void AvoidSolarObstacles(cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3_s0105_e6d0* position);
+    void AvoidSolarObstacles(cSPSimulatorSpaceGame* sim, UFOState* ufo, RwVector3* position);
 };  // namespace SP
 }
 inline int __thiscall Obstacle::GetKind()
@@ -767,7 +745,7 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
         return;
     float cap = pProp->mfValue;
 
-    Vector3_s0105_d790& pos = p->mPos;
+    cSPVector3& pos = p->mPos;
     float norm = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
     if (norm < kMinLength)
         pos = kAxis;
@@ -786,9 +764,9 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
     float f2 = invCap * newDist;
     float c2 = (1.0f <= f2) ? 1.0f : f2;
 
-    Vector3_s0105_d790 up = p->mUp;
+    cSPVector3 up = p->mUp;
     float t = kUpBlend * c2;
-    Vector3_s0105_d790 newUp((kUnit.x * t - up.x) * c1 + up.x,
+    cSPVector3 newUp((kUnit.x * t - up.x) * c1 + up.x,
                   (kUnit.y * t - up.y) * c1 + up.y,
                   (kUnit.z * t - up.z) * c1 + up.z);
     p->SetUp(&newUp);
@@ -798,18 +776,18 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
 
     float s = sinf(angle);
     float c = cosf(angle);
-    Vector3_s0105_d790 axisRot(s * kUnit.x, s * kUnit.y, s * kUnit.z);
+    cSPVector3 axisRot(s * kUnit.x, s * kUnit.y, s * kUnit.z);
 
-    Vector3_s0105_d790 outPos;
+    cSPVector3 outPos;
     pos = *FUN_0059aed0(&axisRot, &pos, &outPos);
     (void)c;
 
-    const Vector3_s0105_d790& pp = p->mPos;
+    const cSPVector3& pp = p->mPos;
     float cx = pp.y * kUnit.z - pp.z * kUnit.y;
     float cy = pp.z * kUnit.x - pp.x * kUnit.z;
     float cz = pp.x * kUnit.y - pp.y * kUnit.x;
     float invCross = 1.0f / sqrtf(cx * cx + cy * cy + cz * cz);
-    Vector3_s0105_d790 facing(invCross * cx * sign, invCross * cy * sign, invCross * cz * sign);
+    cSPVector3 facing(invCross * cx * sign, invCross * cy * sign, invCross * cz * sign);
 
     Quaternion q;
     QuaternionFromFacingAndUp(&q, &facing, &kUnit);
@@ -828,10 +806,10 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     if (out->mpSpatial)
         ufo = (UFOState*)((char*)out->mpSpatial - offsetof(UFOState, mSpatial));
 
-    Vector3_s0105_e6d0 local;
+    RwVector3 local;
     TransformVector(&local, &kLocalForward, &ufo->mOrientation);
 
-    Vector3_s0105_e6d0 desired = ufo->mDesiredVelocity;
+    RwVector3 desired = ufo->mDesiredVelocity;
     float desiredInv = 1.0f / sqrtf(desired.x * desired.x +
                                     (desired.y * desired.y + desired.z * desired.z) +
                                     kVectorEpsilon);
@@ -843,7 +821,7 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
         mFacing = local;
         float dot = desired.x * local.x + (desired.y * local.y + desired.z * local.z);
         if (dot < 0.0f) {
-            Vector3_s0105_e6d0 orthogonal;
+            RwVector3 orthogonal;
             OrthogonalVector(&orthogonal, &desired);
             float orthoInv = 1.0f / sqrtf(orthogonal.x * orthogonal.x +
                                           (orthogonal.y * orthogonal.y +
@@ -859,12 +837,12 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     if (turnAmount > DAT_01485720)
         turnAmount = DAT_01485720;
 
-    Vector3_s0105_e6d0 rotated;
+    RwVector3 rotated;
     RotateTowards(&rotated, &local, &mFacing, turnAmount);
     local = rotated;
 
-    Quaternion_s0105_e6d0 orientation;
-    QuaternionFromFacingAndUp(&orientation, &local, &desired);
+    RwQuaternion orientation;
+    ::QuaternionFromFacingAndUp(&orientation, &local, &desired);
     ufo->mSpatial.SetOrientation(&orientation);
 
     float speed = kNormalSpeed;
@@ -878,7 +856,7 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     out->mVelocity.y = local.y * speed;
     out->mVelocity.z = local.z * speed;
 
-    Vector3_s0105_e6d0* ufoPosition = ufo->mSpatial.GetPosition();
+    RwVector3* ufoPosition = ufo->mSpatial.GetPosition();
     float distance = sqrtf(ufoPosition->x * ufoPosition->x +
                            (ufoPosition->y * ufoPosition->y +
                             ufoPosition->z * ufoPosition->z));

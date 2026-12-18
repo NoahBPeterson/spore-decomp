@@ -61,6 +61,9 @@ using SP::cPropertyList;
 #include "rw/math/vpu/Vector4.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { class cGameBehaviorManager; class cGameNounManager; class cIModelManager; class cSPUIEventLog; }
@@ -636,9 +639,12 @@ virtual void a48();
 virtual void a4c();
 virtual void a50();
 virtual void a54();
-    virtual void* v58(void* a, void* b);
+    virtual struct ViewCtx* GetViewer();   // +0x58
 };
-struct ViewCtx { void Update(); };
+struct ViewCtx {
+    void Update();
+    bool GetWorldLineFromCursor(void* start, void* end) const;   // 0x007c46f0
+};
 struct PlanetModelObj {
     void* BuildSurfaceOrientation(void* dst, void* src);            // 0x00b7f190
     void* BuildSurfaceOrientation_2(void* dst, void* a, void* b);   // 0x00b7f1f0
@@ -715,13 +721,23 @@ virtual void s104();
 virtual void s108();
     virtual void s10c(void* a, void* b);
 };
+struct V3c63 {
+    float x, y, z;
+    V3c63() {}
+    V3c63(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3c63(const V3c63& o) : x(o.x), y(o.y), z(o.z) {}
+    V3c63& operator=(const V3c63& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    V3c63& operator+=(const V3c63& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    V3c63& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+static inline V3c63 operator-(const V3c63& a, const V3c63& b) { return V3c63(a.x - b.x, a.y - b.y, a.z - b.z); }
 struct Out63cb0 {
-    float     a;
-    float     b;
-    float     c;
-    float     d;
-    float     e;
-    uint16_t  f;
+    V3c63     pos;
+    uint32_t  d;
+    uint32_t  e;
+    bool      b0;
+    bool      b1;
+    Out63cb0() {}
 };
 struct Kin {
     char data[0x200];
@@ -1242,7 +1258,6 @@ typedef void*  (__thiscall *TFp_i)(void*, int);
 typedef int    (__thiscall *TFi_ip)(void*, int, void*);
 typedef char   (__thiscall *TFc_iii)(void*, int, int, void*);
 typedef void   (__thiscall *TFv_ipii)(void*, int, void*, int);
-struct Vector3_s00c6_8280 { float x, y, z; };
 struct Vec {
     int** begin;
     int** end;
@@ -1252,13 +1267,13 @@ struct Vec {
     void DoInsertPtr(int** pos, int** val);       // 0x00aea5d0
 };
 struct Vector3Vec {
-    Vector3_s00c6_8280* mpBegin;
-    Vector3_s00c6_8280* mpEnd;
-    Vector3_s00c6_8280* mpCapacity;
-    void erase(Vector3_s00c6_8280* a, Vector3_s00c6_8280* b);           // 0x0050f740
-    void DoInsertValue(Vector3_s00c6_8280* pos, Vector3_s00c6_8280* val); // 0x004b5ad0
-    void push_back(Vector3_s00c6_8280* v) {
-        Vector3_s00c6_8280* e = mpEnd;
+    RwVector3* mpBegin;
+    RwVector3* mpEnd;
+    RwVector3* mpCapacity;
+    void erase(RwVector3* a, RwVector3* b);           // 0x0050f740
+    void DoInsertValue(RwVector3* pos, RwVector3* val); // 0x004b5ad0
+    void push_back(RwVector3* v) {
+        RwVector3* e = mpEnd;
         if (e < mpCapacity) {
             mpEnd = e + 1;
             if (e != 0) { e->x = v->x; e->y = v->y; e->z = v->z; }
@@ -1368,7 +1383,7 @@ struct COrn {
     void Eb40(int key);                // 0xc68b40
     void Ebd0(float v);                // 0xc68bd0
     char Ed20(int* noun);              // 0xc68d20
-    void Ed70(Vector3_s00c6_8280* pos, Vector3Vec* v); // 0xc68d70
+    void Ed70(RwVector3* pos, Vector3Vec* v); // 0xc68d70
     void F030();                       // 0xc69030
     void F090();                       // 0xc69090
     int  Ef30(int id);                 // 0xc68f30
@@ -1376,17 +1391,17 @@ struct COrn {
     cSpatial* Spatial() { return &mSpatial; }
 };
 struct FixedVec3 {
-    Vector3_s00c6_8280* mpBegin;                  // +0x00
-    Vector3_s00c6_8280* mpEnd;                    // +0x04
-    Vector3_s00c6_8280* mpCapacity;               // +0x08
-    Vector3_s00c6_8280* mpHeapBase;               // +0x0c (block to free if moved off-stack)
-    Vector3_s00c6_8280* mpInline;                 // +0x10
+    RwVector3* mpBegin;                  // +0x00
+    RwVector3* mpEnd;                    // +0x04
+    RwVector3* mpCapacity;               // +0x08
+    RwVector3* mpHeapBase;               // +0x0c (block to free if moved off-stack)
+    RwVector3* mpInline;                 // +0x10
     int      mPad14;                   // +0x14
-    Vector3_s00c6_8280  mBuf[128];                // +0x18
-    void F_00c67560(Vector3_s00c6_8280* pos, int n, Vector3_s00c6_8280* last); // 0x00c67560
-    void DoAssignValues(Vector3_s00c6_8280* pos, Vector3_s00c6_8280* val);     // 0x00ac4720
-    void push_back(Vector3_s00c6_8280* v) {
-        Vector3_s00c6_8280* e = mpEnd;
+    RwVector3  mBuf[128];                // +0x18
+    void F_00c67560(RwVector3* pos, int n, RwVector3* last); // 0x00c67560
+    void DoAssignValues(RwVector3* pos, RwVector3* val);     // 0x00ac4720
+    void push_back(RwVector3* v) {
+        RwVector3* e = mpEnd;
         if (e < mpCapacity) {
             mpEnd = e + 1;
             if (e != 0) { e->x = v->x; e->y = v->y; e->z = v->z; }
@@ -1584,11 +1599,6 @@ struct ColorRGB_s00c6_4bf0 {
 
     ColorRGB_s00c6_4bf0(const ColorRGB_s00c6_4bf0& o) : r(o.r), g(o.g), b(o.b) {}
 };
-struct Vector3_s00c6_4bf0 {
-    float x, y, z;
-
-    Vector3_s00c6_4bf0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-};
 struct Flags_s00c6_4bf0 {
     unsigned short mFlags;  // +0x0
     unsigned short mState;  // +0x2
@@ -1624,10 +1634,10 @@ struct Object_s00c6_4bf0 : Base_s00c6_4bf0 {
     ColorRGB_s00c6_4bf0 mTint;            // +0x11c
     float mScale;                         // +0x128
     Name_s00c6_4bf0 mName;                // +0x12c
-    Vector3_s00c6_4bf0 mOffset;           // +0x150
+    cSPVector3 mOffset;           // +0x150
     ColorRGB_s00c6_4bf0 mColorA;          // +0x15c
     ColorRGB_s00c6_4bf0 mColorB;          // +0x168
-    Vector3_s00c6_4bf0 mUp;               // +0x174
+    cSPVector3 mUp;               // +0x174
 
     Object_s00c6_4bf0();
     virtual void v00();
@@ -2479,21 +2489,17 @@ void FlagHolder::SetFlag(int v)
 void Kin::Fn63cb0()
 {
     char* self = (char*)this;
+    struct { V3c63 end; V3c63 start; } line;   // end below start in the frame
+    ((AppObj2*)SP_App())->GetViewer()->GetWorldLineFromCursor(&line.start, &line.end);
     Out63cb0 out;
-    float v2[3];
-    float v1[3];
+    memset(&out, 0, 20); out.b0 = false; out.b1 = false;
     float f;
-    ((ViewCtx*)((AppObj2*)SP_App())->v58(v1, v2))->Update();
-    memset(&out, 0, 22);
     int t = *(int*)(self + 0xd0);
-    if (((CtxD4*)*(void**)(self + 0xd4))->s44(v1, v2, (void*)t, &f, &out)) {
-        out.a = v1[0] + (v2[0] - v1[0]) * f;
-        out.b = v1[1] + (v2[1] - v1[1]) * f;
-        out.c = v1[2] + (v2[2] - v1[2]) * f;
-        float* p = (float*)((VObj*)(self + 0x34))->v2c();
-        *(float*)(self + 0x108) = p[0] - out.a;
-        *(float*)(self + 0x10c) = p[1] - out.b;
-        *(float*)(self + 0x110) = p[2] - out.c;
+    if (((CtxD4*)*(void**)(self + 0xd4))->s44(&line.start, &line.end, (void*)t, &f, &out)) {
+        out.pos = line.end - line.start;
+        out.pos *= f;
+        out.pos += line.start;
+        *(V3c63*)(self + 0x108) = *(V3c63*)((VObj*)(self + 0x34))->v2c() - out.pos;
     }
 }
 
@@ -3865,24 +3871,24 @@ void COrn::Update()
     seg.mpCapacity = seg.mBuf + 128;
     for (unsigned i = 0; i < cnt; ++i) {
         float fi = (float)(int)i;
-        Vector3_s00c6_8280 pt;
+        RwVector3 pt;
         pt.x = mPosX + vx * fi;
         pt.y = mPosY + vy * fi;
         pt.z = mPosZ + vz * fi;
         seg.push_back(&pt);
     }
-    Vector3_s00c6_8280* last = seg.mpEnd - 1;
+    RwVector3* last = seg.mpEnd - 1;
     float* r = Spatial()->GetPosition();
     if (last->x != r[0] || last->y != r[1] || last->z != r[2]) {
         float* s = Spatial()->GetPosition();
-        Vector3_s00c6_8280 tail;
+        RwVector3 tail;
         tail.x = s[0];
         tail.y = s[1];
         tail.z = s[2];
         seg.push_back(&tail);
     }
     if (g_byte1693d70 == 0) {
-        Vector3_s00c6_8280 box;
+        RwVector3 box;
         int ok = ((TFi_ip)VTSLOT(mVec134, 0x50))(mVec134, 0xd, &box);
         if (ok != 0 && box.x != (float)seg.size()) {
             char c = ((TFc_v)VTSLOT(mVec134, 0x10))(mVec134);
@@ -3977,7 +3983,7 @@ void COrnList::Collect(Vector3Vec* dst, char* out)
         do {
             CObject* o = (CObject*)mVec.begin[i];
             float* p = o->mSpatial.GetPosition();
-            Vector3_s00c6_8280 v;
+            RwVector3 v;
             v.x = p[0];
             v.y = p[1];
             v.z = p[2];
@@ -4091,7 +4097,7 @@ void COrn::Ebd0(float v)
 }
 
 // @ 0x00c68c00
-COrn* __cdecl FUN_00c68c00(Vec* refVec, Vector3_s00c6_8280* pos, int index)
+COrn* __cdecl FUN_00c68c00(Vec* refVec, RwVector3* pos, int index)
 {
     cGameNounManager_s00c6_8280* mgr = (cGameNounManager_s00c6_8280*)SP::NounManager();
     COrn* noun = (COrn*)mgr->CreateNoun(0x76f6e64);
@@ -4142,12 +4148,12 @@ char COrn::Ed20(int* noun)
     int** p = *(int** volatile*)&mVec4.begin;
     int n = (int)(mVec4.end - p);
     int idx = LocalFind::Find(p, n, noun);
-    FUN_00c68c00(&mVec4, (Vector3_s00c6_8280*)((cSpatial*)((char*)noun + 0x34))->GetPosition(), idx);
+    FUN_00c68c00(&mVec4, (RwVector3*)((cSpatial*)((char*)noun + 0x34))->GetPosition(), idx);
     return 1;
 }
 
 // @ 0x00c68d70
-void COrn::Ed70(Vector3_s00c6_8280* pos, Vector3Vec* v)
+void COrn::Ed70(RwVector3* pos, Vector3Vec* v)
 {
     if (FUN_00c649b0(&mVec4, v) != 0) {
         ClearVector(&mVec4);

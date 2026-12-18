@@ -29,7 +29,10 @@ check passed. This builds those functions before and after the change and compar
      away from retail   the head build uses a value neither the base build nor retail uses, or stopped using one
                         retail uses
      unplaced name      the head build calls or reads a name with no known address that the base build did not
-                        (compared by identifier, stand-in suffixes dropped): it cannot be checked against retail
+                        (compared by identifier, stand-in suffixes dropped): it cannot be checked against retail.
+                        A name the base build already called under a type the change renamed in that file (a stand-in
+                        replaced by its real class: lines that differ only in identifiers, one new name per old one)
+                        is not new
      changed            the sets differ, but nothing was lost or gained against retail (not a clean bill: a branch
                         or a reordered call does not show in these sets)
      codegen only       same sets: register allocation, scheduling, code layout
@@ -999,7 +1002,7 @@ def analyse_tree(tools, files, sizes, jobs, log, covered_at_head=None, obj_dir=N
                 note_cache[x] = note_entries(inc_cache[x][0])
             entries += note_cache[x]
         info[f] = {"status": status, "vas": vas, "flags": flags, "sid": sid, "objs": {},
-                   "notes": AddressNotes(entries), "bodies": bodies(text)}
+                   "notes": AddressNotes(entries), "bodies": bodies(text), "code": strip_code(text)}
     t0 = time.time()
     with ThreadPoolExecutor(jobs) as ex:
         built = list(ex.map(R.compile_one, sorted(keys)))
@@ -1336,11 +1339,61 @@ def diff_sets(b, h):
     return {k: (sorted(b[k] - h[k]), sorted(h[k] - b[k])) for k in MEASURES + ("unplaced",) if b[k] != h[k]}
 
 
-def classify(fb, fh, retail, va, size):
-    """(result, details) of a function whose two builds differ"""
+IDENT = re.compile(r"[A-Za-z_]\w*")
+TOKEN = re.compile(r"[A-Za-z_]\w*|\d[\w.]*|\S")
+
+
+def type_renames(base_code, head_code):
+    """{old: new} identifiers the change renamed in one file: lines the change replaced whose tokens differ only in
+    identifiers pair up token by token; a name that maps to two different names is not a rename and is left out"""
+    import difflib
+    bl, hl = base_code.split("\n"), head_code.split("\n")
+    pairs = {}
+    sm = difflib.SequenceMatcher(None, bl, hl, autojunk=False)
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op != "replace":
+            continue
+        a, b = TOKEN.findall("\n".join(bl[i1:i2])), TOKEN.findall("\n".join(hl[j1:j2]))
+        if len(a) != len(b):
+            continue
+        if any((IDENT.fullmatch(x) is None) != (IDENT.fullmatch(y) is None) or (not IDENT.fullmatch(x) and x != y)
+               for x, y in zip(a, b)):
+            continue
+        for x, y in zip(a, b):
+            if x != y:
+                pairs.setdefault(x, set()).add(y)
+    return {x: next(iter(ys)) for x, ys in pairs.items() if len(ys) == 1}
+
+
+def renamed_name(name, renames):
+    """a decorated name with each renamed class written as its new name: `Old@` where a type key (U struct, V class),
+    a scope `@`, `?` or `$` comes before it"""
+    for a, b in renames.items():
+        if a in name:
+            name = re.sub(r"(?<=[UV@?$])%s(?=@)" % re.escape(a), b, name)
+    return name
+
+
+def unify_key(name):
+    """class and struct keys spell a type the same way (both sides get the same rewrite, so a stray `V` inside a name
+    changes nothing)"""
+    return re.sub(r"(?<=[A-Z?$@0-9])V(?=\w)", "U", name)
+
+
+def classify(fb, fh, retail, va, size, renames=None):
+    """(result, details) of a function whose two builds differ. renames ({old: new}, from type_renames): a name
+    the head calls is not new when the base called the same name before the change renamed its types"""
     sb, sh = signals(fb), signals(fh)
     d = {"sets": diff_sets(sb, sh)}
     new_unplaced = sorted(sh["unplaced"] - sb["unplaced"])
+    if new_unplaced and renames:
+        # leaf_ident dropped stand-in suffixes from both sides' names, so the renames apply to that spelling too
+        renames = dict(renames, **{STUB_SUFFIX.sub("", a): b for a, b in renames.items() if STUB_SUFFIX.sub("", a) != a})
+        was = {unify_key(renamed_name(n, renames)) for n in sb["unplaced"]}
+        kept = [n for n in new_unplaced if unify_key(n) not in was]
+        if len(kept) < len(new_unplaced):
+            d["renamed"] = [n for n in new_unplaced if n not in kept]
+        new_unplaced = kept
     if new_unplaced:
         d["unplaced"] = new_unplaced
     if retail is None:
@@ -1425,7 +1478,9 @@ def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset(), kep
                 r["body"] = body_change(b["bodies"].get(va), h["bodies"].get(va))
                 size = sizes.get(va) or len(fh["data"])
                 try:
-                    r["result"], r["details"] = classify(fb, fh, retail, va, size)
+                    if "renames" not in h and b.get("code") is not None and h.get("code") is not None:
+                        h["renames"] = type_renames(b["code"], h["code"])
+                    r["result"], r["details"] = classify(fb, fh, retail, va, size, h.get("renames"))
                 except Exception as e:      # noqa: BLE001
                     r["result"], r["why"] = "changed", "retail comparison failed: %s" % e
     return results

@@ -64,6 +64,7 @@ using SP::cSPGameDataUFO;
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
 #include "Simulator/cSpatialObject.h"
+#include "cSPVector3.h"
 struct Owner;
 struct Src;
 void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
@@ -1069,11 +1070,10 @@ static inline bool PropBool(cPropertyList_s00bc_5730* list, uint32_t id, bool de
     return def;
 }
 struct Vector2_s00bc_5730 { float x, y; Vector2_s00bc_5730() {} Vector2_s00bc_5730(float a, float b) : x(a), y(b) {} };
-struct Vector3_s00bc_5730 { float x, y, z; Vector3_s00bc_5730() {} };
 extern "C" bool GetPropertyAsString16(cPropertyList_s00bc_5730* list, uint32_t id, string16& out) throw(...);                 // 0x006a1400
 bool GetPropertyAsUint32Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, uint32_t** out); // 0x006a0840
 extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector2_s00bc_5730** out) throw(...); // 0x006a0920
-bool GetPropertyAsVector3Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector3_s00bc_5730** out); // 0x006a0ae0
+bool GetPropertyAsVector3Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, cSPVector3** out); // 0x006a0ae0
 extern "C" bool FUN_006a0760(cPropertyList_s00bc_5730* list, uint32_t id, int* count, bool** out) throw(...);       // 0x006a0760
 struct random_access_iterator_tag {};
 template <typename T> struct is_pod_copy { enum { value = 0 }; };
@@ -1130,7 +1130,7 @@ struct PropRecord_s00bc_5730 {
     fixed_vector_s00bc_5730<Vector2_s00bc_5730, 32> mVec2A;              // +0x040
     fixed_vector_s00bc_5730<float, 32> mAngles;               // +0x158
     fixed_vector_s00bc_5730<bool, 32> mFlags;                 // +0x1f0
-    fixed_vector_s00bc_5730<Vector3_s00bc_5730, 2> mVec3;                // +0x228
+    fixed_vector_s00bc_5730<cSPVector3, 2> mVec3;                // +0x228
     fixed_vector_s00bc_5730<Vector2_s00bc_5730, 2> mVec2B;               // +0x258
     fixed_vector_s00bc_5730<Elem98_s00bc_5730, 8> mLists;                // +0x280; resize = 0x00bc5340
     fixed_string32_s00bc_5730 mName;                          // +0x758
@@ -2310,21 +2310,26 @@ struct RefPtr {                 // refcounted payload holder (released by its dt
     RefPtr() : mp(0) {}
     ~RefPtr() { if (mp) ((FnThis0)(*(void***)mp)[1])(mp); }
 };
+extern Vector3 g_readVecSeed;                                                  // 0x0168b580
+// the record's position is seeded from g_readVecSeed in the ctor, member-wise as floats
+struct SeedVec {
+    float x, y, z;
+    SeedVec(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 struct ListRecord {             // 0x90 bytes
     int mIndex;                 // +0x00
     uint32_t m04;               // +0x04  (left untouched)
     cGonzagoTimer_s00bc_b0b0 mTimer;       // +0x08
     RefPtr mRef;                // +0x28
-    Vector3 mVec;              // +0x2c
+    SeedVec mVec;       // +0x2c
     uint8_t m38;                // +0x38
     Variant mV0;                // +0x39
     Variant mV1;                // +0x4d
     Variant mV2;                // +0x61
     Variant mV3;                // +0x75
     uint8_t mPad89[0x90 - 0x89];// +0x89
-    ListRecord() : mIndex(-1), m38(0) {}
+    ListRecord() : mIndex(-1), mVec(g_readVecSeed), m38(0) {}
 };
-extern Vector3 g_readVecSeed;                                                  // 0x0168b580
 struct Matrix3 { float m[9]; };
 struct PtrVec { void** mpBegin; void** mpEnd; void** mpCap; };
 struct EffectParams {           // 0x14 bytes
@@ -4003,7 +4008,7 @@ bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* ou
     }
 
     int nPos;
-    Vector3_s00bc_5730* pos;
+    cSPVector3* pos;
     if (GetPropertyAsVector3Array(list.mpObject, 0x0508d625, &nPos, &pos)) {
         out->mVec3.clear();
         out->mVec3.insert(out->mVec3.begin(), pos, pos + nPos);
@@ -6933,6 +6938,17 @@ void __cdecl DestroyVarList()
     g_pVarListEditor = 0;
 }
 
+static inline void* Alloc_bcb730(FixedAllocatorBase* alloc)
+{
+    do {
+        if (alloc->mFields[4]) {
+            void* const p = (void*)alloc->mFields[4];
+            alloc->mFields[4] = *(uint32_t*)p;
+            return p;
+        }
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)alloc)->AddCore(0, 0));
+    return 0;
+}
 // @ 0x00bcb730
 void __cdecl ReadListProperty(SP::cIObjectDatabaseIStream* stream, RawList* list)
 {
@@ -6943,23 +6959,13 @@ void __cdecl ReadListProperty(SP::cIObjectDatabaseIStream* stream, RawList* list
     EA::ResourceMan::Record* a = stream->GetRecord();
     EA::IO::IStream* s = a->GetStream();
     EA::IO::ReadInt32(s, &count, 1, 0);
-    for (int32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < (uint32_t)count; i++) {
         ListRecord rec;
-        rec.mVec.x = g_readVecSeed.x;
-        rec.mVec.y = g_readVecSeed.y;
-        rec.mVec.z = g_readVecSeed.z;
         SP::cVarListSerializer ser(&rec, &s_serializerGenericList, 0x1a80d26);
         ser.Serialize(*stream);
 
-        ListNode* node = 0;
         FixedAllocatorBase* const alloc = &list->mAlloc;
-        do {
-            if (alloc->mFields[4]) {
-                node = (ListNode*)alloc->mFields[4];
-                alloc->mFields[4] = *(uint32_t*)node;
-                break;
-            }
-        } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)alloc)->AddCore(0, 0));
+        ListNode* const node = (ListNode*)Alloc_bcb730(alloc);
         ListEntry* entry = (ListEntry*)((char*)node + 8);
         if (entry)
             entry->Construct(&rec);

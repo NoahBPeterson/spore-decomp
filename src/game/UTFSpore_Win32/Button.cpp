@@ -583,8 +583,10 @@ bool WinButton::CalcSize(int queryType, float* outSize)
 {
     if (queryType != 0)
         return false;
-    outSize[0] = MaxValue(mArea.mRight - mArea.mLeft, 14.0f);
-    outSize[1] = MaxValue(mArea.mBottom - mArea.mTop, 14.0f);
+    float w = mArea.mRight - mArea.mLeft;
+    outSize[0] = MaxValue(w, 14.0f);
+    float h = mArea.mBottom - mArea.mTop;
+    outSize[1] = MaxValue(h, 14.0f);
     Point2 naturalSize;
     naturalSize.x = 0.0f;
     naturalSize.y = 0.0f;
@@ -619,11 +621,9 @@ bool WinButton::CalcSize(int queryType, float* outSize)
             }
         }
     }
-    if (!(mButtonFlags & kBtnFlagFixedWidth)) {
-        preferredWidth = MaxValue(naturalSize.x, textHeight);
-    } else {
+    if (mButtonFlags & kBtnFlagFixedWidth) {
         uint32_t alignment = mAlignment;
-        if (alignment != 0) {
+        if (alignment > 0) {
             if (alignment > kBtnAlignmentRight) {
                 if (alignment == kBtnAlignmentCenter)
                     preferredWidth = naturalSize.x;
@@ -631,10 +631,12 @@ bool WinButton::CalcSize(int queryType, float* outSize)
                 preferredWidth = textHeight + naturalSize.x;
             }
         }
+    } else {
+        preferredWidth = MaxValue(naturalSize.x, textHeight);
     }
     float preferredHeight = MaxValue(naturalSize.y, textWidth);
-    outSize[0] = MaxValue(preferredWidth, 14.0f);
-    outSize[1] = MaxValue(preferredHeight, 14.0f);
+    outSize[0] = MaxValue(14.0f, preferredWidth);
+    outSize[1] = MaxValue(14.0f, preferredHeight);
     return true;
 }
 

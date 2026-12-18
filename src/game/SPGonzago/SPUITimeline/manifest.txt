@@ -9,7 +9,7 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?BeginCloseTimeline@cSPUITimeline@SP@@QAEXXZ  00e37970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37b40@cSPUITimeline@SP@@QAENPAUTimelineNode@@MH@Z  00e37b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37f30@cSPUITimeline@SP@@QAENH@Z  00e37f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUITimeline.cpp  ?GetKeyPair@Timeline_s00e3_7f90@@QAE?AUVector2_s00e3_7f90@@IH@Z  00e37f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?GetKeyPair@Timeline_s00e3_7f90@@QAE?AV?$Vector2Template@M$0A@@fpu@math@rw@@IH@Z  00e37f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?Step@Timeline_s00e3_7f90@@QAE_NXZ  00e38c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e39300@@YIXPAUTimeline_s00e3_8ce0@@PAXH@Z  00e39300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e39350@@YIXPAUTimeline_s00e3_8ce0@@PAXH@Z  00e39350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -47,3 +47,5 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ??A?$Map@HPAVIRangeObj@@@MapIndex@@QAEAAPAVIRangeObj@@ABH@Z  00e3ec20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ??A?$Map@IUModelSize@@@MapIndex@@QAEAAUModelSize@@ABI@Z  00e3eca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ??A?$Map@IUModelBounds@@@MapIndex@@QAEAAUModelBounds@@ABI@Z  00e3ed30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3f7a0@@YIMPAUcSPUILayoutManager_s00e3_eca0@@HI@Z  00e3f7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?CollectCivilizationModelKeys@@YAXPAUKeyVector_s00e4_3270@@@Z  00e43710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

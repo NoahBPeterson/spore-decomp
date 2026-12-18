@@ -74,5 +74,8 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd5200@@YAXXZ  00cd5200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?TribeModeStrategy@SP@@YAPAXXZ  00cd40b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?Init@TribeSub@SP@@QAEPAU12@HH@Z  00cd91e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?SP_FindClosest@@YAPAXPBUTribeVec@@PBUcSPVector3_s00cd_5550@@P6A_NPAX@Z@Z  00cd5810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?SP_FindClosest@@YAPAXPBUTribeVec@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@P6A_NPAX@Z@Z  00cd5810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ??$WriteVector@U?$Map@IU?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@II@ContainerWriter@@@0@@Z  00cd92f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd9660@SP@@YAXPAUSeenOwner@1@@Z  00cd9660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdb000@@YAXPAVcIObjectDatabaseIStream@SP@@PAX@Z  00cdb000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdb8b0@@YAMXZ  00cdb8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

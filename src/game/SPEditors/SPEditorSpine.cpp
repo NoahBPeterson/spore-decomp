@@ -23,6 +23,8 @@
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
 #include "cSPVector3.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef cSPVector3 Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct hkTransform_s005c_cc90;
@@ -469,13 +471,9 @@ struct Sub24 {
 };
 }
 namespace SP {
-struct Vec3_s005d_13f0 {
-  float x, y, z;
-  Vec3_s005d_13f0(const Vec3_s005d_13f0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Elem24 {
   int mA;
-  Vec3_s005d_13f0 mPos;
+  cSPVector3 mPos;
   Sub24 mSub;
 };
 }
@@ -1323,7 +1321,6 @@ struct PathCurve {
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0
 void operator delete(void* p);                                                                                           // 0x00F47380
 namespace SPB {
-struct Vec2_s005d_4630 { float x, y; };
 }
 namespace SPB {
 template <class T> struct sp_vector {
@@ -1359,8 +1356,8 @@ struct Circle_s005d_4630 {          // 0x24 bytes
   }
   ~Circle_s005d_4630() {}
   void FUN_005d5be0(Circle_s005d_4630* other);                           // 0x005D5BE0 (thiscall, ret 4)
-  void FUN_005d5cf0(Vec2_s005d_4630* p0, Vec2_s005d_4630* p1, Circle_s005d_4630* c);           // 0x005D5CF0 (thiscall, ret 0xc)
-  void FUN_005d5b60(Vec2_s005d_4630* p, int a, int b);                   // 0x005D5B60 (thiscall, ret 0xc)
+  void FUN_005d5cf0(RwVector2* p0, RwVector2* p1, Circle_s005d_4630* c);           // 0x005D5CF0 (thiscall, ret 0xc)
+  void FUN_005d5b60(RwVector2* p, int a, int b);                   // 0x005D5B60 (thiscall, ret 0xc)
 };
 }
 namespace SPB {
@@ -1495,12 +1492,12 @@ struct SpineHandle_s005d_4630 {
   bool FUN_005d4970();
   bool Drag(SpineNode_s005d_4630** pBlock, float a, float b, float c, float d, float e, float f);          // 0x005D4630
   float Mass();                                                                                  // 0x005D3100
-  uint32_t* NearestParam(Vec2_s005d_4630* res, SpineNode_s005d_4630* o);                                              // 0x005CF110 (thiscall, ret 8)
+  uint32_t* NearestParam(RwVector2* res, SpineNode_s005d_4630* o);                                              // 0x005CF110 (thiscall, ret 8)
   bool WalkBelt(PathObj* out, CircleVec_s005d_4630* v, int idx, float px, float py, unsigned flag);        // 0x005CE9B0 (thiscall, ret 0x18; this unused)
 };
 }
 namespace SPB {
-char FindEnd(CircleVec_s005d_4630* v, Vec2_s005d_4630* dir, Circle_s005d_4630* from, char flag, Vec2_s005d_4630* out, uint32_t* idx);       // 0x005CE7B0 (cdecl)
+char FindEnd(CircleVec_s005d_4630* v, RwVector2* dir, Circle_s005d_4630* from, char flag, RwVector2* out, uint32_t* idx);       // 0x005CE7B0 (cdecl)
 }
 // ---- items of slice s005d4630 end
 
@@ -3548,10 +3545,10 @@ bool SPB::SpineHandle_s005d_4630::FUN_005d4970()
       if (m) {
         SPB::Circle_s005d_4630* q = circles.mpBegin + 1;
         for (; m; --m, ++q) {
-          SPB::Vec2_s005d_4630 p1;
+          RwVector2 p1;
           p1.x = q->x;
           p1.y = q->y;
-          SPB::Vec2_s005d_4630 p0;
+          RwVector2 p0;
           p0.x = q[-1].x;
           p0.y = q[-1].y;
           a->FUN_005d5cf0(&p0, &p1, q);
@@ -3561,20 +3558,20 @@ bool SPB::SpineHandle_s005d_4630::FUN_005d4970()
       ++a;
     } while (--rem);
   }
-  SPB::Vec2_s005d_4630 dirEnd;
+  RwVector2 dirEnd;
   dirEnd.x = (n2->m70 * SPB::gDirY + n2->m7c * SPB::gDirZ) + n2->m64 * SPB::gDirX;
   dirEnd.y = (n2->m74 * SPB::gDirY + n2->m80 * SPB::gDirZ) + n2->m68 * SPB::gDirX;
-  SPB::Vec2_s005d_4630 hitB;
+  RwVector2 hitB;
   uint32_t idxB;
   if (!SPB::FindEnd(&circles, &dirEnd, circles.mpBegin + count - 1, 0, &hitB, &idxB))
     return false;
   circles.mpBegin[idxB].FUN_005d5b60(&hitB, 2, 0);
 
-  SPB::Vec2_s005d_4630 dirStart;
+  RwVector2 dirStart;
   float negX = -SPB::gDirX, negY = -SPB::gDirY, negZ = -SPB::gDirZ;
   dirStart.x = (n1->m64 * negX + n1->m70 * negY) + n1->m7c * negZ;
   dirStart.y = (n1->m68 * negX + n1->m74 * negY) + n1->m80 * negZ;
-  SPB::Vec2_s005d_4630 hitA;
+  RwVector2 hitA;
   uint32_t idxA;
   if (!SPB::FindEnd(&circles, &dirStart, circles.mpBegin, 1, &hitA, &idxA))
     return false;

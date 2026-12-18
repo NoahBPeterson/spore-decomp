@@ -534,8 +534,11 @@ void __cdecl Fn0072f8d0_impl(PtrVector* modelVec, PtrVector* srcVec, void* meshe
     SmallVec local((unsigned)srcVec->size());
     int n = srcVec->size();
 
-    for (int i = 0; i < n; ++i)
-        ((void**)local.mpBegin)[i] = mgr->MakeEntry(srcVec->mpBegin[i], resource);
+    for (int i = 0; i < n; ++i) {
+        void** src = (void**)srcVec->mpBegin + i;
+        void** dst = (void**)local.mpBegin + i;
+        *dst = mgr->MakeEntry(*src, resource);
+    }
 
     MergeMeshesIntoModels(modelVec->size(), (GmeBatchItem**)modelVec->mpBegin,
                  (unsigned int*)local.mpBegin, (GmeModelPtrVec*)meshes, resource);

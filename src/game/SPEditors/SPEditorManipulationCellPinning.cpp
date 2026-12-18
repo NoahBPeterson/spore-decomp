@@ -16,6 +16,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock; }
 namespace SP { class cSPEditorBlock_s004a_c610; }
@@ -203,13 +204,6 @@ class Matrix33Template_s005a_ad00 {
 }
 }
 }
-struct cSPVector3_s005a_ad00 : public rw::math::fpu::Vector3Template_s005a_ad00<float, 0> {
-  typedef rw::math::fpu::Vector3Template_s005a_ad00<float, 0> base;
-  cSPVector3_s005a_ad00() {}
-  cSPVector3_s005a_ad00(float ax, float ay, float az) : base(ax, ay, az) {}
-  cSPVector3_s005a_ad00(const base& v) { x = v.x; y = v.y; z = v.z; }
-  cSPVector3_s005a_ad00& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
 struct cSPMatrix3_s005a_ad00 : public rw::math::fpu::Matrix33Template_s005a_ad00<float, 0> {};
 namespace eastl {
 struct sp_vector_allocator_s005a_ad00 {
@@ -331,14 +325,14 @@ class cSPEditorBlock_s005a_ad00 : public EA::RefCountVTemplate_s005a_ad00<int> {
   char pad_0c[0x28 - 0x0c];
   cSPEditorModel_s005a_ad00* mEditorModel;   // +0x28
   char pad_2c[0x48 - 0x2c];
-  cSPVector3_s005a_ad00 mPosition;           // +0x48
-  cSPVector3_s005a_ad00 mHistoryPosition;    // +0x54
+  cSPVector3 mPosition;           // +0x48
+  cSPVector3 mHistoryPosition;    // +0x54
   cSPMatrix3_s005a_ad00 mOrientation;        // +0x60
   cSPMatrix3_s005a_ad00 mHistoryOrientation; // +0x84
   cSPMatrix3_s005a_ad00 mBaseOrientation;    // +0xa8
   char pad_cc[0x138 - 0xcc];
-  cSPVector3_s005a_ad00 mSurfaceNormal;             // +0x138
-  cSPVector3_s005a_ad00 mReplacePartDisplacement;   // +0x144
+  cSPVector3 mSurfaceNormal;             // +0x138
+  cSPVector3 mReplacePartDisplacement;   // +0x144
   char pad_150[0x33c - 0x150];
   EA::AutoRefCount<cMWModel_s005a_ad00> mSocketConnector;  // +0x33c
   char pad_340[0xdc8 - 0x340];
@@ -370,22 +364,22 @@ class cSPEditorManipulationCellPinning : public cSPEditorManipulationObject_s005
   eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock_s005a_ad00> > mPileList;  // +0x1c
   EA::AutoRefCount<cSPEditorBlock_s005a_ad00> mBlock;                        // +0x30
   EA::AutoRefCount<cSPEditorBlock_s005a_ad00> mBumpedBlock;                  // +0x34
-  cSPVector3_s005a_ad00 mMouseOffset;            // +0x38
+  cSPVector3 mMouseOffset;            // +0x38
   bool mRecalculateMouseOffset;       // +0x44
   char pad_45[3];
-  cSPVector3_s005a_ad00 mMouseOffset3D;                 // +0x48
-  cSPVector3_s005a_ad00 mVertexOffset;                  // +0x54
+  cSPVector3 mMouseOffset3D;                 // +0x48
+  cSPVector3 mVertexOffset;                  // +0x54
   cSPMatrix3_s005a_ad00 mInverseNormalTransform;        // +0x60
   cSPMatrix3_s005a_ad00 mInverseNormalTransform2;       // +0x84
   float mOffsetLength;                       // +0xa8
   float mOffsetRotation;                     // +0xac
-  cSPVector3_s005a_ad00 mUnTransformedPosition;         // +0xb0
+  cSPVector3 mUnTransformedPosition;         // +0xb0
   cSPMatrix3_s005a_ad00 mUnTransformedOrientation;      // +0xbc
   EA::AutoRefCount<cSPEditorSkinManager_s005a_ad00> mSkin;  // +0xe0
   cMesh* mInflatedMesh;                          // +0xe4
-  eastl::sp_vector<cSPVector3_s005a_ad00> mEdgePositions;    // +0xe8
-  eastl::sp_vector<cSPVector3_s005a_ad00> mEdgeNormals;      // +0xfc
-  eastl::sp_vector<cSPVector3_s005a_ad00> mEdgeTrueNormals;  // +0x110
+  eastl::sp_vector<cSPVector3> mEdgePositions;    // +0xe8
+  eastl::sp_vector<cSPVector3> mEdgeNormals;      // +0xfc
+  eastl::sp_vector<cSPVector3> mEdgeTrueNormals;  // +0x110
   bool mHadParentOnMouseDown;   // +0x124
   char pad_125[0x140 - 0x125];
   float mX;                     // +0x140
@@ -434,13 +428,6 @@ class Matrix33Template_s005a_c950 {
 }
 }
 }
-struct cSPVector3_s005a_c950 : public rw::math::fpu::Vector3Template_s005a_c950<float, 0> {
-  typedef rw::math::fpu::Vector3Template_s005a_c950<float, 0> base;
-  cSPVector3_s005a_c950() {}
-  cSPVector3_s005a_c950(float ax, float ay, float az) : base(ax, ay, az) {}
-  cSPVector3_s005a_c950(const base& v) { x = v.x; y = v.y; z = v.z; }
-  cSPVector3_s005a_c950& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
 struct cSPMatrix3_s005a_c950 : public rw::math::fpu::Matrix33Template_s005a_c950<float, 0> {};
 namespace eastl {
 struct sp_vector_allocator_s005a_c950 {
@@ -516,14 +503,14 @@ class cSPEditorBlock_s005a_c950 : public EA::RefCountVTemplate_s005a_c950<int> {
   char pad_0c[0x28 - 0x0c];
   cSPEditorModel_s005a_c950* mEditorModel;   // +0x28
   char pad_2c[0x48 - 0x2c];
-  cSPVector3_s005a_c950 mPosition;           // +0x48
-  cSPVector3_s005a_c950 mHistoryPosition;    // +0x54
+  cSPVector3 mPosition;           // +0x48
+  cSPVector3 mHistoryPosition;    // +0x54
   cSPMatrix3_s005a_c950 mOrientation;        // +0x60
   cSPMatrix3_s005a_c950 mHistoryOrientation; // +0x84
   cSPMatrix3_s005a_c950 mBaseOrientation;    // +0xa8
   char pad_cc[0x138 - 0xcc];
-  cSPVector3_s005a_c950 mSurfaceNormal;             // +0x138
-  cSPVector3_s005a_c950 mReplacePartDisplacement;   // +0x144
+  cSPVector3 mSurfaceNormal;             // +0x138
+  cSPVector3 mReplacePartDisplacement;   // +0x144
   char pad_150[0x33c - 0x150];
   EA::AutoRefCount<cMWModel_s005a_c950> mSocketConnector;  // +0x33c
   char pad_340[0xdc8 - 0x340];
@@ -555,22 +542,22 @@ class cSPEditorManipulationCellPinning_s005a_c950 : public cSPEditorManipulation
   eastl::sp_vector_s005a_c950<EA::AutoRefCount<cSPEditorBlock_s005a_c950> > mPileList;  // +0x1c
   EA::AutoRefCount<cSPEditorBlock_s005a_c950> mBlock;                        // +0x30
   EA::AutoRefCount<cSPEditorBlock_s005a_c950> mBumpedBlock;                  // +0x34
-  cSPVector3_s005a_c950 mMouseOffset;            // +0x38
+  cSPVector3 mMouseOffset;            // +0x38
   bool mRecalculateMouseOffset;       // +0x44
   char pad_45[3];
-  cSPVector3_s005a_c950 mMouseOffset3D;                 // +0x48
-  cSPVector3_s005a_c950 mVertexOffset;                  // +0x54
+  cSPVector3 mMouseOffset3D;                 // +0x48
+  cSPVector3 mVertexOffset;                  // +0x54
   cSPMatrix3_s005a_c950 mInverseNormalTransform;        // +0x60
   cSPMatrix3_s005a_c950 mInverseNormalTransform2;       // +0x84
   float mOffsetLength;                       // +0xa8
   float mOffsetRotation;                     // +0xac
-  cSPVector3_s005a_c950 mUnTransformedPosition;         // +0xb0
+  cSPVector3 mUnTransformedPosition;         // +0xb0
   cSPMatrix3_s005a_c950 mUnTransformedOrientation;      // +0xbc
   EA::AutoRefCount<cSPEditorSkinManager_s005a_c950> mSkin;  // +0xe0
   cMesh* mInflatedMesh;                          // +0xe4
-  eastl::sp_vector_s005a_c950<cSPVector3_s005a_c950> mEdgePositions;    // +0xe8
-  eastl::sp_vector_s005a_c950<cSPVector3_s005a_c950> mEdgeNormals;      // +0xfc
-  eastl::sp_vector_s005a_c950<cSPVector3_s005a_c950> mEdgeTrueNormals;  // +0x110
+  eastl::sp_vector_s005a_c950<cSPVector3> mEdgePositions;    // +0xe8
+  eastl::sp_vector_s005a_c950<cSPVector3> mEdgeNormals;      // +0xfc
+  eastl::sp_vector_s005a_c950<cSPVector3> mEdgeTrueNormals;  // +0x110
   bool mHadParentOnMouseDown;   // +0x124
   char pad_125[0x140 - 0x125];
   float mX;                     // +0x140
@@ -650,14 +637,7 @@ inline Vector3Template_s005a_d9a0<T, N> operator*(const Vector3Template_s005a_d9
 }
 }
 }
-struct cSPVector3_s005a_d9a0 : public rw::math::fpu::Vector3Template_s005a_d9a0<float, 0> {
-  typedef rw::math::fpu::Vector3Template_s005a_d9a0<float, 0> base;
-  cSPVector3_s005a_d9a0() {}
-  cSPVector3_s005a_d9a0(float ax, float ay, float az) : base(ax, ay, az) {}
-  cSPVector3_s005a_d9a0(const base& v) { x = v.x; y = v.y; z = v.z; }
-  cSPVector3_s005a_d9a0& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
-struct cSPBoundingBox_s005a_d9a0 { cSPVector3_s005a_d9a0 mMin, mMax; };
+struct cSPBoundingBox_s005a_d9a0 { cSPVector3 mMin, mMax; };
 struct eastl_bitset54 {
   uint32_t mWord[2];
   bool test(unsigned int i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
@@ -768,7 +748,7 @@ class cSPEditorBlock_s005a_d9a0 {
   char pad04[0x28 - 4];
   cSPEditorModel_s005a_d9a0* mEditorModel;   // +0x28
   char pad2c[0x48 - 0x2c];
-  cSPVector3_s005a_d9a0 mPosition;           // +0x48
+  cSPVector3 mPosition;           // +0x48
   char pad54[0x33c - 0x54];
   void* mpParent;                 // +0x33c (guessed: current pin parent)
   char pad340[0x3e0 - 0x340];
@@ -827,7 +807,7 @@ class cSPEditorManipulationInterpenetration : public cSPEditorManipulationObject
   EA::AutoRefCount<cSPEditorBlock_s005a_d9a0> mBlock;  // +0x1c
   cSPEditorBlock_s005a_d9a0* mOriginalParent;          // +0x20
   BlockRefVector mPileList;                 // +0x24
-  cSPVector3_s005a_d9a0 mMouseOffset;                  // +0x38
+  cSPVector3 mMouseOffset;                  // +0x38
   bool mZAxisOnly;                          // +0x44
 
   cSPEditorManipulationInterpenetration();

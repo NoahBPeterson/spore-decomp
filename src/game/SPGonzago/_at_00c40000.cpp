@@ -32,6 +32,7 @@ using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTribe;
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
@@ -664,22 +665,21 @@ void __fastcall FUN_00c4bda0(cSPMissionEradicate* this_, int unused, void* pOut)
 
 // @ 0x00c4bdc0
 namespace SP {
-struct Vec3_s00c4_bdc0 { float x, y, z; };
-struct Vec3Range_s00c4_bdc0 { Vec3_s00c4_bdc0* mpBegin; Vec3_s00c4_bdc0* mpEnd; };
+struct Vec3Range_s00c4_bdc0 { Vector3* mpBegin; Vector3* mpEnd; };
 float g_168f5e8 = 0.0f;   // 0x0168f5e8
 float g_168f5ec = 0.0f;   // 0x0168f5ec
 float g_168f5f0 = 0.0f;   // 0x0168f5f0
 float g_146da4c = 3.402823466e+38f;   // 0x0146da4c
 
 // the element of the range nearest to *p (a default point when the range is empty)
-Vec3_s00c4_bdc0 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vec3_s00c4_bdc0* p)
+Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p)
 {
-    Vec3_s00c4_bdc0 best;
+    Vector3 best;
     best.x = g_168f5e8;
     best.y = g_168f5ec;
     best.z = g_168f5f0;
     float bestDist = g_146da4c;
-    for (const Vec3_s00c4_bdc0* it = range->mpBegin; it != range->mpEnd; ++it) {
+    for (const Vector3* it = range->mpBegin; it != range->mpEnd; ++it) {
         float dx = it->x - p->x;
         float dz = it->z - p->z;
         float dy = it->y - p->y;
@@ -958,29 +958,48 @@ void __fastcall FUN_00c4e0f0(void* ecx_this, void* edx, u32 msg, void* arg)
     ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
 }
 
+struct cNoun_s00c4_e280 {
+    int FUN_00bb9ae0();                                    // 0x00bb9ae0 (thiscall)
+    int FUN_00801920();                                    // 0x00801920 (thiscall)
+    int FUN_00b1fdb0();                                    // 0x00b1fdb0 (thiscall)
+};
+struct cPlanetRec_s00c4_e280 {
+    cNoun_s00c4_e280* FUN_00b8de30();                      // 0x00b8de30 (thiscall)
+    int FUN_00b8dab0();                                    // 0x00b8dab0 (thiscall)
+};
+struct cTerraformMgr_s00c4_e280 {
+    char FUN_00bbe5c0(cPlanetRec_s00c4_e280* planet);      // 0x00bbe5c0 (thiscall)
+};
+cTerraformMgr_s00c4_e280* FUN_00b3d430();                  // 0x00b3d430 SP::TerraformingManager (no arguments)
+extern "C" char __cdecl FUN_00fefe90(cPlanetRec_s00c4_e280* planet, int* a, int* b);   // 0x00fefe90
+struct cToolScore_s00c4_e280 {
+    char pad000[0x130];
+    u32  mFlags130;                                        // +0x130
+    char pad134[0x1f4 - 0x134];
+    char mbInvert1f4;                                      // +0x1f4
+    float FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3);
+};
 // @ 0x00c4e280
-float __fastcall FUN_00c4e280(void* ecx_this, void* edx, int a2, int a3)
+float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
 {
-    float r = FUN_00c44d00(a2, a3);
+    float r = FUN_00c44d00((int)planet, a3);
     if (0.0f >= r)
         return r;
-    int p = FUN_00b8de30(a2);
-    if (FUN_00bb9ae0x(p) != 1
-        && FUN_00801920(p) != 0
-        && FUN_00b1fdb0(p) != -1)
+    cNoun_s00c4_e280* noun = planet->FUN_00b8de30();
+    if ((noun->FUN_00bb9ae0() != 1 && noun->FUN_00801920() != 0) || noun->FUN_00b1fdb0() != -1)
         return gNegOneF;
-    if (FUN_00b8dab0x(a2) != 1)
+    int kind = planet->FUN_00b8dab0();
+    if (kind != 1)
         return gNegOneF;
-    if (((*(u32*)((char*)ecx_this + 0x130) >> 3) & 1) != 0) {
-        if (!FUN_00fefe90x(a2, 0, 0))
+    if (((u8)(mFlags130 >> 3) & (u8)kind) != 0) {
+        int b, a;
+        if (!FUN_00fefe90(planet, &a, &b))
             return gNegOneF;
     }
-    char c = FUN_00bbe5c0x((int)FUN_00b3d430x(a2));
-    float pos = DAT_01485720;
-    float neg = gNegOneF;
-    if (*(char*)((char*)ecx_this + 0x1f4) != 0)
-        return c ? pos : neg;
-    return c ? neg : pos;
+    char c = FUN_00b3d430()->FUN_00bbe5c0(planet);
+    if (mbInvert1f4 != 0)
+        return c ? DAT_01485720 : gNegOneF;
+    return !c ? DAT_01485720 : gNegOneF;
 }
 
 // @ 0x00c4e570

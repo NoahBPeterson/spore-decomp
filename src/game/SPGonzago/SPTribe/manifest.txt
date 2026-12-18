@@ -34,7 +34,7 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93690@@YGXII@Z  00c93690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ??0cFishingHotSpot@@QAE@ABU0@@Z  00c93dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ??4cFishingHotSpot_s00c9_47d0@@QAEAAU0@ABU0@@Z  00c95010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?AddPanicBubble@cTribe_s00c9_47d0@@QAEXABUVector3_s00c9_47d0@@MH@Z  00c95540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?AddPanicBubble@cTribe_s00c9_47d0@@QAEXABUcSPVector3@@MH@Z  00c95540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FreeBubbleLists@@YGXPAPAUcBubbleNode@@I@Z  00c95930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c96e80@CRes@@QAEXI@Z  00c96e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?LoadTribeArchetypeData@@YA_NXZ  00c97220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -42,8 +42,8 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?AllocateRegion@cTribe_s00c9_7220@@QAEII@Z  00c98230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?NotifyToolSelection@cTribe_s00c9_9140@@QAEXXZ  00c99840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?CheckToolsTimeout@cTribe_s00c9_a080@@QAE_NXZ  00c9a960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?GetHotSpotValues@@YAXPBUVector3_s00c9_a080@@PAM1PAE@Z  00c9af30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?GetHotSpotPosition@@YAPAUVector3_s00c9_a080@@PAU1@PBU1@@Z  00c9af80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?GetHotSpotValues@@YAXPBUcSPVector3@@PAM1PAE@Z  00c9af30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?GetHotSpotPosition@@YAPAUcSPVector3@@PAU1@PBU1@@Z  00c9af80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c9b6d0@@YAXPAVcTribe_s00c9_afb0@SP@@@Z  00c9b6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?HandleEvent@cTribe_s00c9_afb0@SP@@QAEXPAX@Z  00c9bd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?OnExtentsChanged@cSpatialObject_s00c9_afb0@@QAEXPAXM@Z  00c9be50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -75,3 +75,9 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?InsertionSort_c90920@SP@@YAXPAUTribePoint@1@0UTribeNearerTo@1@@Z  00c90920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?QuickSortImpl_c94ec0@eastl@@YAXPAUPoint_c94ec0@1@0HUNearerTo_c94ec0@1@@Z  00c94ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93810@Thing@@QAEPAV1@PAH@Z  00c93810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f540@cTribe@@QAEXPAVcSPVector3_s00c8_ec60@@MHPAXM1@Z  00c8f540  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?AssignRefRange@@YA?AUSegIter@@U1@00@Z  00c90e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c92e20@@YAXPAUV3_c92e20@@HHHU1@UDistCmp_c92e20@@@Z  00c92e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c938f0@@YAXPAUcSPVector3@@0UCmpPos@@@Z  00c938f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93980@@YAXPAUV3_c93980@@0UCmpPos_c93980@@@Z  00c93980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c96a00@CHash@@QAEIPAX@Z  00c96a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

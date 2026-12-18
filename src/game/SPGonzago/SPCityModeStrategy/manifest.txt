@@ -34,3 +34,4 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?IsCityVehicleSpecialtyMismatch@@YA_NXZ  00cf78d0  /O1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  _CivModeStrategy  00cf74c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?RestoreCursors@cCursorSaveStrategy@@QAEXXZ  00cfb040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?SaveCursors@cCursorSaveStrategy@@QAEXXZ  00cfb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

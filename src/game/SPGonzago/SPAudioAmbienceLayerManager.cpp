@@ -19,6 +19,8 @@
 #include "SP/Accessor.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cObstacleManager.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cSPVector3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
@@ -430,15 +432,11 @@ template <class T> struct SPVec4
 };
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete[](void* p);                                                  // 0x00f47380
-struct cSPVector3_s00e9_ed80
-{
-    float x, y, z;
-};
 struct cAmbienceTag_s00e9_ed80
 {
     uint32_t    mFlags;                                  // +0x00 (free-list link while free)
     uint32_t    mType;                                   // +0x04
-    cSPVector3_s00e9_ed80  mPosition;                               // +0x08
+    RwVector3  mPosition;                               // +0x08
     uint32_t    mInstanceId;                             // +0x14
 };
 extern cAmbienceTag_s00e9_ed80* g_freeTags;                         // [0x016c6a04]
@@ -520,10 +518,10 @@ public:
     uint8_t  pad474[0x7cc - 0x7b4];                      // +0x7b4
     uint32_t mStateFlags;                                // +0x7cc  (bit0 busy, bit1 no planet, bit2 game mode)
     uint32_t mPhase;                                     // +0x7d0
-    cSPVector3_s00e9_ed80* mItSamplePts;                            // +0x7d4
-    cSPVector3_s00e9_ed80* mItSamplePtsEnd;                         // +0x7d8
+    RwVector3* mItSamplePts;                            // +0x7d4
+    RwVector3* mItSamplePtsEnd;                         // +0x7d8
 
-    void  InsertDynamicTag(cAmbienceTag_s00e9_ed80*** pSlot, const cSPVector3_s00e9_ed80* pPos, uint32_t id);  // @ 0x00e9f3d0
+    void  InsertDynamicTag(cAmbienceTag_s00e9_ed80*** pSlot, const RwVector3* pPos, uint32_t id);  // @ 0x00e9f3d0
     void  GenerateDynamicAmbienceTags();                                                // @ 0x00e9f480
     void  Update(float dt);                                                             // @ 0x00e9f770
     bool  InsertTag(uint32_t key, float x, float y, float z, uint32_t id);              // @ 0x00e9f9c0
@@ -582,8 +580,8 @@ virtual void v10();
 virtual void v14();
 virtual void v18();
 virtual void v1c();
-    virtual float Test(const cSPVector3_s00e9_ed80* p);             // +0x20 (ret 4)
-    bool FUN_00b7e3e0(const cSPVector3_s00e9_ed80* pSample);        // 0x00b7e3e0 (ret 4)
+    virtual float Test(const RwVector3* p);             // +0x20 (ret 4)
+    bool FUN_00b7e3e0(const RwVector3* pSample);        // 0x00b7e3e0 (ret 4)
 };
 struct PlanetModelT
 {
@@ -1098,7 +1096,7 @@ bool cAmbLayer::FUN_00e9ed00(cAmbienceTag* p)
 }
 
 // @ 0x00e9f3d0
-void cAmbienceLayerManager_s00e9_ed80::InsertDynamicTag(cAmbienceTag_s00e9_ed80*** pSlot, const cSPVector3_s00e9_ed80* pPos, uint32_t id)
+void cAmbienceLayerManager_s00e9_ed80::InsertDynamicTag(cAmbienceTag_s00e9_ed80*** pSlot, const RwVector3* pPos, uint32_t id)
 {
     if (*pSlot == mDynamicViewTags.mpEnd)
     {
@@ -1176,7 +1174,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
             InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0xfd3d2ed9);
     }
 
-    InsertDynamicTag(&mDynamicViewTagsIterator, (const cSPVector3_s00e9_ed80*)&mCentre, 0x76822486);
+    InsertDynamicTag(&mDynamicViewTagsIterator, (const RwVector3*)&mCentre, 0x76822486);
     if (pLayerProxy)
         pLayerProxy->v04();
     if (pObj)
@@ -1270,7 +1268,7 @@ bool cAmbienceLayerManager_s00e9_ed80::InsertTag(uint32_t key, float x, float y,
     if (!tag)
         return false;
 
-    cSPVector3_s00e9_ed80 pos;
+    RwVector3 pos;
     pos.x = x;
     pos.y = y;
     pos.z = z;

@@ -54,6 +54,7 @@ extern "C" char g_1579e2c[];
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cVarListSerializer;
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 float StarSpanRadius(int);  // 0x00c84420
@@ -109,6 +110,7 @@ struct CountedPtrVector
     Allocator mAllocator;
 
     void DoInsertValue(CountedPtr* pos, CountedPtr* value);
+    void DoFree(CountedPtr* p, uint32_t n);
 };
 struct Record56
 {
@@ -391,17 +393,16 @@ struct ResourceKey {
     uint32_t typeID;
     uint32_t groupID;
 };
-struct cSPVector3_s00c8_30f0 { float x, y, z; };
 struct cHitSphere {
     virtual int AddRef();
     virtual int Release();
-    void SetTransform(cSPVector3_s00c8_30f0* position, float size);  // 0x00c3f160
+    void SetTransform(Vector3* position, float size);  // 0x00c3f160
     void SetRange(float minValue, float maxValue);        // 0x00c3f1b0
     void SetOwner(void* owner);                           // 0x00c3f2d0
 };
 struct cCelestialBody : cGameData {
     uint8_t    pad004[0xa0 - 4];
-    cSPVector3_s00c8_30f0 mPosition;                                 // +0xa0
+    Vector3 mPosition;                                 // +0xa0
     uint8_t    pad0ac[0xc0 - 0xac];
     void*      mEffect;                                   // +0xc0
     intrusive_ptr<cHitSphere> mHitSphere;                 // +0xc4
@@ -734,7 +735,6 @@ struct cStar_s00c8_5a30
 class cPlanet_s00c8_5a30;
 struct cBodyVisual;
 struct cBodyEffect;
-struct cSPVector3_s00c8_5a30 { float x, y, z; };
 struct cCelestialBody_s00c8_5a30;
 template <typename T> struct AutoRefCount {
     T* mpObject;
@@ -767,7 +767,7 @@ struct cCelestialBody_s00c8_5a30 {
     char             pad0[0x34 - 4];
     int              mType;                                      // +0x34
     cEllipticalOrbit_s00c8_5a30 mOrbit;                                     // +0x38 (0x68)
-    cSPVector3_s00c8_5a30       mPosition;                                  // +0xa0
+    Vector3       mPosition;                                  // +0xa0
     float            mRotationRate;                              // +0xac
     WString_s00c8_5a30          mName;                                      // +0xb0
     cBodyVisual*     mpVisual;                                   // +0xc0
@@ -948,7 +948,7 @@ virtual void v10();
 virtual void v14();
 virtual void v18();
 virtual void v1c();
-    void GetCameraLocationInfo(cSPVector3_s00c8_5a30* pos, void*, void*, void*);   // 0x007c3d30
+    void GetCameraLocationInfo(Vector3* pos, void*, void*, void*);   // 0x007c3d30
 };
 void* __cdecl SP_App();                                            // 0x0067dd10
 void* __cdecl SP_App_GetViewer(void* pApp);                        // SP::App vtable +0x50
@@ -968,12 +968,12 @@ virtual void v0c();
 };
 struct cBodyEffect
 {
-    void SetEffect(float size, const cSPVector3_s00c8_5a30* pPosition);       // 0x00c3f160
+    void SetEffect(float size, const Vector3* pPosition);       // 0x00c3f160
 };
 extern cSPMatrix3_s00c8_5a30 gBodyOrientation;                                // 0x01694c70
 float __cdecl GetStarRadius(int type);                             // 0x00c84120
 void  __cdecl InitStarBodyHelper(void* pSystem);                   // 0x00c85540
-extern cSPVector3_s00c8_5a30 gSunPosition;                                    // 0x01694c10/14/18
+extern Vector3 gSunPosition;                                    // 0x01694c10/14/18
 extern StarPropertyVector gStarPropertySlots;    // 0x01694c54 (same block as gStarProperties)
 extern RefPtrProperty     gDefaultStarProperty;  // 0x01694c68
 // ---- items of slice s00c85a30 end
@@ -1372,55 +1372,86 @@ ByteBuffer::ByteBuffer(uint32_t n, const Allocator*)
     mCapacity = mBegin + n;
 }
 
+// eastl::intrusive_ptr<Counted> as the vector's element (add_ref is the inline +0x40 bump)
+inline void CountedAddRef_423c40(Counted* p) { ++p->mnRefCount; }
+struct CPtr_423c40 {
+    Counted* mpObject;
+    CPtr_423c40(const CPtr_423c40& ip) : mpObject(ip.mpObject) { if (mpObject) CountedAddRef_423c40(mpObject); }
+    CPtr_423c40& operator=(const CPtr_423c40& ip) { return operator=(ip.mpObject); }
+    CPtr_423c40& operator=(Counted* pObject)
+    {
+        if (pObject != mpObject) {
+            Counted* const pTemp = mpObject;
+            if (pObject)
+                CountedAddRef_423c40(pObject);
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+namespace cp_423c40 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    ScratchSlots<4>();
+    CopyBackwardCounted((CountedPtr*)first, (CountedPtr*)last, (CountedPtr*)dest);
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+}  // namespace cp_423c40
+inline void CountedPtrVector::DoFree(CountedPtr* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        cp_423c40::FreeBlock(p, n * sizeof(CountedPtr));
+}
+
 // @ 0x00423c40
 void CountedPtrVector::DoInsertValue(CountedPtr* pos, CountedPtr* value)
 {
-    if (mEnd != mCapacity)
-    {
-        CountedPtr* v = value;
-        if (v >= pos && v < mEnd)
-            ++v;
-
-        CountedPtr* slot = mEnd;
-        if (slot)
-        {
-            *slot = mEnd[-1];
-            if (*slot) ++(*slot)->mnRefCount;
-        }
-
-        CopyBackwardCounted(pos, mEnd - 1, mEnd);
-
-        CountedPtr incoming = *v;
-        if (incoming != *pos)
-        {
-            CountedPtr old = *pos;
-            if (incoming) ++incoming->mnRefCount;
-            *pos = incoming;
-            if (old) old->Release();
-        }
+    typedef CPtr_423c40 T;
+    if (mEnd != mCapacity) {
+        const T* pValue = (const T*)value;
+        if ((pValue >= (T*)pos) && (pValue < (T*)mEnd))
+            ++pValue;
+        ::new ((void*)mEnd) T(*((T*)mEnd - 1));
+        cp_423c40::CopyBackward((T*)pos, (T*)mEnd - 1, (T*)mEnd);
+        *(T*)pos = *pValue;
         ++mEnd;
-    }
-    else
-    {
-        int count = (int)(mEnd - mBegin);
-        uint32_t newCount = count ? count * 2 : 1;
-        CountedPtr* newBuf = newCount ? (CountedPtr*)EASTL_Allocate(&mAllocator, newCount * 4, 4, 0) : 0;
-
-        CountedPtr* head = (CountedPtr*)memcpy(newBuf, mBegin, (char*)pos - (char*)mBegin);
-        CountedPtr* ins = head + (pos - mBegin);
-        if (ins)
-        {
-            *ins = *value;
-            if (*ins) ++(*ins)->mnRefCount;
-        }
-        CountedPtr* tail = (CountedPtr*)memcpy(ins + 1, pos, (char*)mEnd - (char*)pos);
-        CountedPtr* newEnd = tail + (mEnd - pos);
-
-        if (mBegin && ((uint32_t*)mBegin)[-1])
-            operator delete[](mBegin);
-        mBegin = newBuf;
-        mEnd = newEnd;
-        mCapacity = newBuf + newCount;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        T* const pNewData = nNewSize ? (T*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(T), 4, 0) : 0;
+        T* pNewEnd = cp_423c40::UninitCopyTrivial((T*)mBegin, (T*)pos, pNewData);
+        ::new ((void*)pNewEnd) T(*(const T*)value);
+        ++pNewEnd;
+        pNewEnd = cp_423c40::UninitCopyTrivial((T*)pos, (T*)mEnd, pNewEnd);
+        DoFree(mBegin, (uint32_t)(mCapacity - mBegin));
+        mBegin = (CountedPtr*)pNewData;
+        mEnd = (CountedPtr*)pNewEnd;
+        mCapacity = (CountedPtr*)(pNewData + nNewSize);
     }
 }
 
@@ -2084,13 +2115,13 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
 
             float bright = kOne;
             if (pBody->mType == 0) {
-                cSPVector3_s00c8_5a30 cameraPos;
+                Vector3 cameraPos;
                 if (SP_LivingUniverse_Context() == (void*)1) {
                     void* pApp = SP_App();
                     cViewer_s00c8_5a30* pViewer = (cViewer_s00c8_5a30*)SP_App_GetViewer(pApp);
                     pViewer->GetCameraLocationInfo(&cameraPos, 0, 0, 0);
                 } else {
-                    cSPVector3_s00c8_5a30* pPos = (cSPVector3_s00c8_5a30*)FUN_01021260();
+                    Vector3* pPos = (Vector3*)FUN_01021260();
                     cameraPos = *pPos;
                 }
                 float dx = cameraPos.x - pBody->mPosition.x;

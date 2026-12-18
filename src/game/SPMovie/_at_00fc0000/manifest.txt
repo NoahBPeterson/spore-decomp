@@ -14,3 +14,4 @@
 ../src/game/SPMovie/_at_00fc0000.cpp  ?FUN_00fcf130@@YAHPAUBitState@@H@Z  00fcf130  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/_at_00fc0000.cpp  ?FUN_00fcf1b0@@YAXPAUDcBlock@@HPAFPAUDcNeighbour@@2@Z  00fcf1b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/_at_00fc0000.cpp  ?FUN_00fcfbb0@@YAXHH@Z  00fcfbb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/_at_00fc0000.cpp  ?FUN_00fcf770@@YAXHPAFH@Z  00fcf770  /O2 /MD /Gy /TP /Isrc/game/include

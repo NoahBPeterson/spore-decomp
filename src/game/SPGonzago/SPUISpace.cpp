@@ -58,6 +58,8 @@ using SP::cGameTimeManager;
 #include "SP/GonzagoSystems.h"
 using SP::cViewer;
 #include "SP/cObstacleManager.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef ObstacleMultimap::InsertResult InsertResult;
 void operator delete[](void*);  // 0x00f47380
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
@@ -836,7 +838,7 @@ struct cMission {
 };
 struct cMissionManager { void** GetMissionList(); };  // 0xfedd50
 struct cBannerSort { void* SortBanners(); };           // 0xb8de30
-struct cCivData { void** GetCities(void* a, void* b); };
+struct cCivData { void** GetCities(void* a, void* b); void** GetCities(); };
 struct cPlanet_s0106_a0a0 {
     void* GetName();  // 0x00c707e0 (cPlanet::GetName)
     void* FUN_00c71e30();
@@ -850,7 +852,7 @@ struct cEmpire {
 struct cEfxNode {
 virtual void e00();
 virtual void e04();
-virtual void e08();
+virtual void e08(int);
 virtual void e0c();
 virtual void e10();
 virtual void e14();
@@ -2055,13 +2057,21 @@ struct ToolSet_s0107_a510 {
     ToolIter_s0107_a510   end() { return ToolIter_s0107_a510(mpBucketArray + mnBucketCount); }
 };
 
-class cToolWidget {
-public:
+struct ToolWidgetBase {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
     virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
     virtual bool IsToolShown(cToolItem_s0107_a510* item);   // 0x38
 
+    uint8_t pad04[8];
+};
+struct ToolMessageHandler {
+    virtual bool HandleMessage(uint32_t id, void* message); // 0x0107a6b0
+};
+
+class cToolWidget : public ToolWidgetBase, public ToolMessageHandler {
+public:
+    virtual bool HandleMessage(uint32_t id, void* message);
     void FUN_0107a510();
     __declspec(noinline) void FUN_0107a5b0();
     void FUN_0107a6b0();
@@ -2070,7 +2080,7 @@ public:
     void FUN_0107a070(cToolItem_s0107_a510* item);       // add the tool's button
     void FUN_01077ce0(cToolItem_s0107_a510* item);       // remove the tool's button
 
-    uint8_t  pad004[0x90 - 4];                           // +0x004 .. +0x08f
+    uint8_t  pad010[0x90 - 0x10];                        // +0x010 .. +0x08f
     int32_t  mField90;                                   // +0x090
     uint8_t  pad094[0xe8 - 0x94];                        // +0x094 .. +0x0e7
     bool     mFlagE8;                                    // +0x0e8
@@ -2877,7 +2887,6 @@ struct T6a10 {
 // ---- items of slice s010691e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(push, 8)
 #pragma pack(pop)
-struct Vector3_s0106_91e0 { float x, y, z; Vector3_s0106_91e0() {} Vector3_s0106_91e0(float ax, float ay, float az) : x(ax), y(ay), z(az) {} };
 namespace Math {
 struct Rectangle {
     float x1, y1, x2, y2;
@@ -2894,7 +2903,7 @@ struct Matrix3f {
 struct EffectTransform {
     uint16_t mFlags;                            // +0x00
     uint16_t mnChangeCount;                     // +0x02
-    Vector3_s0106_91e0  mOffset;                           // +0x04
+    cSPVector3  mOffset;                           // +0x04
     uint32_t pad10;                             // +0x10
     float    mfScale;                           // +0x14
     Matrix3f mMatrix;                           // +0x18
@@ -3122,7 +3131,7 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-        virtual const Vector3_s0106_91e0& GetPosition();                        // +0x2c
+        virtual const cSPVector3& GetPosition();                        // +0x2c
     };
     uint32_t pad00[0x34 / 4];
     cCivList* mpCivList_34;                      // +0x34
@@ -3391,7 +3400,6 @@ struct Key_s0107_0290 {
     uint32_t a, b, c;
 };
 Key_s0107_0290 gNullKey;                                    // 0x016e224c
-struct Vec3_s0107_0290 { float x, y, z; };
 struct Matrix3_s0107_0290 {
     float m[9];
     Matrix3_s0107_0290() {}
@@ -3403,17 +3411,17 @@ struct Matrix3_s0107_0290 {
         m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
     }
 };
-extern const Vec3_s0107_0290 kSavedGamePos;                        // 0x016e2824
+extern const RwVector3 kSavedGamePos;                        // 0x016e2824
 extern const Matrix3_s0107_0290 kSavedGameRot;                     // 0x016e2800
 struct cSavedGameRec {
     uint16_t mFlags;                                    // +0x00
     uint16_t mCount;                                    // +0x02
-    Vec3_s0107_0290 mPos;                                          // +0x04
+    RwVector3 mPos;                                          // +0x04
     float mW;                                           // +0x10
     Matrix3_s0107_0290 mRot;                                       // +0x14
     // The matrix arrives by reference; retail copies it into a local temporary first (the class has
     // a user copy constructor) and then bit-copies that temporary into the record.
-    cSavedGameRec(const Vec3_s0107_0290& pos, const Matrix3_s0107_0290& rot)
+    cSavedGameRec(const RwVector3& pos, const Matrix3_s0107_0290& rot)
         : mFlags(0), mCount(0), mPos(pos), mW(kOne) { mRot = rot; }
 };
 struct cProperty {
@@ -3483,7 +3491,7 @@ struct cPlanet_s0107_0290 {
 };
 cPlanet_s0107_0290* GetPlayerHomePlanet();                         // 0x01021370
 struct cCivData_s0107_0290 {
-    Vec3_s0107_0290* GetCities();                                  // 0x005c65e0
+    RwVector3* GetCities();                                  // 0x005c65e0
 };
 struct cSPUISpace_s0107_0290 {
     char pad0[0x308];
@@ -4390,10 +4398,15 @@ struct Key_s0107_1a00 {                                           // 12-byte res
 extern Key_s0107_1a00 gNullKey_s0107_1a00;                                   // 0x016e224c
 extern "C" const Key_s0107_1a00 kSlotImages[9];                       // 0x015b93b4 (3 triples of window images)
 struct Elem;
+struct ElemPtrRange {
+    Elem** mpBegin;
+    Elem** mpEnd;
+};
 struct ElemVector {
     uint32_t mUnused;
     Elem** mpBegin;                                    // +4
     Elem** mpEnd;                                      // +8
+    ElemPtrRange& Range() { return *(ElemPtrRange*)&mpBegin; }
 };
 struct Sim {                                            // Sim sub-object at Elem+0x508
     char pad[0x20c];
@@ -4541,6 +4554,8 @@ struct Posse {                                         // cSPUIPosse (at cSPUISp
     char pad0[0xa4];
     PosseEntry* mpBegin;                               // +0xa4
     PosseEntry* mpEnd;                                 // +0xa8
+    struct Range { PosseEntry* mpBegin; PosseEntry* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+    Range& Items() { return *(Range*)&mpBegin; }
     Elem* FindItem(Elem* noun);                        // 0x00e24c90 (ret 4)
 };
 struct UfoItem {                                       // item returned by cSPUIPosse::FindItem
@@ -8350,11 +8365,11 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
 
     SP::cCityRuntime** pCities = (SP::cCityRuntime**)pCiv->GetCities();
     SP::cPlayerInventory* pInv = SP::GetUFOSimulator_s0106_91e0()->GetPlayerInventory();
-    Vector3_s0106_91e0 vPos(0.0f, 0.0f, 0.0f);
+    cSPVector3 vPos(0.0f, 0.0f, 0.0f);
     if (pInv->mFlag74c == 1) {
         if (pCiv == SP::GetSpaceGfx()->mSelectedID)
             return;
-        vPos = *(Vector3_s0106_91e0*)pActive->GetCities();
+        vPos = *(cSPVector3*)pActive->GetCities();
         SP::GetSpaceGfx()->mSelectedID = pCiv;
     } else {
         vPos = SP::GetUFOSimulator_s0106_91e0()->GetPlayerInventory()->mpCivList_34->GetPosition();
@@ -8368,7 +8383,7 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
         bAffordable = nCost <= nLimit;
     }
     if (!bAffordable)
-        vPos = Vector3_s0106_91e0(0.05f, 0.05f, 1.0f);
+        vPos = cSPVector3(0.05f, 0.05f, 1.0f);
 
     pSlot->Show(true);
 
@@ -8382,7 +8397,7 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
         pSlot2->Use(0);
 
     EffectTransform xform;
-    xform.mOffset = Vector3_s0106_91e0(SP::kFxOffsetX, SP::kFxOffsetY, SP::kFxOffsetZ);
+    xform.mOffset = cSPVector3(SP::kFxOffsetX, SP::kFxOffsetY, SP::kFxOffsetZ);
     xform.mFlags = 0;
     xform.mnChangeCount = 0;
     xform.mfScale = 1.0f;
@@ -8862,17 +8877,18 @@ void cSPUISpace_s0106_a0a0::FUN_0106ac90(void* civ)
     if (SP_GetUniverseContext() == 0) return;
     cEfxNode* node = 0;
     cEffectsMgr* mgr = (cEffectsMgr*)SP::EffectsManager();
-    if (node != 0) { node->e04(); node = 0; }
+    if (node != 0) { cEfxNode* t = node; node = 0; t->e04(); }
     u8 ok = mgr->m2c(0x3e2cc60, 0, &node);
     if (ok != 0) {
-        node->e08();
-        struct { u16 f0; u16 f2; u16 f4; float x, y, z; } args;
-        args.f0 = 0; args.f2 = 0; args.f4 = 0;
+        node->e08(0);
+        struct { u16 f0; u16 f2; float x, y, z, w; } args;
+        args.f0 = 0; args.f2 = 0;
         args.x = gEfxVec[0]; args.y = gEfxVec[1]; args.z = gEfxVec[2];
+        args.w = DAT_01485720;
         rw::math::fpu::Matrix33Template<float, 0> mat;
         mat.Assign(gEfxMatrixSrc);
         if (SP_GetUniverseContext() == 2) {
-            void** p = ((cCivData*)civ)->GetCities(0, 0);
+            void** p = ((cCivData*)civ)->GetCities();
             *(u32*)&args.x = (u32)p[0];
             *(u32*)&args.y = (u32)p[1];
             *(u32*)&args.z = (u32)p[2];
@@ -10930,11 +10946,13 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
 {
     if (mpPosse == 0)
         return;
-    ElemVector* v = GetNounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                                        (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
-                                                        0x18ebadc);
-    Elem** it = v->mpBegin;
-    Elem** end = v->mpEnd;
+    NounManager_s0107_1a00* nm = GetNounManager();
+    ElemVector* v = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                          (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
+                                          0x18ebadc);
+    ElemPtrRange& vec = v->Range();
+    Elem** it = vec.mpBegin;
+    Elem** end = vec.mpEnd;
     while (it != end) {
         Elem* noun = *it;
         if (noun->mType == 3) {
@@ -10946,7 +10964,7 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
     }
     TerrainEditor_s0107_1a00* te = GetNounManager()->GetCurrentTerrainSphere();
     int n = te->mField;
-    while ((int)(mpPosse->mpEnd - mpPosse->mpBegin) < n) {
+    while (mpPosse->Items().size() < n) {
         void* raw = FUN_009512d0(0x14c, 4, "UI/PosseItem", FUN_009512c0());
         void* item = raw != 0 ? ((PosseItemSpace*)raw)->Construct(0) : 0;
         VT1(void, mpPosse, 0xa4, item);
@@ -12109,21 +12127,24 @@ void SP::cSPUISpaceTrading::FUN_01077e20()
 }
 
 // @ 0x01077f10
-cScrollElem** __cdecl FUN_01077f10(cScrollElem** pOut, cScrollElem* first, cScrollElem* last, cScrollElem* value)
+// first/last are by-value iterator structs (they stay in their stack homes, as in retail)
+struct ScrollIt { cScrollElem* p; };
+cScrollElem** __cdecl FUN_01077f10(cScrollElem** pOut, ScrollIt first, ScrollIt last, cScrollElem* value)
 {
     *pOut = value;
-    while (first != last) {
+    while (first.p != last.p) {
         cScrollElem* d = *pOut;
         if (d != 0) {
-            void* p = first->mpObj;
+            cScrollElem* f = first.p;
+            void* p = f->mpObj;
             d->mpObj = p;
             if (p != 0)
                 ((Fn_v_p)VTSLOT(p, 4))(p);
-            d->mField4 = first->mField4;
-            d->mByte8 = first->mByte8;
+            d->mField4 = f->mField4;
+            d->mByte8 = f->mByte8;
         }
         ++(*pOut);
-        ++first;
+        ++first.p;
     }
     return pOut;
 }
@@ -12788,8 +12809,24 @@ void UISpace::SetSelection(uint value)
 }
 
 // @ 0x0107ab40
-void __cdecl FUN_0107ab40()
+bool SP::cToolWidget::HandleMessage(uint32_t id, void* message)
 {
+    bool handled = true;
+    cToolItem_s0107_a510* item = static_cast<cToolItem_s0107_a510*>(message);
+    switch (id) {
+    case 0x61dae5c:
+        if (IsToolShown(item))
+            FUN_0107a070(item);
+        break;
+    case 0x61dae65:
+        if (IsToolShown(item))
+            FUN_01077ce0(item);
+        break;
+    default:
+        handled = ToolMessageHandler::HandleMessage(id, message);
+        break;
+    }
+    return handled;
 }
 
 // @ 0x0107abb0

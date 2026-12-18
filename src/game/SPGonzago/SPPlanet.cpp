@@ -714,6 +714,8 @@ namespace SP { void* __cdecl FruitManager(void); }
 void* __cdecl FUN_00b3d3b0();          // returns the global singleton at 0x0167eb10
 void* __cdecl FUN_00401090();
 struct RbtLookup { void* Find(void* out, void* key); };
+struct RangePair_b034f0 { uint32 first; uint32 second; };
+struct RbtRange_b034f0 { RangePair_b034f0* equal_range(RangePair_b034f0* out, const uint32* key); }; // 0x00b02430
 struct Op {
     void* M18660();                    // 0x00b18660 SP::cGameData::cGameData
     void  M03d0();                     // 0x00ac03d0 SP::cInteractionTarget::cInteractionTarget
@@ -1022,6 +1024,7 @@ struct NodeBase {
 struct Payload {
     void*    mpTarget_00;            // +0x00
     uint32_t mRest_04[0x50 / 4 - 1]; // +0x04 .. +0x67
+    void Reset();                      // 0x00b00150
     void CopyFrom(const Payload* src); // 0x00b01cb0 (thiscall copy-ctor)
 };
 struct PoolElem {
@@ -1725,6 +1728,20 @@ struct EaMap {
     void* find(void* key);              // 0x00ba4e60  thiscall, ret 4
     void  find(void* out, void* key);   // 0x00c729b0  thiscall, ret 8
     void* insert(void* key);            // 0x00ba4520  thiscall, ret 4
+    // eastl vector_map-style find over 0xb0-byte records keyed by their first dword (equal_range shape)
+    inline int* LowerBound(const int& k);
+    int* End() { return (int*)end; }
+    int* FindRecord(const int& k) {
+        int* lower = LowerBound(k);
+        int* upper;
+        if (lower == End() || (unsigned)k < (unsigned)*lower)
+            upper = lower;
+        else
+            upper = (int*)((char*)lower + 0xb0);
+        if (lower != upper)
+            return lower;
+        return End();
+    }
 };
 struct EaVec { void* begin; void* end; void* cap; };  // eastl vector
 struct Key12 { unsigned k0, k1, k2; };
@@ -2357,8 +2374,14 @@ struct PoolNode {                       // carved in 0x20-byte units
     float     f18;                      // +0x18
     uint32    pad1c;                    // +0x1c
 };
+struct PoolIterator {
+    PoolElem* mpNode;
+    PoolIterator(PoolElem* node) : mpNode(node) {}
+};
 struct PoolOwner {
-    uint32    pad00[6];
+    PoolElem* begin;
+    NodeBase  anchor;
+    uint32    size;
     PoolNode* freeList;                 // +0x18
     uint32    pad1c;
     void*     mPoolBegin;               // +0x20
@@ -2369,7 +2392,8 @@ struct PoolOwner {
     PoolNode* AllocNodeTiny(const uint32* src); // 0x00b03880
 
     void release_node_chain(void* node);        // 0x00b04350
-    void erase_tree_node(void** out, void* node);// 0x00b043b0
+    PoolIterator Erase(PoolIterator position); // 0x00b043b0
+    __forceinline void erase_tree_node(void** out, void* node) { *out = Erase(static_cast<PoolElem*>(node)).mpNode; }
     void* rbcontainer_copy(void* src);          // 0x00b04520
 };
 struct RedBlackTree {
@@ -4196,23 +4220,21 @@ void cStateObject::SetState(int32_t nState, bool bForce)
         return;
     switch (nState) {
     case 0:
-        mnState = nState;
         mbFlagA4 = 1;
         mbFlagA3 = 1;
         break;
+    case 1:
+        break;
     case 2:
-        mnState = nState;
         mField168 = 0;
         break;
     case 3:
-        mnState = nState;
         mbFlagA5 = 1;
         break;
     case 4:
         mbFlagA4 = 0;
         mbFlagA3 = 0;
         mSub.SetData(gStateData);
-        mnState = nState;
         break;
     case 5:
     case 6:
@@ -4221,11 +4243,11 @@ void cStateObject::SetState(int32_t nState, bool bForce)
             mpObject108 = 0;
             pObject->Release();
         }
-        // fall through
-    case 1:
-        mnState = nState;
         break;
+    default:
+        return;
     }
+    mnState = nState;
 }
 
 // @ 0x00b00150
@@ -4441,36 +4463,29 @@ void InsertionSortByDistance_Positioned(cPositionedObject** pFirst, cPositionedO
         *pSlot = pValue;
     }}
 
+void InsertionSortByDistance_Positioned_FromRange(cPositionedObject** pFirst, cPositionedObject** pLast, const Vec3* pReference); // 0x00b008f0, the old view for the callers
+// orders objects by their squared distance from a reference point held by pointer
+struct NearerTo_b008f0 {
+    const Vec3* mpP;
+    bool operator()(const cPositionedObject* a, const cPositionedObject* b) const
+    {
+        const float ay = mpP->mY - a->mY, ax = mpP->mX - a->mX, az = mpP->mZ - a->mZ;
+        const float bx = mpP->mX - b->mX, by = mpP->mY - b->mY, bz = mpP->mZ - b->mZ;
+        return az * az + (ax * ax + ay * ay) < bx * bx + by * by + bz * bz;
+    }
+};
 // @ 0x00b008f0
-void InsertionSortByDistance_Positioned_FromRange(cPositionedObject** pFirst, cPositionedObject** pLast, const Vec3* pReference)
+void InsertionSortSimple_b008f0(cPositionedObject** first, cPositionedObject** last, NearerTo_b008f0 compare)
 {
-    if (pFirst == pLast)
-        return;
-
-    float refX = pReference->mX;
-    float refY = pReference->mY;
-    float refZ = pReference->mZ;
-    do {
-        cPositionedObject* pValue = *pFirst;
-        float dx1 = refX - pValue->mX;
-        float dy1 = refY - pValue->mY;
-        float dz1 = refZ - pValue->mZ;
-        cPositionedObject** pSlot = pFirst;
-        cPositionedObject** pWrite = pFirst;
-        for (;;) {
-            --pSlot;
-            cPositionedObject* pPrev = *pSlot;
-            float dx2 = refX - pPrev->mX;
-            float dy2 = refY - pPrev->mY;
-            float dz2 = refZ - pPrev->mZ;
-            if (dx2 * dx2 + dy2 * dy2 + dz2 * dz2 <= dx1 * dx1 + dy1 * dy1 + dz1 * dz1)
-                break;
-            *pWrite = pPrev;
-            --pWrite;
-        }
-        ++pFirst;
-        *pWrite = pValue;
-    } while (pFirst != pLast);
+    // eastl::insertion_sort_simple (unguarded)
+    for (cPositionedObject** current = first; current != last; ++current) {
+        cPositionedObject** end = current;
+        cPositionedObject** prev = current;
+        cPositionedObject* const temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
 }
 
 // @ 0x00b009b0
@@ -4693,26 +4708,27 @@ void FUN_00b01690(void** arr, int root, int hole, const f32* key, f32 kx, f32 ky
     arr[hole] = (void*)key;
 }
 
+extern "C" char g_13ec458, g_145c678, g_145c668;   // vtables (base RefCount, cTreeData primary and secondary)
 // @ 0x00b01770
 Simulator_cTreeData::Simulator_cTreeData()
 {
-    this->vtbl8 = (void*)0x013ec458;
+    *(void* volatile*)&this->vtbl8 = &g_13ec458;
     this->f08 = 0;
-    this->vtbl = (void*)0x0145c678;
-    this->vtbl8 = (void*)0x0145c668;
-    this->f0e = 0;
+    *(void* volatile*)&this->vtbl = &g_145c678;
+    *(void* volatile*)&this->vtbl8 = &g_145c668;
     this->f0c = 0;
+    this->f0e = 0;
     this->f10 = g_167af5c.x;
     this->f14 = g_167af5c.y;
     this->f18 = g_167af5c.z;
     this->f1c = 1.0f;
-    M3(&this->m20[0])->Assign((const void*)0x0167b554);
+    M3(&this->m20[0])->Assign(&g_167b554);
     this->f48 = 0;
     this->f4c = 0;
     this->f50 = 0;
-    this->f54 = 0;
-    this->f58 = 0x6d60a1cc;
-    this->f5c = 0;
+    *(volatile u32*)&this->f54 = 0;
+    *(volatile u32*)&this->f58 = 0x6d60a1cc;
+    *(volatile u32*)&this->f5c = 0;
     this->f60 = 0;
     this->f64 = 0;
     this->f68 = 0;
@@ -5352,37 +5368,43 @@ void __cdecl FUN_00b02830(void** first, void* last, int n, int holeIndex, void* 
     FUN_00b014f0(first, last, holeIndex, top, pos);
 }
 
+// the distance comparator: a Vector3 (memberwise copy ctor) and a squared-distance less-than
+struct Vec3_00b02930 {
+    float x, y, z;
+    Vec3_00b02930(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_00b02930(const Vec3_00b02930& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_00b02930 operator-(const Vec3_00b02930& v) const { return Vec3_00b02930(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct Node_00b02930 {
+    char mPad[0x10];
+    Vec3_00b02930 mPos;        // +0x10
+    const Vec3_00b02930& GetPosition() const { return mPos; }
+};
+struct DistCmp_00b02930 {
+    Vec3_00b02930 mPos;
+    bool operator()(const Node_00b02930* a, const Node_00b02930* b) const
+        { return (mPos - a->GetPosition()).SquaredLength() < (mPos - b->GetPosition()).SquaredLength(); }
+};
+void __cdecl PromoteHeap_00b02930(Node_00b02930** first, int topPosition, int position, Node_00b02930* value, DistCmp_00b02930 compare); // 0x00b015c0
 // @ 0x00b02930
-void __cdecl FUN_00b02930(void** first, void* last, int n, int holeIndex, void* top, float px, float py, float pz)
+void __cdecl FUN_00b02930(Node_00b02930** first, int topPosition, int heapSize, int position, Node_00b02930* value, DistCmp_00b02930 compare)
 {
-    int child = holeIndex * 2 + 2;
-    if (child < n) {
-        for (;;) {
-            HeapNodeSmall* left  = (HeapNodeSmall*)first[child];
-            HeapNodeSmall* right = (HeapNodeSmall*)first[child - 1];
-            float dly = py - left->y;
-            float dlx = px - left->x;
-            float dlz = pz - left->z;
-            float drx = px - right->x;
-            float dry = py - right->y;
-            float drz = pz - right->z;
-            float dl = dlz * dlz + dlx * dlx + dly * dly;
-            float dr = drz * drz + dry * dry + drx * drx;
-            if (dl < dr)
-                --child;
-            first[holeIndex] = first[child];
-            holeIndex = child;
-            child = child * 2 + 2;
-            if (child >= n)
-                break;
-        }
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == n) {
-        first[holeIndex] = first[child - 1];
-        holeIndex = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00b015c0(first, last, holeIndex, top, px, py, pz);
+    PromoteHeap_00b02930(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00b02a40
 void __cdecl FUN_00b02a40(void** first, void* last, int n, int holeIndex, void* top, float px, float py, float pz)
@@ -5699,25 +5721,26 @@ void cFruitGroup::FillSlots(cFruitGroup* group)
     }
 }
 
+static inline uint32 RangeDistance_b034f0(uint32 first, uint32 last)
+{
+    uint32 n = 0;
+    while (first != last) {
+        first = (uint32)FUN_00921580((void*)first);
+        ++n;
+    }
+    return n;
+}
 // @ 0x00b034f0
 uint8 __stdcall FUN_00b034f0(uint32* out, uint32 key0, uint32 key1, uint32 count, void* owner)
 {
-    uint32 pair[2];
-    ((RbtLookup*)owner)->Find(pair, &key0);
-    uint32 it = pair[0];
-    uint32 end = pair[1];
-    out[0] = it;
-    out[1] = end;
-    uint32 n = 0;
-    if (it != end) {
-        do {
-            it = (uint32)FUN_00921580((void*)it);
-            ++n;
-        } while (it != end);
-        if (n != 0 && n == count)
-            return 1;
-    }
-    return 0;
+    bool result = false;
+    RangePair_b034f0 tmp;
+    RangePair_b034f0& range = *(RangePair_b034f0*)out;
+    range = *((RbtRange_b034f0*)owner)->equal_range(&tmp, &key0);
+    const uint32 n = RangeDistance_b034f0(range.first, range.second);
+    if (n > 0 && n == count)
+        result = true;
+    return result;
 }
 
 // @ 0x00b03550
@@ -6142,20 +6165,21 @@ void PoolOwner::release_node_chain(void* node)
     }
 }
 
-// @ 0x00b043b0
-void PoolOwner::erase_tree_node(void** out, void* node)
+// @ 0x00b043b0 ?Erase@PoolOwner@@QAE?AUPoolIterator@@U2@@Z
+PoolIterator PoolOwner::Erase(PoolIterator position)
 {
-    --*(int*)((char*)this + 0x14);
-    void* next = FUN_00921580(node);
-    FUN_00921880(node, (char*)this + 4);
-    if (node >= *(void**)((char*)this + 0x20) && node < *(void**)((char*)this + 0x24)) {
-        *(void**)node = *(void**)((char*)this + 0x18);
-        *(void**)((char*)this + 0x18) = node;
-        *out = next;
-        return;
+    --size;
+    PoolElem* node = position.mpNode;
+    position.mpNode = static_cast<PoolElem*>(FUN_00921580(node));
+    FUN_00921880(node, &anchor);
+    node->mPayload_18.Reset();
+    if (node >= mPoolBegin && node < mPoolEnd) {
+        node->mpLink0_00 = reinterpret_cast<PoolElem*>(freeList);
+        freeList = reinterpret_cast<PoolNode*>(node);
+    } else {
+        operator delete[](node);
     }
-    operator delete[](node);
-    *out = next;
+    return position;
 }
 
 // 0x00b04420: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b04420/s00b04420.cpp
@@ -8967,14 +8991,36 @@ void SP::cVisiblePlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator
     StrAppendSprintf(str, "\nVisiblePlanet");
 }
 
+// eastl lower_bound over the 0xb0-byte scanned-planet records (0x00c72540, matched in _at_00c71bf0.cpp).
+// Its body is visible here so cl knows it writes no memory: FUN_00c72d70 then keeps the end pointer
+// it read before the call.
+__declspec(noinline) void* FUN_00c72540(void* first, void* last, void* pKey, int)
+{
+    char* begin = (char*)first;
+    int n = (int)((char*)last - begin) / 0xb0;
+    if (n > 0) {
+        const uint32_t value = *(uint32_t*)pKey;
+        do {
+            int half = n >> 1;
+            char* mid = begin + (size_t)half * 0xb0;
+            if (*(uint32_t*)mid < value) {
+                begin = mid + 0xb0;
+                n = n - half - 1;
+            } else {
+                n = half;
+            }
+        } while (n > 0);
+    }
+    return begin;
+}
+
+inline int* EaMap::LowerBound(const int& k) { return (int*)FUN_00c72540(begin, end, (void*)&k, mCmp14); }
+
 // @ 0x00c72d70
 bool PlanetCls::FUN_00c72d70(int key)
 {
-    int* end = (int*)mScanned.end;
-    int* r = (int*)FUN_00c72540(mScanned.begin, end, &key, mScanned.mCmp14);
-    if (r == end || (unsigned)key < (unsigned)*r || r == (int*)((char*)r + 0xb0))
-        r = end;
-    if (r != end)
+    int* r = mScanned.FindRecord(key);
+    if (r != mScanned.End())
         return *(char*)((char*)r + 0xaa) != 0;
     return false;
 }
@@ -9759,14 +9805,12 @@ bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pO
 
 // @ 0x00c70260
 bool SimCivObject_AnyCityHasBuildings(SimCivObject_c7* self) {
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    if (n <= 0) return false;
+    int n = (int)(self->mpCivEnd_160 - self->mpCivBegin_15c);
     for (int i = 0; i < n; ++i) {
         WorldObject_c7* pObj = (WorldObject_c7*)self->GetSubObject(i);
-        char* begin = (char*)pObj->mpVec3c_3c;
-        int m = (int)((char*)pObj->mpVec3c_40 - begin) >> 2;
+        int m = (int)(pObj->mpVec3c_40 - pObj->mpVec3c_3c);
         for (int j = 0; j < m; ++j) {
-            CityData_c7* pCity = *(CityData_c7**)(begin + j * 4);
+            CityData_c7* pCity = (CityData_c7*)pObj->mpVec3c_3c[j];
             if (pCity->GetValue() >= 1.0f) return true;
         }
     }
@@ -9775,14 +9819,15 @@ bool SimCivObject_AnyCityHasBuildings(SimCivObject_c7* self) {
 
 // @ 0x00c702f0
 int SimCivObject_CountBuildings(SimCivObject_c7* self) {
+    struct PtrVec { CityData_c7** b; CityData_c7** e; CityData_c7*& operator[](int k) { return b[k]; } };
     int total = 0;
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void** pVec = (void**)(void*)self->mpCivBegin_15c[i]->GetCities();
-        void** pBegin = (void**)pVec[0];
-        int m = (int)((char*)pVec[1] - (char*)pBegin) >> 2;
+    int i = 0;
+    int n = (int)(self->mpCivEnd_160 - self->mpCivBegin_15c);
+    for (; i < n; ++i) {
+        PtrVec& v = *(PtrVec*)self->mpCivBegin_15c[i]->GetCities();
+        int m = (int)(v.e - v.b);
         for (int j = 0; j < m; ++j)
-            total += ((CityData_c7*)pBegin[j])->GetNumBuildings();
+            total += v[j]->GetNumBuildings();
     }
     return total;
 }

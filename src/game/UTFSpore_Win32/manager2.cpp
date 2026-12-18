@@ -313,6 +313,16 @@ struct MsgListNode : public ListNode {
 };
 typedef char sizeof_check_MsgListNode[(sizeof(MsgListNode) == 0x24) ? 1 : -1];
 
+struct FalseTag_95a870 {};
+struct MsgIter_95a870 {   // eastl::ListIterator<WindowMsg>: user ctors, so built in place on the stack
+    ListNode* mpNode;
+    MsgIter_95a870() {}
+    explicit MsgIter_95a870(ListNode* p) : mpNode(p) {}
+    MsgIter_95a870(const MsgIter_95a870& x) : mpNode(x.mpNode) {}
+    WindowMsg& operator*() const;
+    MsgIter_95a870& operator++() { mpNode = mpNode->mpNext; return *this; }
+    MsgIter_95a870 operator++(int) { MsgIter_95a870 t(*this); mpNode = mpNode->mpNext; return t; }
+};
 struct MsgList {
     ListNode mAnchor;                               // +0x00
     EA::Allocator::ICoreAllocator* mAlloc;          // +0x08
@@ -335,6 +345,8 @@ struct MsgList {
 
     ListIter __thiscall EraseRange(ListIter first, ListIter last);                              // 0x00958ca0
     void __thiscall InsertRange(ListNode* where, ListIter first, ListIter last, int tag);       // 0x009595e0
+    MsgIter_95a870 __thiscall EraseRange(MsgIter_95a870 first, MsgIter_95a870 last);           // 0x00958ca0 (eastl iterators)
+    void __thiscall InsertRange(ListNode* where, ListIter first, ListIter last, FalseTag_95a870 tag); // 0x009595e0 (eastl false_type tag)
     MsgList* __thiscall AssignFrom(MsgList* src);                                               // 0x0095a870
     void __thiscall Swap(MsgList& other);                                                       // 0x0095afd0
 };
@@ -1710,15 +1722,14 @@ void RetailWindowMgr::SetCaptureTarget(int idx, IWindowIface* winIface)
             SendMsgFull(0, prevCapture, &ev, false, false);
         }
         if (ctx->mpCaptureTarget == 0) {
-            if (win == 0) {
-                SetFocusSlot(idx, ctx->mpHiddenFocus);
-            } else {
+            if (win != 0) {
                 SetFocusSlot(idx, win);
                 if (ctx->mpCaptureTarget == 0 && ctx->mpFocus == win) {
                     ctx->mpCaptureTarget = win;
                     SendMsgFull(0, win, &ev, false, false);
-                    return;
                 }
+            } else {
+                SetFocusSlot(idx, ctx->mpHiddenFocus);
             }
         }
     }
@@ -2083,24 +2094,28 @@ void ModalWindowList::InsertFront(const ModalWindowPair* value)
     first->mpPrev = node;
 }
 
+struct MsgListNode;
+inline WindowMsg& MsgIter_95a870::operator*() const { return static_cast<MsgListNode*>(mpNode)->mMsg; }
 // @ 0x0095a870
 MsgList* MsgList::AssignFrom(MsgList* src)
 {
-    if (this == src) return this;
-    ListNode* d = mAnchor.mpNext;
-    ListNode* s = src->mAnchor.mpNext;
-    for (;;) {
-        if (d == &mAnchor) break;
-        if (s == &src->mAnchor) {
-            EraseRange(MakeIter(d), MakeIter(&mAnchor));
-            return this;
+    if (this != src) {
+        MsgIter_95a870 itDest(mAnchor.mpNext);
+        MsgIter_95a870 const itDestEnd(&mAnchor);
+        MsgIter_95a870 itSrc(src->mAnchor.mpNext);
+        MsgIter_95a870 const itSrcEnd(&src->mAnchor);
+        while ((itDest.mpNode != itDestEnd.mpNode) && (itSrc.mpNode != itSrcEnd.mpNode)) {
+            *itDest = *itSrc;
+            ++itDest;
+            ++itSrc;
         }
-        static_cast<MsgListNode*>(d)->mMsg = static_cast<MsgListNode*>(s)->mMsg;
-        d = d->mpNext;
-        s = s->mpNext;
+        if (itSrc.mpNode == itSrcEnd.mpNode)
+            EraseRange(itDest, itDestEnd);
+        else {
+            FalseTag_95a870 tag;
+            InsertRange(itDestEnd.mpNode, MakeIter(itSrc.mpNode), MakeIter(itSrcEnd.mpNode), tag);
+        }
     }
-    if (s != &src->mAnchor)
-        InsertRange(&mAnchor, MakeIter(s), MakeIter(&src->mAnchor), 0);
     return this;
 }
 

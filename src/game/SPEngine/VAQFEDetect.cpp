@@ -45,7 +45,7 @@ bool IsVistaKB940105Required()
         memset(&ms, 0, sizeof(ms));
         ms.dwLength = sizeof(ms);
         GlobalMemoryStatusEx(&ms);
-        if ((u32)(ms.ullTotalVirtual >> 32) == 0 && (u32)ms.ullTotalVirtual < 0xfffe0000) {
+        if (!((u32)(ms.ullTotalVirtual >> 32) > 0) && (u32)ms.ullTotalVirtual < 0xfffe0000) {
             wchar_t path[260];
             GetSystemDirectoryW(path, 0x208);
             wcscat(path, L"\\drivers\\");

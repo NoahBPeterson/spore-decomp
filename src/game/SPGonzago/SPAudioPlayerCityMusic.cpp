@@ -1786,34 +1786,43 @@ void cList::FUN_00eadee0(int* begin, int* end, int dummy)
     FUN_00eada50(&mHead_00, begin, end, tag);
 }
 
+// eastl's pointer helpers for a trivially copyable float, as this vector inlines them.
+static __forceinline float* FloatUninitCopy_eadf40(const float* first, const float* last, float* dest)
+{
+    return (float*)((char*)memcpy_(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first) * sizeof(float));
+}
+static __forceinline float* FloatCopyBackward_eadf40(const float* first, const float* last, float* resultEnd)
+{
+    return (float*)memmove_imp(resultEnd - (last - first), first, (unsigned)((char*)last - (char*)first));
+}
+static __forceinline float* FloatAllocate_eadf40(unsigned) { return 0; }   // this allocator hands back nothing
+
 // @ 0x00eadf40
-void cFloatVec::FUN_00eadf40(float* pos, float* value)
+// eastl::vector<float>::DoInsertValue(position, value).
+void cFloatVec::FUN_00eadf40(float* position, float* value)
 {
     if (mpEnd_04 != mpCap_08) {
-        float* src = value;
-        if (pos <= value && value < mpEnd_04) src = value + 1;
-        if (mpEnd_04 != 0)
-            *mpEnd_04 = *(mpEnd_04 - 1);
-        int sz = (int)((char*)(mpEnd_04 - 1) - (char*)pos);
-        memmove_imp((char*)mpEnd_04 + ((sz >> 2) * -4), pos, (unsigned)sz);
-        *pos = *src;
-        mpEnd_04 += 1;
-        return;
+        const float* pValue = value;
+        if ((pValue >= position) && (pValue < mpEnd_04))
+            ++pValue;
+        float* const pEnd = mpEnd_04;
+        if (pEnd)
+            *pEnd = *(pEnd - 1);
+        FloatCopyBackward_eadf40(position, mpEnd_04 - 1, mpEnd_04);
+        *position = *pValue;
+        ++mpEnd_04;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd_04 - mpBegin_00);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        float* const pNewData = FloatAllocate_eadf40(nNewSize);
+        float* pNewEnd = FloatUninitCopy_eadf40(mpBegin_00, position, pNewData);
+        if (pNewEnd)
+            *pNewEnd = *value;
+        pNewEnd = FloatUninitCopy_eadf40(position, mpEnd_04, ++pNewEnd);
+        mpBegin_00 = pNewData;
+        mpEnd_04 = pNewEnd;
+        mpCap_08 = pNewData + nNewSize;
     }
-    float* begin = mpBegin_00;
-    float* oldEnd = mpEnd_04;
-    int n = (int)(oldEnd - begin);
-    int newCap = n * 2;
-    if (n == 0) newCap = 1;
-    int off = (int)((char*)value - (char*)begin);
-    float* slot = (float*)((char*)memcpy_(0, begin, (unsigned)off) + ((off >> 2) * 4));
-    if (slot)
-        *slot = *value;
-    int tail = (int)((char*)oldEnd - (char*)value);
-    void* r = memcpy_(slot + 1, value, (unsigned)tail);
-    mpBegin_00 = 0;
-    mpEnd_04 = (float*)((char*)r + ((tail >> 2) * 4));
-    mpCap_08 = (float*)(newCap * 4);
 }
 
 // @ 0x00eae010
@@ -1960,33 +1969,58 @@ int* FUN_00eae540(int* v, int* other)
     return v;
 }
 
+// The float vector 0x00eae8a0 fills: eastl::vector<float> whose allocator hands back no memory
+// (its allocate is inlined to 0), so reserve() moves the data to address 0.
+struct ReadFloatVec_eae8a0 {
+    float* mpBegin;      // +0x00
+    float* mpEnd;        // +0x04
+    float* mpCapacity;   // +0x08
+    static float* DoAllocate(unsigned int) { return 0; }
+    float* erase(float* first, float* last)
+    {
+        FUN_11e0744_memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void reserve(unsigned int n)
+    {
+        if (n > (unsigned int)(mpCapacity - mpBegin)) {
+            float* const pNewData = DoAllocate(n);
+            memcpy(pNewData, mpBegin, (unsigned int)((char*)mpEnd - (char*)mpBegin));
+            const int nPrevSize = (int)(mpEnd - mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewData + nPrevSize;
+            mpCapacity = pNewData + n;
+        }
+    }
+    void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            ((cFloatVec*)this)->FUN_00eadf40(mpEnd, (float*)&value);
+        }
+    }
+};
+
 // @ 0x00eae8a0
 void FUN_00eae8a0(IReader* reader, int* v)
 {
-    int* begin = (int*)v[0];
-    int* end = (int*)v[1];
-    FUN_11e0744_memcpy(begin, end, 0);
-    end -= end - begin;
-    v[1] = (int)end;
-    int count = 0;
-    IStream* s = reader->v20()->s18();
-    EA::IO::ReadInt32((EA::IO::IStream*)s, &count, 1, 0);
-    unsigned n = (unsigned)count;
-    if ((unsigned)(v[2] - v[0]) >> 2 < n) {
-        FUN_11e0744_memcpy((void*)0, (void*)v[0], (unsigned)(v[1] - v[0]));
-        int old = v[0];
-        v[0] = 0;
-        v[1] = ((v[1] - ((int)v[0] - (int)v[0])) >> 2) * 4;
-        v[2] = (int)n * 4;
-    }
-    for (unsigned i = 0; i < n; ++i) {
-        IStream* s2 = reader->v20()->s18();
-        int val = 0;
-        EA::IO::ReadInt32((EA::IO::IStream*)s2, &val, 1, 0);
-        if ((int*)v[1] < (int*)v[2])
-            *(int*)v[1] = val, v[1] += 4;
-        else
-            ((cFloatVec*)v)->FUN_00eadf40((float*)v[1], (float*)&val);
+    ReadFloatVec_eae8a0* const list = (ReadFloatVec_eae8a0*)v;
+    list->clear();
+    unsigned int count = 0;
+    unsigned int i = 0;
+    IStream* const s = reader->v20()->s18();
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&count, 1, 0);
+    list->reserve(count);
+    for (; i < count; ++i) {
+        float value;
+        IStream* const s2 = reader->v20()->s18();
+        EA::IO::ReadInt32((EA::IO::IStream*)s2, (int*)&value, 1, 0);
+        list->push_back(value);
     }
     reader->v1c();
 }
@@ -2015,23 +2049,47 @@ void FUN_00eae9b0(IReader* reader, int* v)
     reader->v1c();
 }
 
+// The float vector 0x00eaea80 fills, with eastl's clear() and push_back() inlined; reserve and the
+// grow-at-end insert are its out-of-line members (0x00eade60, 0x00eae430).
+extern "C" void* __cdecl memcpy_thunk_eaea80(void*, const void*, unsigned int);  // 0x011e0744
+struct cFloatVecRd_eaea80 {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    void reserve(unsigned n);                                   // 0x00eade60
+    void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00eae430
+    __forceinline float* erase(float* first, float* last)
+    {
+        memcpy_thunk_eaea80(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValueEnd(mpEnd, &value);
+        }
+    }
+};
+
 // @ 0x00eaea80
-void FUN_00eaea80(IReader* reader, int* v)
+void FUN_00eaea80(IReader* reader, int* pv)
 {
-    FUN_11e0744_memcpy((void*)v[0], (void*)v[1], 0);
-    v[1] += -((int)(v[1] - v[0]) >> 2) * 4;
-    int count = 0;
-    IStream* s = reader->v20()->s18();
-    EA::IO::ReadInt32((EA::IO::IStream*)s, &count, 1, 0);
-    ((cIntVec*)v)->FUN_00eade60(count);
-    for (unsigned i = 0; i < (unsigned)count; ++i) {
-        IStream* s2 = reader->v20()->s18();
-        float val = 0.0f;
+    cFloatVecRd_eaea80* const v = (cFloatVecRd_eaea80*)pv;
+    v->clear();
+    unsigned count = 0;
+    IStream* const s = reader->v20()->s18();
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&count, 1, 0);
+    v->reserve(count);
+    for (unsigned i = 0; i < count; ++i) {
+        IStream* const s2 = reader->v20()->s18();
+        float val;
         EA::IO::ReadInt32((EA::IO::IStream*)s2, (int*)&val, 1, 0);
-        if ((float*)v[1] < (float*)v[2])
-            *(float*)v[1] = val, v[1] += 4;
-        else
-            ((cIntVec*)v)->FUN_00eae430((int*)v[1], (int*)&val);
+        v->push_back(val);
     }
     reader->v1c();
 }

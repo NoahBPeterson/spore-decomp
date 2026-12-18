@@ -9,6 +9,7 @@
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
 #include <math.h>
+#include "cSPVector3.h"
 #ifndef SP_EDITOR_MANIP_SCAFFOLD_H
 #endif  // SP_EDITOR_MANIP_SCAFFOLD_H
 
@@ -26,13 +27,6 @@ class Vector3Template_s005b_4170 {
 }
 }
 }
-struct cSPVector3_s005b_4170 : public rw::math::fpu::Vector3Template_s005b_4170<float, 0> {
-  typedef rw::math::fpu::Vector3Template_s005b_4170<float, 0> base;
-  cSPVector3_s005b_4170() {}
-  cSPVector3_s005b_4170(float ax, float ay, float az) : base(ax, ay, az) {}
-  cSPVector3_s005b_4170(const base& v) { x = v.x; y = v.y; z = v.z; }
-  cSPVector3_s005b_4170& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
 namespace EA {
 namespace COM {
 class IUnknown32_s005b_4170 {
@@ -219,7 +213,7 @@ class PlanarInter : public BaseManip, public EA::RefCountVTemplate_s005b_4170<in
   RefA* m1c;   // +0x1c
   void* m20;   // +0x20
   PileList mPile;  // +0x24 (eastl sp_vector<AutoRefCount<cSPEditorBlock> >)
-  cSPVector3_s005b_4170 mV;  // +0x38
+  cSPVector3 mV;  // +0x38
   bool m44;       // +0x44
   bool m45;       // +0x45
   bool m46;       // +0x46 originally-used-symmetry

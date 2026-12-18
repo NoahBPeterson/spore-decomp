@@ -9,6 +9,7 @@
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+#include "cSPVector3.h"
 struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
     Handle* Assign(Handle const*);  // 0x00424f70
 };
@@ -47,15 +48,10 @@ struct RefCnt
     virtual void Release();
 };
 struct Mat4 { float m[16]; };
-struct Vec3Row_s0073_3230 {
-    float x, y, z;
-    Vec3Row_s0073_3230() {}
-    Vec3Row_s0073_3230(const Vec3Row_s0073_3230& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Mat3_s0073_3230 {
-    Vec3Row_s0073_3230 r[3];
+    cSPVector3 r[3];
     Mat3_s0073_3230() {}
-    Mat3_s0073_3230(const Mat3_s0073_3230& m) { r[0] = Vec3Row_s0073_3230(m.r[0]); r[1] = Vec3Row_s0073_3230(m.r[1]); r[2] = Vec3Row_s0073_3230(m.r[2]); }
+    Mat3_s0073_3230(const Mat3_s0073_3230& m) { r[0] = cSPVector3(m.r[0]); r[1] = cSPVector3(m.r[1]); r[2] = cSPVector3(m.r[2]); }
 };
 struct ContV;
 struct EltArrayRet_s0073_2410
@@ -223,7 +219,6 @@ void  FUN_00734380(int, int, float);
 int*  FUN_00733760(int);
 EltArray_s0073_4380* FUN_00732ff0(void*);
 void  FUN_00424f70(void*);
-void* FUN_00758630(uint32_t, int, int);
 void  FUN_00733920(void*, void*);
 struct Vec3Vec { int m[5];
     int Emplace(int param_2, int* param_3);
@@ -658,33 +653,38 @@ EltArrayRet_s0073_2410 ContV::Make16()
     return EltArrayRet_s0073_2410((iVar2 - iVar1) >> 4, (uint8_t*)iVar1, 0x10, 0x10, this);
 }
 
-// @ 0x00733140
-void FUN_00733140(int* param_1, float* param_2, float* param_3, float* param_4)
-{
-    *param_1 = (int)param_4;
-    if (param_2 != param_3)
-    {
-        do
-        {
-            if (param_4 != 0)
-            {
-                param_4[0] = param_2[0];
-                param_4[1] = param_2[1];
-                param_4[2] = param_2[2];
-                param_4[3] = param_2[3];
-                param_4[4] = param_2[4];
-                param_4[5] = param_2[5];
-                param_4[6] = param_2[6];
-                param_4[7] = param_2[7];
-                param_4[8] = param_2[8];
-            }
-            param_2 += 9;
-            param_4 += 9;
-        } while (param_2 != param_3);
-        *param_1 = (int)param_4;
-    }
-}
+// 0x24-byte element: three float triples, each assigned from a by-value temporary.
+struct V3 {
+    float x, y, z;
+    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3() {}
+    V3 Get() const { return V3(x, y, z); }
+};
+struct E9 {
+    V3 a, b, c;
+    E9(const E9& o) { a = o.a.Get(); b = o.b.Get(); c = o.c.Get(); }
+};
+inline void* operator new(unsigned int, E9* p) { return p; }
 
+// eastl::generic_iterator<E9*> (by value; returned through a hidden pointer)
+struct E9Iter {
+    E9* mIterator;
+    explicit E9Iter(E9* p) : mIterator(p) {}
+    E9Iter(const E9Iter& x) : mIterator(x.mIterator) {}
+    E9& operator*() const { return *mIterator; }
+    E9Iter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const E9Iter& a, const E9Iter& b) { return a.mIterator != b.mIterator; }
+struct E9NotTrivialTag {};
+
+// @ 0x00733140
+E9Iter FUN_00733140(E9Iter first, E9Iter last, E9Iter dest, E9NotTrivialTag)
+{
+    E9Iter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) E9(*first);
+    return currentDest;
+}
 // @ 0x00733230
 float* FUN_00733230(float* param_1, unsigned int param_2, float* param_3)
 {
@@ -1058,40 +1058,48 @@ int Vec3Vec::Emplace(int param_2, int* param_3)
     }
     return *param_1 + iVar2 * 0xc;}
 
+// eastl::vector<int, fixed_vector_allocator> view of Vec3Vec (pool begins at +0x10).
+struct IntFixVec {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocName;
+    int* mpPoolBegin;
+    int* DoRealloc(unsigned n, const int* first, const int* last);   // 0x00758630
+    void DoFree(int* p, unsigned)
+    {
+        if (p && p != mpPoolBegin) operator delete[](p);
+    }
+    static int* CopyInts(const int* first, const int* last, int* dest)
+    {
+        return (int*)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+    }
+    __forceinline IntFixVec& operator=(const IntFixVec& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                int* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CopyInts(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                CopyInts(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                CopyInts(x.mpBegin, x.mpEnd, mpBegin);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x007348a0
 Vec3Vec* Vec3Vec::AssignInts(Vec3Vec* p2)
 {
-    int* param_1 = (int*)this; int* param_2 = (int*)p2;
-    if (param_2 != param_1)
-    {
-        int pvVar1 = *param_2;
-        int _Dst = *param_1;
-        int iVar2 = param_2[1];
-        uint32_t uVar5 = (uint32_t)(iVar2 - pvVar1) >> 2;
-        if ((uint32_t)(param_1[2] - _Dst) >> 2 < uVar5)
-        {
-            int iVar3 = (int)FUN_00758630(uVar5, pvVar1, iVar2);
-            int t = *param_1;
-            if (t != 0 && t != param_1[4])
-                operator delete[]((void*)t);
-            *param_1 = iVar3;
-            param_1[2] = iVar3 + uVar5 * 4;
-            param_1[1] = iVar3 + uVar5 * 4;
-            return (Vec3Vec*)param_1;
-        }
-        uint32_t uVar4 = (uint32_t)(param_1[1] - _Dst) >> 2;
-        if (uVar4 < uVar5)
-        {
-            memcpy((void*)_Dst, (void*)pvVar1, uVar4 * 4);
-            int src = *param_2 + ((param_1[1] - *param_1) >> 2) * 4;
-            memcpy((void*)param_1[1], (void*)src, param_2[1] - src);
-            param_1[1] = *param_1 + uVar5 * 4;
-            return (Vec3Vec*)param_1;
-        }
-        memcpy((void*)_Dst, (void*)pvVar1, iVar2 - pvVar1);
-        param_1[1] = *param_1 + uVar5 * 4;
-    }
-    return (Vec3Vec*)param_1;
+    *(IntFixVec*)this = *(const IntFixVec*)p2;
+    return this;
 }
 
 // @ 0x007353c0

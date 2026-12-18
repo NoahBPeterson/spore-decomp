@@ -17,6 +17,8 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
+#include "cSPVector3.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
     void FUN_007a6ac0(P const&);  // 0x007a6ac0
@@ -256,7 +258,6 @@ struct Vec8 {
 // ---- items of slice s00716110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec2 { float x, y;     Vec2& operator=(const Vec2& o) { x = o.x; y = o.y; return *this; } };
 struct Vec3 { float x, y, z;  Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; } };
-struct Vec4_s0071_6110 { float x, y, z, w; };
 struct Vec8_s0071_6110 { int a, b; };
 template<class T> struct EAVec {
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -319,8 +320,8 @@ struct MeshBuilder {
     void pushV188_6(u32 v, int index);   // 0x716c30
     void addMasked(u8 mask, u32 value);         // 0x716c70
     void uniqueAdd(int key);                    // 0x716ad0
-    void pushColor(const Vec4_s0071_6110& c, int index);   // 0x7167c0
-    void addColors(int index, int n, const Vec4_s0071_6110* c); // 0x7169a0
+    void pushColor(const Vector4& c, int index);   // 0x7167c0
+    void addColors(int index, int n, const Vector4* c); // 0x7169a0
     void addDiff120(int elemIdx);               // (unused)
     void addDiff134_lo(int slot, int n, const Vec3* pts); // 0x716fc0
     void addDiff134_hi(int slot, int n, const Vec3* pts); // 0x7170e0
@@ -342,7 +343,7 @@ static __forceinline u8 PackComp(float f)
     float t = (float)d;
     return (u8)_mm_cvtss_si32(_mm_load_ss(&t));
 }
-static __forceinline u32 PackColor(const Vec4_s0071_6110& c)
+static __forceinline u32 PackColor(const Vector4& c)
 {
     BGRA col;
     col.b = PackComp(c.z);
@@ -885,12 +886,8 @@ struct IVt {
 typedef void (__thiscall* Fn0)(IVt*);
 typedef void (__thiscall* Fn1)(IVt*, int);
 typedef void (__thiscall* Fn2)(IVt*, int, int);
-struct Vec3_s0071_c900 {
-    float x, y, z;
-    Vec3_s0071_c900(float a, float b, float c) : x(a), y(b), z(c) {}
-};
-typedef void (__thiscall* FnP)(IVt*, const Vec3_s0071_c900&);
-typedef void (__thiscall* FnPi)(IVt*, const Vec3_s0071_c900&, int);
+typedef void (__thiscall* FnP)(IVt*, const cSPVector3&);
+typedef void (__thiscall* FnPi)(IVt*, const cSPVector3&, int);
 typedef void (__thiscall* FnPv)(IVt*, const void*);
 extern "C" const Vector3 g_axisX;      // 0x01536700
 extern "C" const Vector3 g_axisY;      // 0x0153670c
@@ -1465,12 +1462,15 @@ void __cdecl f715090(int* first, int* last, int cmp)
 // @ 0x007150d0
 void __cdecl f7150d0(int* first, int* last, Cmp4 cmp)
 {
-    if (last - first <= 1)
-        return;
-    for (int* it = last - 1; it > first; --it) {
-        int value = *it;
-        *it = *first;
-        adjust_heap(first, 0, (int)(it - first), 0, value, cmp);
+    if ((last - first) > 1) {
+        const uint32_t** base = cmp.mpBase;
+        do {
+            const int temp = *(last - 1);
+            *(last - 1) = *first;
+            Cmp4 c; c.mpBase = base;
+            adjust_heap(first, 0, (int)(last - first) - 1, 0, temp, c);
+            --last;
+        } while ((last - first) > 1);
     }
 }
 
@@ -1739,7 +1739,7 @@ void MeshBuilder::pushV30(const Vec2& v, int index)
 { v30[index].v.push_back(v); }
 
 // @ 0x007167c0
-void MeshBuilder::pushColor(const Vec4_s0071_6110& c, int index)
+void MeshBuilder::pushColor(const Vector4& c, int index)
 {
     u32 packed = PackColor(c);
     v80[index].v.push_back(packed);
@@ -1762,7 +1762,7 @@ void MeshBuilder::resizeV1c(int n, const Vec3& v)
 }
 
 // @ 0x007169a0
-void MeshBuilder::addColors(int index, int n, const Vec4_s0071_6110* c)
+void MeshBuilder::addColors(int index, int n, const Vector4* c)
 {
     EAVec<u32>& v = v80[index].v;
     v.reserve((int)(v.mpEnd - v.mpBegin) + n);
@@ -2648,9 +2648,9 @@ extern "C" void SimCmd_exec_c900(IVt* self) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);                          // +0xc
     ((Fn1)self->mpVtbl[0x13])(self, 0);                    // +0x4c(0)
-    ((FnP)self->mpVtbl[6])(self, Vec3_s0071_c900(0.0f, 0.0f, 0.0f));  // +0x18
-    ((FnP)self->mpVtbl[7])(self, Vec3_s0071_c900(0.0f, 0.0f, 1.0f));  // +0x1c
-    ((FnPi)self->mpVtbl[8])(self, Vec3_s0071_c900(0.0f, 0.0f, 0.0f), 0); // +0x20
+    ((FnP)self->mpVtbl[6])(self, cSPVector3(0.0f, 0.0f, 0.0f));  // +0x18
+    ((FnP)self->mpVtbl[7])(self, cSPVector3(0.0f, 0.0f, 1.0f));  // +0x1c
+    ((FnPi)self->mpVtbl[8])(self, cSPVector3(0.0f, 0.0f, 0.0f), 0); // +0x20
     ((Fn1)self->mpVtbl[0x14])(self, 4);                    // +0x50(4)
     ((Fn2)self->mpVtbl[0x19])(self, 7, 0);                 // +0x64(7,0)
     ((Fn2)self->mpVtbl[0x19])(self, 7, 0);

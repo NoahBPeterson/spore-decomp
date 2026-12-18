@@ -2,3 +2,4 @@
 slices/s00a12f90/s00a12f90.cpp  ?Pause@Group@@QAEX_N@Z  00a13650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a12f90/s00a12f90.cpp  ?GetProperty@Group@@QAE_NIAAM@Z  00a137b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a12f90/s00a12f90.cpp  ?HasProperty@Group@@QAE_NI@Z  00a13800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00a12f90/s00a12f90.cpp  ?Unsubscribe@Group@@QAE_NPAX@Z  00a13b40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

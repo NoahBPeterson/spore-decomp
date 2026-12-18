@@ -70,6 +70,8 @@ using EA::AutoRefCount;
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cGameTimeManager.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* FUN_010408b0();  // 0x010408b0
 struct VObj;
 void* FUN_00b18e00(VObj*);  // 0x00b18e00
@@ -3117,8 +3119,6 @@ struct SelCtx {
     bool FUN_00efde90(int param_2);
 };
 #define AT(T, p, off) (*(T*)((char*)(p) + (off)))
-struct V3_s00ef_d020 { float x, y, z; };
-struct V4_s00ef_d020 { float x, y, z, w; };
 struct Widget {
 virtual void w0();
 virtual void w1();
@@ -3147,9 +3147,9 @@ virtual void w20();
 struct Setter_s00ef_d020 {
 };
 struct Viewer {
-  void GetCameraRay(V3_s00ef_d020* origin, V3_s00ef_d020* dir);                          // 0x007c4900
-  void GetCameraLocationInfo(int a, V3_s00ef_d020* out, int b, int c);         // 0x007c3d30
-  void F7c46f0(V3_s00ef_d020* origin, V3_s00ef_d020* dir);                                // 0x007c46f0
+  void GetCameraRay(Vector3* origin, Vector3* dir);                          // 0x007c4900
+  void GetCameraLocationInfo(int a, Vector3* out, int b, int c);         // 0x007c3d30
+  void F7c46f0(Vector3* origin, Vector3* dir);                                // 0x007c46f0
 };
 struct AppObj {
 virtual void a0();
@@ -3190,14 +3190,14 @@ virtual void t7();
 virtual void t8();
 virtual void t9();
 virtual void t10();
-  virtual V3_s00ef_d020* GetPos();          // +0x2c
-  virtual V4_s00ef_d020* GetRot();          // +0x30
+  virtual Vector3* GetPos();          // +0x2c
+  virtual Vector4* GetRot();          // +0x30
 };
 extern "C" ThingA* FUN_00b18e00_00b18e00(Obj* o) throw(...);                       // 0x00b18e00
 float* GetRefCounted18(Obj* o);                  // 0x00eebf80
-V3_s00ef_d020* __cdecl FUN_0059aed0(V3_s00ef_d020* sret, const V3_s00ef_d020* a, const V3_s00ef_d020* b);   // 0x0059aed0 (hidden sret first)
+Vector3* __cdecl FUN_0059aed0(Vector3* sret, const Vector3* a, const Vector3* b);   // 0x0059aed0 (hidden sret first)
 struct Picker {
-  bool F35bf0(ThingA* t, V3_s00ef_d020* origin, V3_s00ef_d020* dir, V3_s00ef_d020* out);   // 0x00b35bf0 (PickSegment, ret 0x10)
+  bool F35bf0(ThingA* t, Vector3* origin, Vector3* dir, Vector3* out);   // 0x00b35bf0 (PickSegment, ret 0x10)
 };
 struct UICtx {
   int idx;           // +0x00
@@ -3216,9 +3216,9 @@ struct UICtx {
   Widget* f54;
   Widget* f58;
   char pad_5c[0x6c - 0x5c];
-  V3_s00ef_d020 v6c;            // +0x6c
+  Vector3 v6c;            // +0x6c
   char pad_78[4];
-  V3_s00ef_d020 v7c;            // +0x7c
+  Vector3 v7c;            // +0x7c
   char pad_88[4];
   char v8c[0x14];    // +0x8c
   float fa0;         // +0xa0
@@ -3232,7 +3232,7 @@ struct SelState {
 int __cdecl FUN_00eed720(float* rc, ThingA* t, SelState* st);       // 0x00eed720
 float __cdecl FUN_00eec370(float* pos, int b, int* one);              // 0x00eec370
 void __cdecl FUN_00eec8e0(float* rc, char* x, char* y);              // 0x00eec8e0
-struct PlanetModelRes { V3_s00ef_d020* F82df0(V3_s00ef_d020* buf, float* pos, int b, int c, int d, int e); };   // 0x00b82df0 (ProjectToSurface, ret 0x18)
+struct PlanetModelRes { Vector3* F82df0(Vector3* buf, float* pos, int b, int c, int d, int e); };   // 0x00b82df0 (ProjectToSurface, ret 0x18)
 struct Mgr { void F3da90(float* rc, int a); };                        // 0x00f3da90
 struct G2 { char pad_0[0x14]; void* f14; char pad_18[0x74 - 0x18]; Mgr* f74; };
 extern G2* g_G2;                                                      // 0x016c7aa4
@@ -8484,7 +8484,7 @@ extern "C" int __cdecl FUN_00efc910() throw(...)
 static bool __cdecl FUN_00efc930(Vec3* out)
 {
     Vec3 lo, hi, res;
-    ((AppObj*)SP::App())->GetViewer()->GetCameraRay((V3_s00ef_d020*)&hi, (V3_s00ef_d020*)&lo);
+    ((AppObj*)SP::App())->GetViewer()->GetCameraRay((Vector3*)&hi, (Vector3*)&lo);
     CPlanetModelObj* pm = (CPlanetModelObj*)FUN_00b3d350();
     Vec3* v = pm->ProjectOpt(&res, &hi, &lo, 0);
     *out = *v;
@@ -8497,7 +8497,7 @@ static bool __cdecl FUN_00efc930(Vec3* out)
 bool __cdecl FUN_00efc9c0()
 {
     Vec3 v, lo, hi, res;
-    ((AppObj*)SP::App())->GetViewer()->GetCameraRay((V3_s00ef_d020*)&hi, (V3_s00ef_d020*)&lo);
+    ((AppObj*)SP::App())->GetViewer()->GetCameraRay((Vector3*)&hi, (Vector3*)&lo);
     CPlanetModelObj* pm = (CPlanetModelObj*)FUN_00b3d350();
     Vec3* r = pm->ProjectOpt(&res, &hi, &lo, 0);
     v = *r;
@@ -8846,9 +8846,9 @@ void CtlQ::Update()
 }
 
 // @ 0x00efd6e0
-__declspec(noinline) bool RayHitPlane(const V3_s00ef_d020* plane, V3_s00ef_d020* out)
+__declspec(noinline) bool RayHitPlane(const Vector3* plane, Vector3* out)
 {
-  V3_s00ef_d020 dir, origin, cam;
+  Vector3 dir, origin, cam;
   ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
   ((SP::cViewer*)AppGet()->GetViewer())->GetCameraLocationInfo(0, (cSPVector3*)&cam, 0, 0);
   float nx = -cam.x, ny = -cam.y, nz = -cam.z;
@@ -8866,7 +8866,7 @@ __declspec(noinline) bool RayHitPlane(const V3_s00ef_d020* plane, V3_s00ef_d020*
 }
 
 // @ 0x00efd830
-__declspec(noinline) void ProjectHit(const V3_s00ef_d020* s, V3_s00ef_d020* hit, float* out)
+__declspec(noinline) void ProjectHit(const Vector3* s, Vector3* hit, float* out)
 {
   if (RayHitPlane(s, hit)) {
     float dx = hit->x - s->x, dy = hit->y - s->y, dz = hit->z - s->z;
@@ -8876,14 +8876,14 @@ __declspec(noinline) void ProjectHit(const V3_s00ef_d020* s, V3_s00ef_d020* hit,
 }
 
 // @ 0x00efd8e0
-__declspec(noinline) V3_s00ef_d020* ObjPlaneVec(Obj* obj, V3_s00ef_d020* result)
+__declspec(noinline) Vector3* ObjPlaneVec(Obj* obj, Vector3* result)
 {
   ThingA* t = FUN_00b18e00_00b18e00(obj);
   float* rc = GetRefCounted18(obj);
-  V4_s00ef_d020* src = rc ? (V4_s00ef_d020*)((char*)rc + 0x10) : t->GetRot();
-  V4_s00ef_d020 q = *src;
-  V3_s00ef_d020 tmp;
-  V3_s00ef_d020* r = FUN_0059aed0(&tmp, &g_UI->v6c, (V3_s00ef_d020*)&q);
+  Vector4* src = rc ? (Vector4*)((char*)rc + 0x10) : t->GetRot();
+  Vector4 q = *src;
+  Vector3 tmp;
+  Vector3* r = FUN_0059aed0(&tmp, &g_UI->v6c, (Vector3*)&q);
   result->x = r->x;
   result->y = r->y;
   result->z = r->z;
@@ -8893,12 +8893,12 @@ __declspec(noinline) V3_s00ef_d020* ObjPlaneVec(Obj* obj, V3_s00ef_d020* result)
 // @ 0x00efd970
 extern "C" char PickUpdate(Obj* obj) throw(...)
 {
-  V3_s00ef_d020 origin, dir;
+  Vector3 origin, dir;
   ((SP::cViewer*)AppGet()->GetViewer())->GetWorldLineFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
   ThingA* t = FUN_00b18e00_00b18e00(obj);
-  V3_s00ef_d020 q1 = *t->GetPos();
-  V4_s00ef_d020 q2 = *t->GetRot();
-  V3_s00ef_d020 hit;
+  Vector3 q1 = *t->GetPos();
+  Vector4 q2 = *t->GetRot();
+  Vector3 hit;
   Picker* pk = (Picker*)FUN_00b3d240();
   bool ok = pk->F35bf0(t, &origin, &dir, &hit);
   if (!ok) {
@@ -8906,7 +8906,7 @@ extern "C" char PickUpdate(Obj* obj) throw(...)
       return ok;
   }
   float* rc = GetRefCounted18(obj);
-  V3_s00ef_d020 sret, delta, n;
+  Vector3 sret, delta, n;
   if (rc) {
     float px = AT(float, rc, 0x10), py = AT(float, rc, 0x14), pz = AT(float, rc, 0x18), pw = AT(float, rc, 0x1c);
     float inv = 1.0f / (((pw * pw + pz * pz) + py * py) + px * px);
@@ -8927,7 +8927,7 @@ extern "C" char PickUpdate(Obj* obj) throw(...)
     delta.z = q1.z - hit.z;
     sret = q1;
   }
-  V3_s00ef_d020* r = FUN_0059aed0(&sret, &delta, &n);
+  Vector3* r = FUN_0059aed0(&sret, &delta, &n);
   g_UI->v6c.x = r->x;
   g_UI->v6c.y = r->y;
   g_UI->v6c.z = r->z;
@@ -8941,8 +8941,8 @@ void ToolSnapUpdate()
   Obj* obj = (Obj*)g->fc;
   float* rc = GetRefCounted18(obj);
   ThingA* t = FUN_00b18e00_00b18e00(obj);
-  const V3_s00ef_d020* s = &g_UI->v7c;
-  V3_s00ef_d020 r;
+  const Vector3* s = &g_UI->v7c;
+  Vector3 r;
   float f;
   if (RayHitPlane(s, &r)) {
     float dx = r.x - s->x, dy = r.y - s->y, dz = r.z - s->z;
@@ -8969,8 +8969,8 @@ void ToolSnapUpdate()
   FUN_00eec8e0(rc, &bx, &by);
   float v = AT(float, rc, 0x220);
   if ((v > 0.0f && by == 0) || (v < 0.0f && bx == 0)) {
-    V3_s00ef_d020 buf;
-    V3_s00ef_d020* p = ((PlanetModelRes*)FUN_00b3d350())->F82df0(&buf, pos, b, 1, 1, 0);
+    Vector3 buf;
+    Vector3* p = ((PlanetModelRes*)FUN_00b3d350())->F82df0(&buf, pos, b, 1, 1, 0);
     AT(float, rc, 4) = p->x;
     AT(float, rc, 8) = p->y;
     AT(float, rc, 0xc) = p->z;

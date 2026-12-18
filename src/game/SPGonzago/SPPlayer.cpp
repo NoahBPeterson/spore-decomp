@@ -1464,7 +1464,7 @@ public:
     virtual void  v10();
     virtual void  v14();
     virtual void  v18();
-    virtual void  v1c();                            // +0x1c element marker
+    virtual bool  v1c();                            // +0x1c element marker
     virtual void* v20();                            // +0x20 returns the active IO provider
 };
 class IIOProvider {
@@ -3365,6 +3365,20 @@ bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
     return false;
 }
 
+// eastl::hash_map<uint32_t, uint32_t>::DoInsertValue(value_type, true_type): pair result via hidden pointer
+struct U32TrueTag_c78020 {};
+struct U32Pair_c78020 {
+    uint32_t first, second;
+    U32Pair_c78020(uint32_t a, uint32_t b) : first(a), second(b) {}
+};
+struct U32MapView_c78020 {
+    cInsertResult DoInsertValue(const U32Pair_c78020& value, U32TrueTag_c78020);   // 0x00c15fd0
+};
+static inline void ReadU32_c78020(ISerializerStream_s00c7_7380* pStream, uint32_t* dst)
+{
+    void* io = GetIOStream(pStream);
+    ReadInt32(io, dst, 1, 0);
+}
 // @ 0x00c78020
 bool __cdecl Read_00c78020(ISerializerStream_s00c7_7380* pStream, cHashtableHeader* pData)
 {
@@ -3372,21 +3386,20 @@ bool __cdecl Read_00c78020(ISerializerStream_s00c7_7380* pStream, cHashtableHead
     pData->mnElementCount = 0;
 
     uint32_t nCount = 0;
-    ReadInt32(GetIOStream(pStream), &nCount, 1, 0);
+    ReadU32_c78020(pStream, &nCount);
     for (uint32_t i = 0; i < nCount; ++i) {
-        uint32_t nKey = 0;
-        ReadInt32(GetIOStream(pStream), &nKey, 1, 0);
+        uint32_t nKey;
+        ReadU32_c78020(pStream, &nKey);
         pStream->v1c();
-        uint32_t nValue = 0;
-        ReadInt32(GetIOStream(pStream), &nValue, 1, 0);
+        uint32_t nValue;
+        ReadU32_c78020(pStream, &nValue);
         pStream->v1c();
-        cInsertResult res;
-        pData->InsertFlag((void**)&res, &nKey, nValue);
+        const U32Pair_c78020 kv(nKey, nValue);
+        const cInsertResult res = ((U32MapView_c78020*)pData)->DoInsertValue(kv, U32TrueTag_c78020());
         if (!res.mbInserted)
             *(uint32_t*)((uint8_t*)res.mpNode + 4) = nValue;
     }
-    pStream->v1c();
-    return false;
+    return pStream->v1c();
 }
 
 // @ 0x00c78130

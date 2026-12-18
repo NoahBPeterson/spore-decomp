@@ -214,7 +214,8 @@ struct ChannelColorMap {
     mRehashPolicy.mnNextResize = 0;
   }
   void DoFreeNodes(ChannelColorNode** buckets, uint32_t n);                // 0x00693230
-  void Find(ChannelColorIter* out, const char** pkey);                     // 0x0096ab90
+  struct ChannelColorIterV_96ab90 find(const char* const& key);              // 0x0096ab90
+  ChannelColorNode* DoFindNodeM(ChannelColorNode* node, const char* const& key, uint32_t hash) const;  // 0x0096a620 (thiscall view, this unused)
 
   void Destroy()
   {
@@ -760,22 +761,25 @@ void ConsoleWindow::Clear()
   UpdateScrollbarValue(1);
 }
 
+// eastl::hashtable_iterator view: built in a stack temporary, copied to the return slot.
+struct ChannelColorIterV_96ab90 {
+  ChannelColorNode* mpNode;
+  ChannelColorNode** mpBucket;
+  ChannelColorIterV_96ab90(ChannelColorNode* n, ChannelColorNode** b) : mpNode(n), mpBucket(b) {}
+  explicit ChannelColorIterV_96ab90(ChannelColorNode** b) : mpNode(*b), mpBucket(b) {}
+  ChannelColorIterV_96ab90(const ChannelColorIterV_96ab90& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+
 // @ 0x0096ab90
-void ChannelColorMap::Find(ChannelColorIter* out, const char** pkey)
+ChannelColorIterV_96ab90 ChannelColorMap::find(const char* const& key)
 {
-  uint32_t hash = EA::Hash::FNV1_String8(*pkey, 0x811c9dc5u, 0);
+  const char* const p = key;
+  uint32_t hash = EA::Hash::FNV1_String8(p, 0x811c9dc5u, 0);
   uint32_t nbuckets = mnBucketCount;
   ChannelColorNode** buckets = mpBuckets;
   ChannelColorNode** slot = buckets + (hash % nbuckets);
-  ChannelColorNode* found = DoFindNode(*slot, pkey, hash);
-  if (found != 0) {
-    out->mpNode = found;
-    out->mpBucket = slot;
-  } else {
-    ChannelColorNode** endSlot = buckets + nbuckets;
-    out->mpNode = *endSlot;
-    out->mpBucket = endSlot;
-  }
+  ChannelColorNode* found = DoFindNodeM(*slot, key, hash);
+  return found ? ChannelColorIterV_96ab90(found, slot) : ChannelColorIterV_96ab90(buckets + nbuckets);
 }
 
 // @ 0x0096ac10

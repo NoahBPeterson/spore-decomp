@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e82140  81  PARTIAL: SP::sCellResourceLoadFailure; resource-manager key struct and callback call shapes approximate (difftest FAIL eax&0xff). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

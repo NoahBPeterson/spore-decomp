@@ -53,6 +53,7 @@ using SP::cSPGameDataUFO;
 #include "SP/SlotMessage.h"
 using SP::cCivilization;
 #include "SP/cSPMissionManager.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cSPMissionManager;
 using SP::cTerrainSphere;
 using SP::cSpeciesProfile;
@@ -904,7 +905,6 @@ extern "C" void* __cdecl FUN_01021240() throw(...);                       // 0x0
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 namespace SP {
-struct Vec3_s00ff_a2c0 { float x, y, z; };
 }
 namespace SP {
 struct RefObj_s00ff_a2c0 {
@@ -937,7 +937,7 @@ struct Creature { uint32_t m00, m04; CreatureAnim m08; };
 namespace SP {
 struct Sub120 {                         // noun+0x120 (position provider)
     PV8 PV2 PV
-    virtual Vec3_s00ff_a2c0* Slot2C();             // +0x2c
+    virtual RwVector3* Slot2C();             // +0x2c
 };
 }
 namespace SP {
@@ -967,7 +967,7 @@ struct Entity {
     PV4 PV2 PV                          // +0x30..0x48
     virtual int   Slot4C();             // +0x4c
     PV4 PV                          // +0x50..0x60
-    virtual Vec3_s00ff_a2c0* Slot64();             // +0x64
+    virtual RwVector3* Slot64();             // +0x64
     PV                                  // +0x68
     virtual SFXObj* Slot6C();           // +0x6c
     bool  FUN_00c372b0();               // 0x00c372b0
@@ -1120,7 +1120,7 @@ struct cStarManager_s00ff_a2c0 { };           // 0x00ba9370
 namespace SP {
 struct InvSub {
     PV8 PV2 PV
-    virtual Vec3_s00ff_a2c0* Slot2C();             // +0x2c
+    virtual RwVector3* Slot2C();             // +0x2c
 };
 }
 namespace SP {
@@ -1134,13 +1134,13 @@ struct UFOsim { };                // 0x00a1ad60
 }
 namespace SP {
 struct PlanetModelObj {
-    void GetRandomSurfacePoint(Vec3_s00ff_a2c0*); // 0x00b84730
+    void GetRandomSurfacePoint(RwVector3*); // 0x00b84730
     void FUN_00b87bb0();               // 0x00b87bb0
 };
 }
 namespace SP {
 struct cSPGameDataUFO_s00ff_a2c0 {
-    void FUN_00c3be70(Vec3_s00ff_a2c0*);          // 0x00c3be70
+    void FUN_00c3be70(RwVector3*);          // 0x00c3be70
 };
 }
 namespace SP {
@@ -1290,7 +1290,7 @@ namespace SP {
 cSPSpaceCombatTuning* GetSpaceCombatTuning(); // 0x01029940
 }
 namespace SP {
-extern "C" void FUN_0102ba30(Vec3_s00ff_a2c0) throw(...);                      // 0x0102ba30
+extern "C" void FUN_0102ba30(RwVector3) throw(...);                      // 0x0102ba30
 }
 namespace SP {
 }
@@ -1307,7 +1307,7 @@ namespace SP {
 void  FUN_00bd7d10(int, float);           // 0x00bd7d10
 }
 namespace SP {
-void  FUN_00bd7f70(Vec3_s00ff_a2c0*, float*);        // 0x00bd7f70
+void  FUN_00bd7f70(RwVector3*, float*);        // 0x00bd7f70
 }
 namespace SP {
 }
@@ -3511,7 +3511,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::CreateReplacement()
     cSPGameDataUFO_s00ff_a2c0* ufo = CreateUFO(6, &rec, key);
 
     Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-    Vec3_s00ff_a2c0* base = inv->m34.Slot2C();
+    RwVector3* base = inv->m34.Slot2C();
 
     Entity* best = 0;
     float bestD = 0.0f;
@@ -3519,7 +3519,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::CreateReplacement()
     if (gv->m04 != gv->m08) {
         for (void** pp = (void**)gv->m04; pp != (void**)gv->m08; pp++) {
             Entity* e = (Entity*)*pp;
-            Vec3_s00ff_a2c0* p2 = e->m120.Slot2C();
+            RwVector3* p2 = e->m120.Slot2C();
             float dy = p2->y - base->y;
             float dz = p2->z - base->z;
             float dx = p2->x - base->x;
@@ -3527,7 +3527,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::CreateReplacement()
             if (d > bestD) { bestD = d; best = e; }
         }
         if (best) {
-            Vec3_s00ff_a2c0 v;
+            RwVector3 v;
             FUN_00bd7f70(&v, &bestD);
             float len = (float)sqrt(v.x * v.x + (v.z * v.z + v.y * v.y));
             ufo->FUN_00c3be70(&v);
@@ -3559,7 +3559,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
         float r = sMathRandom.RandomDoubleUniform();
         float chance = GetSpaceCombatTuning()->GetLootCityMoneyChance();
         if (r <= chance) {
-            Vec3_s00ff_a2c0* p = ((Entity*)city)->Slot64();
+            RwVector3* p = ((Entity*)city)->Slot64();
             FUN_0102ba30(*p);
         }
     }
@@ -3568,7 +3568,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
     bool four = (((char*)gv->m08 - (char*)gv->m04) & 0xfffffffc) == 4;
     int home = ((cEmpire_s00ff_a2c0*)SP::GetPlayerEmpire())->GetHomePlanet();
     if (pr == (PlanetRecord*)home && four) {
-        Vec3_s00ff_a2c0 v;
+        RwVector3 v;
         PlanetModel()->GetRandomSurfacePoint(&v);
         void* rr = FUN_00b26930((int)0x1058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
         ((AeObj*)rr)->FUN_00ae49d0((int)0x1058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);

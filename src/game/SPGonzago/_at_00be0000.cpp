@@ -34,6 +34,7 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+#include "cSPVector3.h"
 using SP::cCity;
 struct D_00473500 {  // defined in SPBake/_at_00473500.cpp
     int FUN_00473500(int);  // 0x00473500
@@ -359,19 +360,14 @@ struct Fill145 { };  // 0x00473500
 
 // ---- items of slice s00bed920 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vector3_s00be_d920 {
-    float x, y, z;
-    Vector3_s00be_d920() {}
-    Vector3_s00be_d920(const Vector3_s00be_d920& o) : x(o.x), y(o.y), z(o.z) {}
-};
 }
 namespace SP {
 struct SpVector_s00be_d920 {
-    Vector3_s00be_d920* mpBegin;
-    Vector3_s00be_d920* mpEnd;
-    Vector3_s00be_d920* mpCapacity;
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
     uint8_t  mAlloc[8];
-    Vector3_s00be_d920* FUN_00479330(Vector3_s00be_d920* pos, int n, Vector3_s00be_d920* val);   // 0x00479330 (insert/grow)
+    cSPVector3* FUN_00479330(cSPVector3* pos, int n, cSPVector3* val);   // 0x00479330 (insert/grow)
 };
 }
 namespace SP {
@@ -509,9 +505,9 @@ struct CityWalls {
     uint32_t field_10c;          // 0x10c
     SpVector_s00be_d920 mDockSlots;         // 0x110
     SpVector_s00be_d920 field_124;          // 0x124
-    Vector3_s00be_d920  field_138;          // 0x138
-    Vector3_s00be_d920  field_144;          // 0x144
-    Vector3_s00be_d920  field_150;          // 0x150
+    cSPVector3  field_138;          // 0x138
+    cSPVector3  field_144;          // 0x144
+    cSPVector3  field_150;          // 0x150
     SpVector_s00be_d920 field_15c;          // 0x15c
     SpVector_s00be_d920 field_170;          // 0x170
     SpVector_s00be_d920 field_184;          // 0x184
@@ -522,16 +518,16 @@ struct CityWalls {
     SpVector_s00be_d920 field_1e8;          // 0x1e8
     SpVector_s00be_d920 field_1fc;          // 0x1fc
     SpVector_s00be_d920 field_210;          // 0x210
-    Vector3_s00be_d920  field_224;          // 0x224
-    Vector3_s00be_d920  field_230;          // 0x230
-    Vector3_s00be_d920  field_23c;          // 0x23c
-    Vector3_s00be_d920  field_248;          // 0x248
+    cSPVector3  field_224;          // 0x224
+    cSPVector3  field_230;          // 0x230
+    cSPVector3  field_23c;          // 0x23c
+    cSPVector3  field_248;          // 0x248
     uint32_t field_254;          // 0x254
     float    mInnerRadius;       // 0x258
     float    mOuterRadius;       // 0x25c
     float    field_260;          // 0x260
     uint32_t field_264;          // 0x264  (cCity*)
-    Vector3_s00be_d920  field_268;          // 0x268
+    cSPVector3  field_268;          // 0x268
     uint8_t  mBuildingLinks[0xc4];   // 0x274..0x337
     uint8_t  pad_338[0xc];       // 0x338..0x343
     uint32_t mStyle;             // 0x344
@@ -546,7 +542,7 @@ struct CityWalls {
     void   FUN_00bee150();                   // 0x00bee150
     void   FUN_00bee200();                   // 0x00bee200
     void   FUN_00bec790(int a);              // 0x00bec790
-    Vector3_s00be_d920* FUN_00becb10(Vector3_s00be_d920* out, Vector3_s00be_d920* src);   // 0x00becb10
+    cSPVector3* FUN_00becb10(cSPVector3* out, cSPVector3* src);   // 0x00becb10
 };
 }
 namespace SP {
@@ -577,11 +573,6 @@ struct PtrVec { void** mpBegin; void** mpEnd; void** mpCapacity; };
 // ---- items of slice s00bee450 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t g_LinkRowIds[14] = { 0x4af5171, 0x4af5174, 0x4af5178, 0x4af517a, 0x4af517e, 0x4af5181, 0x4af5183, 0x4af5186, 0x4af5189, 0x4af518c, 0x4af518e, 0x4af5191, 0x4af545e, 0x4af5466 };   // 0x01468f98
 inline void* operator new(size_t, void* p) { return p; }
-struct Vector3_s00be_e450 {
-    float x, y, z;
-    __forceinline Vector3_s00be_e450() {}
-    __forceinline Vector3_s00be_e450(const Vector3_s00be_e450& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Raw3 { uint32_t a, b, c; };
 struct Prop {
     void*    mpData;
@@ -602,26 +593,26 @@ virtual void v1c();
     virtual void v20();
     virtual bool GetProperty(uint32_t id, Prop** out);   // 0x24
 };
-extern "C" bool GetPropertyAsVector3Array_006a0990(PropList* l, uint32_t id, int* n, Vector3_s00be_e450** v) throw(...);  // 0x006a0990 cdecl
+extern "C" bool GetPropertyAsVector3Array_006a0990(PropList* l, uint32_t id, int* n, cSPVector3** v) throw(...);  // 0x006a0990 cdecl
 extern "C" bool FUN_006a0760(PropList* l, uint32_t id, uint32_t* n, uint8_t** p) throw(...);    // 0x006a0760 cdecl
 struct SpVector_s00be_e450 {
-    Vector3_s00be_e450* mpBegin;
-    Vector3_s00be_e450* mpEnd;
-    Vector3_s00be_e450* mpCapacity;
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
     sp_vector_allocator mAllocator;
     uint32_t mAllocatorPad;
-    void DoInsertValue(Vector3_s00be_e450* position, const Vector3_s00be_e450& value);   // 0x004b5ad0
-    __forceinline void push_back(const Vector3_s00be_e450& value)
+    void DoInsertValue(cSPVector3* position, const cSPVector3& value);   // 0x004b5ad0
+    __forceinline void push_back(const cSPVector3& value)
     {
         if (mpEnd < mpCapacity)
-            ::new ((void*)mpEnd++) Vector3_s00be_e450(value);
+            ::new ((void*)mpEnd++) cSPVector3(value);
         else
             DoInsertValue(mpEnd, value);
     }
-    __forceinline void erase_inline(Vector3_s00be_e450* first, Vector3_s00be_e450* last)
+    __forceinline void erase_inline(cSPVector3* first, cSPVector3* last)
     {
-        Vector3_s00be_e450* d = first;
-        for (Vector3_s00be_e450* s = last; s != mpEnd; ++s, ++d) {
+        cSPVector3* d = first;
+        for (cSPVector3* s = last; s != mpEnd; ++s, ++d) {
             d->x = s->x; d->y = s->y; d->z = s->z;
         }
         mpEnd -= (last - first);
@@ -722,25 +713,19 @@ float g_C488 = 0.0f;   // 0x0168c488
 float g_C48C = 0.0f;   // 0x0168c48c
 extern "C" char g_smDataSerializerList_cCultureSet[];   // 0x0156fa30
 #pragma function(memset)
-struct Vector3_s00be_eb70 {
-    float x, y, z;
-    Vector3_s00be_eb70() {}
-    Vector3_s00be_eb70(const Vector3_s00be_eb70& o) : x(o.x), y(o.y), z(o.z) {}
-    Vector3_s00be_eb70(float a, float b, float c) : x(a), y(b), z(c) {}
-};
-extern "C" Vector3_s00be_eb70 g_PointOffsets[8];   // 0x01469150
+extern "C" cSPVector3 g_PointOffsets[8];   // 0x01469150
 struct SpVector_s00be_eb70 {
-    Vector3_s00be_eb70* mpBegin;
-    Vector3_s00be_eb70* mpEnd;
-    Vector3_s00be_eb70* mpCapacity;
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
     uint32_t mAllocator[2];
-    void DoInsertValue(Vector3_s00be_eb70* pos, const Vector3_s00be_eb70& v);   // 0x004b5ad0
-    Vector3_s00be_eb70& push_back()
+    void DoInsertValue(cSPVector3* pos, const cSPVector3& v);   // 0x004b5ad0
+    cSPVector3& push_back()
     {
         if (mpEnd < mpCapacity)
             ++mpEnd;
         else {
-            Vector3_s00be_eb70 tmp;
+            cSPVector3 tmp;
             DoInsertValue(mpEnd, tmp);
         }
         return mpEnd[-1];
@@ -758,13 +743,13 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual const Vector3_s00be_eb70* GetPosition();                       // 0x2c
+    virtual const cSPVector3* GetPosition();                       // 0x2c
     virtual const Quaternion* GetOrientation();                 // 0x30
     virtual void v34();
-    virtual void SetPosition(const Vector3_s00be_eb70* p);                 // 0x38
+    virtual void SetPosition(const cSPVector3* p);                 // 0x38
     virtual void SetOrientation(const Quaternion* q);           // 0x3c
 
-    void SetPositionIfChanged(const Vector3_s00be_eb70* p);                // 0x00bef540
+    void SetPositionIfChanged(const cSPVector3* p);                // 0x00bef540
     void SetOrientationIfChanged(const Quaternion* q);          // 0x00bef590
 };
 class cVehicleLike;
@@ -777,14 +762,14 @@ struct cCity_s00be_eb70 : IntrusiveObj {
     Locator  mLocator;      // +0x120
 };
 struct cPlanetModel_s00be_eb70 {
-    Vector3_s00be_eb70 DirectionToSurfacePosition(const Vector3_s00be_eb70& dir);   // 0x00b815a0
-    Vector3_s00be_eb70 FUN_00b81630(const Vector3_s00be_eb70& pos);                  // 0x00b81630
+    cSPVector3 DirectionToSurfacePosition(const cSPVector3& dir);   // 0x00b815a0
+    cSPVector3 FUN_00b81630(const cSPVector3& pos);                  // 0x00b81630
 };
 extern "C" uint32_t GetClassId(int a, int b) throw(...);  // 0x00bebc90 (cdecl)
 struct Rec4 {
-    Vector3_s00be_eb70 p[8];
+    cSPVector3 p[8];
 };
-__forceinline Vector3_s00be_eb70 RotateScaled(const Quaternion& q, const float* ps, float vx, float vy, float vz)
+__forceinline cSPVector3 RotateScaled(const Quaternion& q, const float* ps, float vx, float vy, float vz)
 {
     float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
     float xy = q.y * q.x, xz = q.z * q.x, yz = q.z * q.y;
@@ -792,12 +777,12 @@ __forceinline Vector3_s00be_eb70 RotateScaled(const Quaternion& q, const float* 
     float rx = (((xy - wz) * vy + (wy + xz) * vz) * 2.0f + (1.0f - (zz + yy) * 2.0f) * vx) * *ps;
     float ry = (((yz - wx) * vz + (wz + xy) * vx) * 2.0f + (1.0f - (zz + xx) * 2.0f) * vy) * *ps;
     float rz = (((wx + yz) * vy + (xz - wy) * vx) * 2.0f + (1.0f - (yy + xx) * 2.0f) * vz) * *ps;
-    return Vector3_s00be_eb70(rx, ry, rz);
+    return cSPVector3(rx, ry, rz);
 }
-__forceinline Vector3_s00be_eb70 AddPos(const Locator& loc, const Vector3_s00be_eb70& o)
+__forceinline cSPVector3 AddPos(const Locator& loc, const cSPVector3& o)
 {
-    const Vector3_s00be_eb70* p = const_cast<Locator&>(loc).GetPosition();
-    return Vector3_s00be_eb70(p->x + o.x, p->y + o.y, p->z + o.z);
+    const cSPVector3* p = const_cast<Locator&>(loc).GetPosition();
+    return cSPVector3(p->x + o.x, p->y + o.y, p->z + o.z);
 }
 class cVehicleLike {
 public:
@@ -836,21 +821,21 @@ virtual void v5c();
     uint32_t pad170[10];
     Rec4*    mpRecs;                // +0x198
     uint32_t pad19c[0x22];          // to 0x224
-    Vector3_s00be_eb70  mV224;                 // +0x224 source of the copy below
-    Vector3_s00be_eb70  mV230;                 // +0x230 copy target
+    cSPVector3  mV224;                 // +0x224 source of the copy below
+    cSPVector3  mV230;                 // +0x230 copy target
     uint32_t pad23c[0x20];          // to 0x25c
     float    mScale;                // +0x25c
     uint32_t pad260;
     IntrusiveObj* mpCity;           // +0x264
-    Vector3_s00be_eb70  mV268;                 // +0x268
+    cSPVector3  mV268;                 // +0x268
     uint32_t mBlock274[49];         // +0x274 .. 0x338
-    Vector3_s00be_eb70  mPos;                  // +0x338
+    cSPVector3  mPos;                  // +0x338
     uint32_t pad344[2];
     int      mSpecialtyArg;         // +0x34c
 
     void FUN_00bee150();                    // 0x00bee150
     void FUN_00bee200();                    // 0x00bee200
-    Vector3_s00be_eb70 FUN_00becb10(const Vector3_s00be_eb70& src);   // 0x00becb10
+    cSPVector3 FUN_00becb10(const cSPVector3& src);   // 0x00becb10
 
     void Init(cCity_s00be_eb70* city, int model);      // 0x00beeb70
     void RecomputeGameData();               // 0x00bef4e0
@@ -1802,9 +1787,9 @@ void CityWalls::FUN_00bee150()
     if (n > 0) {
         int off = 0;
         do {
-            Vector3_s00be_d920 tmp;
-            Vector3_s00be_d920* r = FUN_00becb10(&tmp, (Vector3_s00be_d920*)((char*)field_15c.mpBegin + off));
-            Vector3_s00be_d920* dst = (Vector3_s00be_d920*)((char*)field_170.mpBegin + off);
+            cSPVector3 tmp;
+            cSPVector3* r = FUN_00becb10(&tmp, (cSPVector3*)((char*)field_15c.mpBegin + off));
+            cSPVector3* dst = (cSPVector3*)((char*)field_170.mpBegin + off);
             *dst = *r;
             off += 0xc;
             --n;
@@ -1825,9 +1810,9 @@ void CityWalls::FUN_00bee200()
         if (n > 0) {
             int off = 0;
             do {
-                Vector3_s00be_d920 tmp;
-                Vector3_s00be_d920* r = FUN_00becb10(&tmp, (Vector3_s00be_d920*)((char*)field_1ac.mpBegin + off));
-                Vector3_s00be_d920* dst = (Vector3_s00be_d920*)((char*)field_1c0.mpBegin + off);
+                cSPVector3 tmp;
+                cSPVector3* r = FUN_00becb10(&tmp, (cSPVector3*)((char*)field_1ac.mpBegin + off));
+                cSPVector3* dst = (cSPVector3*)((char*)field_1c0.mpBegin + off);
                 *dst = *r;
                 off += 0xc;
                 --n;
@@ -1843,9 +1828,9 @@ void CityWalls::FUN_00bee200()
         if (n > 0) {
             int off = 0;
             do {
-                Vector3_s00be_d920 tmp;
-                Vector3_s00be_d920* r = FUN_00becb10(&tmp, (Vector3_s00be_d920*)((char*)field_1fc.mpBegin + off));
-                Vector3_s00be_d920* dst = (Vector3_s00be_d920*)((char*)field_210.mpBegin + off);
+                cSPVector3 tmp;
+                cSPVector3* r = FUN_00becb10(&tmp, (cSPVector3*)((char*)field_1fc.mpBegin + off));
+                cSPVector3* dst = (cSPVector3*)((char*)field_210.mpBegin + off);
                 *dst = *r;
                 off += 0xc;
                 --n;
@@ -1858,18 +1843,18 @@ void CityWalls::FUN_00bee200()
         int srcN = (int)((char*)field_1e8.mpEnd - (char*)field_1e8.mpBegin) / 0xc;
         int n    = (int)((char*)field_1d4.mpEnd - (char*)field_1d4.mpBegin) / 0xc;
         if (srcN < n) {
-            Vector3_s00be_d920 tmp;
+            cSPVector3 tmp;
             field_1e8.FUN_00479330(field_1e8.mpEnd, n - srcN, &tmp);
         } else {
-            ((Vec12*)&field_1e8)->erase((T12*)((T12*)((Vector3_s00be_d920*)((char*)field_1e8.mpBegin + n * 0xc))), (T12*)((T12*)field_1e8.mpEnd));
+            ((Vec12*)&field_1e8)->erase((T12*)((T12*)((cSPVector3*)((char*)field_1e8.mpBegin + n * 0xc))), (T12*)((T12*)field_1e8.mpEnd));
         }
         n = (int)((char*)field_1d4.mpEnd - (char*)field_1d4.mpBegin) / 0xc;
         if (n > 0) {
             int off = 0;
             do {
-                Vector3_s00be_d920 tmp;
-                Vector3_s00be_d920* r = FUN_00becb10(&tmp, (Vector3_s00be_d920*)((char*)field_1d4.mpBegin + off));
-                *(Vector3_s00be_d920*)((char*)field_1e8.mpBegin + off) = *r;
+                cSPVector3 tmp;
+                cSPVector3* r = FUN_00becb10(&tmp, (cSPVector3*)((char*)field_1d4.mpBegin + off));
+                *(cSPVector3*)((char*)field_1e8.mpBegin + off) = *r;
                 off += 0xc;
                 --n;
             } while (n);
@@ -1895,7 +1880,7 @@ bool Spatial::LoadModelWalls(int arg)
 
         Raw3 v;
         int n;
-        Vector3_s00be_e450* arr;
+        cSPVector3* arr;
         if (SP::GetPropertyAsVector3((SP::cPropertyList const*)mpModel->mpProps, 0x64ba57b, (cSPVector3*)&v))
             mModelDocksOffset = v;
 
@@ -1933,7 +1918,7 @@ bool Spatial::LoadModelWalls(int arg)
 
         ((Vec12*)&mBuildings)->erase((T12*)mBuildings.mpBegin, (T12*)mBuildings.mpEnd);
         if (SP::GetPropertyAsVector3((SP::cPropertyList const*)mpModel->mpProps, 0x43c4e97, (cSPVector3*)&v))
-            mBuildings.push_back(*(Vector3_s00be_e450*)&v);
+            mBuildings.push_back(*(cSPVector3*)&v);
         if (GetPropertyAsVector3Array_006a0990(mpModel->mpProps, 0x43c4e98, &n, &arr)) {
             for (int i = 0; i < n; ++i)
                 mBuildings.push_back(arr[i]);
@@ -1993,14 +1978,14 @@ void cVehicleLike::Init(cCity_s00be_eb70* city, int model)
     mPos = *city->mLocator.GetPosition();
     mLocator.SetPosition(&mPos);
     mLocator.SetOrientation(city->mLocator.GetOrientation());
-    mV268 = *((const Vector3_s00be_eb70*)((cCity_s00bd_91e0*)city)->GetCivilizationData());
+    mV268 = *((const cSPVector3*)((cCity_s00bd_91e0*)city)->GetCivilizationData());
     if (model == 0)
         model = GetClassId(((cCity_s00bd_81d0*)city)->GetVehicleSpecialty(), mSpecialtyArg);
     SetModel(model);
 
     for (int i = 0; i < 8; ++i) {
-        Vector3_s00be_eb70& r = mPoints.push_back();
-        Vector3_s00be_eb70 t(g_PointOffsets[i]);
+        cSPVector3& r = mPoints.push_back();
+        cSPVector3 t(g_PointOffsets[i]);
         r = t;
     }
     FUN_00bee150();
@@ -2008,13 +1993,13 @@ void cVehicleLike::Init(cCity_s00be_eb70* city, int model)
     const Quaternion* qp = mLocator.GetOrientation();
     Quaternion q;
     q.x = qp->x; q.y = qp->y; q.z = qp->z; q.w = qp->w;
-    Vector3_s00be_eb70 o0 = RotateScaled(q, &mScale, g_C478, g_C47C, g_C480);
+    cSPVector3 o0 = RotateScaled(q, &mScale, g_C478, g_C47C, g_C480);
     mpRecs->p[0] = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(AddPos(mLocator, o0));
-    Vector3_s00be_eb70 o1 = RotateScaled(q, &mScale, g_C484, g_C488, g_C48C);
+    cSPVector3 o1 = RotateScaled(q, &mScale, g_C484, g_C488, g_C48C);
     mpRecs->p[1] = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(AddPos(mLocator, o1));
-    Vector3_s00be_eb70 o2 = RotateScaled(q, &mScale, -g_C484, -g_C488, -g_C48C);
+    cSPVector3 o2 = RotateScaled(q, &mScale, -g_C484, -g_C488, -g_C48C);
     mpRecs->p[2] = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(AddPos(mLocator, o2));
-    Vector3_s00be_eb70 o3 = RotateScaled(q, &mScale, -g_C478, -g_C47C, -g_C480);
+    cSPVector3 o3 = RotateScaled(q, &mScale, -g_C478, -g_C47C, -g_C480);
     mpRecs->p[3] = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->FUN_00b81630(AddPos(mLocator, o3));
     mpRecs->p[4] = mpRecs->p[2];
     mpRecs->p[5] = mpRecs->p[1];
@@ -2032,9 +2017,9 @@ void cVehicleLike::RecomputeGameData()
 }
 
 // @ 0x00bef540
-void Locator::SetPositionIfChanged(const Vector3_s00be_eb70* p)
+void Locator::SetPositionIfChanged(const cSPVector3* p)
 {
-    const Vector3_s00be_eb70* cur = GetPosition();
+    const cSPVector3* cur = GetPosition();
     if (p->x == cur->x && p->y == cur->y && p->z == cur->z)
         return;
     ((VecThing*)this)->Set3((float*)p);

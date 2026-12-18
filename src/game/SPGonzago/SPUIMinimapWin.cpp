@@ -22,6 +22,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "cSPVector3.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 using EA::UTFWin::RenderContext;
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
@@ -1445,11 +1446,6 @@ static __forceinline uint32_t PickImageID(uint32_t f, uint32_t mode, uint32_t in
 // ---- items of slice s00e100e0 end
 
 // ---- items of slice s00e10e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00e1_0e30 {
-    float x, y, z;
-    Vector3_s00e1_0e30() {}
-    Vector3_s00e1_0e30(float a, float b, float c) : x(a), y(b), z(c) {}
-};
 namespace Math {
 struct Rectangle_s00e1_0e30 {
     float x1, y1, x2, y2;
@@ -1458,20 +1454,20 @@ struct Rectangle_s00e1_0e30 {
 };
 }
 struct Vector3Vector {
-    Vector3_s00e1_0e30* mpBegin;
-    Vector3_s00e1_0e30* mpEnd;
-    Vector3_s00e1_0e30* mpCapacity;
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
     uint32_t mAllocator[2];
 
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    Vector3_s00e1_0e30* begin() { return mpBegin; }
-    Vector3_s00e1_0e30* end() { return mpEnd; }
-    Vector3_s00e1_0e30& operator[](uint32_t i) { return mpBegin[i]; }
-    void DoInsertValue(Vector3_s00e1_0e30* position, const Vector3_s00e1_0e30& value);   // 0x004b5ad0
-    void push_back(const Vector3_s00e1_0e30& value)
+    cSPVector3* begin() { return mpBegin; }
+    cSPVector3* end() { return mpEnd; }
+    cSPVector3& operator[](uint32_t i) { return mpBegin[i]; }
+    void DoInsertValue(cSPVector3* position, const cSPVector3& value);   // 0x004b5ad0
+    void push_back(const cSPVector3& value)
     {
         if (mpEnd < mpCapacity)
-            ::new (mpEnd++) Vector3_s00e1_0e30(value);
+            ::new (mpEnd++) cSPVector3(value);
         else
             DoInsertValue(mpEnd, value);
     }
@@ -1522,7 +1518,7 @@ public:
 }
 }
 struct cTradeRoutePoint {
-    Vector3_s00e1_0e30 mPosition;
+    cSPVector3 mPosition;
     float mSize;            // +0x0c
     uint32_t pad10[5];
 };
@@ -1593,8 +1589,8 @@ struct cPlanetModel_s00e1_0e30 {
 struct cRouteObject {
     uint32_t pad0[0x49];
     int mRouteKind;                     // +0x124 (1 = second dot style)
-    Vector3_s00e1_0e30* mpPointsBegin;             // +0x128
-    Vector3_s00e1_0e30* mpPointsEnd;               // +0x12c
+    cSPVector3* mpPointsBegin;             // +0x128
+    cSPVector3* mpPointsEnd;               // +0x12c
     uint32_t NumPoints() const { return (uint32_t)(mpPointsEnd - mpPointsBegin); }
 };
 struct cRouteObjectVector {
@@ -1624,8 +1620,8 @@ class cGameNounManager_s00e1_0e30 { public:
 namespace SP {
 cGameNounManager_s00e1_0e30* NounManager();        // 0x00b3d300
 }
-Vector3_s00e1_0e30 GetHorizonPoint(void* source, const Vector2& range, const Vector3_s00e1_0e30& cameraPos,
-                        const Vector3_s00e1_0e30& cameraDir, float cameraParam);
+cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3& cameraPos,
+                        const cSPVector3& cameraDir, float cameraParam);
 struct cDotStyle {
     float mHalfWidth;
     float mHalfHeight;
@@ -1673,8 +1669,8 @@ public:
     EA::UTFWin::Image_s00e1_0e30* mpRoadIconImage;     // +0x248
     EA::UTFWin::Image_s00e1_0e30* mpTexture;           // +0x24c
     uint32_t pad250[0x3a];                  // +0x250 .. +0x337
-    Vector3_s00e1_0e30 mWorldCameraPos;                // +0x338
-    Vector3_s00e1_0e30 mWorldCameraDir;                // +0x344
+    cSPVector3 mWorldCameraPos;                // +0x338
+    cSPVector3 mWorldCameraDir;                // +0x344
     float mCameraParam;                     // +0x350
     uint32_t pad354[4];                     // +0x354 .. +0x363
     bool mbTradeRoutesDirty;                // +0x364
@@ -1682,7 +1678,7 @@ public:
     uint32_t pad37c[0x181];                 // +0x37c .. +0x97f
     cHashable* mpBorderRenderable;          // +0x980
 
-    bool WorldXYZToMinimapXY(const Vector3_s00e1_0e30& pos, Vector2& out, bool clamp);   // 0x00e0bcb0
+    bool WorldXYZToMinimapXY(const cSPVector3& pos, Vector2& out, bool clamp);   // 0x00e0bcb0
     void draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30& draw);  // 0x00e10e30 (cSPUIMinimapWin::draw_trade_routes)
     bool OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30* ctx);                        // 0x00e119c0
 };
@@ -2381,11 +2377,12 @@ void cSPUIMinimapWin::FUN_00e0c1f0(float* v)
     t[0] = v[0] * inv;
     t[1] = v[1] * inv;
     t[2] = v[2] * inv;
-    Vector3_s00e1_0e30 n;
+    cSPVector3 n;
     n.x = t[0];
     n.y = t[1];
     n.z = t[2];
-    *(Vector3_s00e1_0e30*)mVec338 = n;
+    cSPVector3* __restrict dst = (cSPVector3*)mVec338;
+    *dst = n;
     VT_90((char*)this + 4);
     VT_8C(this);
     mFlags35C |= 3;
@@ -3636,7 +3633,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
                 float halfWidth = style->mHalfWidth;
                 float halfHeight = style->mHalfHeight;
                 float minDistSq = (halfWidth + halfHeight) * style->mSpacing;
-                Vector3_s00e1_0e30 prev = route->mpPointsBegin[0];
+                cSPVector3 prev = route->mpPointsBegin[0];
                 Vector2 lastXY;
                 WorldXYZToMinimapXY(prev, lastXY, false);
                 draw.SetColor(style->mColor);
@@ -3644,7 +3641,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
                                                lastXY.x + halfWidth, lastXY.y + halfHeight),
                                mpRoadIconImage, uv);
                 for (uint32_t j = 1; j < route->NumPoints(); ++j) {
-                    Vector3_s00e1_0e30 cur = route->mpPointsBegin[j];
+                    cSPVector3 cur = route->mpPointsBegin[j];
                     float dx = cur.x - prev.x;
                     float dy = cur.y - prev.y;
                     float dz = cur.z - prev.z;
@@ -3653,7 +3650,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
                     do {
                         t = step + t;
                         float s = 1.0f - t;
-                        Vector3_s00e1_0e30 p(prev.x * s + cur.x * t, prev.y * s + cur.y * t, prev.z * s + cur.z * t);
+                        cSPVector3 p(prev.x * s + cur.x * t, prev.y * s + cur.y * t, prev.z * s + cur.z * t);
                         Vector2 xy;
                         WorldXYZToMinimapXY(p, xy, false);
                         float ex = xy.x - lastXY.x;
@@ -3681,7 +3678,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
 
         // Points farther from the camera than the horizon are on the far side.
         Vector2 range = { 0.0f, 1.0f };
-        Vector3_s00e1_0e30 horizon = GetHorizonPoint(planet->GetHorizonSource(), range, mWorldCameraPos,
+        cSPVector3 horizon = GetHorizonPoint(planet->GetHorizonSource(), range, mWorldCameraPos,
                                           mWorldCameraDir, mCameraParam);
         float inv = 1.0f / sqrtf(horizon.y * horizon.y + horizon.z * horizon.z +
                                  horizon.x * horizon.x + 1e-8f);
@@ -3694,7 +3691,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
         for (int i = 0; i < count; ++i) {
             cTradeRoute* route = planet->GetTradeRoute(i);
             if (route && route->NumPoints() > 1) {
-                Vector3_s00e1_0e30 prev = route->mpPointsBegin[0].mPosition;
+                cSPVector3 prev = route->mpPointsBegin[0].mPosition;
                 Vector2 lastXY;
                 WorldXYZToMinimapXY(prev, lastXY, false);
                 inv = 1.0f / sqrtf(prev.x * prev.x + prev.y * prev.y + prev.z * prev.z + 1e-8f);
@@ -3702,11 +3699,11 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
                 hy = mWorldCameraPos.y - prev.y * inv;
                 hz = mWorldCameraPos.z - prev.z * inv;
                 if (hx * hx + hy * hy + hz * hz < horizonDistSq)
-                    mTradeRouteDots.push_back(Vector3_s00e1_0e30(lastXY.x, lastXY.y, route->mpPointsBegin[0].mSize));
+                    mTradeRouteDots.push_back(cSPVector3(lastXY.x, lastXY.y, route->mpPointsBegin[0].mSize));
 
                 for (uint32_t j = 1; j < route->NumPoints(); ++j) {
                     float size = route->mpPointsBegin[j].mSize;
-                    Vector3_s00e1_0e30 cur = route->mpPointsBegin[j].mPosition;
+                    cSPVector3 cur = route->mpPointsBegin[j].mPosition;
                     inv = 1.0f / sqrtf(cur.y * cur.y + cur.z * cur.z + cur.x * cur.x + 1e-8f);
                     hx = mWorldCameraPos.x - cur.x * inv;
                     hy = mWorldCameraPos.y - cur.y * inv;
@@ -3720,7 +3717,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
                         do {
                             t = step + t;
                             float s = 1.0f - t;
-                            Vector3_s00e1_0e30 p(prev.x * s + cur.x * t, prev.y * s + cur.y * t,
+                            cSPVector3 p(prev.x * s + cur.x * t, prev.y * s + cur.y * t,
                                       prev.z * s + cur.z * t);
                             Vector2 xy;
                             WorldXYZToMinimapXY(p, xy, false);
@@ -3728,7 +3725,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
                             float ey = xy.y - lastXY.y;
                             if (ex * ex + ey * ey > 12.0f) {
                                 lastXY = xy;
-                                mTradeRouteDots.push_back(Vector3_s00e1_0e30(xy.x, xy.y, size));
+                                mTradeRouteDots.push_back(cSPVector3(xy.x, xy.y, size));
                             }
                         } while (t < 1.0f);
                     }
@@ -3740,7 +3737,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
 
     uint32_t n = mTradeRouteDots.size();
     for (uint32_t k = 0; k < n; ++k) {
-        Vector3_s00e1_0e30& dot = mTradeRouteDots[k];
+        cSPVector3& dot = mTradeRouteDots[k];
         float r = dot.z * 1.5f;
         draw.DrawImage(Math::Rectangle_s00e1_0e30(dot.x - r, dot.y - r, dot.x + r, dot.y + r),
                        mpRoadIconImage, uv);
