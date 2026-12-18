@@ -172,24 +172,37 @@ struct ConstraintVector {
     void push_back(const Constraint* value);
 };
 
+namespace fm_4e18e0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct Range2 { uint32_t c, d; };
+struct IntVec { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
+    IntVec(const IntVec& x);      // 0x004e38d0
+};
+struct Constraint2 {
+    uint32_t a, b;
+    union { Range2 mRange; Range2 mBounds; };
+    IntVec list;
+};
+}  // namespace fm_4e18e0
+inline void* operator new(unsigned int, fm_4e18e0::Constraint2* p) { return p; }
+namespace fm_4e18e0 {
+struct Vec {
+    Constraint2* mpBegin; Constraint2* mpEnd; Constraint2* mpCapacity;
+    void DoInsertValue(Constraint2* position, const Constraint2& value);   // 0x004e39d0
+    void push_back(const Constraint2& value);
+};
 // @ 0x004e18e0
 // vector<FunctionalMatch::Constraint>::push_back.
-void ConstraintVector::push_back(const Constraint* value)
+void Vec::push_back(const Constraint2& value)
 {
-    if (mpEnd < mpCapacity) {
-        Constraint* p = mpEnd;
-        ++mpEnd;
-        if (p != 0) {
-            p->a = value->a;
-            p->b = value->b;
-            p->c = value->c;
-            p->d = value->d;
-            p->list.FUN_004e38d0(&value->list);
-        }
-    } else {
-        FUN_004e39d0(mpEnd, value);
+    if (mpEnd < mpCapacity)
+        new (mpEnd++) Constraint2(value);
+    else {
+        ScratchSlots<13>();
+        DoInsertValue(mpEnd, value);
     }
 }
+}  // namespace fm_4e18e0
 
 // rbtree/hashtable iterator helper.
 struct VariantHolder {
