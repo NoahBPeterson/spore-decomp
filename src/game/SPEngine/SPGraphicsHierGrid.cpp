@@ -1346,20 +1346,20 @@ SP::cGrid* __cdecl GridCopyForward(SP::cGrid* first, SP::cGrid* last, SP::cGrid*
 // @ 0x00703690
 SP::cGrid* __cdecl GridAssignBackward(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dstEnd)
 {
-    if (first == last)
-        return dstEnd;
-    do {
-        first -= 1;
-        dstEnd -= 1;
-        dstEnd->mCellSize = first->mCellSize;
-        dstEnd->mHalfCellSize = first->mHalfCellSize;
-        dstEnd->mInvCellSize = first->mInvCellSize;
-        dstEnd->mCellRadius = first->mCellRadius;
-        dstEnd->mCentreOrigin = first->mCentreOrigin;
-        AsCellMap(dstEnd->mCells)->Assign(*AsCellMap(first->mCells));
-        dstEnd->mMask = first->mMask;
-        dstEnd->mChildMask = first->mChildMask;
-    } while (first != last);
+    if (last != first) {
+        do {
+            last -= 1;
+            dstEnd -= 1;
+            dstEnd->mCellSize = last->mCellSize;
+            dstEnd->mHalfCellSize = last->mHalfCellSize;
+            dstEnd->mInvCellSize = last->mInvCellSize;
+            dstEnd->mCellRadius = last->mCellRadius;
+            dstEnd->mCentreOrigin = last->mCentreOrigin;
+            AsCellMap(dstEnd->mCells)->Assign(*AsCellMap(last->mCells));
+            dstEnd->mMask = last->mMask;
+            dstEnd->mChildMask = last->mChildMask;
+        } while (first != last);
+    }
     return dstEnd;
 }
 
