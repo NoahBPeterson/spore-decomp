@@ -144,6 +144,12 @@ static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
         *first = temp;
 }
 
+// eastl::fill has an overload for bytes that calls memset.
+static __forceinline void FillWords(u8* first, u8* last, const u8& value)
+{
+    memset(first, (u8)value, (unsigned)(last - first));
+}
+
 template<class Vec, class T>
 static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
 {
@@ -218,56 +224,5 @@ struct Vec1 {
 extern "C" void __fastcall FUN_00f8f330(Vec1* self, void*, u8* pos,
                                          unsigned int n, const u8* pvalue)
 {
-    unsigned savedEcx;
-    __asm { mov savedEcx, ecx }
-    if (n > (unsigned int)(self->mpCap - self->mpEnd)) {
-        int size = (int)(self->mpEnd - self->mpBegin);
-        unsigned int newCap = (unsigned int)(size * 2);
-        if (size == 0)
-            newCap = 1;
-        unsigned int need = (unsigned int)size + n;
-        if (newCap <= need)
-            newCap = need;
-        u8* pNew;
-        if (newCap != 0)
-            pNew = (u8*)operator_new((int)newCap, 0x80, 0, "Simulator", 0, 0,
-                                     ALLOC_FILE, 0xe5);
-        else
-            pNew = 0;
-        unsigned int off = (unsigned int)(pos - self->mpBegin);
-        char* base = (char*)eastl_fill(pNew, self->mpBegin, (int)off);
-        u8* dst = (u8*)(base + off);
-        u8 v = *pvalue;
-        for (unsigned int i = 0; i < n; ++i)
-            dst[i] = v;
-        unsigned int tail = (unsigned int)(self->mpEnd - pos);
-        char* newEnd = (char*)eastl_fill(dst + n, pos, (int)tail);
-        if (self->mpBegin != 0)
-            operator_delete__(self->mpBegin);
-        self->mpBegin = pNew;
-        self->mpEnd = (u8*)(newEnd + tail);
-        self->mpCap = (u8*)((char*)pNew + (int)newCap);
-    } else if (n != 0) {
-        u8 v = *pvalue;
-        unsigned int tailCount = (unsigned int)(self->mpEnd - pos);
-        if (n < tailCount) {
-            u8* src = self->mpEnd - n;
-            eastl_fill(self->mpEnd, src, (int)n);
-            self->mpEnd = (u8*)((char*)self->mpEnd + n);
-            memmove(pos + n, pos, (int)((char*)src - (char*)pos));
-            for (u8* q = pos; q != pos + n; ++q)
-                *q = v;
-        } else {
-            u8* oldEnd = self->mpEnd;
-            unsigned int fill = n - tailCount;
-            for (unsigned int i = 0; i < fill; ++i)
-                self->mpEnd[i] = v;
-            self->mpEnd = (u8*)((char*)self->mpEnd + fill);
-            eastl_fill(self->mpEnd, pos, (int)((char*)oldEnd - (char*)pos));
-            self->mpEnd = (u8*)((char*)self->mpEnd + tailCount);
-            for (u8* q = pos; q != oldEnd; ++q)
-                *q = v;
-        }
-    }
-    __asm { mov ecx, savedEcx }
+    InsertWords(self, pos, n, *pvalue);
 }
