@@ -641,6 +641,24 @@ struct hkAgentNnEntry
 // ===================================================================================================
 // hkDiscreteSimulation::processAgentCollideDiscrete
 // ===================================================================================================
+// The object at hkAgentNnEntry +0x10: its sixth virtual (+0x14) is called as a member with the two agents.
+struct hkAgentNnProcessor_010995d0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void process(void* agentA, void* agentB, const void* input, void* output);   // +0x14
+};
+
+static inline int hkMemoryAvailable_010995d0(const hkMemory* memory)
+{
+    int used = memory->m_o28 + memory->m_o14;
+    if (memory->m_o08 <= used)
+        return 0;
+    return memory->m_o08 - used;
+}
+
 // @ 0x010995d0
 void hkDiscreteSimulation::processAgentCollideDiscrete(void* entry, const void* input, void* output)
 {
@@ -659,17 +677,11 @@ void hkDiscreteSimulation::processAgentCollideDiscrete(void* entry, const void* 
     _hkAgentNnMachine_processAgent(entry, input, output);
 
     hkMemory* memory = hkMemory::s_instance;
-    if (memory->m_o08 <= memory->m_o28 + memory->m_o14)
+    if (hkMemoryAvailable_010995d0(memory) == 0)
         memory->m_o04 = 1;
 
     if (hkMemory::s_instance->m_o04 != 1 && collisionOutput->m_contactMgr != collisionOutput->m_scratch) {
-        void* agentB = agentEntry->m_agentB;
-        void** vtable = (void**)agentEntry->m_agentVtable;
-        void* vt0 = vtable[0];
-        void* agentA = agentEntry->m_agentA;
-        typedef void (__stdcall *CollideFn)(void*, void*, const void*, void*);
-        CollideFn fn = (CollideFn)(((void**)vt0)[5]);
-        fn(agentA, agentB, input, output);
+        ((hkAgentNnProcessor_010995d0*)agentEntry->m_agentVtable)->process(agentEntry->m_agentA, agentEntry->m_agentB, input, output);
     }
 }
 
