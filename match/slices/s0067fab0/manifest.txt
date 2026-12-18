@@ -14,3 +14,4 @@ slices/s0067fab0/s0067fab0.cpp  ??1CheatRecordList@@QAE@XZ  006809f0  /O2 /MD /G
 slices/s0067fab0/s0067fab0.cpp  ?FUN_00680390@@YGXPAPAIPAUIOStream@@@Z  00680390  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0067fab0/s0067fab0.cpp  ?FUN_00680500@@YGXPAIPAUIOStream@@@Z  00680500  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0067fab0/s0067fab0.cpp  ?FUN_006805c0@Ser68@@QAEXPAPADPAUIOStream@@@Z  006805c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s0067fab0/s0067fab0.cpp  ??0Rec48Vector@@QAE@ABU0@@Z  00680a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

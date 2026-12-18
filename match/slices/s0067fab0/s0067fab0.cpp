@@ -412,36 +412,53 @@ void Ser68::FUN_006805c0(char** pVec, IOStream* pStream) {
 
 // ================================================================ vector copy ctor
 extern char gEastlAllocator;                                   // 0x013ebb38
-void FUN_00680420(Rec48**, const Rec48*, const Rec48*, Rec48*, const void*);   // 0x00680420
-
-struct VecOps {
+// eastl::vector<Rec48>: VectorBase(n, allocator), then mpEnd = uninitialized_copy_ptr(...) through 0x00680420
+// (uninitialized_copy_impl over generic_iterator).
+struct Rec48CopyTag {};
+template <typename It> struct Rec48Iter {
+  It mIterator;
+  explicit Rec48Iter(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+Rec48Iter<Rec48*> __cdecl UninitCopyRec48(Rec48Iter<const Rec48*> first, Rec48Iter<const Rec48*> last,
+                                          Rec48Iter<Rec48*> result, Rec48CopyTag tag);   // 0x00680420
+static __forceinline Rec48* UninitCopyRec48Ptr(const Rec48* first, const Rec48* last, Rec48* result) {
+  Rec48CopyTag tag;
+  const Rec48Iter<Rec48*> i(UninitCopyRec48(Rec48Iter<const Rec48*>(first), Rec48Iter<const Rec48*>(last),
+                                            Rec48Iter<Rec48*>(result), tag));
+  return i.base();
+}
+struct Rec48Allocator {
+  void* allocate(unsigned n, int flags = 0) {
+    return EAAlloc(n, "App", flags, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+  }
+  void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0);
+};
+static __forceinline void* AllocateMemory(Rec48Allocator& a, unsigned n, unsigned alignment, unsigned alignmentOffset) {
+  if (alignment <= 8)
+    return a.allocate(n);
+  return a.allocate(n, alignment, alignmentOffset);
+}
+struct Rec48VectorBase {
   Rec48* mpBegin;   // +0
   Rec48* mpEnd;     // +4
   Rec48* mpCap;     // +8
-  VecOps* CopyCtor(const Vec48* src);
+  Rec48VectorBase(unsigned n) {
+    Rec48Allocator a;
+    mpBegin = n ? (Rec48*)AllocateMemory(a, n * sizeof(Rec48), 4, 0) : 0;
+    mpEnd = mpBegin;
+    mpCap = mpBegin + n;
+  }
+  ~Rec48VectorBase() { FreeOwned(mpBegin); }
+};
+struct Rec48Vector : Rec48VectorBase {
+  Rec48Vector(const Rec48Vector& x);
 };
 
 // @ 0x00680a50
-VecOps* VecOps::CopyCtor(const Vec48* src) {
-  int n = (int)((char*)src->mpEnd - (char*)src->mpBegin) / 0x48;
-  Rec48* p;
-  if (n != 0) {
-    p = (Rec48*)EAAlloc((unsigned)(n * 0x48), "App", 0, 0, &gEastlAllocator, 0xd1);
-  } else {
-    p = 0;
-  }
-  mpBegin = p;
-  mpEnd = p;
-  mpCap = p + n;
-  Rec48* end;
-  try {
-    FUN_00680420(&end, src->mpBegin, src->mpEnd, p, src);
-  } catch (...) {
-    EAFree(mpBegin);
-    throw;
-  }
-  mpEnd = end;
-  return this;
+Rec48Vector::Rec48Vector(const Rec48Vector& x)
+  : Rec48VectorBase((unsigned)(x.mpEnd - x.mpBegin)) {
+  mpEnd = UninitCopyRec48Ptr(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // ================================================================ cheat name map
