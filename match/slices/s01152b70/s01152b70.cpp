@@ -362,17 +362,18 @@ uint32_t __cdecl FUN_011532b0(int self, int ctx)
 // ---------------------------------------------------------------------------
 void Pan3D::FUN_01153460(float ang)
 {
-    float c = X87Cos(ang);
-    float s = X87Sin(ang) * 0.5f;
-    float d = 1.0f + s;
-    float inv = 1.0f / d;
-    *(float*)((char*)this + 0x90) = (c * -2.0f) * inv;
-    float e = 1.0f - c;
-    float f = e / (d * 2.0f);
-    *(float*)((char*)this + 0x94) = (1.0f - s) * inv;
-    *(float*)((char*)this + 0x98) = f;
-    *(float*)((char*)this + 0x9c) = e * inv;
-    *(float*)((char*)this + 0xa0) = f;
+    const float cosine = (float)cos((double)ang);
+    const float sine = (float)sin((double)ang) * 0.5f;
+    const float sum = sine + 1.0f;
+    const float scale = 1.0f / sum;
+    const float first = cosine * -2.0f;
+    *(float*)((char*)this + 0x90) = first * scale;
+    *(float*)((char*)this + 0x94) = (1.0f - sine) * scale;
+    const float gap = 1.0f - cosine;
+    const float half = gap / (sum * 2.0f);
+    *(float*)((char*)this + 0x98) = half;
+    *(float*)((char*)this + 0x9c) = gap * scale;
+    *(float*)((char*)this + 0xa0) = half;
 }
 
 // ---------------------------------------------------------------------------

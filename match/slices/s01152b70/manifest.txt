@@ -9,3 +9,4 @@ slices/s01152b70/s01152b70.cpp  ?CreateInstance@Butterworth@core@audio@rw@@SAPAV
 slices/s01152b70/s01152b70.cpp  ?FUN_01153630@HpFilter@@QAEXM@Z  01153630  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01152b70/s01152b70.cpp  ?FUN_011532b0@@YAIHH@Z  011532b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01152b70/s01152b70.cpp  ?FUN_01153500@@YAIHH@Z  01153500  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01152b70/s01152b70.cpp  ?FUN_01153460@Pan3D@@QAEXM@Z  01153460  /O2 /MD /Gy /TP /arch:SSE /fp:fast
