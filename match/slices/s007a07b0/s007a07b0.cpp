@@ -41,50 +41,6 @@ struct VecV20 {
     V20* EraseTail(V20* first, V20* last);                // 0x7a05b0
 };
 
-// @ 0x7a07b0
-void VecV20::Insert(V20* position, unsigned n, const V20* pValue)
-{
-    if (n <= (unsigned)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const V20 temp(*pValue);
-            const unsigned nExtra = (unsigned)(mpEnd - position);
-            V20* pOldEnd = mpEnd;
-            if (n < nExtra) {
-                UninitMove((V20**)&pValue, pOldEnd - n, pOldEnd, pOldEnd, position);
-                mpEnd += n;
-                MoveBackward(position, pOldEnd - n, pOldEnd);
-                FillRange(position, position + n, &temp);
-            } else {
-                UninitFillN(pOldEnd, n - nExtra, &temp);
-                mpEnd += n - nExtra;
-                UninitMove(&position, position, pOldEnd, mpEnd, position);
-                mpEnd += nExtra;
-                FillRange(position, pOldEnd, &temp);
-            }
-        }
-    } else {
-        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nNewCap = nPrevSize ? nPrevSize * 2 : 1;
-        if (nNewCap < nPrevSize + n) nNewCap = nPrevSize + n;
-        V20* pNewData = 0;
-        if (nNewCap)
-            pNewData = (V20*)operator new(nNewCap * sizeof(V20), "Graphics", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        unsigned nHead = (unsigned)((char*)position - (char*)mpBegin);
-        V20* pNew = (V20*)MOVE(pNewData, mpBegin, nHead);
-        V20* pFill = pNew + nHead / sizeof(V20);
-        UninitFillN(pFill, n, pValue);
-        unsigned nTail = (unsigned)((char*)mpEnd - (char*)position);
-        V20* pTail = (V20*)MOVE(pFill + n, position, nTail);
-        V20* pEnd = pTail + nTail / sizeof(V20);
-        if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pEnd;
-        mpCapacity = pNewData + nNewCap;
-    }
-}
-
 // @ 0x7a1100
 
 void VecV20::Resize(unsigned n)
@@ -612,3 +568,92 @@ struct StreamIdVec {
     void Resize(int); // 0x0071f7e0
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x007a07b0: the same code as 0x00759540, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007a07b0 {
+struct Elem14 { int* begin; int* end; int* cap; int a, b; };   // stride 0x14
+struct Elem14Vec {
+    Elem14* mBegin; Elem14* mEnd; Elem14* mCap; int x, y;
+    void InsertN(void* pos, unsigned n, void* val);
+};
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int, int, const char* file, int line);
+extern "C" void  __cdecl FUN_00f47380(void* p);
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
+extern const char g_Tag[];
+extern const char g_File[];
+struct InsertBuffer14 {                        // an eastl vector of trivial elements
+    int *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator[2];
+    InsertBuffer14(const InsertBuffer14& o);
+    ~InsertBuffer14();
+};
+struct InsertVec14 { InsertBuffer14 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter14 { InsertBuffer14* mpCurrent; InsertIter14() : mpCurrent(0) {} };
+struct InsertTag14 {};
+InsertIter14 InsertUninitCopy(const InsertBuffer14* first, const InsertBuffer14* last, InsertBuffer14* dest, InsertTag14);
+void InsertUninitFillN(InsertBuffer14* dest, unsigned n, const InsertBuffer14* value, InsertTag14);
+void InsertCopyBackward(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* destEnd);
+void InsertFill(InsertBuffer14* first, InsertBuffer14* last, const InsertBuffer14* value);
+static __forceinline InsertBuffer14* InsertUninitMove(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest)
+{
+    return (InsertBuffer14*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertBuffer14* UninitCopyTail(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest)
+{
+    InsertTag14 tag;
+    const InsertIter14 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertBuffer14* dest, unsigned n, const InsertBuffer14* value)
+{
+    InsertTag14 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertBuffer14* UninitMoveTail(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues14(InsertVec14* v, InsertBuffer14* position, unsigned n, const InsertBuffer14& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertBuffer14 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertBuffer14* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertBuffer14* const pNewData = nNewSize ? (InsertBuffer14*)FUN_00f473a0(nNewSize * sizeof(InsertBuffer14), g_Tag, 0, 0, g_File, 0xd1) : 0;
+        InsertBuffer14* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x007a07b0
+void Elem14Vec::InsertN(void* posv, unsigned n, void* valv)
+{
+    InsertValues14((InsertVec14*)this, (InsertBuffer14*)posv, n, *(const InsertBuffer14*)valv);
+}
+}  // namespace port_007a07b0
