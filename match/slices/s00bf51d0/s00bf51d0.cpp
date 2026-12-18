@@ -213,84 +213,6 @@ GonzagoTimer* TimerVec::eraseRange(GonzagoTimer* first, GonzagoTimer* last)
 }
 
 // ---------------------------------------------------------------------------
-// 0x00bf5220 - insert <count> copies of value before pos (0x20-byte records).
-// ---------------------------------------------------------------------------
-// @ 0x00bf5220
-void TimerVec::insertN(GonzagoTimer* pos, unsigned count, const GonzagoTimer* value)
-{
-    unsigned freeSlots = (unsigned)((char*)m_cap - (char*)m_end) >> 5;
-
-    if (freeSlots < count) {
-        unsigned size    = (unsigned)((char*)m_end - (char*)m_begin) >> 5;
-        unsigned newCap  = size * 2;
-        if (size == 0)
-            newCap = 1;
-        unsigned need = size + count;
-        if (need < newCap)
-            need = newCap;
-
-        GonzagoTimer* block = 0;
-        if (need != 0)
-            block = (GonzagoTimer*)FUN_00f473a0((int)(need << 5), "Simulator",
-                                                0, 0, kAllocatorPath, 0xd1);
-
-        GonzagoTimer* oldBegin = m_begin;
-        GonzagoTimer* oldPos   = pos;
-        GonzagoTimer* newMid   = (GonzagoTimer*)FUN_00bf2960(oldBegin, oldPos, block);
-        FUN_00befb80(oldBegin, oldPos, block);
-        FUN_00bf28f0(newMid, count, value, newMid);
-
-        GonzagoTimer* afterInsert =
-            (GonzagoTimer*)((char*)newMid + (count << 5));
-        GonzagoTimer* oldEnd = m_end;
-        GonzagoTimer* newEnd = (GonzagoTimer*)FUN_00bf2960(oldPos, oldEnd, afterInsert);
-        FUN_00befb80(oldPos, oldEnd, afterInsert);
-
-        if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-            FUN_00f47380(m_begin);
-
-        m_end   = newEnd;
-        m_begin = block;
-        m_cap   = (GonzagoTimer*)((char*)block + (need << 5));
-    }
-    else if (count != 0) {
-        GonzagoTimer local;
-        local.mElapsedTimeLo = value->mElapsedTimeLo;
-        local.mElapsedTimeHi = value->mElapsedTimeHi;
-        local.mBaseTimeLo    = value->mBaseTimeLo;
-        local.mBaseTimeHi    = value->mBaseTimeHi;
-        local.mRunning       = value->mRunning;
-        local.mTimeFn        = value->mTimeFn;
-        local.m_refCount     = 0;
-        local.m_vtable       = (void*)0x01464450;
-
-        GonzagoTimer* oldEnd = m_end;
-        unsigned tail = (unsigned)((char*)oldEnd - (char*)pos) >> 5;
-
-        if (tail <= count) {
-            unsigned extra = count - tail;
-            FUN_00bf28f0(oldEnd, extra, &local, pos);
-            m_end = (GonzagoTimer*)((char*)m_end + (extra << 5));
-            FUN_00bf2840(&pos, pos, oldEnd, m_end, pos);
-            m_end = (GonzagoTimer*)((char*)m_end + (tail << 5));
-            FUN_00bf28b0(pos, oldEnd, &local);
-            ((void (__thiscall*)(GonzagoTimer*))FUN_00b638b0)(&local);
-            return;
-        }
-
-        unsigned countBytes = count << 5;
-        GonzagoTimer* split = (GonzagoTimer*)((char*)oldEnd - countBytes);
-        ((void (__cdecl*)(void*, void*, void*, void*))FUN_00bf2840)
-            (&value, split, oldEnd, oldEnd);
-        GonzagoTimer* oldPos = pos;
-        m_end = (GonzagoTimer*)((char*)m_end + countBytes);
-        FUN_00bf2a10(pos, split, oldEnd);
-        FUN_00bf28b0(oldPos, (char*)oldPos + countBytes, &local);
-        ((void (__thiscall*)(GonzagoTimer*))FUN_00b638b0)(&local);
-    }
-}
-
-// ---------------------------------------------------------------------------
 // 0x00bf5420 - insert one copy of value before pos.
 // ---------------------------------------------------------------------------
 // @ 0x00bf5420
@@ -683,3 +605,106 @@ bool CityEventSub::OnEvent(int eventId, void* data)
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bf5220: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bf5220 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Base {
+    virtual void Method0();
+    int   mnRefCount;
+    int   m08;
+    int   m0c;
+    int   m10;
+    int   m14;
+    char  m18;
+    int   m1c;
+    Base(const Base& x) : mnRefCount(0), m08(x.m08), m0c(x.m0c), m10(x.m10), m14(x.m14), m18(x.m18), m1c(x.m1c) {}
+};
+struct Element : Base {
+    virtual void Method0();
+    Element(const Element& x) : Base(x) {}
+    ~Element();
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00bf5220
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00bf5220
