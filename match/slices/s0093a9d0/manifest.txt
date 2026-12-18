@@ -23,3 +23,4 @@ slices/s0093a9d0/s0093a9d0.cpp  ?WriteUint16@IO@EA@@YA_NPAVIStream@12@PBGIH@Z   
 slices/s0093a9d0/s0093a9d0.cpp  ?WriteUint64@IO@EA@@YA_NPAVIStream@12@PB_KIH@Z         0093ab10  /O2 /MD /Gy /EHsc /TP
 slices/s0093a9d0/s0093a9d0.cpp  ?WriteCString@IO@EA@@YA_NPAVIStream@12@PBDHH@Z        0093adb0  /O2 /MD /Gy /EHsc /TP
 slices/s0093a9d0/s0093a9d0.cpp  ?SetPosition@FixedMemoryStream@IO@EA@@UAE_NHH@Z       0093b950  /O2 /MD /Gy /EHsc /TP
+slices/s0093a9d0/s0093a9d0.cpp  ?WriteUint32@IO@EA@port_0093aa70@@YA_NPAVIStream@123@PBIIH@Z  0093aa70  /O2 /MD /Gy /EHsc /TP /arch:SSE
