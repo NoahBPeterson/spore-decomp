@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+extern "C" unsigned __int64 __rdtsc();
+#pragma intrinsic(__rdtsc)
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
@@ -264,6 +266,25 @@ struct SimIsland
 {
     char mPad00[0x4c];                  // +0x00
     hkpAgentNnTrack m_agentTrack;       // +0x4c
+};
+// Virtual calls on objects whose classes are not known yet: only the slots used in this file are named.
+struct hkVirtualSlots
+{
+    virtual void* slot0(int flags);                                                     // +0x00 deleting destructor
+    virtual void slot1();
+    virtual void slot2();
+    virtual int slot3();                                                                // +0x0c
+    virtual void slot4();
+    virtual void slot5(int a, int b, ProcessCollisionInput* input, AgentOutput* out);   // +0x14
+};
+struct hkMemorySlots
+{
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5(void* p, unsigned short size, int memClass);                     // +0x14
 };
 struct ContinuousSim {
     void* mVtable;              // +0x00
@@ -1022,10 +1043,8 @@ class hkClass;
 // ---- items of slice s010fadd0 end
 
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned __int64 __rdtsc();
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern "C" const char g_hkTimerEndTag1[];               // 0x0149cc34
-#pragma intrinsic(__rdtsc)
 typedef int   hkInt32;
 typedef unsigned short hkContactPointId;
 class hkBool_s010f_d4c0 {
@@ -1881,8 +1900,7 @@ void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintA
                     SolveResult* r = &((SolveResult*)results->mData)[n];
                     r->mObject = ref->mObject;
                     ConstraintSub* sub = ref->mObject->mSub;
-                    void** vt = *(void***)sub;
-                    int kind = ((int(__thiscall*)(ConstraintSub*))vt[3])(sub);
+                    int kind = ((hkVirtualSlots*)sub)->slot3();
                     if (kind == 0xb) {
                         ConstraintSub* sub2 = ref->mObject->mSub;
                         r->mField1 = found * 0x20 + sub2->mField20;
@@ -1977,10 +1995,8 @@ ContinuousSim* ContinuousSim::init(int owner)
 void ContinuousSim::destroy()
 {
     mVtable = (void*)g_ContinuousSimVtable;
-    if (mResourceMgr) {
-        void** vt = *(void***)mResourceMgr;
-        ((void(__thiscall*)(void*,int))vt[0])(mResourceMgr, 1);
-    }
+    if (mResourceMgr)
+        ((hkVirtualSlots*)mResourceMgr)->slot0(1);
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
         int bytes = (mCapacityAndFlags & 0x3fffffff) << 6;
@@ -2026,9 +2042,7 @@ void ContinuousSim::collideIsland(SimIsland* island, ProcessCollisionInput* inpu
                     break;
                 }
                 if (out.mData != out.mInline) {
-                    void** vt = *(void***)(agent->mpOwner);
-                    ((void(__thiscall*)(void*, int, int, ProcessCollisionInput*, AgentOutput*))(vt[5]))(
-                        agent->mpOwner, agent->mOwnerArg0, agent->mOwnerArg1, input, &out);
+                    ((hkVirtualSlots*)agent->mpOwner)->slot5(agent->mOwnerArg0, agent->mOwnerArg1, input, &out);
                 }
                 if (out.m3994 < 3.40282e+38f)
                     addToiEvent(&out, agent);
@@ -2055,9 +2069,7 @@ void ContinuousSim::processAgentCollide(AgentEntry* agent, ProcessCollisionInput
         mem->mStopped = 1;
     if (mem->mStopped != 1) {
         if (output->mData != output->mInline) {
-            void** vt = *(void***)(agent->mpOwner);
-            ((void(__thiscall*)(void*, int, int, ProcessCollisionInput*, AgentOutput*))(vt[5]))(
-                agent->mpOwner, agent->mOwnerArg0, agent->mOwnerArg1, input, output);
+            ((hkVirtualSlots*)agent->mpOwner)->slot5(agent->mOwnerArg0, agent->mOwnerArg1, input, output);
         }
         if (output->m3994 < 3.40282e+38f)
             addToiEvent(output, agent);
@@ -2068,20 +2080,15 @@ void ContinuousSim::processAgentCollide(AgentEntry* agent, ProcessCollisionInput
 void* ContinuousSim::scalarDelete(unsigned int flags)
 {
     mVtable = (void*)g_ContinuousSimVtable;
-    if (mResourceMgr) {
-        void** vt = *(void***)mResourceMgr;
-        ((void(__thiscall*)(void*, int))vt[0])(mResourceMgr, 1);
-    }
+    if (mResourceMgr)
+        ((hkVirtualSlots*)mResourceMgr)->slot0(1);
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
         ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
     if (flags & 1) {
-        void* mem = g_hkMemory;
-        void** vt = *(void***)mem;
-        ((void(__thiscall*)(void*, void*, unsigned short, int))vt[5])(
-            mem, this, *(unsigned short*)((char*)this + 4), 0x12);
+        ((hkMemorySlots*)g_hkMemory)->slot5(this, *(unsigned short*)((char*)this + 4), 0x12);
     }
     return this;
 }
