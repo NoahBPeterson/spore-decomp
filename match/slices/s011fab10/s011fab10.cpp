@@ -156,6 +156,27 @@ struct __declspec(align(16)) Vec4
         t.x = value;
         m = t.m;
     }
+    void SetY(float value)
+    {
+        Vec4 t;
+        t.m = m;
+        t.y = value;
+        m = t.m;
+    }
+    void SetZ(float value)
+    {
+        Vec4 t;
+        t.m = m;
+        t.z = value;
+        m = t.m;
+    }
+    void SetW(float value)
+    {
+        Vec4 t;
+        t.m = m;
+        t.w = value;
+        m = t.m;
+    }
 };
 struct __declspec(align(16)) Mat4
 {
@@ -414,32 +435,22 @@ void __cdecl UnresolveTwo(u32 p, void* arenaHolder)
 void __cdecl NoOp() {}
 
 // @ 0x011fb230
-// Retail keeps g_fogType in EAX from the entry load to the ret, so the function really returns it
-// (equiv treats a void body whose original writes EAX as an unknown-kind return and compares EAX).
-int __cdecl CalcLightRange(Vec4* v)
+void __cdecl CalcLightRange(Vec4* v)
 {
-    int ft = g_fogType;
-    if (ft > 0) {
-        Vec4 t = *v;
-        if (ft < 3) {
-            t.x = g_fogStart * kLog2e;
-            t.y = 0.0f;
-        } else if (ft == 3) {
-            t.x = kNegOne / (g_fogEnd - g_fogStart);
-            *v = t;
-            t.y = g_fogEnd / (g_fogEnd - g_fogStart);
-        } else goto tail;
-        *v = t;
-    }
-tail:
+    switch (g_fogType)
     {
-        Vec4 u = *v;
-        u.z = 0.0f;
-        Vec4 w = u;
-        w.w = kOne;                 // retail loads the 1.0f word from .rdata, not an immediate in a GPR
-        *v = w;
+    case 1:
+    case 2:
+        v->SetX(g_fogStart * 1.44269502f);
+        v->SetY(0.0f);
+        break;
+    case 3:
+        v->SetX(-1.0f / (g_fogEnd - g_fogStart));
+        v->SetY(g_fogEnd / (g_fogEnd - g_fogStart));
+        break;
     }
-    return ft;
+    v->SetZ(0.0f);
+    v->SetW(1.0f);
 }
 
 extern const float kEpsilon;   // 0x14f8140 (FLT_EPSILON)

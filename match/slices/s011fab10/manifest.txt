@@ -13,3 +13,4 @@ slices/s011fab10/s011fab10.cpp  ?SetLightDir2@@YAXIIH@Z  011face0  /vc71 /O2 /MD
 slices/s011fab10/s011fab10.cpp  ?SetLightRange@@YAXIIH@Z  011fad70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fab10/s011fab10.cpp  ?SetWorldMatrixRow3@@YAXIIH@Z  011fae40  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011fab10/s011fab10.cpp  ?SetWorldMatrixRows23@@YAXIIH@Z  011faea0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011fab10/s011fab10.cpp  ?CalcLightRange@@YAXPAUVec4@@@Z  011fb230  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
