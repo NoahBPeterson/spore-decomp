@@ -5,3 +5,4 @@ slices/s00a6b650/s00a6b650_lift.cpp  @FUN_00a6b650@8  00a6b650  /O2 /MD /Gy /EHs
 slices/s00a6b650/s00a6b650.cpp  ?resize@Rec58Vec@@QAEXI@Z  00a6c030  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a6b650/s00a6b650.cpp  ??$do_copy@UBigRec@@@copy_impl@eastl@@SAPAUBigRec@@PAU2@00@Z  00a6bbf0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a6b650/s00a6b650.cpp  ??4Rec84Vec@@QAEAAU0@ABU0@@Z  00a6b9a0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00a6b650/s00a6b650.cpp  ?InsertValues@ElementVector@port_00a6bd40@@QAEXPAUElement@2@IABU32@@Z  00a6bd40  /O2 /MD /Gy /TP
