@@ -7,3 +7,4 @@ slices/s006b6920/s006b6920.cpp  ?reserve@?$SPVector@E@SP@@QAEXI@Z  006b6b70  /O2
 slices/s006b6920/s006b6920.cpp  ?insert@?$SPVector@E@SP@@QAEXPAEABE@Z  006b6e80  /O2 /MD /Gy /EHsc /GS- /TP
 slices/s006b6920/s006b6920.cpp  ?resize@?$SPVector@G@SP@@QAEXI@Z  006b7380  /O2 /MD /Gy /EHsc /GS- /TP
 slices/s006b6920/s006b6920.cpp  ?resize@?$SPVector@E@SP@@QAEXI@Z  006b73e0  /O2 /MD /Gy /EHsc /GS- /TP
+slices/s006b6920/s006b6920.cpp  ?insert@Vec2@port_006b6f80@@QAEXPAGIABG@Z  006b6f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
