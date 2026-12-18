@@ -591,75 +591,6 @@ void** cVerbIconVector::DoAllocate(unsigned int count, const unsigned char* valu
   return (void**)this;
 }
 
-// @ 0x005e7400
-void cVerbIconVector::DoInsert(cSPEditorVerbIcon** pos, unsigned int n,
-                               cSPEditorVerbIcon** value) {
-  unsigned int freeTail = (unsigned int)(mpCap - mpEnd) >> 2;
-  if (n > freeTail) {
-    // Grow: allocate a new block, copy head, fill interior, copy tail.
-    unsigned int cur = (unsigned int)(mpEnd - mpBegin) >> 2;
-    unsigned int want = cur + n;
-    unsigned int grown = (cur << 1) | 1u;
-    if (want < grown) want = grown;
-    cSPEditorVerbIcon** fresh;
-    if (want == 0) {
-      fresh = 0;
-    } else {
-      fresh = (cSPEditorVerbIcon**)operator new(want * 4, (const char*)kEditorAllocName, 0, 0,
-                                                (const char*)kEditorAllocFile, 0xd1);
-    }
-    unsigned char* head = (unsigned char*)fresh;
-    unsigned int headBytes = (unsigned int)((unsigned char*)pos - (unsigned char*)mpBegin);
-    FUN_00b2ac90(head, (unsigned char*)mpBegin, headBytes);          // move head (uninit copy)
-    unsigned char* fillAt = head + headBytes;
-    unsigned int i = 0;
-    for (; i < n; ++i) {
-      cSPEditorVerbIcon* v = *value;
-      *(cSPEditorVerbIcon**)(fillAt + i * 4) = v;
-      if (v) v->AddRef();
-    }
-    unsigned char* tailAt = fillAt + n * 4;
-    unsigned int tailBytes = (unsigned int)((unsigned char*)mpEnd - (unsigned char*)pos);
-    FUN_00ac97a0(tailAt, (unsigned char*)pos, tailBytes);            // move tail (uninit copy)
-    if (mpBegin && *(int*)((char*)mpBegin - 4) != 0) {
-      operator_delete_editor(mpBegin);
-    }
-    mpBegin = fresh;
-    mpCap = (cSPEditorVerbIcon**)((char*)fresh + want * 4);
-    mpEnd = (cSPEditorVerbIcon**)((char*)fresh + headBytes + n * 4 + tailBytes);
-    return;
-  }
-  if (n == 0) return;
-
-  cSPEditorVerbIcon* v = *value;
-  if (v) v->AddRef();
-
-  unsigned int after = (unsigned int)(mpEnd - pos) >> 2;
-  if (n < after) {
-    cSPEditorVerbIcon** oldEnd = mpEnd;
-    unsigned int tailElems = after - n;
-    // Move the trailing elements one n-slot block to the right.
-    FUN_00829110(mpEnd, mpEnd - n, tailElems);                        // shift back (overlap)
-    mpEnd += n;
-    FUN_00ea0350(pos + n, pos, oldEnd);                               // copy old [pos,oldEnd) to +n
-    FUN_00ea0350(pos, pos, (cSPEditorVerbIcon**)((char*)pos + n * 4));  // fill the gap with v
-    return;
-  }
-
-  // Fill the free tail, shift the tail, then fill the gap.
-  unsigned int grownElems = n - after;
-  cSPEditorVerbIcon** w = mpEnd;
-  for (unsigned int i = 0; i < grownElems; ++i) {
-    cSPEditorVerbIcon* vv = *value;
-    *w++ = vv;
-    if (vv) vv->AddRef();
-  }
-  mpEnd = w;
-  FUN_00ea0350(pos + n, pos, mpEnd);                                  // copy [pos,mpEnd) to +n
-  mpEnd += after;
-  FUN_00ea0350(pos, pos, mpEnd);
-}
-
 // @ 0x005e77e0
 void cVerbIconVector::Resize(unsigned int count) {
   cSPEditorVerbIcon** begin = mpBegin;
@@ -674,3 +605,98 @@ void cVerbIconVector::Resize(unsigned int count) {
 }
 
 }  // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x005e7400: the same code as 0x00babb70, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005e7400 {
+typedef unsigned int   u32;
+struct StarVec {
+    void** mpBegin;     // +0x00
+    void** mpEnd;       // +0x04
+    void** mpCapacity;  // +0x08
+    u32    mAlloc[2];   // +0x0c
+    void FUN_005e7400(void* pPos, u32 n, const void* pValue);
+};
+struct IStarObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct StarRef {
+    IStarObject* mpObject;
+    StarRef(const StarRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct StarIter { StarRef* mpCurrent; StarIter() : mpCurrent(0) {} };
+struct StarTag {};
+StarIter __cdecl StarUninitCopy(const StarRef* first, const StarRef* last, StarRef* dest, StarTag);   // 0x00829110
+void __cdecl StarCopyBackward(StarRef* first, StarRef* last, StarRef* destEnd);   // 0x00ac97a0
+void __cdecl StarFill(StarRef* first, StarRef* last, const StarRef* value);   // 0x00ea0350
+void __cdecl StarFillN(StarRef* dest, unsigned n, const StarRef* value, StarTag);   // 0x00b2ac90
+void* __cdecl StarAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl StarDeallocate(void* p);   // 0x00f47380
+static __forceinline StarRef* StarCopyTail(StarRef* first, StarRef* last, StarRef* dest)
+{
+    StarTag tag;
+    const StarIter i(StarUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void StarFillTail(StarRef* dest, unsigned n, const StarRef* value)
+{
+    StarTag tag;
+    StarFillN(dest, n, value, tag);
+}
+static __forceinline StarRef* StarRelocate(StarRef* first, StarRef* last, StarRef* dest)
+{
+    return (StarRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct StarVector {
+    StarRef *mpBegin, *mpEnd, *mpCapacity;
+    static StarRef* DoAllocate(unsigned n)
+    {
+        return n ? (StarRef*)StarAllocate(n * sizeof(StarRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(StarRef* p) { if (p && ((int*)p)[-1] != 0) StarDeallocate(p); }
+    __forceinline void Insert(StarRef* position, unsigned n, const StarRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const StarRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                StarRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    StarCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    StarCopyBackward(position, pEnd - n, pEnd);
+                    StarFill(position, position + n, &temp);
+                } else {
+                    StarFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    StarCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    StarFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            StarRef* const pNewData = DoAllocate(nNewSize);
+            StarRef* pNewEnd = StarRelocate(mpBegin, position, pNewData);
+            StarFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = StarRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x005e7400
+void StarVec::FUN_005e7400(void* pPos, u32 n, const void* pValue)
+{
+    ((StarVector*)this)->Insert((StarRef*)pPos, n, *(const StarRef*)pValue);
+}
+}  // namespace port_005e7400
