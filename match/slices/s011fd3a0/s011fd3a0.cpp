@@ -864,8 +864,13 @@ u32* __cdecl ControllerLayout(u32* o, u32 size, u32 desc, u32 hasData)
 u32 __fastcall ControllerSize(void* self)
 {
     u32* s = (u32*)self;
-    u32 buf[8];
-    return *ControllerLayout(buf, s[5], s[3], *s != 0 ? 1 : 0);
+    u32 d[8];
+    int has;
+    if (*s != 0)
+        has = 1;
+    else
+        has = 0;
+    return *ControllerLayout(d, s[5], s[3], has);
 }
 
 // 011fdff0 -- attach a keyframe table handle to the controller

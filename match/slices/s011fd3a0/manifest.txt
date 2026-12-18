@@ -24,3 +24,4 @@ slices/s011fd3a0/s011fd3a0.cpp  ?SetFormat@Ctl@@QAEXI@Z  011fdc30  /vc71 /O2 /MD
 slices/s011fd3a0/s011fd3a0.cpp  ?SetFrame@Ctl@@QAEXIM@Z  011fdba0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fd3a0/s011fd3a0.cpp  ?ControllerShiftBlock@@YAXPAX0@Z  011fd8b0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fd3a0/s011fd3a0.cpp  ?ControllerRebind@@YAHPAX0@Z  011fd900  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fd3a0/s011fd3a0.cpp  ?ControllerSize@@YIIPAX@Z  011fdfc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
