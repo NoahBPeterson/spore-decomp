@@ -623,19 +623,42 @@ void SortKeyChain(ISortKey** pBegin, ISortKey** pEnd, int nDepth, void* pArg)
     }
 }
 
-// ---- 0x00baa810 -----------------------------------------------------------
-// @ 0x00baa810 : partition 12-byte elements around the given predicate
-cSortTriple* PartitionTriples(cSortTriple* pFirst, cSortTriple* pLast, cSortTriple value,
-                              char (*pPredicate)(const cSortTriple*, const cSortTriple*))
+// ---------------------------------------------------------------------------
+// 0x00baa810: the same code as 0x00b75f70, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00baa810 {
+namespace SP {
+namespace EA {
+namespace Swarm {
+// a Vector3 with a memberwise copy ctor (copies are movss) and the implicit dword assignment
+struct V3_baa810 {
+    float x, y; int z;
+    V3_baa810(const V3_baa810& v) : x(v.x), y(v.y), z(v.z) {}
+};
+template <typename T>
+inline void IterSwap_baa810(T* a, T* b)
 {
-    for (;;) {
-        while (pPredicate(pFirst, &value)) ++pFirst;
-        --pLast;
-        while (pPredicate(&value, pLast)) --pLast;
-        if (pFirst >= pLast) return pFirst;
-        cSortTriple saved = *pFirst;
-        *pFirst = *pLast;
-        *pLast = saved;
-        ++pFirst;
+    T temp(*a);
+    *a = *b;
+    *b = temp;
+}
+
+// @ 0x00baa810
+V3_baa810* __cdecl FUN_00baa810(V3_baa810* first, V3_baa810* last, V3_baa810 pivotValue, bool (__cdecl* compare)(const V3_baa810*, const V3_baa810*))
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(first, &pivotValue))
+            ++first;
+        --last;
+        while (compare(&pivotValue, last))
+            --last;
+        if (first >= last)
+            return first;
+        IterSwap_baa810(first, last);
     }
 }
+}
+}
+}
+}  // namespace port_00baa810
