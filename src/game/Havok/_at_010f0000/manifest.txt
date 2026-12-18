@@ -15,3 +15,4 @@
 ../src/game/Havok/_at_010f0000.cpp  ?processAgentCollide@ContinuousSim@@QAEXPAUAgentEntry@@PAUProcessCollisionInput@@PAUAgentOutput@@@Z  010f1cc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?insertAt@?$hkArray_s010f_add0@PAVhkClass@@@@QAEXHABV1@@Z  010fbb80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?hkLs_restoreTransformOnBodiesWithUpdatedTransform@@YAXPAUIsland@@PAUFlagList@@@Z  010f18d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkLs_backstepAndFreezeEntireIsland@@YAXHPAUIsland@@PAUFlagList@@PAUResultArray@@@Z  010f17f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
