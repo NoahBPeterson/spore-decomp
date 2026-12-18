@@ -6,7 +6,6 @@
 010a3a90 297 havok-equivalent; equiv FAIL: 5/43, atan2fApproximation arg ULP (x87 vs folded constant) flags: /O2 /MD /Gy /TP /GS- /fp:fast
 010a3c90 327 havok-equivalent; equiv FAIL: 5/5, ours faults at 010a7767 (hkSetInvMassBuildJacobian scratch sizing) flags: /O2 /MD /Gy /TP /GS- /fp:fast
 010a3ed0 815 havok-equivalent flags: /O2 /MD /Gy /EHsc /TP
-010a42f0 252 regalloc: the point allocation path is right (info sized from m_contactPointProperties.m_size, the numProps==1 block, enter/addConstraintInfo/leave through the modify critical section, flags |= 6, the two expandOne calls, the newProps flags 1/3 test on the previous point, *cpOut/*propsOut and the newUid(oldCount)). Residual: retail computes the info size in ebx (`lea ebx,[eax+eax*2]; shl ebx,4; add ebx,0xb0`) where ours uses ecx plus a stack spill, orders the numProps==1 block differently, and folds the addConstraintInfo target into a register. Also retail stores the two new solver float fields as two zero dwords (`mov dword ptr [eax],0`) while our float assignments produce fldz/fst/fstp; making that store a zero dword needs the two header fields spelled as integers (the member is a generated float), which would touch a shared header. flags: /O2 /MD /Gy /EHsc /TP
 010a4420 331 havok-equivalent flags: /O2 /MD /Gy /EHsc /TP
 010a46f0 187 havok-equivalent flags: /O2 /MD /Gy /EHsc /TP
 010a48f0 243 havok-equivalent flags: /O2 /MD /Gy /EHsc /TP

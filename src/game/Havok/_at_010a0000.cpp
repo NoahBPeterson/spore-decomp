@@ -2634,23 +2634,30 @@ int hkIdMgrA::newUid(hkUint8 value)
 	return m_size - 1;
 }
 
+static __forceinline void hkSetBits_010a42f0(hkUint8& flags, int bits)
+{
+	flags = (hkUint8)(flags | bits);
+}
+
 // @ 0x010a42f0
 hkUint16 hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint_s010a_3ed0** cpOut, hkContactPointProperties** propsOut)
 {
 	int numProps = m_contactPointProperties.m_size;
 	hkConstraintInfo info;
-	info.m_maxSizeOfJacobians = numProps * 0x30 + 0xb0;
+	const int maxSize = numProps * 0x30 + 0xb0;
 	info.m_sizeOfJacobians = 0;
 	info.m_sizeOfSchemas = 0;
+	info.m_numSolverResults = 0;
+	info.m_maxSizeOfJacobians = maxSize;
 	if (numProps == 1)
 	{
 		info.m_sizeOfSchemas = 4;
 		info.m_sizeOfJacobians = 0x20;
+		info.m_numSolverResults = 1;
 	}
 	info.m_sizeOfSchemas += 4;
 	info.m_sizeOfJacobians += 0x30;
-	info.m_numSolverResults = (numProps == 1) + 1;
-
+	info.m_numSolverResults += 1;
 	hkOwnerStub* owner = m_constraint->m_owner;
 	hkCriticalSection_s010a_3ed0* cs = owner->m_world->m_modifyConstraintCriticalSection;
 	if (cs != 0)
@@ -2664,7 +2671,7 @@ hkUint16 hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint_s010
 		owner->addConstraintInfo(m_constraint, info);
 	}
 
-	m_flags |= 6;
+	hkSetBits_010a42f0(m_flags, 6);
 	int oldCount = m_contactPoints.m_size;
 	hkContactPoint_s010a_3ed0* newPoint = m_contactPoints.expandOne();
 	hkContactPointProperties* newProps = m_contactPointProperties.expandOne();
