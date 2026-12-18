@@ -633,19 +633,30 @@ int* KeyMap::operatorIndex(KPair* key) {
 }
 
 // ------------------------------------------------------------------
+// The sound map's entry, and eastl's operator[] over it.
+struct SoundValue {
+  int   mA, mB, mC, mD;   // +0x00
+  float mE, mF, mG;       // +0x10
+  bool  mH;               // +0x1c
+  int   mI, mJ;           // +0x20
+  SoundValue() {}
+  SoundValue(const SoundValue& o)
+      : mA(o.mA), mB(o.mB), mC(o.mC), mD(o.mD), mE(o.mE), mF(o.mF), mG(o.mG), mH(o.mH), mI(o.mI), mJ(o.mJ) {}
+};
+struct SoundEntry {
+  int        mKey;
+  SoundValue mValue;
+  SoundEntry(int key, const SoundValue& value) : mKey(key), mValue(value) {}
+};
+
 // @ 0x00e65790
 //  SoundMap::operator[]
 int* SoundMap::operatorIndex(KPair* key) {
-  KPair* end = mpEnd;
-  KPair* e = (KPair*)FUN_00e61830(mpBegin, end, key, mbFlag);
-  if (e == end || key->key < e->key) {
-    KPair local[6];
-    local[0].key = key->key;
-    local[0].val = key->key;
-    for (int i = 1; i < 11; ++i) ((int*)local)[i] = key->key;
-    e = (KPair*)insertAt(e, local);
-  }
-  return (int*)e + 1;
+  SoundEntry* const end = (SoundEntry*)mpEnd;
+  SoundEntry* it = (SoundEntry*)FUN_00e61830(mpBegin, end, key, mbFlag);
+  if (it == end || key->key < it->mKey)
+    it = (SoundEntry*)insertAt((KPair*)it, (KPair*)&SoundEntry(key->key, SoundValue()));
+  return (int*)&it->mValue;
 }
 
 // ------------------------------------------------------------------
