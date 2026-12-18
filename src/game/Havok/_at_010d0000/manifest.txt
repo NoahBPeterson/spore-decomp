@@ -55,3 +55,4 @@
 ../src/game/Havok/_at_010d0000.cpp  ?cleanup@hkConvexListAgent@@UAEXXZ  010dd180  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?convertVertexIdsToVertices@hkConvexListConvexShape@@UBEXPBGHPAVhkCdVertex@@@Z  010dd300  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?getCollisionSpheresInfo@hkConvexListConvexShape@@UBEXAAUhkCollisionSpheresInfo@@@Z  010dd380  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?update@hkBoxBoxOriginCache@@QAEXXZ  010d93e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

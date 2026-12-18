@@ -4722,16 +4722,13 @@ hkCollisionAgent_s010d_8520* HK_CALL hkBoxBoxAgent::createBoxBoxAgent(const hkCd
 	return hkGskfAgent_createGskfAgent(bodyA, bodyB, input, mgr);
 }
 
+static inline void setCopy(hkVector4_s010d_8520& d, const hkVector4_s010d_8520& s) { d.x = s.x; d.y = s.y; d.z = s.z; d.w = s.w; }
+static inline void setRotatedInverse(hkVector4_s010d_8520& d, const hkVector4_s010d_8520* r, const hkVector4_s010d_8520& b) { const hkReal x = b.x, y = b.y, z = b.z; d.x = x * r[0].x + y * r[0].y + z * r[0].z; d.y = x * r[1].x + y * r[1].y + z * r[1].z; d.z = x * r[2].x + y * r[2].y + z * r[2].z; }
 // @ 0x010d93e0
 void hkBoxBoxOriginCache::update()
 {
-	m_cachedOrigin.x = m_trans.x;
-	m_cachedOrigin.y = m_trans.y;
-	m_cachedOrigin.z = m_trans.z;
-	m_cachedOrigin.w = m_trans.w;
-	m_cachedAxis.x = m_cachedOrigin.x * m_rot[0].x + m_cachedOrigin.y * m_rot[0].y + m_cachedOrigin.z * m_rot[0].z;
-	m_cachedAxis.y = m_cachedOrigin.x * m_rot[1].x + m_cachedOrigin.y * m_rot[1].y + m_cachedOrigin.z * m_rot[1].z;
-	m_cachedAxis.z = m_cachedOrigin.x * m_rot[2].x + m_cachedOrigin.y * m_rot[2].y + m_cachedOrigin.z * m_rot[2].z;
+	setCopy(m_cachedOrigin, m_trans);
+	setRotatedInverse(m_cachedAxis, m_rot, m_cachedOrigin);
 	m_cachedAxis.w = 0.0f;
 }
 
