@@ -435,41 +435,6 @@ void* Tc::m_007a0460(void* other_) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007a0600  grow-and-insert one 0x14-byte element at `pos` from `value`.
-// ---------------------------------------------------------------------------
-// @ 0x007a0600
-void Tc::m_007a0600(void* pos, void* value) {
-  VecBase* v = (VecBase*)this;
-  char* p = (char*)pos;
-  char* end = (char*)v->mpEnd;
-  if (end != (char*)v->mpCapacity) {
-    if (p <= (char*)value && (char*)value < end) value = (char*)value + 0x14;
-    if (end != 0) ((Tc*)end)->m_0079a4a0((int)end - 0x14);
-    FUN_0079f770((int)p, (int)v->mpEnd + -0x14, (int)v->mpEnd);
-    ((Tc*)p)->m_0079f640((int)value);
-    v->mpEnd = (char*)v->mpEnd + 0x14;
-    return;
-  }
-  int units = (int)(end - (char*)v->mpBegin) / 0x14;
-  int cap;
-  if (units == 0) cap = 1;
-  else { cap = units * 2; if (cap == 0) cap = 0; }
-  char* nb = 0;
-  if (cap != 0) nb = (char*)operator_new(cap * 0x14, "Graphics", 0, 0, g_allocatorFile, 0xd1);
-  char* begin = (char*)v->mpBegin;
-  uint preBytes = (uint)(p - begin);
-  char* dst = (char*)FUN_011e0744(nb, begin, preBytes);                  // move prefix
-  dst = dst + (preBytes / 0x14) * 0x14;
-  if (dst != 0) ((Tc*)dst)->m_0079a4a0((int)value);
-  uint tailBytes = (uint)((char*)v->mpEnd - p);
-  char* moved = (char*)FUN_011e0744(dst + 0x14, p, tailBytes);            // move suffix
-  if (spNeedsDelete(begin)) operator_delete(begin);
-  v->mpEnd = moved + (tailBytes / 0x14) * 0x14;
-  v->mpBegin = nb;
-  v->mpCapacity = nb + cap * 0x14;
-}
-
-// ---------------------------------------------------------------------------
 // 0x0079fa70: the same code as 0x00759540, for the type used here.
 // ---------------------------------------------------------------------------
 namespace port_0079fa70 {
@@ -644,3 +609,67 @@ void Elem14Vec::InsertN(void* posv, unsigned n, void* valv)
     InsertValues14((InsertVec14*)this, (InsertBuffer14*)posv, n, *(const InsertBuffer14*)valv);
 }
 }  // namespace port_007a0110
+
+// ---------------------------------------------------------------------------
+// 0x007a0600: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void operator delete(void*, void*) {}
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_007a0600 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    int mData[5];
+    Element(const Element& x);
+    ~Element();
+    Element& operator=(const Element& x);
+};
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
+{
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x007a0600
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = Relocate(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = Relocate(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_007a0600
