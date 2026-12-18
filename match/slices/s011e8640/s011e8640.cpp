@@ -175,7 +175,7 @@ char* ConvertfToALow(char* out, double value, unsigned int decimals, char e);  /
 char* ConvertfToAHigh(char* out, double value, unsigned int decimals, char e); // 0x011e9100
 void ConvertIToA(int value, char* out, int base);    // 0x011ed0f0
 char* ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e91a0
-void __cdecl BuildWideString(unsigned short* out, const char* src);   // 0x011ed270
+unsigned short* __cdecl BuildWideString(unsigned short* out, const char* src);   // 0x011ed270
 
 
 // ---------------------------------------------------------------------------
@@ -802,42 +802,44 @@ char* ParseWidthAndPrecision(char* s, int* width, int* prec)
 }
 
 // @ 0x011e9350
-char* EmitStr(char* dst, const char* src, unsigned int* count, int* width, char wide)
+char* EmitStr(char* dst, const void* src, unsigned int* limit, int* width, char wide)
 {
-    static const char kNull[] = "(null)";
-
     if (wide)
     {
-        unsigned short buf[10];
-        const unsigned short* ws;
-        BuildWideString(buf, kNull);
-        ws = src ? (const unsigned short*)src : buf;
-        while (*ws != 0)
+        char nullText[] = "(null)";
+        unsigned short wideNull[7];
+        const void* const converted = BuildWideString(wideNull, nullText);
+        if (src == 0)
+            src = converted;
+        const unsigned short* text = (const unsigned short*)src;
+        while (*text != 0)
         {
-            if (*count != 0)
+            if (*limit > 0)
             {
-                *dst = *(const char*)ws;
-                ++dst;
-                --*count;
+                *dst++ = *(const char*)text;
+                --*limit;
             }
-            ++ws;
+            ++text;
             ++*width;
         }
-        return dst;
     }
-    const char* s = src ? src : kNull;
-    char c = *s;
-    while (c != 0)
+    else
     {
-        if (*count != 0)
+        char nullText[] = "(null)";
+        if (src == 0)
+            src = nullText;
+        char c = *(const char*)src;
+        while (c != 0)
         {
-            *dst = c;
-            ++dst;
-            --*count;
+            if (*limit > 0)
+            {
+                *dst++ = c;
+                --*limit;
+            }
+            ++*width;
+            src = (const char*)src + 1;
+            c = *(const char*)src;
         }
-        ++s;
-        ++*width;
-        c = *s;
     }
     return dst;
 }

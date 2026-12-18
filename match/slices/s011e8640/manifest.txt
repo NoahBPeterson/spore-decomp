@@ -18,3 +18,4 @@ slices/s011e8640/s011e8640.cpp  ?Write@AsyncOp@@QAEXPAUIoStream@@PAX_K2P6AXPAU1@
 slices/s011e8640/s011e8640.cpp  ?Read@AsyncOp@@QAEXPAUIoStream@@PAX_K2P6AXPAU1@@Z1H@Z  011e8820  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e8640/s011e8640.cpp  ?AsyncOpDoOpen@@YAHPAUAsyncOp@@@Z  011e8920  /vc71 /O2 /MD /Gy /TP
 slices/s011e8640/s011e8640.cpp  ?SkipSign@@YAPADPAD00@Z  011e9270  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e8640/s011e8640.cpp  ?EmitStr@@YAPADPADPBXPAIPAHD@Z  011e9350  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

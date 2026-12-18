@@ -6,5 +6,4 @@
 011e9090  90  complete ConvertfToALow; calls the register-ABI ConvertDtoA (exp10 in esi, mantissa in edi), so the cdecl call from our code lands in the original body with garbage registers and faults at 0x011e8c94 (mov [esi],0) instead of returning [equiv: UNSUPPORTED]
 011e9100  90  complete ConvertfToAHigh; calls the register-ABI ConvertDtoA (exp10 in esi, mantissa in edi), so the cdecl call from our code lands in the original body with garbage registers and faults at 0x011e8c94 (mov [esi],0) instead of returning [equiv: UNSUPPORTED]
 011e91a0  169  complete ConvertGtoA (general %g formatting: trim, width, exponent form); branch layout differs; the harness cannot synthesise the register-ABI arguments [equiv: UNSUPPORTED]
-011e9350  131  complete EmitStr (padded string emitter); args arrive in the LTCG register ABI, digit/pad loop shape differs [equiv: UNSUPPORTED]
 011e9400  192  complete EmitStrPadded; args arrive in the LTCG register ABI, width/alignment loop differs [equiv: UNSUPPORTED]
