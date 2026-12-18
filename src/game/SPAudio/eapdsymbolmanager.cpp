@@ -1100,27 +1100,25 @@ uint32_t SymbolManager::HashCall(uint32_t a)
 // @ 0x00a669d0
 bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
 {
+    bool ok = false;
     if (mpBucketBuffer) {
         mInitAllocator.Free(mpBucketBuffer);
         mpBucketBuffer = 0;
     }
-    float f = static_cast<float>(a);
-    if (static_cast<int>(a) < 0)
-        f += 4294967296.0f;
-    uint32_t nb = static_cast<uint32_t>(static_cast<long long>(f * 1.3333334f));
-    mnBucketCount = nb;
-    if (nb < 3) {
+    const uint32_t buckets = static_cast<uint32_t>(static_cast<float>(a) * 1.3333334f);
+    mnBucketCount = buckets;
+    if (buckets < 3)
         mnBucketCount = 3;
-    } else {
-        mnBucketCount = FUN_00921340(nb) + 1;
+    else
+        mnBucketCount = FUN_00921340(buckets) + 1;
+    if (mnBucketCount * 4 == 0xc)
+        ok = ((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a + 1, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)));
+    else if (((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)))) {
+        void* const buffer = mInitAllocator.Alloc(mnBucketCount * 4);
+        mpBucketBuffer = buffer;
+        ok = buffer != 0;
     }
-    if ((mnBucketCount << 2) == 0xc)
-        return ((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a + 1, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)));
-    if (!((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c))))
-        return false;
-    void* p = mInitAllocator.Alloc(mnBucketCount * 4);
-    mpBucketBuffer = p;
-    return p != 0;
+    return ok;
 }
 
 // @ 0x00a66b40
