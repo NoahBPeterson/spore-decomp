@@ -226,31 +226,28 @@ int SphereVolume::CreateGPInstance(void* out, const Matrix44Affine* xf)
 int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128* dir,
                               const __m128* center, float radius)
 {
-    __m128 d = _mm_sub_ps(*center, *from);          // center - from
-    __m128 dd4 = Dot3(d, d);
-    __m128 r2 = _mm_mul_ss(_mm_load_ss(&radius), _mm_load_ss(&radius));
-    float dd = Get(dd4, 0);
-    float rr = Get(r2, 0);
-    if (dd < rr) {                                  // already inside: t = 0/1
+    const __m128 d = _mm_sub_ps(*center, *from);          // center - from
+    const float dd = Get(Dot3(d, d), 0);
+    const float rr = radius * radius;
+    if (rr > dd) {                                        // already inside: t = 0/1
         t->num = 0.0f;
         t->den = 1.0f;
         return 1;
     }
-    float a = Get(Dot3(d, *dir), 0);                // d . dir
-    if (a <= 0.0f)
+    const float a = Get(Dot3(d, *dir), 0);                // d . dir
+    if (0.0f >= a)
         return -1;
-    float b = Get(Dot3(*dir, *dir), 0);             // dir . dir
-    __m128 c = _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(*dir, *dir, 0x09), _mm_shuffle_ps(d, d, 0x12)),
-                          _mm_mul_ps(_mm_shuffle_ps(d, d, 0x09), _mm_shuffle_ps(*dir, *dir, 0x12)));
-    float cc = Get(Dot3(c, c), 0);
-    float disc = b * rr - cc;
-    if (disc < 0.0f)
+    const float b = Get(Dot3(*dir, *dir), 0);             // dir . dir
+    const __m128 c = _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(d, d, 0x09), _mm_shuffle_ps(*dir, *dir, 0x12)),
+                                _mm_mul_ps(_mm_shuffle_ps(*dir, *dir, 0x09), _mm_shuffle_ps(d, d, 0x12)));
+    const float disc = b * rr - Get(Dot3(c, c), 0);
+    if (0.0f > disc)
         return 0;
-    float cc2 = a - b;
-    if (cc2 > 0.0f && cc2 * cc2 > disc)
+    const float past = a - b;
+    if (past > 0.0f && past * past > disc)
         return 0;
     t->den = b;
-    t->num = a - (float)sqrt((double)disc);
+    t->num = a - sqrtf(disc);
     return 1;
 }
 
