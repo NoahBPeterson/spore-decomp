@@ -279,6 +279,13 @@ void CReg::FUN_010019a0()
     }
 }
 
+struct NounRange_s01001b60 { void** mpBegin; void** mpEnd; };
+static __forceinline float LengthSquared_s01001b60(float x, float y, float z) { return x * x + y * y + z * z; }
+extern "C" float g_014950e0;
+extern "C" void FUN_00cd7d10();
+extern "C" void FUN_00d3d420();
+extern "C" void FUN_00ad48b0();
+extern "C" void FUN_00b1e500();
 // @ 0x01001b60
 void* CReg::FUN_01001b60()
 {
@@ -289,6 +296,7 @@ void* CReg::FUN_01001b60()
             tag = *(u32*)((u8*)SELF(FUN_01021260())->FUN_00c71e30() + 0x84);
     }
 
+    void* res = 0;
     void* mv = (u8*)mp40 + 0x34;
     void* vp = VRet0(mv, 0x2c);
     float p[3];
@@ -296,28 +304,24 @@ void* CReg::FUN_01001b60()
     p[1] = *(float*)((u8*)vp + 4);
     p[2] = *(float*)((u8*)vp + 8);
 
-    float best = *(float*)0x014950e0;
-    void* res = 0;
+    float best = g_014950e0;
 
-    void* vec = SELF(FUN_00b3d300())->FUN_00b21340(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00ad48b0,
-        (void*)0x00b1e500, (void*)0x018ebadc);
-    void** pBeg = (void**)((u8*)vec + 4);
-    int n = (int)(((u8*)*(void**)((u8*)vec + 8) - (u8*)*pBeg) >> 2);
-    if (n <= 0)
-        return res;
-
-    for (int i = 0; i < n; ++i) {
-        void* en = *(void**)((u8*)(*pBeg) + i * 4);
+    void* const nouns = FUN_00b3d300();
+    NounRange_s01001b60& range = *(NounRange_s01001b60*)((u8*)SELF(nouns)->FUN_00b21340(
+        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ad48b0,
+        (void*)FUN_00b1e500, (void*)0x018ebadc) + 4);
+    const int count = (int)(range.mpEnd - range.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        void* en = range.mpBegin[i];
         if ((u32)(size_t)VRet0(en, 0x4c) != tag)
             continue;
-        void* t = VRet0((u8*)en + 0x34, 0x2c);
-        float dx = p[0] - *(float*)((u8*)t + 0);
-        float dy = p[1] - *(float*)((u8*)t + 4);
-        float dz = p[2] - *(float*)((u8*)t + 8);
-        float d2 = dx * dx + dy * dy + dz * dz;
-        if (best > d2) {
-            best = d2;
+        const float* const other = (const float*)VRet0((u8*)en + 0x34, 0x2c);
+        const float dx = p[0] - other[0];
+        const float dy = p[1] - other[1];
+        const float dz = p[2] - other[2];
+        const float distance = dx * dx + dy * dy + dz * dz;
+        if (distance < best) {
+            best = distance;
             res = en;
         }
     }
