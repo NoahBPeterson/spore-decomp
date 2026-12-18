@@ -112,20 +112,21 @@ void * GetThreadId()
         if (t) return t;
     }
     HANDLE src = GetCurrentThread();
-    HANDLE proc = GetCurrentProcess();
-    HANDLE dup = 0;
-    if (!DuplicateHandle(proc, src, proc, &dup, 0, TRUE, 2)) return dup;
-    if (g_ThreadTlsIndex == 0xfffffffful) {
-        g_ThreadTlsIndex = TlsAlloc();
-        if (g_ThreadTlsIndex == 0xfffffffful) return dup;
+    HANDLE dup;
+    if (DuplicateHandle(GetCurrentProcess(), src, GetCurrentProcess(), &dup, 0, TRUE, 2)) {
+        HANDLE h = dup;
+        if (g_ThreadTlsIndex == 0xfffffffful)
+            g_ThreadTlsIndex = TlsAlloc();
+        if (g_ThreadTlsIndex != 0xfffffffful) {
+            g_ThreadGroup.ClearThreads(false);
+            if (h) g_ThreadGroup.AddRemoveThread(h, 1);
+            else {
+                HANDLE t = TlsGetValue(g_ThreadTlsIndex);
+                if (t) g_ThreadGroup.AddRemoveThread(t, 0);
+            }
+            TlsSetValue(g_ThreadTlsIndex, h);
+        }
     }
-    g_ThreadGroup.ClearThreads(false);
-    if (dup) g_ThreadGroup.AddRemoveThread(dup, 1);
-    else {
-        HANDLE t = TlsGetValue(g_ThreadTlsIndex);
-        if (t) g_ThreadGroup.AddRemoveThread(t, 0);
-    }
-    TlsSetValue(g_ThreadTlsIndex, dup);
     return dup;
 }
 }
