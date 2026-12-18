@@ -67,3 +67,4 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?cMapInfo_SortRect3@Swarm@EA@@YAXPAMPBM1@Z  00a75410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?cMapInfo_SortRect3R@Swarm@EA@@YAXPAMPBM1@Z  00a75480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?GetRect@MapInfo@@QAEXPAM@Z  00a76fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?NormalizeVec3@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEPAMPAMPBM@Z  00a76b30  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
