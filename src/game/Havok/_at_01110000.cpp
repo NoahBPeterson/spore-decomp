@@ -2652,11 +2652,14 @@ hkBool_s0111_5400 sharesEdgePair(const hkGeomEdge* edges, const hkGeomEdge* a0, 
 // @ 0x01115950
 hkBool_s0111_5400 hkGeomConvexHullBuilder::vectorLessAndMergeCoordinates(hkVector4_s0111_5400& a, hkVector4_s0111_5400& b)
 {
-    if (b.x <= a.x &&
-        (a.x != b.x || b.y <= a.y) &&
-        (a.x != b.x || a.y != b.y || b.z <= a.z))
+    if (a.x < b.x)
+        return hkBool_s0111_5400(1);
+    if (a.x == b.x && a.y < b.y)
+        return hkBool_s0111_5400(1);
+    if (a.x == b.x && a.y == b.y && a.z < b.z)
+        return hkBool_s0111_5400(1);
+    else
         return hkBool_s0111_5400(0);
-    return hkBool_s0111_5400(1);
 }
 
 // @ 0x011159c0
