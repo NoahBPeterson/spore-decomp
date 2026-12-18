@@ -268,6 +268,7 @@ struct SimIsland
     hkpAgentNnTrack m_agentTrack;       // +0x4c
 };
 // Virtual calls on objects whose classes are not known yet: only the slots used in this file are named.
+extern "C" char g_13ef094[];   // vtable of the base class, hkReferencedObject
 struct hkVirtualSlots
 {
     virtual void* slot0(int flags);                                                     // +0x00 deleting destructor
@@ -1699,22 +1700,19 @@ static __forceinline void getPoints_s010f_f9e0(const hkAgent3ProcessInput_s010f_
 // @ 0x010f01d0
 void __fastcall hkConvexPieceStreamDataDestructor(hkConvexPieceStreamData* self)
 {
-    int count2 = *(volatile int*)&self->mCount2;
-    if (count2 >= 0) {
+    if ((self->mCount2 & 0x80000000) == 0) {
         hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        memory->deallocateChunk(self->mpStream2, ((uint32_t)self->mCount2 & 0x3fffffff) << 2, 0x14);
+        memory->deallocateChunk(self->mpStream2, (self->mCount2 & 0x3fffffff) * 4, 0x14);
     }
-    int count1 = *(volatile int*)&self->mCount1;
-    if (count1 >= 0) {
+    if ((self->mCount1 & 0x80000000) == 0) {
         hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        memory->deallocateChunk(self->mpStream1, ((uint32_t)self->mCount1 & 0x3fffffff) << 2, 0x14);
+        memory->deallocateChunk(self->mpStream1, (self->mCount1 & 0x3fffffff) * 4, 0x14);
     }
-    int count0 = *(volatile int*)&self->mCount0;
-    if (count0 >= 0) {
+    if ((self->mCount0 & 0x80000000) == 0) {
         hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        memory->deallocateChunk(self->mpStream0, ((uint32_t)self->mCount0 & 0x3fffffff) << 2, 0x14);
+        memory->deallocateChunk(self->mpStream0, (self->mCount0 & 0x3fffffff) * 4, 0x14);
     }
-    self->mpVtable = (void*)0x13ef094;
+    self->mpVtable = (void*)g_13ef094;
 }
 
 // @ 0x010f0260
