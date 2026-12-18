@@ -7,3 +7,4 @@ slices/s0067eae0/s0067eae0.cpp  ?NukeSub@StrTree  0067f670  /O2 /MD /Gy /EHsc /T
 slices/s0067eae0/s0067eae0.cpp  ??1CheatMgr  0067f910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0067eae0/s0067eae0.cpp  ?Remove@Owner@port_0067f9b0@@QAEXPBD@Z  0067f9b0  /O2 /MD /Gy /TP
 slices/s0067eae0/s0067eae0.cpp  ?FindValue@Owner@port_0067f470@@QAEPAXPBD@Z  0067f470  /O2 /MD /Gy /TP
+slices/s0067eae0/s0067eae0.cpp  ?DoInsertValue@Tree@port_0067f790@@QAE?AUIterator@2@U32@ABUMapKey@2@UEmptyTag@2@@Z  0067f790  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
