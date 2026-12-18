@@ -465,11 +465,11 @@ int FUN_01205740(int a, int b)
     if (FUN_012070d0((void*)a, (void*)b) == 0)
         return 0;
     int delta = a - *(int*)(b + 0x7c);
-    *(int*)(a + 0x34) = *(int*)(a + 0x34) + delta;
-    *(int*)(a + 0x38) = *(int*)(a + 0x38) + delta;
-    int e = *(int*)(a + 0x3c) + delta;
-    *(int*)(a + 0x3c) = e;
-    *(int*)(a + 0x40) = *(int*)(a + 0x40) + delta;
+    *(int*)(a + 0x34) += delta;
+    *(int*)(a + 0x38) += delta;
+    *(int*)(a + 0x3c) += delta;
+    *(int*)(a + 0x40) += delta;
+    int e = *(int*)(a + 0x3c);
     FUN_01207140((void*)e, (void*)b);
     *(unsigned int*)(a + 0x20) = (unsigned int)&DAT_015d0a7c;
     return 1;
