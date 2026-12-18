@@ -312,16 +312,17 @@ void FUN_011fc040(u32 a, u32 b, int flag)
 // @ 0x011fc120
 void FUN_011fc120(u32 a, u32 b, int flag)
 {
-    void* p = RwFirstLight();
-    Vec4 local;
-    local.y = 0.0f;
-    local.z = 0.0f;
-    local.w = 1.0f;
-    if (p == 0 || *(int*)p == 0 || *(int*)p == 4)
-        local.x = FLT_MAX;
-    else
-        FUN_011fba40(&local.x, *(float*)((char*)p + 4));
-    RwDevBind(a, &local, 1, flag);
+    u32 dummy;
+    const ActiveLight* l = FirstLight(dummy);
+    ShaderVec4 v;
+    v.m = ShaderVec4v(0.0f, 0.0f, 0.0f, 1.0f).m;
+    if (l && l->type != 0 && l->type != 4) {
+        float len;
+        FUN_011fba40(&len, l->range);
+        v.SetX(len);
+    } else
+        v.SetX(FLT_MAX);
+    SetShaderConstant(a, &v, 1, flag);
 }
 
 // ---------------------------------------------------------------------------
