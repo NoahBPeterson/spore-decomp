@@ -593,6 +593,12 @@ void hkWorldConstraintUtil::removeConstraint(hkConstraintInstance* c)
 // =================================================================================================
 // 0x010a6770 -- hkArray<hkConstraintInternal>::insertAt
 // =================================================================================================
+template <typename T>
+static __forceinline void copyBackwards(T* dst, const T* src, int n)
+{
+	for (int i = n - 1; i >= 0; --i)
+		dst[i] = src[i];
+}
 // @ 0x010a6770
 template <typename T>
 void hkArray<T>::insertAt(int index, const hkArray<T>& src)
@@ -600,22 +606,14 @@ void hkArray<T>::insertAt(int index, const hkArray<T>& src)
 	int numtoinsert = src.m_size;
 	int newSize = m_size + numtoinsert;
 	int numtomove = m_size - index;
-	if ((m_capacityAndFlags & 0x3fffffff) < newSize)
-	{
-		int newCap = (m_capacityAndFlags & 0x3fffffff) * 2;
-		if (newCap <= newSize)
-			newCap = newSize;
-		hkArrayUtil::_reserveExactly(this, newCap, 0x1c);
-	}
-	T* data = m_data;
-	T* dst = data + index + numtoinsert;
-	T* s = data + index;
+	const int capacity = m_capacityAndFlags & 0x3fffffff;
+	if (capacity < newSize)
+		hkArrayUtil::_reserveExactly(this, (newSize < 2 * capacity) ? 2 * capacity : newSize, 0x1c);
+	T* from = m_data + index;
+	T* to = m_data + numtoinsert + index;
 	for (int i = numtomove - 1; i >= 0; --i)
-		dst[i] = s[i];
-	T* d = data + index;
-	T* sd = src.m_data;
-	for (int j = numtoinsert - 1; j >= 0; --j)
-		d[j] = sd[j];
+		to[i] = from[i];
+	copyBackwards(m_data + index, src.m_data, numtoinsert);
 	m_size = newSize;
 }
 
