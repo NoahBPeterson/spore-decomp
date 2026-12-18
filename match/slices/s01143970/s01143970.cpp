@@ -246,50 +246,53 @@ public:
 void CMpegLayer3Base::Dequantize(int gr, int ch, float* xr)
 {
     GranuleInfo* gi = &mGranuleInfo[gr][ch];
-    int16_t* sf = mScaleFactors[gr].longBlock;
-    float* gainTable = (float*)((uint8_t*)mpLoadedTwoToNegativeQuarterPower + 0xb4);
-    const uint8_t* sfb = (const uint8_t*)(g_sfbBandIndex + sfreq * 30);
+    Layer3ScaleFactors* scf = &mScaleFactors[gr];
+    const int16_t* bands = &g_sfbBandIndex[sfreq * 30];
+    const float* gainTable = mpLoadedTwoToNegativeQuarterPower + 45;
 
-    int nlong;
+    int n;
     if (!gi->windowSwitchingFlag || gi->blockType != 2)
-        nlong = 22;
-    else if (!gi->mixedBlockFlag)
-        nlong = 0;
+        n = 0x16;
+    else if (gi->mixedBlockFlag)
+        n = (sfreq < 3) ? 6 : 8;
     else
-        nlong = (sfreq < 3) ? 6 : 8;
+        n = 0;
 
-    for (int k = 0; k < nlong; k++) {
-        int v = sf[k];
+    int i;
+    for (i = 0; i < n; i++) {
+        int width = bands[i + 1] - bands[i];
+        int gain = scf->longBlock[i];
         if (gi->preFlag)
-            v += g_pretab[k];
-        float g = *(float*)((uint8_t*)gainTable + (v << gi->scaleFacScale) * 8);
-        if (g != 1.0f) {
-            int start = g_sfbBandIndex[sfreq * 30 + k];
-            int end = g_sfbBandIndex[sfreq * 30 + k + 1];
-            ScaleSamples(xr + start, g, end - start);
-        }
+            gain += g_pretab[i];
+        float value = gainTable[(gain << gi->scaleFacScale) * 2];
+        if (value != 1.0f)
+            ScaleSamples(xr + bands[i], value, width);
     }
 
-    int nshort = (nlong == 22) ? 13 : (nlong == 0 ? 0 : 3);
-    if (nshort < 13) {
-        const uint8_t* p = sfb + 0x2e;
-        int16_t (*sb)[13] = mScaleFactors[gr].shortBlock;
-        for (int k = nshort; k < 13; k++) {
-            int a = p[k];
-            int len = p[k + 1] - a;
-            int idx0 = (int)sb[0][k] << gi->scaleFacScale;
-            float g0 = *(float*)((uint8_t*)gainTable + (idx0 + gi->subBlockGain[0] * 4) * 8);
-            if (g0 != 1.0f)
-                ScaleSamples(xr + a * 3, g0, len);
-            int idx1 = (int)sb[1][k] << gi->scaleFacScale;
-            float g1 = *(float*)((uint8_t*)gainTable + (idx1 + gi->subBlockGain[1] * 4) * 8);
-            if (g1 != 1.0f)
-                ScaleSamples(xr + a * 3 + len, g1, len);
-            int idx2 = (int)sb[2][k] << gi->scaleFacScale;
-            float g2 = *(float*)((uint8_t*)gainTable + (idx2 + gi->subBlockGain[2] * 4) * 8);
-            if (g2 != 1.0f)
-                ScaleSamples(xr + a * 3 + 2 * len, g2, len);
-        }
+    if (n == 0x16)
+        n = 0xd;
+    else if (n != 0)
+        n = 3;
+    int band = n;
+    for (; band < 0xd; band++) {
+        const uint8_t* sb = (const uint8_t*)bands + 0x2e + band;
+        int start = sb[0];
+        int off = start * 3;
+        int width = sb[1] - start;
+        float v;
+
+        v = gainTable[((scf->shortBlock[0][band] << gi->scaleFacScale) + gi->subBlockGain[0] * 4) * 2];
+        if (v != 1.0f)
+            ScaleSamples(xr + off, v, width);
+        off += width;
+
+        v = gainTable[((scf->shortBlock[1][band] << gi->scaleFacScale) + gi->subBlockGain[1] * 4) * 2];
+        if (v != 1.0f)
+            ScaleSamples(xr + off, v, width);
+
+        v = gainTable[((scf->shortBlock[2][band] << gi->scaleFacScale) + gi->subBlockGain[2] * 4) * 2];
+        if (v != 1.0f)
+            ScaleSamples(xr + (width + off), v, width);
     }
 }
 
