@@ -209,10 +209,10 @@ SSL_SESSION* get_new_session_1181a10(SSL* s, int tls1);
 // @ 0x0117f610
 void* Ext_d2i_117f610(X509_EXTENSION* ext)
 {
-    ExtMethod* method = 0;
     int nid = OBJ_obj2nid((int)ext->object);
-    if (nid != 0)
-        method = (ExtMethod*)FUN_0117f580(nid);
+    if (nid == 0)
+        return 0;
+    ExtMethod* method = (ExtMethod*)FUN_0117f580(nid);
     if (method == 0)
         return 0;
     u8* p = ext->value->data;

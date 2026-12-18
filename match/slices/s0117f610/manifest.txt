@@ -52,4 +52,3 @@ slices/s0117f610/oss_v3_lib.cpp  _X509V3_get_d2i  0117f680  /O2 /arch:SSE /MD /G
 slices/s0117f610/oss_err.cpp  _ERR_put_error  01180d50  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s0117f610/oss_obj_dat.cpp  _OBJ_nid2sn  0117f7f0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s0117f610/oss_obj_dat.cpp  _OBJ_nid2ln  0117f870  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
-slices/s0117f610/s0117f610.cpp  ?Ext_d2i_117f610@@YAPAXPAUX509_EXTENSION@@@Z  0117f610  /O2 /MD /Gy /TP
