@@ -62,3 +62,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ??0FixedHashMap_009c1630@@QAE@II@Z  009c1630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Walk@WiggleAnim@@QAEXXZ  009bfa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Recompute@WiggleAnim@@QAEXXZ  009bf860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ??0BodyAnimC@@QAE@XZ  009bf680  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
