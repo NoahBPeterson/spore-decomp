@@ -359,16 +359,18 @@ void FUN_011fc200(u32 a, u32 b, int flag)
 // ---------------------------------------------------------------------------
 // 0x011fc3d0  bind TransformPoint of the translation row of a Matrix44
 // ---------------------------------------------------------------------------
+struct __declspec(align(16)) ShaderVec4w : ShaderVec4 {
+    ShaderVec4w(const ShaderVec4& s, float d) { m = s.m; w = d; }
+};
 // @ 0x011fc3d0
 void FUN_011fc3d0(u32 a, u32 b, int flag)
 {
-    const float* src = (const float*)g_16fa5b8;
-    Mat4 mat;
-    mat = *(const Mat4*)src;
-    Vec4 local;
-    FUN_011fb950((float*)&local, &mat.m[12]);
-    local.w = 1.0f;
-    RwDevBind(a, &local, 1, flag);
+    ShaderMat4 mat;
+    mat.CopyRows(*(const ShaderMat4*)g_16fa5b8);
+    ShaderVec4 v;
+    FUN_011fb950((float*)&v, (const float*)&mat.r[3]);
+    v.m = ShaderVec4w(v, 1.0f).m;
+    SetShaderConstant(a, &v, 1, flag);
 }
 
 // ---------------------------------------------------------------------------
