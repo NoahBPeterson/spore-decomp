@@ -220,59 +220,6 @@ void VO::FUN_00acb810(uchar* pos, uchar* val) {
     v[2] = (int)(mem + cap * 0x2c);
 }
 
-// @ 0x00acb930  (vector<EA::AutoRefCount<T>> insert(pos, n, val))
-void VO::FUN_00acb930(int a2, int a3, int a4) {
-    int* v = (int*)this;
-    RefPtr* pos = (RefPtr*)a2;
-    int     n   = a3;
-    RefPtr* val = (RefPtr*)a4;
-    int spare = (v[2] - v[1]) >> 2;
-    if ((uint)n > (uint)spare) {
-        int size = (v[1] - v[0]) >> 2;
-        int cap  = size ? size * 2 : 1;
-        int want = size + n;
-        int newcap = cap > want ? cap : want;
-        RefPtr* mem = newcap ? (RefPtr*)operator_new(newcap * 4, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        memcpy(mem, (void*)v[0], (char*)pos - (char*)v[0]);
-        RefPtr* it = (RefPtr*)((char*)mem + ((char*)pos - (char*)v[0]));
-        FUN_00ac9680(it, n, val);
-        it += n;
-        memcpy(it, pos, (char*)v[1] - (char*)pos);
-        it = (RefPtr*)((char*)it + ((char*)v[1] - (char*)pos));
-        if (v[0] && *(int*)(v[0] - 4) != 0) operator_delete((void*)v[0]);
-        v[0] = (int)mem;
-        v[1] = (int)it;
-        v[2] = (int)(mem + newcap);
-        return;
-    }
-    if (n <= 0) return;
-
-    RefPtr tmp;
-    tmp.mpObject = val->mpObject;
-    if (tmp.mpObject) ((XC*)tmp.mpObject)->FUN_00a02c30();
-
-    int     after = (v[1] - a2) >> 2;
-    RefPtr* end   = (RefPtr*)v[1];
-    if (n < after) {
-        RefPtr* src = end - n;
-        RefPtr* it  = end;
-        FUN_00ac95f0(&it, src, end, end);
-        v[1] += n * 4;
-        FUN_00ac8a30(it, src, end);
-        FUN_00ac9630(it, it + n, &tmp);
-    } else {
-        int m = n - after;
-        FUN_00ac9680(end, m, &tmp);
-        v[1] += m * 4;
-        RefPtr* it = (RefPtr*)v[1];
-        FUN_00ac95f0(&it, end - after, end, (RefPtr*)v[1]);
-        v[1] += after * 4;
-        FUN_00ac9630(it, end, &tmp);
-    }
-    if (tmp.mpObject) ((XC*)tmp.mpObject)->FUN_00a05270();
-}
-
 // @ 0x00acbaf0
 void* VO::FUN_00acbaf0(int* src) {
     uchar* d = (uchar*)this;
@@ -499,3 +446,94 @@ char FUN_00acbc10(int* obj, int p2, int p3) {
     destroy16(s);
     return ok;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00acb930: the same code as 0x00dc8d10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00acb930 {
+struct IAgentObject {
+    void AddRef();
+    void Release();
+};
+struct AgentRef {
+    IAgentObject* mpObject;
+    AgentRef(const AgentRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AgentRef() { if (mpObject) mpObject->Release(); }
+};
+struct AgentIter { AgentRef* mpCurrent; AgentIter() : mpCurrent(0) {} };
+struct AgentTag {};
+AgentIter __cdecl AgentUninitCopy(const AgentRef* first, const AgentRef* last, AgentRef* dest, AgentTag);
+void __cdecl AgentCopyBackward(AgentRef* first, AgentRef* last, AgentRef* destEnd);
+void __cdecl AgentFill(AgentRef* first, AgentRef* last, const AgentRef* value);
+void __cdecl AgentFillN(AgentRef* dest, unsigned n, const AgentRef* value, AgentTag);
+void* __cdecl AgentAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl AgentDeallocate(void* p);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
+static __forceinline AgentRef* AgentCopyTail(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    AgentTag tag;
+    const AgentIter i(AgentUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void AgentFillTail(AgentRef* dest, unsigned n, const AgentRef* value)
+{
+    AgentTag tag;
+    AgentFillN(dest, n, value, tag);
+}
+static __forceinline AgentRef* AgentRelocate(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    return (AgentRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct AgentVector {
+    AgentRef *mpBegin, *mpEnd, *mpCapacity;
+    static AgentRef* DoAllocate(unsigned n)
+    {
+        return n ? (AgentRef*)AgentAllocate(n * sizeof(AgentRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(AgentRef* p) { if (p && ((int*)p)[-1] != 0) AgentDeallocate(p); }
+    __forceinline void Insert(AgentRef* position, unsigned n, const AgentRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const AgentRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                AgentRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    AgentCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    AgentCopyBackward(position, pEnd - n, pEnd);
+                    AgentFill(position, position + n, &temp);
+                } else {
+                    AgentFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    AgentCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    AgentFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            AgentRef* const pNewData = DoAllocate(nNewSize);
+            AgentRef* pNewEnd = AgentRelocate(mpBegin, position, pNewData);
+            AgentFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = AgentRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct AgentPointerVector : AgentVector {
+    void InsertValues(AgentRef* position, unsigned n, const AgentRef& value);
+};
+
+// @ 0x00acb930
+void AgentPointerVector::InsertValues(AgentRef* position, unsigned n, const AgentRef& value)
+{
+    Insert(position, n, value);
+}
+}  // namespace port_00acb930
