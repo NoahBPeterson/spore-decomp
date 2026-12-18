@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s0117f610/s0117f610.cpp  ?set_session_1181810@@YAHPAUSSL@@PAUSSL_SESSION@@@Z  01181810  /O2 /MD /Gy /TP

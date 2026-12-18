@@ -381,8 +381,9 @@ int set_session_1181810(SSL* s, SSL_SESSION* sess)
         SSL_SESSION_free(s->session);
         s->session = 0;
     }
-    if (s->ctx->method != s->method) {
-        if (!SSL_set_ssl_method(s, s->ctx->method))
+    meth = s->ctx->method;
+    if (meth != s->method) {
+        if (!SSL_set_ssl_method(s, meth))
             return 0;
     }
     return 1;
