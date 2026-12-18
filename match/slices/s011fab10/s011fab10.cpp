@@ -366,11 +366,9 @@ void __cdecl SetTime(u32 a, u32 b, int c)
 // @ 0x011faf90
 void __cdecl SetPointSize(u32 a, u32 b, int c)
 {
-    float f = (float)g_viewportWidth;
-    if ((int)g_viewportWidth < 0) f += kTwo32;
-    f *= kSqrt2;
-    Vec4c t(f, kZero, kZero, kOne);
-    Vec4 v = t;
+    float f = (float)g_viewportWidth * kSqrt2;
+    Vec4 v;
+    v.m = _mm_set_ps(1.0f, 0.0f, 0.0f, f);
     SetShaderConstant(a, &v, 1, c);
 }
 
