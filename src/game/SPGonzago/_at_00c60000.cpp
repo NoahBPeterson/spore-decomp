@@ -944,7 +944,7 @@ struct cMorphHandle_s00c6_5940 {
     void UpdateQuat();                       // 0xc64f00
     void UpdateBallPos();                    // 0xc65610
     void RefreshScale();                     // 0xc63ae0
-    char OnEventCheck(void* p);              // 0xc656c0
+    bool OnEventCheck(void* p);              // 0xc656c0
     void SetRingReset();                     // 0xc64170
 };
 struct cSimpleRotationRing : cMorphHandle_s00c6_5940 {
@@ -3111,21 +3111,53 @@ cSimpleRotationRing::cSimpleRotationRing()
     }
 }
 
+// The object at +0xa0 as this function calls it (vtable slots 0x68 and 0x6c).
+struct cMorphEventSink_s00c65e80 {
+    virtual void Slot00();
+    virtual void Slot01();
+    virtual void Slot02();
+    virtual void Slot03();
+    virtual void Slot04();
+    virtual void Slot05();
+    virtual void Slot06();
+    virtual void Slot07();
+    virtual void Slot08();
+    virtual void Slot09();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void Slot25();
+    virtual int Begin(cEventRef* ref, int arg);                  // +0x68
+    virtual void Apply(cEventRef* ref, float* value, int arg);   // +0x6c
+};
+
 // @ 0x00c65e80
 bool cMorphHandle_s00c6_5940::OnEvent(void* p)
 {
     mEventFlags |= 8;
-    if (!OnEventCheck(p))
-        return false;
-
-    mPtr9c->mFlags |= 0x100;
-    mPtr9c->mKind = 4;
-    bool b = ((int(__thiscall*)(void*, cEventRef*, int))(*(void***)mPtrA0)[0x68 / 4])(
-                 mPtrA0, mPtr9c, 0) == 1;
+    bool b = OnEventCheck(p);
     if (b) {
-        ((void(__thiscall*)(void*, cEventRef*, float*, int))(*(void***)mPtrA0)[0x6c / 4])(
-            mPtrA0, mPtr9c, &mQuat198.y, 0);
-        ((cMorphHandle_s00c6_5940*)((char*)this - 0x34))->SetRingReset();
+        mPtr9c->mFlags |= 0x100;
+        mPtr9c->mKind = 4;
+        cMorphEventSink_s00c65e80* sink = (cMorphEventSink_s00c65e80*)mPtrA0;
+        cEventRef* ref = mPtr9c;
+        b = sink->Begin(ref, 0) == 1;
+        if (b) {
+            ((cMorphEventSink_s00c65e80*)mPtrA0)->Apply(mPtr9c, &mQuat198.y, 0);
+            ((cMorphHandle_s00c6_5940*)((char*)this - 0x34))->SetRingReset();
+        }
     }
     return b;
 }
