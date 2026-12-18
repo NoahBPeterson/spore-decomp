@@ -103,7 +103,7 @@ struct Mutex {
     void Unlock();          // 0x922270 (EA::Thread::Mutex::Unlock)
     int  GetLocation();
 };
-struct ScopedLock3 { Mutex* volatile m; ScopedLock3(Mutex* mm, void* tag) : m(mm) { mm->Lock(tag); } ~ScopedLock3() { ((EA::Thread::Mutex*)m)->Unlock(); } };
+struct ScopedLock3 { Mutex* m; ScopedLock3(Mutex* mm, void* tag) : m(mm) { m->Lock(tag); } ~ScopedLock3() { ((EA::Thread::Mutex*)m)->Unlock(); } };
 struct ScopedLock {
     Mutex* volatile m;
     ScopedLock(Mutex* mm, void* tag) : m(mm) { m->Lock(tag); }
