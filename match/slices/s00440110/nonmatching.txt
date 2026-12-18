@@ -1,1 +1,0 @@
-00440390  191  F40390 - clamp+SetFlag; equivalence PASS (386 valid, 100.0% coverage); the clamp is now v = v > lo ? v : lo; v = v < hi ? v : hi so -0.0 clamps to +0.0 like the original maxss/minss; /Od clamp shape is still branchy (186 vs 130 bytes)

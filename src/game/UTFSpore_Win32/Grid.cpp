@@ -5913,11 +5913,13 @@ bool SparseMatrix::IsCellUsed(int col, int row)
 bool SparseMatrix::GetCellPtr(int col, int row, void*** out)
 {
     RBNode* it;
-    t.Find(&it, &row);
+    int key = row;
+    t.Find(&it, &key);
     if (it == &t.anchor) return false;
     OutNode* n = (OutNode*)it;
-    RBNode* in;
-    n->inner.Find(&in, &col);
+    key = col;
+    n->inner.Find((RBNode**)&col, &key);
+    RBNode* in = (RBNode*)col;
     if (in == &n->inner.anchor) return false;
     if (out) *out = (void**)&((InNode*)in)->f18;
     return true;
