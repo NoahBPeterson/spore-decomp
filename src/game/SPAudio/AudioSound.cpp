@@ -2459,7 +2459,7 @@ void RetailAudioSound::CreatePrimitiveImpl(uint32_t id)
                 p->SetLevel(gain);
                 p->AddRef();
                 FixedVecPtr* vec = &mPrimitives;
-                if (vec->mpEnd < mPrimitives.mpCapacity) {
+                if (vec->mpEnd < vec->mpCapacity) {
                     ::new((void*)vec->mpEnd++) RetailFxPrimitive*(p);
                 } else {
                     vec->DoInsertValue(vec->mpEnd, prim);
