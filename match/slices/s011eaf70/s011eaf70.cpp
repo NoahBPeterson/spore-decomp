@@ -998,14 +998,23 @@ void __stdcall FUN_011ebd80(void** handle)
 	alloc->Free(RwFsFreeRequest(handle));
 }
 
+struct FreeRecord_s011ebdc0 {
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	FreeRecord_s011ebdc0(void* p) { mPtr = p; mZero0 = 0; mZero1 = 0; mZero2 = 0; }
+};
+struct FreeInterface_s011ebdc0 {
+	virtual void Slot0();
+	virtual void Slot1();
+	virtual void Free(const FreeRecord_s011ebdc0& record);
+};
 // @ 0x11ebdc0
 char __stdcall FUN_011ebdc0(void** findHandle)
 {
-	// the original normalizes (FindClose(...) == 1) as 0 : -1 then + 1
-	char ok = (char)(FindClose(*findHandle) == 1 ? 0 : -1);
-	ok = (char)(ok + 1);
-
-	((RwFsAllocatorFree*)g_rwFsAllocator)->Free(RwFsFreeRequest(findHandle));
+	void* const handle = *findHandle;
+	const bool ok = FindClose(handle) == 1;
+	FreeInterface_s011ebdc0* const allocator = (FreeInterface_s011ebdc0*)g_rwFsAllocator;
+	((FreeInterface_s011ebdc0*)allocator)->Free(FreeRecord_s011ebdc0(findHandle));
 	return ok;
 }
 

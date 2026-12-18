@@ -15,3 +15,4 @@ slices/s011eaf70/s011eaf70.cpp  ?Open@PCFileDeviceDriver@@QAEPAUStreamImpl@@PBDI
 slices/s011eaf70/s011eaf70.cpp  ?Add@rw_ArenaTypeRegistry@@QAEPAUArenaTypeReg@@I@Z  011eb110  /O2 /MD /Gy /EHsc /TP /vc71
 slices/s011eaf70/s011eaf70.cpp  ?FUN_011eb980@@YG?AUHandleSet_11eb980@@PAII@Z  011eb980  /O2 /MD /Gy /EHsc /TP /vc71
 slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebd80@@YGXPAPAX@Z  011ebd80  /O2 /MD /Gy /EHsc /TP /vc71
+slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebdc0@@YGDPAPAX@Z  011ebdc0  /vc71 /O2 /MD /Gy /TP
