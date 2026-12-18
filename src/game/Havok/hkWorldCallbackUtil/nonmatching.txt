@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0109f450 285 fireIslandDeactivated: complete havok-equivalent (same shape as 0109f300 with the deactivated callbacks: island list slot +8, entity+0xa8 slot +4). FAIL-KEPT for the same single input and the same reason as 0109f300: 1 of 231 valid inputs, only the recorded call log length differs while coverage, fake-call counts and registers agree flags: /O2 /MD /Gy /EHsc /TP

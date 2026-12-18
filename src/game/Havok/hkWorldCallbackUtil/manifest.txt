@@ -19,3 +19,4 @@
 ../src/game/Havok/hkWorldCallbackUtil.cpp  ?fireIslandPostIntegrateCallback@hkWorldCallbackUtil@@SAXPAVhkWorld_s0109_e8e0@@PAVhkSimulationIsland_s0109_e8e0@@ABUhkStepInfo_s0109_e8e0@@@Z  0109f750  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorldCallbackUtil.cpp  ?fireIslandPostCollideCallback@hkWorldCallbackUtil@@SAXPAVhkWorld_s0109_e8e0@@PAVhkSimulationIsland_s0109_e8e0@@ABUhkStepInfo_s0109_e8e0@@@Z  0109f7e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorldCallbackUtil.cpp  ?fireIslandActivated@hkWorldCallbackUtil@@SAXPAVhkWorld_s0109_e8e0@@PAVhkSimulationIsland_s0109_e8e0@@@Z  0109f300  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorldCallbackUtil.cpp  ?fireIslandDeactivated@hkWorldCallbackUtil@@SAXPAVhkWorld_s0109_e8e0@@PAVhkSimulationIsland_s0109_e8e0@@@Z  0109f450  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
