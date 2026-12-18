@@ -1,0 +1,1 @@
+slices/s01048e00/s01048e00.cpp  ?FUN_01048e00@cStarMap@@QAEXPAUcStarRecord@@@Z  01048e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
