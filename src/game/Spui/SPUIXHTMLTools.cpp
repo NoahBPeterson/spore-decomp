@@ -52,6 +52,7 @@ void  __cdecl memmove_1(void*, const void*, uint32_t);                     // 0x
 void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 void  __cdecl EncodeBase64String(const void* src, void* dst);              // 0x00941a10
 extern "C" char           g_emptyStr_s0083_6910[];      // 0x01667bac  shared empty eastl string storage
+template <typename T> inline const T& RawFixedMax(const T& a, const T& b) { return (a < b) ? b : a; }
 struct RawFixed {
     uint8_t* mBegin;      // +0x00
     uint8_t* mEnd;        // +0x04
@@ -68,6 +69,12 @@ struct RawFixed {
     void Reserve(uint32_t n);                         // 0x00837020
     void Reserve2(uint32_t n);                        // 0x00837230
     RawFixed* AppendN(uint32_t count, uint8_t c);     // 0x00837270
+    static uint32_t GetNewCapacity(uint32_t nCurrentCapacity) { return (nCurrentCapacity > 8) ? (2 * nCurrentCapacity) : 8; }
+    void ReserveAtLeast(uint32_t n) {
+        n = RawFixedMax(n, (uint32_t)(mEnd - mBegin));
+        if ((n + 1) > (uint32_t)(mCapacity - mBegin))
+            Reserve(n + 1);
+    }
     void Resize(uint32_t n);                          // 0x00837310
 
     // SSO-string helpers shared by every instantiation; declared only, each maps
@@ -645,27 +652,17 @@ void RawFixed::Reserve2(uint32_t n)
 // @ 0x00837270
 RawFixed* RawFixed::AppendN(uint32_t count, uint8_t ch)
 {
-    void* volatile self = this;
-    uint32_t size = (uint32_t)(mEnd - mBegin);
-    uint32_t cap = (uint32_t)(mCapacity - mBegin);
-    uint32_t need = size + count;
-    if (need > cap - 1) {
-        uint32_t ncap = cap - 1;
-        ncap = (ncap < 9) ? 8 : ncap * 2;
-        uint32_t chosen = (ncap < need) ? need : ncap;
-        uint32_t cap2 = (chosen < size) ? size : chosen;
-        if (cap < cap2 + 1) {
-            Reserve(cap2 + 1);
-        }
-    }
-    if (count != 0) {
-        uint8_t* dst = mEnd;
-        memset(dst + 1, ch, count - 1);
-        *dst = ch;
-        mEnd = dst + count;
+    // eastl::basic_string::append(size_type n, value_type c)
+    const uint32_t nLength = (uint32_t)(mEnd - mBegin);
+    const uint32_t nCapacity = (uint32_t)((mCapacity - mBegin) - 1);
+    if ((nLength + count) > nCapacity)
+        ReserveAtLeast(RawFixedMax(GetNewCapacity(nCapacity), (uint32_t)(nLength + count)));
+    if (count > 0) {
+        memset(mEnd + 1, ch, count - 1);
+        *mEnd = ch;
+        mEnd += count;
         *mEnd = 0;
     }
-    self = this;
     return this;
 }
 
