@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00ede660 280  creature field setter (0x49c): same body as 00ede400; equiv: PASS (369 valid inputs, 88% coverage). Byte gap as 00ede400 (340 vs 298 bytes).
 00ede790 280  creature field setter (0x498): same body as 00ede400; equiv: WEAK 55.6% coverage, no difference on the failing replays. Byte gap as 00ede400 (340 vs 298 bytes).
 00ede8c0 280  creature field setter (0x490): same body as 00ede400; equiv: WEAK 55.6% coverage, no difference on the failing replays. Byte gap as 00ede400 (340 vs 298 bytes).
 00ede9f0 266  creature field setter (0x494): same body as 00ede400; equiv: WEAK 55.6% coverage, no difference on the failing replays. Byte gap as 00ede400 (340 vs 298 bytes).
