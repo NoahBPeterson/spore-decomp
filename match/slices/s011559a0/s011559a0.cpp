@@ -145,42 +145,40 @@ static void CpuId(int* out, int leaf) {
 
 // @ 0x011559a0
 int FUN_011559a0(int obj, int ctx) {
-    float inv = 1.0f / Af(*(int*)(ctx + 0x30018) + 0xc);
-    float a = (Af(obj + 0x28) * inv) * 6.2831855f;
-    float b = (Af(obj + 0x30) * inv) * 6.2831855f;
-    if (a < 0.003141593f) a = 0.003141593f;
-    else if (a > 3.138451f) a = 3.138451f;
-    if (b < 0.003141593f) b = 0.003141593f;
+    const float inv = 1.0f / Af(*(int*)(ctx + 0x30018) + 0xc);
+    float a = Af(obj + 0x28) * inv * 6.2831855f;
+    float b = Af(obj + 0x30) * inv * 6.2831855f;
+    if (a < 0.003141593f)
+        a = 0.003141593f;
+    else if (a > 3.138451f)
+        a = 3.138451f;
+    if (b < 0.003141593f)
+        b = 0.003141593f;
 
-    if ((!(a <= 1.5707964f) || !(b > (3.1415927f - a) * 2.0f)) &&
-        (!(a > 1.5707964f) || !(b > a * 2.0f))) {
-        if (a != Af(obj + 0xac) || b != Af(obj + 0xb0)) {
-            ((VoiceStub*)obj)->FUN_011558f0(a, b);
-            Af(obj + 0xac) = a;
-            Af(obj + 0xb0) = b;
+    if ((a <= 1.5707964f && b > (3.1415927f - a) * 2.0f) || (a > 1.5707964f && b > a * 2.0f)) {
+        if (!((Af(obj + 0xac) <= 1.5707964f && Af(obj + 0xb0) > (3.1415927f - Af(obj + 0xac)) * 2.0f) ||
+              (Af(obj + 0xac) > 1.5707964f && Af(obj + 0xb0) > Af(obj + 0xac) * 2.0f))) {
+            for (unsigned int ch = 0; ch < (unsigned char)A8(obj + 0x21); ch++)
+                ((PlugInStub*)(obj + 0x38 + ch * 0x10))->Initialize();
         }
-        int iVar1 = *(int*)(ctx + 0x3000c);
-        int iVar2 = *(int*)(ctx + 0x30010);
-        for (int i = 0; i < (int)A8(obj + 0x21); i++) {
-            ((MixStub*)(obj + 0x38 + i * 0x10))->FUN_0114f100(
-                (void*)(*(int*)(iVar2 + 4) + A16(iVar2 + 0xe) * i * 4),
-                (void*)(*(int*)(iVar1 + 4) + A16(iVar1 + 0xe) * i * 4),
-                (void*)(obj + 0x98));
-        }
-        *(int*)(ctx + 0x3000c) = iVar2;
-        *(int*)(ctx + 0x30010) = iVar1;
+        Af(obj + 0xac) = a;
+        Af(obj + 0xb0) = b;
         return 1;
     }
-
-    float eoa = Af(obj + 0xac);
-    float eob = Af(obj + 0xb0);
-    if ((!(eoa <= 1.5707964f) || !(eob > (3.1415927f - eoa) * 2.0f)) &&
-        (!(eoa > 1.5707964f) || !(eob > eoa * 2.0f))) {
-        for (int i = 0; i < (int)A8(obj + 0x21); i++)
-            ((PlugInStub*)(obj + 0x38 + i * 0x10))->Initialize();
+    if (a != Af(obj + 0xac) || b != Af(obj + 0xb0)) {
+        ((VoiceStub*)obj)->FUN_011558f0(a, b);
+        Af(obj + 0xac) = a;
+        Af(obj + 0xb0) = b;
     }
-    Af(obj + 0xac) = a;
-    Af(obj + 0xb0) = b;
+    const int input = *(int*)(ctx + 0x3000c);
+    const int output = *(int*)(ctx + 0x30010);
+    for (unsigned int ch = 0; ch < (unsigned char)A8(obj + 0x21); ch++)
+        ((MixStub*)(obj + 0x38 + ch * 0x10))->FUN_0114f100(
+            (float*)*(int*)(output + 4) + *(unsigned short*)(output + 0xe) * ch,
+            (float*)*(int*)(input + 4) + *(unsigned short*)(input + 0xe) * ch, (void*)(obj + 0x98));
+    const int swapped = *(int*)(ctx + 0x30010);
+    *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
+    *(int*)(ctx + 0x3000c) = swapped;
     return 1;
 }
 
