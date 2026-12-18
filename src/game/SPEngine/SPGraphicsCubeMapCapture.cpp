@@ -242,8 +242,6 @@ struct cViewer_s006e_4210 {                                      // stack object
     float* UpdateTransforms(const float* p);          // 0x006e3000 (returns this)
 };
 float* Matrix44Multiply(float* out, const float* lhs, const float* rhs);   // 0x006e3f70 (cdecl, returns out)
-IRenderQueue*    GetRenderQueue();                    // 0x0067dd50
-IGraphicsDevice* GetGraphicsDevice();                 // 0x0067dda0
 IEffectsManager* EffectsManager();                    // 0x0067ddd0 (SP::EffectsManager)
 template <class T> struct Ref_s006e_4210 {                       // intrusive smart pointer (AddRef on construct)
     T* p;
@@ -278,7 +276,6 @@ struct CubeFace {
 };
 extern void __cdecl PrefilterCube(Vec4* coeffs, int size, int face, void* pixels, float x, float y, float z, int extra);   // 0x6e2b50
 struct VObj { void** vtbl; };
-extern VObj* __cdecl GetRenderer();       // 0x67dd50
 extern VObj* __cdecl GetModelManager();   // 0x67dd80
 struct EStr {
     char *b, *e, *c;
@@ -553,8 +550,8 @@ float* Matrix44Multiply(float* out, const float* lhs, const float* rhs)
 // @ 0x006e4210
 void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned short size, int arg5, int arg6, bool flip, int arg8)
 {
-    IRenderQueue* pQueue = GetRenderQueue();
-    IGraphicsDevice* pDevice = GetGraphicsDevice();
+    IRenderQueue* pQueue = (IRenderQueue*)Renderer_0067dd50();
+    IGraphicsDevice* pDevice = (IGraphicsDevice*)GraphicsSystem_0067dda0();
 
     unsigned hB = (unsigned)-1;
     unsigned hA = (unsigned)-1;
@@ -736,7 +733,7 @@ extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char*
         }
     }
 
-    VObj* rr = GetRenderer();
+    VObj* rr = (VObj*)Renderer_0067dd50();
     ((void(__fastcall*)(VObj*, int, int))rr->vtbl[0x58 / 4])(rr, 0, 0xd);
     VObj* mm = GetModelManager();
     VObj* sub = ((VObj*(__fastcall*)(VObj*, int))mm->vtbl[0x20 / 4])(mm, 0);

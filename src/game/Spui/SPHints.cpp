@@ -9,6 +9,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cString.h"
+#include "SP/Accessor.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
@@ -296,8 +297,6 @@ struct IMessageServerOps {
 
 extern IPropManagerOps* __cdecl GetPropManager();     // 0x0067de30
 extern ICheatManagerOps* __cdecl GetCheatManager();   // 0x0067de20
-extern "C" IConfigManagerOps* GetConfigManager();     // 0x0067dd30
-extern "C" IMessageServerOps* GetMessageServer();     // 0x0067dcc0
 extern "C" class cUIHints* GetUIHints();              // 0x0067cac0
 
 extern "C" bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out) throw(...);          // 0x006a1360
@@ -1077,8 +1076,8 @@ void __stdcall DisableAllHints(int /*unused*/) {
   }
   pThis = GetUIHints();
   pThis->mState = 3;
-  GetConfigManager()->SetBool(0x4ea96cb, 0);
-  GetMessageServer()->PostMsg(0x670eccd, 0, 0);
+  ((IConfigManagerOps*)SP::ConfigManager())->SetBool(0x4ea96cb, 0);
+  ((IMessageServerOps*)SP::MessageServer())->PostMsg(0x670eccd, 0, 0);
 }
 
 // @ 0x0067c830
@@ -1140,7 +1139,7 @@ void cUIHints::Update() {
   float delta = elapsed - mLastUpdateTime;
   mLastUpdateTime = elapsed;
   if (mState <= 1) {
-    int n = GetConfigManager()->GetBool(0x5b5bb5e);
+    int n = ((IConfigManagerOps*)SP::ConfigManager())->GetBool(0x5b5bb5e);
     mState = (n == 0);
     UpdateHintTimers(delta);
   }

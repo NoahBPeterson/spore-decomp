@@ -130,9 +130,14 @@ struct MixerTimer {
     u32 mField4;      // +0x04
     u32 mField8;      // +0x08
     u8  mPad0C[0x04]; // +0x0C
-    f32 mf10;         // +0x10
-    f32 mf14;         // +0x14
-    f32 mf18;         // +0x18
+    union {
+        struct {
+            f32 mf10;         // +0x10
+            f32 mf14;         // +0x14
+            f32 mf18;         // +0x18
+        };
+        f32 mAccum[3];        // +0x10
+    };
     u32 mPad1C;       // +0x1C
     u32 mCycleLo;     // +0x20
     u32 mCycleHi;     // +0x24
@@ -140,7 +145,7 @@ struct MixerTimer {
 
     void Init();             // 0x01154eb0
     void Tick();             // 0x01154ee0
-    void Init(void* owner);  // 0x01154f00
+    int Init(void* owner);   // 0x01154f00
 };
 
 struct System {
@@ -420,8 +425,8 @@ void MixerTimer::Tick()
     ((OwnerPrefix*)mField0)->mFieldD8 = 0;
 }
 
-// @ 0x01154f00 ?Init@MixerTimer@@QAEXPAX@Z
-void MixerTimer::Init(void* owner)
+// @ 0x01154f00 ?Init@MixerTimer@@QAEHPAX@Z
+int MixerTimer::Init(void* owner)
 {
     struct TimerOwner { u8 mPad[0xC4]; f32 mCpuFrequency; };
     mField0 = (u32)owner;
@@ -430,17 +435,17 @@ void MixerTimer::Init(void* owner)
     mCycleLo = (u32)t;
     mCycleHi = (u32)(t >> 32);
     mField4 = 0;
-    mf10 = 0.0f;
-    mf14 = 0.0f;
-    mf18 = 0.0f;
+    for (int i = 0; i < 3; ++i)
+        mAccum[i] = 0.0f;
 
     i64 freq;
-    QueryPerformanceFrequency(&freq);
+    int ok = QueryPerformanceFrequency(&freq);
     f32 f = (f32)freq;
     if (kMinFreq > f)
         ((TimerOwner*)mField0)->mCpuFrequency = kMinFreq;
     else
         ((TimerOwner*)mField0)->mCpuFrequency = f;
+    return ok;
 }
 
 // ---------------------------------------------------------------------------------------

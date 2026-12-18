@@ -16,6 +16,8 @@
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
 struct FeedItem;
+struct FeedCategory;
+struct cSPUIFeedListItem;
 struct ObjFeed_s00ad_2810 {  // defined in SPGonzago/SmallFunctions.cpp
     float GetBoundingRadius();  // 0x00ad2810
 };
@@ -115,6 +117,10 @@ struct FeedList {
     void  FUN_00662750(int param2, int param3, char param4);
     bool  FUN_006627d0(void* a, int* msg);
     void  FUN_006628d0();
+    __declspec(noinline) void  Shutdown();
+    __declspec(noinline) void  SetActive(bool v);
+    __declspec(noinline) void  SetHidden(bool v);
+    __declspec(noinline) struct FeedCategory* FindCategory(unsigned int id);
     void  FUN_00662920(bool v);
     int   FUN_00662960(void* arg);
     int   FUN_006629a0(void* arg);
@@ -147,6 +153,7 @@ extern int gVtC;   // 0x0140016c (equiv t2)
 extern int gVtD;   // 0x0140015c (equiv t2)
 extern int gVtE;   // 0x0140014c (equiv t2)
 extern "C" int   GetSetting4();                          // 0x00401040
+namespace SP { cSPUIAssetBrowser* SporeGuide(); }        // 0x00401040
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                         // 0x009512c0 (UI heap)
 extern "C" void  FUN_00663ef0(int v);
 extern "C" void* FUN_00662c10(void* v);
@@ -172,6 +179,7 @@ struct ThLayout {                                    // cSPUILayout
     char  SetParentWin(void* parent, char a, int id);// 0x008121b0
     void  SetReloadCallback(void* fn, void* ctx);    // 0x00810090
 };
+extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);  // 0x0082a450
 struct ThSFV {                                       // UI::ScrollFrameVertical
     void* Ctor();                                    // 0x0082a040
     char  Create(unsigned id, int a, int b);         // 0x0082a140
@@ -187,12 +195,14 @@ struct ObjFeed {                                     // SP::cSPUIFeedListCategor
     char  pad00[0x2c];
 };
 struct ThFeedHlp {                                   // cSPUIFeedList, as seen by its helpers
-    void D();                                        // 0x006629e0
-    int  A(int v);                                   // 0x006629a0
-    int  B(int v);                                   // 0x00662960
-    void C(int v);                                   // 0x00662c10
+    __declspec(noinline) void D();                   // 0x006629e0
+    __declspec(noinline) int  A(int v);              // 0x006629a0
+    __declspec(noinline) int  B(int v);              // 0x00662960
+    __declspec(noinline) void C(int v);              // 0x00662c10
 };
 struct cSPUIFeedList {
+    __declspec(noinline) cSPUIFeedListItem* FindItem(unsigned int id);       // 0x00662960
+    __declspec(noinline) cSPUIFeedListItem* FindItemByIndex(unsigned int id); // 0x006629a0
     void FUN_00663350(int param);
     char  DoMessage(int msg, int* data);                           // 0x00662ea0 (IWinProc::DoMessage, ret 8)
     void  UpdateScrolling(unsigned dt);                            // 0x006631c0 (ret 4)
@@ -286,6 +296,17 @@ void FeedList::FUN_006628d0()
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)a, (unsigned int const*)b, c, d);
     }
 }
+
+void FeedList::Shutdown() { FUN_006628d0(); }
+void FeedList::SetActive(bool v) { FUN_00662920(v); }
+void FeedList::SetHidden(bool v) { FUN_00662a90((void*)v); }
+FeedCategory* FeedList::FindCategory(unsigned int id) { return (FeedCategory*)FUN_00662a40((int)id); }
+int ThFeedHlp::B(int v) { return ((FeedList*)this)->FUN_00662960((void*)v); }
+int ThFeedHlp::A(int v) { return ((FeedList*)this)->FUN_006629a0((void*)v); }
+void ThFeedHlp::D() { ((FeedList*)this)->FUN_006629e0(); }
+void ThFeedHlp::C(int v) { ((FeedList*)this)->FUN_00662c10((void*)v); }
+cSPUIFeedListItem* cSPUIFeedList::FindItem(unsigned int id) { return (cSPUIFeedListItem*)((FeedList*)this)->FUN_00662960((void*)id); }
+cSPUIFeedListItem* cSPUIFeedList::FindItemByIndex(unsigned int id) { return (cSPUIFeedListItem*)((FeedList*)this)->FUN_006629a0((void*)id); }
 
 // @ 0x00662920
 void FeedList::FUN_00662920(bool v)
@@ -753,7 +774,7 @@ char cSPUIFeedListHandler::Msg(unsigned msg, int* data)
         if (!bC) break;
         if (!data) break;
         if (!bE) {
-            int g = GetSetting4();
+            int g = (int)SP::SporeGuide();
             if (*(char*)((char*)g + 0x1c)) break;
         }
         {
@@ -766,4 +787,17 @@ char cSPUIFeedListHandler::Msg(unsigned msg, int* data)
         break;
     }
     return 0;
+}
+
+// Linkage anchors: name the C++ definer spellings used by the callers of
+// 0x00401040 and 0x0082a450 without changing the byte-exact call sites above.
+__declspec(noinline) void linkage_anchors_00401040_0082a450()
+{
+    (void)SP::SporeGuide();
+}
+
+// @ 0x0082a450
+__declspec(noinline) void linkage_anchor_0082a450(void* p)
+{
+    FUN_0082a450((char*)p, 0);
 }

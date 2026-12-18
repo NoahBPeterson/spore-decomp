@@ -150,76 +150,130 @@ struct E20Vec {
 
 // ---------------------------------------------------------------------------
 // eastl::vector<E20>::insert(position, n, value)  -- thiscall, ret 0xc.
-// @ 0x00bb1bd0
-// ---------------------------------------------------------------------------
-void E20Vec::FUN_00bb1bd0(E20* position, int n, E20* value) {
-    if ((u32)((mpCap - mpEnd) / 0x14) < (u32)n) {
-        int size = (int)((mpEnd - mpBegin) / 0x14);
-        u32 newCap = (u32)(size * 2);
-        if (size == 0) newCap = 1;
-        u32 want = (u32)size + (u32)n;
-        if (want < newCap) want = newCap;
-        E20* nbuf = want ? (E20*)FUN_00f473a0(want * 0x14, "Simulator", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        int off = (int)((char*)position - (char*)mpBegin);
-        char* p = (char*)FUN_011e0744(nbuf, mpBegin, off);
-        p += (off / 0x14) * 0x14;
-        FUN_00ba9960((E20*)p, n, value);
-        int tail = (int)((char*)mpEnd - (char*)position);
-        char* r = (char*)FUN_011e0744(p + n * 0x14, position, tail);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin);
-        mpBegin = nbuf;
-        mpEnd = (E20*)(r + (tail / 0x14) * 0x14);
-        mpCap = (E20*)((char*)nbuf + want * 0x14);
-    } else if (n != 0) {
-        E20 tmp;
-        FUN_00ba95a0(&tmp, value);
-        int elemsAfter = (int)((mpEnd - position) / 0x14);
-        if ((u32)n < (u32)elemsAfter) {
-            E20* src = mpEnd - n;
-            FUN_00ba98b0(&tmp, src, mpEnd, mpEnd);
-            mpEnd += n;
-            FUN_00baa8f0(position, src, mpEnd - n);
-            FUN_00babe40(position, position + n, &tmp);
-        } else {
-            FUN_00ba9960(mpEnd, n - elemsAfter, &tmp);
-            mpEnd += (n - elemsAfter);
-            FUN_00ba98b0(&tmp, position, mpEnd, mpEnd);
-            mpEnd += elemsAfter;
-            FUN_00babe40(position, position + n, &tmp);
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+struct InsertElem20 { char m[0x14]; InsertElem20(const InsertElem20& o); ~InsertElem20(); };   // 0x00ba95a0, 0x00ae6970
+struct InsertVec20 { InsertElem20 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter20 { InsertElem20* mpCurrent; InsertIter20() : mpCurrent(0) {} };
+struct InsertTag20 {};
+InsertIter20 InsertUninitCopy(const InsertElem20* first, const InsertElem20* last, InsertElem20* dest, InsertTag20);   // 0x00ba98b0
+void InsertUninitFillN(InsertElem20* dest, unsigned n, const InsertElem20* value, InsertTag20);   // 0x00ba9960
+void InsertCopyBackward(InsertElem20* first, InsertElem20* last, InsertElem20* destEnd);   // 0x00baa8f0
+void InsertFill(InsertElem20* first, InsertElem20* last, const InsertElem20* value);   // 0x00babe40
+static __forceinline InsertElem20* InsertUninitMove(InsertElem20* first, InsertElem20* last, InsertElem20* dest)
+{
+    return (InsertElem20*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertElem20* UninitCopyTail(InsertElem20* first, InsertElem20* last, InsertElem20* dest)
+{
+    InsertTag20 tag;
+    const InsertIter20 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem20* dest, unsigned n, const InsertElem20* value)
+{
+    InsertTag20 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertElem20* UninitMoveTail(InsertElem20* first, InsertElem20* last, InsertElem20* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues20(InsertVec20* v, InsertElem20* position, unsigned n, const InsertElem20& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem20 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem20* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
         }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem20* const pNewData = nNewSize ? (InsertElem20*)FUN_00f473a0(nNewSize * sizeof(InsertElem20), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertElem20* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
     }
+}
+
+// @ 0x00bb1bd0
+void E20Vec::FUN_00bb1bd0(E20* position, int n, E20* value)
+{
+    InsertValues20((InsertVec20*)this, (InsertElem20*)position, (unsigned)n, *(const InsertElem20*)value);
 }
 
 // ---------------------------------------------------------------------------
 // eastl::vector<E20>::insert(position, value)  -- thiscall, ret 8.
-// @ 0x00bb1df0
-// ---------------------------------------------------------------------------
-void E20Vec::FUN_00bb1df0(E20* position, E20* value) {
-    if (mpEnd != mpCap) {
-        E20* src = value;
-        if (value >= position && value < mpEnd) src = value + 1;
-        if (mpEnd) FUN_00ba95a0(mpEnd, mpEnd - 1);
-        FUN_00baa8f0(position, mpEnd - 1, mpEnd);
-        FUN_01011cc0(position, src);
-        mpEnd += 1;
+// The 0x14-byte element with the calls its copy constructor and assignment are.
+struct InsertE20 {
+    u32 m[5];
+    InsertE20(const InsertE20& o);              // 0x00ba95a0
+    InsertE20& operator=(const InsertE20& o);   // 0x01011cc0
+};
+inline void* operator new(u32, InsertE20* p) { return p; }
+InsertE20* InsertMoveBackward(InsertE20* first, InsertE20* last, InsertE20* destEnd);   // 0x00baa8f0
+struct InsertE20Vec { InsertE20* mpBegin; InsertE20* mpEnd; InsertE20* mpCap; };
+static __forceinline InsertE20* CopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    return (InsertE20*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertE20* UninitCopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    InsertE20* const result = CopyE20(first, last, dest);
+    return result;
+}
+static __forceinline void InsertOne(InsertE20Vec* vec, InsertE20* position, const InsertE20* value)
+{
+    if (vec->mpEnd != vec->mpCap) {
+        const InsertE20* v = value;
+        if (v >= position && v < vec->mpEnd)
+            v = v + 1;
+        if (vec->mpEnd)
+            new (vec->mpEnd) InsertE20(*(vec->mpEnd - 1));
+        InsertMoveBackward(position, vec->mpEnd - 1, vec->mpEnd);
+        *position = *v;
+        ++vec->mpEnd;
     } else {
-        int size = (int)((mpEnd - mpBegin) / 0x14);
-        if (size == 0) size = 1;
-        else size = size * 2;
-        E20* nbuf = size ? (E20*)FUN_00f473a0(size * 0x14, "Simulator", 0, 0,
-                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        int off = (int)((char*)position - (char*)mpBegin);
-        char* p = (char*)FUN_011e0744(nbuf, mpBegin, off);
-        p += (off / 0x14) * 0x14;
-        if (p) FUN_00ba95a0((E20*)p, value);
-        E20* e2 = mpEnd;
-        char* r = (char*)FUN_011e0744(p + 0x14, position, (int)((char*)e2 - (char*)position));
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin);
-        mpEnd = (E20*)(r + ((int)((char*)e2 - (char*)position) / 0x14) * 0x14);
-        mpBegin = nbuf;
-        mpCap = (E20*)((char*)nbuf + size * 0x14);
+        u32 count = (u32)(vec->mpEnd - vec->mpBegin);
+        u32 newCapacity = count ? count * 2 : 1;
+        InsertE20* buffer = newCapacity
+            ? (InsertE20*)FUN_00f473a0(newCapacity * sizeof(InsertE20), "Simulator", 0, 0, g_13ebb38, 0xd1)
+            : 0;
+        InsertE20* pNewEnd = UninitCopyE20(vec->mpBegin, position, buffer);
+        if (pNewEnd)
+            new (pNewEnd) InsertE20(*value);
+        ++pNewEnd;
+        pNewEnd = UninitCopyE20(position, vec->mpEnd, pNewEnd);
+        if (vec->mpBegin && ((int*)vec->mpBegin)[-1] != 0)
+            FUN_00f47380(vec->mpBegin);
+        vec->mpBegin = buffer;
+        vec->mpEnd = pNewEnd;
+        vec->mpCap = buffer + newCapacity;
     }
+}
+
+// @ 0x00bb1df0
+void E20Vec::FUN_00bb1df0(E20* position, E20* value)
+{
+    InsertOne((InsertE20Vec*)this, (InsertE20*)position, (const InsertE20*)value);
 }
 
 // ---------------------------------------------------------------------------

@@ -5,7 +5,7 @@
 #include "RwRGBARealTag.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl operator_new(unsigned int size, const char* name, int a, int b, int c, int d);
+void* operator new[](unsigned int size, char const* name, int a, unsigned int b, char const* c, int d); // 0x00f473a0
 extern "C" void  __cdecl opnew3(void* p, int a, unsigned int n);           // @ 0x11e073e
 extern "C" void* __cdecl FUN_011f34a0(void* p, int a, int b);             // @ 0x11f34a0
 extern "C" void* __cdecl FUN_011f9a90(void* p, int a);                    // @ 0x11f9a90
@@ -57,7 +57,6 @@ extern unsigned int g_16fa380;
 static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
 
 extern "C" void* __fastcall FUN_011f3220(void* p);   // 0x011f3220 (ecx = the descriptor)
-extern "C" void* __cdecl VectorDescr(int n);   // @ 0x761650
 
 // @ 0x00761280
 D1 __cdecl FUN_00761280(int n)
@@ -119,7 +118,7 @@ void* __cdecl FUN_00761500(int a, int b, int c, int d, KDTreeDesc* out)
 }
 
 // @ 0x00761650
-extern "C" void* __cdecl FUN_00761650(int n) throw(...)
+extern "C" void* __cdecl VectorDescr(int n) throw(...)
 {
     D1 d = FUN_00761280(n);
     int local[4];
@@ -220,7 +219,7 @@ void* __cdecl FUN_00761b40()
     void* r = SP_CreateRaster(0x100, 0x100, 1, 8, 0x15);
     if (!r)
         return 0;
-    unsigned int* buf = (unsigned int*)operator_new(0x40000, "Graphics", 0, 0, 0, 0);
+    unsigned int* buf = (unsigned int*)::operator new[](0x40000, "Graphics", 0, 0, 0, 0);
     unsigned int* row = buf;
     int y = 0;
     do {

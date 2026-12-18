@@ -80,8 +80,8 @@ extern const float    kF_15b1504;                    // 0x15b1504
 extern const float    kF_15b1508;                    // 0x15b1508
 extern const float    kF_15b150c;                    // 0x15b150c
 extern char           kVtbl_1491090;                 // 0x1491090
-extern "C" void* FUN_00fad040(void* first, void* last, void* dst);
-extern "C" void  FUN_00fad0f0(void* dst, void* first, void* last);
+extern "C" BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst) throw(...);  // 0x00fad040
+extern "C" BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd) throw(...);  // 0x00fad0f0
 typedef unsigned short u16;
 typedef unsigned int   u32;
 struct DecalEntry {
@@ -572,6 +572,7 @@ struct cRibbonFaceVertex           // 0x14
     Vector2 mTC;                // +0x08
     float      mAlpha;             // +0x10
 };
+namespace SP {
 struct cRibbonFacePoly
 {
     cRibbonFaceVertex* mpBegin;     // +0x00
@@ -586,9 +587,11 @@ struct cRibbonFacePoly
     float              mMaxY;       // +0xbc
     cRibbonFaceVertex  mPatch[4];   // +0xc0 .. +0x10f
 
-    void FUN_00fafda0();            // 0x00fafda0
-    void FUN_00faff10();            // 0x00faff10
+    void ComputeBounds();           // 0x00fafda0
+    void BuildPatch();              // 0x00faff10
 };
+}
+using SP::cRibbonFacePoly;
 template <class T> const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 template <class T> const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 class cTextureInstance
@@ -777,7 +780,7 @@ void DecalEntryVector::DoGrow(DecalEntry* pos, const DecalEntry* value)
             src = src + 1;
         if (mEnd)
             CopyEntry(mEnd, mEnd - 1);
-        FUN_00fad0f0(pos, mEnd - 1, mEnd);
+        CopyBoxElemsBackward((const BoxElem*)pos, (const BoxElem*)(mEnd - 1), (BoxElem*)mEnd);
         CopyEntry(pos, src);
         ++mEnd;
     } else {
@@ -795,11 +798,11 @@ void DecalEntryVector::DoGrow(DecalEntry* pos, const DecalEntry* value)
         else
             newBuf = 0;
         DecalEntry* oldBegin = mBegin;
-        DecalEntry* p = (DecalEntry*)FUN_00fad040(oldBegin, pos, newBuf);
+        DecalEntry* p = (DecalEntry*)CopyBoxElemsChecked((const BoxElem*)oldBegin, (const BoxElem*)pos, (BoxElem*)newBuf);
         if (p)
             CopyEntry(p, value);
         const DecalEntry* oldEnd = mEnd;
-        DecalEntry* newEnd = (DecalEntry*)FUN_00fad040(pos, (void*)oldEnd, p + 1);
+        DecalEntry* newEnd = (DecalEntry*)CopyBoxElemsChecked((const BoxElem*)pos, (const BoxElem*)oldEnd, (BoxElem*)(p + 1));
         if (mBegin && ((int*)mBegin)[-1] != 0)
             operator delete(mBegin);
         mBegin = newBuf;
@@ -1412,7 +1415,7 @@ cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly, const Vecto
 }
 
 // @ 0x00fafda0
-void cRibbonFacePoly::FUN_00fafda0()
+void SP::cRibbonFacePoly::ComputeBounds()
 {
     float minX = FLT_MAX;
     float maxX = -FLT_MAX;
@@ -1438,7 +1441,7 @@ void cRibbonFacePoly::FUN_00fafda0()
 }
 
 // @ 0x00faff10
-void cRibbonFacePoly::FUN_00faff10()
+void SP::cRibbonFacePoly::BuildPatch()
 {
     float local_c = FLT_MAX;
     float local_8 = -1.0f;

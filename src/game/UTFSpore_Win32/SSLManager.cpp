@@ -39,7 +39,7 @@ extern "C" char g_143ff24[]; // 0x0143ff24 EA::SSL::FileSystemDefault vftable
 extern "C" void* g_16f198c = 0;  // 0x016f198c OpenSSL BIO_new_file override hook
 extern "C" void* g_16f1990 = 0;  // 0x016f1990 OpenSSL BIO_new_fp-style hook
 extern "C" void* g_16f1994 = 0;  // 0x016f1994 OpenSSL file-free hook
-extern "C" void FUN_0094ee60(); // 0x0094ee60
+void* __cdecl FUN_0094ee60(); // 0x0094ee60 (defined in UTFSpore_Win32/MoreSmallFunctions.cpp)
 
 extern "C" void FUN_0094eb40(); // 0x0094eb40
 extern "C" void FUN_0094eb50(); // 0x0094eb50
@@ -51,6 +51,16 @@ inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
 void* __cdecl memcpy_impl(void* dst, const void* src, unsigned n); // 0x011e0744
 
 struct bio_method_st;
+
+// C++-linkage declarations matching the definitions (they must not be extern "C"):
+bio_st* __cdecl BIO_new(bio_method_st* type);                          // 0x01177470
+void __cdecl PEM_read_bio_DHparams(void* bp, void* x, void* cb, void* u); // 0x0117b210
+typedef void* (__cdecl* PemReadDHParamsFn)(void*, void*, void*, void*);
+int __cdecl SSL_CTX_set_cipher_list(ssl_ctx_st* ctx, const char* str);  // 0x0117b780
+struct SSL_CTX;   // defined locally in SPEngine/SPAppTelemetry.cpp
+struct SSL_METHOD;
+SSL_CTX* __cdecl SSL_CTX_new(SSL_METHOD* meth);                        // 0x0117ca60
+
 struct ASN1_OBJECT { int dummy; };
 struct ASN1_STRING { int length; int type; unsigned char* data; };
 struct X509_NAME_ENTRY {
@@ -97,7 +107,6 @@ extern "C" {
     __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
     __declspec(dllimport) __int64 __cdecl _time64(__int64*); // 0x013cc55c
 
-    bio_st* __cdecl BIO_new(void* method);                                                 // 0x01177470
     int     __cdecl BIO_set(bio_st* b, bio_method_st* type);                               // 0x01176f00
     long    __cdecl BIO_ctrl(bio_st* bio, int cmd, long larg, void* parg);                 // 0x01177260
     void    __cdecl BIO_free(void* bio);                                                   // 0x01176f10
@@ -105,7 +114,6 @@ extern "C" {
     void*   __cdecl BIO_push(void* a, void* b);                                            // 0x01177040
     int     __cdecl BIO_int_ctrl(void* b, int cmd, long larg, int iarg);                   // 0x011772e0
     void*   __cdecl BIO_s_mem(const char* file, void* x);                                  // 0x0117b240 BIO_new_file
-    void*   __cdecl PEM_read_bio_DHparams(void* bio, int a, int b, int c);                 // 0x0117b210
     void*   __cdecl PEM_ASN1_read_bio(void* fn, const char* name, void* bp, void* x, void* cb, void* u); // 0x01190020
     void*   __cdecl SSL_get_peer_certificate(void* ssl);                                   // 0x0117b3c0
     int     __cdecl X509_get_ext_count(void* x);                                           // 0x011801b0
@@ -143,14 +151,12 @@ extern "C" {
     void    __cdecl SSL_CTX_set_tmp_dh_callback(void* ctx, void* cb);                      // 0x0117c420
     int     __cdecl SSL_CTX_set_purpose(void* ctx, int purpose);                           // 0x0117bb30
     long    __cdecl SSL_CTX_ctrl(void* ctx, int cmd, long larg, void* parg);               // 0x0117b500
-    int     __cdecl SSL_CTX_set_cipher_list(void* ctx, const char* list);                  // 0x0117b780
     int     __cdecl SSL_library_init();                                                    // 0x011831f0
     void    __cdecl RAND_seed(void* buf, int n);                                           // 0x01178530
     void    __cdecl SSL_load_error_strings();                                              // 0x011831e0
     void*   __cdecl SSLv23_method();                                                       // 0x011831d0
     void*   __cdecl SSLv23_server_method();                                                // 0x011831a0
     void*   __cdecl SSLv23_client_method();                                                // 0x01182ab0
-    void*   __cdecl SSL_CTX_new(unsigned v);                                               // 0x0117ca60
 
     void    __cdecl ssl_cert_free(void*);                                                  // 0x01194b70
     void*   __cdecl ssl_cert_dup(void*);                                                   // 0x01194940
@@ -211,14 +217,14 @@ void* __cdecl tmp_dh_callback(int a, int b, int bits)
     if (g_dh512 == 0) {
         void* bio = BIO_s_mem("dh512.pem", g_szR);
         if (bio != 0) {
-            g_dh512 = PEM_read_bio_DHparams(bio, 0, 0, 0);
+            g_dh512 = ((PemReadDHParamsFn)PEM_read_bio_DHparams)(bio, 0, 0, 0);
             BIO_free(bio);
         }
     }
     if (g_dh1024 == 0) {
         void* bio = BIO_s_mem("dh1024.pem", g_szR);
         if (bio != 0) {
-            g_dh1024 = PEM_read_bio_DHparams(bio, 0, 0, 0);
+            g_dh1024 = ((PemReadDHParamsFn)PEM_read_bio_DHparams)(bio, 0, 0, 0);
             BIO_free(bio);
         }
     }
@@ -297,7 +303,7 @@ int __cdecl NetSSLVerifyConnection(void* ssl, const char* name)
 // @ 0x0094ee30
 bio_st* __cdecl BIO_new_file_stream(void* a, void* b)
 {
-    bio_st* bio = BIO_new(&g_bioMethodTable);
+    bio_st* bio = BIO_new((bio_method_st*)&g_bioMethodTable);
     if (bio != 0)
         BIO_ctrl(bio, 0x6a, (long)b, a);
     return bio;
@@ -503,7 +509,7 @@ bio_st* __cdecl BIO_new_file_override(const char* name, const char* mode)
         return 0;
     }
     st->AddRef();
-    bio_st* bio = BIO_new(&g_bioMethodTable);
+    bio_st* bio = BIO_new((bio_method_st*)&g_bioMethodTable);
     if (bio != 0) {
         BIO_ctrl(bio, 0x6a, 1, st);
         return bio;
@@ -815,7 +821,7 @@ bool EA::SSL::SSLManager::Init()
             t = SSLv23_server_method();
         else
             t = SSLv23_method();
-        ctx = SSL_CTX_new((unsigned)t);
+        ctx = SSL_CTX_new((SSL_METHOD*)t);
     }
     if (ctx != 0) {
         mpDriverContext = ctx;
@@ -827,7 +833,7 @@ bool EA::SSL::SSLManager::Init()
         }
         SSL_CTX_set_purpose(ctx, 4);
         SSL_CTX_ctrl(ctx, 0x20, 0x1100fff, 0);
-        SSL_CTX_set_cipher_list(ctx, g_szCiphers);
+        SSL_CTX_set_cipher_list((ssl_ctx_st*)ctx, g_szCiphers);
         SSL_CTX_ctrl(ctx, 0x21, 4, 0);
     }
     mbInitialized = true;
@@ -856,7 +862,7 @@ long __cdecl BIO_ctrl(bio_st* b, int cmd, long larg, void* parg)
 }
 
 // @ 0x01177470
-bio_st* __cdecl BIO_new(bio_method_st* type)
+__declspec(noinline) bio_st* __cdecl BIO_new(bio_method_st* type)
 {
     bio_st* ret;
 
@@ -898,7 +904,7 @@ int __cdecl ssl_init_wbio_buffer(ssl_st* s, int push)
     bio_st* bbio = s->bbio;
     if (bbio == 0) {
         void* method = BIO_f_buffer();
-        bbio = BIO_new(method);
+        bbio = BIO_new((bio_method_st*)method);
         if (bbio == 0)
             return 0;
         s->bbio = bbio;

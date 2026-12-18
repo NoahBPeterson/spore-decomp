@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006d61e0 696  bake evaluator (uv4x16/colour4f/pos3f, core FUN_006c4200, dot tail); complete, /O2 frame + scheduling differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; equiv PASS (648 valid at --inputs 1500, 100% coverage)

@@ -9,3 +9,6 @@
 ../src/game/Spui/SPUISerialization.cpp  ?Setup@U16Vec@@QAEPAU1@IPBX@Z  0082bfa0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?AddZero@U16Vec@@QAEXXZ  0082ccb0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?Init@U16Vec@@QAEPAU1@IPBX@Z  0082cc60  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?NewArrayValue@SerializeHelper@@QAEPAUValue20@@H@Z  0082b060  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?NewTri@Pool12@@QAEPAUTri12@@XZ  0082b970  /O2 /MD /Gy /TP /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?NewPair@Pool16@@QAEPAUPair16@@XZ  0082b920  /O2 /MD /Gy /TP /fp:fast /arch:SSE /Isrc/game/include

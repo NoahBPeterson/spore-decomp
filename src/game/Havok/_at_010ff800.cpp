@@ -6,3 +6,8 @@ void __cdecl FUN_010ff800(int a, int b, int c)
 {
     FUN_0110fdd0(b + 0xc, c);
 }
+
+// The agent-3 funcs table spells this destroy function as a global pointer.
+// Defining it here gives the callers' `void *g_hkPredGskAgent3_destroyFunc`
+// the symbol it links against (0x010ff800), pointing at the function above.
+void* g_hkPredGskAgent3_destroyFunc = (void*)&FUN_010ff800;

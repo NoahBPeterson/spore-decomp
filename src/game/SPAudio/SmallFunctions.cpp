@@ -1,3 +1,6 @@
+#include "SP/cPlayerViews.h"
+#include "EA/Audio/ResponseCurve.h"
+
 struct RBNode_s00a2_3360;
 struct RBTree {  // defined in SPAudio/AudioSystem.cpp
     RBNode_s00a2_3360* CloneNode(RBNode_s00a2_3360*, RBNode_s00a2_3360*);  // 0x00a24530
@@ -35,15 +38,20 @@ inline N* Max(N* n) { while (n->r) n = n->r; return n; }
 struct Anc2 { N* right; N* left; N* parent; int color; };
 
 // @ 0x00a0f980
-bool __fastcall FUN_00a0f980(void* p) { return *(int*)((char*)p + 64) == 0; }
+struct Q0fd { bool FunF980(); };  // defined in SPAudio/AudioSystem.cpp
+bool Q0fd::FunF980() { return *(int*)((char*)this + 64) == 0; }
 
 // @ 0x00a0f990
 struct S_00a0f990 { int f[20]; int get() const; };
 int S_00a0f990::get() const { return f[16] - f[19]; }
 
 // @ 0x00a103b0
-void FUN_00a10120();
-void FUN_00a103b0() { FUN_00a10120(); }
+struct CmdQueue { void AddUint32(unsigned int, unsigned int); };  // defined in SPAudio/_at_00a10000.cpp
+struct Builder { void AddInt(unsigned int, unsigned int); };  // defined in SPAudio/AudioSystem.cpp
+void Builder::AddInt(unsigned int a0, unsigned int a1) { ((CmdQueue*)this)->AddUint32(a0, a1); }
+
+struct DbgCtx { void M_103b0(void* a, int v); };  // defined in SPAudio/_at_00a30000.cpp
+void DbgCtx::M_103b0(void* a, int v) { ((Builder*)this)->AddInt((unsigned int)(size_t)a, (unsigned int)v); }
 
 // @ 0x00a108e0
 #pragma pack(push, 1)
@@ -97,13 +105,36 @@ struct S_00a17060 { char pad[20]; int v; int f(); };
 int S_00a17060::f() { return ++v; }
 
 // @ 0x00a171c0
-struct M_00a171c0_00a1a590 { void FUN_00a1a590(); };
-struct RetailResponsePrimitive_s00a1_71c0 { char pad[12]; M_00a171c0_00a1a590 m; void SetCurveData(); };
-void RetailResponsePrimitive_s00a1_71c0::SetCurveData() { m.FUN_00a1a590(); }
+struct RetailResponsePrimitive_s00a1_71c0 {
+    char pad[12]; EA::Audio::ResponseCurve m; bool SetCurveData(float const* pts, int n);
+};
+bool RetailResponsePrimitive_s00a1_71c0::SetCurveData(float const* pts, int n) { return m.SetResponseCurveData(pts, n); }
 
 // @ 0x00a18440
 struct T00a18440 { void* FUN_00a18440(void* o, int a); void m2(void* o, int a, B); };
 void* T00a18440::FUN_00a18440(void* o, int a) { m2(o, a, B()); return o; }
+
+// Callers of 0x00a18440 use these stand-in names; forward to the same body above.
+namespace eastl {
+struct rbtree_node_base_s0105_93e0;
+struct insert_result { rbtree_node_base_s0105_93e0* mpNode; bool mbInserted; };  // defined in SPGonzago/SPToolStrategies.cpp
+struct uint_set { insert_result insert(const unsigned int& value); };
+insert_result uint_set::insert(const unsigned int& value) {
+    insert_result r;
+    r.mpNode = (rbtree_node_base_s0105_93e0*)((T00a18440*)this)->FUN_00a18440((void*)&value, 0);
+    r.mbInserted = false;
+    return r;
+}
+}
+struct cMessage;
+struct cInsertResult { void* mpNode; bool mbInserted; };  // defined in SPEditors/SPEditorUI.cpp
+struct cMessageSet { cInsertResult insert(cMessage* const& value); };
+cInsertResult cMessageSet::insert(cMessage* const& value) {
+    cInsertResult r;
+    r.mpNode = ((T00a18440*)this)->FUN_00a18440((void*)value, 0);
+    r.mbInserted = false;
+    return r;
+}
 
 // @ 0x00a1ad70
 #pragma pack(push, 1)
@@ -163,17 +194,20 @@ TrayData* IVerbTray_s00a4_2730::GetData() { return field; }
 
 // @ 0x00a42fe0
 struct node_00a42fe0 { unsigned int pad[3]; node_00a42fe0* mpNext; };
-struct pool_00a42fe0 {
-    unsigned int p0[7]; void* mpHead; unsigned int p1[1]; char* mpBegin; char* mpEnd; unsigned int p2; void* mpSkip;
-    void FUN_00a42fe0(node_00a42fe0** p, size_t n);
-};
-void pool_00a42fe0::FUN_00a42fe0(node_00a42fe0** p, size_t n) {
-    for (size_t i = 0; i < n; ++i) {
+void cHashtableHeader::DoFreeNodes3(void* pBuckets, unsigned int n) {
+    node_00a42fe0** p = (node_00a42fe0**)pBuckets;
+    for (unsigned int i = 0; i < n; ++i) {
         node_00a42fe0* pNode = p[i];
         while (pNode) {
             node_00a42fe0* pCur = pNode; pNode = pNode->mpNext;
+            void* mpSkip = *(void**)((char*)this + 0x30);
             if (pCur != (node_00a42fe0*)mpSkip) {
-                if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) { *(void**)pCur = mpHead; mpHead = pCur; }
+                char* mpBegin = *(char**)((char*)this + 0x24);
+                char* mpEnd = *(char**)((char*)this + 0x28);
+                if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) {
+                    void* mpHead = *(void**)((char*)this + 0x1c);
+                    *(void**)pCur = mpHead; *(void**)((char*)this + 0x1c) = pCur;
+                }
                 else EASTL_allocator_deallocate(pCur);
             }
         }
@@ -196,7 +230,10 @@ struct AssetManager_s00a6_3490 { char pad[0x58]; int field; void Setup(int a0); 
 void AssetManager_s00a6_3490::Setup(int a0) { field = a0; }
 
 // @ 0x00a647a0
-bool __fastcall FUN_00a647a0(void* p) { return *(int*)((char*)p + 4) == 0; }
+namespace EA { namespace Audio { namespace Eapd {
+struct InputChannel { bool IsEmpty() const; };  // defined in SPAudio/eapdinstance.cpp
+bool InputChannel::IsEmpty() const { return *(int*)((char*)this + 4) == 0; }
+}}}
 
 // @ 0x00a649a0
 #pragma pack(push, 1)

@@ -10,10 +10,10 @@
 #include "SP/cVarListSerializer.h"
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, const unsigned int*, unsigned int, int); } }  // 0x0093aa70
 using SP::cVarListSerializer;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" bool  __cdecl X_WriteUint32(void*, const void*, int, int);        // 0x0093aa70
 extern void* g_CreatureMissionManager;     // 0x00169e230
 
 // ---- items of slice s00d377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -21,7 +21,6 @@ typedef unsigned char  u8;
 typedef unsigned int   u32;
 typedef void* (__thiscall *FnP0)(void*);
 static inline void** VTBL(void* p) { return *(void***)p; }
-extern "C" bool  __cdecl X_WriteUint32(void*, const void*, int, int);        // 0x0093aa70
 struct HashTable {                         // eastl hash_map sub-object
     u32   mField00;                        // +0x00
     u32*  mpBuckets;                       // +0x04
@@ -154,7 +153,7 @@ bool cSPCreatureMissionManager::Write(void* stream)
     cMissionStreamHolder* __restrict holder = static_cast<cMissionObjectDatabaseStream*>(stream)->GetStreamHolder();
     u32 key = 0x1406729e;
     void* out = holder->GetStream();
-    X_WriteUint32(out, &key, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)out, &key, 1, 0);
     bool ok = WriteBase(stream);
     SP::cVarListSerializer ser((char*)this - 8, &gCreatureMissionSerializer,
         SP::cVarListSerializer::kSignature);

@@ -30,11 +30,12 @@ struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl FUN_00c472e0(void* self);
 extern "C" void  __cdecl FUN_00c471c0(void* self);
+extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(SP::cEmpire* self);  // 0x00c308b0
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();
-extern "C" void  __cdecl FUN_01041c50(const char* name, int key, int flag);
+uint32_t __cdecl FUN_01041c50(int a, void* obj, int flag);  // 0x01041c50 (defined in SPGonzago/_at_010414c0_b.cpp)
 typedef unsigned int u32;
 struct cBioElemSort { unsigned SortBanners(); };   // 0x00b8de30
 namespace SP {
@@ -198,7 +199,7 @@ void __fastcall FUN_00c4e1a0(void* ecx_this, void* edx, int which)
     case 1:
         if (((SP::cSPMission*)ecx_this)->IsActive()) {
             if (((SP::ThisStubs*)ecx_this)->GetTargetPlanet() == (void*)FUN_01021260())
-                FUN_01041c50("SPG_ColonizeMissionPlanet", (int)0xb1a88fd1, 1);
+                FUN_01041c50((int)"SPG_ColonizeMissionPlanet", (void*)0xb1a88fd1, 1);
         }
         break;
     case 3:
@@ -206,7 +207,7 @@ void __fastcall FUN_00c4e1a0(void* ecx_this, void* edx, int which)
             if (((SP::ThisStubs*)ecx_this)->GetTargetPlanet()) {
                 int x = *(int*)((char*)SP::GetActiveStarID() + 0x48);
                 if (x == (int)(*(cBioElemSort**)((char*)((SP::ThisStubs*)ecx_this)->GetTargetPlanet() + 0x13c))->SortBanners())
-                    FUN_01041c50("SPG_ColonizeMissionSolar", (int)0x45a6efc2, 1);
+                    FUN_01041c50((int)"SPG_ColonizeMissionSolar", (void*)0x45a6efc2, 1);
             }
         }
         break;
@@ -365,7 +366,7 @@ bool cMissionFindAliens::HandleMessage(unsigned message, void* data)
         SP::cEmpire* empire = static_cast<MissionContactMessage*>(data)->mpEmpire;
         if (GetActivePlanet() != nullptr && !IsFailed()) {
             if (mbContactGrob) {
-                if (empire->IsGrob()) {
+                if (cEmpireIsPlayerCurrentStar(empire)) {
                     ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(GetActivePlanet()));
                     ReturnForRewards();
                 }

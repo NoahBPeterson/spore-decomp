@@ -178,14 +178,36 @@ void VecIntBuf::DoInsertValue(int* position, const int& value)
     }
 }
 
+namespace ucp4 {
+struct FalseT { FalseT() {} };
+struct Word { uint mValue; };
+inline I4* CopyImpl(I4* first, I4* last, I4* dest, const FalseT&)
+{
+    for (; first != last; ++first, ++dest)
+        new (&*(Word*)dest) Word(*(Word*)first);
+    return dest;
+}
+inline I4* UninitCopy(I4* first, I4* last, I4* dest)
+{
+    const bool bHasTrivialCopy = false;
+    return CopyImpl(first, last, dest, FalseT());
+}
+inline void WalkImpl(I4* first, I4* last, I4* dest, const FalseT&)
+{
+    for (; first != last; ++first, ++dest) {}
+}
+inline void Walk(I4* first, I4* last, I4* dest)
+{
+    const bool bHasTrivialCopy = false;
+    WalkImpl(first, last, dest, FalseT());
+}
+}
+
 // @ 0x00477200
 I4* CopyDestruct4(I4* first, I4* last, I4* dest)
 {
-    I4* result = dest;
-    for (I4* p = first; p != last; ++p, ++result) {
-        if (result) *result = *p;
-    }
-    for (I4* q = first; q != last; ++q) {}
+    I4* result = ucp4::UninitCopy(first, last, dest);
+    ucp4::Walk(first, last, dest);
     return result;
 }
 

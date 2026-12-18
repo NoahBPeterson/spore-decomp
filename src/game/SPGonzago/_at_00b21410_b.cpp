@@ -29,6 +29,19 @@ struct il2c_vc2 {
 
 struct C_00e5c780 { void FUN_00e5c780(unsigned int, unsigned int); };
 struct C_01045590 { void FUN_01045590(unsigned int, il2c_bi_i); };
+struct RBNode;
+struct RBTree {
+    struct iterator { RBNode* mpNode; iterator(RBNode* p) : mpNode(p) {} };
+    iterator MultiMapErase(RBNode* node);   // 0x01045590 (defined in SPStarmap.cpp)
+};
+
+// 0x01045590 is RBTree::MultiMapErase(RBNode*).  The call below keeps the
+// original two-argument spelling; forward it to the real function so the
+// decorated name resolves without changing the caller's code.
+__declspec(noinline) void __thiscall C_01045590::FUN_01045590(unsigned int, il2c_bi_i node)
+{
+    ((RBTree*)this)->MultiMapErase((RBNode*)node.m0);
+}
 
 extern "C" void __fastcall FUN_00b21410(char* self, int edx_unused, int a4)
 {

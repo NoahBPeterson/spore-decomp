@@ -373,27 +373,44 @@ int Plugin_SizeA(void* self)
 }
 
 // @ 0x0113e690
-bool Plugin_InitC(void* self)
+struct FirPluginC {
+    void* mVtbl;                 // +0x00
+    void* mSystem;               // +0x04
+    FirPluginC* mVoice;          // +0x08
+    float* mParams;              // +0x0c
+    char pad10[4];
+    float m14;                   // +0x14
+    float mLatency;              // +0x18
+    char pad1c[5];
+    unsigned char mChannels;     // +0x21
+    char pad22[6];
+    float m28;                   // +0x28
+    char pad2c[4];
+    float m30;                   // +0x30
+    char pad34[0xc4 - 0x34];
+    float mC4;                   // +0xc4
+    float mC8;                   // +0xc8
+    unsigned short mFirOffset;   // +0xcc
+};
+bool Plugin_InitC(void* p)
 {
-    if (self != 0) {
-        *(void**)self = g_14bc0fc;
-    }
-    *(float*)((char*)self + 0x28) = 1000000.0f;
-    *(float*)((char*)self + 0xc4) = 1000000.0f;
-    *(float*)((char*)self + 0x30) = 1000000.0f;
-    *(float*)((char*)self + 0xc8) = 1000000.0f;
-    *(void**)((char*)self + 0x0c) = (char*)self + 0x28;
-    *(float*)((char*)self + 0x14) = 32.0f;
-    void* tgt = *(void**)((char*)self + 8);
-    float f = 64.0f - *(float*)((char*)self + 0x18) + *(float*)((char*)tgt + 0x28);
-    *(float*)((char*)tgt + 0x28) = f;
-    *(float*)((char*)self + 0x18) = 64.0f;
-    unsigned ch = *(unsigned char*)((char*)self + 0x21);
-    Plugin_GetSizeFir64((int)ch, 0x40);
-    unsigned char* buf = (unsigned char*)(((unsigned)self + 0xd7) & ~7u);
-    Plugin_CreateFir64(*(void**)((char*)self + 4), (int)ch, 0x40, buf);
-    *(unsigned short*)((char*)self + 0xcc) = (unsigned short)(buf - (unsigned char*)self);
-    return 1;
+    FirPluginC* self = (FirPluginC*)p;
+    if (self != 0)
+        self->mVtbl = g_14bc0fc;
+    self->m28 = 1000000.0f;
+    self->mC4 = 1000000.0f;
+    self->m30 = 1000000.0f;
+    self->mC8 = 1000000.0f;
+    self->mParams = &self->m28;
+    self->m14 = 32.0f;
+    FirPluginC* voice = self->mVoice;
+    voice->m28 = 64.0f - self->mLatency + voice->m28;
+    self->mLatency = 64.0f;
+    Plugin_GetSizeFir64(self->mChannels, 0x40);
+    char* fir = (char*)(((unsigned)self + 0xd7) & ~7u);
+    Plugin_CreateFir64(self->mSystem, self->mChannels, 0x40, fir);
+    self->mFirOffset = (unsigned short)(fir - (char*)self);
+    return true;
 }
 
 // ---------------------------------------------------------------------------

@@ -1415,10 +1415,6 @@ inline float Abs(float x)
 // ---- items of slice s010a8b90 end
 
 // ---- items of slice s010a98c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void f010a8cf0(void*);                            // 0x010a8cf0
-extern "C" void f010a8cb0(void*);                            // 0x010a8cb0
-extern "C" void f010a90b0(void*, void*, void*, void*);       // 0x010a90b0
-extern "C" void f010a9580(void*, void*, int, void*, void*);  // 0x010a9580
 float g_14a23a4 = 1.1920929e-07f;                                      // 1.1920929e-07f
 static inline float M(int p, int off) { return *(float*)(p + off); }
 struct hk1Lin2AngJacobian {
@@ -3111,7 +3107,7 @@ int FUN_010a8b90(Ctx* pCtx)
 }
 
 // @ 0x010a8cb0
-extern "C" bool* FUN_010a8cb0(const Feature* pPoint, const Feature* pPlane, bool* pOut) throw(...)
+extern "C" bool* f010a8cb0(const Feature* pPoint, const Feature* pPlane, bool* pOut) throw(...)
 {
     float dx = pPoint->m_v0[0] - pPlane->m_v1[0];
     float dy = pPoint->m_v0[1] - pPlane->m_v1[1];
@@ -3122,7 +3118,7 @@ extern "C" bool* FUN_010a8cb0(const Feature* pPoint, const Feature* pPlane, bool
 }
 
 // @ 0x010a8cf0
-extern "C" void FUN_010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* pOut) throw(...)
+extern "C" void f010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* pOut) throw(...)
 {
     float rad;      // collider radius
     float scale;    // collider normalised direction scale
@@ -3246,7 +3242,7 @@ extern "C" void FUN_010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec
 }
 
 // @ 0x010a90b0
-extern "C" void FUN_010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Feature* pA) throw(...)
+extern "C" void f010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Feature* pA) throw(...)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13;
     int   bX, bY, bZ;
@@ -3331,18 +3327,18 @@ extern "C" void FUN_010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Fe
 
     if (pA->m_id < pB->m_id)
     {
-        FUN_010a8cf0(pA, pCtx, pC, pOut);
-        FUN_010a8cf0(pB, pCtx, (Feature*)pOut, pOut);
+        f010a8cf0(pA, pCtx, pC, pOut);
+        f010a8cf0(pB, pCtx, (Feature*)pOut, pOut);
     }
     else
     {
-        FUN_010a8cf0(pB, pCtx, pC, pOut);
-        FUN_010a8cf0(pA, pCtx, (Feature*)pOut, pOut);
+        f010a8cf0(pB, pCtx, pC, pOut);
+        f010a8cf0(pA, pCtx, (Feature*)pOut, pOut);
     }
 }
 
 // @ 0x010a9580
-extern "C" void FUN_010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Feature* p5, Vec4* pOut, Feature* pA) throw(...)
+extern "C" void f010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Feature* p5, Vec4* pOut, Feature* pA) throw(...)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9;
     int   bX, bY, bZ;
@@ -3403,13 +3399,22 @@ extern "C" void FUN_010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4,
     MarkFeature(pCtx->m_shape, pCtx->m_table, pB, 1);
 
     snapshot = pCtx->m_count;
-    FUN_010a90b0(pCtx, pCollider, p5, pOut, pA);
+    f010a90b0(pCtx, pCollider, p5, pOut, pA);
     if (snapshot == pCtx->m_count)
-        FUN_010a90b0(pCtx, pCollider, (Feature*)pOut, pOut, pB);
+        f010a90b0(pCtx, pCollider, (Feature*)pOut, pOut, pB);
     if (snapshot != pCtx->m_count)
         return;
-    FUN_010a90b0(pCtx, pA, (Feature*)pOut, pOut, pB);
+    f010a90b0(pCtx, pA, (Feature*)pOut, pOut, pB);
 }
+
+// The kernel slice below calls these kernels through the original slice's raw
+// register stubs (a single void* for 0x010a8cb0/0x010a8cf0, and so on).  Cast
+// through the stub signature so the call keeps exactly the arguments the slice
+// passes while binding to the real function above.
+typedef void (__cdecl *Stub_f010a8cb0)(void*);
+typedef void (__cdecl *Stub_f010a8cf0)(void*);
+typedef void (__cdecl *Stub_f010a90b0)(void*, void*, void*, void*);
+typedef void (__cdecl *Stub_f010a9580)(void*, void*, int, void*, void*);
 
 // @ 0x010a98c0
 void f010a98c0(int* p)
@@ -3417,14 +3422,14 @@ void f010a98c0(int* p)
     for (;;) {
         switch (p[0xc]) {
         case 1:
-            f010a8cf0(p);
+            ((Stub_f010a8cf0)f010a8cf0)(p);
             return;
         case 2: {
             int scratch[4];
-            f010a8cf0(p);
-            f010a8cb0(scratch);
+            ((Stub_f010a8cf0)f010a8cf0)(p);
+            ((Stub_f010a8cb0)f010a8cb0)(scratch);
             if (*(uint8_t*)scratch) {
-                f010a90b0(p, (void*)p[1], (void*)(p[0xe] + 0x10), (void*)(p[0xf] + 0x10));
+                ((Stub_f010a90b0)f010a90b0)(p, (void*)p[1], (void*)(p[0xe] + 0x10), (void*)(p[0xf] + 0x10));
                 return;
             }
             int* dst = (int*)p[0xf];
@@ -3441,10 +3446,10 @@ void f010a98c0(int* p)
         case 3: {
             int scratch[8];
             int* pcur = p + 1;
-            f010a8cf0(p);
-            f010a8cb0(scratch);
+            ((Stub_f010a8cf0)f010a8cf0)(p);
+            ((Stub_f010a8cb0)f010a8cb0)(scratch);
             if (*(uint8_t*)scratch == 0) {
-                f010a8cb0(scratch + 2);
+                ((Stub_f010a8cb0)f010a8cb0)(scratch + 2);
                 if (*(uint8_t*)((char*)scratch + 8) == 0) {
                     int* dst = (int*)p[0xf];
                     dst[4] = scratch[2];
@@ -3462,8 +3467,8 @@ void f010a98c0(int* p)
                 int i = 0;
                 do {
                     if (p[0xc] < 3) break;
-                    f010a90b0(p, (void*)*pcur, (void*)(p[0xe] + 0x10), scratch);
-                    f010a8cb0((char*)scratch + 12);
+                    ((Stub_f010a90b0)f010a90b0)(p, (void*)*pcur, (void*)(p[0xe] + 0x10), scratch);
+                    ((Stub_f010a8cb0)f010a8cb0)((char*)scratch + 12);
                     if (*(uint8_t*)((char*)scratch + 12) == 0) {
                         int* e = p + i * -3 + 3;
                         e[0] = p[3];
@@ -3480,7 +3485,7 @@ void f010a98c0(int* p)
                 } while (i < 2);
                 if (i >= 2) {
                     if (p[0xc] > 2) {
-                        f010a9580(p, (void*)p[7], 1, (void*)(p[0xe] + 0x10), (void*)(p[0xf] + 0x10));
+                        ((Stub_f010a9580)f010a9580)(p, (void*)p[7], 1, (void*)(p[0xe] + 0x10), (void*)(p[0xf] + 0x10));
                         return;
                     }
                 }
@@ -3492,9 +3497,9 @@ void f010a98c0(int* p)
             int i = 0;
             FUN_010a8b90((Ctx*)p);
             do {
-                f010a9580(p, (void*)p[10], 0, (void*)(p[0xe] + 0x10), loc);
+                ((Stub_f010a9580)f010a9580)(p, (void*)p[10], 0, (void*)(p[0xe] + 0x10), loc);
                 int* e = p + i * 3;
-                f010a8cb0(loc);
+                ((Stub_f010a8cb0)f010a8cb0)(loc);
                 if (*(uint8_t*)loc == 0) {
                     e[0] = p[6];
                     e[1] = p[7];
@@ -3517,10 +3522,10 @@ void f010a98c0(int* p)
                 loc40[3] = *(float*)((char*)src + 0x1c);
                 int u = p[10];
                 int saved = p[0xc];
-                f010a9580(p, (void*)p[7], 0, loc40, loc40);
-                if (saved == p[0xc]) f010a9580(p, (void*)u, 0, loc40, loc40);
-                if (saved == p[0xc]) f010a9580(p, (void*)u, 0, loc40, loc40);
-                if (saved == p[0xc]) f010a9580(p, (void*)u, 0, loc40, loc40);
+                ((Stub_f010a9580)f010a9580)(p, (void*)p[7], 0, loc40, loc40);
+                if (saved == p[0xc]) ((Stub_f010a9580)f010a9580)(p, (void*)u, 0, loc40, loc40);
+                if (saved == p[0xc]) ((Stub_f010a9580)f010a9580)(p, (void*)u, 0, loc40, loc40);
+                if (saved == p[0xc]) ((Stub_f010a9580)f010a9580)(p, (void*)u, 0, loc40, loc40);
                 int* dst = (int*)p[0xf];
                 dst[4] = *(int*)&loc40[0];
                 dst[5] = *(int*)&loc40[1];

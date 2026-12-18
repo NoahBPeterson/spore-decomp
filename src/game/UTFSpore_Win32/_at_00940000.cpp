@@ -18,7 +18,11 @@ unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
 extern "C" void* g_variantOps[0x400];        // 0x016699C0
 extern "C" char g_variantTableInit = 0;         // 0x0166A9C0
-extern "C" void  FUN_0093E5F0();             // 0x0093E5F0 default variant op
+// 0x0093E5F0 default variant op (C++ linkage, defined in _at_00930000.cpp)
+namespace EA {
+struct Variant_s0093_e5f0;
+bool __cdecl VariantDefaultTypeProc(int, Variant_s0093_e5f0*, Variant_s0093_e5f0**, int, Variant_s0093_e5f0**, int); // 0x0093E5F0
+}
 extern "C" void* g_opSetFn;                  // 0x0154EB40
 extern "C" void* g_opGetFn;                  // 0x0154EB44
 extern "C" void* g_opInvokeFn;               // 0x0154EB48
@@ -192,7 +196,7 @@ void* GetVariantOp(int a, uint16_t b)
     g_variantMap.Find(out, key);
     if (out[0] != g_variantMap.mpBegin[g_variantMap.mnCount])
         return *(void**)(out[0] + 8);
-    return (void*)FUN_0093E5F0;
+    return (void*)&EA::VariantDefaultTypeProc;
 }
 
 // @ 0x00941440
@@ -223,7 +227,7 @@ bool InitVariantTable()
 {
     if (g_variantTableInit == 0) {
         for (int i = 0; i < 0x400; i++)
-            g_variantOps[i] = (void*)FUN_0093E5F0;
+            g_variantOps[i] = (void*)&EA::VariantDefaultTypeProc;
         g_variantMap.Clear(g_variantMap.mpBegin, g_variantMap.mnCount);
         g_opField = 0;
         g_opSetFn = (void*)SetVariantOp;

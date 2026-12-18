@@ -45,7 +45,6 @@ extern wchar_t gEmptyString16[];                             // 0x01667bac  east
 
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0 EA::Messaging::RemoveHandler
 extern "C" char  __cdecl FUN_00807690(void* window, int32_t refresh) throw(...);    // 0x00807690
 extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
@@ -278,7 +277,7 @@ struct cPaletteGrid {
     bool LayoutCells();     // 0x00e0a270 (declared bool: callers return its eax)
     bool AddPages(u32 count); // 0x00e0a680
 };
-void*  __cdecl FUN_00807600(const wchar_t* name, EA::UTFWin::IWindow** out, int flag);
+void*  __cdecl FUN_00807600(void* name, void* out, void* flag);  // 0x00807600 (C++ spelling from Spui/SPUIHelpers.cpp)
 extern "C" void   __cdecl FUN_008076f0(void* p) throw(...);
 // ---- items of slice s00e0a4c0 end
 
@@ -415,7 +414,10 @@ void cGrid::Destroy()
     if (mHandler != 0) {
         void* handler = mHandler;
         mHandler = 0;
-        FUN_00571db0(handler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)handler,
+                                     (EA::Messaging::IHandler*)mHandlerArg0,
+                                     (const unsigned int*)mHandlerArg1,
+                                     (unsigned int)mHandlerArg2, (int)mHandlerArg3);
     }
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
         operator delete[](mRowBegin);
@@ -452,7 +454,7 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const
             ecx_this->mWin8 = 0;
             old8->v04();
         }
-        IWin* created = (IWin*)FUN_00807600(L"ScrollFrameVerticalGeneric", &ecx_this->mWin8, 1);
+        IWin* created = (IWin*)FUN_00807600((void*)L"ScrollFrameVerticalGeneric", &ecx_this->mWin8, (void*)1);
         IWin* old4 = (IWin*)ecx_this->mWin4;
         if (created != old4) {
             if (created != 0)

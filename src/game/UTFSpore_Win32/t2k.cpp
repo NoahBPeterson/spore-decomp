@@ -13,6 +13,8 @@ void SetScale_FFT1HintClass(FFT1HintClass*, int, int);  // 0x008a8830
 struct GlyphClass;
 void Add_GlyphClass(GlyphClass**, GlyphClass*, unsigned int, int, int);  // 0x008afee0
 struct FontWideMetrics;
+struct sfntClass;
+struct Metrics;
 void GetFontWideSbitMetrics(void*, void*, int, int, FontWideMetrics*, FontWideMetrics*);  // 0x008c4f40
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 int util_EuclidianDistance(int, int);  // 0x008d17d0
@@ -291,20 +293,20 @@ extern "C" void tsi_EmergencyShutDown(tsiMemObject* mem);                       
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, int size);                                                    // 0x008d1260
 extern "C" void tsi_DeAllocMem(tsiMemObject* mem, void* p);                                                    // 0x008d1440
 extern "C" unsigned short GetUPEM(SfntFont* sfnt);                                                             // 0x008ceb70
-extern "C" int GetNumGlyphs_sfntClass(SfntFont* sfnt);                                                         // 0x008cef90
+int GetNumGlyphs_sfntClass(sfntClass* sfnt);                                                                    // 0x008cef90
 extern "C" void setT2KScaleFactors(int ppem, int upem, T2KScaleFactor* out);                                   // 0x008cd1b0
-extern "C" void GetFontWideOutlineMetrics(SfntFont* sfnt, FontWideMetrics* hor, FontWideMetrics* ver);         // 0x008cf460
-extern "C" void GridOutline_T2KTTClass(T2KTTState* tt, GlyphData* glyph);                                      // 0x008cceb0
+void GetFontWideOutlineMetrics(sfntClass* sfnt, Metrics* hor, Metrics* ver);                                   // 0x008cf460
+void GridOutline_T2KTTClass(T2KTTClass* tt, GlyphClass* glyph);                                                 // 0x008cceb0
 extern "C" void T2K_TransformXFunits(T2K* t, short units, int* outScaled, int* outRounded);                    // 0x008bfdb0
 extern "C" void T2K_TransformYFunits(T2K* t, short units, int* outScaled, int* outRounded);                    // 0x008bfe10
-extern "C" void Delete_GlyphClass(GlyphData* glyph);                                                           // 0x008b0280
+void Delete_GlyphClass(GlyphClass* glyph);                                                                     // 0x008b0280
 extern "C" unsigned short GetSfntClassGlyphIndex(SfntFont* sfnt, int ch);                                      // 0x008d0b00
 extern "C" GlyphData* GetGlyphByIndex(SfntFont* sfnt, int idx, unsigned flag, unsigned short* advX, unsigned short* advY); // 0x008cefe0
 extern "C" int IsFigure(SfntFont* sfnt, int ch);                                                               // 0x008d0b60
 extern "C" void SetupGlobalHints(void* hint, int blueScale, int blueShift, int stdHW, int blueFuzz,
                                  int* blueValues, int langGroup, int forceBold, int* stemSnapV,
                                  int* stemSnapH, int numStemSnapV, int numStemSnapH);                          // 0x008abc50
-extern "C" void ApplyHints_FFT1HintClass(void* hint, int n, int four, GlyphData* glyph);                       // 0x008a8880
+void ApplyHints_FFT1HintClass(FFT1HintClass* hint, short n, short four, GlyphClass* glyph);                    // 0x008a8880
 extern "C" ScanConv* tsi_NewScanConv(tsiMemObject* mem, unsigned short numContours, unsigned short* sp, short* ep,
                                      int* xs, int* ys, unsigned char* onCurve, int greyScaleLevel, char curveType,
                                      int doDropX, int doDropY, int doDropCtrl, int hintFallback,
@@ -490,7 +492,7 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
         setT2KScaleFactors(xppem, upem, &t->xScale);
         setT2KScaleFactors(yppem, upem, &t->yScale);
         if (t->dropout == 0) {
-            int n = GetNumGlyphs_sfntClass(t->font);
+            int n = GetNumGlyphs_sfntClass((sfntClass*)t->font);
             t->dropout = New_dropoutAdaptationClass(n, t->mem);
         }
         DropoutAdaptation* cache = t->dropout;
@@ -525,7 +527,7 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
             t->verticalFontMetricsAreValid = ver.valid;
         }
         if (t->horizontalFontMetricsAreValid == 0 && t->verticalFontMetricsAreValid == 0) {
-            GetFontWideOutlineMetrics(t->font, &hor, &ver);
+            GetFontWideOutlineMetrics((sfntClass*)t->font, (Metrics*)&hor, (Metrics*)&ver);
             computed = 1;
         }
         if (hor.valid != 0) {
@@ -590,7 +592,7 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
 // @ 0x008c0650
 static void T2K_PurgeMemoryInternal(T2K* t, int level)
 {
-    Delete_GlyphClass(t->glyph);
+    Delete_GlyphClass((GlyphClass*)t->glyph);
     t->glyph = 0;
     if (level > 0) {
         void* p = t->baseAddr;
@@ -675,7 +677,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
         tsi_Error(t->mem, 0x2713);
     }
     upemVal = t->upem;
-    Delete_GlyphClass(t->glyph);
+    Delete_GlyphClass((GlyphClass*)t->glyph);
     void* oldBaseAddr = t->baseAddr;
     t->glyph = 0;
     if (oldBaseAddr != 0 && t->ownsBaseAddr != 0) {
@@ -810,7 +812,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
             t->yPixelsPerEm = savedYppem;
             Add_GlyphClass((GlyphClass**)&newGlyph, (GlyphClass*)t->glyph, curCompFlags, arg1, arg2);
             if (newGlyph != t->glyph) {
-                Delete_GlyphClass(t->glyph);
+                Delete_GlyphClass((GlyphClass*)t->glyph);
             }
             g = newGlyph;
             t->glyph = 0;
@@ -853,7 +855,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
                 g->ooy[i] = sy;
             }
             if (useGridFit != 0 && hasTtHints != 0) {
-                GridOutline_T2KTTClass(t->font->tt, g);
+                GridOutline_T2KTTClass((T2KTTClass*)t->font->tt, (GlyphClass*)g);
             }
         }
     } else {
@@ -879,7 +881,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
             if (hasTtHints != 0) {
                 scalePoints(g->oox, pX, &t->xScale, pointCount + 4);
                 scalePoints(g->ooy, pY, &t->yScale, pointCount + 4);
-                GridOutline_T2KTTClass(t->font->tt, g);
+                GridOutline_T2KTTClass((T2KTTClass*)t->font->tt, (GlyphClass*)g);
             }
             if (hasT1Hints != 0) {
                 SetScale_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, t->xPixelsPerEm, t->yPixelsPerEm);
@@ -887,7 +889,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
                 SetupGlobalHints(t->font->fft1Hint, t1->blueScale, t1->blueShift, t1->stdHW,
                                  t1->blueFuzz, t1->blueValues, t1->languageGroup, t1->forceBold,
                                  t1->stemSnapV, t1->stemSnapH, t1->numStemSnapV, t1->numStemSnapH);
-                ApplyHints_FFT1HintClass(t->font->fft1Hint, pointCount, 4, g);
+                ApplyHints_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, (short)pointCount, 4, (GlyphClass*)g);
             }
             if (hasPfrHints != 0) {
                 SetScale_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, t->xPixelsPerEm, t->yPixelsPerEm);
@@ -895,7 +897,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
                 SetupGlobalHints(t->font->fft1Hint, pfr->blueScale, pfr->blueShift, pfr->stdHW,
                                  pfr->blueFuzz, pfr->blueValues, pfr->languageGroup, pfr->forceBold,
                                  pfr->stemSnapV, pfr->stemSnapH, pfr->numStemSnapV, pfr->numStemSnapH);
-                ApplyHints_FFT1HintClass(t->font->fft1Hint, pointCount, 4, g);
+                ApplyHints_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, (short)pointCount, 4, (GlyphClass*)g);
             }
         }
     }
@@ -1109,7 +1111,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
         tsi_DeleteScanConv((tsiScanConv*)bmp);
     }
     if ((static_cast<unsigned char>(flags) & 4) == 0) {
-        Delete_GlyphClass(t->glyph);
+        Delete_GlyphClass((GlyphClass*)t->glyph);
         t->glyph = 0;
     }
 }

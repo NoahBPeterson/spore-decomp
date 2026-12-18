@@ -30,6 +30,8 @@ using EA::XHTML::DOM::Document;
 
 extern "C" void* g_pEmptyBuckets[2];    // 0x0154df28  eastl empty bucket array {0, -1}
 
+struct WideHashtable { void __thiscall DoFreeNodes(void** ppBuckets, unsigned nBuckets); };  // 0x00693230
+
 // ---- items of slice s008fb7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class Page;
 namespace Style {
@@ -70,6 +72,23 @@ struct RehashPolicy {
     void FUN_00921440(Result* pOut, unsigned int nBucketCount, unsigned int nElementCount, int nArg);  // 0x00921440
 };
 }
+// eastl wide-string hashtable whose DoFindNode backs the counter maps.
+namespace eastl {
+template <class A, class B> struct pair_s005d_61b0 { A first; B second; };
+template <class V> struct hash_node_s005d_61b0 {
+    V mValue;
+    hash_node_s005d_61b0* mpNext;
+};
+template <class K, class T> class hashtable_s005d_61b0 {
+public:
+    typedef pair_s005d_61b0<const K, T> value_type;
+    typedef hash_node_s005d_61b0<value_type> node_type;
+    node_type* DoFindNode(node_type* pNode, const K& k, uint32_t c) const;  // 0x005d6a90
+};
+}
+typedef eastl::hashtable_s005d_61b0<const wchar_t*, const wchar_t*> WideStringHashtable;
+typedef WideStringHashtable::node_type WideStringHashNode;
+
 namespace Style {
 struct CounterMap {
     struct node { const wchar_t* key; int value; node* mpNext; };
@@ -95,8 +114,6 @@ struct CounterMap {
     RehashPolicy mRehashPolicy; // +0x10
     uint32_t mField1c;          // +0x1c
 
-    node* FUN_005d6a90(node* pHead, const wchar_t* const& k, unsigned int nHash);  // 0x005d6a90
-    void  FUN_00693230(node** pBuckets, unsigned int nCount);                      // 0x00693230
     void  DoRehash(unsigned int nNewBucketCount);                                  // 0x008fbac0
     iterator find(const wchar_t* const& k);                                        // 0x008fbbf0
     InsertResult insert(const value_type& value, const wchar_t* pKey);             // 0x008fbc80
@@ -759,7 +776,7 @@ namespace Style {
 void StyleState::ClearCounterReset()
 {
     CounterMap* m = &mCounterReset;
-    m->FUN_00693230(m->mpBucketArray, m->mnBucketCount);
+    ((WideHashtable*)m)->DoFreeNodes((void**)m->mpBucketArray, m->mnBucketCount);
     m->mnElementCount = 0;
 }
 }  // namespace Style
@@ -777,7 +794,7 @@ CounterMap::iterator CounterMap::find(const wchar_t* const& k)
     unsigned int n = h % cnt;
     node** arr = mpBucketArray;
     node** pBucket = arr + n;
-    node* pNode = FUN_005d6a90(arr[n], k, h);
+    node* pNode = (node*)((WideStringHashtable*)this)->DoFindNode((WideStringHashNode*)arr[n], k, h);
     return pNode ? iterator(pNode, pBucket) : iterator(arr + cnt);
 }
 }  // namespace Style
@@ -794,7 +811,7 @@ CounterMap::InsertResult CounterMap::insert(const value_type& value, const wchar
     unsigned int cnt = mnBucketCount;
     unsigned int n = h % cnt;
     node** pBucket = mpBucketArray + n;
-    node* pNode = FUN_005d6a90(*pBucket, value.first, h);
+    node* pNode = (node*)((WideStringHashtable*)this)->DoFindNode((WideStringHashNode*)*pBucket, value.first, h);
     InsertResult res;
     if (pNode == 0) {
         RehashPolicy::Result rr;
@@ -1116,3 +1133,4 @@ void TextStyle_s008f_c670::Update()
         }
     }
 }
+

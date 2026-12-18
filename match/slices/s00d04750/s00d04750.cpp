@@ -590,6 +590,56 @@ void __fastcall FUN_00d04d10(cSPUILayoutManager* self)
 }
 
 // ---------------------------------------------------------------------------
+// eastl::map<Key8, WorldMapped>: the pieces operator[] (0x00d04e90) uses.
+// ---------------------------------------------------------------------------
+struct NestedTree {                                     // 0x1c bytes
+  uint32_t      mCompare;                               // +0x00 (never written)
+  WorldNodeBase mAnchor;                                // +0x04
+  uint32_t      mnSize;                                 // +0x14
+  struct Allocator {} mAllocator;                       // +0x18
+
+  NestedTree() : mAnchor(), mnSize(0) { reset(); }
+  NestedTree(const NestedTree& x);                      // 0x00d01a40
+  ~NestedTree() { DoNukeSubtree(mAnchor.mpParent); }
+  void DoNukeSubtree(WorldNodeBase* n);                 // 0x009a9600
+  void reset() {
+    mAnchor.mpRight = &mAnchor;
+    mAnchor.mpLeft = &mAnchor;
+    mAnchor.mpParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
+  }
+};
+struct WorldMapped {                                    // 0x24 bytes
+  float      mFloat;                                    // +0x00
+  uint32_t   mField;                                    // +0x04
+  NestedTree mTree;                                     // +0x08
+  WorldMapped() : mFloat(kFloatMax), mField(0) {}
+};
+struct WorldPair {
+  const Key8  first;
+  WorldMapped second;
+  WorldPair(const Key8& k, const WorldMapped& v) : first(k), second(v) {}
+};
+struct WorldIter {
+  WorldNode* mpNode;
+  explicit WorldIter(WorldNode* p) : mpNode(p) {}
+  WorldIter(const WorldIter& x) : mpNode(x.mpNode) {}
+};
+inline bool operator==(const WorldIter& a, const WorldIter& b) { return a.mpNode == b.mpNode; }
+struct WorldTrueType {};
+struct WorldMap : WorldTree {
+  WorldIter lower_bound(const Key8& key);                                          // 0x009a3760
+  WorldIter DoInsertValue(WorldIter position, const WorldPair& value, WorldTrueType);  // 0x00d04750
+  WorldIter end() { return WorldIter((WorldNode*)&mAnchor); }
+  WorldIter insert(WorldIter position, const WorldPair& value) { return DoInsertValue(position, value, WorldTrueType()); }
+};
+inline bool WorldKeyLess(const Key8& a, const Key8& b)  // eastl::pair operator<
+{
+  return a.mFirst < b.mFirst || (!(b.mFirst < a.mFirst) && a.mSecond < b.mSecond);
+}
+
+// ---------------------------------------------------------------------------
 // @ 0x00d04e90
 // Find the cWorld for a key, inserting a default (FLT_MAX) entry when the key
 // is not present.  Returns the cWorld inside the node.
@@ -597,24 +647,11 @@ void __fastcall FUN_00d04d10(cSPUILayoutManager* self)
 cWorld* __fastcall FUN_00d04e90(WorldTree* self, uint32_t scratch,
                                 const Key8* key)
 {
-  WorldNode* n = (WorldNode*)lb_node(self, key);
-  if (n != (WorldNode*)&self->mAnchor && !key_lt(*key, n->mKey))
-    return &n->mWorld;
-
-  WorldTree empty;
-  wt_reset(&empty);
-
-  WorldValue v;
-  v.mKey = *key;
-  v.mWorld.mFloat = kFloatMax;
-  v.mWorld.mField = 0;
-  FUN_00d01a40((RTree*)&v.mWorld.mTree, 0, (const RTree*)&empty);
-
-  void* where = 0;
-  FUN_00d04750(self, 0, &where, n, &v, (uint32_t)n & 0xffffff00u);
-  wt_clear_nested((WorldTree*)&v.mWorld.mTree);
-  wt_clear_nested(&empty);
-  return &((WorldNode*)where)->mWorld;
+  WorldMap* map = (WorldMap*)self;
+  WorldIter it = map->lower_bound(*key);
+  if (it == map->end() || WorldKeyLess(*key, it.mpNode->mKey))
+    it = map->insert(it, WorldPair(*key, WorldMapped()));
+  return &it.mpNode->mWorld;
 }
 
 // ---------------------------------------------------------------------------

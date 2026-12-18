@@ -161,7 +161,7 @@ extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const cha
 extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
 extern "C" __declspec(dllimport) int   __stdcall VirtualQuery(const void*, void*, unsigned);
 extern DWORD g_pageSize;   // 0x01667b80
-extern "C" unsigned __cdecl CS_GetCallstack(uint32_t*, int, void*); // 0x0091b3d0
+extern unsigned int __cdecl GetCallstack(void**, unsigned int, void const**); // 0x0091b3d0
 extern "C" AddressRepCache* __cdecl CS_a1c0();                      // 0x0091a1c0
 extern "C" void __cdecl CS_b580(uint32_t, char*, int);              // 0x0091b580
 // ---- items of slice s0091f520 end
@@ -630,7 +630,7 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
     frame[0] = *(uint32_t*)((char*)ctx + 0xb8);
     frame[1] = *(uint32_t*)((char*)ctx + 0xc4);
     frame[2] = *(uint32_t*)((char*)ctx + 0xb4);
-    unsigned n = CS_GetCallstack(addrs, 0x80, frame);
+    unsigned n = GetCallstack((void**)addrs, 0x80, (void const**)frame);
     if (n != 0) {
         AddressRepCache* cache = CS_a1c0();
         repc.Init();

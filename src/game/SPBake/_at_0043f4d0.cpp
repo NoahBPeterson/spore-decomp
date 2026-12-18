@@ -1,11 +1,11 @@
 // Functions near 0x0043f4d0 whose own source file is not known yet.
-struct C_0043f250 { float FUN_0043f250(); };
+namespace SP { struct cSPEditorBlock_s0043_e3f0 { float F_43f250(); }; }  // defined in SPBake/SPEditorBlock.cpp
 template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
 template<class T> __forceinline T il2c_k(T v) { return v; }
 
-struct D_0043f4d0 { float FUN_0043f4d0(); };
+namespace SP { struct cSPEditorBlock_s0057_44b0 { float GetPartScaleFactor(); }; }  // defined in SPEditors/SPAppModeEditorBase.cpp
 // @ 0x0043f4d0
-float D_0043f4d0::FUN_0043f4d0()
+float SP::cSPEditorBlock_s0057_44b0::GetPartScaleFactor()
 {
     int v_l28_g;
     int v_l24;
@@ -31,7 +31,7 @@ float D_0043f4d0::FUN_0043f4d0()
         if ((int)v_l29 != 0) {
             v_l36 = (int)(int)((int)*(int*)((char*)(int)this + 832) + (v_l12_40 << 2));
             v_l40 = (int)(int)*(int*)(char*)v_l36;
-            return (float)(float)((C_0043f250*)v_l40)->FUN_0043f250();
+            return (float)(float)((SP::cSPEditorBlock_s0043_e3f0*)v_l40)->F_43f250();
         }
     }
     return (float)(float)1;

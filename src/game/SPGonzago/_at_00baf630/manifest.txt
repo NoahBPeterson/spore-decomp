@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00baf630.cpp  ?FUN_00baf700@@YGPAXPAX@Z  00baf700  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00baf630.cpp  ?GetEmpirePersonalityTuning@cStarManager@SP@@QAEPAVcPropertyList@2@PBVcEmpire@2@@Z  00baf700  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

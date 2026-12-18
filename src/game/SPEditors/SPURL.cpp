@@ -122,24 +122,24 @@ unsigned int* Obj42::FUN_00546930(unsigned int* key)
 }
 
 // @ 0x00549dc0
-extern "C" unsigned* FUN_00549dc0(unsigned* param_1, int param_2, unsigned* param_3) throw(...)
+uint32_t* __cdecl eastl_lower_bound(uint32_t* first, uint32_t* last, const uint32_t* key, int comp)
 {
     struct Entry { unsigned key; unsigned pad[4]; };
-    int len = (param_2 - (int)param_1) / 0x14;
+    int len = ((int)last - (int)first) / 0x14;
     while (len > 0) {
-        Entry* mid = (Entry*)param_1;
+        Entry* mid = (Entry*)first;
         int half = len >> 1;
         mid += half;
-        if ((unsigned char)(int)(mid->key < *param_3)) {
+        if ((unsigned char)(int)(mid->key < *key)) {
             ++mid;
-            param_1 = (unsigned*)mid;
+            first = (uint32_t*)mid;
             len = len - (half + 1);
         } else {
             len = half;
         }
     }
     { int unused; }
-    return param_1;
+    return first;
 }
 
 // 5-dword-stride iterator over the URL entry map (entry = key + String8 = 0x14 bytes).

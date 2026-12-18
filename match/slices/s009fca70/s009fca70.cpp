@@ -132,51 +132,59 @@ struct DescVec16 {
     void FUN_009fd530(uint32 n);            // 0x009fd530 (ret 4)
 };
 
-// @ 0x009fcc10
-void DescVec16::DoInsertValues(Desc16* pos, uint32 n, const Desc16& value)
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter16 { Desc16* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+struct InsertTag16 {};
+InsertIter16 InsertUninitCopy(const Desc16* first, const Desc16* last, Desc16* dest, InsertTag16);   // 0x007f1890
+void InsertUninitFillN(Desc16* dest, unsigned n, const Desc16* value, InsertTag16);                 // 0x0088f820
+static __forceinline Desc16* UninitCopyTail(Desc16* first, Desc16* last, Desc16* dest)
 {
-    if (n <= (uint32)((char*)cap - (char*)end) >> 4) {
+    InsertTag16 tag;
+    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline Desc16* CopyTail(Desc16* first, Desc16* last, Desc16* dest) { return (Desc16*)UninitMove16(first, last, dest); }
+static __forceinline void UninitFillTail(Desc16* dest, unsigned n, const Desc16* value)
+{
+    InsertTag16 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+
+// @ 0x009fcc10
+void DescVec16::DoInsertValues(Desc16* position, uint32 n, const Desc16& value)
+{
+    if (n <= (unsigned)(cap - end)) {
         if (n > 0) {
             const Desc16 temp = value;
-            uint32 nExtra = (uint32)((char*)end - (char*)pos) >> 4;
-            uint32 nBytes = n << 4;
+            const unsigned nExtra = (unsigned)(end - position);
+            Desc16* const pEnd = end;
             if (n < nExtra) {
-                void* out;
-                Desc16* oldEnd = end;
-                UninitCopy16(&out, (char*)oldEnd - nBytes, oldEnd, oldEnd);
-                end = (Desc16*)((char*)end + nBytes);
-                CopyBackward16(pos, (char*)oldEnd - nBytes, oldEnd);
-                Fill16(pos, (char*)pos + nBytes, &temp);
-            }
-            else {
-                UninitFillN16(end, n - nExtra, &temp, pos);
-                Desc16* oldEnd = end;
-                end = (Desc16*)((char*)end + ((n - nExtra) << 4));
-                void* e;
-                UninitCopy16(&e, pos, oldEnd, end);
-                end = (Desc16*)((char*)end + (nExtra << 4));
-                Fill16(pos, oldEnd, &temp);
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                end += n;
+                CopyBackward16(position, pEnd - n, pEnd);
+                Fill16(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                end += n - nExtra;
+                UninitCopyTail(position, pEnd, end);
+                end += nExtra;
+                Fill16(position, pEnd, &temp);
             }
         }
-    }
-    else {
-        uint32 nPrevSize = (uint32)((char*)end - (char*)begin) >> 4;
-        uint32 nGrowSize = nPrevSize << 1;
-        if (nPrevSize == 0)
-            nGrowSize = 1;
-        uint32 nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        Desc16* pNewData = 0;
-        if (nNewSize)
-            pNewData = (Desc16*)EAAllocate(nNewSize << 4, kAllocTagPartsCaps, 0, 0,
-                                           kAllocFileSimulator, 0xd1);
-        Desc16* pNewEnd = (Desc16*)UninitMove16(begin, pos, pNewData);
-        UninitFillN16(pNewEnd, n, &value, pos);
-        pNewEnd = (Desc16*)UninitMove16(pos, end, (char*)pNewEnd + (n << 4));
-        if (begin != 0 && *(uint32*)((char*)begin - 4) != 0)
+    } else {
+        const unsigned nPrevSize = (unsigned)(end - begin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        Desc16* const pNewData = nNewSize ? (Desc16*)EAAllocate(nNewSize * sizeof(Desc16), kAllocTagPartsCaps, 0, 0, kAllocFileSimulator, 0xd1) : 0;
+        Desc16* pNewEnd = CopyTail(begin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = CopyTail(position, end, pNewEnd + n);
+        if (begin && ((const int*)begin)[-1] != 0)
             ElemFree(begin);
         begin = pNewData;
         end = pNewEnd;
-        cap = (Desc16*)((char*)pNewData + (nNewSize << 4));
+        cap = pNewData + nNewSize;
     }
 }
 

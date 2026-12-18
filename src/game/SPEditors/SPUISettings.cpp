@@ -789,6 +789,11 @@ struct allocator_s0060_0e80 {
   void deallocate(void* p) { operator delete[](p); }
 };
 }
+// definition lives in SPGonzago/SPCinematicManager.cpp (0x00429760)
+struct WStr_s0042_92a0 {
+  wchar_t* mBegin; wchar_t* mEnd; wchar_t* mCap;
+  void AllocateSelf(unsigned int n);   // 0x00429760
+};
 namespace eastl {
 template <typename T>
 class basic_string_s0060_0e80 {
@@ -813,8 +818,7 @@ class basic_string_s0060_0e80 {
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
-  void FUN_00429760(size_type n);   // 0x00429760
-  void AllocateSelf(size_type n) { FUN_00429760(n); }
+  void AllocateSelf(size_type n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }   // 0x00429760
   T* DoAllocate(size_type n) { return (T*)mAllocator.allocate(n * sizeof(T)); }
   void DoFree(T* p, size_type) { if (p) mAllocator.deallocate(p); }
   void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (size_type)(mpCapacity - mpBegin)); }
@@ -1641,7 +1645,6 @@ struct IConfigMgr {
 IConfigMgr* __cdecl ConfigManager_s0060_2940();                         // 0x0067dd30
 struct IUserName { PV5 PV5 PV1 PV1 PV1 virtual void SetName(const wchar_t* s, int a); };   // +0x34
 struct IUserInfo { PV5 PV1 PV1 PV1 virtual IUserName* GetName(); };                        // +0x20
-IUserInfo* __cdecl FUN_0067de40_s0060_2940();                                                         // 0x0067de40
 struct IAuth {   // SP::Pollen::AuthManager (0x00607a60)
   PV5 PV1 PV1 PV1 PV1
   virtual int IsGuest();            // +0x24
@@ -1701,8 +1704,8 @@ struct cTabVec {
 struct cCreditsTab13 : cSettingsTab_s0060_2940 {
   char pad[0x9c - 0x24];
   int f9c;
-  void FUN_00600c00();            // 0x00600c00
-  void FUN_00600e80(int v);       // 0x00600e80
+  void __declspec(noinline) FUN_00600c00();            // 0x00600c00
+  void __declspec(noinline) FUN_00600e80(int v);       // 0x00600e80
 };
 struct LayoutFindTab {
   char pad[0x18];
@@ -1731,7 +1734,7 @@ struct cSPUISettings13 {
   virtual int AddRef();
   virtual int Release();
   cSPUISettings13();              // 0x00601790
-  bool Apply();                   // 0x00600ab0
+  bool __declspec(noinline) Apply();                   // 0x00600ab0
   char pad[0x248 - 4];
 };
 struct IRefObj { virtual int AddRef(); virtual int Release(); };
@@ -1743,6 +1746,7 @@ IPropMgr* __cdecl PropertyManager();                                          //
 struct Str16 { wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc; };   // 16-byte eastl string
 bool __cdecl GetPropertyAsString16Array(IRefObj* props, uint32_t id, int* count, Str16** data);  // 0x006a0bc0
 struct ProfPair { uint32_t hash_s0060_2940, value; };
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);   // 0x00d018d0
 struct cProfVec {
   ProfPair* mpBegin; ProfPair* mpEnd; ProfPair* mpCapacity;
   void erase(ProfPair* a, ProfPair* b);                                       // 0x00d018d0
@@ -2020,7 +2024,7 @@ struct ConfigManagerStub14 {
   virtual void vt3c();                     // +0x3c
 };
 ConfigManagerStub14* ConfigManager_s0060_3820();      // 0x0067dd30
-struct Sub10c { void Save(); };            // 0x00603de0
+struct Sub10c { void __declspec(noinline) Save(); };            // 0x00603de0
 struct cSPUISettings14 {
   char pad0[0x10c];
   Sub10c mSub;                             // +0x10c
@@ -2522,12 +2526,14 @@ void OnlineTabStub::DoMessageTab()
 }
 
 // @ 0x00600ab0
-void FUN_00600ab0()
-{}
+bool __declspec(noinline) cSPUISettings13::Apply()
+{ return false; }
 
 // @ 0x00600c00
-void FUN_00600c00()
+#pragma optimize("", off)
+void __declspec(noinline) cCreditsTab13::FUN_00600c00()
 {}
+#pragma optimize("", on)
 
 // The settings tab built at 0x00600da0 (vtable 0x013fa400, base cSettingsTab 0x013fa364). The base
 // constructor is inline: its vtable, then the layout; the tab id and window proc are set later by Init.
@@ -2573,8 +2579,10 @@ void FUN_00600df0()
 {}
 
 // @ 0x00600e80
-void FUN_00600e80()
+#pragma optimize("", off)
+void __declspec(noinline) cCreditsTab13::FUN_00600e80(int v)
 {}
+#pragma optimize("", on)
 
 // @ 0x006012e0
 void FUN_006012e0()
@@ -2840,7 +2848,7 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
   if ((char)auth->IsLoggedIn()) {
     if (!(char)auth->IsGuest() && !b) {
       {
-        IUserName* un = FUN_0067de40_s0060_2940()->GetName();
+        IUserName* un = ((IUserInfo*)SP::StatusDisplay())->GetName();
         struct RawW {
           wchar_t* b; wchar_t* e; wchar_t* c; int pad;
           ~RawW() { if ((((char*)c - (char*)b) & ~1) > 2 && b) operator delete[](b); }
@@ -3090,7 +3098,7 @@ bool ShowSettingsWindow(int param)
 void cGraphicsTab_s0060_2940::init_profile_data()
 {
   struct Vec : cProfVec {
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((void (__thiscall*)(void*, void*, void*))&Fd018d0)(this, mpBegin, mpEnd); }
     void push_back(uint32_t h, uint32_t v, const ProfPair& pr) {
       if (mpEnd < mpCapacity) {
         ProfPair* e = mpEnd++;
@@ -3155,8 +3163,10 @@ void on_data_changed()
 {}
 
 // @ 0x00603de0
-void FUN_00603de0()
+#pragma optimize("", off)
+void __declspec(noinline) Sub10c::Save()
 {}
+#pragma optimize("", on)
 
 // ---- 00603f10 / 00603fe0: cGraphicsTab checkbox<->canvas sync ---------------------------
 struct WinA14 {

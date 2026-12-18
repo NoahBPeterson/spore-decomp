@@ -860,9 +860,8 @@ char SetDrawableImage(IWindow* w, Image* img, int index);                       
 namespace SPUIHelpers {
 char SetImageIcon(IWindow* w, Image* img, int index);                           // 0x00806aa0
 }
-namespace SPUIHelpers {
-void CenterWindowInArea(IWindow* w, const Math::Rectangle* r);                  // 0x00806d10
-}
+struct UIWindowInterface;  // defined in Spui/SPUIHelpers.cpp
+extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* r) throw(...);   // 0x00806d10
 namespace SPUIHelpers {
 IWindow* CreateChildImageWindow(IWindow* parent);                                    // 0x00806370
 }
@@ -1103,9 +1102,6 @@ char SetDrawableImage(IWindow_s005a_1920* w, Image* img, int index);            
 }
 namespace SPUIHelpers {
 char SetImageIcon(IWindow_s005a_1920* w, Image* img, int index);                           // 0x00806aa0
-}
-namespace SPUIHelpers {
-void CenterWindowInArea(IWindow_s005a_1920* w, const Math::Rectangle_s005a_1920* r);                  // 0x00806d10
 }
 namespace SPUIHelpers {
 void SetTooltipText(IWindow_s005a_1920* w, const wchar_t* text, int a, bool b);            // 0x00806de0
@@ -1425,7 +1421,7 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 r.y1 = 0.0f;
                 r.x2 = w;
                 r.y2 = h;
-                SPUIHelpers::CenterWindowInArea(iconLayoutWin.get(), &r);
+                Pollinator_00806d10((UIWindowInterface*)iconLayoutWin.get(), (float*)&r);
                 IWindow* iconImageWin = iconLayoutWin->FindWindowByID(0x6283c92, false);
                 if (iconImageWin || (iconImageWin = iconLayoutWin->FindWindowByID(0x4976e19, false)) != 0) {
                     iconImageWin->SetFlag(0x10, true);
@@ -1721,7 +1717,7 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
                 r.y1 = 0.0f;
                 r.x2 = w;
                 r.y2 = h;
-                SPUIHelpers::CenterWindowInArea(iconLayoutWin, &r);
+                Pollinator_00806d10((UIWindowInterface*)(IWindow_s005a_1920*)iconLayoutWin, (float*)&r);
                 IWindow_s005a_1920* iconImageWin = iconLayoutWin->FindWindowByID(0x6283c92, false);
                 if (iconImageWin || (iconImageWin = iconLayoutWin->FindWindowByID(0x4976e19, false)) != 0) {
                     iconImageWin->SetFlag(0x10, true);

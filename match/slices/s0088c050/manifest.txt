@@ -1,0 +1,1 @@
+slices/s0088c050/s0088c050.cpp  ??0FontPtrList@@QAE@XZ  0088c050  /O2 /MT /GS- /GR- /TP /arch:SSE

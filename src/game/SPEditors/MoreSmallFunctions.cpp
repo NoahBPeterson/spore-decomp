@@ -90,9 +90,7 @@ struct C { int x; };
 
 void adj(P* f, int i, int n, int j, P v, C c);
 
-extern "C" {
-void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int) throw();
-}
+void* __cdecl operator new[](unsigned, const char*, int, unsigned, const char*, int);
 
 inline wchar_t* cp(const wchar_t* f, const wchar_t* l, wchar_t* d){ memcpy(d,f,(l-f)*2); return d+(l-f);}
 
@@ -149,7 +147,8 @@ void C_0059ee80::Run() {
 
 // @ 0x005a4150
 struct T_005a4150 { T_005a4150(void*); char d[236]; };
-void* FUN_005a4150(void* a) { return new("n", 0, 0u, (const char*)0, 0) T_005a4150(a); }
+namespace SP { void* CreateSwatchCamera(void* a) { return new("n", 0, 0u, (const char*)0, 0) T_005a4150(a); } }
+namespace SP { void* CreateSwatchCamera() { return CreateSwatchCamera((void*)0); } }
 
 // @ 0x005c3dc0
 struct V_005c3dc0 { virtual void v0(); virtual void f(); };
@@ -183,7 +182,10 @@ extern "C" unsigned int FUN_005f7920(unsigned int p) throw(...) { unsigned int o
 
 // @ 0x0060a710
 extern char g_013fb1d4;
-void* FUN_0060a710() { return &g_013fb1d4; }
+namespace SP { namespace Pollen {
+struct CookieHandler_s0060_a720 { virtual char const* GetName(); };
+char const* CookieHandler_s0060_a720::GetName() { return &g_013fb1d4; }
+} }
 
 // @ 0x0060ceb0
 struct M_0060ceb0_00c2e4e0 { void FUN_00c2e4e0(); };
@@ -242,19 +244,29 @@ void C_00621ea0::Run() {
 }
 
 // @ 0x00622f00
-struct S_00622f00 { int a; int b; void FUN_00621f50(S_00622f00); };
-struct cEditorBakeQueue_s0062_2f00 { unsigned pad[2]; S_00622f00 s; void Shutdown(); };
-void cEditorBakeQueue_s0062_2f00::Shutdown() { s.FUN_00621f50(s); }
+struct ControlDrawable;
+namespace eastl {
+struct vector_s0062_1830 {
+  int a; int b;
+  ControlDrawable* erase(ControlDrawable* first, ControlDrawable* last);
+};
+}
+struct cEditorBakeQueue_s0062_2f00 { unsigned pad[2]; eastl::vector_s0062_1830 s; void Shutdown(); };
+void cEditorBakeQueue_s0062_2f00::Shutdown() { eastl::vector_s0062_1830& v = s; v.erase((ControlDrawable*)v.a, (ControlDrawable*)v.b); }
 
 // @ 0x00628960
+class cAnimatingCreature_s0063_7f80;
+namespace SP {
+struct cSPPlayModeSubModeAction_s0063_7f80 { void SetWalkAnimation(::cAnimatingCreature_s0063_7f80*, unsigned int); };
+}
 struct M_00628960_006388e0 { void FUN_006388e0(); };
-struct PlayMode_s0062_8960 { char pad[216]; M_00628960_006388e0 m; void FUN_00628960(); };
-void PlayMode_s0062_8960::FUN_00628960() { m.FUN_006388e0(); }
+struct PlayMode_s0062_8960 { char pad[216]; SP::cSPPlayModeSubModeAction_s0063_7f80 m; void FUN_00628960(::cAnimatingCreature_s0063_7f80*, unsigned int); };
+void PlayMode_s0062_8960::FUN_00628960(::cAnimatingCreature_s0063_7f80* c, unsigned int id) { m.SetWalkAnimation(c, id); }
 
 // @ 0x00633430
-void __stdcall FUN_006330b0(int);
+struct cSPPlayModePhotoBrowser_s0063_2780 { bool LoadPhotoThumb(unsigned int); };
 struct cSPPlayModePhotoBrowser_s0063_3430 { char pad[28]; int f; void FUN_00633430(); };
-void cSPPlayModePhotoBrowser_s0063_3430::FUN_00633430() { FUN_006330b0(f); }
+void cSPPlayModePhotoBrowser_s0063_3430::FUN_00633430() { cSPPlayModePhotoBrowser_s0063_2780& v = *(cSPPlayModePhotoBrowser_s0063_2780*)this; v.LoadPhotoThumb(f); }
 
 // @ 0x00634af0
 struct M_00634af0_00628920 { void FUN_00628920(); };
@@ -325,7 +337,7 @@ S_00672750& S_00672750::f(const wchar_t* pb, const wchar_t* pe) {
       unsigned nc = cap > 8 ? cap * 2 : 8u;
       nc = mx(nc, len);
       ++nc;
-      wchar_t* nb = (wchar_t*)EASTL_allocator_allocate(nc * 2, n_00672750, 0, 0, s_00672750, 0xd1);
+      wchar_t* nb = (wchar_t*)::operator new[](nc * 2, n_00672750, 0, 0, s_00672750, 0xd1);
       wchar_t* ne;
       ne = cp(b, e, nb);
       ne = cp(pb, pe, ne);

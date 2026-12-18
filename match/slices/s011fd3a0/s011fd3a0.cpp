@@ -519,24 +519,30 @@ void __cdecl ControllerShiftBlock(void* self, void* oldbase)
     *(u32*)(s + 0x2c) += delta;
     *(u32*)(s + 0x10) += delta;
     *(u32*)(s + 0x14) += delta;
-    u32 a = *(u32*)(s + 0x28);
-    u32 b = *(u32*)(s + 0x0c);
-    *(u32*)(s + 0x28) = (u32)FUN_011ffa40((void*)a);
-    *(u32*)(s + 0x0c) = (u32)FUN_01200800((void*)b);
+    void* v = *(void**)(s + 0x28);
+    v = FUN_011ffa40(v);
+    *(void**)(s + 0x28) = v;
+    v = *(void**)(s + 0x0c);
+    v = FUN_01200800(v);
+    *(void**)(s + 0x0c) = v;
 }
 
 // 011fd900 -- rebind the controller to a new keyframe table
 // @ 0x011fd900
 int __cdecl ControllerRebind(void* self, void* table)
 {
-    u32* s = (u32*)self;
-    u32 d = (u32)s - *(u32*)((u8*)table + 0x7c);
-    s[0] += d;
-    s[0xb] += d;
-    s[4] += d;
-    s[5] += d;
-    s[10] = (u32)FUN_011ffa40((void*)s[10]);
-    s[3] = (u32)FUN_01200800((void*)s[3]);
+    u8* s = (u8*)self;
+    i32 delta = (i32)((u8*)s - *(u8**)((u8*)table + 0x7c));
+    *(u32*)(s + 0x00) += delta;
+    *(u32*)(s + 0x2c) += delta;
+    *(u32*)(s + 0x10) += delta;
+    *(u32*)(s + 0x14) += delta;
+    void* v = *(void**)(s + 0x28);
+    v = FUN_011ffa40(v);
+    *(void**)(s + 0x28) = v;
+    v = *(void**)(s + 0x0c);
+    v = FUN_01200800(v);
+    *(void**)(s + 0x0c) = v;
     return 1;
 }
 

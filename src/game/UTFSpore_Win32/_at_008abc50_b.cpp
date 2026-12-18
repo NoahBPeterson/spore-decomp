@@ -5,7 +5,7 @@ struct tsiMemObject;
 
 extern "C" unsigned int fnt_RoundToGrid(int d, int a, int b);              // 0x008ac040
 extern "C" unsigned int fnt_RoundToHalfGrid(int d, int a, int b);          // 0x008ac070
-extern "C" unsigned int FUN_008abfb0(int d, int a, int b);                 // 0x008abfb0extern "C" unsigned int FUN_008abfe0(int d, int a, int b);                 // 0x008abfe0
+extern "C" unsigned int fnt_RoundToDoubleGrid(int d, int a, int b);        // 0x008abfb0extern "C" unsigned int FUN_008abfe0(int d, int a, int b);                 // 0x008abfe0
 extern "C" unsigned int FUN_008ac010(int d, int a, int b);                 // 0x008ac010extern "C" int FUN_008ac360(int d, int a, int b);                          // 0x008ac360
 extern "C" int FUN_008ac0b0(void* st, int d, int a);                       // 0x008ac0b0
 extern "C" int FUN_008ac100(void* st, int d, int a);                       // 0x008ac100
@@ -29,7 +29,7 @@ uint32 fnt_RoundToGrid(int unused, int d, int a);
 uint32 fnt_RoundToHalfGrid(int unused, int d, int a);
 
 // @ 0x008abfb0
-uint32 FUN_008abfb0(int unused, int d, int a)
+extern "C" unsigned int fnt_RoundToDoubleGrid(int unused, int d, int a)
 {
     (void)unused;
     uint32 r;

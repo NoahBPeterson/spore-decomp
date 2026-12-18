@@ -19,6 +19,14 @@ extern float g_140e8f8;
 #include <math.h>
 #include <stdlib.h>
 #include "SP/cPropertyList.h"
+#include "SPEngine/RefPtr.h"
+// 0x00576620: cAtomicRefPtr::~cAtomicRefPtr (defined in SPEditors/_at_00576140.cpp); same class name gives the same decorated symbol
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefObject* mpObject; ~cAtomicRefPtr(); };
+// 0x0077f040: cSPEditorShadowWorld constructor (defined in SPEngine/SPGraphicsShadowWorld.cpp)
+struct ShadowWorld;
+struct ShadowWorldEditor;
+ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld* world, int arg2, unsigned char arg3, int count);
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cPropertyList;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -32,7 +40,6 @@ struct cShadowWorld;
 Raster* CreateRaster(int w, int h, int a, int b, int c);
 void    GetImageResource(void* r);
 int*    Property_GetInt(void* prop);
-void*   FUN_0077f040(cShadowWorld* owner, int a, bool b, int c);
 void*   EastlAllocate(unsigned int size, const char* name, int a, int b, int c, int d);
 struct cShadowWorld {
     void** vftable;                 // +0x000
@@ -226,7 +233,7 @@ void cShadowWorld::Init(int)
 
     void* s = EastlAllocate(0x47c, "Graphics", 0, 0, 0, 0);
     if (s)
-        s = FUN_0077f040(this, 0, blur, 0);
+        s = FUN_0077f040((ShadowWorldEditor*)s, (ShadowWorld*)this, 0, (unsigned char)blur, 0);
     if (s != mRenderShadow) {
         void* old = mRenderShadow;
         if (s)
@@ -338,14 +345,16 @@ struct Obj10 : Obj10Primary, Obj10RefCounted {
     virtual ~Obj10();
     static void* operator new(size_t s) { return EastlAllocate(s, "Graphics", 0, 0, 0, 0); }
 };
-void  FUN_00743b50(void* p);
-void  FUN_00576620(void* p);
 struct Sub14 { void FreeRange(void* a, void* b); };
 struct ShadowBase { void Notify(); };
 void  FUN_Memset(void* dst, int val, unsigned size);        // 0x11e073e
 // the compiler's `eh vector constructor iterator` (??_L@YGXPAXIHP6EX0@Z1@Z), named by its address
 void __stdcall FUN_011e0b85(void* p, unsigned elemSize, int count,
                             void (*ctor)(void*), void (*dtor)(void*));   // 0x011e0b85
+// adapters: MSVC cannot take the address of a constructor/destructor directly; these call the
+// out-of-line members (0x00743b50 / 0x00576620) whose symbols they reference.
+static void EngineRefPtr_ctor_adapter(void* p) { ::new (p) EngineRefPtr(); }
+static void cAtomicRefPtr_dtor_adapter(void* p) { ((cAtomicRefPtr*)p)->~cAtomicRefPtr(); }
 // data the constructor stores by address (a vtable, and tables of the shadow renderer)
 extern "C" char g_1444e90[];
 extern "C" char g_140e9fc[];
@@ -426,7 +435,6 @@ int gSqrt2Initialized;
 extern float g_1633e50, g_1633e58, g_1633e60;
 extern int g_1633e68;
 void  FUN_00782800(int a, int b);
-void  FUN_007806a0(void* self);
 float FUN_00782bb0(int n);
 float FUN_00782db0(float t, int m, float x);
 float FUN_00782d40(int a, int b);
@@ -660,12 +668,12 @@ cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p
     p->ue8 = 0;
     p->uec = -1;
     p->uf0 = -1;
-    FUN_011e0b85(p->rastA, 4, 2, &FUN_00743b50, &FUN_00576620);
+    FUN_011e0b85(p->rastA, 4, 2, &EngineRefPtr_ctor_adapter, &cAtomicRefPtr_dtor_adapter);
     p->iafc[0] = -1;
     p->iafc[1] = -1;
     p->iafc[2] = -1;
     p->iafc[3] = -1;
-    FUN_011e0b85(p->rastB, 4, 8, &FUN_00743b50, &FUN_00576620);
+    FUN_011e0b85(p->rastB, 4, 8, &EngineRefPtr_ctor_adapter, &cAtomicRefPtr_dtor_adapter);
     for (int i = 0; i < 16; ++i)
         p->ib12c[i] = -1;
 
@@ -813,7 +821,7 @@ char* __fastcall Func_00782800(char* self, int /*edx*/, char* first, char* last)
 void __fastcall FUN_00782B00(int p)
 {
     char* self = (char*)p + 0x2c;
-    FUN_007806a0((void*)p);
+    ((cShadowWorld*)p)->Cleanup();
     ((char* (__fastcall*)(char*, int, int))Func_00782800)(self, *(int*)(p + 0x34), *(int*)(p + 0x38));
     (*(void(__thiscall**)(int))(*(int*)(p + 8) + 0x24))(p + 8);
 }

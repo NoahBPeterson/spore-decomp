@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/Havok/hkThreadMemory.cpp  ??0hkThreadMemory@@QAE@PAVhkMemory@@H@Z  0107d7e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

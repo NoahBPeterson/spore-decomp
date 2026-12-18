@@ -35,3 +35,10 @@ int D_00455ae0::FUN_00455ae0(int a4, int a8)
     *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 20 * 20);
     return a4;
 }
+
+// Retail 0x00455ae0 is the vector erase below; this spelling is what callers use.
+struct RectVector { void* mpBegin; void* mpEnd; void* mpCapacity; unsigned int mAlloc; void erase(void* first, void* last); };
+void RectVector::erase(void* first, void* last)
+{
+    ((D_00455ae0*)this)->FUN_00455ae0((int)first, (int)last);
+}

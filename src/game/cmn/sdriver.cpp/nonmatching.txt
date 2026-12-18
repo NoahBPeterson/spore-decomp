@@ -1,4 +1,1 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
-01140890 101 SNDPLATFORM_setpitch complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (97 valid, 100% coverage)
-01140a00 24 F_01140a00 (follow voice link) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (188 valid, 100% coverage)
-01140a20 66 F_01140a20 (find voice in a 6-slot group) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (207 valid, 100% coverage)

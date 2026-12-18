@@ -486,23 +486,21 @@ void HashFreeStub::DoFreeNodes(void** pArr, unsigned n) {
     }
 }
 
-// @ 0x00568840  (lower_bound over 0x10-stride elements: primary key at +4, secondary at +0)
-unsigned* FUN_00568840(unsigned* first, int last, unsigned* value) {
-    int len = (last - (int)first) >> 4;
-    while (len > 0) {
-        int half = len >> 1;
-        unsigned* mid = first + half * 4;
-        int moveRight;
-        if ((int)value[1] < (int)mid[1] ||
-            ((int)value[1] <= (int)mid[1] && *value <= *mid))
-            moveRight = 0;
-        else
-            moveRight = 1;
-        if (moveRight) {
-            first = mid + 4;
-            len = len - (half + 1);
+struct Elem10_568840 { __int64 mKey; __int64 mValue; };
+inline bool LessInt64_568840(const __int64& a, const __int64& b) { return a < b; }
+// @ 0x00568840
+Elem10_568840* FUN_00568840(Elem10_568840* first, Elem10_568840* last, const __int64* key) {
+    int n = (int)(last - first);
+    while (n > 0) {
+        Elem10_568840* it = first;
+        e12_567a90::ScratchSlots<1>();
+        const int nHalf = n >> 1;
+        it = it + nHalf;
+        if (LessInt64_568840(it->mKey, *key)) {
+            first = ++it;
+            n -= nHalf + 1;
         } else {
-            len = half;
+            n = nHalf;
         }
     }
     return first;

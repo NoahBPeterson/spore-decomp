@@ -7,7 +7,6 @@
 #
 # Batch rows (dec2 slice 18), all implemented to completeness this pass:
 007ad0c0  502  COMPLETE DXT3 alpha-block expansion to RGBA4444; index-form vs retail pointer-form addressing gives an equivalent but differently-scheduled loop body. [equiv: WEAK 398 valid inputs, 15.5% coverage].
-007ad2e0  235  COMPLETE mappixel; original passes the candidate-colour array in eax+ecx and the out-index on the stack (LTCG custom register ABI). Behaviour reproduced with a plain cdecl signature; the ABI itself cannot be expressed in C++. [equiv: UNSUPPORTED — original reads eax at entry].
 007ad400  486  COMPLETE mappixeltransparent; plain cdecl in retail, so behaviour is fully reproduced (register/scheduling diff only). [equiv: PASS 400/400 valid inputs, 100.0% coverage].
 007ad610  271  COMPLETE trymappixel; original passes the pixel in eax (LTCG custom register ABI); behaviour reproduced with a stack signature. [equiv: UNSUPPORTED — original reads eax at entry].
 007ad760  167  COMPLETE rbmappixel; original passes the pixel in edx and the colour table in esi (LTCG custom register ABI); behaviour reproduced with a stack signature. [equiv: UNSUPPORTED — original reads edx at entry].

@@ -101,7 +101,7 @@ extern const Vector3C kAxisB;       // 0x015d5888
 extern const Vector3C kAxisC;       // 0x015d5954
 extern "C" const Vector3C kModelColor;  // 0x015d59f8
 
-Vector3F operator*(const Vector3F& v, const Matrix3F& m);  // 0x0041daf0
+extern "C" Vector3F __cdecl Unchecked_idl0(const Vector3F& v, const Matrix3F& m);  // 0x0041daf0
 Vector3F operator*(const Vector3F& v, const float& s);     // 0x0041dca0
 Vector3F operator-(const Vector3F& v);                     // 0x00422020
 Vector3F operator+(const Vector3F& a, const Vector3F& b);  // 0x0041dc10
@@ -538,7 +538,7 @@ void RetailRotationRing::Update()
     case 0x76822486: localOffset[axisIndex] += ((boxMax + boxMin) / 2.0f - modelMidY); break;
     case 0x406ccc4a: localOffset[axisIndex] += (boxMax - modelMaxY); break;
     }
-    Vector3F worldOffset = localOffset * orientation;
+    Vector3F worldOffset = Unchecked_idl0(localOffset, orientation);
     position += worldOffset;
     ReserveScratchSlots<40>();
     TransformF ringTransform;
@@ -697,7 +697,7 @@ namespace SP {
 Vector3C RetailRotationRing::GetRotationAxis(bool inWorld)
 {
     if (mBlock && inWorld)
-        return mRotationAxis * mBlock->GetOrientation();
+        return Unchecked_idl0(mRotationAxis, mBlock->GetOrientation());
     else
         return mRotationAxis;
 }
@@ -708,7 +708,7 @@ namespace SP {
 Vector3C RetailRotationRing::GetForwardVector(bool inWorld)
 {
     if (mBlock && inWorld)
-        return mForwardVector * mBlock->GetOrientation();
+        return Unchecked_idl0(mForwardVector, mBlock->GetOrientation());
     else
         return mForwardVector;
 }

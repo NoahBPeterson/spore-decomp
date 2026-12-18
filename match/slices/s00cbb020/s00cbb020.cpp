@@ -171,6 +171,19 @@ struct cSpaceToolState {
     int mType;                               // +0x76c
 };
 
+// Reference-counted pointer held by the set FUN_00cbb4c0 reads.
+struct StreamRef {
+    void* mp;
+    StreamRef() : mp(0) {}
+    ~StreamRef() { if (mp) ((Fn_v_p)VTSLOT(mp, 0xc0))(mp); }
+};
+struct StreamRefInsertResult {               // eastl::pair<iterator, bool>
+    void* mpNode;
+    bool  mbInserted;
+    StreamRefInsertResult(void* n, bool b) : mpNode(n), mbInserted(b) {}
+};
+struct StreamRefTrueType {};
+
 // eastl-style intrusive list header (the +0x570 block of cGameData as well as
 // the container passed to FUN_00cbb4c0).
 struct RefList {
@@ -182,7 +195,17 @@ struct RefList {
     u8     mPad11[3];
     int    m14;                              // +0x14
     void   m_cbae20(int field);              // 0x00cbae20 (ret 4)
-    void   m_cbae70(void* pOut, void** pVal, int b);  // 0x00cbae70 (ret 0xc)
+    StreamRefInsertResult DoInsertValue(const StreamRef& value, StreamRefTrueType);  // 0x00cbae70 (ret 0xc)
+    StreamRefInsertResult insert(const StreamRef& value) { return DoInsertValue(value, StreamRefTrueType()); }
+    void   clear()                           // eastl::rbtree::clear()
+    {
+        m_cbae20(mCount);
+        mSentinelNext = &mSentinelNext;
+        mSentinelPrev = &mSentinelNext;
+        mCount = 0;
+        mFlag = 0;
+        m14 = 0;
+    }
 };
 
 // The RB-tree map the serialiser walks (fields read by FUN_00cbb590).
@@ -503,35 +526,33 @@ bool SP::cCulturalProjectile::Update()
     return true;
 }
 
+// The stream object the set is read from (slots by byte offset).
+struct IStreamSource { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void* GetStream(); };
+struct IObjectReader {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void EndRead();                            // +0x1c
+    virtual IStreamSource* GetSource();                // +0x20
+    virtual void v24();
+    virtual void ReadObject(const void* pType, void** ppOut, int n);   // +0x28
+};
 // ============================================================================
 // @ 0x00cbb4c0  FUN_00cbb4c0  (__cdecl) -- read a RefList from a stream
 // ============================================================================
 void __cdecl FUN_00cbb4c0(Obj* pStream, RefList* pList)
 {
-    pList->m_cbae20(pList->mCount);
-    pList->mSentinelNext = &pList->mSentinelNext;
-    pList->mSentinelPrev = &pList->mSentinelNext;
-    pList->mCount = 0;
-    pList->mFlag = 0;
-    pList->m14 = 0;
+    IObjectReader* pReader = (IObjectReader*)pStream;
+    pList->clear();
 
-    {
-        int count = 0;
-        void* pReader = ((Fn_p_p)VTSLOT(pStream, 0x20))(pStream);
-        void* pIn = ((Fn_p_p)VTSLOT(pReader, 0x18))(pReader);
-        EA_IO_ReadInt32(pIn, &count, 1, 0);
-
-        for (u32 i = 0; i < (u32)count; ++i) {
-            void* tmp = 0;
-            ((Fn_v_pppp)VTSLOT(pStream, 0x28))(pStream, (void*)&DAT_01186577, &tmp, 0);
-            ((Fn_v_p)VTSLOT(pStream, 0x1c))(pStream);
-            void* out;
-            pList->m_cbae70(&out, &tmp, 0);
-            if (tmp != 0)
-                ((Fn_v_p)VTSLOT(tmp, 0xc0))(tmp);
-        }
-        ((Fn_v_p)VTSLOT(pStream, 0x1c))(pStream);
+    int count = 0;
+    void* pIn = pReader->GetSource()->GetStream();
+    EA_IO_ReadInt32(pIn, &count, 1, 0);
+    for (u32 i = 0; i < (u32)count; ++i) {
+        StreamRef ref;
+        pReader->ReadObject(&DAT_01186577, &ref.mp, 0);
+        pReader->EndRead();
+        pList->insert(ref);
     }
+    pReader->EndRead();
 }
 
 // @ 0x00cbb590 ??$WriteTree@U?$Set@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z

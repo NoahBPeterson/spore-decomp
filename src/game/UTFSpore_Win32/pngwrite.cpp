@@ -5,8 +5,8 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void*        __stdcall galloc(unsigned int size);                        // 0x0087d4a0
-extern "C" unsigned int __stdcall gfree(void* p);                                   // 0x0087d4c0
+void*        __stdcall galloc(int size);                                           // 0x0087d4a0
+bool         __stdcall gfree(void* p);                                              // 0x0087d4c0
 extern "C" void*        __cdecl memset(void* dst, int v, unsigned int n);           // 0x011e073e
 #include <setjmp.h>
 #pragma function(memset)
@@ -97,8 +97,8 @@ struct PngHandle {
     png_voidp     io;             // +0x10
     PngPair*      pair;           // +0x14
 };
-extern "C" void*        __stdcall galloc(unsigned int size);                        // 0x0087d4a0
-extern "C" unsigned int __stdcall gfree(void* p);                                   // 0x0087d4c0
+void*        __stdcall galloc(int size);                                           // 0x0087d4a0
+bool         __stdcall gfree(void* p);                                              // 0x0087d4c0
 typedef void  (__cdecl *png_error_ptr)(png_structp, const char*);
 typedef void* (__cdecl *png_malloc_ptr)(png_structp, png_uint_32);
 typedef void  (__cdecl *png_free_ptr)(png_structp, void*);

@@ -359,7 +359,8 @@ template<> struct IntrusivePtr<SP::ResourceObject> {
 typedef IntrusivePtr<SP::ResourceObject> ResourceObjectPtr;
 struct cSummaryRecord {
 };
-template<typename T> T* resource_cast(ResourceObjectPtr& p);
+struct Unknown;  // defined in SPGonzago/_at_00420000.cpp (QueryB, 0x00421f60)
+extern "C" void* __cdecl QueryB(Unknown** ref) throw(...);  // 0x00421f60
 namespace SP {
 struct cCreationResource : public cResourceBase_s0055_80e0 {
     uint32_t mField14;
@@ -531,7 +532,7 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::Resour
         summaryKey.mType = 0x30bdee3;
         ResourceObjectPtr pSummaryResource(0);
         if (EA::ResourceMan::GetManager()->GetResource(summaryKey, pSummaryResource.AsPPTypeParam(), 0, 0, 0, 0)) {
-            cSummaryRecord* pRecord = resource_cast<cSummaryRecord>(pSummaryResource);
+            cSummaryRecord* pRecord = (cSummaryRecord*)QueryB((Unknown**)&pSummaryResource);
             if (((SP::Pollen::PollinatorAssetMetadata*)pRecord)->GetAuthorServerID() == -1 && pCreation->GetModelType() == 0xdfad9f51) {
                 creatureModel = false;
                 buildingType = false;

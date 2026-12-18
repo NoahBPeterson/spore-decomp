@@ -11,7 +11,7 @@ struct System {  // defined in cmn/system.cpp.cpp
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
-extern "C" int   __cdecl FUN_01143420(int, int, int, int*, void*);       // 0x01143420
+int __cdecl FUN_01143420(int, int, int, int*);       // 0x01143420
 extern "C" void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01143430
 
 // ---- items of slice s01133a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -21,7 +21,7 @@ class System
 public:
 	void* Alloc(int size, const char* name, int align, int flags);   // 0x0112c820
 };
-extern "C" int   __cdecl FUN_01143420(int, int, int, int*, void*);       // 0x01143420
+int __cdecl FUN_01143420(int, int, int, int*);       // 0x01143420
 extern "C" void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01143430
 // ---- items of slice s01133a80 end
 
@@ -37,7 +37,7 @@ void* __stdcall FUN_01133fc0(int* desc, int param_2, int param_3, System* param_
 	int puStack_c = 0;
 	if (sVar1 != 0)
 	{
-		int iVar3 = FUN_01143420(param_2, 2, sVar1, &puStack_c, param_4);
+		int iVar3 = FUN_01143420(param_2, 2, sVar1, &puStack_c);
 		iVar7 = (iVar7 + ((puStack_c - 1) & ~(puStack_c - 1))) + iVar3;
 		puVar4 = (puStack_c < (int)desc) ? desc : (int*)puStack_c;
 	}
@@ -71,7 +71,7 @@ void* __stdcall FUN_01133fc0(int* desc, int param_2, int param_3, System* param_
 			bool ready = ((char)bVar == 0);
 			if (!ready)
 			{
-				FUN_01143420(param_2, 2, *(int16_t*)((char*)desc + 0x18), &param_3, param_4);
+				FUN_01143420(param_2, 2, *(int16_t*)((char*)desc + 0x18), &param_3);
 				uVar8 = (uVar8 + (param_3 - 1) + iStack_4) & ~(param_3 - 1);
 				p[10] = (uVar8 - (int)p) & 0xffff;
 				void* storage = ((System*)g_sys)->Alloc(

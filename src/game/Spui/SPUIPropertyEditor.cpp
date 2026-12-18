@@ -2199,7 +2199,7 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
 
 
 static const char kTextEditName[] = "UI/UI/WinTextEdit";  // 0x01419dec
-void* __cdecl GetUIAllocator();     // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);     // 0x009512c0
 void* __cdecl AllocUIAligned(unsigned int size, int align, const char* name, void* alloc);  // 0x009512d0
 
 struct WinTextEdit : public EA::UTFWin::Window, public EA::UTFWinControls::IWinTextEdit {
@@ -2284,7 +2284,7 @@ unsigned int SP::cPropertyUI::AddInt(unsigned int id, int value, EA::UTFWin::IWi
   unsigned int n1 = mButton.empty() ? 1u : mButton.size() + 1u;
   ScopedRef<EA::UTFWinControls::IWinButton> b1(CreateDefaultButton(1, 0, 0));
   ScopedRef<EA::UTFWinControls::IWinButton> b2(CreateDefaultButton(1, 0, 0));
-  WinTextEdit* w = new (8, kTextEditName, GetUIAllocator()) WinTextEdit();
+  WinTextEdit* w = new (8, kTextEditName, GetDefaultAllocator_009512c0()) WinTextEdit();
   ScopedRef<EA::UTFWinControls::IWinTextEdit> te(w ? static_cast<EA::UTFWinControls::IWinTextEdit*>(w) : 0);
   EA::RectT<float> r1 = {0.0f, 0.0f, kRect1W, kRect2W};
   AsWindow(te->AsIWindow())->SetArea(r1);
@@ -2358,7 +2358,7 @@ unsigned int SP::cPropertyUI::AddFloat(unsigned int id, float value, EA::UTFWin:
   unsigned int n1 = mButton.empty() ? 1u : mButton.size() + 1u;
   ScopedRef<EA::UTFWinControls::IWinButton> b1(CreateDefaultButton(1, 0, 0));
   ScopedRef<EA::UTFWinControls::IWinButton> b2(CreateDefaultButton(1, 0, 0));
-  WinTextEdit* w = new (8, kTextEditName, GetUIAllocator()) WinTextEdit();
+  WinTextEdit* w = new (8, kTextEditName, GetDefaultAllocator_009512c0()) WinTextEdit();
   ScopedRef<EA::UTFWinControls::IWinTextEdit> te(w ? static_cast<EA::UTFWinControls::IWinTextEdit*>(w) : 0);
   EA::RectT<float> r1 = {0.0f, 0.0f, kRect1W, kRect2W};
   AsWindow(te->AsIWindow())->SetArea(r1);
@@ -2428,7 +2428,7 @@ unsigned int SP::cPropertyUI::AddFloat(unsigned int id, float value, EA::UTFWin:
 unsigned int SP::cPropertyUI::AddString(unsigned int id, const wchar_t* text, EA::UTFWin::IWindow* parent)
 {
   unsigned int idx = mTextEdit.empty() ? 0u : mTextEdit.size();
-  WinTextEdit* w = new (8, kTextEditName, GetUIAllocator()) WinTextEdit();
+  WinTextEdit* w = new (8, kTextEditName, GetDefaultAllocator_009512c0()) WinTextEdit();
   ScopedRef<EA::UTFWinControls::IWinTextEdit> te(w ? static_cast<EA::UTFWinControls::IWinTextEdit*>(w) : 0);
   EA::RectT<float> r1 = {0.0f, 0.0f, kEditW, kEditH};
   AsWindow(te->AsIWindow())->SetArea(r1);
@@ -2467,7 +2467,7 @@ unsigned int SP::cPropertyUI::AddString(unsigned int id, const wchar_t* text, EA
 unsigned int SP::cPropertyUI::AddKey(unsigned int id, const wchar_t* text, EA::UTFWin::IWindow* parent)
 {
   unsigned int idx = mTextEdit.empty() ? 0u : mTextEdit.size();
-  WinTextEdit* w = new (8, kTextEditName, GetUIAllocator()) WinTextEdit();
+  WinTextEdit* w = new (8, kTextEditName, GetDefaultAllocator_009512c0()) WinTextEdit();
   ScopedRef<EA::UTFWinControls::IWinTextEdit> te(w ? static_cast<EA::UTFWinControls::IWinTextEdit*>(w) : 0);
   EA::RectT<float> r1 = {0.0f, 0.0f, kEditW, kEditH};
   AsWindow(te->AsIWindow())->SetArea(r1);

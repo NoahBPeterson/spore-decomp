@@ -866,64 +866,67 @@ int FUN_00bcacb0(char* list, IRefCount* obj)
 }
 
 // ===========================================================================
+struct OrderEntry16 { u32 a, b, c, d; };
+struct OrderVector16 { OrderEntry16* mpBegin; OrderEntry16* mpEnd; OrderEntry16* mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter16 { OrderEntry16* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+struct InsertTag16 {};
+InsertIter16 InsertUninitCopy(const OrderEntry16* first, const OrderEntry16* last, OrderEntry16* dest, InsertTag16);   // 0x007f1890
+void InsertUninitFillN(OrderEntry16* dest, unsigned n, const OrderEntry16* value, InsertTag16);                 // 0x0088f820
+static __forceinline OrderEntry16* UninitCopyTail(OrderEntry16* first, OrderEntry16* last, OrderEntry16* dest)
+{
+    InsertTag16 tag;
+    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline OrderEntry16* CopyTail(OrderEntry16* first, OrderEntry16* last, OrderEntry16* dest) { return (OrderEntry16*)FUN_00c7ea30(first, last, dest); }
+static __forceinline void UninitFillTail(OrderEntry16* dest, unsigned n, const OrderEntry16* value)
+{
+    InsertTag16 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+
+static __forceinline void InsertValues16(OrderVector16* v, OrderEntry16* position, unsigned n, const OrderEntry16& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const OrderEntry16 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            OrderEntry16* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                FUN_00edba80(position, pEnd - n, pEnd);
+                FUN_00898580(position, position + n, (void*)&temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                FUN_00898580(position, pEnd, (void*)&temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        OrderEntry16* const pNewData = nNewSize ? (OrderEntry16*)EAAllocate(nNewSize * sizeof(OrderEntry16), "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        OrderEntry16* pNewEnd = CopyTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = CopyTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00bcacf0  eastl vector<16-byte>::DoInsertValues
 void cAgentOrderManager::DoInsertValues(char* pos, u32 n, void* val)
 {
-    char* self = (char*)this;
-    char* begin = *(char**)self;
-    char* end = *(char**)(self + 4);
-    u32 room = (int)(*(char**)(self + 8) - end) >> 4;   // free elements: capacity - end
-    if (n > room) {
-        u32 oldLen = (int)(end - begin) >> 4;
-        u32 newCap = oldLen * 2;
-        if (oldLen == 0) {
-            newCap = 1;
-        }
-        u32 need = oldLen + n;
-        u32 alloc = newCap > need ? newCap : need;
-        char* mem;
-        if (alloc == 0) {
-            mem = 0;
-        } else {
-            mem = (char*)EAAllocate(alloc << 4, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
-        }
-        char* first = (char*)FUN_00c7ea30(begin, pos, mem);
-        FUN_0088f820(first, n, val, pos);
-        char* cur = *(char**)(self + 4);
-        char* second = (char*)FUN_00c7ea30(pos, cur, first + (n << 4));
-        if (begin != 0 && *(int*)(begin - 4) != 0) {
-            FUN_00f47380(begin);
-        }
-        *(char**)self = mem;
-        *(char**)(self + 4) = second;
-        *(char**)(self + 8) = mem + (alloc << 4);
-        return;
-    }
-    if (n == 0) {
-        return;
-    }
-    struct V { u32 a, b, c, d; } v;
-    v.a = *(u32*)val;
-    v.b = *((u32*)val + 1);
-    v.c = *((u32*)val + 2);
-    v.d = *((u32*)val + 3);
-
-    u32 tail = (int)(end - pos) >> 4;
-    if (n >= tail) {
-        u32 extra = n - tail;
-        FUN_0088f820(end, extra, &v, pos);
-        *(char**)(self + 4) = *(char**)(self + 4) + (extra << 4);
-        char* newEnd = *(char**)(self + 4);
-        FUN_007f1890(&pos, pos, end, newEnd, pos);
-        *(char**)(self + 4) = *(char**)(self + 4) + (tail << 4);
-        FUN_00898580(pos, end, &v);
-    } else {
-        char* src = end - (n << 4);
-        FUN_007f1890(&val, src, end, end, pos);
-        *(char**)(self + 4) = *(char**)(self + 4) + (n << 4);
-        FUN_00edba80(pos, src, end);
-        FUN_00898580(pos, pos + (n << 4), &v);
-    }
+    InsertValues16((OrderVector16*)this, (OrderEntry16*)pos, n, *(const OrderEntry16*)val);
 }
 
 // ===========================================================================

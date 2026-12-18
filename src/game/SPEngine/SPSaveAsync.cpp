@@ -183,7 +183,7 @@ struct MutexScopedLock {
 namespace SP { void* __cdecl GetJobManager(); }      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
 extern "C" int   __cdecl FUN_00695cf0(void* p) throw(...);   // 0x00695cf0
-int   __cdecl FUN_006b4390(void** p);  // 0x006b4390
+unsigned int __cdecl FUN_006b4390(ObjSec6** p);  // 0x006b4390
 void  __cdecl FUN_006b4710();      // 0x006b4710
 void  __cdecl FUN_006b4720();      // 0x006b4720
 void  __cdecl FUN_006b4b50();      // 0x006b4b50
@@ -562,7 +562,7 @@ bool AsyncSave::Finish(cJob* c)
 }
 
 // @ 0x006b4b60
-extern "C" char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3) throw(...)
+extern "C" char __cdecl WriteTextureAsyncFallback(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3) throw(...)
 {
     char result = 0;
     ResMgr* mgr = (ResMgr*)SP::ResourceManager();
@@ -624,7 +624,7 @@ bool JobBaseB::Complete()
     if (kind == 0x2a43bd44 || kind == 0x6492c68)
         pair = true;
     else if (kind == 0x498d9c1)
-        pair = (FUN_00695cf0(&self->m1c) != 0 || FUN_006b4390((void**)&self->m1c) != 0);
+        pair = (FUN_00695cf0(&self->m1c) != 0 || FUN_006b4390((ObjSec6**)&self->m1c) != 0);
     else
         pair = false;
     if (pair) {

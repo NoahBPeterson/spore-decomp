@@ -185,8 +185,9 @@ void WriteText_00694fa0(char* pBuffer, void* pData);
 namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
+struct IRefLite;
 namespace Simulator {
-extern "C" bool FUN_00b6f550() throw(...);
+bool Valid_00b6f550(unsigned, IRefLite**);   // 0x00b6f550
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0131_3370& text, void* pData);
@@ -337,7 +338,7 @@ void InitCityAttributes()
     ADD(9,  "mbHasAppeared", 0x04a3c9c7, 0x30, FUN_00ac8750, FUN_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
     ADD(10, "mbIsCoastalCity", 0x050a4cd0, 0x31, FUN_00ac8750, FUN_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
     ADD(11, "miWallOffset", 0x050a4ceb, 0x34, INT_ATTR_B(11))
-    ADD(12, "mpTribe", 0x050f758c, 0x38, Read_00aca090, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
+    ADD(12, "mpTribe", 0x050f758c, 0x38, Read_00aca090, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)&Valid_00b6f550, ToXml_00ac8050)
     ADD(13, "mPoliticalID", 0x052f20e5, 0x3c, Read4s, Write4s, ReadTextShort, WriteText_00694f00, AV_short, ToXml_00675ca0)
     ADD(14, "miCivColorID", 0x0549651f, 0x44, INT_ATTR_B(14))
     ADD(15, "mWallPropKey", 0x0667bfd9, 0x48, ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AV_v3, ToXml_00ae5720)
@@ -351,9 +352,7 @@ bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);   // 0x00ae3470
 namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData); // 0x00ae3490
 }
-namespace Simulator {
-bool Validate_00ae3310();   // 0x00ae3310
-}
+extern "C" bool FUN_00ae3310_00ae3310() throw(...);   // 0x00ae3310
 namespace Simulator {
 bool Read_00ae6060(ISerializerReadStream* pStream, void* pData);   // 0x00ae6060
 }
@@ -388,9 +387,9 @@ namespace Simulator {
 void InitGlobalAttributes()
 {
     ADD_GBL(0, "mTimer",               0x042ca8cb, 0x38,
-            Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae3310, ToXml_00ac8050)
+            Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00ae3310_00ae3310, ToXml_00ac8050)
     ADD_GBL(1, "mCityAppearanceTimer", 0x04a07c9f, 0x58,
-            Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae3310, ToXml_00ac8050)
+            Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00ae3310_00ae3310, ToXml_00ac8050)
     ADD_GBL(2, "mNumCitiesTotal",      0x04a37f39, 0xac, INT_ATTR)
     ADD_GBL(3, "mNumCitiesNotAppearedYet", 0x04a37f66, 0xb0, INT_ATTR)
     ADD_GBL(4, "mCityAppearanceInfo",  0x04a38663, 0x14,

@@ -192,7 +192,6 @@ public:
 
     void Construct();                                             // 0x00AF9B50
     void Destroy();                                               // 0x00AF9CA0
-    void FUN_00af8a10(int a, float f);                            // 0x00AF8A10
     void AddId(unsigned int id);                                  // 0x00AF9AC0
     void RemoveId(unsigned int id);                               // 0x00AF9B00
 };
@@ -463,7 +462,11 @@ void SP::cHavokLocomotiveController::FUN_00aef690(char b)
 // @ 0x00aef6b0
 void SP::cHavokLocomotiveController::FUN_00aef6b0(int a, float f)
 {
-    m_entityListener.FUN_00af8a10(a, f);
+    // cContactProxy::Update takes a bool, but the retail caller passes this flag as a raw
+    // 4-byte int; call through a matching PMF type to avoid an int->bool conversion.
+    typedef void (__thiscall cContactProxy::*tUpdateMem)(int, float);
+    tUpdateMem pUpdate = (tUpdateMem)&cContactProxy::Update;
+    (((cContactProxy*)&m_entityListener)->*pUpdate)(a, f);
     ((cDebugBehavior*)this)->Update();
     ((cDebugBehavior*)this)->UpdateTransform();
 }

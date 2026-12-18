@@ -122,11 +122,17 @@ class cTerrainSphere
 
 }  // namespace SP
 
-using SP::cTerrainSphere;
-typedef char TerrainModificationCounterOffsetCheck[(offsetof(cTerrainSphere, mModificationCount_814) == 0x814) ? 1 : -1];
+typedef char TerrainModificationCounterOffsetCheck[(offsetof(SP::cTerrainSphere, mModificationCount_814) == 0x814) ? 1 : -1];
+
+// Global stand-in used by callers in _at_00fa0000.cpp; shares the retail decorated names.
+struct cTerrainSphere
+{
+    int GetKeyD(int face);
+    int GetKeyE();
+};
 
 // @ 0x00f96910
-int __stdcall FUN_00f96910(int i)
+int cTerrainSphere::GetKeyD(int i)
 {
     return *((int**)g_16c9e44)[i];
 }
@@ -135,7 +141,7 @@ void __cdecl FUN_00f96920(const unsigned char* data, int w, int h, float u, floa
                           float* outB, float* outG, float* outR, float* outA);
 
 // @ 0x00f96a00
-int __cdecl FUN_00f96a00()
+int cTerrainSphere::GetKeyE()
 {
     int* p = DAT_016c9e68;
     return p ? *p : 0;
@@ -209,7 +215,7 @@ void __cdecl FUN_00f96eb0(int* base, int top, int pos, int v0, int v1, unsigned 
 }
 
 // @ 0x00f96f90
-void cTerrainSphere::m00f96f90()
+void SP::cTerrainSphere::m00f96f90()
 {
     char* self = (char*)this;
     for (int k = 0; k < 6; ++k)

@@ -1,12 +1,16 @@
-namespace nSPCreatureAnim { struct CreatureEffect; }
-namespace nSPCreatureAnim {
-struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
-    nSPCreatureAnim::CreatureEffect* FindFirstEffect(unsigned long);  // 0x009cab60
-}; }
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
+
+struct cCreatureEffect;
+void __stdcall DetachBodyEffect(cCreatureEffect* rec, bool release);  // 0x00c12080
+
 // Functions near 0x00c15150 whose own source file is not known yet.
 struct C_009cab60 { };
-struct C_009cb460 { int FUN_009cb460(unsigned int); };
 struct C_00c12080 { void FUN_00c12080(unsigned int, unsigned int); };
+
+// Alias for the retail call site: forward to the real DetachBodyEffect.
+__declspec(noinline) void C_00c12080::FUN_00c12080(unsigned int rec, unsigned int release) {
+    DetachBodyEffect((cCreatureEffect*)rec, (bool)release);
+}
 
 // @ 0x00c15150
 extern "C" bool __fastcall FUN_00c15150(char* self, int edx_unused, int a4, int a8)
@@ -37,7 +41,7 @@ extern "C" bool __fastcall FUN_00c15150(char* self, int edx_unused, int a4, int 
             ((C_00c12080*)(t1012))->FUN_00c12080((unsigned int)(t1010), (unsigned int)(t1011));
             t1016 = (int)(*(int*)((char*)(t1003) + 2900));
             t1017 = (int)(*(int*)((char*)(t1016) + 380));
-            ((C_009cb460*)(t1017))->FUN_009cb460((unsigned int)(t1010));
+            ((nSPCreatureAnim::RetailCreatureInstanceData*)(t1017))->DeleteEffect((nSPCreatureAnim::CreatureEffect*)(t1010));
             t1022 = true;
             return (bool)(t1022);
         }

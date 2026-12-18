@@ -5,8 +5,8 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __stdcall galloc(unsigned n);   // 0x0087d4a0 (equiv t2)
-extern "C" void  __stdcall gfree(void* p);       // 0x0087d4c0 (equiv t2)
+void* __stdcall galloc(int size);   // 0x0087d4a0 ?galloc@@YGPAXH@Z (defined in EAGimexGlue.cpp)
+bool  __stdcall gfree(void* p);     // 0x0087d4c0 ?gfree@@YG_NPAX@Z (defined in EAGimexGlue.cpp)
 extern "C" void  zero_mem(void* dst, int val, unsigned n);   // 0x011e073e memset
 
 extern "C" int gColorCacheIndex[];      // 0x016100f0

@@ -9,7 +9,7 @@
 #include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  FUN_00951330(void*);              // MultiHeapObject::operator_delete
+namespace EA { namespace UTFWin { class MultiHeapObject_s0095_0bb0 { public: static void operator_delete(void*); }; } }
 extern char g_vtblImageDrawable;
 extern char g_vtblImageDrawable2;
 extern char g_vtblImageDrawable3;
@@ -47,9 +47,8 @@ void DrawClippedRect(IRenderer*, RectF const*, RectF const*, RectF const*);  // 
 namespace EA { struct IRenderer_s0095_c260; }
 namespace EA { struct RectF_s0095_c260; }
 namespace EA { struct TileSource; }
-namespace EA { namespace UTFWin { namespace Drawing { void BltEdgeTiled(EA::IRenderer_s0095_c260*, EA::RectF_s0095_c260 const*, EA::RectF_s0095_c260 const*, EA::TileSource*, float const*, float, float) throw(...); } } }  // 0x0095ca40
+extern "C" void FUN_0095ca40(EA::IRenderer_s0095_c260*, EA::RectF_s0095_c260 const*, EA::RectF_s0095_c260 const*, EA::TileSource*, float const*, float, float) throw(...);  // 0x0095ca40  EA::UTFWin::Drawing::BltEdgeTiled
 extern "C" void FUN_00830280(void);   // 0x00830280  cDropShadowDescriptor::SetSize
-extern "C" void FUN_00830150(void);   // 0x00830150  cDropShadowDescriptor::SetStrength
 typedef void (__thiscall* EmptyThunkFn)(void* self);
 typedef int  (__thiscall* ShadowSetSizeFn)(void* self, unsigned value);
 typedef int  (__thiscall* ShadowSetStrengthFn)(void* self, unsigned value);
@@ -120,7 +119,7 @@ static __forceinline void DrawTiling(Cr::ImageDrawable* d, Cr::Target2D* t, cons
         float inner[4]; float uv[4];
         inner[0] = (1.0f / 3.0f); inner[1] = (1.0f / 3.0f); inner[2] = (2.0f / 3.0f); inner[3] = (2.0f / 3.0f);
         uv[0] = 0.0f; uv[1] = 0.0f; uv[2] = 1.0f; uv[3] = 1.0f;
-        EA::UTFWin::Drawing::BltEdgeTiled((EA::IRenderer_s0095_c260*)t, (EA::RectF_s0095_c260 const*)dst, (EA::RectF_s0095_c260 const*)uv, (EA::TileSource*)d->mpImage, (float const*)inner, d->mfScale, d->mfScale);
+        FUN_0095ca40((EA::IRenderer_s0095_c260*)t, (EA::RectF_s0095_c260 const*)dst, (EA::RectF_s0095_c260 const*)uv, (EA::TileSource*)d->mpImage, (float const*)inner, d->mfScale, d->mfScale);
     } else if (d->mnTiling == 1) {
         FUN_0095c420(t, dst, d->mpImage, d->mfScale, d->mfScale, 0.0f, 0.0f);
     } else {
@@ -159,7 +158,9 @@ int ImageDrawable_GetWidth(void* self)
     EA::UTFWinControls::ImageDrawable* d = (EA::UTFWinControls::ImageDrawable*)self;
     ((EmptyThunkFn)NoOp)(self);
     ((ShadowSetSizeFn)FUN_00830280)(&d->mDropShadow, d->mDropShadow.mSize);
-    return ((ShadowSetStrengthFn)FUN_00830150)(&d->mDropShadow, d->mDropShadow.mStrength);
+    ((::ShadowDesc*)&d->mDropShadow)->SetMode2(d->mDropShadow.mStrength);
+    int result;
+    return result;
 }
 
 // @ 0x0097d270
@@ -241,6 +242,6 @@ ImageDrawable* ImageDrawable::DestroyScalar(unsigned char flags)
     *(void**)((char*)this + 0xc) = &g_vtblEditorResource;
     vtbl1 = &g_vtblEditorResource;
     vtbl0 = &g_vtblEditorResource;
-    if (flags & 1) FUN_00951330(this);
+    if (flags & 1) EA::UTFWin::MultiHeapObject_s0095_0bb0::operator_delete(this);
     return this;
 }

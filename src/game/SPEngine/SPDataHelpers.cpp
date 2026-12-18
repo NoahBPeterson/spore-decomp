@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
+#include "EA/Allocator/ZoneObject.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/Accessor.h"
@@ -73,7 +74,8 @@ struct Hashtable {
 };
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  EASTL_dealloc(void*);                            // 0x0f47380
+void __cdecl operator delete[](void*);                            // 0x00f47380
+extern "C" __declspec(noinline) void EASTL_dealloc(void* p) { ::operator delete[](p); }  // C alias of 0x00f47380
 extern "C" const wchar_t kSlash[];   // 0x013fa030 L"/"
 static inline void** VT(void* p) { return *(void***)p; }
 struct WStr {
@@ -323,7 +325,6 @@ extern "C" char __cdecl FUN_00685710(const wchar_t*, void*);       // 0x0685710
 extern "C" int g_count = -1;                    // 0x0152b348
 extern "C" char* g_array;                   // 0x015fea00
 extern "C" char* g_arrayEnd = 0;                // 0x015fea04
-extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" void  FUN_00685770(void*, const wchar_t*, int);         // 0x00685770
 extern "C" wchar_t g_emptyW[];   // 0x01667bac (shared 1-wchar empty buffer)
 typedef char (__cdecl *PkgFilter)(const wchar_t*, void*);
@@ -696,7 +697,7 @@ extern "C" int RegisterPackagesDef(void* mgr, const wchar_t* base, PkgFilter cb,
 
         if (cb == 0 || cb(path.mBegin, ctx)) {
             DatabasePackedFile* pkg =
-                (DatabasePackedFile*)ZoneObject_new(0x388, "App/DatabasePackedFile", 0, 0, 0, 0);
+                (DatabasePackedFile*)EA::Allocator::ZoneObject::operator new(0x388, "App/DatabasePackedFile", 0, 0, 0, 0);
             if (pkg) pkg->Construct(0, 0);
             if (pkg) pkg->AddRef();
             pkg->v1();
@@ -782,7 +783,7 @@ extern "C" int SetupResources(const wchar_t* base, void* p2, void* p3, char flag
 
     if (EA::IO::Directory::Exists(dir)) {
         DatabaseDirectoryFiles* ddf =
-            (DatabaseDirectoryFiles*)ZoneObject_new(0x168, "App", 0, 0, 0, 0);
+            (DatabaseDirectoryFiles*)EA::Allocator::ZoneObject::operator new(0x168, "App", 0, 0, 0, 0);
         if (ddf) ddf->Construct(dir, 0);
         if (ddf) ddf->AddRef();
         ddf->v1();

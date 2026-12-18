@@ -24,6 +24,9 @@ public:
 }; } } }
 #pragma intrinsic(_ReadWriteBarrier)
 
+// Definition in cmn/_at_01133ed0_b.cpp (spelled as its definer spells it).
+extern "C" int __fastcall FUN_01133ed0(char* self, int edx_unused, int a4); // 0x1133ed0
+
 // ---- items of slice s0113baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  g_vtbl_014bb50c[];          // 0x14bb50c  PacketPlayer vtable
 extern "C" void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
@@ -42,7 +45,6 @@ struct Ctx {
     void     RemoveTimer(void*);             // 0x112dad0
     void     SysLock();                      // 0x112c600
     void     SysUnlock();                    // 0x112c620
-    void*    RegGet(void*);                  // 0x1133ed0
     void*    DecoderFactory(void*, uint8_t, int, void*); // 0x1133fc0
     uint32_t SubFeed(void*, int, int, int, int, int); // 0x114c8c0
     void     Ctor1153b00();                  // 0x1153b00
@@ -150,7 +152,7 @@ bool Ctx::FUN_0113bc60()
     ((Ctx*)sys)->SysLock();
     uint32_t reg = ((uint32_t)((rw::audio::core::System_s0112_ce20*)P(this, 4))->GetDecoderRegistry());
     void* name = g_tbl_014bb508[B(feed, 4)];
-    void* d = ((Ctx*)reg)->RegGet(name);
+    void* d = (void*)FUN_01133ed0((char*)reg, 0, (int)name);
     void* dec = ((Ctx*)reg)->DecoderFactory(d, B(this, 0x153), 0x14, P(this, 4));
     W(this, 0x148) = (uint32_t)dec;
     if (dec != 0) {

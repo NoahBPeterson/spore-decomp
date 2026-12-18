@@ -8,6 +8,7 @@ extern "C" char g_14a1b90[];
 extern "C" char g_14a1c08[];
 
 #include "game/types.h"
+#include "hkWorldAgentUtil.h"
 #include <math.h>
 #include <new>
 #include <intrin.h>
@@ -465,10 +466,7 @@ void* FUN_010fc180(void* a, void* b, void* c);        // 0x010fc180
 struct CritSec {                                       // hkCriticalSection, __thiscall (this = the CS)
     void enter();                                      // 0x0107f820, no stack arguments, returns via ret
 };
-void* FUN_010f0b00(void* a, void* b);                  // 0x010f0b00
 extern "C" void* hkPairTableFindPeer(void* a, void* b) throw(...);                  // 0x010fbb30
-void* FUN_010a39f0(void* a);                           // 0x010a39f0
-void* FUN_010a3920(void* a, void* b, void* c);         // 0x010a3920
 void* FUN_0107f530(void* arr, int sz);                 // 0x0107f530 hkArrayUtil::_reserveMore
 extern void* g_hkMemory_s0109_c3b0;             // 0x016e4178
 struct HkMemory {
@@ -486,8 +484,9 @@ struct AgentClass {
     uint8_t mField10;       // +0x10
     uint8_t mField11[0x2b];
 };
-struct SimThread {
-    void* FUN_010f0b00(void* a, void* b);   // 0x010f0b00, __thiscall (callee pops 8)
+class hkContinuousSimulation {
+public:
+    void addToiEvent(hkProcessCollisionInput* input, hkAgentNnEntry* agent);   // 0x010f0b00, __thiscall (callee pops 8)
 };
 struct AgentListOwner {
     virtual void v00();
@@ -1138,7 +1137,7 @@ void FUN_0109c5e0(void* job, void* cmd, void* ctx, void* sim)
 
     if (*(float*)(x + 0x3034) < g_14a1f98) {
         ((CritSec*)((char*)sim + 0x180))->enter();
-        ((SimThread*)sim)->FUN_010f0b00(ctx, job);
+        ((hkContinuousSimulation*)sim)->addToiEvent((hkProcessCollisionInput*)ctx, (hkAgentNnEntry*)job);
         *(int*)((char*)sim + 0x180 + 0x18) = -1;
         *(int*)((char*)sim + 0x180 + 0x1c) = -1;
         LeaveCriticalSection((char*)sim + 0x180);
@@ -1172,7 +1171,7 @@ void MtEntityEntityBroadPhaseListener::addCollisionPair(int* pair)
     char  cls = *(char*)(base + i2 + i1 * 8 + 0x19d4);
     if (cls) {
         table[0xc] = *(char*)(base + (int)cls * 0x3c + 0x1a24);
-        FUN_010a3920(e1, e2, table);
+        hkWorldAgentUtil::addAgent((hkLinkedCollidable*)e1, (hkLinkedCollidable*)e2, *(const hkProcessCollisionInput*)table);
     }
 }
 
@@ -1196,5 +1195,5 @@ void MtEntityEntityBroadPhaseListener::removeCollisionPair(int* pair)
         return;
     }
     int e = (int)hkPairTableFindPeer(e1, e2);
-    if (e) FUN_010a39f0((void*)e);
+    if (e) hkWorldAgentUtil::removeAgent((hkAgentNnEntry*)e);
 }

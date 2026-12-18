@@ -13,12 +13,20 @@ struct il2c_vc1 {
 struct C_00455180 { int FUN_00455180(unsigned int, unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_004551e0(...);
 extern "C" int __cdecl FUN_004571d0(...);
-extern "C" void __cdecl FUN_00f47380(...);
-__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+void operator delete[](void*);  // 0x00f47380, defined in SPGonzago/MemoryMan.cpp
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[]((void*)(p)); }
 
-struct D_00453f20 { int FUN_00453f20(int a4); };
+namespace eastl {
+struct BlockVector {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    unsigned mAllocator[2];
+    BlockVector& operator=(const BlockVector& other);  // 0x00453f20
+};
+}
 // @ 0x00453f20
-int D_00453f20::FUN_00453f20(int a4)
+eastl::BlockVector& eastl::BlockVector::operator=(const eastl::BlockVector& a4)
 {
     int v_l16_i;
     int v_l12_40;
@@ -48,10 +56,10 @@ int D_00453f20::FUN_00453f20(int a4)
     char dead_4_16;
     unsigned char v_l147_17;
     unsigned char v_l146;
-    if (a4 != (int)this) {
-        v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2);
+    if ((int)&a4 != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)&a4 + 4) - (int)*(int*)(char*)&a4) >> 2);
         if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
-            v_l12_40 = (int)((C_00455180*)(int)this)->FUN_00455180((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            v_l12_40 = (int)((C_00455180*)(int)this)->FUN_00455180((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)&a4, (unsigned int)(int)*(int*)((char*)&a4 + 4));
             v_l60_n = (int)(int)*(int*)((char*)(int)this + 4);
             v_l56_w = (int)(int)*(int*)(char*)(int)this;
             for (; (unsigned int)v_l56_w < (unsigned int)v_l60_n; v_l56_w = v_l56_w + 4) {
@@ -65,7 +73,7 @@ int D_00453f20::FUN_00453f20(int a4)
             if (v_l68_6 != 0) {
                 if ((int)*(int*)((char*)v_l68_6 - 4) != 0) {
                     v_l64 = v_l68_6;
-                    FUN_00f47380((unsigned int)v_l64);
+                    operator delete[]((void*)v_l64);
                 }
             }
             *(int*)(char*)(int)this = v_l12_40;
@@ -73,17 +81,17 @@ int D_00453f20::FUN_00453f20(int a4)
         } else {
             if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
                 v_l96_30 = (int)(int)*(int*)(char*)(int)this;
-                v_l92_c = (int)(int)((int)*(int*)(char*)a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2));
-                v_l88 = (int)(int)*(int*)(char*)a4;
+                v_l92_c = (int)(int)((int)*(int*)(char*)&a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2));
+                v_l88 = (int)(int)*(int*)(char*)&a4;
                 v_l74 = (unsigned char)0;
                 v_l73 = (unsigned char)0;
                 v_l75_m = (unsigned char)0;
                 FUN_004571d0((unsigned int)v_l88, (unsigned int)v_l92_c, (unsigned int)v_l96_30);
-                FUN_004551e0((unsigned int)(int)((int)*(int*)(char*)a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2)), (unsigned int)(int)*(int*)((char*)a4 + 4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                FUN_004551e0((unsigned int)(int)((int)*(int*)(char*)&a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2)), (unsigned int)(int)*(int*)((char*)&a4 + 4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
             } else {
                 v_l168_13 = (int)(int)*(int*)(char*)(int)this;
-                v_l164_39 = (int)(int)*(int*)((char*)a4 + 4);
-                v_l160_12 = (int)(int)*(int*)(char*)a4;
+                v_l164_39 = (int)(int)*(int*)((char*)&a4 + 4);
+                v_l160_12 = (int)(int)*(int*)(char*)&a4;
                 v_l146 = (unsigned char)0;
                 v_l145_15 = (unsigned char)0;
                 v_l147_17 = (unsigned char)0;
@@ -100,5 +108,5 @@ int D_00453f20::FUN_00453f20(int a4)
         }
         *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 2));
     }
-    return (int)this;
+    return *this;
 }

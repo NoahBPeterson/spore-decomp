@@ -320,10 +320,31 @@ SummaryVec::SummaryVec(const SummaryVec& x) {
 }
 
 // @ 0x00f3dec0   eastl::fill_n<SummaryEntry*, unsigned, SummaryEntry>
-SummaryEntry* FillSummary(SummaryEntry* first, unsigned n, const SummaryEntry* value) {
-    for (; n > 0; --n, ++first)
-        *first = *value;
-    return first;
+char* FillSummary(char* dst, unsigned n, char* src)
+{
+    struct WidePrefix { wchar_t* begin; wchar_t* end; };
+    if (n > 0) {
+        char* s0 = src + 4;
+        char* d = dst + 0x18;
+        do {
+            --n;
+            char* s = src + 4;
+            *(int*)dst = *(int*)src;
+            *(CString*)(d - 0x14) = *(CString*)s0;
+            const WidePrefix& w1 = *(const WidePrefix*)(s + 0x14);
+            if ((const void*)&w1 != d)
+                ((WStrA*)d)->assign(w1.begin, w1.end);
+            *(int*)(d + 0x10) = *(int*)(s + 0x24);
+            *(int*)(d + 0x14) = *(int*)(s + 0x28);
+            const WidePrefix& w2 = *(const WidePrefix*)(s + 0x2c);
+            if ((const void*)&w2 != d + 0x18)
+                ((WStrA*)(d + 0x18))->assign(w2.begin, w2.end);
+            *(int*)(d + 0x28) = *(int*)(src + 0x40);
+            dst += 0x44;
+            d += 0x44;
+        } while (n > 0);
+    }
+    return dst;
 }
 
 // ---------------------------------------------------------------------------

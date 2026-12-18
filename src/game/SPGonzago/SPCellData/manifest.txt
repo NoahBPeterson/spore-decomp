@@ -5,7 +5,7 @@
 ../src/game/SPGonzago/SPCellData.cpp  ?CellDataShutdownForApp@SP@@YAXXZ  00e4cd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4cde0@@YAXXZ  00e4cde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4ce20@@YAXXZ  00e4ce20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4ce40@@YAXPAX@Z  00e4ce40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4ce60@@YAXPAX@Z  00e4ce40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4ce60@@YAXPAX@Z  00e4ce60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4ce80@cLightObj@@QAEPAXI@Z  00e4ce80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?PreloadAdvectMap@SP@@YAXH@Z  00e4ced0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -108,32 +108,41 @@ ProfileInsertResult* ProfileTable::DoInsertValue(ProfileInsertResult* result, co
 
 // Second hashtable (0x448-byte nodes, chain at +0x444, keyed on the first dword).
 struct BigNode { uint32_t key; char data[0x440]; BigNode* next; };
-struct BigIter { BigNode* node; BigNode** bucket; };
+struct BigIterBase {
+    BigNode*  node;
+    BigNode** bucket;
+    BigIterBase(BigNode* n, BigNode** b) : node(n), bucket(b) {}
+};
+struct BigIter : BigIterBase {
+    BigIter(BigNode* n, BigNode** b) : BigIterBase(n, b) {}
+    BigIter(BigNode** b) : BigIterBase(*b, b) {}
+    BigIter(const BigIter& x) : BigIterBase(x.node, x.bucket) {}
+};
+inline uint32_t HashKey(uint32_t v) { uint32_t r = v; return r; }
+inline bool EqualKey(const uint32_t& x, const uint32_t& y) { return x == y; }
 struct BigTable {
     uint32_t unk0;
     BigNode** mpBucketArray;   // +4
     uint32_t mnBucketCount;    // +8
-    BigIter* find(BigIter* result, const uint32_t* key);
+    __forceinline BigNode* DoFindNode(BigNode* pNode, const uint32_t& k) const
+    {
+        for (; pNode; pNode = pNode->next)
+            if (EqualKey(k, pNode->key))
+                return pNode;
+        return 0;
+    }
+    BigIter find(const uint32_t& key);
 };
 
 // @ 0x004e14e0
 // hashtable<ResourceKey,...>::find: returns the {node, bucket} iterator by hidden pointer.
-BigIter* BigTable::find(BigIter* result, const uint32_t* key)
+BigIter BigTable::find(const uint32_t& k)
 {
-    uint32_t n = *key % mnBucketCount;
-    BigNode* node = mpBucketArray[n];
-    for (; node != 0; node = node->next) {
-        if (*key == node->key)
-            break;
-    }
-    if (node != 0) {
-        result->node = node;
-        result->bucket = &mpBucketArray[n];
-    } else {
-        result->node = mpBucketArray[mnBucketCount];   // end(): the sentinel slot
-        result->bucket = &mpBucketArray[mnBucketCount];
-    }
-    return result;
+    uint32_t c = HashKey(k);
+    uint32_t n = (uint32_t)c % mnBucketCount;
+    BigNode* pNode = DoFindNode(mpBucketArray[n], k);
+    return pNode ? BigIter(pNode, mpBucketArray + n)
+                 : BigIter(mpBucketArray + mnBucketCount);
 }
 
 // @ 0x004e1780
@@ -163,24 +172,37 @@ struct ConstraintVector {
     void push_back(const Constraint* value);
 };
 
+namespace fm_4e18e0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct Range2 { uint32_t c, d; };
+struct IntVec { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
+    IntVec(const IntVec& x);      // 0x004e38d0
+};
+struct Constraint2 {
+    uint32_t a, b;
+    union { Range2 mRange; Range2 mBounds; };
+    IntVec list;
+};
+}  // namespace fm_4e18e0
+inline void* operator new(unsigned int, fm_4e18e0::Constraint2* p) { return p; }
+namespace fm_4e18e0 {
+struct Vec {
+    Constraint2* mpBegin; Constraint2* mpEnd; Constraint2* mpCapacity;
+    void DoInsertValue(Constraint2* position, const Constraint2& value);   // 0x004e39d0
+    void push_back(const Constraint2& value);
+};
 // @ 0x004e18e0
 // vector<FunctionalMatch::Constraint>::push_back.
-void ConstraintVector::push_back(const Constraint* value)
+void Vec::push_back(const Constraint2& value)
 {
-    if (mpEnd < mpCapacity) {
-        Constraint* p = mpEnd;
-        ++mpEnd;
-        if (p != 0) {
-            p->a = value->a;
-            p->b = value->b;
-            p->c = value->c;
-            p->d = value->d;
-            p->list.FUN_004e38d0(&value->list);
-        }
-    } else {
-        FUN_004e39d0(mpEnd, value);
+    if (mpEnd < mpCapacity)
+        new (mpEnd++) Constraint2(value);
+    else {
+        ScratchSlots<13>();
+        DoInsertValue(mpEnd, value);
     }
 }
+}  // namespace fm_4e18e0
 
 // rbtree/hashtable iterator helper.
 struct VariantHolder {

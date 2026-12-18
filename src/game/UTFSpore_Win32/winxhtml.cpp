@@ -59,7 +59,7 @@ extern const wchar_t* gValHidden;       // 0x01550158
 float g_kScrollbarSize = 20.0f;          // 0x013eecd8
 static const float g_kDefaultBorderWidth = 2.0f;     // 0x01470f1c
 
-void* GetUTFWinAllocator();                                                            // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);                 // 0x009512c0
 void* operator new(unsigned int size, int align, const char* name, void* alloc);       // 0x009512d0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete[](void* p);                                                       // 0x00f47380
@@ -768,7 +768,7 @@ void EA::UTFWinExtras::WinXHTML::CreateScrollbar(EA::UTFWinExtras::WinXHTML::tSc
 
     if (!slot.mScrollbar) {
         EA::UTFWinControls::IWinScrollbar* sb =
-            new (8, "UTFWin/WinXHTML/Scrollbar", GetUTFWinAllocator()) RetailWinScrollbar();
+            new (8, "UTFWin/WinXHTML/Scrollbar", GetDefaultAllocator_009512c0()) RetailWinScrollbar();
         EA::UTFWinControls::IWinScrollbar* old = slot.mScrollbar;
         if (sb != old) {
             if (sb)
@@ -786,7 +786,7 @@ void EA::UTFWinExtras::WinXHTML::CreateScrollbar(EA::UTFWinExtras::WinXHTML::tSc
     if (slot.mScrollbar) {
         if (!slot.mDrawable) {
             EA::UTFWin::IDrawable* d =
-                new (4, "UTFWin/WinXHTML/ScrollbarDrawable", GetUTFWinAllocator()) RetailScrollbarDrawable();
+                new (4, "UTFWin/WinXHTML/ScrollbarDrawable", GetDefaultAllocator_009512c0()) RetailScrollbarDrawable();
             slot.mScrollbar->SetDrawable(d);
         } else {
             EA::UTFWin::IDrawable* d = slot.mDrawable ? static_cast<EA::UTFWin::IDrawable*>(slot.mDrawable->AsInterface(ToIID(kIDrawableIID))) : 0;
@@ -986,10 +986,10 @@ EA::UTFWinExtras::WinXHTML::WinXHTML()
     AssignWinXHTMLRef(state->mScrollbars[0].mScrollbar, static_cast<EA::UTFWinControls::IWinScrollbar*>(0));
     state->mScrollbars[0].mEnabled = kScrollbarAsNeeded;
 
-    WindowIface* cw = new (4, "UTFWin/WinXHTML/ContentWindow", GetUTFWinAllocator()) RetailWindow();
+    WindowIface* cw = new (4, "UTFWin/WinXHTML/ContentWindow", GetDefaultAllocator_009512c0()) RetailWindow();
     AssignWinXHTMLRef(state->mContentWindow, cw);
 
-    RetailFrameDrawable* fd = new (4, "UTFWin/WinXHTML/FrameDrawable", GetUTFWinAllocator()) RetailFrameDrawable();
+    RetailFrameDrawable* fd = new (4, "UTFWin/WinXHTML/FrameDrawable", GetDefaultAllocator_009512c0()) RetailFrameDrawable();
     float w = g_kDefaultBorderWidth;
     fd->mFrameType = 5;
     fd->mBorderBottom = w;
@@ -999,12 +999,12 @@ EA::UTFWinExtras::WinXHTML::WinXHTML()
     fd->mFillColor = kFormFillColor;
     AssignWinXHTMLRef(state->mFormCtrlDrawable[1], static_cast<EA::UTFWin::IDrawable*>(fd));
 
-    EA::UTFWin::IDrawable* sd = new (4, "UTFWin/WinXHTML/StdDrawable", GetUTFWinAllocator()) RetailStdDrawable();
+    EA::UTFWin::IDrawable* sd = new (4, "UTFWin/WinXHTML/StdDrawable", GetDefaultAllocator_009512c0()) RetailStdDrawable();
     AssignWinXHTMLRef(state->mFormCtrlDrawable[0], sd);
     AssignWinXHTMLRef(state->mFormCtrlDrawable[2], sd);
     AssignWinXHTMLRef(state->mFormCtrlDrawable[3], sd);
 
-    EA::UTFWin::IDrawable* cb = new (4, "UTFWin/WinXHTML/ComboBoxDrawable", GetUTFWinAllocator()) RetailComboBoxDrawable();
+    EA::UTFWin::IDrawable* cb = new (4, "UTFWin/WinXHTML/ComboBoxDrawable", GetDefaultAllocator_009512c0()) RetailComboBoxDrawable();
     AssignWinXHTMLRef(state->mFormCtrlDrawable[4], cb);
 }
 
@@ -1433,7 +1433,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
 
         if (_wcsicmp(pType, gValButton) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (4, "UTFWin/WinXHTML/Button", GetUTFWinAllocator()) RetailWinButton();
+                new (4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()) RetailWinButton();
             pButton->SetButtonCaptionBorder(12.0f, 4.0f, 12.0f, 4.0f);
             pWindow = AsWindow(pButton->AsIWindow());
             if (pValue)
@@ -1442,7 +1442,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetFillColor(kFormFillColor);
         } else if (_wcsicmp(pType, gValText) == 0) {
             EA::UTFWinControls::IWinTextEdit* pEdit =
-                new (8, "UTFWin/WinXHTML/WinTextEdit", GetUTFWinAllocator()) RetailWinTextEdit();
+                new (8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0()) RetailWinTextEdit();
             pWindow = AsWindow(pEdit->AsIWindow());
             SetRectAll(textMargins, 4.0f);
             pEdit->SetBorders(textMargins);
@@ -1456,7 +1456,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetFillColor(kFormFillColor);
         } else if (_wcsicmp(pType, gValPassword) == 0) {
             EA::UTFWinControls::IWinTextEdit* pEdit =
-                new (8, "UTFWin/WinXHTML/WinTextEdit", GetUTFWinAllocator()) RetailWinTextEdit();
+                new (8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0()) RetailWinTextEdit();
             pWindow = AsWindow(pEdit->AsIWindow());
             SetRectAll(passwordMargins, 4.0f);
             pEdit->SetBorders(passwordMargins);
@@ -1471,7 +1471,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetFillColor(kFormFillColor);
         } else if (_wcsicmp(pType, gValCheckbox) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (4, "UTFWin/WinXHTML/Button", GetUTFWinAllocator()) RetailWinButton();
+                new (4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()) RetailWinButton();
             pButton->SetButtonType(kButtonTypeCheckBox);
             pWindow = AsWindow(pButton->AsIWindow());
             pWindow->SetFillColor(kFormFillColor);
@@ -1480,7 +1480,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
                 pButton->SetButtonStateFlag(4, true);
         } else if (_wcsicmp(pType, gValRadio) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (4, "UTFWin/WinXHTML/Button", GetUTFWinAllocator()) RetailWinButton();
+                new (4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()) RetailWinButton();
             pButton->SetButtonType(kButtonTypeRadio);
             pButton->SetButtonGroupID(EA::Hash::FNV1_String16(pName, 0x811c9dc5, 0));
             pWindow = AsWindow(pButton->AsIWindow());
@@ -1489,7 +1489,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetCommandId(kCommandRadio);
         } else if (_wcsicmp(pType, gValSubmit) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (4, "UTFWin/WinXHTML/Button", GetUTFWinAllocator()) RetailWinButton();
+                new (4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()) RetailWinButton();
             pButton->SetButtonCaptionBorder(12.0f, 4.0f, 12.0f, 4.0f);
             pWindow = AsWindow(pButton->AsIWindow());
             if (pValue)
@@ -1501,7 +1501,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetCommandId(kCommandSubmit);
         } else if (_wcsicmp(pType, gValReset) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (4, "UTFWin/WinXHTML/Button", GetUTFWinAllocator()) RetailWinButton();
+                new (4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()) RetailWinButton();
             pButton->SetButtonCaptionBorder(12.0f, 4.0f, 12.0f, 4.0f);
             pWindow = AsWindow(pButton->AsIWindow());
             if (pValue)
@@ -1513,11 +1513,11 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetCommandId(kCommandReset);
         } else if (_wcsicmp(pType, gValImage) == 0) {
             EA::UTFWinControls::IWinButton* pButton =
-                new (4, "UTFWin/WinXHTML/Button", GetUTFWinAllocator()) RetailWinButton();
+                new (4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()) RetailWinButton();
             pWindow = AsWindow(pButton->AsIWindow());
-            pWindow->SetFill(new (4, "UTFWin/WinXHTML/StdDrawable", GetUTFWinAllocator()) RetailStdDrawable());
+            pWindow->SetFill(new (4, "UTFWin/WinXHTML/StdDrawable", GetDefaultAllocator_009512c0()) RetailStdDrawable());
         } else if (_wcsicmp(pType, gValHidden) == 0) {
-            pWindow = new (4, "UTFWin/WinXHTML/Window", GetUTFWinAllocator()) RetailWindow();
+            pWindow = new (4, "UTFWin/WinXHTML/Window", GetDefaultAllocator_009512c0()) RetailWindow();
             pWindow->SetFlag(kWinFlagVisible, false);
             if (pValue)
                 pWindow->SetText(pValue);
@@ -1533,7 +1533,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
         const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue);
         const wchar_t* pDisabled = pFormControl->GetAttrValue(gAttrDisabled);
         EA::UTFWinControls::IWinButton* pButton =
-            new (4, "UTFWin/WinXHTML/Button", GetUTFWinAllocator()) RetailWinButton();
+            new (4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()) RetailWinButton();
         pButton->SetButtonCaptionBorder(12.0f, 4.0f, 12.0f, 4.0f);
         WindowIface* pWindow = AsWindow(pButton->AsIWindow());
         pWindow->SetFill(view->mFormCtrlDrawable[0]);
@@ -1564,7 +1564,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             nRows = MaxVal(1, nSize);
         }
         if (nRows > 1 || pMultiple) {
-            pGrid = new (8, "WinXHTML/WinGrid", GetUTFWinAllocator()) RetailWinGrid();
+            pGrid = new (8, "WinXHTML/WinGrid", GetDefaultAllocator_009512c0()) RetailWinGrid();
             pWindow = AsWindow(pGrid->AsIWindow());
             pGrid->ActLikeAListbox(1, pMultiple ? 0x7fffffff : 1, false);
             pGrid->SetGridFlag(1, false);
@@ -1588,7 +1588,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             if (view->mScrollbars[0].mDrawable)
                 pGrid->SetScrollBarDrawableHorizontal(view->mScrollbars[0].mDrawable);
         } else {
-            pCombo = new (4, "WinXHTML/ComboBox", GetUTFWinAllocator()) RetailWinComboBox();
+            pCombo = new (4, "WinXHTML/ComboBox", GetDefaultAllocator_009512c0()) RetailWinComboBox();
             pWindow = pCombo->AsIWindow();
             pWindow->SetFill(view->mFormCtrlDrawable[4]);
             if (view->mScrollbars[1].mDrawable)
@@ -1630,7 +1630,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
         const wchar_t* pDisabled = pFormControl->GetAttrValue(gAttrDisabled);
         const wchar_t* pReadonly = pFormControl->GetAttrValue(gAttrReadonly);
         EA::UTFWinControls::IWinTextEdit* pEdit =
-            new (8, "UTFWin/WinXHTML/WinTextEdit", GetUTFWinAllocator()) RetailWinTextEdit();
+            new (8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0()) RetailWinTextEdit();
         WindowIface* pWindow = AsWindow(pEdit->AsIWindow());
         SetRectAll(textareaMargins, 4.0f);
         pEdit->SetBorders(textareaMargins);

@@ -189,54 +189,69 @@ int Vec3Vec::Emplace(int param_2, int* param_3)
     return *param_1 + iVar2 * 0xc;
 }
 
+struct MatrixElem { float m[9]; MatrixElem(const MatrixElem& o); };   // copy constructor 0x0041cb40
+struct MatrixVector { MatrixElem* mpBegin; MatrixElem* mpEnd; MatrixElem* mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterMat { MatrixElem* mpCurrent; InsertIterMat() : mpCurrent(0) {} };
+struct InsertTagMat {};
+InsertIterMat InsertUninitCopy(const MatrixElem* first, const MatrixElem* last, MatrixElem* dest, InsertTagMat);   // 0x00733140
+void InsertUninitFillN(MatrixElem* dest, unsigned n, const MatrixElem* value, InsertTagMat);   // 0x00733230
+void InsertCopyBackward(MatrixElem* first, MatrixElem* last, MatrixElem* destEnd);   // 0x00b85090
+void InsertFill(MatrixElem* first, MatrixElem* last, const MatrixElem* value);   // 0x00b7f6a0
+MatrixElem* InsertUninitMove(MatrixElem* first, MatrixElem* last, MatrixElem* dest);   // 0x00733310
+static __forceinline MatrixElem* UninitCopyTail(MatrixElem* first, MatrixElem* last, MatrixElem* dest)
+{
+    InsertTagMat tag;
+    const InsertIterMat i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(MatrixElem* dest, unsigned n, const MatrixElem* value)
+{
+    InsertTagMat tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline MatrixElem* UninitMoveTail(MatrixElem* first, MatrixElem* last, MatrixElem* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertMatrices(MatrixVector* v, MatrixElem* position, unsigned n, const MatrixElem& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const MatrixElem temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            MatrixElem* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        MatrixElem* const pNewData = nNewSize ? (MatrixElem*)EAAlloc(nNewSize * sizeof(MatrixElem), "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        MatrixElem* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            EAFree(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x007346d0
 void Mat33Vec::FUN_007346d0(int pos, uint32_t n, int value)
 {
-    int* v = m;
-    uint32_t cap = (uint32_t)((v[2] - v[1]) / 0x24);
-    if (n <= cap)
-    {
-        if (n == 0) return;
-
-        Mat33 local;
-        ((Fn_vvp)FUN_0041cb40)(&local, (void*)value);
-        int end = v[1];
-        uint32_t tail = (uint32_t)(v[1] - pos) / 0x24;
-        if (n < tail)
-        {
-            int src = end - (int)n * 0x24;
-            FUN_00733140(&value, src, end, end, pos);
-            v[1] = v[1] + (int)n * 0x24;
-            FUN_00b85090(pos, src, end);
-            FUN_00b7f6a0(pos, pos + (int)n * 0x24, &local);
-            return;
-        }
-        FUN_00733230(end, (int)(n - tail), (int)&local, pos);
-        v[1] = v[1] + (int)(n - tail) * 0x24;
-        FUN_00733140(&pos, pos, end, v[1], pos);
-        v[1] = v[1] + (int)tail * 0x24;
-        FUN_00b7f6a0(pos, end, &local);
-        return;
-    }
-
-    int size = (v[1] - v[0]) / 0x24;
-    uint32_t cap2 = (uint32_t)size * 2;
-    if (size == 0) cap2 = 1;
-    uint32_t newcap = (uint32_t)size + n;
-    if (newcap < cap2) newcap = cap2;
-    int nbuf = 0;
-    if (newcap != 0)
-        nbuf = (int)EAAlloc((int)(newcap * 0x24), "Graphics", 0, 0,
-                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                            0xd1);
-    int iVar3 = (int)FUN_00733310(v[0], pos, nbuf);
-    FUN_00733230(iVar3, (int)n, value, pos);
-    int end2 = (int)FUN_00733310(value, v[1], iVar3 + (int)n * 0x24);
-    int old = v[0];
-    if (old != 0 && *(int*)(old - 4) != 0) EAFree((void*)old);
-    v[0] = nbuf;
-    v[1] = end2;
-    v[2] = nbuf + (int)newcap * 0x24;
+    InsertMatrices((MatrixVector*)this, (MatrixElem*)pos, n, *(const MatrixElem*)value);
 }
 
 // @ 0x007348a0

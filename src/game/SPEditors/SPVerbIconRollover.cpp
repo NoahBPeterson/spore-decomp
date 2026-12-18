@@ -203,6 +203,14 @@ struct IWindowText_s0060_53a0 {
 struct IBoundsMgr_s0060_53a0 {
   void SetHighlight(void* w, int a, int b);   // 0x0080d710
 };
+// The renderer's SetHighlight is defined in SPEngine/SPAccessor.cpp (0x0080d710)
+// as a C __stdcall function.  This member forwards to it so the thiscall shape
+// retail emits at the call site is preserved.
+extern "C" void __stdcall SetHighlight(void* a, int b, unsigned char c) throw(...);
+__declspec(noinline) void IBoundsMgr_s0060_53a0::SetHighlight(void* w, int a, int b)
+{
+  SetHighlight(w, a, (unsigned char)b);
+}
 extern "C" IWindowText_s0060_53a0* __cdecl FUN_005994b0(IWindow_s0060_4890* w) throw(...);   // 0x005994b0
 extern "C" IBoundsMgr_s0060_53a0* __cdecl Canvas_0067cad0() throw(...);                          // 0x0067cad0
 extern "C" const float g_f1486110;   // 0x01486110

@@ -65,14 +65,9 @@ struct Timer { char pad[0x10]; long long last; float freq; int Elapsed(); };
 
 // ---- items of slice s00f47680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  FUN_006b4f30() throw(...);
-void* FUN_0067cc10(int);
-void* FUN_0067cc00(int);
-void* FUN_0067cc60(int);
-void* FUN_0067cb90(int);
 extern "C" void* FUN_0067cb60() throw(...);
 extern "C" void* FUN_0067e0c0(int) throw(...);
 void RegList_Release();  // 0x00692f20
-void* FUN_009200a0(int);
 void ShutdownAlloc();  // 0x00808780
 void* g_sAppProperties;
 void* g_15fd928;
@@ -156,6 +151,7 @@ struct CommandLine {
     WString_s00f4_7ed0* GetArg(int index);                                            // 0x0092b1b0
     uint32_t pad[0x38 / 4];
 };
+extern "C" int __fastcall FUN_0092b1b0(char* self, int edx_unused, int a4);          // 0x0092b1b0
 int EAMain(CommandLine* cmdLine) throw();
 void __cdecl operator delete[](void* p);                            // 0x00f47380
 void* operator new[](unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -524,6 +520,7 @@ void Fn685540();                                                    // 0x0068554
 extern "C" void __cdecl IteratePackages(void* mgr) throw(...);                            // 0x006875b0
 extern "C" IAudioSystem* __cdecl AudioSystem_Create(CommandLine* cmd) throw(...);          // 0x00a45f30
 namespace SP { ITerrainSystem* CreateTerrainSystem() throw(...); }                              // 0x00fc1e10
+extern "C" void* FUN_00fc1e10() throw(...);                                                   // 0x00fc1e10
 extern "C" IGonzago* FUN_00b5e020() throw(...);                                          // 0x00b5e020
 extern "C" IGonzago** FUN_00b3d220() throw(...);                                      // 0x00b3d220
 IAppObj* App();                                                     // 0x0067dd10
@@ -531,6 +528,7 @@ ICanvas* Canvas();                                                  // 0x0067dcf
 IMessageServer* MessageServer_s00f4_7ed0();                                    // 0x0067dcc0
 void __cdecl SetAudioGlobal(IAudioSystem* a);                       // 0x0067cc00
 namespace SP { IMovie* CreateMovieSystem() throw(...); }                                             // 0x00fd8140
+extern "C" void* FUN_00fd8140() throw(...);                                                       // 0x00fd8140
 void __cdecl SetMovieGlobal(IMovie* a);                               // 0x0067cc10
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                               // 0x009512c0
 extern "C" void __cdecl FUN_0067cc60(cProfilerStub* p) throw(...);                   // 0x0067cc60
@@ -728,7 +726,7 @@ bool cSporeApp::Shutdown()
         }
     }
     if (mMovieSystem) {
-        FUN_0067cc10(0);
+        SetMovieGlobal(0);
         VC0(mMovieSystem, 0x8);
         if (mMovieSystem) {
             (*(void (__thiscall**)(void*, int))(*(char**)mMovieSystem + 0x0))(mMovieSystem, 1);
@@ -750,7 +748,7 @@ bool cSporeApp::Shutdown()
             mAudioSystem = 0;
             VC0(a, 0x14);
         }
-        FUN_0067cc00(0);
+        SetAudioGlobal(0);
     }
     void* test = g_15fd928;
     if (test) {
@@ -774,7 +772,7 @@ bool cSporeApp::Shutdown()
     if (mFactoryRegistry) {
         RegList_Release();
         FUN_009200a0(0);
-        FUN_0067cb90(0);
+        SetFactoryRegistry2(0);
         if (mFactoryRegistry) {
             void* a = mFactoryRegistry;
             (*(void (__thiscall**)(void*, int))(*(char**)a + 0x0))(a, 1);
@@ -1091,7 +1089,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     mEditorSystem = new("Editor", 0, 0, 0, 0) cEditorSystem();
     if (!mEditorSystem.mpObject->Init10(cmdLine))
         return false;
-    mTerrainSystem = SP::CreateTerrainSystem();
+    mTerrainSystem = (ITerrainSystem*)FUN_00fc1e10();
     if (!mTerrainSystem.mpObject->Init0c(cmdLine))
         return false;
     mAppSystem.mpObject->Init18(cmdLine);
@@ -1146,7 +1144,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
             audio->Release();
         }
     }
-    mMovieSystem = SP::CreateMovieSystem();
+    mMovieSystem = (IMovie*)FUN_00fd8140();
     if (mMovieSystem) {
         mMovieSystem->Fn04();
         SetMovieGlobal(mMovieSystem);
@@ -1238,7 +1236,8 @@ int EAMain(CommandLine* cmdLine) throw()
     ((ExceptionHandler_s0091_e650*)&handler)->SetBuildDescription("Spore");
     wchar_t reportDirectory[0x104];
     EA::IO::FilePath exePath;
-    ((EA::IO::FilePath_s0093_0180*)&exePath)->SetPath(cmdLine->GetArg(0)->mpBegin);
+    typedef WString_s00f4_7ed0* (__thiscall* GetArgFn)(CommandLine*, int);
+    ((EA::IO::FilePath_s0093_0180*)&exePath)->SetPath(((GetArgFn)FUN_0092b1b0)(cmdLine, 0)->mpBegin);
     ((EA::IO::FilePath_s0093_0180*)&exePath)->GetDriveAndDirectory(reportDirectory, 0x104);
     handler.SetReportDirectory(reportDirectory);
     ((Holder*)&handler)->Set(2, -1);

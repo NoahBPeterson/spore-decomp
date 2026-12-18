@@ -10,6 +10,7 @@ extern "C" char g_1494378[];
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameNounManagerHelpers.h"
 class tU32Tree;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
@@ -47,9 +48,8 @@ extern uint32_t g_3f10658;      // 0x03f10658
 
 // ---- items of slice s00fe68a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uintptr_t;
-void*  __cdecl FUN_01021300(void);                               // 0x01021300
-void*  __cdecl FUN_01021230(void);                               // 0x01021230
-void   __cdecl FUN_00fe3b90(void* a);                            // 0x00fe3b90
+class tBadgeVec;  // defined in SPGonzago/_at_00fe0000.cpp
+bool   __cdecl FUN_00fe3b90(tBadgeVec* pBadges);                  // 0x00fe3b90
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
     void* f_004df550();                  // 0x004df550
@@ -181,7 +181,7 @@ void cCachedEventData::RebuildInactivePlayersCache()
     s->mSizeByte = 0;
     s->mField14 = 0;
 
-    void* cur = FUN_01021300();
+    void* cur = SP::GetPlayerEmpire();
     void* sm  = SP::StarManager();
     void* all = ((tStarManager_s00ba_6430*)sm)->GetBadgeTree();
 
@@ -225,7 +225,7 @@ void cCachedEventData::RebuildNearbyEmpireStarsCache()
         s->mField14 = 0;
     }
 
-    void* empire = FUN_01021230();
+    void* empire = (void*)SP::GetActiveStarID();
     if (empire == 0)
         return;
 
@@ -270,7 +270,7 @@ void cCachedEventData::RebuildAllyColonyPlanetCache()
     Vec* v = &mPlayerAllyColonyPlanets;
     ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
 
-    void* empire = FUN_01021300();
+    void* empire = SP::GetPlayerEmpire();
     if (empire == 0)
         return;
 
@@ -290,7 +290,7 @@ void cCachedEventData::RebuildAllyColonyPlanetCache()
 // @ 0x00fe6e40
 void cCachedEventData::RebuildPlayerColonyPlanetCache()
 {
-    void* empire = FUN_01021300();
+    void* empire = SP::GetPlayerEmpire();
     if (empire == 0)
         return;
 
@@ -360,7 +360,7 @@ bool cCachedEventData::HandleMessage(unsigned int msg, void* arg)
     case 0x043f2586u: {
         Vec* v = &mHomeworldStarsList;
         ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
-        FUN_00fe3b90(&mHomeworldStarsList);
+        FUN_00fe3b90((tBadgeVec*)&mHomeworldStarsList);
         return true;
     }
     case 0x043f2583u:
@@ -435,7 +435,7 @@ void cCachedEventData::Flush()
 // @ 0x00fe7100
 void cCachedEventData::Prime()
 {
-    FUN_00fe3b90(&mHomeworldStarsList);
+    FUN_00fe3b90((tBadgeVec*)&mHomeworldStarsList);
     RebuildPlayerColonyPlanetCache();
     RebuildAllyColonyPlanetCache();
 

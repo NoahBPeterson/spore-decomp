@@ -32,9 +32,9 @@ Vector3 operator-(const Vec3Data& a, const Vec3Data& b);    // 0x0041DB10
 Vector3 operator+(const Vec3Data& a, const Vec3Data& b);    // 0x0041DC10
 Vector3 operator*(const Vec3Data& a, const float& s);      // 0x0041DCA0
 Vector3 operator*(const float& s, const Vec3Data& a);      // 0x0041DE40
-Vec3Data& operator*=(Vec3Data& a, const float& s);          // 0x0041DBA0
+extern "C" Vector3* ScaleInPlace(Vector3* v, const float* s) throw(...);  // 0x0041DBA0
 Vec3Data& operator+=(Vec3Data& a, const Vec3Data& b);        // 0x0041DDB0
-Vector3 operator*(const Vec3Data& v, const Matrix3& m);    // 0x0041DAF0 (calls 0x00423160)
+extern "C" int __cdecl Unchecked_idl0(int a, int b, int c) throw(...);    // 0x0041DAF0 (calls 0x00423160)
 inline float Abs(float v) { return (float)fabs(v); }
 struct BoundingBox {
     Vec3Data min;
@@ -58,7 +58,7 @@ struct Transform {
     bool IsRotated() const { return (mFlags & 2) != 0; }
 };
 struct Matrix3Raw { float f[9]; };
-Vector3 operator*(const Vec3Data& v, const Matrix3Raw& m);   // 0x0041DAF0
+// 0x0041DAF0 is Unchecked_idl0 (declared above), spelled identically in SPBlobShadow.cpp.
 void Matrix3_Abs(const Matrix3& in, Matrix3Raw& out);       // 0x0040A0F0 (same function, raw destination)
 void Matrix3_Abs(const Matrix3& in, Matrix3& out);          // 0x0040A0F0
 // ---- items of slice s004098a0 end
@@ -88,17 +88,23 @@ void BoundingBox::TransformBy(const Transform& t)
         float half = t.GetScale() * DAT_01471064;
         Matrix3Raw absRot;
         Matrix3_Abs(t.mRot, absRot);
-        extent *= half;
-        extent = extent * absRot;
-        sum *= half;
-        sum = sum * t.mRot;
+        ScaleInPlace(&extent, &half);
+        Vector3 scaledExtent;
+        Unchecked_idl0((int)&scaledExtent, (int)&extent, (int)&absRot);
+        extent = scaledExtent;
+        ScaleInPlace(&sum, &half);
+        Vector3 scaledSum;
+        Unchecked_idl0((int)&scaledSum, (int)&sum, (int)&t.mRot);
+        sum = scaledSum;
         sum += t.mPos;
         min = sum - extent;
         max = sum + extent;
     } else {
-        min *= t.GetScale();
+        float scale = t.GetScale();
+        ScaleInPlace((Vector3*)&min, &scale);
         min += t.mPos;
-        max *= t.GetScale();
+        scale = t.GetScale();
+        ScaleInPlace((Vector3*)&max, &scale);
         max += t.mPos;
     }
 }

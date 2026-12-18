@@ -635,9 +635,7 @@ class cSPSwatchPlanner : public cSPPaletteItemUI_s005f_07e0, public EA::Messagin
 // s005f07e0's preamble items, dropped by merge_preamble when the re-applied block moved behind s005f16d0's section:
 // the helper and the array getter its bodies call were declared there.
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
-namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005f_07e0* window, const Key_s005f_07e0* key, int index);  // 0x00807bb0
-}
+extern "C" unsigned char SetWindowImage_00807bb0(::UIWindowInterface* window, const EA::ResourceMan::Key* key, int index) throw(...);  // 0x00807bb0
 namespace SP {
 bool GetPropertyAsKeyArray(cPropertyList_s005f_07e0* list, uint32_t id, int& count, const Key_s005f_07e0*& keys);  // 0x006a0ae0
 }
@@ -916,9 +914,6 @@ namespace SW {
 extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w) throw(...);                              // 0x00806bf0
 }
 namespace SW {
-void SetWindowImage(IWindow* w, const Key* key, int flag);           // 0x00807bb0
-}
-namespace SW {
 }
 namespace SW {
 }
@@ -971,7 +966,6 @@ class cSPSwatchPlannerReal : public cSPPaletteItemUI, public IHandler {
   IWindow* FindActiveButton();  // 0x005f14a0
   void SetImage(const Key* key);   // 0x005f1500
   void SetModelHelper();
-  void FUN_005f10b0();
   void SetModel(cPropertyList*& out);
   ARC<cSPUILayout> mLayout;     // +0x24
   ARC<cSPPaletteSwatch> mSwatch;  // +0x28
@@ -1206,14 +1200,14 @@ void cSPSwatchPlanner::SetImage(const Key_s005f_07e0& key)
     const Key_s005f_07e0* keys;
     if (GetPropertyAsKeyArray(mPropList, 0x983c9f8f, count, keys)) {
       for (int i = 0; i < count; i++)
-        SPUIHelpers::SetWindowImage(defaultWindow, &keys[i], i);
+        SetWindowImage_00807bb0((::UIWindowInterface*)defaultWindow, (const EA::ResourceMan::Key*)&keys[i], i);
     }
     if (imageWindow)
       imageWindow->SetFlag(1, false);
     if (defaultWindow)
       defaultWindow->SetFlag(1, true);
   } else {
-    SPUIHelpers::SetWindowImage(imageWindow, &key, -1);
+    SetWindowImage_00807bb0((::UIWindowInterface*)imageWindow, (const EA::ResourceMan::Key*)&key, -1);
     if (imageWindow)
       imageWindow->SetFlag(1, true);
     if (defaultWindow)
@@ -1356,17 +1350,17 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     if (mModelChosen) {
       if (mPropList->HasProperty(0x643d3e1)) propId = 0x643d3e1;
     }
-    if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, propId, (EA::ResourceMan::Key*)&k)) SetWindowImage(imageWin, &k, 0);
+    if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, propId, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)imageWin, (const EA::ResourceMan::Key*)&k, 0);
     const bool chosen = mModelChosen;
     IWindow* const lockWin = mLayout->FindWindowByID(0x641a080, true);
     IWindow* const costWin = mLayout->FindWindowByID(0x642bea8, true);
     if (lockWin) {
       lockWin->SetFlag(1, !chosen);
-      if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x133c3cab, (EA::ResourceMan::Key*)&k)) SetWindowImage(lockWin, &k, 0);
+      if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x133c3cab, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)lockWin, (const EA::ResourceMan::Key*)&k, 0);
     }
     if (costWin) {
       costWin->SetFlag(1, chosen);
-      if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x133c3cac, (EA::ResourceMan::Key*)&k)) SetWindowImage(costWin, &k, 0);
+      if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x133c3cac, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)costWin, (const EA::ResourceMan::Key*)&k, 0);
     }
     SP::GetPropertyAsKeyInstance(mPropList.mpObject, 0x5338876f, &mModelType);
     EA::Variant const* prop;
@@ -1464,7 +1458,7 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
       kindWin->SetFlag(1, v);
     }
   }
-  FUN_005f10b0();
+  ((SP::cSPSwatchPlanner*)this)->UpdateCost();
   MessageServer()->AddHandler(this, 0x4a344e9);
   MessageServer()->AddHandler(this, 0x3150c27);
   mReadyForMessages = true;

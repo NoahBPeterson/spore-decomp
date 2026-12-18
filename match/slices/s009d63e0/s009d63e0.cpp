@@ -303,18 +303,17 @@ SA** __cdecl FUN_009d6ca0(SA** f1, SA** l1, SA** f2, SA** l2, SA** out)
 //              returns the cut pointer.
 // =============================================================================================
 // @ 0x009d6d30
-SA* __cdecl FUN_009d6d30(SA* first, SA* last, SA pivot)
+SA* __cdecl FUN_009d6d30(SA* first, SA* last, SA pivot, LessFac cmp)
 {
-    for (;;) {
-        while (FacLess(*first, pivot))
+    for (;; ++first) {
+        while (cmp(*first, pivot))
             ++first;
-        do {
+        --last;
+        while (cmp(pivot, *last))
             --last;
-        } while (FacLess(*last, pivot));
         if (first >= last)
             return first;
         swp(*first, *last);
-        ++first;
     }
 }
 
@@ -419,7 +418,7 @@ void __cdecl FUN_009d7480(SA* first, SA* last, int depth, LessFac cmp)
     while ((int)(last - first) > 0x1c && depth > 0) {
         SA* mid = first + (last - first) / 2;
         SA* med = FUN_009ceb50(first, mid, last - 1, cmp, cmp);
-        SA* cut = FUN_009d6d30(first, last, *med);
+        SA* cut = FUN_009d6d30(first, last, *med, cmp);
         --depth;
         FUN_009d7480(cut, last, depth, cmp);
         last = cut;

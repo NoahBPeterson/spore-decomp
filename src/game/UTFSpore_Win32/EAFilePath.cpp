@@ -79,8 +79,6 @@ public:
     uint32 GetFileName(wchar_t* buffer, uint32 maxLen);  // 0x00930cb0 (EA::IO::FilePath::GetFileName)
     uint32 GetDriveAndDirectory(wchar_t* buffer, uint32 maxLen);  // 0x00930d20 (EA::IO::FilePath::GetDriveAndDirectory)
     void ReplacePathComponent(int param_2, int param_3, const wchar_t* src, bool flag);  // 0x00930fc0 (EA::IO::FilePath::ReplacePathComponent)
-    void FUN_00931100(const wchar_t* src, bool flag);
-    bool FUN_00930da0(const wchar_t* path);
     wchar_t* SetPath(const wchar_t* src);
 };
 }
@@ -119,7 +117,7 @@ struct FixedPathString {
     }
 };
 bool operator==(const FixedPathString& s, const wchar_t* p);   // 0x006ab760
-wchar_t* PathSearch(wchar_t* first, wchar_t* last, const wchar_t* first2, const wchar_t* last2);  // 0x00930ba0
+extern "C" const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast) throw(...);  // 0x00930ba0
 static inline unsigned CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
     while (*p)
@@ -127,6 +125,21 @@ static inline unsigned CharStrlen(const wchar_t* s) {
     return (unsigned)(p - s);
 }
 // ---- items of slice s00931460 end
+
+// Stand-in classes shared with the callers (SPAppConfigManager.cpp declares PathObj,
+// SPThumbnailImportExport.cpp declares PathBuf).  The member names, classes and signatures
+// must agree across the translation units so the decorated names match.
+struct PathObj {                                   // @ 0x00930f60, 0x00930bf0
+    wchar_t mPath[520];
+    const wchar_t* GetFirst();                     // @ 0x00930bf0
+};
+struct PathBuf {                                   // @ 0x0092fcc0
+    wchar_t mPath[520];
+    bool AssignWImpl(const wchar_t* path);         // @ 0x00930da0
+    void AssignW(const wchar_t* path);             // caller spelling (SPThumbnailImportExport.cpp)
+    void SetNameImpl(const wchar_t* src, bool flag);  // @ 0x00931100
+    void SetName(const wchar_t* src, int flag);    // caller spelling (SPThumbnailImportExport.cpp)
+};
 
 static inline bool IsSepChar(int c) { return c == '\\' || c == '/' || c == ':'; }
 
@@ -787,16 +800,14 @@ extern "C" const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last
 }}  // namespace EA::IO
 
 // @ 0x00930bf0
-namespace EA { namespace IO {
-const wchar_t* __fastcall FUN_00930bf0(const wchar_t* path)
+const wchar_t* PathObj::GetFirst()
 {
     const wchar_t* a;
     const wchar_t* b;
     const wchar_t* c;
-    SplitPathPtrs(path, &a, &b, &c);
+    EA::IO::SplitPathPtrs((const wchar_t*)this, &a, &b, &c);
     return b;
 }
-}}  // namespace EA::IO
 
 // @ 0x00930c10
 namespace EA { namespace IO {
@@ -869,14 +880,17 @@ uint32 FilePath_s0093_0180::GetDriveAndDirectory(wchar_t* buffer, uint32 maxLen)
 }}  // namespace EA::IO
 
 // @ 0x00930da0
-namespace EA { namespace IO {
-bool FilePath_s0093_0180::FUN_00930da0(const wchar_t* path)
+bool PathBuf::AssignWImpl(const wchar_t* path)
 {
     uint32 local_4 = 0;
-    FUN_009309b0(mPath, path, (const wchar_t*)&local_4, 4);
+    EA::IO::FUN_009309b0(mPath, path, (const wchar_t*)&local_4, 4);
     return true;
 }
-}}  // namespace EA::IO
+
+void PathBuf::AssignW(const wchar_t* path)
+{
+    AssignWImpl(path);
+}
 
 // @ 0x00930dd0
 namespace EA { namespace IO {
@@ -963,12 +977,15 @@ void FilePath_s0093_0180::ReplacePathComponent(int param_2, int param_3, const w
 }}  // namespace EA::IO
 
 // @ 0x00931100
-namespace EA { namespace IO {
-void FilePath_s0093_0180::FUN_00931100(const wchar_t* src, bool flag)
+void PathBuf::SetNameImpl(const wchar_t* src, bool flag)
 {
-    ReplacePathComponent(2, 4, src, flag);
+    ((EA::IO::FilePath_s0093_0180*)this)->ReplacePathComponent(2, 4, src, flag);
 }
-}}  // namespace EA::IO
+
+void PathBuf::SetName(const wchar_t* src, int flag)
+{
+    SetNameImpl(src, flag != 0);
+}
 
 // @ 0x00931250
 namespace EA { namespace IO {
@@ -1040,7 +1057,7 @@ bool __cdecl CheckPathName(const wchar_t* name, int mode)
     }
     wchar_t* b = s1.mpBegin;
     wchar_t* e = s1.mpEnd;
-    wchar_t* hit = PathSearch(b, e, kReservedSubstring, kReservedSubstring + CharStrlen(kReservedSubstring));
+    const wchar_t* hit = FUN_00930ba0(b, e, kReservedSubstring, kReservedSubstring + CharStrlen(kReservedSubstring));
     if (hit != e && (hit - b) != -1) {
         s1.DeallocateSelf();
         return true;

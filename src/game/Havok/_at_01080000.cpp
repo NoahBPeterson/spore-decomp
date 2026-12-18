@@ -493,7 +493,7 @@ struct __declspec(align(16)) hk1dLinearBilateralConstraintInfo {   // hkVector4 
     uint32_t m_constrainedDofW[4];
 };
 struct hkConstraintQueryIn; struct hkConstraintQueryOut;
-void hk1dLinearBilateralConstraintBuildJacobian(const hk1dLinearBilateralConstraintInfo* info,
+extern "C" void FUN_010aa890(const hk1dLinearBilateralConstraintInfo* info,
                                                 const hkConstraintQueryIn* in, hkConstraintQueryOut* out); // 0x010aa890
 struct hkGenericConstraintParameters {
     uint32_t m_vec[4 * 2];           // +0x00: pivotA, pivotB (two hkVector4); further hkVector4 entries follow
@@ -1675,13 +1675,13 @@ void __stdcall hkGenericConstraint_buildLinearBasisWorld(int, int, int, hkGeneri
     dofW[2] = 0.0f;
     dofW[1] = 0.0f;
     dofW[0] = 1.0f;
-    hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
+    FUN_010aa890(&info, in, out);
     dofW[0] = 0.0f;
     dofW[1] = 1.0f;
-    hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
+    FUN_010aa890(&info, in, out);
     dofW[1] = 0.0f;
     dofW[2] = 1.0f;
-    hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
+    FUN_010aa890(&info, in, out);
     p->m_numJacobians = p->m_numJacobians + 3;
 }
 
@@ -1698,7 +1698,7 @@ void __stdcall hkGenericConstraint_buildLinearDof(int** commands, int, int, hkGe
     info.m_pivotA[2] = p->m_vec[2]; info.m_pivotA[3] = p->m_vec[3];
     info.m_pivotB[0] = p->m_vec[4]; info.m_pivotB[1] = p->m_vec[5];
     info.m_pivotB[2] = p->m_vec[6]; info.m_pivotB[3] = p->m_vec[7];
-    hk1dLinearBilateralConstraintBuildJacobian(&info, in, out);
+    FUN_010aa890(&info, in, out);
     p->m_numJacobians = p->m_numJacobians + 1;
 }
 

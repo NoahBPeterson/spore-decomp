@@ -1,5 +1,5 @@
 # va diff reason
-007f1820 65 cArithmeticaFactory::WriteResource - register allocation (size kept in edi, writer in esi) differs
+007f1820 65 regalloc: 2026-12-17 (this source is the proven-equivalent version in pull request 1621): 6 diff lines, 81 vs 79 bytes. ProgStub::CompileToByteCode returns an ArithmeticaByteCode struct by value (hidden pointer, same ABI) and the size goes through inline ArithmeticaWriteInt32(writer, int). Left: retail loads the size straight into edi and stores from edi; ours loads eax and copies. Tried by-value, const-ref and explicit-copy helpers and three assignment orders.
 007f1bf0 412 inline: ArithCodeVec::insert (fill insert): complete; element copies are loops where retail calls 0x007f1890/0x00c7ea30/0x00edba80/0x00898580/0x0088f820
 007f20d0 247 other: cArithmeticaProgram::LookupRun: complete; retail's frame has an exception handler for the two temporary vectors, ours has none
 007f2340 293 VarMap::GetTokenIndex - token interning/lookup; reconstruction matches the semantics (always-run memcpy + grow/shrink) but the original inlines the eastl string/vector paths, so instruction selection differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

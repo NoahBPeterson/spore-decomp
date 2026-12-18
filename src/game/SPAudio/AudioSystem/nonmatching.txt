@@ -5,7 +5,7 @@
 00a20eb0 248 emitter ordering predicate Less2: complete; tail-block placement and flag-bool materialization differ
 00a212b0 77 complete; eastl list splice (relink nodes); fixed wrong receiver (param_1 not node) and field +0x14, cdecl->__stdcall; equiv PASS (262 valid, 95.2% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00a21310 86 complete; eastl list erase; fixed bogus 3rd param 'target' -> a1, cdecl->__stdcall; equiv PASS (226 valid, 91.7% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00a21cb0 59 complete; eastl list insert helper; fixed cdecl->__stdcall (ret 0xc) and return a1; equiv PASS (315 valid, 93.1% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+00a21cb0 59 regalloc: A typed link and a read barrier after storing prev recover the reload, but the helper is 64 vs 68 bytes. The proof refuted the return state for that version. Earlier: complete; eastl list insert helper; fixed cdecl->__stdcall (ret 0xc) and return a1; equiv PASS (315 valid, 93.1% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00a228d0 65 worker thread loop: complete; esi/edi register swap and one vtable load hoist differ
 00a233b0 316 System::MuteAll: complete behaviour; constant materialisation (x87 fldz/fstp vs SSE), thiscall helper shape and frame differ (383 vs 440 bytes) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a243e0 78 RBTree::AllocNode2: complete implementation; MSVC SEH frame / catch-scope omitted (104 vs 153 bytes), body identical flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

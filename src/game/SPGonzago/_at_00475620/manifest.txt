@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00475620.cpp  ?FUN_00475620@Forwarder@@QAEXII@Z  00475620  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00475620.cpp  ?assign@BoneVec@cBonePaletteObj@@QAEXPAI0@Z  00475620  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

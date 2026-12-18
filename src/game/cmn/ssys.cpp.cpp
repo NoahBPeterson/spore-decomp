@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cSPPaletteItem.h"
 struct VoiceList {  // defined in cmn/system.cpp.cpp
     void* getOrCreate();  // 0x0112ce00
 };
@@ -24,10 +25,11 @@ extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e72
 extern "C" int   __cdecl FUN_011390a0(void) throw(...);               // 0x011390a0
 extern "C" int   __cdecl FUN_01138cf0(void) throw(...);               // 0x01138cf0
 extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
+struct Node;  // defined in cmn/system.cpp.cpp
 class NodeList
 {
 public:
-	int  FUN_0112cd60(int);          // 0x0112cd60  (NodeList::insert)
+	Node* insert(Node*);             // 0x0112cd60
 };
 class SndSysObj
 {
@@ -35,7 +37,6 @@ public:
 	void Lock(void);                 // 0x0112c600
 	void Unlock(void);               // 0x0112c620
 	bool FUN_0112c640(int);          // 0x0112c640
-	int  FUN_00ff35d0(void);         // 0x00ff35d0
 	void FUN_0112ccc0(int, void*);   // 0x0112ccc0  __thiscall, ret 8
 };
 class Voice
@@ -85,11 +86,11 @@ int __cdecl Snd9_System_Init(int param_1)
 	SNDSYSI_init();
 	sys->Lock();
 	NodeList* list = ((NodeList*)((VoiceList*)sys)->getOrCreate());
-	int u2 = list->FUN_0112cd60(FUN_011390a0());
-	int u4 = list->FUN_0112cd60(FUN_01138cf0());
+	int u2 = (int)list->insert((Node*)FUN_011390a0());
+	int u4 = (int)list->insert((Node*)FUN_01138cf0());
 
 	if (param_1 == 0)
-		param_1 = sys->FUN_00ff35d0();
+		param_1 = ((SP::cSPPaletteItem*)sys)->GetItemType();
 
 	int local0;
 	int** out;

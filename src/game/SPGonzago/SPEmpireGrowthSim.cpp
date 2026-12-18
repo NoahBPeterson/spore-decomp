@@ -239,10 +239,11 @@ void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
 void* CreateParser();                              // 0x008408d0
 extern "C" void* FUN_006abeb0(uint32_t size) throw(...);         // 0x006abeb0
 void PlayoutBehavior(BehaviorRule* rule, const char* text);              // 0x00fe8b90
-struct StarQuery {
-    void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
+struct cSpaceLocation_s00c8_b360 {
+    void GetPosition();                            // 0x00c8b360
 };
-StarQuery* __cdecl FUN_01021230();                 // 0x01021230
+typedef void* (__thiscall cSpaceLocation_s00c8_b360::*GetPositionPtr)();  // 0x00c8b360
+namespace SP { unsigned int __cdecl GetActiveStarID(); }  // 0x01021230
 extern float g_13eb1bc;                            // 0x013eb1bc
 extern const float g_14853bc = 30.0f;                      // 0x014853bc
 struct IMessageServer {
@@ -292,7 +293,7 @@ struct CmdBaseDtor { };                                  // 0x83c750
 
 // ---- items of slice s00fe8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int gTypeTable_15b46d0[];                         // 0x15b46d0
-extern "C" void* __stdcall StarManagerTake(void* cities);        // 0x00b3d2a0
+namespace SP { cStarManager* __cdecl StarManager(); }             // 0x00b3d2a0
 typedef unsigned int   u32;
 struct RefObj { virtual void AddRef(); virtual void Release(); };
 struct StarRecord : RefObj {
@@ -321,8 +322,13 @@ struct StarMgr {
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
-    bool  __thiscall Rel2(int a, int b);         // 0xd01fb0
 };
+extern "C" void __stdcall FUN_00d01fb0(int a, int b, int c, int d);  // 0xd01fb0
+typedef bool (__thiscall *Rel2Fn)(void* self, int a, int b);         // 0xd01fb0
+extern "C" void __stdcall FUN_00d01fb0(int a, int b, int c, int d)  // 0xd01fb0
+{
+    (void)a; (void)b; (void)c; (void)d;
+}
 RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
     bool __thiscall Check();                     // 0xc77410
@@ -550,7 +556,8 @@ void __cdecl FUN_00fe8c50(void* self, int extra, int scale)
     for (unsigned i = 0; i < (unsigned)n; i++) {
         CivData* item = (CivData*)((void**)stars->mBegin)[i];
         void* cities = item->GetCities((float)scale, (void*)extra);
-        StarMgr2* mgr = (StarMgr2*)StarManagerTake(cities);
+        typedef void* (__stdcall *StarManagerTakeFn)(void*);
+        StarMgr2* mgr = (StarMgr2*)((StarManagerTakeFn)SP::StarManager)(cities);
         mgr->FUN_00bb1200();
     }
 }
@@ -622,7 +629,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
             acc[0] += 0.5f;
         } else if (((RelBook*)RelationshipManager())->A1f20(emp, ((int)((SP::cGameNounManager*)r)->GetAvatar()))) {
             acc[1] += 0.5f;
-        } else if (RelationshipManager()->Rel2(emp, ((int)((SP::cGameNounManager*)r)->GetAvatar()))) {
+        } else if (((Rel2Fn)(void*)FUN_00d01fb0)(RelationshipManager(), emp, ((int)((SP::cGameNounManager*)r)->GetAvatar()))) {
             acc[3] += 0.5f;
         } else {
             acc[2] += 0.5f;
@@ -642,7 +649,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         f[5] = 0.0f;
         f[7] = 0.0f;
     } else {
-        f[4] = RelationshipManager()->Rel2(emp, owner) ? 1.0f : 0.0f;
+        f[4] = ((Rel2Fn)(void*)FUN_00d01fb0)(RelationshipManager(), emp, owner) ? 1.0f : 0.0f;
         f[5] = ((RelBook*)RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
         f[7] = ((RelBook*)RelationshipManager())->GetRel(emp, owner, 0);
     }
@@ -837,7 +844,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
 
         PtrVec recs;
         StarSearchCriteria crit = { 0x1fff, 0x20, 0, g_13eb1bc, g_14853bc, g_13eb1bc, 0 };
-        void* pos = FUN_01021230()->FUN_00c8b360();
+        void* pos = (((cSpaceLocation_s00c8_b360*)SP::GetActiveStarID())->*((GetPositionPtr)&cSpaceLocation_s00c8_b360::GetPosition))();
         StarManager()->GetStarRecords_00bb1080(pos, &crit, &recs);
 
         int count = (int)(recs.e - recs.b);

@@ -245,27 +245,45 @@ cSPTransform::cSPTransform(const cSPTransform& o)
 
 // ================================================================================================
 // 0x00ac6c90 -- copy [first,last) into dst, raw 0x3c-byte element copies; returns advanced dst.
+// The same record with the member types whose inlined copy constructors retail shows here.
+struct CopyVector3 {
+    float x, y, z;
+    CopyVector3(const CopyVector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct CopyRow3 {
+    float x, y, z;
+    CopyRow3() {}
+    CopyRow3(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct CopyMatrix3 {
+    CopyRow3 r[3];
+    CopyMatrix3(const CopyMatrix3& o) { Set(o.r[0], o.r[1], o.r[2]); }
+    void Set(const CopyRow3& a, const CopyRow3& b, const CopyRow3& c)
+    {
+        r[0] = CopyRow3(a.x, a.y, a.z);
+        r[1] = CopyRow3(b.x, b.y, b.z);
+        r[2] = CopyRow3(c.x, c.y, c.z);
+    }
+};
+struct CopyTransform {
+    short mFlags;
+    short mModificationCount;
+    CopyVector3 mTranslation;
+    float mScale;
+    CopyMatrix3 mRotation;
+    float mExtra;                      // +0x38
+    CopyTransform(const CopyTransform& o)
+        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mTranslation(o.mTranslation), mScale(o.mScale),
+          mRotation(o.mRotation), mExtra(o.mExtra) {}
+};
+inline void* operator new(unsigned int, CopyTransform* p) { return p; }
+inline void operator delete(void*, CopyTransform*) {}
+
 // @ 0x00ac6c90
 cSPTransform* __cdecl do_copy_6c90(const cSPTransform* first, const cSPTransform* last, cSPTransform* dst)
 {
-    while (first != last) {
-        if (dst != 0) {
-            dst->a = first->a;
-            dst->b = first->b;
-            dst->x = first->x;
-            dst->y = first->y;
-            dst->z = first->z;
-            dst->w = first->w;
-            // retail copies the nine matrix slots through a float temp stored back as bits
-            for (int i = 0; i < 9; ++i) {
-                float tmpF = first->mat.m[i];
-                *(uint*)&dst->mat.m[i] = *(const uint*)&tmpF;
-            }
-            dst->s = first->s;
-        }
-        ++first;
-        ++dst;
-    }
+    for (; first != last; ++first, ++dst)
+        ::new ((CopyTransform*)dst) CopyTransform(*(const CopyTransform*)first);
     return dst;
 }
 

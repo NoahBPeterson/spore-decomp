@@ -42,6 +42,8 @@ namespace EA { namespace XHTML { namespace Style { class Rule; } } }
 namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
 namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, ::EA::XHTML::Style::Rule**, unsigned int, ::EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
 double iat_floor(double);  // 0x011e0906
+void operator delete[](void* p);  // 0x00f47380 (defined in SPGonzago/MemoryMan.cpp)
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 namespace EA {
 template <typename T>
@@ -151,13 +153,14 @@ public:
     virtual void v20(EA::RectT<float>* pRect);       // +0x20
 
     Element* Parent();                               // 0x00ff0420
-    void* GetImageResource();                        // 0x008e42d0
 
     uint32_t mNodeFields[0x3c / 4];                  // +0x04..+0x3f
     void* mpDocument;                                // +0x40
 };
 
 }  // namespace DOM
+
+extern "C" void* __fastcall Fn8e42d0(void* elem) throw(...);  // 0x008e42d0 (defined in UTFSpore_Win32/_at_008e0000.cpp)
 
 namespace Layout {
 
@@ -529,9 +532,6 @@ GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn>
                                               FalseType);                                                        // 0x008f05f0
 void DestroyIntrusiveList(eastl::intrusive_list<Item>* list);                                                    // 0x00620230
 
-extern "C" void* operator_new(uint32_t size, const char* name, int a, int b, const char* file, int line);
-extern "C" void operator_delete(void* p);
-
 extern void* sTableVftable[];   // 0x01437ed8 (EA::XHTML::Layout::Table vftable)
 extern void* sBlockVftable[];   // 0x01437c00 (EA::XHTML::Layout::Block vftable)
 
@@ -668,7 +668,7 @@ void Block::DrawContent(RenderingContext& ctx)
 {
     if (mpElement != 0) {
         if (mpElement->IsReplaced()) {
-            void* pControl = mpElement->GetImageResource();
+            void* pControl = Fn8e42d0(mpElement);
             ctx.SetContextRectRelative(mContentRect.mLeft, mContentRect.mTop, mContentRect.mRight,
                                        mContentRect.mBottom);
             ctx.SetColor(-1);
@@ -1674,17 +1674,17 @@ Table* Table::Destroy(unsigned char flags)
 
     TableRow** rows = *static_cast<TableRow** volatile*>(&mRows.mpBegin);
     if (EA::XHTML::Layout::IsHeapAllocated(rows))
-        EA::XHTML::Layout::operator_delete(rows);
+        ::operator delete[](rows);
 
     TableColumn* cols = mCols.mpBegin;
     if (EA::XHTML::Layout::IsHeapAllocated(cols))
-        EA::XHTML::Layout::operator_delete(cols);
+        ::operator delete[](cols);
 
     mChildItems.Destroy();
     *static_cast<void***>(static_cast<void*>(this)) = EA::XHTML::Layout::sBlockVftable;
 
     if (flags & 1)
-        EA::XHTML::Layout::operator_delete(this);
+        ::operator delete[](this);
 
     return this;
 }
@@ -1705,7 +1705,7 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
 
         TableColumn* mem = 0;
         if (want != 0)
-            mem = static_cast<TableColumn*>(EA::XHTML::Layout::operator_new(
+            mem = static_cast<TableColumn*>(::operator new[](
                 want * sizeof(TableColumn), "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1));
@@ -1715,7 +1715,7 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
         TableColumn* tail = EA::XHTML::Layout::uninitialized_copy_Rec20(pos, mpEnd, mid + n);
 
         if (EA::XHTML::Layout::IsHeapAllocated(mpBegin))
-            EA::XHTML::Layout::operator_delete(mpBegin);
+            ::operator delete[](mpBegin);
 
         mpBegin = mem;
         mpEnd = tail;

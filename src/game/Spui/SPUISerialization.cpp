@@ -97,6 +97,25 @@ struct RefSlot {
   void Write64(unsigned a, unsigned b);
 };
 struct TempAlloc {
+  void* AllocateBytes(uint32_t bytes)
+  {
+    uint32_t aligned = (bytes + 7) & ~7u;
+    if ((int)(mLimit - mCur) - (int)aligned < 0 && !Grow(aligned))
+      return 0;
+    void* block = (void*)mCur;
+    mCur += aligned;
+    mCur2 = mCur;
+    return block;
+  }
+  void* Allocate16()
+  {
+    if ((int)(mLimit - mCur) - 16 < 0 && !Grow(16))
+      return 0;
+    void* result = (void*)mCur;
+    mCur += 16;
+    mCur2 = mCur;
+    return result;
+  }
   char pad0[8];
   uint32_t mLimit;    // +0x08
   uint32_t mCur;      // +0x0c
@@ -444,20 +463,12 @@ int __stdcall LookupCode(const unsigned short* key)
 // @ 0x0082b060
 Value20* SerializeHelper::NewArrayValue(int count)
 {
-  if (count == 0) return 0;
-  uint32_t size = (count * 0x20 + 7) & 0xfffffff8u;
-  TempAlloc* pAlloc = &mTemp;
-  if ((int)(pAlloc->mLimit - size) - (int)pAlloc->mCur < 0) {
-    if (!((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(size)) {
-      memset((void*)0, 0, count * 0x20);
-      return 0;
-    }
-  }
-  Value20* p = (Value20*)pAlloc->mCur;
-  pAlloc->mCur = (uint32_t)p + size;
-  pAlloc->mCur2 = (uint32_t)p + size;
-  memset(p, 0, count * 0x20);
-  return p;
+  if (!count)
+    return 0;
+  uint32_t bytes = count * sizeof(Value20);
+  Value20* values = static_cast<Value20*>(mTemp.AllocateBytes(bytes));
+  memset(values, 0, bytes);
+  return values;
 }
 
 // @ 0x0082b0d0  (source in match/slices/s0082acb0/s0082acb0.cpp)
@@ -538,36 +549,16 @@ void RefSlot::Write64(unsigned a, unsigned b)
 // @ 0x0082b920
 Pair16* Pool16::NewPair()
 {
-  if ((int)(mAlloc.mLimit - mAlloc.mCur) - 0x10 < 0) {
-    if (!((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(0x10)) {
-      Pair16* p = 0;
-      p->a = 0; p->b = 0; p->c = 0; p->d = 0;
-      return 0;
-    }
-  }
-  Pair16* p = (Pair16*)mAlloc.mCur;
-  uint32_t nxt = (uint32_t)p + 0x10;
-  mAlloc.mCur = nxt;
-  mAlloc.mCur2 = nxt;
-  p->a = 0; p->b = 0; p->c = 0; p->d = 0;
+  Pair16* p = static_cast<Pair16*>(mAlloc.Allocate16());
+  memset(p, 0, sizeof(*p));
   return p;
 }
 
 // @ 0x0082b970
 Tri12* Pool12::NewTri()
 {
-  if ((int)(mAlloc.mLimit - mAlloc.mCur) - 0x10 < 0) {
-    if (!((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(0x10)) {
-      Tri12* p = 0;
-      p->a = 0; p->b = 0; p->c = 0;
-      return 0;
-    }
-  }
-  Tri12* p = (Tri12*)mAlloc.mCur;
-  uint32_t nxt = (uint32_t)p + 0x10;
-  mAlloc.mCur = nxt;
-  mAlloc.mCur2 = nxt;
-  p->a = 0; p->b = 0; p->c = 0;
+  Tri12* p = static_cast<Tri12*>(mAlloc.Allocate16());
+  memset(p, 0, sizeof(*p));
   return p;
 }
 

@@ -70,7 +70,6 @@ struct NodePair { u32 key; void* value; };
 
 // ---- items of slice s00a13fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SystemAT;
-SystemAT* FUN_00a206f0();                      // EA::Audio::GetSystemAT
 void* FUN_00a16ad0(u32 size);
 struct PAggC {
     PAggC(int group); // 0x00a16d00 (retail passes the owning Group in this int)
@@ -417,7 +416,7 @@ bool Group::HasProperty(u32 id)
 // @ 0x00a13fc0
 bool Group_s00a1_3fc0::ConnectPrimitive(u32 id, void* prim)
 {
-    SystemAT* sys = FUN_00a206f0();
+    SystemAT* sys = (SystemAT*)GetSystemAT();
     void* handle = ((void* (__thiscall*)(SystemAT*, u32))(*(void***)sys)[0xf8 / 4])(sys, id);
     if (handle == 0)
         return false;

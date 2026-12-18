@@ -49,3 +49,55 @@ int BannerList::FUN_00ba6dc0(unsigned id) {
 
 int FUN_00ba6e00(BannerList* self, void* arg);
 
+// The six call sites of 0x00ba6dc0 each declare it under a different local
+// stand-in spelling.  Keep the byte-exact BannerList::FUN_00ba6dc0 above and
+// provide definitions for each spelling so every caller resolves to this
+// implementation.
+
+struct cPlanetRecord;
+struct cStarManager {
+  int LookupPlanetRecord(cPlanetRecord* r);  // 0x00ba6dc0
+};
+int cStarManager::LookupPlanetRecord(cPlanetRecord*) {
+  return ((BannerList*)this)->FUN_00ba6dc0(0);
+}
+
+void* __cdecl GetStarRecord(void* pStarManager);  // 0x00ba6dc0
+void* __cdecl GetStarRecord(void* pStarManager) {
+  return (void*)((BannerList*)pStarManager)->FUN_00ba6dc0(0);
+}
+
+struct BannerRoot {
+  void* GetSort();  // 0x00ba6dc0
+};
+void* BannerRoot::GetSort() {
+  return (void*)((BannerList*)this)->FUN_00ba6dc0(0);
+}
+
+namespace SP {
+class cPlanetRecord_s0102_5840;
+class cStarManager_s0102_5840 {
+ public:
+  cPlanetRecord_s0102_5840* GetPlanetRecord(unsigned int id);  // 0x00BA6DC0
+};
+cPlanetRecord_s0102_5840* cStarManager_s0102_5840::GetPlanetRecord(unsigned int id) {
+  return (cPlanetRecord_s0102_5840*)((BannerList*)this)->FUN_00ba6dc0((unsigned)id);
+}
+}
+
+class cStarRecord;
+struct Civ_1045200;
+struct StarMgr_1045200 {
+  Civ_1045200* GetCiv(cStarRecord* rec);  // 0x00ba6dc0
+};
+Civ_1045200* StarMgr_1045200::GetCiv(cStarRecord*) {
+  return (Civ_1045200*)((BannerList*)this)->FUN_00ba6dc0(0);
+}
+
+struct StarMgr {
+  void* Lookup(void* planet);  // 0x00ba6dc0
+};
+void* StarMgr::Lookup(void*) {
+  return (void*)((BannerList*)this)->FUN_00ba6dc0(0);
+}
+

@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/cViewer.h"
+inline void* operator new(size_t, void* p) { return p; }  // placement new
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int atexit(void (__cdecl*)(void));              // 0x011e07ef CRT atexit
@@ -60,21 +62,17 @@ struct DtorPair {
     char     _p04[0x10];
 };
 DtorPair g_pairs_16df3e8[4];
-struct cViewer {
-    char      _p000[0x40];
-    cViewer*  FUN_007c3f70();        // 0x007c3f70
-};
-extern "C" cViewer g_15b7844;  // 0x015b7844
-extern "C" cViewer g_15b79b8;  // 0x015b79b8
-extern "C" cViewer g_15b7b2c;  // 0x015b7b2c
+extern "C" SP::cViewer g_15b7844;  // 0x015b7844
+extern "C" SP::cViewer g_15b79b8;  // 0x015b79b8
+extern "C" SP::cViewer g_15b7b2c;  // 0x015b7b2c
 float g_f15b7744[21];            // source
 float g_f16df428[21];            // destination
 // ---- items of slice s013a55c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cViewer g_15b7844;  // 0x015b7844
-extern "C" cViewer g_15b79b8;  // 0x015b79b8
-extern "C" cViewer g_15b7b2c;  // 0x015b7b2c
+extern "C" SP::cViewer g_15b7844;  // 0x015b7844
+extern "C" SP::cViewer g_15b79b8;  // 0x015b79b8
+extern "C" SP::cViewer g_15b7b2c;  // 0x015b7b2c
 
 // @ 0x013a55c0
 void FUN_013a55c0(void)
@@ -140,9 +138,9 @@ void FUN_013a5880(void)
 // @ 0x013a58d0
 void FUN_013a58d0(void)
 {
-    g_15b7844.FUN_007c3f70();
-    g_15b79b8.FUN_007c3f70();
-    g_15b7b2c.FUN_007c3f70();
+    new (&g_15b7844) SP::cViewer();
+    new (&g_15b79b8) SP::cViewer();
+    new (&g_15b7b2c) SP::cViewer();
     atexit(FUN_013ca920);
 }
 

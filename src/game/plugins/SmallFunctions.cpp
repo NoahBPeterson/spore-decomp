@@ -10,4 +10,5 @@ extern char g_015bbcd0;
 extern "C" void* FUN_011390a0() throw(...) { return &g_015bbcd0; }
 
 // @ 0x0113ab90
-unsigned int FUN_0113ab90() { return 0x24u; }
+struct Ext { int V_113ab90(); };
+int Ext::V_113ab90() { return 0x24u; }

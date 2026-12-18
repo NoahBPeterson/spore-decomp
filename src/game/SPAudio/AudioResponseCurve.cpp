@@ -39,8 +39,24 @@ struct Rec20 { int a[5]; };
 // ---- items of slice s00a196f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* f_011e0744(void* dst, void* src, unsigned bytes);           // DoInsertValue
 extern void* f_00951bb0(void* a, void* b, void* c);
-extern "C" void  CopyTableColumns(void* a, void* b, void* c, void* d) throw(...);            // cdecl (plain ret)
-extern "C" void  FillTableColumns(void* a, void* b, void* c, void* d) throw(...);            // cdecl (plain ret; 4th arg unused)
+// These helpers are defined in UTFSpore_Win32/Table.cpp.  They operate on a table column,
+// which is layout-identical to ResponseCurveData (five 32-bit values, 0x14 bytes).  Declare
+// them with their real C++ names so the decorated (link) names match the definitions.
+namespace EA { namespace XHTML { namespace Layout {
+struct TableColumn { float mf[5]; };
+struct FalseType {};
+template <typename T> struct GenericIterator {
+    T* mIterator;
+    explicit GenericIterator(T* p) : mIterator(p) {}
+    GenericIterator(const GenericIterator& o) : mIterator(o.mIterator) {}
+};
+GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first,
+                                              GenericIterator<const TableColumn> last,
+                                              GenericIterator<TableColumn> dst,
+                                              FalseType tag);
+void FillTableColumns(TableColumn* dst, unsigned int count, const TableColumn* src);
+}}}
+namespace XL = EA::XHTML::Layout;
 extern "C" void  FUN_00c50ad0(void* a, void* b, void* c) throw(...);                     // cdecl (plain ret)
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -231,7 +247,7 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
         char* dst = (total == 0) ? 0
                    : (char*)operator new[]((int)(total * 0x14), "EASTL", 0, 0, kAllocFile, 0xd1);
         char* mid = (char*)f_00951bb0(mpBegin, p, dst);
-        FillTableColumns(mid, (char*)count, (void*)&value, p);
+        XL::FillTableColumns((XL::TableColumn*)mid, count, (const XL::TableColumn*)&value);
         char* newend = (char*)f_00951bb0(p, mpEnd, (char*)mid + count * 0x14);
         char* old = (char*)mpBegin;
         if (old != 0 && old != (char*)mpFixed) operator delete[](old);
@@ -248,16 +264,22 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
     if (count < existing) {
         unsigned bytes = count * 0x14;
         char* src = end - count * 0x14;
-        CopyTableColumns((void*)&tmp, src, end, end);
+        XL::CopyTableColumns(XL::GenericIterator<const XL::TableColumn>((const XL::TableColumn*)&tmp),
+                             XL::GenericIterator<const XL::TableColumn>((const XL::TableColumn*)src),
+                             XL::GenericIterator<XL::TableColumn>((XL::TableColumn*)end),
+                             XL::FalseType());
         mpEnd = (ResponseCurveData*)((char*)mpEnd + bytes);
         FUN_00c50ad0(p, src, end);
         FUN_00f96e70((E20*)p, (E20*)(p + bytes), (E20 const*)&tmp);
         return;
     }
     unsigned tail = count - existing;
-    FillTableColumns(end, (char*)tail, (void*)&tmp, p);
+    XL::FillTableColumns((XL::TableColumn*)end, tail, (const XL::TableColumn*)&tmp);
     mpEnd = (ResponseCurveData*)((char*)mpEnd + tail * 0x14);
-    CopyTableColumns(p, p, end, mpEnd);
+    XL::CopyTableColumns(XL::GenericIterator<const XL::TableColumn>((const XL::TableColumn*)p),
+                         XL::GenericIterator<const XL::TableColumn>((const XL::TableColumn*)p),
+                         XL::GenericIterator<XL::TableColumn>((XL::TableColumn*)end),
+                         XL::FalseType());
     mpEnd = (ResponseCurveData*)((char*)mpEnd + existing * 0x14);
     FUN_00f96e70((E20*)p, (E20*)end, (E20 const*)&tmp);
 }

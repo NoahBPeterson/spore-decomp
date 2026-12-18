@@ -191,7 +191,7 @@ class FastFirEngine { public:
     int  FUN_0114e210(int, float);                   // 0x0114e210
     int  FUN_0114e230(int);                          // 0x0114e230
     int  FUN_0114e300();                             // 0x0114e300
-    int  FUN_0114e340();                             // 0x0114e340
+    ~FastFirEngine();                                // 0x0114e340
     int  FUN_0114e370(int, int);                     // 0x0114e370
 };
 }
@@ -642,7 +642,7 @@ namespace rw { namespace audio { namespace core {
 RevObj* RevObj::F_840(u8 flags)
 {
     void* p = this;
-    ((FastFirEngine*)((char*)p + 0x50))->FUN_0114e340();
+    ((FastFirEngine*)((char*)p + 0x50))->~FastFirEngine();
     *(void**)p = (void*)0x14bc0fc;
     if (flags & 1) operator delete[](p);
     return this;
@@ -781,20 +781,22 @@ void Ctx::FUN_0113ae30()
         ((Ctx*)P(this, 4))->RemoveTimer((char*)this + 0x34);
 }
 
+#include "sse_helpers.h"
+
 // @ 0x0113ae50
 void FUN_0113ae50(uint8_t* p)
 {
-    // The original keeps the product and the +1.0 in x87 extended precision and rounds once,
-    // when it stores the float (fstp dword).  /arch:SSE is needed only for the cvttss2si
-    // conversion, so the arithmetic stays x87; the addend is the image's own 1.0f constant
-    // (0x1485720) so the relocation lands on the same address the original uses.
-    float fv = ((Ctx*)P(p, 8))->VoiceDecayRate() * F((uint8_t*)P(p, 4), 0xc0) + DAT_01485720;
-    // The original's `cvtss2si eax, [esp+8]` rounds to nearest-even (MXCSR), while our xmm-free
-    // conversion is `cvttss2si` (truncate); on half-integer inputs the two differ (e.g. -1.5 -> -2
-    // vs -1).  Use the rounding SSE convert, which reproduces the original instruction exactly.
-    F(p, 0x4c) = fv;
-    *(int*)(p + 0x4c) = _mm_cvt_ss2si(_mm_load_ss(&F(p, 0x4c)));
+    // The product and the +1.0 stay in x87 extended precision and are rounded once, when the float is
+    // stored; the integer is then taken with cvtss2si (round to nearest), which SseRoundToInt spells.
+    float fv = F((uint8_t*)P(p, 4), 0xc0) * ((Ctx*)P(p, 8))->VoiceDecayRate() + DAT_01485720;
+    *(int*)(p + 0x4c) = SseRoundToInt(fv);
 }
+
+// The audio system as this plug-in sees it: its timer manager is the sub-object at +0x60.
+struct SndPlayerSystem_0113aeb0 {
+    uint8_t pad0[0x60];
+    Ctx     mTimerManager;                          // +0x60
+};
 
 // @ 0x0113aeb0
 bool FUN_0113aeb0(uint8_t* p)
@@ -811,7 +813,8 @@ bool FUN_0113aeb0(uint8_t* p)
     B(p, 0x59) = 0;
     W(p, 0x4c) = 0;
     W(p, 0x50) = 0;
-    bool r = ((Ctx*)((char*)P(p, 4) + 0x60))->AddTimer((char*)p + 0x34, (void*)&FUN_0113ae50, p, "SndPlayer", 1, 1);
+    SndPlayerSystem_0113aeb0* sys = (SndPlayerSystem_0113aeb0*)P(p, 4);
+    bool r = sys->mTimerManager.AddTimer((char*)p + 0x34, (void*)&FUN_0113ae50, p, "SndPlayer", 1, 1);
     if (r)
         return false;
     B(p, 0x59) = 1;
@@ -837,10 +840,10 @@ void Ctx::FUN_0113af90()
 // @ 0x0113afc0
 uint32_t FUN_0113afc0(uint32_t* p)
 {
-    long long v = 0;
+    uint32_t v = 0;
     if (*p != 0)
-        v = (long long)F((uint8_t*)*p, 4);
-    return (uint32_t)(int)v * 0x50 + 0x138;
+        v = (uint32_t)F((uint8_t*)*p, 4);
+    return v * 0x50 + 0x138;
 }
 
 struct Rec_s0113_b000 { uint32_t pad0; struct Sys_s0113_b000* self; void* src; };

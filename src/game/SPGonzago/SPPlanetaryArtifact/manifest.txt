@@ -1,10 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c69110@@YAPAXXZ  00c69110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74950@cToolObject@@QAEPAXXZ  00c74950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c749e0@cToolObject@@QAEPAXE@Z  00c749e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74a30@cToolObject@@QAEXPAX@Z  00c74a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74a50@cPlanetaryArtifact@@QAEPAXXZ  00c74a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74ba0@cPlanetaryArtifact@@QAEXXZ  00c74ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74c20@cPlanetaryArtifact@@QAEXMHHHH@Z  00c74c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74ca0@cPlanetaryArtifact@@QAE_NXZ  00c74ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ??0T_00b1ed80@@QAE@XZ  00c74950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c749e0@T_00b1ed80@@QAEPAXE@Z  00c749e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74a30@T_00b1ed80@@QAEXPAX@Z  00c74a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ??0T_00b1ed50@@QAE@XZ  00c74a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74ba0@T_00b1ed50@@QAEXXZ  00c74ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74c20@T_00b1ed50@@QAEXMHHHH@Z  00c74c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74ca0@T_00b1ed50@@QAE_NXZ  00c74ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?Set@cArtifact@@QAEXHABUArtifactKey@@H_N@Z  00c74d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

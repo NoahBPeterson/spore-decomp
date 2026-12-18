@@ -4160,8 +4160,20 @@ struct S_005725a0 { int v; void f(); };
 void S_005725a0::f() { v = (int)g_013ec458; }
 
 // @ 0x007b2600
-void partial_007b2600(void*)
-{}
+void SphericalFromCartesian(RenderVec3 pos, float* theta, float* phi, float* radius)
+{
+    float xy = pos.y * pos.y + pos.x * pos.x;
+    const float epsilon = 1e-8f;
+    float r = sqrtf(xy + pos.z * pos.z) + epsilon;
+    *radius = r;
+    float z = pos.z;
+    pos.z = sqrtf(xy) + epsilon;
+    *theta = acosf(z / r);
+    if (pos.x >= 0.0f)
+        *phi = asinf(pos.y / pos.z);
+    else
+        *phi = 3.1415927f - asinf(pos.y / pos.z);
+}
 
 // @ 0x007b2680
 void SP::cThumbnailManager::GetThumbRectID(SP::cRenderTargetRectID & out)
@@ -4564,13 +4576,41 @@ void Bounds6::Expand(const Vector3* p, int n, int stride)
     }
 }
 
+struct ThumbnailTargetRef {
+    TargetObj* target;
+    ~ThumbnailTargetRef() {
+        if (target) {
+            volatile long* count = &target->rc;
+            if (DecAndGet(count) < 1)
+                _InterlockedExchangeAdd(count, 1);
+            else
+                _InterlockedExchangeAdd(count, 0);
+        }
+    }
+};
+struct ThumbnailLayerJob : Base0 {
+    Vector3 position;
+    RefP1 layer;
+    unsigned int dimensions[2];
+    ThumbnailTargetRef target;
+    ~ThumbnailLayerJob();
+};
+struct ThumbnailOutputJob : Base0 {
+    unsigned int flags;
+    ThumbnailTargetRef target;
+    RefP1 output;
+    ~ThumbnailOutputJob();
+};
+
 // @ 0x007b4cd0
-void partial_007b4cd0(void)
-{}
+ThumbnailLayerJob::~ThumbnailLayerJob()
+{
+}
 
 // @ 0x007b4d70
-void partial_007b4d70(void)
-{}
+ThumbnailOutputJob::~ThumbnailOutputJob()
+{
+}
 
 // @ 0x007b4e10
 void partial_007b4e10(void)

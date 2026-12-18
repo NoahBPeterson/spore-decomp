@@ -33,7 +33,7 @@ struct il2c_vc3 {
     virtual int s6();
 };
 
-struct C_00883860 { int FUN_00883860(); };
+namespace EA { namespace Messaging { class Server; Server* GetServer(); } }
 
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x0083f680
@@ -51,7 +51,7 @@ extern "C" bool __fastcall FUN_0083f680(char* self, int edx_unused)
     t1002 = (int)((int)(self));
     if ((unsigned char)*(unsigned char*)((char*)(t1002) + 12) != (unsigned char)0) {
         *(unsigned char*)((char*)(t1002) + 12) = (unsigned char)((int)0);
-        t1003 = (int)((C_00883860*)((int)(self)))->FUN_00883860();
+        t1003 = (int)(EA::Messaging::GetServer());
         if (t1003 != (int)0) {
             t1007 = (int)(t1002 + (int)4);
             t1008 = (int)(t1003);

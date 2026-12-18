@@ -39,7 +39,7 @@ extern "C" char g_146c388[];
 extern "C" char g_146c44c[];
 extern "C" char g_146c460[];
 struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
-struct FnC8a420 { void __thiscall f(); };                      // 0x00c8a420
+extern "C" void __fastcall FUN_00c8a420(void* pThis);          // 0x00c8a420 retail dtor, C linkage
 struct Fn88670 { };                 // 0x00c88670
 struct Fn886d0 { };                 // 0x00c886d0
 struct C3ebd0 { void f(int* p); };                             // 0x00c3ebd0
@@ -249,7 +249,7 @@ void C3ec40::f()
     p = *(void**)(self + 0x19c);
     if (p) { typedef void(__thiscall* Vf)(void*); ((Vf)(*(void**)(*(char**)p + 4)))(p); }
 
-    ((FnC8a420*)p34)->f();
+    FUN_00c8a420(p34);
     ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 

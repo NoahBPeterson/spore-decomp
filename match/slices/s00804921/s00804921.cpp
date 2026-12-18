@@ -51,16 +51,14 @@ struct cSPUIFrameSequencer {
     bool SetSequence(IFrameSet* seq);
 };
 
-extern "C" float g_1485720; // 1.0f
-extern "C" float g_13f89bc; // 1e-05f
 
 // @ 0x00804920 ?SetSequence@cSPUIFrameSequencer@@QAE_NPAUIFrameSet@@@Z
 bool cSPUIFrameSequencer::SetSequence(IFrameSet* seq)
 {
+    mpVisitor = 0;
     Variant empty;
     empty.mFlags = 0;
     empty.mType = 0;
-    mpVisitor = 0;
     mContext = empty;
     if (empty.mFlags & 4)
         empty.Destruct(false);
@@ -76,26 +74,21 @@ bool cSPUIFrameSequencer::SetSequence(IFrameSet* seq)
     if (seq) {
         seq->AddRef();
         int count = mpFrameSet->GetFrameCount();
-        const float one = g_1485720;
-        float inv = one / ((float)count - g_13f89bc);
         mFrameCount = count;
-        mOOFrameCount = inv;
+        mOOFrameCount = 1.0f / ((float)count - 1e-05f);
         if (count == 0)
-            mOOFrameCountPP = one;
+            mOOFrameCountPP = 1.0f;
         SetD(mpFrameSet->GetValueC());
         SetA(mpFrameSet->GetValueA());
         SetC(mpFrameSet->GetValueB());
-        if (GetEndingMode() == 0 && mCurrentFrame != 0) {
+        if (GetEndingMode() == 0 && mCurrentFrame != 0)
             mCurrentFrame = 0;
-            mpFrameSet->SetCurrentFrame(0);
-            return true;
-        }
-        if (GetEndingMode() == 1 && mCurrentFrame != mFrameCount - 1)
+        else if (GetEndingMode() == 1 && mCurrentFrame != mFrameCount - 1)
             mCurrentFrame = mFrameCount - 1;
         mpFrameSet->SetCurrentFrame(mCurrentFrame);
         return true;
     }
-    mOOFrameCount = g_1485720;
+    mOOFrameCount = 1.0f;
     SetD(0);
     SetA(1000);
     return true;

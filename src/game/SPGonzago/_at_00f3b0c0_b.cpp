@@ -51,10 +51,7 @@ struct cSim {
     bool  FUN_00f3b950();
     void  FUN_00f3b990();
     int   FUN_00f3b5e0(float x);
-    void  FUN_00f3bd90(int idx, char val);
-    bool  FUN_00f3bde0(int idx);
     int   FUN_00f3be30();
-    __declspec(noinline) int FUN_00f3be60(int idx);
     int   FUN_00f3bec0(int idx);
     int   FUN_00f3bf00(int a, int b);
     int   FUN_00f3bf70();
@@ -67,6 +64,13 @@ struct cSim {
 };
 
 struct cChecklist { void ToggleHint(int, int); };
+
+// Stand-in declarations matching the callers in SPUIFeedEdit.cpp (the real
+// class these methods belong to is cSim; these spellings are the link names).
+struct S_f3bd90 { void f(void*, unsigned char); };
+struct S_f3bde0 { char f(int); };
+// Stand-in matching the caller in _at_00ee0000.cpp for address 0x00f3be60.
+struct Mgrs { int F3be60(int); };
 
 #define VTOF(p) (*(void***)(p))
 typedef void* (__thiscall *PF_FindWindow)(void*, int, int);
@@ -91,29 +95,33 @@ double        FUN_00f3b590(float a, float b);
 // @ 0x00f3b2c0  (symbol $E366)
 
 // @ 0x00f3bd90
-void cSim::FUN_00f3bd90(int idx, char val) {
-    cInner* inner = mpInner;
+void S_f3bd90::f(void* idx_, unsigned char val) {
+    cSim* self = (cSim*)this;
+    cInner* inner = self->mpInner;
+    int idx = (int)idx_;
     if (idx >= 0 && idx < (int)(((int)inner->p17c - (int)inner->p178) / 0x38)) {
         _ReadWriteBarrier();
-        *(char*)((char*)inner->p178 + 0x20 + idx * 0x38) = val;
+        *(char*)((char*)inner->p178 + 0x20 + idx * 0x38) = (char)val;
     }
 }
 
 // @ 0x00f3bde0
-bool cSim::FUN_00f3bde0(int idx) {
-    cInner* inner = mpInner;
+char S_f3bde0::f(int idx) {
+    cSim* self = (cSim*)this;
+    cInner* inner = self->mpInner;
     if (idx >= 0 && idx < (int)(((int)inner->p17c - (int)inner->p178) / 0x38)) {
         _ReadWriteBarrier();
-        return *(bool*)((char*)inner->p178 + 0x20 + idx * 0x38);
+        return *(char*)((char*)inner->p178 + 0x20 + idx * 0x38);
     }
-    return false;
+    return 0;
 }
 
 // @ 0x00f3be60
-int cSim::FUN_00f3be60(int idx) {
+int Mgrs::F3be60(int idx) {
     int result = 0;
     cInner* inner;
-    if (idx >= 0 && idx < ((int)(inner = mpInner)->p240 - (int)inner->p23c) / 0x534) {
+    cSim* self = (cSim*)this;
+    if (idx >= 0 && idx < ((int)(inner = self->mpInner)->p240 - (int)inner->p23c) / 0x534) {
         _ReadWriteBarrier();
         result = idx * 0x534 + (int)inner->p23c;
     }

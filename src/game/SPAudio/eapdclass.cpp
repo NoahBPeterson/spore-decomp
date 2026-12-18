@@ -232,8 +232,8 @@ extern t_symbol gListSymbol;     // 0x16753ec  (class load symbol)
 extern t_symbol gListSymB;       // 0x16753f8  (second copy)
 extern t_symbol gListSym3;       // 0x1675400  (third copy)
 extern t_symbol s_anything;      // 0x16758cc  ("anything")
-bool  class_addlist(t_class* c, void* fn);                                     // 0xa47f70
-bool  class_addanything(t_class* c, void* fn);                                 // 0xa47f90
+bool  class_addlist(t_class* c, void* fn) throw(...);                          // 0xa47f70
+bool  class_addanything(t_class* c, void* fn) throw(...);                      // 0xa47f90
 extern "C" void* getbytes(int n, const char* tag) throw(...);                                        // 0xa49610
 }
 }
@@ -245,7 +245,11 @@ namespace EA { namespace Audio { namespace Eapd {
 void pd_defaultbang(t_pd* x);                                                  // 0x00a47cb0
 void pd_defaultsymbol(t_pd* x, t_symbol s);                                    // 0x00a47d00
 }}}
-extern "C" void text_save() throw(...);     // text_save
+namespace EA { namespace Audio { namespace Eapd {
+struct t_text;
+struct t_binbuf;
+void text_save(t_text* x, t_binbuf* b);       // 0x00a50e00
+}}}
 extern "C" void FUN_00a48050();     // the objectmaker's catch-all message handler
 extern "C" char g_1554364[];        // text_widgetbehavior
 
@@ -323,27 +327,31 @@ extern "C" bool FUN_00a47f30(S_00a47f30* s, void* v) throw(...)
 
 // @ 0x00a47f70
 struct S_00a47f70 { char p[52]; void* f; };
-extern "C" bool FUN_00a47f70(S_00a47f70* s, void* v) throw(...)
+namespace EA { namespace Audio { namespace Eapd {
+bool class_addlist(t_class* s, void* v) throw(...)
 {
     bool r = false;
     if (s && v) {
-        s->f = v;
+        ((S_00a47f70*)s)->f = v;
         r = true;
     }
     return r;
 }
+}}}
 
 // @ 0x00a47f90
 struct S_00a47f90 { char p[56]; void* f; };
-extern "C" bool FUN_00a47f90(S_00a47f90* s, void* v) throw(...)
+namespace EA { namespace Audio { namespace Eapd {
+bool class_addanything(t_class* s, void* v) throw(...)
 {
     bool r = false;
     if (s && v) {
-        s->f = v;
+        ((S_00a47f90*)s)->f = v;
         r = true;
     }
     return r;
 }
+}}}
 
 // @ 0x00a47fb0
 namespace EA { namespace Audio { namespace Eapd {

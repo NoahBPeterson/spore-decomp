@@ -511,7 +511,7 @@ void SP::cViewer::GetTransform(cSPTransform*) const
 {}
 
 // @ 0x007c4180
-extern "C" void FUN_007c4180(void* a, void* b, void* c) throw(...)
+extern "C" void __fastcall cViewer_ProjectPoint(void* a, int, void* b, void* c)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x007c42a0
@@ -519,8 +519,8 @@ void FUN_007c42a0(void* a, void* b)
 { (void)a; (void)b; }
 
 // @ 0x007c43e0
-void FUN_007c43e0(void* a)
-{ (void)a; }
+__declspec(noinline) void SP::cViewer::UpdateTransforms()
+{ _ReadWriteBarrier(); }
 
 // @ 0x007c4510
 bool SP::cViewer::GetWorldLineFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
@@ -816,7 +816,6 @@ __declspec(noinline) void cViewerOps::CopyFromViewer(cViewerOps* src)
 extern cShaderDataRenderType* g_16f6dac;  // 0x016f6dac the bound shader-data render type
 extern int g_16f8a38;                     // 0x016f8a38 soft-state dirty flags
 extern int g_16f9110;                     // 0x016f9110 soft-state dirty flags
-void __cdecl FUN_00f47410(void*);         // 0x00f47410 (frees a Camera)
 
 // @ 0x007c3ba0
 bool SP::cViewer::Shutdown()
@@ -831,7 +830,8 @@ bool SP::cViewer::Shutdown()
         mShaderDataRT = 0;
     }
     if (mCamera != 0) {
-        FUN_00f47410(mCamera);
+        typedef void (__cdecl *FreeCameraFn)(void*);
+        ((FreeCameraFn)&f_47410)(mCamera);
         mCamera = 0;
         return true;
     }

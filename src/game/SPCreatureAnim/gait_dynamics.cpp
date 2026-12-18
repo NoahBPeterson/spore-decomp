@@ -609,6 +609,7 @@ extern const float kSpinMin_01447a34 = 0.34906587f; // 0x01447a34
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10
 float* __cdecl Matrix33ToEuler(float* out, const float* m);                                    // 0x009cda70
+extern "C" void* FUN_009d9ce0(void* a, void* b, void* c) throw(...);                            // 0x009d9ce0 (C spelling in SmallFunctions3.cpp)
 float* __cdecl Matrix33ToEuler_009cda70(float* out, const float* m);                           // 0x009cda70
 static __declspec(noinline) void BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t);  // 0x009ce430
 void  __cdecl RenormStyleWeights(float* e, int n);                                             // 0x009ce560
@@ -686,6 +687,27 @@ static float SignThreshold(float v)
 
 #include "nSPCreatureAnim/GaitDynamics.h"
 using namespace nSPCreatureAnim;
+
+// The retail bulk-copy routine at 0x009ce790 lives in _at_009ce790.cpp under its
+// C spelling. Give the C++ copy operations declared in GaitDynamics.h a definition
+// that forwards to that same routine, so both spellings name one function.
+extern "C" int __fastcall FUN_009ce790(char* self, int edx_unused, int a4);  // 0x009ce790
+
+namespace nSPCreatureAnim {
+__declspec(noinline) RetailDynamicsFoot::RetailDynamicsFoot(const RetailDynamicsFoot& src)
+{
+    FUN_009ce790((char*)this, 0, (int)&src);
+}
+__declspec(noinline) RetailDynamicsFoot& RetailDynamicsFoot::operator=(const RetailDynamicsFoot& src)
+{
+    FUN_009ce790((char*)this, 0, (int)&src);
+    return *this;
+}
+__declspec(noinline) TElem::TElem(const TElem& src)
+{
+    FUN_009ce790((char*)this, 0, (int)&src);
+}
+}  // namespace nSPCreatureAnim
 
 inline float ExtentSrc::GetMaxExtentInline() const
 {
@@ -3050,7 +3072,7 @@ void GaitAnim::A1d0()
     PhaseVec* v = &mPhaseGroups;
     GaitPhaseElem* begin = v->mpBegin;
     GaitPhaseElem* end = v->mpEnd;
-    GaitPhaseElem* r = CopyPhaseGroupRange(end, end, begin);
+    GaitPhaseElem* r = (GaitPhaseElem*)FUN_009d9ce0(end, end, begin);
     v->DoDestroyValues(r, v->mpEnd);
     v->mpEnd -= (end - begin);
 

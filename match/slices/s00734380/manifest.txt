@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00734380/s00734380.cpp  ?FUN_007345c0@@YAXH@Z  007345c0  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s00734380/s00734380.cpp  ??4RefVector@@QAEAAU0@ABU0@@Z  00735260  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s00734380/s00734380.cpp  ?FUN_007346d0@Mat33Vec@@QAEXHIH@Z  007346d0  /O2 /MD /Gy /TP /arch:SSE /GS-

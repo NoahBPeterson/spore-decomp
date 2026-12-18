@@ -1,6 +1,9 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
+#include "SPCreatureAnim/GaitRecord.h"
+#include "nSPCreatureAnim/GaitDynamics.h"
 void EASTL_allocator_deallocate(void* p);
+extern "C" int __fastcall FUN_009ce790(char* self, int edx_unused, int a4);  // 0x009ce790
 
 // @ 0x005ae5d0
 struct In_005ae5d0 { unsigned pad[14]; void init(const In_005ae5d0&); };
@@ -108,17 +111,32 @@ struct S009c64c0 { char d[0x30]; };
 struct I009c64c0 { S009c64c0* p; S009c64c0& operator*() const { return *p; } I009c64c0& operator++() { ++p; return *this; }
   bool operator!=(const I009c64c0& o) const { return p != o.p; } };
 struct R009c64c0 { S009c64c0* p; R009c64c0(S009c64c0* q) : p(q) {} };
-R009c64c0 FUN_009c64c0(I009c64c0 first, I009c64c0 last, S009c64c0* dest) {
+__declspec(noinline) R009c64c0 MoveBoneRangeOutImpl(I009c64c0 first, I009c64c0 last, S009c64c0* dest) {
     R009c64c0 r(dest);
     for (; first != last; ++first, ++r.p) new (r.p) S009c64c0(*first);
     return r;
 }
+void __cdecl MoveBoneRangeOut(void* out, const void* a2, void* a3, void* a4, const void* a5) {
+    I009c64c0 f, l;
+    f.p = (S009c64c0*)a2;
+    l.p = (S009c64c0*)a3;
+    MoveBoneRangeOutImpl(f, l, (S009c64c0*)out);
+}
 
 // @ 0x009cecb0
 struct S_009cecb0 { char d[0x108]; S_009cecb0& operator=(const S_009cecb0&); };
-S_009cecb0* FUN_009cecb0(S_009cecb0* first, S_009cecb0* last, S_009cecb0* dest) {
+__declspec(noinline) S_009cecb0& S_009cecb0::operator=(const S_009cecb0& o) {
+    FUN_009ce790((char*)this, 0, (int)&o);
+    return *this;
+}
+__declspec(noinline) S_009cecb0* CopyGaitFootRangeImpl(S_009cecb0* first, S_009cecb0* last, S_009cecb0* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
+}
+namespace nSPCreatureAnim {
+GaitFootEntry* __cdecl CopyGaitFootRange(GaitFootEntry* a, GaitFootEntry* b, GaitFootEntry* c) {
+    return (GaitFootEntry*)CopyGaitFootRangeImpl((S_009cecb0*)a, (S_009cecb0*)b, (S_009cecb0*)c);
+}
 }
 
 // @ 0x009d6aa0
@@ -164,16 +182,22 @@ extern "C" void FUN_009da800(E009da800* first, E009da800* last, P009da800 pred) 
 
 // @ 0x009dc230
 struct S_009dc230 { char d[0x44]; S_009dc230& operator=(const S_009dc230&); };
-S_009dc230* FUN_009dc230(S_009dc230* first, S_009dc230* last, S_009dc230* dest) {
+__declspec(noinline) S_009dc230* CopyPosKeysImpl(S_009dc230* first, S_009dc230* last, S_009dc230* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
+}
+void __cdecl CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* dest) {
+    CopyPosKeysImpl((S_009dc230*)first, (S_009dc230*)last, (S_009dc230*)dest);
 }
 
 // @ 0x009dc270
 struct S_009dc270 { char d[0x58]; S_009dc270& operator=(const S_009dc270&); };
-S_009dc270* FUN_009dc270(S_009dc270* first, S_009dc270* last, S_009dc270* dest) {
+__declspec(noinline) S_009dc270* CopyRotKeysImpl(S_009dc270* first, S_009dc270* last, S_009dc270* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
+}
+void __cdecl CopyRotKeys(GaitRotKey* first, GaitRotKey* last, GaitRotKey* dest) {
+    CopyRotKeysImpl((S_009dc270*)first, (S_009dc270*)last, (S_009dc270*)dest);
 }
 
 // @ 0x009fc390
@@ -189,8 +213,30 @@ struct S00a09560 { char d[0x1c]; S00a09560(const S00a09560&) throw(); };
 struct R00a09560 { S00a09560* p; };
 struct I00a09560 { S00a09560* p; S00a09560& operator*() const { return *p; } I00a09560& operator++() { ++p; return *this; }
   bool operator!=(const I00a09560& o) const { return p != o.p; } };
-R00a09560* FUN_00a09560(R00a09560* r, I00a09560 first, I00a09560 last, S00a09560* init) {
+__declspec(noinline) R00a09560* saUninitCopyImpl(R00a09560* r, I00a09560 first, I00a09560 last, S00a09560* init) {
     r->p = init;
     for (; first != last; ++first, ++r->p) new (r->p) S00a09560(*first);
     return r;
+}
+
+struct saTrackKey { char d[0x1c]; };
+struct saKeyTag_a0b110 {};
+template <typename It> struct saGenIter_a0b110 {
+    It mIterator;
+    saGenIter_a0b110() : mIterator(It()) {}
+    explicit saGenIter_a0b110(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+saGenIter_a0b110<saTrackKey*> __cdecl saUninitCopy_a0b110(
+    saGenIter_a0b110<const saTrackKey*> first,
+    saGenIter_a0b110<const saTrackKey*> last,
+    saGenIter_a0b110<saTrackKey*> dest,
+    saKeyTag_a0b110 tag) {
+    R00a09560 rr;
+    I00a09560 f, l;
+    f.p = (S00a09560*)first.base();
+    l.p = (S00a09560*)last.base();
+    saUninitCopyImpl(&rr, f, l, (S00a09560*)dest.base());
+    saGenIter_a0b110<saTrackKey*> out((saTrackKey*)rr.p);
+    return out;
 }

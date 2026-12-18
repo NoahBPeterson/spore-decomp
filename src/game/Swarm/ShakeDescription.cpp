@@ -123,7 +123,7 @@ struct cShakeDescription {
 };
 }
 }
-void __cdecl FUN_00abd9c0(void* a, void* b, void* obj);
+void __cdecl FUN_00abd9c0(int* stream, int unused, char* out);
 struct INoiseConfig {
   virtual void* v00();
   virtual void* v04();
@@ -152,12 +152,12 @@ struct PairVec {                                     // 0x30 bytes
   RandPair* mpCap;                                   // +0x08
   char      mPad0c[0x24];                            // +0x0c
   void InsertN(RandPair* pos, int count, const RandPair* value);   // 0x00abb820
-  void erase(RandPair* first, RandPair* last);                     // 0x00d018d0
   void DoInsertValue(RandPair* pos, const RandPair* value);        // 0x008399d0
 };
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);  // 0x00d018d0
 PairVec gNoisePairsA;                                // 0x01679e5c
 PairVec gNoisePairsB;                                // 0x01679e8c
-RandPair* __cdecl FUN_00abda70(RandPair* out, RNG* rng, const RandPair* minv, const RandPair* maxv);
+float* __cdecl FUN_00abda70(float* out, int unused, float* lo, float* hi);
 struct cNoiseSource {
   char mPad00[0x10];
   void* mField10;  // +0x10
@@ -421,13 +421,13 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
     if (count < 0x40) {
       gNoisePairsA.InsertN(gNoisePairsA.mpEnd, 0x40 - (int)count, &fillValue);
     } else {
-      gNoisePairsA.erase(gNoisePairsA.mpBegin + 0x40, gNoisePairsA.mpEnd);
+      Fd018d0(&gNoisePairsA, 0, (int*)(gNoisePairsA.mpBegin + 0x40), (int*)gNoisePairsA.mpEnd);
     }
     count = (u32)(gNoisePairsB.mpEnd - gNoisePairsB.mpBegin);
     if (count < 0x40) {
       gNoisePairsB.InsertN(gNoisePairsB.mpEnd, 0x40 - (int)count, &fillValue);
     } else {
-      gNoisePairsB.erase(gNoisePairsB.mpBegin + 0x40, gNoisePairsB.mpEnd);
+      Fd018d0(&gNoisePairsB, 0, (int*)(gNoisePairsB.mpBegin + 0x40), (int*)gNoisePairsB.mpEnd);
     }
     RNG rng;
     rng.setSeed(0x58);
@@ -438,7 +438,7 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
     minv.mX = -10.0f;
     minv.mY = -10.0f;
     for (int i = 0; i < 0x40; ++i) {
-      RandPair* p = FUN_00abda70(&fillValue, &rng, &minv, &maxv);
+      RandPair* p = (RandPair*)FUN_00abda70((float*)&fillValue, rng.mState, (float*)&minv, (float*)&maxv);
       if (gNoisePairsA.mpEnd < gNoisePairsA.mpCap) {
         *gNoisePairsA.mpEnd = *p;
         ++gNoisePairsA.mpEnd;
@@ -487,7 +487,7 @@ cShakeDescription* cShakeDescription::create(void* a, void* b)
     p->mField48 = zero;
     result = p;
   }
-  FUN_00abd9c0(a, b, result);
+  FUN_00abd9c0((int*)a, (int)b, (char*)result);
   return result;
 }
 }}  // namespace EA::Swarm

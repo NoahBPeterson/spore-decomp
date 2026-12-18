@@ -249,6 +249,7 @@ class generic_iterator_s005a_ad00 {
   explicit generic_iterator_s005a_ad00(const T& x) : mIterator(x) {}
   const T& base() const { return mIterator; }
 };
+extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16);   // 0x004b2220 (C spelling of the uninitialized_copy_impl helper)
 template <typename T>
 copy_result<T> uninitialized_copy_impl(const T* first, const T* last, T* dest);   // 0x4b2220
 template <typename In, typename Out>
@@ -399,6 +400,26 @@ class cSPEditorManipulationCellPinning : public cSPEditorManipulationObject_s005
 
   void RecalculateMouseOffset(float x, float y);
 };
+}
+namespace eastl {
+// The out-of-line uninitialized_copy_impl for AutoRefCount<block> iterators is the C-linkage
+// helper at 0x004b2220; give its C++ mangled name a definition that forwards to that symbol.
+template <>
+__declspec(noinline) generic_iterator_s005a_ad00<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>*> __cdecl
+uninitialized_copy_impl<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> const*,
+                        EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>*>(
+    generic_iterator_s005a_ad00<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> const*> first,
+    generic_iterator_s005a_ad00<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> const*> last,
+    generic_iterator_s005a_ad00<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>*> dest,
+    false_type_s005a_ad00 tag)
+{
+  typedef generic_iterator_s005a_ad00<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>*> Result;
+  typedef Result (*CopyFn)(generic_iterator_s005a_ad00<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> const*>,
+                           generic_iterator_s005a_ad00<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> const*>,
+                           generic_iterator_s005a_ad00<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>*>,
+                           false_type_s005a_ad00);
+  return ((CopyFn)&FUN_004b2220)(first, last, dest, tag);
+}
 }
 // ---- items of slice s005aad00 end
 
@@ -786,9 +807,7 @@ class cSPEditorManipulationObject_s005a_d9a0 : public EA::COM::IUnknown32_s005a_
 };
 }
 namespace SP {
-EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* remove_copy(EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* first, EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* last,
-                                              EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* result,
-                                              const EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>& value);  // FUN_005aa740
+extern "C" AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBlock>* last, AutoRef<cBlock>* result, const AutoRef<cBlock>* value) throw(...);  // 0x005aa740
 }
 namespace SP {
 inline EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* remove(EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* first, EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* last,
@@ -796,7 +815,7 @@ inline EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* remove(EA::AutoRefCount<cSPE
   first = eastl::find(first, last, value);
   if (first != last) {
     EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* i(first);
-    return remove_copy(++i, last, first, value);
+    return (EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>*)RemoveCopyBlocks((AutoRef<cBlock>*)++i, (AutoRef<cBlock>*)last, (AutoRef<cBlock>*)first, (const AutoRef<cBlock>*)&value);
   }
   return first;
 }

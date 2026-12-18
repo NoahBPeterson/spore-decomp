@@ -3,7 +3,11 @@ struct cHierGrid {  // defined in SPEngine/SPGraphicsHierGrid.cpp
     void* Clear(int);  // 0x00702af0
 }; }
 // Functions near 0x00702da0 whose own source file is not known yet.
-struct C_00700ff0 { int FUN_00700ff0(unsigned int); };
+// 0x00700ff0 is SlotDeque::DestroySlot, defined in SPEngine/SPGraphicsHierGrid.cpp
+// alongside the rest of the hierarchical-grid slot machinery.
+namespace {
+struct SlotDeque { unsigned DestroySlot(unsigned index); };  // 0x00700ff0
+}
 struct C_00702af0 { };
 
 // @ 0x00702da0
@@ -48,7 +52,7 @@ extern "C" void __fastcall FUN_00702da0(char* self, int edx_unused, int a4)
     *(int*)((char*)(t1007) + 28) = (int)(t1006);
     if ((int)*(int*)((char*)(t1007) + 24) == t1006) {
         t1020 = (int)(t1007);
-        t1023 = (int)((C_00700ff0*)(t1020))->FUN_00700ff0((unsigned int)(t1006));
+        t1023 = (int)((SlotDeque*)(t1020))->DestroySlot((unsigned int)(t1006));
         *(int*)((char*)(t1007) + 24) = (int)(t1023);
     }
     *(int*)((char*)(t1003) + 32) -= (int)1;

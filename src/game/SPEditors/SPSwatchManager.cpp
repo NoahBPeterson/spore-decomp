@@ -297,13 +297,13 @@ class cAnimWorldManager {
 };
 }
 namespace SP {
-cAnimWorldManager* AnimWorldManager();  // 0x0067cb20
+extern "C" cAnimWorldManager* __cdecl ShadowWorld() throw(...);  // 0x0067cb20
 }
 namespace SP {
 class cRenderMgr { public: int GetRenderer(); };  // 0x006c10e0
 }
 namespace SP {
-cRenderMgr* RenderManager();                       // 0x0067cad0
+extern "C" cRenderMgr* __cdecl Canvas_0067cad0() throw(...);      // 0x0067cad0
 }
 namespace SP {
 class cSPUICursorManager {
@@ -352,10 +352,10 @@ void cSPSwatchManager::Init()
   mSwatchRollover->Initialize();
   mModelRollover = new ("Editor", 0, 0, 0, 0) cSPPaletteItemRolloverRC(true);
   mModelRollover->Initialize();
-  int renderer = RenderManager()->GetRenderer();
-  mpCreatureAnimWorld = AnimWorldManager()->CreateAnimWorld(L"SwatchManager");
+  int renderer = Canvas_0067cad0()->GetRenderer();
+  mpCreatureAnimWorld = ShadowWorld()->CreateAnimWorld(L"SwatchManager");
   if (sAppProperties->mpData->mDebugBlock)
-    AnimWorldManager()->SetDebugFlag(0x4373c4f);
+    ShadowWorld()->SetDebugFlag(0x4373c4f);
   mpCreatureAnimWorld->Initialize(renderer, true, true, 0, 0);
   mCameraManager = CreateCameraManager();
   if (mCameraManager) {

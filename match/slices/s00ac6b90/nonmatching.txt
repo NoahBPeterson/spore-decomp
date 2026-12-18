@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00ac6b90  47  complete; cGroundLayer ctor (cGonzagoSubsystem base + three vtables + floats + empty embedded vector); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (400 valid, 100% cov)
 00ac7680  167  complete; addInterpolated (sqrtf distance + two alpha ramps + push_back/operator=); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (393 valid, 98.4% cov)
-00ac6c90  263  complete; eastl range copy of the 0x3c-byte cSPTransform, member-wise (two shorts, x/y/z/w, 9-float matrix, s) with null-destination guard, returns advanced dst; retail's per-slot xmm->stack->int stores for the matrix cannot be expressed in C++ (MSVC folds a float->bits round trip back into plain copies); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid inputs, pool-limit/write faults)

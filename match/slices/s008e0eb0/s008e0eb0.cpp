@@ -74,7 +74,7 @@ struct AutoRefVec {
 
     void*       allocateStorage(int n, void* pAllocPair);                  // 0x008DEF20
     AutoRefObj* insertGrow(AutoRefObj* pPos, const AutoRefObj* pSrc);      // 0x008E1070
-    AutoRefObj* insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc);        // 0x008E12C0
+    void        insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc);        // 0x008E12C0
     AutoRefObj* pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc);        // 0x008E1690
     void        clearRange(AutoRefObj* pFirst, AutoRefObj* pLast);         // 0x008E1200
 };
@@ -476,25 +476,78 @@ void AutoRefVec::clearRange(AutoRefObj* pFirst, AutoRefObj* pLast)
 }
 
 // ===========================================================================
-// @ 0x008E12C0
-// ===========================================================================
-AutoRefObj* AutoRefVec::insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc)
+extern "C" long __cdecl _InterlockedIncrement(volatile long*);
+#pragma intrinsic(_InterlockedIncrement)
+// The element of the vector: an intrusive reference and a value.
+struct InsertRefObject {
+    void*         mpVtbl;
+    volatile long mnRefCount;   // +0x04
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+};
+struct InsertRefPtr {
+    InsertRefObject* mpObject;
+    InsertRefPtr(const InsertRefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct InsertRefElement {
+    InsertRefPtr mObject;
+    int          mField;
+    InsertRefElement(const InsertRefElement& x) : mObject(x.mObject), mField(x.mField) {}
+    InsertRefElement& operator=(const InsertRefElement& x);   // 0x008dee30
+};
+inline void* operator new(unsigned int, InsertRefElement* p) { return p; }
+struct InsertVectorAllocator {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);   // +0x08
+    virtual void  Deallocate(void* p, unsigned size);                // +0x0c
+};
+InsertRefElement* InsertUninitCopy(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest);   // 0x007992e0
+void InsertDestroyMoved(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest);   // 0x008def80
+void InsertCopyBackward(InsertRefElement* first, InsertRefElement* last, InsertRefElement* destEnd);   // 0x00799e00
+static __forceinline InsertRefElement* InsertUninitMove(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest)
 {
-    if (mpEnd == mpCap)
-        return insertGrow(pPos, pSrc);
-
-    AutoRefObj* pOldEnd = mpEnd;
-    if (pOldEnd != 0)
+    InsertRefElement* const result = InsertUninitCopy(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+struct InsertRefVector {
+    InsertRefElement *mpBegin, *mpEnd, *mpCapacity;
+    InsertVectorAllocator* mpAllocator;   // +0x0c
+    void*                  mpArena;       // +0x10
+    __forceinline InsertRefElement* DoAllocate(unsigned n)
     {
-        pOldEnd->mpObject = pOldEnd[-1].mpObject;
-        if (pOldEnd->mpObject != 0)
-            (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pOldEnd->mpObject)) + 4)))(pOldEnd->mpObject);
-        pOldEnd->mField = pOldEnd[-1].mField;
+        return n ? (InsertRefElement*)mpAllocator->Allocate(n * sizeof(InsertRefElement), 0, mpArena) : 0;
     }
-    AutoRefMoveBackward(mpBegin, mpEnd - 1, mpEnd);
-    CopyAutoRef(pPos, pSrc);
-    ++mpEnd;
-    return pPos;
+    __forceinline void DoInsertValue(InsertRefElement* position, const InsertRefElement& value)
+    {
+        if (mpEnd != mpCapacity) {
+            const InsertRefElement* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            ::new (mpEnd) InsertRefElement(*(mpEnd - 1));
+            InsertCopyBackward(position, mpEnd - 1, mpEnd);
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            InsertRefElement* const pNewData = DoAllocate(nNewSize);
+            InsertRefElement* pNewEnd = InsertUninitMove(mpBegin, position, pNewData);
+            ::new (pNewEnd) InsertRefElement(value);
+            pNewEnd = InsertUninitMove(position, mpEnd, ++pNewEnd);
+            if (mpBegin)
+                mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(InsertRefElement));
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x008E12C0
+void AutoRefVec::insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc)
+{
+    ((InsertRefVector*)this)->DoInsertValue((InsertRefElement*)pPos, *(const InsertRefElement*)pSrc);
 }
 
 // ===========================================================================

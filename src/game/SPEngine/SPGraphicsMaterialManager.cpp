@@ -648,6 +648,19 @@ static inline void ReadArenaExport(Arena* a, int32_t i, ExportDesc* out) {
     a->GetExportedObjectByIndex(i, reinterpret_cast<rw::core::arena::ArenaExportedObject*>(out));
 }
 struct ArenaHolder { uint8_t mHead[0x18]; Arena* mpArena; };
+// The constructors RenderWare inlines for a stack ArenaExportedObject (used by UnregisterArenaContents, 0x00711b80).
+inline rw::Resource::Resource(void* const& p) {
+    memset(m_baseResources, 0, sizeof(m_baseResources));
+    m_baseResources[0] = p;
+}
+inline rw::BaseResourceDescriptor::BaseResourceDescriptor(unsigned int sz, unsigned int align)
+    : m_size(sz), m_alignment(align) {}
+inline rw::ResourceDescriptor::ResourceDescriptor(rw::BaseResourceDescriptorType<0> const& mem) {
+    m_baseResourceDescriptors[0] = mem;
+}
+inline rw::core::arena::ArenaExportedObject::ArenaExportedObject()
+    : typeId(0), ptr(0), resource(0), resourceDescriptor(static_cast<const rw::BaseResourceDescriptorType<0>&>(rw::BaseResourceDescriptor(0, 1))) {}
+inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 struct AutoList {
     AutoList();
     virtual void AddRef();
@@ -2500,10 +2513,10 @@ void MaterialManagerBig::UnregisterArenaContents(void* arenaArg)
     }
     int32_t cnt = arena->mpArena->GetNumExportedObjects();
     for (int32_t i = 0; i < cnt; ++i) {
-        ExportDesc desc(i);
-        ReadArenaExport(arena->mpArena, i, &desc);
-        if (desc.type == 0x2000B) {
-            uint32_t key = (uint32_t)desc.object;
+        rw::core::arena::ArenaExportedObject desc;
+        arena->mpArena->GetExportedObjectByIndex(i, &desc);
+        if (desc.typeId == 0x2000B) {
+            uint32_t key = (uint32_t)desc.ptr;
             ((VMHash*)((char*)this + 0x194))->erase(key);
         }
     }

@@ -251,14 +251,15 @@ struct hkSymmetricAgent_hkTransformAgent : hkTransformAgent
 void hkSymmetricAgent_hkTransformAgent::linearCast(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector& collector, hkCdPointCollector* startCollector)
 {
 	hkLinearCastCollisionInput flippedInput = input;
-	flippedInput.m_path.x = -input.m_path.x;
-	flippedInput.m_path.y = -input.m_path.y;
-	flippedInput.m_path.z = -input.m_path.z;
-	flippedInput.m_path.w = -input.m_path.w;
-	hkSymmetricAgentFlipCastCollector flip(input.m_path, &collector);
+	const hkVector4& path = input.m_path;
+	flippedInput.m_path.x = -path.x;
+	flippedInput.m_path.y = -path.y;
+	flippedInput.m_path.z = -path.z;
+	flippedInput.m_path.w = -path.w;
+	hkSymmetricAgentFlipCastCollector flip(path, &collector);
 	if (startCollector)
 	{
-		hkSymmetricAgentFlipCastCollector startFlip(input.m_path, startCollector);
+		hkSymmetricAgentFlipCastCollector startFlip(path, startCollector);
 		hkTransformAgent::linearCast(bodyB, bodyA, flippedInput, flip, &startFlip);
 	}
 	else

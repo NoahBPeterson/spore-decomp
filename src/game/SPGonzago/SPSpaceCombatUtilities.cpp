@@ -266,7 +266,6 @@ extern Obj DAT_015b7510;
 
 // ---- items of slice s010297e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_100 = 100.0f;        // 0x013ec4d0
-float g_1_1 = 1.1f;        // 0x013ef54c
 extern float g_13ec5b4;    // 0x013ec5b4
 extern float g_15b7504;    // 0x015b7504
 extern float g_v0, g_v1, g_v2;     // 0x015b74d0, 0x015b74d4, 0x015b74d8
@@ -909,6 +908,14 @@ extern "C" void* SP_CreateUFOForSolarOrGalaxy(int arg1, int arg2) throw(...)
     return d;
 }
 
+// The vector scale retail inlines in CreateUFO: operator* copies its operand and multiplies the copy in place.
+struct ScaledVec3 : Vec3 {
+    ScaledVec3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    ScaledVec3(const ScaledVec3& v) { x = v.x; y = v.y; z = v.z; }
+    ScaledVec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+static inline ScaledVec3 operator*(const Vec3& v, float s) { return ScaledVec3(v) *= s; }
+
 // @ 0x0102acb0
 extern "C" void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3) throw(...)
 {
@@ -923,28 +930,25 @@ extern "C" void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3) throw(...)
     else
         emp = 0;
     d->Init(arg1, (int)emp);
-    // The default model position is written as three immediate dwords (the bit
-    // patterns of -18057132.0f and 60056.777f, then a copy of g_15b7504).
-    union { Vec3 v; uint32_t w[3]; } tmp;
     if (arg3 != 0) {
         d->SetDesiredModel(arg3, arg1 != 1);
     } else {
         if (arg1 == 0) return d;
-        tmp.w[0] = 0xcb89c3d6;
-        tmp.w[1] = 0x476a98c7;
-        tmp.w[2] = *(uint32_t*)&g_15b7504;
-        d->SetDesiredModel(&tmp.v, true);
+        // the default model's resource key (instance, type, group)
+        uint32_t key[3];
+        key[0] = 0xcb89c3d6;
+        key[1] = 0x476a98c7;
+        key[2] = *(uint32_t*)&g_15b7504;
+        d->SetDesiredModel(key, true);
     }
     if (arg1 != 0) {
         PlanetModel* pm = (PlanetModel*)SP::PlanetModel();
         if (pm && pm->mpSphere) {
-            pm->GetPosition(&tmp.v);
-            Vec3 scaled;
-            scaled.x = tmp.v.x * g_1_1;
-            scaled.y = tmp.v.y * g_1_1;
-            scaled.z = tmp.v.z * g_1_1;
+            Vec3 pos;
+            pm->GetPosition(&pos);
+            ScaledVec3 scaled = pos * 1.1f;
             SurfaceOrientation orient;
-            void* orientPtr = ((cPlanetModel_s00b7_ea80*)pm)->BuildSurfaceOrientation((Quat*)((Quat*)&orient), (Vec3 const*)((Vec3 const*)&tmp.v));
+            void* orientPtr = ((cPlanetModel_s00b7_ea80*)pm)->BuildSurfaceOrientation((Quat*)&orient, &pos);
             d->SetOrientation(&scaled, orientPtr);
         }
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
@@ -1002,25 +1006,13 @@ bool FUN_0102aec0(DistObj* self, Vec3* a, Vec3* b)
 // @ 0x0102af80
 extern "C" bool __cdecl FUN_0102af80(void* p1, void* p2) throw(...)
 {
-    if (p1 != 0) {
-        if (((Obj*)p1)->F_cce0()) {
-            if (((Obj*)p1)->F_cdb0(p2)) {
-                return true;
-            }
-        }
-    }
+    if (p1 != 0 && ((Obj*)p1)->F_cce0() && ((Obj*)p1)->F_cdb0(p2))
+        return true;
     bool result = false;
     ((Obj*)SpaceGameGet())->F_inv();
-    if (PlayerHasAnyAutoblaster()) {
+    if ((unsigned char)PlayerHasAnyAutoblaster()) {
         void* v = ((VObj*)((char*)((Obj*)FUN_00ffbe50())->F_inv() + 0x508))->v14();
-        if (v != 0) {
-            if (((Obj*)v)->F_cce0()) {
-                if (((Obj*)v)->F_cdb0(p2)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        result = v != 0 && ((Obj*)v)->F_cce0() && ((Obj*)v)->F_cdb0(p2);
     }
     return result;
 }

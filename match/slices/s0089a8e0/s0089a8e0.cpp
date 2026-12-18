@@ -13,55 +13,72 @@ struct u32vector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    uint32_t* mpPool;
+    uint32_t mAllocatorWord;
+    uint32_t* mpPool;   // +0x10
 
     void insert(uint32_t* pos, uint n, const uint32_t& value);
 };
 
-// @ 0x0089a8e0
-void u32vector::insert(uint32_t* pos, uint n, const uint32_t& value)
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+static __forceinline uint32_t* CopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
 {
-    if (n <= (uint)(mpCapacity - mpEnd)) {
+    return (uint32_t*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline uint32_t* UninitCopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    uint32_t* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline uint32_t* CopyWordsBackward(const uint32_t* first, const uint32_t* last, uint32_t* destEnd)
+{
+    return (uint32_t*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(uint32_t* first, unsigned n, const uint32_t& value)
+{
+    const uint32_t temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+// @ 0x0089a8e0
+void u32vector::insert(uint32_t* position, uint n, const uint32_t& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            uint32_t temp = value;
-            uint32_t* oldEnd = mpEnd;
-            uint elemsAfter = (uint)(oldEnd - pos);
-            if (n < elemsAfter) {
-                uint32_t* src = oldEnd - n;
-                FUN_011e0744(oldEnd, src, (uint)((char*)oldEnd - (char*)src));
+            const uint32_t temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            uint32_t* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
                 mpEnd += n;
-                memmove(oldEnd - (src - pos), pos, (uint)((char*)src - (char*)pos));
-                for (uint32_t* p = pos; p != pos + n; ++p)
-                    *p = temp;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
             } else {
-                uint extra = n - elemsAfter;
-                for (uint i = 0; i < extra; ++i)
-                    oldEnd[i] = temp;
-                mpEnd += extra;
-                FUN_011e0744(mpEnd, pos, (uint)((char*)oldEnd - (char*)pos));
-                mpEnd += elemsAfter;
-                for (uint32_t* p = pos; p != oldEnd; ++p)
-                    *p = temp;
+                FillWordsN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
             }
         }
-        return;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        uint32_t* const pNewData = nNewSize ? (uint32_t*)FUN_00f473a0(nNewSize * sizeof(uint32_t), g_13f2150, 0, 0, g_13ebb38, 0xd1) : 0;
+        uint32_t* pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPool)
+            FUN_00f47380(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    uint size = (uint)(mpEnd - mpBegin);
-    uint grow = (size > 0) ? size * 2 : 1;
-    uint newCap = (grow > size + n) ? grow : size + n;
-    uint32_t* newBegin = 0;
-    if (newCap)
-        newBegin = (uint32_t*)FUN_00f473a0(newCap * 4, g_13f2150, 0, 0, g_13ebb38, 0xd1);
-    uint32_t* d = (uint32_t*)FUN_011e0744(newBegin, mpBegin, (uint)((char*)pos - (char*)mpBegin))
-                  + (pos - mpBegin);
-    for (uint i = 0; i < n; ++i)
-        d[i] = value;
-    uint32_t* newEnd = (uint32_t*)FUN_011e0744(d + n, pos, (uint)((char*)mpEnd - (char*)pos))
-                       + (mpEnd - pos);
-    if (mpBegin && mpBegin != mpPool)
-        FUN_00f47380(mpBegin);
-    mpBegin = newBegin;
-    mpEnd = newEnd;
-    mpCapacity = newBegin + newCap;
 }

@@ -5,7 +5,7 @@
 ../src/game/Spui/MoreSmallFunctions.cpp  _FUN_008052f0  008052f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  _FUN_00805300  00805300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0080a310  0080a310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0080ff20  0080ff20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _IsImageAtlasEnabled  0080ff20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  ?Erase@Tree00810df0@@QAEXPAUNode00810df0@@@Z  00810df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0081d470  0081d470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  ?SetAutoUpdateInterval@cSPUIPropertyLayout_s0082_8010@@QAEXM@Z  00828010  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

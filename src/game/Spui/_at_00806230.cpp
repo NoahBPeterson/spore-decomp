@@ -30,11 +30,16 @@ extern "C" unsigned char g_0147d84e[];
 extern "C" int __cdecl FUN_0067dd60(...);
 struct C_007f54d0 { int Get(); };
 struct C_00833790 { void FUN_00833790(); };
-struct C_00833a80 { int FUN_00833a80(); };
-struct C_00833ba0 { int FUN_00833ba0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct TexMgr { void Dtor(); };
+struct TextureLoaderStub { bool UpdateCounterInt(void*, int, void*, int, int); };
+extern "C" bool __cdecl UpdateTextureCounter(void*, int, void*, int, int);
+__declspec(noinline) inline bool TextureLoaderStub::UpdateCounterInt(void* a1, int a2, void* a3, int a4, int a5)
+{
+    return UpdateTextureCounter(a1, a2, a3, a4, a5);
+}
 
 // @ 0x00806230
-extern "C" bool __cdecl FUN_00806230(int a4, int a8, int a12, int a16, int a20)
+extern "C" bool __cdecl CreateImageFromResource2(int a4, int a8, int a12, int a16, int a20)
 {
     int t1000;
     int t1003;
@@ -87,7 +92,7 @@ extern "C" bool __cdecl FUN_00806230(int a4, int a8, int a12, int a16, int a20)
                 t1013 = (int)((int)&v_l36);
                 t1014 = (int)((int)&v_l24);
                 t1015 = (int)((int)&v_l12);
-                t1016 = (int)((C_00833ba0*)(t1015))->FUN_00833ba0((unsigned int)(t1014), (unsigned int)((int)1021), (unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)(t1011));
+                t1016 = (int)((TextureLoaderStub*)(t1015))->UpdateCounterInt((void*)(t1014), 1021, (void*)(t1013), (int)(t1012), (int)(t1011));
                 if ((unsigned char)(t1016) != (unsigned char)0) {
                     t1019 = true;
                     break;
@@ -121,7 +126,14 @@ extern "C" bool __cdecl FUN_00806230(int a4, int a8, int a12, int a16, int a20)
         }
     }
     t1047 = (int)((int)&v_l12);
-    ((C_00833a80*)(t1047))->FUN_00833a80();
+    ((TexMgr*)(t1047))->Dtor();
     t1052 = t1019;
     return t1052;
+}
+
+// Alias used by callers that spell this resource image helper with the
+// SPUIHelpers_ prefix.
+extern "C" bool __cdecl SPUIHelpers_CreateImageFromResource2(int a4, int a8, int a12, int a16, int a20)
+{
+    return CreateImageFromResource2(a4, a8, a12, a16, a20);
 }

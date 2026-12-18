@@ -23,8 +23,9 @@ struct O_00472970 { char pad[4]; M_00472970 m; void F(); };
 void O_00472970::F() { unsigned unused[3]; m.Release(); }
 
 // @ 0x00489cd0
-struct EditorLimbStructure_s0048_9cd0 { char pad[24]; int f; void FUN_00489cf0(int); void UpdateBlocks(); };
-void EditorLimbStructure_s0048_9cd0::UpdateBlocks() { FUN_00489cf0(f); }
+namespace SP { class cSPEditorLimbJoint_s0048_9530; struct cSPEditorLimbStructure_s0048_9530 { void RepinJoint(SP::cSPEditorLimbJoint_s0048_9530*); }; }  // defined in SPBake/SPEditorManipulationUtilities.cpp
+struct EditorLimbStructure_s0048_9cd0 { char pad[24]; int f; void UpdateBlocks(); };
+void EditorLimbStructure_s0048_9cd0::UpdateBlocks() { ((SP::cSPEditorLimbStructure_s0048_9530*)this)->RepinJoint((SP::cSPEditorLimbJoint_s0048_9530*)f); }
 
 // @ 0x0048b1c0
 struct EditorLimbStructure_s0048_b1c0 { char pad[24]; int f; void UpdatePositions(); };
@@ -76,7 +77,7 @@ void R005333d0::F() {
 // @ 0x00535da0
 struct T_00535da0 { char d[20]; };
 void* AL_00535da0(void* a, unsigned n, unsigned al, unsigned fl);
-T_00535da0* UC_00535da0(T_00535da0* f, T_00535da0* l, T_00535da0* d);
+extern "C" int __cdecl FUN_00537240(int a4, int a8, int a12);
 struct V_00535da0 {
   T_00535da0 *b, *e, *c; char al;
   V_00535da0(const V_00535da0& o);
@@ -86,5 +87,5 @@ V_00535da0::V_00535da0(const V_00535da0& o) {
     char pad[40];
     b = n ? (T_00535da0*)AL_00535da0(&al, n * sizeof(T_00535da0), 4, 0) : 0;
     e = b; c = b + n;
-    e = UC_00535da0(o.b, o.e, b);
+    e = (T_00535da0*)FUN_00537240((int)o.b, (int)o.e, (int)b);
 }

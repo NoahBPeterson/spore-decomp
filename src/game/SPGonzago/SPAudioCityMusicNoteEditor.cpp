@@ -18,6 +18,16 @@ extern void* vtRefCountBase[];    // 0x013ec458
 #include <stddef.h>
 void operator delete[](void*);  // 0x00f47380
 
+// Real callee declared with its definer's spelling (SPAudioPlayerCityMusic.cpp) so the
+// decorated names match.  The definer's class is only a local struct there; this forward
+// declaration gives this translation unit the same class and member signatures.
+namespace SP { namespace Audio {
+struct cPlayerCityMusic {
+    void       FUN_00eacf70(unsigned char on);  // 0x00eacf70
+    long double FUN_00ead040();                  // 0x00ead040
+};
+} }
+
 // ---- items of slice s00ea34f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef int            s32;
@@ -80,7 +90,7 @@ void cCityMusicNoteEditor::SetMusic(cPlayerCityMusic* p)
             old->Release();
     }
     if (mpMusic_10)
-        mpMusic_10->FUN_00eacf70(mField_60 > 0);
+        ((SP::Audio::cPlayerCityMusic*)mpMusic_10)->FUN_00eacf70((unsigned char)(mField_60 > 0));
 }
 
 // @ 0x00ea2da0
@@ -458,7 +468,7 @@ void cCityMusicNoteEditor::Update()
     cUILayout* bar = window->FindChildWindow(0x10edf11);
     if (bar) {
       void** barVtbl = bar->mpVtbl_00;
-      float value = mpMusic_10->FUN_00ead040() * 100.0f;
+      float value = (float)((SP::Audio::cPlayerCityMusic*)mpMusic_10)->FUN_00ead040() * 100.0f;
       ((void (__thiscall*)(cUILayout*, float))barVtbl[1])(bar, value);
     }
   }
@@ -566,7 +576,7 @@ void cNoteVec::Insert(RefElem* pos, u32 count, RefElem* value)
 void cCityMusicNoteEditor::Shutdown()
 {
   if (mpMusic_10)
-    mpMusic_10->FUN_00eacf70(false);
+    ((SP::Audio::cPlayerCityMusic*)mpMusic_10)->FUN_00eacf70((unsigned char)false);
   mField_60 = 0;
   for (s32 i = 0; i < 3; ++i) {
     cNoteVec& row = mNoteLayouts_18[i];

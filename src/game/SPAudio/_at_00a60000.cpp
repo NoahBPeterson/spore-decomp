@@ -29,8 +29,10 @@ namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol { uint32_t mHash; const char* mpName; }; struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
+namespace EA { namespace Audio { namespace Eapd { void outlet_setempty(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d10
+namespace EA { namespace Audio { namespace Eapd { void outlet_symbol(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49df0
 struct Atom;
 float atom_getfloat(Atom*);  // 0x00a46760
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -125,9 +127,6 @@ namespace Eapd {
 void      outlet_float(t_outlet* o, float f);                         // 0x00a49570
 }
 namespace Eapd {
-void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
-}
-namespace Eapd {
 extern "C" void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv) throw(...);   // 0x00a46830
 }
 namespace Eapd {
@@ -135,9 +134,6 @@ extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv) throw(...);
 }
 namespace Eapd {
 extern "C" void      inlet_setempty(t_inlet* i, t_symbol s) throw(...);                     // 0x00a49720
-}
-namespace Eapd {
-extern "C" void      outlet_setempty(t_outlet* o, t_symbol s) throw(...);                   // 0x00a49d10
 }
 namespace Eapd {
 }
@@ -428,7 +424,7 @@ extern "C" void* memcpy_f(void* d, const void* s, unsigned n);
 }
 }
 extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...); // 0x009216a0
-extern "C" void  RBTreeErase(void* node, void* head);                // 0x00921880
+namespace eastl { void RBTreeErase(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pNodeAnchor); }  // 0x00921880
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -698,13 +694,6 @@ extern "C" void*   outlet_bang(void* n) throw(...);                             
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*   outlet_symbol(void* s, void* a, void* b) throw(...);                  // 0x00a49df0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void    canvas_pause_(void* canvas, float f);                     // 0x00a4a6e0
 }
 }
@@ -954,7 +943,7 @@ extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(..
             t_symbol s;
             atom_vectorgensym(&s, argc, argv);
             inlet_setempty((t_inlet*)*(void**)((char*)x + 0x2c), s);
-            outlet_setempty((t_outlet*)out, s);
+            EA::Audio::Eapd::outlet_setempty((EA::Audio::Eapd::t_outlet*)out, *(EA::Audio::Eapd::t_symbol*)&s);
         }
     }
     return x;
@@ -1065,7 +1054,7 @@ int menu_float(TX* x, float f)
         gOutletCount--;
         return 1;
     }
-    outlet_symbol((t_outlet*)*(void**)((char*)x + 0x28), *(t_symbol*)(e + 4));
+    EA::Audio::Eapd::outlet_symbol((EA::Audio::Eapd::t_outlet*)*(void**)((char*)x + 0x28), *(EA::Audio::Eapd::t_symbol*)(e + 4));
     return 1;
 }
 }  // namespace Eapd
@@ -1594,7 +1583,7 @@ bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
         if ((EapdKeyNode*)((char*)this + 0x14) != field) {
             --*(uint32_t*)((char*)fields + 0x14);
             (void)RBTreeIncrement((RBNode*)field);
-            RBTreeErase(field, &fields->mAnchor);
+            eastl::RBTreeErase((eastl::rbtree_node_base*)field, (eastl::rbtree_node_base*)&fields->mAnchor);
             char* alloc = (char*)fields + 0x18;
             ((void (__thiscall*)(char*, void*))(*(void***)alloc)[3])(alloc, field);
         }
@@ -1925,7 +1914,7 @@ bool EapdAssetManager_s00a6_3dd0::ReleaseNodeAt34(uint32_t key)
                 if (*(void**)(cur + 0x14) == (void*)saved) {
                     --*(int*)(root + 0x14);
                     char* nx = (char*)RBTreeIncrement((RBNode*)cur);
-                    RBTreeErase(cur, root + 4);
+                    eastl::RBTreeErase((eastl::rbtree_node_base*)cur, (eastl::rbtree_node_base*)(root + 4));
                     void** alloc = *(void***)(root + 0x18);
                     ((void (__thiscall*)(void*, void*))alloc[3])(root + 0x18, cur);
                     cur = nx;
@@ -2157,7 +2146,7 @@ int SendSymbolToAll(void* atom)
     void* n = *(void**)(base + 4);
     while (n) {
         void* c = *(void**)((char*)n + 0x28);
-        outlet_symbol(c, (void*)sym.mHash, (void*)sym.mpName);
+        outlet_symbol((EA::Audio::Eapd::t_outlet*)c, *(EA::Audio::Eapd::t_symbol*)&sym);
         n = *(void**)((char*)n + 0x40);
     }
     return 0;

@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -34,20 +36,14 @@ extern "C" void _ReadWriteBarrier();
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
 struct EapdInterned { uint32 name; uint32 id; };
-void* __cdecl FUN_00a48ea0(uint32 a, uint32 b, void* ctor, uint32 size,
-                                uint32 d, uint32 e, uint32 f, uint32 g);     // 0x00a48ea0
-bool  __cdecl FUN_00a48a80(void* cls, void* method, uint32 a, uint32 b,
-                            uint32 c, uint32 d, uint32 e, uint32 f);         // 0x00a48a80
-bool  __cdecl FUN_00a48a80(void* cls, void* method, uint32 a, uint32 b,
-                            uint32 c, uint32 d);                              // 0x00a48a80 (6-dword class_addmethod1)
 bool  __cdecl FUN_00a48a30(void* cls, void* method, uint32 a, uint32 b,
                              uint32 c);                            // 0x00a48a30
 extern "C" void CollSetKey() throw(...);   // 0x00a57730 CollSetKey
-void  __cdecl FUN_00a49d30(void* obj, uint32 b, uint32 c);           // 0x00a49d30
 extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
-void  __cdecl FUN_00a48100(void* tbl, uint32 a, uint32 b, uint32 c, uint32 d); // 0x00a48100
-void  __cdecl FUN_00a487f0(const char* fmt, ...);                                 // 0x00a487f0
-void* __cdecl FUN_00a671f0(uint32 a, uint32 b, uint32 c);                   // 0x00a671f0
+namespace EA { namespace Audio { namespace Eapd {
+struct t_outlet;
+t_outlet* outlet_new(t_object* owner, t_symbol s);   // 0x00a49d30
+} } }
 uint32 g_fxCmptMeta_167583c;      // 0x0167583c
 uint32 g_fxCmptSoundMeta_1675840; // 0x01675840
 uint32 g_fxCmptMeta2_1675844;     // 0x01675844
@@ -76,7 +72,7 @@ void* __cdecl fx_alloc_sound(uint32 a, uint32 b);   // 0x00a62b60
 // @ 0x00a625f0
 void __cdecl fx_notify_value(FXTableBase* self, float nf)
 {
-    void* tbl = FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
+    void* tbl = EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&self->nameA, (EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
     int i = (int)nf;
@@ -99,7 +95,7 @@ void __cdecl fx_notify_value(FXTableBase* self, float nf)
 // @ 0x00a62690
 void __cdecl fx_dump(FXTableBase* self)
 {
-    void* tbl = FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
+    void* tbl = EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&self->nameA, (EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
     outlet_list(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
@@ -114,7 +110,7 @@ void* __cdecl fx_alloc_insert(uint32 a, uint32 b)
         *(uint32*)((char*)obj + 0x28) = a;
         _ReadWriteBarrier();
         *(uint32*)((char*)obj + 0x2c) = b;
-        FUN_00a49d30(obj, g_eapdC_16758c4, g_eapdD_16758c8);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)obj, *(EA::Audio::Eapd::t_symbol*)&g_eapdC_16758c4);
     }
     return obj;
 }
@@ -159,7 +155,7 @@ static __forceinline void fx_decal_send(FXTableBase* self, float v)
 
 void __cdecl fx_decal_update(FXTableBase* self, float v)
 {
-    FXTableBase* tbl = (FXTableBase*)FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
+    FXTableBase* tbl = (FXTableBase*)EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&self->nameA, (EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
     int n = tbl->count;
@@ -196,7 +192,7 @@ void* __cdecl fx_alloc_insert2(uint32 a, uint32 b)
         *(uint32*)((char*)obj + 0x28) = a;
         _ReadWriteBarrier();
         *(uint32*)((char*)obj + 0x2c) = b;
-        FUN_00a49d30(obj, g_eapdC_16758c4, g_eapdD_16758c8);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)obj, *(EA::Audio::Eapd::t_symbol*)&g_eapdC_16758c4);
     }
     return obj;
 }
@@ -206,32 +202,32 @@ bool __cdecl fx_register_metaparticles()
 {    extern void __cdecl CollSetKey();
     EapdInterned a;
     EapdInterned* pA = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, "tabread4");
-    g_fxCmptMeta3_1675850 = (uint32)FUN_00a48ea0(pA->name, pA->id, (void*)fx_alloc_insert2, 0,
+    g_fxCmptMeta3_1675850 = (uint32)EA::Audio::Eapd::class_new(*(EA::Audio::Eapd::t_symbol*)pA, (void*)fx_alloc_insert2, 0,
                                                  0x30, 0, 6, 0);
     bool ok = g_fxCmptMeta3_1675850 != 0;
     ok &= 1;
     ok &= FUN_00a47f30((S_00a47f30*)g_fxCmptMeta3_1675850, (void*)fx_decal_update);
     pA = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, g_fxEmptyStr_13f2ce4);
-    ok &= FUN_00a48a80((void*)g_fxCmptMeta3_1675850, (void*)CollSetKey, pA->name, pA->id, 2, 0);
+    ok &= EA::Audio::Eapd::class_addmethod((EA::Audio::Eapd::t_class*)g_fxCmptMeta3_1675850, (void*)CollSetKey, *(EA::Audio::Eapd::t_symbol*)pA, 2, 0);
     return ok;
 }
 
 // @ 0x00a62ad0
 void __cdecl fx_sound_notify(FXTableBase* self, float v)
 {
-    void* tbl = FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
+    void* tbl = EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&self->nameA, (EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
-    FUN_00a487f0((const char*)tbl, g_eapdA_16758ac, g_eapdB_16758b0, g_fxFmt_1432d80,
+    EA::Audio::Eapd::pd_vmess((EA::Audio::Eapd::t_pd*)tbl, *(EA::Audio::Eapd::t_symbol*)&g_eapdA_16758ac, g_fxFmt_1432d80,
                   (double)*(float*)((char*)self + 0x30), (double)v);
 }
 
 // @ 0x00a62b20
 void __cdecl fx_base_addop(FXTableBase* self, uint32 a, uint32 b, uint32 c, uint32 d)
 {
-    void* tbl = FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
+    void* tbl = EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&self->nameA, (EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c);
     if (tbl != 0)
-        FUN_00a48100(tbl, a, b, c, d);
+        EA::Audio::Eapd::pd_typedmess((EA::Audio::Eapd::t_pd*)tbl, *(EA::Audio::Eapd::t_symbol*)&a, (int)c, (EA::Audio::Eapd::t_atom*)d);
     _ReadWriteBarrier();
 }
 
@@ -256,7 +252,7 @@ void __cdecl fx_meta_particles_cb(void* a, uint32 b, const char* c, uint32 d, ui
     EapdInterned s, t;
     EapdInterned* ps = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, g_fxTableStr_145454c);
     EapdInterned* pt = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&t, g_fxMetaStr_14546a4);
-    FUN_00a487f0((const char*)a, pt->name, pt->id, g_fxFmt3_1455518,
+    EA::Audio::Eapd::pd_vmess((EA::Audio::Eapd::t_pd*)a, *(EA::Audio::Eapd::t_symbol*)pt, g_fxFmt3_1455518,
                  0, 0, ps->name, ps->id, b, c, (double)v);
 }
 

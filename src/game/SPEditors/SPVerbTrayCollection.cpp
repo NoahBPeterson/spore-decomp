@@ -126,14 +126,13 @@ struct copy_result {
   copy_result() {}
 };
 }
-namespace eastl {
-template <typename T, typename Tag>
-copy_result<T> uninitialized_copy_impl(const T* first, const T* last, T* dest, Tag);  // 0x00829110
-}
+namespace SP { class cSPEditorVerbIconTray_s0060_5870; }
+extern "C" void* __cdecl UninitCopyRefs_00829110(const void* first, const void* last, void* dest, eastl::false_type tag);  // 0x00829110
 namespace eastl {
 template <typename T>
 inline T* uninitialized_copy_ptr(const T* first, const T* last, T* result) {
-  const copy_result<T> r = uninitialized_copy_impl(first, last, result, false_type());
+  copy_result<T> r;
+  r.mpResult = (T*)UninitCopyRefs_00829110(first, last, result, false_type());
   return r.mpResult;
 }
 }
@@ -294,9 +293,8 @@ class IPropertyManager {
 namespace SP {
 IPropertyManager* PropertyManager();
 }
-namespace SP {
-bool GetPropertyAsKey(const cPropertyList_s0060_5870* list, uint32_t propertyID, ResourceKey& result);  // 0x6a1250
-}
+extern "C" bool GetPropertyAsKey_006a1250(const SP::cPropertyList_s0060_5870* list, uint32_t propertyID, ResourceKey& result);  // 0x6a1250
+
 namespace SP {
 bool GetPropertyArrayKey(const cPropertyList_s0060_5870* list, uint32_t propertyID, int& count, const ResourceKey*& keys);  // 0x6a0ae0
 }
@@ -575,16 +573,16 @@ void SP::cSPVerbTrayCollection_s0060_5870::InitTrays(ResourceKey propListKey, co
   SP::PropertyManager()->GetPropertyList(propListKey.mInstance, propListKey.mGroup, &propList.AsOutParam());
 
   ResourceKey justification;
-  if (SP::GetPropertyAsKey(propList, 0x4a213b2, justification)) mJustification = justification.mInstance;
+  if (GetPropertyAsKey_006a1250(propList, 0x4a213b2, justification)) mJustification = justification.mInstance;
   mAnimateValues = false;
   SP::GetBoolProperty(propList, 0x4aa4002, mAnimateValues);
   mImageGroup = 0xb5ac9c22;
   ResourceKey imageGroup;
-  if (SP::GetPropertyAsKey(propList, 0x4b43aa3, imageGroup)) mImageGroup = imageGroup.mInstance;
+  if (GetPropertyAsKey_006a1250(propList, 0x4b43aa3, imageGroup)) mImageGroup = imageGroup.mInstance;
   ResourceKey layoutKey;
-  SP::GetPropertyAsKey(propList, 0x4a20fe1, layoutKey);
+  GetPropertyAsKey_006a1250(propList, 0x4a20fe1, layoutKey);
   ResourceKey iconKey;
-  SP::GetPropertyAsKey(propList, 0x4acea45, iconKey);
+  GetPropertyAsKey_006a1250(propList, 0x4acea45, iconKey);
   bool showIcons = true;
   if (propList->HasProperty(0x4bf1b5f)) SP::GetBoolProperty(propList, 0x4bf1b5f, showIcons);
 

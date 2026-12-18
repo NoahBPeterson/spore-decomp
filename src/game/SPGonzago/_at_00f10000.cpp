@@ -402,7 +402,7 @@ void SPUIHelpers_EndModal(WinObj* win, int a, int b);                           
 unsigned char f_00807cb0(void* win, void* a, int b);                               // 0x807cb0
 void SPUIHelpers_AnchorWindowToWindow(void* a, void* b, int c, int d);             // 0x807340
 char f_00eed9c0(void* a, void* b);                                                 // 0xeed9c0
-void f_00ed1350(void* win, int a);                                                 // 0xed1350
+extern "C" void FUN_00ed1350(void* win, int a);                                                 // 0xed1350
 void GetPropertyAsKey(void* item, unsigned key, void* out);                        // 0x6a1250
 void* GetEditorUI();                                                               // 0x401020
 struct EVeh {
@@ -478,7 +478,7 @@ struct cStringObj {                                     // SP::cString (0x14 byt
   cStringObj();                                         // 0x6b5060
   ~cStringObj();                                        // 0x6b5240
 };
-void* SPUI_SetWindowAreaToParent(void* win);            // 0x806bf0
+extern "C" void* SetWindowAreaToParent_00806bf0(void* win);            // 0x806bf0
 char FUN_005c6730f(void* p);                            // 0x5c6730
 char FUN_005c65f0f(void* p);                            // 0x5c65f0
 struct CatUI {                                   // cSPPaletteCategoryUI
@@ -574,7 +574,7 @@ extern "C" void* __fastcall FUN_00e0a390(void*);  // 0x00e0a390  ctor helper on 
 extern "C" void  __fastcall FUN_00e0a400(void*);  // 0x00e0a400  dtor helper on obj+8 (thiscall)
 extern "C" void  FUN_00e0a4c0(void*, void*, void*); // 0x00e0a4c0 (self, arg)
 extern "C" void* __fastcall eastl_vector_dtor(void*);  // 0x005c7f10  vector<...>::~vector (thiscall)
-extern "C" void  FUN_00eadb10(void*, int);   // 0x00eadb10
+void __cdecl FUN_00eadb10(void** p, int n);   // 0x00eadb10
 extern "C" char  FUN_00eed9c0(void*, void*); // 0x00eed9c0
 extern "C" void  FUN_00eeda20(void*, void*); // 0x00eeda20
 extern "C" void* FUN_0067cb30();             // 0x0067cb30
@@ -585,7 +585,7 @@ extern "C" void* FUN_00607a60();             // 0x00607a60  AuthManager
 extern "C" void  FUN_00f46920(void*, void*);// 0x00f46920  cOnlineTab::Shutdown
 extern "C" void  FUN_00f12700(void*, void*);// 0x00f12700
 extern "C" void* FUN_00f46b50(void*);        // 0x00f46b50
-extern "C" void  FUN_00806e40(void*, int, int); // 0x00806e40  SPUIHelpers::AutoSizeWindowForText
+extern "C" void  AutoSizeWindowForText_00806e40(void*, int, int); // 0x00806e40  SPUIHelpers::AutoSizeWindowForText
 extern "C" void* FUN_0054e530(void*, void*, void*, int); // 0x0054e530  GetServerId
 extern "C" void* memmove(void*, const void*, unsigned int);  // msvcr90!memmove
 typedef void  (__thiscall *FnV)(void*);
@@ -796,14 +796,14 @@ struct Element {
 struct BlockHeader {
     unsigned int mSize;
 };
-Element* MoveElements(Element* first, Element* last, Element* dst);          // 0x00f14900
+extern "C" Element* FUN_00f14900(Element* first, Element* last, Element* dst);          // 0x00f14900
 Element* CopyConstructRange(Element* first, Element* last, Element* dst);    // 0x00f148c0
-Element* DestroyRange(Element* first, Element* last, Element* dst);          // 0x00f120e0
-Element* CopyConstructBackward(Element* first, Element* last, Element* dstEnd); // 0x00f14940
+extern "C" Element* FUN_00f120e0(Element* first, Element* last, Element* dst);          // 0x00f120e0
+extern "C" Element* FUN_00f14940(Element* first, Element* last, Element* dstEnd); // 0x00f14940
 Element** CopyConstructSaved(Element** result, Element* first, Element* last,
                              Element* dst);                                  // 0x00f147a0
 void     FillUninitialized(Element* dst, unsigned int n, const Element* value); // 0x00f16230
-void     FillAssigned(Element* first, Element* last, const Element* value);  // 0x00f16300
+extern "C" void     FUN_00f16300(Element* first, Element* last, const Element* value);  // 0x00f16300
 void     FreeRawBlock(void* block);                                          // 0x00f47380
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* AllocElementBlock(unsigned int size, int line)
@@ -1512,7 +1512,7 @@ extern "C" EA::ResourceMan::Key_s00f1_70c0 g_key15ad8a8;                    // 0
 struct Updater {
 	int ResetSlots();                                        // 0x00ae8ea0 (CommHost::ResetSlots)
 };
-Updater* GetUpdater();                                       // 0x00b3d490
+extern "C" Updater* GetUiCtl();                                       // 0x00b3d490
 struct GameTimeManager {
     int GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
 	void DecPauseGate(uint32_t gate);                        // 0x00b32250
@@ -1543,11 +1543,11 @@ struct IAudioSystem {
 };
 IAudioSystem* EAAudioGetSystemAT();                          // 0x00a206f0
 bool  FUN_00f0e250(void* win);                               // 0x00f0e250 (window visibility test)
-void  FUN_00e12f80(void* win, int value);                    // 0x00e12f80 (SetVisible wrapper)
-void  FUN_00e12fc0(void* win, void* value);                  // 0x00e12fc0 (SetText wrapper)
+extern "C" void  FUN_00e12f80(void* win, int value);                    // 0x00e12f80 (SetVisible wrapper)
+extern "C" void  FUN_00e12fc0(void* win, void* value);                  // 0x00e12fc0 (SetText wrapper)
 bool  FUN_00806a60(void* win, void* layout, int a, int b);   // 0x00806a60
 void* FUN_00eec570_s00f1_70c0();                                        // 0x00eec570
-extern "C" void  FUN_00f14120(void* out, const wchar_t* fmt, int a, void* b) throw(...);  // 0x00f14120
+extern "C" void* __cdecl FUN_00f14120(void* out, const wchar_t* fmt, ...);  // 0x00f14120
 struct cString_s00f1_70c0 {
 	uint32_t mPad00;                                         // +0x00
 	uint32_t mPad04;                                         // +0x04
@@ -2282,7 +2282,7 @@ struct FreeName {
 // ---- items of slice s00f1ae10 end
 
 // ---- items of slice s00f1bcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00f264d0(int a, int b, int c);        // cdecl, 3 args
+extern "C" void* fn264d0(int a, int b, int c);        // cdecl, 3 args
 extern "C" bool  FUN_00f3c870(void* a, void* b, float f, int c);  // 0x00f3c870 stdcall, 4 args
 extern "C" void* EA_GetSystemAT();                          // 0x00a206f0 cdecl, 0 args
 static __inline const wchar_t* wend(const wchar_t* s)
@@ -2745,8 +2745,7 @@ struct NounMgr {
     Avatar* GetAvatar();   // 0x00b1fdb0
 };
 extern "C" AssetBrowserT* FUN_00401030();
-extern "C" cGameTimeManager* FUN_00b3d380();
-extern "C" NounMgr* FUN_00b3d300();
+// SP::GameTimeManager() and SP::NounManager() are declared in SP/Accessor.h
 extern "C" TriggerMgr* FUN_00b3d4d0();
 extern "C" EffectsManagerT* FUN_0067ddd0();
 extern "C" ModelManagerT* FUN_0067dd80();
@@ -2946,6 +2945,11 @@ struct cScenarioData_s00f1_9e70
 };
 struct cScenarioPanel { void FUN_00e15620();                              // 0x00e15620
                         void FUN_00e154d0(int); };                        // 0x00e154d0
+namespace SP { class cUIMissionCardPanel {
+public:
+    void UpdateProgressWindows(bool);   // 0x00e154d0
+    void UpdateScenarioWindows();       // 0x00e15620
+}; }
 struct cScenarioPanel2 { void FUN_00f18660(void* playMode); };             // 0x00f18660
 struct cScenarioDisplay
 {
@@ -3014,9 +3018,9 @@ struct IControlObj
 };
 bool __cdecl cScenarioPlayProgressBar_Pred(void*);     // 0x00f19e00
 void __cdecl ScenarioTutorials_CloseWindow();          // 0x00efcae0
-void* __cdecl ObjectTemplateDB();                      // 0x0067cb40
-void __cdecl FUN_00f24190(void* a, void* b);           // 0x00f24190
-void* __cdecl FUN_00f238e0(void* key);                 // 0x00f238e0
+extern "C" void* __cdecl ObjectTemplateDB_0067cb40();                      // 0x0067cb40
+extern "C" void __cdecl FUN_00f24190(void* a, void* b);           // 0x00f24190
+extern "C" void* __cdecl FUN_00f238e0(void* key);                 // 0x00f238e0
 void __cdecl FUN_00f1a910();                           // 0x00f1a910
 extern "C" int  __cdecl FUN_00ebfdc0(void* obj) throw(...);                  // 0x00ebfdc0
 struct IScenarioHolder
@@ -3265,13 +3269,13 @@ struct DialogVector                     // eastl::vector<cScenarioDialog>
     cScenarioDialog& operator[](uint n) { return mpBegin[n]; }
 };
 struct cScenarioAct_s00f1_c690 { char pad[0x18]; DialogVector mDialogs; };
-cScenarioAct_s00f1_c690* GetScenarioAct(void* resource, int actIndex, uint classID);       // 0x00f264d0
+extern "C" void* fn264d0(int resource, int actIndex, int classID);       // 0x00f264d0
 struct cScenarioData_s00f1_c690
 {
     char pad[0x10];
     void* mpResource;
     uint GetActCount();                                                         // 0x00f3be30
-    cScenarioAct_s00f1_c690* GetAct(int actIndex, uint classID) { return GetScenarioAct(mpResource, actIndex, classID); }
+    cScenarioAct_s00f1_c690* GetAct(int actIndex, uint classID) { return (cScenarioAct_s00f1_c690*)fn264d0((int)mpResource, actIndex, classID); }
 };
 struct ICastObject { virtual void v00(); virtual void v04(); virtual void v08(); char pad[0x18];
                      uint mClassID; };   // +0x1c
@@ -3333,14 +3337,14 @@ virtual void v54();
 virtual void v58();
 virtual void v5c();
                       virtual void Dismiss(int flags); };   // +0x60
-IPosseHolder*  GetPosseHolder(void* member);       // 0x00d2ec10
-cPosseMemberB* GetPosseEffectHolder(void* member); // 0x00ae66d0
+extern "C" IPosseHolder*  FUN_00d2ec10(void* member);       // 0x00d2ec10
+extern "C" cPosseMemberB* FUN_00ae66d0(void* member); // 0x00ae66d0
 struct cBarrel { char pad[0x38]; int mType; };
-cBarrel* AsBarrel(cCombatant* c);                  // 0x00ec0250
-cCreatureBase* AsCreature(void* c);                // 0x00ae33b0
-void* AsVehicle(cCombatant* c);                    // 0x00ae3350
-void* AsBuilding(cCombatant* c);                   // 0x00f191e0
-cCreatureBase* GetClassCreature(cScenarioClassRef_s00f1_c690* ref);   // 0x00f19200
+extern "C" cBarrel* FUN_00ec0250(cCombatant* c);                  // 0x00ec0250
+extern "C" cCreatureBase* FUN_00ae33b0(void* c);                // 0x00ae33b0
+extern "C" void* FUN_00ae3350(cCombatant* c);                    // 0x00ae3350
+extern "C" void* FUN_00f191e0(cCombatant* c);                   // 0x00f191e0
+extern "C" cCreatureBase* FUN_00f19200(cScenarioClassRef_s00f1_c690* ref);   // 0x00f19200
 struct cBoundingBox { char pad[8]; float mMinZ; char pad1[8]; float mMaxZ; };
 struct cScenarioModel
 {
@@ -3840,7 +3844,7 @@ void Host::FUN_00f12700(void* parent)
         w->AddRef();
         ((GObjX*)w)->SetHandler(this);
     }
-    SPUI_SetWindowAreaToParent(w);
+    SetWindowAreaToParent_00806bf0(w);
     int* i4 = *(int**)((char*)(*(int*)((char*)(*(int*)0x16c7aa4) + 0x74)) + 0x10);
     mPalette = (cSPPalette*)*(void**)((char*)i4 + 8);
     mItemHost = (Sub900*)*(void**)((char*)i4 + 0xc);
@@ -3934,7 +3938,7 @@ void Host::FUN_00f12970()
                     q->SetIdx4(4, 1);
             }
         } else if (s.c > 0) {
-            f_00ed1350(this->mLayout->FindWindowByID(0x5107b1a, true), 1);
+            FUN_00ed1350(this->mLayout->FindWindowByID(0x5107b1a, true), 1);
         }
     }
     if (w)
@@ -4588,16 +4592,16 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
                 ((FnVII)(*(void***)sub)[0x7c / 4])(sub, 1, 0);
         }
         void* t1 = (void*)((FnPI)(*(void***)w)[0xf0 / 4])(w, 0x7c79948);
-        FUN_00806e40(t1, 0, 0);
+        AutoSizeWindowForText_00806e40(t1, 0, 0);
         void* t2 = (void*)((FnPI)(*(void***)w)[0xf0 / 4])(w, 0x7c79940);
-        FUN_00806e40(t2, 0, 0);
+        AutoSizeWindowForText_00806e40(t2, 0, 0);
         float* r1 = (float*)((FnP)(*(void***)t1)[0x38 / 4])(t1);
         float* r2 = (float*)((FnP)(*(void***)t2)[0x38 / 4])(t2);
         float arg1 = r1[0] - (r2[2] - r2[0]);
         float arg2 = r2[1];
         ((FnVII)(*(void***)t2)[0x70 / 4])(t2, *(int*)&arg1, *(int*)&arg2);
         void* t3 = (void*)((FnPI)(*(void***)w)[0xf0 / 4])(w, 0x7c79c50);
-        FUN_00806e40(t3, 0, 0);
+        AutoSizeWindowForText_00806e40(t3, 0, 0);
     }
 
     // --- content-validation summarizer at +0x20 ---
@@ -5165,7 +5169,7 @@ void cSPCreatureBase::OnPathCompleted()
             wLabel2->SetText(text);
 
         cString_s00f1_5890 progress;
-        FormatString(&progress, L"%d/%d", mD0, FUN_00eec570());
+        FUN_00f14120(&progress, L"%d/%d", mD0, FUN_00eec570());
         IWindow* wProgress = mpLayout->FindWindowByID(0x7c79af8, 1);
         if (wProgress)
             wProgress->SetText(progress.Data());
@@ -5228,7 +5232,7 @@ void cSPCreatureBase::OnPathCompleted()
         const int hours = minutes / 60;
         const int days = hours / 60;
         cString_s00f1_5890 text;
-        FormatString(&text, L"%02d%s%02d%s%02d", days, timeStrings.mInner.c_str(),
+        FUN_00f14120(&text, L"%02d%s%02d%s%02d", days, timeStrings.mInner.c_str(),
                      hours % 60, timeStrings.mOuter.c_str(), minutes % 60);
         if (mWndDc.mpObject) {
             IWindow* w = mWndDc.mpObject->FindChild(0x7c79d98, 1);
@@ -5333,7 +5337,7 @@ void Int64ListVector::AssignFromList(ListIterator first, ListIterator last, int 
 Element* ElementVector::EraseRange(Element* last, Element* pos)
 {
     Element* oldEnd = mpEnd;
-    Element* p = MoveElements(pos, oldEnd, last);
+    Element* p = FUN_00f14900(pos, oldEnd, last);
     Element* end = mpEnd;
     Element* it = p;
     if (p < end) {
@@ -5365,8 +5369,8 @@ void ElementVector::InsertN(Element* position, unsigned int n, const Element* va
             Element* dst = oldEnd;
             CopyConstructSaved(&dst, src, oldEnd, oldEnd);
             mpEnd = mpEnd + n;
-            CopyConstructBackward(position, src, mpEnd);
-            FillAssigned(position, position + n, &temp);
+            FUN_00f14940(position, src, mpEnd);
+            FUN_00f16300(position, position + n, &temp);
         } else {
             // the tail is shorter than the insert: fill the unused space, then move the tail behind
             // the inserted block
@@ -5375,7 +5379,7 @@ void ElementVector::InsertN(Element* position, unsigned int n, const Element* va
             Element* dst = oldEnd;
             CopyConstructSaved(&dst, position, oldEnd, mpEnd);
             mpEnd = mpEnd + tail;
-            FillAssigned(position, oldEnd, &temp);
+            FUN_00f16300(position, oldEnd, &temp);
         }
         temp.DestroySelf();
         return;
@@ -5394,11 +5398,11 @@ void ElementVector::InsertN(Element* position, unsigned int n, const Element* va
         newData = (Element*)AllocElementBlock((unsigned int)(total * (int)sizeof(Element)), 0xd1);
 
     Element* p = CopyConstructRange(mpBegin, position, newData);
-    DestroyRange(mpBegin, position, newData);
+    FUN_00f120e0(mpBegin, position, newData);
     FillUninitialized(p, n, value);
     p += n;
     Element* newEnd = CopyConstructRange(position, mpEnd, p);
-    DestroyRange(position, mpEnd, p);
+    FUN_00f120e0(position, mpEnd, p);
 
     if (mpBegin != 0 && ((BlockHeader*)mpBegin)[-1].mSize != 0)
         operator delete[](mpBegin);
@@ -5778,7 +5782,7 @@ void cSPUIProgress::StartNextAnimation()
 	mTimer = 0.0f;
 	mpSubA->FUN_00f16fd0();
 	mPair28.mList.Reset();
-	GetUpdater()->ResetSlots();
+	GetUiCtl()->ResetSlots();
 	GameTimeManager()->DecPauseGate(0x4bf38a7);
 
 	if (mpEffect) {
@@ -6976,7 +6980,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a970(int b)
             local[3] = v + 1;
             local[2] = local[0];
             FUN_00eeda20(dt, &local[2]);
-            ((IObjTemplateDB*)ObjectTemplateDB())->FUN_58(dt, 1);
+            ((IObjTemplateDB*)ObjectTemplateDB_0067cb40())->FUN_58(dt, 1);
         }
     }
 }
@@ -7046,7 +7050,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
         {
             cScenarioPanel* panel = sScenarioMode->mpScenarioDisplayStrategy->mpPanel2;
             ScenarioTutorials_CloseWindow();
-            panel->FUN_00e154d0(1);
+            ((SP::cUIMissionCardPanel*)panel)->UpdateProgressWindows(1);
             FUN_00f1a890();
             ((EA::Stopwatch*)&mStopwatch)->Restart();
             mCurrentEndCinematicState = 0;
@@ -7074,7 +7078,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
                 FUN_00f1a890();
                 ((EA::Stopwatch*)&mStopwatch)->Restart();
                 mCurrentEndCinematicState = 0;
-                sScenarioMode->mpScenarioDisplayStrategy->mpPanel2->FUN_00e15620();
+                ((SP::cUIMissionCardPanel*)sScenarioMode->mpScenarioDisplayStrategy->mpPanel2)->UpdateScenarioWindows();
                 if (!field_B0)
                 {
                     int recorderState = GetRecorderState();
@@ -7187,7 +7191,7 @@ void PB_s00f1_ae10::Add(PBEl* e, void* a, void* b)
     char* c = (char*)g_16c7aa4->f6c;
     void* card = *(void**)(c + 0x148);
     if (card) {
-        FUN_00e16a70(card, 0);
+        ((cMissionPanel*)card)->FUN_00e16a70(0);
         if (*(char*)((char*)card + 0x10) == 0)
             FUN_00e13b50(card, 0, 0);
         else
@@ -7214,7 +7218,7 @@ void PB_s00f1_ae10::Event(void* a, void* ev)
                     if (e->type == 9 && e->id == id && !e->disabled) {
                         void* card = *(void**)((char*)g_16c7aa4->f6c + 0x148);
                         if (card) {
-                            FUN_00e16a70(card, 0);
+                            ((cMissionPanel*)card)->FUN_00e16a70(0);
                             if (*(char*)((char*)card + 0x10) == 0)
                                 FUN_00e13b50(card, 0, 0);
                             else
@@ -7590,7 +7594,7 @@ void PB::GetNameD(int i, WString* out)
 void cSPEditorVerbTray::GetName(int index, WString_s00f1_bcf0* out)
 {
     void* g = *(void**)&g_16c7aa4_s00f1_bcf0;
-    int v = (int)FUN_00f264d0(*(int*)(*(int*)((char*)g + 0x74) + 0x10),
+    int v = (int)fn264d0(*(int*)(*(int*)((char*)g + 0x74) + 0x10),
                          mFieldB8,
                          *(int*)((char*)mFieldCc + 0x1c));
     cString_s00f1_bcf0 cs(0x21851ebe, 0x75f8fc0, 0);
@@ -7979,10 +7983,10 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         if (mCurrentPlayModeState == 3)
             UpdateGoalStatus();
 
-        cBarrel* barrel = AsBarrel(victim);
+        cBarrel* barrel = FUN_00ec0250(victim);
         if (barrel && barrel->mType == 0xf)
             mSummary.mNumBarrelsDestroyed += 1;
-        cCreatureBase* creature = AsCreature(victim);
+        cCreatureBase* creature = FUN_00ae33b0(victim);
         if (creature)
         {
             if (Bit(creature->mFlags, 9))
@@ -7991,13 +7995,13 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                 mSummary.mNumPosseMembersLost += 1;
         }
 
-        cCreatureBase* by = AsCreature(attacker);
+        cCreatureBase* by = FUN_00ae33b0(attacker);
         if (by == 0 || !Bit(by->mFlags, 9))
             break;
 
-        cCreatureBase* killed = AsCreature(victim);
-        void* vehicle = AsVehicle(victim);
-        void* building = AsBuilding(victim);
+        cCreatureBase* killed = FUN_00ae33b0(victim);
+        void* vehicle = FUN_00ae3350(victim);
+        void* building = FUN_00f191e0(victim);
         if (killed)
         {
             if (sScenarioMode_s00f1_c690->mPlayType == 2)
@@ -8119,7 +8123,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         if (SP::GetCurrentGameMode() == 0x1654c10)
         {
             int result = 0;
-            cCreatureBase* creature = GetClassCreature(field_CC);
+            cCreatureBase* creature = FUN_00f19200(field_CC);
             if (creature)
             {
                 if (creature->IsCaptain())
@@ -8155,12 +8159,12 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             void* member = avatar->GetPosseMember(i);
             if (member == 0)
                 continue;
-            IPosseHolder* holder = GetPosseHolder(member);
+            IPosseHolder* holder = FUN_00d2ec10(member);
             if (holder)
                 holder->Dismiss(0);
             else
             {
-                cPosseMemberB* b = GetPosseEffectHolder(member);
+                cPosseMemberB* b = FUN_00ae66d0(member);
                 if (b && b->mpEffect)
                     b->mpEffect->Stop(0);
             }
@@ -8712,11 +8716,11 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
 {
     mCurrentIndex = index;
     FUN_00f1ad00(index);
-    FUN_00f1ecf0();
+    ((Bar*)this)->Update();
     if (flag == 0)
     {
-        FUN_00f1b450();
-        FUN_00f1e6a0();
+        ((PB_s00f1_ae10*)this)->RefreshAll();
+        ((Bar*)this)->Scans();
         if (mState == 3)
         {
             void* p = *(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x6c) + 0x148);
@@ -9087,11 +9091,11 @@ void Ctl::Update(uint32_t dt)
     char on = FUN_00401030()->flag1c;
     if (on) {
         if (!fb4) {
-            cGameTimeManager* g = FUN_00b3d380();
+            cGameTimeManager* g = SP::GameTimeManager();
             g->IncPauseGate(0x4bf38a7);
         }
     } else if (fb4) {
-        cGameTimeManager* g = FUN_00b3d380();
+        cGameTimeManager* g = SP::GameTimeManager();
         g->DecPauseGate(0x4bf38a7);
     }
     fb4 = on;
@@ -9102,7 +9106,7 @@ void Ctl::Update(uint32_t dt)
         if (ffc) {
             float fdt = (float)dt;
             ff8 = ff8 - fdt;
-            Avatar* av = FUN_00b3d300()->GetAvatar();
+            Avatar* av = (Avatar*)SP::NounManager()->GetAvatar();
             if (av) {
                 if (ff8 > 0.0f) {
                     av->comp->f80 = (1.0f / gScenarioTimings.introFadeinMs) * (float)dt + av->comp->f80;
@@ -9165,7 +9169,7 @@ void Ctl::Update(uint32_t dt)
     }
     case 5: {
         if (f94 == 0) {
-            cGameTimeManager* gtm = FUN_00b3d380();
+            cGameTimeManager* gtm = SP::GameTimeManager();
             if (sw.GetElapsedTime() > (uint64_t)gScenarioTimings.outroEffectDelayMs && eff.p == 0) {
                 g_UIRoot->panels->FUN_00f0e4a0(0);
                 cUICard* c = g_UIRoot->panels->card;
@@ -9202,7 +9206,7 @@ void Ctl::Update(uint32_t dt)
     }
     case 6: {
         if (f94 == 0) {
-            cGameTimeManager* gtm = FUN_00b3d380();
+            cGameTimeManager* gtm = SP::GameTimeManager();
             if (sw.GetElapsedTime() > (uint64_t)gScenarioTimings.outroEffectDelayMs && eff.p == 0) {
                 g_UIRoot->panels->FUN_00f0e4a0(0);
                 cUICard* c = g_UIRoot->panels->card;

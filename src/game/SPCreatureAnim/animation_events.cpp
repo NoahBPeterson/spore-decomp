@@ -241,7 +241,6 @@ static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 
 namespace checkerlib {
 float* QuaternionVectorTransform(float* out, const float* q, const float* v);        // 0x0099c1a0
-float* matrix_to_quaternion(float* outQ, const float* m3x3);                         // 0x009a4f10
 }
 
 float* NormalizeVec3(float* out, const float* v, float* lenOut);   // 0x009a49d0
@@ -1043,11 +1042,11 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             outQuat->x = 0.0f; outQuat->y = 0.0f; outQuat->z = 0.0f; outQuat->w = 1.0f;
         }
         if (haveMat) {
-            float* q = checkerlib::matrix_to_quaternion(tq, m);
-            outQuat->x = q[0];
-            outQuat->y = q[1];
-            outQuat->z = q[2];
-            outQuat->w = q[3];
+            checkerlib_matrix_to_quaternion(tq, m);
+            outQuat->x = tq[0];
+            outQuat->y = tq[1];
+            outQuat->z = tq[2];
+            outQuat->w = tq[3];
         }
     }
 

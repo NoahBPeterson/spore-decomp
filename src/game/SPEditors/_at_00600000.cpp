@@ -141,14 +141,12 @@ struct copy_result {
   copy_result() {}
 };
 }
-namespace eastl {
-template <typename T, typename Tag>
-copy_result<T> uninitialized_copy_impl(const T* first, const T* last, T* dest, Tag);  // 0x00829110
-}
+extern "C" void* __cdecl UninitCopyRefs_00829110(const void* first, const void* last, void* dest);  // 0x00829110
 namespace eastl {
 template <typename T>
 inline T* uninitialized_copy_ptr(const T* first, const T* last, T* result) {
-  const copy_result<T> r = uninitialized_copy_impl(first, last, result, false_type());
+  copy_result<T> r;
+  r.mpResult = (T*)UninitCopyRefs_00829110(first, last, result);
   return r.mpResult;
 }
 }
@@ -397,7 +395,7 @@ inline size_t wstrlen(const wchar_t* p) {
   return (size_t)(e - p);
 }
 inline WStr& operator+=(WStr& s, const wchar_t* p) { return s.append(p, p + wstrlen(p)); }
-bool GetSpecialFolder(uint32_t folderID, WStr& path, int flags);   // 0x688830
+extern "C" bool GetDirString(unsigned key, WStr& path, int flags);   // 0x688830
 bool CreateFolder(const wchar_t* path);                            // 0x932ae0
 // ---- items of slice s00605870 end
 
@@ -571,9 +569,7 @@ class IObjectTemplateDB {
 namespace SP {
 IMessageServer* MessageServer();           // 0x0067dcc0
 }
-namespace SP {
-IObjectTemplateDB* ObjectTemplateDB();     // 0x0067cb40
-}
+extern "C" IObjectTemplateDB* ObjectTemplateDB_0067cb40();     // 0x0067cb40
 class cSPUILayout_s0060_a720 {
  public:
   cSPUILayout_s0060_a720();                                                        // 0x00810000
@@ -589,11 +585,9 @@ void BeginModal(UTFWin::IWindow* pWindow, void* pWinProc, int);  // 0x008099a0
 namespace SPUIHelpers {
 void EndModal(UTFWin::IWindow* pWindow, uint32_t result, int);          // 0x00809c50
 }
-namespace SPUIHelpers {
-void AutoSizeWindowForText(UTFWin::IWindow* pWindow, int, int);    // 0x00806e40
-}
+extern "C" void AutoSizeWindowForText_00806e40(UTFWin::IWindow* pWindow, int, int);    // 0x00806e40
 void* AllocUIObject(unsigned size, unsigned align, const char* pName, void* pHeap);  // 0x009512d0
-void* GetUIHeap();                                                                   // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0();                                     // 0x009512c0
 IRefCounted* gpMessageHandle = 0;  // 0x015f3f80
 namespace UI {
 class cDBCheckDialog;
@@ -1016,7 +1010,7 @@ void* GetResourceAs30bdee3(const ResourceKey& key)
 bool GetArchiveFolder(WStr& path)
 {
   SP::cString archive(0x19f76d11, 0x6244eb0, L"Archive/");
-  GetSpecialFolder(0xa0214b, path, 0);
+  GetDirString(0xa0214b, path, 0);
   path += archive.c_str();
   if (path.back() == 0xff0f)
     path.replace(path.size() - 1, 1, kSlash);
@@ -1248,8 +1242,8 @@ namespace UI {
 bool cDBCheckDialog::Close(void* pCause)
 {
   if (mbShown) {
-   if (SP::ObjectTemplateDB()) {
-    SP::ObjectTemplateDB()->Reset();
+   if (ObjectTemplateDB_0067cb40()) {
+    ObjectTemplateDB_0067cb40()->Reset();
     SP::MessageServer()->MessageSend(0x8085c4c, 0, 0);
     UTFWin::IWindow* const pWindow = mLayout.FindWindowByID(0x431e538, 1);
     if (pWindow) {
@@ -1286,9 +1280,9 @@ bool DBCheck::Shutdown()
 namespace UI {
 void DBCheck::Show()
 {
-  if (SP::ObjectTemplateDB() && !SP::ObjectTemplateDB()->IsBusy()) {
+  if (ObjectTemplateDB_0067cb40() && !ObjectTemplateDB_0067cb40()->IsBusy()) {
     if (!mpDialog.mpObject) {
-      void* const pMem = AllocUIObject(0x28, 4, "UI/cDBCheckDialog", GetUIHeap());
+      void* const pMem = AllocUIObject(0x28, 4, "UI/cDBCheckDialog", GetDefaultAllocator_009512c0());
       mpDialog.Assign(pMem ? (IRefCounted*)new (pMem) cDBCheckDialog() : 0);
       ((cDBCheckDialog*)mpDialog.mpObject)->Init();
     }
@@ -1370,7 +1364,7 @@ bool cInsertDiscDialog::Init()
   key.mGroup = 0x40464100;
   if (mLayout.Init(&key, 1, 0x5b598f7)) {
     UTFWin::IWindow* const pText = mLayout.FindWindowByID(0x7f869a8, 1);
-    if (pText) SPUIHelpers::AutoSizeWindowForText(pText, 1, 0);
+    if (pText) AutoSizeWindowForText_00806e40(pText, 1, 0);
     UTFWin::IWindow* const pFrame = mLayout.FindWindowByID(0x7f86a40, 1);
     if (pFrame) {
       pFrame->AddWinProc((UTFWin::IWinProc*)this);
@@ -1558,7 +1552,7 @@ void InsertDisc::Show()
     msg.mFlags = 1;
     pServer->MessageSend(0x275a9c8c, &msg, 0);
     if (!mpDialog.mpObject) {
-      void* const pMem = AllocUIObject(0x24, 4, "UI/cInsertDiscDialog", GetUIHeap());
+      void* const pMem = AllocUIObject(0x24, 4, "UI/cInsertDiscDialog", GetDefaultAllocator_009512c0());
       mpDialog.Assign(pMem ? (IRefCounted*)new (pMem) cInsertDiscDialog_s0060_b730() : 0);
       ((cInsertDiscDialog_s0060_b730*)mpDialog.mpObject)->Init();
     }
@@ -1570,7 +1564,7 @@ void InsertDisc::Show()
       msg.mFlags = 1;
       pServer->MessageSend(0x634297ad, &msg, 0);
       if (!mpDialog.mpObject) {
-        void* const pMem = AllocUIObject(0x24, 4, "UI/cInsertDiscDialog", GetUIHeap());
+        void* const pMem = AllocUIObject(0x24, 4, "UI/cInsertDiscDialog", GetDefaultAllocator_009512c0());
         mpDialog.Assign(pMem ? (IRefCounted*)new (pMem) cInsertDiscDialog_s0060_b730() : 0);
         ((cInsertDiscDialog_s0060_b730*)mpDialog.mpObject)->Init();
       }

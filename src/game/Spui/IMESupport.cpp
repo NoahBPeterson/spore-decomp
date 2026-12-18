@@ -74,16 +74,15 @@ extern "C" void* __cdecl GetManager_00957f30() throw(...);
 void* __cdecl interface_cast(void* window);
 bool  __cdecl DoFindNode(void* table, const wchar_t* key);
 void* __cdecl GetTypesetter();                                                      // 0x0095fba0
-void  __cdecl IMEComp_CalculateTextSize(void* out, void* a, int b, void* c, void* d);
 
 struct WinTextEditCtor { void Ctor(); };
 struct WinTextEditDtorStub { void Dtor(); };
 struct IMEServerWin32Ctor {
     void* Ctor();                // 0x0084b2e0
 };
-extern "C" void* __cdecl FUN_00883860();                                              // 0x00883860 EA::Messaging::GetServer
+namespace EA { namespace Messaging { class Server; Server* GetServer(); } }       // 0x00883860
 extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
-namespace SP { void* __cdecl InputManager(); }                                              // 0x0067dce0
+extern "C" void* __cdecl FUN_0067dce0();                                              // 0x0067dce0
 struct IMECandidateList {
     void* Ctor();
     void Init(void* msg);
@@ -685,7 +684,7 @@ void IMECompositionS::SetFlag(int x)
 // @ 0x007f4710
 bool IMEServiceS::Init()
 {
-    void* server = FUN_00883860();
+    void* server = EA::Messaging::GetServer();
     void* mem = operator new[](0xd8, g_name_IMEServer, 0, 0, 0, 0);
     void* srv;
     if (mem) {
@@ -695,7 +694,7 @@ bool IMEServiceS::Init()
     }
     mpIMEServer = srv;
     ((::IMEServerWin32Ctor_s0084_a340*)srv)->SetCanvas((int)(FUN_0067dcf0()));
-    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(SP::InputManager()));
+    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(FUN_0067dce0()));
     ((void(__thiscall*)(void*, void*))VTOBJ(srv)[0x18 / 4])(srv, server);
     ((FV0)VTOBJ(srv)[4 / 4])(srv);
 
@@ -904,7 +903,7 @@ void Obj::M5300(void* p)
     if (arg->mpText != 0) {
         void* t = GetTypesetter();
         int out[2];
-        IMEComp_CalculateTextSize(out, arg->mpText, arg->mLength, comp->mp6b8, t);
+        CalculateTextSize((int)arg->mpText, arg->mLength, (int)comp->mp6b8, t);
         void* sub = &comp->mpVtbl4;
         ((FVP)VTOBJ(sub)[0x80 / 4])(sub, arg->mpText);
     }

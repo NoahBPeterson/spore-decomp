@@ -146,3 +146,72 @@ static void ReleaseMode(eGameMode* m)
     ((void(__thiscall*)(void*, eGameMode*, bool))vt[0x170 / 4])(owner, m, ((m->mWord4 >> 31) & 1) != 0);
 }
 
+// ---- integration: alternate spellings of the two retail functions above ----
+// Other translation units refer to 0x00a02b20 and 0x00ae7e10 by these names.  Provide
+// definitions here under those exact decorated names so every reference resolves to
+// the same code.  Each body is the same operation as the function above.
+
+struct S_00a02b20 { char pad[388]; void* f; void m(void*); };  // 0x00a02b20 real definition (SmallFunctions.cpp)
+
+__declspec(noinline) bool Comp::FUN_00a02b20(void* secondary)
+{
+    ((S_00a02b20*)this)->m(secondary);
+    return true;
+}
+
+// Each body below is the same operation as SlotHolder::FUN_00ae7e10 above.
+#define SWAP_SLOT_BODY(AA, BB, SLOT, FLAG)                                                 \
+    SlotHolder* self = (SlotHolder*)this;                                                  \
+    Comp* creature = (Comp*)self->mpCreature[SLOT];                                        \
+    if (creature == 0)                                                                     \
+        return;                                                                            \
+    if (!(FLAG)) {                                                                         \
+        void* p = self->mpSecondary[SLOT];                                                 \
+        if (p && !creature->FUN_00a02b20(p))                                               \
+            return;                                                                        \
+    }                                                                                      \
+    ((::cAnimatingCreature_s00a0_27a0*)self->mpCreature[SLOT])->Attach(0);                 \
+    if (AA) {                                                                              \
+        void* v = ((RenderObj*)self->mpCreature[SLOT])->SetModel(AA, 0);                   \
+        RenderObj* ro = (RenderObj*)self->mpCreature[SLOT];                                \
+        self->mpPrimary[SLOT] = v;                                                         \
+        ro->SetRef(v, 1);                                                                  \
+        ((RenderObj*)self->mpCreature[SLOT])->Slot18(self->mpPrimary[SLOT]);               \
+    }                                                                                      \
+    if (BB) {                                                                              \
+        void* v = ((RenderObj*)self->mpCreature[SLOT])->SetModel(BB, 0);                   \
+        RenderObj* ro = (RenderObj*)self->mpCreature[SLOT];                                \
+        self->mpSecondary[SLOT] = v;                                                       \
+        ro->SetRef(v, 0);                                                                  \
+        ((RenderObj*)self->mpCreature[SLOT])->Slot10(self->mpSecondary[SLOT], 1);          \
+        ((RenderObj*)self->mpCreature[SLOT])->Slot18(self->mpSecondary[SLOT]);             \
+        ((RenderObj*)self->mpCreature[SLOT])->Slot20(self->mpSecondary[SLOT], 1);          \
+        ((RenderObj*)self->mpCreature[SLOT])->Slot24(self->mpSecondary[SLOT], g_minusOne_13eb1bc); \
+    }
+
+struct cUICommHost { void Flush(unsigned int a, unsigned int b, unsigned int c, unsigned int d); };  // 0x00ae7e10
+void cUICommHost::Flush(unsigned int a, unsigned int b, unsigned int c, unsigned int d)
+{
+    SWAP_SLOT_BODY((void*)a, (void*)b, (int)c, (char)d)
+}
+
+namespace SP { struct cUpdater { void SwapSlotObjects(int a, int b, int c, int d); }; }  // 0x00ae7e10
+void SP::cUpdater::SwapSlotObjects(int a, int b, int c, int d)
+{
+    SWAP_SLOT_BODY((void*)a, (void*)b, c, (char)d)
+}
+
+struct ObjB490 { void Fn(unsigned int a, unsigned int b, unsigned int c, unsigned int d); };  // 0x00ae7e10
+void ObjB490::Fn(unsigned int a, unsigned int b, unsigned int c, unsigned int d)
+{
+    SWAP_SLOT_BODY((void*)a, (void*)b, (int)c, (char)d)
+}
+
+struct Fns { void ae7e10(unsigned a, unsigned b, int c, int d); };  // 0x00ae7e10
+void Fns::ae7e10(unsigned a, unsigned b, int c, int d)
+{
+    SWAP_SLOT_BODY((void*)a, (void*)b, c, (char)d)
+}
+
+#undef SWAP_SLOT_BODY
+

@@ -54,8 +54,10 @@ float FUN_0095e040(const float* m)
 }
 
 // @ 0x0095e0b0
-extern "C" bool FUN_0095e0b0(const float* p, float* o) throw(...)
+extern "C" char __cdecl MatInvertFull(void* pv, void* ov)
 {
+    const float* p = (const float*)pv;
+    float* o = (float*)ov;
     float fVar1 = p[10];
     float fVar2 = p[0xb];
     float fVar3 = p[0xe];

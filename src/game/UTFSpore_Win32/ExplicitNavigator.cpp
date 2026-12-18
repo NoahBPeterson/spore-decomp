@@ -12,7 +12,7 @@ extern "C" char g_1442188[];
 extern "C" char g_14421ac[];
 extern "C" char g_14421c8[];
 extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
-extern "C" void FUN_00951330(void* p);   // 0x951330 operator delete (cdecl)
+namespace EA { namespace UTFWin { class MultiHeapObject_s0095_0bb0 { public: static void operator_delete(void*); }; } }  // 0x951330 operator delete (cdecl)
 #include <math.h>
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -31,7 +31,6 @@ struct ExtBase {
     void dtor980420();      // 0x980420 Navigator::~Navigator
     void ctor980430();      // 0x980430 ExplicitNavigator ctor
 };
-extern "C" void FUN_00951330(void* p);   // 0x951330 operator delete (cdecl)
 struct ExplicitNavigator {
     char pad[0x1c];
     void* f1c;
@@ -61,7 +60,7 @@ void* ExplicitNavigator::ScalarDtor(unsigned flags)
     *(void**)((char*)this + 0x18) = (void*)g_13eb938;
     ((ExtBase*)this)->dtor980420();
     if (flags & 1)
-        FUN_00951330(this);
+        EA::UTFWin::MultiHeapObject_s0095_0bb0::operator_delete(this);
     return this;
 }
 

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cGameData.h"
+#include "SP/cGameNounManager.h"
 #include "SP/cPlanet.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
@@ -236,23 +237,27 @@ struct cTerraformingManager {
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30
     int32_t      GetLevel(void* pPlanet);                   // 0x00bbce40
 };
-long double __stdcall FUN_00c44d00(void* pA, void* pB);                 // 0x00c44d00
-void*  __fastcall FUN_00b8de30(void* pThis);                            // 0x00b8de30
-void*  __fastcall FUN_00b1fdb0(void* pThis);                            // 0x00b1fdb0
-int32_t __fastcall FUN_00b8dab0(void* pThis);                           // 0x00b8dab0
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+struct MissionThing;  // defined in SPGonzago/SPMission.cpp
+float __stdcall GetFactor_c44d00(MissionThing* pTarget, bool const* pMode);  // 0x00c44d00
 // ---- items of slice s00c4a850 end
 
 // @ 0x00c4b6c0
 long double Simulator::cMissionBalance::GetBalanceFactor(void* pA, void* pB)
 {
-    long double fResult = FUN_00c44d00(pA, pB);
+    long double fResult = GetFactor_c44d00((MissionThing*)pA, (bool const*)pB);
     if (fResult <= 0.0)
         return fResult;
-    void* pObject = FUN_00b8de30(pA);
-    void* pAvatar = FUN_00b1fdb0(pObject);
+    void* pObject = (void*)((cBioElemSort*)pA)->SortBanners();
+    void* pAvatar = ((SP::cGameNounManager*)pObject)->GetAvatar();
     if (((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)(pAvatar)))
         return -1.0f;
-    if (FUN_00b8dab0(pA) != 1)
+    if (((SimCivObject_c7_s00b8_dab0*)pA)->GetRecordType() != 1)
         return -1.0f;
     float fFactor = 1.0f;
     if (mThreshold > ((cTerraformingManager*)SP::TerraformingManager())->GetLevel(pA))

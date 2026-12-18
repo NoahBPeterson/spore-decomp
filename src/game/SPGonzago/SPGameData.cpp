@@ -362,8 +362,9 @@ namespace Simulator {
 namespace Simulator {
 void WriteText_00695080(char* pBuffer, void* pData);
 }
+struct IRefLite;  // global, defined in SP/MissionMgr.h
 namespace Simulator {
-extern "C" bool FUN_00b6f550() throw(...);
+bool Valid_00b6f550(unsigned a, IRefLite** p);  // 0x00b6f550, defined in SPMissionManagerBase.cpp
 }
 namespace Simulator {
 bool Validate_00b6f860();
@@ -444,19 +445,19 @@ namespace Simulator {
 #define CLUMP_ATTR    Read_00b0c730, Write_00b02630, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b00520, ToXml_00b04120
 }
 namespace Simulator {
-#define OWNER_ATTR    Read_00aca060, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
+#define OWNER_ATTR    Read_00aca060, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)Valid_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
-#define AVATAR_ATTR   Read_00b20510, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
+#define AVATAR_ATTR   Read_00b20510, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)Valid_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
-#define AVATARHERD_ATTR Read_00b20540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
+#define AVATARHERD_ATTR Read_00b20540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)Valid_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
-#define PTRIBE_ATTR   Read_00aca090, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
+#define PTRIBE_ATTR   Read_00aca090, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)Valid_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
-#define PPLAYER_ATTR  Read_00b20570, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
+#define PPLAYER_ATTR  Read_00b20570, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)Valid_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
 #define POSSE_ATTR    Read_00acdf10, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
@@ -613,7 +614,7 @@ cGameData_s00b1_81d0::cGameData_s00b1_81d0()
 namespace Simulator {
 void InitGameDataAttributes()
 {
-    { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Simulator::ReadObjectPtr_017f243b, FUN_00bca960, (void (__cdecl*)(const string8_s0131_8c70&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6f550, Simulator::ToXmlObjectPtr); *(Attribute*)&GameData_sAttributes[0] = a; }
+    { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Simulator::ReadObjectPtr_017f243b, FUN_00bca960, (void (__cdecl*)(const string8_s0131_8c70&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, (ValidateFunction_t)Valid_00b6f550, Simulator::ToXmlObjectPtr); *(Attribute*)&GameData_sAttributes[0] = a; }
     { Attribute a("mIsDestroyed", 0x240e422, 0x21, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (void (__cdecl*)(char*, void*))&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool); *(Attribute*)&GameData_sAttributes[1] = a; }
     { Attribute a("mPoliticalID", 0x240e423, 0x30, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[2] = a; }
     { Attribute a("mDefinitionID", 0x2e9efd3, 0x28, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[3] = a; }

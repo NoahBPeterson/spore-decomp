@@ -112,7 +112,7 @@ extern "C" int  FUN_0113f940(void);                            // 0x0113f940
 extern u8 g_sndCfg00, g_sndCfg01, g_sndCfg02;      // 0x016e7c00,0x016e7bff,0x016e7bfa
 
 #include "sse_helpers.h"
-extern "C" void SNDVOICEI_free();                              // 0x01141020
+void __cdecl SNDVOICEI_free(int);                              // 0x01141020
 
 // @ 0x01138d40
 namespace rw { namespace audio { namespace core {

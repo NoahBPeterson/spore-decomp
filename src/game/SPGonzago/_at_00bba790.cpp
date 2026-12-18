@@ -1,3 +1,5 @@
+#include "EA/Trace/LogReporterVector.h"
+
 struct V_00d01790 {  // defined in SPGonzago/SmallFunctions.cpp
     void f(unsigned int);  // 0x00d01790
 };
@@ -7,10 +9,11 @@ struct il2c_vc0 {
 };
 
 struct C_00aea5d0 { void FUN_00aea5d0(unsigned int, unsigned int); };
-struct C_00b8d970 { int FUN_00b8d970(); };
+struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool FUN_00b8d970();  // 0x00b8d970
+};
 struct C_00bba640 { void FUN_00bba640(); };
 struct C_00d01790 { };
-struct C_00e25bd0 { void FUN_00e25bd0(unsigned int, unsigned int); };
 
 // @ 0x00bba790
 extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused)
@@ -60,7 +63,7 @@ extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused)
     t1012 = (int)(*(int*)((char*)(t1002) + 152));
     t1015 = (int)(t1002 + (int)152);
     t1016 = (int)(t1015);
-    ((C_00e25bd0*)(t1016))->FUN_00e25bd0((unsigned int)(t1012), (unsigned int)(t1011));
+    ((::eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, ::eastl::sp_vector_allocator>*)(t1016))->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)(t1012), (EA::AutoRefCount<EA::Trace::ILogReporter>*)(t1011));
     t1020 = (int)(*(int*)((char*)(t1002) + 136));
     t1021 = (int)(t1020 - (int)*(int*)((char*)(t1002) + 132));
     t1022 = (int)(t1015);
@@ -77,7 +80,7 @@ extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused)
             t1033 = (int)(t1031 + t1031);
             t1034 = (int)(t1033 + t1033);
             t1035 = (int)(*(int*)((char*)(t1034) + t1032));
-            t1036 = (int)((C_00b8d970*)(t1035))->FUN_00b8d970();
+            t1036 = (int)((cNoun_s00b8_d970*)(t1035))->FUN_00b8d970();
             if ((unsigned char)(t1036) == (unsigned char)0) {
                 t1039 = (int)(*(int*)((char*)(t1002) + 132));
                 t1040 = (int)(*(int*)((char*)(t1015) + 4));

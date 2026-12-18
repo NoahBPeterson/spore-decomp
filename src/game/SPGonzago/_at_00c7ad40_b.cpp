@@ -1,6 +1,8 @@
 // Functions near 0x00c7ad40 whose own source file is not known yet.
-struct C_00b638b0 { void FUN_00b638b0(); };
-extern "C" void __cdecl FUN_00c771e0(...);
+#include "SP/cGonzagoTimer.h"
+
+struct CElemTimer;
+CElemTimer* __cdecl FUN_00c771e0(const CElemTimer* pSrcBegin, const CElemTimer* pSrcEnd, CElemTimer* pDst);
 
 extern "C" void __fastcall FUN_00c7ad40(char* self, int edx_unused, int a4)
 {
@@ -27,12 +29,12 @@ extern "C" void __fastcall FUN_00c7ad40(char* self, int edx_unused, int a4)
         t1009 = (int)(t1003 + (int)40);
         t1008 = (int)(*(volatile int*)((char*)(t1002) + 4632));
         if ((unsigned int)(t1009) < (unsigned int)(t1008)) {
-            FUN_00c771e0((unsigned int)(t1009), (unsigned int)(t1008), (unsigned int)(t1003));
+            FUN_00c771e0((const CElemTimer*)(t1009), (const CElemTimer*)(t1008), (CElemTimer*)(t1003));
         }
         *(int*)((char*)(t1002) + 4632) += (int)(-40);
         t1013 = (int)(*(volatile int*)((char*)(t1002) + 4632));
         t1014 = (int)(t1013 + (int)8);
-        ((C_00b638b0*)(t1014))->FUN_00b638b0();
+        ((SP::cGonzagoTimer*)(t1014))->SP::cGonzagoTimer::~cGonzagoTimer();
     }
     return;
 }

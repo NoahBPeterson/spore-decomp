@@ -792,42 +792,69 @@ static int Deque64Size(Deque64* pDeque)
     return (nTailSlots + (nMidNodes - 1) * 64) + nHeadSlots;
 }
 
+namespace EA { namespace IO { struct IStream; bool WriteUint32(IStream* stream, const void* data, int count, int endian); } } // 0x0093aa70
+namespace Simulator_bd0bb0 {
+struct IRecord { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+                 virtual EA::IO::IStream* GetStream(); };   // +0x18
+struct ISerializerWriteStream {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool Close();            // +0x1c
+    virtual IRecord* GetRecord();    // +0x20
+};
+
+struct DequeIterU32 {
+    uint32_t*  mpCurrent;
+    uint32_t*  mpBegin;
+    uint32_t*  mpEnd;
+    uint32_t** mpCurrentArrayPtr;
+
+    DequeIterU32(const DequeIterU32& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+
+    uint32_t& operator*() const { return *mpCurrent; }
+    DequeIterU32& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 0x40;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIterU32& x) const { return mpCurrent != x.mpCurrent; }
+};
+
+// eastl::deque<uint32_t> with 256-byte subarrays
+struct DequeU32 {
+    uint32_t     pad0[2];
+    DequeIterU32 mItBegin;    // +8
+    DequeIterU32 mItEnd;      // +0x18
+};
+
+static inline bool WriteValue(EA::IO::IStream* stream, uint32_t value)
+{
+    return EA::IO::WriteUint32(stream, &value, 1, 0);
+}
+
 // @ 0x00bd0bb0
 // Write the deque of cStarRecord_* to the save stream (count then elements).
-void __cdecl WriteStarRecordDeque(SaveWriter* pWriter, Deque64* pDeque)
+bool WriteStarRecordDeque(ISerializerWriteStream* pStream, void* pData)
 {
-    int nCount = Deque64Size(pDeque);
+    DequeU32* d = (DequeU32*)pData;
+    uint32_t n = (uint32_t)((d->mItEnd.mpCurrent - d->mItEnd.mpBegin)
+               + (((d->mItEnd.mpCurrentArrayPtr - d->mItBegin.mpCurrentArrayPtr) - 1) << 6)
+               + (d->mItBegin.mpEnd - d->mItBegin.mpCurrent));
+    WriteValue(pStream->GetRecord()->GetStream(), n);
 
-    ByteStream* (__thiscall* getWriter)(void*) =
-        (ByteStream* (__thiscall*)(void*))(*(void***)pWriter)[0x20 / 4];
-    ByteStream* pStream = getWriter(pWriter);
-    void* pRaw = ((void* (__thiscall*)(ByteStream*))
-                  (*(void***)pStream)[0x18 / 4])(pStream);
-    EA_IO_WriteUint32(pRaw, &nCount, 1, 0);
-
-    cStarRecordPtr* pCur = pDeque->mBeginCurrent;
-    cStarRecordPtr** pNode = pDeque->mBeginNode;
-    cStarRecordPtr* pNodeEnd = pDeque->mBeginNodeEnd;
-    cStarRecordPtr* pEnd = pDeque->mEndCurrent;
-
-    while (pCur != pEnd) {
-        ByteStream* pStream2 = getWriter(pWriter);
-        void* pRaw2 = ((void* (__thiscall*)(ByteStream*))
-                       (*(void***)pStream2)[0x18 / 4])(pStream2);
-        cStarRecordPtr value = *pCur;
-        EA_IO_WriteUint32(pRaw2, &value, 1, 0);
-
-        ++pCur;
-        if (pCur == pNodeEnd) {
-            pCur = (cStarRecordPtr*)pNode[1];
-            ++pNode;
-            pNodeEnd = pCur + 64;
-        }
+    DequeIterU32 it = d->mItBegin;
+    DequeIterU32 itEnd = d->mItEnd;
+    for (; it != itEnd; ++it)
+    {
+        WriteValue(pStream->GetRecord()->GetStream(), *it);
     }
-
-    ((void (__thiscall*)(SaveWriter*))
-     (*(void***)pWriter)[0x1c / 4])(pWriter);
+    return pStream->Close();
 }
+}  // namespace Simulator_bd0bb0
 
 // @ 0x00bd0c80
 // Walk the deque<...,64> iterator (no-op body) and report success.

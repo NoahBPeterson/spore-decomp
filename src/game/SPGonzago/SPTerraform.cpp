@@ -230,8 +230,8 @@ struct cAvatar { };                                                          // 
 struct cUfoState
 {
 	void SetTarget(const Vector3* v, unsigned int arg);   // 0x00c3aa40
-	void SetFlag(bool b);                             // 0x00c37130
 };
+extern "C" void __fastcall FUN_00c37130(void* self, void* dummy, unsigned char v) throw(...);  // 0x00c37130
 struct cUfoSim { };  // 0x00a1ad60
 struct cHallSub
 {
@@ -546,7 +546,7 @@ void cCommandTerraform::Execute(cArguments* args)
 				{
 					ufo->SetTarget(&target, sub->GetSomething());
 					((UFO*)ufo)->func3daa0((float)sqrt((double)((target.z * target.z + target.y * target.y) + target.x * target.x)));
-					ufo->SetFlag(false);
+					((void (__thiscall*)(void*, bool))&FUN_00c37130)((void*)ufo, false);
 				}
 				if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar())
 					((cSPSimPlanetHighLOD_s00ff_6a50*)((SP::cGameNounManager*)SpaceGameGet())->GetAvatar())->Func_00ff74f0();

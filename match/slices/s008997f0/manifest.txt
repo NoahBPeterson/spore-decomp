@@ -9,3 +9,6 @@ slices/s008997f0/s008997f0_g8.cpp  ?DoInsertValues@VecGlyph@@QAEXPAUGlyphLayoutI
 slices/s008997f0/s008997f0_g8.cpp  ?DoInsertValues@VecAnalysis@@QAEXPAUAnalysisInfo@@IABU2@@Z  00899900  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
 slices/s008997f0/s008997f0.cpp  ?DoInsertValueN@Vec16@@QAEXPAUE16@@IPBU2@@Z  00899e10  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
 slices/s008997f0/s008997f0.cpp  ?DoInsertValueN@Vec8@@QAEXPAUT8@@IPBU2@@Z  00899ae0  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
+slices/s008997f0/s008997f0.cpp  ?InsertRange@Vec12@@QAEXPAUAnalysisInfo@@PBU2@1UFalseTag@@@Z  00899fb0  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
+slices/s008997f0/s008997f0.cpp  ?InsertRange@Vec8Range@@QAEXPAUT8@@PBU2@1UFalseTag@@@Z  0089a1b0  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
+slices/s008997f0/s008997f0_g8.cpp  ?InsertRange@VecGlyph@@QAEXPAUGlyphLayoutInfo@@PBU2@1UAINotTrivial@@@Z  0089a370  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc

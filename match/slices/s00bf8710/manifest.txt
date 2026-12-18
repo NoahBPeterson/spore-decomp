@@ -2,3 +2,4 @@
 slices/s00bf8710/s00bf8710.cpp  ?CanUseSuperweapon@cCivilization@@QAE_NH@Z  00bf8a00  /O2 /MD /Gy /EHsc /TP
 slices/s00bf8710/s00bf8710.cpp  ?resize@ConstraintVector@@QAEXI@Z  00bf9250  /O2 /MD /Gy /EHsc /TP
 slices/s00bf8710/s00bf8710_lift.cpp  @FUN_00bf8710@8  00bf8710  /O2 /MD /Gy /EHsc /TP
+slices/s00bf8710/s00bf8710.cpp  ?insert@ConstraintVector@@QAEXPAUConstraint@@IPBU2@@Z  00bf8dd0  /O2 /MD /Gy /EHsc /TP

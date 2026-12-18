@@ -5,6 +5,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/IO/IStream.h"
+#include "eastl/vector.h"
 #include <string.h>
 struct Vec0C {  // defined in SPEngine/_at_006f0000.cpp
     Vec0C& Assign(Vec0C const*);  // 0x006f5cd0
@@ -23,7 +25,7 @@ extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern "C" void  WriteVec3Vec(void* stream, void* v) throw(...);                         // (0x7ec580)
-extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
+extern void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec); // (0x7d0250)
 static const float g_realOne = 1.0f;             // (0x1485720)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
 extern char vtable_Light0[];          // (0x145884c)
@@ -37,7 +39,7 @@ extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern "C" void  WriteVec3Vec(void* stream, void* v) throw(...);                         // (0x7ec580)
-extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
+extern void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec); // (0x7d0250)
 // (0x1485720)
 extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern "C" u16     g_1667bad[];   // (0x1667bad)
@@ -281,6 +283,7 @@ struct FloatVec {
     const char* mpName;
     int mpExtra;
     void DoInsertValue(float* pos, const float& v);   // 0x00455660 (ret 8)
+    bool empty() const { return mpBegin == mpEnd; }
     void push_back(const float& v)
     {
         if (mpEnd < mpCapacity) { float* p = mpEnd; mpEnd = p + 1; if (p) *p = v; }
@@ -422,8 +425,8 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 	}
 
 	WriteVec3Vec(stream, o->mVec18);
-	FUN_007d0250(stream, o->mVec2c);
-	FUN_007d0250(stream, o->mVec40);
+	Ser250((EA::IO::IStream*)stream, (const eastl::vector<float>*)o->mVec2c);
+	Ser250((EA::IO::IStream*)stream, (const eastl::vector<float>*)o->mVec40);
 
 	{
 		float f = o->mf54;
@@ -532,19 +535,25 @@ void AddToScript(IVtScript* groupRegistry, IVtScript* commandRegistry) throw(...
     groupRegistry->AddCommand18(gLightScriptKeywords[0], group);
 }
 
+// The light record the type command fills in: its kind byte and its list of float values.
+struct LightSubData_a98a80 {
+    char          mPad00[0x10];
+    unsigned char mType;                                     // +0x10
+    char          mPad11[0x33];
+    FloatVec      mValues;                                   // +0x44
+};
+
 // @ 0x00a98a80
 void ArgCommand::ExecuteType(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
     const char** a = args->MainArguments(1);
     unsigned char e = ParseEnum(a[0], g_str_ambient);
-    unsigned char* sub = (unsigned char*)p0c;
-    sub[0x10] = e;
-    if (sub[0x10] == 4) {
-        FloatVec* v = (FloatVec*)(sub + 0x44);
-        if (v->mpBegin == v->mpCapacity) {
-            v->push_back(1.0f);
-        }
+    ((LightSubData_a98a80*)p0c)->mType = e;
+    if (((LightSubData_a98a80*)p0c)->mType == 4) {
+        LightSubData_a98a80* sub = ((LightSubData_a98a80*)p0c);
+        if (sub->mValues.empty())
+            sub->mValues.push_back(1.0f);
     }
 }
 

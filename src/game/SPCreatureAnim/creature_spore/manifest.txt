@@ -15,7 +15,7 @@
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteDeform@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Clear@CreatureEffect@nSPCreatureAnim@@QAEX_N@Z  009c96b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ??1CreatureEffect@nSPCreatureAnim@@QAE@XZ  009c9870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?OnRegister@cBlockBlockCommand@?A0x626422d7@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009ca4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?OnRegister@cBlockBlockCommand@?A0xb9c8df72@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009ca4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Init@CreatureEffect@nSPCreatureAnim@@QAEXPAVcIVisualEffect@Swarm@EA@@KK@Z  009caa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Init@CreatureEffect@nSPCreatureAnim@@QAEXKKK@Z  009caa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ??0CreatureEffect@nSPCreatureAnim@@QAE@XZ  009caac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -24,7 +24,7 @@
 ../src/game/SPCreatureAnim/creature_spore.cpp  ??4CreatureEffect@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009cabd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?DeleteEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAEXPAUCreatureEffect@2@@Z  009cb460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?resize@WiggleStaticVec@nSPCreatureAnim@@QAEXK@Z  009cb8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cNumBlocksCommand@?A0x626422d7@@UAEXAAVcArguments@ArgScript@EA@@@Z  009cb9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cNumBlocksCommand@?A0xb9c8df72@@UAEXAAVcArguments@ArgScript@EA@@@Z  009cb9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cParentIndexCommand@nSPCreatureAnim@@UAEXAAVcArguments@ArgScript@EA@@@Z  009ccfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cBlockBlockCommand@nSPCreatureAnim@@UAEXAAVcArguments@ArgScript@EA@@@Z  009cd040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Elem28ConstructRange@@YAXPAUElem28@nSPCreatureAnim@@0PBU12@@Z  009c8970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

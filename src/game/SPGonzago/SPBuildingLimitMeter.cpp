@@ -10,13 +10,13 @@
 #include "EA/RectT.h"
 #include <new>
 #include "SP/cRelationshipManager.h"
+#include "SP/cSPIdentity.h"
 #pragma warning(disable : 4100)
 
 using EA::UTFWin::IWindow;
 using EA::ResourceMan::Key;
 
 extern "C" const char g_13eb430[];                                                          // 0x013eb430 (editor allocation name)
-void* __cdecl FUN_00b6f0c0(unsigned id);                                                    // 0x00b6f0c0 (GetColor)
 unsigned __cdecl FUN_00458a40(void* pColor);                                                // 0x00458a40 (ColorRGBToU32)
 
 // The vehicle-specialty city of the meter; the specialty picks which two of the three icon rows show.
@@ -76,7 +76,7 @@ bool SP::cBuildingLimitMeter::Init(IWindow* pParent)
         pFrame->SetPosition(-(area.mRight - area.mLeft), 0.0f);
     }
 
-    unsigned color = FUN_00458a40(FUN_00b6f0c0(0x53dbcf1));
+    unsigned color = FUN_00458a40((void*)&SP::cSPIdentity::GetIDColor(0x53dbcf1));
     TintWindow(mpLayout, 0x6256751, color);
     TintWindow(mpLayout, 0x6256752, color);
     TintWindow(mpLayout, 0x6256755, color);

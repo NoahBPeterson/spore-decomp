@@ -55,6 +55,7 @@ struct Atom {                    // 0x0c
         t_symbol sym;            // +0x04
     };
 };
+struct t_atom;
 
 struct t_outconnect {            // 0x08
     t_outconnect* oc_next;       // +0x00
@@ -267,10 +268,12 @@ extern "C" void      __cdecl sys_vgui_00a671b0(void* obj, uint32_t a, const char
 
 t_outlet* __cdecl outlet_new(void* obj, t_symbol sym);                                      // 0x00a49d30
 extern "C" void      __cdecl outlet_bang(t_outlet* out) throw(...);                                               // 0x00a49da0
-extern "C" void      __cdecl outlet_symbol(t_outlet* out, t_symbol s) throw(...);                                 // 0x00a49df0
+void      __cdecl outlet_symbol(t_outlet* x, t_symbol s);                                                        // 0x00a49df0
 extern "C" void      __cdecl outlet_list(t_outlet* out, t_symbol s, int argc, Atom* argv) throw(...);             // 0x00a49e40
-extern "C" void      __cdecl outlet_anything(t_outlet* out, t_symbol s, int argc, Atom* argv) throw(...);         // 0x00a49eb0
-extern "C" void      __cdecl obj_list(void* obj, t_symbol s, int argc, Atom* argv) throw(...);                    // 0x00a49b40
+void      __cdecl outlet_anything(t_outlet* x, t_symbol s, int argc, t_atom* argv);                               // 0x00a49eb0
+void      __cdecl obj_list(t_object* x, t_symbol s, int argc, t_atom* argv);                                      // 0x00a49b40
+inline void obj_list(t_object* x, t_symbol s, int argc, Atom* argv) { obj_list(x, s, argc, (t_atom*)argv); }
+inline void outlet_anything(t_outlet* x, t_symbol s, int argc, Atom* argv) { outlet_anything(x, s, argc, (t_atom*)argv); }
 
 extern "C" void*     __cdecl inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2) throw(...);             // 0x00a49740
 extern "C" void*     __cdecl symbolinlet_new(void* obj, t_symbol* sp) throw(...);                                 // 0x00a49ab0
@@ -817,8 +820,7 @@ byte select_setup()
     ok &= FUN_00a47f30(gSelectClass, (t_method)sel1_float);
     ok &= FUN_00a47f50(gSelectClass, (t_method)sel1_symbol);
     gSelect2Class = class_new(*gensym(&sym, "select"), 0, (t_method)route_free, 0x38, 0, 0);
-    byte ok2 = (gSelect2Class != 0) & 1;
-    ok &= ok2;
+    ok &= (gSelect2Class != 0);
     ok &= FUN_00a47f30(gSelect2Class, (t_method)sel2_float);
     ok &= FUN_00a47f50(gSelect2Class, (t_method)sel2_symbol);
     ok &= class_addcreator((t_newmethod)select_new, *gensym(&sym, "select"), 9, 0);

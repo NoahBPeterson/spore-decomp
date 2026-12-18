@@ -1,5 +1,5 @@
 // Functions near 0x006800c0 whose own source file is not known yet.
-struct C_006b56f0 { void FUN_006b56f0(unsigned int); };
+#include "SP/cString.h"
 
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x006800c0
@@ -47,7 +47,7 @@ extern "C" int __fastcall FUN_006800c0(char* self, int edx_unused, int a4)
     t1015 = (int)(t1004 + (int)40);
     t1016 = (int)(t1002 + (int)40);
     *(int*)((char*)(t1002) + 36) = (int)(t1014);
-    ((C_006b56f0*)(t1016))->FUN_006b56f0((unsigned int)(t1015));
+    ((SP::cString*)(t1016))->SP::cString::cString(*(SP::cString*)(t1015));
     t1020 = (int)(*(int*)((char*)(t1004) + 60));
     *(int*)((char*)(t1002) + 60) = (int)(t1020);
     t1021 = (int)(*(int*)((char*)(t1004) + 64));

@@ -130,3 +130,14 @@ extern "C" char* FUN_00a67cf0() throw(...) { return g_016758d4 + 0x294; }
 // @ 0x00a67d20
 extern char* g_016758d4;
 extern "C" char* FUN_00a67d20() throw(...) { return g_016758d4 + 0x1c; }
+
+// Real-name spellings used by callers in AudioSystem.cpp (link aliases).
+struct HIter { void* node; void** bucket; };
+struct HT4 { char pad[4]; void** mpBuckets; unsigned mnBuckets; HIter Op(const unsigned* id); };
+HIter HT4::Op(const unsigned* id) { HIter r; return r; }
+
+struct HTable_s00a2_90b0 { int pad0; void** mpBuckets; unsigned mnBuckets; unsigned mnElements; void* InsertFwd(void* out, void* val); };
+void* HTable_s00a2_90b0::InsertFwd(void* out, void* val) { return out; }
+
+struct EmitterMap { unsigned mAllocator; void* mpBegin; void* mpEnd; unsigned mCount; void*& At(const unsigned& key); };
+void*& EmitterMap::At(const unsigned& key) { static void* s; return s; }

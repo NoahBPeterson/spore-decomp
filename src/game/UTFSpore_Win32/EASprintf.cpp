@@ -1056,7 +1056,6 @@ __declspec(noinline) static int VprintfCore8(const char* pFormat, WriteFunction8
 }
 
 // @ 0x00938400
-namespace  {
 int Vsnprintf8(char * pDestination, unsigned int n, char const * pFormat, char * arguments)
 {
     SnprintfContext8 context;
@@ -1073,7 +1072,6 @@ int Vsnprintf8(char * pDestination, unsigned int n, char const * pFormat, char *
     }
     return result;
 }
-}  // namespace 
 
 // @ 0x00938470
 int Sprintf8(char* pDestination, const char* pFormat, ...)

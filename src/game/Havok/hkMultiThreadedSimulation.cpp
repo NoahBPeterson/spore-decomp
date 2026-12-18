@@ -9,12 +9,14 @@ extern "C" char g_14a1c08[];
 
 #include "game/types.h"
 #include "hkVector4.h"
+#include "hkThreadMemory.h"
 #include <math.h>
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
 struct ContinuousSim {  // defined in Havok/_at_010f0000.cpp
     ContinuousSim* init(int);  // 0x010f19b0
+    void destroy();            // 0x010f1a10
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -112,22 +114,20 @@ extern "C" void* g_imp_InitCrit;              // 0x013cc1c0
 struct CritSec {                                       // hkCriticalSection, __thiscall (this = the CS)
     void enter();                                      // 0x0107f820, no stack arguments, returns via ret
 };
-void* FUN_010f1a10(void* self);                        // 0x010f1a10
+struct hkMultithreadConfig {                           // defined in Havok/hkMultithreadConfig.cpp
+    hkMultithreadConfig();                             // 0x01082900
+};
 struct SimSub {
-    void* FUN_01082900();                              // 0x01082900 hkMultithreadConfig ctor
     void* FUN_010a5a90();                              // 0x010a5a90 hkJobQueue ctor
     void* FUN_010a65e0();                              // 0x010a65e0 hkJobQueue dtor
-    void* FUN_0107db10(int data, int size, int align); // 0x0107db10 hkThreadMemory::deallocateChunk
 };
 void* FUN_010a65e0();                                  // 0x010a65e0 hkJobQueue dtor
-void* FUN_0107db10(void* mem, int a, int b, int c);    // 0x0107db10 hkThreadMemory::deallocateChunk
 typedef void (__stdcall* InitCritFn)(void* cs, uint spin);
 inline void InitCrit(void* cs, uint spin) { ((InitCritFn)g_imp_InitCrit)(cs, spin); }
 struct hkMultiThreadedSimulation {
     int prepareMultithreadStep();
     hkMultiThreadedSimulation* ctor(char* owner);      // 0x0109c940, __thiscall (ret 4)
     void dtor();                                       // 0x0109cab0
-    void* FUN_010f1a10();                              // 0x010f1a10 (tail-called by dtor)
 };
 // ---- items of slice s0109c3b0 end
 
@@ -180,7 +180,7 @@ hkMultiThreadedSimulation* hkMultiThreadedSimulation::ctor(char* owner)
     *(int*)(s + 0x8c) = 0;
     *(int*)(s + 0x90) = 0x80000000;
     InitCrit(s + 0x98, 4000);
-    ((SimSub*)(s + 0xb8))->FUN_01082900();
+    new ((void*)(s + 0xb8)) hkMultithreadConfig();
     ((SimSub*)(s + 0x100))->FUN_010a5a90();
     InitCrit(s + 0x180, 4000);
     InitCrit(s + 0x1c0, 100000);
@@ -216,17 +216,17 @@ void hkMultiThreadedSimulation::dtor()
     ((SimSub*)(s + 0x100))->FUN_010a65e0();
     DeleteCriticalSection(s + 0x98);
     if ((*(int*)(s + 0x90) >> 31) == 0) {
-        SimSub* tm = (SimSub*)TlsGetValue((uint)(int)g_hkThreadMemoryTls);
-        tm->FUN_0107db10(*(int*)(s + 0x88), (*(int*)(s + 0x90) & 0x3fffffff) * 8, 0x14);
+        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue((uint)(int)g_hkThreadMemoryTls);
+        tm->deallocateChunk((void*)*(int*)(s + 0x88), (*(int*)(s + 0x90) & 0x3fffffff) * 8, 0x14);
     }
     DeleteCriticalSection(s + 0x68);
     if ((*(int*)(s + 0x60) >> 31) == 0) {
-        SimSub* tm = (SimSub*)TlsGetValue((uint)(int)g_hkThreadMemoryTls);
-        tm->FUN_0107db10(*(int*)(s + 0x58), (*(int*)(s + 0x60) & 0x3fffffff) * 8, 0x14);
+        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue((uint)(int)g_hkThreadMemoryTls);
+        tm->deallocateChunk((void*)*(int*)(s + 0x58), (*(int*)(s + 0x60) & 0x3fffffff) * 8, 0x14);
     }
     void* const v = g_13ef094;
     *(int volatile*)(s + 0x48) = (int)v;
     *(int volatile*)(s + 0x3c) = (int)v;
     *(int volatile*)(s + 0x30) = (int)v;
-    FUN_010f1a10();
+    ((ContinuousSim*)this)->destroy();
 }

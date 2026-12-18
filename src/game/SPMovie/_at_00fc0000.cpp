@@ -101,7 +101,7 @@ extern "C" u32 g_bitMask_14923e8[];    // 0x14923e8
 // ---- items of slice s00fce1e0 end
 
 // ---- items of slice s00fcf130 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int  FUN_00fcef80(int reader);                    // 0xfcef80  get bit
+extern "C" int DecodeBitProb(BitState* s) throw(...);        // 0x00fcef80  get bit
 // Smallest value each coefficient token stands for (the extra bits are added on top).
 extern const int kDctTokenBaseValue[11] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67 };
 // Coefficient context band of each scan position (position 0 is never looked up).
@@ -197,10 +197,10 @@ struct Vp6Ctx
     u8   pad35c[(0x3b62 - 0x35c)];
     u8   mDecode3b62;           // +0x3b62
 };
-u32 FUN_00fcf600(Vp6Ctx* c);
-u32 FUN_00fcf660(Vp6Ctx* c, u32 prev, u32 tok);
-void FUN_00fcf770(Vp6Ctx* c, void* out, int n);
-void FUN_00fcf9a0(Vp6Ctx* c, int plane, u32 x, int n, void* out);
+int FUN_00fcf600(int p);
+int FUN_00fcf660(int p, int gr, int ch);
+void FUN_00fcf770(int p, short* out, int gr);
+void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out);
 // ---- items of slice s00fcfe60 end
 
 // @ 0x00fc85b0
@@ -640,8 +640,8 @@ byte FUN_00fcf330(int p, short* out, int ch)
 int FUN_00fcf600(int p)
 {
     int r = p + 0x10c;
-    int v = FUN_00fcef80(r) * 2;
-    v += FUN_00fcef80(r);
+    int v = DecodeBitProb((BitState*)r) * 2;
+    v += DecodeBitProb((BitState*)r);
 
     switch (v) {
     case 0:  return 0;
@@ -939,8 +939,8 @@ void FUN_00fcfc70(int p, int gr, int ch)
 void FUN_00fcfe60(Vp6Ctx* c, int x, int y)
 {
     u32 local;
-    FUN_00fcf9a0(c, 0, (u32)x, 1, &local);
-    u32 tok = FUN_00fcf660(c, c->mTokens1a0, local);
+    FUN_00fcf9a0((int)c, 0, (int)x, 1, (int*)&local);
+    u32 tok = FUN_00fcf660((int)c, (int)c->mTokens1a0, (int)local);
     c->mTokens1a0 = tok;
     ((u8*)(c->mCoeff350))[c->mStride1ac * x + y] = (u8)tok;
     c->mLastToken = tok;
@@ -948,14 +948,14 @@ void FUN_00fcfe60(Vp6Ctx* c, int x, int y)
     u16 v0 = 0, v1 = 0;
     if (tok != 7) {
         switch (tok) {
-        case 2:  FUN_00fcf770(c, &local, 2); v0 = (u16)local; v1 = (u16)(local >> 16); break;
+        case 2:  FUN_00fcf770((int)c, (short*)&local, 2); v0 = (u16)local; v1 = (u16)(local >> 16); break;
         case 3:  v0 = c->mEdge48[0]; v1 = c->mEdge48[1]; break;
         case 4:  v0 = c->mEdge4c[0]; v1 = c->mEdge4c[1]; break;
-        case 6:  FUN_00fcf9a0(c, 0, (u32)x, 2, &local); FUN_00fcf770(c, &local, 6);
+        case 6:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local); FUN_00fcf770((int)c, (short*)&local, 6);
                  v0 = (u16)local; v1 = (u16)(local >> 16); break;
-        case 8:  FUN_00fcf9a0(c, 0, (u32)x, 2, &local);
+        case 8:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local);
                  v0 = c->mEdge54[0]; v1 = c->mEdge54[1]; break;
-        case 9:  FUN_00fcf9a0(c, 0, (u32)x, 2, &local);
+        case 9:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local);
                  v0 = c->mEdge58[0]; v1 = c->mEdge58[1]; break;
         default: v0 = 0; v1 = 0; break;
         }
@@ -971,10 +971,10 @@ void FUN_00fcfe60(Vp6Ctx* c, int x, int y)
         return;
     }
 
-    c->mFiltA = FUN_00fcf600(c);
-    c->mFiltB = FUN_00fcf600(c);
-    c->mFiltC = FUN_00fcf600(c);
-    c->mFiltD = FUN_00fcf600(c);
+    c->mFiltA = FUN_00fcf600((int)c);
+    c->mFiltB = FUN_00fcf600((int)c);
+    c->mFiltC = FUN_00fcf600((int)c);
+    c->mFiltD = FUN_00fcf600((int)c);
     c->mPredA = 7;
     c->mPredB = 7;
 
@@ -985,7 +985,7 @@ void FUN_00fcfe60(Vp6Ctx* c, int x, int y)
         if (f == 3) { a = c->mEdge48[0]; b = c->mEdge48[1]; sumA += (s16)a; sumB += (s16)b; }
         else if (f == 4) { a = c->mEdge4c[0]; b = c->mEdge4c[1]; sumA += (s16)a; sumB += (s16)b; }
         else if (f == 2) {
-            u32 l; FUN_00fcf770(c, &l, 2);
+            u32 l; FUN_00fcf770((int)c, (short*)&l, 2);
             a = (u16)l; b = (u16)(l >> 16);
             sumA += (s16)a; sumB += (s16)b;
         }

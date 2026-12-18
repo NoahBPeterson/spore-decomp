@@ -4,13 +4,12 @@
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/ArgScript/cCommandBase.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __fastcall FUN_0083c800(void*);        // 0x0083c800  cCommandBase ctor (thiscall)
 
 // ---- items of slice s00f94660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void  (__thiscall *FnVVV)(void*, void*, void*);
-extern "C" void* __fastcall FUN_0083c800(void*);        // 0x0083c800  cCommandBase ctor (thiscall)
 // ---- items of slice s00f94660 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -27,7 +26,7 @@ extern "C" void SWARM_TerrainScriptAddCommands(void* script)
 {
     void* cmd = operator new[](0x10, "ArgScript/GroupTerrainScript", 0, 0, 0, 0);
     if (cmd) {
-        FUN_0083c800(cmd);
+        ((EA::ArgScript::cCommandBase*)cmd)->cCommandBase::cCommandBase();  // 0x0083c800
         *(void**)cmd = g_14902a0;
     } else {
         cmd = 0;

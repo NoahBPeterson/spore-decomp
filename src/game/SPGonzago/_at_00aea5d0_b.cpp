@@ -4,7 +4,7 @@
 typedef unsigned int u32;
 typedef unsigned char u8;
 
-extern "C" void op_del(void* p);   // 0x00f47380 (equiv t3)
+void operator delete[](void* p);   // 0x00f47380
 
 typedef void* (__thiscall *tc0_t)(void*);
 typedef void* (__thiscall *tc1_t)(void*, int);
@@ -20,7 +20,15 @@ static inline void addref(void* p) { if (p) vt0(p, 0); }
 static inline void relref(void* p) { if (p) vt0(p, 1); }
 
 extern "C" void  eastl_move_backward(void* position, void* last, void* dest);   // 0xac97a0
-extern "C" void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
+
+// 0x6782c0 is defined in UTFSpore_Win32/ealog_imp.cpp as CopyImpl::do_copy (C++ linkage).
+namespace EA { namespace COM { class IUnknown32; } template<class T> class AutoRefCount; }
+struct CopyImpl {
+  static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(
+      const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+      const EA::AutoRefCount<EA::COM::IUnknown32>* last,
+      EA::AutoRefCount<EA::COM::IUnknown32>* dest);
+};
 
 struct PtrVec {
   void** mpBegin;      // +0x00
@@ -45,8 +53,8 @@ void __stdcall destroy_hash_buckets(HashNode** table, u32 count) {
       HashNode* cur = n;
       n = n->mp18;
       if (cur->mp4 && *((int*)cur->mp4 - 1) != 0)
-        op_del(cur->mp4);
-      op_del(cur);
+        operator delete[](cur->mp4);
+      operator delete[](cur);
     }
     table[i] = 0;
   }
@@ -96,7 +104,9 @@ void SpaceTool::ReleaseSelected(void* p) {
   void** next = it + 1;
   void** end2 = *(void** volatile*)&mVec.mpEnd;
   if (next < end2)
-    eastl_copy_impl(next, end2, it);
+    CopyImpl::do_copy((EA::AutoRefCount<EA::COM::IUnknown32>*)next,
+                      (EA::AutoRefCount<EA::COM::IUnknown32>*)end2,
+                      (EA::AutoRefCount<EA::COM::IUnknown32>*)it);
   mVec.mpEnd--;
   relref(*mVec.mpEnd);
 }
@@ -110,7 +120,7 @@ struct EaString16 {
   EaString16(const EaString16& o);                 // 0x0056e2d0
   ~EaString16() {
     if ((((int)((char*)mpCapacity - (char*)mpBegin)) & ~1) > 2 && mpBegin)
-      op_del(mpBegin);
+      operator delete[](mpBegin);
   }
   void RangeInitialize(const wchar_t* p);          // 0x00579a90
   bool empty() const { return mpBegin == mpEnd; }

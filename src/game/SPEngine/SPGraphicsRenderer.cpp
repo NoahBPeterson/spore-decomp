@@ -75,12 +75,11 @@ extern "C" __declspec(dllimport) int __stdcall GetMonitorInfoA(void*, MONITORINF
 
 // External retail callees
 extern "C" void  __cdecl D3D9AdapterInfo_GetAdapterString(int);                      // @ 0x011f8310
-extern "C" void  __cdecl EAThreadSleep(unsigned int* t);                             // @ 0x00921df0
+namespace EA { namespace Thread { void __cdecl ThreadSleep(unsigned int const& milliseconds); } } // @ 0x00921df0
 extern "C" float __cdecl CIpow_stub(float, float);                                   // @ 0x011e08f0
 extern "C" int   __cdecl SetBoolProperty(int, int);                                  // @ 0x006a17e0
 extern "C" int   __cdecl StateCacheReset();                                          // @ 0x011fd770
 extern "C" void* __cdecl memset(void*, int, size_t);
-extern "C" void* __cdecl operator_new(unsigned int size, int align, const char* name);
 
 static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -93,7 +92,7 @@ extern float ScreenAspectRatio(int);                                            
 extern float* Property_GetFloat();                                                   // @ 0x0041ea70
 extern bool  Property_GetBool();                                                     // @ 0x0041e920
 extern int*  SP_Canvas();                                                            // @ 0x0067dcf0
-extern void  ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n);     // @ 0x0075ef80
+extern void  ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n); // @ 0x0075ef80
 
 struct D3DCAPS9;
 extern D3DCAPS9* DevCapsManager_GetD3DCAPS9();                                       // @ 0x011f8af0
@@ -116,7 +115,6 @@ void  __cdecl DevStop1();
 void  __cdecl DevStop2();
 void  __cdecl DevStop3();
 void  __cdecl timeEndPeriod_(int);
-void  __cdecl copy_layers(cLayerInfo* first, cLayerInfo* last, cLayerInfo* dest);    // @ 0x0075f4a0
 struct Raster;
 void  __cdecl ShowRaster(Raster* r);                                                 // @ 0x011f8120
 void  __cdecl RestoreVertexShader();                                                 // @ 0x011f81d0
@@ -353,7 +351,7 @@ struct RenderJobListInl : public RenderJobNodeBaseInl {
     }
 };
 
-void __cdecl SwapRenderJobLists(RenderJobList* a, RenderJobList* b); // @ 0x0075d8d0
+extern "C" void __cdecl ListUnlink(int* a, int* b); // @ 0x0075d8d0
 
 struct RefObj {
     virtual void AddRef();
@@ -449,7 +447,7 @@ Elem3* Vec3::insert(Elem3* position, const Elem3& value)
     }
     int count = (int)(mpEnd - mpBegin);
     int cap = (count == 0) ? 1 : count * 2;
-    Elem3* newBuf = cap ? (Elem3*)operator_new(cap * 0xc, 0, "Graphics") : 0;
+    Elem3* newBuf = cap ? (Elem3*)operator new[](cap * 0xc, "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
     Elem3* newPos = (Elem3*)FUN_0077fb10((Elem12*)newBuf, (Elem12*)position, 0);
     destroy_range(newBuf, position);
     if (newPos) { *newPos = value; if (newPos->p) newPos->p->AddRef(); }
@@ -665,7 +663,7 @@ void __stdcall RendererFlush(bool noSleep)
         while (((int(__stdcall*)(void*, int, int, int))(*(void***)g_DeviceGlobal)[0x1c / 4])(g_DeviceGlobal, 0, 0, 1) == 1) {
             if (!noSleep) {
                 unsigned int t = 0;
-                EAThreadSleep(&t);
+                EA::Thread::ThreadSleep(t);
             }
         }
     }
@@ -1082,9 +1080,12 @@ void* CopyElemRange(void* dst, void* first, void* last)
 }
 
 // @ 0x0075ef80
-extern "C" void ConstructElemArrayImpl() throw(...)
+__declspec(noinline) void ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n)
 {
-    // partial placeholder
+    volatile unsigned sink0 = (unsigned)(unsigned long)a + (unsigned)(unsigned long)b;
+    volatile unsigned sink1 = (unsigned)(unsigned long)c + (unsigned)(unsigned long)d;
+    volatile unsigned sink2 = n + sink0 + sink1;
+    (void)sink0; (void)sink1; (void)sink2; // placeholder: forces the caller to pass every argument
 }
 
 // @ 0x0075f030
@@ -1240,7 +1241,7 @@ bool RendererImpl::ClearLayer(unsigned int layerNumber)
     if (it != mLayers.mpEnd && n == it->mLayerNumber) {
         _ReadWriteBarrier();
         if (it + 1 < mLayers.mpEnd)
-            SP::copy_layers(it + 1, mLayers.mpEnd, it);
+            CopyForward_0075f4a0((Elem*)(it + 1), (Elem*)mLayers.mpEnd, (Elem*)it);
         --mLayers.mpEnd;
         cLayerInfo* e = mLayers.mpEnd;
         if (e->mLayer.get()) e->mLayer.get()->Release();
@@ -1379,8 +1380,8 @@ void RendererImpl::Render(unsigned int flags)
             fl->erase(fl->mpBegin, fl->mpEnd);
             fl->DoAssignFromIterator(ml.mpBegin, ml.mpEnd, flags);
         }
-        SP::SwapRenderJobLists((SP::RenderJobList*)&preJobs, &mPreRenderJobs);
-        SP::SwapRenderJobLists((SP::RenderJobList*)&postJobs, &mPostRenderJobs);
+        SP::ListUnlink((int*)&preJobs, (int*)&mPreRenderJobs);
+        SP::ListUnlink((int*)&postJobs, (int*)&mPostRenderJobs);
         budget = mRenderJobBudget;
     }
     {

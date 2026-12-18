@@ -4,7 +4,7 @@ struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
 };
 // Functions near 0x00a2f660 whose own source file is not known yet.
 struct C_00a1b6c0 { };
-extern "C" void __cdecl FUN_00f47380(...);
+void operator delete[](void*);  // 0x00f47380
 
 struct il2c_m1_00a2f660 {
     __forceinline int f(char* self) {
@@ -30,7 +30,7 @@ struct il2c_m1_00a2f660 {
                             break;
                         }
                     }
-                    FUN_00f47380((unsigned int)(t1013));
+                    operator delete[]((void*)(unsigned int)(t1013));
                 }
             }
         } while (0);
@@ -52,7 +52,7 @@ extern "C" void __fastcall FUN_00a2f660(char* self, int edx_unused, int a4)
                 return;
             }
         }
-        FUN_00f47380((unsigned int)((int)(a4)));
+        operator delete[]((void*)(unsigned int)((int)(a4)));
     }
     return;
 }

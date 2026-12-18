@@ -24,7 +24,10 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
-extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
+// 0x00b69930 is defined in SPGonzago/_at_00b60000.cpp with C linkage as
+// void FUN_00b69930(IV_s00b6_94a0*, float, char) throw(...); the shared opaque
+// void* view keeps the calls here identical while spelling the same symbol.
+extern "C" void FUN_00b69930(void* obj, float value, char extra = 0) throw(...);   // 0x00b69930, cdecl, 3 args
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
@@ -80,7 +83,6 @@ bool FUN_00b673c0(void*);  // 0x00b673c0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 struct Opaque {                                // __thiscall callees (bodies elsewhere)
@@ -136,9 +138,13 @@ struct Sim {
     double SimValue();                                 // 0x00bfcb10
     bool TakeDefaultPoint(Vector3* out);                  // 0x00bfcb90
 };
+// 0x0104fff0 is defined in SPGonzago/SPToolManager.cpp with C linkage as
+// extern "C" int32_t __fastcall FUN_0104fff0(CToolObject*) throw(...).
+// The object's vtable slot +5 yields the tool object passed to it.  The result
+// is only tested as true/false here, so a bool return view is ABI-identical.
+extern "C" bool __fastcall FUN_0104fff0(void* pThis) throw(...);
 struct Node0x14 {
     void** vt;                                         // +0x000
-    bool  Fn104fff0();                                 // 0x0104fff0, thiscall, no stack args
     float Fn104be30();                                 // 0x0104be30, thiscall, no stack args
 };
 struct AnimObj {                                       // 0x00bfc900 target object
@@ -157,7 +163,7 @@ struct RcMap    {                                                // 0x009A9600-s
     // ~rbtree body: DoNukeSubtree(mAnchor.mpNodeParent), the anchor parent at tree +0x0c.
     void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)(((void**)this)[3])); }
 };
-struct Combatant {
+struct cCombatant {
     void**   vftable;                                           // +0x00
     uint32_t pad04;                                             // +0x04
     unsigned char mIgnoreCombatLineTest;                        // +0x08
@@ -203,8 +209,8 @@ struct Combatant {
     uint32_t mTimer98[9];                                       // +0x98 (cGonzagoTimer, 0x24 bytes)
     void*    mSlotsBc[3];                                       // +0xbc
 
-    Combatant();                                                // 0x00BFD4E0
-    ~Combatant();                                               // 0x00BFCD00
+    cCombatant();                                               // 0x00BFD4E0
+    ~cCombatant();                                              // 0x00BFCD00
     void  TakeHit(float amount, void* pos, int type, void* flags, void* source); // 0x00BFCDD0
 };
 struct Matrix3 { float m[9]; };                                 // 0x24 (column-major rows)
@@ -253,8 +259,6 @@ struct HostileEntry {
         return *this;
     }
 };
-char   FUN_00bfc900(void* a);                                   // 0x00BFC900
-void   FUN_00b69930(void* a, float f);                          // 0x00B69930
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
@@ -262,7 +266,6 @@ struct ThisCall {
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
 };
 extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c) throw(...);   // 0x00D61CE0
-void   FUN_00bfca80(void* o);                                   // 0x00BFCA80
 extern "C" void   fn24b30(void* o) throw(...);                                   // 0x00F24B30
 void*  PlanetModelGet(void* out, void* model);                  // 0x00B3D350
 void   OrthogonalVector(Vector3* out, const Vector3* in);       // 0x006985B0
@@ -353,7 +356,7 @@ bool VtObj::NodePresent()
 {
     if (((void* (__thiscall*)(void*))this->vt[5])(this) == 0)
         return false;
-    return ((Node0x14* (__thiscall*)(void*))this->vt[5])(this)->Fn104fff0();
+    return FUN_0104fff0(((Node0x14* (__thiscall*)(void*))this->vt[5])(this));
 }
 
 // @ 0x00bfc3d0
@@ -361,7 +364,7 @@ bool VtObj::NodePresentArg(int unused)
 {
     if (((void* (__thiscall*)(void*))this->vt[5])(this) == 0)
         return false;
-    return ((Node0x14* (__thiscall*)(void*))this->vt[5])(this)->Fn104fff0();
+    return FUN_0104fff0(((Node0x14* (__thiscall*)(void*))this->vt[5])(this));
 }
 
 // @ 0x00bfc400
@@ -657,7 +660,7 @@ bool SP::cCombatant::IsHostileTo(unsigned int politicalEntity)
 }
 
 // 0x00bfcc80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bfcc80/s00bfcc80_lifted.cpp
-void* __fastcall FUN_00bfcc80(Combatant* self, int, unsigned param_2)
+void* __fastcall FUN_00bfcc80(cCombatant* self, int, unsigned param_2)
 {
     unsigned i = 0;
     void** slot = self->mSlotsBc;
@@ -682,11 +685,11 @@ void* __fastcall FUN_00bfcc80(Combatant* self, int, unsigned param_2)
 }
 
 // @ 0x00bfcd00
-extern "C" void __fastcall Combatant_dtor(Combatant* self) throw(...)
+cCombatant::~cCombatant()
 {
-    self->vftable = (void**)g_14698f0;
+    this->vftable = (void**)g_14698f0;
     // The three effect handles at +0xbc..+0xc8, released back-to-front.
-    void** slot = self->mSlotsBc + 3;
+    void** slot = this->mSlotsBc + 3;
     int n = 2;
     do {
         --slot;
@@ -695,32 +698,32 @@ extern "C" void __fastcall Combatant_dtor(Combatant* self) throw(...)
             ((RcSlot*)h)->Release4();
         --n;
     } while (n >= 0);
-    ((RcTimer*)((char*)self + 0x98))->Dtor();
+    ((RcTimer*)((char*)this + 0x98))->Dtor();
     // The mVec84 vector of 0x28-byte cGonzagoTimer elements.
-    char* end = (char*)self->mVec84End;
-    char* begin = (char*)self->mVec84Begin;
+    char* end = (char*)this->mVec84End;
+    char* begin = (char*)this->mVec84Begin;
     while (begin < end) {
         ((RcTimer*)begin)->Dtor();
         begin += 0x28;
     }
-    if (self->mVec84Begin != 0 && ((RcVecStore*)self->mVec84Begin)[-1].mElemCount != 0)
-        operator delete[](self->mVec84Begin);
-    if (self->mHostileBegin58 != 0 && ((RcVecStore*)self->mHostileBegin58)[-1].mElemCount != 0)
-        operator delete[](self->mHostileBegin58);
+    if (this->mVec84Begin != 0 && ((RcVecStore*)this->mVec84Begin)[-1].mElemCount != 0)
+        operator delete[](this->mVec84Begin);
+    if (this->mHostileBegin58 != 0 && ((RcVecStore*)this->mHostileBegin58)[-1].mElemCount != 0)
+        operator delete[](this->mHostileBegin58);
     void* p;
-    if ((p = self->mField48) != 0)
+    if ((p = this->mField48) != 0)
         ((RcSlot*)p)->Release64();
-    if ((p = self->mField44) != 0)
+    if ((p = this->mField44) != 0)
         ((RcSlot*)p)->Release64();
-    if ((p = self->mField30) != 0)
+    if ((p = this->mField30) != 0)
         ((RcSlot*)p)->Release4();
-    if ((p = self->mNextTarget28) != 0)
+    if ((p = this->mNextTarget28) != 0)
         ((RcSlot*)p)->Release64();
-    self->mMap0c.NukeAll();
+    this->mMap0c.NukeAll();
 }
 
 // @ 0x00bfcdd0
-void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* source, int type, Vector3* dir, void* flags)
+void __fastcall Combatant_TakeHit(cCombatant* self, int, float amount, void* source, int type, Vector3* dir, void* flags)
 {
     void* prev = self->mNextTarget28;
     if (source != prev) {
@@ -798,7 +801,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
             }
         }
     }
-    FUN_00bfca80(((GetAccessor3)(*(void***)self)[3])(self, source, (void*)(uintptr_t)active));
+    TrikeNotify(((GetAccessor3)(*(void***)self)[3])(self, source, (void*)(uintptr_t)active), source, (int)(uintptr_t)active);
     if (type == 10) {
         if (self->mField34 != 2)
             self->mHealth38 += amount;
@@ -834,7 +837,7 @@ void SP::cCombatant::PartialRepair(float amount)
         void* a = AsGameData();
         void* b = ((GetAccessor)(*(void***)a)[0x13])(a);            // +0x4c
         void* c = AsGameData();
-        if (FUN_00bfc900(b) && FUN_00b673c0(c)) {
+        if (TrikeCheck((VtObj*)b, 0) && FUN_00b673c0(c)) {
             float f = FUN_00b685e0((Obj*)c);
             FUN_00b69930(c, f);
         }
@@ -943,50 +946,49 @@ extern "C" HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, H
 }
 
 // @ 0x00bfd4e0
-extern "C" Combatant* __fastcall Combatant_ctor(Combatant* self) throw(...)
+cCombatant::cCombatant()
 {
-    self->vftable = (void**)0x14698f0;
-    self->mIgnoreCombatLineTest = 0;
-    self->mLineTestIgnoresFriendlies = 0;
-    CombatantListHead* head = (CombatantListHead*)((char*)self + 0x10);
+    this->vftable = (void**)0x14698f0;
+    this->mIgnoreCombatLineTest = 0;
+    this->mLineTestIgnoresFriendlies = 0;
+    CombatantListHead* head = (CombatantListHead*)((char*)this + 0x10);
     head->mPrev = 0;
     head->mLive = 0;
     head->mField0c = 0;
     head->mNext = head;
-    self->mList14 = head;
-    self->mList18 = 0;
-    self->mByte1c = 0;
-    self->mField20 = 0;
-    self->mNextTarget28 = 0;
-    self->mField2c = 10.0f;
-    self->mField30 = 0;
-    self->mHealth38 = 10.0f;
-    self->mField34 = 0;
-    self->mDamageState3c = 0xffffffff;
-    self->mField40 = 0.5f;
-    self->mField44 = 0;
-    self->mField48 = 0;
-    self->mField4c = *(float*)0x168cb6c;
-    self->mField50 = *(float*)0x168cb70;
-    self->mField54 = *(float*)0x168cb74;
-    self->mHostileBegin58 = 0;
-    self->mHostileEnd5c = 0;
-    self->mHostileCap60 = 0;
-    self->mStunFlag6c = 1;
-    self->mStunTimer70 = 0;
-    self->mField74 = *(float*)0x168cb6c;
-    self->mField78 = *(float*)0x168cb70;
-    self->mField7c = *(float*)0x168cb74;
-    self->mByte80 = 0;
-    self->mByte81 = 0;
-    self->mVec84Begin = 0;
-    self->mVec84End = 0;
-    self->mVec84Cap = 0;
-    ((RcTimer*)((char*)self + 0x98))->Ctor();
-    self->mSlotsBc[0] = 0;
-    self->mSlotsBc[1] = 0;
-    self->mSlotsBc[2] = 0;
-    return self;
+    this->mList14 = head;
+    this->mList18 = 0;
+    this->mByte1c = 0;
+    this->mField20 = 0;
+    this->mNextTarget28 = 0;
+    this->mField2c = 10.0f;
+    this->mField30 = 0;
+    this->mHealth38 = 10.0f;
+    this->mField34 = 0;
+    this->mDamageState3c = 0xffffffff;
+    this->mField40 = 0.5f;
+    this->mField44 = 0;
+    this->mField48 = 0;
+    this->mField4c = *(float*)0x168cb6c;
+    this->mField50 = *(float*)0x168cb70;
+    this->mField54 = *(float*)0x168cb74;
+    this->mHostileBegin58 = 0;
+    this->mHostileEnd5c = 0;
+    this->mHostileCap60 = 0;
+    this->mStunFlag6c = 1;
+    this->mStunTimer70 = 0;
+    this->mField74 = *(float*)0x168cb6c;
+    this->mField78 = *(float*)0x168cb70;
+    this->mField7c = *(float*)0x168cb74;
+    this->mByte80 = 0;
+    this->mByte81 = 0;
+    this->mVec84Begin = 0;
+    this->mVec84End = 0;
+    this->mVec84Cap = 0;
+    ((RcTimer*)((char*)this + 0x98))->Ctor();
+    this->mSlotsBc[0] = 0;
+    this->mSlotsBc[1] = 0;
+    this->mSlotsBc[2] = 0;
 }
 
 // globals this file uses, with the values the game starts with

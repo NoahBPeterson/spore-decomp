@@ -7,6 +7,7 @@
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
@@ -23,14 +24,6 @@ struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
 };
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool WriteUint64(::EA::IO::IStream*, unsigned __int64 const*, unsigned int, int); } }  // 0x0093ab10
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadUint64(::EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 #pragma intrinsic(wcslen)
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -38,11 +31,7 @@ extern "C" size_t wcslen(const wchar_t*);
 extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned int c, int type);
 extern "C" void* __cdecl MemSet(void* p, int nVal, unsigned int nSize);        // 0x11e073e
 
-extern "C" int  io_ReadInt32(EA::IO::IStream* s, void* dst, int count, int flags);          // 0x93a780
-extern "C" int  io_ReadUint16(EA::IO::IStream* s, void* dst, int count, int flags);         // 0x93a700
-extern "C" int  io_ReadBool(EA::IO::IStream* s, void* dst);                                 // 0x93ac80
-extern "C" int  io_WriteUint32(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93aa70
-extern "C" int  io_WriteUint16(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93a9d0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }     // 0x925cb0
 void StackAllocCallback();                                                                  // 0x925bf0
 void StackFreeCallback();                                                                   // 0x925c20
 
@@ -51,7 +40,7 @@ inline EA::Allocator::ContextCoreAllocator::ContextCoreAllocator(
 {
     mpName = const_cast<char*>(name);
     if (a == 0)
-        a = EA::Allocator::ICoreAllocator::GetDefaultAllocator();
+        a = (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
     mpAllocator = a;
 }
 
@@ -515,7 +504,7 @@ bool EA::XML::WriteString(EA::IO::IStream* pStream, const wchar_t* sIn, TokenIOC
             id = (unsigned)ctx->GetString(s);
             if (id != 0) {
                 id |= 0x80000000u;
-                io_WriteUint32(pStream, &id, 1, 0);
+                EA::IO::WriteUint32(pStream, &id, 1, 0);
                 mode = 1;
             } else {
                 mode = 2;
@@ -525,9 +514,9 @@ bool EA::XML::WriteString(EA::IO::IStream* pStream, const wchar_t* sIn, TokenIOC
         len = 0;
     }
     if (mode == 2) {
-        io_WriteUint32(pStream, &len, 1, 0);
+        EA::IO::WriteUint32(pStream, (const uint32_t*)&len, 1, 0);
         id = ctx->AddString(s, 0);
-        io_WriteUint32(pStream, &id, 1, 0);
+        EA::IO::WriteUint32(pStream, &id, 1, 0);
 
         bool wide = false;
         const wchar_t* w = s;
@@ -561,7 +550,7 @@ bool EA::XML::WriteString(EA::IO::IStream* pStream, const wchar_t* sIn, TokenIOC
             }
         }
     } else if (mode == 0) {
-        io_WriteUint32(pStream, &len, 1, 0);
+        EA::IO::WriteUint32(pStream, (const uint32_t*)&len, 1, 0);
     }
     return pStream->GetState() == 0;
 }
@@ -571,7 +560,7 @@ bool EA::XML::ReadString(EA::IO::IStream* pStream, FixedWStr256* out, TokenIOCon
 {
     out->Reset(0);
     unsigned remaining = 0;
-    io_ReadInt32(pStream, &remaining, 1, 0);
+    EA::IO::ReadInt32(pStream, (int32_t*)&remaining, 1, 0);
     if ((int)remaining < 0) {
         HashB* t = ctx->mStringsB;
         unsigned key = remaining & 0x7fffffff;
@@ -585,9 +574,9 @@ bool EA::XML::ReadString(EA::IO::IStream* pStream, FixedWStr256* out, TokenIOCon
         ((WideFixedBuf*)out)->append(str, e);
     } else if ((int)remaining > 0) {
         unsigned id = 0;
-        io_ReadInt32(pStream, &id, 1, 0);
+        EA::IO::ReadInt32(pStream, (int32_t*)&id, 1, 0);
         char isWide = 0;
-        io_ReadBool(pStream, &isWide);
+        EA::IO::ReadBool8(pStream, (bool*)&isWide);
         unsigned lim = 0x20;
         unsigned unit = (isWide != 0) + 1;
         wchar_t wb[32];
@@ -647,7 +636,7 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
     n->msName = DuplicateTokenString(str.mpBegin, ctx);
     ReadString(pStream, &str, ctx);
     n->msValue = DuplicateTokenString(str.mpBegin, ctx);
-    io_ReadInt32(pStream, &n->mnDepth, 1, 0);
+    EA::IO::ReadInt32(pStream, &n->mnDepth, 1, 0);
 
     switch (n->mToken) {
     case 0:
@@ -656,7 +645,7 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
     case 5:
         break;
     case 1: {
-        io_ReadInt32(pStream, &n->mnCount, 1, 0);
+        EA::IO::ReadInt32(pStream, &n->mnCount, 1, 0);
         int cnt = n->mnCount;
         n->mpAttrs = (wchar_t**)alloc->Allocate((unsigned)(cnt * 2 * 4));
         for (int i = 0; i < cnt * 2; ++i) {
@@ -666,7 +655,7 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
         break;
     }
     case 4:
-        io_ReadInt32(pStream, &n->mnValue, 1, 0);
+        EA::IO::ReadInt32(pStream, &n->mnValue, 1, 0);
         break;
     case 6:
         ReadString(pStream, &str, ctx);
@@ -690,17 +679,17 @@ int EA::XML::WriteToken(EA::IO::IStream* pStream, TokenNode* p, TokenIOContext* 
     EA::IO::StreamWrite(pStream, &type, 1);
     WriteString(pStream, p->msName, ctx);
     WriteString(pStream, p->msValue, ctx);
-    io_WriteUint32(pStream, &p->mnDepth, 1, 0);
+    EA::IO::WriteUint32(pStream, (const uint32_t*)&p->mnDepth, 1, 0);
     switch (p->mToken) {
     case 1: {
-        io_WriteUint32(pStream, &p->mnCount, 1, 0);
+        EA::IO::WriteUint32(pStream, (const uint32_t*)&p->mnCount, 1, 0);
         int n = p->mnCount * 2;
         for (int i = 0; i < n; ++i)
             WriteString(pStream, p->mpAttrs[i], ctx);
         break;
     }
     case 4:
-        io_WriteUint32(pStream, &p->mnValue, 1, 0);
+        EA::IO::WriteUint32(pStream, (const uint32_t*)&p->mnValue, 1, 0);
         break;
     case 6:
         WriteString(pStream, p->msData, ctx);
@@ -734,11 +723,11 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
 {
     long pos = pStream->GetPosition(EA::IO::kPositionTypeBegin);
     unsigned hdr1 = 0xffff;
-    io_ReadUint16(pStream, &hdr1, 1, 0);
+    EA::IO::ReadUint16(pStream, (uint16_t*)&hdr1, 1, 0);
     unsigned hdr2 = 0;
-    io_ReadUint16(pStream, &hdr2, 1, 0);
+    EA::IO::ReadUint16(pStream, (uint16_t*)&hdr2, 1, 0);
     unsigned hdr3;
-    io_ReadUint16(pStream, &hdr3, 1, 0);
+    EA::IO::ReadUint16(pStream, (uint16_t*)&hdr3, 1, 0);
     TokenNode* head = 0;
     TokenNode* tail = 0;
     TokenNode* cur = 0;
@@ -802,9 +791,9 @@ bool EA::XML::WriteTokenList(EA::IO::IStream* pStream, TokenNode* p, unsigned fl
     marker = 0x5444;
     if (flags & 2)
         marker = 0x5450;
-    io_WriteUint16(pStream, &zero, 1, 0);
-    io_WriteUint16(pStream, &marker, 1, 0);
-    io_WriteUint16(pStream, &g_tokenListVersion, 1, 0);
+    EA::IO::WriteUint16(pStream, (const uint16_t*)&zero, 1, 0);
+    EA::IO::WriteUint16(pStream, (const uint16_t*)&marker, 1, 0);
+    EA::IO::WriteUint16(pStream, &g_tokenListVersion, 1, 0);
 
     if ((unsigned short)marker == 0x5444) {
         while (node) {

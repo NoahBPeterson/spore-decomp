@@ -59,7 +59,7 @@ struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 namespace SP { class cTextureInstance; }
 void ExtractGreenChannelTexture(SP::cTextureInstance**);  // 0x0051a6a0
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 // retail's by-value cMeshPosition copy calls the out-of-line cSPVector2 copy (0x0051fb60) for mUV
 inline nSPSkinner::cMeshPosition::cMeshPosition(nSPSkinner::cMeshPosition const& o)
@@ -134,7 +134,8 @@ void* VarBlockCoreAlloc(unsigned size, void* ctx);                           // 
 void  VarBlockCoreFree(void* p, void* ctx);                                  // 0x00541660
 
 Vec3F Vec3Abs(const Vec3F& v);                                               // 0x0050a880
-int   Vec3MaxAxis(const Vec3F& v);                                           // 0x004fddb0
+extern "C" int __cdecl MaxIndex(const Vec3F* v);                             // 0x004fddb0 (definer: SPBake/_at_004fd9a0_b.cpp)
+#define Vec3MaxAxisPtr MaxIndex
 Vec3F Vec3Cross(const Vec3F& a, const Vec3F& b);                             // 0x0044e460
 Vec3F Vec3Normalize(const Vec3F& v);                                         // 0x00436ce0
 void  Vec3DivAssign(Vec3F* v, const float* s);                               // 0x004a9d20
@@ -223,7 +224,7 @@ struct cCreatureBone {                                                       // 
 
 extern "C" nSPSkinner::cColorVec3 gUserColorsRGB[];                              // 0x015df0f0
 extern "C" nSPSkinner::cColorVec3 g_palette[];                              // 0x015df204
-nSPSkinner::cColorVec3 RGBtoHSV(nSPSkinner::cColorVec3 rgb);                 // 0x00529d30
+extern "C" nSPSkinner::cColorVec3 __cdecl RGBtoHSV(nSPSkinner::cColorVec3 rgb); // 0x00529d30 (definer: SPBake/_at_00520000.cpp)
 
 extern eastl::vector<nSPSkinner::cCreatureBone, sp_vector_allocator> gBoneInfos; // 0x015de470
 void BoneInfos_Resize(int n);                                                // 0x005264d0
@@ -567,7 +568,8 @@ public:
 
 // Out-of-line retail callees for non-manifest methods
 bool LoadSkinnerMesh(cMeshData* data, cRetailMesh* mesh);                    // 0x0052a700
-void ReportBlockError(cRetailCreatureBlock* block, const char* msg);         // 0x00563de0
+extern "C" void __cdecl FUN_00563de0(cRetailCreatureBlock* block, const char* msg); // 0x00563de0 (definer: SPEditors/SmallFunctions.cpp)
+#define ReportBlockError FUN_00563de0
 void RefCounted_Release(void* p);                                            // 0x00453540
 void TextureInstance_Release(void* p);                                       // 0x00402420
 void PaintMaterial_Create(nSPSkinner::cPaintMaterial* mat, unsigned size);   // 0x00506590
@@ -618,12 +620,17 @@ unsigned ResolveBlockIndex(SP::cSkinObject* skin, unsigned node);            // 
 
 // Skin paint ArgScript command table (0x00525b40 / 0x00525ce0)
 typedef void (*CommandFn)();
+// Retail 0x0052f6b0 / 0x00533ce0 are C-linkage command functions defined elsewhere.
+extern "C" void __cdecl SPSkinPaintDistributeAddCommands(); // 0x0052f6b0 (SPBake/SPSkinPaintDistributeDescription.cpp)
+extern "C" void __cdecl CreateSwarmObject();                // 0x00533ce0 (SPBake/_at_00530000.cpp)
+#define SPSkinPaintCmdB1 SPSkinPaintDistributeAddCommands
+#define SPSkinPaintCmdD2 CreateSwarmObject
 void SPSkinPaintCmdA1(); void SPSkinPaintCmdA2(); void SPSkinPaintCmdA3(); void SPSkinPaintCmdA4();
-void SPSkinPaintCmdB1(); void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); void SPSkinPaintCmdB4();
+void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); void SPSkinPaintCmdB4();
 void SWARM_SPSkinPaintParticleAddCommands();
 void SPSkinPaintCmdC2(); void SPSkinPaintCmdC3(); void SPSkinPaintCmdC4();
 void SWARM_SPSkinPaintFloodAddCommands();
-void SPSkinPaintCmdD2(); void SPSkinPaintCmdD3(); void SPSkinPaintCmdD4();
+void SPSkinPaintCmdD3(); void SPSkinPaintCmdD4();
 
 struct CommandKey {
     uint32_t mInstance, mType, mGroup;
@@ -995,7 +1002,6 @@ void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir,
 }
 
 Vec3F* Vec3AbsPtr(Vec3F* out, const Vec3F* in);                          // 0x0050a880
-int    Vec3MaxAxisPtr(const Vec3F* v);                                   // 0x004fddb0
 
 // @ 0x00520220
 void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB)
@@ -2346,3 +2352,35 @@ void BrushHitDeque::pop_front()
 
 // globals this file uses, with the values the game starts with
 float kZero = 0.0f;  // 0x01485378
+
+// The C-linkage spellings of 0x0041daf0 / 0x0041dba0 defined in SPGonzago/SPBlobShadow.cpp.
+// This file calls them through several distinct C++ names (each with a different 12-byte
+// struct return type).  Keep those call sites byte-identical by defining the C++ names here
+// as thin forwarders to the C symbols.
+extern "C" Vec3F __cdecl Unchecked_idl0(const Vec3F& v, const Mat3F& m);     // 0x0041daf0
+extern "C" Vec3F& __cdecl ScaleInPlace(Vec3F& v, const float& s);            // 0x0041dba0
+
+Vec3F Vec3MulMat(const Vec3F& v, const Mat3F& m) { return Unchecked_idl0(v, m); }
+Vec3F& Vec3MulAssign(Vec3F& v, const float& s) { return ScaleInPlace(v, s); }
+Vec3Ret_2b40 Vec3MulMatBase_2b40(const Vec3F& v, const Mat3F& m)
+{
+    Vec3Ret_2b40 r;
+    *(Vec3F*)&r = Unchecked_idl0(v, m);
+    return r;
+}
+Vec3Ret_fb90 Vec3MulMatBase_fb90(const Vec3F& v, const Mat3F& m)
+{
+    Vec3Ret_fb90 r;
+    *(Vec3F*)&r = Unchecked_idl0(v, m);
+    return r;
+}
+cSPVector3 Vec3MulMatRet_fb90(const Vec3F& v, const Mat3F& m)
+{
+    return Unchecked_idl0(v, m);
+}
+Vec3R_3900 Vec3MulMat_3900(const Vec3F& v, const Mat3F& m)
+{
+    Vec3R_3900 r;
+    *(Vec3F*)&r = Unchecked_idl0(v, m);
+    return r;
+}

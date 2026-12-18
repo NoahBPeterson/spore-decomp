@@ -22,6 +22,7 @@ struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
     void InstallA(char const*, int, int);  // 0x00a6f9c0
 };
 void operator delete[](void*);  // 0x00f47380
+extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...);  // 0x0052df30
 
 using EA::ArgScript::cError;
 
@@ -52,7 +53,16 @@ void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
 
 namespace EA {
 namespace ArgScript {
-uint32_t ParseEnum(const char* value, const char** table);                                   // 0x00840bb0
+extern "C" uint32_t ParseEnum(const char* value, const char** table);                        // 0x00840bb0
+
+// The cError constructor's body is the one definition at 0x0052df30, spelled with C linkage as
+// ErrorStringCtor in SPBake/SPSkinPaintClearDescription.cpp.  Keep the `throw cError(...)` sites
+// below calling the plain constructor (their bytes are retail-exact) and bind that mangled name
+// to the shared C-linkage definition through this thin forwarder.
+cError::cError(char const* fmt, ...)
+{
+    ErrorStringCtor(reinterpret_cast<int*>(this), fmt);
+}
 }  // namespace ArgScript
 
 namespace IO {

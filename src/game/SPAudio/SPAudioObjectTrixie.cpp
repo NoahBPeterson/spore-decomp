@@ -105,7 +105,7 @@ EapdObj* ObjectError();                                            // 0x008de1a0
 }  // namespace Audio
 }  // namespace EA
 
-extern "C" void trixie_read(void) throw(...);  // 0x00a3f090
+void __cdecl trixie_read(int self, int sym, int b, int argc, int* argv);  // 0x00a3f090
 void trixie_free(void);  // 0x00a3fdc0
 
 TrackEntry** __cdecl UninitCopyTrackEntriesOut(TrackEntry** out, TrackEntry* first, TrackEntry* last,
@@ -317,7 +317,7 @@ struct XmlReader {
     int AttrCount();                   // 0x009006a0
     const wchar_t* AttrName(int i);    // 0x009006c0
     const wchar_t* AttrValue(int i);   // 0x009006f0
-    const void* GetAttr(const wchar_t* n);  // 0x00900720
+    const wchar_t* GetAttribute(const wchar_t* n);  // 0x00900720
     void SetStream(void* v, int a);    // 0x00901440
 };
 
@@ -804,7 +804,7 @@ void VecTrack::PushBackDefault()
 // @ 0x00a404d0
 bool Trixie::ReadTrack(XmlReader* r)
 {
-    const void* name = r->GetAttr(L"name");
+    const void* name = r->GetAttribute(L"name");
     if (!r->Next()) return false;
     mTracks.PushBackDefault();
     Track* tr = mTracks.back();

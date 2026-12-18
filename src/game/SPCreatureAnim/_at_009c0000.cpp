@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
+#include "nSPCreatureAnim/animation_helpers.h"  // 0x0099c1a0: nSPCreatureAnim::QuatRotate
 
 // unnamed retail callees and globals (address in the comment)
 extern float DAT_01485720;   // 1.0f
@@ -12,11 +13,33 @@ extern float DAT_01485720;   // 1.0f
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
 // ---- items of slice s009ccfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl FUN_0099c1a0(float* out, const float* q, const float* v);          // 0x0099c1a0 QuaternionVectorTransform
+// 0x0099c1a0 is nSPCreatureAnim::QuatRotate (see animation.cpp / animation_helpers.h).  Keep this
+// module's out-pointer call sites byte-exact by routing through a local alias that forwards to it.
+extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec);
+extern "C" __declspec(noinline) float* fn_0099c1a0(float* out, const float* quat, const float* vec)
+{
+    *(cSPVector3*)out = nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)quat, *(const cSPVector3*)vec);
+    return out;
+}
 extern "C" void* __cdecl FUN_0099c310(float* out, const float* q, const float* v) throw(...);          // 0x0099c310
 int   __cdecl nSPCreatureAnim_EvaluateContextTargetQuery(void* creature, int one, int key,
                                                          void* q, int z0, int z1);  // 0x009b2340
-struct RectF { void FUN_00572600(const void* src); };                                   // 0x00572600 EA::RectT<float>::operator= (ret 4)
+// 0x00572600: EA::RectT<float>::operator= (symbols/pdb_names.json).  The definer names the
+// class RectT_s0057_2580; use its spelling here so both sides share one decorated name.
+namespace EA {
+template <typename T>
+class RectT_s0057_2580 { public:
+    T mLeft, mTop, mRight, mBottom;
+    RectT_s0057_2580<T>& operator=(const RectT_s0057_2580<T>& r);
+};
+template <typename T>
+RectT_s0057_2580<T>& RectT_s0057_2580<T>::operator=(const RectT_s0057_2580<T>& r)
+{
+    mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom;
+    return *this;
+}
+template class RectT_s0057_2580<float>;
+}  // namespace EA
 extern float DAT_01485720;   // 1.0f
 // ---- items of slice s009ccfe0 end
 
@@ -50,7 +73,7 @@ void __cdecl FUN_009cd580(char* self, float* out_pos, void* out_rect, int use_ro
     switch (*(int*)(self + 0x274)) {
     case 0:
         if (out_pos != 0) {
-            float* p = (float*)FUN_0099c1a0(local_2c, (float*)(self + 0x3c), (float*)(self + 0x278));
+            float* p = fn_0099c1a0(local_2c, (float*)(self + 0x3c), (float*)(self + 0x278));
             V3 r;
             r.x = *(float*)(self + 0x18) + p[0];
             r.y = *(float*)(self + 0x1c) + p[1];
@@ -89,7 +112,7 @@ void __cdecl FUN_009cd580(char* self, float* out_pos, void* out_rect, int use_ro
                             local_50[0] = q[0] * s;
                             local_50[1] = q[1] * s;
                             local_50[2] = q[2] * s;
-                            float* p = (float*)FUN_0099c1a0(local_44, (float*)(tgt + 0x3c), local_50);
+                            float* p = fn_0099c1a0(local_44, (float*)(tgt + 0x3c), local_50);
                             const float* pa = p + 3;
                             const float* pb = p + 2;
                             V3 r;
@@ -98,7 +121,7 @@ void __cdecl FUN_009cd580(char* self, float* out_pos, void* out_rect, int use_ro
                             r.z = pa[-1] + ((float*)tgt)[8];
                             *(V3*)out_pos = r;
                         } else {
-                            float* p = (float*)FUN_0099c1a0(local_38, (float*)(tgt + 0x3c), (float*)(body + 0x10));
+                            float* p = fn_0099c1a0(local_38, (float*)(tgt + 0x3c), (float*)(body + 0x10));
                             *(V3*)out_pos = V3::Add(*(const V3*)p, *(const V3*)(tgt + 0x18));
                         }
                     }
@@ -109,7 +132,7 @@ void __cdecl FUN_009cd580(char* self, float* out_pos, void* out_rect, int use_ro
                         } else {
                             r = FUN_0099c0b0(local_10, (float*)(tgt + 0x3c), (float*)(body + 0x1c));
                         }
-                        ((RectF*)out_rect)->FUN_00572600(r);
+                        ((EA::RectT_s0057_2580<float>*)out_rect)->operator=(*(const EA::RectT_s0057_2580<float>*)r);
                     }
                     return;
                 }

@@ -165,56 +165,77 @@ Rec* RecVec::erase(Rec* first, Rec* last)
     return first;
 }
 
+struct InsertSub { char m[0x3c]; InsertSub(const InsertSub& o); ~InsertSub(); };   // 0x00dfb280, 0x00f280f0
+struct InsertRec { int mKind; InsertSub mSub; int mIcon; InsertRec(const InsertRec& o) : mKind(o.mKind), mSub(o.mSub), mIcon(o.mIcon) {} };
+struct InsertRecVec { InsertRec *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterRec { InsertRec* mpCurrent; InsertIterRec() : mpCurrent(0) {} };
+struct InsertTagRec {};
+InsertIterRec InsertUninitCopy(const InsertRec* first, const InsertRec* last, InsertRec* dest, InsertTagRec);   // 0x00dfb8e0
+void InsertUninitFillN(InsertRec* dest, unsigned n, const InsertRec* value, InsertTagRec);   // 0x00f09d70
+void InsertCopyBackward(InsertRec* first, InsertRec* last, InsertRec* destEnd);   // 0x00f09880
+void InsertFill(InsertRec* first, InsertRec* last, const InsertRec* value);   // 0x00f09800
+InsertRec* InsertUninitMove(InsertRec* first, InsertRec* last, InsertRec* dest);   // 0x00f09db0
+void InsertDestroyMoved(InsertRec* first, InsertRec* last, InsertRec* dest);   // 0x00f07bd0
+static __forceinline InsertRec* UninitCopyTail(InsertRec* first, InsertRec* last, InsertRec* dest)
+{
+    InsertTagRec tag;
+    const InsertIterRec i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertRec* dest, unsigned n, const InsertRec* value)
+{
+    InsertTagRec tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertRec* UninitMoveTail(InsertRec* first, InsertRec* last, InsertRec* dest)
+{
+    InsertRec* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
+static __forceinline void InsertValuesRec(InsertRecVec* v, InsertRec* position, unsigned n, const InsertRec& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertRec temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertRec* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertRec* const pNewData = nNewSize ? (InsertRec*)operator_new(nNewSize * sizeof(InsertRec), "Simulator", 0, 0, kEastlFile, 0xd1) : 0;
+        InsertRec* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00f0b150
 void RecVec::insert_n(Rec* pos, uint n, const Rec& val)
 {
-    if ((uint)(mpCap - mpEnd) < n) {
-        uint size = (uint)(mpEnd - mpBegin);
-        uint newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        if (newCap <= size + n)
-            newCap = size + n;
-        Rec* mem = 0;
-        if (newCap)
-            mem = (Rec*)operator_new(newCap * sizeof(Rec), "Simulator", 0, 0, kEastlFile, 0xd1);
-        Rec* b = mpBegin;
-        Rec* p1 = FUN_00f09db0(b, pos, mem);
-        FUN_00f07bd0(b, pos, mem);
-        FUN_00f09d70(p1, n, &val, p1);
-        Rec* p2 = p1 + n;
-        Rec* e = mpEnd;
-        Rec* p3 = FUN_00f09db0(pos, e, p2);
-        FUN_00f07bd0(pos, e, p2);
-        if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
-        mpBegin = mem;
-        mpEnd = p3;
-        mpCap = mem + newCap;
-    } else if (n != 0) {
-        Rec tmp;
-        tmp.kind = val.kind;
-        tmp.sub.CopyCtor(&val.sub);
-        tmp.icon = val.icon;
-        Rec* e = mpEnd;
-        uint after = (uint)(e - pos);
-        if (n < after) {
-            Rec* mid = e - n;
-            Rec* it = pos;
-            FUN_00dfb8e0(&it, mid, e, e, pos);
-            mpEnd += n;
-            FUN_00f09880(pos, mid, e);
-            FUN_00f09800(pos, pos + n, &tmp);
-        } else {
-            FUN_00f09d70(e, n - after, &tmp, pos);
-            mpEnd += n - after;
-            Rec* it = pos;
-            FUN_00dfb8e0(&it, pos, e, mpEnd, pos);
-            mpEnd += after;
-            FUN_00f09800(pos, e, &tmp);
-        }
-        tmp.sub.Dtor();
-    }
+    InsertValuesRec((InsertRecVec*)this, (InsertRec*)pos, n, *(const InsertRec*)&val);
 }
 
 // @ 0x00f0b390

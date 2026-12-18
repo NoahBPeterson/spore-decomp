@@ -35,9 +35,9 @@ struct AutoRef {
     ~AutoRef() { if (mpObject != 0) Release(); }
 };
 void ConstructArray(AutoRef* dst, unsigned n, const AutoRef* value, bool tag);        // 0x4b2320
-void UninitializedCopyRef(AutoRef** result, AutoRef* first, AutoRef* last, AutoRef* dst); // 0x4b2220
+extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16);                // 0x4b2220
 void FillRef(AutoRef* first, AutoRef* last, const AutoRef* value);                    // 0x4b22b0
-void CopyRef(AutoRef* first, AutoRef* last, AutoRef* dst);                            // 0x4551e0
+extern "C" int __cdecl FUN_004551e0(int a4, int a8, int a12);                          // 0x4551e0
 struct AutoRefVector {
     AutoRef* mpBegin;
     AutoRef* mpEnd;
@@ -228,13 +228,14 @@ namespace eastl {
 void FillN32(uint32_t* first, uint32_t n, const uint32_t* value);                 // 0x0042E240
 }
 namespace eastl {
-generic_iterator<uint32_t*> uninitialized_fill_n_raw(generic_iterator<uint32_t*> first, uint32_t n, const uint32_t& value);  // 0x004AB450
+extern "C" uint32_t** FillU32(uint32_t** out, uint32_t* dst, uint32_t n, uint32_t* value) throw(...);  // 0x004AB450
 }
 namespace eastl {
 inline uint32_t* uninitialized_fill_n_it(uint32_t* first, uint32_t n, const uint32_t& value)
 {
-    const generic_iterator<uint32_t*> r(uninitialized_fill_n_raw(generic_iterator<uint32_t*>(first), n, value));
-    return r.base();
+    uint32_t* out;
+    FillU32(&out, first, n, (uint32_t*)&value);
+    return out;
 }
 }
 namespace eastl {
@@ -338,7 +339,7 @@ void AutoRefVector::DoInsertValues(AutoRef* position, unsigned n, const AutoRef*
         static __forceinline void UninitCopyPtr(AR* first, AR* last, AR* result) {
             GenIter i;
             FalseType m;
-            ((GenIter*(__cdecl*)(GenIter*, GenIter, GenIter, GenIter, FalseType))(void*)UninitializedCopyRef)(
+            ((GenIter*(__cdecl*)(GenIter*, GenIter, GenIter, GenIter, FalseType))(void*)FUN_004b2220)(
                 &i, GenIter(first), GenIter(last), GenIter(result), FalseType());
         }
         static __forceinline void UninitFillNPtr(AR* first, unsigned int n, const AR& value) {
@@ -376,7 +377,7 @@ void AutoRefVector::DoInsertValues(AutoRef* position, unsigned n, const AutoRef*
             } else {
                 H::UninitFillNPtr((AR*)mpEnd, n - nExtra, temp);
                 mpEnd += n - nExtra;
-                CopyRef(position, (AutoRef*)pEnd, mpEnd);
+                FUN_004551e0((int)position, (int)pEnd, (int)mpEnd);
                 mpEnd += nExtra;
                 FillRef(position, (AutoRef*)pEnd, (const AutoRef*)&temp);
                 ScratchSlots<14>();

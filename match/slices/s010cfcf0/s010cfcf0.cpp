@@ -372,36 +372,42 @@ void* hkAgentWrapper::FUN_010cfdb0(unsigned char flags)
     return this;
 }
 
+// hkSymmetricAgent's cast collector (vtable 0x014a43ac): forwards flipped points to the original collector.
+struct hkCastCollectorBase
+{
+    hkCastCollectorBase() : m_earlyOutDistance(HK_REAL_MAX) {}
+    virtual void destroy(int flags);
+    virtual void addCdPoint(const void* point) = 0;
+    float m_earlyOutDistance;    // +0x04
+};
+struct hkFlipCastCollector : hkCastCollectorBase
+{
+    hkFlipCastCollector(const hkVector4& path, void* original) : m_path(path), m_original(original) {}
+    virtual void addCdPoint(const void* point);              // 0x010ebc00
+    hkVector4 m_path;            // +0x10
+    void*     m_original;        // +0x20
+};
 // @ 0x010cfe10
 void hkAgentWrapper::FUN_010cfe10(void* a1, void* a2, void* a3, void* a4, void* a5)
 {
-    const hkCdPoint3& src = *(const hkCdPoint3*)a3;
+    const hkCdPoint3& input = *(const hkCdPoint3*)a3;
+    hkCdPoint3 flipped = input;
+    const hkVector4& path = input.m_v1;
+    flipped.m_v1.x = -path.x;
+    flipped.m_v1.y = -path.y;
+    flipped.m_v1.z = -path.z;
+    flipped.m_v1.w = -path.w;
 
-    hkCdPoint3 point = src;
-    point.m_v1.x = -src.m_v1.x;
-    point.m_v1.y = -src.m_v1.y;
-    point.m_v1.z = -src.m_v1.z;
-    point.m_v1.w = -src.m_v1.w;
-
-    hkCdPointCollectorChild collector;
-    collector.m_vtable = (void*)0x014a43ac;
-    collector.m_earlyOut = HK_REAL_MAX;
-    collector.m_point = src.m_v1;
-    collector.m_child = a4;
-
-    hkCdPointCollectorChild* childCollector = 0;
-    hkCdPointCollectorChild secondCollector;
-    if (a5 != 0)
+    hkFlipCastCollector collector(path, a4);
+    if (a5)
     {
-        secondCollector.m_vtable = (void*)0x014a43ac;
-        secondCollector.m_earlyOut = HK_REAL_MAX;
-        secondCollector.m_point = src.m_v1;
-        secondCollector.m_child = a5;
-        childCollector = &secondCollector;
+        hkFlipCastCollector startCollector(path, a5);
+        ((hkMultiRayConvexAgentBase*)this)->linearCast(*(const hkCdBody*)a2, *(const hkCdBody*)a1, flipped, &collector, &startCollector);
     }
-
-    ((hkMultiRayConvexAgentBase*)this)->linearCast(*(const hkCdBody*)a2, *(const hkCdBody*)a1,
-                                                   point, &collector, childCollector);
+    else
+    {
+        ((hkMultiRayConvexAgentBase*)this)->linearCast(*(const hkCdBody*)a2, *(const hkCdBody*)a1, flipped, &collector, 0);
+    }
 }
 
 // @ 0x010cff30

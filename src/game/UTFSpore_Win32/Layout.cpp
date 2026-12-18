@@ -39,6 +39,9 @@ virtual void v1();
 virtual void v2();
     Sink14* GetSink() { return (Sink14*)((char*)this + 0xc); }    // embedded sink object at +0xc
 };
+struct ZoomBase {                                // Spell the real owner of 0x97e8a0.
+    void SetStyleWindow(int);                    // called by Zoom::SetWindow (0x00812a10)
+};
 // ---- items of slice s0097e1f0 end
 
 // @ 0x0097e8a0
@@ -59,4 +62,13 @@ void __fastcall FUN_0097e8a0(AreaHolder* self, int unused, INode* node, float* r
         rect[2] = rect[0];
     if (rect[1] > rect[3])
         rect[3] = rect[1];
+}
+
+// The caller spells this retail function as the ZoomBase member.  This entry
+// point forwards to the byte-exact implementation above; the rectangle it
+// recovers is the caller's next stack word, exactly what the fastcall callee
+// read at [ebp+0xc], so behaviour is unchanged.
+void ZoomBase::SetStyleWindow(int p)
+{
+    FUN_0097e8a0((AreaHolder*)this, 0, (INode*)p, *(float**)((char*)&p + 4));
 }

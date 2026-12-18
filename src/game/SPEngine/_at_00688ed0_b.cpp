@@ -1,6 +1,16 @@
 // Functions near 0x00688ed0 whose own source file is not known yet.
-extern "C" int __fastcall FUN_00688ed0(char* self, int edx_unused, int a4)
+// cGridProvider is a local stand-in shared with SPEditors/SPEditorDevUI.cpp; both
+// translation units give this member the same name, class and signature so it
+// links under one decorated name.
+struct cGridProvider {
+    void* GetPath(int mode);                            // 0x00688ed0
+};
+
+// @ 0x00688ed0
+void* cGridProvider::GetPath(int mode)
 {
+    char* self = (char*)this;
+    int a4 = mode;
     char* il2c_v0;
     int t1001;
     int t1002;
@@ -16,8 +26,8 @@ extern "C" int __fastcall FUN_00688ed0(char* self, int edx_unused, int a4)
         t1005 = (int)(*(int*)((char*)((int)(self)) + 4));
         t1006 = (int)((int)(a4) * (int)16);
         t1007 = (int)(*(int*)((char*)(t1006) + t1005));
-        return (int)(t1007);
+        return (void*)(int)(t1007);
     }
     t1008 = (int)((int)0);
-    return (int)(t1008);
+    return (void*)(int)(t1008);
 }

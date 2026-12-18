@@ -14,6 +14,7 @@ extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54a
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
@@ -24,7 +25,6 @@ using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __fastcall cSPUILayout_Ctor(void* self);
-extern "C" void __cdecl RemoveHandler5(void* a, void* b, void* c, void* d, void* e);
 extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH, gVtI;
 
 inline void  vc0(void* p, int off) { ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
@@ -139,7 +139,6 @@ struct Panel {
   char pad28[4];
   IWindow* m2c;
   int m30;
-  void FUN_00656770(Params* p);
   void FUN_00656830(int i);
   __forceinline void ShowPair(uint32_t a, uint32_t b) {
     IWindow* w1 = m14->FindWindowByID(a, true);
@@ -171,7 +170,7 @@ void __fastcall cSPUIAssetVerbs_dtor(cSPUIAssetVerbs* self)
     int h0 = self->mAutoh[0];
     if (h0) {
         self->mAutoh[0] = 0;
-        RemoveHandler5((void*)h0, (void*)self->mAutoh[1], (void*)self->mAutoh[2], (void*)self->mAutoh[3], (void*)self->mAutoh[4]);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h0, (EA::Messaging::IHandler*)self->mAutoh[1], (const unsigned int*)self->mAutoh[2], (unsigned int)self->mAutoh[3], (int)self->mAutoh[4]);
     }
     if (self->mWin8) vc0(self->mWin8, 4);
     if (self->mWin7) vc0(self->mWin7, 4);
@@ -253,7 +252,7 @@ void cSPUIAssetVerbs::Shutdown()
     int h0 = mAutoh[0];
     if (h0) {
         mAutoh[0] = 0;
-        RemoveHandler5((void*)h0, (void*)mAutoh[1], (void*)mAutoh[2], (void*)mAutoh[3], (void*)mAutoh[4]);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h0, (EA::Messaging::IHandler*)mAutoh[1], (const unsigned int*)mAutoh[2], (unsigned int)mAutoh[3], (int)mAutoh[4]);
     }
 }
 
@@ -463,7 +462,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
     SetWindowAreaToParent_00806bf0((UIWindowInterface*)m30);
   }
   ((cSPUIAssetVerbs*)this)->UpdatePos(&s);
-  FUN_00656770(&s);
+  ((SP::cSPUIAssetVerbs*)this)->Update((unsigned int)&s);
   if (m24 && m2c && s.f0) {
     m24->SetFlag(1, true);
     m2c->SetFlag(1, true);

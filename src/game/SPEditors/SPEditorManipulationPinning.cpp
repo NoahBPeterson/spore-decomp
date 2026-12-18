@@ -480,9 +480,7 @@ cSPMatrix3_s005b_2d90 Matrix3FromQuaternion(const cSPQuaternion_s005b_2d90& q); 
 namespace SP {
 cSPQuaternion_s005b_2d90 QuaternionFromMatrix3(const cSPMatrix3_s005b_2d90& m);          // 0x0046d660
 }
-namespace SP {
-extern "C" cSPQuaternion_s005b_2d90 FUN_00799320(const cSPQuaternion_s005b_2d90& q) throw(...);                  // 0x00799320
-}
+void __cdecl FUN_00799320(float* out, float* in);                  // 0x00799320 (SPEngine/_at_00790000.cpp)
 namespace SP {
 class cSPEditorEffects {
  public:
@@ -731,25 +729,16 @@ extern "C" void Stub_005b1c80() throw(...)
 {}
 
 // @ 0x005b1cd0
-extern "C" void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t) throw(...)
+__declspec(noinline) cSPQuaternion_s005b_1e30 __cdecl Lerp(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
 {
-  struct Quat { float x, y, z, w; };
-  Quat a = *(const Quat*)pa;
-  Quat b = *(const Quat*)pb;
-  float dot = a.y * b.y + a.w * b.w + a.z * b.z + a.x * b.x;
+  float dot = b.y * a.y + b.w * a.w + b.z * a.z + b.x * a.x;
   if (dot > 0.0f) {
     float dw = b.w - a.w;
     float dy = (b.y - a.y) * t;
-    out[1] = a.y + dy;
-    out[0] = a.x + (b.x - a.x) * t;
-    out[2] = a.z + (b.z - a.z) * t;
-    out[3] = a.w + dw * t;
+    return cSPQuaternion_s005b_1e30(a.x + (b.x - a.x) * t, a.y + dy, a.z + (b.z - a.z) * t, a.w + dw * t);
   } else {
     float nt = -t;
-    out[0] = a.x + (a.x + b.x) * nt;
-    out[2] = a.z + (a.z + b.z) * nt;
-    out[1] = a.y + (a.y + b.y) * nt;
-    out[3] = a.w + (a.w + b.w) * nt;
+    return cSPQuaternion_s005b_1e30(a.x + (a.x + b.x) * nt, a.y + (a.y + b.y) * nt, a.z + (a.z + b.z) * nt, a.w + (a.w + b.w) * nt);
   }
 }
 
@@ -1242,7 +1231,11 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
 
   if (!shouldSnap && !mBlock->mpParent && originalParent) {
     cSPMatrix3_s005b_2d90 badPositionOrientation = mBlock->GetNeutralOrientation(dir);
-    mTargetOrientation = FUN_00799320(QuaternionFromMatrix3(badPositionOrientation));
+    cSPQuaternion_s005b_2d90 srcQuat = QuaternionFromMatrix3(badPositionOrientation);
+    float srcQ[4] = { srcQuat.x, srcQuat.y, srcQuat.z, srcQuat.w };
+    float dstQ[4];
+    FUN_00799320(dstQ, srcQ);
+    mTargetOrientation = cSPQuaternion_s005b_2d90(dstQ[0], dstQ[1], dstQ[2], dstQ[3]);
   } else {
     mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mBaseOrientation, 0.0f).Normalized();
   }

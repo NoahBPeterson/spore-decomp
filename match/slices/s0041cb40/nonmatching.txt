@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0041d1f0  168  hash_map<ThreadedPtr,int>::operator[]: same value_type/end() shape as the other instantiations (see 0041ce60). Frame 0x80 vs 0x74: the original materialises more copy temporaries for the ThreadedPtr payload, and the atomic add takes its operands in edx/eax (address/1) instead of our eax/edx

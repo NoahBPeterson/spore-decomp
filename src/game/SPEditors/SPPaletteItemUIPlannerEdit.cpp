@@ -591,12 +591,9 @@ class cSPUILayout_s005e_f440 : public EA::RefCountVTemplate_s005e_f440<int> {
   IWindow_s005e_f440* FindWindowByID(uint32_t id, bool recursive);                            // 0x008105b0
   uint32_t pad[4];
 };
-namespace SPUIHelpers {
-void SetWindowAreaToParent(IWindow_s005e_f440* window);                    // 0x00806bf0
-}
-namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005e_f440* window, const Key_s005e_f440* key, int index);  // 0x00807bb0
-}
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005e_f440* window);  // 0x00806bf0
+extern "C" unsigned char SetWindowImage_00807bb0(IWindow_s005e_f440* window, const Key_s005e_f440* key, int index);  // 0x00807bb0
+extern "C" int __fastcall FUN_005f4f80(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20, int a24, int a28);  // 0x005f4f80
 namespace SP {
 namespace Editor {
  enum eEditorConfig_s005e_f440 {}; 
@@ -634,12 +631,8 @@ EA::Messaging::Server_s005e_f440* MessageServer();                              
 namespace SP {
 bool GetPropertyAsUint32(cPropertyList_s005e_f440* list, uint32_t id, uint32_t* result);  // 0x004af210
 }
-namespace SP {
-bool GetPropertyAsText(cPropertyList_s005e_f440* list, uint32_t id, cString_s005e_f440* result);     // 0x006a1360
-}
-namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005e_f440* list, uint32_t id, Key_s005e_f440* result);          // 0x006a1250
-}
+extern "C" bool GetPropertyAsText(SP::cPropertyList_s005e_f440* list, uint32_t id, SP::cString_s005e_f440* result);  // 0x006a1360
+extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList_s005e_f440* list, uint32_t id, Key_s005e_f440* result);  // 0x006a1250
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005e_f440* list, uint32_t id, void* result); // 0x006a12a0
 }
@@ -928,6 +921,15 @@ static const uint32_t kPlannerEditMessages[] = {0x53850baf};  // namespace SP
 }
 // ---- items of slice s005ef440 end
 
+// The swatch Init definition lives in _at_005f4f80.cpp under its lifted C name;
+// provide the C++ member spelling used by this TU and forward to it.
+namespace SP {
+__declspec(noinline) void cSPSwatch_s005e_f440::Init(const Key_s005e_f440& key, IWindow_s005e_f440* window, int a, int b, int c, int d, int e)
+{
+  FUN_005f4f80((char*)this, 0, (int)&key, (int)window, a, b, c, d, e);
+}
+}  // namespace SP
+
 // @ 0x005ef1b0
 namespace SP {
 void* cSPPaletteItemUIPlannerEdit::Cast(uint32_t typeID) const
@@ -1093,7 +1095,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
   mLayout->Init(Key_s005e_f440(0x4e39eb54, 0x510a95b, 0x40464100), true, 0x5b598fa);
   mLayout->SetParentWin(window, true, 0x5b598fa);
   mWinRoot = mLayout->FindWindowByID(0xffffffff, true);
-  SPUIHelpers::SetWindowAreaToParent(mWinRoot);
+  SetWindowAreaToParent_00806bf0(mWinRoot);
   mWinEditButton = mLayout->FindWindowByID(0x5384f7b5, true);
   mWinSwatch = mLayout->FindWindowByID(0x5384f7b6, true);
   if (mWinSwatch) {
@@ -1124,11 +1126,11 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
     }
     Key_s005e_f440 imageKey(0, 0, 0);
     mWinIcon = mLayout->FindWindowByID(0xd38561ca, true);
-    if (mWinIcon && GetPropertyAsKey(propList, 0x4294753, &imageKey))
-      SPUIHelpers::SetWindowImage(mWinIcon, &imageKey, -1);
+    if (mWinIcon && GetPropertyAsKey_006a1250(propList, 0x4294753, &imageKey))
+      SetWindowImage_00807bb0(mWinIcon, &imageKey, -1);
     mWinLockedIcon = mLayout->FindWindowByID(0x73878078, true);
-    if (mWinLockedIcon && GetPropertyAsKey(propList, 0x4294753, &imageKey))
-      SPUIHelpers::SetWindowImage(mWinLockedIcon, &imageKey, -1);
+    if (mWinLockedIcon && GetPropertyAsKey_006a1250(propList, 0x4294753, &imageKey))
+      SetWindowImage_00807bb0(mWinLockedIcon, &imageKey, -1);
     GetPropertyAsKeyInstance(propList, 0x4b8e99d, &mWhichEditor);
     uint32_t id = 0;
     GetPropertyAsKeyInstance(propList, 0x5338876f, &id);

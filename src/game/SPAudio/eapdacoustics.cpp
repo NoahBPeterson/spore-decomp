@@ -66,7 +66,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a5d5a0();
+bool x_list_setup();
 }
 }
 }
@@ -178,7 +178,7 @@ bool control_objects_init()
     ok &= EA::Audio::Eapd::x_misc_setup();
     ok &= x_random_setup();
     ok &= EA::Audio::Eapd::x_gui_setup();
-    ok &= FUN_00a5d5a0();
+    ok &= x_list_setup();
     ok &= x_input_setup();
     ok &= x_thisinstance_setup();
     ok &= EA::Audio::Eapd::x_coll_all_setup();

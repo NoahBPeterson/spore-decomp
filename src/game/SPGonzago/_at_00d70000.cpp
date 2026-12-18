@@ -15,6 +15,7 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/LayoutTables.h"
 struct cAgentOrder;
 struct Tribe_s00c8_e6b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Func_c8e6b0();  // 0x00c8e6b0
@@ -58,6 +59,7 @@ struct Vec3 { float x, y, z; };
 }
 namespace SP {
 class cSPCreatureBase_s00d7_0080;
+void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
 }
 namespace SP {
 struct Loco {
@@ -182,9 +184,6 @@ cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* stim);           // 
 }
 namespace SP {
 extern "C" cSPCreatureBase_s00d7_0080* BuildingTarget(void* p) throw(...);                           // 0x00d99500
-}
-namespace SP {
-void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
 }
 namespace SP {
 static const float kA_13ec4b4 = 0.9f;     // 0x13ec4b4
@@ -401,6 +400,8 @@ struct Creature {
     void  Func_c1d460(int, int);     // 0x00c1d460
     void  Func_c14750(int);          // 0x00c14750
 };
+struct cTextStyleManager;
+extern "C" bool __fastcall TextStyleRemove(cTextStyleManager* self, int, uint32_t key, void* arg) throw(...); // 0x00c17350
 struct Tribe {
     void** mVtbl;            // +0x00
     u8  mPad04[0x11c];       // +0x04
@@ -430,7 +431,6 @@ struct Arg1 {
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00436CE0(void* pOut, const void* pIn);  // 0x00436ce0, caller pops
 static const float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
 static const float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
 extern float DAT_01572070;      // 0x1572070
@@ -557,6 +557,24 @@ struct NavigationGoal {
                                float speed, float turn);
 };
 // ---- items of slice s00d78ad0 end
+
+// @ 0x00af13b0
+// The layout-manager singleton factory is defined (as CreateLayoutManager) in LayoutTables.cpp;
+// this spelling is the one the callers in this file use.  Keep both names pointing at the same function.
+namespace SP {
+__declspec(noinline) void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080*, int, int)
+{
+    return CreateLayoutManager();
+}
+}
+
+// @ 0x00c17350
+// TextStyleRemove is defined (with this C name) in SPCreatureBase.cpp; this member spelling is
+// the one used by the caller in this file.  Keep both names pointing at the same function.
+__declspec(noinline) void Creature::Func_c17350(int a, int b)
+{
+    TextStyleRemove((cTextStyleManager*)this, 0, (uint32_t)a, (void*)b);
+}
 
 // @ 0x00d70340
 void FUN_00d70340(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
@@ -747,7 +765,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
         dir.mY = src.mY - d.mY;
         dir.mZ = src.mZ - d.mZ;
         Vector3_s00d7_8ad0 norm;
-        FUN_00436CE0(&norm, &dir);
+        Vector3_Normalize((cSPVector3*)&norm, (const cSPVector3*)&dir);
 
         NavigationGoal goal;
         goal.mpBuffer = 0;

@@ -251,7 +251,7 @@ struct ItemIDLoc : ItemID { int pad; };
 struct RowNode;
 RowNode* RBTreeIncrement(RowNode* p);                                          // 0x00921580
 RowNode* RBTreeDecrement(const RowNode* p);                                    // 0x009215c0
-void RBTreeInsert(RowNode* pNode, RowNode* pParent, void* pAnchor, int side);  // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pParent, void* pAnchor, int side);  // 0x009216a0 (eastl::RBTreeInsert, C linkage)
 struct FixedVec4 {
     ItemID* mpBegin;                                                            // +0
     ItemID* mpEnd;                                                              // +4
@@ -381,7 +381,7 @@ public:
 
     void EnsureBaseUnlocksForEditor(uint32_t instanceID);                        // 0x00598540
     void FUN_00598db0(int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00598db0
-    void FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i); // 0x00598db0
+    void FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i); // 0x00598db0 (float-typed alias, forwarded)
     bool AddCollectableItemInfo(int a, int b, int c, int d, int e, int f, int g); // 0x00598e90
 
     uint64_t GetRowIdForItem(uint32_t inst, uint32_t group);                     // 0x00595040
@@ -455,7 +455,7 @@ namespace SP {
 cPropertyManager_s0059_9040* PropertyManager_s0059_9040();                                        // 0x0067de30
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s0059_9040* list, unsigned id, ResourceKey* out);  // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(void* list, unsigned id, void* out);  // 0x006a1250 (SP::GetPropertyAsKey, C linkage)
 }
 namespace SP {
 bool GetPropertyAsIntArray(cPropertyList_s0059_9040* list, unsigned id, unsigned* count,
@@ -1039,7 +1039,7 @@ struct cItemSetTreeNode {
 };
 }
 namespace SP {
-void RBTreeInsert(cItemSetTreeNode* pNode, cItemSetTreeNode* pNodeParent, void* pNodeAnchor, int insertionSide);   // 0x009216A0
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int insertionSide);   // 0x009216A0 (eastl::RBTreeInsert, C linkage)
 }
 namespace SP {
 struct cItemSetIterator {
@@ -1701,7 +1701,7 @@ cItemSetIterator cItemSetRBTree::DoInsertValueImpl(cItemSetTreeNode* pNodeParent
     else
         side = 1;
     cItemSetTreeNode* const pNodeNew = DoCreateNode(value);
-    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
     ++mnSize;
     return cItemSetIterator(pNodeNew);
 }
@@ -1733,7 +1733,7 @@ void RowMap::DoInsertUnique(void* out, const RowValue* v, TrueType tag)
                 if ((uintptr_t)y & 0x100) side = 1; else side = 1;
             }
             RowNode* const n = DoCreateNode(v);
-            RBTreeInsert(n, j, &mAnchor, side);
+            RBTreeInsert_009216a0(n, j, &mAnchor, side);
             ++mnSize;
             *(RowNode**)out = n;
             *((char*)out + 4) = 1;
@@ -1743,7 +1743,7 @@ void RowMap::DoInsertUnique(void* out, const RowValue* v, TrueType tag)
     if (*(const uint64_t*)&j->mValue.first < k) {
         int side = (y == (RowNode*)&mAnchor || k < *(const uint64_t*)&y->mValue.first) ? 0 : 1;
         RowNode* const n = DoCreateNode(v);
-        RBTreeInsert(n, y, &mAnchor, side);
+        RBTreeInsert_009216a0(n, y, &mAnchor, side);
         ++mnSize;
         *(RowNode**)out = n;
         *((char*)out + 4) = 1;
@@ -1912,7 +1912,7 @@ RowIter2 RowMap::insert_hint_b52(RowIter2 pos, const RowValue& v, TrueType x)
         RowNode* const first = mAnchor.mpNodeRight;
         int side = (first == (RowNode*)&mAnchor || *(const uint64_t*)&v.first < *(const uint64_t*)&first->mValue.first) ? 0 : 1;
         RowNode* const n = DoCreateNode(&v);
-        RBTreeInsert(n, first, &mAnchor, side);
+        RBTreeInsert_009216a0(n, first, &mAnchor, side);
         ++mnSize;
         return RowIter2(n);
     }
@@ -2012,6 +2012,27 @@ void SP::cCollectableItems_s0059_8340::FUN_00598db0(int a0, int a1, int a2, int 
     mStatus.index(key);
 }
 
+// 0x00598db0 -- float-typed spelling used by AddCollectableItemInfo; forwards to the
+// bit-identical integer-typed definition above so both names resolve to real code.
+__declspec(noinline) void SP::cCollectableItems_s0059_8340::FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i)
+{
+    FUN_00598db0(a, b, c, d, e, f, g, *(int*)&h, i);
+}
+
+// The SPCommunityEditor calls this same address through its own stand-in class.
+// Provide a matching-spelled forwarder so the decorated name resolves here.
+namespace SP {
+class cCollectableItems_s00d0_e170 {
+public:
+    struct Key { uint32_t a, b; };
+    void AddUnlock(Key k, int a, int b, int c, int d, int e, float f, int g); // 0x00598db0
+};
+}
+__declspec(noinline) void SP::cCollectableItems_s00d0_e170::AddUnlock(Key k, int a, int b, int c, int d, int e, float f, int g)
+{
+    ((cCollectableItems_s0059_8340*)this)->FUN_00598db0((int)k.a, (int)k.b, a, b, c, d, e, *(int*)&f, g);
+}
+
 // @ 0x00598e90
 bool SP::cCollectableItems_s0059_8340::AddCollectableItemInfo(int p0, int p1, int p2, int p3, int p4, int p5, int p6)
 {
@@ -2090,7 +2111,7 @@ bool SP::cSpaceInventory::LoadConfiguration(int a, int b)
                 key.instanceID = 0;
                 key.typeID = 0;
                 key.groupID = 0;
-                if (SP::GetPropertyAsKey(paletteProps, 0xf5cbe065, &key)) {
+                if (GetPropertyAsKey_006a1250(paletteProps, 0xf5cbe065, &key)) {
                     int indexInPage;
                     int pageIndex;
                     int categoryIndex;
@@ -2166,4 +2187,30 @@ bool SP::cSpaceInventory::FUN_00599440(int a, int b, int c)
     mField6d74 = c;
     LoadConfiguration(a, b);
     return true;
+}
+
+// 0x00599440 -- the same address is reached through these other spellings in
+// SPPlayer.cpp and SPTribeModeStrategy.cpp.  Provide matching-spelled forwarders
+// so every decorated name resolves to the real implementation above.
+class cCollectableItems {
+public:
+    void Configure(unsigned int a, unsigned int b, void* c); // 0x00599440
+};
+struct cSpaceInventory {
+    void Configure(unsigned int a, unsigned int b, unsigned int c); // 0x00599440
+};
+void __cdecl ConfigureInventory(unsigned int a, unsigned int b, unsigned int c); // 0x00599440
+
+void cCollectableItems::Configure(unsigned int a, unsigned int b, void* c)
+{
+    ((SP::cSpaceInventory*)this)->FUN_00599440((int)a, (int)b, (int)c);
+}
+void cSpaceInventory::Configure(unsigned int a, unsigned int b, unsigned int c)
+{
+    ((SP::cSpaceInventory*)this)->FUN_00599440((int)a, (int)b, (int)c);
+}
+void __cdecl ConfigureInventory(unsigned int a, unsigned int b, unsigned int c)
+{
+    // cdecl callers pass a bare inventory pointer in the first argument.
+    ((SP::cSpaceInventory*)a)->FUN_00599440((int)a, (int)b, (int)c);
 }

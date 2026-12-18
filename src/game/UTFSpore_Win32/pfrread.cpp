@@ -426,8 +426,8 @@ static int16 g_foundKey = 0;
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
 static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
-extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, void* target) throw(...);                 // 0x008b2630
-extern "C" void FUN_008b2630(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
+extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
+// FUN_008b2630 placeholder folded into PFR_ExtractStrokes (0x008b2630)
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
 static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data);                // 0x008b3040
@@ -806,7 +806,7 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
 }
 
 // @ 0x008b2630
-extern "C" void PFR_ExtractStrokes(PFRClass* font, uint8** ppCursor, void* target) throw(...)
+extern "C" __declspec(noinline) void PFR_ExtractStrokes(PFRClass* font, uint8** ppCursor, PFRRec* target, int* offsetHint)
 {
     uint8* p = *ppCursor;
     int32 nRuns = font->pfrType;
@@ -1408,7 +1408,7 @@ extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 
         if (k > 0) {
             int count = k;
             do {
-                FUN_008b2630(pfr, &cur, &rec, &offsetHint);
+                PFR_ExtractStrokes(pfr, &cur, &rec, &offsetHint);
                 int off = rec.offset;
                 Seek_InputStream(pfr->in, pfr->firstGpsOffset + off);
                 uint32 sz = rec.size & 0xffff;

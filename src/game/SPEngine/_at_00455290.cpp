@@ -1,5 +1,5 @@
 // Functions near 0x00455290 whose own source file is not known yet.
-extern "C" int __cdecl FUN_00f47380(...);
+void operator delete[](void*);  // 0x00f47380
 #pragma pack(push, 1)
 struct Fr0_00455290 {
     int v_l16;
@@ -18,7 +18,7 @@ void D_00455290::FUN_00455290()
         fb.v_l12 = (int)(int)*(int*)(char*)(int)this;
         if (fb.v_l12 != (int)*(int*)((char*)(int)this + 16)) {
             fb.v_l8 = fb.v_l12;
-            FUN_00f47380((unsigned int)fb.v_l8);
+            operator delete[]((void*)fb.v_l8);
         }
     }
     return;

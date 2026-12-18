@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
+#include "eastl/string.h"
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -15,13 +16,11 @@ struct cEffectsParserAnon {
 // ---- items of slice s00f94660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short wchar16;
 typedef void  (__thiscall *FnVI)(void*, int);
-extern "C" void* FUN_0041e050(void*, const wchar16*, ...); // 0x0041e050  WStr_Format
 extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  SPKeyFromName
 extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyString16
 // ---- items of slice s00f94660 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* FUN_0041e050(void*, const wchar16*, ...); // 0x0041e050  WStr_Format
 extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  SPKeyFromName
 extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyString16
 
@@ -45,7 +44,7 @@ extern "C" void __fastcall FUN_00f94df0(void* self, int, EA::ArgScript::cArgumen
 
     void* str[3];
     str[0] = gEmptyString16; str[1] = gEmptyString16; str[2] = (void*)0x1667bae;
-    FUN_0041e050(str, (const wchar16*)0x13f3da0, mainArgs[0]);
+    ((eastl::string16*)str)->sprintf((const wchar_t*)0x13f3da0, mainArgs[0]);
     FUN_0068d840(desc + 0xc, (const wchar16*)str[0], 0, 0);
 
     if (args->HasFlag("loop"))

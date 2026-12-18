@@ -97,9 +97,22 @@ struct cEffectsParser {
 // ---- items of slice s00a6f110 end
 
 // ---- items of slice s00a6dfc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  v00a6e9e0(void** out, void* map);                          // 0xa6e9e0 map find
-extern "C" void  v00a6ea80(void** out, void* map);                          // 0xa6ea80 map insert
-extern "C" void  v00b20930(void** out, void* key);                          // 0xb20930 MapStrFind::Find
+// These three are __thiscall C++ member functions defined with these exact
+// signatures in Swarm/SmallFunctions.cpp and SPGonzago/SPGameNounManager.cpp.
+// Declare them identically here so the caller references the same decorated
+// names (the migrated slice spelled them as extern "C" free functions).
+struct HT_00a6e9e0 {  // defined in Swarm/SmallFunctions.cpp
+    struct node { const char* key; unsigned int pad[5]; node* mpNext; };
+    struct iterator { node* mpNode; node** mpBucket; };
+    unsigned int pad0; node** mpBucketArray; unsigned int mnBucketCount;
+    iterator find(const char* const& k);                     // 0x00a6e9e0
+};
+struct T00a6ea80 {  // defined in Swarm/SmallFunctions.cpp
+    void* FUN_00a6ea80(void* o, int a);                       // 0x00a6ea80
+};
+struct MapStrFind {  // defined in SPGonzago/SPGameNounManager.cpp
+    void Find(void** out, void* key);                        // 0x00b20930
+};
 extern const char kTextureOpt[] = "texture";   // 0x1455d84 "texture"
 extern const char kDrawOpt[] = "draw";      // 0x1455e94 "draw"
 extern const char kBufferOpt[] = "buffer";    // 0x1455e8c "buffer"
@@ -326,7 +339,7 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj
             char* ep = ebp + 0xb8;
             void* local[3];
             {
-                v00a6e9e0(local, ep);
+                *(HT_00a6e9e0::iterator*)local = ((HT_00a6e9e0*)ep)->find(name);
             }
             if ((int)local[0] != *(int*)(*(int*)(ep + 4) + *(int*)(ep + 8) * 4)) {
                 t->mResA = ((unsigned*)local[0])[4];
@@ -344,10 +357,10 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj
                         void* it[2];
                         char* d = ebp + 0x3d4;
                         {
-                            v00b20930(it, d);
+                            ((MapStrFind*)d)->Find(it, d);
                         }
                         if ((int)it[0] == (int)(ebp + 0x3d8)) {
-                            v00a6ea80(it, d);
+                            ((T00a6ea80*)d)->FUN_00a6ea80(it, 0);
                         }
                     }
                 }

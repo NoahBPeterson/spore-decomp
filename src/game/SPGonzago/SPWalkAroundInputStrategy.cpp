@@ -72,8 +72,6 @@ struct CNoun
     /* 658h */ uint32_t mField_658;     // pending interaction kind (4/5/other)
     /* 65ch */ uint8_t mPad_65c[0x660 - 0x65c];
     /* 660h */ float    mField_660;     // pending interaction timer
-
-    Vec3* FUN_00ad2620(Vec3* pOut);     // 0x00ad2620 (thiscall, ret 4): writes the pending position to pOut and returns it
 };
 struct CTool
 {
@@ -133,7 +131,6 @@ struct CIntVector
 struct CToolRef
 {
     CTool* mpTool;
-    CToolRef* FUN_00c463d0();                       // 0x00c463d0 (thiscall: releases the held tool, returns this)
 };
 struct CToolManager
 {
@@ -175,10 +172,16 @@ CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
 extern "C" SimGame*       SpaceGameGet() throw(...);                          // 0x01002bd0
 CNounManager*  GetNounManager();                        // 0x00b3d300
 CPlanet*       GetActivePlanet();                       // 0x01021260
-CToolManager* FUN_00b3d3d0();                           // 0x00b3d3d0
 extern "C" void CreateMultiDeliveryObject(Vec3 key, CToolRef* pOut) throw(...);            // 0x00c878d0 (cdecl)
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
 CUIEventLog* EventLog();                                // 0x00b3d3e0
+
+// Cross-file definitions, spelled exactly as the files that define them do.
+struct W3 { int x, y, z; };
+struct cArtifact_s00ad_2620 { W3 FUN_00ad2620(); };    // 0x00ad2620, defined in SmallFunctions.cpp
+void** __fastcall ReleaseRefMember(void** self);       // 0x00c463d0, defined in SPMission.cpp
+struct cDescNode;
+struct cDescTree { void Free(cDescNode* pNode); };     // 0x00e4b990, defined in SPAppData.cpp
 // ---- items of slice s0107c1e0 end
 
 // ---- items of slice s0107c4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -389,7 +392,6 @@ extern "C" void __cdecl __debugbreak(void);
 #pragma intrinsic(__debugbreak)
 #define VFN(p, slot) (((void**)*(void**)p)[(slot)/4])
 void FUN_00b1b830(void*);
-void FUN_00e4b990(void*);
 struct cInputList {
     int   m00;       // +0x00
     void* mpLeft;    // +0x04
@@ -473,13 +475,13 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     tool.mpTool = 0;
                     if (eState == 4)
                     {
-                        FUN_00b3d3d0()->CollectSpicePile(0, pNoun);
+                        ((CToolManager*)SP::SpaceTrading())->CollectSpicePile(0, pNoun);
                     }
                     else if (eState == 5)
                     {
-                        Vec3  pos;
-                        Vec3* pPos = pNoun->FUN_00ad2620(&pos);
-                        CreateMultiDeliveryObject(*pPos, tool.FUN_00c463d0());
+                        W3 posW3 = ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620();
+                        Vec3 pos = *(Vec3*)&posW3;
+                        CreateMultiDeliveryObject(pos, (CToolRef*)ReleaseRefMember((void**)&tool.mpTool));
                         if (tool.mpTool != 0)
                             SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpTool, 0, 1);
                         if (tool.mpTool != 0)
@@ -487,9 +489,10 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     }
                     else
                     {
-                        Vec3 pos;
-                        CToolRef* pToolOut = tool.FUN_00c463d0();
-                        if (((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((Key const*)(pNoun->FUN_00ad2620(&pos)), (cSPSpaceToolData_s0104_e060**)pToolOut))
+                        W3 posW3 = ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620();
+                        Vec3 pos = *(Vec3*)&posW3;
+                        CToolRef* pToolOut = (CToolRef*)ReleaseRefMember((void**)&tool.mpTool);
+                        if (((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((Key const*)&pos, (cSPSpaceToolData_s0104_e060**)pToolOut))
                         {
                             CTool* pTool = tool.mpTool;
                             pTool->mField_7c = mField_11c->mField_638;
@@ -612,7 +615,7 @@ void cWalkAroundInputStrategy_s0107_d6a0::Shutdown()
     l->m14 = 0;
     l->mpLeft = &l->mpLeft;
     l = &mHandlers;
-    ((void(__thiscall*)(cInputList*, int))FUN_00e4b990)(l, l->mSize);
+    (((cDescTree*)l)->*&cDescTree::Free)((cDescNode*)l->mSize);
     l->mpRight = &l->mpLeft;
     l->mSize = 0;
     l->mFlag = false;

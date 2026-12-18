@@ -1,9 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cb60  0067cb60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cba0  0067cba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cbb0  0067cbb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  _SP_SetWindowManager  0067cba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  _SP_SetCursorManager  0067cbb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cbc0  0067cbc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cbd0  0067cbd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  _SP_SetLayerManager  0067cbd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cbf0  0067cbf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cc20  0067cc20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cc30  0067cc30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -78,10 +78,10 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?M@T_007ac170@@QAEXPBUY@@0H@Z  007ac170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetFrustumPlanes@Camera_s007c_44e0@@QAE?AUW4@@XZ  007c44e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?f@S_007c6190@@QAEXXZ  007c6190  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_007c78a0@@YAPAXXZ  007c78a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetCAFileName@SSLFileSystemGlobal@AppInit@@QAEPB_WXZ  007c78a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_007cc390  007cc390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ??0T_007d0ac0@@QAE@ABU0@@Z  007d0ac0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_007dad70@@YAPAXXZ  007dad70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetRandom@@YAPAVRandomLinearCongruential@Random@EA@@XZ  007dad70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetNoseTiltRate@cUFOKinestheticsTuning_s007d_bd40@@QAEMXZ  007dbd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ??$uninitialized_copy_ptr@UT_007d0ac0@@@eastl@@YAPAUT_007d0ac0@@PAU1@00@Z  01023230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ??$uninitialized_copy@UT_007d0ac0@@@eastl@@YA?AU?$generic_iterator@UT_007d0ac0@@@0@U10@00@Z  010233e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

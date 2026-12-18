@@ -107,8 +107,10 @@ extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers
 extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl OperatorDelete(void* p);                                                               // 0x00f47380
+void  __cdecl operator delete[](void* p);                                                                       // 0x00f47380
 extern "C" void* __cdecl MemMove(void* dst, const void* src, unsigned n);                                       // 0x011e0744
+// Link the C-style EAAllocate spelling to the C++ allocator operator defined in SPGonzago/MemoryMan.cpp.
+#pragma comment(linker, "/alternatename:_EAAllocate=??_U@YAPAXIPBDHI0H@Z")
 
 static const char* const kEASTLFile = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static const char* const kEASTLTag  = "EASTL";
@@ -120,7 +122,7 @@ struct AllocHeader {
 static inline void FreeBlock(void* p)
 {
     if (p != 0 && static_cast<AllocHeader*>(p)[-1].mOwnsBlock != 0)
-        OperatorDelete(p);
+        operator delete[](p);
 }
 
 static __forceinline double RandRange(double lo, double hi)
@@ -386,7 +388,7 @@ struct Vec2Sret : public Vec2f {
     Vec2Sret(float px, float py) { x = px; y = py; }
     Vec2Sret(const Vec2Sret& o) { x = o.x; y = o.y; }
 };
-Vec2Sret SquareToCircleRet(Vec2Sret p);                                                              // 0x00a7c630
+__declspec(noinline) Vec2Sret SquareToCircleRet(Vec2Sret p);                                                              // 0x00a7c630
 __declspec(noinline) Vec2Sret SquareToRingRet(Vec2Sret p, float innerRadius)                         // 0x00a88490
 {
     Vec2Sret out;
@@ -543,11 +545,11 @@ void* UninitCopySamplesToOut(cDistributeSample** out, const cDistributeSample* f
                              const cDistributeSample* last, cDistributeSample* dst, const void* alloc); // 0x00a89e40
 void* VectorDoAllocate(void* self, unsigned n, const void* alloc);                                      // 0x00a89840
 cSurfaceRec* UninitCopySurfaceRecs(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dst);      // 0x00a88250
-cIComponent** MoveComponents(cIComponent** first, cIComponent** last, cIComponent** dst);         // 0x00a882a0
-cIComponent** MoveBackComponents(cIComponent** first, cIComponent** last, cIComponent** dstEnd);  // 0x00a882f0
+extern "C" cIComponent** FUN_00a882a0(cIComponent** first, cIComponent** last, cIComponent** dst);         // 0x00a882a0
+extern "C" cIComponent** FUN_00a882f0(cIComponent** first, cIComponent** last, cIComponent** dstEnd);  // 0x00a882f0
 void CopyBackSurfaceRecs(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dstEnd);             // 0x00cc8b50
-void UninitMoveComponents(cIComponent*** out, cIComponent** first, cIComponent** last, cIComponent** dst); // 0x00a898a0
-void CopyAssignComponents(cIComponent** first, cIComponent** last, cIComponent* const* value);    // 0x00a898f0
+extern "C" void FUN_00a898a0(cIComponent*** out, cIComponent** first, cIComponent** last, cIComponent** dst); // 0x00a898a0
+extern "C" void FUN_00a898f0(cIComponent** first, cIComponent** last, cIComponent* const* value);    // 0x00a898f0
 void CopySamplesWithAddRef(cIComponent** dst, unsigned count, cIComponent* const* src);           // 0x00a89940
 cIComponent* MakeVisualEffect(uint8_t type, int effectIndex, int collectionIndex, cEffectParams* params); // 0x00a714f0
 void ReserveSubdivBounds(int count);                                                              // 0x00a8cc40
@@ -2134,7 +2136,7 @@ cDistributeSampleVector* cDistributeSampleVector::CopyInit(const cDistributeSamp
 namespace EA { namespace Swarm {
 cIComponent** cComponentVector::erase(cIComponent** first, cIComponent** last)
 {
-    cIComponent** p = MoveComponents(last, mpEnd, first);
+    cIComponent** p = FUN_00a882a0(last, mpEnd, first);
     cIComponent** end = mpEnd;
     while (p < end) {
         if (*p)
@@ -2220,16 +2222,16 @@ void cComponentVector::insert(cIComponent** position, unsigned n, cIComponent* c
     unsigned nExtra = static_cast<unsigned>(mpEnd - position);
     if (n < nExtra) {
         cIComponent** newEnd = mpEnd + n;
-        UninitMoveComponents(&newEnd, mpEnd - n, mpEnd, mpEnd);
+        FUN_00a898a0(&newEnd, mpEnd - n, mpEnd, mpEnd);
         mpEnd += n;
-        MoveBackComponents(position, mpEnd - n, newEnd);
-        CopyAssignComponents(position, position + n, &value);
+        FUN_00a882f0(position, mpEnd - n, newEnd);
+        FUN_00a898f0(position, position + n, &value);
     } else {
         CopySamplesWithAddRef(mpEnd, n - nExtra, &value);
         mpEnd += n - nExtra;
-        UninitMoveComponents(&mpEnd, position, mpEnd - (n - nExtra), mpEnd);
+        FUN_00a898a0(&mpEnd, position, mpEnd - (n - nExtra), mpEnd);
         mpEnd += nExtra;
-        CopyAssignComponents(position, mpEnd - nExtra, &value);
+        FUN_00a898f0(position, mpEnd - nExtra, &value);
     }
 
     if (obj)

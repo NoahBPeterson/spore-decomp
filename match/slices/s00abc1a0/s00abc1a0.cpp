@@ -694,55 +694,83 @@ void* Func_abced0(void* first, void* last, void* dst)
 
 // =============================================================================================
 // 0x00abcf00 -- vector<0x0c>::insert(position, n, value).
+struct InsertElem0C {
+    float x, y;
+    uint z;
+    InsertElem0C(const InsertElem0C& o) : x(o.x), y(o.y), z(o.z) {}
+    InsertElem0C(float a, float b, uint c) : x(a), y(b), z(c) {}
+};
+struct InsertVec0C { InsertElem0C *mpBegin, *mpEnd, *mpCapacity; };
+inline void* operator new(unsigned int, InsertElem0C* p) { return p; }
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter0C { InsertElem0C* mpCurrent; InsertIter0C() : mpCurrent(0) {} };
+struct InsertTag0C {};
+InsertIter0C InsertUninitCopy(const InsertElem0C* first, const InsertElem0C* last, InsertElem0C* dest, InsertTag0C);   // 0x00abce20
+void InsertUninitFillN(InsertElem0C* dest, unsigned n, const InsertElem0C* value, InsertTag0C);   // 0x00abce60
+void InsertCopyBackward(InsertElem0C* first, InsertElem0C* last, InsertElem0C* destEnd);   // 0x00abced0
+void InsertFill(InsertElem0C* first, InsertElem0C* last, const InsertElem0C* value);   // 0x00a177f0
+InsertElem0C* InsertUninitMove(InsertElem0C* first, InsertElem0C* last, InsertElem0C* dest);   // 0x00ba7960
+static __forceinline InsertElem0C* UninitCopyTail(InsertElem0C* first, InsertElem0C* last, InsertElem0C* dest)
+{
+    InsertTag0C tag;
+    const InsertIter0C i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem0C* dest, unsigned n, const InsertElem0C* value)
+{
+    InsertTag0C tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertElem0C* UninitMoveTail(InsertElem0C* first, InsertElem0C* last, InsertElem0C* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void UninitFillInline(InsertElem0C* dest, unsigned n, const InsertElem0C* value)
+{
+    InsertElem0C* currentDest = dest;
+    const float x = value->x, y = value->y;
+    for (; n > 0; --n, ++currentDest)
+        ::new (&*currentDest) InsertElem0C(x, y, value->z);
+}
+
+static __forceinline void InsertValues0C(InsertVec0C* v, InsertElem0C* position, unsigned n, const InsertElem0C& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem0C temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem0C* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillInline(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem0C* const pNewData = nNewSize ? (InsertElem0C*)EA_ALLOC(nNewSize * sizeof(InsertElem0C), sz_alloc_tag) : 0;
+        InsertElem0C* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            EA_FREE(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00abcf00
 void Vec0C::insert(Elem0C* position, uint n, const Elem0C& value)
 {
-    if (n > (uint)(mpCapacity - mpEnd)) {
-        // grow: new capacity is max(2 * size, 1), or size + n when larger
-        uint size = (uint)(mpEnd - mpBegin);
-        uint newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        if (newCap < size + n)
-            newCap = size + n;
-        Elem0C* nb;
-        if (newCap)
-            nb = (Elem0C*)EA_ALLOC(newCap * 0xc, sz_alloc_tag);
-        else
-            nb = 0;
-        Elem0C* mid = (Elem0C*)FUN_00ba7960(mpBegin, position, nb);
-        FUN_00abce60(mid, n, &value, position);
-        Elem0C* newEnd = (Elem0C*)FUN_00ba7960(position, mpEnd, mid + n);
-        if (mpBegin && *((uint*)mpBegin - 1) != 0)
-            EA_FREE(mpBegin);
-        mpBegin = nb;
-        mpEnd = newEnd;
-        mpCapacity = nb + newCap;
-        return;
-    }
-    if (n == 0)
-        return;
-    Elem0C temp = value;
-    Elem0C* oldEnd = mpEnd;
-    Elem0C* scratch;
-    uint tail = (uint)(oldEnd - position);
-    if (n < tail) {
-        FUN_00abce20(&scratch, oldEnd - n, oldEnd, oldEnd, position);
-        mpEnd = mpEnd + n;
-        Func_abced0(position, oldEnd - n, oldEnd);
-        Fill0C(position, position + n, &temp);
-        return;
-    }
-    uint extra = n - tail;
-    Elem0C* d = oldEnd;
-    for (uint i = extra; i > 0; --i, ++d) {
-        if (d != 0)
-            *d = temp;
-    }
-    mpEnd = mpEnd + extra;
-    FUN_00abce20(&scratch, position, oldEnd, mpEnd, position);
-    mpEnd = mpEnd + tail;
-    Fill0C(position, oldEnd, &temp);
+    InsertValues0C((InsertVec0C*)this, (InsertElem0C*)position, n, *(const InsertElem0C*)&value);
 }
 
 // =============================================================================================

@@ -69,6 +69,10 @@ u8 StateObj::FUN_00b33e10(unsigned id)
     }
 }
 
+// Bridge for the caller in _at_00b30000.cpp, which spells this flag query as Res::Fn().
+struct Res { bool Fn(); };
+bool Res::Fn() { return ((StateObj*)this)->FUN_00b33e10(0x2399be55) != 0; }
+
 void __cdecl FUN_00b33ea0(int* base, int start, int pos, int value);
 
 struct S0_vt;

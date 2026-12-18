@@ -522,13 +522,11 @@ static void StoreIndex(const Handle_s006d_bed0& h, uint32_t row, uint32_t value)
 int* gBufferDrawImpl = 0;           // cBufferDrawImpl singleton
 void __fastcall CompiledState_Dispatch(void* cs);
 void __cdecl GlobalState_D3D9Sync();
-void __fastcall FUN_006dd8b0(void* self);
-struct CBufferDraw { void IssueDraw(int param_2); int Lock(int, void**, unsigned int*, DrawStats*); bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); };
+struct CBufferDraw { void Unlock(); void IssueDraw(int param_2); int Lock(int, void**, unsigned int*, DrawStats*); bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); };
 // ---- items of slice s006dd250 end
 
 // ---- items of slice s006de020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...);  // 0x00762a30
-void __cdecl FUN_00f47410(void* p);
 void* DAT_016079a0 = 0;
 void* DAT_016079a4 = 0;
 int gSharedBufferRefCount = 0;
@@ -975,7 +973,7 @@ extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4)
     int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void**)param_3, (uint32_t*)param_4, 0);
     if (param_2 == iVar1)
         return true;
-    FUN_006dd8b0(gBufferDrawImpl);
+    ((CBufferDraw*)gBufferDrawImpl)->Unlock();
     return false;
 }
 
@@ -1021,7 +1019,7 @@ void FUN_006de350(void) // @ 0x006de350
         }
         if (DAT_016079a0 != 0)
         {
-            FUN_00f47410(DAT_016079a0);
+            ((void (__cdecl*)(void*))&f_47410)(DAT_016079a0);
             DAT_016079a0 = 0;
         }
     }

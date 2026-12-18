@@ -397,7 +397,8 @@ struct char16less_s0061_4f20 {
 };
 struct HandlerRange_s0061_4f20 { HandlerPair_s0061_4f20* first; HandlerPair_s0061_4f20* second; };
 struct HandlerInsertResult { HandlerPair_s0061_4f20* first; bool second; HandlerInsertResult(HandlerPair_s0061_4f20* f, bool s) : first(f), second(s) {} };
-HandlerPair_s0061_4f20* lower_bound_s0061_4f20(HandlerPair_s0061_4f20* first, HandlerPair_s0061_4f20* last, const wchar_t* const& value, char16less_s0061_4f20 c);   // 0x00614a30
+// 0x00614a30 is the C-linkage lower_bound_00614a30 defined below (see line 625 / its declaration at the top of this file).
+// The s00614f20 slice's stand-in declaration of lower_bound_s0061_4f20 was removed: callers use the real definition.
 struct HandlerMap_s0061_4f20 {
     HandlerPair_s0061_4f20* mpBegin;
     HandlerPair_s0061_4f20* mpEnd;
@@ -778,7 +779,12 @@ StrInsertResult StrMap_s0061_4f20::DoInsertValue(const StrPair_s0061_4f20& value
 HandlerInsertResult HandlerMap_s0061_4f20::insert(const HandlerPair_s0061_4f20& value)
 {
     HandlerPair_s0061_4f20* const itEnd = mpEnd;
-    HandlerPair_s0061_4f20* it = lower_bound_s0061_4f20(mpBegin, itEnd, value.first, mCompare);
+    // 0x00614a30: lower_bound is spelled as the C-linkage definition lower_bound_00614a30.
+    // HandlerPair_s0061_4f20/char16less_s0061_4f20 are the same layout/empty stand-ins for the definition's
+    // HandlerPair/char16less; reinterpretation is a no-op at the machine level.
+    HandlerPair_s0061_4f20* it = reinterpret_cast<HandlerPair_s0061_4f20*>(
+        lower_bound_00614a30(reinterpret_cast<HandlerPair*>(mpBegin), reinterpret_cast<HandlerPair*>(itEnd),
+                             value.first, reinterpret_cast<char16less&>(mCompare)));
     if (it != itEnd && !mCompare(value.first, it->first))
         return HandlerInsertResult(it, false);
     return HandlerInsertResult(vector_insert(it, value), true);
