@@ -760,88 +760,78 @@ done:
 // face from the arena data.  Free function: both parameters arrive on the stack.
 int RasterFixup(Raster* x, GraphicsHolder* holder)
 {
-	void* obj = holder->m_arena->IdToObject((unsigned int)x->m_window);
-	x->m_window = obj;
-	if (obj == 0)
+	MemoryArena* const arena = holder->m_arena;
+	const unsigned int id = (unsigned int)x->m_window;
+	x->m_window = arena->IdToObject(id);
+	unsigned char* src = (unsigned char*)x->m_window;
+	if (src == 0)
 		return 0;
-
 	x->m_nextParent = 0;
 	if (!x->D3D9Create())
 		return 0;
 
-	if ((unsigned int)x->m_type & 0x50)
-		return 1;
-
-	bool faces = false;
-	unsigned int mask = 0;
-	unsigned char* src = (unsigned char*)obj;
-
-	if (x->m_type & 0x1000)
+	if (!(x->m_type & 0x50))
 	{
-		faces = true;
-		mask = 0x3f;
-	}
-
-	while (true)
-	{
-		if (faces)
+		int faces = 0;
+		unsigned int mask = 0;
+		if (x->m_type & 0x1000)
 		{
-			if (mask & 1)
-			{
-				x->m_face = 0;
-				mask &= ~1u;
-			}
-			else if (mask & 2)
-			{
-				x->m_face = 1;
-				mask &= ~2u;
-			}
-			else if (mask & 4)
-			{
-				x->m_face = 2;
-				mask &= ~4u;
-			}
-			else if (mask & 8)
-			{
-				x->m_face = 3;
-				mask &= ~8u;
-			}
-			else if (mask & 0x10)
-			{
-				x->m_face = 4;
-				mask &= ~0x10u;
-			}
-			else if (mask & 0x20)
-			{
-				x->m_face = 5;
-				mask = 0;
-			}
-			else
-				return 1;
+			faces = 1;
+			mask = 0x3f;
 		}
 
-		for (unsigned char mip = 0; mip < x->m_numMipLevels; ++mip)
+		do
 		{
-			if (!x->SetMipLevelData(src, mip))
-				return 0;
-
-			if (x->m_type & 0x2000)
+			if (faces)
 			{
-				unsigned int h = (unsigned int)x->m_typeParts.m_typeHigh >> mip;
-				if (h == 0)
-					h = 1;
-				src += x->D3D9GetMipLevelSize(mip) * h;
+				if (mask & 1)
+				{
+					x->m_face = 0;
+					mask &= ~1u;
+				}
+				else if (mask & 2)
+				{
+					x->m_face = 1;
+					mask &= ~2u;
+				}
+				else if (mask & 4)
+				{
+					x->m_face = 2;
+					mask &= ~4u;
+				}
+				else if (mask & 8)
+				{
+					x->m_face = 3;
+					mask &= ~8u;
+				}
+				else if (mask & 0x10)
+				{
+					x->m_face = 4;
+					mask &= ~0x10u;
+				}
+				else if (mask & 0x20)
+				{
+					x->m_face = 5;
+					mask = 0;
+				}
+				else
+					return 1;
 			}
-			else
+			for (unsigned char mip = 0; mip < x->m_numMipLevels; ++mip)
 			{
-				src += x->D3D9GetMipLevelSize(mip);
+				if (!x->SetMipLevelData(src, mip))
+					return 0;
+				if (x->m_type & 0x2000)
+				{
+					unsigned int depth = x->m_typeParts.m_typeHigh >> mip;
+					if (depth == 0)
+						depth = 1;
+					src += x->D3D9GetMipLevelSize(mip) * depth;
+				}
+				else
+					src += x->D3D9GetMipLevelSize(mip);
 			}
-		}
-
-		if (!faces)
-			break;
-		if (mask == 0)
-			return 1;
+		} while (faces && mask);
 	}
 	return 1;
 }
