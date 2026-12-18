@@ -498,8 +498,7 @@ int ThreadObj::condWait(Mutex* m, unsigned int* timeout)
     }
     else
     {
-        int c = this->mField8 + 1;
-        this->mField8 = c;
+        int c = ++this->mField8;
         if (c == 0x3fffffff)
         {
             ((Semaphore*)((char*)this + 0x1c))->Wait(&g_014f70f8);
