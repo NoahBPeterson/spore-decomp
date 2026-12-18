@@ -658,18 +658,18 @@ void hkAabbUtil::calcAabb(const hkTransform& transform, const hkVector4& halfExt
 	out.m_max.w = e[3];
 }
 
+static inline void setVertex(hkVector4& v, const float& x, float y, float z) { v.x = x; v.y = y; v.z = z; v.w = 0.0f; }
 // @ 0x010c1910
 void hkConvexVerticesShape::getOriginalVertices(hkArray<hkVector4>& out) const
 {
-	out.reserveFor(m_numVertices);
-	out.m_size = m_numVertices;
+	out.setSize(m_numVertices);
 
 	for (int i = 0; i < m_numVertices; i++)
 	{
-		hkVector4& v = out.m_data[i];
-		v.x = ((const float*)m_rotatedVertices.m_data)[(i / 4) * 12 + (i % 4)];
-		v.y = ((const float*)m_rotatedVertices.m_data)[(i / 4) * 12 + (i % 4) + 4];
-		v.z = ((const float*)m_rotatedVertices.m_data)[(i / 4) * 12 + (i % 4) + 8];
-		v.w = 0.0f;
+		const int block = i / 4;
+		const int lane = i & 3;
+		setVertex(out[i], ((const float*)m_rotatedVertices.m_data)[block * 12 + lane],
+		          ((const float*)m_rotatedVertices.m_data)[block * 12 + lane + 4],
+		          ((const float*)m_rotatedVertices.m_data)[block * 12 + lane + 8]);
 	}
 }
