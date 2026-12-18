@@ -6,3 +6,4 @@ slices/s00a0d2d0/s00a0d2d0.cpp  ??4S@@QAEAAU0@ABU0@@Z  00a0df30  /O2 /MD /Gy /TP
 slices/s00a0d2d0/s00a0d2d0.cpp  ?ResetCmd@Cmd@@QAEXPAX@Z  00a0e2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00a0d2d0/s00a0d2d0.cpp  ?AddProb@Cmd@@QAEXPAX@Z  00a0e350  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00a0d2d0/s00a0d2d0.cpp  ?SetName@Cmd@@QAEXPAX@Z  00a0e3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00a0d2d0/s00a0d2d0.cpp  ?InsertValues@ElementVector@port_00a0da40@@QAEXPAUElement@2@IABU32@@Z  00a0da40  /O2 /MD /Gy /TP /arch:SSE /fp:fast

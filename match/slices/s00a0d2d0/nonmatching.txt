@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a0da40  398  KVec::insertAt: the vector insert with reallocation and tail move.  Logic is complete (capacity check, EAAllocate of the enlarged block, memcpy of the prefix, element shift, suffix copy, free) but retail's memcpy/move split and register usage differ substantially.  difftest WEAK (186 valid, 12.6% cov).
