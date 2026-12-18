@@ -206,7 +206,7 @@ struct DequeMap {
     int*  mNextLast;    // +0x1c
     int*  mTailFirst;   // +0x20
     int*  mTailLast;    // +0x24
-    void InsertAt(int count, int zero);
+    void InsertAt(unsigned int count, int zero);
     void PushBack(int* value);
 };
 
@@ -921,36 +921,65 @@ DequeIter2& DequeIter2::operator+=(int n)
     return *this;
 }
 
-// @ 0x007a9ae0
-void DequeMap::InsertAt(int count, int zero)
+extern "C" __declspec(dllimport) void* __cdecl ImportedMemmove_007a9ae0(void* dest, const void* from, unsigned int n);   // 0x013cc480 memmove
+// the same deque with its two iterators spelled out
+struct DequeView_007a9ae0
 {
-    int* first = this->mCur;
-    int used = ((char*)this->mTailLast - (char*)first) >> 2;
-    int n = used + 1;
-    int need = n + count;
-    unsigned int cap = (unsigned int)this->mCapacity;
-    if ((unsigned int)(need * 2) < cap) {
-        int* dst = (int*)((char*)this->mpBegin +
-            ((int)((cap - need) >> 1) + (~-(unsigned)(zero != 0) & count)) * 4);
-        if (dst < first)
-            VectorDoInsertValue(dst, first, (used + 1) * 4);
-        else
-            memmove(dst + (n - (((used + 1) * 4) >> 2)), first, (used + 1) * 4);
+    struct Iterator
+    {
+        int*  mpCurrent;
+        int*  mpBegin;
+        int*  mpEnd;
+        int** mpCurrentArrayPtr;
+        // the block pointer, then that block's begin and end (0x100 bytes a block)
+        __forceinline void SetSubarray(int** block)
+        {
+            mpCurrentArrayPtr = block;
+            mpBegin = *block;
+            mpEnd = mpBegin + 0x40;
+        }
+    };
+    int** mpPtrArray;             // +0x00
+    unsigned int mnPtrArraySize;  // +0x04
+    Iterator mItBegin;            // +0x08
+    Iterator mItEnd;              // +0x18
+};
+template <typename T>
+static __forceinline const T& MaxOf_007a9ae0(const T& a, const T& b)
+{
+    return (a < b) ? b : a;
+}
+
+// @ 0x007a9ae0
+void DequeMap::InsertAt(unsigned int count, int zero)
+{
+    DequeView_007a9ae0* const self = (DequeView_007a9ae0*)this;
+    const unsigned int usedCount = (unsigned int)(self->mItEnd.mpCurrentArrayPtr - self->mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned int needed = usedCount + count;
+    int** dest;
+    if (self->mnPtrArraySize <= needed * 2) {
+        const unsigned int newSize = self->mnPtrArraySize + MaxOf_007a9ae0(self->mnPtrArraySize, count) + 2;
+        int** const newArray = (int**)operator new[](newSize * sizeof(int*), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+        int** const first = self->mItBegin.mpCurrentArrayPtr;
+        int** const oldArray = self->mpPtrArray;
+        const int front = ((char*)first - (char*)oldArray) >> 2;
+        dest = newArray + (front + (zero == 0 ? count : 0));
+        if (oldArray)
+            VectorDoInsertValue(dest, first, (unsigned int)((char*)self->mItEnd.mpCurrentArrayPtr - (char*)first) + sizeof(int*));
+        if (self->mpPtrArray)
+            operator delete[](self->mpPtrArray);
+        self->mpPtrArray = newArray;
+        self->mnPtrArraySize = newSize;
     } else {
-        int cap2 = (this->mCapacity < count) ? count : this->mCapacity;
-        int total = cap2 + 2 + (int)cap;
-        int* nb = (int*)operator new[](total * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-        int* src = (int*)this->mCur;
-        int* dst = (int*)((char*)nb + ((((char*)src - (char*)this->mpBegin) >> 2) +
-                          (~-(unsigned)(zero != 0) & count)) * 4);
-        if (this->mpBegin)
-            VectorDoInsertValue(dst, src, this->mTailLast - src + 1);
-        if (this->mpBegin)
-            operator delete[](this->mpBegin);
-        this->mpBegin = nb;
-        this->mCapacity = total;
+        dest = self->mpPtrArray + (((self->mnPtrArraySize - needed) >> 1) + (zero == 0 ? count : 0));
+        if (dest < self->mItBegin.mpCurrentArrayPtr)
+            VectorDoInsertValue(dest, self->mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)self->mItEnd.mpCurrentArrayPtr - (char*)self->mItBegin.mpCurrentArrayPtr) + sizeof(int*));
+        else
+            ImportedMemmove_007a9ae0(dest + (usedCount - (((int)((char*)self->mItEnd.mpCurrentArrayPtr - (char*)self->mItBegin.mpCurrentArrayPtr) + (int)sizeof(int*)) >> 2)),
+                    self->mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)self->mItEnd.mpCurrentArrayPtr - (char*)self->mItBegin.mpCurrentArrayPtr) + sizeof(int*));
     }
-    this->mCur = 0;
+    self->mItBegin.SetSubarray(dest);
+    self->mItEnd.SetSubarray(dest + usedCount - 1);
 }
 
 // @ 0x007a9d70
