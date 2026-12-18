@@ -4,3 +4,4 @@ slices/s00682f40/s00682f40.cpp  ?InsertPair@MapY@@QAEPAPAUNodeY@@PAPAU2@PAU2@PAH
 slices/s00682f40/s00682f40.cpp  ?FreeChain@ClsF@@QAEXPAUNodeF@@@Z  00683160  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00682f40/s00682f40.cpp  ?InsertUnique@MapY@@QAEXPAXPBHH@Z  00683560  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00682f40/s00682f40.cpp  ??AMap2@@QAEPAUObj1700@@PBH@Z  00683d10  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00682f40/s00682f40.cpp  ?DoInsertValue@HintMap@@QAE?AUHintIter@@U2@ABUHintPair@@UHintTag@@@Z  00683390  /O2 /MD /Gy /EHsc /TP /GS-
