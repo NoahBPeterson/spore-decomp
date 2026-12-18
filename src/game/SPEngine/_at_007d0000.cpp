@@ -1913,33 +1913,41 @@ void* cSafeDynamicKernelStorage::CreateRandomKernel()
     return 0;
 }
 
+struct KernelStream_007dfac0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void Write(const void* data, unsigned int size);   // +0x38
+};
+struct KernelSphere_007dfac0 { float mCentre[3]; float mRadius; };
+struct KernelCapsule_007dfac0 { float mStart[3]; float mEnd[3]; float mRadius; };
+static __forceinline void WriteFloat_007dfac0(void* stream, float value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+
 // @ 0x007dfac0
 void cSafeDynamicKernelStorage::Serialize(void* stream)
 {
-    unsigned type = (unsigned)mKernelType;
+    unsigned int type = (unsigned int)mKernelType;
     EA::IO::WriteUint32(stream, &type, 1, 0);
     switch (mKernelType) {
     case 0:
-    case 1: {
-        (*(void(__thiscall**)(void*, void*, int))((char*)(*(void**)stream) + 0x38))(stream, mKernelData, 0xc);
-        float v = *(float*)((char*)mKernelData + 0xc);
-        EA::IO::WriteUint32(stream, &v, 1, 0);
-        (*(void(__thiscall**)(void*, void*, int))((char*)(*(void**)stream) + 0x38))(stream, mKernelDataVariation, 0xc);
-        v = *(float*)((char*)mKernelDataVariation + 0xc);
-        EA::IO::WriteUint32(stream, &v, 1, 0);
+        ((KernelStream_007dfac0*)stream)->Write(((KernelSphere_007dfac0*)mKernelData)->mCentre, 0xc);
+        WriteFloat_007dfac0(stream, ((KernelSphere_007dfac0*)mKernelData)->mRadius);
+        ((KernelStream_007dfac0*)stream)->Write(((KernelSphere_007dfac0*)mKernelDataVariation)->mCentre, 0xc);
+        WriteFloat_007dfac0(stream, ((KernelSphere_007dfac0*)mKernelDataVariation)->mRadius);
         break;
-    }
-    case 2: {
-        (*(void(__thiscall**)(void*, void*, int))((char*)(*(void**)stream) + 0x38))(stream, mKernelData, 0xc);
-        (*(void(__thiscall**)(void*, void*, int))((char*)(*(void**)stream) + 0x38))(stream, (char*)mKernelData + 0xc, 0xc);
-        float v = *(float*)((char*)mKernelData + 0x18);
-        EA::IO::WriteUint32(stream, &v, 1, 0);
-        (*(void(__thiscall**)(void*, void*, int))((char*)(*(void**)stream) + 0x38))(stream, mKernelDataVariation, 0xc);
-        (*(void(__thiscall**)(void*, void*, int))((char*)(*(void**)stream) + 0x38))(stream, (char*)mKernelDataVariation + 0xc, 0xc);
-        v = *(float*)((char*)mKernelDataVariation + 0x18);
-        EA::IO::WriteUint32(stream, &v, 1, 0);
+    case 1:
+        ((KernelStream_007dfac0*)stream)->Write(((KernelSphere_007dfac0*)mKernelData)->mCentre, 0xc);
+        WriteFloat_007dfac0(stream, ((KernelSphere_007dfac0*)mKernelData)->mRadius);
+        ((KernelStream_007dfac0*)stream)->Write(((KernelSphere_007dfac0*)mKernelDataVariation)->mCentre, 0xc);
+        WriteFloat_007dfac0(stream, ((KernelSphere_007dfac0*)mKernelDataVariation)->mRadius);
         break;
-    }
+    case 2:
+        ((KernelStream_007dfac0*)stream)->Write(((KernelCapsule_007dfac0*)mKernelData)->mStart, 0xc);
+        ((KernelStream_007dfac0*)stream)->Write(((KernelCapsule_007dfac0*)mKernelData)->mEnd, 0xc);
+        WriteFloat_007dfac0(stream, ((KernelCapsule_007dfac0*)mKernelData)->mRadius);
+        ((KernelStream_007dfac0*)stream)->Write(((KernelCapsule_007dfac0*)mKernelDataVariation)->mStart, 0xc);
+        ((KernelStream_007dfac0*)stream)->Write(((KernelCapsule_007dfac0*)mKernelDataVariation)->mEnd, 0xc);
+        WriteFloat_007dfac0(stream, ((KernelCapsule_007dfac0*)mKernelDataVariation)->mRadius);
+        break;
     }
 }
 
