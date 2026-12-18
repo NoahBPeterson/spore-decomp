@@ -189,20 +189,23 @@ int CapsuleVolume::GetBounds(const Transform4* xf, const void* unused, __m128* o
     __m128 axis = mTransform.c2;
     __m128 center;
     if (xf) {
-        axis = RotateBy(xf->c0, xf->c1, xf->c2, axis);
-        __m128 rt = RotateBy(xf->c0, xf->c1, xf->c2, mTransform.t);
-        center = _mm_add_ps(_mm_mul_ps(xf->t, Splat(1.0f)), rt);
+        axis = _mm_mul_ps(xf->c0, RowX(axis));
+        axis = _mm_add_ps(_mm_mul_ps(xf->c1, RowY(mTransform.c2)), axis);
+        axis = _mm_add_ps(_mm_mul_ps(xf->c2, RowZ(mTransform.c2)), axis);
+        __m128 rotated = _mm_mul_ps(xf->c0, RowX(mTransform.t));
+        rotated = _mm_add_ps(_mm_mul_ps(xf->c1, RowY(mTransform.t)), rotated);
+        rotated = _mm_add_ps(_mm_mul_ps(xf->c2, RowZ(mTransform.t)), rotated);
+        center = _mm_add_ps(_mm_mul_ps(xf->t, Splat(1.0f)), rotated);
     } else {
         center = mTransform.t;
     }
 
-    __m128 radius4 = Vector4(mRadius, mRadius, mRadius, mRadius);
-    __m128 extent = _mm_add_ps(
-        _mm_mul_ps(_mm_max_ps(_mm_mul_ps(Splat(-1.0f), axis), axis), Splat(mHalfHeight)),
-        radius4);
+    const __m128 radius4 = _mm_set_ps(mRadius, mRadius, mRadius, mRadius);
+    const __m128 extent = _mm_add_ps(
+        _mm_mul_ps(_mm_max_ps(_mm_mul_ps(Splat(-1.0f), axis), axis), Splat(mHalfHeight)), radius4);
 
-    out[0] = _mm_sub_ps(center, extent);
-    out[1] = _mm_add_ps(center, extent);
+    _mm_store_ps((float*)&out[0], _mm_sub_ps(center, extent));
+    _mm_store_ps((float*)&out[1], _mm_add_ps(center, extent));
     return 1;
 }
 
