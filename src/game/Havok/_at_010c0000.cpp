@@ -855,60 +855,79 @@ hkBool_s010c_3860* hkGroupFilter::testAgainstBody(hkBool_s010c_3860* out, hkCdBo
     return out;
 }
 
+// the parts of the Havok shape, body and filter classes this function reads
+class hkShapeSlots_010c3df0
+{
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual int getType() const;                              // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual uint32_t getCollisionFilterInfo(uint32_t key) const;   // +0x2c
+    uint32_t m_pad04[2];
+    const hkShapeSlots_010c3df0* m_child;                     // +0x0c (a shape that wraps another)
+};
+struct hkCdBodyView_010c3df0
+{
+    const hkShapeSlots_010c3df0* m_shape;                     // +0x00
+    uint32_t m_shapeKey;                                      // +0x04
+    const void* m_motion;                                     // +0x08
+    const hkCdBodyView_010c3df0* m_parent;                    // +0x0c
+    uint32_t m_pad10[3];
+    uint32_t m_filterInfo;                                    // +0x1c (root bodies only)
+};
+class hkGroupFilter_010c3df0
+{
+public:
+    hkBool_s010c_3860 isCollisionEnabled(uint32_t infoA, uint32_t infoB) const;   // 0x010c3b80
+};
+static __forceinline uint32_t hkRootFilterInfo_010c3df0(const hkCdBodyView_010c3df0* body)
+{
+    while (body->m_parent)
+        body = body->m_parent;
+    return body->m_filterInfo;
+}
+static __forceinline hkBool_s010c_3860 hkHasType_010c3df0(uint32_t bits, int type)
+{
+    return ((bits >> type) & 1) != 0;
+}
+
+static __forceinline uint32_t hkChildInfo_010c3df0(uint32_t key, const hkShapeSlots_010c3df0* shape)
+{
+    return shape->getCollisionFilterInfo(key);
+}
+static __forceinline uint32_t hkBodyFilterInfo_010c3df0(const hkCollisionInput_s010c_3860& input, const hkCdBodyView_010c3df0& body)
+{
+    if (body.m_shapeKey == 0xffffffff)
+        return hkRootFilterInfo_010c3df0(&body);
+    const hkCdBodyView_010c3df0* parent = body.m_parent;
+    do
+    {
+        const uint32_t types = *(const uint32_t*)((const char*)*(const void* const*)&input + 0x10c + parent->m_shape->getType() * 4);
+        if (hkHasType_010c3df0(types, 2))
+            return hkChildInfo_010c3df0(body.m_shapeKey, parent->m_shape);
+        if (hkHasType_010c3df0(types, 3))
+            return hkChildInfo_010c3df0(body.m_shapeKey, parent->m_shape->m_child);
+        if (hkHasType_010c3df0(types, 0xb))
+            return hkRootFilterInfo_010c3df0(&body);
+        parent = parent->m_parent;
+    } while (parent);
+    return 0;
+}
+
 // @ 0x010c3df0
 hkBool_s010c_3860 hkGroupFilter::isCollisionEnabled(const hkCollisionInput_s010c_3860& input, const hkCdBody_s010c_3860& bodyA, const hkCdBody_s010c_3860& bodyB, const hkShapeCollection& collection, uint32_t filterInfo) const
 {
-    typedef uint32_t (__stdcall *FilterInfoFn)(uint32_t);
-    typedef int      (__stdcall *ShapeKeyFn)();
-    void** cvt = *(void***)&collection;
-    uint32_t fi = ((FilterInfoFn)cvt[0x2c / 4])(filterInfo);
-
-    uint32_t a;
-    const hkCdBody_s010c_3860* b = &bodyA;
-    if (bodyA.m_shapeKey == -1)
-    {
-        const void* p = *(const void**)((const char*)b + 0xc);
-        while (p)
-        {
-            b = (const hkCdBody_s010c_3860*)p;
-            p = *(const void**)((const char*)p + 0xc);
-        }
-        a = *(const uint32_t*)((const char*)b + 0x1c);
-    }
-    else
-    {
-        const char* n = *(const char**)((const char*)b + 0xc);
-        int key = 0;
-        for (;;)
-        {
-            void** svt = *(void***)n;
-            key = ((ShapeKeyFn)svt[8 / 4])();
-            uint32_t bits = *(const uint32_t*)((const char*)*(const void**)&input + 0x10c + key * 4);
-            if ((bits >> 2) & 1)
-            {
-                a = ((FilterInfoFn)(*(void***)n)[0x2c / 4])(*(uint32_t*)((const char*)b + 4));
-                break;
-            }
-            if ((bits >> 3) & 1)
-            {
-                a = ((FilterInfoFn)(*(void***)(*(const char**)(n + 0xc)))[0x2c / 4])(*(uint32_t*)((const char*)b + 4));
-                break;
-            }
-            if ((bits >> 0xb) & 1)
-            {
-                const char* p = n;
-                const char* q = *(const char**)(p + 0xc);
-                while (q) { p = q; q = *(const char**)(q + 0xc); }
-                a = *(const uint32_t*)(p + 0x1c);
-                break;
-            }
-            n = *(const char**)(n + 0xc);
-            if (!n) { a = 0; break; }
-        }
-    }
-    hkBool_s010c_3860 r;
-    ((hkGroupFilterBase*)((char*)this - 0xc))->testEnabled(&r, a, fi);
-    return r;
+    const uint32_t infoB = ((const hkShapeSlots_010c3df0*)&collection)->getCollisionFilterInfo(filterInfo);
+    const uint32_t infoA = hkBodyFilterInfo_010c3df0(input, (const hkCdBodyView_010c3df0&)bodyA);
+    return ((const hkGroupFilter_010c3df0*)((const char*)this - 0xc))->isCollisionEnabled(infoA, infoB);
 }
 
 // hkMemory: the engine allocator; slot +0x14 frees a block (size, then alignment kind).
