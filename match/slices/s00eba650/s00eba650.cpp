@@ -172,16 +172,25 @@ float* __cdecl advance_radial(float* p, void* unused, const Vec3* src, float ste
 
 // ------------------------------------------------------------------ 0x00ebaa20
 // Ray/sphere intersection; writes the nearest positive parameter and reports a hit.
+static __forceinline float Dot_s00eb_aa20(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline Vec3 Difference_s00eb_aa20(const Vec3& a, const Vec3& b)
+{
+    Vec3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline float LengthSquared_s00eb_aa20(const Vec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 // @ 0x00ebaa20
 bool __cdecl ray_sphere(const Vec3* a, const Vec3* b, const Vec3* c, float radius, float* out)
 {
-    float dx = a->x - c->x;
-    float dy = a->y - c->y;
-    float dz = a->z - c->z;
-
-    float dot = b->x * dx + b->y * dy + b->z * dz;
-    float b2  = b->x * b->x + b->y * b->y + b->z * b->z;
-    float disc = dot * dot - ((dx * dx + dy * dy) + dz * dz - radius * radius) * b2;
+    const Vec3 delta = Difference_s00eb_aa20(*a, *c);
+    const Vec3& dir = *b;
+    const float b2 = Dot_s00eb_aa20(dir, dir);
+    const float dot = Dot_s00eb_aa20(dir, delta);
+    const float c2 = (delta.x * delta.x + delta.y * delta.y) + delta.z * delta.z - radius * radius;
+    const float disc = dot * dot - c2 * b2;
     if (disc < 0.0f)
         return false;
 
@@ -192,10 +201,10 @@ bool __cdecl ray_sphere(const Vec3* a, const Vec3* b, const Vec3* c, float radiu
         return false;
 
     if (out != 0) {
-        if (t1 > 0.0f)
-            *out = t1 / b2;
-        else
+        if (t1 <= 0.0f)
             *out = t2 / b2;
+        else
+            *out = t1 / b2;
     }
     return true;
 }
