@@ -422,19 +422,21 @@ void cSPUIAnimator::AddAnimation(void* anim, IRef* obj, int type) {
 // stop every animation, release each object reference, then destroy the range and
 // roll mpEnd back to mpBegin (capacity is kept).
 void cSPUIAnimator::ClearAll() {
-    for (int i = 0; i < size(); ++i) {
-        AInfo88* e = &mAnimationInfos.mpBegin[i];
+    Vec88* v = &mAnimationInfos;
+    for (uint32_t i = 0; i < (uint32_t)v->size(); ++i) {
+        AInfo88* e = v->mpBegin + i;
         e->animAction((char*)e + 8, 0.0f, 0.0f, 1, 0);
-        IRef* p = e->mpObject;
-        if (p != 0) {
+        if (e->mpObject != 0) {
+            IRef* p = e->mpObject;
             e->mpObject = 0;
             p->Release();
         }
     }
-    AInfo88* begin = mAnimationInfos.mpBegin;
-    AInfo88* end   = mAnimationInfos.mpEnd;
-    mAnimationInfos.DoDestroy(copy_animinfo88(end, end, begin), end);
-    mAnimationInfos.mpEnd -= (int)((char*)end - (char*)begin) / 0x88;
+    AInfo88* first = v->mpBegin;
+    AInfo88* last = v->mpEnd;
+    AInfo88* ne = copy_animinfo88(last, last, first);
+    v->DoDestroy(ne, v->mpEnd);
+    v->mpEnd -= (last - first);
     mB1c = false;
 }
 
