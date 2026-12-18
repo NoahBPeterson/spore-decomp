@@ -470,31 +470,6 @@ struct RcVector {
     RcPtr* mpCap;
     void DoInsertValue(RcPtr* pos, const RcPtr* value);
 };
-// @ 0x00a27760
-void RcVector::DoInsertValue(RcPtr* pos, const RcPtr* value)
-{
-    if (mpEnd != mpCap) {
-        const RcPtr* pv = value;
-        if (pv >= pos && pv < mpEnd) ++pv;
-        ::new (mpEnd) RcPtr(*(mpEnd - 1));
-        CopyBackwardRc(pos, mpEnd - 1, mpEnd);
-        *pos = *pv;
-        ++mpEnd;
-    } else {
-        size_t nPrev = mpEnd - mpBegin;
-        size_t nNew = nPrev ? nPrev * 2 : 1;
-        RcPtr* pNew = nNew ? (RcPtr*)eaNew(nNew * sizeof(RcPtr), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
-        size_t nBefore = (char*)pos - (char*)mpBegin;
-        RcPtr* pNewPos = (RcPtr*)memcpy_11e0744(pNew, mpBegin, nBefore) + nBefore / sizeof(RcPtr);
-        ::new (pNewPos) RcPtr(*value);
-        size_t nAfter = (char*)mpEnd - (char*)pos;
-        RcPtr* pNewEnd = (RcPtr*)memcpy_11e0744(pNewPos + 1, pos, nAfter) + nAfter / sizeof(RcPtr);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin);
-        mpEnd = pNewEnd;
-        mpBegin = pNew;
-        mpCap = pNew + nNew;
-    }
-}
 
 // ---------------------------------------------------------------------------
 // eastl::vector<12-byte POD, fixed allocator>::DoInsertValue
@@ -732,3 +707,82 @@ bool EvOwner::Register(uint32_t a1, uint32_t a2, void* a3, double a4)
     if (created) created->Release();
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a27760: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a27760 {
+extern "C" void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void __cdecl Deallocate(void* p);                        // 0x00f47380
+static const char kAllocatorFile[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+static const char kAllocatorName[] = "ArgScript";
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Element {
+    RefObject* mpObject;
+    Element(const Element& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Element() { if (mpObject) mpObject->Release(); }
+    Element& operator=(const Element& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
+{
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a27760
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = Relocate(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = Relocate(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a27760
