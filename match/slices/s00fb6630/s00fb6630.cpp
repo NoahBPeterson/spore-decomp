@@ -535,21 +535,25 @@ PolyVector& PolyVector::operator=(const PolyVector& x)
 }
 
 // ===========================================================================
+struct FaceRect_s00fb_73d0 {
+    float minX, minY, maxX, maxY;
+    FaceRect_s00fb_73d0(float x0, float y0, float x1, float y1) : minX(x0), minY(y0), maxX(x1), maxY(y1) {}
+};
+static __forceinline bool Intersects_s00fb_73d0(const FaceRect_s00fb_73d0& a, const FaceRect_s00fb_73d0& b)
+{
+    return b.minX <= a.maxX && b.maxX >= a.minX && b.minY <= a.maxY && b.maxY >= a.minY;
+}
 // @ 0x00fb73d0
 void AddPolysInRect(const PolyVector& src, float minX, float minY, float maxX, float maxY, PolyVector& dst)
 {
     dst.reserve(src.size() + dst.size());
 
     const float eps = 1.52587890625e-05f;
-    const float loX = minX - eps;
-    const float loY = minY - eps;
-    const float hiX = maxX + eps;
-    const float hiY = maxY + eps;
-
-    for (int i = 0; i < src.size(); i++)
+    for (uint32_t i = 0; i < (uint32_t)src.size(); ++i)
     {
         const cRibbonFacePoly& p = src.mpBegin[i];
-        if (hiX >= p.mMinX && p.mMaxX >= loX && hiY >= p.mMinY && p.mMaxY >= loY)
+        const FaceRect_s00fb_73d0 rect(minX - eps, minY - eps, maxX + eps, maxY + eps);
+        if (Intersects_s00fb_73d0(rect, *(const FaceRect_s00fb_73d0*)&p.mMinX))
             dst.push_back(p);
     }
 }
