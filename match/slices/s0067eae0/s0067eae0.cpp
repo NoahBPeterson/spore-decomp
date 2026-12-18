@@ -532,19 +532,6 @@ bool CheatMgr::Shutdown()
 }
 
 // ===========================================================================
-// @ 0x0067F470  SP::cCheatManager::FindCommand
-// ===========================================================================
-void* CheatMgr::FindCommand(const char* name)
-{
-    EStr key(name);
-    NodeHdr* it;
-    mNames.find(&it, key);
-    if (it != &mNames.a)
-        return ((Node*)it)->v.v;
-    return 0;
-}
-
-// ===========================================================================
 // @ 0x0067F540  insert console into the consoles set
 // ===========================================================================
 void CheatMgr::InsertConsole(IRef* c)
@@ -787,3 +774,115 @@ void Owner::Remove(const char* pName)
         mNames.erase(it);
 }
 }  // namespace port_0067f9b0
+
+// ---------------------------------------------------------------------------
+// 0x0067f470: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0067f470 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    String mKey;            // +0x10
+    void*  mValue;          // +0x20
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    ValueNode* operator->() const { return (ValueNode*)mpNode; }
+};
+// eastl::map<string, ...>
+struct NameMap {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    Iterator end() const { return Iterator(&mAnchor); }
+    Iterator find(const String& key) const;
+};
+// Its body is here, as in the original template: cl then knows that the lookup does not change the key.
+__declspec(noinline) Iterator NameMap::find(const String& key) const
+{
+    const Node* pCurrent = mAnchor.mpNodeParent;
+    const Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (_stricmp(((const ValueNode*)pCurrent)->mKey.mpBegin, key.mpBegin) >= 0) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    if (pRangeEnd != &mAnchor && _stricmp(key.mpBegin, ((const ValueNode*)pRangeEnd)->mKey.mpBegin) >= 0)
+        return Iterator(pRangeEnd);
+    return Iterator(&mAnchor);
+}
+struct Owner {
+    int     mData[3];
+    NameMap mNames;         // +0x0c
+    void* FindValue(const char* pName);
+};
+
+// @ 0x0067f470
+void* Owner::FindValue(const char* pName)
+{
+    ValueNode* pNode;
+    {
+        const String name(pName);
+        pNode = mNames.find(name).operator->();
+    }
+    if (pNode != mNames.end().operator->())
+        return pNode->mValue;
+    return 0;
+}
+}  // namespace port_0067f470
