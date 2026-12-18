@@ -52,58 +52,72 @@ float GetPropertyFloat(PropertyHolder* pHolder, int key, float defaultValue)
 // EASTL container instantiations and property helpers (skeletons).
 // ---------------------------------------------------------------------------
 
-// Real structure of the species-profile hashtable (eastl::hashtable<ResourceKey, cSpeciesProfile*>).
+// eastl::hashtable<ResourceKey, cSpeciesProfile*>
 struct ResourceKey { uint32_t a, b, c; };                 // hashed as a ^ c, compared field by field
-struct ProfileNode { ResourceKey key; ProfileNode* next; char value[1]; };  // next at +0x10
-struct RehashRequest { bool needed; uint32_t newBucketCount; };
+struct ProfileNode { ResourceKey key; void* value; ProfileNode* next; };   // next at +0x10
+inline bool EqualKey(const ResourceKey& x, const ResourceKey& y) { return x.a == y.a && x.b == y.b && x.c == y.c; }
+struct RehashResult { bool first; uint32_t second; };
 struct RehashPolicy {
-    char pad[1];
-    // 0x00921440: GetRehashRequired(&out, bucketCount, elementCount, elementAdd)
-    void FUN_00921440(RehashRequest* out, uint32_t bucketCount, uint32_t elementCount, int add);
+    float mfMaxLoadFactor, mfGrowthFactor;
+    uint32_t mnNextResize;
+    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd) const;   // 0x00921440
 };
-struct ProfileInsertResult { ProfileNode* node; ProfileNode** bucket; bool inserted; };
+struct ProfileIterBase {
+    ProfileNode* mpNode;
+    ProfileNode** mpBucket;
+    ProfileIterBase(ProfileNode* n, ProfileNode** b) : mpNode(n), mpBucket(b) {}
+};
+struct ProfileIter : ProfileIterBase {
+    ProfileIter(ProfileNode* n, ProfileNode** b) : ProfileIterBase(n, b) {}
+    ProfileIter(const ProfileIter& x) : ProfileIterBase(x.mpNode, x.mpBucket) {}
+};
+struct ProfileInsertResult {
+    ProfileIter first;
+    bool second;
+    ProfileInsertResult(const ProfileIter& it, const bool& b) : first(it), second(b) {}
+};
+struct UniqueKeys {};
 struct ProfileTable {
     uint32_t unk0;
     ProfileNode** mpBucketArray;  // +4
     uint32_t mnBucketCount;       // +8
     uint32_t mnElementCount;      // +0xc
     RehashPolicy mRehashPolicy;   // +0x10
-    ProfileNode* FUN_004e3520(const ResourceKey* key);   // 0x004e3520 DoAllocateNode
-    void FUN_004e3600(uint32_t newBucketCount);          // 0x004e3600 DoRehash
-    ProfileInsertResult* DoInsertValue(ProfileInsertResult* result, const ResourceKey* key, uint32_t unused);
+
+    ProfileNode* DoAllocateNode(const ResourceKey& value);   // 0x004e3520
+    void DoRehash(uint32_t nNewBucketCount);                 // 0x004e3600
+    __forceinline ProfileNode* DoFindNode(ProfileNode* pNode, const ResourceKey& k) const
+    {
+        for (; pNode; pNode = pNode->next)
+            if (EqualKey(k, pNode->key))
+                return pNode;
+        return 0;
+    }
+    ProfileInsertResult DoInsertValue(const ResourceKey& value, UniqueKeys);
 };
 
 // @ 0x004e12c0
-// hashtable<ResourceKey,cSpeciesProfile*>::DoInsertValue (insert unique): returns {node, bucket, inserted}.
-ProfileInsertResult* ProfileTable::DoInsertValue(ProfileInsertResult* result, const ResourceKey* key, uint32_t unused)
+// hashtable::DoInsertValue for unique keys: returns the {node, bucket} iterator and whether it was inserted.
+ProfileInsertResult ProfileTable::DoInsertValue(const ResourceKey& value, UniqueKeys)
 {
-    uint32_t hash = key->a ^ key->c;
-    uint32_t n = hash % mnBucketCount;
-    ProfileNode* found = mpBucketArray[n];
-    for (; found != 0; found = found->next) {
-        if (key->a == found->key.a && key->b == found->key.b && key->c == found->key.c)
-            break;
-    }
-    if (found == 0) {
-        RehashRequest rehash;
-        mRehashPolicy.FUN_00921440(&rehash, mnBucketCount, mnElementCount, 1);
-        ProfileNode* node = FUN_004e3520(key);
-        if (rehash.needed) {
-            n = hash % rehash.newBucketCount;
-            FUN_004e3600(rehash.newBucketCount);
+    const ResourceKey& k = value;
+    uint32_t c = k.a ^ k.c;
+    uint32_t n = (uint32_t)c % mnBucketCount;
+    ProfileNode* pNode = DoFindNode(mpBucketArray[n], k);
+
+    if (pNode == 0) {
+        RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        ProfileNode* pNodeNew = DoAllocateNode(value);
+        if (bRehash.first) {
+            n = (uint32_t)c % bRehash.second;
+            DoRehash(bRehash.second);
         }
-        node->next = mpBucketArray[n];
-        mpBucketArray[n] = node;
+        pNodeNew->next = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
         ++mnElementCount;
-        result->node = node;
-        result->bucket = &mpBucketArray[n];
-        result->inserted = true;
-        return result;
+        return ProfileInsertResult(ProfileIter(pNodeNew, mpBucketArray + n), true);
     }
-    result->node = found;
-    result->bucket = &mpBucketArray[n];
-    result->inserted = false;
-    return result;
+    return ProfileInsertResult(ProfileIter(pNode, mpBucketArray + n), false);
 }
 
 // Second hashtable (0x448-byte nodes, chain at +0x444, keyed on the first dword).

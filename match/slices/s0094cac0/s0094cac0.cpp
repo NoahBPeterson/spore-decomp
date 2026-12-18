@@ -239,40 +239,53 @@ void* __cdecl EAThread_GetThreadTime();                      // 0x0094d340
 void* __cdecl operator_new(unsigned size);                   // 0x00f473a0
 extern char g_eastlEmptyString[];                            // 0x01667bac
 
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned);
+#pragma intrinsic(memcmp)
+// eastl::Compare for char strings, 0x005f7870
+__declspec(noinline) int __cdecl CompareChars(const char* p1, const char* p2, unsigned n)
+{
+    return memcmp(p1, p2, n);
+}
+// eastl::string's ordering, inlined in the tree walk.
+template <typename T> static inline const T& MinAlt(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = CompareChars(pBegin1, pBegin2, (unsigned)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+
 // @ 0x0094ce40
 LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
 {
-    CacheNode* last = reinterpret_cast<CacheNode*>(&mpHeader[0]);
-    bool less = true;
-    CacheNode* node = mpRoot;
-    unsigned kl = static_cast<unsigned>(pKey->mpEnd - pKey->mpBegin);
-    if (node != 0) {
-        do {
-            last = node;
-            unsigned nl = static_cast<unsigned>(node->strEnd - node->str);
-            unsigned len = kl <= nl ? kl : nl;
-            int r = eastl_Compare_(const_cast<char*>(pKey->mpBegin), node->str, static_cast<int>(len));
-            if (r == 0)
-                r = (kl < nl) ? -1 : static_cast<int>(nl < kl);
-            less = (r < 0);
-            node = less ? node->right : node->left;
-        } while (node != 0);
+    CacheNode* pCurrent = mpRoot;
+    CacheNode* pLowerBound = reinterpret_cast<CacheNode*>(&mpHeader[0]);
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = CompareStrings(pKey->mpBegin, pKey->mpEnd, pCurrent->str, pCurrent->strEnd) < 0;
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->right : pCurrent->left;
     }
-    CacheNode* cand = last;
-    bool useUpper = false;
-    if (less) {
-        if (last == mpBegin) {
-            useUpper = true;
-        } else {
-            cand = static_cast<CacheNode*>(eastl_RBTreeDecrement(last));
+
+    CacheNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mpBegin)
+            pLowerBound = static_cast<CacheNode*>(eastl_RBTreeDecrement(pLowerBound));
+        else
+            {
+            const Iterator it(DoInsertValueImpl(pLowerBound, pKey, false));
+            return InsertResult(it.mpNode, true);
         }
     }
-    if (!useUpper) {
-        if (!FUN_00812210(&cand->str, const_cast<LayoutKey*>(pKey)))
-            return InsertResult(cand, false);
-        return InsertResult(DoInsertValueImpl(cand, pKey, false).mpNode, true);
+    if (FUN_00812210(&pLowerBound->str, const_cast<LayoutKey*>(pKey)))
+        {
+        const Iterator it(DoInsertValueImpl(pParent, pKey, false));
+        return InsertResult(it.mpNode, true);
     }
-    return InsertResult(DoInsertValueImpl(last, pKey, false).mpNode, true);
+    return InsertResult(pLowerBound, false);
 }
 
 // @ 0x0094cf40

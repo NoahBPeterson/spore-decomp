@@ -9,3 +9,4 @@ slices/s008f6620/s008f6620.cpp  ?ParseWordSpacing@CSSParser@Style@XHTML@EA@@QAE_
 slices/s008f6620/s008f6620.cpp  ?ParseLetterSpacing@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f6f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 slices/s008f6620/s008f6620.cpp  ?ParseLineHeight@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f7380  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 slices/s008f6620/s008f6620.cpp  ?ParseMargin@CSSParser@Style@XHTML@EA@@QAEXPAVPropertyList@234@@Z  008f7500  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s008f6620/s008f6620.cpp  ?ParseTextIndent@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f72e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

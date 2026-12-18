@@ -697,20 +697,35 @@ void VPlanet::FUN_00c71750(PlanetData* p)
     }
 }
 
+// The planet's property list, held by a counted pointer.
+struct PropListRef {
+    RefObj* mpObject;
+    PropListRef() : mpObject(0) {}
+    ~PropListRef() { if (mpObject) mpObject->Release(); }
+    void Reset()
+    {
+        if (mpObject) {
+            RefObj* p = mpObject;
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+
 // @ 0x00c71910
 void VPlanet::FUN_00c71910()
 {
-    if (mp154 != 0) ((PropHolder*)mp154)->FUN_00c7e280(this);
+    if (mp154 != 0)
+        ((PropHolder*)mp154)->FUN_00c7e280(this);
     if (mpPlanet != 0) {
-        void* ref = 0;
+        PropListRef props;
         PropMgr* pm = PropertyManager_0067de30();
-        void* x = mpPlanet->fn_00b8dad0();
-        pm->GetByKey_2c(*(void**)x, 0x34d97fa, &ref);
-        if (ref != 0) {
-            PropertyT* prop = 0;
-            if (((PropertyUser*)ref)->GetProperty_0041ea70(0x58cbb75, prop) && prop->mType == 10)
+        props.Reset();
+        pm->GetByKey_2c(*(void**)mpPlanet->fn_00b8dad0(), 0x34d97fa, (void**)&props.mpObject);
+        if (props.mpObject) {
+            PropertyT* prop;
+            if (((PropertyUser*)props.mpObject)->GetProperty_0041ea70(0x58cbb75, prop) && prop->mType == 10)
                 mField1C4 = *prop->GetUInt_0041ea00();
-            ((RefObj*)ref)->Release();
         }
     }
 }

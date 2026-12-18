@@ -1,7 +1,5 @@
 # va  diff-bytes  reason
 006841a0  134  schedule: complete: Factory::WriteMapC; key written after the string copy; real heap tree (0/400 valid); scheduling differs  flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED (0/400 valid)]
-00684330  209  complete: MapB::InsertHint; only callee-arg noise — the unique path passes a stack flag (orig 0x40040000, ours 0) to InsertUnique, of which only the low byte is read  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (eax, uninitialised flag)]
 00684610  244  complete: MapB::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (memory pool @4cc00034, alloc-init byte)]
-00684890  209  complete: MapC::InsertHint; same uninitialised stack-flag callee-arg noise as 00684330  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (eax, uninitialised flag)]
 00684980  227  complete: MapC::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs; _EASTL_dealloc unresolved as an external  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED (1 unresolved ref)]
 00684ca0  513  other: complete (out-of-slice): SP::WrapCubeFace; face-wrap table logic reconstructed, arguments loaded in a different order and the recursive tail folds differently; need a tail-call/argument-order shape we have not found  flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: PASS 277 valid, 100% coverage]

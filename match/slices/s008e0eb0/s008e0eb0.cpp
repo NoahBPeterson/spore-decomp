@@ -406,43 +406,85 @@ void HashTable::eraseNode20(void* pOut, void* pNodeIn, void* pBucketSlotIn)
     mpAllocator->Free(pNode, 0x20);
 }
 
-// ===========================================================================
-// @ 0x008E1070
-// ===========================================================================
-AutoRefObj* AutoRefVec::insertGrow(AutoRefObj* pPos, const AutoRefObj* pSrc)
-{
-    if (mpEnd != mpCap)
+// eastl::vector<counted pointer and word>::DoInsertValue(position, value); the memory comes from an allocator object.
+struct ICountedObject {
+    virtual void v00();
+    virtual int  AddRef();
+    virtual int  Release();
+};
+struct CountedEntry {
+    ICountedObject* mpObject;   // +0x00
+    uint32          mValue;     // +0x04
+    CountedEntry(const CountedEntry& o) : mpObject(o.mpObject)
     {
-        // There is room: shift the tail right by one and copy-assign into the slot.
-        AutoRefObj* pOldEnd = mpEnd;
-        if (*reinterpret_cast<void* const*>(&pPos) > mpEnd)
-            pPos = mpEnd;
-        if (pOldEnd != 0)
-        {
-            pOldEnd->mpObject = pOldEnd[-1].mpObject;
-            if (pOldEnd->mpObject != 0)
-                (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pOldEnd->mpObject)) + 4)))(pOldEnd->mpObject);
-            pOldEnd->mField = pOldEnd[-1].mField;
-        }
-        AutoRefMoveBackward(mpBegin, mpEnd - 1, mpEnd);
-        CopyAutoRef(pPos, pSrc);
-        ++mpEnd;
-        return pPos;
+        if (mpObject)
+            mpObject->AddRef();
+        mValue = o.mValue;
     }
+    CountedEntry& operator=(const CountedEntry& o)
+    {
+        ICountedObject* const pNew = o.mpObject;
+        ICountedObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        mValue = o.mValue;
+        return *this;
+    }
+};
+struct IEntryAllocator {
+    virtual void  v00();
+    virtual void  v04();
+    virtual void* Allocate(uint32 nSize, const char* pName, uint32 nFlags);   // +0x08
+    virtual void  Free(void* p, uint32 nSize);                                // +0x0c
+};
+CountedEntry* __cdecl EntryCopyBackward(CountedEntry* first, CountedEntry* last, CountedEntry* destEnd);   // 0x008df050
+CountedEntry* __cdecl EntryMoveStart(CountedEntry* first, CountedEntry* last, CountedEntry* dest);         // 0x008de890
+CountedEntry* __cdecl EntryMoveCommit(CountedEntry* first, CountedEntry* last, CountedEntry* dest);        // 0x007e18d0
+struct CountedEntryVector {
+    CountedEntry *mpBegin, *mpEnd, *mpCapacity;
+    IEntryAllocator* mpAllocator;   // +0x0c
+    uint32           mnFlags;       // +0x10
 
-    // No room: allocate a doubled buffer, splice the old range, copy, splice back.
-    int nCount = static_cast<int>(mpEnd - mpBegin);
-    int nNew = nCount > 0 ? nCount * 2 : 1;
-    AutoRefObj* pNew = nNew != 0
-        ? reinterpret_cast<AutoRefObj*>(allocateStorage(nNew, &mpAllocator))
-        : 0;
-    AutoRefObj* pMid = Fn8de890(mpBegin, pPos, pNew);
-    Fn7e18d0(pPos, mpEnd, pNew);
-    if (pMid != 0)
-        CopyAutoRef(pMid, pSrc);
-    Fn8de890(pPos, mpEnd, pMid + 1);
-    Fn7e18d0(pPos, mpEnd, pMid + 1);
-    return pMid;
+    CountedEntry* DoAllocate(uint32 n) { return n ? (CountedEntry*)mpAllocator->Allocate(n * sizeof(CountedEntry), 0, mnFlags) : 0; }
+    void DoFree(CountedEntry* p, uint32 n) { if (p) mpAllocator->Free(p, n * sizeof(CountedEntry)); }
+    static uint32 GetNewCapacity(uint32 n) { return n > 0 ? 2 * n : 1; }
+    static CountedEntry* Relocate(CountedEntry* first, CountedEntry* last, CountedEntry* dest)
+    {
+        CountedEntry* const pEnd = EntryMoveStart(first, last, dest);
+        EntryMoveCommit(first, last, dest);
+        return pEnd;
+    }
+    void DoInsertValue(CountedEntry* position, const CountedEntry& value);
+};
+
+// @ 0x008e1070
+void CountedEntryVector::DoInsertValue(CountedEntry* position, const CountedEntry& value)
+{
+    if (mpEnd != mpCapacity) {
+        const CountedEntry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) CountedEntry(*(mpEnd - 1));
+        EntryCopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32 nPrevSize = (uint32)(mpEnd - mpBegin);
+        const uint32 nNewSize = GetNewCapacity(nPrevSize);
+        CountedEntry* const pNewData = DoAllocate(nNewSize);
+        CountedEntry* pNewEnd = Relocate(mpBegin, position, pNewData);
+        ::new (pNewEnd) CountedEntry(value);
+        pNewEnd = Relocate(position, mpEnd, ++pNewEnd);
+        DoFree(mpBegin, (uint32)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 // ===========================================================================

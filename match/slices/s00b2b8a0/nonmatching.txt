@@ -1,3 +1,2 @@
 00b2bbe0 699 SP::cTerrainDistributeInfo::SetInfoFromProps; full port (world scan into the 3-bucket 0x1c-stride table, PropertyManager lookup + FUN_00f62ea0, per-cell rebuild, cTerrainSphere notify) but our stack frame is 757 vs 816 bytes and the FP/integer scheduling differs throughout
-00b2bfe0 445 vector<0x24-byte>::insert(pos,n,val) growth/capacity paths; two DoInsertValue() calls reconstructed by hand, block order and the capacity arithmetic differ
 00b2c830 341 noun removal by distance (rb-tree count of the f110 key, noun-count cut-off, sub-object vtable +0x38/+0xac + slot 0x16c, then FUN_00b2bf90 insert with AddRef/Release); reconstructed but the local pair reconstruction and FP ordering differ

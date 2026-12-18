@@ -286,7 +286,6 @@ template <> void VecT<Entry>::resize(uint32_t n) {
 }
 template struct VecT<Entry>;
 
-// @ 0x6433a0
 struct KVMap {
     uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
     Iter lower_bound(const Key3* k);
@@ -297,33 +296,54 @@ struct KVMap {
     void DoInsertValueImpl(Iter* out, RBNode* parent, const KV* kv, Tag);   // 0x00642a30
     void DoInsertValue(Iter* out, const KV* kv, Tag);   // 0x00642b00
 };
-void KVMap::DoInsertValueHint(Iter* out, Iter pos, const KV* kv, Tag tag) {
-    RBNode* hint = pos.n;
-    if (hint == anchor.right || hint == &anchor) {
-        if (size && ((KNode*)anchor.right)->key < kv->key) {
-            DoInsertValueImpl(out, anchor.right, kv, Tag());
-            return;
-        }
-        Iter it;
-        DoInsertValue(&it, kv, Tag());
-        out->n = it.n;
-        return;
+// eastl::map<Key3, AutoRefCount>: the insert with a position hint.
+struct KVHintIter {
+    RBNode* mpNode;
+    explicit KVHintIter(RBNode* p) : mpNode(p) {}
+    KVHintIter(const KVHintIter& x) : mpNode(x.mpNode) {}
+    KVHintIter& operator++() { mpNode = eastl::RBTreeIncrement(mpNode); return *this; }
+};
+struct KVHintResult { KVHintIter first; bool second; };
+struct KVHintMap {
+    uint32_t mCompare; RBNode mAnchor; uint32_t mnSize; uint32_t mAllocator;
+    RBNode* DoCreateNode(const KV& value);                                          // 0x006429d0
+    KVHintIter DoInsertNode(RBNode* pParent, const KV& value, bool bForceToLeft);   // 0x00642a30
+    KVHintResult DoInsertUnique(const KV& value, Tag);                              // 0x00642b00
+    KVHintIter DoInsertValue(KVHintIter position, const KV& value, Tag);            // 0x006433a0
+    __forceinline KVHintIter InsertToLeft(RBNode* pParent, const KV& value)
+    {
+        RBNode* const pNodeNew = DoCreateNode(value);
+        eastl::RBTreeInsert(pNodeNew, pParent, &mAnchor, 0);
+        ++mnSize;
+        return KVHintIter(pNodeNew);
     }
-    RBNode* next = eastl::RBTreeIncrement(hint);
-    if (((KNode*)hint)->key < kv->key && kv->key < ((KNode*)next)->key) {
-        if (hint->right) {
-            void* node = AllocKVNode(kv);
-            eastl::RBTreeInsert((RBNode*)node, next, &anchor, 0);
-            ++size;
-            out->n = (RBNode*)node;
-            return;
+};
+// @ 0x006433a0
+KVHintIter KVHintMap::DoInsertValue(KVHintIter position, const KV& value, Tag)
+{
+    if (position.mpNode != mAnchor.right && position.mpNode != &mAnchor) {
+        KVHintIter itNext(position);
+        ++itNext;
+        const bool bPositionLessThanValue = ((KNode*)position.mpNode)->key < value.key;
+        if (bPositionLessThanValue) {
+            const bool bValueLessThanNext = value.key < ((KNode*)itNext.mpNode)->key;
+            if (bValueLessThanNext) {
+                if (position.mpNode->right)
+                    return InsertToLeft(itNext.mpNode, value);
+                return DoInsertNode(position.mpNode, value, false);
+            }
         }
-        DoInsertValueImpl(out, hint, kv, Tag());
-        return;
+        const KVHintResult itResult(DoInsertUnique(value, Tag()));
+        return itResult.first;
+    } else {
+        if (mnSize) {
+            const bool bLastLessThanValue = ((KNode*)mAnchor.right)->key < value.key;
+            if (bLastLessThanValue)
+                return DoInsertNode(mAnchor.right, value, false);
+        }
+        const KVHintResult itResult(DoInsertUnique(value, Tag()));
+        return itResult.first;
     }
-    Iter it;
-    DoInsertValue(&it, kv, Tag());
-    out->n = it.n;
 }
 
 // @ 0x643500

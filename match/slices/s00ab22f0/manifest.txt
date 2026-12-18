@@ -6,3 +6,4 @@ slices/s00ab22f0/s00ab22f0.cpp  ?Disable@Ribbon@@QAEXH@Z  00ab3090  /O2 /MD /Gy 
 slices/s00ab22f0/s00ab22f0.cpp  ?SetValue@Ribbon@@QAEXH@Z  00ab30d0  /O2 /MD /Gy /EHsc /TP
 slices/s00ab22f0/s00ab22f0.cpp  ?FUN_00ab2910@@YAHXZ  00ab2910  /O2 /MD /Gy /EHsc /TP
 slices/s00ab22f0/s00ab22f0.cpp  ?FUN_00ab2ea0@@YAXPAUIRead@@HPAD@Z  00ab2ea0  /O2 /MD /Gy /EHsc /TP
+slices/s00ab22f0/s00ab22f0.cpp  ?FUN_00ab22f0@RibbonBase@@QAEXPAUIRes@@@Z  00ab22f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -224,9 +224,15 @@ Cell* CopyCells(Cell* first, Cell* last, Cell* dest);                           
 Cell* CellVector::erase(Cell* first, Cell* last)
 {
     Cell* end = mpEnd;
-    Cell* dst = first;
-    for (Cell* src = last; src != end; ++src)
-        *dst++ = *src;
+    Cell* dest = first;
+    Cell* src = last;
+    while (src != end) {
+        *dest = *src;
+        ++dest;
+        ++src;
+    }
+    for (; dest != end; ++dest)
+        ;   // the trivial destructors
     mpEnd -= last - first;
     return first;
 }

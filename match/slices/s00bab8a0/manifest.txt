@@ -4,3 +4,4 @@
 slices/s00bab8a0/s00bab8a0.cpp  ?FUN_00bac7d0@Manager@@QAEPAXXZ  00bac7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00bab8a0/s00bab8a0.cpp  ?FUN_00bab8a0@StarTree@@QAEXPAPAXPBX@Z  00bab8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00bab8a0/s00bab8a0.cpp  ?FUN_00babd30@@YAXPAUSortTriple@@0HP6ADPBU1@1@Z@Z  00babd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00bab8a0/s00bab8a0.cpp  ?FUN_00babb70@StarVec@@QAEXPAXIPBX@Z  00babb70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

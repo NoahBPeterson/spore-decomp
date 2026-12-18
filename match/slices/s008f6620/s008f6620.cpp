@@ -13,6 +13,7 @@ extern "C" void FUN_008f29b0();
 extern "C" void FUN_008f2a20();
 extern "C" void FUN_008f2880();
 extern "C" void FUN_008f28a0();
+extern "C" void FUN_008f2970();
 extern "C" void FUN_008f2990();
 
 #include "game/types.h"
@@ -500,19 +501,18 @@ bool CSSParser::ParseVerticalAlign(PropertyList* pList)
 // @ 0x008f72e0
 bool CSSParser::ParseTextIndent(PropertyList* pList)
 {
-    Length len;
-    len.mValue = 0.0f;
-    len.mUnits = 0;
+    Length len(0.0f, 0);
     if (MatchLength(&len)) {
-        pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f2970), len));
+        pList->Add(CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f2970), len));
         return true;
     }
-    if (!MatchKeyword(L"inherit"))
-        return false;
-    len.mValue = 0.0f;
-    len.mUnits = Unit_Inherit;
-    pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f2970), len));
-    return true;
+    if (MatchKeyword(L"inherit")) {
+        len.mValue = 0.0f;
+        len.mUnits = Unit_Inherit;
+        pList->Add(CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f2970), len));
+        return true;
+    }
+    return false;
 }
 
 // @ 0x008f7380

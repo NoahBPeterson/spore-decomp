@@ -50,7 +50,6 @@ struct S2 {
   void FUN_006855a0(cArguments* pArgs);
   void FUN_006855f0();
   int* FUN_006859b0(int* pOut, int* pNode, int** pBucket);
-  void* FUN_00685a60(void* src);
 };
 
 // eastl::wstring (wchar_t specialization): three pointers, AllocateSelf is a
@@ -566,38 +565,41 @@ int FUN_00685200(unsigned* param1, float* param2, float* param3, float* param4,
   return 1;
 }
 
-// @ 0x00685a60  two-wstring copy constructor
-extern "C" void* WStr_DoInsertValue(void*, const void*, unsigned);  // 0x011e0744
-void* S2::FUN_00685a60(void* src) {
-  char* d = (char*)this;
-  char* s = (char*)src;
-  d[0] = s[0];
-  *(unsigned*)(d + 4) = *(unsigned*)(s + 4);
-  *(unsigned*)(d + 8) = 0;
-  *(unsigned*)(d + 0xc) = 0;
-  *(unsigned*)(d + 0x10) = 0;
-  const void* p1 = *(void**)(s + 8);
-  int n1 = (*(int*)(s + 0xc) - (int)p1) >> 1;
-  ((WString*)(d + 8))->AllocateSelf(n1 + 1);
-  void* b1 = *(void**)(d + 8);
-  unsigned sz1 = (unsigned)(n1 * 2);
-  WStr_DoInsertValue(b1, p1, sz1);
-  char* e1 = (char*)b1 + sz1;
-  *(char**)(d + 0xc) = e1;
-  *(unsigned short*)e1 = 0;
-  *(unsigned*)(d + 0x18) = 0;
-  *(unsigned*)(d + 0x1c) = 0;
-  *(unsigned*)(d + 0x20) = 0;
-  const void* p2 = *(void**)(s + 0x18);
-  int n2 = (*(int*)(s + 0x1c) - (int)p2) >> 1;
-  ((WString*)(d + 0x18))->AllocateSelf(n2 + 1);
-  void* b2 = *(void**)(d + 0x18);
-  unsigned sz2 = (unsigned)(n2 * 2);
-  WStr_DoInsertValue(b2, p2, sz2);
-  char* e2 = (char*)b2 + sz2;
-  *(char**)(d + 0x1c) = e2;
-  *(unsigned short*)e2 = 0;
-  return d;
+// A pair of wide names with an id, and its copy constructor.
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+struct WideName {                                         // eastl::string16
+  wchar_t *mpBegin, *mpEnd, *mpCapacity;
+  unsigned mAllocator;
+  WideName(const WideName& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  ~WideName()
+  {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      EAFree(mpBegin);
+  }
+  void AllocateSelf(unsigned n);                          // 0x00429760
+  static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+  {
+    memcpy(dest, first, (unsigned)(last - first) * sizeof(wchar_t));
+    return dest + (last - first);
+  }
+  void RangeInitialize(const wchar_t* first, const wchar_t* last)
+  {
+    const unsigned n = (unsigned)(last - first);
+    AllocateSelf(n + 1);
+    mpEnd = UninitializedCopy(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+struct NamePair {
+  bool mbFlag;                                            // +0x00
+  unsigned mId;                                           // +0x04
+  WideName mName;                                         // +0x08
+  WideName mOther;                                        // +0x18
+  NamePair(const NamePair& x);
+};
+// @ 0x00685a60
+NamePair::NamePair(const NamePair& x) : mbFlag(x.mbFlag), mId(x.mId), mName(x.mName), mOther(x.mOther)
+{
 }
 
 // a vector<Variant>: the storage base frees the block, the vector destroys its values first (0x00685a30)

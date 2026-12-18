@@ -4,6 +4,7 @@
 // mesh-cache helpers.  Built /O2 /arch:SSE with /EHsc.
 #include "../../include/types.h"
 #include <intrin.h>
+#include <new>
 
 // --- intrusive refcount base -------------------------------------------------
 struct RCObj { void* vptr; long refcount; };
@@ -234,51 +235,87 @@ Elem50* Elem50Vec::EraseN(Elem50* first, Elem50* last) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00759950   eastl::vector<Elem50>::insert(pos, n, value)
-// ---------------------------------------------------------------------------
-void Elem50Vec::InsertN(Elem50* pos, unsigned n, Elem50* val) {
-    unsigned freeN = (unsigned)((char*)mCap - (char*)mEnd) / 0x50;
-    if (n > freeN) {
-        unsigned old = (unsigned)((char*)mEnd - (char*)mBegin) / 0x50;
-        unsigned newcap = old * 2;
-        if (old == 0) newcap = 1;
-        unsigned want = old + n;
-        if (newcap <= want) newcap = want;
-        Elem50* nb = newcap ? (Elem50*)FUN_00f473a0(newcap * 0x50, g_Tag, 0, 0, g_File, 0xd1) : 0;
-        unsigned pre = (unsigned)((char*)pos - (char*)mBegin) / 0x50;
-        FUN_00758d90(mBegin, pos, nb);
-        FUN_00759790(mBegin, pos, 0);
-        FUN_00758d10(nb + pre, n, val);
-        Elem50* ne = (Elem50*)((char*)nb + (pre + n) * 0x50 + ((char*)mEnd - (char*)pos));
-        FUN_00758d90(pos, mEnd, (Elem50*)((char*)nb + (pre + n) * 0x50));
-        FUN_00759790(pos, mEnd, 0);
-        if (mBegin && ((int*)mBegin)[-1] != 0)
-            FUN_00f47380(mBegin);
-        mBegin = nb;
-        mEnd = ne;
-        mCap = nb + newcap;
-    } else if (n) {
-        Elem50 temp;
-        FUN_00758b60(&temp, 0, val);
-        Elem50* oldEnd = mEnd;
-        unsigned after = (unsigned)((char*)oldEnd - (char*)pos) / 0x50;
-        if (n < after) {
-            Elem50* slot;
-            FUN_00758c90((void**)&slot, (Elem50*)((char*)oldEnd - n * 0x50), oldEnd, oldEnd);
-            mEnd = (Elem50*)((char*)mEnd + n * 0x50);
-            FUN_00758e80(pos, (Elem50*)((char*)oldEnd - n * 0x50), oldEnd);
-            FUN_00758f70(pos, (Elem50*)((char*)pos + n * 0x50), &temp);
-        } else {
-            unsigned extra = n - after;
-            FUN_00758d10(oldEnd, extra, &temp);
-            mEnd = (Elem50*)((char*)mEnd + extra * 0x50);
-            Elem50* slot;
-            FUN_00758c90((void**)&slot, pos, oldEnd, mEnd);
-            mEnd = (Elem50*)((char*)mEnd + after * 0x50);
-            FUN_00758f70(pos, oldEnd, &temp);
-        }
-        FUN_00759420(&temp);
+struct InsertElem50 { char m[0x50]; InsertElem50(const InsertElem50& o); ~InsertElem50(); };   // 0x00758b60, 0x00759420
+struct InsertVec50 { InsertElem50 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter50 { InsertElem50* mpCurrent; InsertIter50() : mpCurrent(0) {} };
+struct InsertTag50 {};
+// 0x00758c90. Its body is here, as in the original template: cl then knows that it does not keep the address of the result, so the
+// result can share a stack slot with the tag.
+__declspec(noinline) InsertIter50 InsertUninitCopy(const InsertElem50* first, const InsertElem50* last, InsertElem50* dest, InsertTag50)
+{
+    InsertIter50 cur;
+    cur.mpCurrent = dest;
+    for (; first != last; ++first, ++cur.mpCurrent) {
+        InsertElem50* const p = cur.mpCurrent;
+        new (p) InsertElem50(*first);
     }
+    return cur;
+}
+void InsertUninitFillN(InsertElem50* dest, unsigned n, const InsertElem50* value, InsertTag50);   // 0x00758d10
+void InsertCopyBackward(InsertElem50* first, InsertElem50* last, InsertElem50* destEnd);   // 0x00758e80
+void InsertFill(InsertElem50* first, InsertElem50* last, const InsertElem50* value);   // 0x00758f70
+InsertElem50* InsertUninitMove(InsertElem50* first, InsertElem50* last, InsertElem50* dest);   // 0x00758d90
+InsertElem50* InsertDestroyMoved(InsertElem50* first, InsertElem50* last, InsertElem50* dest);   // 0x00759790
+static __forceinline InsertElem50* UninitCopyTail(InsertElem50* first, InsertElem50* last, InsertElem50* dest)
+{
+    InsertTag50 tag;
+    const InsertIter50 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem50* dest, unsigned n, const InsertElem50* value)
+{
+    InsertTag50 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertElem50* UninitMoveTail(InsertElem50* first, InsertElem50* last, InsertElem50* dest)
+{
+    InsertElem50* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
+static __forceinline void InsertValues50(InsertVec50* v, InsertElem50* position, unsigned n, const InsertElem50& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem50 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem50* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem50* const pNewData = nNewSize ? (InsertElem50*)FUN_00f473a0(nNewSize * sizeof(InsertElem50), g_Tag, 0, 0, g_File, 0xd1) : 0;
+        InsertElem50* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00759950   eastl::vector<Elem50>::insert(pos, n, value)
+void Elem50Vec::InsertN(Elem50* pos, unsigned n, Elem50* val)
+{
+    InsertValues50((InsertVec50*)this, (InsertElem50*)pos, n, *(const InsertElem50*)val);
 }
 
 // ---------------------------------------------------------------------------

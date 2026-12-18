@@ -258,73 +258,81 @@ struct OTFWordVector
 // 0x00f47380
 void FreeRawBlock(void* pBlock);
 
+void* __cdecl AllocateBlock(size_t n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+template<class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template<class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template<class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template<class T>
+static __forceinline void FillWords(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template<class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+template<class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)AllocateBlock(nNewSize * sizeof(T), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && self->mpBegin != self->mpInlineBegin)
+            FreeRawBlock(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x008a0fc0
-// eastl vector<wchar_t>-style insert-value: inserts nCount copies of `value` at
-// pPosition, growing (doubling, or exact when larger) through EA::Allocator's
-// raw operator new when the tail does not fit in the remaining capacity.
+// eastl::fixed_vector<uint16_t>::insert(position, n, value): the block is freed unless it is the inline buffer.
 void OTFWordVector::Insert(uint16_t* pPosition, uint32_t nCount, const uint16_t& value)
 {
-  uint16_t* const pOldEnd = mpEnd;
-
-  if (((uint32_t)(mpCapacity - mpEnd) >> 1) < nCount) {
-    const uint32_t nOld = (uint32_t)((mpEnd - mpBegin) >> 1);
-    uint32_t       nMin = nOld * 2;
-    if (nOld == 0)
-      nMin = 1;
-    const uint32_t nWant = nOld + nCount;
-    if (nWant >= nMin)
-      nMin = nWant;
-
-    uint16_t* pNewData = 0;
-    if (nMin != 0)
-      pNewData = (uint16_t*)operator new(nMin * 2, (void*)0);
-
-    const size_t nHead = (size_t)((uintptr_t)pPosition - (uintptr_t)mpBegin);
-    uint16_t*    pMid  = pNewData;
-    if (nHead != 0)
-      pMid = (uint16_t*)memcpy(pNewData, mpBegin, nHead) + (nHead >> 1);
-
-    for (uint32_t i = 0; i < nCount; ++i)
-      pMid[i] = value;
-
-    uint16_t* const pAfterFill = pMid + nCount;
-    const size_t    nTail      = (size_t)((uintptr_t)pOldEnd - (uintptr_t)pPosition);
-    if (nTail != 0)
-      memcpy(pAfterFill, pPosition, nTail);
-
-    if (mpBegin != 0 && mpBegin != mpInlineBegin)
-      operator delete(mpBegin);
-
-    mpBegin    = pNewData;
-    mpEnd      = (uint16_t*)((uint8_t*)pAfterFill + nTail);
-    mpCapacity = pNewData + nMin;
-    return;
-  }
-
-  if (nCount == 0)
-    return;
-
-  const uint32_t nTail = (uint32_t)((mpEnd - pPosition) >> 1);
-  if (nCount < nTail) {
-    // the tail has room: move it up by nCount and fill the hole
-    memmove(pPosition + nCount, pPosition, (size_t)((uintptr_t)pOldEnd - (uintptr_t)pPosition));
-    for (uint16_t* p = pPosition; p != pPosition + nCount; ++p)
-      *p = value;
-    mpEnd = pOldEnd + nCount;
-    return;
-  }
-
-  // fill the tail, then append the remainder past the (shifted) old tail
-  const uint32_t nExtra = nCount - nTail;
-  for (uint16_t* p = mpEnd; p != mpEnd + nExtra; ++p)
-    *p = value;
-
-  mpEnd += nExtra;
-  memmove(mpEnd, pPosition, (size_t)((uintptr_t)pOldEnd - (uintptr_t)pPosition));
-  mpEnd += nTail;
-
-  for (uint16_t* p = pPosition; p != pOldEnd; ++p)
-    *p = value;
+  InsertWords(this, pPosition, nCount, value);
 }
 
 static inline uint16_t* CopyTrivial_8a12f0(const uint16_t* first, const uint16_t* last, uint16_t* result)

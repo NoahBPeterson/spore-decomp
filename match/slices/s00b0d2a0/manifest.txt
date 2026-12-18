@@ -5,3 +5,5 @@ slices/s00b0d2a0/s00b0d2a0.cpp  ?SerializeAgentReferences@@YAXPAUTransferWriter@
 slices/s00b0d2a0/s00b0d2a0.cpp  ?PushDefault@SlotVec@@QAEXXZ  00b0e2d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00b0d2a0/s00b0d2a0.cpp  ?RemoveRangeTo@cKeySlotList@@QAEPAPAUKeySlot@@PAPAU2@PAU2@@Z  00b0d500  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00b0d2a0/s00b0d2a0.cpp  ?EraseRange@ObjVec@@QAEPAXPAPAX0@Z  00b0dec0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+slices/s00b0d2a0/s00b0d2a0.cpp  ?InsertN@ObjVec@@QAEXPAXIPAPAX@Z  00b0d710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00b0d2a0/s00b0d2a0.cpp  ?DoInsertValue@SlotRecordVector@@QAEXPAUSlotRecord@@ABU2@@Z  00b0e070  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

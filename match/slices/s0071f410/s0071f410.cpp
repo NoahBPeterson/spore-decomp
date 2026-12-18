@@ -12,6 +12,7 @@ extern "C" char g_14188c0[];
 #include "types.h"
 #include <string.h>
 #include <intrin.h>
+#include <new>
 
 typedef unsigned int size_t_;
 
@@ -318,53 +319,6 @@ struct fixed_vector_base {
     }
 };
 
-struct AutoRefBuf {
-    IRefCount* mp;
-    AutoRefBuf& operator=(IRefCount* p)
-    {
-        if (p != mp) {
-            IRefCount* old = mp;
-            if (p)
-                p->AddRef();
-            mp = p;
-            if (old)
-                old->Release();
-        }
-        return *this;
-    }
-    AutoRefBuf& operator=(const AutoRefBuf& x) { return operator=(x.mp); }
-};
-
-// Assignment-loop view of a cMDSection (0x8c).
-struct FixedIdVec {
-    cMDFormatEntry* mpBegin; cMDFormatEntry* mpEnd; cMDFormatEntry* mpCap;
-    void DoAssign(cMDFormatEntry* first, cMDFormatEntry* last, void* owner);   // 0x0042cd50
-    void erase(cMDFormatEntry* first, cMDFormatEntry* last)
-    {
-        cMDFormatEntry* d = first;
-        for (cMDFormatEntry* s = last; s != mpEnd; ++s, ++d)
-            *d = *s;
-        mpEnd -= (last - first);
-    }
-};
-struct FixedEntryVec {
-    char* mpBegin; char* mpEnd; char* mpCap;
-    void Erase(char* first, char* last);                                       // 0x004772a0
-    void DoAssign(char* first, char* last, void* owner);                       // 0x0042d020
-};
-struct SectionCopy {
-    int        mF0;      // +0x00
-    int        mF4;      // +0x04
-    short      mS8;      // +0x08
-    short      mSA;      // +0x0a
-    AutoRefBuf mRef;     // +0x0c
-    int        mF10;     // +0x10
-    FixedIdVec mFormat;  // +0x14
-    char       pad_20[0x44 - 0x20];
-    FixedEntryVec mEltIndices;   // +0x44
-    char       pad_50[0x8c - 0x50];
-};
-
 // SP::cMDSection (retail 0x8c): mVertIndices(0x10) + mNumVertices(4) + mFormat(0x30) + mEltIndices(0x48)
 struct cMDSection {
     cEltArrayRef mVertIndices;                                                // +0x00
@@ -396,29 +350,92 @@ cMDSection::cMDSection()
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x0071f410
-// cMDSection range assignment (eastl::copy with cMDSection::operator=).
-// ---------------------------------------------------------------------------
-void CopySections(cMDSection* first, cMDSection* last, cMDSection* dest)
-{
-    for (; first != last; ++first, ++dest) {
-        SectionCopy* d = (SectionCopy*)dest;
-        SectionCopy* s = (SectionCopy*)first;
-        d->mF0 = s->mF0;
-        d->mF4 = s->mF4;
-        d->mS8 = s->mS8;
-        d->mSA = s->mSA;
-        d->mRef = s->mRef.mp;
-        d->mF10 = s->mF10;
-        if (&d->mFormat != &s->mFormat) {
-            d->mFormat.erase(d->mFormat.mpBegin, d->mFormat.mpEnd);
-            d->mFormat.DoAssign(s->mFormat.mpBegin, s->mFormat.mpEnd, dest);
+// A cMDSection as assignment sees it (0x8c bytes).
+struct SectionRef {
+    IRefCount* mp;
+    SectionRef& operator=(const SectionRef& x)
+    {
+        IRefCount* const p = x.mp;
+        IRefCount* const old = mp;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (old)
+                old->Release();
         }
-        if (&d->mEltIndices != &s->mEltIndices) {
-            d->mEltIndices.Erase(d->mEltIndices.mpBegin, d->mEltIndices.mpEnd);
-            d->mEltIndices.DoAssign(s->mEltIndices.mpBegin, s->mEltIndices.mpEnd, dest);
-        }
+        return *this;
     }
+};
+struct ForwardTag { ForwardTag() {} };
+static inline uint32_t* CopyWords(uint32_t* first, uint32_t* last, uint32_t* dest)
+{
+    for (; first != last; ++dest, ++first)
+        *dest = *first;
+    return dest;
+}
+static inline void DestructWords(uint32_t* first, uint32_t* last) { for (; first < last; ++first) {} }
+struct SectionFormat {                      // fixed_vector<cMDFormatEntry, 6>
+    uint32_t *mpBegin, *mpEnd, *mpCapacity;
+    uint32_t mRest[9];
+    void erase(uint32_t* first, uint32_t* last)
+    {
+        DestructWords(CopyWords(last, mpEnd, first), mpEnd);
+        mpEnd -= last - first;
+    }
+    void DoAssign(const uint32_t* first, const uint32_t* last, ForwardTag);   // 0x0042cd50
+    SectionFormat& operator=(const SectionFormat& x)
+    {
+        if (this != &x) {
+            erase(mpBegin, mpEnd);
+            DoAssign(x.mpBegin, x.mpEnd, ForwardTag());
+        }
+        return *this;
+    }
+};
+struct SectionIndices {                     // fixed_vector<cEltArrayRef, 3>
+    cEltArrayRef *mpBegin, *mpEnd, *mpCapacity;
+    uint32_t mRest[15];
+    void erase(cEltArrayRef* first, cEltArrayRef* last);                              // 0x004772a0
+    void DoAssign(const cEltArrayRef* first, const cEltArrayRef* last, ForwardTag);   // 0x0042d020
+    SectionIndices& operator=(const SectionIndices& x)
+    {
+        if (this != &x) {
+            erase(mpBegin, mpEnd);
+            DoAssign(x.mpBegin, x.mpEnd, ForwardTag());
+        }
+        return *this;
+    }
+};
+struct SectionRecord {
+    uint32_t       mData;          // +0x00
+    uint32_t       mNumElts;       // +0x04
+    uint16_t       mEltSize;       // +0x08
+    uint16_t       mEltStride;     // +0x0a
+    SectionRef     mBuffer;        // +0x0c
+    uint32_t       mNumVertices;   // +0x10
+    SectionFormat  mFormat;        // +0x14
+    SectionIndices mEltIndices;    // +0x44
+    __forceinline SectionRecord& operator=(const SectionRecord& x)
+    {
+        mData = x.mData;
+        mNumElts = x.mNumElts;
+        mEltSize = x.mEltSize;
+        mEltStride = x.mEltStride;
+        mBuffer = x.mBuffer;
+        mNumVertices = x.mNumVertices;
+        mFormat = x.mFormat;
+        mEltIndices = x.mEltIndices;
+        return *this;
+    }
+};
+
+// @ 0x0071f410
+SectionRecord* CopySections(const SectionRecord* first, const SectionRecord* last, SectionRecord* dest)
+{
+    for (; first != last; ++dest, ++first)
+        *dest = *first;
+    return dest;
 }
 
 // ===========================================================================
@@ -443,51 +460,81 @@ struct SectionVec {
 };
 
 // ---------------------------------------------------------------------------
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterSec { cMDSection* mpCurrent; InsertIterSec() : mpCurrent(0) {} };
+struct InsertTagSec {};
+// 0x0071f200. Its body is here, as in the original template: cl then knows that it does not keep the address of the result, so the
+// result can share a stack slot with the tag.
+__declspec(noinline) InsertIterSec InsertUninitCopy(const cMDSection* first, const cMDSection* last, cMDSection* dest, InsertTagSec)
+{
+    InsertIterSec cur;
+    cur.mpCurrent = dest;
+    for (; first != last; ++first, ++cur.mpCurrent) {
+        cMDSection* const p = cur.mpCurrent;
+        new (p) cMDSection(*first);
+    }
+    return cur;
+}
+void InsertUninitFillN(cMDSection* dest, unsigned n, const cMDSection* value, InsertTagSec);   // 0x0071f280
+void InsertCopyBackward(cMDSection* first, cMDSection* last, cMDSection* destEnd);   // 0x00719890
+void InsertFill(cMDSection* first, cMDSection* last, const cMDSection* value);   // 0x0071f300
+cMDSection* InsertUninitMove(cMDSection* first, cMDSection* last, cMDSection* dest);   // 0x007192a0
+cMDSection* InsertDestroyMoved(cMDSection* first, cMDSection* last, cMDSection* dest);   // 0x00716380
+static __forceinline cMDSection* UninitCopyTail(cMDSection* first, cMDSection* last, cMDSection* dest)
+{
+    InsertTagSec tag;
+    const InsertIterSec i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(cMDSection* dest, unsigned n, const cMDSection* value)
+{
+    InsertTagSec tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline cMDSection* UninitMoveTail(cMDSection* first, cMDSection* last, cMDSection* dest)
+{
+    cMDSection* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
 // @ 0x0071f590
 // eastl::vector<cMDSection>::DoInsertValues(position, n, value).
 // ---------------------------------------------------------------------------
 void SectionVec::DoInsertValues(cMDSection* position, unsigned n, const cMDSection& value)
 {
-    if ((unsigned)(mpCapacity - mpEnd) < n) {
-        unsigned count = (unsigned)(mpEnd - mpBegin);
-        unsigned cap = count ? 2 * count : 1;
-        unsigned need = count + n;
-        if (need < cap)
-            need = cap;
-        cMDSection* newBuf = need ? (cMDSection*)ALLOC(need * sizeof(cMDSection)) : 0;
-        cMDSection* oldEnd = mpEnd;
-        cMDSection* oldBeg = mpBegin;
-        cMDSection* mid = UninitCopySections(oldBeg, position, newBuf);
-        DestroySectionRange(oldBeg, position, newBuf);
-        FillSectionRange(mid, n, value, mid);
-        cMDSection* afterFill = mid + n;
-        cMDSection* pos = mpEnd;
-        UninitCopySections(pos, oldEnd, afterFill);
-        DestroySectionRange(pos, oldEnd, afterFill);
-        if (oldBeg && ((int*)oldBeg)[-1] != 0)
-            operator delete[](oldBeg);
-        mpEnd = afterFill;
-        mpBegin = newBuf;
-        mpCapacity = newBuf + need;
-    } else if (n != 0) {
-        cMDSection temp(value);
-        cMDSection* end = mpEnd;
-        unsigned old = (unsigned)(mpEnd - position);
-        if (n < old) {
-            cMDSection* cut = end - n;
-            MoveSectionRange(&temp, cut, end, end, 0);
-            cMDSection* oldPos = position;
-            mpEnd += n;
-            CopyBackwardSections(position, cut, end);
-            AssignSectionRange(oldPos, oldPos + n, 0);
-        } else {
-            FillSectionRange(end, n - old, temp, position);
-            cMDSection* oldPos = position;
-            mpEnd += (n - old);
-            MoveSectionRange(0, position, end, mpEnd, position);
-            mpEnd += old;
-            AssignSectionRange(oldPos, end, 0);
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const cMDSection temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            cMDSection* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
         }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        cMDSection* const pNewData = nNewSize ? (cMDSection*)ALLOC(nNewSize * sizeof(cMDSection)) : 0;
+        cMDSection* pNewEnd = UninitMoveTail(mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, mpEnd, pNewEnd + n);
+        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 

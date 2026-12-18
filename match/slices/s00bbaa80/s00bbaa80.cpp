@@ -630,63 +630,6 @@ uint32_t* StarGridAlloc3(uint32_t pool, uint32_t n)
     return g;
 }
 
-// ===========================================================================
-// @ 0x00bbb600  grid pass: swap a record down its own measure list
-// ===========================================================================
-void StarGridSiftDownEq1(uint32_t* self, int slot, int index, char doCmp)
-{
-    uint32_t* a = (uint32_t*)(self[5] + index * 16);
-    uint32_t* list = (uint32_t*)self[9 + slot];
-    uint32_t* e = list + (int)(short)*(uint16_t*)((char*)a + 8 + slot * 2) * 2;
-    uint32_t* prev = e - 2;
-
-    if (prev < list)
-        return;
-
-    do {
-        uint32_t* cur = e;
-        if (!(*(float*)(cur + 1) < *(float*)(prev + 1)))
-            return;
-
-        uint16_t tag = *(uint16_t*)prev;
-        if (tag != 0xfffeu) {
-            uint32_t* other = (uint32_t*)(self[5] + (int)(short)*(uint16_t*)((char*)prev + 2) * 16);
-            if (tag == 1) {
-                if (doCmp &&
-                    StarGridSlotCmp0(self, slot, (int*)a, (int*)other) &&
-                    self[2] != self[0]) {
-                    int x = (int)a[0];
-                    int y = (int)other[0];
-                    int lo = (x < y) ? x : y;
-                    int hi = (x < y) ? y : x;
-                    int* dst = (int*)(self[3] + self[2] * 8);
-                    dst[0] = lo;
-                    dst[1] = hi;
-                    self[2] = self[2] + 1;
-                }
-                *(uint16_t*)((char*)other + 0xc + slot * 2) =
-                    *(uint16_t*)((char*)other + 0xc + slot * 2) + 1;
-            } else {
-                *(uint16_t*)((char*)other + 8 + slot * 2) =
-                    *(uint16_t*)((char*)other + 8 + slot * 2) + 1;
-            }
-        }
-
-        *(uint16_t*)((char*)a + 8 + slot * 2) =
-            *(uint16_t*)((char*)a + 8 + slot * 2) - 1;
-
-        uint32_t t0 = cur[0], t1 = cur[1];
-        cur[0] = prev[0]; cur[1] = prev[1];
-        prev[0] = t0; prev[1] = t1;
-
-        e -= 2;
-        prev -= 2;
-    } while (prev >= list);
-}
-
-// ===========================================================================
-// @ 0x00bbb710  grid pass: swap a record up its own measure list
-// ===========================================================================
 struct GridEdge_bbb710 {
     uint16_t mTag;
     int16_t mHandle;
@@ -713,6 +656,51 @@ struct Grid_bbb710 {
     GridEdge_bbb710* mpEdges[2];    // +0x24
 };
 
+// ===========================================================================
+// @ 0x00bbb600  grid pass: swap a record down its own measure list
+// ===========================================================================
+void StarGridSiftDownEq1(uint32_t* selfRaw, int slot, int index, char doCmp)
+{
+    Grid_bbb710* self = (Grid_bbb710*)selfRaw;
+    GridEdge_bbb710* begin = self->mpEdges[slot];
+    GridHandle_bbb710* h = &self->mpHandles[index];
+    GridEdge_bbb710* e = begin + h->mMax[slot];
+    GridEdge_bbb710* p = e - 1;
+    for (; p >= begin; --p, --e) {
+        if (!(p->mPos > e->mPos))
+            return;
+        if ((short)p->mTag != -2) {
+            GridHandle_bbb710* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 1) {
+                if (doCmp && StarGridSlotCmp0(self, slot, (int*)h, (int*)other) && self->mnPairs != self->mPairMax) {
+                    int lo, hi;
+                    if (h->mId < other->mId) {
+                        lo = h->mId;
+                        hi = other->mId;
+                    } else {
+                        lo = other->mId;
+                        hi = h->mId;
+                    }
+                    GridPair_bbb710* d = &self->mpPairs[self->mnPairs];
+                    d->mLo = lo;
+                    d->mHi = hi;
+                    ++self->mnPairs;
+                }
+                ++other->mMin[slot];
+            } else {
+                ++other->mMax[slot];
+            }
+        }
+        --h->mMax[slot];
+        GridEdge_bbb710 t = *e;
+        *e = *p;
+        *p = t;
+    }
+}
+
+// ===========================================================================
+// @ 0x00bbb710  grid pass: swap a record up its own measure list
+// ===========================================================================
 void StarGridSiftUpEq0(uint32_t* selfRaw, int slot, int index, char doCmp)
 {
     Grid_bbb710* self = (Grid_bbb710*)selfRaw;

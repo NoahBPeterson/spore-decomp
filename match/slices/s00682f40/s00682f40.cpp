@@ -280,50 +280,55 @@ void VecA::insert(ObjA* pos, const ObjA& x) {
     this->cap = (ObjA*)(buf + cap * 0x60);
 }
 
-// =====================================================================
-// @ 0x00683390  Map2 insert-with-hint (value Obj1700)
-// =====================================================================
-Node2v** Map2::InsertHint(Node2v** out, Node2v* hint, const Keyed1700* pair, char flag) {
-    (void)flag;
-    Node2v* hdr = (Node2v*)&anchor;
-    if (hint == begin || hint == hdr) {
-        if (size == 0 || pair->mKey <= begin->key)
-            goto UNIQUE;
-        {
-            int bIns = (begin == hdr || pair->mKey < begin->key) ? 0 : 1;
-            Node2v* n = CreateNode(pair);
-            RBTreeInsert(n, begin, hdr, bIns);
-            ++size;
-            *out = n;
-            return out;
-        }
-    } else {
-        Node2v* next = (Node2v*)RBTreeIncrement(hint);
-        if (pair->mKey <= hint->key || next->key <= pair->mKey)
-            goto UNIQUE;
-        if (hint->r == 0) {
-            InsertPair(out, hint, (int*)&pair->mKey, 0);
-            return out;
-        }
-        {
-            Node2v* n = CreateNode(pair);
-            RBTreeInsert(n, next, hdr, 0);
-            ++size;
-            *out = n;
-            return out;
-        }
-    }
-UNIQUE:
+// eastl::map<int, Obj1700>: the insert with a position hint.
+struct HintNode { HintNode *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+struct HintPair { int first; };                       // followed by the Obj1700 value
+struct HintValueNode : HintNode { HintPair mValue; };
+struct HintTag {};
+struct HintIter {
+    HintNode* mpNode;
+    explicit HintIter(HintNode* p) : mpNode(p) {}
+    HintIter(const HintIter& x) : mpNode(x.mpNode) {}
+    HintIter& operator++() { mpNode = (HintNode*)RBTreeIncrement(mpNode); return *this; }
+};
+struct HintResult { HintIter first; bool second; };
+struct HintMap {
+    uint32_t mCompare; HintNode mAnchor; uint32_t mnSize;
+    HintNode* DoCreateNode(const HintPair& value);                                         // 0x006826c0
+    HintIter DoInsertNode(HintNode* pParent, const HintPair& value, bool bForceToLeft);    // 0x006828a0
+    HintResult DoInsertUnique(const HintPair& value, HintTag);                             // 0x00682900
+    HintIter DoInsertValue(HintIter position, const HintPair& value, HintTag);             // 0x00683390
+    __forceinline HintIter InsertHere(HintNode* pParent, const HintPair& value, bool bForceToLeft)
     {
-        void* outPair[2];
-        outPair[0] = 0;
-        // The 3rd argument is a dead int scratch that the original keeps in the key's argument home:
-        // only its low byte is zeroed, so the value is `key & ~0xff`. The callee ignores it; it is
-        // passed because the callee pops three argument dwords (`ret 0xc`).
-        uint32_t dead = (uint32_t)(uintptr_t)pair & 0xFFFFFF00u;
-        InsertUnique(outPair, &pair->mKey, (int)dead);
-        *out = (Node2v*)outPair[0];
-        return out;
+        int side;
+        if (bForceToLeft || pParent == &mAnchor || value.first < ((HintValueNode*)pParent)->mValue.first)
+            side = 0;
+        else
+            side = 1;
+        HintNode* const pNodeNew = DoCreateNode(value);
+        RBTreeInsert(pNodeNew, pParent, &mAnchor, side);
+        ++mnSize;
+        return HintIter(pNodeNew);
+    }
+};
+// @ 0x00683390
+HintIter HintMap::DoInsertValue(HintIter position, const HintPair& value, HintTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        HintIter itNext(position);
+        ++itNext;
+        if (((HintValueNode*)position.mpNode)->mValue.first < value.first && value.first < ((HintValueNode*)itNext.mpNode)->mValue.first) {
+            if (position.mpNode->mpNodeRight)
+                return InsertHere(itNext.mpNode, value, true);
+            return DoInsertNode(position.mpNode, value, false);
+        }
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    } else {
+        if (mnSize && ((HintValueNode*)mAnchor.mpNodeRight)->mValue.first < value.first)
+            return InsertHere(mAnchor.mpNodeRight, value, false);
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
     }
 }
 

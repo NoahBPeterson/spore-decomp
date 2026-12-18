@@ -6,7 +6,6 @@
 # source ships in the available drops, so these are hand reconstructions from the image (Manager
 # field layout plus the observable hashtable / AutoRefVec algorithms).  difftest verdicts from
 # tools/difftest/equiv.py (DEFAULT inputs).
-008e1070  349  reconstruction (AutoRefVec::insert grow path); flags as above; difftest UNSUPPORTED (0/400 valid inputs: the vector allocator call faults under the harness)
 008e1700  n/a  reconstruction (Manager::Shutdown); flags as above; difftest FAIL (5/6 valid inputs mismatched; first: eax) -- not proven equivalent
 008e1930  n/a  reconstruction (Manager::Fn8e1930, type-id map rebuild); flags as above; difftest WEAK (155 valid inputs, 19.0% coverage) -- equivalent on the covered paths
 008e1a50  n/a  reconstruction (Manager::RegisterFactory); flags as above; difftest FAIL (5/5 valid inputs mismatched; first: eax) -- not proven equivalent

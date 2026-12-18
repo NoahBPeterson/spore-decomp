@@ -1,73 +1,86 @@
-// @ 0x00a72db0
-// eastl::vector<AutoRefCount<T>>::insert(position, n, value) for 4-byte intrusive smart pointers.
-typedef unsigned int u32;
-typedef unsigned char u8;
-
-extern "C" char g_13ebb38[];
-extern "C" char g_13f2150[];
-void  __cdecl FUN_00b2ac90(void* pDest, u32 n, const void* pValue, void* pHint);
-void  __cdecl FUN_00b2ac90(void* pDest, u32 n, const void* pValue);              // 0x00b2ac90
-void* __cdecl FUN_00829110(void* pOut, void* pFirst, void* pLast, void* pDest, void* pHint);  // 0x00829110
-void  __cdecl FUN_00ac97a0(void* pFirst, void* pLast, void* pDestEnd);                        // 0x00ac97a0
-void  __cdecl FUN_00ea0350(void* pFirst, void* pLast, const void* pValue);                    // 0x00ea0350
-void* __cdecl FUN_00f473a0(u32 nSize, void* pName, int a, int b, void* pFile, int nLine);      // 0x00f473a0
-void  __cdecl FUN_00f47380(void* pMem);                                                        // 0x00f47380
-void* __cdecl FUN_011e0744(void* pDst, const void* pSrc, u32 nBytes);                         // 0x011e0744
-
-struct RefObj { virtual void AddRef(); virtual void Release(); };
-
-struct RefVec {
-    RefObj** mpBegin;
-    RefObj** mpEnd;
-    RefObj** mpCapacity;
-    void insert(RefObj** pPos, u32 n, RefObj* const* pValue);
+// eastl::vector of counted pointers: insert(position, n, value). Growing moves the elements as raw bytes.
+struct ICountedObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct CountedRef {
+    ICountedObject* mpObject;
+    CountedRef(const CountedRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CountedRef() { if (mpObject) mpObject->Release(); }
+};
+struct CountedIter { CountedRef* mpCurrent; CountedIter() : mpCurrent(0) {} };
+struct CountedTag {};
+CountedIter __cdecl CountedUninitCopy(const CountedRef* first, const CountedRef* last, CountedRef* dest, CountedTag);   // 0x00829110
+void __cdecl CountedCopyBackward(CountedRef* first, CountedRef* last, CountedRef* destEnd);   // 0x00ac97a0
+void __cdecl CountedFill(CountedRef* first, CountedRef* last, const CountedRef* value);   // 0x00ea0350
+void __cdecl CountedFillN(CountedRef* dest, unsigned n, const CountedRef* value, CountedTag);   // 0x00b2ac90
+void* __cdecl CountedAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl CountedDeallocate(void* p);   // 0x00f47380
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline CountedRef* CountedCopyTail(CountedRef* first, CountedRef* last, CountedRef* dest)
+{
+    CountedTag tag;
+    const CountedIter i(CountedUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void CountedFillTail(CountedRef* dest, unsigned n, const CountedRef* value)
+{
+    CountedTag tag;
+    CountedFillN(dest, n, value, tag);
+}
+static __forceinline CountedRef* CountedRelocate(CountedRef* first, CountedRef* last, CountedRef* dest)
+{
+    return (CountedRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct CountedVector {
+    CountedRef *mpBegin, *mpEnd, *mpCapacity;
+    static CountedRef* DoAllocate(unsigned n)
+    {
+        return n ? (CountedRef*)CountedAllocate(n * sizeof(CountedRef), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(CountedRef* p) { if (p && ((int*)p)[-1] != 0) CountedDeallocate(p); }
+    __forceinline void Insert(CountedRef* position, unsigned n, const CountedRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const CountedRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                CountedRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    CountedCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    CountedCopyBackward(position, pEnd - n, pEnd);
+                    CountedFill(position, position + n, &temp);
+                } else {
+                    CountedFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    CountedCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    CountedFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            CountedRef* const pNewData = DoAllocate(nNewSize);
+            CountedRef* pNewEnd = CountedRelocate(mpBegin, position, pNewData);
+            CountedFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = CountedRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct CountedPointerVector : CountedVector {
+    void InsertValues(CountedRef* position, unsigned n, const CountedRef& value);
 };
 
-void RefVec::insert(RefObj** pPos, u32 n, RefObj* const* pValue)
+// @ 0x00a72db0
+void CountedPointerVector::InsertValues(CountedRef* position, unsigned n, const CountedRef& value)
 {
-    if (n <= (u32)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            RefObj* pVal = *pValue;
-            if (pVal)
-                pVal->AddRef();
-            u32 nTail = (u32)(mpEnd - pPos);
-            RefObj** pOldEnd = mpEnd;
-            if (n < nTail) {
-                u32 nBytes = n * 4;
-                RefObj** pShift = (RefObj**)((u8*)pOldEnd - nBytes);
-                FUN_00829110(&pPos, pShift, pOldEnd, pOldEnd, pPos);
-                mpEnd = (RefObj**)((u8*)mpEnd + nBytes);
-                FUN_00ac97a0(pPos, pShift, pOldEnd);
-                FUN_00ea0350(pPos, (u8*)pPos + nBytes, &pVal);
-            } else {
-                u32 nExtra = n - nTail;
-                void* pSlot;
-                FUN_00b2ac90(pOldEnd, nExtra, &pVal);
-                mpEnd += nExtra;
-                FUN_00829110(&pSlot, pPos, pOldEnd, mpEnd, pPos);
-                mpEnd += nTail;
-                FUN_00ea0350(pPos, pOldEnd, &pVal);
-            }
-            if (pVal)
-                pVal->Release();
-        }
-    } else {
-        u32 nOld = (u32)(mpEnd - mpBegin);
-        u32 nNewCap = nOld > 0 ? nOld * 2 : 1;
-        if (nNewCap <= nOld + n)
-            nNewCap = nOld + n;
-        RefObj** pNew = 0;
-        if (nNewCap)
-            pNew = (RefObj**)FUN_00f473a0(nNewCap * 4, g_13f2150, 0, 0, g_13ebb38, 0xd1);
-        u32 nPrefix = (u32)((u8*)pPos - (u8*)mpBegin);
-        RefObj** pMid = (RefObj**)FUN_011e0744(pNew, mpBegin, nPrefix) + ((int)nPrefix >> 2);
-        FUN_00b2ac90(pMid, n, pValue, pPos);
-        u32 nSuffix = (u32)((u8*)mpEnd - (u8*)pPos);
-        RefObj** pNewEnd = (RefObj**)FUN_011e0744(pMid + n, pPos, nSuffix) + ((int)nSuffix >> 2);
-        if (mpBegin && ((u32*)mpBegin)[-1] != 0)
-            FUN_00f47380(mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCapacity = pNew + nNewCap;
-    }
+    Insert(position, n, value);
 }

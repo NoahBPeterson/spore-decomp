@@ -455,54 +455,83 @@ void S::FUN_00b2bf90(void* out, void* key, void* b)
 // ===========================================================================
 // 0x00b2bfe0 — vector<0x24-byte>::insert(pos, n, val)
 // ===========================================================================
+// eastl::vector of counted pointers: insert(position, n, value). Growing moves the elements as raw bytes.
+struct IPoolObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct PoolRef {
+    IPoolObject* mpObject;
+    PoolRef(const PoolRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~PoolRef() { if (mpObject) mpObject->Release(); }
+};
+struct PoolIter { PoolRef* mpCurrent; PoolIter() : mpCurrent(0) {} };
+struct PoolTag {};
+PoolIter __cdecl PoolUninitCopy(const PoolRef* first, const PoolRef* last, PoolRef* dest, PoolTag);   // 0x00829110
+void __cdecl PoolCopyBackward(PoolRef* first, PoolRef* last, PoolRef* destEnd);   // 0x00ac97a0
+void __cdecl PoolFill(PoolRef* first, PoolRef* last, const PoolRef* value);   // 0x00ea0350
+void __cdecl PoolFillN(PoolRef* dest, unsigned n, const PoolRef* value, PoolTag);   // 0x00b2ac90
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline PoolRef* PoolCopyTail(PoolRef* first, PoolRef* last, PoolRef* dest)
+{
+    PoolTag tag;
+    const PoolIter i(PoolUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void PoolFillTail(PoolRef* dest, unsigned n, const PoolRef* value)
+{
+    PoolTag tag;
+    PoolFillN(dest, n, value, tag);
+}
+static __forceinline PoolRef* PoolRelocate(PoolRef* first, PoolRef* last, PoolRef* dest)
+{
+    return (PoolRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct PoolVector {
+    PoolRef *mpBegin, *mpEnd, *mpCapacity;
+    // This vector's allocator never returns memory.
+    static PoolRef* DoAllocate(unsigned) { return 0; }
+    static void DoFree(PoolRef*) {}
+    __forceinline void Insert(PoolRef* position, unsigned n, const PoolRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const PoolRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                PoolRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    PoolCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    PoolCopyBackward(position, pEnd - n, pEnd);
+                    PoolFill(position, position + n, &temp);
+                } else {
+                    PoolFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    PoolCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    PoolFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            PoolRef* const pNewData = DoAllocate(nNewSize);
+            PoolRef* pNewEnd = PoolRelocate(mpBegin, position, pNewData);
+            PoolFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = PoolRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
 // @ 0x00b2bfe0
 void S::FUN_00b2bfe0(void* pos, unsigned n, void* val)
 {
-  char* self = (char*)this;
-  char* begin = *(char**)self;
-  char* end = *(char**)(self + 4);
-  unsigned have = (unsigned)((end - begin) >> 2) / 9;
-  if (n <= have)
-    goto insert_into_capacity;
-  {
-    unsigned total = (unsigned)((end - begin) >> 2) / 9;
-    unsigned cap = total * 2;
-    if (total == 0) cap = 1;
-    unsigned need = total + n;
-    if (cap <= need) cap = need;
-    size_t off = (char*)pos - begin;
-    char* ne = (char*)EastlNewArray(0, (int)(size_t)begin, (int)off);
-    ne = ne + (off & ~3u);
-    FUN_00b2ac90(ne, n, val);
-    char* tail = *(char**)(self + 4);
-    FUN_00b2ac90(ne + n * 4, (unsigned)(tail - (char*)pos) >> 2, pos);
-    *(void**)self = 0;
-    *(char**)(self + 4) = ne + n * 4 + ((unsigned)(tail - (char*)pos) >> 2) * 4;
-    *(char**)(self + 8) = ne + cap * 4;
-    return;
-  }
-insert_into_capacity:
-  if (n == 0)
-    return;
-  Obj* v = *(Obj**)val;
-  if (v) v->addref();
-  char* me = *(char**)(self + 4);
-  unsigned tail = (unsigned)((me - (char*)pos) >> 2) / 9;
-  if (n < tail) {
-    char* split = me - n * 0x24;
-    FUN_00829110(&n, split, me, me);
-    *(char**)(self + 4) = *(char**)(self + 4) + n * 0x24;
-    FUN_00ac97a0(pos, split, me);
-    FUN_00ea0350(pos, (char*)pos + n * 0x24, &v);
-  } else {
-    FUN_00b2ac90(me, n - tail, &v);
-    *(char**)(self + 4) = *(char**)(self + 4) + (n - tail) * 0x24;
-    char* ne = *(char**)(self + 4);
-    FUN_00829110(&pos, pos, me, ne);
-    *(char**)(self + 4) = *(char**)(self + 4) + tail * 0x24;
-    FUN_00ea0350(pos, me, &v);
-  }
-  if (v) v->release();
+    ((PoolVector*)this)->Insert((PoolRef*)pos, n, *(const PoolRef*)val);
 }
 
 // ===========================================================================

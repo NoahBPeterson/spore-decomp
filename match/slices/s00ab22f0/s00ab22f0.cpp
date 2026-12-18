@@ -26,16 +26,140 @@ static inline int vcallR(T* p) {
 
 // ---------------------------------------------------------------- externals
 struct IRes;
-// Ribbon effect base (the object 8 bytes below the effect's own `this`); the setup function at 0x00ab22f0
-// is a thiscall member that pops one argument.
-struct RibbonBase { void FUN_00ab22f0(IRes* ctx); };   // 0x00ab22f0
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Vector2 {
+    float x, y;
+    Vector2(const Vector2& o) : x(o.x), y(o.y) {}
+};
+struct BoundingBox {
+    Vector3 lower;
+    Vector3 upper;
+};
+struct Transform {                                         // size 0x38
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3 mOffset;
+    float mfScale;
+    float mRotation[9];
+    void InverseTransformPoint(Vector3& v) const;          // 0x007cda70
+};
+// eastl::vector<T, sp_vector_allocator>: begin/end/capacity plus a two-word allocator.
+struct FloatVector {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    uint32_t mAllocator[2];
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+};
+struct cEffectEntry;
+struct EffectListVector {
+    cEffectEntry* mpBegin;
+    cEffectEntry* mpEnd;
+    cEffectEntry* mpCapacity;
+    uint32_t mAllocator[2];
+};
+struct cSurfaceRec;
+struct SurfaceRecVector {
+    cSurfaceRec* mpBegin;
+    cSurfaceRec* mpEnd;
+    cSurfaceRec* mpCapacity;
+    uint32_t mAllocator[2];
+    cSurfaceRec* erase(cSurfaceRec* first, cSurfaceRec* last);   // 0x00a8d020
+};
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);    // 0x011e0744
+struct ByteVector {                                        // the effect's surface state buffer
+    unsigned char* mpBegin;
+    unsigned char* mpEnd;
+    unsigned char* mpCapacity;
+    uint32_t mAllocator[2];
+    void DoInsertValues(unsigned char* pos, uint n, const bool* value);   // 0x004c10e0
+    unsigned char* erase(unsigned char* first, unsigned char* last)
+    {
+        memcpy(first, last, (uint)(mpEnd - last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void resize(uint count)
+    {
+        if (count > (uint)(mpEnd - mpBegin)) {
+            bool value = false;
+            DoInsertValues(mpEnd, count - (uint)(mpEnd - mpBegin), &value);
+        } else {
+            erase(mpBegin + count, mpEnd);
+        }
+    }
+};
+// Low/high halves of a 64-bit map resource id (all-ones means "not bound").
+struct MapID {
+    uint32_t mIdA;
+    uint32_t mIdB;
+};
+struct cRibbonDescription {
+    uint32_t pad00[2];
+    uint32_t mFlags;                                       // +0x008
+    uint32_t pad0c[16];
+    BoundingBox mEmitVolume;                               // +0x04c
+    uint32_t pad64[6];
+    float mRateCurveTime;                                  // +0x07c
+    uint32_t pad80[2];
+    FloatVector mSizeCurve;                                // +0x088
+    uint8_t pad9c[0x135 - 0x9c];
+    uint8_t mFrameStart;                                   // +0x135
+    uint8_t pad136[0x1ac - 0x136];
+    EffectListVector mEffectList;                          // +0x1ac
+    uint32_t pad1c0[7];
+    Vector2 mAltitudeRange;                                // +0x1dc
+    uint32_t pad1e4;
+    MapID mForceMapID;                                     // +0x1e8
+    MapID mEmitRateMapID;                                  // +0x1f0
+    MapID mEmitColorMapID;                                 // +0x1f8
+    uint32_t pad200[13];
+    Vector3 mDirection;                                    // +0x234
+
+    bool Flag(int bit) const { return (mFlags >> bit) & 1; }
+};
+
+// Ribbon effect base (the object 8 bytes below the effect's own `this`); same layout as cParticleEffect
+// (s00f61b40) up to a shift of 8 bytes.
+struct RibbonBase {
+    uint32_t pad00[9];
+    cRibbonDescription* mpDesc;                            // +0x024
+    uint32_t pad28[12];
+    double mdInvRateCurveTime;                             // +0x058
+    uint32_t pad60[11];
+    Vector3 mDirection;                                    // +0x08c
+    float mfDirectionW;                                    // +0x098
+    uint32_t pad9c[7];
+    float mfMaxParticleSize;                               // +0x0b8
+    uint32_t padbc[17];
+    Transform mWorldTransform;                             // +0x100
+    uint32_t pad138[19];
+    int mFrameStart;                                       // +0x184
+    Vector2 mParamAltitudeRange;                           // +0x188
+    uint32_t pad190[8];
+    IRes* mpForceMap;                                      // +0x1b0
+    IRes* mpEmitRateMap;                                   // +0x1b4
+    IRes* mpEmitColorMap;                                  // +0x1b8
+    bool mbForceMapInWorldSpace;                           // +0x1bc
+    bool mbEmitMapInWorldSpace;                            // +0x1bd
+    bool mbEmitColorMapInWorldSpace;                       // +0x1be
+    BoundingBox mEmissionVolume;                           // +0x1c0
+    uint32_t pad1d8[3];
+    SurfaceRecVector mSurfaceRecs;                         // +0x1e4
+    bool mbAttached;                                       // +0x1f8
+    ByteVector mSurfaceStateData;                          // +0x1fc
+    bool mbHaveSurfacePin;                                 // +0x210
+
+    void FUN_00ab22f0(IRes* ctx);                          // 0x00ab22f0
+};
 void  operator_delete_arr(void* p);          // 0x00f47380  ??3@YAXPAX@Z
 
 extern "C" {
 extern float DAT_01565620;   // 0x01565620
-extern float DAT_01679474;   // 0x01679474
-extern float DAT_01679478;   // 0x01679478
-extern float DAT_0167947c;   // 0x0167947c
 }
 
 // The object notified at +0x14 is a plain interface whose vtable carries the
@@ -338,7 +462,7 @@ struct IRes {
     virtual void Release();
     virtual void Init();
     virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
-    virtual int  Query();
+    virtual bool Query();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
@@ -346,27 +470,36 @@ struct IRes {
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
     virtual void v80(); virtual void v84(); virtual void v88();
-    virtual void* Lookup(uint32_t a, uint32_t b);   // 0x8c
+    virtual IRes* Lookup(uint32_t a, uint32_t b);   // 0x8c
 };
 
-static inline void swapres(IRes*& field, IRes* got)
+// Assigns a map reference, AddRef'ing the new object before the old one is released. An unbound id leaves it alone.
+struct MapKey {
+    uint32_t a, b;
+    MapKey(uint32_t ia, uint32_t ib) : a(ia), b(ib) {}
+    bool IsNull() const { return (a & b) == 0xffffffff; }
+};
+static void AssignMapRef(IRes*& slot, IRes* mgr, uint32_t idA, uint32_t idB)
 {
-    IRes* old = field;
-    if (got != old) {
-        if (got != 0) got->AddRef();
-        field = got;
-        if (old != 0) old->Release();
-    }
+    MapKey k(idA, idB);
+    if (k.IsNull())
+        return;
+    IRes* p = mgr->Lookup(k.a, k.b);
+    IRes* old = slot;
+    if (p == old)
+        return;
+    if (p)
+        p->AddRef();
+    slot = p;
+    if (old)
+        old->Release();
 }
+static inline void CopyBoxUL(BoundingBox& dst, const BoundingBox& src) { dst.upper = src.upper; dst.lower = src.lower; }
 
-struct cAnimXformA { void Apply(float* v); };           // 0x007cda70
-struct EffectVector { void* erase(void* first, void* last); };   // 0x00a8d020
-struct EffectFlagVector { void DoInsertValues(void* pos, int n, void* val); };   // 0x004c10e0
-extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);    // 0x011e0744
-void  FUN_00a7fc10(void* ctx, void* a, void* b, float* c, float* d, void* e); // 0x00a7fc10
-void  ScaleCurve3(void* dst, const void* src);           // 0x007ed1b0 (EA::Swarm::ScaleCurve)
-void  SimpleVectorFloat_PushBack(void* dst, const float* v);  // 0x00455660
-void  FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0
+// Builds one surface record per description entry, accumulating the state byte count.
+void BuildSurfaceRecs(IRes* mgr, EffectListVector* list, SurfaceRecVector* recs,
+                      int* count, int* total, bool* haveSurfacePin);   // 0x00a7fc10
+extern const Vector3 kRibbonZero;                          // 0x01679474
 
 extern "C" {
 extern float DAT_01470f1c;   // 0x01470f1c
@@ -379,115 +512,64 @@ extern float DAT_016795c4;   // 0x016795c4
 }
 
 // @ 0x00ab22f0
-void RibbonBase::FUN_00ab22f0(IRes* ctx)
+void RibbonBase::FUN_00ab22f0(IRes* mgr)
 {
-    char* s = (char*)this;
-    float* fsrc;
-    float  loc8;
-    int    n, i;
+    float local = 1e-6f;
+    const float* pf = &mpDesc->mRateCurveTime;
+    if (!(mpDesc->mRateCurveTime > local))
+        pf = &local;
+    mdInvRateCurveTime = 1.0 / *pf;
 
-    {
-        float* pf = (float*)(*(int*)(s + 0x24) + 0x7c);
-        loc8 = 1e-06f;
-        fsrc = pf;
-        if (*pf <= 1e-06f) fsrc = &loc8;
-        *(double*)(s + 0x58) = (double)(1.0f / *fsrc);
-    }
-    *(int*)(s + 0x188) = *(int*)(*(int*)(s + 0x24) + 0x1dc);
-    *(int*)(s + 0x18c) = *(int*)(*(int*)(s + 0x24) + 0x1e0);
-    *(uint*)(s + 0x184) = *(uint8_t*)(*(int*)(s + 0x24) + 0x135);
-    if ((*(uint8_t*)(*(int*)(s + 0x24) + 0xb) & 1) == 0) {
-        *(float*)(s + 0x8c) = DAT_01679474;
-        *(float*)(s + 0x90) = DAT_01679478;
-        *(float*)(s + 0x94) = DAT_0167947c;
-        *(float*)(s + 0x98) = 0.0f;
+    mParamAltitudeRange = mpDesc->mAltitudeRange;
+    mFrameStart = mpDesc->mFrameStart;
+
+    if (mpDesc->Flag(24)) {
+        mDirection = mpDesc->mDirection;
+        mWorldTransform.InverseTransformPoint(mDirection);
+        mfDirectionW = 1.0f;
     } else {
-        *(int*)(s + 0x8c) = *(int*)(*(int*)(s + 0x24) + 0x234);
-        *(int*)(s + 0x90) = *(int*)(*(int*)(s + 0x24) + 0x238);
-        *(int*)(s + 0x94) = *(int*)(*(int*)(s + 0x24) + 0x23c);
-        ((cAnimXformA*)(s + 0x100))->Apply((float*)(s + 0x8c));
-        *(float*)(s + 0x98) = 1.0f;
+        mDirection = kRibbonZero;
+        mfDirectionW = 0.0f;
     }
 
-    {
-        int   cc = *(int*)(s + 0x24);
-        int*  vec = (int*)(cc + 0x4c);
-        *(int*)(s + 0x1cc) = *(int*)(cc + 0x58);
-        *(int*)(s + 0x1d0) = vec[4];
-        *(int*)(s + 0x1d4) = vec[5];
-        *(int*)(s + 0x1c0) = vec[0];
-        *(int*)(s + 0x1c4) = vec[1];
-        *(int*)(s + 0x1c8) = vec[2];
-        {
-            int* pv = (int*)(cc + 0x88);
-            int  cnt = (pv[1] - pv[0]) >> 2;
-            float best = *(float*)pv[0];
-            for (i = 1; (uint)i < (uint)cnt; ++i) {
-                float v = ((float*)pv[0])[i];
-                if (v > best) best = v;
-            }
-            *(float*)(s + 0xb8) = best;
-        }
+    CopyBoxUL(mEmissionVolume, mpDesc->mEmitVolume);
+
+    mfMaxParticleSize = mpDesc->mSizeCurve.mpBegin[0];
+    for (uint32_t i = 1; i < mpDesc->mSizeCurve.size(); ++i) {
+        float v = mpDesc->mSizeCurve.mpBegin[i];
+        if (v > mfMaxParticleSize)
+            mfMaxParticleSize = v;
     }
 
-    {
-        char* cc = (char*)(*(int*)(s + 0x24));
-        uint32_t f1 = *(uint32_t*)(cc + 0x1e8);
-        uint32_t f2 = *(uint32_t*)(cc + 0x1ec);
-        if ((f1 & f2) != 0xffffffffu) {
-            IRes* got = (IRes*)ctx->Lookup(f1, f2);
-            swapres(*(IRes**)(s + 0x1b0), got);
-        }
-        f1 = *(uint32_t*)(cc + 0x1f0);
-        f2 = *(uint32_t*)(cc + 0x1f4);
-        if ((f1 & f2) != 0xffffffffu) {
-            IRes* got = (IRes*)ctx->Lookup(f1, f2);
-            swapres(*(IRes**)(s + 0x1b4), got);
-        }
-        f1 = *(uint32_t*)(cc + 0x1f8);
-        f2 = *(uint32_t*)(cc + 0x1fc);
-        if ((f1 & f2) != 0xffffffffu) {
-            IRes* got = (IRes*)ctx->Lookup(f1, f2);
-            swapres(*(IRes**)(s + 0x1b8), got);
-        }
-        {
-            IRes* r;
-            r = *(IRes**)(s + 0x1b0);
-            if (r != 0) { r->Init(); *(uint8_t*)(s + 0x1bc) = (uint8_t)r->Query(); }
-            r = *(IRes**)(s + 0x1b4);
-            if (r != 0) { r->Init(); *(uint8_t*)(s + 0x1bd) = (uint8_t)r->Query(); }
-            r = *(IRes**)(s + 0x1b8);
-            if (r != 0) { r->Init(); *(uint8_t*)(s + 0x1be) = (uint8_t)r->Query(); }
-        }
-        ((EffectVector*)(s + 0x1e4))->erase(*(void**)(s + 0x1e4), *(void**)(s + 0x1e8));
+    AssignMapRef(mpForceMap, mgr, mpDesc->mForceMapID.mIdA, mpDesc->mForceMapID.mIdB);
+    AssignMapRef(mpEmitRateMap, mgr, mpDesc->mEmitRateMapID.mIdA, mpDesc->mEmitRateMapID.mIdB);
+    AssignMapRef(mpEmitColorMap, mgr, mpDesc->mEmitColorMapID.mIdA, mpDesc->mEmitColorMapID.mIdB);
 
-        {
-            char* c2 = (char*)(*(int*)(s + 0x24));
-            int l8[2];
-            if (*(int*)(c2 + 0x1ac) != *(int*)(c2 + 0x1b0)) {
-                l8[0] = 0; l8[1] = 0;
-                FUN_00a7fc10(ctx, c2 + 0x1ac, s + 0x1e4, (float*)l8, (float*)(l8 + 1), s + 0x210);
-                *(uint8_t*)(s + 0x1f8) = 0;
-                char* pend = *(char**)(s + 0x200);
-                char* base = *(char**)(s + 0x1fc);
-                if ((uint)(pend - base) < (uint)l8[0]) {
-                    uint32_t val = 0;
-                    ((EffectFlagVector*)(s + 0x1fc))->DoInsertValues(pend, (int)(base - pend) + l8[0], &val);
-                    return;
-                }
-                char* ins = base + l8[0];
-                memcpy(ins, pend, pend - pend);
-                *(int*)(s + 0x200) += (int)(ins - pend);
-                return;
-            }
-            {
-                char* pend = *(char**)(s + 0x200);
-                char* base = *(char**)(s + 0x1fc);
-                memcpy(base, pend, pend - pend);
-                *(int*)(s + 0x200) += (int)(base - pend);
-                *(uint8_t*)(s + 0x210) = 0;
-            }
-        }
+    if (mpForceMap) {
+        mpForceMap->Init();
+        mbForceMapInWorldSpace = mpForceMap->Query();
+    }
+    if (mpEmitRateMap) {
+        mpEmitRateMap->Init();
+        mbEmitMapInWorldSpace = mpEmitRateMap->Query();
+    }
+    if (mpEmitColorMap) {
+        mpEmitColorMap->Init();
+        mbEmitColorMapInWorldSpace = mpEmitColorMap->Query();
+    }
+
+    mSurfaceRecs.erase(mSurfaceRecs.mpBegin, mSurfaceRecs.mpEnd);
+
+    EffectListVector* effects = &mpDesc->mEffectList;
+    if (effects->mpBegin != effects->mpEnd) {
+        int count = 0;
+        int total = 0;
+        BuildSurfaceRecs(mgr, effects, &mSurfaceRecs, &count, &total, &mbHaveSurfacePin);
+        mbAttached = false;
+        mSurfaceStateData.resize(count);
+    } else {
+        mSurfaceStateData.resize(0);
+        mbHaveSurfacePin = false;
     }
 }
 

@@ -615,49 +615,72 @@ struct CWorldContainer {
     void* Insert(void** out, CWorldNode* pos, CWorldKey* key, unsigned int reserved);
 };
 
-// @ 0x00de6900 -- FUN_00de6900 (__thiscall: this in ecx, four stack arguments)
-// Inserts a key relative to a hint position, mirroring eastl::rbtree's hinted
-// insert: an end/hint position takes the fast path against the current root,
-// otherwise the position and its successor bracket the key and the node is
-// linked through RBTreeInsert.  The last declared argument is not referenced by
-// the original but is still popped by the callee (ret 0x10).
-void* CWorldContainer::Insert(void** out, CWorldNode* pos, CWorldKey* key, unsigned int) {
-    if (pos == (CWorldNode*)tree.mpLeft || pos == (CWorldNode*)&tree.mpLeft) {
-        if (tree.mCount != 0) {
-            CWorldNode* root = (CWorldNode*)tree.mpLeft;
-            if (WorldKeyLess(root, key)) {
-                InsertAfter(out, root, key, 0);
-                return out;
-            }
-        }
-        void* iter[2];
-        union { unsigned int mDword; unsigned char mByte; } flag;
-        flag.mByte = 0;
-        InsertUnique(iter, key, flag.mDword);
-        *out = iter[0];
-        return out;
-    }
-
-    CWorldNode* next = (CWorldNode*)RBTreeIncrement(pos);
-    if (WorldKeyLess(pos, key) && WorldKeyLess(key, next)) {
-        if (pos->mpParent != 0) {
-            void* node = NewNode(key);
-            RBTreeInsert(node, next, &tree.mpLeft, 0);
-            tree.mCount++;
-            *out = node;
-            return out;
-        }
-        InsertAfter(out, pos, key, 0);
-        return out;
-    }
-
-    void* iter[2];
-    union { unsigned int mDword; unsigned char mByte; } flag;
-    flag.mByte = 0;
-    InsertUnique(iter, key, flag.mDword);
-    *out = iter[0];
-    return out;
+namespace hint_00de6900 {
+// eastl::rbtree::DoInsertValue(position, value, true_type): the insert with a position hint.
+struct HintNode { HintNode *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+struct HintKey { unsigned a, b, c; };
+static inline bool HintLess(const HintKey& x, const HintKey& y)
+{
+    if (x.a != y.a)
+        return x.a < y.a;
+    if (x.c != y.c)
+        return x.c < y.c;
+    return x.b < y.b;
 }
+struct HintValue { HintKey first; };                  // the mapped value follows
+struct HintValueNode : HintNode { HintValue mValue; };
+struct HintTag {};
+HintNode* __cdecl TreeIncrement(const HintNode* pNode);                                            // 0x00921580
+void __cdecl TreeInsert(HintNode* pNode, HintNode* pParent, HintNode* pAnchor, int nSide);         // 0x009216a0
+inline const HintKey& KeyOf(const HintNode* pNode) { return ((const HintValueNode*)pNode)->mValue.first; }
+struct HintIter {
+    HintNode* mpNode;
+    explicit HintIter(HintNode* p) : mpNode(p) {}
+    HintIter(const HintIter& x) : mpNode(x.mpNode) {}
+    HintIter& operator++() { mpNode = TreeIncrement(mpNode); return *this; }
+};
+struct HintResult { HintIter first; bool second; };
+struct HintTree {
+    unsigned mCompare; HintNode mAnchor; unsigned mnSize;
+    HintNode* DoCreateNode(const HintValue& value);                                         // 0x00de4e20
+    HintIter DoInsertNode(HintNode* pParent, const HintValue& value, bool bForceToLeft);    // 0x00de5740
+    HintResult DoInsertUnique(const HintValue& value, HintTag);                             // 0x00de5f60
+    HintIter DoInsertValue(HintIter position, const HintValue& value, HintTag);             // 0x00de6900
+    __forceinline HintIter InsertHere(HintNode* pParent, const HintValue& value, bool bForceToLeft)
+    {
+        int nSide;
+        if (bForceToLeft || pParent == &mAnchor || HintLess(value.first, KeyOf(pParent)))
+            nSide = 0;
+        else
+            nSide = 1;
+        HintNode* const pNodeNew = DoCreateNode(value);
+        TreeInsert(pNodeNew, pParent, &mAnchor, nSide);
+        ++mnSize;
+        return HintIter(pNodeNew);
+    }
+};
+// @ 0x00de6900
+HintIter HintTree::DoInsertValue(HintIter position, const HintValue& value, HintTag)
+{
+    HintNode* const pAnchorRight = mAnchor.mpNodeRight;
+    if (position.mpNode != pAnchorRight && position.mpNode != &mAnchor) {
+        HintIter itNext(position);
+        ++itNext;
+        if (HintLess(KeyOf(position.mpNode), value.first) && HintLess(value.first, KeyOf(itNext.mpNode))) {
+            if (position.mpNode->mpNodeRight)
+                return InsertHere(itNext.mpNode, value, true);
+            return DoInsertNode(position.mpNode, value, false);
+        }
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    } else {
+        if (mnSize && HintLess(KeyOf(pAnchorRight), value.first))
+            return DoInsertNode(pAnchorRight, value, false);
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    }
+}
+}   // namespace hint_00de6900
 
 // @ 0x00de6be0 -- FUN_00de6be0 (__fastcall: this in ecx, returns this)
 // Constructor of the GGE user-data container.  Installs the two layers of

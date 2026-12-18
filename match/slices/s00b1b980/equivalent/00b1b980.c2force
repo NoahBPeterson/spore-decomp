@@ -1,0 +1,4 @@
+# 0x00b1b980: c2's choices that make cl 15.00 build retail's bytes from s00b1b980.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?DoInsertValueHint@StrIntMap@@QAE?AUStrIntIter@@U2@ABUStrIntPair@@UStrIntTrueType@@@Z 1 6 < 5
+reg ?DoInsertValueHint@StrIntMap@@QAE?AUStrIntIter@@U2@ABUStrIntPair@@UStrIntTrueType@@@Z position#1 ecx

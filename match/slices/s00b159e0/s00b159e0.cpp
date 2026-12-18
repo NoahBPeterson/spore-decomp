@@ -330,30 +330,66 @@ struct gonzago_ray_hit
     char    mUnused;    // +0x15
 };
 
+// The model world's segment query, as 0x00b35bf0 uses it.
+struct SegPoint {
+    float x, y, z;
+    SegPoint() {}
+    SegPoint(const SegPoint& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct SegFilter {
+    unsigned w0, w1, w2, w3;
+    unsigned e;
+    unsigned char type;
+    unsigned char z;
+};
+struct SegObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8();
+    virtual int GetHandle();   // +0xac
+};
+struct SegWorld {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual bool CastSegment(const SegPoint* a, const SegPoint* b, int h, float* t, SegFilter* f);   // +0x44
+};
 // @ 0x00b16520
 // Starts a Gonzago segment query from a to b, then lerps the hit parameter into out.
-bool FUN_00b16520(int* world, float* a, float* b, bool flag, float* out)
+bool FUN_00b16520(int* obj, float* pA, float* pB, bool flag, float* pOut)
 {
-    void* gw = GonzagoModelWorld_00b3d520();
-    if (gw)
-        vcall0<void>(gw, 0x0);
-    int h = vcall0<int>(world, 0xac);
-    if (!gw)
-        return false;
-    if (h)
-    {
-        float t;
-        gonzago_ray_hit hit = {0};
-        hit.mFlag = (char)flag;
-        if (vcall5<char>(gw, 0x44, a, b, h, &t, &hit))
-        {
-            out[0] = a[0] + (b[0] - a[0]) * t;
-            out[1] = a[1] + (b[1] - a[1]) * t;
-            out[2] = a[2] + (b[2] - a[2]) * t;
-            vcall0<void>(gw, 0x4);
-            return true;
+    const SegPoint* a = (const SegPoint*)pA;
+    const SegPoint* b = (const SegPoint*)pB;
+    SegPoint* out = (SegPoint*)pOut;
+    SegWorld* w = (SegWorld*)GonzagoModelWorld_00b3d520();
+    if (w)
+        w->AddRef();
+    int h = ((SegObject*)obj)->GetHandle();
+    if (w) {
+        if (h) {
+            SegFilter f;
+            float t;
+            f.w0 = 0; f.w1 = 0; f.w2 = 0; f.w3 = 0; f.e = 0; f.z = 0;
+            f.type = flag;
+            if (w->CastSegment(a, b, h, &t, &f)) {
+                SegPoint B(*b);
+                SegPoint A(*a);
+                B.x = (B.x - A.x) * t;
+                B.y = (B.y - A.y) * t;
+                B.z = (B.z - A.z) * t;
+                out->x = A.x + B.x;
+                out->y = A.y + B.y;
+                out->z = A.z + B.z;
+                w->Release();
+                return true;
+            }
         }
+        w->Release();
     }
-    vcall0<void>(gw, 0x4);
     return false;
 }

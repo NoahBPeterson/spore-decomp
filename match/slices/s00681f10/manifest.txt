@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00681f10/s00681f10.cpp  ??1Cls60@@QAE@XZ  00682060  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00681f10/s00681f10.cpp  ?FreeNodes@Map3@@QAEXPAUNode3@@@Z  00682800  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00681f10/s00681f10.cpp  ?DoInsertValue@HintTree@hint_006825d0@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  006825d0  /O2 /MD /Gy /EHsc /TP /GS-

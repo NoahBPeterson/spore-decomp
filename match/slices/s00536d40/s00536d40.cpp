@@ -404,106 +404,157 @@ void Vec16::DoInsert(T16* position, uint32_t n, const T16& v)
 }
 
 // ---------------------------------------------------------------- @ 0x00536d40
-// cSPSkinPaintParticleEffect command: seed the effect's Elem16 list from the
-// default entry, convert the argument list to floats and stage the tweak block.
-extern float g_skinDefault0;   // 0x015e1bf0
-extern float g_skinDefault1;   // 0x015e1bf4
-extern float g_skinDefault2;   // 0x015e1bf8
-extern float kZero;            // 0x01485378 (0.0f)
-extern float kOne;             // 0x01485720 (1.0f)
-struct cArgs536d40 {
-    int  OptionArguments(unsigned id, int a);                  // 0x00838330
-    int  OptionArguments(unsigned id, int a, int* n, int b);   // 0x00838130
-    bool HasFlag(unsigned id);                                 // 0x008380b0
-};
-struct ArgConverter {                                          // self+4
-    virtual float Convert(int v);                              // vtbl +0x98
+// The add-vary command: the twin of cPaintAddVary::Execute (0x0053c930) with the paint state at +0x4c.
+struct cSPVector3 {
+    float x, y, z;
+    cSPVector3() {}
+    cSPVector3(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3& operator=(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float& operator[](uint32_t i) { return (&x)[i]; }
 };
 
-// The command object owning the effect; only the fields this routine touches.
-struct cSPSkinPaintParticleEffect {
-    char          mPad00[4];        // +0x00
-    ArgConverter* mpConverter;      // +0x04  converts argument tokens to floats
-    char          mPad08[4];        // +0x08
-    void**        mpEffectHolder;   // +0x0c  holder whose +0x4c is the effect
-    uint8_t       mUnknown10;       // +0x10
+namespace EA { namespace ArgScript {
+class cIParser { public:
+#define PV(n) virtual void pv##n();
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
+    virtual float GetFloat(const char*);                    // +0x98
+    PV(39) PV(40) PV(41)
+    virtual cSPVector3 GetVector(const char*);              // +0xa8
+#undef PV
+};
+class cArguments { public:
+    const char** MainArguments(int count);                                       // 0x838320
+    const char** OptionArguments(const char* name, int count);                   // 0x838330
+    const char** OptionArguments(const char* name, int* pCount, int min, int max); // 0x838130
+    bool HasFlag(const char* flag);                                             // 0x8380b0
+    const char* operator[](int i);
+};
+class cICommand { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
+class cCommandBase : public cICommand { public: cIParser* mParser; int mRefCount; };
+} }
 
-    void ParticleEffect(cArgs536d40* args, int* argList, int nargs);   // @ 0x00536d40
+// An element of the paint-variable table (16 bytes): a point or a control
+// record; mByteC is the kind tag, mByteD a count, mWord a float-vector index.
+struct Entry16 {
+    float x, y, z;
+    uint8_t mByteC;
+    uint8_t mByteD;
+    uint16_t mWord;
+    float& operator[](int i) { return (&x)[i]; }
 };
 
-void cSPSkinPaintParticleEffect::ParticleEffect(cArgs536d40* args, int* argList, int nargs)
+// A modifier block appended to the paint state (20 bytes): four coefficients
+// plus a kind/operand/op selector.
+struct Entry20 {
+    float m[4];
+    uint8_t mA, mB, mC, mD;
+};
+
+// Allocator subobject carried by every container here (8 bytes).
+struct Allocator { void* mpPool; void* mpReserved; };
+
+template <typename T>
+struct SimpleVector {
+    T* mpBegin;             // +0x00
+    T* mpEnd;               // +0x04
+    T* mpCapacity;          // +0x08
+    Allocator mAllocator;   // +0x0c
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void resize(uint32_t n, const T& value);                // 0x5370b0
+    void push_back(const T& value);                         // 0x537130 / 0x4547f0 / 0x4227f0
+    void insert(T* position, uint32_t n, const T& value);   // 0x53cd80
+};
+
+// The paint-variable state hanging off the render object at +0x4c.
+struct EntryVec {
+    SimpleVector<Entry16> mEntries;  // +0x00
+    SimpleVector<Entry20> mMods;     // +0x14
+    SimpleVector<float> mFloats;     // +0x28
+};
+
+class cPaintVarCommand : public EA::ArgScript::cCommandBase {
+public:
+    void* mpState;      // +0x0c  paint state owner
+    uint8_t mSlot;      // +0x10
+};
+
+class cPaintVariableCommand : public cPaintVarCommand {
+public:
+    void FUN_00536d40(EA::ArgScript::cArguments& args, const char** argv, int count); // 0x536d40
+};
+
+extern float kDefaultColor[3];      // 0x15e1bf0
+extern float _HK_REAL_ZERO;         // 0x1485378
+extern float _HK_REAL_ONE;          // 0x1485720
+
+inline EntryVec* PaintState(cPaintVarCommand* self)
 {
-    Vec16* vec = *(Vec16**)((char*)mpEffectHolder + 0x4c);
-    uint32_t size = (uint32_t)(vec->mpEnd - vec->mpBegin) >> 4;
-    if (size > 0 && vec->mpBegin[0].d < 0xfd)
-        return;
-    if (size > 1 && vec->mpBegin[1].d < 0xfe)
-        return;
+    return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x4c);
+}
 
-    if (size < 2) {
-        T16 def;
-        def.a = g_skinDefault0;
-        def.b = g_skinDefault1;
-        def.c = g_skinDefault2;
-        def.d = 0xff;
-        def.e = 0;
-        def.f = 0;
-        vec->resize(2, def);
+// Retail /Od frame has 2 + 6 dead dword slots around the float-vector size temp (inline helpers whose
+// locals compiled away); these empty inlines reserve the same slots (as in cPaintCompareNormalCommand).
+static inline void PadSlots2_536d40() { uint32_t unused[2]; }
+static inline void PadSlots6_536d40() { uint32_t unused[6]; }
+
+// @ 0x00536d40
+void cPaintVariableCommand::FUN_00536d40(EA::ArgScript::cArguments& args, const char** argv, int count)
+{
+    EntryVec* p = PaintState(this);
+    if ((p->mEntries.size() > 0 && p->mEntries[0].mByteC < 0xfd) ||
+        (p->mEntries.size() > 1 && p->mEntries[1].mByteC < 0xfe))
+        do { return; } while (0);
+    if (p->mEntries.size() < 2) {
+        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
+        p->mEntries.resize(2, def);
     }
-
-    T16 tweak;
-    tweak.a = g_skinDefault0;
-    tweak.b = g_skinDefault1;
-    tweak.c = g_skinDefault2;
-    tweak.d = 0xff;
-    tweak.e = (uint8_t)nargs;
-    tweak.f = (uint16_t)(uint32_t)((vec->mFloats.mpEnd - vec->mFloats.mpBegin) >> 2);
-
-    for (int i = 0; i < nargs; ++i) {
-        float f = mpConverter->Convert(argList[i]);
-        vec->mFloats.push_back(f);
+    Entry16 a;
+    a.x = kDefaultColor[0];
+    a.y = kDefaultColor[1];
+    a.z = kDefaultColor[2];
+    a.mByteC = 0xff;
+    a.mByteD = (uint8_t)count;
+    PadSlots2_536d40();
+    a.mWord = (uint16_t)p->mFloats.size();
+    PadSlots6_536d40();
+    for (int i = 0; i < count; ++i) {
+        float f = mParser->GetFloat(argv[i]);
+        p->mFloats.push_back(f);
     }
-
-    int opt = args->OptionArguments(0x13f2d14, 1);
-    if (opt != 0)
-        tweak.a = mpConverter->Convert(*(int*)opt);
-
-    int count = nargs;
-    opt = args->OptionArguments(0x13f2d0c, 1, &nargs, 2);
-    if (opt != 0) {
-        tweak.b = mpConverter->Convert(*(int*)opt);
-        float z;
-        if (nargs == 2)
-            z = mpConverter->Convert(*(int*)(opt + 4));
-        else
-            z = tweak.b;
-        tweak.c = z;
+    argv = args.OptionArguments("vary", 1);
+    if (argv)
+        a[0] = mParser->GetFloat(argv[0]);
+    argv = args.OptionArguments("offset", &count, 1, 2);
+    if (argv) {
+        a[1] = mParser->GetFloat(argv[0]);
+        a[2] = (count == 2) ? mParser->GetFloat(argv[1]) : a[1];
     }
-    (void)count;
-
-    int idx = (int)((vec->mpEnd - vec->mpBegin) >> 4);
-    vec->push_back(tweak);
-
-    char block[0x14];
-    *(float*)(block + 0) = kZero;
-    *(float*)(block + 4) = kZero;
-    *(float*)(block + 8) = kZero;
-    *(float*)(block + 12) = kZero;
-    block[0x10] = (char)mUnknown10;
-    block[0x11] = (char)idx;
-    block[0x12] = 2;
-    block[0x13] = 0;
-
-    if (args->HasFlag(0x13f27d8))
-        block[0x12] = 1;
-    if (args->HasFlag(0x13f2d00)) {
-        if (size >= 1 && vec->mpBegin[0].d == 0xfd)
-            *(float*)(block + 0) = kOne;
+    int w = (int)p->mEntries.size();
+    p->mEntries.push_back(a);
+    Entry20 h;
+    h.m[0] = _HK_REAL_ZERO;
+    h.m[1] = _HK_REAL_ZERO;
+    h.m[2] = _HK_REAL_ZERO;
+    h.m[3] = _HK_REAL_ZERO;
+    h.mA = mSlot;
+    h.mB = (uint8_t)w;
+    h.mC = 2;
+    h.mD = 0;
+    if (args.HasFlag("add"))
+        h.mC = 1;
+    if (args.HasFlag("scaleNorm")) {
+        if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
+            do { } while (0);   // engine-side assertion stubbed out in release
+        h.m[0] = _HK_REAL_ONE;
     }
-    if (args->HasFlag(0x13f2cf4)) {
-        if (size >= 2 && vec->mpBegin[1].d == 0xfe)
-            *(float*)(block + 4) = kOne;
+    if (args.HasFlag("scalePos")) {
+        if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
+            do { } while (0);   // engine-side assertion stubbed out in release
+        h.m[1] = _HK_REAL_ONE;
     }
-    vec->mItems.push_back(block);
+    p->mMods.push_back(h);
 }
 

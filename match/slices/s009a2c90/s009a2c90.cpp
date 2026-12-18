@@ -778,66 +778,64 @@ struct RbTree2 { int field0; RbBase anchor; int mSize; };
 
 extern int* FUN_9215c0(int);  // 0x9215c0 RBTreeDecrement
 
-// ---------------------------------------------------------------------------
-// @ 0x009a3b10 S9a3b10::f
-// ---------------------------------------------------------------------------
-__declspec(noinline) int* S9a3b10::f(int* out, unsigned* key, int unused) {
-  (void)unused;
-  RbTree2* t = (RbTree2*)this;
-  RbBase* head = &t->anchor;
-  RbBase* node = t->anchor.mpParent;
-  RbBase* comp = head;
-  bool less = true;
-  if (node) {
-    do {
-      comp = node;
-      RbKeyed* cn = (RbKeyed*)node;
-      if (cn->k0 > key[0] || (cn->k0 == key[0] && key[1] < cn->k1)) {
-        less = true;
-        node = node->mpLeft;
-      } else {
-        less = false;
-        node = node->mpRight;
-      }
-    } while (node);
-  }
-  RbBase* hint = comp;
-  RbBase* pos = comp;
-  if (less) {
-    if (comp != t->anchor.mpLeft) {
-      pos = (RbBase*)FUN_9215c0((int)comp);
-    } else {
-      int side = 0;
-      if (comp != head) {
-        RbKeyed* cn = (RbKeyed*)comp;
-        if (cn->k0 < key[0] || (cn->k0 == key[0] && key[1] >= cn->k1)) side = 1;
-      }
-      RbKeyed* n = (RbKeyed*)((S9a3890*)this)->f((int*)key);
-      FUN_9216a0(n, comp, head, side);
-      t->mSize += 1;
-      *out = (int)(size_t)n;
-      ((char*)out)[4] = 1;
-      return out;
-    }
-  }
-  RbKeyed* pn = (RbKeyed*)pos;
-  if (!(key[0] > pn->k0 || (key[0] == pn->k0 && key[1] > pn->k1))) {
-    *out = (int)(size_t)pos;
-    ((char*)out)[4] = 0;
-    return out;
-  }
-  int side = 0;
-  if (hint != head) {
-    RbKeyed* hn = (RbKeyed*)hint;
-    if (hn->k0 < key[0] || (hn->k0 == key[0] && key[1] >= hn->k1)) side = 1;
-  }
-  RbKeyed* n = (RbKeyed*)((S9a3890*)this)->f((int*)key);
-  FUN_9216a0(n, hint, head, side);
-  t->mSize += 1;
-  *out = (int)(size_t)n;
-  ((char*)out)[4] = 1;
-  return out;
+#pragma inline_depth(8)
+// eastl::rbtree keyed by a pair of words: insert of a unique key.
+struct AnimKey { uint32_t first, second; };
+static __forceinline bool KeyLess(const AnimKey& a, const AnimKey& b)
+{
+    return b.first > a.first || (!(b.first < a.first) && a.second < b.second);
 }
+struct AnimNodeBase { AnimNodeBase *mpNodeRight, *mpNodeLeft, *mpNodeParent; int mColor; };
+struct AnimNode : AnimNodeBase { AnimKey mKey; };
+struct AnimUnique {};
+AnimNodeBase* __cdecl AnimDecrement(const AnimNodeBase* pNode);   // 0x009215c0
+void __cdecl AnimRebalance(AnimNodeBase* pNode, AnimNodeBase* pParent, AnimNodeBase* pAnchor, int side);   // 0x009216a0
+struct AnimTree {
+    struct InsertResult {
+        AnimNode* mpNode;
+        bool mbInserted;
+        InsertResult(AnimNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    int mCompare;
+    AnimNodeBase mAnchor;            // +0x04
+    unsigned mnSize;                  // +0x14
+    AnimNode* DoCreateNode(const AnimKey& value);   // 0x009a3890
+    __forceinline AnimNode* DoInsertValueImpl(AnimNode* pParent, const AnimKey& value)
+    {
+        const int side = (pParent == &mAnchor || KeyLess(value, pParent->mKey)) ? 0 : 1;
+        AnimNode* const pNodeNew = DoCreateNode(value);
+        AnimRebalance(pNodeNew, pParent, &mAnchor, side);
+        ++mnSize;
+        return pNodeNew;
+    }
+    InsertResult DoInsertValue(const AnimKey& value, AnimUnique);
+};
+
+// @ 0x009a3b10
+AnimTree::InsertResult AnimTree::DoInsertValue(const AnimKey& value, AnimUnique)
+{
+    AnimNode* pCurrent = (AnimNode*)mAnchor.mpNodeParent;
+    AnimNode* pLowerBound = (AnimNode*)&mAnchor;
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = KeyLess(value, pCurrent->mKey);
+        pLowerBound = pCurrent;
+        pCurrent = (AnimNode*)(bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
+    }
+
+    AnimNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mAnchor.mpNodeLeft)
+            pLowerBound = (AnimNode*)AnimDecrement(pLowerBound);
+        else
+            return InsertResult(DoInsertValueImpl(pLowerBound, value), true);
+    }
+    if (KeyLess(pLowerBound->mKey, value))
+        return InsertResult(DoInsertValueImpl(pParent, value), true);
+    return InsertResult(pLowerBound, false);
+}
+#pragma inline_depth(0)
 
 // ---------------------------------------------------------------------------
 // @ 0x009a3c40  recursive tree delete

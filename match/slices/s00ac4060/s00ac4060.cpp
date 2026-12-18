@@ -38,30 +38,43 @@ struct D4060 {
     void push_back(const struct E14& v);
 };
 template<class T> inline const T& mx_4060(const T& a, const T& b) { return (a < b) ? b : a; }
+// DequeIterator::SetSubarray
+static inline void SetSubarray(E4060**& arrayPtr, E4060*& begin, E4060*& end, E4060** p)
+{
+    arrayPtr = p;
+    begin = *p;
+    end = begin + 1;
+}
 // @ 0x00ac4060
+// eastl::DequeBase::DoReallocPtrArray(nAdditionalCapacity, allocationSide): side 0 is the front.
 void D4060::f(unsigned add, int side)
 {
-    E4060** b0 = bp;
-    int d = (int)ep - (int)b0;
-    unsigned used = (unsigned)(d >> 2) + 1;
-    unsigned nn = add + used;
-    E4060** t;
-    if (n <= nn * 2) {
-        unsigned ns = n + mx_4060(n, add) + 2;
-        E4060** np = (E4060**)EA_ALLOC(ns * sizeof(E4060*));
-        t = np + (((int)bp - (int)pa >> 2) + (side ? 0 : add));
-        if (pa) memcpy(t, bp, (size_t)((int)ep - (int)bp + 4));
-        if (pa) EA_FREE(pa);
-        pa = np; n = ns;
+    const unsigned nUsedPtrCount = (unsigned)(ep - bp) + 1;
+    const unsigned nNeed = nUsedPtrCount + add;
+    E4060** pPtrArrayBegin;
+    if (n <= nNeed * 2) {
+        const unsigned nNewPtrArraySize = n + mx_4060(n, add) + 2;
+        E4060** const pNewPtrArray = (E4060**)EA_ALLOC(nNewPtrArraySize * sizeof(void*));
+        E4060** pBegin = bp;
+        E4060** pOld = pa;
+        int nFront = ((char*)pBegin - (char*)pOld) >> 2;
+        pPtrArrayBegin = pNewPtrArray + (nFront + (side == 0 ? add : 0));
+        if (pOld)
+            memcpy(pPtrArrayBegin, pBegin, (unsigned)((char*)ep - (char*)pBegin) + sizeof(void*));
+        if (pa)
+            EA_FREE(pa);
+        pa = pNewPtrArray;
+        n = nNewPtrArraySize;
     } else {
-        t = pa + ((n - nn) / 2) + (side ? 0 : add);
-        if (t < b0) memcpy(t, b0, (size_t)(d + 4));
-        else memmove(t + (used - ((unsigned)(d + 4) >> 2)), b0, (size_t)(d + 4));
+        pPtrArrayBegin = pa + (((n - nNeed) >> 1) + (side == 0 ? add : 0));
+        if (pPtrArrayBegin < bp)
+            memcpy(pPtrArrayBegin, bp, (unsigned)((char*)ep - (char*)bp) + sizeof(void*));
+        else
+            memmove(pPtrArrayBegin + (nUsedPtrCount - (((int)((char*)ep - (char*)bp) + (int)sizeof(void*)) >> 2)),
+                    bp, (unsigned)((char*)ep - (char*)bp) + sizeof(void*));
     }
-    bp = t;
-    bb = *bp; be = (E4060*)((char*)bb + 160);
-    ep = bp + (used - 1);
-    eb = *ep; ee = (E4060*)((char*)eb + 160);
+    SetSubarray(bp, bb, be, pPtrArrayBegin);
+    SetSubarray(ep, eb, ee, pPtrArrayBegin + nUsedPtrCount - 1);
 }
 
 // ================================================================================================
