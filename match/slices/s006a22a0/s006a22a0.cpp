@@ -397,14 +397,20 @@ void eastl::pvector::DoInsertValues(VariantPair* position, unsigned int n,
   mpCapacity = p + cur + n;
 }
 
+// value_type() for the grown elements: a zero key and an empty variant.
+struct EmptyVariantPair {
+  unsigned int first;
+  EA::Variant second;
+  EmptyVariantPair() : first(0), second() {}
+};
 // @ 0x006A2B80
 void eastl::pvector::resize(unsigned int n) {
-  if (n > size()) {
-    VariantPair v;
-    DoInsertValues(mpEnd, n - size(), v);
-  } else {
+  if (n > (unsigned int)(mpEnd - mpBegin)) {
+    EmptyVariantPair value;
+    const unsigned int d = n - (unsigned int)(mpEnd - mpBegin);
+    DoInsertValues(mpEnd, d, (const VariantPair&)value);
+  } else
     erase(mpBegin + n, mpEnd);
-  }
 }
 
 // ---------------------------------------------------------------------------
