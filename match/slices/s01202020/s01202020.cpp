@@ -240,10 +240,10 @@ int TriangleVolume::GetAABB(const void *xf, int unused, AABB *out) const
         p1 = *(__m128 *)(base + 0x10);
         p2 = *(__m128 *)(base + 0x20);
     }
-    out->mn = _mm_min_ps(p0, _mm_min_ps(p1, p2));
+    _mm_store_ps((float *)&out->mn, _mm_min_ps(p0, _mm_min_ps(p1, p2)));
     out->mx = _mm_max_ps(p0, _mm_max_ps(p1, p2));
-    __m128 r = Splat4(*(const float *)(base + 0x50));
-    out->mn = _mm_sub_ps(out->mn, r);
+    const __m128 r = Splat4(*(const float *)(base + 0x50));
+    _mm_store_ps((float *)&out->mn, _mm_sub_ps(_mm_load_ps((const float *)&out->mn), r));
     out->mx = _mm_add_ps(out->mx, r);
     return 1;
 }
