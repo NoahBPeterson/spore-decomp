@@ -178,45 +178,43 @@ void __cdecl FUN_01136b40(int param_1)
 }
 
 // ---------------------------------------------------------------------------
+// The current sample block, or 0 when the queue is empty; steps on to the next one.
+static __forceinline int* NextBlock(int player)
+{
+	int* const block = (int*)(*(int*)(player + 0x24) + *(uint8_t*)(player + 0x30) * 0x14 + player);
+	if (block[3] == 0)
+		return 0;
+	if (++*(volatile uint8_t*)(player + 0x30) >= *(uint8_t*)(player + 0x32))
+		*(uint8_t*)(player + 0x30) = 0;
+	return block;
+}
 // @ 0x01136b50  rw::audio::core::EaLayer3Dec::DecodeEvent
 // ---------------------------------------------------------------------------
 void __cdecl FUN_01136b50(int param_1, int param_2)
 {
-	if (*(int*)(param_1 + 0x3c) < 1)
+	if (*(int*)(param_1 + 0x3c) <= 0)
 	{
-		int* blk = (int*)(*(int*)(param_1 + 0x24) + (uint32_t)*(uint8_t*)(param_1 + 0x30) * 0x14 + param_1);
-		if (blk[3] == 0)
-			blk = 0;
-		else
-		{
-			(*(uint8_t*)(param_1 + 0x30))++;
-			if (*(uint8_t*)(param_1 + 0x32) <= *(uint8_t*)(param_1 + 0x30))
-				*(uint8_t*)(param_1 + 0x30) = 0;
-		}
-		if (*(char*)((char*)blk + 0x10) == 0)
+		const int* const block = NextBlock(param_1);
+		if (*(char*)(block + 4) == 0)
 		{
 			*(int*)(param_1 + 0x3c) = 0;
 			*(int*)(param_1 + 0x38) = 0;
 			((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148e30();
 		}
-		int v = blk[0];
-		*(int*)(param_1 + 0x38) = v;
-		int len = blk[3];
-		*(int*)(param_1 + 0x3c) = len;
-		((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148eb0(v, len, *(uint8_t*)(param_1 + 0x2e));
+		*(int*)(param_1 + 0x38) = block[0];
+		*(int*)(param_1 + 0x3c) = block[3];
+		((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148eb0(*(int*)(param_1 + 0x38), *(int*)(param_1 + 0x3c), *(uint8_t*)(param_1 + 0x2e));
 	}
-	int consumed;
-	int n;
+	Layer3F* const decoder = (Layer3F*)*(int*)(param_1 + 0x34);
+	int decoded = 0;
 	do
 	{
-		consumed = ((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01149490(param_2, &n);
-		uint32_t nch = *(uint8_t*)(param_1 + 0x2e);
-		for (uint32_t ch = 0; ch < nch; ch++)
-			FUN_01148da0((float*)(*(int*)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * ch * 4),
-			             0.000030517578125f, n);
+		const int consumed = decoder->FUN_01149490(param_2, &decoded);
+		for (uint32_t channel = 0; channel < *(uint8_t*)(param_1 + 0x2e); ++channel)
+			FUN_01148da0(*(float**)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * channel, 0.000030517578125f, decoded);
 		*(int*)(param_1 + 0x38) += consumed;
-	} while (n < 1);
-	*(int*)(param_1 + 0x3c) -= n;
+	} while (decoded <= 0);
+	*(int*)(param_1 + 0x3c) -= decoded;
 }
 
 // ---------------------------------------------------------------------------
