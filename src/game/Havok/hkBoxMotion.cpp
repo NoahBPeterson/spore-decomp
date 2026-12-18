@@ -549,19 +549,35 @@ void hkBoxMotion::applyForce(float deltaTime, const hkVector4_s0109_8200& force,
     applyPointImpulse(impulse, p);
 }
 
+static __forceinline void hkSetAll(hkVector4_s0109_8200& v, float s)
+{
+    v.x = s;
+    v.y = s;
+    v.z = s;
+    v.w = s;
+}
+
+class hkBoxMotionInline_01098510 : public hkRigidMotion_s0109_8200
+{
+public:
+    __forceinline hkBoxMotionInline_01098510(const hkVector4_s0109_8200& position, const hkQuaternion& rotation)
+        : hkRigidMotion_s0109_8200(position, rotation)
+    {
+        hkSetAll(m_inertiaAndMassInv, 1.0f);
+        m_particleMinInertiaDiagInv = -1.0f;
+    }
+    virtual hkMotion_s0109_8200* clone() const;
+    hkVector4_s0109_8200 m_inertiaAndMassInv;  // +0xf0
+};
+
 // @ 0x01098510
 hkMotion_s0109_8200* hkBoxMotion::clone() const
 {
-    hkBoxMotion* m = (hkBoxMotion*)hkMemory_s0109_8200::s_instance->allocateChunk(0x100, 0x2b);
+    hkBoxMotionInline_01098510* m = (hkBoxMotionInline_01098510*)hkMemory_s0109_8200::s_instance->allocateChunk(0x100, 0x2b);
     m->m_memSizeAndFlags = (hkInt16)0x100;
-    new (m) hkBoxMotion(hkVector4_zero, g_hkQuaternionIdentity);
-    m->m_inertiaAndMassInv.x = 1.0f;
-    m->m_inertiaAndMassInv.y = 1.0f;
-    m->m_inertiaAndMassInv.z = 1.0f;
-    m->m_inertiaAndMassInv.w = 1.0f;
-    m->m_particleMinInertiaDiagInv = -1.0f;
+    m->hkBoxMotionInline_01098510::hkBoxMotionInline_01098510(hkVector4_zero, g_hkQuaternionIdentity);
     hkString::memCpy(&m->m_solverData, &m_solverData, 0xf8);
-    return m;
+    return (hkMotion_s0109_8200*)m;
 }
 
 // @ 0x010985b0

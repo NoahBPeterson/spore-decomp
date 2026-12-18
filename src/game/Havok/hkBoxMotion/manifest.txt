@@ -7,3 +7,4 @@
 ../src/game/Havok/hkBoxMotion.cpp  ?getInertiaInvLocal@hkBoxMotion@@UBEXAAVhkMatrix3_s0109_8200@@@Z  01098250  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkBoxMotion.cpp  ?getInertiaWorld@hkBoxMotion@@UBEXAAVhkMatrix3_s0109_8200@@@Z  01098390  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkBoxMotion.cpp  ?applyForce@hkBoxMotion@@UAEXMABVhkVector4_s0109_8200@@@Z  01098430  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkBoxMotion.cpp  ?clone@hkBoxMotion@@UBEPAVhkMotion_s0109_8200@@XZ  01098510  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
