@@ -636,33 +636,35 @@ void FUN_011eb710(int* param_1, int* obj, int index)
 // ---------------------------------------------------------------------------------------------------------
 // 011eb790: backward pass filling a 4-slot field accumulator.
 // ---------------------------------------------------------------------------------------------------------
+struct Entry_s011eb790 {
+	unsigned int size, align;
+	Entry_s011eb790() {}
+	Entry_s011eb790(unsigned int s, unsigned int a) : size(s), align(a) {}
+	__forceinline void Init() { size = 0; align = 1; }
+};
+struct Section_s011eb790 { unsigned int value, m4; unsigned int size, align; unsigned int m10, type; };
+struct Totals_s011eb790 {
+	Entry_s011eb790 entry[4];
+	Totals_s011eb790() { const Entry_s011eb790 empty(0, 1); entry[1] = empty; entry[2] = empty; entry[3] = empty; entry[0] = empty; }
+};
+static __forceinline bool InRange_s011eb790(unsigned int type) { return type >= 0x10030 && type <= 0x1003f; }
+static __forceinline unsigned int SlotOf_s011eb790(unsigned int type) { if (!InRange_s011eb790(type)) return 0; return type - 0x1002f; }
 // @ 0x11eb790
-void FUN_011eb790(unsigned int* out, int param_2, int param_3)
+Totals_s011eb790 FUN_011eb790(const Section_s011eb790* cur, const Section_s011eb790* end)
 {
-	unsigned int local[8];
-	local[0] = 0; local[1] = 1;
-	local[2] = 0; local[3] = 1;
-	local[4] = 0; local[5] = 1;
-	local[6] = 0; local[7] = 1;
-
-	int cur = param_2;
-	for (;;)
-	{
-		unsigned int type = *(unsigned int*)(cur + 0x14);
-		int slot = (type < 0x10030 || type > 0x1003f) ? 0 : (int)(type - 0x1002f);
-		local[slot * 2]     = *(unsigned int*)(cur + 8);
-		local[slot * 2 + 1] = *(unsigned int*)(cur + 0x0c);
-
-		if (cur == param_3)
+	Totals_s011eb790 acc;
+	const Section_s011eb790* section;
+	do {
+		section = cur;
+		cur = section - 1;
+		const unsigned int type = section->type;
+		const unsigned int slot = SlotOf_s011eb790(type);
+		const Entry_s011eb790 entry(section->size, section->align);
+		acc.entry[slot] = entry;
+		if (section == end)
 			break;
-		unsigned int prev = *(unsigned int*)(cur - 4);
-		if (prev <= 0x1002f || prev >= 0x10040)
-			break;
-		cur -= 0x18;
-	}
-
-	for (int i = 0; i < 8; ++i)
-		out[i] = local[i];
+	} while (InRange_s011eb790(cur->type));
+	return acc;
 }
 
 // ---------------------------------------------------------------------------------------------------------
