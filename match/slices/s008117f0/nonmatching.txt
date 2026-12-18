@@ -1,1 +1,0 @@
-00812370  223 complete RBTree1 lower_bound/upper_bound (Compare 0x5f7870 with min(nl,kl); descend by sign; upper-bound when last==[+8] else RBTreeDecrement 0x9215c0; test via FUN_00812210 0x812210; output through FUN_00812280 0x812280 with this in ecx plus the out flag byte); difftest PASS (233 valid, 78% coverage); not byte-exact (register allocation only).

@@ -486,70 +486,6 @@ Eff* S8::maa0(Eff* src)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006ecb40
-void S8::mb40(ushort* pos, uint n, const ushort* value)
-{
-    EaVector<ushort>* vec = (EaVector<ushort>*)this;
-    ushort* end = vec->m_end;
-
-    if (n > (uint)(vec->m_cap - end)) {
-        // growth: capacity of the new block is max(2 * old, old + n)
-        uint cur = (uint)(end - vec->m_begin);
-        uint cap = cur * 2;
-        if (cur == 0)
-            cap = 1;
-        uint need = cur + n;
-        uint newsize = cap > need ? cap : need;
-        ushort* dst = (ushort*)f_f473a0(newsize * 2, kAllocName, 0, 0, kAllocFile, 0xd1);
-        int head = (int)((char*)pos - (char*)vec->m_begin);
-        ushort* at = (ushort*)memcpy(dst, vec->m_begin, head) + (head >> 1);
-        ushort fill = *value;
-        for (ushort* p = at; p != (ushort*)((char*)at + n * 2); p = (ushort*)((char*)p + 2))
-            *p = fill;
-        int tail = (int)((char*)end - (char*)pos);
-        ushort* ne = (ushort*)memcpy((char*)at + n * 2, pos, tail) + (tail >> 1);
-        if (vec->m_begin != 0 && ((int*)vec->m_begin)[-1] != 0)
-            f_f47380(vec->m_begin);
-        vec->m_begin = dst;
-        vec->m_end = ne;
-        vec->m_cap = (ushort*)((char*)dst + newsize * 2);
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    ushort fill = *value;
-    uint avail = (uint)((char*)end - (char*)pos) >> 1;
-    if (n < avail) {
-        // append the last n elements into the fresh tail, then shift the middle right
-        uint bytes = n * 2;
-        ushort* src = (ushort*)((char*)end - bytes);
-        memcpy(end, src, bytes);
-        vec->m_end = (ushort*)((char*)end + bytes);
-        uint span = (uint)((char*)src - (char*)pos);
-        memmove((ushort*)((char*)end - span), pos, span);
-        for (ushort* p = pos; p != (ushort*)((char*)pos + bytes); p = (ushort*)((char*)p + 2))
-            *p = fill;
-        return;
-    }
-
-    // n >= avail: fill the new tail, relocate the old tail, then fill the gap
-    uint extra = n - avail;
-    if (extra != 0) {
-        for (ushort* p = end; p != (ushort*)((char*)end + extra * 2); p = (ushort*)((char*)p + 2))
-            *p = fill;
-    }
-    vec->m_end = (ushort*)((char*)end + extra * 2);
-    memcpy(vec->m_end, pos, (int)((char*)end - (char*)pos));
-    vec->m_end = (ushort*)((char*)vec->m_end + avail * 2);
-    if (pos != end) {
-        for (ushort* p = pos; p != end; p = (ushort*)((char*)p + 2))
-            *p = fill;
-    }
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x006eca50
 void __stdcall fca50(char* p1, char* p2)
 {
@@ -798,3 +734,93 @@ void S8::md210(int idx)
     int loc = idx;
     vv->DoInsertValue(p, &loc);
 }
+
+// ---------------------------------------------------------------------------
+// 0x006ecb40: the same code as 0x00f8f130, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006ecb40 {
+typedef unsigned short u16;
+extern "C" void* operator_new(int size, const char* name, int flags, int debugFlags, const char* file, int line);
+extern "C" void  operator_delete__(void* p);                                  // 0xf47380
+#define ALLOC_FILE \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+template<class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template<class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template<class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template<class T>
+static __forceinline void FillWords(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template<class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+template<class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator_new((int)(nNewSize * sizeof(T)), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            operator_delete__(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCap = pNewData + nNewSize;
+    }
+}
+// eastl::vector<u16>::insert(pos, n, value)
+struct Vec2 {
+    void insert(u16* pos, unsigned n, const u16& value);   // 0x006ecb40
+    u16* mpBegin;   // +0x00
+    u16* mpEnd;     // +0x04
+    u16* mpCap;     // +0x08
+};
+
+// @ 0x006ecb40
+void Vec2::insert(u16* pos, unsigned n, const u16& value)
+{
+    InsertWords(this, pos, n, value);
+}
+}  // namespace port_006ecb40

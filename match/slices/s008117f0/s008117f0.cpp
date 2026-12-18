@@ -698,42 +698,91 @@ void* __thiscall RBTree1::eraseSys(void** out, void* node)
     return out;
 }
 
-// @ 0x00812370  (lower_bound/upper_bound over the tree; 3-arg (out, key, unused), ret 0xc)
-void __thiscall RBTree1::Method12370(void** out, VecView* key, int unused)
+// ---------------------------------------------------------------------------
+// 0x00812370: the same code as 0x0094ce40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00812370 {
+struct CacheNode {
+    CacheNode* left;      // +0x00
+    CacheNode* right;     // +0x04
+    CacheNode* parent;    // +0x08
+    unsigned   color;     // +0x0c
+    char*      str;       // +0x10  (key: string begin)
+    char*      strEnd;    // +0x14
+    char*      strCap;    // +0x18
+    unsigned   mAlloc;    // +0x1c
+    unsigned   value;     // +0x20
+    unsigned   deadline;  // +0x24
+};
+struct LayoutKey { const char* mpBegin; const char* mpEnd; };   // the key's string view (begin, end)
+// eastl::rbtree<string,...> embedded at LayoutCache+0x0c: +0x04 header node, +0x08 leftmost, +0x0c root.
+struct LayoutTree {
+    struct InsertResult {   // pair<iterator,bool>: the constructor makes it a hidden-pointer return
+        CacheNode* mpNode;
+        bool       mbInserted;
+        InsertResult(CacheNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    struct Iterator {       // rbtree::iterator, also returned through a hidden pointer
+        CacheNode* mpNode;
+        Iterator(CacheNode* pNode) : mpNode(pNode) {}
+    };
+    struct TrueType {};     // eastl::true_type tag, passed by value
+
+    unsigned    m0;            // +0x00
+    CacheNode*  mpHeader[1];   // +0x04 (header node: left/right/parent follow)
+    CacheNode*  mpBegin;       // +0x08 leftmost node
+    CacheNode*  mpRoot;        // +0x0c root node
+    unsigned    m10[3];        // +0x10 .. +0x18
+
+    InsertResult FindInsert(const LayoutKey* pKey, TrueType bUnique);              // 0x00812370
+    Iterator     DoInsertValueImpl(CacheNode* pPosition, const LayoutKey* pKey, bool bRight); // 0x00812280
+};
+// eastl string-map helpers
+bool __cdecl FUN_00812210(void* keyA, void* keyB);          // 0x00812210  VecView less-than
+void* __cdecl eastl_RBTreeDecrement(void* node);             // 0x009215c0
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned);
+// eastl::Compare for char strings, 0x005f7870
+__declspec(noinline) int __cdecl CompareChars(const char* p1, const char* p2, unsigned n)
 {
-    u8* self = (u8*)this;
-    (void)unused;
-    bool bLess = true;
-    RBNode1* node = *(RBNode1**)(self + 0xc);   // root / begin (edi)
-    RBNode1* last = (RBNode1*)(self + 4);       // sentinel-ish (esi)
-    while (node) {
-        u8* n = (u8*)node;
-        int kl = (int)((u8*)key->end - (u8*)key->begin);
-        int nl = (int)(*(u8**)(n + 0x14) - *(u8**)(n + 0x10));
-        int len = nl < kl ? nl : kl;                 // min(nl, kl)
-        int r = eastl_Compare_((void*)key->begin, *(void**)(n + 0x10), len);
-        if (r == 0)
-            r = (kl < nl) ? -1 : (kl > nl ? 1 : 0);
-        bLess = r < 0;
-        last = node;
-        node = bLess ? *(RBNode1**)(n + 4) : *(RBNode1**)n;
-    }
-    RBNode1* cand = last;                    // edi = esi
-    if (bLess) {
-        if (last == *(RBNode1**)(self + 8)) {          // esi == [ebx+8] -> upper bound
-            FUN_00812280_(this, 0, out, last, key, 0);
-            *out = *(void**)out;
-            *((u8*)out + 4) = 1;
-            return;
-        }
-        cand = (RBNode1*)eastl_RBTreeDecrement_(last);  // 0x9215c0
-    }
-    if (!FUN_00812210((VecView*)((u8*)cand + 0x10), key)) {
-        *out = cand;
-        *((u8*)out + 4) = 0;
-        return;
-    }
-    FUN_00812280_(this, 0, out, last, key, 0);
-    *out = *(void**)out;
-    *((u8*)out + 4) = 1;
+    return memcmp(p1, p2, n);
 }
+// eastl::string's ordering, inlined in the tree walk.
+template <typename T> static inline const T& MinAlt(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = CompareChars(pBegin1, pBegin2, (unsigned)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+
+// @ 0x00812370
+LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
+{
+    CacheNode* pCurrent = mpRoot;
+    CacheNode* pLowerBound = reinterpret_cast<CacheNode*>(&mpHeader[0]);
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = CompareStrings(pKey->mpBegin, pKey->mpEnd, pCurrent->str, pCurrent->strEnd) < 0;
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->right : pCurrent->left;
+    }
+
+    CacheNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mpBegin)
+            pLowerBound = static_cast<CacheNode*>(eastl_RBTreeDecrement(pLowerBound));
+        else {
+            const Iterator it(DoInsertValueImpl(pLowerBound, pKey, false));
+            return InsertResult(it.mpNode, true);
+        }
+    }
+    if (FUN_00812210(&pLowerBound->str, const_cast<LayoutKey*>(pKey))) {
+        const Iterator it(DoInsertValueImpl(pParent, pKey, false));
+        return InsertResult(it.mpNode, true);
+    }
+    return InsertResult(pLowerBound, false);
+}
+}  // namespace port_00812370

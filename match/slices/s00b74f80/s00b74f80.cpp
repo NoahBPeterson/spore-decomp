@@ -383,59 +383,6 @@ void f_00b75570(V3* p1, V3* end1, V3* p2, V3* end2, V3* dst, CmpV3 cmp)
 }
 
 // ======================================================================
-// 0xb75620  quickselect on pointers, distance to a pivot
-// ======================================================================
-// @ 0x00b75620 f_00b75620
-void f_00b75620(int** first, int** last, int* pivot, float x, float y, float z)
-{
-    for (;;) {
-        int* v;
-        for (;;) {
-            v = *first;
-            float dv = (y - *(float*)((char*)v + 0x3c))
-                     * (y - *(float*)((char*)v + 0x3c))
-                     + (z - *(float*)((char*)v + 0x40))
-                     * (z - *(float*)((char*)v + 0x40))
-                     + (x - *(float*)((char*)v + 0x38))
-                     * (x - *(float*)((char*)v + 0x38));
-            float dp = (y - *(float*)((char*)pivot + 0x3c))
-                     * (y - *(float*)((char*)pivot + 0x3c))
-                     + (z - *(float*)((char*)pivot + 0x40))
-                     * (z - *(float*)((char*)pivot + 0x40))
-                     + (x - *(float*)((char*)pivot + 0x38))
-                     * (x - *(float*)((char*)pivot + 0x38));
-            if (dp <= dv)
-                break;
-            ++first;
-        }
-
-        float dp = (y - *(float*)((char*)pivot + 0x3c))
-                 * (y - *(float*)((char*)pivot + 0x3c))
-                 + (z - *(float*)((char*)pivot + 0x40))
-                 * (z - *(float*)((char*)pivot + 0x40))
-                 + (x - *(float*)((char*)pivot + 0x38))
-                 * (x - *(float*)((char*)pivot + 0x38));
-        int* w;
-        float dw;
-        do {
-            w = *--last;
-            dw = (y - *(float*)((char*)w + 0x3c))
-               * (y - *(float*)((char*)w + 0x3c))
-               + (z - *(float*)((char*)w + 0x40))
-               * (z - *(float*)((char*)w + 0x40))
-               + (x - *(float*)((char*)w + 0x38))
-               * (x - *(float*)((char*)w + 0x38));
-        } while (dw > dp);
-
-        if (first >= last)
-            break;
-        *first = *last;
-        *last = v;
-        ++first;
-    }
-}
-
-// ======================================================================
 // 0xb75750  heap make
 // ======================================================================
 // @ 0x00b75750 f_00b75750
@@ -506,51 +453,6 @@ int* T5890::GetOrInsert(unsigned* key)
         Insert3(local, &value, InsertTag5890());
     }
     return (int*)(local[0] + 0xc);
-}
-
-// ======================================================================
-// 0xb75910  unlink a node from its bucket
-// ======================================================================
-// @ 0x00b75910 Unlink
-int* T5910::Unlink(int* out, int* node, int* bucket)
-{
-    out[1] = (int)bucket;
-    out[0] = node[4];
-    while (out[0] == 0) {
-        out[1] += 4;
-        out[0] = *(int*)out[1];
-    }
-
-    int* cur = *(int**)bucket;
-    if (cur == node) {
-        *(int**)bucket = (int*)cur[4];
-    } else {
-        int* a = (int*)cur[4];
-        while (a != node) {
-            cur = a;
-            a = (int*)a[4];
-        }
-        cur[4] = a[4];
-    }
-
-    if (node[2] != 0) {
-        void** vt = *(void***)node[2];
-        ((FnSub4)vt[1])((void*)node[2]);
-    }
-
-    if (node != *(int**)((char*)this + 0x30)) {
-        int* lo = *(int**)((char*)this + 0x24);
-        int* hi = *(int**)((char*)this + 0x28);
-        if (node >= lo && node < hi) {
-            *node = *(int*)((char*)this + 0x1c);
-            *(int**)((char*)this + 0x1c) = node;
-            --*(int*)((char*)this + 0xc);
-            return out;
-        }
-        operator delete(node);
-    }
-    --*(int*)((char*)this + 0xc);
-    return out;
 }
 
 // ======================================================================
@@ -759,3 +661,123 @@ void T5dc0::Insert(char* at, unsigned n, const void* value)
         FUN_00898580(at, oldEnd, &local);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b75910: the same code as 0x00d2c9f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b75910 {
+class cRefCounted {
+public:
+    virtual void AddRef();                      // slot 0x00
+    virtual void Release();                     // slot 0x04
+};
+class cListNode {
+public:
+    unsigned char mPad000[0x08];                      // 0x000
+    cRefCounted* mpValue;                       // 0x008
+    unsigned char mPad00c[0x04];                      // 0x00c
+    cListNode* mpNext;                          // 0x010
+};
+struct EraseIter_b75910 { cListNode* mpNode; cListNode** mpBucket; };
+struct PoolLink_b75910 { PoolLink_b75910* mpNext; };
+struct Pool_b75910 {
+    PoolLink_b75910* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_b75910*)p)->mpNext = mpHead; mpHead = (PoolLink_b75910*)p; }
+};
+class cNodeList {
+public:
+    EraseIter_b75910 DoErase(EraseIter_b75910 i);   // 0x00b75910 (eastl erase(iterator))
+
+    unsigned char mPad000[0x0c];                      // 0x000
+    int mnCount;                            // 0x00c
+    unsigned char mPad010[0x0c];                      // 0x010
+    cListNode* mpFreeHead;                      // 0x01c
+    unsigned char mPad020[0x04];                      // 0x020
+    void* mpPoolLo;                             // 0x024
+    void* mpPoolHi;                             // 0x028
+    unsigned char mPad02c[0x04];                      // 0x02c
+    void* mpSentinel;                           // 0x030
+};
+
+// @ 0x00b75910
+EraseIter_b75910 cNodeList::DoErase(EraseIter_b75910 i)
+{
+    EraseIter_b75910 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    cListNode* pNode = i.mpNode;
+    cListNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
+    } else {
+        cListNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    if (cRefCounted* const p = pNode->mpValue)
+        p->Release();
+    if (pNode != mpSentinel) {
+        if ((void*)pNode >= mpPoolLo && (void*)pNode < mpPoolHi)
+            reinterpret_cast<Pool_b75910*>(&mpFreeHead)->deallocate(pNode);
+        else
+            operator delete[](pNode);
+    }
+    --mnCount;
+    return iNext;
+}
+}  // namespace port_00b75910
+
+// ---------------------------------------------------------------------------
+// 0x00b75620: the same code as 0x00b03a20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b75620 {
+struct cNode {
+    unsigned char mPad00[0x38];        // 0x00
+    float mX;                    // 0x38
+    float mY;                    // 0x3c
+    float mZ;                    // 0x40
+};
+// orders points, and nodes by their position, nearest to a reference point first
+struct cSortPoint {
+    float x, y, z;
+    cSortPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    cSortPoint(const cSortPoint& other) : x(other.x), y(other.y), z(other.z) {}
+    cSortPoint& operator-=(const cSortPoint& other) { x -= other.x; y -= other.y; z -= other.z; return *this; }
+    cSortPoint operator-(const cSortPoint& other) const { return cSortPoint(x - other.x, y - other.y, z - other.z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct cNearestNodeFirst {
+    cSortPoint mReference;
+    cNearestNodeFirst(float x, float y, float z) : mReference(x, y, z) {}
+    bool operator()(const cNode* pFirst, const cNode* pSecond) const
+    {
+        return (mReference - *(const cSortPoint*)&pFirst->mX).LengthSquared() < (mReference - *(const cSortPoint*)&pSecond->mX).LengthSquared();
+    }
+};
+// eastl::get_partition
+template <typename T, typename Compare>
+T* get_partition(T* first, T* last, T pivotValue, Compare compare)
+{
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        T temp = *first;
+        *first = *last;
+        *last = temp;
+    }
+}
+
+// @ 0x00b75620
+template cNode** get_partition<cNode*, cNearestNodeFirst>(cNode**, cNode**, cNode*, cNearestNodeFirst);
+}  // namespace port_00b75620

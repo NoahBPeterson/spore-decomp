@@ -282,34 +282,6 @@ struct Vec27e8 {
     void  sub_dfe910(void* first, void* last);
     Vec27e8& sub_dff8e0(const Vec27e8& x);
 };
-// @ 0x00dff8e0
-Vec27e8& Vec27e8::sub_dff8e0(const Vec27e8& x) {
-    if (&x != this) {
-        unsigned n = (unsigned)(((char*)x.end - (char*)x.begin) / 0x27e8);
-        if ((unsigned)(((char*)cap - (char*)begin) / 0x27e8) < n) {
-            void* p = sub_dff5f0(n, x.begin, x.end);
-            sub_dfe910(begin, end);
-            if (begin != 0)
-                sub_f47380(begin);
-            begin = p;
-            end = (char*)p + n * 0x27e8;
-            cap = (char*)p + n * 0x27e8;
-            return *this;
-        }
-        unsigned cur = (unsigned)(((char*)end - (char*)begin) / 0x27e8);
-        if (cur < n) {
-            sub_dff2f0(x.begin, (char*)x.begin + cur * 0x27e8, begin);
-            void* slot = x.end;
-            sub_dff4e0(&slot, (char*)x.begin + cur * 0x27e8, x.end, end, x.end);
-            end = (char*)begin + n * 0x27e8;
-        } else {
-            void* dstEnd = sub_dff2f0(x.begin, x.end, begin);
-            sub_dfe910(dstEnd, end);
-            end = (char*)begin + n * 0x27e8;
-        }
-    }
-    return *this;
-}
 
 // ===========================================================================
 //  0x00dffa30  PropBaseA22::operator=  (memberwise copy)
@@ -723,3 +695,78 @@ bool cEditorModeUI::sub_e002b0(int msg, int* params) {
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00dff8e0: the same code as 0x00dff790, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+extern "C" void* __cdecl FUN_00dff2f0(void* src, void* srcEnd, void* dst) throw(...);
+extern "C" void* __cdecl FUN_00dff4e0(void** slot, void* src, void* srcEnd, void* dst, void* extra) throw(...);
+struct Vec27e8 {
+    void* begin; void* end; void* cap; u8 pad[0x08];
+    void* sub_dff5f0(unsigned n, void* first, void* last);
+    void  sub_dfe910(void* first, void* last);
+    Vec27e8& sub_dff8e0(const Vec27e8& x);
+};
+// eastl::vector<T>::operator=, written once for the element types that use it. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+struct Element_00dff8e0 { unsigned char mData[0x27e8]; };
+struct Calls_00dff8e0 {
+    static __forceinline Element_00dff8e0* Realloc(void* v, unsigned n, const Element_00dff8e0* first, const Element_00dff8e0* last) { return (Element_00dff8e0*)((Vec27e8*)v)->sub_dff5f0(n, (void*)first, (void*)last); }
+    static __forceinline void DestroyValues(void* v, Element_00dff8e0* first, Element_00dff8e0* last) { ((Vec27e8*)v)->sub_dfe910(first, last); }
+    static __forceinline void Free(Element_00dff8e0* p) { sub_f47380(p); }
+    static __forceinline Element_00dff8e0* Copy(const Element_00dff8e0* first, const Element_00dff8e0* last, Element_00dff8e0* dest) { return (Element_00dff8e0*)FUN_00dff2f0((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dff4e0; }
+};
+
+// @ 0x00dff8e0
+Vec27e8& Vec27e8::sub_dff8e0(const Vec27e8& x)
+{
+    typedef EastlVectorAssign<Element_00dff8e0, Calls_00dff8e0> Vector;
+    *(Vector*)this = (const Vector&)x;
+    return *this;
+}
+}
+}
+}  // namespace port_00dff8e0

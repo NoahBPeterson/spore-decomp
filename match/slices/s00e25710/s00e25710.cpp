@@ -197,8 +197,6 @@ void* cVec15::f(void** First, void** Last) {
   *(void***)(s + 4) = (void**)((char*)end - n * 4);
   return First;
 }
-
-// @ 0x00e25c30  vector<T>::insert with reallocation
 struct cVec15b { int f(void* pos, unsigned n, void* src); };
 int cVec15b::f(void* pos, unsigned n, void* src) {
   char* s = (char*)this;
@@ -374,3 +372,101 @@ void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred) {
   for (; (int)((last - first) & 0xfffffff8) > 8; last -= 8)
     FUN_00e253c0(first, last, pred);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e25c30: the same code as 0x00babb70, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e25c30 {
+typedef unsigned int   u32;
+struct StarVec {
+    void** mpBegin;     // +0x00
+    void** mpEnd;       // +0x04
+    void** mpCapacity;  // +0x08
+    u32    mAlloc[2];   // +0x0c
+    void FUN_00e25c30(void* pPos, u32 n, const void* pValue);
+};
+struct IStarObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct StarRef {
+    IStarObject* mpObject;
+    StarRef(const StarRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct StarIter { StarRef* mpCurrent; StarIter() : mpCurrent(0) {} };
+struct StarTag {};
+StarIter __cdecl StarUninitCopy(const StarRef* first, const StarRef* last, StarRef* dest, StarTag);   // 0x00829110
+void __cdecl StarCopyBackward(StarRef* first, StarRef* last, StarRef* destEnd);   // 0x0042f5b0
+void __cdecl StarFill(StarRef* first, StarRef* last, const StarRef* value);   // 0x00ea0350
+void __cdecl StarFillN(StarRef* dest, unsigned n, const StarRef* value, StarTag);   // 0x00b2ac90
+void* __cdecl StarAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl StarDeallocate(void* p);   // 0x00f47380
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline StarRef* StarCopyTail(StarRef* first, StarRef* last, StarRef* dest)
+{
+    StarTag tag;
+    const StarIter i(StarUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void StarFillTail(StarRef* dest, unsigned n, const StarRef* value)
+{
+    StarTag tag;
+    StarFillN(dest, n, value, tag);
+}
+static __forceinline StarRef* StarRelocate(StarRef* first, StarRef* last, StarRef* dest)
+{
+    return (StarRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct StarVector {
+    StarRef *mpBegin, *mpEnd, *mpCapacity;
+    u32 mAllocator;
+    StarRef* mpPool;    // +0x10 the inline buffer
+    static StarRef* DoAllocate(unsigned n)
+    {
+        return n ? (StarRef*)StarAllocate(n * sizeof(StarRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    __forceinline void Insert(StarRef* position, unsigned n, const StarRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const StarRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                StarRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    StarCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    StarCopyBackward(position, pEnd - n, pEnd);
+                    StarFill(position, position + n, &temp);
+                } else {
+                    StarFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    StarCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    StarFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            StarRef* const pNewData = DoAllocate(nNewSize);
+            StarRef* pNewEnd = StarRelocate(mpBegin, position, pNewData);
+            StarFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = StarRelocate(position, mpEnd, pNewEnd);
+            if (mpBegin && mpBegin != mpPool)
+                StarDeallocate(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x00e25c30
+void StarVec::FUN_00e25c30(void* pPos, u32 n, const void* pValue)
+{
+    ((StarVector*)this)->Insert((StarRef*)pPos, n, *(const StarRef*)pValue);
+}
+}  // namespace port_00e25c30

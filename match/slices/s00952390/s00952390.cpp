@@ -433,58 +433,6 @@ EA::UTFWin::Renderable2DBuilder::Renderable2DBuilder() {}
 namespace EA {
 namespace UTFWin {
 
-// @ 0x00952b30
-void Vertex2DVector::DoInsertFromIterator(Vertex2D* position, const Vertex2D* first,
-                                          const Vertex2D* last, int /*tag*/) {
-  if (first == last) return;
-
-  const uint32_t n = (uint32_t)(last - first);
-  const uint32_t available = (uint32_t)(mpCapacity - mpEnd);
-  if (n > available) {
-    // grow
-    uint32_t oldCapacity = (uint32_t)(mpEnd - mpBegin);
-    uint32_t newCapacity = oldCapacity * 2;
-    if (oldCapacity == 0) newCapacity = 1;
-    if (newCapacity < n + oldCapacity) newCapacity = n + oldCapacity;
-    Vertex2D* pNew = newCapacity
-                         ? (Vertex2D*)EAAllocate(
-                               newCapacity * 0x14, "EASTL", 0, 0,
-                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-                               "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                               0xd1)
-                         : 0;
-    Vertex2D* p1 = (Vertex2D*)uninit_copy20(mpBegin, position, pNew);
-    vec_copy5((void**)&p1, first, last, p1, position);
-    Vertex2D* p2 = (Vertex2D*)uninit_copy20(position, mpEnd, p1);
-    if (mpBegin && mpBegin != mpPool) EADelete(mpBegin);
-    mpBegin = pNew;
-    mpEnd = p2;
-    mpCapacity = pNew + newCapacity;
-    return;
-  }
-
-  const uint32_t elemsAfter = (uint32_t)(mpEnd - position);
-  if (n < elemsAfter) {
-    Vertex2D* pEnd = mpEnd;
-    Vertex2D* pShifted = pEnd - n;
-    void* out = 0;
-    copy_vec40b(&out, pShifted, pEnd, pEnd, position);
-    mpEnd += n;
-    memmove_0fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
-    copy_backward20(pEnd, pEnd, pShifted);
-    vec_copy5((void**)&out, first, last, position, position);
-    return;
-  }
-
-  Vertex2D* pEnd = mpEnd;
-  void* out = 0;
-  copy_vec40b(&out, pEnd, pEnd, pEnd, position);
-  mpEnd += (uint32_t)(pEnd - position);
-  vec_copy5((void**)&out, first, last, pEnd, position);
-  mpEnd += n;
-  copy_backward20(first, last, position);
-}
-
 }  // namespace UTFWin
 }  // namespace EA
 
@@ -763,3 +711,81 @@ void FUN_00952390(Draw2DLike* self, const float* pRect, const uint16_t* pText, i
   FUN_0089cdf0(pEngine, 0);
   FUN_0089b1e0(pEngine, pText, count);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00952b30: the same code as 0x00b84cb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00952b30 {
+#define ALLOC_FILE \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+void* __cdecl operator_new_eastl(unsigned int size, const char* name, int flags, int align,
+                                 const char* file, int line);   // 0x00f473a0
+void __cdecl operator_delete_eastl(void* p);                    // 0x00f47380
+// eastl::vector<Elem14>::insert(position, first, last) -- DoInsertFromIterator
+// (forward iterators) with out-of-line helpers.
+struct Elem14 { uint32_t w[5]; };
+struct Vec14Vec {
+    Elem14* mpBegin;
+    Elem14* mpEnd;
+    Elem14* mpCapacity;
+    uint32_t mAllocator;
+    Elem14* mpPool;         // +0x10 the inline buffer
+    void insert(Elem14* position, Elem14* first, Elem14* last, int);
+};
+struct E14It { Elem14* mpCurrent; E14It() : mpCurrent(0) {} };
+struct E14NotTrivial {};
+E14It   E14UninitCopyImpl(const Elem14* first, const Elem14* last, Elem14* dest, E14NotTrivial);  // 0x008f05f0
+Elem14* E14UninitCopyPtrImpl(Elem14* first, Elem14* last, Elem14* dest);                          // 0x00951bb0
+Elem14* E14CopyBackward(Elem14* first, Elem14* last, Elem14* dest);                               // 0x00c50ad0
+Elem14* E14Copy(Elem14* first, Elem14* last, Elem14* dest);                                       // 0x00951bf0
+static __forceinline Elem14* E14UninitCopy(Elem14* first, Elem14* last, Elem14* dest)
+{
+    E14NotTrivial tag;
+    const E14It i(E14UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline Elem14* E14UninitCopyPtr(Elem14* first, Elem14* last, Elem14* dest) { return E14UninitCopyPtrImpl(first, last, dest); }
+template <class V, class T>
+static __forceinline void E14DoInsertFromIterator(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned int n = (unsigned int)(last - first);
+        if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                E14UninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                E14CopyBackward(position, pEnd - n, pEnd);
+                E14Copy(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                E14UninitCopy(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                E14UninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                E14CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+            const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)operator_new_eastl(nNewSize * sizeof(T), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+            T* pNewEnd = E14UninitCopyPtr(self->mpBegin, position, pNewData);
+            pNewEnd = E14UninitCopy(first, last, pNewEnd);
+            pNewEnd = E14UninitCopyPtr(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && self->mpBegin != self->mpPool)
+                operator_delete_eastl(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
+// @ 0x00952b30
+void Vec14Vec::insert(Elem14* position, Elem14* first, Elem14* last, int)
+{
+    E14DoInsertFromIterator(this, position, first, last);
+}
+}  // namespace port_00952b30

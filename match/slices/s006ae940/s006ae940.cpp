@@ -379,45 +379,8 @@ char __fastcall FUN_006aea90(void* self, int, void* param_2)
         ((void(__fastcall*)(void*, int))(*(void***)local)[1])(local, 0);
     return 0;
 }
-
-// ---------------------------------------------------------------------------
-// 006aec60  fixed_map emplace/insert-hint  (AsyncNode** __thiscall(tree, out, hint, key, flag))
-// ---------------------------------------------------------------------------
-// @ 0x006aec60
 AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode* hint,
-                                    AsyncKey* key, int flag)
-{
-    AsyncTree* tree = (AsyncTree*)self;
-    AsyncNode* root = tree->mpRoot;
-    if (hint == root || hint == (AsyncNode*)&tree->mpRoot) {
-        if (tree->mCount != 0 &&
-            KeyLess3(root->k0, root->k1, root->k2, key->k0, key->k1, key->k2)) {
-            F_6ae700(tree, 0, out, root, key, 0);
-            return out;
-        }
-        AsyncNode* it;
-        F_6ae770(tree, 0, &it, key, (int)((unsigned)key & 0xFFFFFF00u));
-        *out = it;
-        return out;
-    }
-    AsyncNode* next = (AsyncNode*)F_921580(hint);
-    if (KeyLess3(hint->k0, hint->k1, hint->k2, key->k0, key->k1, key->k2) &&
-        KeyLess3(key->k0, key->k1, key->k2, next->k0, next->k1, next->k2)) {
-        if (hint->pLeft != 0) {
-            AsyncNode* n = (AsyncNode*)F_6ae660(tree, 0, key);
-            F_9216a0(n, next, &tree->mpRoot, 0);
-            tree->mCount = tree->mCount + 1;
-            *out = n;
-            return out;
-        }
-        F_6ae700(tree, 0, out, hint, key, 0);
-        return out;
-    }
-    AsyncNode* it;
-    F_6ae770(tree, 0, &it, key, (int)((unsigned)key & 0xFFFFFF00u));
-    *out = it;
-    return out;
-}
+                                    AsyncKey* key, int flag);
 
 // ---------------------------------------------------------------------------
 // 006aee60  build the memory stream for a finished async request
@@ -720,3 +683,75 @@ void __fastcall FUN_006af720(void* self, int, void* stream)
     IO_WriteUint32(stream, &pos, 1, 0);
 }
 
+// ---------------------------------------------------------------------------
+// 0x006aec60: the same code as 0x00de6900, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006aec60 {
+namespace hint_00de6900 {
+// eastl::rbtree::DoInsertValue(position, value, true_type): the insert with a position hint.
+struct HintNode { HintNode *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+struct HintKey { unsigned a, b, c; };
+static inline bool HintLess(const HintKey& x, const HintKey& y)
+{
+    if (x.a != y.a)
+        return x.a < y.a;
+    if (x.c != y.c)
+        return x.c < y.c;
+    return x.b < y.b;
+}
+struct HintValue { HintKey first; };                  // the mapped value follows
+struct HintValueNode : HintNode { HintValue mValue; };
+struct HintTag {};
+HintNode* __cdecl TreeIncrement(const HintNode* pNode);                                            // 0x00921580
+void __cdecl TreeInsert(HintNode* pNode, HintNode* pParent, HintNode* pAnchor, int nSide);         // 0x009216a0
+inline const HintKey& KeyOf(const HintNode* pNode) { return ((const HintValueNode*)pNode)->mValue.first; }
+struct HintIter {
+    HintNode* mpNode;
+    explicit HintIter(HintNode* p) : mpNode(p) {}
+    HintIter(const HintIter& x) : mpNode(x.mpNode) {}
+    HintIter& operator++() { mpNode = TreeIncrement(mpNode); return *this; }
+};
+struct HintResult { HintIter first; bool second; };
+struct HintTree {
+    unsigned mCompare; HintNode mAnchor; unsigned mnSize;
+    HintNode* DoCreateNode(const HintValue& value);                                         // 0x006ae660
+    HintIter DoInsertNode(HintNode* pParent, const HintValue& value, bool bForceToLeft);    // 0x006ae700
+    HintResult DoInsertUnique(const HintValue& value, HintTag);                             // 0x006ae770
+    HintIter DoInsertValue(HintIter position, const HintValue& value, HintTag);             // 0x006aec60
+    __forceinline HintIter InsertHere(HintNode* pParent, const HintValue& value, bool bForceToLeft)
+    {
+        int nSide;
+        if (bForceToLeft || pParent == &mAnchor || HintLess(value.first, KeyOf(pParent)))
+            nSide = 0;
+        else
+            nSide = 1;
+        HintNode* const pNodeNew = DoCreateNode(value);
+        TreeInsert(pNodeNew, pParent, &mAnchor, nSide);
+        ++mnSize;
+        return HintIter(pNodeNew);
+    }
+};
+
+// @ 0x006aec60
+HintIter HintTree::DoInsertValue(HintIter position, const HintValue& value, HintTag)
+{
+    HintNode* const pAnchorRight = mAnchor.mpNodeRight;
+    if (position.mpNode != pAnchorRight && position.mpNode != &mAnchor) {
+        HintIter itNext(position);
+        ++itNext;
+        if (HintLess(KeyOf(position.mpNode), value.first) && HintLess(value.first, KeyOf(itNext.mpNode))) {
+            if (position.mpNode->mpNodeRight)
+                return InsertHere(itNext.mpNode, value, true);
+            return DoInsertNode(position.mpNode, value, false);
+        }
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    } else {
+        if (mnSize && HintLess(KeyOf(pAnchorRight), value.first))
+            return DoInsertNode(pAnchorRight, value, false);
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    }
+}
+}
+}  // namespace port_006aec60

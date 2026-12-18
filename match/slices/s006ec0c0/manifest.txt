@@ -3,3 +3,4 @@ slices/s006ec0c0/s006ec0c0.cpp  ?f6d0@@YAHHHH@Z  006ec6d0  /O2 /MD /Gy /EHsc /TP
 slices/s006ec0c0/s006ec0c0.cpp  ?fca50@@YGXPAD0@Z  006eca50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s006ec0c0/s006ec0c0.cpp  ?maa0@S8@@QAEPAUEff@@PAU2@@Z  006ecaa0  /O2 /MD /Gy /EHsc /TP
 slices/s006ec0c0/s006ec0c0_lift.cpp  @FUN_006ec0c0@28  006ec0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s006ec0c0/s006ec0c0.cpp  ?insert@Vec2@port_006ecb40@@QAEXPAGIABG@Z  006ecb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast

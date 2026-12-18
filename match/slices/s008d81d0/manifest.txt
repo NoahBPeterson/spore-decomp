@@ -20,3 +20,4 @@ slices/s008d81d0/s008d81d0.cpp  ?Sync@DatabasePackedFile@@QAE_NXZ  008d8b30  /O2
 slices/s008d81d0/s008d81d0.cpp  ?DeleteRecord@DatabasePackedFile@@QAE_NPBUKey@@@Z  008d8b70  /O2 /MD /Gy /TP /GS- /arch:SSE
 slices/s008d81d0/s008d81d0.cpp  ?VerifyIndexRecordIntegrity@DatabasePackedFile@@QAE_NXZ  008d9000  /O2 /MD /Gy /TP /GS- /arch:SSE
 slices/s008d81d0/s008d81d0.cpp  ?ReadAt@DatabasePackedFile@@QAE_NPAXHH@Z  008d9050  /O2 /MD /Gy /TP /GS- /arch:SSE
+slices/s008d81d0/s008d81d0.cpp  ?FUN_008d85a0@DatabasePackedFile@port_008d85a0@@QAEDDPAXD@Z  008d85a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

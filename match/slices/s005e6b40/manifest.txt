@@ -1,0 +1,2 @@
+
+slices/s005e6b40/s005e6b40.cpp  ?FUN_005e7400@StarVec@port_005e7400@@QAEXPAXIPBX@Z  005e7400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

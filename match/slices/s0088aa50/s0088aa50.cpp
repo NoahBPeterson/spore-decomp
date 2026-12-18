@@ -56,3 +56,57 @@ Iter* HashTable::Erase(Iter* result, Node* node, Node** bucket)
     --mCount;
     return result;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0088aac0: the same code as 0x009605a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0088aac0 {
+// EA::Allocator::ICoreAllocator
+struct CoreAllocator_88aac0 {
+  virtual ~CoreAllocator_88aac0();
+  virtual void* AllocAligned(unsigned int nSize, const char* pName, unsigned int nFlags, unsigned int nAlign, unsigned int nOffset);
+  virtual void* Alloc(unsigned int nSize, const char* pName, unsigned int nFlags);   // slot 0x08
+  virtual void Free(void* pBlock, unsigned int nSize);                                // slot 0x0c
+};
+// eastl hashtable with a core allocator (key (group, id) at +0, next at +0x1c).
+struct WinHashNode_88aac0 {
+  unsigned int mGroup;              // +0x00
+  unsigned short mId;               // +0x04
+  unsigned short pad06;
+  unsigned int pad08[5];
+  WinHashNode_88aac0* mpNext;       // +0x1c
+};
+struct WinHashtable_88aac0 {
+  unsigned int m00;                         // +0x00
+  WinHashNode_88aac0** mpBucketArray;       // +0x04
+  unsigned int mnBucketCount;               // +0x08
+  unsigned int mnElementCount;              // +0x0c
+  unsigned int mRehashPolicy[3];            // +0x10
+  CoreAllocator_88aac0* mpCoreAllocator;  // +0x1c
+  unsigned int mnAllocFlags;                // +0x20
+  void DoRehash(unsigned int nNewBucketCount);
+};
+extern "C" void* __cdecl memset(void* p, int c, unsigned n);
+
+// @ 0x0088aac0
+void WinHashtable_88aac0::DoRehash(unsigned int nNewBucketCount)
+{
+  WinHashNode_88aac0** const pNewBucketArray =
+      (WinHashNode_88aac0**)mpCoreAllocator->Alloc((nNewBucketCount + 1) * sizeof(void*), 0, mnAllocFlags);
+  memset(pNewBucketArray, 0, nNewBucketCount * sizeof(void*));
+  pNewBucketArray[nNewBucketCount] = (WinHashNode_88aac0*)~0u;
+  for (unsigned int i = 0; i < mnBucketCount; ++i) {
+    WinHashNode_88aac0* pNode;
+    while ((pNode = mpBucketArray[i]) != 0) {
+      const unsigned int nNewBucketIndex = ((pNode->mGroup << 16) + pNode->mId) % nNewBucketCount;
+      mpBucketArray[i] = pNode->mpNext;
+      pNode->mpNext = pNewBucketArray[nNewBucketIndex];
+      pNewBucketArray[nNewBucketIndex] = pNode;
+    }
+  }
+  if (mnBucketCount > 1)
+    mpCoreAllocator->Free(mpBucketArray, (mnBucketCount + 1) * sizeof(void*));
+  mnBucketCount = nNewBucketCount;
+  mpBucketArray = pNewBucketArray;
+}
+}  // namespace port_0088aac0

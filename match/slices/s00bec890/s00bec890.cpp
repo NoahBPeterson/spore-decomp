@@ -329,58 +329,6 @@ void* S::FUN_00bed1c0(void* p)
 }
 
 // ===========================================================================
-// @ 0x00bed200  vector<0xc>::insert(pos, n, val)
-void S::FUN_00bed200(unsigned n, void* pos, void* val)
-{
-  char* self = (char*)this;
-  int* a = (int*)this;
-  int end = a[1];
-  unsigned cap = (unsigned)((a[2] - end) / 0xc);
-  if (cap < n) {
-    // grow path
-    int used = (end - a[0]) / 0xc;
-    unsigned nc = used * 2;
-    if (used == 0) nc = 1;
-    unsigned need = used + n;
-    if (need < nc) need = nc;
-    int* nb = 0;
-    if (need != 0) nb = (int*)EastlNew(need * 0xc, "Simulator", 0, 0, (const char*)ALLOC_H, 0xd1);
-    int first = (int)FUN_00a11310((void*)a[0], pos, nb);
-    FUN_006e5760((void*)first, (int)n, val);
-    int second = (int)FUN_00a11310(pos, (void*)a[1], (void*)(first + n * 0xc));
-    int oldp = a[0];
-    if (oldp != 0 && oldp != a[4]) EastlDelete((void*)oldp);
-    a[0] = (int)nb;
-    a[1] = second;
-    a[2] = (int)nb + need * 0xc;
-    return;
-  }
-  if (n != 0) {
-    int v0 = *(int*)((char*)val + 0);
-    int used = ((end - (int)pos) / 0xc);
-    int v1 = *(int*)((char*)val + 4);
-    int v2 = *(int*)((char*)val + 8);
-    int localv[3] = {v0, v1, v2};
-    if (n < (unsigned)used) {
-      int bytes = n * 0xc;
-      int tail = end + n * -0xc;
-      FUN_00512050(&val, (void*)tail, (void*)end, (void*)end, pos);
-      a[1] = a[1] + bytes;
-      FUN_00abced0(pos, (void*)tail, (void*)end);
-      FUN_00a177f0(pos, (void*)((char*)pos + bytes), localv);
-      return;
-    }
-    int extra = n - used;
-    FUN_006e5760((void*)end, extra, localv);
-    a[1] = a[1] + extra * 0xc;
-    FUN_00512050(&pos, pos, (void*)end, (void*)a[1], pos);
-    a[1] = a[1] + used * 0xc;
-    FUN_00a177f0(pos, (void*)end, localv);
-    return;
-  }
-}
-
-// ===========================================================================
 // @ 0x00bed3c0
 // __thiscall(this = p, arg = this+0x198); cl rejects __thiscall on free
 // functions, so the callee is a member of a file-scope stub class.
@@ -404,3 +352,91 @@ void S::FUN_00bed460()
     *(void**)0x0167a60c = p;
   }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bed200: the same code as 0x00ab9550, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bed200 {
+extern "C" char g_13ebb38[];
+void* __cdecl ea_allocate(unsigned size, const char* file, int a, int b, int tag, int line);
+void  __cdecl sp_free(void* p);
+struct V3 { float x, y, z; };
+// eastl::vector<Vector3> with an inline buffer; the buffer pointer lives at +0x10 and is compared
+// against mpBegin before every free (that is the `?? 0 && ?? != mInline` test in every helper).
+struct V12
+{
+    V3*   mBegin;                    // +0x00
+    V3*   mEnd;                      // +0x04
+    V3*   mCap;                      // +0x08
+    int   m01C;                      // +0x0c
+    void* mInline;                   // +0x10
+
+    void  insert_n(V3* pos, unsigned n, const V3& v);
+};
+// 0x00bed200  vector<Vector3>::insert_n(pos, n, value)
+struct InsertVec3 {
+    float x, y, z;
+};
+struct InsertVec3Vector { InsertVec3 *mBegin, *mEnd, *mCap; int m0c; InsertVec3* mInline; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterV3 { InsertVec3* mpCurrent; InsertIterV3() : mpCurrent(0) {} };
+struct InsertTagV3 {};
+InsertIterV3 InsertUninitCopy(const InsertVec3* first, const InsertVec3* last, InsertVec3* dest, InsertTagV3);   // 0x00512050
+void InsertUninitFillN(InsertVec3* dest, unsigned n, const InsertVec3* value);   // 0x006e5760
+void InsertCopyBackward(InsertVec3* first, InsertVec3* last, InsertVec3* destEnd);   // 0x00abced0
+void InsertFill(InsertVec3* first, InsertVec3* last, const InsertVec3* value);   // 0x00a177f0
+InsertVec3* InsertUninitMove(InsertVec3* first, InsertVec3* last, InsertVec3* dest);   // 0x00a11310
+static __forceinline InsertVec3* UninitCopyTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest)
+{
+    InsertTagV3 tag;
+    const InsertIterV3 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertVec3* dest, unsigned n, const InsertVec3* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+static __forceinline InsertVec3* UninitMoveTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertVectors(InsertVec3Vector* v, InsertVec3* position, unsigned n, const InsertVec3& value)
+{
+    if (n <= (unsigned)(v->mCap - v->mEnd)) {
+        if (n > 0) {
+            const InsertVec3 temp = value;
+            const unsigned nExtra = (unsigned)(v->mEnd - position);
+            InsertVec3* const pEnd = v->mEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mEnd);
+                v->mEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        InsertVec3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
+        if (v->mBegin && v->mBegin != v->mInline)
+            sp_free(v->mBegin);
+        v->mBegin = pNewData;
+        v->mEnd = pNewEnd;
+        v->mCap = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00bed200
+void V12::insert_n(V3* position, unsigned n, const V3& value)
+{
+    InsertVectors((InsertVec3Vector*)this, (InsertVec3*)position, n, *(const InsertVec3*)&value);
+}
+}  // namespace port_00bed200

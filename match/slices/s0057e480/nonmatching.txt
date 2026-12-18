@@ -1,2 +1,1 @@
 0057e480 591 complete UpdateIdleAnimations; register/ordering differences (queued kept in edi, event ref in memory), no-EHsc /arch:SSE
-0057f220 358 complete vector<RefElem>::DoInsertValues; position spilled in original, tag arg/regs differ (flags /O2 /MD /Gy /TP /GS-); difftest WEAK (942/2000 valid, 12.4% coverage: random n rarely reaches the insert paths; no difference)

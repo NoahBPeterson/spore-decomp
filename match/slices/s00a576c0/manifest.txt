@@ -13,3 +13,4 @@ slices/s00a576c0/s00a576c0.cpp  ?LookupKey@CollRecv@Eapd@Audio@EA@@QAE_NUCollKey
 slices/s00a576c0/s00a576c0.cpp  ?FreeChains@CollTable@Eapd@Audio@EA@@QAEXI@Z  00a57900  /O2 /MD /Gy /EHsc /TP
 slices/s00a576c0/s00a576c0.cpp  ?PdLength@Eapd@Audio@EA@@YAXPAXUt_symbol@123@H0@Z  00a58150  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a576c0/s00a576c0.cpp  ?List_@Eapd@Audio@EA@@YAXPAXUt_symbol@123@H0@Z  00a57da0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00a576c0/s00a576c0.cpp  ?Initialize@FixedHashtableAllocator@Eapd@Audio@EA@port_00a57750@@QAE_NIHH@Z  00a57750  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE

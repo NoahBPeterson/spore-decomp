@@ -1,1 +1,2 @@
 slices/s0088aa50/s0088aa50.cpp  ?Erase@HashTable@@QAEPAUIter@@PAU2@PAUNode@@PAPAU3@@Z  0088aa50  /O2 /MD /Gy /EHsc
+slices/s0088aa50/s0088aa50.cpp  ?DoRehash@WinHashtable_88aac0@port_0088aac0@@QAEXI@Z  0088aac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
