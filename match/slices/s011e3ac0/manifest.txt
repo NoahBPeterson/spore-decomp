@@ -7,3 +7,4 @@ slices/s011e3ac0/s011e3ac0.cpp  ?rw_BaseResourceSetupTypeRegPtrs@@YAXPAH@Z  011e
 slices/s011e3ac0/s011e3ac0.cpp  ?ObjectToId@Arena@@QAEHH@Z  011e3c30  /vc71 /O2 /MD /Gy /TP
 slices/s011e3ac0/s011e3ac0.cpp  ?Arena_FUN_011e49d0@@YA?AUDesc_011e49d0@@H@Z  011e49d0  /vc71 /O2 /MD /Gy /TP
 slices/s011e3ac0/s011e3ac0.cpp  ?ArenaSectionManifest_Initialize@@YAPAXPAXH@Z  011e4910  /vc71 /O2 /MD /Gy /TP
+slices/s011e3ac0/s011e3ac0.cpp  ?Arena_FUN_011e4970@@YAHHH@Z  011e4970  /vc71 /O2 /MD /Gy /TP

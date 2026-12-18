@@ -13,6 +13,7 @@ extern "C" void  __cdecl FUN_013cb370(void);                                // s
 struct EcxCtx {
     void FUN_011e2b30(void* out, void* in);   // 0x011e2b30
     void FUN_011e3a60(void* out, void* in);   // 0x011e3a60
+    void FUN_011e2b90(int index, int count);  // 0x011e2b90 (this = the map, ret 8)
 };
 
 struct VtblStub {
@@ -218,10 +219,11 @@ int ArenaOwner::FUN_011e3e10(int param_2)
 void ArenaOwner::FUN_011e3ed0(int param_2)
 {
     ArenaField* p = f;
-    int local_8;
-    ((EcxCtx*)p)->FUN_011e3a60(&local_8, (char*)param_2 + 0x1c);
+    ArenaDictEntry* local_8[2];   // the callee fills an 8-byte result; the first dword is the entry found
+    ((EcxCtx*)p)->FUN_011e3a60(&local_8[0], (char*)param_2 + 0x1c);
     p = f;
-    FUN_011e2b90((local_8 - *p->base) >> 3, p->count);
+    ArenaDictEntry* base = (ArenaDictEntry*)p->base;
+    ((EcxCtx*)p)->FUN_011e2b90((int)(local_8[0] - base), p->count);
     *(int*)(param_2 + 0x94) = 0;
 }
 
@@ -360,9 +362,8 @@ void* ArenaSectionManifest_Initialize(void* param_1, int param_2)
 int Arena_FUN_011e4970(int param_1, int param_2)
 {
     // header grows by the new element count (n) plus three padding dwords
-    int* used = (int*)(param_2 + 0x28);
-    int words = *(int*)(param_1 + 4) + 3;
-    *used += words * 4;
+    Desc_011e49d0 rd = ArenaSectionManifest_GetResourceDescriptor(*(int*)(param_1 + 4));
+    *(int*)(param_2 + 0x28) += rd.base[0].size;
     // vtable slot 1 is called with the object as an explicit first argument (two stack dwords,
     // caller-cleaned), not with `this` in ecx
     for (unsigned int i = 0; i < *(unsigned int*)(param_1 + 4); ++i) {
