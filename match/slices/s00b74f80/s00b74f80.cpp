@@ -383,59 +383,6 @@ void f_00b75570(V3* p1, V3* end1, V3* p2, V3* end2, V3* dst, CmpV3 cmp)
 }
 
 // ======================================================================
-// 0xb75620  quickselect on pointers, distance to a pivot
-// ======================================================================
-// @ 0x00b75620 f_00b75620
-void f_00b75620(int** first, int** last, int* pivot, float x, float y, float z)
-{
-    for (;;) {
-        int* v;
-        for (;;) {
-            v = *first;
-            float dv = (y - *(float*)((char*)v + 0x3c))
-                     * (y - *(float*)((char*)v + 0x3c))
-                     + (z - *(float*)((char*)v + 0x40))
-                     * (z - *(float*)((char*)v + 0x40))
-                     + (x - *(float*)((char*)v + 0x38))
-                     * (x - *(float*)((char*)v + 0x38));
-            float dp = (y - *(float*)((char*)pivot + 0x3c))
-                     * (y - *(float*)((char*)pivot + 0x3c))
-                     + (z - *(float*)((char*)pivot + 0x40))
-                     * (z - *(float*)((char*)pivot + 0x40))
-                     + (x - *(float*)((char*)pivot + 0x38))
-                     * (x - *(float*)((char*)pivot + 0x38));
-            if (dp <= dv)
-                break;
-            ++first;
-        }
-
-        float dp = (y - *(float*)((char*)pivot + 0x3c))
-                 * (y - *(float*)((char*)pivot + 0x3c))
-                 + (z - *(float*)((char*)pivot + 0x40))
-                 * (z - *(float*)((char*)pivot + 0x40))
-                 + (x - *(float*)((char*)pivot + 0x38))
-                 * (x - *(float*)((char*)pivot + 0x38));
-        int* w;
-        float dw;
-        do {
-            w = *--last;
-            dw = (y - *(float*)((char*)w + 0x3c))
-               * (y - *(float*)((char*)w + 0x3c))
-               + (z - *(float*)((char*)w + 0x40))
-               * (z - *(float*)((char*)w + 0x40))
-               + (x - *(float*)((char*)w + 0x38))
-               * (x - *(float*)((char*)w + 0x38));
-        } while (dw > dp);
-
-        if (first >= last)
-            break;
-        *first = *last;
-        *last = v;
-        ++first;
-    }
-}
-
-// ======================================================================
 // 0xb75750  heap make
 // ======================================================================
 // @ 0x00b75750 f_00b75750
@@ -785,3 +732,52 @@ EraseIter_b75910 cNodeList::DoErase(EraseIter_b75910 i)
     return iNext;
 }
 }  // namespace port_00b75910
+
+// ---------------------------------------------------------------------------
+// 0x00b75620: the same code as 0x00b03a20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b75620 {
+struct cNode {
+    unsigned char mPad00[0x38];        // 0x00
+    float mX;                    // 0x38
+    float mY;                    // 0x3c
+    float mZ;                    // 0x40
+};
+// orders points, and nodes by their position, nearest to a reference point first
+struct cSortPoint {
+    float x, y, z;
+    cSortPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    cSortPoint(const cSortPoint& other) : x(other.x), y(other.y), z(other.z) {}
+    cSortPoint& operator-=(const cSortPoint& other) { x -= other.x; y -= other.y; z -= other.z; return *this; }
+    cSortPoint operator-(const cSortPoint& other) const { return cSortPoint(x - other.x, y - other.y, z - other.z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct cNearestNodeFirst {
+    cSortPoint mReference;
+    cNearestNodeFirst(float x, float y, float z) : mReference(x, y, z) {}
+    bool operator()(const cNode* pFirst, const cNode* pSecond) const
+    {
+        return (mReference - *(const cSortPoint*)&pFirst->mX).LengthSquared() < (mReference - *(const cSortPoint*)&pSecond->mX).LengthSquared();
+    }
+};
+// eastl::get_partition
+template <typename T, typename Compare>
+T* get_partition(T* first, T* last, T pivotValue, Compare compare)
+{
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        T temp = *first;
+        *first = *last;
+        *last = temp;
+    }
+}
+
+// @ 0x00b75620
+template cNode** get_partition<cNode*, cNearestNodeFirst>(cNode**, cNode**, cNode*, cNearestNodeFirst);
+}  // namespace port_00b75620
