@@ -133,6 +133,34 @@ struct InsertRet {
 
 struct HtNode_f09170 { IWin* mpValue; uint mKey; HtNode_f09170* mpNext; };
 struct HtIter_f09170 { HtNode_f09170* mpNode; HtNode_f09170** mpBucket; };
+// eastl::hash_map<AutoRefCount<IWin>, float>: the pieces operator[] uses.
+struct StyleNode;
+struct StyleIter {
+    StyleNode* mpNode;
+    StyleNode** mpBucket;
+    StyleIter(StyleNode* n, StyleNode** b) : mpNode(n), mpBucket(b) {}
+};
+struct StyleKey {
+    IWin* mp;
+    StyleKey(const StyleKey& x) : mp(x.mp) { if (mp) mp->IAddRef(); }
+    ~StyleKey() { if (mp) mp->IRelease(); }
+};
+struct StyleValue {
+    float v;
+    StyleValue() : v(0.0f) {}
+};
+struct StylePair {
+    const StyleKey first;
+    StyleValue second;
+    StylePair(const StyleKey& k, const StyleValue& v) : first(k), second(v) {}
+};
+struct StyleNode { IWin* mpKey; float mValue; StyleNode* mpNext; };
+struct StyleInsertResult {
+    StyleIter first;
+    bool second;
+    StyleInsertResult(const StyleIter& i, bool b) : first(i), second(b) {}
+};
+struct StyleTrueType {};
 struct HashTbl {
     void*      f00;          // +0x00
     IWin**     buckets;      // +0x04
@@ -142,7 +170,10 @@ struct HashTbl {
 
     void  find(void* out, const void* key);               // 0xf0645ed0 / 0xf0685f30
     InsertRet insert(const void* value, uint unused);     // 0x00f092b0
-    void  insertOther(void* out, void* value, int flag);  // 0x00f091f0
+    StyleIter findStyle(const StyleKey& key);             // 0x00645ed0
+    StyleIter endStyle() { return StyleIter(((StyleNode**)buckets)[bucketCount], (StyleNode**)buckets + bucketCount); }
+    StyleInsertResult DoInsertValue(const StylePair& value, StyleTrueType);   // 0x00f091f0
+    StyleInsertResult insertStyle(const StylePair& value) { return DoInsertValue(value, StyleTrueType()); }
     Node* insertNode(int* key, uint prehash);              // 0x00f092b0 (placeholder)
     void  rehash(uint n);                                 // 0x00ad8020
     void  clearBuckets(IWin** buckets, uint n);           // 0x00f09090
@@ -855,20 +886,14 @@ void TaskHudAction(int a, int rec, uint id, char flag)
 // @ 0x00f09bf0
 int* HashTbl::FindOrInsertTextStyle(int* key)
 {
-    int it[3];
-    find(it, key);
-    if (it[0] != *(int*)((char*)buckets + bucketCount * 4))
-        return (int*)(it[0] + 4);
-    int* node = (int*)*key;
-    if (node)
-        ((IWin*)node)->IAddRef();
-    it[0] = (int)node;
-    it[1] = 0;
-    int out[3];
-    insertOther(out, it, 0);
-    if (node)
-        ((IWin*)node)->IRelease();
-    return (int*)(out[0] + 4);
+    // eastl::hash_map::operator[]
+    const StyleKey& k = *(const StyleKey*)key;
+    {
+        StyleIter it = findStyle(k);
+        if (it.mpNode != endStyle().mpNode)
+            return (int*)&it.mpNode->mValue;
+    }
+    return (int*)&insertStyle(StylePair(k, StyleValue())).first.mpNode->mValue;
 }
 
 // ---------------------------------------------------------------------------

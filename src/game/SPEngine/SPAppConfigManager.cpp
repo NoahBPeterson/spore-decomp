@@ -227,11 +227,24 @@ struct Vec4 {
     void InsertN(uint32_t* pos, int n, uint32_t* value);        // @ 0x007c9bc0
 };
 
-struct MapVec {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCap;
-    void Destroy();                                             // @ 0x007ca8e0
+struct MapStorage {
+    struct Entry {
+        char mVectorMap[0x18];
+        void Destroy(); // 0x007cef60
+    };
+    Entry* mpBegin;
+    Entry* mpEnd;
+    Entry* mpCap;
+    unsigned int mAllocator;
+    Entry* mpBuffer;
+    ~MapStorage() {
+        if (mpBegin && mpBegin != mpBuffer)
+            operator delete[](mpBegin);
+    }
+};
+struct MapVec : MapStorage {
+    ~MapVec();
+    void Destroy() { this->~MapVec(); }
 };
 
 struct UIntVec {
@@ -2317,10 +2330,12 @@ void cConfigManager::Initialize(const char* path)
     mgr->Register(list, 0, area, 0, 0);
 }
 
-// @ 0x007ca8e0
-void MapVec::Destroy()
+// @ 0x007ca8e0 ??1MapVec@@QAE@XZ
+MapVec::~MapVec()
 {
-    // element-wise teardown of vector_map<u64,AutoRef> then free
+    Entry* end = mpEnd;
+    for (Entry* p = mpBegin; p < end; ++p)
+        p->Destroy();
 }
 
 // @ 0x007ca950
@@ -2677,22 +2692,16 @@ namespace SP {
 void SettingCommand::Execute(cArguments* pArgs)
 {
     const char* const* mainArgs = pArgs->MainArguments(1);
-    unsigned int setting = mpParser->GetUInt((void*)mainArgs[0]);
-    ConfigStateView* st = mpState;
-    st->mCurrentOptionSetting = setting;
-    cOption* pOption = (cOption*)st->mOptionsBegin + st->mCurrentOptionID;
+    mpState->mCurrentOptionSetting = mpParser->GetUInt((void*)mainArgs[0]);
+    cOption* pOption = (cOption*)mpState->mOptionsBegin + mpState->mCurrentOptionID;
     PropFixVec& propSettings = *(PropFixVec*)&pOption->mPropertySettings;
-    MapFixVec& extSettings = *(MapFixVec*)&pOption->mExternalSettings;
-    unsigned int size = propSettings.size();
-    if (size <= st->mCurrentOptionSetting) {
-        propSettings.resize((size_t)st->mCurrentOptionSetting + 1);
-        extSettings.resize((size_t)st->mCurrentOptionSetting + 1);
+    if (propSettings.size() <= mpState->mCurrentOptionSetting) {
+        propSettings.resize((size_t)mpState->mCurrentOptionSetting + 1);
+        ((MapFixVec*)&pOption->mExternalSettings)->resize((size_t)mpState->mCurrentOptionSetting + 1);
     }
-    RefPtr<PropList>* pSlot = propSettings.mpBegin + st->mCurrentOptionSetting;
-    if (pSlot->mpObject == 0) {
-        PropList* pList = new ("App", 0, 0, 0, 0) PropList();
-        *pSlot = pList;
-    }
+    PropList* pList = propSettings.mpBegin[mpState->mCurrentOptionSetting].mpObject;
+    if (pList == 0)
+        propSettings.mpBegin[mpState->mCurrentOptionSetting] = new ("App", 0, 0, 0, 0) PropList();
 }
 }  // namespace SP
 

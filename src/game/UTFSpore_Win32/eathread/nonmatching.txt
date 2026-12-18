@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00921cc0 66 GetThreadId: reconstruction of the DuplicateHandle/TLS sequence does not match cl's scheduling flags: /O2 /MD /Gy /EHsc /TP

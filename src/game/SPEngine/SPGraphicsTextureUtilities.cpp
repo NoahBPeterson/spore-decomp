@@ -996,23 +996,23 @@ static __forceinline void BuildPalette_007ada40(uint32_t* pal, uint32_t c0, uint
 // @ 0x007ad2e0 ?MapPixelOpaque_7ad2e0@@YAIIPBIPAH@Z
 static __declspec(noinline) uint32_t MapPixelOpaque_7ad2e0(uint32_t pix, const uint32_t* pal, int* idx)
 {
-    int d0 = (int)(pal[0] & 0xff) - (int)(pal[1] & 0xff);
-    int d1 = (int)((pal[0] >> 8) & 0xff) - (int)((pal[1] >> 8) & 0xff);
-    int d2 = (int)(pal[0] >> 16 & 0xff) - (int)(pal[1] >> 16 & 0xff);
-    int e0 = ((int)(pal[1] & 0xff) - (int)(pix & 0xff)) * 3;
-    int e1 = ((int)((pal[1] >> 8) & 0xff) - (int)((pix >> 8) & 0xff)) * 3;
-    int e2 = ((int)(pal[1] >> 16 & 0xff) - (int)(pix >> 16 & 0xff)) * 3;
-    int best = e0 * e0 + e1 * e1 + e2 * e2;
+    int dr = (int)((pal[0] >> 16) & 0xff) - (int)((pal[1] >> 16) & 0xff);
+    int dg = (int)((pal[0] >> 8) & 0xff) - (int)((pal[1] >> 8) & 0xff);
+    int db = (int)(pal[0] & 0xff) - (int)(pal[1] & 0xff);
+    int er = ((int)((pal[1] >> 16) & 0xff) - (int)((pix >> 16) & 0xff)) * 3;
+    int eg = ((int)((pal[1] >> 8) & 0xff) - (int)((pix >> 8) & 0xff)) * 3;
+    int eb = ((int)(pal[1] & 0xff) - (int)(pix & 0xff)) * 3;
+    int best = eb * eb + eg * eg + er * er;
     int index = 1;
-    e0 += d0; e1 += d1; e2 += d2;
-    int err = e0 * e0 + e1 * e1 + e2 * e2;
-    if (err < best) { index = 3; best = err; }
-    e0 += d0; e1 += d1; e2 += d2;
-    err = e0 * e0 + e1 * e1 + e2 * e2;
-    if (err < best) { index = 2; best = err; }
-    e0 += d0; e1 += d1; e2 += d2;
-    err = e0 * e0 + e1 * e1 + e2 * e2;
-    if (err < best) { index = 0; best = err; }
+    er += dr; eg += dg; eb += db;
+    int err = eb * eb + eg * eg + er * er;
+    if (err < best) { best = err; index = 3; }
+    er += dr; eg += dg; eb += db;
+    err = eb * eb + eg * eg + er * er;
+    if (err < best) { best = err; index = 2; }
+    er += dr; eg += dg; eb += db;
+    err = eb * eb + eg * eg + er * er;
+    if (err < best) { best = err; index = 0; }
     *idx = index;
     return (uint32_t)best / 9;
 }

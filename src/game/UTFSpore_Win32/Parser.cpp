@@ -1562,14 +1562,14 @@ void EA::ArgScript::cParser_s0084_1370::PopNamespace()
 namespace eastl {
 int cString8::find(const char* p, unsigned pos) const
 {
-    const unsigned plen = CharStrlenBase(p);
+    const unsigned plen = strlen(p);
     char* const pBegin = mpBegin;
     char* const pEnd = mpEnd;
-    if (static_cast<unsigned>(pEnd - pBegin) < plen + pos)
-        return -1;
-    const char* pFound = SearchBytes(pBegin + pos, pEnd, p, p + plen);
-    if (pFound != pEnd || plen == 0)
-        return static_cast<int>(pFound - pBegin);
+    if ((plen + pos) <= static_cast<unsigned>(pEnd - pBegin)) {
+        const char* const pFound = SearchBytes(pBegin + pos, pEnd, p, p + plen);
+        if ((pFound != pEnd) || (plen == 0))
+            return static_cast<int>(pFound - pBegin);
+    }
     return -1;
 }
 }  // namespace eastl

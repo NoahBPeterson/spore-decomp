@@ -820,8 +820,7 @@ byte select_setup()
     ok &= FUN_00a47f30(gSelectClass, (t_method)sel1_float);
     ok &= FUN_00a47f50(gSelectClass, (t_method)sel1_symbol);
     gSelect2Class = class_new(*gensym(&sym, "select"), 0, (t_method)route_free, 0x38, 0, 0);
-    byte ok2 = (gSelect2Class != 0) & 1;
-    ok &= ok2;
+    ok &= (gSelect2Class != 0);
     ok &= FUN_00a47f30(gSelect2Class, (t_method)sel2_float);
     ok &= FUN_00a47f50(gSelect2Class, (t_method)sel2_symbol);
     ok &= class_addcreator((t_newmethod)select_new, *gensym(&sym, "select"), 9, 0);

@@ -211,16 +211,14 @@ struct Iface {
     virtual void Release();  // +8
 };
 struct PaletteIter : Iface {
+    char pad[0x1c];
     PaletteIter();
-    virtual void v01();
-    virtual void v02();
-    virtual void v03();
-    virtual void v04();
-    virtual void SetPalette(void* p);              // 0x005c7bc0
-    virtual void* GetFirst(int, int, int, int);    // 0x005c7e80
-    virtual void* GetNext(int, int, int, int);     // 0x005c7e20
+    void SetPalette(void* p);              // 0x005c7bc0
+    void* GetFirst(int, int, int, int);    // 0x005c7e80
+    void* GetNext(int, int, int, int);     // 0x005c7e20
 };
 struct cSPPalette : Iface {
+    char pad[0x3c];
     cSPPalette();
     bool Init(void* a, int b, int c, int d, int e, int f, int g); // 0x005c6340
 };
@@ -1966,31 +1964,23 @@ void FUN_004e9ca0(Vec* out)
 // @ 0x004e9fc0
 void FUN_004e9fc0(int modelType, Vec* out, int kind)
 {
-    cSPPalette* pal = new ("Editor", 0, 0, 0, 0) cSPPalette();
-    if (pal != 0) {
-        pal->AddRef();
-        if (pal->Init((void*)modelType, -1, 0, 0, 0, 0, 0)) {
-            PaletteIter* it = new ("Editor", 0, 0, 0, 0) PaletteIter();
-            if (it != 0) {
-                it->AddRef();
-                it->SetPalette(pal);
-                void* node = it->GetFirst(0, 0, 0, 0);
+    AutoRefCount<cSPPalette> pal(new ("Editor", 0, 0, 0, 0) cSPPalette());
+    if (pal.mpObject != 0) {
+        if (((cSPPalette*)pal)->Init((void*)modelType, -1, 0, 0, 0, 0, 0)) {
+            AutoRefCount<PaletteIter> it(new ("Editor", 0, 0, 0, 0) PaletteIter());
+            if (it.mpObject != 0) {
+                ((PaletteIter*)it)->SetPalette((cSPPalette*)pal);
+                void* node = ((PaletteIter*)it)->GetFirst(0, 0, 0, 0);
                 while (node != 0) {
-                    DeclareParam d;
-                    d.key = *(int*)((char*)node + 0xc);
-                    d.a = *(int*)((char*)node + 0x10);
-                    d.b = *(int*)((char*)node + 0x14);
+                    DeclareParam d = *(DeclareParam*)((char*)node + 0xc);
                     if (kind == 0)
                         Collect9950(d, out);
                     else if (kind == 1)
                         AddPaintKeys(d, out);
-                    node = it->GetNext(0, 0, 0, 0);
+                    node = ((PaletteIter*)it)->GetNext(0, 0, 0, 0);
                 }
             }
-            if (it != 0)
-                it->Release();
         }
-        pal->Release();
     }
 }
 

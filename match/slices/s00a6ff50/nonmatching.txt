@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (complete source, not byte-exact)
-00a70bb0  236  cEffectsWorld::NewVisualEffect: complete; vector-grow path + VisualEffect ctor call scheduling differ; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest FAIL (5/5 mismatched: ecx clobber from external-stub calls, functional path equivalent)
 00a70df0  116  EffectParams::Clone: complete; x87 copy scheduling and raw-region memcpy placement differ; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast; difftest WEAK (110 valid, 100% cov)

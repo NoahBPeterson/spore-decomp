@@ -292,17 +292,15 @@ char* __cdecl UInt64ToA(char* dst, u32 lo, u32 hi)
 //   Returns the advanced cursor.
 // ---------------------------------------------------------------------------
 // @ 0x011e9950
-char* __cdecl UInt64ToHexUp(char* dst, u32 lo, u32 hi)
+char* __cdecl UInt64ToHexUp(char* dst, u64 value)
 {
-    if (hi == 0 && lo == 0)
-        return dst;
-
-    u32 nextLo = (lo >> 4) | (hi << 28);
-    u32 nextHi = hi >> 4;
-    dst = UInt64ToHexUp(dst, nextLo, nextHi);
-
-    u32 nib = lo & 0xf;
-    *dst++ = (char)(nib > 9 ? nib + 'A' - 10 : nib + '0');
+    if (value > 0) {
+        dst = UInt64ToHexUp(dst, value >> 4);
+        if ((value & 0xf) < 10)
+            *dst++ = (char)(value & 0xf) + '0';
+        else
+            *dst++ = (char)(value & 0xf) + 'A' - 10;
+    }
     return dst;
 }
 
@@ -310,17 +308,15 @@ char* __cdecl UInt64ToHexUp(char* dst, u32 lo, u32 hi)
 // 011e99b0  UInt64ToHexLow  --  as UInt64ToHexUp but lowercase (a-f).
 // ---------------------------------------------------------------------------
 // @ 0x011e99b0
-char* __cdecl UInt64ToHexLow(char* dst, u32 lo, u32 hi)
+char* __cdecl UInt64ToHexLow(char* dst, u64 value)
 {
-    if (hi == 0 && lo == 0)
-        return dst;
-
-    u32 nextLo = (lo >> 4) | (hi << 28);
-    u32 nextHi = hi >> 4;
-    dst = UInt64ToHexLow(dst, nextLo, nextHi);
-
-    u32 nib = lo & 0xf;
-    *dst++ = (char)(nib > 9 ? nib + 'a' - 10 : nib + '0');
+    if (value > 0) {
+        dst = UInt64ToHexLow(dst, value >> 4);
+        if ((value & 0xf) < 10)
+            *dst++ = (char)(value & 0xf) + '0';
+        else
+            *dst++ = (char)(value & 0xf) + 'a' - 10;
+    }
     return dst;
 }
 
@@ -495,7 +491,7 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
                     numbuf[0] = '0';
                     numbuf[1] = 0;
                 } else {
-                    char* e = UInt64ToHexLow(numbuf, slots[0], slots[1]);
+                    char* e = UInt64ToHexLow(numbuf, *(u64*)slots);
                     *e = 0;
                 }
                 cslot += 8;
@@ -515,7 +511,7 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
                     numbuf[0] = '0';
                     numbuf[1] = 0;
                 } else {
-                    char* e = UInt64ToHexUp(numbuf, slots[0], slots[1]);
+                    char* e = UInt64ToHexUp(numbuf, *(u64*)slots);
                     *e = 0;
                 }
                 cslot += 8;
@@ -583,9 +579,8 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
         }
 
         default:
-            emit = 0;
-            if (*p) p++;               // skip the unknown conversion letter
-            goto next;
+            emit = 0;                  // unknown conversion letter: skipped below, nothing emitted
+            break;
         }
 
         if (*p)
@@ -607,7 +602,6 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
             }
         }
 
-    next:
         fmt = p;
         if (*fmt == 0) {
             *dst = 0;

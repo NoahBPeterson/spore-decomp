@@ -24,6 +24,14 @@ struct ButtonPanel {
     cSPUILayout mLayoutA;        // +0x14
     cSPUILayout mLayoutB;        // +0x2c
     void Select(int value);
+    // The button with this id, looked up in the first layout and then in the second.
+    IWindow* FindButton(unsigned int id)
+    {
+        IWindow* pWin = mLayoutA.FindWindowByID(id, true);
+        if (pWin)
+            return pWin;
+        return mLayoutB.FindWindowByID(id, true);
+    }
 };
 
 extern "C" unsigned int g_1519a54[];   // three button ids
@@ -31,11 +39,14 @@ extern "C" unsigned int g_1519a54[];   // three button ids
 // @ 0x005dc5a0
 void ButtonPanel::Select(int value)
 {
-    for (unsigned int* pId = g_1519a54; pId < &g_1519a54[3]; ++pId) {
-        IWindow* pWin = mLayoutA.FindWindowByID(*pId, true);
-        if (!pWin)
-            pWin = mLayoutB.FindWindowByID(*pId, true);
-        if (pWin)
-            pWin->SetState(true, pWin->GetValue() == value);
+    for (int i = 0; i < 3; ++i) {
+        unsigned int id = g_1519a54[i];
+        IWindow* pWin = FindButton(id);
+        if (pWin) {
+            if (pWin->GetValue() == value)
+                pWin->SetState(true, true);
+            else
+                pWin->SetState(true, false);
+        }
     }
 }

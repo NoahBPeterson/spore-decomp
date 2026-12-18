@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0052fd80 33 command dtor; complete but byte layout differs
-00530770 127 vector copy ctor: EH frame + uninitialized_copy shape (mine 146 vs orig 241)

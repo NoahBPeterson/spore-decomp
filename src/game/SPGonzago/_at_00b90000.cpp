@@ -5263,17 +5263,17 @@ void FUN_00b9caa0(void)
 // @ 0x00b9d640
 int FUN_00b9d640(cSpawnDefinition* def, const uint32_t& key, int* pBelow, int* pAbove)
 {
-    if (def->mbEnabled && def->mPlaced.find(key).mpNode != def->mPlaced.end()) {
+    if (def->mbEnabled && def->mPlaced.find(key).mpNode == def->mPlaced.end()) {
         int placed = FUN_00b9b090((const Vector3*)def, &key, 1, key, 1);
-        if (placed != 0) {
+        if (placed == 0) {
+            SpawnRecord record;
+            record.mbFlag = (uint8_t)placed;
+            def->mPlaced.insert(key, record);
+        } else {
             if (pBelow)
                 *pBelow += placed;
             if (pAbove)
                 *pAbove -= placed;
-        } else {
-            SpawnRecord record;
-            record.mbFlag = (uint8_t)placed;
-            def->mPlaced.insert(key, record);
         }
         return placed;
     }
