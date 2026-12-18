@@ -11,6 +11,7 @@ void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 int   __cdecl isspace(int);
 __declspec(dllimport) float __cdecl ceil(double);  // the original calls [__imp_ceil] and returns st0 untouched
 void* __cdecl memcpy(void*, const void*, unsigned);
+unsigned __cdecl strlen(const char*);
 }
 inline void* operator new(unsigned, void* p) { return p; }
 inline void  operator delete(void*, void*) {}
@@ -249,29 +250,70 @@ void* HashCmdMap::Lookup(const void* key) {
 // ===========================================================================
 // The command installer object: the two values handed to each command's vtable
 // slot +0x08 live at +0x04 and +0x0c; the command hash_map starts at +0x10.
+// The command's lower-cased name: a string built from a C string, freed at the end of the scope.
+struct CommandName {
+    char* mpBegin; char* mpEnd; char* mpCapacity; unsigned mAlloc;
+    __forceinline CommandName(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { Assign(p, p + strlen(p)); }
+    static __forceinline char* CopyChars(const char* first, const char* last, char* dest)
+    {
+        memcpy(dest, first, (unsigned)(last - first));
+        return dest + (last - first);
+    }
+    __forceinline void Assign(const char* b, const char* e)
+    {
+        const unsigned n = (unsigned)(e - b);
+        const unsigned cap = n + 1;
+        if (cap > 1) {
+            mpBegin = (char*)EASTL_allocator_allocate(cap, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mpCapacity = mpBegin + cap;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = gEmptyString + 1;
+        }
+        mpEnd = CopyChars(b, e, mpBegin);
+        *mpEnd = 0;
+    }
+    ~CommandName()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+struct ICommand {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Install(void* commands, int count);   // +0x08
+    virtual void AddRef();                             // +0x0c
+    virtual void Release();                            // +0x10
+};
+struct CommandRef {
+    ICommand* mpObject;
+    CommandRef& operator=(ICommand* p)
+    {
+        if (p != mpObject) {
+            ICommand* const pOld = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
 struct CmdInstaller {
     void*       pad00;                      // +0x00
     void*       mpCommands;                 // +0x04
     void*       pad08;                      // +0x08
     int         mnCommandCount;             // +0x0c
     HashCmdMap  mCommandMap;                // +0x10
-    void SetCommand(const char* name, int* cmd);   // 0x0083cc30 (thiscall)
+    void SetCommand(const char* name, ICommand* cmd);   // 0x0083cc30 (thiscall)
 };
 // @ 0x0083cc30
-void CmdInstaller::SetCommand(const char* name, int* cmd) {
-    KeyGuard s(name);
-    MakeCaseInsensitive((eastl::string8*)&s);
-    int** slot = (int**)mCommandMap.Lookup(&s);
-    int* old = *slot;
-    if (cmd != old) {
-        if (cmd)
-            (*(void(__fastcall**)(int*))(*(int*)cmd + 0xc))(cmd);
-        *slot = cmd;
-        if (old)
-            (*(void(__fastcall**)(int*))(*(int*)old + 0x10))(old);
-    }
-    (*(void(__fastcall**)(int*, void*, int))(*(int*)cmd + 8))(
-        cmd, mpCommands, mnCommandCount);
+void CmdInstaller::SetCommand(const char* name, ICommand* cmd)
+{
+    CommandName key(name);
+    MakeCaseInsensitive((eastl::string8*)&key);
+    *(CommandRef*)mCommandMap.Lookup(&key) = cmd;
+    cmd->Install(mpCommands, mnCommandCount);
 }
 
 // ===========================================================================
