@@ -1074,86 +1074,155 @@ uint8_t cGameNounManager::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventMsg* pMsg)
     return 0;
 }
 
-// ---------------------------------------------------------------------------------------------
-// @ 0x00b23c60
-// ---------------------------------------------------------------------------------------------
-void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
+// ---------------------------------------------------------------------------
+// 0x00b23c60: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b23c60 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
-    cNamedString nameA;
-    nameA.mpBegin = 0;
-    nameA.mpEnd = 0;
-    nameA.mpEndAlloc = 0;
-    nameA.mpInline = (uint8_t*)&nameA.mPad0c;
-
-    uint32_t nLen = 0;
-    while (pName[nLen] != 0)
-        ++nLen;
-    uint8_t* pEndAlloc;
-    if (nLen + 1 > 1)
-    {
-        nameA.mpBegin = (uint8_t*)EASTL_allocate(nLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
-        pEndAlloc = nameA.mpBegin + nLen + 1;
-    }
-    else
-    {
-        nameA.mpBegin = g_emptyString;
-        pEndAlloc = g_emptyString + 1;
-    }
-    SP_memcpy(nameA.mpBegin, pName, nLen);
-    nameA.mpEnd = nameA.mpBegin + nLen;
-    *nameA.mpEnd = 0;
-    nameA.mpEndAlloc = pEndAlloc;
-
-    cNamedString nameB;
-    nameB.mpBegin = 0;
-    nameB.mpEnd = 0;
-    nameB.mpEndAlloc = 0;
-    nameB.mpInline = (uint8_t*)&nameB.mPad0c;
-    uint32_t nCopyLen = (uint32_t)(nameA.mpEnd - nameA.mpBegin);
-    if (nCopyLen + 1 > 1)
-    {
-        nameB.mpBegin = (uint8_t*)EASTL_allocate(nCopyLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
-        nameB.mpEndAlloc = nameB.mpBegin + nCopyLen + 1;
-    }
-    else
-    {
-        nameB.mpBegin = g_emptyString;
-        nameB.mpEndAlloc = g_emptyString + 1;
-    }
-    SP_memcpy(nameB.mpBegin, nameA.mpBegin, nCopyLen);
-    nameB.mpEnd = nameB.mpBegin + nCopyLen;
-    *nameB.mpEnd = 0;
-
-    g_orderRegistryA.FUN_00b1aba0(&nameB, nameB.mpEnd, nId);
-    if ((uint32_t)(nameB.mpEndAlloc - nameB.mpBegin) > 1 && nameB.mpBegin != g_emptyString)
-        operator_delete(nameB.mpBegin);
-    if ((uint32_t)(nameA.mpEndAlloc - nameA.mpBegin) > 1 && nameA.mpBegin != g_emptyString)
-        operator_delete(nameA.mpBegin);
-
-    cNamedString nameC;
-    nameC.mpBegin = 0;
-    nameC.mpEnd = 0;
-    nameC.mpEndAlloc = 0;
-    nameC.mpInline = (uint8_t*)&nameC.mPad0c;
-    if (nLen + 1 > 1)
-    {
-        nameC.mpBegin = (uint8_t*)EASTL_allocate(nLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
-        nameC.mpEndAlloc = nameC.mpBegin + nLen + 1;
-    }
-    else
-    {
-        nameC.mpBegin = g_emptyString;
-        nameC.mpEndAlloc = g_emptyString + 1;
-    }
-    SP_memcpy(nameC.mpBegin, pName, nLen);
-    nameC.mpEnd = nameC.mpBegin + nLen;
-    *nameC.mpEnd = 0;
-
-    void* pValue = nameC.ctor(&nameC, &nameA);
-    g_orderRegistryB.FUN_00b23020(&nameC, pValue, nId);
-    if ((uint32_t)(nameC.mpEndAlloc - nameC.mpBegin) > 1 && nameC.mpBegin != g_emptyString)
-        operator_delete(nameC.mpBegin);
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
 }
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+extern "C" int __cdecl CompareChars(const char* a, const char* b, unsigned n);      // 0x005f7870
+template <class T>
+static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+static __forceinline int Compare(const String& a, const String& b)
+{
+    const int nLengthA = a.mpEnd - a.mpBegin;
+    const int nLengthB = b.mpEnd - b.mpBegin;
+    const int nResult = CompareChars(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
+    return nResult ? nResult : nLengthA < nLengthB ? -1 : nLengthA > nLengthB;
+}
+__declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return Compare(a, b) < 0; }
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+
+struct InsertTag { bool mbUnique; };
+template <class K, class V>
+struct Pair {
+    K first;
+    V second;
+    __forceinline Pair(const K& a, const V& b) : first(a), second(b) {}
+};
+template <>
+__declspec(noinline) Pair<int, String>::Pair(const int& a, const String& b) : first(a), second(b) {}
+static __forceinline bool IsLess(const String& a, const String& b) { return a < b; }
+static __forceinline bool IsLess(int a, int b) { return a < b; }
+// eastl::map<K, V>
+template <class K, class V>
+struct Map {
+    typedef Pair<K, V> Value;
+    struct ValueNode : Node {
+        Value mValue;           // +0x10
+    };
+    struct InsertResult {
+        Node* mpNode;
+        bool  mbInserted;
+        InsertResult(Node* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static const K& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    __declspec(noinline) Node* DoCreateNode(const Value& value)
+    {
+        ValueNode* const pNode = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (pNode)
+            new (&pNode->mValue) Value(value);
+        return pNode;
+    }
+    __declspec(noinline) InsertResult insert(const Value& value, InsertTag)
+    {
+        Node* pCurrent = mAnchor.mpNodeParent;
+        Node* pLowerBound = &mAnchor;
+        bool  bLess = true;
+        while (pCurrent) {
+            bLess = IsLess(value.first, Key(pCurrent));
+            pLowerBound = pCurrent;
+            pCurrent = bLess ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+        }
+        Node* const pParent = pLowerBound;
+        if (bLess) {
+            if (pLowerBound == mAnchor.mpNodeLeft)
+                return InsertResult(DoInsert(pParent, value), true);
+            pLowerBound = RBTreeDecrement(pLowerBound);
+        }
+        if (IsLess(Key(pLowerBound), value.first))
+            return InsertResult(DoInsert(pParent, value), true);
+        return InsertResult(pLowerBound, false);
+    }
+    __forceinline Node* DoInsert(Node* pParent, const Value& value)
+    {
+        const int side = (pParent == &mAnchor || IsLess(value.first, Key(pParent))) ? 0 : 1;
+        Node* const pNode = DoCreateNode(value);
+        RBTreeInsert(pNode, pParent, &mAnchor, side);
+        ++mnSize;
+        return pNode;
+    }
+    __forceinline void insert(const Value& value)
+    {
+        InsertTag tag;
+        tag.mbUnique = false;
+        insert(value, tag);
+    }
+};
+extern Map<String, int> gIndices;       // 0x01568530
+extern Map<int, String> gNames;         // 0x01568568
+
+// @ 0x00b23c60
+void __cdecl RegisterName(int nIndex, const char* pName)
+{
+    gIndices.insert(Pair<String, int>(String(pName), nIndex));
+    gNames.insert(Pair<int, String>(nIndex, String(pName)));
+}
+}  // namespace port_00b23c60
