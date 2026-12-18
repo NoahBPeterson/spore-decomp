@@ -152,4 +152,8 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FindFirstEmpty@Simulator_cCreatureBase@@QAEIXZ  00c0f620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FindFirstValid@Simulator_cCreatureBase@@QAEIXZ  00c0f780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CountValid@Simulator_cCreatureBase@@QAEHXZ  00c0f570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FindNextValid@Simulator_cCreatureBase@@QAEIH@Z  00c0f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?IsSlotEmpty@Simulator_cCreatureBase@@QAE_NI@Z  00c0f510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FindByCombatant@Simulator_cCreatureBase@@QAEIH@Z  00c0f8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c15d50@cSPCreatureBase_s00c1_5310@@QAEEIII@Z  00c15d50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?IsFull@Simulator_cCreatureBase@@QAE_NXZ  00c0f5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

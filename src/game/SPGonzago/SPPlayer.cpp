@@ -2914,17 +2914,21 @@ CElemTimer* __cdecl FUN_00c771e0(const CElemTimer* pSrcBegin, const CElemTimer* 
 // @ 0x00c77250
 CElemTimer* __cdecl FUN_00c77250(const CElemTimer* pFirst, const CElemTimer* pLast, CElemTimer* pResult)
 {
-    if (pFirst == pLast)
-        return pResult;
-    do {
-        --pLast;
-        --pResult;
-        pResult->mId = pLast->mId;
-        pResult->mTimer.mElapsed = pLast->mTimer.mElapsed;
-        pResult->mTimer.mBase = pLast->mTimer.mBase;
-        pResult->mTimer.mbRunning = pLast->mTimer.mbRunning;
-        pResult->mTimer.mpFn = pLast->mTimer.mpFn;
-    } while (pLast != pFirst);
+    if (pLast != pFirst) {
+        const cGonzagoTimerC* src = &pLast->mTimer;
+        cGonzagoTimerC* dst = &pResult->mTimer;
+        do {
+            --pLast;
+            --pResult;
+            pResult->mId = pLast->mId;
+            src = (const cGonzagoTimerC*)((const char*)src - sizeof(CElemTimer));
+            dst = (cGonzagoTimerC*)((char*)dst - sizeof(CElemTimer));
+            dst->mElapsed = src->mElapsed;
+            dst->mBase = src->mBase;
+            dst->mbRunning = src->mbRunning;
+            dst->mpFn = src->mpFn;
+        } while (pLast != pFirst);
+    }
     return pResult;
 }
 
