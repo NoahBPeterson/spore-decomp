@@ -2283,25 +2283,27 @@ hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkRe
     return HK_STEP_RESULT_SUCCESS;
 }
 
+// the dispatcher's agent tables
+struct hkDispatcherTables_010a3780
+{
+    char pad0000[0x19d4];
+    char m_quality[8][8];                  // +0x19d4  [layer of A][layer of B]
+    char pad1a14[0x1a24 - 0x1a14];
+    struct { char m_type; char pad[0x3b]; } m_agents[1];   // +0x1a24
+};
+
 // @ 0x010a3780
 void hkEntityEntityBroadPhaseListener::addCollisionPair(const hkBroadPhasePair& pair)
 {
-    // Each handle's ownerOffset (a signed byte at +5) shifts it to an hkLinkedCollidable; +0 is its entity.
-    hkLinkedCollidable* collA = (hkLinkedCollidable*)((const char*)pair.m_a + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_a)->m_ownerOffset);
-    hkLinkedCollidable* collB = (hkLinkedCollidable*)((const char*)pair.m_b + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_b)->m_ownerOffset);
-
-    // The original walks world->m_collisionInput (+0x78); its first member is the dispatcher whose tail holds
-    // the quality table. The material index is the 16-bit layer at collidable+0x1a, and the selected agent type
-    // is written back into the collision input at +0xc (which is also what addAgent receives).
-    hkCollisionInputStub* input = (hkCollisionInputStub*)m_world->m_collisionInput;
-    hkCollisionDispatcher_s010a_32c0* dispatcher = *(hkCollisionDispatcher_s010a_32c0**)input;
-    const char quality = dispatcher->m_collisionQualityTable[*(const uint16_t*)((const char*)collA + 0x1a)]
-                            [*(const uint16_t*)((const char*)collB + 0x1a)];
+    char* const collidableA = (char*)pair.m_a + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_a)->m_ownerOffset;
+    char* const collidableB = (char*)pair.m_b + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_b)->m_ownerOffset;
+    char* const input = (char*)m_world->m_collisionInput;
+    const hkDispatcherTables_010a3780* const tables = *(const hkDispatcherTables_010a3780**)input;
+    const char quality = tables->m_quality[*(const uint16_t*)(collidableA + 0x1a)][*(const uint16_t*)(collidableB + 0x1a)];
     if (quality != 0)
     {
-        const char* agentTypes = dispatcher->m_agentTypeForCombination;
-        ((char*)input)[0xc] = agentTypes[quality * 0x3c];
-        hkWorldAgentUtil::addAgent(collA, collB, *(const hkProcessCollisionInput*)input);
+        input[0xc] = tables->m_agents[quality].m_type;
+        hkWorldAgentUtil::addAgent((hkLinkedCollidable*)collidableA, (hkLinkedCollidable*)collidableB, *(const hkProcessCollisionInput*)input);
     }
 }
 

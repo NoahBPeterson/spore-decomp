@@ -10,3 +10,4 @@
 ../src/game/Havok/_at_010a0000.cpp  ?buildJacobian@hkSoftContactConstraintData@@UAEXABVhkConstraintQueryIn_s010a_3ed0@@AAUhkConstraintQueryOut_s010a_3ed0@@@Z  010a4680  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?hkWorldAgentUtil_getIslandFromAgentEntry@@YAPAVhkSimulationIsland_s010a_32c0@@PAXPAV1@1@Z  010a3810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?buildJacobianElementBatch@hkConstraintSolverSetup@@SAXAAVhkConstraintQueryIn_s010a_3ed0@@PAPAUhkConstraintInternal_s010a_3ed0@@HPAVhkVelocityAccumulator@@PAUhkJacobianSchema@@PAUhkJacobianElement@@3@Z  010a4bb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?addCollisionPair@hkEntityEntityBroadPhaseListener@@UAEXABUhkBroadPhasePair@@@Z  010a3780  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
