@@ -252,7 +252,6 @@ finish:
 // Six copies of the same setter (one float field at a fixed offset inside each 0x4e0-byte fragment);
 // FUN_00ede2b0 (0x48c) additionally copies two flag bytes out of the incoming struct.
 #define MGR (*(void**)(g_16c7aa4 + 0x74))
-#define FIELD_COUNT(s) ((*(volatile int*)((s) + 0x74) - *(volatile int*)((s) + 0x70)) / 0x4e0)
 #define DEF_FRAG(NAME, OFF) \
     struct NAME { char pad0[OFF]; float f; char pad1[0x4e0 - OFF - 4]; };
 
@@ -262,7 +261,15 @@ DEF_FRAG(Frag49c, 0x49c)
 DEF_FRAG(Frag498, 0x498)
 DEF_FRAG(Frag490, 0x490)
 DEF_FRAG(Frag494, 0x494)
-DEF_FRAG(Frag48c, 0x48c)
+struct Frag48c
+{
+    char  pad00;
+    char  mFlag1;         // +0x01
+    char  mFlag2;         // +0x02
+    char  pad03[0x489];
+    float f;              // +0x48c
+    char  pad490[0x50];
+};
 
 // A creature owner and its vector of 0x4e0-byte fragments; Frag names the float field being edited.
 template <typename Frag>
@@ -355,32 +362,23 @@ bool __cdecl FUN_00ede9f0(FragOwner<Frag494>* owner, Frag494* source, float v)
 }
 
 // @ 0x00ede2b0
-bool __cdecl FUN_00ede2b0(int p1, int p2, float v)
+bool __cdecl FUN_00ede2b0(FragOwner<Frag48c>* owner, Frag48c* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x48c);
-    char r;
-    int i;
-    Frag48c* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag48c*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) {
-                ((Frag48c*)*(int*)(s + 0x70))[i].f = fv;
-                ((char*)*(int*)(s + 0x70))[i * 0x4e0 + 2] = ((char*)p2)[2];
-                ((char*)*(int*)(s + 0x70))[i * 0x4e0 + 1] = ((char*)p2)[1];
+    const float value = source->f;
+    bool changed;
+    if (owner->mbGroup) {
+        changed = AnyFragDiffers(owner, v) ? true : v != value;
+        if (changed) {
+            for (int i = 0; i < owner->mParts.size(); ++i) {
+                owner->mParts[i].f = value;
+                owner->mParts[i].mFlag2 = source->mFlag2;
+                owner->mParts[i].mFlag1 = source->mFlag1;
             }
-            FUN_00f45a80(MGR);
         }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    } else
+        changed = v != value;
+    FinishFieldEdit(changed);
+    return changed;
 }
 
 // ================================================================ 0x00edeb20

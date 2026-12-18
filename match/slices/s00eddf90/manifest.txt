@@ -7,3 +7,4 @@ slices/s00eddf90/s00eddf90.cpp  ?FUN_00ede660@@YA_NPAU?$FragOwner@UFrag49c@@@@PA
 slices/s00eddf90/s00eddf90.cpp  ?FUN_00ede790@@YA_NPAU?$FragOwner@UFrag498@@@@PAUFrag498@@M@Z  00ede790  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00eddf90/s00eddf90.cpp  ?FUN_00ede8c0@@YA_NPAU?$FragOwner@UFrag490@@@@PAUFrag490@@M@Z  00ede8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00eddf90/s00eddf90.cpp  ?FUN_00ede9f0@@YA_NPAU?$FragOwner@UFrag494@@@@PAUFrag494@@M@Z  00ede9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00eddf90/s00eddf90.cpp  ?FUN_00ede2b0@@YA_NPAU?$FragOwner@UFrag48c@@@@PAUFrag48c@@M@Z  00ede2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
