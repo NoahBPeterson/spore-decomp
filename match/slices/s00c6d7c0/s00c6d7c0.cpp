@@ -715,10 +715,11 @@ void cHerd::FUN_00c6e4f0()
     {
         u32 count = (u32)mSizeTarget;
         u8 zero = 0;
-        if (count > (u32)(mGenderVector.mpEnd - mGenderVector.mpBegin)) {
-            mGenderVector.Insert(mGenderVector.mpEnd, (int)(count - (u32)(mGenderVector.mpEnd - mGenderVector.mpBegin)), &zero);
+        cByteVector& v = mGenderVector;
+        if (count > (u32)(v.mpEnd - v.mpBegin)) {
+            v.Insert(v.mpEnd, (int)(count - (u32)(v.mpEnd - v.mpBegin)), &zero);
         } else {
-            mGenderVector.erase(mGenderVector.mpBegin + count, mGenderVector.mpEnd);
+            v.erase(v.mpBegin + count, v.mpEnd);
         }
     }
 
