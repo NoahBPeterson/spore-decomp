@@ -776,27 +776,6 @@ bool cSPMissionTerraform::Init()
 }
 
 // =============================================================================================
-// @ 0x00c60fa0
-// =============================================================================================
-float cSPMissionTerraform::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
-{
-    float value = FUN_00c44d00(pPlanet, arg);
-    if (0.0f < value) {
-        int score = GetTargetPlanetScore();
-        int level = TerraformingManager()->GetTerraformLevel(pPlanet);
-        if (score == -1) {
-            if (level == 3)
-                return 1.0f;
-            return -1.0f;
-        }
-        if (level == score)
-            return 1.0f;
-        return -1.0f;
-    }
-    return value;
-}
-
-// =============================================================================================
 // @ 0x00c61070
 // =============================================================================================
 void cSPMissionTerraform::GetUITitle(wstring* pOut)
@@ -896,3 +875,54 @@ bool cSPMissionTerraform::GetTagString(uint32_t tag, wstring* pOut)
     }
     return cSPMission::GetTagString(tag, pOut);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c60fa0: the same code as 0x00c60fa0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c60fa0 {
+struct Property {
+    char           mData0[0x12];
+    unsigned short mnType;          // +0x12
+    const int* GetInt() const;      // 0x0041e990
+};
+struct PropertyList {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(unsigned nID, const Property*& pProperty);       // +0x24
+};
+struct Target;
+struct Relations {
+    int GetState(Target* pTarget);  // 0x00bbc670
+};
+Relations* __cdecl GetRelations();  // 0x00b3d430
+struct Terraform {
+    char          mData0[0x180];
+    PropertyList* mpProperties;     // +0x180
+    float GetBaseScore(Target* pTarget, int nParam);                // 0x00c44d00
+    float GetScore(Target* pTarget, int nParam);
+};
+
+// @ 0x00c60fa0
+float Terraform::GetScore(Target* pTarget, int nParam)
+{
+    const float fScore = GetBaseScore(pTarget, nParam);
+    if (fScore <= 0.0f)
+        return fScore;
+    int nRequired = -1;
+    PropertyList* const pProperties = mpProperties;
+    const Property* pProperty;
+    if (pProperties && pProperties->GetProperty(0xd7a6baad, pProperty) && pProperty->mnType == 9)
+        nRequired = *pProperty->GetInt();
+    const int nState = GetRelations()->GetState(pTarget);
+    if (nRequired == -1)
+        return nState != 3 ? 1.0f : -1.0f;
+    return nState == nRequired ? 1.0f : -1.0f;
+}
+}  // namespace port_00c60fa0
